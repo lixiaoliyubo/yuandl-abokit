@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>JsonYamlOracle</AssemblyName>
+    <RootNamespace>JsonYamlOracle</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS8632</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <OldJsonYamlDir Condition="'$(OldJsonYamlDir)' == ''">E:/开发工具集/Yuandl.Extensions/Helpers/JsonYaml</OldJsonYamlDir>
+    <OldEntityDir Condition="'$(OldEntityDir)' == ''">E:/开发工具集/Yuandl.Entity/Enums</OldEntityDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(OldJsonYamlDir)\*.cs" />
+    <Compile Include="$(OldJsonYamlDir)\Core\*.cs" />
+    <Compile Include="$(OldEntityDir)\IndentationEnum.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="YamlDotNet" Version="16.1.3" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,658 @@
+﻿using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using Microsoft.Web.WebView2.Core;
+using Yuandl.DevTools.Bridge;
+using Yuandl.DevTools.Interop;
+using Yuandl.DevTools.Models;
+using Yuandl.DevTools.Web;
+
+namespace Yuandl.DevTools;
+
+/// <summary>
+/// 主窗口：自绘标题栏（原生）+ 内容区（WebView2 承载 Vue3 SPA）。
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>阶段 4 起侧边导航已移交前端</b>（<c>App.vue</c> 的 <c>el-aside</c>），
+/// 原生侧只剩<b>标题栏</b>与<b>窗口按钮</b>两块常驻 UI。因此本窗口的职责收敛为：
+/// 承载 WebView2、提供窗口动作（最小化/最大化/托盘）、桥接消息分发。
+/// </para>
+/// <para>
+/// 启动体验按方案 §4.2 落实：
+/// 策略 2 骨架屏 / 策略 3 环境预热（在 <see cref="App"/> 中）
+/// / 策略 4 延迟显示 / 策略 5 固定 UserDataFolder（在 <see cref="WebViewEnvironmentProvider"/>）
+/// / 策略 6 首屏瘦身（前端侧）。
+/// </para>
+/// <para>
+/// 🔴 原「策略 1 原生壳先行」在本次改造后<b>含义变了</b>：标题栏仍先行渲染，
+/// 但菜单已与内容同生共死（都等 WebView2）。代价由骨架屏兜底 ——
+/// 骨架屏左列保留了菜单宽度的占位，避免加载完成时布局跳变。
+/// </para>
+/// </remarks>
+public partial class MainWindow : Window, IShellWindowActions
+{
+    /// <summary>宿主对象名与对应实现。JS 侧访问路径：<c>chrome.webview.hostObjects.&lt;name&gt;</c></summary>
+    private const string ShellHostObjectName = "shell";
+    private const string FileHostObjectName = "file";
+    private const string NativeHostObjectName = "native";
+
+    /// <summary>
+    /// 注入到每个新文档的引导脚本：把各域宿主对象挂到 <c>window.host</c> 便于调试。
+    /// </summary>
+    /// <remarks>
+    /// 前端侧**优先**走官方路径 <c>chrome.webview.hostObjects.*</c>，本别名只作兜底与调试便利
+    /// （官方提示宿主对象代理不宜长期缓存，故不作为主路径）。因此这里失败也不影响功能。
+    /// </remarks>
+    private const string BootstrapScript = """
+        (function () {
+          try {
+            var ho = window.chrome && window.chrome.webview && window.chrome.webview.hostObjects;
+            if (!ho) return;
+            var host = window.host || {};
+            ['shell', 'file', 'native'].forEach(function (name) {
+              if (ho[name]) host[name] = ho[name];
+            });
+            window.host = host;
+          } catch (e) {
+            console.warn('[Yuandl] 注入 window.host 失败：', e);
+          }
+        })();
+        """;
+
+    /// <summary>WebView2 控件初始化超时（秒）。避免图形环境异常时出现"无限骨架屏"。</summary>
+    private const int CoreWebView2InitTimeoutSeconds = 20;
+
+    private readonly ShellBridge _shellBridge = new();
+    private readonly HostEventHub _eventHub;
+
+    private FileBridge? _fileBridge;
+    private NativeBridge? _nativeBridge;
+
+    /// <summary>用户是否已显式请求退出 —— 用于区分"关闭到托盘"与"真正退出"。</summary>
+    private bool _exitRequested;
+
+    /// <summary>宿主对象已注册到的 core 实例（用于幂等，见 <see cref="RegisterBridges"/>）。</summary>
+    private CoreWebView2? _bridgesRegisteredOn;
+
+    /// <summary>主题底色（#141414），与 Element Plus 暗色主题一致，用于消除首帧白底。</summary>
+    private static readonly System.Drawing.Color ThemeBackgroundColor =
+        System.Drawing.Color.FromArgb(0x14, 0x14, 0x14);
+
+    private string? _entryUri;
+
+    /// <summary>本窗口的初始路由（<see langword="null"/> 表示用前端的默认路由）。</summary>
+    private readonly string? _initialRoute;
+
+    /// <summary>构造函数。</summary>
+    /// <param name="route">初始路由（如 <c>/bridge</c>）；<see langword="null"/> 表示默认。</param>
+    public MainWindow(string? route = null)
+    {
+        _initialRoute = route;
+
+        InitializeComponent();
+
+        _eventHub = new HostEventHub(Dispatcher);
+
+        _shellBridge.PingReceived += OnShellPingReceived;
+        _eventHub.MessageReceived += OnMessageFromWeb;
+
+        Loaded += OnWindowLoaded;
+    }
+
+    // ---------------------------------------------------------------------
+    // 自绘标题栏：窗口按钮
+    // ---------------------------------------------------------------------
+
+    private void OnMinimizeClick(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState.Minimized;
+
+    private void OnMaximizeRestoreClick(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    /// <summary>
+    /// 标题栏关闭按钮：**最小化到托盘**而非退出。
+    /// </summary>
+    /// <remarks>
+    /// 工具集是常驻型应用（全局热键唤出），真正的退出入口放在托盘菜单 ——
+    /// 首次隐藏时弹一次气泡提示，避免用户以为"点了关闭程序却还在跑"而困惑。
+    /// </remarks>
+    private void OnCloseClick(object sender, RoutedEventArgs e) => HideToTray();
+
+    /// <summary>拦住关闭请求（含 Alt+F4）：未显式请求退出时一律转为最小化到托盘。</summary>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!_exitRequested)
+        {
+            e.Cancel = true;
+            HideToTray();
+            return;
+        }
+
+        base.OnClosing(e);
+    }
+
+    /// <summary>首次隐藏到托盘时触发（由 App 弹气泡提示 —— 托盘在应用级，不归本窗口）。</summary>
+    internal event EventHandler? HiddenToTray;
+
+    /// <summary>隐藏到托盘：从任务栏移除，仅保留通知区域图标。</summary>
+    internal void HideToTray()
+    {
+        // 取色会话是"盖在别的窗口之上"的覆盖层，窗口都收起来了它必须一起收 ——
+        // 否则托盘状态下屏幕上还会飘着放大镜，而且全局鼠标钩子会继续吞掉左键。
+        _nativeBridge?.CancelColorPickerIfActive();
+
+        // 键鼠录制同属"用户看不见的持续行为"：托盘期间钩子还挂着，
+        // 既看不到正在录制的迹象，窗口又停在最小化态（用户找不回界面）。
+        _nativeBridge?.StopMouseKeyIfActive();
+
+        ShowInTaskbar = false;
+        Hide();
+
+        HiddenToTray?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// 收尾本窗口的取色会话（应用退出路径调用）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 取色期间会**改注册表里的系统光标**，退出前必须显式还原 ——
+    /// 依赖终结器/GC 是来不及的（进程都退了，光标会一直停在吸管形态）。
+    /// </remarks>
+    internal void ShutdownColorPicker() => _nativeBridge?.ShutdownColorPicker();
+
+    /// <summary>
+    /// 收尾本窗口的摄像头采集会话（应用退出路径调用）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 采集线程持有摄像头原生句柄，不显式释放的话进程退出后指示灯还会亮着、
+    /// 别的程序也打不开摄像头，直到驱动超时回收。
+    /// </remarks>
+    internal void ShutdownCamera() => _nativeBridge?.ShutdownCamera();
+
+    /// <summary>
+    /// 收尾本窗口的键鼠录制会话（应用退出路径调用）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 低层键鼠钩子若随进程一起消失，用户键盘可能仍停在"Ctrl 已按下"（回放中断），
+    /// 且窗口可能留在最小化态 —— 退出前必须显式收干净。
+    /// </remarks>
+    internal void ShutdownMouseKey() => _nativeBridge?.ShutdownMouseKey();
+
+    /// <summary>从托盘恢复窗口并置前。</summary>
+    internal void RestoreFromTray()
+    {
+        Dispatcher.Invoke(() =>
+        {
+            ShowInTaskbar = true;
+            Show();
+
+            if (WindowState == WindowState.Minimized)
+            {
+                WindowState = WindowState.Normal;
+            }
+
+            Activate();
+        });
+    }
+
+    /// <summary>真正关闭本窗口（仅用于应用退出流程；常规关闭会转为最小化到托盘）。</summary>
+    internal void CloseForExit()
+    {
+        _exitRequested = true;
+        Close();
+    }
+
+    /// <summary>向本窗口的前端推送事件。</summary>
+    internal void PublishEvent(string name, object? payload) => _eventHub.Publish(name, payload);
+
+    /// <summary>最大化 / 还原按钮的字形随窗口状态切换（Segoe MDL2：E922 最大化 / E923 还原）。</summary>
+    private void OnWindowStateChanged(object sender, EventArgs e)
+    {
+        bool maximized = WindowState == WindowState.Maximized;
+
+        MaximizeRestoreButton.Content = maximized ? "\uE923" : "\uE922";
+        MaximizeRestoreButton.ToolTip = maximized ? "向下还原" : "最大化";
+    }
+
+    // ---------------------------------------------------------------------
+    // 窗口级动作（IShellWindowActions，供 native 域调用）
+    // ---------------------------------------------------------------------
+
+    bool IShellWindowActions.IsMaximized => WindowState == WindowState.Maximized;
+
+    void IShellWindowActions.Minimize() => WindowState = WindowState.Minimized;
+
+    void IShellWindowActions.ToggleMaximize() =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    void IShellWindowActions.Close() => this.Close();
+
+    void IShellWindowActions.HideToTray() => HideToTray();
+
+    void IShellWindowActions.SetMinimized(bool minimized)
+    {
+        if (minimized)
+        {
+            WindowState = WindowState.Minimized;
+            return;
+        }
+
+        // 还原：Minimized → Normal。这里是**显式**过一遍 Normal，
+        // 因为 Minimized → Maximized 的直跳在 WPF 里会被忽略掉。
+        WindowState = WindowState.Normal;
+
+        // 若此前被隐藏到托盘，顺手唤回来（否则"还原"看起来毫无反应）
+        if (!IsVisible)
+        {
+            Show();
+        }
+
+        Activate();
+    }
+
+    // ---------------------------------------------------------------------
+    // 初始化
+    // ---------------------------------------------------------------------
+
+    private async void OnWindowLoaded(object sender, RoutedEventArgs e)
+    {
+        // async void 仅用于事件处理器；异常统一在 InitializeWebViewAsync 内捕获，不外抛。
+        Loaded -= OnWindowLoaded;
+        StartSkeletonPulse();
+        await InitializeWebViewAsync();
+    }
+
+    private async Task InitializeWebViewAsync()
+    {
+        try
+        {
+            // 环境多半已在 App.OnStartup 预热完毕，此处通常立即返回
+            StartupDiagnostics.Write("正在获取 WebView2 环境…");
+            CoreWebView2Environment environment = await WebViewEnvironmentProvider.GetAsync();
+            StartupDiagnostics.Write($"环境就绪，浏览器版本 = {environment.BrowserVersionString}");
+
+            await WebView.EnsureCoreWebView2Async(environment)
+                .WaitAsync(TimeSpan.FromSeconds(CoreWebView2InitTimeoutSeconds));
+            StartupDiagnostics.Write("EnsureCoreWebView2Async 完成");
+
+            CoreWebView2 core = WebView.CoreWebView2;
+
+            ConfigureCoreWebView2(core);
+
+            // 策略 6：背景色用主题实色而非 Transparent，避免首帧透出白底。
+            // 注意该属性在 CoreWebView2Controller 上，控件做了前向暴露。
+            WebView.DefaultBackgroundColor = ThemeBackgroundColor;
+
+            RegisterBridges(core);
+
+            core.NavigationCompleted += OnNavigationCompleted;
+            core.ProcessFailed += OnProcessFailed;
+
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(BootstrapScript);
+
+            _shellBridge.WebView2Version = core.Environment.BrowserVersionString;
+            string baseEntryUri = await SpaAssets.ResolveEntryUriAsync(core);
+            _entryUri = ComposeEntryUri(baseEntryUri, _initialRoute);
+
+            StartupDiagnostics.Write($"入口地址 = {_entryUri}");
+            StartupDiagnostics.Write("开始导航…");
+
+            core.Navigate(_entryUri);
+        }
+        catch (Exception ex)
+        {
+            StartupDiagnostics.Write($"【失败】{ex.GetType().Name}: {ex.Message}");
+            StartupDiagnostics.Write(ex.ToString());
+
+            string detail = ex is TimeoutException
+                ? $"WebView2 控件初始化超时（超过 {CoreWebView2InitTimeoutSeconds} 秒）。\n\n" +
+                  "常见原因是图形环境受限（远程桌面 / 虚拟机 / 无 GPU）。\n" +
+                  "可尝试：在物理机上运行，或在远程桌面会话中启用「将硬件图形适配器应用于所有远程桌面服务会话」。"
+                : BuildFriendlyMessage(ex);
+
+            ShowError("界面加载失败", detail, IsWebView2RuntimeMissing(ex));
+        }
+    }
+
+    private void ConfigureCoreWebView2(CoreWebView2 core)
+    {
+        CoreWebView2Settings settings = core.Settings;
+        settings.IsStatusBarEnabled = false;
+        settings.AreBrowserAcceleratorKeysEnabled = false; // F5 / Ctrl+P 等交还宿主
+        settings.IsZoomControlEnabled = true;
+        settings.AreDefaultContextMenusEnabled = true;     // 阶段 0 便于调试
+        settings.IsWebMessageEnabled = true;               // 事件回推 / 前端上报通道（必须为 true）
+    }
+
+    /// <summary>
+    /// 按域注册宿主对象，并接入消息通道。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>为什么按 core 实例记录、而不是"先移除再添加"</b>：起初尝试用
+    /// <c>RemoveHostObjectFromScript</c> + <c>AddHostObjectToScript</c> 的幂等写法，
+    /// 并假设"名字不存在"会抛 <see cref="ArgumentException"/> —— <b>实测是错的</b>：
+    /// 抛的是 <c>COMException (0x80070490, 找不到元素)</c>，异常未被捕获、直接中断了初始化
+    /// （表现为宿主启动后停在 <c>about:blank</c>，骨架屏永久停留）。
+    /// </para>
+    /// <para>
+    /// 改用"记录已注册的 core 实例"来保证幂等：同一 core 上只注册一次；
+    /// 若 WebView2 未来被重建（core 变化），则自动重新注册。
+    /// 这既避免了异常控制流，也避免了重复 <c>AddHostObjectToScript</c> 抛错。
+    /// </para>
+    /// </remarks>
+    private void RegisterBridges(CoreWebView2 core)
+    {
+        _fileBridge ??= new FileBridge(Dispatcher, _eventHub);
+        // 热键是应用级资源（由 App 持有），这里只做查询转发
+        _nativeBridge ??= new NativeBridge(
+            this,
+            Dispatcher,
+            _eventHub,
+            (Application.Current as App)?.Hotkeys,
+            (Application.Current as App)?.NavCardHotkeys);
+
+        if (!ReferenceEquals(_bridgesRegisteredOn, core))
+        {
+            core.AddHostObjectToScript(ShellHostObjectName, _shellBridge);
+            core.AddHostObjectToScript(FileHostObjectName, _fileBridge);
+            core.AddHostObjectToScript(NativeHostObjectName, _nativeBridge);
+            _bridgesRegisteredOn = core;
+
+            StartupDiagnostics.Write(
+                $"已注册宿主对象：{ShellHostObjectName} / {FileHostObjectName} / {NativeHostObjectName}");
+        }
+
+        _eventHub.Attach(core);
+        StartupDiagnostics.Write("消息通道已接入");
+    }
+
+    // ---------------------------------------------------------------------
+    // 导航
+    // ---------------------------------------------------------------------
+
+    private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
+    {
+        if (!e.IsSuccess)
+        {
+            StartupDiagnostics.Write($"【导航失败】WebErrorStatus = {e.WebErrorStatus}");
+            ShowError("页面加载失败", $"WebView2 导航失败：{e.WebErrorStatus}");
+            return;
+        }
+
+        StartupDiagnostics.Write("导航完成，切换到内容视图");
+
+        Dispatcher.Invoke(() =>
+        {
+            StopSkeletonPulse();
+
+            // 策略 4：延迟显示 —— 一次性对调"骨架屏可见 / WebView 隐藏"。
+            // HWND 版 WebView2 受空域限制、Opacity 只读，无法交叉淡入；
+            // 但两者背景色一致（WebView 的 DefaultBackgroundColor 已设为主题实色），
+            // 因此切换不会有可见跳色。
+            WebView.Visibility = Visibility.Visible;
+            SkeletonPanel.Visibility = Visibility.Collapsed;
+        });
+    }
+
+    // ---------------------------------------------------------------------
+    // 消息通道（前端 → 宿主）
+    // ---------------------------------------------------------------------
+
+    private void OnMessageFromWeb(object? sender, HostMessage message)
+    {
+        switch (message.Name)
+        {
+            case HostMessageNames.RouteChanged:
+                HandleRouteChanged(message);
+                break;
+
+            case HostMessageNames.ThemeChanged:
+                HandleThemeChanged(message);
+                break;
+
+            case HostMessageNames.DropPathsRequest:
+                HandleDropPathsRequest(message);
+                break;
+
+            default:
+                StartupDiagnostics.Write($"[桥接] 未处理的前端消息：{message.Name}");
+                break;
+        }
+    }
+
+    /// <summary>
+    /// 前端上报主题切换 —— 换掉原生区域的画笔，使标题栏 / 骨架屏 / 兜底页与内容区同色。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 只改资源字典里的画笔实例（键名不变）。XAML 侧必须用 <c>{DynamicResource}</c>
+    /// 引用这些画笔（含样式内部）—— <c>StaticResource</c> 会在解析时固化实例引用，
+    /// 替换字典项不会传播。此坑已实测。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>WebView2 的窗口底色要单独调</b>：<c>DefaultBackgroundColor</c> 不是 XAML 画笔，
+    /// 它是宿主给浏览器合成层设的实色，用于消除首帧/滚动回弹时透出的底色。
+    /// 不跟着改的话，浅色主题下窗口边缘会留一圈旧暗色。
+    /// </para>
+    /// </remarks>
+    private void HandleThemeChanged(HostMessage message)
+    {
+        ThemeChangedPayload? payload = HostEventHub.PayloadAs<ThemeChangedPayload>(message);
+        string? theme = payload?.Theme;
+        if (string.IsNullOrWhiteSpace(theme))
+        {
+            return;
+        }
+
+        Dispatcher.Invoke(() =>
+        {
+            bool recognized = Services.ShellThemePalette.Apply(theme);
+
+            // WebView2 底色：与前端 --el-bg-color 对齐（浅色系用浅底，暗色系用深底）
+            WebView.DefaultBackgroundColor = ResolveWebViewBackground(theme);
+
+            StartupDiagnostics.Write(
+                recognized
+                    ? $"[主题] 原生壳已跟随 → {theme}"
+                    : $"[主题] 收到未知主题名「{theme}」，已回退暗色");
+        });
+    }
+
+    /// <summary>把主题名映射为 WebView2 的窗口底色（与前端 <c>--el-bg-color</c> 同值）。</summary>
+    /// <remarks>
+    /// 刻意不读资源字典：那里面存的是 <c>ShellBackgroundBrush</c>（页面底），
+    /// 而 WebView2 首帧要匹配的是**内容区**底色（<c>--el-bg-color</c>），两者在暗色下不同值
+    /// （#0A0B0C vs #141517）。写死在这里是为了让这份映射一眼可核。
+    /// </remarks>
+    private static System.Drawing.Color ResolveWebViewBackground(string theme) =>
+        theme.Trim().ToLowerInvariant() switch
+        {
+            "light" => System.Drawing.Color.FromArgb(0xFF, 0xFF, 0xFF),
+            "custom" => System.Drawing.Color.FromArgb(0x1A, 0x20, 0x25),
+            _ => System.Drawing.Color.FromArgb(0x14, 0x15, 0x17),
+        };
+
+    /// <summary>
+    /// 前端上报路由变化。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>阶段 4 起职责收窄</b>：此前这里要把路由反向同步到原生 <c>TreeView</c> 的选中态；
+    /// 侧边菜单移交前端后，选中态由 <c>App.vue</c> 的 <c>:default-active</c> 自己维护，
+    /// 宿主不再有可同步的目标。
+    /// </para>
+    /// <para>
+    /// 但**消息本身仍然必要**，有两个不可替代的用途：
+    /// <list type="number">
+    /// <item>回推 <see cref="HostMessageNames.RouteSynced"/> —— e2e 用例依赖这个信号判断
+    /// "前端已就绪且路由已生效"（比起等固定时长，这是确定性判据）；</item>
+    /// <item>宿主侧日志留痕 —— 排障时能看到前端走过哪些路由。</item>
+    /// </list>
+    /// </para>
+    /// </remarks>
+    private void HandleRouteChanged(HostMessage message)
+    {
+        RouteChangedPayload? payload = HostEventHub.PayloadAs<RouteChangedPayload>(message);
+        string? route = payload?.Path;
+
+        if (string.IsNullOrEmpty(route))
+        {
+            return;
+        }
+
+        // 路由是否指向一个**已知**导航项：菜单数据仍以 NavItems 为权威，
+        // 故这里用同一份数据判定，回执里的 matched 语义保持不变。
+        bool matched = NavItems.AllItems.Any(candidate =>
+            string.Equals(candidate.Route, route, StringComparison.OrdinalIgnoreCase));
+
+        _eventHub.Publish(HostMessageNames.RouteSynced, new { path = route, matched });
+        StartupDiagnostics.Write($"[路由] 前端 → {route}（已知菜单项：{matched}）");
+    }
+
+    /// <summary>
+    /// 前端请求把拖拽进来的文件解析为绝对路径，宿主原样回推结果。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 只有宿主能拿到路径：DOM 侧的 <c>DataTransferItem.getAsFileSystemHandle()</c> /
+    /// <c>webkitGetAsEntry()</c> 在 WebView2 中不可用，能用的官方通道是
+    /// <c>postMessageWithAdditionalObjects</c> → 本类收消息时读
+    /// <c>AdditionalObjects</c>（见 <see cref="HostEventHub"/>）。
+    /// </para>
+    /// <para>
+    /// 做成「请求-应答」而不是「单向通知」，是为了让调用方可以
+    /// <c>await</c> 到结果、并按 <c>requestId</c> 与请求配对（页面可能连续拖两次）。
+    /// 拿不到路径时 <c>paths</c> 为空数组 —— 前端据此降级提示，而不是抛异常。
+    /// </para>
+    /// </remarks>
+    private void HandleDropPathsRequest(HostMessage message)
+    {
+        DropPathsRequestPayload? payload = HostEventHub.PayloadAs<DropPathsRequestPayload>(message);
+        string requestId = payload?.RequestId ?? string.Empty;
+
+        _eventHub.Publish(HostMessageNames.DropPathsResolved, new
+        {
+            requestId,
+            paths = message.Files,
+        });
+    }
+
+    private void OnProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)
+    {
+        ShowError(
+            "浏览器进程异常",
+            $"WebView2 进程失败：{e.ProcessFailedKind}\n{e.Reason}",
+            showRuntimeButton: e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited);
+    }
+
+    // ---------------------------------------------------------------------
+    // 桥接状态
+    // ---------------------------------------------------------------------
+
+    private void OnShellPingReceived(object? sender, string message)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            BridgeStatusDot.Fill = (Brush)FindResource("AccentBrush");
+            BridgeStatusText.Text = $"已连接前端 · {DateTime.Now:HH:mm:ss}";
+            BridgeStatusText.Foreground = (Brush)FindResource("TextSecondaryBrush");
+        });
+    }
+
+    // ---------------------------------------------------------------------
+    // 兜底 UI
+    // ---------------------------------------------------------------------
+
+    private async void OnRetryClick(object sender, RoutedEventArgs e)
+    {
+        ErrorPanel.Visibility = Visibility.Collapsed;
+
+        // 复位：先回到"骨架屏可见、内容隐藏"的初始状态
+        WebView.Visibility = Visibility.Hidden;
+        SkeletonPanel.BeginAnimation(OpacityProperty, null);
+        SkeletonPanel.Opacity = 1;
+        SkeletonPanel.Visibility = Visibility.Visible;
+        StartSkeletonPulse();
+
+        await InitializeWebViewAsync();
+    }
+
+    private void OnOpenRuntimePageClick(object sender, RoutedEventArgs e)
+    {
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = "https://developer.microsoft.com/microsoft-edge/webview2/",
+            UseShellExecute = true,
+        });
+    }
+
+    private void ShowError(string title, string detail, bool showRuntimeButton = false)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            StopSkeletonPulse();
+            ErrorTitle.Text = title;
+            ErrorDetail.Text = detail;
+            OpenRuntimePageButton.Visibility = showRuntimeButton ? Visibility.Visible : Visibility.Collapsed;
+            ErrorPanel.Visibility = Visibility.Visible;
+        });
+    }
+
+    private static string BuildFriendlyMessage(Exception ex)
+        => ex is FileNotFoundException ? ex.Message : $"{ex.Message}\n\n{ex.GetType().Name}";
+
+    private static bool IsWebView2RuntimeMissing(Exception ex)
+        => ex is WebView2RuntimeNotFoundException
+           || ex.InnerException is WebView2RuntimeNotFoundException;
+
+    // ---------------------------------------------------------------------
+    // 骨架屏动画
+    // ---------------------------------------------------------------------
+
+    private void StartSkeletonPulse()
+    {
+        DoubleAnimation pulse = new()
+        {
+            From = 0.45,
+            To = 0.9,
+            Duration = TimeSpan.FromMilliseconds(900),
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever,
+        };
+        SkeletonPulse.BeginAnimation(OpacityProperty, pulse);
+    }
+
+    private void StopSkeletonPulse() => SkeletonPulse.BeginAnimation(OpacityProperty, null);
+
+    protected override void OnClosed(EventArgs e)
+    {
+        // 解绑消息通道，避免窗口关闭后 WebView2 仍在回调
+        _eventHub.Detach();
+
+        base.OnClosed(e);
+    }
+
+    /// <summary>
+    /// 把初始路由拼到入口 URI 上。
+    /// </summary>
+    /// <remarks>
+    /// 直接拼比"先导航默认页、再由前端跳路由"少一次闪烁 —— 多窗口下每个窗口
+    /// 可以停在各自的路由上，而不是都先落到首页。
+    /// </remarks>
+    private static string ComposeEntryUri(string baseUri, string? route)
+    {
+        if (string.IsNullOrEmpty(route) || route == "/")
+        {
+            return baseUri;
+        }
+
+        // baseUri 形如 https://app.yuandl/index.html#/ 或 http://localhost:5173/#/
+        return baseUri.TrimEnd('/') + route;
+    }
+}

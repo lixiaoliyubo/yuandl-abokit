@@ -1,0 +1,336 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { hostApi, isDomainAvailable } from '@/api/host'
+import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
+import type { ClipboardHistoryDto } from '@/types/host'
+
+/**
+ * 剪贴板历史
+ * ----------------------------------------------------------------------------
+ * 迁移自旧工程 `Views/Pages/Utility/ClipboardManagerPage`（VM 290 行）。
+ * 核心是剪贴板历史（文本/图片）+ 搜索 + 复制回剪贴板。
+ * 简化：文本自动轮询（500ms）；图片改「手动捕获」按钮（旧版每 500ms 轮询图片，代价高）。
+ *
+ * 🔴 持久化（README §6.47 D2 决策）：落**远程库** `ClipboardHistory_Info`
+ * （探测时库内有 140 行真实历史）。经宿主通用表桥接 `hostApi.data.*` 读写，
+ * 不再使用浏览器 `localStorage`（远程库是唯一权威数据源）。
+ * 历史上限 200 条沿用原语义：**保留最新 200 条，多出的最旧行同时从库里删掉**
+ * （原实现是 `localStorage` 里 `slice(0, 200)`，库模式下必须显式删除才不会「删了又回来」）。
+ */
+
+const nativeBridgeAvailable = isDomainAvailable('native')
+
+/** 历史上限（沿用原实现） */
+const MAX_HISTORY = 200
+/** 文本轮询间隔，毫秒 */
+const POLL_INTERVAL = 500
+
+/**
+ * 「监听剪贴板」开关的持久化键。
+ *
+ * 🔴 本页是**普通路由组件**（`App.vue` 里没有 `<keep-alive>`），每次离开都会
+ *    `onBeforeUnmount` 销毁、切回来时重新 `setup()`。若不落盘，`ref(true)`
+ *    会把用户刚关掉的开关又打开 —— 即"关掉监听 → 切页 → 切回仍开启"。
+ *    与主题同一套做法：localStorage + try/catch 兜底（见 `stores/theme.ts`）。
+ */
+const LISTEN_STORAGE_KEY = 'yd-clipboard-listen'
+
+function readStoredListening(): boolean {
+  try {
+    const raw = localStorage.getItem(LISTEN_STORAGE_KEY)
+    if (raw === '0') return false
+    if (raw === '1') return true
+  } catch {
+    /* localStorage 不可用 → 走默认开启 */
+  }
+  return true
+}
+
+function writeStoredListening(value: boolean): void {
+  try {
+    localStorage.setItem(LISTEN_STORAGE_KEY, value ? '1' : '0')
+  } catch {
+    /* 忽略：无持久化能力时降级为「本会话有效」 */
+  }
+}
+
+const histories = ref<ClipboardHistoryDto[]>([])
+const searchKeyword = ref('')
+const isListening = ref(readStoredListening())
+const loading = ref(false)
+
+let lastText = ''
+let lastImageBase64 = ''
+let timer: ReturnType<typeof setInterval> | null = null
+/** 轮询重入保护：插入是异步的，500ms 内可能再次触发 */
+let polling = false
+
+// 开关变化即落盘，保证跨页面切换后状态一致
+watch(isListening, (value) => {
+  writeStoredListening(value)
+  // 重新打开监听时，避免把"关闭期间复制的旧内容"补记一条：
+  // 以当前剪贴板为基准重置去重基线
+  if (value) {
+    lastText = ''
+    lastImageBase64 = ''
+  }
+})
+
+/** 从远程库加载历史（新→旧） */
+async function loadHistory(): Promise<void> {
+  loading.value = true
+  try {
+    const rows = await hostApi.data.list<ClipboardHistoryDto>(APP_TABLES.clipboardHistory)
+    histories.value = [...rows].sort((a, b) => b.id - a.id)
+  } catch (cause: unknown) {
+    histories.value = []
+    ElMessage.error(describeDataError(cause, '加载剪贴板历史'))
+  } finally {
+    loading.value = false
+  }
+}
+
+/** 把超过上限的最旧行从库里删掉（返回是否成功） */
+async function trimOverflow(): Promise<void> {
+  if (histories.value.length <= MAX_HISTORY) return
+  const overflow = histories.value.slice(MAX_HISTORY)
+  histories.value = histories.value.slice(0, MAX_HISTORY)
+  try {
+    await hostApi.data.removeMany(
+      APP_TABLES.clipboardHistory,
+      overflow.map((h) => h.id),
+    )
+  } catch (cause: unknown) {
+    ElMessage.error(describeDataError(cause, '清理超限历史'))
+  }
+}
+
+/** 写入一条历史（落库 + 本地前插），失败时提示但不打断轮询 */
+async function addHistory(contentType: 'Text' | 'Image', content: string, imageData: string): Promise<void> {
+  const createTime = nowLocalIso()
+  try {
+    const id = await hostApi.data.insert(APP_TABLES.clipboardHistory, {
+      contentType,
+      content,
+      imageData,
+      createTime,
+    })
+    histories.value = [{ id, contentType, content, imageData, createTime }, ...histories.value]
+    await trimOverflow()
+  } catch (cause: unknown) {
+    ElMessage.error(describeDataError(cause, '记录剪贴板历史'))
+  }
+}
+
+async function pollClipboard(): Promise<void> {
+  if (!nativeBridgeAvailable || !isListening.value || polling) return
+  polling = true
+  try {
+    const r = await hostApi.native.readClipboardText()
+    const text = r.text ?? ''
+    if (text && text !== lastText) {
+      lastText = text
+      lastImageBase64 = ''
+      await addHistory('Text', text, '')
+    }
+  } catch {
+    /* 剪贴板被占用等异常忽略 */
+  } finally {
+    polling = false
+  }
+}
+
+async function captureImage(): Promise<void> {
+  if (!nativeBridgeAvailable) {
+    ElMessage.warning('宿主桥接不可用')
+    return
+  }
+  try {
+    const r = await hostApi.native.readClipboardImage()
+    const base64 = r.base64 ?? ''
+    if (!base64) {
+      ElMessage.warning('剪贴板中没有图片')
+      return
+    }
+    if (base64 !== lastImageBase64) {
+      lastImageBase64 = base64
+      lastText = ''
+      await addHistory('Image', '', base64)
+      ElMessage.success('已捕获图片')
+    } else {
+      ElMessage.info('图片未变化')
+    }
+  } catch (cause: unknown) {
+    ElMessage.error(`捕获图片失败：${cause instanceof Error ? cause.message : String(cause)}`)
+  }
+}
+
+const filtered = computed(() => {
+  const q = searchKeyword.value.trim().toLowerCase()
+  if (!q) return histories.value
+  return histories.value.filter(
+    (h) => h.contentType === 'Text' && (h.content ?? '').toLowerCase().includes(q),
+  )
+})
+
+async function copySelected(h: ClipboardHistoryDto): Promise<void> {
+  try {
+    if (h.contentType === 'Image' && h.imageData) {
+      await hostApi.native.writeClipboardImage(h.imageData)
+    } else {
+      await hostApi.native.copyText(h.content ?? '')
+    }
+    ElMessage.success('已复制到剪贴板')
+  } catch (cause: unknown) {
+    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+  }
+}
+
+async function deleteSelected(h: ClipboardHistoryDto): Promise<void> {
+  try {
+    await hostApi.data.remove(APP_TABLES.clipboardHistory, h.id)
+    histories.value = histories.value.filter((x) => x.id !== h.id)
+  } catch (cause: unknown) {
+    ElMessage.error(describeDataError(cause, '删除历史'))
+  }
+}
+
+async function clearAll(): Promise<void> {
+  if (histories.value.length === 0) {
+    ElMessage.info('暂无历史')
+    return
+  }
+  try {
+    await ElMessageBox.confirm(`确定要清空全部 ${histories.value.length} 条历史吗？`, '清空历史', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
+  } catch {
+    return
+  }
+
+  const ids = histories.value.map((h) => h.id)
+  try {
+    await hostApi.data.removeMany(APP_TABLES.clipboardHistory, ids)
+    histories.value = []
+    ElMessage.success('已清空历史')
+  } catch (cause: unknown) {
+    ElMessage.error(describeDataError(cause, '清空历史'))
+  }
+}
+
+onMounted(() => {
+  void loadHistory()
+  timer = setInterval(pollClipboard, POLL_INTERVAL)
+})
+
+onBeforeUnmount(() => {
+  if (timer) clearInterval(timer)
+})
+</script>
+
+<template>
+  <div class="clipboard-page">
+    <el-card shadow="never">
+      <div class="toolbar">
+        <el-switch v-model="isListening" active-text="监听剪贴板" />
+        <el-button size="small" @click="captureImage">捕获图片</el-button>
+        <el-button size="small" type="danger" @click="clearAll">清空历史</el-button>
+        <el-button size="small" :loading="loading" @click="loadHistory">刷新</el-button>
+        <el-input v-model="searchKeyword" placeholder="搜索文本…" clearable class="search" />
+        <span class="count">共 {{ filtered.length }} 条</span>
+      </div>
+    </el-card>
+
+    <div v-loading="loading" class="list">
+      <div v-for="h in filtered" :key="h.id" class="item" @click="copySelected(h)">
+        <template v-if="h.contentType === 'Image'">
+          <img :src="`data:image/png;base64,${h.imageData ?? ''}`" class="thumb" alt="图片" />
+          <span class="type">[图片]</span>
+        </template>
+        <template v-else>
+          <span class="text">{{ h.content }}</span>
+        </template>
+        <span class="time">{{ h.createTime }}</span>
+        <el-button size="small" text type="danger" @click.stop="deleteSelected(h)">删除</el-button>
+      </div>
+      <el-empty v-if="!loading && filtered.length === 0" description="暂无剪贴板历史（复制文本后自动记录）" />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.clipboard-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.search {
+  flex: 1;
+  max-width: 320px;
+  margin-left: auto;
+}
+
+.count {
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+
+.list {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.item:hover {
+  background: var(--el-fill-color-light);
+}
+
+.thumb {
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+  border-radius: 3px;
+}
+
+.text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.type {
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+
+.time {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+</style>

@@ -1,0 +1,182 @@
+using Yuandl.DevTools.Services.Speech;
+using Yuandl.Entity.ExtModels;
+using Yuandl.Entity.VMModel;
+using Yuandl.Extensions.Speech;
+
+namespace Yuandl.DevTools.Bridge;
+
+/// <summary>
+/// 文本转语音（TextToSpeechPage → /string/texttospeech）桥接 —— <c>tts</c> 域。
+/// </summary>
+/// <remarks>
+/// 合成走 Edge TTS 在线 WebSocket（<see cref="TextToSpeechSession"/>），无窗口/输入依赖，
+/// 不需要 Dispatcher；批量进度经 <c>tts.state</c> 推送（<see cref="HostEventHub"/>）。
+/// </remarks>
+public sealed partial class NativeBridge
+{
+    private static TextToSpeechSession? _ttsSession;
+    private static readonly object TtsSessionGate = new();
+
+    private TextToSpeechSession GetOrCreateTtsSession()
+    {
+        lock (TtsSessionGate)
+        {
+            if (_ttsSession is null)
+            {
+                var session = new TextToSpeechSession();
+                session.StateChanged += OnTtsStateChanged;
+                _ttsSession = session;
+            }
+
+            return _ttsSession;
+        }
+    }
+
+    private void OnTtsStateChanged(TtsSnapshot snapshot) =>
+        _eventHub.Publish(HostMessageNames.TtsState, snapshot);
+
+    /// <summary>音色清单（内嵌 voices_list.json；前端做 性别→语言→人物 三级联动）。</summary>
+    public Task<string> TtsGetVoices() => Task.FromResult(BridgeResult.OkJson(
+        new { voices = GetOrCreateTtsSession().GetVoiceInfos() }));
+
+    /// <summary>
+    /// 合成并（可选）播放。参数：<c>{ text, shortName, name, locale, codec, rate, volume, savePath? }</c>。
+    /// 音量按旧口径 ×0.1（UI 1~100 → 0.1~10.0）。
+    /// </summary>
+    public async Task<string> TtsPlay(string optionsJson)
+    {
+        try
+        {
+            TtsPlayOptions? options = BridgeJson.Deserialize<TtsPlayOptions>(optionsJson);
+            if (options is null || string.IsNullOrWhiteSpace(options.Text) || string.IsNullOrWhiteSpace(options.ShortName))
+            {
+                return BridgeResult.FailJson("InvalidOptions", "请填写要转换的文本并选择语言、人物");
+            }
+
+            var session = GetOrCreateTtsSession();
+            VoiceInfo? voice = session.FindVoice(options.ShortName);
+            if (voice is null)
+            {
+                // 旧提示逐字："请先选择语言、人物"
+                return BridgeResult.FailJson("VoiceNotFound", "请先选择语言、人物");
+            }
+
+            var settings = new SpeechSettings
+            {
+                Text = options.Text,
+                Rate = options.Rate,
+                Volume = (float)(options.Volume * 0.1),
+                SavePath = string.IsNullOrWhiteSpace(options.SavePath) ? null : options.SavePath,
+                IsPlay = true,
+                ShortName = voice.ShortName,
+                Name = voice.Name,
+                Locale = voice.Locale,
+                Codec = voice.SuggestedCodec,
+            };
+            TtsSnapshot snapshot = await session.PlayAsync(settings);
+            return BridgeResult.OkJson(snapshot);
+        }
+        catch (OperationCanceledException)
+        {
+            return BridgeResult.OkJson(new TtsSnapshot(false, false, string.Empty));
+        }
+        catch (SpeechSynthesisUnavailableException ex)
+        {
+            // 服务端拒绝 / 网络不可达 / 未返回音频帧：独立 code，前端据此降级到本机语音兜底（仅试听）
+            return BridgeResult.FailJson("TtsSynthesisUnavailable", ex.Message);
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJson("TtsPlayFailed", ex.Message);
+        }
+    }
+
+    /// <summary>停止合成/播放/批量（共用令牌，幂等）。</summary>
+    public Task<string> TtsStop() => Task.FromResult(BridgeResult.OkJson(GetOrCreateTtsSession().Stop()));
+
+    /// <summary>把上一次合成的音频写到指定路径（依赖已试听/已合成）。参数：<c>{ path }</c>。</summary>
+    public Task<string> TtsDownloadAudio(string optionsJson)
+    {
+        string? path = BridgeJson.Deserialize<TtsDownloadOptions>(optionsJson)?.Path;
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return Task.FromResult(BridgeResult.FailJson("InvalidOptions", "请选择保存位置"));
+        }
+
+        bool saved = GetOrCreateTtsSession().DownloadAudio(path);
+        return Task.FromResult(saved
+            ? BridgeResult.OkJson(new { saved })
+            : BridgeResult.FailJson("NothingToDownload", "请先试听或者选择保存地址直接播放即可保存"));
+    }
+
+    /// <summary>
+    /// 批量转换。参数：<c>{ dir, shortName, rate, volume }</c> —— 递归枚举 <c>*.txt</c>，
+    /// 输出 <c>{dir}/{文件名}.mp3</c>；进度经 <c>tts.state</c> 推送。
+    /// </summary>
+    public async Task<string> TtsBatchStart(string optionsJson)
+    {
+        try
+        {
+            TtsBatchOptions? options = BridgeJson.Deserialize<TtsBatchOptions>(optionsJson);
+            if (options is null || string.IsNullOrWhiteSpace(options.Dir) || string.IsNullOrWhiteSpace(options.ShortName))
+            {
+                return BridgeResult.FailJson("InvalidOptions", "请选择批量文件夹并选择语言、人物");
+            }
+
+            var session = GetOrCreateTtsSession();
+            VoiceInfo? voice = session.FindVoice(options.ShortName);
+            if (voice is null)
+            {
+                return BridgeResult.FailJson("VoiceNotFound", "请先选择语言、人物");
+            }
+
+            var template = new SpeechSettings
+            {
+                Rate = options.Rate,
+                Volume = (float)(options.Volume * 0.1),
+                ShortName = voice.ShortName,
+                Name = voice.Name,
+                Locale = voice.Locale,
+                Codec = voice.SuggestedCodec,
+            };
+            TtsSnapshot snapshot = await session.BatchStartAsync(options.Dir, template);
+            return BridgeResult.OkJson(snapshot);
+        }
+        catch (OperationCanceledException)
+        {
+            return BridgeResult.OkJson(new TtsSnapshot(false, false, "已取消"));
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJson("TtsBatchFailed", ex.Message);
+        }
+    }
+
+    /// <summary>停止批量执行。</summary>
+    public Task<string> TtsBatchStop() => TtsStop();
+}
+
+/// <summary><see cref="NativeBridge.TtsPlay"/> 的参数。</summary>
+internal sealed class TtsPlayOptions
+{
+    public string Text { get; set; } = string.Empty;
+    public string ShortName { get; set; } = string.Empty;
+    public int Rate { get; set; }
+    public int Volume { get; set; }
+    public string? SavePath { get; set; }
+}
+
+/// <summary><see cref="NativeBridge.TtsDownloadAudio"/> 的参数。</summary>
+internal sealed class TtsDownloadOptions
+{
+    public string Path { get; set; } = string.Empty;
+}
+
+/// <summary><see cref="NativeBridge.TtsBatchStart"/> 的参数。</summary>
+internal sealed class TtsBatchOptions
+{
+    public string Dir { get; set; } = string.Empty;
+    public string ShortName { get; set; } = string.Empty;
+    public int Rate { get; set; }
+    public int Volume { get; set; }
+}

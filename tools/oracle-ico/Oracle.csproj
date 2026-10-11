@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    ICO 转换（IcoConverterPage）：参考预言机
+
+    这里**不复制**旧源码，而是 `Compile Include` 直接引用旧工程
+    `Yuandl.Extensions/IconManager.cs` —— 基准就是旧实现本人。
+
+    该文件头有两个 `using` 指向旧工程自己的命名空间
+    （`Yuandl.Extensions.Windows` / `Yuandl.Common.Helper`）并用到其中一处
+    `string.IsNullOrEmpty()` 扩展方法；本项目的 `LegacyStubs.cs` 提供等价空壳，
+    使整文件可原样编译。
+
+    职责：给定输入图片与目标尺寸，调用旧 `IconManager.ConvertImageToIcon` 落盘，
+    再把产出 ICO 的**头 22 字节** dump 出来，供前端逐字节比对。
+
+    旧工程不在默认路径时，用 `-p:OldExtensionsDir=` 覆盖。
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>IcoOracle</AssemblyName>
+    <RootNamespace>IcoOracle</RootNamespace>
+    <NoWarn>$(NoWarn);CS8632;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <OldExtensionsDir Condition="'$(OldExtensionsDir)' == ''">E:\开发工具集\Yuandl.Extensions</OldExtensionsDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(OldExtensionsDir)\IconManager.cs" Link="Legacy\IconManager.cs" />
+  </ItemGroup>
+
+</Project>

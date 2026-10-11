@@ -1,0 +1,123 @@
+<Project>
+
+  <!--
+    ============================================================================
+    Yuandl.Web（Vue3 前端）→ WPF 宿主 的构建串联
+    ============================================================================
+    行为：
+      1) Debug 配置会默认写入 SpaDevServerUrl=http://localhost:5173（见 csproj），
+         因而跳过前端构建、由宿主直连 Vite dev server 以获得热更新；
+         也可显式传 -p:SpaDevServerUrl=... 或 -p:WebBuildEnabled=false 达到同样效果。
+      2) 否则执行 npm install（按 package.json 增量）+ npm run build，
+         并把 dist 产物复制到 $(OutDir)web\。
+      3) 宿主通过 WebView2 的 SetVirtualHostNameToFolderMapping 把该目录映射为
+         虚拟主机 https://app.yuandl/ —— 免去资源嵌入与清单名映射的麻烦。
+      4) 宿主对 dev server 做了可达性探测：不可达时自动回退到 web\ 产物，不会白屏。
+
+    为什么用"复制 + 虚拟主机映射"而不是 EmbeddedResource：
+      · 资源名要自己维护映射表，易错；
+      · 物理文件便于排查（可直接用浏览器打开 dist/index.html）；
+      · 与 WebView2 官方推荐做法一致。
+
+    为什么挂在 AfterTargets="Build" 而不是 BeforeTargets="BeforeBuild"：
+      · BeforeBuild 早于 PrepareForBuild，$(OutDir) 尚未确定/创建；
+      · 前端产物只在运行期需要，不参与编译，挂到 Build 之后更贴切。
+  -->
+
+  <PropertyGroup>
+    <!--
+      Node 运行时选择：
+      · 默认用 PATH 上的 node/npm（本机为系统安装的 Node 22 LTS，v22.23.3）；
+      · Vite 8 的打包器 Rolldown 要求 Node ^20.19 || >=22.12（需要 node:util#styleText），
+        PATH 上的 Node 过旧时会报
+        "The requested module 'node:util' does not provide an export named 'styleText'"；
+      · 如仍需改用其它 Node，用 -p:NodeDir=<包含 node.exe 与 npm.cmd 的目录> 显式传入。
+      · ⚠️ 此处刻意**不**做自动探测兜底：WorkBuddy 托管目录下的 Node 可能比系统 Node 更旧
+        （曾实测 22.22.2 覆盖掉系统的 22.23.3），自动选用会静默把运行时降级。
+        系统 Node 已是 22 LTS，直接走 PATH 即可。
+    -->
+    <NpmCommand Condition="'$(NpmCommand)' == '' AND '$(NodeDir)' != ''">$(NodeDir)\npm.cmd</NpmCommand>
+    <NpmCommand Condition="'$(NpmCommand)' == ''">npm</NpmCommand>
+    <!--
+      WebBuildEnabled 的推导顺序（前面的条件不会覆盖已显式传入的值）：
+        · 显式传了 -p:WebBuildEnabled=xxx  → 以传入值为准；
+        · 否则开了 dev server（SpaDevServerUrl 非空）→ 跳过前端构建；
+        · 否则 → 正常构建前端。
+      Debug 配置下 csproj 会默认写入 SpaDevServerUrl，因此开发态开箱即用。
+    -->
+    <WebBuildEnabled Condition="'$(WebBuildEnabled)' == '' AND '$(SpaDevServerUrl)' != ''">false</WebBuildEnabled>
+    <WebBuildEnabled Condition="'$(WebBuildEnabled)' == ''">true</WebBuildEnabled>
+
+    <!--
+      显式要求"构建产物形态"时，同时断开 dev server 直连。
+      否则宿主仍会探测并优先连 5173，与"我要用 web\ 产物"的意图相悖。
+      （清空后下面的 AssemblyMetadata 不会再写入该键，宿主即走虚拟主机。）
+    -->
+    <SpaDevServerUrl Condition="'$(WebBuildEnabled)' == 'true'"></SpaDevServerUrl>
+    <!-- 产物在输出目录中的子目录名，与 Web/SpaAssets.cs 的 DistFolderName 保持一致 -->
+    <WebOutSubDir>web</WebOutSubDir>
+  </PropertyGroup>
+
+  <!-- 开发期直连 dev server：把地址编入程序集元数据，供宿主运行时读取 -->
+  <ItemGroup Condition="'$(SpaDevServerUrl)' != ''">
+    <AssemblyMetadata Include="SpaDevServerUrl" Value="$(SpaDevServerUrl)" />
+  </ItemGroup>
+
+  <!--
+    指定 NodeDir 时，给子进程注入干净的 PATH。
+    ⚠️ 只改 NpmCommand 为绝对路径是不够的：`npm run build` 内部调用的
+    node_modules\.bin\*.cmd 垫片会**从 PATH 重新解析 node**，从而拿到旧版本。
+    （分号用 %3B 转义，避免被当成 ItemGroup 的列表分隔符。）
+  -->
+  <ItemGroup>
+    <WebExecEnv Include="PATH=$(NodeDir)%3B$(SystemRoot)\System32%3B$(SystemRoot)"
+                Condition="'$(NodeDir)' != ''" />
+  </ItemGroup>
+
+  <!-- 1) 安装依赖：仅当 package.json 更新时才重新执行 -->
+  <Target Name="WebNpmInstall"
+          Condition="'$(WebBuildEnabled)' == 'true' AND Exists('$(WebProjectDir)package.json')"
+          Inputs="$(WebProjectDir)package.json"
+          Outputs="$(WebProjectDir)node_modules\.install-stamp">
+    <Message Importance="high" Text="[Yuandl.Web] npm install …" />
+    <Exec Command="$(NpmCommand) install --no-audit --no-fund"
+          WorkingDirectory="$(WebProjectDir)"
+          EnvironmentVariables="@(WebExecEnv)" />
+    <Touch Files="$(WebProjectDir)node_modules\.install-stamp" AlwaysCreate="true" />
+  </Target>
+
+  <!-- 2) 构建前端并把产物复制到 $(OutDir)web\ -->
+  <Target Name="WebBuild"
+          DependsOnTargets="WebNpmInstall"
+          AfterTargets="Build"
+          Condition="'$(WebBuildEnabled)' == 'true' AND Exists('$(WebProjectDir)package.json')">
+    <Message Importance="high" Text="[Yuandl.Web] npm run build …" />
+    <Exec Command="$(NpmCommand) run build"
+          WorkingDirectory="$(WebProjectDir)"
+          EnvironmentVariables="@(WebExecEnv)" />
+
+    <ItemGroup>
+      <WebDistFiles Include="$(WebDistDir)**\*" />
+    </ItemGroup>
+
+    <Error Condition="'@(WebDistFiles)' == ''"
+           Text="[Yuandl.Web] 未找到前端构建产物：$(WebDistDir)。请确认 Yuandl.Web 中 npm run build 成功。" />
+
+    <PropertyGroup>
+      <WebOutDir>$(OutDir)$(WebOutSubDir)\</WebOutDir>
+    </PropertyGroup>
+
+    <Copy SourceFiles="@(WebDistFiles)"
+          DestinationFiles="@(WebDistFiles->'$(WebOutDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+
+    <Message Importance="high"
+             Text="[Yuandl.Web] 已复制 @(WebDistFiles->Count()) 个前端文件 → $(WebOutDir)" />
+  </Target>
+
+  <!-- 3) 清理时一并删除前端产物 -->
+  <Target Name="WebClean" AfterTargets="Clean">
+    <RemoveDir Directories="$(OutDir)$(WebOutSubDir)\" Condition="Exists('$(OutDir)$(WebOutSubDir)\')" />
+  </Target>
+
+</Project>

@@ -1,0 +1,153 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { hostApi, isDomainAvailable } from '@/api/host'
+import type { InstalledApp } from '@/types/host'
+
+/**
+ * 软件管理
+ * ----------------------------------------------------------------------------
+ * 迁移自旧工程 `Views/Pages/Management/SoftManagePage`（VM 319 行 + AppUninstaller 275 行
+ * + PeekAppListService 567 行 + AppDataProvider 204 行）。
+ * 核心是「列出已安装软件 + 卸载」→ 走桥接（`native.ListInstalledApps` / `native.UninstallApp`）。
+ * 简化：跳过旧版图标提取（Win32 ExtractIcon）、MSI ProductIcon、目录体积扫描、残留扫描（IResidualScanner）。
+ */
+
+const nativeBridgeAvailable = isDomainAvailable('native')
+
+const apps = ref<InstalledApp[]>([])
+const loading = ref(false)
+const searchText = ref('')
+const showSystem = ref(false)
+const sortBy = ref<'name' | 'date' | 'size'>('name')
+
+async function refresh(): Promise<void> {
+  if (!nativeBridgeAvailable) return
+  loading.value = true
+  try {
+    apps.value = await hostApi.native.listInstalledApps()
+  } catch (cause: unknown) {
+    ElMessage.error(`刷新失败：${cause instanceof Error ? cause.message : String(cause)}`)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(refresh)
+
+const filtered = computed(() => {
+  const q = searchText.value.trim().toLowerCase()
+  let list = apps.value
+  if (!showSystem.value) {
+    list = list.filter((a) => !a.isSystem)
+  }
+  if (q) {
+    list = list.filter(
+      (a) =>
+        a.displayName.toLowerCase().includes(q) ||
+        a.publisher.toLowerCase().includes(q) ||
+        a.displayVersion.toLowerCase().includes(q),
+    )
+  }
+  const sorted = [...list]
+  if (sortBy.value === 'name') {
+    sorted.sort((a, b) => b.displayName.localeCompare(a.displayName, 'zh-CN'))
+  } else if (sortBy.value === 'date') {
+    sorted.sort((a, b) => b.installDate.localeCompare(a.installDate))
+  } else {
+    sorted.sort((a, b) => b.sizeBytes - a.sizeBytes)
+  }
+  return sorted
+})
+
+function onUninstall(app: InstalledApp): void {
+  ElMessageBox.confirm(`您确定要卸载【${app.displayName}】吗？`, '友情提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  })
+    .then(async () => {
+      try {
+        await hostApi.native.uninstallApp(app.uninstallString)
+        ElMessage.success(`已启动卸载程序：${app.displayName}`)
+      } catch (cause: unknown) {
+        ElMessage.error(`卸载启动失败：${cause instanceof Error ? cause.message : String(cause)}`)
+      }
+    })
+    .catch(() => {
+      /* 用户取消 */
+    })
+}
+
+async function openLocation(app: InstalledApp): Promise<void> {
+  if (!app.installLocation) {
+    ElMessage.error('所在文件夹不存在')
+    return
+  }
+  try {
+    await hostApi.native.openPath(app.installLocation)
+  } catch (cause: unknown) {
+    ElMessage.error(`打开失败：${cause instanceof Error ? cause.message : String(cause)}`)
+  }
+}
+</script>
+
+<template>
+  <div class="soft-manage">
+    <el-card shadow="never">
+      <div class="toolbar">
+        <el-button type="primary" :loading="loading" @click="refresh">刷新</el-button>
+        <el-input v-model="searchText" placeholder="搜索名称 / 发布者 / 版本…" clearable class="search" />
+        <el-select v-model="sortBy" class="sort" style="width: 120px">
+          <el-option label="按名称" value="name" />
+          <el-option label="按日期" value="date" />
+          <el-option label="按大小" value="size" />
+        </el-select>
+        <el-checkbox v-model="showSystem">显示系统组件</el-checkbox>
+        <span class="count">共 {{ filtered.length }} 项</span>
+      </div>
+    </el-card>
+
+    <el-table v-if="nativeBridgeAvailable" :data="filtered" size="small" border max-height="100%">
+      <el-table-column label="名称" prop="displayName" width="260" show-overflow-tooltip />
+      <el-table-column label="版本" prop="displayVersion" width="120" show-overflow-tooltip />
+      <el-table-column label="发布者" prop="publisher" width="180" show-overflow-tooltip />
+      <el-table-column label="安装位置" prop="installLocation" show-overflow-tooltip />
+      <el-table-column label="安装日期" prop="installDate" width="110" />
+      <el-table-column label="大小" prop="size" width="90" />
+      <el-table-column label="操作" width="180" fixed="right">
+        <template #default="{ row }">
+          <el-button size="small" type="danger" @click="onUninstall(row)">卸载</el-button>
+          <el-button size="small" @click="openLocation(row)">打开位置</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <el-empty v-else description="原生桥接不可用（需在宿主内运行）" />
+  </div>
+</template>
+
+<style scoped>
+.soft-manage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.search {
+  max-width: 300px;
+}
+
+.count {
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+</style>

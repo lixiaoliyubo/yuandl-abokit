@@ -1,0 +1,359 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { hostApi, isDomainAvailable } from '@/api/host'
+import {
+  DEFAULT_CLASS_NAME,
+  DEFAULT_NAME_SPACE,
+  DEMO_JSON,
+  TARGET_LANGUAGES,
+  convertJsonToCode,
+  type TargetLanguage,
+} from '@/utils/jsonToCode'
+
+/**
+ * JSON 转实体类
+ * ----------------------------------------------------------------------------
+ * 迁移自旧工程 `Views/Pages/Converters/JsonToCSharpPage`
+ * （XAML 86 + code-behind 27 + VM 332 行）。
+ *
+ * 旧页面支持 **7 种目标语言**（C# / Java / C++ / Go / PHP / TypeScript / XML），
+ * 由 `JsonConverterFactory` 分发到 7 个独立生成器。生成逻辑已按 README §6.9 的判据
+ * 放在前端（`utils/jsonToCode.ts` + `utils/jsonParser.ts`），输出与旧实现**逐字节一致**。
+ *
+ * 本页只保留真正需要原生的两件事，走桥接：
+ *   · 打开文件（网页 `<input type=file>` 拿不到完整路径）
+ *   · 保存文件（浏览器只能触发"下载"，不能落到用户指定路径）
+ *
+ * 「转换」是**按钮触发**而非输入即转换 —— 与旧版一致（旧版还带一个转换队列）。
+ */
+
+const nameSpace = ref(DEFAULT_NAME_SPACE)
+const className = ref(DEFAULT_CLASS_NAME)
+const language = ref<TargetLanguage>('csharp')
+
+const input = ref('')
+const output = ref('')
+const error = ref('')
+
+const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
+const hasInput = computed(() => input.value.trim().length > 0)
+const hasOutput = computed(() => output.value.length > 0)
+
+const currentLanguage = computed(
+  () => TARGET_LANGUAGES.find((item) => item.id === language.value) ?? TARGET_LANGUAGES[0],
+)
+
+function toMessage(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause)
+}
+
+function doConvert(): void {
+  if (!hasInput.value) {
+    ElMessage.warning('请输入 JSON 内容')
+    return
+  }
+
+  try {
+    output.value = convertJsonToCode(input.value, language.value, {
+      className: className.value,
+      nameSpace: nameSpace.value,
+    })
+    error.value = ''
+    ElMessage.success('转换完成')
+  } catch (cause: unknown) {
+    output.value = ''
+    error.value = toMessage(cause)
+    ElMessage.error('转换失败')
+  }
+}
+
+function clearAll(): void {
+  input.value = ''
+  output.value = ''
+  error.value = ''
+}
+
+function loadDemo(): void {
+  input.value = DEMO_JSON
+  ElMessage.success('演示数据已加载')
+}
+
+async function copyText(text: string, label: string): Promise<void> {
+  if (!text) {
+    return
+  }
+  try {
+    if (nativeBridgeAvailable.value) {
+      await hostApi.native.copyText(text)
+    } else {
+      await navigator.clipboard.writeText(text)
+    }
+    ElMessage.success(`${label}已复制`)
+  } catch (cause: unknown) {
+    ElMessage.error(`复制失败：${toMessage(cause)}`)
+  }
+}
+
+async function pasteInput(): Promise<void> {
+  try {
+    input.value = nativeBridgeAvailable.value
+      ? (await hostApi.native.readClipboardText()).text
+      : await navigator.clipboard.readText()
+  } catch (cause: unknown) {
+    ElMessage.error(`粘贴失败：${toMessage(cause)}`)
+  }
+}
+
+async function openFile(): Promise<void> {
+  if (!fileBridgeAvailable.value) {
+    ElMessage.warning('当前不在宿主中，无法调用原生文件对话框')
+    return
+  }
+
+  try {
+    const picked = await hostApi.file.pickOpen({
+      title: '选择 JSON 文件',
+      filter: 'JSON 文件 (*.json)|*.json|所有文件 (*.*)|*.*',
+    })
+    if (picked.canceled || picked.paths.length === 0) {
+      return
+    }
+
+    const file = await hostApi.file.readText(picked.paths[0])
+    input.value = file.text
+    ElMessage.success(`已读取 ${file.path}`)
+  } catch (cause: unknown) {
+    ElMessage.error(`读取失败：${toMessage(cause)}`)
+  }
+}
+
+async function saveOutput(): Promise<void> {
+  if (!hasOutput.value) {
+    ElMessage.warning('没有可保存的内容')
+    return
+  }
+  if (!fileBridgeAvailable.value) {
+    ElMessage.warning('当前不在宿主中，无法弹出保存对话框')
+    return
+  }
+
+  try {
+    const info = currentLanguage.value
+    const picked = await hostApi.file.pickSave({
+      title: '保存生成的代码',
+      filter: info.filter,
+      fileName: `${className.value}${info.extension}`,
+    })
+    if (picked.canceled || !picked.path) {
+      return
+    }
+
+    const written = await hostApi.file.writeText(picked.path, output.value)
+    ElMessage.success(`已保存 ${written.path}`)
+  } catch (cause: unknown) {
+    ElMessage.error(`保存失败：${toMessage(cause)}`)
+  }
+}
+</script>
+
+<template>
+  <div class="json-to-code">
+    <el-card shadow="never" class="options">
+      <div class="option-row">
+        <span class="option-label">命名空间</span>
+        <el-input v-model="nameSpace" class="w-220" placeholder="留空则不生成命名空间" />
+
+        <span class="option-label">目标语言</span>
+        <el-select v-model="language" class="w-160">
+          <el-option
+            v-for="item in TARGET_LANGUAGES"
+            :key="item.id"
+            :label="item.label"
+            :value="item.id"
+          />
+        </el-select>
+
+        <span class="option-label">类名</span>
+        <el-input v-model="className" class="w-180" placeholder="RootObject" />
+
+        <div class="option-actions">
+          <el-button type="primary" :disabled="!hasInput" @click="doConvert">转换</el-button>
+          <el-button type="danger" plain :disabled="!input && !output" @click="clearAll">
+            清空
+          </el-button>
+          <el-button type="warning" plain :disabled="!hasOutput" @click="saveOutput">
+            保存
+          </el-button>
+        </div>
+      </div>
+    </el-card>
+
+    <el-alert
+      v-if="error"
+      class="error"
+      type="error"
+      :closable="false"
+      show-icon
+      title="转换失败"
+      :description="error"
+    />
+
+    <div class="panes">
+      <el-card shadow="never" class="pane">
+        <template #header>
+          <div class="pane-header">
+            <span class="pane-title">输入 JSON</span>
+            <span class="pane-actions">
+              <el-tag v-if="hasInput" size="small" effect="plain">{{ input.length }} 字符</el-tag>
+              <el-button size="small" text @click="loadDemo">示例</el-button>
+              <el-button size="small" text @click="pasteInput">粘贴</el-button>
+              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
+                打开文件
+              </el-button>
+            </span>
+          </div>
+        </template>
+        <el-input
+          v-model="input"
+          class="editor"
+          type="textarea"
+          resize="none"
+          placeholder='粘贴 JSON，例如 {"id":1,"name":"张三"}'
+        />
+      </el-card>
+
+      <el-card shadow="never" class="pane">
+        <template #header>
+          <div class="pane-header">
+            <span class="pane-title">{{ currentLanguage.label }} 代码</span>
+            <span class="pane-actions">
+              <el-tag v-if="hasOutput" size="small" effect="plain">
+                {{ output.length }} 字符
+              </el-tag>
+              <el-button size="small" text :disabled="!hasOutput" @click="copyText(output, '代码')">
+                复制
+              </el-button>
+            </span>
+          </div>
+        </template>
+        <el-input
+          class="editor"
+          type="textarea"
+          resize="none"
+          readonly
+          :model-value="output"
+          placeholder="点击「转换」后在此显示生成的代码"
+        />
+      </el-card>
+    </div>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.json-to-code {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+}
+
+.options {
+  flex-shrink: 0;
+
+  :deep(.el-card__body) {
+    padding: 12px 16px;
+  }
+}
+
+.option-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.option-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-text-color-regular);
+}
+
+.option-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.w-160 {
+  width: 160px;
+}
+
+.w-180 {
+  width: 180px;
+}
+
+.w-220 {
+  width: 220px;
+}
+
+.error {
+  flex-shrink: 0;
+}
+
+.panes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  :deep(.el-card__body) {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.pane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.pane-title {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pane-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.editor {
+  flex: 1;
+  min-height: 0;
+
+  :deep(.el-textarea__inner) {
+    height: 100%;
+    font-family: var(--el-font-family-mono, monospace);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+}
+</style>

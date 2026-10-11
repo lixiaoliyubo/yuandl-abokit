@@ -1,0 +1,338 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using Yuandl.Common.Helper;
+using Yuandl.Extensions.Helpers;
+
+namespace Yuandl.Extensions.AdbTool;
+
+public class AvdCommandService
+{
+    /// <summary>
+    /// 执行SDK管理器命令
+    /// </summary>
+    /// <param name="arguments">命令参数</param>
+    /// <returns>返回执行结果和消息的元组</returns>
+    public async Task<(bool success, string message)> ExecuteSdkManagerCommand(string arguments, Action<string> action, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = EnvironmentConfig.Paths.SdkManagerPath,
+                Arguments = $"{arguments} --sdk_root=\"{EnvironmentConfig.Paths.SdkDir}\" --verbose",
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                RedirectStandardInput = true,
+                CreateNoWindow = true,
+                StandardOutputEncoding = Encoding.UTF8
+            };
+
+            // 设置环境变量
+            startInfo.EnvironmentVariables["REPO_URL"] = "https://mirrors.cloud.tencent.com/android/repository/";
+            startInfo.EnvironmentVariables["ANDROID_SDK_ROOT"] = EnvironmentConfig.Paths.SdkDir;
+            startInfo.EnvironmentVariables["ANDROID_AVD_HOME"] = EnvironmentConfig.Paths.AvdDir;
+            startInfo.EnvironmentVariables["ANDROID_HOME"] = EnvironmentConfig.Paths.SdkDir;
+
+            using var process = Process.Start(startInfo);
+            if (process == null)
+            {
+                throw new Exception("无法启动 SDK Manager 进程");
+            }
+
+            var output = new StringBuilder();
+            var error = new StringBuilder();
+
+            // 异步读取输出
+            process.OutputDataReceived += (s, e) =>
+            {
+                if (!e.Data.IsNullOrEmpty())
+                {
+                    var line = e.Data.Trim();
+                    output.AppendLine(line);
+
+                    action.Invoke($"{line}");
+                }
+            };
+
+            process.ErrorDataReceived += (s, e) =>
+            {
+                if (!e.Data.IsNullOrEmpty())
+                {
+                    error.AppendLine(e.Data);
+                    action.Invoke($"[错误] {e.Data}");
+                }
+            };
+
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+
+            // 自动接受许可协议
+            if (arguments.Contains("--install"))
+            {
+                await Task.Delay(1000); // 等待进程启动
+                process.StandardInput.WriteLine("y");
+                process.StandardInput.WriteLine("y");
+            }
+
+            await process.WaitForExitAsync(cancellationToken);
+
+            var success = process.ExitCode == 0;
+            var message = success ? output.ToString() : error.ToString();
+
+            if (!success)
+            {
+                throw new Exception($"SDK Manager 命令执行失败: {message}");
+            }
+
+            return (true, message);
+        }
+        catch (Exception ex)
+        {
+            return (false, $"SDK Manager 命令执行失败: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 执行AVD管理器命令
+    /// </summary>
+    /// <param name="arguments">命令行参数</param>
+    /// <returns>返回命令执行结果和输出消息的元组</returns>
+    /// <remarks>
+    /// 此方法会：
+    /// 1. 验证AVD管理器路径
+    /// 2. 设置必要的环境变量
+    /// 3. 执行指定的AVD管理器命令
+    /// 4. 处理命令执行结果
+    /// </remarks>
+    public async Task<(bool success, string output)> ExecuteAvdManagerCommand(string arguments, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var (success, output) = await ProcessHelper.ExecuteCommandAsync(
+                EnvironmentConfig.Paths.AvdManagerPath,
+                arguments,
+                acceptLicense: false,
+                environmentVariables: new Dictionary<string, string>
+                {
+                    ["ANDROID_SDK_ROOT"] = EnvironmentConfig.Paths.SdkDir,
+                    ["ANDROID_AVD_HOME"] = EnvironmentConfig.Paths.AvdDir,
+                    ["ANDROID_HOME"] = EnvironmentConfig.Paths.SdkDir
+                }, cancellationToken: cancellationToken);
+
+            if (!success)
+            {
+                throw new Exception($"AVD Manager 命令执行失败: {output}");
+            }
+
+            // 检查是否需要接受创建 AVD 的提示
+            if (output.Contains("Do you wish to create a custom hardware profile"))
+            {
+                (success, output) = await ProcessHelper.ExecuteCommandAsync(
+                    EnvironmentConfig.Paths.AvdManagerPath,
+                    arguments,
+                    acceptInput: "no", // 使用默认硬件配置
+                    environmentVariables: new Dictionary<string, string>
+                    {
+                        ["ANDROID_SDK_ROOT"] = EnvironmentConfig.Paths.SdkDir,
+                        ["ANDROID_AVD_HOME"] = EnvironmentConfig.Paths.AvdDir,
+                        ["ANDROID_HOME"] = EnvironmentConfig.Paths.SdkDir
+                    }, cancellationToken: cancellationToken);
+            }
+
+            return (success, output);
+        }
+        catch (Exception ex)
+        {
+            return (false, $"AVD Manager 命令执行失败: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 执行ADB命令
+    /// </summary>
+    /// <param name="arguments">命令行参数</param>
+    /// <returns>返回命令执行的输出结果</returns>
+    /// <remarks>
+    /// 此方法会：
+    /// 1. 检查ADB工具是否可用
+    /// 2. 执行指定的ADB命令
+    /// 3. 捕获并处理可能的异常
+    /// 4. 记录命令执行日志
+    /// </remarks>
+    public async Task<string> ExecuteAdbCommand(string arguments)
+    {
+        // 检查ADB工具是否可用
+        var adbPath = EnvironmentConfig.Paths.AdbPath;
+        if (adbPath.IsNullOrEmpty() || !File.Exists(adbPath))
+        {
+            throw new Exception("ADB工具不可用或路径配置错误");
+        }
+
+        try
+        {
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = adbPath,
+                Arguments = arguments,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                WorkingDirectory = EnvironmentConfig.Paths.PlatformToolsDir
+            };
+
+            using var process = Process.Start(startInfo);
+            if (process == null)
+                throw new Exception("无法启动ADB进程");
+
+            var output = await process.StandardOutput.ReadToEndAsync();
+            var error = await process.StandardError.ReadToEndAsync();
+            await process.WaitForExitAsync();
+
+            if (process.ExitCode != 0)
+            {
+                throw new Exception($"ADB命令执行失败(退出码:{process.ExitCode}): {error}");
+            }
+
+            return output;
+        }
+        catch (Exception ex)
+        {
+            throw new Exception($"ADB命令执行异常: {ex.Message}", ex);
+        }
+    }
+
+    /// <summary>
+    /// 异步执行ADB命令
+    /// </summary>
+    /// <param name="arguments">命令行参数</param>
+    /// <returns>包含执行结果和错误信息的元组</returns>
+    public async Task<(bool success, string result)> ExecuteAdbCommandAsync(string arguments)
+    {
+        try
+        {
+            var result = await ExecuteAdbCommand(arguments);
+            return (true, result);
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// 执行SDK管理器的--list_installed命令，获取已安装组件列表
+    /// </summary>
+    /// <returns>返回已安装组件列表和执行结果的元组</returns>
+    public async Task<(bool success, List<string> installedComponents)> ExecuteSdkManagerListInstalledCommand()
+    {
+        try
+        {
+            // 设置命令参数
+            var arguments = $"--list_installed --sdk_root=\"{EnvironmentConfig.Paths.SdkDir}\"";
+            
+            // 设置环境变量
+            var environmentVariables = new Dictionary<string, string>
+            {
+                ["REPO_URL"] = "https://mirrors.cloud.tencent.com/android/repository/",
+                ["ANDROID_SDK_ROOT"] = EnvironmentConfig.Paths.SdkDir,
+                ["ANDROID_AVD_HOME"] = EnvironmentConfig.Paths.AvdDir,
+                ["ANDROID_HOME"] = EnvironmentConfig.Paths.SdkDir
+            };
+            
+            // 使用 ProcessHelper.ExecuteCommandAsync 执行命令
+            var (success, output) = await ProcessHelper.ExecuteCommandAsync(
+                command: EnvironmentConfig.Paths.SdkManagerPath,
+                arguments: arguments,
+                acceptLicense: false,
+                acceptInput: null,
+                workingDirectory: null,
+                isWait: true,
+                environmentVariables: environmentVariables);
+
+            if (!success)
+            {
+                throw new Exception($"SDK Manager 命令执行失败: {output}");
+            }
+
+            // 解析已安装组件
+            var installedComponents = ParseInstalledComponents(output);
+            return (true, installedComponents);
+        }
+        catch (Exception ex)
+        {
+            return (false, new List<string>());
+        }
+    }
+
+    /// <summary>
+    /// 解析SDK Manager --list_installed命令的输出，提取已安装组件列表
+    /// </summary>
+    /// <param name="output">命令输出文本</param>
+    /// <returns>已安装组件列表</returns>
+    private List<string> ParseInstalledComponents(string output)
+    {
+        var components = new List<string>();
+        
+        // 分割输出为行
+        var lines = output.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        
+        // 查找已安装组件的开始标记
+        var inInstalledSection = false;
+        var inTableSection = true;
+        
+        foreach (var line in lines)
+        {
+            var trimmedLine = line.Trim();
+
+            // 跳过空行
+            if (trimmedLine.IsNullOrEmpty() || !trimmedLine.Contains("|"))
+            {
+                continue;
+            }
+            // 找到已安装组件的开始
+            if (!inInstalledSection && trimmedLine.Contains("-------"))
+            {
+                inInstalledSection = true;
+                continue;
+            }
+            
+            
+            // 如果是表格行，解析组件
+            if (inTableSection && inInstalledSection)
+            {
+                // 使用 " | " 分割行，提取第一个字段作为组件名称
+                var parts = trimmedLine.Split(new[] { " | " }, StringSplitOptions.None);
+                if (parts.Length > 0)
+                {
+                    var componentName = parts[0].Trim();
+                    if (!string.IsNullOrWhiteSpace(componentName))
+                    {
+                        components.Add(componentName);
+                    }
+                }
+            }
+            // 兼容旧格式
+            else
+            {
+                // 解析组件行，格式示例: "  platform-tools;34.0.5          "
+                // 提取组件名称和版本
+                var match = System.Text.RegularExpressions.Regex.Match(trimmedLine, @"^\s*([\w\-;\.]+)\s*$|\s*([\w\-;\.]+)\s+\d+\.\d+(\.\d+)*\s*$");
+                if (match.Success)
+                {
+                    var componentName = match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value;
+                    if (!string.IsNullOrWhiteSpace(componentName))
+                    {
+                        components.Add(componentName);
+                    }
+                }
+            }
+        }
+        
+        return components;
+    }
+}

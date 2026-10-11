@@ -1,0 +1,1166 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { useAppStore } from '@/stores/app'
+import { useNavStore, glyphFromHex } from '@/stores/nav'
+import { useThemeStore, type ThemeName } from '@/stores/theme'
+import { onHostEvent, postToHost } from '@/api/bridge'
+import { HostMessageNames, type HomeHotkeyPayload } from '@/api/messages'
+import { hostApi, isDomainAvailable } from '@/api/host'
+import { HostCallError } from '@/api/bridge'
+import type { HomePageStateResult, NavGroupDto } from '@/types/host'
+
+const route = useRoute()
+const router = useRouter()
+const app = useAppStore()
+const nav = useNavStore()
+const theme = useThemeStore()
+
+const pageTitle = computed(() => route.meta.title ?? '')
+
+// ---------------------------------------------------------------------------
+// 侧边菜单
+// ---------------------------------------------------------------------------
+// 数据来自宿主（`Models/NavItem.cs` → `shell.GetNavigation`），前端只渲染。
+// 菜单「唯一权威」移交前端后，宿主不再画 TreeView —— 这也让三套主题
+// 天然覆盖菜单（原生 TreeView 的画笔在 App.xaml 里，改主题它不会跟随）。
+
+/** 展开的分组标题集合；默认全展开（与旧原生 TreeView 的 IsExpanded=True 一致） */
+const openedGroups = ref<string[]>([])
+
+/** 窄屏抽屉是否打开 */
+const drawerOpen = ref(false)
+
+// ---------------------------------------------------------------------------
+// 侧栏折叠（悬浮按钮）
+// ---------------------------------------------------------------------------
+// 为什么是「悬浮」而非 header 里的按钮：侧栏宽度由 `el-aside` 的 width 属性
+// 驱动，按钮若放在侧栏内部会被一起压到 64px 的折叠宽度里 —— 折叠后按钮自己
+// 也得跟着变小，用户很难再点开。悬浮在**侧栏与内容区的交界线**上则始终可见、
+// 位置恒定（这是所有 IDE 的通行做法，如 VS Code / WebStorm）。
+//
+// 🔴 折叠态宽度独立于 `--yd-aside-width`（那个 token 是 220px 展开宽度），
+//    故新增 `--yd-aside-collapsed-width: 64px`（见 _themes.scss）。
+//    → 折叠宽度必须 ≥ 图标 16px + 左右 padding，且能容纳缩进后的子项。
+const ASIDE_COLLAPSED_KEY = 'yd-aside-collapsed'
+
+/**
+ * 侧栏是否折叠。
+ *
+ * 初值同步读 localStorage —— 侧栏是**首屏就渲染**的结构，
+ * 若等 onMounted 再设会出现「先展开 220px 再缩到 64px」的跳动。
+ */
+const asideCollapsed = ref(readAsideCollapsed())
+
+function readAsideCollapsed(): boolean {
+  try {
+    return localStorage.getItem(ASIDE_COLLAPSED_KEY) === '1'
+  } catch {
+    // 隐私模式 / 存储被禁用：退回展开态，不影响功能
+    return false
+  }
+}
+
+function toggleAside(): void {
+  asideCollapsed.value = !asideCollapsed.value
+  try {
+    localStorage.setItem(ASIDE_COLLAPSED_KEY, asideCollapsed.value ? '1' : '0')
+  } catch {
+    // 持久化失败只影响「下次启动的记忆」，当前会话仍生效，不打断用户
+  }
+}
+
+/** 折叠按钮的语义标签（含状态，供读屏与 tooltip） */
+const asideToggleLabel = computed(() => (asideCollapsed.value ? '展开侧边菜单' : '收起侧边菜单'))
+
+// ---------------------------------------------------------------------------
+// 菜单搜索（侧栏顶部）
+// ---------------------------------------------------------------------------
+// 放在侧栏顶部而非标题栏：菜单有 9 组 57 项，滚动查找成本高；
+// 搜索框紧邻被过滤对象，符合「输入 → 结果在正下方」的空间一致性。
+// 🔴 搜索**只过滤不排序**：保持宿主下发的原顺序（分组内顺序即使用频率），
+//    重新按相关度排序会让用户每次输入的菜单位置都变，反而更难形成肌肉记忆。
+const searchKeyword = ref('')
+
+/** 分组标题是否命中关键词（分组名命中时保留整组，便于「按分组浏览」） */
+function groupMatches(group: NavGroupDto, keyword: string): boolean {
+  return group.title.toLowerCase().includes(keyword)
+}
+
+/**
+ * 按关键词过滤后的分组树。
+ *
+ * 两条命中路径：① 分组名命中 → 整组保留；② 仅子项命中 → 只保留命中的子项。
+ * 另：子项标题或路由命中都算 —— 路由命中让「记得路径但记不住中文名」也能找到。
+ */
+const filteredGroups = computed<NavGroupDto[]>(() => {
+  const keyword = searchKeyword.value.trim().toLowerCase()
+  if (!keyword) {
+    return nav.groups
+  }
+
+  const result: NavGroupDto[] = []
+  for (const group of nav.groups) {
+    const items = groupMatches(group, keyword)
+      ? group.items
+      : group.items.filter(
+          (item) =>
+            item.title.toLowerCase().includes(keyword) ||
+            item.route.toLowerCase().includes(keyword),
+        )
+    if (items.length > 0) {
+      result.push({ ...group, items })
+    }
+  }
+  return result
+})
+
+/** 搜索命中的叶子项总数（用于空态提示与计数） */
+const searchHitCount = computed(() =>
+  filteredGroups.value.reduce((sum, group) => sum + group.items.length, 0),
+)
+
+/** 是否处于「搜索无结果」状态（区别于「菜单本身为空」） */
+const searchMissed = computed(
+  () => searchKeyword.value.trim().length > 0 && searchHitCount.value === 0,
+)
+
+/**
+ * 搜索中强制展开所有分组。
+ *
+ * 理由：搜索时用户要的是「一眼看到全部命中」，若沿用用户手动折叠的状态，
+ * 命中的项可能藏在折叠组里 —— 看起来像「搜不到」。
+ */
+const effectiveOpenedGroups = computed(() =>
+  searchKeyword.value.trim() ? filteredGroups.value.map((group) => group.title) : openedGroups.value,
+)
+
+/** 清空搜索并（可选）把焦点交还输入框 */
+const searchInputRef = ref<{ focus: () => void } | null>(null)
+
+function clearSearch(): void {
+  searchKeyword.value = ''
+  searchInputRef.value?.focus()
+}
+
+/** 当前路由命中的分组标题 —— 用于把菜单滚动到当前项附近并默认展开该组 */
+const activeGroupTitle = computed(() => {
+  const hit = nav.groups.find((group) =>
+    group.items.some((item) => item.route === route.path),
+  )
+  return hit?.title ?? ''
+})
+
+/**
+ * 分组标题 → 字形。
+ *
+ * `el-menu` 的表头插槽只给标题字符串，要同时画图标只能用 `#title` 插槽，
+ * 那里拿不到分组对象 —— 故先建一张查找表。
+ */
+const glyphByGroup = computed(() => {
+  const map = new Map<string, string>()
+  for (const group of nav.groups) {
+    map.set(group.title, glyphFromHex(group.icon))
+  }
+  return map
+})
+
+/** 叶子项路由 → 字形（同理，`el-menu-item` 的默认插槽拿不到分组） */
+const glyphByRoute = computed(() => {
+  const map = new Map<string, string>()
+  for (const group of nav.groups) {
+    for (const item of group.items) {
+      map.set(item.route, glyphFromHex(item.icon))
+    }
+  }
+  return map
+})
+
+/** 单击叶子项：跳路由并关掉窄屏抽屉 */
+function onMenuSelect(path: string): void {
+  drawerOpen.value = false
+  if (path !== route.path) {
+    void router.push(path)
+  }
+}
+
+// 首次拉到菜单后，默认展开全部分组（旧原生 TreeView 的行为）
+watch(
+  () => nav.groups,
+  (groups) => {
+    if (groups.length > 0 && openedGroups.value.length === 0) {
+      openedGroups.value = groups.map((group) => group.title)
+    }
+  },
+  { immediate: true },
+)
+
+// 路由变化时确保当前分组是展开的（比如通过热键或页面内跳转进入折叠着的组）
+watch(
+  () => activeGroupTitle.value,
+  (title) => {
+    if (title && !openedGroups.value.includes(title)) {
+      openedGroups.value = [...openedGroups.value, title]
+    }
+  },
+)
+
+// ---------------------------------------------------------------------------
+// 主题切换
+// ---------------------------------------------------------------------------
+// 形态与交互规格见 docs/design/02-体验规范.md §4.1：
+//   header 右侧、单个图标按钮 + 下拉菜单（三/四段循环按钮易误触，故不采用）。
+//
+// 图标沿用与宿主同一套 'Segoe MDL2 Assets'，不引入第二套图标字体。
+// 码位已经 tools/check-glyphs.py 核过 cmap + 渲染图肉眼确认：
+const GLYPHS = {
+  light: '\uE706', // Brightness（太阳）
+  dark: '\uE708', // QuietHours（月亮）
+  custom: '\uE790', // Color（调色盘）
+} as const
+
+/** 当前生效主题的展示名与字形 */
+const THEME_META: Record<string, { label: string; glyph: string }> = {
+  light: { label: '浅色', glyph: GLYPHS.light },
+  dark: { label: '深色', glyph: GLYPHS.dark },
+  custom: { label: '青灰夜景', glyph: GLYPHS.custom },
+}
+
+const currentThemeMeta = computed(() => THEME_META[theme.resolved] ?? THEME_META.dark)
+
+/** 下拉菜单项（三项，与设计文档的三主题定义一致） */
+const THEME_OPTIONS: { value: ThemeName; label: string; hint: string }[] = [
+  { value: 'light', label: '浅色', hint: '明亮环境' },
+  { value: 'dark', label: '深色', hint: '默认，与原工具箱一致' },
+  { value: 'custom', label: '青灰夜景', hint: '偏青暗色' },
+]
+
+function onThemeCommand(value: string): void {
+  theme.setTheme(value as ThemeName)
+}
+
+// ---------------------------------------------------------------------------
+// 路由 → 宿主同步
+// ---------------------------------------------------------------------------
+// 菜单搬到前端后，跳转由本组件发起，但仍要回报宿主：
+// 宿主侧 `LegacyPageRoutes` / 全局热键 / 窗口标题都用得上这条消息，
+// 且「路由已同步」的回执（`route.synced`）对 e2e 断言是必要信号。
+function reportRoute(path: string): void {
+  postToHost(HostMessageNames.RouteChanged, { path })
+}
+
+// ---------------------------------------------------------------------------
+// 导航卡片全局热键（宿主侧 RegisterHotKey 命中后回推，见 README §6.60）
+// ---------------------------------------------------------------------------
+// 放在这里的理由：热键是**应用级**的，用户在哪个页面上按都要跳 ——
+// 挂在 HomeView 里只有「恰好停在概览页」时才生效。
+// 宿主回推的负载已带**解析好的路由**（未迁移页根本不会注册热键），
+// 前端不需要知道「旧类名 → 路由」这张表。
+function onHomeHotkey(payload: HomeHotkeyPayload): void {
+  if (!payload.route || route.path === payload.route) {
+    return
+  }
+
+  void router.push(payload.route)
+}
+
+let unsubscribeHomeHotkey: (() => void) | null = null
+
+onMounted(() => {
+  void app.connectHost()
+  reportRoute(route.path)
+  // 宿主可能在我们挂载前就绪（或 WebView2 重连过），补报一次当前主题，
+  // 避免原生区域停在默认暗色而前端是浅色。
+  theme.syncToHost()
+  void nav.load()
+  void refreshPageState(route.path)
+  unsubscribeHomeHotkey = onHostEvent<HomeHotkeyPayload>(
+    HostMessageNames.HomeHotkey,
+    onHomeHotkey,
+  )
+})
+
+onBeforeUnmount(() => {
+  unsubscribeHomeHotkey?.()
+  unsubscribeHomeHotkey = null
+})
+
+watch(
+  () => route.path,
+  (path) => {
+    reportRoute(path)
+    void refreshPageState(path)
+  },
+)
+
+// ---------------------------------------------------------------------------
+// 页头收藏（「加入收藏」星标，README §6.64）
+// ---------------------------------------------------------------------------
+// 迁移自旧 `MainWindow.xaml` 的页头 Border：
+//   <ui:Button Content="加入收藏" Command="{Binding FollowButtonCommand}">
+//     <ui:SymbolIcon Symbol="Star24" Filled="{Binding SelectedItem.IsFollow}" Foreground="Orange"/>
+//   可见性：IsSystem==true（Node 组页面）时整行 Collapsed。
+//
+// **为什么判定在宿主**：收藏键是 `NavigationCard.Name`（旧**页面类名**），
+// 而前端只有路由 —— 「路由 → 类名」的映射表与「类名 → 标题/图标/组」的元数据表
+// 都只在宿主（`LegacyPageRoutes` / `LegacyPageCatalog`）。前端自己拼就等于复制这两张表。
+//
+// **三态**：`known:false`（首页 / 未迁移页 / 未知路由）→ 不渲染按钮；
+// `isSystem:true`（Node 组）→ 不渲染按钮；其余 → 渲染，`favorited` 决定星标是否点亮。
+
+/** 当前页收藏状态；`null` 表示还没查到 / 不可收藏 */
+const pageState = ref<HomePageStateResult | null>(null)
+
+/** 收藏请求在飞（防连点造成重复插入） */
+const favoriteBusy = ref(false)
+
+/** 是否渲染页头星标：路由有对应旧页面、且不是系统页 */
+const showFavorite = computed(
+  () => pageState.value?.known === true && pageState.value?.isSystem !== true,
+)
+
+/** 星标是否点亮 */
+const isFavorited = computed(() => pageState.value?.favorited === true)
+
+/** 悬停提示：旧版按钮只有「加入收藏」四字，这里按状态补全语义（去掉即不再能点开） */
+const favoriteLabel = computed(() => {
+  if (pageState.value?.dbAvailable === false) {
+    return '收藏不可用：数据库未配置'
+  }
+  return isFavorited.value ? '取消收藏' : '加入收藏'
+})
+
+let favoriteToken = 0
+
+/**
+ * 拉取当前页的收藏状态。
+ *
+ * 每次路由变化都重拉（收藏键随页变）；用递增 token 丢弃迟到的应答 ——
+ * 快速切页时旧请求可能后返回，直接写 state 会让星标显示成上一页的状态。
+ * 宿主不可用 / 桥接报错时静默降级为「不显示按钮」。
+ */
+async function refreshPageState(path: string): Promise<void> {
+  if (!isDomainAvailable('native')) {
+    pageState.value = null
+    return
+  }
+
+  const token = ++favoriteToken
+  try {
+    const state = await hostApi.home.pageState(path)
+    if (token === favoriteToken) {
+      pageState.value = state
+    }
+  } catch {
+    // 桥接失败不外抛：页头星标是增强功能，缺失不应打断导航
+    if (token === favoriteToken) {
+      pageState.value = null
+    }
+  }
+}
+
+/** 点击星标：切换收藏并就地更新状态 */
+async function onToggleFavorite(): Promise<void> {
+  if (favoriteBusy.value || !showFavorite.value) {
+    return
+  }
+
+  favoriteBusy.value = true
+  try {
+    const result = await hostApi.home.toggleFavorite(route.path)
+    if (route.path !== result.route) {
+      // 途中切了页：丢弃这次结果，交给新页自己的刷新
+      return
+    }
+    pageState.value = {
+      ...(pageState.value ?? { known: true, route: result.route, title: result.title, isSystem: false, favorited: false, dbAvailable: true }),
+      favorited: result.favorited,
+      cardId: result.card?.id ?? null,
+    }
+    ElMessage.success(result.favorited ? `已收藏「${result.title}」` : `已取消收藏「${result.title}」`)
+  } catch (error: unknown) {
+    const message = error instanceof HostCallError ? error.message : String(error)
+    ElMessage.warning(message)
+    // 失败后重拉一次：宿主侧可能已部分生效（如删行成功但热键重建失败）
+    void refreshPageState(route.path)
+  } finally {
+    favoriteBusy.value = false
+  }
+}
+</script>
+
+<template>
+  <el-container class="shell">
+    <!--
+      侧边菜单（原为宿主 WPF TreeView，现由前端接管）。
+      🔴 宽度消费 --yd-aside-width（220px）—— 该 token 曾长期"无消费方"，
+         正是为这次接管预留的。
+    -->
+    <el-aside
+      class="shell__aside"
+      :class="{ 'is-collapsed': asideCollapsed }"
+      :width="asideCollapsed ? 'var(--yd-aside-collapsed-width)' : 'var(--yd-aside-width)'"
+    >
+      <!--
+        侧栏顶部：搜索框（取代原「YD / Yuandl 工具箱」品牌区）。
+        🔴 品牌字样已移除 —— 窗口标题栏与「关于」页已是更强的品牌落点，
+           侧栏顶部是**最高价值的操作位**，用于菜单检索比重复品牌名更有用。
+        🔴 折叠态整个搜索区隐藏 —— 64px 放不下输入框，硬塞会变成一条不可用的缝。
+      -->
+      <div v-show="!asideCollapsed" class="shell__search">
+        <el-input
+          ref="searchInputRef"
+          v-model="searchKeyword"
+          class="shell__search-input"
+          size="small"
+          clearable
+          placeholder="搜索功能"
+          aria-label="搜索功能菜单"
+        >
+          <template #prefix>
+            <span class="yd-glyph shell__search-glyph">&#xE721;</span>
+          </template>
+        </el-input>
+      </div>
+
+      <el-scrollbar class="shell__nav-scroll">
+        <!-- 菜单未就绪的三态：加载中 / 失败 / 空 -->
+        <div v-if="nav.loading && nav.groups.length === 0" class="shell__nav-hint">
+          正在加载菜单…
+        </div>
+        <el-alert
+          v-else-if="nav.error"
+          class="shell__nav-alert"
+          type="error"
+          :closable="false"
+          show-icon
+          title="菜单加载失败"
+          :description="nav.error"
+        />
+        <div v-else-if="nav.groups.length === 0" class="shell__nav-hint">
+          菜单为空 —— 宿主未返回任何导航项。
+        </div>
+
+        <!-- 搜索无结果（区别于「菜单本身为空」） -->
+        <div v-else-if="searchMissed" class="shell__nav-hint">
+          <p class="shell__nav-hint-line">没有匹配「{{ searchKeyword.trim() }}」的功能</p>
+          <el-button text size="small" @click="clearSearch">清空搜索</el-button>
+        </div>
+
+        <el-menu
+          v-else
+          :key="asideCollapsed ? 'collapsed' : 'expanded'"
+          :default-active="route.path"
+          :default-openeds="effectiveOpenedGroups"
+          :unique-opened="false"
+          :collapse="asideCollapsed"
+          class="shell__menu"
+          @select="onMenuSelect"
+        >
+          <el-sub-menu
+            v-for="group in filteredGroups"
+            :key="group.title"
+            :index="group.title"
+          >
+            <template #title>
+              <span class="yd-glyph shell__menu-glyph">{{ glyphByGroup.get(group.title) }}</span>
+              <span class="shell__menu-group">{{ group.title }}</span>
+            </template>
+
+            <el-menu-item
+              v-for="item in group.items"
+              :key="item.route"
+              :index="item.route"
+            >
+              <span class="yd-glyph shell__menu-glyph">{{ glyphByRoute.get(item.route) }}</span>
+              <span class="shell__menu-item">{{ item.title }}</span>
+            </el-menu-item>
+          </el-sub-menu>
+        </el-menu>
+      </el-scrollbar>
+
+      <!-- 桥接状态（原宿主底部状态点的前端等价物） -->
+      <div class="shell__status">
+        <span class="shell__status-dot" :class="{ 'is-on': app.hostConnected }" />
+        <span class="shell__status-text">
+          {{ app.hostConnected ? '已连接宿主' : '未连接宿主' }}
+        </span>
+      </div>
+    </el-aside>
+
+    <!--
+      侧栏折叠/展开悬浮按钮。
+      🔴 放在 el-aside **之外**（与内容区同级）—— 这样它不会被侧栏的 overflow:hidden
+         裁掉、也不会随侧栏宽度变化而位移。用绝对定位钉在交界线上。
+      🔴 触控目标 24×24 视觉 / 32×32 命中区（移动端逻辑同 44px，见媒体查询）。
+    -->
+    <button
+      type="button"
+      class="shell__aside-toggle"
+      :style="{ left: `calc(var(--yd-aside-width-current) - 12px)` }"
+      :title="asideToggleLabel"
+      :aria-label="asideToggleLabel"
+      :aria-expanded="!asideCollapsed"
+      @click="toggleAside"
+    >
+      <span class="yd-glyph shell__aside-toggle-glyph">
+        {{ asideCollapsed ? '\uE76C' : '\uE76B' }}
+      </span>
+    </button>
+
+    <!--
+      窄屏抽屉：与上面同一份菜单数据，只是换了呈现容器。
+      `el-drawer` 自带遮罩与 ESC 关闭，不必自造。
+    -->
+    <el-drawer
+      v-model="drawerOpen"
+      direction="ltr"
+      size="var(--yd-aside-width)"
+      :with-header="false"
+      class="shell__drawer"
+    >
+      <div class="shell__search">
+        <el-input
+          v-model="searchKeyword"
+          class="shell__search-input"
+          size="small"
+          clearable
+          placeholder="搜索功能"
+          aria-label="搜索功能菜单"
+        >
+          <template #prefix>
+            <span class="yd-glyph shell__search-glyph">&#xE721;</span>
+          </template>
+        </el-input>
+      </div>
+      <el-scrollbar class="shell__nav-scroll">
+        <el-menu
+          :default-active="route.path"
+          :default-openeds="effectiveOpenedGroups"
+          :unique-opened="false"
+          class="shell__menu"
+          @select="onMenuSelect"
+        >
+          <el-sub-menu
+            v-for="group in filteredGroups"
+            :key="`drawer-${group.title}`"
+            :index="group.title"
+          >
+            <template #title>
+              <span class="yd-glyph shell__menu-glyph">{{ glyphByGroup.get(group.title) }}</span>
+              <span class="shell__menu-group">{{ group.title }}</span>
+            </template>
+            <el-menu-item
+              v-for="item in group.items"
+              :key="`drawer-${item.route}`"
+              :index="item.route"
+            >
+              <span class="yd-glyph shell__menu-glyph">{{ glyphByRoute.get(item.route) }}</span>
+              <span class="shell__menu-item">{{ item.title }}</span>
+            </el-menu-item>
+          </el-sub-menu>
+        </el-menu>
+      </el-scrollbar>
+    </el-drawer>
+
+    <el-container class="shell__body" direction="vertical">
+      <el-header class="shell__header">
+        <!-- 窄屏才出现的汉堡按钮（宽屏由 CSS 隐藏） -->
+        <el-button
+          text
+          class="shell__hamburger"
+          aria-label="打开菜单"
+          @click="drawerOpen = true"
+        >
+          <span class="yd-glyph shell__hamburger-glyph">&#xE700;</span>
+        </el-button>
+
+        <span class="shell__title">{{ pageTitle }}</span>
+        <span class="shell__spacer" />
+
+        <!--
+          页头收藏（旧 MainWindow 页头「加入收藏」按钮，README §6.64）
+          🔴 显示条件由宿主给出：`known`（有对应旧页面）+ 非系统页（Node 组）。
+             旧版是 `IsSystem → Collapsed`，语义一致。
+          🔴 星标字形星 = MDL2 E734（FavoriteStar）/ E735（FavoriteStarFill）。
+             旧版用 SymbolIcon Star24 + Filled=IsFollow 实现「空心/实心」，
+             这里用同一思路但换 MDL2 码位（新壳不打包 Fluent 字体）。
+        -->
+        <el-button
+          v-if="showFavorite"
+          text
+          size="small"
+          class="shell__favorite-btn"
+          :class="{ 'is-favorited': isFavorited }"
+          :disabled="favoriteBusy || pageState?.dbAvailable === false"
+          :title="favoriteLabel"
+          :aria-label="favoriteLabel"
+          :aria-pressed="isFavorited"
+          @click="onToggleFavorite"
+        >
+          <span class="yd-glyph shell__favorite-glyph">
+            {{ isFavorited ? '\uE735' : '\uE734' }}
+          </span>
+          <span class="shell__favorite-label">{{ favoriteLabel }}</span>
+        </el-button>
+
+        <el-button
+          v-if="!app.hostConnected"
+          size="small"
+          type="primary"
+          plain
+          @click="app.connectHost()"
+        >
+          重试连接宿主
+        </el-button>
+
+        <!--
+          主题切换（规格见 02-体验规范.md §4.1）
+          🔴 位置：header 右侧、版本 tag 之前。
+          🔴 切换后经 `theme.changed` 上报宿主，使标题栏/骨架屏等原生区域一起换色。
+        -->
+        <el-dropdown trigger="click" @command="onThemeCommand">
+          <el-button
+            text
+            size="small"
+            class="shell__theme-btn"
+            :title="`主题：${currentThemeMeta.label}`"
+            :aria-label="`主题：${currentThemeMeta.label}`"
+          >
+            <span class="yd-glyph shell__theme-glyph">{{ currentThemeMeta.glyph }}</span>
+            <span class="shell__theme-label">{{ currentThemeMeta.label }}</span>
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item
+                v-for="opt in THEME_OPTIONS"
+                :key="opt.value"
+                :command="opt.value"
+                :class="{ 'is-active-theme': theme.resolved === opt.value }"
+              >
+                <span class="yd-glyph theme-opt__glyph">{{ THEME_META[opt.value]?.glyph }}</span>
+                <span class="theme-opt__label">{{ opt.label }}</span>
+                <span class="theme-opt__hint">{{ opt.hint }}</span>
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+
+        <el-tag size="small" effect="plain">web v{{ app.webVersion }}</el-tag>
+      </el-header>
+
+      <el-main class="shell__main">
+        <router-view v-slot="{ Component }">
+          <transition name="fade" mode="out-in">
+            <component :is="Component" />
+          </transition>
+        </router-view>
+      </el-main>
+    </el-container>
+  </el-container>
+</template>
+
+<style scoped lang="scss">
+.shell {
+  position: relative;
+  height: 100vh;
+  overflow: hidden;
+
+  // 当前侧栏实际宽度 —— 供折叠按钮的绝对定位消费。
+  // 🔴 为什么不在按钮上直接写三元表达式：CSS 里拿不到 Vue 的布尔状态，
+  //    用一个「状态 → 宽度」的中间变量，按钮样式与侧栏宽度就只有一个真相源。
+  --yd-aside-width-current: var(--yd-aside-width);
+}
+
+// 折叠时把中间变量换成折叠宽度 —— 按钮与侧栏同步收缩，无需 JS 参与。
+// 🔴 必须挂在 .shell 上（而非按钮自身）：按钮的 left 是相对 .shell 定位的，
+//    变量定义在同一层才生效。
+.shell:has(.shell__aside.is-collapsed) {
+  --yd-aside-width-current: var(--yd-aside-collapsed-width);
+}
+
+// ---------------------------------------------------------------------------
+// 侧边菜单
+// ---------------------------------------------------------------------------
+.shell__aside {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--yd-aside-bg);
+  border-right: 1px solid var(--el-border-color-lighter);
+  // 折叠动画：只过渡宽度（避免 transition:all 引起子元素重排抖动）
+  transition: width var(--yd-dur-base) var(--yd-ease-standard);
+
+  // 折叠态：交给 el-menu 的 :collapse（子项变悬浮弹出面板）。
+  // 🔴 EP 的折叠 CSS 会把 `.el-sub-menu__title > span` **全部**隐藏
+  //    （visibility:hidden;width:0）—— 它默认图标用 <i class="el-icon">，
+  //    而我们的字形是 <span class="yd-glyph">，会被误伤 → 折叠条全空白。
+  //    这里精准豁免字形 span、隐藏文本 span、并让标题图标居中。
+  &.is-collapsed {
+    .shell__status-text {
+      display: none;
+    }
+
+    :deep(.el-menu--collapse > .el-sub-menu > .el-sub-menu__title) {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+
+      > span.shell__menu-glyph {
+        visibility: visible;
+        width: 16px;
+        height: 16px;
+        overflow: visible;
+      }
+
+      > span.shell__menu-group {
+        display: none;
+      }
+    }
+  }
+}
+
+// 侧栏顶部搜索区。
+// 🔴 高度与 header 对齐（--yd-header-height），让侧栏顶边与内容区标题栏底边
+//    落在同一条水平线上 —— 这是「原生壳 + WebView」拼接后最容易露馅的地方。
+.shell__search {
+  display: flex;
+  align-items: center;
+  height: var(--yd-header-height);
+  padding: 0 var(--yd-space-3);
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+
+.shell__search-input {
+  width: 100%;
+}
+
+.shell__search-glyph {
+  font-size: var(--yd-font-sm);
+  color: var(--yd-text-placeholder);
+}
+
+.shell__nav-hint-line {
+  margin: 0 0 var(--yd-space-1);
+}
+
+.shell__nav-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: var(--yd-space-2) 0;
+}
+
+.shell__nav-hint {
+  padding: var(--yd-space-4);
+  font-size: var(--yd-font-xs);
+  color: var(--yd-text-secondary);
+}
+
+.shell__nav-alert {
+  margin: var(--yd-space-2) var(--yd-space-3);
+  width: auto;
+}
+
+// 菜单本身不画底（容器已有底色），避免两层次级背景叠出脏感
+.shell__menu {
+  background: transparent;
+  border-right: none;
+}
+
+// ---------------------------------------------------------------------------
+// 菜单两层配色：分组标题行（深）→ 子项（浅）
+// ---------------------------------------------------------------------------
+// 🔴 目的：57 个子项平铺在 9 个分组下时，若两层同色，视觉上是一条无结构的
+//    长列表（用户反馈原话：「主菜单和子菜单背景颜色可以有点差异」）。
+//    给分组行一档底色后，分组成为"容器"，子项成为"内容"，层级一眼可辨。
+//
+// 🔴 分组行必须用**实色**（--yd-menu-group-bg）而非半透明叠加：
+//    hover 态本身是半透明底，半透明叠半透明会出现亮度相乘的脏边。
+//    子项保持 transparent —— 让它们直接落在侧栏底上，形成"深浅深浅"的节奏。
+:deep(.el-sub-menu__title) {
+  background: var(--yd-menu-group-bg);
+}
+
+:deep(.el-menu-item) {
+  background: var(--yd-menu-item-bg);
+}
+
+// 子项整体缩进一档，强化"从属于上方分组"的视觉归属
+:deep(.el-menu .el-menu-item) {
+  padding-left: calc(var(--yd-space-5) + var(--yd-space-4)) !important;
+}
+
+.shell__menu-glyph {
+  width: 16px;
+  margin-right: var(--yd-space-2);
+  font-size: var(--yd-font-sm);
+  color: var(--yd-text-secondary);
+}
+
+.shell__menu-group {
+  font-size: var(--yd-font-sm);
+  color: var(--yd-text-regular);
+}
+
+.shell__menu-item {
+  font-size: var(--yd-font-sm);
+}
+
+// 选中项：加粗 + 主色（不唯颜色，WCAG 1.4.1）
+:deep(.el-menu-item.is-active) {
+  font-weight: var(--yd-weight-semibold);
+  color: var(--el-color-primary);
+
+  .shell__menu-glyph {
+    color: var(--el-color-primary);
+  }
+}
+
+.shell__status {
+  display: flex;
+  gap: var(--yd-space-2);
+  align-items: center;
+  padding: var(--yd-space-3) var(--yd-space-4);
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+
+.shell__status-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--yd-text-placeholder);
+  border-radius: var(--yd-radius-full);
+
+  &.is-on {
+    background: var(--yd-status-ok);
+  }
+}
+
+.shell__status-text {
+  font-size: var(--yd-font-2xs);
+  color: var(--yd-text-secondary);
+}
+
+// ---------------------------------------------------------------------------
+// 侧栏折叠/展开悬浮按钮
+// ---------------------------------------------------------------------------
+// 🔴 三个关键点：
+//    ① 定位：绝对定位钉在「侧栏右边缘」中线上（top:50%），left 由
+//       --yd-aside-width-current 决定 → 侧栏变宽变窄它也自动跟随，无需 JS。
+//    ② 层级：z-index 高于侧栏与内容区（侧栏是普通流，内容区有背景），
+//       否则会被内容区背景盖住一半。
+//    ③ 圆形 + 描边：跨在交界线上时，只有圆形（而非方形）才不显得是"补丁"。
+.shell__aside-toggle {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--yd-aside-width-current) - 12px);
+  z-index: 20;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  // 视觉 24×24；命中区 32×32（用 padding 撑开，不改视觉尺寸）
+  width: 24px;
+  height: 24px;
+  padding: 0;
+
+  font-family: var(--yd-font-sans);
+  color: var(--yd-text-secondary);
+
+  background: var(--el-bg-color-overlay);
+  border: 1px solid var(--el-border-color);
+  border-radius: var(--yd-radius-full);
+  box-shadow: var(--yd-shadow-1);
+
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    color var(--yd-dur-fast) var(--yd-ease-standard),
+    border-color var(--yd-dur-fast) var(--yd-ease-standard),
+    left var(--yd-dur-base) var(--yd-ease-standard);
+
+  &:hover {
+    color: var(--el-color-primary);
+    border-color: var(--el-color-primary);
+  }
+
+  &:focus-visible {
+    outline: var(--yd-focus-ring);
+    outline-offset: var(--yd-focus-offset);
+  }
+
+  // 命中区扩展（不改视觉尺寸）
+  &::after {
+    position: absolute;
+    inset: -4px;
+    content: '';
+  }
+}
+
+.shell__aside-toggle-glyph {
+  font-size: var(--yd-font-2xs);
+  line-height: 1;
+}
+
+// ---------------------------------------------------------------------------
+// 主区
+// ---------------------------------------------------------------------------
+.shell__body {
+  height: 100vh;
+  overflow: hidden;
+}
+
+.shell__header {
+  display: flex;
+  gap: var(--yd-space-2);
+  align-items: center;
+  height: var(--yd-header-height);
+  padding: 0 var(--yd-space-5);
+  border-bottom: 1px solid var(--el-border-color);
+}
+
+.shell__title {
+  font-weight: var(--yd-weight-semibold);
+  font-size: var(--yd-font-md);
+}
+
+.shell__spacer {
+  flex: 1;
+}
+
+// 汉堡按钮：仅窄屏显示
+.shell__hamburger {
+  display: none;
+  color: var(--yd-text-regular);
+}
+
+.shell__hamburger-glyph {
+  font-size: var(--yd-font-md);
+}
+
+// 页头收藏按钮（旧 MainWindow 页头「加入收藏」，README §6.64）
+// 🔴 点亮色用 --el-color-warning（三套主题各自定义），不写死橙色 ——
+//    旧版 `Foreground="Orange"` 在浅色主题下对比度不足，且本项目禁硬编码颜色
+//    （tools/check-hardcoded-colors.mjs 会拦）。
+.shell__favorite-btn {
+  color: var(--yd-text-regular);
+
+  &:hover {
+    color: var(--el-color-warning);
+  }
+
+  &.is-favorited {
+    color: var(--el-color-warning);
+  }
+
+  // 已收藏时字形用实心星（E735），未收藏用空心（E734）——
+  // 不唯颜色区分状态（WCAG 1.4.1），颜色 + 形状双通道。
+  &.is-favorited .shell__favorite-glyph {
+    transform: scale(1.05);
+  }
+}
+
+.shell__favorite-glyph {
+  font-size: var(--yd-font-md);
+  margin-right: 4px;
+  transition: transform var(--yd-duration-fast, 0.15s) ease;
+}
+
+.shell__favorite-label {
+  font-size: var(--yd-font-xs);
+}
+
+// 主题切换按钮（header 右侧）
+.shell__theme-btn {
+  color: var(--yd-text-regular);
+
+  &:hover {
+    color: var(--el-color-primary);
+  }
+}
+
+.shell__theme-glyph {
+  font-size: var(--yd-font-md);
+  margin-right: 4px;
+}
+
+.shell__theme-label {
+  font-size: var(--yd-font-xs);
+}
+
+.theme-opt__glyph {
+  font-size: var(--yd-font-base);
+  margin-right: 6px;
+  color: var(--yd-text-secondary);
+}
+
+.theme-opt__label {
+  font-size: var(--yd-font-sm);
+}
+
+.theme-opt__hint {
+  margin-left: 8px;
+  font-size: var(--yd-font-xs);
+  color: var(--yd-text-placeholder);
+}
+
+// 当前生效主题高亮（不唯颜色：同时加粗，WCAG 1.4.1）
+:deep(.el-dropdown-menu__item.is-active-theme) {
+  font-weight: var(--yd-weight-semibold);
+  color: var(--el-color-primary);
+
+  .theme-opt__glyph {
+    color: var(--el-color-primary);
+  }
+}
+
+.shell__main {
+  padding: var(--yd-space-5);
+  overflow-y: auto;
+  background: var(--el-bg-color-page);
+}
+
+// ---------------------------------------------------------------------------
+// 响应式：<=768px 侧栏收起为抽屉，改由汉堡按钮唤出
+// ---------------------------------------------------------------------------
+@media (max-width: 768px) {
+  // 🔴 必须用 display:none 而非 width:0 —— el-aside 会参与 flex 布局，
+  //    留 0 宽度仍会吃掉一条边框与 padding。
+  .shell__aside {
+    display: none;
+  }
+
+  // 窄屏没有常驻侧栏可折叠（改走抽屉），悬浮按钮无意义 → 隐藏。
+  .shell__aside-toggle {
+    display: none;
+  }
+
+  .shell__hamburger {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .shell__header {
+    padding: 0 var(--yd-space-3);
+  }
+
+  .shell__main {
+    padding: var(--yd-space-3);
+  }
+
+  // 触控目标放大（02-体验规范 §2.5）
+  .shell__theme-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .shell__favorite-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  // 窄屏只留主题图标，避免挤压标题
+  .shell__theme-label {
+    display: none;
+  }
+
+  // 窄屏收藏按钮也只留星标（同主题按钮的理由：不与标题争宽）
+  .shell__favorite-label {
+    display: none;
+  }
+
+  .shell__title {
+    font-size: var(--yd-font-base);
+  }
+}
+</style>
+
+<style lang="scss">
+// ---------------------------------------------------------------------------
+// 抽屉内的菜单样式（非 scoped）
+// ---------------------------------------------------------------------------
+// 🔴 `el-drawer` 的浮层 DOM 被 teleport 到 body 下，scoped 选择器够不着，
+//    故这一段的菜单样式必须放在全局块里。
+.shell__drawer {
+  .el-drawer__body {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    background: var(--yd-aside-bg);
+  }
+
+  .shell__search {
+    display: flex;
+    align-items: center;
+    height: var(--yd-header-height);
+    padding: 0 var(--yd-space-3);
+    border-bottom: 1px solid var(--el-border-color-lighter);
+  }
+
+  .shell__search-input {
+    width: 100%;
+  }
+
+  .shell__search-glyph {
+    font-size: var(--yd-font-sm);
+    color: var(--yd-text-placeholder);
+  }
+
+  .shell__nav-hint-line {
+    margin: 0 0 var(--yd-space-1);
+  }
+
+  .shell__nav-scroll {
+    flex: 1;
+    min-height: 0;
+    padding: var(--yd-space-2) 0;
+  }
+
+  .shell__menu {
+    background: transparent;
+    border-right: none;
+  }
+
+  // 两层配色（与主侧栏一致，见 scoped 块说明）
+  .el-sub-menu__title {
+    background: var(--yd-menu-group-bg);
+  }
+
+  .el-menu-item {
+    background: var(--yd-menu-item-bg);
+  }
+
+  .el-menu .el-menu-item {
+    padding-left: calc(var(--yd-space-5) + var(--yd-space-4)) !important;
+  }
+
+  .shell__menu-glyph {
+    width: 16px;
+    margin-right: var(--yd-space-2);
+    font-size: var(--yd-font-sm);
+    color: var(--yd-text-secondary);
+  }
+
+  .shell__menu-group {
+    font-size: var(--yd-font-sm);
+    color: var(--yd-text-regular);
+  }
+
+  .shell__menu-item {
+    font-size: var(--yd-font-sm);
+  }
+
+  .el-menu-item.is-active {
+    font-weight: var(--yd-weight-semibold);
+    color: var(--el-color-primary);
+
+    .shell__menu-glyph {
+      color: var(--el-color-primary);
+    }
+  }
+}
+</style>

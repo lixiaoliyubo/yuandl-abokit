@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    CSS 格式化：参考预言机
+    把旧工程 `Yuandl.Extensions/Helpers/CssPageHelper.cs` **原样**编译进来。
+    该文件只依赖 System.Text.RegularExpressions，没有别的依赖。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>CssOracle</AssemblyName>
+    <RootNamespace>CssOracle</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS8632</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <OldHelpersDir Condition="'$(OldHelpersDir)' == ''">E:/开发工具集/Yuandl.Extensions/Helpers</OldHelpersDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(OldHelpersDir)\CssPageHelper.cs" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,98 @@
+[
+  {
+    "name": "basic",
+    "input": "body { margin: 0; padding: 0; }"
+  },
+  {
+    "name": "multi-rule",
+    "input": "body {\n  margin: 0;\n}\n.name { color: red; }\n#id { color: blue }\n"
+  },
+  {
+    "name": "with-comments",
+    "input": "/* 头部注释 */\nbody { margin: 0; /* 行内注释 */ padding: 0; }\n/* 尾部\n   多行注释 */\na { color: red; }\n"
+  },
+  {
+    "name": "media-query",
+    "input": "@media (max-width:600px) {\n  body { font-size: 12px; }\n  .a { color: red; }\n}\n"
+  },
+  {
+    "name": "pseudo",
+    "input": "a:hover { color: red; }\nli:first-child { margin-top: 0; }\np::before { content: \"x\"; }\n"
+  },
+  {
+    "name": "attribute-selector",
+    "input": "input[type=text] { border: 1px solid #ccc; }\na[href^=\"http\"] { color: green; }\n"
+  },
+  {
+    "name": "uppercase-props",
+    "input": "BODY { MARGIN: 0; COLOR: RED; BACKGROUND-COLOR: #FFF; }"
+  },
+  {
+    "name": "minified-input",
+    "input": "body{margin:0;padding:0}a{color:red}b{color:blue}"
+  },
+  {
+    "name": "combined-selectors",
+    "input": "h1, h2 , h3 { margin: 0 }"
+  },
+  {
+    "name": "important",
+    "input": ".a { color: red !important; }"
+  },
+  {
+    "name": "url-and-content",
+    "input": ".a { background: url(\"a b.png\") no-repeat; content: \"a;b{c}\"; }"
+  },
+  {
+    "name": "keyframes",
+    "input": "@keyframes spin {\n  from { transform: rotate(0deg); }\n  to { transform: rotate(360deg); }\n}\n"
+  },
+  {
+    "name": "import-charset",
+    "input": "@charset \"utf-8\";\n@import url(\"a.css\");\nbody { margin: 0 }\n"
+  },
+  {
+    "name": "decl-no-semicolon",
+    "input": ".a { color: red\n      }"
+  },
+  {
+    "name": "double-semicolons",
+    "input": ".a { color: red;; margin: 0 ; ; }"
+  },
+  {
+    "name": "css-variables",
+    "input": ":root { --main-color: #06c; --gap: 8px; }\n.a { color: var(--main-color); margin: calc(var(--gap) * 2); }\n"
+  },
+  {
+    "name": "empty-string",
+    "input": ""
+  },
+  {
+    "name": "only-whitespace",
+    "input": "   \n\t  \n"
+  },
+  {
+    "name": "empty-rule",
+    "input": ".a {}"
+  },
+  {
+    "name": "numeric-selectors",
+    "input": ".c1 { color: red; }\n.c2 , .c3 { color: blue; }\n#d4 { color: green; }\n"
+  },
+  {
+    "name": "trailing-comment-only",
+    "input": "/* 只有注释 */\n"
+  },
+  {
+    "name": "comment-inside-decl",
+    "input": ".a { color: /* c */ red; }"
+  },
+  {
+    "name": "deep-nesting",
+    "input": "@media screen {\n  @supports (display: grid) {\n    .a { display: grid; }\n  }\n}\n"
+  },
+  {
+    "name": "crlf-input",
+    "input": ".a {\r\n  color: red;\r\n}\r\n"
+  }
+]

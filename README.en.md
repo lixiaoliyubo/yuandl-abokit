@@ -1,0 +1,121 @@
+<div align="center">
+
+# Yuandl.DevTools · Developer Toolbox
+
+**A Windows desktop developer toolkit with a hybrid architecture: native WPF shell + WebView2 + Vue 3**
+
+[Official site yuandl.cn](https://yuandl.cn) · [简体中文](./README.md) · [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE) · ![Platform](https://img.shields.io/badge/platform-Windows%2010%2B-blue) · ![.NET](https://img.shields.io/badge/.NET-8.0-purple) · ![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen)
+
+</div>
+
+---
+
+## Introduction
+
+Yuandl.DevTools is an open-source, **commercial-use-friendly** Windows desktop toolkit that bundles 50+ everyday developer utilities into one lightweight app: codecs, formatters, regex, network debugging, mouse/keyboard automation, clipboard history, process management, and much more — no more hunting for an online tool for every small task.
+
+- **Official site**: <https://yuandl.cn>
+- **Issues**: <https://gitee.com/lixiaoliyubo/yuandl-devtools/issues> or 127341626@qq.com
+
+## Architecture
+
+```
+┌────────────────────────────────────────────────────┐
+│  WPF Host (.NET 8)                                  │
+│  ├─ Native window / tray / global hotkeys / hooks   │
+│  ├─ C# service layer (DB · files · clipboard ·      │
+│  │   SendInput)                                     │
+│  └─ Bridge layer (per-domain, BridgeResult contract)│
+│            │  WebView2                              │
+│  ┌─────────▼──────────────────────────────┐         │
+│  │  Vue 3 + TypeScript + Element Plus     │         │
+│  │  56 tool pages (Vite build)            │         │
+│  └────────────────────────────────────────┘         │
+└────────────────────────────────────────────────────┘
+```
+
+**Division of labor**: pure logic lives in the Vue front-end; anything touching a system boundary (clipboard, windows, hooks, SendInput) is implemented as a C# service; third-party HTTP calls with secrets stay on the host side — secrets never reach the renderer.
+
+## Features (56 pages)
+
+| Group | Tools |
+|-------|-------|
+| Codecs | Base64, URL encode/decode, HTML encode/decode, GZip, Cron parser, JWT, certificate parsing, JSON formatter, JSON-to-entity, JSON/YAML, CSS formatter, SQL formatter, string utilities, regex, batch text replace, UUID/password generator, hash & MIME query |
+| Management | Process manager, mouse/keyboard recorder (low-level hooks + SendInput playback), clipboard history, bookmarks, startup items, registry scan, remote desktop, port manager/forwarding, database sync, QR/barcode, timestamp tools, Android certificate generation, system tools, color picker, screen capture, GIF recorder, screen recording, music player, AI assistant |
+| General | Overview, host bridge self-check, Settings (single read/write channel for `appsettings.json`) |
+
+Extras: multi-instance detection, system tray, global hotkeys, drag-and-drop file path backfill, auto-update, pluggable persistence (remote TiDB / local SQLite).
+
+## Getting Started
+
+### Requirements
+
+- Windows 10 1809+ / Windows 11
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- Node.js 18+ (only needed to build the front-end)
+
+### Build
+
+```bash
+# 1. Build the front-end (output is copied into the host)
+cd Yuandl.Web
+npm install
+npm run build
+
+# 2. Build and run the host (repo root)
+dotnet build Yuandl.DevTools.sln -p:WebBuildEnabled=true
+dotnet run --project Yuandl.DevTools
+```
+
+> C#-only changes: `dotnet build Yuandl.DevTools/Yuandl.DevTools.csproj` (skips the front-end by default for speed).
+> Front-end HMR: run `npm run dev`, then start the host with `-p:SpaDevServerUrl=http://localhost:5173`.
+
+### Database configuration
+
+Copy `Yuandl.DevTools/appsettings.example.json` to `appsettings.json` in the same directory and fill in your connection string. When no database is configured, the app degrades gracefully (no crash). You can also override via the `YUANDL_DB_CONNECTION` / `YUANDL_DB_TYPE` environment variables to keep secrets off disk.
+
+⚠️ **`appsettings.json` is git-ignored. Never commit real credentials.**
+
+## Project Layout
+
+```
+Yuandl.ToolsApp.Vue/
+├── Yuandl.DevTools/      # WPF host (window/tray/bridge/services)
+│   ├── Bridge/           # Bridge domains: shell / file / native / data / settings
+│   ├── Services/         # Database, config, mouse-key session, color picker…
+│   └── appsettings.example.json
+├── Yuandl.Web/           # Vue 3 front-end (56 tool pages)
+│   └── src/views/        # *View.vue page components
+├── Yuandl.Entity/        # Entities (SqlSugar)
+├── Yuandl.Extensions/    # Extensions (hotkeys, input synthesis, hooks)
+├── Yuandl.Common/        # Common library
+├── tools/                # e2e verification scripts (node --experimental-strip-types)
+└── docs/                 # Architecture design documents (Chinese)
+```
+
+## Tech Stack
+
+| Layer | Technologies |
+|-------|--------------|
+| Host | .NET 8 (WPF, x64) · WebView2 · SqlSugar ORM · NLog |
+| Front-end | Vue 3 · TypeScript · Vite · Element Plus |
+| Desktop | Win32 low-level hooks · SendInput · PaddleOCR · FFmpeg.NET · NAudio · OpenCvSharp |
+
+## Contributing
+
+1. Fork and create a branch
+2. Before committing, run `vue-tsc --noEmit` and `check-hardcoded-colors.mjs`
+3. New pages must update `NavItems.cs`, `router/index.ts`, and the matching e2e script
+4. Open a Pull Request
+
+## Support / Sponsor
+
+If this toolbox helps you, consider buying the author a coffee ☕ (development is ongoing)
+
+| WeChat Pay | Alipay |
+|------------|--------|
+| ![WeChat](docs/sponsor/wechat.jpg) | ![Alipay](docs/sponsor/alipay.jpg) |
+
+## License
+
+[MIT License](./LICENSE) — free for personal and commercial use. Please retain the copyright notice.

@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    屏幕像素读回原语微基准 —— 参考预言机
+
+    为什么需要它：`YUANDL_PICKER_PERF=1` 的采样显示，取色会话里**每一次鼠标移动**
+    都要在全局钩子回调里花 ~12.7ms（`GetDC` + `GetPixel` + `ReleaseDC`），
+    而钩子回调期间整个系统的鼠标输入是被挂起的 —— 这就是"移动时卡"的根因。
+
+    但"换成哪种读法更快"不能再靠猜：这里把候选原语逐项实测，
+    得出「单点读 / 区域读 / 缓存 DC / DIB 段」四种组合在同一台机器上的真实代价，
+    再据此定实现。
+
+    与产品的关系：**只读，不改任何东西**；不引用产品代码，纯粹的 Win32 原语测量。
+    「谁的锅」（驱动 / 远程会话 / DWM 重定向）也从这组数据里读得出来。
+
+    运行（在仓库根目录）：dotnet run -c Release，项目路径 tools/oracle-gdi-speed/Oracle.csproj
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>GdiSpeedOracle</AssemblyName>
+    <RootNamespace>GdiSpeedOracle</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Optimize>true</Optimize>
+    <!--
+      为了验证 DIB → BitmapSource 这一段（见 Program.cs 的 VerifyFramePipeline）：
+      产品里放大镜的每一帧都是「BitBlt 进 DIB 段 → BitmapSource.Create → Freeze → 交给 Image」，
+      其中"用什么 PixelFormat"是个会静默出错的点（选 Bgra32 会整幅全透明）。
+    -->
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+</Project>

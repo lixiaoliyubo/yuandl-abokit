@@ -1,0 +1,251 @@
+﻿using System.Windows;
+using System.Windows.Input;
+using System.Windows.Threading;
+using Yuandl.DevTools.Bridge;
+using Yuandl.DevTools.Interop;
+using Yuandl.DevTools.Services.Data;
+using Yuandl.DevTools.Services.DatabaseSync;
+using Yuandl.DevTools.Web;
+
+namespace Yuandl.DevTools;
+
+/// <summary>
+/// 应用入口。
+/// </summary>
+/// <remarks>
+/// <para>
+/// 启动顺序（对应方案 §4.2 的「原生壳先行 + 环境预热」）：
+/// <list type="number">
+///   <item><see cref="OnStartup"/> 中**尽早**后台预热 WebView2 环境（此时窗口尚未创建）；</item>
+///   <item>创建**应用级**壳能力：message-only 窗口 + 全局热键 + 托盘；</item>
+///   <item>最后创建首个窗口 —— 原生壳立即渲染，WebView2 异步加载。</item>
+/// </list>
+/// </para>
+/// <para>
+/// <b>为什么热键与托盘挂在 message-only 窗口而不是主窗口</b>：它们是**应用级**能力，
+/// 必须活得比任何窗口都久 —— 否则窗口一关热键就失效、托盘也收不到消息（多窗口下尤其明显）。
+/// </para>
+/// </remarks>
+public partial class App : Application
+{
+    /// <summary>默认全局热键：唤出工具箱。</summary>
+    private static readonly GlobalHotkey ActivateHotkey =
+        new("activate-window", ModifierKeys.Control | ModifierKeys.Alt, Key.Y);
+
+    private MessageWindow? _messageWindow;
+    private GlobalHotkeyService? _hotkeys;
+    private Services.Home.NavigationCardHotkeys? _navCardHotkeys;
+    private TrayIcon? _tray;
+    private WindowManager? _windows;
+
+    private bool _trayHintShown;
+    private bool _exiting;
+
+    /// <summary>应用级全局热键服务 —— 供 <c>native</c> 域查询已注册热键。</summary>
+    internal GlobalHotkeyService? Hotkeys => _hotkeys;
+
+    /// <summary>
+    /// 导航卡片热键注册表 —— 供 <c>native</c> 域在保存快捷键后重建注册。
+    /// </summary>
+    /// <remarks>
+    /// 「概览」页卡片的全局快捷键是**数据驱动**的：库里有哪些
+    /// <c>NavigationCard.KeyboardValue</c> 就注册哪些组合键（README §6.60）。
+    /// </remarks>
+    internal Services.Home.NavigationCardHotkeys? NavCardHotkeys => _navCardHotkeys;
+
+    /// <summary>
+    /// 应用级窗口管理 —— 供 <c>native</c> 域新建窗口。
+    /// </summary>
+    /// <remarks>
+    /// ⚠️ 刻意**不叫** <c>Windows</c>：那会遮蔽 WPF 自带的 <see cref="Application.Windows"/>，
+    /// 后来者写 <c>App.Windows</c> 会拿到意料之外的东西。
+    /// </remarks>
+    internal WindowManager? ManagedWindows => _windows;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        StartupDiagnostics.Start(
+            $"=== Yuandl.DevTools 启动 {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===");
+
+        // 数据库：把旧版 DI 单例上挂着的 AOP 处理链补回到共享客户端（须在首次取客户端之前设置）。
+        // 对当前实体**没有功能影响**（见 AppDatabase.AopConfigurator 注释），保留只为与旧版一致并便于看 SQL。
+        AppDatabase.AopConfigurator = AopConfig.SetDbAop;
+        StartupDiagnostics.Write($"Database = {AppDatabase.Shared.Description}（来自 {AppDatabase.Shared.Source}）");
+        if (AppDatabase.Shared.Problem is { } dbProblem)
+        {
+            StartupDiagnostics.Write($"Database 未就绪：{dbProblem}");
+        }
+
+        // 解析可选调试配置（须在预热之前）
+        WebViewEnvironmentProvider.ConfigureFrom(e.Args);
+        StartupDiagnostics.Write($"args = [{string.Join(' ', e.Args)}]");
+        StartupDiagnostics.Write($"UserDataFolder = {WebViewEnvironmentProvider.UserDataFolder}");
+
+        // 策略 3：环境预热 —— 提前到窗口创建之前，且**刻意不 await**（不能拖慢首帧渲染）
+        WebViewEnvironmentProvider.Preheat();
+
+        // 常驻型应用：窗口全关也不退出（托盘与热键继续工作），只能显式退出
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+
+        _windows = new WindowManager(ShowTrayHintOnce);
+        SetupShellCapabilities();
+
+        // 首个窗口（原生壳先行）
+        _windows.Open();
+    }
+
+    /// <summary>
+    /// 创建应用级壳能力：message-only 窗口、全局热键、托盘。
+    /// </summary>
+    /// <remarks>
+    /// 任何一项失败都**不阻塞启动** —— 它们都是便利功能，
+    /// 最坏情况退化成"只能从任务栏启动的普通窗口应用"。
+    /// </remarks>
+    private void SetupShellCapabilities()
+    {
+        try
+        {
+            _messageWindow = new MessageWindow("Yuandl.DevTools.Shell");
+
+            // ---- 全局热键 ----
+            _hotkeys = new GlobalHotkeyService(_messageWindow.Source);
+            _hotkeys.Pressed += OnGlobalHotkeyPressed;
+
+            if (_hotkeys.TryRegister(ActivateHotkey, out string? hotkeyError))
+            {
+                StartupDiagnostics.Write(
+                    $"已注册全局热键：{ActivateHotkey.DisplayText}（{ActivateHotkey.Name}）");
+            }
+            else
+            {
+                StartupDiagnostics.Write($"【热键未注册】{hotkeyError}");
+            }
+
+            // ---- 导航卡片热键（数据驱动，读远程库）----
+            // 🔴 失败同样不阻塞启动：库没配好 / 网络慢都只让"卡片快捷键"暂时不可用，
+            //    保存卡片时 NativeBridge 会再触发一次重建，届时自动补上。
+            _navCardHotkeys = new Services.Home.NavigationCardHotkeys(_hotkeys);
+            _navCardHotkeys.RefreshOnUi();
+            StartupDiagnostics.Write($"[导航卡片] {_navCardHotkeys.LastRefreshSummary}");
+
+            // ---- 托盘 ----
+            _tray = new TrayIcon(_messageWindow.Source, "Yuandl 开发者工具箱");
+            _tray.Activated += (_, _) => _windows?.EnsureVisible();
+            _tray.ShowRequested += (_, _) => _windows?.EnsureVisible();
+            _tray.HideRequested += (_, _) => _windows?.HideAll();
+            _tray.ExitRequested += (_, _) => ExitApplication();
+
+            if (_tray.SetVisible(true, out string? trayError))
+            {
+                StartupDiagnostics.Write("托盘图标已创建");
+            }
+            else
+            {
+                StartupDiagnostics.Write($"【托盘未创建】{trayError}");
+            }
+        }
+        catch (Exception ex)
+        {
+            StartupDiagnostics.Write($"【壳能力初始化失败】{ex}");
+        }
+    }
+
+    /// <summary>热键命中：把工具箱带到用户面前，并把事件回推给**所有**窗口的前端。</summary>
+    /// <remarks>
+    /// 🔴 两类热键走**两条消息**：
+    /// <list type="bullet">
+    /// <item><c>navcard:N</c>（导航卡片）→ <see cref="HostMessageNames.HomeHotkey"/>，
+    /// 负载里带**解析好的路由**，前端收到即 <c>router.push</c>；</item>
+    /// <item>其余（固定「激活窗口」）→ <see cref="HostMessageNames.HotkeyPressed"/>，仅供自检展示。</item>
+    /// </list>
+    /// 两条不能合并：前者是**跳页**（页面要自己处理路由），后者只是**唤起窗口**。
+    /// </remarks>
+    private void OnGlobalHotkeyPressed(object? sender, GlobalHotkey hotkey)
+    {
+        _windows?.EnsureVisible();
+
+        Services.Home.NavCardHotkey? card = _navCardHotkeys?.Find(hotkey.Name);
+        if (card is not null)
+        {
+            _windows?.PublishToAll(
+                HostMessageNames.HomeHotkey,
+                new
+                {
+                    id = card.Id,
+                    name = card.LegacyPageName,
+                    title = card.Title,
+                    route = card.Route,
+                    display = hotkey.DisplayText,
+                });
+            StartupDiagnostics.Write($"[导航卡片热键] {hotkey.DisplayText} → {card.Title}（{card.Route ?? "未迁移"}）");
+            return;
+        }
+
+        _windows?.PublishToAll(
+            HostMessageNames.HotkeyPressed,
+            new { name = hotkey.Name, display = hotkey.DisplayText });
+
+        StartupDiagnostics.Write($"[热键] {hotkey.DisplayText} 命中，已回推事件");
+    }
+
+    /// <summary>首次隐藏到托盘时弹一次气泡 —— 避免用户以为"点了关闭程序却还在跑"。</summary>
+    private void ShowTrayHintOnce()
+    {
+        if (_trayHintShown)
+        {
+            return;
+        }
+
+        _trayHintShown = true;
+        _tray?.ShowBalloon("仍在后台运行", "双击托盘图标可恢复窗口，右键可选择退出。");
+    }
+
+    /// <summary>退出应用（由托盘菜单触发）—— 常驻应用唯一的正常退出路径。</summary>
+    private void ExitApplication()
+    {
+        if (_exiting)
+        {
+            return;
+        }
+
+        _exiting = true;
+        StartupDiagnostics.Write("用户请求退出");
+
+        // 取色会改注册表里的系统光标，且装了全局鼠标钩子 —— 必须在窗口/进程消失之前收干净，
+        // 否则光标会一直停在吸管形态（重启前用户自己都改不回来）
+        // 摄像头采集线程持有原生设备句柄，同理必须显式释放（否则指示灯长亮、别的程序打不开）
+        if (_windows is not null)
+        {
+            foreach (MainWindow window in _windows.Windows)
+            {
+                window.ShutdownColorPicker();
+                window.ShutdownCamera();
+                window.ShutdownMouseKey();
+            }
+        }
+
+        // 顺序：先撤系统级资源，再关窗口，最后 Shutdown
+        _hotkeys?.Dispose();
+        _tray?.Dispose();
+
+        _windows?.Dispose();
+        _messageWindow?.Dispose();
+
+        Shutdown();
+    }
+
+    private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        MessageBox.Show(
+            $"发生未处理的异常：\n\n{e.Exception.Message}\n\n{e.Exception}",
+            "Yuandl 开发者工具箱",
+            MessageBoxButton.OK,
+            MessageBoxImage.Error);
+
+        e.Handled = true;
+    }
+}

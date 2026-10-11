@@ -1,0 +1,288 @@
+import type { BridgeResult, HostMessageEnvelope, WebView2ChromeWebView } from '@/types/host'
+
+/**
+ * 桥接底层设施
+ * ----------------------------------------------------------------------------
+ * 只做四件事：**定位宿主域**、**统一超时**、**统一解析 BridgeResult**、**消息通道收发**。
+ * 业务方法一律在 `@/api/host` 里按域组织，本文件不出现具体业务。
+ */
+
+/** 宿主调用默认超时（毫秒） */
+const DEFAULT_TIMEOUT_MS = 10_000
+
+/** 宿主桥接不可用：不在 WebView2 中，或宿主对象尚未注册 */
+export class HostUnavailableError extends Error {
+  constructor(domain?: string) {
+    super(
+      domain
+        ? `宿主域 '${domain}' 不可用：当前不在 WebView2 宿主中，或该域尚未注册`
+        : '宿主桥接不可用：当前不在 WebView2 宿主中，或宿主对象尚未注册',
+    )
+    this.name = 'HostUnavailableError'
+  }
+}
+
+/** 宿主调用超时 —— 通常意味着宿主侧阻塞（如弹出了模态对话框） */
+export class HostTimeoutError extends Error {
+  constructor(method: string, ms: number) {
+    super(`宿主调用超时：${method}（${ms}ms）`)
+    this.name = 'HostTimeoutError'
+  }
+}
+
+/** 宿主返回值不符合约定（如不是合法 JSON、方法不存在） */
+export class HostProtocolError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'HostProtocolError'
+  }
+}
+
+/** 宿主返回了业务失败（`BridgeResult.ok === false`），不是链路故障 */
+export class HostCallError extends Error {
+  readonly code: string
+
+  constructor(code: string, message: string) {
+    super(message)
+    this.name = 'HostCallError'
+    this.code = code
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 域定位
+// ---------------------------------------------------------------------------
+
+/** 取 WebView2 注入对象；浏览器直开时为 `undefined` */
+export function getWebView(): WebView2ChromeWebView | undefined {
+  if (typeof window === 'undefined') {
+    return undefined
+  }
+  return window.chrome?.webview
+}
+
+/**
+ * 解析某个域宿主对象的代理。
+ *
+ * **优先官方路径**（`chrome.webview.hostObjects.<name>`），引导脚本注入的
+ * `window.host.<name>` 仅作兜底 —— 官方明确提示宿主对象代理不宜长期缓存，
+ * 官方路径每次从 hostObjects 取，天然规避这一点。
+ */
+export function resolveDomain<T>(name: string): T | undefined {
+  const fromOfficial = getWebView()?.hostObjects?.[name]
+  if (fromOfficial) {
+    return fromOfficial as T
+  }
+
+  const alias = window.host?.[name as keyof typeof window.host]
+  return alias as T | undefined
+}
+
+/** 某域是否可用（不代表调用一定能成功） */
+export function isDomainAvailable(name: string): boolean {
+  return resolveDomain(name) !== undefined
+}
+
+/** 取域代理，不可用则抛 `HostUnavailableError` */
+export function requireDomain<T>(name: string): T {
+  const domain = resolveDomain<T>(name)
+  if (!domain) {
+    throw new HostUnavailableError(name)
+  }
+  return domain
+}
+
+// ---------------------------------------------------------------------------
+// 调用包装
+// ---------------------------------------------------------------------------
+
+/**
+ * 统一超时包装。
+ *
+ * 入参用 `Promise.resolve(...)` 归一化：宿主代理在不同 WebView2 版本下
+ * 既可能直接返回 Promise，也可能返回已解析值，这样两种情形都能兜住。
+ */
+export function withTimeout<T>(
+  promise: Promise<T>,
+  method: string,
+  ms = DEFAULT_TIMEOUT_MS,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new HostTimeoutError(method, ms)), ms)
+    promise.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (error: unknown) => {
+        clearTimeout(timer)
+        reject(error instanceof Error ? error : new Error(String(error)))
+      },
+    )
+  })
+}
+
+/** 宿主对象方法在代理上的原始形态 */
+type RawMethod = (...args: string[]) => Promise<unknown>
+
+/**
+ * 调用某域的某个方法，返回其**原始字符串**。
+ *
+ * 方法名必须与 C# 完全一致（PascalCase）；若代理上不存在该方法，
+ * 直接抛 `HostProtocolError` —— 比让 IDispatch 抛出 `E_INVALIDARG` 更好定位
+ * （后者报的是"参数错误"，会把人引向错误方向）。
+ */
+export async function callDomain(
+  domainName: string,
+  methodName: string,
+  args: string[] = [],
+  timeoutMs: number = DEFAULT_TIMEOUT_MS,
+): Promise<string> {
+  const domain = requireDomain<Record<string, unknown>>(domainName)
+  const method = domain[methodName]
+
+  if (typeof method !== 'function') {
+    throw new HostProtocolError(
+      `宿主域 '${domainName}' 上不存在方法 '${methodName}'（方法名大小写敏感，需与 C# 完全一致）`,
+    )
+  }
+
+  const raw = await withTimeout(
+    (method as RawMethod).apply(domain, args),
+    `${domainName}.${methodName}`,
+    timeoutMs,
+  )
+
+  return typeof raw === 'string' ? raw : String(raw)
+}
+
+/**
+ * 调用宿主方法并拆解 `BridgeResult`。
+ *
+ * @throws {HostCallError} 宿主返回 `ok: false`（业务失败）
+ * @throws {HostProtocolError} 返回值不是合法 JSON 或不是 `BridgeResult` 形状
+ */
+export async function invokeDomain<T>(
+  domainName: string,
+  methodName: string,
+  args: string[] = [],
+  timeoutMs: number = DEFAULT_TIMEOUT_MS,
+): Promise<T> {
+  const raw = await callDomain(domainName, methodName, args, timeoutMs)
+  return unwrapResult<T>(raw, `${domainName}.${methodName}`)
+}
+
+/** 拆解 `BridgeResult` JSON；`ok: false` 时抛 `HostCallError` */
+export function unwrapResult<T>(raw: string, method: string): T {
+  let parsed: BridgeResult<T>
+  try {
+    parsed = JSON.parse(raw) as BridgeResult<T>
+  } catch {
+    throw new HostProtocolError(
+      `${method} 的返回值不是合法 JSON：${String(raw).slice(0, 120)}`,
+    )
+  }
+
+  if (!parsed || typeof parsed !== 'object' || typeof parsed.ok !== 'boolean') {
+    throw new HostProtocolError(`${method} 的返回值不符合 BridgeResult 约定`)
+  }
+
+  if (!parsed.ok) {
+    throw new HostCallError(parsed.code ?? 'Unknown', parsed.message ?? `${method} 调用失败`)
+  }
+
+  return parsed.data as T
+}
+
+// ---------------------------------------------------------------------------
+// 消息通道（事件回推）
+// ---------------------------------------------------------------------------
+
+type HostEventListener = (payload: unknown, message: HostMessageEnvelope) => void
+
+/** 按消息名分发的订阅表（模块级单例，整个前端共享一条 message 监听） */
+const listeners = new Map<string, Set<HostEventListener>>()
+let listeningInstalled = false
+
+function ensureListeningInstalled(): void {
+  if (listeningInstalled) {
+    return
+  }
+
+  const webview = getWebView()
+  if (!webview) {
+    // 不在宿主中（浏览器直开）：不安装监听，也不报错 —— 页面应能优雅降级
+    return
+  }
+
+  webview.addEventListener('message', (event) => {
+    const envelope = event.data as HostMessageEnvelope | undefined
+    if (!envelope || typeof envelope !== 'object' || typeof envelope.name !== 'string') {
+      return
+    }
+
+    const handlers = listeners.get(envelope.name)
+    if (!handlers) {
+      return
+    }
+
+    for (const handler of handlers) {
+      try {
+        handler(envelope.payload, envelope)
+      } catch (error: unknown) {
+        // 单个订阅者出错不影响其它订阅者
+        console.error(`[Yuandl] 事件 '${envelope.name}' 的订阅者抛出异常：`, error)
+      }
+    }
+  })
+
+  listeningInstalled = true
+}
+
+/**
+ * 订阅宿主回推的事件。**支持同一消息名的多个订阅者**（这正是阶段 1 从
+ * "方法调用式同步"升级为消息通道的动机之一）。
+ *
+ * @returns 取消订阅函数
+ */
+export function onHostEvent<P>(
+  name: string,
+  handler: (payload: P, message: HostMessageEnvelope<P>) => void,
+): () => void {
+  ensureListeningInstalled()
+
+  let handlers = listeners.get(name)
+  if (!handlers) {
+    handlers = new Set()
+    listeners.set(name, handlers)
+  }
+
+  const listener = handler as HostEventListener
+  handlers.add(listener)
+
+  return () => {
+    const current = listeners.get(name)
+    if (!current) {
+      return
+    }
+    current.delete(listener)
+    if (current.size === 0) {
+      listeners.delete(name)
+    }
+  }
+}
+
+/**
+ * 向宿主发送消息（前端 → 宿主方向）。
+ *
+ * @returns 是否成功送出（不在宿主中时为 `false`）
+ */
+export function postToHost(name: string, payload?: unknown): boolean {
+  const webview = getWebView()
+  if (!webview) {
+    return false
+  }
+
+  webview.postMessage({ name, payload, timestamp: Date.now() })
+  return true
+}

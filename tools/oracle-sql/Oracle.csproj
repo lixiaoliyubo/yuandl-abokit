@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    SQL 格式化：参考预言机
+    把旧工程 `Yuandl.Extensions/Helpers/SqlFormatter/` 整棵树（Core + 10 种方言）
+    **原样**编译进来 —— 它是 JS 库 `sql-formatter` 的 C# 移植。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>SqlOracle</AssemblyName>
+    <RootNamespace>SqlOracle</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS8632</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <OldSqlFormatterDir Condition="'$(OldSqlFormatterDir)' == ''">E:/开发工具集/Yuandl.Extensions/Helpers/SqlFormatter</OldSqlFormatterDir>
+    <OldEntityDir Condition="'$(OldEntityDir)' == ''">E:/开发工具集/Yuandl.Entity/Enums</OldEntityDir>
+    <OldExtModelsDir Condition="'$(OldExtModelsDir)' == ''">E:/开发工具集/Yuandl.Entity/ExtModels</OldExtModelsDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(OldSqlFormatterDir)\*.cs" />
+    <Compile Include="$(OldSqlFormatterDir)\Core\*.cs" />
+    <Compile Include="$(OldSqlFormatterDir)\Languages\*.cs" />
+    <Compile Include="$(OldEntityDir)\SqlLanguage.cs" />
+    <Compile Include="$(OldEntityDir)\IndentationEnum.cs" />
+    <!-- SqlFormatterOptions 的 using 指向 Yuandl.Entity.ExtModels，需要该命名空间存在 -->
+    <Compile Include="$(OldExtModelsDir)\IndentationDisplayPair.cs" />
+  </ItemGroup>
+
+</Project>

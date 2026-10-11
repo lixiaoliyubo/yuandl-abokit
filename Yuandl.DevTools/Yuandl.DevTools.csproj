@@ -1,0 +1,151 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>Yuandl.DevTools</AssemblyName>
+    <RootNamespace>Yuandl.DevTools</RootNamespace>
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
+
+    <!--
+      🔴 **必须锁 x64**（§6.65 屏幕录制引入 ScreenRecorderLib 后）。
+      该 DLL 是 **AMD64 专用**（PE32+ / machine 0x8664），不声明平台时
+      SDK 认为项目是 MSIL，编译期报 MSB3270「处理器架构不匹配」；
+      更糟的是 AnyCPU + 32 位优先的宿主**装不进这个引用**，运行期才会炸。
+      旧工程用 `<PlatformTarget>AnyCPU</PlatformTarget>` 蒙过去了（它在 x64 机器上
+      恰好以 64 位跑），这里**显式声明**，不靠运气。
+      WebView2 / WPF 也都是 x64 友好，无副作用。
+    -->
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>x64</Platforms>
+
+    <!--
+      WebView2 内容区承载 Vue3 前端。前端产物的构建与复制规则见 Yuandl.Web.targets。
+    -->
+    <WebProjectDir>$(MSBuildThisFileDirectory)..\Yuandl.Web\</WebProjectDir>
+    <WebDistDir>$(WebProjectDir)dist\</WebDistDir>
+    <WebVirtualHost Condition="'$(WebVirtualHost)' == ''">app.yuandl</WebVirtualHost>
+  </PropertyGroup>
+
+  <!--
+    开发环境（Debug）默认直连 Vite dev server，无需每次手打 -p:SpaDevServerUrl。
+    宿主启动时会**先探测该地址是否可达**：不可达则自动回退到本地 web\ 产物，
+    两者都不可用才报错 —— 因此忘记启动 dev server 也不会出现空白界面。
+
+    覆盖方式：
+      · 改用构建产物：dotnet build -p:WebBuildEnabled=true
+      · 换一个地址  ：dotnet build -p:SpaDevServerUrl=http://localhost:5174
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <SpaDevServerUrl Condition="'$(SpaDevServerUrl)' == ''">http://localhost:5173</SpaDevServerUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
+    <!-- 串口调试（§6.44）：SerialPort 自 .NET Core 起拆为独立包，与旧工程同版本 8.0.0 -->
+    <PackageReference Include="System.IO.Ports" Version="8.0.0" />
+    <!--
+      数据库同步（§6.45）：同步引擎与 6 个备份 Provider 均建立在 SqlSugar 之上
+      （ISqlSugarClient / DbColumnInfo / DbMaintenance / SqlSugarScope）。
+      与旧工程同版本 5.1.4.217，保证 API 名称不漂移、服务层可逐行搬运。
+      该包已内置 SqlServer/MySql/Sqlite/Oracle/PostgreSQL 各 provider。
+    -->
+    <PackageReference Include="SqlSugarCore" Version="5.1.4.217" />
+    <!--
+      API 客户端（§6.50）：国内接口大量以 charset=GBK/GB2312 回包，
+      而 .NET Core 起非 Unicode 编码被移出核心，不引这个包就 Encoding.GetEncoding("gbk") 直接抛。
+      版本与目标框架对齐（net8.0 → 8.0.0）。副作用：全局可用编码表变大，
+      批量替换页的「更改编码」下拉条目会增多（严格增强，已登记）。
+    -->
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" />
+    <!--
+      二维码 / 条形码（§6.54）：生成与识别全部落在宿主侧（ZXing 是托管库、无外部二进制，
+      放前端要额外引一份 wasm 且拿不到 Bitmap 级像素控制，宽度/边距/Logo 合成无法逐像素对齐旧实现）。
+      0.16.9 / 0.16.12 与旧工程、与 tools/oracle-qrcode 预言机三者同版本 —— 版本一旦漂移，
+      出图字节就会变，预言机比对立刻失效，因此**这三个包必须锁版本**。
+      第二个包提供 Bitmap 系的 LuminanceSource/Renderer（旧 BarcodeHelper 依赖它们的平台绑定）。
+    -->
+    <PackageReference Include="ZXing.Net" Version="0.16.9" />
+    <PackageReference Include="ZXing.Net.Bindings.Windows.Compatibility" Version="0.16.12" />
+    <!--
+      GDI+ 位图（§6.54）：旧 BarcodeHelper/ImageHelper 的编码、裁剪、灰度全走 System.Drawing.Bitmap。
+      net8.0 起 System.Drawing.Common 只支持 Windows（本工程本就是 net8.0-windows，无影响）。
+      8.0.10 与预言机同版本，保证 SaveImageToFile 的编码器挑选行为一致（详见 BarcodeImageCodec 的怪癖注释）。
+    -->
+    <PackageReference Include="System.Drawing.Common" Version="8.0.10" />
+    <!--
+      摄像头采集（§6.54）：识别页的实时取景与单帧抓取依赖 OpenCV VideoCapture。
+      runtime.win 携带原生 opencv_world DLL，必须随包复制到输出目录。
+      ⚠️ 只引 Extensions，**不引 OpenCvSharp4.WpfExtensions** —— 后者会把 Mat 转成 WPF BitmapSource，
+      本工程要把帧交给 WebView2（转 PNG Base64），多一层 WPF 类型反而增加耦合。
+    -->
+    <PackageReference Include="OpenCvSharp4" Version="4.10.0.20241108" />
+    <PackageReference Include="OpenCvSharp4.Extensions" Version="4.10.0.20241108" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.10.0.20241108" />
+    <!--
+      音乐播放器（§6.56）：解码与输出引擎。旧工程用 NAudio 2.2.1（Yuandl.Extensions），
+      本地文件的 AudioFileReader（mp3/wav/flac/aiff/wma 等）与 WaveOutEvent 输出与旧版同版本，
+      保证时长探测（TotalTime）与解码行为一致。MediaElement（旧版实际播放器）受编解码器
+      与窗口生命周期绑定太深，改用 NAudio 后播放不依赖任何窗口存活。
+    -->
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="TagLibSharp" Version="2.3.0" />
+  </ItemGroup>
+
+  <!-- 应用图标：exe 图标 + 供 WPF pack URI 引用（标题栏 / 托盘共用同一份） -->
+  <ItemGroup>
+    <Resource Include="Resources\app.ico" />
+  </ItemGroup>
+
+  <!--
+    应用配置（§6.47 D2 决策）：数据库连接串从旧工程的源码硬编码改为配置文件 + 环境变量覆盖。
+    随 exe 复制到输出目录；`Services/Data/AppDatabase.cs` 会从 exe 目录或工作目录读取。
+  -->
+  <ItemGroup>
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!--
+    取色光标（§6.52）：取色期间要把它写进 HKCU\Control Panel\Cursors，
+    而系统读的是**磁盘上的真实文件路径** —— 所以它不能进 WPF 资源包（pack URI 给不了系统），
+    必须按原样拷到输出目录旁边。
+  -->
+  <ItemGroup>
+    <None Update="Resources\ColorPicker\colorPicker.cur" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!--
+    ADB 工具页（§6.58）：ApkService 拉不到应用图标时的兜底图
+    （ApkService.DefaultAndroidIcon = "Assets\img\android.png"，相对 exe 基目录）。
+  -->
+  <ItemGroup>
+    <None Update="Assets\img\android.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!--
+    屏幕录制（§6.65）：ScreenRecorderLib 是**本地 DLL**（不是 NuGet 包），
+    从旧工程 `lib/ScreenRecorderLib.dll` **逐字节复制**（sha256 已核对相等）。
+    托管 x64 程序集（PE32+ / machine 0x8664），P/Invoke 进 Windows Media Foundation
+    （系统自带，无独立原生资产目录）。
+    音频依赖用上层已有的 NAudio 2.2.1 PackageReference（:83），无需再引。
+  -->
+  <ItemGroup>
+    <Reference Include="ScreenRecorderLib">
+      <HintPath>..\lib\ScreenRecorderLib.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Yuandl.Common\Yuandl.Common.csproj" />
+    <ProjectReference Include="..\Yuandl.Entity\Yuandl.Entity.csproj" />
+    <ProjectReference Include="..\Yuandl.Extensions\Yuandl.Extensions.csproj" />
+  </ItemGroup>
+
+  <Import Project="Yuandl.Web.targets" />
+
+</Project>

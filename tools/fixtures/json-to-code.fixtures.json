@@ -1,0 +1,128 @@
+[
+  {
+    "name": "demo",
+    "className": "RootObject",
+    "nameSpace": "Yuandl.ToolsApp.Models",
+    "json": "{\"id\":1,\"name\":\"张三\",\"age\":25,\"email\":\"zhangsan@example.com\",\"isActive\":true,\"address\":{\"street\":\"北京市朝阳区\",\"city\":\"北京\",\"zipCode\":\"100000\"},\"hobbies\":[\"读书\",\"游泳\",\"编程\"],\"scores\":[85,92,78]}"
+  },
+  {
+    "name": "no-namespace",
+    "className": "Root",
+    "nameSpace": "",
+    "json": "{\"a\":1,\"b\":\"two\"}"
+  },
+  {
+    "name": "nested",
+    "className": "Root",
+    "nameSpace": "Demo",
+    "json": "{\"outer\":{\"middle\":{\"inner\":{\"leaf\":\"deep\"}}},\"sibling\":7}"
+  },
+  {
+    "name": "array-of-objects",
+    "className": "Root",
+    "nameSpace": "Demo",
+    "json": "{\"users\":[{\"id\":1,\"nick\":\"a\"},{\"id\":2,\"nick\":\"b\"}],\"tags\":[]}"
+  },
+  {
+    "name": "empty-array",
+    "className": "Root",
+    "nameSpace": "Demo",
+    "json": "{\"list\":[],\"nested\":{\"inner\":[]}}"
+  },
+  {
+    "name": "nulls",
+    "className": "Root",
+    "nameSpace": "Demo",
+    "json": "{\"n1\":null,\"n2\":null,\"arr\":[null]}"
+  },
+  {
+    "name": "keywords",
+    "className": "Root",
+    "nameSpace": "Demo",
+    "json": "{\"class\":\"x\",\"if\":1,\"type\":2,\"func\":3,\"array\":4,\"var\":5,\"default\":6,\"get\":7,\"set\":8,\"package\":9,\"import\":10,\"namespace\":11,\"this\":12,\"new\":13,\"interface\":14,\"public\":15,\"static\":16,\"export\":17,\"extends\":18,\"declare\":19,\"readonly\":20,\"from\":21,\"as\":22,\"of\":23,\"any\":24,\"number\":25,\"symbol\":26,\"module\":27,\"require\":28,\"constructor\":29,\"with\":30,\"in\":31,\"instanceof\":32,\"typeof\":33,\"void\":34,\"debugger\":35,\"enum\":36,\"false\":37,\"finally\":38,\"function\":39,\"true\":40,\"try\":41,\"catch\":42,\"case\":43,\"break\":44,\"const\":45,\"continue\":46,\"do\":47,\"else\":48,\"switch\":49,\"throw\":50,\"return\":51}"
+  },
+  {
+    "name": "chinese-comments",
+    "className": "Root",
+    "nameSpace": "Demo",
+    "json": "{\"name\":\"张三丰\",\"desc\":\"这是中文描述\",\"mixed\":\"abc中文def\",\"plain\":\"no chinese\",\"nested\":{\"label\":\"子节点标题\"}}"
+  },
+  {
+    "name": "dates",
+    "className": "Root",
+    "nameSpace": "Demo",
+    "json": "{\"d1\":\"2024-01-02\",\"d2\":\"2024-01-02T03:04:05\",\"d3\":\"2024-01-02T03:04:05Z\",\"d4\":\"2024-01-02T03:04:05+08:00\",\"d5\":\"2024-01-02T03:04\",\"d6\":\"20240102\",\"d7\":\"2024-01-02 03:04:05\",\"d8\":\"2024-13-45\",\"d9\":\"100000\"}"
+  },
+  {
+    "name": "numbers",
+    "className": "Root",
+    "nameSpace": "Demo",
+    "json": "{\"int\":1,\"zero\":0,\"neg\":-42,\"dot\":1.0,\"float\":2.5,\"exp\":1e3,\"expCap\":1E+3,\"big\":9007199254740993,\"tiny\":0.0001,\"negdot\":-0.5}"
+  },
+  {
+    "name": "integer-like-keys",
+    "className": "Root",
+    "nameSpace": "Demo",
+    "json": "{\"2\":\"two\",\"1\":\"one\",\"10\":\"ten\",\"0\":\"zero\",\"b\":\"bee\"}"
+  },
+  {
+    "name": "duplicate-keys",
+    "className": "Root",
+    "nameSpace": "Demo",
+    "json": "{\"a\":1,\"a\":2,\"b\":\"x\"}"
+  },
+  {
+    "name": "empty-object",
+    "className": "Root",
+    "nameSpace": "Demo",
+    "json": "{\"empty\":{},\"value\":1}"
+  },
+  {
+    "name": "multiline-value",
+    "className": "Root",
+    "nameSpace": "Demo",
+    "json": "{\"text\":\"第一行\\n第二行\",\"crlf\":\"a\\r\\nb\"}"
+  },
+  {
+    "name": "xml-special",
+    "className": "Root",
+    "nameSpace": "Demo",
+    "json": "{\"1abc\":\"x\",\"a b\":1,\"a-b\":2,\"a.b\":3,\"中文名\":\"中\",\"empty\":\"\",\"amp\":\"a&b<c>d\",\"quote\":\"say \\\"hi\\\"\"}"
+  },
+  {
+    "name": "dates-edge",
+    "className": "Root",
+    "nameSpace": "Demo",
+    "json": "{\"a1\":\"2024-01-02t03:04:05\",\"a2\":\"2024-01-02T03:04:05.123\",\"a3\":\"2024-01-02T03:04:05.1234567\",\"a4\":\"2024-01-02T03:04:05.12345678\",\"a5\":\"2024-02-30\",\"a6\":\"2023-02-29\",\"a7\":\"2024-02-29\",\"a8\":\"2024-01-02T24:00:00\",\"a9\":\"2024-01-02T03:04:05+0800\",\"b1\":\"2024-01-02T03:04:05+08\",\"b2\":\"2024-1-2\",\"b3\":\" 2024-01-02\",\"b4\":\"2024-01-02 \",\"b5\":\"2024-01-02T03:04:05.1Z\",\"b6\":\"2024-01-02T23:59:60\",\"b7\":\"0001-01-01\",\"b8\":\"9999-12-31\",\"b9\":\"2024-01-02T03:04:05.1234567890\",\"c1\":\"2024-06-31\",\"c2\":\"2024-04-31\",\"c3\":\"2024-00-01\",\"c4\":\"2024-01-00\",\"c5\":\"2024-01-02T3:04:05\"}"
+  },
+  {
+    "name": "root-array",
+    "className": "Root",
+    "nameSpace": "Demo",
+    "json": "[{\"id\":1},{\"id\":2}]"
+  },
+  {
+    "name": "deep",
+    "className": "Level1",
+    "nameSpace": "Demo.Deep",
+    "json": "{\"l2\":{\"l3\":{\"l4\":{\"l5\":{\"v\":true}}}}}"
+  },
+  {
+    "name": "dates-edge2",
+    "className": "Root",
+    "nameSpace": "Demo",
+    "json": "{\"d1\":\"2024-01-02Z\",\"d2\":\"2024-01-02+08:00\",\"d3\":\"2024-01-02T03:04Z\",\"d4\":\"2024-01-02T03:04:05.\",\"d5\":\"2024-01-02T03:04:05+24:00\",\"d6\":\"2024-01-02T03:04:05+08:60\",\"d7\":\"2024-01-02T03:04:05-08:00\",\"d8\":\"12345-01-02\",\"d9\":\"999-01-02\",\"e1\":\"+2024-01-02\",\"e2\":\"2024-01-02T03:04:05.123Z\",\"e3\":\"2024-01-02T03:04:05z\",\"e4\":\"2024-01-02T03:04:05+08:0\",\"e5\":\"2024-01-02T 03:04:05\",\"e6\":\"2024-01-02T03:04:05.123+08:00\",\"e7\":\"2024-02-29T00:00:00\",\"e8\":\"1900-02-29\",\"e9\":\"2000-02-29\"}"
+  },
+  {
+    "name": "xml-badname",
+    "className": "Root",
+    "nameSpace": "Demo",
+    "json": "{\"!!!\":1,\"ok\":2}"
+  },
+  {
+    "name": "xml-badroot",
+    "className": "1Bad",
+    "nameSpace": "Demo",
+    "json": "{\"a\":1}"
+  }
+]

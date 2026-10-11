@@ -1,0 +1,1152 @@
+{
+  "generator": "tools/oracle-qrcode",
+  "note": "基准 = 旧实现本人（旧 .cs 原样 Compile Include）。由 tools/fixtures/build-qrcode-reference.mjs 生成。",
+  "fixtures": "qrcode.fixtures.json",
+  "formats": [
+    "EAN_8",
+    "UPC_E",
+    "EAN_13",
+    "UPC_A",
+    "CODE_39",
+    "CODE_93",
+    "CODE_128",
+    "ITF",
+    "PDF_417",
+    "CODABAR",
+    "MSI",
+    "PLESSEY",
+    "DATA_MATRIX",
+    "AZTEC"
+  ],
+  "errorLevelNames": [
+    {
+      "key": "M",
+      "text": "M"
+    },
+    {
+      "key": "L",
+      "text": "L"
+    },
+    {
+      "key": "H",
+      "text": "H"
+    },
+    {
+      "key": "Q",
+      "text": "Q"
+    }
+  ],
+  "colorToString": [
+    {
+      "name": "black",
+      "argb": [
+        255,
+        0,
+        0,
+        0
+      ],
+      "wpfToString": "#FF000000",
+      "drawingToString": "Color [A=255, R=0, G=0, B=0]"
+    },
+    {
+      "name": "white",
+      "argb": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "wpfToString": "#FFFFFFFF",
+      "drawingToString": "Color [A=255, R=255, G=255, B=255]"
+    },
+    {
+      "name": "red",
+      "argb": [
+        255,
+        255,
+        0,
+        0
+      ],
+      "wpfToString": "#FFFF0000",
+      "drawingToString": "Color [A=255, R=255, G=0, B=0]"
+    },
+    {
+      "name": "lightblue",
+      "argb": [
+        255,
+        173,
+        216,
+        230
+      ],
+      "wpfToString": "#FFADD8E6",
+      "drawingToString": "Color [A=255, R=173, G=216, B=230]"
+    },
+    {
+      "name": "custom",
+      "argb": [
+        255,
+        17,
+        34,
+        51
+      ],
+      "wpfToString": "#FF112233",
+      "drawingToString": "Color [A=255, R=17, G=34, B=51]"
+    },
+    {
+      "name": "halfred",
+      "argb": [
+        128,
+        255,
+        0,
+        0
+      ],
+      "wpfToString": "#80FF0000",
+      "drawingToString": "Color [A=128, R=255, G=0, B=0]"
+    },
+    {
+      "name": "transparent",
+      "argb": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "wpfToString": "#00000000",
+      "drawingToString": "Color [A=0, R=0, G=0, B=0]"
+    }
+  ],
+  "vmDefaults": {
+    "plain": {
+      "id": 0,
+      "content": "",
+      "picUrl": "",
+      "codeType": 0,
+      "width": 300,
+      "height": 100,
+      "margin": 2,
+      "foreground": "#FF000000",
+      "background": "#FFFFFFFF",
+      "errorLevel": null,
+      "logoSource": null,
+      "imgSource": null,
+      "barcodeType": "CODE_128"
+    },
+    "bar": {
+      "id": 0,
+      "content": "",
+      "picUrl": "",
+      "codeType": 1,
+      "width": 300,
+      "height": 100,
+      "margin": 2,
+      "foreground": "#FF000000",
+      "background": "#FFFFFFFF",
+      "errorLevel": null,
+      "logoSource": null,
+      "imgSource": null,
+      "barcodeType": "CODE_128"
+    },
+    "qr": {
+      "id": 0,
+      "content": "",
+      "picUrl": "",
+      "codeType": 2,
+      "width": 300,
+      "height": 300,
+      "margin": 2,
+      "foreground": "#FF000000",
+      "background": "#FFFFFFFF",
+      "errorLevel": "H",
+      "logoSource": null,
+      "imgSource": null,
+      "barcodeType": "QR_CODE"
+    },
+    "az": {
+      "id": 0,
+      "content": "",
+      "picUrl": "",
+      "codeType": 0,
+      "width": 300,
+      "height": 300,
+      "margin": 2,
+      "foreground": "#FF000000",
+      "background": "#FFFFFFFF",
+      "errorLevel": null,
+      "logoSource": null,
+      "imgSource": null,
+      "barcodeType": "CODE_128"
+    }
+  },
+  "entityShape": {
+    "properties": [
+      "Background",
+      "CodeType",
+      "Content",
+      "CreateBy",
+      "CreateTime",
+      "ErrorLevel",
+      "Foreground",
+      "Height",
+      "Id",
+      "ImgSource",
+      "LogoSource",
+      "Margin",
+      "ModifyBy",
+      "ModifyTime",
+      "PicUrl",
+      "Width"
+    ],
+    "publicFields": [
+      "BarcodeType"
+    ]
+  },
+  "encode": [
+    {
+      "name": "qr-default",
+      "ok": true,
+      "empty": false,
+      "base64Len": 12536,
+      "sha256": "c6fafd0b70638ba3d3864f6bd678d7b5dd9810cab853a918b0c825a07da2824a",
+      "pngWidth": 300,
+      "pngHeight": 300
+    },
+    {
+      "name": "qr-logo",
+      "ok": true,
+      "empty": false,
+      "base64Len": 13676,
+      "sha256": "fe15acdff7bef4d192e6a043245dd5da605a54d8e8d647489f09052577fe5def",
+      "pngWidth": 300,
+      "pngHeight": 300
+    },
+    {
+      "name": "qr-logo-m",
+      "ok": true,
+      "empty": false,
+      "base64Len": 13240,
+      "sha256": "666ee409b215d51c81a5b00e2b80b8775d7d85e2777f0772d928c16d08fec8db",
+      "pngWidth": 300,
+      "pngHeight": 300
+    },
+    {
+      "name": "qr-colors",
+      "ok": true,
+      "empty": false,
+      "base64Len": 8800,
+      "sha256": "c7cb37ac87c86263fc84d2e107d7433171b801853f26a4e1923b2cba9ea7552e",
+      "pngWidth": 300,
+      "pngHeight": 300
+    },
+    {
+      "name": "qr-level-l",
+      "ok": true,
+      "empty": false,
+      "base64Len": 9024,
+      "sha256": "aa0aeac6a944018f9ff581aab2aa2254dd15d992a6bfd7b1fcb9416c351dbc31",
+      "pngWidth": 300,
+      "pngHeight": 300
+    },
+    {
+      "name": "qr-level-m",
+      "ok": true,
+      "empty": false,
+      "base64Len": 8864,
+      "sha256": "20945c556937cea46780b3c8004ecae9518e7e190d98412317e0cae6c73d7dbc",
+      "pngWidth": 300,
+      "pngHeight": 300
+    },
+    {
+      "name": "qr-level-q",
+      "ok": true,
+      "empty": false,
+      "base64Len": 8824,
+      "sha256": "7d1cf2ff13742d16dd765fb4de6f56b180cfa2bc08466aed9adfe72c2fa68fc8",
+      "pngWidth": 300,
+      "pngHeight": 300
+    },
+    {
+      "name": "qr-level-null",
+      "ok": true,
+      "empty": false,
+      "base64Len": 9020,
+      "sha256": "1a177977762091cfbab72f9505885bf208021b60ecf674d2e84eb4b384b8359e",
+      "pngWidth": 300,
+      "pngHeight": 300
+    },
+    {
+      "name": "qr-custom-color",
+      "ok": true,
+      "empty": false,
+      "base64Len": 8272,
+      "sha256": "8698da99fee3a0d2824e5714886ba54c520206a4325fcac900250a82114f8cad",
+      "pngWidth": 300,
+      "pngHeight": 300
+    },
+    {
+      "name": "qr-half-alpha-bg",
+      "ok": true,
+      "empty": false,
+      "base64Len": 7128,
+      "sha256": "9ef8a30d063b50a135031a446f545964ada64ebc55b8729a8d0d30929d0a1448",
+      "pngWidth": 300,
+      "pngHeight": 300
+    },
+    {
+      "name": "qr-transparent-bg",
+      "ok": true,
+      "empty": false,
+      "base64Len": 524,
+      "sha256": "7e0b58b05987450cbc146d16953f653b8a2ac1fb47197aeaf69ed32838a61ab7",
+      "pngWidth": 300,
+      "pngHeight": 300
+    },
+    {
+      "name": "qr-margin-10",
+      "ok": true,
+      "empty": false,
+      "base64Len": 5900,
+      "sha256": "d41c3b25e6c235140bff564bf30fe0b7a4f106ffe45211431839409460263af7",
+      "pngWidth": 300,
+      "pngHeight": 300
+    },
+    {
+      "name": "qr-min-size",
+      "ok": true,
+      "empty": false,
+      "base64Len": 464,
+      "sha256": "4c1b200ae379b2c6e459fbc7d8da427205922b6d1be39dfa44ba2753b153cb9c",
+      "pngWidth": 100,
+      "pngHeight": 21
+    },
+    {
+      "name": "qr-big",
+      "ok": true,
+      "empty": false,
+      "base64Len": 34960,
+      "sha256": "5de9da61e647990066145efe28bc590e4e6d1faef8c39baec381e07d47d332f6",
+      "pngWidth": 1024,
+      "pngHeight": 1024
+    },
+    {
+      "name": "qr-empty",
+      "ok": true,
+      "empty": true
+    },
+    {
+      "name": "qr-content-null",
+      "ok": true,
+      "empty": true
+    },
+    {
+      "name": "qr-content-undefined",
+      "ok": true,
+      "empty": true
+    },
+    {
+      "name": "qr-content-braces",
+      "ok": true,
+      "empty": true
+    },
+    {
+      "name": "qr-content-spaces",
+      "ok": true,
+      "empty": true
+    },
+    {
+      "name": "qr-content-padded",
+      "ok": true,
+      "empty": false,
+      "base64Len": 8744,
+      "sha256": "6afb99adeb8bf144898284b5109f5b532d99826cb4664d29f10337aa57a29aef",
+      "pngWidth": 300,
+      "pngHeight": 300
+    },
+    {
+      "name": "bar-code128",
+      "ok": true,
+      "empty": false,
+      "base64Len": 6228,
+      "sha256": "c04009f38aeff6fa71eaf566bd2118673ca642c29f2c0b61f4cdf303eded8a65",
+      "pngWidth": 300,
+      "pngHeight": 100
+    },
+    {
+      "name": "bar-code128-null",
+      "ok": true,
+      "empty": false,
+      "base64Len": 6228,
+      "sha256": "c04009f38aeff6fa71eaf566bd2118673ca642c29f2c0b61f4cdf303eded8a65",
+      "pngWidth": 300,
+      "pngHeight": 100
+    },
+    {
+      "name": "bar-code128-long",
+      "ok": true,
+      "empty": false,
+      "base64Len": 11620,
+      "sha256": "0042b9803bb1f8f15c12e527d037b03e1e84e75e8682b886dc1cd398667bbcff",
+      "pngWidth": 400,
+      "pngHeight": 120
+    },
+    {
+      "name": "bar-code39",
+      "ok": true,
+      "empty": false,
+      "base64Len": 5244,
+      "sha256": "a54fd3f7b798eb04ac4469d7d49503e2af424af66b01ef97f6b9c910898f7f7c",
+      "pngWidth": 300,
+      "pngHeight": 100
+    },
+    {
+      "name": "bar-code93",
+      "ok": true,
+      "empty": false,
+      "base64Len": 5396,
+      "sha256": "9facf72cc80f68173c16e21e6c82552e5564ae6a09f9b671715c4fc4d167e966",
+      "pngWidth": 300,
+      "pngHeight": 100
+    },
+    {
+      "name": "bar-ean13",
+      "ok": true,
+      "empty": false,
+      "base64Len": 6728,
+      "sha256": "29e2a08d1d2eb77f447be82537ee87c93b07587ff34c7cf4c1f0e92f358444f8",
+      "pngWidth": 300,
+      "pngHeight": 100
+    },
+    {
+      "name": "bar-ean8",
+      "ok": true,
+      "empty": false,
+      "base64Len": 5124,
+      "sha256": "a02a0e84c941dceb509c54200dde569c7a498434d8284d2ae8e0915e9237fa7c",
+      "pngWidth": 300,
+      "pngHeight": 100
+    },
+    {
+      "name": "bar-upca",
+      "ok": true,
+      "empty": false,
+      "base64Len": 6400,
+      "sha256": "4260240810f42573753b05200a20befebc7997299b40595bcbd871a3aa5f3e0b",
+      "pngWidth": 300,
+      "pngHeight": 100
+    },
+    {
+      "name": "bar-upce",
+      "ok": true,
+      "empty": false,
+      "base64Len": 4656,
+      "sha256": "2121e761c7b1c4b86a6e8199743f9cff77675ef74d84d019ebb5c0a7a0a6fd3c",
+      "pngWidth": 300,
+      "pngHeight": 100
+    },
+    {
+      "name": "bar-codabar",
+      "ok": true,
+      "empty": false,
+      "base64Len": 4572,
+      "sha256": "14850bb00c5f752d77b7dfc8e53c0a62555b39d487a1f096c1ea8de0289efc24",
+      "pngWidth": 300,
+      "pngHeight": 100
+    },
+    {
+      "name": "bar-itf",
+      "ok": true,
+      "empty": false,
+      "base64Len": 6040,
+      "sha256": "5dec086ec8269461b333622f6388fba5ce2603c2b7f0ffa4c28cce2f74307802",
+      "pngWidth": 300,
+      "pngHeight": 100
+    },
+    {
+      "name": "bar-msi",
+      "ok": true,
+      "empty": false,
+      "base64Len": 5504,
+      "sha256": "011b0fd340fbcec9d5ef4e194ef77126a6a19033990317f03fe635c4faaac92b",
+      "pngWidth": 300,
+      "pngHeight": 100
+    },
+    {
+      "name": "bar-ean13-short",
+      "ok": false,
+      "error": "ArgumentException: Requested contents should be 12 (without checksum digit) or 13 digits long, but got 5"
+    },
+    {
+      "name": "bar-ean13-alpha",
+      "ok": false,
+      "error": "ArgumentException: Contents should only contain digits, but got 'A'"
+    },
+    {
+      "name": "qr-pdf417",
+      "ok": true,
+      "empty": false,
+      "base64Len": 4392,
+      "sha256": "76b0d4b6c7d68d59bcc30854fc850ba77be1f950bca6bffe62bffe4cb4f5becb",
+      "pngWidth": 300,
+      "pngHeight": 100
+    },
+    {
+      "name": "qr-datamatrix",
+      "ok": true,
+      "empty": false,
+      "base64Len": 8716,
+      "sha256": "cf41591c8e5a82379beff47d028282cbd356d1cec49e7876ec28813433333347",
+      "pngWidth": 300,
+      "pngHeight": 300
+    },
+    {
+      "name": "qr-aztec",
+      "ok": false,
+      "error": "InvalidCastException: Unable to cast object of type 'ZXing.QrCode.Internal.ErrorCorrectionLevel' to type 'System.IConvertible'."
+    },
+    {
+      "name": "bar-aztec-null",
+      "ok": true,
+      "empty": false,
+      "base64Len": 8260,
+      "sha256": "633121a1d0e77e87c6b8916f7ec14c8066102453c54edaec7c0fc41721cff601",
+      "pngWidth": 300,
+      "pngHeight": 300
+    },
+    {
+      "name": "bar-aztec-l",
+      "ok": false,
+      "error": "InvalidCastException: Unable to cast object of type 'ZXing.QrCode.Internal.ErrorCorrectionLevel' to type 'System.IConvertible'."
+    },
+    {
+      "name": "bar-msi-null",
+      "ok": true,
+      "empty": false,
+      "base64Len": 5504,
+      "sha256": "011b0fd340fbcec9d5ef4e194ef77126a6a19033990317f03fe635c4faaac92b",
+      "pngWidth": 300,
+      "pngHeight": 100
+    },
+    {
+      "name": "bar-plessey",
+      "ok": true,
+      "empty": false,
+      "base64Len": 9744,
+      "sha256": "33792cf009746c208fb30cf1d8e02b752d3943da9f62f16457246382b2c6d208",
+      "pngWidth": 1029,
+      "pngHeight": 100
+    }
+  ],
+  "decode": [
+    {
+      "name": "dec-qr-default",
+      "ok": true,
+      "imgSourceLen": 12520,
+      "imgSourceSha256": "fde883db33e22b23df662235630b84516da593b05bff52b222f1eab1681bd401",
+      "found": true,
+      "format": "QR_CODE",
+      "text": "你好，世界 Hello 123"
+    },
+    {
+      "name": "dec-qr-logo",
+      "ok": true,
+      "imgSourceLen": 13656,
+      "imgSourceSha256": "3d2ddf65d3eebaed43c1ce5c5cba74d9589ba13fd68e935aeb901dcee41ad8a3",
+      "found": true,
+      "format": "QR_CODE",
+      "text": "你好，世界 Hello 123"
+    },
+    {
+      "name": "dec-qr-colors",
+      "ok": true,
+      "imgSourceLen": 8784,
+      "imgSourceSha256": "4196332cb67fc8134cdc50d299464490ad2ae1835acdc9d1b2f8b011e81c5f19",
+      "found": true,
+      "format": "QR_CODE",
+      "text": "彩色二维码"
+    },
+    {
+      "name": "dec-qr-custom-color",
+      "ok": true,
+      "imgSourceLen": 8256,
+      "imgSourceSha256": "3419349310a75c38a59b801af5fd90b6deca39a06a4813387506a81f65b25348",
+      "found": true,
+      "format": "QR_CODE",
+      "text": "CUSTOM"
+    },
+    {
+      "name": "dec-qr-big",
+      "ok": true,
+      "imgSourceLen": 34940,
+      "imgSourceSha256": "e8663cf7886f2ce3980db9cddc61080b236bad2c9e681538dd9900b7fa180f36",
+      "found": true,
+      "format": "QR_CODE",
+      "text": "BIG-1024"
+    },
+    {
+      "name": "dec-bar-code128",
+      "ok": true,
+      "imgSourceLen": 6208,
+      "imgSourceSha256": "d87d1f3c2f0812cf5363a5b8926e42afa5b9f90dbc0895b0db7f2fcd52cdc4ea",
+      "found": true,
+      "format": "CODE_128",
+      "text": "ABC-1234"
+    },
+    {
+      "name": "dec-bar-code39",
+      "ok": true,
+      "imgSourceLen": 5228,
+      "imgSourceSha256": "7a50a6082fc53953ea3cd72092e14c686018c6fe3879737d505bdd7a75ddd904",
+      "found": true,
+      "format": "CODE_39",
+      "text": "CODE39"
+    },
+    {
+      "name": "dec-bar-ean13",
+      "ok": true,
+      "imgSourceLen": 6712,
+      "imgSourceSha256": "724cf7cd77d37e6d5798e1bf46f53c7f76ae7537c95f177b82ca4fbfbe01d5a8",
+      "found": false,
+      "format": null,
+      "text": null
+    },
+    {
+      "name": "dec-bar-upca",
+      "ok": true,
+      "imgSourceLen": 6384,
+      "imgSourceSha256": "44038311dcbfe687a8a3abf34c8dca1328c6e9f859f00985e16feb7159ce008d",
+      "found": false,
+      "format": null,
+      "text": null
+    },
+    {
+      "name": "dec-bar-itf",
+      "ok": true,
+      "imgSourceLen": 6020,
+      "imgSourceSha256": "94da9510ce53f45916c269198c72eaa460c2a1b87a7453a8bf14376a8a4726ff",
+      "found": true,
+      "format": "ITF",
+      "text": "1234567890"
+    },
+    {
+      "name": "dec-qr-pdf417",
+      "ok": true,
+      "imgSourceLen": 4376,
+      "imgSourceSha256": "e559641d465a99ee63a2a270339fdf54fdb961bc3db97e5553a25fcf4b6e295a",
+      "found": true,
+      "format": "PDF_417",
+      "text": "PDF417 测试"
+    },
+    {
+      "name": "dec-qr-datamatrix",
+      "ok": true,
+      "imgSourceLen": 8700,
+      "imgSourceSha256": "0ae3736078f9f08e359ed44023ee46ebc437628731669b73c7cb1eb4dd706c8d",
+      "found": true,
+      "format": "DATA_MATRIX",
+      "text": "DATA_MATRIX 测试"
+    },
+    {
+      "name": "dec-qr-aztec",
+      "ok": false,
+      "error": "前置 encode 未产出图片：qr-aztec"
+    },
+    {
+      "name": "dec-bar-aztec-null",
+      "ok": true,
+      "imgSourceLen": 8244,
+      "imgSourceSha256": "1e4c38cbeca9fb8fa1bfdb6258967ce5f5fa1acc91dee0ebcca06e4d9e7ba772",
+      "found": true,
+      "format": "AZTEC",
+      "text": "AZTEC 测试"
+    },
+    {
+      "name": "dec-qr-transparent",
+      "ok": true,
+      "imgSourceLen": 508,
+      "imgSourceSha256": "8e95a2b6378269d1e63f660be3a6890d6ea7e61b6f31e1f907f4b12bb32b26f4",
+      "found": false,
+      "format": null,
+      "text": null
+    },
+    {
+      "name": "dec-qr-half-alpha",
+      "ok": true,
+      "imgSourceLen": 7112,
+      "imgSourceSha256": "793d2141ae08b82a0ff1b74fe41f125740f0976c4bbc523849eb61b0b6d17742",
+      "found": true,
+      "format": "QR_CODE",
+      "text": "ALPHA"
+    },
+    {
+      "name": "dec-bar-msi",
+      "ok": true,
+      "imgSourceLen": 5488,
+      "imgSourceSha256": "b18924f8de03a94d98452835a9e793a647580fa94c330692147cdaaddcceb23e",
+      "found": false,
+      "format": null,
+      "text": null
+    },
+    {
+      "name": "dec-bar-ean8",
+      "ok": true,
+      "imgSourceLen": 5108,
+      "imgSourceSha256": "86b4aaff3309960da5f4ca0626a1f05b4658b0e42277dbb8b636ecf6a3a3905f",
+      "found": true,
+      "format": "EAN_8",
+      "text": "12345670"
+    },
+    {
+      "name": "dec-bar-upce",
+      "ok": true,
+      "imgSourceLen": 4636,
+      "imgSourceSha256": "9e7505e12e625c54257ae95c8cff49f583eb67b2a669cb6187e367029d536d16",
+      "found": false,
+      "format": null,
+      "text": null
+    },
+    {
+      "name": "dec-solid",
+      "ok": true,
+      "imgSourceLen": 836,
+      "imgSourceSha256": "b2ef2c7947b2b1238fe82b98572f57f7651db501ac27dce6d30b12148b290f79",
+      "found": false,
+      "format": null,
+      "text": null
+    },
+    {
+      "name": "dec-missing",
+      "ok": false,
+      "error": "ArgumentException: Parameter is not valid."
+    }
+  ],
+  "toInfo": [
+    {
+      "name": "row-qr-typical",
+      "ok": true,
+      "model": {
+        "id": 7,
+        "content": "你好，世界 Hello 123",
+        "picUrl": "",
+        "codeType": 2,
+        "width": 300,
+        "height": 300,
+        "margin": 2,
+        "foreground": "#FF000000",
+        "background": "#FFFFFFFF",
+        "errorLevel": "H",
+        "logoSource": "C:\\tmp\\logo.png",
+        "imgSource": "C:\\tmp\\CODE_128-abc.png",
+        "barcodeType": "QR_CODE"
+      },
+      "back": {
+        "id": 7,
+        "content": "你好，世界 Hello 123",
+        "picUrl": "",
+        "codeType": 2,
+        "width": 300,
+        "height": 300,
+        "margin": 2,
+        "foreground": "#FF000000",
+        "background": "#FFFFFFFF",
+        "errorLevel": "H",
+        "logoSource": "C:\\tmp\\logo.png",
+        "imgSource": "C:\\tmp\\CODE_128-abc.png",
+        "barcodeTypeField": "QR_CODE"
+      }
+    },
+    {
+      "name": "row-bar-typical",
+      "ok": true,
+      "model": {
+        "id": 8,
+        "content": "ABC-1234",
+        "picUrl": "",
+        "codeType": 1,
+        "width": 300,
+        "height": 100,
+        "margin": 2,
+        "foreground": "#FF000000",
+        "background": "#FFFFFFFF",
+        "errorLevel": "H",
+        "logoSource": "",
+        "imgSource": "",
+        "barcodeType": "CODE_128"
+      },
+      "back": {
+        "id": 8,
+        "content": "ABC-1234",
+        "picUrl": "",
+        "codeType": 1,
+        "width": 300,
+        "height": 100,
+        "margin": 2,
+        "foreground": "#FF000000",
+        "background": "#FFFFFFFF",
+        "errorLevel": "H",
+        "logoSource": "",
+        "imgSource": "",
+        "barcodeTypeField": "CODE_128"
+      }
+    },
+    {
+      "name": "row-az-typical",
+      "ok": false,
+      "error": "NullReferenceException: Object reference not set to an instance of an object."
+    },
+    {
+      "name": "row-level-lowercase",
+      "ok": true,
+      "model": {
+        "id": 10,
+        "content": "LOWER",
+        "picUrl": "",
+        "codeType": 2,
+        "width": 300,
+        "height": 300,
+        "margin": 2,
+        "foreground": "#FF112233",
+        "background": "#FFAABBCC",
+        "errorLevel": "H",
+        "logoSource": "",
+        "imgSource": "",
+        "barcodeType": "QR_CODE"
+      },
+      "back": {
+        "id": 10,
+        "content": "LOWER",
+        "picUrl": "",
+        "codeType": 2,
+        "width": 300,
+        "height": 300,
+        "margin": 2,
+        "foreground": "#FF112233",
+        "background": "#FFAABBCC",
+        "errorLevel": "H",
+        "logoSource": "",
+        "imgSource": "",
+        "barcodeTypeField": "QR_CODE"
+      }
+    },
+    {
+      "name": "row-level-bogus",
+      "ok": true,
+      "model": {
+        "id": 11,
+        "content": "BOGUS-LEVEL",
+        "picUrl": "",
+        "codeType": 2,
+        "width": 300,
+        "height": 300,
+        "margin": 2,
+        "foreground": "#FF000000",
+        "background": "#FFFFFFFF",
+        "errorLevel": null,
+        "logoSource": "",
+        "imgSource": "",
+        "barcodeType": "QR_CODE"
+      },
+      "back": {
+        "id": 11,
+        "content": "BOGUS-LEVEL",
+        "picUrl": "",
+        "codeType": 2,
+        "width": 300,
+        "height": 300,
+        "margin": 2,
+        "foreground": "#FF000000",
+        "background": "#FFFFFFFF",
+        "errorLevel": "H",
+        "logoSource": "",
+        "imgSource": "",
+        "barcodeTypeField": "QR_CODE"
+      }
+    },
+    {
+      "name": "row-color-named",
+      "ok": true,
+      "model": {
+        "id": 12,
+        "content": "NAMED-COLOR",
+        "picUrl": "",
+        "codeType": 2,
+        "width": 300,
+        "height": 300,
+        "margin": 2,
+        "foreground": "#FFFF0000",
+        "background": "#FFFFFFFF",
+        "errorLevel": "H",
+        "logoSource": "",
+        "imgSource": "",
+        "barcodeType": "QR_CODE"
+      },
+      "back": {
+        "id": 12,
+        "content": "NAMED-COLOR",
+        "picUrl": "",
+        "codeType": 2,
+        "width": 300,
+        "height": 300,
+        "margin": 2,
+        "foreground": "#FFFF0000",
+        "background": "#FFFFFFFF",
+        "errorLevel": "H",
+        "logoSource": "",
+        "imgSource": "",
+        "barcodeTypeField": "QR_CODE"
+      }
+    },
+    {
+      "name": "row-color-6hex",
+      "ok": true,
+      "model": {
+        "id": 13,
+        "content": "SIX-HEX",
+        "picUrl": "",
+        "codeType": 2,
+        "width": 300,
+        "height": 300,
+        "margin": 2,
+        "foreground": "#FFFF0000",
+        "background": "#FFFFFFFF",
+        "errorLevel": "H",
+        "logoSource": "",
+        "imgSource": "",
+        "barcodeType": "QR_CODE"
+      },
+      "back": {
+        "id": 13,
+        "content": "SIX-HEX",
+        "picUrl": "",
+        "codeType": 2,
+        "width": 300,
+        "height": 300,
+        "margin": 2,
+        "foreground": "#FFFF0000",
+        "background": "#FFFFFFFF",
+        "errorLevel": "H",
+        "logoSource": "",
+        "imgSource": "",
+        "barcodeTypeField": "QR_CODE"
+      }
+    },
+    {
+      "name": "row-color-bogus",
+      "ok": false,
+      "error": "FormatException: 令牌无效。"
+    },
+    {
+      "name": "row-barcode-bogus",
+      "ok": false,
+      "error": "ArgumentException: Requested value 'NOT_A_FORMAT' was not found."
+    },
+    {
+      "name": "row-barcode-empty",
+      "ok": false,
+      "error": "ArgumentException: Must specify valid information for parsing in the string. (Parameter 'value')"
+    },
+    {
+      "name": "row-x-codabar",
+      "ok": true,
+      "model": {
+        "id": 17,
+        "content": "A1234B",
+        "picUrl": "",
+        "codeType": 1,
+        "width": 300,
+        "height": 100,
+        "margin": 2,
+        "foreground": "#FF000000",
+        "background": "#FFFFFFFF",
+        "errorLevel": "H",
+        "logoSource": "",
+        "imgSource": "",
+        "barcodeType": "CODABAR"
+      },
+      "back": {
+        "id": 17,
+        "content": "A1234B",
+        "picUrl": "",
+        "codeType": 1,
+        "width": 300,
+        "height": 100,
+        "margin": 2,
+        "foreground": "#FF000000",
+        "background": "#FFFFFFFF",
+        "errorLevel": "H",
+        "logoSource": "",
+        "imgSource": "",
+        "barcodeTypeField": "CODABAR"
+      }
+    }
+  ],
+  "numberValidation": [
+    {
+      "input": "",
+      "valid": true,
+      "error": ""
+    },
+    {
+      "input": "123",
+      "valid": true,
+      "error": ""
+    },
+    {
+      "input": "0",
+      "valid": true,
+      "error": ""
+    },
+    {
+      "input": "007",
+      "valid": true,
+      "error": ""
+    },
+    {
+      "input": "1a2",
+      "valid": false,
+      "error": "输入只能为数字！"
+    },
+    {
+      "input": " 12 ",
+      "valid": false,
+      "error": "输入只能为数字！"
+    },
+    {
+      "input": "1 2",
+      "valid": false,
+      "error": "输入只能为数字！"
+    },
+    {
+      "input": "1.5",
+      "valid": false,
+      "error": "输入只能为数字！"
+    },
+    {
+      "input": "-1",
+      "valid": false,
+      "error": "输入只能为数字！"
+    },
+    {
+      "input": "+1",
+      "valid": false,
+      "error": "输入只能为数字！"
+    },
+    {
+      "input": "abc",
+      "valid": false,
+      "error": "输入只能为数字！"
+    },
+    {
+      "input": "１２３",
+      "valid": true,
+      "error": ""
+    },
+    {
+      "input": "١٢٣",
+      "valid": true,
+      "error": ""
+    },
+    {
+      "input": "12\n3",
+      "valid": false,
+      "error": "输入只能为数字！"
+    },
+    {
+      "input": "12\t3",
+      "valid": false,
+      "error": "输入只能为数字！"
+    },
+    {
+      "input": "  ",
+      "valid": false,
+      "error": "输入只能为数字！"
+    },
+    {
+      "input": "１２3",
+      "valid": true,
+      "error": ""
+    },
+    {
+      "input": "٣4",
+      "valid": true,
+      "error": ""
+    },
+    {
+      "input": "12\n",
+      "valid": true,
+      "error": ""
+    },
+    {
+      "input": "12\r\n",
+      "valid": false,
+      "error": "输入只能为数字！"
+    },
+    {
+      "input": "12\r",
+      "valid": false,
+      "error": "输入只能为数字！"
+    },
+    {
+      "input": "①",
+      "valid": false,
+      "error": "输入只能为数字！"
+    },
+    {
+      "input": "¼",
+      "valid": false,
+      "error": "输入只能为数字！"
+    },
+    {
+      "input": "²",
+      "valid": false,
+      "error": "输入只能为数字！"
+    },
+    {
+      "input": "1 000",
+      "valid": false,
+      "error": "输入只能为数字！"
+    }
+  ],
+  "saveProbe": [
+    {
+      "ext": ".png",
+      "ok": true,
+      "length": 1946,
+      "magic": "89504e470d0a1a0a"
+    },
+    {
+      "ext": ".bmp",
+      "ok": true,
+      "length": 40535,
+      "magic": "ffd8ffe000104a46"
+    },
+    {
+      "ext": ".jpg",
+      "ok": true,
+      "length": 40535,
+      "magic": "ffd8ffe000104a46"
+    },
+    {
+      "ext": ".jpeg",
+      "ok": true,
+      "length": 40535,
+      "magic": "ffd8ffe000104a46"
+    },
+    {
+      "ext": ".tiff",
+      "ok": true,
+      "length": 40535,
+      "magic": "ffd8ffe000104a46"
+    },
+    {
+      "ext": ".gif",
+      "ok": true,
+      "length": 40535,
+      "magic": "ffd8ffe000104a46"
+    },
+    {
+      "ext": "",
+      "ok": true,
+      "length": 40535,
+      "magic": "ffd8ffe000104a46"
+    }
+  ]
+}

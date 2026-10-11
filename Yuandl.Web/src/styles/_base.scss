@@ -1,0 +1,200 @@
+// ---------------------------------------------------------------------------
+// 基础元素样式 + 全局组件微调
+// ---------------------------------------------------------------------------
+// 依赖 _themes.scss 定义的变量。本文件不定义任何色彩，只消费 token。
+// 作用域原则：只选「EP 稳定类名」，绝不选自定义类；用 :where() 降低特异性，
+// 让页面级 scoped 样式（含 :deep()）更容易覆盖全局默认值。
+// ---------------------------------------------------------------------------
+
+// ===========================================================================
+// 断点（SCSS 编译期常量）
+// ===========================================================================
+// 🔴 CSS 变量不能用于 @media —— 断点必须是编译期常量，故此处用 SCSS 变量而非 --yd-*。
+$yd-bp-wide: 1280px;
+$yd-bp-desktop: 1024px;
+$yd-bp-tablet: 768px;
+$yd-bp-compact: 600px;
+
+// ===========================================================================
+// 主题切换过渡
+// ===========================================================================
+// 🔴 只作用于承载底色的容器，禁止 `* { transition: all }`（表格 / 按钮会掉帧）。
+//   主题切换只改 CSS 自定义属性 → 触发样式重算 + 重绘，不触发布局重排。
+html,
+body,
+.el-card,
+.el-table,
+.el-dialog,
+.el-header,
+.el-main {
+  transition:
+    background-color var(--yd-dur-fast) var(--yd-ease-standard),
+    color var(--yd-dur-fast) var(--yd-ease-standard),
+    border-color var(--yd-dur-fast) var(--yd-ease-standard);
+}
+
+// 尊重系统「减少动态效果」偏好
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body,
+  .el-card,
+  .el-table,
+  .el-dialog,
+  .el-header,
+  .el-main {
+    transition: none;
+  }
+
+  .fade-enter-active,
+  .fade-leave-active {
+    transition: none;
+  }
+}
+
+// ===========================================================================
+// 重置与骨架
+// ===========================================================================
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--yd-font-sans);
+  font-size: var(--yd-font-base);
+  line-height: 1.6;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  color: var(--el-text-color-primary);
+  background: var(--el-bg-color-page);
+}
+
+// 富文本 / 代码类内容使用等宽字体
+code,
+pre,
+.mono {
+  font-family: var(--yd-font-mono);
+}
+
+// 图标字形：与原生命令栏 / 侧边导航同一套 Segoe MDL2 Assets
+// （码位由宿主换算 —— 见 C# `Services/Home/NavCardIcons.cs`，
+//   前端只做 `String.fromCharCode` 还原，不保留第二份映射表）
+.yd-glyph {
+  font-family: 'Segoe MDL2 Assets', 'Segoe Fluent Icons', sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1;
+  speak: never;
+  -webkit-font-smoothing: antialiased;
+}
+
+// ===========================================================================
+// 焦点可见性（02-体验规范 §3.4）
+// ===========================================================================
+// 只在键盘导航时显示焦点环，鼠标点击不显示（:focus-visible 语义）。
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: var(--yd-focus-ring);
+  outline-offset: var(--yd-focus-offset);
+}
+
+// ===========================================================================
+// 路由切换过渡（配合 App.vue 的 <transition name="fade">）
+// ===========================================================================
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.18s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+// ===========================================================================
+// 全局组件微调（EP 无变量可覆盖时）
+// ===========================================================================
+// 卡片体 padding：EP 默认 20px → 16px（01-视觉方向 §4.3）
+:where(.el-card__body) {
+  padding: var(--yd-space-4);
+}
+
+// 表头字重与字号（01-视觉方向 §7.3）
+:where(.el-table th.el-table__cell) {
+  font-size: var(--yd-font-sm);
+  font-weight: var(--yd-weight-medium);
+  color: var(--el-text-color-regular);
+}
+
+// 表格单元格 padding（01-视觉方向 §7.3）
+:where(.el-table .el-table__cell) {
+  padding: 6px 10px;
+}
+
+// 表格线分层：表头线重、行线轻（01-视觉方向 §5.3）
+// 🔴 !important 是必要的：EP 把 --el-table-border-color 内联到了行内样式，
+//    普通选择器无法突破。已限定在最必要的两处，集中于此便于审计。
+:where(.el-table th.el-table__cell) {
+  border-bottom-color: var(--el-border-color) !important;
+}
+
+:where(.el-table td.el-table__cell) {
+  border-bottom-color: var(--el-border-color-lighter) !important;
+}
+
+// 空态图缩小（01-视觉方向 §7.10）
+:where(.el-empty__image) {
+  width: 80px;
+}
+
+// ===========================================================================
+// 滚动条（token 化，02-体验规范 R9）
+// ===========================================================================
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--yd-scroll-thumb);
+  border-radius: var(--yd-radius-sm);
+
+  &:hover {
+    background: var(--yd-scroll-thumb-hover);
+  }
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+// ===========================================================================
+// 移动端 / 窄屏适配（02-体验规范 §2.5）
+// ===========================================================================
+@media (max-width: $yd-bp-tablet) {
+  // 触控目标放大到 40px（桌面保持 EP 默认紧凑尺寸）
+  :where(.el-button--small) {
+    min-height: var(--yd-component-size-touch);
+  }
+
+  // 窄屏下表格改为横向滚动而非挤压
+  :where(.el-table) {
+    font-size: var(--yd-font-xs);
+  }
+}
+
+// ===========================================================================
+// 强制高对比度模式（Windows 高对比度主题，02-体验规范 §3.5）
+// ===========================================================================
+@media (forced-colors: active) {
+  // 交还系统配色，避免自定义色值破坏高对比度可读性
+  :where(.el-button, .el-tag, .el-card, .el-input__wrapper) {
+    forced-color-adjust: auto;
+  }
+}

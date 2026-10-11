@@ -1,0 +1,533 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { EditPen, Refresh } from '@element-plus/icons-vue'
+import ShortcutKeys from '@/components/ShortcutKeys.vue'
+import { hostApi, isDomainAvailable } from '@/api/host'
+import { HostCallError } from '@/api/bridge'
+import type { HomeShortcutDescription, NavCardDto, ShortcutKeyPress } from '@/types/host'
+
+/**
+ * 概览（首页）—— 导航卡片墙
+ * ----------------------------------------------------------------------------
+ * 迁移自旧工程 `Views/Pages/Node/HomePage`（XAML 120 + code-behind 36 + VM 158 行）。
+ *
+ * **旧页只有一件东西**：`NavigationCard` 表的「启用中」行渲染成 310×130 的卡片墙，
+ * 点卡片跳页、点右上角编辑图标改全局快捷键。本轮把这三件事都做到了：
+ * 卡片墙（本文）、卡片快捷键（设置对话框 + 宿主注册全局热键）、点击跳页。
+ *
+ * **分工**（README §6.60）：
+ * - 宿主：读远程 TiDB、旧类名→路由、Fluent 图标名→MDL2 码位、
+ *   组合键→键名/文本、全局热键注册与命中；
+ * - 前端：布局与省略显示、按键捕获（只上报「按了哪些修饰键 + 主键码」）。
+ */
+
+const router = useRouter()
+
+const nativeBridgeAvailable = isDomainAvailable('native')
+
+const loading = ref(false)
+const loadError = ref<string | null>(null)
+const cards = ref<NavCardDto[]>([])
+/** 目标库的脱敏描述（排障用） */
+const dbTarget = ref('')
+/** 卡片热键重建摘要，如「卡片热键：注册 3，未迁移 2，无有效组合 4，被占用 0」 */
+const hotkeySummary = ref('')
+
+const unmigratedCount = computed(() => cards.value.filter((card) => !card.migrated).length)
+const shortcutCount = computed(() => cards.value.filter((card) => card.keys.length > 0).length)
+
+// ---------------------------------------------------------------------------
+// 卡片墙
+// ---------------------------------------------------------------------------
+
+async function loadCards(): Promise<void> {
+  if (!nativeBridgeAvailable) {
+    loadError.value = '宿主桥接不可用（请从应用内打开本页）'
+    return
+  }
+
+  loading.value = true
+  loadError.value = null
+
+  try {
+    const result = await hostApi.home.cards()
+    cards.value = result.cards
+    dbTarget.value = result.db
+    hotkeySummary.value = result.hotkeys
+  } catch (cause: unknown) {
+    loadError.value = messageOf(cause)
+    cards.value = []
+  } finally {
+    loading.value = false
+  }
+}
+
+void loadCards()
+
+/**
+ * 点击卡片 → 跳页。
+ *
+ * 旧页对未迁移的页也会 `_window.Navigate(name)`（那些页在旧工程里是存在的）；
+ * 新工程里未迁移的页**没有落点**，只能明确提示，不能跳到路由表外的地址。
+ */
+function openCard(card: NavCardDto): void {
+  if (!card.migrated || !card.route) {
+    ElMessage.warning(`「${card.title}」尚未迁移到新工程`)
+    return
+  }
+
+  void router.push(card.route)
+}
+
+// ---------------------------------------------------------------------------
+// 快捷键设置对话框（对应旧 `ShortcutControl` + `ShortcutDialogContentControl`）
+// ---------------------------------------------------------------------------
+
+const dialogVisible = ref(false)
+const dialogCard = ref<NavCardDto | null>(null)
+const description = ref<HomeShortcutDescription | null>(null)
+const saving = ref(false)
+/** 最近一次按键的**原始**上报（保存时原样交给宿主，由宿主换算与校验） */
+const lastPress = ref<ShortcutKeyPress | null>(null)
+
+/** 旧 `ShortcutControl.OnKeyboardPressed` 的「无效快捷键」条件 */
+const showInvalid = computed(() => {
+  const desc = description.value
+  if (!desc) {
+    return false
+  }
+
+  // 有主键、不是辅助功能键（Tab / Shift+Tab）、且组合无效 —— 才报错。
+  // 只按修饰键时旧控件只是禁用保存，不报「无效」。
+  return desc.hasMainKey && !desc.accessible && !desc.valid
+})
+
+function openDialog(card: NavCardDto): void {
+  if (!nativeBridgeAvailable) {
+    ElMessage.warning('宿主桥接不可用')
+    return
+  }
+
+  dialogCard.value = card
+  description.value = null
+  lastPress.value = null
+  dialogVisible.value = true
+
+  // 打开时以「库里已保存的快捷键」为初始态（旧 `ShortcutDialog_Opened`）
+  void describe(card.shortcutJson)
+  window.addEventListener('keydown', onDialogKeyDown, true)
+}
+function closeDialog(): void {
+  window.removeEventListener('keydown', onDialogKeyDown, true)
+  dialogVisible.value = false
+  dialogCard.value = null
+  description.value = null
+  lastPress.value = null
+}
+
+/** 请求宿主把原始按键翻成键名 / 文本 / 有效性（键名换算只有宿主那一份实现） */
+async function describe(input: ShortcutKeyPress | string): Promise<void> {
+  try {
+    description.value = await hostApi.home.describeShortcut(input)
+  } catch (cause: unknown) {
+    ElMessage.error(`解析按键失败：${messageOf(cause)}`)
+  }
+}
+
+/**
+ * 对话框期间的按键捕获。
+ *
+ * 🔴 **【与旧实现的差异】** 旧控件挂在**全局低级键盘钩子**上，对话框开着时
+ * 别的程序里的按键也会进来（旧版真实存在的干扰源）。新版只在本窗口获得焦点时收得到按键
+ * —— 正好符合语义（设置快捷键时对话框必然持有焦点），属**收窄**。
+ * 代价是 **Win 组合键基本拿不到**（OS 会先吃掉 Win+D / Win+E 之类），
+ * 对 `keyCode 91/92` 与 `metaKey` 做了尽力而为的兜底，已登记为已知差异。
+ */
+function onDialogKeyDown(event: KeyboardEvent): void {
+  // 对话框打开期间吞掉浏览器自身的快捷键（Ctrl+D 书签、Ctrl+S 保存…）
+  event.preventDefault()
+  event.stopPropagation()
+
+  const code = event.keyCode > 0 ? event.keyCode : 0
+  const press: ShortcutKeyPress = {
+    win: event.metaKey || code === 91 || code === 92,
+    ctrl: event.ctrlKey,
+    alt: event.altKey,
+    shift: event.shiftKey,
+    // 只按修饰键时 keyCode 就是修饰键自身，按旧语义不算主键
+    code: isModifierKey(code) ? 0 : code,
+  }
+
+  lastPress.value = press
+  void describe(press)
+}
+
+/** 修饰键自身的虚拟码（按这些键时不算「按下了主键」） */
+function isModifierKey(code: number): boolean {
+  return code === 16 || code === 17 || code === 18 || code === 91 || code === 92
+}
+
+/** 重置：回到库里已保存的那一组（旧「重置」按钮 = `lastValidSettings = hotkeySettings`） */
+function resetDialog(): void {
+  if (!dialogCard.value) {
+    return
+  }
+
+  lastPress.value = null
+  void describe(dialogCard.value.shortcutJson)
+}
+
+async function saveDialog(): Promise<void> {
+  const card = dialogCard.value
+  const press = lastPress.value
+
+  if (!card || !press || !description.value?.savable) {
+    return
+  }
+
+  saving.value = true
+  try {
+    const result = await hostApi.home.setShortcut(card.id, press)
+
+    // 旧页保存后会 `OnLoadData()` 重拉整墙；这里等价成重拉 + 关窗
+    hotkeySummary.value = result.hotkeys
+    await loadCards()
+    closeDialog()
+    ElMessage.success('快捷键设置已保存')
+  } catch (cause: unknown) {
+    // 宿主把「快捷键设置重复」回成 `ok:false / code:HotkeyDuplicate`（旧 Notification.Error 文案）
+    if (cause instanceof HostCallError && cause.code === 'HotkeyDuplicate') {
+      ElMessage.error('快捷键设置重复')
+    } else if (cause instanceof HostCallError && cause.code === 'InvalidShortcut') {
+      ElMessage.error(cause.message)
+    } else {
+      ElMessage.error(`保存失败：${messageOf(cause)}`)
+    }
+  } finally {
+    saving.value = false
+  }
+}
+
+function messageOf(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause)
+}
+
+/** 卡片图标：宿主换算好的 MDL2 码位，前端只做还原 */
+function glyphOf(card: NavCardDto): string {
+  return String.fromCharCode(card.iconGlyph)
+}
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onDialogKeyDown, true)
+})
+</script>
+
+<template>
+  <div class="home">
+    <div class="home__bar">
+      <span class="home__count">
+        共 {{ cards.length }} 张卡片 · 已设快捷键 {{ shortcutCount }}
+        <template v-if="unmigratedCount > 0"> · 未迁移 {{ unmigratedCount }}</template>
+      </span>
+      <el-tooltip v-if="hotkeySummary" :content="hotkeySummary" placement="bottom">
+        <el-tag size="small" effect="plain" type="info">全局热键</el-tag>
+      </el-tooltip>
+      <span class="home__spacer" />
+      <el-button :icon="Refresh" size="small" :loading="loading" @click="loadCards">刷新</el-button>
+    </div>
+
+    <el-alert
+      v-if="loadError"
+      type="error"
+      :closable="false"
+      show-icon
+      :title="loadError"
+      :description="dbTarget ? `目标库：${dbTarget}` : undefined"
+    />
+
+    <el-empty v-else-if="!loading && cards.length === 0" description="没有启用中的导航卡片" />
+
+    <div v-else v-loading="loading" class="home__wall">
+      <div v-for="card in cards" :key="card.id" class="card-slot">
+        <div
+          class="card"
+          :class="{ 'card--unmigrated': !card.migrated }"
+          :title="card.migrated ? card.description : `${card.description}（该页尚未迁移）`"
+          @click="openCard(card)"
+        >
+          <div class="card__top">
+            <span
+              class="yd-glyph card__icon"
+              :class="{ 'is-fallback': !card.iconKnown }"
+              :title="card.iconFluent"
+            >
+              {{ glyphOf(card) }}
+            </span>
+            <span class="card__title">{{ card.title }}</span>
+            <el-button
+              class="card__edit"
+              text
+              :icon="EditPen"
+              title="激活快捷键"
+              @click.stop="openDialog(card)"
+            />
+          </div>
+
+          <div class="card__desc">{{ card.description }}</div>
+
+          <div class="card__bottom">
+            <span v-if="card.keys.length > 0" class="card__keys">
+              <ShortcutKeys :keys="card.keys" size="small" />
+            </span>
+            <span v-if="!card.migrated" class="card__badge">未迁移</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 快捷键设置对话框：标题与按钮文案逐字对齐旧 ContentDialog -->
+    <el-dialog
+      v-model="dialogVisible"
+      title="激活快捷键"
+      width="550px"
+      align-center
+      :close-on-click-modal="false"
+      @closed="closeDialog"
+    >
+      <div class="hotkey-dialog">
+        <p class="hotkey-dialog__hint">按组合键可更改此快捷方式</p>
+
+        <div class="hotkey-dialog__keys">
+          <ShortcutKeys v-if="description && description.keys.length > 0" :keys="description.keys" size="large" />
+          <span v-else class="hotkey-dialog__empty">等待按键…</span>
+        </div>
+
+        <el-alert
+          v-if="showInvalid"
+          type="error"
+          :closable="false"
+          show-icon
+          title="无效快捷键"
+        />
+        <el-alert
+          v-if="description?.altGr"
+          type="warning"
+          :closable="false"
+          show-icon
+          title="Alt Gr 可能干扰快捷键"
+        />
+
+        <p class="hotkey-dialog__tip">
+          只有以 <strong>Windows</strong>键、<strong>Ctrl</strong>、<strong>Alt</strong> 或
+          <strong>Shift</strong> 开头的快捷键才有效。
+        </p>
+        <p v-if="dialogCard" class="hotkey-dialog__target">
+          目标：{{ dialogCard.title }}
+          <span v-if="description?.text" class="mono">（{{ description.text }}）</span>
+        </p>
+      </div>
+
+      <template #footer>
+        <el-button :disabled="saving" @click="resetDialog">重置</el-button>
+        <el-button :disabled="saving" @click="closeDialog">取消</el-button>
+        <el-button
+          type="primary"
+          :loading="saving"
+          :disabled="!description?.savable || !lastPress"
+          @click="saveDialog"
+        >
+          保存
+        </el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.home__bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+}
+
+.home__spacer {
+  flex: 1;
+}
+
+// 卡片墙：等价的 WPF `WrapPanel ItemWidth=310 ItemHeight=130`
+.home__wall {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  min-height: 200px;
+}
+
+.card-slot {
+  width: 310px;
+  height: 130px;
+  padding: 5px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  cursor: pointer;
+  background: var(--el-bg-color-overlay);
+  border: 1px solid var(--el-border-color);
+  border-radius: 3px;
+  box-shadow: var(--yd-shadow-1);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+
+  &:hover {
+    border-color: var(--el-color-primary);
+    box-shadow: var(--yd-shadow-2);
+    transform: translateY(-1px);
+  }
+
+  &--unmigrated {
+    opacity: 0.62;
+
+    &:hover {
+      border-color: var(--el-border-color);
+      box-shadow: var(--yd-shadow-1);
+      transform: none;
+    }
+  }
+
+  &__top {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    flex: 0 0 auto;
+  }
+
+  &__icon {
+    flex: 0 0 auto;
+    font-size: 30px;
+    line-height: 1;
+    color: var(--el-text-color-primary);
+
+    &.is-fallback {
+      color: var(--el-text-color-placeholder);
+    }
+  }
+
+  &__title {
+    flex: 1;
+    min-width: 0;
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 1.3;
+    color: var(--el-text-color-primary);
+    word-break: break-word;
+  }
+
+  &__edit {
+    flex: 0 0 auto;
+    margin-right: -8px;
+    padding: 2px;
+    color: var(--el-text-color-secondary);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+
+    .card:hover & {
+      opacity: 1;
+    }
+
+    &:hover {
+      color: var(--el-color-primary);
+    }
+  }
+
+  &__desc {
+    display: -webkit-box;
+    flex: 1 1 auto;
+    margin: 8px;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--el-text-color-secondary);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  &__bottom {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex: 0 0 auto;
+    min-height: 20px;
+  }
+
+  // 旧页把逐键预览包在一个 1px 圆角框里（`Padding="0,5"`）
+  &__keys {
+    display: inline-flex;
+    padding: 3px 0;
+    background: var(--el-fill-color);
+    border: 1px solid var(--el-border-color);
+    border-radius: 3px;
+  }
+
+  &__badge {
+    margin-left: auto;
+    padding: 1px 6px;
+    font-size: 11px;
+    color: var(--el-text-color-secondary);
+    background: var(--el-fill-color);
+    border-radius: 3px;
+  }
+}
+
+.hotkey-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  &__hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--el-text-color-regular);
+  }
+
+  &__keys {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 80px;
+  }
+
+  &__empty {
+    font-size: 13px;
+    color: var(--el-text-color-placeholder);
+  }
+
+  &__tip {
+    margin: 0;
+    font-size: 13px;
+    color: var(--el-text-color-regular);
+  }
+
+  &__target {
+    margin: 0;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+}
+</style>

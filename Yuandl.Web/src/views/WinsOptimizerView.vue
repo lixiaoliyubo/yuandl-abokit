@@ -1,0 +1,659 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { hostApi, isDomainAvailable } from '@/api/host'
+import type {
+  NetworkAdapter,
+  NetworkMode,
+  OptimizeSetting,
+  SystemInfo,
+} from '@/types/host'
+
+/**
+ * 系统优化（WinsOptimizer）
+ * ----------------------------------------------------------------------------
+ * 迁移自旧工程 `Views/Pages/Management/WinsOptimizerPage`（VM 1075 行）
+ * + `WinToolHelper` + `ComputerInfoManager` + `NetworkHelper`。
+ *
+ * 设置项读写、系统动作、系统信息、网卡配置全部由宿主侧执行（注册表 / 进程 /
+ * netsh / Win32 API 都是系统边界），前端负责排版、交互与提示。
+ *
+ * **显示层差异（已登记）**：
+ * 1. 两个下拉（任务栏合并方式 / 搜索框样式）的选项文本从旧 VM 的 `DataItem`
+ *    搬到前端常量 —— 纯展示数据，无系统边界；
+ * 2. 「选择文件夹」改用已有的 `file.PickFolder` 桥接（旧实现是 WPF `OpenFolderDialog`）；
+ * 3. 旧页把「计算机名称及网络地址」「系统信息」做成两个弹窗，现改为内嵌卡片
+ *    （内容与字段一一对应，省去弹窗层级）；
+ * 4. 设置项写入后**不回读**注册表（与旧实现一致，界面值就地更新），
+ *    写入失败则整体重读以回滚显示。
+ */
+
+const nativeBridgeAvailable = isDomainAvailable('native')
+
+/** 分组显示顺序与标题（与旧 XAML 的 GroupBox 顺序一致） */
+const GROUP_ORDER = ['switch', 'behavior', 'win11'] as const
+
+const GROUP_TITLES: Record<string, string> = {
+  switch: '开关设置',
+  behavior: '行为设置',
+  win11: 'WIN11 专有',
+}
+
+/** 整型（下拉）设置项的选项 —— 旧 VM 的 `TaskbarItems` / `SearchModeItems` */
+const INT_OPTIONS: Record<string, { label: string; value: number }[]> = {
+  TaskbarGlomLevel: [
+    { label: '始终合并', value: 0 },
+    { label: '已满时合并', value: 1 },
+    { label: '从不合并', value: 2 },
+  ],
+  SearchboxTaskbarMode: [
+    { label: '隐藏', value: 0 },
+    { label: '显示图标', value: 1 },
+    { label: '默认显示搜索框', value: 2 },
+  ],
+}
+
+const settings = ref<OptimizeSetting[]>([])
+const isWin11 = ref(false)
+const isLoading = ref(false)
+
+const computerName = ref('')
+const sharingFolder = ref('')
+
+const adapters = ref<NetworkAdapter[]>([])
+const adapterId = ref('')
+const ipAddress = ref('')
+const subnetMask = ref('')
+const gateway = ref('')
+const dnsServer = ref('')
+
+const systemInfo = ref<SystemInfo | null>(null)
+const isBusy = ref(false)
+
+/** 按分组切分设置项（保持宿主返回的原始顺序） */
+const groupedSettings = computed(() =>
+  GROUP_ORDER.map((group) => ({
+    group,
+    title: GROUP_TITLES[group] ?? group,
+    items: settings.value.filter((s) => s.group === group),
+  })).filter((g) => g.items.length > 0),
+)
+
+const selectedAdapter = computed(() => adapters.value.find((a) => a.id === adapterId.value) ?? null)
+
+function errorText(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause)
+}
+
+// ---------------------------------------------------------------------------
+// 设置项
+// ---------------------------------------------------------------------------
+
+async function reloadSettings(): Promise<void> {
+  if (!nativeBridgeAvailable) return
+  isLoading.value = true
+  try {
+    const r = await hostApi.optimize.readSettings()
+    settings.value = r.settings
+    isWin11.value = r.isWin11
+    computerName.value = r.computerName
+  } catch (cause: unknown) {
+    ElMessage.error(`读取设置失败：${errorText(cause)}`)
+  } finally {
+    isLoading.value = false
+  }
+}
+
+/** 写入一个设置项；失败时整体重读以回滚界面显示 */
+async function writeSetting(setting: OptimizeSetting, boolValue: boolean, intValue = 0): Promise<void> {
+  try {
+    const r = await hostApi.optimize.applySetting(setting.tag, boolValue, intValue)
+    setting.value = setting.kind === 'int' ? intValue : boolValue
+    ElMessage.success(`${r.content} 已生效`)
+  } catch (cause: unknown) {
+    ElMessage.error(`设置失败：${errorText(cause)}`)
+    await reloadSettings()
+  }
+}
+
+function onToggle(setting: OptimizeSetting, value: string | number | boolean): void {
+  void writeSetting(setting, value === true)
+}
+
+function onSelect(setting: OptimizeSetting, value: number): void {
+  void writeSetting(setting, false, value)
+}
+
+// ---------------------------------------------------------------------------
+// 计算机名
+// ---------------------------------------------------------------------------
+
+async function saveComputerName(): Promise<void> {
+  if (!computerName.value.trim()) {
+    ElMessage.warning('计算机名不能为空')
+    return
+  }
+  try {
+    await hostApi.optimize.setComputerName(computerName.value.trim())
+    ElMessage.success('修改计算机名称完成，请自行重启 Windows。')
+  } catch (cause: unknown) {
+    ElMessage.error(`修改计算机名失败：${errorText(cause)}`)
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 系统管理
+// ---------------------------------------------------------------------------
+
+async function pickSharingFolder(): Promise<void> {
+  try {
+    const r = await hostApi.file.pickFolder({ title: '选择要共享的文件夹' })
+    if (!r.canceled && r.path) {
+      sharingFolder.value = r.path
+    }
+  } catch (cause: unknown) {
+    ElMessage.error(`选择文件夹失败：${errorText(cause)}`)
+  }
+}
+
+async function setFolderSharing(): Promise<void> {
+  try {
+    const r = await hostApi.optimize.setFolderSharing(sharingFolder.value)
+    ElMessage.success(r.message)
+  } catch (cause: unknown) {
+    ElMessage.error(errorText(cause))
+  }
+}
+
+async function cancelFolderSharing(): Promise<void> {
+  try {
+    const r = await hostApi.optimize.cancelFolderSharing(sharingFolder.value)
+    ElMessage.success(r.message)
+    sharingFolder.value = ''
+  } catch (cause: unknown) {
+    ElMessage.error(errorText(cause))
+  }
+}
+
+async function restartExplorer(): Promise<void> {
+  try {
+    await hostApi.optimize.restartExplorer()
+    ElMessage.success('资源管理器已重启')
+  } catch (cause: unknown) {
+    ElMessage.error(`重启资源管理器失败：${errorText(cause)}`)
+  }
+}
+
+async function restartComputer(): Promise<void> {
+  try {
+    await ElMessageBox.confirm('确定要立即重启计算机吗？未保存的工作将丢失。', '危险操作', {
+      type: 'warning',
+      confirmButtonText: '立即重启',
+      cancelButtonText: '取消',
+    })
+  } catch {
+    return
+  }
+
+  try {
+    await hostApi.optimize.restartComputer()
+  } catch (cause: unknown) {
+    ElMessage.error(`重启计算机失败：${errorText(cause)}`)
+  }
+}
+
+async function openSystemTool(target: 'devmgmt' | 'services' | 'control'): Promise<void> {
+  try {
+    await hostApi.optimize.openSystemTool(target)
+  } catch (cause: unknown) {
+    ElMessage.error(`打开工具失败：${errorText(cause)}`)
+  }
+}
+
+async function cleanSystemJunk(): Promise<void> {
+  if (isBusy.value) return
+  isBusy.value = true
+  try {
+    await hostApi.optimize.cleanSystemJunk()
+    ElMessage.success('清理命令已下发（后台执行中）')
+  } catch (cause: unknown) {
+    ElMessage.warning(errorText(cause))
+  } finally {
+    isBusy.value = false
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 系统信息
+// ---------------------------------------------------------------------------
+
+async function loadSystemInfo(): Promise<void> {
+  try {
+    const r = await hostApi.optimize.getSystemInfo()
+    systemInfo.value = r.info
+  } catch (cause: unknown) {
+    ElMessage.error(`读取系统信息失败：${errorText(cause)}`)
+  }
+}
+
+const systemInfoText = computed(() => {
+  const info = systemInfo.value
+  if (!info) return ''
+  return (
+    `\r\n处理器：${info.processor}` +
+    `\r\n内 存：[${info.memory}]` +
+    `\r\n显 卡：[${info.graphicsCard}]` +
+    `\r\n系 统：[${info.operatingSystem}]` +
+    `\r\n硬 盘：[${info.hardDisk.join('|')}]` +
+    `\r\n网 卡：[${info.networkAdapters.join('|')}]`
+  )
+})
+
+async function copySystemInfo(): Promise<void> {
+  try {
+    await hostApi.native.copyText(systemInfoText.value)
+    ElMessage.success('复制成功')
+  } catch (cause: unknown) {
+    ElMessage.error(`复制失败：${errorText(cause)}`)
+  }
+}
+
+/** 「刷新数据」：重读设置项 + 系统信息（等价旧版 `OnReloadInfo`） */
+async function reloadAll(): Promise<void> {
+  await Promise.all([reloadSettings(), loadSystemInfo()])
+}
+
+// ---------------------------------------------------------------------------
+// 网络
+// ---------------------------------------------------------------------------
+
+async function loadAdapters(): Promise<void> {
+  try {
+    const r = await hostApi.optimize.listNetworkAdapters()
+    adapters.value = r.adapters
+    if (adapters.value.length > 0 && !adapterId.value) {
+      adapterId.value = adapters.value[0]!.id
+    }
+    prefillFromAdapter()
+  } catch (cause: unknown) {
+    ElMessage.error(`枚举网卡失败：${errorText(cause)}`)
+  }
+}
+
+/** 切换网卡时用该网卡现有地址预填（旧 XAML 的 ComboBox 双向绑定同理） */
+function prefillFromAdapter(): void {
+  const adapter = selectedAdapter.value
+  ipAddress.value = adapter?.ipAddresses[0] ?? ''
+  subnetMask.value = adapter?.subnetMasks[0] ?? ''
+  gateway.value = adapter?.gatewayAddresses[0] ?? ''
+  dnsServer.value = adapter?.dnsServers[0] ?? ''
+}
+
+async function applyNetwork(mode: NetworkMode): Promise<void> {
+  try {
+    const r = await hostApi.optimize.applyNetwork(
+      selectedAdapter.value?.name ?? '',
+      mode,
+      ipAddress.value,
+      subnetMask.value,
+      gateway.value,
+      dnsServer.value,
+    )
+    ElMessage.success(r.message)
+    await loadAdapters()
+  } catch (cause: unknown) {
+    ElMessage.error(errorText(cause))
+  }
+}
+
+onMounted(async () => {
+  if (!nativeBridgeAvailable) return
+  await Promise.all([reloadSettings(), loadSystemInfo(), loadAdapters()])
+})
+</script>
+
+<template>
+  <div class="wins-optimizer">
+    <el-alert
+      v-if="!nativeBridgeAvailable"
+      type="warning"
+      :closable="false"
+      show-icon
+      title="当前不在桌面宿主中，系统优化功能不可用"
+    />
+
+    <template v-else>
+      <!-- 计算机名 -->
+      <el-card shadow="never" body-class="inline-body">
+        <template #header><span class="card-title">计算机</span></template>
+        <div class="inline-row">
+          <span class="field-label">计算机名称</span>
+          <el-input v-model="computerName" class="field-input" placeholder="输入新的计算机名" />
+          <el-button type="primary" @click="saveComputerName">确定修改</el-button>
+          <span class="hint">修改后需重启 Windows 生效</span>
+        </div>
+      </el-card>
+
+      <!-- 网络 -->
+      <el-card shadow="never" body-class="network-body">
+        <template #header>
+          <div class="card-head">
+            <span class="card-title">网络（选择对应的网卡操作）</span>
+            <el-button size="small" text @click="loadAdapters">重新枚举网卡</el-button>
+          </div>
+        </template>
+        <div class="network-grid">
+          <span class="field-label">网卡</span>
+          <el-select
+            v-model="adapterId"
+            class="field-input"
+            placeholder="请选择网卡"
+            filterable
+            @change="prefillFromAdapter"
+          >
+            <el-option v-for="a in adapters" :key="a.id" :label="a.name" :value="a.id" />
+          </el-select>
+
+          <span class="field-label">MAC 地址</span>
+          <el-input :model-value="selectedAdapter?.macAddress ?? ''" class="field-input" readonly />
+
+          <span class="field-label">IP 地址</span>
+          <el-select
+            v-model="ipAddress"
+            class="field-input"
+            placeholder="192.168.1.100"
+            filterable
+            allow-create
+            default-first-option
+          >
+            <el-option v-for="ip in selectedAdapter?.ipAddresses ?? []" :key="ip" :label="ip" :value="ip" />
+          </el-select>
+
+          <span class="field-label">子网掩码</span>
+          <el-select
+            v-model="subnetMask"
+            class="field-input"
+            placeholder="255.255.255.0"
+            filterable
+            allow-create
+            default-first-option
+          >
+            <el-option
+              v-for="mask in selectedAdapter?.subnetMasks ?? []"
+              :key="mask"
+              :label="mask"
+              :value="mask"
+            />
+          </el-select>
+
+          <span class="field-label">默认网关</span>
+          <el-select
+            v-model="gateway"
+            class="field-input"
+            placeholder="192.168.1.1"
+            filterable
+            allow-create
+            default-first-option
+          >
+            <el-option
+              v-for="gw in selectedAdapter?.gatewayAddresses ?? []"
+              :key="gw"
+              :label="gw"
+              :value="gw"
+            />
+          </el-select>
+
+          <span class="field-label">DNS 服务器</span>
+          <el-select
+            v-model="dnsServer"
+            class="field-input"
+            placeholder="114.114.114.114"
+            filterable
+            allow-create
+            default-first-option
+          >
+            <el-option
+              v-for="item in selectedAdapter?.dnsServers ?? []"
+              :key="item"
+              :label="item"
+              :value="item"
+            />
+          </el-select>
+        </div>
+        <div class="actions">
+          <el-button type="primary" @click="applyNetwork('static')">保存</el-button>
+          <el-button @click="applyNetwork('dhcp')">自动获取IP地址</el-button>
+        </div>
+      </el-card>
+
+      <!-- 系统管理 -->
+      <el-card shadow="never" body-class="inline-body">
+        <template #header><span class="card-title">系统管理</span></template>
+        <div class="action-rows">
+          <div class="inline-row">
+            <el-input
+              v-model="sharingFolder"
+              class="share-input"
+              placeholder="已选择的共享文件夹路径"
+            />
+            <el-button type="success" plain @click="pickSharingFolder">选择文件夹</el-button>
+            <el-button type="primary" plain @click="setFolderSharing">设置共享</el-button>
+            <el-button type="warning" plain @click="cancelFolderSharing">取消共享</el-button>
+            <el-button @click="loadSystemInfo">查看系统信息</el-button>
+            <el-button type="warning" plain :loading="isLoading" @click="reloadAll">刷新数据</el-button>
+          </div>
+          <div class="inline-row">
+            <el-button @click="restartExplorer">重启资源管理器</el-button>
+            <el-button type="danger" plain @click="restartComputer">重启计算机</el-button>
+            <el-button type="primary" plain @click="openSystemTool('devmgmt')">打开设备管理器</el-button>
+            <el-button type="primary" plain @click="openSystemTool('services')">打开服务</el-button>
+            <el-button type="primary" plain @click="openSystemTool('control')">打开控制面板</el-button>
+            <el-button type="danger" plain :loading="isBusy" @click="cleanSystemJunk">清理系统垃圾</el-button>
+          </div>
+        </div>
+      </el-card>
+
+      <!-- 系统信息 -->
+      <el-card shadow="never" body-class="inline-body">
+        <template #header>
+          <div class="card-head">
+            <span class="card-title">系统信息</span>
+            <el-button size="small" text :disabled="!systemInfo" @click="copySystemInfo">复制信息</el-button>
+          </div>
+        </template>
+        <el-empty v-if="!systemInfo" description="点击「查看系统信息」读取" :image-size="60" />
+        <div v-else class="info-grid">
+          <span class="field-label">处理器</span>
+          <pre class="info-value">{{ systemInfo.processor }}</pre>
+          <span class="field-label">内存</span>
+          <pre class="info-value">{{ systemInfo.memory }}</pre>
+          <span class="field-label">显卡</span>
+          <pre class="info-value">{{ systemInfo.graphicsCard }}</pre>
+          <span class="field-label">操作系统</span>
+          <pre class="info-value">{{ systemInfo.operatingSystem }}</pre>
+          <span class="field-label">硬盘</span>
+          <pre class="info-value">{{ systemInfo.hardDisk.join('\n') }}</pre>
+          <span class="field-label">网卡</span>
+          <pre class="info-value">{{ systemInfo.networkAdapters.join('\n') }}</pre>
+        </div>
+      </el-card>
+
+      <!-- 设置分组 -->
+      <el-card
+        v-for="group in groupedSettings"
+        :key="group.group"
+        shadow="never"
+        body-class="settings-body"
+      >
+        <template #header>
+          <div class="card-head">
+            <span class="card-title">{{ group.title }}</span>
+            <el-tag v-if="group.group === 'win11'" :type="isWin11 ? 'success' : 'info'" size="small">
+              {{ isWin11 ? '当前系统支持' : '仅 Windows 11 可用' }}
+            </el-tag>
+          </div>
+        </template>
+        <div class="settings-grid" :class="{ disabled: group.group === 'win11' && !isWin11 }">
+          <el-tooltip
+            v-for="item in group.items"
+            :key="item.tag"
+            :content="item.tooltip"
+            :disabled="!item.tooltip"
+            placement="top"
+          >
+            <div class="setting-cell">
+              <template v-if="item.kind === 'bool'">
+                <el-checkbox
+                  :model-value="item.value === true"
+                  :disabled="group.group === 'win11' && !isWin11"
+                  @change="(v: string | number | boolean) => onToggle(item, v)"
+                >
+                  {{ item.content }}
+                </el-checkbox>
+              </template>
+              <template v-else>
+                <span class="setting-label">{{ item.content }}</span>
+                <el-select
+                  :model-value="item.value as number"
+                  :disabled="group.group === 'win11' && !isWin11"
+                  placeholder="未设置"
+                  class="setting-select"
+                  @change="(v: string | number | boolean) => onSelect(item, v as number)"
+                >
+                  <el-option
+                    v-for="opt in INT_OPTIONS[item.tag] ?? []"
+                    :key="opt.value"
+                    :label="opt.label"
+                    :value="opt.value"
+                  />
+                </el-select>
+              </template>
+            </div>
+          </el-tooltip>
+        </div>
+      </el-card>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.wins-optimizer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.field-label {
+  font-size: 13px;
+  color: var(--el-text-color-regular);
+  text-align: right;
+  padding-right: 4px;
+}
+
+.field-input {
+  width: 240px;
+}
+
+.inline-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.action-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.share-input {
+  width: 240px;
+}
+
+.network-grid {
+  display: grid;
+  grid-template-columns: 80px 240px;
+  align-items: center;
+  gap: 8px 4px;
+  margin-bottom: 12px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  align-items: start;
+  gap: 6px 4px;
+}
+
+.info-value {
+  margin: 0;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: var(--el-text-color-primary);
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 4px 12px;
+}
+
+.settings-grid.disabled {
+  opacity: 0.55;
+}
+
+.setting-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  overflow: hidden;
+}
+
+.setting-label {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.setting-select {
+  width: 150px;
+}
+
+/* el-checkbox 自带 label 文本会撑开单元格，这里限制宽度并省略 */
+.setting-cell :deep(.el-checkbox) {
+  margin-right: 0;
+  min-width: 0;
+}
+
+.setting-cell :deep(.el-checkbox__label) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

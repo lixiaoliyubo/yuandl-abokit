@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    QrCode 预言机的「Yuandl.Extensions 侧」编译单元。
+
+    ⚠️ 为什么要单独一个工程而不是和 Oracle.csproj 合成一个：
+    旧工程把全局 using 集中在 `Yuandl.ToolsApp/Usings.cs`，而那是**按程序集**生效的。
+    `BarcodeHelper.cs` / `ImageHelper.cs` 属于 `Yuandl.Extensions` 程序集，**拿不到**那份清单；
+    它们只带自己的 `using System.Drawing;`，所以那里裸写的 `Color` = `System.Drawing.Color`。
+    若与 `BarCodeModel.cs`（需要 `System.Windows.Media.Color`）放进同一次编译，
+    就必须全局导入 `System.Windows.Media`，于是 `BarcodeHelper.cs` 的 `Color` 变成
+    `System.Drawing.Color` 与 `System.Windows.Media.Color` 二义（CS0104，且是 error 不是 warning）。
+
+    所以这里**照旧工程真实的程序集边界**拆成两个编译单元 —— 这样两侧的裸 `Color` 各归其位，
+    也能原样 `Compile Include` 旧文件（不改一个字符）。
+
+    旧工程不在默认路径时，用 `-p:OldRootDir=` 覆盖。
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>QrCodeOracle.LegacyExt</AssemblyName>
+    <RootNamespace>QrCodeOracle.LegacyExt</RootNamespace>
+    <!-- 旧源码带大量 #nullable 未标注，只关心能否编译对齐 -->
+    <NoWarn>$(NoWarn);CS8632;CS0618;CA1416;CS0169;CS0649</NoWarn>
+    <CodePage>65001</CodePage>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <OldRootDir Condition="'$(OldRootDir)' == ''">E:\开发工具集</OldRootDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 基准 = 旧实现本人（原样编译） -->
+    <Compile Include="$(OldRootDir)\Yuandl.Extensions\Helpers\BarcodeHelper.cs" Link="Legacy\BarcodeHelper.cs" />
+    <Compile Include="$(OldRootDir)\Yuandl.Extensions\Helpers\ImageHelper.cs" Link="Legacy\ImageHelper.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 与旧工程同版本，保证 ZXing 出图字节可比 -->
+    <PackageReference Include="ZXing.Net" Version="0.16.9" />
+    <PackageReference Include="ZXing.Net.Bindings.Windows.Compatibility" Version="0.16.12" />
+    <PackageReference Include="System.Drawing.Common" Version="8.0.10" />
+  </ItemGroup>
+
+</Project>

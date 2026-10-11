@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    文本转语音（TextToSpeechPage）：C# 合成链路探针
+
+    与 `oracle-*` 不同，这里没有「旧实现 vs 新实现」的保真比对 —— 问题不是「算得对不对」
+    而是「环境到底怎样」：新代码补发握手头后，服务端是否真的推音频回来。
+    故直接引用**新工程本体** `Yuandl.Extensions`，跑真实的 `EdgeTTSService.PalyAudioAsync`，
+    以「落盘音频 > 1KB 且 MP3 头合法」作为通过判据（IsPlay=false，探针本身不发声）。
+
+    背景与受控对照见 tools/probe-tts-ws*.mjs 与 README §6.57。
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>TtsProbe</AssemblyName>
+    <RootNamespace>TtsProbe</RootNamespace>
+    <NoWarn>$(NoWarn);CS8632</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Yuandl.Extensions\Yuandl.Extensions.csproj" />
+  </ItemGroup>
+
+</Project>

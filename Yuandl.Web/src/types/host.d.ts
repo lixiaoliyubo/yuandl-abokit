@@ -1,0 +1,2349 @@
+/**
+ * 宿主桥接契约（C# ←→ TS）
+ * ----------------------------------------------------------------------------
+ * C# 侧实现见 `Yuandl.DevTools/Bridge/`（按域注册的宿主对象）：
+ *   - `shell`  → ShellBridge.cs   宿主基础能力
+ *   - `file`   → FileBridge.cs    本地文件 + 原生文件对话框
+ *   - `native` → NativeBridge.cs  进程级 / 系统级能力
+ *
+ * 运行时语义（已核对 WebView2 官方文档，几个坑点记在这里）：
+ *  1. 宿主对象以 `chrome.webview.hostObjects.<name>` 暴露，方法调用**返回 Promise**，必须 await。
+ *  2. 属性若返回对象，得到的是**代理 Promise**，要层层 await 才能用，且无法遍历
+ *     → 所以 C# 侧复杂数据统一序列化成 JSON 字符串返回。
+ *  3. C# 侧返回类型必须是泛型 `Task<T>`；非泛型 `Task` 会因
+ *     `VoidTaskResult cannot be marshalled to a Variant` 失败。
+ *  4. 参数只支持字符串（复杂参数请自行传 JSON 字符串）。
+ *  5. 不建议长期缓存代理对象，每次调用重新从 hostObjects 取。
+ *
+ * ⚠️ 本文件是前后端契约的唯一来源，修改时须与 C# 侧同步（方案 §5.2）。
+ */
+
+/** 宿主信息（对应 C# 的 `HostInfoDto`，JSON 字段名为 camelCase） */
+export interface HostInfo {
+  /** 应用名 */
+  appName: string
+  /** 应用版本 */
+  version: string
+  /** 机器名 */
+  machineName: string
+  /** 操作系统版本 */
+  osVersion: string
+  /** .NET 运行时版本 */
+  dotnetVersion: string
+  /** WebView2 固定的 UserDataFolder */
+  userDataFolder: string
+  /** WebView2 运行时版本 */
+  webView2Version: string
+  /** 当前是否以管理员身份运行 */
+  isElevated: boolean
+  /** 宿主启动时间（ISO 8601） */
+  startedAt: string
+}
+
+/**
+ * 桥接方法统一返回信封（对应 C# `BridgeResult`）。
+ *
+ * **业务失败走 `ok: false`**，不是 Promise reject —— 因为宿主对象跨 COM 抛出时，
+ * 前端只能拿到难辨认的 HRESULT（`E_INVALIDARG` 之类），无法区分"文件不存在"
+ * 与"方法名写错"。只有"桥接本身不可用"才由 Promise reject 表达（见 `@/api/bridge`）。
+ */
+export interface BridgeResult<T = unknown> {
+  ok: boolean
+  /** 成功时的数据 */
+  data?: T
+  /** 失败时的机器可读错误码 */
+  code?: string
+  /** 失败时的用户可读说明 */
+  message?: string
+}
+
+/**
+ * 宿主 ↔ 前端 的统一消息信封（对应 C# `HostMessage`）。双向共用。
+ *
+ * 前端接收：`chrome.webview.addEventListener('message', …)`
+ * 前端发送：`chrome.webview.postMessage(envelope)`（封装见 `@/api/bridge` 的 `postToHost`）
+ */
+export interface HostMessageEnvelope<P = unknown> {
+  /** 消息名，形如 `route.changed` */
+  name: string
+  payload?: P
+  /** UTC 毫秒时间戳 */
+  timestamp?: number
+}
+
+// ---------------------------------------------------------------------------
+// shell 域
+// ---------------------------------------------------------------------------
+
+/** `shell.Ping` 的结果 */
+export interface PingResult {
+  /** 原样回显的入参 */
+  echo: string
+  /** 形如 `pong: hello @ 16:20:31.123` */
+  reply: string
+  /** 宿主侧时间（ISO 8601） */
+  serverTime: string
+}
+
+/**
+ * `shell` 域宿主对象的**原始**契约 —— 与 C# `ShellBridge` 的公开方法一一对应。
+ * 业务代码请使用 `@/api/host` 导出的 `hostApi`，不要直接依赖本接口。
+ *
+ * ⚠️⚠️ **方法名必须与 C# 完全一致（PascalCase），大小写敏感！**
+ * 实测：`shell.Ping(...)` 成功，`shell.ping(...)` 抛 `E_INVALIDARG (0x80070057)`。
+ * 宿主对象代理的名称解析走 IDispatch，**不**做大小写折叠，
+ * 写错大小写不会得到"方法不存在"而是参数错误，极易误判。
+ */
+export interface RawShellApi {
+  /** 对应 C# `Task<string> Ping(string message)` —— 返回 `BridgeResult<PingResult>` */
+  Ping(message: string): Promise<string>
+  /** 对应 C# `Task<string> GetHostInfo()` —— 返回 `BridgeResult<HostInfo>` */
+  GetHostInfo(): Promise<string>
+}
+
+// ---------------------------------------------------------------------------
+// file 域
+// ---------------------------------------------------------------------------
+
+/** 目录项 / 文件信息（对应 C# `FileEntryDto`） */
+export interface FileEntry {
+  name: string
+  fullPath: string
+  isDirectory: boolean
+  /** 字节数；目录恒为 0 */
+  size: number
+  /** ISO 8601 */
+  lastWriteTime: string
+  /** 含点号的扩展名；目录为空串 */
+  extension: string
+}
+
+/** `file.Exists` 的结果 */
+export interface FileExistsResult {
+  path: string
+  exists: boolean
+  isDirectory: boolean
+}
+
+/** `file.ReadText` 的结果 */
+export interface FileReadResult {
+  path: string
+  text: string
+  length: number
+  /** 实际使用的编码名，如 `utf-8` */
+  encoding: string
+}
+
+/** `file.ReadBase64` 的结果 */
+export interface FileReadBase64Result {
+  path: string
+  /** 文件内容的 Base64（不含 `data:` 前缀） */
+  base64: string
+  /** 文件字节数 */
+  length: number
+  /** 按扩展名猜测的 MIME；猜不出为 `application/octet-stream` */
+  mimeType: string
+}
+
+/** `file.WriteText` 的结果 */
+export interface FileWriteResult {
+  path: string
+  length: number
+}
+
+/** `file.List` 的结果 */
+export interface FileListResult {
+  path: string
+  count: number
+  entries: FileEntry[]
+}
+
+/** `file.PickOpen` 的结果 */
+export interface FilePickResult {
+  canceled: boolean
+  /** 用户选中的绝对路径；取消时为空数组 */
+  paths: string[]
+}
+
+/** `file.PickFolder` / `file.PickSave` 的结果 */
+export interface SinglePathPickResult {
+  canceled: boolean
+  /** 取消时为 `null` */
+  path: string | null
+}
+
+/** `file.GetSpecialFolder` 的结果 */
+export interface SpecialFolderResult {
+  name: string
+  path: string
+}
+
+/** 文件对话框选项（`file.Pick*` 的入参，序列化为 JSON 字符串后传入） */
+export interface FileDialogOptions {
+  title?: string
+  /** Win32 过滤器语法，如 `文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*` */
+  filter?: string
+  multiselect?: boolean
+  initialDirectory?: string
+  /** 仅 `PickSave` 使用 */
+  fileName?: string
+}
+
+/** 系统编码项（`file.GetEncodings` 返回的元素） */
+export interface EncodingInfo {
+  name: string
+  displayName: string
+  codePage: number
+}
+
+/** 文本批量查找/替换参数（`file.TextReplace` 的入参） */
+export interface TextReplaceParams {
+  folderPath: string
+  childCheck?: boolean
+  fileTypes?: string
+  beforeText?: string
+  afterText?: string
+  regularCheck?: boolean
+  ignoreCase?: boolean
+  singleline?: boolean
+  multiline?: boolean
+  compiled?: boolean
+  explicitCapture?: boolean
+  /** 目标编码名；空串 = 自动检测（保留原编码） */
+  coding?: string
+  beforeBackup?: boolean
+  mode?: 'search' | 'replace' | 'restore'
+}
+
+/** `file.TextReplace` 的结果 */
+export interface TextReplaceResult {
+  /** 匹配到的文件绝对路径列表 */
+  files: string[]
+  count: number
+  elapsedMs: number
+}
+
+/** `file.DecodeCertificate` / `file.ParseCertificateFile` 的结果 */
+export interface CertificateResult {
+  ok: boolean
+  /** 解码后的证书详情；失败时为错误说明 */
+  decoded: string
+  /** 仅 ParseCertificateFile：证书原始字符串（PEM 原样 / 否则 Base64） */
+  raw?: string
+}
+
+/** 启动项信息（`native.ListStartupItems` 返回的元素） */
+export interface StartupItem {
+  name: string
+  command: string
+  /** 从命令行解析出的可执行文件路径（解析不出的条目不列出） */
+  path: string
+  /** 该条目所在注册表路径（可能是 Policies\Explorer\Run 或 WOW6432Node 下的一条） */
+  registryPath: string
+  allUsers: boolean
+  enabled: boolean
+}
+
+/** 文件详细信息（`native.GetFileDetails` 返回；字段对照旧 `FileDetailInfo`） */
+export interface FileDetails {
+  fileType: string
+  fileVersion: string
+  productName: string
+  productVersion: string
+  legalCopyright: string
+  language: string
+  originalFilename: string
+  description: string
+  location: string
+  /** 已格式化的大小，如 `1.23 MB` */
+  size: string
+  creationTime: string
+  lastWriteTime: string
+  lastAccessTime: string
+  isReadOnly: boolean
+}
+
+/** 进程信息（`native.ListProcesses` 返回的元素） */
+export interface ProcessInfo {
+  id: number
+  name: string
+  path: string
+  /** 内存字节数 */
+  memory: number
+}
+
+/** 时区信息（`native.ListTimeZones` 返回的元素） */
+export interface TimeZoneItem {
+  displayName: string
+  id: string
+}
+
+/** `native.ListTimeZones` 的结果 */
+export interface TimeZoneListResult {
+  timezones: TimeZoneItem[]
+  localDisplayName: string
+  utcDisplayName: string
+}
+
+/** `native.ConvertTimestamp` 的结果（时间戳 → 日期时间全量状态） */
+export interface TimestampConvertResult {
+  timestamp: number
+  isInputInvalid: boolean
+  year: number
+  month: number
+  day: number
+  hour: number
+  minute: number
+  second: number
+  dstMessage: string
+  dstOffsetValue: string
+  dstLocalDateTime: string
+  dstUtcDateTime: string
+  dstUtcTicks: string
+  minTimestamp: number
+  maxTimestamp: number
+}
+
+/** 已安装软件信息（`native.ListInstalledApps` 返回的元素） */
+export interface InstalledApp {
+  id: string
+  displayName: string
+  displayVersion: string
+  publisher: string
+  installLocation: string
+  installDate: string
+  sizeBytes: number
+  size: string
+  isSystem: boolean
+  uninstallString: string
+}
+
+/** `file` 域宿主对象契约（对应 C# `FileBridge`） */
+export interface RawFileApi {
+  /** 判断路径是否存在，并区分文件 / 目录 */
+  Exists(path: string): Promise<string>
+  /** 读取文本文件（自动识别 BOM，无 BOM 按 UTF-8） */
+  ReadText(path: string): Promise<string>
+  /** 读取文件并返回 Base64（供图片等二进制内容使用） */
+  ReadBase64(path: string): Promise<string>
+  /** 写入文本文件（UTF-8 无 BOM，自动创建上级目录） */
+  WriteText(path: string, content: string): Promise<string>
+  /** 列出目录内容 */
+  List(path: string): Promise<string>
+  /** 取路径详细信息 */
+  GetInfo(path: string): Promise<string>
+  /** 取系统特殊目录绝对路径：desktop / documents / downloads / pictures / appdata / localappdata / temp */
+  GetSpecialFolder(name: string): Promise<string>
+  /** 弹出系统"打开文件"对话框 */
+  PickOpen(optionsJson: string): Promise<string>
+  /** 弹出系统"选择文件夹"对话框 */
+  PickFolder(optionsJson: string): Promise<string>
+  /** 弹出系统"另存为"对话框 */
+  PickSave(optionsJson: string): Promise<string>
+  /** 返回系统可用编码列表 */
+  GetEncodings(): Promise<string>
+  /** 批量文本查找/替换/还原备份（参数为 TextReplaceParams 的 JSON 字符串） */
+  TextReplace(paramsJson: string): Promise<string>
+  /** 解码证书字符串（Base64/PEM/PFX），返回详情 */
+  DecodeCertificate(data: string, password: string): Promise<string>
+  /** 读取证书文件并解码 */
+  ParseCertificateFile(path: string): Promise<string>
+}
+
+// ---------------------------------------------------------------------------
+// native 域
+// ---------------------------------------------------------------------------
+
+/** `native.OpenExternal` 的结果 */
+export interface OpenExternalResult {
+  url: string
+}
+
+/** `native.CopyText` 的结果 */
+export interface CopyTextResult {
+  length: number
+}
+
+/** `native.ReadClipboardText` 的结果 */
+export interface ClipboardTextResult {
+  text: string
+}
+
+/** `native.ReadClipboardImage` 的结果 */
+export interface ClipboardImageResult {
+  /** PNG 的 Base64；无图片时为空串 */
+  base64: string
+}
+
+/**
+ * `native.StartColorPicker` / `native.CancelColorPicker` 的结果。
+ *
+ * `ended` 只在取消路径出现：表示"确实结束了一个进行中的会话"，
+ * 无会话时取消也回 `ok:true`（`ended:false`），便于页面无脑调用。
+ */
+export interface ColorPickerStateResult {
+  /** 取色会话是否进行中 */
+  active: boolean
+  /** 本次调用是否真的结束了一个会话（仅取消路径有） */
+  ended?: boolean
+}
+
+/** `native.UpdatePickerOverlay` 的结果 */
+export interface PickerOverlayResult {
+  /** 文案是否被采纳（取色会话已结束时为 `false` —— 属正常情况，不是错误） */
+  applied: boolean
+}
+
+/** `native.FindKeytoolPath` 的结果 */
+export interface KeytoolPathResult {
+  path: string
+}
+
+/** `native.GenerateKeystore` 的结果 */
+export interface KeystoreGenerateResult {
+  exitCode: number
+  output: string
+  error: string
+}
+
+/** `native.GenerateKeystore` 的入参 */
+export interface KeystoreGenerateInput {
+  alias: string
+  keyPassword: string
+  storePassword: string
+  validityYears: string
+  commonName: string
+  organizationalUnit: string
+  organization: string
+  city: string
+  state: string
+  country: string
+  outputPath: string
+  keytoolPath: string
+}
+
+/** `native.WindowAction` 的结果 */
+export interface WindowActionResult {
+  action: string
+  isMaximized: boolean
+}
+
+/** 窗口动作取值（大小写不敏感） */
+export type WindowAction = 'minimize' | 'toggleMaximize' | 'hideToTray' | 'close'
+
+/** `native.StartMouseKeyRecord` 的结果 */
+export interface MouseKeyRecordResult {
+  /** 是否已进入录制态（钩子装好且窗口已按需隐藏） */
+  recording: boolean
+}
+
+/** `native.StopMouseKeyRecord` 的结果 */
+export interface MouseKeyStopResult {
+  recording: boolean
+  /** 本次录制累积的脚本文本（逐行，格式见 `MockScriptFormat`） */
+  script: string
+  /** 停止前是否真的在录制（幂等调用时为 `false`） */
+  wasRecording: boolean
+}
+
+/** `native.PlayMouseKeyScript` 的结果 */
+export interface MouseKeyPlayResult {
+  /** 是否已开始回放（结果经消息回推） */
+  playing: boolean
+}
+
+/** `native.MouseKeyState` 的结果 —— 页面挂载时对齐界面用 */
+export interface MouseKeyStateResult {
+  recording: boolean
+  playing: boolean
+}
+
+/**
+ * 一段敏感配置的脱敏快照。
+ *
+ * 🔴 **只有掩码，没有原值**：`Database:ConnectionString` 与 `AiApiKeys:*` 是明文口令/密钥，
+ * 宿主在桥接层就截断了（见 `NativeBridge.Settings.cs` 的 `Mask`）。
+ * 设置页只能显示"配没配 + 掩码"，改它们必须手工编辑 `appsettings.json`。
+ */
+export interface MaskedSettingEntry {
+  /** 段内的键名（如 `ConnectionString` / `GiteeAI`） */
+  key: string
+  /** 掩码形如 `ab****yz`；未配置时为空串 */
+  masked: string
+  configured: boolean
+}
+
+/** 一个敏感段的脱敏快照。 */
+export interface MaskedSettingSection {
+  /** 段名（`Database` / `AiApiKeys`） */
+  name: string
+  configured: boolean
+  entries: MaskedSettingEntry[]
+}
+
+/** 数据库当前生效状态（脱敏）。 */
+export interface DatabaseSnapshot {
+  configured: boolean
+  provider: string
+  /** 脱敏后的目标描述（不含口令） */
+  description: string
+  /** 配置来源（`环境变量` / `appsettings.json` 路径 / `未配置`） */
+  source: string
+  /** 未配置时的原因 */
+  problem?: string | null
+}
+
+/** `native.GetAppSettings` 的结果。 */
+export interface AppSettingsResult {
+  /** 配置文件绝对路径 */
+  path: string
+  /** 文件当前是否存在（不存在时保存会新建） */
+  exists: boolean
+  /**
+   * **可写段**的整树（`App` / `Features`）。
+   *
+   * 这些段没有秘密，宿主整段交给前端，由前端按 schema 画表单再整段存回。
+   * 敏感段（`Database` / `AiApiKeys`）不在这里 —— 它们只出现在 `sensitive` 里（脱敏）。
+   */
+  sections: Record<string, unknown>
+  /** 敏感段的脱敏快照 */
+  sensitive: MaskedSettingSection[]
+  /** 数据库状态 */
+  database: DatabaseSnapshot
+}
+
+/** `native.SaveAppSettings` 的结果。 */
+export interface SaveAppSettingsResult {
+  saved: boolean
+  /** 实际写入的段名（非白名单键会被宿主忽略） */
+  applied: string[]
+  path: string
+}
+
+/** 一条已注册的全局热键（对应 C# 的 `GlobalHotkey`） */
+export interface GlobalHotkeyInfo {
+  /** 用途标识，如 `activate-window` */
+  name: string
+  /** 展示文本，如 `Ctrl + Alt + Y` */
+  display: string
+  /** 主键名，如 `Y` */
+  key: string
+  /** 修饰键，如 `Control, Alt` */
+  modifiers: string
+}
+
+/** `native.GetHotkeys` 的结果 */
+export interface HotkeyListResult {
+  hotkeys: GlobalHotkeyInfo[]
+}
+
+/** `native.NewWindow` 的结果 */
+export interface NewWindowResult {
+  /** 新窗口的初始路由 */
+  route: string
+  /** 打开后应用内的窗口总数 */
+  windowCount: number
+}
+
+/** 清理页签：`file` 文件清理 / `registry` 注册表清理 */
+export type CleanupTab = 'file' | 'registry'
+
+/** 一条清理类别（对应 C# `CleanupCommand`，仅暴露前端需要的字段） */
+export interface CleanupCommandItem {
+  /** 在完整列表中的下标（后续扫描/清理均按此下标回指） */
+  index: number
+  name: string
+  description: string
+  /** 初始是否勾选（不可逆项如"回收站"默认不勾选） */
+  selected: boolean
+}
+
+/** `native.CleanupListCommands` 的结果 */
+export interface CleanupCommandListResult {
+  commands: CleanupCommandItem[]
+}
+
+/** `native.CleanupToggleSelectAll` 的结果 */
+export interface CleanupSelectAllResult {
+  /** 切换后的勾选下标 */
+  selected: number[]
+}
+
+/** 扫描结果明细（对应 C# `ScanResultDetailItem`） */
+export interface CleanupDetailItem {
+  name: string
+  fullPath: string
+  size: number
+  /** `File` 或 `Registry` */
+  itemType: string
+  /** `File` / `Folder` / `Registry` */
+  fileType: string
+}
+
+/** 清理类别及其勾选的明细下标（`native.CleanupCleanStart` 的入参元素） */
+export interface CleanupSelection {
+  index: number
+  details: number[]
+}
+
+/** `native.CleanupOpenLocation` 的结果 */
+export interface CleanupOpenResult {
+  opened: boolean
+}
+
+/** `native` 域宿主对象契约（对应 C# `NativeBridge`） */
+/** 优化设置分组：`switch` 开关设置 / `behavior` 行为设置 / `win11` WIN11 专有 */
+export type OptimizeGroup = 'switch' | 'behavior' | 'win11'
+
+/** 优化设置的取值类型 */
+export type OptimizeSettingKind = 'bool' | 'int'
+
+/** 一条优化设置（对应 C# `SettingDefinition` + 当前值） */
+export interface OptimizeSetting {
+  /** 标识（与旧 VM 的 `Tag` 一致，写入时回传） */
+  tag: string
+  /** 显示文本 */
+  content: string
+  /** 悬停说明（可为空串） */
+  tooltip: string
+  group: OptimizeGroup
+  kind: OptimizeSettingKind
+  /** 当前值：开关为 boolean，下拉为 number（读取失败为 false / -1） */
+  value: boolean | number
+}
+
+/** `native.OptimizeReadSettings` 的结果 */
+export interface OptimizeSettingsResult {
+  settings: OptimizeSetting[]
+  /** 当前系统是否 Windows 11 或更新（决定 WIN11 分组是否可用） */
+  isWin11: boolean
+  computerName: string
+}
+
+/** `native.OptimizeApplySetting` 的结果 */
+export interface OptimizeApplyResult {
+  success: boolean
+  /** 设置项显示文本（用于提示） */
+  content: string
+}
+
+/** 系统信息（对应 C# `SystemInfoDto`） */
+export interface SystemInfo {
+  processor: string
+  memory: string
+  graphicsCard: string
+  operatingSystem: string
+  hardDisk: string[]
+  networkAdapters: string[]
+}
+
+/** `native.OptimizeGetSystemInfo` 的结果 */
+export interface SystemInfoResult {
+  info: SystemInfo
+}
+
+/** 网络适配器信息（对应 C# `AdapterDto`） */
+export interface NetworkAdapter {
+  name: string
+  description: string
+  id: string
+  macAddress: string
+  ipAddresses: string[]
+  subnetMasks: string[]
+  gatewayAddresses: string[]
+  dnsServers: string[]
+}
+
+/** `native.OptimizeListNetworkAdapters` 的结果 */
+export interface NetworkAdapterListResult {
+  adapters: NetworkAdapter[]
+}
+
+/** `native.OptimizeApplyNetwork` 的结果 */
+export interface NetworkApplyResult {
+  success: boolean
+  message: string
+  /** 命令原始输出（net.exe / netsh.exe） */
+  output: string
+}
+
+/** 文件夹共享操作结果 */
+export interface ShareResult {
+  success: boolean
+  message: string
+  shareName: string
+}
+
+/** 系统优化可打开的原生工具 */
+export type OptimizeSystemTool = 'devmgmt' | 'services' | 'control'
+
+/** 网络配置模式：`static` 自定义 IP / `dhcp` 自动获取 */
+export type NetworkMode = 'static' | 'dhcp'
+
+// ---------------------------------------------------------------------------
+// 网络调试（TCP Socket / MQTT）
+// ---------------------------------------------------------------------------
+
+/** Socket 服务端状态（`native.SocketServerStart` / `SocketServerState` 的结果） */
+export interface SocketServerStateResult {
+  running: boolean
+  /** 旧版按钮文案：`停止监听` / `开始监听` */
+  text: string
+  /** 实际监听地址（未启动时为空串） */
+  address?: string
+  /** 实际监听端口（未启动时为 0；传 0 时宿主回落为 902） */
+  port?: number
+}
+
+/** Socket 客户端状态（`native.SocketClientStart` / `SocketClientState` 的结果） */
+export interface SocketClientStateResult {
+  on: boolean
+  text: string
+  connected: boolean
+  connId?: string
+}
+
+/** Socket 服务端的一个已连接客户端 */
+export interface SocketConnectionItem {
+  /** 连接标识（旧版是 HPSocket 句柄，新实现为自增计数；仅作不透明标识） */
+  connId: string
+  ip: string
+  port: number
+}
+
+/** `native.SocketServerClients` 的结果 */
+export interface SocketServerClientsResult {
+  clients: SocketConnectionItem[]
+}
+
+/** MQTT broker 状态 */
+export interface MqttServerStateResult {
+  running: boolean
+  /** `停止监听` / `开始监听` */
+  text: string
+  /** 实际监听端口（传 0 时宿主回落为 902） */
+  port?: number
+}
+
+/** MQTT 客户端状态 */
+export interface MqttClientStateResult {
+  running: boolean
+  /** 旧版客户端窗口按钮恒为 `启动/停止` */
+  text: string
+  /** 实际连接端口（传 0 时宿主回落为 902） */
+  port?: number
+}
+
+/** MQTT broker 的一个已连接客户端 */
+export interface MqttConnectionItem {
+  clientId: string
+  endpoint: string
+}
+
+/** `native.MqttServerClients` 的结果 */
+export interface MqttServerClientsResult {
+  clients: MqttConnectionItem[]
+}
+
+/** `native.SerialGetState` / `serial.state` 回推的状态 */
+export interface SerialStateResult {
+  open: boolean
+  /** 旧版按钮文案：`打开串口` / `关闭串口` */
+  buttonText: string
+  /** `{PortName},{BaudRate},{Parity},{DataBits},{StopBits}`；未打开时为空串 */
+  portText: string
+  /** 可用串口名（宿主侧已按字典序排序） */
+  ports: string[]
+  rxCount: number
+  txCount: number
+  paused: boolean
+}
+
+/** `native.SerialOptions` 的结果（下拉候选，由宿主给出以保证与解析分支同源） */
+export interface SerialOptionsResult {
+  ports: string[]
+  baudRates: string[]
+  parities: string[]
+  dataBitsOptions: string[]
+  stopBitsOptions: string[]
+}
+
+/** `native.SerialConvertText` 的结果 */
+export interface SerialConvertTextResult {
+  text: string
+}
+
+// ---------------------------------------------------------------------------
+// 数据库同步（§6.45）
+// ---------------------------------------------------------------------------
+
+/**
+ * 数据库类型。
+ *
+ * 数值与 C# `Yuandl.Entity.Enums.DatabaseSync.DatabaseTypeEnum` 严格对应
+ * （宿主用 `System.Text.Json` 默认策略把枚举写成数字），改动必须成对。
+ */
+export type DatabaseTypeValue = 0 | 1 | 2 | 3 | 4 | 5
+
+/** 同步模式（C# `SyncModeEnum`）：0 只执行一次 / 1 定时同步 */
+export type SyncModeValue = 0 | 1
+
+/** 同步内容（C# `SyncContentTypeEnum`）：0 仅表结构 / 1 仅数据 / 2 表结构和数据 */
+export type SyncContentValue = 0 | 1 | 2
+
+/** 同步状态（C# `SyncStatusEnum`）：0 等待 / 1 同步中 / 2 完成 / 3 失败 / 4 已取消 */
+export type SyncStatusValue = 0 | 1 | 2 | 3 | 4
+
+/**
+ * 数据库连接配置（C# `DatabaseConnectionConfig`）。
+ *
+ * ⚠️ 宿主序列化器开了 `IgnoreNullCondition`（`BridgeJson.Api`），
+ * 因此可空字段在 JSON 里**可能整个缺失**，故这里一律标成可选。
+ */
+export interface DatabaseConnectionConfigDto {
+  name: string
+  databaseType: DatabaseTypeValue
+  connectionString: string
+  server: string
+  port: number
+  database: string
+  username: string
+  password: string
+  /** 额外连接参数 */
+  options: Record<string, string>
+  /** 宿主 `DateTime` → ISO 串 */
+  createTime: string
+  modifyTime?: string | null
+  isEnabled: boolean
+  /** 是否集成安全（Windows 认证） */
+  integratedSecurity?: boolean | null
+  originalConnectionString?: string | null
+  useSSL?: boolean | null
+  /** 连接超时（秒）；未配置时宿主测试连接兜底 15 秒 */
+  connectionTimeout?: number | null
+  charset?: string | null
+}
+
+/** 数据库同步任务配置（C# `DatabaseSyncConfig`） */
+export interface DatabaseSyncConfigDto {
+  /** 0 表示尚未落库（新建未保存） */
+  id: number
+  name: string
+  description?: string | null
+  sourceDatabase: DatabaseConnectionConfigDto
+  targetDatabase: DatabaseConnectionConfigDto
+  syncMode: SyncModeValue
+  syncContent: SyncContentValue
+  /** 勾选后先删除目标表再重建 */
+  forceRebuild: boolean
+  /** 定时同步间隔（分钟） */
+  intervalMinutes: number
+  /** 计划开始时间，`TimeSpan` → `"HH:mm:ss"` */
+  startTime?: string | null
+  /** 计划结束时间 */
+  endTime?: string | null
+  tables: string[]
+  excludeTables: string[]
+  handlePrimaryKeyConflict: boolean
+  conflictResolutionStrategy: number
+  useTransaction: boolean
+  batchSize: number
+  isEnabled: boolean
+  createTime: string
+  modifyTime?: string | null
+  lastSyncTime?: string | null
+  nextSyncTime?: string | null
+  status: SyncStatusValue
+  /** 派生属性：`status === 1` */
+  isSyncing: boolean
+}
+
+/** 表差异（C# `TableDifference`） */
+export interface TableDifferenceDto {
+  tableName: string
+  /** 新增 / 删除 / 修改 / 相同 */
+  status: string
+  differenceDetails: string
+  columnDifferences: ColumnDifferenceDto[]
+}
+
+/** 列差异（C# `ColumnDifference`） */
+export interface ColumnDifferenceDto {
+  tableName: string
+  columnName: string
+  sourceType: string
+  targetType: string
+  status: string
+  differenceDetails: string
+}
+
+/** 差异对比结果（C# `ComparisonResult`） */
+export interface ComparisonResultDto {
+  sourceDatabaseInfo: string
+  targetDatabaseInfo: string
+  differenceSummary: string
+  tableDifferences: TableDifferenceDto[]
+}
+
+/** `native.DbSyncListTasks` 的结果 */
+export interface DbSyncTaskListResult {
+  tasks: DatabaseSyncConfigDto[]
+}
+
+/** `native.DbSyncAddTask` 的结果 */
+export interface DbSyncAddTaskResult {
+  task: DatabaseSyncConfigDto
+  id: number
+}
+
+/** `native.DbSyncSaveTask` 的结果 */
+export interface DbSyncSaveTaskResult {
+  id: number
+  /** 受影响行数 */
+  affected: number
+}
+
+/** `native.DbSyncDeleteTask` 的结果 */
+export interface DbSyncDeleteTaskResult {
+  removed: number
+}
+
+/**
+ * `native.DbSyncTestConnection` 的结果。
+ *
+ * 宿主只回**事实**（成功 / 超时 / 超时阈值），话术由页面拼。
+ */
+export interface DbSyncTestConnectionResult {
+  ok: boolean
+  timedOut: boolean
+  timeoutSeconds: number
+}
+
+/** `native.DbSyncParseConnectionString` 的结果 */
+export interface DbSyncParseResult {
+  /** 自动识别出的数据库类型 */
+  databaseType: DatabaseTypeValue
+  config: DatabaseConnectionConfigDto
+}
+
+/** `native.DbSyncBackup` 的结果 */
+export interface DbSyncBackupResult {
+  filePath: string
+}
+
+/** `native.DbSyncRestore` 的结果 */
+export interface DbSyncRestoreResult {
+  ok: boolean
+}
+
+/** `native.DbSyncStartSync` 的结果 */
+export interface DbSyncStartSyncResult {
+  taskId: number
+}
+
+/** `native.DbSyncStopSync` 的结果 */
+export interface DbSyncStopSyncResult {
+  ok: boolean
+}
+
+// ---------------------------------------------------------------------------
+// 端口管理（PortManager 页）
+// ---------------------------------------------------------------------------
+
+/**
+ * 一个活动端口（对应 C# `PortInfo` / 旧 `PortInfoItem`）。
+ *
+ * 注意宿主**不回** `memoryUsageFormatted` —— 那是纯展示格式，
+ * 按项目判据（纯逻辑 Helper 归前端）由页面用同一套 `0.##` 规则算，
+ * 宿主只回原始字节数 `memoryUsage`。
+ */
+export interface PortInfoDto {
+  port: number
+  /** `0.0.0.0` / `127.0.0.1` / `::` 等（取自 `IPAddress.ToString()`） */
+  address: string
+  /** 旧版只枚举 TCP，故恒为 `TCP` */
+  protocol: string
+  processId: number
+  processName: string
+  /** 权限不足时为空串 */
+  processPath: string
+  /** 旧版语义：可执行文件所在目录（非真实 CWD） */
+  workingDirectory: string
+  /** 读不到时为空串 */
+  commandLine: string
+  /** `yyyy-MM-dd HH:mm:ss`；取不到时为空串 */
+  startTime: string
+  /** 字节 */
+  memoryUsage: number
+  serviceType: string
+  isSystemProcess: boolean
+  description: string
+}
+
+/** `native.PortManagerListPorts` 的结果 */
+export interface PortManagerListResult {
+  ports: PortInfoDto[]
+}
+
+/** `native.PortManagerStopProcess` 的结果 */
+export interface PortManagerStopResult {
+  stopped: boolean
+}
+
+/** `native.PortManagerRestartProcess` 的结果 */
+export interface PortManagerRestartResult {
+  restarted: boolean
+}
+
+/** `native.PortManagerKillPort` 的结果 */
+export interface PortManagerKillResult {
+  killed: boolean
+}
+
+// ---------------------------------------------------------------------------
+// 端口转发（PortProxy 页）
+// ---------------------------------------------------------------------------
+
+/** 一条转发规则（对应 C# `PortProxyEntity` + 运行态） */
+export interface PortProxyRuleDto {
+  id: number
+  localPort: string
+  remoteHost: string
+  remotePort: string
+  /** 可空（宿主 `IgnoreNullCondition` 下可能整个字段缺失） */
+  remark?: string | null
+  isEnabled: boolean
+  /** 宿主侧真实运行态（页面挂载时据此对齐按钮，修掉旧版一律置 false 的失真） */
+  running: boolean
+}
+
+/** `native.PortProxyList` 的结果 */
+export interface PortProxyListResult {
+  rules: PortProxyRuleDto[]
+}
+
+/** `native.PortProxyRunningIds` 的结果 */
+export interface PortProxyRunningIdsResult {
+  ids: number[]
+}
+
+/** `native.PortProxyAdd` 的结果 */
+export interface PortProxyAddResult {
+  id: number
+}
+
+/** `native.PortProxySave` 的结果 */
+export interface PortProxySaveResult {
+  affected: number
+}
+
+/** `native.PortProxyDelete` 的结果 */
+export interface PortProxyDeleteResult {
+  removed: number
+}
+
+/** `native.PortProxyStart` 的结果 */
+export interface PortProxyStartResult {
+  started: boolean
+}
+
+/** `native.PortProxyStop` 的结果 */
+export interface PortProxyStopResult {
+  stopped: boolean
+}
+
+/**
+ * 端口转发规则的校验失败码（宿主只回错误码，话术由页面拼）。
+ *
+ * | 错误码 | 页面提示（复刻旧版 `Notification.Warning`） |
+ * | --- | --- |
+ * | `InvalidLocalPort` | 本地端口必须是1-65535之间的数字 |
+ * | `InvalidRemotePort` | 远程端口必须是1-65535之间的数字 |
+ * | `EmptyRemoteHost` | 远程主机不能为空 |
+ * | `DuplicateLocalPort` | 本地端口 {x} 已被使用 |
+ * | `LocalPortInUse` | 本地端口 {x} 已被其他程序占用 |
+ */
+export type PortProxyValidateCode =
+  | 'InvalidLocalPort'
+  | 'InvalidRemotePort'
+  | 'EmptyRemoteHost'
+  | 'DuplicateLocalPort'
+  | 'LocalPortInUse'
+
+
+export interface RawNativeApi {
+  /** 用系统默认浏览器打开外部链接（仅限 http/https） */
+  OpenExternal(url: string): Promise<string>
+  /** 用系统默认程序打开本地文件或目录 */
+  OpenPath(path: string): Promise<string>
+  /** 执行 ping 测试（输出经 ping.output / ping.done 回推），返回 taskId */
+  Ping(host: string, packetSize: string, timeout: string, tryTimes: string): Promise<string>
+  /** 以 Shell 方式启动外部程序（系统工具快捷启动） */
+  ShellRun(filename: string, arguments: string, workingDirectory: string): Promise<string>
+  /** 列出启动项（HKCU + HKLM Run 键） */
+  ListStartupItems(): Promise<string>
+  /** 添加启动项 */
+  AddStartupItem(name: string, command: string, allUsers: string): Promise<string>
+  /** 删除启动项 */
+  DeleteStartupItem(name: string, allUsers: string): Promise<string>
+  /** 启用/禁用启动项 */
+  SetStartupEnabled(name: string, allUsers: string, enabled: string): Promise<string>
+  /** 异步扫描注册表（结果经 registryscan.result/done 回推） */
+  ScanRegistryStart(keyword: string, rootsJson: string): Promise<string>
+  /** 删除注册表值 */
+  DeleteRegistryValue(address: string, valueName: string): Promise<string>
+  /** 列出系统进程 */
+  ListProcesses(): Promise<string>
+  /** 结束进程 */
+  KillProcess(pid: string): Promise<string>
+  /** 用 cmdkey 保存凭据 + mstsc 连接远程桌面 */
+  ConnectRdp(host: string, username: string, password: string): Promise<string>
+  /** 列出已安装软件（HKLM/HKCU Uninstall 键） */
+  ListInstalledApps(): Promise<string>
+  /** 启动卸载程序（cmd /c 运行 UninstallString） */
+  UninstallApp(uninstallString: string): Promise<string>
+  /** 列出系统时区（displayName + Windows ID） */
+  ListTimeZones(): Promise<string>
+  /** 时间戳 ↔ 日期时间转换（参数为 { timestamp, timezoneId, changeField?, changeValue? } 的 JSON） */
+  ConvertTimestamp(inputJson: string): Promise<string>
+  /** 列出可用驱动器 */
+  ListDrives(): Promise<string>
+  /** 异步递归搜索文件/目录名（结果经 filesearch.result/done 回推） */
+  SearchFilesStart(pattern: string, pathsJson: string, filterDirsJson: string, isExact: string): Promise<string>
+  /** 取消文件搜索 */
+  SearchFilesCancel(taskId: string): Promise<string>
+  /** 写入系统剪贴板（空串表示清空） */
+  CopyText(text: string): Promise<string>
+  /** 读取系统剪贴板文本 */
+  ReadClipboardText(): Promise<string>
+  /** 读取系统剪贴板图片（Base64 PNG；无图片为空串） */
+  ReadClipboardImage(): Promise<string>
+  /** 把 Base64 图片写入系统剪贴板 */
+  WriteClipboardImage(base64: string): Promise<string>
+  /** 查找 keytool.exe 路径 */
+  FindKeytoolPath(): Promise<string>
+  /** 用 keytool 生成 Android keystore（参数为 KeystoreGenerateInput 的 JSON） */
+  GenerateKeystore(inputJson: string): Promise<string>
+  /** 控制宿主窗口 */
+  WindowAction(action: string): Promise<string>
+  /**
+   * 取已注册的全局热键。
+   *
+   * 只读：热键由宿主启动时注册（前端不能注册 —— 系统级资源，随意注册会与其它程序冲突且难撤回）。
+   */
+  GetHotkeys(): Promise<string>
+  /**
+   * 打开一个新窗口（多窗口），可指定初始路由。
+   *
+   * 窗口归宿主**应用级**管理 —— 网页的 `window.open` 只能开浏览器窗口，
+   * 开不出"带同样桥接能力"的原生窗口。
+   */
+  NewWindow(optionsJson: string): Promise<string>
+  /** 取指定页签的清理类别清单（同时重置宿主侧会话） */
+  CleanupListCommands(tab: string): Promise<string>
+  /** 全选/反选（返回切换后的勾选下标） */
+  CleanupToggleSelectAll(tab: string, selectedJson: string): Promise<string>
+  /** 开始扫描垃圾（进度经 junkcleaner.progress/item/done 回推），返回 taskId */
+  CleanupScanStart(tab: string, selectedJson: string): Promise<string>
+  /** 开始清理（入参为 `CleanupSelection[]` 的 JSON），返回 taskId */
+  CleanupCleanStart(tab: string, selectionJson: string): Promise<string>
+  /** 取消扫描/清理任务 */
+  CleanupCancel(taskId: string): Promise<string>
+  /** 打开扫描项位置（文件/文件夹 → 资源管理器，注册表 → regedit） */
+  CleanupOpenLocation(itemType: string, path: string): Promise<string>
+  /** 读取全部系统优化设置项 + 环境信息（Win11 判定、计算机名） */
+  OptimizeReadSettings(): Promise<string>
+  /** 写入一个设置项（布尔/整数均以字符串传递） */
+  OptimizeApplySetting(tag: string, boolValue: string, intValue: string): Promise<string>
+  /** 重启 Windows 资源管理器 */
+  OptimizeRestartExplorer(): Promise<string>
+  /** 立即重启计算机 */
+  OptimizeRestartComputer(): Promise<string>
+  /** 打开设备管理器 / 服务 / 控制面板 */
+  OptimizeOpenSystemTool(target: string): Promise<string>
+  /** 清理系统垃圾 */
+  OptimizeCleanSystemJunk(): Promise<string>
+  /** 读取当前计算机名 */
+  OptimizeGetComputerName(): Promise<string>
+  /** 修改计算机名（需重启生效） */
+  OptimizeSetComputerName(name: string): Promise<string>
+  /** 读取系统信息 */
+  OptimizeGetSystemInfo(): Promise<string>
+  /** 设置文件夹共享 */
+  OptimizeSetFolderSharing(folderPath: string): Promise<string>
+  /** 取消文件夹共享 */
+  OptimizeCancelFolderSharing(folderPath: string): Promise<string>
+  /** 枚举全部网络适配器 */
+  OptimizeListNetworkAdapters(): Promise<string>
+  /** 应用网络配置（`mode` 为 `static` 或 `dhcp`） */
+  OptimizeApplyNetwork(
+    adapterName: string,
+    mode: string,
+    ip: string,
+    mask: string,
+    gateway: string,
+    dns: string,
+  ): Promise<string>
+
+  // ----- TCP Socket 调试（日志经 socket.log 回推） -----
+
+  /**
+   * 开启 TCP 监听。
+   *
+   * @param echoAppendTerminator `'false'` = 复现旧版「回显不带 \r\n」缺陷；其余值 = 修正（默认）
+   */
+  SocketServerStart(ip: string, port: string, echoAppendTerminator: string): Promise<string>
+  /** 停止监听并断开全部连接 */
+  SocketServerStop(): Promise<string>
+  /** 取监听状态（页面挂载时对齐用） */
+  SocketServerState(): Promise<string>
+  /** 取已连接客户端列表 */
+  SocketServerClients(): Promise<string>
+  /** 向全部客户端广播（旧版固定追加 `\r\n`；空串报错） */
+  SocketServerSend(message: string): Promise<string>
+  /**
+   * 客户端开始连接（异步，不等待连接结果，结果经 socket.client.state 回推）。
+   *
+   * @param heartbeat 心跳内容（空 = 不发心跳）；心跳间隔固定 3s
+   * @param legacyQuotedSend `'true'` = 复现旧版「发送内容加 JSON 引号」怪癖
+   */
+  SocketClientStart(
+    ip: string,
+    port: string,
+    heartbeat: string,
+    legacyQuotedSend: string,
+  ): Promise<string>
+  /** 客户端断开（差异：主动断开不自动重连） */
+  SocketClientStop(): Promise<string>
+  /** 取客户端状态 */
+  SocketClientState(): Promise<string>
+  /** 客户端发送文本（旧版固定追加 `\r\n`；`legacyQuoted` 为 `'true'` 时复现加 JSON 引号怪癖） */
+  SocketClientSend(message: string, legacyQuoted: string): Promise<string>
+  /** 更新心跳内容（不重连） */
+  SocketClientSetHeartbeat(heartbeat: string): Promise<string>
+  /** 释放 Socket 会话（页面卸载时调用，等价旧版 Page_UnLoaded） */
+  SocketReset(): Promise<string>
+
+  // ----- MQTT 调试（日志经 mqtt.log 回推） -----
+
+  /** 启动内置 MQTT broker（`persistentSessions` 非 `'false'` 即为持久会话，旧版硬编码 true） */
+  MqttServerStart(ip: string, port: string, persistentSessions: string): Promise<string>
+  /** 停止 broker */
+  MqttServerStop(): Promise<string>
+  /** 取 broker 状态 */
+  MqttServerState(): Promise<string>
+  /** 取 broker 已连接客户端 */
+  MqttServerClients(): Promise<string>
+  /** 启动 MQTT 客户端（`isValidator` 为 `'true'` 时才校验用户名/密码） */
+  MqttClientStart(
+    ip: string,
+    port: string,
+    userName: string,
+    password: string,
+    isValidator: string,
+  ): Promise<string>
+  /** 断开 MQTT 客户端 */
+  MqttClientStop(): Promise<string>
+  /** 取 MQTT 客户端状态 */
+  MqttClientState(): Promise<string>
+  /** 重连（结果只经 mqtt.log 反映） */
+  MqttClientReconnect(): Promise<string>
+  /** 订阅主题（结果只经 mqtt.log 反映） */
+  MqttClientSubscribe(topic: string): Promise<string>
+  /** 退订主题 */
+  MqttClientUnsubscribe(topic: string): Promise<string>
+  /** 发布消息 */
+  MqttClientPublish(topic: string, message: string, retained: string): Promise<string>
+  /** 释放 MQTT 会话（页面卸载时调用） */
+  MqttReset(): Promise<string>
+
+  // --- 串口调试（§6.44）---
+
+  /** 取串口状态（页面挂载时对齐；首次调用会惰性创建服务实例） */
+  SerialGetState(): Promise<string>
+  /** 取下拉候选（串口列表 + 波特率 / 校验位 / 数据位 / 停止位） */
+  SerialOptions(): Promise<string>
+  /** 打开串口（参数不合法或占用时返回 ok:false） */
+  SerialOpen(
+    portName: string,
+    baudRate: string,
+    parity: string,
+    dataBits: string,
+    stopBits: string,
+  ): Promise<string>
+  /** 关闭串口 */
+  SerialClose(): Promise<string>
+  /** 发送发送区内容；`txHex` 为 `"true"` 时按十六进制解析 */
+  SerialSend(text: string, txHex: string): Promise<string>
+  /** 发送文件内容（路径经 `file.PickOpen` 获得） */
+  SerialSendFile(filePath: string): Promise<string>
+  /** 保存接收区内容（路径经 `file.PickSave` 获得） */
+  SerialSaveRx(filePath: string): Promise<string>
+  /** 切换十六进制显示（会对已有显示文本就地重编码） */
+  SerialSetRxHex(on: string): Promise<string>
+  /** 切换是否显示接收时间 */
+  SerialSetRxShowTime(on: string): Promise<string>
+  /** 暂停 / 恢复显示 */
+  SerialSetPaused(on: string): Promise<string>
+  /** 文本 ↔ 十六进制互转（发送框切换时使用） */
+  SerialConvertText(text: string, toHex: string): Promise<string>
+  /** 清空接收区 */
+  SerialClearRx(): Promise<string>
+  /** 清空收发计数 */
+  SerialClearCounters(): Promise<string>
+  /** 释放串口会话（页面卸载时调用） */
+  SerialReset(): Promise<string>
+
+  // --- 数据库同步（§6.45）---
+
+  /** 取全部同步任务（按创建时间升序，连接配置已解密） */
+  DbSyncListTasks(): Promise<string>
+  /** 新建默认任务并落库（返回新建的配置与主键） */
+  DbSyncAddTask(): Promise<string>
+  /** 保存任务（有主键则更新，否则插入）；入参为 `JSON.stringify(DatabaseSyncConfigDto)` */
+  DbSyncSaveTask(configJson: string): Promise<string>
+  /** 按主键删除任务 */
+  DbSyncDeleteTask(taskId: string): Promise<string>
+  /** 测试数据库连接（内部限时，超时不抛异常而是回 `timedOut:true`） */
+  DbSyncTestConnection(configJson: string): Promise<string>
+  /** 解析连接字符串并自动识别数据库类型（文本由前端读剪贴板后传入） */
+  DbSyncParseConnectionString(connectionString: string): Promise<string>
+  /** 备份数据库到指定目录（目录经 `file.PickFolder` 选定） */
+  DbSyncBackup(configJson: string, targetDirectory: string): Promise<string>
+  /** 从备份文件还原数据库（文件经 `file.PickOpen` 选定） */
+  DbSyncRestore(configJson: string, backupFilePath: string): Promise<string>
+  /** 对比源/目标库差异（失败码区分 `SourceUnreachable` / `TargetUnreachable`） */
+  DbSyncCompare(sourceJson: string, targetJson: string): Promise<string>
+  /** 启动同步（进度经 `dbsync.progress`、结束经 `dbsync.completed` 回推） */
+  DbSyncStartSync(configJson: string): Promise<string>
+  /** 停止指定任务的定时同步 */
+  DbSyncStopSync(taskId: string): Promise<string>
+  /** 释放数据库同步会话（页面卸载时调用） */
+  DbSyncReset(): Promise<string>
+
+  // --- 端口管理（§6.46）---
+
+  /** 枚举全部活动端口（含占用进程画像） */
+  PortManagerListPorts(): Promise<string>
+  /** 停止指定进程（对应"停止"菜单项） */
+  PortManagerStopProcess(pid: string): Promise<string>
+  /** 重启指定进程（杀掉后用原可执行文件路径重新拉起） */
+  PortManagerRestartProcess(pid: string, commandLine: string, workingDirectory: string): Promise<string>
+  /** 强制释放端口（结束占用它的进程） */
+  PortManagerKillPort(port: string): Promise<string>
+  /** 在资源管理器中选中并显示指定文件（对应"查看位置"菜单项） */
+  PortManagerRevealInExplorer(path: string): Promise<string>
+
+  // --- 端口转发（§6.46）---
+
+  /** 取全部转发规则（含宿主侧真实运行态 `running`） */
+  PortProxyList(): Promise<string>
+  /** 取正在转发的规则 ID */
+  PortProxyRunningIds(): Promise<string>
+  /** 新增规则（校验由宿主做，失败码见 `PortProxyValidateCode`） */
+  PortProxyAdd(
+    localPort: string,
+    remoteHost: string,
+    remotePort: string,
+    remark: string,
+    isEnabled: string,
+  ): Promise<string>
+  /** 保存（更新）规则（校验同新增） */
+  PortProxySave(
+    id: string,
+    localPort: string,
+    remoteHost: string,
+    remotePort: string,
+    remark: string,
+    isEnabled: string,
+  ): Promise<string>
+  /** 删除规则（若正在转发则先停掉） */
+  PortProxyDelete(id: string): Promise<string>
+  /** 开始转发（规则参数由宿主从库里读） */
+  PortProxyStart(id: string): Promise<string>
+  /** 停止转发 */
+  PortProxyStop(id: string): Promise<string>
+  /** 回收规则库句柄（页面卸载时调用；**不停转发**） */
+  PortProxyReset(): Promise<string>
+}
+
+// ---------------------------------------------------------------------------
+// 汇总
+// ---------------------------------------------------------------------------
+
+/**
+ * 宿主对象总入口。
+ *
+ * 各域可独立缺失（宿主版本演进、或不在 WebView2 内），故全部可选；
+ * 业务代码应通过 `@/api/host` 的 `hostApi` 访问，由它负责可用性检查与错误包装。
+ */
+export interface HostBridge {
+  shell?: RawShellApi
+  file?: RawFileApi
+  native?: RawNativeApi
+}
+
+/** WebView2 注入到页面的 `chrome.webview` 对象（仅存在于宿主内） */
+export interface WebView2ChromeWebView {
+  /** 宿主对象代理集合，键为 `AddHostObjectToScript` 的名称 */
+  hostObjects: HostBridge & Record<string, unknown>
+  /** 向宿主发送消息（事件回推通道的前端 → 宿主方向） */
+  postMessage(message: unknown): void
+  /**
+   * 向宿主发送消息，并**附带 DOM 对象**（侧信道）。
+   * ----------------------------------------------------------------------------
+   * 目前唯一支持的附加类型是 `File`，宿主侧对应 `CoreWebView2File`，
+   * `Path` 即拖入文件的绝对路径 —— 这是 WebView2 中**唯一**能拿到拖拽文件
+   * 真实路径的官方通道（`DataTransferItem.getAsFileSystemHandle()` /
+   * `webkitGetAsEntry()` 在 WebView2 中均不可用）。
+   *
+   * 老版本 WebView2 运行时可能不存在该方法，故调用前须判 `typeof === 'function'`。
+   *
+   * 封装见 `@/api/drop` 的 `resolveDroppedFilePaths`。
+   */
+  postMessageWithAdditionalObjects?(message: unknown, additionalObjects: unknown[]): void
+  addEventListener(type: 'message', listener: (event: { data: unknown }) => void): void
+  removeEventListener(type: 'message', listener: (event: { data: unknown }) => void): void
+}
+
+declare global {
+  interface Window {
+    /**
+     * 宿主引导脚本注入的调试别名（便于在 DevTools 里直接写 `host.shell.Ping('x')`）。
+     *
+     * ⚠️ 这是**兜底与调试**用途：`@/api/bridge` 优先走官方路径
+     * `chrome.webview.hostObjects.*`，因为官方提示宿主对象代理不宜长期缓存。
+     */
+    host?: HostBridge
+    /** WebView2 注入；浏览器直开时不存在 */
+    chrome?: {
+      webview?: WebView2ChromeWebView
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 通用表数据（D2 决策：5 个页面从 localStorage 回归远程库，README §6.47）
+// ---------------------------------------------------------------------------
+// 宿主侧 `native.DataList/Insert/InsertMany/Update/Delete/DeleteMany` 按**表名白名单**分发，
+// 这里给出各表实体的 DTO。字段名与 C# 实体一致（camelCase）；可空字段在宿主
+// `IgnoreNullCondition` 下**可能整个缺失**，故一律标可选。
+
+/** `native.DataList` 的结果 */
+export interface DataListResult<T> {
+  rows: T[]
+}
+
+/** `native.DataInsert` 的结果 */
+export interface DataInsertResult {
+  id: number
+}
+
+/** `native.DataInsertMany` 的结果 */
+export interface DataInsertManyResult {
+  inserted: number
+}
+
+/** `native.DataUpdate` 的结果 */
+export interface DataUpdateResult {
+  affected: number
+}
+
+/** `native.DataDelete` / `native.DataDeleteMany` 的结果 */
+export interface DataDeleteResult {
+  removed: number
+}
+
+/** 审计列（`DateEntityTkey`；`BookmarkCategory_Info` 只有 `createTime`） */
+export interface AuditDto {
+  createBy?: string | null
+  createTime: string
+  modifyBy?: string | null
+  modifyTime?: string | null
+}
+
+/** 表名常量（须与宿主 `AppTableRegistry` 白名单逐字一致） */
+export type AppTableName =
+  | 'Bookmark_Info'
+  | 'BookmarkCategory_Info'
+  | 'ClipboardHistory_Info'
+  | 'Color_Info'
+  | 'CheckedItem'
+  | 'RdpConnection_Info'
+  | 'RdpConnectionGroup_Info'
+  | 'ChatSession_Info'
+  | 'ChatMessage_Info'
+  | 'RequestGroup_info'
+  | 'Request_info'
+  | 'BarCode_Info'
+
+/** 书签（`Bookmark_Info`） */
+export interface BookmarkDto extends AuditDto {
+  id: number
+  name: string
+  url: string
+  categoryId: number
+  sort: number
+  remark?: string | null
+}
+
+/** 书签分类（`BookmarkCategory_Info`，无 `CreateBy`/`ModifyBy`/`ModifyTime`） */
+export interface BookmarkCategoryDto {
+  id: number
+  name: string
+  sort: number
+  parentId: number
+  createTime: string
+}
+
+/** 剪贴板历史（`ClipboardHistory_Info`） */
+export interface ClipboardHistoryDto extends AuditDto {
+  id: number
+  /** `Text` / `Image` */
+  contentType: string
+  content?: string | null
+  imageData?: string | null
+}
+
+/** 收藏的颜色（`Color_Info`） */
+export interface ColorInfoDto extends AuditDto {
+  id: number
+  colorCode: string
+}
+
+/** 复选项（`CheckedItem`；文件搜索的过滤目录 `filterType === 1`） */
+export interface CheckedItemDto extends AuditDto {
+  id: number
+  content: string
+  isChecked: boolean
+  value: string
+  /** 0 = None，1 = FilterDir */
+  filterType: number
+}
+
+/** 远程桌面连接（`RdpConnection_Info`；`host`/`userName`/`passWord` 由宿主 DES 解密后回传） */
+export interface RdpConnectionDto extends AuditDto {
+  id: number
+  name: string
+  groupId: number
+  remark: string
+  host: string
+  port: number
+  domain: string
+  userName: string
+  passWord: string
+}
+
+/** 远程桌面分组（`RdpConnectionGroup_Info`） */
+export interface RdpConnectionGroupDto extends AuditDto {
+  id: number
+  name: string
+  rank: number
+}
+
+/**
+ * 聊天会话（`ChatSession_Info`）。
+ *
+ * 🔴 `provider` 会在每次发送后被写成**模型名**（旧版 `sessionInfo.Provider = request.Model`，
+ * `ChatPageViewModel.cs:260` 的既有 Bug）—— 本页不显示该列，故**等价保留**（README §6.53）。
+ *
+ * ⚠️ `name` 在远程库是 `varchar(50)`：旧版建会话时写 `新会话 + 19 位时间戳`（23 字符）刚好，
+ * 更长的命名会撞 1406。
+ */
+export interface ChatSessionDto extends AuditDto {
+  id: number
+  name: string
+  /** 32 位无连字符 GUID，用于关联消息 */
+  sessionId: string
+  provider: string
+  model: string
+  /** 会话摘要（本页写入的是「最后一次用户输入」，展示为列表第二行） */
+  content: string
+}
+
+/**
+ * 聊天消息（`ChatMessage_Info`）。
+ *
+ * ⚠️ `role` 除 `user` / `assistant` 外还会出现 `system` —— 那不是系统提示词，
+ * 而是**异常与取消的落点**（旧版流式出错时把角色改成 `system`）。
+ *
+ * ⚠️ `sort` 在「一问一答」之间会取到同一个值（旧版先建 AI 占位模型、再建用户消息，
+ * 两次都读 `Messages.Count`）；读取端只按 `sort` 排序、靠自增主键兜底 —— **等价保留**。
+ */
+export interface ChatMessageDto extends AuditDto {
+  id: number
+  sessionId: string
+  /** `user` / `assistant` / `system` */
+  role: string
+  content: string
+  sort: number
+}
+
+// ---------------------------------------------------------------------------
+// API 客户端（ApiClientView）—— 与 hostApi.apiClient 一一对应
+// ---------------------------------------------------------------------------
+
+/**
+ * 键值参数行（`Request_info.Headers/Params/FormData/XFormData` 的 JSON 元素）。
+ *
+ * ⚠️ 这四个列在宿主侧由 SqlSugar 以 **Newtonsoft 默认规则**序列化，
+ * 所以进库的 JSON 是 **PascalCase + 枚举整数**；而经桥接往返时统一走 camelCase。
+ * 两端字段名不同是**有意的**，不要在任一侧「顺手对齐」——
+ * 改了会让宿主读不出历史数据。
+ */
+export interface HeaderParamsDto {
+  key: string
+  /** 该行是否参与本次请求 */
+  isCheck: boolean
+  /** 值；`valueType === 2`（File）时是文件绝对路径 */
+  value: string
+  /** 与 C# `ValueTypeEnum` 数值一致：0 None / 1 Text / 2 File */
+  valueType: number
+  /** 备注，不参与请求组装 */
+  description: string
+}
+
+/**
+ * 资源树节点（`RequestGroup_info`）。
+ *
+ * 三层树（工作区 / 集合 / 文件夹）共用这张表，外加一条 `nodeType === 3` 的全局配置行。
+ */
+export interface RequestGroupDto extends AuditDto {
+  id: number
+  name: string
+  /**
+   * 旧版遗留的「子请求快照」列（`varchar(4000) NOT NULL`）。
+   *
+   * 旧版只写不读，本工程也**不解释它** —— 原样取值、原样回传，
+   * 这样旧快照既不会丢也不会因为模型不一致而反序列化失败。
+   */
+  children: string
+  /** 父节点 Id；0 为顶层 */
+  parentId: number
+  /** 与 C# `ApiNodeTypeEnum` 数值一致：0 Folder / 1 Collection / 2 Workspace / 3 Global */
+  nodeType: number
+  sort: number
+  /** 节点级变量 JSON */
+  varsJson?: string | null
+  /** 节点级认证配置 JSON */
+  authJson?: string | null
+  /** 节点级环境集合 JSON */
+  envJson?: string | null
+  /** 集合级 Cookie 存储 JSON */
+  cookieJson?: string | null
+  /** 集合级请求历史 JSON */
+  historyJson?: string | null
+  /** 节点级 Markdown 文档 */
+  doc?: string | null
+}
+
+/** 请求（`Request_info`） */
+export interface RequestInfoDto extends AuditDto {
+  id: number
+  /** 所属节点 Id（可为任意层级的树节点） */
+  groupId: number
+  name: string
+  /** 含 `{{变量}}` 占位符原文 */
+  url: string
+  /** 与 C# `HttpMethodEnum` 数值一致（注意旧版枚举里有占位成员 `HHEAD = 6`） */
+  method: number
+  /** 与 C# `DataFormatEnum` 数值一致：0 None / 1 FormData / 2 XWwwFormUrlencoded / 3 Raw / 4 Binary */
+  dataFormat: number
+  headers: HeaderParamsDto[]
+  params: HeaderParamsDto[]
+  formData: HeaderParamsDto[]
+  xFormData: HeaderParamsDto[]
+  raw: string
+  binaryFile: string
+  /** 与 C# `ApiProtocolEnum` 数值一致：0 Rest / 1 GraphQl / 2 Soap / 3 WebSocket / 4 Grpc */
+  protocol: number
+  sort: number
+  authJson?: string | null
+  optionsJson?: string | null
+  varsJson?: string | null
+  doc?: string | null
+  mockJson?: string | null
+}
+
+/** HTTP 头 / 响应头一行 */
+export interface ApiHeaderPair {
+  key: string
+  value: string
+  /** 是否为传输层自动添加（响应区灰显，用来解释「我没发这个头」） */
+  auto?: boolean
+}
+
+/** 响应 Cookie（属性已解析） */
+export interface ApiCookieInfo {
+  name: string
+  value: string
+  domain: string
+  path: string
+  /** UTC ISO8601；会话 Cookie 为空 */
+  expires?: string | null
+  secure: boolean
+  httpOnly: boolean
+  sameSite?: string | null
+}
+
+/** 引擎选项（清单 ①.8） */
+export interface ApiEngineOptions {
+  /** 总超时（毫秒），含建连与读体 */
+  timeoutMs?: number
+  /** 是否跟随 3xx */
+  followRedirects?: boolean
+  /** 最大跳数 */
+  maxRedirects?: number
+  /** 支持 `http(s)://` 与 `socks4/5://` */
+  proxyUrl?: string
+  proxyUserName?: string
+  proxyPassword?: string
+  /** 关闭证书校验 */
+  ignoreSslErrors?: boolean
+  /** 自定义根 CA 文件（PEM / PFX） */
+  caCertificatePath?: string
+  /** 客户端证书（PFX / PEM） */
+  clientCertificatePath?: string
+  clientCertificatePassword?: string
+  /** 是否自动解压 */
+  decompress?: boolean
+  /** 只取响应头 */
+  headOnly?: boolean
+}
+
+/** 请求体一行（`urlencoded` / `formdata`） */
+export interface ApiFormRow {
+  key: string
+  value: string
+  isFile?: boolean
+  enabled?: boolean
+}
+
+/** 请求体 */
+export interface ApiRequestBody {
+  kind: 'none' | 'raw' | 'urlencoded' | 'formdata' | 'binary'
+  text?: string
+  contentType?: string
+  rows?: ApiFormRow[]
+  filePath?: string
+  fileContentType?: string
+}
+
+/** 一次请求的发送包 */
+export interface ApiSendRequest {
+  protocol?: 'rest' | 'graphql' | 'soap'
+  method?: string
+  url?: string
+  headers?: Array<{ key: string; value: string; enabled?: boolean }>
+  cookies?: ApiRequestCookie[]
+  body?: ApiRequestBody
+  options?: ApiEngineOptions
+}
+
+/** Cookie 管理器里的一项 */
+export interface ApiRequestCookie {
+  name: string
+  value: string
+  domain?: string
+  path?: string
+}
+
+/**
+ * 一次请求的完整结果。
+ *
+ * 🔴 `ok === false` 不代表桥接失败 —— 网络层失败（DNS 不通 / TLS 握手失败 / 超时 / 取消）
+ * 也是「请求这件事做完了，结论是失败」，此时仍带耗时与已发生的重定向链，
+ * 时间线面板据此把失败过程画出来。桥接本身不可用会走 Promise reject。
+ */
+export interface ApiHttpResponse {
+  ok: boolean
+  /** `Timeout` / `TlsError` / `NetworkError` / `Canceled` / `InvalidUrl` / `FileMissing` / `BadOptions` / `EngineError` */
+  errorCode?: string | null
+  errorMessage?: string | null
+  /** 未拿到响应时为 0 */
+  statusCode: number
+  statusText?: string | null
+  httpVersion?: string | null
+  method?: string | null
+  finalUrl?: string | null
+  /** 从发起到收到响应头（ms） */
+  ttfbMs: number
+  /** 从发起到读完正文（ms） */
+  totalMs: number
+  /** 正文字节数（自动解压**后**） */
+  sizeBytes: number
+  /** 响应头里的 Content-Length 原文（解压前） */
+  contentLengthHeader?: string | null
+  contentType?: string | null
+  charset?: string | null
+  headers: ApiHeaderPair[]
+  /** 实际发出的请求头（含传输层自动添加的） */
+  requestHeaders: ApiHeaderPair[]
+  cookies: ApiCookieInfo[]
+  /** `Set-Cookie` 原始行 */
+  setCookieRaw: string[]
+  /** 重定向链 */
+  redirects: string[]
+  bodyText?: string | null
+  bodyBase64?: string | null
+  bodyIsBinary: boolean
+}
+
+/** WebSocket 会话状态 */
+export interface ApiWebSocketState {
+  sessionId: string
+  connected: boolean
+  text: string
+  url: string
+  sent: number
+  received: number
+  subProtocol?: string | null
+}
+
+// ---------------------------------------------------------------------------
+// 二维码 / 条形码（QRCodeView）—— 与 hostApi.barcode / hostApi.camera 一一对应
+// ---------------------------------------------------------------------------
+
+/**
+ * 条码/二维码记录（`BarCode_Info`）。
+ *
+ * 🔴 与旧实体有**两处刻意的差异**（README §6.54 差异登记）：
+ * 1. `barcodeType` 在旧实体里是**字段**（`public string BarcodeType = "CODE_128";`），
+ *    SqlSugar 只映射属性 → 这一列当年在库里根本不存在，三个历史表格的「类型」列恒显示 `CODE_128`。
+ *    本次迁移已补上该列并改为属性，故这里能真正读到格式名。
+ * 2. `imgSource` 的语义由「PNG 的 Base64」改成「本地图片仓库的相对路径」
+ *    （形如 `BarCode\ab12….png`）—— 旧版往 `varchar(255)` 里塞 Base64，在
+ *    `STRICT_TRANS_TABLES` 下必然抛 1406，又被旧全局异常处理静默吞掉，**入库从未成功过**。
+ */
+export interface BarcodeInfoDto extends AuditDto {
+  id: number
+  /** 条码内容（列类型已放宽为 `text`，长文本/长 URL 不再撞 1406） */
+  content: string
+  /** 「识别」页签选中的待识别图片的**绝对路径** */
+  picUrl?: string | null
+  /** 与 C# `CodeTypeEnum` 数值一致：0 None（识别结果）/ 1 BarCode / 2 QrCode */
+  codeType: number
+  width: number
+  height: number
+  margin: number
+  /** WPF `Color.ToString()` 的 `#AARRGGBB`（大写） */
+  foreground: string
+  /** WPF `Color.ToString()` 的 `#AARRGGBB`（大写） */
+  background: string
+  /** `L` / `M` / `Q` / `H`；识别得到的记录为 null */
+  errorLevel?: string | null
+  /** 「上传Logo」选中的原图**绝对路径** */
+  logoSource?: string | null
+  /** 本地图片仓库的**相对路径**；null / 空表示没有本地图，前端按参数重生成缩略图 */
+  imgSource?: string | null
+  /** `BarcodeFormat` 的名称（`QR_CODE` / `CODE_128` / …） */
+  barcodeType: string
+}
+
+/**
+ * `native.BarcodeFormats` 的结果。
+ *
+ * 🔴 由宿主而不是前端写死：清单的唯一来源是所引 ZXing 版本，写死会在升级时静默漂移。
+ */
+export interface BarcodeFormatCatalogDto {
+  /** 可选条码格式名（已排除 `QR_CODE`，它由二维码页签独占） */
+  formats: string[]
+  /** 纠错级别名，顺序为旧实现的 `M → L → H → Q`（不是自然序） */
+  errorLevels: string[]
+}
+
+/** `native.BarcodeGenerate` 的入参 */
+export interface BarcodeGenerateInput {
+  content: string
+  format: string
+  /** `#AARRGGBB` */
+  foreground: string
+  /** `#AARRGGBB` */
+  background: string
+  width: number
+  height: number
+  margin: number
+  /** 空表示不写 ERROR_CORRECTION 提示（条形码**必须**传空，否则 AZTEC 会抛 InvalidCastException） */
+  errorLevel?: string | null
+  logoPath?: string | null
+}
+
+/** `native.BarcodeGenerate` 的结果（含**实际**像素尺寸 —— ZXing 某些格式会无视请求宽度） */
+export interface BarcodeImageResultDto {
+  base64: string
+  width: number
+  height: number
+}
+
+/** `native.BarcodeDecode` 的入参（`path` 与 `base64` 二选一，`path` 优先） */
+export interface BarcodeDecodeInput {
+  path?: string | null
+  base64?: string | null
+}
+
+/**
+ * `native.BarcodeDecode` 的结果。
+ *
+ * 🔴 识别不出**不是**调用失败：`ok` 仍为 true、`found` 为 false，
+ * 并照旧回传源图的 Base64（页面据此刷新预览）。旧实现此时抛 NRE 被全局处理器静默吞掉。
+ */
+export interface BarcodeDecodeResultDto {
+  found: boolean
+  /** 未识别出时为空串 */
+  format: string
+  /** 未识别出时为空串 */
+  text: string
+  /** 源图的 PNG Base64 */
+  base64: string
+  width: number
+  height: number
+}
+
+/** `barcode.camera.frame` 的负载（预览帧，JPEG） */
+export interface BarcodeCameraFramePayload {
+  base64: string
+  width: number
+  height: number
+}
+
+// ---------------------------------------------------------------------------
+// AI 助手（ChatView）—— 与 hostApi.chat 一一对应
+// ---------------------------------------------------------------------------
+
+/**
+ * 发起一次流式对话的入参（宿主 `ChatSendInput`）。
+ *
+ * 🔴 只带「平台 + 模型 + 上下文消息」：采样参数（`max_tokens` / `temperature` / `top_p` /
+ * `response_format` / `stream_options`）由宿主按旧版常量统一装配 ——
+ * 它们与"密钥在宿主"同属线上协议，放一处则不可能前后端漂移。
+ */
+export interface ChatSendRequest {
+  /** 平台成员名，如 `GiteeAI`（`CHAT_PLATFORMS` 之一） */
+  platform: string
+  model: string
+  /** 上下文消息（前端已按旧版规则筛选 `sessionId`、倒序取 100 条、再按 `createTime` 升序） */
+  messages: Array<{ role: string; content: string }>
+}
+
+/** `native.ChatListModels` 的结果 */
+export interface ChatListModelsResult {
+  /** 模型 Id 列表（宿主按平台返回顺序原样给出，不排序） */
+  models: string[]
+}
+
+/**
+ * GIF 录制会话的阶段名。
+ *
+ * 与 C# `Yuandl.DevTools.Services.Gif.GifRecorderPhase` 的枚举名**逐字对应**。
+ * `Selecting` = 覆盖层已弹出在等用户框选；`Paused` 时帧循环阻塞在暂停闸门上。
+ */
+export type GifRecorderPhaseName =
+  | 'Idle'
+  | 'Selecting'
+  | 'Recording'
+  | 'Paused'
+  | 'Finished'
+  | 'Canceled'
+
+/** `native.GifBegin` 的结果 */
+export interface GifBeginResult {
+  /** 覆盖层是否已弹出（失败时宿主回 `ok:false`，不会走到这里） */
+  started: boolean
+}
+
+/**
+ * 屏幕录制会话的阶段名。
+ *
+ * 🔴 注意与 `GifRecorderPhaseName` 不同：这里是 **camelCase**（不是枚举名逐字），
+ * 由 C# `NativeBridge.RecorderPhaseName` 手工映射，改了要两边一起改。
+ *
+ * - `idle` —— 无会话
+ * - `selecting` —— 覆盖层已弹出，等用户在屏幕上框选
+ * - `starting` —— 已下录制指令，等引擎首帧
+ * - `recording` —— 录制中
+ * - `paused` —— 暂停中
+ * - `stopping` —— 已下停止指令，等 MP4 收尾落盘
+ * - `stopped` —— 引擎已终止（随后会话立即回到 `idle`）
+ */
+export type RecorderPhaseName =
+  | 'idle'
+  | 'selecting'
+  | 'starting'
+  | 'recording'
+  | 'paused'
+  | 'stopping'
+  | 'stopped'
+
+/**
+ * `native.RecorderStart` 的入参（25 项，camelCase）。
+ *
+ * 与 C# `RecorderStartRequest` 逐字段对应；`RecorderDefaultsPayload` 就是它的默认版。
+ */
+export interface RecorderStartOptions {
+  /** 保存路径（.mp4）；必填，为空宿主回 `NoSavePath` */
+  saveFilePath: string
+  logFilePath?: string
+  /** 麦克风设备 ID；空则不用输入设备 */
+  audioInputDevice?: string
+  /** 扬声器设备 ID；空则不用输出设备 */
+  audioOutputDevice?: string
+  isFragmentedMp4Enabled?: boolean
+  /** 帧率 1–240（越界宿主回 `InvalidFramerate`） */
+  framerate?: number
+  isFixedFramerate?: boolean
+  /** 是否按 1920×1080 缩放输出 */
+  isOutScreen1080P?: boolean
+  /** 比特率 100–200000 kbps（越界宿主回 `InvalidBitrate`） */
+  bitrate?: number
+  isAudioEnabled?: boolean
+  isInputDeviceEnabled?: boolean
+  isOutputDeviceEnabled?: boolean
+  isMouseClicksDetected?: boolean
+  isLogEnabled?: boolean
+  isCaptureCam?: boolean
+  /** 鼠标点击特效锚点（C# `RecorderModel.AnchorPoint`） */
+  anchorPoint?: number
+  /** 左键点击高亮色（`#AARRGGBB`） */
+  mouseLeftClickDetectionColor?: string
+  /** 右键点击高亮色（`#AARRGGBB`） */
+  mouseRightClickDetectionColor?: string
+  inputVolume?: number
+  outputVolume?: number
+}
+
+// ---------------------------------------------------------------------------
+// 「概览」页导航卡片（native 域的 home.* 方法，README §6.60）
+// ---------------------------------------------------------------------------
+
+/**
+ * 快捷键对话框里一次按键的**原始**上报。
+ *
+ * 前端只如实报「按了哪些修饰键 + `KeyboardEvent.keyCode`」，
+ * 键名、展示文本、有效性判定**全部在宿主**（与写进 `NavigationCard.KeyboardValue`
+ * 的值同源，避免两处实现漂移）。
+ */
+export interface ShortcutKeyPress {
+  win: boolean
+  ctrl: boolean
+  alt: boolean
+  shift: boolean
+  /** `KeyboardEvent.keyCode`（虚拟键码）；0 表示只按了修饰键 */
+  code: number
+}
+
+/**
+ * 一张导航卡片 —— `native.HomeCards` 的元素。
+ *
+ * 由宿主一次性投影完（含路由解析、字形码位、快捷键文本），页面不再为每张卡发请求。
+ */
+export interface NavCardDto {
+  /** `NavigationCard.Id` */
+  id: number
+  /** 旧页面类名，如 `AdbToolPage`（迁移对账信息，不直接展示） */
+  name: string
+  /** 卡片标题 */
+  title: string
+  /** 卡片描述 */
+  description: string
+  /** 库里的 Fluent 图标名，如 `Bug24` */
+  iconFluent: string
+  /** 换算后的 Segoe MDL2 Assets 码位（十进制），前端用 `String.fromCharCode` 还原 */
+  iconGlyph: number
+  /** 是否命中已知映射（false 时前端显示兜底字形） */
+  iconKnown: boolean
+  /**
+   * 解析出的前端路由；**键可能缺失**（宿主桥接统一 `WhenWritingNull`，null 不写出）
+   * = 该页**尚未迁移**。
+   */
+  route?: string | null
+  /** 是否已有新页面落点（等价 `route != null`，冗余给出便于模板直接判） */
+  migrated: boolean
+  /** 逐键展示用的列表：修饰键名（`Ctrl`/`Alt`/`Shift`）或虚拟键码（Win=92、方向键 37-40） */
+  keys: (string | number)[]
+  /** 组合键整串文本，如 `Ctrl + D`；无快捷键时为空串 */
+  keysText: string
+  /**
+   * 库里存的 `KeyboardValue`。
+   *
+   * 🔴 **键可能缺失**（列为 NULL），且**允许与 `keysText` 不一致** ——
+   * 存量第 4、6、9 行 `Shortcut` 有值而它为 NULL，旧版按它匹配 → 本来就不生效。
+   * 新版照留这个不一致（卡片上仍会画出 `Shortcut` 的键，但热键不注册）。
+   */
+  keyboardValue?: string | null
+  /** `Shortcut` 列的原始 JSON 文本，编辑对话框回填用 */
+  shortcutJson: string
+  /** 该卡片的全局热键是否**真的**注册成功（未迁移 / 被别的程序占用时为 false） */
+  hotkeyRegistered: boolean
+}
+
+/** `shell.GetNavigation` 的一个分组 */
+export interface NavGroupDto {
+  /** 分组标题，如「编码」 */
+  title: string
+  /**
+   * 分组图标：Segoe MDL2 Assets 的**十六进制码位串**（如 `"E943"`）。
+   *
+   * 用 `String.fromCharCode(parseInt(icon, 16))` 还原成字形 ——
+   * 宿主侧只有这一份映射（`Models/NavItem.cs`），前端不保留第二张表。
+   */
+  icon: string
+  items: NavItemDto[]
+}
+
+/** `shell.GetNavigation` 的一个叶子导航项 */
+export interface NavItemDto {
+  /** 菜单显示文本，如「Base64 加密/解密」 */
+  title: string
+  /** 前端路由 path（hash 路由），如 `/encoding/base64` */
+  route: string
+  /** 图标十六进制码位串，语义同 `NavGroupDto.icon` */
+  icon: string
+}
+
+/** `shell.GetNavigation` 的结果 —— 侧边菜单的唯一数据源 */
+export interface NavigationResult {
+  groups: NavGroupDto[]
+}
+
+/** `native.HomeCards` 的结果 */
+export interface HomeCardsResult {
+  /** 目标库的**脱敏**描述（排障用，不展示口令） */
+  db: string
+  /** 卡片热键重建摘要，如 `卡片热键：注册 3，未迁移 2，无有效组合 4，被占用 0` */
+  hotkeys: string
+  cards: NavCardDto[]
+}
+
+/**
+ * `native.HomeDescribeShortcut` 的结果 —— 对话框上要显示与判定的全部东西。
+ *
+ * 键名与文本**只在宿主算**，前端只负责画。
+ */
+export interface HomeShortcutDescription {
+  /** 逐键展示列表，语义同 `NavCardDto.keys` */
+  keys: (string | number)[]
+  /** 组合键整串文本，如 `Ctrl + Alt + NumPad3` */
+  text: string
+  /** 是否是有效组合（含修饰键 + 主键 + 非辅助功能键） */
+  valid: boolean
+  /** 是否为空组合（一个键都没按） */
+  isEmpty: boolean
+  /** 是否允许保存：空（=清空快捷键）与有效都允许，无效不允许 */
+  savable: boolean
+  /** 只按了一个非修饰键（旧控件的「无效快捷键」提示条件） */
+  singleNonModifier: boolean
+  /** 是否提示「Alt Gr 可能干扰快捷键」 */
+  altGr: boolean
+  /** 是否为辅助功能键（Tab / Shift+Tab）。旧控件对这类组合**不报错**，只是不占用 */
+  accessible: boolean
+  /** 是否按下了主键 —— 旧控件只在「有主键」时才改过保存按钮与错误态 */
+  hasMainKey: boolean
+}
+
+/** `native.HomeSetShortcut` 的结果 */
+export interface HomeSetShortcutResult {
+  /** 保存后的卡片投影（找不到时为 null —— 但此时宿主已回 `ok:false`，走不到这里） */
+  card?: NavCardDto | null
+  /** 重建后的热键摘要 */
+  hotkeys: string
+}
+
+/**
+ * `native.HomePageState` 的结果 —— **当前页**在「页头收藏」上的状态（§6.64）。
+ *
+ * 收藏键是 `NavigationCard.Name`（旧页面类名），前端只有路由；
+ * 路由 → 类名 与 类名 → 标题/图标/组 两张表**只在宿主**，故这里一次性把
+ * 前端画星标要用到的全部东西给齐（与卡片墙同一思路：不为每次点击单独发请求）。
+ *
+ * 🔴 `known === false` 表示「该路由没有对应的旧页面」（首页 / 未迁移页 / 未知路由），
+ * 此时前端**隐藏**星标按钮 —— 没有落点的页面谈不上"收藏后能点开"。
+ */
+export interface HomePageStateResult {
+  /** 是否是可收藏的页面（有旧页面类名且已登记元数据） */
+  known: boolean
+  /** 回显的路由 */
+  route: string
+  /** 旧页面类名（收藏键）；`known:false` 时为 null */
+  name?: string | null
+  /** 旧页面标题（与写库值同源） */
+  title: string
+  /** 旧页面描述（与写库值同源；`known:false` 时不返回） */
+  description?: string
+  /** 旧页面 Fluent 图标名 */
+  iconFluent?: string
+  /** 换算后的 MDL2 码位（decimal） */
+  iconGlyph?: number
+  /** 工具组名（与 `PageToolEnum` 成员同名，如 `Utility`） */
+  toolType?: string
+  /** 是否系统页（`Node` 组）—— 旧版对这类页不显示收藏按钮 */
+  isSystem: boolean
+  /** 是否已收藏（= 库里存在同名卡片行） */
+  favorited: boolean
+  /** 卡片主键；未收藏时可能缺失 */
+  cardId?: number | null
+  /** 数据库是否可用（不可用时点击会得到 `DbNotConfigured`） */
+  dbAvailable: boolean
+  /** 数据库不可用的脱敏原因（`dbAvailable:false` 时有值） */
+  dbError?: string | null
+  /** 该卡片当前的全局热键展示文本（无则缺失） */
+  hotkey?: string | null
+  /** 该卡片的全局热键是否真的注册成功 */
+  hotkeyRegistered?: boolean
+}
+
+/** `native.HomeToggleFavorite` 的结果 */
+export interface HomeToggleFavoriteResult {
+  route: string
+  /** 旧页面类名（收藏键） */
+  name: string
+  title: string
+  /** 切换后的收藏状态 */
+  favorited: boolean
+  /** 收藏成功后的卡片投影（取消收藏时为 null）—— 前端可直接并进卡片墙 */
+  card?: NavCardDto | null
+  /** 重建后的热键摘要 */
+  hotkeys: string
+}
+
+/** `native.ScreenCutState` 的结果 */
+export interface ScreenCutStateResult {
+  /** 覆盖层是否活着（框选中 / 标注中） */
+  active: boolean
+}
+
+/**
+ * `screencut.done` —— 截图会话终态。
+ *
+ * 🔴 **键可能缺失**（宿主桥接统一 `WhenWritingNull`）：取消时 `base64`/`savedPath`
+ * 以**空串**给出（宿主侧用 `?? string.Empty` 归一，避免判 `undefined`）。
+ */
+export interface ScreenCutDonePayload {
+  /** 用户取消（Esc / 右键 / 工具条「退出」/ Alt+F4） */
+  canceled: boolean
+  /** 走「保存」按钮时的落盘路径（此时 base64 为空串，旧 ButtonSave 不回填页面图片） */
+  savedPath: string
+  /** 完成时的成品 PNG Base64（无损；取消 / 落盘时为空串） */
+  base64: string
+  /** 成品宽（物理像素） */
+  width: number
+  /** 成品高（物理像素） */
+  height: number
+  /** 是否已写入系统剪贴板 */
+  clipboardCopied: boolean
+  /** 旧实现的提示文案（逐字，本页负责展示） */
+  notice: string
+}
+
+/** `native.FFConverterProbe` 的结果 */
+export interface FFConverterProbeResult {
+  /** 是否探测到可用的 `ffmpeg.exe` */
+  available: boolean
+  /** 解析到的绝对路径（未探测到为空串） */
+  ffmpegPath: string
+}
+
+/** `native.FFConverterFormats` 的结果 */
+export interface FFConverterFormatsResult {
+  /** 支持的目标格式（如 `MP4` / `MP3`，25 项） */
+  formats: string[]
+}
+
+/** FFmpeg 单任务状态 */
+export type FFmpegJobStatus = 'Pending' | 'Running' | 'Completed' | 'Canceled' | 'Failed'
+
+/** `native.FFConverterStart` 的入参 */
+export interface FFConverterStartInput {
+  /** 输入文件绝对路径列表（由前端选文件夹后展开） */
+  inputs: string[]
+  /** 输出文件夹绝对路径 */
+  outputFolder: string
+  /** 目标格式（大写，如 `MP4`） */
+  format: string
+  /** 并发度；<=0 表示由宿主按 CPU 核数取默认（核数/2） */
+  maxParallel?: number
+}
+
+/** `native.FFConverterStart` 的结果 */
+export interface FFConverterStartResult {
+  /** 本批次的任务（前端据此建表格行） */
+  jobs: FFmpegJobDto[]
+  /** 宿主实际采用的并发度 */
+  maxParallel: number
+}
+
+/** 单个转换任务（表格一行的初始快照） */
+export interface FFmpegJobDto {
+  /** 任务 Id（进度/结束消息据此对行） */
+  taskId: string
+  /** 文件名（去扩展名） */
+  fileName: string
+  /** 输入绝对路径 */
+  inputPath: string
+  /** 输出绝对路径 */
+  outputPath: string
+  /** 目标扩展名（含点，小写） */
+  fileType: string
+  /** 源文件字节数 */
+  sizeBytes: number
+  /** 源媒体总时长（秒） */
+  totalDurationSeconds: number
+  /** 源媒体总时长文本 */
+  totalDuration: string
+  progress: number
+  fps: string
+  frame: string
+  outputSizeBytes: number
+  bitrate: string
+  status: FFmpegJobStatus
+  error: string
+}
+
+/** `native.FrontEnvDevState` 的结果 */
+export interface FrontEnvDevStateResult {
+  /** 可用固定盘（`C:\` 形式） */
+  drives: string[]
+  /** 默认根目录（第一个固定盘） */
+  defaultRootDir: string
+  /** 无盘时的兜底根目录（旧版是 `D:\`） */
+  fallbackRootDir: string
+  /** 当前是否管理员 */
+  isAdmin: boolean
+  /** 部署步骤列表（前端勾选框据此渲染） */
+  steps: FrontEnvDevStepDto[]
+  /** 使用的 npm/pnpm 镜像源 */
+  registry: string
+}
+
+/** 部署步骤描述 */
+export interface FrontEnvDevStepDto {
+  /** 步骤 Id（宿主执行分派键） */
+  id: string
+  /** 步骤名 */
+  name: string
+  /** 进度权重 */
+  weight: number
+  /** 操作/命令行简述（ToolTip 用） */
+  arguments: string
+}
+
+/** `native.FrontEnvDevIsAdmin` 的结果 */
+export interface FrontEnvDevIsAdminResult {
+  isAdmin: boolean
+}
+
+/** `native.FrontEnvDevStart` 的入参 */
+export interface FrontEnvDevStartInput {
+  /** 部署根目录（如 `D:\`） */
+  rootDir: string
+  /** 勾选的步骤 Id 列表 */
+  steps: string[]
+}
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** 页面标题，用于顶栏显示 */
+    title?: string
+    /** 侧边菜单图标名（Element Plus 图标组件名） */
+    icon?: string
+  }
+}

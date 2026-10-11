@@ -1,0 +1,291 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+
+import { HostCallError, hostApi, isDomainAvailable } from '@/api/host'
+import { HostMessageNames, type ScreenCutDonePayload } from '@/api/messages'
+import { onHostEvent } from '@/api/bridge'
+
+/**
+ * 截图工具
+ * ----------------------------------------------------------------------------
+ * 迁移自旧工程 `Views/Pages/Mediaing/ScreenCutPage`（xaml 144 + cs 67 + VM 612 行）
+ * 与配套的 `Views/ScreenCutWindow`（949 行覆盖层）+ `Controls/CutToolStrip`（547 行）。
+ *
+ * 🔴 **链路分工**：全屏覆盖层、冻结快照、按选区抓屏、剪贴板**全部在宿主**
+ * （Services/ScreenCut，README §6.61）；本页只做 —— 发起截图、显示成品、选文件 / 存文件。
+ *
+ * 🔴 **两段用户授权的裁剪**（均见 README §6.61 差异表）：
+ *   · OCR（PaddleOCRSharp）：功能点 #13-#18 不迁移，「OCR 识别」按钮不再出现；
+ *   · 右侧文本区（#2 分栏 / #3 文本框 / #4 字号缩放 / #5 右键菜单 / #6 TTS /
+ *     #7 复制 / #8 移除换行 / #9 移除空格 / #20 内容控制工具栏可见性）：
+ *     用户明确「文本区域不要了，只做截图」→ 整段移除，页面只剩图片区 + 三个按钮。
+ *
+ * 与旧实现的等价改写（均见 README §6.61）：
+ *   · 选择/保存图片走 file 域的 PickOpen/ReadBase64/PickSave/WriteBase64；
+ *   · 图片拖拽平移改为滚动容器内的按住拖动（旧 UIElementMoveManager.DragMove 的等价物）。
+ */
+
+const nativeBridgeAvailable = isDomainAvailable('native')
+
+/** 左侧图片（data URL）；空表示还没有图 */
+const imageUrl = ref('')
+/** 成品图的自然尺寸（物理像素） */
+const imageSize = ref<{ width: number; height: number } | null>(null)
+/** 读取图片文件的在飞状态 */
+const imageLoading = ref(false)
+
+/** 截图会话在飞（防连点） */
+const beginPending = ref(false)
+
+const imageStage = ref<HTMLDivElement | null>(null)
+
+function describeError(cause: unknown): string {
+  if (cause instanceof HostCallError) return cause.message
+  return cause instanceof Error ? cause.message : String(cause)
+}
+
+// ----------------------------------------------------------------------------
+// 截图（宿主覆盖层）
+// ----------------------------------------------------------------------------
+
+async function onStartScreenCut(): Promise<void> {
+  if (!nativeBridgeAvailable) {
+    ElMessage.warning('当前环境没有宿主桥接，截图不可用')
+    return
+  }
+
+  beginPending.value = true
+  try {
+    await hostApi.screenCut.begin()
+  } catch (cause) {
+    ElMessage.error(describeError(cause))
+  } finally {
+    beginPending.value = false
+  }
+}
+
+function onScreenCutDone(payload: ScreenCutDonePayload): void {
+  // 旧实现：完成 → ImgSource = 成品（替换当前显示的图）+ 提示；保存路径不回填图片
+  if (payload.base64) {
+    setImage(`data:image/png;base64,${payload.base64}`, payload.width, payload.height)
+  }
+
+  if (payload.canceled) {
+    ElMessage.warning(payload.notice || '截图已取消')
+    return
+  }
+
+  if (payload.savedPath) {
+    ElMessage.success(payload.notice || `截图已保存：${payload.savedPath}`)
+    return
+  }
+
+  if (payload.notice) {
+    ElMessage.success(payload.notice)
+  }
+}
+
+function setImage(url: string, width?: number, height?: number): void {
+  imageUrl.value = url
+  imageSize.value = width && height ? { width, height } : null
+}
+
+// ----------------------------------------------------------------------------
+// 图片：选择文件 / 保存文件 / 拖拽平移
+// ----------------------------------------------------------------------------
+
+const IMAGE_FILTER = 'Image Files|*.png;*.jpg;*.jpeg;*.bmp|All Files|*.*'
+
+async function onSelectImage(): Promise<void> {
+  try {
+    const picked = await hostApi.file.pickOpen({ title: 'Select an Image', filter: IMAGE_FILTER })
+    if (picked.canceled || picked.paths.length === 0) return
+
+    imageLoading.value = true
+    const data = await hostApi.file.readBase64(picked.paths[0])
+    setImage(`data:${data.mimeType || 'image/png'};base64,${data.base64}`)
+  } catch (cause) {
+    ElMessage.error(describeError(cause))
+  } finally {
+    imageLoading.value = false
+  }
+}
+
+async function onSaveImage(): Promise<void> {
+  if (!imageUrl.value) {
+    // 旧提示逐字：Notification.Error("友情提示", "图片无效")
+    ElMessage.error('图片无效')
+    return
+  }
+
+  try {
+    const picked = await hostApi.file.pickSave({
+      title: 'Save an Image',
+      filter: IMAGE_FILTER,
+      fileName: `${Date.now()}.png`,
+    })
+    if (picked.canceled || !picked.path) return
+
+    const base64 = imageUrl.value.slice(imageUrl.value.indexOf(',') + 1)
+    await hostApi.file.writeBase64(picked.path, base64)
+    ElMessage.success('已保存')
+  } catch (cause) {
+    ElMessage.error(describeError(cause))
+  }
+}
+
+/** 按住左键拖动 = 平移滚动容器（旧 UIElementMoveManager.DragMove 的等价物） */
+let panning = false
+let panStart = { x: 0, y: 0, left: 0, top: 0 }
+
+function onImageMouseDown(event: MouseEvent): void {
+  const stage = imageStage.value
+  if (!stage) return
+
+  panning = true
+  panStart = {
+    x: event.clientX,
+    y: event.clientY,
+    left: stage.scrollLeft,
+    top: stage.scrollTop,
+  }
+  window.addEventListener('mousemove', onImageMouseMove)
+  window.addEventListener('mouseup', onImageMouseUp)
+}
+
+function onImageMouseMove(event: MouseEvent): void {
+  if (!panning) return
+  const stage = imageStage.value
+  if (!stage) return
+
+  stage.scrollLeft = panStart.left - (event.clientX - panStart.x)
+  stage.scrollTop = panStart.top - (event.clientY - panStart.y)
+}
+
+function onImageMouseUp(): void {
+  panning = false
+  window.removeEventListener('mousemove', onImageMouseMove)
+  window.removeEventListener('mouseup', onImageMouseUp)
+}
+
+// ----------------------------------------------------------------------------
+// 生命周期
+// ----------------------------------------------------------------------------
+
+const disposers: Array<() => void> = []
+
+onMounted(async () => {
+  disposers.push(onHostEvent<ScreenCutDonePayload>(HostMessageNames.ScreenCutDone, onScreenCutDone))
+
+  if (!nativeBridgeAvailable) return
+
+  try {
+    // 页面重挂时对齐：覆盖层若还开着，提示用户去屏幕上完成框选
+    const state = await hostApi.screenCut.state()
+    if (state.active) {
+      ElMessage.info('截图覆盖层仍在屏幕上，请继续框选或按 Esc 取消')
+    }
+  } catch {
+    // 状态查询失败不影响本页可用性
+  }
+})
+
+onUnmounted(() => {
+  for (const dispose of disposers) dispose()
+
+  if (nativeBridgeAvailable) {
+    void hostApi.screenCut.reset().catch(() => {})
+  }
+})
+</script>
+
+<template>
+  <div class="screencut">
+    <!-- 图片显示区（原始像素 1:1 + 可滚动 + 按住拖动平移） -->
+    <section class="pane-image">
+      <div ref="imageStage" class="image-stage" @mousedown="onImageMouseDown">
+        <el-empty v-if="!imageUrl" class="empty" description="还没有图片">
+          <template #description>
+            <p>还没有图片</p>
+            <p class="muted">点下方「开始截图」框选屏幕区域，或「选择文件」打开一张图片。</p>
+          </template>
+        </el-empty>
+        <img
+          v-else
+          :src="imageUrl"
+          alt="截图"
+          draggable="false"
+          class="image"
+          :style="imageSize ? { width: `${imageSize.width}px` } : undefined"
+        />
+      </div>
+    </section>
+
+    <!-- 底部按钮（旧 80px 行）：OCR 识别按钮已随 PaddleOCRSharp 裁掉；
+         右侧文本区已按用户授权整段移除（只做截图） -->
+    <div class="screencut-actions">
+      <el-button type="warning" :loading="imageLoading" @click="onSelectImage">选择文件</el-button>
+      <el-button type="danger" @click="onSaveImage">保存文件</el-button>
+      <el-button type="primary" :loading="beginPending" @click="onStartScreenCut">开始截图</el-button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.screencut {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+}
+
+.pane-image {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.image-stage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--el-border-color);
+  border-radius: 6px;
+  background: var(--el-fill-color-lighter);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  cursor: grab;
+}
+
+.image-stage:active {
+  cursor: grabbing;
+}
+
+/* 空态居中：stage 本身是 flex-start 对齐（1:1 图片平移需要顶左），空态用 margin:auto 居中 */
+.empty {
+  margin: auto;
+}
+
+.image {
+  display: block;
+  max-width: none;
+  user-select: none;
+}
+
+.screencut-actions {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 0 2px;
+}
+
+.muted {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+</style>

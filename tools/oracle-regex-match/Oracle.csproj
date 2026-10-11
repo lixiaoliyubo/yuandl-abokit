@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    正则匹配：参考预言机
+
+    两部分：
+    ① **语法树解析**：`Compile Include` 直接引用旧工程 `Yuandl.Extensions/Helpers/RegexHelper.cs`
+       与 `Yuandl.Entity/TreeNodeData.cs`（都是纯 BCL、非 WPF，可原样编译），保证"基准就是旧实现本人"。
+    ② **代码生成模板**：转录自旧 VM `RegexMatchPageViewModel.OnGenerateCode`（模板在 VM 里，
+       无法 Compile Include），忠实度靠逐行对照保证。
+
+    旧工程不在默认路径时，用 `-p:OldExtensionsDir=` / `-p:OldEntityDir=` 覆盖。
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>RegexMatchOracle</AssemblyName>
+    <RootNamespace>RegexMatchOracle</RootNamespace>
+    <NoWarn>$(NoWarn);CS8632</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <OldExtensionsDir Condition="'$(OldExtensionsDir)' == ''">E:\开发工具集\Yuandl.Extensions\Helpers</OldExtensionsDir>
+    <OldEntityDir Condition="'$(OldEntityDir)' == ''">E:\开发工具集\Yuandl.Entity</OldEntityDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(OldExtensionsDir)\RegexHelper.cs" />
+    <Compile Include="$(OldEntityDir)\TreeNodeData.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+</Project>

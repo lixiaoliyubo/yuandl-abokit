@@ -1,0 +1,189 @@
+/**
+ * 音乐播放器（MusicPage → /mediaing/music）—— 验证
+ * ----------------------------------------------------------------------------
+ * 两类检查：
+ *   · **静态一致性**（不需要宿主，永远跑）——
+ *       1. 消息名成对：`WebMessages.cs` 的 `music.state`/`music.library` ↔ `api/messages.ts`；
+ *       2. 播放模式名成对：C# `PlayModelEnum` ↔ TS `MusicStatePayload.mode` 联合类型
+ *          （桥接回推的是 `mode.ToString()`，拼错静默失效）；
+ *       3. 桥接方法成对：`NativeBridge.Music.cs` ↔ `host.ts` 的 `music` 域。
+ *   · **端到端**（需要宿主带 `--webview2-debug-port` 启动）——
+ *       只做**只读**探针（绝不切歌/调音量/开窗，避免污染用户会话）：
+ *       `MusicState`（ok + 字段形状 + 合法模式名）、`MusicLibrary`（ok + 数组）、
+ *       `MusicQueue`（ok + 数组）、`MusicTogglePlay` 无当前歌时是干净 no-op。
+ *     真实播放的验收（声音/进度/小窗/歌词）是物理行为，见 README §6.56 的人工验收清单。
+ *
+ * 运行：node --experimental-strip-types tools/verify-music.mjs [CDP端口]
+ */
+
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const root = dirname(here)
+
+let passed = 0
+const failures = []
+function check(name, actual, expected) {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected)
+  if (ok) {
+    passed += 1
+  } else {
+    failures.push(`${name}\n     期望: ${JSON.stringify(expected)}\n     实际: ${JSON.stringify(actual)}`)
+  }
+}
+
+/* ======================================================================
+ * 一、静态一致性
+ * ==================================================================== */
+
+const csMessages = readFileSync(join(root, 'Yuandl.DevTools/Bridge/WebMessages.cs'), 'utf8')
+const tsMessages = readFileSync(join(root, 'Yuandl.Web/src/api/messages.ts'), 'utf8')
+
+for (const [key, value] of [
+  ['MusicState', 'music.state'],
+  ['MusicLibrary', 'music.library'],
+]) {
+  check(`C# HostMessageNames.${key} = '${value}'`, csMessages.includes(`public const string ${key} = "${value}"`), true)
+  check(`TS HostMessageNames.${key} = '${value}'`, tsMessages.includes(`${key}: '${value}'`), true)
+}
+
+// 播放模式名成对
+const csEnumFile = readFileSync(join(root, 'Yuandl.Entity/Enums/PlayModelEnum.cs'), 'utf8')
+const csModes = [...csEnumFile.matchAll(/^\s{4}(\w+),/gm)].map((m) => m[1])
+const tsModeBody = tsMessages.slice(tsMessages.indexOf("mode: 'ListLoop'"), tsMessages.indexOf('queueCount'))
+const tsModes = [...tsModeBody.matchAll(/'(\w+)'/g)].map((m) => m[1])
+check('播放模式名两侧逐字一致', [...csModes].sort(), [...tsModes].sort())
+
+// 桥接方法成对
+const csMusic = readFileSync(join(root, 'Yuandl.DevTools/Bridge/NativeBridge.Music.cs'), 'utf8')
+const tsHost = readFileSync(join(root, 'Yuandl.Web/src/api/host.ts'), 'utf8')
+for (const method of [
+  'MusicState',
+  'MusicLibrary',
+  'MusicPlayOrStop',
+  'MusicTogglePlay',
+  'MusicPrevious',
+  'MusicNext',
+  'MusicSeek',
+  'MusicSetVolume',
+  'MusicToggleMute',
+  'MusicCycleMode',
+  'MusicPlayAll',
+  'MusicEnqueue',
+  'MusicRemoveFromQueue',
+  'MusicQueue',
+  'MusicToggleLike',
+  'MusicDeleteSong',
+  'MusicImportLocal',
+  'MusicAddByUrl',
+  'MusicSetLyric',
+  'MusicToggleMini',
+  'MusicToggleLyric',
+  'MusicPageMounted',
+  'MusicPageUnmounted',
+  'MusicSaveState',
+]) {
+  check(`C# 桥接方法 ${method}`, new RegExp(`Task<string> ${method}\\(`).test(csMusic), true)
+  check(`TS music 域调用 '${method}'`, tsHost.includes(`'${method}'`), true)
+}
+
+/* ======================================================================
+ * 二、端到端（宿主未启动则明确跳过）
+ * ==================================================================== */
+
+const port = process.argv[2] ?? '9222'
+const baseUrl = `http://127.0.0.1:${port}`
+let cdp = null
+try {
+  cdp = await (await fetch(`${baseUrl}/json/version`, { signal: AbortSignal.timeout(1500) })).json()
+} catch {
+  cdp = null
+}
+
+if (cdp) {
+  const targets = await (await fetch(`${baseUrl}/json/list`)).json()
+  const page = targets.find((t) => t.type === 'page')
+  if (!page) {
+    console.log('⚠️ 未找到 page 目标，跳过端到端')
+  } else {
+    const ws = new WebSocket(page.webSocketDebuggerUrl)
+    let id = 0
+    const pending = new Map()
+    await new Promise((r) => { if (ws.readyState === 1) r(); else ws.onopen = r })
+    const send = (m, p) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method: m, params: p })) })
+    ws.onmessage = (e) => { const m = JSON.parse(e.data); const r = pending.get(m.id); if (r) { pending.delete(m.id); r(m) } }
+    const callNative = async (method, ...args) =>
+      JSON.parse(
+        await (
+          await send('Runtime.evaluate', {
+            expression: `window.chrome.webview.hostObjects.native.${method}(${args.map((a) => JSON.stringify(a)).join(',')})`,
+            awaitPromise: true,
+            returnByValue: true,
+          })
+        ).result?.result?.value,
+      )
+
+    /* ---- MusicState：ok + 字段形状（只读） ---- */
+    const state = await callNative('MusicState')
+    check('MusicState ok', state.ok, true)
+    for (const field of [
+      'active', 'playing', 'positionSeconds', 'totalSeconds', 'songId', 'songName',
+      'author', 'volume', 'mode', 'queueCount', 'lyricLine', 'hasLyric', 'lyricVisible', 'miniVisible',
+    ]) {
+      check(`MusicState 快照含 ${field}`, Object.hasOwn(state.data ?? {}, field), true)
+    }
+
+    check('MusicState 模式名在合法集合内', tsModes.includes(state.data?.mode), true)
+
+    /* ---- MusicLibrary / MusicQueue：ok + 数组（只读） ---- */
+    const library = await callNative('MusicLibrary')
+    check('MusicLibrary ok', library.ok, true)
+    check('MusicLibrary 返回数组', Array.isArray(library.data?.songs), true)
+    const queue = await callNative('MusicQueue')
+    check('MusicQueue ok', queue.ok, true)
+    check('MusicQueue 返回数组', Array.isArray(queue.data?.songs), true)
+
+    /* ---- MusicTogglePlay：干净 no-op（会自清理，见下） ----
+       🔴 远程 Music_Config 已有历史会话时（SongPlay 非空），TogglePlay 会恢复当前歌并开播
+       （旧版行为：恢复引用，用户点播放才真正出声）。为兑现"只读"承诺，探完立刻停掉。 */
+    if (!(state.data?.active === true)) {
+      const toggle = await callNative('MusicTogglePlay')
+      check('MusicTogglePlay ok', toggle.ok, true)
+      if (toggle.ok && toggle.data?.playing) {
+        const stop = await callNative('MusicPlayOrStop', String(toggle.data.songId))
+        check('MusicTogglePlay 探后自清理（停止恢复的播放）', stop.ok, true)
+      } else {
+        check('MusicTogglePlay 空会话仍无当前歌', toggle.data?.active, false)
+      }
+    }
+
+    /* ---- 页面渲染：跳路由后断言真实挂载 ----
+       🔴 断言完**故意不离开本页**：`onUnmounted` 会调 `music.pageUnmounted()`
+       （= 旧 MusicPage_Unloaded + Destroy()），那会往远程库 `Music_Config` **写一行**
+       （当前基线 0 行）。本脚本承诺"只读"，所以留在本页收尾。 */
+    const ev = async (expression) => {
+      const m = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+      if (m.result?.exceptionDetails) {
+        throw new Error(m.result.exceptionDetails.exception?.description || m.result.exceptionDetails.text)
+      }
+      return m.result?.result?.value
+    }
+    await ev("location.hash = '#/mediaing/music'")
+    await new Promise((r) => setTimeout(r, 1500))
+    const pageText = await ev('document.body.innerText')
+    for (const anchor of ['全部歌曲', '我喜欢', '本地音乐', '下载列表', '播放全部']) {
+      check(`音乐页面渲染含「${anchor}」`, String(pageText).includes(anchor), true)
+    }
+
+    ws.close()
+  }
+} else {
+  console.log(`\n⚠️  端口 ${port} 上没有 CDP 端点 —— 跳过端到端（静态一致性已全部跑过）。`)
+}
+
+/* ====================================================================== */
+
+console.log(`\n✅ 通过 ${passed} 项` + (failures.length === 0 ? '' : `，❌ 失败 ${failures.length} 项：\n\n${failures.join('\n---\n')}`))
+process.exit(failures.length === 0 ? 0 : 1)

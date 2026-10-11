@@ -1,0 +1,2103 @@
+import type {
+  AppSettingsResult,
+  AppTableName,
+  ApiSendRequest,
+  ApiWebSocketState,
+  BarcodeDecodeInput,
+  BarcodeDecodeResultDto,
+  BarcodeFormatCatalogDto,
+  BarcodeGenerateInput,
+  BarcodeImageResultDto,
+  CertificateResult,
+  ChatListModelsResult,
+  ChatSendRequest,
+  CleanupCommandListResult,
+  CleanupOpenResult,
+  CleanupSelectAllResult,
+  CleanupSelection,
+  CleanupTab,
+  ClipboardImageResult,
+  ClipboardTextResult,
+  ColorPickerStateResult,
+  ComparisonResultDto,
+  CopyTextResult,
+  DataDeleteResult,
+  DataInsertManyResult,
+  DataInsertResult,
+  DataListResult,
+  DataUpdateResult,
+  DatabaseConnectionConfigDto,
+  DatabaseSyncConfigDto,
+  DbSyncAddTaskResult,
+  DbSyncBackupResult,
+  DbSyncDeleteTaskResult,
+  DbSyncParseResult,
+  DbSyncRestoreResult,
+  DbSyncSaveTaskResult,
+  DbSyncStartSyncResult,
+  DbSyncStopSyncResult,
+  DbSyncTaskListResult,
+  DbSyncTestConnectionResult,
+  EncodingInfo,
+  FileDetails,
+  FileDialogOptions,
+  FileEntry,
+  FileExistsResult,
+  FileListResult,
+  FilePickResult,
+  FileReadBase64Result,
+  FileReadResult,
+  FileWriteResult,
+  GifBeginResult,
+  HomeCardsResult,
+  HomePageStateResult,
+  HomeSetShortcutResult,
+  HomeShortcutDescription,
+  HomeToggleFavoriteResult,
+  RecorderStartOptions,
+  ScreenCutStateResult,
+  FFConverterProbeResult,
+  FFConverterFormatsResult,
+  FFConverterStartInput,
+  FFConverterStartResult,
+  FrontEnvDevStateResult,
+  FrontEnvDevIsAdminResult,
+  FrontEnvDevStartInput,
+  HotkeyListResult,
+  HostInfo,
+  InstalledApp,
+  KeystoreGenerateInput,
+  KeystoreGenerateResult,
+  KeytoolPathResult,
+  MqttClientStateResult,
+  MqttServerClientsResult,
+  NavigationResult,
+  MqttServerStateResult,
+  MouseKeyPlayResult,
+  MouseKeyRecordResult,
+  MouseKeyStateResult,
+  MouseKeyStopResult,
+  NetworkAdapterListResult,
+  NetworkApplyResult,
+  NetworkMode,
+  NewWindowResult,
+  OpenExternalResult,
+  OptimizeApplyResult,
+  OptimizeSettingsResult,
+  OptimizeSystemTool,
+  PingResult,
+  PickerOverlayResult,
+  PortManagerKillResult,
+  PortManagerListResult,
+  PortManagerRestartResult,
+  PortManagerStopResult,
+  PortProxyAddResult,
+  PortProxyDeleteResult,
+  PortProxyListResult,
+  PortProxyRunningIdsResult,
+  PortProxySaveResult,
+  PortProxyStartResult,
+  PortProxyStopResult,
+  ProcessInfo,
+  SerialConvertTextResult,
+  SaveAppSettingsResult,
+  SerialOptionsResult,
+  SerialStateResult,
+  ShareResult,
+  ShortcutKeyPress,
+  SinglePathPickResult,
+  SocketClientStateResult,
+  SocketServerClientsResult,
+  SocketServerStateResult,
+  SpecialFolderResult,
+  StartupItem,
+  SystemInfoResult,
+  TextReplaceParams,
+  TextReplaceResult,
+  TimeZoneListResult,
+  TimestampConvertResult,
+  WindowAction,
+  WindowActionResult,
+} from '@/types/host'
+import type { AdbApkPayload, AdbDevicePayload, AdbEnvCheckPayload, GifStatePayload, MusicSongPayload, MusicStatePayload, RecorderDevicesPayload, RecorderStartResult, RecorderStatePayload, TtsStatePayload, TtsVoicePayload } from '@/api/messages'
+import { invokeDomain, isDomainAvailable } from '@/api/bridge'
+
+/**
+ * 宿主能力客户端（按域分组，与 C# 侧一一对应，方案 §5.1）
+ * ----------------------------------------------------------------------------
+ * - 每个方法都返回**业务数据**（已拆解 BridgeResult），失败抛 `HostCallError`；
+ * - 链路不可用抛 `HostUnavailableError`；超时抛 `HostTimeoutError`；
+ * - 需要"原始字符串"或自定义错误策略时，改用 `@/api/bridge` 的 `callDomain`。
+ */
+export const hostApi = {
+  /** 宿主基础能力 */
+  shell: {
+    /** 连通性自检 */
+    async ping(message: string): Promise<PingResult> {
+      return invokeDomain<PingResult>('shell', 'Ping', [message])
+    },
+
+    /** 获取宿主与环境信息 */
+    async getHostInfo(): Promise<HostInfo> {
+      return invokeDomain<HostInfo>('shell', 'GetHostInfo')
+    },
+
+    /**
+     * 获取侧边导航树（分组 → 子项）。
+     *
+     * 菜单的「唯一权威」是宿主侧 `Models/NavItem.cs`（同时被全局热键与
+     * `LegacyPageRoutes` 对账消费），前端只渲染、不维护第二份。
+     * 新增页面因此只需改宿主一处。
+     */
+    async getNavigation(): Promise<NavigationResult> {
+      return invokeDomain<NavigationResult>('shell', 'GetNavigation')
+    },
+  },
+
+  /** 本地文件与原生文件对话框 */
+  file: {
+    async exists(path: string): Promise<FileExistsResult> {
+      return invokeDomain<FileExistsResult>('file', 'Exists', [path])
+    },
+
+    async readText(path: string): Promise<FileReadResult> {
+      return invokeDomain<FileReadResult>('file', 'ReadText', [path])
+    },
+
+    /**
+     * 读取文件并返回 Base64（供图片等二进制内容使用）。
+     *
+     * 与 `readText` 的区别：后者按文本解码，二进制内容会被损坏。
+     */
+    async readBase64(path: string): Promise<FileReadBase64Result> {
+      return invokeDomain<FileReadBase64Result>('file', 'ReadBase64', [path])
+    },
+
+    async writeText(path: string, content: string): Promise<FileWriteResult> {
+      return invokeDomain<FileWriteResult>('file', 'WriteText', [path, content])
+    },
+
+    /**
+     * 写入**二进制**文件（内容以 Base64 传入）。
+     *
+     * 与 `writeText` 配对：文本走 UTF-8 编码，二进制（ICO / 图片）必须走这条，
+     * 否则字节会被编码器改写。桥接参数只支持字符串，故二进制一律以 Base64 传递。
+     */
+    async writeBase64(path: string, base64: string): Promise<FileWriteResult> {
+      return invokeDomain<FileWriteResult>('file', 'WriteBase64', [path, base64])
+    },
+
+    async list(path: string): Promise<FileListResult> {
+      return invokeDomain<FileListResult>('file', 'List', [path])
+    },
+
+    async getInfo(path: string): Promise<FileEntry> {
+      return invokeDomain<FileEntry>('file', 'GetInfo', [path])
+    },
+
+    /** 取系统特殊目录绝对路径 */
+    async getSpecialFolder(name: string): Promise<SpecialFolderResult> {
+      return invokeDomain<SpecialFolderResult>('file', 'GetSpecialFolder', [name])
+    },
+
+    /**
+     * 弹出系统"打开文件"对话框。
+     *
+     * 注意：这是**模态**对话框，调用会阻塞到用户选择完毕，
+     * 因此宿主侧耗时可能远超默认 10s 超时 —— 若用于未来场景，请评估是否放宽超时。
+     */
+    async pickOpen(options: FileDialogOptions = {}): Promise<FilePickResult> {
+      return invokeDomain<FilePickResult>('file', 'PickOpen', [JSON.stringify(options)])
+    },
+
+    /** 弹出系统"选择文件夹"对话框 */
+    async pickFolder(options: FileDialogOptions = {}): Promise<SinglePathPickResult> {
+      return invokeDomain<SinglePathPickResult>('file', 'PickFolder', [JSON.stringify(options)])
+    },
+
+    /** 弹出系统"另存为"对话框 */
+    async pickSave(options: FileDialogOptions = {}): Promise<SinglePathPickResult> {
+      return invokeDomain<SinglePathPickResult>('file', 'PickSave', [JSON.stringify(options)])
+    },
+
+    /** 取系统可用编码列表（供"更改编码"下拉） */
+    async getEncodings(): Promise<EncodingInfo[]> {
+      return invokeDomain<EncodingInfo[]>('file', 'GetEncodings')
+    },
+
+    /** 批量文本查找/替换/还原备份（一次调用完成，避免文件 IO 往返；大目录耗时较长，放宽超时） */
+    async textReplace(params: TextReplaceParams): Promise<TextReplaceResult> {
+      return invokeDomain<TextReplaceResult>('file', 'TextReplace', [JSON.stringify(params)], 300_000)
+    },
+
+    /** 启动批量替换（异步，进度/完成经消息通道回推），返回任务 ID */
+    async textReplaceStart(params: TextReplaceParams): Promise<{ taskId: string }> {
+      return invokeDomain<{ taskId: string }>('file', 'TextReplaceStart', [JSON.stringify(params)])
+    },
+
+    /** 取消进行中的批量替换任务 */
+    async textReplaceCancel(taskId: string): Promise<{ canceled: boolean }> {
+      return invokeDomain<{ canceled: boolean }>('file', 'TextReplaceCancel', [taskId])
+    },
+
+    /** 解码证书字符串（Base64/PEM/PFX），返回详情 */
+    async decodeCertificate(data: string, password: string): Promise<CertificateResult> {
+      return invokeDomain<CertificateResult>('file', 'DecodeCertificate', [data, password])
+    },
+
+    /** 读取证书文件并解码 */
+    async parseCertificateFile(path: string): Promise<CertificateResult> {
+      return invokeDomain<CertificateResult>('file', 'ParseCertificateFile', [path])
+    },
+  },
+
+  /** 进程级 / 系统级能力（Vue 无法自行完成） */
+  native: {
+    /** 用系统默认浏览器打开外部链接（仅限 http/https） */
+    async openExternal(url: string): Promise<OpenExternalResult> {
+      return invokeDomain<OpenExternalResult>('native', 'OpenExternal', [url])
+    },
+
+    /** 用系统默认程序打开本地文件或目录 */
+    async openPath(path: string): Promise<{ path: string }> {
+      return invokeDomain<{ path: string }>('native', 'OpenPath', [path])
+    },
+
+    /** 在资源管理器中选中并显示指定文件（打开所在目录并高亮，不打开文件本身） */
+    async revealInExplorer(path: string): Promise<{ revealed: boolean }> {
+      return invokeDomain<{ revealed: boolean }>('native', 'RevealInExplorer', [path])
+    },
+
+    /** 执行 ping 测试（输出经消息通道回推），返回 taskId */
+    async ping(host: string, packetSize: number, timeout: number, tryTimes: number): Promise<{ taskId: string }> {
+      return invokeDomain<{ taskId: string }>('native', 'Ping', [host, String(packetSize), String(timeout), String(tryTimes)])
+    },
+
+    /** 以 Shell 方式启动外部程序（系统工具快捷启动） */
+    async shellRun(filename: string, args = '', workingDirectory = ''): Promise<{ launched: boolean }> {
+      return invokeDomain<{ launched: boolean }>('native', 'ShellRun', [filename, args, workingDirectory])
+    },
+
+    /** 列出启动项 */
+    async listStartupItems(): Promise<StartupItem[]> {
+      return invokeDomain<StartupItem[]>('native', 'ListStartupItems')
+    },
+
+    /** 添加启动项 */
+    async addStartupItem(name: string, command: string, allUsers: boolean): Promise<{ added: boolean }> {
+      return invokeDomain<{ added: boolean }>('native', 'AddStartupItem', [name, command, String(allUsers)])
+    },
+
+    /** 删除启动项 */
+    async deleteStartupItem(name: string, allUsers: boolean): Promise<{ deleted: boolean }> {
+      return invokeDomain<{ deleted: boolean }>('native', 'DeleteStartupItem', [name, String(allUsers)])
+    },
+
+    /** 启用/禁用启动项 */
+    async setStartupEnabled(name: string, allUsers: boolean, enabled: boolean): Promise<{ updated: boolean }> {
+      return invokeDomain<{ updated: boolean }>('native', 'SetStartupEnabled', [name, String(allUsers), String(enabled)])
+    },
+
+    /**
+     * 修改启动项（删旧值 + 写新值 + 沿用原启用状态）。
+     * 旧值可能位于 Policies\Explorer\Run 或 WOW6432Node 下，故须传出原注册表路径。
+     */
+    async modifyStartupItem(input: {
+      oldName: string
+      oldAllUsers: boolean
+      oldRegistryPath: string
+      enabled: boolean
+      newName: string
+      newPath: string
+      newArguments: string
+      newAllUsers: boolean
+    }): Promise<{ modified: boolean }> {
+      return invokeDomain<{ modified: boolean }>('native', 'ModifyStartupItem', [
+        input.oldName,
+        String(input.oldAllUsers),
+        input.oldRegistryPath,
+        String(input.enabled),
+        input.newName,
+        input.newPath,
+        input.newArguments,
+        String(input.newAllUsers),
+      ])
+    },
+
+    /**
+     * 打开注册表并定位到指定键（写 regedit 的 LastKey 后启动 regedit）。
+     * @param address 完整地址，如 `HKEY_CURRENT_USER\Software\...\Run`；也接受 HKCU/HKLM 缩写。
+     */
+    async openRegistryLocation(address: string): Promise<{ opened: boolean }> {
+      return invokeDomain<{ opened: boolean }>('native', 'OpenRegistryLocation', [address])
+    },
+
+    /** 打开文件的系统「属性」对话框（Shell.Application 的 Properties 动词，失败降级 explorer /select） */
+    async showFileProperties(path: string): Promise<{ opened: boolean; fallback?: boolean }> {
+      return invokeDomain<{ opened: boolean; fallback?: boolean }>('native', 'ShowFileProperties', [path])
+    },
+
+    /** 读取文件的详细信息（版本/厂商/时间戳等） */
+    async getFileDetails(path: string): Promise<FileDetails> {
+      return invokeDomain<FileDetails>('native', 'GetFileDetails', [path])
+    },
+
+    /** 异步扫描注册表（结果经消息通道回推），返回 taskId */
+    async scanRegistryStart(keyword: string, roots: string[]): Promise<{ taskId: string }> {
+      return invokeDomain<{ taskId: string }>('native', 'ScanRegistryStart', [keyword, JSON.stringify(roots)])
+    },
+
+    /** 删除注册表值 */
+    async deleteRegistryValue(address: string, valueName: string): Promise<{ deleted: boolean }> {
+      return invokeDomain<{ deleted: boolean }>('native', 'DeleteRegistryValue', [address, valueName])
+    },
+
+    /** 列出系统进程 */
+    async listProcesses(): Promise<ProcessInfo[]> {
+      return invokeDomain<ProcessInfo[]>('native', 'ListProcesses')
+    },
+
+    /** 结束进程 */
+    async killProcess(pid: number): Promise<{ killed: boolean }> {
+      return invokeDomain<{ killed: boolean }>('native', 'KillProcess', [String(pid)])
+    },
+
+    /** 用 cmdkey 保存凭据 + mstsc 连接远程桌面 */
+    async connectRdp(host: string, username: string, password: string): Promise<{ connected: boolean }> {
+      return invokeDomain<{ connected: boolean }>('native', 'ConnectRdp', [host, username, password])
+    },
+
+    /** 列出已安装软件 */
+    async listInstalledApps(): Promise<InstalledApp[]> {
+      return invokeDomain<InstalledApp[]>('native', 'ListInstalledApps')
+    },
+
+    /** 启动卸载程序 */
+    async uninstallApp(uninstallString: string): Promise<{ launched: boolean }> {
+      return invokeDomain<{ launched: boolean }>('native', 'UninstallApp', [uninstallString])
+    },
+
+    /** 列出系统时区 */
+    async listTimeZones(): Promise<TimeZoneListResult> {
+      return invokeDomain<TimeZoneListResult>('native', 'ListTimeZones')
+    },
+
+    /** 时间戳 ↔ 日期时间转换 */
+    async convertTimestamp(input: {
+      timestamp: number
+      timezoneId: string
+      changeField?: string
+      changeValue?: number
+    }): Promise<TimestampConvertResult> {
+      return invokeDomain<TimestampConvertResult>('native', 'ConvertTimestamp', [JSON.stringify(input)])
+    },
+
+    /** 列出可用驱动器 */
+    async listDrives(): Promise<string[]> {
+      return invokeDomain<string[]>('native', 'ListDrives')
+    },
+
+    /** 异步递归搜索文件/目录名（结果经消息通道回推），返回 taskId */
+    async searchFilesStart(pattern: string, paths: string[], filterDirs: string[], isExact: boolean): Promise<{ taskId: string }> {
+      return invokeDomain<{ taskId: string }>('native', 'SearchFilesStart', [pattern, JSON.stringify(paths), JSON.stringify(filterDirs), String(isExact)])
+    },
+
+    /** 取消文件搜索 */
+    async searchFilesCancel(taskId: string): Promise<{ canceled: boolean }> {
+      return invokeDomain<{ canceled: boolean }>('native', 'SearchFilesCancel', [taskId])
+    },
+
+    /** 写入系统剪贴板 */
+    async copyText(text: string): Promise<CopyTextResult> {
+      return invokeDomain<CopyTextResult>('native', 'CopyText', [text])
+    },
+
+    /** 读取系统剪贴板文本 */
+    async readClipboardText(): Promise<ClipboardTextResult> {
+      return invokeDomain<ClipboardTextResult>('native', 'ReadClipboardText')
+    },
+
+    /** 读取系统剪贴板图片（Base64 PNG） */
+    async readClipboardImage(): Promise<ClipboardImageResult> {
+      return invokeDomain<ClipboardImageResult>('native', 'ReadClipboardImage')
+    },
+
+    /** 把 Base64 图片写入系统剪贴板 */
+    async writeClipboardImage(base64: string): Promise<{ written: boolean }> {
+      return invokeDomain<{ written: boolean }>('native', 'WriteClipboardImage', [base64])
+    },
+
+    /**
+     * 开始屏幕取色（§6.52）。
+     *
+     * 宿主会装上全局鼠标钩子、把光标换成吸管、并浮出放大镜与取色面板；
+     * 过程中的颜色变化经 `colorpicker.color` 回推、左键点选后经 `colorpicker.done` 回推。
+     * 失败（装不上钩子）时宿主回 `ok:false`，调用方提示即可。
+     */
+    async startColorPicker(): Promise<ColorPickerStateResult> {
+      return invokeDomain<ColorPickerStateResult>('native', 'StartColorPicker')
+    },
+
+    /** 取消进行中的取色（离开页面 / 隐藏到托盘）。幂等，无会话时也回 `ok:true` */
+    async cancelColorPicker(): Promise<ColorPickerStateResult> {
+      return invokeDomain<ColorPickerStateResult>('native', 'CancelColorPicker')
+    },
+
+    /**
+     * 回填取色浮窗的文案。
+     *
+     * 浮窗是宿主原生窗口（必须盖在别的程序之上，所以不能是 Vue 页），
+     * 但**文本内容由前端算** —— 格式化与颜色命名是纯逻辑，按搬运判据归前端，
+     * 宿主只负责把接到的字符串画出来。
+     */
+    async updatePickerOverlay(hex: string, name: string): Promise<PickerOverlayResult> {
+      return invokeDomain<PickerOverlayResult>('native', 'UpdatePickerOverlay', [hex, name])
+    },
+
+    /** 查找 keytool.exe 路径 */
+    async findKeytoolPath(): Promise<KeytoolPathResult> {
+      return invokeDomain<KeytoolPathResult>('native', 'FindKeytoolPath')
+    },
+
+    /** 用 keytool 生成 Android keystore */
+    async generateKeystore(input: KeystoreGenerateInput): Promise<KeystoreGenerateResult> {
+      return invokeDomain<KeystoreGenerateResult>('native', 'GenerateKeystore', [JSON.stringify(input)])
+    },
+
+    /** 控制宿主窗口 */
+    async windowAction(action: WindowAction): Promise<WindowActionResult> {
+      return invokeDomain<WindowActionResult>('native', 'WindowAction', [action])
+    },
+
+    /**
+     * 开始键鼠录制（MouseKeyPage）。
+     *
+     * 宿主装上 `WH_MOUSE_LL` / `WH_KEYBOARD_LL` 两个全局低层钩子；用户操作的是
+     * **别的窗口**（主窗口已隐藏），页面收不到任何消息 —— 所以录制与回放都只能由宿主做。
+     * 装不上钩子时回 `ok:false`，调用方提示即可。
+     *
+     * @param recordKeyboard 是否录键盘。
+     * @param recordMouse 是否录鼠标。
+     * @param hideWindow 是否把宿主窗口最小化（旧版"隐藏当前窗口"复选框）。
+     */
+    async startMouseKeyRecord(
+      recordKeyboard: boolean,
+      recordMouse: boolean,
+      hideWindow: boolean,
+    ): Promise<MouseKeyRecordResult> {
+      return invokeDomain<MouseKeyRecordResult>('native', 'StartMouseKeyRecord', [
+        String(recordKeyboard),
+        String(recordMouse),
+        String(hideWindow),
+      ])
+    },
+
+    /**
+     * 停止录制并取回累积的脚本。
+     *
+     * @param restoreWindow 是否把窗口从最小化恢复（与开始时的 `hideWindow` 配对）。
+     */
+    async stopMouseKeyRecord(restoreWindow = true): Promise<MouseKeyStopResult> {
+      return invokeDomain<MouseKeyStopResult>('native', 'StopMouseKeyRecord', [String(restoreWindow)])
+    },
+
+    /**
+     * 回放脚本（立即返回；进度与终态经 `mousekey.progress` / `mousekey.done` 回推）。
+     *
+     * 回放体在宿主**后台线程**上跑 —— 里面的节流是同步等待，放 UI 线程会冻结界面。
+     */
+    async playMouseKeyScript(
+      script: string,
+      count: number,
+      startSeconds: number,
+    ): Promise<MouseKeyPlayResult> {
+      return invokeDomain<MouseKeyPlayResult>('native', 'PlayMouseKeyScript', [
+        script,
+        String(count),
+        String(startSeconds),
+      ])
+    },
+
+    /** 取消正在进行的回放。幂等；取消**不会**回 `mousekey.done`。 */
+    async cancelMouseKeyPlayback(): Promise<{ canceled: boolean }> {
+      return invokeDomain<{ canceled: boolean }>('native', 'CancelMouseKeyPlayback')
+    },
+
+    /**
+     * 取键鼠会话快照（录制中 / 回放中）。
+     *
+     * 页面切走再回来时组件是**重建**的，而会话是应用级单例 —— 不查一次的话，
+     * 界面会显示"空闲"而实际上录制/回放仍在跑。
+     */
+    async mouseKeyState(): Promise<MouseKeyStateResult> {
+      return invokeDomain<MouseKeyStateResult>('native', 'MouseKeyState')
+    },
+
+    /** 页面卸载兜底：停录制、取消回放、恢复窗口。 */
+    async mouseKeyReset(): Promise<{ recording: boolean }> {
+      return invokeDomain<{ recording: boolean }>('native', 'MouseKeyReset')
+    },
+
+    /**
+     * 读取应用设置（设置页）。
+     *
+     * 一次往返给齐：配置文件路径与是否存在、**可写段**整树、**敏感段**脱敏快照、数据库状态。
+     *
+     * 🔴 敏感段只有掩码没有原值 —— `Database:ConnectionString` 与 `AiApiKeys:*` 是明文
+     * 口令/密钥，宿主在桥接层就截断了，不可能进渲染进程。
+     */
+    async getAppSettings(): Promise<AppSettingsResult> {
+      return invokeDomain<AppSettingsResult>('native', 'GetAppSettings')
+    },
+
+    /**
+     * 合并保存应用设置。
+     *
+     * @param patch 形如 `{ App: {...}, Features: {...} }`。段值为 `null` 表示删除该段。
+     *              非白名单键会被宿主忽略；**任何敏感段键会让整次保存被拒**（而不是悄悄跳过），
+     *              这样"前端写错了段名"在开发期就暴露。
+     */
+    async saveAppSettings(patch: Record<string, unknown>): Promise<SaveAppSettingsResult> {
+      return invokeDomain<SaveAppSettingsResult>('native', 'SaveAppSettings', [JSON.stringify(patch)])
+    },
+
+    /** 在资源管理器中定位配置文件（敏感段要手工编辑，界面给一条最省事的路径）。 */
+    async openAppSettingsFile(): Promise<{ revealed: boolean }> {
+      return invokeDomain<{ revealed: boolean }>('native', 'OpenAppSettingsFile')
+    },
+
+    /** 取已注册的全局热键（只读） */
+    async getHotkeys(): Promise<HotkeyListResult> {
+      return invokeDomain<HotkeyListResult>('native', 'GetHotkeys')
+    },
+
+    /** 打开一个新窗口（多窗口），可指定初始路由 */
+    async newWindow(route?: string): Promise<NewWindowResult> {
+      return invokeDomain<NewWindowResult>('native', 'NewWindow', [
+        JSON.stringify({ route }),
+      ])
+    },
+  },
+
+  /**
+   * 垃圾清理（JunkCleaner）。
+   *
+   * 扫描/清理都是"立即返回 taskId + 消息回推"模式：
+   * 扫描结果按类别经 `junkcleaner.item` 回推，进度经 `junkcleaner.progress`，
+   * 结束经 `junkcleaner.done` —— 因为一次扫描动辄数十秒，不能阻塞调用。
+   */
+  cleanup: {
+    /** 取指定页签的清理类别清单（会重置宿主侧会话，应在页面挂载时调用一次） */
+    async listCommands(tab: CleanupTab): Promise<CleanupCommandListResult> {
+      return invokeDomain<CleanupCommandListResult>('native', 'CleanupListCommands', [tab])
+    },
+
+    /** 全选/反选：按"是否已全选"切换，返回切换后的勾选下标 */
+    async toggleSelectAll(tab: CleanupTab, selected: number[]): Promise<CleanupSelectAllResult> {
+      return invokeDomain<CleanupSelectAllResult>('native', 'CleanupToggleSelectAll', [
+        tab,
+        JSON.stringify(selected),
+      ])
+    },
+
+    /** 开始扫描（勾选类别下标） */
+    async scanStart(tab: CleanupTab, selected: number[]): Promise<{ taskId: string }> {
+      return invokeDomain<{ taskId: string }>('native', 'CleanupScanStart', [
+        tab,
+        JSON.stringify(selected),
+      ])
+    },
+
+    /** 开始清理（各类别及其勾选的明细下标） */
+    async cleanStart(tab: CleanupTab, selections: CleanupSelection[]): Promise<{ taskId: string }> {
+      return invokeDomain<{ taskId: string }>('native', 'CleanupCleanStart', [
+        tab,
+        JSON.stringify(selections),
+      ])
+    },
+
+    /** 取消当前扫描/清理任务 */
+    async cancel(taskId: string): Promise<{ canceled: boolean }> {
+      return invokeDomain<{ canceled: boolean }>('native', 'CleanupCancel', [taskId])
+    },
+
+    /** 打开扫描项位置 */
+    async openLocation(itemType: string, path: string): Promise<CleanupOpenResult> {
+      return invokeDomain<CleanupOpenResult>('native', 'CleanupOpenLocation', [itemType, path])
+    },
+  },
+
+  /**
+   * 系统优化（WinsOptimizer）。
+   *
+   * 设置项一律**即时读注册表、即时写注册表**，不保留宿主侧会话状态 ——
+   * 前端只持有渲染副本，写入后按需整体重读（`readSettings`）以保证界面与注册表一致。
+   */
+  optimize: {
+    /** 读取全部设置项 + 环境信息（Win11 判定、计算机名） */
+    async readSettings(): Promise<OptimizeSettingsResult> {
+      return invokeDomain<OptimizeSettingsResult>('native', 'OptimizeReadSettings')
+    },
+
+    /** 写入一个设置项（布尔以 `'true'`/`'false'` 传递，整数以十进制字符串传递） */
+    async applySetting(tag: string, boolValue: boolean, intValue = 0): Promise<OptimizeApplyResult> {
+      return invokeDomain<OptimizeApplyResult>('native', 'OptimizeApplySetting', [
+        tag,
+        boolValue ? 'true' : 'false',
+        String(intValue),
+      ])
+    },
+
+    /** 重启 Windows 资源管理器 */
+    async restartExplorer(): Promise<{ success: boolean }> {
+      return invokeDomain<{ success: boolean }>('native', 'OptimizeRestartExplorer')
+    },
+
+    /** 立即重启计算机 */
+    async restartComputer(): Promise<{ success: boolean }> {
+      return invokeDomain<{ success: boolean }>('native', 'OptimizeRestartComputer')
+    },
+
+    /** 打开设备管理器 / 服务 / 控制面板 */
+    async openSystemTool(target: OptimizeSystemTool): Promise<{ success: boolean }> {
+      return invokeDomain<{ success: boolean }>('native', 'OptimizeOpenSystemTool', [target])
+    },
+
+    /** 清理系统垃圾文件 */
+    async cleanSystemJunk(): Promise<{ success: boolean }> {
+      return invokeDomain<{ success: boolean }>('native', 'OptimizeCleanSystemJunk')
+    },
+
+    /** 读取当前计算机名 */
+    async getComputerName(): Promise<{ name: string }> {
+      return invokeDomain<{ name: string }>('native', 'OptimizeGetComputerName')
+    },
+
+    /** 修改计算机名（需重启生效） */
+    async setComputerName(name: string): Promise<{ success: boolean }> {
+      return invokeDomain<{ success: boolean }>('native', 'OptimizeSetComputerName', [name])
+    },
+
+    /** 读取系统信息（处理器/内存/显卡/系统/硬盘/网卡） */
+    async getSystemInfo(): Promise<SystemInfoResult> {
+      return invokeDomain<SystemInfoResult>('native', 'OptimizeGetSystemInfo')
+    },
+
+    /** 设置文件夹共享（net share） */
+    async setFolderSharing(folderPath: string): Promise<ShareResult> {
+      return invokeDomain<ShareResult>('native', 'OptimizeSetFolderSharing', [folderPath])
+    },
+
+    /** 取消文件夹共享 */
+    async cancelFolderSharing(folderPath: string): Promise<ShareResult> {
+      return invokeDomain<ShareResult>('native', 'OptimizeCancelFolderSharing', [folderPath])
+    },
+
+    /** 枚举全部网络适配器 */
+    async listNetworkAdapters(): Promise<NetworkAdapterListResult> {
+      return invokeDomain<NetworkAdapterListResult>('native', 'OptimizeListNetworkAdapters')
+    },
+
+    /** 应用网络配置（`static` 自定义 IP / `dhcp` 自动获取） */
+    async applyNetwork(
+      adapterName: string,
+      mode: NetworkMode,
+      ip = '',
+      mask = '',
+      gateway = '',
+      dns = '',
+    ): Promise<NetworkApplyResult> {
+      return invokeDomain<NetworkApplyResult>('native', 'OptimizeApplyNetwork', [
+        adapterName,
+        mode,
+        ip,
+        mask,
+        gateway,
+        dns,
+      ])
+    },
+  },
+
+  /**
+   * TCP Socket 调试（Socket 调试页）。
+   *
+   * 服务端与客户端都在宿主进程内（浏览器无法开监听端口/建裸 TCP 连接），
+   * 前端只持有开关状态与日志副本；日志经 `socket.log` 实时回推，
+   * 服务端客户端列表经 `socket.server.clients` 回推、客户端状态经 `socket.client.state` 回推。
+   *
+   * `compatEchoTerminator` / `compatQuotedSend` 两个开关用于**复现旧版缺陷**做对照，
+   * 默认关闭（即默认走修正后的行为）。
+   */
+  socket: {
+    /** 开启监听 */
+    async startServer(
+      ip: string,
+      port: string,
+      compatEchoTerminator = false,
+    ): Promise<SocketServerStateResult> {
+      return invokeDomain<SocketServerStateResult>('native', 'SocketServerStart', [
+        ip,
+        port,
+        compatEchoTerminator ? 'false' : 'true',
+      ])
+    },
+
+    /** 停止监听 */
+    async stopServer(): Promise<SocketServerStateResult> {
+      return invokeDomain<SocketServerStateResult>('native', 'SocketServerStop')
+    },
+
+    /** 取监听状态 */
+    async serverState(): Promise<SocketServerStateResult> {
+      return invokeDomain<SocketServerStateResult>('native', 'SocketServerState')
+    },
+
+    /** 取已连接客户端列表 */
+    async serverClients(): Promise<SocketServerClientsResult> {
+      return invokeDomain<SocketServerClientsResult>('native', 'SocketServerClients')
+    },
+
+    /** 广播文本给全部客户端 */
+    async sendServer(message: string): Promise<{ sent: boolean }> {
+      return invokeDomain<{ sent: boolean }>('native', 'SocketServerSend', [message])
+    },
+
+    /** 客户端开始连接（异步） */
+    async startClient(
+      ip: string,
+      port: string,
+      heartbeat: string,
+      compatQuotedSend = false,
+    ): Promise<SocketClientStateResult> {
+      return invokeDomain<SocketClientStateResult>('native', 'SocketClientStart', [
+        ip,
+        port,
+        heartbeat,
+        compatQuotedSend ? 'true' : 'false',
+      ])
+    },
+
+    /** 客户端断开 */
+    async stopClient(): Promise<SocketClientStateResult> {
+      return invokeDomain<SocketClientStateResult>('native', 'SocketClientStop')
+    },
+
+    /** 取客户端状态 */
+    async clientState(): Promise<SocketClientStateResult> {
+      return invokeDomain<SocketClientStateResult>('native', 'SocketClientState')
+    },
+
+    /** 客户端发送文本（`compatQuotedSend` 复现旧版加 JSON 引号怪癖） */
+    async sendClient(message: string, compatQuotedSend = false): Promise<{ sent: boolean }> {
+      return invokeDomain<{ sent: boolean }>('native', 'SocketClientSend', [
+        message,
+        compatQuotedSend ? 'true' : 'false',
+      ])
+    },
+
+    /** 更新心跳内容（不重连） */
+    async setHeartbeat(heartbeat: string): Promise<{ updated: boolean }> {
+      return invokeDomain<{ updated: boolean }>('native', 'SocketClientSetHeartbeat', [heartbeat])
+    },
+
+    /** 释放会话（页面卸载） */
+    async reset(): Promise<{ reset: boolean }> {
+      return invokeDomain<{ reset: boolean }>('native', 'SocketReset')
+    },
+  },
+
+  /**
+   * MQTT 调试（MQTT 测试页）。
+   *
+   * broker 与客户端都在宿主进程内（复用已搬运的 `MQTTHelper`）。
+   * 结果一律经 `mqtt.log` 回推 —— 旧实现的日志回调是唯一出口，
+   * 故 subscribe / unsubscribe / reconnect 等方法**只保证"已发出"**，成败看日志。
+   */
+  mqtt: {
+    /** 启动内置 broker */
+    async startServer(
+      ip: string,
+      port: string,
+      persistentSessions = true,
+    ): Promise<MqttServerStateResult> {
+      return invokeDomain<MqttServerStateResult>('native', 'MqttServerStart', [
+        ip,
+        port,
+        persistentSessions ? 'true' : 'false',
+      ])
+    },
+
+    /** 停止 broker */
+    async stopServer(): Promise<MqttServerStateResult> {
+      return invokeDomain<MqttServerStateResult>('native', 'MqttServerStop')
+    },
+
+    /** 取 broker 状态 */
+    async serverState(): Promise<MqttServerStateResult> {
+      return invokeDomain<MqttServerStateResult>('native', 'MqttServerState')
+    },
+
+    /** 取 broker 已连接客户端 */
+    async serverClients(): Promise<MqttServerClientsResult> {
+      return invokeDomain<MqttServerClientsResult>('native', 'MqttServerClients')
+    },
+
+    /** 启动客户端（`validate` 打开时才校验用户名/密码） */
+    async startClient(
+      ip: string,
+      port: string,
+      userName: string,
+      password: string,
+      validate = false,
+    ): Promise<MqttClientStateResult> {
+      return invokeDomain<MqttClientStateResult>('native', 'MqttClientStart', [
+        ip,
+        port,
+        userName,
+        password,
+        validate ? 'true' : 'false',
+      ])
+    },
+
+    /** 断开客户端 */
+    async stopClient(): Promise<MqttClientStateResult> {
+      return invokeDomain<MqttClientStateResult>('native', 'MqttClientStop')
+    },
+
+    /** 取客户端状态 */
+    async clientState(): Promise<MqttClientStateResult> {
+      return invokeDomain<MqttClientStateResult>('native', 'MqttClientState')
+    },
+
+    /** 重连（成败看日志） */
+    async reconnect(): Promise<MqttClientStateResult> {
+      return invokeDomain<MqttClientStateResult>('native', 'MqttClientReconnect')
+    },
+
+    /** 订阅主题（成败看日志） */
+    async subscribe(topic: string): Promise<{ topic: string }> {
+      return invokeDomain<{ topic: string }>('native', 'MqttClientSubscribe', [topic])
+    },
+
+    /** 退订主题（成败看日志） */
+    async unsubscribe(topic: string): Promise<{ topic: string }> {
+      return invokeDomain<{ topic: string }>('native', 'MqttClientUnsubscribe', [topic])
+    },
+
+    /** 发布消息 */
+    async publish(topic: string, message: string, retained: boolean): Promise<{ published: boolean }> {
+      return invokeDomain<{ published: boolean }>('native', 'MqttClientPublish', [
+        topic,
+        message,
+        retained ? 'true' : 'false',
+      ])
+    },
+
+    /** 释放会话（页面卸载） */
+    async reset(): Promise<{ reset: boolean }> {
+      return invokeDomain<{ reset: boolean }>('native', 'MqttReset')
+    },
+  },
+
+  /**
+   * 串口调试。
+   *
+   * 失败时宿主已把提示拼成 `{标题}：{正文}`（复刻旧版 `Notification.Error` 两段式文案），
+   * 页面直接展示 `HostCallError.message` 即可，**不要再加前缀**。
+   */
+  serial: {
+    /** 取当前状态（页面挂载时对齐） */
+    async getState(): Promise<SerialStateResult> {
+      return invokeDomain<SerialStateResult>('native', 'SerialGetState')
+    },
+
+    /** 取下拉候选（宿主给出，保证与解析分支同源） */
+    async getOptions(): Promise<SerialOptionsResult> {
+      return invokeDomain<SerialOptionsResult>('native', 'SerialOptions')
+    },
+
+    /** 打开串口 */
+    async open(
+      portName: string,
+      baudRate: string,
+      parity: string,
+      dataBits: string,
+      stopBits: string,
+    ): Promise<{ ok: boolean }> {
+      return invokeDomain<{ ok: boolean }>('native', 'SerialOpen', [
+        portName,
+        baudRate,
+        parity,
+        dataBits,
+        stopBits,
+      ])
+    },
+
+    /** 关闭串口 */
+    async close(): Promise<{ ok: boolean }> {
+      return invokeDomain<{ ok: boolean }>('native', 'SerialClose')
+    },
+
+    /** 发送发送区内容；`txHex` 为真时按十六进制解析 */
+    async send(text: string, txHex: boolean): Promise<{ ok: boolean }> {
+      return invokeDomain<{ ok: boolean }>('native', 'SerialSend', [text, txHex ? 'true' : 'false'])
+    },
+
+    /** 发送文件内容 */
+    async sendFile(filePath: string): Promise<{ ok: boolean }> {
+      return invokeDomain<{ ok: boolean }>('native', 'SerialSendFile', [filePath])
+    },
+
+    /** 保存接收区内容 */
+    async saveRx(filePath: string): Promise<{ ok: boolean }> {
+      return invokeDomain<{ ok: boolean }>('native', 'SerialSaveRx', [filePath])
+    },
+
+    /** 切换十六进制显示（会对已有显示文本就地重编码） */
+    async setRxHex(on: boolean): Promise<{ ok: boolean }> {
+      return invokeDomain<{ ok: boolean }>('native', 'SerialSetRxHex', [on ? 'true' : 'false'])
+    },
+
+    /** 切换是否显示接收时间 */
+    async setRxShowTime(on: boolean): Promise<{ ok: boolean }> {
+      return invokeDomain<{ ok: boolean }>('native', 'SerialSetRxShowTime', [on ? 'true' : 'false'])
+    },
+
+    /** 暂停 / 恢复显示 */
+    async setPaused(on: boolean): Promise<{ ok: boolean }> {
+      return invokeDomain<{ ok: boolean }>('native', 'SerialSetPaused', [on ? 'true' : 'false'])
+    },
+
+    /** 文本 ↔ 十六进制互转（发送框切换时使用） */
+    async convertText(text: string, toHex: boolean): Promise<SerialConvertTextResult> {
+      return invokeDomain<SerialConvertTextResult>('native', 'SerialConvertText', [
+        text,
+        toHex ? 'true' : 'false',
+      ])
+    },
+
+    /** 清空接收区 */
+    async clearRx(): Promise<{ ok: boolean }> {
+      return invokeDomain<{ ok: boolean }>('native', 'SerialClearRx')
+    },
+
+    /** 清空收发计数 */
+    async clearCounters(): Promise<{ ok: boolean }> {
+      return invokeDomain<{ ok: boolean }>('native', 'SerialClearCounters')
+    },
+
+    /** 释放会话（页面卸载） */
+    async reset(): Promise<{ reset: boolean }> {
+      return invokeDomain<{ reset: boolean }>('native', 'SerialReset')
+    },
+  },
+
+  /**
+   * 数据库同步。
+   *
+   * 任务清单落宿主侧 SQLite（旧版也是落库，非 localStorage），
+   * 因此增删改查都要经宿主；页面自身只持有返回的配置副本。
+   *
+   * 提示文案由页面拼（宿主只回事实 / 错误码），例如连接测试的
+   * `{ ok, timedOut, timeoutSeconds }` 对应旧版三条不同话术。
+   */
+  dbSync: {
+    /** 取全部同步任务（按创建时间升序；连接配置已由宿主解密） */
+    async listTasks(): Promise<DbSyncTaskListResult> {
+      return invokeDomain<DbSyncTaskListResult>('native', 'DbSyncListTasks')
+    },
+
+    /** 新建默认任务并落库（默认值复刻旧版"添加任务"） */
+    async addTask(): Promise<DbSyncAddTaskResult> {
+      return invokeDomain<DbSyncAddTaskResult>('native', 'DbSyncAddTask')
+    },
+
+    /** 保存任务（有主键则更新，否则插入并回填主键） */
+    async saveTask(config: DatabaseSyncConfigDto): Promise<DbSyncSaveTaskResult> {
+      return invokeDomain<DbSyncSaveTaskResult>('native', 'DbSyncSaveTask', [
+        JSON.stringify(config),
+      ])
+    },
+
+    /** 按主键删除任务 */
+    async deleteTask(taskId: number): Promise<DbSyncDeleteTaskResult> {
+      return invokeDomain<DbSyncDeleteTaskResult>('native', 'DbSyncDeleteTask', [String(taskId)])
+    },
+
+    /** 测试数据库连接（宿主内部限时，超时不算失败而是回 `timedOut:true`） */
+    async testConnection(config: DatabaseConnectionConfigDto): Promise<DbSyncTestConnectionResult> {
+      return invokeDomain<DbSyncTestConnectionResult>('native', 'DbSyncTestConnection', [
+        JSON.stringify(config),
+      ])
+    },
+
+    /** 解析连接字符串并自动识别数据库类型 */
+    async parseConnectionString(connectionString: string): Promise<DbSyncParseResult> {
+      return invokeDomain<DbSyncParseResult>('native', 'DbSyncParseConnectionString', [
+        connectionString,
+      ])
+    },
+
+    /** 备份数据库到指定目录 */
+    async backup(config: DatabaseConnectionConfigDto, targetDirectory: string): Promise<DbSyncBackupResult> {
+      return invokeDomain<DbSyncBackupResult>('native', 'DbSyncBackup', [
+        JSON.stringify(config),
+        targetDirectory,
+      ])
+    },
+
+    /** 从备份文件还原数据库 */
+    async restore(config: DatabaseConnectionConfigDto, backupFilePath: string): Promise<DbSyncRestoreResult> {
+      return invokeDomain<DbSyncRestoreResult>('native', 'DbSyncRestore', [
+        JSON.stringify(config),
+        backupFilePath,
+      ])
+    },
+
+    /** 对比源/目标库差异（含逐表逐列明细） */
+    async compare(source: DatabaseConnectionConfigDto, target: DatabaseConnectionConfigDto): Promise<ComparisonResultDto> {
+      return invokeDomain<ComparisonResultDto>('native', 'DbSyncCompare', [
+        JSON.stringify(source),
+        JSON.stringify(target),
+      ])
+    },
+
+    /** 启动同步；返回宿主分配的任务 ID（进度/完成经 `dbsync.*` 回推） */
+    async startSync(config: DatabaseSyncConfigDto): Promise<DbSyncStartSyncResult> {
+      return invokeDomain<DbSyncStartSyncResult>('native', 'DbSyncStartSync', [
+        JSON.stringify(config),
+      ])
+    },
+
+    /** 停止定时同步 */
+    async stopSync(taskId: number): Promise<DbSyncStopSyncResult> {
+      return invokeDomain<DbSyncStopSyncResult>('native', 'DbSyncStopSync', [String(taskId)])
+    },
+
+    /** 释放会话（页面卸载） */
+    async reset(): Promise<{ reset: boolean }> {
+      return invokeDomain<{ reset: boolean }>('native', 'DbSyncReset')
+    },
+  },
+
+  /**
+   * 端口管理。
+   *
+   * 本页无会话状态（只做即时查询与一次性动作），故没有 `reset`。
+   * 宿主只回事实（列表、`stopped`/`restarted`/`killed`）与错误码，
+   * 旧版 `Notification` 的话术由页面拼。
+   */
+  portManager: {
+    /** 枚举全部活动端口（含占用进程画像；`memoryUsageFormatted` 由页面自行格式化） */
+    async listPorts(): Promise<PortManagerListResult> {
+      return invokeDomain<PortManagerListResult>('native', 'PortManagerListPorts')
+    },
+
+    /** 停止指定进程 */
+    async stopProcess(pid: number): Promise<PortManagerStopResult> {
+      return invokeDomain<PortManagerStopResult>('native', 'PortManagerStopProcess', [String(pid)])
+    },
+
+    /** 重启指定进程 */
+    async restartProcess(
+      pid: number,
+      commandLine: string,
+      workingDirectory: string,
+    ): Promise<PortManagerRestartResult> {
+      return invokeDomain<PortManagerRestartResult>('native', 'PortManagerRestartProcess', [
+        String(pid),
+        commandLine,
+        workingDirectory,
+      ])
+    },
+
+    /** 强制释放端口 */
+    async killPort(port: number): Promise<PortManagerKillResult> {
+      return invokeDomain<PortManagerKillResult>('native', 'PortManagerKillPort', [String(port)])
+    },
+
+    /** 在资源管理器中选中并显示指定文件（"查看位置"） */
+    async revealInExplorer(path: string): Promise<{ revealed: boolean }> {
+      return invokeDomain<{ revealed: boolean }>('native', 'PortManagerRevealInExplorer', [path])
+    },
+  },
+
+  /**
+   * 端口转发。
+   *
+   * 规则落宿主侧 SQLite（与旧版同一个 `mydatabase.db`），转发器活在宿主进程里；
+   * 页面只持有规则快照与 `portproxy.log` 的日志镜像。
+   * **离开页面不会停转发**（旧版亦然），故 `reset` 只回收规则库句柄。
+   */
+  portProxy: {
+    /** 取全部规则（含宿主侧真实运行态 `running`） */
+    async list(): Promise<PortProxyListResult> {
+      return invokeDomain<PortProxyListResult>('native', 'PortProxyList')
+    },
+
+    /** 取正在转发的规则 ID */
+    async runningIds(): Promise<PortProxyRunningIdsResult> {
+      return invokeDomain<PortProxyRunningIdsResult>('native', 'PortProxyRunningIds')
+    },
+
+    /**
+     * 新增规则。
+     *
+     * 校验（端口范围 / 远程主机 / 重复 / 被占用）由宿主做，
+     * 失败抛出的 `HostCallError.code` 见 `PortProxyValidateCode`。
+     */
+    async add(
+      localPort: string,
+      remoteHost: string,
+      remotePort: string,
+      remark: string,
+      isEnabled: boolean,
+    ): Promise<PortProxyAddResult> {
+      return invokeDomain<PortProxyAddResult>('native', 'PortProxyAdd', [
+        localPort,
+        remoteHost,
+        remotePort,
+        remark,
+        isEnabled ? 'true' : 'false',
+      ])
+    },
+
+    /** 保存（更新）规则 */
+    async save(
+      id: number,
+      localPort: string,
+      remoteHost: string,
+      remotePort: string,
+      remark: string,
+      isEnabled: boolean,
+    ): Promise<PortProxySaveResult> {
+      return invokeDomain<PortProxySaveResult>('native', 'PortProxySave', [
+        String(id),
+        localPort,
+        remoteHost,
+        remotePort,
+        remark,
+        isEnabled ? 'true' : 'false',
+      ])
+    },
+
+    /** 删除规则（在跑的先停掉） */
+    async remove(id: number): Promise<PortProxyDeleteResult> {
+      return invokeDomain<PortProxyDeleteResult>('native', 'PortProxyDelete', [String(id)])
+    },
+
+    /** 开始转发 */
+    async start(id: number): Promise<PortProxyStartResult> {
+      return invokeDomain<PortProxyStartResult>('native', 'PortProxyStart', [String(id)])
+    },
+
+    /** 停止转发 */
+    async stop(id: number): Promise<PortProxyStopResult> {
+      return invokeDomain<PortProxyStopResult>('native', 'PortProxyStop', [String(id)])
+    },
+
+    /** 回收规则库句柄（页面卸载；不停转发） */
+    async reset(): Promise<{ reset: boolean }> {
+      return invokeDomain<{ reset: boolean }>('native', 'PortProxyReset')
+    },
+  },
+
+  /**
+   * 通用表数据（D2 决策：书签 / 剪贴板历史 / 常用颜色 / 文件搜索过滤 / 远程桌面
+   * 从 `localStorage` 回归远程库，README §6.47）。
+   *
+   * 宿主侧按**表名白名单**分发到泛型 CRUD（`AppTableRegistry`），未登记表名回
+   * `HostCallError.code === 'UnknownTable'`；数据库未配置回 `'DbNotConfigured'`。
+   * 数据量都很小（最大的是书签 597 行），`list` 整表返回，筛选排序由页面做
+   * —— 与改造前的 `localStorage` 行为一致。
+   */
+  data: {
+    /** 取某张表全部行 */
+    async list<T>(table: AppTableName | string): Promise<T[]> {
+      const result = await invokeDomain<DataListResult<T>>('native', 'DataList', [table])
+      return result.rows ?? []
+    },
+
+    /** 插入一行，返回自增主键 */
+    async insert<T extends object>(table: AppTableName | string, row: T): Promise<number> {
+      const result = await invokeDomain<DataInsertResult>('native', 'DataInsert', [table, JSON.stringify(row)])
+      return result.id
+    },
+
+    /** 批量插入（导入场景），返回受影响行数 */
+    async insertMany<T extends object>(table: AppTableName | string, rows: T[]): Promise<number> {
+      if (rows.length === 0) return 0
+      const result = await invokeDomain<DataInsertManyResult>('native', 'DataInsertMany', [
+        table,
+        JSON.stringify(rows),
+      ])
+      return result.inserted
+    },
+
+    /** 更新一行（主键取自 `row.id`） */
+    async update<T extends object>(table: AppTableName | string, row: T): Promise<number> {
+      const result = await invokeDomain<DataUpdateResult>('native', 'DataUpdate', [table, JSON.stringify(row)])
+      return result.affected
+    },
+
+    /** 按主键删除一行 */
+    async remove(table: AppTableName | string, id: number): Promise<number> {
+      const result = await invokeDomain<DataDeleteResult>('native', 'DataDelete', [table, String(id)])
+      return result.removed
+    },
+
+    /** 按主键批量删除 */
+    async removeMany(table: AppTableName | string, ids: number[]): Promise<number> {
+      if (ids.length === 0) return 0
+      const result = await invokeDomain<DataDeleteResult>('native', 'DataDeleteMany', [
+        table,
+        ids.join(','),
+      ])
+      return result.removed
+    },
+  },
+
+  /**
+   * 批量 DES 加解密（远程桌面连接的 `Host` / `UserName` / `PassWord` 三列在库里是密文）。
+   *
+   * 为什么不让前端自己算：密钥与算法都在宿主侧（`EncodeHelper`，旧工程逐行搬运），
+   * 前端自实现会有「两套 DES」的漂移风险，且密钥不该进前端。
+   * 为什么是批量：逐字段调用会让 N 条连接产生 3N 次跨进程往返。
+   */
+  des: {
+    async encryptMany(texts: string[]): Promise<string[]> {
+      if (texts.length === 0) return []
+      const result = await invokeDomain<{ values: string[] }>('native', 'DesEncryptMany', [
+        JSON.stringify(texts),
+      ])
+      return result.values ?? []
+    },
+
+    async decryptMany(texts: string[]): Promise<string[]> {
+      if (texts.length === 0) return []
+      const result = await invokeDomain<{ values: string[] }>('native', 'DesDecryptMany', [
+        JSON.stringify(texts),
+      ])
+      return result.values ?? []
+    },
+  },
+
+  /**
+   * API 客户端（Postman / Bruno 式工具）。
+   *
+   * 🔴 **网络动作必须经宿主**：页面源是 `https://app.yuandl/`，前端 `fetch` 任意第三方
+   * 接口会被 CORS 拦死；且代理（含 SOCKS）、关闭证书校验、客户端证书、原始响应字节、
+   * 精确 TTFB 都是进程级能力。所以 REST / GraphQL / SOAP / WebSocket 全部在宿主发起。
+   *
+   * 两种交互形态并存：
+   * - **HTTP 请求走 taskId + 消息回推**（`HostMessageNames.ApiClientResponse`）——
+   *   超时可配到分钟级，且需要「停止」按钮，同步等待两头都做不到；
+   * - **WebSocket 走会话事件**（`HostMessageNames.ApiClientWs`）—— 长连接本就没有
+   *   「一次调用一个结果」的语义。
+   */
+  apiClient: {
+    /** 发起一次请求；立即返回 taskId，结果经 `apiclient.response` 回推 */
+    async httpSend(request: ApiSendRequest): Promise<{ taskId: string }> {
+      return invokeDomain<{ taskId: string }>('native', 'ApiHttpSend', [JSON.stringify(request)])
+    },
+
+    /** 取消在飞请求；取消后宿主仍会回推一条 `apiclient.response`（`errorCode: 'Canceled'`） */
+    async httpCancel(taskId: string): Promise<{ canceled: boolean }> {
+      return invokeDomain<{ canceled: boolean }>('native', 'ApiHttpCancel', [taskId])
+    },
+
+    /** 打开 WebSocket 会话；`headers` 每项形如 `名:值` */
+    async wsOpen(
+      url: string,
+      headers: string[] = [],
+      ignoreSslErrors = false,
+      proxyUrl = '',
+    ): Promise<ApiWebSocketState> {
+      return invokeDomain<ApiWebSocketState>('native', 'ApiWsOpen', [
+        url,
+        JSON.stringify(headers),
+        ignoreSslErrors ? 'true' : 'false',
+        proxyUrl,
+      ])
+    },
+
+    /** 发送一条消息；`isBinary` 为真时 `payload` 传 Base64 */
+    async wsSend(sessionId: string, payload: string, isBinary = false): Promise<{ sent: boolean }> {
+      return invokeDomain<{ sent: boolean }>('native', 'ApiWsSend', [
+        sessionId,
+        payload,
+        isBinary ? 'true' : 'false',
+      ])
+    },
+
+    async wsClose(sessionId: string): Promise<{ closed: boolean }> {
+      return invokeDomain<{ closed: boolean }>('native', 'ApiWsClose', [sessionId])
+    },
+
+    /** 取会话快照（页面重挂时对齐界面） */
+    async wsState(sessionId: string): Promise<ApiWebSocketState> {
+      return invokeDomain<ApiWebSocketState>('native', 'ApiWsState', [sessionId])
+    },
+
+    /**
+     * 释放本页全部网络资源（页面卸载）。
+     *
+     * 🔴 必须调：在飞请求不取消会一直占连接，WebSocket 不关会长连接漏到进程退出。
+     */
+    async reset(): Promise<{ canceled: number }> {
+      return invokeDomain<{ canceled: number }>('native', 'ApiClientReset')
+    },
+  },
+
+  /**
+   * AI 助手（ChatPage）—— 模型列表与流式对话。
+   *
+   * 🔴 **整条 AI 请求链路在宿主**，两个硬理由：
+   * - **密钥**：API Key 放在 exe 同目录的 `appsettings.json`（旧工程就这么存），
+   *   交给 Vue 等于把密钥发进渲染进程（脚本可读、DevTools 可见）；
+   * - **同源策略**：页面源是 `https://app.yuandl/`，前端 `fetch` 第三方 AI 接口会被 CORS 拦死。
+   *
+   * 对话走「先回 taskId、增量经消息通道回推」（`HostMessageNames.ChatDelta` / `ChatDone`）——
+   * 回复是流式的，同步等待会把一次跨 COM 调用占住几十秒，且没法做「停止」按钮。
+   *
+   * ⚠️ **持久化不走这里**：会话与消息落远程库 `ChatSession_Info` / `ChatMessage_Info`，
+   * 由页面用 `hostApi.data.*` 读写（与书签 / 剪贴板历史同一条路）。
+   */
+  chat: {
+    /** 取某平台的可用模型列表；失败回 `ChatModelsFailed`（`message` 即旧版 `ErrorMsg` 原文） */
+    async listModels(platform: string): Promise<ChatListModelsResult> {
+      return invokeDomain<ChatListModelsResult>('native', 'ChatListModels', [platform])
+    },
+
+    /** 发起一次流式对话；立即返回 taskId，增量/结束经 `chat.delta` / `chat.done` 回推 */
+    async sendStart(request: ChatSendRequest): Promise<{ taskId: string }> {
+      return invokeDomain<{ taskId: string }>('native', 'ChatSendStart', [JSON.stringify(request)])
+    },
+
+    /** 取消在飞对话（「停止」）；取消后宿主**仍会**回推一条 `chat.done`（`canceled: true`） */
+    async sendCancel(taskId: string): Promise<{ canceled: boolean }> {
+      return invokeDomain<{ canceled: boolean }>('native', 'ChatSendCancel', [taskId])
+    },
+
+    /**
+     * 释放本窗口全部在飞对话（页面卸载）。
+     *
+     * 🔴 必须调：不取消的话连接会一直读到结束，`chat.delta` 还会推给一个已不存在的消息泡。
+     */
+    async reset(): Promise<{ canceled: number }> {
+      return invokeDomain<{ canceled: number }>('native', 'ChatReset')
+    },
+  },
+
+  /**
+   * 二维码 / 条形码（QRCodePage）—— 生成、识别、图片存取。
+   *
+   * 🔴 **生成与识别必须在宿主**：要拿到像素级控制（宽高 / 边距 / 前景背景 / Logo 居中合成）、
+   * 要吃 GDI+ 位图，更要紧的是「出图可验证」—— 宿主侧引的 ZXing 已被 `tools/oracle-qrcode`
+   * 固化成基准，端到端能做 SHA256 逐字节比对；换前端 wasm 版就同时失去这两点。
+   *
+   * ⚠️ **持久化不走这里**：历史落远程库 `BarCode_Info`，由页面用 `hostApi.data.*` 读写。
+   * 但**图片不进库** —— 旧版把 PNG 的 Base64 写进 `ImgSource`（`varchar(255)`），
+   * 在 `STRICT_TRANS_TABLES` 下必然抛 1406 又被全局异常处理器静默吞掉，
+   * 即旧版的保存/识别入库**从未成功过**。现在图落 `%LOCALAPPDATA%\Yuandl.DevTools\BarCode\`，
+   * 库里只存相对路径（见 `storeImage` / `readImage`）。
+   */
+  barcode: {
+    /** 取可选格式与纠错级别清单（唯一来源是所引 ZXing 版本，故由宿主给） */
+    async formats(): Promise<BarcodeFormatCatalogDto> {
+      return invokeDomain<BarcodeFormatCatalogDto>('native', 'BarcodeFormats')
+    },
+
+    /**
+     * 生成二维码 / 条形码。
+     *
+     * 返回**实际**像素尺寸：ZXing 某些格式（如 `PLESSEY`）会无视请求宽度自行加宽。
+     * 失败时抛 `HostCallError`，`code` 取 `EmptyContent` / `UnknownFormat` / `InvalidColor`
+     * / `BarcodeError`（`message` 即旧版 `生成QRCode时出现异常，异常：…` 里的那段原因）。
+     */
+    async generate(input: BarcodeGenerateInput): Promise<BarcodeImageResultDto> {
+      return invokeDomain<BarcodeImageResultDto>('native', 'BarcodeGenerate', [
+        JSON.stringify(input),
+      ])
+    },
+
+    /**
+     * 识别图片中的二维码 / 条形码。
+     *
+     * 🔴 识别不出**不是**异常：返回 `found: false` 且照样带源图的 Base64（页面继续刷新预览）。
+     * 旧实现此处访问 `result.BarcodeFormat` 会抛 NRE 并被全局处理器吞掉，
+     * 页面上表现为"图出来了、结果栏空着、什么提示都没有"。
+     */
+    async decode(input: BarcodeDecodeInput): Promise<BarcodeDecodeResultDto> {
+      return invokeDomain<BarcodeDecodeResultDto>('native', 'BarcodeDecode', [
+        JSON.stringify(input),
+      ])
+    },
+
+    /** 把生成/识别出的图存进本地仓库，返回**入库用的相对路径**（形如 `BarCode\ab12….png`） */
+    async storeImage(imageBase64: string): Promise<{ path: string }> {
+      return invokeDomain<{ path: string }>('native', 'BarcodeStoreImage', [imageBase64])
+    },
+
+    /**
+     * 按入库的相对路径读回图的 Base64（历史行缩略图）。
+     *
+     * `found: false` 不是错误：远程库多机共享，别的机器写的行在本机就没有文件 ——
+     * 此时页面回退到"按参数重新生成缩略图"。
+     */
+    async readImage(storedPath: string): Promise<{ base64: string; found: boolean }> {
+      return invokeDomain<{ base64: string; found: boolean }>('native', 'BarcodeReadImage', [
+        storedPath,
+      ])
+    },
+
+    /** 删除本地仓库里的图（历史行被删时顺手清理；幂等） */
+    async deleteImage(storedPath: string): Promise<{ removed: boolean }> {
+      return invokeDomain<{ removed: boolean }>('native', 'BarcodeDeleteImage', [storedPath])
+    },
+
+    /**
+     * 把 Base64 图另存到用户选定的路径。
+     *
+     * 🔴 保留旧版编码器怪癖：只有 `.png` 落成 PNG，**其余扩展名（含对话框默认的 `.bmp`）
+     * 全落成 JPEG**。逐字复刻而非修正（详见 C# `BarcodeImageCodec.SaveImageToFile`）。
+     */
+    async saveToFile(imageBase64: string, filePath: string): Promise<{ path: string }> {
+      return invokeDomain<{ path: string }>('native', 'BarcodeSaveToFile', [imageBase64, filePath])
+    },
+  },
+
+  /**
+   * 摄像头（QRCodePage「识别」页签）—— 设备枚举与实时预览。
+   *
+   * 采集走 OpenCV 原生 `VideoCapture`，帧经 `barcode.camera.frame` 回推（约 5 fps）。
+   *
+   * ⚠️ 旧版摄像头**只预览、不识别**（循环体里没有任何 `ParseBarCode`），本实现保持同范围。
+   * ⚠️ 设备名是 OpenCV 的**后端名**（`MSMF` / `DSHOW`）而非设备友好名 —— 旧版如此，照搬；
+   * 页面用**下标**做实际选择。
+   */
+  camera: {
+    /** 枚举可用摄像头（「刷新摄像头」）；没有设备时 `devices` 为空数组 */
+    async devices(): Promise<{ devices: string[] }> {
+      return invokeDomain<{ devices: string[] }>('native', 'CameraDevices')
+    },
+
+    /**
+     * 打开指定下标的摄像头并开始推帧。
+     *
+     * 失败时抛 `HostCallError`：`code = NoDeviceSelected` 表示没选设备
+     * （`message` 即旧版那句带笔误的「请选选择一个摄像头设备」），
+     * `code = CameraUnavailable` 表示打不开（`message` 为旧版原文「摄像头故障」）。
+     */
+    async start(deviceIndex: number): Promise<{ started: boolean }> {
+      return invokeDomain<{ started: boolean }>('native', 'CameraStart', [String(deviceIndex)])
+    },
+
+    /** 停止采集并释放设备；幂等（没在跑时 `stopped: false`，不报错） */
+    async stop(): Promise<{ stopped: boolean }> {
+      return invokeDomain<{ stopped: boolean }>('native', 'CameraStop')
+    },
+  },
+
+  /**
+   * GIF 录制（GifGather 页）—— 屏幕选区覆盖层 + 逐帧编码。
+   *
+   * 🔴 **为什么整条链路在宿主**：屏幕捕获（屏幕 DC 上的 `StretchBlt`）、全屏覆盖层、
+   * 鼠标穿透、GIF 的 LZW 量化编码，浏览器一件都做不到；而且产物是**本地文件**，
+   * 天然属于宿主。页面只负责"发起 + 收结果 + 显示成品"。
+   *
+   * ⚠️ **交互形态是"一次发起 + 消息回推"**：`begin` 立刻返回、绝不等待录制结束
+   * （用户要在覆盖层上先框选、再自己决定何时开始/暂停/完成，同步等待会占住调用几十分钟）。
+   * 过程状态看 `gif.state`、终态看 `gif.done`。
+   *
+   * ⚠️ **会话是应用级的**：页面卸载后录制照常进行到收尾。
+   * `reset()` 只在"还没开录（正在框选）"时才取消，已经在录就放任它继续。
+   */
+  gif: {
+    /**
+     * 弹出选区覆盖层，开始一次录制会话。
+     *
+     * 宿主会先把主窗口最小化（否则会被一起录进画面），再铺满整个虚拟桌面等你框选。
+     * 失败时抛 `HostCallError`：`code = Busy` 表示已有会话在跑，`InvalidOptions` 表示参数不合法。
+     */
+    async begin(options: {
+      includeCursor: boolean
+      fps: number
+      /** 输出目录；空串取桌面（旧版强制桌面，见 README §6.55 的有意增强） */
+      outputDirectory?: string
+    }): Promise<GifBeginResult> {
+      return invokeDomain<GifBeginResult>('native', 'GifBegin', [JSON.stringify(options)])
+    },
+
+    /** 结束录制并保存（等同覆盖层上的「完成」按钮）；终态经 `gif.done` 回推 */
+    async stop(): Promise<{ stopping: boolean }> {
+      return invokeDomain<{ stopping: boolean }>('native', 'GifStop')
+    },
+
+    /** 取消本次录制并删除半成品（等同「取消」按钮 / Esc）；终态同样经 `gif.done` 回推 */
+    async cancel(): Promise<{ canceled: boolean }> {
+      return invokeDomain<{ canceled: boolean }>('native', 'GifCancel')
+    },
+
+    /**
+     * 取当前会话快照。
+     *
+     * 用途：页面重新挂载时对齐界面（`gif.state` 是"尽力而为"的过程通知，
+     * 挂载前的推送已经丢了）。没有会话时回 `phase: 'Idle'`。
+     */
+    async state(): Promise<GifStatePayload> {
+      return invokeDomain<GifStatePayload>('native', 'GifState')
+    },
+
+    /** 页面卸载时释放：只在"正在框选"阶段取消会话，录制中的会话让它跑完 */
+    async reset(): Promise<{ canceled: boolean }> {
+      return invokeDomain<{ canceled: boolean }>('native', 'GifReset')
+    },
+  },
+
+  /**
+   * 屏幕录制（Recorder 页）—— 多屏选区覆盖层 + H264/MP4 落盘。
+   *
+   * 🔴 **为什么整条链路在宿主**：屏幕捕获、多屏置顶覆盖层、选区拖拽、
+   * H264 编码（ScreenRecorderLib → Windows Media Foundation），浏览器一件都做不到；
+   * 而且产物是**本地 mp4**，天然属于宿主。页面只负责"配 25 项参数 + 发起 + 收结果"。
+   *
+   * ⚠️ **交互形态是"一次发起 + 消息回推"**：`start` 立刻返回、绝不等待录制结束
+   * （用户要在覆盖层上先框选、再自己决定何时暂停/结束，同步等待会占住调用很久）。
+   * 过程状态看 `recorder.state`、终态看 `recorder.done`。
+   *
+   * ⚠️ **会话是应用级的**：覆盖层独占屏幕，同一时刻只允许一个会话；页面卸载不影响录制。
+   */
+  recorder: {
+    /**
+     * 页面初始化：设备清单 + 25 项默认值 + 当前会话状态（一次往返给齐）。
+     *
+     * 与旧版的关键差异：旧 `RecorderPageViewModel` 在构造器里同步枚举声卡/摄像头，
+     * 无声卡的机器会让页面打不开；这里枚举在宿主侧做了兜底，取不到就回空列表。
+     */
+    async devices(): Promise<RecorderDevicesPayload> {
+      return invokeDomain<RecorderDevicesPayload>('native', 'RecorderState')
+    },
+
+    /**
+     * 开始一次录屏：最小化宿主窗口 → 每屏弹出选区覆盖层。
+     *
+     * 失败时抛 `HostCallError`：
+     * `Busy` 已有会话在跑 / `NoSavePath` 没选保存路径 /
+     * `InvalidFramerate` / `InvalidBitrate` 参数越界 / `InvalidOptions` JSON 坏。
+     */
+    async start(options: RecorderStartOptions): Promise<RecorderStartResult> {
+      return invokeDomain<RecorderStartResult>('native', 'RecorderStart', [JSON.stringify(options)])
+    },
+
+    /** 暂停 / 恢复 / 结束（`action`: `'pause' | 'resume' | 'stop'`）；终态经 `recorder.done` 回推 */
+    async control(action: 'pause' | 'resume' | 'stop'): Promise<{ action: string; ok: boolean }> {
+      return invokeDomain<{ action: string; ok: boolean }>('native', 'RecorderControl', [action])
+    },
+
+    /** 取消本次录制并删除半成品；终态同样经 `recorder.done` 回推（`canceled: true`） */
+    async cancel(): Promise<{ canceled: boolean }> {
+      return invokeDomain<{ canceled: boolean }>('native', 'RecorderCancel')
+    },
+
+    /** 取当前会话状态快照（页面挂载时对齐界面用）；无会话时回 `phase: 'idle'` */
+    async state(): Promise<RecorderStatePayload> {
+      return invokeDomain<RecorderStatePayload>('native', 'RecorderStatePull')
+    },
+  },
+
+  /**
+   * 音乐播放器（MusicPage）—— 播放引擎 + 队列 + 小窗口 + 桌面歌词全在宿主。
+   *
+   * 🔴 **为什么队列在宿主**：小窗口/桌面歌词窗是原生窗口，页面卸载后播放不能断
+   * （旧 VM 被页面与 MusicWindow 共享的等价物）。前端只发命令 + 收 `music.state` 推送。
+   * 状态推送是"尽力而为"：重挂载时用 `state()` 对齐。
+   */
+  music: {
+    /** 当前播放快照 */
+    async state(): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicState')
+    },
+
+    /** 整库查询 */
+    async library(): Promise<{ songs: MusicSongPayload[] }> {
+      return invokeDomain<{ songs: MusicSongPayload[] }>('native', 'MusicLibrary')
+    },
+
+    /** 双击行 / 行内播放：在播就停，否则开播 */
+    async playOrStop(songId: number): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicPlayOrStop', [String(songId)])
+    },
+
+    /** 继续 / 暂停 */
+    async togglePlay(): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicTogglePlay')
+    },
+
+    async previous(): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicPrevious')
+    },
+
+    async next(): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicNext')
+    },
+
+    /** 跳转进度（秒） */
+    async seek(seconds: number): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicSeek', [String(seconds)])
+    },
+
+    /** 设置音量（0~1） */
+    async setVolume(volume: number): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicSetVolume', [String(volume)])
+    },
+
+    /** 静音 / 还原 */
+    async toggleMute(): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicToggleMute')
+    },
+
+    /** 播放模式循环切换：列表循环 → 单曲循环 → 随机 → 顺序 */
+    async cycleMode(): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicCycleMode')
+    },
+
+    /** 播放全部：按 Id 序列重建队列并从第一首开播 */
+    async playAll(songIds: number[]): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicPlayAll', [JSON.stringify(songIds)])
+    },
+
+    /** 把一首歌加入待播放列表 */
+    async enqueue(songId: number): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicEnqueue', [String(songId)])
+    },
+
+    /** 从待播放列表移除 */
+    async removeFromQueue(songId: number): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicRemoveFromQueue', [String(songId)])
+    },
+
+    /** 队列内容（"待播放列表"抽屉用） */
+    async queue(): Promise<{ songs: MusicSongPayload[] }> {
+      return invokeDomain<{ songs: MusicSongPayload[] }>('native', 'MusicQueue')
+    },
+
+    /** 切换收藏，返回新的 IsLike */
+    async toggleLike(songId: number): Promise<{ isLike: boolean }> {
+      return invokeDomain<{ isLike: boolean }>('native', 'MusicToggleLike', [String(songId)])
+    },
+
+    /** 从歌库删除（若删的是当前歌会先停播） */
+    async deleteSong(songId: number): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicDeleteSong', [String(songId)])
+    },
+
+    /** 导入本地音频文件；逐文件错误回在 errors 里 */
+    async importLocal(paths: string[]): Promise<{ added: MusicSongPayload[]; errors: string[] }> {
+      return invokeDomain<{ added: MusicSongPayload[]; errors: string[] }>('native', 'MusicImportLocal', [
+        JSON.stringify(paths),
+      ])
+    },
+
+    /** 添加一个音频地址到歌库（宿主下载后入库，歌名/歌手/歌词地址可选；歌词地址失败回 lyricWarning） */
+    async addByUrl(options: {
+      url: string
+      name?: string
+      author?: string
+      lyricUrl?: string
+    }): Promise<{ song: MusicSongPayload; lyricWarning?: string | null }> {
+      return invokeDomain<{ song: MusicSongPayload; lyricWarning?: string | null }>('native', 'MusicAddByUrl', [JSON.stringify(options)])
+    },
+
+    /** 保存歌词（手动粘贴 LRC；保存当前歌时桌面歌词立即生效） */
+    async setLyric(options: { songId: number; lyric: string }): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicSetLyric', [JSON.stringify(options)])
+    },
+
+    /** 显示/隐藏小窗口 */
+    async toggleMini(): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicToggleMini')
+    },
+
+    /** 显示/隐藏桌面歌词 */
+    async toggleLyric(): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicToggleLyric')
+    },
+
+    /** 页面挂载：小窗口收起（旧 MusicPage_Loaded 行为） */
+    async pageMounted(): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicPageMounted')
+    },
+
+    /** 页面卸载：小窗口弹出 + 保存播放状态（旧 MusicPage_Unloaded + Destroy 的合并） */
+    async pageUnmounted(): Promise<{ saved: boolean }> {
+      return invokeDomain<{ saved: boolean }>('native', 'MusicPageUnmounted')
+    },
+
+    /** 显式保存播放状态（切歌/调音量后可节流调用） */
+    async saveState(): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>('native', 'MusicSaveState')
+    },
+  },
+
+  /**
+   * 文本转语音（TextToSpeechPage）—— Edge TTS 在线合成在宿主（WebSocket + SSML），
+   * 音色清单读内嵌 voices_list.json；播放（NAudio）与批量编排也在宿主。
+   * 状态推送 `tts.state`：{ playing, batchRunning, progress }。
+   */
+  tts: {
+    /** 音色清单（322 条；前端做 性别→语言→人物 三级联动） */
+    async getVoices(): Promise<TtsVoicePayload[]> {
+      const res = await invokeDomain<{ voices: TtsVoicePayload[] }>('native', 'TtsGetVoices')
+      return res.voices
+    },
+
+    /**
+     * 合成并播放（音量按旧口径 ×0.1；savePath 非空则同时落盘）。
+     * 未选语言/人物时抛可读错误"请先选择语言、人物"。
+     */
+    async play(options: { text: string; shortName: string; rate: number; volume: number; savePath?: string }): Promise<TtsStatePayload> {
+      return invokeDomain<TtsStatePayload>('native', 'TtsPlay', [JSON.stringify(options)], 300_000)
+    },
+
+    /** 停止合成/播放/批量（共用令牌，幂等） */
+    async stop(): Promise<TtsStatePayload> {
+      return invokeDomain<TtsStatePayload>('native', 'TtsStop')
+    },
+
+    /** 把上一次合成的音频写到指定路径（没合成过抛"请先试听…"） */
+    async downloadAudio(path: string): Promise<{ saved: boolean }> {
+      return invokeDomain<{ saved: boolean }>('native', 'TtsDownloadAudio', [JSON.stringify({ path })])
+    },
+
+    /** 批量转换：递归枚举 dir 下 *.txt，输出 {dir}/{文件名}.mp3；进度走 tts.state 推送 */
+    async batchStart(options: { dir: string; shortName: string; rate: number; volume: number }): Promise<TtsStatePayload> {
+      return invokeDomain<TtsStatePayload>('native', 'TtsBatchStart', [JSON.stringify(options)], 600_000)
+    },
+
+    /** 停止批量执行 */
+    async batchStop(): Promise<TtsStatePayload> {
+      return invokeDomain<TtsStatePayload>('native', 'TtsBatchStop')
+    },
+  },
+
+  /**
+   * ADB 工具（AdbToolPage）—— 设备管理 / 应用管理 / 文件传输 / 截屏 / logcat。
+   * 编排在宿主 AdbSession（转录旧 AdbToolPageViewModel）；
+   * 推送 `adb.state`（按钮态）/ `adb.output`（输出日志整段）/ `adb.logcat`（logcat 整段）。
+   * "友情提示"类拦截以 `AdbWarning` 失败码返回（invokeDomain 抛错，message 即旧 toast 文案）。
+   */
+  adb: {
+    /** 页面初始快照（状态 + 设备 + 已装应用 + 输出日志 + logcat） */
+    async getSnapshot(): Promise<{
+      adbPath: string
+      isOperationInProgress: boolean
+      isOpenLog: boolean
+      installRunning: boolean
+      connectButtonText: string
+      connectButtonAppearance: string
+      devices: AdbDevicePayload[]
+      installedApps: AdbApkPayload[]
+      outputLog: string
+      logContent: string
+    }> {
+      return invokeDomain('native', 'AdbGetSnapshot')
+    },
+
+    /** 刷新设备列表（慢：adb devices + 逐设备详情） */
+    async refreshDevices(): Promise<{ devices: AdbDevicePayload[] }> {
+      return invokeDomain<{ devices: AdbDevicePayload[] }>('native', 'AdbRefreshDevices', undefined, 180_000)
+    },
+
+    /** 检查环境（Java/PlatformTools/Emulator/镜像/AVD 目录/模拟器） */
+    async checkEnvironment(): Promise<AdbEnvCheckPayload> {
+      return invokeDomain<AdbEnvCheckPayload>('native', 'AdbCheckEnvironment', undefined, 300_000)
+    },
+
+    /** 安装环境开关：首次 installing，再次 canceled；进度走 adb.output */
+    async installEnvironment(): Promise<{ installing?: boolean; canceled?: boolean }> {
+      return invokeDomain('native', 'AdbInstallEnvironment', undefined, 60_000)
+    },
+
+    /** 启动设备（模拟器）；isTablet=页面级"平板启动"复选框；失败抛"没有启动成功" */
+    async startDevice(deviceId: string, isTablet: boolean): Promise<{ device: AdbDevicePayload }> {
+      return invokeDomain('native', 'AdbStartDevice', [JSON.stringify({ deviceId, isTablet })], 300_000)
+    },
+
+    /** 停止设备 */
+    async stopDevice(deviceId: string): Promise<void> {
+      await invokeDomain('native', 'AdbStopDevice', [JSON.stringify({ deviceId })], 120_000)
+    },
+
+    /** 启动 Scrcpy 投屏 */
+    async scrcpy(deviceId: string): Promise<void> {
+      await invokeDomain('native', 'AdbScrcpy', [JSON.stringify({ deviceId })], 60_000)
+    },
+
+    /** 重启设备 */
+    async reboot(deviceId: string): Promise<void> {
+      await invokeDomain('native', 'AdbReboot', [JSON.stringify({ deviceId })], 60_000)
+    },
+
+    /** 重启到 Recovery 模式 */
+    async rebootRecovery(deviceId: string): Promise<void> {
+      await invokeDomain('native', 'AdbRebootRecovery', [JSON.stringify({ deviceId })], 60_000)
+    },
+
+    /** 点亮/熄灭屏幕（on=true KEYCODE_POWER / on=false keyevent 26） */
+    async inputKeyguard(deviceId: string, on: boolean): Promise<void> {
+      await invokeDomain('native', 'AdbInputKeyguard', [JSON.stringify({ deviceId, on })], 60_000)
+    },
+
+    /** 连接或断开设备（按当前状态翻转；宿主完成后自动刷新设备列表） */
+    async connect(deviceId: string): Promise<void> {
+      await invokeDomain('native', 'AdbConnect', [JSON.stringify({ deviceId })], 120_000)
+    },
+
+    /** 查看/停止查看日志（开关式；内容走 adb.logcat 推送） */
+    async toggleLog(deviceId: string): Promise<void> {
+      await invokeDomain('native', 'AdbToggleLog', [JSON.stringify({ deviceId })])
+    },
+
+    /** 截取设备屏幕；成功返回 PNG base64 */
+    async captureScreen(deviceId: string): Promise<{ base64: string }> {
+      return invokeDomain<{ base64: string }>('native', 'AdbCaptureScreen', [JSON.stringify({ deviceId })], 120_000)
+    },
+
+    /** 执行 Shell 命令（输出进输出日志） */
+    async executeShell(deviceId: string, command: string): Promise<void> {
+      await invokeDomain('native', 'AdbExecuteShell', [JSON.stringify({ deviceId, command })], 120_000)
+    },
+
+    /** 推送文件到设备 */
+    async push(deviceId: string, pcPath: string, phonePath: string): Promise<void> {
+      await invokeDomain('native', 'AdbPush', [JSON.stringify({ deviceId, pcPath, phonePath })], 600_000)
+    },
+
+    /** 从设备拉取文件 */
+    async pull(deviceId: string, pcPath: string, phonePath: string): Promise<void> {
+      await invokeDomain('native', 'AdbPull', [JSON.stringify({ deviceId, pcPath, phonePath })], 600_000)
+    },
+
+    /** 刷新应用列表（逐包 aapt 解析，很慢） */
+    async refreshApps(deviceId: string, showSystemApps: boolean): Promise<{ apps: AdbApkPayload[] }> {
+      return invokeDomain<{ apps: AdbApkPayload[] }>('native', 'AdbRefreshApps', [JSON.stringify({ deviceId, showSystemApps })], 600_000)
+    },
+
+    /** 安装 APK（宿主先 kill-server，旧口径） */
+    async installApk(deviceId: string, apkPath: string, reinstall: boolean): Promise<void> {
+      await invokeDomain('native', 'AdbInstallApk', [JSON.stringify({ deviceId, apkPath, reinstall })], 600_000)
+    },
+
+    /**
+     * 卸载应用。apkFileNameForLog：旧版卸载日志打的是"选择的 APK 文件名"（怪癖忠实保留），
+     * 传所选 APK 路径的文件名即可（没有就传空串）。
+     */
+    async uninstallApk(deviceId: string, packageName: string, apkFileNameForLog = ''): Promise<void> {
+      await invokeDomain('native', 'AdbUninstallApk', [JSON.stringify({ deviceId, packageName, apkFileNameForLog })], 300_000)
+    },
+
+    /** 应用操作：start / stop / clear */
+    async appAction(deviceId: string, packageName: string, action: 'start' | 'stop' | 'clear'): Promise<void> {
+      await invokeDomain('native', 'AdbAppAction', [JSON.stringify({ deviceId, packageName, action })], 300_000)
+    },
+
+    /** 获取 ADB 版本信息（结果进输出日志） */
+    async getVersion(): Promise<void> {
+      await invokeDomain('native', 'AdbGetVersion', undefined, 60_000)
+    },
+
+    /** 启动 ADB 服务（宿主完成后自动刷新设备列表） */
+    async startServer(): Promise<void> {
+      await invokeDomain('native', 'AdbStartServer', undefined, 120_000)
+    },
+
+    /** 关闭 ADB 服务 */
+    async killServer(): Promise<void> {
+      await invokeDomain('native', 'AdbKillServer', undefined, 60_000)
+    },
+  },
+
+  /**
+   * 「概览」页导航卡片（依旧走 `native` 域，README §6.60）
+   * --------------------------------------------------------------------------
+   * 卡片数据在远程 TiDB、组合键换算与全局热键注册在宿主，页面只负责画。
+   */
+  home: {
+    /**
+     * 取卡片墙数据（启用中的卡片，按主键序）。
+     *
+     * 一次往返给齐前端要画的全部东西（路由、字形码位、快捷键、热键注册状态）。
+     */
+    async cards(): Promise<HomeCardsResult> {
+      return invokeDomain<HomeCardsResult>('native', 'HomeCards')
+    },
+
+    /**
+     * 描述一段快捷键 → 键名 / 文本 / 有效性。
+     *
+     * @param input 两种形态都吃：① 前端 `keydown` 上报的 `ShortcutKeyPress`；
+     *              ② 库里 `Shortcut` 列的**原始 JSON 文本**（如
+     *              `{"Win":false,"Ctrl":true,"Alt":false,"Shift":false,"Code":68,"Key":""}`）。
+     *              宿主侧 `HotkeyCode.Parse` 大小写不敏感，两种写法同一条路径。
+     */
+    async describeShortcut(input: ShortcutKeyPress | string): Promise<HomeShortcutDescription> {
+      return invokeDomain<HomeShortcutDescription>('native', 'HomeDescribeShortcut', [
+        typeof input === 'string' ? input : JSON.stringify(input),
+      ])
+    },
+
+    /**
+     * 保存某张卡片的快捷键（宿主做重复校验 + 只更新三列 + 重建全局热键）。
+     *
+     * 传 `{}` 表示清空该卡片的快捷键。
+     */
+    async setShortcut(id: number, press: ShortcutKeyPress | Record<string, never>): Promise<HomeSetShortcutResult> {
+      return invokeDomain<HomeSetShortcutResult>('native', 'HomeSetShortcut', [
+        String(id),
+        JSON.stringify(press),
+      ])
+    },
+
+    /**
+     * 取**当前页**的收藏状态（页头星标画什么、点了做什么）。
+     *
+     * @param route 当前前端路由 path（如 `/utility/adb`）。
+     *
+     * 返回 `known:false` 时前端应**隐藏**星标 —— 该路由没有对应旧页面
+     * （首页 / 未迁移页 / 未知路由）。收藏键是 `NavigationCard.Name`（旧页面类名），
+     * 只有宿主能把路由翻回去，所以这个判定不能在前端做（§6.64）。
+     */
+    async pageState(route: string): Promise<HomePageStateResult> {
+      return invokeDomain<HomePageStateResult>('native', 'HomePageState', [route])
+    },
+
+    /**
+     * 切换当前页的收藏（等同旧版页头「加入收藏」按钮）。
+     *
+     * 已收藏 → 删行；未收藏 → 插入卡片行（`Status=true / IsFollow=true / Shortcut={}`，
+     * 标题描述图标取自旧 `[GalleryPage]` 元数据）。
+     * 系统页（Node 组）会被宿主以 `SystemPage` 拒绝 —— 前端本就隐藏按钮。
+     */
+    async toggleFavorite(route: string): Promise<HomeToggleFavoriteResult> {
+      return invokeDomain<HomeToggleFavoriteResult>('native', 'HomeToggleFavorite', [route])
+    },
+  },
+
+  /**
+   * 截图标注（旧 ScreenCut 页，README §6.61）
+   * --------------------------------------------------------------------------
+   * 全屏覆盖层 / 冻结快照 / 按选区抓屏 / 剪贴板全在宿主；页面只负责发起与收结果。
+   * 过程（框选 + 标注）耗时不可控 → 与 GIF 录制同一形态：发起立即返回，终态走
+   * `screencut.done` 消息回推。
+   */
+  screenCut: {
+    /** 开始一次截图会话（最小化宿主窗口 → 弹全屏覆盖层）。**不等待**用户完成 */
+    async begin(): Promise<void> {
+      await invokeDomain('native', 'ScreenCutBegin', undefined, 30_000)
+    },
+
+    /** 取消当前会话（等同覆盖层上的 Esc / 右键 / 「退出」） */
+    async cancel(): Promise<void> {
+      await invokeDomain('native', 'ScreenCutCancel', undefined, 15_000)
+    },
+
+    /** 查询会话是否活着（页面重挂时对齐） */
+    async state(): Promise<ScreenCutStateResult> {
+      return invokeDomain<ScreenCutStateResult>('native', 'ScreenCutState')
+    },
+
+    /** 页面卸载时放弃会话（截图没有"必须让它跑完"的后台工作，直接收尾） */
+    async reset(): Promise<void> {
+      await invokeDomain('native', 'ScreenCutReset', undefined, 15_000)
+    },
+  },
+
+  /**
+   * 媒体格式转换（旧 FFConverter 页）
+   * --------------------------------------------------------------------------
+   * 转码是「起 ffmpeg.exe 子进程 + 解析进度流 + 写本地文件 + 进程级并行」，
+   * 全在宿主。一批文件可能转几分钟 → 同 GIF/截图：发起立即返回，逐行进度与终态
+   * 走 `ffconverter.progress` / `ffconverter.done` 消息回推。
+   */
+  ffConverter: {
+    /** 探测 ffmpeg.exe 是否可用（页面挂载时调；不可用则禁用「开始转换」） */
+    async probe(): Promise<FFConverterProbeResult> {
+      return invokeDomain<FFConverterProbeResult>('native', 'FFConverterProbe')
+    },
+
+    /** 取支持的目标格式列表（页面下拉用） */
+    async formats(): Promise<FFConverterFormatsResult> {
+      return invokeDomain<FFConverterFormatsResult>('native', 'FFConverterFormats')
+    },
+
+    /** 启动一批转换；校验失败会 reject（`HostCallError` 携带宿主 message 原文） */
+    async start(input: FFConverterStartInput): Promise<FFConverterStartResult> {
+      return invokeDomain<FFConverterStartResult>('native', 'FFConverterStart', [
+        JSON.stringify(input),
+      ])
+    },
+
+    /** 停止全部在跑的转换（被掐掉的任务会各回推一条 `ffconverter.done`） */
+    async cancel(): Promise<void> {
+      await invokeDomain('native', 'FFConverterCancel', undefined, 15_000)
+    },
+
+    /** 页面卸载时掐掉所有进程 */
+    async reset(): Promise<void> {
+      await invokeDomain('native', 'FFConverterReset', undefined, 15_000)
+    },
+  },
+
+  /**
+   * 一键前端开发环境部署（旧 FrontEnvDev 页）
+   * --------------------------------------------------------------------------
+   * 建目录 / 装 pnpm / 配源 / 写机器级环境变量与系统 Path，全在宿主（都要管理员）。
+   * 步骤耗时长且要逐行展示输出 → 发起立即返回，日志/进度/终态走
+   * `frontenvdev.log` / `frontenvdev.progress` / `frontenvdev.done`。
+   */
+  frontEnvDev: {
+    /** 取页面初始状态：固定盘、默认根、是否管理员、步骤列表 */
+    async state(): Promise<FrontEnvDevStateResult> {
+      return invokeDomain<FrontEnvDevStateResult>('native', 'FrontEnvDevState')
+    },
+
+    /** 探测当前是否管理员 */
+    async isAdmin(): Promise<FrontEnvDevIsAdminResult> {
+      return invokeDomain<FrontEnvDevIsAdminResult>('native', 'FrontEnvDevIsAdmin')
+    },
+
+    /** 启动部署；未勾选任何步骤 / 根目录为空会 reject */
+    async start(input: FrontEnvDevStartInput): Promise<void> {
+      await invokeDomain('native', 'FrontEnvDevStart', [JSON.stringify(input)], 20_000)
+    },
+
+    /** 取消进行中的部署 */
+    async cancel(): Promise<void> {
+      await invokeDomain('native', 'FrontEnvDevCancel', undefined, 15_000)
+    },
+
+    /** 页面卸载时释放（等同取消） */
+    async reset(): Promise<void> {
+      await invokeDomain('native', 'FrontEnvDevReset', undefined, 15_000)
+    },
+  },
+}
+
+/** 当前环境是否可用宿主桥接（以 shell 域为准） */
+export function isHostAvailable(): boolean {
+  return isDomainAvailable('shell')
+}
+
+// 便捷转发：调用方从本模块即可拿到通道能力与错误类型，无需再引 `@/api/bridge`
+export {
+  HostUnavailableError,
+  HostTimeoutError,
+  HostProtocolError,
+  HostCallError,
+  isDomainAvailable,
+  onHostEvent,
+  postToHost,
+} from '@/api/bridge'
+
+export type { HostInfo }

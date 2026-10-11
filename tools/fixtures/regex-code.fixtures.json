@@ -1,0 +1,218 @@
+[
+  {
+    "name": "sample-0-js",
+    "pattern": "\\d+",
+    "text": "abc123",
+    "lang": "js"
+  },
+  {
+    "name": "sample-0-csharp",
+    "pattern": "\\d+",
+    "text": "abc123",
+    "lang": "csharp"
+  },
+  {
+    "name": "sample-0-php",
+    "pattern": "\\d+",
+    "text": "abc123",
+    "lang": "php"
+  },
+  {
+    "name": "sample-0-py",
+    "pattern": "\\d+",
+    "text": "abc123",
+    "lang": "py"
+  },
+  {
+    "name": "sample-0-java",
+    "pattern": "\\d+",
+    "text": "abc123",
+    "lang": "java"
+  },
+  {
+    "name": "sample-0-go",
+    "pattern": "\\d+",
+    "text": "abc123",
+    "lang": "go"
+  },
+  {
+    "name": "sample-0-rb",
+    "pattern": "\\d+",
+    "text": "abc123",
+    "lang": "rb"
+  },
+  {
+    "name": "sample-0-vbnet",
+    "pattern": "\\d+",
+    "text": "abc123",
+    "lang": "vbnet"
+  },
+  {
+    "name": "sample-1-js",
+    "pattern": "^[a-z]+@\\d{2,4}$",
+    "text": "user@1234",
+    "lang": "js"
+  },
+  {
+    "name": "sample-1-csharp",
+    "pattern": "^[a-z]+@\\d{2,4}$",
+    "text": "user@1234",
+    "lang": "csharp"
+  },
+  {
+    "name": "sample-1-php",
+    "pattern": "^[a-z]+@\\d{2,4}$",
+    "text": "user@1234",
+    "lang": "php"
+  },
+  {
+    "name": "sample-1-py",
+    "pattern": "^[a-z]+@\\d{2,4}$",
+    "text": "user@1234",
+    "lang": "py"
+  },
+  {
+    "name": "sample-1-java",
+    "pattern": "^[a-z]+@\\d{2,4}$",
+    "text": "user@1234",
+    "lang": "java"
+  },
+  {
+    "name": "sample-1-go",
+    "pattern": "^[a-z]+@\\d{2,4}$",
+    "text": "user@1234",
+    "lang": "go"
+  },
+  {
+    "name": "sample-1-rb",
+    "pattern": "^[a-z]+@\\d{2,4}$",
+    "text": "user@1234",
+    "lang": "rb"
+  },
+  {
+    "name": "sample-1-vbnet",
+    "pattern": "^[a-z]+@\\d{2,4}$",
+    "text": "user@1234",
+    "lang": "vbnet"
+  },
+  {
+    "name": "sample-2-js",
+    "pattern": "(?<year>\\d{4})",
+    "text": "year 2024",
+    "lang": "js"
+  },
+  {
+    "name": "sample-2-csharp",
+    "pattern": "(?<year>\\d{4})",
+    "text": "year 2024",
+    "lang": "csharp"
+  },
+  {
+    "name": "sample-2-php",
+    "pattern": "(?<year>\\d{4})",
+    "text": "year 2024",
+    "lang": "php"
+  },
+  {
+    "name": "sample-2-py",
+    "pattern": "(?<year>\\d{4})",
+    "text": "year 2024",
+    "lang": "py"
+  },
+  {
+    "name": "sample-2-java",
+    "pattern": "(?<year>\\d{4})",
+    "text": "year 2024",
+    "lang": "java"
+  },
+  {
+    "name": "sample-2-go",
+    "pattern": "(?<year>\\d{4})",
+    "text": "year 2024",
+    "lang": "go"
+  },
+  {
+    "name": "sample-2-rb",
+    "pattern": "(?<year>\\d{4})",
+    "text": "year 2024",
+    "lang": "rb"
+  },
+  {
+    "name": "sample-2-vbnet",
+    "pattern": "(?<year>\\d{4})",
+    "text": "year 2024",
+    "lang": "vbnet"
+  },
+  {
+    "name": "sample-3-js",
+    "pattern": "https?://\\S+",
+    "text": "https://example.com",
+    "lang": "js"
+  },
+  {
+    "name": "sample-3-csharp",
+    "pattern": "https?://\\S+",
+    "text": "https://example.com",
+    "lang": "csharp"
+  },
+  {
+    "name": "sample-3-php",
+    "pattern": "https?://\\S+",
+    "text": "https://example.com",
+    "lang": "php"
+  },
+  {
+    "name": "sample-3-py",
+    "pattern": "https?://\\S+",
+    "text": "https://example.com",
+    "lang": "py"
+  },
+  {
+    "name": "sample-3-java",
+    "pattern": "https?://\\S+",
+    "text": "https://example.com",
+    "lang": "java"
+  },
+  {
+    "name": "sample-3-go",
+    "pattern": "https?://\\S+",
+    "text": "https://example.com",
+    "lang": "go"
+  },
+  {
+    "name": "sample-3-rb",
+    "pattern": "https?://\\S+",
+    "text": "https://example.com",
+    "lang": "rb"
+  },
+  {
+    "name": "sample-3-vbnet",
+    "pattern": "https?://\\S+",
+    "text": "https://example.com",
+    "lang": "vbnet"
+  },
+  {
+    "name": "quote-text-js",
+    "pattern": "abc",
+    "text": "say \"hello\" world",
+    "lang": "js"
+  },
+  {
+    "name": "quote-text-java",
+    "pattern": "abc",
+    "text": "say \"hello\" world",
+    "lang": "java"
+  },
+  {
+    "name": "backslash-pattern-go",
+    "pattern": "\\d+",
+    "text": "abc123",
+    "lang": "go"
+  },
+  {
+    "name": "backslash-pattern-js",
+    "pattern": "\\d+",
+    "text": "abc123",
+    "lang": "js"
+  }
+]

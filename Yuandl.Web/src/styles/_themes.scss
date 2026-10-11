@@ -1,0 +1,586 @@
+// ---------------------------------------------------------------------------
+// ② 主题语义层 + ③ 组件桥接层
+// ---------------------------------------------------------------------------
+// 🔴 选择器顺序与特异性（关键，勿调整顺序）：
+//   :root                              → Light（默认）
+//   html.dark                          → Dark（同时挂 dark 类，复用 EP 暗色分支）
+//   html[data-yd-theme='custom']       → Custom（暗色系，也挂 dark 类；本段在 html.dark 之后，
+//                                         因其特异性相当、靠源顺序覆盖）
+//
+// 🔴 引入顺序（不可变，见 main.ts）：
+//   1. element-plus/dist/index.css          （EP 基础）
+//   2. element-plus/theme-chalk/dark/css-vars.css（EP 暗色变量，选择器 html.dark）
+//   3. @/styles/index.scss                  （本文件，天然覆盖上面两个）
+//   把本文件提前到 EP 之前 → 所有覆盖失效。EP 升级自查项。
+// ---------------------------------------------------------------------------
+
+@use './palette';
+
+// ===========================================================================
+// Light —— :root 默认（不写 class / data 属性时即 Light 基线）
+// ===========================================================================
+:root {
+  // — 布局（现状保持，勿改名：58 个页面依赖）—
+  --yd-aside-width: 220px;
+  // 侧栏折叠态宽度（由 App.vue 的悬浮按钮切换）。
+  // 取值依据：icon 16px + 左右 padding 各 20px = 56px，再留 8px 余量给
+  // 二级菜单的缩进线；低于此值子项图标会被压出可视区。
+  --yd-aside-collapsed-width: 64px;
+  --yd-header-height: 52px;
+  --yd-radius: 8px;
+  --yd-gap: 12px;
+  --yd-pad: 12px;
+
+  // 侧边菜单底色。
+  // 🔴 侧边菜单自本次改造起由**前端**渲染（原为宿主 WPF TreeView），
+  //    因此需要一个"抬升于页面底、又不同于卡片面"的专用底色。
+  //    Light: 纯白（比页面底 #f4f6f8 更亮，形成面板感）；
+  //    Dark/Custom: 沿用 overlay 面（与卡片同色，靠右侧描边区分）。
+  --yd-aside-bg: #ffffff;
+  // 菜单「主分组标题行」底色 —— 比侧栏底略深一档，用于区分分组与子项两层。
+  // 🔴 必须是**实色**而非半透明叠加：分组标题行有 hover 态，叠加色会与
+  //    hover 的半透明底相乘，出现「一行比一行更脏」的阶梯。
+  //    故这里给出与 --yd-aside-bg 同色系的定值（见各主题段）。
+  --yd-menu-group-bg: #f7f9fb;
+  // 子菜单（叶子项）底色 —— 与侧栏底同色，形成「分组深 / 子项浅」的两层结构。
+  --yd-menu-item-bg: transparent;
+  // — 间距阶梯（01-视觉方向 §4.1，4pt 网格）—
+  --yd-space-1: 4px;
+  --yd-space-2: 8px;
+  --yd-space-3: 12px;
+  --yd-space-4: 16px;
+  --yd-space-5: 20px;
+  --yd-space-6: 24px;
+  --yd-space-8: 32px;
+
+  // — 圆角阶梯（01-视觉方向 §5.1）—
+  --yd-radius-xs: 3px;
+  --yd-radius-sm: 4px;
+  --yd-radius-md: 6px;
+  --yd-radius-full: 9999px;
+
+  // — 描边（01-视觉方向 §5.3）—
+  --yd-border-width: 1px;
+  --yd-border: 1px solid var(--el-border-color);
+  --yd-border-subtle: 1px solid var(--el-border-color-lighter);
+
+  // — 字体（01-视觉方向 §3.1/3.2/3.3）—
+  --yd-font-sans:
+    'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont,
+    'PingFang SC', 'Hiragino Sans GB', 'Source Han Sans SC', 'Noto Sans CJK SC', sans-serif;
+  --yd-font-mono:
+    'Cascadia Mono', Consolas, 'Courier New', 'JetBrains Mono', 'SFMono-Regular', 'Menlo', monospace;
+  --yd-font-2xs: 11px;
+  --yd-font-xs: 12px;
+  --yd-font-sm: 13px;
+  --yd-font-base: 14px;
+  --yd-font-md: 16px;
+  --yd-font-lg: 20px;
+  --yd-font-xl: 24px;
+  --yd-weight-regular: 400;
+  --yd-weight-medium: 500;
+  --yd-weight-semibold: 600;
+  --yd-tracking-tight: -0.01em;
+  --yd-tracking-normal: 0;
+  --yd-tracking-wide: 0.04em;
+
+  // — 动效（01-视觉方向 §8.1）—
+  --yd-dur-instant: 80ms;
+  --yd-dur-fast: 150ms;
+  --yd-dur-base: 200ms;
+  --yd-dur-slow: 280ms;
+  --yd-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --yd-ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --yd-ease-in-out: cubic-bezier(0.4, 0, 1, 1);
+
+  // =========================================================================
+  // ③ 组件桥接层：映射到 --el-*（Light）
+  // =========================================================================
+
+  // 一级色
+  --el-color-primary: #2e6be6;
+  --el-color-primary-light-3: #6593ee;
+  --el-color-primary-light-5: #97b5f3;
+  --el-color-primary-light-7: #c9d7f8;
+  --el-color-primary-light-8: #dae4fa;
+  --el-color-primary-light-9: #eaf0fd;
+  --el-color-primary-dark-2: #2556b8;
+  --el-color-success: #3e9b54;
+  --el-color-success-light-3: #6bb67c;
+  --el-color-success-light-5: #9fcfa9;
+  --el-color-success-light-7: #d2e8d7;
+  --el-color-success-light-8: #e0efe3;
+  --el-color-success-light-9: #eff7f1;
+  --el-color-success-dark-2: #327c43;
+  --el-color-warning: #b5761a;
+  --el-color-warning-light-3: #c79752;
+  --el-color-warning-light-5: #dbbb92;
+  --el-color-warning-light-7: #eed9be;
+  --el-color-warning-light-8: #f2e4d2;
+  --el-color-warning-light-9: #f8f2e8;
+  --el-color-warning-dark-2: #915e15;
+  --el-color-danger: #d24040;
+  --el-color-danger-light-3: #df7373;
+  --el-color-danger-light-5: #eba5a5;
+  --el-color-danger-light-7: #f6d9d9;
+  --el-color-danger-light-8: #f9e3e3;
+  --el-color-danger-light-9: #fcf0f0;
+  --el-color-danger-dark-2: #a83333;
+  --el-color-info: #6b7280;
+  --el-color-info-light-3: #8f94a0;
+  --el-color-info-light-5: #b5b9c1;
+  --el-color-info-light-7: #dbdde1;
+  --el-color-info-light-8: #e3e5e8;
+  --el-color-info-light-9: #f0f1f3;
+  --el-color-info-dark-2: #565b66;
+
+  // 面 / 底
+  --el-bg-color-page: #f4f6f8;
+  --el-bg-color: #ffffff;
+  --el-bg-color-overlay: #ffffff;
+  --el-fill-color-light: #f4f6f8;
+  --el-fill-color: #eaedf1;
+  --el-fill-color-lighter: #f8f9fb;
+  --el-fill-color-dark: #dde1e6;
+  --el-mask-color: rgb(255 255 255 / 72%);
+
+  // 描边 / 分隔
+  --el-border-color: #dde1e6;
+  --el-border-color-light: #eaedf1;
+  --el-border-color-lighter: #edf0f3;
+  --el-border-color-extra-light: #f4f6f8;
+  --el-border-color-dark: #c7ccd3;
+  --el-border-color-darker: #a9afb8;
+
+  // 文本
+  --el-text-color-primary: #17191c;
+  --el-text-color-regular: #3f444b;
+  --el-text-color-secondary: #6b7078;
+  --el-text-color-placeholder: #a9afb8;
+  --el-text-color-disabled: #c7ccd3;
+  --el-text-color-inverted: #ffffff;
+
+  // 圆角 / 阴影桥接
+  --el-border-radius-base: 4px;
+  --el-card-border-radius: 4px;
+  --el-tag-border-radius: 3px;
+  --el-tag-font-size: 12px;
+  --el-box-shadow: var(--yd-shadow-2);
+  --el-box-shadow-light: var(--yd-shadow-1);
+  --el-box-shadow-lighter: var(--yd-shadow-1);
+  --el-box-shadow-dark: var(--yd-shadow-3);
+
+  // =========================================================================
+  // ② 语义层：面 / 文本 / 状态 / 协议 / 代码 / 终端（Light）
+  // =========================================================================
+  // 🔴 三级纵深的唯一出处：页面底 → 卡片抬升 → 内陷区。
+  // 不要在各页直接写 --el-fill-color-blank 当卡片底色 —— 那个变量的语义是
+  // "空白填充"（表单控件底），暗色下实测是 #141414，只比页面底亮一点点，卡片感几乎为零。
+  --yd-surface: var(--el-bg-color-overlay); // 卡片表面
+  --yd-surface-border: var(--el-border-color-lighter); // 统一描边
+
+  // 内陷区（日志 / 代码块）：🔴 **必须用半透明黑叠加**，不能用 --el-fill-color-lighter
+  // —— 后者暗色下实测 #1d1d1d，与卡片表面 #1d1e1f 几乎同色，纵深会塌掉。
+  // 叠加式的好处：无论父容器将来换成什么色，它永远比父容器"更深一档"，语义稳定。
+  --yd-surface-sunken: rgb(0 0 0 / 6%);
+  --yd-line: #edf0f3; // 分隔线
+
+  --yd-text-primary: #17191c;
+  --yd-text-regular: #3f444b;
+  --yd-text-secondary: #6b7078;
+  --yd-text-placeholder: #a9afb8;
+  --yd-text-disabled: #c7ccd3;
+  --yd-text-inverted: #ffffff;
+
+  // 运行状态（01-视觉方向 §2.5 A）
+  --yd-status-ok: #2e7d32;
+  --yd-status-warn: #b26a00;
+  --yd-status-error: #d32f2f;
+  --yd-status-idle: #909399;
+  --yd-status-ok-bg: rgb(46 125 50 / 14%);
+
+  // HTTP 方法色（01-视觉方向 §2.5 B）
+  --yd-method-get: #2f7fd1;
+  --yd-method-post: #2e9e63;
+  --yd-method-put: #c07a12;
+  --yd-method-delete: #d4372b;
+  --yd-method-patch: #177e67; // V2 F5 修正（原 #1fa88e 白字仅 2.98:1）
+  --yd-method-head: #7a8087;
+  --yd-method-options: #7a8087;
+  --yd-method-label: #ffffff;
+
+  // 协议识别色（本次新增，01-视觉方向 §2.5 B 未覆盖）
+  --yd-proto-websocket: #8e44ad;
+  --yd-proto-graphql: #d6338f;
+  --yd-proto-soap: #5e35b1;
+  --yd-proto-grpc: #2874d8;
+
+  // JWT 三段配色（等宽展示，各自独立底色，故三主题共用同一组高辨识色相）
+  --yd-jwt-segment-1: #fb015b;
+  --yd-jwt-segment-2: #d65aff;
+  --yd-jwt-segment-3: #00b9f1;
+
+  // 代码高亮
+  --yd-code-keyword: #a626a4;
+  --yd-code-string: #3e7b33;
+  --yd-code-number: #b76b01;
+  --yd-code-key: #4078f2;
+  --yd-code-comment: #6d737c; // V2 F2 修正（原 #8a9099 对白仅 3.22:1）
+  --yd-code-punct: #3f444b;
+  --yd-code-plain: #17191c;
+  --yd-code-fail: #d32f2f;
+  --yd-code-bg: rgb(0 0 0 / 5%);
+
+  // 终端
+  --yd-term-bg: #1e2124;
+  --yd-term-text: #e8eaed;
+  --yd-term-time: #82868c;
+  --yd-term-sep: #82868c;
+  --yd-term-empty: #6e7278;
+  --yd-term-error: #ff8a80;
+
+  // 正则高亮
+  --yd-mark-bg: #bbfffe;
+  --yd-mark-fg: #17191c;
+
+  // 预览 iframe 底（有意恒白：渲染的是被预览页面自身）
+  --yd-bg-iframe: #ffffff;
+
+  --yd-scroll-thumb: rgb(0 0 0 / 18%);
+  --yd-scroll-thumb-hover: rgb(0 0 0 / 30%);
+
+  // 阴影（Light：可见投影，01-视觉方向 §6）
+  --yd-shadow-0: none;
+  --yd-shadow-1: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+  --yd-shadow-2: 0 2px 6px rgb(16 24 40 / 8%), 0 4px 12px rgb(16 24 40 / 8%);
+  --yd-shadow-3: 0 8px 24px rgb(16 24 40 / 12%), 0 2px 8px rgb(16 24 40 / 8%);
+
+  // 焦点环（02-体验规范 §3.4）
+  --yd-focus-ring: 2px solid var(--el-color-primary);
+  --yd-focus-offset: 2px;
+
+  // 移动端触控目标（02-体验规范 §2.5，桌面不生效，见 _base.scss @media）
+  --yd-component-size-touch: 40px;
+}
+
+// ===========================================================================
+// Dark —— html.dark（复用 EP 暗色分支）
+// ===========================================================================
+html.dark {
+  // 侧边菜单底（暗色下与卡片面同色，靠右侧描边区分；见 :root 段说明）
+  --yd-aside-bg: #1d1e1f;
+  // 分组标题行底色：比侧栏底**更暗**（分组是"容器"，容器通常压暗而非抬亮，
+  // 与浅色主题方向相反 —— 浅色主题里容器抬亮为白、子项回落为灰）。
+  --yd-menu-group-bg: #17181a;
+  --yd-menu-item-bg: transparent;
+
+  // 一级色
+  --el-color-primary: #4c8df7;  --el-color-primary-light-3: #72a3f9;
+  --el-color-primary-light-5: #98bafb;
+  --el-color-primary-light-7: #c0d4fc;
+  --el-color-primary-light-8: #d6e2fd;
+  --el-color-primary-light-9: #ebf2fe;
+  --el-color-primary-dark-2: #3a71c6;
+  --el-color-success: #4faf6a;
+  --el-color-success-light-3: #72c088;
+  --el-color-success-light-5: #97d1a7;
+  --el-color-success-light-7: #bde2c7;
+  --el-color-success-light-8: #cde9d4;
+  --el-color-success-light-9: #ddf0e2;
+  --el-color-success-dark-2: #3f8c55;
+  --el-color-warning: #d9a03c;
+  --el-color-warning-light-3: #e0b367;
+  --el-color-warning-light-5: #e8c592;
+  --el-color-warning-light-7: #f0d7bd;
+  --el-color-warning-light-8: #f3dfcb;
+  --el-color-warning-light-9: #f7e9dd;
+  --el-color-warning-dark-2: #ae8030;
+  --el-color-danger: #f0736b;
+  --el-color-danger-light-3: #f3928c;
+  --el-color-danger-light-5: #f6b1ac;
+  --el-color-danger-light-7: #fad1ce;
+  --el-color-danger-light-8: #fbdbd9;
+  --el-color-danger-light-9: #fde7e5;
+  --el-color-danger-dark-2: #c05c55;
+  --el-color-info: #7c838c;
+  --el-color-info-light-3: #969ca4;
+  --el-color-info-light-5: #b0b5bb;
+  --el-color-info-light-7: #cacfd4;
+  --el-color-info-light-8: #d6dade;
+  --el-color-info-light-9: #e2e5e8;
+  --el-color-info-dark-2: #63696f;
+
+  // 面 / 底
+  --el-bg-color-page: #0a0b0c;
+  --el-bg-color: #141517;
+  --el-bg-color-overlay: #1d1e1f;
+  --el-fill-color-light: #1d1e1f;
+  --el-fill-color: #24262a;
+  --el-fill-color-lighter: #202225;
+  --el-fill-color-dark: #2e3135;
+  --el-mask-color: rgb(0 0 0 / 62%);
+
+  // 描边 / 分隔
+  --el-border-color: #2e3135;
+  --el-border-color-light: #272a2e;
+  --el-border-color-lighter: #222427;
+  --el-border-color-extra-light: #1a1c1e;
+  --el-border-color-dark: #3a3d42;
+  --el-border-color-darker: #4a4d53;
+
+  // 文本
+  --el-text-color-primary: #f2f4f6;
+  --el-text-color-regular: #d6d9dd;
+  --el-text-color-secondary: #a3a7ae;
+  --el-text-color-placeholder: #6e7278;
+  --el-text-color-disabled: #4a4d53;
+  --el-text-color-inverted: #ffffff;
+
+  // 🔴 对比度修正 F8（本次独立复算发现，原方案未覆盖）：
+  //    EP 的 `.el-alert--info.is-light` 取 `color: var(--el-color-info)`。
+  //    暗色下 `--el-color-info` = #7c838c，叠在 info-light-9 的 #202121 上仅 **3.9:1**（< AA 4.5:1）。
+  //    把 info 提到 #aab3bc（对 #202121 = 7.1:1）后，alert-信息态与 info tag 均达标。
+  //    仅覆盖 ③ 桥接层值，不动 ② 语义层（--yd-status-idle 仍是 #8b9096，语义不同）。
+  --el-color-info: #aab3bc;
+  --el-color-info-light-3: #bcc4cb;
+  --el-color-info-light-5: #cdd3d9;
+  --el-color-info-dark-2: #8a939b;
+
+  // 语义层
+  --yd-surface: var(--el-bg-color-overlay);
+  --yd-surface-border: var(--el-border-color-lighter);
+  --yd-surface-sunken: rgb(0 0 0 / 28%);
+  --yd-line: #222427;
+
+  --yd-text-primary: #f2f4f6;
+  --yd-text-regular: #d6d9dd;
+  --yd-text-secondary: #a3a7ae;
+  --yd-text-placeholder: #6e7278;
+  --yd-text-disabled: #4a4d53;
+  --yd-text-inverted: #ffffff;
+
+  --yd-status-ok: #5cb574;
+  --yd-status-warn: #d9a03c;
+  --yd-status-error: #f0736b;
+  --yd-status-idle: #8b9096;
+  --yd-status-ok-bg: rgb(92 181 116 / 22%);
+
+  --yd-method-get: #61affe;
+  --yd-method-post: #49cc90;
+  --yd-method-put: #fca130;
+  --yd-method-delete: #f93e3e;
+  --yd-method-patch: #50e3c2;
+  --yd-method-head: #909399;
+  --yd-method-options: #909399;
+  --yd-method-label: #ffffff;
+
+  --yd-proto-websocket: #c39bd3;
+  --yd-proto-graphql: #f078c0;
+  --yd-proto-soap: #9e86ea;
+  --yd-proto-grpc: #6aa9f5;
+
+  --yd-code-keyword: #c678dd;
+  --yd-code-string: #98c379;
+  --yd-code-number: #d19a66;
+  --yd-code-key: #61afef;
+  --yd-code-comment: #6e7278;
+  --yd-code-punct: #abb2bf;
+  --yd-code-plain: #eaeaea;
+  --yd-code-fail: #ff6b6b;
+  --yd-code-bg: rgb(0 0 0 / 28%);
+
+  --yd-term-bg: #121314;
+  --yd-term-text: #eaeaea;
+  --yd-term-time: #7b7b7b;
+  --yd-term-sep: #7b7b7b;
+  --yd-term-empty: #6b6b6b;
+  --yd-term-error: #ff6b6b;
+
+  --yd-mark-bg: rgb(88 160 255 / 30%);
+  --yd-mark-fg: #f2f4f6;
+  --yd-bg-iframe: #ffffff;
+
+  --yd-scroll-thumb: rgb(255 255 255 / 16%);
+  --yd-scroll-thumb-hover: rgb(255 255 255 / 28%);
+
+  // 阴影（Dark：几乎不用投影，改用内描边模拟抬升，01-视觉方向 §6）
+  --yd-shadow-0: none;
+  --yd-shadow-1: 0 0 0 1px rgb(255 255 255 / 4%);
+  --yd-shadow-2: 0 0 0 1px rgb(255 255 255 / 6%), 0 2px 8px rgb(0 0 0 / 40%);
+  --yd-shadow-3: 0 0 0 1px rgb(255 255 255 / 8%), 0 12px 32px rgb(0 0 0 / 56%);
+
+  // 🔴 V2 F1：暗色主题的 light-8/9 是「浅底」，配亮色文字不可读（1.95:1）。
+  //    统一改为「主色 12% 半透明叠加」——它叠在深色卡片面上仍得到柔和浅底，
+  //    但不会与亮色文字撞成同亮度。tag / alert 的浅底由此自洽。
+  //    实现：EP 的 tag/alert 用 --el-color-{type}-light-9 作底，我们把它覆盖为叠加色。
+  --el-color-primary-light-9: rgb(76 141 247 / 12%);
+  --el-color-primary-light-8: rgb(76 141 247 / 16%);
+  --el-color-success-light-9: rgb(79 175 106 / 12%);
+  --el-color-success-light-8: rgb(79 175 106 / 16%);
+  --el-color-warning-light-9: rgb(217 160 60 / 14%); // 略高，保对比度
+  --el-color-warning-light-8: rgb(217 160 60 / 18%);
+  --el-color-danger-light-9: rgb(240 115 107 / 12%);
+  --el-color-danger-light-8: rgb(240 115 107 / 16%);
+  --el-color-info-light-9: rgb(124 131 140 / 14%);
+  --el-color-info-light-8: rgb(124 131 140 / 18%);
+}
+
+// ===========================================================================
+// Custom —— html[data-yd-theme='custom']（青灰夜景 / Graphite Cyan）
+// ===========================================================================
+// 🔴 本段在 html.dark 段之后，且 html 同时挂 dark 类 —— 靠源顺序覆盖 html.dark 的同名变量。
+//    EP 的 dark 分支逻辑（浮层 / 遮罩 / popper）复用官方规则，我们只覆盖色值。
+// ===========================================================================
+html[data-yd-theme='custom'] {
+  // 侧边菜单底（同 Dark 策略）
+  --yd-aside-bg: #1c2329;
+  // 分组标题行底色：同 Dark 策略但带青灰倾向（色相与 --yd-aside-bg 一致）
+  --yd-menu-group-bg: #161c21;
+  --yd-menu-item-bg: transparent;
+
+  // 一级色
+  --el-color-primary: #58a0ff;
+  --el-color-primary-light-3: #7fb5ff;
+  --el-color-primary-light-5: #a6caff;
+  --el-color-primary-light-7: #cddefd;
+  --el-color-primary-light-8: #dee8fe;
+  --el-color-primary-light-9: #eff4fe;
+  --el-color-primary-dark-2: #4680cc;
+  --el-color-success: #57c08a;
+  --el-color-success-light-3: #79cea3;
+  --el-color-success-light-5: #9bdcbb;
+  --el-color-success-light-7: #bfead4;
+  --el-color-success-light-8: #cdefde;
+  --el-color-success-light-9: #dcf3e7;
+  --el-color-success-dark-2: #469a6e;
+  --el-color-warning: #e0a94a;
+  --el-color-warning-light-3: #e6ba75;
+  --el-color-warning-light-5: #ecc99c;
+  --el-color-warning-light-7: #f2d9c2;
+  --el-color-warning-light-8: #f5e1cf;
+  --el-color-warning-light-9: #f8ebe2;
+  --el-color-warning-dark-2: #b3873b;
+  --el-color-danger: #ff8a7a;
+  --el-color-danger-light-3: #ffa196;
+  --el-color-danger-light-5: #ffbab2;
+  --el-color-danger-light-7: #ffd5d0;
+  --el-color-danger-light-8: #ffded9;
+  --el-color-danger-light-9: #fde6e2;
+  --el-color-danger-dark-2: #cc6e62;
+  --el-color-info: #8c9aa3;
+  --el-color-info-light-3: #a3afb7;
+  --el-color-info-light-5: #bac4ca;
+  --el-color-info-light-7: #d1d9de;
+  --el-color-info-light-8: #dbe1e5;
+  --el-color-info-light-9: #e5eaed;
+  --el-color-info-dark-2: #707b83;
+
+  // 面 / 底
+  --el-bg-color-page: #12161a;
+  --el-bg-color: #1a2025;
+  --el-bg-color-overlay: #1c2329;
+  --el-fill-color-light: #1c2329;
+  --el-fill-color: #232b31;
+  --el-fill-color-lighter: #212831;
+  --el-fill-color-dark: #2c353c;
+  --el-mask-color: rgb(6 12 16 / 66%);
+
+  // 描边 / 分隔
+  --el-border-color: #2c353c;
+  --el-border-color-light: #262e34;
+  --el-border-color-lighter: #232a30;
+  --el-border-color-extra-light: #1e252b;
+  --el-border-color-dark: #3a454d;
+  --el-border-color-darker: #48545c;
+
+  // 文本
+  --el-text-color-primary: #e8eef2;
+  --el-text-color-regular: #c2cdd4;
+  --el-text-color-secondary: #8c9aa3;
+  --el-text-color-placeholder: #5f6d76;
+  --el-text-color-disabled: #47535b;
+  --el-text-color-inverted: #ffffff;
+
+  // 🔴 F8（同 Dark 段说明）：info alert 文字对比度不足，抬亮 --el-color-info。
+  //    Custom 的 info-light-9 已改半透明叠加（叠在 #1c2329 上约 #212930），
+  //    #b7c2c9 对之约 7.0:1，达标。
+  --el-color-info: #b7c2c9;
+  --el-color-info-light-3: #c6cfd5;
+  --el-color-info-light-5: #d5dce1;
+  --el-color-info-dark-2: #93a0a8;
+
+  // 语义层
+  --yd-surface: var(--el-bg-color-overlay);
+  --yd-surface-border: var(--el-border-color-lighter);
+  --yd-surface-sunken: rgb(0 0 0 / 24%);
+  --yd-line: #232a30;
+
+  --yd-text-primary: #e8eef2;
+  --yd-text-regular: #c2cdd4;
+  --yd-text-secondary: #8c9aa3;
+  --yd-text-placeholder: #5f6d76;
+  --yd-text-disabled: #47535b;
+  --yd-text-inverted: #ffffff;
+
+  --yd-status-ok: #57c08a;
+  --yd-status-warn: #e0a94a;
+  --yd-status-error: #ff8a7a;
+  --yd-status-idle: #8c9aa3;
+  --yd-status-ok-bg: rgb(87 192 138 / 22%);
+
+  --yd-method-get: #5ab0ff;
+  --yd-method-post: #4ed39a;
+  --yd-method-put: #fcab42;
+  --yd-method-delete: #ff5a57;
+  --yd-method-patch: #4fe6c6;
+  --yd-method-head: #93a1aa;
+  --yd-method-options: #93a1aa;
+  --yd-method-label: #0e1316; // Custom 方法色明度更高，用深字（01-视觉方向 §2.5 B）
+
+  --yd-proto-websocket: #c8a2d8;
+  --yd-proto-graphql: #f58ac4;
+  --yd-proto-soap: #a894ec;
+  --yd-proto-grpc: #74b0f7;
+
+  --yd-code-keyword: #c79be8;
+  --yd-code-string: #9cd08a;
+  --yd-code-number: #dda96f;
+  --yd-code-key: #6cb4f5;
+  --yd-code-comment: #7c8a93;
+  --yd-code-punct: #a7b3bb;
+  --yd-code-plain: #e3e9ec;
+  --yd-code-fail: #ff8a7a;
+  --yd-code-bg: rgb(0 0 0 / 24%);
+
+  --yd-term-bg: #0e1518;
+  --yd-term-text: #e3e9ec;
+  --yd-term-time: #84949e;
+  --yd-term-sep: #84949e;
+  --yd-term-empty: #6e7c85;
+  --yd-term-error: #ff8a7a;
+
+  --yd-mark-bg: rgb(88 160 255 / 28%);
+  --yd-mark-fg: #e8eef2;
+  --yd-bg-iframe: #ffffff;
+
+  --yd-scroll-thumb: rgb(255 255 255 / 18%);
+  --yd-scroll-thumb-hover: rgb(255 255 255 / 30%);
+
+  // 阴影（Custom：底色偏亮，弱投影，01-视觉方向 §6）
+  --yd-shadow-0: none;
+  --yd-shadow-1: 0 1px 2px rgb(0 0 0 / 24%);
+  --yd-shadow-2: 0 2px 8px rgb(0 0 0 / 32%);
+  --yd-shadow-3: 0 12px 32px rgb(0 0 0 / 48%);
+
+  // V2 F1：Custom 同样把 light-8/9 改半透明叠加（避免亮黄字 + 亮米底）
+  --el-color-primary-light-9: rgb(88 160 255 / 12%);
+  --el-color-primary-light-8: rgb(88 160 255 / 16%);
+  --el-color-success-light-9: rgb(87 192 138 / 12%);
+  --el-color-success-light-8: rgb(87 192 138 / 16%);
+  --el-color-warning-light-9: rgb(224 169 74 / 14%);
+  --el-color-warning-light-8: rgb(224 169 74 / 18%);
+  --el-color-danger-light-9: rgb(255 138 122 / 12%);
+  --el-color-danger-light-8: rgb(255 138 122 / 16%);
+  --el-color-info-light-9: rgb(140 154 163 / 14%);
+  --el-color-info-light-8: rgb(140 154 163 / 18%);
+}

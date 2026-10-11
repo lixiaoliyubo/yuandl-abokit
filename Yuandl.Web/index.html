@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Yuandl 开发者工具箱</title>
+    <!--
+      首屏防 FOUC —— 必须在任何样式表之前同步执行。
+
+      🔴 为什么不能放 main.ts：`<script type="module" src="/src/main.ts">` 天然是 deferred 语义，
+        它在 HTML 解析完成后才执行，而浏览器**首次绘制（FCP）可能在 module 执行之前**就发生
+        （尤其 dist 模式下多个 chunk 并发加载时）。放 main.ts 会让用户看到「先深后浅」的主题闪烁。
+         本脚本是同步的、位于 <head>，在渲染树构建与首帧绘制之前就设好 <html> 属性，
+        因此第一次样式计算看到的就是目标主题。
+
+      🔴 本脚本无法 import 任何模块（要在打包产物之前跑），故与 src/stores/theme.ts
+         **手工保持同步**：键名 yd-theme、合法值 light|dark|custom|auto、
+         data-yd-theme = 具体主题、dark 类 = 是否为暗色系。改一处必须改两处。
+    -->
+    <script>
+      ;(function () {
+        var STORAGE_KEY = 'yd-theme'
+        var DEFAULT_THEME = 'dark'
+        var VALID = ['light', 'dark', 'custom', 'auto']
+        var DARK_FAMILY = ['dark', 'custom']
+        var theme = DEFAULT_THEME
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY)
+          if (raw && VALID.indexOf(raw) !== -1) theme = raw
+        } catch (e) {
+          /* localStorage 不可用（沙箱 / 隐私模式）→ 用默认 */
+        }
+        // auto → 解析系统偏好（auto 本身不落到 HTML 属性上）
+        if (theme === 'auto') {
+          var prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+          theme = prefersDark ? 'dark' : 'light'
+        }
+        var root = document.documentElement
+        root.setAttribute('data-yd-theme', theme)
+        if (DARK_FAMILY.indexOf(theme) !== -1) root.classList.add('dark')
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

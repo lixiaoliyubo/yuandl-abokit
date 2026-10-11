@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    语音转文字（STT）：C# 离线转写链路探针
+
+    与 oracle-* 不同，这里没有「旧实现 vs 新实现」的保真比对 —— 要回答的是
+    「sherpa-onnx + SenseVoice 在本机到底能不能跑、中文出字准不准」。
+    故本探针不走桥接、不依赖宿主，直接引用 NuGet 原生包跑真实推理：
+
+      音频文件 →(NAudio 解码/重采样 16k mono)→ float[] →(OfflineRecognizer)→ 文本
+
+      判据见 Program.cs 顶部注释。用法（参数以「项目路径 + 模型目录 + 音频列表」顺序给出）：
+      dotnet run 加上 probe-stt-cs 项目路径，再传 「模型目录 音频1 音频2 …」
+
+    背景与通道实测见 README §6.58。
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>SttProbe</AssemblyName>
+    <RootNamespace>SttProbe</RootNamespace>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <NoWarn>$(NoWarn);CS8632;NU1701</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="org.k2fsa.sherpa.onnx" Version="1.13.8" />
+    <PackageReference Include="org.k2fsa.sherpa.onnx.runtime.win-x64" Version="1.13.8" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
+  </ItemGroup>
+
+</Project>

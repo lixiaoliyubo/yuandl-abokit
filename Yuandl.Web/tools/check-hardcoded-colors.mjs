@@ -1,0 +1,95 @@
+// tools/check-hardcoded-colors.mjs
+// ---------------------------------------------------------------------------
+// 硬编码色闸门：业务样式里出现裸色值 = 缺陷。
+//
+// 用法：node tools/check-hardcoded-colors.mjs    （退出码非 0 表示有违规）
+//
+// 判据（见 docs/design/03-前端落地.md §1.3）：
+//   ① 原始色板层   —— 唯一定义处，允许 HEX
+//   ② 主题语义层   —— 允许 var() 与「半透明叠加」（如 rgb(0 0 0 / 28%)，本身就是叠加语义）
+//   ③ 组件桥接层   —— 允许 var()
+//   业务样式（components/views/*.vue）—— 一律 var(--yd-*) / var(--el-*)，禁止裸色值
+//
+// 豁免（ALLOW）分三类，每类都必须在注释里写明理由：
+//   - 单点定义：_palette.scss / _themes.scss
+//   - 运行时算色：用户数据的颜色计算工具（值来自用户输入，不是主题色）
+//   - 示例字符串 / 数据契约：展示样例 CSS、ARGB 契约字段
+// ---------------------------------------------------------------------------
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const SRC = fileURLToPath(new URL('../src/', import.meta.url))
+
+/** 允许出现裸色值的文件（相对 SRC 的 posix 路径），附豁免理由 */
+const ALLOW = new Map([
+  // — 单点定义（三层 token 架构的定义处）—
+  ['styles/_palette.scss', '原始色板层：全局唯一 HEX 出处'],
+  ['styles/_themes.scss', '语义层：允许半透明叠加色（叠加语义本身）'],
+  // — 运行时算色：值来自用户数据 / 计算，不是主题色 —
+  ['components/ColorPaletteEditor.vue', '渐变与色板的运行时计算（用户数据）'],
+  ['views/ColorPickerView.vue', '取色器的运行时计算（用户选色）'],
+  ['views/ColorView.vue', '色卡文字的可读性兜底阴影（随用户选色变化，非主题色）'],
+  // — 标准色名表 / 格式模板（纯数据，非 UI 配色）—
+  ['utils/colorData.ts', 'WPF 命名颜色清单（141 条 #AARRGGBB，oracle 基准生成）'],
+  ['utils/colorFormats.ts', '格式串模板（rgb(%Re,…) 里的 %Re 是占位符，非色值）'],
+  [
+    'views/RecorderView.vue',
+    'ARGB 数据契约：鼠标点击高亮的 #AARRGGBB 是**用户可配置的录制参数**（写进 mp4 的画面叠加色），随用户选色变化，不是主题色',
+  ],
+  // — 示例字符串 / 数据契约 —
+  ['views/CssFormatView.vue', 'SAMPLE_CSS 示例字符串（格式化样例，非样式）'],
+  ['views/JsonFormatView.vue', 'SAMPLE 示例 JSON 数据里的 colors 数组（演示数据字符串，非样式）'],
+  ['utils/barcode.ts', 'ARGB 数据契约字段（foreground/background），非 CSS'],
+])
+
+const HEX = /#[0-9a-fA-F]{3,8}\b/g
+const FUNC = /\b(?:rgba?|hsla?)\s*\(/g
+
+function walk(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name)
+    if (statSync(p).isDirectory()) walk(p, out)
+    else if (/\.(vue|scss|ts)$/.test(name)) out.push(p)
+  }
+  return out
+}
+
+/**
+ * 去掉行内注释与块注释里的色值，避免误报文档注释。
+ * 说明：块注释做单行内的简单剥离（`/* ... *\/`），跨行块注释靠「行首是 *」判定。
+ */
+function stripComments(line) {
+  return line
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/.*$/, '')
+    .replace(/^\s*\*.*$/, '')
+    .replace(/^\s*\/\*.*$/, '')
+}
+
+const violations = []
+for (const file of walk(SRC)) {
+  const rel = relative(SRC, file).replaceAll('\\', '/')
+  if (ALLOW.has(rel)) continue
+
+  const text = readFileSync(file, 'utf8')
+  text.split(/\r?\n/).forEach((line, i) => {
+    const code = stripComments(line)
+    for (const hit of [...code.matchAll(HEX), ...code.matchAll(FUNC)]) {
+      violations.push(`${rel}:${i + 1}  ${hit[0]}  →  ${line.trim()}`)
+    }
+  })
+}
+
+if (violations.length) {
+  console.error(
+    `\n❌ 检出 ${violations.length} 处硬编码色（业务样式必须走 --yd-* / --el-* token）：\n`,
+  )
+  for (const v of violations) console.error('  ' + v)
+  console.error(
+    '\n若属「示例字符串 / 运行时算色 / 单点定义」，请在脚本 ALLOW 白名单登记并写明理由。\n',
+  )
+  process.exit(1)
+}
+
+console.log('✅ 未检出硬编码色（白名单外）。')

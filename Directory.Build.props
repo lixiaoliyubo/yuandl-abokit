@@ -1,0 +1,18 @@
+<Project>
+
+  <!-- 全解决方案共享的编译约定（对齐原项目 .cursorrules） -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NeutralLanguage>zh-CN</NeutralLanguage>
+    <Company>Yuandl</Company>
+    <Product>Yuandl.DevTools</Product>
+    <Version>0.1.0</Version>
+    <Copyright>Copyright © Yuandl</Copyright>
+    <!-- 4 空格缩进 / Allman 由 .editorconfig 约束 -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+</Project>

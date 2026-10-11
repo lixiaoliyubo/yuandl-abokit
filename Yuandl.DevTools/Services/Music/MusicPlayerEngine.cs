@@ -1,0 +1,118 @@
+using NAudio.Wave;
+
+namespace Yuandl.DevTools.Services.Music;
+
+/// <summary>
+/// NAudio 播放引擎 —— 解码与输出。
+/// </summary>
+/// <remarks>
+/// <para>
+/// 旧版真正干活的播放器是 <c>MusicWindow</c> 里的 <c>MediaElement</c>（页面里那个是摆设），
+/// 它有两个结构性问题：① 播放绑定在窗口上，窗口关了播放就断；② 进度/音量全靠 WPF
+/// 依赖属性往返。这里换成 <see cref="WaveOutEvent"/> + <see cref="AudioFileReader"/>：
+/// 引擎不依赖任何窗口，迷你窗 / 桌面歌词窗 / WebView2 页面只是它的三个"视图"。
+/// </para>
+/// <para>
+/// 🔴 <b>线程约定</b>：所有公开方法只从 UI 线程调用（由 <c>MusicPlayerSession</c> 保证）；
+/// <see cref="PlaybackEnded"/> 从 NAudio 的音频线程回调，<b>订阅方必须自行切线程</b>。
+/// </para>
+/// </remarks>
+internal sealed class MusicPlayerEngine : IDisposable
+{
+    private WaveOutEvent? _output;
+    private AudioFileReader? _reader;
+
+    /// <summary>主动 Stop 时置位，用于把 <c>PlaybackStopped</c> 区分为"人为停止"而非"自然播完"。</summary>
+    private bool _stopping;
+
+    /// <summary>当前打开的文件路径；空表示空闲。</summary>
+    public string? CurrentFile { get; private set; }
+
+    /// <summary>是否正在播放（暂停时为 false）。</summary>
+    public bool IsPlaying => _output?.PlaybackState == PlaybackState.Playing;
+
+    /// <summary>播放位置（秒）。</summary>
+    public double PositionSeconds => _reader?.CurrentTime.TotalSeconds ?? 0;
+
+    /// <summary>总时长（秒）。</summary>
+    public double TotalSeconds => _reader?.TotalTime.TotalSeconds ?? 0;
+
+    /// <summary>音量（0.0 ~ 1.0，与旧 MediaElement.Volume 同口径）。</summary>
+    public double Volume
+    {
+        get => _output?.Volume ?? 1f;
+        set
+        {
+            if (_output is not null)
+            {
+                _output.Volume = (float)Math.Clamp(value, 0, 1);
+            }
+        }
+    }
+
+    /// <summary>自然播完时触发（人为 <see cref="Stop"/> 不触发）。</summary>
+    public event Action? PlaybackEnded;
+
+    /// <summary>
+    /// 打开文件并停在起点（不自动播放）。
+    /// </summary>
+    /// <returns>总时长（秒）。文件损坏 / 格式不支持时抛异常，由会话层转为错误提示。</returns>
+    public double Open(string path)
+    {
+        StopInternal();
+        _reader = new AudioFileReader(path);
+        _output = new WaveOutEvent();
+        _stopping = false;
+        _output.PlaybackStopped += OnPlaybackStopped;
+        _output.Init(_reader);
+        CurrentFile = path;
+        return _reader.TotalTime.TotalSeconds;
+    }
+
+    public void Play() => _output?.Play();
+
+    public void Pause() => _output?.Pause();
+
+    /// <summary>停止并释放解码器（下次播放需重新 <see cref="Open"/>，与旧 MediaElement.Stop + 重设 Source 的口径一致）。</summary>
+    public void Stop() => StopInternal();
+
+    /// <summary>跳转到指定秒数。</summary>
+    public void Seek(double seconds)
+    {
+        if (_reader is null)
+        {
+            return;
+        }
+
+        double clamped = Math.Clamp(seconds, 0, _reader.TotalTime.TotalSeconds);
+        _reader.CurrentTime = TimeSpan.FromSeconds(clamped);
+    }
+
+    private void OnPlaybackStopped(object? sender, StoppedEventArgs e)
+    {
+        // 人为 Stop（含换歌）不当作播完 —— 会话层据此决定要不要"播放下一首"
+        if (!_stopping)
+        {
+            PlaybackEnded?.Invoke();
+        }
+    }
+
+    private void StopInternal()
+    {
+        if (_output is not null)
+        {
+            _stopping = true;
+            _output.Stop();
+            _output.PlaybackStopped -= OnPlaybackStopped;
+            _output.Dispose();
+            _output = null;
+        }
+
+        _reader?.Dispose();
+        _reader = null;
+        _stopping = false;
+        CurrentFile = null;
+    }
+
+    public void Dispose() => StopInternal();
+}

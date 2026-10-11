@@ -1,0 +1,1009 @@
+import type { FFmpegJobStatus, GifRecorderPhaseName, RecorderPhaseName } from '@/types/host'
+
+/**
+ * 桥接消息名常量
+ * ----------------------------------------------------------------------------
+ * 与 C# 侧 `Yuandl.DevTools/Bridge/WebMessages.cs` 一一对应，改动必须成对。
+ *
+ * ⚠️ 消息名是**字符串契约**：拼错不会编译报错，只会静默收不到 ——
+ * 这是本方案里最容易踩、也最难排查的暗坑。
+ */
+
+export const HostMessageNames = {
+  /** 前端上报：前端路由已变化。payload: `{ path }` */
+  RouteChanged: 'route.changed',
+  /**
+   * 前端请求：把随消息附带的拖拽文件解析为绝对路径。
+   * payload: `{ requestId }`；文件本身走 `postMessageWithAdditionalObjects` 侧信道。
+   */
+  DropPathsRequest: 'drop.paths.request',
+  /** 宿主回推：拖拽文件路径解析完成。payload: `{ requestId, paths[] }` */
+  DropPathsResolved: 'drop.paths',
+  /** 宿主回推：路由已同步到原生导航。payload: `{ path, matched }` */
+  RouteSynced: 'route.synced',
+  /** 宿主回推：全局热键被按下。payload: `{ name, display }` */
+  HotkeyPressed: 'hotkey.pressed',
+  /**
+   * 宿主回推：**导航卡片**的全局热键被按下。payload: `HomeHotkeyPayload`
+   *
+   * 与 `hotkey.pressed` 刻意分成两条：这条是「跳页」（带解析好的 `route`），
+   * 那条只是「唤起窗口」。合并会让消费方必须做二次判定。
+   */
+  HomeHotkey: 'home.hotkey',
+  /** 宿主回推：截图会话终态（ScreenCut 页，§6.61）。payload: `ScreenCutDonePayload` */
+  ScreenCutDone: 'screencut.done',
+  /** 宿主回推：FFConverter 日志一行。payload: `FFConverterLogPayload` */
+  FFConverterLog: 'ffconverter.log',
+  /** 宿主回推：FFConverter 单任务进度快照。payload: `FFConverterProgressPayload` */
+  FFConverterProgress: 'ffconverter.progress',
+  /** 宿主回推：FFConverter 单任务终态（完成/取消/失败）。payload: `FFConverterDonePayload` */
+  FFConverterDone: 'ffconverter.done',
+  /** 宿主回推：一键环境部署日志一行。payload: `FrontEnvDevLogPayload` */
+  FrontEnvDevLog: 'frontenvdev.log',
+  /** 宿主回推：一键环境部署进度。payload: `FrontEnvDevProgressPayload` */
+  FrontEnvDevProgress: 'frontenvdev.progress',
+  /**
+   * 宿主回推：一键环境部署终态。payload: `FrontEnvDevDonePayload`
+   */
+  FrontEnvDevDone: 'frontenvdev.done',
+  /**
+   * 前端上报：主题已切换。payload: `ThemeChangedPayload`
+   *
+   * 原生区域（标题栏 / 窗口按钮 / 骨架屏 / 错误兜底页）的画笔在 `App.xaml` 里，
+   * 前端改 `data-yd-theme` 影响不到它们 —— 必须走这条消息请宿主一起换色。
+   */
+  ThemeChanged: 'theme.changed',
+  /** 宿主回推：批量替换进度。payload: `{ taskId, progress, currentPath }` */
+  TextReplaceProgress: 'textreplace.progress',
+  /** 宿主回推：批量替换完成。payload: `{ taskId, files, count, elapsedMs, canceled }` */
+  TextReplaceDone: 'textreplace.done',
+  /** 宿主回推：ping 输出一行。payload: `{ taskId, line }` */
+  PingOutput: 'ping.output',
+  /** 宿主回推：ping 完成。payload: `{ taskId, exitCode }` */
+  PingDone: 'ping.done',
+  /** 宿主回推：注册表扫描到一个匹配。payload: `{ taskId, address, valueName, valueData }` */
+  RegistryScanResult: 'registryscan.result',
+  /** 宿主回推：注册表扫描完成。payload: `{ taskId, count }` */
+  RegistryScanDone: 'registryscan.done',
+  /** 宿主回推：文件搜索到一个匹配。payload: `{ taskId, isDirectory, fileName, filePath, fileSize, lastModified }` */
+  FileSearchResult: 'filesearch.result',
+  /** 宿主回推：文件搜索完成。payload: `{ taskId, count }` */
+  FileSearchDone: 'filesearch.done',
+  /** 宿主回推：垃圾清理进度。payload: `{ taskId, phase, status, message, currentName, currentIndex, total, percentage }` */
+  JunkCleanerProgress: 'junkcleaner.progress',
+  /** 宿主回推：扫描到一个有结果的清理类别。payload: `{ taskId, index, name, size, details[] }` */
+  JunkCleanerItem: 'junkcleaner.item',
+  /** 宿主回推：扫描/清理完成。payload: `{ taskId, phase, canceled, totalSize, successItems, failedItems, cancelledItems }` */
+  JunkCleanerDone: 'junkcleaner.done',
+  /** 宿主回推：Socket 调试日志一行。payload: `{ source, level, message, time }` */
+  SocketLog: 'socket.log',
+  /** 宿主回推：Socket 服务端开关状态。payload: `{ running, text }` */
+  SocketServerState: 'socket.server.state',
+  /** 宿主回推：Socket 服务端客户端列表变化。payload: `{ clients: [{ connId, ip, port }] }` */
+  SocketServerClients: 'socket.server.clients',
+  /** 宿主回推：Socket 客户端状态。payload: `{ on, text, connected, connId }` */
+  SocketClientState: 'socket.client.state',
+  /** 宿主回推：MQTT 调试日志一行。payload: `{ source, level, message, time }` */
+  MqttLog: 'mqtt.log',
+  /** 宿主回推：MQTT broker 开关状态。payload: `{ running, text }` */
+  MqttServerState: 'mqtt.server.state',
+  /** 宿主回推：MQTT broker 已连接客户端列表。payload: `{ clients: [{ clientId, endpoint }] }` */
+  MqttServerClients: 'mqtt.server.clients',
+  /** 宿主回推：MQTT 客户端状态。payload: `{ running, text }` */
+  MqttClientState: 'mqtt.client.state',
+  /** 宿主回推：串口状态。payload: `{ open, buttonText, portText, ports[], rxCount, txCount, paused }` */
+  SerialState: 'serial.state',
+  /** 宿主回推：串口接收区文本。payload: `{ text, append }`（append=false 表示整体替换） */
+  SerialRx: 'serial.rx',
+  /** 宿主回推：数据库同步进度。payload: `{ taskId, taskName, totalTables, completedTables, overallProgress, status, currentTableName, elapsedSeconds, estimatedRemainingSeconds, message, totalRows, syncedRows }` */
+  DbSyncProgress: 'dbsync.progress',
+  /** 宿主回推：数据库同步任务结束。payload: `{ taskId, taskName, status, message, isComple }` */
+  DbSyncCompleted: 'dbsync.completed',
+  /** 宿主回推：端口转发日志一行。payload: `{ id, message }`（时间戳前缀由页面拼） */
+  PortProxyLog: 'portproxy.log',
+  /**
+   * 宿主回推：一次 API 请求结束（含网络层失败与用户取消）。
+   * payload: `ApiClientResponsePayload`
+   */
+  ApiClientResponse: 'apiclient.response',
+  /**
+   * 宿主回推：WebSocket 会话事件（连接/收消息/断开/出错）。
+   * payload: `ApiClientWsPayload`
+   */
+  ApiClientWs: 'apiclient.ws',
+  /**
+   * 宿主回推：取色进行中，光标下的颜色变了。
+   * payload: `ColorPickerColorPayload`（`done` 用同一形状）
+   */
+  ColorPickerColor: 'colorpicker.color',
+  /** 宿主回推：左键点选，取色完成。payload: `ColorPickerColorPayload` */
+  ColorPickerDone: 'colorpicker.done',
+  /** 宿主回推：取色被取消（右键 / 宿主侧收尾）。无 payload */
+  ColorPickerCancel: 'colorpicker.cancel',
+  /** 宿主回推：AI 助手流式对话的一段增量正文。payload: `ChatDeltaPayload` */
+  ChatDelta: 'chat.delta',
+  /** 宿主回推：AI 助手一次流式对话结束（含错误与取消）。payload: `ChatDonePayload` */
+  ChatDone: 'chat.done',
+  /**
+   * 宿主回推：摄像头实时预览的一帧。payload: `BarcodeCameraFramePayload`
+   * （`base64` 是 **JPEG**，不是 PNG —— 预览帧走 JPEG 的理由见 C# `BarcodeImageCodec.ToJpegBase64`）。
+   */
+  BarcodeCameraFrame: 'barcode.camera.frame',
+  /**
+   * 宿主回推：GIF 录制会话的状态变化。payload: `GifStatePayload`
+   * （"框选了多大一块""开始录了""暂停了""录到第几帧"这些**过程**事实）
+   */
+  GifState: 'gif.state',
+  /**
+   * 宿主回推：GIF 录制会话收尾（完成 / 取消 / 失败），**只发一次**。
+   * payload: `GifDonePayload`
+   */
+  GifDone: 'gif.done',
+  /**
+   * 宿主回推：屏幕录制会话的状态变化。payload: `RecorderStatePayload`
+   * （"框选阶段""开始录了""暂停了""录了多久""选区多大"这些**过程**事实）
+   */
+  RecorderState: 'recorder.state',
+  /**
+   * 宿主回推：屏幕录制会话收尾（完成 / 取消 / 失败），**只发一次**。
+   * payload: `RecorderDonePayload`
+   */
+  RecorderDone: 'recorder.done',
+  /**
+   * 宿主回推：键鼠回放进度。payload: `MouseKeyProgressPayload`
+   *
+   * 倒计时阶段每秒一条（`loop = 0`），正式回放阶段每轮开头一条（`remainSeconds = 0`）。
+   * 属于**过程**通知，页面未挂载时丢弃无害。
+   */
+  MouseKeyProgress: 'mousekey.progress',
+  /**
+   * 宿主回推：键鼠回放结束。payload: `MouseKeyDonePayload`
+   *
+   * 🔴 **只发一次**，且**用户主动取消时不发** —— 页面自己收掉"执行中"状态。
+   */
+  MouseKeyDone: 'mousekey.done',
+  /**
+   * 宿主回推：音乐播放状态（播放中每秒一条 + 每次状态变化立即一条）。
+   * payload: `MusicStatePayload`。小窗口与桌面歌词窗由会话直接驱动，不走本通道。
+   */
+  MusicState: 'music.state',
+  /**
+   * 宿主回推：歌库变更（导入 / 云添加 / 收藏 / 删除）。
+   * payload: `{ changed: true }`，页面收到后重拉 `music.library`。
+   */
+  MusicLibrary: 'music.library',
+  /**
+   * 宿主回推：文本转语音合成/批量状态。
+   * payload: `{ playing, batchRunning, progress }` —— 播放/批量按钮状态机 + 批量进度文案。
+   */
+  TtsState: 'tts.state',
+  /**
+   * 宿主回推：ADB 页面状态（按钮/进度类字段）。
+   * payload: `{ isOperationInProgress, isOpenLog, installRunning, adbPath, connectButtonText, connectButtonAppearance }`
+   */
+  AdbState: 'adb.state',
+  /**
+   * 宿主回推：ADB 输出日志**整段**（旧 VM 每次赋值 OutputLog，非增量）。
+   * payload: `{ output }` —— 含时间戳前缀与 300 行截断。
+   */
+  AdbOutput: 'adb.output',
+  /**
+   * 宿主回推：logcat 内容（最后 100 行整段）。
+   * payload: `{ content }`
+   */
+  AdbLogcat: 'adb.logcat',
+} as const
+
+export type HostMessageName = (typeof HostMessageNames)[keyof typeof HostMessageNames]
+
+/** `route.changed` 的负载 */
+export interface RouteChangedPayload {
+  path: string
+}
+
+/** `drop.paths.request` 的负载 */
+export interface DropPathsRequestPayload {
+  /** 前端生成的请求 ID，宿主原样回填，用于把应答与请求配对 */
+  requestId: string
+}
+
+/** `theme.changed` 的负载 */
+export interface ThemeChangedPayload {
+  /** 生效主题名（`auto` 已被解析掉，不会出现在这里） */
+  theme: 'light' | 'dark' | 'custom'
+}
+
+/** `drop.paths` 的负载 */
+export interface DropPathsResolvedPayload {
+  /** 与请求一一对应的 ID */
+  requestId: string
+  /** 拖入文件的绝对路径；为空表示宿主拿不到（运行时过旧 / 非文件拖拽） */
+  paths: string[]
+}
+
+/** `route.synced` 的负载 */
+export interface RouteSyncedPayload {
+  path: string
+  /** 该路由是否在原生导航中匹配到了对应项 */
+  matched: boolean
+}
+
+/** `hotkey.pressed` 的负载 */
+export interface HotkeyPressedPayload {
+  /** 用途标识，如 `activate-window` */
+  name: string
+  /** 展示文本，如 `Ctrl + Alt + Y` */
+  display: string
+}
+
+/** `home.hotkey` 的负载 —— 导航卡片热键被按下 */
+export interface HomeHotkeyPayload {
+  /** 卡片主键（`NavigationCard.Id`） */
+  id: number
+  /** 旧页面类名（`NavigationCard.Name`），对账用 */
+  name: string
+  /** 卡片标题 */
+  title: string
+  /** 已解析好的前端路由；宿主**只会为已迁移页注册热键**，故实际非空 */
+  route: string | null
+  /** 组合键展示文本，如 `Ctrl + D` */
+  display: string
+}
+
+/** `screencut.done` 的负载 —— 截图会话终态（字段说明见 C# `ScreenCutResult`） */
+export interface ScreenCutDonePayload {
+  canceled: boolean
+  /** 「保存」按钮的落盘路径；非保存路径为空串 */
+  savedPath: string
+  /** 成品 PNG Base64；取消 / 落盘时为空串 */
+  base64: string
+  width: number
+  height: number
+  clipboardCopied: boolean
+  /** 旧实现的提示文案（逐字） */
+  notice: string
+}
+
+/** `ffconverter.log` 的负载 —— 转换日志一行（`taskId` 为空表示会话级日志） */
+export interface FFConverterLogPayload {
+  taskId: string | null
+  /** 已含换行/emoji 前缀的整行文本 */
+  line: string
+}
+
+/** `ffconverter.progress` 的负载 —— 单任务进度快照 */
+export interface FFConverterProgressPayload {
+  taskId: string
+  /** `Pending` / `Running` / `Completed` / `Canceled` / `Failed` */
+  status: FFmpegJobStatus
+  /** 0-100 */
+  progress: number
+  /** 源媒体总时长文本，如 `00:01:23` */
+  totalDuration: string
+  fps: string
+  frame: string
+  bitrate: string
+  outputSizeBytes: number
+  error: string
+}
+
+/** `ffconverter.done` 的负载 —— 单任务终态 */
+export interface FFConverterDonePayload {
+  taskId: string
+  status: FFmpegJobStatus
+  error: string
+  progress: number
+  outputSizeBytes: number
+  /** 输出文件绝对路径 */
+  outputPath: string
+}
+
+/** `frontenvdev.log` 的负载 */
+export interface FrontEnvDevLogPayload {
+  /** 已含换行与 emoji 前缀的文本片段（追加到日志框） */
+  text: string
+}
+
+/** `frontenvdev.progress` 的负载 */
+export interface FrontEnvDevProgressPayload {
+  /** 0-100（新版按步骤权重加权） */
+  percent: number
+  /** 进度文本，如 `正在执行: 全局安装pnpm (2/7)` */
+  text: string
+  currentStep: string
+}
+
+/** `frontenvdev.done` 的负载 */
+export interface FrontEnvDevDonePayload {
+  success: boolean
+  canceled: boolean
+  /** 失败原因（成功/取消时为空串） */
+  message: string
+}
+
+/** `textreplace.progress` 的负载 */
+export interface TextReplaceProgressPayload {  taskId: string
+  /** 0-100 */
+  progress: number
+  /** 当前正在处理的文件夹 */
+  currentPath: string
+}
+
+/** `textreplace.done` 的负载 */
+export interface TextReplaceDonePayload {
+  taskId: string
+  files: string[]
+  count: number
+  elapsedMs: number
+  canceled: boolean
+}
+
+/** `ping.output` 的负载 */
+export interface PingOutputPayload {
+  taskId: string
+  line: string
+}
+
+/** `ping.done` 的负载 */
+export interface PingDonePayload {
+  taskId: string
+  exitCode: number
+}
+
+/** `registryscan.result` 的负载 */
+export interface RegistryScanResultPayload {
+  taskId: string
+  address: string
+  valueName: string
+  valueData: string
+}
+
+/** `registryscan.done` 的负载 */
+export interface RegistryScanDonePayload {
+  taskId: string
+  count: number
+}
+
+/** `filesearch.result` 的负载 */
+export interface FileSearchResultPayload {
+  taskId: string
+  isDirectory: boolean
+  fileName: string
+  filePath: string
+  fileSize: string
+  lastModified: string
+}
+
+/** `filesearch.done` 的负载 */
+export interface FileSearchDonePayload {
+  taskId: string
+  count: number
+}
+
+/** `junkcleaner.progress` 的负载 */
+export interface JunkCleanerProgressPayload {
+  taskId: string
+  /** `scan` 扫描阶段 / `clean` 清理阶段 */
+  phase: 'scan' | 'clean'
+  /** C# `CleanupStatus` 名称：Scanning/Completed/Failed/Cleaning… */
+  status: string
+  message: string
+  /** 当前类别名 */
+  currentName: string
+  currentIndex: number
+  total: number
+  /** 0-100 */
+  percentage: number
+}
+
+/** `junkcleaner.item` 的负载 */
+export interface JunkCleanerItemPayload {
+  taskId: string
+  /** 类别在完整清单中的下标；-1 表示宿主侧已定位不到 */
+  index: number
+  name: string
+  size: number
+  details: Array<{
+    name: string
+    fullPath: string
+    size: number
+    itemType: string
+    fileType: string
+  }>
+}
+
+/** `junkcleaner.done` 的负载 */
+export interface JunkCleanerDonePayload {
+  taskId: string
+  phase: 'scan' | 'clean'
+  canceled: boolean
+  totalSize: number
+  successItems: number
+  failedItems: number
+  cancelledItems: number
+}
+
+/** 日志级别：`info` 普通输出（旧版白色）/ `error` 错误输出（旧版红色） */
+export type DebugLogLevel = 'info' | 'error'
+
+/** 日志来源：`server` 服务端（broker）/ `client` 客户端 */
+export type DebugLogSource = 'server' | 'client'
+
+/** `socket.log` / `mqtt.log` 的负载 */
+export interface DebugLogPayload {
+  source: DebugLogSource
+  level: DebugLogLevel
+  /** 正文；可能含换行（旧版 `AppendLine` 拼出的多行块） */
+  message: string
+  /** 旧版时间戳格式 `HH:mm:ss`；渲染为 `{time} > {message}` */
+  time: string
+}
+
+/** `socket.server.state` 的负载 */
+export interface SocketServerStatePayload {
+  running: boolean
+  /** 旧版按钮文案：`停止监听` / `开始监听` */
+  text: string
+}
+
+/** `socket.server.clients` 的负载 */
+export interface SocketServerClientsPayload {
+  clients: Array<{ connId: string; ip: string; port: number }>
+}
+
+/** `socket.client.state` 的负载 */
+export interface SocketClientStatePayload {
+  /** 按钮是否处于开启态（旧版 `StartBtn.Tag`） */
+  on: boolean
+  /** 旧版按钮文案：`断开连接` / `开始连接` */
+  text: string
+  /** 底层 socket 是否真的已连接（连接中为 false） */
+  connected: boolean
+  connId?: string
+}
+
+/** `mqtt.server.state` 的负载 */
+export interface MqttServerStatePayload {
+  running: boolean
+  /** `停止监听` / `开始监听` */
+  text: string
+}
+
+/** `mqtt.server.clients` 的负载 */
+export interface MqttServerClientsPayload {
+  clients: Array<{ clientId: string; endpoint: string }>
+}
+
+/** `mqtt.client.state` 的负载 */
+export interface MqttClientStatePayload {
+  running: boolean
+  /** 旧版客户端窗口按钮恒为 `启动/停止`（旧版从不改它的文案） */
+  text: string
+}
+
+/** `serial.state` 的负载 */
+export interface SerialStatePayload {
+  /** 串口是否已打开 */
+  open: boolean
+  /** 按钮文案，旧版原文：`打开串口` / `关闭串口` */
+  buttonText: string
+  /** 串口状态文本 `{PortName},{BaudRate},{Parity},{DataBits},{StopBits}`；未打开时为空串 */
+  portText: string
+  /** 当前可用串口名（宿主侧 `GetPortNames()` 后 `Array.Sort`，字典序） */
+  ports: string[]
+  /** 累计接收字节数 */
+  rxCount: number
+  /** 累计发送字节数 */
+  txCount: number
+  /** 是否暂停显示 */
+  paused: boolean
+}
+
+/** `serial.rx` 的负载 */
+export interface SerialRxPayload {
+  /**
+   * 接收区文本。
+   *
+   * `append === true` 时是**一段追加内容**（已含旧版的时间戳前缀与结尾换行）；
+   * `append === false` 时是**完整缓冲**，用于十六进制切换 / 取消暂停后的整体替换。
+   */
+  text: string
+  append: boolean
+}
+
+/** `dbsync.progress` 的负载（C# `SyncTaskProgress`） */
+export interface DbSyncProgressPayload {
+  /** 宿主分配的任务 ID */
+  taskId: number
+  taskName: string
+  totalTables: number
+  completedTables: number
+  /** 0-100 */
+  overallProgress: number
+  /** 与 C# `SyncStatusEnum` 数值一致：0 等待 / 1 同步中 / 2 完成 / 3 失败 / 4 已取消 */
+  status: number
+  currentTableName?: string
+  elapsedSeconds: number
+  estimatedRemainingSeconds: number
+  message: string
+  totalRows: number
+  syncedRows: number
+}
+
+/** `dbsync.completed` 的负载（C# `SyncEventArgs`） */
+export interface DbSyncCompletedPayload {
+  taskId: number
+  taskName: string
+  /** 与 C# `SyncStatusEnum` 数值一致 */
+  status: number
+  message: string
+  /**
+   * 是否为"整个任务结束"。
+   *
+   * 一轮同步结束推一次（`false`，带该轮最终状态），
+   * 整个任务（含定时循环）退出时再推一次（`true`）—— 与旧版两个分发点一一对应。
+   * 字段名沿用了旧版 C# 的拼写 `IsComple`。
+   */
+  isComple: boolean
+}
+
+/**
+ * `portproxy.log` 的负载。
+ *
+ * 宿主只回「规则 ID + 事实文本」，时间戳前缀（旧版为
+ * `[HH:mm:ss.fff] [id] `）属展示格式，由页面拼。
+ */
+export interface PortProxyLogPayload {
+  /** 规则主键 */
+  id: number
+  /** 日志正文，如 `开始监听端口 8080`、`客户端 -> 服务器 传输: 12 字节` */
+  message: string
+}
+
+/**
+ * `apiclient.response` 的负载。
+ *
+ * 宿主把「网络层失败」也当作一种正常结论回推（`response.ok === false` 且带 `errorCode`），
+ * 因此页面只需处理这一条分支即可同时呈现成功、失败与取消三种结果。
+ */
+export interface ApiClientResponsePayload {
+  taskId: string
+  /** 宿主侧 `ApiHttpResult`（字段与 `Yuandl.DevTools/Services/Http/ApiClientModels.cs` 一一对应） */
+  response: import('@/types/host').ApiHttpResponse
+}
+
+/**
+ * `apiclient.ws` 的负载。
+ *
+ * WebSocket 是长连接，没有「一次调用回一个结果」的语义 —— 连接、收消息、断开、出错
+ * 全走这一条消息，页面按 `kind` 分派（与 Socket / MQTT 页的日志回推同一思路）。
+ */
+export interface ApiClientWsPayload {
+  sessionId: string
+  /** `open` 已连接 / `message` 收到消息 / `close` 已关闭或对端关闭 / `error` 出错 */
+  kind: 'open' | 'message' | 'close' | 'error'
+  /** 展示文本；`message` 时是消息正文（二进制帧为 Base64） */
+  text: string
+  /** 累计发送条数 */
+  sent: number
+  /** 累计接收条数 */
+  received: number
+  /** `message` 时携带 `{ binary, length }` */
+  extra?: { binary: boolean; length: number } | null
+}
+
+/**
+ * `colorpicker.color` / `colorpicker.done` 的负载。
+ *
+ * 就是"哪一个像素"这一个事实：32 位 ARGB（屏幕采样，`a` 恒为 255）
+ * 加上物理屏幕坐标。文本表示（HEX / 色名）不在这里 —— 由前端算，
+ * 见 `utils/colorFormats.ts`。
+ */
+export interface ColorPickerColorPayload {
+  a: number
+  r: number
+  g: number
+  b: number
+  /** 物理屏幕像素 X（多屏可为负） */
+  x: number
+  /** 物理屏幕像素 Y */
+  y: number
+}
+
+/**
+ * `chat.delta` 的负载（C# `ChatDeltaPayload`）。
+ *
+ * 宿主已过滤空帧（`content` 不会为空串），且**一帧一条消息** ——
+ * 页面直接追加即可，不必自己去重。
+ */
+export interface ChatDeltaPayload {
+  /** 任务 Id（与 `chat.done` 配对，用于丢弃迟到的增量） */
+  taskId: string
+  /** 本次增量正文 */
+  content: string
+}
+
+/**
+ * `chat.done` 的负载（C# `ChatDonePayload`）。
+ *
+ * 三个标志位各自对应旧版的一条分支，页面按它们决定「正文要不要被覆盖」与「角色要不要改成 system」：
+ * - `errorMessage` 非空 → **整段替换**已流出的正文（旧版把 `ErrorMsg` 赋给 `Content`）；
+ * - `failed` → 角色改成 `system`（旧版 `catch` 分支）；
+ * - `canceled` 只用于提示，不额外改变落库内容（旧版取消后同样无条件写库）。
+ *
+ * 🔴 `canceled` 与 `failed` **不等价**：用户点「停止」大多是"循环条件退出"（不抛异常）那条路径，
+ * 此时 `failed === false`、角色保持 `assistant`，只有真异常（畸形帧 / 网络中断）才落到 `system`。
+ */
+export interface ChatDonePayload {
+  taskId: string
+  /** 是否被用户取消（「停止」按钮） */
+  canceled: boolean
+  /** 是否发生了**异常**（**不含**用户主动停止） */
+  failed: boolean
+  /** 平台返回的错误原文（旧 `IChatAIProvider.ErrorMsg`）；空串表示这一轮没有协议级错误 */
+  errorMessage: string
+}
+
+/**
+ * `barcode.camera.frame` 的负载（C# `CameraFramePayload`）。
+ *
+ * 约 5 fps（帧间隔 200 ms，与旧版 `await Task.Delay(200)` 同节奏）。
+ * 页面直接拼成 `data:image/jpeg;base64,…` 塞进 `<img>` 即可。
+ */
+export interface BarcodeCameraFramePayload {
+  /** **JPEG** 的 Base64（预览专用；生成/识别/落盘仍是 PNG） */
+  base64: string
+  width: number
+  height: number
+}
+
+/**
+ * `gif.state` 的负载（C# `GifRecorderSnapshot`）。
+ *
+ * 宿主在阶段切换时立即推、录制中每 500ms 再刷一次计时。
+ * 页面不在前台时丢掉无害 —— 重新挂载时用 `hostApi.gif.state()` 对齐。
+ */
+export interface GifStatePayload {
+  /** 会话是否还没收尾（选区内 / 录制中 / 暂停中） */
+  active: boolean
+  phase: GifRecorderPhaseName
+  /** 已写入帧数（还没开录时为 0） */
+  frameCount: number
+  /** 会话已进行时长（含暂停，秒） */
+  elapsedSeconds: number
+  /** 录制区域宽度（物理像素） */
+  regionWidth: number
+  /** 录制区域高度（物理像素） */
+  regionHeight: number
+}
+
+/**
+ * `gif.done` 的负载（C# `GifRecorderResult`）——**只发一次的终态**。
+ *
+ * 🔴 `canceled === true` 时 `filePath` 是空串：宿主已经把半成品删掉了，
+ * 页面不要拿上次的路径去读图（会得到"文件不存在"，而不是干净的空状态）。
+ */
+export interface GifDonePayload {
+  canceled: boolean
+  /** 成品 GIF 的绝对路径；取消时为空串 */
+  filePath: string
+  fileName: string
+  frameCount: number
+  sizeBytes: number
+  /** 录制区域宽度（物理像素） */
+  width: number
+  /** 录制区域高度（物理像素） */
+  height: number
+  /** GIF 自身的总时长（各帧延迟之和，毫秒）—— 不含暂停 */
+  durationMs: number
+  /** 失败原因；空串表示成功或正常取消 */
+  error: string
+}
+
+/**
+ * `recorder.state` 的负载（C# `RecorderStateSnapshot`）。
+ *
+ * 宿主在阶段切换时立即推。页面不在前台时丢掉无害 —— 重新挂载时用
+ * `hostApi.recorder.state()` 对齐。
+ *
+ * 🔴 与 GIF 的区别：录屏在**框选阶段**就已经有会话（`phase: 'selecting'`），
+ * 此时 `regionWidth/Height` 还是 0（用户还没画完），别据此判断"没在录"。
+ */
+export interface RecorderStatePayload {
+  /** 会话是否还没收尾（选区内 / 启动中 / 录制中 / 暂停中） */
+  active: boolean
+  phase: RecorderPhaseName
+  /** 会话已进行时长（含暂停，秒） */
+  elapsedSeconds: number
+  /** 录制区域宽度（物理像素）；框选阶段为 0 */
+  regionWidth: number
+  /** 录制区域高度（物理像素）；框选阶段为 0 */
+  regionHeight: number
+  /** 目标显示器序号；还没选定时为 -1 */
+  displayIndex: number
+  /** 输出文件路径（就是用户配的保存路径） */
+  outputPath?: string
+}
+
+/**
+ * `recorder.done` 的负载（C# `RecorderResult`）——**只发一次的终态**。
+ *
+ * 🔴 `canceled === true` 时 `savedPath` 是空串：宿主已经把半成品删掉了，
+ * 页面不要拿上次的路径去播放（会得到"文件不存在"，而不是干净的空状态）。
+ */
+export interface RecorderDonePayload {
+  canceled: boolean
+  /** 成品 MP4 的绝对路径；取消或失败时为空串 */
+  savedPath: string
+  /** 失败原因；`null` 表示成功或正常取消（C# 侧 null 不序列化 → 键可能整个缺失） */
+  error?: string | null
+  /** 录制区域（物理像素，虚拟桌面坐标系） */
+  region: {
+    x: number
+    y: number
+    width: number
+    height: number
+  }
+  /** 目标显示器序号 */
+  displayIndex: number
+}
+
+/**
+ * `mousekey.progress` 的负载（C# 匿名对象）—— 回放**过程**。
+ */
+export interface MouseKeyProgressPayload {
+  /** 倒计时剩余秒数；已进入正式回放时为 0 */
+  remainSeconds: number
+  /** 当前第几轮（从 1 起）；倒计时阶段为 0 */
+  loop: number
+}
+
+/**
+ * `mousekey.done` 的负载（C# 匿名对象）—— **只发一次的终态**。
+ *
+ * 🔴 用户主动取消时**不发**这条：取消在旧版是常态路径，
+ * `OperationCanceledException` 被就地吞掉。页面自己收掉"执行中"状态。
+ */
+export interface MouseKeyDonePayload {
+  ok: boolean
+  /** 失败原因；成功时为 `null`（C# 侧 null 不序列化 → 键可能整个缺失） */
+  message?: string | null
+}
+
+/**
+ * `recorder.state` 的默认值块（C# 匿名对象 `defaults`）—— 25 项配置的初始值。
+ *
+ * 旧版是在 `RecorderPageViewModel` 构造器里同步枚举设备 + 填默认值；
+ * 这里改成随 `RecorderDevicesPayload` 一起一次往返给齐。
+ */
+export interface RecorderDefaultsPayload {
+  saveFilePath: string
+  logFilePath: string
+  framerate: number
+  bitrate: number
+  isFragmentedMp4Enabled: boolean
+  isFixedFramerate: boolean
+  isOutScreen1080P: boolean
+  isAudioEnabled: boolean
+  isInputDeviceEnabled: boolean
+  isOutputDeviceEnabled: boolean
+  isMouseClicksDetected: boolean
+  isLogEnabled: boolean
+  isCaptureCam: boolean
+  anchorPoint: number
+  mouseLeftClickDetectionColor: string
+  mouseRightClickDetectionColor: string
+  inputVolume: number
+  outputVolume: number
+}
+
+/** 音频设备（C# `RecordingAudioDevice` 的 camelCase 投影）。 */
+export interface RecorderAudioDevicePayload {
+  /** 系统设备 ID（拿去 `RecorderOptions` 用） */
+  deviceName: string
+  /** 给人看的名字 */
+  friendlyName: string
+}
+
+/** 显示器（C# `RecordingDisplay` 的 camelCase 投影）。 */
+export interface RecorderDisplayPayload {
+  index: number
+  friendlyName: string
+}
+
+/** 摄像头（C# `RecordingCamera` 的 camelCase 投影）。 */
+export interface RecorderCameraPayload {
+  deviceName: string
+  friendlyName: string
+}
+
+/**
+ * `native RecorderState` 的返回值 —— 页面初始化**一次往返**要拿的全部东西。
+ *
+ * 刻意的"胖聚合"（与 `HomeCards` 同思路）：设备枚举在宿主侧是同步的系统调用，
+ * 分成 4 个方法只会让页面多 3 次往返、且中途可能因设备拔插而不一致。
+ */
+export interface RecorderDevicesPayload {
+  defaults: RecorderDefaultsPayload
+  audioInputDevices: RecorderAudioDevicePayload[]
+  audioOutputDevices: RecorderAudioDevicePayload[]
+  displays: RecorderDisplayPayload[]
+  cameras: RecorderCameraPayload[]
+  /** 默认选中的麦克风（第一台）；无设备时为 null（C# null 不序列化 → 键可能缺失） */
+  defaultAudioInputDevice?: string | null
+  /** 默认选中的扬声器（第一台）；无设备时为 null */
+  defaultAudioOutputDevice?: string | null
+  /** 当前是否有活跃会话 */
+  active: boolean
+  phase: RecorderPhaseName
+}
+
+/** `native RecorderStart` 的返回值 */
+export interface RecorderStartResult {
+  started: boolean
+}
+
+/**
+ * `music.state` 的负载（C# `MusicSnapshot`）。
+ *
+ * 宿主在播放中每秒推一条，任何状态变化（切歌/暂停/音量/模式/窗口开关）也会立即推。
+ * 页面据此刷新控制条、进度与歌词；重挂载时用 `hostApi.music.state()` 对齐。
+ */
+export interface MusicStatePayload {
+  /** 是否有当前歌曲（false 时页面只显示空态） */
+  active: boolean
+  /** 是否正在播放（暂停为 false） */
+  playing: boolean
+  /** 播放位置（秒） */
+  positionSeconds: number
+  /** 总时长（秒） */
+  totalSeconds: number
+  /** 当前歌曲 Id（无则 0） */
+  songId: number
+  songName: string
+  author: string
+  /** 音量 0.0~1.0 */
+  volume: number
+  /** 播放模式名，与 C# `PlayModelEnum` 成员逐字一致 */
+  mode: 'ListLoop' | 'SimpleLoop' | 'RandomPlay' | 'OrderPlay'
+  queueCount: number
+  /** 当前歌词行（桌面歌词窗与页面共用） */
+  lyricLine: string
+  /** 当前歌曲是否有带时间戳的歌词 */
+  hasLyric: boolean
+  /** 桌面歌词窗是否显示 */
+  lyricVisible: boolean
+  /** 小窗口是否显示 */
+  miniVisible: boolean
+}
+
+/** `music.library`（及 `music.library` 查询结果）里的一首歌 —— C# `Music_Info` 的 camelCase 投影。 */
+export interface MusicSongPayload {
+  id: number
+  songUrl?: string
+  localSongUrl?: string
+  picUrl?: string
+  localPicUrl?: string
+  songName: string
+  lyric?: string
+  author?: string
+  /** 音乐时长（秒） */
+  songTime: number
+  /** 格式化时长（如 "03:45"） */
+  formatSongTime?: string
+  isLike: boolean
+  createTime?: string
+}
+
+/** `tts.state` —— 文本转语音合成/批量状态快照（C# `TtsSnapshot` 的 camelCase 投影）。 */
+export interface TtsStatePayload {
+  /** 正在合成/播放 */
+  playing: boolean
+  /** 批量任务执行中 */
+  batchRunning: boolean
+  /** 批量进度文案（逐字对齐旧 ProgressValue） */
+  progress: string
+}
+
+/** `tts.getVoices` 里的一条音色 —— C# `VoiceInfo` 的 camelCase 投影（内嵌 voices_list.json，322 条）。 */
+export interface TtsVoicePayload {
+  /** 所属国家中文名（如 "南非"） */
+  country: string
+  /** 语音全名（如 "Microsoft Server Speech Text to Speech Voice (af-ZA, AdriNeural)"） */
+  name: string
+  /** 语音简名（如 "af-ZA-AdriNeural"）—— 选择值 */
+  shortName: string
+  /** "Female" / "Male" */
+  gender: string
+  /** 语言区域（如 "af-ZA"） */
+  locale: string
+  /** 建议编码器（如 "audio-24khz-48kbitrate-mono-mp3"） */
+  suggestedCodec: string
+  /** 友好名（如 "Microsoft Adri Online (Natural) - Afrikaans (South Africa)"） */
+  friendlyName: string
+  /** "GA" 等 */
+  status: string
+}
+
+/** `adb.state` —— ADB 页面状态快照 + 全量设备（C# `AdbSession.StateJson` 的投影）。 */
+export interface AdbStatePayload {
+  /** 正在刷新设备列表 */
+  isOperationInProgress: boolean
+  /** 是否有设备正在查看日志 */
+  isOpenLog: boolean
+  /** 环境安装进行中（按钮显示"取消安装"） */
+  installRunning: boolean
+  /** ADB 工具路径 */
+  adbPath: string
+  /** 连接按钮文本（连接设备/断开设备） */
+  connectButtonText: string
+  /** 连接按钮外观（Primary/Warning） */
+  connectButtonAppearance: string
+  /** 全量设备（设备状态可能被宿主侧动作就地改写） */
+  devices: AdbDevicePayload[]
+}
+
+/** ADB 设备 —— C# `DeviceInfo` 的 camelCase 投影（`ipAddress` 已转字符串）。 */
+export interface AdbDevicePayload {
+  id: string
+  name: string
+  model: string
+  manufacturer: string
+  version: string
+  ipAddress?: string
+  macAddress: string
+  /** C# `DeviceType`：0 未知 / 1 模拟器 / 2 手机 / 3 平板 / 4 电视 / 5 穿戴 */
+  type: number
+  /** C# `DeviceState`：0 未知 / 1 离线 / 2 在线 / 3 未授权 / 4 加载中 */
+  state: number
+  serialNumber: string
+  resolution: string
+  density: number
+  isOpenLog: boolean
+  totalMemory: number
+  availableMemory: number
+  cpuCores: number
+  cpuModel: string
+  totalStorage: number
+  usedStorage: number
+  availableStorage: number
+  avdPath: string
+  androidVersion: string
+  properties: Record<string, string>
+  isEmulator: boolean
+  isConnected: boolean
+  isConnectDev: boolean
+  displayName: string
+  memoryInfo: string
+  storageInfo: string
+  cpuInfo: string
+}
+
+/** 已安装应用 —— C# `ApkInfo` 的 camelCase 投影。 */
+export interface AdbApkPayload {
+  filePath: string
+  packageName: string
+  versionName: string
+  versionCode: number
+  appName: string
+  minSdkVersion: number
+  targetSdkVersion: number
+  fileSize: string
+  isInstalled: boolean
+  isSystem: boolean
+  installedVersion: string
+  /** PNG base64 或绝对路径（空则前端用兜底图） */
+  icon?: string
+}
+
+/** 环境检查结果 —— C# `EnvironmentCheckResult` 的 camelCase 投影。 */
+export interface AdbEnvCheckPayload {
+  hasJava: boolean
+  hasPlatformTools: boolean
+  hasEmulator: boolean
+  hasSystemImages: boolean
+  hasbuildTools: boolean
+  hasAvdHome: boolean
+  hasSimulator: boolean
+  simulators: string[]
+}

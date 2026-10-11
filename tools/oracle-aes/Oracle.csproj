@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    AES 加解密：参考预言机
+
+    旧工程 `Yuandl.Common/Helper/AesHelper.cs` 是无外部依赖的独立静态类，
+    因此本预言机**原样 Compile Include**（不复制源码）——基准就是旧实现本人，
+    无需转录，忠实度最高档。
+
+    用途：数据库同步（§6.45）把连接配置加密后落库，密文与旧版必须互通。
+    加解密用随机 IV，**密文不可逐字节比对**，故判据取「互操作」档：
+      · 旧加密 → 新解密 == 原文
+      · 新加密 → 旧解密 == 原文
+    由 tools/test-dbsync-aes.mjs 驱动。
+
+    用法：
+      AesOracle emit   <fixtures.json> <outputs.json>   # 用旧实现加密
+      AesOracle verify <outputs.json> <新 Yuandl.Common.dll 路径>   # 交叉验证
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>AesOracle</AssemblyName>
+    <RootNamespace>AesOracle</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- CS0168：旧 AesHelper 的 catch 分支声明了未使用的 ex（旧实现的既有写法，不改动源码） -->
+    <NoWarn>$(NoWarn);CS0168</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 旧实现本人（不复制源码，基准随旧工程改动而变） -->
+    <Compile Include="E:\开发工具集\Yuandl.Common\Helper\AesHelper.cs" Link="Legacy\AesHelper.cs" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,74 @@
+﻿<Window
+    x:Class="Yuandl.DevTools.Views.ColorPickerZoomWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="取色放大镜"
+    Width="500"
+    Height="500"
+    AllowsTransparency="True"
+    Background="Transparent"
+    Focusable="False"
+    ResizeMode="NoResize"
+    ShowActivated="False"
+    ShowInTaskbar="False"
+    Topmost="True"
+    UseLayoutRounding="True"
+    WindowStyle="None">
+
+    <!--
+        放大镜（迁移自旧工程 Views/ZoomView）。
+        窗口固定 500×500 全透明，只有中间跟随内容收缩的圆角面板可见 ——
+        WPF 的分层窗口在完全透明的像素上不参与命中测试，所以那块空白不会挡住底下的鼠标操作。
+
+        ⚠️ 旧实现没设 Topmost，覆盖层会被其它窗口盖住（F5）；这里补上。
+    -->
+    <Border
+        Margin="12"
+        HorizontalAlignment="Center"
+        VerticalAlignment="Center"
+        Background="{StaticResource PanelBackgroundBrush}"
+        BorderBrush="{StaticResource BorderSoftBrush}"
+        BorderThickness="1"
+        CornerRadius="8">
+
+        <!--
+            旧版这里有 DropShadowEffect。放大镜每个鼠标移动都要重抓并重新合成一次，
+            而阴影是整块位图的模糊（软件渲染下相当贵），故这里省掉 —— 见 README §6.52。
+        -->
+        <Grid
+            x:Name="ZoomHost"
+            Margin="3"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center">
+            <Image
+                x:Name="ZoomImage"
+                RenderOptions.BitmapScalingMode="NearestNeighbor"
+                Stretch="Fill" />
+
+            <!-- 像素网格：格距 = 当前缩放倍数，仅放大 ≥4 倍时显示 -->
+            <Rectangle
+                x:Name="GridOverlay"
+                IsHitTestVisible="False"
+                Visibility="Collapsed" />
+
+            <!-- 光标所在的那一个像素：白线描边 + 黑线外扩，任何底色下都看得见 -->
+            <Grid
+                x:Name="PixelBoxHost"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                IsHitTestVisible="False"
+                Visibility="Collapsed">
+                <Grid.RenderTransform>
+                    <TranslateTransform x:Name="PixelBoxShift" />
+                </Grid.RenderTransform>
+                <Rectangle
+                    Margin="-1"
+                    Stroke="#CC000000"
+                    StrokeThickness="2" />
+                <Rectangle
+                    Stroke="#FFFFFFFF"
+                    StrokeThickness="1" />
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

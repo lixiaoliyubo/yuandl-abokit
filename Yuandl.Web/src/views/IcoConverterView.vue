@@ -1,0 +1,448 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, reactive, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { hostApi } from '@/api/host'
+import { extractDropFiles, hasDropFiles, resolveDroppedFilePaths } from '@/api/drop'
+import {
+  ICO_OPEN_FILTER,
+  ICO_SAVE_FILTER,
+  ICO_SIZES,
+  base64ToBytes,
+  bytesToBase64,
+  encodeIco,
+  fileNameOf,
+  isSupportedImagePath,
+  rasterizeToPng,
+  replaceExtension,
+} from '@/utils/ico'
+
+/**
+ * Ico 转换
+ * ----------------------------------------------------------------------------
+ * 迁移自旧工程 `Views/Pages/Converters/IcoConverterPage`（XAML 52 行 + cs 23 行 +
+ * VM 186 行）与 `Yuandl.Extensions/IconManager.cs` 的 `ConvertImageToIcon`。
+ *
+ * **"怎么转"整个在前端**：ICO 容器拼装是纯字节逻辑（`@/utils/ico`），缩放与 PNG 编码走
+ * canvas —— 都不触碰系统边界，搬去 C# 只会多两次桥接往返。宿主只提供三件前端做不到的事：
+ * 系统文件对话框（`file.pickOpen` / `file.pickSave`）、读文件字节（`file.readBase64`）、
+ * 写文件字节（`file.writeBase64`）。
+ *
+ * 逐字节基准见 `tools/oracle-ico`（**原样编译旧 `IconManager.cs`**）+ `tools/test-ico.mjs`。
+ */
+
+const imagePath = ref('')
+const selectedSize = ref<number | null>(null)
+const previewUrl = ref('')
+const busy = ref(false)
+
+// ---------------------------------------------------------------------------
+// 预览的拖拽 / 滚轮缩放
+// 旧版：`IcoConverterPage.xaml.cs:21` → `UIElementMoveManager.DragMove(myImage)`
+// （左键拖动 + 滚轮缩放，下限 0.5、上限"缩放后不超过容器"）。这里用 CSS transform 等价实现。
+// ---------------------------------------------------------------------------
+
+const stageRef = ref<HTMLElement | null>(null)
+const imageRef = ref<HTMLImageElement | null>(null)
+const scale = ref(1)
+const offset = reactive({ x: 0, y: 0 })
+let dragging = false
+let dragOrigin = { x: 0, y: 0 }
+
+const imageStyle = computed(() => `transform: translate(${offset.x}px, ${offset.y}px) scale(${scale.value})`)
+
+function resetView(): void {
+  scale.value = 1
+  offset.x = 0
+  offset.y = 0
+}
+
+function onImageMouseDown(event: MouseEvent): void {
+  dragging = true
+  dragOrigin = { x: event.clientX - offset.x, y: event.clientY - offset.y }
+  window.addEventListener('mousemove', onWindowMouseMove)
+  window.addEventListener('mouseup', onWindowMouseUp)
+}
+
+function onWindowMouseMove(event: MouseEvent): void {
+  if (!dragging) {
+    return
+  }
+  offset.x = event.clientX - dragOrigin.x
+  offset.y = event.clientY - dragOrigin.y
+}
+
+function onWindowMouseUp(): void {
+  dragging = false
+  window.removeEventListener('mousemove', onWindowMouseMove)
+  window.removeEventListener('mouseup', onWindowMouseUp)
+}
+
+function onWheel(event: WheelEvent): void {
+  const stage = stageRef.value
+  const image = imageRef.value
+  if (!stage || !image || !image.offsetWidth || !image.offsetHeight) {
+    return
+  }
+
+  // 旧版 `UIElementMoveManager.cs:118`：delta = e.Delta * 0.001。
+  // WPF 的 e.Delta 向上滚为正，浏览器的 deltaY 向下滚为正 —— 取反才是同一方向。
+  const delta = -event.deltaY * 0.001
+  const next = scale.value + delta
+  if (next < 0.5) {
+    return
+  }
+
+  // 旧版上限是"缩放后不超过容器"（`UIElementMoveManager.cs:126`）
+  const maxScale = Math.max(1, Math.min(stage.clientWidth / image.offsetWidth, stage.clientHeight / image.offsetHeight))
+  if (next > maxScale) {
+    return
+  }
+
+  // 以鼠标位置为锚点缩放（旧版 `UIElementMoveManager.cs:133-135` 用位移做了同一件事）
+  const rect = stage.getBoundingClientRect()
+  const anchorX = event.clientX - rect.left - offset.x
+  const anchorY = event.clientY - rect.top - offset.y
+  const ratio = next / scale.value
+  offset.x -= anchorX * (ratio - 1)
+  offset.y -= anchorY * (ratio - 1)
+  scale.value = next
+}
+
+// ---------------------------------------------------------------------------
+// 拖拽投放（路径只能由宿主回填，见 README §6.48）
+// 高亮用**嵌套计数**：dragenter/dragleave 会随子元素穿梭成对触发，
+// 只用一个布尔会在进出子元素时闪烁。
+// ---------------------------------------------------------------------------
+
+const dragDepth = ref(0)
+const dragOver = computed(() => dragDepth.value > 0)
+
+function onDragEnter(event: DragEvent): void {
+  if (!hasDropFiles(event)) {
+    return
+  }
+  dragDepth.value += 1
+}
+
+function onDragOver(event: DragEvent): void {
+  if (hasDropFiles(event)) {
+    event.preventDefault()
+  }
+}
+
+function onDragLeave(): void {
+  if (dragDepth.value > 0) {
+    dragDepth.value -= 1
+  }
+}
+
+async function onDrop(event: DragEvent): Promise<void> {
+  const wasOver = dragDepth.value > 0
+  dragDepth.value = 0
+  if (!wasOver) {
+    return
+  }
+
+  event.preventDefault()
+
+  const files = extractDropFiles(event)
+  if (!files.length) {
+    return
+  }
+
+  const paths = await resolveDroppedFilePaths(files)
+  const path = paths[0]
+  if (!path) {
+    return
+  }
+
+  // 旧版 `IcoConverterPageViewModel.cs:165-180`：只接受这四种格式，其余弹警告
+  if (!isSupportedImagePath(path)) {
+    ElMessage.warning('只支持以下图片格式：.png, .jpg, .jpeg, .bmp')
+    return
+  }
+
+  // 旧版还要求 `File.Exists`，不存在时**静默返回**（不提示）
+  const info = await hostApi.file.exists(path)
+  if (!info.exists) {
+    return
+  }
+
+  await loadImage(path)
+}
+
+// ---------------------------------------------------------------------------
+// 载入 / 转换
+// ---------------------------------------------------------------------------
+
+function describe(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause)
+}
+
+/** 读图 → 预览。宿主读回的是 Base64（二进制不能走文本通道）。 */
+async function loadImage(path: string): Promise<void> {
+  try {
+    const result = await hostApi.file.readBase64(path)
+    imagePath.value = result.path
+    previewUrl.value = `data:${result.mimeType};base64,${result.base64}`
+    resetView()
+  } catch (cause) {
+    ElMessage.error(`Error: ${describe(cause)}`)
+  }
+}
+
+/** "选择图片"（旧版 `OnSelectImage`）。 */
+async function onSelectImage(): Promise<void> {
+  try {
+    const picked = await hostApi.file.pickOpen({ title: 'Select an Image', filter: ICO_OPEN_FILTER })
+    if (picked.canceled || !picked.paths?.length) {
+      return
+    }
+    await loadImage(picked.paths[0]!)
+  } catch (cause) {
+    ElMessage.error(`Error: ${describe(cause)}`)
+  }
+}
+
+/** 路径框手动改写后重新载入（旧版是只读框，此处放开以便粘贴）。 */
+async function onPathCommit(): Promise<void> {
+  const path = imagePath.value.trim()
+  if (!path) {
+    previewUrl.value = ''
+    return
+  }
+  if (!isSupportedImagePath(path)) {
+    ElMessage.warning('只支持以下图片格式：.png, .jpg, .jpeg, .bmp')
+    return
+  }
+  await loadImage(path)
+}
+
+/** 真正干活：读源图 → canvas 缩放成 PNG → 拼 ICO 容器 → 写盘。 */
+async function convertInto(targetPath: string): Promise<void> {
+  const size = selectedSize.value
+  if (!size) {
+    return
+  }
+
+  busy.value = true
+  try {
+    const source = await hostApi.file.readBase64(imagePath.value)
+    const blob = new Blob([base64ToBytes(source.base64)], { type: source.mimeType || 'image/png' })
+    const png = await rasterizeToPng(blob, size)
+    const ico = encodeIco(png, size)
+
+    const written = await hostApi.file.writeBase64(targetPath, bytesToBase64(ico))
+
+    // 落盘字节数必须与内存里的一致 —— 少写一个字节的 ICO 是打不开的
+    if (written.length !== ico.length) {
+      throw new Error(`落盘字节数不符：写入 ${written.length}，应为 ${ico.length}`)
+    }
+
+    // 旧版原文是 `转换成功！文件已保存到  {outputPath}.`（"到"后两个空格）；
+    // HTML 会把连续空格折叠成一个，视觉等价。
+    ElMessage.success(`转换成功！文件已保存到 ${written.path}.`)
+  } catch (cause) {
+    // 🔴 旧版在这里**丢弃返回值、无论成败都弹"转换成功"**（`IcoConverterPageViewModel.cs:105-106`），
+    // 于是 256 尺寸或缩放失败时用户看到"成功"而磁盘上没有文件。新实现如实报错。
+    ElMessage.error(`Error: ${describe(cause)}`)
+  } finally {
+    busy.value = false
+  }
+}
+
+/** "转换"：输出到**源图同目录同名** `.ico`（旧版 `Path.ChangeExtension`）。 */
+async function onConvert(): Promise<void> {
+  if (!imagePath.value) {
+    ElMessage.warning('请选择一个图像文件.')
+    return
+  }
+  if (!selectedSize.value) {
+    ElMessage.warning('请选择要输出的Ico大小.')
+    return
+  }
+  await convertInto(replaceExtension(imagePath.value, '.ico'))
+}
+
+/** "另存为"：旧版另存为**不校验尺寸**，未选尺寸时必然走到 GDI+ 抛错再被忽略（谎报成功）。 */
+async function onSaveAs(): Promise<void> {
+  if (!imagePath.value) {
+    ElMessage.warning('请选择一个图像文件.')
+    return
+  }
+  if (!selectedSize.value) {
+    ElMessage.warning('请选择要输出的Ico大小.')
+    return
+  }
+
+  try {
+    const picked = await hostApi.file.pickSave({
+      title: 'Save ICO File As',
+      filter: ICO_SAVE_FILTER,
+      fileName: replaceExtension(fileNameOf(imagePath.value), '.ico'),
+    })
+    if (picked.canceled || !picked.path) {
+      return
+    }
+    await convertInto(picked.path)
+  } catch (cause) {
+    ElMessage.error(`Error: ${describe(cause)}`)
+  }
+}
+
+onBeforeUnmount(() => {
+  window.removeEventListener('mousemove', onWindowMouseMove)
+  window.removeEventListener('mouseup', onWindowMouseUp)
+})
+</script>
+
+<template>
+  <div class="ico">
+    <el-card shadow="never" class="ico__toolbar">
+      <div class="ico__bar">
+        <el-input
+          v-model="imagePath"
+          class="ico__path"
+          placeholder="图片路径（可直接粘贴，或把文件拖进下方区域）"
+          clearable
+          @change="onPathCommit"
+        />
+        <el-button type="warning" @click="onSelectImage">选择图片</el-button>
+        <el-select v-model="selectedSize" class="ico__size" placeholder="输出尺寸">
+          <el-option v-for="size in ICO_SIZES" :key="size" :label="`${size}x${size}`" :value="size" />
+        </el-select>
+        <el-button type="primary" :loading="busy" @click="onConvert">转换</el-button>
+        <el-button :disabled="busy" @click="onSaveAs">另存为</el-button>
+      </div>
+    </el-card>
+
+    <div
+      ref="stageRef"
+      class="ico__stage"
+      :class="{ 'is-over': dragOver, 'is-empty': !previewUrl }"
+      @dragenter="onDragEnter"
+      @dragover="onDragOver"
+      @dragleave="onDragLeave"
+      @drop="onDrop"
+    >
+      <img
+        v-if="previewUrl"
+        ref="imageRef"
+        class="ico__image"
+        :src="previewUrl"
+        :style="imageStyle"
+        alt="预览"
+        @mousedown.prevent="onImageMouseDown"
+        @wheel.prevent="onWheel"
+      />
+      <div v-else class="ico__hint">
+        <p>把图片拖到这里</p>
+        <p class="ico__hint-sub">支持 .png / .jpg / .jpeg / .bmp</p>
+      </div>
+    </div>
+
+    <div class="ico__status">
+      <span v-if="previewUrl" class="ico__status-item">尺寸 {{ selectedSize ? `${selectedSize}x${selectedSize}` : '未选' }}</span>
+      <span v-if="previewUrl" class="ico__status-item">缩放 {{ Math.round(scale * 100) }}%</span>
+      <span v-if="previewUrl" class="ico__status-item">输出 {{ replaceExtension(imagePath, '.ico') }}</span>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.ico {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+}
+
+.ico__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ico__path {
+  width: 320px;
+}
+
+.ico__size {
+  width: 150px;
+}
+
+/* 预览区：虚线边框 + 棋盘底纹（旧版是 `/Assets/img/dataimage.png` 平铺） */
+.ico__stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 4px dashed var(--el-border-color);
+  border-radius: 6px;
+  background-color: var(--el-fill-color-blank);
+  background-image:
+    linear-gradient(45deg, var(--el-fill-color) 25%, transparent 25%, transparent 75%, var(--el-fill-color) 75%),
+    linear-gradient(45deg, var(--el-fill-color) 25%, transparent 25%, transparent 75%, var(--el-fill-color) 75%);
+  background-size: 20px 20px;
+  background-position:
+    0 0,
+    10px 10px;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.ico__stage.is-over {
+  border-color: var(--el-color-primary);
+  background-color: var(--el-color-primary-light-9);
+}
+
+.ico__stage.is-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ico__hint {
+  text-align: center;
+  color: var(--el-text-color-secondary);
+  user-select: none;
+}
+
+.ico__hint p {
+  margin: 0;
+}
+
+.ico__hint-sub {
+  margin-top: 6px !important;
+  font-size: 12px;
+  color: var(--el-text-color-placeholder);
+}
+
+/* 旧版 `Stretch="None" MaxWidth=300 MaxHeight=300` + Cursor=SizeAll */
+.ico__image {
+  position: absolute;
+  top: 40px;
+  left: 40px;
+  max-width: 300px;
+  max-height: 300px;
+  transform-origin: 0 0;
+  cursor: move;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.ico__status {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  min-height: 18px;
+}
+
+.ico__status-item {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+</style>

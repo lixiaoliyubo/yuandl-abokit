@@ -1,0 +1,31 @@
+# ---- .NET ----
+bin/
+obj/
+*.user
+*.suo
+.vs/
+publish/
+*.log
+
+# ---- 前端 (Yuandl.Web) ----
+node_modules/
+dist/
+*.local
+.vite/
+
+# ---- IDE / OS ----
+.idea/
+Thumbs.db
+desktop.ini
+
+# ---- 敏感/私有文件（开源红线） ----
+# 真实配置含数据库口令与 AI Key，只提供 appsettings.example.json
+appsettings.json
+cert.pem
+cert.b64
+*.7z
+*.hvmprj
+
+# 本地工作区数据
+.workbuddy/
+/appsettings.local.json

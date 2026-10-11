@@ -1,0 +1,97 @@
+[
+  {
+    "name": "ascii",
+    "action": "compress",
+    "input": "hello world"
+  },
+  {
+    "name": "chinese",
+    "action": "compress",
+    "input": "你好，世界！这是一段中文测试文本。"
+  },
+  {
+    "name": "mixed",
+    "action": "compress",
+    "input": "abc中文def🎉emoji"
+  },
+  {
+    "name": "empty",
+    "action": "compress",
+    "input": ""
+  },
+  {
+    "name": "whitespace",
+    "action": "compress",
+    "input": "   \n\t  "
+  },
+  {
+    "name": "single-char",
+    "action": "compress",
+    "input": "a"
+  },
+  {
+    "name": "repetitive",
+    "action": "compress",
+    "input": "abcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabc"
+  },
+  {
+    "name": "long-text",
+    "action": "compress",
+    "input": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."
+  },
+  {
+    "name": "json",
+    "action": "compress",
+    "input": "{\"id\":1,\"name\":\"张三\",\"tags\":[\"a\",\"b\"],\"nested\":{\"x\":1}}"
+  },
+  {
+    "name": "multiline",
+    "action": "compress",
+    "input": "line1\nline2\nline3\n"
+  },
+  {
+    "name": "crlf",
+    "action": "compress",
+    "input": "a\r\nb\r\n"
+  },
+  {
+    "name": "control-char",
+    "action": "compress",
+    "input": "a\u0000b\u0001c"
+  },
+  {
+    "name": "high-unicode",
+    "action": "compress",
+    "input": "𝕳𝖊𝖑𝖑𝖔 世界 🚀"
+  },
+  {
+    "name": "quotes",
+    "action": "compress",
+    "input": "he said \"hi\" and 'bye' \\ backslash"
+  },
+  {
+    "name": "tabs",
+    "action": "compress",
+    "input": "a\tb\tc"
+  },
+  {
+    "name": "bad-base64",
+    "action": "decompress",
+    "input": "这不是 base64!!!"
+  },
+  {
+    "name": "base64-not-gzip",
+    "action": "decompress",
+    "input": "aGVsbG8gd29ybGQ="
+  },
+  {
+    "name": "empty-base64",
+    "action": "decompress",
+    "input": ""
+  },
+  {
+    "name": "truncated-gzip",
+    "action": "decompress",
+    "input": "H4sIAAAAAAAA"
+  }
+]

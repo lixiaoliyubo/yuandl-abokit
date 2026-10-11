@@ -1,0 +1,223 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Media;
+
+namespace Yuandl.DevTools.Interop;
+
+/// <summary>显示器矩形（**物理**像素，多屏拼成的虚拟桌面坐标系）。</summary>
+internal readonly record struct ScreenRect(int Left, int Top, int Right, int Bottom)
+{
+    public int Width => Right - Left;
+
+    public int Height => Bottom - Top;
+
+    /// <summary>点是否落在本显示器内（右下开区间，与 <c>MonitorFromPoint</c> 左闭右开一致）。</summary>
+    public bool Contains(int x, int y) => x >= Left && x < Right && y >= Top && y < Bottom;
+}
+
+/// <summary>
+/// 显示器布局查询（浮窗避让 + 多屏命中 + DPI 换算）。
+/// </summary>
+/// <remarks>
+/// <para>
+/// 旧实现用的是 <c>MonitorResolutionHelper</c>（<c>EnumDisplayMonitors</c> +
+/// <c>GetMonitorInfo</c> 的包装），本类在保留取色引擎所需部分的基础上补回了
+/// <c>rcWork</c>（工作区，排除任务栏等停靠区域）—— 钉图窗（§6.61）的"最大化"必须贴
+/// 工作区而不是整屏，否则会盖住任务栏。
+/// </para>
+/// <para>
+/// <b>DPI</b>：WPF 的 <c>Window.Left/Top</c> 是**设备无关像素**，其换算比例由该窗口
+/// 所在显示器的 DPI 决定；因此这里取的是**浮窗自身**的 DPI（而不是旧实现的
+/// "主窗口 DPI"）—— 多屏不同缩放时前者才是正确的，且窗口一移动 WPF 就会更新它。
+/// </para>
+/// </remarks>
+internal static class MonitorLayout
+{
+    /// <summary>显示器布局缓存的有效期（毫秒）。</summary>
+    /// <remarks>
+    /// 显示器插拔是低频事件，而取色时**每一帧**都要问一次"光标在哪个显示器上"。
+    /// 不缓存的话每帧都要 <c>EnumDisplayMonitors</c> + 每个显示器一次 <c>GetMonitorInfo</c>
+    /// 外加一个 <see cref="List{T}"/> 分配（实测 p50 15µs、max 1.2ms）。
+    /// 命中不到缓存时会立刻重枚举一次，所以插拔显示器不会被这个 TTL 卡住。
+    /// </remarks>
+    private const long CacheTtlMs = 2000;
+
+    private static readonly object Gate = new();
+
+    /// <summary>缓存条目：同一显示器的整屏矩形与工作区矩形（索引一一对应）。</summary>
+    private sealed class MonitorCache
+    {
+        public required ScreenRect[] Monitors { get; init; }
+
+        public required ScreenRect[] WorkAreas { get; init; }
+    }
+
+    private static MonitorCache? _cached;
+    private static long _cachedAtMs;
+
+    /// <summary>枚举全部显示器整屏矩形（物理像素）。枚举失败时返回空列表，调用方需容忍。</summary>
+    public static IReadOnlyList<ScreenRect> GetAll()
+    {
+        lock (Gate)
+        {
+            return GetCacheLocked().Monitors;
+        }
+    }
+
+    /// <summary>丢掉缓存并立刻重枚举（命不中任何显示器时用）。</summary>
+    private static MonitorCache Refresh()
+    {
+        lock (Gate)
+        {
+            _cached = Enumerate();
+            _cachedAtMs = Environment.TickCount64;
+            return _cached;
+        }
+    }
+
+    private static MonitorCache GetCacheLocked()
+    {
+        long now = Environment.TickCount64;
+        if (_cached is null || now - _cachedAtMs >= CacheTtlMs)
+        {
+            _cached = Enumerate();
+            _cachedAtMs = now;
+        }
+
+        return _cached;
+    }
+
+    private static MonitorCache Enumerate()
+    {
+        List<ScreenRect> monitors = [];
+        List<ScreenRect> workAreas = [];
+
+        // 回调委托必须在调用期间保持存活（P/Invoke 只传函数指针）
+        MonitorEnumProc callback = (monitor, _, _, _) =>
+        {
+            MONITORINFO info = new() { cbSize = Marshal.SizeOf<MONITORINFO>() };
+            if (NativeMethods.GetMonitorInfo(monitor, ref info))
+            {
+                monitors.Add(new ScreenRect(
+                    info.rcMonitor.Left,
+                    info.rcMonitor.Top,
+                    info.rcMonitor.Right,
+                    info.rcMonitor.Bottom));
+                workAreas.Add(new ScreenRect(
+                    info.rcWork.Left,
+                    info.rcWork.Top,
+                    info.rcWork.Right,
+                    info.rcWork.Bottom));
+            }
+
+            return true;
+        };
+
+        NativeMethods.EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, callback, IntPtr.Zero);
+        GC.KeepAlive(callback);
+
+        return new MonitorCache { Monitors = [.. monitors], WorkAreas = [.. workAreas] };
+    }
+
+    /// <summary>
+    /// 找出包含指定点的显示器；都命中不到时回退到（0,0,1920,1080）这样一个"最小可用"矩形。
+    /// </summary>
+    /// <remarks>
+    /// 旧实现在找不到时返回 <c>new Rect(0,0,0,0)</c>，于是避让判断里
+    /// <c>左边界 + 285 &gt; 0</c> 恒成立、浮窗会被推到光标左侧 —— 那是失败路径上的怪行为。
+    /// 这里回退到主屏尺寸，行为更可预期（正常多屏/单屏下两者都不会走到）。
+    /// </remarks>
+    public static ScreenRect FindContaining(int x, int y)
+    {
+        long start = Stopwatch.GetTimestamp();
+
+        if (!TryFind(x, y, GetAll(), out ScreenRect result))
+        {
+            // 缓存里一个都没命中 —— 可能刚插了显示器，重枚举一次通常就救回来了。
+            // （光标落在所有显示器之外时重枚举也救不回来，那时用回退矩形，行为与旧实现一致。）
+            if (!TryFind(x, y, Refresh().Monitors, out result))
+            {
+                result = FallbackMonitor;
+            }
+        }
+
+        PickerPerf.MonitorLookup((Stopwatch.GetTimestamp() - start) * 1_000_000L / Stopwatch.Frequency);
+        return result;
+    }
+
+    private static bool TryFind(int x, int y, IReadOnlyList<ScreenRect> monitors, out ScreenRect result)
+    {
+        foreach (ScreenRect monitor in monitors)
+        {
+            if (monitor.Contains(x, y))
+            {
+                result = monitor;
+                return true;
+            }
+        }
+
+        result = default;
+        return false;
+    }
+
+    /// <summary>命中不到任何显示器时的回退矩形（主屏默认尺寸）。</summary>
+    private static readonly ScreenRect FallbackMonitor = new(0, 0, 1920, 1080);
+
+    /// <summary>
+    /// 找出包含指定物理像素点的显示器<b>工作区</b>（<c>rcWork</c>，排除任务栏等停靠区域）。
+    /// 命中不到时回退到整屏矩形（与 <see cref="FindContaining"/> 的回退一致）。
+    /// </summary>
+    /// <remarks>钉图窗（§6.61）"最大化"用：最大化应贴工作区而不是整屏，否则盖住任务栏。</remarks>
+    public static ScreenRect GetWorkArea(int x, int y)
+    {
+        lock (Gate)
+        {
+            MonitorCache cache = GetCacheLocked();
+            int index = IndexOfContaining(cache.Monitors, x, y);
+            if (index < 0)
+            {
+                // 同 FindContaining：可能刚插了显示器，重枚举一次通常就救回来
+                cache = Refresh();
+                index = IndexOfContaining(cache.Monitors, x, y);
+            }
+
+            return index >= 0 ? cache.WorkAreas[index] : FallbackMonitor;
+        }
+    }
+
+    private static int IndexOfContaining(IReadOnlyList<ScreenRect> monitors, int x, int y)
+    {
+        for (int i = 0; i < monitors.Count; i++)
+        {
+            if (monitors[i].Contains(x, y))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>取某个窗口当前的 DPI 缩放比例（取不到时按 1.0 处理）。</summary>
+    public static double GetDpiScale(Visual? visual)
+    {
+        if (visual is null)
+        {
+            return 1.0;
+        }
+
+        try
+        {
+            DpiScale dpi = VisualTreeHelper.GetDpi(visual);
+            return dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
+        }
+        catch (Exception)
+        {
+            return 1.0;
+        }
+    }
+
+    /// <summary>把物理像素坐标换算成窗口所用的 DIP 坐标。</summary>
+    public static Point ToDips(int x, int y, double dpiScale) => new(x / dpiScale, y / dpiScale);
+}

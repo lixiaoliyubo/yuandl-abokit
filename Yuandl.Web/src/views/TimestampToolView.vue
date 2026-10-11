@@ -1,0 +1,260 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { hostApi, isDomainAvailable } from '@/api/host'
+import type { TimeZoneItem, TimestampConvertResult } from '@/types/host'
+
+/**
+ * 时间戳工具
+ * ----------------------------------------------------------------------------
+ * 迁移自旧工程 `Views/Pages/Utility/TimestampToolPage`（XAML 292 + VM 554 行）。
+ * 时区数据库是系统数据（Windows 时区 ID + DST 规则）→ 转换逻辑全部留在 C# 侧走桥接
+ * （`native.ListTimeZones` / `native.ConvertTimestamp`，转录旧 VM 的 UpdateZoneOffsetTimestamp /
+ * DSTInfo / IsValidDateTime / 字段 setter），前端只做表单展示。
+ */
+
+const nativeBridgeAvailable = isDomainAvailable('native')
+
+const timezones = ref<TimeZoneItem[]>([])
+const selectedTz = ref('')
+const state = ref<TimestampConvertResult | null>(null)
+const timestampInput = ref('')
+const loading = ref(false)
+
+// 6 个字段的本地缓冲（避免输入过程中被回填覆盖）
+const year = ref(1)
+const month = ref(1)
+const day = ref(1)
+const hour = ref(0)
+const minute = ref(0)
+const second = ref(0)
+
+interface FieldDef {
+  key: 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second'
+  label: string
+  min: number
+  max: number
+  value: number
+}
+
+const fields = computed<FieldDef[]>(() => [
+  { key: 'year', label: '年', min: 1, max: 9999, value: year.value },
+  { key: 'month', label: '月', min: 0, max: 13, value: month.value },
+  { key: 'day', label: '日', min: 0, max: 32, value: day.value },
+  { key: 'hour', label: '小时（24 小时制）', min: -1, max: 24, value: hour.value },
+  { key: 'minute', label: '分', min: -1, max: 60, value: minute.value },
+  { key: 'second', label: '秒', min: -1, max: 60, value: second.value },
+])
+
+function nowSeconds(): number {
+  return Math.floor(Date.now() / 1000)
+}
+
+async function convert(input: {
+  timestamp: number
+  timezoneId: string
+  changeField?: string
+  changeValue?: number
+}): Promise<void> {
+  if (!nativeBridgeAvailable) return
+  try {
+    state.value = await hostApi.native.convertTimestamp(input)
+    applyState(state.value)
+  } catch (cause: unknown) {
+    ElMessage.error(`转换失败：${cause instanceof Error ? cause.message : String(cause)}`)
+  }
+}
+
+function applyState(s: TimestampConvertResult): void {
+  timestampInput.value = String(s.timestamp)
+  year.value = s.year
+  month.value = s.month
+  day.value = s.day
+  hour.value = s.hour
+  minute.value = s.minute
+  second.value = s.second
+}
+
+function currentTimezoneId(): string {
+  return timezones.value.find((t) => t.displayName === selectedTz.value)?.id ?? ''
+}
+
+function onTimezoneChange(): void {
+  const id = currentTimezoneId()
+  if (!id || !state.value) return
+  convert({ timestamp: state.value.timestamp, timezoneId: id })
+}
+
+function onTimestampChange(): void {
+  const id = currentTimezoneId()
+  if (!id) return
+  const value = Number(timestampInput.value)
+  if (Number.isNaN(value)) return
+  convert({ timestamp: value, timezoneId: id })
+}
+
+function onFieldChange(field: 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second', value: number): void {
+  const id = currentTimezoneId()
+  if (!id || !state.value) return
+  convert({
+    timestamp: state.value.timestamp,
+    timezoneId: id,
+    changeField: field,
+    changeValue: value,
+  })
+}
+
+function onNow(): void {
+  const id = currentTimezoneId()
+  if (!id) return
+  convert({ timestamp: nowSeconds(), timezoneId: id })
+}
+
+async function onCopy(): Promise<void> {
+  if (!timestampInput.value) return
+  try {
+    await navigator.clipboard.writeText(timestampInput.value)
+    ElMessage.success('复制成功')
+  } catch (cause: unknown) {
+    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+  }
+}
+
+async function onPaste(): Promise<void> {
+  const id = currentTimezoneId()
+  if (!id) return
+  try {
+    const result = await hostApi.native.readClipboardText()
+    const text = result.text ?? ''
+    const value = Number(text)
+    if (Number.isNaN(value)) {
+      ElMessage.error('剪贴板内容不是有效数字')
+      return
+    }
+    convert({ timestamp: value, timezoneId: id })
+  } catch (cause: unknown) {
+    ElMessage.error(`粘贴失败：${cause instanceof Error ? cause.message : String(cause)}`)
+  }
+}
+
+onMounted(async () => {
+  if (!nativeBridgeAvailable) return
+  loading.value = true
+  try {
+    const result = await hostApi.native.listTimeZones()
+    timezones.value = result.timezones
+    selectedTz.value = result.localDisplayName
+    const id = currentTimezoneId()
+    if (id) {
+      await convert({ timestamp: nowSeconds(), timezoneId: id })
+    }
+  } catch (cause: unknown) {
+    ElMessage.error(`加载时区失败：${cause instanceof Error ? cause.message : String(cause)}`)
+  } finally {
+    loading.value = false
+  }
+})
+</script>
+
+<template>
+  <div class="timestamp-tool">
+    <el-alert v-if="state?.isInputInvalid" title="无效值" type="warning" show-icon :closable="false" />
+
+    <el-card shadow="never">
+      <div class="block">
+        <div class="label">时区</div>
+        <el-select v-model="selectedTz" filterable class="tz-select" :loading="loading" @change="onTimezoneChange">
+          <el-option v-for="tz in timezones" :key="tz.id" :label="tz.displayName" :value="tz.displayName" />
+        </el-select>
+      </div>
+    </el-card>
+
+    <el-card v-if="state" shadow="never" class="info-panel">
+      <div class="dst-message">{{ state.dstMessage }}</div>
+      <el-descriptions :column="2" size="small" border>
+        <el-descriptions-item label="偏移量">{{ state.dstOffsetValue }}</el-descriptions-item>
+        <el-descriptions-item label="UTC 时间戳">{{ state.dstUtcTicks }}</el-descriptions-item>
+        <el-descriptions-item label="当地日期和时间">{{ state.dstLocalDateTime }}</el-descriptions-item>
+        <el-descriptions-item label="世界标准时间（UTC）">{{ state.dstUtcDateTime }}</el-descriptions-item>
+      </el-descriptions>
+    </el-card>
+
+    <el-card shadow="never">
+      <div class="block">
+        <div class="label">时间戳</div>
+        <div class="btn-row">
+          <el-button size="small" @click="onNow">当前时间</el-button>
+          <el-button size="small" @click="onPaste">粘贴</el-button>
+          <el-button size="small" @click="onCopy">复制</el-button>
+        </div>
+      </div>
+      <el-input v-model="timestampInput" placeholder="Unix 时间戳（秒）" @change="onTimestampChange" @keyup.enter="onTimestampChange" />
+    </el-card>
+
+    <el-card shadow="never">
+      <div class="field-grid">
+        <div v-for="f in fields" :key="f.key" class="field">
+          <div class="label">{{ f.label }}</div>
+          <el-input-number
+            :model-value="f.value"
+            :min="f.min"
+            :max="f.max"
+            :controls="false"
+            @change="(val: number | undefined) => val != null && onFieldChange(f.key, val)"
+          />
+        </div>
+      </div>
+    </el-card>
+
+    <el-empty v-if="!nativeBridgeAvailable" description="原生桥接不可用（需在宿主内运行）" />
+  </div>
+</template>
+
+<style scoped>
+.timestamp-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+  padding-bottom: 12px;
+}
+
+.block {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.label {
+  font-size: 13px;
+  color: var(--el-text-color-regular);
+  flex-shrink: 0;
+}
+
+.tz-select {
+  flex: 1;
+  max-width: 480px;
+}
+
+.btn-row {
+  display: flex;
+  gap: 8px;
+}
+
+.dst-message {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px 20px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+</style>
