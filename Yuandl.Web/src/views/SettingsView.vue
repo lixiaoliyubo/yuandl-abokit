@@ -1082,12 +1082,19 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__card {
+  /* 🔴 禁止卡片在 flex 列里被压缩：内容超出视口时由 .settings__body 统一滚动。
+     不加这条，卡片会被 flex 压扁 —— 表现为 card body 出现内部滚动条、
+     折叠卡标题被裁掉一截。 */
+  flex-shrink: 0;
+
   :deep(> .el-card__header) {
     padding: 0;
   }
 
+  /* padding 放在 .settings__rows 而不是 el-card__body：
+     折叠后 rows 是 display:none，卡片就只剩标题栏，不会留一条空白底边 */
   :deep(> .el-card__body) {
-    padding: 12px 14px;
+    padding: 0;
   }
 }
 
@@ -1128,6 +1135,7 @@ function messageOf(cause: unknown): string {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  padding: 12px 14px;
 }
 
 .settings__row {
