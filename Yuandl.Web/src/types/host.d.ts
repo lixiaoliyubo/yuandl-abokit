@@ -520,6 +520,41 @@ export interface SaveAppSettingsResult {
   path: string
 }
 
+/** `native.TestAiConnect` 的结果。 */
+export interface AiConnectTestResult {
+  ok: boolean
+  latencyMs: number
+  /** 测通时返回的模型 ID（最多 12 个） */
+  models?: string[]
+  message: string
+}
+
+/** `native.TestDatabaseConnection` 的结果。 */
+export interface DatabaseTestResult {
+  ok: boolean
+  latencyMs: number
+  message: string
+}
+
+/** `native.GetAboutInfo` 的结果。 */
+export interface AboutInfo {
+  /** 应用版本（Major.Minor.Patch） */
+  version: string
+  dotnet: string
+  os: string
+  webview2: string
+  site: string
+  license: string
+}
+
+/** `native.CheckToolPath` 的结果。 */
+export interface ToolPathCheckResult {
+  exists: boolean
+  /** 路径虽存在但文件名不是预期 exe 时为 false */
+  looksRight?: boolean
+  message: string
+}
+
 /** 一条已注册的全局热键（对应 C# 的 `GlobalHotkey`） */
 export interface GlobalHotkeyInfo {
   /** 用途标识，如 `activate-window` */

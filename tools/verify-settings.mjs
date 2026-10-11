@@ -47,6 +47,8 @@ let originalSections = null
 /** 被本脚本写入的哨兵键名（用于校验不泄密与清理）。 */
 const SENTINEL_KEY = 'settingsVerifySentinel'
 const SENTINEL_VALUE = 'verify-value-' + Date.now()
+/** 本脚本写进 AiApiKeys 的测试键（finally 里按 null 删除）。 */
+const sensitiveWrittenKeys = []
 
 try {
   /* ================= A. 读取契约 ================= */
@@ -78,23 +80,19 @@ try {
     features: { ...(data.sections?.Features ?? {}) },
   }
 
-  /* ================= B. 🔴 持久化哨兵键 → 明文不得进 DOM ================= */
+  /* ================= B. 🔴 敏感段：可写、但读永远只有掩码 ================= */
 
-  const savedSentinel = await callNative('SaveAppSettings', JSON.stringify({
-    App: { [SENTINEL_KEY]: SENTINEL_VALUE },
-  }))
-  check('写入哨兵键 ok', savedSentinel.ok, true)
-
-  const reread = await callNative('GetAppSettings')
-  check('回读哨兵键值（App 段）', reread.data?.sections?.App?.[SENTINEL_KEY] ?? null, SENTINEL_VALUE)
-
-  // 敏感段：用一个哨兵密钥**直接落盘**，然后确认它只以掩码形式出现
   const sentinelSecret = 'sk-settings-verify-' + Date.now()
+
+  // v2：AiApiKeys 允许通过界面写入（用户正当需求），按键合并
   const writeSecret = await callNative('SaveAppSettings', JSON.stringify({
-    AiApiKeys: { openai: sentinelSecret },
+    AiApiKeys: { SettingsVerifyFake: sentinelSecret },
   }))
-  check('🔴 敏感段写入被整体拒绝', writeSecret.ok, false)
-  check('🔴 拒绝码为 SensitiveSection', writeSecret.code, 'SensitiveSection')
+  check('敏感段写入放行（v2 按键合并）', writeSecret.ok, true)
+  checkTrue('applied 含 AiApiKeys', (writeSecret.data?.applied ?? []).includes('AiApiKeys'))
+
+  // 测试键清理标记（finally 还原用）
+  sensitiveWrittenKeys.push('SettingsVerifyFake')
 
   // 页面挂载
   await ev(`location.hash = '#/settings'; 'ok'`)
@@ -102,10 +100,12 @@ try {
   check('页面挂载 .settings', await ev(`!!document.querySelector('.settings')`), true)
 
   const bodyText = await ev(`document.body.innerText`)
-  checkTrue('页面渲染出数据库段标题', String(bodyText).includes('数据库'))
-  checkTrue('页面渲染出敏感配置段标题', String(bodyText).includes('敏感配置') || String(bodyText).includes('只读'))
+  checkTrue('页面渲染出工具路径卡片', String(bodyText).includes('FFmpeg'))
+  checkTrue('页面渲染出 AI 配置卡片', String(bodyText).includes('AI 模型配置'))
+  checkTrue('页面渲染出数据库配置卡片', String(bodyText).includes('数据库'))
+  checkTrue('页面渲染出关于卡片', String(bodyText).includes('关于'))
 
-  // 🔴 真断言：密钥明文绝不能出现在页面里
+  // 🔴 真断言：密钥明文绝不能出现在页面里（可写≠可读，掩码红线仍在）
   check('🔴 DOM 中不出现密钥明文', String(bodyText).includes(sentinelSecret), false)
 
   // 桥接原始返回串也不得含明文（掩码必须在**宿主**就完成，而不是前端渲染时遮）
@@ -114,6 +114,15 @@ try {
     return raw.includes(${JSON.stringify(sentinelSecret)})
   })()`)
   check('🔴 桥接原始返回串中不出现密钥明文', rawOk, false)
+
+  // 写入后的键应出现在敏感快照里（掩码形态）且 configured=true
+  const rereadAfterSecret = await callNative('GetAppSettings')
+  const fakeEntry = (rereadAfterSecret.data?.sensitive ?? [])
+    .flatMap((s) => (s.name === 'AiApiKeys' ? s.entries : []))
+    .find((e) => e.key === 'SettingsVerifyFake')
+  checkTrue('写入的测试键出现在敏感快照', fakeEntry != null)
+  checkTrue('测试键 configured=true', fakeEntry?.configured === true)
+  checkTrue('🔴 测试键值是掩码（不含明文）', !(fakeEntry?.masked ?? '').includes('settings-verify-'))
 
   // 掩码形状：非空时应含 `*`
   const maskShown = await ev(`(function(){
@@ -178,6 +187,45 @@ try {
 
   const dbSnap = await callNative('GetAppSettings')
   checkTrue('数据库快照 description 为字符串', typeof dbSnap.data?.database?.description === 'string')
+
+  /* ================= G. 测试连接 / 关于 / 工具路径校验 ================= */
+
+  // 未知平台 → 业务失败（InvalidParams），不能崩
+  const badProvider = await callNative('TestAiConnect', 'NoSuchPlatform', '')
+  check('TestAiConnect 未知平台被拒', badProvider.ok, false)
+
+  // 无 Key 平台 → NoApiKey（ok=false 的业务失败，也不崩）
+  const noKey = await callNative('TestAiConnect', 'DeepSeek', '')
+  checkTrue('TestAiConnect 无 Key 回 NoApiKey 或业务失败', noKey.ok === false || noKey.data?.ok === false)
+
+  // 假 Key 测真接口 → 网络层 ok=false（不保证网络环境，只断言"不崩 + 有消息"）
+  const fakeKey = await callNative('TestAiConnect', 'DeepSeek', 'sk-verify-fake-key')
+  if (fakeKey.ok) {
+    checkTrue('TestAiConnect 假 Key 回 ok=false 与消息', fakeKey.data?.ok === false && typeof fakeKey.data?.message === 'string')
+  }
+
+  // 数据库测试：坏连接串 → ok=false（业务层）而不是异常
+  const badDb = await callNative('TestDatabaseConnection', 'Sqlite', 'Data Source=Z:\\nonexistent\\dir\\x.db')
+  check('TestDatabaseConnection ok', badDb.ok, true)
+  checkTrue('坏库回业务失败', badDb.data?.ok === false)
+
+  // 未知 provider → InvalidParams
+  const badDbType = await callNative('TestDatabaseConnection', 'NoSuchDb', 'whatever')
+  check('TestDatabaseConnection 未知类型被拒', badDbType.ok, false)
+
+  // 工具路径校验：不存在 → exists=false；未知类型 → InvalidParams
+  const missingTool = await callNative('CheckToolPath', 'ffmpeg', 'C:\\no\\such\\ffmpeg.exe')
+  check('CheckToolPath ok', missingTool.ok, true)
+  check('不存在的路径 exists=false', missingTool.data?.exists, false)
+  const badToolKind = await callNative('CheckToolPath', 'nope', 'C:\\x.exe')
+  check('CheckToolPath 未知类型被拒', badToolKind.ok, false)
+
+  // 关于
+  const aboutInfo = await callNative('GetAboutInfo')
+  check('GetAboutInfo ok', aboutInfo.ok, true)
+  checkTrue('版本号非空', (aboutInfo.data?.version ?? '').length > 0)
+  checkTrue('官网指向 yuandl.cn', (aboutInfo.data?.site ?? '').includes('yuandl.cn'))
+  check('许可证为 MIT', aboutInfo.data?.license, 'MIT')
 } catch (e) {
   failures.push(`验证异常：${e.message}`)
 } finally {
@@ -188,6 +236,10 @@ try {
       delete patch.App[SENTINEL_KEY]
       delete patch.App[userKeyPlaceholder()]
       delete patch.App.settingsVerifyToggle
+      // 本脚本写进 AiApiKeys 的测试键按 null 删除（按键合并支持键级删除）
+      if (sensitiveWrittenKeys.length > 0) {
+        patch.AiApiKeys = Object.fromEntries(sensitiveWrittenKeys.map((k) => [k, null]))
+      }
       await callNative('SaveAppSettings', JSON.stringify(patch))
     } catch {
       failures.push('还原 App/Features 段失败（请检查隔离配置）')

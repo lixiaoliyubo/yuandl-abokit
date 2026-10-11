@@ -14,10 +14,10 @@ namespace Yuandl.DevTools.Services.Config;
 /// **可写**入口 —— 整树读、按路径写、原子落盘。两者读的是同一个文件、同一批候选目录。
 /// </para>
 /// <para>
-/// 🔴 <b>不回写敏感段</b>：<c>Database:ConnectionString</c> 与 <c>AiApiKeys</c> 里是明文口令与
-/// 三把 API Key。设置页把它们**展示为脱敏值**（只回"是否已配置"与掩码），保存时
-/// **只合并白名单段**（见 <see cref="WritableRoots"/>）—— 否则一次"改个主题"就会把
-/// 其它段整体重写成前端不认识的样子，或把密钥原样发进渲染进程。
+/// 🔴 <b>敏感段"可写不可读原值"</b>：<c>Database:ConnectionString</c> 与 <c>AiApiKeys</c>
+/// 里是明文口令与 API Key。设置页可以**改**它们（用户正当需求），但桥接层**读**时仍只回
+/// 脱敏快照 —— 明文永不进渲染进程。合并语义是**按键合并**（见 <see cref="Merge"/>），
+/// 写一把新 Key 不会把其它 Key 抹掉。
 /// </para>
 /// <para>
 /// <b>落盘策略</b>：先写同目录临时文件再 <see cref="File.Move(string, string, bool)"/> 替换。
@@ -33,13 +33,21 @@ internal static class AppSettingsStore
     /// 允许前端写入的**根段**白名单（不在表里的段一律不动）。
     /// </summary>
     /// <remarks>
-    /// 这不是"防前端作恶"（前端本就是可信代码），而是**防手滑**：设置页只应碰自己负责的段，
-    /// 其余段（数据库、密钥）必须留给人手工编辑 <c>appsettings.json</c>。
+    /// 这不是"防前端作恶"（前端本就是可信代码），而是**防手滑**：设置页只应碰自己负责的段。
+    /// <para>
+    /// 🔴 敏感段（<c>Database</c> / <c>AiApiKeys</c>）在 v2 起允许**写**（用户在设置页改
+    /// 数据库连接 / AI Key 是正当需求），但**读**仍然是脱敏的（见桥接层）——
+    /// 写入走"按键合并"（见 <see cref="Merge"/>），不会把未提交的其它键抹掉。
+    /// </para>
     /// </remarks>
     private static readonly HashSet<string> WritableRoots = new(StringComparer.OrdinalIgnoreCase)
     {
         "App",
         "Features",
+        "Ffmpeg",
+        "Adb",
+        "Database",
+        "AiApiKeys",
     };
 
     /// <summary>读取整棵配置树（文件不存在时回空对象）。</summary>
@@ -99,12 +107,32 @@ internal static class AppSettingsStore
                 if (value is null)
                 {
                     root.Remove(key);
-                }
-                else
-                {
-                    root[key] = value.DeepClone();
+                    applied.Add(key);
+                    continue;
                 }
 
+                // 🔴 对象段按键合并而不是整段替换：设置页写 AiApiKeys:GiteeAI 时只持有
+                // 这一把 Key（其余的明文它根本拿不到），整段替换会把其它 Key 抹掉。
+                // 标量/数组仍整体替换（"恢复默认"语义依赖整值覆盖）。
+                if (value is JsonObject patchObj && root[key] is JsonObject existingObj)
+                {
+                    foreach ((string innerKey, JsonNode? innerValue) in patchObj)
+                    {
+                        if (innerValue is null)
+                        {
+                            existingObj.Remove(innerKey);
+                        }
+                        else
+                        {
+                            existingObj[innerKey] = innerValue.DeepClone();
+                        }
+                    }
+
+                    applied.Add(key);
+                    continue;
+                }
+
+                root[key] = value.DeepClone();
                 applied.Add(key);
             }
 

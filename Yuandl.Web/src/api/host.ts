@@ -101,6 +101,10 @@ import type {
   ProcessInfo,
   SerialConvertTextResult,
   SaveAppSettingsResult,
+  AboutInfo,
+  AiConnectTestResult,
+  DatabaseTestResult,
+  ToolPathCheckResult,
   SerialOptionsResult,
   SerialStateResult,
   ShareResult,
@@ -553,12 +557,37 @@ export const hostApi = {
     /**
      * 合并保存应用设置。
      *
-     * @param patch 形如 `{ App: {...}, Features: {...} }`。段值为 `null` 表示删除该段。
-     *              非白名单键会被宿主忽略；**任何敏感段键会让整次保存被拒**（而不是悄悄跳过），
-     *              这样"前端写错了段名"在开发期就暴露。
+     * @param patch 形如 `{ App: {...}, AiApiKeys: { GiteeAI: "sk-…" } }`。段值为 `null`
+     *              表示删除该段；对象段内部按键合并（写一把 Key 不会抹掉其它 Key）。
+     *              非白名单键会被宿主忽略。敏感段允许写，但回读永远只有掩码。
      */
     async saveAppSettings(patch: Record<string, unknown>): Promise<SaveAppSettingsResult> {
       return invokeDomain<SaveAppSettingsResult>('native', 'SaveAppSettings', [JSON.stringify(patch)])
+    },
+
+    /**
+     * 测试 AI 平台连通性（走模型列表接口，与 AI 助手页同一条链路）。
+     *
+     * @param provider 平台名（DeepSeek / GiteeAI / AliyunAI / Siliconflow）
+     * @param apiKey   要测试的 Key；传空串则用已保存的 Key
+     */
+    async testAiConnect(provider: string, apiKey: string): Promise<AiConnectTestResult> {
+      return invokeDomain<AiConnectTestResult>('native', 'TestAiConnect', [provider, apiKey])
+    },
+
+    /** 测试数据库连接串（临时 SqlSugar 客户端跑一次 `select 1`，不落盘）。 */
+    async testDatabaseConnection(provider: string, connectionString: string): Promise<DatabaseTestResult> {
+      return invokeDomain<DatabaseTestResult>('native', 'TestDatabaseConnection', [provider, connectionString])
+    },
+
+    /** 设置页「关于」卡片信息（应用版本 / 运行时 / WebView2 / 官网）。 */
+    async getAboutInfo(): Promise<AboutInfo> {
+      return invokeDomain<AboutInfo>('native', 'GetAboutInfo')
+    },
+
+    /** 校验工具路径（kind: `ffmpeg` | `adb`）是否指向真实存在的 exe。 */
+    async checkToolPath(kind: string, path: string): Promise<ToolPathCheckResult> {
+      return invokeDomain<ToolPathCheckResult>('native', 'CheckToolPath', [kind, path])
     },
 
     /** 在资源管理器中定位配置文件（敏感段要手工编辑，界面给一条最省事的路径）。 */
