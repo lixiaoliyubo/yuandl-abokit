@@ -555,6 +555,51 @@ export interface ToolPathCheckResult {
   message: string
 }
 
+/** 一条 AI 供应商（内置或自定义）。 */
+export interface AiProviderEntry {
+  /** 供应商键（用户起名；同时是 `AiApiKeys` 里的键） */
+  name: string
+  /** 显示名（内置项是中文名） */
+  label: string
+  /** 内置供应商不可改基地址、不可删除 */
+  builtIn: boolean
+  baseUrl: string
+  /** 内置项基地址来自代码常量（界面只读展示生效值） */
+  editableBaseUrl: boolean
+  /** 自定义项的默认模型名 */
+  model?: string
+  /** 是否已配置 API Key（只回布尔，不回明文） */
+  configured: boolean
+}
+
+/** `native.ListAiProviders` 的结果。 */
+export interface AiProviderListResult {
+  providers: AiProviderEntry[]
+}
+
+/** 供应商预置模板（一键填充基地址用）。 */
+export interface AiProviderTemplate {
+  name: string
+  /** 预置键（空串 = 让用户自己起名） */
+  key: string
+  baseUrl: string
+  model: string
+  /** 该模板对应的键已在注册表里（避免重复添加） */
+  builtIn: boolean
+}
+
+/** `native.ListAiProviderTemplates` 的结果。 */
+export interface AiProviderTemplateResult {
+  templates: AiProviderTemplate[]
+}
+
+/** `native.SaveAiProvider` 的结果。 */
+export interface SaveAiProviderResult {
+  saved: boolean
+  applied: string[]
+  name: string
+}
+
 /** 一条已注册的全局热键（对应 C# 的 `GlobalHotkey`） */
 export interface GlobalHotkeyInfo {
   /** 用途标识，如 `activate-window` */

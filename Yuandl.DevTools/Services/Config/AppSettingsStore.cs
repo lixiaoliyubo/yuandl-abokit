@@ -48,6 +48,9 @@ internal static class AppSettingsStore
         "Adb",
         "Database",
         "AiApiKeys",
+        // 自定义 AI 供应商（键 → { BaseUrl, Model }）。漏掉它会让 SaveAiProvider
+        // 静默不落盘却仍回 ok=true —— 已验证脚本必须断言 applied 含本段。
+        "AiProviders",
     };
 
     /// <summary>读取整棵配置树（文件不存在时回空对象）。</summary>

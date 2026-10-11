@@ -103,7 +103,10 @@ import type {
   SaveAppSettingsResult,
   AboutInfo,
   AiConnectTestResult,
+  AiProviderListResult,
+  AiProviderTemplateResult,
   DatabaseTestResult,
+  SaveAiProviderResult,
   ToolPathCheckResult,
   SerialOptionsResult,
   SerialStateResult,
@@ -588,6 +591,26 @@ export const hostApi = {
     /** 校验工具路径（kind: `ffmpeg` | `adb`）是否指向真实存在的 exe。 */
     async checkToolPath(kind: string, path: string): Promise<ToolPathCheckResult> {
       return invokeDomain<ToolPathCheckResult>('native', 'CheckToolPath', [kind, path])
+    },
+
+    /** 列出全部 AI 供应商（内置 4 家 + 用户添加的自定义项）。只回布尔"是否已配置 Key"，不回明文。 */
+    async listAiProviders(): Promise<AiProviderListResult> {
+      return invokeDomain<AiProviderListResult>('native', 'ListAiProviders')
+    },
+
+    /** 新增/更新一条自定义 AI 供应商（内置项会被宿主拒绝）。 */
+    async saveAiProvider(provider: { name: string; baseUrl: string; model: string }): Promise<SaveAiProviderResult> {
+      return invokeDomain<SaveAiProviderResult>('native', 'SaveAiProvider', [JSON.stringify(provider)])
+    },
+
+    /** 删除一条自定义 AI 供应商（连同它的 API Key 一起清掉）；内置项会被拒绝。 */
+    async deleteAiProvider(name: string): Promise<{ removed: boolean; applied: string[]; name: string }> {
+      return invokeDomain<{ removed: boolean; applied: string[]; name: string }>('native', 'DeleteAiProvider', [name])
+    },
+
+    /** 常用供应商预置模板（GLM / Kimi / MiniMax / 千问 / 豆包 Seed 等），用于一键填充基地址。 */
+    async listAiProviderTemplates(): Promise<AiProviderTemplateResult> {
+      return invokeDomain<AiProviderTemplateResult>('native', 'ListAiProviderTemplates')
     },
 
     /** 在资源管理器中定位配置文件（敏感段要手工编辑，界面给一条最省事的路径）。 */
