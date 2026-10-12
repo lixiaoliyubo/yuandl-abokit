@@ -26,6 +26,12 @@ import type {
  *    （内容与字段一一对应，省去弹窗层级）；
  * 4. 设置项写入后**不回读**注册表（与旧实现一致，界面值就地更新），
  *    写入失败则整体重读以回滚显示。
+ *
+ * **本次调整（v2，用户反馈）**：
+ * A. 「系统信息」不再需要点「查看系统信息」按钮 —— 进页面即自动读取，内联展示；
+ *    按钮语义改为**刷新**（原文案会让人以为不点就什么都没有）。
+ * B. 「网络」卡片同理：进页面即自动枚举网卡并展示所有网卡的地址信息，
+ *    并新增**网卡信息总览表**，让"不选网卡也能看到信息"成为默认视图。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
@@ -72,6 +78,12 @@ const gateway = ref('')
 const dnsServer = ref('')
 
 const systemInfo = ref<SystemInfo | null>(null)
+/** 系统信息是否正在读取（首屏自动加载 + 手动刷新共用） */
+const isSystemInfoLoading = ref(false)
+/** 系统信息读取失败的原因（内联展示，不再只弹一次 toast） */
+const systemInfoError = ref('')
+/** 网卡是否正在枚举 */
+const isAdaptersLoading = ref(false)
 const isBusy = ref(false)
 
 /** 按分组切分设置项（保持宿主返回的原始顺序） */
@@ -282,12 +294,25 @@ async function cleanSystemJunk(): Promise<void> {
 // 系统信息
 // ---------------------------------------------------------------------------
 
-async function loadSystemInfo(): Promise<void> {
+/**
+ * 读取系统信息并**内联**展示。
+ * @param silent 静默模式（首屏自动加载）：失败时不弹 toast，只把原因写到卡片里 ——
+ *               进页面就弹一个错误框很打扰，用户还没做任何操作。
+ */
+async function loadSystemInfo(silent = false): Promise<void> {
+  if (isSystemInfoLoading.value) return
+  isSystemInfoLoading.value = true
+  systemInfoError.value = ''
   try {
     const r = await hostApi.optimize.getSystemInfo()
     systemInfo.value = r.info
   } catch (cause: unknown) {
-    ElMessage.error(`读取系统信息失败：${errorText(cause)}`)
+    systemInfoError.value = errorText(cause)
+    if (!silent) {
+      ElMessage.error(`读取系统信息失败：${systemInfoError.value}`)
+    }
+  } finally {
+    isSystemInfoLoading.value = false
   }
 }
 
@@ -313,9 +338,9 @@ async function copySystemInfo(): Promise<void> {
   }
 }
 
-/** 「刷新数据」：重读设置项 + 系统信息（等价旧版 `OnReloadInfo`） */
+/** 「刷新数据」：重读设置项 + 系统信息 + 网卡（等价旧版 `OnReloadInfo` 且覆盖全部三类数据） */
 async function reloadAll(): Promise<void> {
-  await Promise.all([reloadSettings(), loadSystemInfo()])
+  await Promise.all([reloadSettings(), loadSystemInfo(), loadAdapters()])
 }
 
 // ---------------------------------------------------------------------------
@@ -323,6 +348,8 @@ async function reloadAll(): Promise<void> {
 // ---------------------------------------------------------------------------
 
 async function loadAdapters(): Promise<void> {
+  if (isAdaptersLoading.value) return
+  isAdaptersLoading.value = true
   try {
     const r = await hostApi.optimize.listNetworkAdapters()
     adapters.value = r.adapters
@@ -332,8 +359,40 @@ async function loadAdapters(): Promise<void> {
     prefillFromAdapter()
   } catch (cause: unknown) {
     ElMessage.error(`枚举网卡失败：${errorText(cause)}`)
+  } finally {
+    isAdaptersLoading.value = false
   }
 }
+
+/** 网卡总览表的一行 —— 把"多值字段"拍平成单行文本，便于表格展示 */
+interface AdapterRow {
+  id: string
+  name: string
+  macAddress: string
+  ipAddress: string
+  subnetMask: string
+  gateway: string
+  dns: string
+}
+
+/**
+ * 全部网卡的地址信息总览。
+ *
+ * 🔴 之所以要有这张表：用户反馈"网卡信息也要点按钮才弹窗"。
+ * 只做一个下拉框时，默认只显示**选中那一张**网卡的信息，其余网卡等于"看不到"；
+ * 总览表让"进页面就能看到所有网卡的信息"成为默认视图。
+ */
+const adapterRows = computed<AdapterRow[]>(() =>
+  adapters.value.map((a) => ({
+    id: a.id,
+    name: a.name,
+    macAddress: a.macAddress || '—',
+    ipAddress: a.ipAddresses.join(', ') || '—',
+    subnetMask: a.subnetMasks.join(', ') || '—',
+    gateway: a.gatewayAddresses.join(', ') || '—',
+    dns: a.dnsServers.join(', ') || '—',
+  })),
+)
 
 /** 切换网卡时用该网卡现有地址预填（旧 XAML 的 ComboBox 双向绑定同理） */
 function prefillFromAdapter(): void {
@@ -342,6 +401,13 @@ function prefillFromAdapter(): void {
   subnetMask.value = adapter?.subnetMasks[0] ?? ''
   gateway.value = adapter?.gatewayAddresses[0] ?? ''
   dnsServer.value = adapter?.dnsServers[0] ?? ''
+}
+
+/** 点总览表的某一行即切换"当前操作网卡"，并同步下面的编辑表单 */
+function selectAdapter(id: string): void {
+  if (adapterId.value === id) return
+  adapterId.value = id
+  prefillFromAdapter()
 }
 
 async function applyNetwork(mode: NetworkMode): Promise<void> {
@@ -363,7 +429,9 @@ async function applyNetwork(mode: NetworkMode): Promise<void> {
 
 onMounted(async () => {
   if (!nativeBridgeAvailable) return
-  await Promise.all([reloadSettings(), loadSystemInfo(), loadAdapters()])
+  // 三类数据（设置项 / 系统信息 / 网卡）**进页面就全部自动加载**，
+  // 不需要用户先点任何按钮 —— 系统信息走静默模式，读取失败只写在卡片里。
+  await Promise.all([reloadSettings(), loadSystemInfo(true), loadAdapters()])
 })
 </script>
 
@@ -389,14 +457,38 @@ onMounted(async () => {
         </div>
       </el-card>
 
-      <!-- 网络 -->
-      <el-card shadow="never" body-class="network-body">
+      <!-- 网络（进页面即自动枚举，信息内联展示 —— 不需要点按钮弹窗） -->
+      <el-card v-loading="isAdaptersLoading" shadow="never" body-class="network-body">
         <template #header>
           <div class="card-head">
-            <span class="card-title">网络（选择对应的网卡操作）</span>
-            <el-button size="small" text @click="loadAdapters">重新枚举网卡</el-button>
+            <span class="card-title">网络</span>
+            <el-button size="small" text :loading="isAdaptersLoading" @click="loadAdapters">
+              重新枚举网卡
+            </el-button>
           </div>
         </template>
+
+        <!-- 网卡信息总览：进页面即可看到全部网卡的地址，无需先选网卡 -->
+        <el-table
+          v-if="adapterRows.length > 0"
+          :data="adapterRows"
+          size="small"
+          class="adapter-table"
+          :row-class-name="({ row }: { row: AdapterRow }) =>
+            row.id === adapterId ? 'adapter-row-active' : ''"
+          @row-click="(row: AdapterRow) => selectAdapter(row.id)"
+        >
+          <el-table-column prop="name" label="网卡" min-width="200" show-overflow-tooltip />
+          <el-table-column prop="macAddress" label="MAC 地址" min-width="140" />
+          <el-table-column prop="ipAddress" label="IP 地址" min-width="140" show-overflow-tooltip />
+          <el-table-column prop="subnetMask" label="子网掩码" min-width="130" show-overflow-tooltip />
+          <el-table-column prop="gateway" label="默认网关" min-width="130" show-overflow-tooltip />
+          <el-table-column prop="dns" label="DNS" min-width="130" show-overflow-tooltip />
+        </el-table>
+        <el-empty v-else-if="!isAdaptersLoading" description="未枚举到可用网卡" :image-size="60" />
+
+        <el-divider />
+
         <div class="network-grid">
           <span class="field-label">网卡</span>
           <el-select
@@ -494,7 +586,16 @@ onMounted(async () => {
             <el-button type="success" plain @click="pickSharingFolder">选择文件夹</el-button>
             <el-button type="primary" plain @click="setFolderSharing">设置共享</el-button>
             <el-button type="warning" plain @click="cancelFolderSharing">取消共享</el-button>
-            <el-button @click="loadSystemInfo">查看系统信息</el-button>
+          </div>
+          <div class="inline-row">
+            <el-button @click="restartExplorer">重启资源管理器</el-button>
+            <el-button type="danger" plain @click="restartComputer">重启计算机</el-button>
+            <el-button type="primary" plain @click="openSystemTool('devmgmt')">打开设备管理器</el-button>
+            <el-button type="primary" plain @click="openSystemTool('services')">打开服务</el-button>
+            <el-button type="primary" plain @click="openSystemTool('control')">打开控制面板</el-button>
+            <el-button type="danger" plain :loading="isBusy" @click="cleanSystemJunk">清理系统垃圾</el-button>
+          </div>
+          <div class="inline-row">
             <el-button type="warning" plain :loading="isLoading" @click="reloadAll">刷新数据</el-button>
             <el-tooltip
               :content="hasSnapshot
@@ -513,27 +614,34 @@ onMounted(async () => {
               </el-button>
             </el-tooltip>
           </div>
-          <div class="inline-row">
-            <el-button @click="restartExplorer">重启资源管理器</el-button>
-            <el-button type="danger" plain @click="restartComputer">重启计算机</el-button>
-            <el-button type="primary" plain @click="openSystemTool('devmgmt')">打开设备管理器</el-button>
-            <el-button type="primary" plain @click="openSystemTool('services')">打开服务</el-button>
-            <el-button type="primary" plain @click="openSystemTool('control')">打开控制面板</el-button>
-            <el-button type="danger" plain :loading="isBusy" @click="cleanSystemJunk">清理系统垃圾</el-button>
-          </div>
         </div>
       </el-card>
 
-      <!-- 系统信息 -->
-      <el-card shadow="never" body-class="inline-body">
+      <!-- 系统信息（进页面即自动加载，内联展示 —— 不需要点按钮弹窗） -->
+      <el-card v-loading="isSystemInfoLoading" shadow="never" body-class="inline-body">
         <template #header>
           <div class="card-head">
             <span class="card-title">系统信息</span>
-            <el-button size="small" text :disabled="!systemInfo" @click="copySystemInfo">复制信息</el-button>
+            <div class="head-actions">
+              <el-button size="small" text :loading="isSystemInfoLoading" @click="loadSystemInfo()">
+                重新读取
+              </el-button>
+              <el-button size="small" text :disabled="!systemInfo" @click="copySystemInfo">
+                复制信息
+              </el-button>
+            </div>
           </div>
         </template>
-        <el-empty v-if="!systemInfo" description="点击「查看系统信息」读取" :image-size="60" />
-        <div v-else class="info-grid">
+
+        <el-alert
+          v-if="systemInfoError"
+          type="error"
+          :closable="false"
+          show-icon
+          :title="`读取系统信息失败：${systemInfoError}`"
+        />
+
+        <div v-else-if="systemInfo" class="info-grid">
           <span class="field-label">处理器</span>
           <pre class="info-value">{{ systemInfo.processor }}</pre>
           <span class="field-label">内存</span>
@@ -547,6 +655,8 @@ onMounted(async () => {
           <span class="field-label">网卡</span>
           <pre class="info-value">{{ systemInfo.networkAdapters.join('\n') }}</pre>
         </div>
+
+        <el-empty v-else description="正在读取系统信息…" :image-size="60" />
       </el-card>
 
       <!-- 设置分组 -->
@@ -624,6 +734,26 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.adapter-table {
+  width: 100%;
+  margin-bottom: 4px;
+}
+
+/* 表格行可点选 → 给出指针与"当前操作网卡"的高亮 */
+.adapter-table :deep(.el-table__row) {
+  cursor: pointer;
+}
+
+.adapter-table :deep(.adapter-row-active) {
+  --el-table-tr-bg-color: var(--el-color-primary-light-9);
 }
 
 .hint {

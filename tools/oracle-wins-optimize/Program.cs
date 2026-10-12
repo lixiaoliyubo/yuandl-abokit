@@ -369,6 +369,69 @@ Console.WriteLine("\n[8] DelOwnValue / DelSubKey —— 删除语义（P0 事故
 }
 
 // ---------------------------------------------------------------------------
+Console.WriteLine("\n[9] 隐藏快捷方式小箭头 —— 图标源探测（不再按文件体积误判）");
+// ---------------------------------------------------------------------------
+{
+    // 9a. 探测必须能给出结果（不再因 System32 是存根而误判为"损坏"）
+    object? resolved = CallStatic("WinsOptimizerService", "ResolveBlankIconSource");
+    string? source = resolved as string;
+
+    Check("能探测出可用的空白图标源（不再按体积误判）", source is not null,
+        source is null ? "探测结果为 null —— 说明该机器确实抽不出空白图标" : null);
+
+    if (source is not null)
+    {
+        Console.WriteLine($"      探测结果：{source}");
+        Check("探测结果形如 dll,索引", source.Contains(",", StringComparison.Ordinal));
+        Check("探测结果指向 imageres.dll", source.Contains("imageres.dll", StringComparison.OrdinalIgnoreCase));
+
+        // 9a-2. 探测出来的索引必须**确实**是空白（自证：再抽一次比对像素）
+        int comma = source.LastIndexOf(',');
+        int idx = int.Parse(source[(comma + 1)..]);
+        string dllPath = source[..comma];
+        bool blank = (bool)CallStatic("WinsOptimizerService", "IsIconBlank", dllPath, idx)!;
+        Check($"探测结果索引 {idx} 经二次校验确为空白", blank);
+    }
+
+    // 9b. ValidateShortcutArrowSource 与探测结果必须一致（不再走体积分支）
+    string? reason = (string?)CallStatic("WinsOptimizerService", "ValidateShortcutArrowSource");
+    Check("Validate 结果与探测一致（探测到 ⇒ 返回 null）", (source is null) == (reason is not null),
+        $"source={source} reason={reason}");
+
+    // 9c. 缓存行为：探测成功必须置位缓存；失败必须**不**置位（保留重试机会）
+    bool resolvedFlag = Field<bool>("s_blankIconResolved");
+    Check("探测成功时缓存标记已置位 / 失败时不置位", source is null ? !resolvedFlag : resolvedFlag,
+        $"s_blankIconResolved={resolvedFlag}, source={source}");
+
+    // 9d. 对不存在的 dll 探测必须返回 false（不能"抽不到就放过"）
+    bool blankOnMissing = (bool)CallStatic("WinsOptimizerService", "IsIconBlank",
+        Path.Combine(Path.GetTempPath(), "__no_such_icon_source__.dll"), 197)!;
+    Check("对不存在的 dll 探测返回 false", !blankOnMissing);
+
+    // 9e. 🔴 回归断言：本机实测索引 197 是**有图案**的图标（62/1024 像素 alpha≠0），
+    //     必须被判为"非空白" —— 证明探测真的在比对像素，而不是"抽到句柄就通过"。
+    //     这条同时锁死了"写死 197 当空白图标"这个历史缺陷。
+    string imageres = Path.Combine(Environment.SystemDirectory, "imageres.dll");
+    if (File.Exists(imageres))
+    {
+        bool idx197Blank = (bool)CallStatic("WinsOptimizerService", "IsIconBlank", imageres, 197)!;
+        Check("索引 197 未被误判为空白（证明做了像素比对，且未沿用历史常量）", !idx197Blank,
+            "若为 true，说明探测没有真正比对 alpha，写 197 会把箭头换成可见图形");
+    }
+    else
+    {
+        Console.WriteLine("      （本机无 imageres.dll，跳过 197 断言）");
+    }
+
+    // 9f. 写入路径必须使用探测结果（而非 ShortcutArrowFallbackSource 常量）
+    object? writeSource = CallStatic("WinsOptimizerService", "ShortcutArrowSourceOrFallback");
+    Check("写入路径取到非空图标源", !string.IsNullOrWhiteSpace(writeSource as string), writeSource as string);
+    Check("写入路径与探测结果一致",
+        source is null || string.Equals(writeSource as string, source, StringComparison.OrdinalIgnoreCase),
+        $"write={writeSource} resolve={source}");
+}
+
+// ---------------------------------------------------------------------------
 Console.WriteLine($"\n=== 结果：{passed} 通过 / {failed} 失败 ===");
 return failed == 0 ? 0 : 1;
 

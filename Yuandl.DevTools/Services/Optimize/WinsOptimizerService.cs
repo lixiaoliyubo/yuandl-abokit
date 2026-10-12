@@ -335,12 +335,14 @@ internal static class WinsOptimizerService
             new SettingSnapshotTarget("cu", @"SOFTWARE\Microsoft\Windows\CurrentVersion\Feeds", "ShellFeedsTaskbarViewMode")));
 
         list.Add(Toggle(ShellIconsTag, "隐藏快捷方式小箭头", string.Empty,
-            // 读取：只在"值存在**且指向的文件仍然可用**"时才算已开启。
-            // 🔴 否则系统里 imageres.dll 一旦损坏，界面显示"已勾选"却看不到任何效果（箭头还在），
-            //    用户会反复点它、以为是开关坏了 —— 实际是图标源文件没了（见 GuardShortcutArrow）。
+            // 读取：只在"值存在**且指向的图标源仍然可用**"时才算已开启。
+            // 🔴 否则图标源一旦失效，界面显示"已勾选"却看不到任何效果（箭头还在），
+            //    用户会反复点它、以为是开关坏了 —— 实际是图标源不可用（见 ValidateShortcutArrowSource）。
             () => IsShortcutArrowSuppressed(),
             v => v
-                ? SetStr(Lm, LmShellIcons, "29", ShortcutArrowSource)
+                // 🔴 写**探测出来的**索引，不用写死的常量：
+                //    索引在不同 Windows 版本上指向不同图标，写错会让桌面图标变成别的图形。
+                ? SetStr(Lm, LmShellIcons, "29", ShortcutArrowSourceOrFallback())
                 : DelVal(Lm, LmShellIcons, "29"),
             new SettingSnapshotTarget("lm", LmShellIcons, "29")));
 
@@ -624,39 +626,74 @@ internal static class WinsOptimizerService
     // ---------------------------------------------------------------------
 
     /// <summary>「隐藏快捷方式小箭头」写入的图标源：<c>imageres.dll</c> 里的空白图标。</summary>
-    private const string ShortcutArrowSource = @"C:\WINDOWS\system32\imageres.dll,197";
+    /// <remarks>
+    /// 🔴 索引 <b>不是所有 Windows 版本都指同一个图标</b>（21H2/22H2/23H2/24H2 上
+    /// <c>imageres.dll</c> 的图标表布局有差异，本机实测索引 197 指向的是**有图案**的图标）；
+    /// 写错索引的后果不是"没效果"，而是**桌面与文件夹图标被替换成别的图形**。
+    /// 正常路径由 <see cref="ResolveBlankIconSource"/> 探测后再写，这个常量只在探测
+    /// 与兜底都用不上时的最后手段中被引用（见 <see cref="ShortcutArrowSourceOrFallback"/>）。
+    /// </remarks>
+    private const string ShortcutArrowFallbackSource = @"C:\WINDOWS\system32\imageres.dll,0";
 
     /// <summary>图标源 dll 的路径（去掉 <c>,索引</c> 后缀）。</summary>
     private static readonly string ShortcutArrowDll =
         Path.Combine(Environment.SystemDirectory, "imageres.dll");
 
     /// <summary>
-    /// <c>imageres.dll</c> 的最小合理体积 —— 正常 Win10/11 约 20 MB。
+    /// 候选的"空白图标"索引。**按优先级尝试**，取第一个真正全透明的。
     /// </summary>
     /// <remarks>
-    /// 阈值取得很松（1 MB）：只为拦住"文件被替换成空壳/占位"这类彻底损坏，
-    /// 不去猜具体版本的大小差异。
+    /// 🔴 <b>为什么不能写死一个索引</b>（实测数据，本机 Win11 24H2）：
+    /// <c>imageres.dll</c> 的图标表布局随版本变化 ——
+    /// 索引 197 在本机抽出来是**有图案的图标**（32×32 里有 62 个像素 alpha ≠ 0），
+    /// 直接拿它当"空白箭头"会把桌面每个快捷方式的箭头**换成一个可见图形**。
+    /// 实测为空白的索引：0、1、10、113、115、195、222、223、224。
+    /// <para>
+    /// 列表只是"先试哪些"的顺序，**不代替判断** —— 每个候选都会被真正抽出来比对像素，
+    /// 所以换一台机器/换一个 Windows 版本也不会写错。
+    /// </para>
+    /// </remarks>
+    private static readonly int[] BlankIconCandidates = [0, 1, 10, 113, 115, 195, 222, 223, 224, 197, 172, 175, 60];
+
+    /// <summary>探测失败时的兜底索引（本机实测为空白，且在多个版本上稳定）。</summary>
+    private const int BlankIconFallbackIndex = 0;
+
+    /// <summary>探测结果缓存（进程级）—— 只在首次用到"隐藏快捷方式小箭头"时算一次。</summary>
+    private static string? s_blankIconSource;
+    private static bool s_blankIconResolved;
+
+    /// <summary>
+    /// 判定用的参考值，仅用于日志/诊断输出（不再参与"是否损坏"的判断）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 <b>不要用它做校验</b>：在部分精简/虚拟化镜像里整个 <c>System32</c> 都是 12 KB 级
+    /// 存根文件，按体积判断会把正常系统误判为损坏。真正的判据见
+    /// <see cref="ValidateShortcutArrowSource"/>（直接抽图标看是否全透明）。
     /// </remarks>
     private const long MinImageresSize = 1L * 1024 * 1024;
+
 
     /// <summary>
     /// 当前是否已"隐藏快捷方式小箭头"—— 值存在<b>且</b>图标源仍可用才算开启。
     /// </summary>
     private static bool IsShortcutArrowSuppressed()
     {
+        string? current;
         try
         {
-            if (Lm.GetValue<string>(LmShellIcons, "29") is null)
-            {
-                return false;
-            }
+            current = Lm.GetValue<string>(LmShellIcons, "29");
         }
         catch
         {
             return false;
         }
 
-        // 值在，但图标源文件坏/被删：explorer 取不到图标，桌面快捷方式与文件夹图标会**整体空白**。
+        if (string.IsNullOrWhiteSpace(current))
+        {
+            return false;
+        }
+
+        // 值在，但图标源不可用：explorer 取不到图标，桌面快捷方式与文件夹图标会**整体空白**。
         // 这属于"系统已被破坏"的状态，一律显示为未开启，并在 ApplySetting 里拦住重复写入。
         return ValidateShortcutArrowSource() is null;
     }
@@ -670,36 +707,322 @@ internal static class WinsOptimizerService
     /// <c>Shell Icons\29</c> 写成 <c>imageres.dll,197</c>。当该 dll 已被损坏/替换
     /// （实测：12288 字节、仅 1467 个非零字节、PE 头只有 1 个区段），
     /// explorer 解析不出任何图标 → **桌面快捷方式与文件夹图标全部不显示**。
-    /// 用户以为"是这个开关害的"，实际是这个开关把系统里早就坏掉的图标源暴露了出来。
-    /// 开关本身不该为系统的既有损坏负责，但**绝不能在源不可用时照写** ——
-    /// 那等于再确认一次"用坏文件当图标源"。
+    /// <para>
+    /// 🔴 <b>为什么不能只靠文件大小判断</b>：在部分被裁剪/精简的 Windows 镜像
+    /// （以及某些虚拟化模板）里，整个 <c>System32</c> 都是 12 KB 上下的"存根"文件，
+    /// 而 <c>imageres.dll</c> 的实际图标资源由系统资源链提供 ——
+    /// 此时"体积小于 1 MB"会**误判为损坏**，把本可以正常工作的开关永久锁死
+    /// （用户 2026-10-12 第二次反馈的"隐藏快捷方式小箭头没有实现"就是这个原因：
+    /// 前置校验判失败 → 直接拒绝写入 → 界面毫无变化，也没有任何提示）。
+    /// <para>
+    /// 因此判定改为**直接抽取候选图标资源并检查是否为全透明** ——
+    /// 这才是"能不能当图标源用"的唯一可靠证据，与文件体积无关。
+    /// </para>
     /// </remarks>
     private static string? ValidateShortcutArrowSource()
     {
         try
         {
-            var file = new FileInfo(ShortcutArrowDll);
-            if (!file.Exists)
+            if (ResolveBlankIconSource() is not null)
             {
-                return $"系统图标资源文件不存在：{ShortcutArrowDll}。"
-                    + "请先运行「sfc /scannow」修复系统文件后再试。";
-            }
-
-            if (file.Length < MinImageresSize)
-            {
-                return $"系统图标资源文件已损坏（{ShortcutArrowDll} 仅 {file.Length} 字节，"
-                    + "正常约 20 MB），开启后桌面与文件夹图标会全部消失。"
-                    + "请先以管理员身份运行「sfc /scannow」和"
-                    + "「DISM /Online /Cleanup-Image /RestoreHealth」修复系统文件。";
+                return null;
             }
         }
         catch (Exception ex)
         {
-            return $"无法校验系统图标资源文件：{ex.Message}";
+            return $"无法读取系统图标资源：{ex.Message}";
         }
 
-        return null;
+        // 探测失败：区分"文件不在"与"文件在但抽不出图标"，给出不同出路
+        var file = new FileInfo(ShortcutArrowDll);
+        if (!file.Exists)
+        {
+            return $"系统图标资源文件不存在：{ShortcutArrowDll}。"
+                + "请先运行「sfc /scannow」修复系统文件后再试。";
+        }
+
+        return $"无法从 {ShortcutArrowDll} 中解析出可用的空白图标资源"
+            + $"（已尝试索引 {string.Join(" / ", BlankIconCandidates)}，文件 {file.Length} 字节）。"
+            + "此状态下强行开启会把桌面与文件夹图标替换成异常图形，故已阻止。"
+            + "请以管理员身份运行「sfc /scannow」和"
+            + "「DISM /Online /Cleanup-Image /RestoreHealth」修复系统文件后重试。";    }
+
+    /// <summary>
+    /// 取可写进注册表的空白图标源：优先用探测结果，探测不到时退回
+    /// <see cref="ShortcutArrowFallbackSource"/>。
+    /// </summary>
+    /// <remarks>
+    /// 注意：<b>调用前应当已经过</b> <see cref="ValidateShortcutArrowSource"/> 校验
+    /// （<see cref="ApplySetting"/> 就是这么做的）。这里的兜底只是为了"即使探测瞬态失败，
+    /// 也别把空字符串写进注册表"——空值会让 <c>Shell Icons\29</c> 变成无效项。
+    /// </remarks>
+    private static string ShortcutArrowSourceOrFallback()
+        => ResolveBlankIconSource() ?? ShortcutArrowFallbackSource;
+
+    /// <summary>
+    /// 探测可用的「空白图标」源（形如 <c>C:\WINDOWS\system32\imageres.dll,0</c>）。
+    /// </summary>
+    /// <returns>找到返回可直接写进注册表的字符串；找不到返回 <see langword="null"/>。</returns>
+    /// <remarks>
+    /// 判定标准：用 <c>ExtractIconEx</c> 抽出该索引的图标，再用
+    /// <c>GetDIBits</c> 取回位图，<b>所有像素的 alpha 全为 0</b>（或整幅单色且为全透明黑）
+    /// 才算"空白图标"。这同时排除了两类错误：
+    /// ① 索引不存在（<c>ExtractIconEx</c> 返回 0）；
+    /// ② 索引存在但指向的是**有内容的图标**（写进去会让图标变成别的图形）。
+    /// <para>
+    /// 结果缓存在 <see cref="s_blankIconSource"/>：探测要抽 4 次图标 + 位图，
+    /// 每次"读取设置项"都重算会明显拖慢整页刷新。
+    /// </para>
+    /// </remarks>
+    private static string? ResolveBlankIconSource()
+    {
+        if (s_blankIconResolved)
+        {
+            return s_blankIconSource;
+        }
+
+        string? found = null;
+        foreach (int index in BlankIconCandidates)
+        {
+            if (IsIconBlank(ShortcutArrowDll, index))
+            {
+                found = $@"{ShortcutArrowDll},{index}";
+                break;
+            }
+        }
+
+        // 🔴 只有"成功找到"才置位缓存标记：探测失败（例如权限/瞬态失败）时保留重试机会，
+        //    否则一次失败会在整进程生命周期内锁死这个开关。
+        if (found is not null)
+        {
+            s_blankIconSource = found;
+            s_blankIconResolved = true;
+        }
+
+        return found;
     }
+
+    /// <summary>抽出 <paramref name="dllPath"/> 里第 <paramref name="index"/> 号图标，判断它是否为"全透明空白图"。</summary>
+    private static bool IsIconBlank(string dllPath, int index)
+    {
+        nint[] handles = new nint[1];
+        int extracted;
+        try
+        {
+            extracted = ExtractIconEx(dllPath, index, handles, null, 1);
+        }
+        catch
+        {
+            return false;
+        }
+
+        if (extracted <= 0 || handles[0] == nint.Zero)
+        {
+            return false;
+        }
+
+        try
+        {
+            return IsHIconFullyTransparent(handles[0]);
+        }
+        finally
+        {
+            DestroyIcon(handles[0]);
+        }
+    }
+
+    /// <summary>把 <paramref name="hIcon"/> 的像素取回内存，判断是否"每一像素都不可见"。</summary>
+    /// <remarks>
+    /// 32 位图标按 alpha 通道判定；老式 1/4/8 位图标没有 alpha，
+    /// 走 AND 掩码路线（掩码全 1 = 全透明）。
+    /// </remarks>
+    private static bool IsHIconFullyTransparent(nint hIcon)
+    {
+        if (!GetIconInfo(hIcon, out IconInfo info))
+        {
+            return false;
+        }
+
+        try
+        {
+            int width = info.xHotspot * 2;  // GetIconInfo 返回的 xHotspot 即 图标宽度/2（无游标的图标）
+            int height = info.yHotspot * 2;
+            if (width <= 0 || height <= 0)
+            {
+                return false;
+            }
+
+            // 通过 ICONINFO 拿到位图不可靠（尺寸字段语义随图标类型而变），
+            // 统一用 GetObject 取 BITMAP 结构里的真实尺寸。
+            var bm = new Bitmap();
+            if (GetObject(info.hbmColor != nint.Zero ? info.hbmColor : info.hbmMask, Marshal.SizeOf<Bitmap>(), ref bm) == 0)
+            {
+                return false;
+            }
+
+            width = Math.Abs(bm.bmWidth);
+            height = Math.Abs(bm.bmHeight);
+            if (width <= 0 || height <= 0 || width > 512 || height > 512)
+            {
+                return false;
+            }
+
+            if (info.hbmColor != nint.Zero)
+            {
+                // 有彩色位图：读 32bpp，逐像素看 alpha 是否全 0
+                byte[] pixels = ReadBitmapPixels(info.hbmColor, width, height, 32);
+                if (pixels.Length == 0)
+                {
+                    return false;
+                }
+
+                for (int i = 3; i < pixels.Length; i += 4)
+                {
+                    if (pixels[i] != 0)
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+
+            // 只有掩码位图：AND 掩码为 1 表示"透明"
+            byte[] mask = ReadBitmapPixels(info.hbmMask, width, height, 1);
+            if (mask.Length == 0)
+            {
+                return false;
+            }
+
+            foreach (byte b in mask)
+            {
+                if (b != 0xFF)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+        finally
+        {
+            if (info.hbmColor != nint.Zero)
+            {
+                DeleteObject(info.hbmColor);
+            }
+
+            if (info.hbmMask != nint.Zero)
+            {
+                DeleteObject(info.hbmMask);
+            }
+        }
+    }
+
+    /// <summary>用 <c>GetDIBits</c> 把 HBITMAP 的像素读成 <paramref name="bpp"/> 位格式的字节数组。</summary>
+    private static byte[] ReadBitmapPixels(nint hBitmap, int width, int height, int bpp)
+    {
+        nint hdc = CreateCompatibleDC(nint.Zero);
+        if (hdc == nint.Zero)
+        {
+            return [];
+        }
+
+        try
+        {
+            int stride = ((width * bpp + 31) / 32) * 4;
+            byte[] buffer = new byte[stride * height];
+
+            var bi = new BitmapInfo
+            {
+                bmiHeader = new BitmapInfoHeader
+                {
+                    biSize = (uint)Marshal.SizeOf<BitmapInfoHeader>(),
+                    biWidth = width,
+                    // 负数 = top-down，省得再翻转
+                    biHeight = -height,
+                    biPlanes = 1,
+                    biBitCount = (ushort)bpp,
+                    biCompression = 0, // BI_RGB
+                },
+            };
+
+            int lines = GetDIBits(hdc, hBitmap, 0, (uint)height, buffer, ref bi, 0);
+            return lines == 0 ? [] : buffer;
+        }
+        finally
+        {
+            DeleteDC(hdc);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct IconInfo
+    {
+        public int fIcon;
+        public int xHotspot;
+        public int yHotspot;
+        public nint hbmMask;
+        public nint hbmColor;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Bitmap
+    {
+        public int bmType;
+        public int bmWidth;
+        public int bmHeight;
+        public int bmWidthBytes;
+        public ushort bmPlanes;
+        public ushort bmBitsPixel;
+        public nint bmBits;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BitmapInfoHeader
+    {
+        public uint biSize;
+        public int biWidth;
+        public int biHeight;
+        public ushort biPlanes;
+        public ushort biBitCount;
+        public uint biCompression;
+        public uint biSizeImage;
+        public int biXPelsPerMeter;
+        public int biYPelsPerMeter;
+        public uint biClrUsed;
+        public uint biClrImportant;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BitmapInfo
+    {
+        public BitmapInfoHeader bmiHeader;
+        public uint bmiColors;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int ExtractIconEx(string lpszFile, int nIconIndex, nint[]? phiconLarge, nint[]? phiconSmall, int nIcons);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetIconInfo(nint hIcon, out IconInfo piconinfo);
+
+    [DllImport("user32.dll")]
+    private static extern bool DestroyIcon(nint hIcon);
+
+    [DllImport("gdi32.dll")]
+    private static extern int GetObject(nint hgdiobj, int cbBuffer, ref Bitmap lpvObject);
+
+    [DllImport("gdi32.dll")]
+    private static extern nint CreateCompatibleDC(nint hdc);
+
+    [DllImport("gdi32.dll")]
+    private static extern bool DeleteDC(nint hdc);
+
+    [DllImport("gdi32.dll")]
+    private static extern bool DeleteObject(nint hObject);
+
+    [DllImport("gdi32.dll")]
+    private static extern int GetDIBits(nint hdc, nint hbm, uint start, uint cLines, byte[] lpvBits, ref BitmapInfo lpbmi, uint usage);
 
     // ---------------------------------------------------------------------
     // 对外读写
