@@ -77,6 +77,9 @@ internal static class WinsOptimizerService
     private const string CuAdvanced = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
     private const string CuDesktopIcons = @"Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel";
     private const string LmShellIcons = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons";
+
+    /// <summary>「隐藏快捷方式小箭头」的设置标识（需要在 <see cref="ApplySetting"/> 里单独做前置校验）。</summary>
+    private const string ShellIconsTag = "ShellIcons";
     private const string LmImmersive = @"Software\Microsoft\Windows\CurrentVersion\ImmersiveShell";
     private const string LmLanman = @"SYSTEM\CurrentControlSet\Services\lanmanserver\parameters";
 
@@ -115,10 +118,13 @@ internal static class WinsOptimizerService
             () => Cu.GetValue<int>(@"Software\Microsoft\Windows\CurrentVersion\Feeds", "ShellFeedsTaskbarViewMode", true, 0) == 1,
             v => SetInt(Cu, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Feeds", "ShellFeedsTaskbarViewMode", v ? 2 : 0)));
 
-        list.Add(Toggle("ShellIcons", "隐藏快捷方式小箭头", string.Empty,
-            () => Lm.GetValue<string>(LmShellIcons, "29") != null,
+        list.Add(Toggle(ShellIconsTag, "隐藏快捷方式小箭头", string.Empty,
+            // 读取：只在"值存在**且指向的文件仍然可用**"时才算已开启。
+            // 🔴 否则系统里 imageres.dll 一旦损坏，界面显示"已勾选"却看不到任何效果（箭头还在），
+            //    用户会反复点它、以为是开关坏了 —— 实际是图标源文件没了（见 GuardShortcutArrow）。
+            () => IsShortcutArrowSuppressed(),
             v => v
-                ? SetStr(Lm, LmShellIcons, "29", "C:\\WINDOWS\\system32\\imageres.dll,197")
+                ? SetStr(Lm, LmShellIcons, "29", ShortcutArrowSource)
                 : DelVal(Lm, LmShellIcons, "29")));
 
         list.Add(Toggle("ShowTaskViewButton", "隐藏任务视图", "决定任务视图按钮是否显示",
@@ -320,6 +326,88 @@ internal static class WinsOptimizerService
         => new(tag, content, tooltip, group, kind, read, write);
 
     // ---------------------------------------------------------------------
+    // 快捷方式箭头（Shell Icons\29）—— 带前置校验的写入
+    // ---------------------------------------------------------------------
+
+    /// <summary>「隐藏快捷方式小箭头」写入的图标源：<c>imageres.dll</c> 里的空白图标。</summary>
+    private const string ShortcutArrowSource = @"C:\WINDOWS\system32\imageres.dll,197";
+
+    /// <summary>图标源 dll 的路径（去掉 <c>,索引</c> 后缀）。</summary>
+    private static readonly string ShortcutArrowDll =
+        Path.Combine(Environment.SystemDirectory, "imageres.dll");
+
+    /// <summary>
+    /// <c>imageres.dll</c> 的最小合理体积 —— 正常 Win10/11 约 20 MB。
+    /// </summary>
+    /// <remarks>
+    /// 阈值取得很松（1 MB）：只为拦住"文件被替换成空壳/占位"这类彻底损坏，
+    /// 不去猜具体版本的大小差异。
+    /// </remarks>
+    private const long MinImageresSize = 1L * 1024 * 1024;
+
+    /// <summary>
+    /// 当前是否已"隐藏快捷方式小箭头"—— 值存在<b>且</b>图标源仍可用才算开启。
+    /// </summary>
+    private static bool IsShortcutArrowSuppressed()
+    {
+        try
+        {
+            if (Lm.GetValue<string>(LmShellIcons, "29") is null)
+            {
+                return false;
+            }
+        }
+        catch
+        {
+            return false;
+        }
+
+        // 值在，但图标源文件坏/被删：explorer 取不到图标，桌面快捷方式与文件夹图标会**整体空白**。
+        // 这属于"系统已被破坏"的状态，一律显示为未开启，并在 ApplySetting 里拦住重复写入。
+        return ValidateShortcutArrowSource() is null;
+    }
+
+    /// <summary>
+    /// 校验 <c>imageres.dll</c> 是否可用作图标源。
+    /// </summary>
+    /// <returns>可用返回 <see langword="null"/>；不可用返回给用户看的失败原因。</returns>
+    /// <remarks>
+    /// 🔴 <b>为什么必须校验</b>（用户 2026-10-12 实际事故）：原实现直接把
+    /// <c>Shell Icons\29</c> 写成 <c>imageres.dll,197</c>。当该 dll 已被损坏/替换
+    /// （实测：12288 字节、仅 1467 个非零字节、PE 头只有 1 个区段），
+    /// explorer 解析不出任何图标 → **桌面快捷方式与文件夹图标全部不显示**。
+    /// 用户以为"是这个开关害的"，实际是这个开关把系统里早就坏掉的图标源暴露了出来。
+    /// 开关本身不该为系统的既有损坏负责，但**绝不能在源不可用时照写** ——
+    /// 那等于再确认一次"用坏文件当图标源"。
+    /// </remarks>
+    private static string? ValidateShortcutArrowSource()
+    {
+        try
+        {
+            var file = new FileInfo(ShortcutArrowDll);
+            if (!file.Exists)
+            {
+                return $"系统图标资源文件不存在：{ShortcutArrowDll}。"
+                    + "请先运行「sfc /scannow」修复系统文件后再试。";
+            }
+
+            if (file.Length < MinImageresSize)
+            {
+                return $"系统图标资源文件已损坏（{ShortcutArrowDll} 仅 {file.Length} 字节，"
+                    + "正常约 20 MB），开启后桌面与文件夹图标会全部消失。"
+                    + "请先以管理员身份运行「sfc /scannow」和"
+                    + "「DISM /Online /Cleanup-Image /RestoreHealth」修复系统文件。";
+            }
+        }
+        catch (Exception ex)
+        {
+            return $"无法校验系统图标资源文件：{ex.Message}";
+        }
+
+        return null;
+    }
+
+    // ---------------------------------------------------------------------
     // 对外读写
     // ---------------------------------------------------------------------
 
@@ -374,24 +462,46 @@ internal static class WinsOptimizerService
     /// <param name="tag">设置标识。</param>
     /// <param name="boolValue">开关类型的新值。</param>
     /// <param name="intValue">下拉类型的新值。</param>
-    public static bool ApplySetting(string tag, bool boolValue, int intValue)
+    /// <param name="failureReason">失败原因（成功时为空串），供上层原样提示给用户。</param>
+    public static bool ApplySetting(string tag, bool boolValue, int intValue, out string failureReason)
     {
+        failureReason = string.Empty;
+
         SettingDefinition? setting = s_settings.FirstOrDefault(s => s.Tag == tag);
         if (setting is null)
         {
+            failureReason = $"未知的设置项：{tag}";
+            return false;
+        }
+
+        // 前置校验：只在"开启"方向拦，关闭永远放行（否则用户没法从这个状态里退出来）。
+        if (tag == ShellIconsTag && boolValue && ValidateShortcutArrowSource() is string reason)
+        {
+            failureReason = reason;
             return false;
         }
 
         try
         {
-            return setting.Kind == "int" ? setting.Write(intValue) : setting.Write(boolValue);
+            bool ok = setting.Kind == "int" ? setting.Write(intValue) : setting.Write(boolValue);
+            if (!ok)
+            {
+                failureReason = $"{setting.Content} 设置修改失败";
+            }
+
+            return ok;
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"[Optimize] 写入设置 {tag} 失败：{ex.Message}");
+            failureReason = ex.Message;
             return false;
         }
     }
+
+    /// <summary>写入一个设置项（不关心失败原因的重载）。</summary>
+    public static bool ApplySetting(string tag, bool boolValue, int intValue)
+        => ApplySetting(tag, boolValue, intValue, out _);
 
     /// <summary>取设置项的显示文本（用于结果提示）。</summary>
     public static string GetSettingContent(string tag)

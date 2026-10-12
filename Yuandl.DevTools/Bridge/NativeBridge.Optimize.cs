@@ -73,12 +73,14 @@ public sealed partial class NativeBridge
         bool flag = string.Equals(boolValue, "true", StringComparison.OrdinalIgnoreCase);
         int number = int.TryParse(intValue, out int parsed) ? parsed : 0;
 
-        bool success = WinsOptimizerService.ApplySetting(tag, flag, number);
+        bool success = WinsOptimizerService.ApplySetting(tag, flag, number, out string failureReason);
         string content = WinsOptimizerService.GetSettingContent(tag);
 
+        // 🔴 校验类失败（如「隐藏快捷方式小箭头」的图标源已损坏）必须把**具体原因**透给前端：
+        //    那句"请先运行 sfc /scannow"才是用户唯一的出路，退化成"XX 设置修改失败"等于没说。
         return Task.FromResult(success
             ? BridgeResult.OkJson(new { success = true, content })
-            : BridgeResult.FailJson("ApplyFailed", $"{content} 设置修改失败"));
+            : BridgeResult.FailJson("ApplyFailed", failureReason.Length > 0 ? failureReason : $"{content} 设置修改失败"));
     }
 
     // ---------------------------------------------------------------------
