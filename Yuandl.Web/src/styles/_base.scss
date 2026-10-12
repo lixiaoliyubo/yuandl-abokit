@@ -121,7 +121,15 @@ pre,
 // 全局组件微调（EP 无变量可覆盖时）
 // ===========================================================================
 // 卡片体 padding：EP 默认 20px → 16px（01-视觉方向 §4.3）
+// 🔴 同时把卡片体统一为**带 gap 的纵向 flex**：修掉"按钮行紧贴下方输入框"
+//    一类的间距缺失（时间戳页实锤）。块级子元素在 column flex 下的表现与
+//    block 流几乎一致（stretch 拉伸、纵向排列），差异只有 margin 不再折叠
+//    —— 而这正是我们要的。需要横向并排的内容本来就包在 row 容器里。
+//    用 :where 控制特异性，页面侧要覆盖时零阻力。
 :where(.el-card__body) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--yd-space-4);
   padding: var(--yd-space-4);
 }
 
@@ -144,6 +152,12 @@ pre,
 // 表格单元格 padding（01-视觉方向 §7.3）
 :where(.el-table .el-table__cell) {
   padding: 6px 10px;
+}
+
+// 🔴 斑马纹：偶数行差异背景（用户要求）。用 EP 官方 striped 同款 token，
+//    hover 行背景（类选择器特异性更高）不受影响；展开行排除。
+.el-table__body tbody tr:nth-child(even) > td.el-table__cell:not(.el-table__expanded-cell) {
+  background-color: var(--el-fill-color-lighter);
 }
 
 // 🔴 表格空态块保底高度。EP 配合 max-height（尤其 max-height="100%"）时，
