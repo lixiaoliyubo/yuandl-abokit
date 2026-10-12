@@ -72,7 +72,9 @@ dotnet run --project Yuandl.DevTools
 
 ### Database configuration
 
-Copy `Yuandl.DevTools/appsettings.example.json` to `appsettings.json` in the same directory and fill in your connection string. When no database is configured, the app degrades gracefully (no crash). You can also override via the `YUANDL_DB_CONNECTION` / `YUANDL_DB_TYPE` environment variables to keep secrets off disk.
+Configuration lives in **`Yuandl.DevTools/appsettings.json`** (project root — the same file the Settings page reads and writes): DB connection string, AI keys, tool paths and the cloud-music endpoint are all edited there. If the file is missing, the first run seeds it automatically from the copy shipped in the output directory.
+
+When no database is configured, the app degrades gracefully (no crash). You can also override via the `YUANDL_DB_CONNECTION` / `YUANDL_DB_TYPE` environment variables to keep secrets off disk; `YUANDL_CONFIG_DIR` takes over the whole config location (used by isolated e2e instances).
 
 ⚠️ **`appsettings.json` is git-ignored. Never commit real credentials.**
 
@@ -83,7 +85,7 @@ Yuandl.ToolsApp.Vue/
 ├── Yuandl.DevTools/      # WPF host (window/tray/bridge/services)
 │   ├── Bridge/           # Bridge domains: shell / file / native / data / settings
 │   ├── Services/         # Database, config, mouse-key session, color picker…
-│   └── appsettings.example.json
+│   └── appsettings.json  # Config (single source of truth for Settings; git-ignored)
 ├── Yuandl.Web/           # Vue 3 front-end (56 tool pages)
 │   └── src/views/        # *View.vue page components
 ├── Yuandl.Entity/        # Entities (SqlSugar)

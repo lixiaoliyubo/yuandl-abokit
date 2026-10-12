@@ -14,8 +14,23 @@ namespace Yuandl.DevTools.Services.Config;
 /// （典型后果：一种配置在 exe 目录生效、另一种只在工作目录生效）。
 /// </para>
 /// <para>
-/// <b>候选目录顺序</b>：exe 所在目录优先，其次当前工作目录（去重）。
-/// 这与旧工程 <c>AppDomain.CurrentDomain.BaseDirectory</c> 的口径一致，并额外容忍"从别的目录启动 exe"。
+/// 🔴 <b>配置落点 = <c>Yuandl.DevTools</c> 项目根目录下的 <c>appsettings.json</c></b>
+/// （用户 2026-10-12 定案："设置页打开时读根目录的 appsettings.json，修改后也写入根目录的
+/// appsettings.json"）。判定方式不是写死绝对路径，而是**从 exe 目录向上找带
+/// <c>Yuandl.DevTools.csproj</c> 标记的目录** —— 于是
+/// <c>bin/Debug/…</c> 与 <c>bin/x64/Debug/…</c> 两个输出目录会**统一认同一份配置**
+/// （这是"两个输出目录各看各的"老毛病的根治）。
+/// </para>
+/// <para>
+/// 🔴 <b>为什么这个落点同时解决了"重启丢配置"</b>：老写法取"第一个已存在的文件"，
+/// 命中的是 exe 目录那份 —— 而它是 **MSBuild 按 <c>CopyToOutputDirectory="PreserveNewest"</c>
+/// 拷进去的**（并被写进 <c>obj/**/*.csproj.FileListAbsolute.txt</c>），
+/// <c>Clean</c>/<c>重新生成</c> 会把它**删掉再从项目目录覆盖**，用户存的东西随之清零。
+/// 现在可写落点在**源码树里**，构建永远不碰它。
+/// </para>
+/// <para>
+/// 🔴 <b>候选目录顺序</b>：可写落点（项目根 / exe 目录）→ exe 目录 → 当前工作目录（去重）。
+/// <c>%APPDATA%</c> 已**退出**配置链路（历史上短暂用过，现已废弃）。
 /// </para>
 /// </remarks>
 internal static class AppSettingsFile
@@ -23,21 +38,170 @@ internal static class AppSettingsFile
     /// <summary>配置文件名。</summary>
     public const string FileName = "appsettings.json";
 
-    /// <summary>依次给出可能存放配置的目录（exe 目录优先，工作目录兜底且去重）。</summary>
+    /// <summary>项目标记文件 —— 用它认"这是 Yuandl.DevTools 的项目根目录"。</summary>
+    private const string ProjectMarker = "Yuandl.DevTools.csproj";
+
+    /// <summary>向上查找项目根的最大层数（<c>bin/x64/Debug/net8.0-windows</c> 是 4 层，留足余量）。</summary>
+    private const int MaxUpLevels = 8;
+
+    /// <summary>
+    /// 隔离覆盖目录：环境变量 <c>YUANDL_CONFIG_DIR</c> 指定时**完全接管**配置落点。
+    /// </summary>
+    /// <remarks>
+    /// e2e 需要一份一次性配置，绝不能往真实配置里写（与 <c>YUANDL_DB_TYPE</c> /
+    /// <c>YUANDL_DB_CONNECTION</c> 同一套路）。设置后不再做项目根探测。
+    /// </remarks>
+    public static string? OverrideDirectory { get; } = ResolveOverrideDirectory();
+
+    private static string? ResolveOverrideDirectory()
+    {
+        string? overrideDir = Environment.GetEnvironmentVariable("YUANDL_CONFIG_DIR");
+        return string.IsNullOrWhiteSpace(overrideDir) ? null : overrideDir.Trim();
+    }
+
+    /// <summary>
+    /// 项目根目录（开发态）—— 从 exe 目录向上找到带 <see cref="ProjectMarker"/> 的那一层；
+    /// 找不到（= 已发布/安装到别处）返回 <see langword="null"/>。
+    /// </summary>
+    public static string? ProjectDirectory { get; } = ResolveProjectDirectory();
+
+    private static string? ResolveProjectDirectory()
+    {
+        if (OverrideDirectory is not null)
+        {
+            return null;
+        }
+
+        DirectoryInfo? dir;
+        try
+        {
+            dir = new DirectoryInfo(AppContext.BaseDirectory);
+        }
+        catch (Exception ex) when (ex is ArgumentException or PathTooLongException)
+        {
+            return null;
+        }
+
+        for (int level = 0; level < MaxUpLevels && dir is not null; level++, dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, ProjectMarker)))
+            {
+                return dir.FullName;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 配置的**唯一可写落点**所在目录：隔离覆盖 &gt; 项目根 &gt; exe 目录。
+    /// </summary>
+    public static string LiveDirectory { get; } = ResolveLiveDirectory();
+
+    private static string ResolveLiveDirectory()
+    {
+        if (OverrideDirectory is not null)
+        {
+            return OverrideDirectory;
+        }
+
+        return ProjectDirectory ?? AppContext.BaseDirectory;
+    }
+
+    /// <summary>配置文件路径 —— <b>唯一的可写落点</b>（设置页读写的就是它）。</summary>
+    public static string LiveFilePath { get; } = Path.Combine(LiveDirectory, FileName);
+
+    /// <summary>依次给出可能存放配置的目录（可写落点优先，exe 目录/工作目录兜底且去重）。</summary>
     public static IEnumerable<string> CandidateDirectories()
     {
+        // 🔴 可写落点排第一：读写同源，读到它说明这就是用户正在改的那份
+        if (!string.IsNullOrEmpty(LiveDirectory))
+        {
+            yield return LiveDirectory;
+        }
+
         string baseDir = AppContext.BaseDirectory;
-        if (!string.IsNullOrEmpty(baseDir))
+        if (!string.IsNullOrEmpty(baseDir) &&
+            !IsSameDirectory(baseDir, LiveDirectory))
         {
             yield return baseDir;
         }
 
         string current = Directory.GetCurrentDirectory();
         if (!string.IsNullOrEmpty(current) &&
-            !string.Equals(Path.GetFullPath(current), Path.GetFullPath(baseDir), StringComparison.OrdinalIgnoreCase))
+            !IsSameDirectory(current, baseDir) &&
+            !IsSameDirectory(current, LiveDirectory))
         {
             yield return current;
         }
+    }
+
+    private static bool IsSameDirectory(string left, string? right)
+    {
+        if (string.IsNullOrEmpty(right))
+        {
+            return false;
+        }
+
+        try
+        {
+            return string.Equals(Path.GetFullPath(left), Path.GetFullPath(right), StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is ArgumentException or PathTooLongException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>可写落点之外、第一个已存在的配置文件 —— 即"随包分发的默认值/种子"。</summary>
+    public static string? FindSeedFile()
+    {
+        foreach (string dir in CandidateDirectories())
+        {
+            if (IsSameDirectory(dir, LiveDirectory))
+            {
+                continue;
+            }
+
+            string file = Path.Combine(dir, FileName);
+            if (File.Exists(file))
+            {
+                return file;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 读一个**路径型配置段** —— 同时接受两种写法：标准形态
+    /// <c>{ "Ffmpeg": { "Path": "D:\\tools\\ffmpeg.exe" } }</c>，
+    /// 与手写时最省事的简写形态 <c>{ "Ffmpeg": "D:\\tools\\ffmpeg.exe" }</c>。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 <b>为什么要认两种写法</b>（2026-10-12 踩）：这段配置是**用户手改的 JSON**，
+    /// 而"路径就是一个字符串"的直觉写法必然出现（用户当时就是这么写的）。旧实现只
+    /// <c>ReadString(section, "Path")</c> 一层，简写形态一律读成 <see langword="null"/> ——
+    /// 症状是**设置页工具路径显示为空、功能页却也不报错**，用户只看到"配置没生效"。
+    /// <para>
+    /// 简写形态**优先判标准形态**：对象段里真写了 <c>Path</c> 就照它走，避免"段是对象、
+    /// 却另外挂了个同名标量"的怪配置被简写分支抢走。
+    /// </para>
+    /// </remarks>
+    /// <param name="sectionName">根段名（如 <c>Ffmpeg</c> / <c>Adb</c>）。</param>
+    /// <param name="key">对象形态里的属性名，默认 <c>Path</c>。</param>
+    public static string? ReadPathValue(string sectionName, string key = "Path")
+    {
+        // ① 标准形态：{ "Ffmpeg": { "Path": "…" } }
+        string? nested = ReadString(sectionName, key);
+        if (!string.IsNullOrWhiteSpace(nested))
+        {
+            return nested.Trim();
+        }
+
+        // ② 简写形态：{ "Ffmpeg": "…" }（段值本身就是字符串）
+        string? flat = ReadString(sectionName);
+        return string.IsNullOrWhiteSpace(flat) ? null : flat.Trim();
     }
 
     /// <summary>

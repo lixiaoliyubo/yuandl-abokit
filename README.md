@@ -71,7 +71,9 @@ dotnet run --project Yuandl.DevTools
 
 ### 数据库配置
 
-复制 `Yuandl.DevTools/appsettings.example.json` 为同目录 `appsettings.json`，按需填写连接串；未配置时应用回退为不可用态提示（不崩溃）。也可用环境变量 `YUANDL_DB_CONNECTION` / `YUANDL_DB_TYPE` 覆盖，避免密钥落盘。
+配置落点是 **`Yuandl.DevTools/appsettings.json`**（项目根目录，也是设置页读写的那一份）：设置页是它的唯一视图，数据库连接串、AI 密钥、工具路径、云音乐接口都在这里改。文件不存在时首次运行会从输出目录的种子自动补齐，也可以直接手写。
+
+未配置数据库时应用回退为不可用态提示（不崩溃）。也可用环境变量 `YUANDL_DB_CONNECTION` / `YUANDL_DB_TYPE` 覆盖，避免密钥落盘；`YUANDL_CONFIG_DIR` 可整体接管配置落点（供 e2e 隔离实例使用）。
 
 ⚠️ **`appsettings.json` 已被 `.gitignore` 排除，请勿提交真实密钥。**
 
@@ -82,7 +84,7 @@ Yuandl.ToolsApp.Vue/
 ├── Yuandl.DevTools/      # WPF 宿主（窗口/托盘/桥接/服务层）
 │   ├── Bridge/           # 桥接域：shell / file / native / data / settings
 │   ├── Services/         # 数据库、配置、键鼠会话、取色等服务
-│   └── appsettings.example.json
+│   └── appsettings.json  # 配置（设置页的唯一视图，git-ignored）
 ├── Yuandl.Web/           # Vue 3 前端（56 个工具页面）
 │   └── src/views/        # *View.vue 页面组件
 ├── Yuandl.Entity/        # 实体模型（SqlSugar）

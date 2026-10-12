@@ -1853,12 +1853,15 @@ export const hostApi = {
     },
 
     /**
-     * 云音乐：播放/加入待播一首搜索结果。
+     * 云音乐：播放/加入待播一首搜索结果 —— **只缓存到本地，不加入「本地音乐」列表**。
      *
      * 🔴 传的是搜索结果里的**直链本身**（该接口不给歌曲 Id，直链与歌词随搜索一次给全）。
-     * 宿主链路：下载到 `cache/songs` → 入库（`Music_Info`）→ 写歌词 → 播放；
-     * 已入库且文件还在时**零网络直接播**（按歌名+歌手去重，不按直链 —— 直链带时效片段）。
+     * 宿主链路：下载到 `cache/songs` → **直接播**（不写 `Music_Info`）；已入库且文件还在、
+     * 或同一首歌的缓存文件还在时都是**零网络**（按歌名+歌手去重，不按直链 —— 直链带时效片段）。
+     * 想让这首歌进「本地音乐」必须显式调 {@link cloudDownload}。
      * 超时给到 5 分钟：整首下载完才开始播（引擎只吃本地文件）。
+     *
+     * `song.id` 为**负数**表示「仅缓存」的瞬态歌曲（库内主键恒为正），别拿它去本地库里找。
      */
     async cloudPlay(options: {
       url: string
@@ -1869,15 +1872,76 @@ export const hostApi = {
     }): Promise<{
       song: MusicSongPayload
       state: MusicStatePayload
-      downloaded: boolean
+      /** 本次是否真的下载了缓存文件（false = 命中歌库或已有缓存） */
+      fetched: boolean
+      /** 这首歌是否已在本地歌库（界面据此把「下载」显示成「已在本地」） */
+      inLibrary: boolean
       lyricLoaded: boolean
     }> {
       return invokeDomain<{
         song: MusicSongPayload
         state: MusicStatePayload
-        downloaded: boolean
+        fetched: boolean
+        inLibrary: boolean
         lyricLoaded: boolean
       }>('native', 'MusicCloudPlay', [JSON.stringify(options)], 300_000)
+    },
+
+    /**
+     * 云音乐：**下载并加入本地歌库**（用户显式点「下载」）—— 从此出现在「本地音乐」里。
+     *
+     * 与 {@link cloudPlay} 的分工是本页的核心语义：播放只缓存，这条才入库。
+     * 🔴 已经在缓存里的文件会**直接复用、不重新下载**（仅缓存播放过的话第二次点就是纯插行）。
+     * 已在歌库的歌幂等返回（`added=false`），库里没歌词会顺手补上。
+     */
+    async cloudDownload(options: {
+      url: string
+      name: string
+      artist?: string
+      lyric?: string
+    }): Promise<{
+      song: MusicSongPayload
+      /** 本次是否新插了歌库行（false = 之前就已经在本地音乐里） */
+      added: boolean
+      /** 本次是否真的下载了文件（false = 复用了缓存/已有文件） */
+      downloaded: boolean
+      lyricLoaded: boolean
+    }> {
+      return invokeDomain<{
+        song: MusicSongPayload
+        added: boolean
+        downloaded: boolean
+        lyricLoaded: boolean
+      }>('native', 'MusicCloudDownload', [JSON.stringify(options)], 300_000)
+    },
+
+    /**
+     * 云音乐：**「播放全部」** —— 把一整页搜索结果加入待播列表并从第一首开始播。
+     *
+     * 🔴 与 {@link cloudPlay} 同一语义：未入库的歌**只缓存、不入库**
+     * —— 「播放全部」不该把整页歌塞进「本地音乐」。
+     * 🔴 **重建**队列（不是追加），与本地歌单的「播放全部」同口径 —— 否则连点两次会塞两遍。
+     * 单条失败不打断整批：无直链记 `skipped`、下载失败记 `failed`（前端据此如实提示）。
+     * 超时给到 5 分钟：一页 10 首都要先下到缓存。
+     */
+    async cloudPlayAll(
+      songs: { url: string; name: string; artist?: string; lyric?: string }[],
+    ): Promise<{
+      songs: MusicSongPayload[]
+      queuedCount: number
+      /** 没有可播地址而被跳过的条数 */
+      skipped: number
+      /** 下载/探测失败而被跳过的条数 */
+      failed: number
+      state: MusicStatePayload
+    }> {
+      return invokeDomain<{
+        songs: MusicSongPayload[]
+        queuedCount: number
+        skipped: number
+        failed: number
+        state: MusicStatePayload
+      }>('native', 'MusicCloudPlayAll', [JSON.stringify(songs)], 300_000)
     },
   },
 

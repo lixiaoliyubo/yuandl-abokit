@@ -75,41 +75,28 @@
   </ItemGroup>
 
   <!-- 1) 安装依赖：仅当 package.json 更新时才重新执行 -->
-  <Target Name="WebNpmInstall"
-          Condition="'$(WebBuildEnabled)' == 'true' AND Exists('$(WebProjectDir)package.json')"
-          Inputs="$(WebProjectDir)package.json"
-          Outputs="$(WebProjectDir)node_modules\.install-stamp">
+  <Target Name="WebNpmInstall" Condition="'$(WebBuildEnabled)' == 'true' AND Exists('$(WebProjectDir)package.json')" Inputs="$(WebProjectDir)package.json"  Outputs="$(WebProjectDir)node_modules\.install-stamp">
     <Message Importance="high" Text="[Yuandl.Web] npm install …" />
-    <Exec Command="$(NpmCommand) install --no-audit --no-fund"
-          WorkingDirectory="$(WebProjectDir)"
-          EnvironmentVariables="@(WebExecEnv)" />
+    <Exec Command="$(NpmCommand) install --no-audit --no-fund" WorkingDirectory="$(WebProjectDir)" EnvironmentVariables="@(WebExecEnv)" />
     <Touch Files="$(WebProjectDir)node_modules\.install-stamp" AlwaysCreate="true" />
   </Target>
 
   <!-- 2) 构建前端并把产物复制到 $(OutDir)web\ -->
-  <Target Name="WebBuild"
-          DependsOnTargets="WebNpmInstall"
-          AfterTargets="Build"
-          Condition="'$(WebBuildEnabled)' == 'true' AND Exists('$(WebProjectDir)package.json')">
+  <Target Name="WebBuild" DependsOnTargets="WebNpmInstall" AfterTargets="Build"  Condition="'$(WebBuildEnabled)' == 'true' AND Exists('$(WebProjectDir)package.json')">
     <Message Importance="high" Text="[Yuandl.Web] npm run build …" />
-    <Exec Command="$(NpmCommand) run build"
-          WorkingDirectory="$(WebProjectDir)"
-          EnvironmentVariables="@(WebExecEnv)" />
+    <Exec Command="$(NpmCommand) run build" WorkingDirectory="$(WebProjectDir)" EnvironmentVariables="@(WebExecEnv)" />
 
     <ItemGroup>
       <WebDistFiles Include="$(WebDistDir)**\*" />
     </ItemGroup>
 
-    <Error Condition="'@(WebDistFiles)' == ''"
-           Text="[Yuandl.Web] 未找到前端构建产物：$(WebDistDir)。请确认 Yuandl.Web 中 npm run build 成功。" />
+    <Error Condition="'@(WebDistFiles)' == ''" Text="[Yuandl.Web] 未找到前端构建产物：$(WebDistDir)。请确认 Yuandl.Web 中 npm run build 成功。" />
 
     <PropertyGroup>
       <WebOutDir>$(OutDir)$(WebOutSubDir)\</WebOutDir>
     </PropertyGroup>
 
-    <Copy SourceFiles="@(WebDistFiles)"
-          DestinationFiles="@(WebDistFiles->'$(WebOutDir)%(RecursiveDir)%(Filename)%(Extension)')"
-          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(WebDistFiles)" DestinationFiles="@(WebDistFiles->'$(WebOutDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
 
     <Message Importance="high"
              Text="[Yuandl.Web] 已复制 @(WebDistFiles->Count()) 个前端文件 → $(WebOutDir)" />

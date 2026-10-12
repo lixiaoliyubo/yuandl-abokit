@@ -112,9 +112,9 @@ public class AdbSession
         // 查找ADB路径（旧 VM 构造函数同款）
         AdbPath = EnvironmentConfig.Paths.FindAdbPath();
 
-        // 设置页配置的 adb 路径优先（`Adb.Path`），让设备刷新与用户实际连手机用的
-        // adb server 一致 —— 否则设备连上了这里也查不到。
-        string? configuredAdb = Services.Config.AppSettingsFile.ReadString("Adb", "Path");
+        // 设置页配置的 adb 路径优先（`Adb` 段：`{ "Path": "…" }` 与直接写字符串两种都认），
+        // 让设备刷新与用户实际连手机用的 adb server 一致 —— 否则设备连上了这里也查不到。
+        string? configuredAdb = Services.Config.AppSettingsFile.ReadPathValue("Adb");
         if (!string.IsNullOrWhiteSpace(configuredAdb))
         {
             _avdCommandService.AdbPathOverride = configuredAdb;

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -14,9 +15,10 @@ namespace Yuandl.DevTools.Services.Config;
 /// **可写**入口 —— 整树读、按路径写、原子落盘。两者读的是同一个文件、同一批候选目录。
 /// </para>
 /// <para>
-/// 🔴 <b>敏感段"可写不可读原值"</b>：<c>Database:ConnectionString</c> 与 <c>AiApiKeys</c>
-/// 里是明文口令与 API Key。设置页可以**改**它们（用户正当需求），但桥接层**读**时仍只回
-/// 脱敏快照 —— 明文永不进渲染进程。合并语义是**按键合并**（见 <see cref="Merge"/>），
+/// 🔴 <b>敏感段与原值一视同仁（v3）</b>：<c>Database:ConnectionString</c> 与 <c>AiApiKeys</c>
+/// 里是明文口令与 API Key。设置页**读也要给原值**（用户 2026-10-12 定案："所有设置页面中的
+/// 配置都需要从 appsettings.json 读取，包括数据库配置"）—— 本机桌面程序里挡住值只是让
+/// 表单变成半盲的，不增加安全性。合并语义是**按键合并**（见 <see cref="Merge"/>），
 /// 写一把新 Key 不会把其它 Key 抹掉。
 /// </para>
 /// <para>
@@ -29,14 +31,33 @@ internal static class AppSettingsStore
     /// <summary>配置文件加锁：多窗口同时保存时串行化，避免互相覆盖。</summary>
     private static readonly object Gate = new();
 
+    /// <summary>落盘用的序列化选项：缩进 + **不转义非 ASCII**。</summary>
+    /// <remarks>
+    /// 🔴 默认编码器会把中文写成 <c>\u5E94\u7528</c> —— 而这份文件是**给人看、给人手改**的
+    /// （它的 <c>"//"</c> 注释键就是给用户读的说明），一存就全变天书。
+    /// 旧 <c>%APPDATA%</c> 那份就是这样退化的：文字还在，但没人愿意读
+    /// （连带把「这文件到底谁在写」这件事故关键线索也糊掉了）。
+    /// <para>
+    /// 用 <see cref="JavaScriptEncoder.UnsafeRelaxedJsonEscaping"/> 是安全的：本 JSON 只落盘、
+    /// 从不内联进 HTML，故没有"不转义 <c>&lt;</c>/<c>&amp;</c> 导致 XSS"的那一面。
+    /// </para>
+    /// </remarks>
+    private static readonly JsonSerializerOptions WriteOptions = new()
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
     /// <summary>
     /// 允许前端写入的**根段**白名单（不在表里的段一律不动）。
     /// </summary>
     /// <remarks>
     /// 这不是"防前端作恶"（前端本就是可信代码），而是**防手滑**：设置页只应碰自己负责的段。
     /// <para>
-    /// 🔴 敏感段（<c>Database</c> / <c>AiApiKeys</c>）在 v2 起允许**写**（用户在设置页改
-    /// 数据库连接 / AI Key 是正当需求），但**读**仍然是脱敏的（见桥接层）——
+    /// 🔴 <c>Database</c> / <c>AiApiKeys</c> 与其它段**同等对待**：可读（整树原值）也可写。
+    /// v2 曾经让它们"可写不可读原文"（只回掩码），代价是设置页成了半盲表单 ——
+    /// 打开页面看不到文件里真正存的是什么。本应用是本机桌面程序，配置文件本来就是
+    /// 当前用户可读可写的普通文件，挡住值不增加安全性。详见 <c>NativeBridge.Settings</c>。
     /// 写入走"按键合并"（见 <see cref="Merge"/>），不会把未提交的其它键抹掉。
     /// </para>
     /// </remarks>
@@ -58,6 +79,9 @@ internal static class AppSettingsStore
     /// <summary>读取整棵配置树（文件不存在时回空对象）。</summary>
     public static JsonObject ReadTree()
     {
+        // 首次运行：把 exe 目录的默认配置迁到用户目录，保证"读到的"和"后续写入的"是同一份
+        MigrateSeedIfNeeded();
+
         string? file = ResolveExistingFile();
         if (file is null)
         {
@@ -76,10 +100,56 @@ internal static class AppSettingsStore
         }
     }
 
-    /// <summary>当前生效的配置文件路径（优先已存在的；都不存在时给 exe 目录下的路径）。</summary>
-    public static string ResolveWritableFilePath()
+    /// <summary>
+    /// 可写配置文件的落点 —— <c>Yuandl.DevTools</c> 项目根目录下的 <c>appsettings.json</c>
+    /// （见 <see cref="AppSettingsFile.LiveFilePath"/>）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 <b>为什么不再取"第一个已存在的文件"</b>：那份命中的是 exe 目录的副本，
+    /// 而它是 MSBuild 按 <c>CopyToOutputDirectory="PreserveNewest"</c> 拷进去的，
+    /// 且被写进 <c>obj/**/Yuandl.DevTools.csproj.FileListAbsolute.txt</c> ——
+    /// <c>Clean</c>/<c>重新生成</c> 会把它**删除再从项目目录覆盖**，用户保存的配置随之清零
+    /// （这就是"每次重启设置就丢"的真因）。现在写入点固定在**源码树里**，构建永远不碰它，
+    /// 且 <c>bin/Debug</c> 与 <c>bin/x64/Debug</c> 两个输出目录统一认同一份。
+    /// </remarks>
+    public static string ResolveWritableFilePath() => AppSettingsFile.LiveFilePath;
+
+    /// <summary>
+    /// 可写配置还不存在时，把"随包分发的默认配置"（exe 目录那份）复制过去当种子。
+    /// </summary>
+    /// <returns>真正发生了复制返回 <see langword="true"/>；已有配置或找不到种子返回 <see langword="false"/>。</returns>
+    /// <remarks>
+    /// 只做一次性补齐：可写配置已存在就**绝不覆盖**（这正是"重启丢配置"的反面）。
+    /// 找不到种子也正常 —— 说明本来就是从零开始，设置页保存时会新建。
+    /// </remarks>
+    public static bool MigrateSeedIfNeeded()
     {
-        return ResolveExistingFile() ?? Path.Combine(AppContext.BaseDirectory, AppSettingsFile.FileName);
+        lock (Gate)
+        {
+            try
+            {
+                if (File.Exists(AppSettingsFile.LiveFilePath))
+                {
+                    return false;
+                }
+
+                string? seed = AppSettingsFile.FindSeedFile();
+                if (seed is null)
+                {
+                    return false;
+                }
+
+                Directory.CreateDirectory(AppSettingsFile.LiveDirectory);
+                // overwrite: false —— 极端并发下已存在就放弃，绝不覆盖用户数据
+                File.Copy(seed, AppSettingsFile.LiveFilePath, overwrite: false);
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // 迁移失败不该阻断启动：退回"读种子、写可写落点"的正常路径即可
+                return false;
+            }
+        }
     }
 
     /// <summary>
@@ -155,6 +225,27 @@ internal static class AppSettingsStore
     public static JsonNode? ReadSection(string name) => ReadTree()[name]?.DeepClone();
 
     /// <summary>
+    /// 确保用户配置文件存在（不存在时把当前配置树 —— 含已迁移的默认值 —— 落盘）。
+    /// </summary>
+    /// <remarks>
+    /// 供「打开配置文件」用：那个入口若发现文件不存在就空手打开一个目录，
+    /// 用户会以为配置根本没生成。这里保证点开就能看到文件。
+    /// </remarks>
+    public static void EnsureFile()
+    {
+        lock (Gate)
+        {
+            if (File.Exists(AppSettingsFile.LiveFilePath))
+            {
+                return;
+            }
+
+            // ReadTree() 内部已先做种子迁移；此处落盘的是"迁移后 or 空"的树
+            WriteAtomically(AppSettingsFile.LiveFilePath, ReadTree());
+        }
+    }
+
+    /// <summary>
     /// 文件是否存在（设置页要据此提示"还没有配置文件，保存后会新建"）。
     /// </summary>
     public static bool Exists() => ResolveExistingFile() is not null;
@@ -169,7 +260,7 @@ internal static class AppSettingsStore
         }
 
         string temp = file + ".tmp";
-        string json = root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+        string json = root.ToJsonString(WriteOptions);
         File.WriteAllText(temp, json);
 
         // overwrite: true —— 目标存在时直接替换（Windows 上 File.Move 默认要求目标不存在）

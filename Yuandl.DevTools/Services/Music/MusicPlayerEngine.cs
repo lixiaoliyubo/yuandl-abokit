@@ -23,6 +23,10 @@ internal sealed class MusicPlayerEngine : IDisposable
     private AudioFileReader? _reader;
 
     /// <summary>主动 Stop 时置位，用于把 <c>PlaybackStopped</c> 区分为"人为停止"而非"自然播完"。</summary>
+    /// <remarks>
+    /// 🔴 只在 <see cref="Open"/> 里复位，<b>不在</b> <see cref="StopInternal"/> 里复位 —— 原因见
+    /// <see cref="StopInternal"/> 的注释（迟到的 <c>PlaybackStopped</c> 会把「停止」变成「播下一首」）。
+    /// </remarks>
     private bool _stopping;
 
     /// <summary>当前打开的文件路径；空表示空闲。</summary>
@@ -110,7 +114,12 @@ internal sealed class MusicPlayerEngine : IDisposable
 
         _reader?.Dispose();
         _reader = null;
-        _stopping = false;
+
+        // 🔴 这里**不能**把 `_stopping` 复位（曾经复位，导致"停止后约 1 秒自己又播起来"）：
+        // NAudio 的 `PlaybackStopped` 是**播放线程**在 `Stop()` 返回之后才抛的，
+        // 复位会让那次迟到的回调被当成"自然播完" —— 会话层于是照常"播下一首"，
+        // 用户点的「停止」被撤销（还有待播队列时症状最明显：会重播队列第一首）。
+        // 复位只发生在 `Open()`：那时旧输出已卸载，新输出还没订阅，没有迟到回调的可能。
         CurrentFile = null;
     }
 

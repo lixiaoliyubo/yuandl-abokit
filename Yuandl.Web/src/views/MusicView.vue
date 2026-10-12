@@ -81,7 +81,10 @@
       <!--
         右：云音乐（在线搜索面板）
         与左边四项不是同一类：那是本地歌库的筛选视图，这里是**在线搜索入口**。
-        播放链路 换直链 → 下载 → 落库 全在宿主，本页只发平台歌曲 Id。
+        🔴 播放/下载两条链路的区别是本页的核心语义（用户 2026-10-12 要求）：
+          · 播放 → 直链缓存到 cache/songs → 直接播，**不写歌库**，本地音乐里看不到；
+          · 下载 → 复用手上的缓存文件（没有才下载）→ 插 Music_Info，从此进本地音乐。
+        全在宿主（本页只发直链 + 歌名歌手），本页负责用「歌名 + 歌手」判断某行是否已下载过。
       -->
       <el-card v-else shadow="never" class="cloud-card">
         <template #header>
@@ -90,7 +93,25 @@
               云音乐
               <span class="list-sub">{{ cloudSubtitle }}</span>
             </span>
-            <el-button v-if="cloudConfigured" size="small" text @click="goCloudSettings">接口设置</el-button>
+            <div class="cloud-header__actions">
+              <!--
+                「播放全部」只对**当前页**生效（用户 2026-10-12 要求：把当前页加入播放列表）。
+                没搜到歌曲时不可点 —— 对应用户明确说的"只有用户搜索到歌曲列表才可以点击"。
+              -->
+              <el-button
+                v-if="cloudConfigured"
+                class="cloud-play-all"
+                type="primary"
+                size="small"
+                :icon="VideoPlay"
+                :loading="cloudAllBusy"
+                :disabled="cloudAllDisabled"
+                @click="onCloudPlayAll"
+              >
+                播放全部
+              </el-button>
+              <el-button v-if="cloudConfigured" size="small" text @click="goCloudSettings">接口设置</el-button>
+            </div>
           </div>
         </template>
 
@@ -159,7 +180,7 @@
               </template>
             </el-table-column>
             <el-table-column label="歌曲" min-width="200" show-overflow-tooltip>
-              <template #default="{ row }">
+              <template #default="{ row, $index }">
                 <div class="cloud-song">
                   <el-image class="cloud-song__cover" :src="row.coverUrl || undefined" fit="cover" lazy>
                     <template #error>
@@ -168,41 +189,25 @@
                   </el-image>
                   <span class="cloud-song__name" :class="{ 'current-song': isCloudCurrent(row) }">{{ row.title }}</span>
                   <el-tag v-if="!row.playable" size="small" type="warning" effect="plain">无直链</el-tag>
+                  <el-tag v-if="cloudInLibrary(row)" size="small" type="success" effect="plain">已下载</el-tag>
+                  <!-- 缓存/下载一首要几十秒，期间给出可见的进度（操作列收进下拉后没有按钮 loading 了） -->
+                  <el-icon v-if="cloudBusyIndex === $index" class="is-loading cloud-song__busy"><Loading /></el-icon>
                 </div>
               </template>
             </el-table-column>
             <el-table-column prop="artist" label="歌手" min-width="120" show-overflow-tooltip />
             <el-table-column prop="album" label="专辑" min-width="130" show-overflow-tooltip />
             <!--
-              行内恰好两个动作 → 按钮组（项目操作列规范）。
-              🔴 宽度 184 是算出来的不是拍的：EP 的 el-button-group 在表格里是 inline-block
-              （不是 inline-flex），cell 又是 white-space:normal —— 列宽 170 时内容区只剩 146px，
-              而两个按钮（播放 64 + 加入待播 88 - 1px 共享边框 = 151px）放不下就**竖着摞**了。
-              151 + 24(单元格左右 padding) = 175，取 184 留出缩放的余量。
+              行内 3 个动作（播放/停止 · 加入待播 · 下载）→ 按项目操作列规范收进 RowActionMenu
+              （与左侧「本地音乐」的操作列同款）。这里原来是 el-button-group，只放得下两个动作。
+              列宽 110 与本地音乐一致：单个「操作」按钮足够。
             -->
-            <el-table-column label="操作" width="184" align="center" fixed="right">
+            <el-table-column label="操作" width="110" align="center" fixed="right">
               <template #default="{ row, $index }">
-                <el-button-group class="cloud-actions">
-                  <el-button
-                    size="small"
-                    :type="cloudRowPlaying(row) ? 'danger' : 'primary'"
-                    :icon="cloudRowPlaying(row) ? VideoPause : VideoPlay"
-                    :loading="cloudBusyIndex === $index && cloudBusyAction === 'play'"
-                    :disabled="!row.playable || (cloudBusyIndex !== -1 && cloudBusyIndex !== $index)"
-                    @click="onCloudPlay(row, false, $index)"
-                  >
-                    {{ cloudRowPlaying(row) ? '停止' : '播放' }}
-                  </el-button>
-                  <el-button
-                    size="small"
-                    :icon="Plus"
-                    :loading="cloudBusyIndex === $index && cloudBusyAction === 'enqueue'"
-                    :disabled="!row.playable || (cloudBusyIndex !== -1 && cloudBusyIndex !== $index)"
-                    @click="onCloudPlay(row, true, $index)"
-                  >
-                    加入待播
-                  </el-button>
-                </el-button-group>
+                <RowActionMenu
+                  :items="cloudRowActions(row, $index)"
+                  @command="(c: string) => onCloudRowCommand(c, row, $index)"
+                />
               </template>
             </el-table-column>
           </el-table>
@@ -210,13 +215,12 @@
       </el-card>
     </div>
 
-    <!-- 底部控制条 -->
+    <!--
+      底部控制条：只放播放控制。
+      🔴 这里原来还有一行「正在播放」歌名+歌词 —— 顶部那张卡（.now-playing）已经有同一份信息，
+      重复显示既占高度又让人盯两处（用户 2026-10-12 要求移除）。
+    -->
     <el-card shadow="never" class="control-bar">
-      <!-- 正在播放：歌曲信息 + 当前歌词行（用户 2026-10-11 需求：主窗进度条区域也显示；无歌词显示占位文案） -->
-      <div v-if="state.active" class="now-playing-row">
-        <span class="np-title">{{ state.songName }}<template v-if="state.author"> — {{ state.author }}</template></span>
-        <span class="np-lyric" :class="{ 'np-lyric-none': !state.hasLyric }">{{ state.hasLyric ? state.lyricLine : '暂无歌词' }}</span>
-      </div>
       <div class="control-row">
         <div class="control-buttons">
           <el-button circle text @click="hostApi.music.previous()"><el-icon><ArrowLeft /></el-icon></el-button>
@@ -332,6 +336,7 @@
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { storeToRefs } from 'pinia'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   ArrowLeft,
@@ -341,11 +346,13 @@ import {
   Cloudy,
   Delete,
   Document,
+  Download,
   Folder,
   FolderOpened,
   Headset,
   Link,
   List,
+  Loading,
   Microphone,
   Monitor,
   Mute,
@@ -362,9 +369,31 @@ import {
 import { hostApi } from '@/api/host'
 import { HostCallError, onHostEvent } from '@/api/bridge'
 import { HostMessageNames, type MusicCloudSongPayload, type MusicSongPayload, type MusicStatePayload } from '@/api/messages'
-import RowActionMenu from '@/components/RowActionMenu.vue'
+import RowActionMenu, { type RowActionItem } from '@/components/RowActionMenu.vue'
+import { useMusicStore } from '@/stores/music'
 
 const router = useRouter()
+
+/**
+ * 跨路由存活的**页面级视图状态**（左侧选中项 + 云搜索面板）。
+ *
+ * 🔴 用户 2026-10-12 反馈："搜索了云音乐，再切到其它页面又切回播放器后被初始化了" ——
+ * 本页没挂 `keep-alive`（也不能挂：宿主靠 `pageUnmounted` 决定离开页面时是否弹小窗），
+ * 组件一卸载局部 `ref` 就没了。所以这些"用户看得见的数据"必须放到 store 里。
+ * 播放态 / 队列依旧在宿主（`MusicPlayerSession`），它们本来就跨页存活。
+ */
+const musicStore = useMusicStore()
+const {
+  activeMenu,
+  cloudConfigured,
+  cloudBaseUrl,
+  cloudKeyword,
+  cloudSongs,
+  cloudSearchedKeyword,
+  cloudSearchError,
+  cloudPage,
+  cloudTotalPages,
+} = storeToRefs(musicStore)
 
 /**
  * 左侧菜单（对齐旧 MusicMenuInfo：全部歌曲 / 我喜欢 / 本地音乐 / 下载列表，另加云音乐）。
@@ -408,7 +437,6 @@ const state = ref<MusicStatePayload>({
   miniVisible: false,
 })
 const library = ref<MusicSongPayload[]>([])
-const activeMenu = ref(1)
 const queueVisible = ref(false)
 
 /* ---- 派生 ---- */
@@ -669,30 +697,37 @@ async function onAddByUrl() {
  * 🔴 引擎只吃本地文件（NAudio AudioFileReader），所以「播放」必然先整首下载，
  * 首次点播有几秒等待（按钮转圈），二次点播命中库里已下载的文件则零网络秒开。
  * 接口地址在「设置 → 云音乐」写入 `appsettings.json` 的 `Music:CloudApiBaseUrl`。
+ *
+ * 🔴 **数据在 store、忙碌态在组件**：`cloudConfigured` / `cloudBaseUrl` / `cloudKeyword` /
+ * `cloudSongs` / `cloudSearchedKeyword` / `cloudSearchError` / `cloudPage` / `cloudTotalPages`
+ * 来自 `stores/music.ts`（切页回来不丢）；下面这几个 busy 标志留在组件里 ——
+ * 卸载即归零，不会把下次进入的界面锁死。
  */
 
-/** 是否已配置接口地址（未配置时右侧整块换成引导态）。 */
-const cloudConfigured = ref(false)
-/** 已生效的接口地址（仅用于副标题展示）。 */
-const cloudBaseUrl = ref('')
-const cloudKeyword = ref('')
-const cloudSongs = ref<MusicCloudSongPayload[]>([])
+/** 搜索请求在跑（转圈 / 禁用一切入口）。 */
 const cloudLoading = ref(false)
-/** 已搜过的关键字：空串 = 还没搜过（用来区分"没搜"与"搜了没结果"）。 */
-const cloudSearchedKeyword = ref('')
-/** 搜索失败原因（只在搜索失败时渲染成告警条；注意别与「添加歌曲地址」的 cloudError 重名）。 */
-const cloudSearchError = ref('')
-/** 当前页码 / 总页数（服务端固定每页 10 条，翻页只能靠 page）。 */
-const cloudPage = ref(1)
-const cloudTotalPages = ref(1)
 /** 正在下载的行序号（-1 = 空闲）；接口不给歌曲 Id，行身份只能用序号。 */
 const cloudBusyIndex = ref(-1)
-const cloudBusyAction = ref<'play' | 'enqueue' | ''>('')
+const cloudBusyAction = ref<'play' | 'enqueue' | 'download' | ''>('')
+/** 「播放全部」是否在跑（整页 10 首都要先下到缓存，期间所有行内动作都该让路）。 */
+const cloudAllBusy = ref(false)
+
+/** 云面板里是否有任何一首歌正在忙 —— 所有入口共用这一处判断（DRY，别各处散着写）。 */
+const cloudBusy = computed(() => cloudAllBusy.value || cloudBusyIndex.value !== -1)
+
+/**
+ * 「播放全部」的可用性：**只有搜到歌曲列表才可以点**（用户明确要求）。
+ * 没有直链的条目播不了，一页全无直链时也禁用 —— 点了必然空转。
+ */
+const cloudAllDisabled = computed(
+  () => cloudLoading.value || cloudSearchedKeyword.value.length === 0 || cloudPlayableCount.value === 0,
+)
 
 const cloudSubtitle = computed(() => {
   if (!cloudConfigured.value) return '未配置接口地址'
-  if (cloudSearchedKeyword.value.length === 0) return '按关键字搜索在线歌曲'
-  return `「${cloudSearchedKeyword.value}」共 ${cloudTotalPages.value} 页`
+  // 常驻说明"播放只缓存"这条规则：不然用户播完在本地音乐里找不到这首歌会以为坏了
+  if (cloudSearchedKeyword.value.length === 0) return '按关键字搜索在线歌曲 · 播放只缓存，下载才进本地音乐'
+  return `「${cloudSearchedKeyword.value}」共 ${cloudTotalPages.value} 页 · 播放只缓存，下载才进本地音乐`
 })
 
 const cloudEmptyText = computed(() => {
@@ -726,8 +761,10 @@ async function refreshCloudStatus(): Promise<void> {
 /**
  * 当前播放的是不是这一行搜索结果。
  *
- * 云歌曲没有可用的稳定 Id（接口不给），入库后主键更是对不上，所以按**歌名 + 歌手**判：
- * 播放时正是把这两个字段原样交给宿主入库的，能精确对上。
+ * 云歌曲没有可用的稳定 Id（接口不给），所以按**歌名 + 歌手**判：
+ * 点播时正是把这两个字段原样交给宿主，能精确对上。
+ * （宿主给「仅缓存」的歌合成负数 Id，但那个 Id 只活在宿主内部与响应里，
+ *  翻页后搜索结果重新拉过一遍就没了，所以匹配键仍用歌名 + 歌手。）
  */
 function isCloudCurrent(row: MusicCloudSongPayload): boolean {
   if (!state.value.active) return false
@@ -739,6 +776,72 @@ function isCloudCurrent(row: MusicCloudSongPayload): boolean {
 
 function cloudRowPlaying(row: MusicCloudSongPayload): boolean {
   return isCloudCurrent(row) && state.value.playing
+}
+
+/**
+ * 这一行是不是**已经在本地音乐里**（即之前下载过）。
+ *
+ * `library` 是整库（侧边四个菜单是它的客户端筛选视图），所以按「歌名 + 歌手」直接查是准的；
+ * 歌手只比一边为空的情况（与 {@link isCloudCurrent} 同口径，容忍接口偶尔缺歌手）。
+ */
+function cloudInLibrary(row: MusicCloudSongPayload): boolean {
+  const title = row.title.trim()
+  const artist = (row.artist ?? '').trim().toLowerCase()
+  return library.value.some((song) => {
+    if ((song.songName ?? '').trim() !== title) return false
+    const local = (song.author ?? '').trim().toLowerCase()
+    return local === artist || local.length === 0 || artist.length === 0
+  })
+}
+
+/**
+ * 某一行是否正在忙（下载/缓存一首可能要几十秒，期间整列都别再动）。
+ * 「播放全部」在跑时**整列**都忙 —— 那时宿主正在按页串行下缓存，插进来的行内动作只会打架。
+ */
+function cloudRowBusy(index: number): boolean {
+  if (cloudAllBusy.value) return true
+  return cloudBusyIndex.value !== -1 && cloudBusyIndex.value !== index
+}
+
+/**
+ * 云搜索结果行的操作项（3 个 → 按项目规范走 RowActionMenu）。
+ *
+ * 🔴 「下载」是**唯一**能把云歌曲放进「本地音乐」的入口（用户 2026-10-12 要求）：
+ * 播放只缓存，所以已下载过的行把这一项显示成「已在本地」并禁用。
+ * 有任意一行在忙时全部禁用 —— 与改造前按钮组的 `cloudBusyIndex` 守卫同口径。
+ */
+function cloudRowActions(row: MusicCloudSongPayload, index: number): RowActionItem[] {
+  const playing = cloudRowPlaying(row)
+  const inLibrary = cloudInLibrary(row)
+  const blocked = !row.playable || cloudRowBusy(index)
+  return [
+    {
+      command: 'play',
+      label: playing ? '停止' : '播放',
+      icon: playing ? VideoPause : VideoPlay,
+      disabled: blocked,
+    },
+    { command: 'enqueue', label: '加入待播', icon: Plus, disabled: blocked },
+    {
+      command: 'download',
+      label: inLibrary ? '已在本地' : '下载',
+      icon: Download,
+      disabled: blocked || inLibrary,
+      divided: true,
+    },
+  ]
+}
+
+/** RowActionMenu 的命令分发（菜单项本身不认业务，由页面路由）。 */
+function onCloudRowCommand(command: string, row: MusicCloudSongPayload, index: number): void {
+  if (cloudBusy.value) return
+  if (command === 'play') {
+    void onCloudPlay(row, false, index)
+  } else if (command === 'enqueue') {
+    void onCloudPlay(row, true, index)
+  } else if (command === 'download') {
+    void onCloudDownload(row, index)
+  }
 }
 
 /**
@@ -794,12 +897,16 @@ function onCloudRowDblClick(row: MusicCloudSongPayload): void {
 }
 
 /**
- * 播放 / 加入待播一首云歌曲。
+ * 播放 / 加入待播一首云歌曲 —— **只缓存到本地，不加入「本地音乐」**。
+ *
+ * 🔴 用户 2026-10-12 要求：点播不该顺带把歌塞进本地音乐列表，只有「下载」才入库。
+ * 所以这里**故意不调 `upsertLibrarySong`**（那会让搜索结果占用一个本地主键、凭空出现在左侧歌单里，
+ * 而宿主那边根本没有对应的库行）。
  *
  * 已在播的那首再点「播放」就是「停止」：直接走本地播放/停止，不绕一圈网络。
  */
 async function onCloudPlay(row: MusicCloudSongPayload, enqueue: boolean, index: number): Promise<void> {
-  if (cloudBusyIndex.value !== -1) return
+  if (cloudBusy.value) return
 
   if (!row.playable) {
     ElMessage.warning('这条结果没有可用的播放地址')
@@ -826,18 +933,26 @@ async function onCloudPlay(row: MusicCloudSongPayload, enqueue: boolean, index: 
       enqueue,
     })
     syncFromState(result.state)
-    upsertLibrarySong(result.song)
     if (queueVisible.value) void refreshQueue()
 
     if (enqueue) {
       ElMessage.success(`已加入待播：${result.song.songName}`)
+    } else if (result.inLibrary) {
+      // 之前下载过 → 播的是本地那行，不重复提示"仅缓存"
+      ElMessage.success(`正在播放：${result.song.songName}`)
     } else {
-      ElMessage.success(`${result.downloaded ? '已下载并开始播放' : '正在播放'}：${result.song.songName}`)
+      // 首次点播会先下到缓存：把"缓存 ≠ 入库"说清楚，否则用户会去本地音乐里找不到
+      ElMessage.success({
+        message: result.fetched
+          ? `已缓存并开始播放：${result.song.songName}（仅缓存，点「下载」才会加入本地音乐）`
+          : `正在播放：${result.song.songName}（仅缓存，点「下载」才会加入本地音乐）`,
+        duration: 5000,
+      })
     }
 
     // 歌词取不到不挡播放（个别结果没有 lrcText），只轻提示一声
     if (!enqueue && !result.lyricLoaded) {
-      ElMessage.info({ message: '这首歌没取到歌词，可到歌单里手动粘贴', duration: 4000 })
+      ElMessage.info({ message: '这首歌没取到歌词', duration: 4000 })
     }
   } catch (err) {
     ElMessage.error(describeError(err))
@@ -847,7 +962,108 @@ async function onCloudPlay(row: MusicCloudSongPayload, enqueue: boolean, index: 
   }
 }
 
-/** 云歌落库后把入库行并进本地库：宿主随后广播 `music.library` 再校正一次。 */
+/**
+ * 下载一首云歌曲入库 —— 此后它才出现在「本地音乐」里。
+ *
+ * 宿主会复用仅缓存播放时下过的文件（不重复下载），已在库的歌幂等返回。
+ */
+async function onCloudDownload(row: MusicCloudSongPayload, index: number): Promise<void> {
+  if (cloudBusy.value) return
+
+  if (!row.playable) {
+    ElMessage.warning('这条结果没有可用的播放地址')
+    return
+  }
+
+  if (cloudInLibrary(row)) {
+    ElMessage.info(`「${row.title}」已经在本地音乐里了`)
+    return
+  }
+
+  cloudBusyIndex.value = index
+  cloudBusyAction.value = 'download'
+  try {
+    const result = await hostApi.music.cloudDownload({
+      url: row.mp3Url,
+      name: row.title,
+      artist: row.artist,
+      lyric: row.lyric,
+    })
+    upsertLibrarySong(result.song)
+    if (queueVisible.value) void refreshQueue()
+
+    if (result.added) {
+      ElMessage.success({
+        message: result.downloaded
+          ? `已下载并加入本地音乐：${result.song.songName}`
+          : `已加入本地音乐：${result.song.songName}（复用了缓存文件，未重复下载）`,
+        duration: 5000,
+      })
+    } else {
+      ElMessage.info(`「${result.song.songName}」已经在本地音乐里了`)
+    }
+
+    if (!result.lyricLoaded) {
+      ElMessage.info({ message: '这首歌没取到歌词，可到本地音乐里手动添加', duration: 4000 })
+    }
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  } finally {
+    cloudBusyIndex.value = -1
+    cloudBusyAction.value = ''
+  }
+}
+
+/**
+ * 「播放全部」：把**当前页**的云歌曲加入待播列表，并从第一首开始播。
+ *
+ * 🔴 用户 2026-10-12 要求：「播放全部」只对当前页生效（不是"所有搜索结果"——
+ * 那些还得先翻页翻出来），且**只有搜到歌曲列表时**才能点（见 {@link cloudAllDisabled}）。
+ *
+ * 🔴 整批交给宿主**一次**桥接调用：一页 10 首要下 10 个文件，在前端循环会让
+ * 「下一首」和「上一首还没下完」互相打架；串行编排在宿主侧（`PlayCloudAllAsync`）。
+ * 与单曲「播放」同一语义：**只缓存、不入库** —— 不会因为点了「播放全部」就往本地音乐塞 10 首。
+ */
+async function onCloudPlayAll(): Promise<void> {
+  if (cloudBusy.value) return
+
+  const playable = cloudSongs.value.filter((a) => a.playable)
+  if (playable.length === 0) {
+    ElMessage.warning('当前页没有可播放的歌曲')
+    return
+  }
+
+  cloudAllBusy.value = true
+  try {
+    const result = await hostApi.music.cloudPlayAll(
+      playable.map((a) => ({ url: a.mp3Url, name: a.title, artist: a.artist, lyric: a.lyric })),
+    )
+    syncFromState(result.state)
+    if (queueVisible.value) void refreshQueue()
+
+    // 如实报出被跳过的：无直链 + 下载失败，别让用户以为"整页都进队列了"
+    const missed: string[] = []
+    if (result.skipped > 0) missed.push(`${result.skipped} 首无直链`)
+    if (result.failed > 0) missed.push(`${result.failed} 首下载失败`)
+    ElMessage.success({
+      message:
+        `已加入播放列表：${result.queuedCount} 首（仅缓存，点「下载」才会进本地音乐）` +
+        (missed.length > 0 ? `；已跳过 ${missed.join('、')}` : ''),
+      duration: 5000,
+    })
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  } finally {
+    cloudAllBusy.value = false
+  }
+}
+
+/**
+ * 把入库行并进本地库：宿主随后广播 `music.library` 再校正一次。
+ *
+ * 🔴 只给「下载」链路用（**播放不再调用**）—— 播放只缓存、不产生库行，
+ * 混进 `library` 会让左侧歌单出现一个宿主库里并不存在的条目。
+ */
 function upsertLibrarySong(song: MusicSongPayload): void {
   const index = library.value.findIndex((a) => a.id === song.id)
   if (index >= 0) {
@@ -989,11 +1205,23 @@ onUnmounted(async () => {
   min-height: 0;
 
   .menu-card {
-    width: 180px;
+    width: 140px;
     flex-shrink: 0;
 
     :deep(.el-card__body) {
       padding: 8px;
+    }
+
+    /* 🔴 用户 2026-10-12 晚：「左侧菜单没有向左对齐」—— 推翻白天那条"居中"：
+       五个菜单项文字长短不一，居中后图标竖着错开、参差不齐。改回 EP 默认的
+       左对齐（图标 + 文字统一贴左），计数用 margin-left:auto 靠右成一列，
+       这才是常规侧栏的样子。收窄（180→140）与去掉多余右竖线继续保留。 */
+    :deep(.el-menu) {
+      border-right: none;
+    }
+
+    :deep(.el-menu-item) {
+      padding: 0 8px;
     }
 
     .menu-count {
@@ -1070,6 +1298,12 @@ onUnmounted(async () => {
         margin-left: 8px;
         font-size: 12px;
         color: var(--el-text-color-secondary);
+      }
+
+      .cloud-header__actions {
+        display: flex;
+        align-items: center;
+        gap: 4px;
       }
     }
 
@@ -1179,6 +1413,11 @@ onUnmounted(async () => {
       .el-tag {
         flex-shrink: 0;
       }
+
+      .cloud-song__busy {
+        flex-shrink: 0;
+        color: var(--el-color-primary);
+      }
     }
   }
 }
@@ -1190,39 +1429,6 @@ onUnmounted(async () => {
     display: flex;
     align-items: center;
     gap: 16px;
-  }
-
-  /* 正在播放行：左歌名右歌词，单行省略（随 music.state 每帧刷新） */
-  .now-playing-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 24px;
-    margin-bottom: 8px;
-    font-size: 12px;
-    line-height: 1.5;
-  }
-
-  .np-title {
-    flex-shrink: 0;
-    max-width: 40%;
-    overflow: hidden;
-    color: var(--el-text-color-primary);
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .np-lyric {
-    min-width: 0;
-    overflow: hidden;
-    color: var(--el-text-color-secondary);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-
-    &.np-lyric-none {
-      color: var(--el-text-color-placeholder);
-    }
   }
 
   .control-buttons {

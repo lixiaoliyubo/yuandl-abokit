@@ -895,6 +895,11 @@ export interface MusicStatePayload {
 
 /** `music.library`（及 `music.library` 查询结果）里的一首歌 —— C# `Music_Info` 的 camelCase 投影。 */
 export interface MusicSongPayload {
+  /**
+   * 歌库主键。
+   * 🔴 **负数 = 「仅缓存」的云歌曲**（点播只缓存、未入库，见 `hostApi.music.cloudPlay`）——
+   * 库内主键恒为正，所以它不会和本地任何一行撞号。别拿负数 Id 去 `library` 里找。
+   */
   id: number
   songUrl?: string
   localSongUrl?: string
@@ -917,6 +922,9 @@ export interface MusicSongPayload {
  * 🔴 这个接口**不给歌曲 Id、也不给时长**：播放直链（`mp3Url`）与歌词（`lyric`）
  * 都在搜索结果里一次给全。所以点播时是把**直链本身**交给宿主下载，
  * 而不是回传 Id 让宿主再换一次地址。行的身份只能用「歌名 + 歌手」（或列表序号）。
+ *
+ * 🔴 **点播 = 仅缓存**（用户 2026-10-12 的语义）：播放不会让这首歌进「本地音乐」，
+ * 想入库得显式调 `cloudDownload`。界面因此用「歌名 + 歌手」在本地库里判是否已下载过。
  */
 export interface MusicCloudSongPayload {
   /** 歌名 */
@@ -929,7 +937,7 @@ export interface MusicCloudSongPayload {
   coverUrl: string
   /** 音频直链；空串表示这条结果不可播（界面要禁用播放） */
   mp3Url: string
-  /** LRC 歌词全文（可能为空串）；点播时一并交给宿主入库 */
+  /** LRC 歌词全文（可能为空串）；点播/下载时一并交给宿主 */
   lyric: string
   /** 来源页地址（歌曲详情页，非音频） */
   pageUrl: string

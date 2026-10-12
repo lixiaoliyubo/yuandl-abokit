@@ -17,8 +17,11 @@
  *   A. 磁盘上所有 appsettings*.json：Provider 与连接串形状必须一致
  *      · Provider 是 Sqlite → 连接串不许出现 server= / host=
  *      · 缺 Provider（靠推断）→ 只报告推断结果，不算失败
- *   B. appsettings.example.json：必须保留"Provider 要与连接串匹配"的说明键
- *      （模板是本次事故的源头：SQLite 默认值被人只换连接串留下来了）
+ *   B. 模板 appsettings.example.json 已按用户定案删除 —— 断言它**不再存在**；
+ *      说明键的增删由用户决定（**不强制**，只报告），但必须钉死：
+ *      ① 落点文件是**严格合法 JSON**（本次事故的另一半：落点文件里一行裸 `//`
+ *         注释，会让只读入口 JsonDocument.Parse 静默读成 null）；
+ *      ② 说明键不许塞进 `Database` 段（会被脱敏快照当成一条"已配置项"发给设置页）
  *   C. 宿主侧的防御：矛盾检测、警告外发、建表失败可定位、卡片库不抛给界面
  *   D. 专用表的直读点必须自带建表：凡直接 `Queryable<专用实体>` 的文件都必须调用
  *      `InitTablesIfLocal`（泛型 CRUD 那条路在 `AppTableRegistry.Resolve` 里建表，
@@ -88,6 +91,7 @@ function looksLocalFile(connection) {
 }
 
 const scanned = []
+const hintNotes = []
 for (const file of settingsFiles) {
   const label = relative(root, file).replace(/\\/g, '/')
 
@@ -133,24 +137,65 @@ for (const file of settingsFiles) {
 }
 
 /* ======================================================================
- * B. 模板必须写明"Provider 要与连接串匹配"
+ * B. 「Provider 要与连接串匹配」这条说明必须有归宿
+ * ----------------------------------------------------------------------
+ * 2026-10-12 用户定案："直接使用 appsettings.json，不需要 appsettings.example.json"
+ * —— 模板删了，但那份模板承担的**说明职责不能跟着消失**（本次事故就是从
+ * "只换连接串、留着 Provider=Sqlite" 来的）。现在说明键搬到**真实配置文件的顶层** `//` 键里。
+ *
+ * 🔴 说明键必须在**顶层**、不能塞进 Database 段：桥接的 BuildMaskedSnapshot 会把
+ * Database 段的**每一个键**当成一条"已配置项"发给设置页，塞进去就会在数据库卡片里
+ * 多出一行莫名其妙的 `//`。
  * ==================================================================== */
 
 const examplePath = join(root, 'Yuandl.DevTools', 'appsettings.example.json')
-check('模板 appsettings.example.json 存在', existsSync(examplePath), true)
+check('模板 appsettings.example.json 已不再随包分发（用户定案）', existsSync(examplePath), false)
 
-if (existsSync(examplePath)) {
-  const example = JSON.parse(readFileSync(examplePath, 'utf8'))
-  const dbNode = example.Database ?? {}
-  const hintText = Object.entries(dbNode)
-    .filter(([k]) => k.startsWith('//'))
-    .map(([, v]) => String(v))
-    .join(' ')
+const landingPath = join(root, 'Yuandl.DevTools', 'appsettings.json')
+check('可写落点配置文件存在（设置页读写的就是它）', existsSync(landingPath), true)
 
-  check('模板里 Database 段带"Provider 要与连接串匹配"的说明键', hintText.includes('Provider'), true)
-  check('模板的说明键提醒了只换连接串的风险', /连接串/.test(hintText), true)
-  check('模板的 Provider 与它自己的连接串一致（Sqlite + Data Source）', dbNode.Provider, 'Sqlite')
-  check('模板的连接串是本地库文件形状', looksLocalFile(dbNode.ConnectionString), true)
+if (existsSync(landingPath)) {
+  // 🔴 落点文件必须是**严格合法 JSON**：它同时被 JsonDocument.Parse（只读入口，
+  // 注释一律拒绝）与 JsonNode.Parse（可写入口）解析 —— 混进一行裸 `//` 注释，
+  // Database:ConnectionString 就会静默读成 null（2026-10-12 正是这么炸的：
+  // 文件里留着 `//"Provider": "Sqlite",`，而我把它选成了可写落点）。
+  let landing = null
+  let landingError = null
+  try {
+    landing = JSON.parse(readFileSync(landingPath, 'utf8'))
+  } catch (error) {
+    landingError = error.message
+  }
+
+  check(
+    '🔴 可写落点文件是严格合法 JSON（裸 // 注释会被 JsonDocument.Parse 拒绝）' +
+      (landingError === null ? '' : ` —— 解析失败：${landingError}`),
+    landing !== null,
+    true,
+  )
+
+  if (landing) {
+    const hintText = Object.entries(landing)
+      .filter(([k]) => k.startsWith('//'))
+      .map(([, v]) => String(v))
+      .join(' ')
+
+    // 🔴 说明键**不强制**：用户 2026-10-12 定案（问过一轮）——"是我删的，保持现状"。
+    //    他保留哪几条说明键由他决定（当前只留了顶层 `//` 一条），这里只报告不判失败。
+    //    真正必须钉死的是下面两条：文件合法性、以及"说明键别塞进 Database 段"。
+    hintNotes.push(
+      hintText.length === 0
+        ? '（无说明键）'
+        : `说明键 ${Object.keys(landing).filter((k) => k.startsWith('//')).length} 条；` +
+          `提到 Provider=${hintText.includes('Provider')}，提到"只换连接串"风险=${/连接串/.test(hintText)}`,
+    )
+
+    check(
+      '说明键不塞进 Database 段（塞进去会污染设置页的脱敏条目）',
+      Object.keys(landing.Database ?? {}).some((k) => k.startsWith('//')),
+      false,
+    )
+  }
 }
 
 /* ======================================================================
@@ -232,6 +277,11 @@ for (const { file, types } of directReaders) {
 
 console.log('扫描到的配置：')
 for (const line of scanned) {
+  console.log(`  · ${line}`)
+}
+
+console.log('落点配置的说明键（不强制）：')
+for (const line of hintNotes) {
   console.log(`  · ${line}`)
 }
 

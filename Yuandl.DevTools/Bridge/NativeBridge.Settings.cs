@@ -15,32 +15,56 @@ namespace Yuandl.DevTools.Bridge;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么配置读写必须走宿主</b>：配置文件 <c>appsettings.json</c> 与 exe 同目录，
-/// 页面（<c>https://app.yuandl/</c> 虚拟主机）没有文件系统权限；而且这份文件同时含
-/// 数据库明文口令与 AI 密钥，**绝不能整份交给渲染进程**。
+/// <b>为什么配置读写必须走宿主</b>：配置文件 <c>appsettings.json</c> 在项目根 / exe 目录，
+/// 页面（<c>https://app.yuandl/</c> 虚拟主机）没有文件系统权限；而且"改哪里、写回哪里"
+/// 必须与宿主启动时读到的那一份完全一致。
 /// </para>
 /// <para>
-/// <b>能力边界</b>（v2 —— 设置页可编辑面扩大后的形态）：
+/// <b>能力边界（v3 —— 全量回读）</b>：设置页是 <c>appsettings.json</c> 的**唯一视图**，
+/// 因此 <c>GetAppSettings</c> 把页面管理的**全部段**整树交给前端，**含 <c>Database</c> 的
+/// 连接串与 <c>AiApiKeys</c> 的密钥原值**：
 /// <list type="bullet">
-///   <item>读：非敏感段（App / Features / Ffmpeg / Adb）整树；敏感段（Database / AiApiKeys）
-///         仍只回<b>脱敏快照</b>（是否已配置 + 掩码）—— 明文永不进渲染进程；</item>
-///   <item>写：白名单根段（含 Database / AiApiKeys），对象段**按键合并**——
-///         写一把 Key 不会抹掉其它 Key（明文本来就不在前端手里）；</item>
+///   <item>读：<c>App</c> / <c>Features</c> / <c>Ffmpeg</c> / <c>Adb</c> / <c>Music</c> /
+///         <c>Database</c> / <c>AiApiKeys</c> 全部原值（用户 2026-10-12 定案："所有设置页面
+///         中的配置都需要从 appsettings.json 读取，包括数据库配置"）；</item>
+///   <item>写：白名单根段（<see cref="AppSettingsStore"/> 的 <c>WritableRoots</c>），
+///         对象段**按键合并** —— 写一把 Key 不会抹掉其它 Key；</item>
 ///   <item>测试：AI 平台连通性（走模型列表接口）、数据库连通性（SqlSugar 试连）；</item>
 ///   <item>关于：版本 / 运行时 / WebView2 / 官网信息。</item>
 /// </list>
 /// </para>
+/// <para>
+/// 🔴 <b>v2 的"敏感段只回脱敏快照"已撤销</b>（那条规则v2当时写的是"明文永不进渲染进程"）：
+/// 它让设置页出现"连接串只写不读、Key 只显示掩码"的**半盲表单** —— 用户打开设置页看不到
+/// 文件里真正存的是什么。本应用是**本机桌面程序**（宿主与渲染进程同一台机器、同一个用户，
+/// 配置文件本来就是这个用户可读可写的普通文件），把值挡住并不增加任何安全性，只妨碍编辑。
+/// 因此改为与原值一致的回读；掩码机制（<c>sensitive</c> / <c>Mask</c>）整段删除，
+/// 避免"两套视图"再次分叉。
+/// </para>
+/// <para>
+/// ⚠️ <b>随之而来的纪律</b>：这些原值**只许出现在 <c>GetAppSettings</c> 的返回里** ——
+/// 不许写进 <c>StartupDiagnostics</c>、错误消息、日志或事件回推。数据库那份已经有现成的
+/// 脱敏描述可用：<see cref="AppDatabase.Description"/>。
+/// </para>
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>敏感段名 —— 可写，但读永远只给脱敏快照。</summary>
-    private static readonly string[] SensitiveRoots = ["Database", "AiApiKeys"];
-
     /// <summary>
-    /// 读取设置页需要的全部配置。
+    /// 设置页管理的段 —— <c>GetAppSettings</c> 整树回读的就是这些（**含原值**）。
     /// </summary>
     /// <remarks>
-    /// 一次往返给齐：文件路径与是否存在、可写段整树、敏感段脱敏快照、数据库当前生效状态。
+    /// 与 <see cref="AppSettingsStore"/> 的 <c>WritableRoots</c> 对齐（能写的就得能读，
+    /// 否则又会出现"填进去看不到"的半盲表单）。<c>AiProviders</c> 不在内：自定义供应商的
+    /// 清单/基地址/模型名由 <c>ListAiProviders</c> 从注册表给，页面不直接消费原始段。
+    /// </remarks>
+    private static readonly string[] ReadableRoots =
+        ["App", "Features", "Ffmpeg", "Adb", "Music", "Database", "AiApiKeys"];
+
+    /// <summary>
+    /// 读取设置页需要的全部配置（**含敏感段原值**）。
+    /// </summary>
+    /// <remarks>
+    /// 一次往返给齐：文件路径与是否存在、全部可读段整树、数据库当前生效状态。
     /// 分多次调用会让"路径改了但快照没刷新"这类不一致出现在界面上。
     /// </remarks>
     public Task<string> GetAppSettings()
@@ -50,9 +74,9 @@ public sealed partial class NativeBridge
             JsonObject tree = AppSettingsStore.ReadTree();
             string path = AppSettingsStore.ResolveWritableFilePath();
 
-            // 可写段：整树给前端（Ffmpeg / Adb 是路径，Music 是接口地址，都非敏感；前端要按 schema 画表单）
+            // 全部段整树给前端（前端要按 schema 画表单，也要把文件里的值**原样显示**）
             JsonObject sections = [];
-            foreach (string name in new[] { "App", "Features", "Ffmpeg", "Adb", "Music" })
+            foreach (string name in ReadableRoots)
             {
                 if (tree[name] is JsonNode node)
                 {
@@ -60,19 +84,11 @@ public sealed partial class NativeBridge
                 }
             }
 
-            // 敏感段：只回"配没配 + 掩码"，绝不回原值
-            List<object> sensitive = [];
-            foreach (string name in SensitiveRoots)
-            {
-                sensitive.Add(BuildMaskedSnapshot(tree, name));
-            }
-
             return Task.FromResult(BridgeResult.OkJson(new
             {
                 path,
                 exists = AppSettingsStore.Exists(),
                 sections,
-                sensitive,
                 database = BuildDatabaseSnapshot(),
             }));
         }
@@ -88,9 +104,9 @@ public sealed partial class NativeBridge
     /// <param name="patchJson">
     /// JSON 对象：<c>{ "App": { ... }, "AiApiKeys": { "GiteeAI": "sk-…" } }</c>。
     /// 段值为 <c>null</c> 表示删除该段；对象段内部 <c>null</c> 值删除该键。
-    /// 非白名单根段一律被忽略。敏感段（Database / AiApiKeys）**允许写**——
-    /// 用户在设置页改库连接 / AI Key 是正当需求；明文只出现在这一次写请求里，
-    /// 回读永远是掩码（见 <see cref="GetAppSettings"/>）。
+    /// 非白名单根段一律被忽略。敏感段（Database / AiApiKeys）**允许读写原值** ——
+    /// 用户在设置页改库连接 / AI Key 是正当需求，且 v3 起这两段本来就整树回读
+    /// （见 <see cref="GetAppSettings"/>）。
     /// </param>
     public Task<string> SaveAppSettings(string patchJson)
     {
@@ -141,8 +157,8 @@ public sealed partial class NativeBridge
             string path = AppSettingsStore.ResolveWritableFilePath();
             if (!File.Exists(path))
             {
-                // 还没落盘过：给出目录让它自己建，同时把文件写出来免得用户面对空目录
-                AppSettingsStore.Merge("{}");
+                // 还没落盘过：先把文件写出来（含已迁移的默认值），免得用户面对空目录
+                AppSettingsStore.EnsureFile();
             }
 
             return Task.FromResult(RevealInExplorerJson(path));
@@ -151,53 +167,6 @@ public sealed partial class NativeBridge
         {
             return Task.FromResult(BridgeResult.FailJson("OpenFailed", ex.Message));
         }
-    }
-
-    /// <summary>把某个根段脱敏成"是否配置 + 掩码"。</summary>
-    private static object BuildMaskedSnapshot(JsonObject tree, string name)
-    {
-        if (tree[name] is not JsonNode node)
-        {
-            return new { name, configured = false, entries = Array.Empty<object>() };
-        }
-
-        List<object> entries = [];
-
-        if (node is JsonObject obj)
-        {
-            foreach ((string key, JsonNode? value) in obj)
-            {
-                entries.Add(new
-                {
-                    key,
-                    // 只回掩码：长度与首尾各 2 个字符 —— 足以让用户确认"填的是哪一把"
-                    masked = Mask(value?.ToString()),
-                    configured = !string.IsNullOrWhiteSpace(value?.ToString()),
-                });
-            }
-        }
-        else
-        {
-            entries.Add(new { key = name, masked = Mask(node.ToString()), configured = true });
-        }
-
-        return new { name, configured = true, entries };
-    }
-
-    /// <summary>把敏感值掩码成 <c>ab****yz</c>（太短则全星）。</summary>
-    private static string Mask(string? raw)
-    {
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            return string.Empty;
-        }
-
-        if (raw.Length <= 6)
-        {
-            return new string('*', raw.Length);
-        }
-
-        return $"{raw[..2]}{new string('*', Math.Min(8, raw.Length - 4))}{raw[^2..]}";
     }
 
     /// <summary>数据库当前生效状态（脱敏）—— 与只读入口同源，不额外解析。</summary>

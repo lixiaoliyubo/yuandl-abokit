@@ -473,29 +473,6 @@ export interface MouseKeyStateResult {
   playing: boolean
 }
 
-/**
- * 一段敏感配置的脱敏快照。
- *
- * 🔴 **只有掩码，没有原值**：`Database:ConnectionString` 与 `AiApiKeys:*` 是明文口令/密钥，
- * 宿主在桥接层就截断了（见 `NativeBridge.Settings.cs` 的 `Mask`）。
- * 设置页只能显示"配没配 + 掩码"，改它们必须手工编辑 `appsettings.json`。
- */
-export interface MaskedSettingEntry {
-  /** 段内的键名（如 `ConnectionString` / `GiteeAI`） */
-  key: string
-  /** 掩码形如 `ab****yz`；未配置时为空串 */
-  masked: string
-  configured: boolean
-}
-
-/** 一个敏感段的脱敏快照。 */
-export interface MaskedSettingSection {
-  /** 段名（`Database` / `AiApiKeys`） */
-  name: string
-  configured: boolean
-  entries: MaskedSettingEntry[]
-}
-
 /** 数据库当前生效状态（脱敏）。 */
 export interface DatabaseSnapshot {
   configured: boolean
@@ -515,14 +492,14 @@ export interface AppSettingsResult {
   /** 文件当前是否存在（不存在时保存会新建） */
   exists: boolean
   /**
-   * **可写段**的整树（`App` / `Features`）。
+   * **设置页管理的全部段**的整树：
+   * `App` / `Features` / `Ffmpeg` / `Adb` / `Music` / `Database` / `AiApiKeys`。
    *
-   * 这些段没有秘密，宿主整段交给前端，由前端按 schema 画表单再整段存回。
-   * 敏感段（`Database` / `AiApiKeys`）不在这里 —— 它们只出现在 `sensitive` 里（脱敏）。
+   * 🔴 v3 起**含敏感段原值**（`Database:ConnectionString` 的明文口令、`AiApiKeys` 的密钥）。
+   * 设置页是 `appsettings.json` 的**唯一视图**，值必须原样回显才能编辑 ——
+   * 详见 `NativeBridge.Settings.cs` 的能力边界说明（v2 的 `sensitive` 脱敏快照已撤销）。
    */
   sections: Record<string, unknown>
-  /** 敏感段的脱敏快照 */
-  sensitive: MaskedSettingSection[]
   /** 数据库状态 */
   database: DatabaseSnapshot
 }

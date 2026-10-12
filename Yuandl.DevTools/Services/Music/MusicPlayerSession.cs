@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text;
 using System.Windows.Threading;
 using Yuandl.DevTools.Services.Data;
 using Yuandl.DevTools.Views;
@@ -41,6 +42,45 @@ public sealed record MusicSnapshot(
     bool MiniVisible);
 
 /// <summary>
+/// <see cref="MusicPlayerSession.PlayCloudCachedAsync"/> 的结果。
+/// </summary>
+/// <remarks>
+/// 🔴 必须是 <c>public</c>：宿主它的 <c>PlayCloudCachedAsync</c> 是 public（WPF partial 约束，
+/// 见类注释），public 方法不能返回 internal 类型（CS0050）—— 与 <see cref="MusicSnapshot"/> 同理。
+/// </remarks>
+/// <param name="Song">实际用于播放/入队的歌曲 —— 库内行，或「仅缓存」的瞬态实体（<c>Id &lt; 0</c>）。</param>
+/// <param name="State">播放状态快照。</param>
+/// <param name="Fetched">本次是否真的下载了缓存文件（false = 命中歌库或已有缓存）。</param>
+/// <param name="InLibrary">这首歌是否已在本地歌库（前端据此把「下载」项显示成「已在本地」）。</param>
+/// <param name="LyricLoaded">播放时是否有可用歌词。</param>
+public sealed record CloudPlayOutcome(
+    Music_Info Song,
+    MusicSnapshot State,
+    bool Fetched,
+    bool InLibrary,
+    bool LyricLoaded);
+
+/// <summary>「播放全部」里的一首云歌曲（前端把搜索结果整页交过来）。</summary>
+/// <param name="Url">直链；空 = 该条没有可播地址，会被跳过。</param>
+/// <param name="Name">歌名。</param>
+/// <param name="Artist">歌手。</param>
+/// <param name="Lyric">歌词全文（搜索结果内联的那份）。</param>
+public sealed record CloudSongRequest(string? Url, string Name, string? Artist, string? Lyric);
+
+/// <summary>
+/// <see cref="MusicPlayerSession.PlayCloudAllAsync"/> 的结果。
+/// </summary>
+/// <param name="Queued">实际进了待播列表的歌（顺序 = 播放顺序）。</param>
+/// <param name="Skipped">没有可播地址而被跳过的条数。</param>
+/// <param name="Failed">下载/探测失败而被跳过的条数。</param>
+/// <param name="State">播放状态快照。</param>
+public sealed record CloudPlayAllOutcome(
+    List<Music_Info> Queued,
+    int Skipped,
+    int Failed,
+    MusicSnapshot State);
+
+/// <summary>
 /// 音乐播放会话 —— 应用级单例，播放队列/模式/持久化的唯一权威。
 /// </summary>
 /// <remarks>
@@ -75,6 +115,24 @@ public sealed class MusicPlayerSession : IDisposable
     private bool _configLoaded;
     /// <summary>本地 SQLite 覆盖模式（e2e）下是否已确保两张表存在。</summary>
     private bool _tablesEnsured;
+
+    /// <summary>
+    /// 「仅缓存」云歌曲的合成 Id 分配器（递减的负数）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 这类歌曲**没有库内主键**（按用户 2026-10-12 的要求：播放只缓存、不入库），
+    /// 但队列定位（<c>FindIndex(Id)</c>）、「当前歌是哪首」、前端区分本地行都需要一个 Id。
+    /// 库内主键恒为正（1..10 / 30001 / 12xxxx / 随机 8 位），故用负数作合成 Id，
+    /// 永不可能与库内行撞号。会话恢复时会把分配器压到已持久化负 Id 之下
+    /// （见 <see cref="EnsureConfigLoadedAsync"/>），避免新歌复用到上一会话残留的编号。
+    /// </remarks>
+    private int _nextTransientId = -1;
+
+    /// <summary>
+    /// 「仅缓存」云歌曲的内存台账：<c>歌名 + 歌手</c> → 瞬态实体。
+    /// </summary>
+    /// <remarks>同一个键复用同一份缓存文件与同一个合成 Id，反复点播不会攒下一堆缓存。</remarks>
+    private readonly Dictionary<string, Music_Info> _cacheOnlySongs = new(StringComparer.Ordinal);
 
     /// <summary>当前歌的 LRC 解析结果。</summary>
     private List<LrcLine> _lrcLines = [];
@@ -149,18 +207,28 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 双击行 / 行内播放按钮：当前歌已在播就停，否则开播（旧 OnItemsButton-Play / OnPlayToggleButton）。
     /// </summary>
+    /// <remarks>负数 Id 是「仅缓存」的云歌曲（不在库内，<see cref="FindSongAsync"/> 查不到），从台账取实体。</remarks>
     public async Task<MusicSnapshot> PlayOrStopAsync(int songId)
     {
         await EnsureConfigLoadedAsync();
-        if (_current is not null && _current.Id == songId && _engine.CurrentFile is not null)
+
+        Music_Info? song = IsCacheOnlyId(songId)
+            ? _cacheOnlySongs.Values.FirstOrDefault(a => a.Id == songId)
+            : await FindSongAsync(songId);
+
+        return song is null ? Publish() : await PlayEntityAsync(song);
+    }
+
+    /// <summary>
+    /// 播放一个**已知实体** —— 允许传「仅缓存」的云歌曲（未入库）。
+    /// </summary>
+    /// <remarks><see cref="PlayOrStopAsync"/> 与云音乐点播共用这一处「已播就停 / 否则开播」的判定。</remarks>
+    private async Task<MusicSnapshot> PlayEntityAsync(Music_Info song)
+    {
+        await EnsureConfigLoadedAsync();
+        if (_current is not null && _current.Id == song.Id && _engine.CurrentFile is not null)
         {
             StopPlay();
-            return Publish();
-        }
-
-        Music_Info? song = await FindSongAsync(songId);
-        if (song is null)
-        {
             return Publish();
         }
 
@@ -298,16 +366,23 @@ public sealed class MusicPlayerSession : IDisposable
     }
 
     /// <summary>把一首歌加入待播放列表（旧 PlayButtonTypeEnum.Add）。</summary>
+    /// <remarks>负数 Id 是「仅缓存」的云歌曲（不在库内），从台账取实体。</remarks>
     public async Task<MusicSnapshot> EnqueueAsync(int songId)
     {
         await EnsureConfigLoadedAsync();
-        if (_queue.Any(a => a.Id == songId))
-        {
-            return Publish();
-        }
 
-        Music_Info? song = await FindSongAsync(songId);
-        if (song is not null)
+        Music_Info? song = IsCacheOnlyId(songId)
+            ? _cacheOnlySongs.Values.FirstOrDefault(a => a.Id == songId)
+            : await FindSongAsync(songId);
+
+        return song is null ? Publish() : await EnqueueEntityAsync(song);
+    }
+
+    /// <summary>把一个**已知实体**加入待播 —— 允许传「仅缓存」的云歌曲（未入库）。</summary>
+    private async Task<MusicSnapshot> EnqueueEntityAsync(Music_Info song)
+    {
+        await EnsureConfigLoadedAsync();
+        if (!_queue.Any(a => a.Id == song.Id))
         {
             _queue.Add(song);
         }
@@ -488,44 +563,20 @@ public sealed class MusicPlayerSession : IDisposable
         // 随机 8 位数只作缓存文件名键（唯一性足够，旧"随机 Id"怪癖在 IsIdentity 下本就只存在于内存层）
         int fileKey = sameUrl?.Id ?? GenerateSongId(existing);
 
-        using var cloud = new MusicCloudService();
-        string? local = await cloud.DownloadAsync(url, fileKey)
-            ?? throw new InvalidOperationException("音频下载失败（地址无响应或内容为空）");
-
-        // 用 AudioFileReader 探时长，顺带校验这确实是可解码的音频（失败就删缓存再报错）
-        double seconds;
-        try
-        {
-            using var reader = new NAudio.Wave.AudioFileReader(local);
-            seconds = reader.TotalTime.TotalSeconds;
-        }
-        catch (Exception)
-        {
-            try
-            {
-                File.Delete(local);
-            }
-            catch
-            {
-                // 缓存清理失败无所谓，不影响报错
-            }
-
-            throw new InvalidOperationException("该地址不是有效的音频文件（或编码不受支持）");
-        }
+        (string local, double seconds) = await DownloadToCacheAsync(url, fileKey);
 
         // 歌名缺省取 URL 文件名（与本地导入同口径：含扩展名）；作者截 50（列宽 varchar(50)）
         string urlFileName = Path.GetFileName(Uri.UnescapeDataString(uri.AbsolutePath).TrimEnd('/'));
         string songName = name is { Length: > 0 } ? name.Trim()
             : string.IsNullOrWhiteSpace(urlFileName) ? "网络歌曲"
             : urlFileName;
-        string authorText = (author?.Trim() ?? string.Empty) is { Length: > 50 } trimmed ? trimmed[..50] : author?.Trim() ?? string.Empty;
 
         var info = new Music_Info
         {
             SongUrl = url,
             LocalSongUrl = local,
             SongName = songName,
-            Author = authorText,
+            Author = NormalizeAuthor(author),
             SongTime = seconds,
             FormatSongTime = TimeSpan.FromSeconds(seconds).ToString(@"mm\:ss"),
             // 内嵌歌词（C）：下载来的文件里若带 USLT/LYRICS 标签顺手提取
@@ -623,6 +674,360 @@ public sealed class MusicPlayerSession : IDisposable
                 return candidate;
             }
         }
+    }
+
+    // ---------------------------------------------------------------------
+    // 云音乐：仅缓存播放 / 显式下载入库
+    // ---------------------------------------------------------------------
+
+    /// <summary>
+    /// 播放（或加入待播）一首云歌曲 —— <b>只缓存到本地，不写歌库</b>。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 🔴 用户 2026-10-12 澄清的语义：云歌曲**点播不该顺带进「本地音乐」列表**，
+    /// 只有显式点「下载」（<see cref="AddCloudToLibraryAsync"/>）才入库。
+    /// 所以这里下到 <c>cache/songs</c> 后直接用瞬态实体开播，**不插 <c>Music_Info</c>**。
+    /// </para>
+    /// <para>
+    /// 命中顺序：① 已在歌库且文件还在 → 播库内那行（零网络；它本来就该出现在本地音乐里）；
+    /// ② 未入库但缓存文件在 → 直接播缓存（零网络）；③ 都没有 → 下载后播。
+    /// </para>
+    /// </remarks>
+    /// <param name="url">直链（搜索结果里的 <c>mp3Url</c>）。</param>
+    /// <param name="name">歌名（也是缓存复用与去重的身份键之一）。</param>
+    /// <param name="artist">歌手（身份键之二）。</param>
+    /// <param name="lyric">搜索结果带来的 LRC 全文；只在内存/会话里用，不入库。</param>
+    /// <param name="enqueue">true = 只加入待播列表，不立刻开播。</param>
+    public async Task<CloudPlayOutcome> PlayCloudCachedAsync(
+        string url, string name, string? artist, string? lyric, bool enqueue)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            throw new InvalidOperationException("缺少播放地址");
+        }
+
+        await EnsureConfigLoadedAsync();
+
+        string songName = name.Trim();
+        string artistText = (artist ?? string.Empty).Trim();
+        string lyricText = lyric?.Trim() ?? string.Empty;
+
+        // ① 已在歌库且文件还在 → 播库内那行（零网络）
+        Music_Info? inLibrary = await FindPlayableByNameAsync(songName, artistText);
+        if (inLibrary is not null)
+        {
+            MusicSnapshot reusedState = enqueue
+                ? await EnqueueEntityAsync(inLibrary)
+                : await PlayEntityAsync(inLibrary);
+
+            return new CloudPlayOutcome(
+                inLibrary,
+                reusedState,
+                Fetched: false,
+                InLibrary: true,
+                LyricLoaded: !string.IsNullOrEmpty(inLibrary.Lyric));
+        }
+
+        // ② / ③ 未入库：取（必要时建）「仅缓存」实体
+        (Music_Info song, bool fetched) = await EnsureCacheOnlySongAsync(url, songName, artistText, lyricText);
+
+        MusicSnapshot state = enqueue ? await EnqueueEntityAsync(song) : await PlayEntityAsync(song);
+        return new CloudPlayOutcome(
+            song,
+            state,
+            fetched,
+            InLibrary: false,
+            LyricLoaded: !string.IsNullOrEmpty(song.Lyric));
+    }
+
+    /// <summary>
+    /// 云音乐「播放全部」：把一整页云歌曲**重建**为待播列表，并从第一首开始播。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 与本地歌单的「播放全部」（<see cref="PlayAllAsync"/>）同口径：**重建**队列而不是追加 ——
+    /// 追加的话连点两次「播放全部」会把同一页塞两遍。
+    /// </para>
+    /// <para>
+    /// 🔴 未入库的歌走「仅缓存」（与 <see cref="PlayCloudCachedAsync"/> 同一语义）：
+    /// 下到 <c>cache/songs</c> 后直接进队列，**不写 <c>Music_Info</c>**；
+    /// 已在库的歌直接引用库内那行，零网络。
+    /// </para>
+    /// <para>
+    /// 单条失败不打断整批：无直链记 <c>Skipped</c>、下载失败记 <c>Failed</c>。
+    /// 一页里有一首取不到就整页不播，对用户是最糟的结果。
+    /// </para>
+    /// </remarks>
+    public async Task<CloudPlayAllOutcome> PlayCloudAllAsync(IReadOnlyList<CloudSongRequest> songs)
+    {
+        await EnsureConfigLoadedAsync();
+        _queue.Clear();
+
+        int skipped = 0;
+        int failed = 0;
+        foreach (CloudSongRequest item in songs)
+        {
+            if (string.IsNullOrWhiteSpace(item.Url) || string.IsNullOrWhiteSpace(item.Name))
+            {
+                skipped++;
+                continue;
+            }
+
+            string songName = item.Name.Trim();
+            string artistText = (item.Artist ?? string.Empty).Trim();
+            try
+            {
+                Music_Info? inLibrary = await FindPlayableByNameAsync(songName, artistText);
+                Music_Info song = inLibrary
+                    ?? (await EnsureCacheOnlySongAsync(
+                        item.Url.Trim(), songName, artistText, item.Lyric?.Trim() ?? string.Empty)).Song;
+                await EnqueueEntityAsync(song);
+            }
+            catch (Exception)
+            {
+                // 单首拿不到（地址失效 / 不是音频）不该毁掉整页
+                failed++;
+            }
+        }
+
+        // 队列空时 NextSongPlayAsync 直接返回（不会下标越界）
+        return new CloudPlayAllOutcome(_queue.ToList(), skipped, failed, await NextSongPlayAsync(0, isLast: false));
+    }
+
+    /// <summary>
+    /// 把一首云歌曲**下载并加入本地歌库**（用户显式点「下载」）—— 从此出现在「本地音乐」里。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 与 <see cref="PlayCloudCachedAsync"/> 的分工正是用户 2026-10-12 的要求：播放只缓存，这条才入库。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>已缓存的文件直接复用、不重新下载</b>：仅缓存播放过的歌早就落在 <c>cache/songs</c> 了
+    /// （文件名键按「歌名 + 歌手」稳定散列，见 <see cref="CacheKeyFor"/>），再下一次纯属浪费。
+    /// </para>
+    /// </remarks>
+    /// <returns>入库行、本次是否新插了行、本次是否真的下载了文件。</returns>
+    public async Task<(Music_Info Song, bool Added, bool Downloaded)> AddCloudToLibraryAsync(
+        string url, string name, string? artist, string? lyric)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            throw new InvalidOperationException("缺少下载地址");
+        }
+
+        await EnsureConfigLoadedAsync();
+
+        string songName = name.Trim();
+        string artistText = (artist ?? string.Empty).Trim();
+        string lyricText = lyric?.Trim() ?? string.Empty;
+
+        // ① 已在歌库且文件还在 → 幂等返回；库中还没歌词就顺手补上（不覆盖用户手改过的）
+        Music_Info? existing = await FindPlayableByNameAsync(songName, artistText);
+        if (existing is not null)
+        {
+            if (lyricText.Length > 0 && string.IsNullOrEmpty(existing.Lyric))
+            {
+                await SetLyricAsync(existing.Id, lyricText);
+                existing.Lyric = lyricText;
+            }
+
+            return (existing, Added: false, Downloaded: false);
+        }
+
+        // ② 复用在「仅缓存播放」里下过的文件；③ 没有才真下载
+        string local;
+        double seconds;
+        bool downloaded;
+        if (_cacheOnlySongs.TryGetValue(CacheOnlyKey(songName, artistText), out Music_Info? cached)
+            && !string.IsNullOrEmpty(cached.LocalSongUrl)
+            && File.Exists(cached.LocalSongUrl))
+        {
+            local = cached.LocalSongUrl;
+            seconds = cached.SongTime > 0 ? cached.SongTime : ProbeDuration(local);
+            downloaded = false;
+        }
+        else
+        {
+            (local, seconds) = await DownloadToCacheAsync(url, CacheKeyFor(songName, artistText));
+            downloaded = true;
+        }
+
+        var info = new Music_Info
+        {
+            SongUrl = url,
+            LocalSongUrl = local,
+            SongName = songName,
+            Author = NormalizeAuthor(artistText),
+            SongTime = seconds,
+            FormatSongTime = TimeSpan.FromSeconds(seconds).ToString(@"mm\:ss"),
+            // 搜索结果带来歌词就用它；否则看文件里有没有内嵌（与「添加歌曲地址」同口径）
+            Lyric = lyricText.Length > 0 ? lyricText : LyricSource.ReadEmbedded(local),
+        };
+
+        // 同一地址的旧行（文件丢了那种）就地更新，别插重复行
+        List<Music_Info> all = await Db().Queryable<Music_Info>().ToListAsync();
+        Music_Info? sameUrl = all.FirstOrDefault(a => a.SongUrl == url);
+        Music_Info saved;
+        if (sameUrl is not null)
+        {
+            info.Id = sameUrl.Id;
+            await Db().Updateable(info).ExecuteCommandAsync();
+            saved = info;
+        }
+        else
+        {
+            await Db().Insertable(info).ExecuteCommandAsync();
+            // 🔴 Id 是 IsIdentity：插完按缓存路径回读真实主键行（内存那个 Id 是 0）
+            saved = await Db().Queryable<Music_Info>().FirstAsync(a => a.LocalSongUrl == local) ?? info;
+        }
+
+        PromoteCacheOnlySong(saved, songName, artistText);
+        LibraryChanged?.Invoke();
+        return (saved, Added: sameUrl is null, Downloaded: downloaded);
+    }
+
+    /// <summary>
+    /// 取（必要时建）「仅缓存」的云歌曲实体 —— 命中同一首歌的缓存文件时不重新下载。
+    /// </summary>
+    /// <remarks>
+    /// 合成 Id 与缓存共用一个键：同一首歌反复点播只会拿到同一个实体、同一份文件。
+    /// 直链会过期，命中缓存时顺手把 <c>SongUrl</c> 刷成这次拿到的（不影响播放）。
+    /// </remarks>
+    private async Task<(Music_Info Song, bool Fetched)> EnsureCacheOnlySongAsync(
+        string url, string songName, string artist, string lyric)
+    {
+        string key = CacheOnlyKey(songName, artist);
+        if (_cacheOnlySongs.TryGetValue(key, out Music_Info? hit)
+            && !string.IsNullOrEmpty(hit.LocalSongUrl)
+            && File.Exists(hit.LocalSongUrl))
+        {
+            hit.SongUrl = url;
+            if (lyric.Length > 0 && string.IsNullOrEmpty(hit.Lyric))
+            {
+                hit.Lyric = lyric;
+            }
+
+            return (hit, false);
+        }
+
+        (string local, double seconds) = await DownloadToCacheAsync(url, CacheKeyFor(songName, artist));
+
+        var song = new Music_Info
+        {
+            Id = _nextTransientId--,
+            SongUrl = url,
+            LocalSongUrl = local,
+            SongName = songName,
+            Author = NormalizeAuthor(artist),
+            SongTime = seconds,
+            FormatSongTime = TimeSpan.FromSeconds(seconds).ToString(@"mm\:ss"),
+            Lyric = lyric.Length > 0 ? lyric : LyricSource.ReadEmbedded(local),
+        };
+
+        _cacheOnlySongs[key] = song;
+        return (song, true);
+    }
+
+    /// <summary>
+    /// 入库后把队列/当前歌里的同曲瞬态实体换成真实行。
+    /// </summary>
+    /// <remarks>
+    /// 不换的话，「先仅缓存播放过、之后又点下载」的歌会在待播列表里出现两遍
+    /// （一条负数合成 Id、一条真实主键）。正在播的那首只换实体引用 ——
+    /// 引擎当前文件就是同一个缓存路径，播放不打断。
+    /// </remarks>
+    private void PromoteCacheOnlySong(Music_Info saved, string songName, string artist)
+    {
+        _cacheOnlySongs.Remove(CacheOnlyKey(songName, artist));
+
+        for (int i = 0; i < _queue.Count; i++)
+        {
+            Music_Info queued = _queue[i];
+            if (IsCacheOnlyId(queued.Id) && queued.SongName == saved.SongName && queued.Author == saved.Author)
+            {
+                _queue[i] = saved;
+            }
+        }
+
+        if (_current is not null
+            && IsCacheOnlyId(_current.Id)
+            && _current.SongName == saved.SongName
+            && _current.Author == saved.Author)
+        {
+            _current = saved;
+        }
+    }
+
+    /// <summary>库内主键恒为正；负数 = 「仅缓存」的云歌曲（见 <see cref="_nextTransientId"/>）。</summary>
+    private static bool IsCacheOnlyId(int songId) => songId < 0;
+
+    /// <summary>云歌曲的身份键：<c>歌名 + 歌手</c>（与 <see cref="FindPlayableByNameAsync"/> 同一口径）。</summary>
+    private static string CacheOnlyKey(string songName, string artist) =>
+        $"{songName.Trim()}\u0001{artist.Trim()}";
+
+    /// <summary>
+    /// 「仅缓存」云歌曲的缓存文件名键：由身份键稳定散列到 6 亿段。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 必须**稳定**（同一首歌反复点播要复用同一个文件，不能越用越多）且**不与库内主键撞号**：
+    /// <see cref="AddByUrlAsync"/> 直接拿库内主键当缓存文件名，实际取值是 1..10 / 30001 / 12xxxx /
+    /// 随机 8 位（11111111~55555555），6 亿段与它们都不重叠。
+    /// 用 FNV-1a 而不是 <c>string.GetHashCode()</c> —— 后者按进程随机化，重启后算出来的文件名会变。
+    /// </remarks>
+    private static int CacheKeyFor(string songName, string artist)
+    {
+        const uint offset = 2166136261;
+        const uint prime = 16777619;
+        uint hash = offset;
+        foreach (byte b in Encoding.UTF8.GetBytes(CacheOnlyKey(songName, artist)))
+        {
+            hash ^= b;
+            hash *= prime;
+        }
+
+        return 600_000_000 + (int)(hash % 100_000_000);
+    }
+
+    /// <summary>下载直链到 <c>cache/songs</c> 并探时长（三步共用：添加地址 / 仅缓存播放 / 下载入库）。</summary>
+    /// <remarks>探时长失败说明不是可解码音频 —— 会**先删掉半截缓存**再抛，否则下次点播会命中坏文件。</remarks>
+    private static async Task<(string Local, double Seconds)> DownloadToCacheAsync(string url, int fileKey)
+    {
+        using var cloud = new MusicCloudService();
+        string local = await cloud.DownloadAsync(url, fileKey)
+            ?? throw new InvalidOperationException("音频下载失败（地址无响应或内容为空）");
+
+        try
+        {
+            return (local, ProbeDuration(local));
+        }
+        catch (Exception)
+        {
+            try
+            {
+                File.Delete(local);
+            }
+            catch
+            {
+                // 缓存清理失败无所谓，不影响报错
+            }
+
+            throw new InvalidOperationException("该地址不是有效的音频文件（或编码不受支持）");
+        }
+    }
+
+    /// <summary>用 <c>AudioFileReader</c> 探时长；读不出来即抛（调用方按"不是音频"处理）。</summary>
+    private static double ProbeDuration(string local)
+    {
+        using var reader = new NAudio.Wave.AudioFileReader(local);
+        return reader.TotalTime.TotalSeconds;
+    }
+
+    /// <summary>歌手名截到 50 —— <c>Music_Info.Author</c> 是 <c>varchar(50)</c>。</summary>
+    private static string NormalizeAuthor(string? author)
+    {
+        string text = author?.Trim() ?? string.Empty;
+        return text.Length > 50 ? text[..50] : text;
     }
 
     // ---------------------------------------------------------------------
@@ -733,12 +1138,21 @@ public sealed class MusicPlayerSession : IDisposable
         // 音频线程 → UI 线程；播完自动下一首（旧 OnMediaEnded）
         _ = _dispatcher.InvokeAsync(async () =>
         {
-            int endedSongId = _current?.Id ?? 0;
+            // 🔴 第二道闸（第一道在 MusicPlayerEngine._stopping）：**没有"当前歌"就没有"播完"这回事**。
+            // 这是 `StopPlay` 前后迟到的 PlaybackStopped；照常往下走会读到 `_current == null`、
+            // 算出 endedSongId = 0，然后 `NextSongPlayAsync(0)` 把队列第一首播起来 ——
+            // 用户刚点的「停止」被撤销（有非空待播队列时必现）。没有当前歌就直接忽略。
+            Music_Info? ended = _current;
+            if (ended is null)
+            {
+                return;
+            }
+
             _engine.Stop();
             _current = null;
             StopTicker();
             Publish();
-            await NextSongPlayAsync(endedSongId, isLast: false);
+            await NextSongPlayAsync(ended.Id, isLast: false);
         });
     }
 
@@ -760,6 +1174,14 @@ public sealed class MusicPlayerSession : IDisposable
         }
 
         int index = _queue.FindIndex(t => t.Id.Equals(songId));
+
+        // 🔴 当前歌不在待播列表里是**正常态**：「仅缓存」的云歌曲直接点播就不进队列。
+        // 不特判的话下面的 SimpleLoop 会算成 _queue[-1] 直接抛 IndexOutOfRange；按"从头开始"处理。
+        if (index < 0)
+        {
+            await InitPlayAsync(_queue[0]);
+            return Publish();
+        }
 
         if (isLast)
         {
@@ -820,7 +1242,8 @@ public sealed class MusicPlayerSession : IDisposable
 
         // 库里没歌词 → 播放时兜底找一次同名 .lrc（兼容"先下歌、后放歌词"的习惯），
         // 找到就顺手回写库，下次播放不必再扫文件
-        if (string.IsNullOrWhiteSpace(music.Lyric) && !string.IsNullOrEmpty(music.LocalSongUrl))
+        // 🔴 负数合成 Id 的「仅缓存」云歌曲不在库内 —— 写库会 UPDATE 到不存在的行，直接跳过。
+        if (music.Id > 0 && string.IsNullOrWhiteSpace(music.Lyric) && !string.IsNullOrEmpty(music.LocalSongUrl))
         {
             string? sibling = LyricSource.FindSiblingFile(music.LocalSongUrl);
             if (sibling is not null)
@@ -906,6 +1329,26 @@ public sealed class MusicPlayerSession : IDisposable
             if (last is not null && !string.IsNullOrEmpty(last.SongName))
             {
                 _current = last;
+            }
+
+            // 🔴 「仅缓存」的云歌曲（负数合成 Id）会随队列/当前歌一起被持久化进
+            // Music_Config 的两个 JSON 列。这里必须把分配器压到已有最小负 Id 之下，
+            // 否则新歌会复用到上一会话残留的编号，队列按 Id 判重就会误判「已在待播里」。
+            // 顺手把台账按队列重建 —— 不然"重新播放同一首歌"会另建一份缓存与编号。
+            List<Music_Info> cacheOnly = _queue.Where(a => IsCacheOnlyId(a.Id)).ToList();
+            if (_current is not null && IsCacheOnlyId(_current.Id))
+            {
+                cacheOnly.Add(_current);
+            }
+
+            foreach (Music_Info song in cacheOnly)
+            {
+                _cacheOnlySongs.TryAdd(CacheOnlyKey(song.SongName, song.Author ?? string.Empty), song);
+            }
+
+            if (cacheOnly.Count > 0)
+            {
+                _nextTransientId = cacheOnly.Min(a => a.Id) - 1;
             }
 
             double volume = config.Volume ?? 1;

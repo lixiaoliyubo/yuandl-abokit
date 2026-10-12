@@ -13,7 +13,8 @@ namespace Yuandl.DevTools.Services.FFConverter;
 /// <b>多候选顺序探测</b>：配置覆盖 → exe 同级 → 工作目录 → PATH。
 /// </para>
 /// <para>
-/// <b>配置覆盖</b>：<c>appsettings.json</c> 的 <c>Ffmpeg:Path</c>（可选），或环境变量
+/// <b>配置覆盖</b>：<c>appsettings.json</c> 的 <c>Ffmpeg</c> 段（标准形态
+/// <c>{ "Path": "…" }</c>，也接受简写 <c>"Ffmpeg": "…"</c>），或环境变量
 /// <c>YUANDL_FFMPEG</c>。两者任一命中且文件存在即为最高优先级，方便用户把 62MB 的
 /// ffmpeg 放任意位置。
 /// </para>
@@ -30,8 +31,9 @@ internal static class FFmpegLocator
             return Path.GetFullPath(fromEnv!);
         }
 
-        // 2) appsettings.json 的 Ffmpeg:Path
-        string? fromConfig = Config.AppSettingsFile.ReadString("Ffmpeg", "Path");
+        // 2) appsettings.json 的 Ffmpeg 段 —— `{ "Path": "…" }` 与直接写字符串两种都认
+        //    （手写配置时"路径就是一个字符串"是最自然的写法，见 AppSettingsFile.ReadPathValue）
+        string? fromConfig = Config.AppSettingsFile.ReadPathValue("Ffmpeg");
         if (IsUsable(fromConfig))
         {
             return Path.GetFullPath(fromConfig!);

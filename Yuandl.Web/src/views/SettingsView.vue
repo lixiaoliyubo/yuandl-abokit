@@ -3,19 +3,53 @@
  * 应用设置 —— 新增页（旧工程没有对应页面）。
  * ----------------------------------------------------------------------------
  * ## 配置的唯一落点与唯一读写通道
- *   - 落点：与 exe 同目录的 `appsettings.json`（宿主侧 `Services/Config/AppSettingsStore`）；
+ *   - 落点：**一个** `appsettings.json`（宿主侧 `Services/Config/AppSettingsStore`）；
+ *     实际路径 = `%APPDATA%\Yuandl.DevTools\appsettings.json`（构建产物目录里的那份只是
+ *     首次运行的默认值种子，`Clean/重新生成` 会覆盖它，所以**可写落点必须与构建解耦**）；
+ *     界面右上角显示的路径就是它，旁边有「打开配置文件」。
  *   - 通道：`native.GetAppSettings` / `native.SaveAppSettings`（前端只走这两个）。
  *
  * ## 能力边界（见宿主 `NativeBridge.Settings.cs` / `AppSettingsStore`）
  * | 段 | 读 | 写 |
  * | --- | --- | --- |
  * | `App` / `Features` / `Ffmpeg` / `Adb` / `Music` | ✅ 整树 | ✅ 按键合并 |
- * | `Database` / `AiApiKeys` / `AiProviders` | ⚠️ **仅脱敏/元信息快照** | ✅ 按键合并 |
+ * | `Database` / `AiApiKeys` | ✅ **整树（含明文口令 / 密钥）** | ✅ 按键合并 |
+ * | `AiProviders`（自定义供应商） | 由 `ListAiProviders` 从注册表给 | ✅ 按键合并 |
  *
- * 🔴 密钥"可写不可读"：明文只出现在那一次写请求里，回读永远只有掩码 —— 不进渲染进程。
+ * 🔴 本页是 `appsettings.json` 的**唯一视图**：文件里存的是什么，界面就显示什么 ——
+ * v3 起数据库连接串与 AI Key 也**回显原值**（用户 2026-10-12 定案："所有设置页面中的
+ * 配置都需要从 appsettings.json 读取，包括数据库配置"）。v2 的"掩码 + 只写不读"已撤销：
+ * 本应用是本机桌面程序，宿主与页面同机同用户，配置文件本来就是该用户可读可写的普通文件，
+ * 挡住值只让表单变成半盲的（"连接串看不到、Key 只有掩码"），不增加任何安全性。
  *
- * ## 卡片（可折叠，折叠状态记在 localStorage）
+ * ⚠️ 随之而来的纪律：这些原值**只许出现在 `GetAppSettings` 的返回里** ——
+ * 不许进日志、错误提示或事件回推（数据库那份已有现成的脱敏描述 `AppDatabase.Description`）。
+ *
+ * ⚠️ 保存语义：**与快照差异比对**（没动过的键不提交）。对象段是按键合并，
+ * 所以"没动"就等于"不碰"；清空一个 Key 才是显式删除（写 `null`）。
+ * 这样即使页面某处漏读了值，也不会把文件里的其它键误删。
+ *
+ * ## 工具路径段：两种写法都认（且读写同形）
+ * `Ffmpeg` / `Adb` 是"路径型"段，文件里可能是**标准形态** `{ "Path": "…" }`，
+ * 也可能是手写更顺的**简写** `"Ffmpeg": "…"`（用户 2026-10-12 就是简写）。
+ * 读：两种都取（`readToolPath`）；写：**沿用原来的写法**回写，不擅自把简写改成对象形态。
+ *
+ * 🔴 旧实现只认 `{ Path }`：简写形态下两个输入框恒为空 —— 用户看到的正是
+ * "打开设置页没加载 appsettings.json 里的配置"；更糟的是保存时 `{ ...字符串 }`
+ * 会把该段展开成 `{"0":"D","1":":",…}` 的垃圾对象（整段替换，原文一并丢）。
+ * 宿主侧 `FFmpegLocator` / `AdbSession` 同步改为两种都认（`AppSettingsFile.ReadPathValue`），
+ * 否则界面填好了、功能页依旧找不到 exe。
+ *
+ * 负向测试：`tools/_probe-settings-load.mjs` —— 简写 / 对象 / 清空 / 脏值四组写法矩阵，
+ * 并断言能贯通到 `FFConverterProbe` / `AdbGetSnapshot`。改坏任一分支它必红。
+ *
+ * ## 卡片（可折叠，折叠状态落 `App:SettingsCollapsed`）
  * 通用 → 功能开关 → 工具路径 → AI 模型配置 → 云音乐 → 数据库配置 → 关于。
+ *
+ * 🔴 折叠状态也进 `appsettings.json`（用户 2026-10-12 要求"设置页的所有配置都在
+ * appsettings.json"）：原先记 localStorage，导致本页出现**第三个存储**；
+ * 现在读来自 `GetAppSettings` 的 `App:SettingsCollapsed`，写走
+ * `SaveAppSettings({ App: { SettingsCollapsed } })`（对象段按键合并，只动这一个键）。
  *
  * ## AI 模型配置
  * 供应商清单是**数据**（宿主 `AiProviderRegistry`）：内置 4 家 + 用户自定义项
@@ -42,7 +76,6 @@ import type {
   AiProviderTemplate,
   AppSettingsResult,
   DatabaseTestResult,
-  MaskedSettingSection,
   ToolPathCheckResult,
 } from '@/types/host'
 
@@ -50,54 +83,103 @@ const nativeBridgeAvailable = isDomainAvailable('native')
 const fileBridgeAvailable = isDomainAvailable('file')
 
 /* -------------------------------------------------------------------------- */
-/* 卡片折叠（偏好记 localStorage —— 组件会被路由销毁重建）                        */
+/* 卡片折叠（偏好落 appsettings.json 的 App:SettingsCollapsed —— 组件会被路由销毁重建，
+   所以不能只放在组件里；也**不再**记 localStorage，本页只认 appsettings.json 这一处）      */
 /* -------------------------------------------------------------------------- */
 
-const COLLAPSE_KEY = 'yd-settings-collapsed'
+/** 旧版本用来记折叠状态的 localStorage 键 —— 只用于一次性迁移，读过一次就与它无关了。 */
+const LEGACY_COLLAPSE_KEY = 'yd-settings-collapsed'
 
+/** `App:SettingsCollapsed` 的键 —— 与模板里的卡片一一对应。 */
 type CardKey = 'app' | 'features' | 'tools' | 'ai' | 'cloud' | 'database' | 'about'
 
-function readCollapsed(): Record<CardKey, boolean> {
-  const fallback: Record<CardKey, boolean> = {
-    app: false,
-    features: true,
-    tools: true,
-    ai: false,
-    // 新卡片默认展开，免得用户找不到入口
-    cloud: false,
-    database: true,
-    about: true,
+const CARD_KEYS: readonly CardKey[] = ['app', 'features', 'tools', 'ai', 'cloud', 'database', 'about']
+
+/** 出厂默认：只展开第一张（进页面就有东西看），其余收起；新卡片默认展开，免得用户找不到入口。 */
+const COLLAPSE_DEFAULT: Record<CardKey, boolean> = {
+  app: false,
+  features: true,
+  tools: true,
+  ai: false,
+  cloud: false,
+  database: true,
+  about: true,
+}
+
+/**
+ * 把配置里读到的原始值收成一份合法状态。
+ *
+ * 🔴 必须逐键校验：这一段是**用户手改得动的 JSON**（也可能来自旧版本/别的工具），
+ * 直接 `{...default, ...raw}` 会把 `"tools": "true"`（字符串）这种脏值带进界面。
+ */
+function parseCollapsed(raw: unknown): Record<CardKey, boolean> {
+  const result = { ...COLLAPSE_DEFAULT }
+  if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) {
+    return result
+  }
+
+  const source = raw as Record<string, unknown>
+  for (const key of CARD_KEYS) {
+    if (typeof source[key] === 'boolean') {
+      result[key] = source[key]
+    }
+  }
+  return result
+}
+
+const collapsed = ref<Record<CardKey, boolean>>({ ...COLLAPSE_DEFAULT })
+
+/**
+ * 把当前折叠状态写回 `appsettings.json`。
+ *
+ * 🔴 只提交 `SettingsCollapsed` 一个键：`App` 段是**按键合并**（见 `AppSettingsStore.Merge`），
+ * 所以这一个键的补丁不会碰同段的 `Theme` / `restoreLastRoute` 等。
+ * 失败只提示不阻断 —— 折叠状态记不住不影响用户改配置。
+ */
+async function persistCollapsed(): Promise<void> {
+  if (!nativeBridgeAvailable) {
+    return
   }
 
   try {
-    const raw = localStorage.getItem(COLLAPSE_KEY)
-    if (!raw) return fallback
-    return { ...fallback, ...(JSON.parse(raw) as Record<CardKey, boolean>) }
-  } catch {
-    return fallback
+    await hostApi.native.saveAppSettings({ App: { SettingsCollapsed: { ...collapsed.value } } })
+  } catch (cause: unknown) {
+    ElMessage.error(`保存卡片折叠状态失败：${messageOf(cause)}`)
   }
 }
 
-const collapsed = ref<Record<CardKey, boolean>>(readCollapsed())
-
 function toggleCard(key: CardKey): void {
   collapsed.value[key] = !collapsed.value[key]
-  try {
-    localStorage.setItem(COLLAPSE_KEY, JSON.stringify(collapsed.value))
-  } catch {
-    /* 存不了就算了，只是折叠状态记不住 */
-  }
+  void persistCollapsed()
 }
 
 /** 全部展开 / 全部收起。 */
 function toggleAll(expand: boolean): void {
-  for (const key of Object.keys(collapsed.value) as CardKey[]) {
+  for (const key of CARD_KEYS) {
     collapsed.value[key] = !expand
   }
+  void persistCollapsed()
+}
+
+/** 旧版本的 localStorage 折叠状态（一次性迁移用；读不到就返回 null）。 */
+function readLegacyCollapsed(): Record<CardKey, boolean> | null {
   try {
-    localStorage.setItem(COLLAPSE_KEY, JSON.stringify(collapsed.value))
+    const raw = localStorage.getItem(LEGACY_COLLAPSE_KEY)
+    if (!raw) {
+      return null
+    }
+    return parseCollapsed(JSON.parse(raw))
   } catch {
-    /* 同上 */
+    return null
+  }
+}
+
+/** 迁移完就清掉旧键：否则用户日后手工删掉配置里的 SettingsCollapsed，会被这份陈旧值复活。 */
+function clearLegacyCollapsed(): void {
+  try {
+    localStorage.removeItem(LEGACY_COLLAPSE_KEY)
+  } catch {
+    /* localStorage 不可用（沙箱/隐私模式）—— 本来也没有旧值可迁 */
   }
 }
 
@@ -121,8 +203,88 @@ const newFeatureKey = ref('')
 
 /* ---- 工具路径 ---- */
 
+/** 工具路径段的写法：标准对象形态 `{ Path }`，或手写常用的一行字符串。 */
+type ToolPathShape = 'object' | 'flat'
+
 const toolPaths = ref({ ffmpeg: '', adb: '' })
 const toolChecks = ref<Record<string, ToolPathCheckResult | null>>({ ffmpeg: null, adb: null })
+
+/**
+ * 工具类型 → 配置段名。
+ *
+ * 🔴 名字两边不同：段名是 `Ffmpeg` / `Adb`（配置文件里的键），而值 / 校验用的是
+ * 小写 kind（`CheckToolPath` 的入参）。混用是踩过的坑 —— 拿 `Ffmpeg` 去索引
+ * 以小写为键的形状表会取到 `undefined`，于是"简写形态"判定永远不成立。
+ */
+const TOOL_SECTIONS = { ffmpeg: 'Ffmpeg', adb: 'Adb' } as const
+
+/** 两个工具段各自在文件里的写法 —— 保存时按它回写，免得把用户的简写改成对象形态。 */
+const toolShapes = ref<Record<'ffmpeg' | 'adb', ToolPathShape>>({ ffmpeg: 'object', adb: 'object' })
+
+/**
+ * 从配置里取出一个工具路径段的**值与写法**。
+ *
+ * 🔴 两种写法都要认：这是用户手改的 JSON，"路径就是个字符串"的直觉写法必然出现。
+ * 只认 `{ Path }` 会让输入框恒为空（"设置页没加载配置"的假象）。
+ */
+function readToolPath(raw: unknown): { value: string; shape: ToolPathShape } {
+  if (typeof raw === 'string') {
+    return { value: raw, shape: 'flat' }
+  }
+  if (raw != null && typeof raw === 'object' && !Array.isArray(raw)) {
+    const path = (raw as Record<string, unknown>).Path
+    return { value: typeof path === 'string' ? path : '', shape: 'object' }
+  }
+  return { value: '', shape: 'object' }
+}
+
+/**
+ * 取某个段**现有的对象内容**（非对象 —— 字符串/数组/数字/缺失 —— 一律回空对象）。
+ *
+ * 🔴 不能直接 `{ ...sections[name] }`：段值是字符串时展开会得到
+ * `{"0":"D","1":":",…}` 这种把路径拆成字符的垃圾对象，而合并是"整段替换"，原文一并丢。
+ */
+function sectionObject(name: string): Record<string, unknown> {
+  const raw = (settings.value?.sections as Record<string, unknown> | undefined)?.[name]
+  return raw != null && typeof raw === 'object' && !Array.isArray(raw)
+    ? { ...(raw as Record<string, unknown>) }
+    : {}
+}
+
+/** 该段当前是否为**对象形态**（`{ Path: … }`）—— 决定保存时是"合并写回"还是"整值写回"。 */
+function isSectionObject(name: string): boolean {
+  const raw = (settings.value?.sections as Record<string, unknown> | undefined)?.[name]
+  return raw != null && typeof raw === 'object' && !Array.isArray(raw)
+}
+
+/**
+ * 取某个段里**某个字符串键的原值**（段/键缺失、值不是字符串 → 空串）。
+ *
+ * 全页共用的回读入口（工具路径之外，AI Key、数据库连接串也走它）—— 让"文件里是什么就显示
+ * 什么"只有一处实现；同时统一挡住脏值（数字/数组/对象）不至于把非字符串塞进输入框。
+ */
+function sectionString(name: string, key: string): string {
+  const value = sectionObject(name)[key]
+  return typeof value === 'string' ? value : ''
+}
+
+/**
+ * 组装工具路径段的保存补丁 —— **沿用文件里的写法**。
+ *
+ * · 对象形态：`{ ...原有键, Path }` 合并写回，清空写 `Path: null`（同段的其它键留着）；
+ * · 其余（简写字符串 / 段缺失 / 脏值）：整值写回 —— 有值写字符串、清空写 `null`（= 删段）。
+ *   脏值也走这一支：数字 / 数组被一个正常路径覆盖掉，而不是被展开成垃圾对象。
+ */
+function buildToolPathPatch(kind: 'ffmpeg' | 'adb', path: string): unknown {
+  const section = TOOL_SECTIONS[kind]
+  const trimmed = path.trim() || null
+
+  if (toolShapes.value[kind] === 'flat' || !isSectionObject(section)) {
+    return trimmed
+  }
+
+  return { ...sectionObject(section), Path: trimmed }
+}
 
 /* ---- AI 供应商 ---- */
 
@@ -197,7 +359,6 @@ const about = ref<AboutInfo | null>(null)
 /* 派生                                                                         */
 /* -------------------------------------------------------------------------- */
 
-const sensitiveSections = computed<MaskedSettingSection[]>(() => settings.value?.sensitive ?? [])
 const database = computed(() => settings.value?.database ?? null)
 const configPath = computed(() => settings.value?.path ?? '')
 
@@ -206,13 +367,6 @@ const dbProviderLabel = computed(() => {
   if (!db) return '—'
   return db.configured ? db.provider : '未配置'
 })
-
-/** 供应商键 → 已配置 Key 的掩码。 */
-function maskedKeyOf(name: string): string {
-  const section = sensitiveSections.value.find((s) => s.name === 'AiApiKeys')
-  const entry = section?.entries.find((e) => e.key === name)
-  return entry?.configured ? (entry.masked || '（已配置）') : ''
-}
 
 /** 内置供应商（不可删除）。 */
 const builtInProviders = computed(() => providers.value.filter((p) => p.builtIn))
@@ -247,12 +401,13 @@ async function loadSettings(): Promise<void> {
     if (providerResult) providers.value = providerResult.providers
     if (templateResult) templates.value = templateResult.templates
 
-    // 供应商表单：回填模型名/基地址，Key 永远留空（只写不读）
+    // 供应商表单：模型名/基地址来自注册表，**Key 回填 appsettings.json 里的原值**
+    // （v3 起不再只写不读 —— 打开页面就要看到文件里真正存的是什么）
     const forms: typeof providerForms.value = {}
     for (const provider of providers.value) {
       const previous = providerForms.value[provider.name]
       forms[provider.name] = {
-        key: '',
+        key: sectionString('AiApiKeys', provider.name),
         model: previous?.model ?? provider.model ?? '',
         baseUrl: provider.baseUrl,
         testing: false,
@@ -266,23 +421,48 @@ async function loadSettings(): Promise<void> {
     if (typeof app.minimizeToTrayOnClose === 'boolean') appSettings.value.minimizeToTrayOnClose = app.minimizeToTrayOnClose
     if (typeof app.enableDiagnostics === 'boolean') appSettings.value.enableDiagnostics = app.enableDiagnostics
 
+    // 折叠状态：以 appsettings.json 的 App:SettingsCollapsed 为唯一来源。
+    // 🔴 旧版本把折叠状态记在 localStorage，本版起不再使用它 —— 但**必须清理残留**：
+    //    只在"配置里没值"时才迁（否则拿陈旧值覆盖用户当前设置），
+    //    无论迁不迁都要把那个键删掉，不然它会永久躺在盘上当第二份真相（踩过）。
+    const storedCollapsed = app.SettingsCollapsed
+    collapsed.value = parseCollapsed(storedCollapsed)
+
+    const legacy = readLegacyCollapsed()
+    if (legacy !== null) {
+      if (storedCollapsed == null) {
+        collapsed.value = legacy
+        void persistCollapsed()
+      }
+      clearLegacyCollapsed()
+    }
+
     const features = (result.sections.Features ?? {}) as Record<string, unknown>
     featureFlags.value = Object.entries(features)
       .filter(([, value]) => typeof value === 'boolean')
       .map(([key, value]) => ({ key, value: value as boolean }))
 
-    const ffmpeg = (result.sections.Ffmpeg ?? {}) as Record<string, unknown>
-    const adb = (result.sections.Adb ?? {}) as Record<string, unknown>
-    toolPaths.value.ffmpeg = typeof ffmpeg.Path === 'string' ? ffmpeg.Path : ''
-    toolPaths.value.adb = typeof adb.Path === 'string' ? adb.Path : ''
+    const ffmpeg = readToolPath(result.sections.Ffmpeg)
+    const adb = readToolPath(result.sections.Adb)
+    toolPaths.value.ffmpeg = ffmpeg.value
+    toolPaths.value.adb = adb.value
+    toolShapes.value.ffmpeg = ffmpeg.shape
+    toolShapes.value.adb = adb.shape
 
     const music = (result.sections.Music ?? {}) as Record<string, unknown>
     musicForm.value.baseUrl = typeof music.CloudApiBaseUrl === 'string' ? music.CloudApiBaseUrl : ''
 
-    if (database.value?.configured && database.value.provider) {
-      const match = DB_PROVIDERS.find((p) => p.value.toLowerCase() === database.value!.provider.toLowerCase())
+    // 数据库：类型与连接串都以配置段为准（没有 Provider 键时退回宿主推断出的生效类型）。
+    // 🔴 连接串回显**原值**（v3）—— 否则用户面对一个空文本框，根本不知道文件里存着什么。
+    const configuredProvider = sectionString('Database', 'Provider')
+    const effectiveProvider = database.value?.configured ? (database.value.provider ?? '') : ''
+    const providerText = configuredProvider || effectiveProvider
+    if (providerText.length > 0) {
+      const match = DB_PROVIDERS.find((p) => p.value.toLowerCase() === providerText.toLowerCase())
       if (match) dbForm.value.provider = match.value
     }
+    dbForm.value.connectionString = sectionString('Database', 'ConnectionString')
+    dbForm.value.result = null
   } catch (cause: unknown) {
     ElMessage.error(`读取设置失败：${messageOf(cause)}`)
   } finally {
@@ -310,6 +490,11 @@ async function save(): Promise<void> {
       restoreLastRoute: appSettings.value.restoreLastRoute,
       minimizeToTrayOnClose: appSettings.value.minimizeToTrayOnClose,
       enableDiagnostics: appSettings.value.enableDiagnostics,
+      // 🔴 折叠状态必须**以当前界面为准**：`existingApp` 是进页面时那份快照，
+      // 用户先折了一张卡再点保存时，照搬快照会把刚折的卡又弹回去（合并是按键粒度，
+      // 传什么就写什么）。同段其余键照旧沿用快照，别的段不受影响。
+      // 负向测试：删掉这一行 → `tools/_probe-settings-collapse-save.mjs` 必红。
+      SettingsCollapsed: { ...collapsed.value },
     }
 
     const existingFeatures = (settings.value?.sections.Features ?? {}) as Record<string, unknown>
@@ -321,8 +506,9 @@ async function save(): Promise<void> {
 
     const patch: Record<string, unknown> = { App: mergedApp, Features: mergedFeatures }
 
-    patch.Ffmpeg = { ...(settings.value?.sections.Ffmpeg ?? {}), Path: toolPaths.value.ffmpeg.trim() || null }
-    patch.Adb = { ...(settings.value?.sections.Adb ?? {}), Path: toolPaths.value.adb.trim() || null }
+    // 工具路径：按文件里原来的写法回写（简写 → 字符串，对象 → { Path }）
+    patch.Ffmpeg = buildToolPathPatch('ffmpeg', toolPaths.value.ffmpeg)
+    patch.Adb = buildToolPathPatch('adb', toolPaths.value.adb)
 
     // 云音乐：只有一个接口地址，空串写成 null（清空配置）
     patch.Music = {
@@ -330,7 +516,9 @@ async function save(): Promise<void> {
       CloudApiBaseUrl: musicForm.value.baseUrl.trim() || null,
     }
 
-    // AI：Key 只提交填了新值的；模型名写回 AiProviders 段（自定义项）
+    // AI：Key 与模型名都**按差异写回** —— 与快照相同的键不提交（对象段是按键合并，
+    // "没动"就等于"不碰"）；清空输入框才是显式删除（写 null）。这样即使某个供应商没读到
+    // 原值，也不会把文件里的 Key 误清掉。
     const aiKeys: Record<string, unknown> = {}
     const aiProviderPatch: Record<string, unknown> = {}
     let hasAiKey = false
@@ -339,8 +527,9 @@ async function save(): Promise<void> {
       const form = providerForms.value[provider.name]
       if (!form) continue
 
-      if (form.key.trim().length > 0) {
-        aiKeys[provider.name] = form.key.trim()
+      const key = form.key.trim()
+      if (key !== sectionString('AiApiKeys', provider.name)) {
+        aiKeys[provider.name] = key.length > 0 ? key : null
         hasAiKey = true
       }
 
@@ -356,10 +545,11 @@ async function save(): Promise<void> {
     if (hasAiKey) patch.AiApiKeys = aiKeys
     if (Object.keys(aiProviderPatch).length > 0) patch.AiProviders = aiProviderPatch
 
-    const existingDb = (settings.value?.sections.Database ?? {}) as Record<string, unknown>
-    const dbPatch: Record<string, unknown> = { ...existingDb, Provider: dbForm.value.provider }
-    if (dbForm.value.connectionString.trim().length > 0) {
-      dbPatch.ConnectionString = dbForm.value.connectionString.trim()
+    // 数据库：连接串同样按差异写回（清空 = 写 null，即删掉该键 → 宿主视为未配置）
+    const dbPatch: Record<string, unknown> = { ...sectionObject('Database'), Provider: dbForm.value.provider }
+    const connectionString = dbForm.value.connectionString.trim()
+    if (connectionString !== sectionString('Database', 'ConnectionString')) {
+      dbPatch.ConnectionString = connectionString.length > 0 ? connectionString : null
     }
     patch.Database = dbPatch
 
@@ -371,12 +561,7 @@ async function save(): Promise<void> {
 
     ElMessage.success(`设置已保存（${result.applied.join('、')}）`)
 
-    for (const provider of providers.value) {
-      const form = providerForms.value[provider.name]
-      if (form && form.key.trim().length > 0) form.key = ''
-    }
-    dbForm.value.connectionString = ''
-
+    // 保存后重新读盘：界面永远显示"文件里现在是什么"，而不是"我以为写了什么"
     await loadSettings()
   } catch (cause: unknown) {
     ElMessage.error(`保存设置失败：${messageOf(cause)}`)
@@ -780,7 +965,7 @@ function messageOf(cause: unknown): string {
               <ArrowRight />
             </el-icon>
             <span class="settings__card-title">AI 模型配置</span>
-            <el-tag size="small" type="warning" effect="plain">写入后不回读明文</el-tag>
+            <el-tag size="small" type="info" effect="plain">Key 回显自 appsettings.json</el-tag>
             <span v-if="collapsed.ai" class="settings__badge">{{ providers.length }} 个供应商</span>
             <span class="settings__spacer" />
             <el-button size="small" type="primary" text @click.stop="openProviderDialog()">
@@ -795,8 +980,8 @@ function messageOf(cause: unknown): string {
             :closable="false"
             show-icon
             class="settings__notice"
-            title="API Key 只写不读：界面显示的是掩码，输入新值后保存即可覆盖"
-            description="测试连接走模型列表接口（GET {基地址}models）。内置供应商的基地址是代码常量，自定义项可改。"
+            title="API Key 直接读写 appsettings.json：输入框里就是文件里的原值（默认密文显示，点右侧小眼睛可查看）"
+            description="改完点保存即写回；清空输入框再保存 = 删除该 Key。测试连接走模型列表接口（GET {基地址}models）。内置供应商的基地址是代码常量，自定义项可改。"
           />
 
           <!-- 内置供应商 -->
@@ -810,7 +995,7 @@ function messageOf(cause: unknown): string {
                 :type="provider.configured ? 'success' : 'danger'"
                 effect="plain"
               >
-                {{ provider.configured ? maskedKeyOf(provider.name) || '已配置' : '未配置' }}
+                {{ provider.configured ? '已配置' : '未配置' }}
               </el-tag>
             </div>
             <div class="settings__inline">
@@ -818,7 +1003,8 @@ function messageOf(cause: unknown): string {
                 v-model="providerForms[provider.name]!.key"
                 type="password"
                 show-password
-                placeholder="输入新 API Key（留空 = 保持不变）"
+                autocomplete="off"
+                placeholder="留空并保存 = 删除该 Key"
                 clearable
                 class="settings__key-input"
               />
@@ -867,7 +1053,7 @@ function messageOf(cause: unknown): string {
                 :type="item.configured ? 'success' : 'danger'"
                 effect="plain"
               >
-                {{ item.configured ? maskedKeyOf(item.name) || '已配置' : '未配置' }}
+                {{ item.configured ? '已配置' : '未配置' }}
               </el-tag>
               <span class="settings__spacer" />
               <el-button size="small" text type="danger" @click="removeProvider(item)">删除</el-button>
@@ -878,7 +1064,8 @@ function messageOf(cause: unknown): string {
                 v-model="providerForms[item.name]!.key"
                 type="password"
                 show-password
-                placeholder="输入新 API Key（留空 = 保持不变）"
+                autocomplete="off"
+                placeholder="留空并保存 = 删除该 Key"
                 clearable
                 class="settings__key-input"
               />
@@ -992,7 +1179,8 @@ function messageOf(cause: unknown): string {
             :closable="false"
             show-icon
             class="settings__notice"
-            title="连接串只写不读：已保存的串不会回显，测试与保存都需要填写完整串"
+            title="连接串直接读写 appsettings.json 的原值（含明文口令）：不用重新粘贴，改完点保存即写回"
+            description="测试连接用的就是上面这串。清空再保存 = 删掉连接串键（宿主视为未配置）。"
           />
 
           <div class="settings__field-block">

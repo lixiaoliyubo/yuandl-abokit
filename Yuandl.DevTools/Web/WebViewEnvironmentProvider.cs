@@ -27,6 +27,15 @@ internal static class WebViewEnvironmentProvider
     /// </summary>
     private const string DebugPortEnvironmentVariable = "YUANDL_WEBVIEW2_DEBUG_PORT";
 
+    /// <summary>
+    /// 可选：用户数据目录覆盖的环境变量名。
+    /// 默认目录在 <c>%LOCALAPPDATA%\Yuandl.DevTools\WebView2</c>，同一台机器上已被正在运行的主实例
+    /// 占用时，第二个实例（隔离配置的验证实例）建 controller 会抛 <c>0x8007139F</c>（状态不正确）。
+    /// 设置 <c>YUANDL_WEBVIEW2_USER_DATA=&lt;目录&gt;</c> 可让验证实例独立一份，与主实例并行不冲突。
+    /// 不设置则完全走默认目录，不影响发布形态。
+    /// </summary>
+    private const string UserDataFolderEnvironmentVariable = "YUANDL_WEBVIEW2_USER_DATA";
+
     private static readonly Lazy<Task<CoreWebView2Environment>> LazyEnvironment = new(CreateAsync);
 
     /// <summary>已解析的调试端口；<see langword="null"/> 表示不开启。</summary>
@@ -55,11 +64,25 @@ internal static class WebViewEnvironmentProvider
             : fromArguments;
     }
 
-    /// <summary>固定的用户数据目录。</summary>
-    public static string UserDataFolder { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Yuandl.DevTools",
-        "WebView2");
+    /// <summary>
+    /// 用户数据目录：默认 <c>%LOCALAPPDATA%\Yuandl.DevTools\WebView2</c>，
+    /// 可由 <c>YUANDL_WEBVIEW2_USER_DATA</c> 覆盖（仅用于并行跑隔离验证实例）。
+    /// </summary>
+    public static string UserDataFolder { get; } = ResolveUserDataFolder();
+
+    private static string ResolveUserDataFolder()
+    {
+        string? overridden = Environment
+            .GetEnvironmentVariable(UserDataFolderEnvironmentVariable)?
+            .Trim();
+
+        return string.IsNullOrEmpty(overridden)
+            ? Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Yuandl.DevTools",
+                "WebView2")
+            : Path.GetFullPath(overridden);
+    }
 
     /// <summary>
     /// 后台预热：**不等待**，仅触发创建流程。

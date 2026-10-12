@@ -79,6 +79,19 @@ public partial class App : Application
         StartupDiagnostics.Start(
             $"=== Yuandl.DevTools 启动 {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===");
 
+        // 配置落点：可写配置 = `Yuandl.DevTools` 项目根目录下的 appsettings.json
+        // （从 exe 目录向上找带 Yuandl.DevTools.csproj 的目录；两个输出目录因此统一认一份）。
+        // 项目根那份还不存在时（全新克隆），把 exe 目录里随包分发的那份当种子补过去。
+        // 🔴 必须在任何"读配置"之前：数据库连接串、AI 密钥、启动主题都从同一份配置取。
+        if (Services.Config.AppSettingsStore.MigrateSeedIfNeeded())
+        {
+            StartupDiagnostics.Write($"[配置] 已从种子补齐 → {Services.Config.AppSettingsFile.LiveFilePath}");
+        }
+
+        StartupDiagnostics.Write(
+            $"[配置] 生效文件 = {Services.Config.AppSettingsStore.ResolveWritableFilePath()}"
+            + $"（项目根 = {Services.Config.AppSettingsFile.ProjectDirectory ?? "未识别（已发布态）"}）");
+
         // 数据库：把旧版 DI 单例上挂着的 AOP 处理链补回到共享客户端（须在首次取客户端之前设置）。
         // 对当前实体**没有功能影响**（见 AppDatabase.AopConfigurator 注释），保留只为与旧版一致并便于看 SQL。
         AppDatabase.AopConfigurator = AopConfig.SetDbAop;
