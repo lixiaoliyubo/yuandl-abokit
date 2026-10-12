@@ -323,7 +323,7 @@ onBeforeUnmount(() => {
       </div>
     </el-card>
 
-    <el-table :data="results" size="small" border max-height="100%" empty-text="暂无结果，选择位置后开始搜索">
+    <el-table :data="results" size="small" border height="100%" empty-text="暂无结果，选择位置后开始搜索">
       <el-table-column label="类型" width="70">
         <template #default="{ row }">{{ row.isDirectory ? '目录' : '文件' }}</template>
       </el-table-column>
@@ -430,5 +430,11 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 表格占满剩余空间：height=100% 需要确定高度的父级，flex 子项由这里给尺寸 */
+.file-search > .el-table {
+  flex: 1;
+  min-height: 0;
 }
 </style>

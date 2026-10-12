@@ -58,7 +58,7 @@ async function onKill(process: ProcessInfo): Promise<void> {
       </div>
     </el-card>
 
-    <el-table :data="processes" size="small" border max-height="100%">
+    <el-table :data="processes" size="small" border height="100%">
       <el-table-column label="ID" prop="id" width="80" />
       <el-table-column label="名称" prop="name" width="200" show-overflow-tooltip />
       <el-table-column label="内存" width="120">
@@ -91,5 +91,11 @@ async function onKill(process: ProcessInfo): Promise<void> {
 .count {
   color: var(--el-text-color-secondary);
   font-size: 13px;
+}
+
+/* 表格占满剩余空间：height=100% 需要确定高度的父级，flex 子项由这里给尺寸 */
+.process-page > .el-table {
+  flex: 1;
+  min-height: 0;
 }
 </style>

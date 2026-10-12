@@ -533,7 +533,7 @@ onMounted(() => {
         :data="filteredConnections"
         size="small"
         border
-        max-height="100%"
+        height="100%"
         empty-text="暂无连接，点击「添加连接」新建"
         row-key="id"
         @selection-change="onSelectionChange"
@@ -698,5 +698,11 @@ onMounted(() => {
 
 .full {
   width: 100%;
+}
+
+/* 表格占满剩余空间：height=100% 需要确定高度的父级，flex 子项由这里给尺寸 */
+.body > .el-table {
+  flex: 1;
+  min-width: 0;
 }
 </style>

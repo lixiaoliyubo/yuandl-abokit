@@ -267,7 +267,7 @@ function detailRows(d: FileDetails): Array<[string, string]> {
       </div>
     </el-card>
 
-    <el-table :data="items" size="small" border max-height="100%">
+    <el-table :data="items" size="small" border height="100%">
       <el-table-column label="名称" prop="name" width="200" show-overflow-tooltip />
       <el-table-column label="命令" prop="command" show-overflow-tooltip />
       <el-table-column label="范围" width="100">
@@ -377,5 +377,11 @@ function detailRows(d: FileDetails): Array<[string, string]> {
 .detail-value {
   flex: 1;
   word-break: break-all;
+}
+
+/* 表格占满剩余空间：height=100% 需要确定高度的父级，flex 子项由这里给尺寸 */
+.win-startup > .el-table {
+  flex: 1;
+  min-height: 0;
 }
 </style>

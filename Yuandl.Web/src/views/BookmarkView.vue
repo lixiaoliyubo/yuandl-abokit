@@ -401,7 +401,7 @@ onMounted(loadData)
           :data="filteredBookmarks"
           size="small"
           border
-          max-height="100%"
+          height="100%"
           empty-text="暂无书签"
           @row-dblclick="(row: BookmarkItem) => openEditBookmark(row)"
         >
@@ -528,5 +528,11 @@ onMounted(loadData)
 
 .cat-toolbar {
   margin-bottom: 10px;
+}
+
+/* 表格占满剩余空间：height=100% 需要确定高度的父级，flex 子项由这里给尺寸 */
+.right > .el-table {
+  flex: 1;
+  min-height: 0;
 }
 </style>

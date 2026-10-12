@@ -108,7 +108,7 @@ async function openLocation(app: InstalledApp): Promise<void> {
       </div>
     </el-card>
 
-    <el-table v-if="nativeBridgeAvailable" :data="filtered" size="small" border max-height="100%">
+    <el-table v-if="nativeBridgeAvailable" :data="filtered" size="small" border height="100%">
       <el-table-column label="名称" prop="displayName" width="260" show-overflow-tooltip />
       <el-table-column label="版本" prop="displayVersion" width="120" show-overflow-tooltip />
       <el-table-column label="发布者" prop="publisher" width="180" show-overflow-tooltip />
@@ -151,5 +151,11 @@ async function openLocation(app: InstalledApp): Promise<void> {
 .count {
   color: var(--el-text-color-secondary);
   font-size: 13px;
+}
+
+/* 表格占满剩余空间：height=100% 需要确定高度的父级，flex 子项由这里给尺寸 */
+.soft-manage > .el-table {
+  flex: 1;
+  min-height: 0;
 }
 </style>
