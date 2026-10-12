@@ -57,6 +57,8 @@ public static class NavItems
             new NavItem("XML 格式化", "/dataformat/xml", "\uE8A5"),
             new NavItem("SQL 格式化", "/dataformat/sql", "\uE7C3"),
             new NavItem("CSS 格式化", "/dataformat/css", "\uE790"),
+            // E70B = Edit（铅笔）：Markdown 编辑语义；码位经 cmap 核实存在（非豆腐块）
+            new NavItem("Markdown 编辑器", "/dataformat/markdown", "\uE70B"),
         ]),
         new NavGroup("转换", "\uE8AB",
         [

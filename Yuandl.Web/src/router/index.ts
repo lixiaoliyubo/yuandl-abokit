@@ -404,6 +404,14 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'CSS 格式化', icon: 'Brush' },
   },
   {
+    // Markdown 编辑器（新增，非迁移页）：Vditor 三种模式 + 完整工具栏，
+    // 图片走 file 桥落本地目录，纯前端能力（不触系统边界）
+    path: '/dataformat/markdown',
+    name: 'dataformat-markdown',
+    component: () => import('@/views/MarkdownEditorView.vue'),
+    meta: { title: 'Markdown 编辑器', icon: 'Document' },
+  },
+  {
     // 迁移自旧工程 Views/Pages/Mediaing/GifGatherPage（§6.55）
     // 屏幕捕获 / 选区覆盖层 / GIF LZW 编码全在宿主（Services/Gif），前端只做配置与成品预览
     path: '/mediaing/gif',
