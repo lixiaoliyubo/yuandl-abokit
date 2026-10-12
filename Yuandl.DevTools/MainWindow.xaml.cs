@@ -217,6 +217,18 @@ public partial class MainWindow : Window, IShellWindowActions
     private bool _shellThemeIsDark = true;
 
     /// <summary>
+    /// 主题名 → 是否暗色系。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 必须是一张**显式白名单**，不能用"主题名是不是 light"反推 ——
+    /// 「金秋龙狮」（<c>jinqiu</c>）是浅色系，反推法会把它判成暗色，
+    /// 于是原生标题栏与 DWM 边框线走暗色分支，与浅蓝底之间出现一条可见的缝。
+    /// 名单与前端 <c>stores/theme.ts</c> 的 <c>DARK_FAMILY</c> 逐字对应（前端是唯一权威）。
+    /// </remarks>
+    private static bool IsDarkShellTheme(string theme) =>
+        theme.Trim().ToLowerInvariant() is "dark" or "custom";
+
+    /// <summary>
     /// 句柄创建完成、自绘框架已就绪后套用窗体外观（圆角 + 投影）。
     /// </summary>
     /// <remarks>
@@ -518,7 +530,7 @@ public partial class MainWindow : Window, IShellWindowActions
             WebView.DefaultBackgroundColor = ResolveWebViewBackground(theme);
 
             // DWM 画的边框线（1px 框架）要跟着主题明暗，否则暗色窗体边缘会挂一圈浅色描边
-            _shellThemeIsDark = !string.Equals(theme.Trim(), "light", StringComparison.OrdinalIgnoreCase);
+            _shellThemeIsDark = IsDarkShellTheme(theme);
             ApplyWindowEffects();
 
             StartupDiagnostics.Write(
@@ -533,12 +545,14 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 刻意不读资源字典：那里面存的是 <c>ShellBackgroundBrush</c>（页面底），
     /// 而 WebView2 首帧要匹配的是**内容区**底色（<c>--el-bg-color</c>），两者在暗色下不同值
     /// （#0A0B0C vs #141517）。写死在这里是为了让这份映射一眼可核。
+    /// 🔴 新增主题时这里必须补一行 —— 漏了会表现为"启动瞬间闪一下旧主题的底色"。
     /// </remarks>
     private static System.Drawing.Color ResolveWebViewBackground(string theme) =>
         theme.Trim().ToLowerInvariant() switch
         {
             "light" => System.Drawing.Color.FromArgb(0xFF, 0xFF, 0xFF),
             "custom" => System.Drawing.Color.FromArgb(0x1A, 0x20, 0x25),
+            "jinqiu" => System.Drawing.Color.FromArgb(0xFF, 0xFF, 0xFF),
             _ => System.Drawing.Color.FromArgb(0x14, 0x15, 0x17),
         };
 

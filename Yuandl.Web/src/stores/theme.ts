@@ -11,27 +11,33 @@ import { HostMessageNames } from '@/api/messages'
  *
  * 🔴 本模块与 `index.html` 的内联脚本共享同一套约定：
  *   - localStorage 键名 `yd-theme`；
- *   - 合法值 `light | dark | custom | auto`；
+ *   - 合法值 `light | dark | custom | jinqiu | auto`；
  *   - `<html>` 上的 `data-yd-theme` = 具体主题，`dark` 类 = 是否为暗色系。
  *   改任何一处必须同步改另一处（内联脚本无法 import 本模块 —— 它要在打包产物之前执行）。
+ *   🔴 新主题的完整接入点清单见 `styles/_themes.scss` 文件头注释。
  */
 
 /**
  * 主题名。
- * - `light` / `dark` / `custom`：用户显式选择
+ * - `light` / `dark` / `custom` / `jinqiu`：用户显式选择
  * - `auto`：跟随系统 `prefers-color-scheme`（默认不启用，仅作可选项）
  */
-export type ThemeName = 'light' | 'dark' | 'custom' | 'auto'
+export type ThemeName = 'light' | 'dark' | 'custom' | 'jinqiu' | 'auto'
 
 /** 解析 `auto` 后真正生效的主题（`auto` 不会出现在 `<html>` 属性上） */
-export type ResolvedTheme = 'light' | 'dark' | 'custom'
+export type ResolvedTheme = 'light' | 'dark' | 'custom' | 'jinqiu'
 
-/** 暗色系家族：登记在这里的主题会在 `<html>` 上挂 `dark` 类（复用 EP 暗色分支） */
+/**
+ * 暗色系家族：登记在这里的主题会在 `<html>` 上挂 `dark` 类（复用 EP 暗色分支）。
+ *
+ * 🔴 `jinqiu`（激战金秋·龙狮城）**刻意不在**这张表里 —— 它是浅色系主题，
+ *    挂了 `dark` 类会让 EP 的浮层/遮罩走暗色分支，与浅蓝底撞成"白边裂开"。
+ */
 export const DARK_FAMILY: readonly ResolvedTheme[] = ['dark', 'custom']
 
 const STORAGE_KEY = 'yd-theme'
 const DEFAULT_THEME: ThemeName = 'dark'
-const VALID_THEMES: readonly ThemeName[] = ['light', 'dark', 'custom', 'auto']
+const VALID_THEMES: readonly ThemeName[] = ['light', 'dark', 'custom', 'jinqiu', 'auto']
 
 /**
  * 读取持久化主题。
@@ -138,9 +144,14 @@ export const useThemeStore = defineStore('theme', () => {
     reportThemeToHost(resolveTheme(theme.value))
   }
 
-  /** 三主题循环（供单按钮快捷切换用） */
+  /**
+   * 主题循环（供单按钮快捷切换用）。
+   *
+   * 🔴 顺序 = 浅 → 深 → 青灰 → 金秋：前两个是"明暗"主序，后两个是"配色变体"，
+   *    按此序按压手感是"先翻明暗、再换色调"。
+   */
   function cycle(): void {
-    const order: ThemeName[] = ['light', 'dark', 'custom']
+    const order: ThemeName[] = ['light', 'dark', 'custom', 'jinqiu']
     const idx = order.indexOf(theme.value)
     setTheme(order[(idx + 1) % order.length] ?? DEFAULT_THEME)
   }

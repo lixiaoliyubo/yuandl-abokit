@@ -14,14 +14,16 @@
         因此第一次样式计算看到的就是目标主题。
 
       🔴 本脚本无法 import 任何模块（要在打包产物之前跑），故与 src/stores/theme.ts
-         **手工保持同步**：键名 yd-theme、合法值 light|dark|custom|auto、
+         **手工保持同步**：键名 yd-theme、合法值 light|dark|custom|jinqiu|auto、
          data-yd-theme = 具体主题、dark 类 = 是否为暗色系。改一处必须改两处。
     -->
     <script>
       ;(function () {
         var STORAGE_KEY = 'yd-theme'
         var DEFAULT_THEME = 'dark'
-        var VALID = ['light', 'dark', 'custom', 'auto']
+        var VALID = ['light', 'dark', 'custom', 'jinqiu', 'auto']
+        // jinqiu（激战金秋·龙狮城）是浅色系，刻意不入暗色家族 —— 与 stores/theme.ts 的
+        // DARK_FAMILY 逐字对应，两边不一致会导致首屏那一帧的浮层配色错位。
         var DARK_FAMILY = ['dark', 'custom']
         var theme = DEFAULT_THEME
         try {

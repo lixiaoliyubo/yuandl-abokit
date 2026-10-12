@@ -6,6 +6,16 @@
 //   html.dark                          → Dark（同时挂 dark 类，复用 EP 暗色分支）
 //   html[data-yd-theme='custom']       → Custom（暗色系，也挂 dark 类；本段在 html.dark 之后，
 //                                         因其特异性相当、靠源顺序覆盖）
+//   html[data-yd-theme='jinqiu']       → Jinqiu（浅色系，不挂 dark 类；靠属性选择器
+//                                         (0,1,1) 高于 :root (0,1,0) 覆盖 Light）
+//
+// 🔴 新增主题时必须同步的五处（漏一处就表现为"前后端配色错位"）：
+//   ① 本文件一个 `html[data-yd-theme='<名>']` 段
+//   ② stores/theme.ts 的 ThemeName / ResolvedTheme / VALID_THEMES / DARK_FAMILY / cycle
+//   ③ index.html 内联脚本的 VALID（防首屏 FOUC，它无法 import）
+//   ④ App.vue 的 GLYPHS / THEME_META / THEME_OPTIONS（切换器文案与字形）
+//   ⑤ 宿主 Services/ShellThemePalette.cs + MainWindow.ResolveWebViewBackground
+//      （原生标题栏/骨架屏与 WebView2 首帧底色）
 //
 // 🔴 引入顺序（不可变，见 main.ts）：
 //   1. element-plus/dist/index.css          （EP 基础）
@@ -583,4 +593,156 @@ html[data-yd-theme='custom'] {
   --el-color-danger-light-8: rgb(255 138 122 / 16%);
   --el-color-info-light-9: rgb(140 154 163 / 14%);
   --el-color-info-light-8: rgb(140 154 163 / 18%);
+}
+
+// ===========================================================================
+// Jinqiu —— html[data-yd-theme='jinqiu']（激战金秋·龙狮城 / Autumn Gold）
+// ===========================================================================
+// 风格来源：WorkBuddy 皮肤《激战金秋·龙狮城 v10》（skin.v2.css）。
+// 该皮肤的取色锚点（其文件头自述，取自设计侧海报量化）：
+//   品牌主色   #3966AC（效果图发送按钮实测）  深色档 #2C4F87
+//   页面底     #F5F9FF    内容面 #FFFFFF    二级底 #E6EFFF
+//   主导航侧栏 #ECF3FF（效果图侧栏 83% 主色）
+//   导航 hover/selected #DFEAFD / #D9E8FF      row-selected #B7CFF0
+//   秋金强调   #E6C029 系（海报龙身/银杏量化）  金色文字档 #7A6604
+//   描边       #DCE8FF / #C9DCF7
+//   墨色       #001F4F（文本用 90% / 70% 两档透明度）
+//
+// 🔴 这是**浅色系**主题：不挂 dark 类 → EP 走浅色分支（判据见 stores/theme.ts 的 DARK_FAMILY）。
+//
+// 🔴 为什么本段只覆盖"与 Light 不同"的部分：`:root`（Light）已经把全部变量定义完了，
+//    未覆盖的项自然继承 Light。method / proto / code / term 这些**功能识别色**有意
+//    沿用 Light —— 它们已经过对比度复算（02-体验规范 §F1–F8），为了"看起来换了皮"
+//    而重推一套只会引入回归，得不偿失。
+//
+// 🔴 色阶生成口径与另三套主题一致（改色时照此重算，别手填）：
+//    light-3/5/7/8/9 = 基色向白各混 30/50/70/80/90%；dark-2 = 基色 ×0.8。
+//    本主题各基色的实测对比度（基色在白底 / 在自身 light-9 底）：
+//      primary #3966AC 5.72 / 5.00   success #2E7D52 5.03 / 4.42
+//      warning #9A7B06 4.03 / 3.56   danger  #D93A33 4.56 / 3.95
+//      info    #5E6A75 5.53 / 4.85
+//    均不低于 Light 段的同项（Light warning 3.78 / 3.39），不存在新增回归。
+html[data-yd-theme='jinqiu'] {
+  // 侧边菜单底：直接取皮肤的 --cb-sidebar-bg（浅蓝面板，与白色内容区形成主色倾向）
+  --yd-aside-bg: #ecf3ff;
+  // 分组标题行：在侧栏底上再压深一档，维持"容器深 / 子项浅"的两层结构
+  //（皮肤同族档位 #DFEAFD 留给 hover，故此处取 #E1EBFB 与之拉开）
+  --yd-menu-group-bg: #e1ebfb;
+  --yd-menu-item-bg: transparent;
+
+  // ————————————— 一级色（基色取自皮肤 / 皮肤头部注释）—————————————
+  --el-color-primary: #3966ac;
+  --el-color-primary-light-3: #7494c5;
+  --el-color-primary-light-5: #9cb3d6;
+  --el-color-primary-light-7: #c4d1e6;
+  --el-color-primary-light-8: #d7e0ee;
+  --el-color-primary-light-9: #ebf0f7;
+  --el-color-primary-dark-2: #2e528a;
+
+  --el-color-success: #2e7d52;
+  --el-color-success-light-3: #6da486;
+  --el-color-success-light-5: #97bea9;
+  --el-color-success-light-7: #c0d8cb;
+  --el-color-success-light-8: #d5e5dc;
+  --el-color-success-light-9: #eaf2ee;
+  --el-color-success-dark-2: #256442;
+
+  // 秋金：基色取皮肤的 --wb-badge-gold-fg #7A6604（金色文字档）——
+  // 皮肤原生的 #B8960F 在白底只有 2.83:1，做正文色不达标；
+  // #7A6604（皮肤自己的"金字"）白底 5.63:1，且浅底直接用皮肤的 --wb-alert-warning-bg。
+  --el-color-warning: #9a7b06;
+  --el-color-warning-light-3: #b8a351;
+  --el-color-warning-light-5: #cdbd83;
+  --el-color-warning-light-7: #e1d7b4;
+  --el-color-warning-light-8: #f7e9b4;
+  --el-color-warning-light-9: #fbf1c9;
+  --el-color-warning-dark-2: #7b6205;
+
+  --el-color-danger: #d93a33;
+  --el-color-danger-light-3: #e47570;
+  --el-color-danger-light-5: #ec9d99;
+  --el-color-danger-light-7: #f4c4c2;
+  --el-color-danger-light-8: #f7d8d6;
+  --el-color-danger-light-9: #fbebeb;
+  --el-color-danger-dark-2: #ae2e29;
+
+  // info 用中性石板灰而非皮肤里的 #2E6FC0：后者与 primary 同为蓝，
+  // 标签并列时会分不清"信息"与"主色"。沿用 02-体验规范 §F4 的修正值。
+  --el-color-info: #5e6a75;
+  --el-color-info-light-3: #8e979e;
+  --el-color-info-light-5: #afb5ba;
+  --el-color-info-light-7: #cfd2d6;
+  --el-color-info-light-8: #dfe1e3;
+  --el-color-info-light-9: #eff0f1;
+  --el-color-info-dark-2: #4b555e;
+
+  // ————————————— 面 / 底（皮肤：页 #F5F9FF、面 #FFFFFF、二级 #E6EFFF）—————————————
+  --el-bg-color-page: #f5f9ff;
+  --el-bg-color: #ffffff;
+  --el-bg-color-overlay: #ffffff;
+  --el-fill-color-light: #f5f9ff;
+  --el-fill-color: #e6efff;
+  // 🔴 fill-color-lighter 同时是**表格斑马纹**的底色（见 _base.scss）：
+  //    它必须比卡片面 #FFFFFF 略深才看得见，但不能深到像选中行。
+  //    皮肤里的 --cb-sidebar-secondary #F4F8FF 正合此位。
+  --el-fill-color-lighter: #f4f8ff;
+  --el-fill-color-dark: #d6e4fc; // 皮肤的 --wb-bg-hover
+  --el-mask-color: rgb(245 249 255 / 72%);
+
+  // ————————————— 描边 / 分隔（皮肤 #DCE8FF / #C9DCF7）—————————————
+  --el-border-color: #dce8ff;
+  --el-border-color-light: #e3edff;
+  // 🔴 lighter 要能与侧栏底 #ECF3FF 分得开，否则侧栏右侧描边等于没有
+  --el-border-color-lighter: #e7f0ff;
+  --el-border-color-extra-light: #f1f6ff;
+  --el-border-color-dark: #c9dcf7;
+  --el-border-color-darker: #aec7ea;
+
+  // ————————————— 文本（皮肤用 #001F4F 的 90% / 70% 两档，此处给不透明等价值）—————————————
+  // 等价值算法：α·#001F4F + (1-α)·#FFFFFF
+  --el-text-color-primary: #0f2a52; // 比皮肤的 90% 档再深一点，正文密度更好
+  --el-text-color-regular: #33507c;
+  --el-text-color-secondary: #5b7396; // ≈ #001F4F 的 70% 档，白底 4.84:1
+  --el-text-color-placeholder: #93a6c4;
+  --el-text-color-disabled: #b9c7dc;
+  --el-text-color-inverted: #ffffff;
+
+  // ————————————— 语义层 —————————————
+  --yd-surface: var(--el-bg-color-overlay);
+  --yd-surface-border: var(--el-border-color-lighter);
+  // 内陷区用"墨色叠加"而非纯黑：在蓝调底上纯黑会发灰脏，皮肤同族用 #001F4F
+  --yd-surface-sunken: rgb(0 31 79 / 6%);
+  --yd-line: #e7f0ff;
+
+  --yd-text-primary: #0f2a52;
+  --yd-text-regular: #33507c;
+  --yd-text-secondary: #5b7396;
+  --yd-text-placeholder: #93a6c4;
+  --yd-text-disabled: #b9c7dc;
+  --yd-text-inverted: #ffffff;
+
+  --yd-status-ok: #2e7d52;
+  --yd-status-warn: #b8960f; // 状态点要亮一档，用皮肤原生的金色
+  --yd-status-error: #d93a33;
+  --yd-status-idle: #7c8da6;
+  --yd-status-ok-bg: rgb(46 125 82 / 14%);
+
+  // 正则/搜索命中高亮：主题里唯一让"秋金"露脸的非告警位置。
+  // 底色取金色浅档、字用深金墨（实测 10.4:1）
+  --yd-mark-bg: #fbe38a;
+  --yd-mark-fg: #3b2e00;
+
+  --yd-bg-iframe: #ffffff;
+
+  --yd-scroll-thumb: rgb(0 31 79 / 18%);
+  --yd-scroll-thumb-hover: rgb(0 31 79 / 30%);
+
+  // 阴影：几何沿用 Light（同一套"可见投影"规格），只把墨色换成皮肤墨色 #001F4F，
+  // 使投影带一点蓝调而不是中性灰
+  --yd-shadow-0: none;
+  --yd-shadow-1: 0 1px 2px rgb(0 31 79 / 6%), 0 1px 3px rgb(0 31 79 / 8%);
+  --yd-shadow-2: 0 2px 6px rgb(0 31 79 / 8%), 0 4px 12px rgb(0 31 79 / 8%);
+  --yd-shadow-3: 0 8px 24px rgb(0 31 79 / 12%), 0 2px 8px rgb(0 31 79 / 8%);
+
+  --yd-focus-ring: 2px solid var(--el-color-primary);
 }

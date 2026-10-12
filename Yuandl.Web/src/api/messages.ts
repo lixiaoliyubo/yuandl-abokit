@@ -216,7 +216,7 @@ export interface DropPathsRequestPayload {
 /** `theme.changed` 的负载 */
 export interface ThemeChangedPayload {
   /** 生效主题名（`auto` 已被解析掉，不会出现在这里） */
-  theme: 'light' | 'dark' | 'custom'
+  theme: 'light' | 'dark' | 'custom' | 'jinqiu'
 }
 
 /** `drop.paths` 的负载 */

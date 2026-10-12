@@ -286,6 +286,7 @@ const GLYPHS = {
   light: '\uE706', // Brightness（太阳）
   dark: '\uE708', // QuietHours（月亮）
   custom: '\uE790', // Color（调色盘）
+  jinqiu: '\uE735', // FavoriteStarFill（星标 —— 装饰型主题，取"特别的一套皮"之意）
 } as const
 
 /** 当前生效主题的展示名与字形 */
@@ -293,15 +294,17 @@ const THEME_META: Record<string, { label: string; glyph: string }> = {
   light: { label: '浅色', glyph: GLYPHS.light },
   dark: { label: '深色', glyph: GLYPHS.dark },
   custom: { label: '青灰夜景', glyph: GLYPHS.custom },
+  jinqiu: { label: '金秋龙狮', glyph: GLYPHS.jinqiu },
 }
 
 const currentThemeMeta = computed(() => THEME_META[theme.resolved] ?? THEME_META.dark)
 
-/** 下拉菜单项（三项，与设计文档的三主题定义一致） */
+/** 下拉菜单项（四项：两套明暗基线 + 两套配色变体） */
 const THEME_OPTIONS: { value: ThemeName; label: string; hint: string }[] = [
   { value: 'light', label: '浅色', hint: '明亮环境' },
   { value: 'dark', label: '深色', hint: '默认，与原工具箱一致' },
   { value: 'custom', label: '青灰夜景', hint: '偏青暗色' },
+  { value: 'jinqiu', label: '金秋龙狮', hint: '靛青主色 + 秋金点缀' },
 ]
 
 function onThemeCommand(value: string): void {
