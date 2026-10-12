@@ -2,7 +2,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Edit, FolderOpened, InfoFilled, Position, SetUp } from '@element-plus/icons-vue'
+import FileIcon from '@/components/FileIcon.vue'
 import RowActionMenu from '@/components/RowActionMenu.vue'
+import { preloadFileIcons, retryFileIcons } from '@/composables/useFileIcons'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { FileDetails, StartupItem } from '@/types/host'
 
@@ -17,6 +19,11 @@ import type { FileDetails, StartupItem } from '@/types/host'
  * 本轮（#155）补齐旧页缺失的 6 项交互：
  *   浏览选程序、编辑启动项、打开所在注册表、打开所在文件位置、打开文件属性、文件详细信息。
  *   前两项对应旧 `OnBrowseFileButton` / `OnModifyStartupItem`，后四项对应旧右键菜单四连。
+ *
+ * 图标列/详情图标（旧 `WinStartupPage.xaml` 的 `Image Source="{Binding Icon}"`，
+ * 24px 列内 + 50px 详情）：图标像素取**启动程序 exe 的图标** ——
+ * 旧版是 `StartupManager` 里 `_appInfoHelper.GetIcon(item.Path)`，这里同一来源
+ * （宿主随列表返回的 `path`），改走 `native.GetFileIcons` 批量通道（见 `useFileIcons`）。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
@@ -35,6 +42,8 @@ const editing = ref<StartupItem | null>(null)
 const detailsVisible = ref(false)
 const details = ref<FileDetails | null>(null)
 const detailsLoading = ref(false)
+/** 详情对话框对应的启动项（用于显示程序图标与名称） */
+const detailsItem = ref<StartupItem | null>(null)
 
 const dialogTitle = computed(() => (dialogMode.value === 'add' ? '添加启动项' : '修改启动项'))
 
@@ -42,7 +51,11 @@ async function refresh(): Promise<void> {
   if (!nativeBridgeAvailable) return
   loading.value = true
   try {
-    items.value = await hostApi.native.listStartupItems()
+    const list = await hostApi.native.listStartupItems()
+    items.value = list
+    // 图标是列表的装饰信息：放行上轮失败的路径，并主动批量预取（不等模板逐行入队）
+    retryFileIcons()
+    preloadFileIcons(list.map((item) => item.path))
   } catch (cause: unknown) {
     ElMessage.error(`刷新失败：${cause instanceof Error ? cause.message : String(cause)}`)
   } finally {
@@ -201,6 +214,7 @@ async function onShowDetails(item: StartupItem): Promise<void> {
   detailsVisible.value = true
   detailsLoading.value = true
   details.value = null
+  detailsItem.value = item
   try {
     details.value = await hostApi.native.getFileDetails(item.path)
   } catch (cause: unknown) {
@@ -268,8 +282,15 @@ function detailRows(d: FileDetails): Array<[string, string]> {
     </el-card>
 
     <el-table :data="items" size="small" border height="100%">
-      <el-table-column label="名称" prop="name" width="200" show-overflow-tooltip />
-      <el-table-column label="命令" prop="command" show-overflow-tooltip />
+      <!-- 图标列 56px：与进程管理/软件管理同宽（项目内既有先例）。
+           图标来源 = 启动程序 exe 的图标（旧的 Image Source="{Binding Icon}"） -->
+      <el-table-column label="图标" width="56" align="center">
+        <template #default="{ row }">
+          <FileIcon :source="row.path" />
+        </template>
+      </el-table-column>
+      <el-table-column label="名称" prop="name" min-width="180" show-overflow-tooltip />
+      <el-table-column label="命令" prop="command" min-width="280" show-overflow-tooltip />
       <el-table-column label="范围" width="100">
         <template #default="{ row }">{{ row.allUsers ? '所有用户' : '当前用户' }}</template>
       </el-table-column>
@@ -320,6 +341,14 @@ function detailRows(d: FileDetails): Array<[string, string]> {
     </el-dialog>
 
     <el-dialog v-model="detailsVisible" title="启动项详细信息" width="620px">
+      <!-- 程序图标 + 名称（旧版详情区左侧是一张 50×50 的 Icon） -->
+      <div v-if="detailsItem" class="details-head">
+        <FileIcon :source="detailsItem.path" :size="40" />
+        <div class="details-head-text">
+          <div class="details-head-name">{{ detailsItem.name }}</div>
+          <div class="details-head-path">{{ detailsItem.path }}</div>
+        </div>
+      </div>
       <div v-loading="detailsLoading" class="details">
         <template v-if="details">
           <div v-for="[label, value] in detailRows(details)" :key="label" class="detail-row">
@@ -359,6 +388,34 @@ function detailRows(d: FileDetails): Array<[string, string]> {
   flex-direction: column;
   gap: 2px;
   min-height: 120px;
+}
+
+/* 详情头部：程序图标 + 名称/路径（只用极浅底色差区分，与全局区域口径一致） */
+.details-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  background: var(--el-fill-color-lighter);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+}
+
+.details-head-text {
+  min-width: 0;
+}
+
+.details-head-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.details-head-path {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  word-break: break-all;
 }
 
 .detail-row {

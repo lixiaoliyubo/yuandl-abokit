@@ -8,7 +8,9 @@
  *         RevealInExplorer（打开所在文件位置）/ OpenRegistryLocation（打开所在注册表）
  *         ShowFileProperties（打开文件属性）
  *         AddStartupItem / DeleteStartupItem 往返
- *   页面：挂载 / 「编辑」按钮 / 「更多」下拉的四个菜单项 / 添加对话框的「浏览...」按钮。
+ *   页面：挂载 / 行内「操作」下拉（RowActionMenu，含五项能力）/ 添加对话框的「浏览...」按钮 /
+ *         **图标列**（旧 `Image Source="{Binding Icon}"`，来源=启动程序 exe 图标）
+ *         + 详情对话框头部的程序图标。
  *
  * ⚠️ 会写 HKCU 注册表（自增自删一个测试启动项；测试用真实存在的 cmd.exe，
  *    因为宿主按旧实现规则会**过滤掉路径解析不出的条目**）。
@@ -158,23 +160,122 @@ try {
   await ev(`location.hash = '#/management/win-startup'; 'ok'`)
   await reload()
   check('页面挂载', await ev(`!!document.querySelector('.win-startup')`), true)
-  check('表格出现「编辑」按钮', await ev(`[...document.querySelectorAll('.win-startup button')].some((b) => b.innerText.trim() === '编辑')`), true)
-  check('表格出现「更多」按钮', await ev(`[...document.querySelectorAll('.win-startup button')].some((b) => b.innerText.includes('更多'))`), true)
 
-  // 打开「更多」下拉，断言四个菜单项齐全
-  await ev(`[...document.querySelectorAll('.win-startup button')].find((b) => b.innerText.includes('更多'))?.click(); 'ok'`)
-  await new Promise((r) => setTimeout(r, 400))
-  // ⚠️ el-dropdown 的 popper 对**每一行**都常驻 DOM（与 el-select 同款怪癖），
-  // 故取去重后的集合而不是拼接串。
-  const menuItems = await ev(
-    `[...new Set([...document.querySelectorAll('.el-dropdown-menu__item')].map((i) => i.innerText.trim()))].sort().join('|')`,
+  // 🔴 操作列早已按项目 UI 规范改造成 `RowActionMenu`「操作」下拉（行内按钮 > 2 个时收口），
+  //    本段原先还在找行内的「编辑」按钮 —— 那条断言自 74acafb 起就一直失败，
+  //    属**脚本过期**而非页面缺陷，这里按现行规范重写。
+  check(
+    '行内操作列 = 统一「操作」下拉（RowActionMenu）',
+    await ev(`[...document.querySelectorAll('.win-startup tbody button')].some((b) => b.innerText.trim() === '操作')`),
+    true,
   )
-  check('更多菜单包含四项能力', menuItems, ['删除', '打开所在注册表', '打开所在文件位置', '打开文件属性', '文件详细信息'].sort().join('|'))
+  check(
+    '行内不再有独立「编辑」按钮（已收进下拉）',
+    await ev(`[...document.querySelectorAll('.win-startup tbody button')].some((b) => b.innerText.trim() === '编辑')`),
+    false,
+  )
+
+  // 打开「操作」下拉，断言五个菜单项齐全
+  await ev(
+    `[...document.querySelectorAll('.win-startup tbody button')].find((b) => b.innerText.trim() === '操作')?.click(); 'ok'`,
+  )
+  await new Promise((r) => setTimeout(r, 400))
+  // ⚠️ el-dropdown 的 popper 对**每一行**都常驻 DOM（与 el-select 同款怪癖），故取去重集合。
+  // 🔴 判据必须锚在 RowActionMenu 自己的标记（`.row-action__item`）上：
+  //    文档里还有**外壳主题切换**等别的 el-dropdown，按 `.el-dropdown-menu__item` 全文档扫
+  //    会把「浅色明亮环境 / 深色默认…」等主题项一起算进来，判"等于五个"必然失败。
+  const menuItems = await ev(
+    `[...new Set([...document.querySelectorAll('.row-action__item')].map((i) => i.innerText.trim()))].sort().join('|')`,
+  )
+  check(
+    '操作菜单包含五项能力',
+    menuItems,
+    ['删除', '打开所在注册表', '打开所在文件位置', '打开文件属性', '文件详细信息', '编辑'].sort().join('|'),
+  )
+  await ev(`document.body.click(); 'ok'`)
+  await new Promise((r) => setTimeout(r, 300))
 
   // 添加对话框里应有「浏览...」
   await ev(`[...document.querySelectorAll('.win-startup button')].find((b) => b.innerText.trim() === '添加启动项')?.click(); 'ok'`)
   await new Promise((r) => setTimeout(r, 400))
   check('添加对话框有「浏览...」按钮', await ev(`[...document.querySelectorAll('.el-dialog button')].some((b) => b.innerText.trim() === '浏览...')`), true)
+  await ev(`[...document.querySelectorAll('.el-dialog button')].find((b) => b.innerText.trim() === '取消')?.click(); 'ok'`)
+  await new Promise((r) => setTimeout(r, 300))
+
+  /* ------------------------------------------------------------ 图标列 */
+
+  // 图标是异步批量取回的（native.GetFileIcons），等图到达再断言
+  const icons = await (async () => {
+    for (let i = 0; i < 30; i += 1) {
+      const snap = await ev(`(function () {
+        const table = document.querySelector('.win-startup .el-table');
+        if (!table) return { error: 'no-table' };
+        const headers = Array.from(table.querySelectorAll('thead th')).map((th) => th.innerText.trim());
+        const bodyRows = Array.from(table.querySelectorAll('tbody tr'));
+        const first = bodyRows.map((tr) => tr.querySelector('td'));
+        const imgs = Array.from(table.querySelectorAll('td img.file-icon'));
+        return {
+          headers: headers,
+          rows: bodyRows.length,
+          imgCount: imgs.length,
+          phCount: first.filter((td) => td && td.querySelector('.file-icon--empty')).length,
+          decoded: imgs.filter((im) => im.naturalWidth > 0).length,
+          broken: imgs.filter((im) => im.complete && im.naturalWidth === 0).length,
+          // 🔴 指纹用整串 src：PNG 文件头+IHDR 对同尺寸完全相同，取前 N 字符会把
+          //    "每张都不同"判成"全都相同"（图标那次踩过，见 tools/verify-file-icons.mjs）
+          distinct: new Set(imgs.map((im) => im.getAttribute('src') || '')).size,
+          size: imgs[0] ? { w: imgs[0].naturalWidth, h: imgs[0].naturalHeight } : null,
+        };
+      })()`)
+      if (snap && !snap.error && (snap.rows === 0 || snap.imgCount + snap.phCount >= snap.rows)) return snap
+      await new Promise((r) => setTimeout(r, 400))
+    }
+    return null
+  })()
+
+  if (!icons || icons.error) {
+    failures.push(`图标列探针失败：${icons ? icons.error : 'null'}`)
+  } else {
+    check('首列表头 = 图标', icons.headers[0], '图标')
+    check('表头顺序 = 图标/名称/命令/范围/启用/操作', icons.headers.join(','), '图标,名称,命令,范围,启用,操作')
+    // 每行都占住图标格（真图 or 占位块），不留空白导致整行文字左移
+    check('每行都有图标格（img + 占位块 = 行数）', icons.imgCount + icons.phCount, icons.rows)
+    check('图标列渲染出真实 <img>', icons.imgCount > 0, true)
+    check('全部 img 都真的解码出像素（naturalWidth>0）', icons.decoded, icons.imgCount)
+    check('无破图', icons.broken, 0)
+    if (icons.rows > 1) {
+      check('不是"全行同一张图"（至少 2 种 src）', icons.distinct >= 2, true)
+    }
+    check('图标尺寸合理（16–48px）', !!icons.size && icons.size.w >= 16 && icons.size.w <= 48, true)
+  }
+
+  // 详情对话框头部也应有程序图标（旧的详情区左侧是 50×50 的 Icon）
+  await ev(`(function () {
+    const btn = [...document.querySelectorAll('.win-startup tbody button')].find((b) => b.innerText.trim() === '操作');
+    btn?.click();
+    return 'ok';
+  })()`)
+  await new Promise((r) => setTimeout(r, 400))
+  await ev(`(function () {
+    const item = [...document.querySelectorAll('.row-action__item')].find(
+      (i) => i.innerText.trim() === '文件详细信息' && i.offsetParent !== null,
+    );
+    item?.click();
+    return 'ok';
+  })()`)
+  await new Promise((r) => setTimeout(r, 1500))
+  check('详情对话框已打开', await ev(`!!document.querySelector('.details-head')`), true)
+  check(
+    '详情对话框头部有程序图标',
+    await ev(`(function () {
+      const box = document.querySelector('.details-head');
+      if (!box) return false;
+      const img = box.querySelector('img.file-icon');
+      return !!img && img.naturalWidth > 0;
+    })()`),
+    true,
+  )
+  await ev(`[...document.querySelectorAll('.el-dialog button')].find((b) => b.innerText.trim() === '确定')?.click(); 'ok'`)
 } catch (e) {
   failures.push(`验证异常：${e.message}`)
 } finally {
