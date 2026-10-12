@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    系统优化（WinsOptimizer）修复验证器。
+    直接编译宿主工程的两个源文件（WinsOptimizerService / OptimizeSnapshotStore
+    + 注册表包装），对**纯逻辑**部分做断言：
+      · IsSafeCommandArgument 的命令注入白名单
+      · OptimizeSnapshotStore 的快照读写/还原/幂等
+      · WindowsRelease 版本分档（喂入伪造 build 号）
+      · RegistryKeyCacheScope 的键复用与释放
+    不触碰真实系统注册表（除只读探测外）。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>WinsOptimizeOracle</AssemblyName>
+    <RootNamespace>WinsOptimizeOracle</RootNamespace>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>x64</Platforms>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>$(NoWarn);CS8618;CS8602;CS8604;CS8625;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <HostDir Condition="'$(HostDir)' == ''">..\..\Yuandl.DevTools</HostDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <!-- 被测源码：注册表包装 + 优化服务 + 快照存储 -->
+    <Compile Include="$(HostDir)\Services\Registry\WindowsRegistryWrap.cs" />
+    <Compile Include="$(HostDir)\Services\Cleanup\CleanupFileHelper.cs" />
+    <Compile Include="$(HostDir)\Services\Optimize\WinsOptimizerService.cs" />
+    <Compile Include="$(HostDir)\Services\Optimize\OptimizeSnapshotStore.cs" />
+  </ItemGroup>
+
+</Project>

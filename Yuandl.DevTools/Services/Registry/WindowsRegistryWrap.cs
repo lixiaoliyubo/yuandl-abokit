@@ -397,7 +397,15 @@ public sealed class WindowsRegistryKey : IRegistryKey, IDisposable
             }
             else
             {
-                _registryKey.DeleteSubKey(keyPath, false);
+                // 🔴 必须用 **DeleteSubKeyTree**（递归），不能用 DeleteSubKey：
+                //    DeleteSubKey(path, false) 在**该键还有子键时会直接抛 InvalidOperationException**
+                //    （Win32 RegDeleteKey 对含子键的键默认拒绝，除非传 REG_OPTION_... 递归标志）。
+                //    而本方法的契约是"删除整个子键（含其下所有值与子键）"（见 IRegistryKey 注释），
+                //    调用方（如关闭「恢复经典右键菜单」删 {86ca1aa0-…}\InprocServer32 的**父键**）
+                //    面对的正是"有子键的键" —— 用 DeleteSubKey 会静默失败（异常被下面的 catch 吞掉），
+                //    表现为"关掉了但注册表没变、下次打开还是勾选状态"。
+                //    DeleteSubKeyTree 的语义才是"删掉这棵子树"。
+                _registryKey.DeleteSubKeyTree(keyPath, throwOnMissingSubKey: false);
             }
 
             return true;
@@ -486,6 +494,88 @@ public static class WindowsRegistry
 
     private static IRegistryKey GetValueOrDefault(RegistryHive key, IRegistryKey defaultValue)
         => s_baseKeys.TryGetValue(key, out IRegistryKey? value) ? value : defaultValue;
+}
+
+/// <summary>
+/// 注册表键**缓存/复用**作用域 —— 在一次批量读取（如"系统优化"页整体刷新设置）期间
+/// 复用已打开的子键句柄，避免对同一个键反复 <c>OpenSubKey</c>。
+/// </summary>
+/// <remarks>
+/// 🔴 <b>为什么需要它</b>：设置页有 30+ 项，其中多数集中在少数几个键下
+/// （<c>Explorer\Advanced</c> 一个键就占了 10 项以上）。旧实现每项各开一次键，
+/// 一次刷新会发起 30+ 次注册表句柄打开 —— 每项都有内核态/用户态切换开销，
+/// 反映到界面上就是"打开系统优化页要卡一下"。
+/// <para>
+/// 🔴 <b>为什么必须用 <see cref="IDisposable"/> 作用域包住</b>：缓存里持有的是
+/// **已打开的注册表句柄**（非托管资源）。不收口就会句柄泄漏，长时间反复切页
+/// 最终耗尽进程句柄表。用 <c>using</c> 包住读取循环，出作用域即全部关闭。
+/// </para>
+/// <para>
+/// ⚠️ 缓存**只在单个作用域内有效**，且**只读**。写入路径（<c>SetValue</c>/<c>DeleteValue</c>）
+/// 不用它 —— 写入后需要立即回读校验，缓存会返回陈旧句柄上的旧值。
+/// </para>
+/// </remarks>
+public sealed class RegistryKeyCacheScope : IDisposable
+{
+    private readonly Dictionary<string, IRegistryKey> _keys = new(StringComparer.OrdinalIgnoreCase);
+    private bool _disposed;
+
+    /// <summary>按 (根键, 路径) 取子键；命中缓存则直接复用。</summary>
+    /// <param name="root">根键。</param>
+    /// <param name="path">子键路径。</param>
+    /// <returns>子键；打开失败（不存在/无权限）返回 <see langword="null"/>。</returns>
+    public IRegistryKey? Open(IRegistryKey root, string path)
+    {
+        if (_disposed)
+        {
+            throw new ObjectDisposedException(nameof(RegistryKeyCacheScope));
+        }
+
+        if (string.IsNullOrEmpty(path))
+        {
+            return root;
+        }
+
+        // 根键身份 + 路径共同构成缓存键：HKCU 与 HKLM 下同名路径是两个不同的键
+        string cacheKey = $"{root.Name}\u0001{path}";
+        if (_keys.TryGetValue(cacheKey, out IRegistryKey? cached))
+        {
+            return cached;
+        }
+
+        IRegistryKey? opened = root.OpenSubKey(path);
+        if (opened is not null)
+        {
+            // 只缓存成功打开的；失败（键不存在）不缓存，避免"后建的键"被永久判为不存在
+            _keys[cacheKey] = opened;
+        }
+
+        return opened;
+    }
+
+    /// <summary>关闭并清空所有缓存的键句柄。</summary>
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        foreach (IRegistryKey key in _keys.Values)
+        {
+            try
+            {
+                key.Dispose();
+            }
+            catch
+            {
+                // 关闭失败无副作用（进程退出时系统会回收），忽略
+            }
+        }
+
+        _keys.Clear();
+    }
 }
 
 /// <summary>

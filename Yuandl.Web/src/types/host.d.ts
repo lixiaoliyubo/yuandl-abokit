@@ -690,6 +690,10 @@ export interface OptimizeSettingsResult {
   /** 当前系统是否 Windows 11 或更新（决定 WIN11 分组是否可用） */
   isWin11: boolean
   computerName: string
+  /** 是否存在可撤销的写入前快照 */
+  hasSnapshot: boolean
+  /** 快照生成时间（无快照时为 null） */
+  snapshotAt: string | null
 }
 
 /** `native.OptimizeApplySetting` 的结果 */

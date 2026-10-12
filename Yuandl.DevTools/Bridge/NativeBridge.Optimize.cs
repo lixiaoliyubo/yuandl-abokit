@@ -49,11 +49,37 @@ public sealed partial class NativeBridge
                 settings,
                 isWin11 = WinsOptimizerService.IsWindows11OrNewer,
                 computerName = WinsOptimizerService.GetComputerName(),
+                // 撤销能力：是否有快照 + 快照时间（前端据此决定"撤销"按钮是否可用）
+                hasSnapshot = WinsOptimizerService.HasOptimizeSnapshot(),
+                snapshotAt = WinsOptimizerService.GetOptimizeSnapshotTime()?.ToLocalTime().ToString("yyyy-MM-dd HH:mm"),
             }));
         }
         catch (Exception ex)
         {
             return Task.FromResult(BridgeResult.FailJson("ReadFailed", $"读取优化设置失败：{ex.Message}"));
+        }
+    }
+
+    /// <summary>
+    /// 撤销上一次优化：用写入前的注册表快照还原。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 这是用户 2026-10-12 事故（勾选"隐藏快捷方式小箭头"后桌面图标全空）的直接对策 ——
+    /// 当时没有任何事前留底，只能人工排查。现在每一步写入前都会把原值记入
+    /// <c>%LOCALAPPDATA%\Yuandl.DevTools\optimize-snapshot.json</c>，可一键还原。
+    /// </remarks>
+    public Task<string> OptimizeUndoLast()
+    {
+        try
+        {
+            (bool success, string message) = WinsOptimizerService.UndoLastOptimize();
+            return Task.FromResult(success
+                ? BridgeResult.OkJson(new { success = true, message })
+                : BridgeResult.FailJson("UndoFailed", message));
+        }
+        catch (Exception ex)
+        {
+            return Task.FromResult(BridgeResult.FailJson("UndoFailed", $"撤销失败：{ex.Message}"));
         }
     }
 
@@ -88,14 +114,16 @@ public sealed partial class NativeBridge
     // ---------------------------------------------------------------------
 
     /// <summary>重启 Windows 资源管理器（等价旧版 <c>OnRestartExplorer</c>）。</summary>
+    /// <remarks>杀 explorer 进程 + 重启需要几百毫秒到数秒，丢线程池避免宿主线程卡顿。</remarks>
     public Task<string> OptimizeRestartExplorer()
-        => Task.FromResult(WinsOptimizerService.RestartExplorer()
+        => Task.Run(() => WinsOptimizerService.RestartExplorer()
             ? BridgeResult.OkJson(new { success = true })
             : BridgeResult.FailJson("RestartFailed", "重启资源管理器失败"));
 
     /// <summary>立即重启计算机（等价旧版 <c>OnRestartComputer</c>）。</summary>
+    /// <remarks><c>shutdown /r</c> 是外部进程调用，同样丢线程池。</remarks>
     public Task<string> OptimizeRestartComputer()
-        => Task.FromResult(WinsOptimizerService.RestartComputer()
+        => Task.Run(() => WinsOptimizerService.RestartComputer()
             ? BridgeResult.OkJson(new { success = true })
             : BridgeResult.FailJson("RestartFailed", "重启计算机失败"));
 
@@ -106,11 +134,27 @@ public sealed partial class NativeBridge
             ? BridgeResult.OkJson(new { success = true })
             : BridgeResult.FailJson("InvalidParams", $"未知的系统工具：{target}"));
 
-    /// <summary>清理系统垃圾（等价旧版 <c>OnCleanSystemJunk</c>）。</summary>
+    /// <summary>清理系统垃圾（收窄到临时/日志目录，返回逐项结果）。</summary>
+    /// <remarks>
+    /// 🔴 <b>必须真正异步</b>：本项内部使用 <c>del /f /s /q</c> 递归删除临时目录，
+    /// 条目多时可能耗时数十秒到数分钟。桥接方法若用 <c>Task.FromResult</c> 包同步代码，
+    /// 实际会在 **WebView2 宿主线程（≈ UI 线程）上同步执行**，
+    /// 期间整个界面冻结、连"正在清理"的 loading 动画都不转 —— 用户会以为程序卡死。
+    /// 这里改用 <see cref="Task.Run{TResult}(Func{TResult})"/> 把工作丢到线程池，
+    /// 宿主线程立即返回，前端 loading 正常流转。
+    /// </remarks>
     public Task<string> OptimizeCleanSystemJunk()
-        => Task.FromResult(WinsOptimizerService.CleanSystemJunk()
-            ? BridgeResult.OkJson(new { success = true })
-            : BridgeResult.FailJson("CleanFailed", "没有可清理文件"));
+    {
+        return Task.Run(() =>
+        {
+            WinsOptimizerService.CleanJunkResult result = WinsOptimizerService.CleanSystemJunk();
+            return BridgeResult.OkJson(new
+            {
+                success = result.Success,
+                message = result.Message,
+            });
+        });
+    }
 
     // ---------------------------------------------------------------------
     // 计算机名
@@ -132,17 +176,24 @@ public sealed partial class NativeBridge
     // ---------------------------------------------------------------------
 
     /// <summary>读取系统信息（处理器/内存/显卡/系统/硬盘/网卡）。</summary>
+    /// <remarks>
+    /// 内部要枚举显卡（<c>EnumDisplayDevices</c>）、磁盘（<c>DriveInfo</c>）、网卡
+    /// （<c>NetworkInterface</c>），属系统边界调用；丢线程池避免"查看系统信息"时界面卡住。
+    /// </remarks>
     public Task<string> OptimizeGetSystemInfo()
     {
-        try
+        return Task.Run(() =>
         {
-            WinsOptimizerService.SystemInfoDto info = WinsOptimizerService.GetSystemInfo();
-            return Task.FromResult(BridgeResult.OkJson(new { info }));
-        }
-        catch (Exception ex)
-        {
-            return Task.FromResult(BridgeResult.FailJson("ReadFailed", $"读取系统信息失败：{ex.Message}"));
-        }
+            try
+            {
+                WinsOptimizerService.SystemInfoDto info = WinsOptimizerService.GetSystemInfo();
+                return BridgeResult.OkJson(new { info });
+            }
+            catch (Exception ex)
+            {
+                return BridgeResult.FailJson("ReadFailed", $"读取系统信息失败：{ex.Message}");
+            }
+        });
     }
 
     // ---------------------------------------------------------------------
@@ -164,12 +215,17 @@ public sealed partial class NativeBridge
         }
 
         string shareName = Path.GetFileName(folderPath.TrimEnd('\\', '/')) + "_Share";
-        string output = WinsOptimizerService.SetFolderSharing(folderPath);
 
-        // 旧实现按输出中是否含"错误"判定（net.exe 的本地化输出）
-        return Task.FromResult(output.Contains("错误", StringComparison.Ordinal)
-            ? BridgeResult.FailJson("ShareFailed", $"设置共享失败: {output.Trim()}")
-            : BridgeResult.OkJson(new { success = true, message = $"文件夹 {folderPath} 已成功共享为 {shareName}", shareName }));
+        // 丢线程池：net.exe 调用是阻塞的，别占着宿主线程
+        return Task.Run(() =>
+        {
+            string output = WinsOptimizerService.SetFolderSharing(folderPath);
+
+            // 旧实现按输出中是否含"错误"判定（net.exe 的本地化输出）
+            return output.Contains("错误", StringComparison.Ordinal)
+                ? BridgeResult.FailJson("ShareFailed", $"设置共享失败: {output.Trim()}")
+                : BridgeResult.OkJson(new { success = true, message = $"文件夹 {folderPath} 已成功共享为 {shareName}", shareName });
+        });
     }
 
     /// <summary>取消文件夹共享（<c>net share /delete</c>）。</summary>
@@ -182,11 +238,15 @@ public sealed partial class NativeBridge
         }
 
         string shareName = Path.GetFileName(folderPath.TrimEnd('\\', '/')) + "_Share";
-        string output = WinsOptimizerService.CancelFolderSharing(folderPath);
 
-        return Task.FromResult(output.Contains("错误", StringComparison.Ordinal)
-            ? BridgeResult.FailJson("ShareFailed", $"取消共享失败: {output.Trim()}")
-            : BridgeResult.OkJson(new { success = true, message = $"共享 {shareName} 已成功取消", shareName }));
+        return Task.Run(() =>
+        {
+            string output = WinsOptimizerService.CancelFolderSharing(folderPath);
+
+            return output.Contains("错误", StringComparison.Ordinal)
+                ? BridgeResult.FailJson("ShareFailed", $"取消共享失败: {output.Trim()}")
+                : BridgeResult.OkJson(new { success = true, message = $"共享 {shareName} 已成功取消", shareName });
+        });
     }
 
     // ---------------------------------------------------------------------
@@ -194,17 +254,24 @@ public sealed partial class NativeBridge
     // ---------------------------------------------------------------------
 
     /// <summary>枚举全部网络适配器（等价旧版 <c>OnComputerNetwork</c> 开头的加载）。</summary>
+    /// <remarks>
+    /// WMI 已避免，但 <c>NetworkInterface.GetAllNetworkInterfaces()</c> 在装了 VPN/虚拟机
+    /// （几十块虚拟网卡）的机器上仍可能要数百毫秒到数秒；丢线程池避免首屏卡顿。
+    /// </remarks>
     public Task<string> OptimizeListNetworkAdapters()
     {
-        try
+        return Task.Run(() =>
         {
-            List<WinsOptimizerService.AdapterDto> adapters = WinsOptimizerService.GetNetworkAdapters();
-            return Task.FromResult(BridgeResult.OkJson(new { adapters }));
-        }
-        catch (Exception ex)
-        {
-            return Task.FromResult(BridgeResult.FailJson("ReadFailed", $"枚举网卡失败：{ex.Message}"));
-        }
+            try
+            {
+                List<WinsOptimizerService.AdapterDto> adapters = WinsOptimizerService.GetNetworkAdapters();
+                return BridgeResult.OkJson(new { adapters });
+            }
+            catch (Exception ex)
+            {
+                return BridgeResult.FailJson("ReadFailed", $"枚举网卡失败：{ex.Message}");
+            }
+        });
     }
 
     /// <summary>
@@ -216,6 +283,11 @@ public sealed partial class NativeBridge
     /// <param name="mask">子网掩码（<c>static</c> 必填）。</param>
     /// <param name="gateway">默认网关（<c>static</c>，可为空 —— 旧实现不校验网关）。</param>
     /// <param name="dns">DNS 服务器（<c>static</c> 必填）。</param>
+    /// <remarks>
+    /// 🔴 <b>参数校验留在宿主线程（快），实际 netsh 调用丢线程池（慢）</b>：
+    /// <c>netsh</c> 改地址/改 DNS 通常要 1-10 秒，最坏会吃到 60 秒超时。
+    /// 若在宿主线程同步跑，界面在这段时间里完全无响应。
+    /// </remarks>
     public Task<string> OptimizeApplyNetwork(string adapterName, string mode, string ip, string mask, string gateway, string dns)
     {
         if (string.IsNullOrWhiteSpace(adapterName))
@@ -225,16 +297,19 @@ public sealed partial class NativeBridge
 
         if (string.Equals(mode, "dhcp", StringComparison.OrdinalIgnoreCase))
         {
-            string dhcpOutput = WinsOptimizerService.SetAdapterDhcp(adapterName);
-            return Task.FromResult(BridgeResult.OkJson(new
+            return Task.Run(() =>
             {
-                success = true,
-                message = "自动获得IP地址 设置完成。",
-                output = dhcpOutput.Trim(),
-            }));
+                WinsOptimizerService.ProcessResult dhcp = WinsOptimizerService.SetAdapterDhcp(adapterName);
+
+                // 🔴 旧实现无条件返回 success = true，`output` 里就算写着失败也没人看。
+                //    现在按 netsh 的**退出码**判定，失败时把原始输出作为错误详情透出。
+                return dhcp.ExitCode == 0
+                    ? BridgeResult.OkJson(new { success = true, message = "自动获得IP地址 设置完成。" })
+                    : BridgeResult.FailJson("NetworkFailed", $"自动获取 IP 失败：{dhcp.Output}");
+            });
         }
 
-        // 校验顺序与文案与旧实现一致（IP → 掩码 → DNS）
+        // 校验顺序与文案与旧实现一致（IP → 掩码 → DNS）—— 纯计算，留在宿主线程
         if (!WinsOptimizerService.IsValidIpv4(ip))
         {
             return Task.FromResult(BridgeResult.FailJson("InvalidParams", "IP地址输入错误，请重新输入！"));
@@ -250,14 +325,28 @@ public sealed partial class NativeBridge
             return Task.FromResult(BridgeResult.FailJson("InvalidParams", "DNS服务器地址输入错误，请重新输入！"));
         }
 
-        string addressOutput = WinsOptimizerService.SetStaticIp(adapterName, ip, mask, gateway ?? string.Empty);
-        string dnsOutput = WinsOptimizerService.SetStaticDns(adapterName, dns);
-
-        return Task.FromResult(BridgeResult.OkJson(new
+        return Task.Run(() =>
         {
-            success = true,
-            message = "自定义IP地址设置完成。",
-            output = (addressOutput + dnsOutput).Trim(),
-        }));
+            // 🔴 网关为空是合法输入（只配 IP+掩码），服务层会用 netsh 的 `none` 语义处理，
+            //    不再拼出非法命令导致"IP 根本没改、界面却说成功"。
+            WinsOptimizerService.ProcessResult address = WinsOptimizerService.SetStaticIp(adapterName, ip, mask, gateway ?? string.Empty);
+            if (address.ExitCode != 0)
+            {
+                return BridgeResult.FailJson("NetworkFailed", $"设置 IP 地址失败：{address.Output}");
+            }
+
+            WinsOptimizerService.ProcessResult dnsResult = WinsOptimizerService.SetStaticDns(adapterName, dns);
+            if (dnsResult.ExitCode != 0)
+            {
+                // IP 已改成功、DNS 失败：如实告知（不回滚 IP，否则用户更难判断当前状态）
+                return BridgeResult.FailJson("NetworkFailed", $"IP 地址已设置，但 DNS 设置失败：{dnsResult.Output}");
+            }
+
+            return BridgeResult.OkJson(new
+            {
+                success = true,
+                message = "自定义IP地址设置完成。",
+            });
+        });
     }
 }

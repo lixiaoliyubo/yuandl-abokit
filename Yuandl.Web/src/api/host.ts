@@ -738,6 +738,11 @@ export const hostApi = {
       ])
     },
 
+    /** 撤销上一次优化（用写入前快照还原注册表） */
+    async undoLast(): Promise<{ success: boolean; message: string }> {
+      return invokeDomain<{ success: boolean; message: string }>('native', 'OptimizeUndoLast')
+    },
+
     /** 重启 Windows 资源管理器 */
     async restartExplorer(): Promise<{ success: boolean }> {
       return invokeDomain<{ success: boolean }>('native', 'OptimizeRestartExplorer')
@@ -753,9 +758,9 @@ export const hostApi = {
       return invokeDomain<{ success: boolean }>('native', 'OptimizeOpenSystemTool', [target])
     },
 
-    /** 清理系统垃圾文件 */
-    async cleanSystemJunk(): Promise<{ success: boolean }> {
-      return invokeDomain<{ success: boolean }>('native', 'OptimizeCleanSystemJunk')
+    /** 清理系统垃圾文件；返回逐项结果摘要 */
+    async cleanSystemJunk(): Promise<{ success: boolean; message: string }> {
+      return invokeDomain<{ success: boolean; message: string }>('native', 'OptimizeCleanSystemJunk')
     },
 
     /** 读取当前计算机名 */

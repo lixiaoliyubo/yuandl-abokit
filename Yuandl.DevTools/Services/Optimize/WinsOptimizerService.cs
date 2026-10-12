@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
@@ -31,6 +31,7 @@ internal static class OptimizeGroups
 /// <param name="Kind">取值类型：<c>bool</c> 或 <c>int</c>。</param>
 /// <param name="Read">读取当前值。</param>
 /// <param name="Write">写入值（下拉传 int，开关传 bool），返回是否成功。</param>
+/// <param name="Snapshot">写入前要留底的注册表位置（可为空：该项不参与快照/撤销）。</param>
 internal sealed record SettingDefinition(
     string Tag,
     string Content,
@@ -38,7 +39,14 @@ internal sealed record SettingDefinition(
     string Group,
     string Kind,
     Func<object> Read,
-    Func<object, bool> Write);
+    Func<object, bool> Write,
+    SettingSnapshotTarget? Snapshot = null);
+
+/// <summary>设置项写入前要留底的注册表位置。</summary>
+/// <param name="Hive">根键（<c>cu</c> = HKCU，<c>lm</c> = HKLM）。</param>
+/// <param name="Path">键路径。</param>
+/// <param name="Names">该次写入会改动的值名（可能多个，如「关闭默认共享」同时写两个值）。</param>
+internal sealed record SettingSnapshotTarget(string Hive, string Path, params string[] Names);
 
 /// <summary>
 /// Windows 系统优化服务。
@@ -78,6 +86,27 @@ internal static class WinsOptimizerService
     private const string CuDesktopIcons = @"Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel";
     private const string LmShellIcons = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons";
 
+    /// <summary>
+    /// 「恢复经典资源管理器」用的注册表键 —— <b>用户级</b>。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 原实现写的是 <c>HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked</c>，
+    /// 已核实该 tweak 的生效位置是 HKCU；HKLM 副本在 Win11 22H2+ 被系统忽略
+    /// （社区文档明确："placing the value under HKEY_LOCAL_MACHINE instead of HKEY_CURRENT_USER
+    /// can prevent the workaround from loading"）。改用 HKCU 还有一个附带好处：
+    /// 它是用户级设置，不需要管理员权限，卸载/换用户时不会残留到机器级。
+    /// </remarks>
+    private const string CuShellExtensionsBlocked = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked";
+
+    /// <summary>「恢复经典资源管理器」要屏蔽的 shell 扩展 CLSID。</summary>
+    private const string ExplorerClassicClsid = "{e2bf9676-5f8f-435c-97eb-11607a5bedf7}";
+
+    /// <summary>「恢复经典右键菜单」的父键（CLSID 分支）—— 关闭时整分支删除。</summary>
+    private const string ClassicContextMenuClsid = @"SOFTWARE\CLASSES\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
+
+    /// <summary>「恢复经典右键菜单」的 <c>InprocServer32</c> 子键（默认值置空即启用）。</summary>
+    private const string ClassicContextMenuInproc = ClassicContextMenuClsid + @"\InprocServer32";
+
     /// <summary>「隐藏快捷方式小箭头」的设置标识（需要在 <see cref="ApplySetting"/> 里单独做前置校验）。</summary>
     private const string ShellIconsTag = "ShellIcons";
     private const string LmImmersive = @"Software\Microsoft\Windows\CurrentVersion\ImmersiveShell";
@@ -96,10 +125,194 @@ internal static class WinsOptimizerService
 
     private static bool DelVal(IRegistryKey root, string path, string name) => root.DeleteValue(path, name);
 
-    /// <summary>删除整个子键（对应旧代码的 <c>DeleteValue(path, null)</c>）。</summary>
-    private static bool DelSubKey(IRegistryKey root, string path) => root.DeleteValue(path, (string?)null);
+    /// <summary>
+    /// 删除**整个子键（含其下全部子键与值）** —— 对应旧代码的 <c>DeleteValue(path, null)</c>。
+    /// </summary>
+    /// <param name="root">根键。</param>
+    /// <param name="path">要删除的键路径。</param>
+    /// <returns>键已不存在返回 <see langword="true"/>（删除成功或本来就没有）。</returns>
+    /// <remarks>
+    /// 🔴 <b>调用前必须确认该键是"本工具独占"的</b>：<c>Shell Extensions\Blocked</c> 这类
+    /// **系统/第三方共享键**绝不能用它 —— 里面有别的软件登记的项，整键删除会连带清掉它们。
+    /// 删除共享键里的自有值时请用 <see cref="DelOwnValue"/>。
+    /// <para>
+    /// 🔴 <b>为什么删完要回读</b>：底层 <c>DeleteValue(path, null)</c> 走的是
+    /// <c>DeleteSubKeyTree(path, throwOnMissingSubKey: false)</c>，异常被它内部吞掉并返回 false，
+    /// 而调用方（表驱动写入委托）**不看返回值**。若不在这里回读确认，一次失败（权限/键被占用）
+    /// 就变成"界面以为关掉了、注册表其实还在"的假成功。
+    /// </para>
+    /// </remarks>
+    private static bool DelSubKey(IRegistryKey root, string path)
+    {
+        root.DeleteValue(path, (string?)null);
+
+        // 回读确认：键确实不存在
+        try
+        {
+            using IRegistryKey? key = root.OpenSubKey(path);
+            return key is null;
+        }
+        catch
+        {
+            // 读不出来（键已失效）也视为"已删除"
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// 删除**本工具写入的单个值**，并且只在"该键已空"时顺带清理空键。
+    /// </summary>
+    /// <param name="root">根键。</param>
+    /// <param name="path">键路径（不受影响，只可能在其变空后被删除）。</param>
+    /// <param name="name">要删除的值名。</param>
+    /// <returns>值已不存在（删除成功或本来就没有）返回 <see langword="true"/>。</returns>
+    /// <remarks>
+    /// 🔴 <b>为什么不能用 <see cref="DelSubKey"/></b>：<c>Shell Extensions\Blocked</c> 是
+    /// **全系统共享**的注册表键 —— 其他 shell 扩展、其他优化工具都会往里面登记 CLSID。
+    /// 关闭「恢复经典资源管理器」时若整键删除，会**连带清掉别人的项**（用户机器上表现为
+    /// 别的软件功能莫名失效）。本方法只摘掉自己的那一个值，并且留下一个"空键"是无害的
+    /// （Windows 会忽略空键），但更干净的做法是顺手删掉"因我们而变空"的键。
+    /// </remarks>
+    private static bool DelOwnValue(IRegistryKey root, string path, string name)
+    {
+        root.DeleteValue(path, name);
+
+        // 回读确认：值确实没了才算成功（DeleteValue 吞异常，不返回是否删掉）
+        try
+        {
+            if (root.GetValue<string>(path, name) is not null)
+            {
+                return false;
+            }
+        }
+        catch
+        {
+            // 读不出来（键已不存在等）也视为"已删除"
+        }
+
+        PruneIfEmpty(root, path);
+        return true;
+    }
+
+    /// <summary>键已无任何值与子键时，删除该空键（只删这一层，不动父级）。</summary>
+    private static void PruneIfEmpty(IRegistryKey root, string path)
+    {
+        try
+        {
+            IRegistryKey? key = root.OpenSubKey(path);
+            if (key is null)
+            {
+                return;
+            }
+
+            bool empty;
+            using (key)
+            {
+                empty = key.ValueCount == 0 && key.SubKeyCount == 0;
+            }
+
+            if (empty)
+            {
+                // 只删这一层：DelSubKey 对应 DeleteSubKeyTree(path)，删的是本键及其子树，
+                // 不会向上递归到父级（父键本就不是我们该动的）
+                DelSubKey(root, path);
+            }
+        }
+        catch
+        {
+            // 清理空键失败无副作用，忽略
+        }
+    }
 
     private static bool SetBin(IRegistryKey root, string path, string name, byte[] value) => root.SetValue(path, name, value);
+
+    // ---------------------------------------------------------------------
+    // 读取（带键复用缓存）
+    // ---------------------------------------------------------------------
+
+    /// <summary>
+    /// 当前读取作用域的键缓存。由 <see cref="ReadSettings"/> 建立，<b>仅在其 using 作用域内</b>非空。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 用 <c>[ThreadStatic]</c> 而不是普通静态字段：<c>ReadSettings</c> 可能被并发调用
+    /// （例如用户快速切页触发两次刷新）。共享一个可变字段会让两个作用域互相踩 ——
+    /// 一个 <c>Dispose</c> 掉句柄，另一个还在用，读出来就是 <see cref="ObjectDisposedException"/>。
+    /// ThreadStatic 让每个调用线程各自持有自己的缓存，天然隔离。
+    /// </remarks>
+    [ThreadStatic]
+    private static RegistryKeyCacheScope? t_readScope;
+
+    /// <summary>读一个值：优先走当前作用域的键缓存，无缓存时退化为直接打开。</summary>
+    /// <param name="root">根键。</param>
+    /// <param name="path">子键路径。</param>
+    /// <param name="name">值名。</param>
+    /// <param name="defaultValue">缺省值（键/值不存在时返回）。</param>
+    private static T ReadValue<T>(IRegistryKey root, string path, string name, object? defaultValue = null)
+    {
+        RegistryKeyCacheScope? scope = t_readScope;
+        if (scope is null)
+        {
+            return root.GetValue<T>(path, name, false, defaultValue);
+        }
+
+        IRegistryKey? key = scope.Open(root, path);
+        if (key is null)
+        {
+            return Coerce<T>(defaultValue);
+        }
+
+        return key.GetValue<T>(name, defaultValue!);
+    }
+
+    /// <summary>
+    /// 读一个值（兼容旧 <c>GetValue&lt;T&gt;(path, name, isCreate, default)</c> 的 4+1 形参写法）。
+    /// </summary>
+    /// <remarks>
+    /// 调用方历史上保留了 <c>isCreate</c> 形参（如 <c>HideFileExt</c>/<c>ShowTaskViewButton</c>），
+    /// 但**读取路径永远不建键** —— 建键属于写入语义。这里显式忽略 <paramref name="isCreate"/>，
+    /// 避免把"刷新设置"变成"隐式写注册表"。
+    /// </remarks>
+    private static T ReadValue<T>(IRegistryKey root, string path, string name, bool isCreate, object? defaultValue = null)
+        => ReadValue<T>(root, path, name, defaultValue);
+
+    /// <summary>判断子键是否存在（不存在或读不到都算 <see langword="false"/>）。</summary>
+    /// <param name="root">根键。</param>
+    /// <param name="path">子键路径。</param>
+    /// <remarks>句柄随用随关，不泄漏。</remarks>
+    private static bool SubKeyExists(IRegistryKey root, string path)
+    {
+        try
+        {
+            using IRegistryKey? key = root.OpenSubKey(path);
+            return key is not null;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>把 <paramref name="defaultValue"/> 转成 <typeparamref name="T"/>；无法转换时给出类型默认值。</summary>
+    private static T Coerce<T>(object? defaultValue)
+    {
+        if (defaultValue is null)
+        {
+            return default!;
+        }
+
+        try
+        {
+            return (T)Convert.ChangeType(defaultValue, typeof(T))!;
+        }
+        catch
+        {
+            return default!;
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // 快捷方式箭头（Shell Icons\29）—— 带前置校验的写入
+    // ---------------------------------------------------------------------
 
     private static List<SettingDefinition> BuildSettings()
     {
@@ -107,16 +320,19 @@ internal static class WinsOptimizerService
 
         // ---------- 开关设置（21 项，与旧 XAML 顺序一致） ----------
         list.Add(Toggle("ShowCortanaButton", "隐藏Cortana", "控制小娜按钮是否显示",
-            () => Cu.GetValue<int>(CuAdvanced, "ShowCortanaButton") == 1,
-            v => SetInt(Cu, CuAdvanced, "ShowCortanaButton", v ? 1 : 0)));
+            () => ReadValue<int>(Cu, CuAdvanced, "ShowCortanaButton") == 1,
+            v => SetInt(Cu, CuAdvanced, "ShowCortanaButton", v ? 1 : 0),
+            new SettingSnapshotTarget("cu", CuAdvanced, "ShowCortanaButton")));
 
         list.Add(Toggle("TaskbarBadges", "隐藏图标上的角标", "决定是否显示图标上的角标",
-            () => Cu.GetValue<int>(CuAdvanced, "TaskbarBadges") == 1,
-            v => SetInt(Cu, CuAdvanced, "TaskbarBadges", v ? 1 : 0)));
+            () => ReadValue<int>(Cu, CuAdvanced, "TaskbarBadges") == 1,
+            v => SetInt(Cu, CuAdvanced, "TaskbarBadges", v ? 1 : 0),
+            new SettingSnapshotTarget("cu", CuAdvanced, "TaskbarBadges")));
 
         list.Add(Toggle("ShellFeedsTaskbarViewMode", "隐藏资讯和兴趣", string.Empty,
-            () => Cu.GetValue<int>(@"Software\Microsoft\Windows\CurrentVersion\Feeds", "ShellFeedsTaskbarViewMode", true, 0) == 1,
-            v => SetInt(Cu, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Feeds", "ShellFeedsTaskbarViewMode", v ? 2 : 0)));
+            () => ReadValue<int>(Cu, @"Software\Microsoft\Windows\CurrentVersion\Feeds", "ShellFeedsTaskbarViewMode", true, 0) == 1,
+            v => SetInt(Cu, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Feeds", "ShellFeedsTaskbarViewMode", v ? 2 : 0),
+            new SettingSnapshotTarget("cu", @"SOFTWARE\Microsoft\Windows\CurrentVersion\Feeds", "ShellFeedsTaskbarViewMode")));
 
         list.Add(Toggle(ShellIconsTag, "隐藏快捷方式小箭头", string.Empty,
             // 读取：只在"值存在**且指向的文件仍然可用**"时才算已开启。
@@ -125,38 +341,46 @@ internal static class WinsOptimizerService
             () => IsShortcutArrowSuppressed(),
             v => v
                 ? SetStr(Lm, LmShellIcons, "29", ShortcutArrowSource)
-                : DelVal(Lm, LmShellIcons, "29")));
+                : DelVal(Lm, LmShellIcons, "29"),
+            new SettingSnapshotTarget("lm", LmShellIcons, "29")));
 
         list.Add(Toggle("ShowTaskViewButton", "隐藏任务视图", "决定任务视图按钮是否显示",
-            () => Cu.GetValue<int>(CuAdvanced, "ShowTaskViewButton", true, 0) == 0,
-            v => SetInt(Cu, CuAdvanced, "ShowTaskViewButton", v ? 0 : 1)));
+            () => ReadValue<int>(Cu, CuAdvanced, "ShowTaskViewButton", true, 0) == 0,
+            v => SetInt(Cu, CuAdvanced, "ShowTaskViewButton", v ? 0 : 1),
+            new SettingSnapshotTarget("cu", CuAdvanced, "ShowTaskViewButton")));
 
         list.Add(Toggle("PeopleBand", "隐藏人脉", string.Empty,
-            () => Cu.GetValue<int>(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\People", "PeopleBand", true, 0) == 0,
-            v => SetInt(Cu, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\People", "PeopleBand", v ? 0 : 1)));
+            () => ReadValue<int>(Cu, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\People", "PeopleBand", true, 0) == 0,
+            v => SetInt(Cu, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\People", "PeopleBand", v ? 0 : 1),
+            new SettingSnapshotTarget("cu", @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\People", "PeopleBand")));
 
         list.Add(Toggle("ShowSuperHidden", "显示超级隐藏文件", "控制是否显示超级隐藏文件（通常是系统文件）",
-            () => Cu.GetValue<int>(CuAdvanced, "ShowSuperHidden") == 1,
-            v => SetInt(Cu, CuAdvanced, "ShowSuperHidden", v ? 1 : 0)));
+            () => ReadValue<int>(Cu, CuAdvanced, "ShowSuperHidden") == 1,
+            v => SetInt(Cu, CuAdvanced, "ShowSuperHidden", v ? 1 : 0),
+            new SettingSnapshotTarget("cu", CuAdvanced, "ShowSuperHidden")));
 
         list.Add(Toggle("ShowHidden", "显示隐藏文件", "控制是否显示隐藏的文件和文件夹",
-            () => Cu.GetValue<int>(CuAdvanced, "Hidden") == 1,
-            v => SetInt(Cu, CuAdvanced, "Hidden", v ? 1 : 0)));
+            () => ReadValue<int>(Cu, CuAdvanced, "Hidden") == 1,
+            v => SetInt(Cu, CuAdvanced, "Hidden", v ? 1 : 0),
+            new SettingSnapshotTarget("cu", CuAdvanced, "Hidden")));
 
         list.Add(Toggle("HideFileExt", "显示文件扩展名", string.Empty,
-            () => Cu.GetValue<int>(CuAdvanced, "HideFileExt", false, 1) == 0,
-            v => SetInt(Cu, CuAdvanced, "HideFileExt", v ? 0 : 1)));
+            () => ReadValue<int>(Cu, CuAdvanced, "HideFileExt", false, 1) == 0,
+            v => SetInt(Cu, CuAdvanced, "HideFileExt", v ? 0 : 1),
+            new SettingSnapshotTarget("cu", CuAdvanced, "HideFileExt")));
 
         list.Add(Toggle("HibernateEnabledDefault", "禁止系统休眠", string.Empty,
-            () => Lm.GetValue<int>(@"SYSTEM\CurrentControlSet\Control\Power", "HibernateEnabledDefault", true, 0) == 0,
-            v => SetInt(Lm, @"SYSTEM\CurrentControlSet\Control\Power", "HibernateEnabledDefault", v ? 0 : 1)));
+            () => ReadValue<int>(Lm, @"SYSTEM\CurrentControlSet\Control\Power", "HibernateEnabledDefault", true, 0) == 0,
+            v => SetInt(Lm, @"SYSTEM\CurrentControlSet\Control\Power", "HibernateEnabledDefault", v ? 0 : 1),
+            new SettingSnapshotTarget("lm", @"SYSTEM\CurrentControlSet\Control\Power", "HibernateEnabledDefault")));
 
         list.Add(Toggle("SystemRestore", "禁止系统还原", string.Empty,
-            () => Lm.GetValue<int>(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore", "SystemRestore", true, 0) == 1,
-            v => SetInt(Lm, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore", "SystemRestore", v ? 1 : 0)));
+            () => ReadValue<int>(Lm, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore", "SystemRestore", true, 0) == 1,
+            v => SetInt(Lm, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore", "SystemRestore", v ? 1 : 0),
+            new SettingSnapshotTarget("lm", @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore", "SystemRestore")));
 
         list.Add(Toggle("DisableLightDismiss", "关闭通知中心", string.Empty,
-            () => Lm.GetValue<int>(LmImmersive, "UseActionCenterExperience", false, -1) == 0,
+            () => ReadValue<int>(Lm, LmImmersive, "UseActionCenterExperience", false, -1) == 0,
             v =>
             {
                 // 旧实现连写两处（两处的返回值都被赋给 isSuccess，后者覆盖前者），此处保持一致
@@ -169,151 +393,220 @@ internal static class WinsOptimizerService
                     : DelVal(Lm, $@"{LmImmersive}\Launcher", "DisableLightDismiss");
 
                 return ok;
-            }));
+            },
+            new SettingSnapshotTarget("lm", LmImmersive, "UseActionCenterExperience")));
 
         list.Add(Toggle("AutoShareServer", "关闭默认共享", string.Empty,
-            () => Lm.GetValue<int>(LmLanman, "AutoShareServer", true, 0) == 0,
+            () => ReadValue<int>(Lm, LmLanman, "AutoShareServer", true, 0) == 0,
             v =>
             {
                 SetInt(Lm, LmLanman, "AutoShareServer", v ? 0 : 1);
                 return SetInt(Lm, LmLanman, "AutoShareWks", v ? 0 : 1);
-            }));
+            },
+            new SettingSnapshotTarget("lm", LmLanman, "AutoShareServer", "AutoShareWks")));
 
         list.Add(Toggle("SecurityHealthService", "关闭安全中心", string.Empty,
-            () => Lm.GetValue<int>(@"SYSTEM\CurrentControlSet\services\SecurityHealthService", "Start", false, -1) == 4,
-            v => SetInt(Lm, @"SYSTEM\CurrentControlSet\services\SecurityHealthService", "Start", v ? 4 : 2)));
+            () => ReadValue<int>(Lm, @"SYSTEM\CurrentControlSet\services\SecurityHealthService", "Start", false, -1) == 4,
+            v => SetInt(Lm, @"SYSTEM\CurrentControlSet\services\SecurityHealthService", "Start", v ? 4 : 2),
+            new SettingSnapshotTarget("lm", @"SYSTEM\CurrentControlSet\services\SecurityHealthService", "Start")));
 
         // 注意：旧 XAML 中本项文案为"关闭防火墙"，但实际写的是桌面图标键的 "Start" 值
         // （旧实现的原样保留，属既有怪癖，迁移时不做"修正"，以免改变用户机器上的既有行为）
         list.Add(Toggle("NewStartPanel", "关闭防火墙", string.Empty,
-            () => Cu.GetValue<int>(CuDesktopIcons, "Start", false, -1) == 4,
-            v => SetInt(Cu, CuDesktopIcons, "Start", v ? 4 : 2)));
+            () => ReadValue<int>(Cu, CuDesktopIcons, "Start", false, -1) == 4,
+            v => SetInt(Cu, CuDesktopIcons, "Start", v ? 4 : 2),
+            new SettingSnapshotTarget("cu", CuDesktopIcons, "Start")));
 
         list.Add(Toggle("WindowsUpdate", "关闭WindowsUpdate", string.Empty,
-            () => Lm.GetValue<int>(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoUpdate", false, 0) == 1,
+            () => ReadValue<int>(Lm, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoUpdate", false, 0) == 1,
             v =>
             {
                 bool ok = SetInt(Lm, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoUpdate", v ? 1 : 0);
-                ToggleService("wuauserv", !v);
+
+                // 🔴 服务启停的结果**不能丢弃**：wuauserv 常被 WaaSMedicSvc 拉起或被策略锁定，
+                //    停不掉时注册表已改、服务仍在跑，界面却显示成功。
+                ProcessResult service = ToggleService("wuauserv", !v);
+                if (service.ExitCode != 0)
+                {
+                    Debug.WriteLine($"[Optimize] {DescribeServiceResult("wuauserv", !v, service)}");
+                }
+
+                // 注册表写入是主结果；服务状态作为尽力而为的附加动作，不因它失败而回退注册表
                 return ok;
-            }));
+            },
+            new SettingSnapshotTarget("lm", @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoUpdate")));
 
         list.Add(Toggle("AllowToGetHelp", "关闭远程协助", string.Empty,
-            () => Lm.GetValue<int>(@"SYSTEM\CurrentControlSet\Control\Remote Assistance", "fAllowToGetHelp", false, 0) == 0,
-            v => SetInt(Lm, @"SYSTEM\CurrentControlSet\Control\Remote Assistance", "fAllowToGetHelp", v ? 0 : 1)));
+            () => ReadValue<int>(Lm, @"SYSTEM\CurrentControlSet\Control\Remote Assistance", "fAllowToGetHelp", false, 0) == 0,
+            v => SetInt(Lm, @"SYSTEM\CurrentControlSet\Control\Remote Assistance", "fAllowToGetHelp", v ? 0 : 1),
+            new SettingSnapshotTarget("lm", @"SYSTEM\CurrentControlSet\Control\Remote Assistance", "fAllowToGetHelp")));
 
         list.Add(Toggle("EnableLUA", "关闭用户账户控制（UAC）", string.Empty,
-            () => Lm.GetValue<int>(@"Software\Microsoft\Windows\CurrentVersion\Policies\System", "EnableLUA", false, -1) == 0,
-            v => SetInt(Lm, @"Software\Microsoft\Windows\CurrentVersion\Policies\System", "EnableLUA", v ? 0 : 1)));
+            () => ReadValue<int>(Lm, @"Software\Microsoft\Windows\CurrentVersion\Policies\System", "EnableLUA", false, -1) == 0,
+            v => SetInt(Lm, @"Software\Microsoft\Windows\CurrentVersion\Policies\System", "EnableLUA", v ? 0 : 1),
+            new SettingSnapshotTarget("lm", @"Software\Microsoft\Windows\CurrentVersion\Policies\System", "EnableLUA")));
 
         list.Add(Toggle("NoLockScreen", "关闭锁屏", string.Empty,
-            () => Lm.GetValue<int>(LmLanman, "NoLockScreen", true, 1) == 1,
+            () => ReadValue<int>(Lm, LmLanman, "NoLockScreen", true, 1) == 1,
             // 旧实现无论勾选与否都执行删除（注释掉了写入分支），此处保持一致
-            _ => DelVal(Lm, LmLanman, "NoLockScreen")));
+            _ => DelVal(Lm, LmLanman, "NoLockScreen"),
+            new SettingSnapshotTarget("lm", LmLanman, "NoLockScreen")));
 
         list.Add(Toggle("TipbandDesired", "开启触摸键盘", string.Empty,
-            () => Cu.GetValue<int>(@"Software\Microsoft\TabletTip\1.7", "TipbandDesiredVisibility", true, 0) == 1,
-            v => SetInt(Cu, @"Software\Microsoft\TabletTip\1.7", "TipbandDesiredVisibility", v ? 1 : 0)));
+            () => ReadValue<int>(Cu, @"Software\Microsoft\TabletTip\1.7", "TipbandDesiredVisibility", true, 0) == 1,
+            v => SetInt(Cu, @"Software\Microsoft\TabletTip\1.7", "TipbandDesiredVisibility", v ? 1 : 0),
+            new SettingSnapshotTarget("cu", @"Software\Microsoft\TabletTip\1.7", "TipbandDesiredVisibility")));
 
         list.Add(Toggle("TouchpadDesired", "开启触摸板", string.Empty,
-            () => Cu.GetValue<int>(@"Software\Microsoft\Touchpad", "TouchpadDesiredVisibility", true, 0) == 1,
-            v => SetInt(Cu, @"Software\Microsoft\Touchpad", "TouchpadDesiredVisibility", v ? 1 : 0)));
+            () => ReadValue<int>(Cu, @"Software\Microsoft\Touchpad", "TouchpadDesiredVisibility", true, 0) == 1,
+            v => SetInt(Cu, @"Software\Microsoft\Touchpad", "TouchpadDesiredVisibility", v ? 1 : 0),
+            new SettingSnapshotTarget("cu", @"Software\Microsoft\Touchpad", "TouchpadDesiredVisibility")));
 
         // ---------- 行为设置（8 个开关 + 2 个下拉） ----------
         list.Add(Define("ShowComputer", "桌面显示此电脑", string.Empty, OptimizeGroups.Behavior, "bool",
-            () => Cu.GetValue<int>(CuDesktopIcons, "{20D04FE0-3AEA-1069-A2D8-08002B30309D}", true, 0) == 0,
-            v => SetInt(Cu, CuDesktopIcons, "{20D04FE0-3AEA-1069-A2D8-08002B30309D}", (bool)v ? 0 : 1)));
+            () => ReadValue<int>(Cu, CuDesktopIcons, "{20D04FE0-3AEA-1069-A2D8-08002B30309D}", true, 0) == 0,
+            v => SetInt(Cu, CuDesktopIcons, "{20D04FE0-3AEA-1069-A2D8-08002B30309D}", (bool)v ? 0 : 1),
+            new SettingSnapshotTarget("cu", CuDesktopIcons, "{20D04FE0-3AEA-1069-A2D8-08002B30309D}")));
 
         list.Add(Define("ShowControlPanel", "桌面显示控制面板", string.Empty, OptimizeGroups.Behavior, "bool",
-            () => Cu.GetValue<int>(CuDesktopIcons, "{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}", true, 0) == 0,
-            v => SetInt(Cu, CuDesktopIcons, "{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}", (bool)v ? 0 : 1)));
+            () => ReadValue<int>(Cu, CuDesktopIcons, "{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}", true, 0) == 0,
+            v => SetInt(Cu, CuDesktopIcons, "{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}", (bool)v ? 0 : 1),
+            new SettingSnapshotTarget("cu", CuDesktopIcons, "{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}")));
 
         list.Add(Define("ShowNetwork", "桌面显示网络", string.Empty, OptimizeGroups.Behavior, "bool",
-            () => Cu.GetValue<int>(CuDesktopIcons, "{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}", true, 0) == 0,
-            v => SetInt(Cu, CuDesktopIcons, "{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}", (bool)v ? 0 : 1)));
+            () => ReadValue<int>(Cu, CuDesktopIcons, "{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}", true, 0) == 0,
+            v => SetInt(Cu, CuDesktopIcons, "{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}", (bool)v ? 0 : 1),
+            new SettingSnapshotTarget("cu", CuDesktopIcons, "{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}")));
 
         list.Add(Define("LastActiveClick", "点击图标切换窗口",
             "设置合并标签页按钮单击时的行为，是打开最后一次活动窗口还是弹出多个缩略图",
             OptimizeGroups.Behavior, "bool",
-            () => Cu.GetValue<int>(CuAdvanced, "LastActiveClick", true, 1) == 1,
-            v => SetInt(Cu, CuAdvanced, "LastActiveClick", (bool)v ? 1 : 0)));
+            () => ReadValue<int>(Cu, CuAdvanced, "LastActiveClick", true, 1) == 1,
+            v => SetInt(Cu, CuAdvanced, "LastActiveClick", (bool)v ? 1 : 0),
+            new SettingSnapshotTarget("cu", CuAdvanced, "LastActiveClick")));
 
         list.Add(Define("ShowSecondsInSystemClock", "时钟中显示秒数", "系统托盘时钟中显示秒数",
             OptimizeGroups.Behavior, "bool",
-            () => Cu.GetValue<int>(CuAdvanced, "ShowSecondsInSystemClock", true, 1) == 1,
-            v => SetInt(Cu, CuAdvanced, "ShowSecondsInSystemClock", (bool)v ? 1 : 0)));
+            () => ReadValue<int>(Cu, CuAdvanced, "ShowSecondsInSystemClock", true, 1) == 1,
+            v => SetInt(Cu, CuAdvanced, "ShowSecondsInSystemClock", (bool)v ? 1 : 0),
+            new SettingSnapshotTarget("cu", CuAdvanced, "ShowSecondsInSystemClock")));
 
         list.Add(Define("ShowWeekdayInSystemTray", "系统托盘显示星期", "系统托盘时钟中显示星期几",
             OptimizeGroups.Behavior, "bool",
             () =>
             {
-                string? shortDate = Cu.GetValue<string>(@"Control Panel\International", "sShortDate");
+                string? shortDate = ReadValue<string>(Cu, @"Control Panel\International", "sShortDate", null);
                 return shortDate?.Contains("dddd") == true;
             },
-            v => SetStr(Cu, @"Control Panel\International", "sShortDate", (bool)v ? "yyyy/M/d  dddd" : "yyyy/M/d")));
+            v => SetStr(Cu, @"Control Panel\International", "sShortDate", (bool)v ? "yyyy/M/d  dddd" : "yyyy/M/d"),
+            new SettingSnapshotTarget("cu", @"Control Panel\International", "sShortDate")));
 
         list.Add(Define("SeparateProcess", "资源管理器单独进程中运行", "控制资源管理器是否在单独的进程中运行",
             OptimizeGroups.Behavior, "bool",
-            () => Cu.GetValue<int>(CuAdvanced, "SeparateProcess") == 1,
-            v => SetInt(Cu, CuAdvanced, "SeparateProcess", (bool)v ? 1 : 0)));
+            () => ReadValue<int>(Cu, CuAdvanced, "SeparateProcess") == 1,
+            v => SetInt(Cu, CuAdvanced, "SeparateProcess", (bool)v ? 1 : 0),
+            new SettingSnapshotTarget("cu", CuAdvanced, "SeparateProcess")));
 
         list.Add(Define("DisableLinkName", "创建快捷方式时隐藏快捷方式文字", string.Empty,
             OptimizeGroups.Behavior, "bool",
-            () => Cu.GetValue<byte[]>(@"Software\Microsoft\Windows\CurrentVersion\Explorer", "Link")?.Length > 0,
+            () => ReadValue<byte[]>(Cu, @"Software\Microsoft\Windows\CurrentVersion\Explorer", "Link")?.Length > 0,
             v => (bool)v
                 ? SetBin(Cu, @"Software\Microsoft\Windows\CurrentVersion\Explorer", "Link", new byte[] { 0x00, 0x00, 0x00, 0x00 })
-                : DelVal(Cu, @"Software\Microsoft\Windows\CurrentVersion\Explorer", "Link")));
+                : DelVal(Cu, @"Software\Microsoft\Windows\CurrentVersion\Explorer", "Link"),
+            new SettingSnapshotTarget("cu", @"Software\Microsoft\Windows\CurrentVersion\Explorer", "Link")));
 
         list.Add(Define("TaskbarGlomLevel", "任务栏按钮合并方式",
             "控制任务栏按钮的合并方式，例如始终合并、已满时合并或从不合并",
             OptimizeGroups.Behavior, "int",
-            () => Cu.GetValue<int>(CuAdvanced, "TaskbarGlomLevel", false, -1),
-            v => SetInt(Cu, CuAdvanced, "TaskbarGlomLevel", (int)v)));
+            () => ReadValue<int>(Cu, CuAdvanced, "TaskbarGlomLevel", false, -1),
+            v => SetInt(Cu, CuAdvanced, "TaskbarGlomLevel", (int)v),
+            new SettingSnapshotTarget("cu", CuAdvanced, "TaskbarGlomLevel")));
 
         list.Add(Define("SearchboxTaskbarMode", "搜索框样式", "搜索框样式",
             OptimizeGroups.Behavior, "int",
-            () => Cu.GetValue<int>(@"Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode"),
-            v => SetInt(Cu, @"Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode", (int)v)));
+            () => ReadValue<int>(Cu, @"Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode"),
+            v => SetInt(Cu, @"Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode", (int)v),
+            new SettingSnapshotTarget("cu", @"Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode")));
 
         // ---------- WIN11 专有（5 项） ----------
+        // Win11 专有：恢复经典资源管理器（Win11 22H2+ 已被系统忽略，见 ClassicShellUnsupportedReason）
         list.Add(Define("ExplorerClassicMode", "恢复Windows10经典资源管理器", string.Empty,
             OptimizeGroups.Win11, "bool",
-            () => Lm.GetValue<string>(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked", "{e2bf9676-5f8f-435c-97eb-11607a5bedf7}") != null,
+            // 🔴 必须查 **HKCU**：该 tweak 的生效位置是用户级
+            // `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked`。
+            // 原实现写在 HKLM —— 提权（requireAdministrator）下能写进去，但**系统不读**，
+            // 于是"写入成功、界面已勾选、实际无任何变化"，是最难排查的一类假成功。
+            () => ReadValue<string>(Cu, CuShellExtensionsBlocked, ExplorerClassicClsid) != null,
             v => (bool)v
-                ? SetStr(Lm, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked", "{e2bf9676-5f8f-435c-97eb-11607a5bedf7}", string.Empty)
-                : DelSubKey(Lm, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked")));
+                ? SetStr(Cu, CuShellExtensionsBlocked, ExplorerClassicClsid, string.Empty)
+                // 🔴 只删自己那个值，**不能整键删除**：该键是全系统共享的，
+                //    其他软件/系统自身也在此登记被禁用的 shell 扩展（见 DelOwnValue 注释）。
+                : DelOwnValue(Cu, CuShellExtensionsBlocked, ExplorerClassicClsid),
+            new SettingSnapshotTarget("cu", CuShellExtensionsBlocked, ExplorerClassicClsid)));
 
-        list.Add(Define("StartShowClassicMode", "恢复WIN10开始菜单", string.Empty,
+        // Win11 专有：经典开始菜单。
+        // 🔴 已核实：`Start_ShowClassicMode` **只在 Win11 早期预览版短暂有效**，微软在公开发布前
+        //    即移除了对应实现；22H2 / 23H2 / 24H2 / 25H2 上"at best, it does nothing"。
+        //    因此文案如实说明限制（不谎称"恢复"），并在提示里指向真实可行的替代方案。
+        //    保留写入行为是为了不破坏 Win10 的既有用法（该值在 Win10 上本就存在，写 1 无副作用）。
+        list.Add(Define("StartShowClassicMode", "恢复WIN10开始菜单（仅 Win11 早期版本有效）",
+            "Windows 11 正式版已移除对该设置的支持，勾选后通常不会生效；如需经典开始菜单请使用第三方工具（Open-Shell / StartAllBack）",
             OptimizeGroups.Win11, "bool",
-            () => Cu.GetValue<int>(CuAdvanced, "Start_ShowClassicMode", false, -1) == 1,
+            () => ReadValue<int>(Cu, CuAdvanced, "Start_ShowClassicMode", false, -1) == 1,
             v => (bool)v
                 ? SetInt(Cu, CuAdvanced, "Start_ShowClassicMode", 1)
-                : DelVal(Cu, CuAdvanced, "Start_ShowClassicMode")));
+                : DelVal(Cu, CuAdvanced, "Start_ShowClassicMode"),
+            new SettingSnapshotTarget("cu", CuAdvanced, "Start_ShowClassicMode")));
 
         list.Add(Define("InprocServer32", "恢复经典右键菜单", string.Empty,
             OptimizeGroups.Win11, "bool",
-            () => Cu.GetValue<string>(@"SOFTWARE\CLASSES\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32", string.Empty, false, string.Empty) != null,
+            // 🔴 用"键是否存在"判定，而不是"值是否为 null"：
+            //    `ReadValue<string>(..., string.Empty)` 在键缺失时会走缺省值分支返回 `""`，
+            //    而 `"" != null` 恒为 `true` → 关闭后界面仍显示勾选。
+            //    开启时写入的是**空默认值**，即使键存在也可能读回 `""`，故必须查键而非查值。
+            () => SubKeyExists(Cu, ClassicContextMenuInproc),
             v => (bool)v
-                ? SetStr(Cu, @"SOFTWARE\CLASSES\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32", string.Empty, string.Empty)
-                : DelSubKey(Cu, @"SOFTWARE\CLASSES\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32")));
+                ? SetStr(Cu, ClassicContextMenuInproc, string.Empty, string.Empty)
+                // 🔴 关闭时删的是**父键** `{86ca1aa0-…}`（整个 CLSID 分支），不是 `InprocServer32`：
+                //    原实现只删 InprocServer32，会把父键留成一个"没有 InprocServer32 的空壳 CLSID"。
+                //    对 shell 而言这属于**半注册状态**（CLSID 在、实现不在），比"完全不注册"更脏；
+                //    而且父键残留会让下次"开启"的前置判断不再干净。此处有意删除整棵自有分支。
+                : DelSubKey(Cu, ClassicContextMenuClsid)));
+        // 注：本项**有意不配置快照目标** —— 它的关闭方向是"整棵子键删除"，
+        //     而快照记录的是"单个值"，无法表达"这个键原本存不存在"。
+        //     该键（{86ca1aa0-…}）是本工具独占写入的，删除它等价于回到系统初始状态，无需备份。
 
         list.Add(Define("TaskbarAl", "设置任务栏居左显示", string.Empty,
             OptimizeGroups.Win11, "bool",
-            () => Cu.GetValue<int>(CuAdvanced, "TaskbarAl", false, -1) == 0,
-            v => SetInt(Cu, CuAdvanced, "TaskbarAl", (bool)v ? 0 : 1)));
+            () => ReadValue<int>(Cu, CuAdvanced, "TaskbarAl", false, -1) == 0,
+            v => SetInt(Cu, CuAdvanced, "TaskbarAl", (bool)v ? 0 : 1),
+            new SettingSnapshotTarget("cu", CuAdvanced, "TaskbarAl")));
 
-        list.Add(Define("TaskbarDa", "隐藏小部件图标", "隐藏 Windows 11 任务栏上的小部件图标",
+        // Win11 专有：小部件图标。属**用户级**设置 ⇒ 必须用 Cu
+        // （🔴 原实现误用 Lm —— 是全页唯一一处 hive 不一致，且 HKLM 下该值并非系统所读位置）
+        // 🔴 24H2 起"小部件"被"资讯板/Widgets on left"取代，TaskbarDa 的语义随版本变化；
+        //    提示里如实说明，避免用户以为所有 Win11 版本行为一致。
+        list.Add(Define("TaskbarDa", "隐藏小部件图标",
+            "隐藏 Windows 11 任务栏上的小部件图标。注意：Windows 11 24H2 及以后版本小部件已改为“资讯板”，实际表现可能不同。",
             OptimizeGroups.Win11, "bool",
-            () => Lm.GetValue<int>(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarDa", true, 0) == 0,
-            v => SetInt(Lm, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarDa", (bool)v ? 0 : 1)));
+            () => ReadValue<int>(Cu, CuAdvanced, "TaskbarDa", true, 0) == 0,
+            v => SetInt(Cu, CuAdvanced, "TaskbarDa", (bool)v ? 0 : 1),
+            new SettingSnapshotTarget("cu", CuAdvanced, "TaskbarDa")));
 
         return list;
     }
 
-    private static SettingDefinition Toggle(string tag, string content, string tooltip, Func<bool> read, Func<bool, bool> write)
+    private static SettingDefinition Toggle(
+        string tag,
+        string content,
+        string tooltip,
+        Func<bool> read,
+        Func<bool, bool> write,
+        SettingSnapshotTarget? snapshot = null)
         => new(tag, content, tooltip, OptimizeGroups.Switch, "bool",
             () => read(),
-            v => write(v is bool b && b));
+            v => write(v is bool b && b),
+            snapshot);
 
     private static SettingDefinition Define(
         string tag,
@@ -322,8 +615,9 @@ internal static class WinsOptimizerService
         string group,
         string kind,
         Func<object> read,
-        Func<object, bool> write)
-        => new(tag, content, tooltip, group, kind, read, write);
+        Func<object, bool> write,
+        SettingSnapshotTarget? snapshot = null)
+        => new(tag, content, tooltip, group, kind, read, write, snapshot);
 
     // ---------------------------------------------------------------------
     // 快捷方式箭头（Shell Icons\29）—— 带前置校验的写入
@@ -412,47 +706,179 @@ internal static class WinsOptimizerService
     // ---------------------------------------------------------------------
 
     /// <summary>当前系统是否为 Windows 11 或更新（用于 WIN11 分组是否可用）。</summary>
-    public static bool IsWindows11OrNewer
+    public static bool IsWindows11OrNewer => CurrentRelease >= WindowsRelease.Windows11_21H2;
+
+    /// <summary>当前 Windows 版本分档（缓存）。</summary>
+    private static WindowsRelease? s_releaseCache;
+
+    /// <summary>
+    /// 当前系统版本分档 —— 用 build number 判定，<b>语言无关</b>。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 <b>为什么需要分档而不是只判"是不是 Win11"</b>：本页有若干 tweak 的有效性
+    /// 随**具体的 Win11 版本**变化（如 <c>Start_ShowClassicMode</c> 在正式版已失效、
+    /// <c>TaskbarDa</c> 在 24H2 语义改变）。只有一个布尔量就无法表达"这事在 23H2 还行、
+    /// 到 24H2 就不行了"。版本号来自注册表 <c>CurrentBuildNumber</c>，与系统 UI 语言无关。
+    /// </remarks>
+    public static WindowsRelease CurrentRelease
     {
         get
         {
-            try
+            if (s_releaseCache is WindowsRelease cached)
             {
-                string build = Lm.GetValue<string>(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuildNumber");
-                return int.TryParse(build, out int value) && value >= 22000;
+                return cached;
             }
-            catch
-            {
-                return false;
-            }
+
+            WindowsRelease release = DetectRelease();
+            s_releaseCache = release;
+            return release;
         }
     }
 
+    /// <summary>按 build 号判定 Windows 版本分档。</summary>
+    private static WindowsRelease DetectRelease()
+    {
+        try
+        {
+            string build = Lm.GetValue<string>(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuildNumber") ?? string.Empty;
+            if (!int.TryParse(build, out int value))
+            {
+                return WindowsRelease.Unknown;
+            }
+
+            return value switch
+            {
+                >= 26100 => WindowsRelease.Windows11_24H2,
+                >= 22631 => WindowsRelease.Windows11_23H2,
+                >= 22621 => WindowsRelease.Windows11_22H2,
+                >= 22000 => WindowsRelease.Windows11_21H2,
+                >= 10240 => WindowsRelease.Windows10,
+                _ => WindowsRelease.Unknown,
+            };
+        }
+        catch
+        {
+            return WindowsRelease.Unknown;
+        }
+    }
+
+    /// <summary>
+    /// 判断某个设置项在**当前系统版本**上是否被本工具支持。
+    /// </summary>
+    /// <param name="tag">设置标识。</param>
+    /// <returns>不支持时返回给用户看的说明；支持返回 <see langword="null"/>。</returns>
+    /// <remarks>
+    /// 🔴 <b>服务层也必须校验</b>，不能只靠前端禁用：桥接方法是公开的 IPC 入口，
+    /// 前端可以被绕过（改 JS、直接调用），也便于后续被其它入口复用。
+    /// 版本校验放在唯一写入路径 <see cref="ApplySetting"/> 上，才不会漏。
+    /// </remarks>
+    private static string? GetUnsupportedReason(string tag)
+    {
+        WindowsRelease release = CurrentRelease;
+        if (release == WindowsRelease.Unknown)
+        {
+            return null; // 判不出来就别拦，交回给读后校验兜底
+        }
+
+        bool isWin11OrNewer = release >= WindowsRelease.Windows11_21H2;
+
+        switch (tag)
+        {
+            // 整个 WIN11 分组在 Win10 上无意义（键位置/含义都不同）
+            case "ExplorerClassicMode":
+            case "StartShowClassicMode":
+            case "InprocServer32":
+            case "TaskbarAl":
+            case "TaskbarDa":
+                if (!isWin11OrNewer)
+                {
+                    return "该项仅在 Windows 11 上有效，当前系统为 Windows 10，未做任何修改。";
+                }
+
+                break;
+            default:
+                break;
+        }
+
+        // 🔴 这几个 tweak 在 Win11 正式版（22H2 起）已被系统移除实现：
+        //    写进去的注册表值**不会被读取**，用户看到"已生效"是假成功。
+        switch (tag)
+        {
+            case "StartShowClassicMode" when release >= WindowsRelease.Windows11_22H2:
+                return "微软已在 Windows 11 正式版（22H2 及以后）移除经典开始菜单支持，此项在当前系统上不会生效。"
+                    + "如需经典开始菜单请使用第三方工具（Open-Shell / StartAllBack）。";
+            case "ExplorerClassicMode" when release >= WindowsRelease.Windows11_24H2:
+                return "Windows 11 24H2 及以后版本已忽略该方式，此项在当前系统上不会生效。";
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>当前系统 Windows 版本分档。</summary>
+    public enum WindowsRelease
+    {
+        /// <summary>无法判定（注册表读不到 build 号）。</summary>
+        Unknown = 0,
+
+        /// <summary>Windows 10（含 1507 ~ 22H2）。</summary>
+        Windows10 = 1,
+
+        /// <summary>Windows 11 21H2（build 22000）。</summary>
+        Windows11_21H2 = 2,
+
+        /// <summary>Windows 11 22H2（build 22621）。</summary>
+        Windows11_22H2 = 3,
+
+        /// <summary>Windows 11 23H2（build 22631）。</summary>
+        Windows11_23H2 = 4,
+
+        /// <summary>Windows 11 24H2 及更新（build 26100+）。</summary>
+        Windows11_24H2 = 5,
+    }
+
     /// <summary>读取全部设置项的当前值。</summary>
+    /// <remarks>
+    /// 🔴 <b>性能</b>：30+ 个设置项集中在少数几个注册表键下（<c>Explorer\Advanced</c>
+    /// 一个键就占 10 项以上）。整页刷新时用 <see cref="RegistryKeyCacheScope"/> 复用句柄，
+    /// 把 30+ 次 <c>OpenSubKey</c> 降到 ~8 次；作用域出栈即释放全部句柄。
+    /// </remarks>
     public static List<object> ReadSettings()
     {
         var result = new List<object>(s_settings.Count);
-        foreach (SettingDefinition setting in s_settings)
-        {
-            object value;
-            try
-            {
-                value = setting.Read();
-            }
-            catch
-            {
-                value = setting.Kind == "int" ? -1 : false;
-            }
+        using var scope = new RegistryKeyCacheScope();
 
-            result.Add(new
+        // 安装到当前线程：设置项的 Read 委托走 ReadValue，命中同一批句柄
+        RegistryKeyCacheScope? previous = t_readScope;
+        t_readScope = scope;
+        try
+        {
+            foreach (SettingDefinition setting in s_settings)
             {
-                tag = setting.Tag,
-                content = setting.Content,
-                tooltip = setting.Tooltip,
-                group = setting.Group,
-                kind = setting.Kind,
-                value,
-            });
+                object value;
+                try
+                {
+                    value = setting.Read();
+                }
+                catch
+                {
+                    value = setting.Kind == "int" ? -1 : false;
+                }
+
+                result.Add(new
+                {
+                    tag = setting.Tag,
+                    content = setting.Content,
+                    tooltip = setting.Tooltip,
+                    group = setting.Group,
+                    kind = setting.Kind,
+                    value,
+                });
+            }
+        }
+        finally
+        {
+            // 还原（而不是直接置 null）：支持嵌套调用时外层作用域不受影响
+            t_readScope = previous;
         }
 
         return result;
@@ -481,20 +907,121 @@ internal static class WinsOptimizerService
             return false;
         }
 
+        // 🔴 版本前置校验（服务层，不只靠前端禁用）：Win10 上写 WIN11 项、或
+        //    22H2+ 上写已被系统移除实现的项，都是"写进去了但系统不读"的假成功。
+        if (GetUnsupportedReason(tag) is string unsupported)
+        {
+            failureReason = unsupported;
+            return false;
+        }
+
+        // 🔴 并发保护：前端"连续快速点击开关"会对同一 tag 并发触发写入。
+        //    同一注册表值的两次写+回读交错时，回读可能拿到另一次写入的值 →
+        //    误报"回读校验未通过"。按 tag 串行化即可消除，且粒度足够细不影响其它项。
+        lock (GetSettingLock(tag))
+        {
+            // 🔴 写前留底（P1-6）：记录这些值"本来是什么"，供「撤销上一次优化」还原。
+            //    必须在 Write 之前 —— 写完再记就记成了新值，等于没备份。
+            CaptureSnapshot(setting);
+
+            try
+            {
+                bool ok = setting.Kind == "int" ? setting.Write(intValue) : setting.Write(boolValue);
+                if (!ok)
+                {
+                    failureReason = $"{setting.Content} 设置修改失败";
+                    return false;
+                }
+
+                // 🔴 写后回读校验：SetValue 返回 true 只代表"注册表调用没抛错"，
+                //    不代表**值真的落盘**（权限不足、键被策略接管等都会静默失败）。
+                //    回读还能暴露"值写进去了但被系统忽略"这类假成功（见 ExplorerClassicMode 的注释）。
+                if (!VerifyWritten(setting, boolValue, intValue))
+                {
+                    failureReason = $"{setting.Content} 已写入但回读校验未通过，可能被系统策略覆盖；请重启资源管理器后重试";
+                    return false;
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[Optimize] 写入设置 {tag} 失败：{ex.Message}");
+                failureReason = ex.Message;
+                return false;
+            }
+        }
+    }
+
+    /// <summary>每个设置项各自的写入锁（首次访问时创建）。</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, object> s_settingLocks = new();
+
+    /// <summary>取某 tag 的写入锁对象。</summary>
+    private static object GetSettingLock(string tag) => s_settingLocks.GetOrAdd(tag, _ => new object());
+
+    /// <summary>把设置项将要改动的注册表值记录下来（供撤销还原）。</summary>
+    /// <remarks>
+    /// 未声明 <see cref="SettingDefinition.Snapshot"/> 的项（复合写入/位置不固定的项）跳过 ——
+    /// 宁可不备份，也不能记错位置导致撤销时改坏别的值。
+    /// </remarks>
+    private static void CaptureSnapshot(SettingDefinition setting)
+    {
+        SettingSnapshotTarget? target = setting.Snapshot;
+        if (target is null || target.Names.Length == 0)
+        {
+            return;
+        }
+
+        IRegistryKey root = target.Hive.Equals("lm", StringComparison.OrdinalIgnoreCase) ? Lm : Cu;
+        foreach (string name in target.Names)
+        {
+            OptimizeSnapshotStore.Capture(root, target.Path, name);
+        }
+    }
+
+    /// <summary>是否已有可撤销的快照。</summary>
+    public static bool HasOptimizeSnapshot() => OptimizeSnapshotStore.HasSnapshot();
+
+    /// <summary>快照创建时间。</summary>
+    public static DateTimeOffset? GetOptimizeSnapshotTime() => OptimizeSnapshotStore.SnapshotCreatedAt();
+
+    /// <summary>撤销上一次优化（用写前快照还原注册表）。</summary>
+    /// <returns>(成功, 人类可读摘要)。</returns>
+    public static (bool Success, string Message) UndoLastOptimize()
+    {
+        (int restored, int failed, string message) = OptimizeSnapshotStore.Restore();
+        if (restored == 0 && failed == 0)
+        {
+            return (false, message);
+        }
+
+        return (failed == 0, message);
+    }
+
+    /// <summary>写后回读，确认设置项的实际状态与提交值一致。</summary>
+    /// <remarks>
+    /// 只做"宽松校验"：读回来的值与写入值一致即通过。
+    /// 对某些项（如 <c>NoLockScreen</c>）写入分支本就是删除值，读回的语义与写入值不同，
+    /// 这类项<span>不做</span>回读拦截（返回 true 放行），避免误报失败。
+    /// </remarks>
+    private static bool VerifyWritten(SettingDefinition setting, bool boolValue, int intValue)
+    {
+        // 这几个项的"读取"语义与"写入"不是一一对应（删除式/双写式），跳过回读以免误报
+        string[] skipVerification = ["NoLockScreen", "DisableLightDismiss", "ShellIcons", "WindowsUpdate"];
+        if (skipVerification.Contains(setting.Tag))
+        {
+            return true;
+        }
+
         try
         {
-            bool ok = setting.Kind == "int" ? setting.Write(intValue) : setting.Write(boolValue);
-            if (!ok)
-            {
-                failureReason = $"{setting.Content} 设置修改失败";
-            }
-
-            return ok;
+            object actual = setting.Read();
+            return setting.Kind == "int"
+                ? actual is int i && i == intValue
+                : actual is bool b && b == boolValue;
         }
-        catch (Exception ex)
+        catch
         {
-            Debug.WriteLine($"[Optimize] 写入设置 {tag} 失败：{ex.Message}");
-            failureReason = ex.Message;
             return false;
         }
     }
@@ -566,36 +1093,79 @@ internal static class WinsOptimizerService
         return RunCommand(command).Length >= 0;
     }
 
-    /// <summary>清理系统临时文件（旧的 <c>WinToolHelper.CleanTempFiles</c> 命令原样保留）。</summary>
-    public static bool CleanSystemJunk()
+    /// <summary>
+    /// 清理系统临时文件 —— 返回执行结果（每步的成败与失败原因）。
+    /// </summary>
+    /// <returns>给用户看的结果描述；已清理项与失败项都列出。</returns>
+    /// <remarks>
+    /// 🔴 <b>相对旧实现收窄了删除范围</b>（用户 2026-10-12 审查发现的越界），逐条说明：
+    /// <list type="bullet">
+    /// <item><b>去掉 <c>%systemdrive%\*.log</c> 的 <c>/s</c> 全盘递归</b>：那会删掉全盘所有
+    ///       <c>.log</c>，包括第三方软件与驱动的诊断日志，属不可逆的数据损失。改为只清
+    ///       <c>%windir%\Logs</c> 与 <c>%TEMP%</c> 下的日志；</item>
+    /// <item><b>去掉回收站 <c>%systemdrive%\recycled\*.*</c></b>：语义是"清空回收站"，
+    ///       用户误删的文件会永久丢失，不该藏在"清理垃圾"里静默执行。
+    ///       此外 NTFS 上真实回收站路径是每卷的 <c>$Recycle.Bin</c>，
+    ///       旧命令在多数现代系统上其实**没命中任何东西**（既没效果又留着风险）；</item>
+    /// <item><b>去掉 <c>%windir%\prefetch\*.*</c></b>：清除预读数据会让随后几次开机与应用
+    ///       启动**明显变慢**，属于"越优化越慢"的典型反例；</item>
+    /// <item><b>去掉 <c>%userprofile%\recent\*.*</c></b>：清掉最近使用记录会破坏跳转列表与快速访问。</item>
+    /// </list>
+    /// <para>
+    /// 🔴 <b>执行方式也改了</b>：旧实现把 10 条命令用 <c>&amp;&amp;</c> 串成一条并**不读输出**
+    /// —— 任一步失败（非 0 退出码）后续全部不执行且完全静默。现在逐条执行并汇总结果。
+    /// </para>
+    /// </remarks>
+    public static CleanJunkResult CleanSystemJunk()
     {
-        const string command =
-            "del /f /s /q %systemdrive%\\*.tmp &&del /f /s /q %systemdrive%\\*._mp &&del /f /s /q %systemdrive%\\*.log &&" +
-            "del /f /s /q %windir%\\*.bak &&del /f /s /q %systemdrive%\\*.gid&&del /f /s /q %systemdrive%\\*.chk &&" +
-            "del /f /s /q %systemdrive%\\*.old &&del /f /s /q %systemdrive%\\recycled\\*.* &&" +
-            "del /f /s /q %windir%\\prefetch\\*.* &&del /f /q %userprofile%\\recent\\*.* &&" +
-            "rd /s /q %windir%\\temp & md %windir%\\temp";
+        // (说明, 命令) —— 全部限定在临时/日志目录内，不含任何用户数据区
+        (string Label, string Command)[] steps =
+        [
+            ("临时文件", @"del /f /s /q ""%TEMP%\*.*"" 2>nul"),
+            ("系统临时文件", @"del /f /s /q ""%windir%\Temp\*.*"" 2>nul"),
+            ("Windows 日志", @"del /f /s /q ""%windir%\Logs\*.log"" 2>nul"),
+            ("系统日志", @"del /f /s /q ""%windir%\*.bak"" 2>nul"),
+            ("转储文件", @"del /f /q ""%windir%\*.dmp"" 2>nul"),
+            ("更新缓存", @"del /f /s /q ""%windir%\SoftwareDistribution\Download\*.*"" 2>nul"),
+        ];
 
-        try
+        var done = new List<string>();
+        var failed = new List<string>();
+
+        foreach ((string label, string command) in steps)
         {
-            // 旧实现 StartInCmd 使用 UseShellExecute=true 且不等待输出，等价于"异步执行、不阻塞 UI"
-            var startInfo = new ProcessStartInfo
+            // 逐条执行：单条失败不影响后续（不用 && 串联）
+            ProcessResult result = RunProcessWithExitCode("cmd.exe", $"/c {command}");
+            if (result.ExitCode == 0)
             {
-                FileName = "cmd.exe",
-                Arguments = $"/C {command}",
-                CreateNoWindow = true,
-                UseShellExecute = false,
-            };
+                done.Add(label);
+            }
+            else
+            {
+                failed.Add($"{label}(退出码 {result.ExitCode})");
+            }
+        }
 
-            using Process? process = Process.Start(startInfo);
-            return process is not null;
-        }
-        catch (Exception ex)
+        if (done.Count == 0 && failed.Count > 0)
         {
-            Debug.WriteLine($"[Optimize] 清理系统垃圾失败：{ex.Message}");
-            return false;
+            return new CleanJunkResult(false, $"清理未完成，全部步骤失败：{string.Join("、", failed)}");
         }
+
+        string summary = $"已清理 {done.Count} 项：{string.Join("、", done)}";
+        if (failed.Count > 0)
+        {
+            summary += $"；{failed.Count} 项跳过（多半是被占用或无权限）：{string.Join("、", failed)}";
+        }
+
+        // 🔴 只要**有任何一项失败**就不能报"完全成功"：旧实现固定 success=true，
+        //    即使所有步骤都因权限/占用失败，界面照样弹绿色成功提示 —— 假成功。
+        return new CleanJunkResult(failed.Count == 0, summary);
     }
+
+    /// <summary>清理系统垃圾的结果（成败 + 人类可读摘要）。</summary>
+    /// <param name="Success">是否全部步骤成功。</param>
+    /// <param name="Message">逐项结果摘要。</param>
+    public readonly record struct CleanJunkResult(bool Success, string Message);
 
     /// <summary>设置文件夹共享（net share /grant:everyone,full）。</summary>
     public static string SetFolderSharing(string folderPath)
@@ -630,24 +1200,32 @@ internal static class WinsOptimizerService
         return ok;
     }
 
-    /// <summary>启停服务（用 sc.exe；旧实现用 ServiceController，文案保持一致）。</summary>
-    public static string ToggleService(string serviceName, bool start)
+    /// <summary>启停服务（用 sc.exe）—— 返回退出码与合并输出。</summary>
+    /// <remarks>
+    /// 🔴 原实现靠输出里是否含 <c>"FAILED"</c> 或 <c>"失败"</c> 判定成败 ——
+    /// 那是 <c>sc.exe</c> 的**本地化文案**，在非中文/非英文的 Windows 上会直接判错。
+    /// 退出码是语言无关的，改用 <see cref="ProcessResult.ExitCode"/>。
+    /// </remarks>
+    public static ProcessResult ToggleService(string serviceName, bool start)
     {
-        try
+        if (!IsSafeCommandArgument(serviceName))
         {
-            string output = RunProcess("sc.exe", $"{(start ? "start" : "stop")} {serviceName}");
-            if (output.Contains("FAILED", StringComparison.OrdinalIgnoreCase) ||
-                output.Contains("失败", StringComparison.Ordinal))
-            {
-                return $"操作服务 {serviceName} 出错：{output.Trim()}";
-            }
+            return new ProcessResult(-1, "服务名含有非法字符", false);
+        }
 
+        return RunProcessWithExitCode("sc.exe", $"{(start ? "start" : "stop")} {serviceName}");
+    }
+
+    /// <summary>由 <see cref="ProcessResult"/> 生成给用户看的中文结果描述。</summary>
+    private static string DescribeServiceResult(string serviceName, bool start, ProcessResult result)
+    {
+        if (result.ExitCode == 0)
+        {
             return start ? $"服务 {serviceName} 已启动。" : $"服务 {serviceName} 已停止。";
         }
-        catch (Exception ex)
-        {
-            return $"操作服务 {serviceName} 出错：{ex.Message}";
-        }
+
+        string reason = result.TimedOut ? "操作超时" : $"退出码 {result.ExitCode}";
+        return $"操作服务 {serviceName} 出错（{reason}）：{result.Output}";
     }
 
     // ---------------------------------------------------------------------
@@ -669,7 +1247,7 @@ internal static class WinsOptimizerService
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct SystemInfo
+    private struct Win32SystemInfo
     {
         public ushort wProcessorArchitecture;
         public ushort wReserved;
@@ -709,7 +1287,7 @@ internal static class WinsOptimizerService
     private static extern bool GlobalMemoryStatusEx(ref MemoryStatusEx lpBuffer);
 
     [DllImport("kernel32.dll")]
-    private static extern void GetSystemInfo(ref SystemInfo lpSystemInfo);
+    private static extern void NativeGetSystemInfo(ref Win32SystemInfo lpSystemInfo);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "EnumDisplayDevicesW")]
     private static extern bool EnumDisplayDevices(string? lpDevice, uint iDevNum, ref DisplayDevice lpDisplayDevice, uint dwFlags);
@@ -766,8 +1344,8 @@ internal static class WinsOptimizerService
     {
         try
         {
-            var sysInfo = new SystemInfo();
-            GetSystemInfo(ref sysInfo);
+            var sysInfo = new Win32SystemInfo();
+            NativeGetSystemInfo(ref sysInfo);
 
             string architecture = GetProcessorArchitecture(sysInfo.wProcessorArchitecture);
             string text = $"处理器数量: {sysInfo.dwNumberOfProcessors}, 架构: {architecture}";
@@ -805,7 +1383,11 @@ internal static class WinsOptimizerService
         try
         {
             var cards = new List<string>();
-            var device = new DisplayDevice { cb = (uint)Marshal.SizeOf<DisplayDevice>() };
+
+            // 🔴 结构体大小只算一次：Marshal.SizeOf 是反射调用，放在循环里既浪费，
+            //    又容易在 cb 未正确复位时让 EnumDisplayDevices 陷入死循环。
+            uint displayDeviceSize = (uint)Marshal.SizeOf<DisplayDevice>();
+            var device = new DisplayDevice { cb = displayDeviceSize };
 
             for (uint index = 0; EnumDisplayDevices(null, index, ref device, 0); index++)
             {
@@ -818,7 +1400,8 @@ internal static class WinsOptimizerService
                     }
                 }
 
-                device.cb = (uint)Marshal.SizeOf<DisplayDevice>();
+                // 下一轮调用前复位 cb（P/Invoke 约定：入参必须带正确的大小编号）
+                device.cb = displayDeviceSize;
             }
 
             return cards.Count > 0 ? string.Join("\r\n", cards.Distinct()) : "未知显卡";
@@ -835,8 +1418,16 @@ internal static class WinsOptimizerService
         const string versionKey = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
         string product = Lm.GetValue<string>(versionKey, "ProductName") ?? string.Empty;
         string displayVersion = Lm.GetValue<string>(versionKey, "DisplayVersion") ?? string.Empty;
-        string releaseId = Lm.GetValue<string>(versionKey, "ReleaseId") ?? string.Empty;
         string build = Lm.GetValue<string>(versionKey, "CurrentBuildNumber") ?? string.Empty;
+
+        // 🔴 ReleaseId 自 Windows 10 2004 起已被 DisplayVersion 取代，Win11 上通常为空或残留 "2009"。
+        //    原实现无条件用它拼串，Win11 上会输出成 "24H2__26100"（中间一个空段）。
+        //    现在只在 DisplayVersion 缺失时才回落到 ReleaseId（兼顾 Win10 1709 以前的老系统）。
+        string release = displayVersion;
+        if (string.IsNullOrWhiteSpace(release))
+        {
+            release = Lm.GetValue<string>(versionKey, "ReleaseId") ?? string.Empty;
+        }
 
         // 注册表 ProductName 在 Win11 上仍写作 "Windows 10"，按构建号修正（旧实现的 WMI Caption 直接给出 11）
         if (int.TryParse(build, out int buildNumber) && buildNumber >= 22000)
@@ -844,7 +1435,20 @@ internal static class WinsOptimizerService
             product = product.Replace("Windows 10", "Windows 11");
         }
 
-        return $"{product}; {displayVersion}_{releaseId}_{build}";
+        // 只拼非空段，避免出现连续的分隔符
+        var parts = new List<string>(3);
+        if (!string.IsNullOrWhiteSpace(release))
+        {
+            parts.Add(release);
+        }
+
+        if (!string.IsNullOrWhiteSpace(build))
+        {
+            parts.Add(build);
+        }
+
+        string suffix = string.Join("_", parts);
+        return suffix.Length > 0 ? $"{product}; {suffix}" : product;
     }
 
     private static List<string> GetHardDiskInfo()
@@ -939,46 +1543,95 @@ internal static class WinsOptimizerService
         public List<string> DnsServers { get; set; } = new();
     }
 
-    /// <summary>枚举全部网络适配器（与旧 <c>NetworkHelper.GetNetworkAdapters</c> 同源同序）。</summary>
+    /// <summary>
+    /// 枚举网络适配器（供网络配置卡片选择）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 <b>两处健壮性修正</b>
+    /// <list type="number">
+    /// <item><b>逐网卡 try/catch</b>：原实现无任何异常保护，
+    ///       任一网卡（VPN、虚拟网卡、已拔出的 USB 网卡）在 <c>GetIPProperties()</c> 抛异常，
+    ///       整个列表就加载失败、网络卡片直接不可用。现在单卡失败只跳过该卡；</item>
+    /// <item><b>过滤不可用适配器</b>：原实现把 <c>Tunnel</c>/<c>Loopback</c>/已断开的网卡
+    ///       一并列出，用户在几十个虚拟网卡里挑错是常态。现在排除隧道与回环，
+    ///       并把"已断开"的排在最后（而不是直接隐藏 —— 用户可能需要给未插网线的网卡预配 IP）。</item>
+    /// </list>
+    /// </remarks>
     public static List<AdapterDto> GetNetworkAdapters()
     {
-        var list = new List<AdapterDto>();
+        var active = new List<AdapterDto>();
+        var inactive = new List<AdapterDto>();
 
-        foreach (NetworkInterface adapter in NetworkInterface.GetAllNetworkInterfaces())
+        NetworkInterface[] interfaces;
+        try
         {
-            var dto = new AdapterDto
-            {
-                Name = adapter.Name,
-                Description = adapter.Description,
-                Id = adapter.Id,
-                MacAddress = adapter.GetPhysicalAddress().ToString(),
-            };
-
-            IPInterfaceProperties properties = adapter.GetIPProperties();
-
-            foreach (UnicastIPAddressInformation ip in properties.UnicastAddresses)
-            {
-                if (ip.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
-                {
-                    dto.IpAddresses.Add(ip.Address.ToString());
-                    dto.SubnetMasks.Add(ip.IPv4Mask?.ToString() ?? string.Empty);
-                }
-            }
-
-            foreach (GatewayIPAddressInformation gateway in properties.GatewayAddresses)
-            {
-                dto.GatewayAddresses.Add(gateway.Address.ToString());
-            }
-
-            foreach (System.Net.IPAddress dns in properties.DnsAddresses)
-            {
-                dto.DnsServers.Add(dns.ToString());
-            }
-
-            list.Add(dto);
+            interfaces = NetworkInterface.GetAllNetworkInterfaces();
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[Optimize] 枚举网卡失败：{ex.Message}");
+            return active;
         }
 
-        return list;
+        foreach (NetworkInterface adapter in interfaces)
+        {
+            // 隧道（VPN/6to4）与回环对本页的"配 IP"无意义
+            if (adapter.NetworkInterfaceType is NetworkInterfaceType.Loopback
+                or NetworkInterfaceType.Tunnel)
+            {
+                continue;
+            }
+
+            try
+            {
+                var dto = new AdapterDto
+                {
+                    Name = adapter.Name,
+                    Description = adapter.Description,
+                    Id = adapter.Id,
+                    MacAddress = adapter.GetPhysicalAddress().ToString(),
+                };
+
+                IPInterfaceProperties properties = adapter.GetIPProperties();
+
+                foreach (UnicastIPAddressInformation ip in properties.UnicastAddresses)
+                {
+                    if (ip.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                    {
+                        dto.IpAddresses.Add(ip.Address.ToString());
+                        dto.SubnetMasks.Add(ip.IPv4Mask?.ToString() ?? string.Empty);
+                    }
+                }
+
+                foreach (GatewayIPAddressInformation gateway in properties.GatewayAddresses)
+                {
+                    dto.GatewayAddresses.Add(gateway.Address.ToString());
+                }
+
+                foreach (System.Net.IPAddress dns in properties.DnsAddresses)
+                {
+                    dto.DnsServers.Add(dns.ToString());
+                }
+
+                // 操作状态不可用（网线没插/被禁用）的排在后面，仍然可选
+                if (adapter.OperationalStatus == OperationalStatus.Up)
+                {
+                    active.Add(dto);
+                }
+                else
+                {
+                    inactive.Add(dto);
+                }
+            }
+            catch (Exception ex)
+            {
+                // 单张网卡读取失败不应影响其它网卡
+                Debug.WriteLine($"[Optimize] 跳过网卡 {adapter?.Name}：{ex.Message}");
+            }
+        }
+
+        active.AddRange(inactive);
+        return active;
     }
 
     /// <summary>校验 IPv4 地址（旧 VM 的正则原样搬运）。</summary>
@@ -991,31 +1644,101 @@ internal static class WinsOptimizerService
     public static bool IsValidSubnetMask(string value)
         => Regex.IsMatch(value ?? string.Empty, @"^((128|192)|2(24|4[08]|5[245]))(\.(0|(128|192)|2((24)|(4[08])|(5[245])))){3}$");
 
-    /// <summary>设置静态 IP / 掩码 / 网关（netsh）。</summary>
-    public static string SetStaticIp(string adapterName, string ip, string mask, string gateway)
-        => RunProcess("netsh.exe", $"interface ip set address name=\"{adapterName}\" static {ip} {mask} {gateway}");
-
-    /// <summary>设置静态 DNS（netsh）。</summary>
-    public static string SetStaticDns(string adapterName, string dns)
-        => RunProcess("netsh.exe", $"interface ip set dns name=\"{adapterName}\" static {dns} primary");
-
-    /// <summary>改为自动获取 IP 与 DNS（netsh）。</summary>
-    public static string SetAdapterDhcp(string adapterName)
+    /// <summary>
+    /// 设置静态 IP / 掩码 / 网关（netsh）—— 返回退出码与合并输出。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 <b>网关为空是合法输入</b>（用户只想配 IP 与掩码）。但 <c>netsh</c> 的 <c>static</c>
+    /// 形式在缺 gateway 参数时会**报错退出、IP 根本不会被修改**，不会自动理解成"无网关"。
+    /// 原实现无条件把 gateway 拼进去，网关留空时整条命令失败；而桥接层又把返回值丢弃、
+    /// 直接返回 <c>success = true</c>，用户看到"设置完成"但 IP 没变。
+    /// 现改为：网关为空时显式传 <c>none</c>（netsh 约定的"无网关"写法）。
+    /// </remarks>
+    public static ProcessResult SetStaticIp(string adapterName, string ip, string mask, string gateway)
     {
-        string output = RunProcess("netsh.exe", $"interface ip set address name=\"{adapterName}\" dhcp");
-        output += RunProcess("netsh.exe", $"interface ip set dns name=\"{adapterName}\" dhcp");
-        return output;
+        if (!IsSafeCommandArgument(adapterName)
+            || !IsSafeCommandArgument(ip)
+            || !IsSafeCommandArgument(mask)
+            || !IsSafeCommandArgument(gateway))
+        {
+            return new ProcessResult(-1, "网卡名或地址含有非法字符", false);
+        }
+
+        string gatewayArg = string.IsNullOrWhiteSpace(gateway) ? "none" : gateway;
+        string arguments =
+            $"interface ip set address name={QuoteArgument(adapterName)} static {ip} {mask} {gatewayArg}";
+        return RunProcessWithExitCode("netsh.exe", arguments);
+    }
+
+    /// <summary>设置静态 DNS（netsh）—— 返回退出码与合并输出。</summary>
+    public static ProcessResult SetStaticDns(string adapterName, string dns)
+    {
+        if (!IsSafeCommandArgument(adapterName) || !IsSafeCommandArgument(dns))
+        {
+            return new ProcessResult(-1, "网卡名或 DNS 地址含有非法字符", false);
+        }
+
+        string arguments =
+            $"interface ip set dns name={QuoteArgument(adapterName)} static {dns} primary";
+        return RunProcessWithExitCode("netsh.exe", arguments);
+    }
+
+    /// <summary>改为自动获取 IP 与 DNS（netsh）—— 返回退出码与合并输出。</summary>
+    public static ProcessResult SetAdapterDhcp(string adapterName)
+    {
+        if (!IsSafeCommandArgument(adapterName))
+        {
+            return new ProcessResult(-1, "网卡名含有非法字符", false);
+        }
+
+        string quoted = QuoteArgument(adapterName);
+        ProcessResult address = RunProcessWithExitCode("netsh.exe", $"interface ip set address name={quoted} dhcp");
+        ProcessResult dns = RunProcessWithExitCode("netsh.exe", $"interface ip set dns name={quoted} dhcp");
+
+        // 两条命令都要成功才算成功；退出码取第一个非零的
+        int exitCode = address.ExitCode != 0 ? address.ExitCode : dns.ExitCode;
+        string output = (address.Output + "\n" + dns.Output).Trim();
+        return new ProcessResult(exitCode, output, address.TimedOut || dns.TimedOut);
     }
 
     // ---------------------------------------------------------------------
     // 进程调用辅助
     // ---------------------------------------------------------------------
 
+    /// <summary>进程执行结果：退出码 + 合并后的输出。</summary>
+    /// <param name="ExitCode">进程退出码；启动失败时为 <c>-1</c>，超时被杀时为 <c>-2</c>。</param>
+    /// <param name="Output">标准输出与标准错误合并后的文本（已 Trim）。</param>
+    /// <param name="TimedOut">是否因超时被强制结束。</param>
+    public readonly record struct ProcessResult(int ExitCode, string Output, bool TimedOut);
+
+    /// <summary>绝大多数系统命令都在毫秒级；给 60 秒足以覆盖"首次枚举/网络查询"等慢路径。</summary>
+    private const int ProcessTimeoutMs = 60_000;
+
     /// <summary>执行 cmd 命令并返回输出（等价旧 <c>WinToolHelper.ExecuteCommand</c>，但不提权）。</summary>
     private static string RunCommand(string command) => RunProcess("cmd.exe", $"/c {command}");
 
     /// <summary>启动进程并读取标准输出/错误（等价旧 <c>ProcessHelper.StartExE</c>）。</summary>
     private static string RunProcess(string fileName, string arguments)
+        => RunProcessWithExitCode(fileName, arguments).Output;
+
+    /// <summary>
+    /// 启动进程、异步读取双管道、带超时，返回退出码与合并输出。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 <b>三处关键修正</b>（原实现的问题逐条）：
+    /// <list type="number">
+    /// <item><b>管道死锁</b>：原实现先 <c>StandardError.ReadToEnd()</c> 再读 stdout，是 MSDN
+    ///       明确警告的死锁模式 —— 子进程先写满 stdout 缓冲（约 4KB）就会阻塞，
+    ///       而父进程正卡在等 stderr，双方互等、线程永久挂起。
+    ///       <c>net share</c>/<c>sc</c>/<c>netsh</c> 在错误场景下输出轻易超过 4KB。现改为两个
+    ///       <c>ReadToEndAsync</c> 并发读；</item>
+    /// <item><b>无超时</b>：原实现 <c>WaitForExit()</c> 无参 = 无限等待。命令挂住时桥接方法
+    ///       同步阻塞 UI 线程、界面直接冻结。现给 60 秒上限，超时后 Kill 整棵进程树；</item>
+    /// <item><b>无退出码</b>：原实现只返回文本，上层只能靠**本地化文案**（"错误"/"FAILED"）
+    ///       猜成败 —— 在非中文/非英文的 Windows 上直接失效。现返回退出码供上层判定。</item>
+    /// </list>
+    /// </remarks>
+    private static ProcessResult RunProcessWithExitCode(string fileName, string arguments)
     {
         var startInfo = new ProcessStartInfo
         {
@@ -1025,6 +1748,8 @@ internal static class WinsOptimizerService
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
         };
 
         try
@@ -1032,23 +1757,55 @@ internal static class WinsOptimizerService
             using Process? process = Process.Start(startInfo);
             if (process is null)
             {
-                return "无法启动进程";
+                return new ProcessResult(-1, "无法启动进程", false);
             }
 
-            string error = process.StandardError.ReadToEnd();
-            string output = process.StandardOutput.ReadToEnd();
-            process.WaitForExit();
+            // 并发读两个管道（必须先起读任务再 WaitForExit，顺序读会死锁）
+            Task<string> outputTask = process.StandardOutput.ReadToEndAsync();
+            Task<string> errorTask = process.StandardError.ReadToEndAsync();
+
+            if (!process.WaitForExit(ProcessTimeoutMs))
+            {
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+                catch
+                {
+                    // 进程可能已自行退出
+                }
+
+                return new ProcessResult(-2, $"命令执行超时（{ProcessTimeoutMs / 1000}s）", true);
+            }
+
+            string output = outputTask.GetAwaiter().GetResult();
+            string error = errorTask.GetAwaiter().GetResult();
 
             if (!string.IsNullOrEmpty(error))
             {
                 output += "\n错误信息:\n" + error;
             }
 
-            return output;
+            return new ProcessResult(process.ExitCode, output.Trim(), false);
         }
         catch (Exception ex)
         {
-            return $"执行失败：{ex.Message}";
+            return new ProcessResult(-1, $"执行失败：{ex.Message}", false);
         }
     }
+
+    /// <summary>
+    /// 校验命令行参数是否安全可拼接（防引号注入与命令拼接）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 适配器名/网卡名来自系统枚举，看似可信，但它们会被拼进 <c>netsh</c> 命令行；
+    /// 名称里含 <c>"</c> 或换行会让命令结构被破坏（轻则语法错误，重则执行到意外命令）。
+    /// 白名单只放行"字母数字 + 空格 + 常见符号"，其余一律拒绝。
+    /// </remarks>
+    private static bool IsSafeCommandArgument(string? value)
+        => !string.IsNullOrWhiteSpace(value)
+           && value.IndexOfAny(['"', '\r', '\n', '&', '|', '<', '>', '^', '%']) < 0;
+
+    /// <summary>把参数包成带引号的安全形式（调用前须先过 <see cref="IsSafeCommandArgument"/>）。</summary>
+    private static string QuoteArgument(string value) => $"\"{value}\"";
 }

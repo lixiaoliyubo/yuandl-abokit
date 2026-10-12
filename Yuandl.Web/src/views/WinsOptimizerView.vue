@@ -56,6 +56,10 @@ const INT_OPTIONS: Record<string, { label: string; value: number }[]> = {
 const settings = ref<OptimizeSetting[]>([])
 const isWin11 = ref(false)
 const isLoading = ref(false)
+/** 是否存在可撤销的写入前快照 */
+const hasSnapshot = ref(false)
+/** 快照生成时间（用于按钮提示） */
+const snapshotAt = ref<string | null>(null)
 
 const computerName = ref('')
 const sharingFolder = ref('')
@@ -97,6 +101,8 @@ async function reloadSettings(): Promise<void> {
     settings.value = r.settings
     isWin11.value = r.isWin11
     computerName.value = r.computerName
+    hasSnapshot.value = r.hasSnapshot
+    snapshotAt.value = r.snapshotAt
   } catch (cause: unknown) {
     ElMessage.error(`读取设置失败：${errorText(cause)}`)
   } finally {
@@ -110,9 +116,50 @@ async function writeSetting(setting: OptimizeSetting, boolValue: boolean, intVal
     const r = await hostApi.optimize.applySetting(setting.tag, boolValue, intValue)
     setting.value = setting.kind === 'int' ? intValue : boolValue
     ElMessage.success(`${r.content} 已生效`)
+    // 写入成功即产生了新的快照（写前留底），同步刷新"撤销"按钮状态
+    await refreshSnapshotState()
   } catch (cause: unknown) {
     ElMessage.error(`设置失败：${errorText(cause)}`)
     await reloadSettings()
+  }
+}
+
+/** 只刷新快照状态（不重读全部设置） */
+async function refreshSnapshotState(): Promise<void> {
+  if (!nativeBridgeAvailable) return
+  try {
+    const r = await hostApi.optimize.readSettings()
+    hasSnapshot.value = r.hasSnapshot
+    snapshotAt.value = r.snapshotAt
+  } catch {
+    // 状态刷新失败不影响主流程
+  }
+}
+
+/** 撤销上一次优化（用写入前快照还原注册表） */
+async function undoLastOptimize(): Promise<void> {
+  if (isBusy.value) return
+  try {
+    await ElMessageBox.confirm(
+      snapshotAt.value
+        ? `将把注册表还原到 ${snapshotAt.value}（首次修改前）的状态，确定继续？`
+        : '将把注册表还原到首次修改前的状态，确定继续？',
+      '撤销上一次优化',
+      { type: 'warning', confirmButtonText: '还原', cancelButtonText: '取消' },
+    )
+  } catch {
+    return // 用户取消
+  }
+
+  isBusy.value = true
+  try {
+    const r = await hostApi.optimize.undoLast()
+    ElMessage.success(r.message || '已撤销')
+    await reloadSettings()
+  } catch (cause: unknown) {
+    ElMessage.warning(errorText(cause))
+  } finally {
+    isBusy.value = false
   }
 }
 
@@ -214,8 +261,16 @@ async function cleanSystemJunk(): Promise<void> {
   if (isBusy.value) return
   isBusy.value = true
   try {
-    await hostApi.optimize.cleanSystemJunk()
-    ElMessage.success('清理命令已下发（后台执行中）')
+    // 宿主同步执行清理并返回**逐项结果摘要**（哪些目录释放成功、失败原因、释放量）。
+    // 旧文案"已下发（后台执行中）"是假的 —— 宿主实际是同步等待命令结束的，
+    // 且当时丢弃了返回值，用户既看不到失败也看不到释放了多少。
+    const r = await hostApi.optimize.cleanSystemJunk()
+    const message = r?.message ?? ''
+    if (r?.success === false) {
+      ElMessage.warning(message || '清理未完全成功')
+    } else {
+      ElMessage.success(message || '清理完成')
+    }
   } catch (cause: unknown) {
     ElMessage.warning(errorText(cause))
   } finally {
@@ -441,6 +496,22 @@ onMounted(async () => {
             <el-button type="warning" plain @click="cancelFolderSharing">取消共享</el-button>
             <el-button @click="loadSystemInfo">查看系统信息</el-button>
             <el-button type="warning" plain :loading="isLoading" @click="reloadAll">刷新数据</el-button>
+            <el-tooltip
+              :content="hasSnapshot
+                ? `把注册表还原到 ${snapshotAt ?? '首次修改前'} 的状态`
+                : '还没有可撤销的修改记录'"
+              placement="top"
+            >
+              <el-button
+                type="info"
+                plain
+                :disabled="!hasSnapshot"
+                :loading="isBusy"
+                @click="undoLastOptimize"
+              >
+                撤销上一次优化
+              </el-button>
+            </el-tooltip>
           </div>
           <div class="inline-row">
             <el-button @click="restartExplorer">重启资源管理器</el-button>
