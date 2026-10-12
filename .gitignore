@@ -13,6 +13,10 @@ dist/
 *.local
 .vite/
 
+# ---- Python 工具（tools/*.py）----
+__pycache__/
+*.pyc
+
 # ---- IDE / OS ----
 .idea/
 Thumbs.db
