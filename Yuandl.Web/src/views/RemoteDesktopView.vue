@@ -644,8 +644,10 @@ onMounted(() => {
   width: 220px;
   flex-shrink: 0;
   overflow: auto;
-  border: 1px solid var(--el-border-color-lighter);
+  background: var(--el-bg-color-overlay);
+  border: 1px solid var(--el-border-color);
   border-radius: 6px;
+  box-shadow: var(--yd-shadow-1);
   padding: 6px;
   display: flex;
   flex-direction: column;

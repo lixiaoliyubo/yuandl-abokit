@@ -1529,8 +1529,12 @@ async function flushSidePanelSave(): Promise<void> {
     width: 290px;
     flex: none;
     min-height: 0;
-    border: 1px solid var(--el-border-color-lighter);
+    // 🔴 区域视觉区分（用户反馈"糊成一块"）：面板 = 白底 + 实线边框 + 轻阴影，
+    //    与壳层 page 灰底形成层次；暗色主题下 overlay(#1d1e1f) vs page(#0a0b0c) 同样成立
+    background: var(--el-bg-color-overlay);
+    border: 1px solid var(--el-border-color);
     border-radius: 8px;
+    box-shadow: var(--yd-shadow-1);
     padding: 8px;
     display: flex;
     flex-direction: column;
@@ -1543,8 +1547,10 @@ async function flushSidePanelSave(): Promise<void> {
     min-height: 0;
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--el-border-color-lighter);
+    background: var(--el-bg-color-overlay);
+    border: 1px solid var(--el-border-color);
     border-radius: 8px;
+    box-shadow: var(--yd-shadow-1);
     padding: 0 10px 6px;
     overflow: hidden;
   }
@@ -1716,6 +1722,12 @@ async function flushSidePanelSave(): Promise<void> {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    // 响应区与请求区做背景差异（编辑区白底 / 响应区浅灰底），分割更明确
+    margin-top: 8px;
+    padding: 8px;
+    background: var(--el-fill-color-light);
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 6px;
   }
 
   // ── 底部状态栏 ────────────────────────────────────────────
@@ -1726,8 +1738,9 @@ async function flushSidePanelSave(): Promise<void> {
     flex: none;
     min-height: 28px;
     margin-top: 4px;
-    padding: 2px 8px;
+    padding: 4px 8px;
     font-size: 12px;
+    border-top: 1px solid var(--el-border-color-lighter);
     color: var(--el-text-color-secondary);
     background: var(--el-fill-color-light);
     border-radius: 6px;
