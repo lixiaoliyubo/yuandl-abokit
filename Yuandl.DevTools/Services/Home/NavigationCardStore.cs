@@ -51,34 +51,59 @@ internal sealed class NavigationCardStore : IDisposable
     /// <summary>
     /// 解析连接并创建卡片库。
     /// </summary>
+    /// <remarks>
+    /// 🔴 <b>本方法不抛</b>：建表/连库失败一律折成 <c>Error</c> 返回。卡片墙、收藏、
+    /// 卡片快捷键都是**可降级**功能（前端拿到 Error 会显示"卡片库不可用"），
+    /// 而抛出去会穿过没有 try/catch 的 <c>HomeCards</c> 直达界面，把 SqlSugar 那句
+    /// 与病因毫不相干的"属性需要 get set"糊到用户脸上 —— 2026-10-12 用户看到的
+    /// 就是那句，真因其实是 <c>Database:Provider</c> 与连接串不匹配。
+    /// </remarks>
     /// <returns>
-    /// 成功时 <c>Store</c> 非空；失败（数据库未配置）时返回 <see langword="null"/> 与原因，
-    /// 由调用方回 <c>{ok:false, code:"DbNotConfigured"}</c>。
+    /// 成功时 <c>Store</c> 非空；失败（数据库未配置 / 连不上 / 建表失败）时返回
+    /// <see langword="null"/> 与原因，由调用方回 <c>{ok:false, code:"DbNotConfigured"}</c>。
     /// </returns>
     public static (NavigationCardStore? Store, string? Error) Create()
     {
-        string? overrideFile = Environment.GetEnvironmentVariable(DatabaseFileEnvVar);
-        if (!string.IsNullOrWhiteSpace(overrideFile))
+        try
         {
-            string full = Path.GetFullPath(overrideFile);
-            SqlSugarScope local = AppDatabase.OpenLocalSqlite(full);
-            var localStore = new NavigationCardStore(local, $"Sqlite {full}", ownsClient: true)
+            string? overrideFile = Environment.GetEnvironmentVariable(DatabaseFileEnvVar);
+            if (!string.IsNullOrWhiteSpace(overrideFile))
             {
-                DatabaseFile = full,
-            };
-            localStore.InitTable();
-            return (localStore, null);
-        }
+                string full = Path.GetFullPath(overrideFile);
+                SqlSugarScope local = AppDatabase.OpenLocalSqlite(full);
+                var localStore = new NavigationCardStore(local, $"Sqlite {full}", ownsClient: true)
+                {
+                    DatabaseFile = full,
+                };
 
-        if (!AppDatabase.Shared.TryGetClient(out SqlSugarScope? client, out string? problem))
+                try
+                {
+                    localStore.InitTable();
+                }
+                catch
+                {
+                    // 建表失败就别把这个半开的本地客户端漏在后台
+                    localStore.Dispose();
+                    throw;
+                }
+
+                return (localStore, null);
+            }
+
+            if (!AppDatabase.Shared.TryGetClient(out SqlSugarScope? client, out string? problem))
+            {
+                return (null, problem);
+            }
+
+            // 远程库：表已存在，**不建表**；但若整个应用被重定向到本地 SQLite
+            // （YUANDL_DB_CONNECTION + YUANDL_DB_TYPE=Sqlite 的 e2e 隔离模式），则允许建表。
+            AppDatabase.Shared.InitTablesIfLocal(client!, typeof(NavigationCard));
+            return (new NavigationCardStore(client!, AppDatabase.Shared.Description, ownsClient: false), null);
+        }
+        catch (Exception ex)
         {
-            return (null, problem);
+            return (null, ex.Message);
         }
-
-        // 远程库：表已存在，**不建表**；但若整个应用被重定向到本地 SQLite
-        // （YUANDL_DB_CONNECTION + YUANDL_DB_TYPE=Sqlite 的 e2e 隔离模式），则允许建表。
-        AppDatabase.Shared.InitTablesIfLocal(client!, typeof(NavigationCard));
-        return (new NavigationCardStore(client!, AppDatabase.Shared.Description, ownsClient: false), null);
     }
 
     /// <summary>建表（仅本地覆盖模式调用；SqlSugar 的 <c>InitTables</c> 幂等）。</summary>

@@ -88,6 +88,13 @@ public partial class App : Application
             StartupDiagnostics.Write($"Database 未就绪：{dbProblem}");
         }
 
+        // 能跑但配置可疑（如 Provider 与连接串形状矛盾已被纠正）—— 必须显式写一行，
+        // 否则用户不会知道盘上那份配置是错的，下次换个入口又踩一遍
+        if (AppDatabase.Shared.Warning is { } dbWarning)
+        {
+            StartupDiagnostics.Write($"【Database 配置警告】{dbWarning}");
+        }
+
         // 解析可选调试配置（须在预热之前）
         WebViewEnvironmentProvider.ConfigureFrom(e.Args);
         StartupDiagnostics.Write($"args = [{string.Join(' ', e.Args)}]");
@@ -145,15 +152,32 @@ public partial class App : Application
             // ---- 导航卡片热键（数据驱动，读远程库）----
             // 🔴 失败同样不阻塞启动：库没配好 / 网络慢都只让"卡片快捷键"暂时不可用，
             //    保存卡片时 NativeBridge 会再触发一次重建，届时自动补上。
+            // 🔴 **各自 try/catch，不能共用一个**：整段共用一个 try 时，卡片这一抛就会把
+            //    后面的托盘图标、后面的另一组热键全部跳过 —— "任何一项失败都不阻塞启动"
+            //    这句话只有各自兜住才成立（2026-10-12 的 provider 配错正是这样连带跳过托盘的）。
             _navCardHotkeys = new Services.Home.NavigationCardHotkeys(_hotkeys);
-            _navCardHotkeys.RefreshOnUi();
-            StartupDiagnostics.Write($"[导航卡片] {_navCardHotkeys.LastRefreshSummary}");
+            try
+            {
+                _navCardHotkeys.RefreshOnUi();
+                StartupDiagnostics.Write($"[导航卡片] {_navCardHotkeys.LastRefreshSummary}");
+            }
+            catch (Exception ex)
+            {
+                StartupDiagnostics.Write($"【导航卡片热键未注册】{ex.Message}（不影响启动与其他功能）");
+            }
 
             // ---- 键鼠录制「开始/停止」快捷键（数据驱动，读远程库 Keyboard_Info）----
             // 🔴 同样不阻塞启动；保存快捷键时 NativeBridge 会再触发一次重建。
             _mouseKeyHotkeys = new Services.MouseKey.MouseKeyHotkeys(_hotkeys);
-            _mouseKeyHotkeys.RefreshOnUi();
-            StartupDiagnostics.Write($"[键鼠录制] {_mouseKeyHotkeys.LastRefreshSummary}");
+            try
+            {
+                _mouseKeyHotkeys.RefreshOnUi();
+                StartupDiagnostics.Write($"[键鼠录制] {_mouseKeyHotkeys.LastRefreshSummary}");
+            }
+            catch (Exception ex)
+            {
+                StartupDiagnostics.Write($"【键鼠录制热键未注册】{ex.Message}（不影响启动与其他功能）");
+            }
 
             // ---- 托盘 ----
             _tray = new TrayIcon(_messageWindow.Source, "Yuandl 开发者工具箱");

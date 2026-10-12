@@ -72,10 +72,13 @@ internal sealed class AppDatabase : IDisposable
     {
         (string? connection, string? providerName, string? problem) = ResolveConfiguration();
 
+        (DbType provider, string? warning) = ParseProvider(providerName, connection);
+
         ConnectionString = connection;
         Problem = problem;
-        Provider = ParseProvider(providerName, connection);
-        Description = BuildDescription(Provider, connection);
+        Provider = provider;
+        Warning = warning;
+        Description = BuildDescription(provider, connection);
         Source = problem is null ? DescribeSource() : "未配置";
     }
 
@@ -103,6 +106,16 @@ internal sealed class AppDatabase : IDisposable
 
     /// <summary>未配置/解析失败时的原因；配置正常时为 <see langword="null"/>。</summary>
     public string? Problem { get; }
+
+    /// <summary>
+    /// 配置**能用但可疑**时的说明（当前只有一种：声明值与连接串形状矛盾，已被纠正）。
+    /// </summary>
+    /// <remarks>
+    /// 与 <see cref="Problem"/> 的区别：<see cref="Problem"/> 非空代表"用不了"，
+    /// 本属性非空代表"能用，但盘上的配置是错的，建议改"。启动诊断会把它写进
+    /// <c>startup-status.txt</c>。
+    /// </remarks>
+    public string? Warning { get; }
 
     /// <summary>配置来源（排障用，不含口令）。</summary>
     public string Source { get; }
@@ -186,11 +199,21 @@ internal sealed class AppDatabase : IDisposable
     /// 按需建表 —— <b>只在本地 SQLite 覆盖模式（<see cref="AllowsSchemaInit"/>）下执行</b>。
     /// </summary>
     /// <remarks>
+    /// <para>
     /// 远程库的表本就存在且带着用户数据，客户端**不得**对它做结构变更；
     /// 本地覆盖模式的建表语义与旧版一致（<c>SetStringDefaultLength(200)</c> + <c>InitTables</c>）。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>失败时补上真正的原因</b>：SqlSugar 的 <c>CodeFirst</c> 报错固定是
+    /// "创建表 X 失败,请认真检查 1、属性需要get set 2、特殊类型需要加Ignore 具体错误内容：…"，
+    /// 前半句与病因**毫无关系** —— 连不上库、provider 与连接串不匹配都套这一句。
+    /// 2026-10-12 就因此把一个 provider 配置错误排成了"实体属性有问题"。这里把
+    /// provider / 脱敏目标 / 常见病因补在前面，原始异常照旧挂在 <c>InnerException</c> 上。
+    /// </para>
     /// </remarks>
     /// <param name="client">目标客户端。</param>
     /// <param name="entityTypes">要确保存在的实体类型。</param>
+    /// <exception cref="InvalidOperationException">建表失败（附 provider、脱敏目标与常见病因）。</exception>
     public void InitTablesIfLocal(SqlSugarScope client, params Type[] entityTypes)
     {
         if (!AllowsSchemaInit || entityTypes.Length == 0)
@@ -198,7 +221,19 @@ internal sealed class AppDatabase : IDisposable
             return;
         }
 
-        client.CodeFirst.SetStringDefaultLength(200).InitTables(entityTypes);
+        try
+        {
+            client.CodeFirst.SetStringDefaultLength(200).InitTables(entityTypes);
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException(
+                $"建表失败（provider={Provider}，目标={Description}，来自 {Source}）。" +
+                "常见病因：① Database:Provider 与 ConnectionString 不匹配（如 Sqlite 配了 server=…）；" +
+                "② 库不可达 / 口令错；③ 实体确有特殊类型需要 Ignore。" +
+                $"原始错误：{ex.Message}",
+                ex);
+        }
     }
 
     /// <inheritdoc />
@@ -273,11 +308,50 @@ internal sealed class AppDatabase : IDisposable
             $"或设置环境变量 {ConnectionEnvVar}。");
     }
 
-    private static DbType ParseProvider(string? name, string? connection)
+    /// <summary>
+    /// 定 provider：显式声明优先，缺省按连接串形状推断。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 🔴 <b>唯一会推翻声明的例外：<c>Sqlite</c> 配了带 <c>server=</c>/<c>host=</c> 的连接串。</b>
+    /// 本地 SQLite 的库是一个**文件**，既没有服务器也没有主机；<c>Microsoft.Data.Sqlite</c> 遇到
+    /// 这两个关键字会直接抛 <c>Connection string keyword 'server' is not supported</c>。
+    /// 这个组合**没有任何配置方式能跑通**，所以按连接串纠正成 MySql 不会把"本来能用"的配置改坏，
+    /// 而放着不管只会换来一个看不出原因的启动失败 —— 2026-10-12 用户就是这样撞上的：
+    /// <c>appsettings.json</c> 里 <c>Provider: "Sqlite"</c>（从 example 模板带过来的默认值）
+    /// 配着一条 TiDB 连接串，报出来却是"创建表 NavigationCard 失败，请检查属性 get set"。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>反方向故意不纠正</b>：<c>MySql</c> 配 <c>Data Source=…</c> 是**合法**的
+    /// （MySQL 连接串允许用 <c>Data Source</c> 当 <c>Server</c> 的别名），判不出对错，乱改才危险。
+    /// </para>
+    /// </remarks>
+    private static (DbType Provider, string? Warning) ParseProvider(string? name, string? connection)
     {
+        DbType declared = DbType.MySql;
+        bool hasDeclared = false;
         if (!string.IsNullOrWhiteSpace(name) && Enum.TryParse(name, ignoreCase: true, out DbType parsed))
         {
-            return parsed;
+            declared = parsed;
+            hasDeclared = true;
+        }
+
+        bool looksRemote =
+            connection is not null &&
+            (connection.Contains("server=", StringComparison.OrdinalIgnoreCase) ||
+             connection.Contains("host=", StringComparison.OrdinalIgnoreCase));
+
+        if (hasDeclared && declared == DbType.Sqlite && looksRemote)
+        {
+            return (DbType.MySql,
+                "Database:Provider 写的是 Sqlite，但 ConnectionString 里有 server=/host= —— " +
+                "本地库文件不可能有这两项。已按连接串改用 MySql；请把 appsettings.json 里的 " +
+                "Provider 改成 MySql，否则配置看起来仍然是坏的。");
+        }
+
+        if (hasDeclared)
+        {
+            return (declared, null);
         }
 
         // 未显式指定时按连接串形状推断：SQLite 只有 Data Source，其它库必有 server/host。
@@ -286,10 +360,10 @@ internal sealed class AppDatabase : IDisposable
             !connection.Contains("server=", StringComparison.OrdinalIgnoreCase) &&
             !connection.Contains("host=", StringComparison.OrdinalIgnoreCase))
         {
-            return DbType.Sqlite;
+            return (DbType.Sqlite, null);
         }
 
-        return DbType.MySql;
+        return (DbType.MySql, null);
     }
 
     private static string DescribeSource()

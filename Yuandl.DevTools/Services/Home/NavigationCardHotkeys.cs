@@ -101,10 +101,20 @@ internal sealed class NavigationCardHotkeys : IDisposable
 
             _registeredNames.Clear();
 
-            _store ??= NavigationCardStore.Create().Store;
+            string? storeError = null;
             if (_store is null)
             {
-                LastRefreshSummary = "数据库未配置，卡片热键未注册";
+                (NavigationCardStore? store, string? error) = NavigationCardStore.Create();
+                _store = store;
+                storeError = error;
+            }
+
+            if (_store is null)
+            {
+                // 说明里带上真实原因（连不上 / 建表失败 / 未配置），别一律报"未配置"
+                LastRefreshSummary = storeError is null
+                    ? "卡片库不可用，卡片热键未注册"
+                    : $"卡片库不可用，卡片热键未注册（{storeError}）";
                 _cards = [];
                 return;
             }
