@@ -255,7 +255,9 @@ onBeforeUnmount(() => {
           class="card"
           :class="{ 'card--unmigrated': !card.migrated }"
           :title="card.migrated ? card.description : `${card.description}（该页尚未迁移）`"
+          tabindex="0"
           @click="openCard(card)"
+          @keydown.enter="openCard(card)"
         >
           <div class="card__top">
             <span
@@ -368,7 +370,7 @@ onBeforeUnmount(() => {
 .home__wall {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   align-content: flex-start;
   min-height: 200px;
 }
@@ -384,11 +386,11 @@ onBeforeUnmount(() => {
   flex-direction: column;
   width: 100%;
   height: 100%;
-  padding: 8px;
+  padding: 8px 12px;
   cursor: pointer;
   background: var(--el-bg-color-overlay);
   border: 1px solid var(--el-border-color);
-  border-radius: 3px;
+  border-radius: var(--el-border-radius-base);
   box-shadow: var(--yd-shadow-1);
   transition:
     border-color 0.15s ease,
@@ -398,7 +400,18 @@ onBeforeUnmount(() => {
   &:hover {
     border-color: var(--el-color-primary);
     box-shadow: var(--yd-shadow-2);
-    transform: translateY(-1px);
+    transform: translateY(-2px);
+
+    .card__icon {
+      color: var(--el-color-primary);
+      background: var(--el-color-primary-light-9);
+    }
+  }
+
+  // 键盘可达性：卡片本质是个按钮（div + click），Tab 聚焦时要有可见焦点环
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: 2px;
   }
 
   &--unmigrated {
@@ -408,21 +421,32 @@ onBeforeUnmount(() => {
       border-color: var(--el-border-color);
       box-shadow: var(--yd-shadow-1);
       transform: none;
+
+      .card__icon {
+        color: var(--el-text-color-primary);
+        background: transparent;
+      }
     }
   }
 
   &__top {
     display: flex;
-    gap: 5px;
+    gap: 8px;
     align-items: center;
     flex: 0 0 auto;
   }
 
   &__icon {
     flex: 0 0 auto;
-    font-size: 30px;
+    padding: 4px;
+    font-size: 24px;
     line-height: 1;
     color: var(--el-text-color-primary);
+    background: var(--el-fill-color);
+    border-radius: var(--el-border-radius-base);
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
 
     &.is-fallback {
       color: var(--el-text-color-placeholder);
@@ -432,7 +456,7 @@ onBeforeUnmount(() => {
   &__title {
     flex: 1;
     min-width: 0;
-    font-weight: 400;
+    font-weight: 600;
     font-size: 14px;
     line-height: 1.3;
     color: var(--el-text-color-primary);
@@ -459,13 +483,14 @@ onBeforeUnmount(() => {
   &__desc {
     display: -webkit-box;
     flex: 1 1 auto;
-    margin: 8px;
+    margin: 6px 0 4px;
     overflow: hidden;
     font-size: 12px;
     line-height: 1.5;
     color: var(--el-text-color-secondary);
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+    /* 图标加了底座后卡片纵向空间变紧，3 行会裁出半行 —— 收成 2 行更干净 */
+    -webkit-line-clamp: 2;
   }
 
   &__bottom {
@@ -473,7 +498,7 @@ onBeforeUnmount(() => {
     gap: 8px;
     align-items: center;
     flex: 0 0 auto;
-    min-height: 20px;
+    min-height: 22px;
   }
 
   // 旧页把逐键预览包在一个 1px 圆角框里（`Padding="0,5"`）
