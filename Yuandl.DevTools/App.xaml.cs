@@ -93,6 +93,13 @@ public partial class App : Application
         StartupDiagnostics.Write($"args = [{string.Join(' ', e.Args)}]");
         StartupDiagnostics.Write($"UserDataFolder = {WebViewEnvironmentProvider.UserDataFolder}");
 
+        // 主题：必须在**窗口创建之前**恢复 —— 原生骨架屏、WebView2 首帧底色、DWM 边框明暗
+        // 都取自这里。放在窗口之后就只能等前端上报（那时骨架屏已经按默认暗色画了约 400ms，
+        // 浅色用户每次启动都先看一块暗板再跳成浅色，实测 tools/probe-startup-flash.py）。
+        string startupTheme = Services.ShellThemePreference.Load();
+        Services.ShellThemePalette.Apply(startupTheme);
+        StartupDiagnostics.Write($"[主题] 启动主题 = {Services.ShellThemePalette.CurrentTheme}（来自 appsettings App.Theme）");
+
         // 策略 3：环境预热 —— 提前到窗口创建之前，且**刻意不 await**（不能拖慢首帧渲染）
         WebViewEnvironmentProvider.Preheat();
 

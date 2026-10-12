@@ -81,9 +81,16 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <summary>宿主对象已注册到的 core 实例（用于幂等，见 <see cref="RegisterBridges"/>）。</summary>
     private CoreWebView2? _bridgesRegisteredOn;
 
-    /// <summary>主题底色（#141414），与 Element Plus 暗色主题一致，用于消除首帧白底。</summary>
+    /// <summary>
+    /// WebView2 首帧底色：按**启动主题**解析（<see cref="ResolveWebViewBackground"/>）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 不能写死一个值：写死暗色时浅色用户启动会先看一块暗板再跳成浅色，写死浅色则暗色用户反之。
+    /// <see cref="App.OnStartup"/> 已在窗口创建前从 appsettings 恢复
+    /// <see cref="Services.ShellThemePalette.CurrentTheme"/>，这里直接取它。
+    /// </remarks>
     private static readonly System.Drawing.Color ThemeBackgroundColor =
-        System.Drawing.Color.FromArgb(0x14, 0x14, 0x14);
+        ResolveWebViewBackground(Services.ShellThemePalette.CurrentTheme);
 
     private string? _entryUri;
 
@@ -213,8 +220,8 @@ public partial class MainWindow : Window, IShellWindowActions
     private void ApplyWindowEffects() =>
         WindowEffects.Apply(this, maximized: WindowState == WindowState.Maximized, dark: _shellThemeIsDark);
 
-    /// <summary>当前壳主题是否暗色系（决定 DWM 边框线明暗）。前端首帧即上报，此值即与之对齐。</summary>
-    private bool _shellThemeIsDark = true;
+    /// <summary>当前壳主题是否暗色系（决定 DWM 边框线明暗）。启动时取恢复出的主题，此后随前端上报对齐。</summary>
+    private bool _shellThemeIsDark = IsDarkShellTheme(Services.ShellThemePalette.CurrentTheme);
 
     /// <summary>
     /// 主题名 → 是否暗色系。
@@ -531,6 +538,12 @@ public partial class MainWindow : Window, IShellWindowActions
 
             // DWM 画的边框线（1px 框架）要跟着主题明暗，否则暗色窗体边缘会挂一圈浅色描边
             _shellThemeIsDark = IsDarkShellTheme(theme);
+
+            // 持久化到 appsettings：下一次启动的骨架屏 / WebView 首帧底色 / DWM 边框
+            // 在窗口出现前就能画对（Save 内部有"未变化不落盘"的闸，前端启动连发两次
+            // theme.changed 也只写一次盘）
+            Services.ShellThemePreference.Save(theme);
+
             ApplyWindowEffects();
 
             StartupDiagnostics.Write(

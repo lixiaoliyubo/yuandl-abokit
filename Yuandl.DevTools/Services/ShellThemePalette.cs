@@ -121,6 +121,16 @@ internal static class ShellThemePalette
         CaptionPressed: "#D4E3FB");
 
     /// <summary>
+    /// 当前已套用的主题名（未套用时是 <see cref="ShellThemePreference.DefaultTheme"/>）。
+    /// </summary>
+    /// <remarks>
+    /// <see cref="App.OnStartup"/> 会在**窗口创建之前**从 appsettings 恢复并 <see cref="Apply"/>，
+    /// 因此 MainWindow 构造时读它拿到的就是"用户上次离开时的主题"——
+    /// 骨架屏、<c>WebView2.DefaultBackgroundColor</c>、DWM 边框明暗都在第一帧就画对。
+    /// </remarks>
+    public static string CurrentTheme { get; private set; } = ShellThemePreference.DefaultTheme;
+
+    /// <summary>
     /// 按主题名应用配色。未知主题名回退到暗色（与前端默认值一致）。
     /// </summary>
     /// <param name="theme">主题名：<c>light</c> / <c>dark</c> / <c>custom</c> / <c>jinqiu</c>。</param>
@@ -130,7 +140,9 @@ internal static class ShellThemePalette
     /// </remarks>
     public static bool Apply(string? theme)
     {
-        Palette? palette = theme?.Trim().ToLowerInvariant() switch
+        // 先归一化：Apply 既接前端上报值也接 appsettings 恢复值，两处都不保证已归一
+        string normalized = theme?.Trim().ToLowerInvariant() ?? string.Empty;
+        Palette? palette = normalized switch
         {
             "light" => Light,
             "custom" => Custom,
@@ -158,6 +170,12 @@ internal static class ShellThemePalette
         resources["SkeletonBlockBrush"] = Frozen(target.SkeletonBlock);
         resources["CaptionHoverBrush"] = Frozen(target.CaptionHover);
         resources["CaptionPressedBrush"] = Frozen(target.CaptionPressed);
+
+        // 只在识别成功时更新：未知主题名走了回退分支，不应污染"当前主题"记录
+        if (palette is not null)
+        {
+            CurrentTheme = normalized;
+        }
 
         return palette is not null;
     }
