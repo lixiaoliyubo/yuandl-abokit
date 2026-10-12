@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import FileIcon from '@/components/FileIcon.vue'
+import { preloadFileIcons, retryFileIcons } from '@/composables/useFileIcons'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { InstalledApp } from '@/types/host'
 
@@ -10,7 +12,11 @@ import type { InstalledApp } from '@/types/host'
  * 迁移自旧工程 `Views/Pages/Management/SoftManagePage`（VM 319 行 + AppUninstaller 275 行
  * + PeekAppListService 567 行 + AppDataProvider 204 行）。
  * 核心是「列出已安装软件 + 卸载」→ 走桥接（`native.ListInstalledApps` / `native.UninstallApp`）。
- * 简化：跳过旧版图标提取（Win32 ExtractIcon）、MSI ProductIcon、目录体积扫描、残留扫描（IResidualScanner）。
+ *
+ * 旧版每行左侧有一张软件图标（`AppInfoHelper.GetIcon(DisplayIcon 或 MSI ProductIcon)`）；
+ * 这里落成表格首列图标列，图标来源由宿主随列表返回（`InstalledApp.iconPath`），
+ * 像素经 `native.GetFileIcons` 批量提取。
+ * 仍简化：目录体积递归扫描（改用注册表 EstimatedSize）、残留扫描（IResidualScanner）。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
@@ -21,11 +27,24 @@ const searchText = ref('')
 const showSystem = ref(false)
 const sortBy = ref<'name' | 'date' | 'size'>('name')
 
+/**
+ * 图标来源：优先注册表 `DisplayIcon` / MSI `ProductIcon`；
+ * 都没有时退回安装目录 —— 宿主对目录会走 shell 关联拿文件夹图标，
+ * 比一律显示通用 exe 兜底图更有辨识度。
+ */
+function iconSourceOf(app: InstalledApp): string {
+  return app.iconPath || app.installLocation
+}
+
 async function refresh(): Promise<void> {
   if (!nativeBridgeAvailable) return
   loading.value = true
   try {
-    apps.value = await hostApi.native.listInstalledApps()
+    const list = await hostApi.native.listInstalledApps()
+    apps.value = list
+    // 图标是列表的装饰信息：放行上轮失败的路径，并主动批量预取
+    retryFileIcons()
+    preloadFileIcons(list.map(iconSourceOf))
   } catch (cause: unknown) {
     ElMessage.error(`刷新失败：${cause instanceof Error ? cause.message : String(cause)}`)
   } finally {
@@ -109,11 +128,19 @@ async function openLocation(app: InstalledApp): Promise<void> {
     </el-card>
 
     <el-table v-if="nativeBridgeAvailable" :data="filtered" size="small" border height="100%">
-      <el-table-column label="名称" prop="displayName" width="260" show-overflow-tooltip />
-      <el-table-column label="版本" prop="displayVersion" width="120" show-overflow-tooltip />
-      <el-table-column label="发布者" prop="publisher" width="180" show-overflow-tooltip />
-      <el-table-column label="安装位置" prop="installLocation" show-overflow-tooltip />
-      <el-table-column label="安装日期" prop="installDate" width="110" />
+      <!-- 图标列 50px：与 AdbView 的应用列表同宽（项目内既有先例） -->
+      <el-table-column label="图标" width="56" align="center">
+        <template #default="{ row }">
+          <FileIcon :source="iconSourceOf(row)" />
+        </template>
+      </el-table-column>
+      <!-- 数据列用 min-width 而不是固定 width：窄窗口下按比例收缩，
+           不会把某一列挤成一条细缝（固定 width 会硬占位，超宽就出横向滚动 + 挤压） -->
+      <el-table-column label="名称" prop="displayName" min-width="200" show-overflow-tooltip />
+      <el-table-column label="版本" prop="displayVersion" min-width="100" show-overflow-tooltip />
+      <el-table-column label="发布者" prop="publisher" min-width="140" show-overflow-tooltip />
+      <el-table-column label="安装位置" prop="installLocation" min-width="200" show-overflow-tooltip />
+      <el-table-column label="安装日期" prop="installDate" width="100" />
       <el-table-column label="大小" prop="size" width="90" />
       <el-table-column label="操作" width="160" fixed="right">
         <template #default="{ row }">

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Media.Imaging;
@@ -10,6 +11,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using Yuandl.DevTools.Interop;
 using Yuandl.DevTools.Services.Data;
+using Yuandl.DevTools.Services.Icons;
 
 namespace Yuandl.DevTools.Bridge;
 
@@ -1096,8 +1098,10 @@ public sealed partial class NativeBridge
 
     // ---------------------------------------------------------------------
     // 软件管理（迁移自旧 PeekAppListService / AppUninstaller 的注册表核心，简化）
-    // 简化：跳过图标提取（Win32 ExtractIcon）、MSI ProductIcon、目录体积扫描、残留扫描，
-    //       只保留「列装 + 卸载」核心（纯 Microsoft.Win32.Registry BCL + Process）。
+    // 保留「列装 + 卸载」核心（纯 Microsoft.Win32.Registry BCL + Process）；
+    // 图标来源（DisplayIcon / MSI ProductIcon）已补回 —— 见 ResolveAppIconSource，
+    // 像素提取走 native.GetFileIcons（旧版是在这里内联成 base64 一并返回）。
+    // 仍简化：目录体积递归扫描（EstimatedSize 足够）、残留扫描（IResidualScanner）。
     // ---------------------------------------------------------------------
 
     private const string UninstallSubKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
@@ -1222,12 +1226,57 @@ public sealed partial class NativeBridge
                     Size = FormatSize(sizeBytes),
                     IsSystem = isSystem,
                     UninstallString = uninstallString,
+                    IconPath = ResolveAppIconSource(subKey, subKeyName, uninstallString),
                 });
             }
             catch
             {
                 // 无权限 / 键损坏时跳过（旧版同样 catch 后继续）
             }
+        }
+    }
+
+    /// <summary>
+    /// 取软件的图标来源路径（转录旧 <c>PeekAppListService.GetIconPath</c>）：
+    /// 优先注册表 <c>DisplayIcon</c>，为空且是 MSI 包时回退 MSI 的 <c>ProductIcon</c>。
+    /// </summary>
+    /// <remarks>
+    /// 这里<b>只解析来源、不提取像素</b> —— 真正取图交给 <c>native.GetFileIcons</c>。
+    /// 列表接口不该为上百个软件各做一次 GDI+ 提取（那是"刷新软件列表要等好几秒"的根源）。
+    /// </remarks>
+    private static string ResolveAppIconSource(RegistryKey subKey, string subKeyName, string uninstallString)
+    {
+        string raw = subKey.GetValue("DisplayIcon") as string ?? string.Empty;
+
+        if (string.IsNullOrEmpty(raw) &&
+            uninstallString.Contains("MsiExec.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            raw = ReadMsiProductIcon(subKeyName);
+        }
+
+        return FileIconExtractor.Resolve(raw);
+    }
+
+    /// <summary>读取 MSI 安装包的 <c>ProductIcon</c>（<c>DisplayIcon</c> 缺失时的回退）。</summary>
+    private static string ReadMsiProductIcon(string productCode)
+    {
+        const uint ErrorSuccess = 0;
+        const int BufferChars = 1024;
+
+        var buffer = new StringBuilder(BufferChars);
+        uint capacity = BufferChars;
+        try
+        {
+            // 🔴 容量按**字符数（含结尾 \0）**传入，属 in/out：不够时返回 ERROR_MORE_DATA 并写回所需容量。
+            // 故先给一个够大的缓冲；失败就当没有图标——列表页不值得为一张图多跑一次 P/Invoke。
+            return NativeMethods.MsiGetProductInfoW(productCode, "ProductIcon", buffer, ref capacity) == ErrorSuccess
+                ? buffer.ToString()
+                : string.Empty;
+        }
+        catch
+        {
+            // msi.dll 不可用（极精简的系统镜像）
+            return string.Empty;
         }
     }
 
@@ -2314,4 +2363,8 @@ internal sealed class InstalledAppDto
     public bool IsSystem { get; init; }
 
     public string UninstallString { get; init; } = "";
+
+    /// <summary>图标来源（已去引号 / 去图标索引 / 展开环境变量）；可能为空 —— 为空时前端走兜底图。</summary>
+    /// <remarks>由 <c>native.GetFileIcons</c> 提取像素，不在这里内联成 base64。</remarks>
+    public string IconPath { get; init; } = "";
 }

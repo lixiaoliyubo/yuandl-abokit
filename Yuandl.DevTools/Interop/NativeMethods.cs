@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace Yuandl.DevTools.Interop;
 
@@ -56,6 +57,63 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool DestroyIcon(IntPtr hIcon);
+
+    // ------------------------------------------------------------------
+    // 图标提取（进程管理 / 软件管理 / 启动项的图标列）
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// 取文件关联图标（<c>SHGFI_ICON</c>）。返回值为 0 表示失败，否则 <c>psfi.hIcon</c>
+    /// 是待释放的图标句柄（调用方负责 <see cref="DestroyIcon"/>）。
+    /// </summary>
+    /// <remarks>
+    /// 这条是<b>最后一级兜底</b>：<c>Icon.ExtractAssociatedIcon</c> 与 <see cref="ExtractIconEx"/>
+    /// 只懂"文件里有嵌入图标"的情况，而 SHGetFileInfo 走的是 shell 的关联解析，
+    /// 对 <c>.lnk</c>、目录、无扩展名文件同样有效。
+    /// </remarks>
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    public static extern IntPtr SHGetFileInfo(
+        string pszPath,
+        uint dwFileAttributes,
+        ref SHFILEINFO psfi,
+        uint cbFileInfo,
+        uint uFlags);
+
+    /// <summary><c>SHGetFileInfo</c> 的出参结构（字段顺序不可改）。</summary>
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct SHFILEINFO
+    {
+        public IntPtr hIcon;
+        public int iIcon;
+        public uint dwAttributes;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
+        public string szDisplayName;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)]
+        public string szTypeName;
+    }
+
+    /// <summary>让 <c>psfi.hIcon</c> 返回大图标（16px 会糊，此处只要 32px 档）。</summary>
+    public const uint SHGFI_ICON = 0x000000100;
+
+    /// <summary>配合 <see cref="SHGFI_ICON"/> 取 32×32 图标。</summary>
+    public const uint SHGFI_LARGEICON = 0x000000000;
+
+    /// <summary>
+    /// 读取 MSI 产品信息（<c>DisplayIcon</c> 缺失时用它取 <c>ProductIcon</c>）。
+    /// 返回 0（<c>ERROR_SUCCESS</c>）表示成功。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 <paramref name="valueBuffer"/> 的容量是<b>字符数（含结尾 <c>\0</c>）</b>，属 in/out 参数：
+    /// 缓冲区不够时返回 <c>ERROR_MORE_DATA</c> 并把所需容量写回。故必须先给足容量再调用。
+    /// </remarks>
+    [DllImport("msi.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    public static extern uint MsiGetProductInfoW(
+        string szProduct,
+        string szAttribute,
+        StringBuilder szValueBuf,
+        ref uint pcchValueBuf);
 
     // ------------------------------------------------------------------
     // 托盘右键菜单（Win32 原生菜单）

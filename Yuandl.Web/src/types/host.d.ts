@@ -316,6 +316,19 @@ export interface InstalledApp {
   size: string
   isSystem: boolean
   uninstallString: string
+  /**
+   * 图标来源路径（注册表 `DisplayIcon`，MSI 包回退 `ProductIcon`），已由宿主
+   * 去引号 / 去图标索引 / 展开环境变量。可能为空 —— 为空时前端用程序目录兜底。
+   */
+  iconPath: string
+}
+
+/** `native.GetFileIcons` 返回的元素：一个「来源路径 → 图标 data URI」映射 */
+export interface FileIconItem {
+  /** 前端原样回传的来源路径（宿主不改写，供前端查表） */
+  path: string
+  /** `data:image/png;base64,…`；提取失败时是宿主兜底图标，不会是空串 */
+  dataUri: string
 }
 
 /** `file` 域宿主对象契约（对应 C# `FileBridge`） */
@@ -1182,6 +1195,8 @@ export interface RawNativeApi {
   ListInstalledApps(): Promise<string>
   /** 启动卸载程序（cmd /c 运行 UninstallString） */
   UninstallApp(uninstallString: string): Promise<string>
+  /** 批量取文件图标（入参为路径数组的 JSON），返回 [{ path, dataUri }] */
+  GetFileIcons(pathsJson: string): Promise<string>
   /** 列出系统时区（displayName + Windows ID） */
   ListTimeZones(): Promise<string>
   /** 时间戳 ↔ 日期时间转换（参数为 { timestamp, timezoneId, changeField?, changeValue? } 的 JSON） */

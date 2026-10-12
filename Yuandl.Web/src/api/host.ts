@@ -65,6 +65,7 @@ import type {
   FrontEnvDevStartInput,
   HotkeyListResult,
   HostInfo,
+  FileIconItem,
   InstalledApp,
   KeystoreGenerateInput,
   KeystoreGenerateResult,
@@ -382,6 +383,17 @@ export const hostApi = {
     /** 启动卸载程序 */
     async uninstallApp(uninstallString: string): Promise<{ launched: boolean }> {
       return invokeDomain<{ launched: boolean }>('native', 'UninstallApp', [uninstallString])
+    },
+
+    /**
+     * 批量取文件图标（进程管理 / 软件管理的图标列共用）。
+     *
+     * 返回项里的 `path` 就是**传进去的原串**（宿主不改写），可直接用来建查表字典。
+     * 时长与路径数正相关（首次约每 150 条 200ms 量级），宿主侧有按路径的缓存，
+     * 第二次刷新基本是纯查表 —— 所以调用方不必自己做节流。
+     */
+    async getFileIcons(paths: string[]): Promise<FileIconItem[]> {
+      return invokeDomain<FileIconItem[]>('native', 'GetFileIcons', [JSON.stringify(paths)])
     },
 
     /** 列出系统时区 */
