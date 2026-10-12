@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using Yuandl.DevTools.Interop;
 using Yuandl.DevTools.Models;
 using Yuandl.DevTools.Web;
@@ -89,8 +90,118 @@ internal sealed class NavigationCardHotkeys : IDisposable
     /// <remarks>
     /// 先全部注销再注册（幂等）：保存快捷键、卡片增删之后都要走一遍，
     /// 简单的「全量重建」比增量比对更不容易漏。
+    /// <para>
+    /// ⚠️ 本方法**同步查库**（用调用线程），只适合「前端刚保存完快捷键、要立刻拿到摘要」的桥接路径。
+    /// 启动路径必须用 <see cref="RefreshInBackground"/>。
+    /// </para>
     /// </remarks>
     public void RefreshOnUi()
+    {
+        List<NavigationCard> rows = QueryCards(out string? failure);
+        ApplyOnUi(rows, failure);
+    }
+
+    /// <summary>
+    /// 启动路径专用：**线程池**查库 → 回 UI 线程注册，不阻塞窗口创建与首帧。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 <b>为什么必须拆开</b>：远程库在 AWS 新加坡，实测一次「建 store + QueryEnabled」要 1.14s
+    /// （<c>startup-status.txt</c> 时间线 50.369 → 51.512）。这段代码原先跑在
+    /// <c>App.OnStartup</c> 里、**主窗口创建之前**同步执行 —— 窗口出现时间被硬生生推后约 1.5s，
+    /// 用户感知成「启动要等半天」。查库是纯网络 IO，挪到线程池；
+    /// 只有 <c>RegisterHotKey</c> 那一步必须回 UI 线程（见类型注释）。
+    /// <para>
+    /// 刻意**在窗口创建之前就调用**（见 <c>App.SetupShellCapabilities</c>）：让查库与窗口创建、
+    /// WebView2 初始化并行，而不是串行等待。
+    /// </para>
+    /// </remarks>
+    public void RefreshInBackground() => _ = Task.Run(() =>
+    {
+        List<NavigationCard> rows = QueryCards(out string? failure);
+        PostToUi(rows, failure);
+    });
+
+    /// <summary>把注册动作排到 UI 线程（Normal 优先级：查库回来即注册）。</summary>
+    /// <remarks>
+    /// 🔴 刻意**不用** <c>DispatcherPriority.Background</c>：Background 只在 UI 线程彻底空闲时才执行，
+    /// 页面加载期间会被一直饿着 —— 实测摘要落地时间从 1.2s 拖到 2.1s（e2e 读摘要会踩到"尚未刷新"）。
+    /// Normal 的注册开销只有几微秒（几条 <c>RegisterHotKey</c>），不影响首帧。
+    /// </remarks>
+    private void PostToUi(List<NavigationCard> rows, string? failure) =>
+        Application.Current?.Dispatcher.InvokeAsync(
+            () =>
+            {
+                // 后台路径没有调用方接异常 —— 这里兜住并落诊断，避免静默失败
+                try
+                {
+                    ApplyOnUi(rows, failure);
+                }
+                catch (Exception ex)
+                {
+                    StartupDiagnostics.Write($"【导航卡片热键注册失败】{ex.GetType().Name}: {ex.Message}");
+                }
+            },
+            DispatcherPriority.Normal);
+
+    /// <summary>查库（与线程无关）—— 失败时 <paramref name="failure"/> 为可读原因、返回空表。</summary>
+    private List<NavigationCard> QueryCards(out string? failure)
+    {
+        NavigationCardStore? store = ResolveStore(out failure);
+        if (store is null)
+        {
+            return [];
+        }
+
+        try
+        {
+            return store.QueryEnabled();
+        }
+        catch (Exception ex)
+        {
+            failure = $"读取卡片失败：{ex.Message}";
+            return [];
+        }
+    }
+
+    /// <summary>取卡片库（首次调用时创建并缓存）—— 与线程无关。</summary>
+    private NavigationCardStore? ResolveStore(out string? failure)
+    {
+        failure = null;
+
+        if (_store is { } cached)
+        {
+            return cached;
+        }
+
+        (NavigationCardStore? created, string? error) = NavigationCardStore.Create();
+        if (created is null)
+        {
+            if (!string.IsNullOrWhiteSpace(error))
+            {
+                StartupDiagnostics.Write($"[导航卡片] 卡片库不可用：{error}");
+            }
+
+            // 🔴 文案与旧实现逐字一致（e2e 断言依赖它），底层原因只进日志
+            failure = "数据库未配置，卡片热键未注册";
+            return null;
+        }
+
+        lock (_gate)
+        {
+            if (_store is null)
+            {
+                _store = created;
+                return created;
+            }
+        }
+
+        // 并发下已有别的调用先落位：释放自己这份再多用（覆盖模式持有独立连接，不释放会漏连接）
+        created.Dispose();
+        return _store;
+    }
+
+    /// <summary>把查询结果落到热键注册表（**必须 UI 线程**）。</summary>
+    private void ApplyOnUi(List<NavigationCard> rows, string? failure)
     {
         lock (_gate)
         {
@@ -101,11 +212,11 @@ internal sealed class NavigationCardHotkeys : IDisposable
 
             _registeredNames.Clear();
 
-            _store ??= NavigationCardStore.Create().Store;
-            if (_store is null)
+            if (failure is not null)
             {
-                LastRefreshSummary = "数据库未配置，卡片热键未注册";
                 _cards = [];
+                LastRefreshSummary = failure;
+                StartupDiagnostics.Write($"[导航卡片] {LastRefreshSummary}");
                 return;
             }
 
@@ -116,7 +227,7 @@ internal sealed class NavigationCardHotkeys : IDisposable
             int blocked = 0;
             List<NavCardHotkey> cards = [];
 
-            foreach (NavigationCard card in _store.QueryEnabled())
+            foreach (NavigationCard card in rows)
             {
                 // 🔴 只认 KeyboardValue 非空的行（存量第 4、6、9 行 Shortcut 有值而它为 NULL，
                 //    旧版按 KeyboardValue 匹配 → 本来就不生效，这里照留）
@@ -166,6 +277,10 @@ internal sealed class NavigationCardHotkeys : IDisposable
             LastRefreshSummary = string.Create(
                 CultureInfo.InvariantCulture,
                 $"卡片热键：注册 {registered}，未设快捷键 {notSet}，页面未迁移 {notMigrated}，组合无效 {badCombo}，被占用 {blocked}");
+
+            // 落诊断：刷新可能发生在后台线程的后续回调里，摘要必须由这里写，
+            // 不能由调用方在 RefreshInBackground 之后立刻写（那时还是"尚未刷新"）
+            StartupDiagnostics.Write($"[导航卡片] {LastRefreshSummary}");
         }
     }
 
