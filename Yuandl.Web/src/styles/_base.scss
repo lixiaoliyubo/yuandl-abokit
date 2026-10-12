@@ -125,10 +125,12 @@ pre,
   padding: var(--yd-space-4);
 }
 
-// 🔴 工具栏卡片永不参与 flex 压缩。EP 的 .el-card 自带 overflow:hidden（裁圆角用），
-//    当工具栏卡片是 flex 列容器的子项且内容需要换行时，默认 flex-shrink:1 会把它
-//    压扁——表现为"工具栏只剩一条线"。与概览页卡片墙同款坑，这里全局收口。
-:where(.el-card.toolbar, .el-card[class*='toolbar']) {
+// 🔴 全局禁止 el-card 参与 flex 压缩。EP 的 .el-card 自带 overflow:hidden（裁圆角用），
+//    当卡片是 flex 容器的子项、兄弟内容（如表格加载数据后）要撑开时，默认
+//    flex-shrink:1 会把卡片压扁——表现为"工具栏只剩一条线/直接消失"
+//    （书签管理页工具栏即此坑）。被压扁永远是裁切而非滚动，从来不是期望行为；
+//    需要内部滚动的卡片（如分类树面板）自行设 flex-shrink:0 + overflow:auto。
+:where(.el-card) {
   flex-shrink: 0;
 }
 
