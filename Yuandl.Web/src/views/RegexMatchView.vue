@@ -205,11 +205,12 @@ watch(regexExpression, onRegexInput)
           <el-radio-button value="search">查找模式</el-radio-button>
           <el-radio-button value="replace">替换模式</el-radio-button>
         </el-radio-group>
-        <el-button size="small" @click="doMatch">匹配</el-button>
-        <el-button size="small" @click="doReplace">全部匹配</el-button>
-        <el-button size="small" @click="doReset">重置</el-button>
+        <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
+        <el-button @click="doMatch">匹配</el-button>
+        <el-button @click="doReplace">全部匹配</el-button>
+        <el-button @click="doReset">重置</el-button>
         <el-dropdown @command="onGenerateCode">
-          <el-button size="small">生成代码<el-icon class="el-icon--right"><arrow-down /></el-icon></el-button>
+          <el-button>生成代码<el-icon class="el-icon--right"><arrow-down /></el-icon></el-button>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item command="js">js</el-dropdown-item>
@@ -224,7 +225,7 @@ watch(regexExpression, onRegexInput)
           </template>
         </el-dropdown>
         <el-dropdown @command="onCommonRegex">
-          <el-button size="small">常用正则表达式<el-icon class="el-icon--right"><arrow-down /></el-icon></el-button>
+          <el-button>常用正则表达式<el-icon class="el-icon--right"><arrow-down /></el-icon></el-button>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item v-for="item in COMMON_PATTERNS" :key="item.label" :command="item.pattern">

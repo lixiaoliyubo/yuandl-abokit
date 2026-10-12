@@ -12,6 +12,7 @@ using Microsoft.Win32;
 using Yuandl.DevTools.Interop;
 using Yuandl.DevTools.Services.Data;
 using Yuandl.DevTools.Services.Icons;
+using Yuandl.DevTools.Services.Network;
 
 namespace Yuandl.DevTools.Bridge;
 
@@ -985,35 +986,48 @@ public sealed partial class NativeBridge
     // 进程管理（迁移自旧 ProcessPage，简化：Process.GetProcesses 而非 WMI）
     // ---------------------------------------------------------------------
 
-    /// <summary>列出系统进程（id / 名称 / 路径 / 内存字节）。</summary>
+    /// <summary>列出系统进程（id / 名称 / 路径 / 内存字节 / 命令行）。</summary>
+    /// <remarks>
+    /// 🔴 走 <c>Task.Run</c>：本条要做 370+ 次 <c>MainModule</c> 与 PEB 读取
+    /// （命令行见 <see cref="ProcessCommandLine"/>），实测几百毫秒。COM 宿主对象的方法体
+    /// 是在 UI 线程上执行的，同步跑完会把主窗口连同 WebView 一起冻住。
+    /// </remarks>
     public Task<string> ListProcesses()
     {
-        try
+        return Task.Run(() =>
         {
-            var items = Process.GetProcesses()
-                .Select(p =>
-                {
-                    long memory = 0;
-                    try { memory = p.WorkingSet64; } catch { }
-                    string path = "";
-                    try { path = p.MainModule?.FileName ?? ""; } catch { }
-                    return new ProcessInfoDto
+            try
+            {
+                var items = Process.GetProcesses()
+                    .Select(p =>
                     {
-                        Id = p.Id,
-                        Name = p.ProcessName,
-                        Path = path,
-                        Memory = memory,
-                    };
-                })
-                .OrderByDescending(x => x.Memory)
-                .ToList();
+                        long memory = 0;
+                        try { memory = p.WorkingSet64; } catch { }
+                        string path = "";
+                        try { path = p.MainModule?.FileName ?? ""; } catch { }
 
-            return Task.FromResult(BridgeResult.OkJson(items));
-        }
-        catch (Exception ex)
-        {
-            return Task.FromResult(BridgeResult.FailJson("ListFailed", ex.Message));
-        }
+                        // 命令行读不到时返回空串（权限不足的系统/他人进程），不抛异常
+                        string commandLine = ProcessCommandLine.Read(p.Id);
+
+                        return new ProcessInfoDto
+                        {
+                            Id = p.Id,
+                            Name = p.ProcessName,
+                            Path = path,
+                            Memory = memory,
+                            CommandLine = commandLine,
+                        };
+                    })
+                    .OrderByDescending(x => x.Memory)
+                    .ToList();
+
+                return BridgeResult.OkJson(items);
+            }
+            catch (Exception ex)
+            {
+                return BridgeResult.FailJson("ListFailed", ex.Message);
+            }
+        });
     }
 
     /// <summary>结束指定进程。</summary>
@@ -2299,6 +2313,9 @@ internal sealed class ProcessInfoDto
     public string Path { get; init; } = "";
 
     public long Memory { get; init; }
+
+    /// <summary>命令行全文；读不到（权限不足）时为空串。</summary>
+    public string CommandLine { get; init; } = "";
 }
 
 /// <summary><c>native.ConvertTimestamp</c> 的入参。</summary>

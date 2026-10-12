@@ -270,6 +270,8 @@ export interface ProcessInfo {
   path: string
   /** 内存字节数 */
   memory: number
+  /** 命令行全文；读不到（权限不足的系统 / 他人进程）时为空串 */
+  commandLine: string
 }
 
 /** 时区信息（`native.ListTimeZones` 返回的元素） */

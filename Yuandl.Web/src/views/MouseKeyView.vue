@@ -741,7 +741,8 @@ function messageOf(cause: unknown): string {
             · 第 {{ currentLoop }} 轮</template>
         </span>
         <span class="mousekey__spacer" />
-        <el-button size="small" :loading="loading" @click="loadItems">刷新</el-button>
+        <!-- 页面级状态条统一用默认尺寸：与其它页头部按钮一致 -->
+        <el-button :loading="loading" @click="loadItems">刷新</el-button>
       </div>
     </el-card>
 

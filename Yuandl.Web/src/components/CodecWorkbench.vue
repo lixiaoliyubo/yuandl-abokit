@@ -135,15 +135,11 @@ function clearAll(): void {
         </el-radio-group>
 
         <div class="actions">
-          <el-button size="small" :disabled="!hasOutput" @click="copyOutput">
-            复制结果
-          </el-button>
-          <el-button size="small" :disabled="!hasOutput" @click="useOutputAsInput">
-            结果 → 输入
-          </el-button>
-          <el-button size="small" :disabled="!input && !output" @click="clearAll">
-            清空
-          </el-button>
+          <!-- 页面级动作条统一用默认尺寸（与其它页头部一致）；
+               子面板头部（.pane-actions）的次级按钮才用 size="small" -->
+          <el-button :disabled="!hasOutput" @click="copyOutput">复制结果</el-button>
+          <el-button :disabled="!hasOutput" @click="useOutputAsInput">结果 → 输入</el-button>
+          <el-button :disabled="!input && !output" @click="clearAll">清空</el-button>
         </div>
       </div>
 

@@ -380,11 +380,13 @@ onMounted(loadData)
       <div class="right">
         <el-card shadow="never">
           <div class="toolbar">
-            <el-button type="primary" size="small" @click="openAddBookmark">新增</el-button>
-            <el-button size="small" :loading="loading" @click="loadData">刷新</el-button>
-            <el-button size="small" @click="openCategoryDialog">分类管理</el-button>
+            <!-- 头部工具条统一用默认尺寸按钮：与其它页面一致。
+                 表格行内的操作按钮才用 size="small"（项目 UI 规范） -->
+            <el-button type="primary" @click="openAddBookmark">新增</el-button>
+            <el-button :loading="loading" @click="loadData">刷新</el-button>
+            <el-button @click="openCategoryDialog">分类管理</el-button>
             <el-dropdown trigger="click" @command="importFrom">
-              <el-button size="small">导入 ▾</el-button>
+              <el-button>导入 ▾</el-button>
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item command="edge"><el-icon><Download /></el-icon>从 Edge 导入</el-dropdown-item>

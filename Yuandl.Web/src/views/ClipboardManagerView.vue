@@ -236,9 +236,10 @@ onBeforeUnmount(() => {
     <el-card shadow="never">
       <div class="toolbar">
         <el-switch v-model="isListening" active-text="监听剪贴板" />
-        <el-button size="small" @click="captureImage">捕获图片</el-button>
-        <el-button size="small" type="danger" @click="clearAll">清空历史</el-button>
-        <el-button size="small" :loading="loading" @click="loadHistory">刷新</el-button>
+        <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
+        <el-button @click="captureImage">捕获图片</el-button>
+        <el-button type="danger" @click="clearAll">清空历史</el-button>
+        <el-button :loading="loading" @click="loadHistory">刷新</el-button>
         <el-input v-model="searchKeyword" placeholder="搜索文本…" clearable class="search" />
         <span class="count">共 {{ filtered.length }} 条</span>
       </div>

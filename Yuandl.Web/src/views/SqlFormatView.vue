@@ -146,11 +146,10 @@ function clearAll(): void {
         </el-radio-group>
 
         <div class="option-actions">
+          <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
           <el-button type="primary" :disabled="!hasInput" @click="runFormat">格式化</el-button>
-          <el-button size="small" text :disabled="!hasOutput" @click="useOutputAsInput">
-            结果 → 输入
-          </el-button>
-          <el-button size="small" text :disabled="!input && !output" @click="clearAll">清空</el-button>
+          <el-button text :disabled="!hasOutput" @click="useOutputAsInput">结果 → 输入</el-button>
+          <el-button text :disabled="!input && !output" @click="clearAll">清空</el-button>
         </div>
       </div>
     </el-card>

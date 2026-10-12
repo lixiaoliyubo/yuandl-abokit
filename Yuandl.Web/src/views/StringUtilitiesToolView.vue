@@ -112,11 +112,11 @@ async function pasteText(): Promise<void> {
 <template>
   <div class="string-utils">
     <el-card shadow="never" class="toolbar">
+      <!-- 工具调色板统一用默认尺寸：与系统工具页 .tool-grid 一致 -->
       <div class="button-group">
         <el-button
           v-for="item in TRANSFORM_BUTTONS"
           :key="item.label"
-          size="small"
           :disabled="item.op === null && !canRestore"
           @click="apply(item.op)"
         >
@@ -126,7 +126,7 @@ async function pasteText(): Promise<void> {
 
       <div class="sort-heading">排序行</div>
       <div class="button-group">
-        <el-button v-for="item in SORT_BUTTONS" :key="item.label" size="small" @click="apply(item.op)">
+        <el-button v-for="item in SORT_BUTTONS" :key="item.label" @click="apply(item.op)">
           {{ item.label }}
         </el-button>
       </div>

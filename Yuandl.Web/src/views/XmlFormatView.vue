@@ -122,27 +122,22 @@ function clearAll(): void {
       <div class="toolbar">
         <div class="group">
           <span class="label">缩进</span>
-          <el-radio-group v-model="indent" size="small">
+          <el-radio-group v-model="indent">
             <el-radio-button v-for="item in INDENT_OPTIONS" :key="item.value" :value="item.value">
               {{ item.label }}
             </el-radio-button>
           </el-radio-group>
 
-          <el-checkbox v-model="newLineOnAttributes" size="small">属性换行</el-checkbox>
+          <el-checkbox v-model="newLineOnAttributes">属性换行</el-checkbox>
         </div>
 
+        <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
         <div class="group">
-          <el-button size="small" text @click="pasteInput">粘贴</el-button>
-          <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
-            打开文件
-          </el-button>
-          <el-button size="small" text :disabled="!output" @click="copyOutput">复制结果</el-button>
-          <el-button size="small" text :disabled="!output" @click="useOutputAsInput">
-            结果 → 输入
-          </el-button>
-          <el-button size="small" text :disabled="!input && !output" @click="clearAll">
-            清空
-          </el-button>
+          <el-button text @click="pasteInput">粘贴</el-button>
+          <el-button text :disabled="!fileBridgeAvailable" @click="openFile">打开文件</el-button>
+          <el-button text :disabled="!output" @click="copyOutput">复制结果</el-button>
+          <el-button text :disabled="!output" @click="useOutputAsInput">结果 → 输入</el-button>
+          <el-button text :disabled="!input && !output" @click="clearAll">清空</el-button>
         </div>
       </div>
     </el-card>

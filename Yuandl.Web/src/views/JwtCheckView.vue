@@ -169,8 +169,9 @@ function clearToken(): void {
         <el-button type="success" :disabled="!hasPayload" @click="onCreate">创建Token</el-button>
 
         <div class="option-actions">
-          <el-button size="small" text :disabled="!hasToken" @click="copyToken">复制令牌</el-button>
-          <el-button size="small" text :disabled="!token && !header" @click="clearToken">清空</el-button>
+          <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
+          <el-button text :disabled="!hasToken" @click="copyToken">复制令牌</el-button>
+          <el-button text :disabled="!token && !header" @click="clearToken">清空</el-button>
         </div>
       </div>
     </el-card>

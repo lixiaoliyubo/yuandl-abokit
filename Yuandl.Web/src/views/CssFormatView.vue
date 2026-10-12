@@ -138,24 +138,17 @@ function clearAll(): void {
 
         <el-divider direction="vertical" />
 
-        <el-button size="small" type="primary" :disabled="!hasInput" @click="run('format')">
-          格式化
-        </el-button>
-        <el-button size="small" type="primary" plain :disabled="!hasInput" @click="run('pack')">
-          压缩
-        </el-button>
-        <el-button size="small" type="warning" plain :disabled="!hasInput" @click="run('packAdv')">
+        <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
+        <el-button type="primary" :disabled="!hasInput" @click="run('format')">格式化</el-button>
+        <el-button type="primary" plain :disabled="!hasInput" @click="run('pack')">压缩</el-button>
+        <el-button type="warning" plain :disabled="!hasInput" @click="run('packAdv')">
           完全压缩
         </el-button>
 
         <div class="option-actions">
-          <el-button size="small" text :disabled="!hasOutput" @click="copyOutput">复制</el-button>
-          <el-button size="small" text :disabled="!hasOutput" @click="useOutputAsInput">
-            结果 → 输入
-          </el-button>
-          <el-button size="small" text :disabled="!cssText && !output" @click="clearAll">
-            清空
-          </el-button>
+          <el-button text :disabled="!hasOutput" @click="copyOutput">复制</el-button>
+          <el-button text :disabled="!hasOutput" @click="useOutputAsInput">结果 → 输入</el-button>
+          <el-button text :disabled="!cssText && !output" @click="clearAll">清空</el-button>
         </div>
       </div>
     </el-card>

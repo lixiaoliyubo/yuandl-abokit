@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus'
 import FileIcon from '@/components/FileIcon.vue'
 import { preloadFileIcons, retryFileIcons } from '@/composables/useFileIcons'
 import { hostApi, isDomainAvailable } from '@/api/host'
+import { compareZhName } from '@/utils/sort'
 import type { ProcessInfo } from '@/types/host'
 
 /**
@@ -23,11 +24,27 @@ const nativeBridgeAvailable = isDomainAvailable('native')
 const processes = ref<ProcessInfo[]>([])
 const loading = ref(false)
 
+/**
+ * 可排序列的循环状态：只留升 / 降两态。
+ * el-table 默认是 `['ascending','descending',null]`，第三态会让"点了没反应"（见表内注释）。
+ */
+const SORT_ORDERS = ['ascending', 'descending'] as const
+
 function formatMemory(bytes: number): string {
   if (bytes >= 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`
   if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`
   if (bytes >= 1024) return `${(bytes / 1024).toFixed(0)} KB`
   return `${bytes} B`
+}
+
+/**
+ * 名称列的比较器。
+ * 🔴 el-table 内置排序对字符串用 UTF-16 码元序，中文会排得"看起来是乱的"；
+ * 传入 `sort-method` 后仍走内置机制（箭头、列间互斥都由 EP 管），只是换了比较规则，
+ * 与软件管理页的名称排序口径一致（见 `utils/sort.ts`）。
+ */
+function sortByName(a: ProcessInfo, b: ProcessInfo): number {
+  return compareZhName(a.name, b.name)
 }
 
 async function refresh(): Promise<void> {
@@ -69,21 +86,48 @@ async function onKill(process: ProcessInfo): Promise<void> {
       </div>
     </el-card>
 
-    <el-table :data="processes" size="small" border height="100%">
+    <!-- 列表默认由宿主按内存降序返回，故 default-sort 指向内存列（箭头与数据一致） -->
+    <el-table
+      :data="processes"
+      size="small"
+      border
+      height="100%"
+      :default-sort="{ prop: 'memory', order: 'descending' }"
+    >
       <!-- 图标列 56px：与 AdbView 的应用列表同宽（项目内既有先例） -->
       <el-table-column label="图标" width="56" align="center">
         <template #default="{ row }">
           <FileIcon :source="row.path" />
         </template>
       </el-table-column>
-      <el-table-column label="ID" prop="id" width="80" />
+      <!-- ID / 名称 / 内存可点表头排序（el-table 内置客户端排序，不改动 processes 源数组）。
+           🔴 `sort-orders` 砍掉第三态「取消排序」：默认值是 升→降→取消，
+           而本表默认就按内存降序（见 default-sort），三态会让**第一次点击**变成"箭头消失、
+           顺序不变"（用户以为没反应）。限制成两态后，点一次就是明确的一次方向切换。 -->
+      <el-table-column label="ID" prop="id" width="90" sortable :sort-orders="SORT_ORDERS" />
       <!-- 数据列用 min-width：窄窗口按比例收缩，不会互相挤压 -->
-      <el-table-column label="名称" prop="name" min-width="180" show-overflow-tooltip />
-      <el-table-column label="内存" width="110">
+      <el-table-column
+        label="名称"
+        prop="name"
+        min-width="160"
+        sortable
+        :sort-orders="SORT_ORDERS"
+        :sort-method="sortByName"
+        show-overflow-tooltip
+      />
+      <el-table-column label="内存" prop="memory" width="110" sortable :sort-orders="SORT_ORDERS">
         <template #default="{ row }">{{ formatMemory(row.memory) }}</template>
       </el-table-column>
-      <el-table-column label="路径" prop="path" min-width="220" show-overflow-tooltip />
-      <el-table-column label="操作" width="90">
+      <el-table-column label="路径" prop="path" min-width="200" show-overflow-tooltip />
+      <!-- 命令行通常很长：给较大权重 + 溢出用 tooltip 看全文 -->
+      <el-table-column label="命令行" prop="commandLine" min-width="280" show-overflow-tooltip>
+        <template #default="{ row }">
+          <span :class="{ 'cmdline--empty': !row.commandLine }">
+            {{ row.commandLine || '—' }}
+          </span>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="90" fixed="right">
         <template #default="{ row }">
           <el-button size="small" type="danger" @click="onKill(row)">结束进程</el-button>
         </template>
@@ -109,6 +153,12 @@ async function onKill(process: ProcessInfo): Promise<void> {
 .count {
   color: var(--el-text-color-secondary);
   font-size: 13px;
+}
+
+/* 命令行读不到时（权限不足的系统 / 他人进程）用弱化色显示占位符，
+   避免一列空白让人以为"没加载出来" */
+.cmdline--empty {
+  color: var(--el-text-color-placeholder);
 }
 
 /* 表格占满剩余空间：height=100% 需要确定高度的父级，flex 子项由这里给尺寸 */

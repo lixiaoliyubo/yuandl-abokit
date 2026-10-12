@@ -548,11 +548,12 @@ function messageOf(cause: unknown): string {
           配置文件：<code class="mono">{{ configPath || '（尚未生成）' }}</code>
         </span>
         <span class="settings__spacer" />
-        <el-button size="small" text @click="toggleAll(true)">全部展开</el-button>
-        <el-button size="small" text @click="toggleAll(false)">全部收起</el-button>
-        <el-button size="small" :disabled="!configPath" @click="copyPath">复制路径</el-button>
-        <el-button size="small" @click="openConfigFile">打开所在目录</el-button>
-        <el-button size="small" :loading="loading" @click="loadSettings">刷新</el-button>
+        <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
+        <el-button text @click="toggleAll(true)">全部展开</el-button>
+        <el-button text @click="toggleAll(false)">全部收起</el-button>
+        <el-button :disabled="!configPath" @click="copyPath">复制路径</el-button>
+        <el-button @click="openConfigFile">打开所在目录</el-button>
+        <el-button :loading="loading" @click="loadSettings">刷新</el-button>
       </div>
     </el-card>
 

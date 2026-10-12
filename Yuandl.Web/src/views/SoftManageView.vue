@@ -4,6 +4,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import FileIcon from '@/components/FileIcon.vue'
 import { preloadFileIcons, retryFileIcons } from '@/composables/useFileIcons'
 import { hostApi, isDomainAvailable } from '@/api/host'
+import { compareZhName } from '@/utils/sort'
 import type { InstalledApp } from '@/types/host'
 
 /**
@@ -26,6 +27,25 @@ const loading = ref(false)
 const searchText = ref('')
 const showSystem = ref(false)
 const sortBy = ref<'name' | 'date' | 'size'>('name')
+
+/**
+ * 排序方向。默认降序 —— 与列排序上线前的行为一致（旧实现是
+ * `b.displayName.localeCompare(a.displayName)`，即按名称降序），不做无谓的行为变更。
+ */
+const sortOrder = ref<'ascending' | 'descending'>('descending')
+
+/** 列 `prop` ↔ 下拉选项值 的映射（两处入口共用同一份，避免各写一套对不上）。 */
+const SORT_PROP_TO_BY: Record<string, 'name' | 'date' | 'size'> = {
+  displayName: 'name',
+  installDate: 'date',
+  sizeBytes: 'size',
+}
+
+/**
+ * 可排序列的循环状态：只留升 / 降两态。
+ * el-table 默认是 `['ascending','descending',null]`，第三态会让"点了没反应"（见模板内注释）。
+ */
+const SORT_ORDERS = ['ascending', 'descending'] as const
 
 /**
  * 图标来源：优先注册表 `DisplayIcon` / MSI `ProductIcon`；
@@ -69,15 +89,34 @@ const filtered = computed(() => {
     )
   }
   const sorted = [...list]
+  // 方向因子：'descending' → -1（原来的硬编码降序就是这一支）
+  const dir = sortOrder.value === 'ascending' ? 1 : -1
   if (sortBy.value === 'name') {
-    sorted.sort((a, b) => b.displayName.localeCompare(a.displayName, 'zh-CN'))
+    sorted.sort((a, b) => dir * compareZhName(a.displayName, b.displayName))
   } else if (sortBy.value === 'date') {
-    sorted.sort((a, b) => b.installDate.localeCompare(a.installDate))
+    // 安装日期是 'yyyy-MM-dd' 字符串（宿主已归一化），字典序即时间序；空值排到最后
+    sorted.sort((a, b) => dir * (a.installDate || '9999').localeCompare(b.installDate || '9999'))
   } else {
-    sorted.sort((a, b) => b.sizeBytes - a.sizeBytes)
+    sorted.sort((a, b) => dir * (a.sizeBytes - b.sizeBytes))
   }
   return sorted
 })
+
+/**
+ * 表头排序（`sortable="custom"`：只收事件，不交给 el-table 自己排 ——
+ * 数据是被 `filtered` 计算属性重排过的，让 el-table 再排一次会与它打架）。
+ * 列上限制了 `sort-orders` 为升/降两态，`order` 不会为 `null`；
+ * `!mapped` 说明该列没接排序，忽略即可。
+ */
+function onSortChange(payload: { prop: string; order: string | null }): void {
+  const mapped = SORT_PROP_TO_BY[payload.prop]
+  if (!mapped || !payload.order) {
+    return
+  }
+  sortBy.value = mapped
+  // `order` 只有 'ascending' / 'descending' 两种非空取值的
+  sortOrder.value = payload.order === 'ascending' ? 'ascending' : 'descending'
+}
 
 function onUninstall(app: InstalledApp): void {
   ElMessageBox.confirm(`您确定要卸载【${app.displayName}】吗？`, '友情提示', {
@@ -127,7 +166,15 @@ async function openLocation(app: InstalledApp): Promise<void> {
       </div>
     </el-card>
 
-    <el-table v-if="nativeBridgeAvailable" :data="filtered" size="small" border height="100%">
+    <el-table
+      v-if="nativeBridgeAvailable"
+      :data="filtered"
+      :default-sort="{ prop: 'displayName', order: 'descending' }"
+      size="small"
+      border
+      height="100%"
+      @sort-change="onSortChange"
+    >
       <!-- 图标列 50px：与 AdbView 的应用列表同宽（项目内既有先例） -->
       <el-table-column label="图标" width="56" align="center">
         <template #default="{ row }">
@@ -135,13 +182,37 @@ async function openLocation(app: InstalledApp): Promise<void> {
         </template>
       </el-table-column>
       <!-- 数据列用 min-width 而不是固定 width：窄窗口下按比例收缩，
-           不会把某一列挤成一条细缝（固定 width 会硬占位，超宽就出横向滚动 + 挤压） -->
-      <el-table-column label="名称" prop="displayName" min-width="200" show-overflow-tooltip />
+           不会把某一列挤成一条细缝（固定 width 会硬占位，超宽就出横向滚动 + 挤压）。
+           可排序列用 sortable="custom"：排序由 filtered 计算属性统一负责。
+           🔴 `sort-orders` 砍掉第三态「取消排序」：默认 升→降→取消，而本表默认按名称降序
+           （见 default-sort），三态会让**第一次点击**变成"箭头消失、顺序不变"。 -->
+      <el-table-column
+        label="名称"
+        prop="displayName"
+        min-width="200"
+        sortable="custom"
+        :sort-orders="SORT_ORDERS"
+        show-overflow-tooltip
+      />
       <el-table-column label="版本" prop="displayVersion" min-width="100" show-overflow-tooltip />
       <el-table-column label="发布者" prop="publisher" min-width="140" show-overflow-tooltip />
       <el-table-column label="安装位置" prop="installLocation" min-width="200" show-overflow-tooltip />
-      <el-table-column label="安装日期" prop="installDate" width="100" />
-      <el-table-column label="大小" prop="size" width="90" />
+      <el-table-column
+        label="安装日期"
+        prop="installDate"
+        width="110"
+        sortable="custom"
+        :sort-orders="SORT_ORDERS"
+      />
+      <el-table-column
+        label="大小"
+        prop="sizeBytes"
+        width="90"
+        sortable="custom"
+        :sort-orders="SORT_ORDERS"
+      >
+        <template #default="{ row }">{{ row.size }}</template>
+      </el-table-column>
       <el-table-column label="操作" width="160" fixed="right">
         <template #default="{ row }">
           <el-button-group>

@@ -125,10 +125,9 @@ function clearAll(): void {
         </el-tag>
 
         <div class="option-actions">
-          <el-button size="small" text :disabled="!hasOutput" @click="useOutputAsInput">
-            结果 → 输入
-          </el-button>
-          <el-button size="small" text :disabled="!input && !output" @click="clearAll">清空</el-button>
+          <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
+          <el-button text :disabled="!hasOutput" @click="useOutputAsInput">结果 → 输入</el-button>
+          <el-button text :disabled="!input && !output" @click="clearAll">清空</el-button>
         </div>
       </div>
     </el-card>
