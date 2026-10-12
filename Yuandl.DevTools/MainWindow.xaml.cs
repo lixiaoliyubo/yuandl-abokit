@@ -3,8 +3,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using Yuandl.DevTools.Bridge;
 using Yuandl.DevTools.Interop;
@@ -207,6 +209,59 @@ public partial class MainWindow : Window, IShellWindowActions
         Close();
     }
 
+    /// <summary>主题切换后重新套用窗体外观（DWM 画的 1px 边框线要跟着明暗）。</summary>
+    private void ApplyWindowEffects() =>
+        WindowEffects.Apply(this, maximized: WindowState == WindowState.Maximized, dark: _shellThemeIsDark);
+
+    /// <summary>当前壳主题是否暗色系（决定 DWM 边框线明暗）。前端首帧即上报，此值即与之对齐。</summary>
+    private bool _shellThemeIsDark = true;
+
+    /// <summary>
+    /// 句柄创建完成、自绘框架已就绪后套用窗体外观（圆角 + 投影）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 必须在 <see cref="Window.SourceInitialized"/> 之后：<c>WindowInteropHelper.Handle</c>
+    /// 不会替窗口创建句柄，过早调用只会拿到 <c>IntPtr.Zero</c> 而静默什么都不做。
+    /// </remarks>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        ApplyWindowEffects();
+
+        if (PresentationSource.FromVisual(this) is HwndSource source)
+        {
+            _hwndSource = source;
+            source.AddHook(OnWindowMessage);
+        }
+    }
+
+    /// <summary>
+    /// 补回被 WPF 抹掉的 DWM 框架边距。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 WPF 的 <c>WindowChromeWorker</c> 在收到系统主题变化 / DWM 合成状态变化时，
+    /// 会按 <c>GlassFrameThickness=0</c> 重新把 DWM 框架边距写回全 0 —— 也就是把
+    /// <see cref="WindowEffects"/> 刚拿到的投影又抹掉。这两个消息很罕见（用户改系统
+    /// 明暗主题、远程桌面接管合成），但一旦发生就是"投影莫名消失且无法自愈"。
+    /// 这里在 WPF 处理完之后补一次。
+    /// </remarks>
+    private IntPtr OnWindowMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        const int WmThemeChanged = 0x031A;
+        const int WmDwmCompositionChanged = 0x031E;
+
+        if (msg is WmThemeChanged or WmDwmCompositionChanged)
+        {
+            // 排到下一轮：本钩子可能先于 WPF 自己的处理跑，同步补会被它再覆盖一次
+            _ = Dispatcher.BeginInvoke(ApplyWindowEffects, DispatcherPriority.Background);
+        }
+
+        return IntPtr.Zero;
+    }
+
+    /// <summary>窗口消息钩子的归属（关闭时解绑）。</summary>
+    private HwndSource? _hwndSource;
+
     /// <summary>向本窗口的前端推送事件。</summary>
     internal void PublishEvent(string name, object? payload) => _eventHub.Publish(name, payload);
 
@@ -217,6 +272,11 @@ public partial class MainWindow : Window, IShellWindowActions
 
         MaximizeRestoreButton.Content = maximized ? "\uE923" : "\uE922";
         MaximizeRestoreButton.ToolTip = maximized ? "向下还原" : "最大化";
+
+        // 🔴 最大化必须是直角：Windows 只在"贴屏幕边"时才自动去掉圆角，而本窗
+        //    最大化时四周仍留 1px 框架（投影用），系统会照旧画圆角 → 四角露出桌面。
+        //    显式下发一次，还原时再切回圆角。
+        ApplyWindowEffects();
     }
 
     // ---------------------------------------------------------------------
@@ -457,6 +517,10 @@ public partial class MainWindow : Window, IShellWindowActions
             // WebView2 底色：与前端 --el-bg-color 对齐（浅色系用浅底，暗色系用深底）
             WebView.DefaultBackgroundColor = ResolveWebViewBackground(theme);
 
+            // DWM 画的边框线（1px 框架）要跟着主题明暗，否则暗色窗体边缘会挂一圈浅色描边
+            _shellThemeIsDark = !string.Equals(theme.Trim(), "light", StringComparison.OrdinalIgnoreCase);
+            ApplyWindowEffects();
+
             StartupDiagnostics.Write(
                 recognized
                     ? $"[主题] 原生壳已跟随 → {theme}"
@@ -634,6 +698,9 @@ public partial class MainWindow : Window, IShellWindowActions
     {
         // 解绑消息通道，避免窗口关闭后 WebView2 仍在回调
         _eventHub.Detach();
+
+        _hwndSource?.RemoveHook(OnWindowMessage);
+        _hwndSource = null;
 
         base.OnClosed(e);
     }

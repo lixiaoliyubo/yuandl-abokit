@@ -22,8 +22,14 @@
         ⚠️ 为什么用 WindowChrome 而不是 AllowsTransparency：
         AllowsTransparency 会让窗口变成**分层窗口**（layered window），
         而 WebView2 是 HWND 子窗口，在分层窗口上无法正常合成渲染。
-        因此只能"牺牲系统阴影"换取 WebView2 可用：
-        GlassFrameThickness=0 去掉玻璃边框。
+        所以这里用 WindowChrome 承载"无边框 + 可拖拽 + 可缩放"。
+
+        🔴 GlassFrameThickness=0 会把 DWM 框架收成 0 面积 → 系统判定"本窗无框架"→
+        不画投影（窗口看上去贴在桌面上）。恢复投影的办法是在句柄创建后把框架延伸
+        1px 进客户区，见 Interop/WindowEffects.cs；圆角同样由它下发
+        （DWMWA_WINDOW_CORNER_PREFERENCE，Windows 11 起支持）。
+        故这里的 CornerRadius 保持 0 —— 圆角交给 DWM，不用 WindowChrome 自带的
+        区域裁剪（那条路没有抗锯齿，还会把投影一起裁掉）。
 
         CaptionHeight=44 把顶部 44px 划为"标题栏区域"（可拖拽、双击最大化）；
         标题栏内的按钮必须显式声明 WindowChrome.IsHitTestVisibleInChrome="True" 才可点击。

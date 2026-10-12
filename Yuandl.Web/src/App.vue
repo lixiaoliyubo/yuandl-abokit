@@ -26,8 +26,30 @@ const pageTitle = computed(() => route.meta.title ?? '')
 // 菜单「唯一权威」移交前端后，宿主不再画 TreeView —— 这也让三套主题
 // 天然覆盖菜单（原生 TreeView 的画笔在 App.xaml 里，改主题它不会跟随）。
 
-/** 展开的分组标题集合；默认全展开（与旧原生 TreeView 的 IsExpanded=True 一致） */
+/**
+ * 当前展开的分组标题。
+ *
+ * 🔴 手风琴（accordion）语义：**至多一个分组展开**，点开 A 时 B 自动收起。
+ *    互斥本身交给 `el-menu` 的 `:unique-opened`（EP 内部 `openMenu` 会把不在
+ *    同一路径上的分组过滤掉），本 ref 只负责另外两件事：
+ *      ① 「重建后应该展开哪一组」—— 见 `menuKey`；
+ *      ② 记住用户的选择，供「侧栏折叠 → 展开」往返后恢复。
+ *
+ * 🔴 为什么必须同时维护：EP 的 `default-openeds` **只在实例创建时读一次**
+ *    （`menu.mjs` 里 `openedMenus` 初始化后再没有任何对它的 watch），
+ *    组件不重建时改这个数组毫无效果。所以「程序化改展开集合」必须靠重建。
+ */
 const openedGroups = ref<string[]>([])
+
+/** 分组被展开（`el-menu` 的 open 事件）。互斥已由 unique-opened 保证，这里直接覆盖即可。 */
+function onGroupOpen(index: string): void {
+  openedGroups.value = [index]
+}
+
+/** 分组被收起（`el-menu` 的 close 事件 —— 用户点标题收起当前组时触发）。 */
+function onGroupClose(index: string): void {
+  openedGroups.value = openedGroups.value.filter((title) => title !== index)
+}
 
 /** 窄屏抽屉是否打开 */
 const drawerOpen = ref(false)
@@ -126,15 +148,28 @@ const searchMissed = computed(
   () => searchKeyword.value.trim().length > 0 && searchHitCount.value === 0,
 )
 
+/** 是否处于「关键词过滤」态（用于菜单行为分支） */
+const isSearching = computed(() => searchKeyword.value.trim().length > 0)
+
 /**
  * 搜索中强制展开所有分组。
  *
  * 理由：搜索时用户要的是「一眼看到全部命中」，若沿用用户手动折叠的状态，
  * 命中的项可能藏在折叠组里 —— 看起来像「搜不到」。
+ * 手风琴语义下这一点更关键：不强制全展开的话，命中项只要不在唯一那组里就等于搜不到。
  */
 const effectiveOpenedGroups = computed(() =>
-  searchKeyword.value.trim() ? filteredGroups.value.map((group) => group.title) : openedGroups.value,
+  isSearching.value ? filteredGroups.value.map((group) => group.title) : openedGroups.value,
 )
+
+/**
+ * 是否启用「同时只允许一个分组展开」。
+ *
+ * 🔴 搜索期间必须关掉：结果可能横跨 8 个分组，此时点开某一组的标题会（按互斥语义）
+ *    把其余命中组一并收起 —— 用户会误以为「刚才还搜到的东西没了」。
+ *    所以只在非搜索态互斥；搜索态允许并存，退出搜索后由重建统一收回单选。
+ */
+const uniqueOpened = computed(() => !isSearching.value)
 
 /** 清空搜索并（可选）把焦点交还输入框 */
 const searchInputRef = ref<{ focus: () => void } | null>(null)
@@ -151,6 +186,31 @@ const activeGroupTitle = computed(() => {
   )
   return hit?.title ?? ''
 })
+
+/**
+ * `el-menu` 的重建键。
+ *
+ * 🔴 为什么需要它：`default-openeds` 在 EP 里**没有 watch**，只在实例创建时读一次
+ *    （`element-plus/es/components/menu/src/menu.mjs` 的 `openedMenus` 初始化之后，
+ *    再没有任何地方读过它）。因此有三处「程序化改变展开集合」的需求时，
+ *    唯一可靠的手段就是换 key 让组件重建：
+ *      ① 侧栏折叠 ↔ 展开（折叠态 `openedMenus` 会被 EP 清空）；
+ *      ② 进入 / 退出搜索（搜索态强制全展开）；
+ *      ③ 当前路由换到了另一个分组（热键跳转、首页卡片跳转等非菜单入口）。
+ *
+ * 🔴 刻意**不包含** `openedGroups` 本身：用户点标题展开/收起是由 EP 内部状态驱动的，
+ *    若把它算进 key，每次点击都会立刻重建菜单 —— 收起动画被砍掉、滚动位置重置，
+ *    还可能与 `unique-opened` 的互斥过程打架（视觉上是"闪一下"）。
+ *    用户的点击只更新 `openedGroups` 这份镜像，不进 key。
+ *
+ * 值只用三个离散维度编码，故输入关键词的过程中不会反复重建。
+ */
+const menuKey = computed(
+  () =>
+    `${asideCollapsed.value ? 'collapsed' : 'expanded'}|` +
+    `${isSearching.value ? 'search' : 'normal'}|` +
+    `${activeGroupTitle.value || '-'}`,
+)
 
 /**
  * 分组标题 → 字形。
@@ -185,23 +245,31 @@ function onMenuSelect(path: string): void {
   }
 }
 
-// 首次拉到菜单后，默认展开全部分组（旧原生 TreeView 的行为）
+// 首次拉到菜单后，只展开「当前路由所在的分组」。
+// 🔴 手风琴语义下不可能全展开 —— 这一点与旧原生 TreeView（IsExpanded=True 全展开）
+//    的行为不同，是用户明确要求的变更。菜单没命中任何路由时退回第一组，
+//    保证首屏总有一组是开的（否则侧栏看起来像"没有内容"）。
 watch(
   () => nav.groups,
   (groups) => {
-    if (groups.length > 0 && openedGroups.value.length === 0) {
-      openedGroups.value = groups.map((group) => group.title)
+    if (groups.length === 0) {
+      return
     }
+    const current = activeGroupTitle.value || groups[0].title
+    openedGroups.value = [current]
   },
   { immediate: true },
 )
 
-// 路由变化时确保当前分组是展开的（比如通过热键或页面内跳转进入折叠着的组）
+// 路由变化时把「当前分组」设为唯一展开项（覆盖热键、首页卡片等非菜单入口）。
+// 🔴 用 replace 而不是 append：append 会越积越多，直接破坏手风琴的"至多一组"不变量。
+//    只在 `openedGroups[0]` 与目标组不同时才改 —— 若用户手动词收起当前组后原地停留，
+//    本 watcher 不会自动把它弹开（`activeGroupTitle` 没变就不会触发）。
 watch(
   () => activeGroupTitle.value,
   (title) => {
-    if (title && !openedGroups.value.includes(title)) {
-      openedGroups.value = [...openedGroups.value, title]
+    if (title && openedGroups.value[0] !== title) {
+      openedGroups.value = [title]
     }
   },
 )
@@ -448,15 +516,25 @@ async function onToggleFavorite(): Promise<void> {
           <el-button text size="small" @click="clearSearch">清空搜索</el-button>
         </div>
 
+        <!--
+          🔴 `unique-opened`（手风琴）：同时至多一个分组展开，点开 A 时 B 自动收起。
+             EP 的 `openMenu` 会把不在同一路径上的分组直接过滤掉，无需自己实现互斥。
+             搜索态临时关掉互斥（结果横跨多组，互斥会让命中项莫名消失）。
+
+          🔴 `:key` 用 `menuKey` 而不是单纯的折叠态：`default-openeds` 在 EP 里
+             没有 watch，只有重建组件才会被重新读取（详见 `menuKey` 的注释）。
+        -->
         <el-menu
           v-else
-          :key="asideCollapsed ? 'collapsed' : 'expanded'"
+          :key="menuKey"
           :default-active="route.path"
           :default-openeds="effectiveOpenedGroups"
-          :unique-opened="false"
+          :unique-opened="uniqueOpened"
           :collapse="asideCollapsed"
           class="shell__menu"
           @select="onMenuSelect"
+          @open="onGroupOpen"
+          @close="onGroupClose"
         >
           <el-sub-menu
             v-for="group in filteredGroups"
@@ -535,12 +613,16 @@ async function onToggleFavorite(): Promise<void> {
         </el-input>
       </div>
       <el-scrollbar class="shell__nav-scroll">
+        <!-- 与侧栏同一份数据、同一套展开语义；`:key` 前缀 `drawer-` 避免两个实例撞 key -->
         <el-menu
+          :key="`drawer-${menuKey}`"
           :default-active="route.path"
           :default-openeds="effectiveOpenedGroups"
-          :unique-opened="false"
+          :unique-opened="uniqueOpened"
           class="shell__menu"
           @select="onMenuSelect"
+          @open="onGroupOpen"
+          @close="onGroupClose"
         >
           <el-sub-menu
             v-for="group in filteredGroups"

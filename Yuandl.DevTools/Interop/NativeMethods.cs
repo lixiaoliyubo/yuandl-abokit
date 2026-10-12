@@ -315,6 +315,55 @@ internal static class NativeMethods
     [DllImport("dwmapi.dll", PreserveSig = true)]
     public static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
 
+    // ------------------------------------------------------------------
+    // DWM：窗口外观（圆角 / 投影）—— 见 WindowEffects
+    // ------------------------------------------------------------------
+
+    /// <summary><c>DWMWA_WINDOW_CORNER_PREFERENCE</c>（Windows 11 build 22000+）。</summary>
+    internal const int DwmwaWindowCornerPreference = 33;
+
+    /// <summary><c>DWMWA_NCRENDERING_POLICY</c>。</summary>
+    internal const int DwmwaNcRenderingPolicy = 2;
+
+    /// <summary>
+    /// <c>DWMWA_USE_IMMERSIVE_DARK_MODE</c>。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 该属性号在 Windows 10 build 17763–18984 期间是 <c>19</c>，之后固定为 <c>20</c>。
+    /// 本工程只按 <c>20</c> 调；老 build 上返回失败也只是"系统画的 1px 边框用浅色"，
+    /// 不影响可用性，故不为那几个预览版做兼容分支。
+    /// </remarks>
+    internal const int DwmwaUseImmersiveDarkMode = 20;
+
+    /// <summary><c>DWMNCRP_ENABLED</c> —— 让 DWM 渲染非客户区。</summary>
+    internal const int DwmNcrpEnabled = 1;
+
+    /// <summary><c>DWMWCP_DONOTROUND</c> —— 强制直角（最大化时必须用）。</summary>
+    internal const int DwmWindowCornerDoNotRound = 1;
+
+    /// <summary><c>DWMWCP_ROUND</c> —— 系统标准圆角。</summary>
+    internal const int DwmWindowCornerRound = 2;
+
+    /// <summary>写一个整型值的 DWM 窗口属性。</summary>
+    /// <remarks>
+    /// ⚠️ <c>PreserveSig</c> 保留原始 <c>HRESULT</c>：DWM 属性"系统不认识"时返回
+    /// <c>E_INVALIDARG</c> 而非抛异常，调用方必须自行判 0 —— 这正是 Windows 10 上
+    /// 请求圆角时的路径（见 <c>WindowEffects</c>）。
+    /// </remarks>
+    [DllImport("dwmapi.dll", PreserveSig = true)]
+    public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    /// <summary>
+    /// 把 DWM 框架延伸进客户区。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 这是"无边框窗口重新拿到系统投影"的唯一入口：DWM 只给<b>有框架</b>的窗口画投影，
+    /// 而 <c>WindowChrome</c> 把 <c>GlassFrameThickness</c> 设成 0 后框架面积为 0。
+    /// 结构体的 <c>-1</c>（<c>MARGINS{-1,-1,-1,-1}</c>）语义是"整窗玻璃"，本工程不用。
+    /// </remarks>
+    [DllImport("dwmapi.dll", PreserveSig = true)]
+    public static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref MARGINS margins);
+
     /// <summary>
     /// 把窗口提到最前并激活（覆盖层要立刻拿到键盘焦点，否则 Esc 取消、拖拽都不响应）。
     /// </summary>
@@ -341,6 +390,23 @@ internal struct POINT
 {
     public int X;
     public int Y;
+}
+
+/// <summary>
+/// <c>MARGINS</c> —— DWM 框架延伸的四个方向宽度（像素）。
+/// </summary>
+/// <remarks>
+/// 🔴 字段顺序有讲究：<c>cxLeftWidth / cxRightWidth / cyTopHeight / cyBottomHeight</c>
+/// —— 两个宽度在前、两个高度在后。写成 (左,上,右,下) 会静默错位（进程不报错，
+/// 只是投影/玻璃出现在错误的方向），这类错误没有任何编译期或运行期提示。
+/// </remarks>
+[StructLayout(LayoutKind.Sequential)]
+internal struct MARGINS
+{
+    public int Left;
+    public int Right;
+    public int Top;
+    public int Bottom;
 }
 
 /// <summary>
