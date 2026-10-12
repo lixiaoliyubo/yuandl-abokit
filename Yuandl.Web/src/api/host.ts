@@ -127,7 +127,7 @@ import type {
   WindowAction,
   WindowActionResult,
 } from '@/types/host'
-import type { AdbApkPayload, AdbDevicePayload, AdbEnvCheckPayload, GifStatePayload, MusicSongPayload, MusicStatePayload, RecorderDevicesPayload, RecorderStartResult, RecorderStatePayload, TtsStatePayload, TtsVoicePayload } from '@/api/messages'
+import type { AdbApkPayload, AdbDevicePayload, AdbEnvCheckPayload, GifStatePayload, MusicCloudSongPayload, MusicSongPayload, MusicStatePayload, RecorderDevicesPayload, RecorderStartResult, RecorderStatePayload, TtsStatePayload, TtsVoicePayload } from '@/api/messages'
 import { invokeDomain, isDomainAvailable } from '@/api/bridge'
 
 /**
@@ -604,6 +604,21 @@ export const hostApi = {
     /** 测试数据库连接串（临时 SqlSugar 客户端跑一次 `select 1`，不落盘）。 */
     async testDatabaseConnection(provider: string, connectionString: string): Promise<DatabaseTestResult> {
       return invokeDomain<DatabaseTestResult>('native', 'TestDatabaseConnection', [provider, connectionString])
+    },
+
+    /**
+     * 测试云音乐 API 接口地址（用一次真实搜索验证"可达 + 协议对得上"）。
+     *
+     * @param baseUrl 设置页里**尚未保存**的地址；传空串则测已保存的配置。
+     *                只写 `127.0.0.1:3000` 也可以 —— 宿主会补 `http://`。
+     */
+    async musicCloudTest(baseUrl: string): Promise<{ ok: boolean; message: string; latencyMs: number; songCount: number }> {
+      return invokeDomain<{ ok: boolean; message: string; latencyMs: number; songCount: number }>(
+        'native',
+        'MusicCloudTest',
+        [JSON.stringify({ baseUrl })],
+        30_000,
+      )
     },
 
     /** 设置页「关于」卡片信息（应用版本 / 运行时 / WebView2 / 官网）。 */
@@ -1812,6 +1827,42 @@ export const hostApi = {
     /** 显式保存播放状态（切歌/调音量后可节流调用） */
     async saveState(): Promise<MusicStatePayload> {
       return invokeDomain<MusicStatePayload>('native', 'MusicSaveState')
+    },
+
+    /**
+     * 云音乐：配置状态（页面据此决定显示搜索区还是"去设置"引导）。
+     *
+     * 接口地址在设置页「云音乐」卡片写入 `appsettings.json` 的 `Music:CloudApiBaseUrl`，
+     * 指向自建/镜像的 NeteaseCloudMusicApi 服务。
+     */
+    async cloudStatus(): Promise<{ configured: boolean; baseUrl: string }> {
+      return invokeDomain<{ configured: boolean; baseUrl: string }>('native', 'MusicCloudStatus')
+    },
+
+    /** 云音乐：按关键字搜索（歌名 / 歌手 / 专辑）。 */
+    async cloudSearch(options: { keywords: string; limit?: number }): Promise<{ keywords: string; songs: MusicCloudSongPayload[] }> {
+      return invokeDomain<{ keywords: string; songs: MusicCloudSongPayload[] }>('native', 'MusicCloudSearch', [JSON.stringify(options)], 60_000)
+    },
+
+    /**
+     * 云音乐：播放/加入待播一首搜索结果。
+     *
+     * 宿主链路：换直链 → 下载到 `cache/songs` → 入库（`Music_Info`）→ 播放；
+     * 已入库且文件还在时**零网络直接播**（按歌名+歌手去重，不按直链）。
+     * 超时给到 5 分钟：整首下载完才开始播（引擎只吃本地文件）。
+     */
+    async cloudPlay(options: { id: number; name: string; artist?: string; enqueue?: boolean }): Promise<{
+      song: MusicSongPayload
+      state: MusicStatePayload
+      downloaded: boolean
+      lyricLoaded: boolean
+    }> {
+      return invokeDomain<{
+        song: MusicSongPayload
+        state: MusicStatePayload
+        downloaded: boolean
+        lyricLoaded: boolean
+      }>('native', 'MusicCloudPlay', [JSON.stringify(options)], 300_000)
     },
   },
 

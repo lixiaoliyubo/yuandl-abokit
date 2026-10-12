@@ -73,6 +73,8 @@ public sealed class MusicPlayerSession : IDisposable
     private Music_Info? _current;
     private Music_Config _config = new();
     private bool _configLoaded;
+    /// <summary>本地 SQLite 覆盖模式（e2e）下是否已确保两张表存在。</summary>
+    private bool _tablesEnsured;
 
     /// <summary>当前歌的 LRC 解析结果。</summary>
     private List<LrcLine> _lrcLines = [];
@@ -558,6 +560,37 @@ public sealed class MusicPlayerSession : IDisposable
     }
 
     /// <summary>
+    /// 按「歌名 + 歌手」找一首**已入库且本地文件仍在**的歌 —— 云音乐重复播放的去重入口。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 <b>为什么不能按地址去重</b>：云音乐直链由平台下发，很多 CDN 的地址里带时效片段
+    /// （同一首歌两次拿到 <c>SongUrl</c> 可能不同）。若照 <see cref="AddByUrlAsync"/> 的
+    /// "同地址才算同一首"去判，每次点播都会**新插一行**、歌库越用越脏。
+    /// 用户可见的身份就是"歌名 + 歌手"，按它去重既稳定又符合预期。
+    /// </remarks>
+    /// <param name="songName">歌名（与库中逐字比较，去首尾空格）。</param>
+    /// <param name="author">歌手（同上；空串与 null 视为同一档）。</param>
+    /// <returns>命中的行；没有则 <see langword="null"/>（调用方走"下载合并"路径）。</returns>
+    public async Task<Music_Info?> FindPlayableByNameAsync(string songName, string? author)
+    {
+        await EnsureConfigLoadedAsync();
+
+        string name = songName.Trim();
+        string artist = author?.Trim() ?? string.Empty;
+        if (name.Length == 0)
+        {
+            return null;
+        }
+
+        List<Music_Info> all = await Db().Queryable<Music_Info>().ToListAsync();
+        return all.FirstOrDefault(a =>
+            a.SongName == name
+            && (a.Author ?? string.Empty).Trim() == artist
+            && !string.IsNullOrWhiteSpace(a.LocalSongUrl)
+            && File.Exists(a.LocalSongUrl));
+    }
+
+    /// <summary>
     /// 从用户填写的歌词地址下载文本并存库（返回 <see langword="null"/> 表示成功，否则为可读 warning）。
     /// </summary>
     /// <remarks>用户显式给的 URL 失败要如实回报，但不打断添加；成功后清掉 warning。</remarks>
@@ -882,10 +915,29 @@ public sealed class MusicPlayerSession : IDisposable
         _configLoaded = true;
     }
 
-    private SqlSugar.ISqlSugarClient Db() =>
-        AppDatabase.Shared.TryGetClient(out SqlSugar.SqlSugarScope? client, out string? problem) && client is not null
-            ? client
-            : throw new InvalidOperationException(problem ?? "数据库未配置");
+    /// <summary>取共享客户端；本地 SQLite 覆盖模式下顺带确保两张表存在。</summary>
+    /// <remarks>
+    /// 音乐走的是**专用桥接**而不是 <see cref="Services.Data.AppTableRegistry"/> 的泛型 CRUD 白名单，
+    /// 所以"按需建表"不会顺带把音乐两张表建出来 —— 隔离库（<c>YUANDL_DB_TYPE=Sqlite</c>）启动时
+    /// 会直接报 <c>no such table: Music_Info</c>。这里显式补一次，
+    /// 与 <c>NavigationCardStore</c> / <c>PortProxyStore</c> 同款做法。
+    /// 远程库不受影响（<see cref="Services.Data.AppDatabase.AllowsSchemaInit"/> 为假）。
+    /// </remarks>
+    private SqlSugar.ISqlSugarClient Db()
+    {
+        if (!AppDatabase.Shared.TryGetClient(out SqlSugar.SqlSugarScope? client, out string? problem) || client is null)
+        {
+            throw new InvalidOperationException(problem ?? "数据库未配置");
+        }
+
+        if (!_tablesEnsured && AppDatabase.Shared.AllowsSchemaInit)
+        {
+            AppDatabase.Shared.InitTablesIfLocal(client, typeof(Music_Info), typeof(Music_Config));
+            _tablesEnsured = true;
+        }
+
+        return client;
+    }
 
     private void EnsureMini()
     {

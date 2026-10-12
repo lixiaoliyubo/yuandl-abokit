@@ -50,9 +50,9 @@ public sealed partial class NativeBridge
             JsonObject tree = AppSettingsStore.ReadTree();
             string path = AppSettingsStore.ResolveWritableFilePath();
 
-            // 可写段：整树给前端（Ffmpeg / Adb 是路径，非敏感；前端要按 schema 画表单）
+            // 可写段：整树给前端（Ffmpeg / Adb 是路径，Music 是接口地址，都非敏感；前端要按 schema 画表单）
             JsonObject sections = [];
-            foreach (string name in new[] { "App", "Features", "Ffmpeg", "Adb" })
+            foreach (string name in new[] { "App", "Features", "Ffmpeg", "Adb", "Music" })
             {
                 if (tree[name] is JsonNode node)
                 {

@@ -46,6 +46,8 @@ internal static class AppSettingsStore
         "Features",
         "Ffmpeg",
         "Adb",
+        // 云音乐 API 基地址（设置页「云音乐」卡片写 CloudApiBaseUrl）。非敏感，整段可读可写。
+        "Music",
         "Database",
         "AiApiKeys",
         // 自定义 AI 供应商（键 → { BaseUrl, Model }）。漏掉它会让 SaveAiProvider

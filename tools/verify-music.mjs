@@ -84,10 +84,35 @@ for (const method of [
   'MusicPageMounted',
   'MusicPageUnmounted',
   'MusicSaveState',
+  // 云音乐（搜索 → 换直链 → 下载入库 → 播放）
+  'MusicCloudStatus',
+  'MusicCloudSearch',
+  'MusicCloudPlay',
+  'MusicCloudTest',
 ]) {
   check(`C# 桥接方法 ${method}`, new RegExp(`Task<string> ${method}\\(`).test(csMusic), true)
   check(`TS music 域调用 '${method}'`, tsHost.includes(`'${method}'`), true)
 }
+
+/* ---- 云音乐配置落点：段名/键名/白名单三处必须一致 ----
+   🔴 这三处任一处漏了都是"**保存成功但读不到**"的静默失效：
+      · 段名与 `AppSettingsFile.ReadString` 不一致 → 客户端永远读不到地址；
+      · 段不在 `WritableRoots` 白名单 → 保存被丢弃（还不报错）；
+      · 段不进 `GetAppSettings` 快照 → 设置页回读为空、每次进页面都像没配。 */
+const csCloudApi = readFileSync(join(root, 'Yuandl.DevTools/Services/Music/MusicCloudApi.cs'), 'utf8')
+const csSettingsStore = readFileSync(join(root, 'Yuandl.DevTools/Services/Config/AppSettingsStore.cs'), 'utf8')
+const csSettingsBridge = readFileSync(join(root, 'Yuandl.DevTools/Bridge/NativeBridge.Settings.cs'), 'utf8')
+const tsSettings = readFileSync(join(root, 'Yuandl.Web/src/views/SettingsView.vue'), 'utf8')
+
+check('云音乐配置段名 = Music（客户端常量）', csCloudApi.includes('Section = "Music"'), true)
+check('云音乐配置键名 = CloudApiBaseUrl（客户端常量）', csCloudApi.includes('BaseUrlKey = "CloudApiBaseUrl"'), true)
+check('Music 段在可写白名单里（否则保存被静默丢弃）', /"Music",/.test(csSettingsStore), true)
+check('Music 段进 GetAppSettings 快照（否则设置页回读为空）', csSettingsBridge.includes('"Music"'), true)
+check('设置页写的是 CloudApiBaseUrl 键', tsSettings.includes('CloudApiBaseUrl:'), true)
+
+/* ---- 空地址必须回可读错误码而不是抛异常：前端靠它切回"未配置"引导态 ---- */
+check('宿主未配置时回 CloudNotConfigured 码', csMusic.includes('CloudNotConfigured'), true)
+check('前端按 CloudNotConfigured 码判定（不做文案匹配）', readFileSync(join(root, 'Yuandl.Web/src/views/MusicView.vue'), 'utf8').includes("'CloudNotConfigured'"), true)
 
 /* ======================================================================
  * 二、端到端（宿主未启动则明确跳过）
@@ -173,7 +198,7 @@ if (cdp) {
     await ev("location.hash = '#/mediaing/music'")
     await new Promise((r) => setTimeout(r, 1500))
     const pageText = await ev('document.body.innerText')
-    for (const anchor of ['全部歌曲', '我喜欢', '本地音乐', '下载列表', '播放全部']) {
+    for (const anchor of ['全部歌曲', '我喜欢', '本地音乐', '下载列表', '云音乐', '播放全部']) {
       check(`音乐页面渲染含「${anchor}」`, String(pageText).includes(anchor), true)
     }
 

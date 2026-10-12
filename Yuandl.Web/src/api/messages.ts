@@ -911,6 +911,27 @@ export interface MusicSongPayload {
   createTime?: string
 }
 
+/**
+ * 云音乐搜索结果里的一条 —— C# `CloudSong` 的 camelCase 投影。
+ *
+ * 🔴 这里的 `id` 是**平台歌曲 Id**（换直链/取歌词用），与入库后 `MusicSongPayload.id`
+ * （自增主键）不是一回事：播放成功后宿主回的是入库行，两者靠歌名+歌手关联。
+ */
+export interface MusicCloudSongPayload {
+  /** 平台歌曲 Id */
+  id: number
+  /** 歌曲名 */
+  name: string
+  /** 歌手（多位用 / 连接） */
+  artist: string
+  /** 专辑名（可能为空串） */
+  album: string
+  /** 时长（秒） */
+  durationSeconds: number
+  /** 封面地址（可能为空串） */
+  picUrl: string
+}
+
 /** `tts.state` —— 文本转语音合成/批量状态快照（C# `TtsSnapshot` 的 camelCase 投影）。 */
 export interface TtsStatePayload {
   /** 正在合成/播放 */

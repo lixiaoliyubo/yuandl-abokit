@@ -9,18 +9,23 @@
  * ## 能力边界（见宿主 `NativeBridge.Settings.cs` / `AppSettingsStore`）
  * | 段 | 读 | 写 |
  * | --- | --- | --- |
- * | `App` / `Features` / `Ffmpeg` / `Adb` | ✅ 整树 | ✅ 按键合并 |
+ * | `App` / `Features` / `Ffmpeg` / `Adb` / `Music` | ✅ 整树 | ✅ 按键合并 |
  * | `Database` / `AiApiKeys` / `AiProviders` | ⚠️ **仅脱敏/元信息快照** | ✅ 按键合并 |
  *
  * 🔴 密钥"可写不可读"：明文只出现在那一次写请求里，回读永远只有掩码 —— 不进渲染进程。
  *
  * ## 卡片（可折叠，折叠状态记在 localStorage）
- * 通用 → 功能开关 → 工具路径 → AI 模型配置 → 数据库配置 → 关于。
+ * 通用 → 功能开关 → 工具路径 → AI 模型配置 → 云音乐 → 数据库配置 → 关于。
  *
  * ## AI 模型配置
  * 供应商清单是**数据**（宿主 `AiProviderRegistry`）：内置 4 家 + 用户自定义项
  * （GLM / Kimi / MiniMax / 豆包 Seed / OpenAI / 任意 OpenAI 兼容端点）。
  * 每项含：供应商、API Key（旁挂「测试连接」）、模型名称。
+ *
+ * ## 云音乐
+ * 只配一个「接口地址」（`Music:CloudApiBaseUrl`），指向自建/镜像的
+ * NeteaseCloudMusicApi 服务；音乐播放器页的「云音乐」菜单用它搜索并换直链。
+ * 不给保存时自动探测：连通性由用户点「测试连接」显式触发（探测本身要真实搜一次）。
  */
 
 import { computed, onMounted, ref } from 'vue'
@@ -48,7 +53,7 @@ const fileBridgeAvailable = isDomainAvailable('file')
 
 const COLLAPSE_KEY = 'yd-settings-collapsed'
 
-type CardKey = 'app' | 'features' | 'tools' | 'ai' | 'database' | 'about'
+type CardKey = 'app' | 'features' | 'tools' | 'ai' | 'cloud' | 'database' | 'about'
 
 function readCollapsed(): Record<CardKey, boolean> {
   const fallback: Record<CardKey, boolean> = {
@@ -56,6 +61,8 @@ function readCollapsed(): Record<CardKey, boolean> {
     features: true,
     tools: true,
     ai: false,
+    // 新卡片默认展开，免得用户找不到入口
+    cloud: false,
     database: true,
     about: true,
   }
@@ -138,6 +145,31 @@ const BASE_URL_PLACEHOLDER = 'https://api.example.com/v1/'
 const providerDialogVisible = ref(false)
 const providerDraft = ref({ templateKey: '', name: '', baseUrl: '', model: '', apiKey: '' })
 const providerSaving = ref(false)
+
+/* ---- 云音乐 ---- */
+
+/**
+ * 云音乐接口地址的占位与说明文案。
+ * 🔴 走常量而不是直接写在模板属性里：模板静态属性值含 `//` 会被 Volar 误当行注释，
+ * 导致该行之后的作用域丢失（TS2304）。所有含 `//` 的文案都必须绑定。
+ */
+const CLOUD_API_PLACEHOLDER = 'http://127.0.0.1:3000'
+const CLOUD_API_HINT = '需要一个 NeteaseCloudMusicApi 兼容服务（默认端口 3000），例如 http://127.0.0.1:3000'
+
+/** 云音乐接口连通性探测结果（宿主 `CloudProbe` 的 camelCase 投影）。 */
+interface CloudProbeResult {
+  ok: boolean
+  message: string
+  latencyMs: number
+  songCount: number
+}
+
+const musicForm = ref({
+  /** 接口基地址（`Music:CloudApiBaseUrl`）；空串 = 未配置。 */
+  baseUrl: '',
+  testing: false,
+  result: null as CloudProbeResult | null,
+})
 
 /* ---- 数据库 ---- */
 
@@ -242,6 +274,9 @@ async function loadSettings(): Promise<void> {
     toolPaths.value.ffmpeg = typeof ffmpeg.Path === 'string' ? ffmpeg.Path : ''
     toolPaths.value.adb = typeof adb.Path === 'string' ? adb.Path : ''
 
+    const music = (result.sections.Music ?? {}) as Record<string, unknown>
+    musicForm.value.baseUrl = typeof music.CloudApiBaseUrl === 'string' ? music.CloudApiBaseUrl : ''
+
     if (database.value?.configured && database.value.provider) {
       const match = DB_PROVIDERS.find((p) => p.value.toLowerCase() === database.value!.provider.toLowerCase())
       if (match) dbForm.value.provider = match.value
@@ -286,6 +321,12 @@ async function save(): Promise<void> {
 
     patch.Ffmpeg = { ...(settings.value?.sections.Ffmpeg ?? {}), Path: toolPaths.value.ffmpeg.trim() || null }
     patch.Adb = { ...(settings.value?.sections.Adb ?? {}), Path: toolPaths.value.adb.trim() || null }
+
+    // 云音乐：只有一个接口地址，空串写成 null（清空配置）
+    patch.Music = {
+      ...(settings.value?.sections.Music ?? {}),
+      CloudApiBaseUrl: musicForm.value.baseUrl.trim() || null,
+    }
 
     // AI：Key 只提交填了新值的；模型名写回 AiProviders 段（自定义项）
     const aiKeys: Record<string, unknown> = {}
@@ -371,6 +412,34 @@ async function checkTool(kind: 'ffmpeg' | 'adb'): Promise<void> {
     toolChecks.value[kind] = await hostApi.native.checkToolPath(kind, toolPaths.value[kind])
   } catch (cause: unknown) {
     ElMessage.error(`校验失败：${messageOf(cause)}`)
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* 云音乐                                                                       */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * 探测云音乐接口连通性。
+ *
+ * 宿主会**真实搜一次**（默认关键字）再回连通/失败：只探端口的话，
+ * 一个"能连上但接口不对"的地址也会显示成功，反而更难排障。
+ */
+async function testCloudApi(): Promise<void> {
+  const baseUrl = musicForm.value.baseUrl.trim()
+  if (baseUrl.length === 0) {
+    ElMessage.info('请先填写接口地址')
+    return
+  }
+
+  musicForm.value.testing = true
+  musicForm.value.result = null
+  try {
+    musicForm.value.result = await hostApi.native.musicCloudTest(baseUrl)
+  } catch (cause: unknown) {
+    musicForm.value.result = { ok: false, message: messageOf(cause), latencyMs: 0, songCount: 0 }
+  } finally {
+    musicForm.value.testing = false
   }
 }
 
@@ -847,6 +916,57 @@ function messageOf(cause: unknown): string {
               </span>
             </div>
           </div>
+        </div>
+      </el-card>
+
+      <!-- ============ 云音乐 ============ -->
+      <el-card shadow="never" class="settings__card">
+        <template #header>
+          <div class="settings__head" @click="toggleCard('cloud')">
+            <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.cloud }">
+              <ArrowRight />
+            </el-icon>
+            <span class="settings__card-title">云音乐</span>
+            <el-tag size="small" :type="musicForm.baseUrl.trim() ? 'success' : 'warning'" effect="plain">
+              {{ musicForm.baseUrl.trim() ? '已配置' : '未配置' }}
+            </el-tag>
+          </div>
+        </template>
+
+        <div v-show="!collapsed.cloud" class="settings__rows">
+          <div class="settings__field-block">
+            <div class="settings__field-head">
+              <span class="settings__row-label">API 接口地址</span>
+              <el-tag
+                v-if="musicForm.result"
+                size="small"
+                :type="musicForm.result.ok ? 'success' : 'danger'"
+                effect="plain"
+              >
+                {{ musicForm.result.ok ? '连通' : '失败' }}
+              </el-tag>
+              <span v-else class="settings__row-desc">音乐播放器「云音乐」用它搜索歌曲并换直链</span>
+            </div>
+            <div class="settings__inline">
+              <el-input v-model="musicForm.baseUrl" :placeholder="CLOUD_API_PLACEHOLDER" clearable />
+              <el-button
+                :loading="musicForm.testing"
+                :disabled="musicForm.baseUrl.trim().length === 0"
+                @click="testCloudApi"
+              >
+                测试连接
+              </el-button>
+            </div>
+            <span v-if="musicForm.result" class="settings__row-desc">
+              {{
+                musicForm.result.ok
+                  ? `连通：耗时 ${musicForm.result.latencyMs} ms，返回 ${musicForm.result.songCount} 首结果`
+                  : musicForm.result.message
+              }}
+            </span>
+          </div>
+
+          <el-alert type="info" :closable="false" show-icon :title="CLOUD_API_HINT" />
         </div>
       </el-card>
 
