@@ -9,6 +9,25 @@ namespace Yuandl.Extensions.AdbTool;
 public class AvdCommandService
 {
     /// <summary>
+    /// ADB 路径覆盖（由宿主层在启动时注入，如设置页配置的 adb.exe）。
+    /// 为 null 时 <see cref="ExecuteAdbCommand"/> 回退 <see cref="EnvironmentConfig.Paths.FindAdbPath"/>。
+    /// </summary>
+    public string? AdbPathOverride { get; set; }
+
+    /// <summary>
+    /// 解析本次要用的 ADB 路径：优先覆盖值，其次动态查找。
+    /// </summary>
+    private string ResolveAdbPath()
+    {
+        if (!string.IsNullOrWhiteSpace(AdbPathOverride) && File.Exists(AdbPathOverride))
+        {
+            return AdbPathOverride;
+        }
+
+        return EnvironmentConfig.Paths.FindAdbPath();
+    }
+
+    /// <summary>
     /// 执行SDK管理器命令
     /// </summary>
     /// <param name="arguments">命令参数</param>
@@ -163,9 +182,13 @@ public class AvdCommandService
     /// </remarks>
     public async Task<string> ExecuteAdbCommand(string arguments)
     {
-        // 检查ADB工具是否可用
-        var adbPath = EnvironmentConfig.Paths.AdbPath;
-        if (adbPath.IsNullOrEmpty() || !File.Exists(adbPath))
+        // 动态解析 ADB 路径：优先设置页配置的覆盖值，其次 ANDROID_HOME / 常见安装目录，
+        // 回退自管 SDK，再回退 PATH 里的 adb。
+        // 🔴 不能再用 EnvironmentConfig.Paths.AdbPath（那是指向自管 SDK 的静态路径）——
+        // 用户实际连手机用的往往是系统里另一套 adb（如 Android Studio 的），
+        // 两个 adb server 不互通，会导致「设备已连上但这里查不到」。
+        var adbPath = ResolveAdbPath();
+        if (adbPath.IsNullOrEmpty() || (!File.Exists(adbPath) && adbPath != "adb"))
         {
             throw new Exception("ADB工具不可用或路径配置错误");
         }
@@ -182,7 +205,7 @@ public class AvdCommandService
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 StandardOutputEncoding = Encoding.UTF8,
-                WorkingDirectory = EnvironmentConfig.Paths.PlatformToolsDir
+                WorkingDirectory = Path.GetDirectoryName(adbPath) ?? EnvironmentConfig.Paths.PlatformToolsDir
             };
 
             using var process = Process.Start(startInfo);

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { ArrowDown } from '@element-plus/icons-vue'
+import { ArrowDown, Delete, Document, Link, List, Monitor, Moon, Picture, Refresh, RefreshRight, Sunny, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent } from '@/api/bridge'
 import type {
@@ -180,6 +180,10 @@ onMounted(async () => {
   } catch (cause) {
     showError(cause)
   }
+
+  // 🔴 进入页面自动刷一次设备（旧版进页即见设备列表；不自动刷的话
+  // 用户插着手机进来看到的是空表格，误以为"设备没显示"）
+  void onRefreshDevices()
 })
 
 onBeforeUnmount(() => {
@@ -551,6 +555,7 @@ async function onAppAction(app: AdbApkPayload, action: 'start' | 'stop' | 'clear
       <!-- 右侧显示区域 -->
       <div class="right-panel">
         <el-table
+          class="device-table"
           :data="state.devices"
           size="small"
           height="100%"
@@ -576,17 +581,17 @@ async function onAppAction(app: AdbApkPayload, action: 'start' | 'stop' | 'clear
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
-                    <el-dropdown-item v-if="!row.isConnectDev" @click="onStartDevice(row)">启动</el-dropdown-item>
-                    <el-dropdown-item v-if="!row.isConnectDev" @click="onStopDevice(row)">停止</el-dropdown-item>
-                    <el-dropdown-item @click="onRefreshApps(row)">查看应用</el-dropdown-item>
-                    <el-dropdown-item v-if="row.isConnectDev" @click="onRebootToRecovery(row)">重启到Recovery</el-dropdown-item>
-                    <el-dropdown-item @click="onRebootDevice(row)">重启设备</el-dropdown-item>
-                    <el-dropdown-item v-if="row.isConnectDev" @click="onConnectDevice(row)">{{ state.connectButtonText }}</el-dropdown-item>
-                    <el-dropdown-item v-if="row.isConnectDev" @click="onCaptureScreen(row)">截取屏幕</el-dropdown-item>
-                    <el-dropdown-item @click="onToggleLog(row)">{{ row.isOpenLog ? '停止查看日志' : '查看日志' }}</el-dropdown-item>
-                    <el-dropdown-item v-if="row.isConnectDev" @click="onScrcpy(row)">启动投屏</el-dropdown-item>
-                    <el-dropdown-item v-if="row.isConnectDev" @click="onInputKeyguard(row, true)">点亮屏幕</el-dropdown-item>
-                    <el-dropdown-item v-if="row.isConnectDev" @click="onInputKeyguard(row, false)">熄屏</el-dropdown-item>
+                    <el-dropdown-item v-if="!row.isConnectDev" @click="onStartDevice(row)"><el-icon><VideoPlay /></el-icon>启动</el-dropdown-item>
+                    <el-dropdown-item v-if="!row.isConnectDev" @click="onStopDevice(row)"><el-icon><VideoPause /></el-icon>停止</el-dropdown-item>
+                    <el-dropdown-item @click="onRefreshApps(row)"><el-icon><List /></el-icon>查看应用</el-dropdown-item>
+                    <el-dropdown-item v-if="row.isConnectDev" @click="onRebootToRecovery(row)"><el-icon><RefreshRight /></el-icon>重启到Recovery</el-dropdown-item>
+                    <el-dropdown-item @click="onRebootDevice(row)"><el-icon><Refresh /></el-icon>重启设备</el-dropdown-item>
+                    <el-dropdown-item v-if="row.isConnectDev" @click="onConnectDevice(row)"><el-icon><Link /></el-icon>{{ state.connectButtonText }}</el-dropdown-item>
+                    <el-dropdown-item v-if="row.isConnectDev" @click="onCaptureScreen(row)"><el-icon><Picture /></el-icon>截取屏幕</el-dropdown-item>
+                    <el-dropdown-item @click="onToggleLog(row)"><el-icon><Document /></el-icon>{{ row.isOpenLog ? '停止查看日志' : '查看日志' }}</el-dropdown-item>
+                    <el-dropdown-item v-if="row.isConnectDev" @click="onScrcpy(row)"><el-icon><Monitor /></el-icon>启动投屏</el-dropdown-item>
+                    <el-dropdown-item v-if="row.isConnectDev" @click="onInputKeyguard(row, true)"><el-icon><Sunny /></el-icon>点亮屏幕</el-dropdown-item>
+                    <el-dropdown-item v-if="row.isConnectDev" @click="onInputKeyguard(row, false)"><el-icon><Moon /></el-icon>熄屏</el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
@@ -629,10 +634,10 @@ async function onAppAction(app: AdbApkPayload, action: 'start' | 'stop' | 'clear
                   </el-button>
                   <template #dropdown>
                     <el-dropdown-menu>
-                      <el-dropdown-item @click="onAppAction(row, 'start')">启动</el-dropdown-item>
-                      <el-dropdown-item @click="onAppAction(row, 'stop')">停止</el-dropdown-item>
-                      <el-dropdown-item @click="onAppAction(row, 'clear')">清除数据</el-dropdown-item>
-                      <el-dropdown-item @click="onUninstallApk(row)">卸载</el-dropdown-item>
+                      <el-dropdown-item @click="onAppAction(row, 'start')"><el-icon><VideoPlay /></el-icon>启动</el-dropdown-item>
+                      <el-dropdown-item @click="onAppAction(row, 'stop')"><el-icon><VideoPause /></el-icon>停止</el-dropdown-item>
+                      <el-dropdown-item @click="onAppAction(row, 'clear')"><el-icon><Delete /></el-icon>清除数据</el-dropdown-item>
+                      <el-dropdown-item @click="onUninstallApk(row)" divided><el-icon><Delete /></el-icon>卸载</el-dropdown-item>
                     </el-dropdown-menu>
                   </template>
                 </el-dropdown>
@@ -799,6 +804,10 @@ async function onAppAction(app: AdbApkPayload, action: 'start' | 'stop' | 'clear
   .el-table
     flex: 1
     min-height: 0
+
+  // 设备表通常只有几行，固定小比例；应用列表才是大头
+  .el-table.device-table
+    flex: 0 0 32%
 
 .screenshot-box
   border: 1px solid var(--el-border-color-lighter)

@@ -53,8 +53,7 @@ public class AdbSession
     /// <summary>logcat 只保留最后 100 行（旧 VM 同款）。</summary>
     private const int MaxLogcatLines = 100;
 
-    private readonly AvdCommandService _avdCommandService = new();
-    private readonly DeviceInfoService _deviceInfoService;
+    private readonly AvdCommandService _avdCommandService = new();    private readonly DeviceInfoService _deviceInfoService;
     private readonly ApkService _apkService;
     private readonly EnvironmentService _environmentService;
 
@@ -112,6 +111,15 @@ public class AdbSession
         _environmentService.OnLogMessage += message => AppendLog(message);
         // 查找ADB路径（旧 VM 构造函数同款）
         AdbPath = EnvironmentConfig.Paths.FindAdbPath();
+
+        // 设置页配置的 adb 路径优先（`Adb.Path`），让设备刷新与用户实际连手机用的
+        // adb server 一致 —— 否则设备连上了这里也查不到。
+        string? configuredAdb = Services.Config.AppSettingsFile.ReadString("Adb", "Path");
+        if (!string.IsNullOrWhiteSpace(configuredAdb))
+        {
+            _avdCommandService.AdbPathOverride = configuredAdb;
+            AdbPath = configuredAdb;
+        }
     }
 
     // ------------------------------------------------------------------

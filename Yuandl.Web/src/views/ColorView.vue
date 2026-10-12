@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Document, Tickets } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
 import type { ColorInfoDto } from '@/types/host'
@@ -200,8 +201,8 @@ onMounted(() => {
                 <el-button size="small" text>导出 ▾</el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
-                    <el-dropdown-item command="txt">导出为 TXT</el-dropdown-item>
-                    <el-dropdown-item command="json">导出为 JSON</el-dropdown-item>
+                    <el-dropdown-item command="txt"><el-icon><Document /></el-icon>导出为 TXT</el-dropdown-item>
+                    <el-dropdown-item command="json"><el-icon><Tickets /></el-icon>导出为 JSON</el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>

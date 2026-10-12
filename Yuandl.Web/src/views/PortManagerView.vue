@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { CopyDocument, Delete, Position, RefreshRight, VideoPause } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { PortInfoDto } from '@/types/host'
+import RowActionMenu from '@/components/RowActionMenu.vue'
 
 /**
  * 端口管理
@@ -367,22 +369,18 @@ function describeCause(cause: unknown): string {
       <el-table-column label="内存" width="100">
         <template #default="{ row }">{{ formatSize(row.memoryUsage) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="100">
+      <el-table-column label="操作" width="110" fixed="right">
         <template #default="{ row }">
-          <el-dropdown trigger="click" @command="(command: string) => onMenu(command, row)">
-            <el-button size="small" type="primary">
-              管理<el-icon class="el-icon--right"><ArrowDown /></el-icon>
-            </el-button>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item command="stop">停止</el-dropdown-item>
-                <el-dropdown-item command="restart">重启</el-dropdown-item>
-                <el-dropdown-item command="reveal">查看位置</el-dropdown-item>
-                <el-dropdown-item command="copy">复制命令</el-dropdown-item>
-                <el-dropdown-item command="kill">释放端口</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
+          <RowActionMenu
+            :items="[
+              { command: 'stop', label: '停止', icon: VideoPause },
+              { command: 'restart', label: '重启', icon: RefreshRight },
+              { command: 'reveal', label: '查看位置', icon: Position },
+              { command: 'copy', label: '复制命令', icon: CopyDocument },
+              { command: 'kill', label: '释放端口', icon: Delete, danger: true, divided: true },
+            ]"
+            @command="(c: string) => onMenu(c, row)"
+          />
         </template>
       </el-table-column>
     </el-table>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Download } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
 import type { BookmarkCategoryDto, BookmarkDto } from '@/types/host'
@@ -386,9 +387,9 @@ onMounted(loadData)
               <el-button size="small">导入 ▾</el-button>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item command="edge">从 Edge 导入</el-dropdown-item>
-                  <el-dropdown-item command="chrome">从 Chrome 导入</el-dropdown-item>
-                  <el-dropdown-item command="firefox">从 Firefox 导入</el-dropdown-item>
+                  <el-dropdown-item command="edge"><el-icon><Download /></el-icon>从 Edge 导入</el-dropdown-item>
+                  <el-dropdown-item command="chrome"><el-icon><Download /></el-icon>从 Chrome 导入</el-dropdown-item>
+                  <el-dropdown-item command="firefox"><el-icon><Download /></el-icon>从 Firefox 导入</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>

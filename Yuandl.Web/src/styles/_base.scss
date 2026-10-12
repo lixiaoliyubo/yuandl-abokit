@@ -125,6 +125,13 @@ pre,
   padding: var(--yd-space-4);
 }
 
+// 🔴 工具栏卡片永不参与 flex 压缩。EP 的 .el-card 自带 overflow:hidden（裁圆角用），
+//    当工具栏卡片是 flex 列容器的子项且内容需要换行时，默认 flex-shrink:1 会把它
+//    压扁——表现为"工具栏只剩一条线"。与概览页卡片墙同款坑，这里全局收口。
+:where(.el-card.toolbar, .el-card[class*='toolbar']) {
+  flex-shrink: 0;
+}
+
 // 表头字重与字号（01-视觉方向 §7.3）
 :where(.el-table th.el-table__cell) {
   font-size: var(--yd-font-sm);
