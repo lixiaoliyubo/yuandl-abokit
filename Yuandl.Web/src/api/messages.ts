@@ -914,22 +914,46 @@ export interface MusicSongPayload {
 /**
  * 云音乐搜索结果里的一条 —— C# `CloudSong` 的 camelCase 投影。
  *
- * 🔴 这里的 `id` 是**平台歌曲 Id**（换直链/取歌词用），与入库后 `MusicSongPayload.id`
- * （自增主键）不是一回事：播放成功后宿主回的是入库行，两者靠歌名+歌手关联。
+ * 🔴 这个接口**不给歌曲 Id、也不给时长**：播放直链（`mp3Url`）与歌词（`lyric`）
+ * 都在搜索结果里一次给全。所以点播时是把**直链本身**交给宿主下载，
+ * 而不是回传 Id 让宿主再换一次地址。行的身份只能用「歌名 + 歌手」（或列表序号）。
  */
 export interface MusicCloudSongPayload {
-  /** 平台歌曲 Id */
-  id: number
-  /** 歌曲名 */
-  name: string
-  /** 歌手（多位用 / 连接） */
+  /** 歌名 */
+  title: string
+  /** 歌手 */
   artist: string
   /** 专辑名（可能为空串） */
   album: string
-  /** 时长（秒） */
-  durationSeconds: number
   /** 封面地址（可能为空串） */
-  picUrl: string
+  coverUrl: string
+  /** 音频直链；空串表示这条结果不可播（界面要禁用播放） */
+  mp3Url: string
+  /** LRC 歌词全文（可能为空串）；点播时一并交给宿主入库 */
+  lyric: string
+  /** 来源页地址（歌曲详情页，非音频） */
+  pageUrl: string
+  /** 有没有直链（宿主按 `mp3Url` 判好一起给，免得前端各判一遍） */
+  playable: boolean
+}
+
+/** 云音乐搜索的一页结果 —— C# `CloudSearchPage` 的 camelCase 投影。 */
+export interface MusicCloudSearchPayload {
+  /** 本次实际用的关键字（回显，用来对齐"搜了什么"） */
+  keywords: string
+  /** 当前页码（服务端回显） */
+  page: number
+  /**
+   * 总页数；分页导航以它为准。
+   * 🔴 越界页服务端**不报错**，而是把本字段压成 1 并回空 `songs` —— 所以本字段只在
+   * "本页真有歌"时才可信（`MusicView.onCloudSearch` 就是按这条写回状态的）。
+   */
+  totalPages: number
+  /** 每页条数（服务端固定 10，不可配） */
+  perPage: number
+  /** 本页实际条数 */
+  count: number
+  songs: MusicCloudSongPayload[]
 }
 
 /** `tts.state` —— 文本转语音合成/批量状态快照（C# `TtsSnapshot` 的 camelCase 投影）。 */

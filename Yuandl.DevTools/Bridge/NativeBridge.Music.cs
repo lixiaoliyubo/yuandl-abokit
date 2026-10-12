@@ -233,12 +233,12 @@ public sealed partial class NativeBridge
     }
 
     // ---------------------------------------------------------------------
-    // 云音乐（配置的 API → 搜索 → 换直链 → 下载入库 → 播放）
+    // 云音乐（配置的搜索服务 → 搜索 → 下载直链入库 → 播放）
     // ---------------------------------------------------------------------
 
-    /// <summary>未配置云音乐 API 时的统一提示（页面「去设置」引导与测试按钮共用同一句话）。</summary>
+    /// <summary>未配置云音乐接口时的统一提示（页面「去设置」引导与测试按钮共用同一句话）。</summary>
     private const string CloudNotConfiguredMessage =
-        "还没有配置云音乐 API 接口地址 —— 请到「设置 → 云音乐」填写后重试";
+        "还没有配置云音乐接口地址 —— 请到「设置 → 云音乐」填写后重试";
 
     /// <summary>云音乐配置状态（页面据此决定显示搜索区还是"去设置"引导）。</summary>
     public Task<string> MusicCloudStatus()
@@ -258,7 +258,13 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>按关键字搜索云音乐。参数：<c>{ keywords, limit? }</c>。</summary>
+    /// <summary>
+    /// 按关键字搜索云音乐（分页）。参数：<c>{ keywords, page? }</c>。
+    /// </summary>
+    /// <remarks>
+    /// 每页条数由服务端固定（当前 10），不能调 —— 见 <see cref="MusicCloudApi"/> 的 remarks。
+    /// 分页导航请以返回的 <c>totalPages</c> 为准。
+    /// </remarks>
     public async Task<string> MusicCloudSearch(string optionsJson)
     {
         try
@@ -276,9 +282,17 @@ public sealed partial class NativeBridge
             }
 
             using var api = new MusicCloudApi();
-            List<CloudSong> songs = await api.SearchAsync(baseUrl, keywords, options?.Limit ?? 30);
+            CloudSearchPage result = await api.SearchAsync(baseUrl, keywords, options?.Page ?? 1);
 
-            return BridgeResult.OkJson(new { keywords, songs });
+            return BridgeResult.OkJson(new
+            {
+                keywords,
+                page = result.Page,
+                totalPages = result.TotalPages,
+                perPage = result.PerPage,
+                count = result.Count,
+                songs = result.Songs,
+            });
         }
         catch (Exception ex)
         {
@@ -287,31 +301,37 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 播放（或加入待播）一首云歌曲：换直链 → 下载入库 → 取歌词 → 播放。
-    /// 参数：<c>{ id, name, artist, enqueue? }</c>。
+    /// 播放（或加入待播）一首云歌曲：下载直链入库 → 写歌词 → 播放。
+    /// 参数：<c>{ url, name, artist, lyric?, enqueue? }</c>。
     /// </summary>
     /// <remarks>
+    /// <para>
+    /// 🔴 与 NeteaseCloudMusicApi 那类接口不同，**这里的直链与歌词都由搜索结果一次给全**
+    /// （<c>mp3Url</c> / <c>lrcText</c>），所以本方法不需要再问接口要一次地址 ——
+    /// 前端把直链交过来即可。也因此本方法**不校验云音乐配置**：
+    /// 重复点播走的是已入库的本地文件，配置被清掉也不该影响它。
+    /// </para>
+    /// <para>
     /// 🔴 <b>重复点播不再重新下载</b>：先按「歌名 + 歌手」找已入库且文件仍在的行，
-    /// 命中就直接播（**零网络请求**）。不能按直链去重 —— 平台下发的地址常带时效片段，
+    /// 命中就直接播（**零网络请求**）。不能按直链去重 —— 抓来的地址常带时效片段，
     /// 同一首歌两次拿到的不一样，按地址判会每次新插一行。
+    /// </para>
     /// </remarks>
     public async Task<string> MusicCloudPlay(string optionsJson)
     {
         try
         {
             MusicCloudPlayOptions? options = BridgeJson.Deserialize<MusicCloudPlayOptions>(optionsJson);
-            if (options is null || options.Id <= 0 || string.IsNullOrWhiteSpace(options.Name))
+            if (options is null
+                || string.IsNullOrWhiteSpace(options.Url)
+                || string.IsNullOrWhiteSpace(options.Name))
             {
-                return BridgeResult.FailJson("InvalidParams", "缺少歌曲信息（id / name）");
-            }
-
-            if (MusicCloudApi.ResolveBaseUrl() is not { } baseUrl)
-            {
-                return BridgeResult.FailJson("CloudNotConfigured", CloudNotConfiguredMessage);
+                return BridgeResult.FailJson("InvalidParams", "缺少歌曲信息（url / name）");
             }
 
             string name = options.Name.Trim();
             string artist = options.Artist?.Trim() ?? string.Empty;
+            string lyric = options.Lyric?.Trim() ?? string.Empty;
             bool enqueue = options.Enqueue;
 
             // ① 已入库且本地文件还在 → 直接播
@@ -335,28 +355,30 @@ public sealed partial class NativeBridge
                 });
             }
 
-            // ② 换直链 + 取歌词（歌词失败不影响播放）
-            using var api = new MusicCloudApi();
-            string direct = await api.ResolveSongUrlAsync(baseUrl, options.Id);
-            string? lyric = await api.TryResolveLyricAsync(baseUrl, options.Id);
-
-            // ③ 下载入库（复用既有 AddByUrlAsync：音频校验 / 时长探测 / 内嵌歌词提取）
-            (Music_Info Song, MusicSnapshot State) result = await UiAsync(async () =>
+            // ② 下载入库（复用既有 AddByUrlAsync：音频校验 / 时长探测 / 内嵌歌词提取）
+            (Music_Info Song, MusicSnapshot State, bool LyricWritten) result = await UiAsync(async () =>
             {
                 MusicPlayerSession session = GetOrCreateMusicSession();
-                (Music_Info song, string? _) = await session.AddByUrlAsync(direct, name, artist);
+                (Music_Info song, string? _) = await session.AddByUrlAsync(options.Url!.Trim(), name, artist);
 
-                // 库里还没有歌词时才写（别把用户手动编辑过的歌词覆盖掉）
-                if (!string.IsNullOrWhiteSpace(lyric) && string.IsNullOrEmpty(song.Lyric))
+                // 歌词跟着搜索结果一起来；库里还没有歌词时才写（别把用户手动编辑过的覆盖掉）
+                bool written = false;
+                if (lyric.Length > 0 && string.IsNullOrEmpty(song.Lyric))
                 {
                     await session.SetLyricAsync(song.Id, lyric);
+                    // 🔴 SetLyricAsync 只改库，不会回填这个内存实体 —— 不回填的话响应里的
+                    // `song.lyric` 是空的（前端乐观 upsert 会先把"无歌词"那版塞进本地库，
+                    // 等宿主广播 music.library 再修正）。实测过：DB 有歌词、state.hasLyric=true，
+                    // 但响应 song.lyric 长度为 0，看着像没写成功。
+                    song.Lyric = lyric;
+                    written = true;
                 }
 
                 MusicSnapshot state = enqueue
                     ? await session.EnqueueAsync(song.Id)
                     : await session.PlayOrStopAsync(song.Id);
 
-                return (song, state);
+                return (song, state, written);
             });
 
             return BridgeResult.OkJson(new
@@ -364,7 +386,7 @@ public sealed partial class NativeBridge
                 song = result.Song,
                 state = result.State,
                 downloaded = true,
-                lyricLoaded = lyric is not null,
+                lyricLoaded = result.LyricWritten || !string.IsNullOrEmpty(result.Song.Lyric),
             });
         }
         catch (Exception ex)
@@ -373,7 +395,7 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>探测云音乐 API 连通性（设置页「测试连接」）。参数：<c>{ baseUrl? }</c>。</summary>
+    /// <summary>探测云音乐接口连通性（设置页「测试连接」）。参数：<c>{ baseUrl? }</c>。</summary>
     public async Task<string> MusicCloudTest(string optionsJson)
     {
         try
@@ -521,21 +543,27 @@ internal sealed class MusicCloudSearchOptions
     /// <summary>搜索关键字（歌名 / 歌手 / 专辑均可）。</summary>
     public string? Keywords { get; set; }
 
-    /// <summary>返回条数；缺省 30，宿主侧夹取到 1~100。</summary>
-    public int? Limit { get; set; }
+    /// <summary>页码（服务端从 1 起，且**必传**：漏了会回空响应）。缺省 1。</summary>
+    public int? Page { get; set; }
 }
 
 /// <summary><see cref="NativeBridge.MusicCloudPlay"/> 的参数。</summary>
 internal sealed class MusicCloudPlayOptions
 {
-    /// <summary>平台歌曲 Id（换直链用）。</summary>
-    public long Id { get; set; }
+    /// <summary>
+    /// http/https 音频直链 —— 就是搜索结果里的 <c>mp3Url</c>。
+    /// （该接口不给歌曲 Id，直链与歌词随搜索结果一次给全。）
+    /// </summary>
+    public string? Url { get; set; }
 
     /// <summary>歌曲名（入库用；也是"重复点播"的去重键之一）。</summary>
     public string? Name { get; set; }
 
     /// <summary>歌手（入库用；去重键之二）。</summary>
     public string? Artist { get; set; }
+
+    /// <summary>歌词全文（LRC，来自搜索结果的 <c>lrcText</c>）；为空则不写歌词。</summary>
+    public string? Lyric { get; set; }
 
     /// <summary>只加入待播列表（true）还是直接开播（false，默认）。</summary>
     public bool Enqueue { get; set; }

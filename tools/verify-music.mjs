@@ -114,6 +114,21 @@ check('设置页写的是 CloudApiBaseUrl 键', tsSettings.includes('CloudApiBas
 check('宿主未配置时回 CloudNotConfigured 码', csMusic.includes('CloudNotConfigured'), true)
 check('前端按 CloudNotConfigured 码判定（不做文案匹配）', readFileSync(join(root, 'Yuandl.Web/src/views/MusicView.vue'), 'utf8').includes("'CloudNotConfigured'"), true)
 
+/* ---- 搜索契约：只传 keyword + page，且错误要从 body 里挖 ----
+   🔴 这几条都是"实测出来的接口脾气"，改动一旦违反就是线上才发现的静默失效：
+      · 多传 perPage/limit 之类服务端会忽略，但也没必要传（每页固定 10，改不了）；
+      · page 必传（漏了服务端回 400 + 空 body）；
+      · 关键字为空时服务端回 400 + `{"error":"…"}` —— 只看状态码会把原因丢掉；
+      · 用户很容易把整条 `/api/search?…` 粘进配置项，必须能削成根地址。 */
+check('搜索只带 keyword 与 page（不多传 perPage/limit）', /keyword=\{Uri\.EscapeDataString\(keywords\)\}&page=\{requested\}/.test(csCloudApi), true)
+check('客户端不打 perPage/limit 这类参数', /[\?&](perPage|limit|pageSize)=/.test(csCloudApi), false)
+check('从错误 body 里提出 error/message 字段', csCloudApi.includes('TryReadError'), true)
+check('归一化会削掉结尾的 /api/search（用户可能粘整条地址）', /SearchPath \+ "\?"/.test(csCloudApi), true)
+
+/* ---- 设置页文案不能还指着老的 NeteaseCloudMusicApi / 3000 端口 ---- */
+check('设置页占位文案已换成用户的服务地址', tsSettings.includes("'http://localhost:5050'"), true)
+check('设置页不再提 NeteaseCloudMusicApi', /NeteaseCloudMusicApi/.test(tsSettings), false)
+
 /* ======================================================================
  * 二、端到端（宿主未启动则明确跳过）
  * ==================================================================== */

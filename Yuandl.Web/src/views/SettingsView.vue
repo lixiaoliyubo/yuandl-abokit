@@ -23,8 +23,10 @@
  * 每项含：供应商、API Key（旁挂「测试连接」）、模型名称。
  *
  * ## 云音乐
- * 只配一个「接口地址」（`Music:CloudApiBaseUrl`），指向自建/镜像的
- * NeteaseCloudMusicApi 服务；音乐播放器页的「云音乐」菜单用它搜索并换直链。
+ * 只配一个「接口地址」（`Music:CloudApiBaseUrl`），即服务的**根地址**
+ * （如 `http://localhost:5050`，不含路径）；控制器会拼成
+ * `GET {地址}/api/search?keyword=关键字&page=页码`。搜索结果里已内联
+ * `mp3Url`（音频直链）与 `lrcText`（LRC 歌词），无需再取第二次。
  * 不给保存时自动探测：连通性由用户点「测试连接」显式触发（探测本身要真实搜一次）。
  */
 
@@ -153,8 +155,8 @@ const providerSaving = ref(false)
  * 🔴 走常量而不是直接写在模板属性里：模板静态属性值含 `//` 会被 Volar 误当行注释，
  * 导致该行之后的作用域丢失（TS2304）。所有含 `//` 的文案都必须绑定。
  */
-const CLOUD_API_PLACEHOLDER = 'http://127.0.0.1:3000'
-const CLOUD_API_HINT = '需要一个 NeteaseCloudMusicApi 兼容服务（默认端口 3000），例如 http://127.0.0.1:3000'
+const CLOUD_API_PLACEHOLDER = 'http://localhost:5050'
+const CLOUD_API_HINT = '填写云音乐服务的根地址（不含路径），例如 http://localhost:5050；播放器会请求 {地址}/api/search?keyword=关键字&page=1'
 
 /** 云音乐接口连通性探测结果（宿主 `CloudProbe` 的 camelCase 投影）。 */
 interface CloudProbeResult {

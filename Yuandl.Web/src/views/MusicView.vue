@@ -97,22 +97,46 @@
         <!-- 未配置：整块换成引导（不给输入框，免得让人以为能搜） -->
         <el-empty v-if="!cloudConfigured" class="cloud-guide" :image-size="100" description="还没有配置云音乐 API 接口地址">
           <div class="cloud-guide-tip">
-            云音乐需要一个 NeteaseCloudMusicApi 兼容服务，接口地址在「设置 → 云音乐」里填写。
+            云音乐需要一个提供 <code>/api/search?keyword=&amp;page=</code> 的搜索服务，接口地址在「设置 → 云音乐」里填写。
           </div>
           <el-button type="primary" @click="goCloudSettings">前往设置</el-button>
         </el-empty>
 
         <template v-else>
-          <div class="cloud-search">
-            <el-input
-              v-model="cloudKeyword"
-              placeholder="搜索歌曲 / 歌手 / 专辑，回车开始"
-              clearable
-              :prefix-icon="Search"
-              :disabled="cloudLoading"
-              @keyup.enter="onCloudSearch"
-            />
-            <el-button type="primary" :icon="Search" :loading="cloudLoading" @click="onCloudSearch">搜索</el-button>
+          <div class="cloud-toolbar">
+            <div class="cloud-search">
+              <el-input
+                v-model="cloudKeyword"
+                placeholder="搜索歌曲 / 歌手 / 专辑，回车开始"
+                clearable
+                :prefix-icon="Search"
+                :disabled="cloudLoading"
+                @keyup.enter="onCloudSearch(1)"
+              />
+              <el-button type="primary" :icon="Search" :loading="cloudLoading" @click="onCloudSearch(1)">搜索</el-button>
+            </div>
+
+            <!-- 分页：服务端固定每页 10 条，翻页只能靠 page；范围以 totalPages 为准 -->
+            <div v-if="cloudSearchedKeyword" class="cloud-pager">
+              <el-button size="small" :disabled="cloudLoading || cloudPage <= 1" @click="onCloudSearch(cloudPage - 1)">
+                上一页
+              </el-button>
+              <span class="cloud-pager__text">{{ cloudPage }} / {{ cloudTotalPages }}</span>
+              <el-button
+                size="small"
+                :disabled="cloudLoading || cloudPage >= cloudTotalPages"
+                @click="onCloudSearch(cloudPage + 1)"
+              >
+                下一页
+              </el-button>
+            </div>
+
+            <span class="cloud-spacer" />
+            <span v-if="cloudSearchedKeyword" class="cloud-hint">
+              本页 {{ cloudSongs.length }} 首<template v-if="cloudPlayableCount < cloudSongs.length">
+                （{{ cloudSongs.length - cloudPlayableCount }} 首无直链）</template
+              >
+            </span>
           </div>
 
           <el-alert v-if="cloudSearchError" class="cloud-notice" type="error" :closable="false" show-icon>
@@ -134,43 +158,47 @@
                 <span v-else class="row-index">{{ $index + 1 }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="歌曲" min-width="180" show-overflow-tooltip>
+            <el-table-column label="歌曲" min-width="200" show-overflow-tooltip>
               <template #default="{ row }">
                 <div class="cloud-song">
-                  <el-image class="cloud-song__cover" :src="row.picUrl || undefined" fit="cover" lazy>
+                  <el-image class="cloud-song__cover" :src="row.coverUrl || undefined" fit="cover" lazy>
                     <template #error>
                       <div class="cloud-song__cover-fallback"><el-icon><Headset /></el-icon></div>
                     </template>
                   </el-image>
-                  <span :class="{ 'current-song': isCloudCurrent(row) }">{{ row.name }}</span>
+                  <span class="cloud-song__name" :class="{ 'current-song': isCloudCurrent(row) }">{{ row.title }}</span>
+                  <el-tag v-if="!row.playable" size="small" type="warning" effect="plain">无直链</el-tag>
                 </div>
               </template>
             </el-table-column>
             <el-table-column prop="artist" label="歌手" min-width="120" show-overflow-tooltip />
             <el-table-column prop="album" label="专辑" min-width="130" show-overflow-tooltip />
-            <el-table-column label="时长" width="80" align="center">
-              <template #default="{ row }">{{ formatTime(row.durationSeconds) }}</template>
-            </el-table-column>
-            <!-- 行内恰好两个动作 → 按钮组（项目操作列规范） -->
-            <el-table-column label="操作" width="170" align="center" fixed="right">
-              <template #default="{ row }">
+            <!--
+              行内恰好两个动作 → 按钮组（项目操作列规范）。
+              🔴 宽度 184 是算出来的不是拍的：EP 的 el-button-group 在表格里是 inline-block
+              （不是 inline-flex），cell 又是 white-space:normal —— 列宽 170 时内容区只剩 146px，
+              而两个按钮（播放 64 + 加入待播 88 - 1px 共享边框 = 151px）放不下就**竖着摞**了。
+              151 + 24(单元格左右 padding) = 175，取 184 留出缩放的余量。
+            -->
+            <el-table-column label="操作" width="184" align="center" fixed="right">
+              <template #default="{ row, $index }">
                 <el-button-group class="cloud-actions">
                   <el-button
                     size="small"
                     :type="cloudRowPlaying(row) ? 'danger' : 'primary'"
                     :icon="cloudRowPlaying(row) ? VideoPause : VideoPlay"
-                    :loading="cloudBusyId === row.id && cloudBusyAction === 'play'"
-                    :disabled="cloudBusyId !== 0 && cloudBusyId !== row.id"
-                    @click="onCloudPlay(row, false)"
+                    :loading="cloudBusyIndex === $index && cloudBusyAction === 'play'"
+                    :disabled="!row.playable || (cloudBusyIndex !== -1 && cloudBusyIndex !== $index)"
+                    @click="onCloudPlay(row, false, $index)"
                   >
                     {{ cloudRowPlaying(row) ? '停止' : '播放' }}
                   </el-button>
                   <el-button
                     size="small"
                     :icon="Plus"
-                    :loading="cloudBusyId === row.id && cloudBusyAction === 'enqueue'"
-                    :disabled="cloudBusyId !== 0 && cloudBusyId !== row.id"
-                    @click="onCloudPlay(row, true)"
+                    :loading="cloudBusyIndex === $index && cloudBusyAction === 'enqueue'"
+                    :disabled="!row.playable || (cloudBusyIndex !== -1 && cloudBusyIndex !== $index)"
+                    @click="onCloudPlay(row, true, $index)"
                   >
                     加入待播
                   </el-button>
@@ -628,11 +656,15 @@ async function onAddByUrl() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 云音乐：关键字搜索 → 换直链 → 下载入库 → 播放                          */
+/* 云音乐：关键字搜索 → 下载直链入库 → 播放                               */
 /* ------------------------------------------------------------------ */
 /**
  * 与「添加歌曲地址」的区别：那条路是用户自己拿一条直链；
- * 这里是把**平台歌曲 Id** 交给宿主，由宿主换直链、下载、落库再播。
+ * 这里是在线搜索 → 一键下载入库 → 播放。
+ *
+ * 🔴 接口**不给歌曲 Id、也不给时长**，直链（`mp3Url`）与歌词（`lyric`）随搜索结果
+ * 一次给全 —— 所以点播时是把直链交给宿主，而不是回传 Id 让宿主再换一次地址。
+ * 行身份只能用「歌名 + 歌手」（列表序号仅用于行内按钮的忙碌态）。
  *
  * 🔴 引擎只吃本地文件（NAudio AudioFileReader），所以「播放」必然先整首下载，
  * 首次点播有几秒等待（按钮转圈），二次点播命中库里已下载的文件则零网络秒开。
@@ -648,27 +680,31 @@ const cloudSongs = ref<MusicCloudSongPayload[]>([])
 const cloudLoading = ref(false)
 /** 已搜过的关键字：空串 = 还没搜过（用来区分"没搜"与"搜了没结果"）。 */
 const cloudSearchedKeyword = ref('')
-/** 搜索/播放失败原因（只在搜索失败时渲染成告警条；注意别与「添加歌曲地址」的 cloudError 重名）。 */
+/** 搜索失败原因（只在搜索失败时渲染成告警条；注意别与「添加歌曲地址」的 cloudError 重名）。 */
 const cloudSearchError = ref('')
-/** 正在换直链/下载的云歌曲（平台 Id），0 = 空闲；两个按钮互斥。 */
-const cloudBusyId = ref(0)
+/** 当前页码 / 总页数（服务端固定每页 10 条，翻页只能靠 page）。 */
+const cloudPage = ref(1)
+const cloudTotalPages = ref(1)
+/** 正在下载的行序号（-1 = 空闲）；接口不给歌曲 Id，行身份只能用序号。 */
+const cloudBusyIndex = ref(-1)
 const cloudBusyAction = ref<'play' | 'enqueue' | ''>('')
 
 const cloudSubtitle = computed(() => {
   if (!cloudConfigured.value) return '未配置接口地址'
-  if (cloudSearchedKeyword.value.length > 0) {
-    return `「${cloudSearchedKeyword.value}」找到 ${cloudSongs.value.length} 首`
-  }
-  return '按关键字搜索在线歌曲'
+  if (cloudSearchedKeyword.value.length === 0) return '按关键字搜索在线歌曲'
+  return `「${cloudSearchedKeyword.value}」共 ${cloudTotalPages.value} 页`
 })
 
 const cloudEmptyText = computed(() => {
   if (cloudLoading.value) return '搜索中…'
   if (cloudSearchedKeyword.value.length > 0) {
-    return `没有找到与「${cloudSearchedKeyword.value}」匹配的歌曲，换个关键字试试`
+    return `没有找到与「${cloudSearchedKeyword.value}」匹配的歌曲，换个关键字或翻页试试`
   }
   return '输入歌名 / 歌手 / 专辑关键字后回车，或点右侧「搜索」'
 })
+
+/** 本页里有多少条带直链（不带直链的行无法播放，界面上禁用按钮并标出来）。 */
+const cloudPlayableCount = computed(() => cloudSongs.value.filter((a) => a.playable).length)
 
 function goCloudSettings(): void {
   void router.push('/settings')
@@ -690,12 +726,12 @@ async function refreshCloudStatus(): Promise<void> {
 /**
  * 当前播放的是不是这一行搜索结果。
  *
- * 云歌曲的 `id` 是平台 Id、入库后是自增主键，两者对不上，所以按**歌名 + 歌手**判：
+ * 云歌曲没有可用的稳定 Id（接口不给），入库后主键更是对不上，所以按**歌名 + 歌手**判：
  * 播放时正是把这两个字段原样交给宿主入库的，能精确对上。
  */
 function isCloudCurrent(row: MusicCloudSongPayload): boolean {
   if (!state.value.active) return false
-  if (state.value.songName !== row.name) return false
+  if (state.value.songName !== row.title) return false
   const playingArtist = (state.value.author ?? '').trim().toLowerCase()
   const rowArtist = (row.artist ?? '').trim().toLowerCase()
   return playingArtist === rowArtist || playingArtist.length === 0 || rowArtist.length === 0
@@ -705,7 +741,12 @@ function cloudRowPlaying(row: MusicCloudSongPayload): boolean {
   return isCloudCurrent(row) && state.value.playing
 }
 
-async function onCloudSearch(): Promise<void> {
+/**
+ * 搜索（翻页也走这里）。
+ * 🔴 模板里必须写成 `@click="onCloudSearch(1)"` 而不是 `@click="onCloudSearch"` ——
+ * 直接挂函数会把 MouseEvent 当 page 传进来。
+ */
+async function onCloudSearch(page = 1): Promise<void> {
   const keywords = cloudKeyword.value.trim()
   if (keywords.length === 0) {
     ElMessage.warning('请先填写搜索关键字')
@@ -713,15 +754,31 @@ async function onCloudSearch(): Promise<void> {
   }
   if (cloudLoading.value) return
 
+  // 🔴 页码先夹到 [1, 已知总页数]。越界页服务端**不报 4xx**：totalPages 压成 1、perPage/count
+  // 归零、songs 回空数组（实测 page 361 / 400 / 5000 全是这样）。所以越界请求一旦发出去，
+  // 状态就被写坏成「第 361 / 1 页」，「上一页」只能一路减下去 —— 翻页器等于废掉。
+  // 界面上末页的「下一页」本来就是禁用的，这里再兜一道：只发合法页，不给服务端"压扁"的机会。
+  const lastPage = Math.max(1, cloudTotalPages.value)
+  const target = Math.min(Math.max(1, page), lastPage)
+  if (target !== page) {
+    ElMessage.info('已经是最后一页了')
+    return
+  }
+
   cloudLoading.value = true
   cloudSearchError.value = ''
   try {
-    const result = await hostApi.music.cloudSearch({ keywords, limit: 30 })
+    const result = await hostApi.music.cloudSearch({ keywords, page: target })
     cloudSongs.value = result.songs
-    cloudSearchedKeyword.value = keywords
+    cloudSearchedKeyword.value = result.keywords
+    cloudPage.value = result.page
+    // 本页一条都没有时别采信 totalPages（越界响应里它恒为 1），保住已知页数
+    cloudTotalPages.value = result.songs.length > 0 ? Math.max(1, result.totalPages) : lastPage
   } catch (err) {
     cloudSongs.value = []
     cloudSearchedKeyword.value = ''
+    cloudPage.value = 1
+    cloudTotalPages.value = 1
     cloudSearchError.value = describeError(err)
     // 地址被清空/写错时退回引导态：按错误码判定，不做文案匹配
     if (err instanceof HostCallError && err.code === 'CloudNotConfigured') {
@@ -733,7 +790,7 @@ async function onCloudSearch(): Promise<void> {
 }
 
 function onCloudRowDblClick(row: MusicCloudSongPayload): void {
-  void onCloudPlay(row, false)
+  void onCloudPlay(row, false, cloudSongs.value.indexOf(row))
 }
 
 /**
@@ -741,8 +798,13 @@ function onCloudRowDblClick(row: MusicCloudSongPayload): void {
  *
  * 已在播的那首再点「播放」就是「停止」：直接走本地播放/停止，不绕一圈网络。
  */
-async function onCloudPlay(row: MusicCloudSongPayload, enqueue: boolean): Promise<void> {
-  if (cloudBusyId.value !== 0) return
+async function onCloudPlay(row: MusicCloudSongPayload, enqueue: boolean, index: number): Promise<void> {
+  if (cloudBusyIndex.value !== -1) return
+
+  if (!row.playable) {
+    ElMessage.warning('这条结果没有可用的播放地址')
+    return
+  }
 
   if (!enqueue && cloudRowPlaying(row)) {
     try {
@@ -753,13 +815,14 @@ async function onCloudPlay(row: MusicCloudSongPayload, enqueue: boolean): Promis
     return
   }
 
-  cloudBusyId.value = row.id
+  cloudBusyIndex.value = index
   cloudBusyAction.value = enqueue ? 'enqueue' : 'play'
   try {
     const result = await hostApi.music.cloudPlay({
-      id: row.id,
-      name: row.name,
+      url: row.mp3Url,
+      name: row.title,
       artist: row.artist,
+      lyric: row.lyric,
       enqueue,
     })
     syncFromState(result.state)
@@ -772,17 +835,14 @@ async function onCloudPlay(row: MusicCloudSongPayload, enqueue: boolean): Promis
       ElMessage.success(`${result.downloaded ? '已下载并开始播放' : '正在播放'}：${result.song.songName}`)
     }
 
-    // 歌词取不到不挡播放（平台接口常缺歌词），只轻提示一声
+    // 歌词取不到不挡播放（个别结果没有 lrcText），只轻提示一声
     if (!enqueue && !result.lyricLoaded) {
       ElMessage.info({ message: '这首歌没取到歌词，可到歌单里手动粘贴', duration: 4000 })
     }
   } catch (err) {
-    if (err instanceof HostCallError && err.code === 'CloudNotConfigured') {
-      cloudConfigured.value = false
-    }
     ElMessage.error(describeError(err))
   } finally {
-    cloudBusyId.value = 0
+    cloudBusyIndex.value = -1
     cloudBusyAction.value = ''
   }
 }
@@ -1013,11 +1073,45 @@ onUnmounted(async () => {
       }
     }
 
+    .cloud-toolbar {
+      display: flex;
+      flex-shrink: 0;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
     .cloud-search {
       display: flex;
       gap: 8px;
       flex-shrink: 0;
-      max-width: 520px;
+      width: 420px;
+      max-width: 100%;
+    }
+
+    .cloud-pager {
+      display: flex;
+      flex-shrink: 0;
+      align-items: center;
+      gap: 6px;
+
+      &__text {
+        min-width: 58px;
+        font-size: 12px;
+        color: var(--el-text-color-secondary);
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    .cloud-spacer {
+      flex: 1;
+    }
+
+    .cloud-hint {
+      flex-shrink: 0;
+      font-size: 12px;
+      color: var(--el-text-color-secondary);
     }
 
     .cloud-notice {
@@ -1032,12 +1126,21 @@ onUnmounted(async () => {
     }
 
     .cloud-guide-tip {
-      max-width: 420px;
+      max-width: 460px;
       margin-bottom: 14px;
       font-size: 12px;
       line-height: 1.7;
       color: var(--el-text-color-secondary);
       text-align: center;
+
+      /* 路径提示给个浅底，跟正文区分开（用 token，不硬编码色） */
+      code {
+        padding: 1px 4px;
+        border-radius: 4px;
+        background: var(--el-fill-color-light);
+        color: var(--el-text-color-regular);
+        word-break: break-all;
+      }
     }
 
     /* 封面小图（拿不到图时退回一个耳机占位，不留空白） */
@@ -1063,6 +1166,18 @@ onUnmounted(async () => {
         width: 100%;
         height: 100%;
         color: var(--el-text-color-placeholder);
+      }
+
+      /* flex 子项默认 min-width:auto，不显式收窄的话长歌名会把标签挤出单元格 */
+      .cloud-song__name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .el-tag {
+        flex-shrink: 0;
       }
     }
   }

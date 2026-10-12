@@ -8,19 +8,45 @@ namespace Yuandl.DevTools.Services.Music;
 /// <summary>
 /// 一条云音乐搜索结果（归一化后的契约，字段与前端 <c>MusicCloudSongPayload</c> 一一对应）。
 /// </summary>
-/// <param name="Id">平台歌曲 Id —— 换直链、取歌词都用它。</param>
-/// <param name="Name">歌曲名。</param>
-/// <param name="Artist">歌手（多位用 <c>/</c> 连接）。</param>
-/// <param name="Album">专辑名。</param>
-/// <param name="DurationSeconds">时长（秒）。</param>
-/// <param name="PicUrl">封面地址（无封面为空串）。</param>
+/// <remarks>
+/// 🔴 这个接口**不给歌曲 Id、不给时长**：播放直链（<see cref="Mp3Url"/>）与歌词
+/// （<see cref="Lyric"/>）都在搜索结果里一次给全。因此前端点播时是把
+/// <b>直链本身</b>交给宿主下载，而不是像 NeteaseCloudMusicApi 那样回传 Id 让宿主再换一次。
+/// </remarks>
+/// <param name="Title">歌名。</param>
+/// <param name="Artist">歌手。</param>
+/// <param name="Album">专辑名（可能为空串）。</param>
+/// <param name="CoverUrl">封面地址（可能为空串）。</param>
+/// <param name="Mp3Url">音频直链；为空表示该条结果不可播。</param>
+/// <param name="Lyric">LRC 歌词全文（可能为空串）。</param>
+/// <param name="PageUrl">来源页地址（歌曲详情页，非音频；目前只作记录）。</param>
 internal sealed record CloudSong(
-    long Id,
-    string Name,
+    string Title,
     string Artist,
     string Album,
-    double DurationSeconds,
-    string PicUrl);
+    string CoverUrl,
+    string Mp3Url,
+    string Lyric,
+    string PageUrl)
+{
+    /// <summary>有没有直链 —— 没有的话界面要把「播放」按钮禁用掉，而不是点了才报错。</summary>
+    public bool Playable => !string.IsNullOrWhiteSpace(Mp3Url);
+}
+
+/// <summary>
+/// 一页搜索结果。
+/// </summary>
+/// <param name="Songs">本页歌曲。</param>
+/// <param name="Page">本页页码（服务端回显，可能与请求值不同）。</param>
+/// <param name="TotalPages">总页数（**导航范围以它为准**：越界页服务端会回空列表并把 totalPages 置 1）。</param>
+/// <param name="PerPage">每页条数（服务端固定 10，不可配）。</param>
+/// <param name="Count">本页实际条数。</param>
+internal sealed record CloudSearchPage(
+    IReadOnlyList<CloudSong> Songs,
+    int Page,
+    int TotalPages,
+    int PerPage,
+    int Count);
 
 /// <summary>云音乐 API 连通性探测结果（设置页「测试连接」）。</summary>
 /// <param name="Ok">地址是否可用且协议对得上。</param>
@@ -30,25 +56,40 @@ internal sealed record CloudSong(
 internal sealed record CloudProbe(bool Ok, string Message, int LatencyMs, int SongCount);
 
 /// <summary>
-/// 云音乐 API 客户端 —— 对接 NeteaseCloudMusicApi（以及任何同协议的自建 / 镜像服务）。
+/// 云音乐搜索客户端 —— 对接用户自建的搜索服务（基地址如 <c>http://localhost:5050</c>）。
 /// </summary>
 /// <remarks>
+/// <para>
+/// <b>接口形态（实测确定，不是猜的）</b>：
+/// <code>
+/// GET {base}/api/search?keyword={关键字}&amp;page={页码}
+/// → { keyword, page, totalPages, perPage, count, songs: [
+///       { title, artist, album, coverUrl, mp3Url, quarkUrl, songUrl, lrcText } ] }
+/// </code>
+/// </para>
+/// <para>
+/// 🔴 <b>只传 <c>keyword</c> 与 <c>page</c></b>：<c>page</c> 是**必传**的，漏了服务端回
+/// <c>400</c> + 空 body。其余参数（<c>perPage</c> / <c>limit</c> / <c>pageSize</c> / <c>type</c>）
+/// 实测被服务端**直接忽略**（不影响返回），但既然改不了每页条数（固定 10），也就不传了。
+/// </para>
+/// <para>
+/// 🔴 <b>错误也走 body</b>：关键字为空时是 <c>400</c> + <c>{"error":"keyword 不能为空"}</c>，
+/// 所以非 2xx 时不能只看状态码，要把 body 里的 <c>error</c> 提出来当消息（见 <c>GetJsonAsync</c>）。
+/// </para>
+/// <para>
+/// 🔴 <b>越界页会把 <c>totalPages</c> 压成 1</b>并回 <c>songs: []</c>（不是 4xx）。
+/// 翻页 UI 因此不能只靠 <c>totalPages</c> 判边界，否则"下一页"点出去就回不来了
+/// （页码 99999 / 总页数 1，prev 只会一路减到 99998）。前端做法见 <c>MusicView.onCloudSearch</c>。
+/// </para>
 /// <para>
 /// <b>为什么这件活在宿主</b>：① 播放引擎是 NAudio <c>AudioFileReader</c>，**只吃本地文件**，
 /// 拿到直链必须由宿主下载；② 页面跑在 WebView2 的虚拟主机上，直接 <c>fetch</c> 用户自建的
 /// API 会被 CORS 拦掉；③ 基地址存在 <c>appsettings.json</c>，页面没有文件系统权限。
 /// </para>
 /// <para>
-/// <b>与旧工程的关系</b>：旧 <c>MusicWindowViewModel.GetSongUrl()</c> 干的就是"调
-/// <c>http://119.3.177.255:3000/song/url</c> 换直链"，但它**从来没有调用点**（死代码，
-/// 见 <see cref="MusicCloudService"/> 的注释）。这里把那条链路真正接上，
-/// 并把写死的地址换成设置页可配置项 <c>Music:CloudApiBaseUrl</c>。
-/// </para>
-/// <para>
-/// 🔴 <b>接口形态按"容忍式解析"写</b>：同一份数据在 <c>/search</c>（旧）与
-/// <c>/cloudsearch</c>（新）下字段名不同（<c>artists</c>/<c>ar</c>、<c>album</c>/<c>al</c>、
-/// <c>duration</c>/<c>dt</c>），不同版本的 NeteaseCloudMusicApi 之间也不一致。
-/// 任何一处取不到都换成**可读错误**，不把 <c>JsonException</c> 抛到界面上。
+/// <b>与旧工程的关系</b>：旧 <c>MusicWindowViewModel.GetSongUrl()</c> 干的是"调第三方换直链"，
+/// 但它**从来没有调用点**（死代码，见 <see cref="MusicCloudService"/> 的注释）。这里把那条链路
+/// 真正接上，并把写死的地址换成设置页可配置项 <c>Music:CloudApiBaseUrl</c>。
 /// </para>
 /// </remarks>
 internal sealed class MusicCloudApi : IDisposable
@@ -59,18 +100,18 @@ internal sealed class MusicCloudApi : IDisposable
     /// <summary>基地址键名（<c>Music:CloudApiBaseUrl</c>）。</summary>
     public const string BaseUrlKey = "CloudApiBaseUrl";
 
-    /// <summary>
-    /// 音质档 —— <c>standard</c> = 128kbps mp3。
-    /// </summary>
-    /// <remarks>
-    /// 刻意取最低档：整首下完才开始播（引擎只吃本地文件），
-    /// 用 <c>exhigh</c>/<c>lossless</c> 会让每首歌先等几十 MB 的下载。
-    /// </remarks>
-    private const string DefaultLevel = "standard";
+    /// <summary>搜索路径（服务端固定）。</summary>
+    private const string SearchPath = "/api/search";
+
+    /// <summary>探测连通性时用的关键字 —— 实测有结果，能顺带验出"接口对不对"。</summary>
+    private const string ProbeKeyword = "test";
 
     private readonly HttpClient _http = new()
     {
-        Timeout = TimeSpan.FromSeconds(20),
+        // 🔴 45s 是刻意压在前端的 60s 之下的：服务端要跨网抓第三方站点的结果，实测
+        // 一个热关键字（"周杰伦"）要 ~10s，冷关键字更久。若把宿主超时定得比前端还长，
+        // 前端会先抛一个笼统的 timeout，而宿主那句更具体的错误（"云音乐接口请求超时"）永远没机会显示。
+        Timeout = TimeSpan.FromSeconds(45),
     };
 
     /// <summary>取生效的 API 基地址（已归一化）；未配置或格式非法返回 <see langword="null"/>。</summary>
@@ -80,8 +121,13 @@ internal sealed class MusicCloudApi : IDisposable
     /// 归一化用户填写的地址：补 scheme、去尾部斜杠；非 http/https 返回 <see langword="null"/>。
     /// </summary>
     /// <remarks>
-    /// 🔴 用户在设置页很可能只写 <c>127.0.0.1:3000</c>（NeteaseCloudMusicApi 的默认端口）——
-    /// 直接拼 URL 会被当成 scheme 是 <c>127.0.0.1</c> 而抛 <c>UriFormatException</c>，故补 <c>http://</c>。
+    /// 🔴 用户在设置页很可能只写 <c>localhost:5050</c>（省掉 scheme 是最自然的写法）——
+    /// 直接拼 URL 会被当成 scheme 是 <c>localhost</c> 而抛 <c>UriFormatException</c>，故补 <c>http://</c>。
+    /// <para>
+    /// 🔴 也很可能把**整条搜索地址**粘进来（<c>http://localhost:5050/api/search?keyword=x&amp;page=1</c>）——
+    /// 那样再拼一次 <c>/api/search</c> 必然 404。这里把结尾的 <c>/api/search…</c> 削掉，
+    /// 只当"填法不对"处理成根地址，而不是让用户对着 404 猜。
+    /// </para>
     /// </remarks>
     public static string? Normalize(string? raw)
     {
@@ -96,135 +142,73 @@ internal sealed class MusicCloudApi : IDisposable
             text = "http://" + text;
         }
 
-        return Uri.TryCreate(text, UriKind.Absolute, out Uri? uri) && uri.Scheme is "http" or "https"
-            ? text.TrimEnd('/')
-            : null;
+        if (!Uri.TryCreate(text, UriKind.Absolute, out Uri? uri) || uri.Scheme is not ("http" or "https"))
+        {
+            return null;
+        }
+
+        // 只保留 scheme://host[:port]，路径留给 SearchPath 自己拼
+        string trimmed = text.TrimEnd('/');
+        int cut = trimmed.IndexOf(SearchPath + "?", StringComparison.OrdinalIgnoreCase);
+        if (cut < 0)
+        {
+            cut = trimmed.IndexOf(SearchPath, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return cut > 0 ? trimmed[..cut] : trimmed;
     }
 
     /// <summary>
-    /// 按关键字搜索歌曲。
+    /// 按关键字搜索（分页）。
     /// </summary>
     /// <param name="baseUrl">已归一化的 API 基地址。</param>
     /// <param name="keywords">关键字（歌名 / 歌手 / 专辑均可）。</param>
-    /// <param name="limit">返回条数（1~100，超出被夹取）。</param>
+    /// <param name="page">页码，从 1 起（服务端要求必传）。</param>
     /// <exception cref="InvalidOperationException">地址不可达 / 非 JSON / 结构不认识。</exception>
-    public async Task<List<CloudSong>> SearchAsync(string baseUrl, string keywords, int limit)
+    public async Task<CloudSearchPage> SearchAsync(string baseUrl, string keywords, int page)
     {
-        int take = Math.Clamp(limit, 1, 100);
-        string query = $"keywords={Uri.EscapeDataString(keywords)}&limit={take}&type=1";
+        int requested = Math.Max(1, page);
+        string query = $"{SearchPath}?keyword={Uri.EscapeDataString(keywords)}&page={requested}";
 
-        string? lastError = null;
-
-        // 旧版服务有 /search，新版推荐 /cloudsearch —— 两条都试，谁先给出可解析结果就用谁
-        foreach (string path in new[] { "/search", "/cloudsearch" })
-        {
-            try
-            {
-                using JsonDocument doc = await GetJsonAsync($"{baseUrl}{path}?{query}");
-
-                if (ParseSongs(doc) is { } songs)
-                {
-                    return songs;
-                }
-
-                lastError = "云音乐 API 的返回结构不认识（期望 result.songs）";
-            }
-            catch (InvalidOperationException ex)
-            {
-                lastError = ex.Message;
-            }
-        }
-
-        throw new InvalidOperationException(lastError ?? "云音乐搜索失败");
-    }
-
-    /// <summary>
-    /// 换直链：优先新版 <c>/song/url/v1</c>，再回落到旧版 <c>/song/url</c>。
-    /// </summary>
-    /// <exception cref="InvalidOperationException">没拿到地址（VIP / 版权受限 / 服务未登录）。</exception>
-    public async Task<string> ResolveSongUrlAsync(string baseUrl, long songId)
-    {
-        string[] candidates =
-        [
-            $"{baseUrl}/song/url/v1?id={songId}&level={DefaultLevel}",
-            $"{baseUrl}/song/url?id={songId}",
-        ];
-
-        string? lastError = null;
-
-        foreach (string url in candidates)
-        {
-            try
-            {
-                using JsonDocument doc = await GetJsonAsync(url);
-                string? direct = ParseFirstUrl(doc);
-                if (!string.IsNullOrWhiteSpace(direct))
-                {
-                    return direct;
-                }
-
-                lastError = "该歌曲没有可用的播放地址（可能是 VIP / 版权受限，或 API 未登录）";
-            }
-            catch (InvalidOperationException ex)
-            {
-                lastError = ex.Message;
-            }
-        }
-
-        throw new InvalidOperationException(lastError ?? "获取播放地址失败");
-    }
-
-    /// <summary>
-    /// 取歌词（LRC 文本），取不到返回 <see langword="null"/>。
-    /// </summary>
-    /// <remarks>
-    /// 🔴 歌词是**增强项**：接口不可用时静默返回 null，绝不让"拿不到歌词"把播放搞失败。
-    /// </remarks>
-    public async Task<string?> TryResolveLyricAsync(string baseUrl, long songId)
-    {
-        try
-        {
-            using JsonDocument doc = await GetJsonAsync($"{baseUrl}/lyric?id={songId}");
-
-            if (doc.RootElement.TryGetProperty("lrc", out JsonElement lrc)
-                && lrc.ValueKind == JsonValueKind.Object
-                && lrc.TryGetProperty("lyric", out JsonElement text)
-                && text.ValueKind == JsonValueKind.String)
-            {
-                string? value = text.GetString();
-                return string.IsNullOrWhiteSpace(value) ? null : value;
-            }
-        }
-        catch (InvalidOperationException)
-        {
-            // 静默：见 remarks
-        }
-
-        return null;
+        using JsonDocument doc = await GetJsonAsync(baseUrl + query);
+        return ParsePage(doc, requested, baseUrl + query);
     }
 
     /// <summary>
     /// 连通性探测（设置页「测试连接」）—— 用一次真实搜索验证"地址可达 + 协议对得上"。
     /// </summary>
     /// <param name="baseUrlOverride">设置页里**尚未保存**的地址；为空则用已保存的配置。</param>
+    /// <remarks>
+    /// 🔴 传了 override 但格式不合法（如 <c>ftp://…</c>）时**不能回落到已保存的配置**：
+    /// 那样「测试连接」会对一个非法地址报"连通"（实际测的是旧地址），是彻头彻尾的误导。
+    /// 只有"压根没传 override"才该读配置。
+    /// </remarks>
     public async Task<CloudProbe> ProbeAsync(string? baseUrlOverride)
     {
-        string? baseUrl = Normalize(baseUrlOverride) ?? ResolveBaseUrl();
+        bool hasOverride = !string.IsNullOrWhiteSpace(baseUrlOverride);
+        string? baseUrl = hasOverride ? Normalize(baseUrlOverride) : ResolveBaseUrl();
+
         if (baseUrl is null)
         {
-            return new CloudProbe(false, "请先填写合法地址，如 http://127.0.0.1:3000", 0, 0);
+            return new CloudProbe(
+                false,
+                hasOverride
+                    ? "地址格式不对 —— 请填 http:// 或 https:// 开头的地址，如 http://localhost:5050"
+                    : "请先填写合法地址，如 http://localhost:5050",
+                0,
+                0);
         }
 
         Stopwatch watch = Stopwatch.StartNew();
         try
         {
-            List<CloudSong> songs = await SearchAsync(baseUrl, "test", 1);
+            CloudSearchPage page = await SearchAsync(baseUrl, ProbeKeyword, 1);
             watch.Stop();
             int ms = (int)watch.ElapsedMilliseconds;
 
-            return songs.Count > 0
-                ? new CloudProbe(true, $"连接成功（{ms} ms）", ms, songs.Count)
-                : new CloudProbe(true, $"连接成功（{ms} ms），但搜索没返回结果 —— 接口可用，可能是服务未登录", ms, 0);
+            return page.Songs.Count > 0
+                ? new CloudProbe(true, $"连接成功（{ms} ms）", ms, page.Songs.Count)
+                : new CloudProbe(true, $"连接成功（{ms} ms），但搜索没返回结果 —— 接口可用，可能是服务端抓取异常", ms, 0);
         }
         catch (InvalidOperationException ex)
         {
@@ -236,20 +220,25 @@ internal sealed class MusicCloudApi : IDisposable
     public void Dispose() => _http.Dispose();
 
     /// <summary>
-    /// 解析搜索结果的 <c>result.songs</c>。
+    /// 解析一页搜索结果。
     /// </summary>
-    /// <returns>
-    /// 结构不认识时返回 <see langword="null"/>（交由调用方试下一个端点）；
-    /// 结构认识但确实没命中时返回**空表**（这是正常结果，不该再试别的端点）。
-    /// </returns>
-    private static List<CloudSong>? ParseSongs(JsonDocument doc)
+    /// <exception cref="InvalidOperationException">结构不认识（顶层没有 <c>songs</c> 数组）或服务端回了空响应。</exception>
+    private static CloudSearchPage ParsePage(JsonDocument doc, int requestedPage, string url)
     {
-        if (!doc.RootElement.TryGetProperty("result", out JsonElement result)
-            || result.ValueKind != JsonValueKind.Object
-            || !result.TryGetProperty("songs", out JsonElement songs)
-            || songs.ValueKind != JsonValueKind.Array)
+        JsonElement root = doc.RootElement;
+
+        if (!root.TryGetProperty("songs", out JsonElement songs))
         {
-            return null;
+            throw new InvalidOperationException(
+                $"云音乐搜索接口返回的结构不认识（期望顶层 songs 数组）—— 地址可能填错了：{url}");
+        }
+
+        // 正常契约下 songs 恒为数组；真回成 null / 别的类型说明结构变了，
+        // 报"解析不了"比静默当成空列表好（否则界面会显示"没有结果"，把接口故障伪装成搜索无果）
+        if (songs.ValueKind != JsonValueKind.Array)
+        {
+            throw new InvalidOperationException(
+                $"云音乐搜索接口的 songs 字段不是数组（实际 {songs.ValueKind}）—— 服务端返回结构可能变了：{url}");
         }
 
         List<CloudSong> list = [];
@@ -261,125 +250,32 @@ internal sealed class MusicCloudApi : IDisposable
                 continue;
             }
 
-            long id = ReadLong(song, "id");
-            if (id <= 0)
+            // 没歌名的行没有展示与去重价值，直接丢（不是错误）
+            if (ReadString(song, "title") is not { Length: > 0 } title)
             {
                 continue;
             }
 
             list.Add(new CloudSong(
-                id,
-                ReadString(song, "name") ?? "(无标题)",
-                ReadArtists(song),
-                ReadAlbumName(song),
-                ReadDurationSeconds(song),
-                ReadAlbumPic(song)));
+                title,
+                ReadString(song, "artist") is { Length: > 0 } artist ? artist : "未知歌手",
+                ReadString(song, "album") ?? string.Empty,
+                ReadString(song, "coverUrl") ?? string.Empty,
+                ReadString(song, "mp3Url") ?? string.Empty,
+                ReadString(song, "lrcText") ?? string.Empty,
+                ReadString(song, "songUrl") ?? string.Empty));
         }
 
-        return list;
-    }
+        // totalPages 可能是 0（服务端对越界页会把总数压成 1，但别赌），至少给 1 页免得界面显示"第 1 / 0 页"
+        int totalPages = Math.Max(1, ReadInt(root, "totalPages", requestedPage));
+        int page = ReadInt(root, "page", requestedPage);
 
-    /// <summary>歌手：新版 <c>artists[].name</c>，旧版 <c>ar[].name</c>，两处都试；取不到给 <c>未知歌手</c>。</summary>
-    private static string ReadArtists(JsonElement song)
-    {
-        foreach (string key in new[] { "artists", "ar" })
-        {
-            if (!song.TryGetProperty(key, out JsonElement array) || array.ValueKind != JsonValueKind.Array)
-            {
-                continue;
-            }
-
-            List<string> names = [];
-            foreach (JsonElement artist in array.EnumerateArray())
-            {
-                if (ReadString(artist, "name") is { Length: > 0 } name)
-                {
-                    names.Add(name);
-                }
-            }
-
-            if (names.Count > 0)
-            {
-                return string.Join(" / ", names);
-            }
-        }
-
-        return "未知歌手";
-    }
-
-    /// <summary>专辑名：<c>album.name</c> / <c>al.name</c>。</summary>
-    private static string ReadAlbumName(JsonElement song)
-    {
-        foreach (string key in new[] { "album", "al" })
-        {
-            if (song.TryGetProperty(key, out JsonElement album)
-                && album.ValueKind == JsonValueKind.Object
-                && ReadString(album, "name") is { Length: > 0 } name)
-            {
-                return name;
-            }
-        }
-
-        return string.Empty;
-    }
-
-    /// <summary>封面：<c>album.picUrl</c> / <c>al.picUrl</c>。</summary>
-    private static string ReadAlbumPic(JsonElement song)
-    {
-        foreach (string key in new[] { "album", "al" })
-        {
-            if (song.TryGetProperty(key, out JsonElement album)
-                && album.ValueKind == JsonValueKind.Object
-                && ReadString(album, "picUrl") is { Length: > 0 } pic)
-            {
-                return pic;
-            }
-        }
-
-        return string.Empty;
-    }
-
-    /// <summary>时长：<c>duration</c> / <c>dt</c>（毫秒）→ 秒。</summary>
-    private static double ReadDurationSeconds(JsonElement song)
-    {
-        foreach (string key in new[] { "duration", "dt" })
-        {
-            if (song.TryGetProperty(key, out JsonElement value))
-            {
-                if (value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out double ms))
-                {
-                    return ms > 0 ? ms / 1000d : 0;
-                }
-
-                if (value.ValueKind == JsonValueKind.String && double.TryParse(value.GetString(), out double parsed))
-                {
-                    return parsed > 0 ? parsed / 1000d : 0;
-                }
-            }
-        }
-
-        return 0;
-    }
-
-    /// <summary>取 <c>data[].url</c>（第一个非空项）。</summary>
-    private static string? ParseFirstUrl(JsonDocument doc)
-    {
-        if (!doc.RootElement.TryGetProperty("data", out JsonElement data) || data.ValueKind != JsonValueKind.Array)
-        {
-            return null;
-        }
-
-        foreach (JsonElement item in data.EnumerateArray())
-        {
-            if (item.ValueKind == JsonValueKind.Object
-                && item.TryGetProperty("url", out JsonElement url)
-                && url.ValueKind == JsonValueKind.String)
-            {
-                return url.GetString();
-            }
-        }
-
-        return null;
+        return new CloudSearchPage(
+            list,
+            page,
+            totalPages,
+            ReadInt(root, "perPage", list.Count),
+            ReadInt(root, "count", list.Count));
     }
 
     private static string? ReadString(JsonElement element, string property)
@@ -387,18 +283,18 @@ internal sealed class MusicCloudApi : IDisposable
             ? value.GetString()
             : null;
 
-    private static long ReadLong(JsonElement element, string property)
+    private static int ReadInt(JsonElement element, string property, int fallback)
     {
         if (!element.TryGetProperty(property, out JsonElement value))
         {
-            return 0;
+            return fallback;
         }
 
         return value.ValueKind switch
         {
-            JsonValueKind.Number when value.TryGetInt64(out long number) => number,
-            JsonValueKind.String when long.TryParse(value.GetString(), out long parsed) => parsed,
-            _ => 0,
+            JsonValueKind.Number when value.TryGetInt32(out int number) => number,
+            JsonValueKind.String when int.TryParse(value.GetString(), out int parsed) => parsed,
+            _ => fallback,
         };
     }
 
@@ -412,30 +308,82 @@ internal sealed class MusicCloudApi : IDisposable
         }
         catch (HttpRequestException ex)
         {
-            throw new InvalidOperationException($"无法连接云音乐 API（{ex.Message}）");
+            throw new InvalidOperationException($"无法连接云音乐接口（{ex.Message}）");
         }
         catch (TaskCanceledException)
         {
-            throw new InvalidOperationException("云音乐 API 请求超时");
+            throw new InvalidOperationException("云音乐接口请求超时");
         }
 
         using (response)
         {
+            string text = await response.Content.ReadAsStringAsync();
+
             if (!response.IsSuccessStatusCode)
             {
-                throw new InvalidOperationException(
-                    $"云音乐 API 返回 HTTP {(int)response.StatusCode}（{url}）");
+                // 🔴 服务端的报错**在 body 里**（如 400 + `{"error":"keyword 不能为空"}`），
+                // 只看状态码会把最有用的一句话丢掉。
+                string? reason = TryReadError(text);
+                throw new InvalidOperationException(reason is not null
+                    ? $"云音乐接口报错：{reason}"
+                    : $"云音乐接口返回 HTTP {(int)response.StatusCode}（{url}）");
             }
 
-            string text = await response.Content.ReadAsStringAsync();
+            // 漏传 page 时服务端回 400 + 空 body；真出现空 200 时也给同一句提示
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                throw new InvalidOperationException(
+                    $"云音乐接口返回了空响应 —— 地址或参数可能不对（{url}）");
+            }
+
             try
             {
                 return JsonDocument.Parse(text);
             }
             catch (JsonException)
             {
-                throw new InvalidOperationException("云音乐 API 返回的不是 JSON —— 接口地址可能填错了（应指向 NeteaseCloudMusicApi 服务）");
+                throw new InvalidOperationException(
+                    $"云音乐接口返回的不是 JSON —— 接口地址可能填错了（应指向搜索服务根地址，如 http://localhost:5050）：{url}");
             }
         }
+    }
+
+    /// <summary>从错误 body 里挖出 <c>error</c> / <c>message</c> / <c>msg</c> 字段（找不到返回 <see langword="null"/>）。</summary>
+    private static string? TryReadError(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        try
+        {
+            using JsonDocument doc = JsonDocument.Parse(text);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            foreach (string key in (string[])["error", "message", "msg"])
+            {
+                if (ReadString(doc.RootElement, key) is { Length: > 0 } value)
+                {
+                    return value;
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // 非 JSON 的错误 body（HTML 错误页等）—— 截一段当提示，总比只有状态码强
+            string flat = text.Replace('\r', ' ').Replace('\n', ' ').Trim();
+            return flat.Length switch
+            {
+                0 => null,
+                > 120 => flat[..120] + "…",
+                _ => flat,
+            };
+        }
+
+        return null;
     }
 }

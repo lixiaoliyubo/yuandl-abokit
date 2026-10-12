@@ -127,7 +127,7 @@ import type {
   WindowAction,
   WindowActionResult,
 } from '@/types/host'
-import type { AdbApkPayload, AdbDevicePayload, AdbEnvCheckPayload, GifStatePayload, MusicCloudSongPayload, MusicSongPayload, MusicStatePayload, RecorderDevicesPayload, RecorderStartResult, RecorderStatePayload, TtsStatePayload, TtsVoicePayload } from '@/api/messages'
+import type { AdbApkPayload, AdbDevicePayload, AdbEnvCheckPayload, GifStatePayload, MusicCloudSearchPayload, MusicSongPayload, MusicStatePayload, RecorderDevicesPayload, RecorderStartResult, RecorderStatePayload, TtsStatePayload, TtsVoicePayload } from '@/api/messages'
 import { invokeDomain, isDomainAvailable } from '@/api/bridge'
 
 /**
@@ -1833,25 +1833,40 @@ export const hostApi = {
      * 云音乐：配置状态（页面据此决定显示搜索区还是"去设置"引导）。
      *
      * 接口地址在设置页「云音乐」卡片写入 `appsettings.json` 的 `Music:CloudApiBaseUrl`，
-     * 指向自建/镜像的 NeteaseCloudMusicApi 服务。
+     * 指向用户自建的搜索服务（如 `http://localhost:5050`）。
      */
     async cloudStatus(): Promise<{ configured: boolean; baseUrl: string }> {
       return invokeDomain<{ configured: boolean; baseUrl: string }>('native', 'MusicCloudStatus')
     },
 
-    /** 云音乐：按关键字搜索（歌名 / 歌手 / 专辑）。 */
-    async cloudSearch(options: { keywords: string; limit?: number }): Promise<{ keywords: string; songs: MusicCloudSongPayload[] }> {
-      return invokeDomain<{ keywords: string; songs: MusicCloudSongPayload[] }>('native', 'MusicCloudSearch', [JSON.stringify(options)], 60_000)
+    /**
+     * 云音乐：按关键字搜索（歌名 / 歌手 / 专辑），**分页**。
+     *
+     * 🔴 服务端每页固定 10 条（`perPage`/`limit` 传了也被忽略，改不了），所以翻页只能靠 `page`
+     * —— 而 `page` 是**必传**的，漏了服务端回 400 + 空 body。导航范围以返回的 `totalPages` 为准。
+     * 🔴 越界页服务端**不报错**，而是把 `totalPages` 压成 1 并回空列表，所以调用方必须先夹页码
+     * （见 `MusicView.onCloudSearch`），否则页码会变成 "4 / 1"、翻页器直接废掉。
+     * 超时给到 60s：服务端要跨网抓第三方站点的结果，慢关键字会比默认 15s 久。
+     */
+    async cloudSearch(options: { keywords: string; page?: number }): Promise<MusicCloudSearchPayload> {
+      return invokeDomain<MusicCloudSearchPayload>('native', 'MusicCloudSearch', [JSON.stringify(options)], 60_000)
     },
 
     /**
      * 云音乐：播放/加入待播一首搜索结果。
      *
-     * 宿主链路：换直链 → 下载到 `cache/songs` → 入库（`Music_Info`）→ 播放；
-     * 已入库且文件还在时**零网络直接播**（按歌名+歌手去重，不按直链）。
+     * 🔴 传的是搜索结果里的**直链本身**（该接口不给歌曲 Id，直链与歌词随搜索一次给全）。
+     * 宿主链路：下载到 `cache/songs` → 入库（`Music_Info`）→ 写歌词 → 播放；
+     * 已入库且文件还在时**零网络直接播**（按歌名+歌手去重，不按直链 —— 直链带时效片段）。
      * 超时给到 5 分钟：整首下载完才开始播（引擎只吃本地文件）。
      */
-    async cloudPlay(options: { id: number; name: string; artist?: string; enqueue?: boolean }): Promise<{
+    async cloudPlay(options: {
+      url: string
+      name: string
+      artist?: string
+      lyric?: string
+      enqueue?: boolean
+    }): Promise<{
       song: MusicSongPayload
       state: MusicStatePayload
       downloaded: boolean
