@@ -1529,12 +1529,10 @@ async function flushSidePanelSave(): Promise<void> {
     width: 290px;
     flex: none;
     min-height: 0;
-    // 🔴 区域视觉区分（用户反馈"糊成一块"）：面板 = 白底 + 实线边框 + 轻阴影，
-    //    与壳层 page 灰底形成层次；暗色主题下 overlay(#1d1e1f) vs page(#0a0b0c) 同样成立
+    // 区域区分：浅底 + 轻边框 + 小圆角，不刻意（无阴影）
     background: var(--el-bg-color-overlay);
-    border: 1px solid var(--el-border-color);
-    border-radius: 8px;
-    box-shadow: var(--yd-shadow-1);
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 6px;
     padding: 8px;
     display: flex;
     flex-direction: column;
@@ -1548,9 +1546,8 @@ async function flushSidePanelSave(): Promise<void> {
     display: flex;
     flex-direction: column;
     background: var(--el-bg-color-overlay);
-    border: 1px solid var(--el-border-color);
-    border-radius: 8px;
-    box-shadow: var(--yd-shadow-1);
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 6px;
     padding: 0 10px 6px;
     overflow: hidden;
   }
@@ -1722,10 +1719,10 @@ async function flushSidePanelSave(): Promise<void> {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    // 响应区与请求区做背景差异（编辑区白底 / 响应区浅灰底），分割更明确
+    // 响应区与请求区做极浅底色差异（编辑区白底 / 响应区浅灰底），分割自然
     margin-top: 8px;
     padding: 8px;
-    background: var(--el-fill-color-light);
+    background: var(--el-fill-color-lighter);
     border: 1px solid var(--el-border-color-lighter);
     border-radius: 6px;
   }
