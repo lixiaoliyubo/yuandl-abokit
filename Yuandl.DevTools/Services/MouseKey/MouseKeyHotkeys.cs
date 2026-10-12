@@ -59,6 +59,16 @@ internal sealed class MouseKeyHotkeys : IDisposable
     private readonly object _gate = new();
     private readonly List<string> _registeredNames = [];
 
+    /// <summary>
+    /// 本地 SQLite 覆盖模式下"建表只做一次"的标记。
+    /// </summary>
+    /// <remarks>
+    /// 与 <c>MusicPlayerSession</c> 的 <c>_tablesEnsured</c> 同理：<see cref="RefreshOnUi"/>
+    /// 每次保存快捷键后都要跑，反复走 DDL 是白开销；但**不能**因此把建表挪到构造函数
+    /// ——那时数据库可能还没配置好。
+    /// </remarks>
+    private bool _tablesEnsured;
+
     private bool _disposed;
 
     public MouseKeyHotkeys(GlobalHotkeyService hotkeys)
@@ -112,6 +122,18 @@ internal sealed class MouseKeyHotkeys : IDisposable
             List<KeyboardInfo> rows;
             try
             {
+                // 🔴 本方法是**唯一**绕过泛型 CRUD 直读 Keyboard_Info 的地方，
+                // 因此必须自己保证表存在：泛型 CRUD 那条路会经
+                // AppDatabase.InitTablesIfLocal（见 AppTableRegistry.Resolve），
+                // 直读不会。漏了这一步在本地 SQLite 隔离模式（e2e 的
+                // YUANDL_DB_TYPE=Sqlite / YUANDL_NAVCARD_DB）下就是
+                // "no such table: Keyboard_Info"，录制快捷键**静默失效**。
+                if (!_tablesEnsured)
+                {
+                    AppDatabase.Shared.InitTablesIfLocal(client, typeof(KeyboardInfo));
+                    _tablesEnsured = true;
+                }
+
                 rows = client.Queryable<KeyboardInfo>()
                     .Where(x => x.PageType == PageType && x.KeyType == KeyTypePage && x.Status)
                     .OrderBy(x => x.Id)

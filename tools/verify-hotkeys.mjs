@@ -56,6 +56,31 @@ const json = (ctrl = false, alt = false, shift = false, win = false, code = 0) =
 const CTRL_D = json(true, false, false, false, 68) // D
 const CTRL_Y = json(true, false, false, false, 89) // Y
 
+/**
+ * 待选组合的字母序 —— **刻意避开 Ctrl+D / W / F**：真库 `NavigationCard` 的存量行
+ * 已经占了这三组（PingPage / AdbToolPage / SerialPortPage），宿主按 KeyboardValue 判重，
+ * 直接拿 Ctrl+D 去设会得到 `HotkeyDuplicate`。
+ */
+const COMBO_CANDIDATES = ['Y', 'U', 'I', 'P', 'J', 'K', 'L', 'O', 'T', 'G', 'H', 'B', 'M', 'R', 'E', 'Q', 'Z']
+
+/**
+ * 从**当前卡片数据**里挑一个没被占用的 Ctrl + 字母组合。
+ *
+ * 🔴 不要写死组合：写死就默认了"夹具里恰好没有别的卡片占着它" —— 2026-10-12 之前
+ * 第 ③ 段写死 Ctrl + D，夹具换成真库快照（PingPage 有 Ctrl + D）后立刻变成假失败。
+ */
+function pickFreeCombo(cardsNow, avoid = []) {
+  const taken = new Set(cardsNow.map((c) => (c.keyboardValue ?? '').trim()).filter(Boolean))
+  for (const extra of avoid) taken.add(extra)
+  for (const letter of COMBO_CANDIDATES) {
+    const text = `Ctrl + ${letter}`
+    if (!taken.has(text)) {
+      return { json: json(true, false, false, false, letter.charCodeAt(0)), text }
+    }
+  }
+  return null
+}
+
 const cdp = await connectCdp(port, { callTimeoutMs: 30000 })
 const { ev, callNative, reload } = cdp
 
@@ -131,12 +156,14 @@ checkTrue('② 收藏回卡片 id>0', typeof addedId === 'number' && addedId > 0
 check('② 新卡片未注册热键', added.data?.card?.hotkeyRegistered, false)
 check('② 收藏后注册数不变', registeredCount((await cards()).summary), baseCount)
 
-// 给新卡片设快捷键 → 注册数 +1
-const set1 = await setShortcut(addedId, CTRL_Y)
+// 给新卡片设快捷键 → 注册数 +1（组合从数据里挑，不写死）
+const combo2 = pickFreeCombo((await cards()).cards)
+checkTrue('② 找到一个未被占用的组合', !!combo2)
+const set1 = await setShortcut(addedId, combo2.json)
 checkTrue('② 保存快捷键成功', set1.ok)
 check('② 保存后卡片 hotkeyRegistered=true', set1.data?.card?.hotkeyRegistered, true)
 check('② 保存后注册数 +1', registeredCount((await cards()).summary), baseCount + 1)
-check('② keyboardValue 已落库', set1.data?.card?.keyboardValue, 'Ctrl + Y')
+check('② keyboardValue 已落库', set1.data?.card?.keyboardValue, combo2.text)
 
 // 🔴 取消收藏 → 该卡片连同它的热键一起消失，注册数回落（组合键必须释放）
 const removed = await toggle(TARGET_ROUTE)
@@ -161,16 +188,22 @@ if (target) {
   const hadKv = !!(target.keyboardValue ?? '').trim()
   const countBefore = registeredCount((await cards()).summary)
 
-  // 设 Ctrl + Y
-  const s = await setShortcut(target.id, CTRL_Y)
-  checkTrue('③ 设 Ctrl+Y 成功', s.ok)
-  check('③ 设后 hotkeyRegistered=true', s.data?.card?.hotkeyRegistered, true)
-  checkTrue('③ 设后注册数未降', registeredCount((await cards()).summary) >= countBefore)
+  // 设一个未被占用的组合
+  const combo1 = pickFreeCombo((await cards()).cards)
+  checkTrue('③ 找到一个未被别张卡片占用的组合', !!combo1)
+  if (combo1) {
+    const s = await setShortcut(target.id, combo1.json)
+    checkTrue(`③ 设 ${combo1.text} 成功`, s.ok)
+    check('③ 设后 hotkeyRegistered=true', s.data?.card?.hotkeyRegistered, true)
+    checkTrue('③ 设后注册数未降', registeredCount((await cards()).summary) >= countBefore)
 
-  // 换成 Ctrl + D
-  const s2 = await setShortcut(target.id, CTRL_D)
-  checkTrue('③ 换 Ctrl+D 成功', s2.ok)
-  check('③ 换后 keyboardValue=Ctrl + D', s2.data?.card?.keyboardValue, 'Ctrl + D')
+    // 换成另一个未被占用的组合
+    const comboSwap = pickFreeCombo((await cards()).cards)
+    checkTrue('③ 找到另一个未被占用的组合', !!comboSwap)
+    const s2 = await setShortcut(target.id, comboSwap.json)
+    checkTrue(`③ 换 ${comboSwap?.text} 成功`, s2.ok)
+    check('③ 换后 keyboardValue 已更新', s2.data?.card?.keyboardValue, comboSwap?.text)
+  }
 
   // 还原（保留原有的「有/无」状态）
   const restore = hadKv ? originalJson : json()
@@ -189,24 +222,26 @@ if (target) {
 console.log('\n④ 真热键端到端')
 
 try {
-  // 造一张临时收藏 + Ctrl + Y 快捷键，按下去应跳到它的路由
+  // 造一张临时收藏 + 一个未被占用的快捷键，按下去应跳到它的路由
   await toggle(TARGET_ROUTE)
   const again = await cards()
   const row = again.cards.find((c) => c.name === TARGET_NAME)
   checkTrue('④ 临时卡片已在库', !!row)
-  const s = await setShortcut(row.id, CTRL_Y)
-  checkTrue('④ 设置 Ctrl+Y 成功', s.ok)
+  const combo4 = pickFreeCombo(again.cards)
+  checkTrue('④ 找到一个未被占用的组合', !!combo4)
+  const s = await setShortcut(row.id, combo4.json)
+  checkTrue(`④ 设置 ${combo4?.text} 成功`, s.ok)
 
   // 先离开目标页，便于观察跳转
   await goto('/utility/adb')
   check('④ 跳转前在 adb 页', (await ev(`location.hash`)), '#/utility/adb')
 
-  // 真键盘输入 Ctrl + Y
-  await pressHotkey('Ctrl + Y')
+  // 真键盘输入
+  await pressHotkey(combo4.text)
   await new Promise((r) => setTimeout(r, 1500))
 
   const hashAfter = await ev(`location.hash`)
-  check('④ 按 Ctrl+Y 后跳到端口管理', hashAfter, `#${TARGET_ROUTE}`)
+  check(`④ 按 ${combo4.text} 后跳到端口管理`, hashAfter, `#${TARGET_ROUTE}`)
 
   // 收尾：取消收藏，清掉临时热键
   await toggle(TARGET_ROUTE)

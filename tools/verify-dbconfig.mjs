@@ -20,6 +20,9 @@
  *   B. appsettings.example.json：必须保留"Provider 要与连接串匹配"的说明键
  *      （模板是本次事故的源头：SQLite 默认值被人只换连接串留下来了）
  *   C. 宿主侧的防御：矛盾检测、警告外发、建表失败可定位、卡片库不抛给界面
+ *   D. 专用表的直读点必须自带建表：凡直接 `Queryable<专用实体>` 的文件都必须调用
+ *      `InitTablesIfLocal`（泛型 CRUD 那条路在 `AppTableRegistry.Resolve` 里建表，
+ *      直读不会 —— 漏了就是本地 SQLite 隔离模式下的 `no such table: Xxx`）
  *
  * 退出码：有失败项 → 1。
  */
@@ -167,6 +170,61 @@ check('建表失败时补上 provider / 脱敏目标', /建表失败（provider=
 check('卡片库 Create 不把异常抛给界面', /catch \(Exception ex\)\s*\{\s*return \(null, ex\.Message\);/.test(csCardStore), true)
 check('卡片热键摘要带上真实原因', csCardHotkeys.includes('storeError'), true)
 check('壳能力初始化里两组热键各自 try/catch', (csApp.match(/不影响启动与其他功能/g) ?? []).length, 2)
+
+/* ======================================================================
+ * D. 专用表的直读点必须自带建表
+ * ----------------------------------------------------------------------
+ * 背景：`AppTableRegistry.Resolve`（泛型 CRUD）会调 `InitTablesIfLocal`，
+ * 于是"通过 data 域读写"的表在本地隔离库里会被自动建出来 —— 这掩盖了
+ * **绕过泛型 CRUD 直读专用表**的那些点。2026-10-12 的 `no such table:
+ * Keyboard_Info` 就是这么来的：`MouseKeyHotkeys.RefreshOnUi` 直读该表，
+ * 启动时（前端还没走过任何 CRUD）它是空的 → 录制快捷键静默失效。
+ *
+ * 规则：一个文件里出现 `Queryable<具体类型>`（排除泛型的 `T` 与
+ * `DatabaseSyncService` 那种 `Queryable<object>.AS(表名)`），它就必须在
+ * 同文件里调用过 `InitTablesIfLocal`。
+ * ==================================================================== */
+
+const CS_SKIP_DIRS = new Set(['obj', 'bin', 'node_modules', '.vs'])
+
+function findCsFiles(dir, found = []) {
+  for (const entry of readdirSync(dir)) {
+    if (CS_SKIP_DIRS.has(entry)) continue
+    const full = join(dir, entry)
+    let stat
+    try {
+      stat = statSync(full)
+    } catch {
+      continue
+    }
+    if (stat.isDirectory()) findCsFiles(full, found)
+    else if (entry.endsWith('.cs')) found.push(full)
+  }
+  return found
+}
+
+/** 粗略但确定：取「某个文件里被直读的专用实体类型名」。 */
+function directReadTypes(source) {
+  const types = new Set()
+  for (const match of source.matchAll(/\.Queryable<([A-Za-z_][A-Za-z0-9_]*)>/g)) {
+    const type = match[1]
+    if (type === 'T' || type === 'object') continue
+    types.add(type)
+  }
+  return [...types]
+}
+
+const directReaders = findCsFiles(join(root, 'Yuandl.DevTools'))
+  .map((file) => ({ file, types: directReadTypes(readFileSync(file, 'utf8')) }))
+  .filter((entry) => entry.types.length > 0)
+
+check('找到了专用表直读点（规则确实扫到东西，防"零命中=全绿"）', directReaders.length >= 4, true)
+
+for (const { file, types } of directReaders) {
+  const label = relative(root, file).replace(/\\/g, '/')
+  const source = readFileSync(file, 'utf8')
+  check(`${label} 直读 ${types.join('/')} 时自带 InitTablesIfLocal`, source.includes('InitTablesIfLocal'), true)
+}
 
 /* ======================================================================
  * 结果

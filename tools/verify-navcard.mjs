@@ -2,23 +2,33 @@
  * 概览页 · 导航卡片（旧 HomePage）—— 验证
  * ----------------------------------------------------------------------------
  * 覆盖三条链路：
- *   ① **数据投影**：远程表 `NavigationCard`（本地 SQLite 隔离副本，18 行 =
- *      16 行真实存量 + 2 行临时卡片）→ `native.HomeCards` 的字段形状；
+ *   ① **数据投影**：远程表 `NavigationCard`（本地 SQLite 隔离副本，行数 =
+ *      `tools/navcard-snapshot.json` 的存量行 + 2 行临时卡片）→ `native.HomeCards` 的字段形状；
  *   ② **快捷键换算**：`native.HomeDescribeShortcut` / `native.HomeSetShortcut`
  *      （有效性、Alt Gr、辅助功能键、重复校验、只更新三列、保存后重建热键）；
  *   ③ **全局热键端到端**：用 `tools/press-hotkey.py`（真正的 `SendInput`）按 **Ctrl + D**，
  *      断言页面**真的跳到了/`#/debugging/ping`** —— CDP 的 `Input.dispatchKeyEvent`
  *      只注入渲染进程，拿它验系统级热键是自证。
  *
- * ⚠️ 会**写库**（保存快捷键 + 清理）。必须用隔离库启动宿主：
- *      set YUANDL_DB_CONNECTION=Data Source=<临时 sqlite 路径>
+ * 🔴 **夹具必须先造**（本脚本不会自己造库）：
+ *      python tools/navcard-snapshot.py     # 只在真库卡片确实变了、需要重新对齐时跑
+ *      python tools/seed-navcard.py         # 生成 bin/navcard-seed.db
+ *      set YUANDL_NAVCARD_DB=E:\Yuandl.ToolsApp.Vue\bin\navcard-seed.db
  *      set YUANDL_DB_TYPE=Sqlite
+ *      set YUANDL_DB_CONNECTION=Data Source=E:\Yuandl.ToolsApp.Vue\bin\e2e-navcard.db
  *      Yuandl.DevTools.exe --webview2-debug-port=9222
+ *
+ * ⚠️ 会**写库**（保存快捷键 + 清理）。必须用隔离库启动宿主（上面两条环境变量）。
+ *
+ * 🔴 **凡是"夹具有几行"派生出来的期望值，一律从快照文件算**，不写死数字：
+ *    2026-10-12 之前这里写死「18 行 / 未迁移 3 张」，而 `seed-navcard.py` 当时是手写的
+ *    13 行、标题全是自拟的，脚本就此静默过期（`git log -1 -- <脚本>` 才看出问题）。
  *
  * 运行：node tools/verify-navcard.mjs 9222
  */
 
 import { execFile } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { promisify } from 'node:util'
 import { connectCdp } from './lib/cdp.mjs'
 
@@ -28,9 +38,36 @@ const port = process.argv[2] ?? '9222'
 const PYTHON =
   process.env.YUANDL_PYTHON ?? 'C:/Users/Administrator/.workbuddy/binaries/python/versions/3.13.12/python.exe'
 
-/** 临时卡片（由种子脚本写入，收尾时删除） */
+/**
+ * 临时卡片（由 `seed-navcard.py` 写进夹具）。
+ *
+ * 本脚本**不删**它们，只在开头把 A 的快捷键归零，好让脚本可以对着同一份夹具反复跑；
+ * 夹具是可再生的，需要干净重来时重跑 `seed-navcard.py` 即可。
+ */
 const TEMP_A = 990001
 const TEMP_B = 990002
+/** 种子脚本会追加的临时卡片数（与 `seed-navcard.py` 的 `temp_rows` 对应）。 */
+const TEMP_COUNT = 2
+
+/** 真库快照 —— 夹具行数的**唯一**期望来源。 */
+const snapshot = JSON.parse(
+  readFileSync(new URL('./navcard-snapshot.json', import.meta.url), 'utf8'),
+)
+/** 夹具应有的卡片总数（存量 + 临时）。 */
+const EXPECTED_CARDS = snapshot.rows.length + TEMP_COUNT
+
+/**
+ * 解析宿主的热键摘要 → `[注册, 未设, 未迁移, 无效, 被占用]`；格式不符返回 `null`。
+ * 摘要口径：五类之和 = 启用卡片总数（见 `NavigationCardHotkeys.RefreshOnUi`）。
+ */
+const SUMMARY_SHAPE = /^卡片热键：注册 (\d+)，未设快捷键 (\d+)，页面未迁移 (\d+)，组合无效 (\d+)，被占用 (\d+)$/
+function parseSummary(text) {
+  const m = SUMMARY_SHAPE.exec(typeof text === 'string' ? text : '')
+  return m ? m.slice(1).map(Number) : null
+}
+
+/** ① 段读到的卡片投影，供 ③ 段推导"未迁移张数"等期望值（③ 在自己的 try 块里，取不到局部变量）。 */
+let baselineCards = []
 
 let passed = 0
 const failures = []
@@ -41,6 +78,20 @@ function check(name, actual, expected) {
     failures.push(
       `${name}\n     期望: ${JSON.stringify(expected)}\n     实际: ${JSON.stringify(actual)}`,
     )
+  }
+}
+
+/**
+ * 深比较版 —— 期望值是数组 / 对象时**必须**用它。
+ * `check` 用的是 `===`，两个内容相同的数组永远不相等（会报出"期望与实际一模一样"的假失败）。
+ */
+function checkJson(name, actual, expected) {
+  const a = JSON.stringify(actual)
+  const e = JSON.stringify(expected)
+  if (a === e) {
+    passed += 1
+  } else {
+    failures.push(`${name}\n     期望: ${e}\n     实际: ${a}`)
   }
 }
 
@@ -91,7 +142,12 @@ try {
   check('HomeCards 调用成功', baseline.ok, true)
 
   const cards = baseline.data?.cards ?? []
-  check('卡片数（16 存量 + 2 临时）', cards.length, 18)
+  baselineCards = cards
+  check(
+    `卡片数（快照 ${snapshot.rows.length} 存量 + ${TEMP_COUNT} 临时）`,
+    cards.length,
+    EXPECTED_CARDS,
+  )
 
   const byName = (name) => cards.find((c) => c.name === name)
   const byId = (id) => cards.find((c) => c.id === id)
@@ -138,11 +194,41 @@ try {
   check('未知图标 iconKnown 为 false', tempB?.iconKnown, false)
 
   // ---- 热键重建摘要 ----
-  check(
-    '热键摘要（注册 4 / 未设 14 / 未迁移 0 / 无效 0 / 被占用 0）',
-    baseline.data?.hotkeys,
-    '卡片热键：注册 4，未设快捷键 14，页面未迁移 0，组合无效 0，被占用 0',
-  )
+  // 🔴 不写死数字：摘要里的每一项都能从数据投影独立算出来，两边必须一致。
+  //    `注册 + 未设 + 未迁移 + 无效 + 被占用 = 启用卡片总数` 是宿主的分类口径。
+  const summary = baseline.data?.hotkeys ?? ''
+  const summaryCounts = parseSummary(summary)
+  check('热键摘要格式固定', summaryCounts !== null, true)
+
+  if (summaryCounts) {
+    const [registered, notSet, notMigrated, badCombo, blocked] = summaryCounts
+
+    check(
+      '热键摘要五类之和 = 启用卡片总数',
+      registered + notSet + notMigrated + badCombo + blocked,
+      cards.length,
+    )
+    check(
+      '摘要「注册」= 卡片里 hotkeyRegistered 为真的条数',
+      registered,
+      cards.filter((c) => c.hotkeyRegistered).length,
+    )
+    check(
+      '摘要「未设快捷键」= 卡片里 KeyboardValue 为空的条数',
+      notSet,
+      cards.filter((c) => !c.keyboardValue).length,
+    )
+    check(
+      '摘要「页面未迁移」= 有 KeyboardValue 但路由解析不出的条数',
+      notMigrated,
+      cards.filter((c) => !!c.keyboardValue && !c.migrated).length,
+    )
+    // 夹具的性质：真库里 5 条有 KeyboardValue 的行 Shortcut 都是有效组合（旧页就是这么存的）
+    check('摘要「组合无效」为 0（存量数据没有 KeyboardValue 有值而 Shortcut 解不出的行）', badCombo, 0)
+    // 环境相关：组合被别的程序占用就会 >0 —— 非 0 时先怀疑环境而不是本页
+    check('摘要「被占用」为 0', blocked, 0)
+  }
+
   check('库目标描述可读', typeof baseline.data?.db === 'string' && baseline.data.db.length > 0, true)
 } catch (e) {
   failures.push(`① 数据投影异常：${e.message}`)
@@ -155,6 +241,12 @@ try {
     const result = await callNative('HomeDescribeShortcut', payload)
     return result.data
   }
+
+  // 本段的基线摘要：`临时卡片A` 的快捷键在进来的第一件事就被归零了（见 ① 段之前的
+  // 「先归零临时卡片」），此刻它没有 KeyboardValue → 计入「未设快捷键」。
+  // 🔴 后面的断言一律写**相对基线的变化量**，不写死绝对数字（避免夹具一变就过期）。
+  const baseSummary = parseSummary((await readCards()).data?.hotkeys)
+  check('② 基线摘要可解析', baseSummary !== null, true)
 
   // ---- 换算（键名只在宿主算一份） ----
   const numpad = await describe(CTRL_NUMPAD5)
@@ -209,11 +301,22 @@ try {
   check('保存成功', saved.ok, true)
   check('保存后返回的卡片快捷键文本', saved.data?.card?.keysText, 'Ctrl + Y')
   check('保存后热键已注册', saved.data?.card?.hotkeyRegistered, true)
-  check(
-    '保存后摘要：注册 5 / 未设 13',
-    saved.data?.hotkeys,
-    '卡片热键：注册 5，未设快捷键 13，页面未迁移 0，组合无效 0，被占用 0',
-  )
+  if (baseSummary) {
+    // 临时卡片A 原本没有 KeyboardValue（计入「未设」），存进 Ctrl + Y 后应
+    // 「未设 -1」并且「注册 +1」（组合被别的程序占用时会落到「被占用 +1」）。
+    const held = saved.data?.card?.hotkeyRegistered === true
+    checkJson(
+      '保存后摘要（相对基线：未设 -1，注册/被占用 二选一 +1）',
+      parseSummary(saved.data?.hotkeys),
+      [
+        baseSummary[0] + (held ? 1 : 0),
+        baseSummary[1] - 1,
+        baseSummary[2],
+        baseSummary[3],
+        baseSummary[4] + (held ? 0 : 1),
+      ],
+    )
+  }
 
   // 重拉一次证明**写进了库**（`HomeCards` 是重新查表，不是回显入参）
   const afterSave = await readCards()
@@ -226,11 +329,7 @@ try {
   check('清空成功', cleared.ok, true)
   check('清空后快捷键文本为空', cleared.data?.card?.keysText, '')
   check('清空后热键已注销', cleared.data?.card?.hotkeyRegistered, false)
-  check(
-    '清空后摘要：注册 4 / 未设 14',
-    cleared.data?.hotkeys,
-    '卡片热键：注册 4，未设快捷键 14，页面未迁移 0，组合无效 0，被占用 0',
-  )
+  check('清空后摘要回到基线', JSON.stringify(parseSummary(cleared.data?.hotkeys)), JSON.stringify(baseSummary))
 } catch (e) {
   failures.push(`② 快捷键换算与保存异常：${e.message}`)
 }
@@ -242,7 +341,7 @@ try {
   await reload()
 
   check('概览页挂载 .home__wall', await ev(`!!document.querySelector('.home__wall')`), true)
-  check('卡片槽位 18 个', await ev(`document.querySelectorAll('.card-slot').length`), 18)
+  check('卡片槽位与卡片数一致', await ev(`document.querySelectorAll('.card-slot').length`), EXPECTED_CARDS)
 
   const titles = await ev(
     `[...document.querySelectorAll('.card__title')].map((e) => e.innerText.trim()).join('|')`,
@@ -251,17 +350,25 @@ try {
     check(`卡片渲染「${title}」`, titles.includes(title), true)
   }
 
-  // 未迁移：语言翻译 / 环境部署 / 截图工具
+  // 未迁移：路由解析不出的卡片（今天 = 语言翻译 + 两张临时卡片）
+  // 🔴 期望值从数据投影算（卡片自带 migrated），不写死张数
+  const unmigratedTitles = await ev(
+    `[...document.querySelectorAll('.card--unmigrated')].map((e) => e.innerText.trim()).join('|')`,
+  )
+  const expectedUnmigrated = baselineCards.filter((c) => !c.migrated).length
   check(
-    '未迁移卡片 3 张（语言翻译 / 环境部署 / 截图工具）',
+    '未迁移卡片数与数据投影一致',
     await ev(`document.querySelectorAll('.card--unmigrated').length`),
-    3,
+    expectedUnmigrated,
   )
   check(
-    '卡片上有「未迁移」角标',
-    await ev(`[...document.querySelectorAll('.card__badge')].map((e) => e.innerText.trim()).join('|')`),
-    '未迁移|未迁移|未迁移',
+    '未迁移卡片上有「未迁移」角标',
+    await ev(
+      `[...document.querySelectorAll('.card__badge')].map((e) => e.innerText.trim()).join('|')`,
+    ),
+    Array(expectedUnmigrated).fill('未迁移').join('|'),
   )
+  check('未迁移卡片里含「语言翻译」', unmigratedTitles.includes('语言翻译'), true)
 
   // 逐键预览：ADB 卡应显示 Ctrl 与 W 两片
   check(
