@@ -708,18 +708,25 @@ public partial class MainWindow : Window, IShellWindowActions
 
     private void StartSkeletonPulse()
     {
-        DoubleAnimation pulse = new()
-        {
-            From = 0.45,
-            To = 0.9,
-            Duration = TimeSpan.FromMilliseconds(900),
-            AutoReverse = true,
-            RepeatBehavior = RepeatBehavior.Forever,
-        };
-        SkeletonPulse.BeginAnimation(OpacityProperty, pulse);
+        // 左右两列同时脉动（各自一份实例：Timeline 被 BeginAnimation 应用后即冻结，不能复用同一对象）
+        SkeletonPulse.BeginAnimation(OpacityProperty, CreateSkeletonPulse());
+        SkeletonSidebarPulse.BeginAnimation(OpacityProperty, CreateSkeletonPulse());
     }
 
-    private void StopSkeletonPulse() => SkeletonPulse.BeginAnimation(OpacityProperty, null);
+    private void StopSkeletonPulse()
+    {
+        SkeletonPulse.BeginAnimation(OpacityProperty, null);
+        SkeletonSidebarPulse.BeginAnimation(OpacityProperty, null);
+    }
+
+    private static DoubleAnimation CreateSkeletonPulse() => new()
+    {
+        From = 0.45,
+        To = 0.9,
+        Duration = TimeSpan.FromMilliseconds(900),
+        AutoReverse = true,
+        RepeatBehavior = RepeatBehavior.Forever,
+    };
 
     protected override void OnClosed(EventArgs e)
     {

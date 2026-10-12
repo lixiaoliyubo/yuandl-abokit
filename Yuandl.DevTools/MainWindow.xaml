@@ -119,14 +119,77 @@
             <Border x:Name="SkeletonPanel" Background="{DynamicResource PanelBackgroundBrush}">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="210" />
+                        <!-- 与前端侧栏宽度 token yd-aside-width（220px）同宽：骨架与真实侧栏等宽，对调瞬间不跳变 -->
+                        <ColumnDefinition Width="220" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <!-- 左列占位：预告"这里将出现侧边菜单"，避免启动时整体布局跳变 -->
+                    <!--
+                        左列：侧边菜单骨架（与右列同形，让"两侧一起等"看起来像在加载，而不是左半边坏了）。
+
+                        形状对齐前端 App.vue 的 el-aside 三段式：
+                          ① 顶部搜索框（高 52px，等于前端头部高度 token yd-header-height，且带下边框）
+                          ② 菜单行：一个已展开分组（标题 + 缩进的子项）+ 若干折叠分组标题
+                          ③ 底部连接状态条（带上边框）
+                        行距取 EP 菜单行高量级（el-menu-sub-item-height ≈ 50px），
+                        使占位节奏与真实菜单接近，对调时的"重新洗牌"感最小。
+
+                        🔴 脉动动画挂在内层 Grid，不挂外层 Border ——
+                           外层负责画侧栏底色，若一并做透明度动画，侧栏底色会跟着明暗呼吸（像故障）。
+                    -->
                     <Border Grid.Column="0" Background="{DynamicResource SidebarBackgroundBrush}"
                             BorderThickness="0,0,1,0"
-                            BorderBrush="{DynamicResource BorderSoftBrush}" />
+                            BorderBrush="{DynamicResource BorderSoftBrush}">
+                        <Grid x:Name="SkeletonSidebarPulse" Opacity="0.75">
+                            <Grid.Resources>
+                                <!-- 菜单行占位条：一条 14px 高的圆角浅块，宽度/缩进逐行变化 -->
+                                <Style x:Key="SidebarSkeletonBar" TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource SkeletonBlockBrush}" />
+                                    <Setter Property="Height" Value="14" />
+                                    <Setter Property="CornerRadius" Value="4" />
+                                    <Setter Property="HorizontalAlignment" Value="Left" />
+                                    <Setter Property="Margin" Value="20,18,12,18" />
+                                </Style>
+                            </Grid.Resources>
+
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <!-- ① 搜索区 -->
+                            <Border Grid.Row="0" Height="52" Padding="12,0"
+                                    BorderThickness="0,0,0,1"
+                                    BorderBrush="{DynamicResource BorderSoftBrush}">
+                                <Border Height="28" CornerRadius="6"
+                                        Background="{DynamicResource SkeletonBlockBrush}" />
+                            </Border>
+
+                            <!-- ② 菜单行；ClipToBounds 防止窗口偏矮时占位条溢出到状态条上 -->
+                            <StackPanel Grid.Row="1" Margin="0,8,0,0" ClipToBounds="True">
+                                <Border Style="{StaticResource SidebarSkeletonBar}" Width="88" />
+                                <Border Style="{StaticResource SidebarSkeletonBar}" Width="132" Margin="40,18,12,18" />
+                                <Border Style="{StaticResource SidebarSkeletonBar}" Width="108" Margin="40,18,12,18" />
+                                <Border Style="{StaticResource SidebarSkeletonBar}" Width="146" Margin="40,18,12,18" />
+                                <Border Style="{StaticResource SidebarSkeletonBar}" Width="96" Margin="40,18,12,18" />
+                                <Border Style="{StaticResource SidebarSkeletonBar}" Width="124" />
+                                <Border Style="{StaticResource SidebarSkeletonBar}" Width="84" />
+                                <Border Style="{StaticResource SidebarSkeletonBar}" Width="140" />
+                                <Border Style="{StaticResource SidebarSkeletonBar}" Width="100" />
+                                <Border Style="{StaticResource SidebarSkeletonBar}" Width="118" />
+                            </StackPanel>
+
+                            <!-- ③ 底部连接状态条 -->
+                            <Border Grid.Row="2" Height="36" Padding="16,0"
+                                    BorderThickness="0,1,0,0"
+                                    BorderBrush="{DynamicResource BorderSoftBrush}">
+                                <Border Width="86" Height="12" CornerRadius="4"
+                                        HorizontalAlignment="Left" VerticalAlignment="Center"
+                                        Background="{DynamicResource SkeletonBlockBrush}" />
+                            </Border>
+                        </Grid>
+                    </Border>
 
                     <StackPanel Grid.Column="1" Margin="24" VerticalAlignment="Top">
                         <TextBlock Text="正在加载界面…" FontSize="13"
