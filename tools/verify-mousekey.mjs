@@ -494,6 +494,31 @@ try {
   )
 
   /* ------------------------------------------------------------------ */
+  /* H. 快捷键全局注册（宿主 GlobalHotkeyService）                          */
+  /* ------------------------------------------------------------------ */
+
+  // 旧版靠低级键盘钩子逐键比对，新架构改用 Win32 RegisterHotKey。
+  // 关键断言：`Keyboard_Info` 表里 start/stop 两条快捷键必须被注册成
+  // `mousekey:start` / `mousekey:stop` 全局热键 —— 否则录制时窗口隐藏后就停不下来。
+  const hotkeys = await callNative('GetHotkeys')
+  check('GetHotkeys ok', hotkeys.ok, true)
+
+  const hotkeyNames = (hotkeys.data?.hotkeys ?? []).map((h) => h.name)
+  check('已注册 mousekey:start 全局热键', hotkeyNames.includes('mousekey:start'), true)
+  check('已注册 mousekey:stop 全局热键', hotkeyNames.includes('mousekey:stop'), true)
+
+  // 重建入口可用（保存快捷键后前端会调它换绑新组合）
+  const refresh = await callNative('RefreshMouseKeyHotkeys')
+  check('RefreshMouseKeyHotkeys ok', refresh.ok, true)
+  check('重建返回诊断摘要', typeof refresh.data?.summary === 'string', true)
+
+  // 重建后两条热键仍在（幂等重建不丢注册）
+  const hotkeysAfter = await callNative('GetHotkeys')
+  const namesAfter = (hotkeysAfter.data?.hotkeys ?? []).map((h) => h.name)
+  check('重建后 mousekey:start 仍注册', namesAfter.includes('mousekey:start'), true)
+  check('重建后 mousekey:stop 仍注册', namesAfter.includes('mousekey:stop'), true)
+
+  /* ------------------------------------------------------------------ */
   /* G. 页面卸载收尾                                                      */
   /* ------------------------------------------------------------------ */
 

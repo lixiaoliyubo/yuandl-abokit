@@ -546,6 +546,17 @@ export const hostApi = {
     },
 
     /**
+     * 重建「开始/停止录制」的全局热键注册（保存快捷键后调用）。
+     *
+     * 宿主重新读 `Keyboard_Info` 表、注销旧组合、注册新组合，返回诊断摘要。
+     * 录制时窗口会最小化，只有宿主侧的系统级热键（Win32 `RegisterHotKey`）
+     * 才能在窗口隐藏后仍触发停止 —— 这是它与页面内 `keydown` 的本质区别。
+     */
+    async refreshMouseKeyHotkeys(): Promise<{ summary: string }> {
+      return invokeDomain<{ summary: string }>('native', 'RefreshMouseKeyHotkeys')
+    },
+
+    /**
      * 读取应用设置（设置页）。
      *
      * 一次往返给齐：配置文件路径与是否存在、**可写段**整树、**敏感段**脱敏快照、数据库状态。

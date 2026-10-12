@@ -163,6 +163,12 @@ export const HostMessageNames = {
    */
   MouseKeyDone: 'mousekey.done',
   /**
+   * 宿主回推：键鼠录制「开始/停止」全局热键命中。payload: `MouseKeyHotkeyPayload`
+   *
+   * 录制时窗口已最小化，页面收不到按键 —— 这条消息是"录到一半停下来"的唯一通道。
+   */
+  MouseKeyHotkey: 'mousekey.hotkey',
+  /**
    * 宿主回推：音乐播放状态（播放中每秒一条 + 每次状态变化立即一条）。
    * payload: `MusicStatePayload`。小窗口与桌面歌词窗由会话直接驱动，不走本通道。
    */
@@ -768,6 +774,16 @@ export interface MouseKeyDonePayload {
   ok: boolean
   /** 失败原因；成功时为 `null`（C# 侧 null 不序列化 → 键可能整个缺失） */
   message?: string | null
+}
+
+/**
+ * `mousekey.hotkey` 的负载（C# 匿名对象）—— 录制「开始/停止」全局热键命中。
+ */
+export interface MouseKeyHotkeyPayload {
+  /** 命中的动作：`start` / `stop`（对应 `Keyboard_Info.ActionType`） */
+  action: string
+  /** 组合键展示文本，如 `Win + Alt + F2` */
+  display: string
 }
 
 /**

@@ -362,6 +362,17 @@ internal static class HostMessageNames
     public const string MouseKeyDone = "mousekey.done";
 
     /// <summary>
+    /// 宿主回推：键鼠录制「开始/停止」全局热键命中。payload: <c>{ action, display }</c>。
+    /// </summary>
+    /// <remarks>
+    /// <c>action</c> 取 <c>"start"</c> / <c>"stop"</c>（对应 <c>Keyboard_Info</c> 表的
+    /// <c>ActionType</c>）。前端收到后做与点击按钮等价的 toggle（开始键在录制中同样停止）。
+    /// 录制时窗口已最小化/隐藏，页面本身收不到按键 —— 只有宿主侧的系统级热键能触发，
+    /// 所以这条消息是"录到一半停下来"的**唯一**通道。
+    /// </remarks>
+    public const string MouseKeyHotkey = "mousekey.hotkey";
+
+    /// <summary>
     /// 前端上报：主题已切换。
     /// payload: <c>{ theme }</c>，取 <c>light</c> / <c>dark</c> / <c>custom</c>。
     /// </summary>

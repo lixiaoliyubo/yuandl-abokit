@@ -35,6 +35,7 @@ public partial class App : Application
     private MessageWindow? _messageWindow;
     private GlobalHotkeyService? _hotkeys;
     private Services.Home.NavigationCardHotkeys? _navCardHotkeys;
+    private Services.MouseKey.MouseKeyHotkeys? _mouseKeyHotkeys;
     private TrayIcon? _tray;
     private WindowManager? _windows;
 
@@ -52,6 +53,15 @@ public partial class App : Application
     /// <c>NavigationCard.KeyboardValue</c> 就注册哪些组合键（README §6.60）。
     /// </remarks>
     internal Services.Home.NavigationCardHotkeys? NavCardHotkeys => _navCardHotkeys;
+
+    /// <summary>
+    /// 键鼠录制快捷键注册表 —— 供 <c>native</c> 域在保存快捷键后重建注册。
+    /// </summary>
+    /// <remarks>
+    /// 与导航卡片热键同理：<c>Keyboard_Info</c> 表里的「开始/停止」快捷键是**数据驱动**的，
+    /// 库里有值就注册成系统级全局热键，录制期间窗口隐藏后仍能触发停止。
+    /// </remarks>
+    internal Services.MouseKey.MouseKeyHotkeys? MouseKeyHotkeys => _mouseKeyHotkeys;
 
     /// <summary>
     /// 应用级窗口管理 —— 供 <c>native</c> 域新建窗口。
@@ -132,6 +142,12 @@ public partial class App : Application
             _navCardHotkeys.RefreshOnUi();
             StartupDiagnostics.Write($"[导航卡片] {_navCardHotkeys.LastRefreshSummary}");
 
+            // ---- 键鼠录制「开始/停止」快捷键（数据驱动，读远程库 Keyboard_Info）----
+            // 🔴 同样不阻塞启动；保存快捷键时 NativeBridge 会再触发一次重建。
+            _mouseKeyHotkeys = new Services.MouseKey.MouseKeyHotkeys(_hotkeys);
+            _mouseKeyHotkeys.RefreshOnUi();
+            StartupDiagnostics.Write($"[键鼠录制] {_mouseKeyHotkeys.LastRefreshSummary}");
+
             // ---- 托盘 ----
             _tray = new TrayIcon(_messageWindow.Source, "Yuandl 开发者工具箱");
             _tray.Activated += (_, _) => _windows?.EnsureVisible();
@@ -185,6 +201,18 @@ public partial class App : Application
             return;
         }
 
+        // 键鼠录制「开始/停止」：命中后把动作回推给前端，由页面做与点击按钮等价的 toggle。
+        // 🔴 录制时窗口已最小化，这条消息是"录到一半停下来"的唯一通道。
+        string? mouseKeyAction = _mouseKeyHotkeys?.FindAction(hotkey.Name);
+        if (mouseKeyAction is not null)
+        {
+            _windows?.PublishToAll(
+                HostMessageNames.MouseKeyHotkey,
+                new { action = mouseKeyAction, display = hotkey.DisplayText });
+            StartupDiagnostics.Write($"[键鼠录制热键] {hotkey.DisplayText} → {mouseKeyAction}");
+            return;
+        }
+
         _windows?.PublishToAll(
             HostMessageNames.HotkeyPressed,
             new { name = hotkey.Name, display = hotkey.DisplayText });
@@ -229,6 +257,8 @@ public partial class App : Application
         }
 
         // 顺序：先撤系统级资源，再关窗口，最后 Shutdown
+        _navCardHotkeys?.Dispose();
+        _mouseKeyHotkeys?.Dispose();
         _hotkeys?.Dispose();
         _tray?.Dispose();
 

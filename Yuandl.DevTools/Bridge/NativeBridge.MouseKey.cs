@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Windows;
 using System.Windows.Threading;
 using Yuandl.DevTools.Services.MouseKey;
 using Yuandl.DevTools.Web;
@@ -233,7 +234,52 @@ public sealed partial class NativeBridge
         _mouseKeySession = null;
     }
 
-    /// <summary>把桥接传来的字符串参数解析成布尔（只认 <c>"true"</c>，其余按缺省值）。</summary>
+    /// <summary>
+    /// 把桥接传来的字符串参数解析成布尔（只认 <c>"true"</c>，其余按缺省值）。</summary>
     private static bool ParseBool(string? value, bool fallback) =>
         string.IsNullOrWhiteSpace(value) ? fallback : bool.TryParse(value, out bool parsed) && parsed;
+
+    // ---------------------------------------------------------------------
+    // 快捷键（全局热键）—— 旧 `KeyboardMonitor` + `Hook_KeyboardPressed`
+    // ---------------------------------------------------------------------
+
+    /// <summary>
+    /// 重建「开始/停止录制」的全局热键注册（保存快捷键后由前端调用）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 旧版快捷键靠主窗口上的低级键盘钩子逐键比对，新架构改用宿主应用级的
+    /// <see cref="Services.MouseKey.MouseKeyHotkeys"/>（Win32 <c>RegisterHotKey</c>）。
+    /// 前端把新组合写进 <c>Keyboard_Info</c> 表后调本方法，宿主重新读表、注销旧组合、
+    /// 注册新组合，返回诊断摘要供界面提示。
+    /// </para>
+    /// <para>
+    /// 服务挂在 <see cref="App"/>（应用级，活得比窗口久），通过
+    /// <c>(Application.Current as App)?.MouseKeyHotkeys</c> 取到；取不到（如测试注入缺失）
+    /// 时回业务失败而非抛异常。
+    /// </para>
+    /// </remarks>
+    public Task<string> RefreshMouseKeyHotkeys()
+    {
+        Services.MouseKey.MouseKeyHotkeys? hotkeys = (Application.Current as App)?.MouseKeyHotkeys;
+        if (hotkeys is null)
+        {
+            return Task.FromResult(BridgeResult.FailJson(
+                "HotkeysUnavailable", "全局热键服务未初始化，录制快捷键未注册"));
+        }
+
+        return _dispatcher.InvokeAsync(() =>
+        {
+            try
+            {
+                hotkeys.RefreshOnUi();
+            }
+            catch (Exception ex)
+            {
+                return BridgeResult.FailJson("HotkeysRefreshFailed", ex.Message);
+            }
+
+            return BridgeResult.OkJson(new { summary = hotkeys.LastRefreshSummary });
+        }).Task;
+    }
 }

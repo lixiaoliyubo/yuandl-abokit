@@ -38,6 +38,7 @@ import { APP_TABLES, describeDataError } from '@/api/appData'
 import {
   HostMessageNames,
   type MouseKeyDonePayload,
+  type MouseKeyHotkeyPayload,
   type MouseKeyProgressPayload,
 } from '@/api/messages'
 import ShortcutKeys from '@/components/ShortcutKeys.vue'
@@ -162,6 +163,7 @@ onMounted(async () => {
   disposers.push(
     onHostEvent<MouseKeyProgressPayload>(HostMessageNames.MouseKeyProgress, onProgress),
     onHostEvent<MouseKeyDonePayload>(HostMessageNames.MouseKeyDone, onPlayDone),
+    onHostEvent<MouseKeyHotkeyPayload>(HostMessageNames.MouseKeyHotkey, onMouseKeyHotkey),
   )
 
   // 会话是宿主级单例，页面却是重建的 —— 先对齐真实状态，免得界面显示"空闲"而实际在录
@@ -376,6 +378,27 @@ async function stopRecord(): Promise<void> {
   }
 }
 
+/**
+ * 宿主回推：录制「开始/停止」全局热键命中（`mousekey.hotkey`）。
+ *
+ * 🔴 与旧 `Hook_KeyboardPressed` 对齐：start 与 stop **都**走同一个 toggle ——
+ * 按「开始」键开始录制，录制中再按「开始」或「停止」都停止。
+ * 之所以放这里而不是在宿主直接开录：录制会话的状态机、窗口隐藏、脚本攒取
+ * 全部由页面里的 `onToggleRecord` 编排，宿主只负责"把按键翻成动作回推过来"。
+ */
+function onMouseKeyHotkey(payload: MouseKeyHotkeyPayload): void {
+  // 🔴 旧版 start / stop 两个键都走同一个 toggle，故 action 不影响分支；
+  //    保留参数是为将来可能需要区分（如"停止键在未录制时不动作"）。这里显式标记消费。
+  void payload
+
+  // 录制/回放都由同一个入口编排；回放中不响应录制快捷键，避免状态打架
+  if (isRun.value) {
+    return
+  }
+
+  void onToggleRecord()
+}
+
 /* -------------------------------------------------------------------------- */
 /* 回放（旧 `OnRun`）                                                           */
 /* -------------------------------------------------------------------------- */
@@ -454,9 +477,16 @@ function onPlayDone(payload: MouseKeyDonePayload): void {
 /* 快捷键（旧 `InitKeyboard` / `UpdateableData`）                                */
 /* -------------------------------------------------------------------------- */
 
-/** 默认快捷键（旧版种子：Alt+Win+虚码 60 / 64）。 */
-const DEFAULT_START_SHORTCUT = { win: true, ctrl: false, alt: true, shift: false, code: 60, key: '' }
-const DEFAULT_STOP_SHORTCUT = { win: true, ctrl: false, alt: true, shift: false, code: 64, key: '' }
+/**
+ * 默认快捷键。
+ *
+ * 🔴 旧版种子里 `code:60`/`code:64` 是**十进制字符码**（`<` 和 `@`），
+ * `KeyInterop.KeyFromVirtualKey` 映射不到标准键 → 旧版这两个默认键其实从未真正生效。
+ * 经确认改为真正的虚拟键码：`VK_OEM_MINUS(0xBD=189)` = `-` 键、`VK_OEM_PLUS(0xBB=187)` = `=` 键，
+ * 即 Win+Alt+`-` 开始、Win+Alt+`=` 停止 —— 普通字符键，不撞系统保留键，RegisterHotKey 可注册。
+ */
+const DEFAULT_START_SHORTCUT = { win: true, ctrl: false, alt: true, shift: false, code: 189, key: '' }
+const DEFAULT_STOP_SHORTCUT = { win: true, ctrl: false, alt: true, shift: false, code: 187, key: '' }
 
 /**
  * 载入页面快捷键（旧 `InitKeyboard`）。
@@ -496,6 +526,7 @@ async function loadShortcuts(): Promise<void> {
 
       startShortcutJson.value = JSON.stringify(DEFAULT_START_SHORTCUT)
       stopShortcutJson.value = JSON.stringify(DEFAULT_STOP_SHORTCUT)
+      void rebuildHotkeys()
       return
     }
 
@@ -505,9 +536,30 @@ async function loadShortcuts(): Promise<void> {
 
     startShortcutJson.value = start?.value ?? ''
     stopShortcutJson.value = stop?.value ?? ''
+
+    // 载入后也要重建：启动时库里可能还没数据，宿主没注册上，这里补一次
+    void rebuildHotkeys()
   } catch (cause: unknown) {
     // 快捷键是增强功能：库不可用不该让整个页面报错（旧版同样只是静默）
     console.warn('加载页面快捷键失败', cause)
+  }
+}
+
+/**
+ * 让宿主重读 `Keyboard_Info` 重建全局热键注册。
+ *
+ * 🔴 静默失败：快捷键是增强功能，注册不上只是"按组合键没反应"，不该弹错打断页面。
+ * 被占用等**需要用户知道**的情况由 `saveShortcut` 里单独提示，这里只负责补注册。
+ */
+async function rebuildHotkeys(): Promise<void> {
+  if (!nativeBridgeAvailable) {
+    return
+  }
+
+  try {
+    await hostApi.native.refreshMouseKeyHotkeys()
+  } catch {
+    // 宿主未就绪 / 数据库未配置等，静默
   }
 }
 
@@ -606,6 +658,18 @@ async function saveShortcut(): Promise<void> {
       startShortcutJson.value = value
     } else {
       stopShortcutJson.value = value
+    }
+
+    // 写库后重建全局热键注册，让新组合立即生效（否则要重启宿主才认新键）
+    try {
+      const rebuilt = await hostApi.native.refreshMouseKeyHotkeys()
+      // 注册失败要**提示用户**：组合键可能被系统/其它程序占用，静默会让用户以为生效了
+      const summary = rebuilt.summary ?? ''
+      if (summary.includes('被占用') && !summary.includes('被占用 0')) {
+        ElMessage.warning({ message: summary, grouping: true })
+      }
+    } catch {
+      // 重建失败不阻断保存成功；快捷键已落库，下次进页面/重启会补上
     }
 
     closeShortcutDialog()
