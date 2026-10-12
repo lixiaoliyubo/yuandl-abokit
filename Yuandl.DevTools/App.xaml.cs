@@ -111,24 +111,16 @@ public partial class App : Application
         _windows = new WindowManager(ShowTrayHintOnce);
         SetupShellCapabilities();
 
-        // 首个窗口（原生壳先行）—— 立即 Show，此时 WebView2 还在初始化，窗口内显示骨架屏
+        // 首个窗口（原生壳先行）
         _windows.Open();
     }
 
     /// <summary>
-    /// 创建应用级壳能力：message-only 窗口、固定全局热键、托盘，以及**数据驱动热键的后台刷新**。
+    /// 创建应用级壳能力：message-only 窗口、全局热键、托盘。
     /// </summary>
     /// <remarks>
-    /// <para>
     /// 任何一项失败都**不阻塞启动** —— 它们都是便利功能，
     /// 最坏情况退化成"只能从任务栏启动的普通窗口应用"。
-    /// </para>
-    /// <para>
-    /// 🔴 <b>这里只发起、不等待</b>：数据驱动热键要读远程 TiDB，实测两次查库合计约 1.45s
-    /// （<c>startup-status.txt</c> 时间线）。原先在本方法里同步执行，等于让"窗口出现"白等 1.45s。
-    /// 现在查库走线程池、与窗口创建和 WebView2 初始化并行，注册结果何时到就何时生效
-    /// （热键是应用级资源，晚 1 秒注册对用户无感）。
-    /// </para>
     /// </remarks>
     private void SetupShellCapabilities()
     {
@@ -151,17 +143,17 @@ public partial class App : Application
             }
 
             // ---- 导航卡片热键（数据驱动，读远程库）----
-            // 🔴 只构造、**不在这里刷新**：首次刷新走 RefreshInBackground()（查库在线程池），
-            //    与窗口创建/WebView2 初始化并行。同步刷新实测 1.14s，会把窗口出现时间推后同样久。
-            //    失败同样不阻塞启动：库没配好 / 网络慢都只让"卡片快捷键"暂时不可用，
+            // 🔴 失败同样不阻塞启动：库没配好 / 网络慢都只让"卡片快捷键"暂时不可用，
             //    保存卡片时 NativeBridge 会再触发一次重建，届时自动补上。
             _navCardHotkeys = new Services.Home.NavigationCardHotkeys(_hotkeys);
-            _navCardHotkeys.RefreshInBackground();
+            _navCardHotkeys.RefreshOnUi();
+            StartupDiagnostics.Write($"[导航卡片] {_navCardHotkeys.LastRefreshSummary}");
 
             // ---- 键鼠录制「开始/停止」快捷键（数据驱动，读远程库 Keyboard_Info）----
-            // 🔴 同上：查库放后台，不阻塞首帧。
+            // 🔴 同样不阻塞启动；保存快捷键时 NativeBridge 会再触发一次重建。
             _mouseKeyHotkeys = new Services.MouseKey.MouseKeyHotkeys(_hotkeys);
-            _mouseKeyHotkeys.RefreshInBackground();
+            _mouseKeyHotkeys.RefreshOnUi();
+            StartupDiagnostics.Write($"[键鼠录制] {_mouseKeyHotkeys.LastRefreshSummary}");
 
             // ---- 托盘 ----
             _tray = new TrayIcon(_messageWindow.Source, "Yuandl 开发者工具箱");

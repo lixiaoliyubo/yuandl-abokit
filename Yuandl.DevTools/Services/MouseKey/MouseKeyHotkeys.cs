@@ -1,6 +1,4 @@
-using System.Windows;
 using System.Windows.Input;
-using System.Windows.Threading;
 using SqlSugar;
 using Yuandl.DevTools.Interop;
 using Yuandl.DevTools.Models;
@@ -92,79 +90,8 @@ internal sealed class MouseKeyHotkeys : IDisposable
     /// 先全部注销再注册（幂等）：保存快捷键之后走一遍，简单的「全量重建」比增量比对更不容易漏。
     /// 数据库未配置 / 查不到记录时只清空注册、记诊断，不抛异常 —— 快捷键是增强功能，
     /// 不该因为它挂掉而拖垮启动或页面。
-    /// <para>
-    /// ⚠️ 本方法**同步查库**（用调用线程），只适合「前端刚保存完快捷键、要立刻拿到摘要」的桥接路径。
-    /// 启动路径必须用 <see cref="RefreshInBackground"/>。
-    /// </para>
     /// </remarks>
     public void RefreshOnUi()
-    {
-        List<KeyboardInfo> rows = QueryRows(out string? failure);
-        ApplyOnUi(rows, failure);
-    }
-
-    /// <summary>
-    /// 启动路径专用：**线程池**查库 → 回 UI 线程注册，不阻塞窗口创建与首帧。
-    /// </summary>
-    /// <remarks>
-    /// 🔴 与导航卡片热键同一个坑、同一套解法：远程库一次查询实测 0.31s
-    /// （<c>startup-status.txt</c> 时间线 51.512 → 51.822），原先在窗口创建之前同步跑。
-    /// 查库挪线程池，<c>RegisterHotKey</c> 回 UI 线程。
-    /// </remarks>
-    public void RefreshInBackground() => _ = Task.Run(() =>
-    {
-        List<KeyboardInfo> rows = QueryRows(out string? failure);
-        PostToUi(rows, failure);
-    });
-
-    /// <summary>把注册动作排到 UI 线程（Normal 优先级：查库回来即注册）。</summary>
-    /// <remarks>
-    /// 🔴 刻意**不用** <c>DispatcherPriority.Background</c>：Background 只在 UI 线程彻底空闲时才执行，
-    /// 页面加载期间会被一直饿着（导航卡片那侧实测被拖后 ~0.9s）。
-    /// </remarks>
-    private void PostToUi(List<KeyboardInfo> rows, string? failure) =>
-        Application.Current?.Dispatcher.InvokeAsync(
-            () =>
-            {
-                // 后台路径没有调用方接异常 —— 这里兜住并落诊断，避免静默失败
-                try
-                {
-                    ApplyOnUi(rows, failure);
-                }
-                catch (Exception ex)
-                {
-                    StartupDiagnostics.Write($"【录制热键注册失败】{ex.GetType().Name}: {ex.Message}");
-                }
-            },
-            DispatcherPriority.Normal);
-
-    /// <summary>读 <c>Keyboard_Info</c>（与线程无关）—— 失败时 <paramref name="failure"/> 为可读原因、返回空表。</summary>
-    private List<KeyboardInfo> QueryRows(out string? failure)
-    {
-        failure = null;
-
-        if (!AppDatabase.Shared.TryGetClient(out SqlSugarScope? client, out string? problem) || client is null)
-        {
-            failure = $"数据库未配置，录制快捷键未注册：{problem}";
-            return [];
-        }
-
-        try
-        {
-            return client.Queryable<KeyboardInfo>()
-                .Where(x => x.PageType == PageType && x.KeyType == KeyTypePage && x.Status)
-                .OrderBy(x => x.Id)
-                .ToList();
-        }
-        catch (Exception ex)
-        {
-            failure = $"读取录制快捷键失败：{ex.Message}";
-            return [];
-        }
-    }
-
-    /// <summary>把查询结果落到热键注册表（**必须 UI 线程**）。</summary>
-    private void ApplyOnUi(List<KeyboardInfo> rows, string? failure)
     {
         lock (_gate)
         {
@@ -176,10 +103,23 @@ internal sealed class MouseKeyHotkeys : IDisposable
             _registeredNames.Clear();
             _items = [];
 
-            if (failure is not null)
+            if (!AppDatabase.Shared.TryGetClient(out SqlSugarScope? client, out string? problem) || client is null)
             {
-                LastRefreshSummary = failure;
-                StartupDiagnostics.Write($"[键鼠录制] {LastRefreshSummary}");
+                LastRefreshSummary = $"数据库未配置，录制快捷键未注册：{problem}";
+                return;
+            }
+
+            List<KeyboardInfo> rows;
+            try
+            {
+                rows = client.Queryable<KeyboardInfo>()
+                    .Where(x => x.PageType == PageType && x.KeyType == KeyTypePage && x.Status)
+                    .OrderBy(x => x.Id)
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                LastRefreshSummary = $"读取录制快捷键失败：{ex.Message}";
                 return;
             }
 
@@ -225,9 +165,6 @@ internal sealed class MouseKeyHotkeys : IDisposable
 
             LastRefreshSummary = $"录制快捷键：注册 {registered}，组合无效 {invalid}，被占用 {blocked}" +
                 (blockedTexts.Count > 0 ? $"（{string.Join('、', blockedTexts)}）" : string.Empty);
-
-            // 落诊断：刷新可能发生在后台线程的后续回调里，摘要必须由这里写
-            StartupDiagnostics.Write($"[键鼠录制] {LastRefreshSummary}");
         }
     }
 
