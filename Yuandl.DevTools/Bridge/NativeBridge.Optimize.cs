@@ -8,13 +8,9 @@ namespace Yuandl.DevTools.Bridge;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 迁移自旧工程 <c>WinsOptimizerPageViewModel</c>（1075 行）+ <c>WinToolHelper</c>
-/// + <c>ComputerInfoManager</c> + <c>NetworkHelper</c>。
-/// </para>
-/// <para>
 /// <b>为什么全在 C# 侧</b>：注册表读写、进程/服务启停、<c>netsh</c> 改网络、
 /// <c>shutdown</c> 重启、文件共享（<c>net share</c>）、系统信息（Win32 API）——
-/// 全部是**系统边界**操作，前端沙箱无法触达（搬运判据：触碰系统边界保留 C# 走桥接）。
+/// 全部是**系统边界**操作，前端沙箱无法触达。
 /// </para>
 /// <para>
 /// <b>为什么没有会话状态</b>：设置项一律即时读注册表、即时写注册表，没有需要跨调用保留的
@@ -35,8 +31,7 @@ public sealed partial class NativeBridge
     /// 读取全部优化设置项（含分组与当前值）以及页面所需的环境信息。
     /// </summary>
     /// <remarks>
-    /// 等价旧版 <c>LoadRegistryAsync</c>（逐项读注册表）+ <c>OnReloadInfo</c> 的
-    /// 计算机名与 Win11 判定。单次调用返回全部，避免逐项桥接往返。
+    /// 单次调用返回全部（逐项读注册表 + 计算机名 + Win11 判定），避免逐项桥接往返。
     /// </remarks>
     public Task<string> OptimizeReadSettings()
     {
@@ -84,9 +79,9 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 写入一个设置项（等价旧版 <c>OnCheckBoxChange</c>）。
+    /// 写入一个设置项。
     /// </summary>
-    /// <param name="tag">设置标识（与旧 XAML 的 <c>Tag</c> 一致）。</param>
+    /// <param name="tag">设置标识。</param>
     /// <param name="boolValue">开关类型的新值（<c>"true"</c>/<c>"false"</c>）。</param>
     /// <param name="intValue">下拉/数值类型的新值（字符串形式的整数）。</param>
     public Task<string> OptimizeApplySetting(string tag, string boolValue, string intValue)
@@ -113,14 +108,14 @@ public sealed partial class NativeBridge
     // 系统管理动作
     // ---------------------------------------------------------------------
 
-    /// <summary>重启 Windows 资源管理器（等价旧版 <c>OnRestartExplorer</c>）。</summary>
+    /// <summary>重启 Windows 资源管理器（杀进程后重新拉起）。</summary>
     /// <remarks>杀 explorer 进程 + 重启需要几百毫秒到数秒，丢线程池避免宿主线程卡顿。</remarks>
     public Task<string> OptimizeRestartExplorer()
         => Task.Run(() => WinsOptimizerService.RestartExplorer()
             ? BridgeResult.OkJson(new { success = true })
             : BridgeResult.FailJson("RestartFailed", "重启资源管理器失败"));
 
-    /// <summary>立即重启计算机（等价旧版 <c>OnRestartComputer</c>）。</summary>
+    /// <summary>立即重启计算机。</summary>
     /// <remarks><c>shutdown /r</c> 是外部进程调用，同样丢线程池。</remarks>
     public Task<string> OptimizeRestartComputer()
         => Task.Run(() => WinsOptimizerService.RestartComputer()
@@ -221,7 +216,7 @@ public sealed partial class NativeBridge
         {
             string output = WinsOptimizerService.SetFolderSharing(folderPath);
 
-            // 旧实现按输出中是否含"错误"判定（net.exe 的本地化输出）
+            // 按输出中是否含"错误"判定（net.exe 的中文输出）
             return output.Contains("错误", StringComparison.Ordinal)
                 ? BridgeResult.FailJson("ShareFailed", $"设置共享失败: {output.Trim()}")
                 : BridgeResult.OkJson(new { success = true, message = $"文件夹 {folderPath} 已成功共享为 {shareName}", shareName });
@@ -253,7 +248,7 @@ public sealed partial class NativeBridge
     // 网络
     // ---------------------------------------------------------------------
 
-    /// <summary>枚举全部网络适配器（等价旧版 <c>OnComputerNetwork</c> 开头的加载）。</summary>
+    /// <summary>枚举全部网络适配器。</summary>
     /// <remarks>
     /// WMI 已避免，但 <c>NetworkInterface.GetAllNetworkInterfaces()</c> 在装了 VPN/虚拟机
     /// （几十块虚拟网卡）的机器上仍可能要数百毫秒到数秒；丢线程池避免首屏卡顿。
@@ -275,13 +270,13 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 应用网络配置。等价旧版 <c>OnComputerNetwork</c> 的「保存」与「自动获取IP地址」两个分支。
+    /// 应用网络配置（自定义 IP / 自动获取）。
     /// </summary>
     /// <param name="adapterName">适配器名（<c>netsh</c> 用）。</param>
     /// <param name="mode">模式：<c>static</c> 自定义 IP / <c>dhcp</c> 自动获取。</param>
     /// <param name="ip">IPv4 地址（<c>static</c> 必填）。</param>
     /// <param name="mask">子网掩码（<c>static</c> 必填）。</param>
-    /// <param name="gateway">默认网关（<c>static</c>，可为空 —— 旧实现不校验网关）。</param>
+    /// <param name="gateway">默认网关（<c>static</c>，可为空）。</param>
     /// <param name="dns">DNS 服务器（<c>static</c> 必填）。</param>
     /// <remarks>
     /// 🔴 <b>参数校验留在宿主线程（快），实际 netsh 调用丢线程池（慢）</b>：
@@ -301,15 +296,14 @@ public sealed partial class NativeBridge
             {
                 WinsOptimizerService.ProcessResult dhcp = WinsOptimizerService.SetAdapterDhcp(adapterName);
 
-                // 🔴 旧实现无条件返回 success = true，`output` 里就算写着失败也没人看。
-                //    现在按 netsh 的**退出码**判定，失败时把原始输出作为错误详情透出。
+                // 🔴 按 netsh 的**退出码**判定，失败时把原始输出作为错误详情透出。
                 return dhcp.ExitCode == 0
                     ? BridgeResult.OkJson(new { success = true, message = "自动获得IP地址 设置完成。" })
                     : BridgeResult.FailJson("NetworkFailed", $"自动获取 IP 失败：{dhcp.Output}");
             });
         }
 
-        // 校验顺序与文案与旧实现一致（IP → 掩码 → DNS）—— 纯计算，留在宿主线程
+        // 校验顺序（IP → 掩码 → DNS）—— 纯计算，留在宿主线程
         if (!WinsOptimizerService.IsValidIpv4(ip))
         {
             return Task.FromResult(BridgeResult.FailJson("InvalidParams", "IP地址输入错误，请重新输入！"));

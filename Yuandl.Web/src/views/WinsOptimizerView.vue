@@ -12,31 +12,23 @@ import type {
 /**
  * 系统优化（WinsOptimizer）
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Management/WinsOptimizerPage`（VM 1075 行）
- * + `WinToolHelper` + `ComputerInfoManager` + `NetworkHelper`。
- *
  * 设置项读写、系统动作、系统信息、网卡配置全部由宿主侧执行（注册表 / 进程 /
  * netsh / Win32 API 都是系统边界），前端负责排版、交互与提示。
  *
- * **显示层差异（已登记）**：
- * 1. 两个下拉（任务栏合并方式 / 搜索框样式）的选项文本从旧 VM 的 `DataItem`
- *    搬到前端常量 —— 纯展示数据，无系统边界；
- * 2. 「选择文件夹」改用已有的 `file.PickFolder` 桥接（旧实现是 WPF `OpenFolderDialog`）；
- * 3. 旧页把「计算机名称及网络地址」「系统信息」做成两个弹窗，现改为内嵌卡片
- *    （内容与字段一一对应，省去弹窗层级）；
- * 4. 设置项写入后**不回读**注册表（与旧实现一致，界面值就地更新），
- *    写入失败则整体重读以回滚显示。
+ * 设计说明：
+ * 1. 两个下拉（任务栏合并方式 / 搜索框样式）的选项文本放在前端常量 —— 纯展示数据；
+ * 2. 「选择文件夹」用 `file.PickFolder` 桥接；
+ * 3. 设置项写入后不回读注册表（界面值就地更新），写入失败则整体重读以回滚显示。
  *
- * **本次调整（v2，用户反馈）**：
- * A. 「系统信息」不再需要点「查看系统信息」按钮 —— 进页面即自动读取，内联展示；
- *    按钮语义改为**刷新**（原文案会让人以为不点就什么都没有）。
- * B. 「网络」卡片同理：进页面即自动枚举网卡并展示所有网卡的地址信息，
- *    并新增**网卡信息总览表**，让"不选网卡也能看到信息"成为默认视图。
+ * 本次调整（用户反馈）：
+ * A. 「系统信息」进页面即自动读取、内联展示（不再点「查看系统信息」），
+ *    按钮语义改为「重新读取」；
+ * B. 「网络」进页面即自动枚举网卡并展示网卡信息总览表（不再点按钮弹窗）。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 
-/** 分组显示顺序与标题（与旧 XAML 的 GroupBox 顺序一致） */
+/** 分组显示顺序与标题 */
 const GROUP_ORDER = ['switch', 'behavior', 'win11'] as const
 
 const GROUP_TITLES: Record<string, string> = {
@@ -45,7 +37,7 @@ const GROUP_TITLES: Record<string, string> = {
   win11: 'WIN11 专有',
 }
 
-/** 整型（下拉）设置项的选项 —— 旧 VM 的 `TaskbarItems` / `SearchModeItems` */
+/** 整型（下拉）设置项的选项（任务栏合并方式 / 搜索框样式） */
 const INT_OPTIONS: Record<string, { label: string; value: number }[]> = {
   TaskbarGlomLevel: [
     { label: '始终合并', value: 0 },
@@ -338,7 +330,7 @@ async function copySystemInfo(): Promise<void> {
   }
 }
 
-/** 「刷新数据」：重读设置项 + 系统信息 + 网卡（等价旧版 `OnReloadInfo` 且覆盖全部三类数据） */
+/** 「刷新数据」：重读设置项 + 系统信息 + 网卡 */
 async function reloadAll(): Promise<void> {
   await Promise.all([reloadSettings(), loadSystemInfo(), loadAdapters()])
 }
@@ -394,7 +386,7 @@ const adapterRows = computed<AdapterRow[]>(() =>
   })),
 )
 
-/** 切换网卡时用该网卡现有地址预填（旧 XAML 的 ComboBox 双向绑定同理） */
+/** 切换网卡时用该网卡现有地址预填 */
 function prefillFromAdapter(): void {
   const adapter = selectedAdapter.value
   ipAddress.value = adapter?.ipAddresses[0] ?? ''

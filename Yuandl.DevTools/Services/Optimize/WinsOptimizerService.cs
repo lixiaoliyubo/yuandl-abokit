@@ -24,9 +24,9 @@ internal static class OptimizeGroups
 /// <summary>
 /// 系统优化设置项定义（读/写各一条委托，表驱动）。
 /// </summary>
-/// <param name="Tag">标识（与旧 VM 的 <c>Tag</c> 一致）。</param>
-/// <param name="Content">复选框/下拉的显示文本（与旧 XAML 一致）。</param>
-/// <param name="Tooltip">悬停说明（旧 XAML 的 ToolTip，可为空）。</param>
+/// <param name="Tag">标识。</param>
+/// <param name="Content">复选框/下拉的显示文本。</param>
+/// <param name="Tooltip">悬停说明，可为空。</param>
 /// <param name="Group">所属分组。</param>
 /// <param name="Kind">取值类型：<c>bool</c> 或 <c>int</c>。</param>
 /// <param name="Read">读取当前值。</param>
@@ -52,29 +52,11 @@ internal sealed record SettingSnapshotTarget(string Hive, string Path, params st
 /// Windows 系统优化服务。
 /// </summary>
 /// <remarks>
-/// <para>
-/// 迁移自旧工程 <c>WinsOptimizerPageViewModel</c>（1075 行）+ <c>WinToolHelper</c>
-/// + <c>ComputerInfoManager</c> + <c>NetworkHelper</c>。
-/// </para>
-/// <para>
-/// <b>差异（已登记，逐条）</b>：
-/// <list type="number">
-/// <item>设置项的读/写**逐条转录**旧 VM 的 <c>LoadRegistryAsync</c> 与 <c>OnCheckBoxChange</c>
-///       （含键路径、值名、写入类型、默认值），仅在组织方式上改为表驱动（便于扩展）；</item>
-/// <item>服务启停（旧 <c>WinToolHelper.ToggleService</c> 用 <c>ServiceController</c>）
-///       改为 <c>sc.exe</c> 调用 —— 避免为新工程引入 <c>System.ServiceProcess.ServiceController</c> 包，
-///       文案保持"服务 X 已启动/已停止"；</item>
-/// <item>系统信息（旧 <c>ComputerInfoManager</c> 用 WMI）改为 **BCL + Win32 API**：
-///       内存走 <c>GlobalMemoryStatusEx</c>、显卡走 <c>EnumDisplayDevices</c>（与旧实现完全一致），
-///       处理器名称走注册表、操作系统名走注册表 + 构建号修正、硬盘走 <c>DriveInfo</c>、网卡走
-///       <c>NetworkInterface</c> —— 避免引入 <c>System.Management</c> 包；</item>
-/// <item>网卡 IP 配置（旧 <c>NetworkHelper</c> 用 WMI <c>Win32_NetworkAdapterConfiguration</c>）
-///       改为 <c>netsh interface ip</c> 调用（同样需要管理员权限）；
-///       网卡**枚举**仍用 <c>NetworkInterface</c>（与旧实现同源，无差异）；</item>
-/// <item>文件夹共享、重启资源管理器、清理垃圾、打开系统工具的进程调用保持原样（含
-///       旧 <c>ExecuteCommand</c> 的 <c>Verb="runas"</c> 实际不生效这一行为，即**不提权**）。</item>
-/// </list>
-/// </para>
+/// 设置项读写、系统动作、系统信息、网卡配置、注册表操作等全部在此实现。
+/// 实现要点：服务启停走 <c>sc.exe</c>、系统信息走 BCL + Win32 API（内存
+/// <c>GlobalMemoryStatusEx</c>、显卡 <c>EnumDisplayDevices</c>）、网卡 IP 配置走
+/// <c>netsh interface ip</c>、网卡枚举走 <c>NetworkInterface</c> —— 均避免引入
+/// WMI（<c>System.Management</c>）等额外依赖。
 /// </remarks>
 internal static class WinsOptimizerService
 {
@@ -116,7 +98,7 @@ internal static class WinsOptimizerService
 
     private static IRegistryKey Lm => WindowsRegistry.LocalMachine;
 
-    /// <summary>全部设置项（顺序与旧页面一致）。</summary>
+    /// <summary>全部设置项。</summary>
     private static readonly IReadOnlyList<SettingDefinition> s_settings = BuildSettings();
 
     private static bool SetInt(IRegistryKey root, string path, string name, int value) => root.SetValue(path, name, value);
@@ -265,7 +247,7 @@ internal static class WinsOptimizerService
     }
 
     /// <summary>
-    /// 读一个值（兼容旧 <c>GetValue&lt;T&gt;(path, name, isCreate, default)</c> 的 4+1 形参写法）。
+    /// 读一个值（兼容 <c>GetValue&lt;T&gt;(path, name, isCreate, default)</c> 的 4+1 形参写法）。
     /// </summary>
     /// <remarks>
     /// 调用方历史上保留了 <c>isCreate</c> 形参（如 <c>HideFileExt</c>/<c>ShowTaskViewButton</c>），
@@ -318,7 +300,7 @@ internal static class WinsOptimizerService
     {
         var list = new List<SettingDefinition>();
 
-        // ---------- 开关设置（21 项，与旧 XAML 顺序一致） ----------
+        // ---------- 开关设置（21 项） ----------
         list.Add(Toggle("ShowCortanaButton", "隐藏Cortana", "控制小娜按钮是否显示",
             () => ReadValue<int>(Cu, CuAdvanced, "ShowCortanaButton") == 1,
             v => SetInt(Cu, CuAdvanced, "ShowCortanaButton", v ? 1 : 0),
@@ -385,7 +367,7 @@ internal static class WinsOptimizerService
             () => ReadValue<int>(Lm, LmImmersive, "UseActionCenterExperience", false, -1) == 0,
             v =>
             {
-                // 旧实现连写两处（两处的返回值都被赋给 isSuccess，后者覆盖前者），此处保持一致
+                // 连写两处注册表值（第二处的返回值覆盖第一处）
                 bool ok = v
                     ? SetInt(Lm, LmImmersive, "UseActionCenterExperience", 0)
                     : SetInt(Lm, LmImmersive, "UseActionCenterExperience", 1);
@@ -412,8 +394,8 @@ internal static class WinsOptimizerService
             v => SetInt(Lm, @"SYSTEM\CurrentControlSet\services\SecurityHealthService", "Start", v ? 4 : 2),
             new SettingSnapshotTarget("lm", @"SYSTEM\CurrentControlSet\services\SecurityHealthService", "Start")));
 
-        // 注意：旧 XAML 中本项文案为"关闭防火墙"，但实际写的是桌面图标键的 "Start" 值
-        // （旧实现的原样保留，属既有怪癖，迁移时不做"修正"，以免改变用户机器上的既有行为）
+        // 注意：本项文案为"关闭防火墙"，但实际写的是桌面图标键的 "Start" 值
+        // （既有行为，保持原样，以免改变用户机器上的现状）
         list.Add(Toggle("NewStartPanel", "关闭防火墙", string.Empty,
             () => ReadValue<int>(Cu, CuDesktopIcons, "Start", false, -1) == 4,
             v => SetInt(Cu, CuDesktopIcons, "Start", v ? 4 : 2),
@@ -450,7 +432,7 @@ internal static class WinsOptimizerService
 
         list.Add(Toggle("NoLockScreen", "关闭锁屏", string.Empty,
             () => ReadValue<int>(Lm, LmLanman, "NoLockScreen", true, 1) == 1,
-            // 旧实现无论勾选与否都执行删除（注释掉了写入分支），此处保持一致
+            // 本项无论勾选与否都执行删除（无写入分支）
             _ => DelVal(Lm, LmLanman, "NoLockScreen"),
             new SettingSnapshotTarget("lm", LmLanman, "NoLockScreen")));
 
@@ -1421,22 +1403,20 @@ internal static class WinsOptimizerService
     /// </summary>
     /// <returns>给用户看的结果描述；已清理项与失败项都列出。</returns>
     /// <remarks>
-    /// 🔴 <b>相对旧实现收窄了删除范围</b>（用户 2026-10-12 审查发现的越界），逐条说明：
+    /// 🔴 清理范围严格限定在临时/日志目录内（用户 2026-10-12 审查发现的越界），逐条说明：
     /// <list type="bullet">
-    /// <item><b>去掉 <c>%systemdrive%\*.log</c> 的 <c>/s</c> 全盘递归</b>：那会删掉全盘所有
-    ///       <c>.log</c>，包括第三方软件与驱动的诊断日志，属不可逆的数据损失。改为只清
+    /// <item><b>不碰 <c>%systemdrive%\*.log</c> 的 <c>/s</c> 全盘递归</b>：那会删掉全盘所有
+    ///       <c>.log</c>，包括第三方软件与驱动的诊断日志，属不可逆的数据损失。只清
     ///       <c>%windir%\Logs</c> 与 <c>%TEMP%</c> 下的日志；</item>
-    /// <item><b>去掉回收站 <c>%systemdrive%\recycled\*.*</c></b>：语义是"清空回收站"，
-    ///       用户误删的文件会永久丢失，不该藏在"清理垃圾"里静默执行。
-    ///       此外 NTFS 上真实回收站路径是每卷的 <c>$Recycle.Bin</c>，
-    ///       旧命令在多数现代系统上其实**没命中任何东西**（既没效果又留着风险）；</item>
-    /// <item><b>去掉 <c>%windir%\prefetch\*.*</c></b>：清除预读数据会让随后几次开机与应用
+    /// <item><b>不碰回收站</b>：清空回收站会让用户误删的文件永久丢失，不该藏在"清理垃圾"里静默执行。
+    ///       此外 NTFS 上真实回收站路径是每卷的 <c>$Recycle.Bin</c>，直接清回收站路径
+    ///       在多数现代系统上其实**没命中任何东西**（既没效果又留着风险）；</item>
+    /// <item><b>不碰 <c>%windir%\prefetch\*.*</c></b>：清除预读数据会让随后几次开机与应用
     ///       启动**明显变慢**，属于"越优化越慢"的典型反例；</item>
-    /// <item><b>去掉 <c>%userprofile%\recent\*.*</c></b>：清掉最近使用记录会破坏跳转列表与快速访问。</item>
+    /// <item><b>不碰 <c>%userprofile%\recent\*.*</c></b>：清掉最近使用记录会破坏跳转列表与快速访问。</item>
     /// </list>
     /// <para>
-    /// 🔴 <b>执行方式也改了</b>：旧实现把 10 条命令用 <c>&amp;&amp;</c> 串成一条并**不读输出**
-    /// —— 任一步失败（非 0 退出码）后续全部不执行且完全静默。现在逐条执行并汇总结果。
+    /// 🔴 逐条执行并汇总结果：任一步失败（非 0 退出码）不会被静默忽略，而是如实报告。
     /// </para>
     /// </remarks>
     public static CleanJunkResult CleanSystemJunk()
@@ -1480,8 +1460,8 @@ internal static class WinsOptimizerService
             summary += $"；{failed.Count} 项跳过（多半是被占用或无权限）：{string.Join("、", failed)}";
         }
 
-        // 🔴 只要**有任何一项失败**就不能报"完全成功"：旧实现固定 success=true，
-        //    即使所有步骤都因权限/占用失败，界面照样弹绿色成功提示 —— 假成功。
+        // 🔴 只要**有任何一项失败**就不能报"完全成功"：
+        //    否则即使所有步骤都因权限/占用失败，界面照样弹绿色成功提示 —— 假成功。
         return new CleanJunkResult(failed.Count == 0, summary);
     }
 
@@ -1505,7 +1485,7 @@ internal static class WinsOptimizerService
         return RunProcess("net.exe", $"share {shareName} /delete");
     }
 
-    /// <summary>读取计算机名（来自注册表，与旧实现同源）。</summary>
+    /// <summary>读取计算机名（来自注册表）。</summary>
     public static string GetComputerName()
         => Lm.GetValue<string>(@"SYSTEM\CurrentControlSet\Control\ComputerName\ComputerName", "ComputerName") ?? string.Empty;
 
@@ -1615,7 +1595,7 @@ internal static class WinsOptimizerService
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "EnumDisplayDevicesW")]
     private static extern bool EnumDisplayDevices(string? lpDevice, uint iDevNum, ref DisplayDevice lpDisplayDevice, uint dwFlags);
 
-    /// <summary>系统信息 DTO（与旧 <c>ComputerInfo</c> 字段一一对应）。</summary>
+    /// <summary>系统信息 DTO。</summary>
     public sealed class SystemInfoDto
     {
         /// <summary>处理器信息</summary>
@@ -1752,7 +1732,7 @@ internal static class WinsOptimizerService
             release = Lm.GetValue<string>(versionKey, "ReleaseId") ?? string.Empty;
         }
 
-        // 注册表 ProductName 在 Win11 上仍写作 "Windows 10"，按构建号修正（旧实现的 WMI Caption 直接给出 11）
+        // 注册表 ProductName 在 Win11 上仍写作 "Windows 10"，故按构建号修正系统名
         if (int.TryParse(build, out int buildNumber) && buildNumber >= 22000)
         {
             product = product.Replace("Windows 10", "Windows 11");
@@ -1838,7 +1818,7 @@ internal static class WinsOptimizerService
     // 网络适配器（枚举与原实现同源；配置改用 netsh）
     // ---------------------------------------------------------------------
 
-    /// <summary>一条网络适配器信息（与旧 <c>NetworkAdapterInfo</c> 字段一致）。</summary>
+    /// <summary>一条网络适配器信息。</summary>
     public sealed class AdapterDto
     {
         /// <summary>适配器名（netsh 用）</summary>
@@ -1957,13 +1937,13 @@ internal static class WinsOptimizerService
         return active;
     }
 
-    /// <summary>校验 IPv4 地址（旧 VM 的正则原样搬运）。</summary>
+    /// <summary>校验 IPv4 地址。</summary>
     public static bool IsValidIpv4(string value)
         => Regex.IsMatch(
             value ?? string.Empty,
             @"^(25[0-5]|2[0-4][0-9]|[0-1]{1}[0-9]{2}|[1-9]{1}[0-9]{1}|[1-9])\.(25[0-5]|2[0-4][0-9]|[0-1]{1}[0-9]{2}|[1-9]{1}[0-9]{1}|[1-9]|0)\.(25[0-5]|2[0-4][0-9]|[0-1]{1}[0-9]{2}|[1-9]{1}[0-9]{1}|[1-9]|0)\.(25[0-5]|2[0-4][0-9]|[0-1]{1}[0-9]{2}|[1-9]{1}[0-9]{1}|[0-9])$");
 
-    /// <summary>校验子网掩码（旧 VM 的正则原样搬运）。</summary>
+    /// <summary>校验子网掩码。</summary>
     public static bool IsValidSubnetMask(string value)
         => Regex.IsMatch(value ?? string.Empty, @"^((128|192)|2(24|4[08]|5[245]))(\.(0|(128|192)|2((24)|(4[08])|(5[245])))){3}$");
 
@@ -2037,10 +2017,10 @@ internal static class WinsOptimizerService
     /// <summary>绝大多数系统命令都在毫秒级；给 60 秒足以覆盖"首次枚举/网络查询"等慢路径。</summary>
     private const int ProcessTimeoutMs = 60_000;
 
-    /// <summary>执行 cmd 命令并返回输出（等价旧 <c>WinToolHelper.ExecuteCommand</c>，但不提权）。</summary>
+    /// <summary>执行 cmd 命令并返回输出（不提权）。</summary>
     private static string RunCommand(string command) => RunProcess("cmd.exe", $"/c {command}");
 
-    /// <summary>启动进程并读取标准输出/错误（等价旧 <c>ProcessHelper.StartExE</c>）。</summary>
+    /// <summary>启动进程并读取标准输出/错误。</summary>
     private static string RunProcess(string fileName, string arguments)
         => RunProcessWithExitCode(fileName, arguments).Output;
 
