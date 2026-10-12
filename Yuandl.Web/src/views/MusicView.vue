@@ -60,21 +60,19 @@
           </el-table-column>
           <el-table-column prop="author" label="歌手" min-width="120" show-overflow-tooltip />
           <el-table-column prop="formatSongTime" label="时长" width="80" align="center" />
-          <el-table-column label="操作" width="235" align="center">
+          <el-table-column label="操作" width="110" align="center" fixed="right">
             <template #default="{ row }">
-              <el-tooltip content="播放/停止"><el-button link :type="isCurrent(row.id) && state.playing ? 'primary' : 'default'" @click="hostApi.music.playOrStop(row.id)"><el-icon><VideoPlay /></el-icon></el-button></el-tooltip>
-              <el-tooltip content="加入待播列表"><el-button link @click="hostApi.music.enqueue(row.id)"><el-icon><Plus /></el-icon></el-button></el-tooltip>
-              <el-tooltip content="喜欢"><el-button link :type="row.isLike ? 'danger' : 'default'" @click="onToggleLike(row)"><el-icon><Star /></el-icon></el-button></el-tooltip>
-              <el-tooltip :content="row.lyric ? '查看/编辑歌词' : '添加歌词'"><el-button link :type="row.lyric ? 'success' : 'default'" @click="onEditLyric(row)"><el-icon><Document /></el-icon></el-button></el-tooltip>
-              <el-tooltip content="打开所在文件夹" :disabled="!row.localSongUrl"><el-button link :disabled="!row.localSongUrl" @click="onOpenFolder(row)"><el-icon><Folder /></el-icon></el-button></el-tooltip>
-              <!-- 🔴 tooltip 必须包在 popconfirm 外层：反过来 popconfirm 挂事件到 tooltip 上不转发 → 点击无反应 -->
-              <el-tooltip content="删除">
-                <el-popconfirm title="确定从歌库删除这首歌曲？" @confirm="hostApi.music.deleteSong(row.id)">
-                  <template #reference>
-                    <el-button link type="danger"><el-icon><Delete /></el-icon></el-button>
-                  </template>
-                </el-popconfirm>
-              </el-tooltip>
+              <RowActionMenu
+                :items="[
+                  { command: 'play', label: isCurrent(row.id) && state.playing ? '停止' : '播放', icon: isCurrent(row.id) && state.playing ? VideoPause : VideoPlay },
+                  { command: 'enqueue', label: '加入待播', icon: Plus },
+                  { command: 'like', label: row.isLike ? '取消喜欢' : '喜欢', icon: Star, danger: row.isLike },
+                  { command: 'lyric', label: row.lyric ? '编辑歌词' : '添加歌词', icon: Document },
+                  { command: 'folder', label: '打开所在文件夹', icon: Folder, disabled: !row.localSongUrl },
+                  { command: 'delete', label: '删除', icon: Delete, danger: true, divided: true },
+                ]"
+                @command="(c: string) => onRowCommand(c, row)"
+              />
             </template>
           </el-table-column>
         </el-table>
@@ -202,7 +200,7 @@
  * （页面卸载且播放中且小窗未被显式收起时宿主才自动弹出，保证离开页面后仍可控）。
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   ArrowLeft,
   ArrowRight,
@@ -230,6 +228,7 @@ import {
 import { hostApi } from '@/api/host'
 import { onHostEvent } from '@/api/bridge'
 import { HostMessageNames, type MusicSongPayload, type MusicStatePayload } from '@/api/messages'
+import RowActionMenu from '@/components/RowActionMenu.vue'
 
 /** 左侧菜单（对齐旧 MusicMenuInfo：全部歌曲 / 我喜欢 / 本地音乐 / 下载列表） */
 interface MusicMenu {
@@ -352,6 +351,40 @@ function onRowDblClick(row: MusicSongPayload) {
 async function onToggleLike(row: MusicSongPayload) {
   const { isLike } = await hostApi.music.toggleLike(row.id)
   row.isLike = isLike
+}
+
+/** 操作列下拉：6 个图标按钮收进「操作」菜单（删除走编程式确认） */
+async function onRowCommand(command: string, row: MusicSongPayload) {
+  switch (command) {
+    case 'play':
+      void hostApi.music.playOrStop(row.id)
+      break
+    case 'enqueue':
+      void hostApi.music.enqueue(row.id)
+      break
+    case 'like':
+      await onToggleLike(row)
+      break
+    case 'lyric':
+      onEditLyric(row)
+      break
+    case 'folder':
+      await onOpenFolder(row)
+      break
+    case 'delete': {
+      try {
+        await ElMessageBox.confirm('确定从歌库删除这首歌曲？', '删除', {
+          confirmButtonText: '删除',
+          cancelButtonText: '取消',
+          type: 'warning',
+        })
+      } catch {
+        return
+      }
+      void hostApi.music.deleteSong(row.id)
+      break
+    }
+  }
 }
 
 async function onPlayAll() {

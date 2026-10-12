@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Delete, Edit, Position } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
 import type { RdpConnectionDto, RdpConnectionGroupDto } from '@/types/host'
+import RowActionMenu from '@/components/RowActionMenu.vue'
 
 /**
  * 远程桌面连接
@@ -263,6 +265,21 @@ async function connect(row: RdpConnectionDto): Promise<void> {
     ElMessage.success(`正在连接到 ${host}…`)
   } catch (cause: unknown) {
     ElMessage.error(`连接失败：${cause instanceof Error ? cause.message : String(cause)}`)
+  }
+}
+
+/** 操作列下拉：连接 / 编辑 / 删除 */
+function onRowCommand(command: string, row: RdpConnectionDto): void {
+  switch (command) {
+    case 'connect':
+      void connect(row)
+      break
+    case 'edit':
+      openEdit(row)
+      break
+    case 'delete':
+      void deleteConnection(row)
+      break
   }
 }
 
@@ -531,11 +548,16 @@ onMounted(() => {
         <el-table-column label="域" prop="domain" width="110" show-overflow-tooltip />
         <el-table-column label="用户名" prop="userName" width="130" show-overflow-tooltip />
         <el-table-column label="备注" prop="remark" show-overflow-tooltip />
-        <el-table-column label="操作" width="180" fixed="right">
+        <el-table-column label="操作" width="110" fixed="right">
           <template #default="{ row }">
-            <el-button size="small" type="primary" @click="connect(row)">连接</el-button>
-            <el-button size="small" @click="openEdit(row)">编辑</el-button>
-            <el-button size="small" type="danger" @click="deleteConnection(row)">删除</el-button>
+            <RowActionMenu
+              :items="[
+                { command: 'connect', label: '连接', icon: Position },
+                { command: 'edit', label: '编辑', icon: Edit },
+                { command: 'delete', label: '删除', icon: Delete, danger: true, divided: true },
+              ]"
+              @command="(c: string) => onRowCommand(c, row)"
+            />
           </template>
         </el-table-column>
       </el-table>

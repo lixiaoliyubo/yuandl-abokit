@@ -115,10 +115,12 @@ async function openLocation(app: InstalledApp): Promise<void> {
       <el-table-column label="安装位置" prop="installLocation" show-overflow-tooltip />
       <el-table-column label="安装日期" prop="installDate" width="110" />
       <el-table-column label="大小" prop="size" width="90" />
-      <el-table-column label="操作" width="180" fixed="right">
+      <el-table-column label="操作" width="160" fixed="right">
         <template #default="{ row }">
-          <el-button size="small" type="danger" @click="onUninstall(row)">卸载</el-button>
-          <el-button size="small" @click="openLocation(row)">打开位置</el-button>
+          <el-button-group>
+            <el-button size="small" type="danger" @click="onUninstall(row)">卸载</el-button>
+            <el-button size="small" @click="openLocation(row)">打开位置</el-button>
+          </el-button-group>
         </template>
       </el-table-column>
     </el-table>

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Delete, Edit, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { HostCallError, hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent } from '@/api/bridge'
 import { HostMessageNames, type PortProxyLogPayload } from '@/api/messages'
 import type { PortProxyRuleDto, PortProxyValidateCode } from '@/types/host'
+import RowActionMenu from '@/components/RowActionMenu.vue'
 
 /**
  * 端口转发
@@ -142,10 +144,6 @@ function toggleText(row: PortProxyRuleDto): string {
   return row.running ? '停止' : '启动'
 }
 
-function toggleType(row: PortProxyRuleDto): 'success' | 'info' {
-  return row.running ? 'success' : 'info'
-}
-
 // ---------------------------------------------------------------------------
 // 增删改
 // ---------------------------------------------------------------------------
@@ -276,6 +274,21 @@ async function toggle(row: PortProxyRuleDto): Promise<void> {
     state.togglingId = null
   }
 }
+
+/** 操作列下拉：把 3 个按钮（启停/编辑/删除）收进一个「操作」菜单 */
+function onRowCommand(command: string, row: PortProxyRuleDto): void {
+  switch (command) {
+    case 'toggle':
+      void toggle(row)
+      break
+    case 'edit':
+      openEdit(row)
+      break
+    case 'delete':
+      void removeRule(row)
+      break
+  }
+}
 </script>
 
 <template>
@@ -305,18 +318,16 @@ async function toggle(row: PortProxyRuleDto): Promise<void> {
           <span :class="['status-text', statusClass(row)]">{{ statusText(row) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="200">
+      <el-table-column label="操作" width="110" fixed="right">
         <template #default="{ row }">
-          <el-button
-            size="small"
-            :type="toggleType(row)"
-            :disabled="!row.isEnabled"
-            @click="toggle(row)"
-          >
-            {{ toggleText(row) }}
-          </el-button>
-          <el-button size="small" type="primary" @click="openEdit(row)">编辑</el-button>
-          <el-button size="small" type="danger" @click="removeRule(row)">删除</el-button>
+          <RowActionMenu
+            :items="[
+              { command: 'toggle', label: toggleText(row), icon: row.running ? VideoPause : VideoPlay, disabled: !row.isEnabled },
+              { command: 'edit', label: '编辑', icon: Edit },
+              { command: 'delete', label: '删除', icon: Delete, danger: true, divided: true },
+            ]"
+            @command="(c: string) => onRowCommand(c, row)"
+          />
         </template>
       </el-table-column>
     </el-table>

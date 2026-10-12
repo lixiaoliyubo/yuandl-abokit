@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Delete, Edit, FolderOpened, InfoFilled, Position, SetUp } from '@element-plus/icons-vue'
+import RowActionMenu from '@/components/RowActionMenu.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { FileDetails, StartupItem } from '@/types/host'
 
@@ -212,6 +214,9 @@ async function onShowDetails(item: StartupItem): Promise<void> {
 /** 「更多」下拉的分发（与 PortManagerView 同款写法）。 */
 async function onMore(command: string, row: StartupItem): Promise<void> {
   switch (command) {
+    case 'edit':
+      openEdit(row)
+      break
     case 'registry':
       await onOpenRegistry(row)
       break
@@ -273,23 +278,19 @@ function detailRows(d: FileDetails): Array<[string, string]> {
           <el-switch v-model="row.enabled" @change="onToggle(row)" />
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="180">
+      <el-table-column label="操作" width="110" fixed="right">
         <template #default="{ row }">
-          <el-button size="small" @click="openEdit(row)">编辑</el-button>
-          <el-dropdown trigger="click" @command="(command: string) => onMore(command, row)">
-            <el-button size="small">
-              更多<el-icon class="el-icon--right"><ArrowDown /></el-icon>
-            </el-button>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item command="registry">打开所在注册表</el-dropdown-item>
-                <el-dropdown-item command="location">打开所在文件位置</el-dropdown-item>
-                <el-dropdown-item command="properties">打开文件属性</el-dropdown-item>
-                <el-dropdown-item command="details">文件详细信息</el-dropdown-item>
-                <el-dropdown-item command="delete" divided>删除</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
+          <RowActionMenu
+            :items="[
+              { command: 'edit', label: '编辑', icon: Edit },
+              { command: 'registry', label: '打开所在注册表', icon: SetUp },
+              { command: 'location', label: '打开所在文件位置', icon: Position },
+              { command: 'properties', label: '打开文件属性', icon: FolderOpened },
+              { command: 'details', label: '文件详细信息', icon: InfoFilled },
+              { command: 'delete', label: '删除', icon: Delete, danger: true, divided: true },
+            ]"
+            @command="(c: string) => onMore(c, row)"
+          />
         </template>
       </el-table-column>
     </el-table>

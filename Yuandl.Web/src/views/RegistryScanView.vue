@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { TableInstance } from 'element-plus'
+import { CopyDocument, Delete, Position } from '@element-plus/icons-vue'
+import RowActionMenu from '@/components/RowActionMenu.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent } from '@/api/bridge'
 import { HostMessageNames, type RegistryScanDonePayload, type RegistryScanResultPayload } from '@/api/messages'
@@ -234,20 +236,16 @@ async function onMore(command: string, row: ScanEntry): Promise<void> {
       <el-table-column label="值名" prop="valueName" width="200" show-overflow-tooltip />
       <el-table-column label="值数据" prop="valueData" show-overflow-tooltip />
       <el-table-column label="地址" prop="address" width="320" show-overflow-tooltip />
-      <el-table-column label="操作" width="150">
+      <el-table-column label="操作" width="110" fixed="right">
         <template #default="{ row }">
-          <el-button size="small" @click="onLocate(row)">定位位置</el-button>
-          <el-dropdown trigger="click" @command="(command: string) => onMore(command, row)">
-            <el-button size="small">
-              更多<el-icon class="el-icon--right"><ArrowDown /></el-icon>
-            </el-button>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item command="copy">复制地址</el-dropdown-item>
-                <el-dropdown-item command="delete" divided>删除</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
+          <RowActionMenu
+            :items="[
+              { command: 'locate', label: '定位位置', icon: Position },
+              { command: 'copy', label: '复制地址', icon: CopyDocument },
+              { command: 'delete', label: '删除', icon: Delete, danger: true, divided: true },
+            ]"
+            @command="(c: string) => onMore(c, row)"
+          />
         </template>
       </el-table-column>
     </el-table>
