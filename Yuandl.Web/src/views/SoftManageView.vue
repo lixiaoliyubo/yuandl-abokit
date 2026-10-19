@@ -10,12 +10,9 @@ import type { InstalledApp } from '@/types/host'
 /**
  * 软件管理
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Management/SoftManagePage`（VM 319 行 + AppUninstaller 275 行
- * + PeekAppListService 567 行 + AppDataProvider 204 行）。
  * 核心是「列出已安装软件 + 卸载」→ 走桥接（`native.ListInstalledApps` / `native.UninstallApp`）。
  *
- * 旧版每行左侧有一张软件图标（`AppInfoHelper.GetIcon(DisplayIcon 或 MSI ProductIcon)`）；
- * 这里落成表格首列图标列，图标来源由宿主随列表返回（`InstalledApp.iconPath`），
+ * 表格首列是软件图标列，图标来源由宿主随列表返回（`InstalledApp.iconPath`），
  * 像素经 `native.GetFileIcons` 批量提取。
  * 仍简化：目录体积递归扫描（改用注册表 EstimatedSize）、残留扫描（IResidualScanner）。
  */
@@ -29,8 +26,8 @@ const showSystem = ref(false)
 const sortBy = ref<'name' | 'date' | 'size'>('name')
 
 /**
- * 排序方向。默认降序 —— 与列排序上线前的行为一致（旧实现是
- * `b.displayName.localeCompare(a.displayName)`，即按名称降序），不做无谓的行为变更。
+ * 排序方向。默认降序（按名称降序 `b.displayName.localeCompare(a.displayName)`），
+ * 不做无谓的行为变更。
  */
 const sortOrder = ref<'ascending' | 'descending'>('descending')
 

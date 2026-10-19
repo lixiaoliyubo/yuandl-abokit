@@ -8,11 +8,10 @@ namespace Yuandl.Entity.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 逐行搬运自旧工程 <c>E:\开发工具集\Yuandl.Entity\Models\Color_Info.cs</c>。
 /// 远程库 <c>Color_Info</c> 目前 **0 行**（用户还没收藏过颜色）。
 /// </para>
 /// <para>
-/// 类名带下划线是旧版遗留（默认表名 = 类名 = <c>Color_Info</c>），**不要重命名** ——
+/// 类名带下划线是历史遗留（默认表名 = 类名 = <c>Color_Info</c>），**不要重命名** ——
 /// 一改表名就找不到远程已有表。
 /// </para>
 /// </remarks>

@@ -2,17 +2,15 @@
 /**
  * 二维码 / 条形码
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Encoding/QRCodePage`（XAML 378 行 + cs 31 行 + VM 486 行，51 功能点）。
  *
- * 链路分工（README §6.54）：
+ * 链路分工：
  * - **宿主**：生成 / 识别 / 图片落盘 / 摄像头（ZXing + OpenCvSharp + 文件系统 + 远程库）；
  * - **前端**：模型与默认值、格式与纠错级别、颜色串规范化、两个转换器的往返、
  *   输入校验与提示文案（`utils/barcode.ts`，以 `tools/oracle-qrcode` 为基准逐条对齐）、
  *   预览图拖拽缩放（`composables/useElementDragZoom.ts`）。
  *
- * 🔴 旧版「保存 / 识别」的入库**从未成功过一次**：`ImgSource` 是 `varchar(255)`，
- * 往里塞 PNG 的 Base64 在 `STRICT_TRANS_TABLES` 下必抛 1406，又被旧全局异常处理静默吞掉。
- * 现在图落 `%LOCALAPPDATA%\Yuandl.DevTools\BarCode\`、库里只存相对路径 ——
+ * 🔴 图片落 `%LOCALAPPDATA%\Yuandl.DevTools\BarCode\`、库里只存相对路径
+ * （`ImgSource` 列是 `varchar(255)`，塞不下 PNG 的 Base64）——
  * 本页的所有 `imgSource`（模型里的）都是**内存里的 Base64**，落库用的是 `imgPath`（相对路径）。
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -48,7 +46,7 @@ import type { BarcodeInfoDto } from '@/types/host'
  *
  * 本页对宿主的依赖是硬依赖，没有纯前端兜底：出图 / 识别（`ZXing`）、图片仓库、
  * 摄像头（`OpenCvSharp`）都在 `native` 域；选图 / 另存为在 `file` 域。
- * 缺任一个时只给提示，不做降级 —— 与旧版「必须连库 + 必须有 GDI+」的强依赖一致。
+ * 缺任一个时只给提示，不做降级（强依赖）。
  */
 const nativeBridgeAvailable = isDomainAvailable('native')
 const fileBridgeAvailable = isDomainAvailable('file')
@@ -74,7 +72,7 @@ const barModel = ref<BarcodeModel>(createBarcodeModel('bar'))
 const qrModel = ref<BarcodeModel>(createBarcodeModel('qr'))
 const azModel = ref<BarcodeModel>(createBarcodeModel('az'))
 
-/** 可选格式清单（宿主给出，唯一来源是 ZXing 版本）与纠错级别（旧版顺序 M→L→H→Q） */
+/** 可选格式清单（宿主给出，唯一来源是 ZXing 版本）与纠错级别（顺序 M→L→H→Q） */
 const formats = ref<string[]>([])
 const errorLevels = ref<string[]>([])
 
@@ -137,8 +135,7 @@ function imageDataUrl(base64: string, mime = 'image/png'): string {
  * 解析某个模型的预览图。
  *
  * 优先按 `imgPath` 去本地仓库取（历史行回填的情况）；
- * 取不到（别的机器写的行）且有内容时，按参数**实时重生成**一张 —— 这是本次迁移
- * 对「旧版入库从未成功」的兜底口径（经用户确认）。
+ * 取不到（别的机器写的行）且有内容时，按参数**实时重生成**一张 —— 作为兜底口径（经用户确认）。
  */
 async function resolvePreview(model: BarcodeModel, tab: BarcodeTab): Promise<void> {
   if (model.imgPath) {
@@ -278,8 +275,8 @@ function closeContextMenu(): void {
 /**
  * 删除选中的历史行。
  *
- * 🔴 旧版**没有确认框**（右键 → 直接删），这里保持一致。
- * 额外做的一件事是顺手删掉本地图片文件（旧版没有本地文件可删）。
+ * 🔴 **没有确认框**（右键 → 直接删）。
+ * 额外顺手删掉本地图片文件。
  */
 async function deleteSelected(): Promise<void> {
   closeContextMenu()
@@ -317,14 +314,14 @@ async function encode(tab: BarcodeTab): Promise<void> {
   const model = modelOf(tab)
   const tabIndex = tab === 'bar' ? 0 : 1
 
-  // 旧版在 try 之前的四条长度校验（EAN_13 / EAN_8 / UPC_A / UPC_E）
+  // 四条长度校验（EAN_13 / EAN_8 / UPC_A / UPC_E）
   const lengthError = encodeContentError(tabIndex, model.barcodeType, model.content)
   if (lengthError) {
     ElNotification.warning({ title: BARCODE_MESSAGES.tipTitle, message: lengthError })
     return
   }
 
-  // 旧版守卫：内容为空时什么都不做（不报错、不生成）
+  // 守卫：内容为空时什么都不做（不报错、不生成）
   if (tab === 'bar' && empty(model.content)) return
   if (tab === 'qr' && empty(model.content)) return
 
@@ -375,7 +372,7 @@ async function saveImage(tab: 'bar' | 'qr'): Promise<void> {
   try {
     await hostApi.barcode.saveToFile(source, target)
 
-    // 🔴 旧版把 Base64 直接写库（必失败且静默）；现在图落本地仓库、库里只存相对路径
+    // 图落本地仓库、库里只存相对路径
     const stored = await hostApi.barcode.storeImage(source)
     model.imgPath = stored.path
 
@@ -386,7 +383,6 @@ async function saveImage(tab: 'bar' | 'qr'): Promise<void> {
 
     ElNotification.success({
       title: BARCODE_MESSAGES.tipTitle,
-      // 🔴 旧版原文 "seve successful!"（save 拼错）照搬
       message: BARCODE_MESSAGES.saveSuccess(target),
     })
     await loadRows()
@@ -411,8 +407,7 @@ async function loadDecodeImage(): Promise<void> {
     if (picked.canceled || !path) return
 
     azModel.value.picUrl = path
-    // 旧版这里是 `BitmapToBase64(new Bitmap(path))`（GDI+ 解码 → PNG）；
-    // 前端没有 GDI+，改由 `file.readBase64` 取原图字节（PNG/JPG/BMP/GIF 浏览器都能显示）
+    // 前端没有 GDI+，用 `file.readBase64` 取原图字节（PNG/JPG/BMP/GIF 浏览器都能显示）
     const file = await hostApi.file.readBase64(path)
     azModel.value.imgSource = file.base64
   } catch (cause: unknown) {
@@ -459,12 +454,11 @@ async function decode(): Promise<void> {
   try {
     const result = await hostApi.barcode.decode({ path: model.picUrl })
 
-    // 旧版在识别之前就更新了预览 —— 识别失败时预览也已经在页面上
+    // 识别之前就更新预览 —— 识别失败时预览也已经在页面上
     model.imgSource = result.base64
 
     if (!result.found) {
-      // 🔴 旧版此处访问 `result.BarcodeFormat` 抛 NRE 并被全局处理器吞掉：
-      // 用户看到的是"图出来了、结果空着、没有任何提示"。这里显式提示（已登记）
+      // 🔴 未找到时显式提示，避免"图出来了、结果空着、没有任何提示"
       ElNotification.warning({ title: BARCODE_MESSAGES.tipTitle, message: BARCODE_MESSAGES.decodeNotFound })
       return
     }
@@ -519,11 +513,10 @@ async function toggleCamera(): Promise<void> {
     return
   }
 
-  // 旧版 `CaptureDeviceIndex == -1` 的分支；下拉框没选时 index 为 -1
+  // 下拉框没选时 index 为 -1
   if (cameraIndex.value < 0) {
     ElNotification.warning({
       title: BARCODE_MESSAGES.errorTitle,
-      // 🔴 旧版原文就是「请选选择…」（多一个"选"），照搬
       message: BARCODE_MESSAGES.noCameraSelected,
     })
     return
@@ -568,11 +561,11 @@ function onCameraFrame(payload: BarcodeCameraFramePayload): void {
 /* -------------------------------------------------------------------------- */
 
 watch(activeTab, async (tab, previous) => {
-  // 旧版 TabSelectedIndex setter → InitData()；识别页签会先刷新摄像头
+  // 切到识别页签时先刷新摄像头
   if (tab === 'az' && previous !== 'az') {
     await reloadCameras()
   }
-  // 🔴 资源收尾（旧版没有做）：离开识别页签就停采集，
+  // 🔴 资源收尾：离开识别页签就停采集，
   // 不然摄像头会一直亮着、帧还在往一个看不见的预览区推
   if (previous === 'az' && tab !== 'az' && cameraRunning.value) {
     await stopCamera()
@@ -609,8 +602,8 @@ const barContent = computed({
   set: (value: string) => {
     barModel.value.content = value
     // 旧 `NumberValidationRule`：非法输入不落源（binding 不更新）。
-    // 这里改为「始终更新模型、但标红并阻断生成」—— 避免旧版
-    // 「输入 1a2 点生成，实际编码的是上一次合法内容」这种反直觉行为（已登记）
+    // 这里改为「始终更新模型、但标红并阻断生成」—— 避免
+    // 「输入 1a2 点生成，实际编码的是上一次合法内容」这种反直觉行为
     contentInvalid.value = numberValidationError(value) !== null
   },
 })

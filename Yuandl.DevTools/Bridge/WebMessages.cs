@@ -130,10 +130,9 @@ internal static class HostMessageNames
     /// payload: <c>{ a, r, g, b, x, y }</c>。
     /// </summary>
     /// <remarks>
-    /// 宿主只报"取到了哪个像素"这一事实。旧实现顺手往剪贴板写的那份
-    /// <c>System.Drawing.Color.Name</c>（**不带 <c>#</c>、不补前导零的 ARGB 十六进制小写串**，
-    /// 实测 <c>ff0000ff</c> / <c>0</c>）由前端用同样已经移植好的
-    /// <c>drawingColorName()</c> 复现后调剪贴板桥接 —— 保持一致的同时不再两处维护这份怪癖。
+    /// 宿主只报"取到了哪个像素"这一事实。不带 <c>#</c>、不补前导零的 ARGB 十六进制小写串
+    /// 形态的色名（如 <c>ff0000ff</c>）由前端 <c>drawingColorName()</c> 复现后调剪贴板桥接，
+    /// 不在两处维护这份怪癖。
     /// </remarks>
     public const string ColorPickerDone = "colorpicker.done";
 
@@ -147,8 +146,8 @@ internal static class HostMessageNames
     /// payload: <c>{ taskId, content }</c>。
     /// </summary>
     /// <remarks>
-    /// 一次流式回复会产生很多条（旧 Provider 每收到一个 SSE 帧就追加一次），
-    /// 页面据此把文本逐片拼到待回复的气泡上 —— 与旧版 <c>aiModel.Content += choice.Delta?.Content</c> 一致。
+    /// 一次流式回复会产生很多条（每收到一个 SSE 帧就追加一次），
+    /// 页面据此把文本逐片拼到待回复的气泡上（逐片追加）。
     /// 空增量不会发（追加空串是空操作）。
     /// </remarks>
     public const string ChatDelta = "chat.delta";
@@ -159,13 +158,13 @@ internal static class HostMessageNames
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 三种收尾在旧版对应三个不同分支，页面必须能区分，故这里一次给全：
+    /// 三种收尾页面必须能区分，故这里一次给全：
     /// <list type="bullet">
-    ///   <item><c>errorMessage</c> 非空 → 旧版 <c>aiModel.Content = _aiProvider.ErrorMsg</c>（**替换**已流出的正文）；</item>
-    ///   <item><c>failed</c> / <c>canceled</c> → 旧版异常分支 <c>aiModel.Role = "system"</c>；</item>
+    ///   <item><c>errorMessage</c> 非空 → 页面把错误原文**整段替换**已流出的正文；</item>
+    ///   <item><c>failed</c> / <c>canceled</c> → 页面把消息角色改成 <c>system</c>；</item>
     ///   <item>两者皆无 → 正常结束。</item>
     /// </list>
-    /// 无论哪种，页面都要**把这条 AI 消息落库**（旧版在 <c>finally</c> 里无条件 Insert）。
+    /// 无论哪种，页面都要**把这条 AI 消息落库**。
     /// </para>
     /// </remarks>
     public const string ChatDone = "chat.done";
@@ -175,9 +174,9 @@ internal static class HostMessageNames
     /// payload: <c>{ base64, width, height }</c>（<c>base64</c> 是 <b>JPEG</b>，见 <c>CameraFramePayload</c>）。
     /// </summary>
     /// <remarks>
-    /// 按旧版节奏约 5 fps（每帧间隔 200 ms）推送，页面直接把它塞进 <c>&lt;img src="data:image/jpeg;base64,…"&gt;</c>。
+    /// 按约 5 fps（每帧间隔 200 ms）推送，页面直接把它塞进 <c>&lt;img src="data:image/jpeg;base64,…"&gt;</c>。
     /// 与取色的 <see cref="ColorPickerColor"/> 同类：属于**过程**通知，页面不在前台时丢弃没有任何副作用。
-    /// ⚠️ 旧版摄像头<b>只预览不识别</b>，这条消息也只承载画面，不含识别结果。
+    /// ⚠️ 摄像头<b>只预览不识别</b>，这条消息只承载画面，不含识别结果。
     /// </remarks>
     public const string BarcodeCameraFrame = "barcode.camera.frame";
 
@@ -263,8 +262,8 @@ internal static class HostMessageNames
     /// 宿主回推：截图会话终态（ScreenCut 页，§6.61）。
     /// payload: <c>{ canceled, savedPath, base64, width, height, clipboardCopied, notice }</c> ——
     /// <c>base64</c> 是 <b>PNG</b>（无损，前端直接塞 <c>&lt;img src="data:image/png;base64,…"&gt;</c>）；
-    /// 走「保存」按钮时 <c>savedPath</c> 非空、<c>base64</c> 为空（旧 ButtonSave 不回填页面图片）；
-    /// <c>notice</c> 是旧实现给用户的提示文案（逐字，前端负责展示）。
+    /// 走「保存」按钮时 <c>savedPath</c> 非空、<c>base64</c> 为空（保存路径不回填页面图片）；
+    /// <c>notice</c> 是给用户的提示文案（前端负责展示）。
     /// </summary>
     public const string ScreenCutDone = "screencut.done";
 
@@ -298,7 +297,7 @@ internal static class HostMessageNames
     /// payload: <c>{ text }</c>（<c>text</c> 已含换行与 emoji 前缀，前端直接追加）。
     /// </summary>
     /// <remarks>
-    /// 与旧版一致：整段文本**追加**（不做时间戳前缀、不做行数截断）—— 旧版 <c>LogText += text</c>。
+    /// 日志为整段文本**追加**（不做时间戳前缀、不做行数截断）。
     /// </remarks>
     public const string FrontEnvDevLog = "frontenvdev.log";
 
@@ -307,7 +306,7 @@ internal static class HostMessageNames
     /// payload: <c>{ percent, text, currentStep }</c>。
     /// </summary>
     /// <remarks>
-    /// 新版按步骤<b>权重加权</b>算 <c>percent</c>（旧版按步骤序号，忽略权重）。
+    /// <c>percent</c> 按步骤<b>权重加权</b>计算。
     /// </remarks>
     public const string FrontEnvDevProgress = "frontenvdev.progress";
 
@@ -327,8 +326,8 @@ internal static class HostMessageNames
     /// <c>paused</c> / <c>stopping</c> / <c>stopped</c>（<c>RecorderPhase</c> 的 camelCase）。
     /// </para>
     /// <para>
-    /// 🔴 <b>与旧的差别</b>：旧版录制中界面在**原生覆盖层**上（工具条），页面本身不感知状态；
-    /// 新版覆盖层仍在宿主（选区必须原生做），但**状态同步回页面**，
+    /// 🔴 <b>状态同步契约</b>：录制中界面在**原生覆盖层**上（工具条），覆盖层在宿主
+    /// （选区必须原生做），但**状态同步回页面**，
     /// 用户即使切走页面再回来也能看到"正在录制"。
     /// </para>
     /// </remarks>
@@ -356,8 +355,8 @@ internal static class HostMessageNames
     /// 宿主回推：键鼠回放结束。payload: <c>{ ok, message }</c>。
     /// </summary>
     /// <remarks>
-    /// 🔴 **只发一次**，且**用户主动取消时不发**（取消在旧版是常态路径，
-    /// <c>OperationCanceledException</c> 被吞掉）—— 页面自己收掉"执行中"状态。
+    /// 🔴 **只发一次**，且**用户主动取消时不发**（取消按常态路径处理、
+    /// 不视为失败）—— 页面自己收掉"执行中"状态。
     /// </remarks>
     public const string MouseKeyDone = "mousekey.done";
 

@@ -15,20 +15,18 @@ import type { FrontEnvDevStepDto } from '@/types/host'
 /**
  * 前端环境部署
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Debugging/FrontEnvDevPage`（xaml 73 + cs 38 + VM 762 行）。
  *
  * 🔴 **链路分工**：建目录 / 装 pnpm / 配 npm-pnpm 源 / 写机器级环境变量与系统 Path
  * **全部在宿主**（Services/FrontEnvDev）—— 都是系统边界操作，且写环境变量需要管理员。
  * 本页只做：选根目录、勾步骤、看进度与日志。
  *
- * 🔴 **与旧版的刻意差异**（登记在 README §6.63）：
- *   · 旧版"取消"按钮状态 bug（`finally` 里把 `CanCancel` 设回 `true`，部署完成后仍可点）
- *     → 新版把「可取消」严格绑定在"正在执行"上；
- *   · 进度改为**按步骤权重加权**（旧版忽略 `ProgressWeight`，按步骤序号）；
- *   · 每步的 2 秒"表演延迟"缩短为 300ms（不再假装在干活）；
- *   · `cmd.exe` 输出改用 **GBK(936)** 读取（旧版把 `StandardOutputEncoding` 注释掉导致中文乱码）；
- *   · 路径一律 `Path.Combine`（旧版字符串拼接依赖根目录带尾反斜杠）；
- *   · 旧的 WPF `MessageBox` 权限确认改由前端 `ElMessageBox`（保持"外壳原生、内容 Vue"分工）。
+ * 🔴 **行为要点**：
+ *   · 「可取消」严格绑定在"正在执行"上；
+ *   · 进度**按步骤权重加权**；
+ *   · 每步 300ms 表演延迟；
+ *   · `cmd.exe` 输出用 **GBK(936)** 读取（避免中文乱码）；
+ *   · 路径一律 `Path.Combine`；
+ *   · 权限确认由前端 `ElMessageBox`（保持"外壳原生、内容 Vue"分工）。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
@@ -55,7 +53,7 @@ const progressText = ref('准备就绪')
 /** 当前步骤名 */
 const currentStep = ref('未开始')
 
-/** 日志（追加；不截断，与旧版一致） */
+/** 日志（追加；不截断） */
 const logLines = ref<string[]>([])
 const logBox = ref<HTMLDivElement | null>(null)
 
@@ -149,7 +147,7 @@ async function onStart(): Promise<void> {
     return
   }
 
-  // 非管理员：先落日志再弹确认（旧版是写日志 + WPF MessageBox；这里改前端弹窗）
+  // 非管理员：先落日志再弹确认
   if (!isAdmin.value) {
     appendLog('⚠️ 警告：程序当前未以管理员权限运行！')
     appendLog('部分操作（如设置系统环境变量）需要管理员权限才能成功执行。')
@@ -259,7 +257,7 @@ onMounted(async () => {
     isAdmin.value = state.isAdmin
     registry.value = state.registry
     steps.value = state.steps
-    // 默认全选（旧版所有步骤初值都是勾选态）
+    // 默认全选
     selectedStepIds.value = state.steps.map((s) => s.id)
   } catch (cause) {
     ElMessage.error(describeError(cause))
@@ -481,7 +479,7 @@ onUnmounted(() => {
 }
 
 /* 🔴 日志区保留最小高度：上面三块都是内容驱动的固定高，
-   120px 是"至少还能看到 6 行输出"的下限（旧版是按比例摊、会被压扁） */
+   120px 是"至少还能看到 6 行输出"的下限 */
 .pane-log {
   flex: 1 1 auto;
   min-height: 160px;

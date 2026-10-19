@@ -4,11 +4,11 @@ using System.Text;
 namespace Yuandl.Extensions.Helpers;
 
 /// <summary>
-/// 读取任意进程的命令行（替代旧版 WMI <c>Win32_Process.CommandLine</c>）。
+/// 读取任意进程的命令行（不依赖 WMI <c>Win32_Process.CommandLine</c>）。
 /// </summary>
 /// <remarks>
 /// <para>
-/// 新工程按既定策略<b>不引入 <c>System.Management</c> 包</b>，改为直接读目标进程 PEB 中的
+/// <b>不引入 <c>System.Management</c> 包</b>，改为直接读目标进程 PEB 中的
 /// <c>RTL_USER_PROCESS_PARAMETERS.CommandLine</c>：
 /// </para>
 /// <list type="number">
@@ -32,8 +32,7 @@ namespace Yuandl.Extensions.Helpers;
 /// 拿 32 位 PEB 再按 x86 偏移读；本工程宿主固定 64 位，32 位宿主直接放弃（防御性分支）。
 /// </para>
 /// <para>
-/// <b>失败即空串</b>：权限不足（系统进程、其它用户的进程）拿不到 <c>PROCESS_VM_READ</c> 时返回空串 ——
-/// 与旧版 WMI 查询失败时 <c>CommandLine</c> 留空的表现一致。
+/// <b>失败即空串</b>：权限不足（系统进程、其它用户的进程）拿不到 <c>PROCESS_VM_READ</c> 时返回空串。
 /// </para>
 /// </remarks>
 public static class ProcessCommandLine

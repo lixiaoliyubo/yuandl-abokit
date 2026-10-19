@@ -8,14 +8,12 @@ namespace Yuandl.Entity.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 逐行搬运自旧工程 <c>E:\Yuandl.Entity\Models\ClipboardHistoryInfo.cs</c>。
 /// 远程库现有 **140 行**；新工程早期版本曾改用浏览器 <c>localStorage</c>，
 /// 按 D2 决策已回归远程库。
 /// </para>
 /// <para>
-/// <b>旧版有一个「运行期真建表」的例外</b>：旧 <c>ClipboardManagerPageViewModel</c>
-/// 会自行 <c>InitTables</c> 本表（全工程唯一一处）—— 也因此 <c>Content</c> / <c>ImageData</c>
-/// 的 <c>IsNullable = true</c> 是真正生效过的标注。远程 DDL 与之一致（两列均可空）。
+/// <c>Content</c> / <c>ImageData</c> 的 <c>IsNullable = true</c> 是真正生效过的标注，
+/// 远程 DDL 与之一致（两列均可空）。
 /// </para>
 /// </remarks>
 [SugarTable("ClipboardHistory_Info")]

@@ -46,23 +46,23 @@ export const ERROR_LEVEL_ORDER: BarcodeErrorLevel[] = ['M', 'L', 'H', 'Q']
 export const BARCODE_TAB_LABELS = ['生成(条形码)', '生成(二维码)', '识别(条形码/二维码)'] as const
 
 /**
- * 待识别图片 / Logo 图片的文件对话框过滤器 —— 与旧实现逐字一致
+ * 待识别图片 / Logo 图片的文件对话框过滤器
  * （`PNG *.png|*.png|BMP *.bmp|*.bmp|JPG *.jpg|*.jpg|all files *.*|*.*`）。
  */
 export const BARCODE_IMAGE_FILTER =
   'PNG *.png|*.png|BMP *.bmp|*.bmp|JPG *.jpg|*.jpg|all files *.*|*.*'
 
-/** 打开图片对话框标题（旧实现是英文，照搬） */
+/** 打开图片对话框标题 */
 export const BARCODE_OPEN_TITLE = 'Select an Image'
 
 /** 另存为对话框标题 */
 export const BARCODE_SAVE_TITLE = '保存图像'
 
 /**
- * 全部用户可见文案 —— 与旧实现**逐字一致**（含旧版的笔误）。
+ * 全部用户可见文案（沿用原版拼写，含笔误）。
  *
  * 含笔误的两条务必别"顺手改对"：
- * - `noCameraSelected`：旧 XAML 原文就是「请选选择…」（多一个"选"）；
+ * - `noCameraSelected`：原文就是「请选选择…」（多一个"选"）；
  * - `saveSuccess`：`seve successful!`（`save` 拼错）。
  */
 export const BARCODE_MESSAGES = {
@@ -81,21 +81,21 @@ export const BARCODE_MESSAGES = {
   encodeFailed: (message: string): string => `生成QRCode时出现异常，异常：${message}`,
   /** 保存时没有图 */
   emptyImageSource: 'ImageSource必须是位图源.',
-  /** 保存成功（旧版拼写错误照搬） */
+  /** 保存成功（拼写错误照原样保留） */
   saveSuccess: (path: string): string => `seve successful! File saved to ${path}.`,
-  /** 右上角「保存」按钮保存失败时的兜底话术（新增：旧版这里没有失败分支） */
+  /** 右上角「保存」按钮保存失败时的兜底话术 */
   saveFailed: '保存图片失败',
   /** 删除历史前未选中 */
   needSelectRow: '请先选中一条数据.',
   /** 解析前未选图片 */
   needSelectImage: '请先选择一张图片.',
-  /** 识别未命中（新增：旧版此处 NRE 被静默吞掉，没有任何提示） */
+  /** 识别未命中 */
   decodeNotFound: '未能识别出条码内容，请换一张更清晰或对比度更高的图片。',
   /** 刷新摄像头后一台都没有 */
   noCameraFound: '选择的摄像头不存在，请刷新重新获取摄像头！',
-  /** 点开关时没选设备（🔴 旧版笔误「选选择」照搬） */
+  /** 点开关时没选设备（🔴 笔误「选选择」照原样保留） */
   noCameraSelected: '请选选择一个摄像头设备',
-  /** 摄像头打不开（旧版通知标题是「摄像头打不开」、正文是「摄像头故障」） */
+  /** 摄像头打不开 */
   cameraOpenFailedTitle: '摄像头打不开',
   cameraOpenFailed: '摄像头故障',
 } as const
@@ -154,7 +154,7 @@ export type BarcodeTab = 'bar' | 'qr' | 'az'
 /**
  * 三个页签的初始模型（`vmDefaults` 基准逐字对应）。
  *
- * 注意三者的差别是**旧版就有的**，不是笔误：
+ * 注意三者的差别是设计如此，不是笔误：
  * - `bar`：300×100、CODE_128、无纠错级别；
  * - `qr`：300×300、QR_CODE、纠错级别 **H**；
  * - `az`（识别页签的模型）：300×300，但格式仍是 **CODE_128**、无级别
@@ -231,11 +231,7 @@ export function normalizeColorString(text: string | null | undefined): string | 
 /**
  * 级别名 → 枚举（转录旧 `BarCodeModelConverter.FromString`）。
  *
- * 🔴 两处与旧实现不同，都是**修缺陷**（README §6.54 差异登记）：
- * 1. 旧实现对 `null` 直接 `level.ToUpper()` → **NullReferenceException**。
- *    这正是"识别"页入库的行 `ErrorLevel` 恒为空的原因 —— 识别路径的模型没有级别，
- *    于是转换器一碰就炸，异常又被全局处理器吞掉。这里返回 `null` 表示"没有级别"。
- * 2. 认不出的值（如 `"X"`）同样返回 `null` 而**不报错** —— 这一点与旧版一致，不是差异。
+ * 🔴 `null` 与认不出的值（如 `"X"`）都返回 `null` 表示"没有级别"，**不报错**。
  */
 export function fromLevelString(level: string | null | undefined): BarcodeErrorLevel | null {
   if (level === null || level === undefined) return null
@@ -265,9 +261,8 @@ export type BarcodeConvertResult =
 /**
  * `BarCode_Info` 行 → {@link BarcodeModel}（转录 `BarCodeModelConverter.ToBarCodeModel`）。
  *
- * 🔴 与旧实现的差异：旧版在三处会**抛异常并静默消失**（`FromString(null)` 的 NRE、
- * 颜色串非法的 `FormatException`、格式名非法的 `ArgumentException`），
- * 页面上表现为"点了历史行什么都没发生"。这里统一回 `{ ok: false, error }`，由页面提示。
+ * 🔴 解析失败（`FromString(null)`、颜色串非法、格式名非法）统一回 `{ ok: false, error }`，
+ * 由页面提示，不静默消失。
  */
 export function toBarcodeModel(row: BarcodeInfoDto): BarcodeConvertResult {
   const foreground = normalizeColorString(row.foreground)
@@ -280,9 +275,7 @@ export function toBarcodeModel(row: BarcodeInfoDto): BarcodeConvertResult {
     return { ok: false, error: `无法识别的颜色值：${row.background ?? '(空)'}` }
   }
 
-  // 旧版是 (BarcodeFormat)Enum.Parse(...)：空值抛
-  // "Must specify valid information for parsing in the string."，
-  // 未知名抛 "Requested value 'X' was not found."
+  // 空值 / 未知的格式名都视为解析失败
   const format = (row.barcodeType ?? '').trim()
   if (format.length === 0) {
     return { ok: false, error: '记录里的条码格式为空，无法回填。' }
@@ -316,8 +309,7 @@ export type BarcodeInsertPayload = Omit<BarcodeInfoDto, 'id' | keyof AuditDto>
 /**
  * {@link BarcodeModel} → 入库载荷（转录 `BarCodeModelConverter.ToBarCodeInfo`）。
  *
- * ⚠️ 与旧实体的差异：`barcodeType` 在旧实体里是字段、从不落库，故旧版这一列一直是
- * 字段初始值 `CODE_128`；本次迁移已补列，这里**如实写入**当前格式。
+ * ⚠️ `barcodeType` 已补列，这里**如实写入**当前格式。
  */
 export function toBarcodeInsertPayload(model: BarcodeModel): BarcodeInsertPayload {
   return {
@@ -329,7 +321,7 @@ export function toBarcodeInsertPayload(model: BarcodeModel): BarcodeInsertPayloa
     margin: model.margin,
     foreground: model.foreground,
     background: model.background,
-    // 旧版 `(ErrorLevel ?? H)`：识别得到的记录没有级别，落库按 H
+    // 识别得到的记录没有级别，落库按 H
     errorLevel: levelForStorage(model.errorLevel),
     logoSource: model.logoSource === '' ? null : model.logoSource,
     imgSource: model.imgPath,
@@ -369,10 +361,10 @@ export function numberValidationError(value: string | null | undefined): string 
  * @param tabIndex 页签下标（只有 0「生成(条形码)」页签才校验）。
  * @param barcodeType 当前格式名。
  * @param content 当前内容。
- * @returns 通过返回 `null`；否则返回提示文案（**含旧版 UPC_E 那条的前导空格**）。
+ * @returns 通过返回 `null`；否则返回提示文案（UPC_E 那条含前导空格）。
  *
- * ⚠️ 只校验**长度**、不校验"是不是数字" —— 与旧版一致（`输入只能为数字！` 那条规则
- * 只挂在输入框上，不在这里）。`\.Length` 在 JS 里同样是 UTF-16 码元数，故 `content.length`
+ * ⚠️ 只校验**长度**、不校验"是不是数字"（`输入只能为数字！` 那条规则
+ * 只挂在输入框上，不在这里）。`\ .Length` 在 JS 里同样是 UTF-16 码元数，故 `content.length`
  * 与 `String.Length` 等价。
  */
 export function encodeContentError(
@@ -396,7 +388,7 @@ export function encodeContentError(
  * 组装生成请求。
  *
  * 🔴 `errorLevel` 只在**二维码**页签传：条形码页签一律传空。
- * 原因是旧实现"级别非 null 才写 `ERROR_CORRECTION` Hint"，而 AZTEC 格式一旦带上该 Hint
+ * 原因是 AZTEC 格式一旦带上 `ERROR_CORRECTION` Hint
  * 就必抛 `InvalidCastException`（预言机抓到的实测行为）。
  * 条形码页签的格式下拉里含 AZTEC，`qr` 页签的格式固定是 `QR_CODE`，故按页签分流即可。
  */
@@ -437,7 +429,7 @@ function clampByte(value: number): number {
 }
 
 /**
- * 取色控件的颜色串 → `#AARRGGBB`（旧实现落库的就是这个形态）。
+ * 取色控件的颜色串 → `#AARRGGBB`（落库的形态）。
  *
  * Element Plus 的 `el-color-picker` 有两种输出：
  * - 不带 `show-alpha`：`#RRGGBB`；

@@ -7,14 +7,13 @@ import { gzipCompress, gzipDecompress, compressionPercentage } from '@/utils/gzi
 /**
  * GZip 压缩 / 解压
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Encoding/GZipEncoderDecoderPage`（XAML 95 + VM 152 行）。
  *
- * 输入即转换（与旧版一致）；压缩结果是 **GZip 字节的 Base64**。
+ * 输入即转换；压缩结果是 **GZip 字节的 Base64**。
  * 实现用浏览器原生的 `CompressionStream` / `DecompressionStream`，零依赖。
  *
- * 与旧版的两点小差异：
- *   · 空输入不再产出"空串的 gzip"（旧版首屏就会在输出框里塞一段 `H4sIAAAA…`）；
- *   · 把压缩率显示出来 —— 旧版算了但没用上（`CompressOrDecompressAsync` 返回的第二个值被丢弃）。
+ * 两点说明：
+ *   · 空输入不产出"空串的 gzip"；
+ *   · 显示压缩率。
  */
 
 const isCompressMode = ref(true)
@@ -83,7 +82,6 @@ async function openFile(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
       title: '选择文件',
-      // 与旧版 VM 里的过滤器保持一致
       filter: '所有文件 (*.*)|*.*|文本文件 (*.txt)|*.txt|JSON 文件 (*.json)|*.json',
     })
     if (picked.canceled || picked.paths.length === 0) {

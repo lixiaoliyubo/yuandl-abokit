@@ -1,13 +1,10 @@
 /**
  * 哈希生成器 —— MD5 / SHA1 / SHA256 / SHA384 / SHA512（普通 + HMAC）
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `ViewModels/Pages/Utility/HashGeneratorPageViewModel.cs`（320 行）
- * 与 `Yuandl.Extensions/Helpers/HashingHelper.cs`。
- *
  * - SHA 系列 + HMAC 用浏览器原生 `crypto.subtle`，与 .NET 输出逐字节一致；
  * - **MD5 需自研**（crypto.subtle 不支持），纯 JS 实现 RFC 1321；
- * - Base64 输出是**对 hex 字符串**做 UTF-8 → Base64（旧版行为，非对哈希字节）；
- * - 🔴 照抄旧版 bug：`SHA348`（SHA384 显示）与 `SHA512` 的赋值**颠倒**了。
+ * - Base64 输出是**对 hex 字符串**做 UTF-8 → Base64（历史行为，非对哈希字节）；
+ * - 🔴 保留历史行为：`SHA348`（SHA384 显示）与 `SHA512` 的赋值**颠倒**了。
  */
 
 export type HashAlgorithm = 'MD5' | 'SHA1' | 'SHA256' | 'SHA384' | 'SHA512'
@@ -139,15 +136,15 @@ async function computeHmacHex(algorithm: HashAlgorithm, bytes: Uint8Array, key: 
 }
 
 /* -------------------------------------------------------------------------- */
-/* 输出格式化（对齐旧版 CalculateHashAsync）                                    */
+/* 输出格式化                                                                  */
 /* -------------------------------------------------------------------------- */
 
-/** 对齐旧版：Hex → Replace("-").ToUpper/Lower；Base64 → 对 hex 字符串做 UTF-8→Base64 */
+/** Hex → 大小写转换；Base64 → 对 hex 字符串做 UTF-8→Base64 */
 function formatOutput(hexHash: string, outputType: 'Hex' | 'Base64', uppercase: boolean): string {
   if (outputType === 'Hex') {
     return uppercase ? hexHash.toUpperCase() : hexHash.toLowerCase()
   }
-  // Base64：对 hex 字符串做 UTF-8 编码再 Base64（旧版 Base64Helper.EncodeToBase64 的行为）
+  // Base64：对 hex 字符串做 UTF-8 编码再 Base64
   const bytes = toUtf8(hexHash)
   let binary = ''
   for (const b of bytes) binary += String.fromCharCode(b)
@@ -191,13 +188,13 @@ export interface HashResult {
   md5: string
   sha1: string
   sha256: string
-  /** 显示标签是 SHA384，但旧版这里存的是 SHA512 的结果（bug 照抄） */
+  /** 历史行为：该字段存的是 SHA512 的结果 */
   sha384: string
-  /** 显示标签是 SHA512，但旧版这里存的是 SHA384 的结果（bug 照抄） */
+  /** 历史行为：该字段存的是 SHA384 的结果 */
   sha512: string
 }
 
-/** 计算所有算法的哈希（对齐旧版 TreatComputationQueueAsync，含 SHA384/SHA512 颠倒 bug） */
+/** 计算所有算法的哈希（含 SHA384/SHA512 颠倒的历史行为） */
 export async function computeAllHashes(
   text: string,
   secretKey: string,
@@ -223,7 +220,7 @@ export async function computeAllHashes(
     md5: f(md5),
     sha1: f(sha1),
     sha256: f(sha256),
-    // 旧版 bug：SHA348 = sha512CalculationTask、SHA512 = sha348CalculationTask
+    // 历史行为：SHA384 字段取 SHA512 结果、SHA512 字段取 SHA384 结果
     sha384: f(sha512),
     sha512: f(sha384),
   }

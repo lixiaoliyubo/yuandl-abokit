@@ -6,9 +6,7 @@ import { MIME_TYPES } from '@/utils/mimeType'
 /**
  * MIME 类型查询
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Utility/MimeTypePage`（XAML + VM 181 行）
- * 与 `Yuandl.Common/Helper/MimeTypeHelper.cs`（623 条 MIME 字典）。
- * 搜索只匹配扩展名与 MIME 类型（不含描述，对齐旧版 `UpdateFilteredList`）。
+ * 搜索只匹配扩展名与 MIME 类型（不含描述）。
  */
 
 const searchText = ref('')
@@ -39,7 +37,7 @@ function onClear(): void {
 
 <template>
   <div class="mime-type">
-    <!-- 搜索行：对照旧版「搜索 label + 长输入框 + 清除按钮」布局 -->
+    <!-- 搜索行 -->
     <div class="toolbar">
       <span class="toolbar-label">搜索</span>
       <el-input

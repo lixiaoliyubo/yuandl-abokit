@@ -1,8 +1,7 @@
 /**
  * 编解码工具（纯前端实现）
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Yuandl.Extensions/Helpers/UrlHelper.cs`、`HtmlHelper.cs`
- * 与 `Yuandl.Common/Helper/StringHelper.cs`。
+ * 编解码工具（纯前端实现）：URL / HTML / 字符串转义的纯逻辑 Helper。
  *
  * **为什么没有搬 C# 代码**：这些都是纯逻辑 Helper（只依赖 BCL 的字符串与编码 API），
  * Web 侧有等价实现 —— 搬到 C# 只会多一次桥接往返。
@@ -21,7 +20,7 @@ export type CodecMode = 'encode' | 'decode'
  *
  * ⚠️ **与 C# `Uri.EscapeDataString` 有细微差异，这里已补齐**：
  * JS 的 `encodeURIComponent` 不编码 `! ' ( ) *`，而 `EscapeDataString` 会编码它们。
- * 不补这一步的话，同一段文本在旧版与新版会产出**不同结果**（虽然都能解码），
+ * 不补这一步的话，同一段文本会产出**不同结果**（虽然都能解码），
  * 对"逐字符比对"式的验收会造成假失败。
  */
 export function encodeUrl(value: string): string {
@@ -34,8 +33,8 @@ export function encodeUrl(value: string): string {
 /**
  * URL 解码。
  *
- * 非法百分号序列会抛 `URIError` —— 由调用方捕获后展示给用户（旧实现是返回异常消息字符串，
- * 会把它和正常结果混在一起，容易误当成解码成功）。
+ * 非法百分号序列会抛 `URIError` —— 由调用方捕获后展示给用户
+ * （不能把异常消息当解码结果返回，会与正常结果混在一起）。
  */
 export function decodeUrl(value: string): string {
   return decodeURIComponent(value)
@@ -111,8 +110,8 @@ function fromCodePoint(original: string, code: number): string {
 /**
  * 把不可见控制字符转成可见的转义序列。
  *
- * ⚠️ **相对旧实现补了一处**：旧版**没有转义反斜杠本身**，
- * 于是 `\n`（换行）与字面量 `\n`（两个字符）转义后**长得一样**，无法可靠还原。
+ * ⚠️ **必须转义反斜杠本身**：否则 `\n`（换行）与字面量 `\n`（两个字符）转义后**长得一样**，
+ * 无法可靠还原。
  * 这里把 `\` 一并转义，保证 `unescape(escape(x)) === x`。
  */
 export function escapeString(value: string): string {

@@ -9,7 +9,6 @@ namespace Yuandl.Entity.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 逐行搬运自旧工程 <c>E:\Yuandl.Entity\Models\CheckedItem.cs</c>。
 /// 新工程目前只用于「文件搜索」的过滤目录（<see cref="CheckedTypeEnum.FilterDir"/>），
 /// 远程库现有 **131 行**。
 /// </para>
@@ -17,8 +16,8 @@ namespace Yuandl.Entity.Models;
 /// 🔴 <b>远程列是 <c>NOT NULL</c>，写入前不得留 null</b>（README §6.47）：
 /// 远程 DDL 为 <c>Content varchar(255) NOT NULL</c>、<c>Value varchar(500) NOT NULL</c>、
 /// <c>IsChecked tinyint(1) NOT NULL</c>、<c>FilterType int NOT NULL</c>。
-/// 旧实体把 <c>Content</c> / <c>Value</c> 标了 <c>IsNullable = true</c>（只影响 CodeFirst 建表，
-/// 而**新工程不对生产库建表**），故这里刻意改成 <c>IsNullable = false</c> 并给出非 null 默认值，
+/// 实体声明刻意为 <c>IsNullable = false</c> 并给出非 null 默认值
+/// （**新工程不对生产库建表**），
 /// 让「实体声明」与「远程实际」一致，避免运行期才炸 <c>Column 'Content' cannot be null</c>。
 /// </para>
 /// </remarks>
@@ -33,11 +32,10 @@ public class CheckedItem : DateEntityTkey<int>
     public bool IsChecked { get; set; } = true;
 
     /// <summary>
-    /// 选项关联的值（旧版声明为 <c>object</c>，远程列是 <c>varchar(500)</c>）。
+    /// 选项关联的值（远程列是 <c>varchar(500)</c>）。
     /// </summary>
     /// <remarks>
-    /// 旧实体是 <c>object</c> + <c>nvarchar(200)</c>；这里按远程实际列宽改 <c>string</c>，
-    /// 搬运时旧代码的取值都是字符串（如目录路径）。
+    /// 按远程实际列宽声明为 <c>string</c>；取值都是字符串（如目录路径）。
     /// </remarks>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 500, IsNullable = false)]
     public string Value { get; set; } = string.Empty;

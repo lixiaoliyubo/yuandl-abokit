@@ -1,8 +1,7 @@
 /**
  * 书签管理 —— 数据模型 + 树构建 + 浏览器书签导入
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `BookmarkPageViewModel` + `BookmarkInfo`/`BookmarkCategoryInfo`。
- * 持久化用 localStorage 替代 SqlSugar；导入转录旧版 `ImportBookmarksFromJson`/`ProcessBookmarkFolder`。
+ * 书签数据模型 + 树构建 + 浏览器书签导入；持久化用 localStorage。
  */
 
 export interface BookmarkCategory {
@@ -26,7 +25,7 @@ export interface CategoryNode extends BookmarkCategory {
   children: CategoryNode[]
 }
 
-/** 平铺分类 → 树（父 id=0 为根，对齐旧版 ToTreeAsync(ParentId, 0)） */
+/** 平铺分类 → 树（父 id=0 为根） */
 export function buildTree(categories: BookmarkCategory[]): CategoryNode[] {
   const map = new Map<number, CategoryNode>()
   for (const c of categories) {
@@ -45,7 +44,7 @@ export function buildTree(categories: BookmarkCategory[]): CategoryNode[] {
   return roots
 }
 
-/** 递归删除分类及其子分类（转录旧版 DeleteChildCategory） */
+/** 递归删除分类及其子分类 */
 export function deleteCategoryRecursive(categories: BookmarkCategory[], id: number): BookmarkCategory[] {
   const childIds = categories.filter((c) => c.parentId === id).map((c) => c.id)
   let result = categories.filter((c) => c.id !== id)
@@ -90,13 +89,13 @@ export interface ImportPlan {
 
 /**
  * 解析 Chrome/Edge 书签 JSON（`roots.bookmark_bar`），产出**待落库的新增行**。
- * 转录旧版 `ProcessBookmarkFolder` 的语义，只把「算 id」换成「先算引用」：
+ * 语义要点：
  *
  * - 分类按「名称全局去重」、书签按「URL 去重」；
- * - **去重命中时 categoryRef 回退 0**（旧版 `categoryId` 保持初值 0 —— 是旧实现的怪癖，照留）；
- * - `sort` 取「已有数量 + 已计划数量 + 1」（旧版是 `集合.Count + 1`，随着 push 递增）。
+ * - **去重命中时 categoryRef 回退 0**（`categoryId` 保持初值 0 的既有怪癖，照留）；
+ * - `sort` 取「已有数量 + 已计划数量 + 1」（随 push 递增）。
  *
- * 改造原因（README §6.47）：数据不再落 `localStorage`，而是落远程库，
+ * 原因：数据落远程库，
  * 自增主键由数据库分配，前端不能自己造 id。
  *
  * @param json 浏览器书签文件内容。

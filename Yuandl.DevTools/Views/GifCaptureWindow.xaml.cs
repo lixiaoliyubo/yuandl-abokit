@@ -12,23 +12,21 @@ namespace Yuandl.DevTools.Views;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 迁移自旧工程 <c>Views/GifGatherWindow.xaml.cs</c>（315 行）。旧实现把
-/// "选区 + 尺寸提示 + 录制工具条"塞在同一个窗口里（工具条是
-/// <c>Controls/GifGatherTools</c> 用户控件）；这里拆成两个窗口
-/// （本窗口 + <see cref="GifToolbarWindow"/>），原因是录制开始后本窗口要打开
+/// 录制工具条独立为 <see cref="GifToolbarWindow"/> 窗口（不在本窗口内做用户控件），
+/// 原因是录制开始后本窗口要打开
 /// **鼠标穿透**才能让用户操作桌面上的其他窗口，而穿透是窗口级属性 ——
 /// 工具条留在同一个窗口里就会一起失去点击能力。
 /// </para>
 /// <para>
 /// <b>坐标口径</b>：选区在窗口内用 DIP 维护，对外一律经
 /// <see cref="Visual.PointToScreen"/> / <see cref="Visual.PointFromScreen"/>
-/// 换算成**物理像素**。旧实现走的是
-/// <c>(this.Left + r.X) * dpiScale.DpiScaleX + 2</c> 这类手算，在多显示器
+/// 换算成**物理像素**。
+/// 若用 <c>(this.Left + r.X) * dpiScale.DpiScaleX</c> 这类手算，在多显示器
 /// DPI 不一致时必然算错（一个窗口只有一个 DPI 缩放）；<c>PointToScreen</c>
 /// 由 WPF 按每台显示器各自的 DPI 完成换算，直接把这个坑绕开了。
 /// </para>
 /// <para>
-/// 🔴 <b>旧实现里的 <c>+2 / -4</c> 像素补偿已去掉</b>：那是为了把红框自身的
+/// 🔴 <b>选区不做 <c>+2 / -4</c> 像素补偿</b>：这类补偿是为了把红框自身的
 /// 2 像素边框从选区里抠掉（<c>StrokeThickness=2</c> 沿边线居中，内外各占 1px）。
 /// 本窗口整体被排除在屏幕捕获之外，边框根本不会进画面，补偿反而会让选区
 /// 向内缩 2px、录出"边缘一圈被裁掉"的结果。
@@ -36,7 +34,7 @@ namespace Yuandl.DevTools.Views;
 /// </remarks>
 public partial class GifCaptureWindow : Window
 {
-    /// <summary>选区最小边长（DIP）—— 旧实现 <c>Border_SizeChanged</c> 的门槛同样是 4。</summary>
+    /// <summary>选区最小边长（DIP）。</summary>
     private const double MinSelectionSize = 4;
 
     /// <summary>缩放手柄边长（DIP）。</summary>
@@ -120,8 +118,8 @@ public partial class GifCaptureWindow : Window
     /// 重建遮罩：整屏矩形 **减去** 选区矩形（<see cref="GeometryCombineMode.Exclude"/>）。
     /// </summary>
     /// <remarks>
-    /// 旧实现用 <c>VisualBrush</c> 包一个 Canvas，靠 <c>Canvas.Clip</c> 上的
-    /// <c>CombinedGeometry</c> 挖空 —— 效果一样，但多一层视觉树、且 VisualBrush
+    /// 遮罩直接用 <see cref="Path"/> 填 <c>CombinedGeometry</c> 挖空，
+    /// 不走 <c>VisualBrush</c> 包 Canvas：后者多一层视觉树、且 VisualBrush
     /// 会把内容按一个固定 DPI 栅格化，多屏缩放不一致时边缘会错位。
     /// 直接用 <see cref="Path"/> 填组合几何，少一层、也更准。
     /// </remarks>
@@ -410,8 +408,8 @@ public partial class GifCaptureWindow : Window
         Root.Cursor = Cursors.Cross;
 
         // 光标停在某个顶层窗口上 → 直接把它的矩形当选区。
-        // ⚠️ 只在"还没手工框过"时做吸附：旧实现是"任何时候都吸附、没命中就把选区清掉"，
-        // 结果手工拖出来的框只要鼠标一移开就消失（详见 README §6.55 的 W3）。
+        // ⚠️ 只在"还没手工框过"时做吸附：若任何时候都吸附、没命中就把选区清掉，
+        // 手工拖出来的框只要鼠标一移开就会消失。
         if (_snapEnabled && !_selection.Contains(p))
         {
             Point physical = PointToScreen(p);

@@ -16,19 +16,18 @@ import type { FFmpegJobDto, FFmpegJobStatus } from '@/types/host'
 /**
  * 音视频格式转换
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Converters/FFConverterPage`（xaml 84 + cs 116 + VM 278 行）。
  *
  * 🔴 **链路分工**：转码（起 ffmpeg.exe 子进程 / 解析进度流 / 写本地文件 / 进程级并行）
  * **全部在宿主**（Services/FFConverter）；本页只负责 —— 选文件夹、选格式、建表格、
  * 展示逐行进度与日志。
  *
- * 🔴 **与旧版的刻意差异**（登记在 README §6.62）：
- *   · 不再截断前 30 秒（旧版 `MaxVideoDuration=30s` 是旧实现最要命的缺陷）；
+ * 🔴 **刻意的行为设定**：
+ *   · 不截断前 30 秒；
  *   · 按目标格式类别分流参数（视频/音频），避免"MP3 目标却带视频轨"；
- *   · 并发度可配（旧版实际串行）；
- *   · 以 `taskId` 精确对行（旧版按文件名匹配，同名文件会串）。
+ *   · 并发度可配；
+ *   · 以 `taskId` 精确对行（避免同名文件串行）。
  *
- * 旧版文案逐字保留：「要转换的格式不能为空.」「媒体文件夹不能为空.」「输出文件夹不能为空.」
+ * 校验文案：「要转换的格式不能为空.」「媒体文件夹不能为空.」「输出文件夹不能为空.」
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
@@ -60,7 +59,7 @@ const jobs = reactive(new Map<string, FFmpegJobDto>())
 /** 表格行（数组视图，保持插入顺序） */
 const jobRows = ref<FFmpegJobDto[]>([])
 
-/** 会话日志（追加；上限 500 行，照旧版 `FFConverterPage.xaml.cs`） */
+/** 会话日志（追加；上限 500 行） */
 const logLines = ref<string[]>([])
 const LOG_MAX_LINES = 500
 
@@ -84,7 +83,7 @@ function describeError(cause: unknown): string {
 }
 
 // ----------------------------------------------------------------------------
-// 格式化辅助（旧版 `FileHelper.FormatSize` 的等价物：0.## B/KB/MB/GB）
+// 格式化辅助（0.## B/KB/MB/GB）
 // ----------------------------------------------------------------------------
 
 function formatSize(bytes: number): string {
@@ -202,7 +201,7 @@ async function onStart(): Promise<void> {
     ElMessage.error('未检测到 ffmpeg.exe，无法转换')
     return
   }
-  // 校验顺序与旧版一致：格式 → 媒体文件夹 → 输出文件夹
+  // 校验顺序：格式 → 媒体文件夹 → 输出文件夹
   if (!format.value) {
     ElMessage.error('要转换的格式不能为空.')
     return

@@ -11,13 +11,11 @@ import type { HomeShortcutDescription, NavCardDto, ShortcutKeyPress } from '@/ty
 /**
  * 概览（首页）—— 导航卡片墙
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Node/HomePage`（XAML 120 + code-behind 36 + VM 158 行）。
- *
- * **旧页只有一件东西**：`NavigationCard` 表的「启用中」行渲染成 310×130 的卡片墙，
- * 点卡片跳页、点右上角编辑图标改全局快捷键。本轮把这三件事都做到了：
+ * `NavigationCard` 表的「启用中」行渲染成 310×130 的卡片墙，
+ * 点卡片跳页、点右上角编辑图标改全局快捷键：
  * 卡片墙（本文）、卡片快捷键（设置对话框 + 宿主注册全局热键）、点击跳页。
  *
- * **分工**（README §6.60）：
+ * **分工**：
  * - 宿主：读远程 TiDB、旧类名→路由、Fluent 图标名→MDL2 码位、
  *   组合键→键名/文本、全局热键注册与命中；
  * - 前端：布局与省略显示、按键捕获（只上报「按了哪些修饰键 + 主键码」）。
@@ -69,8 +67,7 @@ void loadCards()
 /**
  * 点击卡片 → 跳页。
  *
- * 旧页对未迁移的页也会 `_window.Navigate(name)`（那些页在旧工程里是存在的）；
- * 新工程里未迁移的页**没有落点**，只能明确提示，不能跳到路由表外的地址。
+ * 未迁移的页**没有落点**，只能明确提示，不能跳到路由表外的地址。
  */
 function openCard(card: NavCardDto): void {
   if (!card.migrated || !card.route) {
@@ -100,7 +97,7 @@ const showInvalid = computed(() => {
   }
 
   // 有主键、不是辅助功能键（Tab / Shift+Tab）、且组合无效 —— 才报错。
-  // 只按修饰键时旧控件只是禁用保存，不报「无效」。
+  // 只按修饰键（无主键）不算「无效」，仅禁用保存。
   return desc.hasMainKey && !desc.accessible && !desc.valid
 })
 
@@ -139,11 +136,10 @@ async function describe(input: ShortcutKeyPress | string): Promise<void> {
 /**
  * 对话框期间的按键捕获。
  *
- * 🔴 **【与旧实现的差异】** 旧控件挂在**全局低级键盘钩子**上，对话框开着时
- * 别的程序里的按键也会进来（旧版真实存在的干扰源）。新版只在本窗口获得焦点时收得到按键
- * —— 正好符合语义（设置快捷键时对话框必然持有焦点），属**收窄**。
+ * 🔴 只在本窗口获得焦点时收得到按键
+ * —— 正好符合语义（设置快捷键时对话框必然持有焦点）。
  * 代价是 **Win 组合键基本拿不到**（OS 会先吃掉 Win+D / Win+E 之类），
- * 对 `keyCode 91/92` 与 `metaKey` 做了尽力而为的兜底，已登记为已知差异。
+ * 对 `keyCode 91/92` 与 `metaKey` 做了尽力而为的兜底。
  */
 function onDialogKeyDown(event: KeyboardEvent): void {
   // 对话框打开期间吞掉浏览器自身的快捷键（Ctrl+D 书签、Ctrl+S 保存…）

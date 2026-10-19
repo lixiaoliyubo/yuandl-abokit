@@ -9,12 +9,10 @@
  *
  * 基准：`tools/oracle-colorformats` 的 `export*` 字段。
  *
- * ## 与旧实现的两处差异（**有意**，见 README §6.52）
- * 1. `ToTxt` 里 `Decimal` 的"补空格"判断旧版写的是 `key == "Decimal"`，而实际 key 是
- *    `"DECIMAL"` 或 `"colorN"` → 条件永假。这里改成大小写无关，使"按格式分组"的
- *    DECIMAL 行不再与 `colorN` 粘连（旧版结果是 `color116711169` 这种不可读的粘连）。
- * 2. 删除时若选中集合为空，旧版 `indicesToRemove.Last()` 会抛 `InvalidOperationException`。
- *    页面里右键菜单挂在色块上、选中集合必然非空，故不可达；这里返回 `-1`（不选中）而不抛。
+ * ## 两处有意差异
+ * 1. `ToTxt` 里 `Decimal` 的"补空格"判断改为大小写无关（原写法 `key == "Decimal"` 永假），
+ *    DECIMAL 行不再与 `colorN` 粘连（否则结果是 `color116711169` 这种不可读的粘连）。
+ * 2. 删除时若选中集合为空，返回 `-1`（不选中）而不抛。
  *
  * 注意 `CIEXYZXYZ(...)` 这种"格式名重复"**照留**：它是"把格式名从展示文本里剥掉"
  * 这套策略本身的缺陷（CIEXYZ 的展示前缀是 `XYZ`，与格式名 `CIEXYZ` 对不上），
@@ -33,8 +31,8 @@ export function colorKey(c: Rgb): string {
 export const SEED_COLOR_STRINGS = ['254|254|254|1', '204|254|204|1'] as const
 
 /**
- * 解析 `"A|R|G|B"`（旧 VM 的格式，🔴 首段是 **Alpha**，不是常见 RGBA 的 R）。
- * 解析失败返回 null（旧版用 `byte.Parse`，越界/非数字会抛）。
+ * 解析 `"A|R|G|B"`（🔴 首段是 **Alpha**，不是常见 RGBA 的 R）。
+ * 解析失败返回 null。
  */
 export function parseSeedColor(text: string): Rgb | null {
   const parts = text.split('|')
@@ -109,7 +107,7 @@ export type ExportDictionary = Record<string, Record<string, string>>
 function exportedValue(color: Rgb, formatKey: string): string {
   const label = formatLabel(formatKey)
   let text = getColorText(color, formatKey)
-  // 🔴 旧版只为 HEX 补 '#'（在剥前缀**之前**）
+  // 🔴 只为 HEX 补 '#'（在剥前缀**之前**）
   if (label === 'HEX') text = '#' + text
   return stripCaseInsensitive(text, label.toLowerCase())
 }
@@ -157,7 +155,7 @@ export function groupForExport(colors: Rgb[], method: GroupExportedColorsBy): Ex
 /**
  * `SerializationHelper.ToTxt(source, separator)`。
  *
- * 🔴 差异 #1：`Decimal` 补空格的特例在旧版是 `key == "Decimal"`（永假），
+ * 🔴 差异 #1：`Decimal` 补空格的特例用大小写无关比较（原写法 `key == "Decimal"` 永假），
  * 这里改成大小写无关比较 —— 于是"按格式分组"时 DECIMAL 行变成 `color1 130814`。
  */
 export function exportToTxt(source: ExportDictionary, separator = ';'): string {

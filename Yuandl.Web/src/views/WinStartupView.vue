@@ -11,7 +11,6 @@ import type { FileDetails, StartupItem } from '@/types/host'
 /**
  * Windows 启动项管理
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Management/WinStartupPage`（VM 527 行 + StartupManager 1051 行）。
  * 核心是注册表 Run 键 + StartupApproved 键读写 → 走桥接（`native.ListStartupItems` 等）。
  * 简化：只做注册表启动项，跳过启动文件夹/任务计划/启动耗时评估等高级功能
  * （启动文件夹部分见 README 登记；本条与旧「简化」说明保持一致）。
@@ -20,10 +19,8 @@ import type { FileDetails, StartupItem } from '@/types/host'
  *   浏览选程序、编辑启动项、打开所在注册表、打开所在文件位置、打开文件属性、文件详细信息。
  *   前两项对应旧 `OnBrowseFileButton` / `OnModifyStartupItem`，后四项对应旧右键菜单四连。
  *
- * 图标列/详情图标（旧 `WinStartupPage.xaml` 的 `Image Source="{Binding Icon}"`，
- * 24px 列内 + 50px 详情）：图标像素取**启动程序 exe 的图标** ——
- * 旧版是 `StartupManager` 里 `_appInfoHelper.GetIcon(item.Path)`，这里同一来源
- * （宿主随列表返回的 `path`），改走 `native.GetFileIcons` 批量通道（见 `useFileIcons`）。
+ * 图标列/详情图标（24px 列内 + 50px 详情）：图标像素取**启动程序 exe 的图标**，
+ * 来源为宿主随列表返回的 `path`，走 `native.GetFileIcons` 批量通道（见 `useFileIcons`）。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
@@ -75,7 +72,7 @@ function openAdd(): void {
 /**
  * 打开编辑对话框。
  * 预填时把注册表值数据（完整命令行）拆成「程序路径」+「启动参数」两段 ——
- * 旧实现直接整条命令行当作参数回填，保存后会拼出重复路径（见 `ModifyStartupItem` 注释）。
+ * （不能整条命令行当作参数回填，否则保存后会拼出重复路径）。
  */
 function openEdit(row: StartupItem): void {
   dialogMode.value = 'edit'
@@ -341,7 +338,7 @@ function detailRows(d: FileDetails): Array<[string, string]> {
     </el-dialog>
 
     <el-dialog v-model="detailsVisible" title="启动项详细信息" width="620px">
-      <!-- 程序图标 + 名称（旧版详情区左侧是一张 50×50 的 Icon） -->
+      <!-- 程序图标 + 名称 -->
       <div v-if="detailsItem" class="details-head">
         <FileIcon :source="detailsItem.path" :size="40" />
         <div class="details-head-text">

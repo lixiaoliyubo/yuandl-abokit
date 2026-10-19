@@ -8,7 +8,6 @@ namespace Yuandl.Entity.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 逐行搬运自旧工程 <c>E:\Yuandl.Entity\Models\RdpConnection_Info.cs</c>。
 /// 远程库现有 **4 行**（分组 1 行），是真实的用户连接配置。
 /// </para>
 /// <para>

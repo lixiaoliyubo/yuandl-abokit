@@ -5,11 +5,8 @@ import { escapeString, unescapeString, type CodecMode } from '@/utils/codec'
 /**
  * 字符串转义 / 反转义
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/String/StringEscapePage`
- * （XAML 95 行 + code-behind 19 行 + ViewModel 约 160 行）。
- *
- * 本页相对旧实现**修了一处缺陷**：旧版不转义反斜杠本身，
- * 于是换行符与字面量 `\n` 转义后长得一样、无法可靠还原 —— 现在补上了（见 `utils/codec.ts`）。
+ * 转义时包含反斜杠本身（见 `utils/codec.ts`）：
+ * 换行符与字面量 `\n` 转义后不会混淆，可可靠还原。
  */
 
 function transform(input: string, mode: CodecMode): string {

@@ -68,18 +68,14 @@ internal sealed class FFmpegJob
 /// 浏览器沙箱一件都做不到；且"多线程并发转码"必须是进程级并行。
 /// </para>
 /// <para>
-/// 🔴 <b>与旧实现的刻意差异（登记在 README）</b>：
+/// 🔴 <b>实现要点</b>：
 /// <list type="number">
-///   <item>旧版用 <c>FFmpeg.NET</c> 的 <c>ConversionOptions</c> 硬编码
-///         <c>MaxVideoDuration=30s</c>（**只转前 30 秒**，是旧版最要命的缺陷）；
-///         新实现**不再截断**，完整转码。转码参数改走等效的命令行参数
-///         （<c>-c:v libx264 -c:a aac -ar 44100</c> 等），去掉那个 30 秒上限。</item>
-///   <item>旧版对 25 种格式一律套同一组"视频参数"（连 MP3 也塞 <c>-videoSize Hd1080</c>），
-///         新实现按<b>目标格式类别</b>（视频/音频/纯音频容器）分流参数，避免音频格式被塞视频轨道。</item>
-///   <item>旧版**逐文件顺序** <c>Task.Run</c>（外层 for 循环里 await，实际串行）；
-///         新实现用<b>可配并发度</b>（默认 CPU 核数的一半，最少 1 最多 4）的工作池并行。</item>
-///   <item>旧版进度只在 <c>OnProgress</c> 里按文件名匹配行；新实现给每个任务分配
-///         <c>TaskId</c>，进度/结束消息带 Id，前端精确对行（不再有"同名文件串行"的隐患）。</item>
+///   <item>**不再截断**，完整转码。转码参数走命令行参数
+///         （<c>-c:v libx264 -c:a aac -ar 44100</c> 等）。</item>
+///   <item>按<b>目标格式类别</b>（视频/音频/纯音频容器）分流参数，避免音频格式被塞视频轨道。</item>
+///   <item>用<b>可配并发度</b>（默认 CPU 核数的一半，最少 1 最多 4）的工作池并行。</item>
+///   <item>给每个任务分配 <c>TaskId</c>，进度/结束消息带 Id，前端精确对行
+///         （避免"同名文件串行"的隐患）。</item>
 /// </list>
 /// </para>
 /// <para>
@@ -90,7 +86,7 @@ internal sealed class FFmpegJob
 /// </remarks>
 internal sealed class FFmpegConvertSession
 {
-    /// <summary>支持的目标格式（顺序与前端下拉一致，逐字复刻旧版 25 项）。</summary>
+    /// <summary>支持的目标格式（顺序与前端下拉一致，共 25 项）。</summary>
     public static readonly string[] OutFormats =
     {
         // 视频（13）
@@ -150,7 +146,7 @@ internal sealed class FFmpegConvertSession
             throw new ArgumentException($"输出文件夹不存在：{input.OutputFolder}");
         }
 
-        // 过滤：扩展名 ∈ OutFormats 且 ≠ 目标格式（转录旧版语义，转大写比对）
+        // 过滤：扩展名 ∈ OutFormats 且 ≠ 目标格式（转大写比对）
         var sources = new List<string>();
         foreach (string raw in input.Inputs ?? new List<string>())
         {
@@ -432,7 +428,7 @@ internal sealed class FFmpegConvertSession
         /// </summary>
         /// <remarks>
         /// 视频格式：<c>-c:v libx264 -preset medium -crf 23 -c:a aac -ar 44100 -movflags +faststart</c>；
-        /// 音频格式：<c>-vn -c:a &lt;对应编码器&gt; -ar 44100</c>。相比旧版"一套视频参数打天下"，
+        /// 音频格式：<c>-vn -c:a &lt;对应编码器&gt; -ar 44100</c>。
         /// 这里按目标容器分流，避免"MP3 目标却带视频轨"这类逻辑错误。
         /// </remarks>
         private string BuildArguments()

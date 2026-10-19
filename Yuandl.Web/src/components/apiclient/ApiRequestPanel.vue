@@ -209,7 +209,7 @@ function removeRow(field: RowField, index: number): void {
   emit('dirty')
 }
 
-/** 表头全选：复刻旧版行为（`ApiClientPageViewModel.cs:181-203`，按表批量置勾选态） */
+/** 表头全选：按表批量置勾选态 */
 function toggleAll(field: RowField, checked: boolean): void {
   const request = props.request
   if (!request) return
@@ -247,7 +247,7 @@ async function pickFormDataFile(index: number): Promise<void> {
   emit('dirty')
 }
 
-/** 旧版上限 3500KB（`ApiClientPageViewModel.cs:531`），此处放宽到 256MB 与宿主一致 */
+/** 上限 256MB（与宿主一致） */
 const MAX_UPLOAD_BYTES = 256 * 1024 * 1024
 
 async function applyBinaryPath(path: string): Promise<void> {
@@ -322,7 +322,7 @@ function insertVariable(name: string, target: 'url' | 'raw'): void {
   emit('dirty')
 }
 
-/** 自动推断 binary 的 Content-Type —— 转录自旧版 ApiClientPageViewModel.cs:286-374 的内联 switch */
+/** 自动推断 binary 的 Content-Type */
 const binaryContentType = computed(() => {
   const path = props.request?.binaryFile ?? ''
   if (!path) return ''

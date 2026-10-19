@@ -15,15 +15,13 @@ import DebugConsole from '@/components/DebugConsole.vue'
 /**
  * MQTT 测试
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Debugging/MqttPage`（内置 broker）
- * + `Controls/MqttClient`（客户端，独立 WPF 子窗口）。
- * 宿主侧复用已逐行搬运的 `Yuandl.Extensions/Helpers/MQTTHelper`（MQTTnet 4.3.7.1207）。
+ * 内置 broker + 客户端。宿主侧用 `Yuandl.Extensions/Helpers/MQTTHelper`（MQTTnet 4.3.7.1207）。
  *
  * 三点设计说明：
- *  1. 旧版「启动客户端」弹独立子窗口；新架构下改为同页页签，客户端页签按 **MQTTX 形态**
+ *  1. 客户端改为同页页签，按 **MQTTX 形态**
  *     组织（左侧连接/订阅，右侧消息流 + 发布区）。
- *  2. 旧版 broker 与客户端**共用同一个 ViewModel**（子窗口的 DataContext 就是页面 VM），
- *     因此 IP / 端口 / 用户名 / 密码 / 校验开关 / 主题在本页同样是**共享字段** —— 保留该语义，
+ *  2. broker 与客户端**共享同一份连接配置**：
+ *     IP / 端口 / 用户名 / 密码 / 校验开关 / 主题在本页是**共享字段** —— 保留该语义，
  *     "本机自建 broker + 自连自测"才能一次填好。
  *  3. MQTTHelper 的成败结果**只经日志回调**回来（subscribe/unsubscribe 甚至是 `async void`），
  *     故订阅、退订、重连这些动作只保证"已发出"，成败看控制台日志。
@@ -35,35 +33,35 @@ interface ConsoleLine {
   message: string
 }
 
-/** 旧版控制台保留的行数上限 */
+/** 控制台保留的行数上限 */
 const MAX_LINES = 500
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 
 const activeTab = ref<'server' | 'client'>('server')
 
-/** 共享连接配置（转录旧版 MqttPageViewModel 的字段与默认值） */
+/** 共享连接配置 */
 const config = reactive({
   ip: '127.0.0.1',
   port: '1605',
   userName: 'admin',
   password: 'admin888',
-  /** 是否校验用户名/密码（旧版默认 false） */
+  /** 是否校验用户名/密码 */
   isValidator: false,
-  /** 订阅/发布共用的主题（旧版两处都绑 TopicName） */
+  /** 订阅/发布共用的主题 */
   topic: 'TestTopic',
-  /** 发布内容（旧版默认 client sends message） */
+  /** 发布内容 */
   message: 'client sends message',
-  /** 是否保留消息（旧版默认 true） */
+  /** 是否保留消息 */
   retained: true,
 })
 
 /** Broker 面板 */
 const broker = reactive({
-  /** 是否保持会话（旧版硬编码 true） */
+  /** 是否保持会话 */
   persistentSessions: true,
   running: false,
-  /** 旧版按钮文案：开启监听 → 停止监听 → 开始监听 */
+  /** 按钮文案：开启监听 → 停止监听 → 开始监听 */
   buttonText: '开启监听',
   clients: [] as Array<{ clientId: string; endpoint: string }>,
 })
@@ -71,7 +69,7 @@ const broker = reactive({
 /** 客户端面板 */
 const client = reactive({
   running: false,
-  /** 旧版客户端窗口按钮文案恒为「启动/停止」（旧版从不改它） */
+  /** 客户端按钮文案恒为「启动/停止」 */
   buttonText: '启动/停止',
 })
 
@@ -125,7 +123,7 @@ onMounted(async () => {
       hostApi.mqtt.serverState(),
       hostApi.mqtt.clientState(),
     ])
-    // 只在确实处于开启态时改写文案，避免首屏把旧版 XAML 的「开启监听」覆写掉
+    // 只在确实处于开启态时改写文案，避免首屏把「开启监听」覆写掉
     if (serverState.running) {
       broker.running = true
       broker.buttonText = serverState.text
@@ -142,13 +140,13 @@ onBeforeUnmount(() => {
   }
   unsubscribers = []
 
-  // 旧版 Page_UnLoaded：关闭所有客户端窗口（其 Closing 里会 DisconnectAsync_Client）
+  // 卸载时：重置 broker 并断开所有客户端
   if (nativeBridgeAvailable) {
     void hostApi.mqtt.reset().catch(() => undefined)
   }
 })
 
-/** 旧版 `Notification.Error("友情提示", …)` 的等价提示 */
+/** 错误提示 */
 function notify(message: string): void {
   ElMessage.error(`友情提示：${message}`)
 }
@@ -183,7 +181,7 @@ async function onToggleBroker(): Promise<void> {
     broker.running = result.running
     broker.buttonText = result.text
   } catch (cause: unknown) {
-    // 旧版失败后按钮仍停在「停止监听」（先置位再 await），新版改为回退到「开始监听」
+    // 失败时回退到「开始监听」
     broker.running = false
     broker.buttonText = '开始监听'
     ElMessage.error(`开启监听失败：${cause instanceof Error ? cause.message : String(cause)}`)
@@ -281,7 +279,7 @@ async function onPublish(): Promise<void> {
     return
   }
   if (!config.message) {
-    // 旧版此处只写一行红色日志
+    // 此处只写一行红色日志
     appendLine(clientLines, 'error', '发送信息不可为空！')
     return
   }

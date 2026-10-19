@@ -13,7 +13,7 @@ namespace Yuandl.DevTools.Services.Music;
 /// 同步歌词（桌面歌词可用），而内嵌 USLT/LYRICS 常是不带时间戳的纯文本。
 /// </para>
 /// <para>
-/// 🔴 <b>分层窗口经验迁移</b>：所有方法**安静失败**（返回 <see langword="null"/>）——
+/// 🔴 <b>失败约定</b>：所有方法**安静失败**（返回 <see langword="null"/>）——
 /// 歌词是增强，任何来源读不到都不能打断导入/播放主流程。
 /// </para>
 /// </remarks>

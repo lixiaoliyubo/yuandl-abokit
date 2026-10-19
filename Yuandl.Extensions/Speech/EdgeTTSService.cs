@@ -17,14 +17,12 @@ namespace Yuandl.Extensions.Speech;
 /// https://speech.platform.bing.com/consumer/speech/synthesize/readaloud/voices/list?trustedclienttoken=6A5AA1D4EAFF4E9FB37E23D68491D6F4
 /// </summary>
 /// <remarks>
-/// 🔴 <b>与旧实现的必要偏离（已登记 README §6.57 / tools/probe-tts-ws*.mjs）</b>：
-/// 旧实现以「不带任何 User-Agent 的最小握手」直连，2024 年可用；微软现已<b>按 User-Agent
-/// 里的 Chromium 大版本校验来源</b>。同一 GEC、同一主机、同一时刻的受控对照实测：
+/// 🔴 <b>握手身份（已登记 README §6.57 / tools/probe-tts-ws*.mjs）</b>：
+/// 微软按 <c>User-Agent</c> 里的 Chromium 大版本校验来源。同一 GEC、同一主机、同一时刻的受控对照实测：
 /// 大版本 130 → <c>403 Forbidden</c>，143 → <c>101 Switching Protocols</c>
 /// （<c>Accept-Encoding</c>、<c>Sec-MS-GEC-Version</c> 经 2×2 因子隔离证明<b>均无影响</b>）。
 /// 故必须补发与 Edge 一致的握手头。<br/>
-/// 另一处偏离：旧实现在合成失败时<b>静默返回</b>（异常只进日志），前端表现为「点播放没声音就停了」；
-/// 现改为抛出显式异常，由上层转成可见提示。
+/// 合成失败时<b>抛出显式异常</b>，由上层转成可见提示。
 /// </remarks>
 public class EdgeTTSService : IEdgeTTSService
 {
@@ -67,7 +65,7 @@ public class EdgeTTSService : IEdgeTTSService
     /// <summary>
     /// 最近一次合成实际拿到的音频字节数（0 表示一个音频帧都没收到）。
     /// </summary>
-    /// <remarks>补入：旧实现没有可查询的成败信号，上层无从判断「没声音」是取消了还是失败了。</remarks>
+    /// <remarks>补入：提供可查询的成败信号，上层可判断「没声音」是取消了还是失败了。</remarks>
     public int LastAudioLength => binarys.Count;
 
     /// <summary>最近一次失败原因的「人话」描述；<see langword="null"/> 表示最近一次调用未发生失败。</summary>
@@ -105,7 +103,7 @@ public class EdgeTTSService : IEdgeTTSService
             // 创建 WebSocket 客户端实例
             _webSocket = new ClientWebSocket();
 
-            // 🔴 补发握手身份：缺 User-Agent 会被服务端按来源校验直接 403（旧实现的失效根因）
+            // 🔴 补发握手身份：缺 User-Agent 会被服务端按来源校验直接 403
             ApplyHandshakeHeaders(_webSocket);
 
             // 生成服务器连接地址
@@ -134,12 +132,11 @@ public class EdgeTTSService : IEdgeTTSService
             _webSocket?.Dispose();
         }
 
-        // 🔴 主动取消不是错误：保持 OperationCanceledException 语义（旧实现此处会静默返回，
-        //    导致「停止」与「失败」在上层无法区分）
+        // 🔴 主动取消不是错误：保持 OperationCanceledException 语义，
+        //    让「停止」与「失败」在上层可区分
         cancellationToken.ThrowIfCancellationRequested();
 
-        // 🔴 旧实现此处直接往下走：binary 为空则既不播放也不报错，前端只看到「播放中」瞬间复位。
-        //    现改成显式失败，把「没拿到音频」这个事实交给上层转成可见提示。
+        // 🔴 binary 为空属于显式失败：把「没拿到音频」这个事实交给上层转成可见提示。
         if (binary.Count == 0)
         {
             throw new SpeechSynthesisUnavailableException(

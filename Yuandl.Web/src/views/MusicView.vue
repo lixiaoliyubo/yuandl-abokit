@@ -327,7 +327,7 @@
 
 <script setup lang="ts">
 /**
- * 音乐播放器 —— 迁移自旧工程 Views/Pages/Mediaing/MusicPage + MusicWindow（§6.56）。
+ * 音乐播放器。
  *
  * 分工：播放引擎 / 队列 / 播放模式 / 持久化全在宿主（MusicPlayerSession），
  * 本页只是它的第四个"视图"（前三个：页面自身 + 小窗口 + 桌面歌词窗）。

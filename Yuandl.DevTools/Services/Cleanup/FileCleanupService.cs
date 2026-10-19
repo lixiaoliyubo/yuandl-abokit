@@ -10,7 +10,6 @@ namespace Yuandl.DevTools.Services.Cleanup;
 /// <summary>
 /// 清理服务抽象（扫描 + 清理 + 初始化命令）。
 /// </summary>
-/// <remarks>迁移自旧 <c>Yuandl.Extensions/Services/ICleanupService.cs</c>。</remarks>
 public interface ICleanupService
 {
     /// <summary>扫描清理项，返回有结果的类别。</summary>
@@ -34,18 +33,11 @@ public interface ICleanupService
 /// </summary>
 /// <remarks>
 /// <para>
-/// 迁移自旧工程 <c>Yuandl.Extensions/Services/FileCleanupService.cs</c>（1061 行），**逐段搬运**。
 /// 采用"先扫描、后删除"模式：初始化仅登记清理类别（不做文件系统查找），
 /// 扫描时才展开规则、枚举文件/文件夹并填充明细；清理阶段只删除勾选项。
 /// </para>
 /// <para>
-/// <b>差异（已登记）</b>：
-/// <list type="bullet">
-/// <item>去掉了 <c>ILogger</c> 依赖（新架构不引日志框架），日志改走 <see cref="Debug.WriteLine(string)"/>；</item>
-/// <item>去掉了从不写入的 <c>CleanupCommand.Files</c> 集合及其 <c>Clear()</c> 调用；</item>
-/// <item><c>FileHelper.Xxx</c> → <see cref="CleanupFileHelper"/>（同名同语义）。</item>
-/// </list>
-/// 扫描规则、判定条件、删除策略、进度消息文案均保持原样。
+/// 日志走 <see cref="Debug.WriteLine(string)"/>。
 /// </para>
 /// </remarks>
 public sealed class FileCleanupService : ICleanupService

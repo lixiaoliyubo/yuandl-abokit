@@ -5,7 +5,7 @@ using Yuandl.DevTools.Interop;
 namespace Yuandl.DevTools.Services.Network;
 
 /// <summary>
-/// 读取任意进程的命令行（替代旧版 WMI <c>Win32_Process.CommandLine</c>）。
+/// 读取任意进程的命令行（直接读 PEB，不依赖 WMI）。
 /// </summary>
 /// <remarks>
 /// <para>
@@ -34,8 +34,7 @@ namespace Yuandl.DevTools.Services.Network;
 /// </para>
 /// <para>
 /// <b>失败即空串</b>：权限不足（系统进程、其它用户的进程）拿不到
-/// <c>PROCESS_VM_READ</c>，此时返回空串 —— 与旧版 WMI 查询失败时 <c>CommandLine</c> 留空的
-/// 表现一致，页面不会因此少一行数据。
+/// <c>PROCESS_VM_READ</c>，此时返回空串，页面不会因此少一行数据。
 /// </para>
 /// </remarks>
 internal static class ProcessCommandLine

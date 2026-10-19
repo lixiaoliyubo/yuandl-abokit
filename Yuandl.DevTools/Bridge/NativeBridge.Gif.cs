@@ -24,8 +24,7 @@ namespace Yuandl.DevTools.Bridge;
 /// </para>
 /// <para>
 /// ⚠️ <b>会话是应用级的</b>（同一时刻只允许一个覆盖层），与页面生命周期解耦：
-/// 页面卸载后录制照常进行到收尾，这与旧实现"关掉页面会话就断线、覆盖层却留在屏幕上"
-/// 的状态是一致的（旧版覆盖层由 <c>Application.Current.Windows</c> 兜住）。
+/// 页面卸载后录制照常进行到收尾，覆盖层窗口独立于页面存活。
 /// </para>
 /// </remarks>
 public sealed partial class NativeBridge
@@ -232,12 +231,12 @@ public sealed partial class NativeBridge
 /// <summary><see cref="NativeBridge.GifBegin"/> 的参数（前端 JSON 反序列化目标）。</summary>
 internal sealed class GifBeginOptions
 {
-    /// <summary>是否把鼠标指针画进每一帧（旧版"录制鼠标"复选框）。</summary>
+    /// <summary>是否把鼠标指针画进每一帧。</summary>
     public bool IncludeCursor { get; set; } = true;
 
-    /// <summary>目标帧率（旧版固定 20，这里做成可调 —— 见 README §6.55 的有意增强）。</summary>
+    /// <summary>目标帧率。</summary>
     public int Fps { get; set; } = 20;
 
-    /// <summary>输出目录；空串取桌面（旧版强制桌面）。</summary>
+    /// <summary>输出目录；空串取桌面。</summary>
     public string? OutputDirectory { get; set; }
 }

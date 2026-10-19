@@ -5,7 +5,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Yuandl.DevTools.Services.RegistryWrap;
 
-/// <summary>注册表根键类型枚举（旧 <c>Yuandl.Entity/Enums/RegistryTypeEnum.cs</c> 原样搬运）。</summary>
+/// <summary>注册表根键类型枚举。</summary>
 public enum RegistryTypeEnum
 {
     /// <summary>HKEY_CURRENT_USER</summary>
@@ -25,9 +25,8 @@ public enum RegistryTypeEnum
 /// 注册表键接口，定义了对注册表键的基本操作方法。
 /// </summary>
 /// <remarks>
-/// 迁移自旧工程 <c>Yuandl.Extensions/RegistryWrap/IRegistryKey.cs</c>，**逐成员搬运**。
-/// 旧实现用它把 <c>RegistryKey</c> 抽象出来以便替换实现（测试/模拟），
-/// 迁移后行为一致 —— 清理与优化服务大量依赖它，故保留该抽象。
+/// 把 <c>RegistryKey</c> 抽象出来以便替换实现（测试/模拟）；
+/// 清理与优化服务大量依赖它，故保留该抽象。
 /// </remarks>
 [SupportedOSPlatform("windows")]
 public interface IRegistryKey : IDisposable
@@ -102,7 +101,7 @@ public interface IRegistryKey : IDisposable
 /// <summary>
 /// 注册表根键的默认实现（包装 <see cref="RegistryKey"/>）。
 /// </summary>
-/// <remarks>迁移自旧 <c>WindowsRegistryKey.cs</c>，逐方法搬运。</remarks>
+/// <remarks>包装 <see cref="RegistryKey"/> 的根键默认实现。</remarks>
 [SupportedOSPlatform("windows")]
 public sealed class WindowsRegistryKey : IRegistryKey, IDisposable
 {
@@ -465,7 +464,7 @@ public sealed class WindowsRegistryKey : IRegistryKey, IDisposable
 /// <summary>
 /// Windows 注册表访问入口（提供四个根键），支持替换根键实现以便测试。
 /// </summary>
-/// <remarks>迁移自旧 <c>WindowsRegistry.cs</c>，逐成员搬运。</remarks>
+/// <remarks>提供四个根键的静态入口。</remarks>
 public static class WindowsRegistry
 {
     private static readonly Dictionary<RegistryHive, IRegistryKey> s_baseKeys = new();
@@ -502,7 +501,7 @@ public static class WindowsRegistry
 /// </summary>
 /// <remarks>
 /// 🔴 <b>为什么需要它</b>：设置页有 30+ 项，其中多数集中在少数几个键下
-/// （<c>Explorer\Advanced</c> 一个键就占了 10 项以上）。旧实现每项各开一次键，
+/// （<c>Explorer\Advanced</c> 一个键就占了 10 项以上）。若每项各开一次键，
 /// 一次刷新会发起 30+ 次注册表句柄打开 —— 每项都有内核态/用户态切换开销，
 /// 反映到界面上就是"打开系统优化页要卡一下"。
 /// <para>
@@ -581,7 +580,7 @@ public sealed class RegistryKeyCacheScope : IDisposable
 /// <summary>
 /// 注册表路径解析工厂。
 /// </summary>
-/// <remarks>迁移自旧 <c>RegistryBaseKeyFactory.cs</c>，逐方法搬运。</remarks>
+/// <remarks>按根键枚举解析注册表路径。</remarks>
 public static class RegistryBaseKeyFactory
 {
     /// <summary>由根键枚举取根键实例。</summary>

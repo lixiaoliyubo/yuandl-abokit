@@ -5,14 +5,13 @@ import type { DebugLogLevel } from '@/api/messages'
 /**
  * 调试控制台（Socket / MQTT 共用）
  * ----------------------------------------------------------------------------
- * 复刻旧工程 `ConsoleWriteLog(text, brush)` + `<ui:RichTextBox>` 的观感：
- *   · 每行形如 `{HH:mm:ss} > {文本}`（时间戳由宿主给出，与旧版同一格式）
- *   · 正文 `white-space: pre-wrap`（旧版多行块 `<AppendLine>` 拼出来的块要保留换行）
- *   · 保留行数由调用方截断（旧版 `logParagraph.Inlines.Count > 500` 时从头删，
- *     新实现同样在页面侧按 500 行截断，本组件只负责渲染）
- *   · 新行到达自动滚到底部（旧版 `richTextBox.ScrollToEnd()`）
+ * 观感与行为：
+ *   · 每行形如 `{HH:mm:ss} > {文本}`（时间戳由宿主给出）
+ *   · 正文 `white-space: pre-wrap`（多行块保留换行）
+ *   · 保留行数由调用方按 500 行截断，本组件只负责渲染
+ *   · 新行到达自动滚到底部
  *
- * 级别只决定颜色：`info` 对应旧版 `Brushes.White`，`error` 对应 `Brushes.Red`。
+ * 级别只决定颜色：`info` 白色，`error` 红色。
  */
 const props = withDefaults(
   defineProps<{

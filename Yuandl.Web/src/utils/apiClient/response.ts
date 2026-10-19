@@ -8,7 +8,7 @@ import { parseJson, type JsonNode } from '../jsonParser.ts'
  */
 
 /**
- * 字节数 → 人类可读。**逐字复刻**旧版 `FileHelper.FormatSize`（`FileHelper.cs:516-527`）：
+ * 字节数 → 人类可读。
  *
  * ```csharp
  * string[] sizes = { "B", "KB", "MB", "GB" };   // 只到 GB，没有 TB
@@ -18,8 +18,8 @@ import { parseJson, type JsonNode } from '../jsonParser.ts'
  * ```
  *
  * 🔴 `0.##` 是"**去尾零**"而不是"固定两位"：1024 → `1 KB`（不是 `1.00 KB`）、
- * 1536 → `1.5 KB`（不是 `1.50 KB`）。写成 `toFixed(2)` 会让每个响应大小都比旧版
- * 多两个字符，看起来像"改了口径"。单位表也**不含 TB**：旧版上限是 GB，
+ * 1536 → `1.5 KB`（不是 `1.50 KB`）。写成 `toFixed(2)` 会让每个响应大小
+ * 多两个字符。单位表也**不含 TB**：上限是 GB，
  * 4 TiB 会显示成 `4096 GB` —— 这是旧行为，照搬。
  */
 export function formatBytes(bytes: number): string {
@@ -41,9 +41,7 @@ export function formatBytes(bytes: number): string {
 /**
  * 耗时文本。
  *
- * ⚠️ 与旧版**有意不同**（登记于 README §6.50）：旧版状态栏直接拼 `{ms}ms`
- * （`ApiClientPageViewModel.cs:397`），发一个 12 秒的请求就显示 `12345ms`。
- * 这里超过 1 秒改用秒，纯呈现层改动，不改变任何数值。
+ * ⚠️ 超过 1 秒改用秒展示，纯呈现层改动，不改变任何数值。
  */
 export function formatDuration(ms: number): string {
   if (!Number.isFinite(ms)) return '-'

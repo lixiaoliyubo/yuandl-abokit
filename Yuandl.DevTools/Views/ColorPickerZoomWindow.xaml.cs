@@ -7,21 +7,20 @@ using Yuandl.DevTools.Interop;
 namespace Yuandl.DevTools.Views;
 
 /// <summary>
-/// 取色放大镜 —— 迁移自旧工程 <c>Views/ZoomView</c> + <c>Helpers/ZoomViewHelper</c>。
+/// 取色放大镜。
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>交互</b>（与旧实现一致）：滚轮向上从 0 级进入放大状态、每级翻倍，向下退到 0 级即隐藏；
+/// <b>交互</b>：滚轮向上从 0 级进入放大状态、每级翻倍，向下退到 0 级即隐藏；
 /// 1 级 = 1:1（50×50 原尺寸），2/3/4 级 = 2×/4×/8×。放大镜始终以光标为**中心**。
 /// </para>
 /// <para>
-/// <b>与旧实现的三处必要差异</b>（旧版放大镜实际不可用，详见 README §6.52）：
-/// ① 旧版只在"从 0 级进入"的那一次抓图，之后滚轮只改缩放倍数、鼠标移动完全不重抓 →
-/// 放大镜是一个**冻结的快照**；这里改为每次鼠标移动换一帧新图 ——
+/// <b>三处关键行为</b>：
+/// ① 抓图时机：每次鼠标移动都换一帧新图，保证放大镜始终是**实时画面** ——
 /// 但**图像由取色会话的采样线程产出**（见类注释 ②下方的说明），本窗口只负责画。
-/// ② 旧版抓图时会把自己那个 Topmost 浮窗一起拍进去 → 这里用
-/// <c>WDA_EXCLUDEFROMCAPTURE</c> 把自己排除在捕获之外；
-/// ③ 旧版用 HLSL 像素着色器画网格，这里改用 WPF 绘图笔刷画同一件事
+/// ② 本窗口用
+/// <c>WDA_EXCLUDEFROMCAPTURE</c> 把自己排除在屏幕捕获之外，不会拍进采样图像；
+/// ③ 网格用 WPF 绘图笔刷绘制
 /// （像素边界网格 + 当前像素高亮框）—— 免掉一份编译好的 <c>.cso</c> 着色器字节码。
 /// </para>
 /// <para>
@@ -32,7 +31,7 @@ namespace Yuandl.DevTools.Views;
 /// </remarks>
 public partial class ColorPickerZoomWindow : Window
 {
-    /// <summary>抓图边长（旧 <c>BaseZoomImageSize</c>）。</summary>
+    /// <summary>抓图边长。</summary>
     private const int SourceSize = 50;
 
     /// <summary>最低级别 0 = 隐藏。</summary>
@@ -41,11 +40,11 @@ public partial class ColorPickerZoomWindow : Window
     /// <summary>最高级别 4 = 8 倍。</summary>
     internal const int MaxZoomLevel = 4;
 
-    /// <summary>每级翻倍（旧 <c>ZoomFactor = 2</c>）。</summary>
+    /// <summary>每级翻倍。</summary>
     private const double ZoomBase = 2;
 
     /// <summary>
-    /// 网格出现的门槛（旧 <c>GridEffectBehavior</c>：<c>ZoomFactor &lt; 4</c> 时把网格半径清零）。
+    /// 网格出现的门槛（<c>ZoomFactor &lt; 4</c> 时把网格半径清零）。
     /// </summary>
     private const double GridMinZoomFactor = 4;
 
@@ -102,7 +101,6 @@ public partial class ColorPickerZoomWindow : Window
     /// <param name="frame">由 <c>ColorPickerSession</c> 的采样线程产出的图像（已冻结，可跨线程）。</param>
     /// <remarks>
     /// <para>
-    /// 这一条是旧实现**完全没有**的（旧版放大镜只在滚轮时抓一次图）—— 见类注释 ①。
     /// 未进入放大状态时是空操作。
     /// </para>
     /// <para>
@@ -137,7 +135,7 @@ public partial class ColorPickerZoomWindow : Window
     {
         Level = MinZoomLevel;
 
-        // 尺寸动画归零（旧 ResizeBehavior：动画到 0 会取消动画，故这里直接清掉）
+        // 尺寸动画归零（动画到 0 会取消动画，故这里直接清掉）
         ZoomHost.BeginAnimation(WidthProperty, null);
         ZoomHost.BeginAnimation(HeightProperty, null);
         ZoomHost.Width = 0;
@@ -205,7 +203,7 @@ public partial class ColorPickerZoomWindow : Window
         Duration duration = new(ResizeDuration);
         IEasingFunction ease = target > from ? GrowEase : ShrinkEase;
 
-        // 先落值再动画：避免动画结束瞬间跳变（旧 ResizeBehavior 同样的处理）
+        // 先落值再动画：避免动画结束瞬间跳变
         ZoomHost.Width = target;
         ZoomHost.Height = target;
 
@@ -220,18 +218,18 @@ public partial class ColorPickerZoomWindow : Window
             HandoffBehavior.SnapshotAndReplace);
     }
 
-    /// <summary>把窗口移到"光标正好落在窗口中心"的位置（旧 ZoomViewHelper.ShowZoomView 的迭代法）。</summary>
+    /// <summary>把窗口移到"光标正好落在窗口中心"的位置（迭代法）。</summary>
     private void CenterOnCursor(int cursorX, int cursorY)
     {
         bool firstShow = !IsVisible;
         if (firstShow)
         {
-            // 旧实现先透明显示、定位好再显形，避免从上一个位置"飞"过去
+            // 先透明显示、定位好再显形，避免从上一个位置"飞"过去
             Opacity = 0;
             Show();
         }
 
-        // 旧实现：一般 1~3 次迭代收敛，5 次是防死循环的兜底
+        // 一般 1~3 次迭代收敛，5 次是防死循环的兜底
         for (int i = 0; i < 5; i++)
         {
             Point inWindow = PointFromScreen(new Point(cursorX, cursorY));
@@ -260,7 +258,7 @@ public partial class ColorPickerZoomWindow : Window
     /// </summary>
     /// <remarks>
     /// 每条格线画成"深色 + 浅色"两笔 1px 的平行线：底色亮时深色线可见、底色暗时浅色线可见，
-    /// 因此不需要旧版着色器里那套"按底色决定线色"的分支。
+    /// 无需按底色决定线色的分支。
     /// </remarks>
     private static Brush BuildGridBrush(double cell)
     {

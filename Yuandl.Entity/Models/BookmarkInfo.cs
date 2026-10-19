@@ -8,7 +8,6 @@ namespace Yuandl.Entity.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 逐行搬运自旧工程 <c>E:\开发工具集\Yuandl.Entity\Models\BookmarkInfo.cs</c>，
 /// 表名（<c>Bookmark_Info</c>）、列名与列类型逐项保留。
 /// </para>
 /// <para>

@@ -92,8 +92,8 @@ public partial class App : Application
             $"[配置] 生效文件 = {Services.Config.AppSettingsStore.ResolveWritableFilePath()}"
             + $"（项目根 = {Services.Config.AppSettingsFile.ProjectDirectory ?? "未识别（已发布态）"}）");
 
-        // 数据库：把旧版 DI 单例上挂着的 AOP 处理链补回到共享客户端（须在首次取客户端之前设置）。
-        // 对当前实体**没有功能影响**（见 AppDatabase.AopConfigurator 注释），保留只为与旧版一致并便于看 SQL。
+        // 数据库：把 AOP 处理链挂到共享客户端（须在首次取客户端之前设置）。
+        // 对当前实体**没有功能影响**（见 AppDatabase.AopConfigurator 注释），保留只为便于看 SQL。
         AppDatabase.AopConfigurator = AopConfig.SetDbAop;
         StartupDiagnostics.Write($"Database = {AppDatabase.Shared.Description}（来自 {AppDatabase.Shared.Source}）");
         if (AppDatabase.Shared.Problem is { } dbProblem)

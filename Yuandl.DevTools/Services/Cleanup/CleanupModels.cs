@@ -3,10 +3,7 @@ namespace Yuandl.DevTools.Services.Cleanup;
 /// <summary>
 /// 清理命令类型枚举。
 /// </summary>
-/// <remarks>
-/// 迁移自旧工程 <c>Yuandl.Entity/Enums/CleanupCommandType.cs</c>，取值顺序**保持不变**
-/// （旧实现存在按枚举值比较的代码，改序会改变行为）。
-/// </remarks>
+/// <remarks>取值顺序不可改动（存在按枚举值比较的代码，改序会改变行为）。</remarks>
 public enum CleanupCommandType
 {
     /// <summary>文件/文件夹缓存清理</summary>
@@ -56,7 +53,7 @@ public enum CleanupCommandType
 }
 
 /// <summary>
-/// 清理状态枚举（旧 <c>CleanupStatus</c> 原样搬运，含末尾的 <c>InProgress</c>）。
+/// 清理状态枚举。
 /// </summary>
 public enum CleanupStatus
 {
@@ -117,7 +114,6 @@ public enum FileSystemItemType
 /// <summary>
 /// 扫描结果明细项。
 /// </summary>
-/// <remarks>迁移自旧 <c>Yuandl.Entity/ExtModels/ScanResultDetailItem.cs</c>。</remarks>
 public sealed class ScanResultDetailItem
 {
     /// <summary>项目名称</summary>
@@ -145,11 +141,6 @@ public sealed class ScanResultDetailItem
 /// <summary>
 /// 清理命令数据模型（一个"清理类别"）。
 /// </summary>
-/// <remarks>
-/// 迁移自旧 <c>Yuandl.Entity/ExtModels/CleanupCommand.cs</c>。
-/// **差异**：旧版继承 <c>ObservableObject</c>（供 WPF 绑定），新架构下绑定由 Vue 承担，
-/// 故改为普通类并去掉 <c>Files</c>（旧服务只做 <c>Clear()</c>，从不填充）。
-/// </remarks>
 public sealed class CleanupCommand
 {
     /// <summary>分组名称</summary>
@@ -161,7 +152,7 @@ public sealed class CleanupCommand
     /// <summary>执行的命令或注册表路径数组</summary>
     public string[] Command { get; set; } = Array.Empty<string>();
 
-    /// <summary>是否选中（默认 true，与旧版字段初始值一致）</summary>
+    /// <summary>是否选中（默认 true）</summary>
     public bool IsSelected { get; set; } = true;
 
     /// <summary>清理命令类型</summary>

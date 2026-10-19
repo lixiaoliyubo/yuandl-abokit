@@ -1,5 +1,4 @@
 /**
- * 文件搜索默认过滤目录 —— 转录自旧工程 `FileSearchPageViewModel.InitializeData` 的 FilterDir 数组。
  * 递归搜索时，目录路径包含任一过滤项（OrdinalIgnoreCase）即跳过。
  */
 

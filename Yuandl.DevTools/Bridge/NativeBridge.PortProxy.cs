@@ -8,8 +8,8 @@ namespace Yuandl.DevTools.Bridge;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么全在 C# 侧</b>：规则要落库（<see cref="PortProxyStore"/>，默认连**远程 TiDB**，
-/// 与旧版同源；详见 README §6.47），转发本身是 <see cref="System.Net.Sockets.TcpListener"/> 的双向搬运 ——
+/// <b>为什么全在 C# 侧</b>：规则要落库（<see cref="PortProxyStore"/>，默认连**远程 TiDB**；
+/// 详见 README §6.47），转发本身是 <see cref="System.Net.Sockets.TcpListener"/> 的双向搬运 ——
 /// 两者都在浏览器沙箱之外。
 /// </para>
 /// <para>
@@ -17,14 +17,12 @@ namespace Yuandl.DevTools.Bridge;
 /// 页面只持有从 <c>portproxy.log</c> 收到的日志镜像与一份规则快照。
 /// </para>
 /// <para>
-/// <b>转发不随页面卸载停止</b>：旧版 <c>PortProxyPageViewModel.Destroy</c> 只退订事件、
-/// 清空列表，服务是单例，转发在后台继续跑。新架构保持同样语义 ——
+/// <b>转发不随页面卸载停止</b>：转发服务是单例，页面卸载后转发在后台继续跑 ——
 /// <see cref="PortProxyReset"/> <b>刻意不</b>停转发，只回收数据库句柄。
 /// </para>
 /// <para>
-/// <b>校验下沉到宿主</b>：旧版 <c>ValidatePortProxyItem</c> 在 VM 里同时做"端口范围"、
-/// "远程主机非空"、"本地端口重复"、"本地端口已被占用"四类校验，其中只有最后一类需要系统能力。
-/// 新版四类全部在宿主做（重复检查直接查库，比旧版比内存列表更可靠），
+/// <b>校验下沉到宿主</b>："端口范围"、"远程主机非空"、"本地端口重复"、"本地端口已被占用"
+/// 四类校验全部在宿主做（重复检查直接查库，比比内存列表更可靠），
 /// 返回<b>错误码</b>而不是中文文案，话术仍由 Vue 拼（与 §6.45 同一约定）。
 /// </para>
 /// </remarks>
@@ -181,7 +179,7 @@ public sealed partial class NativeBridge
                 return Task.FromResult(FailDbNotConfigured(dbError));
             }
 
-            // 旧版直接删库、不停转发 —— 会留下一条"跑到进程结束"的孤儿监听器
+            // 删除规则前必须先停转发 —— 否则会留下一条"跑到进程结束"的孤儿监听器
             GetOrCreateForwardingLocked().StopForwarding(ruleId);
             int removed = store.Delete(ruleId);
             return Task.FromResult(BridgeResult.OkJson(new { removed }));
@@ -241,9 +239,9 @@ public sealed partial class NativeBridge
     /// 页面卸载时回收数据库句柄。
     /// </summary>
     /// <remarks>
-    /// ⚠️ <b>刻意不停转发</b>：旧版离开页面后转发继续在后台跑（服务是单例），
+    /// ⚠️ <b>刻意不停转发</b>：转发服务是单例、离开页面后继续在后台跑，
     /// 这里是"关掉规则库连接"而不是"停服务"。若在这里 <c>StopAll</c>，
-    /// 用户配好规则一切走就断流，与旧版行为不符。
+    /// 用户配好规则一切走就断流。
     /// </remarks>
     public Task<string> PortProxyReset()
     {
@@ -301,8 +299,8 @@ public sealed partial class NativeBridge
     /// 校验一条规则；通过返回 <c>null</c>，否则返回 (错误码, 原始说明)。
     /// </summary>
     /// <remarks>
-    /// 旧版四类校验的<b>顺序</b>保持不变（本地端口 → 远程端口 → 远程主机 → 重复 → 被占用），
-    /// 这样"同时填错两处"时报的是旧版同一条。错误码与旧话术一一对应，由 Vue 复述。
+    /// 四类校验的<b>顺序</b>保持不变（本地端口 → 远程端口 → 远程主机 → 重复 → 被占用），
+    /// 这样"同时填错两处"时报的是同一条。错误码与话术一一对应，由 Vue 复述。
     /// </remarks>
     /// <param name="store">规则库（查重与占用检查用）。</param>
     /// <param name="selfId">当前规则主键（新增传 0，用于排除自身）。</param>
@@ -327,7 +325,7 @@ public sealed partial class NativeBridge
             return ("EmptyRemoteHost", "远程主机不能为空");
         }
 
-        // 旧版比的是字符串，这里比端口数值（'080' 与 '80' 视为同一个端口）
+        // 比端口数值而不是字符串（'080' 与 '80' 视为同一个端口）
         bool duplicated = store.QueryAll()
             .Any(a => a.Id != selfId && int.TryParse(a.LocalPort, out int exist) && exist == local);
         if (duplicated)

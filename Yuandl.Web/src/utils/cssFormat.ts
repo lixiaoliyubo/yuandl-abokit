@@ -1,10 +1,9 @@
 /**
  * CSS 格式化 / 压缩
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Yuandl.Extensions/Helpers/CssPageHelper.cs`（约 100 行纯正则）。
  *
- * 这一批是**逐字符照搬**：正则、替换串、连执行顺序都保持一致，
- * 因此输出与旧实现**逐字节相同**（用 `tools/oracle-css/` 的基准验证）。
+ * 正则、替换串、连执行顺序都与基准保持一致，
+ * 因此输出与基准**逐字节相同**（用 `tools/oracle-css/` 的基准验证）。
  * 几处看着像笔误的地方也照搬了，见下面的注释 —— 它们同样影响输出。
  *
  * ## .NET ↔ JS 正则的两处关键差异（移植时必须补上）
@@ -29,7 +28,7 @@ function lowerCasePropertyNames(css: string): string {
 /**
  * 美化格式化（对应 `CssPageHelper.Format`）。
  *
- * 注意：缩进恒为 **一个制表符**，旧版没有任何"缩进宽度"选项。
+ * 注意：缩进恒为 **一个制表符**，没有"缩进宽度"选项。
  */
 export function formatCss(
   input: string,
@@ -80,8 +79,8 @@ export function formatCss(
 /**
  * 压缩（对应 `CssPageHelper.Pack`）。
  *
- * ⚠️ 旧实现**第一步就无条件删掉了所有块注释**，末尾那个 `if (removeComments)`
- * 因此是死代码 —— 也就是说 `removeComments` 传 false 也照样删注释。这里照搬。
+ * ⚠️ **第一步就无条件删掉所有块注释**，末尾那个 `if (removeComments)`
+ * 因此是死代码 —— 也就是说 `removeComments` 传 false 也照样删注释。
  */
 export function packCss(input: string, toLowerCase: boolean, removeComments: boolean): string {
   if (input === null || input === undefined) {
@@ -99,7 +98,6 @@ export function packCss(input: string, toLowerCase: boolean, removeComments: boo
   // ⚠️ `[^\n]s*` 看着像 `[^\n]*` 的笔误（`s` 少了反斜杠），但它确实影响输出，照搬
   css = css.replace(/([^\s])\}([^\n]s*)/g, '$1}\n$2')
   css = css.replace(/\t/g, ' ')
-  // ⚠️ 这条是"把空格换成空格"的空操作，旧实现里就有，删掉不影响结果，保留以示对照
   css = css.replace(/ /g, ' ')
 
   if (toLowerCase) {

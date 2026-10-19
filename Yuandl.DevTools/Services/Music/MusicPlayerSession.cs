@@ -85,10 +85,10 @@ public sealed record CloudPlayAllOutcome(
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么队列逻辑放宿主而不是前端</b>（与旧 VM 的分工一致）：旧工程
-/// <c>MusicPage</c> 与 <c>MusicWindow</c> 共享同一个 ViewModel，页面关掉后小窗口
-/// 照常工作；若把队列放 Vue，页面一卸载小窗就成了无源之水。因此本类逐行转录旧
-/// <c>MusicPageViewModel</c> 的播放编排（<see cref="NextSongPlay"/> / 播放模式循环 /
+/// <b>为什么队列逻辑放宿主而不是前端</b>：迷你窗 / 桌面歌词窗 / WebView2 页面
+/// 共享同一份播放状态，页面关掉后小窗口照常工作；
+/// 若把队列放 Vue，页面一卸载小窗就成了无源之水。本类承载全部播放编排
+/// （<see cref="NextSongPlay"/> / 播放模式循环 /
 /// 播完自动下一首 / 双击切换），前端只发命令 + 收状态。
 /// </para>
 /// <para>
@@ -106,7 +106,7 @@ public sealed class MusicPlayerSession : IDisposable
     private readonly Dispatcher _dispatcher;
     private readonly MusicPlayerEngine _engine = new();
 
-    /// <summary>进度/歌词推送定时器（旧版 1s DispatcherTimer，口径保留）。</summary>
+    /// <summary>进度/歌词推送定时器（1s 周期）。</summary>
     private DispatcherTimer? _ticker;
 
     private List<Music_Info> _queue = [];
@@ -149,7 +149,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// </summary>
     private bool _miniSuppressed;
 
-    /// <summary>静音前的音量（旧版点静音直接置 0、再点恢复 0.5 —— 这里记住原值更合理，属等价增强）。</summary>
+    /// <summary>静音前的音量（点静音记住原值、取消静音时恢复，比直接置 0/0.5 更合理）。</summary>
     private double _volumeBeforeMute = -1;
 
     /// <summary>状态推送（桥接层转 <c>music.state</c>）。</summary>
@@ -201,11 +201,11 @@ public sealed class MusicPlayerSession : IDisposable
     }
 
     // ---------------------------------------------------------------------
-    // 播放控制（转录自旧 VM）
+    // 播放控制
     // ---------------------------------------------------------------------
 
     /// <summary>
-    /// 双击行 / 行内播放按钮：当前歌已在播就停，否则开播（旧 OnItemsButton-Play / OnPlayToggleButton）。
+    /// 双击行 / 行内播放按钮：当前歌已在播就停，否则开播。
     /// </summary>
     /// <remarks>负数 Id 是「仅缓存」的云歌曲（不在库内，<see cref="FindSongAsync"/> 查不到），从台账取实体。</remarks>
     public async Task<MusicSnapshot> PlayOrStopAsync(int songId)
@@ -236,7 +236,7 @@ public sealed class MusicPlayerSession : IDisposable
         return Publish();
     }
 
-    /// <summary>继续或暂停（旧 OnPlayButButton：位置为 0 时重新开播）。</summary>
+    /// <summary>继续或暂停（位置为 0 时重新开播）。</summary>
     public async Task<MusicSnapshot> TogglePlayAsync()
     {
         await EnsureConfigLoadedAsync();
@@ -263,7 +263,7 @@ public sealed class MusicPlayerSession : IDisposable
         return Publish();
     }
 
-    /// <summary>停止并清空当前歌（旧 StopPlay）。</summary>
+    /// <summary>停止并清空当前歌。</summary>
     public MusicSnapshot StopPlay()
     {
         _engine.Stop();
@@ -274,7 +274,7 @@ public sealed class MusicPlayerSession : IDisposable
         return Publish();
     }
 
-    /// <summary>上一首（旧 OnLastSongButton）。</summary>
+    /// <summary>上一首。</summary>
     public async Task<MusicSnapshot> PreviousAsync()
     {
         if (_current is null)
@@ -285,7 +285,7 @@ public sealed class MusicPlayerSession : IDisposable
         return await NextSongPlayAsync(_current.Id, isLast: true);
     }
 
-    /// <summary>下一首（旧 OnNextSongButton）。</summary>
+    /// <summary>下一首。</summary>
     public async Task<MusicSnapshot> NextAsync()
     {
         if (_current is null)
@@ -296,7 +296,7 @@ public sealed class MusicPlayerSession : IDisposable
         return await NextSongPlayAsync(_current.Id, isLast: false);
     }
 
-    /// <summary>跳转进度（旧 OnMusicProgressChanged 的 ±1 秒死区是滑块事件抖动的补丁，直接 seek 到目标是等价改写）。</summary>
+    /// <summary>跳转进度（直接 seek 到目标位置，不做滑块抖动死区）。</summary>
     public MusicSnapshot Seek(double seconds)
     {
         _engine.Seek(seconds);
@@ -315,7 +315,7 @@ public sealed class MusicPlayerSession : IDisposable
         return Publish();
     }
 
-    /// <summary>点击静音/还原（旧 OnVolumeBorderMouseDown：0 ↔ 0.5；这里改为 0 ↔ 静音前音量）。</summary>
+    /// <summary>点击静音/还原（0 ↔ 静音前音量）。</summary>
     public MusicSnapshot ToggleMute()
     {
         if (_engine.Volume > 0)
@@ -332,7 +332,7 @@ public sealed class MusicPlayerSession : IDisposable
         return Publish();
     }
 
-    /// <summary>播放模式循环切换（旧 OnPlayModeButton：列表循环→单曲循环→随机→顺序→列表循环）。</summary>
+    /// <summary>播放模式循环切换：列表循环→单曲循环→随机→顺序→列表循环。</summary>
     public MusicSnapshot CycleMode()
     {
         PlayModelEnum next = _config.PlayModelStat switch
@@ -347,7 +347,7 @@ public sealed class MusicPlayerSession : IDisposable
     }
 
     /// <summary>
-    /// 播放全部：用传入的 Id 列表重建队列并从第一首开始（旧 OnPlayAllButton：队列 = 当前菜单列表）。
+    /// 播放全部：用传入的 Id 列表重建队列并从第一首开始。
     /// </summary>
     public async Task<MusicSnapshot> PlayAllAsync(IReadOnlyList<int> songIds)
     {
@@ -365,7 +365,7 @@ public sealed class MusicPlayerSession : IDisposable
         return await NextSongPlayAsync(0, isLast: false);
     }
 
-    /// <summary>把一首歌加入待播放列表（旧 PlayButtonTypeEnum.Add）。</summary>
+    /// <summary>把一首歌加入待播放列表。</summary>
     /// <remarks>负数 Id 是「仅缓存」的云歌曲（不在库内），从台账取实体。</remarks>
     public async Task<MusicSnapshot> EnqueueAsync(int songId)
     {
@@ -390,7 +390,7 @@ public sealed class MusicPlayerSession : IDisposable
         return Publish();
     }
 
-    /// <summary>从待播放列表移除（旧播放列表面板的删除按钮）。</summary>
+    /// <summary>从待播放列表移除。</summary>
     public MusicSnapshot RemoveFromQueue(int songId)
     {
         _queue.RemoveAll(a => a.Id == songId);
@@ -404,7 +404,7 @@ public sealed class MusicPlayerSession : IDisposable
     // 歌库维护
     // ---------------------------------------------------------------------
 
-    /// <summary>切换收藏（旧 PlayButtonTypeEnum.Like：取反后只更新 IsLike 列）。</summary>
+    /// <summary>切换收藏（取反后只更新 IsLike 列）。</summary>
     public async Task<bool> ToggleLikeAsync(int songId)
     {
         Music_Info? song = await FindSongAsync(songId);
@@ -420,7 +420,7 @@ public sealed class MusicPlayerSession : IDisposable
         return song.IsLike;
     }
 
-    /// <summary>从歌库删除（旧 PlayButtonTypeEnum.Delete：列表三处移除 + 删库行）。</summary>
+    /// <summary>从歌库删除（列表三处移除 + 删库行）。</summary>
     public async Task<MusicSnapshot> DeleteSongAsync(int songId)
     {
         await EnsureConfigLoadedAsync();
@@ -436,7 +436,7 @@ public sealed class MusicPlayerSession : IDisposable
     }
 
     /// <summary>
-    /// 导入本地音频文件（旧 OnSelectFillesButton）。
+    /// 导入本地音频文件。
     /// </summary>
     /// <returns>(新增的歌曲, 逐文件的失败原因)。</returns>
     public async Task<(List<Music_Info> Added, List<string> Errors)> ImportLocalAsync(IReadOnlyList<string> paths)
@@ -453,7 +453,7 @@ public sealed class MusicPlayerSession : IDisposable
                 using var reader = new NAudio.Wave.AudioFileReader(path);
                 string fileName = Path.GetFileName(reader.FileName);
                 var duration = reader.TotalTime;
-                // 旧版查重只对"当前菜单列表"，这里对整库查重（等价增强：更严格、不会插出重复行）
+                // 对整库查重（更严格、不会插出重复行）
                 if (existing.Any(a => a.SongName == fileName && a.LocalSongUrl == reader.FileName))
                 {
                     continue;
@@ -532,7 +532,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// 下载到 <c>cache/songs</c> → <c>AudioFileReader</c> 探时长（顺带校验是音频）→ 插入 <c>Music_Info</c>。
     /// </summary>
     /// <remarks>
-    /// 原地址记进 <c>SongUrl</c>，因此会出现在"下载列表"菜单；与旧 <c>GetSongUrl()</c> 的缓存目录一致。
+    /// 原地址记进 <c>SongUrl</c>，因此会出现在"下载列表"菜单。
     /// 🔴 <c>Music_Info.Id</c> 是 <c>IsIdentity</c>（显式主键不入库、远程库自增赋值），插入后按地址回读真实行返回，
     /// 否则返回给前端的 Id 与库里不一致（探针实测：内存 22300281 / 库里 120001）。
     /// </remarks>
@@ -560,7 +560,7 @@ public sealed class MusicPlayerSession : IDisposable
             return (sameUrl, idempotentWarning);
         }
 
-        // 随机 8 位数只作缓存文件名键（唯一性足够，旧"随机 Id"怪癖在 IsIdentity 下本就只存在于内存层）
+        // 随机 8 位数只作缓存文件名键（唯一性足够；IsIdentity 主键不入库，内存层的随机 Id 不会持久化）
         int fileKey = sameUrl?.Id ?? GenerateSongId(existing);
 
         (string local, double seconds) = await DownloadToCacheAsync(url, fileKey);
@@ -865,7 +865,7 @@ public sealed class MusicPlayerSession : IDisposable
             Lyric = lyricText.Length > 0 ? lyricText : LyricSource.ReadEmbedded(local),
         };
 
-        // 同一地址的旧行（文件丢了那种）就地更新，别插重复行
+        // 同一地址的历史行（文件丢了那种）就地更新，别插重复行
         List<Music_Info> all = await Db().Queryable<Music_Info>().ToListAsync();
         Music_Info? sameUrl = all.FirstOrDefault(a => a.SongUrl == url);
         Music_Info saved;
@@ -1054,7 +1054,7 @@ public sealed class MusicPlayerSession : IDisposable
         return Publish();
     }
 
-    /// <summary>显示/隐藏桌面歌词（旧 LyricButtonCommand 是空方法，此处为补全的有意增强）。</summary>
+    /// <summary>显示/隐藏桌面歌词。</summary>
     public MusicSnapshot ToggleLyric()
     {
         if (_lyricVisible)
@@ -1076,14 +1076,13 @@ public sealed class MusicPlayerSession : IDisposable
     /// 页面挂载：只同步状态，**不动小窗**。
     /// </summary>
     /// <remarks>
-    /// 旧 <c>MusicPage_Loaded</c> 会 <c>msicWindow.Hide()</c>，照搬后用户反馈"播放中切到别的页
-    /// 再回来，小窗被关了"（问题反馈 #3）。小窗口既然是用户显式开关的，页面生命周期就不该碰它；
+    /// 小窗口是用户显式开关的，页面生命周期不应碰它；
     /// 引擎是应用级单例，切页本来就不影响播放，这里保持小窗原状即可。
     /// </remarks>
     public MusicSnapshot NotifyPageMounted() => Publish();
 
     /// <summary>
-    /// 页面卸载：正在播放且小窗没被用户显式收起时，弹出小窗保证离开页面后仍可控（旧 MusicPage_Unloaded 的对应物）。
+    /// 页面卸载：正在播放且小窗没被用户显式收起时，弹出小窗保证离开页面后仍可控。
     /// </summary>
     public void NotifyPageUnmounted()
     {
@@ -1098,9 +1097,9 @@ public sealed class MusicPlayerSession : IDisposable
     }
 
     /// <summary>
-    /// 保存播放状态到 <c>Music_Config</c>（旧 Destroy）。
+    /// 保存播放状态到 <c>Music_Config</c>。
     /// </summary>
-    /// <remarks>旧版只在主窗销毁时保存；这里在页面卸载 / 应用退出时都保存（等价增强，防丢）。</remarks>
+    /// <remarks>页面卸载 / 应用退出时都会保存（防丢）。</remarks>
     public async Task SaveStateAsync()
     {
         await EnsureConfigLoadedAsync();
@@ -1135,7 +1134,7 @@ public sealed class MusicPlayerSession : IDisposable
 
     private void OnEngineEnded()
     {
-        // 音频线程 → UI 线程；播完自动下一首（旧 OnMediaEnded）
+        // 音频线程 → UI 线程；播完自动下一首
         _ = _dispatcher.InvokeAsync(async () =>
         {
             // 🔴 第二道闸（第一道在 MusicPlayerEngine._stopping）：**没有"当前歌"就没有"播完"这回事**。
@@ -1157,7 +1156,7 @@ public sealed class MusicPlayerSession : IDisposable
     }
 
     /// <summary>
-    /// 逐行转录自旧 <c>MusicPageViewModel.NextSongPlay</c>：按播放模式选出下一首并开播。
+    /// 按播放模式选出下一首并开播。
     /// </summary>
     private async Task<MusicSnapshot> NextSongPlayAsync(int songId, bool isLast)
     {
@@ -1204,7 +1203,7 @@ public sealed class MusicPlayerSession : IDisposable
                 break;
 
             case PlayModelEnum.OrderPlay:
-                // 顺序播完即止（旧实现一样：没有下一首就什么都不做，播放自然停住）
+                // 顺序播完即止：没有下一首就什么都不做，播放自然停住
                 if (count > index + 1)
                 {
                     await InitPlayAsync(_queue[index + 1]);
@@ -1216,12 +1215,12 @@ public sealed class MusicPlayerSession : IDisposable
         return Publish();
     }
 
-    /// <summary>开播一首歌（旧 InitPlay）：开文件 → 播放 → 起进度定时器。</summary>
+    /// <summary>开播一首歌：开文件 → 播放 → 起进度定时器。</summary>
     private async Task InitPlayAsync(Music_Info music)
     {
         if (string.IsNullOrEmpty(music.LocalSongUrl) || !File.Exists(music.LocalSongUrl))
         {
-            // 旧版此处会走 GetSongUrl() 下载（死代码）；现由"添加歌曲地址"在入库前下载好
+            // 音频在入库前必须已下载到本地
             throw new InvalidOperationException($"找不到本地音频文件：{music.LocalSongUrl}（可在音乐页用「添加歌曲地址」重新添加）");
         }
 
@@ -1232,7 +1231,7 @@ public sealed class MusicPlayerSession : IDisposable
         double total = _engine.Open(music.LocalSongUrl);
         if (music.SongTime <= 0 && total > 0)
         {
-            // 旧数据可能没填时长，顺手补上（只进内存，不回写库 —— 避免每次播放都写库）
+            // 库数据可能没填时长，顺手补上（只进内存，不回写库 —— 避免每次播放都写库）
             music.SongTime = total;
             music.FormatSongTime = TimeSpan.FromSeconds(total).ToString(@"mm\:ss");
         }
@@ -1323,7 +1322,7 @@ public sealed class MusicPlayerSession : IDisposable
         if (config is not null)
         {
             _config = config;
-            // 恢复上次会话：队列与播放模式照旧版从配置灌入；当前歌只恢复引用不自动播放
+            // 恢复上次会话：队列与播放模式从配置灌入；当前歌只恢复引用不自动播放
             _queue = config.SongPlayList ?? [];
             Music_Info last = config.SongPlay;
             if (last is not null && !string.IsNullOrEmpty(last.SongName))

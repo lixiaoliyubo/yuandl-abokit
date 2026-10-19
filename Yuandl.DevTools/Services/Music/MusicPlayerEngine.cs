@@ -7,10 +7,8 @@ namespace Yuandl.DevTools.Services.Music;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 旧版真正干活的播放器是 <c>MusicWindow</c> 里的 <c>MediaElement</c>（页面里那个是摆设），
-/// 它有两个结构性问题：① 播放绑定在窗口上，窗口关了播放就断；② 进度/音量全靠 WPF
-/// 依赖属性往返。这里换成 <see cref="WaveOutEvent"/> + <see cref="AudioFileReader"/>：
-/// 引擎不依赖任何窗口，迷你窗 / 桌面歌词窗 / WebView2 页面只是它的三个"视图"。
+/// 采用 <see cref="WaveOutEvent"/> + <see cref="AudioFileReader"/>：
+/// 引擎不依赖任何窗口（窗口关了播放不断），迷你窗 / 桌面歌词窗 / WebView2 页面只是它的三个"视图"。
 /// </para>
 /// <para>
 /// 🔴 <b>线程约定</b>：所有公开方法只从 UI 线程调用（由 <c>MusicPlayerSession</c> 保证）；

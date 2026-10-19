@@ -14,18 +14,15 @@ import {
 /**
  * JSON 转实体类
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Converters/JsonToCSharpPage`
- * （XAML 86 + code-behind 27 + VM 332 行）。
  *
- * 旧页面支持 **7 种目标语言**（C# / Java / C++ / Go / PHP / TypeScript / XML），
- * 由 `JsonConverterFactory` 分发到 7 个独立生成器。生成逻辑已按 README §6.9 的判据
- * 放在前端（`utils/jsonToCode.ts` + `utils/jsonParser.ts`），输出与旧实现**逐字节一致**。
+ * 支持 **7 种目标语言**（C# / Java / C++ / Go / PHP / TypeScript / XML）。
+ * 生成逻辑在前端（`utils/jsonToCode.ts` + `utils/jsonParser.ts`）。
  *
  * 本页只保留真正需要原生的两件事，走桥接：
  *   · 打开文件（网页 `<input type=file>` 拿不到完整路径）
  *   · 保存文件（浏览器只能触发"下载"，不能落到用户指定路径）
  *
- * 「转换」是**按钮触发**而非输入即转换 —— 与旧版一致（旧版还带一个转换队列）。
+ * 「转换」是**按钮触发**而非输入即转换。
  */
 
 const nameSpace = ref(DEFAULT_NAME_SPACE)

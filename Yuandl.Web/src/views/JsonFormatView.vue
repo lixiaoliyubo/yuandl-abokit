@@ -20,7 +20,6 @@ import {
 /**
  * JSON 格式化 / 校验 —— 布局对照 `json-tool/JSON在线解析格式化工具.html` 照搬
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/DataFormat/JsonFormatPage`（XAML 63 + code-behind 49 + ViewModel 190 行）。
  *
  * 页面骨架（**完全照搬参考工具**，不做 Element Plus 化改写）：
  *   顶栏(统计) / 左输入 · 可拖拽分隔条 · 右输出 / 状态条
@@ -920,7 +919,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
  * 颜色一律走 --el-* / --yd-* token（见 styles/_themes.scss）。
  *
  * ⚠️ 本页在外壳里**不设页面标题**（标题由外壳标题栏承担）；
- *    仅保留一条统计行，与旧版 JSON 页的"字符数"提示保持一致。
+ *    仅保留一条统计行。
  */
 .json-format {
   --jf-line-height: 1.6;

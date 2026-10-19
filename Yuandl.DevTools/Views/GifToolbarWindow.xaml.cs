@@ -9,19 +9,15 @@ namespace Yuandl.DevTools.Views;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 迁移自旧工程 <c>Controls/GifGatherTools.xaml(.cs)</c>。旧版是覆盖层内部的一个
-/// 用户控件，靠 <c>RoutedEvent</c> 冒泡回 VM；这里改成独立窗口 + 普通 CLR 事件 ——
+/// 本窗口是独立窗口（不内嵌覆盖层），对外用普通 CLR 事件 ——
 /// 窗口之间没有可视化树关系，冒泡路由事件无从谈起。
 /// </para>
 /// <para>
-/// <b>计时口径</b>：旧版自己拿一个 1 秒 <c>DispatcherTimer</c> 累加
-/// <c>_elapsedSeconds</c>，只在 <c>Start</c>/<c>Resume</c> 状态下才 ++。
-/// 这里改为由会话（<see cref="GifRecorderService.ElapsedSeconds"/>）统一下发 ——
+/// <b>计时口径</b>：计时由会话（<see cref="GifRecorderService.ElapsedSeconds"/>）统一下发 ——
 /// 计时只有一处真相，不会出现"按钮状态和计时各算各的"。
 /// </para>
 /// <para>
-/// <b>拖走</b>：按住计时区拖动可移动工具条（旧版给 <c>RecordingTimer</c> 设了
-/// <c>Cursor="SizeAll"</c>，但没有任何拖动实现 —— 属未接线的暗示，这里补上）。
+/// <b>拖走</b>：按住计时区拖动可移动工具条（计时区光标设为 <c>SizeAll</c>）。
 /// </para>
 /// </remarks>
 public partial class GifToolbarWindow : Window

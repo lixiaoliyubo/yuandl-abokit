@@ -7,20 +7,16 @@ namespace Yuandl.DevTools.Services.DatabaseSync;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>迁移差异（已登记）</b>：旧实现用 <c>Microsoft.Extensions.Logging.ILogger</c>，
-/// 并把 <c>logger</c> 一路穿到 <c>DatabaseBackupFactory</c> / <c>DatabaseBackupHelper</c> /
-/// 6 个 Provider 的构造函数。新架构的红线是<b>不引日志框架</b>
-/// （与 §6.41 垃圾清理、§6.42 系统优化同款处理），故：
+/// <b>日志约定</b>：直写 <see cref="Debug.WriteLine(string)"/>，不引日志框架：
 /// </para>
 /// <list type="bullet">
-///   <item>去掉所有 <c>ILogger</c> 形参，改为本静态类直写 <see cref="Debug.WriteLine(string)"/>；</item>
-///   <item>旧版的<b>结构化占位符</b>（<c>"开始同步 {Count} 个表"</c>）在搬运时改写为
-///         插值字符串（<c>$"开始同步 {tables.Count} 个表"</c>）——输出文本逐字一致，
-///         只是不再有占位符语义（宿主侧没有日志渲染器，保留占位符只会打印出 <c>{Count}</c>）。</item>
+///   <item>无 <c>ILogger</c> 形参，避免依赖注入链条；</item>
+///   <item>日志文本用插值字符串（<c>$"开始同步 {tables.Count} 个表"</c>）——
+///         宿主侧没有日志渲染器，结构化占位符只会打印出 <c>{Count}</c> 原文。</item>
 /// </list>
 /// <para>
-/// 之所以保留四个分级方法而不是统一成 <c>Write</c>：调用点语义（信息/警告/错误）
-/// 是从旧版原样带过来的，保留分级便于日后接真实 sink 时按级别过滤。
+/// 保留四个分级方法（信息/警告/错误）而不是统一成 <c>Write</c>：
+/// 调用点语义不同，保留分级便于日后接真实 sink 时按级别过滤。
 /// </para>
 /// </remarks>
 public static class DbSyncLog

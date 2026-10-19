@@ -1,7 +1,6 @@
 <script setup lang="ts">
 /**
- * 鼠标键盘录制 —— 迁移自旧工程
- * `Views/Pages/Management/MouseKeyPage.xaml`（XAML 139 + cs 36 + VM 485 行）。
+ * 鼠标键盘录制
  * ----------------------------------------------------------------------------
  * 页面定位：全局录制鼠标 / 键盘操作生成脚本 → 存库 → 可按脚本回放（可倒计时 / 循环），
  * 支持「开始 / 停止」两个页面级快捷键。
@@ -12,16 +11,16 @@
  * - **前端（本文件）**：脚本列表的增删改查（走 `Mock_Acttion` 表的泛型 CRUD）、
  *   编辑态、快捷键对话框、所有"友情提示"文案。
  *
- * ## 页面级快捷键（对应旧 `Keyboard_Info` 表）
- * 旧版靠一个**全局键盘钩子**在录制期间比对两个快捷键；新架构下钩子只在宿主手里，
+ * ## 页面级快捷键（对应 `Keyboard_Info` 表）
+ * 快捷键比对依赖宿主侧的全局键盘钩子，
  * 所以这里复用概览页那套「宿主 `HomeDescribeShortcut` 做键名换算与校验」的基础设施
  * （键名/文本/有效性只在宿主算，避免两份实现漂移）。
  *
- * 🔴 **与旧版的两处有意差异**（已登记）：
- * 1. 旧版「循环执行」「倒计时」两个复选框**不写回 VM**，只当输入框的启用开关；
- *    新版保留这个语义（`loopEnabled` / `delayEnabled` 只做 UI 开关），
- *    但把它们的布尔值明确放在前端状态里，不再让"未绑定"看起来像缺陷。
- * 2. 旧版快捷键种子写入发生在**构造时**（首次进页面即写库）；新版保留该副作用语义。
+ * 🔴 **两处有意保留的语义**：
+ * 1. 「循环执行」「倒计时」两个复选框只当输入框的启用开关；
+ *    `loopEnabled` / `delayEnabled` 只做 UI 开关，
+ *    它们的布尔值明确放在前端状态里。
+ * 2. 快捷键种子写入发生在页面初始化时（首次进页面即写库）。
  *
  * ## 页面卸载
  * 🔴 组件是**每次路由切换重建**的（无 `<keep-alive>`），而录制会话是宿主级单例。
@@ -82,7 +81,7 @@ interface KeyboardRow {
   keyType: number
 }
 
-/** 本页在 `Keyboard_Info` 里的页面标识（旧版 `nameof(MouseKeyPage)`）。 */
+/** 本页在 `Keyboard_Info` 里的页面标识。 */
 const PAGE_TYPE = 'MouseKeyPage'
 
 /** 快捷键归属类型：`Page`（旧 `ShortcutKeyTypeEnum.Page`）。 */
@@ -110,7 +109,7 @@ const isRun = ref(false)
 /** 剩余倒计时秒（旧 `LoopDown`）。 */
 const loopDown = ref(0)
 
-/** 当前第几轮（新版扩展，回推事件里有；旧版没有这个概念）。 */
+/** 当前第几轮（回推事件里有）。 */
 const currentLoop = ref(0)
 
 /** 录制选项（旧 `RecordKeyboard` / `RecordMouse` / `HideWin`）。 */
@@ -121,8 +120,8 @@ const hideWin = ref(true)
 /**
  * 「循环执行」「倒计时」两个复选框。
  *
- * 🔴 旧版这两个复选框**没有绑定 VM**，只当各自输入框的 `IsEnabled` 开关
- * —— 迁移时保留该语义（见文件头差异说明）。
+ * 两个复选框只当各自输入框的 `IsEnabled` 开关
+ * —— 保留该语义（见文件头差异说明）。
  */
 const loopEnabled = ref(false)
 const delayEnabled = ref(false)
@@ -206,7 +205,7 @@ async function loadItems(): Promise<void> {
   loading.value = true
   try {
     const rows = await hostApi.data.list<MockActionRow>(APP_TABLES.mockAction)
-    // 旧版无 OrderBy —— MySQL 无 ORDER BY 时不保证顺序，但实践中按主键序返回。
+    // 无 ORDER BY 时不保证顺序，但实践中按主键序返回。
     // 这里显式按 Id 排，让"新加的排最后"成为确定行为。
     items.value = [...rows].sort((a, b) => a.id - b.id)
   } catch (cause: unknown) {
@@ -219,8 +218,8 @@ async function loadItems(): Promise<void> {
 /**
  * 选中一行（旧 `OnListBoxChanged`）。
  *
- * 旧版把选中项**拷贝**成可编辑对象，改动不直接落到列表里 —— 保存才回写。
- * 这里同形，`selectedItem` 始终是副本。
+ * 选中项**拷贝**成可编辑对象，改动不直接落到列表里 —— 保存才回写。
+ * `selectedItem` 始终是副本。
  */
 function onSelectRow(row: MockActionRow): void {
   selectedId.value = row.id
@@ -248,7 +247,7 @@ async function onReset(): Promise<void> {
  * 保存（旧 `OnSaveBtn`）。
  *
  * 三条校验的文案**逐字照抄**（标题都是"友情提示"）：
- * 无选中 → "没有可保存的脚本"；脚本为空 → 同一个文案（旧版就是两条相同提示）；
+ * 无选中 → "没有可保存的脚本"；脚本为空 → 同一个文案；
  * 名称为空 → "保存名称不能为空"。
  */
 async function onSave(): Promise<void> {
@@ -277,10 +276,10 @@ async function onSave(): Promise<void> {
 
   try {
     if (item.id > 0) {
-      // 旧版 `Updateable(SelectedItem.Build).ExecuteCommand()`；主键从 `row.id` 取
+      // 主键从 `row.id` 取
       await hostApi.data.update(APP_TABLES.mockAction, { ...payload, id: item.id })
     } else {
-      // 🔴 旧版 `Insertable(...).ExecuteReturnIdentity()` —— 自增主键必须回读真实行，
+      // 🔴 自增主键必须回读真实行，
       // 本地对象上的 0 不是主键
       await hostApi.data.insert(APP_TABLES.mockAction, payload)
     }
@@ -314,7 +313,7 @@ async function onDelete(): Promise<void> {
   }
 }
 
-/** 清空当前脚本（列表行的快捷操作；旧版靠"重置"达成同样的空编辑态）。 */
+/** 清空当前脚本（列表行的快捷操作）。 */
 async function onCreateNew(): Promise<void> {
   selectedId.value = -1
   selectedItem.value = {
@@ -333,7 +332,7 @@ async function onCreateNew(): Promise<void> {
 /**
  * 开始 / 停止录制。
  *
- * 旧版开始时会 `SelectedItem = new ObMockActtion()`（清空编辑区，脚本往里攒）；
+ * 开始时清空编辑区，脚本往里攒；
  * 停止时把攒好的脚本留在编辑区，等用户命名后保存。
  */
 async function onToggleRecord(): Promise<void> {
@@ -387,7 +386,7 @@ async function stopRecord(): Promise<void> {
  * 全部由页面里的 `onToggleRecord` 编排，宿主只负责"把按键翻成动作回推过来"。
  */
 function onMouseKeyHotkey(payload: MouseKeyHotkeyPayload): void {
-  // 🔴 旧版 start / stop 两个键都走同一个 toggle，故 action 不影响分支；
+  // 🔴 start / stop 两个键都走同一个 toggle，故 action 不影响分支；
   //    保留参数是为将来可能需要区分（如"停止键在未录制时不动作"）。这里显式标记消费。
   void payload
 
@@ -406,7 +405,7 @@ function onMouseKeyHotkey(payload: MouseKeyHotkeyPayload): void {
 /**
  * 执行 / 停止（旧 `OnRun`）。
  *
- * 旧版未选中时提示"请先选中一行"；已在跑则再次点击 = 取消。
+ * 未选中时提示"请先选中一行"；已在跑则再次点击 = 取消。
  */
 async function onToggleRun(): Promise<void> {
   if (!nativeBridgeAvailable) {
@@ -416,7 +415,7 @@ async function onToggleRun(): Promise<void> {
 
   if (isRun.value) {
     await hostApi.native.cancelMouseKeyPlayback().catch(() => {})
-    // 🔴 取消**不会**回 `mousekey.done`（旧版把取消当常态路径），界面自己收状态
+    // 🔴 取消**不会**回 `mousekey.done`，界面自己收状态
     isRun.value = false
     loopDown.value = 0
     currentLoop.value = 0
@@ -459,7 +458,7 @@ function onProgress(payload: MouseKeyProgressPayload): void {
   }
 }
 
-/** 宿主回推结束（`mousekey.done`）：旧版结束一律 `Notification.Success("友情提示", "执行完成")`。 */
+/** 宿主回推结束（`mousekey.done`）。 */
 function onPlayDone(payload: MouseKeyDonePayload): void {
   isRun.value = false
   loopDown.value = 0
@@ -480,9 +479,7 @@ function onPlayDone(payload: MouseKeyDonePayload): void {
 /**
  * 默认快捷键。
  *
- * 🔴 旧版种子里 `code:60`/`code:64` 是**十进制字符码**（`<` 和 `@`），
- * `KeyInterop.KeyFromVirtualKey` 映射不到标准键 → 旧版这两个默认键其实从未真正生效。
- * 经确认改为真正的虚拟键码：`VK_OEM_MINUS(0xBD=189)` = `-` 键、`VK_OEM_PLUS(0xBB=187)` = `=` 键，
+ * 默认键使用真正的虚拟键码：`VK_OEM_MINUS(0xBD=189)` = `-` 键、`VK_OEM_PLUS(0xBB=187)` = `=` 键，
  * 即 Win+Alt+`-` 开始、Win+Alt+`=` 停止 —— 普通字符键，不撞系统保留键，RegisterHotKey 可注册。
  */
 const DEFAULT_START_SHORTCUT = { win: true, ctrl: false, alt: true, shift: false, code: 189, key: '' }
@@ -491,8 +488,8 @@ const DEFAULT_STOP_SHORTCUT = { win: true, ctrl: false, alt: true, shift: false,
 /**
  * 载入页面快捷键（旧 `InitKeyboard`）。
  *
- * 🔴 保留旧版的**副作用语义**：首次进页面若库里没有记录，就写入两条默认值。
- * 之所以照搬：旧版就是这么做的，若改成"只读不写"，用户第一次改快捷键时会查不到行而静默失败。
+ * 🔴 首次进页面若库里没有记录，就写入两条默认值；
+ * 若改成"只读不写"，用户第一次改快捷键时会查不到行而静默失败。
  */
 async function loadShortcuts(): Promise<void> {
   try {
@@ -502,7 +499,7 @@ async function loadShortcuts(): Promise<void> {
     )
 
     if (mine.length === 0) {
-      // 首次进入：播种默认值（旧版同样在构造器里插两条）
+      // 首次进入：播种默认值
       await hostApi.data.insert(APP_TABLES.keyboardInfo, {
         value: JSON.stringify(DEFAULT_START_SHORTCUT),
         defaultValue: JSON.stringify(DEFAULT_START_SHORTCUT),
@@ -530,7 +527,7 @@ async function loadShortcuts(): Promise<void> {
       return
     }
 
-    // 旧版按 `First()` / `Last()` 取 start / stop；这里按 ActionType 精确取，更稳
+    // 按 ActionType 精确取 start / stop
     const start = mine.find((row) => row.actionType === 'start') ?? mine[0]
     const stop = mine.find((row) => row.actionType === 'stop') ?? mine[mine.length - 1]
 
@@ -540,7 +537,7 @@ async function loadShortcuts(): Promise<void> {
     // 载入后也要重建：启动时库里可能还没数据，宿主没注册上，这里补一次
     void rebuildHotkeys()
   } catch (cause: unknown) {
-    // 快捷键是增强功能：库不可用不该让整个页面报错（旧版同样只是静默）
+    // 快捷键是增强功能：库不可用不该让整个页面报错
     console.warn('加载页面快捷键失败', cause)
   }
 }
@@ -873,7 +870,7 @@ function messageOf(cause: unknown): string {
             </el-tooltip>
           </div>
 
-          <!-- 剩余时间（旧版仅 `IsRun` 时可见） -->
+          <!-- 剩余时间 -->
           <div v-if="isRun" class="mousekey__remaining">
             <span class="mousekey__field-label">剩余时间：</span>
             <span class="mousekey__remaining-value">{{ formatRemainingSeconds(loopDown) }}</span>

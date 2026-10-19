@@ -4,12 +4,11 @@ using Yuandl.Entity.ExtModels;
 namespace Yuandl.Entity.VMModel;
 
 /// <summary>
-/// 语音合成参数（迁移自旧 <c>Yuandl.Entity/VMModel/SpeechSettings.cs</c>）。
+/// 语音合成参数。
 /// </summary>
 /// <remarks>
-/// 旧版继承 <c>ObservableObject</c>（纯数据传输对象，通知机制从未被页面使用）——
-/// 新工程 <c>Yuandl.Entity</c> 不引 CommunityToolkit，改为 <c>record</c>（合成记录
-/// <c>with</c> 克隆供批量复用模板），属等价改写（已登记）。
+/// 纯数据传输对象；以 <c>record</c> 表示（合成记录
+/// <c>with</c> 克隆供批量复用模板）。
 /// </remarks>
 public record SpeechSettings
 {
@@ -25,13 +24,13 @@ public record SpeechSettings
     /// <summary>音频编码器（VoiceInfo.SuggestedCodec）。</summary>
     public string Codec { get; set; } = string.Empty;
 
-    /// <summary>音量（旧页面传 UI 值 ×0.1 → 0.1~10.0；SSML 与播放侧共用）。</summary>
+    /// <summary>音量（UI 值 ×0.1 → 0.1~10.0；SSML 与播放侧共用）。</summary>
     public float Volume { get; set; }
 
-    /// <summary>性别（默认 Female，照留）。</summary>
+    /// <summary>性别（默认 Female）。</summary>
     public SexEnum Gender { get; set; } = SexEnum.Female;
 
-    /// <summary>性别名（默认 Female，照留）。</summary>
+    /// <summary>性别名（默认 Female）。</summary>
     public string GenderName { get; set; } = SexEnum.Female.ToString();
 
     /// <summary>语言区域（如 zh-CN）。</summary>

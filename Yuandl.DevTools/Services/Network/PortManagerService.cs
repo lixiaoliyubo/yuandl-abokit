@@ -4,12 +4,11 @@ using System.IO;
 namespace Yuandl.DevTools.Services.Network;
 
 /// <summary>
-/// 一条端口占用信息（对应旧工程 <c>Yuandl.Entity.VMModel.PortInfoItem</c>）。
+/// 一条端口占用信息。
 /// </summary>
 /// <remarks>
-/// 字段与旧 VM 模型一一对应，仅少了 <c>MemoryUsageFormatted</c>：
-/// 那是<b>纯展示格式</b>（旧版 <c>FileHelper.FormatSize</c>），按项目既定判据
-/// "纯逻辑 Helper → 前端实现"，改由 Vue 用同一套 <c>0.##</c> 规则算，宿主只回原始字节数。
+/// <c>MemoryUsageFormatted</c> 之类的<b>纯展示格式</b>由前端实现，
+/// 本类只回原始字节数。
 /// </remarks>
 internal sealed class PortInfo
 {
@@ -19,7 +18,7 @@ internal sealed class PortInfo
     /// <summary>本地地址（如 <c>0.0.0.0</c>、<c>127.0.0.1</c>、<c>::</c>）。</summary>
     public string Address { get; set; } = string.Empty;
 
-    /// <summary>协议。旧版只枚举 TCP，故恒为 <c>TCP</c>。</summary>
+    /// <summary>协议。只枚举 TCP，故恒为 <c>TCP</c>。</summary>
     public string Protocol { get; set; } = "TCP";
 
     /// <summary>占用进程 ID。</summary>
@@ -31,7 +30,7 @@ internal sealed class PortInfo
     /// <summary>可执行文件完整路径（权限不足时为空）。</summary>
     public string ProcessPath { get; set; } = string.Empty;
 
-    /// <summary>工作目录（旧版语义：可执行文件所在目录，见服务类备注）。</summary>
+    /// <summary>工作目录（语义：可执行文件所在目录，见服务类备注）。</summary>
     public string WorkingDirectory { get; set; } = string.Empty;
 
     /// <summary>进程启动命令行（读不到时为空）。</summary>
@@ -58,41 +57,22 @@ internal sealed class PortInfo
 /// </summary>
 /// <remarks>
 /// <para>
-/// 迁移自旧工程 <c>Yuandl.Extensions/Services/PortManagerService.cs</c>（560 行）与
-/// <c>PortManagerPageViewModel</c>：<b>服务类型映射表、系统进程名单、描述文案、
-/// "工作目录 = 可执行文件所在目录"的语义全部逐条保留</b>。
-/// </para>
-/// <para>
-/// <b>差异（已登记，逐条）</b>：
+/// <b>实现要点</b>：
 /// </para>
 /// <list type="number">
-/// <item><b>端口 → PID 改走内核表</b>：旧版对每个端口 spawn 一次 <c>netstat -ano</c> 并解析文本，
-///       匹配方式是 <c>line.Contains(":{port} ")</c> —— 这会把**连接行**的端口误命中，
-///       返回的 PID 可能是错的。现用 <c>GetExtendedTcpTable</c> 一次拿全表
-///       （见 <see cref="TcpEndpointTable"/>），PID 来自内核，且去掉了几十次进程创建。</item>
-/// <item><b>命令行改读 PEB</b>：旧版用 WMI <c>Win32_Process.CommandLine</c>；新工程不引
-///       <c>System.Management</c>，改读目标进程 PEB（见 <see cref="ProcessCommandLine"/>）。
-///       两者的可读范围一致（系统进程/其它用户进程都读不到，留空），差异仅在实现路径。</item>
-/// <item><b>停止进程的返回值修正</b>：旧版 <c>StopProcessAsync</c> 在 <c>Kill()</c> 之后
-///       <c>await Task.Delay(100)</c> 再返回 <c>!process.HasExited</c> ——
-///       真杀成功时 <c>HasExited</c> 为真，于是返回 <c>false</c>，页面提示"停止进程失败"；
-///       而杀不掉时反而回 <c>true</c> 提示"已停止"。**提示是反的**。
-///       新版改为返回 <c>process.HasExited</c>（杀了之后等一小会儿再读）。</item>
-/// <item><b>单条字段失败不再丢整条端口</b>：旧版把 <c>process.StartTime</c> 等一系列取值
-///       放在构造 <c>PortInfoItem</c> 的同一个 <c>try</c> 里，任一抛异常整条记录即被丢弃
-///       （<c>StartTime</c> 对系统进程确实可能抛，等于把 PID 4 持有的端口整片抹掉）。
-///       新版逐字段容错：取不到就留空。</item>
-/// <item><b>去掉旧版的 2 秒空转</b>：旧 <c>RefreshPortsAsync</c> 在设置好状态文案后
-///       还有一句 <c>await Task.Delay(2000)</c>，它只让 <c>IsRefreshing</c> 多挂 2 秒
-///       （期间手动刷新会被 <c>if (IsRefreshing) return</c> 吞掉），不产出任何可观察结果，
-///       故不搬运（与 §6.45 处理同类占位延迟一致）。</item>
-/// <item>旧接口里的 <c>GetPortsByProcessNameAsync</c> / <c>GetPortsByRangeAsync</c> /
-///       <c>GetPortInfoAsync</c> 页面从未调用（筛选是前端做的），不搬运。</item>
+/// <item><b>端口 → PID 走内核表</b>：<c>GetExtendedTcpTable</c> 一次拿全表
+///       （见 <see cref="TcpEndpointTable"/>），PID 来自内核，
+///       不做文本解析（<c>Contains(":{port} ")</c> 会把**连接行**的端口误命中）。</item>
+/// <item><b>命令行读 PEB</b>（见 <see cref="ProcessCommandLine"/>）：
+///       系统进程/其它用户进程都读不到，留空。</item>
+/// <item><b>停止进程返回 <c>process.HasExited</c></b>（杀了之后等一小会儿再读），
+///       保证真杀成功时页面提示"已停止"。</item>
+/// <item><b>单条字段失败不丢整条端口</b>：逐字段容错，取不到就留空
+///       （<c>StartTime</c> 对系统进程确实可能抛）。</item>
 /// </list>
 /// <para>
-/// <b>刻意保留的旧语义</b>：<c>Protocol</c> 恒为 <c>TCP</c> —— 旧版只枚举 TCP 监听器与连接，
-/// <c>PortInfoItem.Protocol</c> 虽写成"TCP/UDP"，实现里 UDP 从未被采集过。
-/// 新版保持同样范围（不擅自加 UDP，否则列表内容会变）。
+/// <b>枚举范围</b>：<c>Protocol</c> 恒为 <c>TCP</c> —— 只枚举 TCP 监听器与连接
+/// （不擅自加 UDP，否则列表内容会变）。
 /// </para>
 /// </remarks>
 internal sealed class PortManagerService
@@ -108,7 +88,7 @@ internal sealed class PortManagerService
 
         foreach (TcpEndpoint endpoint in TcpEndpointTable.QueryAll())
         {
-            // 旧版按 (端口, 协议) 去重，先到者胜 —— 协议恒为 TCP，故用端口集合即可
+            // 协议恒为 TCP，用端口集合去重即可
             if (!seen.Add(endpoint.Port))
             {
                 continue;
@@ -142,7 +122,7 @@ internal sealed class PortManagerService
 
             process.Kill();
 
-            // 旧版这里是 Task.Delay(100) + 「!HasExited」（返回值是反的，见类备注差异 3）
+            // 返回 HasExited 而非其反，保证提示方向正确
             return process.WaitForExit(3000) && process.HasExited;
         }
         catch
@@ -151,7 +131,7 @@ internal sealed class PortManagerService
         }
     }
 
-    /// <summary>通过 <c>cmd /c</c> 启动一个命令行（与旧版一致：可见窗口、不重定向）。</summary>
+    /// <summary>通过 <c>cmd /c</c> 启动一个命令行（可见窗口、不重定向）。</summary>
     /// <param name="commandLine">命令行。</param>
     /// <param name="workingDirectory">工作目录。</param>
     public bool StartProcess(string commandLine, string workingDirectory)
@@ -237,7 +217,7 @@ internal sealed class PortManagerService
         return processId > 0 && StopProcess(processId);
     }
 
-    /// <summary>拼装一条端口信息；进程已消失时返回 <c>null</c>（该端口不展示，与旧版同）。</summary>
+    /// <summary>拼装一条端口信息；进程已消失时返回 <c>null</c>（该端口不展示）。</summary>
     private static PortInfo? Describe(TcpEndpoint endpoint, Dictionary<int, Process?> cache)
     {
         Process? process;
@@ -283,7 +263,7 @@ internal sealed class PortManagerService
     }
 
     /// <summary>
-    /// 按进程名与路径识别服务类型（逐行搬运旧版的判断顺序与关键字）。
+    /// 按进程名与路径识别服务类型。
     /// </summary>
     /// <param name="processName">进程名。</param>
     /// <param name="processPath">可执行文件路径。</param>
@@ -318,7 +298,7 @@ internal sealed class PortManagerService
         return "Application";
     }
 
-    /// <summary>系统进程名单（逐字搬运旧版）。</summary>
+    /// <summary>系统进程名单。</summary>
     /// <param name="processName">进程名。</param>
     public static bool IsSystemProcessName(string processName)
     {
@@ -327,7 +307,7 @@ internal sealed class PortManagerService
         return systemProcesses.Any(lower.Contains);
     }
 
-    /// <summary>取进程主模块路径（权限不足返回空串，与旧版一致）。</summary>
+    /// <summary>取进程主模块路径（权限不足返回空串）。</summary>
     private static string GetMainModulePath(Process process)
     {
         try
@@ -344,9 +324,9 @@ internal sealed class PortManagerService
     /// 工作目录。
     /// </summary>
     /// <remarks>
-    /// <b>保留旧版语义</b>：旧服务注释明确写了"<c>Process.StartInfo.WorkingDirectory</c> 只能访问
-    /// 由当前代码启动的进程，因此使用进程可执行文件路径的目录作为工作目录"。
-    /// 因此这里**刻意不**去读 PEB 里的真实 CWD（那会与旧版显示不一致）。
+    /// <b>刻意语义</b>：工作目录取「可执行文件所在目录」——
+    /// <c>Process.StartInfo.WorkingDirectory</c> 只能访问由当前代码启动的进程，
+    /// 因此这里<b>不</b>去读 PEB 里的真实 CWD。
     /// </remarks>
     private static string GetWorkingDirectory(string processPath)
     {
@@ -366,7 +346,7 @@ internal sealed class PortManagerService
         }
     }
 
-    /// <summary>启动时间；取不到时留空（旧版此处抛异常会丢掉整条端口，见类备注差异 4）。</summary>
+    /// <summary>启动时间；取不到时留空（逐字段容错，不丢整条端口记录）。</summary>
     private static string SafeStartTime(Process process)
     {
         try

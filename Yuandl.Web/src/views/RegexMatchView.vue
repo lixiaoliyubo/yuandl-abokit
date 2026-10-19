@@ -6,15 +6,14 @@ import { parseRegexPattern, generateCode, findAllMatches, buildRegexFlags, COMMO
 /**
  * 正则表达式匹配
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/String/RegexMatchPage`（XAML 284 + VM 635 行）。
  *
- * - 输入正则 → 左侧语法树（`parseRegexPattern`，对旧 C# 逐字节比对）
+ * - 输入正则 → 左侧语法树（`parseRegexPattern`）
  * - 输入文本 → 匹配高亮 + 底部结果表
  * - 查找 / 替换两种模式；生成代码（8 语言）；常用正则（18 条）
  *
- * ⚠️ 已知差异（已在 README 登记）：旧版用 .NET Regex、这里用 JS RegExp，
- *    两者语法有差异（如 .NET 的 `(?<name>)` 命名组、`\d` 的 Unicode 语义等），
- *    遇到 JS 不支持的语法会报"正则无效"。语法树解析与代码生成不受影响（纯字符串转录）。
+ * ⚠️ 这里用 JS RegExp 而非 .NET Regex，两者语法有差异（如 .NET 的 `(?<name>)` 命名组、
+ *    `\d` 的 Unicode 语义等），遇到 JS 不支持的语法会报"正则无效"。
+ *    语法树解析与代码生成不受影响（纯字符串转录）。
  */
 
 type Mode = 'search' | 'replace'
@@ -61,7 +60,7 @@ const treeData = computed(() => toTreeData(tree.value))
 
 const regexInputRef = ref<InstanceType<typeof ElInput>>()
 
-/** 点击语法树节点 → 选中正则输入框里对应的 [StartIndex, EndIndex) 片段（对齐旧版 OnTreeSelectedItem） */
+/** 点击语法树节点 → 选中正则输入框里对应的 [StartIndex, EndIndex) 片段 */
 function onNodeClick(data: { startIndex?: number; endIndex?: number }): void {
   const start = data?.startIndex
   const end = data?.endIndex

@@ -7,19 +7,16 @@ import { computeAllHashes, type HashResult } from '@/utils/hash'
 /**
  * 哈希生成器
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Utility/HashGeneratorPage`（XAML + VM 320 行）。
- * 输入即计算（对齐旧版 QueueHashCalculation）。
+ * 输入即计算。
  *
- * 本轮（#155）补齐旧页的 4 个按钮：「粘贴」「打开文件」在「输入」与「密钥」两框**各一组**，
- * 分别写回各自字段（对应旧 `CommandParameter="Input"` / `"SecretKey"`）。
- * 密钥区那一组只在 HMAC 模式下出现 —— 与旧版密钥区默认 `Collapsed`、
- * 由 `IsUsingHmacToggleSwitch_Checked` 控制可见性的行为一致。
+ * 「粘贴」「打开文件」在「输入」与「密钥」两框**各一组**，分别写回各自字段。
+ * 密钥区那一组只在 HMAC 模式下出现。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 const fileBridgeAvailable = isDomainAvailable('file')
 
-/** 可写入的两个目标字段（对齐旧版按 tag 分发）。 */
+/** 可写入的两个目标字段。 */
 type TargetField = 'input' | 'secretKey'
 
 const input = ref('')
@@ -38,7 +35,7 @@ const ALGORITHMS: { key: keyof HashResult; label: string }[] = [
   { key: 'sha512', label: 'SHA512' },
 ]
 
-/** 旧版 OpenFileDialog 的过滤器（顺序与文案照抄）。 */
+/** 文件过滤器。 */
 const FILE_FILTER =
   '所有文件 (*.*)|*.*|文本文件 (*.txt)|*.txt|JavaScript 文件 (*.js)|*.js|TypeScript 文件 (*.ts)|*.ts|C# 文件 (*.cs)|*.cs|Java 文件 (*.java)|*.java|XML 文件 (*.xml)|*.xml|JSON 文件 (*.json)|*.json|Markdown 文件 (*.md)|*.md|SQL 文件 (*.sql)|*.sql'
 
@@ -84,8 +81,8 @@ async function pasteTo(field: TargetField): Promise<void> {
 }
 
 /**
- * 打开文件：转录旧 `OnOpenFileButton`（选文件 → 读全文 → 写回对应字段）。
- * 编码沿用既有 `file.readText`（UTF-8 + BOM 自动识别），与旧版 `File.ReadAllText` 默认行为一致。
+ * 打开文件（选文件 → 读全文 → 写回对应字段）。
+ * 编码沿用 `file.readText`（UTF-8 + BOM 自动识别）。
  */
 async function openFileTo(field: TargetField): Promise<void> {
   if (!fileBridgeAvailable) {

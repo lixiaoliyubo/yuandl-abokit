@@ -18,7 +18,7 @@
     WindowStartupLocation="Manual"
     WindowStyle="None">
     <Window.Resources>
-        <!-- 小窗按钮：透明底 + 白色字形，统一 30×30 圆形（对齐旧 MusicWindow 的 #16202a 圆钮风格） -->
+        <!-- 小窗按钮：透明底 + 白色字形，统一 30×30 圆形 -->
         <Style x:Key="MiniButton" TargetType="Button">
             <Setter Property="Width" Value="30" />
             <Setter Property="Height" Value="30" />
@@ -114,7 +114,7 @@
                     <Button Margin="4,0,0,0" Click="NextButton_Click" Style="{StaticResource MiniButton}">
                         <TextBlock Style="{StaticResource Glyph}" Text="&#xE893;" />
                     </Button>
-                    <!-- 词：桌面歌词开关（旧 LyricButtonCommand 空实现的补全） -->
+                    <!-- 词：桌面歌词开关 -->
                     <Button
                         x:Name="LyricButton"
                         Margin="4,0,0,0"
@@ -126,7 +126,7 @@
             </Grid>
         </Border>
 
-        <!-- 左侧圆形进度（76px，对齐旧 ui:Arc 区域） -->
+        <!-- 左侧圆形进度（76px） -->
         <Border
             Width="76"
             Height="76"

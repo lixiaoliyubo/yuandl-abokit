@@ -12,8 +12,7 @@ namespace Yuandl.DevTools.Bridge;
 /// <para>
 /// <b>为什么整块 AI 调用都在宿主</b>：两个硬理由。
 /// <list type="number">
-///   <item><b>密钥</b>：API Key 绝不能下发到渲染进程（旧工程放在 exe 同目录的
-///         <c>appsettings.json</c>），浏览器侧的脚本能直接读到；</item>
+///   <item><b>密钥</b>：API Key 绝不能下发到渲染进程，浏览器侧的脚本能直接读到；</item>
 ///   <item><b>同源策略</b>：页面源是 <c>https://app.yuandl/</c>，前端 <c>fetch</c> 第三方
 ///         AI 接口会被 CORS 拦死 —— 各家兼容接口都不为此发 CORS 头。</item>
 /// </list>
@@ -38,9 +37,9 @@ public sealed partial class NativeBridge
     /// 取某个平台的可用模型列表。
     /// </summary>
     /// <remarks>
-    /// 失败时回 <c>ok:false</c>（<c>ChatModelsFailed</c>），由页面拼旧版原文
-    /// <c>友情提示 / 获取模型列表失败：{message}</c>。旧版这条路径没有异常处理
-    /// （异常会从 <c>async void</c> 逃出去、界面毫无反应），新版一律转成可展示的失败。
+    /// 失败时回 <c>ok:false</c>（<c>ChatModelsFailed</c>），由页面拼提示
+    /// <c>友情提示 / 获取模型列表失败：{message}</c>。这条路径必须做异常处理，
+    /// 否则异常从 <c>async void</c> 逃出去、界面毫无反应。
     /// </remarks>
     /// <param name="platform">平台名（<c>AIPlatformType</c> 成员名）。</param>
     public async Task<string> ChatListModels(string platform)
@@ -59,7 +58,7 @@ public sealed partial class NativeBridge
                 return BridgeResult.FailJson("ChatModelsFailed", client.ErrorMsg ?? string.Empty);
             }
 
-            // 旧版把 `model.Id` 直接塞进下拉框；Id 在协议上是必填，为空时退化成空串
+            // `model.Id` 直接作为下拉框项；Id 在协议上是必填，为空时退化成空串
             return BridgeResult.OkJson(new
             {
                 models = response.Data.Select(model => model.Id ?? string.Empty).ToList(),
@@ -100,7 +99,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <remarks>
     /// 取消后**仍会**回推一条 <c>chat.done</c>（<c>canceled=true</c>），
-    /// 页面据此把这条（已流出部分正文的）消息落库 —— 与旧版在 <c>finally</c> 里无条件 Insert 一致。
+    /// 页面据此把这条（已流出部分正文的）消息落库。
     /// 幂等：未知/已结束的 taskId 回 <c>ok:true, canceled:false</c>。
     /// </remarks>
     /// <param name="taskId">任务 Id。</param>
@@ -164,7 +163,7 @@ public sealed partial class NativeBridge
         ChatSendInput input,
         CancellationTokenSource cts)
     {
-        // 每次调用新建客户端：ErrorMsg 是实例状态，共享实例在并发时会串（旧版单例就有这毛病）
+        // 每次调用新建客户端：ErrorMsg 是实例状态，共享实例在并发时会串
         var client = new ChatAiClient(ChatAiOptions.Resolve);
         bool failed = false;
         bool canceled = false;
@@ -184,7 +183,7 @@ public sealed partial class NativeBridge
         }
         catch (OperationCanceledException)
         {
-            // 「停止」恰好落在令牌感知的读取上 —— 旧版这条路径会抛到外层 catch，把角色改成 system
+            // 「停止」恰好落在令牌感知的读取上，这条路径按取消处理
             canceled = true;
             failed = true;
         }
@@ -195,14 +194,14 @@ public sealed partial class NativeBridge
         }
         finally
         {
-            // 🔴 两种「取消」要分开看（旧实现就有这个区别，等价保留）：
+            // 🔴 两种「取消」要分开看：
             // · 令牌在**读取之间**触发时，`StreamChatAsync` 的 `while (!reader.EndOfStream && !token.IsCancellationRequested)`
-            //   条件直接退出 —— **不抛异常**，于是旧版 `catch` 不执行、角色**保持 assistant**，
-            //   已流出的部分正文照常落库（旧版 `finally` 无条件 Insert）。实测这是绝大多数情况，
+            //   条件直接退出 —— **不抛异常**，`catch` 不执行、角色**保持 assistant**，
+            //   已流出的部分正文照常落库（`finally` 无条件落库）。实测这是绝大多数情况，
             //   因为读线程几乎总是阻塞在不感知令牌的 `EndOfStream` 上；
             // · 令牌在**令牌感知读取期间**触发才抛 `OperationCanceledException`（上面的 catch）。
             // 所以 `canceled` 只影响界面提示，`failed` 才是"要不要把角色改成 system"的判据 ——
-            // 后者必须与旧版逐字一致，不能把"用户主动停止"也算成异常。
+            // 后者才算异常：不能把"用户主动停止"也算成异常。
             canceled |= cts.IsCancellationRequested;
             _chatSends.TryRemove(taskId, out _);
             cts.Dispose();
@@ -213,8 +212,7 @@ public sealed partial class NativeBridge
             TaskId = taskId,
             Canceled = canceled,
             Failed = failed,
-            // 旧版：`if (!_aiProvider.ErrorMsg.IsNullOrEmpty()) aiModel.Content = _aiProvider.ErrorMsg;`
-            // —— 非 2xx 时的错误原文会被**整段替换**进消息里；这里把原文交给页面判空
+            // 非 2xx 时的错误原文会由页面**整段替换**进消息里；这里把原文交给页面判空
             ErrorMessage = client.ErrorMsg ?? string.Empty,
         });
     }

@@ -9,11 +9,10 @@ namespace Yuandl.Common.Helper;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 逐行搬运自旧工程 <c>E:\开发工具集\Yuandl.Common\Helper\AesHelper.cs</c>，
 /// 用于数据库同步任务的连接配置落库前加密（<c>DatabaseSyncConfig.Write</c>）。
 /// </para>
 /// <para>
-/// <b>与旧实现逐字节一致的三要素</b>（改动会导致既存密文无法解密）：
+/// <b>逐字节一致的三要素</b>（改动会导致既存密文无法解密）：
 /// <list type="number">
 ///   <item>默认密钥字面量 <c>MIIEvQIBADANBgkqhkiG9w0BAQEFAASC</c>；</item>
 ///   <item>密钥派生 <see cref="CheckKey"/>：先试 Base64 解码，失败则 UTF-8 取字节，
@@ -22,9 +21,9 @@ namespace Yuandl.Common.Helper;
 /// </list>
 /// </para>
 /// <para>
-/// <b>刻意保留</b>旧版的容错：加解密失败的 <c>catch</c> 分支返回 <c>string.Empty</c>
-/// （不抛异常），以及 <see cref="DecryptData(string, string)"/> 先按 <c>'\n'</c> 分行、
-/// 逐行解密再拼接的行为（旧版为支持多行密文而写）。
+/// <b>容错</b>：加解密失败的 <c>catch</c> 分支返回 <c>string.Empty</c>
+/// （不抛异常）；<see cref="DecryptData(string, string)"/> 先按 <c>'\n'</c> 分行、
+/// 逐行解密再拼接（支持多行密文）。
 /// </para>
 /// </remarks>
 public static class AesHelper

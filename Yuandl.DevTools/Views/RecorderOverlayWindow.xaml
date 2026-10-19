@@ -16,27 +16,23 @@
     WindowStyle="None">
 
     <!--
-        录屏选区覆盖层（迁移自旧工程 Views/RecorderWindow + Controls/RecorderTools）。
+        录屏选区覆盖层。
 
         视觉层级（Canvas 子元素按声明顺序绘制）：
-          ① Dim            —— 半透明黑遮罩，中间按"整屏 ⊆ 选区"挖空（同旧 RecorderWindow 的
-                              VisualCanvas + clippingGeometry 组合）
+          ① Dim            —— 半透明黑遮罩，中间按"整屏 ⊆ 选区"挖空
+                              （Exclude 组合几何）
           ② SelectionBorder —— 选区红框（🔴 填 #01000000 垫底：分层窗口的全透明像素在 OS 层
                               鼠标穿透，不垫这层"选区内按住拖动"收不到点击）
           ③ SizeTip        —— 尺寸提示 "{w} × {h}"
           ④ ToolBar        —— 悬浮工具条（开始/暂停/恢复/完成/取消），由代码构建
           ⑤ Hint           —— 首屏操作提示
 
-        与旧实现的等价改写（README §6.65）：
-          · 旧 RecorderWindow 用 `VisualCanvas`（一块 33/255 黑）叠 `FullWindow`（Path 挖空）
-            再加 `selectBorder`；这里合并成单个 Path（Exclude 挖空），语义等价、元素更少。
-          · 旧 RecorderTools 是独立的 UserControl（含音频/摄像头开关图标、拖拽移动）。
-            这里工具条改由代码构建 —— 开关类配置已在设置页（Vue）里给全，
+        三处实现要点：
+          · 遮罩合并成单个 Path（Exclude 挖空），语义等价、元素更少。
+          · 工具条由代码构建 —— 开关类配置已在设置页（Vue）里给全，
             录制中只需要"开始/暂停/恢复/完成/取消"这五个动作。
-          · 🔴 旧版 `CutToolStrip.CaptureMouse()` 只在 MouseDown 里调，MouseUp 里
-            `ReleaseMouseCapture()`；**漏了 MouseLeave/鼠标跑到别的窗口** 的分支
-            → 工具条会粘住鼠标（旧工程已知手感问题）。本实现按既有约定
-            补齐 `OnLostMouseCapture` 兜底。
+          · 🔴 鼠标捕获按约定补齐 `OnLostMouseCapture` 兜底，
+            避免 MouseLeave/鼠标跑到别的窗口后工具条粘住鼠标。
     -->
 
     <Canvas x:Name="Root" ClipToBounds="True">

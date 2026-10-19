@@ -8,13 +8,9 @@ namespace Yuandl.DevTools.Bridge;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 迁移自旧工程 <c>JunkCleanerPageViewModel</c>（607 行）+ <c>FileCleanupService</c>（1061 行）
-/// + <c>RegistryCleanupService</c>（1364 行）。
-/// </para>
-/// <para>
 /// <b>为什么全在 C# 侧</b>：扫描要遍历文件系统与注册表、清理要删文件/删注册表键、
 /// 特殊项（回收站/还原点/休眠）要调 shell32 与 vssadmin —— 全是**系统边界**操作，
-/// 前端沙箱无法触达（搬运判据：触碰系统边界保留 C# 走桥接）。
+/// 前端沙箱无法触达（触碰系统边界保留 C# 走桥接）。
 /// </para>
 /// <para>
 /// <b>会话状态</b>：清理命令对象（含扫描明细与内部的扫描规则载体）**保留在宿主侧**，
@@ -52,8 +48,7 @@ public sealed partial class NativeBridge
     // ---------------------------------------------------------------------
 
     /// <summary>
-    /// 取指定页签的清理命令清单（同时重置会话状态，等价旧版页面 Loaded 时的
-    /// <c>InitializeCleanupCommands()</c>）。
+    /// 取指定页签的清理命令清单（同时重置会话状态）。
     /// </summary>
     /// <param name="tab">页签：<c>file</c> 或 <c>registry</c>。</param>
     public Task<string> CleanupListCommands(string tab)
@@ -84,7 +79,7 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 切换"全选/反选"（纯状态操作，等价旧版 <c>OnToggleSelectAll</c>；返回切换后的勾选下标）。
+    /// 切换"全选/反选"（纯状态操作；返回切换后的勾选下标）。
     /// </summary>
     /// <param name="tab">页签。</param>
     /// <param name="selectedJson">当前勾选的下标数组。</param>
@@ -117,7 +112,7 @@ public sealed partial class NativeBridge
             count = list.Count;
         }
 
-        // 旧版语义：全部已选中 → 全部取消；否则 → 全部选中
+        // 全部已选中 → 全部取消；否则 → 全部选中
         bool allSelected = count > 0 && current.Length == count;
         int[] result = allSelected ? Array.Empty<int>() : Enumerable.Range(0, count).ToArray();
         return Task.FromResult(BridgeResult.OkJson(new { selected = result }));
@@ -177,7 +172,7 @@ public sealed partial class NativeBridge
                 .Select(i => all[i])
                 .ToList();
 
-            // 文件清理必须先勾选类别；注册表清理无此限制（与旧版 StartScan 的判定一致）
+            // 文件清理必须先勾选类别；注册表清理无此限制
             if (tabIndex == 0 && selected.Count == 0)
             {
                 return Task.FromResult(BridgeResult.FailJson("NothingSelected", "请先选择要扫描的清理选项"));
@@ -333,7 +328,7 @@ public sealed partial class NativeBridge
                 CleanupCommand command = all[selection.Index];
                 var keep = new HashSet<int>(selection.Details ?? Array.Empty<int>());
 
-                // 特殊项（回收站/还原点等）即使明细为空也允许执行，与旧版 CleanAsync 一致
+                // 特殊项（回收站/还原点等）即使明细为空也允许执行
                 if (keep.Count == 0 && command.Type == CleanupCommandType.CleanupFileCache)
                 {
                     continue;
@@ -464,8 +459,7 @@ public sealed partial class NativeBridge
     // ---------------------------------------------------------------------
 
     /// <summary>
-    /// 打开扫描项的位置：文件/文件夹走资源管理器，注册表项定位到 regedit
-    /// （等价旧版 <c>OnOpenLocation</c>）。
+    /// 打开扫描项的位置：文件/文件夹走资源管理器，注册表项定位到 regedit。
     /// </summary>
     /// <param name="itemType">项类型：<c>File</c> 或 <c>Registry</c>。</param>
     /// <param name="path">完整路径 / 注册表地址。</param>

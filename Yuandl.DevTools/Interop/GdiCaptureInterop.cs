@@ -10,19 +10,16 @@ namespace Yuandl.DevTools.Interop;
 /// <remarks>
 /// <para>
 /// <b>为什么不塞进 <see cref="NativeMethods"/></b>：那一份是「按域摊平的通用 Win32 声明」，
-/// 而这一组是 <c>Services/Gif</c> 里那套**逐行搬运**的 GIF 编码器专用依赖
-/// （旧实现走 <c>Yuandl.Extensions.Windows.Win32Api</c>，一个几千行的"大而全"封装）。
+/// 而这一组是 <c>Services/Gif</c> 里 GIF 编码器专用依赖。
 /// 单独成文件可以整组核对签名，也不会把通用声明文件撑大。
 /// </para>
 /// <para>
-/// 🔴 <b><c>StretchBlt</c> 而非 <c>BitBlt</c></b>：旧 <c>RectangleProvider</c> 用的是
-/// <c>StretchBlt</c>（带缩放语义）。本实现的源矩形与目标矩形同尺寸，两者结果一致，
-/// 但既然要「逐行搬运」就保留原调用 —— 换掉等于改了行为，需要重新验证。
+/// 🔴 <b><c>StretchBlt</c> 而非 <c>BitBlt</c></b>：本实现的源矩形与目标矩形同尺寸，
+/// 两者结果一致，但保持既有调用不换 —— 换掉等于改了行为，需要重新验证。
 /// </para>
 /// <para>
-/// 🔴 <b><c>CursorInfo</c> / <c>IconInfo</c> 的字段名刻意保留旧工程的小写拼写</b>
-/// （<c>cbSize</c> / <c>flags</c> / <c>xHotspot</c>…），这样 <c>RectangleProvider</c>
-/// 可以原样搬运、不需要逐字段改名。
+/// 🔴 <b><c>CursorInfo</c> / <c>IconInfo</c> 的字段名保持小写拼写</b>
+/// （<c>cbSize</c> / <c>flags</c> / <c>xHotspot</c>…），与声明处的调用代码保持一致。
 /// </para>
 /// </remarks>
 internal static class GdiCaptureInterop

@@ -15,7 +15,6 @@ import { useThemeStore } from '@/stores/theme'
 const app = createApp(App)
 
 // 全量注册 Element Plus 图标。
-// 注：原 WPF 端实测只用到 38 种字形，阶段 3 迁移页面时可改为按需注册以进一步瘦身。
 for (const [name, component] of Object.entries(ElementPlusIconsVue)) {
   app.component(name, component)
 }

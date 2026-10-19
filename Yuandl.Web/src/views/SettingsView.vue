@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 应用设置 —— 新增页（旧工程没有对应页面）。
+ * 应用设置。
  * ----------------------------------------------------------------------------
  * ## 配置的唯一落点与唯一读写通道
  *   - 落点：**一个** `appsettings.json`（宿主侧 `Services/Config/AppSettingsStore`）；
@@ -34,10 +34,9 @@
  * 也可能是手写更顺的**简写** `"Ffmpeg": "…"`（用户 2026-10-12 就是简写）。
  * 读：两种都取（`readToolPath`）；写：**沿用原来的写法**回写，不擅自把简写改成对象形态。
  *
- * 🔴 旧实现只认 `{ Path }`：简写形态下两个输入框恒为空 —— 用户看到的正是
- * "打开设置页没加载 appsettings.json 里的配置"；更糟的是保存时 `{ ...字符串 }`
- * 会把该段展开成 `{"0":"D","1":":",…}` 的垃圾对象（整段替换，原文一并丢）。
- * 宿主侧 `FFmpegLocator` / `AdbSession` 同步改为两种都认（`AppSettingsFile.ReadPathValue`），
+ * 🔴 简写形态必须一并支持：只认 `{ Path }` 会让简写下两个输入框恒为空，
+ * 且保存时 `{ ...字符串 }` 会把该段展开成 `{"0":"D","1":":",…}` 的垃圾对象（整段替换，原文一并丢）。
+ * 宿主侧 `FFmpegLocator` / `AdbSession` 同步两种都认（`AppSettingsFile.ReadPathValue`），
  * 否则界面填好了、功能页依旧找不到 exe。
  *
  * 负向测试：`tools/_probe-settings-load.mjs` —— 简写 / 对象 / 清空 / 脏值四组写法矩阵，
@@ -87,7 +86,7 @@ const fileBridgeAvailable = isDomainAvailable('file')
    所以不能只放在组件里；也**不再**记 localStorage，本页只认 appsettings.json 这一处）      */
 /* -------------------------------------------------------------------------- */
 
-/** 旧版本用来记折叠状态的 localStorage 键 —— 只用于一次性迁移，读过一次就与它无关了。 */
+/** 历史遗留的 localStorage 折叠状态键 —— 启动时清理残留用。 */
 const LEGACY_COLLAPSE_KEY = 'yd-settings-collapsed'
 
 /** `App:SettingsCollapsed` 的键 —— 与模板里的卡片一一对应。 */
@@ -109,7 +108,7 @@ const COLLAPSE_DEFAULT: Record<CardKey, boolean> = {
 /**
  * 把配置里读到的原始值收成一份合法状态。
  *
- * 🔴 必须逐键校验：这一段是**用户手改得动的 JSON**（也可能来自旧版本/别的工具），
+ * 🔴 必须逐键校验：这一段是**用户手改得动的 JSON**（也可能来自别的工具），
  * 直接 `{...default, ...raw}` 会把 `"tools": "true"`（字符串）这种脏值带进界面。
  */
 function parseCollapsed(raw: unknown): Record<CardKey, boolean> {
@@ -161,7 +160,7 @@ function toggleAll(expand: boolean): void {
   void persistCollapsed()
 }
 
-/** 旧版本的 localStorage 折叠状态（一次性迁移用；读不到就返回 null）。 */
+/** 读取 localStorage 中的折叠状态残留（读不到就返回 null）。 */
 function readLegacyCollapsed(): Record<CardKey, boolean> | null {
   try {
     const raw = localStorage.getItem(LEGACY_COLLAPSE_KEY)
@@ -174,7 +173,7 @@ function readLegacyCollapsed(): Record<CardKey, boolean> | null {
   }
 }
 
-/** 迁移完就清掉旧键：否则用户日后手工删掉配置里的 SettingsCollapsed，会被这份陈旧值复活。 */
+/** 清掉 localStorage 折叠状态键：否则用户日后手工删掉配置里的 SettingsCollapsed，会被这份陈旧值复活。 */
 function clearLegacyCollapsed(): void {
   try {
     localStorage.removeItem(LEGACY_COLLAPSE_KEY)
@@ -422,8 +421,8 @@ async function loadSettings(): Promise<void> {
     if (typeof app.enableDiagnostics === 'boolean') appSettings.value.enableDiagnostics = app.enableDiagnostics
 
     // 折叠状态：以 appsettings.json 的 App:SettingsCollapsed 为唯一来源。
-    // 🔴 旧版本把折叠状态记在 localStorage，本版起不再使用它 —— 但**必须清理残留**：
-    //    只在"配置里没值"时才迁（否则拿陈旧值覆盖用户当前设置），
+    // 🔴 localStorage 折叠状态已废弃，但必须清理残留：
+    //    只在"配置里没值"时才取 localStorage 的值兜底（否则拿陈旧值覆盖用户当前设置），
     //    无论迁不迁都要把那个键删掉，不然它会永久躺在盘上当第二份真相（踩过）。
     const storedCollapsed = app.SettingsCollapsed
     collapsed.value = parseCollapsed(storedCollapsed)

@@ -13,9 +13,7 @@ import type {
 /**
  * ADB 工具
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Utility/AdbToolPage`（XAML 383 行 +
- * `AdbToolPageViewModel` 1024 行）。业务编排全部在宿主 `AdbSession`
- * （逐命令转录），本页只负责表单态与展示：
+ * 业务编排全部在宿主 `AdbSession`，本页只负责表单态与展示：
  *
  *   顶栏   = 检查环境 / 安装环境(↔取消安装) / 刷新设备 + 平板启动 / 显示系统应用
  *   左栏   = APK管理(ADB路径+选择ADB / APK文件+选择APK / 覆盖安装+安装APK)
@@ -26,14 +24,14 @@ import type {
  *   右下   = 应用列表（图标/名称/包名/版本/管理下拉）⇄ 查看日志时切换为 logcat 面板
  *   底部   = 进度条(刷新中) + 输出日志（深底等宽字体，自动滚到底）
  *
- * 与旧版的行为对齐点（详见 README §6.58）：
- *  1. 「友情提示」类拦截在宿主以 `AdbWarning` 失败码返回 → ElMessage.warning（旧 toast）；
- *     其余结果走 `adb.output` 推送的输出日志（旧 OutputLog），两条通道语义正交；
- *  2. 菜单项可见性沿用旧 XAML：启动/停止仅模拟器可见；
+ * 行为要点：
+ *  1. 「友情提示」类拦截在宿主以 `AdbWarning` 失败码返回 → ElMessage.warning；
+ *     其余结果走 `adb.output` 推送的输出日志，两条通道语义正交；
+ *  2. 菜单项可见性：启动/停止仅模拟器可见；
  *     重启到Recovery/连接/截屏/投屏/点亮/熄屏仅物理设备可见；
  *  3. 应用图标是**本地临时文件路径**（aapt 解析时落盘），前端经 `file.ReadBase64` 转 dataUrl；
- *  4. 卸载日志打的是"所选 APK 文件名"（旧 VM 怪癖，忠实保留）；
- *  5. 输出日志/logcat 都是**整段**推送（旧 VM 每次整串赋值），非增量。
+ *  4. 卸载日志打的是"所选 APK 文件名"（历史怪癖，忠实保留）；
+ *  5. 输出日志/logcat 都是**整段**推送（每次整串赋值），非增量。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
@@ -50,7 +48,7 @@ const state = reactive({
   installedApps: [] as AdbApkPayload[],
 })
 
-/** 表单态（旧 VM 的 PcFilePath/PhoneFilePath/ShellCommand/SelectApkFile 等，由前端持有） */
+/** 表单态（PcFilePath/PhoneFilePath/ShellCommand/SelectApkFile 等，由前端持有） */
 const form = reactive({
   isTablet: false,
   showSystemApps: false,
@@ -181,13 +179,12 @@ onMounted(async () => {
     showError(cause)
   }
 
-  // 🔴 进入页面自动刷一次设备（旧版进页即见设备列表；不自动刷的话
-  // 用户插着手机进来看到的是空表格，误以为"设备没显示"）
+  // 🔴 进入页面自动刷一次设备（否则用户插着手机进来看到的是空表格，误以为"设备没显示"）
   void onRefreshDevices()
 })
 
 onBeforeUnmount(() => {
-  /* 推送订阅随页面销毁自动解除；logcat 进程由宿主持有（旧 VM 也不在导航离开时停） */
+  /* 推送订阅随页面销毁自动解除；logcat 进程由宿主持有（导航离开时不停止） */
 })
 
 // ---------------------------------------------------------------- 顶栏

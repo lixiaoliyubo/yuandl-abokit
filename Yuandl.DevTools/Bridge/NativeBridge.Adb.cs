@@ -166,7 +166,7 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>重启到 Recovery 模式（旧版不检查在线状态）。参数：<c>{ deviceId }</c>。</summary>
+    /// <summary>重启到 Recovery 模式（不检查在线状态）。参数：<c>{ deviceId }</c>。</summary>
     public async Task<string> AdbRebootRecovery(string optionsJson)
     {
         string? deviceId = BridgeJson.Deserialize<AdbDeviceOptions>(optionsJson)?.DeviceId;
@@ -304,7 +304,7 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>安装 APK（旧版先 kill-server）。参数：<c>{ deviceId, apkPath, reinstall }</c>。</summary>
+    /// <summary>安装 APK（先 kill-server）。参数：<c>{ deviceId, apkPath, reinstall }</c>。</summary>
     public async Task<string> AdbInstallApk(string optionsJson)
     {
         AdbInstallApkOptions? options = BridgeJson.Deserialize<AdbInstallApkOptions>(optionsJson);
@@ -319,7 +319,7 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>卸载应用。参数：<c>{ deviceId, packageName, apkFileNameForLog }</c>（旧版卸载日志打的是"选择的 APK 文件名"，忠实保留）。</summary>
+    /// <summary>卸载应用。参数：<c>{ deviceId, packageName, apkFileNameForLog }</c>。</summary>
     public async Task<string> AdbUninstallApk(string optionsJson)
     {
         AdbUninstallOptions? options = BridgeJson.Deserialize<AdbUninstallOptions>(optionsJson);
@@ -450,7 +450,7 @@ internal sealed class AdbUninstallOptions
 {
     public string DeviceId { get; set; } = string.Empty;
     public string PackageName { get; set; } = string.Empty;
-    /// <summary>旧版卸载日志打的是"选择的 APK 文件名"（怪癖忠实保留），前端回传所选 APK 路径文件名。</summary>
+    /// <summary>前端回传所选 APK 路径文件名，用作卸载日志。</summary>
     public string ApkFileNameForLog { get; set; } = string.Empty;
 }
 

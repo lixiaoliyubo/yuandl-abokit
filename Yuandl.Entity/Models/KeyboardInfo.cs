@@ -8,14 +8,12 @@ namespace Yuandl.Entity.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 逐字段搬运旧工程 <c>E:\开发工具集\Yuandl.Entity\Models\Keyboard_Info.cs</c>，
 /// 与远程库基线 DDL 一致（见 <c>docs/_ledger/07-remote-baseline.md</c>）。
 /// </para>
 /// <para>
 /// <b>当前唯一消费者是 MouseKeyPage</b>：它按
 /// <c>PageType = "MouseKeyPage" &amp; KeyType = Page</c> 查出「开始/停止录制」两个快捷键，
-/// 首次进页面若无记录就**自动写入默认值**（Alt+Win+虚码 60 / 64）—— 这是旧版就有的
-/// 副作用语义，迁移时保留。
+/// 首次进页面若无记录就**自动写入默认值**（Alt+Win+虚码 60 / 64）—— 这是既有的副作用语义。
 /// </para>
 /// <para>
 /// 🔴 <b>NOT NULL 的列</b>：<see cref="Value"/> / <see cref="DefaultValue"/> /
@@ -55,7 +53,7 @@ public class KeyboardInfo : DateEntityTkey<int>
     [SugarColumn(IsNullable = false, ColumnDescription = "状态")]
     public bool Status { get; set; } = true;
 
-    /// <summary>快捷键归属类型（<c>0 = Page</c>，与旧版 <c>KeyTypeEnum</c> 对齐）。</summary>
+    /// <summary>快捷键归属类型（<c>0 = Page</c>）。</summary>
     [SugarColumn(IsNullable = false, ColumnDescription = "键类型")]
     public int KeyType { get; set; }
 }

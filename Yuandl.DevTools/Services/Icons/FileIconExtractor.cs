@@ -13,16 +13,13 @@ namespace Yuandl.DevTools.Services.Icons;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>迁移自</b>旧工程 <c>IconManager.ExtractIconFromFile</c>（三级提取兜底）+
-/// <c>AppInfoHelper.UpdateIcon</c>（按扩展名分派：图片直读 / <c>.ico</c> 转位图 /
-/// <c>.exe</c> 取关联图标）+ <c>AppInfoHelper.GetDefaultIcon</c>（兜底图）。
+/// 三级提取兜底：按扩展名分派（图片直读 / <c>.ico</c> 转位图 /
+/// <c>.exe</c> 取关联图标），取不到时落到兜底图。
 /// </para>
 /// <para>
-/// 🔴 <b>为什么不像旧版那样返回磁盘上的 PNG 路径</b>：旧版是 WPF，<c>Image.Source</c> 吃
-/// 本地路径（图标被落盘缓存成 <c>Assets/img/{md5}.png</c> 再绑定）；而 WebView2 页面运行在
+/// 🔴 <b>为什么不返回磁盘上的 PNG 路径</b>：WebView2 页面运行在
 /// <c>appassets.local</c> 虚拟主机下，<b>读不到任意本地路径</b>。故这里统一产出
-/// <c>data:image/png;base64,…</c>，前端 <c>&lt;img :src&gt;</c> 直接可用——省掉了旧版那套
-/// 磁盘缓存 / 10 天过期 / md5 命名，也顺带消掉了"启动时目录扫描初始化字典"的开销。
+/// <c>data:image/png;base64,…</c>，前端 <c>&lt;img :src&gt;</c> 直接可用。
 /// </para>
 /// <para>
 /// <b>缓存语义</b>：按**规范化后的源路径**缓存（忽略大小写）。<b>失败结果也进缓存</b>
@@ -30,8 +27,8 @@ namespace Yuandl.DevTools.Services.Icons;
 /// 同一批坏路径（系统进程、已被卸载的残留路径）重走一遍 GDI+ 提取，行数一多就会明显卡。
 /// </para>
 /// <para>
-/// <b>尺寸</b>：统一 32×32（<c>ExtractAssociatedIcon</c> / <c>SHGFI_LARGEICON</c> 的自然尺寸，
-/// 与旧版 24px 展示档一致），页面侧按需缩放。
+/// <b>尺寸</b>：统一 32×32（<c>ExtractAssociatedIcon</c> / <c>SHGFI_LARGEICON</c> 的自然尺寸），
+/// 页面侧按需缩放。
 /// </para>
 /// <para>
 /// <b>线程</b>：无状态、线程安全（GDI+ 对象一次调用一次创建并释放），
@@ -40,7 +37,7 @@ namespace Yuandl.DevTools.Services.Icons;
 /// </remarks>
 internal static class FileIconExtractor
 {
-    /// <summary>图片类扩展名——这些直接读原文件，不做重编码（与旧版一致）。</summary>
+    /// <summary>图片类扩展名——这些直接读原文件，不做重编码。</summary>
     private static readonly string[] ImageExtensions = [".png", ".jpg", ".jpeg", ".bmp", ".gif"];
 
     /// <summary>单张图标的字节上限。32×32 PNG 正常 1–4KB，超过说明源是张大图，不值得塞进桥接。</summary>
@@ -57,8 +54,7 @@ internal static class FileIconExtractor
     /// （svchost / ctfmon 这类系统 exe 没有嵌入图标，Explorer 里显示的通用应用图标
     /// 会经由第三级 <see cref="FromShell"/> 正常取到，不受此影响）。
     /// <para>
-    /// 🔴 也废弃了最初直接内嵌旧工程 <c>AppInfoHelper._defaultIcons</c> PNG 的做法：
-    /// 实测渲染出来近乎全白，用户会以为是"图挂了"。
+    /// 🔴 不内嵌预生成的 PNG 兜底图：实测渲染出来近乎全白，用户会以为是"图挂了"。
     /// </para>
     /// <para>
     /// 实际几乎不可见：本机进程页 350 行 / 软件页 39 行，落到兜底图的都是 0 行
@@ -93,7 +89,7 @@ internal static class FileIconExtractor
     /// 带引号 <c>"C:\Program Files\A\a.exe",0</c>、裸索引 <c>C:\…\a.exe,0</c>、
     /// 带环境变量 <c>%ProgramFiles%\A\a.exe</c>。
     /// <para>
-    /// 🔴 <b>比旧版更严的一点</b>：旧版直接 <c>Split(',')[0]</c>，会把
+    /// 🔴 <b>不能直接 <c>Split(',')[0]</c></b>：那会把
     /// <c>C:\Program Files\Foo, Inc\app.exe</c> 这种**带逗号的目录名**截坏。
     /// 这里只在该后缀确实是一个整数索引时才截断。
     /// </para>
@@ -195,7 +191,7 @@ internal static class FileIconExtractor
                 return encoded ?? DefaultDataUri;
             }
 
-            // 目录没有"嵌入图标"，但 shell 关联里有（旧版直接用 GetIcon 会落到默认图）
+            // 目录没有"嵌入图标"，但 shell 关联里有
             if (Directory.Exists(path))
             {
                 using Bitmap? bitmap = FromShell(path);

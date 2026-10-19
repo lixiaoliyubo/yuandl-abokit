@@ -1,35 +1,31 @@
 /**
  * 字符串工具 —— 大小写/命名转换、排序、文本统计
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `ViewModels/Pages/String/StringUtilitiesToolPageViewModel.cs`（958 行）。
- * 纯逻辑，零依赖。行为与旧版**逐字节一致**，由 `tools/oracle-string-utils`（转录式预言机）
+ * 纯逻辑，零依赖。行为由 `tools/oracle-string-utils`（转录式预言机）
  * 产出基准、`tools/test-string-utils.mjs` 比对。
  *
- * ## 三个必须照搬的 .NET 行为（都由预言机实测确认）
+ * ## 三个必须遵守的 .NET 行为（由预言机实测确认）
  *
- * 1. **换行是 CRLF 且用 `\r` 识别**：旧版 WPF TextBox 的换行是 `\r\n`，VM 里 `Split('\r')`
- *    会把 `\n` 留在下一行行首（`"a\r\nb".Split('\r')` = `["a", "\nb"]`）。这直接改变排序结果
- *    （`\n` 开头的行因权重小排最前）。前端 `<textarea>` 是 LF，所以公开 API 统一接受 **LF 文本**，
+ * 1. **换行是 CRLF 且用 `\r` 识别**：行按 `\r` 切分（`\n` 会留在下一行行首），
+ *    这直接改变排序结果（`\n` 开头的行因权重小排最前）。
+ *    前端 `<textarea>` 是 LF，所以公开 API 统一接受 **LF 文本**，
  *    内部先 `replace(/\n/g, '\r\n')` 转 CRLF 再跑逻辑，结果仍以 CRLF 返回。
- * 2. **`\w` 是 Unicode 的**：.NET `\w` = `[\p{L}\p{Mn}\p{Nd}\p{Pc}]`（中文、ß 都算单词），
+ * 2. **`\w` 是 Unicode 的**：`\w` = `[\p{L}\p{Mn}\p{Nd}\p{Pc}]`（中文、ß 都算单词），
  *    JS 的 `\w` 只有 `[A-Za-z0-9_]` → 必须用 Unicode 正则替代。
  * 3. **`char.IsLetterOrDigit` 按 UTF-16 code unit 判**：emoji 等非 BMP 字符的 surrogate 对
  *    会被拆成两个 lone surrogate，各自都「不是字母数字」→ 进入字符分布时被单独计数。
  *
  * ## 大小写映射的坑（Windows NLS vs JS/ICU）
  *
- * - 旧版用 `char.ToUpperInvariant` / `ToLowerInvariant`（**1:1 映射**）以及
- *   `string.ToUpperInvariant`（Windows NLS 下同样**不扩展**）。实测 `ß` → `ß`（不变），
- *   而 JS `"ß".toUpperCase()` = `"SS"`。所以这里用「结果仍是单 code unit 才替换，否则保持原样」
- *   来对齐（`toUpperInvariantChar` / `toLowerInvariantChar`）。
- * - `İ`（U+0130）的小写在 .NET 是 `İ`（不变，因为 1:1 映射不存在），JS 是 `i̇`（1:2）→ 同样被上面的规则挡住。
+ * - 大小写转换要求 **1:1 映射**（实测 `ß` → `ß` 不变，而 JS `"ß".toUpperCase()` = `"SS"`）。
+ *   所以这里用「结果仍是单 code unit 才替换，否则保持原样」来对齐
+ *   （`toUpperInvariantChar` / `toLowerInvariantChar`）。
+ * - `İ`（U+0130）的小写是 1:2 映射（JS 给 `i̇`）→ 同样被上面的规则挡住。
  *
  * ## 排序的 culture
  *
- * 排序命令用 `StringComparer.CurrentCulture`，分布里的 `ThenBy(m.Key)` 对 string 用
- * `Comparer<string>.Default`（也是 CurrentCulture）→ 都用 `Intl.Collator('zh-CN', { sensitivity: 'accent' })`
- * 对齐（case-insensitive）。而**字符分布**的 `ThenBy(m.Key)` 对 char 用 `Comparer<char>.Default`
- * （ordinal，按 UTF-16 code unit）→ 用 code unit 数值序。
+ * 排序命令用 `Intl.Collator('zh-CN', { sensitivity: 'accent' })`
+ * 对齐（case-insensitive）。而**字符分布**的次级排序按 UTF-16 code unit（ordinal）。
  */
 
 export type TransformOp =
@@ -109,7 +105,7 @@ const WORD_RE = /[\p{L}\p{Mn}\p{Nd}\p{Pc}]+/gu
 /** CurrentCulture 排序（zh-CN，case 作第三权重、小写在前，区分重音 —— 对齐 .NET CompareOptions.None） */
 const collator = new Intl.Collator('zh-CN', { sensitivity: 'variant' })
 
-/** 把 LF（textarea 语义）转成 CRLF（旧版 TextBox 语义） */
+/** 把 LF（textarea 语义）转成 CRLF（内部处理语义） */
 const toCrlf = (s: string): string => s.replace(/\n/g, '\r\n')
 
 /** 把 LF 语义下的光标位置映射到 CRLF 语义下 */
@@ -118,7 +114,7 @@ function lfPosToCrlf(lfText: string, lfPos: number): number {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 转换（照抄 VM 的 OnXxx）                                                     */
+/* 转换                                                                        */
 /* -------------------------------------------------------------------------- */
 
 function sentenceCase(text: string): string {
@@ -309,7 +305,7 @@ function reverseLines(text: string): string {
   return joinLines(splitLines(text).reverse())
 }
 
-/** 随机排序（旧版 `OrderBy(_ => _random.Next())`，产出不可复现 → 只保证行集合不变） */
+/** 随机排序（产出不可复现 → 只保证行集合不变） */
 function randomize(text: string): string {
   const lines = splitLines(text)
   for (let i = lines.length - 1; i > 0; i -= 1) {
@@ -320,7 +316,7 @@ function randomize(text: string): string {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 统计（照抄 TreatComputationQueueAsync）                                      */
+/* 统计                                                                        */
 /* -------------------------------------------------------------------------- */
 
 function isSpanEmptyOrNotLetterAndDigit(text: string, start: number, end: number): boolean {

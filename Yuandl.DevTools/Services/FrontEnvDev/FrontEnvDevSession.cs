@@ -15,21 +15,15 @@ namespace Yuandl.DevTools.Services.FrontEnvDev;
 /// 也不该做（环境变量是进程级隐私边界）。
 /// </para>
 /// <para>
-/// 🔴 <b>与旧实现的刻意差异（登记在 README）</b>：
+/// 🔴 <b>实现要点</b>：
 /// <list type="number">
-///   <item>旧版"取消"后 <c>finally</c> 又把 <c>CanCancel</c> 设回 <c>true</c>（部署结束后取消按钮仍可点，
-///         §02 列为 bug）；新版把「可取消」严格绑定在"正在执行"上，结束后按钮自动禁用。</item>
-///   <item>旧版进度按<b>步骤序号/总步数</b>而无视 <c>ProgressWeight</c>，且每步固定 <c>Task.Delay(2000)</c>
-///         假装进度；新版进度**按权重加权**（读旧版的 <c>ProgressWeight</c>：2/15/5/10/5/5/5），
-///         并把 2 秒延迟缩短为 300ms 仅用于让用户看清步骤切换（不再假装"在干活"）。</item>
-///   <item>旧版命令输出**不开编码**（<c>StandardOutputEncoding</c> 被注释掉）又用
-///         <c>Encoding.Default</c>→UTF8 重解码，中文 npm 输出经常乱码；新版直接
-///         用 GBK（<c>936</c>）读 <c>cmd.exe</c> 的输出（中文 Windows 下 cmd 的 OEM 码页是 936），
-///         不再做那层反而会损坏文本的重解码。</item>
-///   <item>旧版把 rootDir 直接用字符串拼接（<c>$"{RootDir}pnpm"</c>）**依赖尾反斜杠**；
-///         新版内部统一用 <c>Path.Combine</c>，用户即便选了不带尾斜杠的根目录也拼得对。</item>
-///   <item>旧版的"步骤列表 + Action 委托"改为**在宿主按步骤 Id 分派**（可枚举、可测、可单独勾选），
-///         不再把闭包跨越桥接传递。</item>
+///   <item>「可取消」严格绑定在"正在执行"上，部署结束后取消按钮自动禁用。</item>
+///   <item>进度**按权重加权**（各步骤 <c>ProgressWeight</c>：2/15/5/10/5/5/5），
+///         步骤间 300ms 延迟仅用于让用户看清步骤切换。</item>
+///   <item>命令输出直接用 GBK（<c>936</c>）读 <c>cmd.exe</c> 的输出
+///         （中文 Windows 下 cmd 的 OEM 码页是 936）。</item>
+///   <item>路径内部统一用 <c>Path.Combine</c>，用户即便选了不带尾斜杠的根目录也拼得对。</item>
+///   <item>步骤按 Id 分派（可枚举、可测、可单独勾选），闭包不跨越桥接传递。</item>
 /// </list>
 /// </para>
 /// <para>
@@ -44,15 +38,10 @@ internal sealed class FrontEnvDevSession
     public const string MachineEnvRegistryPath =
         @"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment";
 
-    /// <summary>npm/pnpm 镜像源（保留旧版原文，含 http 明文与旧域名）。</summary>
-    /// <remarks>
-    /// ⚠️ 旧版用的是 <c>http://registry.npm.taobao.org</c>（明文 + 已迁移域名）。
-    /// 为了"功能不变"这里逐字保留；README 已登记"是否升级到 <c>https://registry.npmmirror.com</c>"
-    /// 为待确认项，用户确认后再改一行常量即可。
-    /// </remarks>
+    /// <summary>npm/pnpm 镜像源（http 明文、旧域名）。</summary>
     public const string NpmRegistry = "http://registry.npm.taobao.org";
 
-    /// <summary>每个步骤执行后给用户的"呼吸"延迟（旧版是 2000ms，属表演式进度）。</summary>
+    /// <summary>每个步骤执行后给用户的"呼吸"延迟（让用户看清步骤切换）。</summary>
     private const int StepBreatheMs = 300;
 
     private readonly HostEventHub _eventHub;
@@ -435,7 +424,7 @@ internal sealed class FrontEnvDevSession
     }
 
     // ---------------------------------------------------------------------
-    // 基础操作（与旧版逐字对齐的日志文案）
+    // 基础操作
     // ---------------------------------------------------------------------
 
     private bool CreateDirectory(string directoryPath)
@@ -534,7 +523,7 @@ internal sealed class FrontEnvDevSession
     /// <remarks>
     /// 🔴 编码：中文 Windows 的 <c>cmd.exe</c> OEM 码页是 <b>936（GBK）</b>，
     /// 必须显式设 <see cref="ProcessStartInfo.StandardOutputEncoding"/>，否则 .NET 会按
-    /// <c>Encoding.Default</c> 解出乱码（旧版正是因为把这两行注释掉才乱码）。
+    /// <c>Encoding.Default</c> 解出乱码。
     /// </remarks>
     private async Task<bool> ExecuteCommandAsync(string executable, string arguments, CancellationToken token)
     {
@@ -636,10 +625,10 @@ internal sealed class DeploymentStepInfo
     /// <summary>步骤 Id（宿主的执行分派键）。</summary>
     public string Id { get; init; } = string.Empty;
 
-    /// <summary>步骤名（旧版 <c>Description</c>）。</summary>
+    /// <summary>步骤名。</summary>
     public string Name { get; init; } = string.Empty;
 
-    /// <summary>进度权重（旧版定义了但没用上，新版真正按它加权）。</summary>
+    /// <summary>进度权重（进度按权重加权）。</summary>
     public int Weight { get; init; } = 1;
 
     /// <summary>命令行/操作简述（前端 ToolTip 用）。</summary>

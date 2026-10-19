@@ -16,14 +16,12 @@ namespace Yuandl.DevTools.Services.Recorder;
 /// </para>
 /// <para>
 /// <b>为什么拆成两层</b>：<see cref="RecorderSession"/> 只管引擎（可脱离窗口单测），
-/// 本类只管窗口与用户交互。旧版把两者塞在 <c>RecorderWindow</c> 里，
-/// 于是"录制中"这件事与某个窗口的存活绑死。
+/// 本类只管窗口与用户交互 —— "录制中"这件事不与某个窗口的存活绑死。
 /// </para>
 /// <para>
 /// <b>多屏协同</b>：给每个显示器建一个 <see cref="RecorderOverlayWindow"/>，全部 Show。
 /// 第一个开始拖拽的窗口通过 <see cref="RecorderOverlayWindow.OwnershipTaken"/> 拿到
-/// "工具条归属"，其余窗口随即隐藏工具条（等价于旧版静态
-/// <c>RecorderExtension.ScreenIndex</c> 的"先按下者赢"）。
+/// "工具条归属"，其余窗口随即隐藏工具条（"先按下者赢"）。
 /// </para>
 /// <para>
 /// ⚠️ 会话是**应用级**的：同一时刻只允许一个会话（覆盖层独占屏幕）。页面卸载不影响录制。
@@ -34,7 +32,7 @@ internal sealed class RecorderOverlaySession
     private readonly Dispatcher _dispatcher;
 
     /// <summary>
-    /// 把宿主主窗口最小化 / 还原（旧版开录前也先最小化主窗）。
+    /// 把宿主主窗口最小化 / 还原。
     /// </summary>
     /// <remarks>
     /// 🔴 会话是**应用级单例**，但"该最小化哪个窗口"取决于**谁发起**本次会话
@@ -212,8 +210,7 @@ internal sealed class RecorderOverlaySession
         // 收掉所有覆盖层（录制时不该有遮罩挡着画面）
         CloseOverlays();
 
-        // 还原主窗（旧版是"录制期间主窗最小化"，但那样用户没法操作工具箱；
-        // 旧版只在**录制中**保持最小化 —— 这里保持一致：还原由 Finished 统一处理）
+        // 录制期间主窗保持最小化（还原由 Finished 统一处理）
         try
         {
             string? camera = _options.IsCaptureCam ? RecorderDevices.Cameras().FirstOrDefault()?.DeviceName : null;

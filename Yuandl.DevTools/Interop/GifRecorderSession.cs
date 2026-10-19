@@ -27,10 +27,7 @@ internal readonly record struct GifRecorderSnapshot(
 /// </summary>
 /// <remarks>
 /// <para>
-/// 旧工程里这段逻辑散在两个地方：<c>GifGatherPageViewModel.OnStartRecording</c>
-/// （弹覆盖层、接回调、决定快录）与 <c>GifGatherExtension.CutOverlayOnEveryScreen</c>
-/// （建窗口、激活）。而且 VM 是**页面级**单例 —— 页面卸载后对话就断了，
-/// 覆盖层却还在屏幕上。本类改成**应用级会话**，与前端页面生命周期解耦：
+/// 本类是**应用级会话**，与前端页面生命周期解耦：
 /// 页面只是"发起者 + 结果接收者"，会话自己活到收尾为止。
 /// </para>
 /// <para>
@@ -40,7 +37,7 @@ internal readonly record struct GifRecorderSnapshot(
 /// <para>
 /// 🔴 <b>覆盖层与控制条是两个窗口</b>：录制开始后覆盖层要打开鼠标穿透（让用户能去操作
 /// 别的程序制造"要录的画面"），而穿透是窗口级属性 —— 工具条必须独立出去，
-/// 否则按钮一起点不动。这是与旧实现最重要的结构差异。
+/// 否则按钮一起点不动。
 /// </para>
 /// </remarks>
 internal sealed class GifRecorderSession : IDisposable
@@ -140,10 +137,10 @@ internal sealed class GifRecorderSession : IDisposable
             TaskCreationOptions.RunContinuationsAsynchronously);
         _finished = false;
 
-        // 宿主窗口若挡在录制区域上会被一起录进去 —— 旧实现同样先最小化。
+        // 宿主窗口若挡在录制区域上会被一起录进去 —— 先最小化。
         _setHostWindowMinimized(true);
 
-        // 等最小化动画走完（旧实现固定 Task.Delay(200)）
+        // 等最小化动画走完
         await Task.Delay(200).ConfigureAwait(true);
 
         ShowOverlay();
@@ -205,7 +202,7 @@ internal sealed class GifRecorderSession : IDisposable
 
         _toolbar = toolbar;
 
-        // 控制条先不显示 —— 有选区了才需要它（旧实现同样是 Hidden 起步）
+        // 控制条先不显示 —— 有选区了才需要它
         toolbar.Show();
         toolbar.Hide();
 
@@ -220,8 +217,7 @@ internal sealed class GifRecorderSession : IDisposable
     /// 把窗口提到最前并抢到键盘焦点。
     /// </summary>
     /// <remarks>
-    /// 逐行搬运旧 <c>GifGatherExtension.ActivateWindow</c>：直接调
-    /// <c>SetForegroundWindow</c> 会被前台锁拒绝（调用方不是当前前台线程），
+    /// 直接调 <c>SetForegroundWindow</c> 会被前台锁拒绝（调用方不是当前前台线程），
     /// 必须先用 <c>AttachThreadInput</c> 把两个线程的输入队列接起来。
     /// 不这么做覆盖层收不到 Esc，用户只能靠右键取消。
     /// </remarks>
@@ -285,7 +281,7 @@ internal sealed class GifRecorderSession : IDisposable
         StateChanged?.Invoke(Snapshot());
     }
 
-    /// <summary>把控制条摆到选区右下方（放不下就贴着选区内侧底部，与旧实现同规则）。</summary>
+    /// <summary>把控制条摆到选区右下方（放不下就贴着选区内侧底部）。</summary>
     private void PositionToolbar(Rect physical)
     {
         if (_toolbar is null || _overlay is null)
@@ -501,7 +497,7 @@ internal sealed class GifRecorderSession : IDisposable
             _service = null;
         }
 
-        // 宿主窗口还原（旧实现把这一步注释掉了，窗口最小化后就一直躺着）
+        // 宿主窗口还原（否则最小化后就一直躺着）
         _setHostWindowMinimized?.Invoke(false);
 
         _completion?.TrySetResult(result);

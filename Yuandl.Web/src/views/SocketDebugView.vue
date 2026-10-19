@@ -15,17 +15,15 @@ import DebugConsole from '@/components/DebugConsole.vue'
 /**
  * Socket 调试
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Debugging/SocketPage`（服务端，HPSocket `TcpServer<string>`）
- * + `Controls/SocketClient`（客户端，`TcpClient<string>`）。
+ * 服务端（`TcpServer<string>`）+ 客户端（`TcpClient<string>`）。
  *
  * 三个必须记在这里的事实：
- *  1. **旧版的客户端是独立的 WPF 子窗口**（可以开多个）。新架构下"外壳归原生、内容归 Vue"，
- *     故改为同页两个页签（服务端 / 客户端），点「启动客户端」即切到客户端页签。
- *  2. **旧版回显链路是断的**：服务端 `OnParseRequestBody` 原样回发但不补 `\r\n`，
- *     而自带的客户端适配器要等 `\r\n` 才认包 → 客户端永远收不到回显。
- *     新版默认**补终止符**（修正），勾选"兼容旧版"可复现原行为做对照。
- *  3. **旧版客户端发送会加 JSON 引号**（`JsonConvert.SerializeObject`），
- *     即输入 `hello` 实际发 `"hello"`。新版默认原样发送，勾选"兼容旧版"可复现。
+ *  1. 客户端改为同页两个页签（服务端 / 客户端）："外壳归原生、内容归 Vue"，
+ *     点「启动客户端」即切到客户端页签。
+ *  2. 服务端回显默认**补终止符**：自带的客户端适配器要等 `\r\n` 才认包，
+ *     不补的话客户端永远收不到回显；勾选"兼容模式"可复现不补终止符的历史行为做对照。
+ *  3. 客户端发送默认原样发送；勾选"兼容模式"则发送内容加 JSON 引号，
+ *     即输入 `hello` 实际发 `"hello"`。
  */
 
 interface ConsoleLine {
@@ -34,7 +32,7 @@ interface ConsoleLine {
   message: string
 }
 
-/** 旧版控制台保留的行数上限（`while (logParagraph.Inlines.Count > 500)`） */
+/** 控制台保留的行数上限 */
 const MAX_LINES = 500
 
 const nativeBridgeAvailable = isDomainAvailable('native')
@@ -47,14 +45,14 @@ const server = reactive({
   port: '1605',
   message: 'The server sends a message',
   running: false,
-  /** 旧版按钮文案：开启监听 → 停止监听 → 开始监听 */
+  /** 按钮文案：开启监听 → 停止监听 → 开始监听 */
   buttonText: '开启监听',
-  /** 兼容开关：回显不补 `\r\n`（复现旧版缺陷） */
+  /** 兼容开关：回显不补 `\r\n` */
   compatEcho: false,
   clients: [] as Array<{ connId: string; ip: string; port: number }>,
 })
 
-/** 客户端面板（对应旧版 `SocketPageViewModel` 的字段与默认值） */
+/** 客户端面板 */
 const client = reactive({
   ip: '127.0.0.1',
   port: '1605',
@@ -63,9 +61,9 @@ const client = reactive({
   on: false,
   connected: false,
   connId: '',
-  /** 旧版按钮文案：开启连接 → 断开连接 → 开始连接 */
+  /** 按钮文案：开启连接 → 断开连接 → 开始连接 */
   buttonText: '开启连接',
-  /** 兼容开关：发送内容加 JSON 引号（复现旧版怪癖） */
+  /** 兼容开关：发送内容加 JSON 引号 */
   compatQuoted: false,
 })
 
@@ -82,7 +80,7 @@ function nowTime(): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
 
-/** 追加一行本地日志（对应旧版直接调 `ConsoleWriteLog` 的场景，例如输入为空时） */
+/** 追加一行本地日志（例如输入为空时） */
 function appendLocal(target: typeof serverLines, level: 'info' | 'error', message: string): void {
   const next = [...target.value, { time: nowTime(), level, message }]
   target.value = next.length > MAX_LINES ? next.slice(next.length - MAX_LINES) : next
@@ -124,7 +122,7 @@ onMounted(async () => {
   }
 
   // 与宿主对齐（热重载/切页返回时宿主可能仍有监听在跑）
-  // 注意：只在**确实处于开启态**时才改写按钮文案 —— 否则首屏会把旧版 XAML 的初始文案
+  // 注意：只在**确实处于开启态**时才改写按钮文案 —— 否则首屏会把初始文案
   // 「开启监听 / 开启连接」覆写成「开始监听 / 开始连接」。
   try {
     const [serverState, clientState, clients] = await Promise.all([
@@ -154,13 +152,13 @@ onBeforeUnmount(() => {
   }
   unsubscribers = []
 
-  // 旧版 Page_UnLoaded：关闭所有客户端窗口 + server.Dispose()
+  // 卸载时：重置服务端并关闭所有客户端
   if (nativeBridgeAvailable) {
     void hostApi.socket.reset().catch(() => undefined)
   }
 })
 
-/** 服务端：开启 / 停止监听（转录旧版：不论开停都先清空控制台） */
+/** 服务端：开启 / 停止监听（不论开停都先清空控制台） */
 async function onToggleServer(): Promise<void> {
   if (!nativeBridgeAvailable) {
     ElMessage.warning('宿主桥接不可用')
@@ -199,7 +197,7 @@ async function onServerSend(): Promise<void> {
     return
   }
   if (!server.message) {
-    // 旧版此处只写一行红色日志，不弹提示
+    // 此处只写一行红色日志，不弹提示
     appendLocal(serverLines, 'error', '发送信息不可为空！')
     return
   }
@@ -211,7 +209,7 @@ async function onServerSend(): Promise<void> {
   }
 }
 
-/** 客户端：开始 / 断开连接（转录旧版：不论连断都先清空控制台） */
+/** 客户端：开始 / 断开连接（不论连断都先清空控制台） */
 async function onToggleClient(): Promise<void> {
   if (!nativeBridgeAvailable) {
     ElMessage.warning('宿主桥接不可用')
@@ -265,7 +263,7 @@ async function onClientSend(): Promise<void> {
   }
 }
 
-/** 客户端：心跳内容随输入即时同步到宿主（旧版是单向绑定到 VM.Heartbeat） */
+/** 客户端：心跳内容随输入即时同步到宿主 */
 async function onHeartbeatChange(): Promise<void> {
   if (!nativeBridgeAvailable) {
     return
@@ -277,7 +275,7 @@ async function onHeartbeatChange(): Promise<void> {
   }
 }
 
-/** 从服务端页签一键切到客户端页签（对应旧版「启动客户端」按钮） */
+/** 从服务端页签一键切到客户端页签 */
 function onOpenClient(): void {
   activeTab.value = 'client'
 }

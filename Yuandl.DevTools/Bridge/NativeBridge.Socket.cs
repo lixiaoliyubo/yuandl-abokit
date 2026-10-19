@@ -17,11 +17,9 @@ namespace Yuandl.DevTools.Bridge;
 /// 每次操作都回宿主取真状态（与垃圾清理、优化页同一模式）。
 /// </para>
 /// <para>
-/// <b>旧版「独立客户端窗口」的处置</b>：旧工程点「启动客户端」会弹一个 WPF 子窗口
-/// （<c>Controls/SocketClient.xaml</c>），子窗口与页面共享同一个 ViewModel，可开多个。
-/// 新架构下窗口归原生壳、内容归 Vue，为不破坏「外壳归原生、内容归 Vue」的红线，
-/// 改为**同页内的客户端面板**（服务端/客户端左右分区，可各自独立启停），
-/// 因此 <c>SocketClient*</c> 这一组方法支持被多次调用（重复调用即重连，与旧版再开一个窗口等价）。
+/// <b>客户端形态</b>：窗口归原生壳、内容归 Vue，客户端做成**同页内的客户端面板**
+/// （服务端/客户端左右分区，可各自独立启停），
+/// <c>SocketClient*</c> 这一组方法支持被多次调用（重复调用即重连）。
 /// </para>
 /// </remarks>
 public sealed partial class NativeBridge
@@ -36,12 +34,12 @@ public sealed partial class NativeBridge
     // ---------------------------------------------------------------------
 
     /// <summary>
-    /// 开启 TCP 监听（转录旧版 <c>SocketPage.StartBtn_Click</c> 的启动分支）。
+    /// 开启 TCP 监听。
     /// </summary>
     /// <param name="ip">监听 IP；空则 127.0.0.1。</param>
     /// <param name="port">端口（十进制字符串）；<c>0</c> 或无法解析时回落 <c>902</c>。</param>
     /// <param name="echoAppendTerminator">
-    /// 回显是否补 <c>\r\n</c>。<c>"false"</c> = 复现旧版行为（不补，同款对端收不到回显）；
+    /// 回显是否补 <c>\r\n</c>。<c>"false"</c> = 不补（兼容既有对端收不到回显的行为）；
     /// 其余任何值（含空串）= 默认修正为补终止符。
     /// </param>
     public Task<string> SocketServerStart(string ip, string port, string echoAppendTerminator)
@@ -87,7 +85,7 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>停止监听并断开全部连接（转录旧版 <c>StopAsync()</c>）。</summary>
+    /// <summary>停止监听并断开全部连接。</summary>
     public async Task<string> SocketServerStop()
     {
         TcpDebugServer? server;
@@ -141,8 +139,8 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>向全部已连接客户端广播一条文本（转录旧版 <c>SendBtn_Click</c>）。</summary>
-    /// <param name="message">要广播的文本；空串按旧版报错。</param>
+    /// <summary>向全部已连接客户端广播一条文本。</summary>
+    /// <param name="message">要广播的文本；空串报错。</param>
     public Task<string> SocketServerSend(string message)
     {
         TcpDebugServer? server;
@@ -167,16 +165,16 @@ public sealed partial class NativeBridge
     // ---------------------------------------------------------------------
 
     /// <summary>
-    /// 开始连接（转录旧版 <c>Controls/SocketClient</c> 的启动分支）。
+    /// 开始连接。
     /// </summary>
     /// <param name="ip">服务端 IP。</param>
     /// <param name="port">服务端端口（十进制字符串）；<c>0</c> 或无法解析时回落 <c>902</c>。</param>
-    /// <param name="heartbeat">心跳包内容（空 = 不发心跳，与旧版一致）。</param>
+    /// <param name="heartbeat">心跳包内容（空 = 不发心跳）。</param>
     /// <param name="legacyQuotedSend">
-    /// 是否复现旧版「发送内容加 JSON 引号」怪癖；<c>"true"</c> 才启用。
+    /// 是否沿用「发送内容加 JSON 引号」怪癖；<c>"true"</c> 才启用。
     /// </param>
     /// <remarks>
-    /// 旧版是**异步连接**（<c>Async = true</c>），此方法不等待连接完成：
+    /// 连接是**异步**的（<c>Async = true</c>），此方法不等待连接完成：
     /// 立即返回「断开连接」态，连接结果经 <c>socket.client.state</c> 与日志回推。
     /// </remarks>
     public async Task<string> SocketClientStart(
@@ -216,7 +214,7 @@ public sealed partial class NativeBridge
             : BridgeResult.FailJson(result.Code, result.Message);
     }
 
-    /// <summary>断开连接（转录旧版 <c>StopClient</c>；差异：主动断开不再自动重连）。</summary>
+    /// <summary>断开连接（主动断开不自动重连）。</summary>
     public async Task<string> SocketClientStop()
     {
         TcpDebugClient? client;
@@ -248,10 +246,10 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>客户端发送一条文本（转录旧版 <c>SendBtn_Click</c> → <c>WriteMsg</c>）。</summary>
+    /// <summary>客户端发送一条文本。</summary>
     /// <param name="message">要发送的文本。</param>
     /// <param name="legacyQuoted">
-    /// 本次发送是否复现旧版「加 JSON 引号」怪癖。<c>"true"</c> 才加引号。
+    /// 本次发送是否沿用「加 JSON 引号」怪癖。<c>"true"</c> 才加引号。
     /// </param>
     public Task<string> SocketClientSend(string message, string legacyQuoted)
     {
@@ -263,7 +261,7 @@ public sealed partial class NativeBridge
 
         if (client is null)
         {
-            // 旧版此处会直接抛（server 为 null），新实现按结果模式回报
+            // 未开始连接时按结果模式回报，不抛异常
             return Task.FromResult(BridgeResult.FailJson("NotStarted", "请先开始连接"));
         }
 
@@ -274,7 +272,7 @@ public sealed partial class NativeBridge
             : BridgeResult.FailJson(result.Code, result.Message));
     }
 
-    /// <summary>更新心跳包内容（对应旧版页面上那个绑定到 <c>ViewModel.Heartbeat</c> 的输入框）。</summary>
+    /// <summary>更新心跳包内容（对应页面上的心跳输入框）。</summary>
     public Task<string> SocketClientSetHeartbeat(string heartbeat)
     {
         lock (_socketGate)
@@ -286,8 +284,7 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 释放 Socket 会话（页面卸载时调用；转录旧版 <c>Page_UnLoaded</c>：
-    /// 关闭全部客户端窗口 + <c>server.Dispose()</c>）。
+    /// 释放 Socket 会话（页面卸载时调用：关闭客户端连接 + <c>server.Dispose()</c>）。
     /// </summary>
     public async Task<string> SocketReset()
     {

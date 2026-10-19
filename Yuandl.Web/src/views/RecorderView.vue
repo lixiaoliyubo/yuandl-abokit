@@ -19,10 +19,6 @@ import type { RecorderPhaseName } from '@/types/host'
 /**
  * 屏幕录制（录屏）
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Mediaing/RecorderPage`（xaml 120 行）+ 配套的
- * `RecorderWindow`（每屏一个选区覆盖层）+ `Controls/RecorderTools`（悬浮工具条）
- * + `Helpers/RecorderExtension`（多屏铺开）+ `Models/RecorderModel`（25 项配置）。
- *
  * 🔴 **链路分工**：屏幕捕获、多屏置顶覆盖层、选区拖拽、H264/MP4 编码**全部在宿主**
  * （`Services/Recorder`，引擎是 ScreenRecorderLib → Windows Media Foundation）。
  * 浏览器碰不到屏幕、也做不到"盖在所有程序之上"，产物又是本地 mp4。
@@ -31,11 +27,11 @@ import type { RecorderPhaseName } from '@/types/host'
  * 🔴 **本页不画选区**：选区覆盖层是原生窗口（每屏一个，会盖住所有程序），故不归 Vue。
  * 这符合"外壳归原生、内容归 Vue"的分界（同 GIF 录制 §6.55 / 截图 §6.61）。
  *
- * 与旧实现的差异（均登记在 README §6.65）：
- *   · 设备枚举改成**按需调用**（旧版在 VM 构造器里同步枚举，无声卡的机器页面直接打不开）；
+ * 实现要点：
+ *   · 设备枚举按需调用；
  *   · 默认保存路径仍是 `%TEMP%\ScreenRecorder\yyyyMMddHHmmss.mp4`，但页面可改目录；
- *   · 会话是**应用级**的：页面卸载/切走不影响录制（旧版状态挂在窗口上，关窗即丢）；
- *   · 工具条做了贴边翻转（旧版固定"选区右下角"，贴着屏幕下边缘框选时按钮会被推出可视区）。
+ *   · 会话是**应用级**的：页面卸载/切走不影响录制；
+ *   · 工具条做了贴边翻转。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
@@ -200,7 +196,7 @@ function toCssColor(argb: string | undefined): string {
   return value.length === 8 ? `#${value.slice(2)}` : `#${value}`
 }
 
-/** CSS 的 `#RRGGBB` 转回 `#AARRGGBB`（保留旧版默认的 FF alpha） */
+/** CSS 的 `#RRGGBB` 转回 `#AARRGGBB`（alpha 补 FF） */
 function fromCssColor(css: string): string {
   const value = (css || '').replace('#', '')
   return value.length === 6 ? `#FF${value.toUpperCase()}` : `#FFFFFF00`
@@ -340,7 +336,7 @@ async function onPickDirectory(): Promise<void> {
     const picked = await hostApi.file.pickFolder({ title: '选择录屏保存目录' })
     if (picked.canceled || !picked.path) return
 
-    // 只换目录、保留文件名（与旧版 OnButtonClick 一致）
+    // 只换目录、保留文件名
     const fileName = saveFileName.value || `${timestampName()}.mp4`
     config.saveFilePath = `${picked.path}\\${fileName}`
   } catch (cause) {

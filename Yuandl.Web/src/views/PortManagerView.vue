@@ -9,29 +9,26 @@ import RowActionMenu from '@/components/RowActionMenu.vue'
 /**
  * 端口管理
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Debugging/PortManagerPage`（XAML 190 行 +
- * `PortManagerPageViewModel` 480 行 + `PortManagerService` 560 行）。
  *
- * 布局与旧版 XAML 一一对应：
+ * 布局：
  *   第 1 行 = 刷新按钮 + 「自动刷新」复选框（5 秒一跳）
  *   第 2 行 = 搜索框 + 服务类型下拉（宽 150）
  *   第 3 行 = 端口表格（端口/协议/服务类型/进程名称/进程 ID/工作目录/内存/操作）
  *   第 4 行 = 状态栏（左「状态: xxx」右「总计: N 个活动端口」）
  * 「操作」列是「管理」下拉菜单：停止 / 重启 / 查看位置 / 复制命令 / 释放端口；
- * 双击行打开详情对话框（12 个字段，与旧版 `DialogContent` 同序）。
+ * 双击行打开详情对话框（12 个字段）。
  *
- * 几条必须记住的旧版事实（详见 README §6.46 差异表）：
- *  1. `Protocol` 恒为 `TCP` —— 旧版只枚举 TCP 监听器与连接，UDP 从未采集；
- *  2. 「总计」是**过滤后**的数量（旧版 `ApplyFilters` 就把 `TotalPorts` 设成 `PortList.Count`）；
- *  3. 「自动刷新」是 5 秒定时器，页面卸载必须停掉（旧版在 `Destroy` 里停）；
- *  4. 旧版每次改搜索词都会**重新枚举一遍端口**；本页只做本地过滤（差异已登记）；
- *  5. 旧版 `停止`/`重启`/`释放端口` 的成绩提示是**反的**（`StopProcessAsync` 返回
- *     `!HasExited`），宿主已修正，本页按真实结果提示。
+ * 几条必须记住的事实：
+ *  1. `Protocol` 恒为 `TCP`（只枚举 TCP 监听器与连接，不采集 UDP）；
+ *  2. 「总计」是**过滤后**的数量；
+ *  3. 「自动刷新」是 5 秒定时器，页面卸载必须停掉；
+ *  4. 改搜索词只做本地过滤，不重新枚举端口；
+ *  5. `停止`/`重启`/`释放端口` 的结果由宿主按真实状态返回，本页按真实结果提示。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 
-/** 服务类型下拉项（逐字搬运旧版 VM 的 `ServiceTypes`，含 `All`） */
+/** 服务类型下拉项（含 `All`） */
 const SERVICE_TYPES = [
   'All',
   'Node.js',
@@ -52,7 +49,7 @@ const SERVICE_TYPES = [
   'Application',
 ]
 
-/** 自动刷新间隔（旧版 `DispatcherTimer` 的 `TimeSpan.FromSeconds(5)`） */
+/** 自动刷新间隔 */
 const AUTO_REFRESH_MS = 5000
 
 const state = reactive({
@@ -60,9 +57,9 @@ const state = reactive({
   ports: [] as PortInfoDto[],
   searchText: '',
   filterServiceType: 'All',
-  /** 旧版状态栏初始值就叫「就绪」 */
+  /** 状态栏初始值 */
   statusMessage: '就绪',
-  /** 刷新中（旧版 `IsRefreshing`，用于防重入并禁按钮） */
+  /** 刷新中（用于防重入并禁按钮） */
   isRefreshing: false,
   autoRefresh: false,
   /** 详情对话框 */
@@ -71,9 +68,9 @@ const state = reactive({
 })
 
 /**
- * 过滤后的列表（旧版 `ApplyFilters` 的等价实现）。
+ * 过滤后的列表。
  *
- * 匹配字段与旧版一致：端口号 / 进程名称 / 进程路径 / 服务类型 / 命令行。
+ * 匹配字段：端口号 / 进程名称 / 进程路径 / 服务类型 / 命令行。
  */
 const filteredPorts = computed(() => {
   let list = state.ports
@@ -97,11 +94,11 @@ const filteredPorts = computed(() => {
   return list
 })
 
-/** 状态栏右侧的「总计」（旧版取的是过滤后的条数） */
+/** 状态栏右侧的「总计」（过滤后的条数） */
 const totalPorts = computed(() => filteredPorts.value.length)
 
 /**
- * 内存格式化 —— 复刻旧版 `FileHelper.FormatSize`：1024 进制、单位 B/KB/MB/GB、
+ * 内存格式化 —— 1024 进制、单位 B/KB/MB/GB、
  * 数字按 `0.##`（最多两位小数且不留尾零）。
  *
  * 宿主只回原始字节数，格式化按项目判据留在前端。
@@ -126,7 +123,7 @@ function stopAutoRefresh(): void {
   }
 }
 
-/** 旧版 `AutoRefresh_Checked` / `AutoRefresh_Unchecked` */
+/** 自动刷新开关 */
 function toggleAutoRefresh(value: boolean): void {
   state.autoRefresh = value
   stopAutoRefresh()
@@ -137,7 +134,7 @@ function toggleAutoRefresh(value: boolean): void {
   }
 }
 
-/** 旧版 `RefreshPortsAsync`（已去掉尾部那 2 秒空转，见 README §6.46） */
+/** 刷新端口列表 */
 async function refreshPorts(): Promise<void> {
   if (!nativeBridgeAvailable || state.isRefreshing) return
 
@@ -166,14 +163,14 @@ onBeforeUnmount(() => {
 // 行操作
 // ---------------------------------------------------------------------------
 
-/** 旧版 `ViewDetailsAsync`（双击行） */
+/** 查看详情（双击行） */
 function openDetail(row: PortInfoDto): void {
   state.detail = row
   state.detailVisible = true
 }
 
 /**
- * 旧版 `CopyCommandLine`：命令行为空时**静默返回**（连提示都没有）。
+ * 命令行为空时**静默返回**。
  */
 async function copyCommandLine(row: PortInfoDto): Promise<void> {
   if (!row.commandLine) return
@@ -186,7 +183,7 @@ async function copyCommandLine(row: PortInfoDto): Promise<void> {
 }
 
 /**
- * 旧版 `OpenProcessFile`：路径为空直接返回；目录不存在提示「进程文件不存在: {path}」；
+ * 路径为空直接返回；目录不存在提示「进程文件不存在: {path}」；
  * 成功则**无提示**。
  */
 async function revealInExplorer(row: PortInfoDto): Promise<void> {
@@ -194,13 +191,12 @@ async function revealInExplorer(row: PortInfoDto): Promise<void> {
   try {
     await hostApi.portManager.revealInExplorer(row.processPath)
   } catch (cause: unknown) {
-    // 旧版这里是 Notification.Warning（"进程文件不存在: {path}"），
-    // 新宿主回 NotFound，文案在此复述
+    // 宿主回 NotFound，文案在此复述
     ElMessage.warning(`进程文件不存在: ${row.processPath}${describeCause(cause)}`)
   }
 }
 
-/** 旧版 `StopProcessAsync`（含确认框文案） */
+/** 停止进程（含确认框文案） */
 async function stopProcess(row: PortInfoDto): Promise<void> {
   const confirmed = await confirm(
     '友情提示',
@@ -222,7 +218,7 @@ async function stopProcess(row: PortInfoDto): Promise<void> {
   }
 }
 
-/** 旧版 `RestartProcessAsync`（含确认框文案） */
+/** 重启进程（含确认框文案） */
 async function restartProcess(row: PortInfoDto): Promise<void> {
   const confirmed = await confirm(
     '友情提示',
@@ -248,7 +244,7 @@ async function restartProcess(row: PortInfoDto): Promise<void> {
   }
 }
 
-/** 旧版 `KillPortAsync`（含确认框文案） */
+/** 释放端口（含确认框文案） */
 async function killPort(row: PortInfoDto): Promise<void> {
   const confirmed = await confirm(
     '友情提示',
@@ -293,7 +289,7 @@ async function onMenu(command: string, row: PortInfoDto): Promise<void> {
   }
 }
 
-/** 旧版 `ContentDialog` 的确认框（标题/正文/主按钮文案逐字保留，取消按钮即旧版「关闭」） */
+/** 确认框 */
 async function confirm(title: string, message: string, confirmText: string): Promise<boolean> {
   try {
     await ElMessageBox.confirm(message, title, {
@@ -391,7 +387,7 @@ function describeCause(cause: unknown): string {
       <span class="status-total">总计: <b>{{ totalPorts }}</b> 个活动端口</span>
     </div>
 
-    <!-- 双击行：详情（字段与旧版 DialogContent 同序） -->
+    <!-- 双击行：详情 -->
     <el-dialog v-model="state.detailVisible" title="系统信息" width="560px">
       <el-descriptions v-if="state.detail" :column="1" border size="small">
         <el-descriptions-item label="端口：">{{ state.detail.port }}</el-descriptions-item>

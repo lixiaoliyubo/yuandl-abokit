@@ -6,7 +6,6 @@ import { hostApi, isDomainAvailable } from '@/api/host'
 /**
  * Android 证书生成（keytool）
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Utility/AndroidKeytoolPage`（VM 309 行）。
  * 核心是 keytool 生成 Android 签名 keystore → 走桥接
  * （`native.FindKeytoolPath` / `native.GenerateKeystore`，keytool 进程调用）。
  * 路径选择复用 `file.PickSave` / `file.PickOpen`；随机密码前端生成。

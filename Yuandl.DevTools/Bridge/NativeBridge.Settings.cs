@@ -157,7 +157,7 @@ public sealed partial class NativeBridge
             string path = AppSettingsStore.ResolveWritableFilePath();
             if (!File.Exists(path))
             {
-                // 还没落盘过：先把文件写出来（含已迁移的默认值），免得用户面对空目录
+                // 还没落盘过：先把文件写出来（含默认值），免得用户面对空目录
                 AppSettingsStore.EnsureFile();
             }
 
@@ -533,7 +533,7 @@ public sealed partial class NativeBridge
             IReadOnlyList<string> applied = AppSettingsStore.Merge(patchJson);
 
             // 🔴 没落盘就不能回成功：白名单漏项时 Merge 会静默跳过，
-            //    旧实现因此出现过"回 ok=true 但列表里查不到"的假成功。
+            //    否则会"回 ok=true 但列表里查不到"（假成功）。
             if (!applied.Contains(AiProviderRegistry.ProvidersSection, StringComparer.OrdinalIgnoreCase))
             {
                 return Task.FromResult(BridgeResult.FailJson(

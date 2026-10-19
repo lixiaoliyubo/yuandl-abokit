@@ -20,14 +20,8 @@ internal sealed record MouseKeyHotkey(string Action, string DisplayText);
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>对应旧实现</b>：旧版是 <see cref="KeyboardMonitor"/>（主窗口上的低级键盘钩子）
-/// 在 <c>MouseKeyPageViewModel.Hook_KeyboardPressed</c>（旧 <c>:456-475</c>）里把
-/// 每次按键拼成字符串、再与 <c>Keyboard_Info</c> 表里 <c>ActionType="start"/"stop"</c>
-/// 两条记录比对，命中即调用 <c>StartBtnCommand</c>（开始/停止录制）。
-/// </para>
-/// <para>
-/// <b>新实现的换机制</b>：宿主已有 <see cref="GlobalHotkeyService"/>（Win32
-/// <c>RegisterHotKey</c>，§6.12），这里在它之上做<b>数据驱动</b>的注册 ——
+/// <b>机制</b>：宿主的 <see cref="GlobalHotkeyService"/>（Win32
+/// <c>RegisterHotKey</c>，§6.12）之上做<b>数据驱动</b>的注册 ——
 /// 从 <c>Keyboard_Info</c> 表读出两条快捷键（<c>PageType="MouseKeyPage"</c> +
 /// <c>KeyType=0(Page)</c> + <c>Status=true</c>），各注册成一条全局热键，注册名
 /// <c>mousekey:start</c> / <c>mousekey:stop</c>。
@@ -49,10 +43,10 @@ internal sealed class MouseKeyHotkeys : IDisposable
     /// <summary>注册名前缀。<see cref="GlobalHotkey.Name"/> 形如 <c>mousekey:start</c>。</summary>
     public const string NamePrefix = "mousekey:";
 
-    /// <summary>本页在 <c>Keyboard_Info</c> 里的页面标识（旧 <c>nameof(MouseKeyPage)</c>）。</summary>
+    /// <summary>本页在 <c>Keyboard_Info</c> 里的页面标识（<c>nameof(MouseKeyPage)</c>）。</summary>
     private const string PageType = "MouseKeyPage";
 
-    /// <summary>快捷键归属类型：<c>0 = Page</c>（旧 <c>ShortcutKeyTypeEnum.Page</c>）。</summary>
+    /// <summary>快捷键归属类型：<c>0 = Page</c>（<c>ShortcutKeyTypeEnum.Page</c>）。</summary>
     private const int KeyTypePage = 0;
 
     private readonly GlobalHotkeyService _hotkeys;

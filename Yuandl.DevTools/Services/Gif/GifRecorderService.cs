@@ -17,22 +17,15 @@ internal readonly record struct GifRecorderOptions(Rect Region, int Fps, bool In
 /// </summary>
 /// <remarks>
 /// <para>
-/// 逐行搬运旧工程 <c>GifGatherPageViewModel.ToRecordFaster</c>（<c>:145-190</c>）与
-/// <c>Sleep</c>（<c>:279-292</c>）。旧类里的 <c>ToRecordSlower</c>（生产者/消费者双线程，
-/// 用 <c>BlockingCollection</c> 缓存 1000 帧）是**死代码，无任何调用点**，故不搬运 ——
-/// 见 README §6.55 的差异登记。
-/// </para>
-/// <para>
-/// <b>节流算法保持原样</b>：以「上一帧开始时刻」为基准算 <c>usedt</c>，
+/// <b>节流算法</b>：以「上一帧开始时刻」为基准算 <c>usedt</c>，
 /// 不足一帧间隔就补 <see cref="Sleep"/> 到点，超了就<b>把实际耗时当作该帧延迟</b>
 /// （低帧率下一帧的显示时长自动变长，画面不会越录越偏）。最后一点是这个算法最不直观、
 /// 也最容易在"重构"时被改坏的地方，务必保留。
 /// </para>
 /// <para>
-/// 🔴 <b>暂停用 <see cref="ManualResetEventSlim"/> 闸门</b>（旧 <c>ManualResetEvent resetEvent</c>）。
-/// 与旧实现的一处差异：旧代码在闸门放开后<b>不重设节流基准</b>，于是暂停 5 秒会让恢复后的
+/// 🔴 <b>暂停用 <see cref="ManualResetEventSlim"/> 闸门</b>。
+/// 恢复时<b>重设节流基准</b>：否则暂停 5 秒会让恢复后的
 /// 第一帧带一个"5 秒延迟"（写进 GIF 的 2 字节延迟字段被截断成 2.44 秒，画面会莫名卡一下）。
-/// 这里在恢复时重设基准 —— 属缺陷修复，已在 README §6.55 登记。
 /// </para>
 /// <para>
 /// <b>取消</b>：<see cref="RequestCancel"/> 会置位并把闸门放开（否则线程会卡在
@@ -186,14 +179,14 @@ internal sealed class GifRecorderService
         return Phase;
     }
 
-    /// <summary>正常收尾：循环退出后保留 GIF 文件（旧实现点"完成"按钮）。</summary>
+    /// <summary>正常收尾：循环退出后保留 GIF 文件。</summary>
     public void RequestFinish()
     {
         Interlocked.Exchange(ref _discardFile, 0);
         ReleaseAndCancel();
     }
 
-    /// <summary>取消：循环退出后删除半成品文件（旧实现点"退出"按钮 / Esc / 右键）。</summary>
+    /// <summary>取消：循环退出后删除半成品文件。</summary>
     public void RequestCancel()
     {
         Interlocked.Exchange(ref _discardFile, 1);
@@ -355,7 +348,6 @@ internal sealed class GifRecorderService
     /// 精确节流：先让出 CPU 到临近时刻，再用自旋补齐最后十几毫秒的抖动。
     /// </summary>
     /// <remarks>
-    /// 逐行搬运旧 <c>Sleep</c>（<c>GifGatherPageViewModel.cs:279-292</c>）。
     /// <c>Thread.Sleep</c> 的实际唤醒误差在 Windows 上可达 15.6ms，直接睡满
     /// 会把 20 fps（50ms 间隔）的节奏拖散 —— 所以留 16ms 给自旋。
     /// </remarks>

@@ -9,16 +9,16 @@ namespace Yuandl.DevTools.Services.Speech;
 /// <summary>合成/批量状态快照（经 <c>tts.state</c> 推送前端）。</summary>
 /// <param name="Playing">正在合成/播放。</param>
 /// <param name="BatchRunning">批量任务执行中。</param>
-/// <param name="Progress">批量进度文案（逐字对齐旧 ProgressValue）。</param>
+/// <param name="Progress">批量进度文案。</param>
 public sealed record TtsSnapshot(bool Playing, bool BatchRunning, string Progress);
 
 /// <summary>
-/// 文本转语音会话（迁移自旧 <c>TextToSpeechPageViewModel</c> 的编排部分；合成与播放本体在
-/// <see cref="EdgeTTSService"/> / <see cref="AudioPlayer"/>，两文件逐字搬运）。
+/// 文本转语音会话（编排部分；合成与播放本体在
+/// <see cref="EdgeTTSService"/> / <see cref="AudioPlayer"/>）。
 /// </summary>
 /// <remarks>
-/// 🔴 <b>照留的旧语义</b>：① 播放与批量<b>共用同一个取消令牌</b>（旧 VM 的
-/// <c>tokenSource</c> 单字段——一方取消会连带取消另一方）；② 批量单条失败不中断，只写进度；
+/// 🔴 <b>语义要点</b>：① 播放与批量<b>共用同一个取消令牌</b>
+/// ——一方取消会连带取消另一方；② 批量单条失败不中断，只写进度；
 /// ③「下载」读的是<b>上一次合成</b>留在内存里的音频字节（没合成过就返回失败提示）。
 /// 无 UI 依赖，不走 Dispatcher。
 /// </remarks>
@@ -43,7 +43,7 @@ internal sealed class TextToSpeechSession
         GetVoiceInfos().FirstOrDefault(a => a.ShortName == shortName);
 
     /// <summary>
-    /// 合成并（可选）播放。旧 <c>OnPlayButton</c> 的对应物：按钮状态机归前端，
+    /// 合成并（可选）播放。按钮状态机归前端，
     /// 这里只负责"开令牌 → 合成 → 收尾复位"。
     /// </summary>
     public async Task<TtsSnapshot> PlayAsync(SpeechSettings settings)
@@ -62,18 +62,18 @@ internal sealed class TextToSpeechSession
         return Snapshot();
     }
 
-    /// <summary>停止合成/播放/批量（旧 Tag=0 分支：取消共用令牌）。幂等。</summary>
+    /// <summary>停止合成/播放/批量（取消共用令牌）。幂等。</summary>
     public TtsSnapshot Stop()
     {
         _token?.Cancel();
         return Snapshot();
     }
 
-    /// <summary>把上一次合成留在内存里的音频字节写到指定路径（旧 <see cref="IEdgeTTSService.DownloadAudio"/>）。</summary>
+    /// <summary>把上一次合成留在内存里的音频字节写到指定路径。</summary>
     public bool DownloadAudio(string savePath) => _tts.DownloadAudio(savePath);
 
     /// <summary>
-    /// 批量任务（旧 <c>OnBatchTaskButton</c> 的 Task.Run 部分）：递归枚举 <c>*.txt</c>，
+    /// 批量任务：递归枚举 <c>*.txt</c>，
     /// 逐条合成到 <c>{dir}/{文件名}.mp3</c>（IsPlay=false）；单条失败只写进度并继续；收尾汇总完成数。
     /// </summary>
     public async Task<TtsSnapshot> BatchStartAsync(string batchDir, SpeechSettings template)
@@ -103,7 +103,7 @@ internal sealed class TextToSpeechSession
                 }
                 catch (Exception)
                 {
-                    // 单条失败容忍（旧 VM:396-403）：只写进度，继续下一条
+                    // 单条失败容忍：只写进度，继续下一条
                     SetProgress($"处理{textFiles[i]}发生错误");
                 }
             }

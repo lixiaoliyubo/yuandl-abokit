@@ -326,7 +326,7 @@ function reportRoute(path: string): void {
 // ---------------------------------------------------------------------------
 // 放在这里的理由：热键是**应用级**的，用户在哪个页面上按都要跳 ——
 // 挂在 HomeView 里只有「恰好停在概览页」时才生效。
-// 宿主回推的负载已带**解析好的路由**（未迁移页根本不会注册热键），
+// 宿主回推的负载已带**解析好的路由**（无落点的页根本不会注册热键），
 // 前端不需要知道「旧类名 → 路由」这张表。
 function onHomeHotkey(payload: HomeHotkeyPayload): void {
   if (!payload.route || route.path === payload.route) {
@@ -368,16 +368,13 @@ watch(
 // ---------------------------------------------------------------------------
 // 页头收藏（「加入收藏」星标，README §6.64）
 // ---------------------------------------------------------------------------
-// 迁移自旧 `MainWindow.xaml` 的页头 Border：
-//   <ui:Button Content="加入收藏" Command="{Binding FollowButtonCommand}">
-//     <ui:SymbolIcon Symbol="Star24" Filled="{Binding SelectedItem.IsFollow}" Foreground="Orange"/>
-//   可见性：IsSystem==true（Node 组页面）时整行 Collapsed。
+// 页头「加入收藏」星标按钮；系统页（Node 组）不显示。
 //
 // **为什么判定在宿主**：收藏键是 `NavigationCard.Name`（旧**页面类名**），
 // 而前端只有路由 —— 「路由 → 类名」的映射表与「类名 → 标题/图标/组」的元数据表
 // 都只在宿主（`LegacyPageRoutes` / `LegacyPageCatalog`）。前端自己拼就等于复制这两张表。
 //
-// **三态**：`known:false`（首页 / 未迁移页 / 未知路由）→ 不渲染按钮；
+// **三态**：`known:false`（首页 / 无落点页 / 未知路由）→ 不渲染按钮；
 // `isSystem:true`（Node 组）→ 不渲染按钮；其余 → 渲染，`favorited` 决定星标是否点亮。
 
 /** 当前页收藏状态；`null` 表示还没查到 / 不可收藏 */
@@ -394,7 +391,7 @@ const showFavorite = computed(
 /** 星标是否点亮 */
 const isFavorited = computed(() => pageState.value?.favorited === true)
 
-/** 悬停提示：旧版按钮只有「加入收藏」四字，这里按状态补全语义（去掉即不再能点开） */
+/** 悬停提示：按状态补全语义（去掉即不再能点开） */
 const favoriteLabel = computed(() => {
   if (pageState.value?.dbAvailable === false) {
     return '收藏不可用：数据库未配置'
@@ -665,12 +662,10 @@ async function onToggleFavorite(): Promise<void> {
         <span class="shell__spacer" />
 
         <!--
-          页头收藏（旧 MainWindow 页头「加入收藏」按钮，README §6.64）
-          🔴 显示条件由宿主给出：`known`（有对应旧页面）+ 非系统页（Node 组）。
-             旧版是 `IsSystem → Collapsed`，语义一致。
-          🔴 星标字形星 = MDL2 E734（FavoriteStar）/ E735（FavoriteStarFill）。
-             旧版用 SymbolIcon Star24 + Filled=IsFollow 实现「空心/实心」，
-             这里用同一思路但换 MDL2 码位（新壳不打包 Fluent 字体）。
+          页头收藏（「加入收藏」星标按钮，README §6.64）
+          🔴 显示条件由宿主给出：`known`（页面有落点）+ 非系统页（Node 组）。
+          🔴 星标字形 = MDL2 E734（FavoriteStar）/ E735（FavoriteStarFill），
+             用同一码位对实现「空心/实心」。
         -->
         <el-button
           v-if="showFavorite"
@@ -1026,9 +1021,9 @@ async function onToggleFavorite(): Promise<void> {
   font-size: var(--yd-font-md);
 }
 
-// 页头收藏按钮（旧 MainWindow 页头「加入收藏」，README §6.64）
-// 🔴 点亮色用 --el-color-warning（三套主题各自定义），不写死橙色 ——
-//    旧版 `Foreground="Orange"` 在浅色主题下对比度不足，且本项目禁硬编码颜色
+// 页头收藏按钮
+// 🔴 点亮色用 --el-color-warning（三套主题各自定义），不写死颜色 ——
+//    本项目禁硬编码颜色
 //    （tools/check-hardcoded-colors.mjs 会拦）。
 .shell__favorite-btn {
   color: var(--yd-text-regular);

@@ -10,16 +10,16 @@ namespace Yuandl.DevTools.Services.Chat;
 /// <para>
 /// <b>为什么这些类型不放在 <c>Yuandl.Entity</c></b>：它们不是数据库实体，也不进 <c>AppTableRegistry</c>
 /// 白名单；它们是"发给 AI 平台 / 从 AI 平台收回"的 HTTP 报文形状。放这里还有一个工程性理由：
-/// <c>tools/oracle-chat</c> 需要把这些文件<b>原样 <c>Compile Include</c></b> 进预言机，
-/// 与旧工程的同名模型做逐字节比对，因此它们必须零 WPF / 零桥接依赖。
+/// <c>tools/oracle-chat</c> 需要把这些文件<b>原样 <c>Compile Include</c></b> 进预言机
+/// 做逐字节比对，因此它们必须零 WPF / 零桥接依赖。
 /// </para>
 /// <para>
-/// 🔴 <b>逐字节保真的三处细节</b>（照抄旧 <c>Yuandl.Entity/ExtModels</c> 的写法，不得"顺手清理"）：
+/// 🔴 <b>逐字节保真的三处细节</b>（不得"顺手清理"）：
 /// <list type="number">
 ///   <item>序列化选项 <c>PropertyNamingPolicy = SnakeCaseLower</c> + <c>IgnoreCycles</c> +
 ///         <c>UnicodeRanges.All</c> 编码器，与原实现完全一致；</item>
 ///   <item>没有 <c>DefaultIgnoreCondition</c> → <b>null 也会被写出去</b>，
-///         所以请求体里确实带着 <c>"tool_choice":null</c>（旧版把该属性留在模型里就是这个效果）；</item>
+///         所以请求体里确实带着 <c>"tool_choice":null</c>；</item>
 ///   <item>属性声明顺序 = JSON 输出顺序，改顺序会让 <c>tools/oracle-chat</c> 的逐字节比对失败
 ///         （虽然服务端不在意顺序，但比对门槛高一点更省心）。</item>
 /// </list>
@@ -28,7 +28,6 @@ namespace Yuandl.DevTools.Services.Chat;
 public static class ChatWireModels
 {
     /// <summary>线上模型常量 —— 存储所有可用的 AI 聊天模型标识符。</summary>
-    /// <remarks>搬运自旧工程 <c>Yuandl.Entity/ExtModels/ChatAllModel.cs</c>。</remarks>
     public static class ChatAllModel
     {
         /// <summary>默认聊天模型。</summary>
@@ -48,7 +47,6 @@ public static class ChatWireModels
     }
 
     /// <summary>响应格式类型常量。</summary>
-    /// <remarks>搬运自旧工程 <c>Yuandl.Entity/ExtModels/ChatAllModel.cs</c>。</remarks>
     public static class ResponseFormatTypes
     {
         /// <summary>文本格式。</summary>
@@ -91,9 +89,9 @@ public sealed class StreamOptions
 /// <c>chat/completions</c> 的请求体。
 /// </summary>
 /// <remarks>
-/// 属性顺序与旧 <c>ChatRequest</c> 逐条对应 —— 见 <see cref="ChatWireModels"/> 的类注释。
-/// 旧版把 <c>Stop</c> / <c>Tools</c> / <c>Logprobs</c> / <c>TopLogprobs</c> 注释掉了，
-/// 这里同样不迁入（它们从未被序列化过）。
+/// 属性顺序见 <see cref="ChatWireModels"/> 的类注释。
+/// <c>Stop</c> / <c>Tools</c> / <c>Logprobs</c> / <c>TopLogprobs</c> 不在此模型中
+/// （它们从未被序列化过）。
 /// </remarks>
 public sealed class ChatRequest
 {
@@ -125,7 +123,7 @@ public sealed class ChatRequest
     [JsonPropertyName("stream")]
     public bool Stream { get; set; }
 
-    /// <summary>工具选择（旧版恒为 <c>null</c>，但照旧发出去）。</summary>
+    /// <summary>工具选择（恒为 <c>null</c>，但照旧发出去）。</summary>
     [JsonPropertyName("tool_choice")]
     public JsonElement? ToolChoice { get; set; }
 
@@ -144,10 +142,9 @@ public sealed class ChatRequest
 
 /// <summary>AI 接口的响应体。</summary>
 /// <remarks>
-/// 只迁入**会被读取**的字段。旧模型的 <c>Logprobs</c> / <c>Content</c> / <c>TopLogprobs</c>
-/// 三个类型刻意不迁：请求体从不索取 <c>logprobs</c>，其反序列化分支永不触发；
-/// 而旧版把对数概率声明成 <c>ulong</c>（实际值是负数），真收到会当场抛 <c>JsonException</c>
-/// —— 保留一份永远不会被用到的、还会炸的映射没有意义（README §6.53 已登记）。
+/// 只保留**会被读取**的字段。<c>Logprobs</c> / <c>Content</c> / <c>TopLogprobs</c>
+/// 不在此模型中：请求体从不索取 <c>logprobs</c>，其反序列化分支永不触发；
+/// 且对数概率若声明成 <c>ulong</c>（实际值是负数），真收到会当场抛 <c>JsonException</c>。
 /// </remarks>
 public sealed class ChatResponse
 {
@@ -231,7 +228,7 @@ public sealed class Usage
     [JsonPropertyName("prompt_tokens_details")]
     public CompletionTokensDetails? Details { get; set; }
 
-    /// <summary>提示 token 细分（旧版类名如此，照搬）。</summary>
+    /// <summary>提示 token 细分。</summary>
     public sealed class CompletionTokensDetails
     {
         /// <summary>推理 token 数。</summary>
@@ -277,7 +274,7 @@ public sealed class ModelInfo
 /// </summary>
 /// <remarks>
 /// 🔴 只带「平台 + 模型 + 上下文消息」三项：采样参数（<c>max_tokens</c> / <c>temperature</c> /
-/// <c>top_p</c> / <c>response_format</c> / <c>stream_options</c>）由宿主按旧版常量统一装配
+/// <c>top_p</c> / <c>response_format</c> / <c>stream_options</c>）由宿主按写死常量统一装配
 /// —— 它们与"密钥在宿主"同属线上协议，放一处则不可能前后端漂移。
 /// </remarks>
 public sealed class ChatSendInput
@@ -288,11 +285,11 @@ public sealed class ChatSendInput
     /// <summary>模型 ID。</summary>
     public string? Model { get; set; }
 
-    /// <summary>上下文消息（已按旧版规则筛过、排过序）。</summary>
+    /// <summary>上下文消息（已按规则筛过、排过序）。</summary>
     public List<Message> Messages { get; set; } = [];
 }
 
 /// <summary>某个 AI 平台的接入点（基地址 + 令牌）。</summary>
 /// <param name="BaseUrl">以 <c>/</c> 结尾的基地址，如 <c>https://api.deepseek.com/v1/</c>。</param>
-/// <param name="ApiKey">API Key；为空表示该平台不带 <c>Authorization</c> 头（旧版 DeepSeek 即如此）。</param>
+/// <param name="ApiKey">API Key；为空表示该平台不带 <c>Authorization</c> 头（DeepSeek 即如此）。</param>
 public sealed record ChatAiTarget(string BaseUrl, string ApiKey);

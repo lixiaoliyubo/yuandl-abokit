@@ -27,18 +27,13 @@ namespace Yuandl.DevTools.Services.Http;
 /// </list>
 /// </para>
 /// <para>
-/// 🔴 <b>与旧实现的三个行为差异</b>（均已登记，见 README §6.50）：
+/// <b>三个关键行为</b>：
 /// <list type="number">
-///   <item>旧版 <c>OnRequestSubmit</c> 每次 <c>new HttpClient()</c>
-///         （<c>ApiClientPageViewModel.cs:228</c>），连接池与 TLS 会话全部白扔，
-///         连发十几个请求会明显发抖。本引擎按「会影响连接栈的选项」做指纹缓存；
+///   <item>按「会影响连接栈的选项」对 <see cref="HttpClient"/> 做指纹缓存；
 ///         超时**不**进指纹 —— 用 <see cref="CancellationTokenSource"/> 逐请求控制，
 ///         否则每改一次超时就废掉一个连接池。</item>
-///   <item>旧版 <c>Raw</c> 分支把**响应区的 <c>JsonResponse</c>** 当请求体发
-///         （<c>:274</c>），<c>ApiModel.Raw</c> 从未真正上过网。本引擎以
-///         <see cref="ApiRequestBodyDto.Text"/> 为准。</item>
-///   <item>旧版用 <c>SendAsync</c> 默认自动重定向，拿不到重定向链。本引擎
-///         <c>AllowAutoRedirect = false</c>，自己跟跳，于是能回出完整链与逐跳方法改写
+///   <item>Raw 模式请求体以 <see cref="ApiRequestBodyDto.Text"/> 为准。</item>
+///   <item><c>AllowAutoRedirect = false</c>，自己跟跳，于是能回出完整链与逐跳方法改写
 ///         —— 这也是「Timeline」面板能画出过程的前提。</item>
 /// </list>
 /// </para>
@@ -63,7 +58,7 @@ internal sealed class ApiHttpEngine
     /// <remarks>
     /// <b>为什么按指纹缓存而非「一个全局客户端 + 逐请求改 handler」</b>：代理 / SSL 策略
     /// 是挂在 <see cref="SocketsHttpHandler"/> 上的，改不了；而每次新建 handler 又会
-    /// 丢掉连接池（正是旧版的毛病）。指纹把两者的交集取住：只有在用户真的改了
+    /// 丢掉连接池。指纹把两者的交集取住：只有在用户真的改了
     /// 网络配置时才换池子。条目数上限 <see cref="MaxClients"/>，超出只告警不淘汰
     /// —— 淘汰意味着 Dispose 一个可能正在被在飞请求使用的池子。
     /// </remarks>

@@ -5,10 +5,8 @@ import { decodeUrl, encodeUrl, type CodecMode } from '@/utils/codec'
 /**
  * URL 编码 / 解码
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Encoding/UrlEncoderDecoderPage`。
- * 旧版是 XAML 93 行 + code-behind 19 行 + ViewModel 160 行，
- * 其中绝大部分是"输入框 / 输出框 / 复制 / 粘贴 / 打开文件"这类与 URL 无关的样板 ——
- * 这些已下沉到 `CodecWorkbench`，本页只剩真正的业务差异：**转什么**。
+ * 通用样板（输入框 / 输出框 / 复制 / 粘贴 / 打开文件）已下沉到 `CodecWorkbench`，
+ * 本页只剩真正的业务差异：**转什么**。
  */
 
 function transform(input: string, mode: CodecMode): string {

@@ -1,20 +1,10 @@
 /**
  * SQL 格式化
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Yuandl.Extensions/Helpers/SqlFormatter/`（21 个文件 / 5251 行，
- * Core + 10 种方言）。
+ * 使用 npm 的 `sql-formatter`（上游持续维护，方言从 10 种扩到 24 种），
+ * 本模块只引入需要的 10 种方言。
  *
- * ## 为什么直接用 npm 上的 `sql-formatter`
- *
- * 读完旧实现就清楚了：**那 5251 行本身就是 JS 库 `sql-formatter` 的 C# 移植**
- * —— `TokenType`（`ReservedTopLevel` / `ReservedTopLevelNoIndent` / `ReservedNewLine`…）、
- * `Tokenizer` / `Formatter` / `InlineBlock` / `Indentation` / `Params` 的结构逐一对位。
- *
- * 所以这不是"要不要引第三方库"的问题，而是**要不要把同一个库再手工移植一遍**：
- * 移植一遍只是得到一份更陈旧的副本（旧工程锁的是 2024 年的分支），
- * 而上游一直在维护（当前 15.x，方言从 10 种扩到 24 种）。
- *
- * ## 与旧实现的一致性（用 `tools/oracle-sql/` 实测）
+ * ## 一致性（用 `tools/oracle-sql/` 实测）
  *
  * 32 个夹具 × 10 种方言 × 3 种缩进 = 960 组，去掉空白并折叠大小写后**全部一致**：
  *
@@ -30,11 +20,10 @@
  * ## 三处有意偏离
  *
  * 1. **会校验方言语法**。上游 15.x 对语法是严格的：把 MySQL 的反引号或 T-SQL 的
- *    `[方括号]` 拿到 PostgreSQL 方言下会直接报错；旧版照排不误（输出实际是错的）。
- *    这算改进，但用户会看到以前"能用"的输入现在报错。
- * 2. **不再"输入即格式化"**，改成按钮触发。旧版每次按键都排一次版；配上现在的严格校验，
- *    输入到一半时会不停闪错误。
- * 3. 关键词大小写由上游的判定表决定，与旧分支不完全相同（`name`→`NAME` 这类差异）。
+ *    `[方括号]` 拿到 PostgreSQL 方言下会直接报错。这算改进，但用户会看到以前
+ *    "能用"的输入现在报错。
+ * 2. **不再"输入即格式化"**，改成按钮触发。避免输入到一半时不停闪错误。
+ * 3. 关键词大小写由上游的判定表决定（`name`→`NAME` 这类差异）。
  */
 
 // ⚠️ 按需引入方言配置，而不是用 `format(sql, { language })`：
@@ -60,12 +49,12 @@ type DialectConfig = Parameters<typeof formatDialect>[1]['dialect']
 export interface SqlDialectInfo {
   /** 页面用的稳定 id（与 `sql-formatter` 的 `language` 名称一致，`tsql` 上游叫 `transactsql`） */
   readonly id: string
-  /** 显示名（取自旧 `SqlLanguageDisplayPair`） */
+  /** 显示名 */
   readonly label: string
   readonly config: DialectConfig
 }
 
-/** 顺序与旧页面 `SqlLanguages` 一致 */
+/** 方言列表 */
 export const SQL_DIALECTS: readonly SqlDialectInfo[] = [
   { id: 'db2', label: 'Db2', config: db2 },
   { id: 'mariadb', label: 'MariaDB', config: mariadb },
@@ -98,8 +87,8 @@ export const SQL_INDENT_OPTIONS: readonly { value: SqlIndentMode; label: string 
 /**
  * 占位符类型。
  *
- * ⚠️ 必须显式配置：旧版对 `?` / `:name` / `$1` / `@var` 一律照排，
- * 而上游默认只认其中一部分，不配就会直接报 "Parse error: Unexpected '?'"。
+ * ⚠️ 必须显式配置 `?` / `:name` / `$1` / `@var` 占位符，
+ * 否则上游默认只认其中一部分，会直接报 "Parse error: Unexpected '?'"。
  */
 const PARAM_TYPES = {
   positional: true,
@@ -136,9 +125,7 @@ export function formatSql(sqlText: string, dialectId: string, indent: SqlIndentM
     formatted = formatDialect(sqlText, {
       dialect: findDialect(dialectId).config,
       ...indentOptions(indent),
-      // 旧版固定 uppercase: true
       keywordCase: 'upper',
-      // 旧版固定 linesBetweenQueries: 2
       linesBetweenQueries: 2,
       paramTypes: {
         positional: PARAM_TYPES.positional,
@@ -153,11 +140,11 @@ export function formatSql(sqlText: string, dialectId: string, indent: SqlIndentM
     throw new Error(`SQL 解析失败：${message.replace(/\s*\n\s*/g, ' ').trim()}`)
   }
 
-  // 旧实现（Windows 上的 WPF）产出 CRLF，这里保持一致
+  // 换行统一为 CRLF
   return formatted.replace(/\r\n/g, '\n').replace(/\n/g, CRLF)
 }
 
-/** 旧版页面里的示例 */
+/** 示例 SQL */
 export const SQL_SAMPLE = `select u.id, u.name, o.total
 from users u
 join orders o on u.id = o.user_id

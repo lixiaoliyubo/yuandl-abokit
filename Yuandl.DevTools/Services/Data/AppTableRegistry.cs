@@ -37,7 +37,7 @@ internal readonly record struct AppTableLookup(IAppTable? Table, string? Code, s
 /// </para>
 /// <para>
 /// 🔴 <b>例外：允许"最小加列"</b>。§6.50 的 API 客户端两张表（<c>RequestGroup_info</c> /
-/// <c>Request_info</c>）是旧版就有的表，但旧版的 <c>Raw</c> / <c>Url</c> 只有
+/// <c>Request_info</c>）的 <c>Raw</c> / <c>Url</c> 只有
 /// <c>varchar(255)</c>，放不下 POST 请求体；不做扩展就只能把整包请求塞进 255 字符。
 /// 因此经确认后只做**加列**（不改类型、不删列、不动既有行），脚本是
 /// <c>tools/migrate-apiclient-ddl.py</c>（幂等 + 默认 dry-run + 执行前备份）。
@@ -56,27 +56,22 @@ internal static class AppTableRegistry
         ["CheckedItem"] = typeof(CheckedItem),
         ["RdpConnection_Info"] = typeof(RdpConnection_Info),
         ["RdpConnectionGroup_Info"] = typeof(RdpConnectionGroup_Info),
-        // API 客户端（§6.50）：资源树节点与请求。两张表在本次迁移中被最小 DDL 扩列
-        // （见 tools/migrate-apiclient-ddl.py），但**仍然是旧表**——旧版就用这两张，
-        // 故按 D2 决策继续复用，而不是另起新表。
+        // API 客户端（§6.50）：资源树节点与请求。两张表经最小 DDL 扩列
+        // （见 tools/migrate-apiclient-ddl.py），其余不做 DDL。
         ["RequestGroup_info"] = typeof(RequestGroup_info),
         ["Request_info"] = typeof(Request_info),
-        // AI 助手（§6.53）：会话与消息。两张表在旧版就存在（远程探测时分别有 1 / 6 行历史数据），
-        // 故按 D2 决策继续复用旧表，不做任何 DDL。
+        // AI 助手（§6.53）：会话与消息。复用既有表，不做 DDL。
         ["ChatSession_Info"] = typeof(ChatSessionInfo),
         ["ChatMessage_Info"] = typeof(ChatMessageInfo),
-        // 二维码/条形码（§6.54）：旧表在本次迁移中做了两处最小 DDL
-        // （见 tools/migrate-barcode-ddl.py：三列 varchar→text、补 BarcodeType 列），
-        // 但**仍然是旧表** —— 旧版就用这一张，故按 D2 决策继续复用，而不是另起新表。
+        // 二维码/条形码（§6.54）：复用既有表；此前做过两处最小 DDL
+        // （见 tools/migrate-barcode-ddl.py：三列 varchar→text、补 BarcodeType 列）。
         ["BarCode_Info"] = typeof(BarCode_Info),
-        // 音乐播放器（§6.56）：歌库与播放状态。两张表在旧版就存在
-        // （远程基线：Music_Config 0 行、Music_Info 5 行），按 D2 决策复用旧表，不做 DDL。
+        // 音乐播放器（§6.56）：歌库与播放状态。复用既有表，不做 DDL。
         // SongPlay / SongPlayList 两列是 varchar(4000) 的 IsJson 列，写入整包 JSON 由实体层负责。
         ["Music_Info"] = typeof(Music_Info),
         ["Music_Config"] = typeof(Music_Config),
-        // 鼠标键盘录制（§6.58）：脚本表与页面快捷键表。两张表在旧版就存在
-        // （远程基线：Keyboard_Info 2 行、Mock_Acttion 0 行），按 D2 决策复用旧表，不做 DDL。
-        // ⚠️ Mock_Acttion 的拼写（Acttion）是旧版既有错误，刻意照留以兼容既有数据。
+        // 鼠标键盘录制（§6.58）：脚本表与页面快捷键表。复用既有表，不做 DDL。
+        // ⚠️ Mock_Acttion 的拼写（Acttion）是既有错误，刻意保留以兼容既有数据。
         ["Mock_Acttion"] = typeof(MockActtion),
         ["Keyboard_Info"] = typeof(KeyboardInfo),
     };

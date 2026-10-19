@@ -7,13 +7,8 @@ namespace Yuandl.Entity.Models.DatabaseSync;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 搬运自旧工程 <c>E:\开发工具集\Yuandl.Entity\VMModel\DatabaseSync\DatabaseConnectionConfig.cs</c>。
-/// </para>
-/// <para>
-/// <b>差异（已登记，结构性）</b>：旧版继承 <c>CommunityToolkit.Mvvm</c> 的
-/// <c>ObservableObject</c>、字段用 <c>[ObservableProperty]</c> 标注（供 WPF 绑定做变更通知）。
-/// 新架构下界面状态归 Vue、宿主侧只把该对象当 DTO 经桥接 JSON 收发（服务层全文未订阅
-/// <c>PropertyChanged</c>），故改为普通自动属性。属性名、类型与默认值**逐项保留**。
+/// 纯 DTO：界面状态归 Vue、宿主侧只把该对象当 DTO 经桥接 JSON 收发（服务层全文未订阅
+/// <c>PropertyChanged</c>），故为普通自动属性。
 /// </para>
 /// </remarks>
 public class DatabaseConnectionConfig
@@ -109,7 +104,7 @@ public class DatabaseConnectionConfig
     /// <returns>连接是否成功</returns>
     public bool TestConnection()
     {
-        // 旧实现的占位方法（永不返回 false，实际连接测试走 IDatabaseSyncService.TestConnection）
+        // 占位方法（永不返回 false，实际连接测试走 IDatabaseSyncService.TestConnection）
         return true;
     }
 }

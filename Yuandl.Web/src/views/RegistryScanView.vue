@@ -11,7 +11,6 @@ import { HostMessageNames, type RegistryScanDonePayload, type RegistryScanResult
 /**
  * 注册表扫描
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Management/RegistryScanPage`（VM 361 行）。
  * 核心是递归扫描注册表 + 关键字匹配（值名/值数据）→ 走桥接
  * （`native.ScanRegistryStart` 异步扫描，结果经消息通道实时回推）。
  *

@@ -10,19 +10,17 @@ namespace Yuandl.DevTools.Interop;
 /// <remarks>
 /// <para>
 /// <b>为什么需要它</b>：只靠手工拖拽画矩形，想精确框住某个窗口几乎不可能（差几个像素很常见）。
-/// 旧实现（<c>GifGatherWindow.Window_PreviewMove</c>）的做法是「光标移动时找出包含该点的窗口，
-/// 直接把它的矩形当选框」—— 这里复刻同一套语义。
+/// 做法：「光标移动时找出包含该点的窗口，直接把它的矩形当选框」。
 /// </para>
 /// <para>
-/// <b>与旧实现的关系</b>：旧工程为此维护了一整套 <c>WindowInfo</c> / <c>IWindowInfo</c>
-/// （含标题、是否最大化、子窗口枚举等本研究用不到的能力）。本类只保留筛选与取矩形两步 ——
+/// <b>范围</b>：本类只保留筛选与取矩形两步 ——
 /// 覆盖层只需要「一组矩形」，要标题没有用场。
 /// </para>
 /// <para>
 /// 🔴 <b>取的是 DWM 的「扩展框架边界」</b>（<c>DWMWA_EXTENDED_FRAME_BOUNDS</c> = 9），
 /// 而不是 <c>GetWindowRect</c>。Win10 起 <c>GetWindowRect</c> 会把不可见的
 /// 阴影/调整边框一并算进来（实测左右各多出 7 像素左右），用它做选框会录进一圈桌面背景。
-/// 旧实现同样优先用扩展边界、失败才降级 —— 这里保持一致。
+/// 这里优先用扩展边界、失败才降级。
 /// </para>
 /// </remarks>
 internal static class TopLevelWindows
@@ -99,7 +97,7 @@ internal static class TopLevelWindows
 
         long exStyle = NativeMethods.GetWindowLongPtr(hwnd, GwlExStyle).ToInt64();
 
-        // UWP 的 ApplicationFrameWindow 同时带 APPWINDOW，这一类要放行（旧实现同样如此）
+        // UWP 的 ApplicationFrameWindow 同时带 APPWINDOW，这一类要放行
         if ((exStyle & WsExAppWindow) == 0)
         {
             if (NativeMethods.GetWindow(hwnd, GwOwner) != IntPtr.Zero)
@@ -126,7 +124,7 @@ internal static class TopLevelWindows
     private static int GetTitleLength(IntPtr hwnd)
     {
         // ⚠️ GetWindowTextLength 对**别的进程**的窗口恒返回 0，所以标题长度必须用
-        // GetWindowText 的实际写入长度来判定（旧实现也是这么做的）。
+        // GetWindowText 的实际写入长度来判定。
         StringBuilder buffer = new(256);
         int length = NativeMethods.GetWindowText(hwnd, buffer, buffer.Capacity);
         return length;

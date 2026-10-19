@@ -1,13 +1,11 @@
 <script setup lang="ts">
 /**
- * 快捷键按键可视化 —— 对应旧 WPF 的 `KeyVisual` 控件（`Controls/KeyVisual/KeyVisual.xaml`）。
+ * 快捷键按键可视化
  * ----------------------------------------------------------------------------
- * 两种尺寸，与旧控件的 `VisualType` 一一对应：
+ * 两种尺寸：
  *
- * - `small`（旧 `VisualType.Small` / 卡片右下角预览）：**无底无边框**，10px 文字，`Margin 3,0`。
- *   旧控件在 `TextOnly` 分支把矩形底色设成 Transparent → 模板里 `ContentHolder` 直接折叠，
- *   所以视觉上只剩文字。这里同形。
- * - `large`（旧 `VisualType.Large` / 设置对话框中央）：**强调色方块**，50px 高、左右 10px 内边距、
+ * - `small`（卡片右下角预览）：**无底无边框**，10px 文字，`Margin 3,0`，视觉上只剩文字。
+ * - `large`（设置对话框中央）：**强调色方块**，50px 高、左右 10px 内边距、
  *   4px 圆角、12px SemiBold 文字。
  *
  * 🔴 **键名换算不在这里**：`keys` 是宿主 `HotkeyCode.GetKeysList()` 的产出，
@@ -53,8 +51,7 @@ function textOf(key: string | number): string {
 <template>
   <span class="keys" :class="`keys--${size}`">
     <span v-for="(key, index) in keys" :key="`${index}-${String(key)}`" class="keys__item">
-      <!-- Win 键：旧控件用四格 logo 几何图形（Segoe 字体里刻意没有 Windows logo 字形），
-           这里用同比例的 2×2 色块还原（格子 : 间隙 ≈ 683 : 136） -->
+      <!-- Win 键：用同比例的 2×2 色块还原四格 logo（格子 : 间隙 ≈ 683 : 136） -->
       <span v-if="key === WIN_VK" class="keys__win" aria-label="Win">
         <i /><i /><i /><i />
       </span>

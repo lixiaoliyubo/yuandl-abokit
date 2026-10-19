@@ -1,28 +1,22 @@
 /**
  * GZip 压缩 / 解压
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Yuandl.Extensions/Helpers/GZipHelper.cs`。
- *
- * ## 没有搬 C#：浏览器自带 gzip
- *
- * 旧版用 `System.IO.Compression.GZipStream`，前端用原生的
- * **`CompressionStream('gzip')` / `DecompressionStream('gzip')`** —— 零依赖。
+ * 零依赖实现：使用浏览器原生的
+ * **`CompressionStream('gzip')` / `DecompressionStream('gzip')`**。
  *
  * ## 判据是"互操作"，不是"逐字节"
  *
- * 压缩结果**不可能**逐字节相同：两者是不同的 deflate 实现，连 gzip 头里的 OS 字节都不同
- * （.NET 写 `H4sIAAAAAAAA`，浏览器写 `H4sIAAAAAAACA`）。
+ * 压缩结果**不可能**逐字节相同：不同 deflate 实现连 gzip 头里的 OS 字节都不同。
  * 所以验证方式是双向互操作：
  *   · 前端能否解开 **.NET 产出的** Base64（见 `tools/test-gzip.mjs`）
  *   · .NET 能否解开 **前端产出的** Base64（用 `tools/oracle-gzip` 的 `verify` 模式）
  *
- * ## 与旧版一致的行为
+ * ## 失败行为
  *
- * 失败时**不抛异常**，而是返回占位串 `<非法的GZip数据>`（旧版就是这么做的，
- * 页面上直接把它当结果显示出来）。
+ * 失败时**不抛异常**，而是返回占位串 `<非法的GZip数据>`（页面上直接把它当结果显示出来）。
  */
 
-/** 失败占位串（与旧版逐字一致） */
+/** 失败占位串 */
 export const INVALID_GZIP = '<非法的GZip数据>'
 
 const textEncoder = new TextEncoder()
@@ -67,7 +61,7 @@ export async function gzipCompress(text: string): Promise<string> {
 /**
  * Base64（GZip 数据）→ 文本。
  *
- * @returns 失败时返回 {@link INVALID_GZIP}（与旧版一致，不抛异常）
+ * @returns 失败时返回 {@link INVALID_GZIP}（不抛异常）
  */
 export async function gzipDecompress(base64: string): Promise<string> {
   if (base64 === '') {
@@ -89,7 +83,7 @@ export async function gzipDecompress(base64: string): Promise<string> {
   }
 }
 
-/** 压缩率（旧版算的是 `(原文长度 - 密文长度) / 原文长度 * 100`，空串时为 NaN） */
+/** 压缩率（空串时返回 null） */
 export function compressionPercentage(sourceLength: number, resultLength: number): number | null {
   if (sourceLength === 0) {
     return null

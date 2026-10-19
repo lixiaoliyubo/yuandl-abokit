@@ -23,10 +23,8 @@ namespace Yuandl.DevTools.Bridge;
 /// 终态走 <see cref="HostMessageNames.RecorderDone"/>。
 /// </para>
 /// <para>
-/// <b>对应旧实现</b>：旧 <c>RecorderPageViewModel.OnStartRecording</c>（最小化主窗 →
-/// <c>Task.Delay(200)</c> → <c>RecorderExtension.CutOverlayOnEveryScreen</c>）+
-/// <c>RecorderWindow.CreateRecording</c>。差异：旧版把引擎挂在窗口上（关窗即丢状态），
-/// 本实现是应用级会话（页面切走 / 卸载都不影响录制）。
+/// <b>会话形态</b>：应用级会话（页面切走 / 卸载都不影响录制），
+/// 录制启动序列为"最小化主窗 → 延时等动画 → 起覆盖层 → 建录制"。
 /// </para>
 /// </remarks>
 public sealed partial class NativeBridge
@@ -69,8 +67,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <remarks>
     /// 一次往返给齐页面要画的一切（与 <c>HomeCards</c> 同思路）。
-    /// 旧版是在 <c>RecorderPageViewModel</c> 构造器里同步枚举设备（UI 线程阻塞），
-    /// 这里改成按需调用，无声卡/无摄像头的机器也不会让页面打不开。
+    /// 设备枚举按需调用，无声卡/无摄像头的机器也不会让页面打不开。
     /// </remarks>
     public Task<string> RecorderState()
     {
@@ -110,7 +107,7 @@ public sealed partial class NativeBridge
             audioOutputDevices = output.Select(d => new { deviceName = d.DeviceName, friendlyName = d.FriendlyName }),
             displays = displays.Select(d => new { index = d.Index, friendlyName = d.FriendlyName }),
             cameras = cameras.Select(c => new { deviceName = c.DeviceName, friendlyName = c.FriendlyName }),
-            // 默认选中第一台设备（旧版：audioInputDevices.First() / audioOutputDevices.First()）
+            // 默认选中第一台设备
             defaultAudioInputDevice = input.Count > 0 ? input[0].DeviceName : null,
             defaultAudioOutputDevice = output.Count > 0 ? output[0].DeviceName : null,
             active = session?.IsActive ?? false,
@@ -162,7 +159,7 @@ public sealed partial class NativeBridge
             return Task.FromResult(BridgeResult.FailJson("InvalidOptions", "参数为空"));
         }
 
-        // 与旧版同款校验：保存路径必填
+        // 保存路径校验：路径必填
         if (string.IsNullOrWhiteSpace(request.SaveFilePath))
         {
             return Task.FromResult(BridgeResult.FailJson("NoSavePath", "请先选择保存文件路径"));

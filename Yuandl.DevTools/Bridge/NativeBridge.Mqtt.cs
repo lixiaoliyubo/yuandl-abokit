@@ -9,22 +9,19 @@ namespace Yuandl.DevTools.Bridge;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么全在 C# 侧</b>：旧实现直接跑 MQTTnet 的 broker（<c>MqttServer</c>）与客户端
-/// （<c>IMqttClient</c>），二者都要开监听端口/建裸 TCP 连接；浏览器侧没有 MQTT 能力，
-/// 且 broker 必须在进程内运行（否则"本机自测"闭环不成立）。故整块搬运，
-/// 复用已是逐行搬运的 <see cref="MQTTHelper"/>（<c>Yuandl.Extensions/Helpers</c>）。
+/// <b>为什么全在 C# 侧</b>：MQTTnet 的 broker（<c>MqttServer</c>）与客户端
+/// （<c>IMqttClient</c>）都要开监听端口/建裸 TCP 连接；浏览器侧没有 MQTT 能力，
+/// 且 broker 必须在进程内运行（否则"本机自测"闭环不成立）。故整块放在宿主，
+/// 复用 <see cref="MQTTHelper"/>（<c>Yuandl.Extensions/Helpers</c>）。
 /// </para>
 /// <para>
 /// <b>两个独立实例</b>：<see cref="MQTTHelper"/> 的 <c>_Callback</c> 是**单播**字段，
-/// broker 与 client 必须各持一个实例，否则后启动的一侧会顶掉前者的日志回调
-/// （旧版正是如此：页面持一个 broker 实例，每个客户端窗口持自己的实例）。
+/// broker 与 client 必须各持一个实例，否则后启动的一侧会顶掉前者的日志回调。
 /// </para>
 /// <para>
 /// <b>日志级别的判定依据</b>：<see cref="ResultData_MQTT.ResultCode"/> **不能**当作严重级别
 /// —— <c>ApplicationMessageNotConsumedHandle</c>（客户端发布消息的正常路径）返回的是 <c>-1</c>。
-/// 因此按旧版「全部白色输出」的等价做法，只把含「失败 / 出错 / 错误信息」字样的消息标为错误，
-/// 其余一律普通输出（差异已登记 README §7 差异表）。
-/// </para>
+/// 因此日志<b>全部按普通输出</b>，只把含「失败 / 出错 / 错误信息」字样的消息标为错误。/// </para>
 /// </remarks>
 public sealed partial class NativeBridge
 {
@@ -37,8 +34,7 @@ public sealed partial class NativeBridge
     /// broker 是否在运行。
     /// </summary>
     /// <remarks>
-    /// 由桥接层自己记录：<see cref="MQTTHelper"/> 是逐行搬运的既有实现（保持与原工程字节级一致），
-    /// 不新增成员去暴露内部 <c>_MqttServer</c> 状态。
+    /// 由桥接层自己记录，不新增成员去暴露内部 <c>_MqttServer</c> 状态。
     /// </remarks>
     private bool _mqttServerRunning;
 
@@ -50,11 +46,11 @@ public sealed partial class NativeBridge
     // ---------------------------------------------------------------------
 
     /// <summary>
-    /// 启动内置 MQTT broker（转录旧版 <c>MqttPage.StartBtn_Click</c> 的启动分支）。
+    /// 启动内置 MQTT broker。
     /// </summary>
     /// <param name="ip">监听 IP。</param>
     /// <param name="port">端口（十进制字符串）；<c>0</c> 或无法解析时回落 <c>902</c>。</param>
-    /// <param name="persistentSessions">是否保持会话（旧版硬编码 <c>true</c>）。</param>
+    /// <param name="persistentSessions">是否保持会话。</param>
     public async Task<string> MqttServerStart(string ip, string port, string persistentSessions)
     {
         bool persistent = !string.Equals(persistentSessions, "false", StringComparison.OrdinalIgnoreCase);
@@ -83,7 +79,7 @@ public sealed partial class NativeBridge
             : BridgeResult.FailJson("StartFailed", result.ResultMsg);
     }
 
-    /// <summary>停止 broker（转录旧版 <c>StopMQTTServer</c>）。</summary>
+    /// <summary>停止 broker。</summary>
     public async Task<string> MqttServerStop()
     {
         MQTTHelper? helper;
@@ -136,13 +132,13 @@ public sealed partial class NativeBridge
     // ---------------------------------------------------------------------
 
     /// <summary>
-    /// 启动 MQTT 客户端（转录旧版 <c>Controls/MqttClient.StartBtn_Click</c>）。
+    /// 启动 MQTT 客户端。
     /// </summary>
     /// <param name="ip">broker 地址。</param>
     /// <param name="port">broker 端口；<c>0</c> 或无法解析时回落 <c>902</c>。</param>
     /// <param name="userName">用户名（仅在 <paramref name="isValidator"/> 打开时校验）。</param>
     /// <param name="password">密码（仅在 <paramref name="isValidator"/> 打开时校验）。</param>
-    /// <param name="isValidator">是否校验用户名/密码（旧版 <c>ViewModel.IsValidator</c>，默认关闭）。</param>
+    /// <param name="isValidator">是否校验用户名/密码。</param>
     public async Task<string> MqttClientStart(
         string ip, string port, string userName, string password, string isValidator)
     {
@@ -150,7 +146,7 @@ public sealed partial class NativeBridge
 
         if (validate)
         {
-            // 旧版走 Notification.Error("友情提示", …)，文案与判定语义照原样保留
+            // 失败提示走 Notification 风格文案，文案与判定语义照原样保留
             if (LegacyInput.IsNullOrEmpty(userName))
             {
                 return BridgeResult.FailJson("EmptyUserName", "用户名不可为空");
@@ -188,7 +184,7 @@ public sealed partial class NativeBridge
             : BridgeResult.FailJson("ConnectFailed", result.ResultMsg);
     }
 
-    /// <summary>断开 MQTT 客户端（转录旧版 <c>DisconnectAsync_Client</c>）。</summary>
+    /// <summary>断开 MQTT 客户端。</summary>
     public async Task<string> MqttClientStop()
     {
         MQTTHelper? helper;
@@ -211,7 +207,7 @@ public sealed partial class NativeBridge
         return BridgeResult.OkJson(new { running = false, text = "启动/停止" });
     }
 
-    /// <summary>MQTT 客户端重连（转录旧版 <c>ReconnectAsync_Client</c>）。</summary>
+    /// <summary>MQTT 客户端重连。</summary>
     public async Task<string> MqttClientReconnect()
     {
         MQTTHelper? helper;
@@ -225,8 +221,8 @@ public sealed partial class NativeBridge
             return BridgeResult.FailJson("NotStarted", "请先启动客户端");
         }
 
-        // 旧版 ReconnectAsync_Client 返回 Task（结果只经回调日志回来），
-        // 故这里不据返回值改状态：真实结果由 mqtt.log 的「执行了MQTTClient重连_成功/失败」体现。
+        // 重连的结果只经回调日志回来，不据返回值改状态：
+        // 真实结果由 mqtt.log 的「执行了MQTTClient重连_成功/失败」体现。
         await helper.ReconnectAsync_Client().ConfigureAwait(false);
 
         bool running;
@@ -254,8 +250,8 @@ public sealed partial class NativeBridge
         }));
     }
 
-    /// <summary>订阅主题（转录旧版 <c>Subscribe_Click</c>；结果只经日志回来）。</summary>
-    /// <param name="topic">主题（会先 <c>Trim()</c>，与旧版一致）。</param>
+    /// <summary>订阅主题（结果只经日志回来）。</summary>
+    /// <param name="topic">主题（会先 <c>Trim()</c>）。</param>
     public Task<string> MqttClientSubscribe(string topic)
     {
         string trimmed = (topic ?? string.Empty).Trim();
@@ -275,12 +271,12 @@ public sealed partial class NativeBridge
             return Task.FromResult(BridgeResult.FailJson("NotStarted", "请先启动客户端"));
         }
 
-        // 旧版 subscribe 是 async void（结果只能经回调日志返回），此处保持同构
+        // 订阅结果只能经回调日志返回
         helper.SubscribeAsync_Client(trimmed);
         return Task.FromResult(BridgeResult.OkJson(new { topic = trimmed }));
     }
 
-    /// <summary>退订主题（转录旧版 <c>Unsubscribe_Click</c>）。</summary>
+    /// <summary>退订主题。</summary>
     public Task<string> MqttClientUnsubscribe(string topic)
     {
         string trimmed = (topic ?? string.Empty).Trim();
@@ -304,10 +300,10 @@ public sealed partial class NativeBridge
         return Task.FromResult(BridgeResult.OkJson(new { topic = trimmed }));
     }
 
-    /// <summary>发布消息（转录旧版 <c>SendBtn_Click</c>）。</summary>
+    /// <summary>发布消息。</summary>
     /// <param name="topic">主题。</param>
     /// <param name="message">消息内容。</param>
-    /// <param name="retained">是否保留（旧版 <c>ViewModel.IsRetained</c>，默认 true）。</param>
+    /// <param name="retained">是否保留。</param>
     public async Task<string> MqttClientPublish(string topic, string message, string retained)
     {
         if (LegacyInput.IsNullOrEmpty(message))
@@ -316,7 +312,7 @@ public sealed partial class NativeBridge
             return BridgeResult.FailJson("EmptyMessage", "发送信息不可为空！");
         }
 
-        // 旧版把 "未订阅主题" 当作哨兵值（TopicName 的初始值之一）
+        // "未订阅主题" 是哨兵值（TopicName 的初始值之一）
         if (LegacyInput.IsNullOrEmpty(topic) || topic == "未订阅主题")
         {
             return BridgeResult.FailJson("NoTopic", "请先指定主题!");
@@ -341,7 +337,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            // 旧版此处沿用了 TCP 的文案（MQTT 侧怪癖），照原样保留
+            // 此处沿用了 TCP 的文案（MQTT 侧怪癖），照原样保留
             PublishMqttLog("client", new ResultData_MQTT
             {
                 ResultCode = -1,
@@ -354,7 +350,7 @@ public sealed partial class NativeBridge
         return BridgeResult.OkJson(new { published = true });
     }
 
-    /// <summary>释放 MQTT 会话（页面卸载时调用，转录旧版 <c>Page_UnLoaded</c>）。</summary>
+    /// <summary>释放 MQTT 会话（页面卸载时调用）。</summary>
     public async Task<string> MqttReset()
     {
         MQTTHelper? server;
@@ -410,7 +406,7 @@ public sealed partial class NativeBridge
             time = DateTime.Now.ToString("HH:mm:ss"),
         });
 
-    /// <summary>旧版「友好提示」的等价判定：文案含失败/出错字样即视为错误输出。</summary>
+    /// <summary>「友好提示」的等价判定：文案含失败/出错字样即视为错误输出。</summary>
     private static bool IsMqttFailureText(string message) =>
         message.Contains("失败", StringComparison.Ordinal)
         || message.Contains("出错", StringComparison.Ordinal)

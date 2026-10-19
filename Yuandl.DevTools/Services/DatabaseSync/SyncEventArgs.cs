@@ -7,14 +7,9 @@ namespace Yuandl.DevTools.Services.DatabaseSync;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 搬运自旧工程 <c>E:\开发工具集\Yuandl.Extensions\Events\SyncEventArgs.cs</c>。
-/// </para>
-/// <para>
-/// <b>差异（已登记）</b>：旧版由全局 <c>EventService</c> + <c>EventName.DatabaseSyncCompleted</c>
-/// 做主题路由；新架构下宿主已有统一的事件回推通道（HostEventHub → WebView），
-/// 故改为 <see cref="DatabaseSyncService.SyncCompleted"/> 实例事件，
+/// 经 <see cref="DatabaseSyncService.SyncCompleted"/> 实例事件抛出，
 /// 由桥接层订阅后转成 <c>dbsync.completed</c> 消息推给前端。
-/// 属性 <c>IsComple</c> 的<b>旧版拼写原样保留</b>（前端按此字段名对接）。
+/// 属性 <c>IsComple</c> 的拼写**原样保留**（前端按此字段名对接）。
 /// </para>
 /// </remarks>
 public class SyncEventArgs : EventArgs
@@ -40,7 +35,7 @@ public class SyncEventArgs : EventArgs
     public string Message { get; set; } = string.Empty;
 
     /// <summary>
-    /// 是否完成（旧版字段名如此，原样保留）
+    /// 是否完成（字段名拼写原样保留，前端按此对接）
     /// </summary>
     public bool IsComple { get; set; } = false;
 }

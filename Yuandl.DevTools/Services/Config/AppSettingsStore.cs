@@ -35,8 +35,6 @@ internal static class AppSettingsStore
     /// <remarks>
     /// 🔴 默认编码器会把中文写成 <c>\u5E94\u7528</c> —— 而这份文件是**给人看、给人手改**的
     /// （它的 <c>"//"</c> 注释键就是给用户读的说明），一存就全变天书。
-    /// 旧 <c>%APPDATA%</c> 那份就是这样退化的：文字还在，但没人愿意读
-    /// （连带把「这文件到底谁在写」这件事故关键线索也糊掉了）。
     /// <para>
     /// 用 <see cref="JavaScriptEncoder.UnsafeRelaxedJsonEscaping"/> 是安全的：本 JSON 只落盘、
     /// 从不内联进 HTML，故没有"不转义 <c>&lt;</c>/<c>&amp;</c> 导致 XSS"的那一面。

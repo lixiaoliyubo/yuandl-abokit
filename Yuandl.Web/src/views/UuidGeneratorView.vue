@@ -6,7 +6,6 @@ import { generateUuid, UUID_VERSIONS, type UuidVersion } from '@/utils/uuid'
 /**
  * UUID 生成器
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Utility/UUIDGeneratorPage`（XAML + VM 103 行）。
  * 支持 v1 / v4 / v7、大写、连字符、批量生成。输出随机，无法逐字节比对。
  */
 

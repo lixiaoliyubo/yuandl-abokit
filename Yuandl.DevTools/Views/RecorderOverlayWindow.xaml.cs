@@ -13,32 +13,30 @@ namespace Yuandl.DevTools.Views;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>与旧实现的对应</b>：旧 <c>Views/RecorderWindow</c>（<c>.xaml</c> 61 行 + <c>.xaml.cs</c> 565 行）
-/// 与 <c>Controls/RecorderTools</c>。旧版把**录制引擎实例挂在窗口上**
-/// （<c>RecorderWindow.recorder</c>），本实现的引擎在
+/// <b>引擎与窗口的分工</b>：录制引擎在
 /// <see cref="RecorderSession"/>（应用级会话）里，窗口只负责**选区域 + 发指令**。
 /// </para>
 /// <para>
 /// <b>多屏怎么协同</b>：会话层给每个显示器建一个窗口，全部 <c>Show()</c>。
-/// 用户只能在**其中一个**上完成选区（旧版用静态 <c>RecorderExtension.ScreenIndex</c> 表达
-/// "先按下的那个屏赢了"）。本实现沿用该语义：第一个开始拖拽的窗口把
+/// 用户只能在**其中一个**上完成选区："先按下的那个屏赢了"。
+/// 第一个开始拖拽的窗口把
 /// <see cref="OwnerIndex"/> 广播出去，其余窗口随即隐藏自己的工具条 —— 用户看到的
 /// 始终只有一份工具条，不会出现"两个屏各一个开始按钮"。
 /// </para>
 /// <para>
 /// <b>坐标口径</b>：选区在窗口内用 DIP 维护；对外一律经 <see cref="Visual.PointToScreen"/>
-/// 换算成**物理像素**（<see cref="RegionPhysical"/>）。旧版用
-/// <c>screenRectangle.Left / dpiScale.DpiScaleX</c> 手算，多屏 DPI 不一致时必错。
+/// 换算成**物理像素**（<see cref="RegionPhysical"/>）。
+/// 若用 <c>screenRectangle.Left / dpiScale.DpiScaleX</c> 手算，多屏 DPI 不一致时必错。
 /// </para>
 /// <para>
 /// 🔴 <b>工具条不能盖在选区外**、也不能被裁掉**</b>：用户可能贴着屏幕边缘框选，
-/// 工具条要自动翻到选区内侧（见 <see cref="PlaceToolbar"/>）。旧版固定放在
-/// 选区右下角，贴边时会被推出屏幕 —— 这是本轮修掉的手感问题，已登记。
+/// 工具条要自动翻到选区内侧（见 <see cref="PlaceToolbar"/>），
+/// 否则贴边时会被推出屏幕。
 /// </para>
 /// </remarks>
 public partial class RecorderOverlayWindow : Window
 {
-    /// <summary>选区最小边长（DIP）—— 旧 <c>pointStart == pointEnd</c> 早退的等价门槛。</summary>
+    /// <summary>选区最小边长（DIP）。</summary>
     private const double MinSelectionSize = 8;
 
     /// <summary>本窗口覆盖的显示器序号。</summary>
@@ -52,12 +50,12 @@ public partial class RecorderOverlayWindow : Window
     /// </summary>
     /// <remarks>
     /// 用途：**首次框选后工具条保持可见** —— 用户画完框需要把鼠标移到工具条上点「开始」，
-    /// 移动过程中若因离开红框而把工具条收掉，按钮就没法点了（旧版固定停在选区右下角，
-    /// 没有这个问题；本轮做了贴边翻转后必须配这个"画过就留住"的判据）。
+    /// 移动过程中若因离开红框而把工具条收掉，按钮就没法点了，
+    /// 所以配"画过就留住"这个判据。
     /// </remarks>
     private bool _hasDrawn;
 
-    /// <summary>本次画框拖拽期间鼠标是否真的动过（旧 <c>pointStart != pointEnd</c>）。</summary>
+    /// <summary>本次画框拖拽期间鼠标是否真的动过。</summary>
     private bool _drawHadMotion;
 
     private bool _dragging;
@@ -66,7 +64,7 @@ public partial class RecorderOverlayWindow : Window
     /// <summary>可见顶层窗口的矩形（物理像素），用于"光标停在窗口上直接框住它"。</summary>
     private List<Rect> _windowRects = [];
 
-    /// <summary>悬停吸附开关（第一次按下后关闭，同旧 <c>!isMouseSelectDown</c>）。</summary>
+    /// <summary>悬停吸附开关（第一次按下后关闭）。</summary>
     private bool _snapEnabled = true;
 
     /// <summary>本窗口是否已"赢下"这次选区（其余窗口据此隐藏工具条）。</summary>
@@ -209,7 +207,7 @@ public partial class RecorderOverlayWindow : Window
         }
         else if (e.Key == Key.Enter && !_selection.IsEmpty && !_hasStarted)
         {
-            // Enter = 开始（键盘可达性；旧版只能点按钮）
+            // Enter = 开始（键盘可达性）
             StartRequested?.Invoke(_screenIndex, RegionPhysical);
             e.Handled = true;
         }
@@ -257,8 +255,7 @@ public partial class RecorderOverlayWindow : Window
         {
             // 未开始拖拽前：悬停吸附到光标下的窗口。
             // 🔴 已经手动画过一次选区后不再吸附 —— 否则用户把鼠标移向工具条时，
-            //    途经别的窗口会把刚画好的选区**静默换掉**（旧版无此问题：工具条贴选区角，
-            //    鼠标不用绕路）。这是本轮的取舍，已登记。
+            //    途经别的窗口会把刚画好的选区**静默换掉**。
             if (_snapEnabled && !_hasDrawn && e.LeftButton == MouseButtonState.Released)
             {
                 TrySnapToWindow();
@@ -462,8 +459,8 @@ public partial class RecorderOverlayWindow : Window
     /// 把工具条摆到选区下方；贴底时翻到选区内侧上方。
     /// </summary>
     /// <remarks>
-    /// 🔴 旧版固定"选区右下角"，用户贴着屏幕下边缘框选时工具条会被推出可视区
-    /// （点不到开始按钮）。这里做边界翻转 —— 属本轮修掉的手感问题，已登记。
+    /// 🔴 用户贴着屏幕下边缘框选时，固定在"选区下方"的工具条会被推出可视区
+    /// （点不到开始按钮），所以贴底时翻到选区内侧上方。
     /// </remarks>
     private void PlaceToolbar()
     {

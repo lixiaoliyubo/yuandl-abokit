@@ -17,12 +17,8 @@
     WindowStyle="None">
 
     <!--
-        取色浮窗（迁移自旧工程 Views/ZoomWindow）：
-        色块 + 十六进制值 + 中文色名，跟随光标但**向右下偏移**，避免压住正在取的那个像素。
-
-        ⚠️ 旧实现里包住内容的那个 Grid 绑了 `Visibility="{Binding ShowColorName}"`，
-        而 ShowColorName 初值 false 且全工程无处置 true —— 于是浮窗实际什么都看不见
-        （详见 README §6.52 的 F3）。这里按作者本意让内容始终可见。
+        取色浮窗：色块 + 十六进制值 + 中文色名，跟随光标但**向右下偏移**，避免压住正在取的那个像素。
+        包住内容的 Grid 不绑定可见性，内容始终可见。
     -->
     <Border
         Background="{StaticResource PanelBackgroundBrush}"
@@ -30,7 +26,7 @@
         BorderThickness="1"
         CornerRadius="8">
         <!--
-            阴影沿用旧值。这里保留是安全的：浮窗内容只在颜色变化时重绘，
+            加阴影是安全的：浮窗内容只在颜色变化时重绘，
             不像放大镜那样每个鼠标移动都要重新合成一次特效。
         -->
         <Border.Effect>

@@ -23,8 +23,8 @@ namespace Yuandl.DevTools.Interop;
 /// （UI 线程本就在泵消息，满足低层钩子的前提）。
 /// </para>
 /// <para>
-/// ⚠️ <b>不吞事件</b>：录制期间按键仍会照常传到目标窗口（与旧版行为一致）——
-/// 旧版从未置 <c>Handled</c>，即永远 <c>CallNextHookEx</c> 放行。
+/// ⚠️ <b>不吞事件</b>：录制期间按键仍会照常传到目标窗口 ——
+/// 回调从不置 <c>Handled</c>，永远 <c>CallNextHookEx</c> 放行。
 /// </para>
 /// </remarks>
 internal sealed class GlobalKeyboardHook : IDisposable
@@ -108,7 +108,7 @@ internal sealed class GlobalKeyboardHook : IDisposable
             }
         }
 
-        // 与旧版一致：永远放行，不吞按键
+        // 永远放行，不吞按键
         return NativeMethods.CallNextHookEx(_handle, nCode, wParam, lParam);
     }
 

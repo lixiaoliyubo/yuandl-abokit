@@ -13,14 +13,12 @@ import {
 /**
  * 字符串工具
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/String/StringUtilitiesToolPage.xaml` + `StringUtilitiesToolPageViewModel.cs`（958 行）。
- *
- * 行为与旧版一致：
+ * 行为要点：
  * - 20 个命令：14 个大小写/命名转换 + 6 个排序（含「原始字符串」恢复）。
  * - **备份语义**：所有转换都基于「上一次用户输入」（`_textBackup`），而不是上一次转换结果。
  *   所以连点两个转换，第二个仍以原始输入为起点 —— 这里用 `backup` 保存用户输入、转换不更新它。
  * - 统计基于**当前文本框值**（`InputValue`），选择统计基于光标位置（`SelectionStart`）。
- * - 换行在旧版 WPF 是 CRLF，`<textarea>` 是 LF —— 内部逻辑统一走 LF（`utils/stringUtils.ts` 会转 CRLF 处理），
+ * - 换行在 `<textarea>` 是 LF —— 内部逻辑统一走 LF（`utils/stringUtils.ts` 会转 CRLF 处理），
  *   结果显示回 textarea 时浏览器自动规范化。
  */
 

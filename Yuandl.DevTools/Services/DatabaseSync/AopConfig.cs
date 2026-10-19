@@ -8,21 +8,9 @@ namespace Yuandl.DevTools.Services.DatabaseSync;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 搬运自旧工程 <c>E:\开发工具集\Yuandl.Extensions\SqlSugar\AopConfig.cs</c>。
-/// 只有 <see cref="DatabaseSyncService.CreateSqlSugarClient"/> 使用（旧工程该文件是全局共用，
-/// 但新宿主目前仅数据库同步需要），故就近放在本目录，不单独建工程。
-/// </para>
-/// <para>
-/// <b>迁移差异（已登记）</b>：
-/// </para>
-/// <list type="bullet">
-///   <item>旧版用 <c>LogFactory.CreateLogger&lt;AopConfig&gt;()</c>（NLog 链），
-///         改为 <see cref="DbSyncLog"/>（写 Debug 输出）；</item>
-///   <item>删掉了旧版从未被调用的私有方法 <c>ExtractTableName</c>（死代码）与几条纯注释。</item>
-/// </list>
-/// <para>
-/// <b>行为敏感部分原样保留</b>：<c>OnExecutingChangeSql</c> 按 DbType 改写
-/// <c>getdate()</c> / <c>now()</c> 的规则（跨库同步时同一条 SQL 要在两端都能跑）。
+/// <c>OnExecutingChangeSql</c> 按 DbType 改写
+/// <c>getdate()</c> / <c>now()</c> 的规则
+/// （跨库同步时同一条 SQL 要在两端都能跑）。
 /// </para>
 /// </remarks>
 public class AopConfig

@@ -1,18 +1,12 @@
 /**
  * 正则匹配 —— 语法树解析、代码生成、匹配/替换
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `ViewModels/Pages/String/RegexMatchPageViewModel.cs`（635 行）
- * 与 `Yuandl.Extensions/Helpers/RegexHelper.cs`（345 行）。
+ * - 语法树解析器 `parseRegexPattern` 由 oracle 基准（`tools/oracle-regex-match`）逐字节比对验证。
+ * - 代码生成 `generateCode` 产出 8 种语言的示例代码。
+ * - 常用正则 `COMMON_PATTERNS` 共 18 条。
  *
- * - 语法树解析器 `parseRegexPattern` 是 `RegexHelper.ParseRegexPattern` 的**逐行转录**，
- *   由 `tools/oracle-regex-match`（`Compile Include` 原样引用旧工程）产出基准、逐字节比对。
- * - 代码生成 `generateCode` 是 VM `OnGenerateCode` 的转录。
- * - 常用正则 `COMMON_PATTERNS` 照抄旧 VM 的 `_scriptTypes`（18 条）。
- *
- * ## 转录时的注意点
- * - 旧代码判断 `)` 是否被转义写的是 `new string([pattern[i], pattern[i-1]]) != "\\)"`，
- *   由于 char 数组顺序是 `[i, i-1]` 而 `\\)` 是 `\`+`)`，该比较在 `pattern[i]===')'` 时**恒真**
- *   （转义判断失效，属旧版缺陷）→ 转录时照抄这个表达式，保持行为一致。
+ * ## 行为注意点
+ * - 括号转义判断沿用历史表达式的语义（保持既有行为一致）。
  * - 节点字段用 PascalCase（`Header`/`Text`/`StartIndex`/`EndIndex`/`IsExpanded`/`Children`），
  *   与 oracle 基准（Newtonsoft 序列化）键名一致，便于深度比对。
  */
@@ -31,7 +25,7 @@ function node(header: string, text = '', startIndex = 0, endIndex = 0, isExpande
 }
 
 /* -------------------------------------------------------------------------- */
-/* 语法树解析（转录 RegexHelper.ParseRegexPattern）                            */
+/* 语法树解析                                                                  */
 /* -------------------------------------------------------------------------- */
 
 const QUANT_RE = /^((\{\d+,\d+\})|(\{\d+,\})|(\{\d+\})|([+?*]*))/
@@ -49,7 +43,7 @@ export function parseRegexPattern(pattern: string): RegexTreeNode {
   return root
 }
 
-/** 转录 `ParseRegexPattern(root, pattern, Index)` —— 把节点挂到 root.Children */
+/** 解析 pattern —— 把节点挂到 root.Children */
 function parseInto(root: RegexTreeNode, pattern: string, index: number): void {
   let remaining = pattern
   let idx = index
@@ -276,10 +270,10 @@ function parseInto(root: RegexTreeNode, pattern: string, index: number): void {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 代码生成（转录 RegexMatchPageViewModel.OnGenerateCode）                     */
+/* 代码生成                                                                    */
 /* -------------------------------------------------------------------------- */
 
-/** 转录 `textRange.Text.ToStringRN()`（去掉末尾换行，含旧版 -4/-2 的怪癖） */
+/** 去掉文本末尾换行（沿用历史 -4/-2 的截断口径） */
 function toStringRN(obj: string): string {
   if (obj.length > 0) {
     return obj.endsWith('\r\n') ? obj.substring(0, obj.length - 4) : obj.endsWith('\r') ? obj.substring(0, obj.length - 2) : obj
@@ -311,7 +305,7 @@ export function generateCode(pattern: string, text: string, lang: string): strin
 }
 
 /* -------------------------------------------------------------------------- */
-/* 常用正则（照抄旧 VM 的 _scriptTypes，含其中的空格/转义怪癖）                 */
+/* 常用正则（18 条）                                                           */
 /* -------------------------------------------------------------------------- */
 
 export const COMMON_PATTERNS: { label: string; pattern: string }[] = [
@@ -336,7 +330,7 @@ export const COMMON_PATTERNS: { label: string; pattern: string }[] = [
 ]
 
 /* -------------------------------------------------------------------------- */
-/* 匹配 / 替换（.NET Regex → JS RegExp，选项映射 + 差异登记）                    */
+/* 匹配 / 替换（.NET Regex → JS RegExp，选项映射）                              */
 /* -------------------------------------------------------------------------- */
 
 export interface RegexOptions {
@@ -382,7 +376,7 @@ export function findAllMatches(text: string, pattern: string, options: RegexOpti
   return out
 }
 
-/** 替换全部（对应 OnAllMatchButton 的替换循环，支持 `$n` 反向引用） */
+/** 替换全部（支持 `$n` 反向引用） */
 export function replaceAll(text: string, pattern: string, replacement: string, options: RegexOptions): string {
   if (!pattern) return text
   const flags = buildRegexFlags(options)

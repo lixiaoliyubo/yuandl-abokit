@@ -245,7 +245,7 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 以 Shell 方式启动外部程序（转录旧版 <c>ProcessHelper.ShellRun</c>，UseShellExecute=true 异步运行）。
+    /// 以 Shell 方式启动外部程序（UseShellExecute=true 异步运行）。
     /// 供「系统工具」等快捷启动页面使用。
     /// </summary>
     public Task<string> ShellRun(string filename, string arguments, string workingDirectory = "")
@@ -284,7 +284,7 @@ public sealed partial class NativeBridge
     }
 
     // ---------------------------------------------------------------------
-    // 启动项管理（迁移自旧 StartupManager / StartupRegistryService 的注册表核心）
+    // 启动项管理（注册表核心）
     // ---------------------------------------------------------------------
 
     private const string StartupRunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -300,13 +300,12 @@ public sealed partial class NativeBridge
     /// 列出启动项。
     /// </summary>
     /// <remarks>
-    /// 覆盖范围转录旧 <c>StartupRegistryService.GetStartupPrograms</c>：<b>5 组</b>
+    /// 覆盖范围共 <b>5 组</b>
     /// （64 位视图的 <c>Run</c> 与 <c>Policies\Explorer\Run</c> 各挂 HKCU/HKLM，
     /// 32 位视图 <c>WOW6432Node\...\Run</c> 只有 HKLM），而非只读一条 <c>Run</c>。
     /// 禁用状态分处 <c>StartupApproved\Run</c>（64 位）与 <c>Run32</c>（32 位）。
     /// <para>
-    /// 另外转录旧实现的**过滤**：命令行的可执行路径解析不出来（或文件已不存在）的条目**不列出** ——
-    /// 旧页面对这类条目同样不可见，故不是新限制。
+    /// 另有**过滤**：命令行的可执行路径解析不出来（或文件已不存在）的条目**不列出**。
     /// </para>
     /// </remarks>
     public Task<string> ListStartupItems()
@@ -341,24 +340,24 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 修改启动项（迁移旧 <c>StartupManager.ModifyStartupItem</c>：删旧值 + 写新值 + 沿用启用状态）。
+    /// 修改启动项（删旧值 + 写新值 + 沿用启用状态）。
     /// </summary>
     /// <param name="oldName">原名称（定位要删的注册表值）。</param>
     /// <param name="oldAllUsers">原范围（决定去哪个配置单元删）。</param>
     /// <param name="oldRegistryPath">原注册表路径（可能来自 Policies\Explorer\Run 或 WOW6432Node）。</param>
     /// <param name="enabled">原有启用状态（转录：修改后沿用原状态）。</param>
     /// <param name="newName">新名称。</param>
-    /// <param name="newPath">新程序路径（必须真实存在，旧实现同样校验）。</param>
+    /// <param name="newPath">新程序路径（必须真实存在）。</param>
     /// <param name="newArguments">新启动参数（可为空）。</param>
     /// <param name="newAllUsers">新范围。</param>
     /// <remarks>
-    /// 🔴 与旧实现有**两处有意修正**（旧版是缺陷，照搬会写坏数据）：
+    /// 🔴 修改逻辑里的两处要点（避免写坏数据）：
     /// <list type="number">
-    /// <item>旧实现把 <c>ModelItem.CmdLine</c>（<b>整条原始命令行</b>）当作"参数"再拼一次路径，
-    ///       一次编辑会得到 <c>"C:\p\a.exe" "C:\p\a.exe" -x</c>（路径重复）；
-    ///       本实现按「路径 + 参数」两段解析回填、保存时重建，得到 <c>"C:\p\a.exe" -x</c>。</item>
-    /// <item>旧实现在"路径不含空格且参数为空"时 <c>fullCommandLine</c> 会留成<b>空串</b>并写进注册表
-    ///       （启动项被静默清空）；本实现写回路径本身。</item>
+    /// <item>命令行必须按「路径 + 参数」两段解析回填、保存时重建 ——
+    ///       若把 <c>ModelItem.CmdLine</c>（<b>整条原始命令行</b>）当作"参数"再拼一次路径，
+    ///       一次编辑会得到 <c>"C:\p\a.exe" "C:\p\a.exe" -x</c>（路径重复）。</item>
+    /// <item>"路径不含空格且参数为空"时 <c>fullCommandLine</c> 必须写回路径本身，
+    ///       留成<b>空串</b>写进注册表会静默清空启动项。</item>
     /// </list>
     /// 其余语义（校验路径存在、删旧值、改名时清旧禁用记录、新值固定写进 Run 键、沿用启用状态）均照旧。
     /// </remarks>
@@ -408,7 +407,7 @@ public sealed partial class NativeBridge
                 oldApprovedKey?.DeleteValue(oldName, throwOnMissingValue: false);
             }
 
-            // 3) 写新值：固定写进 Run 键（与旧实现一致）
+            // 3) 写新值：固定写进 Run 键
             RegistryKey newHive = all ? Registry.LocalMachine : Registry.CurrentUser;
             using (RegistryKey newKey = newHive.CreateSubKey(StartupRunKey, writable: true)!)
             {
@@ -431,7 +430,7 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>按旧实现规则拼启动项命令行：路径含空格才加引号，有参数则空格分隔。</summary>
+    /// <summary>拼启动项命令行：路径含空格才加引号，有参数则空格分隔。</summary>
     private static string BuildStartupCommandLine(string path, string arguments)
     {
         string quoted = path.Contains(' ') ? $"\"{path}\"" : path;
@@ -439,8 +438,7 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 打开注册表并定位到指定键（迁移旧 <c>WinStartupPageViewModel.OnOpenRegistry</c>
-    /// 与 <c>RegistryScanPageViewModel.OnOpen</c> —— 两页同一手法，故只留这一个方法）。
+    /// 打开注册表并定位到指定键。
     /// </summary>
     /// <remarks>
     /// 手法是老的 regedit 约定：把 <c>HKCU\...\Applets\Regedit\LastKey</c> 写成目标键的完整名，
@@ -479,7 +477,7 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 把 <c>HKCU</c> 之类的缩写补成 regedit 认识的 <c>HKEY_*</c> 全名（旧实现也是补全后写 LastKey）。
+    /// 把 <c>HKCU</c> 之类的缩写补成 regedit 认识的 <c>HKEY_*</c> 全名。
     /// </summary>
     /// <returns>规范化后的地址；根键不认识时返回空串。</returns>
     private static string NormalizeRegistryAddress(string address)
@@ -501,12 +499,12 @@ public sealed partial class NativeBridge
         return fullName is null ? string.Empty : fullName + rest;
     }
 
-    /// <summary>打开文件的系统「属性」对话框（迁移旧 <c>OnOpenFileProperties</c>）。</summary>
+    /// <summary>打开文件的系统「属性」对话框。</summary>
     /// <remarks>
     /// 主路径走 <c>Shell.Application</c> COM 的 <c>ParseName(...).InvokeVerb("Properties")</c>，
-    /// COM 失败则降级为 <c>explorer /select</c>（与旧实现一致）。
+    /// COM 失败则降级为 <c>explorer /select</c>。
     /// <para>
-    /// 与旧实现的一处差异：旧版在 WPF UI 线程上直接调 COM；这里放到**独立 STA 线程**执行。
+    /// 调用放在**独立 STA 线程**执行：
     /// 原因是"属性"对话框是模态 UI，直接在 UI 线程调用会把整个 WebView2 卡住。
     /// 对外表现（弹出的对话框）不变。
     /// </para>
@@ -555,7 +553,7 @@ public sealed partial class NativeBridge
         bool finished = worker.Join(TimeSpan.FromMilliseconds(2000));
         if (comError is not null)
         {
-            // 转录旧实现的降级路径
+            // 降级路径：explorer /select
             try
             {
                 Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
@@ -569,7 +567,7 @@ public sealed partial class NativeBridge
         return Task.FromResult(BridgeResult.OkJson(new { opened = true, dialogOpen = !finished }));
     }
 
-    /// <summary>读取文件的详细信息（迁移旧 <c>OnSelectedItemChanged</c> 里填充 <c>FileDetailInfo</c> 的那段）。</summary>
+    /// <summary>读取文件的详细信息（名称、大小、时间戳等）。</summary>
     public Task<string> GetFileDetails(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -605,7 +603,7 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>转录旧 <c>GetFileTypeDescription</c>（无扩展名时旧实现抛异常并回落到「未知文件类型」）。</summary>
+    /// <summary>获取文件类型的展示描述（无扩展名时回落到「未知文件类型」）。</summary>
     private static string GetFileTypeDescription(string filePath)
     {
         string extension = Path.GetExtension(filePath).ToLowerInvariant();
@@ -805,7 +803,7 @@ public sealed partial class NativeBridge
                 return null;
             }
 
-            // 含盘符但文件不存在 → 试着补扩展名（旧实现同款"尽力而为"）
+            // 含盘符但文件不存在 → 试着补扩展名（"尽力而为"）
             foreach (string pattern in StartupExecutablePatterns)
             {
                 int index = source.IndexOf(pattern, StringComparison.OrdinalIgnoreCase);
@@ -836,7 +834,7 @@ public sealed partial class NativeBridge
         bool.TryParse(allUsers, out bool value) && value;
 
     // ---------------------------------------------------------------------
-    // 注册表扫描（迁移自旧 RegistryScanPageViewModel，纯 Microsoft.Win32.Registry BCL）
+    // 注册表扫描（纯 Microsoft.Win32.Registry BCL）
     // ---------------------------------------------------------------------
 
     /// <summary>
@@ -936,7 +934,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception)
         {
-            // 无权限/键被删除时跳过（旧版同样 catch 后继续）
+            // 无权限/键被删除时跳过
         }
     }
 
@@ -983,7 +981,7 @@ public sealed partial class NativeBridge
     }
 
     // ---------------------------------------------------------------------
-    // 进程管理（迁移自旧 ProcessPage，简化：Process.GetProcesses 而非 WMI）
+    // 进程管理（简化：Process.GetProcesses 而非 WMI）
     // ---------------------------------------------------------------------
 
     /// <summary>列出系统进程（id / 名称 / 路径 / 内存字节 / 命令行）。</summary>
@@ -1054,11 +1052,11 @@ public sealed partial class NativeBridge
     }
 
     // ---------------------------------------------------------------------
-    // 远程桌面连接（迁移自旧 RemoteDesktopPageViewModel.OnOpen）
+    // 远程桌面连接
     // ---------------------------------------------------------------------
 
     /// <summary>
-    /// 用 cmdkey 保存凭据 + mstsc 连接远程桌面（转录旧版 OnOpen）。
+    /// 用 cmdkey 保存凭据 + mstsc 连接远程桌面。
     /// </summary>
     public Task<string> ConnectRdp(string host, string username, string password)
     {
@@ -1111,10 +1109,9 @@ public sealed partial class NativeBridge
     }
 
     // ---------------------------------------------------------------------
-    // 软件管理（迁移自旧 PeekAppListService / AppUninstaller 的注册表核心，简化）
-    // 保留「列装 + 卸载」核心（纯 Microsoft.Win32.Registry BCL + Process）；
+    // 软件管理（保留「列装 + 卸载」核心：纯 Microsoft.Win32.Registry BCL + Process）；
     // 图标来源（DisplayIcon / MSI ProductIcon）已补回 —— 见 ResolveAppIconSource，
-    // 像素提取走 native.GetFileIcons（旧版是在这里内联成 base64 一并返回）。
+    // 像素提取走 native.GetFileIcons。
     // 仍简化：目录体积递归扫描（EstimatedSize 足够）、残留扫描（IResidualScanner）。
     // ---------------------------------------------------------------------
 
@@ -1205,7 +1202,7 @@ public sealed partial class NativeBridge
                 bool isMsi = uninstallString.IndexOf("MsiExec.exe", StringComparison.OrdinalIgnoreCase) >= 0;
                 if (string.IsNullOrEmpty(installLocation) && !isMsi)
                 {
-                    continue; // 转录旧版：安装位置为空且非 MSI → 丢弃
+                    continue; // 安装位置为空且非 MSI → 丢弃
                 }
 
                 installLocation = installLocation.Trim().Replace("\"", "");
@@ -1245,7 +1242,7 @@ public sealed partial class NativeBridge
             }
             catch
             {
-                // 无权限 / 键损坏时跳过（旧版同样 catch 后继续）
+                // 无权限 / 键损坏时跳过
             }
         }
     }
@@ -1335,7 +1332,7 @@ public sealed partial class NativeBridge
     }
 
     // ---------------------------------------------------------------------
-    // 时间戳工具（迁移自旧 TimestampToolPageViewModel + TimestampToolHelper）
+    // 时间戳工具
     // 时区数据库是系统数据（Windows 时区 ID + DST 规则）→ 全部留在 C# 侧走桥接，
     // 前端只做表单展示，每次变更把「当前时间戳 + 时区 + 变更字段」发回来重算。
     // ---------------------------------------------------------------------
@@ -1573,7 +1570,7 @@ public sealed partial class NativeBridge
     }
 
     // ---------------------------------------------------------------------
-    // 文件搜索（迁移自旧 FileSearchPageViewModel，简化：单线程递归 + 消息回推 + 取消）
+    // 文件搜索（单线程递归 + 消息回推 + 取消）
     // ---------------------------------------------------------------------
 
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _fileSearchTasks = new();
@@ -1683,7 +1680,7 @@ public sealed partial class NativeBridge
         }
         try
         {
-            // 过滤目录（转录旧版：directory.Contains(filter, OrdinalIgnoreCase)）
+            // 过滤目录（路径包含任一过滤串即命中，OrdinalIgnoreCase）
             foreach (string f in filterDirs)
             {
                 if (!string.IsNullOrEmpty(f) && dir.Contains(f, StringComparison.OrdinalIgnoreCase))
@@ -1696,7 +1693,7 @@ public sealed partial class NativeBridge
             if (!string.IsNullOrEmpty(dirName) && MatchesFile(dirName, pattern, exact))
             {
                 count++;
-                // 简化：目录大小不递归计算（旧版 FileHelper.GetDirectoryInfo 递归算体积，很贵）
+                // 简化：目录大小不递归计算（递归算体积很贵）
                 PublishFileSearchResult(taskId, true, dirName, dir, string.Empty,
                     Directory.GetCreationTime(dir).ToString("yyyy-MM-dd HH:mm:ss"));
             }
@@ -1762,8 +1759,8 @@ public sealed partial class NativeBridge
     /// <b>为什么不是"上来就重试 WPF"</b>（<c>tools/oracle-clipboard</c> 的实测结论）：
     /// <list type="bullet">
     /// <item>WPF <c>Clipboard.SetText</c> 被挡时的**失败路径固定要 ~1 秒**
-    ///       （5 次独立样本：969 / 980 / 1008 / 1024 / 1024 ms）。旧实现重试 10 次，
-    ///       在这种场景下就是 10 秒级别的卡顿；按"次数"放大重试只会更糟
+    ///       （5 次独立样本：969 / 980 / 1008 / 1024 / 1024 ms）。所以重试次数必须极少 ——
+    ///       在这种场景下按"次数"放大重试就是 10 秒级别的卡顿
     ///       （本工程曾试过 30 次，实测单次复制耗时 <b>27.9 秒</b>）。</item>
     /// <item>裸 <c>OpenClipboard</c> 无论成败都是 **0ms**。所以正确做法是：先用 0ms 探测一次
     ///       "能不能打开"，不能打开就直接跳过 WPF；把重试预算全花在 0ms 级的 Win32 路径上，
@@ -1789,7 +1786,7 @@ public sealed partial class NativeBridge
         }
 
         // 2) 退化：裸 Win32 + 多次短重试（每次失败 0ms，故 ~400ms 内可试几十次）。
-        //    迁移自旧 ClipboardHelper.SetClipBoardText 的兜底；⚠️ 对"被外部进程占用"同样无效
+        //    ⚠️ 对"被外部进程占用"同样无效
         //    （占用时 Win32 一起失败），它的价值在于覆盖"WPF 自身栈异常而剪贴板空闲"，
         //    以及用极低代价反复命中占用间隙。
         bool fallbackOk = value.Length == 0
@@ -1911,7 +1908,7 @@ public sealed partial class NativeBridge
         catch (ExternalException)
         {
             // WPF 读剪贴板同样会被外部占用挡下；退化到裸 Win32
-            // （迁移自旧 ClipboardHelper.GetClipBoardText 的 UnauthorizedAccessException 兜底）
+            // （UnauthorizedAccessException 兜底）
         }
         catch (Exception ex)
         {
@@ -1999,10 +1996,10 @@ public sealed partial class NativeBridge
     }
 
     // ---------------------------------------------------------------------
-    // Android Keytool（迁移自旧 AndroidKeytoolPageViewModel，keytool 进程调用）
+    // Android Keytool（keytool 进程调用）
     // ---------------------------------------------------------------------
 
-    /// <summary>查找 keytool.exe 路径（转录 FindKeytoolPath：JAVA_HOME → Path → 默认安装目录）。</summary>
+    /// <summary>查找 keytool.exe 路径（JAVA_HOME → Path → 默认安装目录）。</summary>
     public Task<string> FindKeytoolPath()
     {
         return Task.FromResult(BridgeResult.OkJson(new { path = FindKeytoolPathCore() }));

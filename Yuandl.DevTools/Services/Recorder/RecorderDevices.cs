@@ -20,9 +20,7 @@ internal sealed record RecordingDisplay(int Index, string FriendlyName, string D
 internal sealed record RecordingCamera(string DeviceName, string FriendlyName);
 
 /// <summary>
-/// 录制设备枚举 —— 旧 <c>RecorderPageViewModel</c> 构造器里那几句
-/// （<c>Recorder.GetSystemAudioDevices</c> ×2、<c>GetDisplays</c>、<c>GetSystemVideoCaptureDevices</c>）
-/// 的宿主侧落点。
+/// 录制设备枚举（音频设备、显示器、摄像头）。
 /// </summary>
 /// <remarks>
 /// <para>
@@ -33,7 +31,7 @@ internal sealed record RecordingCamera(string DeviceName, string FriendlyName);
 /// <para>
 /// 🔴 <b>枚举可能抛异常</b>：<c>GetSystemAudioDevices</c> 内部会碰 Windows 音频终结点，
 /// 无声卡 / 音频服务停止 / 无摄像头的机器上会抛 <c>COMException</c> 一类。
-/// 旧版没兜（直接崩在 ViewModel 构造器里），这里逐项 try 住并回空列表 ——
+/// 这里逐项 try 住并回空列表 ——
 /// "没有麦克风"不该让整页打不开。
 /// </para>
 /// </remarks>

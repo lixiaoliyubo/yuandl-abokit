@@ -1,6 +1,5 @@
 /**
- * MIME 类型字典 —— 转录自旧工程 `Yuandl.Common/Helper/MimeTypeHelper.cs`
- * （扩展名 → MIME 类型 + 中文描述，约 623 条，保持旧版插入顺序）。
+ * MIME 类型字典（扩展名 → MIME 类型 + 中文描述，约 623 条）。
  */
 
 export interface MimeTypeItem {
@@ -636,19 +635,13 @@ export const MIME_TYPES: MimeTypeItem[] = [
 ]
 
 /**
- * 按扩展名推断 MIME 类型 —— 转录自旧工程
- * `ApiClientPageViewModel.cs:286-374` 的**内联 switch 表达式**。
+ * 按扩展名推断 MIME 类型（API 客户端发请求时使用）。
  *
- * 🔴 为什么不用上面的 `MIME_TYPES`（623 条）？
- * 那是另一条支线（MIME 查询页用），它的取值与旧版这个 switch **并不一致**
- * —— 例如 `.json` 在 `MIME_TYPES` 里是 `application/json` 而旧 switch 也是，
- * 看似相同，但 `.js` / `.yaml` / `.csv` 等多处取值口径不同（旧 switch 是
- * `application/javascript` / `application/yaml` / `text/csv`，字典里各按另一个
- * 来源填写）。旧版发请求时**只走这个 switch**，所以必须逐项转录；
- * 混用会把「旧实现的行为」换成「字典的行为」，属于无谓的行为漂移。
+ * 🔴 与 `MIME_TYPES` 字典取值口径不同（`.js` / `.yaml` / `.csv` 等多处不一致），
+ * 两者各自独立使用，不可混用。
  *
  * @param ext 扩展名，**带前导点**（如 `.png`），大小写不敏感
- * @returns MIME 类型；旧版 `_` 分支兜底 `application/octet-stream`，故本函数**永不返回空**
+ * @returns MIME 类型；未匹配时兜底 `application/octet-stream`，故本函数**永不返回空**
  */
 export function mimeForExtension(ext: string): string {
   const e = (ext || '').toLowerCase()

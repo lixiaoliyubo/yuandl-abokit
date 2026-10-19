@@ -5,23 +5,23 @@ using Yuandl.DevTools.Interop;
 namespace Yuandl.DevTools.Views;
 
 /// <summary>
-/// 取色浮窗 —— 迁移自旧工程 <c>Views/ZoomWindow</c>。
+/// 取色浮窗。
 /// </summary>
 /// <remarks>
 /// <para>
 /// 内容是"色块 + 十六进制 + 中文色名"。其中**色块由宿主自己上色**（采样到就立刻显示，
 /// 不经任何往返），而十六进制文本与色名由前端算好后填进来 —— 见
-/// <c>NativeBridge.UpdatePickerOverlay</c>：格式化/命名是纯逻辑，按本工程既定的
-/// 搬运判据归前端；宿主只负责"必须由宿主负责"的那部分。
+/// <c>NativeBridge.UpdatePickerOverlay</c>：格式化/命名是纯逻辑，归前端；
+/// 宿主只负责"必须由宿主负责"的那部分。
 /// </para>
 /// <para>
-/// <b>定位</b>沿用旧实现：光标右下 (+5,+10)，靠近显示器右/下边时翻到光标另一侧。
-/// 判定用的是旧版那两个"死区"常量（285 / 90），换屏行为保持一致。
+/// <b>定位</b>：光标右下 (+5,+10)，靠近显示器右/下边时翻到光标另一侧。
+/// 判定用两个固定的"死区"常量（285 / 90），而非实际窗口尺寸。
 /// </para>
 /// </remarks>
 public partial class ColorPickerHudWindow : Window
 {
-    // ---- 定位参数（与旧 ZoomWindow 完全一致） ----
+    // ---- 定位参数 ----
     private const int MonitorRightSideDeadZone = 285;
     private const int MonitorBottomSideDeadZone = 90;
     private const int WindowOffsetWhenInDeadZone = 10;
@@ -82,7 +82,7 @@ public partial class ColorPickerHudWindow : Window
         double left = dip.X + XOffset;
         double top = dip.Y + YOffset;
 
-        // 右/下边不够放时翻到光标另一侧（旧实现用固定的 285/90 死区，而非实际窗口尺寸）
+        // 右/下边不够放时翻到光标另一侧（用固定的 285/90 死区，而非实际窗口尺寸）
         if (left + MonitorRightSideDeadZone > monitor.Right / dpiScale)
         {
             left -= Width + WindowOffsetWhenInDeadZone;

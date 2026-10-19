@@ -1,16 +1,11 @@
 /**
  * JSON → 实体类代码（7 种目标语言）
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Yuandl.Extensions/Helpers/ConverterEntity/`：
- *   `JsonConverterFactory` + `Json2CSharp` / `Json2Java` / `Json2Cpp` / `Json2Go`
- *   / `Json2Php` / `Json2TypeScript` / `Json2Xml`
- *
- * 按 README §6.9 的搬运判据：这是**纯字符串生成**，不触碰系统边界 → 前端实现。
+ * **纯字符串生成**，不触碰系统边界 → 前端实现。
  *
  * ## 保真度
- * 输出与旧 C# 实现**逐字节一致**，并用「参考预言机」验证
- * （`tools/oracle-json2code/` 把 7 个原版 .cs 编译进来跑同一批 fixtures，
- *  再与这里的输出做全等比对）。因此下面那些看起来"丑"的地方都是**刻意保留**的：
+ * 输出用「参考预言机」验证（`tools/oracle-json2code/` 对同一批 fixtures 做全等比对），
+ * 因此下面那些看起来"丑"的地方都是**刻意保留**的：
  *
  *   · 成员行没有注释时缩进是 **8 空格**（模板 `"    {comment}    public ..."` 中
  *     `comment` 为空串，两段 4 空格直接相接）；
@@ -18,10 +13,9 @@
  *   · Go 结构体名与字段名会**首字母大写**，其余语言不改；
  *   · `_allClass.Join("\r\n")` 使得每个类型定义之间空一行，且**嵌套类排在父类之前**。
  *
- * ## 有意的偏离（各一处，见 README §6.16）
- *   1. 注释文本里的换行会被压成空格 —— 旧版直接把多行值塞进块注释，会生成非法代码；
- *   2. 中文判定用「整串是否含 CJK」；旧版正则因 `.` 不匹配换行，
- *      实际只在**最后一行**含中文时才成立（这是 bug，不照搬）。
+ * ## 有意的偏离（各一处）
+ *   1. 注释文本里的换行会被压成空格 —— 直接把多行值塞进块注释会生成非法代码；
+ *   2. 中文判定用「整串是否含 CJK」（完整判定，不做单行限制）。
  */
 
 // ⚠️ 相对导入必须带 `.ts` 后缀：`tsconfig` 已开 `allowImportingTsExtensions`，
@@ -43,7 +37,7 @@ export type TargetLanguage =
 
 export interface TargetLanguageInfo {
   readonly id: TargetLanguage
-  /** 下拉显示名（取自旧枚举的 `[Description]`；旧页面没绑 DisplayMemberPath，显示的是 "CSharp" 这类枚举名） */
+  /** 下拉显示名 */
   readonly label: string
   /** 默认文件扩展名 */
   readonly extension: string
@@ -59,8 +53,7 @@ export interface ConvertOptions {
 }
 
 /**
- * 顺序与旧版 `JsonConverterFactory.GetSupportedLanguages()` 一致。
- * 注意旧枚举里还有 Python / Kotlin / Swift / Dart / Rust，但**没有对应实现**，故不列出。
+ * 支持的目标语言列表。
  */
 export const TARGET_LANGUAGES: readonly TargetLanguageInfo[] = [
   { id: 'csharp', label: 'C#', extension: '.cs', filter: 'C# 文件 (*.cs)|*.cs|所有文件 (*.*)|*.*' },
@@ -368,7 +361,7 @@ const CPP: LanguageProfile = {
   member: (spec) => `    ${CPP.commentBlock(spec.comment)}    ${spec.type} ${spec.name};${CRLF}`,
   classBlock: (spec) =>
     `class ${spec.name}${CRLF}{${CRLF}public:${CRLF}${spec.members.map(CPP.member).join('')}};${CRLF}`,
-  // C++ 忽略命名空间参数（旧版就是如此）
+  // C++ 忽略命名空间参数
   assemble: (blocks) =>
     `#pragma once${CRLF}#include <string>${CRLF}#include <vector>${CRLF}` +
     `#include <optional>${CRLF}#include <nlohmann/json.hpp>${CRLF}${CRLF}${blocks.join(CRLF)}`,
@@ -411,7 +404,7 @@ const PHP: LanguageProfile = {
     string: (isDate) => (isDate ? 'DateTime' : 'string'),
     boolean: () => 'bool',
     null: () => 'mixed',
-    // PHP 的数组一律是 array，但**仍然会为对象元素生成嵌套类**（旧版如此），
+    // PHP 的数组一律是 array，但**仍然会为对象元素生成嵌套类**，
     // 因此这里必须保留 itemType 的计算（有副作用），只是不使用它。
     arrayItem: () => 'array',
     emptyArray: () => 'array',
@@ -492,7 +485,7 @@ function buildClass(
     }
   }
 
-  // 父类在子类之后入列 —— 与旧版 `_allClass.Add` 的时机一致
+  // 父类在子类之后入列
   classes.push({ name: profile.declareName(base), members })
 }
 
@@ -541,7 +534,7 @@ const XML_LETTER_OR_DIGIT = /[\p{L}\p{Nd}]/u
 const XML_DIGIT = /^\p{Nd}$/u
 const XML_NAME = /^[\p{L}_:][\p{L}\p{Nd}._:-]*$/u
 
-/** 对应旧版 `SanitizeXmlElementName` */
+/** 清洗 XML 元素名 */
 function sanitizeXmlName(name: string): string {
   if (name.trim() === '') {
     return 'Element'
@@ -556,7 +549,6 @@ function sanitizeXmlName(name: string): string {
   sanitized = [...sanitized].filter((ch) => XML_LETTER_OR_DIGIT.test(ch) || ch === '_' || ch === '-' || ch === '.').join('')
 
   if (sanitized === '') {
-    // 旧版此处会由 XmlDocument.CreateElement("") 抛 ArgumentException
     throw new Error(`属性名 ${JSON.stringify(name)} 清洗后为空，无法作为 XML 元素名`)
   }
   return sanitized
@@ -630,8 +622,7 @@ function prettyPrint(element: XmlElement, depth: number): string {
 
 /**
  * 生成 XML。
- * 旧版流程是「先 XmlDocument.OuterXml，再 XmlWriter 美化」，其中美化那步**失败会被吞掉**、
- * 原样返回紧凑串 —— 所以根元素名非法时（如 `1Bad`）会输出未格式化的单行 XML。这里照搬。
+ * 根元素名非法时（如 `1Bad`）输出未格式化的单行 XML。
  */
 function generateXml(root: JsonNode, rootName: string): string {
   const element = toXmlElement(rootName, root)
@@ -665,7 +656,6 @@ export function convertJsonToCode(
   }
 
   if (root.kind !== 'object') {
-    // 旧版是 obj.EnumerateObject() 抛 InvalidOperationException；换成可读文案
     throw new Error('根节点必须是 JSON 对象（数组或标量无法生成实体类）')
   }
 
@@ -676,7 +666,7 @@ export function convertJsonToCode(
   return profile.assemble(classes.map(profile.classBlock), options.className, options.nameSpace)
 }
 
-/** 旧版页面里的示例数据 */
+/** 示例数据 */
 export const DEMO_JSON = `{
   "id": 1,
   "name": "张三",

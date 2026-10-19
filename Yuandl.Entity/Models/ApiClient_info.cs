@@ -9,12 +9,10 @@ namespace Yuandl.Entity.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 搬运自旧工程 <c>E:\开发工具集\Yuandl.Entity\Models\HttpRequest_info.cs</c>
-/// （该类与 <see cref="RequestGroup_info"/> 同在一个文件）。
 /// 远程库表 <c>Request_info</c>：**0 行**（用户此前只建了分组，没存过请求）。
 /// </para>
 /// <para>
-/// 🔴 <b>类名带下划线是旧版遗留</b>（默认表名 = 类名），不要重命名。
+/// 🔴 <b>类名带下划线是历史遗留</b>（默认表名 = 类名），不要重命名。
 /// </para>
 /// <para>
 /// 🔴 <b>本次对远程表做了最小 DDL 扩展</b>（见 <c>tools/migrate-apiclient-ddl.py</c>）：
@@ -79,9 +77,7 @@ public class Request_info : DateEntityTkey<int>
     /// </summary>
     /// <remarks>
     /// 本次由 <c>varchar(255)</c> 放宽为 <c>text</c>。
-    /// 旧版 <c>OnRequestSubmit</c> 的 <c>Raw</c> 分支**误用了响应区的
-    /// <c>JsonResponse</c> 当 body**，本列的实际内容从未被发送过 —— 迁移时已修正
-    /// （见 README §6.50「旧版缺陷」）。本列同时承载 GraphQL 查询文本与 SOAP 信封
+    /// 本列同时承载 GraphQL 查询文本与 SOAP 信封
     /// （协议分叉在组装阶段，不额外增列）。
     /// </remarks>
     [SugarColumn(IsNullable = false, ColumnDataType = "text")]
@@ -92,7 +88,7 @@ public class Request_info : DateEntityTkey<int>
     public string BinaryFile { get; set; } = string.Empty;
 
     // ------------------------------------------------------------------
-    // 以下为本次迁移新增的列（旧版不存在）
+    // 以下为新增的列
     // ------------------------------------------------------------------
 
     /// <summary>请求协议；数值见 <see cref="ApiProtocolEnum"/>。</summary>
@@ -129,14 +125,13 @@ public class Request_info : DateEntityTkey<int>
 /// </summary>
 /// <remarks>
 /// <para>
-/// 搬运自旧工程同名类（当时只有「分组」一义）。远程库表
-/// <c>RequestGroup_info</c>：**2 行**（两张空分组，用户历史数据，未改动）。
+/// 远程库表 <c>RequestGroup_info</c>：**2 行**（两张空分组，用户历史数据，未改动）。
 /// </para>
 /// <para>
 /// 🔴 <b>为什么不新建表</b>：本次决策是「最小 DDL 扩展这两张既有表」。
 /// 用 <c>NodeType</c> + <c>ParentId</c> 把本表升格为自引用树，
-/// 旧数据因 <see cref="ApiNodeTypeEnum.Folder"/><c>= 0</c> 而**天然获得正确语义**
-/// （旧版这两个节点就叫"目录"），一行数据都不用改。
+/// 旧数据因 <see cref="ApiNodeTypeEnum.Folder"/><c>= 0</c> 而**天然获得正确语义**，
+/// 一行数据都不用改。
 /// </para>
 /// </remarks>
 public class RequestGroup_info : DateEntityTkey<int>
@@ -146,14 +141,13 @@ public class RequestGroup_info : DateEntityTkey<int>
     public string Name { get; set; } = string.Empty;
 
     /// <summary>
-    /// 旧版的「子请求快照」列（<c>varchar(4000) NOT NULL</c>）。
+    /// 「子请求快照」列（<c>varchar(4000) NOT NULL</c>）。
     /// </summary>
     /// <remarks>
     /// <para>
     /// 🔴 <b>故意声明为 <see langword="string"/> 而不是 <c>List&lt;...&gt;</c></b>：
-    /// 旧版把它当 JSON 列写（<c>[SugarColumn(IsJson = true)] public List&lt;ApiHttpRequest&gt;</c>），
-    /// 但读的时候从来不读它 —— 请求一律按 <c>GroupId</c> 从 <c>Request_info</c> 查。
-    /// 也就是说这是一列**只写不读的死数据**。
+    /// 该列按 JSON 写入但从来不读 —— 请求一律按 <c>GroupId</c> 从 <c>Request_info</c> 查，
+    /// 即这是一列**只写不读的死数据**。
     /// </para>
     /// <para>
     /// 声明为原始字符串后，读出来是什么就写回什么（前端 DTO 原样透传），
@@ -165,7 +159,7 @@ public class RequestGroup_info : DateEntityTkey<int>
     public string Children { get; set; } = "[]";
 
     // ------------------------------------------------------------------
-    // 以下为本次迁移新增的列（旧版不存在）
+    // 以下为新增的列
     // ------------------------------------------------------------------
 
     /// <summary>父节点 Id；0 表示顶层。</summary>

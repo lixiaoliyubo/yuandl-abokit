@@ -1,30 +1,20 @@
 /**
- * 预览图的「拖拽 + 滚轮缩放」（§6.54，转录旧 `Yuandl.Extensions/Mouse/UIElementMoveManager.cs`）。
+ * 预览图的「拖拽 + 滚轮缩放」。
  * ----------------------------------------------------------------------------
- * 为什么做成组合式函数而不是像旧版那样的**静态单例**：
- * 旧 `UIElementMoveManager` 的字段全是 `static`，而 `DragMove(element)` 只认**第一次**传入的元素
- * （`if (element == null)` 才绑定，之后再也不进去）。旧页面 `Page_Loaded` 里连着调了两次
- * （`DragMove(myImage)`、`DragMove(myImage1)`）→ **第二个预览图压根没有绑上任何事件，完全拖不动**，
- * 而 `myImage` 与 `myImage1` 还共用同一份 `scaleTransform` / `translateTransform` 引用。
- * 每次调用 `useElementDragZoom()` 得到一份独立状态，这个"只有第一个能拖"的问题从结构上消失。
+ * 做成组合式函数：每次调用 `useElementDragZoom()` 得到一份独立状态，
+ * 多个预览图各自绑定自己的事件与变换状态，互不干扰。
  *
- * 🔴 **缩放坐标口径（有意差异，README §6.54 差异登记）**
- * 旧 XAML 的 `TransformGroup` 子项顺序是 `TranslateTransform` → `ScaleTransform`。
- * WPF 的 `TransformGroup` 按子项顺序左乘（行向量 `p' = p·M0·M1`），故该顺序下
- * **平移量是"元素本地单位"**（视觉偏移 = `scale × translate`）；而旧代码里的三条公式
- * （滚轮 `translate += -local * delta`、`CheckBounds` 比较与赋值的 `canvasWidth - scaledWidth`）
- * 全部是**屏幕单位**的写法 —— 也就是作者本意是屏幕单位，`TransformGroup` 的子项顺序写反了。
+ * 🔴 **缩放坐标口径（屏幕单位）**
  * 新实现按"屏幕单位"落地（CSS `translate(...) scale(...)` + `transform-origin: 0 0`），
- * 于是滚轮缩放能真正**锚定在光标位置**（旧版会随缩放漂移），拖拽边界也与旧代码的字面语义一致。
+ * 滚轮缩放**锚定在光标位置**，拖拽边界为屏幕单位的画布比较。
  *
- * ⚠️ **边界约束照搬旧版**：最小缩放 0.5、且**缩放后不得大于容器**。
- * 这意味着容器越小可放大的余地越小（旧版容器只有约 300 px 宽，而图最大也是 300 px，
- * 实际几乎放不大）—— 属旧版既有约束，未改。
+ * ⚠️ **边界约束**：最小缩放 0.5、且**缩放后不得大于容器**。
+ * 容器越小可放大的余地越小（容器约 300 px 宽、图最大也是 300 px，实际几乎放不大）。
  */
 
 import { computed, ref, type CSSProperties, type ComputedRef, type Ref } from 'vue'
 
-/** 最小缩放（旧版硬编码 `newScale < 0.5`） */
+/** 最小缩放 */
 const MIN_SCALE = 0.5
 
 /** WPF 一个滚轮刻度是 `Delta = 120`，代码里再乘 0.001 → 每格 0.12 */
@@ -62,8 +52,7 @@ export interface ElementDragZoom {
     pointerup: (event: PointerEvent) => void
     /**
      * 指针被系统取消（手势 / 失焦 / 触控被打断）时收尾。
-     * 对应旧 `UIElementMoveManager.Element_MouseMove` 里的 `element.IsMouseCaptured` 判断
-     * —— 捕获一旦丢失，旧实现就不会再移动元素；这里显式把拖拽结束掉，效果一致，
+     * 捕获一旦丢失就显式把拖拽结束掉，
      * 免得下次不按键移动鼠标就把图拖走。
      */
     pointercancel: (event: PointerEvent) => void
@@ -97,7 +86,7 @@ export function useElementDragZoom(
     transformOrigin: '0 0',
   }))
 
-  /** 画布布局尺寸（旧版 `canvasWidth` / `canvasHeight`，在每次手势开始时重新量） */
+  /** 画布布局尺寸（每次手势开始时重新量） */
   function measureCanvas(): { width: number; height: number } {
     const box = container()
     return {
@@ -107,12 +96,12 @@ export function useElementDragZoom(
   }
 
   /**
-   * 边界钳制（逐行转录旧 `CheckBounds`，**含其单位口径上的小瑕疵**）。
+   * 边界钳制（两个分支对 `translate` 用了不同单位）。
    *
-   * ⚠️ 旧实现的两个分支对 `translate` 用了不同单位：
+   * ⚠️ 两个分支的单位口径：
    * - 「图比画布大」分支把 `canvasWidth - scaledWidth` 直接当 `translate` 的上界（屏幕单位）；
    * - 「图比画布小」分支既用 `translate * scale` 做比较、又除以 `scale` 赋值（本地单位）。
-   * 这里**照搬**，不"顺手统一" —— 拖拽边界属既有观感，改了就是行为差异。
+   * **照搬**不"顺手统一" —— 拖拽边界属既有观感，改了就是行为差异。
    */
   function checkBounds(): void {
     const element = target.value
@@ -151,7 +140,7 @@ export function useElementDragZoom(
     const element = target.value
     if (!element) return
 
-    // 把浏览器的 deltaY 归一成"滚轮刻度"，再乘每格步长 —— 等价于旧版的 `e.Delta * 0.001`
+    // 把浏览器的 deltaY 归一成"滚轮刻度"，再乘每格步长
     // （向上滚 = 放大）。deltaMode=1 时 deltaY 是行数而非像素。
     const notches =
       event.deltaMode === 1 ? -event.deltaY / LINES_PER_NOTCH : -event.deltaY / PIXELS_PER_NOTCH
@@ -161,7 +150,7 @@ export function useElementDragZoom(
     const newScale = scale.value + delta
     const { width: canvasWidth, height: canvasHeight } = measureCanvas()
 
-    // 旧版的两个否决条件：不能小于 0.5，缩放后不得超出画布
+    // 两个否决条件：不能小于 0.5，缩放后不得超出画布
     if (
       newScale < MIN_SCALE ||
       element.offsetWidth * newScale > canvasWidth ||

@@ -68,7 +68,7 @@ public sealed partial class NativeBridge
                     $"无法安装全局键鼠钩子，录制不可用：{problem}");
             }
 
-            // 旧版是"隐藏当前窗口"：这里是宿主自己的窗口，按同一语义最小化。
+            // "隐藏当前窗口"语义：这里是宿主自己的窗口，按最小化实现。
             // 放在钩子装好之后：万一装钩子失败，窗口不会莫名其妙地缩下去。
             if (hide)
             {
@@ -148,7 +148,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <remarks>
     /// 取消**不会**回 <c>mousekey.done</c>（<c>OperationCanceledException</c> 被当作常态路径吞掉），
-    /// 页面自己把"执行中"状态收掉即可 —— 与旧版按 <c>tokenSource.Cancel()</c> 收尾一致。
+    /// 页面自己把"执行中"状态收掉即可。
     /// </remarks>
     public Task<string> CancelMouseKeyPlayback() =>
         _dispatcher.InvokeAsync(() =>
@@ -248,7 +248,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 旧版快捷键靠主窗口上的低级键盘钩子逐键比对，新架构改用宿主应用级的
+    /// 快捷键注册用宿主应用级的
     /// <see cref="Services.MouseKey.MouseKeyHotkeys"/>（Win32 <c>RegisterHotKey</c>）。
     /// 前端把新组合写进 <c>Keyboard_Info</c> 表后调本方法，宿主重新读表、注销旧组合、
     /// 注册新组合，返回诊断摘要供界面提示。

@@ -7,23 +7,21 @@ using System.Text;
 namespace Yuandl.DevTools.Services.Network;
 
 /// <summary>
-/// TCP 调试**服务端** —— 复刻旧工程 <c>SocketPage.xaml.cs</c> + HPSocket <c>TcpServer&lt;string&gt;</c> 的语义。
+/// TCP 调试**服务端**（BCL <c>TcpListener</c>/<c>TcpClient</c> 实现，按 <c>\r\n</c> 终止符切包）。
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么不用 HPSocket</b>：本轮先用真实 HPSocket 6.0.3 搭了语义预言机（<c>tools/_probe-hp</c>），
-/// 实测确认 <c>TextDataReceiveAdapter</c>（<c>TerminatorDataReceiveAdapter&lt;string&gt;</c> +
-/// UTF-8 <c>\r\n</c> 终止符）的全部关键行为都能用 BCL <c>TcpListener</c>/<c>TcpClient</c> 精确复刻：
+/// <b>为什么不用 HPSocket</b>：经语义预言机（<c>tools/_probe-hp</c>）实测确认，
+/// <c>TextDataReceiveAdapter</c>（<c>TerminatorDataReceiveAdapter&lt;string&gt;</c> +
+/// UTF-8 <c>\r\n</c> 终止符）的全部关键行为都能用 BCL 精确复刻：
 /// ① 只有收全 <c>\r\n</c> 才回调（拆包重组正确）；② 一次写入 <c>a\r\nb\r\n</c> 触发两次回调（粘包拆分正确）。
 /// 二者是「按终止符切包」的本质，与实现无关，故**零新包**改用 BCL。
 /// </para>
 /// <para>
-/// <b>实测到的旧版缺陷</b>（已登记到 README §7 差异表）：
-/// 旧 <c>OnParseRequestBody</c> 原样 echo <c>Encoding.UTF8.GetBytes(obj)</c>，**不带终止符**。
-/// 用旧版自带的 SocketClient（同款 <c>\r\n</c> 终止符适配器）去连，客户端永远等不到终止符 →
-/// 「接收到的数据」一行都不会打印 —— 即旧版的回显演示链路本身是断的。
-/// 本实现默认 <b>补回 <c>\r\n</c></b>（<see cref="TcpDebugServer"/> 构造参数的 <c>appendTerminatorToEcho</c>，
-/// 默认 <see langword="true"/>），传 <see langword="false"/> 可精确复现旧行为做对照。
+/// <b>回显约定</b>：默认回显时<b>补回 <c>\r\n</c></b>
+/// （构造参数 <c>appendTerminatorToEcho</c>，默认 <see langword="true"/>），
+/// 否则同款终止符适配器的对端永远等不到终止符、收不到回显；
+/// 传 <see langword="false"/> 可关闭补发做对照。
 /// </para>
 /// <para>
 /// <b>线程约定</b>：所有回调（日志 / 连接列表 / 状态）都在后台线程触发，
@@ -32,19 +30,19 @@ namespace Yuandl.DevTools.Services.Network;
 /// </remarks>
 public sealed class TcpDebugServer : IDisposable
 {
-    /// <summary>读缓冲大小（复刻旧版 <c>server.SocketBufferSize = 40960</c>）。</summary>
+    /// <summary>读缓冲大小。</summary>
     private const int ReadBufferSize = 40960;
 
     /// <summary>
     /// 单连接未成包的挂起字节上限。
     /// </summary>
     /// <remarks>
-    /// 旧版由 HPSocket 内部缓冲、无上限。这里加防御上限：对端一直不发 <c>\r\n</c> 时不至于吃光内存；
-    /// 触顶即记错误日志并断开（属**新增**行为，已登记 README §7 差异表）。
+    /// 防御上限：对端一直不发 <c>\r\n</c> 时不至于吃光内存；
+    /// 触顶即记错误日志并断开。
     /// </remarks>
     private const int MaxPendingBytes = 8 * 1024 * 1024;
 
-    /// <summary>包终止符 <c>\r\n</c>（复刻 <c>TextDataReceiveAdapter</c> 的 <c>Encoding.UTF8.GetBytes("\r\n")</c>）。</summary>
+    /// <summary>包终止符 <c>\r\n</c>（UTF-8）。</summary>
     private static readonly byte[] Terminator = { 0x0D, 0x0A };
 
     private readonly Action<TcpLogEntry> _log;
@@ -70,8 +68,8 @@ public sealed class TcpDebugServer : IDisposable
     /// <param name="log">日志回调（后台线程触发）。</param>
     /// <param name="clientsChanged">客户端列表变化回调（后台线程触发）。</param>
     /// <param name="appendTerminatorToEcho">
-    /// 回显时是否补 <c>\r\n</c>。<see langword="true"/>（默认）= 修正旧版缺陷；
-    /// <see langword="false"/> = 精确复现旧行为（对端同款适配器时收不到回显）。
+    /// 回显时是否补 <c>\r\n</c>。<see langword="true"/>（默认）= 补发终止符，
+    /// 保证同款终止符适配器的对端能收到；<see langword="false"/> = 原样回显（不带终止符）。
     /// </param>
     public TcpDebugServer(
         Action<TcpLogEntry> log,
@@ -120,10 +118,10 @@ public sealed class TcpDebugServer : IDisposable
     }
 
     /// <summary>
-    /// 开始监听（转录旧版 <c>StartBtn_Click</c> 的启动分支 + <c>OnPrepareListen</c>）。
+    /// 开始监听。
     /// </summary>
-    /// <param name="ip">监听 IP（旧版 <c>ViewModel.ServerIp</c>，默认 127.0.0.1）。</param>
-    /// <param name="port">端口；<c>0</c> 会被替换为 <c>902</c>（旧版硬编码兜底）。</param>
+    /// <param name="ip">监听 IP（默认 127.0.0.1）。</param>
+    /// <param name="port">端口；<c>0</c> 会被替换为 <c>902</c>（硬编码兜底）。</param>
     public TcpOperationResult Start(string ip, int port)
     {
         string address = string.IsNullOrWhiteSpace(ip) ? "127.0.0.1" : ip.Trim();
@@ -131,8 +129,7 @@ public sealed class TcpDebugServer : IDisposable
 
         if (!IPAddress.TryParse(address, out IPAddress? parsed))
         {
-            // 旧版此处是「静默失败」（Start() 返回 false 但两条分支都没写日志），
-            // 新实现改为明确报错并记日志（差异已登记 README §7 差异表）。
+            // IP 解析失败时明确报错并记日志（不静默失败）
             _log(TcpLogEntry.Error($"无法解析监听 IP 地址：{address}"));
             return TcpOperationResult.Fail("InvalidIp", $"无法解析监听 IP 地址：{address}");
         }
@@ -162,17 +159,16 @@ public sealed class TcpDebugServer : IDisposable
             }
         }
 
-        // 旧版在 OnPrepareListen 里打印；此处等 Start 成功后打印等价内容
+        // Start 成功后再打印监听内容
         _log(TcpLogEntry.Info($"Socket服务端已开启并监听，IP：{_address} 端口：{_port}"));
         return TcpOperationResult.Success;
     }
 
     /// <summary>
-    /// 停止监听并断开全部连接（转录旧版 <c>StopAsync()</c> + <c>OnShutdown</c>）。
+    /// 停止监听并断开全部连接。
     /// </summary>
     /// <remarks>
-    /// 旧版停止时逐条触发 <c>OnClose</c> 与 <c>OnShutdown</c> 的**先后顺序未实测**，
-    /// 这里取「先逐条断开、后打印服务关闭」，顺序为推断。
+    /// 停止顺序为「先逐条断开、后打印服务关闭」。
     /// </remarks>
     public async Task<TcpOperationResult> StopAsync()
     {
@@ -226,7 +222,7 @@ public sealed class TcpDebugServer : IDisposable
             }
             catch (Exception)
             {
-                // 停止过程中的异常一律忽略（旧版同样不处理）
+                // 停止过程中的异常一律忽略
             }
         }
 
@@ -236,7 +232,7 @@ public sealed class TcpDebugServer : IDisposable
         return TcpOperationResult.Success;
     }
 
-    /// <summary>取当前全部连接（对应旧版 <c>server.GetAllConnectionIds()</c> 的可读版本）。</summary>
+    /// <summary>取当前全部连接。</summary>
     public IReadOnlyList<TcpConnectionInfo> GetClients() =>
         _connections.Values
             .OrderBy(c => c.Sequence)
@@ -244,9 +240,9 @@ public sealed class TcpDebugServer : IDisposable
             .ToList();
 
     /// <summary>
-    /// 向全部连接广播一条文本（转录旧版 <c>SendBtn_Click</c>，含逐字日志文案与换行结构）。
+    /// 向全部连接广播一条文本（日志正文内嵌换行、只带一个时间戳前缀）。
     /// </summary>
-    /// <param name="message">要广播的文本；空串按旧版报错。</param>
+    /// <param name="message">要广播的文本；空串报错。</param>
     public TcpOperationResult Broadcast(string message)
     {
         if (string.IsNullOrEmpty(message))
@@ -255,7 +251,7 @@ public sealed class TcpDebugServer : IDisposable
             return TcpOperationResult.Fail("EmptyMessage", "发送信息不可为空！");
         }
 
-        // 旧版：Encoding.UTF8.GetBytes(sendMsg + "\r\n")
+        // 广播内容带终止符
         byte[] bytes = Encoding.UTF8.GetBytes(message + "\r\n");
 
         var builder = new StringBuilder();
@@ -268,7 +264,7 @@ public sealed class TcpDebugServer : IDisposable
         {
             if (!conn.IsAlive || !_connections.ContainsKey(conn.Id))
             {
-                // 旧版：GetLocalAddress 失败 → 视为连接已断开
+                // 连接已断开
                 builder.AppendLine(string.Concat($"    客户端[{conn.Id}]", ",接收结果：失败！连接已断开！"));
                 continue;
             }
@@ -283,7 +279,7 @@ public sealed class TcpDebugServer : IDisposable
             }
         }
 
-        // 旧版把整块交给 ConsoleWriteLog，故日志正文内嵌换行、只带一个时间戳前缀
+        // 整块日志正文内嵌换行、只带一个时间戳前缀
         _log(TcpLogEntry.Info(builder.ToString()));
         return TcpOperationResult.Success;
     }
@@ -305,7 +301,7 @@ public sealed class TcpDebugServer : IDisposable
     // 接入 / 收包
     // ---------------------------------------------------------------------
 
-    /// <summary>接受连接循环（对应旧版 <c>OnAccept</c> + <c>OnHandShake</c>）。</summary>
+    /// <summary>接受连接循环。</summary>
     private async Task AcceptLoopAsync(TcpListener listener, CancellationToken token)
     {
         while (!token.IsCancellationRequested)
@@ -333,7 +329,7 @@ public sealed class TcpDebugServer : IDisposable
                 continue;
             }
 
-            // 旧版 SendPolicy.Direct：直发不缓冲，等价于关闭 Nagle
+            // 直发不缓冲，等价于关闭 Nagle
             client.NoDelay = true;
 
             string connId = Interlocked.Increment(ref _connIdSeed).ToString();
@@ -348,7 +344,7 @@ public sealed class TcpDebugServer : IDisposable
             var conn = new Connection(connId, ip, port, client);
             _connections[connId] = conn;
 
-            // 旧版在 OnHandShake 里加入列表并打印（非 SSL 的 TCP 在 OnAccept 后立即触发）
+            // 加入列表并打印
             RaiseClientsChanged();
             _log(TcpLogEntry.Info($"新的Socket Client IP：{ip} 端口：{port} connId：{connId}"));
 
@@ -430,7 +426,7 @@ public sealed class TcpDebugServer : IDisposable
             string payload = Encoding.UTF8.GetString(conn.Pending.ToArray(), 0, index);
             conn.Pending.RemoveRange(0, index + Terminator.Length);
 
-            // 转录旧版 OnParseRequestBody
+            // 收到一条完整消息
             _log(TcpLogEntry.Info($"接收的数据：{payload}"));
 
             try
@@ -466,15 +462,14 @@ public sealed class TcpDebugServer : IDisposable
     }
 
     /// <summary>
-    /// 发送字节并记录 <c>OnSend</c> 日志（转录旧版 <c>OnSend</c> 的格式串）。
+    /// 发送字节并记录发送日志。
     /// </summary>
     /// <param name="conn">目标连接。</param>
     /// <param name="data">实际发送的字节（含可能的终止符）。</param>
     /// <param name="loggedText">日志中「数据内容」显示文本；缺省为按发送字节解码。</param>
     /// <remarks>
-    /// 旧版 <c>OnSend</c> 把 <c>sender.Address</c>/<c>sender.Port</c> 写进日志 —— 那是**服务端自身**的
-    /// 监听地址（不是对端），属旧版措辞，照原样保留。
-    /// 差异：回显补了终止符时，日志只显示正文（不含我们补的 <c>\r\n</c>），避免日志出现莫名空行。
+    /// 日志中写的 <c>_address</c>/<c>_port</c> 是**服务端自身**的监听地址（不是对端），照原样保留。
+    /// 回显补了终止符时，日志只显示正文（不含补的 <c>\r\n</c>），避免日志出现莫名空行。
     /// </remarks>
     private void Send(Connection conn, byte[] data, string? loggedText = null)
     {
@@ -491,7 +486,7 @@ public sealed class TcpDebugServer : IDisposable
     }
 
     /// <summary>
-    /// 断开一条连接并记录旧版 <c>OnClose</c> 的全部日志。
+    /// 断开一条连接并记录断开日志。
     /// </summary>
     /// <param name="conn">连接。</param>
     /// <param name="errorCode">Winsock 错误码（0=主动断开，10054=异常断开）。</param>
@@ -513,7 +508,7 @@ public sealed class TcpDebugServer : IDisposable
         }
         else
         {
-            // 旧版原文即为 SocketClientListr（多一个 r 的笔误），照原样保留
+            // 原文即为 SocketClientListr（多一个 r 的笔误），照原样保留
             _log(TcpLogEntry.Info($"SocketClientListr找不到connId：{conn.Id}"));
         }
 

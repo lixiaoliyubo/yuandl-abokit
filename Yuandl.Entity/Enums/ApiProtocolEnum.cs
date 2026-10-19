@@ -5,7 +5,7 @@ namespace Yuandl.Entity.Enums;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 旧版只有 REST。本枚举是本次迁移新增的列，用于承载
+/// 本枚举为新增列所用，承载
 /// <c>实现功能清单.txt</c> ①.1～①.5 的多协议要求。
 /// </para>
 /// <para>

@@ -11,13 +11,12 @@ namespace Yuandl.DevTools.Bridge;
 /// 前端拿不到设备句柄；实时预览又要按帧回推，只有宿主对象 + 消息通道这条链路能做到。
 /// </para>
 /// <para>
-/// <b>与旧版的分工变化</b>：旧版的采集循环在 UI 线程上跑（<c>async void</c>），
-/// 每次阻塞式 <c>Read</c> 都会顿一下界面；新实现把循环放到采集线程，
-/// 主线程只负责编码后的帧发出去。详见 <see cref="CameraSession"/>。
+/// <b>线程分工</b>：采集循环绝不能放在 UI 线程上（每次阻塞式 <c>Read</c> 都会顿一下界面）；
+/// 循环放到采集线程，主线程只负责把编码后的帧发出去。详见 <see cref="CameraSession"/>。
 /// </para>
 /// <para>
-/// ⚠️ 旧版摄像头<b>只做预览、不做识别</b>（循环体内没有 <c>ParseBarCode</c>），
-/// 本实现保持同一范围：识别仍由「加载图片 → 解析」完成。
+/// ⚠️ 摄像头<b>只做预览、不做识别</b>（循环体内没有 <c>ParseBarCode</c>）：
+/// 识别仍由「加载图片 → 解析」完成。
 /// </para>
 /// </remarks>
 public sealed partial class NativeBridge
@@ -39,7 +38,7 @@ public sealed partial class NativeBridge
     /// 枚举可用摄像头（「刷新摄像头」按钮）。
     /// </summary>
     /// <remarks>
-    /// 返回的是 OpenCV 的**后端名**（如 <c>MSMF</c>）而不是设备友好名 —— 这是旧实现的行为，
+    /// 返回的是 OpenCV 的**后端名**（如 <c>MSMF</c>）而不是设备友好名，
     /// 详见 <see cref="CameraDeviceEnumerator"/>。页面用列表**下标**做实际选择。
     /// </remarks>
     public Task<string> CameraDevices() =>
@@ -50,9 +49,9 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <param name="deviceIndex">设备下标（字符串形态，桥接参数只支持字符串）。</param>
     /// <remarks>
-    /// 失败文案与旧版逐字一致：未选设备时 <c>"请选选择一个摄像头设备"</c>
-    /// （⚠️ 旧版原文就是"选选择"，是笔误，但属用户可见文案，照搬不改）；
-    /// 打不开时 <c>"摄像头故障"</c>（旧版对"设备被占用/被拔掉/驱动异常"不区分，统一这一句）。
+    /// 失败文案：未选设备时 <c>"请选选择一个摄像头设备"</c>
+    /// （⚠️ "选选择"是既有用户可见文案的笔误，保持原样不改）；
+    /// 打不开时 <c>"摄像头故障"</c>（"设备被占用/被拔掉/驱动异常"不区分，统一这一句）。
     /// </remarks>
     public Task<string> CameraStart(string deviceIndex)
     {

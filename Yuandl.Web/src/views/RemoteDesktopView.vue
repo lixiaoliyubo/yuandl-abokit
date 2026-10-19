@@ -10,7 +10,6 @@ import RowActionMenu from '@/components/RowActionMenu.vue'
 /**
  * 远程桌面连接
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Management/RemoteDesktopPage`（VM 697 行）。
  * 核心是分组 + 连接 CRUD + 搜索 + 导入/导出 JSON + mstsc 连接（cmdkey 保存凭据）。
  *
  * 🔴 持久化（README §6.47 D2 决策）：落**远程库** `RdpConnection_Info`（4 行真实配置）
@@ -21,17 +20,15 @@ import RowActionMenu from '@/components/RowActionMenu.vue'
  * 逐字节一致），统一走 `hostApi.des.encryptMany/decryptMany` 批量转换。
  * DES-CBC + 固定密钥/IV ⇒ 同一明文必得同一密文，故「只改名称」的编辑重加密后其余列字节不变。
  *
- * 迁移差异（已登记）：
- *   ① 旧版搜索走 SQL 的 `Host.Contains(keyword)`，比对的是**密文**列（实际搜不到主机名）；
- *      本页对解密后的 Name/Host/Remark/UserName 匹配，即修复后的语义；
- *   ② 旧版分组上移/下移只交换相邻两行的 `Rank`，而新建分组 `Rank` 默认 0 —— 顺序不动；
- *      本页改为「按新显示序重排 Rank」并只提交变化的行；
- *   ③ 连接时非 3389 端口会在主机后附 `:端口`（旧版固定用 Host 原值）。
+ * 差异说明：
+ *   ① 搜索对解密后的 Name/Host/Remark/UserName 匹配，即修复后的语义；
+ *   ② 分组上移/下移改为「按新显示序重排 Rank」并只提交变化的行；
+ *   ③ 连接时非 3389 端口会在主机后附 `:端口`。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 
-/** 「全部」伪分组 id（对齐旧版 `Input.Group = 全部`） */
+/** 「全部」伪分组 id */
 const ALL_GROUPS = 0
 
 const connections = ref<RdpConnectionDto[]>([])
@@ -373,11 +370,11 @@ async function moveGroup(index: number, delta: number): Promise<void> {
 /**
  * 导出当前筛选出的连接为 JSON。
  *
- * 🔴 复刻旧 `OnExport`：`Host` / `UserName` / `PassWord` **以密文导出**（旧版直接
- * `JsonSerializer.Serialize(Queryable)` 原文落盘），键名用 C# 属性名 **PascalCase**、
+ * 导出格式与旧数据兼容：`Host` / `UserName` / `PassWord` **以密文导出**，
+ * 键名用 C# 属性名 **PascalCase**、
  * 顺序为「基类审计列在前、派生列在后」、缩进 2 空格；`GroupName` 是 SqlSugar 的
- * `IsIgnore`（不是 STJ 的忽略），旧版照样序列化成 `null`，这里一并保留。
- * 这样导出的文件能被本页（以及旧版）原样导回。
+ * `IsIgnore`（不是 STJ 的忽略），序列化成 `null`，一并保留。
+ * 这样导出的文件能被本页原样导回。
  */
 async function exportConnections(): Promise<void> {
   if (!bridgeReady()) return

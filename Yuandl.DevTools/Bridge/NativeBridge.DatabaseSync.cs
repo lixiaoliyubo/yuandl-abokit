@@ -20,14 +20,10 @@ namespace Yuandl.DevTools.Bridge;
 /// 取消令牌与进度快照，无法跨 COM 序列化；前端只持有从 <c>dbsync.*</c> 收到的镜像。
 /// </para>
 /// <para>
-/// <b>提示文案归 Vue</b>：旧版状态栏文案（"正在备份源数据库到：…"、"源数据库 连接成功"、
+/// <b>提示文案归 Vue</b>：状态栏文案（"正在备份源数据库到：…"、"源数据库 连接成功"、
 /// "已启动定时同步，间隔 60 分钟" …）由页面的状态机驱动，属界面内容，故这里只回<b>事实</b>
 /// （是否成功、错误码、超时秒数、文件路径），由 Vue 拼话术；只有底层库抛出的原始错误消息
 /// 经 <c>BridgeResult.Failure</c> 原样透出。
-/// </para>
-/// <para>
-/// <b>旧版的 1 秒"模拟耗时"</b>（<c>CompareDatabaseDifferences</c> 里的
-/// <c>await Task.Delay(1000)</c>）未搬运 —— 它不产出任何可观察结果，只是开发期占位。
 /// </para>
 /// </remarks>
 public sealed partial class NativeBridge
@@ -299,10 +295,10 @@ public sealed partial class NativeBridge
     /// 对比源/目标库差异（含逐表、逐列明细）。
     /// </summary>
     /// <remarks>
-    /// 旧 VM 在对比前先各做一次连接测试，失败则只改状态栏文案；这里保留该顺序，
-    /// 但把两种失败拆成不同错误码（<c>SourceUnreachable</c> / <c>TargetUnreachable</c>），
+    /// 对比前先各做一次连接测试，失败则只改状态栏文案；两种失败拆成不同错误码
+    /// （<c>SourceUnreachable</c> / <c>TargetUnreachable</c>），
     /// 前端据此区分"源数据库连接失败"与"目标数据库连接失败"。
-    /// 两次测试与对比本身都放到线程池执行（旧版直接在 UI 线程跑，数据库不可达时会卡界面）。
+    /// 两次测试与对比本身都放到线程池执行，数据库不可达时不会卡界面。
     /// </remarks>
     /// <param name="sourceJson">源数据库连接配置的 JSON。</param>
     /// <param name="targetJson">目标数据库连接配置的 JSON。</param>
@@ -410,7 +406,7 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>释放数据库同步会话（页面卸载时调用；旧版无对应代码，见差异表）。</summary>
+    /// <summary>释放数据库同步会话（页面卸载时调用）。</summary>
     /// <remarks>
     /// <para>
     /// 不释放的话，用户每次进页面都会累积一个 SQLite 连接池与定时同步循环。

@@ -9,21 +9,19 @@ import { onHostEvent } from '@/api/bridge'
 /**
  * 截图工具
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Mediaing/ScreenCutPage`（xaml 144 + cs 67 + VM 612 行）
- * 与配套的 `Views/ScreenCutWindow`（949 行覆盖层）+ `Controls/CutToolStrip`（547 行）。
  *
  * 🔴 **链路分工**：全屏覆盖层、冻结快照、按选区抓屏、剪贴板**全部在宿主**
- * （Services/ScreenCut，README §6.61）；本页只做 —— 发起截图、显示成品、选文件 / 存文件。
+ * （Services/ScreenCut）；本页只做 —— 发起截图、显示成品、选文件 / 存文件。
  *
- * 🔴 **两段用户授权的裁剪**（均见 README §6.61 差异表）：
- *   · OCR（PaddleOCRSharp）：功能点 #13-#18 不迁移，「OCR 识别」按钮不再出现；
+ * 🔴 **两段用户授权的裁剪**：
+ *   · 「OCR 识别」按钮不再出现；
  *   · 右侧文本区（#2 分栏 / #3 文本框 / #4 字号缩放 / #5 右键菜单 / #6 TTS /
  *     #7 复制 / #8 移除换行 / #9 移除空格 / #20 内容控制工具栏可见性）：
  *     用户明确「文本区域不要了，只做截图」→ 整段移除，页面只剩图片区 + 三个按钮。
  *
- * 与旧实现的等价改写（均见 README §6.61）：
+ * 实现要点：
  *   · 选择/保存图片走 file 域的 PickOpen/ReadBase64/PickSave/WriteBase64；
- *   · 图片拖拽平移改为滚动容器内的按住拖动（旧 UIElementMoveManager.DragMove 的等价物）。
+ *   · 图片拖拽平移改为滚动容器内的按住拖动。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
@@ -66,7 +64,7 @@ async function onStartScreenCut(): Promise<void> {
 }
 
 function onScreenCutDone(payload: ScreenCutDonePayload): void {
-  // 旧实现：完成 → ImgSource = 成品（替换当前显示的图）+ 提示；保存路径不回填图片
+  // 完成 → 替换当前显示的图 + 提示；保存路径不回填图片
   if (payload.base64) {
     setImage(`data:image/png;base64,${payload.base64}`, payload.width, payload.height)
   }

@@ -1,7 +1,7 @@
 /**
  * WPF 命名颜色清单（141 个）—— 由 oracle-color 基准生成（name + #AARRGGBB）。
  * 其余派生字段（colorName/colorTitle/colorRgb/colorEntary/identifier）由 utils/color.ts
- * 的 colorToModel 在运行时计算，与旧实现逐字节一致（见 test-color.mjs）。
+ * 的 colorToModel 在运行时计算（见 test-color.mjs）。
  */
 
 export interface NamedColor {

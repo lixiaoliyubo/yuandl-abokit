@@ -9,12 +9,11 @@ namespace Yuandl.Entity.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 逐行搬运自旧工程 <c>E:\Yuandl.Entity\Models\BarCode_Info.cs</c>；
-/// 类名带下划线是旧版遗留（默认表名 = 类名 = <c>BarCode_Info</c>），<b>不要重命名</b> ——
+/// 类名带下划线是历史遗留（默认表名 = 类名 = <c>BarCode_Info</c>），<b>不要重命名</b> ——
 /// 一改表名就找不到远程已有表。
 /// </para>
 /// <para>
-/// 远程库该表此前 <b>0 行</b>（原因见下），本次迁移对其做了<b>两处最小 DDL</b>
+/// 对该表做了<b>两处最小 DDL</b>
 /// （脚本 <c>tools/migrate-barcode-ddl.py</c>，幂等 + 默认 dry-run + 执行前备份）：
 /// </para>
 /// <list type="number">
@@ -23,20 +22,14 @@ namespace Yuandl.Entity.Models;
 /// 前两者是"长文本/长路径放不下"的硬约束，<c>PicUrl</c> 与 <c>LogoSource</c> 同源同风险故一并放宽。
 /// </item>
 /// <item>
-/// <b>新增</b> <c>BarcodeType</c> 列。旧实体的同名成员写成了<b>字段</b>
-/// （<c>public string BarcodeType = "CODE_128";</c>）而非属性，SqlSugar 只映射属性，
-/// 于是这一列在库里根本不存在 —— 后果是三个历史表格的「类型」列恒显示字段初始值
-/// <c>CODE_128</c>，且"选中条形码历史项 → 重新生成"永远还原不出版式。
-/// 而旧工程的 <c>BarCodeModelConverter</c> 两个方向（<c>ToBarCodeInfo</c> / <c>ToBarCodeModel</c>）
-/// 都在读写它，可见作者本意是要持久化的，属漏写 <c>{ get; set; }</c> 的笔误，故按缺陷修复。
+/// <b>新增</b> <c>BarcodeType</c> 列。
+/// 之前同名成员写成<b>字段</b>（<c>public string BarcodeType = "CODE_128";</c>）而非属性，
+/// SqlSugar 只映射属性，导致这一列在库里根本不存在，属漏写 <c>{ get; set; }</c> 的笔误，故按缺陷修复。
 /// </item>
 /// </list>
 /// <para>
-/// 🔴 <b>ImgSource 的语义已变更</b>：旧版往里写生成图的 <b>PNG Base64</b>，
-/// 而该列是 <c>varchar(255)</c>，在 <c>STRICT_TRANS_TABLES</c> 下必然抛 1406，
-/// 又被旧 <c>App.xaml.cs</c> 的 <c>e.Handled = true</c> 静默吞掉 ——
-/// 即旧版的「保存」「识别」入库从未成功过一次，这才是本表 0 行的真正原因。
-/// 经确认改为：图落本地盘、本列只存<b>相对路径</b>（形如 <c>BarCode\ab12….png</c>）。
+/// 🔴 <b>ImgSource 的语义</b>：图落本地盘、本列只存<b>相对路径</b>
+/// （形如 <c>BarCode\ab12….png</c>），避免 Base64 超出 <c>varchar(255)</c>。
 /// </para>
 /// </remarks>
 public class BarCode_Info : DateEntityTkey<int>
@@ -77,8 +70,7 @@ public class BarCode_Info : DateEntityTkey<int>
 
     /// <summary>纠错级别（<c>L</c>/<c>M</c>/<c>Q</c>/<c>H</c>）。</summary>
     /// <remarks>
-    /// 可空：识别得到的记录不设级别（旧 <c>BarCodeModelConverter.FromString</c> 对 null 会抛 NRE，
-    /// 所以旧版识别入库的行这里恒为空）。
+    /// 可空：识别得到的记录不设级别。
     /// </remarks>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = true, ColumnDescription = "纠错级别")]
     public string? ErrorLevel { get; set; }
@@ -100,7 +92,7 @@ public class BarCode_Info : DateEntityTkey<int>
 
     /// <summary>条码格式名（<c>BarcodeFormat</c> 的字符串形态，如 <c>CODE_128</c> / <c>QR_CODE</c>）。</summary>
     /// <remarks>
-    /// 🔴 旧版这里是<b>字段</b>导致从不落库（详见类型级备注）。新实现改为属性，并已补上对应的库列。
+    /// 本成员为属性并已补上对应的库列。
     /// </remarks>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 50, IsNullable = false, ColumnDescription = "条码格式名")]
     public string BarcodeType { get; set; } = "CODE_128";

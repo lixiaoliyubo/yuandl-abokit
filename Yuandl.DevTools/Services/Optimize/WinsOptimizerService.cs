@@ -316,7 +316,7 @@ internal static class WinsOptimizerService
             v => SetInt(Cu, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Feeds", "ShellFeedsTaskbarViewMode", v ? 2 : 0),
             new SettingSnapshotTarget("cu", @"SOFTWARE\Microsoft\Windows\CurrentVersion\Feeds", "ShellFeedsTaskbarViewMode")));
 
-        list.Add(Toggle(ShellIconsTag, "隐藏快捷方式小箭头", string.Empty,
+        list.Add(Toggle(ShellIconsTag, "隐藏快捷方式小箭头", "隐藏桌面/资源管理器中快捷方式的左下角小箭头；写入后会自动重建图标缓存并重启资源管理器，桌面会闪一下属正常现象",
             // 读取：只在"值存在**且指向的图标源仍然可用**"时才算已开启。
             // 🔴 否则图标源一旦失效，界面显示"已勾选"却看不到任何效果（箭头还在），
             //    用户会反复点它、以为是开关坏了 —— 实际是图标源不可用（见 ValidateShortcutArrowSource）。
@@ -1247,6 +1247,13 @@ internal static class WinsOptimizerService
                     return false;
                 }
 
+                // 「隐藏快捷方式小箭头」的生效条件是 explorer 重建图标缓存 ——
+                // 只写注册表的话桌面箭头会原样保留（用户视角就是"没实现"）。
+                if (tag == ShellIconsTag)
+                {
+                    ApplyShellIconsEffect();
+                }
+
                 return true;
             }
             catch (Exception ex)
@@ -1342,6 +1349,65 @@ internal static class WinsOptimizerService
     // ---------------------------------------------------------------------
     // 系统管理动作
     // ---------------------------------------------------------------------
+
+    /// <summary>
+    /// 「隐藏快捷方式小箭头」写入成功后<b>立刻让其生效</b>：重建图标缓存并重启 explorer。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 <c>Shell Icons\29</c> 是图标覆盖源，explorer 只在启动时读取且结果落在图标缓存里 ——
+    /// 只写注册表不重建缓存，桌面/资源管理器里的箭头会<b>原样保留</b>
+    /// （用户 2026-10-13 反馈的"隐藏快捷方式小箭头没有实现"正是这个原因：
+    /// 注册表写成功了，但界面上什么都没变，也没有任何"需要重启"的提示）。
+    /// 流程：杀 explorer（释放缓存文件句柄）→ 删 <c>iconcache_*.db</c> → 重启 explorer。
+    /// 丢后台线程执行，避免桥接调用（宿主线程）被 explorer 重启拖住。
+    /// </remarks>
+    private static void ApplyShellIconsEffect()
+    {
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                foreach (Process process in Process.GetProcessesByName("explorer"))
+                {
+                    process.Kill();
+                    process.WaitForExit(5000);
+                }
+
+                // 缓存文件只有在 explorer 退出后才解锁，必须在 Kill 之后、重启之前删
+                string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                string legacyCache = Path.Combine(localAppData, "IconCache.db");
+                TryDeleteFile(legacyCache);
+
+                string cacheDir = Path.Combine(localAppData, "Microsoft", "Windows", "Explorer");
+                if (Directory.Exists(cacheDir))
+                {
+                    foreach (string file in Directory.GetFiles(cacheDir, "iconcache_*.db"))
+                    {
+                        TryDeleteFile(file);
+                    }
+                }
+
+                Process.Start("explorer.exe")?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[Optimize] 重建图标缓存失败：{ex.Message}");
+            }
+        });
+    }
+
+    /// <summary>尽力删除单个文件；被占用的缓存文件跳过即可（explorer 重启后会自行重建）。</summary>
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[Optimize] 删除图标缓存失败（忽略）：{path}，{ex.Message}");
+        }
+    }
 
     /// <summary>重启 Windows 资源管理器（杀进程后重新拉起）。</summary>
     public static bool RestartExplorer()

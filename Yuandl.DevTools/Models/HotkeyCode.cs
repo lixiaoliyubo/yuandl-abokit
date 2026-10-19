@@ -10,32 +10,15 @@ namespace Yuandl.DevTools.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 搬运自旧工程 <c>E:\开发工具集\Yuandl.Extensions\Keyboard\HotkeySettings.cs</c> 的
-/// <c>HotkeyCode</c>。**放在宿主而非 <c>Yuandl.Extensions</c>/<c>Yuandl.Entity</c>**：
-/// 旧版用 <see cref="KeyInterop"/> 把虚拟键码翻成键名（<c>101 → NumPad5</c>），
-/// 那是 WPF 的东西，而 <c>Yuandl.Entity</c> 是 net8.0 无 WPF —— 强行下沉就得自己重写
-/// 一张 VK→键名表，反而与旧实现产生漂移。宿主引 WPF，放进来自动与旧实现同源。
-/// </para>
-/// <para>
 /// 🔴 <b>【契约】<see cref="ToString"/> 的产出是全局唯一键</b>：它既写进
-/// <c>NavigationCard.KeyboardValue</c>（旧页靠它做「快捷键重复」判定），
-/// 又用于注册全局热键。因此**任何改动都会让存量数据的匹配失效**，
-/// 必须与旧实现逐字一致 —— 已用远程库存量行反向核对：
-/// <c>Code=68 → "Ctrl + D"</c>、<c>Code=101 → "Ctrl + NumPad5"</c>、
+/// <c>NavigationCard.KeyboardValue</c>（用于「快捷键重复」判定），
+/// 又用于注册全局热键。**任何改动都会破坏既有数据的匹配**，
+/// 格式样例：<c>Code=68 → "Ctrl + D"</c>、<c>Code=101 → "Ctrl + NumPad5"</c>、
 /// <c>Code=99 + Ctrl+Alt → "Ctrl + Alt + NumPad3"</c>。
 /// </para>
 /// <para>
-/// 🔴 <b>【JSON 形态】刻意不加 <c>[JsonPropertyName]</c></b>：旧类上写着
-/// <c>[JsonPropertyName("win")]</c>，但远程库里存的是 <c>{"Win":…,"Ctrl":…,"Code":68,"Key":""}</c>
-/// —— <b>PascalCase</b>，说明旧写入路径根本没理会那些特性。这里保持默认命名（= PascalCase）
-/// 以便产出与存量行**同一种写法**；读取则开启大小写不敏感，两种写法都能吃下。
-/// </para>
-/// <para>
-/// <b>不搬的部分</b>：旧类实现 <c>ICmdLineRepresentable</c> 并提供
-/// <c>TryParseFromCmd</c> / <c>TryToCmdRepresentable</c>，那是给旧版
-/// **全局键盘钩子**（收到一串按键名再拼字符串解析）用的。新宿主改用 Win32
-/// <c>RegisterHotKey</c>（见 <see cref="Interop.GlobalHotkeyService"/>），
-/// 注册时直接拿修饰键 + 虚拟键码，不再经过字符串解析 —— 故不搬，属等价改写。
+/// 🔴 <b>【JSON 形态】刻意不加 <c>[JsonPropertyName]</c></b>：保持默认命名
+/// （= <b>PascalCase</b>），与既有数据行的写法同形；读取则开启大小写不敏感，两种写法都能吃下。
 /// </para>
 /// </remarks>
 public sealed class HotkeyCode
@@ -43,12 +26,12 @@ public sealed class HotkeyCode
     /// <summary>VK_TAB —— 辅助功能快捷键判定用。</summary>
     private const int VkTab = 0x09;
 
-    /// <summary>Win 键在键列表里的占位值（旧页 <c>KeyVisual</c> 约定：92 = Windows 键）。</summary>
+    /// <summary>Win 键在键列表里的占位值（92 = Windows 键）。</summary>
     public const int WinKeyPlaceholder = 92;
 
     private static readonly JsonSerializerOptions WriteOptions = new()
     {
-        // 不设命名策略 → 用属性名原样（PascalCase），与远程库存量写法一致
+        // 不设命名策略 → 用属性名原样（PascalCase）
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
@@ -72,12 +55,10 @@ public sealed class HotkeyCode
     /// <summary>虚拟键码（<c>0</c> 表示只按了修饰键）。</summary>
     public int Code { get; set; }
 
-    /// <summary>
-    /// 旧实现遗留的键名字段。
-    /// </summary>
+    /// <summary>JSON 往返用的键名字段，恒为空串。</summary>
     /// <remarks>
-    /// 远程库存量行里恒为 <c>""</c>（键名是**算出来的**，不是存下来的）。
-    /// 保留只为让 JSON 往返与存量行同形，业务上不使用。
+    /// 键名是**算出来的**，不是存下来的。
+    /// 保留只为让 JSON 往返形态稳定，业务上不使用。
     /// </remarks>
     public string Key { get; set; } = string.Empty;
 
@@ -87,8 +68,8 @@ public sealed class HotkeyCode
     /// <param name="json">列文本；<c>null</c>/空串/<c>{}</c> 均视为空快捷键。</param>
     /// <returns>解析结果；文本不是合法 JSON 对象时返回全空的实例（**不抛异常**）。</returns>
     /// <remarks>
-    /// 🔴 不抛异常是有意的：这一列是同库两版应用共写的用户数据，
-    /// 某一行坏掉不该让整个卡片墙打不开（旧版此处若失败同样只会让该卡片异常）。
+    /// 🔴 不抛异常是有意的：这一列是用户数据，
+    /// 某一行坏掉不该让整个卡片墙打不开。
     /// </remarks>
     public static HotkeyCode Parse(string? json)
     {
@@ -153,7 +134,7 @@ public sealed class HotkeyCode
     /// 转成卡片底部逐键展示用的列表。
     /// </summary>
     /// <remarks>
-    /// 元素**混类型**（与旧实现一致，前端需要分别处理）：
+    /// 元素**混类型**（前端需要分别处理）：
     /// Win 是 <see cref="int"/> 常量 <c>92</c>，方向键是 <see cref="int"/> 虚拟键码，
     /// 其余是键名字符串（<c>"Ctrl"</c> / <c>"Alt"</c> / <c>"Shift"</c> / <c>"D"</c> / <c>"NumPad5"</c>）。
     /// </remarks>
@@ -186,7 +167,7 @@ public sealed class HotkeyCode
         {
             switch (Code)
             {
-                // 方向键（上/下/左/右）在旧控件里按虚拟键码显示成箭头图形
+                // 方向键（上/下/左/右）按虚拟键码返回，前端显示成箭头图形
                 case 38:
                 case 40:
                 case 37:
@@ -230,7 +211,7 @@ public sealed class HotkeyCode
     /// 是否应提示「Alt Gr 可能干扰」。
     /// </summary>
     /// <remarks>
-    /// 旧控件与旧对话框用的都是这条规则：含 Ctrl 且含 Alt 且**不含 Win** 且已按下主键。
+    /// 判定规则：含 Ctrl 且含 Alt 且**不含 Win** 且已按下主键。
     /// （Alt Gr 在 Windows 上就是 Ctrl+Alt，与热键冲突。）
     /// </remarks>
     public bool ShouldWarnAltGr() => Ctrl && Alt && !Win && Code > 0;

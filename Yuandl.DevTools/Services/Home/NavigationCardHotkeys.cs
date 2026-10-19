@@ -10,9 +10,9 @@ namespace Yuandl.DevTools.Services.Home;
 
 /// <summary>一条已解析、可被全局热键触发的导航卡片。</summary>
 /// <param name="Id">卡片主键（<c>NavigationCard.Id</c>）。</param>
-/// <param name="LegacyPageName">旧页面类名（<c>NavigationCard.Name</c>）。</param>
+/// <param name="LegacyPageName">页面类名（<c>NavigationCard.Name</c>）。</param>
 /// <param name="Title">卡片标题。</param>
-/// <param name="Route">解析出的前端路由；未迁移页为 <see langword="null"/>。</param>
+/// <param name="Route">解析出的前端路由；无路由落点时为 <see langword="null"/>。</param>
 /// <param name="DisplayText">组合键文本，如 <c>Ctrl + D</c>。</param>
 internal sealed record NavCardHotkey(int Id, string LegacyPageName, string Title, string? Route, string DisplayText);
 
@@ -21,21 +21,17 @@ internal sealed record NavCardHotkey(int Id, string LegacyPageName, string Title
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>对应旧实现</b>：旧版是 <c>MainWindow</c> 上的**低级键盘钩子**
-/// （<c>keyboardMonitor.KeyboardPressed += Hook_KeyboardPressed</c>，
-/// <c>MainWindow.xaml.cs:60-85</c>）—— 每次按键都把键名拼成字符串、
-/// 再拿去查 <c>NavigationCard.KeyboardValue</c>。新宿主已有
-/// <see cref="GlobalHotkeyService"/>（Win32 <c>RegisterHotKey</c>，§6.12），
-/// 这里在它之上做**数据驱动**的注册：库里有哪些 <c>KeyboardValue</c>，就注册哪些组合键。
+/// 基于 <see cref="GlobalHotkeyService"/>（Win32 <c>RegisterHotKey</c>，§6.12）
+/// 做**数据驱动**的注册：库里有哪些 <c>KeyboardValue</c>，就注册哪些组合键。
 /// </para>
 /// <para>
 /// 🔴 <b>【换机制的收益与代价】</b>：<c>RegisterHotKey</c> 是系统级注册，
-/// ① 别的程序按下同组合键会被本程序截获（与旧钩子行为一致）；
+/// ① 别的程序按下同组合键会被本程序截获；
 /// ② 组合键被**其他程序**先注册时会失败 —— 此时该卡片热键不可用，**记入诊断而不阻塞**；
 /// ③ 必须在**拥有消息窗口句柄的线程**（UI 线程）上调用，见 <see cref="RefreshOnUi"/>。
 /// </para>
 /// <para>
-/// 🔴 <b>【未迁移页不注册】</b>：卡片 <see cref="Entity.Models.NavigationCard.Name"/>
+/// 🔴 <b>【无落点的页不注册】</b>：卡片 <see cref="Entity.Models.NavigationCard.Name"/>
 /// 解析不出路由（<see cref="LegacyPageRoutes.TryResolve"/> 返回 <see langword="null"/>）的，
 /// **跳过注册** —— 组合键是系统级资源，注册一个点了没反应的热键只会占住组合键、
 /// 连累别的程序。卡片本身照常渲染。远程库现有 16 行里 <c>TranslatePage</c> /
@@ -43,9 +39,9 @@ internal sealed record NavCardHotkey(int Id, string LegacyPageName, string Title
 /// </para>
 /// <para>
 /// 🔴 <b>【存量数据的不一致要照留】</b>：远程库第 6、9 行 <c>Shortcut</c> 有值
-/// （<c>Code=70</c>）而 <c>KeyboardValue</c> 为 NULL —— 旧版按 <c>KeyboardValue</c>
-/// 匹配，这两行**本来就不生效**。这里同样只认 <see cref="Entity.Models.NavigationCard.KeyboardValue"/>
-/// 非空的行，不「顺手修复」，否则行为就与旧版漂移了。
+/// （<c>Code=70</c>）而 <c>KeyboardValue</c> 为 NULL —— 这两行**本来就不生效**。
+/// 这里同样只认 <see cref="Entity.Models.NavigationCard.KeyboardValue"/>
+/// 非空的行，不「顺手修复」，否则行为就漂移了。
 /// </para>
 /// </remarks>
 internal sealed class NavigationCardHotkeys : IDisposable
@@ -129,14 +125,14 @@ internal sealed class NavigationCardHotkeys : IDisposable
             foreach (NavigationCard card in _store.QueryEnabled())
             {
                 // 🔴 只认 KeyboardValue 非空的行（存量第 4、6、9 行 Shortcut 有值而它为 NULL，
-                //    旧版按 KeyboardValue 匹配 → 本来就不生效，这里照留）
+                //    本来就不生效，照留）
                 if (string.IsNullOrWhiteSpace(card.KeyboardValue))
                 {
                     notSet++;
                     continue;
                 }
 
-                // 🔴 路由解析不出 = 页面未迁移 → 不注册（见类型注释），但卡片仍返回给前端
+                // 🔴 路由解析不出 = 页面无落点 → 不注册（见类型注释），但卡片仍返回给前端
                 string? route = LegacyPageRoutes.TryResolve(card.Name);
                 HotkeyCode shortcut = HotkeyCode.Parse(card.Shortcut);
 

@@ -19,8 +19,6 @@ import {
 /**
  * Ico 转换
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Converters/IcoConverterPage`（XAML 52 行 + cs 23 行 +
- * VM 186 行）与 `Yuandl.Extensions/IconManager.cs` 的 `ConvertImageToIcon`。
  *
  * **"怎么转"整个在前端**：ICO 容器拼装是纯字节逻辑（`@/utils/ico`），缩放与 PNG 编码走
  * canvas —— 都不触碰系统边界，搬去 C# 只会多两次桥接往返。宿主只提供三件前端做不到的事：
@@ -37,8 +35,7 @@ const busy = ref(false)
 
 // ---------------------------------------------------------------------------
 // 预览的拖拽 / 滚轮缩放
-// 旧版：`IcoConverterPage.xaml.cs:21` → `UIElementMoveManager.DragMove(myImage)`
-// （左键拖动 + 滚轮缩放，下限 0.5、上限"缩放后不超过容器"）。这里用 CSS transform 等价实现。
+// （左键拖动 + 滚轮缩放，下限 0.5、上限"缩放后不超过容器"）。用 CSS transform 实现。
 // ---------------------------------------------------------------------------
 
 const stageRef = ref<HTMLElement | null>(null)
@@ -84,7 +81,7 @@ function onWheel(event: WheelEvent): void {
     return
   }
 
-  // 旧版 `UIElementMoveManager.cs:118`：delta = e.Delta * 0.001。
+  // delta 系数取 0.001；
   // WPF 的 e.Delta 向上滚为正，浏览器的 deltaY 向下滚为正 —— 取反才是同一方向。
   const delta = -event.deltaY * 0.001
   const next = scale.value + delta
@@ -92,13 +89,13 @@ function onWheel(event: WheelEvent): void {
     return
   }
 
-  // 旧版上限是"缩放后不超过容器"（`UIElementMoveManager.cs:126`）
+  // 上限："缩放后不超过容器"
   const maxScale = Math.max(1, Math.min(stage.clientWidth / image.offsetWidth, stage.clientHeight / image.offsetHeight))
   if (next > maxScale) {
     return
   }
 
-  // 以鼠标位置为锚点缩放（旧版 `UIElementMoveManager.cs:133-135` 用位移做了同一件事）
+  // 以鼠标位置为锚点缩放
   const rect = stage.getBoundingClientRect()
   const anchorX = event.clientX - rect.left - offset.x
   const anchorY = event.clientY - rect.top - offset.y
@@ -156,13 +153,13 @@ async function onDrop(event: DragEvent): Promise<void> {
     return
   }
 
-  // 旧版 `IcoConverterPageViewModel.cs:165-180`：只接受这四种格式，其余弹警告
+  // 只接受这四种格式，其余弹警告
   if (!isSupportedImagePath(path)) {
     ElMessage.warning('只支持以下图片格式：.png, .jpg, .jpeg, .bmp')
     return
   }
 
-  // 旧版还要求 `File.Exists`，不存在时**静默返回**（不提示）
+  // 还要求文件存在，不存在时**静默返回**（不提示）
   const info = await hostApi.file.exists(path)
   if (!info.exists) {
     return
@@ -191,7 +188,7 @@ async function loadImage(path: string): Promise<void> {
   }
 }
 
-/** "选择图片"（旧版 `OnSelectImage`）。 */
+/** "选择图片"。 */
 async function onSelectImage(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({ title: 'Select an Image', filter: ICO_OPEN_FILTER })
@@ -204,7 +201,7 @@ async function onSelectImage(): Promise<void> {
   }
 }
 
-/** 路径框手动改写后重新载入（旧版是只读框，此处放开以便粘贴）。 */
+/** 路径框手动改写后重新载入（可粘贴）。 */
 async function onPathCommit(): Promise<void> {
   const path = imagePath.value.trim()
   if (!path) {
@@ -239,19 +236,16 @@ async function convertInto(targetPath: string): Promise<void> {
       throw new Error(`落盘字节数不符：写入 ${written.length}，应为 ${ico.length}`)
     }
 
-    // 旧版原文是 `转换成功！文件已保存到  {outputPath}.`（"到"后两个空格）；
-    // HTML 会把连续空格折叠成一个，视觉等价。
     ElMessage.success(`转换成功！文件已保存到 ${written.path}.`)
   } catch (cause) {
-    // 🔴 旧版在这里**丢弃返回值、无论成败都弹"转换成功"**（`IcoConverterPageViewModel.cs:105-106`），
-    // 于是 256 尺寸或缩放失败时用户看到"成功"而磁盘上没有文件。新实现如实报错。
+    // 失败时如实报错
     ElMessage.error(`Error: ${describe(cause)}`)
   } finally {
     busy.value = false
   }
 }
 
-/** "转换"：输出到**源图同目录同名** `.ico`（旧版 `Path.ChangeExtension`）。 */
+/** "转换"：输出到**源图同目录同名** `.ico`。 */
 async function onConvert(): Promise<void> {
   if (!imagePath.value) {
     ElMessage.warning('请选择一个图像文件.')
@@ -264,7 +258,7 @@ async function onConvert(): Promise<void> {
   await convertInto(replaceExtension(imagePath.value, '.ico'))
 }
 
-/** "另存为"：旧版另存为**不校验尺寸**，未选尺寸时必然走到 GDI+ 抛错再被忽略（谎报成功）。 */
+/** "另存为"。 */
 async function onSaveAs(): Promise<void> {
   if (!imagePath.value) {
     ElMessage.warning('请选择一个图像文件.')
@@ -373,7 +367,7 @@ onBeforeUnmount(() => {
   width: 150px;
 }
 
-/* 预览区：虚线边框 + 棋盘底纹（旧版是 `/Assets/img/dataimage.png` 平铺） */
+/* 预览区：虚线边框 + 棋盘底纹 */
 .ico__stage {
   position: relative;
   flex: 1;
@@ -419,7 +413,7 @@ onBeforeUnmount(() => {
   color: var(--el-text-color-placeholder);
 }
 
-/* 旧版 `Stretch="None" MaxWidth=300 MaxHeight=300` + Cursor=SizeAll */
+/* 原始尺寸，最大 300×300 */
 .ico__image {
   position: absolute;
   top: 40px;

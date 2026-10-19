@@ -8,9 +8,8 @@ namespace Yuandl.Entity.VMModel;
 /// 表示Android设备的详细信息
 /// </summary>
 /// <remarks>
-/// 旧工程继承 ObservableObject（CommunityToolkit）并由 XAML 绑定消费；
-/// 新工程服务层只做数据装载、经桥接以快照 JSON 回传前端，无需属性通知，
-/// 故等价改写为普通 POCO（字段名/默认值与旧源生成属性一致）。
+/// 服务层只做数据装载、经桥接以快照 JSON 回传前端，无需属性通知，
+/// 故为普通 POCO。
 /// </remarks>
 public class DeviceInfo
 {

@@ -13,13 +13,10 @@ import {
 /**
  * SQL 格式化
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/DataFormat/SqlFormatPage`
- * （XAML 130 + VM 204 行 + `SqlFormatterHelper` 那棵 5251 行的树）。
  *
- * 选项与旧版一致：**10 种方言** + **3 种缩进**；关键字固定大写、语句间空 2 行
- * （旧版这两个值写死在 VM 里，没有暴露成开关）。
+ * 选项：**10 种方言** + **3 种缩进**；关键字固定大写、语句间空 2 行（写死，不暴露成开关）。
  *
- * ⚠️ 与旧版的一处行为差异：旧版是**输入即格式化**，这里改成**按钮触发**。
+ * ⚠️ 这里是**按钮触发**而非输入即格式化。
  *    因为上游 `sql-formatter` 会严格校验方言语法，边打字边排版会不停闪错误。
  *    详见 `utils/sqlFormat.ts` 的头注释。
  */
@@ -96,7 +93,6 @@ async function openFile(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
       title: '选择 SQL 文件',
-      // 与旧版 VM 里的过滤器保持一致
       filter:
         '所有文件 (*.*)|*.*|SQL 文件 (*.sql)|*.sql|文本文件 (*.txt)|*.txt|JSON 文件 (*.json)|*.json',
     })

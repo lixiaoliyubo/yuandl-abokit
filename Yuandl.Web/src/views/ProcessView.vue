@@ -10,13 +10,10 @@ import type { ProcessInfo } from '@/types/host'
 /**
  * 进程管理
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Management/ProcessPage`（VM 63 行 + ProcessManager 902 行）。
  * 核心是进程列表 + 结束进程 → 走桥接（`native.ListProcesses` / `native.KillProcess`）。
  *
- * 旧版是「卡片流 + 每张卡左侧一个 24px 进程图标」（`Image Source="{Binding Icon}"`，
- * 图标来自 `AppInfoHelper.GetIcon(可执行文件路径)`）；这里落成表格的**首列图标列**，
- * 图标像素改由 `native.GetFileIcons` 批量取（见 `useFileIcons`）。
- * 仍简化：旧版 WMI 枚举（这里用 `Process.GetProcesses()`）、发布者、启动时间等字段。
+ * 进程列表为表格的**首列图标列**，图标像素由 `native.GetFileIcons` 批量取（见 `useFileIcons`）。
+ * 简化：枚举用 `Process.GetProcesses()`，不含发布者、启动时间等字段。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')

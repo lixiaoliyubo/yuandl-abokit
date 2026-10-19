@@ -9,27 +9,21 @@ import { useLocalSpeech } from '@/composables/useLocalSpeech'
 /**
  * 文本转语音（Edge TTS 在线合成）
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/String/TextToSpeechPage`（XAML 103 行 + cs 24 行 + VM 420 行）。
- *
  * 分工：合成（WebSocket + SSML）、音频播放（NAudio）、批量编排全在宿主
  * `Services/Speech/TextToSpeechSession`（音频设备与长任务都是进程级能力）；
  * 前端只做 性别→语言→人物 三级联动 + 发命令 + 收 `tts.state` 推送。
  *
- * 与旧实现的差异（已登记 README）：
- * - 修掉旧"构造顺序缺陷"（首次填充时 Locale 还是 null → 音色列表为空）：
- *   前端直接以 locale='zh-CN' 初始化联动，首屏即有音色可选。
- * - 「播放」「停止」与「开始执行」「停止执行」按钮状态机由 `tts.state` 推送驱动
- *   （旧版用 Button.Tag + 任务内递归复位）。
- * - 「打开文件」对话框补上旧版缺失的 `|*.txt` 模式段（旧版只有"文本文件 (*.txt)"描述）。
- * - 🔴 修掉旧版「点播放没声音就停了」：旧实现在线握手失败时**静默返回**（异常只进日志），
- *   前端只看到「播放中」瞬间复位。现分两层处理 ——
- *   ① 宿主侧补发握手身份并让失败显式抛出（根因是微软改为按 User-Agent 的浏览器大版本
- *      校验来源，旧实现不带 UA 必被 403，详见 README §6.57）；
- *   ② 万一仍不可用，**试听**自动降级到本机语音（`useLocalSpeech`，Windows 系统语音，
- *      离线可发声），并弹提示说明；「下载 / 批量」不降级（本机语音无法产出文件）。
+ * 行为要点：
+ * - 以 locale='zh-CN' 初始化联动，首屏即有音色可选。
+ * - 「播放」「停止」与「开始执行」「停止执行」按钮状态机由 `tts.state` 推送驱动。
+ * - 「打开文件」对话框过滤器含 `|*.txt` 模式段。
+ * - 🔴 在线握手失败时**显式报错**（根因是微软按 User-Agent 的浏览器大版本校验来源，
+ *   宿主侧补发握手身份后可正常工作）；
+ *   万一仍不可用，**试听**自动降级到本机语音（`useLocalSpeech`，Windows 系统语音，
+ *   离线可发声），并弹提示说明；「下载 / 批量」不降级（本机语音无法产出文件）。
  */
 
-/* ---- 数据（旧 VM 的对应物） ---- */
+/* ---- 数据 ---- */
 const DEFAULT_TEXT =
   '在一片宁静的森林里，住着一只毛茸茸的小白兔，它浑身雪白，就像冬日里最纯净的雪花，两只长长的耳朵总是竖着，红宝石般的眼睛闪烁着好奇与灵动的光芒。每天，小白兔都会在森林里玩耍，它最爱去森林深处的那片草地，那里有五颜六色的花朵，像一个个小太阳，散发着迷人的香气，吸引着蝴蝶和蜜蜂在花丛中翩翩起舞。小白兔会在草地上欢快地奔跑，和小动物们一起分享快乐。有一天，森林里突然传来一阵可怕的消息：一场凶猛的暴风雨即将来临。小动物们都陷入了恐慌，它们纷纷躲进自己的小窝里，不敢出门。小白兔却没有躲起来，它想起森林边缘住着一位行动不便的兔奶奶。兔奶奶年纪大了，家里的储备可能不够应对这场暴风雨。小白兔决定去帮助兔奶奶。它 topping呼呼作响的大风，艰难地向兔奶奶家走去。豆大的雨点 噼里啪啦 地砸下来，打在小白兔身上，疼得它直哆嗦。但小白兔没有退缩，它努力睁大眼睛，在雨中辨认着道路。终于，小白兔来到了兔奶奶家。它帮兔奶奶把窗户关好，用木板挡住门口，防止雨水灌进去。然后，小白兔又拿出自己带来的食物，和兔奶奶一起分享。暴风雨过去了，阳光重新洒在森林里。小动物们都走出家门，看到小白兔帮助了兔奶奶，大家都对它竖起了大拇指。从那以后，小白兔成了森林里的小英雄，它的勇敢和善良被大家铭记，也激励着森林里的每一个小动物，在别人需要帮助的时候，勇敢地伸出援手。'
 
@@ -191,14 +185,12 @@ async function onOpenFile(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
       title: '打开文本文件',
-      // 旧版 Filter="文本文件 (*.txt)" 缺模式段（怪癖，已修正为可用过滤器）
       filter: '文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*',
     })
     if (picked.canceled || picked.paths.length === 0) return
     const content = await hostApi.file.readText(picked.paths[0])
     inputValue.value = content.text
   } catch (err) {
-    // 旧提示逐字："读取文件时出错: {msg}"
     ElMessage.error(`读取文件时出错: ${describeError(err)}`)
   }
 }
@@ -214,7 +206,6 @@ async function onDownload(): Promise<void> {
     await hostApi.tts.downloadAudio(picked.path)
     ElMessage.success('保存成功')
   } catch (err) {
-    // 旧提示逐字（TtsDownloadAudio 失败时 message 即此文案，此处兜底）
     ElMessage.warning(describeError(err))
   }
 }
@@ -243,7 +234,6 @@ onMounted(async () => {
   disposers.push(onHostEvent<TtsStatePayload>(HostMessageNames.TtsState, (s) => (state.value = s)))
   try {
     voices.value = await hostApi.tts.getVoices()
-    // 修正旧构造顺序缺陷：直接以 zh-CN 初始化（旧版首屏音色列表为空，要手动切一次语言）
     locale.value = 'zh-CN'
     onLocaleChange()
   } catch (err) {

@@ -1,9 +1,9 @@
 /**
  * AI 助手（ChatView）的纯逻辑
  * ----------------------------------------------------------------------------
- * 这里只放**从旧工程逐行搬过来**的两个字符串工具与几个展示映射。
+ * 这里放本页专用的两个字符串工具与几个展示映射。
  * 它们刻意不复用 `utils/stringUtils.ts`：那里的 `snakeCase` / `isEmpty` 是
- * 「通用工具」的语义，而本页要的是**旧实现本人的怪癖**，两者不等价 ——
+ * 「通用工具」的语义，而本页要的是**本页专属的怪癖行为**，两者不等价 ——
  * 见下面各函数的注释。
  */
 
@@ -16,7 +16,7 @@
  *
  * `AIPlatformType` 四个成员**都没有 `[Description]`**，而 `EnumerationExtension.GetDescription`
  * 在取不到 `DescriptionAttribute` 时会退回 `enumValue.ToString()` —— 所以下拉文案
- * 就是这四个英文原名（旧版界面上显示的正是 `GiteeAI` 而不是任何中文）。
+ * 就是这四个英文原名（界面上显示的正是 `GiteeAI` 而不是任何中文）。
  */
 export const CHAT_PLATFORMS = ['DeepSeek', 'GiteeAI', 'AliyunAI', 'Siliconflow'] as const
 
@@ -29,7 +29,7 @@ export const DEFAULT_CHAT_PLATFORM: ChatPlatform = 'GiteeAI'
 /**
  * 旧 `ConvertHelper.IsNullOrEmpty(this object?)` 的移植。
  *
- * 旧实现（`Yuandl.Common/Helper/ConvertHelper.cs:564`）：
+ * 判定规则：
  * ```
  * thisValue == null || ObjToString() == "" || == "undefined" || == "null" || == "{}"
  *   || string.IsNullOrWhiteSpace(ObjToString())
@@ -82,10 +82,10 @@ export function chatRoleName(role: string | null | undefined): string {
 }
 
 /**
- * 角色对齐 —— 旧 `ChatRoleAlignmentConverter`：`user` 靠右，其余靠左。
+ * 角色对齐 —— `user` 靠右，其余靠左。
  *
  * 注意与显示名不同：这里比对的是**原值小写后是否为 `user`**，
- * 所以 `"USER"` 靠右但显示成 `"未知"`（旧版就是这样，两个转换器各写各的）。
+ * 所以 `"USER"` 靠右但显示成 `"未知"`（两个转换器各写各的）。
  */
 export function isUserRole(role: string | null | undefined): boolean {
   return (role ?? '').toLowerCase() === 'user'

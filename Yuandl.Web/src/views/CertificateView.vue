@@ -7,12 +7,10 @@ import { extractDropFiles, hasDropFiles, resolveDroppedFilePaths } from '@/api/d
 /**
  * 证书解析
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Encoding/CertificatePage`（XAML + VM 360 行 + CertificateHelper）。
  * 证书解码（X509Certificate2 + ASN.1 扩展解析）在 C# 侧（`file.DecodeCertificate` / `file.ParseCertificateFile`），
  * 前端只做参数收集与结果展示（「加密证书」边界 → 走桥接）。
  *
- * 两个入口（「打开证书文件」按钮 / 拖拽投放）走同一条 C# 路径，与旧实现一致
- * （旧版两个命令都调 `QueueNewConversionFromImageToBase64`）。
+ * 两个入口（「打开证书文件」按钮 / 拖拽投放）走同一条 C# 路径。
  */
 
 const fileBridgeAvailable = isDomainAvailable('file')
@@ -89,8 +87,7 @@ async function onOpenFile(): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// 拖拽投放（迁移自旧 `CertificatePage.xaml` 的 `AllowDrop` + Drop 事件触发
-// `DropFilesRectangleCommand`；旧实现只取第一个文件 —— 这里保持一致）
+// 拖拽投放
 // ---------------------------------------------------------------------------
 
 function onDragEnter(event: DragEvent): void {
@@ -166,7 +163,7 @@ async function paste(): Promise<void> {
 <template>
   <div class="certificate">
     <el-card shadow="never">
-      <!-- 拖拽投放区：对应旧版 `AllowDrop` 的虚线矩形 + 整块铺满的按钮 -->
+      <!-- 拖拽投放区：虚线矩形 + 整块铺满的按钮 -->
       <div
         class="drop-zone"
         :class="{ 'is-active': dragActive }"

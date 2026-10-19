@@ -26,15 +26,11 @@ namespace Yuandl.DevTools.Interop;
 ///       也可能一口气占用 5 秒以上（实测 163 次重试全败）。因此"重试"是有效的，
 ///       但<b>不能保证</b>成功。</item>
 /// <item>被占用时 <b>WPF 与裸 Win32 一起失败</b> —— 换 API 绕不过去。
-///       所以旧实现 <c>ClipboardHelper.SetClipBoardText</c> 里那条
-///       "WPF 失败就改用 Win32" 的兜底<b>无法解决</b>本故障
-///       （它针对的是另一个场景：WPF 自身栈异常而剪贴板本身空闲）。
-///       这里仍然保留兜底（迁移原则：不删减既有行为），但不指望它对付外部占用。</item>
+///       保留"WPF 失败就改用 Win32"的兜底只是多一层保险，
+///       它对付不了外部占用。</item>
 /// </list>
 /// <para>
-/// ⚠️ 兜底写入用 <c>CF_UNICODETEXT</c>，而旧实现用的是 <c>CF_TEXT</c> +
-/// <c>Marshal.StringToCoTaskMemAnsi</c>（非 ASCII 会变问号）。这是**有意修正**的一处差异，
-/// 与"迁移不删功能"不冲突（能力只增不减）。
+/// ⚠️ 兜底写入用 <c>CF_UNICODETEXT</c> 而非 ANSI 文本，避免非 ASCII 内容变成问号。
 /// </para>
 /// </remarks>
 internal static class ClipboardInterop
@@ -181,9 +177,7 @@ internal static class ClipboardInterop
     /// <c>"进程名(pid=N, 窗口标题)"</c> 之类的可读描述。
     /// </returns>
     /// <remarks>
-    /// 迁移自旧 <c>ClipboardHelper.CopyToClipboard</c> 里的诊断（原文把
-    /// "application that is locking clipboard" 写进日志）。旧实现只写日志，
-    /// 这里把结论直接放进返回给前端的错误消息 —— 否则用户只会看到
+    /// 把占用者结论直接放进返回给前端的错误消息 —— 否则用户只会看到
     /// 一个 HRESULT，完全无从判断是自己程序坏了还是被别的软件挡了。
     /// </remarks>
     public static string DescribeHolder()

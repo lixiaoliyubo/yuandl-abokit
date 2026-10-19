@@ -11,7 +11,7 @@ namespace Yuandl.DevTools.Services.MouseKey;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>职责划分</b>（按本工程搬运判据）：钩子安装、事件捕获、<c>SendInput</c> 回放
+/// <b>职责划分</b>（按本工程的宿主边界判据）：钩子安装、事件捕获、<c>SendInput</c> 回放
 /// 是系统边界能力 → 宿主；脚本列表的增删改查、UI 状态 → 前端。
 /// </para>
 /// <para>
@@ -26,10 +26,10 @@ namespace Yuandl.DevTools.Services.MouseKey;
 /// </remarks>
 internal sealed class MouseKeySession
 {
-    /// <summary>回放时每条动作之间的间隔（毫秒）。沿用旧版硬编码节流。</summary>
+    /// <summary>回放时每条动作之间的间隔（毫秒，硬编码节流）。</summary>
     private const int StepDelayMs = 200;
 
-    /// <summary>键盘按下与抬起之间的间隔（毫秒）。沿用旧版硬编码。</summary>
+    /// <summary>键盘按下与抬起之间的间隔（毫秒，硬编码）。</summary>
     private const int KeyHoldMs = 100;
 
     private readonly Dispatcher _dispatcher;
@@ -220,7 +220,7 @@ internal sealed class MouseKeySession
 
                     Execute(action);
 
-                    // 每条动作之间留节流（旧版是 Task.Delay(200)）
+                    // 每条动作之间留节流
                     await Task.Delay(StepDelayMs, token).ConfigureAwait(false);
                 }
             }
@@ -276,7 +276,7 @@ internal sealed class MouseKeySession
         }
     }
 
-    /// <summary>鼠标事件 → 脚本行。忽略 <c>Move</c>（与旧版一致：不录轨迹）。</summary>
+    /// <summary>鼠标事件 → 脚本行。忽略 <c>Move</c>（不录轨迹）。</summary>
     private void OnMouseEvent(object? sender, GlobalMouseHookEventArgs e)
     {
         if (!IsRecording || !RecordMouse)
@@ -322,7 +322,7 @@ internal sealed class MouseKeySession
 
         ushort vk = (ushort)virtualKey;
 
-        // 左右 Ctrl/Alt/Shift 归一：旧版按枚举名记录，不区分左右
+        // 左右 Ctrl/Alt/Shift 归一：按枚举名记录，不区分左右
         vk = vk switch
         {
             0xA0 or 0xA1 => 0x10,

@@ -10,10 +10,6 @@ namespace Yuandl.DevTools.Services.DatabaseSync;
 /// 根据数据库类型创建对应的 IDatabaseBackup 实例
 /// 统一管理各 provider 的依赖注入（SqlSugarClient 工厂委托）
 /// </summary>
-/// <remarks>
-/// 迁移差异：旧签名含 <c>ILogger? logger</c>（旧版把日志穿到每个 provider），
-/// 新架构不引日志框架，已去掉该参数，日志改走 <see cref="DbSyncLog"/>。
-/// </remarks>
 public static class DatabaseBackupFactory
 {
     /// <summary>

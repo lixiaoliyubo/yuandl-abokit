@@ -26,7 +26,7 @@ import {
  *      `isCheck` / `valueType`，而进库是 `IsCheck` / `ValueType` —— 转换由宿主负责，
  *      前端只面对 camelCase。
  *   2. 新加的列全是 **JSON 字符串**，解析失败一律回落成空值而**不抛**：
- *      用户手改过库里的串、或旧版本写过别的形状，都不该让页面白屏。
+ *      用户手改过库里的串、或别的版本写过别的形状，都不该让页面白屏。
  *   3. 页面上没编辑的列（`authJson` / `mockJson` / `children`）**原样带回**，
  *      否则一次保存就会把这些列清空。
  */
@@ -123,7 +123,7 @@ export function nodeFromDto(dto: RequestGroupDto): ApiNodeModel {
     id: dto.id,
     name: dto.name ?? '',
     parentId: dto.parentId ?? 0,
-    // 旧数据没有本列，建列时回落的 0 即「文件夹」——与旧版"新建目录"语义一致
+    // 无值时回落 0 即「文件夹」——新建目录的默认语义
     nodeType: dto.nodeType ?? NodeTypeCode.Folder,
     sort: dto.sort ?? 0,
     childrenRaw: dto.children ?? '[]',
@@ -239,9 +239,7 @@ export function requestToDto(request: ApiRequestModel): Partial<RequestInfoDto> 
  *
  * 🔴 更新**绝不能**带 `createTime`：宿主 `AppTable<T>.Update` 是 PATCH 语义
  * （只有 JSON 里真出现的键才写），带上它会把「创建时间」改成「最后保存时间」。
- * 旧实现正是这么干的 —— `ApiClientPageViewModel.cs:481` 在插入与更新两条路径上都
- * 无条件 `request.CreateTime = DateTime.Now`，创建时间被每次保存覆盖
- * （登记于 README §6.50 的缺陷修正表）。本版只在插入时写 `createTime`，
+ * 本版只在插入时写 `createTime`，
  * 更新时改写 `modifyTime`（这才是修改时间该落的列）。
  *
  * 两处时间都**必须**用本地无时区 ISO：`toISOString()` 是 UTC，落进 `datetime` 会差 8 小时。
@@ -283,8 +281,7 @@ export interface TreeModel {
  * 把两张扁平表装配成资源树。
  *
  * 为什么先建 Map 再挂孩子：DTO 的顺序不保证父节点在前，一趟扫描 + 一趟挂载
- * 与顺序无关（旧版是"按 GroupId 过滤请求"的两层写法，没有这个问题，
- * 但四层树必须处理乱序与新加的一层）。
+ * 与顺序无关（四层树必须处理乱序与新加的一层）。
  */
 export function buildTree(groups: RequestGroupDto[], requests: RequestInfoDto[]): TreeModel {
   const nodes = groups.map(nodeFromDto)

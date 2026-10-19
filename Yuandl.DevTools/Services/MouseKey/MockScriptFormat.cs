@@ -22,7 +22,7 @@ internal readonly record struct MockActionLine(
 /// </summary>
 /// <remarks>
 /// <para>
-/// 格式逐字沿用旧工程 <c>MouseKeyPageViewModel</c>：
+/// 格式约定：
 /// <list type="bullet">
 ///   <item>鼠标：<c>Mouse,{按钮},{Delta},{X},{Y}</c></item>
 ///   <item>键盘：<c>Keyboard,{Key1+Key2}</c>（按键用 <c>+</c> 连接）</item>
@@ -36,15 +36,14 @@ internal readonly record struct MockActionLine(
 /// </para>
 /// <para>
 /// <b>容错</b>：无法解析的行**跳过**而不是抛异常 —— 脚本是用户手改过的文本，
-/// 一行写坏不该让整次回放失败（与旧版逐行 <c>TryParse</c> 的宽容度一致）。
+/// 一行写坏不该让整次回放失败（逐行 <c>TryParse</c> 的宽容度）。
 /// </para>
 /// </remarks>
 internal static class MockScriptFormat
 {
     /// <summary>键名 → 虚拟键码（仅收录录制端会产出的键）。</summary>
     /// <remarks>
-    /// 键名用 .NET <c>Keys</c> 枚举名的大写形式（如 <c>A</c> / <c>CONTROL</c> / <c>F5</c>），
-    /// 与旧版 <c>KeyboardMockHelper</c> 的取名口径一致。
+    /// 键名用 .NET <c>Keys</c> 枚举名的大写形式（如 <c>A</c> / <c>CONTROL</c> / <c>F5</c>）。
     /// </remarks>
     private static readonly Dictionary<string, ushort> KeyNames = new(StringComparer.OrdinalIgnoreCase)
     {

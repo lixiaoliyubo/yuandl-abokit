@@ -87,9 +87,7 @@ internal sealed record CloudProbe(bool Ok, string Message, int LatencyMs, int So
 /// API 会被 CORS 拦掉；③ 基地址存在 <c>appsettings.json</c>，页面没有文件系统权限。
 /// </para>
 /// <para>
-/// <b>与旧工程的关系</b>：旧 <c>MusicWindowViewModel.GetSongUrl()</c> 干的是"调第三方换直链"，
-/// 但它**从来没有调用点**（死代码，见 <see cref="MusicCloudService"/> 的注释）。这里把那条链路
-/// 真正接上，并把写死的地址换成设置页可配置项 <c>Music:CloudApiBaseUrl</c>。
+/// <b>基地址</b>：设置页可配置项 <c>Music:CloudApiBaseUrl</c>。
 /// </para>
 /// </remarks>
 internal sealed class MusicCloudApi : IDisposable

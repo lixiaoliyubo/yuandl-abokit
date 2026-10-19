@@ -10,17 +10,12 @@ namespace Yuandl.DevTools.Services.Barcode;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>它存在的原因</b>：旧版把生成的 PNG 的 <b>Base64 直接写进 <c>BarCode_Info.ImgSource</c></b>，
-/// 而该列是 <c>varchar(255)</c> —— 一张 240×240 的二维码 Base64 少则数百、多则数千字符，
+/// <b>它存在的原因</b>：把整张 PNG 的 <b>Base64 直接写进 <c>BarCode_Info.ImgSource</c> 不可行</b>
+/// —— 该列是 <c>varchar(255)</c>，一张 240×240 的二维码 Base64 少则数百、多则数千字符，
 /// 在远程库 <c>STRICT_TRANS_TABLES</c> 下必然抛 1406（Data too long）。
-/// 更糟的是旧工程 <c>App.xaml.cs</c> 的全局异常处理里有一句 <c>e.Handled = true</c>，
-/// 这个异常被**静默吞掉**：文件已经落盘，但成功提示不弹、历史不刷新、表里永远 0 行 ——
-/// 即旧版的「保存」与「解析」100% 写库失败且用户完全无感。
 /// </para>
 /// <para>
-/// <b>处置（经用户确认）</b>：图落本地盘，<c>ImgSource</c> 只存**相对路径**。
-/// 旧 <c>Base64ToImageConverter</c> 本来就支持"含 <c>\</c> 的字符串当路径"，
-/// 所以这不是引入新概念，而是把旧版没走通的那条路补齐。
+/// <b>处置</b>：图落本地盘，<c>ImgSource</c> 只存**相对路径**。
 /// </para>
 /// <para>
 /// <b>为什么存相对路径而不是绝对路径</b>：远程库是<b>多机共享</b>的。
@@ -32,7 +27,7 @@ namespace Yuandl.DevTools.Services.Barcode;
 /// <b>命名用内容哈希而不是行 id</b>：用行 id 就得「先插库拿 id → 再写图 → 再 UPDATE 回填路径」，
 /// 三次跨进程往返里有两次是数据库写。用 PNG 字节的 SHA-256 前 128 位做文件名则只需一次写库，
 /// 且天然去重（同一张码重复生成只占一个文件）。副作用是删历史行不会删文件 ——
-/// 单张 PNG 只有几 KB，且去重后总量很小，作为已知取舍登记在 README §6.54。
+/// 单张 PNG 只有几 KB，且去重后总量很小，属已知取舍。
 /// </para>
 /// </remarks>
 internal static class BarcodeImageStore

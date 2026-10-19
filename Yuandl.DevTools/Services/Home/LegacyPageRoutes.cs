@@ -5,10 +5,9 @@ namespace Yuandl.DevTools.Services.Home;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么需要它</b>：旧 <c>HomePageViewModel.OnNavigateButton</c> 调
-/// <c>_window.Navigate(navigation.Name)</c>，而卡片 <see cref="Entity.Models.NavigationCard.Name"/>
-/// 存的是**旧页面类名**（远程库实测 16 行：`AndroidKeytoolPage`、`AdbToolPage`…）。
-/// 新架构里导航是路由路径（<c>/utility/adb</c>），必须有人把旧类名翻过来。
+/// <b>为什么需要它</b>：卡片 <see cref="Entity.Models.NavigationCard.Name"/>
+/// 存的是**页面类名**（远程库实测 16 行：`AndroidKeytoolPage`、`AdbToolPage`…），
+/// 而导航是路由路径（<c>/utility/adb</c>），必须有人把类名翻成路由。
 /// </para>
 /// <para>
 /// <b>为什么放在宿主而不是前端</b>：全局快捷键的按下事件发生在宿主
@@ -16,26 +15,25 @@ namespace Yuandl.DevTools.Services.Home;
 /// 该跳到哪条路由才能推消息给前端；若映射只在前端，热键就成了「注册了但不知道跳哪」。
 /// </para>
 /// <para>
-/// <b>为什么不用 <see cref="Models.NavItem"/> 加字段</b>：那要同时改 54 条导航项，
-/// 且「旧类名」本质是**迁移对账信息**而不是导航元数据。收进一张表 + 一条交叉校验
+/// <b>为什么不用 <see cref="Models.NavItem"/> 加字段</b>：那要同时改 54 条导航项。
+/// 收进一张表 + 一条交叉校验
 /// （e2e 断言本表每条 <c>Route</c> 都真实存在于前端路由表与 <see cref="Models.NavItems"/>），
 /// 比散在 54 行里更不容易漂移。
 /// </para>
 /// <para>
-/// 🔴 <b>「页面是否已迁」决定热键是否注册</b>：表里查不到的旧类名（如尚存的
-/// <c>TranslatePage</c> / <c>FrontEnvDevPage</c>）<b>不注册全局热键</b> ——
+/// 🔴 <b>「页面是否有路由映射」决定热键是否注册</b>：表里查不到的类名
+/// <b>不注册全局热键</b> ——
 /// 组合键是系统级资源，注册了一个点了没反应的热键只会占住组合键、还让别的程序用不了。
 /// 卡片本身仍照常渲染（数据在库里，渲染不依赖路由）。
 /// </para>
 /// </remarks>
 internal static class LegacyPageRoutes
 {
-    /// <summary>旧页面类名 → 前端路由路径。</summary>
+    /// <summary>页面类名 → 前端路由路径。</summary>
     /// <remarks>
-    /// 键 = 旧工程 <c>Views/Pages/**/*Page.xaml</c> 的类名（不含命名空间）；
-    /// 值 = 新工程 <c>Yuandl.Web/src/router/index.ts</c> 里的 <c>path</c>。
-    /// 覆盖**全部 53 个已有落点的旧页面**（52 个已迁 + HomePage 概览），
-    /// 与 <c>docs/迁移总账.md</c> §1.1 的「旧页面 → 新实现」表一一对应。
+    /// 键 = 页面类名（不含命名空间）；
+    /// 值 = 前端 <c>Yuandl.Web/src/router/index.ts</c> 里的 <c>path</c>。
+    /// 覆盖全部已有落点的页面（含 HomePage 概览）。
     /// </remarks>
     private static readonly Dictionary<string, string> Routes = new(StringComparer.Ordinal)
     {
@@ -116,10 +114,10 @@ internal static class LegacyPageRoutes
     };
 
     /// <summary>
-    /// 尝试把旧页面类名解析成路由。
+    /// 尝试把页面类名解析成路由。
     /// </summary>
     /// <param name="legacyPageName"><c>NavigationCard.Name</c> 的值。</param>
-    /// <returns>命中返回路由；未迁移 / 空值返回 <see langword="null"/>。</returns>
+    /// <returns>命中返回路由；无映射 / 空值返回 <see langword="null"/>。</returns>
     public static string? TryResolve(string? legacyPageName)
     {
         if (string.IsNullOrWhiteSpace(legacyPageName))
@@ -130,7 +128,7 @@ internal static class LegacyPageRoutes
         return Routes.TryGetValue(legacyPageName.Trim(), out string? route) ? route : null;
     }
 
-    /// <summary>该旧页面是否已有落点（未迁移页的卡片仍渲染、但不可导航）。</summary>
+    /// <summary>该页面是否已有路由落点（无落点的卡片仍渲染、但不可导航）。</summary>
     public static bool IsMigrated(string? legacyPageName) => TryResolve(legacyPageName) is not null;
 
     /// <summary>

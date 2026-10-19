@@ -16,7 +16,6 @@ import {
 /**
  * 书签管理
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Management/BookmarkPage`（XAML 175 + VM 694 行）。
  * 核心：分类树 + 书签 CRUD + 搜索 + 浏览器书签导入 + 打开链接。
  *
  * 🔴 持久化（README §6.47 D2 决策）：落**远程库** —— `Bookmark_Info`（597 行）与
@@ -219,7 +218,7 @@ async function deleteCategoryRow(id: number): Promise<void> {
   }
 }
 
-/** 收集分类及其全部后代 id（转录旧版 `DeleteChildCategory` 的递归语义） */
+/** 收集分类及其全部后代 id（递归） */
 function collectWithDescendants(id: number, into: Set<number>): void {
   into.add(id)
   for (const child of categories.value) {
@@ -229,7 +228,7 @@ function collectWithDescendants(id: number, into: Set<number>): void {
   }
 }
 
-/** 保存分类：按与库中快照的差异做增 / 改 / 删（旧版是整表覆盖，这里改为差量） */
+/** 保存分类：按与库中快照的差异做增 / 改 / 删 */
 async function saveCategories(): Promise<void> {
   const valid = editingCategories.value.filter((c) => c.name.trim().length > 0)
   const keptIds = new Set(valid.filter((c) => c.id !== 0).map((c) => c.id))

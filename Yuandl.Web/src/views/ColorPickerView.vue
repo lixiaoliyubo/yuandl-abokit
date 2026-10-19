@@ -1,17 +1,13 @@
 <script setup lang="ts">
 /**
- * 取色工具 —— 迁移自旧工程 `Views/Pages/Debugging/ColorPickerPage`
- * （XAML 187 + cs 44 + VM 433 行）。
+ * 取色工具
  * ----------------------------------------------------------------------------
- * 布局对齐旧页：顶栏（取色按钮 + 历史色板 + 设置按钮）→ 分隔线 →
- * 左侧调色板竖条（ColorPaletteEditor）+ 中部 14 格式行；右侧图像区是**被注释的死代码**
- * （`GetScreenSnapshot` 整段注释，需求卡 #38/#39）→ 不迁移。
+ * 布局：顶栏（取色按钮 + 历史色板 + 设置按钮）→ 分隔线 →
+ * 左侧调色板竖条（ColorPaletteEditor）+ 中部 14 格式行。
  *
  * ## 取色链路（宿主 ↔ 前端）
- * 旧链路是 WPF 的 `ZoomWindow` 全屏窗 + `MouseInfoProvider` 全局钩子；新链路：
  *   点"取色" → `native.StartColorPicker`（宿主装 `WH_MOUSE_LL` 钩子 + 浮窗）
- *   → 移动中 `colorpicker.color` 持续回推（旧版对应 `MousePositionChanged` 空方法，**页面无反馈**；
- *     这里用作实时预览 —— 已登记的增强，取消时回滚到取色前颜色，净状态与旧版一致）
+ *   → 移动中 `colorpicker.color` 持续回推，用作实时预览（取消时回滚到取色前颜色）
  *   → 左键 `colorpicker.done`：设当前色 + **剪贴板写 `Color.Name`（ARGB 十六进制小写串，
  *     不是英文色名 —— 预言机取证，需求卡 #7 写错了）** + 历史色板**追加**（不是置顶！）
  *   → 右键 `colorpicker.cancel`：仅恢复按钮。
@@ -255,7 +251,7 @@ async function copyFormatText(text: string): Promise<void> {
 /* 屏幕取色                                                                     */
 /* -------------------------------------------------------------------------- */
 
-/** 取色前的当前色（取消时回滚 —— 对齐旧版"移动中页面无反馈"的净状态） */
+/** 取色前的当前色（取消时回滚） */
 let colorBeforePick: Rgb | null = null
 
 function startPick(): void {
@@ -289,10 +285,10 @@ function onPickDone(payload: ColorPickerColorPayload): void {
   const color: Rgb = { a: payload.a, r: payload.r, g: payload.g, b: payload.b }
   selectedColor.value = color
 
-  // 🔴 旧版写剪贴板的是 `e.Name`（System.Drawing.Color.Name）= ARGB 十六进制小写串
+  // 🔴 剪贴板写 `System.Drawing.Color.Name` = ARGB 十六进制小写串
   void hostApi.native.copyText(drawingColorName(color)).catch(() => {})
 
-  // 旧版 `ColorsHistory.Add` —— 追加到末尾（不是置顶！置顶走确认命令）
+  // 历史色**追加**到末尾（不是置顶！置顶走确认命令）
   history.value.push(color)
 }
 

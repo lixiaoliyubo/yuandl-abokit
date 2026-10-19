@@ -3,31 +3,31 @@ using Yuandl.DevTools.Models;
 namespace Yuandl.DevTools.Services.Home;
 
 /// <summary>
-/// 导航卡片图标换算 —— <c>NavigationCard.Icon</c> 存的是**旧工程 Fluent 图标名**，
-/// 新壳统一用 Segoe MDL2 Assets，这里负责把前者翻成后者。
+/// 导航卡片图标换算 —— <c>NavigationCard.Icon</c> 存的是 **Fluent 图标名**，
+/// 前端统一用 Segoe MDL2 Assets，这里负责把前者翻成后者。
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>为什么必须换算</b>：远程库 <c>NavigationCard.Icon</c> 的存量取值全是
-/// Fluent System Icons 的名字（<c>Bug24</c>、<c>Certificate24</c>…，来自旧
-/// <c>SymbolIcon Symbol="{Binding Icon}"</c>）。新工程不打包 Fluent 字体，
+/// Fluent System Icons 的名字（<c>Bug24</c>、<c>Certificate24</c>…）。
+/// 前端不打包 Fluent 字体，
 /// 直接把名字当字符渲染只会得到豆腐块。
 /// </para>
 /// <para>
 /// <b>三级解析顺序</b>（先准后兜）：
 /// <list type="number">
-/// <item><b>按路由查侧边导航项</b>（<see cref="ResolveForRoute"/>）：该页已迁进新壳、
-/// 侧边栏有导航项时，**直接用导航项的码位** —— 侧边栏与卡片必须是同一个图标。</item>
-/// <item><b>按 Fluent 名查 <see cref="Map"/></b>：页面尚未有导航项（未迁移页），
+/// <item><b>按路由查侧边导航项</b>（<see cref="ResolveForRoute"/>）：侧边栏有导航项时，
+/// **直接用导航项的码位** —— 侧边栏与卡片必须是同一个图标。</item>
+/// <item><b>按 Fluent 名查 <see cref="Map"/></b>：页面没有导航项（无路由落点的页），
 /// 用这里手工登记的码位。</item>
 /// <item><b>兜底</b>：都没命中给 <see cref="FallbackGlyph"/>，并让前端能识别出来。</item>
 /// </list>
 /// </para>
 /// <para>
-/// 🔴 <b>为什么要有第 1 级</b>：只靠第 2 级会漏。旧工程 62 个页面用到 53 个不同的
+/// 🔴 <b>为什么要有第 1 级</b>：只靠第 2 级会漏。存量数据用到了 53 个不同的
 /// Fluent 名，手工表不可能穷尽；一旦漏登记，该卡片就会退化成通用「卡片」字形，
-/// 与侧边栏同功能项**显示成两个图标**（站内不一致）。第 1 级把「已迁移页」的图标
-/// 交还给唯一的权威来源 <see cref="NavItems"/>，漏登记风险就只剩未迁移页。
+/// 与侧边栏同功能项**显示成两个图标**（站内不一致）。第 1 级把「有路由页」的图标
+/// 交还给唯一的权威来源 <see cref="NavItems"/>，漏登记风险就只剩无路由页。
 /// </para>
 /// <para>
 /// <b>码位可信度</b>：<see cref="NavItems"/> 的码位经 <c>tools/check-glyphs.py</c>
@@ -148,14 +148,14 @@ internal static class NavCardIcons
         ["WindowDevTools24"] = 0xE945,   // WinsOptimizerPage  →「系统优化」（LightningBolt）
         ["Database24"] = 0xE895,         // DatabaseSyncPage   →「数据库同步」（Sync）
 
-        // ---- 无侧边导航项的页面（尚未迁移 / 本轮新增），新挑码位 ----
-        ["Translate24"] = 0xE774,        // TranslatePage（未迁）：Globe，「语言/世界」
-        ["DeveloperBoard20"] = 0xE943,   // FrontEnvDevPage（未迁）：Braces，「开发/代码」
+        // ---- 无侧边导航项的页面（无路由落点 / 本轮新增），新挑码位 ----
+        ["Translate24"] = 0xE774,        // TranslatePage：Globe，「语言/世界」
+        ["DeveloperBoard20"] = 0xE943,   // FrontEnvDevPage：Braces，「开发/代码」
         ["ScanCamera24"] = 0xE722,       // ScreenCutPage（本轮迁）：Camera，卡片与新增导航项共用
     };
 
     /// <summary>
-    /// 优先按**路由**取侧边导航项的码位（已迁移页的权威来源）。
+    /// 优先按**路由**取侧边导航项的码位（有路由页的权威来源）。
     /// </summary>
     /// <param name="route">前端路由 path（可带 <c>#</c>/查询串/末尾斜杠）。</param>
     /// <returns>命中返回该导航项码位；该路由没有导航项时返回 <c>null</c>（交给下一级）。</returns>

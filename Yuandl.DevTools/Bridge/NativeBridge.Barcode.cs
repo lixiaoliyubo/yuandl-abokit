@@ -31,20 +31,19 @@ namespace Yuandl.DevTools.Bridge;
 /// </para>
 /// <para>
 /// 🔴 <b>线程</b>：宿主对象方法由 WebView2 在线程池线程上调用，而生成/识别是纯 CPU 的
-/// GDI+/ZXing 计算（旧实现在 <b>UI 线程</b>上跑，1024 像素的二维码能明显卡界面）。
-/// 这里统一包一层 <see cref="RunJob"/> 再进线程池 —— 既不阻塞调用者，也顺手消掉了旧版的卡顿。
+/// GDI+/ZXing 计算，**绝不能在 UI 线程上跑**（1024 像素的二维码能明显卡界面）。
+/// 这里统一包一层 <see cref="RunJob"/> 再进线程池 —— 不阻塞调用者。
 /// </para>
 /// <para>
 /// 🔴 <b>持久化</b>：本类只负责"图 → 本地文件 → 相对路径"，入库仍走通用表桥接
-/// （<c>data.insertBarCode</c>）。旧版把 PNG 的 Base64 直接写进 <c>varchar(255)</c> 的
-/// <c>ImgSource</c> 列，在 <c>STRICT_TRANS_TABLES</c> 下 100% 抛 1406，又被全局异常处理器
-/// <c>e.Handled = true</c> 静默吞掉 —— 即旧版的保存/识别入库从未成功过。处置见
-/// <see cref="BarcodeImageStore"/>。
+/// （<c>data.insertBarCode</c>）。PNG 的 Base64 不能直接写进 <c>varchar(255)</c> 的
+/// <c>ImgSource</c> 列 —— 在 <c>STRICT_TRANS_TABLES</c> 下 100% 抛 1406，又会被全局异常处理器
+/// <c>e.Handled = true</c> 静默吞掉。处置见 <see cref="BarcodeImageStore"/>。
 /// </para>
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>纠错级别清单（顺序照抄旧 XAML 下拉框的填充顺序：M → L → H → Q）。</summary>
+    /// <summary>纠错级别清单（顺序与前端下拉框一致：M → L → H → Q）。</summary>
     private static readonly string[] ErrorLevelNames = ["M", "L", "H", "Q"];
 
     /// <summary>
@@ -102,7 +101,7 @@ public sealed partial class NativeBridge
             return Task.FromResult(BridgeResult.FailJson("InvalidColor", colorProblem!));
         }
 
-        // 与旧版一致：只有非空才带上纠错等级 Hint（AZTEC 一旦带上就抛 InvalidCastException）
+        // 只有非空才带上纠错等级 Hint（AZTEC 一旦带上就抛 InvalidCastException）
         ErrorCorrectionLevel? level = FromLevelName(input.ErrorLevel);
 
         return RunJob(() =>
@@ -139,8 +138,9 @@ public sealed partial class NativeBridge
     /// <param name="inputJson"><see cref="BarcodeDecodeInput"/> 的 JSON。</param>
     /// <remarks>
     /// 🔴 识别不出<b>不是</b>调用失败：返回 <c>ok:true</c> + <c>found:false</c>，
-    /// 并把源图的 Base64 一并回传（页面照旧刷新预览）。旧实现此时会抛
-    /// <c>NullReferenceException</c> 并被全局处理器静默吞掉，用户既看不到结果也看不到原因。
+    /// 并把源图的 Base64 一并回传（页面照旧刷新预览）。
+    /// 绝不能在此时抛 <c>NullReferenceException</c> —— 那会被全局处理器静默吞掉，
+    /// 用户既看不到结果也看不到原因。
     /// </remarks>
     public Task<string> BarcodeDecode(string inputJson)
     {
@@ -169,8 +169,8 @@ public sealed partial class NativeBridge
             return BridgeResult.OkJson(new BarcodeDecodeResult
             {
                 Found = result is not null,
-                // 🔴 旧实现是 result.BarcodeFormat / result.Text，result 为 null 时抛 NRE；
-                //    新实现把"识别不出"表达成 found:false（见 BarcodeDecodeResult 的备注）。
+                // 🔴 result 为 null 时绝不能访问其成员（会抛 NRE）；
+                //    "识别不出"表达成 found:false（见 BarcodeDecodeResult 的备注）。
                 Format = result?.BarcodeFormat.ToString() ?? string.Empty,
                 Text = result?.Text ?? string.Empty,
                 Base64 = BarcodeImageCodec.ToPngBase64(image),
@@ -236,8 +236,8 @@ public sealed partial class NativeBridge
     /// <param name="imageBase64">PNG 的 Base64。</param>
     /// <param name="filePath">目标路径（来自 <c>file.PickSave</c>）。</param>
     /// <remarks>
-    /// 🔴 <b>保留旧版编码器怪癖</b>：只有 <c>.png</c> 落成 PNG，其余扩展名（含对话框默认的
-    /// <c>.bmp</c>）都会落成 <b>JPEG</b> 字节。逐字复刻而非修正 —— 详见
+    /// 🔴 <b>编码器怪癖</b>：只有 <c>.png</c> 落成 PNG，其余扩展名（含对话框默认的
+    /// <c>.bmp</c>）都会落成 <b>JPEG</b> 字节。保持既有行为而非修正 —— 详见
     /// <see cref="BarcodeImageCodec.SaveImageToFile"/> 的备注。
     /// </remarks>
     public Task<string> BarcodeSaveToFile(string imageBase64, string filePath)
@@ -339,14 +339,13 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 纠错级别名 → ZXing 枚举（转录旧 <c>BarCodeModelConverter.FromString</c>）。
+    /// 纠错级别名 → ZXing 枚举。
     /// </summary>
     /// <param name="level">级别名（大小写不敏感）。</param>
     /// <returns>对应枚举；空值或无法识别时为 <see langword="null"/>。</returns>
     /// <remarks>
-    /// 🔴 与旧实现一致的<b>宽松</b>语义：<b>认不出就当没有</b>（返回 null → 不写 Hint），
-    /// 而不是报错。注意旧实现的 <c>FromString</c> 对 null 会抛 <c>NullReferenceException</c>，
-    /// 所以旧版"识别"页入库的行 <c>ErrorLevel</c> 恒为空 —— 本实现顺手把这个 NRE 也消掉了。
+    /// 🔴 <b>宽松</b>语义：<b>认不出就当没有</b>（返回 null → 不写 Hint），
+    /// 而不是报错；空输入直接返回 null，不进入枚举匹配。
     /// </remarks>
     private static ErrorCorrectionLevel? FromLevelName(string? level) =>
         string.IsNullOrWhiteSpace(level)

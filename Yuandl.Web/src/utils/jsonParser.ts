@@ -1,21 +1,20 @@
 /**
  * JSON 解析器（保序 + 保留数字原文）
  * ----------------------------------------------------------------------------
- * 为什么不用原生 `JSON.parse`？旧工程走的是 `System.Text.Json.JsonDocument`，
- * 它在三件事上与 `JSON.parse` 不同，而这些差异**会直接改变生成结果**：
+ * 为什么不用原生 `JSON.parse`？原生解析在三件事上与生成结果的要求不同，
+ * 这些差异**会直接改变生成结果**：
  *
  *   1. **键顺序**：`JSON.parse` 会把"整数样式的键"提前
  *      （`{"2":"a","1":"b"}` → `Object.keys` 得到 `["1","2"]`），
- *      而 `JsonDocument.EnumerateObject()` 严格保持出现顺序。
- *   2. **重复键**：`JSON.parse` 后者覆盖前者；`EnumerateObject` 会把重复键**逐个列出**。
- *   3. **数字原文**：`JsonElement.ToString()` 对数字返回**原始文本**，
- *      所以 `1.0` 会被判成浮点（含 `.`），而 `JSON.parse` 只给 `1`（整数）→ 类型判断会翻。
+ *      而 JSON 生成需要严格保持出现顺序。
+ *   2. **重复键**：`JSON.parse` 后者覆盖前者；这里需要把重复键**逐个列出**。
+ *   3. **数字原文**：生成需要保留数字的**原始文本**，
+ *      而 `JSON.parse` 只给解析后的值（`1.0` → `1`）→ 类型判断会翻。
  *
- * 因此这里手写一个递归下降解析器，输出结构直接镜像 `JsonElement` 的 `ValueKind` 语义。
- * 它同样是纯逻辑，按 README §6.9 的判据放在前端。
+ * 因此这里手写一个递归下降解析器，输出节点显式区分数字的原文与类型。
  */
 
-/** 解析结果节点 —— 与 `JsonElement.ValueKind` 一一对应 */
+/** 解析结果节点 */
 export type JsonNode =
   | { readonly kind: 'object'; readonly members: readonly JsonMember[] }
   | { readonly kind: 'array'; readonly items: readonly JsonNode[] }
@@ -29,7 +28,7 @@ export interface JsonMember {
   readonly value: JsonNode
 }
 
-/** 与 `JsonDocumentOptions.MaxDepth` 的默认值保持一致 */
+/** 最大嵌套深度 */
 const MAX_DEPTH = 64
 
 export class JsonParseError extends Error {

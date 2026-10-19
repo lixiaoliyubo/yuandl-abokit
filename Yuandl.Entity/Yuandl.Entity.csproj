@@ -8,11 +8,10 @@
 
   <ItemGroup>
     <!--
-      数据库同步（§6.45）需要实体映射与 ORM：
+      数据库同步需要实体映射与 ORM：
         · 同步任务表 DatabaseSync_Info 的 [SugarTable]/[SugarColumn] 映射
         · 同步引擎（Yuandl.Extensions.DatabaseSync）通过 ISqlSugarClient 读写源/目标库
-      版本与旧工程 Yuandl.Entity 保持一致（5.1.4.217），确保 DbType / DbColumnInfo
-      等 API 名称不漂移，服务层可逐行搬运。SqlSugarCore 已内置 SqlServer/MySql/
+      SqlSugarCore 已内置 SqlServer/MySql/
       Sqlite/Oracle/PostgreSQL 各provider，无需再引数据库驱动包。
     -->
     <PackageReference Include="SqlSugarCore" Version="5.1.4.217" />

@@ -9,7 +9,6 @@ import type { EncodingInfo, TextReplaceParams } from '@/types/host'
 /**
  * 本文批量替换
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/String/TextReplacePage`（XAML 140 + VM 551 行）。
  *
  * 核心的文件遍历 / 过滤 / 匹配 / 替换 / 备份 / 恢复都在 **C# 侧**（`file.TextReplaceStart`）
  * 异步执行，进度经消息通道 `textreplace.progress` 回推、完成经 `textreplace.done` 回推 ——

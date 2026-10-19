@@ -21,9 +21,9 @@ import type {
  * 3. 设置项写入后不回读注册表（界面值就地更新），写入失败则整体重读以回滚显示。
  *
  * 本次调整（用户反馈）：
- * A. 「系统信息」进页面即自动读取、内联展示（不再点「查看系统信息」），
- *    按钮语义改为「重新读取」；
- * B. 「网络」进页面即自动枚举网卡并展示网卡信息总览表（不再点按钮弹窗）。
+ * A. 「系统信息」与「网络」改为**点击按钮弹出 el-dialog 弹层**展示：
+ *    数据仍在进页面时就自动预读（打开弹层零等待），
+ *    展示入口在「系统管理」卡片的按钮行里（「系统信息」/「网络」两个按钮）。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
@@ -72,8 +72,12 @@ const dnsServer = ref('')
 const systemInfo = ref<SystemInfo | null>(null)
 /** 系统信息是否正在读取（首屏自动加载 + 手动刷新共用） */
 const isSystemInfoLoading = ref(false)
-/** 系统信息读取失败的原因（内联展示，不再只弹一次 toast） */
+/** 系统信息读取失败的原因（弹层内展示，不再只弹一次 toast） */
 const systemInfoError = ref('')
+/** 「系统信息」弹层是否可见（数据仍进页面就自动预读，打开弹层即所见即所得） */
+const systemInfoVisible = ref(false)
+/** 「网络」弹层是否可见 */
+const networkVisible = ref(false)
 /** 网卡是否正在枚举 */
 const isAdaptersLoading = ref(false)
 const isBusy = ref(false)
@@ -421,8 +425,8 @@ async function applyNetwork(mode: NetworkMode): Promise<void> {
 
 onMounted(async () => {
   if (!nativeBridgeAvailable) return
-  // 三类数据（设置项 / 系统信息 / 网卡）**进页面就全部自动加载**，
-  // 不需要用户先点任何按钮 —— 系统信息走静默模式，读取失败只写在卡片里。
+  // 三类数据（设置项 / 系统信息 / 网卡）**进页面就全部自动预读**，
+  // 「系统信息」「网络」按钮弹层打开时无需等待 —— 展示走弹层，读取不靠按钮。
   await Promise.all([reloadSettings(), loadSystemInfo(true), loadAdapters()])
 })
 </script>
@@ -449,16 +453,18 @@ onMounted(async () => {
         </div>
       </el-card>
 
-      <!-- 网络（进页面即自动枚举，信息内联展示 —— 不需要点按钮弹窗） -->
-      <el-card v-loading="isAdaptersLoading" shadow="never" body-class="network-body">
+      <!-- 网络（弹层展示：点「系统管理 → 网络」按钮打开；数据进页面已自动枚举） -->
+      <el-dialog v-model="networkVisible" width="760px" top="5vh" destroy-on-close draggable>
         <template #header>
-          <div class="card-head">
-            <span class="card-title">网络</span>
+          <!-- 标题与操作按钮合并进弹层头部一行，省掉卡片头部一整行 -->
+          <div class="dialog-head">
+            <span class="dialog-title">网络</span>
             <el-button size="small" text :loading="isAdaptersLoading" @click="loadAdapters">
               重新枚举网卡
             </el-button>
           </div>
         </template>
+        <div v-loading="isAdaptersLoading">
 
         <!-- 网卡信息总览：进页面即可看到全部网卡的地址，无需先选网卡 -->
         <el-table
@@ -563,7 +569,8 @@ onMounted(async () => {
           <el-button type="primary" @click="applyNetwork('static')">保存</el-button>
           <el-button @click="applyNetwork('dhcp')">自动获取IP地址</el-button>
         </div>
-      </el-card>
+        </div>
+      </el-dialog>
 
       <!-- 系统管理 -->
       <el-card shadow="never" body-class="inline-body">
@@ -588,6 +595,8 @@ onMounted(async () => {
             <el-button type="danger" plain :loading="isBusy" @click="cleanSystemJunk">清理系统垃圾</el-button>
           </div>
           <div class="inline-row">
+            <el-button type="primary" plain @click="systemInfoVisible = true">系统信息</el-button>
+            <el-button type="primary" plain @click="networkVisible = true">网络</el-button>
             <el-button type="warning" plain :loading="isLoading" @click="reloadAll">刷新数据</el-button>
             <el-tooltip
               :content="hasSnapshot
@@ -609,11 +618,11 @@ onMounted(async () => {
         </div>
       </el-card>
 
-      <!-- 系统信息（进页面即自动加载，内联展示 —— 不需要点按钮弹窗） -->
-      <el-card v-loading="isSystemInfoLoading" shadow="never" body-class="inline-body">
+      <!-- 系统信息（弹层展示：点「系统管理 → 系统信息」按钮打开；数据进页面已自动预读） -->
+      <el-dialog v-model="systemInfoVisible" width="620px" top="6vh" draggable>
         <template #header>
-          <div class="card-head">
-            <span class="card-title">系统信息</span>
+          <div class="dialog-head">
+            <span class="dialog-title">系统信息</span>
             <div class="head-actions">
               <el-button size="small" text :loading="isSystemInfoLoading" @click="loadSystemInfo()">
                 重新读取
@@ -624,6 +633,7 @@ onMounted(async () => {
             </div>
           </div>
         </template>
+        <div v-loading="isSystemInfoLoading">
 
         <el-alert
           v-if="systemInfoError"
@@ -649,7 +659,8 @@ onMounted(async () => {
         </div>
 
         <el-empty v-else description="正在读取系统信息…" :image-size="60" />
-      </el-card>
+        </div>
+      </el-dialog>
 
       <!-- 设置分组 -->
       <el-card
@@ -848,5 +859,40 @@ onMounted(async () => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* ---------- 弹层（节省空间：标题/操作合并一行 + 收紧内边距） ---------- */
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding-right: 12px;
+}
+
+.dialog-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.wins-optimizer :deep(.el-dialog__header) {
+  padding-bottom: 6px;
+  margin-right: 0;
+}
+
+.wins-optimizer :deep(.el-dialog__body) {
+  padding-top: 8px;
+  padding-bottom: 14px;
+}
+
+/* 弹层内的分隔线收紧，少占一截纵向空间 */
+.wins-optimizer :deep(.el-dialog .el-divider--horizontal) {
+  margin: 10px 0;
+}
+
+.wins-optimizer :deep(.el-dialog .adapter-table) {
+  margin-bottom: 0;
 }
 </style>

@@ -17,7 +17,7 @@ namespace Yuandl.DevTools.Bridge;
 /// <see cref="HostMessageNames.FFConverterDone"/>、日志走 <see cref="HostMessageNames.FFConverterLog"/>。
 /// </para>
 /// <para>
-/// 🔴 <b>与旧实现的刻意差异（登记在 README §6.62）</b>：不再截断前 30 秒、按目标格式类别分流参数、
+/// 🔴 <b>行为要点（登记在 README §6.62）</b>：不截断前 30 秒、按目标格式类别分流参数、
 /// 可配并发度、以 <c>TaskId</c> 精确对行。详见 <see cref="FFmpegConvertSession"/> 的备注。
 /// </para>
 /// <para>
@@ -55,7 +55,7 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>取支持的目标格式列表（页面下拉用；与旧版 25 项逐字一致）。</summary>
+    /// <summary>取支持的目标格式列表（页面下拉用）。</summary>
     public Task<string> FFConverterFormats() =>
         Task.FromResult(BridgeResult.OkJson(new { formats = FFmpegConvertSession.OutFormats }));
 
@@ -65,7 +65,7 @@ public sealed partial class NativeBridge
     /// <remarks>
     /// 入参 JSON：<c>{ inputs:[...], outputFolder, format, maxParallel }</c>。
     /// 校验失败（格式为空 / 不支持的格式 / 输出目录不存在 / 无有效源文件）回 <c>ok:false</c>，
-    /// <c>message</c> 用旧版原文（"要转换的格式不能为空."等），页面直接展示。
+    /// <c>message</c> 用既有提示文案（"要转换的格式不能为空."等），页面直接展示。
     /// </remarks>
     /// <param name="batchJson">批次参数 JSON。</param>
     public Task<string> FFConverterStart(string batchJson)
@@ -113,7 +113,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <remarks>
     /// 被掐掉的每个任务都会回推一条 <c>ffconverter.done</c>（<c>status=Canceled</c>），
-    /// 页面据此把行标成「已取消」——与旧版"停止后逐行回写"的表现一致。
+    /// 页面据此把行标成「已取消」。
     /// </remarks>
     public Task<string> FFConverterCancel()
     {

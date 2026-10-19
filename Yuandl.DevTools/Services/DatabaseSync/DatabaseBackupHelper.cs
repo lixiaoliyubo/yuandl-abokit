@@ -144,10 +144,6 @@ public static class DatabaseBackupHelper
     /// 尝试使用 SqlSugar 内置 BackupDataBase 方法备份数据库（失败回落命令行）
     /// SQLite 直接复制文件（dbName 传 null），其他类型传数据库名
     /// </summary>
-    /// <remarks>
-    /// 迁移差异：旧签名含 <c>ILogger? logger</c>（旧版借此把日志穿进 Provider），
-    /// 新架构不引日志框架，已去掉该参数，日志改走 <see cref="DbSyncLog"/>。
-    /// </remarks>
     public static bool TryBackupWithSqlSugar(
         DatabaseConnectionConfig database,
         string backupFilePath,
@@ -179,13 +175,12 @@ public static class DatabaseBackupHelper
     }
 
     /// <summary>
-    /// 启动外部进程并回收其输出（转录自旧 <c>Yuandl.Extensions.Helpers.ProcessHelper.StartExE</c>）。
+    /// 启动外部进程并回收其输出。
     /// </summary>
     /// <remarks>
-    /// <b>逐行转录</b>，含旧实现的既有顺序怪癖：先异步读完 <b>stderr</b> 再读 <b>stdout</b>
-    /// （先读 stdout 在输出量大时可能死锁，旧版顺序是有意为之但反直觉），
-    /// 以及非空 stderr 会被拼成 <c>"\n错误信息:\n" + 错误</c> 追加到输出尾部。
-    /// 仅服务本文件调用，故不单独建通用 Helper 工程。
+    /// 既有顺序怪癖：先异步读完 <b>stderr</b> 再读 <b>stdout</b>
+    /// （先读 stdout 在输出量大时可能死锁，此顺序是有意为之但反直觉）。
+    /// 非空 stderr 会被拼成 <c>"\n错误信息:\n" + 错误</c> 追加到输出尾部。
     /// </remarks>
     private static async Task<string> RunProcessAsync(string exePath, string param = "", string? workingDirectory = null)
     {
@@ -239,7 +234,6 @@ public static class DatabaseBackupHelper
     /// <summary>
     /// 测试数据库连接是否可用（通过注入的 SqlSugarClient 工厂委托）
     /// </summary>
-    /// <remarks>迁移差异：同 <see cref="TryBackupWithSqlSugar"/>，去掉 <c>ILogger</c> 参数。</remarks>
     public static bool TestConnection(
         DatabaseConnectionConfig database,
         Func<DatabaseConnectionConfig, ISqlSugarClient>? createSqlSugarClient)
@@ -411,7 +405,7 @@ public static class DatabaseBackupHelper
     /// <summary>
     /// 生成主键信息 SQL 片段（通用格式，MySQL/SQL Server/SQLite 使用）
     /// </summary>
-    /// <remarks>返回 <c>null</c> 表示"无主键片段"，调用方按字符串拼接（同旧实现）。</remarks>
+    /// <remarks>返回 <c>null</c> 表示"无主键片段"，调用方按字符串拼接。</remarks>
     public static string? GeneratePrimaryKeyInfo(List<DbColumnInfo> columns, bool isCreatePrimaryKey, string primaryKeyFormat = ", Primary key({0})")
     {
         if (columns.Any(it => it.IsPrimarykey) && isCreatePrimaryKey)

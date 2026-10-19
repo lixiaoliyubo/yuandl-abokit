@@ -14,9 +14,8 @@ namespace Yuandl.DevTools.Bridge;
 /// 无法跨 COM 序列化；前端只持有从 <c>serial.state</c> / <c>serial.rx</c> 收到的镜像。
 /// </para>
 /// <para>
-/// <b>错误提示文案在 C# 侧拼好</b>：旧版用 <c>Notification.Error("友情提示", "请先选择串口")</c>
-/// 这类"标题 + 正文"两段式提示，新架构里前端只拿到一个字符串，故这里按
-/// <c>{标题}：{正文}</c> 拼好再放进 <c>BridgeResult.Message</c>，前端直接展示即与旧版逐字一致。
+/// <b>错误提示文案在 C# 侧拼好</b>：提示是"标题 + 正文"两段式，而前端只拿到一个字符串，
+/// 故这里按 <c>{标题}：{正文}</c> 拼好再放进 <c>BridgeResult.Message</c>，前端直接展示。
 /// </para>
 /// </remarks>
 public sealed partial class NativeBridge
@@ -33,8 +32,7 @@ public sealed partial class NativeBridge
     /// 取串口当前状态（页面挂载时对齐）。
     /// </summary>
     /// <remarks>
-    /// 首次调用会**惰性创建**服务实例 —— 旧版是在窗口构造时就 <c>new SerialPort()</c>，
-    /// 新实现改为按需创建，避免用户从未打开串口页时占用句柄。
+    /// 首次调用会**惰性创建**服务实例，按需创建可避免用户从未打开串口页时占用句柄。
     /// </remarks>
     public Task<string> SerialGetState()
     {
@@ -63,7 +61,7 @@ public sealed partial class NativeBridge
     // 开关
     // ---------------------------------------------------------------------
 
-    /// <summary>打开串口（转录旧版 <c>ButtonOpenCommPort_Click</c> 的打开分支）。</summary>
+    /// <summary>打开串口。</summary>
     public Task<string> SerialOpen(
         string portName, string baudRate, string parity, string dataBits, string stopBits)
     {
@@ -76,7 +74,7 @@ public sealed partial class NativeBridge
         return Task.FromResult(ToSerialJson(result));
     }
 
-    /// <summary>关闭串口（转录旧版 <c>ButtonOpenCommPort_Click</c> 的关闭分支）。</summary>
+    /// <summary>关闭串口。</summary>
     public Task<string> SerialClose()
     {
         SerialResult result;
@@ -92,7 +90,7 @@ public sealed partial class NativeBridge
     // 收发
     // ---------------------------------------------------------------------
 
-    /// <summary>手动发送发送区内容（转录旧版 <c>SerialPortSendTextDat</c>）。</summary>
+    /// <summary>手动发送发送区内容。</summary>
     /// <param name="text">发送区文本（十六进制模式下为十六进制串）。</param>
     /// <param name="txHex">是否处于"十六进制发送"模式（字符串 <c>"true"</c>）。</param>
     public Task<string> SerialSend(string text, string txHex)
@@ -106,7 +104,7 @@ public sealed partial class NativeBridge
         return Task.FromResult(ToSerialJson(result));
     }
 
-    /// <summary>发送文件内容（转录旧版 <c>ButtonTxFile_Click</c>）。</summary>
+    /// <summary>发送文件内容。</summary>
     /// <param name="filePath">文件路径（前端经 <c>file.PickOpen</c> 选择）。</param>
     public Task<string> SerialSendFile(string filePath)
     {
@@ -119,7 +117,7 @@ public sealed partial class NativeBridge
         return Task.FromResult(ToSerialJson(result));
     }
 
-    /// <summary>保存接收区内容到文件（转录旧版 <c>ButtonSaveRxData_Click</c>）。</summary>
+    /// <summary>保存接收区内容到文件。</summary>
     /// <param name="filePath">保存路径（前端经 <c>file.PickSave</c> 选择）。</param>
     public Task<string> SerialSaveRx(string filePath)
     {
@@ -160,7 +158,7 @@ public sealed partial class NativeBridge
         return Task.FromResult(ToSerialJson(result));
     }
 
-    /// <summary>暂停 / 恢复显示（旧版该复选框未接处理，新实现补全，见差异表）。</summary>
+    /// <summary>暂停 / 恢复显示（新实现补全的能力，见差异表）。</summary>
     public Task<string> SerialSetPaused(string on)
     {
         SerialResult result;
@@ -191,7 +189,7 @@ public sealed partial class NativeBridge
     // 计数与清空
     // ---------------------------------------------------------------------
 
-    /// <summary>清空接收区（转录旧版 <c>ButtonEmptyRxBuffer_Click</c>）。</summary>
+    /// <summary>清空接收区。</summary>
     public Task<string> SerialClearRx()
     {
         SerialResult result;
@@ -203,7 +201,7 @@ public sealed partial class NativeBridge
         return Task.FromResult(ToSerialJson(result));
     }
 
-    /// <summary>清空收发计数（转录旧版 <c>ButtonCleanTxRxCnt_Click</c>）。</summary>
+    /// <summary>清空收发计数。</summary>
     public Task<string> SerialClearCounters()
     {
         SerialResult result;
@@ -215,7 +213,7 @@ public sealed partial class NativeBridge
         return Task.FromResult(ToSerialJson(result));
     }
 
-    /// <summary>释放串口会话（页面卸载时调用；旧版无对应代码，见差异表）。</summary>
+    /// <summary>释放串口会话（页面卸载时调用）。</summary>
     public Task<string> SerialReset()
     {
         SerialPortService? service;
@@ -257,7 +255,7 @@ public sealed partial class NativeBridge
         return _serial;
     }
 
-    /// <summary>把服务层结果转成桥接 JSON；失败时按旧版"标题：正文"拼好提示。</summary>
+    /// <summary>把服务层结果转成桥接 JSON；失败时按"标题：正文"拼好提示。</summary>
     private static string ToSerialJson(SerialResult result) =>
         result.Ok
             ? BridgeResult.OkJson(new { ok = true })

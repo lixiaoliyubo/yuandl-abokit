@@ -205,7 +205,6 @@ internal static class NativeMethods
     // ------------------------------------------------------------------
     // 取色引擎（§6.52）：屏幕像素采样（纯 GDI，不引 System.Drawing.Common）
     // ------------------------------------------------------------------
-    // 与旧实现的对应关系：旧版用 `Graphics.CopyFromScreen` + `Bitmap.GetPixel`（GDI+ 封装）。
     // 这里直接用等价的 GDI 调用 —— 少一个包，且语义更直白（屏幕 DC 上取一点就是取一点）。
 
     [DllImport("user32.dll")]
@@ -240,9 +239,8 @@ internal static class NativeMethods
 
     /// <summary>可缩放版本的 <c>BitBlt</c>。最后一参是光栅操作码（<c>SRCCOPY</c> = 0x00CC0020）。</summary>
     /// <remarks>
-    /// 🔴 <b>GIF 录制用它而不是 <c>BitBlt</c></b>：旧 <c>RectangleProvider</c> 用的就是
-    /// <c>StretchBlt</c>。本实现的源/目标矩形同尺寸，两者结果一致，但既然要「逐行搬运」
-    /// 就保留原调用 —— 换掉等于改了行为，需要重新做端到端验证。
+    /// 🔴 <b>GIF 录制用它而不是 <c>BitBlt</c></b>：本实现的源/目标矩形同尺寸，
+    /// 两者结果一致，沿用 <c>StretchBlt</c> 作为区域缩放抓屏的入口。
     /// </remarks>
     [DllImport("gdi32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -304,7 +302,7 @@ internal static class NativeMethods
     /// <remarks>
     /// <para>
     /// 🔴 <b>为什么必须有它</b>：放大镜正对着光标抓屏，而它自己就画在光标上 ——
-    /// 不排除的话抓到的是"自己套自己"的图像（旧实现就是这个下场，且它连抓都只抓一次）。
+    /// 不排除的话抓到的是"自己套自己"的图像。
     /// </para>
     /// <para>
     /// <c>WDA_EXCLUDEFROMCAPTURE</c>(0x11) 自 Windows 10 2004 起可用：窗口照常显示，

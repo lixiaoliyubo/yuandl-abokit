@@ -18,19 +18,11 @@ namespace Yuandl.DevTools.Services.DatabaseSync;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 搬运自旧工程 <c>E:\开发工具集\Yuandl.Extensions\DatabaseSync\DatabaseSyncService.cs</c>，
-/// 同步算法（表/列差异计算、建表、数据分批搬运、进度上报）<b>逐行保留</b>。
+/// 同步算法（表/列差异计算、建表、数据分批搬运、进度上报）。
 /// </para>
 /// <para>
-/// <b>迁移差异（已登记）</b>：
+/// 日志走 <see cref="DbSyncLog"/>；完成/结束通过 <see cref="SyncCompleted"/> 事件回推。
 /// </para>
-/// <list type="bullet">
-///   <item>去掉 <c>ILogger</c> 构造参数（旧版把日志穿到底层 provider），
-///         日志改走 <see cref="DbSyncLog"/>（与 §6.41 / §6.42 同款处理）；</item>
-///   <item>去掉 <c>EventService</c> 构造参数，改为本类上的
-///         <see cref="SyncCompleted"/> 事件 —— 宿主已有统一回推通道，无须再搞一层主题路由；</item>
-///   <item><c>AopConfig</c> 由 <c>Yuandl.Extensions.SqlSugar</c> 就近移入本目录。</item>
-/// </list>
 /// </remarks>
 public class DatabaseSyncService : IDatabaseSyncService
 {
@@ -40,11 +32,11 @@ public class DatabaseSyncService : IDatabaseSyncService
     private int _nextTaskId = 1;
 
     /// <summary>
-    /// 同步任务完成/结束时触发（替代旧版的 <c>EventService.DispatchEvent(EventName.DatabaseSyncCompleted, …)</c>）。
+    /// 同步任务完成/结束时触发。
     /// </summary>
     /// <remarks>
     /// 触发两次：一次是单轮同步结束时（<c>IsComple = false</c>，带该轮最终状态），
-    /// 一次是整个任务（含定时循环）退出时（<c>IsComple = true</c>）—— 与旧版分发点一一对应。
+    /// 一次是整个任务（含定时循环）退出时（<c>IsComple = true</c>）。
     /// </remarks>
     public event EventHandler<SyncEventArgs>? SyncCompleted;
 

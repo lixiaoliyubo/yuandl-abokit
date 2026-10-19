@@ -71,7 +71,7 @@ internal sealed class ApiRequestCookieDto
 
 /// <summary>请求体（五选一，由 <see cref="Kind"/> 决定用哪几个字段）。</summary>
 /// <remarks>
-/// <c>Kind</c> 取值与旧版 <c>DataFormatEnum</c> 一一对应，但用字符串传以免枚举值
+/// <c>Kind</c> 取值用字符串传以免枚举值
 /// 在前后端各自漂移：<c>none</c> / <c>raw</c> / <c>urlencoded</c> / <c>formdata</c> / <c>binary</c>。
 /// </remarks>
 internal sealed class ApiRequestBodyDto

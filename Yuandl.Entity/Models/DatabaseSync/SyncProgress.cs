@@ -6,9 +6,6 @@ namespace Yuandl.Entity.Models.DatabaseSync;
 /// 同步任务进度信息
 /// 用于显示整个同步任务的进度
 /// </summary>
-/// <remarks>
-/// 逐行搬运自旧工程 <c>E:\开发工具集\Yuandl.Entity\VMModel\DatabaseSync\SyncProgress.cs</c>。
-/// </remarks>
 public class SyncTaskProgress
 {
     /// <summary>

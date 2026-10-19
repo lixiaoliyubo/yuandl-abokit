@@ -5,15 +5,8 @@ namespace Yuandl.DevTools.Services.Gif;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 与旧工程 <c>Yuandl.Entity.Enums.RecorderStateTypeEnum</c> / <c>RecorderButtonTypeEnum</c>
-/// 的对应关系：旧枚举把"按钮类型"与"状态"混在一起（<c>Start</c> 既是按钮也是状态，
-/// 暂停/继续靠 <c>Pause</c>/<c>Resume</c> 两个状态位来回切），共 7 + 7 个成员，
-/// 其中 <c>Audio</c>/<c>Camera</c>/<c>Save</c>/<c>Stop</c> <b>在 XAML 里没有任何对应按钮</b>
-/// （`GifGatherTools.xaml` 只有开始、退出、完成三个）。
-/// </para>
-/// <para>
-/// 本枚举把状态收敛成一条单调推进的线：<c>Idle → Selecting → Recording ⇄ Paused → Finished/Canceled → Idle</c>。
-/// 这是**等价改写而非功能删减** —— 旧枚举里没有按钮的成员本来就不可能被触发。
+/// 状态收敛成一条单调推进的线：<c>Idle → Selecting → Recording ⇄ Paused → Finished/Canceled → Idle</c>。
+/// 「按钮类型」与「状态」在前端是两个概念，这里只保留状态。
 /// </para>
 /// </remarks>
 public enum GifRecorderPhase

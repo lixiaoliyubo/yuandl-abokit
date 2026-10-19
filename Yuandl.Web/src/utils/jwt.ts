@@ -1,53 +1,42 @@
 /**
  * JWT 校验 / 生成
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `ViewModels/Pages/Encoding/JwtCheckPageViewModel.cs`（417 行）。
- * 旧版依赖 `System.IdentityModel.Tokens.Jwt`（读令牌 + 验签）+ `Newtonsoft.Json`（格式化输出）。
+ * 零依赖实现：验签与签发都是 **HMAC-SHA256/384/512**，浏览器原生
+ * `crypto.subtle` 完全覆盖，结果与 .NET 的 `HMACSHA256` **逐字节相同**。
  *
- * ## 没有搬 C#：WebCrypto 就是标准 HMAC
+ * ## 三个必须遵守的 .NET 行为（由参考预言机实测得到）
  *
- * 验签与签发都是 **HMAC-SHA256/384/512**，浏览器原生 `crypto.subtle` 完全覆盖，
- * 且结果与 .NET 的 `HMACSHA256` **逐字节相同** —— 零依赖。
+ * 1. **密钥长度下限**：HMAC 强制"密钥不小于算法输出长度"
+ *    （HS256≥32B / HS384≥48B / HS512≥64B）。
+ *    WebCrypto 不做这个检查，所以必须**自己补上**，否则判定的有效性会相反。
+ *    ⚠️ 默认密钥 `your-256-bit-secret` 只有 **19 字节**，达不到 HS256 的 32 字节下限
+ *    → 长度不足时会给出明确的"密钥长度不足"提示。
+ * 2. **缺失 `exp` 即判无效**：有效期校验开启时要求必须有过期时间（不是"放行"）。
+ * 3. **密钥按 ASCII 编码**：非 ASCII 字符统统换成 `?`（0x3F）。
  *
- * ## 三个必须照搬的 .NET 行为（都由参考预言机实测得到）
+ * ## 与标准行为的偏离（有意修正）
  *
- * 1. **密钥长度下限**：IdentityModel 对 HMAC 强制"密钥不小于算法输出长度"
- *    （HS256≥32B / HS384≥48B / HS512≥64B，违反抛 `IDX10720`）。
- *    WebCrypto 不做这个检查，所以必须**自己补上**，否则判定的有效性会与旧版相反。
- *    ⚠️ 连带一个**旧版既成事实**：VM 的默认密钥 `your-256-bit-secret` 只有 **19 字节**，
- *    达不到 HS256 的 32 字节下限 → 旧版「校验」按钮**恒报"签名无效"**、「创建Token」必抛异常。
- *    本实现保留这条长度规则（安全默认），但把原文案换成了明确的"密钥长度不足"提示。
- * 2. **缺失 `exp` 即判无效**：`ValidateLifetime = true` 时 .NET 要求必须有过期时间，
- *    没有就抛 `SecurityTokenNoExpirationException`（不是"放行"）。
- * 3. **密钥按 ASCII 编码**：`Encoding.ASCII.GetBytes` 会把非 ASCII 字符统统换成 `?`（0x3F）。
+ * - 🔴 **`exp`/`nbf` 超过 2^31-1（2038-01-19）的令牌**：本实现**按真实的 exp 判定**
+ *   （远期令牌有效），不做 int 截断。
+ * - **嵌套声明的显示**：按原样显示负载里的嵌套对象/数组。
  *
- * ## 有意不照搬的两处
- *
- * - 🔴 **`exp`/`nbf` 超过 2^31-1（2038-01-19）的令牌**：旧版的 `JwtPayload.Exp` 是 `int?`，
- *   超出 int 范围会被**静默丢弃**，于是 `ValidateLifetime` 误报"缺少过期时间" → 判无效。
- *   实测：`exp = 4102444800`（2100 年）→ 旧版判无效；`exp = 1000000000` → 正确判为已过期。
- *   本实现**按真实的 exp 判定**（远期令牌有效）。属于修正旧版缺陷。
- * - **嵌套声明的显示**：旧版把负载里的嵌套对象/数组渲染成**空数组**
- *   （`{"user":{"id":7,"roles":["a","b"]}}` → `{"user":{"id":[],"roles":[[],[]]}}`），
- *   明显是缺陷。本实现按原样显示。见 README §6.20。
- *
- * ## Newtonsoft 的 JSON 输出风格（`Header` / `Payload` 显示框）
+ * ## Newtonsoft 风格的 JSON 输出（`Header` / `Payload` 显示框）
  *
  * 实测（预言机基准）：2 空格缩进、**`\r\n` 换行**、`": "` 分隔、非 ASCII 原样输出（不转 `\uXXXX`）；
- * 数字方面 Newtonsoft 把"整数样式的值"当 `long` 输出、其余按 .NET double 的往返最短表示，
+ * 数字方面把"整数样式的值"当 `long` 输出、其余按 .NET double 的往返最短表示，
  * 于是 **`1e-5` 会写成 `1E-05`**（两位指数、大写 E），而 JS `String()` 给的是 `0.00001`。
  * 这些都在 `formatNewtonsoftJson` 里对齐了。
  */
 
 /* -------------------------------------------------------------------------- */
-/* 算法清单（照抄旧 VM 构造函数的 `Signalgs`，含实测所需密钥长度）              */
+/* 算法清单（含实测所需密钥长度）                                              */
 /* -------------------------------------------------------------------------- */
 
 export interface JwtAlgorithm {
   readonly id: string
-  /** 旧版 `GetRequiredKeyLength` 的返回值（注意旧版把 2048 当"字节"，此处照抄） */
+  /** 算法要求的密钥最小长度 */
   readonly requiredKeyLength: number
-  /** 只有这三种能用对称密钥工作 —— 其余 19 种在旧版里选中即抛异常 */
+  /** 只有这三种能用对称密钥工作 */
   readonly hmac: boolean
 }
 
@@ -76,7 +65,7 @@ export const JWT_ALGORITHMS: readonly JwtAlgorithm[] = [
   { id: 'A256CBC-HS512', requiredKeyLength: 64, hmac: false },
 ]
 
-/** 旧版 `GetRequiredKeyLength(algorithm)`（未知算法返回 32） */
+/** 算法要求的密钥长度（未知算法返回 32） */
 export function requiredKeyLength(algorithm: string): number {
   return JWT_ALGORITHMS.find((item) => item.id === algorithm)?.requiredKeyLength ?? 32
 }
@@ -269,13 +258,12 @@ export function parseJwt(token: string): JwtParseResult {
 
 export interface JwtVerifyResult {
   readonly valid: boolean
-  /** 无效原因（旧版把这个信息吞掉了，只给一句"签名无效"） */
+  /** 无效原因（详细说明） */
   readonly reason: string
 }
 
 /**
- * 校验令牌 —— 对齐旧版 `ValidateToken`：
- * 不校验 iss/aud，校验**签名**与**有效期**（`nbf` / `exp`）。
+ * 校验令牌：校验**签名**与**有效期**（`nbf` / `exp`），不校验 iss/aud。
  */
 export async function verifyJwt(token: string, secretKey: string): Promise<JwtVerifyResult> {
   const parsed = parseJwt(token)
@@ -319,7 +307,7 @@ export async function verifyJwt(token: string, secretKey: string): Promise<JwtVe
     return { valid: false, reason: `验签失败：${cause instanceof Error ? cause.message : String(cause)}` }
   }
 
-  // 有效期（旧版 ValidateLifetime = true）
+  // 有效期校验
   const nowSeconds = Math.floor(Date.now() / 1000)
   const payload = parsed.payloadObject ?? {}
   const exp = payload.exp
@@ -348,7 +336,7 @@ export interface JwtCreateResult {
   readonly error: string
 }
 
-/** 旧版 `SecurityTokenDescriptor.Expires = DateTime.UtcNow.AddHours(1)` */
+/** 令牌有效期：1 小时 */
 const EXPIRES_IN_SECONDS = 3600
 
 /**
@@ -373,8 +361,8 @@ function toClaimString(value: unknown): string {
 }
 
 /**
- * 生成令牌 —— 对齐旧版 `GenerateToken`：
- * 负载里的声明原样搬过来（值转字符串），`nbf` / `exp` / `iat` **由描述符覆盖**
+ * 生成令牌：负载里的声明原样搬过来（值转字符串），
+ * `nbf` / `exp` / `iat` **由描述符覆盖**
  * （`exp = now + 3600`、`nbf = iat = now`），已有则原位替换、没有则按 `nbf, exp, iat` 追加。
  */
 export async function createJwt(

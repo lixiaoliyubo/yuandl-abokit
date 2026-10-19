@@ -17,22 +17,13 @@ import {
 /**
  * 响应面板
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `ApiClientPage.xaml:571-586` 的**四视图**：
+ * 四视图：正文 / 预览 / Cookie / 响应头。
  *
- * | 旧版 RadioButton | 旧版控件                      | 本版视图       |
- * |------------------|-------------------------------|----------------|
- * | `Text`           | `controls:CodeEditor`（正文）  | 「正文」       |
- * | `Html`           | `WebBrowser.NavigateToString` | 「预览」       |
- * | `Cookie`         | `TextBox` 绑 `Cookies`         | 「Cookie」     |
- * | `Response`       | `TextBox` 绑 `ResponseContent` | 「响应头」     |
- *
- * 旧版没有的能力（本版新增，登记于 README §6.50）：
- * - 「时间线」视图：TTFB / 总耗时 / 重定向链 / 实际发出的请求头。旧版只有一个
- *   `RequestTime` 标签，拿不到「时间花在建连还是读体」，也看不到自己到底发了什么头
- *   （排查 CORS / 签名接口时的刚性需求）。
- * - 正文「格式化」开关：旧版 `CodeEditor` 原样显示未格式化文本。
+ * 附加能力：
+ * - 「时间线」视图：TTFB / 总耗时 / 重定向链 / 实际发出的请求头
+ * - 正文「格式化」开关。
  * - 正文关键词高亮 + 匹配计数。
- * - 二进制正文的图片预览（旧版会把 PNG 字节按 UTF-8 解码成一片乱码）。
+ * - 二进制正文的图片预览。
  *
  * 🔴 判「文本 / 二进制」的权威在宿主（`ApiHttpEngine` 三层判据），
  * 前端只消费 `bodyIsBinary` + `bodyBase64`，不自己猜。
@@ -56,7 +47,7 @@ const search = ref('')
 const clipboardAvailable = isDomainAvailable('native')
 
 // ---------------------------------------------------------------------------
-// 概览（旧版状态栏三指标 + 若干补充）
+// 概览（状态 / 耗时 / 大小 + 若干补充）
 // ---------------------------------------------------------------------------
 const tone = computed(() => statusTone(props.response))
 const statusText = computed(() => statusLine(props.response))
@@ -65,8 +56,7 @@ const failed = computed(() => !!props.response && !props.response.ok)
 
 /**
  * 状态语义色。
- * 旧版用 `#2E7D32`（成功）/ `#D32F2F`（失败）两个硬编码色（`ApiClientPageViewModel.cs:396`），
- * 这里沿用同一对语义色，另补 3xx 的告警色。
+ * 语义色：成功 `#2E7D32` / 失败 `#D32F2F`，另补 3xx 的告警色。
  * 现已全部 token 化（返回值是 CSS 变量引用，由 :style 绑定消费）。
  *
  * 🔴 注意用**低饱和底色 + 高饱和文字**的两段式，直接拿语义色当背景在暗色主题下
@@ -123,7 +113,7 @@ const imagePreviewUrl = computed(() => {
   return `data:${type.split(';')[0]};base64,${res.bodyBase64}`
 })
 
-/** HTML 预览（旧版 `Html` 视图） */
+/** HTML 预览 */
 const htmlPreview = computed(() => {
   const res = props.response
   if (!res) return ''
@@ -234,7 +224,7 @@ const prettyNote = computed(() => {
 // ---------------------------------------------------------------------------
 // 头 / Cookie
 // ---------------------------------------------------------------------------
-/** 响应头文本（旧版 `ResponseContent` 的 `Key: Value` 逐行拼接） */
+/** 响应头文本（`Key: Value` 逐行拼接） */
 const headerText = computed(() =>
   (props.response?.headers ?? []).map((h: ApiHeaderPair) => `${h.key}: ${h.value}`).join('\n'),
 )
@@ -247,13 +237,13 @@ const requestHeaderText = computed(() =>
 /**
  * Cookie 视图的两种呈现：
  * ① 解析后的结构化清单（可读、能看 SameSite / HttpOnly）；
- * ② `Set-Cookie` 原始行（旧版就是把它用 `"; "` 拼成一串，`ApiClientPageViewModel.cs:412`）。
+ * ② `Set-Cookie` 原始行（用 `"; "` 拼成一串）。
  * 两者都给 —— 原始行是**兜底**：解析漏字段时用户仍能看见服务端原话。
  */
 const parsedCookies = computed(() => props.response?.cookies ?? [])
 const setCookieRaw = computed(() => props.response?.setCookieRaw ?? [])
 
-/** 旧版口径的 Cookie 串（保持原样，便于对照） */
+/** `Set-Cookie` 原始串（保持原样，便于对照） */
 const legacyCookieString = computed(() => setCookieRaw.value.join('; '))
 
 // ---------------------------------------------------------------------------
@@ -326,7 +316,7 @@ const timelineText = computed(() => {
 
 <template>
   <div class="resp">
-    <!-- 概览条：旧版状态栏三指标（状态 / 耗时 / 大小）+ 版本与最终 URL -->
+    <!-- 概览条：状态 / 耗时 / 大小 + 版本与最终 URL -->
     <div class="resp__bar">
       <span class="resp__dot" :style="{ background: toneColor }" />
       <span class="resp__status" :style="{ color: toneColor }">{{ statusText }}</span>
@@ -379,7 +369,7 @@ const timelineText = computed(() => {
 
     <template v-else-if="hasResult">
       <el-tabs v-model="view" class="resp__tabs">
-        <!-- ── 正文（旧版 Text 视图）────────────────────────────── -->
+        <!-- ── 正文 ────────────────────────────────────────────── -->
         <el-tab-pane name="body">
           <template #label>
             <span>正文<i v-if="languageLabel" class="resp__lang">{{ languageLabel }}</i></span>
@@ -403,7 +393,7 @@ const timelineText = computed(() => {
 
           <div v-if="prettyNote" class="resp__note">{{ prettyNote }}</div>
 
-          <!-- 二进制：图片可预览，其余给字节提示（旧版按 UTF-8 解码会显示乱码） -->
+          <!-- 二进制：图片可预览，其余给字节提示 -->
           <div v-if="response?.bodyIsBinary" class="resp__binary">
             <img v-if="imagePreviewUrl" :src="imagePreviewUrl" class="resp__image" alt="响应图片" />
             <div v-else class="resp__binary-hint">
@@ -440,7 +430,7 @@ const timelineText = computed(() => {
           <pre v-else class="resp__body mono" :class="{ 'is-wrap': wrap }">{{ displayBody }}</pre>
         </el-tab-pane>
 
-        <!-- ── 预览（旧版 Html 视图）──────────────────────────── -->
+        <!-- ── 预览 ───────────────────────────────────────────── -->
         <el-tab-pane label="预览" name="preview">
           <div class="resp__tools">
             <span class="resp__hint">
@@ -449,8 +439,7 @@ const timelineText = computed(() => {
           </div>
           <!--
             🔴 sandbox 只给 allow-same-origin（让相对路径的资源能解析），
-            **不给 allow-scripts** —— 响应正文是不可信输入，旧版 IE 内核会执行脚本，
-            那是把任意站点的 JS 拉进宿主进程；本版有意收紧（登记于 README §6.50 差异表）。
+            **不给 allow-scripts** —— 响应正文是不可信输入，不能让它执行脚本。
           -->
           <iframe
             v-if="htmlPreview"
@@ -462,7 +451,7 @@ const timelineText = computed(() => {
           <el-empty v-else description="正文为空" :image-size="60" />
         </el-tab-pane>
 
-        <!-- ── 响应头（旧版 Response 视图）────────────────────── -->
+        <!-- ── 响应头 ─────────────────────────────────────────── -->
         <el-tab-pane name="headers">
           <template #label>
             <span>响应头<i class="resp__lang">{{ response?.headers.length ?? 0 }}</i></span>
@@ -500,7 +489,7 @@ const timelineText = computed(() => {
           </el-table>
         </el-tab-pane>
 
-        <!-- ── Cookie（旧版 Cookie 视图）──────────────────────── -->
+        <!-- ── Cookie ─────────────────────────────────────────── -->
         <el-tab-pane name="cookies">
           <template #label>
             <span>Cookie<i class="resp__lang">{{ parsedCookies.length }}</i></span>

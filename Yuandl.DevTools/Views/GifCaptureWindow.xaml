@@ -15,7 +15,7 @@
     WindowStyle="None">
 
     <!--
-        GIF 录制选区覆盖层（迁移自旧工程 Views/GifGatherWindow + Controls/GifGatherTools）。
+        GIF 录制选区覆盖层。
 
         结构：
           ① Root        —— 铺满整屏的画布
@@ -25,11 +25,11 @@
           ⑤ SizeTip     —— 尺寸提示 "{w} × {h}"
           ⑥ Hint        —— 首屏操作提示
 
-        与旧实现的三处关键差异（均已在 README §6.55 登记）：
-          · 遮罩用 Path + CombinedGeometry 直接绘制，旧实现走 VisualBrush 包一层
-            Canvas —— 后者在每个显示器 DPI 不同时会有缩放错位；
+        三处关键实现要点：
+          · 遮罩用 Path + CombinedGeometry 直接绘制，避免 VisualBrush 包一层
+            Canvas 在每个显示器 DPI 不同时的缩放错位；
           · 覆盖层整体应用 WDA_EXCLUDEFROMCAPTURE，因此红框/手柄/提示**都不会被录进 GIF**，
-            于是录制中不需要把它们全藏起来（旧实现只能把它们隐藏）；
+            录制中不需要把它们全藏起来；
           · 录制中覆盖层打开鼠标穿透，用户可以继续操作桌面上的其他窗口。
     -->
 

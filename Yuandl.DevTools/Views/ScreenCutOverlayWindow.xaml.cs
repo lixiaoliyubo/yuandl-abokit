@@ -13,23 +13,21 @@ using Yuandl.DevTools.Web;
 namespace Yuandl.DevTools.Views;
 
 /// <summary>
-/// 截图标注覆盖层 —— 迁移自旧工程 <c>Views/ScreenCutWindow.xaml.cs</c>（949 行）+
-/// <c>Controls/CutToolStrip</c>（270 + 277 行）。
+/// 截图标注覆盖层。
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>结构</b>：旧实现把"选区 + 标注 + 工具条"塞在同一个分层窗口里；本实现同样如此
-/// （与 GIF 录制拆成两窗口的理由不同 —— 截图期间覆盖层**不需要**鼠标穿透，
-/// 用户就是在覆盖层上完成全部操作）。工具条从旧 UserControl 改为代码构建的
-/// <see cref="Border"/> + <see cref="Popup"/>，元素更少且不需要 XAML 数据模板。
+/// <b>结构</b>："选区 + 标注 + 工具条"都在同一个分层窗口里
+/// （截图期间覆盖层**不需要**鼠标穿透，用户就是在覆盖层上完成全部操作）。
+/// 工具条是代码构建的 <see cref="Border"/> + <see cref="Popup"/>，元素少且不需要 XAML 数据模板。
 /// </para>
 /// <para>
 /// <b>坐标口径</b>：选区在窗口内用 DIP 维护；对外（抓屏）一律经
-/// <see cref="Visual.PointToScreen"/> 换算成物理像素。旧实现用
-/// <c>(Left + r.X) * dpiScale.DpiScaleX</c> 手算，多显示器 DPI 不一致时必然算错。
+/// <see cref="Visual.PointToScreen"/> 换算成物理像素。
+/// 若用 <c>(Left + r.X) * dpiScale.DpiScaleX</c> 手算，多显示器 DPI 不一致时必然算错。
 /// </para>
 /// <para>
-/// <b>标注元素与旧实现的对应</b>（逐项转录，含怪癖）：
+/// <b>标注元素</b>：
 /// 矩形 = <see cref="Border"/>（<see cref="Border.BorderThickness"/> = 粗细）；
 /// 椭圆 = <see cref="Ellipse"/>（透明填充 + 描边）；箭头 = <see cref="Control"/> +
 /// <c>ArrowTemplate</c>（杆 + 三角头，宽度 = 起止点距离、下限 15）；
@@ -37,22 +35,22 @@ namespace Yuandl.DevTools.Views;
 /// <see cref="TextBox"/>（宋体、无边框、透明背景、失焦空白即移除）。
 /// </para>
 /// <para>
-/// 🔴 <b>旧版 <c>DrawMultipleControl</c> 的"0 尺寸"怪癖照留</b>：当拖拽超出的部分
+/// 🔴 <b>"0 尺寸"钳制怪癖</b>：当拖拽超出的部分
 /// 达到选区边界时（<c>drawRect.Width + |drawRect.Left - selLeft| &gt;= selWidth</c>），
-/// 旧版**既不设宽也不设高**，元素保持 0 尺寸。修掉等于改行为，故逐字保留。
+/// **既不设宽也不设高**，元素保持 0 尺寸。
 /// </para>
 /// </remarks>
 public partial class ScreenCutOverlayWindow : Window
 {
-    /// <summary>选区最小边长（DIP）—— 旧 <c>Border_SizeChanged</c> 的门槛同样是 4。</summary>
+    /// <summary>选区最小边长（DIP）。</summary>
     private const double MinSelectionSize = 4;
 
-    /// <summary>缩放手柄边长（DIP）—— 旧 <c>ScreenCutAdorner.THUMB_SIZE</c> = 15，取整为 10 与 GIF 覆盖层一致。</summary>
+    /// <summary>缩放手柄边长（DIP）。</summary>
     private const double HandleSize = 10;
 
     private const double HandleHalf = HandleSize / 2;
 
-    /// <summary>手柄允许的最小选区边长（旧 <c>ScreenCutAdorner.MINIMAL_SIZE</c> = 20）。</summary>
+    /// <summary>手柄允许的最小选区边长。</summary>
     private const double MinResizeSize = 20;
 
     /// <summary>当前选区（窗口内 DIP）。<see cref="Rect.Empty"/> 表示没有选区。</summary>
@@ -67,30 +65,30 @@ public partial class ScreenCutOverlayWindow : Window
     private Rect _dragOrigin;
 
     /// <summary>
-    /// 是否已经**完成过一次画框拖拽**（旧 <c>isMouseUp</c>）—— 决定后续按下的分支：
+    /// 是否已经**完成过一次画框拖拽** —— 决定后续按下的分支：
     /// 未完成前按下一律画框（悬停吸附的窗口矩形只是预选，会被拖拽覆盖）；
-    /// 完成后点选区内 = 移动 / 画标注，点选区外 = 忽略（旧版直接 return）。
+    /// 完成后点选区内 = 移动 / 画标注，点选区外 = 忽略。
     /// </summary>
     /// <remarks>⚠️ 不能用「<see cref="_selection"/> 非空」代替：悬停吸附也会填选区，
     /// 若据此判"已有选区"，首次按下会被误判成移动窗口矩形而不是画框。</remarks>
     private bool _hasDrawn;
 
-    /// <summary>本次画框拖拽期间鼠标是否真的动过（旧 <c>pointStart != pointEnd</c> 的等价判定）。</summary>
+    /// <summary>本次画框拖拽期间鼠标是否真的动过。</summary>
     private bool _drawHadMotion;
 
     /// <summary>
-    /// 悬停吸附开关（旧 <c>!isMouseSelectDown</c>）：只在第一次按下之前为 true；
-    /// 旧版按下后 <c>isMouseSelectDown</c> 不再复位，吸附就此关闭。
+    /// 悬停吸附开关：只在第一次按下之前为 true；
+    /// 按下后不复位，吸附就此关闭。
     /// </summary>
     private bool _snapEnabled = true;
 
-    /// <summary>当前标注工具（旧 <c>screenCutMouseType</c> / <see cref="CutTool"/>）。</summary>
+    /// <summary>当前标注工具（<see cref="CutTool"/>）。</summary>
     private CutTool _tool = CutTool.Default;
 
     /// <summary>选中的标注元素（Delete 键删除的就是它）。</summary>
     private FrameworkElement? _selectedElement;
 
-    // 当前正在绘制的元素（松开鼠标后置空，与旧 DisposeControl 一致；
+    // 当前正在绘制的元素（松开鼠标后置空；
     // 🔴 文本编辑器 _textEditor 例外 —— 它跨点击存活到显式提交，见 CommitTextEditor）
     private Polyline? _polyline;
     private Border? _borderRectangle;
@@ -98,10 +96,10 @@ public partial class ScreenCutOverlayWindow : Window
     private Control? _controlArrow;
     private Image? _mosaicImage;
 
-    /// <summary>文本标注的锚点 Y（旧 <c>y1</c>，SizeChanged 时把文本框拉回选区内）。</summary>
+    /// <summary>文本标注的锚点 Y（SizeChanged 时把文本框拉回选区内）。</summary>
     private double _textAnchorY;
 
-    // 工具条状态（旧 CutToolStrip 的三个依赖属性）
+    // 工具条状态
     private Color _color = Color.FromRgb(225, 0, 0);
     private int _penWidth = 1;
     private int _fontSize = 14;
@@ -132,7 +130,7 @@ public partial class ScreenCutOverlayWindow : Window
     /// <summary>用户取消（Esc / 右键 / 工具条「退出」）。</summary>
     public event Action? Canceled;
 
-    /// <summary>标注图已保存到文件（旧 ButtonSave：存完即收尾，不走完成回调）。</summary>
+    /// <summary>标注图已保存到文件（存完即收尾，不走完成回调）。</summary>
     public event Action<string>? Saved;
 
     public ScreenCutOverlayWindow()
@@ -263,7 +261,7 @@ public partial class ScreenCutOverlayWindow : Window
             // 🔴 不足最小尺寸时**不得清掉既有选区**：吸附进来的窗口矩形 + 一次 1~3px 的
             //    误点击（走 Draw 分支）会把选区清空，再叠加"点框外 return"整个会话就卡死
             //    （用户实测：自动获取区域后点中间 → 边框消失、无法截图）。
-            //    旧版等价行为：空点击 pointStart==pointEnd 提前 return，选区原地保留。
+            //    空点击（pointStart==pointEnd）等价于提前 return，选区原地保留。
             if (_selection.IsEmpty)
             {
                 ClearVisual();
@@ -278,7 +276,7 @@ public partial class ScreenCutOverlayWindow : Window
 
         if (notify)
         {
-            // 旧实现 Border_SizeChanged 里同步裁剪几何与工具条位置；这里集中在一处
+            // 同步裁剪几何与工具条位置
             RebuildMask();
             EditBarPosition();
             LogToolbarGeometry(); // e2e 定位用（只在选区定稿时记一次；见方法注释）
@@ -308,7 +306,7 @@ public partial class ScreenCutOverlayWindow : Window
 
         SizeText.Text = $"{(int)Math.Round(r.Width)} × {(int)Math.Round(r.Height)}";
         SizeTip.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        // 旧 AdjustInfo：提示块挂在选区中心
+        // 提示块挂在选区中心
         Canvas.SetLeft(SizeTip, r.Left + (r.Width - SizeTip.DesiredSize.Width) / 2);
         Canvas.SetTop(SizeTip, r.Top + (r.Height - SizeTip.DesiredSize.Height) / 2);
         SizeTip.Visibility = Visibility.Visible;
@@ -373,7 +371,7 @@ public partial class ScreenCutOverlayWindow : Window
     };
 
     /// <summary>
-    /// 把工具条摆到选区下方（放不下就贴着选区上方）—— 逐字转录旧 <c>EditBarPosition</c>。
+    /// 把工具条摆到选区下方（放不下就贴着选区上方）。
     /// </summary>
     private void EditBarPosition()
     {
@@ -466,18 +464,18 @@ public partial class ScreenCutOverlayWindow : Window
     {
         Point p = e.GetPosition(this);
 
-        // 旧 Window_PreviewMouseLeftButtonDown 首行 isMouseSelectDown=true：
+        // 按下首行即关吸附：
         // 按过一次之后悬停吸附永久关闭（抬起不复位）
         _snapEnabled = false;
 
-        // 双击红框 = 完成（旧：e.Source is Border && e.ClickCount == 2）
+        // 双击红框 = 完成
         if (e.OriginalSource == SelectionBorder && e.ClickCount == 2)
         {
             Complete();
             return;
         }
 
-        // 点在工具条 / Popup 上 → 交给控件自己（旧：e.Source is CutToolStrip → return）
+        // 点在工具条 / Popup 上 → 交给控件自己
         if (IsOverChrome(e.OriginalSource as DependencyObject))
         {
             return;
@@ -502,7 +500,7 @@ public partial class ScreenCutOverlayWindow : Window
 
         if (e.OriginalSource is Rectangle { Tag: HandleKind kind } && kind != HandleKind.None)
         {
-            // 点在手柄上：任何进行中的工具先归位（旧 adorner.PreviewMouseDown 同款语义）
+            // 点在手柄上：任何进行中的工具先归位
             _tool = CutTool.Default;
             _dragMode = DragMode.Resize;
             _resizeKind = kind;
@@ -514,7 +512,7 @@ public partial class ScreenCutOverlayWindow : Window
 
         if (!_hasDrawn)
         {
-            // 🔴 旧 !isMouseUp → DrawMouse：首次按下**无条件画框**——
+            // 🔴 首次按下**无条件画框**——
             //    悬停吸附进来的窗口矩形只是预选，这次拖拽会直接覆盖它。
             //    （若按"选区非空 → 移动"处理，首次拖拽会变成挪动整个窗口矩形）
             _dragMode = DragMode.Draw;
@@ -525,7 +523,7 @@ public partial class ScreenCutOverlayWindow : Window
 
         if (!_selection.Contains(p))
         {
-            // 已画过框、点在选区外 → 旧版直接 return（不重新框选；重框请先 Esc 退出）
+            // 已画过框、点在选区外 → 直接 return（不重新框选；重框请先 Esc 退出）
             return;
         }
 
@@ -545,7 +543,7 @@ public partial class ScreenCutOverlayWindow : Window
             return;
         }
 
-        // 无工具 → 移动选区（旧 Border_MouseLeftButtonDown → MoveMouse + MoveRect）
+        // 无工具 → 移动选区
         _dragMode = DragMode.Move;
         _dragOrigin = _selection;
         CaptureMouse();
@@ -595,15 +593,14 @@ public partial class ScreenCutOverlayWindow : Window
 
         if (_dragMode == DragMode.Draw)
         {
-            // 旧 Window_PreviewMouseLeftButtonUp：pointStart != pointEnd 才算完成画框
-            // （isMouseUp=true）；空点击不算，下次按下仍是画框。
+            // pointStart != pointEnd 才算完成画框；空点击不算，下次按下仍是画框。
             // 🔴 且必须**画出了有效选区**才算：误点击把选区留在原地时不能让
             //    _hasDrawn 翻真 —— 否则"点框外 return"会把用户锁死在空选区外。
             _hasDrawn = _drawHadMotion && !_selection.IsEmpty;
             _drawHadMotion = false;
         }
 
-        // 松开鼠标：正在绘制的元素"定稿"（旧 DisposeControl：引用置空，下次拖拽新建）
+        // 松开鼠标：正在绘制的元素"定稿"（引用置空，下次拖拽新建）
         _polyline = null;
         _borderRectangle = null;
         _drawEllipse = null;
@@ -674,7 +671,7 @@ public partial class ScreenCutOverlayWindow : Window
 
         Root.Cursor = Cursors.Cross;
 
-        // 悬停吸附（旧 Window_PreviewMove 的 !isMouseSelectDown 分支）：无条件吸到光标下窗口。
+        // 悬停吸附：无条件吸到光标下窗口。
         // 只在第一次按下之前生效（_snapEnabled 按下即关），不会覆盖已画好的选区。
         if (_snapEnabled)
         {
@@ -707,7 +704,6 @@ public partial class ScreenCutOverlayWindow : Window
 
         if (e.Key == Key.Delete)
         {
-            // 旧：RegionClickCanvas.Children.Remove(frameworkElement)
             if (_selectedElement is not null)
             {
                 AnnotCanvas.Children.Remove(_selectedElement);
@@ -768,7 +764,7 @@ public partial class ScreenCutOverlayWindow : Window
             Math.Abs(right - left),
             Math.Abs(bottom - top));
 
-        // 手柄缩放沿用旧 ScreenCutAdorner 的 20 最小边长门槛
+        // 手柄缩放的最小边长门槛
         if (result.Width < MinResizeSize || result.Height < MinResizeSize)
         {
             return origin;
@@ -778,7 +774,7 @@ public partial class ScreenCutOverlayWindow : Window
     }
 
     // ------------------------------------------------------------------
-    // 标注绘制（逐行转录旧 ScreenCutWindow 的五个 Draw* 方法）
+    // 标注绘制（五个 Draw* 方法）
     // ------------------------------------------------------------------
 
     private void Annotate(Point current)
@@ -801,7 +797,7 @@ public partial class ScreenCutOverlayWindow : Window
         }
     }
 
-    /// <summary>矩形 / 椭圆（转录旧 <c>DrawMultipleControl</c>，含 0 尺寸怪癖）。</summary>
+    /// <summary>矩形 / 椭圆（含 0 尺寸怪癖）。</summary>
     private void DrawMultipleControl(Point current)
     {
         Rect drawRect = new(_dragStart, current);
@@ -843,7 +839,7 @@ public partial class ScreenCutOverlayWindow : Window
                 break;
         }
 
-        // ↓↓ 以下两段照抄旧实现的钳制逻辑（含"超出就不设尺寸"的怪癖）
+        // ↓↓ 钳制逻辑（含"超出就不设尺寸"的怪癖）
         double borderLeft = drawRect.Left - Canvas.GetLeft(SelectionBorder);
         if (borderLeft < 0)
         {
@@ -895,7 +891,7 @@ public partial class ScreenCutOverlayWindow : Window
         }
     }
 
-    /// <summary>箭头（转录旧 <c>DrawArrowControl</c>，含把终点裁剪回选区的四分支几何）。</summary>
+    /// <summary>箭头（含把终点裁剪回选区的四分支几何）。</summary>
     private void DrawArrowControl(Point current)
     {
         if (_tool != CutTool.Arrow)
@@ -925,7 +921,7 @@ public partial class ScreenCutOverlayWindow : Window
         _controlArrow.RenderTransformOrigin = new Point(0, 0.5);
         _controlArrow.RenderTransform = rotate;
 
-        // 旧 ColorFormatHelper.CalculeAngle：(Atan2(dy,dx)*180/π + 360) % 360
+        // 角度 = (Atan2(dy,dx)*180/π + 360) % 360
         rotate.Angle = (Math.Atan2(current.Y - vPoint.Y, current.X - vPoint.X) * (180.0 / Math.PI) + 360.0) % 360.0;
 
         if (current.X < _selection.Left
@@ -943,7 +939,7 @@ public partial class ScreenCutOverlayWindow : Window
         _controlArrow.Width = width;
     }
 
-    /// <summary>转录旧实现的四分支"终点裁剪回选区"几何（直线与选区边求交）。</summary>
+    /// <summary>四分支"终点裁剪回选区"几何（直线与选区边求交）。</summary>
     private Point ClipArrowToSelection(Point vPoint, Point current)
     {
         double a1 = (current.Y - vPoint.Y) / (current.X - vPoint.X);
@@ -1017,7 +1013,7 @@ public partial class ScreenCutOverlayWindow : Window
         return current;
     }
 
-    /// <summary>自由手绘直线（转录旧 <c>DrwaInkControl</c>，方法名拼写修正）。</summary>
+    /// <summary>自由手绘直线。</summary>
     private void DrawInkControl(Point current)
     {
         if (current.X < _selection.Left
@@ -1187,7 +1183,7 @@ public partial class ScreenCutOverlayWindow : Window
             CommitTextEditor();
         };
 
-        // 失焦（点了工具条 / 换工具）= 提交；空白即移除（与旧一致）
+        // 失焦（点了工具条 / 换工具）= 提交；空白即移除
         textBox.LostKeyboardFocus += (s, _) =>
         {
             if (s is not TextBox tb)
@@ -1276,7 +1272,7 @@ public partial class ScreenCutOverlayWindow : Window
         Root.Cursor = Cursors.Cross;
     }
 
-    /// <summary>点中标注元素 → 选中它（其余恢复不透明，自己降到 0.7，与旧 SelectElement 一致）。</summary>
+    /// <summary>点中标注元素 → 选中它（其余恢复不透明，自己降到 0.7）。</summary>
     private void AttachSelectionHandler(FrameworkElement element, CutTool tool)
     {
         element.MouseLeftButtonDown += (s, _) =>
@@ -1336,8 +1332,8 @@ public partial class ScreenCutOverlayWindow : Window
         Pinned?.Invoke(bitmap);
     }
 
-    /// <summary>保存：另存为对话框（默认名 yyyyMMddHHmmss.jpg，对齐旧 ButtonSave）。</summary>
-    /// <remarks>旧实现存完即关覆盖层、**不走**完成回调（不复制剪贴板、不回填页面图片）。</remarks>
+    /// <summary>保存：另存为对话框（默认名 yyyyMMddHHmmss.jpg）。</summary>
+    /// <remarks>存完即关覆盖层、**不走**完成回调（不复制剪贴板、不回填页面图片）。</remarks>
     private void Save()
     {
         Microsoft.Win32.SaveFileDialog dialog = new()
@@ -1356,7 +1352,7 @@ public partial class ScreenCutOverlayWindow : Window
         }
     }
 
-    /// <summary>按当前选区抓屏（转录旧 CutBitmap；坐标改走 PointToScreen）。</summary>
+    /// <summary>按当前选区抓屏（坐标走 PointToScreen）。</summary>
     private System.Drawing.Bitmap GrabRegion()
     {
         Rect region = ToPhysical(_selection);
@@ -1380,16 +1376,15 @@ public partial class ScreenCutOverlayWindow : Window
     }
 
     // ------------------------------------------------------------------
-    // 工具条（旧 CutToolStrip 的代码态重建）
+    // 工具条（代码态构建）
     // ------------------------------------------------------------------
 
     private RadioButton? _currentColorSwatch;
 
     /// <summary>工具条按钮的定义（微信截图式工具集：矩形/椭圆/箭头/画笔/马赛克/文本 + 撤销/保存/钉图/退出/完成）。</summary>
     /// <remarks>
-    /// 🔴 用户已授权脱离旧 <c>CutToolStrip</c> 结构（"参考开源项目，做微信截图那样的功能"）：
-    /// 直线 → 画笔正名、新增 <b>马赛克</b> 与 <b>钉图</b>；不含 OCR / 翻译 / 分享 / 滚动截屏
-    /// （分享无微信宿主可挂，滚动截屏另行立项）。
+    /// 🔴 工具集为微信截图式：矩形/椭圆/箭头/画笔/马赛克/文本 + 撤销/保存/钉图/退出/完成；
+    /// 不含 OCR / 翻译 / 分享 / 滚动截屏（分享无微信宿主可挂，滚动截屏另行立项）。
     /// </remarks>
     private static readonly (string Name, string Glyph, CutTool Tool, bool ShowColorPopup)[] ToolButtons =
     {
@@ -1412,9 +1407,9 @@ public partial class ScreenCutOverlayWindow : Window
 
     /// <summary>
     /// 工具条按钮的**无钩选圆圈**模板。🔴 <see cref="RadioButton"/> 不给 <see cref="ControlTemplate"/>
-    /// 时走 WPF 默认模板 —— 每个按钮前面画一个钩选圆圈（用户实测截图即此症状；
-    /// 旧 <c>CutToolStrip</c> 是自绘模板，只有图标本身）。
-    /// 形态对齐旧工具条：透明底 → 悬停浅灰 → 选中浅蓝。
+    /// 时走 WPF 默认模板 —— 每个按钮前面画一个钩选圆圈（用户实测截图即此症状，
+    /// 所以必须给自绘模板，只保留图标本身）。
+    /// 形态：透明底 → 悬停浅灰 → 选中浅蓝。
     /// </summary>
     private static ControlTemplate CreateToolButtonTemplate()
     {
@@ -1456,7 +1451,7 @@ public partial class ScreenCutOverlayWindow : Window
     /// <summary>
     /// 色板 / 粗细点的**纯色块**模板（同样规避 RadioButton 默认模板的钩选圆圈）。
     /// Background / BorderBrush / BorderThickness 走 TemplateBinding；
-    /// 选中 = 描一圈深色边。旧版色点是圆的 → <paramref name="circular"/> 给大圆角。
+    /// 选中 = 描一圈深色边。<paramref name="circular"/> 为色点给大圆角。
     /// </summary>
     private static ControlTemplate CreateSwatchTemplate(bool circular)
     {
@@ -1543,7 +1538,7 @@ public partial class ScreenCutOverlayWindow : Window
             _tool = tool;
             if (showPopup)
             {
-                // 取色板挂在被点按钮下方（旧 OnItemClick：按被点项的水平位置对中）。
+                // 取色板挂在被点按钮下方（按被点项的水平位置对中）。
                 // 🔴 HorizontalOffset 是相对 **PlacementTarget（ToolBar）左缘** 的偏移，
                 //    必须用 TranslatePoint 拿按钮相对 ToolBar 的 X —— 之前用
                 //    TransformToAncestor(this) 拿到的是窗口坐标，坐标系混用把弹窗
@@ -1593,7 +1588,7 @@ public partial class ScreenCutOverlayWindow : Window
     {
         StackPanel panel = new() { Orientation = Orientation.Horizontal };
 
-        // 字号（旧 ComBoxItems：8..28）
+        // 字号（8..28）
         panel.Children.Add(new TextBlock
         {
             Text = "\uE8D2",
@@ -1639,7 +1634,7 @@ public partial class ScreenCutOverlayWindow : Window
         };
         panel.Children.Add(_currentColorSwatch);
 
-        // 14 色板（2 行 × 7 列，与旧 ColorItems 同款）
+        // 14 色板（2 行 × 7 列）
         UniformGrid palette = new() { Rows = 2, Columns = 7, Margin = new Thickness(2, 0, 8, 0) };
         foreach (Color color in PaletteColors)
         {
@@ -1666,7 +1661,7 @@ public partial class ScreenCutOverlayWindow : Window
 
         panel.Children.Add(palette);
 
-        // 三档粗细（2 / 5 / 7，圆点直径与旧一致）
+        // 三档粗细（2 / 5 / 7）
         foreach (int width in (int[])[2, 5, 7])
         {
             int captured = width;

@@ -12,22 +12,19 @@ namespace Yuandl.DevTools.Interop;
 /// <c>PROCESS_BASIC_INFORMATION</c> 等），与窗口/托盘那组互不相干。
 /// </para>
 /// <para>
-/// <b>为什么需要这组调用</b>（迁移自旧 <c>PortManagerService</c> 时做的两处替换）：
+/// <b>这组调用的两处关键设计</b>：
 /// </para>
 /// <list type="number">
-/// <item><b>端口 → 进程 ID</b>：旧版是「对<b>每一个端口</b> spawn 一次
-///       <c>netstat -ano</c> 再解析文本」，端口多时是几十次进程创建；
-///       这里改为一次 <c>GetExtendedTcpTable</c> 拿到全表
-///       （本地地址 / 端口 / 状态 / 拥有者 PID）。</item>
-/// <item><b>进程命令行</b>：旧版用 WMI（<c>Win32_Process.CommandLine</c>）。
-///       新工程**刻意不引 <c>System.Management</c> 包**（与"系统优化"页同一决策），
-///       故按项目既定策略"WMI → BCL + Win32 API"，改读目标进程 PEB 里的
+/// <item><b>端口 → 进程 ID</b>：一次 <c>GetExtendedTcpTable</c> 拿到全表
+///       （本地地址 / 端口 / 状态 / 拥有者 PID），避免逐端口 spawn
+///       <c>netstat -ano</c> 解析文本（端口多时是几十次进程创建）。</item>
+/// <item><b>进程命令行</b>：**刻意不引 <c>System.Management</c> 包**（与"系统优化"页同一决策），
+///       按项目既定策略"WMI → BCL + Win32 API"，改读目标进程 PEB 里的
 ///       <c>RTL_USER_PROCESS_PARAMETERS.CommandLine</c>。</item>
 /// </list>
 /// <para>
 /// ⚠️ <c>NtQueryInformationProcess</c> 属 NT 原生接口（签名长期稳定但非公开文档）。
-/// 所有读取路径都做了容错：拿不到就返回空串/空值，与旧版 WMI 查询失败时的表现一致，
-/// 绝不让页面因此崩掉。
+/// 所有读取路径都做了容错：拿不到就返回空串/空值，绝不让页面因此崩掉。
 /// </para>
 /// </remarks>
 internal static class PortInterop

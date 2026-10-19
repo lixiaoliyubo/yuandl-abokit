@@ -7,19 +7,19 @@ using Yuandl.Entity.Enums;
 namespace Yuandl.DevTools.Views;
 
 /// <summary>
-/// 音乐小窗口 —— 复刻旧 <c>MusicWindow</c> 的悬浮迷你播放器。
+/// 音乐小窗口 —— 悬浮迷你播放器。
 /// </summary>
 /// <remarks>
 /// <para>
-/// 与旧版逐项对应：320×100 无边框置顶悬浮窗、左侧 75px 圆形进度、
+/// 结构：320×100 无边框置顶悬浮窗、左侧 75px 圆形进度、
 /// 右侧"歌曲信息 ⇄ 悬浮控制"悬停切换、可拖动、右上角关闭、
 /// 默认停靠工作区右上角（<c>SystemParameters.WorkArea</c>）。
-/// 旧版 <c>ui:Arc</c> 是 WPF UI 库控件，宿主侧禁第三方 UI —— 这里用
-/// <see cref="Path"/> + <see cref="ArcSegment"/> 手绘等价弧线。
+/// 弧线用
+/// <see cref="Path"/> + <see cref="ArcSegment"/> 手绘（不引第三方 UI 库）。
 /// </para>
 /// <para>
-/// <b>播放能力全部来自 <see cref="MusicPlayerSession"/></b>（旧版 MediaElement 藏在本窗口里，
-/// 窗口一关播放就断；现在引擎与会话独立于窗口存活，关小窗不影响播放）。
+/// <b>播放能力全部来自 <see cref="MusicPlayerSession"/></b>：
+/// 引擎与会话独立于窗口存活，关小窗不影响播放。
 /// </para>
 /// </remarks>
 public partial class MusicMiniWindow : Window
@@ -41,7 +41,7 @@ public partial class MusicMiniWindow : Window
         MouseLeave += (_, _) => ShowControls(show: false);
         Loaded += (_, _) =>
         {
-            // 旧版首次加载停靠工作区右上角
+            // 首次加载停靠工作区右上角
             var workArea = SystemParameters.WorkArea;
             Left = workArea.Right - Width - 8;
             Top = 10;
@@ -61,7 +61,7 @@ public partial class MusicMiniWindow : Window
         LyricText.Text = showLyric ? s.LyricLine : string.Empty;
         LyricText.Visibility = showLyric ? Visibility.Visible : Visibility.Collapsed;
 
-        // 播放模式（旧 SetPlayModelStat 的图标与文案映射）
+        // 播放模式的图标与文案映射
         (string glyph, string text) = s.Mode switch
         {
             nameof(PlayModelEnum.ListLoop) => ("\uE8EE", "列表循环"),

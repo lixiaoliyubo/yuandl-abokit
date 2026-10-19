@@ -22,19 +22,15 @@ import {
 /**
  * 数字进制转换
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Converters/NumberBaseConverterPage`
- * （XAML 235 行 + code-behind 19 行 + 页面 VM 144 行 + 两个控件 VM 422 行）。
  *
- * 旧版有两个模式：
+ * 两个模式：
  *   - **基础模式**：十六 / 十 / 八 / 二进制四框联动，改任意一框即以其为输入进制重算其余三框。
  *   - **高级模式**：任意字典（含 RFC-4648 Base16/32/32Hex/64/64Url 与自定义字典）互转。
  *
- * 算法本身（`utils/numberBase.ts`）已按 README §6.9 判据在前端实现：
+ * 算法本身（`utils/numberBase.ts`）在前端实现：
  * 它不触碰系统边界，走桥接只会平白多一次 COM 往返。
  *
- * 旧版的 `IsFormatted` / `ChangeNumberFormattingMessage` / `ChangeInfoBarStatusMessage`
- * 三套消息机制（WeakReferenceMessenger 广播）在这里退化为普通响应式状态 ——
- * 单页面内不需要那层解耦。
+ * 状态通知用普通响应式状态 —— 单页面内不需要消息广播那层解耦。
  */
 
 type BasicKey = 'hexadecimal' | 'decimal' | 'octal' | 'binary'
@@ -44,7 +40,7 @@ interface BasicField {
   format: NumberBaseFormat
 }
 
-/** 顺序与旧版 XAML 一致：十六 → 十 → 八 → 二 */
+/** 顺序：十六 → 十 → 八 → 二 */
 const BASIC_FIELDS: readonly BasicField[] = [
   { key: 'hexadecimal', format: HEXADECIMAL },
   { key: 'decimal', format: DECIMAL },
@@ -80,7 +76,7 @@ function convertBasic(formatAll: boolean): void {
   const active = BASIC_FIELDS.find((f) => f.format.id === inputBase.value.id) ?? BASIC_FIELDS[1]
   const raw = values[active.key]
 
-  // 与旧版一致：出错或输入为空时，其余三框一律清空（而不是保留上一次结果）
+  // 出错或输入为空时，其余三框一律清空（而不是保留上一次结果）
   const outputs: Record<BasicKey, string> = {
     hexadecimal: '',
     decimal: '',
@@ -116,7 +112,7 @@ function onBasicInput(field: BasicField): void {
   convertBasic(false)
 }
 
-/** 失焦时把「当前输入框」的内容规整为分组形式（旧版 `InputFocusChanged`） */
+/** 失焦时把「当前输入框」的内容规整为分组形式 */
 function onBasicBlur(field: BasicField): void {
   if (!isFormatted.value) {
     return
@@ -201,7 +197,7 @@ function onOutputFormatChange(value: string): void {
 /* ------------------------------ 联动 ------------------------------ */
 
 watch(isFormatted, () => {
-  // 与旧版一致：切换格式化开关会重算**全部**四框（含正在编辑的那一框）
+  // 切换格式化开关会重算**全部**四框（含正在编辑的那一框）
   convertBasic(true)
   if (advancedMode.value) {
     convertAdvanced()

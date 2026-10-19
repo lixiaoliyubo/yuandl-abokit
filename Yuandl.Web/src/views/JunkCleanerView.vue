@@ -14,8 +14,6 @@ import type { CleanupCommandItem, CleanupSelection, CleanupTab } from '@/types/h
 /**
  * 垃圾清理（JunkCleaner）
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Management/JunkCleanerPage`（VM 607 行）
- * + `FileCleanupService`（1061 行）+ `RegistryCleanupService`（1364 行）。
  *
  * 扫描/清理全部由宿主侧执行（文件系统与注册表是系统边界），前端负责：
  * 类别勾选、结果树展示与明细勾选、进度/日志呈现、取消、打开位置。
@@ -177,7 +175,7 @@ function ensureResult(payload: JunkCleanerItemPayload): CategoryResult | null {
     itemType: d.itemType,
     fileType: d.fileType,
   }))
-  // 明细勾选默认全选（与旧版 `ScanResultDetailItem.IsSelected = true` 一致）
+  // 明细勾选默认全选
   item.checked = item.details.map(() => true)
   return item
 }

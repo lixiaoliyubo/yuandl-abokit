@@ -179,9 +179,9 @@ internal static class AppSettingsFile
     /// 与手写时最省事的简写形态 <c>{ "Ffmpeg": "D:\\tools\\ffmpeg.exe" }</c>。
     /// </summary>
     /// <remarks>
-    /// 🔴 <b>为什么要认两种写法</b>（2026-10-12 踩）：这段配置是**用户手改的 JSON**，
-    /// 而"路径就是一个字符串"的直觉写法必然出现（用户当时就是这么写的）。旧实现只
-    /// <c>ReadString(section, "Path")</c> 一层，简写形态一律读成 <see langword="null"/> ——
+    /// 🔴 <b>为什么要认两种写法</b>：这段配置是**用户手改的 JSON**，
+    /// 而"路径就是一个字符串"的直觉写法必然出现。若只
+    /// <c>ReadString(section, "Path")</c> 一层，简写形态会读成 <see langword="null"/> ——
     /// 症状是**设置页工具路径显示为空、功能页却也不报错**，用户只看到"配置没生效"。
     /// <para>
     /// 简写形态**优先判标准形态**：对象段里真写了 <c>Path</c> 就照它走，避免"段是对象、
@@ -249,7 +249,7 @@ internal static class AppSettingsFile
             }
             catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
             {
-                // 与旧工程一致：配置读取失败静默降级，不阻断应用启动
+                // 配置读取失败静默降级，不阻断应用启动
                 return null;
             }
         }

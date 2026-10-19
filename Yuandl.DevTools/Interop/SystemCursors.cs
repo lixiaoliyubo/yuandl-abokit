@@ -9,7 +9,7 @@ namespace Yuandl.DevTools.Interop;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>做法沿用旧实现（<c>CursorManager</c>）</b>：把
+/// <b>做法</b>：把
 /// <c>HKCU\Control Panel\Cursors</c> 下的 <c>Arrow</c> / <c>IBeam</c> 指向自带的
 /// <c>colorPicker.cur</c>，再广播 <c>SPI_SETCURSORS</c> 让系统立刻重载；
 /// 结束后写回备份值。之所以不做成"只在宿主窗口上换光标"，
@@ -65,7 +65,7 @@ internal static class SystemCursors
                 Write(ArrowValueName, cursorFilePath);
                 Write(IBeamValueName, cursorFilePath);
 
-                // 旧实现每写一个值就广播一次；两次写的最终状态一致，合并成一次即可。
+                // 每写一个值就广播一次；两次写的最终状态一致，合并成一次即可。
                 Broadcast();
 
                 IsApplied = true;

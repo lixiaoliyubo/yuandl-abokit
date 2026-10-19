@@ -4,11 +4,6 @@ namespace Yuandl.DevTools.Services.Cleanup;
 /// <summary>
 /// 清理服务所需的最小文件工具集。
 /// </summary>
-/// <remarks>
-/// 迁移自旧工程 <c>Yuandl.Common/Helper/FileHelper.cs</c> 中被清理服务引用的四个方法，
-/// **逐行搬运**（含"删除失败不抛异常，返回 false"的语义）。
-/// 未整体搬运 FileHelper —— 其余方法与清理无关，避免引入死代码。
-/// </remarks>
 internal static class CleanupFileHelper
 {
     /// <summary>把字节数格式化为人类可读大小（B/KB/MB/GB，最多两位小数）。</summary>

@@ -8,7 +8,7 @@ namespace Yuandl.DevTools.Services.Network;
 /// 一个 TCP 端点（监听器或已建立的连接）。
 /// </summary>
 /// <param name="Port">本地端口。</param>
-/// <param name="Address">本地地址（<c>IPAddress.ToString()</c> 的文本，与旧版一致）。</param>
+/// <param name="Address">本地地址（<c>IPAddress.ToString()</c> 的文本）。</param>
 /// <param name="ProcessId">拥有该端点的进程 ID。</param>
 /// <param name="IsListener">是否为监听状态（否则是已建立的连接）。</param>
 internal readonly record struct TcpEndpoint(int Port, string Address, int ProcessId, bool IsListener);
@@ -18,23 +18,12 @@ internal readonly record struct TcpEndpoint(int Port, string Address, int Proces
 /// </summary>
 /// <remarks>
 /// <para>
-/// 替换旧版的两处实现：
-/// </para>
-/// <list type="number">
-/// <item>端点枚举：旧版用 BCL 的 <c>IPGlobalProperties.GetActiveTcpListeners()</c> +
-///       <c>GetActiveTcpConnections()</c>（这两者**不带进程 ID**）；</item>
-/// <item>端口 → 进程 ID：旧版对**每一个端口**执行一次 <c>netstat -ano</c> 再解析文本
-///       （端口多时是几十次进程创建，且 <c>line.Contains($":{port} ")</c> 的匹配方式
-///       会把连接行的端口也误命中，从而可能返回**错误的 PID**）。</item>
-/// </list>
-/// <para>
-/// 现在一次调用即拿到「地址 / 端口 / 状态 / 拥有者 PID」全表，既去掉 N 次进程创建，
-/// 也让 PID 来自内核而非文本解析。
+/// 一次调用即拿到「地址 / 端口 / 状态 / 拥有者 PID」全表，PID 来自内核而非文本解析
+/// （<c>line.Contains($":{port} ")</c> 之类文本匹配会把连接行的端口误命中，返回错误的 PID）。
 /// </para>
 /// <para>
-/// <b>枚举顺序刻意与旧版对齐</b>：先全部监听器、再全部连接（旧版就是先 listeners 后
-/// connections 拼接），因为页面按 <c>(端口, 协议)</c> 去重时「先到者胜」——
-/// 一个端口若同时有 IPv4/IPv6 监听，最终展示哪个地址取决于这个顺序。
+/// <b>枚举顺序</b>：先全部监听器、再全部连接，因为页面按 <c>(端口, 协议)</c> 去重时
+/// 「先到者胜」—— 一个端口若同时有 IPv4/IPv6 监听，最终展示哪个地址取决于这个顺序。
 /// </para>
 /// </remarks>
 internal static class TcpEndpointTable

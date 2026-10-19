@@ -7,13 +7,11 @@ import type { CodecMode } from '@/utils/codec'
 /**
  * 编解码工作台（通用组件）
  * ----------------------------------------------------------------------------
- * 三个迁移页面（URL / HTML / 字符串转义）在旧工程里是**三份几乎逐行相同**的
- * ViewModel + XAML，差异只有"调用哪个 Helper"。迁移时把这个共性抽成组件，
- * 各页面只提供自己的转换函数。
+ * URL / HTML / 字符串转义三个页面共用本组件，各页面只提供自己的转换函数。
  */
 
 interface Props {
-  /** 转换函数；抛出的错误会被捕获并展示（而不是像旧实现那样把异常消息当结果返回） */
+  /** 转换函数；抛出的错误会被捕获并展示 */
   transform: (input: string, mode: CodecMode) => string
   /** 编码方向按钮文案 */
   encodeLabel?: string
@@ -38,7 +36,7 @@ const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const hasOutput = computed(() => output.value.length > 0)
 
-/** 输入或模式变化即重算 —— 与旧实现"输入即转换"的体验一致 */
+/** 输入或模式变化即重算 */
 watch([input, mode], runTransform)
 
 function runTransform(): void {
@@ -52,7 +50,7 @@ function runTransform(): void {
     output.value = props.transform(input.value, mode.value)
     error.value = ''
   } catch (cause: unknown) {
-    // 旧实现把异常消息**当成结果**返回，用户无从分辨"解码成功但结果恰好是这句话"
+    // 错误不能当结果返回 —— 否则用户无从分辨"解码成功但结果恰好是这句话"
     output.value = ''
     error.value = cause instanceof Error ? cause.message : String(cause)
   }
@@ -113,7 +111,7 @@ async function openFile(): Promise<void> {
   }
 }
 
-/** 把结果回填到输入 —— 旧版没有，但连续操作（如"解码再编码"）时很省事 */
+/** 把结果回填到输入（连续操作如"解码再编码"时很省事） */
 function useOutputAsInput(): void {
   input.value = output.value
 }

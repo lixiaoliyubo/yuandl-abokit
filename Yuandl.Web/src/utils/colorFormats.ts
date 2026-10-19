@@ -1,14 +1,13 @@
 /**
- * 颜色格式引擎 —— 转录自旧工程 `Yuandl.Extensions/Helpers/ColorFormatHelper.cs`
- * 与 `ColorRepresentationHelper.cs`（取色工具 ColorPickerPage 的 14 种格式展示与导出）
+ * 颜色格式引擎（取色工具的 14 种格式展示与导出）
  * ----------------------------------------------------------------------------
- * 基准：`tools/oracle-colorformats`（`Compile Include` 旧文件 + 引用真 DLL 的
+ * 基准：`tools/oracle-colorformats`（引用真 DLL 的
  * `Yuandl.ThemeUI.Helpers.ColorHelper`），873 个颜色 × 14 格式逐字节比对。
  *
- * ## 与旧实现的三处已知差异（**有意**，见 README §6.52）
+ * ## 三处已知差异（**有意**）
  *
  * 1. **`NCOL` / `DECIMAL` / `HEX INT` 三行不再空白。**
- *    旧 `SetupAvailableColorRepresentations` 用 `FormatName.ToUpperInvariant()` 去查
+ *    原 `SetupAvailableColorRepresentations` 用 `FormatName.ToUpperInvariant()` 去查
  *    `GetDefaultFormat`，而该方法的 switch case 是驼峰（"NCol"/"Decimal"/"HEX Int"）
  *    → 落 default 返回空串 → 这三行（含导出值）永远是空的。
  *    本模块按**规范名**查（`FORMAT_KEYS`），标签仍是大写（与旧一致）。
@@ -203,7 +202,7 @@ export function convertToHSV(c: Rgb): [number, number, number] {
   return [getHue(c.r, c.g, c.b), max === 0 ? 0 : (max - min) / max, max]
 }
 
-/** `ConvertToHSBColor` —— HSB 与 HSV 是同一色彩空间，旧实现直接转调 */
+/** `ConvertToHSBColor` —— HSB 与 HSV 是同一色彩空间，直接转调 */
 export function convertToHSB(c: Rgb): [number, number, number] {
   return convertToHSV(c)
 }
@@ -216,7 +215,7 @@ export function convertToHSB(c: Rgb): [number, number, number] {
  * 同理 `v = 0.5` → `127.5` → **127**，这也是 `HueSpectrum(0.5, 0.5)` 首色为 `(127,63,63)`
  * 而不是 `(128,64,64)` 的原因。
  *
- * 越界入参（`h ∉ [0,360]` / `s,v ∉ [0,1]`）时旧实现返回**黑色**，这里照旧 ——
+ * 越界入参（`h ∉ [0,360]` / `s,v ∉ [0,1]`）时返回**黑色** ——
  * 调用方靠这条"非法即黑"来发现自己的计算越界了。
  */
 export function rgbFromHSV(h: number, s: number, v: number): [number, number, number] {
@@ -358,7 +357,7 @@ export function readByteFromInput(text: string, previous: number): number {
 /**
  * `HueSpectrum` —— 渐变滑块用的 7 个色标（第 i 个是 `rgbFromHSV(i * 60, s, v)`）。
  *
- * 旧实现的渐变位置是 `i * 0.16`，所以第 7 个色标（`i = 6`）落在 `0.96` 处，
+ * 渐变位置是 `i * 0.16`，所以第 7 个色标（`i = 6`）落在 `0.96` 处，
  * 剩下的 0.04 由 WPF 用末色延伸 —— 这里返回色标数组，位置由调用方按同样规则摆。
  */
 export function hueSpectrum(saturation: number, value: number): Array<[number, number, number]> {
@@ -432,7 +431,7 @@ export function convertToHWB(c: Rgb): [number, number, number] {
 /**
  * `ConvertToCIEXYZColor` —— sRGB → CIE XYZ（D65）。
  * 🔴 矩阵常量是 Bruce Lindbloom 的高精度值，别换成四处流行的 0.4124/0.3576 近似版，
- * 那会让 `%Xv/%Yv/%Zv` 的第 4 位小数与旧实现不一致。
+ * 那会让 `%Xv/%Yv/%Zv` 的第 4 位小数不一致。
  */
 export function convertToCIEXYZ(c: Rgb): [number, number, number] {
   const r = c.r / 255
@@ -616,7 +615,7 @@ function formatParam(c: Rgb, paramFormat: string, paramType: string): string {
     case 'Sl':
       return formatDouble(roundHalfEven(convertToHSL(c.r, c.g, c.b)[1] * 100))
 
-    // 明度与亮度在 HSB 里是同一个量，旧实现就是这么合并的
+    // 明度与亮度在 HSB 里是同一个量，二者合并
     case 'Va':
     case 'Br':
       return formatDouble(roundHalfEven(convertToHSB(c)[2] * 100))
@@ -656,8 +655,8 @@ function formatParam(c: Rgb, paramFormat: string, paramType: string): string {
 /**
  * `ColorFormatHelper.GetStringRepresentation(color, formatString)` —— `%XX` 占位符替换。
  *
- * 遍历规则照抄旧实现（含 `Length - 2` / `Length - 3` 两个提前退出条件）。
- * 唯一差异见文件头差异 #2：旧实现在替换后串变短时会抛，这里不抛。
+ * 遍历规则含 `Length - 2` / `Length - 3` 两个提前退出条件。
+ * 替换后串变短时不会抛（JS 的 indexOf 越界返回 -1，天然等价于"就地结束"）。
  */
 export function getStringRepresentation(c: Rgb, formatString: string): string {
   let fmt = formatString
@@ -686,7 +685,7 @@ export function getStringRepresentation(c: Rgb, formatString: string): string {
       fmt = fmt.slice(0, pos) + formatParam(c, paramFormat, paramType) + fmt.slice(pos + paramCount + 1)
     }
 
-    // 🔴 旧实现在这里按 `pos + 1` 继续找，串被替换短时会 IndexOf 越界抛 ArgumentOutOfRangeException。
+    // 🔴 替换后串变短时若按 `pos + 1` 继续，C# 的语义会越界；
     //    JS 的 indexOf 越界返回 -1，天然等价于"就地结束"，故此处不需要额外夹取。
     pos = fmt.indexOf('%', pos + 1)
   }
@@ -747,16 +746,14 @@ const DEFAULT_FORMATS: Readonly<Record<string, string>> = {
 /**
  * `ColorFormatHelper.GetDefaultFormat` —— 大小写**无关**查表。
  *
- * 🔴 旧实现是大小写敏感的 `switch`，而调用方传的是大写（`ToUpperInvariant()`），
- * 于是 `NCol` / `Decimal` / `HEX Int` 三个 case 永远命中不到 → 返回空串 → 页面三行全空。
- * 这里改成大小写无关（键先 `toLowerCase`），修掉那三行；未知名仍返回空串（与旧一致）。
+ * 🔴 这里是大小写**无关**查表（键先 `toLowerCase`）；未知名返回空串。
  */
 export function getDefaultFormat(formatName: string): string {
   const key = FORMAT_KEYS.find((k) => k.toLowerCase() === (formatName ?? '').toLowerCase())
   return key ? DEFAULT_FORMATS[key] : ''
 }
 
-/** 每个格式的**展示标签** = 旧实现的 `FormatName.ToUpperInvariant()` */
+/** 每个格式的**展示标签** = 格式名大写 */
 export function formatLabel(key: string): string {
   return key.toUpperCase()
 }
@@ -811,7 +808,7 @@ export function formatHexColorString(hexColor: string): string {
  * - `utils/color.ts` 的 `parseHexColor` 是 WPF `ColorConverter` 语义：8 位 = AARRGGBB、
  *   6 位 = **FFRRGGBB**，两者在 6 位时结论一致，但 3/4 位展开规则不同。
  *
- * 旧实现拿不到颜色时会抛 `ArgumentException`（被正则挡在外面）；这里返回 `null`。
+ * 拿不到颜色时返回 `null`（不抛异常）。
  */
 export function parseColorConverterHex(text: string): Rgb | null {
   const s = (text ?? '').trim()

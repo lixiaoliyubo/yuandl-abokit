@@ -51,8 +51,8 @@ internal sealed class GlobalMouseHookEventArgs : EventArgs
 /// <para>
 /// 🔴 <b>回调在安装钩子的线程上执行，且系统会**等待**它返回</b>。整个系统的鼠标输入
 /// 都被这个回调阻塞，所以它里面**只能做微秒级的事**（读一个结构、取一个像素）。
-/// 布局、绘制、跨进程调用一律丢给 <see cref="System.Windows.Threading.Dispatcher"/> 异步处理
-/// —— 旧实现把「取像素 + 算全色值 + 移动 WPF 浮窗」全塞在回调里，鼠标一快就会明显发涩。
+/// 布局、绘制、跨进程调用一律丢给 <see cref="System.Windows.Threading.Dispatcher"/> 异步处理，
+/// 回调里只保留最小工作。
 /// </para>
 /// <para>
 /// <b>线程</b>：本类在 UI 线程创建并 <see cref="Start"/>，因此事件也在 UI 线程触发
@@ -166,7 +166,7 @@ internal sealed class GlobalMouseHook : IDisposable
             }
         }
 
-        // 旧实现用「是否 Handled」决定吞掉事件；实际从未置位，即永远放行 —— 这里保持放行。
+        // 永远放行，不吞事件
         return NativeMethods.CallNextHookEx(_handle, nCode, wParam, lParam);
     }
 

@@ -8,15 +8,13 @@ namespace Yuandl.Entity.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 逐行搬运自旧工程 <c>E:\开发工具集\Yuandl.Entity\Models\ChatSessionInfo.cs</c>。
-/// 运行时落点与旧版一致：**远程 TiDB** 的 <c>ChatSession_Info</c>（探测时库内 1 行历史数据）。
+/// 运行时落点：**远程 TiDB** 的 <c>ChatSession_Info</c>。
 /// </para>
 /// <para>
-/// 🔴 <b>列宽/可空性按远程 DDL 对齐，不按旧实体声明</b>
+/// 🔴 <b>列宽/可空性按远程 DDL 对齐</b>
 /// （口径见 <c>docs/_ledger/07-remote-baseline.md</c> §3）：
-/// 远程 <c>Name</c> 是 <c>varchar(50) NOT NULL</c>，而旧实体标的是 <c>Length = 250</c>；
-/// 旧工程从不对自身表建表（<c>DBSeed</c> 已停用），所以旧声明与实际列宽**本就不一致**。
-/// 新工程不对生产库做 DDL（<c>AppDatabase.AllowsSchemaInit</c>），此处的 Length
+/// 远程 <c>Name</c> 是 <c>varchar(50) NOT NULL</c>。新工程不对生产库做 DDL
+/// （<c>AppDatabase.AllowsSchemaInit</c>），此处的 Length
 /// 只在本地 SQLite 覆盖模式下才影响建表，按远程值写可避免两套 DDL 分叉。
 /// </para>
 /// <para>
@@ -25,7 +23,7 @@ namespace Yuandl.Entity.Models;
 /// （<c>Column 'xxx' cannot be null</c>）。故这里一律给非 null 默认值 + <c>IsNullable = false</c>。
 /// </para>
 /// <para>
-/// ⚠️ <c>Name</c> 只有 <b>50</b> 个字符：旧版建会话时写的是
+/// ⚠️ <c>Name</c> 只有 <b>50</b> 个字符：默认命名
 /// <c>$"新会话 {DateTime.Now:yyyy-MM-dd HH:mm:ss}"</c>（4 + 19 = 23 字符），刚好放得下；
 /// 若将来改成更长的命名，会撞 1406（Data too long）。
 /// </para>
@@ -45,8 +43,8 @@ public class ChatSessionInfo : DateEntityTkey<int>
     /// AI 服务提供商。
     /// </summary>
     /// <remarks>
-    /// ⚠️ 旧版发送消息时会把 <c>Model</c> 写进这一列（<c>ChatPageViewModel.cs:260</c>，
-    /// 属既有 Bug）。该列在本页只读不显，故新工程**等价保留**该行为 —— 见 README §6.53。
+    /// ⚠️ 发送消息时会把 <c>Model</c> 写进这一列（等价保留既有行为 —— 见 README §6.53）。
+    /// 该列在本页只读不显。
     /// </remarks>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 250, IsNullable = false)]
     public string Provider { get; set; } = string.Empty;

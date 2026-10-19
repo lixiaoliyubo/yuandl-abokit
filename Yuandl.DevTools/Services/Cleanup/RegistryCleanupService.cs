@@ -10,14 +10,11 @@ namespace Yuandl.DevTools.Services.Cleanup;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 迁移自旧工程 <c>Yuandl.Extensions/Services/RegistryCleanupService.cs</c>（1364 行），**逐段搬运**。
 /// 采用"先扫描、后删除"模式：扫描阶段找出指向不存在文件/目录的无效注册表项，
 /// 清理阶段只删除用户在扫描结果中勾选的项。
 /// </para>
 /// <para>
-/// <b>差异（已登记）</b>：去掉 <c>ILogger</c> 依赖（改 <see cref="Debug.WriteLine(string)"/>）；
-/// <c>IsNullOrEmpty()</c> → <c>string.IsNullOrEmpty()</c>（语义相同）。
-/// 十类扫描的判定规则、系统白名单、删除策略（删值 vs 删子键树）均保持原样。
+/// 日志走 <see cref="Debug.WriteLine(string)"/>。
 /// </para>
 /// </remarks>
 public sealed class RegistryCleanupService : ICleanupService

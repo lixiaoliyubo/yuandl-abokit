@@ -11,35 +11,33 @@ import RowActionMenu from '@/components/RowActionMenu.vue'
 /**
  * 端口转发
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Debugging/PortProxyPage`（XAML 182 行 +
- * `PortProxyPageViewModel` 348 行 + `PortForwardingService` 218 行）。
  *
- * 布局与旧版 XAML 一一对应：
+ * 布局：
  *   第 1 行 = 添加 / 刷新
  *   第 2 行 = 规则表格（本地端口/远程主机/远程端口/备注/状态/操作）
  *   第 3 行 = 「连接日志」（清除按钮 + 可编辑的多行文本框，高 150）
  * 「操作」列 = 启停按钮（启动/停止/已禁用）+ 编辑 + 删除；新增与编辑共用同一个对话框。
  *
- * 几条必须记住的旧版事实（详见 README §6.46 差异表）：
+ * 几条必须记住的事实：
  *  1. 规则落宿主侧 SQLite（`mydatabase.db` 的 `PortProxy` 表），本页只持镜像；
- *  2. **离开页面不会停转发**（旧版 `Destroy` 只退订事件），故卸载时只回收规则库句柄；
+ *  2. **离开页面不会停转发**，故卸载时只回收规则库句柄；
  *  3. 日志行由本页拼时间戳：`[HH:mm:ss.fff] [id] {正文}`（正文由宿主经
  *     `portproxy.log` 回推）；
- *  4. 日志框可编辑，但旧版 `AppendLog` 每次都用内部 `StringBuilder` 覆写
- *     `LogContent` —— 用户手改的内容会被下一行日志冲掉，本页保持同样行为；
- *  5. `OnToggle` 对 `IsEnabled=false` 的规则**直接 return**（按钮在 UI 上也是禁用的）。
+ *  4. 日志框可编辑，但每次追加都用内部缓冲覆写
+ *     显示文本 —— 用户手改的内容会被下一行日志冲掉，本页保持同样行为；
+ *  5. 对 `IsEnabled=false` 的规则**直接 return**（按钮在 UI 上也是禁用的）。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 
-/** 对话框模式（旧版「添加」与「编辑」共用同一块 `DialogContent`） */
+/** 对话框模式 */
 type DialogMode = 'add' | 'edit'
 
 const state = reactive({
   rules: [] as PortProxyRuleDto[],
   dialogVisible: false,
   dialogMode: 'add' as DialogMode,
-  /** 对话框里的表单（对应旧版 VM 的 `Model`） */
+  /** 对话框里的表单 */
   form: {
     id: 0,
     localPort: '',
@@ -48,7 +46,7 @@ const state = reactive({
     remark: '',
     isEnabled: true,
   },
-  /** 日志框内容（可编辑；重演旧版「内部缓冲覆写」行为） */
+  /** 日志框内容（可编辑） */
   logContent: '',
   /** 正在启停的规则 ID（防重复点击） */
   togglingId: null as number | null,
@@ -57,8 +55,7 @@ const state = reactive({
 /**
  * 日志的内部缓冲。
  *
- * 旧版是 `StringBuilder _logBuilder` + `LogContent` 两套：每次追加都用缓冲
- * 覆写显示文本，因此用户的手工编辑会被下一行日志冲掉。这里保持同样行为。
+ * 每次追加都用缓冲覆写显示文本，因此用户的手工编辑会被下一行日志冲掉。
  */
 let logBuffer = ''
 
@@ -68,18 +65,18 @@ const logBox = ref<{ textarea?: HTMLTextAreaElement } | null>(null)
 /** 消息订阅的解绑函数（不解绑会导致重进页面时同一条消息被投递多次） */
 let unsubscribeLog: (() => void) | null = null
 
-/** 旧版 `AppendLog`：`[HH:mm:ss.fff] [{id}] {message}` + 换行 */
+/** 追加日志：`[HH:mm:ss.fff] [{id}] {message}` + 换行 */
 function appendLog(id: number, message: string): void {
   logBuffer += `[${timestamp()}] [${id}] ${message}\n`
   state.logContent = logBuffer
   void nextTick(() => {
-    // 旧版 `OnTextChanged` 里 `ScrollToEnd()`
+    // 追加后滚动到底部
     const box = logBox.value?.textarea
     if (box) box.scrollTop = box.scrollHeight
   })
 }
 
-/** `HH:mm:ss.fff`（旧版 `DateTime.Now:HH:mm:ss.fff`） */
+/** `HH:mm:ss.fff` */
 function timestamp(): string {
   const now = new Date()
   const pad = (value: number, width = 2): string => String(value).padStart(width, '0')
@@ -89,7 +86,7 @@ function timestamp(): string {
   )
 }
 
-/** 旧版 `OnReload`：取全部规则（运行态由宿主给出） */
+/** 取全部规则（运行态由宿主给出） */
 async function reload(): Promise<void> {
   if (!nativeBridgeAvailable) return
   try {
@@ -100,7 +97,7 @@ async function reload(): Promise<void> {
   }
 }
 
-/** 旧版 `OnClearLogs` */
+/** 清空日志 */
 function clearLogs(): void {
   logBuffer = ''
   state.logContent = ''
@@ -118,12 +115,12 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   unsubscribeLog?.()
   unsubscribeLog = null
-  // 只回收规则库句柄；**不停转发**（旧版离开页面后转发继续跑）
+  // 只回收规则库句柄；**不停转发**
   if (nativeBridgeAvailable) void hostApi.portProxy.reset()
 })
 
 // ---------------------------------------------------------------------------
-// 状态与按钮文案（旧版 XAML 的 DataTrigger）
+// 状态与按钮文案
 // ---------------------------------------------------------------------------
 
 /** 状态列文案：已禁用 / 运行中 / 已停止 */
@@ -132,7 +129,7 @@ function statusText(row: PortProxyRuleDto): string {
   return row.running ? '运行中' : '已停止'
 }
 
-/** 状态列颜色（旧版 Gray / Green / Red） */
+/** 状态列颜色 */
 function statusClass(row: PortProxyRuleDto): string {
   if (!row.isEnabled) return 'status-disabled'
   return row.running ? 'status-running' : 'status-stopped'
@@ -148,14 +145,14 @@ function toggleText(row: PortProxyRuleDto): string {
 // 增删改
 // ---------------------------------------------------------------------------
 
-/** 旧版 `OnAdd`：先 `Model = new PortProxyItem()` 再弹框 */
+/** 添加：重置表单再弹框 */
 function openAdd(): void {
   state.dialogMode = 'add'
   state.form = { id: 0, localPort: '', remoteHost: '', remotePort: '', remark: '', isEnabled: true }
   state.dialogVisible = true
 }
 
-/** 旧版 `OnEdit` */
+/** 编辑 */
 function openEdit(row: PortProxyRuleDto): void {
   state.dialogMode = 'edit'
   state.form = {
@@ -172,9 +169,9 @@ function openEdit(row: PortProxyRuleDto): void {
 /**
  * 保存对话框。
  *
- * 校验由宿主做（旧版在 VM 里），失败回错误码；话术在此复述。
- * 差异：旧版校验失败时对话框已经关掉了，用户只能重开；本页**保持对话框打开**，
- * 便于就地修改（见 README §6.46 差异表）。
+ * 校验由宿主做，失败回错误码；话术在此复述。
+ * 校验失败时**保持对话框打开**，
+ * 便于就地修改。
  */
 async function submitDialog(): Promise<void> {
   const { form } = state
@@ -207,7 +204,7 @@ async function submitDialog(): Promise<void> {
   }
 }
 
-/** 旧版 `ValidatePortProxyItem` 的四种提示 + 兜底 */
+/** 校验失败的四种提示 + 兜底 */
 function validateMessage(cause: unknown, localPort: string): string {
   if (cause instanceof HostCallError) {
     const text = (cause as HostCallError).message
@@ -229,7 +226,7 @@ function validateMessage(cause: unknown, localPort: string): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
-/** 旧版 `OnRemove` */
+/** 删除规则 */
 async function removeRule(row: PortProxyRuleDto): Promise<void> {
   try {
     await ElMessageBox.confirm('确定要删除吗？', '删除提示', {
@@ -250,7 +247,7 @@ async function removeRule(row: PortProxyRuleDto): Promise<void> {
   }
 }
 
-/** 旧版 `OnToggle`：`IsEnabled=false` 直接返回；否则按当前运行态启停 */
+/** 启停：`IsEnabled=false` 直接返回；否则按当前运行态启停 */
 async function toggle(row: PortProxyRuleDto): Promise<void> {
   if (!row.isEnabled) return
   if (state.togglingId === row.id) return
@@ -263,8 +260,7 @@ async function toggle(row: PortProxyRuleDto): Promise<void> {
       appendLog(row.id, `${row.id}已停止`)
     } else {
       const result = await hostApi.portProxy.start(row.id)
-      // 差异：旧版先写「已启动」再火忘式启动，端口被占时界面仍显示运行中；
-      // 新版按宿主的真实结果定状态（失败原因已由宿主写进日志）。
+      // 按宿主的真实结果定状态（失败原因已由宿主写进日志）。
       row.running = result.started
       appendLog(row.id, `${row.id}${result.started ? '已启动' : '启动失败'}`)
     }
@@ -351,7 +347,7 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
       />
     </el-card>
 
-    <!-- 添加 / 编辑对话框（字段与旧版 DialogContent 同序） -->
+    <!-- 添加 / 编辑对话框 -->
     <el-dialog
       v-model="state.dialogVisible"
       :title="state.dialogMode === 'add' ? '添加端口转发' : '编辑端口转发'"
@@ -421,7 +417,7 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
   margin-left: 6px;
 }
 
-/* 状态列配色（对齐旧版 Gray / Green / Red） */
+/* 状态列配色 */
 .status-text {
   font-weight: 600;
 }

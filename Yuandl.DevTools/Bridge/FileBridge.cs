@@ -100,7 +100,7 @@ public sealed class FileBridge
     /// 读取文件并返回 Base64 文本（供图片等**二进制**内容使用）。
     /// </summary>
     /// <remarks>
-    /// 迁移样例（Base64 页的"图片转 Base64"）驱动新增：<see cref="ReadText"/> 会把二进制
+    /// 新增文本读取接口：<see cref="ReadText"/> 会把二进制
     /// 按 UTF-8 解码而损坏内容，前端要读图片必须先拿到原始字节。
     /// </remarks>
     public Task<string> ReadBase64(string path)
@@ -167,7 +167,7 @@ public sealed class FileBridge
     /// <remarks>
     /// 与 <see cref="WriteText"/> 配对：文本走 UTF-8 编码，二进制（ICO / 图片 / 压缩包）必须走这条，
     /// 否则字节会被编码器改写。桥接参数**只支持字符串**，故二进制一律以 Base64 传递。
-    /// 由 IcoConverterPage 迁移驱动新增（前端拼好 ICO 容器后要落盘）。
+    /// 新增 ICO 落盘接口（前端拼好 ICO 容器后要落盘）。
     /// </remarks>
     public Task<string> WriteBase64(string path, string base64)
     {
@@ -496,7 +496,7 @@ public sealed class FileBridge
     }
 
     // ---------------------------------------------------------------------
-    // 文本批量查找 / 替换（迁移自旧 TextReplacePageViewModel）
+    // 文本批量查找 / 替换
     // ---------------------------------------------------------------------
 
     /// <summary>返回系统可用的编码列表（供"更改编码"下拉）。</summary>
@@ -634,7 +634,7 @@ public sealed class FileBridge
 
     private sealed record TextReplaceOutcome(List<string> Files, int Count, long ElapsedMs);
 
-    /// <summary>转录旧版 <c>ReplaceTextInFiles</c> + <c>OnStartBtn</c> 的搜索部分。</summary>
+    /// <summary>文本批量查找 / 替换的搜索部分（支持 <c>$n</c> 反向引用等规则）。</summary>
     private static TextReplaceOutcome ExecuteCore(
         TextReplaceParams p,
         CancellationToken token,
@@ -669,7 +669,7 @@ public sealed class FileBridge
             catch
             {
                 processed++;
-                continue; // 无权限访问的目录直接跳过（旧版同样 catch 后 continue）
+                continue; // 无权限访问的目录直接跳过
             }
 
             foreach (string file in files)
@@ -683,7 +683,7 @@ public sealed class FileBridge
                 {
                     FileInfo fi = new(file);
 
-                    // 大于 1M 跳过（旧版行为）
+                    // 大于 1M 跳过
                     if (fi.Length / (1024 * 1024) > 1)
                     {
                         continue;
@@ -795,7 +795,7 @@ public sealed class FileBridge
         return new TextReplaceOutcome(resultFiles, resultFiles.Count, stopwatch.ElapsedMilliseconds);
     }
 
-    /// <summary>转录旧版 <c>FileHelper.GetAllFolders</c>（含子目录时递归收集）。</summary>
+    /// <summary>递归收集所有子目录。</summary>
     private static void CollectFolders(string path, List<string> folderList, bool includeSub)
     {
         folderList.Add(path);
@@ -820,7 +820,7 @@ public sealed class FileBridge
         }
     }
 
-    /// <summary>转录旧版 <c>GetRegOption</c>。</summary>
+    /// <summary>读取注册表选项。</summary>
     private static RegexOptions GetRegexOptions(TextReplaceParams p)
     {
         RegexOptions ret = RegexOptions.None;
@@ -832,7 +832,7 @@ public sealed class FileBridge
         return ret;
     }
 
-    /// <summary>转录旧版正则替换（支持 <c>$n</c> 反向引用，逐个匹配替换）。</summary>
+    /// <summary>正则替换（支持 <c>$n</c> 反向引用，逐个匹配替换）。</summary>
     private static string RegexReplaceAll(string text, string pattern, string replacement, RegexOptions options)
     {
         foreach (Match match in Regex.Matches(text, pattern, options))
@@ -849,12 +849,12 @@ public sealed class FileBridge
     }
 
     // ---------------------------------------------------------------------
-    // 证书解析（迁移自旧 CertificatePageViewModel + CertificateHelper）
+    // 证书解析（X509Certificate2 + ASN.1 扩展解析在 C# 侧）
     // ---------------------------------------------------------------------
 
     /// <summary>
     /// 解码证书字符串（Base64 / PEM / PFX），返回证书详情。
-    /// 转录旧版 <c>CertificateHelper.TryDecodeCertificate</c>（X509Certificate2 + ASN.1 扩展解析在 C# 侧）。
+    /// 证书解码（X509Certificate2 + ASN.1 扩展解析在 C# 侧）。
     /// </summary>
     public Task<string> DecodeCertificate(string data, string password)
     {
@@ -896,7 +896,7 @@ public sealed class FileBridge
     private const string BeginCertificateRequest = "BEGIN CERTIFICATE REQUEST";
     private const int ErrorInvalidPasswordHResult = unchecked((int)0x80070056);
 
-    /// <summary>转录旧版 <c>CertificateHelper.GetRawCertificateString</c>。</summary>
+    /// <summary>导出证书的原始文本（Base64 / PEM 形态）。</summary>
     private static string GetRawCertificateString(byte[] data)
     {
         string value = Encoding.UTF8.GetString(data);
@@ -907,7 +907,7 @@ public sealed class FileBridge
         return Convert.ToBase64String(data);
     }
 
-    /// <summary>转录旧版 <c>CertificateHelper.TryDecodeCertificate</c>。</summary>
+    /// <summary>解码证书。</summary>
     private static bool TryDecodeCertificate(string input, string? password, out string? decoded)
     {
         decoded = null;
@@ -958,7 +958,7 @@ public sealed class FileBridge
         return true;
     }
 
-    /// <summary>转录旧版 <c>CertificateHelper.DecodeExtensions</c>（ASN.1 扩展格式化）。</summary>
+    /// <summary>格式化 ASN.1 扩展。</summary>
     private static string DecodeExtensions(X509Certificate2 certificate)
     {
         try

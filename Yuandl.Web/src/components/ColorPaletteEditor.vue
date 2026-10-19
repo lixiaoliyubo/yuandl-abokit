@@ -1,27 +1,21 @@
 <script setup lang="ts">
 /**
- * 取色工具的调色板编辑器 —— 迁移自旧工程 `Controls/ColorPickerControl`（XAML 205 + cs 405 行）。
+ * 取色工具的调色板编辑器
  * ----------------------------------------------------------------------------
- * 旧控件是一条 **50px 宽的竖条**，从上到下：相近色 ×2、当前色（点开细节浮层）、相近色 ×2。
+ * 布局是一条 **50px 宽的竖条**，从上到下：相近色 ×2、当前色（点开细节浮层）、相近色 ×2。
  * 细节浮层里有 H/S/V 三条渐变滑块 + RGB 三个数字框 + HEX 输入框 + "选择"按钮；
  * 关闭浮层（不点"选择"）回滚到打开前的颜色。
  *
- * ## 与 WPF 事件模型的对应
- * 旧控件靠 `_ignoreHexChanges` / `_ignoreRGBChanges` / `_ignoreGradientsChanges`
- * 三个标志挡住「程序赋值 → TextChanged/ValueChanged 再进来」的事件级联；
- * Vue 里程序改 ref 不会触发 `@input`，级联天然不存在 —— 标志只保留
- * `ignoreHex` / `ignoreRGB`（语义与旧一致），`_ignoreGradientsChanges` 是 no-op，不移植。
- * 级联消失后**终态**与旧实现一致（旧实现每次级联的最后一次写入就是终态）。
+ * ## 事件防级联
+ * `ignoreHex` / `ignoreRGB` 两个标志挡住「程序赋值 → TextChanged/ValueChanged 再进来」的
+ * 事件级联（Vue 里程序改 ref 不会触发 `@input`，级联主要来自用户输入回写）。
  *
- * ## 已登记的差异（README §6.52）
- * 1. 旧 `NumberBox` 的 `Value` 只在回车/失焦时提交，"读其它两框的已提交值"在连续输入
- *    时会拿到**过期值**（旧怪癖：R 框输 999 未失焦、再去拖 G，R 会被算回旧值）。
- *    这里按"该框文本的最近一次合法解析"即时提交 —— 正常流终态相同，且无回跳。
- * 2. 旧滑块 `ValueChanged` 里 `RGBFromHSV(_currH, _currS, _currV)` 读的是**赋值前**的
- *    状态 → 展示色滞后滑块一个增量事件（1/289 量级，不可感知）。逐行转录保留。
+ * ## 行为说明
+ * 1. 数字框按"该框文本的最近一次合法解析"即时提交（不要求回车/失焦）——
+ *    连续输入再操作其它框不会拿到过期值，且无回跳。
+ * 2. 展示色滞后滑块一个增量事件（1/289 量级，不可感知），逐行转录保留。
  * 3. Flyout（Placement=Top）→ `el-popover`（placement=right-start）：宿主窗口左缘
  *    放不下向上弹的 340px 浮层，属容器适配。
- * 4. `ColorPickerAutomationPeer`（无障碍控件类型名）为 WPF 专属，不移植。
  */
 
 import { computed, ref, watch } from 'vue'
@@ -40,22 +34,22 @@ import {
   type Rgb,
 } from '@/utils/colorFormats'
 
-/** 旧 XAML 里三条滑块的 `Maximum="289"`（约 17²，疑似为像素对齐；原样保留） */
+/** 三条滑块的最大值（原样保留的 289，约 17²，疑似为像素对齐） */
 const SLIDER_MAX = 289
 
 const props = defineProps<{ color: Rgb }>()
 const emit = defineEmits<{ (e: 'confirm', color: Rgb): void }>()
 
 /* -------------------------------------------------------------------------- */
-/* 旧控件字段                                                                  */
+/* 状态字段                                                                    */
 /* -------------------------------------------------------------------------- */
 
-/** 当前 HSV 状态（旧 `_currH/_currS/_currV`，初值 360/1/1） */
+/** 当前 HSV 状态（初值 360/1/1） */
 const currH = ref(360)
 const currS = ref(1)
 const currV = ref(1)
 
-/** 三条滑块的位置（旧由 `Slider.Value` 承担） */
+/** 三条滑块的位置 */
 const huePos = ref(0)
 const satPos = ref(0)
 const valPos = ref(0)
@@ -129,7 +123,7 @@ function updateHueColorGradient(posX: number): void {
 function updateSaturationColorGradient(posX: number): void {
   satPos.value = posX
   currS.value = posX / SLIDER_MAX
-  // 旧实现此处调 UpdateHueGradient(_currS, _currV)（彩虹）—— computed 依 currS/currV 推导，终态一致
+  // 彩虹渐变由 computed 依 currS/currV 推导
 }
 
 /** `UpdateValueColorGradient(posX)` */
@@ -207,11 +201,11 @@ function onRgbInput(changed: 'r' | 'g' | 'b'): void {
   const r = changed === 'r' ? readByteFromInput(rText.value, rValid.value) : rValid.value
   const g = changed === 'g' ? readByteFromInput(gText.value, gValid.value) : gValid.value
   const b = changed === 'b' ? readByteFromInput(bText.value, bValid.value) : bValid.value
-  // 差异 #1：旧版此处不提交（Value 等回车/失焦），这里即时提交
+  // 数字框即时提交（不要求回车/失焦）
   rValid.value = r
   gValid.value = g
   bValid.value = b
-  // 旧版用 _ignoreRGBChanges 包住（挡住回写覆盖正在输入的文本），照旧
+  // 用 ignoreRGB 包住（挡住回写覆盖正在输入的文本）
   ignoreRGB = true
   setColorFromTextBoxes({ a: 255, r, g, b })
   ignoreRGB = false

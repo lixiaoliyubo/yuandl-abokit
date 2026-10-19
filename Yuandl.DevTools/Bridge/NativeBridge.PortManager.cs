@@ -20,7 +20,7 @@ namespace Yuandl.DevTools.Bridge;
 /// </para>
 /// <para>
 /// <b>提示文案归 Vue</b>：宿主只回事实（列表、<c>stopped</c> / <c>restarted</c> / <c>killed</c>）
-/// 与错误码，旧版 <c>Notification</c> 的那些话术（"已停止进程 {name}"、"工作目录不存在: {path}"…）
+/// 与错误码，"已停止进程 {name}"、"工作目录不存在: {path}"…这类话术
 /// 由页面拼；只有底层抛出的原始错误消息经 <c>BridgeResult.Failure</c> 原样透出。
 /// </para>
 /// </remarks>
@@ -58,7 +58,7 @@ public sealed partial class NativeBridge
     // 进程动作
     // ---------------------------------------------------------------------
 
-    /// <summary>停止指定进程（旧版"停止"菜单项）。</summary>
+    /// <summary>停止指定进程。</summary>
     /// <param name="pid">进程 ID（桥接参数只支持字符串）。</param>
     public Task<string> PortManagerStopProcess(string pid)
     {
@@ -125,12 +125,12 @@ public sealed partial class NativeBridge
     // ---------------------------------------------------------------------
 
     /// <summary>
-    /// 在资源管理器中选中并显示指定文件（旧版"查看位置"菜单项，<c>explorer /select</c>）。
+    /// 在资源管理器中选中并显示指定文件（<c>explorer /select</c>）。
     /// </summary>
     /// <remarks>
     /// 实现体已提升为 <see cref="RevealInExplorerJson"/>：启动项页也要用同一动作，
     /// 保留本方法只是不破坏既有桥接契约（前端 <c>portManager.revealInExplorer</c> 仍在调它）。
-    /// "打开文件夹"（旧版另一处 <c>explorer.exe {dir}</c>）直接复用已有的
+    /// "打开文件夹"直接复用已有的
     /// <see cref="OpenPath"/> —— 语义完全一致，不重复造一个方法。
     /// </remarks>
     /// <param name="path">文件完整路径。</param>

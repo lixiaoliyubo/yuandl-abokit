@@ -4,8 +4,7 @@ namespace Yuandl.Entity.Enums;
 /// 复选项的过滤类型。
 /// </summary>
 /// <remarks>
-/// 逐行搬运自旧工程 <c>E:\开发工具集\Yuandl.Entity\Enums\CheckedTypeEnum.cs</c>。
-/// <b>枚举值顺序不可改</b>：旧库 <c>CheckedItem.FilterType</c> 是 <c>int</c>，落库的是序号。
+/// <b>枚举值顺序不可改</b>：远程库 <c>CheckedItem.FilterType</c> 是 <c>int</c>，落库的是序号。
 /// </remarks>
 public enum CheckedTypeEnum
 {

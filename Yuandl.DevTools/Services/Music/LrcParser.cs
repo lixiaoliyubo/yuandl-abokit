@@ -8,13 +8,11 @@ internal readonly record struct LrcLine(double TimeSeconds, string Text);
 /// </summary>
 /// <remarks>
 /// <para>
-/// 旧工程的歌词功能止步于 <c>MusicPage_Loaded</c> 里一段**硬编码的义勇军进行曲测试数据**
-/// （<c>MusicWord</c> 列表根本没赋给任何属性），<c>LyricButtonCommand</c> 是空方法。
-/// 本类是为"桌面歌词"增强补的最小实现：只解析 <c>[分:秒.厘秒]</c> 时间戳行，
+/// 最小实现：只解析 <c>[分:秒.厘秒]</c> 时间戳行，
 /// 解析不出时间戳的整段文本按"静态歌词"处理（永远显示全文）。
 /// </para>
 /// <para>
-/// 歌词来源与旧版一致：<c>Music_Info.Lyric</c>（nvarchar(2000)，云音乐入库时由歌词接口灌入，
+/// 歌词来源：<c>Music_Info.Lyric</c>（nvarchar(2000)，云音乐入库时由歌词接口灌入，
 /// 本地导入的文件没有歌词就是空 —— 显示"暂无歌词"）。
 /// </para>
 /// </remarks>

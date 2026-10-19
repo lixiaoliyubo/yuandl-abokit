@@ -8,10 +8,9 @@ namespace Yuandl.Entity.Models;
 /// 音乐播放配置表 —— 存储音乐播放器的配置信息和播放状态。
 /// </summary>
 /// <remarks>
-/// 逐行搬运自旧工程 <c>E:\开发工具集\Yuandl.Entity\Models\Music_Config.cs</c>。
-/// 🔴 <see cref="SongPlayList"/> / <see cref="SongPlay"/> 在旧实体上是
+/// 🔴 <see cref="SongPlayList"/> / <see cref="SongPlay"/> 标注
 /// <c>SugarColumn(IsJson = true)</c> —— 远程库两列均为 <c>varchar(4000)</c>，
-/// SqlSugar 序列化成 JSON 字符串落库，照留不改。
+/// SqlSugar 序列化成 JSON 字符串落库，保持不变。
 /// </remarks>
 [SugarTable("Music_Config")]
 public class Music_Config : DateEntityTkey<int>

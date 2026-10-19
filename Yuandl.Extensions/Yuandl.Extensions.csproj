@@ -8,20 +8,18 @@
 
   <ItemGroup>
     <!--
-      MQTT 调试页（§6.44）需要 MQTT broker + 客户端。
-      版本与旧工程 Yuandl.Extensions 保持一致（4.3.7.1207），
-      以便 MQTTHelper.cs 可**逐行搬运**、API 名称不漂移。
+      MQTT 调试页需要 MQTT broker + 客户端。
     -->
     <PackageReference Include="MQTTnet" Version="4.3.7.1207" />
     <!--
       文本转语音页（TextToSpeech → /string/texttospeech）：
-      EdgeTTSService.cs 逐字搬运（仅 ILogger 构造注入保留），AudioPlayer 用 NAudio 播放。
+      EdgeTTSService.cs，AudioPlayer 用 NAudio 播放。
       版本与宿主工程一致（2.2.1，音乐引擎同款）。
     -->
     <PackageReference Include="NAudio" Version="2.2.1" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.1" />
     <!--
-      Win32Api.cs（Windows\Win32Api.cs，旧工程逐字搬运）的结构体（CursorInfo/PointInter/…
+      Win32Api.cs（Windows\Win32Api.cs）的结构体（CursorInfo/PointInter/…
       与 MonitorFromPoint 签名）使用 System.Drawing.Point；宿主工程同款 8.0.10。
     -->
     <PackageReference Include="System.Drawing.Common" Version="8.0.10" />
@@ -30,7 +28,7 @@
   <ItemGroup>
     <!--
       音色清单内嵌资源：EdgeTTSService.GetVoiceInfos 按程序集资源名
-      "Yuandl.Extensions.Speech.voices_list.json" 读取（旧工程同名约定，逐字保留）。
+      "Yuandl.Extensions.Speech.voices_list.json" 读取。
     -->
     <EmbeddedResource Include="Speech\voices_list.json" LogicalName="Yuandl.Extensions.Speech.voices_list.json" />
   </ItemGroup>

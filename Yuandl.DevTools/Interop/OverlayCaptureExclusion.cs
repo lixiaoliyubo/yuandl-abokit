@@ -10,7 +10,7 @@ namespace Yuandl.DevTools.Interop;
 /// <remarks>
 /// <para>
 /// 🔴 <b>不这么做，放大镜就是废的</b>：它正对着光标抓屏，而它自己就画在光标上 ——
-/// 抓出来的图像里含它自己（旧实现正是如此，见 README §6.52 的 F6）。
+/// 抓出来的图像里含它自己（见 README §6.52 的 F6）。
 /// </para>
 /// <para>
 /// <c>WDA_EXCLUDEFROMCAPTURE</c> 的效果是"屏幕上照常显示，但任何屏幕捕获都拍不到"，

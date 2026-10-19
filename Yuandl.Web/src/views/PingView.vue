@@ -8,7 +8,6 @@ import { HostMessageNames, type PingDonePayload, type PingOutputPayload } from '
 /**
  * Ping 网络测试
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Debugging/PingPage`（XAML + VM 95 行 + PingHelper）。
  * ping 是进程调用（系统 ping.exe）→ 走桥接（`native.Ping`），输出经消息通道实时回推。
  */
 

@@ -11,21 +11,18 @@ import { DEFAULT_FILTER_DIRS } from '@/utils/fileSearchFilterDirs'
 /**
  * 文件搜索
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Management/FileSearchPage`（VM 545 行）。
  * 核心是递归搜索文件/目录名 → 走桥接（`native.SearchFilesStart` 异步递归，结果经消息通道回推）。
  *
- * 🔴 持久化（README §6.47 D2 决策）：过滤目录落**远程库** `CheckedItem`
- * （`FilterType = CheckedTypeEnum.FilterDir`，探测时库内 131 行 = 旧 `FilterDir` 默认数组，
- * 按 `Id` 序与数组序完全一致）。经宿主通用表桥接读写，不再用 `localStorage`。
+ * 🔴 持久化：过滤目录落**远程库** `CheckedItem`
+ * （`FilterType = CheckedTypeEnum.FilterDir`）。经宿主通用表桥接读写，不再用 `localStorage`。
  *
- * 对齐旧实现的三点：
- *   ① `InitializeData` 的「库里没有则写入默认值」种子逻辑保留；
- *   ② 每个过滤目录带**启用勾选框**（旧 XAML 有，早期迁移漏了）：搜索时只跳过
- *      `IsChecked` 为真的项（旧 `FilterDirectoryContains` 判断）；
+ * 三点说明：
+ *   ① 「库里没有则写入默认值」的种子逻辑保留；
+ *   ② 每个过滤目录带**启用勾选框**：搜索时只跳过
+ *      `IsChecked` 为真的项；
  *   ③ 简化：目录大小不递归计算。
  *
- * 迁移差异（已登记）：旧版「添加 / 删除 / 勾选」只改内存集合、**从不落库**（只有首次种子写库），
- * 重启即丢；本页改为实时落库。
+ * 「添加 / 删除 / 勾选」实时落库。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')

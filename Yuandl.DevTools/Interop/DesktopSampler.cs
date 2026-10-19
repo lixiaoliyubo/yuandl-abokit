@@ -6,9 +6,9 @@ namespace Yuandl.DevTools.Interop;
 
 /// <summary>屏幕像素（32 位，<c>Argb</c> 排列）。</summary>
 /// <remarks>
-/// 与旧实现的对应：旧版拿到的是 <c>System.Drawing.Color</c>，字段 A/R/G/B。
-/// 屏幕 DC 上的 <c>GetPixel</c> 没有 alpha 概念，A 恒为 255 —— 但**越界取不到时**旧版
-/// （<c>CopyFromScreen</c> 落在屏幕外）会得到 A=0，这里也如实返回 0，便于上层识别"没取到"。
+/// 屏幕 DC 上的 <c>GetPixel</c> 没有 alpha 概念，A 恒为 255；
+/// **越界取不到时**（<c>CopyFromScreen</c> 落在屏幕外）会得到 A=0，
+/// 这里也如实返回 0，便于上层识别"没取到"。
 /// </remarks>
 internal readonly record struct Rgba32(byte A, byte R, byte G, byte B);
 
@@ -17,11 +17,8 @@ internal readonly record struct Rgba32(byte A, byte R, byte G, byte B);
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>与旧实现的等价性</b>：旧版走 GDI+ 封装
-/// （<c>new Bitmap(1,1)</c> + <c>Graphics.CopyFromScreen</c> + <c>GetPixel(0,0)</c>，
-/// 放大镜走 50×50 的同款调用）。这里直接调它底下那层 GDI：
-/// 单点用 <c>GetPixel</c>，区域用 <c>BitBlt</c>。结果像素一一对应，
-/// 但省掉了 <c>System.Drawing.Common</c> 这个包，也更贴合本工程
+/// 单点采样直接调 GDI 的 <c>GetPixel</c>，区域用 <c>BitBlt</c>，
+/// 不引入 <c>System.Drawing.Common</c> 包，贴合本工程
 /// 「BCL + Win32」的依赖红线。
 /// </para>
 /// <para>

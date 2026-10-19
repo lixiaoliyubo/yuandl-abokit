@@ -13,7 +13,7 @@ internal sealed class ChatDeltaPayload
 
 /// <summary><c>chat.done</c> 的负载：一次流式对话的收尾结果。</summary>
 /// <remarks>
-/// 三个标志位各自对应旧版的一个分支，页面按它们决定"正文要不要被覆盖"与"角色要不要改成 system"。
+/// 三个标志位各自对应一种收尾情形，页面按它们决定"正文要不要被覆盖"与"角色要不要改成 system"。
 /// 详细对应关系见 <see cref="HostMessageNames.ChatDone"/> 的注释。
 /// </remarks>
 internal sealed class ChatDonePayload
@@ -25,12 +25,13 @@ internal sealed class ChatDonePayload
     public bool Canceled { get; init; }
 
     /// <summary>
-    /// 是否发生了**异常** —— 旧版据此把消息角色改成 <c>system</c>。
+    /// 是否发生了**异常** —— 页面据此把消息角色改成 <c>system</c>。
     /// </summary>
     /// <remarks>
     /// 🔴 与 <see cref="Canceled"/> **不等价**：用户点「停止」大多是"循环条件退出"（不抛异常）
     /// 这一路径，此时 <c>failed</c> 为 <see langword="false"/>、角色保持 <c>assistant</c>
-    /// —— 与旧版一致。只有流式过程真抛异常（畸形帧、网络中断等）才为 <see langword="true"/>。
+    /// —— 只有流式过程真抛异常（畸形帧、网络中断等）才为 <see langword="true"/>；
+    /// 用户主动停止不算异常。
     /// 详见 <c>NativeBridge.RunChatStreamAsync</c> 的 finally 注释。
     /// </remarks>
     public bool Failed { get; init; }
@@ -39,8 +40,8 @@ internal sealed class ChatDonePayload
     /// 平台返回的错误原文（旧 <c>IChatAIProvider.ErrorMsg</c>）；为空表示这一轮没有协议级错误。
     /// </summary>
     /// <remarks>
-    /// 非空时页面必须用它**整段替换**已流出的正文（旧版原文行为），
-    /// 而不是追加 —— 这是旧版能看见"到底错在哪"的唯一途径。
+    /// 非空时页面必须用它**整段替换**已流出的正文，而不是追加 ——
+    /// 这是用户能看见"到底错在哪"的唯一途径。
     /// </remarks>
     public string ErrorMessage { get; init; } = string.Empty;
 }

@@ -7,17 +7,15 @@ import { parseCron } from '@/utils/cronExpression'
 /**
  * Cron 表达式解析
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Encoding/CronParserToolPage`（XAML 178 + VM 217 行）。
  *
- * 选项与旧版一致：**含秒模式**（默认开）、**输出条数**（5/10/25/50/100，默认 5）、
+ * 选项：**含秒模式**（默认开）、**输出条数**（5/10/25/50/100，默认 5）、
  * **输出日期时间格式**（默认 `yyyy-MM-dd ddd HH:mm:ss`）。默认表达式 `* * * * * *`。
  *
- * **输入即解析**（与旧版一致）——`表达式`/`含秒`/`条数`/`格式` 任一变化都会重算。
- * 表达式清空时**保留上一次结果**（旧版 VM 就是这么 early-return 的）。
+ * **输入即解析** ——`表达式`/`含秒`/`条数`/`格式` 任一变化都会重算。
+ * 表达式清空时**保留上一次结果**。
  *
- * 与旧版的一处 UI 差异：旧版每次失败都弹一个 Toast（边打字边弹，很吵），
- * 这里改为**内联提示条**。文案本身按旧版行为区分了原因（旧版把所有失败都报成
- * "输出日期时间格式无效"，见 `utils/cronExpression.ts` 头注释）。
+ * 失败提示用**内联提示条**（不弹 Toast）。文案区分了原因
+ * （见 `utils/cronExpression.ts` 头注释）。
  */
 
 const INCLUDE_SECONDS_EXAMPLE = '* * * * * *'
@@ -36,11 +34,11 @@ const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const hasExpression = computed(() => cronExpression.value.length > 0)
 const hasDescription = computed(() => description.value.length > 0)
 const hasOutput = computed(() => output.value.length > 0)
-/** 旧版的 `IsOutputFormatInvalid`：格式串无效时给用户一个显式标记 */
+/** 格式串无效时给用户一个显式标记 */
 const isOutputFormatInvalid = computed(() => error.value === '输出日期时间格式无效')
 
 function run(): void {
-  // 与旧版一致：表达式为空时**保留上一次结果**，不做任何清理
+  // 表达式为空时**保留上一次结果**，不做任何清理
   if (!hasExpression.value) {
     return
   }

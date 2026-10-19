@@ -7,10 +7,8 @@ namespace Yuandl.DevTools.Services.FFConverter;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么不再用旧版的 <c>FFmpeg.NET.dll</c> + 硬编码 D 盘路径</b>：旧实现
-/// <c>new Engine(Path.Combine(Directory.GetCurrentDirectory(), "ffmpeg.exe"))</c>
-/// 既绑死了「从哪个目录启动」又绑死了「ffmpeg 必须叫这名字放在根目录」。新实现改为
-/// <b>多候选顺序探测</b>：配置覆盖 → exe 同级 → 工作目录 → PATH。
+/// <b>多候选顺序探测</b>：配置覆盖 → exe 同级 → 工作目录 → PATH，
+/// 不绑死「从哪个目录启动」也不要求「ffmpeg 必须叫固定名字放在根目录」。
 /// </para>
 /// <para>
 /// <b>配置覆盖</b>：<c>appsettings.json</c> 的 <c>Ffmpeg</c> 段（标准形态
@@ -46,7 +44,7 @@ internal static class FFmpegLocator
             return beside;
         }
 
-        // 4) 当前工作目录（兼容旧版"从项目根启动"的用法）
+        // 4) 当前工作目录
         string inCwd = Path.Combine(Directory.GetCurrentDirectory(), "ffmpeg.exe");
         if (IsUsable(inCwd))
         {

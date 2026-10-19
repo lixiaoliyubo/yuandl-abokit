@@ -9,10 +9,8 @@ namespace Yuandl.DevTools.Services.Chat;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么要有这一层</b>：旧版 <c>AIPlatformType</c> 只有 4 个硬编码枚举成员，
-/// 基地址写在 DI 注册里（<c>DefaultBaseUrls</c>）。用户要接 GLM / Kimi / MiniMax / 硅基
-/// 等更多 OpenAI 兼容服务时无处可填。本类把"供应商清单"变成**数据**：
-/// 内置项来自代码常量，自定义项来自 <c>appsettings.json</c> 的
+/// <b>为什么要有这一层</b>：供应商清单需要作为**数据**可扩展
+/// —— 内置项来自代码常量，自定义项来自 <c>appsettings.json</c> 的
 /// <c>AiProviders</c> 段（<c>{ 名称: { BaseUrl, Model } }</c>）。
 /// </para>
 /// <para>

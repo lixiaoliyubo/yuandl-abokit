@@ -7,23 +7,18 @@ namespace Yuandl.Entity.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 旧工程把它放在 <c>Yuandl.Entity/VMModel/HeaderParamsModel.cs</c>，却声明为
-/// <c>namespace Yuandl.Entity.Models</c>，因此**命名空间与目录不一致**；
-/// 本工程按命名空间落到 <c>Models</c> 目录（内容不变）。
-/// </para>
-/// <para>
-/// 🔴 <b>为什么这里是普通 POCO 而不是旧版的 <c>ObservableObject</c></b>：
+/// 🔴 <b>这里是普通 POCO 而非可观察对象</b>：
 /// 它的唯一持久化形态是被 <c>[SugarColumn(IsJson = true)]</c> 序列化成 JSON
 /// 存进 <c>Request_info</c> 的四个列里，**宿主侧不需要变更通知**
-/// （变更通知是 WPF 视图层的需求，本工程视图层在 Vue，改用 Pinia/ref 驱动）。
+/// （变更通知是视图层的需求，本工程视图层在 Vue，改用 Pinia/ref 驱动）。
 /// SqlSugar 的 <c>IsJson</c> 默认走 Newtonsoft.Json，按**声明顺序 + PascalCase**
-/// 输出，故下面属性名与顺序必须与旧版生成器产出严格一致：
+/// 输出，故下面属性名与顺序必须保持严格一致：
 /// <c>{"Key":..,"IsCheck":..,"Value":..,"ValueType":..,"Description":..}</c>。
 /// </para>
 /// <para>
 /// 🔴 <b>默认值不可改</b>：<c>IsCheck = true</c>（新增行默认启用）与
-/// <c>ValueType = Text</c> 是旧版行为的一部分，前端"加一行"直接沿用，
-/// 改了会让新建参数行的默认勾选状态与旧版不一致。
+/// <c>ValueType = Text</c> 是既有行为，前端"加一行"直接沿用，
+/// 改了会让新建参数行的默认勾选状态不一致。
 /// </para>
 /// </remarks>
 public class HeaderParamsModel

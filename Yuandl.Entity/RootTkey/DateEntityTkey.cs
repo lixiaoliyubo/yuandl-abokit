@@ -7,11 +7,10 @@ namespace Yuandl.Entity.RootTkey;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 逐行搬运自旧工程 <c>E:\开发工具集\Yuandl.Entity\RootTkey\DateEntityTkey.cs</c>
-/// （<c>SqlSugar</c> 映射 + 审计字段，无 WPF 依赖）。
+/// <c>SqlSugar</c> 映射 + 审计字段，无 WPF 依赖。
 /// </para>
 /// <para>
-/// <b>刻意保留</b>旧版的全部 <see cref="SugarColumnAttribute"/> 取值，包括
+/// <b>全部 <see cref="SugarColumnAttribute"/> 取值保持稳定</b>，包括
 /// <c>CreateTime</c> 的 <c>IsNullable = false</c>（.NET 侧为 <c>DateTime</c> 值类型，
 /// 字段初始值为 <c>DateTime.Now</c>）与 <c>ModifyTime</c> 的
 /// <c>IsOnlyIgnoreInsert = true</c>。这些取值决定 CodeFirst 建表 DDL，

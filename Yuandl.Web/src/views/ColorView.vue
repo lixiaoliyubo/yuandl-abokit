@@ -11,21 +11,17 @@ import { colorToModel, type DataColor } from '@/utils/color'
 /**
  * 常用颜色（颜色收藏）
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Debugging/ColorPage`（XAML 207 + VM 236 行，WPF UI 血统）。
  * 核心：141 个 WPF 命名颜色 + DataColor.ToModel（颜色命名 / 反差色=补色）。
  *
- * 🔴 持久化（README §6.47 D2 决策）：落**远程库** `Color_Info`，逐条对齐旧
- * `ColorPageViewModel.OnFollowButton` —— 按 `ColorCode` 判存在，存在则删、不存在则插；
- * `ReloadFollow` 是 `Queryable<Color_Info>().ToList()`（无 ORDER BY），前端按 `id` 升序
- * 呈现以复刻「插入序」。
- * 差异（已登记）：旧版 WPF 的 `Color.ToString()` 产出 `#AARRGGBB`，本页 `colorValue`
- * 是 `#RRGGBB`；远程 `Color_Info` 探测时 0 行，无历史数据需兼容（`colorToModel` 两种都吃）。
- * 导出用浏览器下载替代 SaveFileDialog。
+ * 🔴 持久化：落**远程库** `Color_Info` —— 按 `ColorCode` 判存在，存在则删、不存在则插；
+ * 读取无 ORDER BY，前端按 `id` 升序呈现（即「插入序」）。
+ * 库里的值可能是 `#AARRGGBB` 格式，本页 `colorValue` 是 `#RRGGBB`（`colorToModel` 两种都吃）。
+ * 导出用浏览器下载。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 
-// 141 个命名颜色 → DataColor（运行时由 colorToModel 计算，与旧实现逐字节一致）
+// 141 个命名颜色 → DataColor（运行时由 colorToModel 计算）
 const allColors: DataColor[] = NAMED_COLORS.map((c) => colorToModel(c.hex, c.name, false)!).filter(Boolean)
 
 // 收藏（远程库行；`colorCode` 即 hex）
@@ -48,8 +44,8 @@ const hexInput = ref(allColors[0].colorValue)
  *
  * 用 `colorToModel(库里的 colorCode)` 现算（而不是去 141 个命名色里 find）：
  * 用户可以在下方输入框里存入**任意 hex**（如 `#010203`），那种颜色不在 `NAMED_COLORS` 里，
- * 若按命名色匹配会被静默过滤掉 —— 面板里看不到、却已经在库里（旧实现是把每行都
- * `DataColor.ToModel` 后直接显示，故此处与旧实现对齐）。
+ * 若按命名色匹配会被静默过滤掉 —— 面板里看不到、却已经在库里。
+ * 故对每行都做 `DataColor.ToModel` 后直接显示。
  */
 const favoriteModels = computed(() =>
   favoriteRows.value
@@ -73,7 +69,7 @@ async function loadFavorites(): Promise<void> {
   }
 }
 
-/** 收藏/取消收藏（对齐旧版 OnFollowButton：已存在则删、否则插入） */
+/** 收藏/取消收藏（已存在则删、否则插入） */
 async function toggleFollow(hex: string): Promise<void> {
   if (!nativeBridgeAvailable) {
     ElMessage.warning('宿主桥接不可用')
@@ -100,7 +96,7 @@ function selectColor(model: DataColor): void {
   hexInput.value = model.colorValue
 }
 
-/** 输入 hex（对齐旧版 OnSelectColor 的字符串分支：正则校验 #RGB/#RRGGBB） */
+/** 输入 hex（正则校验 #RGB/#RRGGBB） */
 function applyHexInput(): void {
   const text = hexInput.value.trim()
   const model = colorToModel(text, '', false)
@@ -140,7 +136,7 @@ function download(content: string, filename: string, mime: string): void {
   URL.revokeObjectURL(url)
 }
 
-/** 导出收藏（对齐旧版 OnExportColor：txt/json 两种，键序保持一致） */
+/** 导出收藏（txt/json 两种，键序保持一致） */
 function exportFavorites(format: 'txt' | 'json'): void {
   const rows = favoriteModels.value.map((c) => ({
     颜色: c.colorValue,
@@ -164,8 +160,8 @@ function exportFavorites(format: 'txt' | 'json'): void {
 }
 
 /**
- * 搜索过滤（对齐旧版 AutoSuggestBox_TextChanged：ColorName / ColorValue(hex) / ColorRgb 匹配，
- * 大小写敏感；不含 WPF 名 name —— 旧版 ColorName 是分桶英文名，不是 WPF 名）
+ * 搜索过滤：ColorName / ColorValue(hex) / ColorRgb 匹配，大小写敏感；
+ * 不含 WPF 名 name（ColorName 是分桶英文名，不是 WPF 名）
  */
 const filtered = computed(() => {
   const q = searchText.value.trim()

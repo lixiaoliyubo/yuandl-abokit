@@ -12,27 +12,24 @@ namespace Yuandl.DevTools.Services.ScreenCut;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 旧工程里这段逻辑在 <c>ScreenCutPageViewModel.OnScreenCutButton</c>（最小化主窗、
-/// 等 200ms、调 <c>ScreenCutExtension.CutOverlayOnEveryScreen</c>）与
-/// <c>ScreenCutExtension</c>（建窗口、<c>ActivateWindow</c> 抢前台、
-/// <c>CloseAllCutOverlays</c> 收尾）。本类改成**应用级会话**，与页面生命周期解耦
+/// <b>形态</b>：**应用级会话**，与页面生命周期解耦
 /// （同 GIF 录制 §6.55 的做法：页面只是"发起者 + 结果接收者"）。
+/// 流程：最小化主窗 → 等 200ms → 全屏覆盖层 → 抢前台 → 收尾关窗。
 /// </summary>
 /// <para>
 /// <b>线程</b>：所有成员都必须在 UI 线程上调用（窗口与抓屏都要求如此）；
 /// 桥接层负责从 WebView2 的调用线程切过来。
 /// </para>
 /// <para>
-/// 🔴 <b>快照在 Show 之前抓</b>：旧版在 <c>Window_Loaded</c>（窗口已上屏）里抓，
-/// 靠"分层窗口尚未合成"的时序侥幸拿到干净画面 —— 窗口自身、以及首帧延迟都可能
-/// 混进快照。这里先抓后显，时序上不可能拍到覆盖层自己。
+/// 🔴 <b>快照在 Show 之前抓</b>：先抓后显，时序上不可能拍到覆盖层自己
+/// （若在窗口已上屏后才抓，窗口自身、以及首帧延迟都可能混进快照）。
 /// </para>
 /// </remarks>
 internal sealed class ScreenCutSession
 {
     private readonly Dispatcher _dispatcher;
 
-    /// <summary>把宿主主窗口最小化 / 还原（旧版截图前也先最小化主窗）。</summary>
+    /// <summary>把宿主主窗口最小化 / 还原（截图前先最小化主窗）。</summary>
     private Action<bool>? _setHostWindowMinimized;
 
     private ScreenCutOverlayWindow? _overlay;
@@ -138,7 +135,7 @@ internal sealed class ScreenCutSession
         return new Rect(left, top, right - left, bottom - top);
     }
 
-    /// <summary>逐行搬运旧 <c>ScreenCutExtension.ActivateWindow</c>（AttachThreadInput 抢前台）。</summary>
+    /// <summary>把指定窗口抢到前台（AttachThreadInput 方案）。</summary>
     private static void BringToFront(Window window)
     {
         IntPtr handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
@@ -166,7 +163,7 @@ internal sealed class ScreenCutSession
     // 覆盖层回调
     // ------------------------------------------------------------------
 
-    /// <summary>完成：复制剪贴板 → 回推成品 → 收尾（逐字转录旧 OnScreenCutButton 回调）。</summary>
+    /// <summary>完成：复制剪贴板 → 回推成品 → 收尾。</summary>
     private void OnOverlayCompleted(System.Drawing.Bitmap bitmap)
     {
         if (_finished)
@@ -199,7 +196,7 @@ internal sealed class ScreenCutSession
         }
         catch (Exception)
         {
-            // 旧实现同样吞掉剪贴板异常，只改提示文案
+            // 剪贴板异常吞掉，只改提示文案
             copied = false;
             notice = "截图成功";
         }
@@ -207,7 +204,7 @@ internal sealed class ScreenCutSession
         Finish(new ScreenCutResult(false, null, base64, width, height, copied, notice));
     }
 
-    /// <summary>保存到文件：旧 ButtonSave 存完即收尾（不回填图片、不复制剪贴板）。</summary>
+    /// <summary>保存到文件：存完即收尾（不回填图片、不复制剪贴板）。</summary>
     private void OnOverlaySaved(string path) =>
         Finish(new ScreenCutResult(false, path, null, 0, 0, false, $"截图已保存：{path}"));
 

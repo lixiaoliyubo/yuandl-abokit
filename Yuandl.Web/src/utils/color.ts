@@ -1,5 +1,5 @@
 /**
- * 颜色命名与转换 —— 转录自旧工程（WPF UI 血统）
+ * 颜色命名与转换
  * ----------------------------------------------------------------------------
  *   ColorNameHelper.GetColorNameIdentifier      —— HSL 分桶 → TEXT_COLOR_XXX 标识符
  *   ColorRepresentationHelper.GetColorNameFromColorIdentifier —— TEXT_COLOR_XXX → 中文名
@@ -36,7 +36,7 @@ export interface DataColor {
  * `System.Drawing.Color.GetHue()` —— 全程 float32 舍入的单精度语义。
  *
  * 🔴 导出给 `utils/colorFormats.ts` 复用：取色工具的 6 个色彩空间换算全部经由此函数，
- * 边界处差一个 float32 舍入就会让分桶/百分比与旧实现不一致。不要在这里"顺手简化"。
+ * 边界处差一个 float32 舍入就会让分桶/百分比不一致。不要在这里"顺手简化"。
  */
 export function getHue(r: number, g: number, b: number): number {
   if (r === g && g === b) return 0

@@ -497,7 +497,7 @@ export const hostApi = {
      *
      * @param recordKeyboard 是否录键盘。
      * @param recordMouse 是否录鼠标。
-     * @param hideWindow 是否把宿主窗口最小化（旧版"隐藏当前窗口"复选框）。
+     * @param hideWindow 是否把宿主窗口最小化（「隐藏当前窗口」复选框）。
      */
     async startMouseKeyRecord(
       recordKeyboard: boolean,
@@ -820,7 +820,7 @@ export const hostApi = {
    * 前端只持有开关状态与日志副本；日志经 `socket.log` 实时回推，
    * 服务端客户端列表经 `socket.server.clients` 回推、客户端状态经 `socket.client.state` 回推。
    *
-   * `compatEchoTerminator` / `compatQuotedSend` 两个开关用于**复现旧版缺陷**做对照，
+   * `compatEchoTerminator` / `compatQuotedSend` 两个开关用于复现历史兼容行为做对照，
    * 默认关闭（即默认走修正后的行为）。
    */
   socket: {
@@ -882,7 +882,7 @@ export const hostApi = {
       return invokeDomain<SocketClientStateResult>('native', 'SocketClientState')
     },
 
-    /** 客户端发送文本（`compatQuotedSend` 复现旧版加 JSON 引号怪癖） */
+    /** 客户端发送文本（`compatQuotedSend` 复现加 JSON 引号的兼容行为） */
     async sendClient(message: string, compatQuotedSend = false): Promise<{ sent: boolean }> {
       return invokeDomain<{ sent: boolean }>('native', 'SocketClientSend', [
         message,
@@ -905,7 +905,7 @@ export const hostApi = {
    * MQTT 调试（MQTT 测试页）。
    *
    * broker 与客户端都在宿主进程内（复用已搬运的 `MQTTHelper`）。
-   * 结果一律经 `mqtt.log` 回推 —— 旧实现的日志回调是唯一出口，
+   * 结果一律经 `mqtt.log` 回推 —— 日志回调是唯一出口，
    * 故 subscribe / unsubscribe / reconnect 等方法**只保证"已发出"**，成败看日志。
    */
   mqtt: {
@@ -997,7 +997,7 @@ export const hostApi = {
   /**
    * 串口调试。
    *
-   * 失败时宿主已把提示拼成 `{标题}：{正文}`（复刻旧版 `Notification.Error` 两段式文案），
+   * 失败时宿主已把提示拼成 `{标题}：{正文}` 两段式文案，
    * 页面直接展示 `HostCallError.message` 即可，**不要再加前缀**。
    */
   serial: {
@@ -1090,11 +1090,11 @@ export const hostApi = {
   /**
    * 数据库同步。
    *
-   * 任务清单落宿主侧 SQLite（旧版也是落库，非 localStorage），
+   * 任务清单落宿主侧 SQLite（非 localStorage），
    * 因此增删改查都要经宿主；页面自身只持有返回的配置副本。
    *
    * 提示文案由页面拼（宿主只回事实 / 错误码），例如连接测试的
-   * `{ ok, timedOut, timeoutSeconds }` 对应旧版三条不同话术。
+   * `{ ok, timedOut, timeoutSeconds }` 对应三条不同话术。
    */
   dbSync: {
     /** 取全部同步任务（按创建时间升序；连接配置已由宿主解密） */
@@ -1102,7 +1102,7 @@ export const hostApi = {
       return invokeDomain<DbSyncTaskListResult>('native', 'DbSyncListTasks')
     },
 
-    /** 新建默认任务并落库（默认值复刻旧版"添加任务"） */
+    /** 新建默认任务并落库 */
     async addTask(): Promise<DbSyncAddTaskResult> {
       return invokeDomain<DbSyncAddTaskResult>('native', 'DbSyncAddTask')
     },
@@ -1180,7 +1180,7 @@ export const hostApi = {
    *
    * 本页无会话状态（只做即时查询与一次性动作），故没有 `reset`。
    * 宿主只回事实（列表、`stopped`/`restarted`/`killed`）与错误码，
-   * 旧版 `Notification` 的话术由页面拼。
+   * 话术由页面拼。
    */
   portManager: {
     /** 枚举全部活动端口（含占用进程画像；`memoryUsageFormatted` 由页面自行格式化） */
@@ -1220,9 +1220,9 @@ export const hostApi = {
   /**
    * 端口转发。
    *
-   * 规则落宿主侧 SQLite（与旧版同一个 `mydatabase.db`），转发器活在宿主进程里；
+   * 规则落宿主侧 SQLite（`mydatabase.db`），转发器活在宿主进程里；
    * 页面只持有规则快照与 `portproxy.log` 的日志镜像。
-   * **离开页面不会停转发**（旧版亦然），故 `reset` 只回收规则库句柄。
+   * **离开页面不会停转发**，故 `reset` 只回收规则库句柄。
    */
   portProxy: {
     /** 取全部规则（含宿主侧真实运行态 `running`） */
@@ -1355,7 +1355,7 @@ export const hostApi = {
   /**
    * 批量 DES 加解密（远程桌面连接的 `Host` / `UserName` / `PassWord` 三列在库里是密文）。
    *
-   * 为什么不让前端自己算：密钥与算法都在宿主侧（`EncodeHelper`，旧工程逐行搬运），
+   * 为什么不让前端自己算：密钥与算法都在宿主侧（`EncodeHelper`），
    * 前端自实现会有「两套 DES」的漂移风险，且密钥不该进前端。
    * 为什么是批量：逐字段调用会让 N 条连接产生 3N 次跨进程往返。
    */
@@ -1448,7 +1448,7 @@ export const hostApi = {
    * AI 助手（ChatPage）—— 模型列表与流式对话。
    *
    * 🔴 **整条 AI 请求链路在宿主**，两个硬理由：
-   * - **密钥**：API Key 放在 exe 同目录的 `appsettings.json`（旧工程就这么存），
+   * - **密钥**：API Key 放在 exe 同目录的 `appsettings.json`，
    *   交给 Vue 等于把密钥发进渲染进程（脚本可读、DevTools 可见）；
    * - **同源策略**：页面源是 `https://app.yuandl/`，前端 `fetch` 第三方 AI 接口会被 CORS 拦死。
    *
@@ -1459,7 +1459,7 @@ export const hostApi = {
    * 由页面用 `hostApi.data.*` 读写（与书签 / 剪贴板历史同一条路）。
    */
   chat: {
-    /** 取某平台的可用模型列表；失败回 `ChatModelsFailed`（`message` 即旧版 `ErrorMsg` 原文） */
+    /** 取某平台的可用模型列表；失败回 `ChatModelsFailed`（`message` 即宿主回传的 `ErrorMsg` 原文） */
     async listModels(platform: string): Promise<ChatListModelsResult> {
       return invokeDomain<ChatListModelsResult>('native', 'ChatListModels', [platform])
     },
@@ -1492,9 +1492,8 @@ export const hostApi = {
    * 固化成基准，端到端能做 SHA256 逐字节比对；换前端 wasm 版就同时失去这两点。
    *
    * ⚠️ **持久化不走这里**：历史落远程库 `BarCode_Info`，由页面用 `hostApi.data.*` 读写。
-   * 但**图片不进库** —— 旧版把 PNG 的 Base64 写进 `ImgSource`（`varchar(255)`），
-   * 在 `STRICT_TRANS_TABLES` 下必然抛 1406 又被全局异常处理器静默吞掉，
-   * 即旧版的保存/识别入库**从未成功过**。现在图落 `%LOCALAPPDATA%\Yuandl.DevTools\BarCode\`，
+   * 但**图片不进库** —— `ImgSource` 是 `varchar(255)`，塞 Base64 会撞 1406；
+   * 现在图落 `%LOCALAPPDATA%\Yuandl.DevTools\BarCode\`，
    * 库里只存相对路径（见 `storeImage` / `readImage`）。
    */
   barcode: {
@@ -1508,7 +1507,7 @@ export const hostApi = {
      *
      * 返回**实际**像素尺寸：ZXing 某些格式（如 `PLESSEY`）会无视请求宽度自行加宽。
      * 失败时抛 `HostCallError`，`code` 取 `EmptyContent` / `UnknownFormat` / `InvalidColor`
-     * / `BarcodeError`（`message` 即旧版 `生成QRCode时出现异常，异常：…` 里的那段原因）。
+     * / `BarcodeError`（`message` 为宿主回传的具体原因）。
      */
     async generate(input: BarcodeGenerateInput): Promise<BarcodeImageResultDto> {
       return invokeDomain<BarcodeImageResultDto>('native', 'BarcodeGenerate', [
@@ -1520,8 +1519,6 @@ export const hostApi = {
      * 识别图片中的二维码 / 条形码。
      *
      * 🔴 识别不出**不是**异常：返回 `found: false` 且照样带源图的 Base64（页面继续刷新预览）。
-     * 旧实现此处访问 `result.BarcodeFormat` 会抛 NRE 并被全局处理器吞掉，
-     * 页面上表现为"图出来了、结果栏空着、什么提示都没有"。
      */
     async decode(input: BarcodeDecodeInput): Promise<BarcodeDecodeResultDto> {
       return invokeDomain<BarcodeDecodeResultDto>('native', 'BarcodeDecode', [
@@ -1554,8 +1551,8 @@ export const hostApi = {
     /**
      * 把 Base64 图另存到用户选定的路径。
      *
-     * 🔴 保留旧版编码器怪癖：只有 `.png` 落成 PNG，**其余扩展名（含对话框默认的 `.bmp`）
-     * 全落成 JPEG**。逐字复刻而非修正（详见 C# `BarcodeImageCodec.SaveImageToFile`）。
+     * 🔴 编码器行为：只有 `.png` 落成 PNG，**其余扩展名（含对话框默认的 `.bmp`）
+     * 全落成 JPEG**（详见 C# `BarcodeImageCodec.SaveImageToFile`）。
      */
     async saveToFile(imageBase64: string, filePath: string): Promise<{ path: string }> {
       return invokeDomain<{ path: string }>('native', 'BarcodeSaveToFile', [imageBase64, filePath])
@@ -1567,8 +1564,8 @@ export const hostApi = {
    *
    * 采集走 OpenCV 原生 `VideoCapture`，帧经 `barcode.camera.frame` 回推（约 5 fps）。
    *
-   * ⚠️ 旧版摄像头**只预览、不识别**（循环体里没有任何 `ParseBarCode`），本实现保持同范围。
-   * ⚠️ 设备名是 OpenCV 的**后端名**（`MSMF` / `DSHOW`）而非设备友好名 —— 旧版如此，照搬；
+   * ⚠️ 摄像头**只预览、不识别**。
+   * ⚠️ 设备名是 OpenCV 的**后端名**（`MSMF` / `DSHOW`）而非设备友好名；
    * 页面用**下标**做实际选择。
    */
   camera: {
@@ -1581,8 +1578,8 @@ export const hostApi = {
      * 打开指定下标的摄像头并开始推帧。
      *
      * 失败时抛 `HostCallError`：`code = NoDeviceSelected` 表示没选设备
-     * （`message` 即旧版那句带笔误的「请选选择一个摄像头设备」），
-     * `code = CameraUnavailable` 表示打不开（`message` 为旧版原文「摄像头故障」）。
+     * （`message` 为「请选选择一个摄像头设备」），
+     * `code = CameraUnavailable` 表示打不开（`message` 为「摄像头故障」）。
      */
     async start(deviceIndex: number): Promise<{ started: boolean }> {
       return invokeDomain<{ started: boolean }>('native', 'CameraStart', [String(deviceIndex)])
@@ -1618,7 +1615,7 @@ export const hostApi = {
     async begin(options: {
       includeCursor: boolean
       fps: number
-      /** 输出目录；空串取桌面（旧版强制桌面，见 README §6.55 的有意增强） */
+      /** 输出目录；空串取桌面 */
       outputDirectory?: string
     }): Promise<GifBeginResult> {
       return invokeDomain<GifBeginResult>('native', 'GifBegin', [JSON.stringify(options)])
@@ -1667,8 +1664,7 @@ export const hostApi = {
     /**
      * 页面初始化：设备清单 + 25 项默认值 + 当前会话状态（一次往返给齐）。
      *
-     * 与旧版的关键差异：旧 `RecorderPageViewModel` 在构造器里同步枚举声卡/摄像头，
-     * 无声卡的机器会让页面打不开；这里枚举在宿主侧做了兜底，取不到就回空列表。
+     * 设备枚举在宿主侧做了兜底，取不到（如无声卡）就回空列表。
      */
     async devices(): Promise<RecorderDevicesPayload> {
       return invokeDomain<RecorderDevicesPayload>('native', 'RecorderState')
@@ -2100,7 +2096,7 @@ export const hostApi = {
     },
 
     /**
-     * 卸载应用。apkFileNameForLog：旧版卸载日志打的是"选择的 APK 文件名"（怪癖忠实保留），
+     * 卸载应用。apkFileNameForLog：卸载日志打的"选择的 APK 文件名"，
      * 传所选 APK 路径的文件名即可（没有就传空串）。
      */
     async uninstallApk(deviceId: string, packageName: string, apkFileNameForLog = ''): Promise<void> {
@@ -2174,16 +2170,16 @@ export const hostApi = {
      *
      * @param route 当前前端路由 path（如 `/utility/adb`）。
      *
-     * 返回 `known:false` 时前端应**隐藏**星标 —— 该路由没有对应旧页面
-     * （首页 / 未迁移页 / 未知路由）。收藏键是 `NavigationCard.Name`（旧页面类名），
-     * 只有宿主能把路由翻回去，所以这个判定不能在前端做（§6.64）。
+     * 返回 `known:false` 时前端应**隐藏**星标 —— 该路由没有对应页面落点
+     * （首页 / 未迁移页 / 未知路由）。收藏键是 `NavigationCard.Name`（页面类名），
+     * 只有宿主能把路由翻回去，所以这个判定不能在前端做。
      */
     async pageState(route: string): Promise<HomePageStateResult> {
       return invokeDomain<HomePageStateResult>('native', 'HomePageState', [route])
     },
 
     /**
-     * 切换当前页的收藏（等同旧版页头「加入收藏」按钮）。
+     * 切换当前页的收藏（页头「加入收藏」按钮）。
      *
      * 已收藏 → 删行；未收藏 → 插入卡片行（`Status=true / IsFollow=true / Shortcut={}`，
      * 标题描述图标取自旧 `[GalleryPage]` 元数据）。

@@ -8,7 +8,6 @@ namespace Yuandl.Entity.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 逐字段搬运旧工程 <c>E:\开发工具集\Yuandl.Entity\Models\Mock_Acttion.cs</c>，
 /// 与远程库基线 DDL 一致（见 <c>docs/_ledger/07-remote-baseline.md</c>）。
 /// </para>
 /// <para>
@@ -17,7 +16,7 @@ namespace Yuandl.Entity.Models;
 /// <see cref="Count"/> 都**必须**显式赋值，漏一个就是插入失败。
 /// </para>
 /// <para>
-/// ⚠️ 表名 <c>Mock_Acttion</c> 是旧版的拼写错误（Acttion），**刻意照留** ——
+/// ⚠️ 表名 <c>Mock_Acttion</c> 是历史拼写错误（Acttion），**刻意照留** ——
 /// 远程库已有该表，改名会破坏既有数据兼容。
 /// </para>
 /// </remarks>

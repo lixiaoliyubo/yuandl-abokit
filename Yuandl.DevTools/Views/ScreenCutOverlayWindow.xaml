@@ -16,7 +16,7 @@
     WindowStyle="None">
 
     <!--
-        截图标注覆盖层（迁移自旧工程 Views/ScreenCutWindow + Controls/CutToolStrip）。
+        截图标注覆盖层。
 
         视觉层级（Canvas 子元素按声明顺序绘制）：
           ① BackgroundImage —— 弹层出现**之前**抓好的整屏冻结快照（Stretch=Fill，
@@ -24,22 +24,22 @@
           ② Mask           —— 半透明黑遮罩，中间按"整屏 ⊆ 选区"挖空（CombinedGeometry Exclude）
           ③ SelectionBorder —— 选区红框（🔴 填 #01000000 垫底：分层窗口的全透明像素
              在 OS 层鼠标穿透，不垫这一层"在选区内按住拖动"永远收不到点击）
-          ④ AnnotCanvas     —— 标注层（矩形/椭圆/箭头/直线/文本，画在红框之上，同旧实现）
-          ⑤ Handles         —— 8 个缩放手柄（替代旧 ScreenCutAdorner 的 8 个 Thumb）
+          ④ AnnotCanvas     —— 标注层（矩形/椭圆/箭头/直线/文本，画在红框之上）
+          ⑤ Handles         —— 8 个缩放手柄
           ⑥ SizeTip        —— 尺寸提示 "{w} × {h}"
           ⑦ ToolBar        —— 内嵌标注工具条（含取色 Popup，代码构建）
           ⑧ Hint           —— 首屏操作提示
 
-        与旧实现的两处关键等价改写（README §6.61）：
-          · 冻结快照在会话层（ScreenCutSession）于 Show 之前抓取 —— 旧版在 Window_Loaded
-            里抓，此时窗口已上屏，靠"分层窗口尚未合成"的时序侥幸拿到干净画面；
-          · 选区缩放用与 GifCaptureWindow 相同的手柄方案 —— 旧版 ScreenCutAdorner 的
-            Thumb 也是 8 个方位、同样的最小边长门槛（20），交互语义一致。
+        两处关键实现要点：
+          · 冻结快照在会话层（ScreenCutSession）于 Show 之前抓取 —— 若等窗口上屏再抓，
+            只能靠"分层窗口尚未合成"的时序侥幸拿到干净画面；
+          · 选区缩放用与 GifCaptureWindow 相同的手柄方案 —— 8 个方位、
+            同样的最小边长门槛（20），交互语义一致。
     -->
 
     <Window.Resources>
         <!--
-            箭头模板：逐行搬运旧 ScreenCutWindow.Resources 的 PART_DrawArrow
+            箭头模板（PART_DrawArrow）：
             （杆 + 三角头两段 Path，按 Control.Background 着色，宽度由代码按起点→终点距离设定）。
         -->
         <ControlTemplate x:Key="ArrowTemplate" TargetType="{x:Type Control}">
@@ -136,7 +136,7 @@
             </StackPanel>
         </Border>
 
-        <!-- 取色 Popup（旧 CutToolStrip.colorPopup：字号 + 当前色 + 14 色板 + 3 档粗细） -->
+        <!-- 取色 Popup（字号 + 当前色 + 14 色板 + 3 档粗细） -->
         <Popup
             x:Name="ColorPopup"
             AllowsTransparency="True"

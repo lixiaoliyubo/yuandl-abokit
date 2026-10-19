@@ -8,9 +8,9 @@
 
   <ItemGroup>
     <!--
-      数据库同步（§6.45）：连接配置 JSON 序列化须与旧版落库字面量一致
+      数据库同步：连接配置 JSON 序列化须与落库字面量一致
       （ToJson 走 IsoDateTimeConverter，时间格式 yyyy-MM-dd HH:mm:ss），
-      故沿用 Newtonsoft.Json 而非 System.Text.Json。版本与旧工程相同（13.0.3）。
+      故沿用 Newtonsoft.Json 而非 System.Text.Json。
     -->
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>

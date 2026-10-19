@@ -8,9 +8,9 @@ namespace Yuandl.DevTools.Services.Chat;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 🔴 <b>密钥绝不进前端</b>：旧工程把三把 Key 明文放在 exe 同目录的 <c>appsettings.json</c>
-/// （<c>AiApiKeys:GiteeAI / :AliyunAI / :Siliconflow</c>），由 <c>ServiceCollectionExtension.GetApiKey</c>
-/// 在注册 <c>HttpClient</c> 时读出。新工程的页面源是 <c>https://app.yuandl/</c>，
+/// 🔴 <b>密钥绝不进前端</b>：Key 存在 exe 同目录的 <c>appsettings.json</c>
+/// （<c>AiApiKeys:GiteeAI / :AliyunAI / :Siliconflow</c>）。
+/// 页面源是 <c>https://app.yuandl/</c>，
 /// 若把 Key 交给 Vue 就等于把密钥发进渲染进程（可被脚本读取、会出现在 DevTools 里），
 /// 因此**整条 AI 请求链路都在宿主侧**，前端只知道"平台名 + 模型名"。
 /// </para>
@@ -23,13 +23,12 @@ namespace Yuandl.DevTools.Services.Chat;
 /// </list>
 /// </para>
 /// <para>
-/// ⚠️ <b>基地址为何是常量而不是配置</b>：旧工程把四个基地址写在 DI 注册里（<c>ServiceCollectionExtension.cs:116-139</c>），
-/// 属"协议事实"而非"部署参数"。只有测试/排障才需要改，那种场景用环境变量更合适，也就不必为它增加配置面。
+/// ⚠️ <b>基地址为何是常量而不是配置</b>：基地址属"协议事实"而非"部署参数"。
+/// 只有测试/排障才需要改，那种场景用环境变量更合适，也就不必为它增加配置面。
 /// </para>
 /// <para>
 /// ⚠️ 无 Key 时**不报错**：<see cref="ChatAiTarget.ApiKey"/> 回空串，客户端据此不发
-/// <c>Authorization</c> 头 —— 这正是旧版 DeepSeek 的形态（旧版压根没给它配 Key，
-/// 请求会以 401 返回，属既有现状）。
+/// <c>Authorization</c> 头 —— DeepSeek 即此形态（未配置 Key，请求会以 401 返回，属既有现状）。
 /// </para>
 /// </remarks>
 internal static class ChatAiOptions
@@ -40,10 +39,10 @@ internal static class ChatAiOptions
     /// <summary>覆盖基地址的环境变量前缀（后接平台名大写）。</summary>
     public const string BaseUrlEnvPrefix = "YUANDL_AI_BASE_";
 
-    /// <summary>配置文件中存放密钥的段名（与旧工程 <c>appsettings.json</c> 同结构）。</summary>
+    /// <summary>配置文件中存放密钥的段名。</summary>
     public const string ApiKeysSection = "AiApiKeys";
 
-    /// <summary>各平台默认基地址 —— 逐字照抄旧工程 DI 注册里的取值（含结尾的 <c>/</c>）。</summary>
+    /// <summary>各平台默认基地址（含结尾的 <c>/</c>）。</summary>
     private static readonly Dictionary<AIPlatformType, string> DefaultBaseUrls = new()
     {
         [AIPlatformType.DeepSeek] = "https://api.deepseek.com/v1/",
@@ -55,7 +54,7 @@ internal static class ChatAiOptions
     /// <summary>平台枚举的解析缓存（避免每次请求都 <c>Enum.TryParse</c>）。</summary>
     private static readonly Dictionary<string, AIPlatformType> Platforms = BuildPlatformMap();
 
-    /// <summary>平台下拉框的候选（顺序 = <see cref="AIPlatformType"/> 的 int 值升序，与旧 XAML 一致）。</summary>
+    /// <summary>平台下拉框的候选（顺序 = <see cref="AIPlatformType"/> 的 int 值升序）。</summary>
     public static IReadOnlyList<AIPlatformType> AllPlatforms { get; } =
         [.. Enum.GetValues<AIPlatformType>().OrderBy(value => (int)value)];
 
@@ -96,7 +95,6 @@ internal static class ChatAiOptions
     /// <list type="bullet">
     ///   <item>环境变量后缀是**大写**（<c>YUANDL_AI_KEY_GITEEAI</c>）；</item>
     ///   <item>配置文件的键是**枚举成员名原样**（<c>AiApiKeys:GiteeAI</c>）——
-    ///         旧工程就是 <c>GetApiKey("GiteeAI")</c> 直取（<c>ServiceCollectionExtension.cs:126</c>），
     ///         而 <c>JsonElement.TryGetProperty</c> 是**大小写敏感**的，
     ///         把大写的名字拿去查配置会静默查不到（表现为"请求少了 Authorization 头"）。</item>
     /// </list>

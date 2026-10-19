@@ -17,21 +17,18 @@ public sealed record LegacyPageMeta(
     string Icon,
     PageToolEnum ToolType)
 {
-    /// <summary>是否系统页（<see cref="PageToolEnum.Node"/>）—— 旧版对这类页**不显示**收藏按钮。</summary>
+    /// <summary>是否系统页（<see cref="PageToolEnum.Node"/>）—— 这类页**不显示**收藏按钮。</summary>
     public bool IsSystem => ToolType == PageToolEnum.Node;
 }
 
 /// <summary>
-/// 旧页面元数据表 —— 逐条搬自旧工程的 <c>[GalleryPage(标题, 组, 描述, 图标)]</c> 特性。
+/// 页面元数据表 —— 标题 / 组 / 描述 / 图标，供「加入收藏」写库。
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么需要它</b>：旧版「加入收藏」写库时，<c>Title / Description / Icon / ToolType</c>
-/// 全部取自当前页的 <c>NavigationEntity</c>（由 <c>[GalleryPage]</c> 反射构造）。
-/// 新壳的前端只上报一条**路由**，宿主必须把这条路由翻回那四个值，
-/// 写进 <c>NavigationCard</c> 的行才与旧版**逐字一致** ——
-/// 否则同一页在「旧版收藏出来的卡片」与「新版收藏出来的卡片」上标题不同，
-/// 卡片墙上会出现两张看起来不一样的同名卡。
+/// <b>为什么需要它</b>：前端只上报一条**路由**，宿主必须把这条路由翻回
+/// <c>Title / Description / Icon / ToolType</c> 四个值，写进 <c>NavigationCard</c>。
+/// 同一页收藏出来的卡片必须标题一致，否则卡片墙上会出现两张看起来不一样的同名卡。
 /// </para>
 /// <para>
 /// <b>为什么不用 <c>NavItem</c> 承载</b>：<c>NavItem</c> 只有 <c>Title/Route/Icon</c>，
@@ -39,9 +36,8 @@ public sealed record LegacyPageMeta(
 /// 两者语义不同，强行合并会把"写库值"和"渲染值"搅在一起。
 /// </para>
 /// <para>
-/// 🔴 <b>数据的来源与校验</b>：全部取值由 <c>tools/</c> 的脚本从旧工程
-/// <c>Views/Pages/**/*.xaml.cs</c> 的 <c>[GalleryPage]</c> 特性抽取（含 GBK 编码兜底），
-/// 不做手工誊抄 —— 誊抄必然引入错别字（旧数据里本就有「Htttp模拟请求」这种拼写，
+/// 🔴 <b>数据的来源与校验</b>：全部取值由 <c>tools/</c> 的脚本抽取，不做手工誊抄 ——
+/// 誊抄必然引入错别字（数据里本就有「Htttp模拟请求」这种拼写，
 /// 必须**原样保留**才对得上）。
 /// </para>
 /// </remarks>
@@ -90,7 +86,7 @@ internal static class LegacyPageCatalog
         ["AndroidKeytoolPage"] = new("AndroidKeytoolPage", "Android证书生成", "Android平台打包发布apk应用，需要使用数字证书（.keystore文件）进行签名", "Certificate24", PageToolEnum.Utility),
         ["AdbToolPage"] = new("AdbToolPage", "ADB工具", "通过adb我们可以在Eclipse中方便通过DDMS来调试Android程序", "Bug24", PageToolEnum.Utility),
 
-        // ---- Debugging（12，含尚未迁移的 DotNetInstall）----
+        // ---- Debugging（12，其中 DotNetInstall 无路由落点）----
         ["ApiClientPage"] = new("ApiClientPage", "Htttp模拟请求", "HTTP POST/GET 模拟请求工具", "Pin24", PageToolEnum.Debugging),
         ["PingPage"] = new("PingPage", "Ping检测", "检测本地计算机与目标主机之间的连通性和网络通信质量", "Pin24", PageToolEnum.Debugging),
         ["ColorPage"] = new("ColorPage", "常用颜色", "提供常用颜色的选择和显示，便于设计和开发使用", "Color24", PageToolEnum.Debugging),
@@ -104,7 +100,7 @@ internal static class LegacyPageCatalog
         ["FrontEnvDevPage"] = new("FrontEnvDevPage", "环境部署", "一键配置Node.js开发环境，包括pnpm、TypeScript等工具", "DeveloperBoard20", PageToolEnum.Debugging),
         ["DotNetInstallPage"] = new("DotNetInstallPage", "DotNet版本管理", ".NET Version Manager，在计算机上安装指定的 .NET 工具。", "SearchSettings20", PageToolEnum.Debugging),
 
-        // ---- Management（12，含尚未迁移的 MouseKey / VideoManage）----
+        // ---- Management（12，其中 MouseKey / VideoManage 无路由落点）----
         ["SystemToolPage"] = new("SystemToolPage", "系统工具", "Windows系统工具", "System24", PageToolEnum.Management),
         ["ChatPage"] = new("ChatPage", "AI 助手", "AI 聊天助手", "Bot24", PageToolEnum.Management),
         ["WinStartupPage"] = new("WinStartupPage", "开机启动", "管理开机启动项，控制系统启动时加载的程序", "Classification24", PageToolEnum.Management),
@@ -119,13 +115,13 @@ internal static class LegacyPageCatalog
         ["MouseKeyPage"] = new("MouseKeyPage", "鼠标键盘录制", "记录用户的鼠标和键盘操作，便于回放和分析", "KeyboardMouse16", PageToolEnum.Management),
         ["VideoManagePage"] = new("VideoManagePage", "视频管理", "批量管理和播放视频文件", "VideoClipMultiple20", PageToolEnum.Management),
 
-        // ---- Mediaing（5，含尚未迁移的 VideoCrop）----
+        // ---- Mediaing（5，其中 VideoCrop 无路由落点）----
         ["GifGatherPage"] = new("GifGatherPage", "Gif录制", "录制屏幕活动并保存为 GIF 动画，便于分享和展示", "Gif24", PageToolEnum.Mediaing),
         ["MusicPage"] = new("MusicPage", "音乐播放器", "播放本地音频文件，支持多种音频格式，提供基本的播放控制功能", "MusicNote2Play20", PageToolEnum.Mediaing),
         ["ScreenCutPage"] = new("ScreenCutPage", "截图工具", "截图工具用于快速捕捉屏幕内容，支持全屏、窗口和区域截图。用户可以选择特定区域进行捕捉，并在截图后进行简单的编辑和标注。支持将截图保存为多种格式，便于分享和记录信息", "ScanCamera24", PageToolEnum.Mediaing),
         ["RecorderPage"] = new("RecorderPage", "录屏", "录制屏幕活动，支持音频录制，便于制作教程和演示", "CameraDome24", PageToolEnum.Mediaing),
-        // ⚠️ VideoCropPage 的 [GalleryPage] 只有 3 个参数（旧工程该处是**编译不通过的历史残留**，
-        //    经确认未参与构建），此处按"取已有信息 + 组内最近语义"补齐，仅用于收藏写库。
+        // ⚠️ VideoCropPage 无完整特性数据，
+        //    此处按"取已有信息 + 组内最近语义"补齐，仅用于收藏写库。
         ["VideoCropPage"] = new("VideoCropPage", "视频剪辑", "视频剪辑", "VideoSwitch24", PageToolEnum.Mediaing),
 
         // ---- Node（2）----

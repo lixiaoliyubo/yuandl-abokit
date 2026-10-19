@@ -763,7 +763,7 @@ export type NetworkMode = 'static' | 'dhcp'
 /** Socket 服务端状态（`native.SocketServerStart` / `SocketServerState` 的结果） */
 export interface SocketServerStateResult {
   running: boolean
-  /** 旧版按钮文案：`停止监听` / `开始监听` */
+  /** 按钮文案：`停止监听` / `开始监听` */
   text: string
   /** 实际监听地址（未启动时为空串） */
   address?: string
@@ -781,7 +781,7 @@ export interface SocketClientStateResult {
 
 /** Socket 服务端的一个已连接客户端 */
 export interface SocketConnectionItem {
-  /** 连接标识（旧版是 HPSocket 句柄，新实现为自增计数；仅作不透明标识） */
+  /** 连接标识（自增计数；仅作不透明标识） */
   connId: string
   ip: string
   port: number
@@ -804,7 +804,7 @@ export interface MqttServerStateResult {
 /** MQTT 客户端状态 */
 export interface MqttClientStateResult {
   running: boolean
-  /** 旧版客户端窗口按钮恒为 `启动/停止` */
+  /** 客户端窗口按钮恒为 `启动/停止` */
   text: string
   /** 实际连接端口（传 0 时宿主回落为 902） */
   port?: number
@@ -824,7 +824,7 @@ export interface MqttServerClientsResult {
 /** `native.SerialGetState` / `serial.state` 回推的状态 */
 export interface SerialStateResult {
   open: boolean
-  /** 旧版按钮文案：`打开串口` / `关闭串口` */
+  /** 按钮文案：`打开串口` / `关闭串口` */
   buttonText: string
   /** `{PortName},{BaudRate},{Parity},{DataBits},{StopBits}`；未打开时为空串 */
   portText: string
@@ -1037,13 +1037,13 @@ export interface PortInfoDto {
   port: number
   /** `0.0.0.0` / `127.0.0.1` / `::` 等（取自 `IPAddress.ToString()`） */
   address: string
-  /** 旧版只枚举 TCP，故恒为 `TCP` */
+  /** 恒为 `TCP` */
   protocol: string
   processId: number
   processName: string
   /** 权限不足时为空串 */
   processPath: string
-  /** 旧版语义：可执行文件所在目录（非真实 CWD） */
+  /** 语义：可执行文件所在目录（非真实 CWD） */
   workingDirectory: string
   /** 读不到时为空串 */
   commandLine: string
@@ -1089,7 +1089,7 @@ export interface PortProxyRuleDto {
   /** 可空（宿主 `IgnoreNullCondition` 下可能整个字段缺失） */
   remark?: string | null
   isEnabled: boolean
-  /** 宿主侧真实运行态（页面挂载时据此对齐按钮，修掉旧版一律置 false 的失真） */
+  /** 宿主侧真实运行态（页面挂载时据此对齐按钮） */
   running: boolean
 }
 
@@ -1131,7 +1131,7 @@ export interface PortProxyStopResult {
 /**
  * 端口转发规则的校验失败码（宿主只回错误码，话术由页面拼）。
  *
- * | 错误码 | 页面提示（复刻旧版 `Notification.Warning`） |
+ * | 错误码 | 页面提示 |
  * | --- | --- |
  * | `InvalidLocalPort` | 本地端口必须是1-65535之间的数字 |
  * | `InvalidRemotePort` | 远程端口必须是1-65535之间的数字 |
@@ -1268,7 +1268,7 @@ export interface RawNativeApi {
   /**
    * 开启 TCP 监听。
    *
-   * @param echoAppendTerminator `'false'` = 复现旧版「回显不带 \r\n」缺陷；其余值 = 修正（默认）
+   * @param echoAppendTerminator `'false'` = 回显不带 \r\n（兼容模式）；其余值 = 修正（默认）
    */
   SocketServerStart(ip: string, port: string, echoAppendTerminator: string): Promise<string>
   /** 停止监听并断开全部连接 */
@@ -1277,13 +1277,13 @@ export interface RawNativeApi {
   SocketServerState(): Promise<string>
   /** 取已连接客户端列表 */
   SocketServerClients(): Promise<string>
-  /** 向全部客户端广播（旧版固定追加 `\r\n`；空串报错） */
+  /** 向全部客户端广播（固定追加 `\r\n`；空串报错） */
   SocketServerSend(message: string): Promise<string>
   /**
    * 客户端开始连接（异步，不等待连接结果，结果经 socket.client.state 回推）。
    *
    * @param heartbeat 心跳内容（空 = 不发心跳）；心跳间隔固定 3s
-   * @param legacyQuotedSend `'true'` = 复现旧版「发送内容加 JSON 引号」怪癖
+   * @param legacyQuotedSend `'true'` = 发送内容加 JSON 引号（兼容模式）
    */
   SocketClientStart(
     ip: string,
@@ -1295,16 +1295,16 @@ export interface RawNativeApi {
   SocketClientStop(): Promise<string>
   /** 取客户端状态 */
   SocketClientState(): Promise<string>
-  /** 客户端发送文本（旧版固定追加 `\r\n`；`legacyQuoted` 为 `'true'` 时复现加 JSON 引号怪癖） */
+  /** 客户端发送文本（固定追加 `\r\n`；`legacyQuoted` 为 `'true'` 时加 JSON 引号） */
   SocketClientSend(message: string, legacyQuoted: string): Promise<string>
   /** 更新心跳内容（不重连） */
   SocketClientSetHeartbeat(heartbeat: string): Promise<string>
-  /** 释放 Socket 会话（页面卸载时调用，等价旧版 Page_UnLoaded） */
+  /** 释放 Socket 会话（页面卸载时调用） */
   SocketReset(): Promise<string>
 
   // ----- MQTT 调试（日志经 mqtt.log 回推） -----
 
-  /** 启动内置 MQTT broker（`persistentSessions` 非 `'false'` 即为持久会话，旧版硬编码 true） */
+  /** 启动内置 MQTT broker（`persistentSessions` 非 `'false'` 即为持久会话） */
   MqttServerStart(ip: string, port: string, persistentSessions: string): Promise<string>
   /** 停止 broker */
   MqttServerStop(): Promise<string>
@@ -1622,10 +1622,9 @@ export interface RdpConnectionGroupDto extends AuditDto {
 /**
  * 聊天会话（`ChatSession_Info`）。
  *
- * 🔴 `provider` 会在每次发送后被写成**模型名**（旧版 `sessionInfo.Provider = request.Model`，
- * `ChatPageViewModel.cs:260` 的既有 Bug）—— 本页不显示该列，故**等价保留**（README §6.53）。
+ * 🔴 `provider` 会在每次发送后被写成**模型名** —— 本页不显示该列，故**等价保留**。
  *
- * ⚠️ `name` 在远程库是 `varchar(50)`：旧版建会话时写 `新会话 + 19 位时间戳`（23 字符）刚好，
+ * ⚠️ `name` 在远程库是 `varchar(50)`：默认 `新会话 + 19 位时间戳`（23 字符）刚好，
  * 更长的命名会撞 1406。
  */
 export interface ChatSessionDto extends AuditDto {
@@ -1643,10 +1642,10 @@ export interface ChatSessionDto extends AuditDto {
  * 聊天消息（`ChatMessage_Info`）。
  *
  * ⚠️ `role` 除 `user` / `assistant` 外还会出现 `system` —— 那不是系统提示词，
- * 而是**异常与取消的落点**（旧版流式出错时把角色改成 `system`）。
+ * 而是**异常与取消的落点**。
  *
- * ⚠️ `sort` 在「一问一答」之间会取到同一个值（旧版先建 AI 占位模型、再建用户消息，
- * 两次都读 `Messages.Count`）；读取端只按 `sort` 排序、靠自增主键兜底 —— **等价保留**。
+ * ⚠️ `sort` 在「一问一答」之间会取到同一个值（先建 AI 占位模型、再建用户消息，
+ * 两次都读 `Messages.Count`）；读取端只按 `sort` 排序、靠自增主键兜底。
  */
 export interface ChatMessageDto extends AuditDto {
   id: number
@@ -1690,10 +1689,10 @@ export interface RequestGroupDto extends AuditDto {
   id: number
   name: string
   /**
-   * 旧版遗留的「子请求快照」列（`varchar(4000) NOT NULL`）。
+   * 「子请求快照」列（`varchar(4000) NOT NULL`），只写不读。
    *
-   * 旧版只写不读，本工程也**不解释它** —— 原样取值、原样回传，
-   * 这样旧快照既不会丢也不会因为模型不一致而反序列化失败。
+   * 本工程**不解释它** —— 原样取值、原样回传，
+   * 这样既有快照既不会丢也不会因为模型不一致而反序列化失败。
    */
   children: string
   /** 父节点 Id；0 为顶层 */
@@ -1723,7 +1722,7 @@ export interface RequestInfoDto extends AuditDto {
   name: string
   /** 含 `{{变量}}` 占位符原文 */
   url: string
-  /** 与 C# `HttpMethodEnum` 数值一致（注意旧版枚举里有占位成员 `HHEAD = 6`） */
+  /** 与 C# `HttpMethodEnum` 数值一致（注意枚举里有占位成员 `HHEAD = 6`） */
   method: number
   /** 与 C# `DataFormatEnum` 数值一致：0 None / 1 FormData / 2 XWwwFormUrlencoded / 3 Raw / 4 Binary */
   dataFormat: number
@@ -1885,13 +1884,12 @@ export interface ApiWebSocketState {
 /**
  * 条码/二维码记录（`BarCode_Info`）。
  *
- * 🔴 与旧实体有**两处刻意的差异**（README §6.54 差异登记）：
- * 1. `barcodeType` 在旧实体里是**字段**（`public string BarcodeType = "CODE_128";`），
- *    SqlSugar 只映射属性 → 这一列当年在库里根本不存在，三个历史表格的「类型」列恒显示 `CODE_128`。
- *    本次迁移已补上该列并改为属性，故这里能真正读到格式名。
- * 2. `imgSource` 的语义由「PNG 的 Base64」改成「本地图片仓库的相对路径」
- *    （形如 `BarCode\ab12….png`）—— 旧版往 `varchar(255)` 里塞 Base64，在
- *    `STRICT_TRANS_TABLES` 下必然抛 1406，又被旧全局异常处理静默吞掉，**入库从未成功过**。
+ * 🔴 两处说明：
+ * 1. `barcodeType` 是**属性** —— 若实体里声明成字段，SqlSugar 不映射，
+ *    库里就不会有这一列，历史表格的「类型」列会恒显示 `CODE_128`。
+ *    已补列并改为属性，故这里能真正读到格式名。
+ * 2. `imgSource` 的语义是「本地图片仓库的相对路径」（形如 `BarCode\ab12….png`）——
+ *    不能往 `varchar(255)` 里塞 Base64，会在 `STRICT_TRANS_TABLES` 下抛 1406。
  */
 export interface BarcodeInfoDto extends AuditDto {
   id: number
@@ -1926,7 +1924,7 @@ export interface BarcodeInfoDto extends AuditDto {
 export interface BarcodeFormatCatalogDto {
   /** 可选条码格式名（已排除 `QR_CODE`，它由二维码页签独占） */
   formats: string[]
-  /** 纠错级别名，顺序为旧实现的 `M → L → H → Q`（不是自然序） */
+  /** 纠错级别名，顺序为 `M → L → H → Q`（不是自然序） */
   errorLevels: string[]
 }
 
@@ -1963,7 +1961,7 @@ export interface BarcodeDecodeInput {
  * `native.BarcodeDecode` 的结果。
  *
  * 🔴 识别不出**不是**调用失败：`ok` 仍为 true、`found` 为 false，
- * 并照旧回传源图的 Base64（页面据此刷新预览）。旧实现此时抛 NRE 被全局处理器静默吞掉。
+ * 并照旧回传源图的 Base64（页面据此刷新预览）。
  */
 export interface BarcodeDecodeResultDto {
   found: boolean
@@ -1992,14 +1990,14 @@ export interface BarcodeCameraFramePayload {
  * 发起一次流式对话的入参（宿主 `ChatSendInput`）。
  *
  * 🔴 只带「平台 + 模型 + 上下文消息」：采样参数（`max_tokens` / `temperature` / `top_p` /
- * `response_format` / `stream_options`）由宿主按旧版常量统一装配 ——
+ * `response_format` / `stream_options`）由宿主统一装配 ——
  * 它们与"密钥在宿主"同属线上协议，放一处则不可能前后端漂移。
  */
 export interface ChatSendRequest {
   /** 平台成员名，如 `GiteeAI`（`CHAT_PLATFORMS` 之一） */
   platform: string
   model: string
-  /** 上下文消息（前端已按旧版规则筛选 `sessionId`、倒序取 100 条、再按 `createTime` 升序） */
+  /** 上下文消息（前端已筛选 `sessionId`、倒序取 100 条、再按 `createTime` 升序） */
   messages: Array<{ role: string; content: string }>
 }
 
@@ -2117,7 +2115,7 @@ export interface ShortcutKeyPress {
 export interface NavCardDto {
   /** `NavigationCard.Id` */
   id: number
-  /** 旧页面类名，如 `AdbToolPage`（迁移对账信息，不直接展示） */
+  /** 页面类名，如 `AdbToolPage`（对账信息，不直接展示） */
   name: string
   /** 卡片标题 */
   title: string
@@ -2131,7 +2129,7 @@ export interface NavCardDto {
   iconKnown: boolean
   /**
    * 解析出的前端路由；**键可能缺失**（宿主桥接统一 `WhenWritingNull`，null 不写出）
-   * = 该页**尚未迁移**。
+   * = 该页**尚无落点**。
    */
   route?: string | null
   /** 是否已有新页面落点（等价 `route != null`，冗余给出便于模板直接判） */
@@ -2144,13 +2142,13 @@ export interface NavCardDto {
    * 库里存的 `KeyboardValue`。
    *
    * 🔴 **键可能缺失**（列为 NULL），且**允许与 `keysText` 不一致** ——
-   * 存量第 4、6、9 行 `Shortcut` 有值而它为 NULL，旧版按它匹配 → 本来就不生效。
-   * 新版照留这个不一致（卡片上仍会画出 `Shortcut` 的键，但热键不注册）。
+   * 部分行 `Shortcut` 有值而它为 NULL，按它匹配 → 本来就不生效。
+   * 照留这个不一致（卡片上仍会画出 `Shortcut` 的键，但热键不注册）。
    */
   keyboardValue?: string | null
   /** `Shortcut` 列的原始 JSON 文本，编辑对话框回填用 */
   shortcutJson: string
-  /** 该卡片的全局热键是否**真的**注册成功（未迁移 / 被别的程序占用时为 false） */
+  /** 该卡片的全局热键是否**真的**注册成功（无落点 / 被别的程序占用时为 false） */
   hotkeyRegistered: boolean
 }
 
@@ -2208,13 +2206,13 @@ export interface HomeShortcutDescription {
   isEmpty: boolean
   /** 是否允许保存：空（=清空快捷键）与有效都允许，无效不允许 */
   savable: boolean
-  /** 只按了一个非修饰键（旧控件的「无效快捷键」提示条件） */
+  /** 只按了一个非修饰键（「无效快捷键」提示条件） */
   singleNonModifier: boolean
   /** 是否提示「Alt Gr 可能干扰快捷键」 */
   altGr: boolean
-  /** 是否为辅助功能键（Tab / Shift+Tab）。旧控件对这类组合**不报错**，只是不占用 */
+  /** 是否为辅助功能键（Tab / Shift+Tab）。这类组合**不报错**，只是不占用 */
   accessible: boolean
-  /** 是否按下了主键 —— 旧控件只在「有主键」时才改过保存按钮与错误态 */
+  /** 是否按下了主键（只有「有主键」才改保存按钮与错误态） */
   hasMainKey: boolean
 }
 
@@ -2233,7 +2231,7 @@ export interface HomeSetShortcutResult {
  * 路由 → 类名 与 类名 → 标题/图标/组 两张表**只在宿主**，故这里一次性把
  * 前端画星标要用到的全部东西给齐（与卡片墙同一思路：不为每次点击单独发请求）。
  *
- * 🔴 `known === false` 表示「该路由没有对应的旧页面」（首页 / 未迁移页 / 未知路由），
+ * 🔴 `known === false` 表示「该路由没有对应的页面落点」（首页 / 未迁移页 / 未知路由），
  * 此时前端**隐藏**星标按钮 —— 没有落点的页面谈不上"收藏后能点开"。
  */
 export interface HomePageStateResult {
@@ -2253,7 +2251,7 @@ export interface HomePageStateResult {
   iconGlyph?: number
   /** 工具组名（与 `PageToolEnum` 成员同名，如 `Utility`） */
   toolType?: string
-  /** 是否系统页（`Node` 组）—— 旧版对这类页不显示收藏按钮 */
+  /** 是否系统页（`Node` 组）—— 这类页不显示收藏按钮 */
   isSystem: boolean
   /** 是否已收藏（= 库里存在同名卡片行） */
   favorited: boolean
@@ -2308,7 +2306,7 @@ export interface ScreenCutDonePayload {
   height: number
   /** 是否已写入系统剪贴板 */
   clipboardCopied: boolean
-  /** 旧实现的提示文案（逐字，本页负责展示） */
+  /** 宿主回传的提示文案（逐字，本页负责展示） */
   notice: string
 }
 
@@ -2382,7 +2380,7 @@ export interface FrontEnvDevStateResult {
   drives: string[]
   /** 默认根目录（第一个固定盘） */
   defaultRootDir: string
-  /** 无盘时的兜底根目录（旧版是 `D:\`） */
+  /** 无盘时的兜底根目录 */
   fallbackRootDir: string
   /** 当前是否管理员 */
   isAdmin: boolean

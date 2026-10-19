@@ -4,7 +4,21 @@
 
 **WPF 原生外壳 + WebView2 + Vue 3 混合架构的 Windows 桌面开发者工具集**
 
-[官网 yuandl.cn](https://yuandl.cn) · [English](./README.en.md) · [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE) · ![Platform](https://img.shields.io/badge/platform-Windows%2010%2B-blue) · ![.NET](https://img.shields.io/badge/.NET-8.0-purple) · ![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen)
+[官网 yuandl.cn](https://yuandl.cn) · [English](./README.en.md) · 
+
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+
+ · 
+
+![Platform](https://img.shields.io/badge/platform-Windows%2010%2B-blue)
+
+ · 
+
+![.NET](https://img.shields.io/badge/.NET-8.0-purple)
+
+ · 
+
+![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen)
 
 </div>
 
@@ -15,7 +29,7 @@
 Yuandl.DevTools（源动力开发者工具箱）是一款开源、**可商用**的 Windows 桌面开发者工具集，将日常开发中常用的 50+ 个工具聚合到一个轻量应用里：编解码、格式化、正则、网络调试、键鼠自动化、剪贴板历史、进程管理……无需再为每个小需求找一个在线工具。
 
 - **官网**：<https://yuandl.cn>
-- **问题反馈**：<https://gitee.com/lixiaoliyubo/yuandl-devtools/issues> 或邮件 127341626@qq.com
+- **问题反馈**：<https://gitee.com/lixiaoliyubo/yuandl-devtools/issues> 或邮件 <127341626@qq.com>
 
 ## 架构
 
@@ -37,11 +51,11 @@ Yuandl.DevTools（源动力开发者工具箱）是一款开源、**可商用**�
 
 ## 功能总览（56 页）
 
-| 分组 | 工具 |
-|------|------|
+| 分组 | 工具                                                                                                                                                                 |
+| -- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 编码 | Base64 加密/解密、URL 编码/解码、HTML 编码/解码、GZip 压缩/解压、Cron 表达式解析、JWT 解密/加密、证书解析、JSON 格式化、JSON 转实体类、JSON/YAML 互转、CSS 格式化、SQL 格式化、字符串工具、正则表达式、文本批量替换、UUID/密码生成器、哈希生成器/MIME 查询 |
-| 管理 | 进程管理、鼠标键盘录制（全局钩子录制 + SendInput 回放）、剪贴板历史、书签管理、启动项管理、注册表扫描、远程桌面、端口管理/转发、数据库同步、二维码/条形码、时间戳工具、Android 证书生成、系统工具、取色工具、屏幕截图、GIF 录制、录屏、音乐播放器、AI 助手 |
-| 常用 | 概览、宿主桥接自检、设置（`appsettings.json` 唯一读写通道） |
+| 管理 | 进程管理、鼠标键盘录制（全局钩子录制 + SendInput 回放）、剪贴板历史、书签管理、启动项管理、注册表扫描、远程桌面、端口管理/转发、数据库同步、二维码/条形码、时间戳工具、Android 证书生成、系统工具、取色工具、屏幕截图、GIF 录制、录屏、音乐播放器、AI 助手                       |
+| 常用 | 概览、宿主桥接自检、设置（`appsettings.json` 唯一读写通道）                                                                                                                            |
 
 更多能力：多开检测、系统托盘、全局热键、拖拽文件路径回填、自动更新、配置持久化（远程 TiDB / 本地 SQLite 可切换）。
 
@@ -66,7 +80,7 @@ dotnet build Yuandl.DevTools.sln -p:WebBuildEnabled=true
 dotnet run --project Yuandl.DevTools
 ```
 
-> 仅改动 C# 时可直接 `dotnet build Yuandl.DevTools/Yuandl.DevTools.csproj`（默认跳过前端以加速）。
+> 仅改动 C# 时可直接 `dotnet build Yuandl.DevTools/Yuandl.DevTools.csproj`（默认跳过前端以加速）。  
 > 前端热更新：`npm run dev` 后以 `-p:SpaDevServerUrl=http://localhost:5173` 启动宿主。
 
 ### 数据库配置
@@ -96,11 +110,47 @@ Yuandl.ToolsApp.Vue/
 
 ## 技术栈
 
-| 层 | 技术 |
-|----|------|
-| 宿主 | .NET 8 (WPF, x64) · WebView2 · SqlSugar ORM · NLog · Serilog |
-| 前端 | Vue 3 · TypeScript · Vite · Element Plus |
+| 层    | 技术                                                                     |
+| ---- | ---------------------------------------------------------------------- |
+| 宿主   | .NET 8 (WPF, x64) · WebView2 · SqlSugar ORM · NLog · Serilog           |
+| 前端   | Vue 3 · TypeScript · Vite · Element Plus                               |
 | 桌面能力 | Win32 低层钩子 · SendInput · PaddleOCR · FFmpeg.NET · NAudio · OpenCvSharp |
+
+## 自动发版
+
+每次 push 到 `master`（含 PR 合并）自动构建并发行一个版本，配置在 `.workflow/master-pipeline.yml`。
+
+**版本规则**
+
+| 项             | 规则                                       | 示例        |
+| ------------- | ---------------------------------------- | --------- |
+| Tag / Release | `v0.1.<构建号>`                             | `v0.1.37` |
+| 附件            | `yuandl-devtools-v0.1.<构建号>-win-x64.zip` | 解压即用的发布目录 |
+| 版本说明          | 自动生成的 `CHANGELOG.md`（含最近提交记录）            | —         |
+
+**启用步骤**
+
+1. 开通 Gitee Go：仓库页 →「流水线」→ 开通（账号需绑定手机号）。免费额度：单仓库 200 分钟（永久）+ 个人/组织每月 500 分钟。
+2. 纳管一台 **Windows** 构建机为执行机，并安装 .NET 8 SDK 与 Node.js 20+。
+3. 在 Gitee Go 流水线编辑页给「构建与校验」阶段添加**代码源**（分支选 `master`）。
+4. 提交任意改动到 `master`，流水线会自动构建 → 创建 Tag → 发行 Release 并上传 zip。
+
+**为什么必须要 Windows 执行机**
+
+本项目宿主是 WPF（`net8.0-windows`），属于 Windows 专有目标框架；而 Gitee Go 官方构建环境只有 Linux，官方 `.NET 构建` 插件无法编译 WPF 工程。因此要么自建 Windows 构建机接入 Gitee Go，要么改用下面的本地发版方式。
+
+**降级方案（无 Windows 构建机时）**
+
+在自有 Windows 机器上推送后执行同样的命令链发版：
+
+```bash
+git push origin master
+dotnet publish Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 ^
+  --self-contained false -p:WebBuildEnabled=true -p:Version=0.1.<构建号> -o publish/win-x64
+# 再用 Gitee OpenAPI 创建 Release：POST https://gitee.com/api/v5/repos/{owner}/{repo}/releases
+```
+
+> 说明：私有仓库的 Release 无法通过匿名 API 读取（Gitee 对私有仓库返回 404），客户端内自动更新需依赖公开仓库或用户手动下载 Release 包。
 
 ## 参与贡献
 
@@ -113,9 +163,9 @@ Yuandl.ToolsApp.Vue/
 
 如果这个工具箱对你有帮助，欢迎请作者喝杯咖啡 ☕（开发持续进行中）
 
-| 微信 | 支付宝 |
-|------|--------|
-| ![微信赞助](docs/sponsor/wechat.jpg) | ![支付宝赞助](docs/sponsor/alipay.jpg) |
+| 微信   | 支付宝   |
+| ---- | ----- |
+| 微信赞助 | 支付宝赞助 |
 
 ## 许可证
 

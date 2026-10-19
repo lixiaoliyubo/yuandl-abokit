@@ -22,10 +22,9 @@ namespace Yuandl.DevTools.Bridge;
 /// 未迁移卡片的提示文案。
 /// </para>
 /// <para>
-/// 🔴 <b>【按键上报契约】</b>：旧控件在**全局钩子**里捕获（对话框开着时其它程序的按键也会进来）。
-/// 新实现改为对话框打开期间的 <c>keydown</c> —— 只在本程序获得焦点时才收得到。
-/// 这是**收窄**，但正好符合语义：设置快捷键时对话框必然持有焦点，
-/// 旧版那条全局路径在这里没有额外收益，却让"别的程序里的打字"污染对话框（旧版真实存在的干扰源）。
+/// 🔴 <b>【按键上报契约】</b>：快捷键捕获用对话框打开期间的 <c>keydown</c> ——
+/// 只在本程序获得焦点时才收得到。这是**收窄**，但正好符合语义：设置快捷键时对话框必然持有焦点，
+/// 全局钩子路径在这里没有额外收益，反而会让"别的程序里的打字"污染对话框。
 /// 已在 README §6.60 登记为等价改写。
 /// </para>
 /// </remarks>
@@ -86,15 +85,14 @@ public sealed partial class NativeBridge
             text = shortcut.ToString(),
             valid = shortcut.IsValid(),
             isEmpty = shortcut.IsEmpty(),
-            // 旧控件的启用规则（ShortcutControl.OnKeyboardPressed）：0 个键或 1 个键都禁用保存；
-            // 有效组合或空组合才允许保存
+            // 0 个键或 1 个键都禁用保存；有效组合或空组合才允许保存
             savable = (shortcut.IsValid() || shortcut.IsEmpty()) && keys.Count > 0,
             singleNonModifier = keys.Count == 1 && !shortcut.Ctrl && !shortcut.Alt
                 && !shortcut.Shift && !shortcut.Win,
             altGr = shortcut.ShouldWarnAltGr(),
-            // 辅助功能键（Tab / Shift+Tab）：旧控件不算"无效"，只是不占用
+            // 辅助功能键（Tab / Shift+Tab）：不算"无效"，只是不占用
             accessible = shortcut.IsAccessibleShortcut(),
-            // 是否按下了主键 —— 旧控件只在「有主键」时才动过保存按钮与错误态
+            // 是否按下了主键 —— 有主键时才动保存按钮与错误态
             hasMainKey = shortcut.Code > 0,
         }));
     }
@@ -105,11 +103,11 @@ public sealed partial class NativeBridge
     /// <param name="id">卡片主键。</param>
     /// <param name="json">快捷键 JSON；<c>{}</c> 表示清空。</param>
     /// <remarks>
-    /// 对应旧 <c>HomePageViewModel.OnHotkeyChanged</c>（<c>:113-138</c>）：
+    /// 对应 <c>HomePageViewModel.OnHotkeyChanged</c>（<c>:113-138</c>）：
     /// ① 重复校验以 <see cref="HotkeyCode.ToString"/> 文本为唯一键、排除自身；
     /// ② 只提交 <c>Shortcut</c> / <c>KeyboardValue</c> / <c>ModifyTime</c> 三列
     /// （🔴 不能 <c>Updateable(entity)</c> 一把梭，未提交列会以默认值落库）；
-    /// ③ 旧版保存后 <c>OnLoadData()</c> 重拉 —— 这里等价成"重建全局热键 + 前端重拉卡片"。
+    /// ③ 保存后需"重建全局热键 + 前端重拉卡片"。
     /// </remarks>
     public Task<string> HomeSetShortcut(string id, string json)
     {
@@ -257,9 +255,8 @@ public sealed partial class NativeBridge
     /// 并回读自增主键，<c>Id &gt; 0</c> 才算成功。
     /// </para>
     /// <para>
-    /// 🔴 <b>系统页（<c>ToolType == Node</c>）直接拒绝</b>：旧版收藏按钮对这类页
-    /// <c>Visibility = Collapsed</c>（<c>InvertedBooleanToVisibilityConverter</c> + <c>IsSystem</c>），
-    /// 前端也已隐藏按钮 —— 这里再挡一道，避免任何旁路把「首页」收藏成卡片。
+    /// 🔴 <b>系统页（<c>ToolType == Node</c>）直接拒绝</b>：前端对这类页
+    /// 隐藏收藏按钮 —— 这里再挡一道，避免任何旁路把「首页」收藏成卡片。
     /// </para>
     /// <para>
     /// <b>收藏后顺手重建全局热键</b>：新卡片 <c>KeyboardValue</c> 为空，注册表不会多出条目；

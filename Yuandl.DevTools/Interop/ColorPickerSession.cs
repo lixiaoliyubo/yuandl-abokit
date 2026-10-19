@@ -14,9 +14,8 @@ namespace Yuandl.DevTools.Interop;
 /// <remarks>
 /// <para>
 /// 本类把取色引擎里"必须串起来"的四件事编在一起：全局鼠标钩子、屏幕像素采样、
-/// 两个浮窗（放大镜 + 取色浮窗）、系统光标替换。对应旧工程的
-/// <c>MouseInfoProvider</c> + <c>ZoomWindow</c> + <c>ZoomViewHelper</c> 三个类的协作，
-/// 但**状态机集中在一处**（旧版分散在三个类的事件回调里，靠互相回调推进）。
+/// 两个浮窗（放大镜 + 取色浮窗）、系统光标替换，
+/// **状态机集中在一处**推进。
 /// </para>
 /// <para>
 /// 🔴 <b>线程分工（性能关键，改动前请先读 tools/oracle-gdi-speed 的实测数据）</b>
@@ -28,8 +27,8 @@ namespace Yuandl.DevTools.Interop;
 /// 吞吐硬顶 60 次/秒。这是显示栈强加的垂直同步等待，不是带宽问题。
 /// </para>
 /// <para>
-/// 由此推出三条铁律（旧实现把读屏放在钩子回调里，每次鼠标移动都读一次，
-/// 于是系统鼠标输入有 ~95% 的时间被挂起 —— 那就是"移动时卡"的根因）：
+/// 由此推出三条铁律（读屏若放在钩子回调里、每次鼠标移动都读一次，
+/// 系统鼠标输入会有 ~95% 的时间被挂起 —— 那就是"移动时卡"的根因）：
 /// <list type="number">
 /// <item><b>钩子回调里绝不读屏</b>：回调期间系统会挂起鼠标输入并等待返回，
 /// 里面只许做"记下位置 + 通知采样线程"这种纳秒级的事。</item>
@@ -215,7 +214,7 @@ internal sealed class ColorPickerSession : IDisposable
         {
             case GlobalMouseButton.Move:
                 // 🔴 只记位置，**不读屏**：读一次就是 16.7ms，而这段时间
-                // 整个系统的鼠标输入都被挂起 —— 旧实现正是在这里取像素，才有"移动时卡"。
+                // 整个系统的鼠标输入都被挂起 —— 在钩子回调里取像素正是"移动时卡"的根因。
                 Volatile.Write(ref _latestPoint, PackPoint(e.Position.X, e.Position.Y));
                 _sampleSignal.Set();
                 break;

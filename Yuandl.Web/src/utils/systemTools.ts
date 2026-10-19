@@ -1,5 +1,5 @@
 /**
- * 系统工具 —— 快捷启动命令（转录旧版 SystemToolPageViewModel 的 OnButtonClick）
+ * 系统工具 —— 快捷启动命令
  * ----------------------------------------------------------------------------
  * 每个按钮对应 `ProcessHelper.ShellRun(exe, args, workingDirectory)`。
  * workingDirectory 为 `@system32` 时由桥接层替换成系统 System32 路径。

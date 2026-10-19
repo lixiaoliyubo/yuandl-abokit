@@ -158,8 +158,7 @@ public class ApkService : IApkService
                     {
                         apkInfo.IsSystem = package.apkPath.StartsWith("/system/");
                         apkInfo.FilePath = package.apkPath;
-                        // 旧版经 Application.Current.Dispatcher.InvokeAsync 回 UI 线程后 Add（服务层 WPF 耦合）；
-                        // 新工程服务层只装载数据、由桥接层以快照 JSON 回传前端，无需 UI 线程亲和，直接 Add（登记：等价改写）。
+                        // 服务层只装载数据、由桥接层以快照 JSON 回传前端，无需 UI 线程亲和，直接 Add。
                         apps.Add(apkInfo);
                     }
                     return apkInfo;
@@ -417,8 +416,7 @@ public class ApkService : IApkService
     }
 
     /// <summary>
-    /// 格式化文件大小（转录自旧 <c>Yuandl.Common.Helper.FileHelper.FormatSize</c>，逐字保留；
-    /// 旧类是 WPF 时代的通用 Helper，新工程按需转录，不整类搬运）。
+    /// 格式化文件大小。
     /// </summary>
     /// <param name="bytes">字节数</param>
     /// <returns>如 "1.5 MB"</returns>

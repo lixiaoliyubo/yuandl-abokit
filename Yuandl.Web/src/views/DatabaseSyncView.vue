@@ -23,14 +23,12 @@ import type {
 /**
  * 数据库同步
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Debugging/DatabaseSyncPage`（XAML 353 行 +
- * `DatabaseSyncPageViewModel` 758 行，页面 code-behind 的 `Page_Loaded` 是空实现）。
  *
- * 布局与旧版 XAML 一一对应：左 300px = 任务列表（添加/删除/刷新 + 列表项
+ * 布局：左 300px = 任务列表（添加/删除/刷新 + 列表项
  * 「名称 / 描述 / 上次同步」），右侧滚动区 = 三个 Expander
  * （基本信息 / 数据库配置 / 同步进度），外加「差异对比」对话框。
  *
- * 几处必须记住的旧版事实（详见 README §6.45 差异表）：
+ * 几处必须记住的事实（详见 README §6.45 差异表）：
  *  1. 任务清单落 SQLite（`myDatabase.db`），增删改查全在宿主侧 —— 本页只持镜像；
  *  2. 「停止同步」把任务状态写成 **Completed**（注释却写「已取消」），照留；
  *  3. `dbsync.completed` 每轮同步推一次（`isComple=false`）、整个任务退出再推一次
@@ -42,7 +40,7 @@ import type {
 const nativeBridgeAvailable = isDomainAvailable('native')
 const fileBridgeAvailable = isDomainAvailable('file')
 
-/** 数据库类型（数值与 C# `DatabaseTypeEnum` 严格对应，顺序即旧版 ComboBox 项序） */
+/** 数据库类型（数值与 C# `DatabaseTypeEnum` 严格对应） */
 const DB_TYPE_OPTIONS: Array<{ label: string; value: DatabaseTypeValue }> = [
   { label: 'MySQL', value: 0 },
   { label: 'SQLServer', value: 1 },
@@ -68,11 +66,11 @@ const STATUS_WAITING = 0
 const STATUS_SYNCING = 1
 const STATUS_COMPLETED = 2
 
-/** 还原对话框的文件过滤器（逐字复刻旧版 `OpenFileDialog.Filter`） */
+/** 还原对话框的文件过滤器 */
 const RESTORE_FILTER =
   '数据库备份文件 (*.sql;*.bak;*.dump;*.db;*.mdb;*.accdb)|*.sql;*.bak;*.dump;*.db;*.mdb;*.accdb|所有文件 (*.*)|*.*'
 
-/** 「源 / 目标」两栏（旧版是两个完全同构的 StackPanel，这里合并成数据驱动） */
+/** 「源 / 目标」两栏（数据驱动） */
 interface DbColumn {
   key: 'source' | 'target'
   title: string
@@ -92,7 +90,7 @@ interface CompareState {
 const state = reactive({
   tasks: [] as DatabaseSyncConfigDto[],
   selectedTask: null as DatabaseSyncConfigDto | null,
-  /** 旧版状态栏初始值就叫「就绪」 */
+  /** 状态栏初始值 */
   statusMessage: '就绪',
   overallProgress: 0,
   totalTables: 0,
@@ -105,8 +103,7 @@ const state = reactive({
   /**
    * 宿主启动同步时分配的任务 ID（`dbsync.*` 回推里带的就是它）。
    *
-   * 旧版把该 ID 直接写回 `SelectedTask.Id`（覆盖了数据库主键，属缺陷）；
-   * 新架构下宿主在**配置副本**上赋值，前端持有的主键不受污染，
+   * 宿主在**配置副本**上赋值，前端持有的主键不受污染，
    * 故这里单独记一份，供「停止同步」以及把回推映射回列表项使用。
    */
   runningTaskId: null as number | null,
@@ -148,7 +145,7 @@ function pad2(value: number): string {
   return String(value).padStart(2, '0')
 }
 
-/** 复刻旧版 `yyyy-MM-dd HH:mm:ss`（宿主回推的是 ISO 串，按本地时区渲染） */
+/** `yyyy-MM-dd HH:mm:ss`（宿主回推的是 ISO 串，按本地时区渲染） */
 function formatDateTime(value?: string | null): string {
   if (!value) {
     return ''
@@ -165,7 +162,7 @@ function formatDateTime(value?: string | null): string {
   )
 }
 
-/** 旧版 `DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")` */
+/** 当前时间的 `yyyy-MM-dd HH:mm:ss` */
 function formatNow(): string {
   return formatDateTime(new Date().toISOString())
 }
@@ -174,7 +171,7 @@ function errorText(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
-/** 取路径文件名（对应旧版 `Path.GetFileName`） */
+/** 取路径文件名 */
 function fileName(path: string): string {
   const parts = path.split(/[\\/]/)
   return parts[parts.length - 1] || path
@@ -190,7 +187,7 @@ async function resolveDocumentsFolder(): Promise<string> {
     const folder = await hostApi.file.getSpecialFolder('documents')
     return folder.path
   } catch {
-    // 旧版 `InitialDirectory` 取不到时对话框照常弹出，这里不阻断流程
+    // 目录取不到时对话框照常弹出，不阻断流程
     return ''
   }
 }
@@ -206,9 +203,8 @@ function selectTask(task: DatabaseSyncConfigDto): void {
 /**
  * 重新拉取任务清单。
  *
- * 差异（已登记）：旧版 `LoadSyncTasks` 重建集合后 WPF 会把 `SelectedItem` 回写为
- * `null`，于是「保存 / 删除」之后选中项必然丢失（右侧整块变空）；
- * 这里改为「优先恢复 `preferredId` → 否则沿用当前选中项 → 否则取第一项」。
+ * 刷新后「优先恢复 `preferredId` → 否则沿用当前选中项 → 否则取第一项」，
+ * 避免「保存 / 删除」后选中项丢失导致右侧整块变空。
  */
 async function loadTasks(preferredId?: number): Promise<void> {
   if (!nativeBridgeAvailable) {
@@ -230,7 +226,7 @@ async function loadTasks(preferredId?: number): Promise<void> {
 
     state.selectedTask = next ?? state.tasks[0] ?? null
   } catch (cause) {
-    // 差异：旧版此处只写日志（界面无任何反馈），新实现额外弹一次提示
+    // 失败时额外弹一次提示（界面不能无反馈）
     showError(cause)
   }
 }
@@ -243,7 +239,7 @@ async function addTask(): Promise<void> {
 
   try {
     const result = await hostApi.dbSync.addTask()
-    // 旧版：插入成功即入列表并选中（不重新加载）
+    // 插入成功即入列表并选中（不重新加载）
     state.tasks.push(result.task)
     state.selectedTask = result.task
   } catch (cause) {
@@ -280,7 +276,7 @@ async function saveTask(): Promise<void> {
     state.statusMessage = '保存成功'
     await loadTasks(result.id)
   } catch (cause) {
-    // 旧版只改状态栏文案（不弹窗），照留
+    // 只改状态栏文案（不弹窗）
     state.statusMessage = `保存失败：${errorText(cause)}`
   }
 }
@@ -315,7 +311,7 @@ async function testConnection(which: 'source' | 'target'): Promise<void> {
     if (result.ok) {
       state.statusMessage = `${dbName} 连接成功`
     } else if (result.timedOut) {
-      // 宿主只回超时秒数，话术由本页拼（旧版用 `{timeout.TotalSeconds:F0}`）
+      // 宿主只回超时秒数，话术由本页拼
       state.statusMessage = `${dbName} 连接超时（超过 ${result.timeoutSeconds.toFixed(0)} 秒），请检查地址、端口与网络`
     } else {
       state.statusMessage = `${dbName} 连接失败`
@@ -334,10 +330,10 @@ async function pasteSql(which: 'source' | 'target'): Promise<void> {
   }
 
   try {
-    // 旧版读的是宿主剪贴板（`ClipboardHelper.GetClipBoardText`），这里走 native 域读
+    // 走 native 域读剪贴板
     const clipboard = await hostApi.native.readClipboardText()
     if (!clipboard.text) {
-      // 旧版 `IsNullOrEmpty` 时静默跳过，连状态栏都不改
+      // 剪贴板为空时静默跳过
       return
     }
 
@@ -382,7 +378,7 @@ async function backupDatabase(which: 'source' | 'target'): Promise<void> {
   const dbName = shortDbName(which)
 
   try {
-    // 旧版 `OpenFolderDialog.InitialDirectory = SpecialFolder.MyDocuments`
+    // 初始目录取「文档」
     const picked = await hostApi.file.pickFolder({
       title: '选择备份文件保存目录',
       initialDirectory: await resolveDocumentsFolder(),
@@ -440,8 +436,7 @@ async function restoreDatabase(which: 'source' | 'target'): Promise<void> {
 /**
  * 表/列差异 → el-tree 数据。
  *
- * 层级对应旧版 `HierarchicalDataTemplate`：表节点展开后挂各列差异，
- * 列节点前缀沿用旧版的「└─ 」。
+ * 表节点展开后挂各列差异，列节点前缀「└─ 」。
  */
 function toTreeData(tables: TableDifferenceDto[]): unknown[] {
   return tables.map((table, tableIndex) => ({
@@ -494,7 +489,7 @@ async function compareDatabases(): Promise<void> {
     state.compare.visible = true
     state.statusMessage = '数据库差异对比完成'
   } catch (cause) {
-    // 宿主把两种连接失败拆成不同错误码（旧版两种失败都只回一句状态栏文案）
+    // 宿主把两种连接失败拆成不同错误码
     if (cause instanceof HostCallError && cause.code === 'SourceUnreachable') {
       state.statusMessage = '源数据库连接失败'
     } else if (cause instanceof HostCallError && cause.code === 'TargetUnreachable') {
@@ -523,7 +518,7 @@ async function startSync(): Promise<void> {
   state.syncedRows = 0
   state.currentTableName = ''
 
-  // 旧版先写「正在启动定时同步...」再立刻覆写成下一句（同一 tick，前者不可见），此处直接取最终文案
+  // 直接取最终状态文案
   state.statusMessage =
     task.syncMode === 1 ? `已启动定时同步，间隔 ${task.intervalMinutes} 分钟` : '正在同步...'
 
@@ -532,8 +527,7 @@ async function startSync(): Promise<void> {
     state.runningTaskId = result.taskId
     state.runningTaskDbId = task.id
   } catch (cause) {
-    // 差异：旧版此处无 try/catch（异常冒泡到命令层，界面状态卡在「同步中」），
-    // 新实现回滚状态并提示
+    // 失败时回滚状态并提示
     task.status = STATUS_WAITING
     state.statusMessage = `启动同步失败：${errorText(cause)}`
     showError(cause)
@@ -553,7 +547,7 @@ async function stopSync(): Promise<void> {
     return
   }
 
-  // 旧版把停止后的状态写成 `Completed`（注释写的是「已取消」）—— 行为与注释不符，照留
+  // 停止后的状态写成 `Completed`
   task.status = STATUS_COMPLETED
   state.statusMessage = task.syncMode === 1 ? '定时同步已停止' : '同步已停止'
 }
@@ -565,7 +559,7 @@ function onSyncButton(): void {
 /**
  * 进度回推。
  *
- * 旧版 `OnProgressChanged` **不区分任务**：任何在跑的任务的进度都直接刷到界面上，照留。
+ * **不区分任务**：任何在跑的任务的进度都直接刷到界面上。
  */
 function onProgress(payload: DbSyncProgressPayload): void {
   state.overallProgress = payload.overallProgress
@@ -574,16 +568,14 @@ function onProgress(payload: DbSyncProgressPayload): void {
   state.totalRows = payload.totalRows
   state.syncedRows = payload.syncedRows
   state.currentTableName = payload.currentTableName ?? ''
-  // 旧版是 `progress.Message ?? "正在同步..."`：`Message` 在 C# 侧是不可空 string，
-  // `??` 实际永不生效，空串会原样落到状态栏 —— 照留
+  // `Message` 为空时直接落空串到状态栏
   state.statusMessage = payload.message ?? ''
 }
 
 /**
  * 任务结束回推（每轮一次 + 整个任务退出一次，共两次）。
  *
- * 回推带的是**宿主分配的任务 ID**，需映射回数据库主键才能命中列表项
- * （旧版因为把任务 ID 写回了 `SelectedTask.Id` 才「碰巧」对得上）。
+ * 回推带的是**宿主分配的任务 ID**，需映射回数据库主键才能命中列表项。
  */
 function onCompleted(payload: DbSyncCompletedPayload): void {
   const dbId = payload.taskId === state.runningTaskId ? state.runningTaskDbId : payload.taskId
@@ -594,7 +586,7 @@ function onCompleted(payload: DbSyncCompletedPayload): void {
       model.status = payload.status as SyncStatusValue
     }
 
-    // 旧版写的是 `SelectedTask.LastSyncTime`（而非命中的 model），照留
+    // 写的是 `SelectedTask.LastSyncTime`（而非命中的 model）
     if (payload.status === STATUS_COMPLETED && state.selectedTask) {
       state.selectedTask.lastSyncTime = new Date().toISOString()
     }
@@ -637,7 +629,7 @@ onBeforeUnmount(() => {
   unsubscribers = []
 
   if (nativeBridgeAvailable) {
-    // 旧版没有这个动作：不释放的话，每次进页面都会累积一个 SQLite 连接池与定时同步循环
+    // 不释放的话，每次进页面都会累积一个 SQLite 连接池与定时同步循环
     void hostApi.dbSync.reset().catch(() => undefined)
   }
 })
@@ -853,7 +845,7 @@ onBeforeUnmount(() => {
       </section>
     </div>
 
-    <!-- 差异对比对话框（对应旧版 `DialogContent`） -->
+    <!-- 差异对比对话框 -->
     <el-dialog v-model="state.compare.visible" title="数据库差异对比" width="820px" append-to-body>
       <div class="compare-body">
         <div class="compare-row">

@@ -1,7 +1,6 @@
 /**
  * 数据格式化工具（零依赖）
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Yuandl.Extensions/Helpers/XmlHelper.cs` 与 `Views/Pages/DataFormat/*` 的 ViewModel。
  *
  * **为什么是零依赖实现**：
  * - JSON 用原生 `JSON.parse` / `JSON.stringify` —— .NET 侧也是 `JsonSerializer`，语义一致；
@@ -13,7 +12,7 @@
 // JSON
 // ---------------------------------------------------------------------------
 
-/** 缩进宽度（空格数）；与旧版保持一致 */
+/** 缩进宽度（空格数） */
 export const JSON_INDENT_WIDTH = 4
 
 /** 格式化 JSON。解析失败会抛错（由调用方捕获展示）。 */
@@ -527,7 +526,7 @@ export function gutterText(text: string): string {
 // XML
 // ---------------------------------------------------------------------------
 
-/** 缩进模式（对齐旧版 `IndentationEnum`） */
+/** 缩进模式 */
 export type XmlIndentMode = 'two' | 'four' | 'tab' | 'minified'
 
 export interface XmlFormatOptions {

@@ -13,16 +13,15 @@ namespace Yuandl.DevTools.Services.ScreenCut;
 /// <remarks>
 /// <para>
 /// <b>为什么走 <see cref="System.Drawing.Graphics.CopyFromScreen"/> 而不是 BitBlt</b>：
-/// 旧实现（<c>ScreenCutWindow.CutBitmap</c> 与 <c>ImageHelper.GetWindowBoundsImage</c>）
-/// 就是 GDI+ 的 <c>CopyFromScreen</c>。它内部同样是桌面 DC 上的一次 BitBlt，
-/// 但把"建位图 + 拷贝"一并做了；本工程的依赖红线只挡 <c>System.Management</c>，
-/// <see cref="Bitmap"/>（System.Drawing.Common 8.0.10）在 §6.54 起就是既有依赖。
+/// 它内部同样是桌面 DC 上的一次 BitBlt，
+/// 但把「建位图 + 拷贝」一并做了；<see cref="Bitmap"/>（System.Drawing.Common 8.0.10）
+/// 是既有依赖，无需新引包。
 /// </para>
 /// <para>
-/// 🔴 <b>为什么"完成"时直接抓屏而不是重绘位图</b>：旧实现的成品 = 覆盖层此刻**屏幕上
+/// 🔴 <b>为什么「完成」时直接抓屏而不是重绘位图</b>：成品 = 覆盖层此刻**屏幕上
 /// 显示的内容**（冻结快照 + 标注）经 <c>CopyFromScreen</c> 拷回 —— 因为覆盖层是
 /// 置顶的分层窗口、选区内只有快照与标注，抓回来的就是"所见"。只要覆盖层还显示着，
-/// 这条路就是自洽的（用户看到的与拿到的一致），故照旧保留。
+/// 这条路就是自洽的（用户看到的与拿到的一致）。
 /// </para>
 /// <para>
 /// <b>坐标</b>：一律物理屏幕像素。DIP 换算只在覆盖层窗口内做（<c>PointToScreen</c>）。
@@ -67,11 +66,11 @@ internal static class ScreenCutCapture
         return ToBitmapSource(bitmap);
     }
 
-    /// <summary>把 GDI+ 位图转成可跨线程使用的 WPF 位图源（旧 <c>ImageHelper.BitmapToImageSource</c>）。</summary>
+    /// <summary>把 GDI+ 位图转成可跨线程使用的 WPF 位图源。</summary>
     /// <remarks>
-    /// 旧实现经 <c>Imaging.CreateBitmapSourceFromHBitmap</c>，但**没有**释放
-    /// <c>GetHbitmap</c> 返回的 HBITMAP（每次调用泄漏一个 GDI 对象）。这里补上
-    /// <c>DeleteObject</c> —— 属缺陷修正，登记在 README §6.61 的差异表。
+    /// 走 <c>Imaging.CreateBitmapSourceFromHBitmap</c> 时**必须**释放
+    /// <c>GetHbitmap</c> 返回的 HBITMAP（<c>DeleteObject</c>），
+    /// 否则每次调用泄漏一个 GDI 对象。
     /// </remarks>
     public static BitmapSource ToBitmapSource(Bitmap bitmap)
     {
@@ -107,7 +106,7 @@ internal static class ScreenCutCapture
 /// <param name="Width">成品宽（物理像素）。</param>
 /// <param name="Height">成品高（物理像素）。</param>
 /// <param name="ClipboardCopied">是否已写入系统剪贴板。</param>
-/// <param name="Notice">旧实现给用户的提示文案（逐字，前端负责展示）。</param>
+/// <param name="Notice">给用户的提示文案（前端负责展示）。</param>
 internal sealed record ScreenCutResult(
     bool Canceled,
     string? SavedPath,

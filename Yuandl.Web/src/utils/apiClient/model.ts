@@ -19,7 +19,7 @@ import { nowLocalIso } from '@/api/appData'
  *      否则每个编辑点都要自己 JSON.parse/stringify（必然漏掉某处）。
  */
 
-/** 与 C# `HttpMethodEnum` 数值一致（含旧版占位成员 `HHEAD = 6`） */
+/** 与 C# `HttpMethodEnum` 数值一致（含占位成员 `HHEAD = 6`） */
 export const HttpMethodCode = {
   GET: 0,
   POST: 1,
@@ -27,7 +27,7 @@ export const HttpMethodCode = {
   DELETE: 3,
   PUT: 4,
   OPTIONS: 5,
-  /** 旧版拼写遗留，仅用于读旧数据时识别，界面不展示 */
+  /** 历史拼写遗留，仅用于读数据时识别，界面不展示 */
   HHEAD: 6,
   HEAD: 7,
 } as const
@@ -65,10 +65,9 @@ export type ApiProtocol = 'rest' | 'graphql' | 'soap' | 'websocket' | 'grpc'
 export type BodyKind = 'none' | 'raw' | 'urlencoded' | 'formdata' | 'binary'
 
 /**
- * 方法下拉候选 —— 顺序与配色**逐字复刻旧版**
- * （`ApiClientPageViewModel.cs:127-136`，配色沿用 Swagger UI 的一套）。
+ * 方法下拉候选 —— 配色沿用 Swagger UI 的一套。
  *
- * ⚠️ 顺序不是枚举值顺序：旧版界面上是 GET/POST/PUT/DELETE/PATCH/HEAD/OPTIONS，
+ * ⚠️ 顺序不是枚举值顺序：界面顺序是 GET/POST/PUT/DELETE/PATCH/HEAD/OPTIONS，
  * 而枚举里 PATCH=2、PUT=4。故此处显式列出，不从枚举派生。
  */
 // 🔴 收敛说明（视觉值替换，非逻辑改动）：
@@ -103,11 +102,11 @@ export const PROTOCOLS: Array<{ value: ApiProtocol; label: string; code: number;
 ]
 
 /**
- * 旧版「新建请求」预置的 9 个请求头（`ApiClientPageViewModel.cs:698-709`）。
+ * 「新建示例请求」预置的 9 个请求头。
  *
- * <b>本工程不再自动预置</b> —— 见 {@link createEmptyRequest} 的注释；
+ * <b>本工程不自动预置</b> —— 见 {@link createEmptyRequest} 的注释；
  * 这组常量保留下来供「新建示例请求」菜单项使用，作用是**不丢能力**：
- * 旧版能一键拿到这 9 个头，本版仍能一键拿到。
+ * 仍能一键拿到这 9 个头。
  */
 export const LEGACY_DEFAULT_HEADERS: HeaderParamsDto[] = [
   { key: 'Host', value: 'www.baidu.com', isCheck: false, valueType: 1, description: '' },
@@ -163,7 +162,7 @@ export interface ApiNodeModel {
   parentId: number
   nodeType: number
   sort: number
-  /** 旧版遗留的只写不读列，原样透传 */
+  /** 历史遗留的只写不读列，原样透传 */
   childrenRaw: string
   /**
    * 节点级变量。
@@ -306,10 +305,9 @@ export function createEmptyRequest(groupId: number, id = 0): ApiRequestModel {
     dataFormat: BodyKindCode.None,
     protocol: ProtocolCode.Rest,
     sort: 0,
-    // 🔴 有意差异：旧版自动塞 9 个预置头（含 baidu 专用的 Host / referer
-    // 与 `Content-Type: text/html`），对一个通用 API 客户端是**负资产** ——
-    // 每次新建请求都要先删掉三个错头。这里默认为空（对齐 Postman / Bruno），
-    // 旧版那 9 个头改为「新建示例请求」菜单项按需一键带入，能力不丢。
+    // 🔴 默认请求头为空（对齐 Postman / Bruno）——预置 9 个头（含 baidu 专用的
+    // Host / referer 与 `Content-Type: text/html`）对通用 API 客户端是**负资产**，
+    // 每次新建请求都要先删掉三个错头。那 9 个头改为「新建示例请求」菜单项按需一键带入。
     headers: [],
     params: [],
     formData: [],
@@ -330,7 +328,7 @@ export function createNodeDraft(nodeType: number, parentId: number, name: string
   return {
     id: 0,
     name,
-    // 旧版这一列是 NOT NULL，插入必须给值；空数组即旧版新建分组时的写法
+    // 该列为 NOT NULL，插入必须给值；空数组即新建分组时的写法
     children: '[]',
     parentId,
     nodeType,
@@ -345,7 +343,7 @@ export function createNodeDraft(nodeType: number, parentId: number, name: string
   }
 }
 
-/** 新建键值行（默认启用，与旧版 `HeaderParamsModel` 的默认值一致） */
+/** 新建键值行（默认启用） */
 export function createRow(key = '', value = '', valueType = 1): HeaderParamsDto {
   return { key, value, isCheck: true, valueType, description: '' }
 }
@@ -427,7 +425,7 @@ export function codeOfBodyKind(kind: BodyKind): number {
   }
 }
 
-/** 响应状态码的语义色（成功绿 / 失败红，沿用旧版 `#2E7D32` / `#D32F2F` 的语义） */
+/** 响应状态码的语义色（成功绿 / 失败红，`#2E7D32` / `#D32F2F`） */
 export function statusTone(response: ApiHttpResponse | null): 'ok' | 'warn' | 'fail' | 'idle' {
   if (!response) return 'idle'
   if (!response.ok) return 'fail'
@@ -443,7 +441,7 @@ export function statusTone(response: ApiHttpResponse | null): 'ok' | 'warn' | 'f
 /**
  * 解析 `authJson`。
  *
- * 这列是本次迁移**新增**的 JSON 列（旧版没有认证编辑入口），所以没有历史数据要兼容；
+ * 这是**新增**的 JSON 列（没有历史数据要兼容）；
  * 但仍要兜底：手改库 / 跨版本字段增删都不能让它抛异常 —— 认证坏了顶多"没认证"，
  * 不该让整个页面打不开。
  */

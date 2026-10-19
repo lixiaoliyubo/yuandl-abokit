@@ -7,10 +7,8 @@ import { formatXml, type XmlIndentMode } from '@/utils/format'
 /**
  * XML 格式化
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/DataFormat/XmlFormatPage`（XAML 111 + code-behind 19 + ViewModel 177 行）。
- *
- * 旧版选项来自 .NET `XmlWriterSettings`：缩进 2 空格 / 4 空格 / 1 制表符 / 不缩进，
- * 以及 `NewLineOnAttributes`（每个属性单独一行）。这里一一对应。
+ * 缩进选项：2 空格 / 4 空格 / 1 制表符 / 不缩进，
+ * 以及 `NewLineOnAttributes`（每个属性单独一行）。
  */
 
 const INDENT_OPTIONS: { label: string; value: XmlIndentMode }[] = [
@@ -29,7 +27,7 @@ const newLineOnAttributes = ref(false)
 
 const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
 
-// 输入或选项变化即重新格式化 —— 旧版是点按钮触发，但实时反馈更好用
+// 输入或选项变化即重新格式化
 watch([input, indent, newLineOnAttributes], runFormat)
 
 function runFormat(): void {

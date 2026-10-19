@@ -103,6 +103,40 @@ Yuandl.ToolsApp.Vue/
 | Front-end | Vue 3 · TypeScript · Vite · Element Plus |
 | Desktop | Win32 low-level hooks · SendInput · PaddleOCR · FFmpeg.NET · NAudio · OpenCvSharp |
 
+## Automated Releases
+
+Every push to `master` (including merged PRs) builds and publishes a release automatically. The pipeline lives in `.workflow/master-pipeline.yml`.
+
+| Item | Rule | Example |
+|------|------|---------|
+| Tag / Release | `v0.1.<build number>` | `v0.1.37` |
+| Asset | `yuandl-devtools-v0.1.<build number>-win-x64.zip` | Ready-to-run publish folder |
+| Release notes | Auto-generated `CHANGELOG.md` | — |
+
+**Enable it**
+
+1. Activate Gitee Go: repository page → Pipelines → Activate (a bound phone number is required). Free quota: 200 minutes per repository (permanent) plus 500 minutes per month for individuals/organizations.
+2. Register a **Windows** build machine and install the .NET 8 SDK and Node.js 20+.
+3. In the Gitee Go pipeline editor, attach a **code source** (branch `master`) to the build stage.
+4. Push to `master` — the pipeline builds, creates the tag, and publishes the release with the zip attached.
+
+**Why a Windows runner is mandatory**
+
+The host application is WPF (`net8.0-windows`), a Windows-only target framework, while Gitee Go's bundled build environment is Linux-only. Either register a self-hosted Windows machine, or publish locally as described below.
+
+**Fallback (no Windows runner available)**
+
+Run the same command chain on your own Windows machine after pushing:
+
+```bash
+git push origin master
+dotnet publish Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 ^
+  --self-contained false -p:WebBuildEnabled=true -p:Version=0.1.<build> -o publish/win-x64
+# then create the release: POST https://gitee.com/api/v5/repos/{owner}/{repo}/releases
+```
+
+> Note: releases of a private repository cannot be read via the anonymous API (Gitee returns 404), so in-app update checks require a public repository or manual downloads.
+
 ## Contributing
 
 1. Fork and create a branch

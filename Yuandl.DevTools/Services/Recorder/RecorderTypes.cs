@@ -29,14 +29,12 @@ internal enum RecorderPhase
 }
 
 /// <summary>
-/// 一次录制的全部参数 —— 逐字段对应旧 <c>RecorderModel</c>（25 项配置）。
+/// 一次录制的全部参数（25 项配置）。
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么把 25 项收成一个不可变 record，而不是直接用 <c>RecorderModel</c></b>：
-/// 旧 <c>RecorderModel</c> 是 MVVM 的 <c>ObservableObject</c>（含 <c>ObservableProperty</c>
-/// 生成的 setter 与通知），属 WPF 绑定基础设施；新壳前端是 Vue，配置从桥接一次性传进来，
-/// 之后不再变化。用不可变快照可以避免"录制途中参数被改"这类只在旧版可能出现的竞态。
+/// <b>为什么用不可变 record</b>：配置从桥接一次性传进来，之后不再变化。
+/// 用不可变快照可以避免"录制途中参数被改"这类竞态。
 /// </para>
 /// <para>
 /// 🔴 <b>名字与 <c>ScreenRecorderLib.RecorderOptions</c> 撞了</b>：本类型是**界面的 25 项配置**，
@@ -45,7 +43,7 @@ internal enum RecorderPhase
 /// （<c>ScreenRecorderLib.RecorderOptions</c>），别靠 <c>using ScreenRecorderLib;</c> 蒙混。
 /// </para>
 /// <para>
-/// <b>字段顺序与分组照旧 <c>RecorderPage.xaml</c> / <c>RecorderModel.cs</c></b>：
+/// <b>字段顺序与分组</b>：
 /// 基本设置（路径/日志/设备）→ 输出（帧率/比特率/格式）→ 音频 → 鼠标 → 摄像头。
 /// </para>
 /// </remarks>
@@ -92,13 +90,12 @@ internal sealed record RecorderOptions(
     float OutputVolume)
 {
     /// <summary>
-    /// 旧 <c>RecorderPageViewModel</c> 构造器里的默认值（供前端首次进入时预填）。
+    /// 预填默认值（供前端首次进入时使用）。
     /// </summary>
     /// <remarks>
-    /// 与旧版唯一的差异：旧版默认保存路径是 <c>%TEMP%\ScreenRecorder\&lt;时间戳&gt;.mp4</c>，
-    /// 生成时机在 ViewModel 构造时（**页面创建即固化**，之后时间戳不再变）。
-    /// 这里改成**由调用方传入时间戳**（<see cref="DefaultSavePath"/>），
-    /// 保证"每次进入页面/每次开录拿到的都是当前时刻"，更符合直觉 —— 差异已登记。
+    /// 默认保存路径是 <c>%TEMP%\ScreenRecorder\&lt;时间戳&gt;.mp4</c>，
+    /// 时间戳**由调用方传入**（<see cref="DefaultSavePath"/>），
+    /// 保证"每次进入页面/每次开录拿到的都是当前时刻"。
     /// </remarks>
     public static RecorderOptions Default(string saveFilePath) => new(
         SaveFilePath: saveFilePath,

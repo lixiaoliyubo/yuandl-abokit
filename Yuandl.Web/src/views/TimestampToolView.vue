@@ -7,10 +7,8 @@ import type { TimeZoneItem, TimestampConvertResult } from '@/types/host'
 /**
  * 时间戳工具
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Utility/TimestampToolPage`（XAML 292 + VM 554 行）。
  * 时区数据库是系统数据（Windows 时区 ID + DST 规则）→ 转换逻辑全部留在 C# 侧走桥接
- * （`native.ListTimeZones` / `native.ConvertTimestamp`，转录旧 VM 的 UpdateZoneOffsetTimestamp /
- * DSTInfo / IsValidDateTime / 字段 setter），前端只做表单展示。
+ * （`native.ListTimeZones` / `native.ConvertTimestamp`），前端只做表单展示。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')

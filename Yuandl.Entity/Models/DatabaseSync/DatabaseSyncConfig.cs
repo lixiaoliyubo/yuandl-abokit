@@ -9,15 +9,12 @@ namespace Yuandl.Entity.Models.DatabaseSync;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 搬运自旧工程 <c>E:\开发工具集\Yuandl.Entity\VMModel\DatabaseSync\DatabaseSyncConfig.cs</c>。
 /// <see cref="Read"/> / <see cref="Write"/> 的转换逻辑（含 AES 加解密、JSON 时间格式）
 /// <b>逐行保留</b>。
 /// </para>
 /// <para>
-/// <b>差异（已登记，结构性）</b>：与 <see cref="DatabaseConnectionConfig"/> 同理，
-/// 去掉 <c>ObservableObject</c> 基类与 <c>[ObservableProperty]</c>，改为普通自动属性
-/// （新架构下界面状态归 Vue，宿主侧只当 DTO 用，服务层全文未订阅 <c>PropertyChanged</c>）。
-/// 属性名、类型与默认值**逐项保留**。
+/// 纯 DTO：界面状态归 Vue，宿主侧只当 DTO 用，服务层全文未订阅 <c>PropertyChanged</c>，
+/// 故为普通自动属性。属性名、类型与默认值**逐项保留**。
 /// </para>
 /// </remarks>
 public class DatabaseSyncConfig

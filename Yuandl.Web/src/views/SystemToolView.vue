@@ -6,7 +6,6 @@ import { SYSTEM_TOOLS, type SystemTool } from '@/utils/systemTools'
 /**
  * 系统工具
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Management/SystemToolPage`（XAML 280 + VM 98 行）。
  * 40+ 个系统工具快捷启动（cmd/regedit/服务/网络…），核心 `ProcessHelper.ShellRun` 走桥接
  * （`native.ShellRun`，UseShellExecute=true 异步拉起系统程序）。
  */

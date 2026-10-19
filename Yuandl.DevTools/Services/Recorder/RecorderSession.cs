@@ -12,15 +12,13 @@ using SRRecorderOptions = ScreenRecorderLib.RecorderOptions;
 namespace Yuandl.DevTools.Services.Recorder;
 
 /// <summary>
-/// 屏幕录制会话 —— 包住 <see cref="Recorder"/>（ScreenRecorderLib），
-/// 逐字段搬旧 <c>RecorderWindow.CreateRecording()</c>（<c>Views/RecorderWindow.xaml.cs:436-544</c>）。
+/// 屏幕录制会话 —— 包住 <see cref="Recorder"/>（ScreenRecorderLib）。
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>与旧实现的形态差异</b>：旧版把 <c>Recorder</c> 实例**挂在覆盖层窗口上**
-/// （<c>RecorderWindow.recorder</c>），于是"录制中"这件事的生命周期被窗口绑死 ——
-/// 关掉窗口等于录制状态丢失。这里做成**应用级会话**（同 <c>ScreenCutSession</c> §6.61 /
-/// <c>GifRecorderService</c> §6.55 的做法），录制引擎与窗口解耦。
+/// <b>形态</b>：**应用级会话**（同 <c>ScreenCutSession</c> §6.61 /
+/// <c>GifRecorderService</c> §6.55 的做法），录制引擎与窗口解耦，
+/// 关掉窗口不丢录制状态。
 /// </para>
 /// <para>
 /// 🔴 <b>线程</b>：<c>Recorder</c> 的事件回调来自**内部捕获线程**，
@@ -28,16 +26,13 @@ namespace Yuandl.DevTools.Services.Recorder;
 /// <see cref="_sync"/> 加锁并只存不可变快照。
 /// </para>
 /// <para>
-/// 🔴 <b>先 SetOptions 再 Record，与旧版一致</b>：旧版首次 <c>recorder == null</c> 走
-/// <c>Recorder.CreateRecorder(ops)</c> 并挂四个事件；复用同一个实例时走 <c>SetOptions(ops)</c>。
-/// 本类**每次会话都新建实例**（旧版复用是为了省构造开销，但会残留上一场的状态与事件订阅），
-/// 属有意收紧，已登记。
+/// 🔴 <b>先 SetOptions 再 Record</b>：本类**每次会话都新建 <c>Recorder</c> 实例**，
+/// 避免复用实例残留上一场的状态与事件订阅；每次先挂四个事件、再 <c>SetOptions(ops)</c>。
 /// </para>
 /// <para>
-/// 🔴 <b>区域坐标是物理像素、虚拟桌面坐标系</b>：旧版从覆盖层窗口的
-/// <c>clippingGeometry.Rect</c>（WPF 逻辑像素、**单屏**坐标）算出来后直接塞进
-/// <c>ScreenRect</c>，在多屏 + 非 100% 缩放下会偏。这里要求调用方传
-/// **已换算好的物理坐标区域**（见 <c>RecorderOverlayWindow</c> 的换算说明）。
+/// 🔴 <b>区域坐标是物理像素、虚拟桌面坐标系</b>：必须由调用方传
+/// **已换算好的物理坐标区域**（见 <c>RecorderOverlayWindow</c> 的换算说明），
+/// 不能直接用 WPF 逻辑像素、单屏坐标 —— 多屏 + 非 100% 缩放下会偏。
 /// </para>
 /// </remarks>
 internal sealed class RecorderSession : IDisposable
@@ -107,7 +102,7 @@ internal sealed class RecorderSession : IDisposable
     /// <param name="displayIndex">目标显示器序号（<see cref="Recorder.GetDisplays"/> 的下标）。</param>
     /// <param name="hasCameras">摄像头设备名（<c>null</c> = 不叠加）。</param>
     /// <exception cref="InvalidOperationException">已有会话在跑。</exception>
-    /// <exception cref="IOException">输出文件已存在（旧版在开录前用 Notification 拦了这一步）。</exception>
+    /// <exception cref="IOException">输出文件已存在。</exception>
     public void Start(RecorderOptions options, Rect region, int displayIndex, string? cameraDeviceName)
     {
         lock (_sync)
@@ -137,7 +132,7 @@ internal sealed class RecorderSession : IDisposable
                 recorder.OnStatusChanged += Rec_OnStatusChanged;
                 _recorder = recorder;
 
-                // 输出目录可能不存在（旧版没建，依赖用户在对话框里选已存在的目录）
+                // 输出目录可能不存在，先建
                 string? dir = Path.GetDirectoryName(options.SaveFilePath);
                 if (!string.IsNullOrEmpty(dir))
                 {
@@ -316,11 +311,11 @@ internal sealed class RecorderSession : IDisposable
     /// <item><c>IsInputDeviceEnabled</c> / <c>IsOutputDeviceEnabled</c> 都**再与设备名非空做与**，
     ///   光勾上"启用输入设备"但没选设备时**不会**启用；</item>
     /// <item><c>EncoderProfile = High</c> + <c>BitrateMode = Quality</c>，
-    ///   与 <c>Quality = 100</c> 同时给（旧版就是三样都写，不回退）；</item>
+    ///   与 <c>Quality = 100</c> 同时给（三样都写，不回退）；</item>
     /// <item>音频固定 <c>128kbps / Stereo</c>（界面上没有这两个选项）；</item>
     /// <item>鼠标 <c>DetectionRadius=30</c> / <c>Duration=100</c> / <c>Polling</c> 固定；</item>
     /// <item><c>SnapshotOptions</c> 每 10s 存 PNG 但 <c>SnapshotsWithVideo=false</c>
-    ///   （等于不开快照，照旧）。</item>
+    ///   （等于不开快照）。</item>
     /// </list>
     /// </remarks>
     /// <param name="options">界面传来的 25 项配置（<c>Services.Recorder.RecorderOptions</c>）。</param>
@@ -416,7 +411,7 @@ internal sealed class RecorderSession : IDisposable
             });
         }
 
-        // 显示器源：旧版先建 DisplayRecordingSource 再改 SourceRect/OutputSize/Position
+        // 显示器源：先建 DisplayRecordingSource 再改 SourceRect/OutputSize/Position
         DisplayRecordingSource monitor = new(SRecorder.GetDisplays()[displayIndex]);
         monitor.SourceRect = new ScreenRect(region.Left, region.Top, region.Width, region.Height);
         monitor.OutputSize = new ScreenSize(region.Width, region.Height);

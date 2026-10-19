@@ -36,7 +36,7 @@ const MOUSE_BUTTON_LABELS: Record<string, string> = {
 /**
  * 把一行脚本拆成展示投影。
  *
- * 认不出的行（用户手改坏了、或是旧版遗留格式）**原样保留**：既不丢弃也不报错 ——
+ * 认不出的行（用户手改坏了、或是遗留格式）**原样保留**：既不丢弃也不报错 ——
  * 与宿主"跳过不抛"的宽容度保持一致，界面上看得见才改得动。
  */
 export function previewScriptLine(raw: string, index: number): ScriptLinePreview {
@@ -85,10 +85,7 @@ export function countActionableLines(script: string): number {
 }
 
 /**
- * 把「剩余秒」格式化成界面文案。
- *
- * 旧版是直接显示 `LoopDown` 这个裸数字（无单位）—— 这里补上单位，
- * 数字本身仍与旧版同口径（倒计时每秒减 1，进正式回放后为 0）。
+ * 把「剩余秒」格式化成界面文案（带单位，倒计时每秒减 1，进正式回放后为 0）。
  */
 export function formatRemainingSeconds(seconds: number): string {
   return `${Math.max(0, seconds)} 秒`

@@ -4,9 +4,8 @@ namespace Yuandl.Entity.ExtModels;
 /// 数据库表差异信息
 /// </summary>
 /// <remarks>
-/// 逐行搬运自旧工程 <c>E:\开发工具集\Yuandl.Entity\ExtModels\DatabaseSync.cs</c>。
-/// <b>差异（已登记）</b>：非空引用类型补 <c>= string.Empty;</c> 初始值以消除
-/// <c>Nullable</c> 编译器的 CS8618 告警（旧版为 <c>null</c>，但该 DTO 的字符串字段
+/// 非空引用类型补 <c>= string.Empty;</c> 初始值以消除
+/// <c>Nullable</c> 编译器的 CS8618 告警（该 DTO 的字符串字段
 /// 均由差异对比服务赋值后才被读取）。
 /// </remarks>
 public class TableDifference

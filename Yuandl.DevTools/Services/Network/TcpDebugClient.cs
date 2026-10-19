@@ -8,33 +8,32 @@ using System.Text.Json;
 namespace Yuandl.DevTools.Services.Network;
 
 /// <summary>
-/// TCP 调试**客户端** —— 复刻旧工程 <c>Controls/SocketClient.xaml.cs</c> + HPSocket <c>TcpClient&lt;string&gt;</c> 的语义。
+/// TCP 调试**客户端**。
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>时序复刻要点</b>（均来自旧源码逐行转录）：
+/// <b>时序要点</b>：
 /// 重连间隔 <c>5000ms</c>、心跳间隔 <c>3000ms</c>、读缓冲 <c>40960</c>、
 /// 连接成功 → 重置重连定时器 + 启动心跳定时器、断开 → 启动重连定时器 + 停心跳。
 /// </para>
 /// <para>
-/// <b>已修正的旧版缺陷</b>（登记 README §7 差异表）：
+/// <b>行为约定</b>：
 /// <list type="number">
-/// <item><b>手动断开后自动重连</b>：旧版 <c>StopClient()</c> → <c>OnClose</c> → 无条件启动重连定时器，
-/// 于是用户点「断开连接」5 秒后又被自动连上。新实现手动断开**不**自动重连（异常断开仍自动重连）。</item>
-/// <item><b>发送内容被加引号</b>：旧版 <c>JsonConvert.SerializeObject(msg)</c> 会把 <c>hello</c> 发成 <c>"hello"</c>。
-/// 新实现默认按原样发送；构造参数 <c>legacyQuotedSend</c> 传 <see langword="true"/> 可精确复现旧行为。</item>
+/// <item>手动断开**不**自动重连（异常断开仍自动重连）。</item>
+/// <item>默认按原样发送文本；构造参数 <c>legacyQuotedSend</c> 传 <see langword="true"/>
+/// 可启用「发送内容加 JSON 引号」的兼容模式。</item>
 /// </list>
 /// </para>
 /// </remarks>
 public sealed class TcpDebugClient : IDisposable
 {
-    /// <summary>重连间隔（复刻旧版 <c>reconnectInterval = 5000</c>）。</summary>
+    /// <summary>重连间隔。</summary>
     private const int ReconnectInterval = 5000;
 
-    /// <summary>心跳间隔（复刻旧版 <c>heartbeatInterval = 3000</c>）。</summary>
+    /// <summary>心跳间隔。</summary>
     private const int HeartbeatInterval = 3000;
 
-    /// <summary>读缓冲大小（复刻旧版 <c>server.SocketBufferSize = 40960</c>）。</summary>
+    /// <summary>读缓冲大小。</summary>
     private const int ReadBufferSize = 40960;
 
     /// <summary>包终止符 <c>\r\n</c>。</summary>
@@ -75,7 +74,7 @@ public sealed class TcpDebugClient : IDisposable
     /// </summary>
     /// <param name="log">日志回调（后台线程触发）。</param>
     /// <param name="stateChanged">状态回调（后台线程触发）。</param>
-    /// <param name="legacyQuotedSend">是否复现旧版「发送内容加 JSON 引号」的怪癖。</param>
+    /// <param name="legacyQuotedSend">是否启用「发送内容加 JSON 引号」的兼容模式。</param>
     public TcpDebugClient(
         Action<TcpLogEntry> log,
         Action<TcpClientState> stateChanged,
@@ -92,18 +91,17 @@ public sealed class TcpDebugClient : IDisposable
     /// <summary>是否已连接。</summary>
     public bool IsConnected => _connected;
 
-    /// <summary>设置心跳包内容（旧版 <c>ViewModel.Heartbeat</c>，默认空表示不发心跳）。</summary>
+    /// <summary>设置心跳包内容（默认空表示不发心跳）。</summary>
     /// <param name="heartbeat">心跳文本。</param>
     public void SetHeartbeat(string heartbeat) => _heartbeat = heartbeat ?? string.Empty;
 
     /// <summary>
-    /// 开始连接（转录旧版 <c>StartBtn_Click</c> 的启动分支 + <c>StarClient</c>）。
+    /// 开始连接。
     /// </summary>
     /// <param name="ip">服务端 IP。</param>
     /// <param name="port">服务端端口；<c>0</c> 替换为 <c>902</c>。</param>
     /// <remarks>
-    /// 旧版 <c>Async = true</c>，<c>Connect()</c> 立即返回，故这里也**不等待**连接完成：
-    /// 按钮先翻到「断开连接」（复刻旧版紧随其后的 <c>ErrorCode == Ok</c> 分支），
+    /// **不等待**连接完成：按钮先翻到「断开连接」，
     /// 连接结果稍后经状态回调与日志体现。
     /// </remarks>
     public Task<TcpOperationResult> StartAsync(string ip, int port)
@@ -135,8 +133,8 @@ public sealed class TcpDebugClient : IDisposable
         return Task.FromResult(TcpOperationResult.Success);
     }
 
-    /// <summary>手动断开（转录旧版 <c>StopClient</c>）。</summary>
-    /// <remarks>差异：手动断开不再自动重连（见类注释）。</remarks>
+    /// <summary>手动断开。</summary>
+    /// <remarks>手动断开不自动重连（见类注释）。</remarks>
     public Task<TcpOperationResult> StopAsync()
     {
         lock (_gate)
@@ -164,11 +162,11 @@ public sealed class TcpDebugClient : IDisposable
     }
 
     /// <summary>
-    /// 发送一条文本（转录旧版 <c>WriteMsg</c>：序列化 + <c>\r\n</c> + 未连接即视为失败）。
+    /// 发送一条文本：按需加引号 + 追加 <c>\r\n</c> + 未连接即视为失败。
     /// </summary>
     /// <param name="message">要发送的文本。</param>
     /// <param name="legacyQuotedSend">
-    /// 本次发送是否复现旧版「加 JSON 引号」怪癖；<see langword="null"/> = 用会话级设置
+    /// 本次发送是否加 JSON 引号；<see langword="null"/> = 用会话级设置
     /// （会话级设置同时决定心跳包的发送格式）。
     /// </param>
     public TcpOperationResult Send(string message, bool? legacyQuotedSend = null)
@@ -217,9 +215,8 @@ public sealed class TcpDebugClient : IDisposable
     /// <summary>执行一次连接尝试（首次连接与自动重连共用）。</summary>
     private async Task ConnectCoreAsync(bool isReconnect)
     {
-        // 转录旧版 OnPrepareConnect。
-        // 差异：HPSocket 专有的 socket handle / hp-socket version 两项在新实现中不存在，
-        // 替换为 .NET 运行时描述（登记 README §7 差异表）。
+        // 连接前先记录实现版本（socket handle 之类的 HPSocket 专有项不存在，
+        // 用 .NET 运行时描述替代）。
         _log(TcpLogEntry.Info(
             $"准备连接 ({_ip}:{_port}), 实现版本: {RuntimeInformation.FrameworkDescription}"));
 
@@ -240,7 +237,7 @@ public sealed class TcpDebugClient : IDisposable
                 _connected = true;
             }
 
-            // 转录旧版 OnConnect
+            // 连接成功
             RaiseState(on: true, text: "断开连接");
             _log(TcpLogEntry.Info("连接成功时重置重连定时器"));
             _reconnectTimer?.Change(Timeout.Infinite, Timeout.Infinite);
@@ -256,7 +253,7 @@ public sealed class TcpDebugClient : IDisposable
         {
             int errorCode = ResolveErrorCode(ex);
 
-            // 转录旧版 StartBtn_Click 的失败分支
+            // 连接失败分支
             _log(TcpLogEntry.Error($"error code: {MapSocketError(errorCode)}, error message: {ex.Message}"));
 
             if (isReconnect)
@@ -270,7 +267,7 @@ public sealed class TcpDebugClient : IDisposable
         }
     }
 
-    /// <summary>读取循环：按 <c>\r\n</c> 切包并逐条记录（转录旧版 <c>OnParseRequestBody</c> → <c>MsgRote</c>）。</summary>
+    /// <summary>读取循环：按 <c>\r\n</c> 切包并逐条记录。</summary>
     private async Task ReadLoopAsync(string connId, NetworkStream stream, CancellationToken token)
     {
         try
@@ -333,7 +330,7 @@ public sealed class TcpDebugClient : IDisposable
             string payload = Encoding.UTF8.GetString(pending.ToArray(), 0, index);
             pending.RemoveRange(0, index + Terminator.Length);
 
-            // 转录旧版 MsgRote
+            // 收到一条完整消息
             _log(TcpLogEntry.Info($"接收到的数据={payload}"));
         }
     }
@@ -357,7 +354,7 @@ public sealed class TcpDebugClient : IDisposable
     // ---------------------------------------------------------------------
 
     /// <summary>
-    /// 转录旧版 <c>WriteMsg</c>：序列化（可选复现加引号）→ 追加 <c>\r\n</c> → 未连接/发送失败返回 <see langword="false"/>。
+    /// 序列化（可选加引号）→ 追加 <c>\r\n</c> → 未连接/发送失败返回 <see langword="false"/>。
     /// </summary>
     /// <param name="message">要发送的文本。</param>
     /// <param name="legacyQuotedSend">本次是否加 JSON 引号；<see langword="null"/> = 用会话级设置。</param>
@@ -386,13 +383,13 @@ public sealed class TcpDebugClient : IDisposable
         }
         catch (Exception)
         {
-            // 转录旧版：发送失败 → 停止连接 → 由 OnClose 走断开流程（异常断开会自动重连）
+            // 发送失败 → 断开会话（异常断开会自动重连）
             CloseSession(errorCode: 10054);
             return false;
         }
     }
 
-    /// <summary>心跳定时器回调（转录旧版 <c>HeartbeatTimerCallback</c>）。</summary>
+    /// <summary>心跳定时器回调。</summary>
     private void OnHeartbeatTimer(object? state)
     {
         string heartbeat = _heartbeat;
@@ -405,7 +402,7 @@ public sealed class TcpDebugClient : IDisposable
         WriteMessage(heartbeat);
     }
 
-    /// <summary>重连定时器回调（转录旧版 <c>ReconnectTimerCallback</c>）。</summary>
+    /// <summary>重连定时器回调。</summary>
     private void OnReconnectTimer(object? state)
     {
         if (_manualStop)
@@ -430,7 +427,7 @@ public sealed class TcpDebugClient : IDisposable
     }
 
     /// <summary>
-    /// 结束一次会话（转录旧版 <c>OnClose</c>，含错误码 → 文案映射与重连定时器启动）。
+    /// 结束一次会话（含错误码 → 文案映射与重连定时器启动）。
     /// </summary>
     private void CloseSession(int errorCode)
     {
@@ -449,8 +446,8 @@ public sealed class TcpDebugClient : IDisposable
             _pending.Clear();
         }
 
-        // 转录旧版：断开即启动重连定时器、停心跳定时器。
-        // 差异：用户主动断开（_manualStop）时不自动重连。
+        // 断开即启动重连定时器、停心跳定时器；
+        // 用户主动断开（_manualStop）时不自动重连。
         if (!_manualStop)
         {
             _reconnectTimer?.Change(ReconnectInterval, Timeout.Infinite);
@@ -479,7 +476,7 @@ public sealed class TcpDebugClient : IDisposable
         _ => 10054,
     };
 
-    /// <summary>Winsock 错误码 → <c>SocketError</c> 枚举名（复刻旧版打印 <c>server.ErrorCode</c> 的效果）。</summary>
+    /// <summary>Winsock 错误码 → <c>SocketError</c> 枚举名。</summary>
     private static string MapSocketError(int errorCode)
     {
         try

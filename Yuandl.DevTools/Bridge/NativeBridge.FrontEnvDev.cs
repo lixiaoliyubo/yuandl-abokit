@@ -47,7 +47,7 @@ public sealed partial class NativeBridge
             {
                 drives,
                 defaultRootDir = drives.Count > 0 ? drives[0] : "D:\\",
-                // 旧版属性默认值就是 "D:\\"（无盘时兜底）
+                // 默认根目录兜底为 "D:\\"（无盘时兜底）
                 fallbackRootDir = "D:\\",
                 isAdmin = FrontEnvDevSession.IsRunAsAdmin(),
                 steps = FrontEnvDevSession.ListSteps(),

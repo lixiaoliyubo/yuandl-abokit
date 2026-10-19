@@ -10,13 +10,10 @@ namespace Yuandl.DevTools.Services.Network;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 对应旧工程里由 <c>PortProxyPageViewModel</c> 直接持有的 <c>ISqlSugarClient _sql</c>
-/// （连接来自 <c>Yuandl.Extensions.ServiceExtensions.SqlSugarSetup</c>，**指向远程 TiDB**）。
-/// 新架构下界面状态归 Vue，但规则是<b>要落盘的领域数据</b>，故收拢到本类，
-/// 由桥接层统一暴露增删改查。
+/// 规则是<b>要落盘的领域数据</b>，收拢到本类，由桥接层统一暴露增删改查。
 /// </para>
 /// <para>
-/// <b>连接来源</b>：默认走 <see cref="AppDatabase"/>（远程 TiDB，与旧版同源）。
+/// <b>连接来源</b>：默认走 <see cref="AppDatabase"/>（远程 TiDB）。
 /// 若设置了环境变量 <c>YUANDL_PORTPROXY_DB</c>，则改用该路径的本地 SQLite
 /// （<b>测试 / 离线覆盖模式</b>，e2e 借此隔离，绝不往用户生产库写数据）。
 /// </para>

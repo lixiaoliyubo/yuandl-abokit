@@ -50,11 +50,6 @@ internal sealed class ApiWebSocketState
 /// </list>
 /// 这三条与 HTTP 引擎是同一类理由：都是进程级网络栈能力。
 /// </para>
-/// <para>
-/// <b>与旧实现的关系</b>：旧版 <c>SocketPage</c> 是裸 TCP（<c>TcpListener</c> + 自定义心跳）。
-/// 本会话是其「WebSocket 语义」的对应物，但换成了标准协议栈，
-/// 因为清单要的是浏览器调试器那种"消息流"体验，而不是裸字节。
-/// </para>
 /// <para>🔴 会话必须在页面卸载时经 <c>ApiWebSocketReset</c> 释放，否则长连接会漏。</para>
 /// </remarks>
 internal sealed class ApiWebSocketManager

@@ -9,12 +9,8 @@ namespace Yuandl.DevTools.Services.Data;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么要有这一层</b>：旧工程把连接串硬编码在 <c>SqlSugarSetup.cs</c> 里（含明文口令），
-/// 且由 DI 单例供给所有页面的 <c>ISqlSugarClient</c>；新工程的
-/// <see cref="Services.Network.PortProxyStore"/> 与
-/// <see cref="Services.DatabaseSync.DatabaseSyncTaskStore"/> 则各自 <c>new SqlSugarScope(DbType.Sqlite)</c>，
-/// 落到了本地 <c>mydatabase.db</c>。按 **D2 决策（回归远程 DB，与旧完全一致）**，
-/// 这里把「连接从哪来」与「客户端怎么建」收拢到一处（DRY），各 Store 只依赖注入进来的客户端
+/// <b>为什么要有这一层</b>：把「连接从哪来」与「客户端怎么建」收拢到一处（DRY），
+/// 各 Store 只依赖注入进来的客户端
 /// （面向接口/依赖倒置，新增页面不必再复制连接逻辑）。
 /// </para>
 /// <para>
@@ -59,7 +55,7 @@ internal sealed class AppDatabase : IDisposable
     /// <summary>缺少配置时的错误码（桥接层直接透传给前端）。</summary>
     public const string NotConfiguredCode = "DbNotConfigured";
 
-    /// <summary>连接标识（与旧 <c>SqlSugarSetup</c> 的 DI 单例一致，便于多库场景扩展）。</summary>
+    /// <summary>连接标识（便于多库场景扩展）。</summary>
     public const string DefaultConfigId = "MainDb";
 
     private static readonly Lazy<AppDatabase> LazyShared = new(() => new AppDatabase());
@@ -94,7 +90,7 @@ internal sealed class AppDatabase : IDisposable
     /// 「数据库同步」特性；AOP 挂不挂对当前实体**没有功能影响**（详见
     /// <c>AopConfig</c> 注释：它只改写跨库函数、按<b>下划线字段名</b>填充行级字段、
     /// 给 <c>long</c> 主键补雪花 ID，而本应用的实体是 PascalCase + <c>int</c> 主键），
-    /// 保留只为与旧版 DI 单例一致并便于排障看 SQL。
+    /// 保留只为便于排障看 SQL。
     /// </remarks>
     public static Action<SqlSugarClient>? AopConfigurator { get; set; }
 
@@ -156,7 +152,7 @@ internal sealed class AppDatabase : IDisposable
                 MoreSettings = new ConnMoreSettings
                 {
                     IsAutoRemoveDataCache = true,
-                    // 与旧 SqlSugarSetup 的 DI 单例一致（该处理把参数全转 varchar 模式）。
+                    // 参数全转 varchar 模式。
                     DisableNvarchar = true,
                 },
             }, AopConfigurator);
@@ -201,7 +197,7 @@ internal sealed class AppDatabase : IDisposable
     /// <remarks>
     /// <para>
     /// 远程库的表本就存在且带着用户数据，客户端**不得**对它做结构变更；
-    /// 本地覆盖模式的建表语义与旧版一致（<c>SetStringDefaultLength(200)</c> + <c>InitTables</c>）。
+    /// 本地覆盖模式的建表语义为 <c>SetStringDefaultLength(200)</c> + <c>InitTables</c>。
     /// </para>
     /// <para>
     /// 🔴 <b>失败时补上真正的原因</b>：SqlSugar 的 <c>CodeFirst</c> 报错固定是

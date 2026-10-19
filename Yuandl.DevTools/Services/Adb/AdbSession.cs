@@ -27,49 +27,32 @@ public record AdbStateSnapshot(
     string ConnectButtonText,
     string ConnectButtonAppearance);
 
-/// <summary>
-/// ADB 工具页会话 —— 转录自旧工程 <c>AdbToolPageViewModel</c>（1024 行，全部 27 个命令）。
-/// </summary>
-/// <remarks>
-/// <para>
-/// 旧 VM 是 WPF 页面状态中枢；新架构拆分：**表单态（PC/手机路径、Shell 命令、APK 路径、
-/// 是否重装、是否显示系统应用、选中的设备）由前端持有并在调用时作为参数回传**，
-/// 会话只持有服务层需要的运行态（设备集合、已装应用集合、输出日志缓冲、logcat 进程、
-/// 环境安装取消令牌、连接按钮文案）。日志经 <c>OutputChanged</c>/<c>LogcatChanged</c>
-/// 事件全量推送（旧 VM 同为整段字符串赋值 OutputLog/LogContent，非增量）。
-/// </para>
-/// <para>
-/// 通知差异登记：旧 VM 用 <c>Notification.Warning("友情提示", msg)</c> 弹 toast、
-/// 其余走 <c>AppendLog</c>；新架构把"友情提示"类拦截统一改为桥接返回
-/// <c>{ ok:false, code:"AdbWarning", message }</c>（前端弹 warning），
-/// AppendLog 内容照旧经 <c>adb.output</c> 推送，两者语义正交。
-/// </para>
-/// </remarks>
+/// <summary>ADB 工具页会话。</summary>
 public class AdbSession
 {
-    /// <summary>输出日志最大行数（旧 VM 同款常量）。</summary>
+    /// <summary>输出日志最大行数。</summary>
     private const int MaxLogLines = 300;
 
-    /// <summary>logcat 只保留最后 100 行（旧 VM 同款）。</summary>
+    /// <summary>logcat 只保留最后 100 行。</summary>
     private const int MaxLogcatLines = 100;
 
     private readonly AvdCommandService _avdCommandService = new();    private readonly DeviceInfoService _deviceInfoService;
     private readonly ApkService _apkService;
     private readonly EnvironmentService _environmentService;
 
-    /// <summary>日志缓冲（旧 VM 的 _logBuilder）。</summary>
+    /// <summary>日志缓冲。</summary>
     private readonly StringBuilder _logBuilder = new();
 
-    /// <summary>设备集合（旧 VM 的 Devices）。</summary>
+    /// <summary>设备集合。</summary>
     public List<DeviceInfo> Devices { get; } = new();
 
-    /// <summary>已安装应用集合（旧 VM 的 InstalledApps）。</summary>
+    /// <summary>已安装应用集合。</summary>
     public List<ApkInfo> InstalledApps { get; } = new();
 
-    /// <summary>logcat 进程（旧 VM 的 _logcatProcess）。</summary>
+    /// <summary>logcat 进程。</summary>
     private Process? _logcatProcess;
 
-    /// <summary>环境安装取消令牌（旧 VM 的 _cancellationToken）。</summary>
+    /// <summary>环境安装取消令牌。</summary>
     private CancellationTokenSource? _cancellationToken;
 
     public string AdbPath { get; private set; } = "adb";
@@ -85,10 +68,10 @@ public class AdbSession
     /// <summary>页面状态变更（按钮/进度）。</summary>
     public event Action<AdbStateSnapshot>? StateChanged;
 
-    /// <summary>输出日志整段变更（旧 VM 每次赋值 OutputLog）。</summary>
+    /// <summary>输出日志整段变更。</summary>
     public event Action<string>? OutputChanged;
 
-    /// <summary>logcat 内容变更（旧 VM 每次赋值 LogContent）。</summary>
+    /// <summary>logcat 内容变更。</summary>
     public event Action<string>? LogcatChanged;
 
     public AdbSession()
@@ -107,9 +90,9 @@ public class AdbSession
                 _deviceInfoService));
 
         LogContent = string.Empty;
-        // 订阅环境服务的日志事件（旧 VM 构造函数同款）
+        // 订阅环境服务的日志事件
         _environmentService.OnLogMessage += message => AppendLog(message);
-        // 查找ADB路径（旧 VM 构造函数同款）
+        // 查找ADB路径
         AdbPath = EnvironmentConfig.Paths.FindAdbPath();
 
         // 设置页配置的 adb 路径优先（`Adb` 段：`{ "Path": "…" }` 与直接写字符串两种都认），
@@ -125,7 +108,7 @@ public class AdbSession
     // ------------------------------------------------------------------
     // 行 JSON 投影：DeviceInfo 的 IpAddress 是 IPAddress?，System.Text.Json
     // 无法直接序列化，且前端只需要字符串 → 统一投影（含便利属性与属性字典，
-    // 旧版设备详情窗消费的全量字段）。
+    // 设备详情窗消费的全量字段）。
     // ------------------------------------------------------------------
     internal object ToDeviceJson(DeviceInfo d) => new
     {
@@ -215,7 +198,7 @@ public class AdbSession
     }
 
     // ------------------------------------------------------------------
-    // 日志（转录 AppendLog，逐字保留清洗规则与 300 行截断）
+    // 日志（清洗规则与 300 行截断）
     // ------------------------------------------------------------------
     private void AppendLog(string message)
     {
@@ -254,7 +237,7 @@ public class AdbSession
     // 设备与环境
     // ------------------------------------------------------------------
 
-    /// <summary>刷新设备列表（转录 OnRefreshDevices）。</summary>
+    /// <summary>刷新设备列表。</summary>
     public async Task<List<object>> RefreshDevicesAsync()
     {
         IsOperationInProgress = true;
@@ -284,7 +267,7 @@ public class AdbSession
         return result;
     }
 
-    /// <summary>检查环境（转录 OnCheckEnvironment）。返回检查结果各布尔位。</summary>
+    /// <summary>检查环境。返回检查结果各布尔位。</summary>
     public async Task<EnvironmentCheckResult> CheckEnvironmentAsync()
     {
         try
@@ -306,8 +289,7 @@ public class AdbSession
     }
 
     /// <summary>
-    /// 安装环境开关（转录 OnInstallEnvironment）。
-    /// 首次调用启动安装并返回 installing=true；再次调用取消并返回 canceled=true。
+    /// 安装环境开关。首次调用启动安装并返回 installing=true；再次调用取消并返回 canceled=true。
     /// </summary>
     public async Task<object> InstallEnvironmentAsync()
     {
@@ -327,8 +309,7 @@ public class AdbSession
             var token = _cancellationToken;
             if (token == null) return;
             var (success, message) = await _environmentService.InstallEnvironment(token.Token);
-            // 收尾（旧 VM 在 Dispatcher 回调里做，此处直接串行）：
-            // 成功 → 刷新设备；失败 → 记日志；随后复位安装开关。
+            // 收尾：成功 → 刷新设备；失败 → 记日志；随后复位安装开关。
             if (success)
             {
                 AppendLog("环境安装完成，正在刷新...");
@@ -338,7 +319,6 @@ public class AdbSession
             {
                 AppendLog($"环境安装失败: {message}");
             }
-            // 旧 VM 收尾时若令牌仍存在则回调自身复位按钮；等价于复位令牌
             if (_cancellationToken != null)
             {
                 _cancellationToken = null;
@@ -349,13 +329,13 @@ public class AdbSession
     }
 
     // ------------------------------------------------------------------
-    // row 管理菜单（转录各 RelayCommand）
+    // row 管理菜单
     // ------------------------------------------------------------------
 
     private DeviceInfo? FindDevice(string? deviceId) =>
         string.IsNullOrEmpty(deviceId) ? null : Devices.FirstOrDefault(d => d.Id == deviceId);
 
-    /// <summary>启动设备（转录 OnStartDevice）。isTablet 为页面级"平板启动"复选框（旧 VM 传 VM 字段）。失败返回 null（由桥接层转 AdbWarning）。</summary>
+    /// <summary>启动设备。isTablet 为页面级"平板启动"复选框。失败返回 null（由桥接层转 AdbWarning）。</summary>
     public async Task<DeviceInfo?> StartDeviceAsync(string deviceId, bool isTablet)
     {
         var device = FindDevice(deviceId);
@@ -363,7 +343,7 @@ public class AdbSession
 
         device.State = DeviceState.Loading;
 
-        // 旧 VM 传的是页面级 IsTablet（而非设备自身类型），忠实保留
+        // 传页面级 IsTablet（而非设备自身类型）
         var result = await _environmentService.StartSimulator(device, isTablet);
         if (!result)
         {
@@ -374,7 +354,7 @@ public class AdbSession
         return device;
     }
 
-    /// <summary>停止设备（转录 OnStopDevice）。</summary>
+    /// <summary>停止设备。</summary>
     /// <returns>错误提示；null 表示成功。</returns>
     public async Task<string?> StopDeviceAsync(string deviceId)
     {
@@ -395,7 +375,7 @@ public class AdbSession
         return null;
     }
 
-    /// <summary>启动 Scrcpy 投屏（转录 OnScrcpyStartRun）。</summary>
+    /// <summary>启动 Scrcpy 投屏。</summary>
     public async Task<string?> ScrcpyStartAsync(string deviceId)
     {
         var device = FindDevice(deviceId);
@@ -428,7 +408,7 @@ public class AdbSession
         return null;
     }
 
-    /// <summary>重启设备（转录 OnRebootDevice）。</summary>
+    /// <summary>重启设备。</summary>
     public async Task<string?> RebootAsync(string deviceId)
     {
         var device = FindDevice(deviceId);
@@ -446,7 +426,7 @@ public class AdbSession
         return null;
     }
 
-    /// <summary>重启到 Recovery 模式（转录 OnRebootToRecovery；旧版不检查在线状态）。</summary>
+    /// <summary>重启到 Recovery 模式（不检查在线状态）。</summary>
     public async Task<string?> RebootToRecoveryAsync(string deviceId)
     {
         var device = FindDevice(deviceId);
@@ -459,7 +439,7 @@ public class AdbSession
         return null;
     }
 
-    /// <summary>点亮/熄灭屏幕（转录 OnInputKeyguard / OnInputKeyguardOff）。</summary>
+    /// <summary>点亮/熄灭屏幕。</summary>
     public async Task<string?> InputKeyguardAsync(string deviceId, bool on)
     {
         var device = FindDevice(deviceId);
@@ -480,7 +460,7 @@ public class AdbSession
         return null;
     }
 
-    /// <summary>连接或断开设备（转录 OnConnectDevice，含连接按钮文案切换）。</summary>
+    /// <summary>连接或断开设备（含连接按钮文案切换）。</summary>
     public async Task<string?> ConnectAsync(string deviceId)
     {
         var device = FindDevice(deviceId);
@@ -530,7 +510,7 @@ public class AdbSession
         return null;
     }
 
-    /// <summary>查看或停止查看日志（转录 ViewLog）。</summary>
+    /// <summary>查看或停止查看日志。</summary>
     public string? ToggleLog(string deviceId)
     {
         var device = FindDevice(deviceId);
@@ -623,7 +603,7 @@ public class AdbSession
         return null;
     }
 
-    /// <summary>获取设备截图（转录 OnCaptureScreen）。Warning 非空 = "友情提示"拦截；Failed = 已记日志的失败。</summary>
+    /// <summary>获取设备截图。Warning 非空 = "友情提示"拦截；Failed = 已记日志的失败。</summary>
     public sealed record CaptureResult(string? Warning, string? Base64, bool Failed);
 
     public async Task<CaptureResult> CaptureScreenAsync(string deviceId)
@@ -651,7 +631,6 @@ public class AdbSession
 
         try
         {
-            // 旧 VM 用 BitmapImage 加载显示；新架构回传 base64 由前端 <img> 显示
             var bytes = await File.ReadAllBytesAsync(tempFile);
             return new CaptureResult(null, Convert.ToBase64String(bytes), false);
         }
@@ -667,7 +646,7 @@ public class AdbSession
     }
 
     // ------------------------------------------------------------------
-    // 命令处理（转录 OnExecuteShell / OnPushFile / OnPullFile）
+    // 命令处理
     // ------------------------------------------------------------------
 
     public async Task<string?> ExecuteShellAsync(string deviceId, string shellCommand)
@@ -737,10 +716,10 @@ public class AdbSession
     }
 
     // ------------------------------------------------------------------
-    // Apk 操作（转录 OnRefreshApps / OnInstallApk / OnUninstallApk / OnStartApk / OnStopApk / OnClearApkData）
+    // Apk 操作
     // ------------------------------------------------------------------
 
-    /// <summary>刷新应用列表（转录 OnRefreshApps）。Warning 非空 = "友情提示"拦截。</summary>
+    /// <summary>刷新应用列表。Warning 非空 = "友情提示"拦截。</summary>
     public sealed record RefreshAppsResult(string? Warning, List<object>? Apps);
 
     public async Task<RefreshAppsResult> RefreshAppsAsync(string deviceId, bool showSystemApps)
@@ -764,11 +743,10 @@ public class AdbSession
         return new RefreshAppsResult(null, InstalledApps.Select(ToApkJson).ToList());
     }
 
-    /// <summary>安装 APK（转录 OnInstallApk；旧版先 kill-server）。</summary>
+    /// <summary>安装 APK（先执行 kill-server）。</summary>
     public async Task<string?> InstallApkAsync(string deviceId, string apkFile, bool isReinstall)
     {
         var device = FindDevice(deviceId);
-        // 旧 VM 用对象扩展 IsNullOrEmpty 判 SelectedDevice，等效于判空
         if (device == null || apkFile.IsNullOrEmpty())
         {
             return "请选择设备和APK文件...";
@@ -785,18 +763,17 @@ public class AdbSession
             AppendLog(output ? "APK安装成功" : $"APK安装失败：{error}");
             if (output)
             {
-                // 旧 VM 成功后回调 OnRefreshApps()（用 VM 的 ShowSystemApps 重列）
+                // 成功后用当前 ShowSystemApps 重列应用
                 await RefreshAppsAsync(deviceId, ShowSystemApps);
             }
         }
         catch
         {
-            // 旧 VM 吞掉异常，忠实保留
         }
         return null;
     }
 
-    /// <summary>卸载应用（转录 OnUninstallApk，含旧版"卸载日志打 APK 文件名"的怪癖）。</summary>
+    /// <summary>卸载应用（卸载日志打 APK 文件名而非包名）。</summary>
     public async Task<string?> UninstallApkAsync(string deviceId, string apkFileNameForLog, string packageName)
     {
         var device = FindDevice(deviceId);
@@ -837,7 +814,7 @@ public class AdbSession
     }
 
     // ------------------------------------------------------------------
-    // ADB 服务（转录 OnGetAdbVersion / StartServer / KillServer）
+    // ADB 服务
     // ------------------------------------------------------------------
 
     public async Task GetAdbVersionAsync()

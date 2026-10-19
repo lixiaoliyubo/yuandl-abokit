@@ -470,9 +470,8 @@ public class DeviceInfoService : IDeviceInfoService
     {
         if (Environment.OSVersion.Platform == PlatformID.Win32NT)
         {
-            // 旧版用 WMI：SELECT CommandLine FROM Win32_Process WHERE Name = '{processName}.exe'
-            // 新工程不引 System.Management → PEB 直读（Yuandl.Extensions.Helpers.ProcessCommandLine，与宿主 §6.46 同源）。
-            // 行为对齐：按进程名枚举，返回**第一个**非空命令行（旧 WMI 也只取结果集第一行）。
+            // 不引 System.Management → PEB 直读（Yuandl.Extensions.Helpers.ProcessCommandLine，与宿主 §6.46 同源）。
+            // 行为对齐：按进程名枚举，返回**第一个**非空命令行。
             foreach (Process process in Process.GetProcessesByName(processName))
             {
                 try

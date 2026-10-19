@@ -1,7 +1,6 @@
 <script setup lang="ts">
 /**
- * AI 助手 —— 迁移自旧工程 `Views/Pages/Management/ChatPage`
- * （XAML 176 行 + cs 18 行 + VM 370 行，需求卡 33 个功能点）。
+ * AI 助手
  * ----------------------------------------------------------------------------
  * 多会话 AI 聊天：左侧 250px 会话列表 + 右侧消息流，支持多平台/模型切换、
  * 流式回复、会话与消息持久化。布局对齐旧页（左定宽 Border + 右自适应）。
@@ -20,15 +19,14 @@
  * 与 API 客户端 / 文件搜索同一条约定：先回 `{ taskId }`，增量经
  * `chat.delta` 回推、结束经 `chat.done` 回推（含 `canceled` / `failed` / `errorMessage`）。
  * 「停止」走独立桥接方法 `chat.sendCancel`；**取消后宿主仍会回推一条 `chat.done`**，
- * 前端据此把已流出的部分正文落库 —— 与旧版在 `finally` 里无条件 Insert 一致。
+ * 前端据此把已流出的部分正文落库。
  *
- * ## 等价保留的旧版怪癖（详见 README §6.53）
+ * ## 保留的行为怪癖
  * - **复制不是原样复制**：先过 `genSnakeString`（只按空格分词）再写剪贴板；
- * - **`Provider` 被写成模型名**（旧版 `sessionInfo.Provider = request.Model`）；
+ * - **`Provider` 被写成模型名**；
  * - **一问一答 `sort` 同值**（两次都读当时的 `Messages.Count`）；
  * - **取消/异常的消息角色可能变 `system`**（不是"系统提示词"，是落点）——
- *   但**用户主动「停止」通常不变**：旧版流式循环的条件检查在两次读取之间看到令牌已取消就
- *   直接退出（不抛异常），只有真异常才落 `system`。已用 e2e 两条路径分别取证；
+ *   但**用户主动「停止」通常不变**：只有真异常才落 `system`；
  * - **校验静默**：输入为空 / 未选会话 / 未选模型 → 直接 return，无任何提示；
  * - **无 Coder+Instruct 模型时选中空串**，于是发送被静默拦下。
  */
@@ -74,20 +72,19 @@ const loadingSessions = ref(false)
 const loadingMessages = ref(false)
 const loadingModels = ref(false)
 
-/** 在飞任务 Id（长度 > 0 即「生成中」—— 旧版用 button.Tag 这一个旗标表达同一件事） */
+/** 在飞任务 Id（长度 > 0 即「生成中」） */
 const activeTaskIds = ref<string[]>([])
 const isLoading = computed(() => activeTaskIds.value.length > 0)
 
 /**
  * 在飞任务 → 那条正在累积正文的 AI 消息。
  *
- * 按 `taskId` 配对而不是"一个当前消息"：旧版只有一个 `aiModel` 局部变量，
- * 若在流式期间再次发送就会串台；这里多一层映射即可各写各的。
+ * 按 `taskId` 配对而不是"一个当前消息"：避免流式期间再次发送时串台，各写各的。
  * 也用于「切走会话后仍在流式」的场景 —— 消息对象不在列表里了，但落库不受影响。
  */
 const pendingSends = new Map<string, ChatMessageDto>()
 
-/** 「停止」针对的任务（= 最近一次发起，对齐旧版单个 `cancellationToken` 字段） */
+/** 「停止」针对的任务（= 最近一次发起） */
 let latestTaskId: string | null = null
 
 /* -------------------------------------------------------------------------- */
@@ -98,10 +95,9 @@ const scrollerRef = ref<HTMLElement | null>(null)
 let scrollPending = false
 
 /**
- * 滚到底部（旧 `ScrollToEnd`）。
+ * 滚到底部。
  *
- * 用 `nextTick` 合并同一批次内的多次请求：流式期间每片增量都会调一次，
- * 旧版同样每片 `Dispatcher.Invoke` 一次，这里只少做几次无意义的重复赋值。
+ * 用 `nextTick` 合并同一批次内的多次请求：流式期间每片增量都会调一次。
  */
 function scrollToEnd(): void {
   if (scrollPending) return
@@ -124,7 +120,7 @@ function timeValue(value: string | null | undefined): number {
   return Number.isNaN(parsed) ? 0 : parsed
 }
 
-/** 本地挂钟 `yyyy-MM-dd HH:mm:ss`（旧版会话名的 `DateTime.Now` 格式） */
+/** 本地挂钟 `yyyy-MM-dd HH:mm:ss` */
 function localTimestamp(): string {
   return nowLocalIso().replace('T', ' ')
 }
@@ -148,10 +144,10 @@ async function loadSessions(): Promise<void> {
 }
 
 /**
- * 加载某会话的消息（旧 `LoadMessages`：`Where(SessionId).OrderBy(Sort)`）。
+ * 加载某会话的消息（`Where(SessionId).OrderBy(Sort)`）。
  *
- * ⚠️ 旧版只按 `Sort` 排序，而一问一答的 `Sort` 相同 —— SqlSugar 读回时同值行按主键升序，
- * 故这里补一个 `id` 比较，保证顺序稳定且与旧版一致。
+ * ⚠️ 一问一答的 `Sort` 相同 —— 同值行按主键升序读回，
+ * 故这里补一个 `id` 比较，保证顺序稳定。
  */
 async function loadMessages(sessionId: string): Promise<void> {
   loadingMessages.value = true
@@ -170,10 +166,9 @@ async function loadMessages(sessionId: string): Promise<void> {
 }
 
 /**
- * 加载模型列表（旧 `LoadChatAiModels`）。
+ * 加载模型列表。
  *
- * 失败时旧版弹 `Notification.Error("友情提示", "获取模型列表失败：{ErrorMsg}")`
- * —— 原文照搬，只是换成了 Element Plus 的通知组件（标题 + 正文两段式最接近）。
+ * 失败时弹「友情提示：获取模型列表失败：{ErrorMsg}」（标题 + 正文两段式）。
  */
 async function loadModels(): Promise<void> {
   models.value = []
@@ -182,7 +177,7 @@ async function loadModels(): Promise<void> {
   try {
     const result = await hostApi.chat.listModels(platform.value)
     models.value = result.models ?? []
-    // 旧版优先选「同时含 Coder 与 Instruct」的第一个模型，没有则空串（发送会被静默拦下）
+    // 优先选「同时含 Coder 与 Instruct」的第一个模型，没有则空串（发送会被静默拦下）
     selectedModel.value = pickPreferredModel(models.value)
   } catch (cause: unknown) {
     ElNotification.error({
@@ -204,7 +199,7 @@ async function createSession(): Promise<void> {
   const sessionId = generateUuid(4, false, false)
   const createTime = nowLocalIso()
   const name = `新会话 ${localTimestamp()}`
-  // 旧版硬编码这两个值（与当前平台/模型选择无关）
+  // 这两个值硬编码（与当前平台/模型选择无关）
   const provider = 'DeepSeek'
   const model = 'deepseek-chat'
   try {
@@ -238,9 +233,9 @@ function selectSession(session: ChatSessionDto): void {
 /* -------------------------------------------------------------------------- */
 
 /**
- * 组装上下文消息（旧 VM:234-253）。
+ * 组装上下文消息。
  *
- * 三步与旧版逐条对应，且**顺序不能换**：
+ * 三步且**顺序不能换**：
  * 1. 只取本会话；
  * 2. `OrderByDescending(Sort).Take(100)` —— 取"最近"的 100 条；
  * 3. 再 `OrderBy(CreateTime)` 升序给模型看。
@@ -257,9 +252,9 @@ async function buildContext(sessionId: string): Promise<Array<{ role: string; co
 }
 
 /**
- * 把一条 AI 消息落库（旧 `finally` 里的无条件 `Insertable`）。
+ * 把一条 AI 消息落库。
  *
- * ⚠️ 旧版此时才把 `CreateTime` 重置为 `DateTime.Now`（不是占位时的时间），这里照搬。
+ * ⚠️ `CreateTime` 在落库时才取当前时间（不是占位时的时间）。
  */
 async function persistAiMessage(message: ChatMessageDto): Promise<void> {
   const createTime = nowLocalIso()
@@ -282,7 +277,7 @@ async function persistAiMessage(message: ChatMessageDto): Promise<void> {
 async function sendMessage(): Promise<void> {
   scrollToEnd()
 
-  // 🔴 旧版三条静默校验：输入为空 / 未选会话 / 未选模型 → 直接 return，**无任何提示**
+  // 🔴 三条静默校验：输入为空 / 未选会话 / 未选模型 → 直接 return，**无任何提示**
   const session = selectedSession.value
   if (isNullOrEmptyLegacy(inputMessage.value) || !session || isNullOrEmptyLegacy(selectedModel.value)) {
     return
@@ -290,7 +285,7 @@ async function sendMessage(): Promise<void> {
 
   const sessionId = session.sessionId
   const text = inputMessage.value
-  // 🔴 一问一答同值：旧版先建 AI 占位、再建用户消息，两次都读当时的 `Messages.Count`
+  // 🔴 一问一答同值：先建 AI 占位、再建用户消息，两次都读当时的 `Messages.Count`
   const sort = messages.value.length
 
   // 占位用 `reactive`：切换会话后消息对象可能已不在列表里，但流式仍要写入它、
@@ -354,18 +349,16 @@ async function sendMessage(): Promise<void> {
     pendingSends.set(started.taskId, aiMessage)
     activeTaskIds.value = [...activeTaskIds.value, started.taskId]
   } catch (cause: unknown) {
-    // 旧版 `catch (Exception ex)`：角色改成 `system`，只写日志、**界面无任何提示**。
-    // 新版补一条错误提示 —— 旧版这条路径会把异常吞掉，在"库在远程"的新架构下
-    // 静默失败不可接受（README §6.53 已登记）。
+    // 失败时角色改成 `system`，写日志并补一条错误提示 —— 不能静默吞掉异常。
     aiMessage.role = 'system'
     console.error('[chat] 发送消息失败', cause)
     ElMessage.error(`发送消息失败：${messageOf(cause)}`)
-    // 这条路径**不会有** `chat.done` 回来，故就地收尾（等价旧版 `finally` 的无条件落库）
+    // 这条路径**不会有** `chat.done` 回来，故就地收尾（无条件落库）
     await persistAiMessage(aiMessage)
   }
 }
 
-/** 「停止」：取消在飞对话（旧版靠再次点击发送按钮触发） */
+/** 「停止」：取消在飞对话 */
 async function stopStreaming(): Promise<void> {
   const taskId = latestTaskId
   if (!taskId) return
@@ -376,7 +369,7 @@ async function stopStreaming(): Promise<void> {
   }
 }
 
-/** 发送按钮：生成中为「停止」，否则为「发送」（旧版同一按钮两副面孔） */
+/** 发送按钮：生成中为「停止」，否则为「发送」 */
 async function onPrimaryAction(): Promise<void> {
   if (isLoading.value) {
     await stopStreaming()
@@ -401,15 +394,15 @@ async function onChatDone(payload: ChatDonePayload): Promise<void> {
   activeTaskIds.value = activeTaskIds.value.filter((id) => id !== payload.taskId)
   if (latestTaskId === payload.taskId) latestTaskId = null
 
-  // 旧版顺序：先把错误原文**整段覆盖**正文（不是追加），再看是否要把角色改成 system。
-  // ⚠️ `failed` 只表示"真异常"—— 用户点「停止」正常不会置位（旧版循环条件退出不抛异常）
+  // 顺序：先把错误原文**整段覆盖**正文（不是追加），再看是否要把角色改成 system。
+  // ⚠️ `failed` 只表示"真异常"—— 用户点「停止」正常不会置位
   if (!isNullOrEmptyLegacy(payload.errorMessage)) target.content = payload.errorMessage
   if (payload.failed) target.role = 'system'
 
   await persistAiMessage(target)
   scrollToEnd()
 
-  // 旧版取消后不提示（只把按钮复位）；补一条轻提示避免"消息变系统 + 半句话"让人困惑
+  // 补一条轻提示避免"消息变系统 + 半句话"让人困惑
   if (payload.canceled) ElMessage.info('已停止生成')
 }
 
@@ -420,13 +413,10 @@ async function onChatDone(payload: ChatDonePayload): Promise<void> {
 /**
  * Enter / Ctrl+Enter 发送，Shift+Enter 换行。
  *
- * 与旧版的三处差异（README §6.53 已登记）：
- * 1. **换行入口**：旧版 `Enter` 与 `Ctrl+Enter` 都绑定发送，等于没有任何换行方式；
- *    这里保留两者发送、把 `Shift+Enter` 让给换行。
- * 2. **生成中不响应发送**：旧版生成时按回车会命中「停止」分支 ——
- *    新输入被丢弃、当前回复被截断，属误触。
- * 3. **输入法保护**：中文输入法用回车确认候选词，`isComposing` 期间一律不发送
- *    （旧的 WPF `KeyBinding` 没有这层保护，中文输入时极易误发）。
+ * 三处设计决策：
+ * 1. **换行入口**：`Enter` 与 `Ctrl+Enter` 都绑定发送、把 `Shift+Enter` 让给换行。
+ * 2. **生成中不响应发送**：避免新输入被丢弃、当前回复被截断的误触。
+ * 3. **输入法保护**：中文输入法用回车确认候选词，`isComposing` 期间一律不发送。
  */
 function onInputKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Enter') return
@@ -458,10 +448,10 @@ function closeContextMenu(): void {
 }
 
 /**
- * 复制消息（旧 `OnCopyCommand`）。
+ * 复制消息。
  *
  * 🔴 **怪癖**：先 `StringHelper.GenSnakeString` 再写剪贴板 —— 不是原样复制。
- * 旧版串行做完这两件事，中间失败就什么都不发生，这里保持同样的先后与静默。
+ * 两步串行做完，中间失败就什么都不发生。
  */
 async function copyMessage(message: ChatMessageDto): Promise<void> {
   closeContextMenu()
@@ -485,7 +475,7 @@ function onEscape(event: KeyboardEvent): void {
 let unsubscribeDelta: (() => void) | null = null
 let unsubscribeDone: (() => void) | null = null
 
-/** 平台变更 → 重载模型列表（旧版写在属性 setter 里，这里用 watch 表达同一件事） */
+/** 平台变更 → 重载模型列表 */
 watch(platform, () => {
   void loadModels()
 })
@@ -497,7 +487,7 @@ onMounted(async () => {
   })
   window.addEventListener('keydown', onEscape)
 
-  // 旧版构造顺序：先 `LoadChatAiModels()`，再查会话列表
+  // 初始化顺序：先加载模型列表，再查会话列表
   await loadModels()
   await loadSessions()
 })
@@ -510,8 +500,7 @@ onBeforeUnmount(async () => {
   window.removeEventListener('keydown', onEscape)
 
   // 🔴 必须调：不取消的话连接会一直读到结束，`chat.delta` 还会推给一个已不存在的消息泡。
-  // 此时**不**再落库 —— 旧版 `finally` 会写，但那种写法在"页面已销毁"的新架构下
-  // 只会留下一堆半截消息（README §6.53 登记为有意差异）。
+  // 此时**不**再落库 —— 页面已销毁，落库只会留下一堆半截消息。
   pendingSends.clear()
   if (nativeBridgeAvailable) {
     try {

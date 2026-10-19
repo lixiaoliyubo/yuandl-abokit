@@ -5,9 +5,6 @@ namespace Yuandl.Entity.Enums;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 逐值搬运自旧工程 <c>Yuandl.Entity/Enums/DataFormatEnum.cs</c>。
-/// </para>
-/// <para>
 /// 🔴 <b>数值不可改</b>：<c>Request_info.DataFormat</c> 在库里以 <see langword="int"/> 存。
 /// </para>
 /// </remarks>

@@ -6,15 +6,13 @@ import { hostApi, isDomainAvailable } from '@/api/host'
 /**
  * Base64 加密 / 解密
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Encoding/Base64Page`（XAML 53 + code-behind 22 + ViewModel 131 行）。
  *
- * 迁移要点（也是"是否需要搬服务层"的实测结论）：
- * - 原 `Base64Helper` 只是 `Convert.ToBase64String` + UTF-8 → Web 侧 `TextEncoder` + `btoa`
- *   完全等价，**无需把 C# 代码搬过来**；
- * - 原 `Base64ToImageConverter` 靠 `data:` 前缀判断类型 → 这里改为**按 Base64 魔数嗅探**，
- *   比原实现更可靠（裸 Base64 也能预览）；
- * - 原"解密失败"是**静默清空输入框**（体验缺陷）→ 这里改为明确报错；
- * - "图片转 Base64"需要读二进制文件 → 走桥接 `file.ReadBase64`（本轮为此新增）。
+ * 实现要点：
+ * - 编码只是 `Convert.ToBase64String` + UTF-8 → Web 侧 `TextEncoder` + `btoa` 完全等价；
+ * - 类型判断不用 `data:` 前缀，改为**按 Base64 魔数嗅探**，
+ *   更可靠（裸 Base64 也能预览）；
+ * - "解密失败"明确报错，而非静默清空输入框；
+ * - "图片转 Base64"需要读二进制文件 → 走桥接 `file.ReadBase64`。
  */
 
 const input = ref('')

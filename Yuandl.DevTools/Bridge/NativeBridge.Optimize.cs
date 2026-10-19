@@ -99,8 +99,10 @@ public sealed partial class NativeBridge
 
         // 🔴 校验类失败（如「隐藏快捷方式小箭头」的图标源已损坏）必须把**具体原因**透给前端：
         //    那句"请先运行 sfc /scannow"才是用户唯一的出路，退化成"XX 设置修改失败"等于没说。
+        // 「隐藏快捷方式小箭头」成功时附注"会重启资源管理器"，避免桌面突然刷新让用户以为出问题了。
+        string successContent = tag == "ShellIcons" ? $"{content}（已自动重启资源管理器使其生效）" : content;
         return Task.FromResult(success
-            ? BridgeResult.OkJson(new { success = true, content })
+            ? BridgeResult.OkJson(new { success = true, content = successContent })
             : BridgeResult.FailJson("ApplyFailed", failureReason.Length > 0 ? failureReason : $"{content} 设置修改失败"));
     }
 

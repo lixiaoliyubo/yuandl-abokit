@@ -6,7 +6,6 @@ import { generatePasswords } from '@/utils/password'
 /**
  * 密码生成器
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Utility/PasswordGeneratorPage`（XAML + VM 177 行）。
  * 支持字符集组合（大写/小写/数字/特殊）、长度、批量生成。输出随机。
  */
 

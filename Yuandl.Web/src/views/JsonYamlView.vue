@@ -15,13 +15,11 @@ import {
 /**
  * JSON / YAML 互转
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Converters/JsonYamlPage`
- * （XAML 128 + code-behind + VM 308 行）。
  *
- * 旧版行为要点（都已保留）：
+ * 行为要点：
  *   · **输入即转换**（不是按钮触发）；
  *   · 切换方向时，若当前**输出**恰好是新方向的合法输入，就把它搬到输入框
- *     （旧版靠 `JsonHelper.IsValid` / `YamlHelper.IsValidYaml` 判断，见 `switchDirection`）；
+ *     （见 `switchDirection`）；
  *   · 缩进只提供 2 / 4 两种。
  *
  * 转换本身在 `utils/jsonYaml.ts`，用 `js-yaml` 实现 —— 理由与差异见该文件头注释。
@@ -79,12 +77,11 @@ function runConvert(): void {
   }
 }
 
-/** 输入、方向、缩进任一变化即重算 —— 与旧版"输入即转换"一致 */
+/** 输入、方向、缩进任一变化即重算（输入即转换） */
 watch([input, direction, indent], runConvert)
 
 /**
  * 切换方向时，如果当前输出正好是新方向的合法输入，就搬到输入框接着转
- * （旧版 `ConversionMode` setter 里的行为）。
  */
 function switchDirection(next: ConvertDirection): void {
   if (next === direction.value) {
@@ -142,7 +139,6 @@ async function openFile(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
       title: '选择文件',
-      // 与旧版的过滤器保持一致
       filter:
         '所有文件 (*.*)|*.*|JSON 文件 (*.json)|*.json|YAML 文件 (*.yaml;*.yml)|*.yaml;*.yml|文本文件 (*.txt)|*.txt',
     })

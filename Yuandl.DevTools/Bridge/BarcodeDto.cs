@@ -5,8 +5,7 @@ namespace Yuandl.DevTools.Bridge;
 /// </summary>
 /// <remarks>
 /// 颜色一律用 WPF <c>Color.ToString()</c> 的 <c>#AARRGGBB</c> 形态（如 <c>#FF000000</c>）——
-/// 这与旧工程 <c>BarCodeModelConverter</c> 往 <c>BarCode_Info.Foreground/Background</c> 落库的
-/// 字符串格式**完全一致**，因此「历史行回填 → 重新生成」这条路上不需要任何额外的颜色转换。
+/// 「历史行回填 → 重新生成」这条路上不需要任何额外的颜色转换。
 /// </remarks>
 internal sealed class BarcodeGenerateInput
 {
@@ -35,9 +34,9 @@ internal sealed class BarcodeGenerateInput
     /// 纠错级别名（<c>M</c>/<c>L</c>/<c>H</c>/<c>Q</c>）；空或缺失表示不写该 Hint。
     /// </summary>
     /// <remarks>
-    /// 🔴 <b>条形码页必须传空</b>：旧实现只有在非 null 时才写 <c>ERROR_CORRECTION</c> Hint，
-    /// 而 AZTEC 格式一旦带上该 Hint 就必抛 <c>InvalidCastException</c>。
-    /// 前端按"当前标签页是条形码就传空"来复刻旧版行为，端到端用例里有专门一条盯着它。
+    /// 🔴 <b>条形码页必须传空</b>：AZTEC 格式一旦带上 <c>ERROR_CORRECTION</c> Hint
+    /// 就必抛 <c>InvalidCastException</c>，
+    /// 前端按"当前标签页是条形码就传空"处理，端到端用例里有专门一条盯着它。
     /// </remarks>
     public string? ErrorLevel { get; init; }
 
@@ -51,7 +50,7 @@ internal sealed class BarcodeGenerateInput
 /// <remarks>
 /// <see cref="Path"/> 与 <see cref="Base64"/> 二选一（<see cref="Path"/> 优先）。
 /// 用显式字段而不是"字符串里有没有 <c>\</c>"之类的启发式判断：Base64 也可能含 <c>/</c>、<c>+</c>，
-/// 靠内容猜来源是旧 <c>Base64ToImageConverter</c> 的历史包袱，新接口没必要继承。
+/// 靠内容猜来源不可靠。
 /// </remarks>
 internal sealed class BarcodeDecodeInput
 {
@@ -85,11 +84,9 @@ internal sealed class BarcodeImageResult
 /// 条码识别结果（<c>native.BarcodeDecode</c> 的返回）。
 /// </summary>
 /// <remarks>
-/// 🔴 <b>与旧版的语义差异（已登记）</b>：旧 <c>OnDecodeQRCode</c> 在 ZXing 返回 <c>null</c> 时
-/// 直接访问 <c>result.BarcodeFormat</c> → <c>NullReferenceException</c> → 被
-/// <c>App.xaml.cs</c> 的全局处理器 <c>e.Handled = true</c> 静默吞掉。用户看到的是
-/// "图出来了、结果栏空着、什么提示都没有"。本实现改为 <see cref="Found"/>=false
-/// 正常返回（预览图照旧回传），由页面明确提示"未能识别出条码"。
+/// 🔴 <b>识别失败必须显式表达</b>：ZXing 返回 <c>null</c> 时本实现以
+/// <see cref="Found"/>=false 正常返回（预览图照旧回传），由页面明确提示"未能识别出条码"，
+/// 绝不允许抛异常走全局处理器的静默吞掉路径（用户会看到"图出来了、结果栏空着、什么提示都没有"）。
 /// </remarks>
 internal sealed class BarcodeDecodeResult
 {
@@ -126,8 +123,8 @@ internal sealed class BarcodeFormatCatalog
     public IReadOnlyList<string> Formats { get; init; } = [];
 
     /// <summary>
-    /// 可选纠错级别名，顺序为旧实现的 <c>M → L → H → Q</c>（不是 L→M→Q→H 的自然序）。
+    /// 可选纠错级别名，顺序为 <c>M → L → H → Q</c>（不是 L→M→Q→H 的自然序）。
     /// </summary>
-    /// <remarks>顺序照抄旧版 XAML 下拉框的填充顺序 —— 用户看到的默认选项与列表次序都不能变。</remarks>
+    /// <remarks>顺序与前端下拉框的填充顺序一致 —— 用户看到的默认选项与列表次序都不能变。</remarks>
     public IReadOnlyList<string> ErrorLevels { get; init; } = [];
 }

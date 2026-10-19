@@ -1,12 +1,10 @@
 /**
  * 密码生成器
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `ViewModels/Pages/Utility/PasswordGeneratorPageViewModel.cs`（177 行）。
- *
- * 输出随机（用 `crypto.getRandomValues`，对齐旧版 `CryptoRandom`）→ 判据是结构验证：
+ * 输出随机（用 `crypto.getRandomValues`）→ 判据是结构验证：
  * 长度正确、字符都来自选中字符集、至少含每种选中字符集的一个字符。
  *
- * ⚠️ 字符集刻意缺字（避免易混淆字符）：大写缺 I/O、小写缺 l（对齐旧版常量）。
+ * ⚠️ 字符集刻意缺字（避免易混淆字符）：大写缺 I/O、小写缺 l。
  */
 
 export const PASSWORD_CHARSETS = {
@@ -33,7 +31,7 @@ function randomInt(max: number): number {
   return arr[0] % max
 }
 
-/** 生成一批密码（对齐旧版 OnGenerateButton） */
+/** 生成一批密码 */
 export function generatePasswords(options: PasswordOptions): string[] {
   const selected: string[] = []
   if (options.uppercase) selected.push(PASSWORD_CHARSETS.uppercase)
@@ -46,7 +44,7 @@ export function generatePasswords(options: PasswordOptions): string[] {
   for (let i = 0; i < options.count; i++) {
     const chars: string[] = []
 
-    // 每种选中字符集先插 1 个随机字符（随机位置，对齐 List.Insert(rand.Next(0, Count))）
+    // 每种选中字符集先插 1 个随机字符（随机位置）
     for (const set of selected) {
       const ch = set[randomInt(set.length)]
       chars.splice(randomInt(chars.length), 0, ch)

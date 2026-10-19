@@ -64,19 +64,18 @@ import { mimeForExtension } from '@/utils/mimeType'
 /**
  * API 客户端（Postman / Bruno 级）
  * ----------------------------------------------------------------------------
- * 迁移自旧工程 `Views/Pages/Debugging/ApiClientPage`，并按《实现功能清单》扩成工具级。
  *
- * ## 与旧版的关系
- * - **数据仍落远程库**（D2 决策）：资源树与请求复用旧版的 `RequestGroup_info` /
+ * ## 架构说明
+ * - **数据落远程库**（D2 决策）：资源树与请求使用 `RequestGroup_info` /
  *   `Request_info` 两张表，只做了最小 DDL 扩列（`tools/migrate-apiclient-ddl.py`）。
- *   旧版是「一层分组 + 分组下请求」的两层结构，本版用新增的 `ParentId` / `NodeType`
- *   两列升格为**四层树**（工作区 / 集合 / 文件夹 / 请求）；`NodeType` 的默认值 `0`
- *   正好是「文件夹」，所以旧库现有行**一行都不用改**就获得了正确语义。
- * - 旧版把「发送」直接写在 VM 里（`HttpClient` 直连），本版把 HTTP 引擎下沉到宿主
+ *   用新增的 `ParentId` / `NodeType` 两列把「一层分组 + 分组下请求」升格为**四层树**
+ *   （工作区 / 集合 / 文件夹 / 请求）；`NodeType` 的默认值 `0`
+ *   正好是「文件夹」，所以现有库行**一行都不用改**就获得了正确语义。
+ * - 「发送」的 HTTP 引擎下沉到宿主
  *   `ApiHttpEngine`。**根本理由是同源策略**：页面源是 `https://app.yuandl/`，
  *   前端 `fetch` 任意第三方接口会被 CORS 拦死；此外代理（含 SOCKS）、关闭 SSL 校验、
  *   客户端证书、原始字节正文、精确 TTFB 全是进程级能力，浏览器里做不到。
- * - 旧版响应区是 Text / Html / Cookie / Response 四视图，本版全覆盖并加了「时间线」。
+ * - 响应区是 Text / Html / Cookie / Response 四视图，外加「时间线」。
  *
  * ## 数据流向
  * ```
@@ -495,14 +494,14 @@ async function onAddNode(payload: { nodeType: number; parentId: number; name: st
  * 新建请求。
  *
  * @param node 挂载的节点
- * @param sample 是否带入旧版的 9 个预置请求头（等价于旧版「新建即预置」的行为）
+ * @param sample 是否带入 9 个预置请求头
  */
 async function onAddRequest(node: ApiNodeModel, sample = false): Promise<void> {
   try {
     const draft = createEmptyRequest(node.id)
     if (sample) {
-      // 旧版默认带这 9 个头（含 baidu 专用的 Host / referer）—— 保留为**可选**入口，
-      // 能力不丢，但不让每个新请求都被三个错头污染（登记于 README §6.50）
+      // 预置的 9 个头（含 baidu 专用的 Host / referer）—— 保留为**可选**入口，
+      // 不让每个新请求都被三个错头污染
       draft.headers = LEGACY_DEFAULT_HEADERS.map((row) => ({ ...row }))
       draft.url = 'https://www.baidu.com'
       draft.name = '示例请求'

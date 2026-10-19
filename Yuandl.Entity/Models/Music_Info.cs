@@ -8,7 +8,6 @@ namespace Yuandl.Entity.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 逐行搬运自旧工程 <c>E:\开发工具集\Yuandl.Entity\Models\Music_Info.cs</c>，
 /// 表名（<c>Music_Info</c>）、列名与列类型逐项保留（含各列 <c>DefaultValue</c>）。
 /// </para>
 /// <para>

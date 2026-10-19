@@ -28,7 +28,7 @@ export interface InterpolationResult {
   missing: string[]
 }
 
-/** `{{ name }}` —— 允许变量名两侧有空白（旧版没有变量语法，此处对齐 Postman/Bruno 习惯） */
+/** `{{ name }}` —— 允许变量名两侧有空白（对齐 Postman/Bruno 习惯） */
 const TOKEN = /\{\{\s*([A-Za-z0-9_$.\-[\]]+)\s*\}\}/g
 
 /** 把 Typed 变量列表压成扁平表；`secret` 与 `string` 同处理（值就是字符串） */

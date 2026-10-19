@@ -16,8 +16,7 @@ import type { TreeModel } from '@/utils/apiClient/mapper'
  * 资源树面板（清单 ②）
  * ----------------------------------------------------------------------------
  * 四层：工作区 → 集合 → 文件夹 → 请求。**请求是叶子节点**，与三层目录同树渲染，
- * 这样拖拽排序与"同级移动"只需要一套逻辑（旧版是两层 TreeView，请求挂在分组模板里，
- * 没有排序概念）。
+ * 这样拖拽排序与"同级移动"只需要一套逻辑。
  *
  * 数据来源：`RequestGroup_info`（节点，自引用树）+ `Request_info`（请求），
  * 两者在 `mapper.buildTree` 里装配 —— 本组件只负责渲染与交互，不碰持久化。
@@ -248,7 +247,7 @@ async function menuDelete(): Promise<void> {
   if (!target) return
 
   if (target.kind === 'request' && target.request) {
-    // 文案逐字复刻旧版（`ApiClientPageViewModel.cs:663-671`）
+    // 删除请求的确认文案
     try {
       await ElMessageBox.confirm('您确定删除吗？', '友情提示', {
         confirmButtonText: '确定删除',
@@ -267,7 +266,6 @@ async function menuDelete(): Promise<void> {
     const hasChildren = target.node.children.length > 0 || target.node.requests.length > 0
     try {
       await ElMessageBox.confirm(
-        // 旧版文案：'您确定删除吗？包括所有请求'（`ApiClientPageViewModel.cs:633`）
         hasChildren ? '您确定删除吗？包括所有请求' : '您确定删除吗？',
         '友情提示',
         { confirmButtonText: '确定删除', cancelButtonText: '取消删除', type: 'warning' },

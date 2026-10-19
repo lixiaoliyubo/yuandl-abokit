@@ -15,7 +15,7 @@ const props = withDefaults(
   defineProps<{
     /** 图标来源路径（进程用可执行文件路径，软件用 DisplayIcon）；空串走占位块 */
     source: string
-    /** 图标边长（px），与旧版 24px 档接近 */
+    /** 图标边长（px） */
     size?: number
   }>(),
   { size: 20 },

@@ -21,15 +21,14 @@ internal readonly record struct ScreenRect(int Left, int Top, int Right, int Bot
 /// </summary>
 /// <remarks>
 /// <para>
-/// 旧实现用的是 <c>MonitorResolutionHelper</c>（<c>EnumDisplayMonitors</c> +
-/// <c>GetMonitorInfo</c> 的包装），本类在保留取色引擎所需部分的基础上补回了
-/// <c>rcWork</c>（工作区，排除任务栏等停靠区域）—— 钉图窗（§6.61）的"最大化"必须贴
-/// 工作区而不是整屏，否则会盖住任务栏。
+/// 基于 <c>EnumDisplayMonitors</c> + <c>GetMonitorInfo</c> 查询显示器信息，
+/// 并补回 <c>rcWork</c>（工作区，排除任务栏等停靠区域）——
+/// 钉图窗（§6.61）的"最大化"必须贴工作区而不是整屏，否则会盖住任务栏。
 /// </para>
 /// <para>
 /// <b>DPI</b>：WPF 的 <c>Window.Left/Top</c> 是**设备无关像素**，其换算比例由该窗口
-/// 所在显示器的 DPI 决定；因此这里取的是**浮窗自身**的 DPI（而不是旧实现的
-/// "主窗口 DPI"）—— 多屏不同缩放时前者才是正确的，且窗口一移动 WPF 就会更新它。
+/// 所在显示器的 DPI 决定；因此这里取的是**浮窗自身**的 DPI ——
+/// 多屏不同缩放时前者才是正确的，且窗口一移动 WPF 就会更新它。
 /// </para>
 /// </remarks>
 internal static class MonitorLayout
@@ -124,9 +123,9 @@ internal static class MonitorLayout
     /// 找出包含指定点的显示器；都命中不到时回退到（0,0,1920,1080）这样一个"最小可用"矩形。
     /// </summary>
     /// <remarks>
-    /// 旧实现在找不到时返回 <c>new Rect(0,0,0,0)</c>，于是避让判断里
-    /// <c>左边界 + 285 &gt; 0</c> 恒成立、浮窗会被推到光标左侧 —— 那是失败路径上的怪行为。
-    /// 这里回退到主屏尺寸，行为更可预期（正常多屏/单屏下两者都不会走到）。
+    /// 找不到时回退到主屏尺寸而不是 <c>new Rect(0,0,0,0)</c>：
+    /// 后者会让避让判断里 <c>左边界 + 285 &gt; 0</c> 恒成立、浮窗被推到光标左侧，
+    /// 是失败路径上的怪行为（正常多屏/单屏下两者都不会走到）。
     /// </remarks>
     public static ScreenRect FindContaining(int x, int y)
     {
@@ -135,7 +134,7 @@ internal static class MonitorLayout
         if (!TryFind(x, y, GetAll(), out ScreenRect result))
         {
             // 缓存里一个都没命中 —— 可能刚插了显示器，重枚举一次通常就救回来了。
-            // （光标落在所有显示器之外时重枚举也救不回来，那时用回退矩形，行为与旧实现一致。）
+            // （光标落在所有显示器之外时重枚举也救不回来，那时用回退矩形。）
             if (!TryFind(x, y, Refresh().Monitors, out result))
             {
                 result = FallbackMonitor;

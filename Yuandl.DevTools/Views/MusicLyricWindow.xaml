@@ -15,7 +15,7 @@
     WindowStartupLocation="Manual"
     WindowStyle="None">
     <Grid>
-        <!-- 歌词行：白字黑影保证任意壁纸上可读（旧版桌面歌词从未实现，无样式可对齐，取通用桌面歌词形态） -->
+        <!-- 歌词行：白字黑影保证任意壁纸上可读，取通用桌面歌词形态 -->
         <TextBlock
             x:Name="LyricText"
             HorizontalAlignment="Center"

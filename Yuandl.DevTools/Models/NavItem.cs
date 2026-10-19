@@ -65,11 +65,9 @@ public static class NavItems
             new NavItem("数字进制转换", "/converters/number-base", "\uE8EF"),
             new NavItem("JSON 转实体类", "/converters/json-to-code", "\uE943"),
             new NavItem("JSON / YAML 互转", "/converters/json-yaml", "\uE8AB"),
-            // E8B9 = Picture。旧工程该页用的是 Fluent 图标，MDL2 取"图片"语义；
-            // 码位已用 tools/check-glyphs.py 核实存在（非豆腐块）。
+            // E8B9 = Picture（图片）：码位已用 tools/check-glyphs.py 核实存在（非豆腐块）。
             new NavItem("Ico 转换", "/converters/ico", "\uE8B9"),
-            // E714 = Video（胶片）。旧工程该页用的是 Fluent 图标的 Filmstrip24，
-            // Segoe MDL2 Assets 无同名字形，取"视频"这一最近语义；
+            // E714 = Video（视频）：取"视频"这一最近语义；
             // 码位已用 tools/check-glyphs.py E714 核实存在于 segmdl2.ttf 的 cmap（非豆腐块）。
             new NavItem("音视频格式转换", "/converters/ffmpeg", "\uE714"),
         ]),
@@ -82,54 +80,46 @@ public static class NavItems
             new NavItem("时间戳工具", "/utility/timestamp", "\uE823"),
             new NavItem("剪贴板历史", "/utility/clipboard", "\uE77F"),
             new NavItem("Android 证书生成", "/utility/android-keytool", "\uE72E"),
-            // E8EA = CellPhone（手机）。旧工程该页用的是 Fluent 图标 Bug24，
-            // Segoe MDL2 Assets 无同名字形，取"Android 设备"这一最近语义；
+            // E8EA = CellPhone（手机）：取"Android 设备"这一最近语义；
             // 码位已用 tools/check-glyphs.py 核实存在于 segmdl2.ttf 的 cmap（非豆腐块）。
             new NavItem("ADB 工具", "/utility/adb", "\uE8EA"),
         ]),
         new NavGroup("调试", "\uE9D9",
         [
-            // E724 = Send（纸飞机）。旧工程该页用的 Fluent 图标没有 MDL2 对应字形，
-            // 取"发出请求"的最近语义；码位已用 tools/check-glyphs.py E724 核实存在。
+            // E724 = Send（纸飞机）：取"发出请求"的最近语义；码位已用 tools/check-glyphs.py E724 核实存在。
             new NavItem("API 客户端", "/debugging/api-client", "\uE724"),
             new NavItem("Ping 网络测试", "/debugging/ping", "\uE968"),
             new NavItem("常用颜色", "/debugging/color", "\uE790"),
-            // EF3C = Eyedropper（吸管）。语义与旧工程该页的 Fluent Eyedropper20 一致，
-            // 渲染成吸管已用 PIL + segmdl2.ttf 实绘确认；码位已经 cmap 核实存在。
+            // EF3C = Eyedropper（吸管）：渲染成吸管已用 PIL + segmdl2.ttf 实绘确认；码位已经 cmap 核实存在。
             new NavItem("取色工具", "/debugging/color-picker", "\uEF3C"),
             new NavItem("Socket 调试", "/debugging/socket", "\uE839"),
             new NavItem("MQTT 测试", "/debugging/mqtt", "\uE71B"),
             // 字形沿用 E839（Ethernet）：两者同为"端口/链路"语义，
             // 且该码位已验证可在 Segoe MDL2 Assets 下正常渲染（换新码位有豆腐块风险）。
             new NavItem("串口调试", "/debugging/serial", "\uE839"),
-            // E895 = Sync（环状双向箭头）。旧工程该页用的是 Fluent 图标的 Database24，
-            // Segoe MDL2 Assets 无同名数据库字形，故取"同步"语义；
+            // E895 = Sync（环状双向箭头）：取"同步"语义；
             // 已核过 C:\Windows\Fonts\segmdl2.ttf 的 cmap 确认该码位存在（非豆腐块）。
             new NavItem("数据库同步", "/debugging/database-sync", "\uE895"),
-            // E8AB = Switch（交换机）。旧工程该页用的是 Fluent 图标的 PortUsbA24，
-            // Segoe MDL2 Assets 没有"端口"字形，取"交换机端口面板"这一最近语义；
+            // E8AB = Switch（交换机）：取"交换机端口面板"这一最近语义；
             // 已核过 segmdl2.ttf 的 cmap 确认该码位存在（非豆腐块）。
             new NavItem("端口管理", "/debugging/port-manager", "\uE8AB"),
             // E704 = InternetSharing（连接共享）。转发即"把本地端口共享到远端"；
             // 同上一并经 cmap 核实存在。
             new NavItem("端口转发", "/debugging/port-proxy", "\uE704"),
-            // E770 = SetUp（齿轮加号）。旧工程该页用的是 Fluent 图标的 DeveloperTools24，
-            // Segoe MDL2 Assets 无"开发者工具"字形，取"安装/配置"这一最近语义；
+            // E770 = SetUp（齿轮加号）：取"安装/配置"这一最近语义；
             // 码位已用 tools/check-glyphs.py E770 核实存在于 segmdl2.ttf 的 cmap（非豆腐块）。
             new NavItem("前端环境部署", "/debugging/front-env", "\uE770"),
         ]),
         new NavGroup("管理", "\uE713",
         [
             new NavItem("系统工具", "/management/system-tool", "\uE713"),
-            // E8BD = Message（对话气泡）。旧工程该页用的是 Fluent 图标的 Chat24，
-            // Segoe MDL2 Assets 无同名字形，取"消息"这一最近语义；
+            // E8BD = Message（对话气泡）：取"消息"这一最近语义；
             // 码位已用 tools/check-glyphs.py E8BD 核实存在于 segmdl2.ttf 的 cmap（非豆腐块）。
             new NavItem("AI 助手", "/management/chat", "\uE8BD"),
             new NavItem("启动项管理", "/management/win-startup", "\uE8AB"),
             new NavItem("注册表扫描", "/management/registry-scan", "\uE7A7"),
             new NavItem("进程管理", "/management/process", "\uE7C8"),
-            // E7C9 = TouchPointer（触摸指针）。旧工程该页用的是 Fluent 图标的
-            // Cursor24 / 键鼠语义，Segoe MDL2 Assets 无"鼠标指针"单字形，
+            // E7C9 = TouchPointer（触摸指针）：Segoe MDL2 Assets 无"鼠标指针"单字形，
             // 取"指针设备"这一最近语义；码位已用 tools/check-glyphs.py 核实存在（非豆腐块）。
             new NavItem("鼠标键盘录制", "/management/mouse-key", "\uE7C9"),
             new NavItem("远程桌面", "/management/remote-desktop", "\uE7F8"),
@@ -141,20 +131,15 @@ public static class NavItems
         ]),
         new NavGroup("媒体处理", "\uE714",
         [
-            // E786 = Video（带播放键的画面框）。旧工程该页用的是 Fluent 图标 Gif24，
-            // Segoe MDL2 Assets 没有"动图"字形，取"录制的活动画面"这一最近语义；
+            // E786 = Video（带播放键的画面框）：取"录制的活动画面"这一最近语义；
             // 两个码位均已用 tools/check-glyphs.py 核实存在，并经 PIL + segmdl2.ttf 实绘确认（非豆腐块）。
             new NavItem("GIF 录制", "/mediaing/gif", "\uE786"),
-            // E8D6 = MusicNote（双音符）。旧工程该页用的是 Fluent 图标 MusicNote2Play20，
-            // 语义一致；码位已经 cmap 核实存在并实绘确认（非豆腐块）。
+            // E8D6 = MusicNote（双音符）：码位已经 cmap 核实存在并实绘确认（非豆腐块）。
             new NavItem("音乐播放器", "/mediaing/music", "\uE8D6"),
-            // E722 = Camera（照相机）。旧工程该页用的是 Fluent 图标 ScanCamera24，语义一致；
-            // 码位已经 cmap 核实存在并实绘确认（非豆腐块）。
+            // E722 = Camera（照相机）：码位已经 cmap 核实存在并实绘确认（非豆腐块）。
             new NavItem("截图工具", "/mediaing/screencut", "\uE722"),
-            // E714 = Video（摄像机）。旧工程该页用的是 Fluent 图标 CameraDome24（"录制"语义），
-            // Segoe MDL2 Assets 无"录制球"字形，取"摄像机"这一最近语义；与 GIF 录制的 E786 区分：
-            // 本项是**视频录制**（摄像机），GIF 那项是"活动画面框"。
-            // 码位已经 cmap 核实存在并实绘确认（非豆腐块）。
+            // E714 = Video（摄像机）：取"摄像机"这一最近语义，与 GIF 录制的 E786（"活动画面框"）区分：
+            // 本项是**视频录制**。码位已经 cmap 核实存在并实绘确认（非豆腐块）。
             new NavItem("录屏", "/mediaing/recorder", "\uE714"),
         ]),
     ];

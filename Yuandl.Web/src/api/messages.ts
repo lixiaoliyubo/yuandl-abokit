@@ -250,7 +250,7 @@ export interface HomeHotkeyPayload {
   name: string
   /** 卡片标题 */
   title: string
-  /** 已解析好的前端路由；宿主**只会为已迁移页注册热键**，故实际非空 */
+  /** 已解析好的前端路由；宿主**只会为有落点的页注册热键**，故实际非空 */
   route: string | null
   /** 组合键展示文本，如 `Ctrl + D` */
   display: string
@@ -266,7 +266,7 @@ export interface ScreenCutDonePayload {
   width: number
   height: number
   clipboardCopied: boolean
-  /** 旧实现的提示文案（逐字） */
+  /** 宿主回传的提示文案（逐字） */
   notice: string
 }
 
@@ -429,7 +429,7 @@ export interface JunkCleanerDonePayload {
   cancelledItems: number
 }
 
-/** 日志级别：`info` 普通输出（旧版白色）/ `error` 错误输出（旧版红色） */
+/** 日志级别：`info` 普通输出（白色）/ `error` 错误输出（红色） */
 export type DebugLogLevel = 'info' | 'error'
 
 /** 日志来源：`server` 服务端（broker）/ `client` 客户端 */
@@ -439,16 +439,16 @@ export type DebugLogSource = 'server' | 'client'
 export interface DebugLogPayload {
   source: DebugLogSource
   level: DebugLogLevel
-  /** 正文；可能含换行（旧版 `AppendLine` 拼出的多行块） */
+  /** 正文；可能含换行（多行块） */
   message: string
-  /** 旧版时间戳格式 `HH:mm:ss`；渲染为 `{time} > {message}` */
+  /** 时间戳格式 `HH:mm:ss`；渲染为 `{time} > {message}` */
   time: string
 }
 
 /** `socket.server.state` 的负载 */
 export interface SocketServerStatePayload {
   running: boolean
-  /** 旧版按钮文案：`停止监听` / `开始监听` */
+  /** 按钮文案：`停止监听` / `开始监听` */
   text: string
 }
 
@@ -459,9 +459,9 @@ export interface SocketServerClientsPayload {
 
 /** `socket.client.state` 的负载 */
 export interface SocketClientStatePayload {
-  /** 按钮是否处于开启态（旧版 `StartBtn.Tag`） */
+  /** 按钮是否处于开启态 */
   on: boolean
-  /** 旧版按钮文案：`断开连接` / `开始连接` */
+  /** 按钮文案：`断开连接` / `开始连接` */
   text: string
   /** 底层 socket 是否真的已连接（连接中为 false） */
   connected: boolean
@@ -483,7 +483,7 @@ export interface MqttServerClientsPayload {
 /** `mqtt.client.state` 的负载 */
 export interface MqttClientStatePayload {
   running: boolean
-  /** 旧版客户端窗口按钮恒为 `启动/停止`（旧版从不改它的文案） */
+  /** 客户端窗口按钮恒为 `启动/停止`（从不改它的文案） */
   text: string
 }
 
@@ -491,7 +491,7 @@ export interface MqttClientStatePayload {
 export interface SerialStatePayload {
   /** 串口是否已打开 */
   open: boolean
-  /** 按钮文案，旧版原文：`打开串口` / `关闭串口` */
+  /** 按钮文案：`打开串口` / `关闭串口` */
   buttonText: string
   /** 串口状态文本 `{PortName},{BaudRate},{Parity},{DataBits},{StopBits}`；未打开时为空串 */
   portText: string
@@ -510,7 +510,7 @@ export interface SerialRxPayload {
   /**
    * 接收区文本。
    *
-   * `append === true` 时是**一段追加内容**（已含旧版的时间戳前缀与结尾换行）；
+   * `append === true` 时是**一段追加内容**（已含时间戳前缀与结尾换行）；
    * `append === false` 时是**完整缓冲**，用于十六进制切换 / 取消暂停后的整体替换。
    */
   text: string
@@ -547,8 +547,8 @@ export interface DbSyncCompletedPayload {
    * 是否为"整个任务结束"。
    *
    * 一轮同步结束推一次（`false`，带该轮最终状态），
-   * 整个任务（含定时循环）退出时再推一次（`true`）—— 与旧版两个分发点一一对应。
-   * 字段名沿用了旧版 C# 的拼写 `IsComple`。
+   * 整个任务（含定时循环）退出时再推一次（`true`）。
+   * 字段名沿用了 C# 侧的拼写 `IsComple`。
    */
   isComple: boolean
 }
@@ -556,7 +556,7 @@ export interface DbSyncCompletedPayload {
 /**
  * `portproxy.log` 的负载。
  *
- * 宿主只回「规则 ID + 事实文本」，时间戳前缀（旧版为
+ * 宿主只回「规则 ID + 事实文本」，时间戳前缀（
  * `[HH:mm:ss.fff] [id] `）属展示格式，由页面拼。
  */
 export interface PortProxyLogPayload {
@@ -632,10 +632,10 @@ export interface ChatDeltaPayload {
 /**
  * `chat.done` 的负载（C# `ChatDonePayload`）。
  *
- * 三个标志位各自对应旧版的一条分支，页面按它们决定「正文要不要被覆盖」与「角色要不要改成 system」：
- * - `errorMessage` 非空 → **整段替换**已流出的正文（旧版把 `ErrorMsg` 赋给 `Content`）；
- * - `failed` → 角色改成 `system`（旧版 `catch` 分支）；
- * - `canceled` 只用于提示，不额外改变落库内容（旧版取消后同样无条件写库）。
+ * 三个标志位决定「正文要不要被覆盖」与「角色要不要改成 system」：
+ * - `errorMessage` 非空 → **整段替换**已流出的正文；
+ * - `failed` → 角色改成 `system`；
+ * - `canceled` 只用于提示，不额外改变落库内容。
  *
  * 🔴 `canceled` 与 `failed` **不等价**：用户点「停止」大多是"循环条件退出"（不抛异常）那条路径，
  * 此时 `failed === false`、角色保持 `assistant`，只有真异常（畸形帧 / 网络中断）才落到 `system`。
@@ -653,7 +653,7 @@ export interface ChatDonePayload {
 /**
  * `barcode.camera.frame` 的负载（C# `CameraFramePayload`）。
  *
- * 约 5 fps（帧间隔 200 ms，与旧版 `await Task.Delay(200)` 同节奏）。
+ * 约 5 fps（帧间隔 200 ms）。
  * 页面直接拼成 `data:image/jpeg;base64,…` 塞进 `<img>` 即可。
  */
 export interface BarcodeCameraFramePayload {
@@ -767,8 +767,8 @@ export interface MouseKeyProgressPayload {
 /**
  * `mousekey.done` 的负载（C# 匿名对象）—— **只发一次的终态**。
  *
- * 🔴 用户主动取消时**不发**这条：取消在旧版是常态路径，
- * `OperationCanceledException` 被就地吞掉。页面自己收掉"执行中"状态。
+ * 🔴 用户主动取消时**不发**这条（取消是常态路径，
+ * `OperationCanceledException` 就地吞掉）。页面自己收掉"执行中"状态。
  */
 export interface MouseKeyDonePayload {
   ok: boolean
@@ -789,8 +789,7 @@ export interface MouseKeyHotkeyPayload {
 /**
  * `recorder.state` 的默认值块（C# 匿名对象 `defaults`）—— 25 项配置的初始值。
  *
- * 旧版是在 `RecorderPageViewModel` 构造器里同步枚举设备 + 填默认值；
- * 这里改成随 `RecorderDevicesPayload` 一起一次往返给齐。
+ * 随 `RecorderDevicesPayload` 一起一次往返给齐。
  */
 export interface RecorderDefaultsPayload {
   saveFilePath: string
