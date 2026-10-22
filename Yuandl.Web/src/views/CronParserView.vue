@@ -21,6 +21,35 @@ import { parseCron } from '@/utils/cronExpression'
 const INCLUDE_SECONDS_EXAMPLE = '* * * * * *'
 const LIMIT_OPTIONS = ['5', '10', '25', '50', '100'] as const
 
+/**
+ * 常用表达式速查。
+ *
+ * 每一条都在**当前模式**下可直接用：6 段（含秒）与 5 段（标准）分开维护，
+ * 不能靠"自动补 0"糊过去 —— 补错位置会把"每天 9 点"变成"每秒"。
+ */
+interface CronPreset {
+  label: string
+  /** 6 段写法（含秒） */
+  withSeconds: string
+  /** 5 段写法（标准） */
+  withoutSeconds: string
+  hint: string
+}
+
+const CRON_PRESETS: readonly CronPreset[] = [
+  { label: '每分钟', withSeconds: '0 * * * * *', withoutSeconds: '* * * * *', hint: '整分执行' },
+  { label: '每 5 分钟', withSeconds: '0 */5 * * * *', withoutSeconds: '*/5 * * * *', hint: '0/5/10…分' },
+  { label: '每小时整点', withSeconds: '0 0 * * * *', withoutSeconds: '0 * * * *', hint: '每小时第 0 分' },
+  { label: '每天 0 点', withSeconds: '0 0 0 * * *', withoutSeconds: '0 0 * * *', hint: '凌晨零点' },
+  { label: '每天 9 点', withSeconds: '0 0 9 * * *', withoutSeconds: '0 9 * * *', hint: '上班时间' },
+  { label: '每天 9:30', withSeconds: '0 30 9 * * *', withoutSeconds: '30 9 * * *', hint: '半小时偏移' },
+  { label: '工作日 9 点', withSeconds: '0 0 9 * * MON-FRI', withoutSeconds: '0 9 * * MON-FRI', hint: '周一至周五' },
+  { label: '每周一 8 点', withSeconds: '0 0 8 * * MON', withoutSeconds: '0 8 * * MON', hint: '周报 / 周会' },
+  { label: '每月 1 号 0 点', withSeconds: '0 0 0 1 * *', withoutSeconds: '0 0 1 * *', hint: '月初结算' },
+  { label: '每季度首日', withSeconds: '0 0 0 1 1,4,7,10 *', withoutSeconds: '0 0 1 1,4,7,10 *', hint: '1/4/7/10 月 1 号' },
+  { label: '每年 1 月 1 日', withSeconds: '0 0 0 1 1 *', withoutSeconds: '0 0 1 1 *', hint: '跨年任务' },
+]
+
 const cronExpression = ref(INCLUDE_SECONDS_EXAMPLE)
 const includeSeconds = ref(true)
 const outputLimit = ref<string>('5')
@@ -90,6 +119,11 @@ function clearExpression(): void {
   output.value = ''
   error.value = ''
 }
+
+/** 点速查项：按当前「含秒 / 标准」模式填对应写法 */
+function applyPreset(preset: CronPreset): void {
+  cronExpression.value = includeSeconds.value ? preset.withSeconds : preset.withoutSeconds
+}
 </script>
 
 <template>
@@ -148,6 +182,19 @@ function clearExpression(): void {
         placeholder="例如：0 0 9 * * MON-FRI"
         spellcheck="false"
       />
+      <div class="presets">
+        <span class="presets-label">常用：</span>
+        <el-button
+          v-for="preset in CRON_PRESETS"
+          :key="preset.label"
+          size="small"
+          text
+          :title="`${preset.hint} · ${includeSeconds ? preset.withSeconds : preset.withoutSeconds}`"
+          @click="applyPreset(preset)"
+        >
+          {{ preset.label }}
+        </el-button>
+      </div>
     </el-card>
 
     <el-card shadow="never" class="block">
@@ -277,6 +324,20 @@ function clearExpression(): void {
 
 .block-title {
   font-weight: 600;
+}
+
+/* 常用表达式速查：紧跟在输入框下方，一行内自动换行 */
+.presets {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.presets-label {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 
 .block-actions {

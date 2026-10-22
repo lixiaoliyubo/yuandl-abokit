@@ -40,6 +40,7 @@ const ALLOW = new Map([
   // — 示例字符串 / 数据契约 —
   ['views/CssFormatView.vue', 'SAMPLE_CSS 示例字符串（格式化样例，非样式）'],
   ['views/JsonFormatView.vue', 'SAMPLE 示例 JSON 数据里的 colors 数组（演示数据字符串，非样式）'],
+  ['views/CharCodeView.vue', 'placeholder 里的 HTML 实体示例文本（&#20320; 等，是教学字符串，非 CSS 颜色）'],
   ['utils/barcode.ts', 'ARGB 数据契约字段（foreground/background），非 CSS'],
   // — 运行时算色 —
   [

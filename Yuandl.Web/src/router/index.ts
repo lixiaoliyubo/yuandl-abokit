@@ -58,6 +58,20 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'JWT 解密/加密', icon: 'Stamp' },
   },
   {
+    // ASCII / Unicode / URL / HTML 实体逐字符对照 + 整串转义 + ASCII 全表
+    path: '/encoding/char-code',
+    name: 'encoding-char-code',
+    component: () => import('@/views/CharCodeView.vue'),
+    meta: { title: '字符编码对照', icon: 'Cpu' },
+  },
+  {
+    // 乱码修复（UTF-8 ↔ GBK 误读还原）/ 编码互转 / BOM / 字节透视
+    path: '/encoding/fix',
+    name: 'encoding-fix',
+    component: () => import('@/views/EncodingFixView.vue'),
+    meta: { title: '编码识别与修复', icon: 'Refresh' },
+  },
+  {
     path: '/encoding/certificate',
     name: 'encoding-certificate',
     component: () => import('@/views/CertificateView.vue'),
@@ -107,6 +121,20 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'JSON 格式化', icon: 'DataLine' },
   },
   {
+    // JSONPath 查询（jsonpath-plus）：输入即查询，命中列表 + 选中项详情
+    path: '/dataformat/json-path',
+    name: 'dataformat-json-path',
+    component: () => import('@/views/JsonPathView.vue'),
+    meta: { title: 'JSONPath 查询', icon: 'Search' },
+  },
+  {
+    // 文本对比（自研行级 + 字符级 LCS，无第三方 diff 库）
+    path: '/string/text-diff',
+    name: 'string-text-diff',
+    component: () => import('@/views/TextDiffView.vue'),
+    meta: { title: '文本对比', icon: 'Switch' },
+  },
+  {
     path: '/dataformat/xml',
     name: 'dataformat-xml',
     component: () => import('@/views/XmlFormatView.vue'),
@@ -129,6 +157,20 @@ const routes: RouteRecordRaw[] = [
     name: 'converters-json-yaml',
     component: () => import('@/views/JsonYamlView.vue'),
     meta: { title: 'JSON / YAML 互转', icon: 'SwitchFilled' },
+  },
+  {
+    // XML ↔ JSON（fast-xml-parser）：属性前缀 / 文本键 / 类型保持 / 标签名净化
+    path: '/converters/xml-json',
+    name: 'converters-xml-json',
+    component: () => import('@/views/XmlJsonView.vue'),
+    meta: { title: 'XML / JSON 互转', icon: 'Tickets' },
+  },
+  {
+    // CSV ↔ JSON（手写 RFC 4180 状态机，支持引号内分隔符/换行、CRLF、类型推断）
+    path: '/converters/csv-json',
+    name: 'converters-csv-json',
+    component: () => import('@/views/CsvJsonView.vue'),
+    meta: { title: 'CSV / JSON 互转', icon: 'Grid' },
   },
   {
     path: '/converters/ico',
@@ -167,6 +209,20 @@ const routes: RouteRecordRaw[] = [
     name: 'utility-mime',
     component: () => import('@/views/MimeTypeView.vue'),
     meta: { title: 'MIME 类型查询', icon: 'Files' },
+  },
+  {
+    // HTTP 状态码 / User-Agent / Content-Type 速查，单击整行复制
+    path: '/utility/cheat-sheet',
+    name: 'utility-cheat-sheet',
+    component: () => import('@/views/CheatSheetView.vue'),
+    meta: { title: '开发者速查', icon: 'Collection' },
+  },
+  {
+    // .gitignore / .env 模板生成（按技术栈勾选，纯数据 + 纯函数）
+    path: '/utility/scaffold',
+    name: 'utility-scaffold',
+    component: () => import('@/views/ScaffoldView.vue'),
+    meta: { title: '脚手架文件生成', icon: 'SetUp' },
   },
   {
     path: '/utility/timestamp',

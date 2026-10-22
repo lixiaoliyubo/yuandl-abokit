@@ -38,6 +38,10 @@ public static class NavItems
             new NavItem("GZip 压缩/解压", "/encoding/gzip", "\uE74D"),
             new NavItem("Cron 表达式解析", "/encoding/cron", "\uE823"),
             new NavItem("JWT 解密/加密", "/encoding/jwt", "\uE72E"),
+            // E895 = Sync（双向循环箭头）：取"编码来回转/修复"语义；
+            // 码位已用 fontTools 核实存在于 segmdl2.ttf 的 cmap（非豆腐块）。
+            new NavItem("字符编码对照", "/encoding/char-code", "\uE943"),
+            new NavItem("编码识别与修复", "/encoding/fix", "\uE895"),
             new NavItem("证书解析", "/encoding/certificate", "\uE72E"),
             // \uED14 = Segoe MDL2 Assets 的 QRCode 字形（已用 tools/check-glyphs.py 核过 cmap）
             new NavItem("二维码/条形码", "/encoding/qrcode", "\uED14"),
@@ -48,12 +52,16 @@ public static class NavItems
             new NavItem("正则表达式", "/string/regex", "\uE7A7"),
             new NavItem("本文批量替换", "/string/text-replace", "\uE8AB"),
             new NavItem("字符串转义", "/string/escape", "\uE8CB"),
+            // E8FD = List（三行清单）：取"逐行对比"语义；码位经 fontTools 核实存在。
+            new NavItem("文本对比", "/string/text-diff", "\uE8FD"),
             // \uE720 = Segoe MDL2 Assets 的 Microphone 字形（已用 tools/check-glyphs.py 核过 cmap）
             new NavItem("文本转语音", "/string/texttospeech", "\uE720"),
         ]),
         new NavGroup("数据格式", "\uE8A5",
         [
             new NavItem("JSON 格式化", "/dataformat/json", "\uE8A5"),
+            // E8FD = List（带缩进的查询结果列表）：取"JSONPath 命中列表"语义。
+            new NavItem("JSONPath 查询", "/dataformat/json-path", "\uE8FD"),
             new NavItem("XML 格式化", "/dataformat/xml", "\uE8A5"),
             new NavItem("SQL 格式化", "/dataformat/sql", "\uE7C3"),
             new NavItem("CSS 格式化", "/dataformat/css", "\uE790"),
@@ -67,6 +75,9 @@ public static class NavItems
             new NavItem("数字进制转换", "/converters/number-base", "\uE8EF"),
             new NavItem("JSON 转实体类", "/converters/json-to-code", "\uE943"),
             new NavItem("JSON / YAML 互转", "/converters/json-yaml", "\uE8AB"),
+            // E80A = Table（网格表）：取"表格数据"语义；码位经 fontTools 核实存在。
+            new NavItem("XML / JSON 互转", "/converters/xml-json", "\uE80A"),
+            new NavItem("CSV / JSON 互转", "/converters/csv-json", "\uE9F9"),
             // E8B9 = Picture（图片）：码位已用 tools/check-glyphs.py 核实存在（非豆腐块）。
             new NavItem("Ico 转换", "/converters/ico", "\uE8B9"),
             // E714 = Video（视频）：取"视频"这一最近语义；
@@ -79,6 +90,10 @@ public static class NavItems
             new NavItem("密码生成器", "/utility/password", "\uE72E"),
             new NavItem("哈希生成器", "/utility/hash", "\uE8A5"),
             new NavItem("MIME 类型查询", "/utility/mime", "\uE8A5"),
+            // E9F9 = Document with chart（速查卡片）：取"查表"语义；码位经 fontTools 核实存在。
+            new NavItem("开发者速查", "/utility/cheat-sheet", "\uE9F9"),
+            // E82D = ReadingList（清单本）：取"模板清单"语义；码位经 fontTools 核实存在。
+            new NavItem("脚手架文件生成", "/utility/scaffold", "\uE82D"),
             new NavItem("时间戳工具", "/utility/timestamp", "\uE823"),
             new NavItem("剪贴板历史", "/utility/clipboard", "\uE77F"),
             new NavItem("Android 证书生成", "/utility/android-keytool", "\uE72E"),

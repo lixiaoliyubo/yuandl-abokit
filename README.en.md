@@ -29,18 +29,18 @@ Yuandl.DevTools is an open-source, **commercial-use-friendly** Windows desktop t
 │            │  WebView2                              │
 │  ┌─────────▼──────────────────────────────┐         │
 │  │  Vue 3 + TypeScript + Element Plus     │         │
-│  │  57 tool pages (Vite build)            │         │
+│  │  69 tool pages (Vite build)            │         │
 │  └────────────────────────────────────────┘         │
 └────────────────────────────────────────────────────┘
 ```
 
 **Division of labor**: pure logic lives in the Vue front-end; anything touching a system boundary (clipboard, windows, hooks, SendInput) is implemented as a C# service; third-party HTTP calls with secrets stay on the host side — secrets never reach the renderer.
 
-## Features (57 pages)
+## Features (69 pages)
 
 | Group | Tools |
 |-------|-------|
-| Codecs | Base64, URL encode/decode, HTML encode/decode, GZip, Cron parser, JWT, certificate parsing, JSON formatter, JSON-to-entity, JSON/YAML, CSS formatter, SQL formatter, JS formatter (Prettier: JS/TS/JSON, adjustable indent/quotes/semicolons/print width/trailing commas, syntax errors with line/column and code frame, drag-and-drop auto language detection), string utilities, regex, batch text replace, UUID/password generator, hash & MIME query, Markdown editor (WYSIWYG / instant-render / split-preview modes, One Dark code-block cards with copy in preview mode, highlight.js, drag-in .md/.txt, export to .md/.html/PNG). Text tool pages in this group support drag-and-drop file loading (`v-drop-load` global directive). The JS/CSS/SQL/XML/JSON formatter pages, plus JSON/YAML conversion, JSON-to-entity (7 target languages) and the JWT header/payload boxes, use a CodeMirror 6 editor (`CodeEditor` component: 12 per-language lazily-loaded highlighters (JS/TS/JSON/YAML/CSS/XML/SQL/C#/Java/C++/Go/PHP), line numbers, bracket matching, code folding, Ctrl+F search, One Dark / GitHub palettes following the app theme) |
+| Codecs | Char-code reference (per-char code point/\\u escape/HTML entity/URL/UTF-8 bytes/GBK length, whole-string escape & unescape, code-point reverse lookup, searchable full ASCII table), encoding detection & mojibake repair (auto diagnosis of UTF-8/GBK mis-read text with ranked fix candidates, transcoding, BOM detect/add/remove, hex byte view & encoding guessing), Base64, URL encode/decode, HTML encode/decode, GZip, Cron parser (11 common presets), JWT, certificate parsing, JSON formatter, JSONPath query (jsonpath-plus, live query with hit list & detail), JSON-to-entity, JSON/YAML, XML/JSON conversion (fast-xml-parser: attribute prefix/text key/type preservation/tag-name sanitize), CSV/JSON conversion (hand-written RFC 4180 state machine: quoted delimiters/newlines, CRLF/LF/CR, type inference, multi-delimiter), text diff (line-level + char-level LCS: side-by-side/unified views, changes-only, ignore trailing whitespace, stats bar), CSS formatter, SQL formatter, JS formatter (Prettier: JS/TS/JSON, adjustable indent/quotes/semicolons/print width/trailing commas, syntax errors with line/column and code frame, drag-and-drop auto language detection), string utilities, regex, batch text replace, UUID/password generator, developer cheat sheet (40+ HTTP status codes / 12 User-Agents / 24 Content-Types, shared search, click-to-copy rows), scaffold generator (.gitignore by tech stack with dedup; .env / .env.example by service group), hash & MIME query, Markdown editor (WYSIWYG / instant-render / split-preview modes, One Dark code-block cards with copy in preview mode, highlight.js, drag-in .md/.txt, export to .md/.html/PNG). Text tool pages in this group support drag-and-drop file loading (`v-drop-load` global directive). The JS/CSS/SQL/XML/JSON formatter pages, plus JSON/YAML conversion, JSON-to-entity (7 target languages) and the JWT header/payload boxes, use a CodeMirror 6 editor (`CodeEditor` component: 12 per-language lazily-loaded highlighters (JS/TS/JSON/YAML/CSS/XML/SQL/C#/Java/C++/Go/PHP), line numbers, bracket matching, code folding, Ctrl+F search, One Dark / GitHub palettes following the app theme) |
 | Management | Process manager, mouse/keyboard recorder (low-level hooks + SendInput playback), clipboard history, bookmarks, startup items, registry scan, remote desktop, port manager/forwarding, database sync, QR/barcode, timestamp tools, Android certificate generation, system tools, color picker, screen capture, GIF recorder, screen recording, music player, AI assistant |
 | General | Overview, host bridge self-check, Settings (single read/write channel for `appsettings.json`) |
 
@@ -88,7 +88,7 @@ Yuandl.ToolsApp.Vue/
 │   ├── Bridge/           # Bridge domains: shell / file / native / data / settings
 │   ├── Services/         # Database, config, mouse-key session, color picker…
 │   └── appsettings.json  # Config (single source of truth for Settings; git-ignored)
-├── Yuandl.Web/           # Vue 3 front-end (57 tool pages)
+├── Yuandl.Web/           # Vue 3 front-end (69 tool pages)
 │   └── src/views/        # *View.vue page components
 ├── Yuandl.Entity/        # Entities (SqlSugar)
 ├── Yuandl.Extensions/    # Extensions (hotkeys, input synthesis, hooks)
