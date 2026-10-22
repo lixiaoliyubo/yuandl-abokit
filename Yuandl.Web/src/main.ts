@@ -12,8 +12,14 @@ import App from '@/App.vue'
 import router from '@/router'
 import { useThemeStore } from '@/stores/theme'
 import { vDropLoad } from '@/directives/dropLoad'
+import { installDesktopShell } from '@/composables/desktopShell'
 
 const app = createApp(App)
+
+// 桌面化行为：禁浏览器缩放 / 拦拖入导航 / 接管右键菜单 / 外壳上的 Ctrl+A。
+// 🔴 必须在挂载前装配 —— 它要在 CodeMirror、Element Plus 各自的事件处理之前
+//    抢到 capture 阶段的滚轮与按键。
+installDesktopShell()
 
 // 「拖入文件载入」通用指令（文本工具页根容器上一行接入）
 app.directive('drop-load', vDropLoad)

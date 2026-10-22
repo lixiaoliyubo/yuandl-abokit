@@ -331,7 +331,7 @@ onUnmounted(() => {
           共 {{ steps.length }} 步，已选 {{ selectedCount }} 步 · 镜像源 {{ registry }}
         </span>
       </div>
-      <el-checkbox-group v-model="selectedStepIds" class="steps-group">
+      <el-checkbox-group v-model="selectedStepIds" class="steps-group yd-zebra">
         <div v-for="step in steps" :key="step.id" class="step-item">
           <el-tooltip :content="step.arguments || step.name" placement="right">
             <el-checkbox :value="step.id" :disabled="running">

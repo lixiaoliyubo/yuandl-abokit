@@ -44,7 +44,9 @@ Yuandl.DevTools is an open-source, **commercial-use-friendly** Windows desktop t
 | Management | Process manager, mouse/keyboard recorder (low-level hooks + SendInput playback), clipboard history, bookmarks, startup items, registry scan, remote desktop, port manager/forwarding, database sync, QR/barcode, timestamp tools, Android certificate generation, system tools, color picker, screen capture, GIF recorder, screen recording, music player, AI assistant |
 | General | Overview, host bridge self-check, Settings (single read/write channel for `appsettings.json`) |
 
-Extras: multi-instance detection, system tray, global hotkeys, drag-and-drop file path backfill, auto-update, pluggable persistence (remote TiDB / local SQLite).
+Extras: multi-instance detection, system tray, global hotkeys, drag-and-drop file path backfill, auto-update, pluggable persistence (remote TiDB / local SQLite)
+
+**Desktop-like interaction**: the app behaves like a desktop program, not a web page — WebView2 zoom (Ctrl+wheel / pinch / Ctrl±), the browser context menu and touchpad swipe-back are disabled; a "chrome unselectable, content selectable" policy is enforced (inputs / code / outputs / table cells stay selectable, the sidebar, header and buttons cannot be text-selected, Ctrl+A only works inside content areas), dropping a file on any page never navigates away, and right-click shows a desktop-style menu (cut / copy / paste / select-all; page-specific context menus take precedence). List data uses alternating subtle row stripes: globally for `el-table`, and for hand-drawn lists via a `.yd-zebra` container class; row hover uses `--el-fill-color`, one step stronger than the stripe in all four themes..
 
 ## Getting Started
 

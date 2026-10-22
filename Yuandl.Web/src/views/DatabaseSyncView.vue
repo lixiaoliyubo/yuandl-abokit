@@ -656,7 +656,7 @@ onBeforeUnmount(() => {
           <el-button type="warning" size="small" @click="loadTasks()">刷新</el-button>
         </div>
 
-        <ul class="task-list">
+        <ul class="task-list yd-zebra">
           <li
             v-for="task in state.tasks"
             :key="task.id"
@@ -955,7 +955,7 @@ onBeforeUnmount(() => {
 }
 
 .task-item:hover {
-  background: var(--el-fill-color-light);
+  background: var(--el-fill-color);
 }
 
 .task-item.is-active {

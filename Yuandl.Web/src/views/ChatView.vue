@@ -520,7 +520,7 @@ onBeforeUnmount(async () => {
         新建会话
       </el-button>
 
-      <div v-loading="loadingSessions" class="session-list">
+      <div v-loading="loadingSessions" class="session-list yd-zebra">
         <div
           v-for="s in sessions"
           :key="s.id"
@@ -673,7 +673,7 @@ onBeforeUnmount(async () => {
 }
 
 .session-item:hover {
-  background: var(--el-fill-color-light);
+  background: var(--el-fill-color);
 }
 
 .session-item.is-active {

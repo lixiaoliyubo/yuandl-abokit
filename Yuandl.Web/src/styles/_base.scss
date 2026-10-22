@@ -83,6 +83,65 @@ pre,
   font-family: var(--yd-font-mono);
 }
 
+// ===========================================================================
+// 桌面化基线：这不是网页，是套着 WebView2 的桌面应用
+// ===========================================================================
+// 三条原则（对应一遍遍被用户指出的「网页味」）：
+//   ① **外壳不可选中** —— 左侧菜单、页头标题、按钮、卡片标题、表头，一律不能拖蓝；
+//      Ctrl+A 在非内容区被脚本拦掉（见 `composables/desktopShell.ts`）。
+//   ② **内容可选中** —— 输入框、代码、命令输出、表格单元格仍要能选中复制，
+//      否则工具本身就不好用。白名单在下面统一列出。
+//   ③ **不出现浏览器手势** —— 滚动缩放 / 双指缩放 / 图片拖影 / 整页橡皮筋回弹。
+//
+// 三者的落点不同：①② 是本文件的 CSS（选中能力是样式层的 `user-select`），
+// ③ 只能靠脚本拦事件（WebView2 的缩放是内建行为，CSS 管不到）。
+html,
+body {
+  // ① 外壳默认不可选中
+  user-select: none;
+  // 桌面应用的默认光标是箭头，不是文本 I-beam（文本类元素在下面单独恢复）
+  cursor: default;
+  // ③ 禁掉整页回弹 / 下拉刷新（WebView2 上表现为"整页晃一下"）
+  overscroll-behavior: none;
+  // 去掉触屏点按时的蓝色高亮块
+  -webkit-tap-highlight-color: transparent;
+}
+
+// ② 内容白名单：这些区域内恢复「可选中」。
+// 用 :where 保持零特异性 —— 页面想临时去掉某块的选中能力，直接写类名即可覆盖。
+// ⚠️ 加入清单的唯一标准是「用户会想复制这里的东西」，不要顺手把整页加进来，
+//    否则等于没做。
+:where(
+  input,
+  textarea,
+  select,
+  [contenteditable='true'],
+  .cm-editor,
+  .mono,
+  pre,
+  code,
+  kbd,
+  .selectable,
+  .el-table .el-table__cell,
+  .el-descriptions__content,
+  .el-alert__description
+) {
+  user-select: text;
+}
+
+// 输入类元素保留文本光标；其余内容区（代码/结果/表格）保持箭头光标，
+// 与 Windows 资源管理器一致 —— 那里可以选中文本，但光标不变。
+:where(input, textarea, [contenteditable='true']) {
+  cursor: text;
+}
+
+// ③ 图片 / 链接一律不可拖拽：否则按住图标或链接会拖出一个半透明幽灵，
+//    松手还会触发 WebView2 的"导航到该文件/URL"。
+:where(img, a, svg) {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
 // 图标字形：与原生命令栏 / 侧边导航同一套 Segoe MDL2 Assets
 // （码位由宿主换算 —— 见 C# `Services/Home/NavCardIcons.cs`，
 //   前端只做 `String.fromCharCode` 还原，不保留第二份映射表）
@@ -155,9 +214,49 @@ pre,
 }
 
 // 🔴 斑马纹：偶数行差异背景（用户要求）。用 EP 官方 striped 同款 token，
-//    hover 行背景（类选择器特异性更高）不受影响；展开行排除。
-.el-table__body tbody tr:nth-child(even) > td.el-table__cell:not(.el-table__expanded-cell) {
+//    🔴 `:not(:hover):not(.current-row)` 不能省：本选择器特异性(0,4,3) 高于 EP 自己的
+//    hover(0,3,2) 与当前行高亮 —— 不排除的话**偶数行点上去毫无反应**（悬停色被斑马纹
+//    盖死），而奇数行有反应，观感像是"一半的行坏了"。
+.el-table__body tbody tr:nth-child(even):not(:hover):not(.current-row) > td.el-table__cell:not(.el-table__expanded-cell) {
   background-color: var(--el-fill-color-lighter);
+}
+
+// 🔴 表格悬停色统一为 `--el-fill-color`（比斑马纹再深/亮一档）。
+//    EP 默认用 `--el-fill-color-light`：暗色主题里它比斑马纹**更暗**，悬停等于把行压暗；
+//    换成 fill-color 后，四套主题的层次都是「底 < 斑马纹 < 悬停」。
+//    ⚠️ 这里不能用 `:where(.el-table)`（特异性 0）：自定义变量是按**特异性**决胜负的，
+//    0 特异性永远输给 EP 自己的 `.el-table { --el-table-row-hover-bg-color: … }`。
+//    用同特异性的 `.el-table`，靠"本文件在 EP 之后加载"取胜。
+.el-table {
+  --el-table-row-hover-bg-color: var(--el-fill-color);
+}
+
+// ===========================================================================
+// 斑马纹：非表格的自绘列表（.yd-zebra）
+// ===========================================================================
+// el-table 由上面那条规则统一处理；但项目里还有一批**自绘的行列表**（数据库同步
+// 的任务列表、垃圾清理的类别/明细、会话列表、按键脚本列表、部署步骤…），
+// 它们原先没有任何交替底色，一屏十几行时肉眼很难横着对齐。
+//
+// 用法：给「**行容器的父级**」加 `class="yd-zebra"`，容器内偶数子项自动获得淡底。
+// 例：`<ul class="task-list yd-zebra"><li class="task-item" v-for=…>`。
+//
+// 三个刻意的取舍：
+//   ① 只用**直接子元素**（`>`）：列表项内部往往还有自己的子行（`.detail-row`
+//      套在 `.result-group` 里），只管第一层，不误染嵌套结构；
+//   ② `:not(:hover)`：让各页自己的 hover 高亮**永远**生效，不必去拼特异性
+//      （`.task-item:hover` 与 `.yd-zebra > :nth-child` 特异性相同，靠先后顺序
+//      决胜负太脆弱）；
+//   ③ 选中态（`.is-active` 等）在页面 scoped 样式里带 `[data-v-*]`，特异性天然
+//      高一级，不需要额外排除。
+//
+// ⚠️ 不要在「混排容器」上用（例如设置页的 `.settings__rows` 里既有设置行又有
+//    输入框块）：交替色会落在非行元素上，看起来像渲染错位。那种场景给行类自己
+//    写 `nth-child(even)`。
+.yd-zebra {
+  > :nth-child(even):not(:hover) {
+    background-color: var(--el-fill-color-lighter);
+  }
 }
 
 // 🔴 表格空态块保底高度。EP 配合 max-height（尤其 max-height="100%"）时，

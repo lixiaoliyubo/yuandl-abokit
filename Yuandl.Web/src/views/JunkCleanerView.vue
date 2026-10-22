@@ -353,7 +353,7 @@ onBeforeUnmount(() => {
         <template #header>
           <span class="card-title">清理类别（{{ checkedCommands.length }}/{{ commands.length }}）</span>
         </template>
-        <div class="category-list">
+        <div class="category-list yd-zebra">
           <div
             v-for="item in commands"
             :key="item.index"
@@ -392,7 +392,7 @@ onBeforeUnmount(() => {
               <span class="group-size">{{ formatSize(category.size) }}</span>
               <span class="group-count">{{ category.details.length }} 项</span>
             </div>
-            <div v-show="category.expanded" class="detail-list">
+            <div v-show="category.expanded" class="detail-list yd-zebra">
               <div
                 v-for="(detail, di) in category.details.slice(0, MAX_RENDER_DETAILS)"
                 :key="di"
@@ -522,7 +522,7 @@ onBeforeUnmount(() => {
 }
 
 .category-row:hover {
-  background: var(--el-fill-color-light);
+  background: var(--el-fill-color);
 }
 
 .category-name {

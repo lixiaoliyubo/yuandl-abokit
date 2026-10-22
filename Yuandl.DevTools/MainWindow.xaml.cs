@@ -403,8 +403,19 @@ public partial class MainWindow : Window, IShellWindowActions
         CoreWebView2Settings settings = core.Settings;
         settings.IsStatusBarEnabled = false;
         settings.AreBrowserAcceleratorKeysEnabled = false; // F5 / Ctrl+P 等交还宿主
-        settings.IsZoomControlEnabled = true;
-        settings.AreDefaultContextMenusEnabled = true;     // 阶段 0 便于调试
+
+        // 🔴 关掉 WebView2 自带的「网页能力」——本应用是桌面程序，不是浏览器：
+        //    · IsZoomControlEnabled：Ctrl+滚轮 / 双指捏合不再缩放整页。缩放会让
+        //      卡片、表格、代码块按比例放大，布局直接错位；桌面应用没有任何一处
+        //      指望这个能力（前端 `composables/desktopShell.ts` 里还拦了一道，双保险）。
+        //    · AreDefaultContextMenusEnabled：默认弹的是**浏览器菜单**（返回 /
+        //      重新加载 / 另存为 / 打印 / 检查）。关掉之后由前端渲染桌面式菜单
+        //      （剪切 / 复制 / 粘贴 / 全选，见 `components/AppContextMenu.vue`）。
+        //    · IsSwipeNavigationEnabled：触控板横向轻扫会「后退」到上一页 ——
+        //      在单页应用里等于把当前页状态全丢掉，必须禁。
+        settings.IsZoomControlEnabled = false;
+        settings.AreDefaultContextMenusEnabled = false;
+        settings.IsSwipeNavigationEnabled = false;
         settings.IsWebMessageEnabled = true;               // 事件回推 / 前端上报通道（必须为 true）
     }
 

@@ -1,0 +1,441 @@
+import { reactive, readonly } from 'vue'
+import { ElMessage } from 'element-plus'
+import { hostApi, isDomainAvailable } from '@/api/host'
+import { findCodeEditorView } from '@/utils/cmRegistry'
+
+/**
+ * 桌面化行为（WebView2 宿主内，不要网页那套交互）
+ * ----------------------------------------------------------------------------
+ * 用户原话：「不能像网页一样全选或者放大缩小的这种网页动作，因为这是一个桌面应用」。
+ *
+ * 这里只处理 **CSS 管不到的那部分**（选中能力在 `styles/_base.scss` 里）：
+ *
+ *   1. **缩放**：Ctrl + 滚轮 / Ctrl + +-0 / 双指捏合 → 一律拦掉。
+ *      WebView2 默认开着缩放（`IsZoomControlEnabled = true`），滚轮一动整页布局
+ *      按比例放大，卡片、表格全部错位 —— 桌面应用里没有任何一处指望这个能力。
+ *      宿主侧已同步关掉（`MainWindow.xaml.cs`），这里是**双保险**：即使宿主设置被
+ *      回滚、或页面跑在普通浏览器里调试，行为也一致。
+ *
+ *   2. **拖放导航**：把文件拖到**没有** `v-drop-load` 的页面时，WebView2 会把该文件
+ *      当成导航目标直接打开 —— 整个 SPA 被替换掉，只能重启应用。这里统一吞掉
+ *      drop 的默认行为（带 `v-drop-load` 的页面自己 `preventDefault` 过，不受影响）。
+ *
+ *   3. **右键菜单**：WebView2 默认弹的是**浏览器菜单**（返回 / 重新加载 / 另存为 /
+ *      打印 / 检查）。桌面应用该有的是「剪切 / 复制 / 粘贴 / 全选」。宿主侧关掉默认
+ *      菜单后，由 `AppContextMenu.vue` 渲染自己的菜单，能力就这四项。
+ *
+ *   4. **Ctrl+A**：只在内容区（输入框 / 代码 / 结果 / 表格单元格）放行，
+ *      在侧栏、页头、按钮上按下一律无效（外壳本来就不可选中，选中框不该闪一下）。
+ *
+ * ⚠️ 本模块**不 import CodeMirror**：编辑器视图通过 `utils/cmRegistry` 的反向登记表
+ *    取（详见该文件头注释），否则 60KB 的编辑器内核会被并进首屏主包。
+ */
+
+/** 右键菜单可执行的动作 */
+export type ContextMenuAction = 'cut' | 'copy' | 'paste' | 'selectAll'
+
+/** 一条菜单项 */
+export interface ContextMenuItem {
+  action: ContextMenuAction
+  label: string
+  /** 快捷键提示（仅展示，真正的按键由浏览器/编辑器自己处理） */
+  shortcut: string
+  disabled: boolean
+}
+
+/** 菜单状态（`AppContextMenu.vue` 消费） */
+interface ContextMenuState {
+  visible: boolean
+  x: number
+  y: number
+  items: ContextMenuItem[]
+}
+
+const state = reactive<ContextMenuState>({ visible: false, x: 0, y: 0, items: [] })
+
+/** 菜单当前针对的元素（右键发生处） */
+let target: HTMLElement | null = null
+
+/** 只读状态给组件用 */
+export const contextMenuState = readonly(state)
+
+/* -------------------------------------------------------------------------- */
+/* 目标判定                                                                    */
+/* -------------------------------------------------------------------------- */
+
+/** 内容区选择器 —— 与 `_base.scss` 的可选中白名单保持一致（改一处要改两处） */
+const CONTENT_SELECTOR = [
+  'input',
+  'textarea',
+  'select',
+  '[contenteditable="true"]',
+  '.cm-editor',
+  '.mono',
+  'pre',
+  'code',
+  'kbd',
+  '.selectable',
+  '.el-table .el-table__cell',
+  '.el-descriptions__content',
+  '.el-alert__description',
+].join(',')
+
+/** 不可编辑的 input 类型（点了也不该出现剪切/粘贴） */
+const NON_TEXT_INPUT_TYPES = new Set([
+  'checkbox',
+  'radio',
+  'button',
+  'submit',
+  'reset',
+  'file',
+  'range',
+  'color',
+  'image',
+])
+
+/** 原生文本输入控件 */
+type TextField = HTMLInputElement | HTMLTextAreaElement
+
+function asTextField(node: Element | null): TextField | null {
+  if (node instanceof HTMLTextAreaElement) {
+    return node
+  }
+  if (node instanceof HTMLInputElement && !NON_TEXT_INPUT_TYPES.has(node.type)) {
+    return node
+  }
+  return null
+}
+
+/** 元素是否处于「可编辑」状态（能剪切/粘贴） */
+function isEditable(node: HTMLElement | null): boolean {
+  if (!node) {
+    return false
+  }
+  if (asTextField(node)) {
+    return !(node as TextField).disabled && !(node as TextField).readOnly
+  }
+  const editable = node.closest('[contenteditable="true"]')
+  if (editable) {
+    return true
+  }
+  // CodeMirror：只读模式会把 contentDOM 的 contenteditable 置为 false
+  const cmContent = node.closest('.cm-editor')?.querySelector('.cm-content')
+  return cmContent?.getAttribute('contenteditable') === 'true'
+}
+
+/** 元素是否属于「内容区」（可以选中/复制，但不一定能编辑） */
+function isContent(node: HTMLElement | null): boolean {
+  return !!node?.closest(CONTENT_SELECTOR)
+}
+
+/** 当前选区文本（输入控件优先，其次文档选区） */
+function selectionText(node: HTMLElement | null): string {
+  const field = asTextField(node)
+  if (field) {
+    const start = field.selectionStart ?? 0
+    const end = field.selectionEnd ?? 0
+    return start === end ? '' : field.value.slice(start, end)
+  }
+  return window.getSelection()?.toString() ?? ''
+}
+
+/* -------------------------------------------------------------------------- */
+/* 剪贴板（宿主桥优先，浏览器降级）                                             */
+/* -------------------------------------------------------------------------- */
+
+async function writeClipboard(text: string): Promise<boolean> {
+  try {
+    if (isDomainAvailable('native')) {
+      await hostApi.native.copyText(text)
+      return true
+    }
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch (cause: unknown) {
+    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    return false
+  }
+}
+
+async function readClipboard(): Promise<string | null> {
+  try {
+    if (isDomainAvailable('native')) {
+      return (await hostApi.native.readClipboardText()).text
+    }
+    return await navigator.clipboard.readText()
+  } catch (cause: unknown) {
+    ElMessage.error(`读取剪贴板失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    return null
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* 写入 / 全选                                                                 */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * 往编辑器里插入文本。
+ *
+ * 三条路径，优先级从精确到兜底：
+ *   ① 原生 input/textarea → `setRangeText` + 手动补 `input` 事件（Vue 的 v-model 靠它收值）；
+ *   ② CodeMirror → 直接 `view.dispatch(replaceSelection)`，光标与撤销栈都由 CM 自己维护；
+ *   ③ 其它 contenteditable → `document.execCommand('insertText')`。
+ *
+ * 🔴 ② 之所以走登记表（`utils/cmRegistry`）而不是 import CodeMirror：编辑器内核是按页
+ *    懒加载的，直接 import 会把 60KB 并进首屏主包。`import type` 编译后会被擦除。
+ */
+function insertText(node: HTMLElement, text: string): void {
+  const field = asTextField(node)
+  if (field) {
+    field.focus()
+    const start = field.selectionStart ?? field.value.length
+    const end = field.selectionEnd ?? start
+    field.setRangeText(text, start, end, 'end')
+    // setRangeText 不触发事件，必须手动补一个，否则 v-model 收不到（界面不回显）
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    return
+  }
+
+  const view = findCodeEditorView(node)
+  if (view) {
+    if (view.state.readOnly) {
+      return
+    }
+    view.dispatch(view.state.replaceSelection(text))
+    view.focus()
+    return
+  }
+
+  const editable = node.closest<HTMLElement>('[contenteditable="true"]')
+  if (editable) {
+    editable.focus()
+    document.execCommand('insertText', false, text)
+  }
+}
+
+/** 全选：输入控件走 select()，CodeMirror 走 selection 派发，其余用显式 Range */
+function selectAll(node: HTMLElement): void {
+  const field = asTextField(node)
+  if (field) {
+    field.focus()
+    field.select()
+    return
+  }
+
+  const view = findCodeEditorView(node)
+  if (view) {
+    view.dispatch({ selection: { anchor: 0, head: view.state.doc.length } })
+    view.focus()
+    return
+  }
+
+  const scope = node.closest<HTMLElement>('[contenteditable="true"]') ?? node
+  const selection = window.getSelection()
+  if (!selection) {
+    return
+  }
+  const range = document.createRange()
+  range.selectNodeContents(scope)
+  selection.removeAllRanges()
+  selection.addRange(range)
+}
+
+/* -------------------------------------------------------------------------- */
+/* 菜单动作                                                                    */
+/* -------------------------------------------------------------------------- */
+
+/** 关闭右键菜单 */
+export function closeContextMenu(): void {
+  if (state.visible) {
+    state.visible = false
+  }
+}
+
+/** 执行菜单项 */
+export async function runContextMenuAction(action: ContextMenuAction): Promise<void> {
+  const node = target
+  closeContextMenu()
+  if (!node) {
+    return
+  }
+
+  switch (action) {
+    case 'copy': {
+      const text = selectionText(node)
+      if (text) {
+        await writeClipboard(text)
+      }
+      return
+    }
+    case 'cut': {
+      const text = selectionText(node)
+      if (!text) {
+        return
+      }
+      if (!(await writeClipboard(text))) {
+        return
+      }
+      insertText(node, '')
+      return
+    }
+    case 'paste': {
+      const text = await readClipboard()
+      if (text) {
+        insertText(node, text)
+      }
+      return
+    }
+    case 'selectAll':
+      selectAll(node)
+      return
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* 事件装配                                                                    */
+/* -------------------------------------------------------------------------- */
+
+function hasFileDrag(event: DragEvent): boolean {
+  return Array.from(event.dataTransfer?.types ?? []).includes('Files')
+}
+
+/** Ctrl/Cmd + 滚轮（含触控板双指捏合）视为缩放，拦掉 */
+function onWheel(event: WheelEvent): void {
+  if (event.ctrlKey || event.metaKey) {
+    event.preventDefault()
+  }
+}
+
+/** `gesture*` 是 WebKit 的捏合事件，Chromium 里不会触发，留着兜底无害 */
+function onGesture(event: Event): void {
+  event.preventDefault()
+}
+
+/** 缩放快捷键 + 内容区外的 Ctrl+A（顺带用 Esc 关右键菜单） */
+function onKeyDown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') {
+    closeContextMenu()
+    return
+  }
+
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) {
+    return
+  }
+
+  // ① 缩放：Ctrl+加号 / Ctrl+减号 / Ctrl+0（= 与 _ 是未按 Shift 的同一物理键）
+  if (event.key === '+' || event.key === '=' || event.key === '-' || event.key === '_' || event.key === '0') {
+    event.preventDefault()
+    return
+  }
+
+  // ② 外壳上的全选（内容区放行，交给浏览器/编辑器）
+  if (event.key.toLowerCase() === 'a' && !isContent(event.target as HTMLElement | null)) {
+    event.preventDefault()
+  }
+}
+
+/** 拖入文件：允许 drop 落地（否则 WebView2 会把文件当导航目标） */
+function onDragOver(event: DragEvent): void {
+  if (hasFileDrag(event)) {
+    event.preventDefault()
+  }
+}
+
+/** 拖入文件松手：已由页面处理的（v-drop-load / 自定义拖放）放行，其余一律吞掉 */
+function onDrop(event: DragEvent): void {
+  if (event.defaultPrevented) {
+    return
+  }
+  if (hasFileDrag(event)) {
+    event.preventDefault()
+  }
+}
+
+/**
+ * 右键：关掉浏览器菜单，按目标决定弹出自己的菜单。
+ *
+ * 🔴 必须挂在**冒泡**阶段，且先看 `defaultPrevented`：
+ *    项目里已有多处页面级右键菜单（会话消息、取色器、二维码、接口树…），它们用
+ *    `@contextmenu.prevent[.stop]` 接管。若本监听器抢在 capture 阶段执行，就会出现
+ *    「两个菜单同时弹」；挂冒泡 + 认 `defaultPrevented`／被 `stop` 掉，页面自己的
+ *    菜单永远优先，本菜单只是**兜底**。
+ */
+function onContextMenu(event: MouseEvent): void {
+  if (event.defaultPrevented) {
+    return
+  }
+  event.preventDefault()
+
+  const node = event.target as HTMLElement | null
+  if (!node) {
+    return
+  }
+
+  // 外壳（侧栏、页头、按钮、卡片标题…）不弹菜单 —— 桌面应用里右键空白处没有菜单
+  if (!isContent(node)) {
+    closeContextMenu()
+    return
+  }
+
+  const editable = isEditable(node)
+  const hasSelection = selectionText(node).length > 0
+
+  const items: ContextMenuItem[] = editable
+    ? [
+        { action: 'cut', label: '剪切', shortcut: 'Ctrl+X', disabled: !hasSelection },
+        { action: 'copy', label: '复制', shortcut: 'Ctrl+C', disabled: !hasSelection },
+        { action: 'paste', label: '粘贴', shortcut: 'Ctrl+V', disabled: false },
+        { action: 'selectAll', label: '全选', shortcut: 'Ctrl+A', disabled: false },
+      ]
+    : [
+        { action: 'copy', label: '复制', shortcut: 'Ctrl+C', disabled: !hasSelection },
+        { action: 'selectAll', label: '全选', shortcut: 'Ctrl+A', disabled: false },
+      ]
+
+  target = node
+  state.items = items
+  state.x = event.clientX
+  state.y = event.clientY
+  state.visible = true
+}
+
+/** 是否已装配（HMR 下 main.ts 可能被重复执行） */
+let installed = false
+
+/**
+ * 装配全部桌面化行为。**在 `main.ts` 里调用一次**（挂载前即可）。
+ */
+export function installDesktopShell(): void {
+  if (installed) {
+    return
+  }
+  installed = true
+
+  // capture 阶段：抢在 CodeMirror / Element Plus 自己的滚轮与按键处理之前
+  window.addEventListener('wheel', onWheel, { passive: false, capture: true })
+  window.addEventListener('keydown', onKeyDown, true)
+  window.addEventListener('dragover', onDragOver, true)
+  window.addEventListener('drop', onDrop, false)
+  // 冒泡阶段（不是 capture）：给页面自己的右键菜单让路，理由见 onContextMenu
+  window.addEventListener('contextmenu', onContextMenu, false)
+  window.addEventListener('gesturestart', onGesture, { passive: false })
+  window.addEventListener('gesturechange', onGesture, { passive: false })
+
+  // 菜单的关闭时机：点击任意处（菜单自身除外）/ 滚动 / 窗口失焦。
+  // 🔴 必须排除菜单内部：pointerdown 早于 click，若在这里把 visible 置 false，
+  //    `v-if` 会在 click 派发前就把菜单卸掉 —— 表现为"点了没反应"。
+  window.addEventListener(
+    'pointerdown',
+    (event) => {
+      const node = event.target as Element | null
+      if (node?.closest('.app-context-menu')) {
+        return
+      }
+      closeContextMenu()
+    },
+    true,
+  )
+  window.addEventListener('blur', closeContextMenu)
+  window.addEventListener('resize', closeContextMenu)
+  window.addEventListener('scroll', () => closeContextMenu(), { passive: true, capture: true })
+}

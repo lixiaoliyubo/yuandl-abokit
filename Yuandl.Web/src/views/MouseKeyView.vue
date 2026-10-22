@@ -788,7 +788,7 @@ function messageOf(cause: unknown): string {
             </el-button>
           </template>
 
-          <div class="mousekey__list">
+          <div class="mousekey__list yd-zebra">
             <el-empty v-if="itemsEmpty" description="脚本列表" :image-size="60" />
             <div
               v-for="row in items"
@@ -1106,7 +1106,8 @@ function messageOf(cause: unknown): string {
   }
 
   &:hover {
-    background: var(--el-fill-color-light);
+    // 与斑马纹区分开的悬停档位（详见 styles/_base.scss 的 .yd-zebra 说明）
+    background: var(--el-fill-color);
   }
 
   &.is-active {

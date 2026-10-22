@@ -50,6 +50,7 @@ import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
 import { tags as t } from '@lezer/highlight'
 import { loadLanguage, type CodeLanguage } from '@/utils/codeLanguages'
+import { registerCodeEditorView, unregisterCodeEditorView } from '@/utils/cmRegistry'
 import '@/styles/code-editor.scss'
 
 const props = withDefaults(
@@ -161,12 +162,16 @@ onMounted(() => {
   })
 
   view = new EditorView({ state, parent: host.value })
+  registerCodeEditorView(view.dom, view)
   void applyLanguage(props.language)
 })
 
 onBeforeUnmount(() => {
-  view?.destroy()
-  view = null
+  if (view) {
+    unregisterCodeEditorView(view.dom)
+    view.destroy()
+    view = null
+  }
 })
 
 // 外部赋值（示例 / 格式化结果 / 拖入文件）→ 同步进编辑器

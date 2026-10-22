@@ -9,6 +9,7 @@ import { onHostEvent, postToHost } from '@/api/bridge'
 import { HostMessageNames, type HomeHotkeyPayload } from '@/api/messages'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { HostCallError } from '@/api/bridge'
+import AppContextMenu from '@/components/AppContextMenu.vue'
 import type { HomePageStateResult, NavGroupDto } from '@/types/host'
 
 const route = useRoute()
@@ -738,6 +739,13 @@ async function onToggleFavorite(): Promise<void> {
         </router-view>
       </el-main>
     </el-container>
+
+    <!--
+      桌面右键菜单（替掉 WebView2 的浏览器菜单）。
+      🔴 全局只挂这一个实例：状态在 `composables/desktopShell.ts`，
+         事件也在那里装配（main.ts 调用 installDesktopShell）。
+    -->
+    <AppContextMenu />
   </el-container>
 </template>
 
