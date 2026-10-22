@@ -3,6 +3,7 @@ import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
+import CodeEditor from '@/components/CodeEditor.vue'
 import { JWT_ALGORITHMS, createJwt, parseJwt, requiredKeyLength, verifyJwt } from '@/utils/jwt'
 
 /**
@@ -232,13 +233,12 @@ const dropLoad: DropLoadOptions = { exts: ['.txt'], onLoad: (content) => { paylo
           <template #header>
             <div class="pane-header"><span class="pane-title">头部 / Header</span></div>
           </template>
-          <el-input
+          <CodeEditor
             class="editor"
-            type="textarea"
-            resize="none"
-            readonly
             :model-value="header"
+            language="json"
             placeholder="解析结果"
+            readonly
           />
         </el-card>
 
@@ -246,7 +246,7 @@ const dropLoad: DropLoadOptions = { exts: ['.txt'], onLoad: (content) => { paylo
           <template #header>
             <div class="pane-header"><span class="pane-title">负载 / Payload（「创建Token」的输入）</span></div>
           </template>
-          <el-input v-model="payload" class="editor" type="textarea" resize="none" spellcheck="false" />
+          <CodeEditor v-model="payload" class="editor" language="json" />
         </el-card>
 
         <el-card shadow="never" class="pane secret">

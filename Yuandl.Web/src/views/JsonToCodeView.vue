@@ -3,6 +3,8 @@ import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
+import CodeEditor from '@/components/CodeEditor.vue'
+import type { CodeLanguage } from '@/utils/codeLanguages'
 import {
   DEFAULT_CLASS_NAME,
   DEFAULT_NAME_SPACE,
@@ -42,6 +44,18 @@ const hasOutput = computed(() => output.value.length > 0)
 const currentLanguage = computed(
   () => TARGET_LANGUAGES.find((item) => item.id === language.value) ?? TARGET_LANGUAGES[0],
 )
+
+/** 目标语言 → 编辑器语法高亮语言（C# 借用 Java 语法，见 utils/codeLanguages.ts） */
+const OUTPUT_LANGUAGE: Record<TargetLanguage, CodeLanguage> = {
+  csharp: 'csharp',
+  java: 'java',
+  cpp: 'cpp',
+  go: 'go',
+  php: 'php',
+  typescript: 'typescript',
+  xml: 'xml',
+}
+const outputLanguage = computed<CodeLanguage>(() => OUTPUT_LANGUAGE[language.value])
 
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
@@ -216,11 +230,10 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
             </span>
           </div>
         </template>
-        <el-input
+        <CodeEditor
           v-model="input"
           class="editor"
-          type="textarea"
-          resize="none"
+          language="json"
           placeholder='粘贴 JSON，例如 {"id":1,"name":"张三"}'
         />
       </el-card>
@@ -239,13 +252,12 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
             </span>
           </div>
         </template>
-        <el-input
+        <CodeEditor
           class="editor"
-          type="textarea"
-          resize="none"
-          readonly
           :model-value="output"
+          :language="outputLanguage"
           placeholder="点击「转换」后在此显示生成的代码"
+          readonly
         />
       </el-card>
     </div>
@@ -349,12 +361,5 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
 .editor {
   flex: 1;
   min-height: 0;
-
-  :deep(.el-textarea__inner) {
-    height: 100%;
-    font-family: var(--el-font-family-mono, monospace);
-    font-size: 12px;
-    line-height: 1.6;
-  }
 }
 </style>

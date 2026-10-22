@@ -3,6 +3,8 @@ import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
+import CodeEditor from '@/components/CodeEditor.vue'
+import type { CodeLanguage } from '@/utils/codeLanguages'
 import {
   INDENT_OPTIONS,
   isValidJson,
@@ -38,8 +40,8 @@ const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const hasInput = computed(() => input.value.trim().length > 0)
 const hasOutput = computed(() => output.value.length > 0)
 
-const inputLanguage = computed(() => (direction.value === 'json-to-yaml' ? 'json' : 'yaml'))
-const outputLanguage = computed(() => (direction.value === 'json-to-yaml' ? 'yaml' : 'json'))
+const inputLanguage = computed<CodeLanguage>(() => (direction.value === 'json-to-yaml' ? 'json' : 'yaml'))
+const outputLanguage = computed<CodeLanguage>(() => (direction.value === 'json-to-yaml' ? 'yaml' : 'json'))
 const inputTitle = computed(() => (inputLanguage.value === 'json' ? '输入 JSON' : '输入 YAML'))
 const outputTitle = computed(() => (outputLanguage.value === 'json' ? '输出 JSON' : '输出 YAML'))
 
@@ -221,11 +223,10 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.yaml', '.yml', '.txt'], on
             </span>
           </div>
         </template>
-        <el-input
+        <CodeEditor
           v-model="input"
           class="editor"
-          type="textarea"
-          resize="none"
+          :language="inputLanguage"
           placeholder="输入内容，自动转换"
         />
       </el-card>
@@ -240,13 +241,12 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.yaml', '.yml', '.txt'], on
             </span>
           </div>
         </template>
-        <el-input
+        <CodeEditor
           class="editor"
-          type="textarea"
-          resize="none"
-          readonly
           :model-value="output"
+          :language="outputLanguage"
           placeholder="转换结果显示在这里"
+          readonly
         />
       </el-card>
     </div>
@@ -338,12 +338,5 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.yaml', '.yml', '.txt'], on
 .editor {
   flex: 1;
   min-height: 0;
-
-  :deep(.el-textarea__inner) {
-    height: 100%;
-    font-family: var(--el-font-family-mono, monospace);
-    font-size: 12px;
-    line-height: 1.6;
-  }
 }
 </style>
