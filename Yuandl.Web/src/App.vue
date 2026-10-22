@@ -10,6 +10,7 @@ import { HostMessageNames, type HomeHotkeyPayload } from '@/api/messages'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { HostCallError } from '@/api/bridge'
 import AppContextMenu from '@/components/AppContextMenu.vue'
+import { closeContextMenu } from '@/composables/desktopShell'
 import type { HomePageStateResult, NavGroupDto } from '@/types/host'
 
 const route = useRoute()
@@ -361,6 +362,8 @@ onBeforeUnmount(() => {
 watch(
   () => route.path,
   (path) => {
+    // hash 路由切换不会整页刷新，右键菜单的状态挂在全局 —— 不关就会残留到新页面
+    closeContextMenu()
     reportRoute(path)
     void refreshPageState(path)
   },
