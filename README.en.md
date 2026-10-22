@@ -40,7 +40,7 @@ Yuandl.DevTools is an open-source, **commercial-use-friendly** Windows desktop t
 
 | Group | Tools |
 |-------|-------|
-| Codecs | Base64, URL encode/decode, HTML encode/decode, GZip, Cron parser, JWT, certificate parsing, JSON formatter, JSON-to-entity, JSON/YAML, CSS formatter, SQL formatter, JS formatter (Prettier: JS/TS/JSON, adjustable indent/quotes/semicolons/print width/trailing commas, syntax errors with line/column and code frame, drag-and-drop auto language detection), string utilities, regex, batch text replace, UUID/password generator, hash & MIME query, Markdown editor (WYSIWYG / instant-render / split-preview modes, One Dark code-block cards with copy in preview mode, highlight.js, drag-in .md/.txt, export to .md/.html/PNG). Text tool pages in this group support drag-and-drop file loading (`v-drop-load` global directive) |
+| Codecs | Base64, URL encode/decode, HTML encode/decode, GZip, Cron parser, JWT, certificate parsing, JSON formatter, JSON-to-entity, JSON/YAML, CSS formatter, SQL formatter, JS formatter (Prettier: JS/TS/JSON, adjustable indent/quotes/semicolons/print width/trailing commas, syntax errors with line/column and code frame, drag-and-drop auto language detection), string utilities, regex, batch text replace, UUID/password generator, hash & MIME query, Markdown editor (WYSIWYG / instant-render / split-preview modes, One Dark code-block cards with copy in preview mode, highlight.js, drag-in .md/.txt, export to .md/.html/PNG). Text tool pages in this group support drag-and-drop file loading (`v-drop-load` global directive). The JS/CSS/SQL/XML/JSON formatter pages use a CodeMirror 6 editor (`CodeEditor` component: per-language lazy-loaded syntax highlighting, line numbers, bracket matching, code folding, Ctrl+F search, One Dark / GitHub palettes following the app theme) |
 | Management | Process manager, mouse/keyboard recorder (low-level hooks + SendInput playback), clipboard history, bookmarks, startup items, registry scan, remote desktop, port manager/forwarding, database sync, QR/barcode, timestamp tools, Android certificate generation, system tools, color picker, screen capture, GIF recorder, screen recording, music player, AI assistant |
 | General | Overview, host bridge self-check, Settings (single read/write channel for `appsettings.json`) |
 
@@ -100,7 +100,7 @@ Yuandl.ToolsApp.Vue/
 | Layer | Technologies |
 |-------|--------------|
 | Host | .NET 8 (WPF, x64) · WebView2 · SqlSugar ORM · NLog |
-| Front-end | Vue 3 · TypeScript · Vite · Element Plus |
+| Front-end | Vue 3 · TypeScript · Vite · Element Plus · Prettier (JS formatter) · CodeMirror 6 (code editor) |
 | Desktop | Win32 low-level hooks · SendInput · PaddleOCR · FFmpeg.NET · NAudio · OpenCvSharp |
 
 ## Automated Releases

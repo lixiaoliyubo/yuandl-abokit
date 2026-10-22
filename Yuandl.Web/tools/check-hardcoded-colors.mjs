@@ -50,6 +50,10 @@ const ALLOW = new Map([
     'styles/code-block-card.scss',
     '代码块卡片配色：与官网 portal（markdown.scss / index.scss）同源的 One Dark 真源，固定深色「物件」配色，刻意不随应用主题切换',
   ],
+  [
+    'styles/code-editor.scss',
+    '代码编辑器语法高亮 token 色板（亮=GitHub 系 / 暗=One Dark 系）：语法语义色（关键字/字符串/注释…）与主题语义层没有对应关系，单独成表；外壳仍全用主题变量',
+  ],
 ])
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/g

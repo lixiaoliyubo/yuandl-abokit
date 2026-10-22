@@ -53,7 +53,7 @@ Yuandl.DevTools（源动力开发者工具箱）是一款开源、**可商用**�
 
 | 分组 | 工具                                                                                                                                                                 |
 | -- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 编码 | Base64 加密/解密、URL 编码/解码、HTML 编码/解码、GZip 压缩/解压、Cron 表达式解析、JWT 解密/加密、证书解析、JSON 格式化、JSON 转实体类、JSON/YAML 互转、CSS 格式化、SQL 格式化、JS 格式化（Prettier：JS/TS/JSON 三种语言，缩进/引号/分号/行宽/尾逗号可调，语法错误带行列号与代码帧，拖入文件按扩展名自动切语言）、字符串工具、正则表达式、文本批量替换、UUID/密码生成器、哈希生成器/MIME 查询、Markdown 编辑器（所见即所得/即时渲染/分屏预览三种模式，分屏预览下代码块 One Dark 卡片：三色圆点/语言标签/一键复制 + highlight.js 高亮，编辑态保持纯文本编辑外观，拖入 .md/.txt 载入，导出 .md / .html / PNG 图片）。以上文本类工具页（含 Base64、GZip、JWT、URL/HTML 编码、字符串工具、正则表达式、JS/CSS/SQL 格式化、JSON 格式化、JSON/YAML、JSON 转代码）均支持文件一键拖入载入（`v-drop-load` 全局指令：按扩展名过滤、悬停高亮遮罩、宿主内走 C# 读文件保证编码正确） |
+| 编码 | Base64 加密/解密、URL 编码/解码、HTML 编码/解码、GZip 压缩/解压、Cron 表达式解析、JWT 解密/加密、证书解析、JSON 格式化、JSON 转实体类、JSON/YAML 互转、CSS 格式化、SQL 格式化、JS 格式化（Prettier：JS/TS/JSON 三种语言，缩进/引号/分号/行宽/尾逗号可调，语法错误带行列号与代码帧，拖入文件按扩展名自动切语言）、字符串工具、正则表达式、文本批量替换、UUID/密码生成器、哈希生成器/MIME 查询、Markdown 编辑器（所见即所得/即时渲染/分屏预览三种模式，分屏预览下代码块 One Dark 卡片：三色圆点/语言标签/一键复制 + highlight.js 高亮，编辑态保持纯文本编辑外观，拖入 .md/.txt 载入，导出 .md / .html / PNG 图片）。以上文本类工具页（含 Base64、GZip、JWT、URL/HTML 编码、字符串工具、正则表达式、JS/CSS/SQL 格式化、JSON 格式化、JSON/YAML、JSON 转代码）均支持文件一键拖入载入（`v-drop-load` 全局指令：按扩展名过滤、悬停高亮遮罩、宿主内走 C# 读文件保证编码正确）。JS/CSS/SQL/XML/JSON 五个格式化页的输入与输出编辑器为 CodeMirror 6（`CodeEditor` 组件：语法高亮按语言懒加载、行号、括号匹配、代码折叠、Ctrl+F 搜索，暗色 One Dark / 亮色 GitHub 双色板跟随主题） |
 | 管理 | 进程管理、鼠标键盘录制（全局钩子录制 + SendInput 回放）、剪贴板历史、书签管理、启动项管理、注册表扫描、远程桌面、端口管理/转发、数据库同步、二维码/条形码、时间戳工具、Android 证书生成、系统工具、取色工具、屏幕截图、GIF 录制、录屏、音乐播放器、AI 助手                       |
 | 常用 | 概览、宿主桥接自检、设置（`appsettings.json` 唯一读写通道）                                                                                                                            |
 
@@ -129,7 +129,7 @@ Yuandl.ToolsApp.Vue/
 | 层    | 技术                                                                     |
 | ---- | ---------------------------------------------------------------------- |
 | 宿主   | .NET 8 (WPF, x64) · WebView2 · SqlSugar ORM · NLog · Serilog           |
-| 前端   | Vue 3 · TypeScript · Vite · Element Plus · Prettier（JS 格式化）            |
+| 前端   | Vue 3 · TypeScript · Vite · Element Plus · Prettier（JS 格式化）· CodeMirror 6（代码编辑器）            |
 | 桌面能力 | Win32 低层钩子 · SendInput · PaddleOCR · FFmpeg.NET · NAudio · OpenCvSharp |
 
 ## 自动发版

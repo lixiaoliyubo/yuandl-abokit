@@ -2,11 +2,11 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   buildJsonTreeRows,
   countJsonNodes,
-  gutterText,
   jsonRowKey,
   jsonToXml,
   normalizeJsonKey,
@@ -102,9 +102,10 @@ const nodeCount = computed(() => (hasValue.value ? countJsonNodes(parsedValue.va
 const outputText = computed(() =>
   resultMode.value === 'plain' ? plainText.value : prettyText.value,
 )
-const inputGutter = computed(() => gutterText(input.value))
-const outputGutter = computed(() => gutterText(outputText.value))
-
+/** 编辑器实例（错误定位要往里跳光标） */
+const inputEditor = ref<InstanceType<typeof CodeEditor> | null>(null)
+/** 纯文本结果的语言（压缩后是 JSON，转 XML 后是 XML，语法高亮要跟着换） */
+const plainKind = ref<'json' | 'xml'>('json')
 // ---------------------------------------------------------------------------
 // 树模型（自绘 DOM 树的数据；节点类型定义在 `utils/format.ts` 里共用）
 // ---------------------------------------------------------------------------
@@ -257,6 +258,7 @@ function doMinify(): void {
   const mini = JSON.stringify(parsedValue.value)
   prettyText.value = mini
   plainText.value = mini
+  plainKind.value = 'json'
   input.value = mini
   resultMode.value = 'plain'
   // compact 由 render() 依"输入是否等于单行文本"判定，这里不重复赋值
@@ -281,6 +283,7 @@ function doToXml(): void {
     return
   }
   plainText.value = jsonToXml(parsedValue.value, 'root')
+  plainKind.value = 'xml'
   resultMode.value = 'plain'
   flash('已转换为 XML')
 }
@@ -350,21 +353,7 @@ function locateError(): void {
   if (!errorLocation.value) {
     return
   }
-  const textarea = document.querySelector<HTMLTextAreaElement>('.json-format__source')
-  if (!textarea) {
-    return
-  }
-
-  const lines = textarea.value.split('\n')
-  let offset = 0
-  for (let i = 0; i < errorLocation.value.line - 1 && i < lines.length; i += 1) {
-    offset += lines[i].length + 1
-  }
-  const position = offset + (errorLocation.value.col - 1)
-
-  textarea.focus()
-  textarea.setSelectionRange(position, position)
-  textarea.scrollTop = Math.max(0, (errorLocation.value.line - 3) * LINE_HEIGHT)
+  inputEditor.value?.gotoLine(errorLocation.value.line, errorLocation.value.col)
 }
 
 async function doCopy(): Promise<void> {
@@ -481,8 +470,6 @@ function onPointerUp(): void {
   dragging = false
 }
 
-const LINE_HEIGHT = 20.8
-
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape' && fullscreen.value) {
     fullscreen.value = false
@@ -558,17 +545,14 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
             <JsonIcon name="trash" />清空
           </el-button>
         </div>
-        <div class="json-format__editor-wrap">
-          <pre v-if="linesVisible" aria-hidden="true" class="json-format__gutter">{{ inputGutter }}</pre>
-          <textarea
-            v-model="input"
-            class="json-format__source"
-            spellcheck="false"
-            autocapitalize="off"
-            autocomplete="off"
-            placeholder='请输入 JSON 数据，例如：{"name": "Tom"}'
-          ></textarea>
-        </div>
+        <CodeEditor
+          ref="inputEditor"
+          v-model="input"
+          class="json-format__editor"
+          language="json"
+          :line-numbers="linesVisible"
+          placeholder='请输入 JSON 数据，例如：{"name": "Tom"}'
+        />
       </section>
 
       <!-- 分隔条 -->
@@ -641,8 +625,6 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
 
         <!-- 结果区 -->
         <div class="json-format__out-body">
-          <pre v-if="linesVisible" aria-hidden="true" class="json-format__gutter json-format__gutter--out">{{ outputGutter }}</pre>
-
           <div v-if="resultMode === 'tree'" :key="treeRevision" class="json-format__tree">
             <template v-if="treeModel">
               <TreeNodeRow
@@ -657,7 +639,14 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
             <span v-else class="meta">等待输入…</span>
           </div>
 
-          <pre v-else class="json-format__plain">{{ plainText }}</pre>
+          <CodeEditor
+            v-else
+            class="json-format__editor json-format__editor--out"
+            :model-value="plainText"
+            :language="plainKind"
+            :line-numbers="linesVisible"
+            readonly
+          />
         </div>
       </section>
     </main>
@@ -1051,50 +1040,15 @@ export default { components: { TreeNodeRow, JsonIcon } }
 }
 
 /* ===== 编辑区 ===== */
-.json-format__editor-wrap {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
-.json-format__gutter {
-  width: 42px;
-  flex-shrink: 0;
-  margin: 0;
-  padding: 8px 8px 8px 4px;
-  overflow: hidden;
-  background: var(--el-fill-color-lighter);
-  border-right: var(--yd-border-subtle, 1px solid var(--el-border-color-lighter));
-  font-family: var(--el-font-family-mono, monospace);
-  font-size: 12px;
-  line-height: var(--jf-line-height);
-  color: var(--el-text-color-placeholder);
-  text-align: right;
-  user-select: none;
-
-  &--out {
-    height: max-content;
-    min-height: 100%;
-  }
-}
-
-.json-format__source {
+/* 输入/输出都用 CodeEditor（CodeMirror 6）：语法高亮 + 行号 + 括号匹配都在组件内部，
+   页面只负责让它撑满分栏（行号槽由 :line-numbers 控制，不再自绘 gutter） */
+.json-format__editor {
   flex: 1;
   min-width: 0;
-  padding: 8px 12px;
-  border: 0;
-  outline: 0;
-  resize: none;
-  background: transparent;
-  color: var(--el-text-color-primary);
-  font-family: var(--el-font-family-mono, monospace);
-  font-size: 12px;
-  line-height: var(--jf-line-height);
-  tab-size: 4;
-  white-space: pre;
+  min-height: 0;
 
-  &::placeholder {
-    color: var(--el-text-color-placeholder);
+  &--out {
+    height: 100%;
   }
 }
 
@@ -1261,20 +1215,6 @@ export default { components: { TreeNodeRow, JsonIcon } }
     font-size: 11px;
     color: var(--el-text-color-secondary);
   }
-}
-
-.json-format__plain {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  padding: 8px 12px;
-  overflow: auto;
-  color: var(--el-text-color-primary);
-  font-family: var(--el-font-family-mono, monospace);
-  font-size: 12px;
-  line-height: var(--jf-line-height);
-  white-space: pre-wrap;
-  word-break: break-all;
 }
 
 /* ===== 分隔条 ===== */

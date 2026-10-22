@@ -2,7 +2,9 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
+import type { CodeLanguage } from '@/utils/codeLanguages'
 import {
   DEFAULT_JS_FORMAT_OPTIONS,
   JS_PARSERS,
@@ -48,6 +50,15 @@ const cart=[{name:'键盘',price:399,qty:2},{name:'鼠标',price:129,qty:1}];
 function subtotal(items,taxRate=0.06){let sum=0;for(const it of items){sum+=it.price*it.qty}
 return {sum,tax:Number((sum*taxRate).toFixed(2))}}
 const {sum,tax}=subtotal(cart);console.log(\`小计 \${sum}，税额 \${tax}，合计 \${sum+tax}\`)`
+
+/** 解析器 → 编辑器语法（两个下拉共用一个语言状态） */
+const EDITOR_LANGUAGE: Record<JsParser, CodeLanguage> = {
+  babel: 'javascript',
+  'babel-ts': 'typescript',
+  json: 'json',
+}
+
+const editorLanguage = computed(() => EDITOR_LANGUAGE[options.parser])
 
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
@@ -266,7 +277,12 @@ const dropLoad: DropLoadOptions = {
             </span>
           </div>
         </template>
-        <el-input v-model="input" class="editor" type="textarea" resize="none" :placeholder="PLACEHOLDER" />
+        <CodeEditor
+          v-model="input"
+          class="editor"
+          :language="editorLanguage"
+          :placeholder="PLACEHOLDER"
+        />
       </el-card>
 
       <el-card shadow="never" class="pane">
@@ -293,12 +309,11 @@ const dropLoad: DropLoadOptions = {
           <pre v-if="errorInfo.codeFrame" class="error-frame">{{ errorInfo.codeFrame }}</pre>
         </el-alert>
 
-        <el-input
+        <CodeEditor
           class="editor"
-          type="textarea"
-          resize="none"
-          readonly
           :model-value="output"
+          :language="editorLanguage"
+          readonly
           placeholder="格式化结果显示在这里"
         />
       </el-card>
@@ -431,17 +446,9 @@ const dropLoad: DropLoadOptions = {
   color: var(--el-text-color-regular);
 }
 
+/* 编辑器本体尺寸交给 CodeEditor（内部 .code-editor 已是 flex:1），这里只管占位 */
 .editor {
   flex: 1;
   min-height: 0;
-
-  :deep(.el-textarea__inner) {
-    height: 100%;
-    font-family: var(--el-font-family-mono, monospace);
-    font-size: 12px;
-    line-height: 1.6;
-    white-space: pre;
-    overflow-x: auto;
-  }
 }
 </style>

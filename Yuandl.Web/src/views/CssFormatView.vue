@@ -2,6 +2,7 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { formatCss, packAdvCss, packCss } from '@/utils/cssFormat'
 
@@ -168,11 +169,10 @@ const dropLoad: DropLoadOptions = { exts: ['.css', '.scss', '.less', '.txt'], on
             </span>
           </div>
         </template>
-        <el-input
+        <CodeEditor
           v-model="cssText"
           class="editor"
-          type="textarea"
-          resize="none"
+          language="css"
           placeholder="粘贴 CSS，选择开关后点击「格式化」/「压缩」/「完全压缩」"
         />
       </el-card>
@@ -186,12 +186,11 @@ const dropLoad: DropLoadOptions = { exts: ['.css', '.scss', '.less', '.txt'], on
             </span>
           </div>
         </template>
-        <el-input
+        <CodeEditor
           class="editor"
-          type="textarea"
-          resize="none"
-          readonly
           :model-value="output"
+          language="css"
+          readonly
           placeholder="结果显示在这里"
         />
       </el-card>
@@ -271,15 +270,9 @@ const dropLoad: DropLoadOptions = { exts: ['.css', '.scss', '.less', '.txt'], on
   justify-content: flex-end;
 }
 
+/* 编辑器本体尺寸交给 CodeEditor（内部 .code-editor 已是 flex:1），这里只管占位 */
 .editor {
   flex: 1;
   min-height: 0;
-
-  :deep(.el-textarea__inner) {
-    height: 100%;
-    font-family: var(--el-font-family-mono, monospace);
-    font-size: 12px;
-    line-height: 1.6;
-  }
 }
 </style>

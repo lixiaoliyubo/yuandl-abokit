@@ -1,0 +1,225 @@
+// =============================================================================
+// CodeMirror 6 编辑器外观（CodeEditor.vue 专用）
+// =============================================================================
+// 为什么裸色值出现在这里：语法高亮的 token 配色是一套**独立的调色板**，与主题语义层
+// （`_themes.scss` 的 --el-* / --yd-*）没有一一对应关系 —— 语义层只有"主色/文字/
+// 边框"，没有"关键字/字符串/注释"这类语法语义。这里给出亮色（GitHub 系）与暗色
+// （One Dark 系）两套完整色板，`html.dark` 分支切换；容器与行号等"外壳"仍全部使用
+// 主题变量，因此四个主题下外壳都能自动跟随。
+// 已在 tools/check-hardcoded-colors.mjs 的 ALLOW 中登记。
+// =============================================================================
+
+.code-editor {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+
+  .cm-editor {
+    flex: 1;
+    height: 100%;
+    background: transparent;
+    color: var(--el-text-color-primary);
+    font-family: var(--el-font-family-mono, monospace);
+    font-size: 12px;
+
+    &.cm-focused {
+      outline: none;
+    }
+  }
+
+  .cm-scroller {
+    font-family: inherit;
+    line-height: 1.6;
+    overflow: auto;
+  }
+
+  .cm-content {
+    padding: 8px 0;
+    caret-color: var(--el-color-primary);
+  }
+
+  /* 编辑器左右内边距：与原先 textarea 的 12px 对齐 */
+  .cm-line {
+    padding: 0 12px;
+  }
+
+  .cm-gutters {
+    background: var(--el-fill-color-lighter);
+    color: var(--el-text-color-placeholder);
+    border-right: 1px solid var(--el-border-color-lighter);
+    user-select: none;
+  }
+
+  .cm-lineNumbers .cm-gutterElement {
+    padding: 0 8px 0 12px;
+    min-width: 34px;
+  }
+
+  .cm-activeLine {
+    background: var(--el-fill-color-light);
+  }
+
+  .cm-activeLineGutter {
+    background: var(--el-fill-color);
+    color: var(--el-text-color-regular);
+  }
+
+  .cm-selectionBackground,
+  .cm-content ::selection {
+    background: var(--el-color-primary-light-7);
+  }
+
+  .cm-focused .cm-selectionBackground {
+    background: var(--el-color-primary-light-7);
+  }
+
+  .cm-cursor,
+  .cm-dropCursor {
+    border-left-color: var(--el-color-primary);
+  }
+
+  .cm-matchingBracket {
+    background: var(--el-color-primary-light-8);
+    outline: 1px solid var(--el-color-primary-light-5);
+  }
+
+  .cm-selectionMatch {
+    background: var(--el-color-warning-light-8);
+  }
+
+  .cm-searchMatch {
+    background: var(--el-color-warning-light-7);
+  }
+
+  .cm-searchMatch.cm-searchMatch-selected {
+    background: var(--el-color-warning-light-5);
+  }
+
+  .cm-placeholder {
+    color: var(--el-text-color-placeholder);
+  }
+
+  .cm-panels {
+    background: var(--el-bg-color-overlay);
+    color: var(--el-text-color-primary);
+    border-color: var(--el-border-color-lighter);
+  }
+
+  .cm-tooltip {
+    background: var(--el-bg-color-overlay);
+    color: var(--el-text-color-primary);
+    border: 1px solid var(--el-border-color-lighter);
+  }
+
+  /* 折叠箭头的默认前景色偏暗，跟主题文字色对齐 */
+  .cm-foldGutter .cm-gutterElement {
+    color: var(--el-text-color-placeholder);
+
+    &:hover {
+      color: var(--el-text-color-regular);
+    }
+  }
+
+  // ---- 亮色 token 色板（GitHub 系）----
+  .cm-hl-keyword {
+    color: #cf222e;
+  }
+
+  .cm-hl-string {
+    color: #0a3069;
+  }
+
+  .cm-hl-number {
+    color: #0550ae;
+  }
+
+  .cm-hl-comment {
+    color: #6e7781;
+    font-style: italic;
+  }
+
+  .cm-hl-function {
+    color: #8250df;
+  }
+
+  .cm-hl-type {
+    color: #953800;
+  }
+
+  .cm-hl-property {
+    color: #0550ae;
+  }
+
+  .cm-hl-variable {
+    color: #24292f;
+  }
+
+  .cm-hl-operator {
+    color: #cf222e;
+  }
+
+  .cm-hl-punct {
+    color: #57606a;
+  }
+
+  .cm-hl-meta {
+    color: #116329;
+  }
+
+  .cm-hl-invalid {
+    color: #f85149;
+  }
+
+  // ---- 暗色 token 色板（One Dark 系，与代码块卡片同源）----
+  html.dark & {
+    .cm-hl-keyword {
+      color: #c678dd;
+    }
+
+    .cm-hl-string {
+      color: #98c379;
+    }
+
+    .cm-hl-number {
+      color: #d19a66;
+    }
+
+    .cm-hl-comment {
+      color: #7f848e;
+    }
+
+    .cm-hl-function {
+      color: #61afef;
+    }
+
+    .cm-hl-type {
+      color: #e5c07b;
+    }
+
+    .cm-hl-property {
+      color: #61afef;
+    }
+
+    .cm-hl-variable {
+      color: #abb2bf;
+    }
+
+    .cm-hl-operator {
+      color: #56b6c2;
+    }
+
+    .cm-hl-punct {
+      color: #abb2bf;
+    }
+
+    .cm-hl-meta {
+      color: #56b6c2;
+    }
+
+    .cm-hl-invalid {
+      color: #e06c75;
+    }
+  }
+}

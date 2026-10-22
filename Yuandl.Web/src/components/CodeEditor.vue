@@ -1,0 +1,243 @@
+<script setup lang="ts">
+/**
+ * 代码编辑器（CodeMirror 6）
+ * ----------------------------------------------------------------------------
+ * 替换格式化类页面原来的 `<el-input type="textarea">`：在原有编辑能力之上补
+ * **语法高亮 / 行号 / 括号匹配 / 折叠 / 撤销历史 / Ctrl+F 搜索**。
+ *
+ * ## 用法
+ * ```vue
+ * <CodeEditor v-model="input" language="json" placeholder="粘贴 JSON" />
+ * <CodeEditor v-model="output" language="sql" readonly />
+ * ```
+ *
+ * ## 设计要点
+ * · **v-model 双向**：内部监听 docChanged 往外 emit；外部赋值（格式化结果、示例、
+ *   拖入文件）通过对比文档内容再 dispatch，避免回环；
+ * · **语言异步加载**：语言包动态 import（见 `utils/codeLanguages.ts`），只加载当前
+ *   语言；切换语言走 Compartment reconfigure，不重建编辑器（保留撤销栈与光标）；
+ * · **只读模式**用 `EditorState.readOnly + editable(false)`：可选中等仍能滚动、复制、
+ *   搜索，不会误改结果；
+ * · **配色全走 CSS**（`styles/code-editor.scss`）：容器与 token 都用变量，`html.dark`
+ *   下切一套 One Dark 色板，四个主题自动跟随。
+ */
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Compartment, EditorState, type Extension } from '@codemirror/state'
+import {
+  EditorView,
+  crosshairCursor,
+  drawSelection,
+  dropCursor,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+  highlightSpecialChars,
+  keymap,
+  lineNumbers,
+  placeholder as cmPlaceholder,
+  rectangularSelection,
+} from '@codemirror/view'
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import {
+  HighlightStyle,
+  bracketMatching,
+  foldGutter,
+  foldKeymap,
+  indentOnInput,
+  indentUnit,
+  syntaxHighlighting,
+} from '@codemirror/language'
+import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
+import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
+import { tags as t } from '@lezer/highlight'
+import { loadLanguage, type CodeLanguage } from '@/utils/codeLanguages'
+import '@/styles/code-editor.scss'
+
+const props = withDefaults(
+  defineProps<{
+    modelValue: string
+    language: CodeLanguage
+    readonly?: boolean
+    lineNumbers?: boolean
+    placeholder?: string
+  }>(),
+  { readonly: false, lineNumbers: true, placeholder: '' },
+)
+
+const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+
+const host = ref<HTMLDivElement | null>(null)
+let view: EditorView | null = null
+
+/** 各可变能力的隔间：改配置只 reconfigure，不重建编辑器 */
+const languageCompartment = new Compartment()
+const readonlyCompartment = new Compartment()
+const lineNumbersCompartment = new Compartment()
+const placeholderCompartment = new Compartment()
+
+/** 语言异步加载的竞态令牌：连续切语言时只认最后一次 */
+let languageToken = 0
+
+/**
+ * token 配色（颜色本体在 styles/code-editor.scss 里，靠 CSS 类区分明暗）。
+ * 覆盖 CJK 场景常见 token：关键字/字符串/数字/注释/函数/类型/属性/变量/运算符。
+ */
+const highlightStyle = HighlightStyle.define([
+  { tag: [t.keyword, t.operatorKeyword, t.modifier, t.controlKeyword, t.definitionKeyword], class: 'cm-hl-keyword' },
+  { tag: [t.string, t.special(t.string), t.regexp, t.character], class: 'cm-hl-string' },
+  { tag: [t.number, t.bool, t.null, t.atom], class: 'cm-hl-number' },
+  { tag: [t.comment, t.lineComment, t.blockComment, t.docComment], class: 'cm-hl-comment' },
+  { tag: [t.function(t.variableName), t.function(t.propertyName), t.macroName], class: 'cm-hl-function' },
+  { tag: [t.typeName, t.className, t.namespace, t.tagName, t.standard(t.tagName)], class: 'cm-hl-type' },
+  { tag: [t.propertyName, t.attributeName, t.attributeValue], class: 'cm-hl-property' },
+  { tag: [t.variableName, t.name, t.labelName, t.definition(t.variableName)], class: 'cm-hl-variable' },
+  { tag: [t.operator, t.derefOperator], class: 'cm-hl-operator' },
+  { tag: [t.punctuation, t.bracket, t.separator], class: 'cm-hl-punct' },
+  { tag: [t.meta, t.annotation, t.processingInstruction], class: 'cm-hl-meta' },
+  { tag: [t.invalid], class: 'cm-hl-invalid' },
+])
+
+/** 只读扩展：可滚动/可复制，但内容不可编辑 */
+function readonlyExtensions(readonly: boolean): Extension {
+  return readonly ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []
+}
+
+/** 行号 + 活动行槽（关掉行号时一并去掉槽上的高亮） */
+function lineNumberExtensions(show: boolean): Extension {
+  return show ? [lineNumbers(), highlightActiveLineGutter()] : []
+}
+
+/** 切换语言（异步加载语言包后 reconfigure）。 */
+async function applyLanguage(language: CodeLanguage): Promise<void> {
+  languageToken += 1
+  const token = languageToken
+  const extension = await loadLanguage(language)
+  if (!view || token !== languageToken) {
+    return
+  }
+  view.dispatch({ effects: languageCompartment.reconfigure(extension) })
+}
+
+onMounted(() => {
+  if (!host.value) {
+    return
+  }
+
+  const state = EditorState.create({
+    doc: props.modelValue,
+    extensions: [
+      lineNumbersCompartment.of(lineNumberExtensions(props.lineNumbers)),
+      history(),
+      drawSelection(),
+      dropCursor(),
+      rectangularSelection(),
+      crosshairCursor(),
+      highlightSpecialChars(),
+      EditorState.allowMultipleSelections.of(true),
+      indentOnInput(),
+      indentUnit.of('  '),
+      bracketMatching(),
+      closeBrackets(),
+      highlightActiveLine(),
+      highlightSelectionMatches(),
+      foldGutter(),
+      syntaxHighlighting(highlightStyle),
+      keymap.of([
+        ...closeBracketsKeymap,
+        ...defaultKeymap,
+        ...searchKeymap,
+        ...historyKeymap,
+        ...foldKeymap,
+        indentWithTab,
+      ]),
+      placeholderCompartment.of(props.placeholder ? cmPlaceholder(props.placeholder) : []),
+      readonlyCompartment.of(readonlyExtensions(props.readonly)),
+      languageCompartment.of([]),
+      EditorView.updateListener.of((update) => {
+        if (update.docChanged) {
+          emit('update:modelValue', update.state.doc.toString())
+        }
+      }),
+    ],
+  })
+
+  view = new EditorView({ state, parent: host.value })
+  void applyLanguage(props.language)
+})
+
+onBeforeUnmount(() => {
+  view?.destroy()
+  view = null
+})
+
+// 外部赋值（示例 / 格式化结果 / 拖入文件）→ 同步进编辑器
+watch(
+  () => props.modelValue,
+  (value) => {
+    if (!view) {
+      return
+    }
+    const current = view.state.doc.toString()
+    if (value === current) {
+      return
+    }
+    view.dispatch({ changes: { from: 0, to: current.length, insert: value } })
+  },
+)
+
+// 语言切换（如 JS 页在 JS / TS / JSON 之间切换）
+watch(() => props.language, (language) => void applyLanguage(language))
+
+watch(
+  () => props.readonly,
+  (readonly) => {
+    view?.dispatch({ effects: readonlyCompartment.reconfigure(readonlyExtensions(readonly)) })
+  },
+)
+
+watch(
+  () => props.lineNumbers,
+  (show) => {
+    view?.dispatch({ effects: lineNumbersCompartment.reconfigure(lineNumberExtensions(show)) })
+  },
+)
+
+watch(
+  () => props.placeholder,
+  (text) => {
+    view?.dispatch({
+      effects: placeholderCompartment.reconfigure(text ? cmPlaceholder(text) : []),
+    })
+  },
+)
+
+/** 聚焦编辑器。 */
+function focus(): void {
+  view?.focus()
+}
+
+/**
+ * 把光标定位到指定行列并滚动到可见区域（JSON 页错误定位用）。
+ * 行列超出文档范围时收敛到最近的合法位置。
+ */
+function gotoLine(line: number, column = 1): void {
+  if (!view) {
+    return
+  }
+  const total = view.state.doc.lines
+  const target = view.state.doc.line(Math.min(Math.max(1, line), total))
+  const position = Math.min(target.from + Math.max(0, column - 1), target.to)
+  view.dispatch({ selection: { anchor: position }, scrollIntoView: true })
+  view.focus()
+}
+
+/** 读取当前文档内容（宿主快捷键等外部场景用）。 */
+function getValue(): string {
+  return view?.state.doc.toString() ?? props.modelValue
+}
+
+defineExpose({ focus, gotoLine, getValue })
+</script>
+
+<template>
+  <div ref="host" class="code-editor" :class="{ 'is-readonly': readonly }"></div>
+</template>

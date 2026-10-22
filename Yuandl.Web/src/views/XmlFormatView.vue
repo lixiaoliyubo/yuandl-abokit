@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { formatXml, type XmlIndentMode } from '@/utils/format'
 
@@ -148,11 +149,10 @@ function clearAll(): void {
             <el-tag size="small" effect="plain">{{ input.length }} 字符</el-tag>
           </div>
         </template>
-        <el-input
+        <CodeEditor
           v-model="input"
           class="editor"
-          type="textarea"
-          resize="none"
+          language="xml"
           placeholder='粘贴 XML，例如 <root><item id="1">值</item></root>'
         />
       </el-card>
@@ -164,12 +164,11 @@ function clearAll(): void {
             <el-tag v-if="output" size="small" effect="plain">{{ output.length }} 字符</el-tag>
           </div>
         </template>
-        <el-input
+        <CodeEditor
           class="editor"
-          type="textarea"
-          resize="none"
-          readonly
           :model-value="output"
+          language="xml"
+          readonly
           placeholder="格式化结果会显示在这里"
         />
       </el-card>
@@ -246,16 +245,10 @@ function clearAll(): void {
   font-weight: 600;
 }
 
+/* 编辑器本体尺寸交给 CodeEditor（内部 .code-editor 已是 flex:1），这里只管占位 */
 .editor {
   flex: 1;
   min-height: 0;
-
-  :deep(.el-textarea__inner) {
-    height: 100%;
-    font-family: var(--el-font-family-mono, monospace);
-    font-size: 12px;
-    line-height: 1.6;
-  }
 }
 
 .error {

@@ -2,6 +2,7 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   SQL_DIALECTS,
@@ -179,11 +180,10 @@ const dropLoad: DropLoadOptions = { exts: ['.sql', '.txt'], onLoad: (content) =>
             </span>
           </div>
         </template>
-        <el-input
+        <CodeEditor
           v-model="input"
           class="editor"
-          type="textarea"
-          resize="none"
+          language="sql"
           placeholder="粘贴 SQL，选好方言后点击「格式化」"
         />
       </el-card>
@@ -198,12 +198,11 @@ const dropLoad: DropLoadOptions = { exts: ['.sql', '.txt'], onLoad: (content) =>
             </span>
           </div>
         </template>
-        <el-input
+        <CodeEditor
           class="editor"
-          type="textarea"
-          resize="none"
-          readonly
           :model-value="output"
+          language="sql"
+          readonly
           placeholder="格式化结果显示在这里"
         />
       </el-card>
@@ -298,15 +297,9 @@ const dropLoad: DropLoadOptions = { exts: ['.sql', '.txt'], onLoad: (content) =>
   justify-content: flex-end;
 }
 
+/* 编辑器本体尺寸交给 CodeEditor（内部 .code-editor 已是 flex:1），这里只管占位 */
 .editor {
   flex: 1;
   min-height: 0;
-
-  :deep(.el-textarea__inner) {
-    height: 100%;
-    font-family: var(--el-font-family-mono, monospace);
-    font-size: 12px;
-    line-height: 1.6;
-  }
 }
 </style>
