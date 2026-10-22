@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -118,10 +119,13 @@ function clearAll(): void {
   output.value = ''
   error.value = ''
 }
+
+// 拖入文件载入（v-drop-load，全局指令）：见 directives/dropLoad.ts
+const dropLoad: DropLoadOptions = { exts: ['.sql', '.txt'], onLoad: (content) => { input.value = content } }
 </script>
 
 <template>
-  <div class="sql-format">
+  <div class="sql-format" v-drop-load="dropLoad">
     <el-card shadow="never" class="options">
       <div class="option-row">
         <span class="option-label">SQL 方言</span>

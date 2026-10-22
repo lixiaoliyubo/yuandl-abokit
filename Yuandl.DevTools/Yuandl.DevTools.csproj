@@ -41,7 +41,7 @@
       · 换一个地址  ：dotnet build -p:SpaDevServerUrl=http://localhost:5174
   -->
   <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
-    <SpaDevServerUrl Condition="'$(SpaDevServerUrl)' == ''">http://localhost:5173</SpaDevServerUrl>
+    <SpaDevServerUrl Condition="'$(SpaDevServerUrl)' == ''">http://localhost:8868</SpaDevServerUrl>
   </PropertyGroup>
 
   <ItemGroup>

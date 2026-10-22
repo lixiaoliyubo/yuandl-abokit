@@ -753,7 +753,7 @@ public partial class MainWindow : Window, IShellWindowActions
             return baseUri;
         }
 
-        // baseUri 形如 https://app.yuandl/index.html#/ 或 http://localhost:5173/#/
+        // baseUri 形如 https://app.yuandl/index.html#/ 或 http://localhost:8868/#/
         return baseUri.TrimEnd('/') + route;
     }
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -122,10 +123,13 @@ function clearAll(): void {
   cssText.value = ''
   output.value = ''
 }
+
+// 拖入文件载入（v-drop-load，全局指令）：见 directives/dropLoad.ts
+const dropLoad: DropLoadOptions = { exts: ['.css', '.scss', '.less', '.txt'], onLoad: (content) => { cssText.value = content } }
 </script>
 
 <template>
-  <div class="css-format">
+  <div class="css-format" v-drop-load="dropLoad">
     <el-card shadow="never" class="options">
       <div class="option-row">
         <el-checkbox v-model="removeComments">删除注释</el-checkbox>

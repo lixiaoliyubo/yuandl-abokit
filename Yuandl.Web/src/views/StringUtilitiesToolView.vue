@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -105,10 +106,13 @@ async function pasteText(): Promise<void> {
     ElMessage.error(`粘贴失败：${cause instanceof Error ? cause.message : String(cause)}`)
   }
 }
+
+// 拖入文件载入（v-drop-load，全局指令）：见 directives/dropLoad.ts
+const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = content } }
 </script>
 
 <template>
-  <div class="string-utils">
+  <div class="string-utils" v-drop-load="dropLoad">
     <el-card shadow="never" class="toolbar">
       <!-- 工具调色板统一用默认尺寸：与系统工具页 .tool-grid 一致 -->
       <div class="button-group">

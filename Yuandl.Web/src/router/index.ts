@@ -358,6 +358,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'CSS 格式化', icon: 'Brush' },
   },
   {
+    // JS / TS / JSON 格式化：Prettier standalone + babel/estree 插件，纯前端
+    path: '/dataformat/js',
+    name: 'dataformat-js',
+    component: () => import('@/views/JsFormatView.vue'),
+    meta: { title: 'JS 格式化', icon: 'Tickets' },
+  },
+  {
     // Markdown 编辑器（新增页）：Vditor 三种模式 + 完整工具栏，
     // 图片走 file 桥落本地目录，纯前端能力（不触系统边界）
     path: '/dataformat/markdown',

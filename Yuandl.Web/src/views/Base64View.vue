@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -193,10 +194,13 @@ function clearAll(): void {
   input.value = ''
   imageBase64.value = ''
 }
+
+// 拖入文件载入（v-drop-load，全局指令）：见 directives/dropLoad.ts
+const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content } }
 </script>
 
 <template>
-  <div class="b64">
+  <div class="b64" v-drop-load="dropLoad">
     <el-card shadow="never">
       <div class="toolbar">
         <el-button type="primary" @click="doEncode">加密</el-button>

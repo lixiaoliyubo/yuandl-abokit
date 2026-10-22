@@ -9,7 +9,7 @@ internal static class BuildInfo
 {
     /// <summary>
     /// 开发期使用的 Vite dev server 地址。
-    /// 由 <c>dotnet build -p:SpaDevServerUrl=http://localhost:5173</c> 注入；未设置时为 <see langword="null"/>。
+    /// 由 <c>dotnet build -p:SpaDevServerUrl=http://localhost:8868</c> 注入；未设置时为 <see langword="null"/>。
     /// </summary>
     public static string? SpaDevServerUrl { get; } = ReadMetadata("SpaDevServerUrl");
 

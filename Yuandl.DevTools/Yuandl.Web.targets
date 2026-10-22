@@ -5,7 +5,7 @@
     Yuandl.Web（Vue3 前端）→ WPF 宿主 的构建串联
     ============================================================================
     行为：
-      1) Debug 配置会默认写入 SpaDevServerUrl=http://localhost:5173（见 csproj），
+      1) Debug 配置会默认写入 SpaDevServerUrl=http://localhost:8868（见 csproj），
          因而跳过前端构建、由宿主直连 Vite dev server 以获得热更新；
          也可显式传 -p:SpaDevServerUrl=... 或 -p:WebBuildEnabled=false 达到同样效果。
       2) 否则执行 npm install（按 package.json 增量）+ npm run build，
@@ -50,7 +50,7 @@
 
     <!--
       显式要求"构建产物形态"时，同时断开 dev server 直连。
-      否则宿主仍会探测并优先连 5173，与"我要用 web\ 产物"的意图相悖。
+      否则宿主仍会探测并优先连 8868，与"我要用 web\ 产物"的意图相悖。
       （清空后下面的 AssemblyMetadata 不会再写入该键，宿主即走虚拟主机。）
     -->
     <SpaDevServerUrl Condition="'$(WebBuildEnabled)' == 'true'"></SpaDevServerUrl>

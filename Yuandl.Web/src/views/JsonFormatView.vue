@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -521,10 +522,13 @@ const SAMPLE = {
 
 // 首屏载入示例（与参考工具 init 里 doExample() 的行为一致）
 input.value = JSON.stringify(SAMPLE, null, 2)
+
+// 拖入文件载入（v-drop-load，全局指令）：见 directives/dropLoad.ts
+const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) => { input.value = content } }
 </script>
 
 <template>
-  <div class="json-format" :class="{ 'is-fullscreen': fullscreen }">
+  <div class="json-format" :class="{ 'is-fullscreen': fullscreen }" v-drop-load="dropLoad">
     <!-- ===== 顶部统计条（不设页面标题，标题由外壳承担） ===== -->
     <div class="json-format__stats">
       <el-tag size="small" effect="plain">{{ inputChars.toLocaleString() }} 字符</el-tag>

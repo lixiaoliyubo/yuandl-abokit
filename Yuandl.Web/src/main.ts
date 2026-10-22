@@ -11,8 +11,12 @@ import '@/styles/index.scss'
 import App from '@/App.vue'
 import router from '@/router'
 import { useThemeStore } from '@/stores/theme'
+import { vDropLoad } from '@/directives/dropLoad'
 
 const app = createApp(App)
+
+// 「拖入文件载入」通用指令（文本工具页根容器上一行接入）
+app.directive('drop-load', vDropLoad)
 
 // 全量注册 Element Plus 图标。
 for (const [name, component] of Object.entries(ElementPlusIconsVue)) {

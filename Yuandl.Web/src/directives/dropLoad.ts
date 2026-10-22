@@ -1,0 +1,187 @@
+import type { Directive, DirectiveBinding } from 'vue'
+import { ElMessage } from 'element-plus'
+import { extractDropFiles, hasDropFiles, resolveDroppedFilePaths } from '@/api/drop'
+import { hostApi } from '@/api/host'
+import './dropLoad.scss'
+
+/**
+ * v-drop-load —— 文本工具页「一键拖入文件载入」通用指令
+ * ----------------------------------------------------------------------------
+ * 用法（挂在页面根容器上，拖到页面任意位置都能投放）：
+ *
+ *   <div v-drop-load="{ exts: ['.json', '.txt'], onLoad: (c) => (input = c) }">
+ *
+ * - 悬停时容器出现高亮遮罩（本指令注入，position:relative 由指令负责）；
+ * - 只接管扩展名匹配的文件，其余（图片等）放行给默认行为 / 其它处理器；
+ * - 读内容：宿主内走「路径 → file.readText」（BOM/编码由宿主 C# 处理），
+ *   浏览器降级 `File.text()`；
+ * - 幂等安全：size>0 却读出空串（WebView2 文件内容不可读的退化场景）时
+ *   拒绝载入并报错，绝不把空串灌进输入框。
+ */
+
+/** 指令绑定参数 */
+export interface DropLoadOptions {
+  /** 允许载入的扩展名（含点、小写）。缺省 = 常见文本类型 */
+  exts?: string[]
+  /** 载入回调：文件内容 + 文件名 */
+  onLoad: (content: string, fileName: string) => void
+  /** 悬停提示文案。默认「松开载入文件」 */
+  hint?: string
+}
+
+/** 未指定 exts 时的兜底白名单：常见文本 / 配置 / 源码类型 */
+const DEFAULT_EXTS = [
+  '.txt',
+  '.md',
+  '.json',
+  '.sql',
+  '.css',
+  '.scss',
+  '.less',
+  '.js',
+  '.ts',
+  '.html',
+  '.xml',
+  '.yaml',
+  '.yml',
+  '.log',
+  '.ini',
+  '.csv',
+  '.cs',
+  '.config',
+  '.java',
+  '.py',
+  '.sh',
+]
+
+interface DropLoadState {
+  depth: number
+  overlay: HTMLElement
+  options: DropLoadOptions
+}
+
+/** 每个绑定元素一份状态（WeakMap，元素卸载自动回收） */
+const states = new WeakMap<HTMLElement, DropLoadState>()
+
+/** 读取拖入文件的文本：宿主路径优先（编码处理在 C# 侧），浏览器降级 File.text() */
+async function readDroppedTextFile(file: File): Promise<string> {
+  const paths = await resolveDroppedFilePaths([file])
+  if (paths.length > 0) {
+    const result = await hostApi.file.readText(paths[0])
+    return result.text
+  }
+  return file.text()
+}
+
+function hideOverlay(state: DropLoadState): void {
+  state.depth = 0
+  state.overlay.classList.remove('is-active')
+}
+
+export const vDropLoad: Directive<HTMLElement, DropLoadOptions> = {
+  mounted(el: HTMLElement, binding: DirectiveBinding<DropLoadOptions>) {
+    if (!binding.value?.onLoad) {
+      console.warn('[v-drop-load] 缺少 onLoad 回调，指令未生效')
+      return
+    }
+
+    // 遮罩需要定位父级
+    if (getComputedStyle(el).position === 'static') {
+      el.style.position = 'relative'
+    }
+
+    const overlay = document.createElement('div')
+    overlay.className = 'drop-load-overlay'
+    overlay.textContent = binding.value.hint ?? '松开载入文件'
+    el.appendChild(overlay)
+
+    const state: DropLoadState = { depth: 0, overlay, options: binding.value }
+    states.set(el, state)
+
+    const onDragEnter = (event: DragEvent): void => {
+      if (!hasDropFiles(event)) return
+      state.depth += 1
+      overlay.classList.add('is-active')
+    }
+
+    const onDragOver = (event: DragEvent): void => {
+      if (!hasDropFiles(event)) return
+      // 持续 preventDefault 才允许 drop 落地
+      event.preventDefault()
+      overlay.classList.add('is-active')
+    }
+
+    const onDragLeave = (event: DragEvent): void => {
+      if (!hasDropFiles(event)) return
+      state.depth = Math.max(0, state.depth - 1)
+      if (state.depth === 0) overlay.classList.remove('is-active')
+    }
+
+    const onDrop = (event: DragEvent): void => {
+      hideOverlay(state)
+      if (!hasDropFiles(event)) return
+      event.preventDefault()
+      event.stopPropagation()
+
+      const files = extractDropFiles(event)
+      const exts = state.options.exts ?? DEFAULT_EXTS
+      const file = files.find((f) => exts.some((ext) => f.name.toLowerCase().endsWith(ext)))
+      if (!file) {
+        ElMessage.info(`仅支持拖入 ${exts.join(' / ')} 文件`)
+        return
+      }
+
+      void (async () => {
+        try {
+          const content = await readDroppedTextFile(file)
+          // WebView2 文件内容不可读（size>0 却读到空）时拒绝载入，绝不灌空串
+          if (content.length === 0 && file.size > 0) {
+            ElMessage.error(`无法读取「${file.name}」的内容，请改用「打开文件」或复制粘贴`)
+            return
+          }
+          state.options.onLoad(content, file.name)
+          ElMessage.success(`已载入 ${file.name}`)
+        } catch (cause: unknown) {
+          ElMessage.error(`读取文件失败：${cause instanceof Error ? cause.message : String(cause)}`)
+        }
+      })()
+    }
+
+    // capture 阶段：抢在内层组件（如 el-input）的默认拖放处理之前
+    el.addEventListener('dragenter', onDragEnter, true)
+    el.addEventListener('dragover', onDragOver, true)
+    el.addEventListener('dragleave', onDragLeave, true)
+    el.addEventListener('drop', onDrop, true)
+
+    // 记录解绑所需的一切（unmounted 里没有 binding）
+    ;(state as DropLoadState & { cleanup?: () => void }).cleanup = () => {
+      el.removeEventListener('dragenter', onDragEnter, true)
+      el.removeEventListener('dragover', onDragOver, true)
+      el.removeEventListener('dragleave', onDragLeave, true)
+      el.removeEventListener('drop', onDrop, true)
+      overlay.remove()
+      states.delete(el)
+    }
+  },
+
+  // 模板内联对象每次渲染都是新引用，更新时同步到 state
+  updated(el: HTMLElement, binding: DirectiveBinding<DropLoadOptions>) {
+    const state = states.get(el)
+    if (state && binding.value) {
+      state.options = binding.value
+      overlayHint(state, binding.value.hint)
+    }
+  },
+
+  unmounted(el: HTMLElement) {
+    const state = states.get(el) as (DropLoadState & { cleanup?: () => void }) | undefined
+    state?.cleanup?.()
+  },
+}
+
+function overlayHint(state: DropLoadState, hint?: string): void {
+  const text = hint ?? '松开载入文件'
+  if (state.overlay.textContent !== text) {
+    state.overlay.textContent = text
+  }
+}

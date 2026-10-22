@@ -29,18 +29,18 @@ Yuandl.DevTools is an open-source, **commercial-use-friendly** Windows desktop t
 │            │  WebView2                              │
 │  ┌─────────▼──────────────────────────────┐         │
 │  │  Vue 3 + TypeScript + Element Plus     │         │
-│  │  56 tool pages (Vite build)            │         │
+│  │  57 tool pages (Vite build)            │         │
 │  └────────────────────────────────────────┘         │
 └────────────────────────────────────────────────────┘
 ```
 
 **Division of labor**: pure logic lives in the Vue front-end; anything touching a system boundary (clipboard, windows, hooks, SendInput) is implemented as a C# service; third-party HTTP calls with secrets stay on the host side — secrets never reach the renderer.
 
-## Features (56 pages)
+## Features (57 pages)
 
 | Group | Tools |
 |-------|-------|
-| Codecs | Base64, URL encode/decode, HTML encode/decode, GZip, Cron parser, JWT, certificate parsing, JSON formatter, JSON-to-entity, JSON/YAML, CSS formatter, SQL formatter, string utilities, regex, batch text replace, UUID/password generator, hash & MIME query |
+| Codecs | Base64, URL encode/decode, HTML encode/decode, GZip, Cron parser, JWT, certificate parsing, JSON formatter, JSON-to-entity, JSON/YAML, CSS formatter, SQL formatter, JS formatter (Prettier: JS/TS/JSON, adjustable indent/quotes/semicolons/print width/trailing commas, syntax errors with line/column and code frame, drag-and-drop auto language detection), string utilities, regex, batch text replace, UUID/password generator, hash & MIME query, Markdown editor (WYSIWYG / instant-render / split-preview modes, One Dark code-block cards with copy in preview mode, highlight.js, drag-in .md/.txt, export to .md/.html/PNG). Text tool pages in this group support drag-and-drop file loading (`v-drop-load` global directive) |
 | Management | Process manager, mouse/keyboard recorder (low-level hooks + SendInput playback), clipboard history, bookmarks, startup items, registry scan, remote desktop, port manager/forwarding, database sync, QR/barcode, timestamp tools, Android certificate generation, system tools, color picker, screen capture, GIF recorder, screen recording, music player, AI assistant |
 | General | Overview, host bridge self-check, Settings (single read/write channel for `appsettings.json`) |
 
@@ -68,7 +68,7 @@ dotnet run --project Yuandl.DevTools
 ```
 
 > C#-only changes: `dotnet build Yuandl.DevTools/Yuandl.DevTools.csproj` (skips the front-end by default for speed).
-> Front-end HMR: run `npm run dev`, then start the host with `-p:SpaDevServerUrl=http://localhost:5173`.
+> Front-end HMR: run `npm run dev`, then start the host with `-p:SpaDevServerUrl=http://localhost:8868`.
 
 ### Database configuration
 
@@ -86,7 +86,7 @@ Yuandl.ToolsApp.Vue/
 │   ├── Bridge/           # Bridge domains: shell / file / native / data / settings
 │   ├── Services/         # Database, config, mouse-key session, color picker…
 │   └── appsettings.json  # Config (single source of truth for Settings; git-ignored)
-├── Yuandl.Web/           # Vue 3 front-end (56 tool pages)
+├── Yuandl.Web/           # Vue 3 front-end (57 tool pages)
 │   └── src/views/        # *View.vue page components
 ├── Yuandl.Entity/        # Entities (SqlSugar)
 ├── Yuandl.Extensions/    # Extensions (hotkeys, input synthesis, hooks)

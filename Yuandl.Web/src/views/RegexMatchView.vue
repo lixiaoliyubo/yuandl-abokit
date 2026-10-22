@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage, ElInput } from 'element-plus'
 import { parseRegexPattern, generateCode, findAllMatches, buildRegexFlags, COMMON_PATTERNS, type RegexTreeNode } from '@/utils/regexMatch'
@@ -187,10 +188,13 @@ function onCommonRegex(pattern: string): void {
 }
 
 watch(regexExpression, onRegexInput)
+
+// 拖入文件载入（v-drop-load，全局指令）：见 directives/dropLoad.ts
+const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = content } }
 </script>
 
 <template>
-  <div class="regex-match">
+  <div class="regex-match" v-drop-load="dropLoad">
     <el-card shadow="never" class="toolbar">
       <div class="option-row">
         <el-checkbox v-model="ignoreCase">忽略大小写</el-checkbox>

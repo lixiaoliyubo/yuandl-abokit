@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -147,10 +148,13 @@ function clearToken(): void {
   token.value = ''
   header.value = ''
 }
+
+// 拖入文件载入（v-drop-load，全局指令）：见 directives/dropLoad.ts
+const dropLoad: DropLoadOptions = { exts: ['.txt'], onLoad: (content) => { payload.value = content } }
 </script>
 
 <template>
-  <div class="jwt-check">
+  <div class="jwt-check" v-drop-load="dropLoad">
     <el-card shadow="never" class="options">
       <div class="option-row">
         <span class="option-label">签名算法</span>

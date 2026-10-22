@@ -1,0 +1,21 @@
+// v-drop-load 指令的投放高亮遮罩（样式全局，由指令动态注入元素）
+
+.drop-load-overlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--el-color-primary) 10%, transparent);
+  border: 2px dashed var(--el-color-primary);
+  border-radius: inherit;
+  color: var(--el-color-primary);
+  font-size: 15px;
+  font-weight: 600;
+
+  &.is-active {
+    display: flex;
+  }
+}

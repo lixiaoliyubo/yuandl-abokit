@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -153,10 +154,13 @@ async function saveOutput(): Promise<void> {
     ElMessage.error(`保存失败：${toMessage(cause)}`)
   }
 }
+
+// 拖入文件载入（v-drop-load，全局指令）：见 directives/dropLoad.ts
+const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) => { input.value = content } }
 </script>
 
 <template>
-  <div class="json-to-code">
+  <div class="json-to-code" v-drop-load="dropLoad">
     <el-card shadow="never" class="options">
       <div class="option-row">
         <span class="option-label">命名空间</span>

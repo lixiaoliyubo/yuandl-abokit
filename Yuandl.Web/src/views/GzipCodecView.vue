@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -106,10 +107,13 @@ function clearAll(): void {
   output.value = ''
   ratio.value = null
 }
+
+// 拖入文件载入（v-drop-load，全局指令）：见 directives/dropLoad.ts
+const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content } }
 </script>
 
 <template>
-  <div class="gzip-codec">
+  <div class="gzip-codec" v-drop-load="dropLoad">
     <el-card shadow="never" class="options">
       <div class="option-row">
         <span class="option-label">模式</span>

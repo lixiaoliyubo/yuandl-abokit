@@ -41,6 +41,15 @@ const ALLOW = new Map([
   ['views/CssFormatView.vue', 'SAMPLE_CSS 示例字符串（格式化样例，非样式）'],
   ['views/JsonFormatView.vue', 'SAMPLE 示例 JSON 数据里的 colors 数组（演示数据字符串，非样式）'],
   ['utils/barcode.ts', 'ARGB 数据契约字段（foreground/background），非 CSS'],
+  // — 运行时算色 —
+  [
+    'views/MarkdownEditorView.vue',
+    '导出图片的画布底色/前景色（#1e1e1e/#ffffff/#c9d1d9/#24292e）：写入导出 PNG 的像素值，按明暗主题运行时选择，不参与页面 UI 主题',
+  ],
+  [
+    'styles/code-block-card.scss',
+    '代码块卡片配色：与官网 portal（markdown.scss / index.scss）同源的 One Dark 真源，固定深色「物件」配色，刻意不随应用主题切换',
+  ],
 ])
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/g

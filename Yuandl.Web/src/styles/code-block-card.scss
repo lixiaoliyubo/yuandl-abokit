@@ -1,0 +1,199 @@
+// 代码块卡片（One Dark 固定深色）—— 与官网 portal 的代码块外壳同一套视觉规范。
+// 结构说明见 utils/codeBlockCard.ts：这里全部用伪元素 + 属性选择器实现，
+// 不改动 Vditor 管理的 DOM 结构。
+//
+// ⚠️ 为什么固定深色不随应用主题：代码块是正文里的「物件」，深底高对比是这类
+// 文档块约定俗成的视觉语言（与官网决策一致）；浅色主题下切回浅底会让同一篇
+// 文章在两种主题下看起来像两套排版。
+
+// 特异性说明：Vditor 暗色主题里有 `.vditor--dark .vditor-wysiwyg__preview` 这类
+// 双类选择器会压过单类规则，因此底色/文字色用更高特异性的选择器钉死。
+pre.md-code-card {
+  position: relative;
+  margin: 14px 0;
+  padding: 46px 18px 16px;
+  border-radius: 8px;
+  overflow-x: auto;
+
+  // 顶栏三圆点：单元素 + box-shadow 展开另外两颗
+  &::before {
+    content: '';
+    position: absolute;
+    top: 18px;
+    left: 16px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #ff5f56;
+    box-shadow: 18px 0 0 #ffbd2e, 36px 0 0 #27c93f;
+  }
+
+  // 语言标签：右上（复制按钮左侧）
+  &::after {
+    content: attr(data-code-lang);
+    position: absolute;
+    top: 17px;
+    right: 80px;
+    color: #7f848e;
+    font-family: 'JetBrains Mono', Consolas, Monaco, monospace;
+    font-size: 12px;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  // 注意：不依赖 .hljs 类 —— 本地兜底高亮（highlightPreviewCodes）只填 token
+  // span、不加 hljs 类，避免与 Vditor 自身 hljs 管线的 className 解析 bug
+  // （"language-js hljs".replace("language-") → "js hljs" → 降级 plaintext 洗掉
+  // 已有 token）互相干扰。
+  code {
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #abb2bf;
+    font-family: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.75;
+    tab-size: 2;
+
+    // One Dark 色板：覆盖 hljs 主题 CSS（github / github-dark）写死的配色，
+    // 保证浅色主题下也是截图里的 One Dark 观感
+    --md-hl-keyword: #c678dd;
+    --md-hl-string: #98c379;
+    --md-hl-number: #d19a66;
+    --md-hl-comment: #7f848e;
+    --md-hl-title: #61afef;
+    --md-hl-attr: #e5c07b;
+    --md-hl-builtin: #56b6c2;
+  }
+
+  // token → 色板映射（与官网 index.scss 同一套归类）
+  .hljs-keyword,
+  .hljs-selector-tag,
+  .hljs-literal,
+  .hljs-doctag {
+    color: var(--md-hl-keyword);
+  }
+
+  .hljs-string,
+  .hljs-regexp,
+  .hljs-addition,
+  .hljs-attribute,
+  .hljs-meta .hljs-string {
+    color: var(--md-hl-string);
+  }
+
+  .hljs-number,
+  .hljs-symbol,
+  .hljs-bullet,
+  .hljs-link,
+  .hljs-selector-attr,
+  .hljs-selector-pseudo {
+    color: var(--md-hl-number);
+  }
+
+  .hljs-comment,
+  .hljs-quote,
+  .hljs-deletion {
+    color: var(--md-hl-comment);
+    font-style: italic;
+  }
+
+  .hljs-title,
+  .hljs-section,
+  .hljs-name,
+  .hljs-selector-id,
+  .hljs-selector-class {
+    color: var(--md-hl-title);
+  }
+
+  .hljs-attr,
+  .hljs-variable,
+  .hljs-template-variable,
+  .hljs-type {
+    color: var(--md-hl-attr);
+  }
+
+  .hljs-built_in,
+  .hljs-class .hljs-title,
+  .hljs-meta {
+    color: var(--md-hl-builtin);
+  }
+
+  .hljs-emphasis {
+    font-style: italic;
+  }
+
+  .hljs-strong {
+    font-weight: 700;
+  }
+
+  // Vditor 自带的 hover 图标复制（vditor-copy）隐藏：由本卡片常显的「复制」按钮替代
+  .vditor-copy {
+    display: none !important;
+  }
+
+  // 深底上的滚动条：Windows 亮色滚动条会在右下角切出一块白
+  &::-webkit-scrollbar {
+    height: 8px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #3a4048;
+    border-radius: 4px;
+  }
+}
+
+// 复制按钮：顶栏最右，常显（移动端没有 hover）；min-width 锁宽防三态文案抖动
+.md-code-copy {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  height: 22px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 4%);
+  color: #7f848e;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+
+  &:hover {
+    color: #d7dae0;
+    background: rgb(255 255 255 / 8%);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #61afef;
+    outline-offset: 1px;
+  }
+
+  &.is-copied {
+    color: #98c379;
+  }
+
+  &.is-failed {
+    color: #e06c75;
+  }
+}
+
+// 底色/文字色单独用双类选择器钉死：Vditor 暗色主题的
+// `.vditor--dark .vditor-wysiwyg__preview`（0,2,0）压过 `pre.md-code-card`（0,1,1），
+// 这里以 (0,2,1) 反压回去；导出图片的离屏容器不在 .vditor 内，由上面的基础规则覆盖。
+.vditor pre.md-code-card {
+  background: #282c34;
+  color: #abb2bf;
+}
