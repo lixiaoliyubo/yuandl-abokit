@@ -56,6 +56,8 @@ public static class NavItems
             new NavItem("正则表达式", "/string/regex", "\uE7A7"),
             // E964 = 芯片（Processor）：正则"编译成目标语言代码"语义；码位已经 cmap + 实绘核实存在。
             new NavItem("正则代码生成", "/string/regex-codegen", "\uE964"),
+            // E8AB = 双向箭头拆成多分支的"分叉"形态，取"铁路图分叉"语义；码位已核实存在。
+            new NavItem("正则可视化", "/string/regex-viz", "\uE8AB"),
             new NavItem("本文批量替换", "/string/text-replace", "\uE8AB"),
             new NavItem("字符串转义", "/string/escape", "\uE8CB"),
             // E8FD = List（三行清单）：取"逐行对比"语义；码位经 fontTools 核实存在。

@@ -3,20 +3,16 @@ import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { parseCron } from '@/utils/cronExpression'
+import CronBuilderPanel from '@/components/cron/CronBuilderPanel.vue'
 
 /**
- * Cron 表达式解析
+ * Cron 表达式解析（两 Tab）
  * ----------------------------------------------------------------------------
- *
- * 选项：**含秒模式**（默认开）、**输出条数**（5/10/25/50/100，默认 5）、
- * **输出日期时间格式**（默认 `yyyy-MM-dd ddd HH:mm:ss`）。默认表达式 `* * * * * *`。
- *
- * **输入即解析** ——`表达式`/`含秒`/`条数`/`格式` 任一变化都会重算。
- * 表达式清空时**保留上一次结果**。
- *
- * 失败提示用**内联提示条**（不弹 Toast）。文案区分了原因
- * （见 `utils/cronExpression.ts` 头注释）。
+ * Tab 1 反解（原能力）：中文描述 + 下 N 次执行时间。
+ * Tab 2 构建（CronBuilderPanel）：点选字段正向生成表达式 + 预览。
  */
+
+const activeTab = ref('parse')
 
 const INCLUDE_SECONDS_EXAMPLE = '* * * * * *'
 const LIMIT_OPTIONS = ['5', '10', '25', '50', '100'] as const
@@ -128,6 +124,9 @@ function applyPreset(preset: CronPreset): void {
 
 <template>
   <div class="cron-parser">
+    <el-tabs v-model="activeTab">
+      <el-tab-pane label="解析" name="parse">
+        <div class="tab-body">
     <el-card shadow="never" class="options">
       <div class="option-grid">
         <div class="option-item">
@@ -238,6 +237,13 @@ function applyPreset(preset: CronPreset): void {
         placeholder="接下来的执行时间"
       />
     </el-card>
+        </div>
+      </el-tab-pane>
+
+      <el-tab-pane label="构建" name="build" lazy>
+        <CronBuilderPanel />
+      </el-tab-pane>
+    </el-tabs>
   </div>
 </template>
 
@@ -248,6 +254,13 @@ function applyPreset(preset: CronPreset): void {
   gap: 12px;
   height: 100%;
   min-height: 0;
+}
+
+.tab-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
 }
 
 .options {

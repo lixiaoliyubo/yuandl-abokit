@@ -118,6 +118,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '正则代码生成', icon: 'Cpu' },
   },
   {
+    // 正则 railroad 语法图：自写解析器 + SVG 布局（utils/railroad.ts），输入即渲染
+    path: '/string/regex-viz',
+    name: 'string-regex-viz',
+    component: () => import('@/views/RegexVizView.vue'),
+    meta: { title: '正则可视化', icon: 'Share' },
+  },
+  {
     path: '/string/text-replace',
     name: 'string-text-replace',
     component: () => import('@/views/TextReplaceView.vue'),
