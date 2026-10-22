@@ -2469,6 +2469,87 @@ export interface FrontEnvDevStartInput {
   steps: string[]
 }
 
+/**
+ * `native.DirCompare` 的单个差异项。
+ *
+ * `reason` 只在 `kind === 'modified'` 时有值：`size`（大小不同）/
+ * `content`（大小相同但 SHA-256 不同）。开了「只比大小」时不会出现 `content`。
+ */
+export interface DirDiffItem {
+  /** 相对路径（宿主已把分隔符归一为 `/`） */
+  path: string
+  /** 差异类型 */
+  kind: 'added' | 'removed' | 'modified' | 'same'
+  leftSize: number
+  rightSize: number
+  /** `yyyy-MM-dd HH:mm:ss`；不存在时为空串 */
+  leftModified: string
+  rightModified: string
+  reason?: 'size' | 'content' | 'time-only'
+}
+
+/** `native.DirCompare` 的统计摘要 */
+export interface DirDiffSummary {
+  added: number
+  removed: number
+  modified: number
+  same: number
+  totalLeftBytes: number
+  totalRightBytes: number
+  /** 是否有条目被上限截断（结果不完整，需缩小范围或调高上限） */
+  truncated: boolean
+  elapsedMs: number
+  /** 读不了 / 被占用的路径（不算失败） */
+  warnings: string[]
+}
+
+/** `native.DirCompare` 的结果 */
+export interface DirDiffOutcome {
+  summary: DirDiffSummary
+  items: DirDiffItem[]
+}
+
+/** `native.DiskUsageScan` 的单层子项 */
+export interface DiskUsageNode {
+  name: string
+  path: string
+  isDirectory: boolean
+  /** 字节数（目录为递归累加值） */
+  size: number
+  /** 目录内的文件数（文件恒为 1） */
+  fileCount: number
+  modified: string
+}
+
+/** `native.DiskUsageScan` / `native.DiskUsageDrives` 的驱动器容量 */
+export interface DiskUsageDrive {
+  /** 形如 `C:` */
+  name: string
+  totalBytes: number
+  freeBytes: number
+  label: string
+}
+
+/** `native.DiskUsageScan` 的结果（只含**一层**子项，页面按需下钻） */
+export interface DiskUsageOutcome {
+  /** 空串表示「此电脑」虚拟根 */
+  path: string
+  name: string
+  totalSize: number
+  totalFiles: number
+  totalDirectories: number
+  elapsedMs: number
+  /** 是否因条目上限提前收手（此时 totalSize 是「至少这么大」） */
+  truncated: boolean
+  children: DiskUsageNode[]
+  /** 被合并进「其它」的项数与字节数 */
+  othersCount: number
+  othersSize: number
+  warnings: string[]
+  /** 只在虚拟根节点出现 */
+  drives?: DiskUsageDrive[]
+}
+
 declare module 'vue-router' {
   interface RouteMeta {
     /** 页面标题，用于顶栏显示 */

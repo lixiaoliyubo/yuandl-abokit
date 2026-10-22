@@ -1,0 +1,602 @@
+<script setup lang="ts">
+import type { DropLoadOptions } from '@/directives/dropLoad'
+import { computed, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { hostApi, isDomainAvailable } from '@/api/host'
+import { ENCODINGS } from '@/utils/encoding'
+import {
+  DEMO_BATCH,
+  detectTextEncoding,
+  splitBatch,
+  summarizeBatch,
+  type DetectResult,
+} from '@/utils/encodingDetect'
+
+/**
+ * 文本编码批量探测
+ * ----------------------------------------------------------------------------
+ * 一次丢进来一批文本（一行一段 / 空行分段 / 逗号分隔），逐段判「最可能是什么编码」，
+ * 并给出**依据**（命中了哪些判据）与**还原建议**（乱码链诊断）。
+ *
+ * 与「编码识别与修复」的分工写在那边的文件头：那个是单条深化（选编码、看字节、手工试），
+ * 本页是批量自动判，适合「一堆导出文件里哪些是 GBK」这种扫一遍的场景。
+ *
+ * 判定逻辑全在 `utils/encodingDetect.ts`，页面只负责收集、展示、应用还原。
+ */
+
+const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
+const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+
+const input = ref('')
+const separator = ref<'blank' | 'line' | 'comma'>('blank')
+/** 只显示疑似乱码的行 */
+const onlySuspicious = ref(false)
+
+function toMessage(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause)
+}
+
+async function copyText(text: string, label = '内容'): Promise<void> {
+  if (!text) {
+    return
+  }
+  try {
+    if (nativeBridgeAvailable.value) {
+      await hostApi.native.copyText(text)
+    } else {
+      await navigator.clipboard.writeText(text)
+    }
+    ElMessage.success(`${label}已复制`)
+  } catch (cause: unknown) {
+    ElMessage.error(`复制失败：${toMessage(cause)}`)
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* 探测                                                                        */
+/* -------------------------------------------------------------------------- */
+
+const segments = computed(() => splitBatch(input.value, separator.value))
+
+const results = computed<DetectResult[]>(() => segments.value.map((segment) => detectTextEncoding(segment)))
+
+const summary = computed(() => summarizeBatch(results.value))
+
+const visibleResults = computed(() =>
+  onlySuspicious.value
+    ? results.value.filter((item) => item.chain && item.chain.afterScore - item.chain.beforeScore > 0.15)
+    : results.value,
+)
+
+const confidenceText: Record<DetectResult['confidence'], string> = {
+  high: '高',
+  medium: '中',
+  low: '低',
+}
+
+const confidenceType: Record<DetectResult['confidence'], 'success' | 'warning' | 'info'> = {
+  high: 'success',
+  medium: 'warning',
+  low: 'info',
+}
+
+/** 每段的最佳还原文本（无乱码链时用最高分候选的解码结果） */
+function bestText(result: DetectResult): string {
+  if (result.chain && result.chain.afterScore - result.chain.beforeScore > 0.15) {
+    return result.chain.fixed
+  }
+  return result.candidates[0]?.decoded ?? result.text
+}
+
+/** 把全部结果按「最佳还原」拼回去，分隔符沿用原来的分段方式 */
+function restoredAll(): string {
+  return visibleResults.value.map((item) => bestText(item)).join(separator.value === 'line' ? '\n' : '\n\n')
+}
+
+/* -------------------------------------------------------------------------- */
+/* 输入动作                                                                     */
+/* -------------------------------------------------------------------------- */
+
+function loadDemo(): void {
+  input.value = DEMO_BATCH
+  separator.value = 'blank'
+  onlySuspicious.value = false
+  ElMessage.success('已载入示例（正常中文 / GBK 乱码 / Latin 乱码 / 英文杂排 / 日文）')
+}
+
+async function pasteInput(): Promise<void> {
+  try {
+    let text = ''
+    if (nativeBridgeAvailable.value) {
+      const clip = await hostApi.native.readClipboardText()
+      text = clip.text ?? ''
+    } else {
+      text = await navigator.clipboard.readText()
+    }
+    if (!text.trim()) {
+      ElMessage.info('剪贴板里没有文本')
+      return
+    }
+    input.value = text
+  } catch (cause: unknown) {
+    ElMessage.error(`读取剪贴板失败：${toMessage(cause)}`)
+  }
+}
+
+async function openFile(): Promise<void> {
+  try {
+    const picked = await hostApi.file.pickOpen({
+      title: '选择文本文件',
+      filter: '文本文件 (*.txt;*.csv;*.log;*.json;*.md)|*.txt;*.csv;*.log;*.json;*.md|所有文件 (*.*)|*.*',
+    })
+    if (picked.canceled || picked.paths.length === 0) {
+      return
+    }
+    const read = await hostApi.file.readText(picked.paths[0])
+    input.value = read.text
+    ElMessage.success(`已载入 ${picked.paths[0]}（宿主判定为 ${read.encoding}）`)
+  } catch (cause: unknown) {
+    ElMessage.error(`打开文件失败：${toMessage(cause)}`)
+  }
+}
+
+const dropLoad: DropLoadOptions = {
+  exts: ['.txt', '.csv', '.log', '.json', '.md', '.tsv'],
+  onLoad: (content) => {
+    input.value = content
+  },
+  hint: '松开载入文本文件',
+}
+
+/** 直接拿某段按指定编码再解一次（用于「其实这个才是对的」的人工判定） */
+function decodedBy(result: DetectResult, encoding: string): string {
+  const item = result.candidates.find((candidate) => candidate.encoding === encoding)
+  return item?.decoded ?? ''
+}
+
+/** 对照：把某段在指定编码下的解码结果显示出来 */
+const compareEncoding = ref('gbk')
+const compareIndex = ref(0)
+
+const compareTarget = computed(() => results.value[compareIndex.value] ?? null)
+const compareText = computed(() =>
+  compareTarget.value ? decodedBy(compareTarget.value, compareEncoding.value) : '',
+)
+
+</script>
+
+<template>
+  <div class="encoding-detect" v-drop-load="dropLoad">
+    <el-card shadow="never" class="bar">
+      <div class="bar-row">
+        <span class="bar-label">分段</span>
+        <el-radio-group v-model="separator" size="small">
+          <el-radio-button value="blank">空行分段</el-radio-button>
+          <el-radio-button value="line">每行一段</el-radio-button>
+          <el-radio-button value="comma">逗号或换行</el-radio-button>
+        </el-radio-group>
+
+        <el-checkbox v-model="onlySuspicious" size="small">只看疑似乱码</el-checkbox>
+
+        <div class="bar-actions">
+          <el-button size="small" @click="loadDemo">示例</el-button>
+          <el-button size="small" text @click="pasteInput">粘贴</el-button>
+          <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">打开文件</el-button>
+          <el-button size="small" :disabled="results.length === 0" @click="copyText(restoredAll(), '全部还原结果')">
+            复制全部还原
+          </el-button>
+          <el-button size="small" :disabled="!input" @click="input = ''">清空</el-button>
+        </div>
+      </div>
+
+      <div class="hint">
+        判定只看<strong>字符本身</strong>（用户粘进来的字节早丢了），依据是：严格 UTF-8 解码是否通过、
+        不可打印字符占比、中文占比、以及「Ã / Â 系列」与「锛 / 銆 / 浣 系列」两类乱码特征字。
+        每条结果都会列出命中了哪些判据 —— 分数不是黑盒。
+      </div>
+    </el-card>
+
+    <div class="summary-bar" v-if="results.length > 0">
+      <el-tag size="small" effect="plain">共 {{ summary.total }} 段</el-tag>
+      <el-tag v-for="item in summary.byEncoding" :key="item.encoding" size="small" effect="plain">
+        {{ item.label }}：{{ item.count }}
+      </el-tag>
+      <el-tag v-if="summary.suspicious > 0" size="small" type="warning" effect="plain">
+        疑似乱码 {{ summary.suspicious }} 段
+      </el-tag>
+    </div>
+
+    <div class="panes">
+      <el-card shadow="never" class="pane input-pane">
+        <template #header>
+          <div class="pane-header">
+            <span class="pane-title">待探测文本</span>
+            <span class="pane-actions">
+              <el-tag v-if="input" size="small" effect="plain">{{ input.length }} 字符</el-tag>
+            </span>
+          </div>
+        </template>
+        <el-input
+          v-model="input"
+          type="textarea"
+          resize="none"
+          class="raw-input"
+          placeholder="粘贴一批文本：空行分段，或改成「每行一段」；也可以直接把 .txt / .csv / .log 拖进来"
+        />
+      </el-card>
+
+      <el-card shadow="never" class="pane">
+        <template #header>
+          <div class="pane-header">
+            <span class="pane-title">探测结果（{{ visibleResults.length }} 段）</span>
+            <span class="pane-actions">
+              <span class="mini-label">对照解码</span>
+              <el-select v-model="compareEncoding" size="small" class="w-140">
+                <el-option v-for="item in ENCODINGS" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+              <el-input-number
+                v-model="compareIndex"
+                :min="0"
+                :max="Math.max(0, results.length - 1)"
+                size="small"
+                controls-position="right"
+                class="w-90"
+              />
+            </span>
+          </div>
+        </template>
+
+        <el-empty v-if="visibleResults.length === 0" description="没有内容 / 没有疑似乱码" :image-size="70" />
+
+        <div v-else class="result-list">
+          <div v-for="(item, index) in visibleResults" :key="index" class="result-card">
+            <div class="result-head">
+              <span class="result-index">#{{ results.indexOf(item) + 1 }}</span>
+              <el-tag size="small" :type="confidenceType[item.confidence]" effect="plain">
+                置信度 {{ confidenceText[item.confidence] }}
+              </el-tag>
+              <el-tag size="small" effect="plain">{{ item.candidates[0]?.label ?? '未知' }}</el-tag>
+              <span class="result-verdict">{{ item.verdict }}</span>
+            </div>
+
+            <div class="result-body">
+              <div class="result-origin">
+                <span class="mini-label">原文</span>
+                <code class="mono">{{ item.text }}</code>
+              </div>
+
+              <div v-if="item.chain && item.chain.afterScore - item.chain.beforeScore > 0.15" class="result-fixed">
+                <span class="mini-label">建议还原（{{ item.chain.fromLabel }} → {{ item.chain.toLabel }}）</span>
+                <code class="mono fixed">{{ item.chain.fixed }}</code>
+                <el-button size="small" text @click="copyText(item.chain.fixed, '还原结果')">复制</el-button>
+              </div>
+
+              <div class="result-reasons">
+                <el-tag
+                  v-for="reason in item.candidates[0]?.reasons ?? []"
+                  :key="reason"
+                  size="small"
+                  type="info"
+                  effect="plain"
+                >
+                  {{ reason }}
+                </el-tag>
+                <span class="score-note">{{ ((item.candidates[0]?.score ?? 0) * 100).toFixed(0) }} 分</span>
+              </div>
+
+              <el-collapse class="detail">
+                <el-collapse-item title="各编码候选得分" :name="index">
+                  <div class="cand-list">
+                    <div v-for="candidate in item.candidates" :key="candidate.encoding" class="cand-row">
+                      <span class="cand-label">{{ candidate.label }}</span>
+                      <el-progress :percentage="Math.round(candidate.score * 100)" :stroke-width="8" :show-text="false" />
+                      <span class="cand-score">{{ (candidate.score * 100).toFixed(0) }}</span>
+                      <el-tag v-if="candidate.lossy" size="small" type="danger" effect="plain">有损</el-tag>
+                    </div>
+                  </div>
+                </el-collapse-item>
+              </el-collapse>
+            </div>
+          </div>
+        </div>
+      </el-card>
+    </div>
+
+    <el-card v-if="compareTarget" shadow="never" class="block">
+      <div class="block-header">
+        <span class="block-title">
+          对照：#{{ compareIndex + 1 }} 段按 {{ ENCODINGS.find((e) => e.value === compareEncoding)?.label }} 解码
+        </span>
+        <span class="block-actions">
+          <el-button size="small" text @click="copyText(compareText, '解码结果')">复制</el-button>
+        </span>
+      </div>
+      <div class="compare-body">
+        <code class="mono">{{ compareText || '（该编码下无法解码 / 结果为空）' }}</code>
+      </div>
+      <div class="hint">
+        换编码看同一段文本会变成什么 —— 这是判断「到底是哪种编码」最直观的办法：
+        看着像正常中文的那个编码，通常就是对的那个。
+      </div>
+    </el-card>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.encoding-detect {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+}
+
+.bar {
+  flex-shrink: 0;
+
+  :deep(.el-card__body) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+}
+
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bar-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-text-color-regular);
+}
+
+.bar-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.hint {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--el-text-color-secondary);
+}
+
+.summary-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.panes {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.9fr) minmax(0, 2fr);
+  gap: 12px;
+  flex: 1;
+  min-height: 420px;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  :deep(.el-card__body) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+    padding: 10px 12px;
+  }
+}
+
+.pane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pane-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pane-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.raw-input {
+  flex: 1;
+  min-height: 0;
+
+  :deep(textarea) {
+    height: 100%;
+    font-family: 'Cascadia Mono', Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+}
+
+.w-90 {
+  width: 90px;
+}
+
+.w-140 {
+  width: 140px;
+}
+
+.mini-label {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.result-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--el-fill-color-lighter);
+  border-radius: 6px;
+}
+
+.result-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.result-index {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--el-text-color-secondary);
+}
+
+.result-verdict {
+  flex: 1;
+  min-width: 160px;
+  font-size: 12px;
+  color: var(--el-text-color-regular);
+}
+
+.result-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.result-origin,
+.result-fixed {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mono {
+  flex: 1;
+  min-width: 0;
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  word-break: break-all;
+  color: var(--el-text-color-primary);
+}
+
+.mono.fixed {
+  color: var(--el-color-primary);
+}
+
+.result-reasons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.score-note {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--el-text-color-placeholder);
+}
+
+.detail {
+  border-top: none;
+
+  :deep(.el-collapse-item__header) {
+    height: 28px;
+    font-size: 12px;
+    background: transparent;
+  }
+
+  :deep(.el-collapse-item__wrap) {
+    background: transparent;
+  }
+
+  :deep(.el-collapse-item__content) {
+    padding-bottom: 4px;
+  }
+}
+
+.cand-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cand-row {
+  display: grid;
+  grid-template-columns: 120px 1fr 40px 48px;
+  align-items: center;
+  gap: 8px;
+}
+
+.cand-label {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.cand-score {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--el-text-color-regular);
+}
+
+.block {
+  flex-shrink: 0;
+
+  :deep(.el-card__body) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+}
+
+.block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.block-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.block-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.compare-body {
+  padding: 10px 12px;
+  background: var(--el-fill-color-light);
+  border-radius: 6px;
+}
+</style>

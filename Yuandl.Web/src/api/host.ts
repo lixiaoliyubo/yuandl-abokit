@@ -89,6 +89,9 @@ import type {
   PingResult,
   PickerOverlayResult,
   InstalledFontsResult,
+  DirDiffOutcome,
+  DiskUsageOutcome,
+  DiskUsageDrive,
   PortManagerKillResult,
   PortScanOutcome,
   ScreenZoomResult,
@@ -470,6 +473,49 @@ export const hostApi = {
      */
     async readScreenZoom(size: number): Promise<ScreenZoomResult> {
       return invokeDomain<ScreenZoomResult>('native', 'ReadScreenZoom', [String(size)], 5_000)
+    },
+
+    /**
+     * 比对两个文件或两个目录（宿主遍历真实文件系统）。
+     *
+     * `compareContent = false` 时只比大小 —— 目录树动辄上千文件，逐个读字节在
+     * GB 级目录上是分钟级 IO；先比大小、需要时再开内容比对是更实用的默认。
+     * 扫描有上界，超了结果里的 `summary.truncated` 会是 `true`。
+     */
+    async dirCompare(options: {
+      leftPath: string
+      rightPath: string
+      compareContent: boolean
+      ignoreCase: boolean
+      includeSame: boolean
+      excludeGlobs: string
+      maxEntries: number
+    }): Promise<DirDiffOutcome> {
+      return invokeDomain<DirDiffOutcome>('native', 'DirCompare', [
+        options.leftPath,
+        options.rightPath,
+        String(options.compareContent),
+        String(options.ignoreCase),
+        String(options.includeSame),
+        options.excludeGlobs,
+        String(options.maxEntries),
+      ], 300_000)
+    },
+
+    /**
+     * 扫描一个目录的占用（**只回一层**：该目录的直接子项，按大小降序）。
+     *
+     * `path` 传空串则返回驱动器清单（虚拟根「此电脑」）。
+     * 页面靠反复调用下钻 —— 整棵树序列化进渲染进程会卡死。
+     */
+    async diskUsageScan(path: string, maxChildren = 200): Promise<DiskUsageOutcome> {
+      return invokeDomain<DiskUsageOutcome>('native', 'DiskUsageScan', [path, String(maxChildren)], 300_000)
+    },
+
+    /** 列举驱动器容量（不递归，很快；顶部条形图用） */
+    async diskUsageDrives(): Promise<DiskUsageDrive[]> {
+      const result = await invokeDomain<{ drives: DiskUsageDrive[] }>('native', 'DiskUsageDrives')
+      return result.drives ?? []
     },
 
     async readClipboardText(): Promise<ClipboardTextResult> {

@@ -72,6 +72,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '编码识别与修复', icon: 'Refresh' },
   },
   {
+    // 批量分段 + 逐段候选打分（utilities/encodingDetect.ts）
+    path: '/encoding/detect',
+    name: 'encoding-detect',
+    component: () => import('@/views/EncodingDetectView.vue'),
+    meta: { title: '文本编码批量探测', icon: 'Search' },
+  },
+  {
     path: '/encoding/certificate',
     name: 'encoding-certificate',
     component: () => import('@/views/CertificateView.vue'),
@@ -95,6 +102,13 @@ const routes: RouteRecordRaw[] = [
     name: 'string-regex',
     component: () => import('@/views/RegexMatchView.vue'),
     meta: { title: '正则表达式', icon: 'Search' },
+  },
+  {
+    // 把一条正则搬到 8 种目标语言：转义层级 / 命名分组 / 选项传法各自处理
+    path: '/string/regex-codegen',
+    name: 'string-regex-codegen',
+    component: () => import('@/views/RegexCodegenView.vue'),
+    meta: { title: '正则代码生成', icon: 'Cpu' },
   },
   {
     path: '/string/text-replace',
@@ -157,6 +171,20 @@ const routes: RouteRecordRaw[] = [
     name: 'converters-json-yaml',
     component: () => import('@/views/JsonYamlView.vue'),
     meta: { title: 'JSON / YAML 互转', icon: 'SwitchFilled' },
+  },
+  {
+    // 以样例数据反推 JSON Schema（draft-07 子集），并对数据做校验
+    path: '/converters/json-schema',
+    name: 'converters-json-schema',
+    component: () => import('@/views/JsonSchemaView.vue'),
+    meta: { title: 'JSON Schema 生成与校验', icon: 'Files' },
+  },
+  {
+    // 保注释式规整（原地压缩缩进）+ 错误定位到行列
+    path: '/converters/yaml-format',
+    name: 'converters-yaml-format',
+    component: () => import('@/views/YamlFormatView.vue'),
+    meta: { title: 'YAML 格式化', icon: 'Document' },
   },
   {
     // XML ↔ JSON（fast-xml-parser）：属性前缀 / 文本键 / 类型保持 / 标签名净化
@@ -276,6 +304,13 @@ const routes: RouteRecordRaw[] = [
     name: 'utility-font-zoom',
     component: () => import('@/views/FontZoomView.vue'),
     meta: { title: '字体预览与放大镜', icon: 'View' },
+  },
+  {
+    // 解析 + 重建：query 参数表可增删/启停，纯函数在 utils/urlParser.ts
+    path: '/utility/url-parser',
+    name: 'utility-url-parser',
+    component: () => import('@/views/UrlParserView.vue'),
+    meta: { title: 'URL 解析与构建', icon: 'Link' },
   },
   {
     path: '/debugging/ping',
@@ -426,6 +461,20 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '文件搜索', icon: 'Search' },
   },
   {
+    // 两棵目录树逐文件比对（遍历与 SHA-256 在宿主 native.DirCompare）
+    path: '/management/directory-diff',
+    name: 'management-directory-diff',
+    component: () => import('@/views/DirectoryDiffView.vue'),
+    meta: { title: '目录对比', icon: 'Files' },
+  },
+  {
+    // 磁盘占用 treemap + 逐层下钻（递归统计算在宿主 native.DiskUsageScan）
+    path: '/management/disk-usage',
+    name: 'management-disk-usage',
+    component: () => import('@/views/DiskUsageView.vue'),
+    meta: { title: '磁盘空间分析', icon: 'PieChart' },
+  },
+  {
     path: '/management/bookmark',
     name: 'management-bookmark',
     component: () => import('@/views/BookmarkView.vue'),
@@ -469,6 +518,13 @@ const routes: RouteRecordRaw[] = [
     name: 'dataformat-markdown',
     component: () => import('@/views/MarkdownEditorView.vue'),
     meta: { title: 'Markdown 编辑器', icon: 'Document' },
+  },
+  {
+    // CSV/TSV/自定义分隔 → Markdown 表格，按显示宽度（CJK 算 2 列）对齐
+    path: '/dataformat/md-table',
+    name: 'dataformat-md-table',
+    component: () => import('@/views/MdTableView.vue'),
+    meta: { title: 'Markdown 表格生成', icon: 'Grid' },
   },
   {
     // 屏幕捕获 / 选区覆盖层 / GIF LZW 编码全在宿主（Services/Gif），前端只做配置与成品预览

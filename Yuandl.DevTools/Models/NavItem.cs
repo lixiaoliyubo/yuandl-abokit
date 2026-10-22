@@ -42,6 +42,8 @@ public static class NavItems
             // 码位已用 fontTools 核实存在于 segmdl2.ttf 的 cmap（非豆腐块）。
             new NavItem("字符编码对照", "/encoding/char-code", "\uE943"),
             new NavItem("编码识别与修复", "/encoding/fix", "\uE895"),
+            // E8F1 = 并排两块（对照）：批量分段探测的"逐段对照"语义；码位已经 cmap + PIL 实绘核实存在。
+            new NavItem("文本编码批量探测", "/encoding/detect", "\uE8F1"),
             new NavItem("证书解析", "/encoding/certificate", "\uE72E"),
             // \uED14 = Segoe MDL2 Assets 的 QRCode 字形（已用 tools/check-glyphs.py 核过 cmap）
             new NavItem("二维码/条形码", "/encoding/qrcode", "\uED14"),
@@ -50,6 +52,8 @@ public static class NavItems
         [
             new NavItem("字符串工具", "/string/utilities", "\uE8A1"),
             new NavItem("正则表达式", "/string/regex", "\uE7A7"),
+            // E964 = 芯片（Processor）：正则"编译成目标语言代码"语义；码位已经 cmap + 实绘核实存在。
+            new NavItem("正则代码生成", "/string/regex-codegen", "\uE964"),
             new NavItem("本文批量替换", "/string/text-replace", "\uE8AB"),
             new NavItem("字符串转义", "/string/escape", "\uE8CB"),
             // E8FD = List（三行清单）：取"逐行对比"语义；码位经 fontTools 核实存在。
@@ -69,12 +73,18 @@ public static class NavItems
             new NavItem("JS 格式化", "/dataformat/js", "\uE943"),
             // E70B = Edit（铅笔）：Markdown 编辑语义；码位经 cmap 核实存在（非豆腐块）
             new NavItem("Markdown 编辑器", "/dataformat/markdown", "\uE70B"),
+            // E8FD = List（多行清单）：Markdown 表格行语义；码位已核实存在（文本对比同码位复用）。
+            new NavItem("Markdown 表格生成", "/dataformat/md-table", "\uE8FD"),
         ]),
         new NavGroup("转换", "\uE8AB",
         [
             new NavItem("数字进制转换", "/converters/number-base", "\uE8EF"),
             new NavItem("JSON 转实体类", "/converters/json-to-code", "\uE943"),
             new NavItem("JSON / YAML 互转", "/converters/json-yaml", "\uE8AB"),
+            // E8A5 = Page（单页文档）：Schema 是"数据的说明书"；码位已核实存在（与 JSON 格式化复用）。
+            new NavItem("JSON Schema 生成与校验", "/converters/json-schema", "\uE8A5"),
+            // E7C3 = 空白文档：YAML 格式化"重排版"语义；码位已经 cmap + 实绘核实存在。
+            new NavItem("YAML 格式化", "/converters/yaml-format", "\uE7C3"),
             // E80A = Table（网格表）：取"表格数据"语义；码位经 fontTools 核实存在。
             new NavItem("XML / JSON 互转", "/converters/xml-json", "\uE80A"),
             new NavItem("CSV / JSON 互转", "/converters/csv-json", "\uE9F9"),
@@ -95,6 +105,8 @@ public static class NavItems
             // E8CB = TwoBars ascending（阶梯条）：文本排序/统计语义；
             // 码位已经 cmap 核实存在并实绘确认（非豆腐块）。
             new NavItem("文本排序去重", "/utility/text-sort", "\uE8CB"),
+            // E71D = 带勾多行清单：URL 拆成"协议/主机/参数表"逐项核对语义；码位已经 cmap + 实绘核实存在。
+            new NavItem("URL 解析与构建", "/utility/url-parser", "\uE71D"),
             new NavItem("MIME 类型查询", "/utility/mime", "\uE8A5"),
             // E9F9 = Document with chart（速查卡片）：取"查表"语义；码位经 fontTools 核实存在。
             new NavItem("开发者速查", "/utility/cheat-sheet", "\uE9F9"),
@@ -160,6 +172,10 @@ public static class NavItems
             new NavItem("远程桌面", "/management/remote-desktop", "\uE7F8"),
             new NavItem("软件管理", "/management/soft-manage", "\uE74C"),
             new NavItem("文件搜索", "/management/file-search", "\uE721"),
+            // E8AB = 双向箭头：两棵目录树互比语义（转换分组的 JSON/YAML 互转同码位复用）；码位已核实存在。
+            new NavItem("目录对比", "/management/directory-diff", "\uE8AB"),
+            // EB05 = 饼图：磁盘占用占比语义；码位已经 cmap + 实绘核实存在。
+            new NavItem("磁盘空间分析", "/management/disk-usage", "\uEB05"),
             new NavItem("书签管理", "/management/bookmark", "\uE71B"),
             new NavItem("垃圾清理", "/management/junk-cleaner", "\uE74D"),
             new NavItem("系统优化", "/management/wins-optimizer", "\uE945"),

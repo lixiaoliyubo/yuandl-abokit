@@ -42,7 +42,7 @@ Yuandl.DevTools（源动力开发者工具箱）是一款开源、**可商用**�
 │            │  WebView2                              │
 │  ┌─────────▼──────────────────────────────┐         │
 │  │  Vue 3 + TypeScript + Element Plus     │         │
-│  │  75 个工具页面（Vite 构建）             │         │
+│  │  84 个工具页面（Vite 构建）             │         │
 │  └────────────────────────────────────────┘         │
 └────────────────────────────────────────────────────┘
 ```
@@ -114,7 +114,7 @@ Yuandl.ToolsApp.Vue/
 │   ├── Bridge/           # 桥接域：shell / file / native / data / settings
 │   ├── Services/         # 数据库、配置、键鼠会话、取色等服务
 │   └── appsettings.json  # 配置（设置页的唯一视图，git-ignored）
-├── Yuandl.Web/           # Vue 3 前端（75 个工具页面）
+├── Yuandl.Web/           # Vue 3 前端（84 个工具页面）
 │   └── src/
 │       ├── views/        # *View.vue 页面组件
 │       ├── directives/   # 全局指令（v-drop-load 文件拖入载入等）
