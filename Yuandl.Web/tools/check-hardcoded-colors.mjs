@@ -64,6 +64,10 @@ const ALLOW = new Map([
     '网速测试仪表盘的阶段配色（延迟蓝/下载绿/上传橙）与 SVG 渐变：画在 SVG 圆环里的「物件」配色，语义上分阶段固定（蓝=延迟、绿=下载、橙=上传），不随主题语义层切换； CSS 变量在 SVG 属性里不可靠',
   ],
   [
+    'views/CodeShotView.vue',
+    '代码截图卡：导出 PNG 的固定深色「物件」配色（macOS 三色圆点 + One Dark 语法 token），与 code-block-card.scss 同源，刻意不随应用主题切换',
+  ],
+  [
     'styles/code-editor.scss',
     '代码编辑器语法高亮 token 色板（亮=GitHub 系 / 暗=One Dark 系）：语法语义色（关键字/字符串/注释…）与主题语义层没有对应关系，单独成表；外壳仍全用主题变量',
   ],

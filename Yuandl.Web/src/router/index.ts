@@ -125,6 +125,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '正则可视化', icon: 'Share' },
   },
   {
+    // 文本 → 18 种 Unicode 花样字变体（utils/fancyText.ts），单击整行复制
+    path: '/string/fancy-text',
+    name: 'string-fancy-text',
+    component: () => import('@/views/FancyTextView.vue'),
+    meta: { title: '花样字转换', icon: 'EditPen' },
+  },
+  {
     path: '/string/text-replace',
     name: 'string-text-replace',
     component: () => import('@/views/TextReplaceView.vue'),
@@ -620,6 +627,20 @@ const routes: RouteRecordRaw[] = [
     name: 'mediaing-recorder',
     component: () => import('@/views/RecorderView.vue'),
     meta: { title: '录屏', icon: 'VideoCamera' },
+  },
+  {
+    // JSON 按键路径深比较（对象按键、数组按索引），四色差异树
+    path: '/dataformat/json-diff',
+    name: 'dataformat-json-diff',
+    component: () => import('@/views/JsonDiffView.vue'),
+    meta: { title: 'JSON 差异对比', icon: 'DocumentCopy' },
+  },
+  {
+    // 代码截图（CodeShot）：CodeMirror 预览 + html2canvas 导出 PNG（固定深色窗口卡）
+    path: '/mediaing/code-shot',
+    name: 'mediaing-code-shot',
+    component: () => import('@/views/CodeShotView.vue'),
+    meta: { title: '代码截图', icon: 'Camera' },
   },
   {
     path: '/:pathMatch(.*)*',

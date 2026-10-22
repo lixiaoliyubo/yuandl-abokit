@@ -58,6 +58,8 @@ public static class NavItems
             new NavItem("正则代码生成", "/string/regex-codegen", "\uE964"),
             // E8AB = 双向箭头拆成多分支的"分叉"形态，取"铁路图分叉"语义；码位已核实存在。
             new NavItem("正则可视化", "/string/regex-viz", "\uE8AB"),
+            // E70B = Edit（铅笔）：花样字"美化文字"语义；码位经 cmap 核实存在（Markdown 编辑同码位复用）。
+            new NavItem("花样字转换", "/string/fancy-text", "\uE70B"),
             new NavItem("本文批量替换", "/string/text-replace", "\uE8AB"),
             new NavItem("字符串转义", "/string/escape", "\uE8CB"),
             // E8FD = List（三行清单）：取"逐行对比"语义；码位经 fontTools 核实存在。
@@ -125,6 +127,8 @@ public static class NavItems
             new NavItem("MIME 类型查询", "/utility/mime", "\uE8A5"),
             // E9F9 = Document with chart（速查卡片）：取"查表"语义；码位经 fontTools 核实存在。
             new NavItem("开发者速查", "/utility/cheat-sheet", "\uE9F9"),
+            // E8FD = List（多行清单）：取"差异清单"语义；码位已核实存在（文本对比同码位复用）。
+            new NavItem("JSON 差异对比", "/dataformat/json-diff", "\uE8FD"),
             // E82D = ReadingList（清单本）：取"模板清单"语义；码位经 fontTools 核实存在。
             new NavItem("脚手架文件生成", "/utility/scaffold", "\uE82D"),
             new NavItem("时间戳工具", "/utility/timestamp", "\uE823"),
@@ -213,6 +217,8 @@ public static class NavItems
             new NavItem("音乐播放器", "/mediaing/music", "\uE8D6"),
             // E722 = Camera（照相机）：码位已经 cmap 核实存在并实绘确认（非豆腐块）。
             new NavItem("截图工具", "/mediaing/screencut", "\uE722"),
+            // E722 同码位复用：代码截图同为"截取画面成图"语义。
+            new NavItem("代码截图", "/mediaing/code-shot", "\uE722"),
             // E714 = Video（摄像机）：取"摄像机"这一最近语义，与 GIF 录制的 E786（"活动画面框"）区分：
             // 本项是**视频录制**。码位已经 cmap 核实存在并实绘确认（非豆腐块）。
             new NavItem("录屏", "/mediaing/recorder", "\uE714"),
