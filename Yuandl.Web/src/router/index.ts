@@ -467,6 +467,27 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'MQTT 测试', icon: 'Link' },
   },
   {
+    // DNS over HTTPS JSON API（Cloudflare/Google），CORS 开放，纯前端
+    path: '/debugging/dns-query',
+    name: 'debugging-dns-query',
+    component: () => import('@/views/DnsQueryView.vue'),
+    meta: { title: 'DNS 查询', icon: 'Connection' },
+  },
+  {
+    // IPv4/CIDR 子网计算，纯前端（utils/ipCalc.ts）
+    path: '/debugging/ip-calc',
+    name: 'debugging-ip-calc',
+    component: () => import('@/views/IpCalcView.vue'),
+    meta: { title: 'IP 子网计算器', icon: 'Connection' },
+  },
+  {
+    // WebSocket 调试客户端：浏览器原生 WebSocket，无需宿主
+    path: '/debugging/ws-debug',
+    name: 'debugging-ws-debug',
+    component: () => import('@/views/WsDebugView.vue'),
+    meta: { title: 'WebSocket 调试', icon: 'Link' },
+  },
+  {
     path: '/debugging/serial',
     name: 'debugging-serial',
     component: () => import('@/views/SerialPortDebugView.vue'),

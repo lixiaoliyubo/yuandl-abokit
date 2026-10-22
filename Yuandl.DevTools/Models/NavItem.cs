@@ -160,6 +160,12 @@ public static class NavItems
             new NavItem("取色工具", "/debugging/color-picker", "\uEF3C"),
             new NavItem("Socket 调试", "/debugging/socket", "\uE839"),
             new NavItem("MQTT 测试", "/debugging/mqtt", "\uE71B"),
+            // E945 = Globe（地球仪）：DNS 域名解析语义；码位经 fontTools 读 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("DNS 查询", "/debugging/dns-query", "\uE945"),
+            // E81E = Layers（三层叠片）：拆分子网语义；码位经 cmap + PIL 实绘核实存在。
+            new NavItem("IP 子网计算器", "/debugging/ip-calc", "\uE81E"),
+            // E839 = Ethernet：与 Socket 调试同"链路收发"语义复用（换新码位有豆腐块风险）。
+            new NavItem("WebSocket 调试", "/debugging/ws-debug", "\uE839"),
             // 字形沿用 E839（Ethernet）：两者同为"端口/链路"语义，
             // 且该码位已验证可在 Segoe MDL2 Assets 下正常渲染（换新码位有豆腐块风险）。
             new NavItem("串口调试", "/debugging/serial", "\uE839"),
