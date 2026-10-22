@@ -430,3 +430,346 @@ export async function createJwt(
 
   return { ok: true, token: `${signingInput}.${bytesToBase64Url(new Uint8Array(signature))}`, error: '' }
 }
+
+/* -------------------------------------------------------------------------- */
+/* 非对称验签（RS / PS / ES）                                                   */
+/* -------------------------------------------------------------------------- */
+/*
+ * 上面的 `verifyJwt` 只处理 HMAC —— 它精确复刻了 IdentityModel 的行为（含密钥长度下限），
+ * 用来对照"服务端到底会不会认这个 token"。
+ *
+ * 但排查线上问题时更常见的是**只有公钥**：JWKS 端点拉下来的一串 `n`/`e`，
+ * 或者运维给的 `public.pem`。这一段补上非对称验签，走 WebCrypto 原生实现：
+ *   - RS256/384/512 → RSASSA-PKCS1-v1_5 + SHA-xxx
+ *   - PS256/384/512 → RSA-PSS + SHA-xxx（saltLength 取摘要长度，与 JWA 一致）
+ *   - ES256/384/512 → ECDSA P-256/P-384/P-521（注意 JWS 的签名是 r||s 拼接，
+ *     WebCrypto 要的也是这个格式，无需 DER 转换 —— 这点常被搞错）
+ *
+ * 有效期校验独立成 `checkClaims`：验签与"是否过期"是两件事，
+ * 排查时经常需要"签名对但已过期"这种结论。
+ */
+
+/** 非对称算法清单 */
+export const ASYMMETRIC_ALGORITHMS = ['RS256', 'RS384', 'RS512', 'PS256', 'PS384', 'PS512', 'ES256', 'ES384', 'ES512'] as const
+export type AsymmetricAlgorithm = (typeof ASYMMETRIC_ALGORITHMS)[number]
+
+const ASYM_CONFIG: Record<
+  AsymmetricAlgorithm,
+  { importParams: RsaHashedImportParams | EcKeyImportParams; verifyParams: EcdsaParams | RsaPssParams | Algorithm }
+> = {
+  RS256: { importParams: { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, verifyParams: { name: 'RSASSA-PKCS1-v1_5' } },
+  RS384: { importParams: { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-384' }, verifyParams: { name: 'RSASSA-PKCS1-v1_5' } },
+  RS512: { importParams: { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-512' }, verifyParams: { name: 'RSASSA-PKCS1-v1_5' } },
+  PS256: {
+    importParams: { name: 'RSA-PSS', hash: 'SHA-256' },
+    verifyParams: { name: 'RSA-PSS', saltLength: 32 },
+  },
+  PS384: {
+    importParams: { name: 'RSA-PSS', hash: 'SHA-384' },
+    verifyParams: { name: 'RSA-PSS', saltLength: 48 },
+  },
+  PS512: {
+    importParams: { name: 'RSA-PSS', hash: 'SHA-512' },
+    verifyParams: { name: 'RSA-PSS', saltLength: 64 },
+  },
+  ES256: { importParams: { name: 'ECDSA', namedCurve: 'P-256' }, verifyParams: { name: 'ECDSA', hash: 'SHA-256' } },
+  ES384: { importParams: { name: 'ECDSA', namedCurve: 'P-384' }, verifyParams: { name: 'ECDSA', hash: 'SHA-384' } },
+  ES512: { importParams: { name: 'ECDSA', namedCurve: 'P-521' }, verifyParams: { name: 'ECDSA', hash: 'SHA-512' } },
+}
+
+function isAsymmetric(alg: string): alg is AsymmetricAlgorithm {
+  return (ASYMMETRIC_ALGORITHMS as readonly string[]).includes(alg)
+}
+
+/** 基本 Base64（公钥 PEM 用；URL-safe 与非 padded 都能吃） */
+function base64ToBytes(value: string): Uint8Array {
+  const normalized = value.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '')
+  const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4)
+  const binary = atob(padded)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i)
+  }
+  return bytes
+}
+
+/**
+ * 从 PEM 文本里抽出 DER。
+ * 只认 `-----BEGIN PUBLIC KEY-----` / `-----BEGIN CERTIFICATE-----` 等常见头，
+ * 其它的直接报错 —— 静默吞掉会让"验签失败"的原因变得难查。
+ */
+export function pemToDer(pem: string): { der: Uint8Array; label: string } {
+  const match = /-----BEGIN ([A-Z ]+)-----([\s\S]*?)-----END \1-----/.exec(pem)
+  if (!match) {
+    throw new Error('不是合法的 PEM（缺少 -----BEGIN ... ----- 头尾）')
+  }
+  return { der: base64ToBytes(match[2]), label: match[1] }
+}
+
+/** 把 JWK 的 RSA 字段（n / e）拼成 SubjectPublicKeyInfo DER —— WebCrypto 不直接吃 JWK 的 RSA 公钥时用它 */
+function rsaJwkToDer(n: string, e: string): Uint8Array {
+  const modulus = base64ToBytes(n)
+  const exponent = base64ToBytes(e)
+
+  const encodeLength = (length: number): number[] => {
+    if (length < 0x80) {
+      return [length]
+    }
+    const bytes: number[] = []
+    let rest = length
+    while (rest > 0) {
+      bytes.unshift(rest & 0xff)
+      rest >>= 8
+    }
+    return [0x80 | bytes.length, ...bytes]
+  }
+  const tlv = (tag: number, content: number[]): number[] => [tag, ...encodeLength(content.length), ...content]
+  const trimLeadingZeros = (bytes: Uint8Array): number[] => {
+    let start = 0
+    while (start < bytes.length - 1 && bytes[start] === 0) {
+      start++
+    }
+    const body = Array.from(bytes.slice(start))
+    // INTEGER 最高位为 1 时要补一个 0x00，否则被当成负数
+    return body[0] & 0x80 ? [0, ...body] : body
+  }
+
+  const rsaPublicKey = tlv(0x30, tlv(0x02, trimLeadingZeros(modulus)).concat(tlv(0x02, trimLeadingZeros(exponent))))
+  // AlgorithmIdentifier: rsaEncryption (1.2.840.113549.1.1.1) + NULL
+  const algorithmId = tlv(0x30, [0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00])
+  const bitString = tlv(0x03, [0x00, ...rsaPublicKey])
+  return new Uint8Array(tlv(0x30, algorithmId.concat(bitString)))
+}
+
+/** 非对称验签结果 */
+export interface AsymmetricVerifyResult {
+  valid: boolean
+  reason: string
+  /** 实际使用的算法 */
+  algorithm: string
+  /** 密钥来源描述（如 `PEM Public Key` / `JWK RS256`） */
+  keySource: string
+}
+
+/**
+ * 非对称验签。
+ *
+ * @param token        JWT
+ * @param keyText      PEM（PUBLIC KEY / CERTIFICATE）或 JWK JSON
+ * @param overrideAlg  头部 `alg` 与实际不符时手动指定
+ */
+export async function verifyJwtAsymmetric(
+  token: string,
+  keyText: string,
+  overrideAlg?: string,
+): Promise<AsymmetricVerifyResult> {
+  const parsed = parseJwt(token)
+  if (!parsed.ok) {
+    return { valid: false, reason: parsed.error, algorithm: '', keySource: '' }
+  }
+  const alg = (overrideAlg || parsed.alg || '').trim()
+  if (!isAsymmetric(alg)) {
+    return { valid: false, reason: `算法 ${alg || '(空)'} 不是非对称算法（支持 ${ASYMMETRIC_ALGORITHMS.join(' / ')}）`, algorithm: alg, keySource: '' }
+  }
+  if (!parsed.rawSignature) {
+    return { valid: false, reason: '令牌没有签名段', algorithm: alg, keySource: '' }
+  }
+
+  const config = ASYM_CONFIG[alg]
+  let cryptoKey: CryptoKey
+  let keySource = ''
+  try {
+    const trimmed = keyText.trim()
+    if (trimmed.startsWith('{')) {
+      const jwk = JSON.parse(trimmed) as Record<string, unknown>
+      // 支持 JWKS（{ keys: [...] }）与单个 JWK
+      const key = Array.isArray(jwk.keys) ? (jwk.keys[0] as Record<string, unknown>) : jwk
+      const kty = String(key.kty ?? '').toUpperCase()
+      if (kty === 'RSA' && typeof key.n === 'string' && typeof key.e === 'string') {
+        const der = rsaJwkToDer(key.n, key.e)
+        cryptoKey = await crypto.subtle.importKey('spki', der as BufferSource, config.importParams, false, ['verify'])
+        keySource = `JWK（RSA，kid=${String(key.kid ?? '—')}）`
+      } else if (kty === 'EC' && typeof key.x === 'string' && typeof key.y === 'string' && typeof key.crv === 'string') {
+        cryptoKey = await crypto.subtle.importKey(
+          'jwk',
+          { kty: 'EC', crv: key.crv, x: key.x, y: key.y, ext: true } as JsonWebKey,
+          config.importParams,
+          false,
+          ['verify'],
+        )
+        keySource = `JWK（EC ${key.crv}）`
+      } else {
+        return { valid: false, reason: `不支持的 JWK 类型 ${kty || '?'}（需要 RSA 的 n/e 或 EC 的 x/y/crv）`, algorithm: alg, keySource: '' }
+      }
+    } else {
+      const { der, label } = pemToDer(trimmed)
+      cryptoKey = await crypto.subtle.importKey('spki', der as BufferSource, config.importParams, false, ['verify'])
+      keySource = `PEM ${label}`
+    }
+  } catch (cause: unknown) {
+    return {
+      valid: false,
+      reason: `公钥导入失败：${cause instanceof Error ? cause.message : String(cause)}`,
+      algorithm: alg,
+      keySource,
+    }
+  }
+
+  const signingInput = `${parsed.rawHeader}.${parsed.rawPayload}`
+  const signature = base64UrlToBytes(parsed.rawSignature)
+  try {
+    const valid = await crypto.subtle.verify(
+      config.verifyParams,
+      cryptoKey,
+      signature as BufferSource,
+      textEncoder.encode(signingInput),
+    )
+    return { valid, reason: valid ? '' : '签名不匹配（公钥与私钥不是一对，或内容被改过）', algorithm: alg, keySource }
+  } catch (cause: unknown) {
+    return {
+      valid: false,
+      reason: `验签异常：${cause instanceof Error ? cause.message : String(cause)}`,
+      algorithm: alg,
+      keySource,
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* 声明（claims）检查                                                           */
+/* -------------------------------------------------------------------------- */
+
+/** 单条声明检查结果 */
+export interface ClaimCheck {
+  /** 声明名（exp / nbf / iat / iss / aud / sub） */
+  name: string
+  /** 展示值 */
+  value: string
+  /** 状态：ok / warn / fail / absent */
+  status: 'ok' | 'warn' | 'fail' | 'absent'
+  /** 说明 */
+  message: string
+}
+
+/**
+ * 检查标准声明。**不验签**，只看时间与受众 —— 与验签解耦，
+ * 这样"签名对但已过期""签名对但 iss 不对"都能被单独指出。
+ */
+export function checkClaims(
+  payload: Record<string, unknown>,
+  options: { expectedIssuer?: string; expectedAudience?: string; clockSkewSeconds?: number; now?: number } = {},
+): ClaimCheck[] {
+  const now = options.now ?? Math.floor(Date.now() / 1000)
+  const skew = options.clockSkewSeconds ?? 0
+  const results: ClaimCheck[] = []
+
+  const fmtTime = (seconds: number): string => {
+    const date = new Date(seconds * 1000)
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+  }
+  const humanDelta = (seconds: number): string => {
+    const abs = Math.abs(seconds)
+    if (abs < 60) {
+      return `${abs} 秒`
+    }
+    if (abs < 3600) {
+      return `${Math.round(abs / 60)} 分钟`
+    }
+    if (abs < 86400) {
+      return `${(abs / 3600).toFixed(1)} 小时`
+    }
+    return `${(abs / 86400).toFixed(1)} 天`
+  }
+
+  // exp
+  if (typeof payload.exp === 'number') {
+    const exp = payload.exp
+    if (now > exp + skew) {
+      results.push({
+        name: 'exp',
+        value: `${fmtTime(exp)}（${exp}）`,
+        status: 'fail',
+        message: `已过期 ${humanDelta(now - exp)}`,
+      })
+    } else {
+      results.push({
+        name: 'exp',
+        value: `${fmtTime(exp)}（${exp}）`,
+        status: 'ok',
+        message: `还有 ${humanDelta(exp - now)} 才过期`,
+      })
+    }
+  } else {
+    results.push({ name: 'exp', value: '—', status: 'absent', message: '没有过期时间（永不过期，生产环境不建议）' })
+  }
+
+  // nbf
+  if (typeof payload.nbf === 'number') {
+    const nbf = payload.nbf
+    if (now + skew < nbf) {
+      results.push({ name: 'nbf', value: `${fmtTime(nbf)}（${nbf}）`, status: 'fail', message: `尚未生效，还要等 ${humanDelta(nbf - now)}` })
+    } else {
+      results.push({ name: 'nbf', value: `${fmtTime(nbf)}（${nbf}）`, status: 'ok', message: '已生效' })
+    }
+  }
+
+  // iat
+  if (typeof payload.iat === 'number') {
+    const iat = payload.iat
+    if (iat > now + skew) {
+      results.push({ name: 'iat', value: `${fmtTime(iat)}（${iat}）`, status: 'warn', message: `签发时间在未来 ${humanDelta(iat - now)}` })
+    } else {
+      results.push({ name: 'iat', value: `${fmtTime(iat)}（${iat}）`, status: 'ok', message: `签发于 ${humanDelta(now - iat)} 前` })
+    }
+  }
+
+  // iss / aud
+  const iss = typeof payload.iss === 'string' ? payload.iss : ''
+  if (options.expectedIssuer) {
+    results.push({
+      name: 'iss',
+      value: iss || '—',
+      status: iss === options.expectedIssuer ? 'ok' : 'fail',
+      message: iss === options.expectedIssuer ? '与期望一致' : `期望 ${options.expectedIssuer}`,
+    })
+  } else if (iss) {
+    results.push({ name: 'iss', value: iss, status: 'ok', message: '签发者' })
+  }
+
+  const auds = Array.isArray(payload.aud) ? payload.aud.filter((item): item is string => typeof item === 'string') : typeof payload.aud === 'string' ? [payload.aud] : []
+  if (options.expectedAudience) {
+    results.push({
+      name: 'aud',
+      value: auds.join(', ') || '—',
+      status: auds.includes(options.expectedAudience) ? 'ok' : 'fail',
+      message: auds.includes(options.expectedAudience) ? '与期望一致' : `期望包含 ${options.expectedAudience}`,
+    })
+  } else if (auds.length > 0) {
+    results.push({ name: 'aud', value: auds.join(', '), status: 'ok', message: '受众' })
+  }
+
+  if (typeof payload.sub === 'string') {
+    results.push({ name: 'sub', value: payload.sub, status: 'ok', message: '主体（通常是用户 id）' })
+  }
+
+  return results
+}
+
+/** 生成 RSA 密钥对（调试用：验签失败时现场生成一对，验证工具本身没坏） */
+export async function generateRsaKeyPair(alg: AsymmetricAlgorithm = 'RS256'): Promise<{ publicPem: string; privatePem: string }> {
+  const config = ASYM_CONFIG[alg]
+  const pair = await crypto.subtle.generateKey(
+    { name: config.importParams.name === 'RSA-PSS' ? 'RSA-PSS' : 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: (config.importParams as RsaHashedImportParams).hash },
+    true,
+    ['sign', 'verify'],
+  )
+  const wrap = (pem: string, der: ArrayBuffer): string => {
+    const base64 = btoa(String.fromCharCode(...new Uint8Array(der)))
+    const lines = base64.match(/.{1,64}/g) ?? []
+    return `-----BEGIN ${pem}-----\n${lines.join('\n')}\n-----END ${pem}-----`
+  }
+  const spki = await crypto.subtle.exportKey('spki', pair.publicKey)
+  const pkcs8 = await crypto.subtle.exportKey('pkcs8', pair.privateKey)
+  return { publicPem: wrap('PUBLIC KEY', spki), privatePem: wrap('PRIVATE KEY', pkcs8) }
+}

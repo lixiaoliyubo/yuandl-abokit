@@ -92,6 +92,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '二维码/条形码', icon: 'Grid' },
   },
   {
+    // JWT 非对称验签：WebCrypto（RS/PS/ES + PEM/JWK），声明检查 + 头部风险提示
+    path: '/encoding/jwt-verify',
+    name: 'encoding-jwt-verify',
+    component: () => import('@/views/JwtVerifyView.vue'),
+    meta: { title: 'JWT 验签', icon: 'Lock' },
+  },
+  {
     path: '/string/utilities',
     name: 'string-utilities',
     component: () => import('@/views/StringUtilitiesToolView.vue'),
@@ -149,10 +156,38 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '文本对比', icon: 'Switch' },
   },
   {
+    // 标准 unified diff 生成（LCS + 上下文窗口合并）/ 解析 / 应用（模糊定位）/ 反向
+    path: '/string/patch',
+    name: 'string-patch',
+    component: () => import('@/views/UnifiedDiffView.vue'),
+    meta: { title: '补丁生成与应用', icon: 'DocumentCopy' },
+  },
+  {
     path: '/dataformat/xml',
     name: 'dataformat-xml',
     component: () => import('@/views/XmlFormatView.vue'),
     meta: { title: 'XML 格式化', icon: 'Tickets' },
+  },
+  {
+    // OpenAPI / Swagger v2+v3 解析归一：接口列表 + 参数/请求体/响应/cURL + 导出 MD
+    path: '/dataformat/openapi',
+    name: 'dataformat-openapi',
+    component: () => import('@/views/OpenApiView.vue'),
+    meta: { title: 'OpenAPI 解析', icon: 'Connection' },
+  },
+  {
+    // HTTP 头诊断：CORS / 缓存 / 安全头 / 通用问题，按级别汇总
+    path: '/dataformat/http-headers',
+    name: 'dataformat-http-headers',
+    component: () => import('@/views/HttpHeadersView.vue'),
+    meta: { title: 'HTTP 头诊断', icon: 'Aim' },
+  },
+  {
+    // SQL 方言互转（MySQL/PostgreSQL/SQL Server/Oracle）+ WHERE → MongoDB
+    path: '/dataformat/sql-dialect',
+    name: 'dataformat-sql-dialect',
+    component: () => import('@/views/SqlDialectView.vue'),
+    meta: { title: 'SQL 方言互转', icon: 'Switch' },
   },
   {
     path: '/converters/number-base',
@@ -475,6 +510,21 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '磁盘空间分析', icon: 'PieChart' },
   },
   {
+    // 重复文件扫描：三层过滤（大小→首尾块→SHA-256）在宿主 native.DuplicateScan，
+    // 删除走回收站（native.DuplicateRecycle，SHFileOperation + FOF_ALLOWUNDO）
+    path: '/management/duplicate-files',
+    name: 'management-duplicate-files',
+    component: () => import('@/views/DuplicateFilesView.vue'),
+    meta: { title: '重复文件扫描', icon: 'CopyDocument' },
+  },
+  {
+    // 环境变量可视化：进程/用户/系统三层 + PATH 体检 + 同名命令冲突（宿主 native.EnvCollect）
+    path: '/management/env-vars',
+    name: 'management-env-vars',
+    component: () => import('@/views/EnvVarsView.vue'),
+    meta: { title: '环境变量', icon: 'Operation' },
+  },
+  {
     path: '/management/bookmark',
     name: 'management-bookmark',
     component: () => import('@/views/BookmarkView.vue'),
@@ -532,6 +582,13 @@ const routes: RouteRecordRaw[] = [
     name: 'mediaing-gif',
     component: () => import('@/views/GifRecorderView.vue'),
     meta: { title: 'GIF 录制', icon: 'VideoPlay' },
+  },
+  {
+    // 图片压缩/格式转换/水印（Canvas 全本机，不上传），多张打包为 zip
+    path: '/mediaing/image-compress',
+    name: 'mediaing-image-compress',
+    component: () => import('@/views/ImageCompressView.vue'),
+    meta: { title: '图片压缩', icon: 'PictureFilled' },
   },
   {
     // 播放引擎（NAudio）/队列/小窗口/桌面歌词全在宿主（Services/Music），页面只是视图之一

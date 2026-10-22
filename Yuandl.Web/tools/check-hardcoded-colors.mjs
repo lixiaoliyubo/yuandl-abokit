@@ -48,6 +48,10 @@ const ALLOW = new Map([
   ['utils/barcode.ts', 'ARGB 数据契约字段（foreground/background），非 CSS'],
   // — 运行时算色 —
   [
+    'utils/imageCompress.ts',
+    '画布像素色（水印描边/默认白底）：写入导出图片的像素值，与页面 UI 主题无关。白底是 JPEG 无透明通道时的**图片内容**，不是界面配色',
+  ],
+  [
     'views/MarkdownEditorView.vue',
     '导出图片的画布底色/前景色（#1e1e1e/#ffffff/#c9d1d9/#24292e）：写入导出 PNG 的像素值，按明暗主题运行时选择，不参与页面 UI 主题',
   ],

@@ -47,6 +47,8 @@ public static class NavItems
             new NavItem("证书解析", "/encoding/certificate", "\uE72E"),
             // \uED14 = Segoe MDL2 Assets 的 QRCode 字形（已用 tools/check-glyphs.py 核过 cmap）
             new NavItem("二维码/条形码", "/encoding/qrcode", "\uED14"),
+            // EA18 = Shield（盾牌）：验签是"证明没被篡改"语义；码位已经 cmap + PIL 实绘核实存在。
+            new NavItem("JWT 验签", "/encoding/jwt-verify", "\uEA18"),
         ]),
         new NavGroup("字符串", "\uE8A1",
         [
@@ -58,6 +60,8 @@ public static class NavItems
             new NavItem("字符串转义", "/string/escape", "\uE8CB"),
             // E8FD = List（三行清单）：取"逐行对比"语义；码位经 fontTools 核实存在。
             new NavItem("文本对比", "/string/text-diff", "\uE8FD"),
+            // E15E = Wrench（扳手）：补丁"打补丁/修补"语义；码位已经 cmap + PIL 实绘核实存在。
+            new NavItem("补丁生成与应用", "/string/patch", "\uE15E"),
             // \uE720 = Segoe MDL2 Assets 的 Microphone 字形（已用 tools/check-glyphs.py 核过 cmap）
             new NavItem("文本转语音", "/string/texttospeech", "\uE720"),
         ]),
@@ -67,7 +71,15 @@ public static class NavItems
             // E8FD = List（带缩进的查询结果列表）：取"JSONPath 命中列表"语义。
             new NavItem("JSONPath 查询", "/dataformat/json-path", "\uE8FD"),
             new NavItem("XML 格式化", "/dataformat/xml", "\uE8A5"),
+            // E9D9 = Diagnostic（带脉搏线的文档）：接口文档"给接口做体检"语义；
+            // 码位已经 cmap + PIL 实绘核实存在（与"调试"分组图标同码位复用）。
+            new NavItem("OpenAPI 解析", "/dataformat/openapi", "\uE9D9"),
+            // F156 = LayerDiagonal（层叠片）：HTTP 头逐层（CORS/缓存/安全）体检语义；
+            // 码位已经 cmap + PIL 实绘核实存在。
+            new NavItem("HTTP 头诊断", "/dataformat/http-headers", "\uF156"),
             new NavItem("SQL 格式化", "/dataformat/sql", "\uE7C3"),
+            // E8AB = 双向箭头：方言互转语义（目录对比 / JSON-YAML 互转同码位复用）；码位已核实存在。
+            new NavItem("SQL 方言互转", "/dataformat/sql-dialect", "\uE8AB"),
             new NavItem("CSS 格式化", "/dataformat/css", "\uE790"),
             // E943 = Code（尖括号）：取"源码"语义，与 HTML 编码共用码位（已核实存在）
             new NavItem("JS 格式化", "/dataformat/js", "\uE943"),
@@ -176,6 +188,12 @@ public static class NavItems
             new NavItem("目录对比", "/management/directory-diff", "\uE8AB"),
             // EB05 = 饼图：磁盘占用占比语义；码位已经 cmap + 实绘核实存在。
             new NavItem("磁盘空间分析", "/management/disk-usage", "\uEB05"),
+            // F0E2 = GridTiles（田字格）：同内容"多份副本"语义；
+            // 码位已经 cmap + PIL 实绘核实存在。
+            new NavItem("重复文件扫描", "/management/duplicate-files", "\uF0E2"),
+            // E81E = Layers（三层叠片）：进程/用户/系统三层环境变量语义；
+            // 码位已经 cmap + PIL 实绘核实存在（与字体放大镜同码位复用）。
+            new NavItem("环境变量", "/management/env-vars", "\uE81E"),
             new NavItem("书签管理", "/management/bookmark", "\uE71B"),
             new NavItem("垃圾清理", "/management/junk-cleaner", "\uE74D"),
             new NavItem("系统优化", "/management/wins-optimizer", "\uE945"),
@@ -185,6 +203,9 @@ public static class NavItems
             // E786 = Video（带播放键的画面框）：取"录制的活动画面"这一最近语义；
             // 两个码位均已用 tools/check-glyphs.py 核实存在，并经 PIL + segmdl2.ttf 实绘确认（非豆腐块）。
             new NavItem("GIF 录制", "/mediaing/gif", "\uE786"),
+            // E9A6 = PhotoCollection（相框取景角）：压缩/裁剪"框住再收"语义；
+            // 码位已经 cmap + PIL 实绘核实存在。
+            new NavItem("图片压缩", "/mediaing/image-compress", "\uE9A6"),
             // E8D6 = MusicNote（双音符）：码位已经 cmap 核实存在并实绘确认（非豆腐块）。
             new NavItem("音乐播放器", "/mediaing/music", "\uE8D6"),
             // E722 = Camera（照相机）：码位已经 cmap 核实存在并实绘确认（非豆腐块）。

@@ -92,6 +92,9 @@ import type {
   DirDiffOutcome,
   DiskUsageOutcome,
   DiskUsageDrive,
+  DuplicateOutcome,
+  DuplicateRecycleResult,
+  EnvOutcome,
   PortManagerKillResult,
   PortScanOutcome,
   ScreenZoomResult,
@@ -516,6 +519,43 @@ export const hostApi = {
     async diskUsageDrives(): Promise<DiskUsageDrive[]> {
       const result = await invokeDomain<{ drives: DiskUsageDrive[] }>('native', 'DiskUsageDrives')
       return result.drives ?? []
+    },
+
+    /**
+     * 扫描目录里的重复文件（按大小分组 → 首尾 64KB → 全量 SHA-256 三层过滤）。
+     *
+     * 同步等结果：10 万文件在 SSD 上通常 3–10 秒，宿主内部有条目上限 50 万，
+     * 所以给 5 分钟超时兜底，正常不会碰到。
+     */
+    async duplicateScan(params: {
+      path: string
+      minSize?: number
+      includeEmpty?: boolean
+      skipSystemDirs?: boolean
+      maxGroups?: number
+    }): Promise<DuplicateOutcome> {
+      return invokeDomain<DuplicateOutcome>(
+        'native',
+        'DuplicateScan',
+        [
+          params.path,
+          String(params.minSize ?? 1024),
+          params.includeEmpty ? '1' : '0',
+          params.skipSystemDirs === false ? '0' : '1',
+          String(params.maxGroups ?? 500),
+        ],
+        300_000,
+      )
+    },
+
+    /** 把一批文件移入**回收站**（不是硬删除；SHFileOperation + FOF_ALLOWUNDO） */
+    async duplicateRecycle(paths: string[]): Promise<DuplicateRecycleResult> {
+      return invokeDomain<DuplicateRecycleResult>('native', 'DuplicateRecycle', [JSON.stringify(paths)], 120_000)
+    },
+
+    /** 收集进程 / 用户 / 系统三层环境变量，并做 PATH 体检（只读） */
+    async envCollect(): Promise<EnvOutcome> {
+      return invokeDomain<EnvOutcome>('native', 'EnvCollect', [], 120_000)
     },
 
     async readClipboardText(): Promise<ClipboardTextResult> {

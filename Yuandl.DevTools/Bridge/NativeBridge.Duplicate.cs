@@ -1,0 +1,176 @@
+using System.IO;
+using System.Runtime.InteropServices;
+using Yuandl.DevTools.Services.FileSystem;
+
+namespace Yuandl.DevTools.Bridge;
+
+/// <summary>
+/// <c>native</c> 域宿主对象 —— 重复文件扫描（DuplicateFiles 页）。
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>为什么在宿主</b>：需要递归遍历真实目录并读文件内容算哈希。WebView2 的
+/// 文件能力只有"用户手选几个文件"，做不了目录扫描。
+/// </para>
+/// <para>
+/// <b>为什么同步等</b>：扫描 10 万文件量级在 SSD 上通常 3–10 秒，有明确上界
+/// （<see cref="DuplicateFileService"/> 内部条目上限 50 万）。前端用 loading 态兜住，
+/// 不让用户连点。
+/// </para>
+/// </remarks>
+public sealed partial class NativeBridge
+{
+    /// <summary>重复文件扫描服务（无状态）</summary>
+    private static readonly DuplicateFileService DuplicateFileServiceInstance = new();
+
+    /// <summary>
+    /// 扫描一个目录下的重复文件。
+    /// </summary>
+    /// <param name="path">根目录绝对路径</param>
+    /// <param name="minSize">最小文件字节数（默认 1024）</param>
+    /// <param name="includeEmpty">是否把 0 字节文件也算重复（"1" 为是）</param>
+    /// <param name="skipSystemDirs">是否跳过 Windows / node_modules 等目录（"1" 为是）</param>
+    /// <param name="maxGroups">最多返回多少组，钳制在 10–5000</param>
+    public async Task<string> DuplicateScan(string path, string minSize, string includeEmpty, string skipSystemDirs, string maxGroups)
+    {
+        _ = long.TryParse(minSize, out long min);
+        _ = int.TryParse(maxGroups, out int groups);
+        try
+        {
+            DuplicateFileService.DuplicateOutcome outcome = await DuplicateFileServiceInstance
+                .ScanAsync(path ?? "", min, IsTrue(includeEmpty), IsTrue(skipSystemDirs), groups)
+                .ConfigureAwait(false);
+
+            if (!string.IsNullOrEmpty(outcome.Error))
+            {
+                return BridgeResult.FailJson("ScanFailed", outcome.Error);
+            }
+            return BridgeResult.OkJson(outcome);
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJson("ScanFailed", ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// 把指定路径的文件移入<b>回收站</b>（重复文件清理用）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 走回收站而不是 <see cref="File.Delete"/>：去重扫描的结果依赖哈希，但用户在
+    /// 界面上是"看着文件名点删除"。误删一个其实不想删的文件必须能捞回来，
+    /// 这是这类工具唯一能被接受的行为。
+    /// </para>
+    /// <para>
+    /// 用 <c>SHFileOperationW</c> + <c>FOF_ALLOWUNDO</c> 而不是 <c>IFileOperation</c>：
+    /// 后者要 COM 初始化与类型转换，前者一个结构体就够，且对本用途（一批独立文件）
+    /// 行为一致。注意 <c>pFrom</c> 必须是**双 null 结尾**的路径列表，
+    /// 这是这个 API 最经典的坑。
+    /// </para>
+    /// </remarks>
+    /// <param name="pathsJson">JSON 字符串数组，如 <c>["D:\\a.txt","D:\\b.txt"]</c></param>
+    public string DuplicateRecycle(string pathsJson)
+    {
+        try
+        {
+            List<string>? paths = BridgeJson.Deserialize<List<string>>(pathsJson);
+            if (paths is null || paths.Count == 0)
+            {
+                return BridgeResult.FailJson("NothingToDo", "没有要删除的文件");
+            }
+
+            var removed = new List<string>();
+            var failed = new List<object>();
+
+            foreach (string path in paths)
+            {
+                if (string.IsNullOrWhiteSpace(path))
+                {
+                    continue;
+                }
+                if (!File.Exists(path))
+                {
+                    failed.Add(new { path, message = "文件不存在" });
+                    continue;
+                }
+                string? error = TryRecycle(path);
+                if (error is null)
+                {
+                    removed.Add(path);
+                }
+                else
+                {
+                    failed.Add(new { path, message = error });
+                }
+            }
+
+            return BridgeResult.OkJson(new
+            {
+                removed,
+                failed,
+                removedCount = removed.Count,
+                failedCount = failed.Count,
+            });
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJson("DeleteFailed", ex.Message);
+        }
+    }
+
+    /// <summary>把单个文件送进回收站；成功返回 null，失败返回原因。</summary>
+    private static string? TryRecycle(string path)
+    {
+        // pFrom 是以 \0 分隔、以两个 \0 结尾的路径列表
+        string from = path + '\0' + '\0';
+        var op = new ShFileOpStruct
+        {
+            hwnd = IntPtr.Zero,
+            wFunc = FO_DELETE,
+            pFrom = from,
+            pTo = null,
+            fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI,
+        };
+
+        try
+        {
+            int result = SHFileOperation(ref op);
+            if (result != 0)
+            {
+                return $"移入回收站失败（0x{result:X}）";
+            }
+            if (op.fAnyOperationsAborted)
+            {
+                return "操作被中止";
+            }
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return ex.Message;
+        }
+    }
+
+    private const uint FO_DELETE = 0x0003;
+    private const ushort FOF_SILENT = 0x0004;
+    private const ushort FOF_NOCONFIRMATION = 0x0010;
+    private const ushort FOF_ALLOWUNDO = 0x0040;
+    private const ushort FOF_NOERRORUI = 0x0400;
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct ShFileOpStruct
+    {
+        public IntPtr hwnd;
+        public uint wFunc;
+        [MarshalAs(UnmanagedType.LPWStr)] public string pFrom;
+        [MarshalAs(UnmanagedType.LPWStr)] public string? pTo;
+        public ushort fFlags;
+        [MarshalAs(UnmanagedType.Bool)] public bool fAnyOperationsAborted;
+        public IntPtr hNameMappings;
+        [MarshalAs(UnmanagedType.LPWStr)] public string? lpszProgressTitle;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHFileOperationW")]
+    private static extern int SHFileOperation(ref ShFileOpStruct fileOp);
+}

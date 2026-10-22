@@ -2550,6 +2550,98 @@ export interface DiskUsageOutcome {
   drives?: DiskUsageDrive[]
 }
 
+/** `native.DuplicateScan` 返回的一个重复组 */
+export interface DuplicateGroup {
+  /** 文件字节数（组内一致） */
+  size: number
+  /** 全文件 SHA-256（十六进制小写） */
+  hash: string
+  /** 组内文件路径 */
+  paths: string[]
+  /** 最后修改时间（取组内最新） */
+  modified: string
+  /** 建议保留的那一个（层级最浅 + 路径最短 + 字典序） */
+  keep: string
+  /** 可回收字节 = size × (paths.length - 1) */
+  reclaimable: number
+}
+
+/** `native.DuplicateScan` 的结果 */
+export interface DuplicateOutcome {
+  path: string
+  elapsedMs: number
+  /** 遍历到的文件总数 */
+  scannedFiles: number
+  /** 按大小分组后进入比对的候选数 */
+  candidates: number
+  /** 通过首尾块比对的数量 */
+  blockMatched: number
+  /** 是否因条目上限提前收手 */
+  truncated: boolean
+  groups: DuplicateGroup[]
+  duplicateFileCount: number
+  reclaimableBytes: number
+  warnings: string[]
+}
+
+/** `native.DuplicateRecycle` 的结果 */
+export interface DuplicateRecycleResult {
+  removed: string[]
+  failed: Array<{ path: string; message: string }>
+  removedCount: number
+  failedCount: number
+}
+
+/** `native.EnvCollect` 返回的一条环境变量 */
+export interface EnvVariableEntry {
+  name: string
+  /** 原始值（未展开 %VAR%） */
+  value: string
+  /** 展开后的值 */
+  expanded: string
+  /** `String` / `ExpandString` */
+  kind: string
+  /** 出现过的层：process / user / machine */
+  scopes: string[]
+  /** 实际生效的值 */
+  effective: string
+  /** 生效层 */
+  effectiveScope: string
+}
+
+/** PATH 里的一条 */
+export interface EnvPathVariable {
+  index: number
+  raw: string
+  expanded: string
+  scope: string
+  exists: boolean
+  /** empty / missing / duplicate / spaces / nonAscii / relative */
+  issues: string[]
+  executableCount: number
+}
+
+/** 同名可执行文件落在多个 PATH 目录 */
+export interface EnvPathConflict {
+  name: string
+  directories: string[]
+}
+
+/** `native.EnvCollect` 的结果 */
+export interface EnvOutcome {
+  variables: EnvVariableEntry[]
+  pathEntries: string[]
+  pathDetails: EnvPathVariable[]
+  conflicts: EnvPathConflict[]
+  processCount: number
+  userCount: number
+  machineCount: number
+  /** 多层都存在但值不同的变量名 */
+  shadowed: string[]
+  warnings: string[]
+  elapsedMs: number
+}
+
 declare module 'vue-router' {
   interface RouteMeta {
     /** 页面标题，用于顶栏显示 */

@@ -1,0 +1,641 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { hostApi, isDomainAvailable } from '@/api/host'
+import type { DuplicateGroup, DuplicateOutcome } from '@/types/host'
+
+/**
+ * 重复文件扫描
+ * ----------------------------------------------------------------------------
+ * 宿主侧三层过滤（见 `Services/FileSystem/DuplicateFileService.cs`）：
+ *   按大小分组 → 首尾 64KB 哈希 → 全文件 SHA-256。
+ * 前端只负责"看清楚 + 选择删哪些"。
+ *
+ * 删除一律走**回收站**（宿主 `DuplicateRecycle` 用 SHFileOperation + FOF_ALLOWUNDO），
+ * 不做硬删除 —— 去重工具的误删代价太高。
+ */
+
+const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
+const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+
+const rootPath = ref('')
+const minSize = ref(1024)
+const includeEmpty = ref(false)
+const skipSystemDirs = ref(true)
+
+const scanning = ref(false)
+const outcome = ref<DuplicateOutcome | null>(null)
+
+/** 选中的待删除文件（key = 绝对路径） */
+const selected = ref<Set<string>>(new Set())
+const expanded = ref<Set<string>>(new Set())
+
+const keyword = ref('')
+const sortBy = ref<'reclaimable' | 'size' | 'count'>('reclaimable')
+
+const groups = computed<DuplicateGroup[]>(() => {
+  const list = outcome.value?.groups ?? []
+  const filtered = keyword.value.trim()
+    ? list.filter((group) =>
+        group.paths.some((path) => path.toLowerCase().includes(keyword.value.trim().toLowerCase())),
+      )
+    : list
+  const sorted = [...filtered]
+  if (sortBy.value === 'size') {
+    sorted.sort((a, b) => b.size - a.size)
+  } else if (sortBy.value === 'count') {
+    sorted.sort((a, b) => b.paths.length - a.paths.length)
+  } else {
+    sorted.sort((a, b) => b.reclaimable - a.reclaimable)
+  }
+  return sorted
+})
+
+const selectedBytes = computed(() => {
+  let total = 0
+  for (const group of outcome.value?.groups ?? []) {
+    for (const path of group.paths) {
+      if (selected.value.has(path)) {
+        total += group.size
+      }
+    }
+  }
+  return total
+})
+
+/** 未选中任何文件时的提示 */
+const selectionHint = computed(() => (selected.value.size === 0 ? '未选择任何文件' : `已选 ${selected.value.size} 个，共 ${formatBytes(selectedBytes.value)}`))
+
+function formatBytes(bytes: number): string {
+  if (!bytes) {
+    return '0 B'
+  }
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let value = bytes
+  let index = 0
+  while (value >= 1024 && index < units.length - 1) {
+    value /= 1024
+    index += 1
+  }
+  return `${value.toFixed(value >= 100 || index === 0 ? 0 : 1)} ${units[index]}`
+}
+
+function fileName(path: string): string {
+  const parts = path.split(/[\\/]/)
+  return parts[parts.length - 1] ?? path
+}
+
+function dirName(path: string): string {
+  const parts = path.split(/[\\/]/)
+  parts.pop()
+  return parts.join('\\')
+}
+
+function toMessage(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause)
+}
+
+async function pickFolder(): Promise<void> {
+  if (!fileBridgeAvailable.value) {
+    ElMessage.warning('当前不在宿主中运行，无法选择目录')
+    return
+  }
+  try {
+    const picked = await hostApi.file.pickFolder({ title: '选择要扫描的目录' })
+    if (picked.canceled || !picked.path) {
+      return
+    }
+    rootPath.value = picked.path
+    await startScan()
+  } catch (cause: unknown) {
+    ElMessage.error(`选择目录失败：${toMessage(cause)}`)
+  }
+}
+
+async function startScan(): Promise<void> {
+  if (!nativeBridgeAvailable.value) {
+    ElMessage.warning('当前不在宿主中运行，无法扫描磁盘')
+    return
+  }
+  if (!rootPath.value.trim()) {
+    ElMessage.warning('请先选择要扫描的目录')
+    return
+  }
+  scanning.value = true
+  selected.value = new Set()
+  try {
+    outcome.value = await hostApi.native.duplicateScan({
+      path: rootPath.value.trim(),
+      minSize: minSize.value,
+      includeEmpty: includeEmpty.value,
+      skipSystemDirs: skipSystemDirs.value,
+      maxGroups: 500,
+    })
+    if (outcome.value.groups.length === 0) {
+      ElMessage.success(`扫描完成，没有发现重复文件（共 ${outcome.value.scannedFiles} 个文件）`)
+    } else {
+      ElMessage.success(`扫描完成，发现 ${outcome.value.groups.length} 组重复，可回收 ${formatBytes(outcome.value.reclaimableBytes)}`)
+    }
+  } catch (cause: unknown) {
+    ElMessage.error(`扫描失败：${toMessage(cause)}`)
+  } finally {
+    scanning.value = false
+  }
+}
+
+function toggleGroup(group: DuplicateGroup): void {
+  const next = new Set(selected.value)
+  const removable = group.paths.filter((path) => path !== group.keep)
+  const allSelected = removable.every((path) => next.has(path))
+  for (const path of removable) {
+    if (allSelected) {
+      next.delete(path)
+    } else {
+      next.add(path)
+    }
+  }
+  selected.value = next
+}
+
+function isGroupAllSelected(group: DuplicateGroup): boolean {
+  const removable = group.paths.filter((path) => path !== group.keep)
+  return removable.length > 0 && removable.every((path) => selected.value.has(path))
+}
+
+function isGroupPartialSelected(group: DuplicateGroup): boolean {
+  return group.paths.some((path) => selected.value.has(path)) && !isGroupAllSelected(group)
+}
+
+function toggleFile(path: string): void {
+  const next = new Set(selected.value)
+  if (next.has(path)) {
+    next.delete(path)
+  } else {
+    next.add(path)
+  }
+  selected.value = next
+}
+
+function toggleExpand(hash: string): void {
+  const next = new Set(expanded.value)
+  if (next.has(hash)) {
+    next.delete(hash)
+  } else {
+    next.add(hash)
+  }
+  expanded.value = next
+}
+
+/** 一键：每组保留宿主建议的那一个，其余全选 */
+function selectAllButKeep(): void {
+  const next = new Set<string>()
+  for (const group of outcome.value?.groups ?? []) {
+    for (const path of group.paths) {
+      if (path !== group.keep) {
+        next.add(path)
+      }
+    }
+  }
+  selected.value = next
+  ElMessage.success(`已选 ${next.size} 个建议清理的文件`)
+}
+
+function clearSelection(): void {
+  selected.value = new Set()
+}
+
+async function removeSelected(): Promise<void> {
+  if (selected.value.size === 0) {
+    ElMessage.warning('没有选中任何文件')
+    return
+  }
+  const count = selected.value.size
+  try {
+    await ElMessageBox.confirm(
+      `将把 ${count} 个文件（${formatBytes(selectedBytes.value)}）移入回收站。\n可以从回收站恢复，但仍请确认这些路径都是副本。`,
+      '确认清理',
+      { type: 'warning', confirmButtonText: '移入回收站', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+
+  try {
+    const result = await hostApi.native.duplicateRecycle([...selected.value])
+    if (result.failedCount > 0) {
+      ElMessage.warning(`已移入回收站 ${result.removedCount} 个，失败 ${result.failedCount} 个`)
+    } else {
+      ElMessage.success(`已把 ${result.removedCount} 个文件移入回收站`)
+    }
+    selected.value = new Set()
+    await startScan()
+  } catch (cause: unknown) {
+    ElMessage.error(`清理失败：${toMessage(cause)}`)
+  }
+}
+
+function copyPaths(): void {
+  const text = [...selected.value].join('\n')
+  if (!text) {
+    ElMessage.warning('没有选中任何文件')
+    return
+  }
+  navigator.clipboard
+    .writeText(text)
+    .then(() => ElMessage.success('已复制选中文件的路径'))
+    .catch(() => ElMessage.error('复制失败'))
+}
+</script>
+
+<template>
+  <div class="duplicate-files">
+    <el-card shadow="never" class="options">
+      <div class="option-row">
+        <el-input v-model="rootPath" class="path-input" placeholder="要扫描的目录，例如 D:\Downloads" clearable>
+          <template #prefix><el-icon><span>📁</span></el-icon></template>
+        </el-input>
+        <el-button @click="pickFolder">选择目录</el-button>
+        <el-button type="primary" :loading="scanning" @click="startScan">开始扫描</el-button>
+      </div>
+      <div class="option-row">
+        <span class="field-label">最小文件</span>
+        <el-input-number v-model="minSize" :min="0" :max="1024 * 1024 * 100" :step="1024" controls-position="right" class="w-140" />
+        <span class="field-hint">字节，小于它的文件不参与比对</span>
+        <el-checkbox v-model="includeEmpty" size="small">包含 0 字节文件</el-checkbox>
+        <el-checkbox v-model="skipSystemDirs" size="small">跳过 Windows / node_modules / obj 等目录</el-checkbox>
+      </div>
+    </el-card>
+
+    <el-card v-if="outcome" shadow="never" class="summary-card">
+      <div class="summary-row">
+        <div class="summary-cell">
+          <span class="summary-label">扫描文件</span>
+          <span class="summary-value">{{ outcome.scannedFiles.toLocaleString() }}</span>
+        </div>
+        <div class="summary-cell">
+          <span class="summary-label">大小相同候选</span>
+          <span class="summary-value">{{ outcome.candidates.toLocaleString() }}</span>
+        </div>
+        <div class="summary-cell">
+          <span class="summary-label">首尾块相同</span>
+          <span class="summary-value">{{ outcome.blockMatched.toLocaleString() }}</span>
+        </div>
+        <div class="summary-cell">
+          <span class="summary-label">重复组</span>
+          <span class="summary-value">{{ outcome.groups.length }}</span>
+        </div>
+        <div class="summary-cell">
+          <span class="summary-label">重复文件</span>
+          <span class="summary-value">{{ outcome.duplicateFileCount }}</span>
+        </div>
+        <div class="summary-cell">
+          <span class="summary-label">可回收</span>
+          <span class="summary-value c-save">{{ formatBytes(outcome.reclaimableBytes) }}</span>
+        </div>
+        <div class="summary-cell">
+          <span class="summary-label">耗时</span>
+          <span class="summary-value">{{ (outcome.elapsedMs / 1000).toFixed(1) }}s</span>
+        </div>
+      </div>
+      <el-alert v-if="outcome.truncated" type="warning" :closable="false" class="tip">
+        目录条目超过上限，已提前结束遍历（统计结果是最小值）。建议缩小扫描范围。
+      </el-alert>
+      <el-alert v-if="outcome.warnings.length" type="info" :closable="false" class="tip">
+        <div v-for="(warning, index) in outcome.warnings.slice(0, 5)" :key="index" class="warning-line">{{ warning }}</div>
+        <div v-if="outcome.warnings.length > 5" class="warning-line">另有 {{ outcome.warnings.length - 5 }} 条…</div>
+      </el-alert>
+    </el-card>
+
+    <el-card v-if="outcome && outcome.groups.length" shadow="never" class="list-card">
+      <div class="list-toolbar">
+        <el-input v-model="keyword" size="small" placeholder="按路径过滤" clearable class="w-220" />
+        <el-select v-model="sortBy" size="small" class="w-140">
+          <el-option label="按可回收空间" value="reclaimable" />
+          <el-option label="按文件大小" value="size" />
+          <el-option label="按副本数" value="count" />
+        </el-select>
+        <span class="selection-hint">{{ selectionHint }}</span>
+        <div class="toolbar-actions">
+          <el-button text size="small" @click="selectAllButKeep">每组保留一份，其余全选</el-button>
+          <el-button text size="small" :disabled="selected.size === 0" @click="clearSelection">清空选择</el-button>
+          <el-button text size="small" :disabled="selected.size === 0" @click="copyPaths">复制路径</el-button>
+          <el-button type="danger" size="small" :disabled="selected.size === 0" @click="removeSelected">
+            移入回收站{{ selected.size ? `（${selected.size}）` : '' }}
+          </el-button>
+        </div>
+      </div>
+
+      <div class="group-list yd-zebra">
+        <div v-for="group in groups" :key="group.hash" class="group-item" :class="{ partial: isGroupPartialSelected(group) }">
+          <div class="group-head">
+            <el-checkbox
+              :model-value="isGroupAllSelected(group)"
+              :indeterminate="isGroupPartialSelected(group)"
+              @change="toggleGroup(group)"
+            />
+            <span class="group-size">{{ formatBytes(group.size) }}</span>
+            <span class="group-count">{{ group.paths.length }} 个副本</span>
+            <span class="group-reclaim">可回收 {{ formatBytes(group.reclaimable) }}</span>
+            <span class="group-modified">{{ group.modified }}</span>
+            <el-button text size="small" @click="toggleExpand(group.hash)">
+              {{ expanded.has(group.hash) ? '收起' : '展开' }}
+            </el-button>
+          </div>
+
+          <div v-if="expanded.has(group.hash)" class="file-rows">
+            <div
+              v-for="path in group.paths"
+              :key="path"
+              class="file-row"
+              :class="{ selected: selected.has(path), keeper: path === group.keep }"
+            >
+              <el-checkbox :model-value="selected.has(path)" @change="toggleFile(path)" />
+              <span class="file-name">{{ fileName(path) }}</span>
+              <span v-if="path === group.keep" class="badge-keep">建议保留</span>
+              <span class="file-dir">{{ dirName(path) }}</span>
+            </div>
+          </div>
+          <div v-else class="file-preview">
+            <span class="preview-path">{{ group.paths[0] }}</span>
+            <span v-if="group.paths.length > 1" class="preview-more">等 {{ group.paths.length }} 个位置</span>
+          </div>
+        </div>
+      </div>
+    </el-card>
+
+    <el-card v-else-if="outcome" shadow="never" class="empty-card">
+      <el-empty description="没有发现重复文件" :image-size="80" />
+    </el-card>
+
+    <el-card v-else shadow="never" class="empty-card">
+      <el-empty description="选择目录后开始扫描" :image-size="80">
+        <div class="empty-hint">
+          扫描分三层：按大小分组 → 读首尾 64KB 比对 → 只对仍然相同的文件算完整 SHA-256。<br />
+          所以 10 万文件通常几秒内完成，不会把整个目录读一遍。
+        </div>
+      </el-empty>
+    </el-card>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.duplicate-files {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+}
+
+.options {
+  flex-shrink: 0;
+
+  :deep(.el-card__body) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+}
+
+.option-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.path-input {
+  flex: 1;
+  min-width: 260px;
+  max-width: 560px;
+}
+
+.field-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-text-color-regular);
+}
+
+.field-hint {
+  font-size: 12px;
+  color: var(--el-text-color-placeholder);
+}
+
+.w-140 {
+  width: 140px;
+}
+
+.w-220 {
+  width: 220px;
+}
+
+.summary-card {
+  flex-shrink: 0;
+
+  :deep(.el-card__body) {
+    padding: 12px 16px;
+  }
+}
+
+.summary-row {
+  display: flex;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.summary-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.summary-label {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.summary-value {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--el-text-color-primary);
+
+  &.c-save {
+    color: var(--el-color-success);
+  }
+}
+
+.tip {
+  margin-top: 10px;
+}
+
+.warning-line {
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.list-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  :deep(.el-card__body) {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+  }
+}
+
+.list-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  flex-wrap: wrap;
+}
+
+.selection-hint {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.group-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.group-item {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+
+  &.partial {
+    background: var(--el-color-primary-light-9);
+  }
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.group-size {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--el-text-color-primary);
+  min-width: 70px;
+}
+
+.group-count {
+  color: var(--el-text-color-regular);
+}
+
+.group-reclaim {
+  color: var(--el-color-success);
+  font-variant-numeric: tabular-nums;
+}
+
+.group-modified {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--el-text-color-placeholder);
+  font-variant-numeric: tabular-nums;
+}
+
+.file-rows {
+  margin: 6px 0 2px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+
+  &:hover {
+    background: var(--el-fill-color-light);
+  }
+
+  &.selected {
+    background: var(--el-color-danger-light-9);
+  }
+}
+
+.file-name {
+  font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
+  color: var(--el-text-color-primary);
+  flex-shrink: 0;
+}
+
+.badge-keep {
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
+  flex-shrink: 0;
+}
+
+.file-dir {
+  color: var(--el-text-color-placeholder);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
+}
+
+.file-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 0 26px;
+  font-size: 12px;
+  color: var(--el-text-color-placeholder);
+}
+
+.preview-path {
+  font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-more {
+  flex-shrink: 0;
+}
+
+.empty-card {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-hint {
+  font-size: 12px;
+  line-height: 1.9;
+  color: var(--el-text-color-secondary);
+  text-align: center;
+}
+</style>
