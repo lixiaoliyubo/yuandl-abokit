@@ -2,12 +2,16 @@
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { generateUuid, UUID_VERSIONS, type UuidVersion } from '@/utils/uuid'
+import FakeDataPanel from '@/components/data/FakeDataPanel.vue'
 
 /**
- * UUID 生成器
+ * 随机数据生成（两 Tab）
  * ----------------------------------------------------------------------------
- * 支持 v1 / v4 / v7、大写、连字符、批量生成。输出随机，无法逐字节比对。
+ * Tab 1 UUID：v1 / v4 / v7、大写、连字符、批量生成。
+ * Tab 2 假数据：批量生成测试用假数据（JSON / CSV / SQL 输出），见 FakeDataPanel。
  */
+
+const activeTab = ref('uuid')
 
 const version = ref<UuidVersion>(4)
 const isUppercase = ref(false)
@@ -36,22 +40,32 @@ async function onCopy(): Promise<void> {
 
 <template>
   <div class="uuid-generator">
-    <el-card shadow="never">
-      <div class="options">
-        <span class="label">UUID 版本：</span>
-        <el-select v-model="version" class="version-select">
-          <el-option v-for="v in UUID_VERSIONS" :key="v.value" :label="v.label" :value="v.value" />
-        </el-select>
-        <el-checkbox v-model="isUppercase">大写</el-checkbox>
-        <el-checkbox v-model="includeHyphens">包含连字符</el-checkbox>
-        <span class="label">生成数量：</span>
-        <el-input-number v-model="count" :min="1" :max="1000" />
-        <el-button type="primary" @click="onGenerate">生成</el-button>
-        <el-button @click="onCopy">复制</el-button>
-      </div>
-    </el-card>
+    <el-tabs v-model="activeTab">
+      <el-tab-pane label="UUID 生成" name="uuid">
+        <div class="pane-inner">
+          <el-card shadow="never">
+            <div class="options">
+              <span class="label">UUID 版本：</span>
+              <el-select v-model="version" class="version-select">
+                <el-option v-for="v in UUID_VERSIONS" :key="v.value" :label="v.label" :value="v.value" />
+              </el-select>
+              <el-checkbox v-model="isUppercase">大写</el-checkbox>
+              <el-checkbox v-model="includeHyphens">包含连字符</el-checkbox>
+              <span class="label">生成数量：</span>
+              <el-input-number v-model="count" :min="1" :max="1000" />
+              <el-button type="primary" @click="onGenerate">生成</el-button>
+              <el-button @click="onCopy">复制</el-button>
+            </div>
+          </el-card>
 
-    <el-input v-model="output" type="textarea" :rows="16" class="output" placeholder="生成的 UUID 将显示在这里" />
+          <el-input v-model="output" type="textarea" :rows="16" class="output" placeholder="生成的 UUID 将显示在这里" />
+        </div>
+      </el-tab-pane>
+
+      <el-tab-pane label="假数据生成" name="fake" lazy>
+        <FakeDataPanel />
+      </el-tab-pane>
+    </el-tabs>
   </div>
 </template>
 
@@ -61,6 +75,12 @@ async function onCopy(): Promise<void> {
   flex-direction: column;
   gap: 12px;
   height: 100%;
+}
+
+.pane-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .options {

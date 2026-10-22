@@ -196,10 +196,11 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '数字进制转换', icon: 'Switch' },
   },
   {
+    // 两 Tab：JSON 转代码（7 种语言）/ SQL 转实体（四种方言 CREATE TABLE → 五种语言）
     path: '/converters/json-to-code',
     name: 'converters-json-to-code',
     component: () => import('@/views/JsonToCodeView.vue'),
-    meta: { title: 'JSON 转实体类', icon: 'Cpu' },
+    meta: { title: '实体类生成', icon: 'Cpu' },
   },
   {
     path: '/converters/json-yaml',

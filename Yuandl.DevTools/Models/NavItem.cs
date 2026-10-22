@@ -91,7 +91,8 @@ public static class NavItems
         new NavGroup("转换", "\uE8AB",
         [
             new NavItem("数字进制转换", "/converters/number-base", "\uE8EF"),
-            new NavItem("JSON 转实体类", "/converters/json-to-code", "\uE943"),
+            // 两 Tab：JSON 转代码 / SQL 转实体；标题从「JSON 转实体类」扩展为「实体类生成」
+            new NavItem("实体类生成", "/converters/json-to-code", "\uE943"),
             new NavItem("JSON / YAML 互转", "/converters/json-yaml", "\uE8AB"),
             // E8A5 = Page（单页文档）：Schema 是"数据的说明书"；码位已核实存在（与 JSON 格式化复用）。
             new NavItem("JSON Schema 生成与校验", "/converters/json-schema", "\uE8A5"),

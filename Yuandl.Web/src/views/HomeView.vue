@@ -7,6 +7,7 @@ import ShortcutKeys from '@/components/ShortcutKeys.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { HostCallError } from '@/api/bridge'
 import type { HomeShortcutDescription, NavCardDto, ShortcutKeyPress } from '@/types/host'
+import { TOOL_CATEGORIES, categoryOfRoute } from '@/utils/toolCategories'
 
 /**
  * 概览（首页）—— 导航卡片墙
@@ -35,6 +36,24 @@ const hotkeySummary = ref('')
 
 const unmigratedCount = computed(() => cards.value.filter((card) => !card.migrated).length)
 const shortcutCount = computed(() => cards.value.filter((card) => card.keys.length > 0).length)
+
+// ---------------------------------------------------------------------------
+// 类型筛选：点类型 chips 只显示该类工具（映射见 utils/toolCategories.ts）
+// ---------------------------------------------------------------------------
+
+const activeCategory = ref('all')
+
+/** 出现在当前卡片里的类型（避免展示空分类）。 */
+const availableCategories = computed(() => {
+  const present = new Set(cards.value.map((card) => categoryOfRoute(card.route)))
+  return TOOL_CATEGORIES.filter((c) => c.id === 'all' || present.has(c.id))
+})
+
+const filteredCards = computed(() =>
+  activeCategory.value === 'all'
+    ? cards.value
+    : cards.value.filter((card) => categoryOfRoute(card.route) === activeCategory.value),
+)
 
 // ---------------------------------------------------------------------------
 // 卡片墙
@@ -234,6 +253,19 @@ onBeforeUnmount(() => {
       <el-button :icon="Refresh" size="small" :loading="loading" @click="loadCards">刷新</el-button>
     </div>
 
+    <!-- 类型筛选 chips：点击只显示该类工具 -->
+    <div class="home__cats">
+      <el-check-tag
+        v-for="cat in availableCategories"
+        :key="cat.id"
+        :checked="activeCategory === cat.id"
+        size="small"
+        @change="activeCategory = cat.id"
+      >
+        {{ cat.label }}
+      </el-check-tag>
+    </div>
+
     <el-alert
       v-if="loadError"
       type="error"
@@ -243,10 +275,10 @@ onBeforeUnmount(() => {
       :description="dbTarget ? `目标库：${dbTarget}` : undefined"
     />
 
-    <el-empty v-else-if="!loading && cards.length === 0" description="没有启用中的导航卡片" />
+    <el-empty v-else-if="!loading && filteredCards.length === 0" description="没有启用中的导航卡片" />
 
     <div v-else v-loading="loading" class="home__wall">
-      <div v-for="card in cards" :key="card.id" class="card-slot">
+      <div v-for="card in filteredCards" :key="card.id" class="card-slot">
         <div
           class="card"
           :class="{ 'card--unmigrated': !card.migrated }"
@@ -360,6 +392,13 @@ onBeforeUnmount(() => {
 
 .home__spacer {
   flex: 1;
+}
+
+.home__cats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
 }
 
 // 卡片墙：等价的 WPF `WrapPanel ItemWidth=310 ItemHeight=130`

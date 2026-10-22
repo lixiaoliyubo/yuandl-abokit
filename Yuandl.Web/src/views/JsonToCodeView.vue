@@ -13,13 +13,14 @@ import {
   convertJsonToCode,
   type TargetLanguage,
 } from '@/utils/jsonToCode'
+import SqlToEntityPanel from '@/components/entity/SqlToEntityPanel.vue'
 
 /**
- * JSON 转实体类
+ * 实体类生成（两 Tab）
  * ----------------------------------------------------------------------------
- *
- * 支持 **7 种目标语言**（C# / Java / C++ / Go / PHP / TypeScript / XML）。
- * 生成逻辑在前端（`utils/jsonToCode.ts` + `utils/jsonParser.ts`）。
+ * Tab 1 JSON 转代码：支持 **7 种目标语言**（C# / Java / C++ / Go / PHP / TypeScript / XML）。
+ * Tab 2 SQL 转实体：粘贴 CREATE TABLE 生成 C#(SqlSugar) / Java / TS / Go / Python，见 SqlToEntityPanel。
+ * 生成逻辑在前端（`utils/jsonToCode.ts` + `utils/jsonParser.ts` / `utils/sqlToEntity.ts`）。
  *
  * 本页只保留真正需要原生的两件事，走桥接：
  *   · 打开文件（网页 `<input type=file>` 拿不到完整路径）
@@ -27,6 +28,8 @@ import {
  *
  * 「转换」是**按钮触发**而非输入即转换。
  */
+
+const activeTab = ref('json')
 
 const nameSpace = ref(DEFAULT_NAME_SPACE)
 const className = ref(DEFAULT_CLASS_NAME)
@@ -174,7 +177,10 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
 </script>
 
 <template>
-  <div class="json-to-code" v-drop-load="dropLoad">
+  <div class="json-to-code">
+    <el-tabs v-model="activeTab">
+      <el-tab-pane label="JSON 转代码" name="json">
+        <div class="json-tab" v-drop-load="dropLoad">
     <el-card shadow="never" class="options">
       <div class="option-row">
         <span class="option-label">命名空间</span>
@@ -261,11 +267,26 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
         />
       </el-card>
     </div>
+    </div>
+      </el-tab-pane>
+
+      <el-tab-pane label="SQL 转实体" name="sql" lazy>
+        <SqlToEntityPanel />
+      </el-tab-pane>
+    </el-tabs>
   </div>
 </template>
 
 <style scoped lang="scss">
 .json-to-code {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+}
+
+.json-tab {
   display: flex;
   flex-direction: column;
   gap: 12px;

@@ -4,12 +4,20 @@ import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent } from '@/api/bridge'
 import { HostMessageNames, type PingDonePayload, type PingOutputPayload } from '@/api/messages'
+import PingMonitorPanel from '@/components/net/PingMonitorPanel.vue'
+import SpeedTestPanel from '@/components/net/SpeedTestPanel.vue'
 
 /**
- * Ping 网络测试
+ * Ping 网络测试（三 Tab）
  * ----------------------------------------------------------------------------
- * ping 是进程调用（系统 ping.exe）→ 走桥接（`native.Ping`），输出经消息通道实时回推。
+ * Tab 1 单次 Ping：进程调用（系统 ping.exe）→ 走桥接（`native.Ping`），输出经消息通道实时回推；
+ * Tab 2 持续监控：复用 `native.Ping`（count=1 循环），折线图 + 丢包标红 + 统计（见 PingMonitorPanel）；
+ * Tab 3 网速测试：Cloudflare speed 端点纯前端测速，圆形仪表盘 UI（见 SpeedTestPanel）。
  */
+
+const activeTab = ref('single')
+
+/* ------------------------- Tab 1：单次 Ping ------------------------- */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 
@@ -70,27 +78,49 @@ async function onStart(): Promise<void> {
 
 <template>
   <div class="ping-page">
-    <el-card shadow="never">
-      <div class="options">
-        <span class="label">主机地址：</span>
-        <el-input v-model="host" class="host" placeholder="www.baidu.com" />
-        <span class="label">超时(ms)：</span>
-        <el-select v-model="timeout" class="opt">
-          <el-option v-for="t in TIMEOUT_OPTIONS" :key="t" :label="String(t)" :value="t" />
-        </el-select>
-        <span class="label">包大小：</span>
-        <el-select v-model="packetSize" class="opt">
-          <el-option v-for="s in PACKET_SIZE_OPTIONS" :key="s" :label="String(s)" :value="s" />
-        </el-select>
-        <span class="label">次数：</span>
-        <el-select v-model="tryTimes" class="opt">
-          <el-option v-for="n in TRY_TIMES_OPTIONS" :key="n" :label="String(n)" :value="n" />
-        </el-select>
-        <el-button type="primary" :loading="isRunning" @click="onStart">开始 Ping</el-button>
-      </div>
-    </el-card>
+    <el-tabs v-model="activeTab" class="ping-tabs">
+      <!-- Tab 1：单次 Ping -->
+      <el-tab-pane label="单次 Ping" name="single">
+        <el-card shadow="never">
+          <div class="options">
+            <span class="label">主机地址：</span>
+            <el-input v-model="host" class="host" placeholder="www.baidu.com" />
+            <span class="label">超时(ms)：</span>
+            <el-select v-model="timeout" class="opt">
+              <el-option v-for="t in TIMEOUT_OPTIONS" :key="t" :label="String(t)" :value="t" />
+            </el-select>
+            <span class="label">包大小：</span>
+            <el-select v-model="packetSize" class="opt">
+              <el-option v-for="s in PACKET_SIZE_OPTIONS" :key="s" :label="String(s)" :value="s" />
+            </el-select>
+            <span class="label">次数：</span>
+            <el-select v-model="tryTimes" class="opt">
+              <el-option v-for="n in TRY_TIMES_OPTIONS" :key="n" :label="String(n)" :value="n" />
+            </el-select>
+            <el-button type="primary" :loading="isRunning" @click="onStart">开始 Ping</el-button>
+          </div>
+        </el-card>
 
-    <el-input v-model="output" type="textarea" :rows="20" readonly class="output" placeholder="Ping 结果将实时显示在这里" />
+        <el-input
+          v-model="output"
+          type="textarea"
+          :rows="18"
+          readonly
+          class="output"
+          placeholder="Ping 结果将实时显示在这里"
+        />
+      </el-tab-pane>
+
+      <!-- Tab 2：持续监控 -->
+      <el-tab-pane label="持续监控" name="monitor" lazy>
+        <PingMonitorPanel />
+      </el-tab-pane>
+
+      <!-- Tab 3：网速测试 -->
+      <el-tab-pane label="网速测试" name="speed" lazy>
+        <SpeedTestPanel />
+      </el-tab-pane>
+    </el-tabs>
   </div>
 </template>
 
@@ -100,6 +130,11 @@ async function onStart(): Promise<void> {
   flex-direction: column;
   gap: 12px;
   height: 100%;
+}
+
+.ping-tabs {
+  flex: 1;
+  min-height: 0;
 }
 
 .options {
@@ -124,7 +159,7 @@ async function onStart(): Promise<void> {
 }
 
 .output {
-  flex: 1;
+  margin-top: 12px;
 }
 
 .output :deep(textarea) {

@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
+import TotpPanel from '@/components/crypto/TotpPanel.vue'
 import {
   checkHashes,
   computeAllHashes,
@@ -13,13 +14,13 @@ import {
 } from '@/utils/hash'
 
 /**
- * 哈希生成器
+ * 哈希生成器（两 Tab）
  * ----------------------------------------------------------------------------
- * 输入即计算。
- *
- * 「粘贴」「打开文件」在「输入」与「密钥」两框**各一组**，分别写回各自字段。
- * 密钥区那一组只在 HMAC 模式下出现。
+ * Tab 1 哈希计算：输入即计算 + 对比表 + 校验（原有能力）。
+ * Tab 2 TOTP 动态码：RFC 6238 动态验证码，见 TotpPanel。
  */
+
+const activeTab = ref('hash')
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 const fileBridgeAvailable = isDomainAvailable('file')
@@ -226,7 +227,10 @@ function formatSize(bytes: number): string {
 
 <template>
   <div class="hash-generator">
-    <el-card shadow="never">
+    <el-tabs v-model="activeTab">
+      <el-tab-pane label="哈希计算" name="hash">
+        <div class="tab-body">
+        <el-card shadow="never">
       <div class="options">
         <el-radio-group v-model="compareMode">
           <el-radio-button :value="false">快速模式</el-radio-button>
@@ -378,6 +382,13 @@ function formatSize(bytes: number): string {
         </div>
       </el-card>
     </template>
+        </div>
+      </el-tab-pane>
+
+      <el-tab-pane label="TOTP 动态码" name="totp" lazy>
+        <TotpPanel />
+      </el-tab-pane>
+    </el-tabs>
   </div>
 </template>
 
@@ -386,6 +397,13 @@ function formatSize(bytes: number): string {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.tab-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
 }
 
 .options {
