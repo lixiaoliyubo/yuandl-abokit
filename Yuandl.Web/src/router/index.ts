@@ -204,10 +204,32 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'SQL 方言互转', icon: 'Switch' },
   },
   {
+    // Unix 权限计算器：数字 ↔ rwx 双向换算 + chmod 命令输出，纯前端
+    path: '/utility/permission-calc',
+    name: 'utility-permission-calc',
+    component: () => import('@/views/PermissionCalcView.vue'),
+    meta: { title: 'Unix 权限计算器', icon: 'Key' },
+  },
+  {
+    // 连接串解析器：URL 式 / 键值式两类格式，密码打码 + 反向拼装
+    path: '/utility/conn-string',
+    name: 'utility-conn-string',
+    component: () => import('@/views/ConnStringView.vue'),
+    meta: { title: '连接串解析器', icon: 'Coin' },
+  },
+  {
+    // 数字进制转换
     path: '/converters/number-base',
     name: 'converters-number-base',
     component: () => import('@/views/NumberBaseView.vue'),
     meta: { title: '数字进制转换', icon: 'Switch' },
+  },
+  {
+    // 单位换算大全：10 域单位 + 人民币大写 + 大小写转换 + 汇率（frankfurter.app，无密钥 CORS 开放）
+    path: '/converters/unit-convert',
+    name: 'converters-unit-convert',
+    component: () => import('@/views/UnitConvertView.vue'),
+    meta: { title: '单位换算大全', icon: 'ScaleToOriginal' },
   },
   {
     // 两 Tab：JSON 转代码（7 种语言）/ SQL 转实体（四种方言 CREATE TABLE → 五种语言）

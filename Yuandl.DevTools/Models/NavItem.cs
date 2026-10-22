@@ -95,6 +95,8 @@ public static class NavItems
         new NavGroup("转换", "\uE8AB",
         [
             new NavItem("数字进制转换", "/converters/number-base", "\uE8EF"),
+            // E8D7 = Calculator：单位换算"按计算器"语义；码位经 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("单位换算大全", "/converters/unit-convert", "\uE8D7"),
             // 两 Tab：JSON 转代码 / SQL 转实体；标题从「JSON 转实体类」扩展为「实体类生成」
             new NavItem("实体类生成", "/converters/json-to-code", "\uE943"),
             new NavItem("JSON / YAML 互转", "/converters/json-yaml", "\uE8AB"),
@@ -143,6 +145,10 @@ public static class NavItems
             // E8D2 = Font（"A"A 字偶）：字体预览语义；E81E = Layers（三层叠片）：放大镜像素网格语义。
             // 两个码位均已用 fontTools 读 cmap + PIL 实绘核实存在（非豆腐块）。
             new NavItem("字体预览与放大镜", "/utility/font-zoom", "\uE8D2"),
+            // E8EF = Switch（双向）：数字 755 ↔ rwxr-xr-x 双向换算语义（数字进制转换同码位复用）。
+            new NavItem("Unix 权限计算器", "/utility/permission-calc", "\uE8EF"),
+            // E753 = Database：连接串是"连数据库的钥匙"；码位经 fontTools 读 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("连接串解析器", "/utility/conn-string", "\uE753"),
         ]),
         new NavGroup("调试", "\uE9D9",
         [
