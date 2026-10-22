@@ -26,7 +26,7 @@
 
 ## 简介
 
-Yuandl.DevTools（源动力开发者工具箱）是一款开源、**可商用**的 Windows 桌面开发者工具集，将日常开发中常用的 70+ 个工具聚合到一个轻量应用里：编解码、格式化、正则、网络调试、键鼠自动化、剪贴板历史、进程管理……无需再为每个小需求找一个在线工具。
+Yuandl.DevTools（源动力开发者工具箱）是一款开源、**可商用**的 Windows 桌面开发者工具集，将日常开发中常用的 75+ 个工具聚合到一个轻量应用里：编解码、格式化、正则、网络调试、键鼠自动化、剪贴板历史、进程管理……无需再为每个小需求找一个在线工具。
 
 - **官网**：<https://yuandl.cn>
 - **问题反馈**：<https://gitee.com/lixiaoliyubo/yuandl-devtools/issues> 或邮件 <127341626@qq.com>
@@ -42,7 +42,7 @@ Yuandl.DevTools（源动力开发者工具箱）是一款开源、**可商用**�
 │            │  WebView2                              │
 │  ┌─────────▼──────────────────────────────┐         │
 │  │  Vue 3 + TypeScript + Element Plus     │         │
-│  │  69 个工具页面（Vite 构建）             │         │
+│  │  75 个工具页面（Vite 构建）             │         │
 │  └────────────────────────────────────────┘         │
 └────────────────────────────────────────────────────┘
 ```
@@ -114,7 +114,7 @@ Yuandl.ToolsApp.Vue/
 │   ├── Bridge/           # 桥接域：shell / file / native / data / settings
 │   ├── Services/         # 数据库、配置、键鼠会话、取色等服务
 │   └── appsettings.json  # 配置（设置页的唯一视图，git-ignored）
-├── Yuandl.Web/           # Vue 3 前端（69 个工具页面）
+├── Yuandl.Web/           # Vue 3 前端（75 个工具页面）
 │   └── src/
 │       ├── views/        # *View.vue 页面组件
 │       ├── directives/   # 全局指令（v-drop-load 文件拖入载入等）

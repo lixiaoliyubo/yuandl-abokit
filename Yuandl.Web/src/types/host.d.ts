@@ -384,6 +384,34 @@ export interface ClipboardTextResult {
   text: string
 }
 
+/** `native.ListInstalledFonts` 的结果 */
+export interface InstalledFontDto {
+  name: string
+}
+
+export interface InstalledFontsResult {
+  fonts: InstalledFontDto[]
+}
+
+/** `native.ReadScreenZoom` 的单个像素 */
+export interface ZoomPixelDto {
+  x: number
+  y: number
+  hex: string
+}
+
+/** `native.ReadScreenZoom` 的结果 */
+export interface ScreenZoomResult {
+  ok: boolean
+  size: number
+  imageBase64: string
+  cursorX: number
+  cursorY: number
+  clamped: boolean
+  pixels: ZoomPixelDto[]
+  error?: string
+}
+
 /** `native.ReadClipboardImage` 的结果 */
 export interface ClipboardImageResult {
   /** PNG 的 Base64；无图片时为空串 */
@@ -1059,6 +1087,32 @@ export interface PortInfoDto {
 /** `native.PortManagerListPorts` 的结果 */
 export interface PortManagerListResult {
   ports: PortInfoDto[]
+}
+
+/** 端口扫描命中的单个端口（对应 C# `PortScanService.PortScanHit`） */
+export interface PortScanHitDto {
+  port: number
+  /** 连接建立耗时（毫秒） */
+  elapsedMs: number
+  /** 按端口号猜的服务名，可能为退空串 */
+  guess: string
+  /** 从 socket 读到的 banner，可能为空 */
+  banner: string
+}
+
+/** `native.PortScanStart` 的结果（对应 C# `PortScanOutcome`） */
+export interface PortScanOutcome {
+  host: string
+  resolvedAddress: string
+  startPort: number
+  endPort: number
+  totalPorts: number
+  openCount: number
+  closedCount: number
+  elapsedMs: number
+  /** 非空表示扫描失败（域名解析失败等） */
+  error: string
+  openPorts: PortScanHitDto[]
 }
 
 /** `native.PortManagerStopProcess` 的结果 */

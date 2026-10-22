@@ -56,7 +56,8 @@ import '@/styles/code-editor.scss'
 const props = withDefaults(
   defineProps<{
     modelValue: string
-    language: CodeLanguage
+    /** 语法高亮语言；传 `null` 表示纯文本（不加载任何语言包） */
+    language: CodeLanguage | null
     readonly?: boolean
     lineNumbers?: boolean
     placeholder?: string
@@ -108,9 +109,16 @@ function lineNumberExtensions(show: boolean): Extension {
 }
 
 /** 切换语言（异步加载语言包后 reconfigure）。 */
-async function applyLanguage(language: CodeLanguage): Promise<void> {
+async function applyLanguage(language: CodeLanguage | null): Promise<void> {
   languageToken += 1
   const token = languageToken
+  // null = 纯文本：不加载任何语言包，也清掉上一门语言的高亮
+  if (!language) {
+    if (view && token === languageToken) {
+      view.dispatch({ effects: languageCompartment.reconfigure([]) })
+    }
+    return
+  }
   const extension = await loadLanguage(language)
   if (!view || token !== languageToken) {
     return

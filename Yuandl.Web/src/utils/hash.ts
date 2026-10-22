@@ -11,6 +11,37 @@ export type HashAlgorithm = 'MD5' | 'SHA1' | 'SHA256' | 'SHA384' | 'SHA512'
 
 const textEncoder = new TextEncoder()
 
+/* -------------------------------------------------------------------------- */
+/* CRC32（校验和，与 zlib / .NET System.IO.Hashing.Crc32 一致）                  */
+/* -------------------------------------------------------------------------- */
+
+/** 预计算查表：多项式 0xEDB88320（反射形式），256 项只算一次 */
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256)
+  for (let i = 0; i < 256; i++) {
+    let c = i
+    for (let k = 0; k < 8; k++) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+    }
+    table[i] = c >>> 0
+  }
+  return table
+})()
+
+/** 计算 CRC32，返回 8 位大写 hex */
+export function crc32Hex(bytes: Uint8Array): string {
+  let crc = 0xffffffff
+  for (let i = 0; i < bytes.length; i++) {
+    crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8)
+  }
+  return ((crc ^ 0xffffffff) >>> 0).toString(16).padStart(8, '0').toUpperCase()
+}
+
+/** 文本的 CRC32（UTF-8 字节） */
+export function crc32OfText(text: string): string {
+  return crc32Hex(textEncoder.encode(text))
+}
+
 /** UTF-8 字节 */
 function toUtf8(text: string): Uint8Array {
   return textEncoder.encode(text)
@@ -224,4 +255,120 @@ export async function computeAllHashes(
     sha384: f(sha512),
     sha512: f(sha384),
   }
+}
+
+/* -------------------------------------------------------------------------- */
+/* 字节级哈希（用于文件 / 二进制，不做文本格式化）                              */
+/* -------------------------------------------------------------------------- */
+
+/** 单条哈希结果（全小写 hex + CRC32），供「哈希对比表」使用 */
+export interface ByteHashResult {
+  md5: string
+  sha1: string
+  sha256: string
+  sha384: string
+  sha512: string
+  crc32: string
+  /** 输入字节数 */
+  size: number
+  /** 计算耗时（毫秒） */
+  elapsed: number
+}
+
+/**
+ * 对**字节**计算全套哈希。
+ * 与 `computeAllHashes` 的区别：这里不做 Base64 包装、不颠倒 SHA384/512
+ * （对比表要的是能拿去和官网/校验和比对的标准值）。
+ */
+export async function computeByteHashes(bytes: Uint8Array): Promise<ByteHashResult> {
+  const started = performance.now()
+  const [md5, sha1, sha256, sha384, sha512] = await Promise.all([
+    computeDigestHex('MD5', bytes),
+    computeDigestHex('SHA1', bytes),
+    computeDigestHex('SHA256', bytes),
+    computeDigestHex('SHA384', bytes),
+    computeDigestHex('SHA512', bytes),
+  ])
+  return {
+    md5,
+    sha1,
+    sha256,
+    sha384,
+    sha512,
+    crc32: crc32Hex(bytes),
+    size: bytes.length,
+    elapsed: Math.round((performance.now() - started) * 10) / 10,
+  }
+}
+
+/** 文本 → 字节级全套哈希 */
+export async function computeTextByteHashes(text: string): Promise<ByteHashResult> {
+  return computeByteHashes(toUtf8(text))
+}
+
+/* -------------------------------------------------------------------------- */
+/* 哈希校验（粘贴一段已知哈希，判断与算出来的是否一致）                          */
+/* -------------------------------------------------------------------------- */
+
+export type HashMatchKind = 'md5' | 'sha1' | 'sha256' | 'sha384' | 'sha512' | 'crc32' | 'unknown'
+
+/** 按长度猜算法（hex 长度是唯一可靠信号） */
+export function guessHashAlgorithm(value: string): HashMatchKind {
+  const clean = value.trim().replace(/^0x/i, '')
+  if (!/^[0-9a-f]+$/i.test(clean)) {
+    return 'unknown'
+  }
+  switch (clean.length) {
+    case 8:
+      return 'crc32'
+    case 32:
+      return 'md5'
+    case 40:
+      return 'sha1'
+    case 64:
+      return 'sha256'
+    case 96:
+      return 'sha384'
+    case 128:
+      return 'sha512'
+    default:
+      return 'unknown'
+  }
+}
+
+export interface HashCheckRow {
+  algorithm: HashMatchKind
+  /** 期望值（用户粘贴的） */
+  expected: string
+  /** 实际算出的值 */
+  actual: string
+  matched: boolean
+}
+
+/**
+ * 校验一批粘贴进来的哈希。
+ * 多行输入每行一条，按长度猜算法后与实算值比对（大小写不敏感）。
+ */
+export function checkHashes(expectedText: string, actual: ByteHashResult | null): HashCheckRow[] {
+  if (!actual) {
+    return []
+  }
+  const lines = expectedText
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+
+  return lines.map((line) => {
+    // 兼容 `sha256sum` 的 "hash  filename" 格式
+    const token = line.split(/\s+/)[0]
+    const algorithm = guessHashAlgorithm(token)
+    const actualValue =
+      algorithm === 'unknown' ? '' : String(actual[algorithm as keyof ByteHashResult] ?? '')
+    return {
+      algorithm,
+      expected: token,
+      actual: actualValue,
+      matched: actualValue.length > 0 && actualValue.toLowerCase() === token.replace(/^0x/i, '').toLowerCase(),
+    }
+  })
 }

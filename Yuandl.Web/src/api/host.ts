@@ -88,7 +88,10 @@ import type {
   OptimizeSystemTool,
   PingResult,
   PickerOverlayResult,
+  InstalledFontsResult,
   PortManagerKillResult,
+  PortScanOutcome,
+  ScreenZoomResult,
   PortManagerListResult,
   PortManagerRestartResult,
   PortManagerStopResult,
@@ -281,6 +284,30 @@ export const hostApi = {
       return invokeDomain<{ taskId: string }>('native', 'Ping', [host, String(packetSize), String(timeout), String(tryTimes)])
     },
 
+    /**
+     * 扫描目标主机的一段 TCP 端口（原生 socket，一次调用返回全部结果）。
+     *
+     * 与 `ping` 的区别：ping 是 ICMP / 子进程、结果流式回推；端口扫描耗时可控、
+     * 结果一次性给出，故同步返回（前端用 loading 态兜住）。
+     */
+    async portScan(
+      host: string,
+      startPort: number,
+      endPort: number,
+      timeoutMs: number,
+      concurrency: number,
+      readBanner: boolean,
+    ): Promise<PortScanOutcome> {
+      return invokeDomain<PortScanOutcome>('native', 'PortScanStart', [
+        host,
+        String(startPort),
+        String(endPort),
+        String(timeoutMs),
+        String(concurrency),
+        readBanner ? 'true' : 'false',
+      ])
+    },
+
     /** 以 Shell 方式启动外部程序（系统工具快捷启动） */
     async shellRun(filename: string, args = '', workingDirectory = ''): Promise<{ launched: boolean }> {
       return invokeDomain<{ launched: boolean }>('native', 'ShellRun', [filename, args, workingDirectory])
@@ -432,6 +459,19 @@ export const hostApi = {
     },
 
     /** 读取系统剪贴板文本 */
+    /** 系统已安装字体列表（宿主 InstalledFontCollection，与控制面板一致） */
+    async listInstalledFonts(): Promise<InstalledFontsResult> {
+      return invokeDomain<InstalledFontsResult>('native', 'ListInstalledFonts')
+    },
+
+    /**
+     * 抓取光标附近 N×N 物理像素（放大镜）。返回 PNG Base64 + 每像素十六进制色。
+     * 页面轮询调用（~100ms 一帧）；浏览器环境无此能力。
+     */
+    async readScreenZoom(size: number): Promise<ScreenZoomResult> {
+      return invokeDomain<ScreenZoomResult>('native', 'ReadScreenZoom', [String(size)], 5_000)
+    },
+
     async readClipboardText(): Promise<ClipboardTextResult> {
       return invokeDomain<ClipboardTextResult>('native', 'ReadClipboardText')
     },

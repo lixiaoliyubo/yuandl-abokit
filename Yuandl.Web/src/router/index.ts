@@ -205,6 +205,20 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '哈希生成器', icon: 'Document' },
   },
   {
+    // 图片 ↔ Base64 双向：拖入/粘贴/读剪贴板取图，输出 data URL / 裸 Base64 / CSS
+    path: '/utility/base64-image',
+    name: 'utility-base64-image',
+    component: () => import('@/views/Base64ImageView.vue'),
+    meta: { title: 'Base64 图片转换', icon: 'Picture' },
+  },
+  {
+    // 文本行处理：排序 / 去重 / 统计 / 词频 / 正则分组
+    path: '/utility/text-sort',
+    name: 'utility-text-sort',
+    component: () => import('@/views/TextSortView.vue'),
+    meta: { title: '文本排序去重', icon: 'Sort' },
+  },
+  {
     path: '/utility/mime',
     name: 'utility-mime',
     component: () => import('@/views/MimeTypeView.vue'),
@@ -231,6 +245,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '时间戳工具', icon: 'Clock' },
   },
   {
+    // 区间 / 工作日 / 推算 / 年龄，纯函数在 utils/dateRange.ts
+    path: '/utility/date-calc',
+    name: 'utility-date-calc',
+    component: () => import('@/views/DateCalcView.vue'),
+    meta: { title: '日期区间计算', icon: 'Calendar' },
+  },
+  {
     path: '/utility/clipboard',
     name: 'utility-clipboard',
     component: () => import('@/views/ClipboardManagerView.vue'),
@@ -250,10 +271,31 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'ADB 工具', icon: 'Cellphone' },
   },
   {
+    // 系统字体预览 + 屏幕放大镜标尺（抓屏在宿主 native.ReadScreenZoom）
+    path: '/utility/font-zoom',
+    name: 'utility-font-zoom',
+    component: () => import('@/views/FontZoomView.vue'),
+    meta: { title: '字体预览与放大镜', icon: 'View' },
+  },
+  {
     path: '/debugging/ping',
     name: 'debugging-ping',
     component: () => import('@/views/PingView.vue'),
     meta: { title: 'Ping 网络测试', icon: 'Connection' },
+  },
+  {
+    // TCP Connect 端口探测，扫描逻辑在宿主（原生 Socket，浏览器 fetch 探不到非 HTTP 端口）
+    path: '/debugging/port-scan',
+    name: 'debugging-port-scan',
+    component: () => import('@/views/PortScanView.vue'),
+    meta: { title: '端口扫描', icon: 'Connection' },
+  },
+  {
+    // HTTP 报文解析：请求/响应双向，头部表格 + body 高亮 + 转 cURL
+    path: '/debugging/http-message',
+    name: 'debugging-http-message',
+    component: () => import('@/views/HttpMessageView.vue'),
+    meta: { title: 'HTTP 报文解析', icon: 'Promotion' },
   },
   {
     // Postman / Bruno 级 API 客户端（多协议 + 变量 + 代码生成 + 历史）。

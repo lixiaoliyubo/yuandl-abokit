@@ -89,23 +89,41 @@ public static class NavItems
             new NavItem("UUID 生成器", "/utility/uuid", "\uE8C8"),
             new NavItem("密码生成器", "/utility/password", "\uE72E"),
             new NavItem("哈希生成器", "/utility/hash", "\uE8A5"),
+            // EB9F = Photo（带山与太阳的相片）：Base64 图片互转语义；
+            // 码位已用 fontTools 读 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("Base64 图片转换", "/utility/base64-image", "\uEB9F"),
+            // E8CB = TwoBars ascending（阶梯条）：文本排序/统计语义；
+            // 码位已经 cmap 核实存在并实绘确认（非豆腐块）。
+            new NavItem("文本排序去重", "/utility/text-sort", "\uE8CB"),
             new NavItem("MIME 类型查询", "/utility/mime", "\uE8A5"),
             // E9F9 = Document with chart（速查卡片）：取"查表"语义；码位经 fontTools 核实存在。
             new NavItem("开发者速查", "/utility/cheat-sheet", "\uE9F9"),
             // E82D = ReadingList（清单本）：取"模板清单"语义；码位经 fontTools 核实存在。
             new NavItem("脚手架文件生成", "/utility/scaffold", "\uE82D"),
             new NavItem("时间戳工具", "/utility/timestamp", "\uE823"),
+            // E8BF = Calendar（日历带周条）：日期区间计算语义；
+            // 码位已经 cmap 核实存在并实绘确认（非豆腐块）。
+            new NavItem("日期区间计算", "/utility/date-calc", "\uE8BF"),
             new NavItem("剪贴板历史", "/utility/clipboard", "\uE77F"),
             new NavItem("Android 证书生成", "/utility/android-keytool", "\uE72E"),
             // E8EA = CellPhone（手机）：取"Android 设备"这一最近语义；
             // 码位已用 tools/check-glyphs.py 核实存在于 segmdl2.ttf 的 cmap（非豆腐块）。
             new NavItem("ADB 工具", "/utility/adb", "\uE8EA"),
+            // E8D2 = Font（"A"A 字偶）：字体预览语义；E81E = Layers（三层叠片）：放大镜像素网格语义。
+            // 两个码位均已用 fontTools 读 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("字体预览与放大镜", "/utility/font-zoom", "\uE8D2"),
         ]),
         new NavGroup("调试", "\uE9D9",
         [
             // E724 = Send（纸飞机）：取"发出请求"的最近语义；码位已用 tools/check-glyphs.py E724 核实存在。
             new NavItem("API 客户端", "/debugging/api-client", "\uE724"),
             new NavItem("Ping 网络测试", "/debugging/ping", "\uE968"),
+            // E7F4 = NetworkServer（服务器节点）：对目标主机扫端口语义；
+            // 码位已经 cmap 核实存在并实绘确认（非豆腐块）。
+            new NavItem("端口扫描", "/debugging/port-scan", "\uE7F4"),
+            // E7BA = Send (filled)（实心纸飞机）：HTTP 报文收发语义，与 API 客户端的 E724 同源区分；
+            // 码位已经 cmap 核实存在并实绘确认（非豆腐块）。
+            new NavItem("HTTP 报文解析", "/debugging/http-message", "\uE7BA"),
             new NavItem("常用颜色", "/debugging/color", "\uE790"),
             // EF3C = Eyedropper（吸管）：渲染成吸管已用 PIL + segmdl2.ttf 实绘确认；码位已经 cmap 核实存在。
             new NavItem("取色工具", "/debugging/color-picker", "\uEF3C"),

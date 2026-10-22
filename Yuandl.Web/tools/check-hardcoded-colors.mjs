@@ -29,6 +29,10 @@ const ALLOW = new Map([
   // — 运行时算色：值来自用户数据 / 计算，不是主题色 —
   ['components/ColorPaletteEditor.vue', '渐变与色板的运行时计算（用户数据）'],
   ['views/ColorPickerView.vue', '取色器的运行时计算（用户选色）'],
+  [
+    'views/FontZoomView.vue',
+    '字体预览的浅/深底色样张：**刻意固定的对照底色**（模拟白纸与深色 IDE 两种环境看字体效果），不是主题色，不随主题切换',
+  ],
   ['views/ColorView.vue', '色卡文字的可读性兜底阴影（随用户选色变化，非主题色）'],
   // — 标准色名表 / 格式模板（纯数据，非 UI 配色）—
   ['utils/colorData.ts', 'WPF 命名颜色清单（141 条 #AARRGGBB，oracle 基准生成）'],
