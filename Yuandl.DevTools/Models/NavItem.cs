@@ -171,8 +171,7 @@ public static class NavItems
             // E81E = Layers（三层叠片）：拆分子网语义；码位经 cmap + PIL 实绘核实存在。
             new NavItem("IP 子网计算器", "/debugging/ip-calc", "\uE81E"),
             // E839 = Ethernet：与 Socket 调试同"链路收发"语义复用（换新码位有豆腐块风险）。
-            new NavItem("WebSocket 调试", "/debugging/ws-debug", "\uE839"),
-            // 字形沿用 E839（Ethernet）：两者同为"端口/链路"语义，
+            new NavItem("WebSocket 调试", "/debugging/ws-debug", "\uE839"),            // 字形沿用 E839（Ethernet）：两者同为"端口/链路"语义，
             // 且该码位已验证可在 Segoe MDL2 Assets 下正常渲染（换新码位有豆腐块风险）。
             new NavItem("串口调试", "/debugging/serial", "\uE839"),
             // E895 = Sync（环状双向箭头）：取"同步"语义；
@@ -234,6 +233,10 @@ public static class NavItems
             // E714 = Video（摄像机）：取"摄像机"这一最近语义，与 GIF 录制的 E786（"活动画面框"）区分：
             // 本项是**视频录制**。码位已经 cmap 核实存在并实绘确认（非豆腐块）。
             new NavItem("录屏", "/mediaing/recorder", "\uE714"),
+            // E8B9 = Picture（带山与太阳的相片）：矢量图形"画"语义（Ico 转换同码位复用）。
+            new NavItem("SVG 工具", "/mediaing/svg-tool", "\uE8B9"),
+            // EB9F = Photo：人像照片语义（Base64 图片转换同码位复用）。
+            new NavItem("证件照制作", "/mediaing/id-photo", "\uEB9F"),
         ]),
     ];
 

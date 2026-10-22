@@ -71,6 +71,14 @@ const ALLOW = new Map([
     'styles/code-editor.scss',
     '代码编辑器语法高亮 token 色板（亮=GitHub 系 / 暗=One Dark 系）：语法语义色（关键字/字符串/注释…）与主题语义层没有对应关系，单独成表；外壳仍全用主题变量',
   ],
+  [
+    'views/SvgToolView.vue',
+    'SVG 工具：#fff 出现在示例 SVG 代码字符串（演示内容而非 UI 样式）；#409EFF/#303133 是 SVG 绘制的默认填充/描边色，画到导出文件里的「物件」配色，需固定不随主题',
+  ],
+  [
+    'views/IdPhotoView.vue',
+    '证件照：底色白/蓝/红是证件照行业标准固定色（含裁切虚线 #BBBBBB），属导出成图的「物件」配色，不随应用主题',
+  ],
 ])
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/g

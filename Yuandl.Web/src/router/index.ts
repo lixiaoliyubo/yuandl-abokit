@@ -489,6 +489,20 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'MQTT 测试', icon: 'Link' },
   },
   {
+    // SVG 工具三合一：查看/属性编辑/简单绘制，代码净化防注入，纯前端
+    path: '/mediaing/svg-tool',
+    name: 'mediaing-svg-tool',
+    component: () => import('@/views/SvgToolView.vue'),
+    meta: { title: 'SVG 工具', icon: 'Picture' },
+  },
+  {
+    // 证件照制作：Canvas 裁切对齐 + 简易换底 + 规格导出与六寸排版，纯前端
+    path: '/mediaing/id-photo',
+    name: 'mediaing-id-photo',
+    component: () => import('@/views/IdPhotoView.vue'),
+    meta: { title: '证件照制作', icon: 'Avatar' },
+  },
+  {
     // DNS over HTTPS JSON API（Cloudflare/Google），CORS 开放，纯前端
     path: '/debugging/dns-query',
     name: 'debugging-dns-query',
