@@ -10,6 +10,7 @@ import {
   createJwt,
   generateRsaKeyPair,
   parseJwt,
+  requiredKeyLength,
   verifyJwt,
   verifyJwtAsymmetric,
   type AsymmetricVerifyResult,
@@ -17,20 +18,24 @@ import {
 } from '@/utils/jwt'
 
 /**
- * JWT 验签
+ * JWT 工具（验签 + 签发，原「JWT 解密/加密」与「JWT 验签」两页合并）
  * ----------------------------------------------------------------------------
- * 与「JWT 解密/加密」页的分工：那个**签发** token（HS 系列，复刻 .NET IdentityModel
- * 的行为，用来核对服务端会不会认），本页**验证**已有 token：
+ * 两页原先各有一份 token 输入框和头部/载荷展示，来回切很别扭：
+ * 签发完想看对不对得复制粘贴到另一个页面，验签时看到过期又想去改 payload 重签。
+ * 合并后共用同一个 token，两个 Tab 只是「动作」不同：
  *
- *   1. 只想确认"这串东西被改过没有" → 对称密钥 HS256/384/512 或公钥 RS/PS/ES；
- *   2. 只想看内容与过期 → 不需要密钥，直接看声明区；
- *   3. 线上只给公钥（PEM / JWKS）→ 走非对称分支，密钥根本不用落到本机之外。
+ *   · 验签：给定 token + 密钥/公钥，分别给出「签名 / 声明 / 格式」三个结论
+ *     —— 它们经常不是同一个答案（签名对但已过期是最常见的排查结论）。
+ *   · 签发：改 payload + 密钥生成新 token，写回同一个 token 输入框，切回验签即可复核。
  *
- * 三个结论分开给，因为它们经常不是同一个答案：
- *   签名（内容有没有被改）· 声明（有没有过期/受众对不对）· 格式（能不能解出来）。
+ * HS 系列走 `verifyJwt`（精确复刻 .NET IdentityModel 的密钥长度下限行为，
+ * 用来对照服务端会不会认）；RS/PS/ES 走 WebCrypto 原生实现（PEM 公钥或 JWK/JWKS）。
  */
 
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
+
+/** 当前 Tab：验签 / 签发 */
+const activeTab = ref<'verify' | 'sign'>('verify')
 
 const token = ref('')
 const keyText = ref('')
@@ -94,6 +99,17 @@ const overall = computed(() => {
 })
 
 /* -------------------------------------------------------------------------- */
+/* 彩色分段预览（原 JwtCheckView 保留）                                          */
+/* -------------------------------------------------------------------------- */
+
+const SEGMENT_COLORS = ['var(--yd-jwt-segment-1)', 'var(--yd-jwt-segment-2)', 'var(--yd-jwt-segment-3)']
+const tokenSegments = computed(() => {
+  const raw = token.value.trim().replace(/^Bearer\s+/i, '')
+  return raw ? raw.split('.') : []
+})
+const tokenParts = computed(() => tokenSegments.value.length)
+
+/* -------------------------------------------------------------------------- */
 /* 验签                                                                        */
 /* -------------------------------------------------------------------------- */
 
@@ -135,7 +151,7 @@ async function runVerify(): Promise<void> {
       ElMessage.warning(outcome.value.reason)
     }
   } catch (cause: unknown) {
-    ElMessage.error(`验签失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(`验签失败：${toMessage(cause)}`)
   } finally {
     verifying.value = false
   }
@@ -144,6 +160,60 @@ async function runVerify(): Promise<void> {
 /** token 或密钥变了就清掉上一次结论，避免"改了内容但还显示有效" */
 watch([token, keyText, overrideAlg], () => {
   outcome.value = null
+})
+
+/* -------------------------------------------------------------------------- */
+/* 签发（原 JwtCheckView「创建Token」）                                          */
+/* -------------------------------------------------------------------------- */
+
+/** 签发用的负载，默认取当前 token 解出来的（切 Tab 时同步） */
+const payloadDraft = ref('')
+const signAlgorithm = ref('HS256')
+const signBusy = ref(false)
+
+/** 只允许对称算法签发：WebCrypto 能签 RS/ES，但需要私钥，本工具不代管私钥 */
+const hmacAlgorithms = computed(() => JWT_ALGORITHMS.filter((item) => item.hmac))
+const signKeyTooShort = computed(() => keyText.value.length < requiredKeyLength(signAlgorithm.value))
+
+/** 从当前 token 拉取 payload 作为签发起点 */
+function pullPayloadFromToken(): void {
+  if (parsed.value?.ok) {
+    payloadDraft.value = parsed.value.payload
+    ElMessage.success('已取当前 token 的负载')
+  } else {
+    ElMessage.warning('当前 token 无法解析，先粘贴一个合法 token')
+  }
+}
+
+async function runSign(): Promise<void> {
+  if (!payloadDraft.value.trim()) {
+    ElMessage.warning('请先填写负载（Payload）')
+    return
+  }
+  if (!keyText.value) {
+    ElMessage.warning('请填写密钥')
+    return
+  }
+  signBusy.value = true
+  try {
+    const result = await createJwt(payloadDraft.value, keyText.value, signAlgorithm.value)
+    if (!result.ok) {
+      ElMessage.error(result.error)
+      return
+    }
+    token.value = result.token
+    activeTab.value = 'verify'
+    ElMessage.success('已生成令牌并填入上方输入框，可直接验证签名')
+  } finally {
+    signBusy.value = false
+  }
+}
+
+/** 切到签发 Tab 时，若还没编辑过负载，就把当前 token 的负载带过来 */
+watch(activeTab, (tab) => {
+  if (tab === 'sign' && !payloadDraft.value.trim() && parsed.value?.ok) {
+    payloadDraft.value = parsed.value.payload
+  }
 })
 
 /* -------------------------------------------------------------------------- */
@@ -191,6 +261,7 @@ function clearAll(): void {
   outcome.value = null
   expectedIssuer.value = ''
   expectedAudience.value = ''
+  payloadDraft.value = ''
 }
 
 /** 现场生成一对 RSA 密钥并签一个演示 token —— 用来确认"工具本身没坏" */
@@ -224,7 +295,9 @@ async function buildDemo(): Promise<void> {
 /* -------------------------------------------------------------------------- */
 
 const ALG_HINT = computed(() => {
-  const list = JWT_ALGORITHMS.filter((item) => item.id.startsWith('HS') || item.id.startsWith('RS') || item.id.startsWith('PS') || item.id.startsWith('ES'))
+  const list = JWT_ALGORITHMS.filter(
+    (item) => item.id.startsWith('HS') || item.id.startsWith('RS') || item.id.startsWith('PS') || item.id.startsWith('ES'),
+  )
   return list.map((item) => item.id).join(' / ')
 })
 
@@ -263,7 +336,23 @@ const headerFacts = computed(() => {
     <el-card shadow="never" class="input-card">
       <div class="token-row">
         <span class="field-label">Token</span>
-        <el-input v-model="token" type="textarea" :rows="3" class="token-input" placeholder="粘贴 JWT（可带 Bearer 前缀）" />
+        <el-input
+          v-model="token"
+          type="textarea"
+          :rows="3"
+          class="token-input"
+          placeholder="粘贴 JWT（可带 Bearer 前缀）"
+        />
+      </div>
+      <!-- 三段异色：肉眼就能看出 header / payload / signature 的分界 -->
+      <div v-if="tokenSegments.length > 0" class="segments">
+        <template v-for="(segment, index) in tokenSegments" :key="index">
+          <span class="segment" :style="{ color: SEGMENT_COLORS[index] ?? 'inherit' }">{{ segment }}</span>
+          <span v-if="index < tokenSegments.length - 1" class="dot">.</span>
+        </template>
+        <el-tag size="small" effect="plain" :type="tokenParts === 3 ? 'success' : 'warning'" class="seg-tag">
+          {{ tokenParts }} 段
+        </el-tag>
       </div>
 
       <div class="key-row">
@@ -271,112 +360,215 @@ const headerFacts = computed(() => {
         <el-input
           v-model="keyText"
           type="textarea"
-          :rows="4"
+          :rows="3"
           class="key-input"
-          :placeholder="isAsymmetricAlg ? 'PEM 公钥（-----BEGIN PUBLIC KEY-----）或 JWK / JWKS JSON' : '对称密钥（HS256 至少 32 字节、HS384 48、HS512 64）'"
+          :placeholder="
+            isAsymmetricAlg
+              ? 'PEM 公钥（-----BEGIN PUBLIC KEY-----）或 JWK / JWKS JSON'
+              : '对称密钥（HS256 至少 32 字节、HS384 48、HS512 64）'
+          "
         />
       </div>
-
-      <div class="action-row">
-        <span class="field-label">算法</span>
-        <el-input v-model="overrideAlg" class="w-140" :placeholder="headerAlg || '用头部 alg'" clearable />
-        <span class="field-hint">{{ ALG_HINT }}</span>
-
-        <span class="field-label">允许时钟偏移</span>
-        <el-input-number v-model="clockSkew" :min="0" :max="600" :step="30" controls-position="right" class="w-120" />
-        <span class="field-hint">秒</span>
-
-        <div class="action-right">
-          <el-button size="small" text @click="pasteToken">粘贴</el-button>
-          <el-button size="small" text :loading="demoBusy" @click="buildDemo">生成演示</el-button>
-          <el-button size="small" text @click="clearAll">清空</el-button>
-          <el-button type="primary" :loading="verifying" :disabled="!token || !keyText" @click="runVerify">验证签名</el-button>
-        </div>
-      </div>
-
-      <div class="claim-row">
-        <span class="field-label">期望 iss</span>
-        <el-input v-model="expectedIssuer" class="w-220" placeholder="留空则不校验" clearable />
-        <span class="field-label">期望 aud</span>
-        <el-input v-model="expectedAudience" class="w-220" placeholder="留空则不校验" clearable />
-      </div>
     </el-card>
 
-    <el-card shadow="never" class="verdict-card">
-      <div class="verdict-row">
-        <el-tag :type="STATUS_TYPE[overall.status]" size="large" effect="dark" class="verdict-tag">
-          {{ overall.status === 'ok' ? '通过' : overall.status === 'warn' ? '部分通过' : overall.status === 'fail' ? '不通过' : '待验证' }}
-        </el-tag>
-        <span class="verdict-text">{{ overall.text }}</span>
-        <el-tag v-if="outcome" size="small" effect="plain">{{ outcome.mode === 'hmac' ? '对称' : '非对称' }} · {{ outcome.algorithm }}</el-tag>
-        <el-tag v-if="outcome?.keySource" size="small" effect="plain">{{ outcome.keySource }}</el-tag>
-        <el-button size="small" text class="verdict-copy" :disabled="!parsed?.payload" @click="copyText(parsed?.payload ?? '', '载荷')">复制载荷</el-button>
-      </div>
-    </el-card>
+    <el-tabs v-model="activeTab" class="jwt-tabs">
+      <!-- ============================ 验签 ============================ -->
+      <el-tab-pane label="验签" name="verify">
+        <div class="tab-body">
+          <el-card shadow="never" class="action-card">
+            <div class="action-row">
+              <span class="field-label">算法</span>
+              <el-input v-model="overrideAlg" class="w-140" :placeholder="headerAlg || '用头部 alg'" clearable />
+              <span class="field-hint">{{ ALG_HINT }}</span>
 
-    <div class="panes">
-      <el-card shadow="never" class="pane">
-        <template #header>
-          <div class="pane-header">
-            <span class="pane-title">头部 Header</span>
-            <span v-if="headerAlg" class="pane-note">alg = {{ headerAlg }}</span>
+              <span class="field-label">允许时钟偏移</span>
+              <el-input-number v-model="clockSkew" :min="0" :max="600" :step="30" controls-position="right" class="w-120" />
+              <span class="field-hint">秒</span>
+
+              <div class="action-right">
+                <el-button size="small" text @click="pasteToken">粘贴</el-button>
+                <el-button size="small" text :loading="demoBusy" @click="buildDemo">生成演示</el-button>
+                <el-button size="small" text @click="clearAll">清空</el-button>
+                <el-button type="primary" :loading="verifying" :disabled="!token || !keyText" @click="runVerify">
+                  验证签名
+                </el-button>
+              </div>
+            </div>
+
+            <div class="claim-row">
+              <span class="field-label">期望 iss</span>
+              <el-input v-model="expectedIssuer" class="w-220" placeholder="留空则不校验" clearable />
+              <span class="field-label">期望 aud</span>
+              <el-input v-model="expectedAudience" class="w-220" placeholder="留空则不校验" clearable />
+            </div>
+          </el-card>
+
+          <el-card shadow="never" class="verdict-card">
+            <div class="verdict-row">
+              <el-tag :type="STATUS_TYPE[overall.status]" size="large" effect="dark" class="verdict-tag">
+                {{
+                  overall.status === 'ok'
+                    ? '通过'
+                    : overall.status === 'warn'
+                      ? '部分通过'
+                      : overall.status === 'fail'
+                        ? '不通过'
+                        : '待验证'
+                }}
+              </el-tag>
+              <span class="verdict-text">{{ overall.text }}</span>
+              <el-tag v-if="outcome" size="small" effect="plain">
+                {{ outcome.mode === 'hmac' ? '对称' : '非对称' }} · {{ outcome.algorithm }}
+              </el-tag>
+              <el-tag v-if="outcome?.keySource" size="small" effect="plain">{{ outcome.keySource }}</el-tag>
+              <el-button
+                size="small"
+                text
+                class="verdict-copy"
+                :disabled="!parsed?.payload"
+                @click="copyText(parsed?.payload ?? '', '载荷')"
+              >
+                复制载荷
+              </el-button>
+            </div>
+          </el-card>
+
+          <div class="panes">
+            <el-card shadow="never" class="pane">
+              <template #header>
+                <div class="pane-header">
+                  <span class="pane-title">头部 Header</span>
+                  <span v-if="headerAlg" class="pane-note">alg = {{ headerAlg }}</span>
+                </div>
+              </template>
+              <CodeEditor class="editor" :model-value="parsed?.header ?? ''" :language="'json'" readonly />
+              <div v-if="headerFacts.length > 0" class="facts">
+                <div v-for="fact in headerFacts" :key="fact.key" class="fact-line">
+                  <code class="fact-key">{{ fact.key }}</code>
+                  <span class="fact-value">{{ fact.value }}</span>
+                  <span class="fact-hint">{{ fact.hint }}</span>
+                </div>
+              </div>
+            </el-card>
+
+            <el-card shadow="never" class="pane">
+              <template #header>
+                <div class="pane-header">
+                  <span class="pane-title">载荷 Payload</span>
+                  <span class="pane-note">声明检查不考虑签名</span>
+                </div>
+              </template>
+              <CodeEditor class="editor" :model-value="parsed?.payload ?? ''" :language="'json'" readonly />
+            </el-card>
           </div>
-        </template>
-        <CodeEditor class="editor" :model-value="parsed?.header ?? ''" :language="'json'" readonly />
-        <div v-if="headerFacts.length > 0" class="facts">
-          <div v-for="fact in headerFacts" :key="fact.key" class="fact-line">
-            <code class="fact-key">{{ fact.key }}</code>
-            <span class="fact-value">{{ fact.value }}</span>
-            <span class="fact-hint">{{ fact.hint }}</span>
-          </div>
+
+          <el-card v-if="claims.length > 0" shadow="never" class="claims-card">
+            <template #header>
+              <div class="pane-header">
+                <span class="pane-title">声明检查</span>
+                <span class="pane-note">时间按本机时区显示</span>
+              </div>
+            </template>
+            <el-table :data="claims" class="yd-zebra" size="small" stripe>
+              <el-table-column prop="name" label="声明" width="90">
+                <template #default="{ row }"><code class="claim-name">{{ row.name }}</code></template>
+              </el-table-column>
+              <el-table-column label="状态" width="90" align="center">
+                <template #default="{ row }">
+                  <el-tag
+                    size="small"
+                    :type="
+                      row.status === 'ok'
+                        ? 'success'
+                        : row.status === 'warn'
+                          ? 'warning'
+                          : row.status === 'fail'
+                            ? 'danger'
+                            : 'info'
+                    "
+                    effect="plain"
+                  >
+                    {{ row.status === 'ok' ? '正常' : row.status === 'warn' ? '注意' : row.status === 'fail' ? '异常' : '缺失' }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="value" label="值" min-width="220" show-overflow-tooltip />
+              <el-table-column prop="message" label="说明" min-width="220" show-overflow-tooltip />
+            </el-table>
+          </el-card>
+
+          <el-card v-else shadow="never" class="empty-card">
+            <el-empty description="粘贴 token 后，头部/载荷与声明检查会立即显示；验签需要密钥或公钥" :image-size="70" />
+            <div class="empty-hint">
+              对称（HS*）用密钥；非对称（RS* / PS* / ES*）用 PEM 公钥或 JWKS 里的单个 JWK。 只解内容不验签时，密钥留空即可。
+            </div>
+          </el-card>
         </div>
-      </el-card>
+      </el-tab-pane>
 
-      <el-card shadow="never" class="pane">
-        <template #header>
-          <div class="pane-header">
-            <span class="pane-title">载荷 Payload</span>
-            <span class="pane-note">声明检查不考虑签名</span>
-          </div>
-        </template>
-        <CodeEditor class="editor" :model-value="parsed?.payload ?? ''" :language="'json'" readonly />
-      </el-card>
-    </div>
+      <!-- ============================ 签发 ============================ -->
+      <el-tab-pane label="签发 / 加密" name="sign">
+        <div class="tab-body">
+          <el-card shadow="never" class="action-card">
+            <div class="action-row">
+              <span class="field-label">签名算法</span>
+              <el-select v-model="signAlgorithm" class="w-160">
+                <el-option v-for="item in hmacAlgorithms" :key="item.id" :label="item.id" :value="item.id" />
+              </el-select>
+              <span class="field-hint">密钥需 ≥ {{ requiredKeyLength(signAlgorithm) }} 字节，当前 {{ keyText.length }} 字节</span>
 
-    <el-card v-if="claims.length > 0" shadow="never" class="claims-card">
-      <template #header>
-        <div class="pane-header">
-          <span class="pane-title">声明检查</span>
-          <span class="pane-note">时间按本机时区显示</span>
+              <div class="action-right">
+                <el-button size="small" text :disabled="!parsed?.ok" @click="pullPayloadFromToken">取当前 token 负载</el-button>
+                <el-button
+                  type="success"
+                  :loading="signBusy"
+                  :disabled="!payloadDraft.trim() || !keyText"
+                  @click="runSign"
+                >
+                  创建 Token
+                </el-button>
+              </div>
+            </div>
+
+            <el-alert
+              v-if="signKeyTooShort"
+              class="hint"
+              type="warning"
+              :closable="false"
+              show-icon
+              title="密钥长度不足"
+              :description="`${signAlgorithm} 要求密钥至少 ${requiredKeyLength(signAlgorithm)} 字节，当前 ${keyText.length} 字节，签名会直接失败。`"
+            />
+          </el-card>
+
+          <el-card shadow="never" class="sign-pane">
+            <template #header>
+              <div class="pane-header">
+                <span class="pane-title">负载 Payload（签名时 nbf / exp / iat 会自动补上，exp = 当前 + 1 小时）</span>
+                <span class="pane-note">必须是 JSON 对象</span>
+              </div>
+            </template>
+            <CodeEditor v-model="payloadDraft" class="sign-editor" language="json" />
+          </el-card>
+
+          <el-card shadow="never" class="sign-pane">
+            <template #header>
+              <div class="pane-header">
+                <span class="pane-title">生成结果</span>
+                <el-button size="small" text :disabled="!token" @click="copyText(token, '令牌')">复制令牌</el-button>
+              </div>
+            </template>
+            <div v-if="token" class="segments segments--flat">
+              <template v-for="(segment, index) in tokenSegments" :key="index">
+                <span class="segment" :style="{ color: SEGMENT_COLORS[index] ?? 'inherit' }">{{ segment }}</span>
+                <span v-if="index < tokenSegments.length - 1" class="dot">.</span>
+              </template>
+            </div>
+            <el-empty v-else description="点「创建 Token」后，结果会写回上方输入框并显示在这里" :image-size="60" />
+          </el-card>
         </div>
-      </template>
-      <el-table :data="claims" class="yd-zebra" size="small" stripe>
-        <el-table-column prop="name" label="声明" width="90">
-          <template #default="{ row }"><code class="claim-name">{{ row.name }}</code></template>
-        </el-table-column>
-        <el-table-column label="状态" width="90" align="center">
-          <template #default="{ row }">
-            <el-tag
-              size="small"
-              :type="row.status === 'ok' ? 'success' : row.status === 'warn' ? 'warning' : row.status === 'fail' ? 'danger' : 'info'"
-              effect="plain"
-            >
-              {{ row.status === 'ok' ? '正常' : row.status === 'warn' ? '注意' : row.status === 'fail' ? '异常' : '缺失' }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="value" label="值" min-width="220" show-overflow-tooltip />
-        <el-table-column prop="message" label="说明" min-width="220" show-overflow-tooltip />
-      </el-table>
-    </el-card>
-
-    <el-card v-else shadow="never" class="empty-card">
-      <el-empty description="粘贴 token 后，头部/载荷与声明检查会立即显示；验签需要密钥或公钥" :image-size="70" />
-      <div class="empty-hint">
-        对称（HS*）用密钥；非对称（RS* / PS* / ES*）用 PEM 公钥或 JWKS 里的单个 JWK。
-        只解内容不验签时，密钥留空即可。
-      </div>
-    </el-card>
+      </el-tab-pane>
+    </el-tabs>
   </div>
 </template>
 
@@ -435,6 +627,66 @@ const headerFacts = computed(() => {
   }
 }
 
+/* 三段异色预览 */
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
+  max-height: 72px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--el-fill-color-light);
+  font-family: var(--el-font-family-mono, monospace);
+  font-size: 11px;
+  line-height: 1.5;
+  word-break: break-all;
+  overflow: auto;
+}
+
+.segments--flat {
+  max-height: 160px;
+}
+
+.dot {
+  color: var(--el-text-color-placeholder);
+}
+
+.seg-tag {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.jwt-tabs {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+
+  :deep(.el-tabs__content) {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+}
+
+.tab-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.action-card {
+  flex-shrink: 0;
+
+  :deep(.el-card__body) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+}
+
 .action-right {
   display: flex;
   gap: 8px;
@@ -449,8 +701,20 @@ const headerFacts = computed(() => {
   width: 140px;
 }
 
+.w-160 {
+  width: 160px;
+}
+
 .w-220 {
   width: 220px;
+}
+
+.hint {
+  :deep(.el-alert__description) {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
 }
 
 .verdict-card {
@@ -598,5 +862,17 @@ const headerFacts = computed(() => {
   line-height: 1.7;
   color: var(--el-text-color-placeholder);
   text-align: center;
+}
+
+.sign-pane {
+  flex-shrink: 0;
+
+  :deep(.el-card__body) {
+    padding: 10px 12px;
+  }
+}
+
+.sign-editor {
+  min-height: 220px;
 }
 </style>

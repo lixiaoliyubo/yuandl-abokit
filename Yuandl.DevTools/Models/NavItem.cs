@@ -45,7 +45,7 @@ public static class NavItems
             new NavItem("HTML 富文本清理", "/encoding/html-sanitize", "\uE8A5"),
             new NavItem("GZip 压缩/解压", "/encoding/gzip", "\uE74D"),
             new NavItem("Cron 表达式解析", "/encoding/cron", "\uE823"),
-            new NavItem("JWT 解密/加密", "/encoding/jwt", "\uE72E"),
+            new NavItem("JWT 工具", "/encoding/jwt", "\uE72E"),
             // E895 = Sync（双向循环箭头）：取"编码来回转/修复"语义；
             // 码位已用 fontTools 核实存在于 segmdl2.ttf 的 cmap（非豆腐块）。
             new NavItem("字符编码对照", "/encoding/char-code", "\uE943"),
@@ -57,8 +57,7 @@ public static class NavItems
             new NavItem("二维码/条形码", "/encoding/qrcode", "\uED14"),
             // ED14 复用（与二维码/条形码同码位）：批量生成同为"二维码"语义，换新码位有豆腐块风险。
             new NavItem("二维码批量生成", "/encoding/qr-batch", "\uED14"),
-            // EA18 = Shield（盾牌）：验签是"证明没被篡改"语义；码位已经 cmap + PIL 实绘核实存在。
-            new NavItem("JWT 验签", "/encoding/jwt-verify", "\uEA18"),
+            // 「JWT 验签」已并入上面的「JWT 工具」（验签 / 签发 两个 Tab），导航项合并，路由保留重定向。
         ]),
         new NavGroup("字符串", "\uE8A1",
         [

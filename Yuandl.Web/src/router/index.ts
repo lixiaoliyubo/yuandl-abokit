@@ -59,10 +59,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Cron 表达式解析', icon: 'Timer' },
   },
   {
+    // JWT 验签 + 签发已合并为一个页面的两个 Tab（原「JWT 解密/加密」页下线），
+    // 路由沿用 /encoding/jwt 这个更短的地址；旧的 /encoding/jwt-verify 见下方重定向。
     path: '/encoding/jwt',
     name: 'encoding-jwt',
-    component: () => import('@/views/JwtCheckView.vue'),
-    meta: { title: 'JWT 解密/加密', icon: 'Stamp' },
+    component: () => import('@/views/JwtVerifyView.vue'),
+    meta: { title: 'JWT 工具', icon: 'Stamp' },
   },
   {
     // ASCII / Unicode / URL / HTML 实体逐字符对照 + 整串转义 + ASCII 全表
@@ -106,11 +108,9 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '二维码批量生成', icon: 'Grid' },
   },
   {
-    // JWT 非对称验签：WebCrypto（RS/PS/ES + PEM/JWK），声明检查 + 头部风险提示
+    // 「JWT 验签」已并入「JWT 工具」（验签 / 签发 两个 Tab）；保留旧路由做重定向
     path: '/encoding/jwt-verify',
-    name: 'encoding-jwt-verify',
-    component: () => import('@/views/JwtVerifyView.vue'),
-    meta: { title: 'JWT 验签', icon: 'Lock' },
+    redirect: '/encoding/jwt',
   },
   {
     path: '/string/utilities',
