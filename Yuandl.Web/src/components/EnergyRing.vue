@@ -167,6 +167,11 @@ defineExpose({ flash })
     :class="[`is-${tone}`, { 'is-active': active }]"
     :style="{ width: `${size}px`, height: `${size}px` }"
   >
+    <!-- 外层发光边框：缓慢闪烁 -->
+    <span class="er-frame" />
+    <!-- 内圆：由内向外的淡淡渐变 -->
+    <span class="er-inner" />
+
     <!-- 背景能量光晕（呼吸） -->
     <div class="er-glow" />
 
@@ -249,6 +254,81 @@ defineExpose({ flash })
 .energy-ring {
   position: relative;
   display: inline-flex;
+}
+
+/* 外层边框：细描边 + 阴影辉光缓慢闪烁 */
+.er-frame {
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  pointer-events: none;
+  border: 1px solid;
+}
+
+.is-blue .er-frame {
+  animation-name: er-frame-flicker-blue;
+}
+
+.is-green .er-frame {
+  animation-name: er-frame-flicker-green;
+}
+
+@keyframes er-frame-flicker-blue {
+  0%,
+  100% {
+    box-shadow:
+      0 0 6px rgb(64 158 255 / 20%),
+      inset 0 0 6px rgb(64 158 255 / 12%);
+    border-color: rgb(64 158 255 / 35%);
+  }
+  50% {
+    box-shadow:
+      0 0 20px rgb(64 158 255 / 60%),
+      inset 0 0 12px rgb(64 158 255 / 25%);
+    border-color: rgb(64 158 255 / 75%);
+  }
+}
+
+@keyframes er-frame-flicker-green {
+  0%,
+  100% {
+    box-shadow:
+      0 0 6px rgb(103 194 58 / 20%),
+      inset 0 0 6px rgb(103 194 58 / 12%);
+    border-color: rgb(103 194 58 / 35%);
+  }
+  50% {
+    box-shadow:
+      0 0 20px rgb(103 194 58 / 60%),
+      inset 0 0 12px rgb(103 194 58 / 25%);
+    border-color: rgb(103 194 58 / 75%);
+  }
+}
+
+/* 内圆：由内向外的淡淡径向渐变盘面 */
+.er-inner {
+  position: absolute;
+  inset: 17%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.is-blue .er-inner {
+  background: radial-gradient(
+    circle at 50% 46%,
+    rgb(64 158 255 / 14%) 0%,
+    rgb(64 158 255 / 7%) 45%,
+    transparent 78%
+  );
+}
+
+.is-green .er-inner {
+  background: radial-gradient(
+    circle at 50% 46%,
+    rgb(103 194 58 / 14%) 0%,
+    rgb(103 194 58 / 7%) 45%,
+    transparent 78%
+  );
 }
 
 .er-svg {
