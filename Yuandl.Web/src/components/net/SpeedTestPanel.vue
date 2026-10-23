@@ -125,6 +125,33 @@ const ticks = Array.from({ length: 10 }, (_, i) => {
 })
 const litTickIndex = computed(() => Math.floor(totalProgress.value * 10))
 
+/* ------------------------- 海浪背景 ------------------------- */
+
+/**
+ * 海浪翻涌背景：三层错速平移的正弦波，圆形裁切在底盘内。
+ *
+ * 🔴 无缝循环原理：波形以 SIZE（202px）为周期、从 x=-period 画到 x=SIZE+period，
+ *    平移恰好 -SIZE 后波形与起始完全重合，animation: linear infinite 即无缝。
+ *    三层用不同 y / 振幅 / 时长做视差；测速运行时整体加速、水位随进度上涨。
+ */
+function wavePath(y: number, amp: number, period: number): string {
+  let d = `M ${-period} ${y}`
+  for (let x = -period; x < SIZE + period; x += period) {
+    d += ` q ${period / 4} ${-amp} ${period / 2} 0 q ${period / 4} ${amp} ${period / 2} 0`
+  }
+  d += ` L ${SIZE + period} ${SIZE + 24} L ${-period} ${SIZE + 24} Z`
+  return d
+}
+
+const WAVES = [
+  { d: wavePath(152, 9, SIZE), cls: 'wave wave-1', fill: '#e8edf4', opacity: 0.9 },
+  { d: wavePath(163, 7, SIZE), cls: 'wave wave-2', fill: '#d8dee9', opacity: 0.75 },
+  { d: wavePath(174, 6, SIZE), cls: 'wave wave-3', fill: '#409eff', opacity: 0.14 },
+]
+
+/** 水位：未开始时波峰偏低，随测速进度涨到最高（最多上移 26px）。 */
+const waveRise = computed(() => (1 - totalProgress.value) * 26)
+
 /* ------------------------- 控制 ------------------------- */
 
 async function onToggle(): Promise<void> {
@@ -221,6 +248,24 @@ const METRIC_CARDS = computed(() => [
                底盘上下被平切一刀（这就是「网速盘显示不全」的真正根因 ——
                第一轮修 overflow 滚动没用，因为裁切发生在 SVG 内部）。 -->
           <circle :cx="CENTER" :cy="CENTER" :r="CENTER - 1" fill="url(#speed-dial-bg)" class="dial-plate" />
+
+          <!-- 海浪翻涌背景：裁进底盘圆内，水位随测速进度上涨 -->
+          <clipPath id="speed-dial-clip">
+            <circle :cx="CENTER" :cy="CENTER" :r="CENTER - 1" />
+          </clipPath>
+          <g
+            clip-path="url(#speed-dial-clip)"
+            :style="{ transform: `translateY(${waveRise}px)`, transition: 'transform 0.5s ease' }"
+          >
+            <path
+              v-for="(w, i) in WAVES"
+              :key="i"
+              :d="w.d"
+              :fill="w.fill"
+              :opacity="w.opacity"
+              :class="w.cls"
+            />
+          </g>
 
           <!-- 外层：缓慢旋转虚线环 -->
           <circle
@@ -410,6 +455,45 @@ const METRIC_CARDS = computed(() => [
 
 .arc-glow {
   filter: drop-shadow(0 0 6px var(--el-color-primary-light-5));
+}
+
+/* ── 海浪翻涌 ── */
+/* 平移一个周期（202px）即无缝循环；三层错速产生视差翻涌感 */
+.wave {
+  animation: wave-drift 14s linear infinite;
+  will-change: transform;
+}
+
+.wave-1 {
+  animation-duration: 16s;
+}
+
+.wave-2 {
+  animation-duration: 11s;
+  animation-direction: reverse;
+}
+
+.wave-3 {
+  animation-duration: 8s;
+}
+
+/* 测速运行中波流加速（保留各自的比例关系） */
+.dial.is-running .wave-1 {
+  animation-duration: 6s;
+}
+
+.dial.is-running .wave-2 {
+  animation-duration: 4.2s;
+}
+
+.dial.is-running .wave-3 {
+  animation-duration: 3s;
+}
+
+@keyframes wave-drift {
+  to {
+    transform: translateX(-202px);
+  }
 }
 
 .dial-center {
