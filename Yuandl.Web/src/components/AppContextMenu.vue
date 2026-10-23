@@ -10,11 +10,13 @@ import {
  * 桌面右键菜单
  * ----------------------------------------------------------------------------
  * 宿主已关掉 WebView2 的浏览器默认菜单（返回 / 重新加载 / 另存为 / 打印 / 检查），
- * 这里补上桌面应用该有的四项：剪切 / 复制 / 粘贴 / 全选。
+ * 这里补上桌面应用该有的能力：
  *
- * · 只对「内容区」弹出（输入框、代码、命令输出、表格单元格）；
- *   侧栏、页头、按钮上右键**什么都不弹** —— 这正是桌面程序的样子。
- * · 不能编辑的目标只给「复制 / 全选」，无选区时复制置灰。
+ * · **文本动作**：剪切 / 复制 / 粘贴 / 全选 —— 只对「内容区」（输入框、代码、
+ *   命令输出、表格单元格）出现，且无选区时复制/剪切置灰。
+ * · **页面动作**：刷新页面（F5）/ 开发者工具（F12）—— 任何位置都出现，
+ *   包括侧栏、页头、空白处。排查问题时最需要刷新，兜底菜单就该处处可用。
+ *
  * · 全局只挂一个实例（App.vue），状态在 `composables/desktopShell.ts`。
  */
 const menuRef = ref<HTMLElement | null>(null)
@@ -63,6 +65,10 @@ function onSelect(action: ContextMenuAction): void {
         :key="item.action"
         type="button"
         class="app-context-menu__item"
+        :class="{
+          'is-divided': item.dividerBefore,
+          'is-muted': item.muted,
+        }"
         role="menuitem"
         :disabled="item.disabled"
         @mousedown.prevent
@@ -113,6 +119,31 @@ function onSelect(action: ContextMenuAction): void {
     color: var(--el-text-color-disabled);
     cursor: default;
   }
+}
+
+// 分组分隔线：用伪元素画，避免破坏 flex 布局与 hover 区域
+.app-context-menu__item.is-divided {
+  margin-top: 5px;
+  position: relative;
+
+  &::before {
+    position: absolute;
+    top: -3px;
+    right: 4px;
+    left: 4px;
+    height: 1px;
+    content: '';
+    background: var(--el-border-color-lighter);
+  }
+}
+
+// 开发者工具属调试入口，压一档颜色，不与常用文本动作争视线
+.app-context-menu__item.is-muted .app-context-menu__label {
+  color: var(--el-text-color-secondary);
+}
+
+.app-context-menu__item.is-muted:hover:not(:disabled) .app-context-menu__label {
+  color: var(--el-color-primary);
 }
 
 .app-context-menu__shortcut {

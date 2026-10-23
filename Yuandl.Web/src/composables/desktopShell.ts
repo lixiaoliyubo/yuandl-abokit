@@ -33,8 +33,15 @@ import { findCodeEditorView } from '@/utils/cmRegistry'
  *    取（详见该文件头注释），否则 60KB 的编辑器内核会被并进首屏主包。
  */
 
-/** 右键菜单可执行的动作 */
-export type ContextMenuAction = 'cut' | 'copy' | 'paste' | 'selectAll'
+/**
+ * 右键菜单可执行的动作
+ * ---------------------------------------------------------------------------
+ * 前四项是**文本动作**（作用于右键处的元素，需要 `target`）；
+ * 后两项是**页面动作**（刷新 / 开发者工具，与 `target` 无关）。
+ * 两类动作刻意放在同一个联合类型里：菜单只需一种渲染路径，差别只体现在
+ * `runContextMenuAction` 的分支和是否需要 `target` 上。
+ */
+export type ContextMenuAction = 'cut' | 'copy' | 'paste' | 'selectAll' | 'reload' | 'devtools'
 
 /** 一条菜单项 */
 export interface ContextMenuItem {
@@ -43,6 +50,10 @@ export interface ContextMenuItem {
   /** 快捷键提示（仅展示，真正的按键由浏览器/编辑器自己处理） */
   shortcut: string
   disabled: boolean
+  /** 与其他项之间画分隔线（分组用） */
+  dividerBefore?: boolean
+  /** 危险/调试类动作，用次要色渲染 */
+  muted?: boolean
 }
 
 /** 菜单状态（`AppContextMenu.vue` 消费） */
@@ -255,6 +266,18 @@ export function closeContextMenu(): void {
 
 /** 执行菜单项 */
 export async function runContextMenuAction(action: ContextMenuAction): Promise<void> {
+  // 页面动作先于 target 校验：它们在空白处右键也该能用
+  if (action === 'reload') {
+    closeContextMenu()
+    requestReload()
+    return
+  }
+  if (action === 'devtools') {
+    closeContextMenu()
+    requestDevTools()
+    return
+  }
+
   const node = target
   closeContextMenu()
   if (!node) {
@@ -294,6 +317,41 @@ export async function runContextMenuAction(action: ContextMenuAction): Promise<v
 }
 
 /* -------------------------------------------------------------------------- */
+/* 页面动作：刷新 / 开发者工具                                                  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * 请求宿主整页刷新（F5 / 右键「刷新页面」）。
+ *
+ * 🔴 为什么不在前端直接 `location.reload()`：开发期要的是「拿到最新源码」。
+ *    改完 `.vue` 后前端靠 HMR 热替换，但一旦出现模块图失效（典型症状是控制台
+ *    `Failed to fetch dynamically imported module ... 404`），`location.reload()`
+ *    只会把同一个坏状态再拉一遍 —— 因为 WebView2 用的是它自己的 HTTP 缓存。
+ *    宿主侧走 `CoreWebView2.Reload()` 之外还会清缓存，等价于「硬刷新」。
+ *    非宿主环境（浏览器里调试）自动降级为 `location.reload()`。
+ */
+export function requestReload(): void {
+  if (isDomainAvailable('native')) {
+    postToHost(HostMessageNames.ReloadRequest, {})
+    return
+  }
+  window.location.reload()
+}
+
+/**
+ * 请求宿主打开 WebView2 开发者工具。
+ *
+ * 🔴 为什么由前端转发：焦点在网页内容里时按键被 WebView2 子窗口吞掉，
+ *    WPF 的 `KeyDown` / `PreviewKeyDown` 收不到 —— 前端 keydown 是唯一必经之路。
+ *    宿主侧只在 Debug 构建响应（Release 包不给终端用户开调试入口）。
+ */
+export function requestDevTools(): void {
+  if (isDomainAvailable('native')) {
+    postToHost(HostMessageNames.DevToolsRequest, {})
+  }
+}
+
+/* -------------------------------------------------------------------------- */
 /* 事件装配                                                                    */
 /* -------------------------------------------------------------------------- */
 
@@ -313,23 +371,35 @@ function onGesture(event: Event): void {
   event.preventDefault()
 }
 
-/** 缩放快捷键 + 内容区外的 Ctrl+A（顺带用 Esc 关右键菜单） */
+/**
+ * 缩放 / 刷新 / 开发者工具 / 内容区外的 Ctrl+A（顺带用 Esc 关右键菜单）
+ */
 function onKeyDown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     closeContextMenu()
     return
   }
 
+  // F5 / Ctrl+F5（硬刷新）、Ctrl+Shift+R：刷新页面。
+  // 🔴 必须先于「修饰键不匹配就 return」的早退，且不走浏览器默认行为 ——
+  //    宿主 `AreBrowserAcceleratorKeysEnabled=false` 已交还快捷键，
+  //    WebView2 自己不会响应 F5，不在这里补就彻底失效。
+  if (
+    event.key === 'F5'
+    || (event.key === 'R' && event.ctrlKey && event.shiftKey && !event.altKey)
+  ) {
+    event.preventDefault()
+    requestReload()
+    return
+  }
+
   // F11 / F12 / Ctrl+Shift+I → 请求宿主打开开发者工具。
-  // 🔴 为什么在这里而不是 WPF 层：焦点落在网页内容里时，按键被 WebView2 子窗口
-  //    直接吞掉，WPF 的 KeyDown/PreviewKeyDown 收不到 —— 前端 keydown 是唯一
-  //    必经之路。宿主侧只在 Debug 构建响应（Release 包不开调试入口）。
   if (
     event.key === 'F11' || event.key === 'F12'
     || (event.key === 'I' && event.ctrlKey && event.shiftKey && !event.altKey)
   ) {
     event.preventDefault()
-    postToHost(HostMessageNames.DevToolsRequest, {})
+    requestDevTools()
     return
   }
 
@@ -374,6 +444,10 @@ function onDrop(event: DragEvent): void {
  *    `@contextmenu.prevent[.stop]` 接管。若本监听器抢在 capture 阶段执行，就会出现
  *    「两个菜单同时弹」；挂冒泡 + 认 `defaultPrevented`／被 `stop` 掉，页面自己的
  *    菜单永远优先，本菜单只是**兜底**。
+ *
+ * ⚠️ 外壳上右键也弹菜单（只是没有文本动作，只剩「刷新页面 / 开发者工具」）。
+ *    早期版本在这里直接 `return`，导致「控制台报错时在空白处右键没有任何反应」，
+ *    而刷新恰恰是排查时需要的能力 —— 菜单兜底就该处处可用。
  */
 function onContextMenu(event: MouseEvent): void {
   if (event.defaultPrevented) {
@@ -382,32 +456,41 @@ function onContextMenu(event: MouseEvent): void {
   event.preventDefault()
 
   const node = event.target as HTMLElement | null
-  if (!node) {
-    return
-  }
+  const inContent = !!node && isContent(node)
+  const editable = inContent && isEditable(node!)
 
-  // 外壳（侧栏、页头、按钮、卡片标题…）不弹菜单 —— 桌面应用里右键空白处没有菜单
-  if (!isContent(node)) {
-    closeContextMenu()
-    return
-  }
+  const items: ContextMenuItem[] = []
 
-  const editable = isEditable(node)
-  const hasSelection = selectionText(node).length > 0
-
-  const items: ContextMenuItem[] = editable
-    ? [
+  if (inContent) {
+    const hasSelection = selectionText(node!).length > 0
+    if (editable) {
+      items.push(
         { action: 'cut', label: '剪切', shortcut: 'Ctrl+X', disabled: !hasSelection },
         { action: 'copy', label: '复制', shortcut: 'Ctrl+C', disabled: !hasSelection },
         { action: 'paste', label: '粘贴', shortcut: 'Ctrl+V', disabled: false },
         { action: 'selectAll', label: '全选', shortcut: 'Ctrl+A', disabled: false },
-      ]
-    : [
+      )
+    } else {
+      items.push(
         { action: 'copy', label: '复制', shortcut: 'Ctrl+C', disabled: !hasSelection },
         { action: 'selectAll', label: '全选', shortcut: 'Ctrl+A', disabled: false },
-      ]
+      )
+    }
+  }
 
-  target = node
+  // 页面动作恒在末尾：与上面的文本动作之间画一条分隔线
+  items.push(
+    {
+      action: 'reload',
+      label: '刷新页面',
+      shortcut: 'F5',
+      disabled: false,
+      dividerBefore: items.length > 0,
+    },
+    { action: 'devtools', label: '开发者工具', shortcut: 'F12', disabled: false, muted: true },
+  )
+
+  target = inContent ? node : null
   state.items = items
   state.x = event.clientX
   state.y = event.clientY

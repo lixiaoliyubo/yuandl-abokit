@@ -29,6 +29,17 @@ internal static class HostMessageNames
     /// <summary>前端请求：打开 WebView2 开发者工具（F11/F12/Ctrl+Shift+I）。仅 Debug 构建响应。</summary>
     public const string DevToolsRequest = "devtools.request";
 
+    /// <summary>
+    /// 前端请求：整页刷新（F5 / Ctrl+F5 / Ctrl+Shift+R / 右键「刷新页面」）。
+    /// 宿主清 HTTP 缓存后 <c>CoreWebView2.Reload()</c>，等价于硬刷新。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 为什么不让前端 <c>location.reload()</c>：WebView2 有独立 HTTP 缓存，
+    /// 模块图失效（控制台报 <c>Failed to fetch dynamically imported module</c>）时
+    /// 普通 reload 只会把同一批过期模块再拉一遍，问题原样复现。
+    /// </remarks>
+    public const string ReloadRequest = "app.reload";
+
     /// <summary>宿主回推：路由已同步到原生导航。payload: <c>{ path, matched }</c></summary>
     public const string RouteSynced = "route.synced";
 

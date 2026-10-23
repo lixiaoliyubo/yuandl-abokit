@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -579,6 +580,71 @@ public partial class MainWindow : Window, IShellWindowActions
         });
     }
 
+    /// <summary>
+    /// 整页刷新（F5 / 右键「刷新页面」）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>为什么先清缓存再 Reload</b>：WebView2 有独立的 HTTP 缓存，与 WPF 无关。
+    /// 开发期一旦出现「模块图失效」（控制台报 <c>Failed to fetch dynamically imported
+    /// module … 404</c>、或改了样式怎么刷都不生效），普通 <c>Reload()</c> 会把同一批
+    /// 过期模块从缓存里再拉一遍，问题原样复现。这里先 <c>ClearBrowserCacheAsync</c>
+    /// 再刷新，等价于 DevTools 里的硬刷新（Ctrl+F5）。
+    /// </para>
+    /// <para>
+    /// <b>为什么不用 <c>ExecuteScriptAsync("location.reload()")</c></b>：脚本刷新在
+    /// 页面处于某些状态（正在导航、JS 主线程忙）时会被静默丢弃，且不提供失败信号；
+    /// 原生 API 有明确返回值，异常还能落进 <c>StartupDiagnostics</c> 便于排查。
+    /// </para>
+    /// </remarks>
+    private void ReloadPage()
+    {
+        try
+        {
+            CoreWebView2? core = WebView.CoreWebView2;
+            if (core == null)
+            {
+                // 初始化还没完成（首屏骨架阶段）：退回 WPF 侧重新导航入口地址，
+                // 否则用户按 F5 会完全没反应。
+                StartupDiagnostics.Write("[刷新] CoreWebView2 未就绪，改为重新导航入口地址。");
+                if (!string.IsNullOrEmpty(_entryUri))
+                {
+                    WebView.Source = new Uri(_entryUri);
+                }
+                return;
+            }
+
+            // 清缓存是异步的：刷新必须排在它之后，否则又读到旧缓存。
+            // 这里刻意「发射后不管」——刷新是用户等待中的交互，卡住 UI 更糟。
+            // ⚠️ 本 SDK 版本（1.0.4258.31）没有 ClearBrowserCacheAsync，
+            //    统一走 ClearBrowsingDataAsync(CacheStorage | DiskCache)：
+            //    前者管 CacheStorage（Service Worker / 某些 fetch 缓存），
+            //    后者才是 HTTP 磁盘缓存 —— 模块图 404 的元凶在后者。
+            StartupDiagnostics.Write("[刷新] 清缓存并重新加载页面…");
+            _ = core.Profile
+                .ClearBrowsingDataAsync(
+                    CoreWebView2BrowsingDataKinds.DiskCache
+                    | CoreWebView2BrowsingDataKinds.CacheStorage)
+                .ContinueWith(
+                    _ => Dispatcher.Invoke(() =>
+                    {
+                        try
+                        {
+                            core.Reload();
+                        }
+                        catch (Exception ex)
+                        {
+                            StartupDiagnostics.Write($"[刷新] Reload 失败：{ex.GetType().Name}: {ex.Message}");
+                        }
+                    }),
+                    TaskScheduler.Default);
+        }
+        catch (Exception ex)
+        {
+            StartupDiagnostics.Write($"[刷新] 失败：{ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
     // ---------------------------------------------------------------------
     // 消息通道（前端 → 宿主）
     // ---------------------------------------------------------------------
@@ -603,6 +669,10 @@ public partial class MainWindow : Window, IShellWindowActions
 #if DEBUG
                 OpenDevTools();
 #endif
+                break;
+
+            case HostMessageNames.ReloadRequest:
+                ReloadPage();
                 break;
 
             default:

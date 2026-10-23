@@ -24,6 +24,13 @@ export const HostMessageNames = {
    *    WPF 的 KeyDown/PreviewKeyDown 收不到，前端 keydown 是唯一必经之路。
    */
   DevToolsRequest: 'devtools.request',
+  /**
+   * 前端请求：整页刷新（F5 / Ctrl+F5 / Ctrl+Shift+R / 右键「刷新页面」）。
+   * 无负载。宿主侧清缓存后 `Reload()`，等价于硬刷新。
+   * 🔴 为什么不直接 `location.reload()`：WebView2 有独立 HTTP 缓存，
+   *    模块图失效（动态 import 404）时普通 reload 只会复现同一个坏状态。
+   */
+  ReloadRequest: 'app.reload',
   /** 宿主回推：拖拽文件路径解析完成。payload: `{ requestId, paths[] }` */
   DropPathsResolved: 'drop.paths',
   /** 宿主回推：路由已同步到原生导航。payload: `{ path, matched }` */
