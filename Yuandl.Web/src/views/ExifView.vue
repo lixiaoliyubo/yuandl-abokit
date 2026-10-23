@@ -8,12 +8,14 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import { UploadFilled, Delete, Brush, Download } from '@element-plus/icons-vue'
 import { hostApi } from '@/api/host'
-import { parseExif, stripSensitiveSegments, gpsToDecimal, type ExifItem } from '@/utils/exif'
+import { parseExif, parsePngMeta, stripSensitiveSegments, stripPngMeta, gpsToDecimal, type ExifItem } from '@/utils/exif'
 defineOptions({ name: "mediaing-exif" });
 
 const file = ref<File | null>(null)
 const items = ref<ExifItem[]>([])
 const hasXmp = ref(false)
+/** 当前文件是否 PNG（决定解析/剥离走哪套 chunk 结构） */
+const isPng = ref(false)
 const cleanedUrl = ref('')
 const cleanedSize = ref(0)
 const rawBuffer = ref<ArrayBuffer | null>(null)
@@ -33,22 +35,35 @@ const previewUrl = computed(() => (file.value ? URL.createObjectURL(file.value) 
 const sensitiveCount = computed(() => items.value.filter((i) => i.sensitive).length + (hasXmp.value ? 1 : 0))
 
 async function load(file0: File): Promise<void> {
-  if (file0.type !== 'image/jpeg') {
-    ElMessage.warning('EXIF 解析仅支持 JPEG（PNG/WebP 一般不含 EXIF 或结构不同）')
+  const png = file0.type === 'image/png'
+  if (file0.type !== 'image/jpeg' && !png) {
+    ElMessage.warning('EXIF 解析仅支持 JPEG / PNG（WebP/HEIC 等结构不同）')
     return
   }
   const buf = await file0.arrayBuffer()
   rawBuffer.value = buf
   file.value = file0
-  const r = parseExif(buf)
-  if (!r) {
-    items.value = []
+  isPng.value = png
+  if (png) {
+    const r = parsePngMeta(buf)
+    if (!r) {
+      items.value = []
+      ElMessage.info('该文件不是 PNG')
+      return
+    }
+    items.value = r.items
     hasXmp.value = false
-    ElMessage.info('该文件不是 JPEG 或不含 EXIF')
-    return
+  } else {
+    const r = parseExif(buf)
+    if (!r) {
+      items.value = []
+      hasXmp.value = false
+      ElMessage.info('该文件不是 JPEG 或不含 EXIF')
+      return
+    }
+    items.value = r.items
+    hasXmp.value = r.hasXmp
   }
-  items.value = r.items
-  hasXmp.value = r.hasXmp
   cleanedUrl.value = ''
 }
 
@@ -76,6 +91,21 @@ onBeforeUnmount(() => {
 
 async function clean(): Promise<void> {
   if (!rawBuffer.value) return
+  if (isPng.value) {
+    // PNG：删除 eXIf/tEXt/iTXt/zTXt/tIME chunk（无损，不改图像数据）
+    const stripped = stripPngMeta(rawBuffer.value)
+    const r = parsePngMeta(stripped.buffer as ArrayBuffer)
+    const remain = r ? r.items.filter((i) => i.sensitive).length : 0
+    const blob = new Blob([stripped.buffer as ArrayBuffer], { type: 'image/png' })
+    cleanedUrl.value = URL.createObjectURL(blob)
+    cleanedSize.value = blob.size
+    if (remain > 0) {
+      ElMessage.warning(`清理完成，但仍有 ${remain} 条敏感项残留（结构较特殊的 chunk）`)
+    } else {
+      ElMessage.success('清理完成：元数据 chunk 已全部剥离（无损）')
+    }
+    return
+  }
   const stripped = stripSensitiveSegments(rawBuffer.value)
   const r = parseExif(stripped.buffer as ArrayBuffer)
   const remain = r ? r.items.filter((i) => i.sensitive).length : 0
@@ -91,11 +121,12 @@ async function clean(): Promise<void> {
 
 async function saveCleaned(): Promise<void> {
   if (!cleanedUrl.value) return
-  const base = (file.value?.name ?? 'image.jpg').replace(/\.jpe?g$/i, '')
+  const ext = isPng.value ? 'png' : 'jpg'
+  const base = (file.value?.name ?? 'image.jpg').replace(/\.(jpe?g|png)$/i, '')
   const pick = await hostApi.file.pickSave({
     title: '保存清理后的图片',
-    fileName: `${base}-clean.jpg`,
-    filter: 'JPEG (*.jpg)|*.jpg|所有文件 (*.*)|*.*',
+    fileName: `${base}-clean.${ext}`,
+    filter: isPng.value ? 'PNG (*.png)|*.png|所有文件 (*.*)|*.*' : 'JPEG (*.jpg)|*.jpg|所有文件 (*.*)|*.*',
   })
   if (!pick.path) return
   const b64 = await fetch(cleanedUrl.value)
@@ -115,9 +146,10 @@ async function saveCleaned(): Promise<void> {
 
 function downloadCleaned(): void {
   if (!cleanedUrl.value) return
+  const ext = isPng.value ? 'png' : 'jpg'
   const a = document.createElement('a')
   a.href = cleanedUrl.value
-  a.download = (file.value?.name ?? 'image.jpg').replace(/\.jpe?g$/i, '') + '-clean.jpg'
+  a.download = (file.value?.name ?? 'image.jpg').replace(/\.(jpe?g|png)$/i, '') + `-clean.${ext}`
   a.click()
 }
 </script>
@@ -127,8 +159,8 @@ function downloadCleaned(): void {
     <el-card shadow="never" v-if="!file" class="drop-card">
       <div class="drop-zone" @drop="onDrop($event)">
         <el-icon :size="48"><UploadFilled /></el-icon>
-        <p>拖入 JPEG 照片到此处，或</p>
-        <label class="pick-btn">选择图片<input type="file" accept="image/jpeg" hidden @change="onFileChange" /></label>
+        <p>拖入 JPEG / PNG 图片到此处，或</p>
+        <label class="pick-btn">选择图片<input type="file" accept="image/jpeg,image/png" hidden @change="onFileChange" /></label>
       </div>
     </el-card>
 
@@ -144,7 +176,7 @@ function downloadCleaned(): void {
             <el-button :icon="Download" @click="downloadCleaned">下载</el-button>
             <el-button :icon="Delete" type="success" @click="saveCleaned">另存到…</el-button>
           </template>
-          <label class="pick-btn">换图<input type="file" accept="image/jpeg" hidden @change="onFileChange" /></label>
+          <label class="pick-btn">换图<input type="file" accept="image/jpeg,image/png" hidden @change="onFileChange" /></label>
         </div>
       </el-card>
 
@@ -183,7 +215,9 @@ function downloadCleaned(): void {
               :closable="false"
             />
             <el-alert
-              title="清除 = 重写 JPEG 字节流：删除 APP1(EXIF/XMP)、其它 APPn 与 COM 注释段，保留画质不变（无损）"
+              :title="isPng
+                ? '清除 = 重写 PNG chunk 流：删除 eXIf / tEXt / iTXt / zTXt / tIME 元数据块，图像数据不变（无损）'
+                : '清除 = 重写 JPEG 字节流：删除 APP1(EXIF/XMP)、其它 APPn 与 COM 注释段，保留画质不变（无损）'"
               type="info"
               :closable="false"
             />

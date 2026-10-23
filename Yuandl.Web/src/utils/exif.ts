@@ -165,3 +165,96 @@ export function gpsToDecimal(dms: string): number {
   if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return Number.NaN
   return parts[0] + parts[1] / 60 + parts[2] / 3600
 }
+
+// ---------------------------------------------------------------------------
+// PNG 元数据（chunk 结构）：eXIf / tEXt / iTXt / zTXt / tIME
+// ---------------------------------------------------------------------------
+
+const PNG_SIGNATURE = 0x89504e47
+
+/** 视为敏感、剥离时一并删掉的 PNG meta chunk */
+const PNG_META_CHUNKS = new Set(['eXIf', 'tEXt', 'iTXt', 'zTXt', 'tIME'])
+
+/** 解析 PNG 的元数据（eXIf 走 TIFF IFD，文本 chunk 直接读）；非 PNG 返回 null */
+export function parsePngMeta(buffer: ArrayBuffer): { items: ExifItem[]; hasExifChunk: boolean } | null {
+  const v = new DataView(buffer)
+  if (v.byteLength < 8 || v.getUint32(0) !== PNG_SIGNATURE) return null
+
+  const u8 = new Uint8Array(buffer)
+  const dec = new TextDecoder()
+  const items: ExifItem[] = []
+  let hasExifChunk = false
+  let off = 8
+  while (off + 12 <= v.byteLength) {
+    const len = v.getUint32(off)
+    const type = dec.decode(u8.subarray(off + 4, off + 8))
+    const dataStart = off + 8
+    if (dataStart + len + 4 > v.byteLength) break
+
+    if (type === 'eXIf' && len >= 8) {
+      // eXIf chunk 的 data 就是完整的 TIFF 头（II*/MM* + IFD），复用 JPEG 的 IFD 解析
+      hasExifChunk = true
+      const tiff = dataStart
+      const le = v.getUint16(tiff) === 0x4949
+      const gps: ExifItem[] = []
+      parseIfd(v, tiff, readU32(v, tiff + 4, le), le, 'IFD0', items, gps)
+      items.push(...gps)
+    } else if (type === 'tEXt' || type === 'iTXt') {
+      // keyword\0text（iTXt 后面还有压缩标志/语言标签，简单取可读部分）
+      const text = dec.decode(u8.subarray(dataStart, dataStart + len))
+      const nul = text.indexOf('\0')
+      const keyword = nul >= 0 ? text.slice(0, nul) : type
+      const value = nul >= 0 ? text.slice(nul + 1).split('\0').pop()!.slice(0, 200) : ''
+      if (value) {
+        items.push({ id: -2, name: `PNG ${type}：${keyword}`, value, group: 'Other', sensitive: true })
+      }
+    } else if (type === 'zTXt') {
+      const head = dec.decode(u8.subarray(dataStart, Math.min(dataStart + len, dataStart + 80)))
+      const keyword = head.split('\0')[0] || type
+      items.push({ id: -3, name: `PNG zTXt：${keyword}`, value: `<${len} 字节压缩文本>`, group: 'Other', sensitive: true })
+    } else if (type === 'tIME' && len >= 7) {
+      const year = v.getUint16(dataStart)
+      const t = `${year}-${v.getUint8(dataStart + 2)}-${v.getUint8(dataStart + 3)} ${v.getUint8(dataStart + 4)}:${v.getUint8(dataStart + 5)}:${v.getUint8(dataStart + 6)}`
+      items.push({ id: -4, name: 'PNG 修改时间', value: t, group: 'Other', sensitive: true })
+    } else if (type === 'pHYs' && len >= 9) {
+      const ppuX = v.getUint32(dataStart)
+      const ppuY = v.getUint32(dataStart + 4)
+      const unit = v.getUint8(dataStart + 8) === 1 ? '像素/米' : '未知单位'
+      items.push({ id: -5, name: 'PNG 物理分辨率', value: `${ppuX} × ${ppuY} ${unit}`, group: 'Other', sensitive: false })
+    }
+
+    off = dataStart + len + 4
+  }
+  return { items, hasExifChunk }
+}
+
+/**
+ * 生成剥离元数据的新 PNG 字节：删除 eXIf / tEXt / iTXt / zTXt / tIME chunk。
+ * 其余 chunk（IHDR/PLTE/IDAT/IEND…）原样拷贝（数据未动，CRC 无需重算）。
+ */
+export function stripPngMeta(buffer: ArrayBuffer): Uint8Array {
+  const v = new DataView(buffer)
+  const u8 = new Uint8Array(buffer)
+  const dec = new TextDecoder()
+  const out: number[] = []
+
+  // 8 字节签名原样保留
+  for (let i = 0; i < 8; i++) out.push(u8[i]!)
+
+  let off = 8
+  while (off + 12 <= v.byteLength) {
+    const len = v.getUint32(off)
+    const type = dec.decode(u8.subarray(off + 4, off + 8))
+    const chunkEnd = off + 12 + len // 含 CRC
+    if (chunkEnd > v.byteLength) {
+      // 结构损坏：保留剩余原始字节，避免产出坏文件
+      for (let i = off; i < v.byteLength; i++) out.push(u8[i]!)
+      break
+    }
+    if (!PNG_META_CHUNKS.has(type)) {
+      for (let i = off; i < chunkEnd; i++) out.push(u8[i]!)
+    }
+    off = chunkEnd
+  }
+  return new Uint8Array(out)
+}
