@@ -1090,6 +1090,9 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 28px;
+  /* 能量环外框/光晕绝对定位会外溢，裁掉防止卡片出现滚动条 */
+  overflow: hidden;
+  min-width: 0;
 }
 
 /* ---------- 运行中圆环：EnergyRing（细环/扫光/拖尾/粒子/爆闪） ---------- */

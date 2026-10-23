@@ -264,10 +264,10 @@ defineExpose({ flash })
   --er-hi: #8ce09a;
 }
 
-/* 外层光圈：单一彗星流光环（辉光呼吸 + 旋转亮弧合一） */
+/* 外层光圈：单一彗星流光环（辉光呼吸 + 旋转亮弧合一），贴近进度环成整体 */
 .er-frame {
   position: absolute;
-  inset: -10px;
+  inset: -7px;
   border-radius: 50%;
   pointer-events: none;
   animation: er-frame-flicker 2.4s ease-in-out infinite;
@@ -318,10 +318,10 @@ defineExpose({ flash })
   }
 }
 
-/* 内圆：柔白立体盘面 —— 左上高光、向右下淡灰过渡、底部柔和投影 */
+/* 内圆：柔白立体盘面，紧贴进度环内缘（环内缘约在 8.5%，留 1.5% 呼吸缝） */
 .er-inner {
   position: absolute;
-  inset: 17%;
+  inset: 10%;
   border-radius: 50%;
   pointer-events: none;
   background: radial-gradient(
@@ -332,7 +332,7 @@ defineExpose({ flash })
     rgb(231 238 247 / 90%) 100%
   );
   box-shadow:
-    0 12px 26px color-mix(in srgb, var(--er-main) 18%, rgb(0 0 0 / 20%)),
+    0 10px 24px color-mix(in srgb, var(--er-main) 18%, rgb(0 0 0 / 20%)),
     inset 0 -9px 20px rgb(178 198 224 / 30%),
     inset 0 3px 8px rgb(255 255 255 / 95%);
 }
@@ -345,13 +345,15 @@ defineExpose({ flash })
 
 .er-glow {
   position: absolute;
-  inset: 12%;
+  inset: 2%;
   border-radius: 50%;
   pointer-events: none;
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--er-main) 14%, transparent) 0%,
-    transparent 66%
+    transparent 52%,
+    color-mix(in srgb, var(--er-main) 16%, transparent) 68%,
+    color-mix(in srgb, var(--er-main) 6%, transparent) 84%,
+    transparent 100%
   );
   animation: er-breathe 2.6s ease-in-out infinite;
 }
