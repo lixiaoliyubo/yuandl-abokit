@@ -1,0 +1,443 @@
+<script setup lang="ts">
+/**
+ * Base32 / Base58 / Base62 / Base85 编解码
+ * ----------------------------------------------------------------------------
+ * 与 Base64 页互为补充：这一页管 Base64 **之外**的 Base 家族（都带 Unicode 兜底）。
+ * 全部纯前端手写编解码，零依赖：
+ *  - Base32（RFC 4648，标准字母表 A-Z2-7，'=' 填充，大小写不敏感、容错忽略空白）
+ *  - Base58（Bitcoin 字母表：去掉 0OIl 易混字符，无填充，大数除法按字节流算）
+ *  - Base62（0-9A-Za-z，常用于短链 ID，无填充）
+ *  - Base85 / Ascii85（Git 与 PDF 用的那套，'z' 压缩全零组、'y' 压缩空格可选）
+ *
+ * 🔴 Unicode 处理：先把字符串 UTF-8 编码成字节再进 Base 族（与 Base64 页同约定），
+ *    解码走 TextDecoder 严格模式回原文，直接换挡不会出现半个汉字。
+ */
+import { ref, computed, watch } from 'vue'
+import { ElMessage } from 'element-plus'
+import { useDebounceFn } from '@vueuse/core'
+
+type Fam = 'base32' | 'base58' | 'base62' | 'base85'
+
+const FAMILIES: ReadonlyArray<{ value: Fam; label: string; alphabet: string; hint: string }> = [
+  { value: 'base32', label: 'Base32', alphabet: 'A-Z、2-7（RFC 4648）', hint: '大小写不敏感、忽略空白与换行，DNS/ human 可转录场景' },
+  { value: 'base58', label: 'Base58', alphabet: 'Bitcoin 字母表（去 0OIl）', hint: '无填充；区块链地址、IPFS CID 用' },
+  { value: 'base62', label: 'Base62', alphabet: '0-9、A-Z、a-z', hint: '无填充；短链 ID、有序主键压缩' },
+  { value: 'base85', label: 'Base85', alphabet: 'Ascii85（!–u）', hint: 'Git diff 二进制、PDF 流用；支持 z 压缩全零组' },
+]
+
+const input = ref('')
+const family = ref<Fam>('base58')
+const direction = ref<'encode' | 'decode'>('encode')
+const output = ref('')
+const stats = computed(() => {
+  const n = output.value.length
+  const src = input.value.length
+  if (!n || !src) return ''
+  const ratio = (n / src * 100).toFixed(1)
+  return `输入 ${src} 字符 → 输出 ${n} 字符（${ratio}%）`
+})
+
+/* ------------------------------ 字节级编解码 ------------------------------ */
+const A32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+const A58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+const A62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+
+function utf8Bytes(s: string): Uint8Array {
+  return new TextEncoder().encode(s)
+}
+
+function bytesFromUtf8(b: Uint8Array): string {
+  return new TextDecoder('utf-8', { fatal: true }).decode(b)
+}
+
+function encodeBase32(bytes: Uint8Array): string {
+  let out = ''
+  let bits = 0
+  let value = 0
+  for (const b of bytes) {
+    value = (value << 8) | b
+    bits += 8
+    while (bits >= 5) {
+      out += A32[(value >>> (bits - 5)) & 31]
+      bits -= 5
+    }
+  }
+  if (bits > 0) {
+    out += A32[(value << (5 - bits)) & 31]
+  }
+  while (out.length % 8 !== 0) out += '='
+  return out
+}
+
+function decodeBase32(s: string): Uint8Array {
+  const clean = s.replace(/[\s-]/g, '').replace(/=+$/, '').toUpperCase()
+  const bytes: number[] = []
+  let bits = 0
+  let value = 0
+  for (const ch of clean) {
+    const idx = A32.indexOf(ch)
+    if (idx < 0) throw new Error(`非法 Base32 字符：${ch}`)
+    value = (value << 5) | idx
+    bits += 5
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 0xff)
+      bits -= 8
+    }
+  }
+  return new Uint8Array(bytes)
+}
+
+/** Base58：把字节流看作大端大整数，反复除 58 取余（按 256 进制手算） */
+function encodeBase58(bytes: Uint8Array): string {
+  if (bytes.length === 0) return ''
+  // 前导零 → '1'
+  let zeros = 0
+  while (zeros < bytes.length && bytes[zeros] === 0) zeros++
+  const digits: number[] = []
+  for (let i = zeros; i < bytes.length; i++) {
+    let carry = bytes[i]
+    for (let j = 0; j < digits.length; j++) {
+      carry += digits[j] << 8
+      digits[j] = carry % 58
+      carry = (carry / 58) | 0
+    }
+    while (carry > 0) {
+      digits.push(carry % 58)
+      carry = (carry / 58) | 0
+    }
+  }
+  let out = '1'.repeat(zeros)
+  for (let i = digits.length - 1; i >= 0; i--) out += A58[digits[i]]
+  return out || (zeros ? '1'.repeat(zeros) : '')
+}
+
+function decodeBase58(s: string): Uint8Array {
+  const clean = s.replace(/\s/g, '')
+  if (!clean) return new Uint8Array(0)
+  let zeros = 0
+  while (zeros < clean.length && clean[zeros] === '1') zeros++
+  const bytes: number[] = []
+  for (let i = zeros; i < clean.length; i++) {
+    const v = A58.indexOf(clean[i])
+    if (v < 0) throw new Error(`非法 Base58 字符：${clean[i]}（0/O/I/l 均不在字母表内）`)
+    let carry = v
+    for (let j = 0; j < bytes.length; j++) {
+      carry += bytes[j] * 58
+      bytes[j] = carry & 0xff
+      carry >>= 8
+    }
+    while (carry > 0) {
+      bytes.push(carry & 0xff)
+      carry >>= 8
+    }
+  }
+  // 大端还原：bytes 目前是低位在前
+  const out = new Uint8Array(zeros + bytes.length)
+  for (let i = 0; i < bytes.length; i++) out[out.length - 1 - i] = bytes[i]
+  return out
+}
+
+function encodeBase62(bytes: Uint8Array): string {
+  if (bytes.length === 0) return ''
+  let zeros = 0
+  while (zeros < bytes.length && bytes[zeros] === 0) zeros++
+  const digits: number[] = []
+  for (let i = zeros; i < bytes.length; i++) {
+    let carry = bytes[i]
+    for (let j = 0; j < digits.length; j++) {
+      carry += digits[j] << 8
+      digits[j] = carry % 62
+      carry = (carry / 62) | 0
+    }
+    while (carry > 0) {
+      digits.push(carry % 62)
+      carry = (carry / 62) | 0
+    }
+  }
+  let out = '0'.repeat(zeros)
+  for (let i = digits.length - 1; i >= 0; i--) out += A62[digits[i]]
+  return out || (zeros ? '0'.repeat(zeros) : '')
+}
+
+function decodeBase62(s: string): Uint8Array {
+  const clean = s.replace(/\s/g, '')
+  if (!clean) return new Uint8Array(0)
+  let zeros = 0
+  while (zeros < clean.length && clean[zeros] === '0') zeros++
+  const bytes: number[] = []
+  for (let i = zeros; i < clean.length; i++) {
+    const v = A62.indexOf(clean[i])
+    if (v < 0) throw new Error(`非法 Base62 字符：${clean[i]}`)
+    let carry = v
+    for (let j = 0; j < bytes.length; j++) {
+      carry += bytes[j] * 62
+      bytes[j] = carry & 0xff
+      carry >>= 8
+    }
+    while (carry > 0) {
+      bytes.push(carry & 0xff)
+      carry >>= 8
+    }
+  }
+  const out = new Uint8Array(zeros + bytes.length)
+  for (let i = 0; i < bytes.length; i++) out[out.length - 1 - i] = bytes[i]
+  return out
+}
+
+/** Ascii85：4 字节组 → 5 个字符；全零组用 'z'；末尾不足 4 字节按零补齐并截短 */
+function encodeBase85(bytes: Uint8Array): string {
+  let out = ''
+  let i = 0
+  while (i < bytes.length) {
+    if (i + 4 <= bytes.length && bytes[i] === 0 && bytes[i + 1] === 0 && bytes[i + 2] === 0 && bytes[i + 3] === 0) {
+      out += 'z'
+      i += 4
+      continue
+    }
+    const chunk = [bytes[i] ?? 0, bytes[i + 1] ?? 0, bytes[i + 2] ?? 0, bytes[i + 3] ?? 0]
+    let n = 0
+    for (const b of chunk) n = n * 256 + b
+    const five: string[] = new Array(5)
+    for (let j = 4; j >= 0; j--) {
+      five[j] = String.fromCharCode(n % 85 + 33)
+      n = (n / 85) | 0
+    }
+    const remaining = bytes.length - i
+    out += remaining >= 4 ? five.join('') : five.slice(0, remaining + 1).join('')
+    i += 4
+  }
+  return out
+}
+
+function decodeBase85(s: string): Uint8Array {
+  const clean = s.replace(/\s+/g, '').replace(/^<~|~>$/g, '')
+  const bytes: number[] = []
+  let i = 0
+  while (i < clean.length) {
+    if (clean[i] === 'z') {
+      bytes.push(0, 0, 0, 0)
+      i++
+      continue
+    }
+    const group: number[] = []
+    let j = i
+    while (j < clean.length && group.length < 5 && clean[j] !== 'z') {
+      const v = clean.charCodeAt(j) - 33
+      if (v < 0 || v > 84) throw new Error(`非法 Ascii85 字符：${clean[j]}`)
+      group.push(v)
+      j++
+    }
+    i = j
+    // 不足 5 位按 'u'（84）补齐
+    const padded = [...group]
+    while (padded.length < 5) padded.push(84)
+    let n = 0
+    for (const v of padded) n = n * 85 + v
+    if (n > 0xffffffff) throw new Error('Ascii85 组溢出（数值超过 2^32）')
+    const quad = [(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff]
+    const keep = group.length - 1 // n 个字符编码 n-1 字节
+    if (keep > 0) bytes.push(...quad.slice(0, keep))
+  }
+  return new Uint8Array(bytes)
+}
+
+/* ------------------------------ 派发 ------------------------------ */
+const ENCODERS: Record<Fam, (b: Uint8Array) => string> = {
+  base32: encodeBase32,
+  base58: encodeBase58,
+  base62: encodeBase62,
+  base85: encodeBase85,
+}
+const DECODERS: Record<Fam, (s: string) => Uint8Array> = {
+  base32: decodeBase32,
+  base58: decodeBase58,
+  base62: decodeBase62,
+  base85: decodeBase85,
+}
+
+function run() {
+  const src = input.value
+  if (!src.trim()) {
+    output.value = ''
+    return
+  }
+  try {
+    if (direction.value === 'encode') {
+      output.value = ENCODERS[family.value](utf8Bytes(src))
+    } else {
+      output.value = bytesFromUtf8(DECODERS[family.value](src))
+    }
+  } catch (e) {
+    output.value = ''
+    const msg = e instanceof Error ? e.message : String(e)
+    // 解码失败常见于：不是 UTF-8 文本 / 非法字符 —— 给可操作的提示
+    ElMessage.error(msg)
+  }
+}
+
+const onInput = useDebounceFn(run, 200)
+watch([family, direction], run)
+
+async function copyOut() {
+  if (!output.value) return
+  await navigator.clipboard.writeText(output.value)
+  ElMessage.success('已复制')
+}
+
+function swap() {
+  if (!output.value) return
+  input.value = output.value
+  direction.value = direction.value === 'encode' ? 'decode' : 'encode'
+}
+
+const SAMPLES: Record<Fam, string> = {
+  base32: 'Hello 工具箱',
+  base58: 'Hello 工具箱',
+  base62: 'Hello 工具箱',
+  base85: 'Hello 工具箱',
+}
+
+function fillSample() {
+  input.value = SAMPLES[family.value]
+  direction.value = 'encode'
+  run()
+}
+</script>
+
+<template>
+  <div class="b32-page">
+    <el-card shadow="never" class="main-card">
+      <template #header>
+        <div class="head">
+          <span class="title">Base 家族编解码</span>
+          <span class="hint">Base32 / 58 / 62 / 85 四族手写实现，UTF-8 兜底，Base64 请去「Base64 加密/解密」页</span>
+        </div>
+      </template>
+
+      <div class="toolbar">
+        <el-radio-group v-model="family">
+          <el-radio-button v-for="f in FAMILIES" :key="f.value" :value="f.value">{{ f.label }}</el-radio-button>
+        </el-radio-group>
+        <el-radio-group v-model="direction">
+          <el-radio-button value="encode">编码</el-radio-button>
+          <el-radio-button value="decode">解码</el-radio-button>
+        </el-radio-group>
+        <el-button size="small" @click="fillSample">示例</el-button>
+        <span class="grow" />
+        <span class="alphabet mono">{{ FAMILIES.find((f) => f.value === family)!.alphabet }}</span>
+      </div>
+      <div class="fam-hint">{{ FAMILIES.find((f) => f.value === family)!.hint }}</div>
+
+      <div class="grid">
+        <div class="pane">
+          <div class="pane-head">
+            <span>{{ direction === 'encode' ? '原文' : '密文' }}</span>
+            <el-button size="small" link @click="input = ''; output = ''">清空</el-button>
+          </div>
+          <el-input
+            v-model="input"
+            type="textarea"
+            :rows="10"
+            class="mono"
+            :placeholder="direction === 'encode' ? '输入要编码的文本（支持中文等任意 Unicode）…' : '粘贴要解码的 Base 字符串…'"
+            @input="onInput"
+          />
+        </div>
+        <div class="mid-col">
+          <el-button type="primary" circle :icon="direction === 'encode' ? '→' : '←'" @click="run" />
+          <el-button circle @click="swap" title="把结果换到输入侧并反转方向">⇄</el-button>
+        </div>
+        <div class="pane">
+          <div class="pane-head">
+            <span>{{ direction === 'encode' ? '密文' : '原文' }}</span>
+            <el-button size="small" link type="primary" @click="copyOut">复制</el-button>
+          </div>
+          <el-input
+            v-model="output"
+            type="textarea"
+            :rows="10"
+            class="mono"
+            readonly
+            :placeholder="'结果…'"
+          />
+        </div>
+      </div>
+      <div class="foot-note">
+        <span v-if="stats">{{ stats }}</span>
+        <span v-else>输入即自动转换（防抖 200ms）；⇄ 一键把输出换到输入侧并反转方向。</span>
+      </div>
+    </el-card>
+  </div>
+</template>
+
+<style scoped>
+.b32-page {
+  padding: 12px;
+}
+.main-card {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.head .title {
+  font-size: var(--yd-font-md);
+  font-weight: var(--yd-weight-semibold);
+  color: var(--el-text-color-primary);
+}
+.head .hint {
+  font-size: var(--yd-font-xs);
+  color: var(--el-text-color-secondary);
+}
+.mono {
+  font-family: var(--yd-font-mono);
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.grow {
+  flex: 1;
+}
+.alphabet {
+  font-size: var(--yd-font-xs);
+  color: var(--el-text-color-secondary);
+}
+.fam-hint {
+  margin-top: 6px;
+  font-size: var(--yd-font-xs);
+  color: var(--el-text-color-placeholder);
+}
+.grid {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+.mid-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+.pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: var(--yd-font-sm);
+  color: var(--el-text-color-secondary);
+}
+.foot-note {
+  margin-top: 10px;
+  font-size: var(--yd-font-xs);
+  color: var(--el-text-color-secondary);
+}
+</style>

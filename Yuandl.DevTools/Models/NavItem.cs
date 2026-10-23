@@ -29,10 +29,14 @@ public static class NavItems
             new NavItem("概览", "/", "\uE80F"),
             new NavItem("宿主桥接自检", "/bridge", "\uE71B"),
             new NavItem("设置", "/settings", "\uE713"),
+            // E8AD = ArrowUpRight（指向箭头）：CSS 变量"引用/取值"语义；码位经 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("CSS 变量管理", "/utility/css-vars", "\uE8AD"),
         ]),
         new NavGroup("编码", "\uE943",
         [
             new NavItem("Base64 加密/解密", "/encoding/base64", "\uE8A5"),
+            // E8EF = Calculator（计算器）：Base 族"进制换算"语义；码位经 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("Base 家族编解码", "/encoding/base-family", "\uE8EF"),
             new NavItem("URL 编码/解码", "/encoding/url", "\uE774"),
             new NavItem("HTML 编码/解码", "/encoding/html", "\uE943"),
             // E774 = Globe（地球）：域名注册信息查询语义；码位经 fontTools 读 cmap + PIL 实绘核实存在（非豆腐块）。
@@ -76,10 +80,14 @@ public static class NavItems
             new NavItem("补丁生成与应用", "/string/patch", "\uE15E"),
             // \uE720 = Segoe MDL2 Assets 的 Microphone 字形（已用 tools/check-glyphs.py 核过 cmap）
             new NavItem("文本转语音", "/string/texttospeech", "\uE720"),
+            // E9D2 = AreaChart（折线图）：文本统计"数据画像"语义；码位经 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("文本统计", "/string/text-stats", "\uE9D2"),
         ]),
         new NavGroup("数据格式", "\uE8A5",
         [
             new NavItem("JSON 格式化", "/dataformat/json", "\uE8A5"),
+            // ECAA = Layout（拼块布局）：GraphQL 查询的"字段拼块选择集"语义；码位经 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("GraphQL 格式化", "/dataformat/graphql", "\uECAA"),
             // E8FD = List（带缩进的查询结果列表）：取"JSONPath 命中列表"语义。
             new NavItem("JSONPath 查询", "/dataformat/json-path", "\uE8FD"),
             new NavItem("XML 格式化", "/dataformat/xml", "\uE8A5"),

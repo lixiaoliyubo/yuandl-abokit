@@ -931,6 +931,34 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '全局字号设置', icon: 'Operation' },
   },
   {
+    // Base 家族编解码：Base32/58/62/85 手写实现，UTF-8 兜底（Base64 走独立页）
+    path: '/encoding/base-family',
+    name: 'encoding-base-family',
+    component: () => import('@/views/BaseFamilyView.vue'),
+    meta: { title: 'Base 家族编解码', icon: 'Postcard' },
+  },
+  {
+    // 文本统计：Word 口径字数 / 句子段落 / 阅读时长 / 字符 Top（写作向，区别于字符串工具）
+    path: '/string/text-stats',
+    name: 'string-text-stats',
+    component: () => import('@/views/TextStatsView.vue'),
+    meta: { title: '文本统计', icon: 'TrendCharts' },
+  },
+  {
+    // GraphQL 格式化：美化/压缩/结构校验/操作与变量提取（零依赖手写分词）
+    path: '/dataformat/graphql',
+    name: 'dataformat-graphql',
+    component: () => import('@/views/GraphqlFormatView.vue'),
+    meta: { title: 'GraphQL 格式化', icon: 'Grid' },
+  },
+  {
+    // CSS 变量管理：透视本应用当前主题全部 --el-*/--yd-* 变量，色块预览一键复制
+    path: '/utility/css-vars',
+    name: 'utility-css-vars',
+    component: () => import('@/views/CssVarsView.vue'),
+    meta: { title: 'CSS 变量管理', icon: 'Aim' },
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     component: () => import('@/views/NotFoundView.vue'),
