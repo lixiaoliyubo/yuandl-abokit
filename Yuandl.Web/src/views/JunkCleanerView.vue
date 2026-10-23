@@ -1133,6 +1133,7 @@ onBeforeUnmount(() => {
 }
 
 .found-row {
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: 20px 1fr 90px 70px;
   align-items: center;
@@ -1193,6 +1194,13 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
   overflow: auto;
+}
+
+/* 🔴 全局 :where(.el-card__body) 让卡片体是 flex column：
+   .res-group 作为 flex 子项默认可收缩，叠加自身 overflow:hidden（最小高度归 0），
+   会被压扁到正好塞满容器 —— 表现为"没有滚动条且内容被裁"。必须禁用收缩 */
+.result-tree :deep(.res-group) {
+  flex-shrink: 0;
 }
 
 .res-group {
