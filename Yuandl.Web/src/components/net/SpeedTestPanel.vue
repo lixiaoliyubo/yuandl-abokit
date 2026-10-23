@@ -128,11 +128,11 @@ const litTickIndex = computed(() => Math.floor(totalProgress.value * 10))
 /* ------------------------- 海浪背景 ------------------------- */
 
 /**
- * 海浪翻涌背景：三层错速平移的正弦波，圆形裁切在底盘内。
- *
- * 🔴 无缝循环原理：波形以 SIZE（202px）为周期、从 x=-period 画到 x=SIZE+period，
- *    平移恰好 -SIZE 后波形与起始完全重合，animation: linear infinite 即无缝。
- *    三层用不同 y / 振幅 / 时长做视差；测速运行时整体加速、水位随进度上涨。
+ * 海浪翻涌背景：三层错速平移的正弦波，圆形裁切在底盘内，
+ * 作为**内圆背景**铺到中心文字后方（波面基线在盘中央偏下，
+ * 淡色不抢字）。波形以 SIZE（202px）为周期、从 x=-period 画到
+ * x=SIZE+period，平移恰好 -SIZE 后与起始完全重合，无缝循环。
+ * 三层不同 y / 振幅 / 时长做视差；测速运行时整体加速、水位随进度上涨。
  */
 function wavePath(y: number, amp: number, period: number): string {
   let d = `M ${-period} ${y}`
@@ -144,13 +144,13 @@ function wavePath(y: number, amp: number, period: number): string {
 }
 
 const WAVES = [
-  { d: wavePath(152, 9, SIZE), cls: 'wave wave-1', fill: '#e8edf4', opacity: 0.9 },
-  { d: wavePath(163, 7, SIZE), cls: 'wave wave-2', fill: '#d8dee9', opacity: 0.75 },
-  { d: wavePath(174, 6, SIZE), cls: 'wave wave-3', fill: '#409eff', opacity: 0.14 },
+  { d: wavePath(118, 10, SIZE), cls: 'wave wave-1', fill: '#e8edf4', opacity: 0.95 },
+  { d: wavePath(133, 8, SIZE), cls: 'wave wave-2', fill: '#d8dee9', opacity: 0.85 },
+  { d: wavePath(148, 7, SIZE), cls: 'wave wave-3', fill: '#409eff', opacity: 0.18 },
 ]
 
-/** 水位：未开始时波峰偏低，随测速进度涨到最高（最多上移 26px）。 */
-const waveRise = computed(() => (1 - totalProgress.value) * 26)
+/** 水位：待机时波面偏下（避开文字），随测速进度涨到最高。 */
+const waveRise = computed(() => (1 - totalProgress.value) * 14)
 
 /* ------------------------- 控制 ------------------------- */
 
