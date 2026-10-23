@@ -62,6 +62,8 @@ public static class NavItems
             new NavItem("正则可视化", "/string/regex-viz", "\uE8AB"),
             // E70B = Edit（铅笔）：花样字"美化文字"语义；码位经 cmap 核实存在（Markdown 编辑同码位复用）。
             new NavItem("花样字转换", "/string/fancy-text", "\uE70B"),
+            // E8D9 = Font（字）：拼音与简繁同为"文字处理"语义；码位经 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("拼音/简繁转换", "/string/pinyin", "\uE8D9"),
             new NavItem("本文批量替换", "/string/text-replace", "\uE8AB"),
             new NavItem("字符串转义", "/string/escape", "\uE8CB"),
             // E8FD = List（三行清单）：取"逐行对比"语义；码位经 fontTools 核实存在。
@@ -93,6 +95,8 @@ public static class NavItems
             new NavItem("Markdown 编辑器", "/dataformat/markdown", "\uE70B"),
             // E8FD = List（多行清单）：Markdown 表格行语义；码位已核实存在（文本对比同码位复用）。
             new NavItem("Markdown 表格生成", "/dataformat/md-table", "\uE8FD"),
+            // E8E5 = Page（单页文档）：PDF 文档处理语义；码位经 fontTools 读 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("PDF 工具箱", "/dataformat/pdf-toolbox", "\uE8E5"),
         ]),
         new NavGroup("转换", "\uE8AB",
         [
@@ -149,6 +153,8 @@ public static class NavItems
             new NavItem("番茄钟", "/utility/pomodoro", "\uE823"),
             // E787 = Calendar（日历）：日历信息语义；码位经 fontTools 读 cmap + PIL 实绘核实存在（非豆腐块）。
             new NavItem("日历信息", "/utility/calendar", "\uE787"),
+            // E799 = Keyboard（键盘）：快捷键速查语义；码位经 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("快捷键速查", "/utility/shortcuts", "\uE799"),
             new NavItem("剪贴板历史", "/utility/clipboard", "\uE77F"),
             new NavItem("Android 证书生成", "/utility/android-keytool", "\uE72E"),
             // E8EA = CellPhone（手机）：取"Android 设备"这一最近语义；

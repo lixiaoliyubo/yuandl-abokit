@@ -139,6 +139,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '花样字转换', icon: 'EditPen' },
   },
   {
+    // 拼音/简繁转换：pinyin-pro（多音字整句匹配）+ opencc-js（地区词汇转换），纯前端
+    path: '/string/pinyin',
+    name: 'string-pinyin',
+    component: () => import('@/views/PinyinConvertView.vue'),
+    meta: { title: '拼音/简繁转换', icon: 'Position' },
+  },
+  {
     path: '/string/text-replace',
     name: 'string-text-replace',
     component: () => import('@/views/TextReplaceView.vue'),
@@ -552,6 +559,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '日历信息', icon: 'Calendar' },
   },
   {
+    // 快捷键速查：纯前端静态数据（Windows/编辑/VS Code/浏览器/终端/Office），单击复制
+    path: '/utility/shortcuts',
+    name: 'utility-shortcuts',
+    component: () => import('@/views/ShortcutView.vue'),
+    meta: { title: '快捷键速查', icon: 'Operation' },
+  },
+  {
     // 图片打码/局部遮挡：Canvas 框选 + 马赛克/模糊/纯色，纯前端
     path: '/mediaing/image-mask',
     name: 'mediaing-image-mask',
@@ -571,6 +585,13 @@ const routes: RouteRecordRaw[] = [
     name: 'mediaing-exif',
     component: () => import('@/views/ExifView.vue'),
     meta: { title: 'EXIF 查看/清除', icon: 'Camera' },
+  },
+  {
+    // PDF 工具箱：pdf-lib 纯前端合并/拆分/删页/旋转/重排，全程本地不涉宿主
+    path: '/dataformat/pdf-toolbox',
+    name: 'dataformat-pdf-toolbox',
+    component: () => import('@/views/PdfToolboxView.vue'),
+    meta: { title: 'PDF 工具箱', icon: 'Document' },
   },
   {
     // Wake-on-LAN：宿主 UDP 广播魔术包（native.WakeOnLan），纯前端无法发原始 UDP
