@@ -503,6 +503,27 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '证件照制作', icon: 'Avatar' },
   },
   {
+    // IP 归属地查询：ipapi.co 免费无密钥 CORS，纯前端
+    path: '/debugging/ip-lookup',
+    name: 'debugging-ip-lookup',
+    component: () => import('@/views/IpLookupView.vue'),
+    meta: { title: 'IP 地址查询', icon: 'Connection' },
+  },
+  {
+    // 世界时钟：IANA 时区实时卡片 + 夏令时感知的时差换算，纯前端
+    path: '/utility/world-clock',
+    name: 'utility-world-clock',
+    component: () => import('@/views/WorldClockView.vue'),
+    meta: { title: '世界时钟', icon: 'Clock' },
+  },
+  {
+    // 图片打码/局部遮挡：Canvas 框选 + 马赛克/模糊/纯色，纯前端
+    path: '/mediaing/image-mask',
+    name: 'mediaing-image-mask',
+    component: () => import('@/views/ImageMaskView.vue'),
+    meta: { title: '图片打码', icon: 'PictureRounded' },
+  },
+  {
     // DNS over HTTPS JSON API（Cloudflare/Google），CORS 开放，纯前端
     path: '/debugging/dns-query',
     name: 'debugging-dns-query',
