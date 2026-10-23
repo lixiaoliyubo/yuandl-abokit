@@ -93,6 +93,7 @@ internal static class WinsOptimizerService
     private const string ShellIconsTag = "ShellIcons";
     private const string LmImmersive = @"Software\Microsoft\Windows\CurrentVersion\ImmersiveShell";
     private const string LmLanman = @"SYSTEM\CurrentControlSet\Services\lanmanserver\parameters";
+    private const string LmPersonalization = @"SOFTWARE\Policies\Microsoft\Windows\Personalization";
 
     private static IRegistryKey Cu => WindowsRegistry.CurrentUser;
 
@@ -301,9 +302,11 @@ internal static class WinsOptimizerService
         var list = new List<SettingDefinition>();
 
         // ---------- 开关设置（21 项） ----------
-        list.Add(Toggle("ShowCortanaButton", "隐藏Cortana", "控制小娜按钮是否显示",
-            () => ReadValue<int>(Cu, CuAdvanced, "ShowCortanaButton") == 1,
-            v => SetInt(Cu, CuAdvanced, "ShowCortanaButton", v ? 1 : 0),
+        // 🔴 ShowCortanaButton 语义：1=显示按钮，0=隐藏。勾选"隐藏Cortana"应写 0，
+        //    原实现读写都按 1 处理 —— 勾选后反而把 Cortana 按钮显示出来了。
+        list.Add(Toggle("ShowCortanaButton", "隐藏Cortana", "控制小娜按钮是否显示。注意：Windows 11 已移除 Cortana 任务栏按钮，此项仅在 Windows 10 上有效。",
+            () => ReadValue<int>(Cu, CuAdvanced, "ShowCortanaButton", false, 1) == 0,
+            v => SetInt(Cu, CuAdvanced, "ShowCortanaButton", v ? 0 : 1),
             new SettingSnapshotTarget("cu", CuAdvanced, "ShowCortanaButton")));
 
         list.Add(Toggle("TaskbarBadges", "隐藏图标上的角标", "决定是否显示图标上的角标",
@@ -311,7 +314,7 @@ internal static class WinsOptimizerService
             v => SetInt(Cu, CuAdvanced, "TaskbarBadges", v ? 1 : 0),
             new SettingSnapshotTarget("cu", CuAdvanced, "TaskbarBadges")));
 
-        list.Add(Toggle("ShellFeedsTaskbarViewMode", "隐藏资讯和兴趣", string.Empty,
+        list.Add(Toggle("ShellFeedsTaskbarViewMode", "隐藏资讯和兴趣", "仅 Windows 10 有效；Windows 11 上对应的是小部件（见 WIN11 专有分组）",
             () => ReadValue<int>(Cu, @"Software\Microsoft\Windows\CurrentVersion\Feeds", "ShellFeedsTaskbarViewMode", true, 0) == 1,
             v => SetInt(Cu, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Feeds", "ShellFeedsTaskbarViewMode", v ? 2 : 0),
             new SettingSnapshotTarget("cu", @"SOFTWARE\Microsoft\Windows\CurrentVersion\Feeds", "ShellFeedsTaskbarViewMode")));
@@ -333,7 +336,7 @@ internal static class WinsOptimizerService
             v => SetInt(Cu, CuAdvanced, "ShowTaskViewButton", v ? 0 : 1),
             new SettingSnapshotTarget("cu", CuAdvanced, "ShowTaskViewButton")));
 
-        list.Add(Toggle("PeopleBand", "隐藏人脉", string.Empty,
+        list.Add(Toggle("PeopleBand", "隐藏人脉", "仅 Windows 10 有效；Windows 11 任务栏没有人脉按钮",
             () => ReadValue<int>(Cu, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\People", "PeopleBand", true, 0) == 0,
             v => SetInt(Cu, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\People", "PeopleBand", v ? 0 : 1),
             new SettingSnapshotTarget("cu", @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\People", "PeopleBand")));
@@ -363,7 +366,7 @@ internal static class WinsOptimizerService
             v => SetInt(Lm, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore", "SystemRestore", v ? 1 : 0),
             new SettingSnapshotTarget("lm", @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore", "SystemRestore")));
 
-        list.Add(Toggle("DisableLightDismiss", "关闭通知中心", string.Empty,
+        list.Add(Toggle("DisableLightDismiss", "关闭通知中心", "仅 Windows 10 有效；Windows 11 的通知中心不响应该设置",
             () => ReadValue<int>(Lm, LmImmersive, "UseActionCenterExperience", false, -1) == 0,
             v =>
             {
@@ -394,12 +397,13 @@ internal static class WinsOptimizerService
             v => SetInt(Lm, @"SYSTEM\CurrentControlSet\services\SecurityHealthService", "Start", v ? 4 : 2),
             new SettingSnapshotTarget("lm", @"SYSTEM\CurrentControlSet\services\SecurityHealthService", "Start")));
 
-        // 注意：本项文案为"关闭防火墙"，但实际写的是桌面图标键的 "Start" 值
-        // （既有行为，保持原样，以免改变用户机器上的现状）
-        list.Add(Toggle("NewStartPanel", "关闭防火墙", string.Empty,
-            () => ReadValue<int>(Cu, CuDesktopIcons, "Start", false, -1) == 4,
-            v => SetInt(Cu, CuDesktopIcons, "Start", v ? 4 : 2),
-            new SettingSnapshotTarget("cu", CuDesktopIcons, "Start")));
+        // 🔴 原实现写的是 HKCU 桌面图标键的 "Start" 值（与防火墙毫无关系，等于什么都没做）。
+        //    已修正为操作防火墙服务 MpsSvc 的启动类型（4=禁用，2=自动）。
+        //    注意：Win10/11 的 Defender 篡改保护可能拦截该写入或随后恢复服务，属系统安全机制。
+        list.Add(Toggle("NewStartPanel", "关闭防火墙", "设置 Windows Defender 防火墙服务 (MpsSvc) 的启动类型。重启后生效；若系统开启了篡改保护，可能被 Windows 自动恢复。",
+            () => ReadValue<int>(Lm, @"SYSTEM\CurrentControlSet\services\MpsSvc", "Start", false, -1) == 4,
+            v => SetInt(Lm, @"SYSTEM\CurrentControlSet\services\MpsSvc", "Start", v ? 4 : 2),
+            new SettingSnapshotTarget("lm", @"SYSTEM\CurrentControlSet\services\MpsSvc", "Start")));
 
         list.Add(Toggle("WindowsUpdate", "关闭WindowsUpdate", string.Empty,
             () => ReadValue<int>(Lm, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoUpdate", false, 0) == 1,
@@ -430,18 +434,20 @@ internal static class WinsOptimizerService
             v => SetInt(Lm, @"Software\Microsoft\Windows\CurrentVersion\Policies\System", "EnableLUA", v ? 0 : 1),
             new SettingSnapshotTarget("lm", @"Software\Microsoft\Windows\CurrentVersion\Policies\System", "EnableLUA")));
 
-        list.Add(Toggle("NoLockScreen", "关闭锁屏", string.Empty,
-            () => ReadValue<int>(Lm, LmLanman, "NoLockScreen", true, 1) == 1,
-            // 本项无论勾选与否都执行删除（无写入分支）
-            _ => DelVal(Lm, LmLanman, "NoLockScreen"),
-            new SettingSnapshotTarget("lm", LmLanman, "NoLockScreen")));
+        // 🔴 原实现读写的键是 lanmanserver\parameters\NoLockScreen —— 系统根本不读这个位置，
+        //    且读取缺省值 1 导致全新系统默认显示"已开启"，写入分支无论真假都只是删值。
+        //    已修正为策略键 HKLM\SOFTWARE\Policies\Microsoft\Windows\Personalization。
+        list.Add(Toggle("NoLockScreen", "关闭锁屏", "跳过锁定屏幕，开机/唤醒后直接进入登录界面",
+            () => ReadValue<int>(Lm, LmPersonalization, "NoLockScreen", false, 0) == 1,
+            v => v ? SetInt(Lm, LmPersonalization, "NoLockScreen", 1) : DelVal(Lm, LmPersonalization, "NoLockScreen"),
+            new SettingSnapshotTarget("lm", LmPersonalization, "NoLockScreen")));
 
         list.Add(Toggle("TipbandDesired", "开启触摸键盘", string.Empty,
             () => ReadValue<int>(Cu, @"Software\Microsoft\TabletTip\1.7", "TipbandDesiredVisibility", true, 0) == 1,
             v => SetInt(Cu, @"Software\Microsoft\TabletTip\1.7", "TipbandDesiredVisibility", v ? 1 : 0),
             new SettingSnapshotTarget("cu", @"Software\Microsoft\TabletTip\1.7", "TipbandDesiredVisibility")));
 
-        list.Add(Toggle("TouchpadDesired", "开启触摸板", string.Empty,
+        list.Add(Toggle("TouchpadDesired", "开启触摸板", "仅部分带精确式触摸板驱动的笔记本有效；台式机与多数新系统请使用「设置 > 蓝牙和其他设备 > 触摸板」",
             () => ReadValue<int>(Cu, @"Software\Microsoft\Touchpad", "TouchpadDesiredVisibility", true, 0) == 1,
             v => SetInt(Cu, @"Software\Microsoft\Touchpad", "TouchpadDesiredVisibility", v ? 1 : 0),
             new SettingSnapshotTarget("cu", @"Software\Microsoft\Touchpad", "TouchpadDesiredVisibility")));
@@ -469,7 +475,7 @@ internal static class WinsOptimizerService
             v => SetInt(Cu, CuAdvanced, "LastActiveClick", (bool)v ? 1 : 0),
             new SettingSnapshotTarget("cu", CuAdvanced, "LastActiveClick")));
 
-        list.Add(Define("ShowSecondsInSystemClock", "时钟中显示秒数", "系统托盘时钟中显示秒数",
+        list.Add(Define("ShowSecondsInSystemClock", "时钟中显示秒数", "系统托盘时钟中显示秒数。注意：Windows 11 22H2 及以后原生支持；Windows 10 与 Win11 21H2 上不生效",
             OptimizeGroups.Behavior, "bool",
             () => ReadValue<int>(Cu, CuAdvanced, "ShowSecondsInSystemClock", true, 1) == 1,
             v => SetInt(Cu, CuAdvanced, "ShowSecondsInSystemClock", (bool)v ? 1 : 0),
