@@ -59,11 +59,23 @@ interface PageTab {
 }
 const openedTabs = ref<PageTab[]>([]);
 
+/** tab 标题：首页固定「首页」；其余取路由 meta.title，缺失时回退路径 */
+function tabTitle(path: string): string {
+  if (path === "/") return "首页";
+  const resolved = router.resolve(path);
+  return String(resolved.meta?.title ?? path);
+}
+
 watch(
   () => route.path,
-  (path) => {
-    if (openedTabs.value.some((t) => t.path === path)) return;
-    openedTabs.value.push({ path, title: String(route.meta.title ?? path) });
+ (path) => {
+    if (openedTabs.value.some((t) => t.path === path)) {
+      // 已存在的 tab 顺带把标题规整（修复早期以路径入栈的「/」标题）
+      const tab = openedTabs.value.find((t) => t.path === path)!;
+      if (tab.title !== tabTitle(path)) tab.title = tabTitle(path);
+      return;
+    }
+    openedTabs.value.push({ path, title: tabTitle(path) });
   },
   { immediate: true },
 );
@@ -75,6 +87,7 @@ function onTabClick(name: string | number): void {
 
 function closeTab(name: string | number): void {
   const path = String(name);
+  if (path === "/") return; // 首页 tab 常驻不可关闭
   const idx = openedTabs.value.findIndex((t) => t.path === path);
   if (idx === -1) return;
   openedTabs.value.splice(idx, 1);
@@ -299,6 +312,23 @@ const searchMissed = computed(
 
 /** 是否处于「关键词过滤」态（用于菜单行为分支） */
 const isSearching = computed(() => searchKeyword.value.trim().length > 0);
+
+/** 搜索命中的第一个叶子项路由：自动「选中」它，Enter 直接打开 */
+const firstHitRoute = computed(() => {
+  for (const group of filteredGroups.value) {
+    const first = group.items[0];
+    if (first) return first.route;
+  }
+  return "";
+});
+
+/** Enter 打开第一个命中项（并清空搜索回到完整菜单） */
+function openFirstHit(): void {
+  const target = firstHitRoute.value;
+  if (!target) return;
+  if (target !== route.path) void router.push(target);
+  clearSearch();
+}
 
 /**
  * 搜索中强制展开所有分组。
@@ -734,10 +764,10 @@ async function onToggleFavorite(): Promise<void> {
           ref="searchInputRef"
           v-model="searchKeyword"
           class="shell__search-input"
-          size="small"
           clearable
           :placeholder="t('shell.searchPlaceholder')"
           aria-label="搜索功能菜单"
+          @keydown.enter.prevent="openFirstHit"
         >
           <template #prefix>
             <span class="yd-glyph shell__search-glyph">&#xE721;</span>
@@ -810,6 +840,7 @@ async function onToggleFavorite(): Promise<void> {
               v-for="item in group.items"
               :key="item.route"
               :index="item.route"
+              :class="{ 'is-first-hit': isSearching && item.route === firstHitRoute }"
             >
               <span class="yd-glyph shell__menu-glyph">{{
                 glyphByRoute.get(item.route)
@@ -869,7 +900,7 @@ async function onToggleFavorite(): Promise<void> {
             :key="t.path"
             :name="t.path"
             :label="t.title"
-            closable
+            :closable="t.path !== '/'"
           />
         </el-tabs>
 
@@ -1107,6 +1138,22 @@ async function onToggleFavorite(): Promise<void> {
 
 .shell__search-input {
   width: 100%;
+
+  /* 加大一档：默认尺寸 + 16px 字号，提升侧栏首位操作位的可点性 */
+  :deep(.el-input__wrapper) {
+    padding: 4px 10px;
+  }
+
+  :deep(.el-input__inner) {
+    height: 30px;
+    font-size: 15px;
+  }
+}
+
+/* 搜索首命中高亮：提示「Enter 直接打开的是它」 */
+:deep(.el-menu-item.is-first-hit) {
+  background: var(--el-color-primary-light-9);
+  box-shadow: inset 3px 0 0 var(--el-color-primary);
 }
 
 .shell__search-glyph {

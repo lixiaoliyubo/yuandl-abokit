@@ -27,81 +27,20 @@ import autoDict from './auto-dict'
 
 const dict = new Map<string, string>(Object.entries(autoDict))
 
-/** 按首字索引的分词键（长度降序），供最长匹配 */
-const segByFirst = new Map<string, string[]>()
-for (const key of [...dict.keys()].sort((a, b) => b.length - a.length)) {
-  const first = key[0]
-  const arr = segByFirst.get(first)
-  if (arr) arr.push(key)
-  else segByFirst.set(first, [key])
-}
-
-/** 全角标点 → 半角（英文排版） */
-const PUNCT: Record<string, string> = {
-  '（': ' (',
-  '）': ') ',
-  '，': ', ',
-  '：': ': ',
-  '；': '; ',
-  '！': '! ',
-  '？': '? ',
-  '、': ', ',
-  '《': ' "',
-  '》': '" ',
-  '「': '"',
-  '」': '"',
-  '”': '"',
-  '“': '"',
-  '’': "'",
-  '‘': "'",
-  '…': '...',
-  '—': '-',
-  '　': ' ',
-}
-
 const CJK = /[\u4e00-\u9fff]/
 
-/** 拼接分段译文：两侧都是英文字符时补一个空格，避免单词粘连 */
-function joinSeg(out: string, val: string): string {
-  if (!out) return val
-  const lc = out[out.length - 1]
-  const fc = val[0]
-  if (/[A-Za-z0-9)]/.test(lc) && /[A-Za-z0-9(]/.test(fc)) return out + ' ' + val
-  return out + val
-}
-
-/** 翻译一段原始文本（保留首尾空白风格由调用方处理） */
+/**
+ * 翻译一段原始文本：**只做整句精确匹配**。
+ * 🔴 不做词级拼凑 —— 逐词替换会产生「Yes向Icon记Language File」这类碎词乱拼，
+ *    观感比保持中文更差。整句未命中 → 保持中文原样（优雅降级，词典随用随补）。
+ */
 export function translateRaw(raw: string): string {
   if (!raw || !CJK.test(raw)) return raw
   const trimmed = raw.trim()
+  if (!trimmed) return raw
   const hit = dict.get(trimmed)
-  if (hit !== undefined && trimmed.length > 0) {
-    return raw.replace(trimmed, hit)
-  }
-  // 最长匹配分词替换：命中词典 → 替换；全角标点 → 半角；其余原样
-  let out = ''
-  let i = 0
-  const n = raw.length
-  while (i < n) {
-    const ch = raw[i]
-    const bucket = segByFirst.get(ch)
-    let matched = false
-    if (bucket) {
-      for (const key of bucket) {
-        if (raw.startsWith(key, i)) {
-          out = joinSeg(out, dict.get(key)!)
-          i += key.length
-          matched = true
-          break
-        }
-      }
-    }
-    if (!matched) {
-      out += PUNCT[ch] ?? ch
-      i++
-    }
-  }
-  return out.replace(/[ \t]+/g, ' ').trim() === '' ? out : out.replace(/\s+$/, '')
+  if (hit === undefined) return raw
+  return raw.replace(trimmed, hit)
 }
 
 // ---------------------------------------------------------------------------
