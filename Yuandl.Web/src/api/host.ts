@@ -1,5 +1,8 @@
 import type {
   AppSettingsResult,
+  ColumnBrief,
+  DbQueryResult,
+  TableBrief,
   AppTableName,
   ApiSendRequest,
   HashDirectoryParams,
@@ -150,6 +153,10 @@ import type {
   FileSplitGroup,
   StressReport,
   StressSnapshot,
+  SshConnectResult,
+  SshListResult,
+  SshTransferResult,
+  SshSessionInfo,
 } from '@/types/host'
 import type { AdbApkPayload, AdbDevicePayload, AdbEnvCheckPayload, GifStatePayload, MusicCloudSearchPayload, MusicSongPayload, MusicStatePayload, RecorderDevicesPayload, RecorderStartResult, RecorderStatePayload, TtsStatePayload, TtsVoicePayload } from '@/api/messages'
 import { invokeDomain, isDomainAvailable } from '@/api/bridge'
@@ -2593,5 +2600,115 @@ export const stressTest = {
   /** 停止当前压测 */
   async stop(taskId: string): Promise<{ stopped: boolean; taskId: string }> {
     return invokeDomain('native', 'StressStop', [taskId], 15_000)
+  },
+}
+
+/* ============ SSH / SFTP（NativeBridge.Ssh.cs） ============ */
+
+/** 数据库只读浏览（DatabaseBrowse 页）：宿主 SqlSugar + 只读闸门 */
+export const dbBrowse = {
+  /** 连接（自动识别类型并测试连通性） */
+  connect(connectionString: string): Promise<{ sessionId: string; databaseType: string; serverVersion: string; tableCount: number }> {
+    return invokeDomain('native', 'DbBrowseConnect', [connectionString], 30_000)
+  },
+
+  disconnect(sessionId: string): Promise<{ ok: boolean }> {
+    return invokeDomain('native', 'DbBrowseDisconnect', [sessionId])
+  },
+
+  tables(sessionId: string): Promise<{ tables: TableBrief[] }> {
+    return invokeDomain('native', 'DbBrowseTables', [sessionId], 60_000)
+  },
+
+  columns(sessionId: string, table: string): Promise<{ table: string; columns: ColumnBrief[] }> {
+    return invokeDomain('native', 'DbBrowseColumns', [sessionId, table], 60_000)
+  },
+
+  query(sessionId: string, sql: string, maxRows: number): Promise<DbQueryResult> {
+    return invokeDomain('native', 'DbBrowseQuery', [sessionId, sql, String(maxRows)], 120_000)
+  },
+
+  preview(sessionId: string, table: string, skip: number, take: number): Promise<{ sql: string; result: DbQueryResult }> {
+    return invokeDomain('native', 'DbBrowsePreview', [sessionId, table, String(skip), String(take)], 120_000)
+  },
+}
+
+export const ssh = {
+  /** 建立连接（首次/指纹变化需先由用户确认再 forceTrust 重试） */
+  async connect(params: {
+    host: string
+    port: number
+    user: string
+    password: string
+    privateKeyPath: string
+    passphrase: string
+    trustNewHost: boolean
+    forceTrust: boolean
+  }): Promise<SshConnectResult> {
+    return invokeDomain('native', 'SshConnect', [
+      params.host,
+      String(params.port),
+      params.user,
+      params.password,
+      params.privateKeyPath,
+      params.passphrase,
+      String(params.trustNewHost),
+      String(params.forceTrust),
+    ], 40_000)
+  },
+
+  /** 打开交互终端 */
+  async openShell(sessionId: string, columns: number, rows: number, terminalType = 'xterm-256color'): Promise<{ ok: boolean }> {
+    return invokeDomain('native', 'SshOpenShell', [sessionId, String(columns), String(rows), terminalType], 30_000)
+  },
+
+  /** 读终端新输出（轮询） */
+  async readShell(sessionId: string): Promise<{ data: string; seq: number }> {
+    return invokeDomain('native', 'SshReadShell', [sessionId], 15_000)
+  },
+
+  /** 写终端按键 */
+  async writeShell(sessionId: string, data: string): Promise<{ ok: boolean }> {
+    return invokeDomain('native', 'SshWriteShell', [sessionId, data], 15_000)
+  },
+
+  /** 列远端目录 */
+  async list(sessionId: string, path: string): Promise<SshListResult> {
+    return invokeDomain('native', 'SshList', [sessionId, path], 60_000)
+  },
+
+  /** 下载文件 */
+  async download(sessionId: string, remotePath: string, localPath: string): Promise<SshTransferResult> {
+    return invokeDomain('native', 'SshDownload', [sessionId, remotePath, localPath], 1_800_000)
+  },
+
+  /** 上传文件 */
+  async upload(sessionId: string, localPath: string, remotePath: string): Promise<SshTransferResult> {
+    return invokeDomain('native', 'SshUpload', [sessionId, localPath, remotePath], 1_800_000)
+  },
+
+  /** 删除文件或空目录 */
+  async remove(sessionId: string, remotePath: string, isDirectory: boolean): Promise<{ ok: boolean }> {
+    return invokeDomain('native', 'SshDelete', [sessionId, remotePath, String(isDirectory)], 60_000)
+  },
+
+  /** 新建目录 */
+  async mkdir(sessionId: string, remotePath: string): Promise<{ ok: boolean }> {
+    return invokeDomain('native', 'SshMkdir', [sessionId, remotePath], 60_000)
+  },
+
+  /** 断开单个会话 */
+  async disconnect(sessionId: string): Promise<{ ok: boolean }> {
+    return invokeDomain('native', 'SshDisconnect', [sessionId], 15_000)
+  },
+
+  /** 断开全部会话（页面卸载） */
+  async disconnectAll(): Promise<{ ok: boolean }> {
+    return invokeDomain('native', 'SshDisconnectAll', [], 30_000)
+  },
+
+  /** 活动会话列表 */
+  async sessions(): Promise<{ sessions: SshSessionInfo[] }> {
+    return invokeDomain('native', 'SshSessions', [], 15_000)
   },
 }

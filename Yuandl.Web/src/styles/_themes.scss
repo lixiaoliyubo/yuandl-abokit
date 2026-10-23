@@ -746,3 +746,66 @@ html[data-yd-theme='jinqiu'] {
 
   --yd-focus-ring: 2px solid var(--el-color-primary);
 }
+
+// ===========================================================================
+// 全局字号档位（O1）
+// ---------------------------------------------------------------------------
+// `stores/font.ts` 只往 <html> 挂 `data-yd-font="xs|sm|md|lg|xl"`，
+// 真正的数值在这里重算 —— 令牌层是字号的唯一出口，页面里凡是 `var(--yd-font-*)`
+// 的地方自动跟随，不需要逐页改样式。
+//
+// 🔴 为什么整档重算而不是乘法缩放：
+//   设计令牌的层级是 11/12/13/14/16/20/24，差距非等比（14→16 是 +14%，16→20 是 +25%）。
+//   用 `calc(var(--yd-font-base) * 1.14)` 这类写法在放大档会把 20px 顶到 22.8px，
+//   标题与正文的视觉落差被拉平，层级感消失。所以每档给一套**人工定过的**数值。
+//
+// 🔴 为什么同时覆盖 --el-font-size-*：
+//   Element Plus 组件的字号读的是它自己的变量（按钮 14、小按钮 12…），
+//   只改 --yd-font-* 会让「自家文字变大了、按钮文字没变」的割裂感出现。
+//
+// 覆盖范围：--el-font-size-base / -small / -extra-small / -medium / -large / -extra-large
+// 与 --el-font-line-height-primary（跟着 base 走，否则大字号下按钮文字会顶边）。
+// ===========================================================================
+
+@mixin yd-font-tokens($f-2xs, $xs, $sm, $base, $md, $lg, $xl, $elmedium, $ellarge, $elxlarge) {
+  --yd-font-2xs: #{$f-2xs};
+  --yd-font-xs: #{$xs};
+  --yd-font-sm: #{$sm};
+  --yd-font-base: #{$base};
+  --yd-font-md: #{$md};
+  --yd-font-lg: #{$lg};
+  --yd-font-xl: #{$xl};
+
+  --el-font-size-extra-small: #{$xs};
+  --el-font-size-small: #{$sm};
+  --el-font-size-base: #{$base};
+  --el-font-size-medium: #{$elmedium};
+  --el-font-size-large: #{$ellarge};
+  --el-font-size-extra-large: #{$elxlarge};
+  --el-font-line-height-primary: #{$md + 8px};
+}
+
+// 紧凑（12px 基准）
+html[data-yd-font='xs'] {
+  @include yd-font-tokens(10px, 11px, 11px, 12px, 14px, 17px, 21px, 14px, 16px, 18px);
+}
+
+// 较小（13px 基准）
+html[data-yd-font='sm'] {
+  @include yd-font-tokens(10px, 11px, 12px, 13px, 15px, 18px, 22px, 15px, 17px, 19px);
+}
+
+// 标准（14px 基准）：与令牌表默认值完全一致，也是未设属性时的兜底
+html[data-yd-font='md'] {
+  @include yd-font-tokens(11px, 12px, 13px, 14px, 16px, 20px, 24px, 16px, 18px, 20px);
+}
+
+// 较大（15px 基准）
+html[data-yd-font='lg'] {
+  @include yd-font-tokens(12px, 13px, 14px, 15px, 17px, 22px, 26px, 17px, 19px, 22px);
+}
+
+// 特大（16px 基准）
+html[data-yd-font='xl'] {
+  @include yd-font-tokens(12px, 13px, 15px, 16px, 18px, 24px, 28px, 18px, 20px, 24px);
+}

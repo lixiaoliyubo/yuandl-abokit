@@ -910,6 +910,27 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '代码截图', icon: 'Camera' },
   },
   {
+    // SSH/SFTP 客户端：宿主 SSH.NET 会话 + xterm.js 终端轮询
+    path: '/debugging/ssh',
+    name: 'debugging-ssh',
+    component: () => import('@/views/SshView.vue'),
+    meta: { title: 'SSH/SFTP 客户端', icon: 'Monitor' },
+  },
+  {
+    // 数据库只读浏览：连接串即用 + 表数据/结构/SQL 三标签（宿主闸门只读）
+    path: '/debugging/db-browse',
+    name: 'debugging-db-browse',
+    component: () => import('@/views/DbBrowseView.vue'),
+    meta: { title: '数据库只读浏览', icon: 'Coin' },
+  },
+  {
+    // 全局字号设置：五档基准，落 data-yd-font 由令牌层整体缩放
+    path: '/management/font-scale',
+    name: 'management-font-scale',
+    component: () => import('@/views/FontScaleView.vue'),
+    meta: { title: '全局字号设置', icon: 'Operation' },
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     component: () => import('@/views/NotFoundView.vue'),

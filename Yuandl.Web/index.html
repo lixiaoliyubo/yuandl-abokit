@@ -41,6 +41,20 @@
         var root = document.documentElement
         root.setAttribute('data-yd-theme', theme)
         if (DARK_FAMILY.indexOf(theme) !== -1) root.classList.add('dark')
+
+        // —— 全局字号档位（与 src/stores/font.ts 手工同步）——
+        // 键名 yd-font-scale、合法值 xs|sm|md|lg|xl、落到 data-yd-font。
+        // 必须先于首帧设好，否则「先按 14px 排版、再跳到 16px」会有一次可见回流。
+        var FONT_KEY = 'yd-font-scale'
+        var FONT_VALID = ['xs', 'sm', 'md', 'lg', 'xl']
+        var fontScale = 'md'
+        try {
+          var rawFont = window.localStorage.getItem(FONT_KEY)
+          if (rawFont && FONT_VALID.indexOf(rawFont) !== -1) fontScale = rawFont
+        } catch (e) {
+          /* 同上，回落默认档 */
+        }
+        root.setAttribute('data-yd-font', fontScale)
       })()
     </script>
   </head>

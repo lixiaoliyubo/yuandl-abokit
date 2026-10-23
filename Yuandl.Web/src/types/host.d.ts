@@ -2856,3 +2856,82 @@ export interface StressSnapshot {
   phase: string
   totalBytes: number
 }
+
+/* ============ SSH / SFTP（NativeBridge.Ssh.cs） ============ */
+
+/** native.SshConnect 的结果 */
+export interface SshConnectResult {
+  sessionId: string
+  host: string
+  port: number
+  user: string
+  serverVersion: string
+  fingerprint: string
+  hostKnown: boolean
+}
+
+/** 远端目录项 */
+export interface SshRemoteEntry {
+  name: string
+  fullPath: string
+  isDirectory: boolean
+  isSymlink: boolean
+  size: number
+  sizeText: string
+  modified: string
+  permissions: string
+}
+
+/** native.SshList 的结果 */
+export interface SshListResult {
+  path: string
+  entries: SshRemoteEntry[]
+}
+
+/** 传输结果 */
+export interface SshTransferResult {
+  localPath: string
+  remotePath: string
+  bytes: number
+  upload: boolean
+  elapsedMs: number
+}
+
+/** 会话摘要 */
+export interface SshSessionInfo {
+  sessionId: string
+  host: string
+  port: number
+  user: string
+  shellOpen: boolean
+  sftpOpen: boolean
+}
+
+/* ============================ 数据库只读浏览 ============================ */
+
+/** 表/视图摘要（native.DbBrowseTables） */
+export interface TableBrief {
+  name: string
+  description: string
+  isView: boolean
+}
+
+/** 字段摘要（native.DbBrowseColumns） */
+export interface ColumnBrief {
+  name: string
+  dataType: string
+  length: number
+  isPrimaryKey: boolean
+  isNullable: boolean
+  description: string
+}
+
+/** 查询结果（native.DbBrowseQuery / DbBrowsePreview 内嵌 result） */
+export interface DbQueryResult {
+  columns: string[]
+  rows: string[][]
+  totalRows: number
+  returnedRows: number
+  truncated: boolean
+  elapsedMs: number
+}

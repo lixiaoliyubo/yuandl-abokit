@@ -5,6 +5,7 @@ import { ElMessage } from 'element-plus'
 import { useAppStore } from '@/stores/app'
 import { useNavStore, glyphFromHex } from '@/stores/nav'
 import { useThemeStore, type ThemeName } from '@/stores/theme'
+import { useFontStore } from '@/stores/font'
 import { onHostEvent, postToHost } from '@/api/bridge'
 import { HostMessageNames, type HomeHotkeyPayload } from '@/api/messages'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -18,6 +19,7 @@ const router = useRouter()
 const app = useAppStore()
 const nav = useNavStore()
 const theme = useThemeStore()
+const font = useFontStore()
 
 const pageTitle = computed(() => route.meta.title ?? '')
 
@@ -346,6 +348,8 @@ onMounted(() => {
   // 宿主可能在我们挂载前就绪（或 WebView2 重连过），补报一次当前主题，
   // 避免原生区域停在默认暗色而前端是浅色。
   theme.syncToHost()
+  // 字号档位同理：内联脚本可能因 localStorage 异常没跑成，这里与 DOM 对齐一次。
+  font.syncToDom()
   void nav.load()
   void refreshPageState(route.path)
   unsubscribeHomeHotkey = onHostEvent<HomeHotkeyPayload>(
