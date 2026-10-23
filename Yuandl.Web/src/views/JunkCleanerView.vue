@@ -122,6 +122,9 @@ watch(progressValue, (target) => {
 
 onBeforeUnmount(() => cancelAnimationFrame(pctRaf))
 
+/** 能量头角度：dashboard 弧共 270°，起点在左下（-135°），随补间百分比旋转 */
+const headAngle = computed(() => -135 + Math.min(displayedPct.value, 100) * 2.7)
+
 // ---------------------------------------------------------------------------
 // 状态间返回导航
 // ---------------------------------------------------------------------------
@@ -631,6 +634,7 @@ onBeforeUnmount(() => {
 
         <div class="hero">
           <div class="hero-ring" @click="onScan">
+            <span class="hero-orbit" />
             <el-progress
               type="dashboard"
               :percentage="8"
@@ -675,9 +679,15 @@ onBeforeUnmount(() => {
       <div class="run-grid">
         <el-card class="run-hero" shadow="never">
           <div class="run-ring" :class="phase === 'cleaning' ? 'is-clean' : 'is-scan'">
-            <!-- 装饰层：旋转虚线外环 + 呼吸光晕（纯 CSS 动画） -->
+            <!-- 装饰层：能量光晕 / 旋转虚线外环（带轨道光点）/ 能量头 -->
             <div class="run-ring-halo" />
             <div class="run-ring-dashes" />
+            <div
+              class="run-ring-head"
+              :style="{ transform: `rotate(${headAngle}deg)` }"
+            >
+              <span class="run-ring-head-dot" />
+            </div>
             <el-progress
               type="dashboard"
               :percentage="Math.min(displayedPct, 100)"
@@ -687,6 +697,7 @@ onBeforeUnmount(() => {
             >
               <template #default>
                 <div class="run-ring-core">
+                  <span class="run-ring-core-glow" />
                   <span class="run-ring-pct">{{ Math.min(Math.round(displayedPct), 100) }}<span class="run-ring-pct-sign">%</span></span>
                   <span class="run-ring-label">
                     {{ phase === 'cleaning' ? '正在清理' : '正在扫描' }}<span class="run-dots"><i /><i /><i /></span>
@@ -882,6 +893,7 @@ onBeforeUnmount(() => {
             <el-button
               type="primary"
               size="large"
+              class="shimmer-btn"
               :disabled="tab === 'file' && checkedIndexes.length === 0"
               @click="onScan"
             >
@@ -894,6 +906,7 @@ onBeforeUnmount(() => {
             <el-button
               type="primary"
               size="large"
+              class="shimmer-btn shimmer-fast"
               :disabled="selectedDetailCount === 0"
               @click="onClean"
             >
@@ -1088,6 +1101,40 @@ onBeforeUnmount(() => {
   border-color: var(--el-color-primary-light-3);
 }
 
+/* 外轨道：两颗发光卫星随环旋转 */
+.hero-orbit {
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  animation: jc-spin 20s linear infinite;
+  pointer-events: none;
+}
+
+.hero-orbit::before,
+.hero-orbit::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+}
+
+.hero-orbit::before {
+  width: 7px;
+  height: 7px;
+  top: -3px;
+  left: calc(50% - 3px);
+  background: var(--el-color-primary);
+  box-shadow: 0 0 10px var(--el-color-primary);
+}
+
+.hero-orbit::after {
+  width: 4px;
+  height: 4px;
+  bottom: 8px;
+  right: 6px;
+  background: var(--el-color-primary-light-3);
+  box-shadow: 0 0 7px var(--el-color-primary-light-3);
+}
+
 .hero-ring:hover :deep(.el-progress-circle__path) {
   filter: drop-shadow(0 0 8px rgb(64 158 255 / 45%));
 }
@@ -1222,6 +1269,77 @@ onBeforeUnmount(() => {
   animation-direction: reverse;
 }
 
+/* 轨道光点（参考能量环：外环上两颗发光卫星随环旋转） */
+.run-ring-dashes::before,
+.run-ring-dashes::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+}
+
+.run-ring-dashes::before {
+  width: 8px;
+  height: 8px;
+  top: -5px;
+  left: calc(50% - 4px);
+  background: var(--el-color-primary);
+  box-shadow: 0 0 12px var(--el-color-primary);
+}
+
+.run-ring-dashes::after {
+  width: 5px;
+  height: 5px;
+  bottom: 10px;
+  right: 8px;
+  background: var(--el-color-primary-light-3);
+  box-shadow: 0 0 8px var(--el-color-primary-light-3);
+}
+
+.run-ring.is-clean .run-ring-dashes::before {
+  background: var(--el-color-success);
+  box-shadow: 0 0 12px var(--el-color-success);
+}
+
+.run-ring.is-clean .run-ring-dashes::after {
+  background: var(--el-color-success-light-3);
+  box-shadow: 0 0 8px var(--el-color-success-light-3);
+}
+
+/* 能量头：跟随进度端点的白色发光点 */
+.run-ring-head {
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.run-ring-head-dot {
+  position: absolute;
+  top: -3px;
+  left: calc(50% - 3px);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 10px var(--el-color-primary),
+    0 0 4px #fff;
+  opacity: 0;
+  animation: jc-head-in 0.4s ease 0.2s forwards;
+}
+
+.run-ring.is-clean .run-ring-head-dot {
+  box-shadow:
+    0 0 10px var(--el-color-success),
+    0 0 4px #fff;
+}
+
+@keyframes jc-head-in {
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes jc-spin {
   to {
     transform: rotate(360deg);
@@ -1241,10 +1359,47 @@ onBeforeUnmount(() => {
 }
 
 .run-ring-core {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
+}
+
+/* 中心辉光核：内发光圆盘缓慢呼吸（参考能量环 inner-core） */
+.run-ring-core-glow {
+  position: absolute;
+  inset: -34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, rgb(64 158 255 / 16%), rgb(64 158 255 / 5%) 55%, transparent 75%);
+  border: 1px solid var(--el-color-primary-light-7);
+  box-shadow:
+    inset 0 0 28px rgb(64 158 255 / 22%),
+    0 0 22px rgb(64 158 255 / 18%);
+  animation: jc-core-breath 3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.run-ring.is-clean .run-ring-core-glow {
+  background: radial-gradient(circle at 32% 30%, rgb(103 194 58 / 16%), rgb(103 194 58 / 5%) 55%, transparent 75%);
+  border-color: var(--el-color-success-light-7);
+  box-shadow:
+    inset 0 0 28px rgb(103 194 58 / 22%),
+    0 0 22px rgb(103 194 58 / 18%);
+}
+
+@keyframes jc-core-breath {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 24px rgb(64 158 255 / 18%),
+      0 0 18px rgb(64 158 255 / 14%);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 36px rgb(64 158 255 / 32%),
+      0 0 32px rgb(64 158 255 / 26%);
+  }
 }
 
 .run-ring-pct {
@@ -1252,8 +1407,12 @@ onBeforeUnmount(() => {
   font-weight: 700;
   font-family: Consolas, monospace;
   line-height: 1;
-  color: var(--el-text-color-primary);
   font-variant-numeric: tabular-nums;
+  /* 渐变文字（能量感），明暗主题都保证可读 */
+  background: linear-gradient(180deg, var(--el-color-primary-light-3), var(--el-color-primary-dark-2));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }
 
 .run-ring-pct-sign {
@@ -1676,6 +1835,78 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+/* ---------- 流光按钮：高光斜带周期性扫过 ---------- */
+
+.shimmer-btn {
+  position: relative;
+  overflow: hidden;
+  border: none;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+/* 主按钮扫流光 */
+.shimmer-btn::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -80%;
+  width: 45%;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgb(255 255 255 / 18%) 35%,
+    rgb(255 255 255 / 55%) 50%,
+    rgb(255 255 255 / 18%) 65%,
+    transparent 100%
+  );
+  transform: skewX(-22deg);
+  animation: jc-shimmer 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes jc-shimmer {
+  0% {
+    left: -80%;
+  }
+  55%,
+  100% {
+    left: 160%;
+  }
+}
+
+.shimmer-btn:hover:not(.is-disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgb(64 158 255 / 45%);
+}
+
+.shimmer-btn:active:not(.is-disabled) {
+  transform: translateY(0);
+}
+
+/* 绿色变体（开始清理）：光带 + 阴影换成成功色 */
+.shimmer-green::after {
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgb(255 255 255 / 20%) 35%,
+    rgb(255 255 255 / 55%) 50%,
+    rgb(255 255 255 / 20%) 65%,
+    transparent 100%
+  );
+}
+
+.shimmer-green:hover:not(.is-disabled) {
+  box-shadow: 0 8px 20px rgb(103 194 58 / 45%);
+}
+
+/* 大按钮在扫描态下流光加速 */
+.shimmer-fast::after {
+  animation-duration: 1.4s;
 }
 
 /* ---------- 动态日志 ---------- */
