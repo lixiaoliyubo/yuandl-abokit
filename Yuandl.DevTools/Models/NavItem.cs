@@ -47,6 +47,8 @@ public static class NavItems
             new NavItem("证书解析", "/encoding/certificate", "\uE72E"),
             // \uED14 = Segoe MDL2 Assets 的 QRCode 字形（已用 tools/check-glyphs.py 核过 cmap）
             new NavItem("二维码/条形码", "/encoding/qrcode", "\uED14"),
+            // ED14 复用（与二维码/条形码同码位）：批量生成同为"二维码"语义，换新码位有豆腐块风险。
+            new NavItem("二维码批量生成", "/encoding/qr-batch", "\uED14"),
             // EA18 = Shield（盾牌）：验签是"证明没被篡改"语义；码位已经 cmap + PIL 实绘核实存在。
             new NavItem("JWT 验签", "/encoding/jwt-verify", "\uEA18"),
         ]),
@@ -95,6 +97,8 @@ public static class NavItems
         new NavGroup("转换", "\uE8AB",
         [
             new NavItem("数字进制转换", "/converters/number-base", "\uE8EF"),
+            // E8EF 复用（与数字进制同码位）：浮点位模式同为"数字底层表示"语义，换新码位有豆腐块风险。
+            new NavItem("IEEE754 浮点查看", "/converters/float754", "\uE8EF"),
             // E8D7 = Calculator：单位换算"按计算器"语义；码位经 cmap + PIL 实绘核实存在（非豆腐块）。
             new NavItem("单位换算大全", "/converters/unit-convert", "\uE8D7"),
             // 两 Tab：JSON 转代码 / SQL 转实体；标题从「JSON 转实体类」扩展为「实体类生成」
@@ -214,6 +218,8 @@ public static class NavItems
             new NavItem("鼠标键盘录制", "/management/mouse-key", "\uE7C9"),
             new NavItem("远程桌面", "/management/remote-desktop", "\uE7F8"),
             new NavItem("软件管理", "/management/soft-manage", "\uE74C"),
+            // E713 = Settings（齿轮）：系统服务与计划任务管理语义；码位经 fontTools 读 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("服务与计划任务", "/management/win-services", "\uE713"),
             new NavItem("文件搜索", "/management/file-search", "\uE721"),
             // E8AB = 双向箭头：两棵目录树互比语义（转换分组的 JSON/YAML 互转同码位复用）；码位已核实存在。
             new NavItem("目录对比", "/management/directory-diff", "\uE8AB"),

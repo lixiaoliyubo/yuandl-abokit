@@ -140,6 +140,9 @@ import type {
   TimestampConvertResult,
   WindowAction,
   WindowActionResult,
+  WinActionOkResult,
+  WinServiceItem,
+  WinTaskItem,
 } from '@/types/host'
 import type { AdbApkPayload, AdbDevicePayload, AdbEnvCheckPayload, GifStatePayload, MusicCloudSearchPayload, MusicSongPayload, MusicStatePayload, RecorderDevicesPayload, RecorderStartResult, RecorderStatePayload, TtsStatePayload, TtsVoicePayload } from '@/api/messages'
 import { invokeDomain, isDomainAvailable } from '@/api/bridge'
@@ -2476,3 +2479,27 @@ export {
 } from '@/api/bridge'
 
 export type { HostInfo }
+
+/* ============ Windows 服务 / 计划任务（NativeBridge.Services.cs） ============ */
+
+export const winServices = {
+  /** 列出全部 Windows 服务 */
+  async list(): Promise<{ services: WinServiceItem[] }> {
+    return invokeDomain('native', 'ServiceList', [], 30_000)
+  },
+
+  /** 服务控制：start / stop / restart */
+  async action(name: string, action: 'start' | 'stop' | 'restart'): Promise<WinActionOkResult> {
+    return invokeDomain('native', 'ServiceAction', [name, action], 60_000)
+  },
+
+  /** 列出全部计划任务（schtasks CSV） */
+  async taskList(): Promise<{ tasks: WinTaskItem[] }> {
+    return invokeDomain('native', 'TaskList', [], 30_000)
+  },
+
+  /** 计划任务控制：run / end / enable / disable / delete */
+  async taskAction(name: string, action: 'run' | 'end' | 'enable' | 'disable' | 'delete'): Promise<WinActionOkResult> {
+    return invokeDomain('native', 'TaskAction', [name, action], 30_000)
+  },
+}

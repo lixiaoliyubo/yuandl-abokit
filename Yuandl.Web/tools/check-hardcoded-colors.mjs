@@ -83,6 +83,10 @@ const ALLOW = new Map([
     'views/ImageMaskView.vue',
     '图片打码：#000000 是纯色遮盖默认色（画进导出成图）；rgb(...) 是马赛克块运行时平均色；#FF4D4F 是画在图上的框选指示色，均为「物件」配色不随主题',
   ],
+  [
+    'views/QrBatchView.vue',
+    '二维码批量生成：#FF000000/#FFFFFFFF 是宿主 ZXing BarcodeGenerate 的 #AARRGGBB 接口参数——二维码标准黑底白块（画进导出成图的「物件」配色，不随主题）',
+  ],
 ])
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/g

@@ -48,6 +48,7 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
     <!-- 串口调试（§6.44）：SerialPort 自 .NET Core 起拆为独立包，与旧工程同版本 8.0.0 -->
     <PackageReference Include="System.IO.Ports" Version="8.0.0" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
     <!--
       数据库同步（§6.45）：同步引擎与 6 个备份 Provider 均建立在 SqlSugar 之上
       （ISqlSugarClient / DbColumnInfo / DbMaintenance / SqlSugarScope）。

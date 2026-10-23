@@ -1,0 +1,229 @@
+using System.Diagnostics;
+using System.ServiceProcess;
+
+namespace Yuandl.DevTools.Bridge;
+
+/// <summary>
+/// <c>native</c> 域宿主对象——Windows 服务 / 计划任务管理（服务与任务页）。
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>为什么不用 ServiceController 直接拿描述</b>：描述在注册表 / WMI 里，取全量描述需要
+/// <c>System.Management</c> 额外依赖；列表页只给 名称 / 显示名 / 状态 / 启动类型，
+/// 够用且快（GetServices 一次全量枚举）。
+/// </para>
+/// <para>
+/// <b>计划任务为什么走 schtasks</b>：计划任务 COM 接口（TaskScheduler）互斥杂、
+/// Win32 API 冗长；<c>schtasks /query /fo csv</c> 输出稳定可解析（带引号字段需按 CSV 规则切）。
+/// 控制类操作（运行/结束/启用/禁用/删除）同样走 schtasks 子进程。
+/// </para>
+/// </remarks>
+public sealed partial class NativeBridge
+{
+    /// <summary>列出全部 Windows 服务（名称/显示名/状态/启动类型）。</summary>
+    /// <returns>BridgeResult JSON：<c>{ services: [...] }</c>，按显示名排序</returns>
+    public Task<string> ServiceList()
+    {
+        return Task.Run(() =>
+        {
+            try
+            {
+                var services = ServiceController.GetServices()
+                    .Select(s =>
+                    {
+                        string status;
+                        try { status = s.Status.ToString(); }
+                        catch { status = "Unknown"; } // 部分服务状态无法读取（权限/驱动）
+                        return new
+                        {
+                            name = s.ServiceName,
+                            displayName = s.DisplayName,
+                            status,
+                            startType = s.StartType.ToString(),
+                            canStop = s.CanStop,
+                        };
+                    })
+                    .OrderBy(s => s.displayName, StringComparer.CurrentCulture)
+                    .ToList();
+
+                return BridgeResult.OkJson(new { services });
+            }
+            catch (Exception ex)
+            {
+                return BridgeResult.FailJson("ServiceListFailed", ex.Message);
+            }
+        });
+    }
+
+    /// <summary>对指定服务执行控制操作（仅系统允许的，未授权时由系统报错）。</summary>
+    /// <param name="name">服务名（ServiceName，非显示名）</param>
+    /// <param name="action">start / stop / restart</param>
+    /// <returns>BridgeResult JSON：<c>{ ok, status }</c></returns>
+    public async Task<string> ServiceAction(string name, string action)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return BridgeResult.FailJson("InvalidParams", "服务名不能为空");
+        }
+
+        try
+        {
+            using var sc = new ServiceController(name);
+            switch ((action ?? "").ToLowerInvariant())
+            {
+                case "start":
+                    if (sc.Status != ServiceControllerStatus.Running) sc.Start();
+                    break;
+                case "stop":
+                    if (sc.CanStop) sc.Stop();
+                    else return BridgeResult.FailJson("NotStoppable", "该服务当前不可停止");
+                    break;
+                case "restart":
+                    if (sc.CanStop)
+                    {
+                        sc.Stop();
+                        sc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(30));
+                    }
+                    sc.Start();
+                    break;
+                default:
+                    return BridgeResult.FailJson("UnknownAction", $"未知操作：{action}（支持 start/stop/restart）");
+            }
+
+            // 等状态落地再回（上限 30s，避免前端拿到中间态）
+            try { sc.WaitForStatus(
+                action == "stop" ? ServiceControllerStatus.Stopped : ServiceControllerStatus.Running,
+                TimeSpan.FromSeconds(30)); }
+            catch { /* 超时就回当前状态 */ }
+            sc.Refresh();
+
+            return BridgeResult.OkJson(new { ok = true, status = sc.Status.ToString() });
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJson("ServiceActionFailed", ex.Message);
+        }
+    }
+
+    /// <summary>列出全部计划任务（schtasks /query /fo csv，过滤系统文件夹行）。</summary>
+    /// <returns>BridgeResult JSON：<c>{ tasks: [{ name, nextRun, status }] }</c></returns>
+    public async Task<string> TaskList()
+    {
+        try
+        {
+            (int code, string stdout, string err) = await RunSchtasks("/query /fo csv");
+            if (code != 0)
+            {
+                return BridgeResult.FailJson("TaskListFailed", err);
+            }
+
+            var tasks = ParseCsvLines(stdout)
+                .Where(row => row.Count >= 3 && !string.IsNullOrWhiteSpace(row[2]))
+                .Select(row => new
+                {
+                    name = row[0].TrimStart('\\'),
+                    nextRun = row[1],
+                    status = row[2],
+                })
+                .ToList();
+
+            return BridgeResult.OkJson(new { tasks });
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJson("TaskListFailed", ex.Message);
+        }
+    }
+
+    /// <summary>对指定计划任务执行控制操作。</summary>
+    /// <param name="name">任务路径名（含文件夹前缀，如 <c>\MyTasks\Backup</c>）</param>
+    /// <param name="action">run / end / enable / disable / delete</param>
+    /// <returns>BridgeResult JSON：<c>{ ok, output }</c></returns>
+    public async Task<string> TaskAction(string name, string action)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return BridgeResult.FailJson("InvalidParams", "任务名不能为空");
+        }
+
+        string args = (action ?? "").ToLowerInvariant() switch
+        {
+            "run" => $"/run /tn \"{name}\"",
+            "end" => $"/end /tn \"{name}\"",
+            "enable" => $"/change /tn \"{name}\" /enable",
+            "disable" => $"/change /tn \"{name}\" /disable",
+            "delete" => $"/delete /tn \"{name}\" /f",
+            _ => "",
+        };
+
+        if (args.Length == 0)
+        {
+            return BridgeResult.FailJson("UnknownAction", $"未知操作：{action}（支持 run/end/enable/disable/delete）");
+        }
+
+        try
+        {
+            (int code, string stdout, string err) = await RunSchtasks(args);
+            return code == 0
+                ? BridgeResult.OkJson(new { ok = true, output = stdout.Trim() })
+                : BridgeResult.FailJson("TaskActionFailed", string.IsNullOrWhiteSpace(err) ? stdout.Trim() : err.Trim());
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJson("TaskActionFailed", ex.Message);
+        }
+    }
+
+    /// <summary>跑一条 schtasks 命令，回 (退出码, 标准输出, 标准错误)。</summary>
+    private static async Task<(int Code, string Stdout, string Stderr)> RunSchtasks(string arguments)
+    {
+        var psi = new ProcessStartInfo
+        {
+            FileName = "schtasks.exe",
+            Arguments = arguments,
+            CreateNoWindow = true,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = System.Text.Encoding.GetEncoding(936), // schtasks 默认 GBK 输出
+            StandardErrorEncoding = System.Text.Encoding.GetEncoding(936),
+        };
+        using Process proc = Process.Start(psi)!;
+        string stdout = await proc.StandardOutput.ReadToEndAsync();
+        string err = await proc.StandardError.ReadToEndAsync();
+        await proc.WaitForExitAsync();
+        return (proc.ExitCode, stdout, err);
+    }
+
+    /// <summary>把 CSV 文本切成行（处理引号内逗号 / 双写引号转义）；第一行为表头时由调用方自行跳过。</summary>
+    private static List<List<string>> ParseCsvLines(string text)
+    {
+        var result = new List<List<string>>();
+        foreach (string rawLine in text.Replace("\r\n", "\n").Split('\n'))
+        {
+            if (rawLine.Length == 0) continue;
+            var row = new List<string>();
+            var sb = new System.Text.StringBuilder();
+            bool inQuote = false;
+            for (int i = 0; i < rawLine.Length; i++)
+            {
+                char c = rawLine[i];
+                if (inQuote)
+                {
+                    if (c == '"')
+                    {
+                        if (i + 1 < rawLine.Length && rawLine[i + 1] == '"') { sb.Append('"'); i++; }
+                        else inQuote = false;
+                    }
+                    else sb.Append(c);
+                }
+                else if (c == '"') inQuote = true;
+                else if (c == ',') { row.Add(sb.ToString()); sb.Clear(); }
+                else sb.Append(c);
+            }
+            row.Add(sb.ToString());
+            result.Add(row);
+        }
+        return result;
+    }
+}

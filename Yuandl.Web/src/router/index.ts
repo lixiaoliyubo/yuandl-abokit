@@ -92,6 +92,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '二维码/条形码', icon: 'Grid' },
   },
   {
+    // 二维码批量生成：多条内容循环走宿主 ZXing（native.BarcodeGenerate），导出走 file.WriteBase64
+    path: '/encoding/qr-batch',
+    name: 'encoding-qr-batch',
+    component: () => import('@/views/QrBatchView.vue'),
+    meta: { title: '二维码批量生成', icon: 'Grid' },
+  },
+  {
     // JWT 非对称验签：WebCrypto（RS/PS/ES + PEM/JWK），声明检查 + 头部风险提示
     path: '/encoding/jwt-verify',
     name: 'encoding-jwt-verify',
@@ -223,6 +230,13 @@ const routes: RouteRecordRaw[] = [
     name: 'converters-number-base',
     component: () => import('@/views/NumberBaseView.vue'),
     meta: { title: '数字进制转换', icon: 'Switch' },
+  },
+  {
+    // IEEE754 浮点数查看器：DataView 位拆解（符号/指数/尾数）+ 位模式反解，纯前端
+    path: '/converters/float754',
+    name: 'converters-float754',
+    component: () => import('@/views/FloatView.vue'),
+    meta: { title: 'IEEE754 浮点查看', icon: 'DataLine' },
   },
   {
     // 单位换算大全：10 域单位 + 人民币大写 + 大小写转换 + 汇率（frankfurter.app，无密钥 CORS 开放）
@@ -616,6 +630,13 @@ const routes: RouteRecordRaw[] = [
     name: 'management-soft-manage',
     component: () => import('@/views/SoftManageView.vue'),
     meta: { title: '软件管理', icon: 'Box' },
+  },
+  {
+    // Windows 服务 / 计划任务：服务走宿主 ServiceController（native.ServiceList/ServiceAction），任务走 schtasks CSV
+    path: '/management/win-services',
+    name: 'management-win-services',
+    component: () => import('@/views/WinServicesView.vue'),
+    meta: { title: '服务与计划任务', icon: 'Setting' },
   },
   {
     path: '/management/file-search',

@@ -2714,3 +2714,26 @@ declare module 'vue-router'
     icon?: string
   }
 }
+
+/** Windows 服务条目（native.ServiceList） */
+export interface WinServiceItem {
+  name: string
+  displayName: string
+  status: string
+  startType: string
+  canStop: boolean
+}
+
+/** 计划任务条目（native.TaskList） */
+export interface WinTaskItem {
+  name: string
+  nextRun: string
+  status: string
+}
+
+/** native.ServiceAction / TaskAction 的结果 */
+export interface WinActionOkResult {
+  ok: boolean
+  status?: string
+  output?: string
+}
