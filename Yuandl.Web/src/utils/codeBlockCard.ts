@@ -22,6 +22,8 @@
  * 逐个绑定必然漏；在 document 上挂一次 click + `closest()` 认领，一次安装永久生效。
  */
 
+import { VDITOR_DIST } from '@/utils/vditorAssets'
+
 /** 语言别名 → 顶栏展示名。未收录直接大写原样展示。 */
 const CODE_LANG_LABELS: Record<string, string> = {
   csharp: 'C#',
@@ -153,8 +155,9 @@ function getHljs(): HljsGlobal | null {
 
 /** 本模块自注入脚本的 id（独立于 Vditor 的 vditorHljsScript，避免加载竞态）。 */
 const HLJS_SCRIPT_ID = 'yuandlMdHljsScript'
-/** Vditor 默认 CDN（与 Vditor 4.0.0 的 Constants.CDN 一致）。 */
-const HLJS_CDN = 'https://unpkg.com/vditor@4.0.0'
+// 🔴 原来写死 `https://unpkg.com/vditor@4.0.0`：断网 / 网络受限时脚本 404，
+//    代码块永远不高亮，且 Markdown 编辑器跟着起不来。改走随包分发的本地资源，
+//    详见 `utils/vditorAssets.ts`。
 
 /**
  * 确保 window.hljs 就绪，就绪后回调 onReady。
@@ -183,7 +186,7 @@ export function ensureHljsLoaded(onReady: () => void): void {
 
   const script = document.createElement('script')
   script.id = HLJS_SCRIPT_ID
-  script.src = `${HLJS_CDN}/dist/js/highlight.js/highlight.min.js?v=11.7.0`
+  script.src = `${VDITOR_DIST}/js/highlight.js/highlight.min.js?v=11.7.0`
   script.onload = onReady
   script.onerror = onReady // 失败也要了结等待方（下次装饰会重试）
   document.head.appendChild(script)

@@ -972,6 +972,48 @@ export const router = createRouter({
 })
 
 /**
+ * 动态 import 失败整页刷新，让新的模块图重新建立。
+ * ---------------------------------------------------------------------------
+ * 这是 Vite 开发期最经典的坑：改了某个页面之后，旧的页面 chunk 已经被销毁，
+ * 但浏览器还持有旧模块图 —— 点过去就报
+ *   `Failed to fetch dynamically imported module: http://localhost:8868/src/views/X.vue`
+ * 之后**所有**懒加载页面都跟着失败（模块图已坏），表现为"一个页面崩，全站打不开"。
+ * 唯一可靠的恢复方式是整页刷新（宿主侧还会清缓存）。
+ *
+ * 用 sessionStorage 记一次标记：若刷新后立刻又失败（说明不是缓存问题而是真的
+ * 代码错误），就不再刷新，避免陷入无限刷新循环。
+ */
+const CHUNK_RELOAD_KEY = 'yd-chunk-reloaded'
+
+router.onError((error, to) => {
+  const message = error instanceof Error ? error.message : String(error)
+  const isChunkError =
+    /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(
+      message,
+    )
+
+  if (!isChunkError) {
+    return
+  }
+
+  if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === '1') {
+    // 已经刷过一次还是失败：不是缓存问题，交给上层 errorHandler 显示兜底页
+    sessionStorage.removeItem(CHUNK_RELOAD_KEY)
+    console.error('[router] 模块加载反复失败，已停止自动刷新：', message, to.fullPath)
+    return
+  }
+
+  sessionStorage.setItem(CHUNK_RELOAD_KEY, '1')
+  console.warn('[router] 检测到模块加载失败，正在刷新以重建模块图：', message)
+  window.location.reload()
+})
+
+// 正常导航成功后清掉标记，下次再出问题仍可自动恢复
+router.afterEach(() => {
+  sessionStorage.removeItem(CHUNK_RELOAD_KEY)
+})
+
+/**
  * 可由路由表生成的菜单项 —— 阶段 3 的预留扩展点。
  *
  * 侧边导航的"唯一权威"是原生壳（见 README §4.2），故阶段 0 前端不消费此常量；

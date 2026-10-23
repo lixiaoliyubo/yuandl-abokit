@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onErrorCaptured, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useAppStore } from '@/stores/app'
@@ -11,7 +11,7 @@ import { HostMessageNames, type HomeHotkeyPayload } from '@/api/messages'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { HostCallError } from '@/api/bridge'
 import AppContextMenu from '@/components/AppContextMenu.vue'
-import { closeContextMenu } from '@/composables/desktopShell'
+import { closeContextMenu, requestReload } from '@/composables/desktopShell'
 import type { HomePageStateResult, NavGroupDto } from '@/types/host'
 
 const route = useRoute()
@@ -22,6 +22,76 @@ const theme = useThemeStore()
 const font = useFontStore()
 
 const pageTitle = computed(() => route.meta.title ?? '')
+
+// ---------------------------------------------------------------------------
+// 路由错误边界
+// ---------------------------------------------------------------------------
+// 见模板里 <component :is="Component" v-if="!routeError"> 的注释。
+// 这里保存「可读的失败原因」；非空即渲染 el-result 兜底页。
+const routeError = ref('')
+
+/**
+ * 记录渲染失败并给出兜底页。
+ *
+ * 触发来源有两处，都走这里：
+ *   1. `main.ts` 的 `app.config.errorHandler` → `yd:route-error` 自定义事件；
+ *   2. 本组件的 `onErrorCaptured`（能捕获子组件 setup / 渲染异常的场景）。
+ *
+ * 🔴 为什么不能只靠 `onErrorCaptured`：页面组件是懒加载的异步组件，
+ *    `router-view` 内部 resolve 失败发生在渲染调度之外，根组件的
+ *    errorCaptured 钩子接不到，必须叠加 app 级 errorHandler 才兜得住。
+ */
+function onUnhandled(error: unknown): void {
+  const message = error instanceof Error ? error.message : String(error)
+  console.error('[App] 页面渲染失败：', error)
+  routeError.value = message || '未知错误'
+}
+
+// main.ts 的全局 errorHandler 转发进来（见 onUnhandled 注释）
+window.addEventListener('yd:route-error', (event) => {
+  onUnhandled((event as CustomEvent<unknown>).detail)
+})
+
+// 子组件链路上的同步异常：兜一层，避免冒到顶层卸载整个 router-view
+onErrorCaptured((error) => {
+  onUnhandled(error)
+  return false
+})
+
+/**
+ * 恢复：清掉错误标记并整页刷新。
+ *
+ * 为什么刷新而不是原地重挂：懒加载 chunk 失败通常是**模块图/缓存已坏**
+ * （控制台伴随 `Failed to fetch dynamically imported module`），
+ * 原地重挂只会再失败一次。整页刷新（宿主侧还会清缓存）才治本。
+ */
+function recoverRoute(): void {
+  routeError.value = ''
+  requestReload()
+}
+
+/** 返回概览：不清错误的话兜底页会一直挡着，先清再跳。 */
+function goHome(): void {
+  routeError.value = ''
+  if (route.path === '/') {
+    requestReload()
+    return
+  }
+  void router.push('/')
+}
+
+/**
+ * 新页面开始加载时自动清掉上一次的错误 —— 用户从菜单点了别的页，
+ * 就不该再看到上一页的白屏兜底。
+ */
+watch(
+  () => route.path,
+  () => {
+    if (routeError.value) {
+      routeError.value = ''
+    }
+  },
+)
 
 // ---------------------------------------------------------------------------
 // 侧边菜单
@@ -738,10 +808,34 @@ async function onToggleFavorite(): Promise<void> {
         <el-tag size="small" effect="plain">web v{{ app.webVersion }}</el-tag>
       </el-header>
 
+      <!--
+        内容区。
+        🔴 错误兜底层**不能放进 <transition> 里**（曾经的写法）：
+           `<transition mode="out-in">` 的插槽里出现两个 v-if/v-else 分支时，
+           Vue 会在离场动画结束回调里再切换分支。而 Markdown 编辑器的离场
+           要销毁 Vditor（异步解析 + 全局 SVG 注入 + MutationObserver），
+           离场动画的 after-leave 一旦被打断，out-in 队列就永久卡住 ——
+           插槽不再求值，之后所有路由都渲染成注释占位（<!---->）→ 全站白屏。
+        现在：兜底层与路由视图是**同级兄弟**，过渡只包路由视图本身。
+      -->
       <el-main class="shell__main">
-        <router-view v-slot="{ Component }">
-          <transition name="fade" mode="out-in">
-            <component :is="Component" />
+        <div v-if="routeError" class="shell__route-error">
+          <el-result icon="error" title="页面加载失败" :sub-title="routeError">
+            <template #extra>
+              <el-button type="primary" @click="recoverRoute">重新加载</el-button>
+              <el-button @click="goHome">返回概览</el-button>
+            </template>
+          </el-result>
+        </div>
+        <router-view v-else v-slot="{ Component }">
+          <!--
+            :key="route.path" 显式指定身份 —— 不依赖 vnode type 推断。
+            🔴 为什么不加 mode="out-in"：并存的旧页会在新页挂载后再卸载，
+               避免「等旧页动画」造成的空窗与卡死；Vditor 的销毁链很长，
+               它的离场回调绝不能被下游等待。
+          -->
+          <transition name="fade">
+            <component :is="Component" :key="route.path" />
           </transition>
         </router-view>
       </el-main>
@@ -1116,6 +1210,14 @@ async function onToggleFavorite(): Promise<void> {
   padding: var(--yd-space-5);
   overflow-y: auto;
   background: var(--el-bg-color-page);
+}
+
+/* 路由级错误兜底：居中铺满内容区，与页面观感一致（不出现"裸"的白屏） */
+.shell__route-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
 }
 
 // ---------------------------------------------------------------------------

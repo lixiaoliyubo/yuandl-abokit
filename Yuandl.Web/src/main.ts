@@ -45,4 +45,44 @@ app.use(ElementPlus, { locale: zhCn })
 const themeStore = useThemeStore()
 themeStore.setTheme(themeStore.theme)
 
+// ---------------------------------------------------------------------------
+// 全局渲染异常兜底
+// ---------------------------------------------------------------------------
+// 所有页面都是懒加载：任一页面组件在 setup / 渲染阶段抛出，异常会冒到渲染树
+// 顶层，整个 <router-view> 被卸载 —— 表现为「打开某个页面后整页空白，连菜单
+// 点别处也打不开」。这里把异常转成一条 DOM 事件，由 App.vue 在内容区渲染
+// 可重试的兜底页（侧栏与页头保持可用）。
+//
+// 🔴 用事件而不是直接改 store：App.vue 是根组件，不能在 main.ts 里反向 import
+//    它的内部状态，否则形成 main → App → main 的循环依赖。
+app.config.errorHandler = (error, _instance, info) => {
+  console.error(`[全局] 渲染异常（${info}）：`, error)
+  window.dispatchEvent(new CustomEvent('yd:route-error', { detail: error }))
+}
+
+// 未被 catch 的 Promise 拒绝。
+//
+// 🔴 为什么还要 `preventDefault()`：WebView2 的 host object 代理在宿主方法
+//    返回失败时，拒绝值是一个**非 Error 的普通对象**（控制台表现为
+//    `Uncaught (in promise) #<Object>` 或 `Object`）。这类拒绝绝大多数来自
+//    「宿主域暂未就绪时的一次探测调用」，业务代码已在各自的 catch 里降级；
+//    漏网的那些再打印一次只会把控制台刷满，反而盖住真正的错误。
+//    这里统一转成带上下文的 warn 并吞掉默认上报 —— 仍然留痕，但不再以
+//    「未捕获」的红色错误形态干扰排查。
+window.addEventListener('unhandledrejection', (event) => {
+  const reason = event.reason as unknown
+
+  // WebView2 代理抛出的宿主侧错误对象：不是 Error 实例，带 code/message 字段
+  const isHostObject =
+    typeof reason === 'object' && reason !== null && !(reason instanceof Error)
+
+  if (isHostObject) {
+    console.warn('[全局] 宿主调用未及处理（已降级）：', reason)
+    event.preventDefault()
+    return
+  }
+
+  console.error('[全局] 未处理的 Promise 拒绝：', reason)
+})
+
 app.mount('#app')

@@ -66,12 +66,23 @@ export function getWebView(): WebView2ChromeWebView | undefined {
  *
  * **优先官方路径**（`chrome.webview.hostObjects.<name>`），引导脚本注入的
  * `window.host.<name>` 仅作兜底 —— 官方明确提示宿主对象代理不宜长期缓存，
- * 官方路径每次从 hostObjects 取，天然规避这一点。
+ * 所以这里**每次现取**，不做缓存。
+ *
+ * 🔴 控制台里成片的 `Uncaught (in promise) #<Object>` **不是这里产生的**：
+ *    那是宿主引导脚本在 Vditor 插入的 about:blank 导出 iframe 里访问
+ *    `hostObjects` 导致的（WebView2 代理在无宿主对象的文档里 COM 失败，
+ *    且失败落在异步 Promise 上，try/catch 接不到）。
+ *    修复在宿主侧 `MainWindow.BootstrapScript` 的顶层文档判定。
+ *    这里加 try/catch 只是防御：代理的 getter 在极端情况下可能同步抛出。
  */
 export function resolveDomain<T>(name: string): T | undefined {
-  const fromOfficial = getWebView()?.hostObjects?.[name]
-  if (fromOfficial) {
-    return fromOfficial as T
+  try {
+    const fromOfficial = getWebView()?.hostObjects?.[name]
+    if (fromOfficial) {
+      return fromOfficial as T
+    }
+  } catch {
+    // 代理 getter 同步抛出（宿主对象未注册 / COM 不可用）→ 退到别名路径
   }
 
   const alias = window.host?.[name as keyof typeof window.host]
@@ -109,17 +120,47 @@ export function withTimeout<T>(
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new HostTimeoutError(method, ms)), ms)
-    promise.then(
-      (value) => {
-        clearTimeout(timer)
-        resolve(value)
-      },
-      (error: unknown) => {
-        clearTimeout(timer)
-        reject(error instanceof Error ? error : new Error(String(error)))
-      },
-    )
+    // 🔴 这里的 `promise` 常常是 **WebView2 host object 代理返回的原生 Promise**。
+    //    代理在宿主方法抛错时用一个普通对象（非 Error）拒绝；若直接 `.then(onOk, onErr)`
+    //    而不给失败分支兜底，V8 会为这条派生链再报一次 unhandledrejection ——
+    //    控制台里那些成片的 `Uncaught (in promise) #<Object>` 正是这么来的，
+    //    数量与调用次数成正比，会把真正的错误刷出屏幕。
+    //    用 `.then(...).catch(...)` 结尾确保派生链**有自己的接收者**。
+    Promise.resolve(promise)
+      .then(
+        (value) => {
+          clearTimeout(timer)
+          resolve(value)
+        },
+        (error: unknown) => {
+          clearTimeout(timer)
+          reject(error instanceof Error ? error : new Error(describeHostError(error)))
+        },
+      )
+      .catch(() => {
+        /* 已在上面 resolve/reject，这里只为吞掉派生链的多余拒绝 */
+      })
   })
+}
+
+/**
+ * 把宿主代理抛出的「非 Error 对象」转成可读文本。
+ *
+ * WebView2 的 IDispatch 代理失败时给的是 `{ code, message }` 形状的普通对象，
+ * `String(obj)` 只会得到 `[object Object]`，日志里完全看不出原因。
+ */
+function describeHostError(error: unknown): string {
+  if (typeof error === 'object' && error !== null) {
+    const record = error as Record<string, unknown>
+    const message = record.message ?? record.Message
+    const code = record.code ?? record.Code
+    if (typeof message === 'string' && message) {
+      return typeof code === 'string' || typeof code === 'number'
+        ? `宿主调用失败（${String(code)}）：${message}`
+        : `宿主调用失败：${message}`
+    }
+  }
+  return `宿主调用失败：${String(error)}`
 }
 
 /** 宿主对象方法在代理上的原始形态 */

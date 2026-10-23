@@ -98,6 +98,32 @@ dotnet run --project Yuandl.DevTools
 > 仅改动 C# 时可直接 `dotnet build Yuandl.DevTools/Yuandl.DevTools.csproj`（默认跳过前端以加速）。  
 > 前端热更新：`npm run dev` 后以 `-p:SpaDevServerUrl=http://localhost:8868` 启动宿主。
 
+### Markdown 编辑器的运行时资源（`.gitignore` 有例外）
+
+Vditor 不是纯 npm 模块：i18n 文案、工具栏图标、lute 编译器、highlight.js 都在
+**运行时**用 `addScript(cdn + '/dist/js/…')` 动态插入 `<script>`，默认指向
+`https://unpkg.com`。外网不可达时初始化会静默卡住，Markdown 页整块空白。
+
+本项目因此把这些文件随包发布：`Yuandl.Web/public/vditor/dist/`（约 7 MB，
+排除 mathjax / mermaid / graphviz 三套重资源）。`npm run dev` 与 `npm run build`
+都会先跑 `npm run vditor:assets`（`tools/sync-vditor-assets.mjs`）从
+`node_modules/vditor/dist` **只覆盖不删除**地同步，前端再用
+`src/utils/vditorAssets.ts` 拼出基于 `import.meta.env.BASE_URL` 的本地 cdn。
+
+> `.gitignore` 的 `dist/` 规则会误伤这个目录，故显式加了
+> `!Yuandl.Web/public/vditor/dist/` 例外 —— 该目录必须入库，否则 clone 下来
+> Markdown 页会白屏。
+
+### 前端自查工具（`Yuandl.Web/tools/`）
+
+宿主带 `--webview2-debug-port=9222` 时可以用 CDP 驱动真实 WebView2 做端到端自查：
+
+| 脚本 | 用途 |
+| -- | -- |
+| `cdp_check.py` | CDP 连接与事件收集（自动过滤 DevTools 目标，异常带栈顶帧与来源标记） |
+| `check_all_pages.py [--skip N] [--limit N]` | 全站路由巡检：逐页导航，检查内容渲染 / 兜底页 / 致命错误 |
+| `check_markdown_full.py` | Markdown 页深度自检：挂载、工具栏、输入统计、三模式切换、本地资源、控制台零错误 |
+
 ### 数据库配置
 
 配置落点是 **`Yuandl.DevTools/appsettings.json`**（项目根目录，也是设置页读写的那一份）：设置页是它的唯一视图，数据库连接串、AI 密钥、工具路径、云音乐接口都在这里改。文件不存在时首次运行会从输出目录的种子自动补齐，也可以直接手写。

@@ -48,12 +48,27 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 注入到每个新文档的引导脚本：把各域宿主对象挂到 <c>window.host</c> 便于调试。
     /// </summary>
     /// <remarks>
-    /// 前端侧**优先**走官方路径 <c>chrome.webview.hostObjects.*</c>，本别名只作兜底与调试便利
-    /// （官方提示宿主对象代理不宜长期缓存，故不作为主路径）。因此这里失败也不影响功能。
+    /// <para>
+    /// 前端侧**优先**走官方路径 <c>chrome.webview.hostObjects.*</c>，本别名只作兜底与调试便利。
+    /// 因此这里失败也不影响功能。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>必须只在顶层文档执行</b>（<c>window.top === window</c>）。
+    /// <c>AddScriptToExecuteOnDocumentCreatedAsync</c> 注册的脚本对**每个新建文档**都执行，
+    /// 包括页面里动态插入的 <c>&lt;iframe&gt;</c>。Vditor 在 <c>initUI</c> 里为了导出 PDF
+    /// 会插入一个 <c>&lt;iframe id="vditorExportIframe"&gt;</c>（about:blank），
+    /// 该 iframe 里**没有注册任何宿主对象**，于是 <c>ho['shell']</c> 这次属性读取
+    /// 会让 WebView2 的代理在 COM 侧失败 —— 失败的是一条 <b>异步 Promise</b>，
+    /// 外层的 try/catch 抓不到，只能作为
+    /// <c>Uncaught (in promise) #&lt;Object&gt;</c> 落到控制台
+    /// （一次打开 Markdown 页可刷出 6 条，长期被误判为应用缺陷）。
+    /// 顶层判定把这类噪声从根上掐掉。
+    /// </para>
     /// </remarks>
     private const string BootstrapScript = """
         (function () {
           try {
+            if (window.top !== window) return;
             var ho = window.chrome && window.chrome.webview && window.chrome.webview.hostObjects;
             if (!ho) return;
             var host = window.host || {};

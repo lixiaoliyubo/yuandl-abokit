@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Yuandl 开发者工具箱</title>
     <!--
+      站点图标。
+      🔴 不写这一行，浏览器/WEBVIEW2 会自动去请求 /favicon.ico，dev server 与
+         静态产物里都没有这个文件 → 每开一次页面控制台就多一条
+         `Failed to load resource: 404 (favicon.ico)`，长期被误当成真实缺陷。
+         显式声明一个随包发布的 SVG，等于把这个自动请求（以及它的报错）关掉。
+    -->
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <!--
       首屏防 FOUC —— 必须在任何样式表之前同步执行。
 
       🔴 为什么不能放 main.ts：`<script type="module" src="/src/main.ts">` 天然是 deferred 语义，
