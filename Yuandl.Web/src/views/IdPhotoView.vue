@@ -275,10 +275,10 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
     <el-card shadow="never">
       <template #header><span>① 载入照片（拖入或点选；全部在本机处理，不上传）</span></template>
       <div class="load-bar" @dragover.prevent @drop="dropLoad">
-        <el-button type="primary">
-          选择照片
-          <input type="file" accept="image/*" class="file-input" @change="fileChange">
-        </el-button>
+        <label class="pick-btn">
+          <el-button type="primary">选择照片</el-button>
+          <input type="file" accept="image/*" class="file-input" @change="fileChange" />
+        </label>
         <span class="dim">拖入照片后：拖拽移动、滚轮缩放对齐到框内</span>
       </div>
     </el-card>
@@ -383,10 +383,22 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
   align-items: center;
   gap: 14px;
   padding: 8px 0;
+}
+
+/* 「选择照片」按钮 + 铺满按钮的透明 file input。
+   🔴 定位会话根必须是**按钮自身**（label 包住 el-button）：
+      早期把 input 绝对定位挂在 `.el-button` 上，而该元素 `position` 是
+      `static`，`inset: 0` 于是相对最近的定位祖先解析成**整页**大小 ——
+      一张透明的文件选择热区覆盖全屏，点页面任何地方都会弹出系统文件框。 */
+.pick-btn {
+  position: relative;
+  display: inline-flex;
 
   .file-input {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
     opacity: 0;
     cursor: pointer;
   }

@@ -1,36 +1,42 @@
 <script setup lang="ts">
 /**
- * DNS 查询（DoH）—— Cloudflare / Google DNS-over-HTTPS JSON API，CORS 开放，纯前端
+ * DNS 查询（DoH）—— 直连公共解析器，不经本机 DNS
+ * ----------------------------------------------------------------------------
+ * 传输层在 `utils/dohQuery.ts`：国内（DNSPod / 阿里）优先、国外（Cloudflare /
+ * Google）兜底，每家都先 fetch 再 JSONP —— 单条链路失败不会让整页报「查询失败」。
  */
-import { ref, computed } from 'vue'
+import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { CopyDocument } from '@element-plus/icons-vue'
-
-interface DnsAnswer { name: string; type: number; TTL: number; data: string }
-interface DnsResponse { Status: number; Answer?: DnsAnswer[]; Authority?: DnsAnswer[] }
-
-const RR_TYPES: Record<number, string> = {
-  1: 'A', 2: 'NS', 5: 'CNAME', 6: 'SOA', 12: 'PTR', 15: 'MX', 16: 'TXT', 28: 'AAAA', 33: 'SRV', 65: 'HTTPS', 257: 'CAA',
-}
-const TYPE_IDS: Record<string, number> = { A: 1, AAAA: 28, CNAME: 5, MX: 15, TXT: 16, NS: 2, SRV: 33, SOA: 6, CAA: 257 }
-
-const PROVIDERS = [
-  { id: 'cloudflare', label: 'Cloudflare (1.1.1.1)', url: 'https://cloudflare-dns.com/dns-query' },
-  { id: 'google', label: 'Google (8.8.8.8)', url: 'https://dns.google/resolve' },
-]
+import {
+  DOH_PROVIDERS,
+  QUERY_TYPES,
+  QUICK_TYPES,
+  queryDns,
+  statusText,
+  type DohRecord,
+} from '@/utils/dohQuery'
 
 const domain = ref('')
+/** 上次查询的域名 —— 快捷标签点击时输入框可能已改，优先用这个保持一致 */
+const lastDomain = ref('')
 const type = ref('A')
-const provider = ref(PROVIDERS[0].id)
+/** 显示的是哪家的结果（失败回退后与实际不符会误导用户，所以单独记） */
+const usedProvider = ref('')
+
 const loading = ref(false)
-const records = ref<{ type: string; name: string; ttl: number; data: string }[]>([])
+const records = ref<DohRecord[]>([])
 const queriedType = ref('')
 const queriedDomain = ref('')
 const elapsed = ref(0)
+const lastError = ref('')
 
-const providerUrl = computed(() => PROVIDERS.find((p) => p.id === provider.value)?.url ?? PROVIDERS[0].url)
+/** 查询历史（本会话，最多 12 条）—— 常用域名反复查，省得每次手打 */
+const history = ref<string[]>([])
 
-async function query(t?: string) {
+const canQuery = computed(() => domain.value.trim().length > 0)
+
+async function query(t?: string): Promise<void> {
   const name = domain.value.trim().replace(/\.$/, '')
   if (!name) {
     ElMessage.warning('请输入域名')
@@ -38,43 +44,62 @@ async function query(t?: string) {
   }
   const qType = t ?? type.value
   loading.value = true
+  lastError.value = ''
   const start = performance.now()
   try {
-    const res = await fetch(`${providerUrl.value}?name=${encodeURIComponent(name)}&type=${TYPE_IDS[qType] ?? qType}`, {
-      headers: { accept: 'application/dns-json' },
-    })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const json = (await res.json()) as DnsResponse
+    const result = await queryDns(name, qType)
     elapsed.value = Math.round(performance.now() - start)
-    const list = (json.Answer ?? []).map((a) => ({
-      type: RR_TYPES[a.type] ?? String(a.type),
-      name: a.name,
-      ttl: a.TTL,
-      data: a.data,
-    }))
-    records.value = list
+    records.value = result.records
+    usedProvider.value = result.providerLabel
     queriedType.value = qType
     queriedDomain.value = name
-    if (list.length === 0 && json.Status === 0) ElMessage.info(`无 ${qType} 记录（域名存在）`)
-    else if (json.Status !== 0) ElMessage.error(`DNS 状态码 ${json.Status}（${statusText(json.Status)}）`)
-  } catch (e) {
-    ElMessage.error(`查询失败：${(e as Error).message}`)
+    lastDomain.value = name
+
+    if (!history.value.includes(name)) {
+      history.value = [name, ...history.value].slice(0, 12)
+    }
+
+    if (result.status !== 0) {
+      ElMessage.error(`DNS 状态码 ${result.status}：${statusText(result.status)}`)
+    } else if (result.records.length === 0) {
+      ElMessage.info(`域名存在，但没有 ${qType} 记录`)
+    }
+  } catch (cause: unknown) {
+    records.value = []
+    lastError.value = cause instanceof Error ? cause.message : String(cause)
+    ElMessage.error(`查询失败：${lastError.value}`)
   } finally {
     loading.value = false
   }
 }
 
-function statusText(s: number): string {
-  return ({ 0: 'NOERROR', 2: 'SERVFAIL', 3: 'NXDOMAIN 域名不存在', 5: 'REFUSED' } as Record<number, string>)[s] ?? '未知'
+/** 快捷标签：点当前类型=重查，点其它类型=切过去查 */
+function onQuick(t: string): void {
+  type.value = t
+  void query(t)
 }
 
-async function copyRecord(row: { data: string }) {
+/** 用历史域名重查 */
+function reuse(name: string): void {
+  domain.value = name
+  void query()
+}
+
+async function copyRecord(row: DohRecord): Promise<void> {
   try {
     await navigator.clipboard.writeText(row.data)
     ElMessage.success('已复制')
   } catch {
     ElMessage.error('复制失败')
   }
+}
+
+function clearAll(): void {
+  domain.value = ''
+  records.value = []
+  lastError.value = ''
+  queriedDomain.value = ''
+  history.value = []
 }
 </script>
 
@@ -83,10 +108,8 @@ async function copyRecord(row: { data: string }) {
     <el-card shadow="never">
       <template #header>
         <div class="card-head">
-          <span>DNS 查询（DoH，不经本机 DNS，直连公共解析器）</span>
-          <el-radio-group v-model="provider" size="small" :disabled="loading">
-            <el-radio-button v-for="p in PROVIDERS" :key="p.id" :value="p.id">{{ p.label }}</el-radio-button>
-          </el-radio-group>
+          <span>DNS 查询（DoH，不经本机 DNS，可绕开 hosts 与缓存污染）</span>
+          <span class="providers">自动回退：{{ DOH_PROVIDERS.map((p) => p.label).join(' → ') }}</span>
         </div>
       </template>
 
@@ -95,33 +118,62 @@ async function copyRecord(row: { data: string }) {
           v-model="domain"
           placeholder="输入域名，如 example.com"
           clearable
-          class="domain-input"
+          class="domain-input mono"
           @keyup.enter="query()"
         >
           <template #prepend>域名</template>
         </el-input>
         <el-select v-model="type" class="type-select">
-          <el-option v-for="k in Object.keys(TYPE_IDS)" :key="k" :label="k" :value="k" />
+          <el-option v-for="k in QUERY_TYPES" :key="k" :label="k" :value="k" />
         </el-select>
-        <el-button type="primary" :loading="loading" @click="query()">查询</el-button>
+        <el-button type="primary" :loading="loading" :disabled="!canQuery" @click="query()">查询</el-button>
+        <el-button :disabled="loading && !records.length && !lastError" @click="clearAll">清空</el-button>
       </div>
 
       <div class="quick-types">
-        <el-check-tag :checked="type === 'A'" @change="query('A')">A</el-check-tag>
-        <el-check-tag :checked="type === 'AAAA'" @change="query('AAAA')">AAAA</el-check-tag>
-        <el-check-tag :checked="type === 'CNAME'" @change="query('CNAME')">CNAME</el-check-tag>
-        <el-check-tag :checked="type === 'MX'" @change="query('MX')">MX</el-check-tag>
-        <el-check-tag :checked="type === 'TXT'" @change="query('TXT')">TXT</el-check-tag>
-        <el-check-tag :checked="type === 'NS'" @change="query('NS')">NS</el-check-tag>
-        <el-check-tag :checked="type === 'SRV'" @change="query('SRV')">SRV</el-check-tag>
-        <el-check-tag :checked="type === 'SOA'" @change="query('SOA')">SOA</el-check-tag>
+        <span class="quick-label">快捷：</span>
+        <el-check-tag
+          v-for="k in QUICK_TYPES"
+          :key="k"
+          :checked="queriedType === k && !!queriedDomain"
+          :disabled="loading"
+          @change="onQuick(k)"
+        >
+          {{ k }}
+        </el-check-tag>
+      </div>
+
+      <div v-if="history.length" class="history-row">
+        <span class="quick-label">最近：</span>
+        <el-tag
+          v-for="h in history"
+          :key="h"
+          size="small"
+          effect="plain"
+          class="history-tag"
+          @click="reuse(h)"
+        >
+          {{ h }}
+        </el-tag>
       </div>
     </el-card>
+
+    <el-alert
+      v-if="lastError"
+      type="error"
+      :closable="false"
+      show-icon
+      title="查询失败"
+      :description="`${lastError}（已依次尝试 ${DOH_PROVIDERS.length} 家解析器；若全部不可达，通常是当前网络屏蔽了 DoH 端口或代理未放行）`"
+    />
 
     <el-card v-if="records.length" shadow="never" class="result-card">
       <template #header>
         <div class="card-head">
-          <span>{{ queriedDomain }} 的 {{ queriedType }} 记录（{{ records.length }} 条 · 耗时 {{ elapsed }}ms）</span>
+          <span>
+            {{ queriedDomain }} 的 {{ queriedType }} 记录（{{ records.length }} 条 · 耗时 {{ elapsed }}ms）
+          </span>
+          <el-tag size="small" type="success" effect="plain">解析器：{{ usedProvider }}</el-tag>
         </div>
       </template>
       <el-table :data="records" stripe size="default">
@@ -131,7 +183,11 @@ async function copyRecord(row: { data: string }) {
           </template>
         </el-table-column>
         <el-table-column prop="name" label="名称" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="data" label="记录值" min-width="320" show-overflow-tooltip />
+        <el-table-column prop="data" label="记录值" min-width="320" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mono">{{ row.data }}</span>
+          </template>
+        </el-table-column>
         <el-table-column prop="ttl" label="TTL" width="90" />
         <el-table-column label="" width="60">
           <template #default="{ row }">
@@ -141,7 +197,10 @@ async function copyRecord(row: { data: string }) {
       </el-table>
     </el-card>
 
-    <el-empty v-else-if="!loading" description="输入域名开始查询；常用类型可点击上方快捷标签直接查询" />
+    <el-empty
+      v-else-if="!loading && !lastError"
+      description="输入域名开始查询；快捷标签可直接按类型查"
+    />
   </div>
 </template>
 
@@ -160,6 +219,11 @@ async function copyRecord(row: { data: string }) {
   flex-wrap: wrap;
 }
 
+.providers {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
 .query-bar {
   display: flex;
   gap: 10px;
@@ -175,10 +239,35 @@ async function copyRecord(row: { data: string }) {
   }
 }
 
-.quick-types {
+.quick-types,
+.history-row {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  align-items: center;
   margin-top: 12px;
+}
+
+.history-row {
+  margin-top: 10px;
+}
+
+.quick-label {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.history-tag {
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--el-color-primary);
+    color: var(--el-color-primary);
+  }
+}
+
+.mono {
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 13px;
 }
 </style>

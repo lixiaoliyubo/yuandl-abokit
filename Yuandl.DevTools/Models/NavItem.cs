@@ -179,12 +179,8 @@ public static class NavItems
             // E707 = MapPin（地图定位针）：邮编查询"按地区定位"语义；
             // 码位经 cmap + PIL 实绘核实存在（非豆腐块）。
             new NavItem("邮编查询", "/utility/postal-code", "\uE707"),
-            // E728 = FavoriteStar（空心星标）：浏览器书签即"星标收藏"语义；
-            // 码位经 cmap + PIL 实绘核实存在（非豆腐块）。
-            new NavItem("浏览器书签浏览", "/utility/browser-bookmarks", "\uE728"),
-            // E8C6 = Cut（剪刀）：大文件切分"剪成多块"语义；
-            // 码位经 cmap + PIL 实绘核实存在（非豆腐块）。
-            new NavItem("大文件切分/合并", "/files/file-split", "\uE8C6"),
+            // 浏览器书签浏览已并入「书签管理」的第二个 Tab（/management/bookmark），
+            // 「大文件切分/合并」按方案决定不做 —— 两者的导航入口一并移除。
             // E8E5 = 文件+上箭头（导出/转换语义）：图片格式转换"换一种文件格式"；
             // 码位经 cmap + PIL 实绘核实存在（非豆腐块）。
             new NavItem("图片格式转换", "/mediaing/image-convert", "\uE8E5"),

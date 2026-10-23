@@ -91,22 +91,9 @@ class Parser {
       let label = '捕获组'
       let capture = true
       if (this.peek() === '?') {
-        const m = /^\(\?((?:<[A-Za-z0-9_-]+>)|[:=!>]|<=|<!)/.exec(this.src.slice(this.pos))
-        if (!m) throw new Error(`无法识别的分组语法：${this.src.slice(this.pos, this.pos + 8)}`)
-        this.pos += m[0].length - 1 // 已消费 '(' 与前缀
-        const head = m[1]
-        if (head.startsWith('<')) {
-          if (head.startsWith('<=') || head.startsWith('<!')) {
-            label = head.startsWith('<=') ? '正向后顾断言' : '负向后顾断言'
-            capture = false
-          } else {
-            label = `命名捕获组 ${head.slice(1, -1)}`
-          }
-        } else {
-          capture = false
-          label =
-            head === ':' ? '非捕获组' : head === '=' ? '正向前瞻断言' : head === '!' ? '负向前瞻断言' : '原子分组'
-        }
+        const prefix = this.readGroupPrefix()
+        capture = prefix.capture
+        label = prefix.label
       }
       const body = this.parseAlt()
       if (this.next() !== ')') throw new Error('括号不配对：缺少 )')
@@ -135,6 +122,15 @@ class Parser {
     if (ch === '\\') {
       const esc = this.next()
       if (esc === undefined) throw new Error('反斜杠后缺少字符')
+      // \p{Lu} / \P{Han} 这类 Unicode 属性转义要把「{…}」一起吃掉，
+      // 否则 {Lu} 会被当成量词，报「无法解析的位置」。
+      if ((esc === 'p' || esc === 'P') && this.peek() === '{') {
+        const m = /^\{[^{}]*\}/.exec(this.src.slice(this.pos))
+        if (m) {
+          this.pos += m[0].length
+          return { kind: 'terminal', label: `\\${esc}${m[0]}`, cls: 'escape' }
+        }
+      }
       return { kind: 'terminal', label: `\\${esc}`, cls: 'escape' }
     }
     if (ch === '^' || ch === '$') {
@@ -145,6 +141,89 @@ class Parser {
     }
     // 普通字符（含转义的元字符展示）
     return { kind: 'terminal', label: ch === ch ? (ch === ' ' ? '␣' : ch) : ch }
+  }
+
+  /**
+   * 读分组前缀（`(?…` 里 `?` 之后、分组体之前的那一截），并返回语义标签。
+   *
+   * 🔴 关键原则：**永远不抛错**。早期版本用一个严格正则匹配，匹配不上就抛
+   *    `无法识别的分组语法`，于是任何它没预料到的合法语法（`(?P<name>`、
+   *    `(?<name>` 带标记的扩展写法、`(?i:…)` 内联标志…）都让整张图渲染失败 ——
+   *    用户看到的就是「任何正则都显示无法解析」。
+   *    现在的做法是：能识别的给出精确标签，识别不了的按「未知扩展分组」渲染，
+   *    只要分组体本身能解析，图就画得出来。解析器的职责是**尽量画出来**，
+   *    而不是当语法警察。
+   *
+   * @returns 标签与是否为捕获组
+   */
+  private readGroupPrefix(): { label: string; capture: boolean } {
+    // 当前 this.pos 指向 '?'（调用方已确认）
+    const rest = this.src.slice(this.pos)
+
+    /** 消费 `len` 个字符（相对 rest 的偏移） */
+    const consume = (len: number): void => {
+      this.pos += len
+    }
+
+    // ① 后顾断言 / 原子分组：(?<= (?<! (?>
+    if (rest.startsWith('?<=')) {
+      consume(3)
+      return { label: '正向后顾断言', capture: false }
+    }
+    if (rest.startsWith('?<!')) {
+      consume(3)
+      return { label: '负向后顾断言', capture: false }
+    }
+    if (rest.startsWith('?>')) {
+      consume(2)
+      return { label: '原子分组（不回溯）', capture: false }
+    }
+
+    // ② 命名捕获：(?<name> 与 Python / .NET 风格 (?P<name>
+    const named = /^\?(?:P)?<([^>]*)>/.exec(rest)
+    if (named) {
+      consume(named[0].length)
+      return { label: `命名捕获组 ${named[1]}`, capture: true }
+    }
+
+    // ③ 前瞻：(?= (?! —— 必须在命名捕获之后判断（`?<=` 已先处理）
+    if (rest.startsWith('?=')) {
+      consume(2)
+      return { label: '正向前瞻断言', capture: false }
+    }
+    if (rest.startsWith('?!')) {
+      consume(2)
+      return { label: '负向前瞻断言', capture: false }
+    }
+
+    // ④ 非捕获 / 内联标志：(?: 与 (?imsx-imsx: 与 (?imsx-imsx)
+    if (rest.startsWith('?:')) {
+      consume(2)
+      return { label: '非捕获组', capture: false }
+    }
+    const inlineFlags = /^\?([imnsxU]*[-]?[imnsxU]*)(:|\))/.exec(rest)
+    if (inlineFlags) {
+      const flags = inlineFlags[1]
+      // 只消费到 ':'，让分组体的解析照常进行；`)` 结尾的「空组」也当 0 宽处理
+      consume(flags.length > 0 ? flags.length + 1 : 1)
+      if (inlineFlags[2] === ')') {
+        // (?i) 这种没有分组体的形式：把闭括号「还回去」，外层 parseAlt 会立刻结束
+        this.pos -= 1
+        return { label: `内联标志 ${flags || '默认'}`, capture: false }
+      }
+      return { label: `带标志组 ${flags}`, capture: false }
+    }
+
+    // ⑤ 条件分组（.NET）(?（name）yes|no —— 结构复杂，按未知扩展处理并跳过前缀
+    const conditional = /^\?\(([^)]*)\)/.exec(rest)
+    if (conditional) {
+      consume(conditional[0].length)
+      return { label: `条件分组 (${conditional[1]})`, capture: false }
+    }
+
+    // ⑥ 兜底：未知扩展写法。吃掉 '?'，其余交给分组体解析，避免整图失败。
+    consume(1)
+    return { label: '扩展分组', capture: false }
   }
 
   private peek(): string | undefined {

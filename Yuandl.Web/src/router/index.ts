@@ -594,25 +594,11 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '邮编查询', icon: 'Location' },
   },
   {
-    // 浏览器书签浏览（只读）：读 Edge/Chrome 原生 Bookmarks JSON，还原树 + 重复检测
-    path: '/utility/browser-bookmarks',
-    name: 'utility-browser-bookmarks',
-    component: () => import('@/views/BrowserBookmarkView.vue'),
-    meta: { title: '浏览器书签浏览', icon: 'Star' },
-  },
-  {
     // 图片格式转换：等尺寸不缩放不加水印，批量 PNG/JPEG/WebP/BMP 互转，复用压缩页 Canvas 链路
     path: '/mediaing/image-convert',
     name: 'mediaing-image-convert',
     component: () => import('@/views/ImageConvertView.vue'),
     meta: { title: '图片格式转换', icon: 'Switch' },
-  },
-  {
-    // 大文件切分/合并：宿主按字节切块（.partNNN + 清单），合并按序拼回并 SHA-256 校验
-    path: '/utility/file-split',
-    name: 'utility-file-split',
-    component: () => import('@/views/FileSplitView.vue'),
-    meta: { title: '大文件切分/合并', icon: 'Scissor' },
   },
   {
     // 网站压力测试：宿主 HttpClient 并发池，QPS/延迟分位/错误率实时报告（仅自有服务）

@@ -103,6 +103,10 @@ const ALLOW = new Map([
     'views/ImageConvertView.vue',
     '图片格式转换：#ffffff 是转 JPEG/WebP 时透明区域的默认底色（画进导出成图的「物件」配色，不随应用主题，用户可改）',
   ],
+  [
+    'views/PomodoroView.vue',
+    '番茄钟圆环的渐变端点与呼吸波纹圈色：画在 SVG 里按阶段固定（黄=专注/绿=短休/蓝=长休），<linearGradient>/<stop> 的 stop-color 与动画关键帧内的 box-shadow 无法可靠使用 var()（渐变属性对 var 的支持在不同渲染路径下不一致，动画关键帧里的自定义属性不会参与插值）；圆环内的白色高光与黑色柔和投影是「物件」的立体感描边，同理固定',
+  ],
 ])
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/g

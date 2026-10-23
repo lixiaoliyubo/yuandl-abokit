@@ -196,9 +196,10 @@ onBeforeUnmount(stopLogPolling)
         <el-button v-if="running" :icon="CopyDocument" size="small" @click="copyBaseUrl">复制 BaseURL</el-button>
         <div class="spacer" />
         <el-button :icon="Plus" size="small" @click="addRule(); persist()">新增规则</el-button>
-        <el-button :icon="Upload" size="small">导入 JSON
-          <input type="file" accept=".json" class="file-input" @change="importRules">
-        </el-button>
+        <label class="import-btn">
+          <el-button :icon="Upload" size="small">导入 JSON</el-button>
+          <input type="file" accept=".json" class="file-input" @change="importRules" />
+        </label>
         <el-button :icon="Download" size="small" @click="exportRules">导出 JSON</el-button>
       </div>
       <div class="tip">只绑定 127.0.0.1 回环，外部机器访问不到；路径前缀匹配、最长优先，未命中回 404；修改规则后需重启生效</div>
@@ -277,10 +278,21 @@ onBeforeUnmount(stopLogPolling)
   .spacer {
     flex: 1;
   }
+}
+
+/* 「导入 JSON」按钮 + 铺满按钮的透明 file input。
+   🔴 定位会话根必须是**按钮包装体**：`.el-button` 的 position 是 static，
+      把 input 绝对定位挂在它上面时 `inset: 0` 会相对最近的定位祖先解析成
+      整页大小 —— 一张透明热区覆盖全屏，点任意处都弹出系统文件框。 */
+.import-btn {
+  position: relative;
+  display: inline-flex;
 
   .file-input {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
     opacity: 0;
     cursor: pointer;
   }

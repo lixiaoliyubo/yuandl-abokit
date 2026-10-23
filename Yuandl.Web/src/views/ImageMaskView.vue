@@ -224,10 +224,10 @@ onBeforeUnmount(() => window.removeEventListener('resize', render))
     <el-card shadow="never">
       <template #header><span>载入图片（拖入或点选；全部本机处理，不上传）</span></template>
       <div class="load-bar" @dragover.prevent @drop="dropLoad">
-        <el-button type="primary">
-          选择图片
-          <input type="file" accept="image/*" class="file-input" @change="fileChange">
-        </el-button>
+        <label class="pick-btn">
+          <el-button type="primary">选择图片</el-button>
+          <input type="file" accept="image/*" class="file-input" @change="fileChange" />
+        </label>
         <span class="dim">在图上拖拽框选要处理的区域，可多次框选；模式与参数可随时切换重打</span>
       </div>
     </el-card>
@@ -319,10 +319,19 @@ onBeforeUnmount(() => window.removeEventListener('resize', render))
   display: flex;
   align-items: center;
   gap: 14px;
+}
+
+/* 同 IdPhotoView：定位会话根必须是按钮包装体，不是 .el-button（它是 static，
+   inset:0 会相对整页解析，导致透明热区盖住全屏、点哪都弹文件框）。 */
+.pick-btn {
+  position: relative;
+  display: inline-flex;
 
   .file-input {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
     opacity: 0;
     cursor: pointer;
   }

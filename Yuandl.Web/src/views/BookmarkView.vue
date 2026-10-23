@@ -1,7 +1,22 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+/**
+ * 书签管理 —— Tab 1「我的书签」+ Tab 2「浏览器书签」
+ * ----------------------------------------------------------------------------
+ * Tab 1（我的书签）：落**远程库** —— `Bookmark_Info` 与 `BookmarkCategory_Info`
+ *   里是用户的真实历史数据，经宿主通用表桥接读写；分类树 + 书签 CRUD + 搜索。
+ *
+ * Tab 2（浏览器书签）：本页原有功能的一部分 —— 只读浏览本机浏览器原生书签
+ *   （Chromium 家族多浏览器，见 `utils/browserBookmarks.ts`），并可直接「一键导入」
+ *   到 Tab 1 的库里。原独立页 `/utility/browser-bookmarks` 已并入此处，
+ *   避免两个页面各维护一份读取逻辑。
+ *
+ * 打开链接走 `native.OpenExternal`；导入用 `file.GetSpecialFolder` + `file.ReadText`。
+ * Firefox 需读 `places.sqlite`（SQLite），宿主侧暂未提供解析，故不支持。
+ */
+
+import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Download } from '@element-plus/icons-vue'
+import { CopyDocument, Download, FolderOpened, Refresh } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
 import type { BookmarkCategoryDto, BookmarkDto } from '@/types/host'
@@ -12,22 +27,27 @@ import {
   type BookmarkCategory,
   type BookmarkItem,
 } from '@/utils/bookmark'
-
-/**
- * 书签管理
- * ----------------------------------------------------------------------------
- * 核心：分类树 + 书签 CRUD + 搜索 + 浏览器书签导入 + 打开链接。
- *
- * 🔴 持久化（README §6.47 D2 决策）：落**远程库** —— `Bookmark_Info`（597 行）与
- * `BookmarkCategory_Info`（60 行）里是用户的真实历史数据，经宿主通用表桥接读写。
- * 新工程早期版本曾改用浏览器 `localStorage`，现已回归；`localStorage` 不再读写
- * （远程库是唯一权威数据源）。
- * 打开链接走 `native.OpenExternal`；导入用 `file.GetSpecialFolder` + `file.ReadText`
- * 读浏览器书签 JSON（Edge/Chrome）。
- * 简化：Firefox 导入（需读 places.sqlite）暂不支持。
- */
+import {
+  BROWSER_PROFILES,
+  listBrowserProfiles,
+  readBrowserBookmarks,
+  type BrowserBookmarkResult,
+  type BrowserProfile,
+  type BrowserTree,
+  type FlatBookmark,
+} from '@/utils/browserBookmarks'
 
 const nativeBridgeAvailable = isDomainAvailable('native')
+
+/* -------------------------------------------------------------------------- */
+/* Tab 切换                                                                    */
+/* -------------------------------------------------------------------------- */
+
+const activeTab = ref<'mine' | 'browser'>('mine')
+
+/* -------------------------------------------------------------------------- */
+/* Tab 1：我的书签                                                             */
+/* -------------------------------------------------------------------------- */
 
 const categories = ref<BookmarkCategory[]>([])
 const bookmarks = ref<BookmarkItem[]>([])
@@ -284,36 +304,211 @@ function clearCategoryFilter(): void {
   selectedCategoryId.value = 0
 }
 
-/* -------------------- 导入 -------------------- */
-
-async function readBrowserBookmarks(browser: 'edge' | 'chrome'): Promise<string> {
-  const local = await hostApi.file.getSpecialFolder('localappdata')
-  const dir = browser === 'edge' ? 'Microsoft\\Edge' : 'Google\\Chrome'
-  const path = `${local.path}\\${dir}\\User Data\\Default\\Bookmarks`
-  const r = await hostApi.file.readText(path)
-  return r.text
+function nativeBridgeReady(): boolean {
+  if (!nativeBridgeAvailable) {
+    ElMessage.warning('宿主桥接不可用')
+    return false
+  }
+  return true
 }
 
-async function importFrom(browser: 'edge' | 'chrome' | 'firefox'): Promise<void> {
+/* -------------------------------------------------------------------------- */
+/* Tab 2：浏览器书签                                                           */
+/* -------------------------------------------------------------------------- */
+
+const browserId = ref<string>(BROWSER_PROFILES[0]!.id)
+const browserProfiles = ref<string[]>([])
+const browserProfile = ref('Default')
+const browserLoading = ref(false)
+const browserError = ref('')
+const browserResult = ref<BrowserBookmarkResult | null>(null)
+const browserKeyword = ref('')
+const selectedTreePath = ref('')
+const groupByFolder = ref(true)
+/** 分组折叠态：新读到的文件夹默认全部展开 */
+const openFolders = ref<string[]>([])
+/** 导入中（防连点；导入是逐条 insert，慢） */
+const importing = ref(false)
+
+const currentBrowser = computed<BrowserProfile>(
+  () => BROWSER_PROFILES.find((b) => b.id === browserId.value) ?? BROWSER_PROFILES[0]!,
+)
+
+const browserItems = computed<FlatBookmark[]>(() => browserResult.value?.items ?? [])
+
+const filteredBrowserItems = computed(() => {
+  let list = browserItems.value
+  const path = selectedTreePath.value
+  if (path) {
+    list = list.filter((i) => i.path.startsWith(path))
+  }
+  const k = browserKeyword.value.trim().toLowerCase()
+  if (k) {
+    list = list.filter(
+      (i) => i.name.toLowerCase().includes(k) || i.url.toLowerCase().includes(k) || i.path.toLowerCase().includes(k),
+    )
+  }
+  return list
+})
+
+/** 按文件夹分组视图 */
+const groupedByFolder = computed(() => {
+  const map = new Map<string, FlatBookmark[]>()
+  for (const i of filteredBrowserItems.value) {
+    const arr = map.get(i.folder) ?? []
+    arr.push(i)
+    map.set(i.folder, arr)
+  }
+  return Array.from(map.entries()).map(([folder, list]) => ({ folder, list }))
+})
+
+/** 同 URL 出现多次（导入前清理重复用） */
+const duplicates = computed(() => {
+  const map = new Map<string, FlatBookmark[]>()
+  for (const i of browserItems.value) {
+    const arr = map.get(i.url) ?? []
+    arr.push(i)
+    map.set(i.url, arr)
+  }
+  return Array.from(map.entries()).filter(([, v]) => v.length > 1)
+})
+
+/** 域名统计 Top 12 */
+const domainStats = computed(() => {
+  const map = new Map<string, number>()
+  for (const i of browserItems.value) {
+    try {
+      const host = new URL(i.url).hostname.replace(/^www\./, '')
+      map.set(host, (map.get(host) ?? 0) + 1)
+    } catch {
+      /* 跳过非法 URL */
+    }
+  }
+  return Array.from(map.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 12)
+})
+
+/** 读取当前浏览器的书签（首次会顺带探测 profile 列表） */
+async function loadBrowserBookmarks(): Promise<void> {
+  if (!nativeBridgeReady()) {
+    browserError.value = '宿主桥接不可用，无法读取本机浏览器书签'
+    return
+  }
+  browserLoading.value = true
+  browserError.value = ''
+  browserResult.value = null
+  selectedTreePath.value = ''
+  browserKeyword.value = ''
+  try {
+    const found = await listBrowserProfiles(currentBrowser.value)
+    if (!found) {
+      browserError.value = `未找到 ${currentBrowser.value.label} 的用户数据目录（可能未安装，或安装到了非默认位置）`
+      browserProfiles.value = []
+      return
+    }
+    browserProfiles.value = found.profiles
+    if (!found.profiles.includes(browserProfile.value)) {
+      browserProfile.value = found.profiles[0]!
+    }
+    const result = await readBrowserBookmarks(currentBrowser.value, found.userData, browserProfile.value)
+    browserResult.value = result
+    openFolders.value = Array.from(new Set(result.items.map((i) => i.folder)))
+    ElMessage.success(`已读取 ${result.items.length} 条书签`)
+  } catch (cause: unknown) {
+    const msg = cause instanceof Error ? cause.message : String(cause)
+    browserError.value = /not found|不存在|ENOENT|路径|NotFound/i.test(msg)
+      ? `未找到书签文件（${currentBrowser.value.label} 可能未安装、从未使用过，或该 profile 下没有 Bookmarks 文件）`
+      : msg
+  } finally {
+    browserLoading.value = false
+  }
+}
+
+/** 切浏览器：重置 profile 并立即读取 */
+function onBrowserChange(): void {
+  browserProfile.value = 'Default'
+  browserProfiles.value = []
+  void loadBrowserBookmarks()
+}
+
+function onProfileChange(): void {
+  void loadBrowserBookmarks()
+}
+
+function selectTree(node: BrowserTree): void {
+  selectedTreePath.value = node.path
+}
+
+async function copyBrowserUrls(): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(filteredBrowserItems.value.map((i) => i.url).join('\n'))
+    ElMessage.success(`已复制 ${filteredBrowserItems.value.length} 条 URL`)
+  } catch {
+    ElMessage.error('复制失败')
+  }
+}
+
+function exportBrowserCsv(): void {
+  const rows = [
+    ['名称', 'URL', '文件夹', '添加时间'],
+    ...filteredBrowserItems.value.map((i) => [i.name, i.url, i.folder, i.added]),
+  ]
+  const csv = rows.map((r) => r.map((c) => `"${(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n')
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `${browserId.value}-bookmarks.csv`
+  a.click()
+  URL.revokeObjectURL(a.href)
+  ElMessage.success('已导出 CSV')
+}
+
+/**
+ * 把浏览器书签导入到「我的书签」库。
+ *
+ * 复用 `utils/bookmark` 的 `planBookmarkImport`（按分类名去重、按 URL 去重），
+ * 因此重复点「导入」不会产生重复数据。
+ */
+async function importToLibrary(): Promise<void> {
   if (!nativeBridgeReady()) return
-  if (browser === 'firefox') {
-    ElMessage.warning('暂不支持 Firefox 导入（需读取 places.sqlite）')
+  const items = filteredBrowserItems.value
+  if (items.length === 0) {
+    ElMessage.warning('当前筛选结果为空，没有可导入的书签')
     return
   }
   try {
-    const json = await readBrowserBookmarks(browser)
-    const plan = planBookmarkImport(json, categories.value, bookmarks.value)
+    await ElMessageBox.confirm(
+      `将把当前筛选的 ${items.length} 条书签导入「我的书签」（按分类名与 URL 自动去重）。继续？`,
+      '导入到我的书签',
+      { confirmButtonText: '导入', cancelButtonText: '取消', type: 'info' },
+    )
+  } catch {
+    return
+  }
+
+  importing.value = true
+  try {
+    // 浏览器书签树 → 导入规划器要求的 JSON 结构（一份 bookmark_bar 根即可）
+    const payload = JSON.stringify({
+      roots: {
+        bookmark_bar: {
+          type: 'folder',
+          name: '书签栏',
+          children: items.map((i) => ({ type: 'url', name: i.name, url: i.url })),
+        },
+      },
+    })
+    const plan = planBookmarkImport(payload, categories.value, bookmarks.value)
     if (plan.categories.length === 0 && plan.bookmarks.length === 0) {
-      ElMessage.warning('没有新的分类或书签可导入')
+      ElMessage.warning('没有新的分类或书签可导入（内容已存在）')
       return
     }
 
-    // 先落分类（自增 id 由库分配），建立 临时 key → 真实 id 的映射；
-    // plan 里父分类一定排在其子分类之前（深度优先），故映射够用。
+    // 先落分类，建立 临时 key → 真实 id 的映射；plan 里父分类一定排在子分类之前
     const keyToId = new Map<number, number>()
     for (const c of plan.categories) {
-      const parentId =
-        c.parentRef > 0 ? c.parentRef : c.parentRef < 0 ? (keyToId.get(c.parentRef) ?? 0) : 0
+      const parentId = c.parentRef > 0 ? c.parentRef : c.parentRef < 0 ? (keyToId.get(c.parentRef) ?? 0) : 0
       const id = await hostApi.data.insert(APP_TABLES.bookmarkCategory, {
         name: c.name,
         sort: c.sort,
@@ -328,8 +523,7 @@ async function importFrom(browser: 'edge' | 'chrome' | 'firefox'): Promise<void>
       url: b.url,
       sort: b.sort,
       remark: b.remark,
-      categoryId:
-        b.categoryRef > 0 ? b.categoryRef : b.categoryRef < 0 ? (keyToId.get(b.categoryRef) ?? 0) : 0,
+      categoryId: b.categoryRef > 0 ? b.categoryRef : b.categoryRef < 0 ? (keyToId.get(b.categoryRef) ?? 0) : 0,
       createTime: nowLocalIso(),
     }))
     if (rows.length > 0) {
@@ -340,93 +534,228 @@ async function importFrom(browser: 'edge' | 'chrome' | 'firefox'): Promise<void>
     ElMessage.success(`导入完成：新增 ${keyToId.size} 个分类、${rows.length} 个书签`)
   } catch (cause: unknown) {
     ElMessage.error(`导入失败：${cause instanceof Error ? cause.message : String(cause)}`)
+  } finally {
+    importing.value = false
   }
 }
 
-function nativeBridgeReady(): boolean {
-  if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
-    return false
+/* -------------------------------------------------------------------------- */
+/* 初始化                                                                      */
+/* -------------------------------------------------------------------------- */
+
+// 首次切到「浏览器书签」Tab 时按需读取（避免进页面就去扫磁盘）
+let browserTabTouched = false
+watch(activeTab, (tab) => {
+  if (tab === 'browser' && !browserTabTouched) {
+    browserTabTouched = true
+    void loadBrowserBookmarks()
   }
-  return true
-}
+})
 
 onMounted(loadData)
 </script>
 
 <template>
   <div class="bookmark-page">
-    <div class="layout">
-      <!-- 分类树 -->
-      <el-card shadow="never" class="cat-panel">
-        <div class="cat-header">
-          <span>分类</span>
-          <el-button size="small" text @click="clearCategoryFilter">全部</el-button>
-        </div>
-        <el-tree
-          :data="tree"
-          node-key="id"
-          :props="{ label: 'name', children: 'children' }"
-          highlight-current
-          default-expand-all
-          @node-click="onCategorySelect"
-        >
-          <template #default="{ data }">{{ data.name }}</template>
-        </el-tree>
-      </el-card>
+    <el-tabs v-model="activeTab" class="main-tabs">
+      <!-- ================= Tab 1：我的书签 ================= -->
+      <el-tab-pane label="我的书签" name="mine">
+        <div class="layout">
+          <!-- 分类树 -->
+          <el-card shadow="never" class="cat-panel">
+            <div class="cat-header">
+              <span>分类</span>
+              <el-button size="small" text @click="clearCategoryFilter">全部</el-button>
+            </div>
+            <el-tree
+              :data="tree"
+              node-key="id"
+              :props="{ label: 'name', children: 'children' }"
+              highlight-current
+              default-expand-all
+              @node-click="onCategorySelect"
+            >
+              <template #default="{ data }">{{ data.name }}</template>
+            </el-tree>
+          </el-card>
 
-      <!-- 书签区 -->
-      <div class="right">
-        <el-card shadow="never">
-          <div class="toolbar">
-            <!-- 头部工具条统一用默认尺寸按钮：与其它页面一致。
-                 表格行内的操作按钮才用 size="small"（项目 UI 规范） -->
-            <el-button type="primary" @click="openAddBookmark">新增</el-button>
-            <el-button :loading="loading" @click="loadData">刷新</el-button>
-            <el-button @click="openCategoryDialog">分类管理</el-button>
-            <el-dropdown trigger="click" @command="importFrom">
-              <el-button>导入 ▾</el-button>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item command="edge"><el-icon><Download /></el-icon>从 Edge 导入</el-dropdown-item>
-                  <el-dropdown-item command="chrome"><el-icon><Download /></el-icon>从 Chrome 导入</el-dropdown-item>
-                  <el-dropdown-item command="firefox"><el-icon><Download /></el-icon>从 Firefox 导入</el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
-            <el-input v-model="searchKeyword" placeholder="搜索名称 / URL / 备注…" clearable class="search" />
+          <!-- 书签区 -->
+          <div class="right">
+            <el-card shadow="never">
+              <div class="toolbar">
+                <!-- 头部工具条统一用默认尺寸按钮：与其它页面一致。
+                     表格行内的操作按钮才用 size="small"（项目 UI 规范） -->
+                <el-button type="primary" @click="openAddBookmark">新增</el-button>
+                <el-button :loading="loading" @click="loadData">刷新</el-button>
+                <el-button @click="openCategoryDialog">分类管理</el-button>
+                <el-button @click="activeTab = 'browser'">从浏览器导入</el-button>
+                <el-input v-model="searchKeyword" placeholder="搜索名称 / URL / 备注…" clearable class="search" />
+              </div>
+            </el-card>
+
+            <el-table
+              :data="filteredBookmarks"
+              size="small"
+              border
+              height="100%"
+              empty-text="暂无书签"
+              @row-dblclick="(row: BookmarkItem) => openEditBookmark(row)"
+            >
+              <el-table-column label="名称" prop="name" width="200" show-overflow-tooltip />
+              <el-table-column label="URL" prop="url" show-overflow-tooltip>
+                <template #default="{ row }">
+                  <el-link type="primary" @click="openBookmark(row)">{{ row.url }}</el-link>
+                </template>
+              </el-table-column>
+              <el-table-column label="分类" width="120">
+                <template #default="{ row }">{{ categoryName(row.categoryId) }}</template>
+              </el-table-column>
+              <el-table-column label="备注" prop="remark" width="160" show-overflow-tooltip />
+              <el-table-column label="操作" width="140" fixed="right">
+                <template #default="{ row }">
+                  <el-button-group>
+                    <el-button size="small" @click="openEditBookmark(row)">编辑</el-button>
+                    <el-button size="small" type="danger" @click="deleteBookmark(row)">删除</el-button>
+                  </el-button-group>
+                </template>
+              </el-table-column>
+            </el-table>
           </div>
-        </el-card>
+        </div>
+      </el-tab-pane>
 
-        <el-table
-          :data="filteredBookmarks"
-          size="small"
-          border
-          height="100%"
-          empty-text="暂无书签"
-          @row-dblclick="(row: BookmarkItem) => openEditBookmark(row)"
-        >
-          <el-table-column label="名称" prop="name" width="200" show-overflow-tooltip />
-          <el-table-column label="URL" prop="url" show-overflow-tooltip>
-            <template #default="{ row }">
-              <el-link type="primary" @click="openBookmark(row)">{{ row.url }}</el-link>
-            </template>
-          </el-table-column>
-          <el-table-column label="分类" width="120">
-            <template #default="{ row }">{{ categoryName(row.categoryId) }}</template>
-          </el-table-column>
-          <el-table-column label="备注" prop="remark" width="160" show-overflow-tooltip />
-          <el-table-column label="操作" width="140" fixed="right">
-            <template #default="{ row }">
-              <el-button-group>
-                <el-button size="small" @click="openEditBookmark(row)">编辑</el-button>
-                <el-button size="small" type="danger" @click="deleteBookmark(row)">删除</el-button>
-              </el-button-group>
-            </template>
-          </el-table-column>
-        </el-table>
-      </div>
-    </div>
+      <!-- ================= Tab 2：浏览器书签 ================= -->
+      <el-tab-pane label="浏览器书签" name="browser">
+        <div class="bb">
+          <el-card shadow="never">
+            <div class="toolbar-wrap">
+              <el-select v-model="browserId" class="browser-select" @change="onBrowserChange">
+                <el-option v-for="b in BROWSER_PROFILES" :key="b.id" :label="b.label" :value="b.id" />
+              </el-select>
+              <el-select
+                v-if="browserProfiles.length > 1"
+                v-model="browserProfile"
+                class="profile-select"
+                @change="onProfileChange"
+              >
+                <el-option v-for="p in browserProfiles" :key="p" :label="p" :value="p" />
+              </el-select>
+              <el-button type="primary" :icon="Refresh" :loading="browserLoading" @click="loadBrowserBookmarks">
+                读取书签
+              </el-button>
+              <el-button
+                type="success"
+                :icon="Download"
+                :loading="importing"
+                :disabled="filteredBrowserItems.length === 0"
+                @click="importToLibrary"
+              >
+                导入到我的书签
+              </el-button>
+              <el-checkbox v-model="groupByFolder">按文件夹分组</el-checkbox>
+              <el-input v-model="browserKeyword" placeholder="搜索名称 / URL / 路径…" clearable class="bb-search" />
+              <el-button :icon="CopyDocument" :disabled="filteredBrowserItems.length === 0" @click="copyBrowserUrls">
+                复制 URL
+              </el-button>
+              <el-button :icon="FolderOpened" :disabled="filteredBrowserItems.length === 0" @click="exportBrowserCsv">
+                导出 CSV
+              </el-button>
+              <span class="dim">
+                共 {{ browserItems.length }} 条 · 当前 {{ filteredBrowserItems.length }} 条
+              </span>
+            </div>
+            <el-alert v-if="browserError" :title="browserError" type="error" :closable="false" class="mt" />
+            <div v-if="browserResult" class="file-path mono">读取自：{{ browserResult.filePath }}</div>
+          </el-card>
+
+          <div v-if="browserItems.length > 0" class="bb-main">
+            <el-card shadow="never" class="tree-card">
+              <template #header>
+                <div class="hdr">
+                  <span>书签树</span>
+                  <el-button size="small" text @click="selectedTreePath = ''">全部</el-button>
+                </div>
+              </template>
+              <el-tree
+                :data="browserResult?.tree ?? []"
+                node-key="path"
+                :props="{ label: 'label', children: 'children' }"
+                highlight-current
+                default-expand-all
+                @node-click="selectTree"
+              >
+                <template #default="{ data }">
+                  <span class="node">{{ data.label }}<em v-if="data.count !== undefined">（{{ data.count }}）</em></span>
+                </template>
+              </el-tree>
+            </el-card>
+
+            <el-card shadow="never" class="list-card">
+              <el-collapse v-if="groupByFolder" v-model="openFolders">
+                <el-collapse-item v-for="g in groupedByFolder" :key="g.folder" :name="g.folder">
+                  <template #title>
+                    <span class="folder-title">{{ g.folder }} <em>（{{ g.list.length }}）</em></span>
+                  </template>
+                  <div v-for="i in g.list" :key="i.path + i.url" class="row">
+                    <span class="nm">{{ i.name }}</span>
+                    <span class="url mono">{{ i.url }}</span>
+                    <span class="time">{{ i.added }}</span>
+                  </div>
+                </el-collapse-item>
+              </el-collapse>
+              <el-table v-else :data="filteredBrowserItems" size="small" height="100%">
+                <el-table-column prop="name" label="名称" width="180" show-overflow-tooltip />
+                <el-table-column prop="url" label="URL" min-width="260" show-overflow-tooltip>
+                  <template #default="{ row }"><span class="mono">{{ row.url }}</span></template>
+                </el-table-column>
+                <el-table-column prop="folder" label="文件夹" width="200" show-overflow-tooltip />
+                <el-table-column prop="added" label="添加时间" width="160" />
+              </el-table>
+            </el-card>
+          </div>
+
+          <div v-if="browserItems.length > 0" class="bb-extra">
+            <el-card shadow="never">
+              <template #header>重复 URL（{{ duplicates.length }} 组）</template>
+              <div v-if="duplicates.length === 0" class="ok">没有重复书签</div>
+              <div v-for="[url, list] in duplicates" :key="url" class="dup">
+                <div class="dup-url mono">{{ url }}</div>
+                <div v-for="l in list" :key="l.path" class="dup-item">· {{ l.path }}</div>
+              </div>
+            </el-card>
+            <el-card shadow="never">
+              <template #header>域名 Top 12</template>
+              <div v-for="[host, n] in domainStats" :key="host" class="stat">
+                <span class="mono host">{{ host }}</span>
+                <el-progress
+                  :percentage="Math.round((n / (domainStats[0]?.[1] ?? 1)) * 100)"
+                  :show-text="false"
+                  :stroke-width="8"
+                  class="bar"
+                />
+                <span class="num">{{ n }}</span>
+              </div>
+            </el-card>
+          </div>
+
+          <el-card v-if="!browserItems.length && !browserLoading && !browserError" shadow="never">
+            <div class="tips">
+              <p>
+                本 Tab 只读查看本机浏览器原生书签，不会自动写入「我的书签」；
+                要入库请点上方「导入到我的书签」（按分类名与 URL 去重）。
+              </p>
+              <ul>
+                <li>
+                  支持浏览器：{{ BROWSER_PROFILES.map((b) => b.label).join(' / ') }}
+                </li>
+                <li>读取路径：<span class="mono">%LOCALAPPDATA%\&lt;浏览器目录&gt;\User Data\&lt;Profile&gt;\Bookmarks</span></li>
+                <li>Firefox 书签存于 places.sqlite（SQLite），当前不支持</li>
+              </ul>
+            </div>
+          </el-card>
+        </div>
+      </el-tab-pane>
+    </el-tabs>
 
     <!-- 书签编辑对话框 -->
     <el-dialog v-model="bookmarkDialogVisible" :title="bookmarkDialogTitle" width="480px">
@@ -478,17 +807,36 @@ onMounted(loadData)
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .bookmark-page {
   height: 100%;
   display: flex;
   flex-direction: column;
+
+  .main-tabs {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+
+    :deep(.el-tabs__content) {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+    }
+
+    :deep(.el-tab-pane) {
+      height: 100%;
+    }
+  }
 }
+
+/* -------------------- Tab 1 -------------------- */
 
 .layout {
   display: flex;
   gap: 12px;
-  flex: 1;
+  height: 100%;
   min-height: 0;
 }
 
@@ -519,6 +867,7 @@ onMounted(loadData)
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .search {
@@ -535,5 +884,197 @@ onMounted(loadData)
 .right > .el-table {
   flex: 1;
   min-height: 0;
+}
+
+/* -------------------- Tab 2 -------------------- */
+
+.bb {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.toolbar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+
+  .browser-select {
+    width: 180px;
+  }
+
+  .profile-select {
+    width: 130px;
+  }
+
+  .bb-search {
+    width: 240px;
+    margin-left: auto;
+  }
+
+  .dim {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+.file-path {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--el-text-color-placeholder);
+  word-break: break-all;
+}
+
+.bb-main {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.tree-card {
+  :deep(.el-card__body) {
+    max-height: 420px;
+    overflow: auto;
+  }
+}
+
+.hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.node {
+  font-size: 13px;
+
+  em {
+    font-style: normal;
+    color: var(--el-text-color-placeholder);
+  }
+}
+
+.list-card {
+  min-height: 420px;
+
+  :deep(.el-card__body) {
+    max-height: 520px;
+    overflow: auto;
+  }
+
+  .row {
+    display: flex;
+    gap: 12px;
+    padding: 5px 8px;
+    border-bottom: 1px dashed var(--el-border-color-lighter);
+    font-size: 13px;
+
+    .nm {
+      width: 170px;
+      flex-shrink: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .url {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--el-color-primary);
+    }
+
+    .time {
+      width: 150px;
+      flex-shrink: 0;
+      color: var(--el-text-color-placeholder);
+      font-size: 12px;
+    }
+  }
+}
+
+.folder-title {
+  font-size: 13px;
+
+  em {
+    font-style: normal;
+    color: var(--el-text-color-placeholder);
+  }
+}
+
+.bb-extra {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.dup {
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--el-border-color-lighter);
+
+  .dup-url {
+    font-size: 12px;
+    color: var(--el-color-danger);
+    word-break: break-all;
+  }
+
+  .dup-item {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 12px;
+
+  .host {
+    width: 160px;
+    flex-shrink: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bar {
+    flex: 1;
+  }
+
+  .num {
+    width: 32px;
+    text-align: right;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+.ok {
+  font-size: 13px;
+  color: var(--el-color-success);
+}
+
+.mono {
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+}
+
+.mt {
+  margin-top: 10px;
+}
+
+.tips {
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--el-text-color-secondary);
+
+  ul {
+    padding-left: 18px;
+    margin: 6px 0 0;
+  }
 }
 </style>

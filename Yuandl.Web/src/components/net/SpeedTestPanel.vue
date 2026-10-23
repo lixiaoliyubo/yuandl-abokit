@@ -82,11 +82,11 @@ const centerSpeed = computed(() => {
 
 /* ------------------------- SVG 几何 ------------------------- */
 
-const SIZE = 340
+const SIZE = 280
 const CENTER = SIZE / 2
-const R_OUTER = 158 // 外层虚线环
-const R_ARC = 136 // 中层进度弧
-const R_TICK = 112 // 内层刻度点
+const R_OUTER = 130 // 外层虚线环
+const R_ARC = 112 // 中层进度弧
+const R_TICK = 92 // 内层刻度点
 
 /** 进度弧 path（270° 开口，从 135° 顺时针到 405°）。 */
 const ARC_SPAN = 270
@@ -185,14 +185,32 @@ const METRIC_CARDS = computed(() => [
 <template>
   <div class="speed-test">
     <div class="dial-wrap">
-      <div class="dial" :class="{ 'is-running': isRunning }" role="button" tabindex="0" @click="onToggle" @keydown.enter="onToggle">
+      <div
+        class="dial"
+        :class="{ 'is-running': isRunning }"
+        role="button"
+        tabindex="0"
+        @click="onToggle"
+        @keydown.enter="onToggle"
+        @keydown.space.prevent="onToggle"
+      >
+        <span class="dial-halo" aria-hidden="true" />
         <svg :width="SIZE" :height="SIZE" :viewBox="`0 0 ${SIZE} ${SIZE}`">
           <defs>
             <linearGradient id="speed-arc-grad" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" :stop-color="phaseColor" />
               <stop offset="100%" stop-color="#9033ff" />
             </linearGradient>
+            <!-- 白色底盘：由中心向外微微发灰，让白色圆盘在深色主题里也有边界感 -->
+            <radialGradient id="speed-dial-bg" cx="50%" cy="45%" r="62%">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="72%" stop-color="#f7f9fc" />
+              <stop offset="100%" stop-color="#eef2f7" />
+            </radialGradient>
           </defs>
+
+          <!-- 底盘：纯白圆 -->
+          <circle :cx="CENTER" :cy="CENTER" :r="R_OUTER + 14" fill="url(#speed-dial-bg)" class="dial-plate" />
 
           <!-- 外层：缓慢旋转虚线环 -->
           <circle
@@ -201,19 +219,19 @@ const METRIC_CARDS = computed(() => [
             :cy="CENTER"
             :r="R_OUTER"
             fill="none"
-            stroke="var(--el-border-color)"
+            stroke="#d8dee9"
             stroke-width="2"
             stroke-dasharray="4 10"
           />
 
           <!-- 中层：底弧 + 进度弧 -->
-          <path :d="fullArcPath" fill="none" stroke="var(--el-fill-color)" stroke-width="12" stroke-linecap="round" />
+          <path :d="fullArcPath" fill="none" stroke="#e8edf4" stroke-width="11" stroke-linecap="round" />
           <path
             v-if="totalProgress > 0.002"
             :d="arcPath"
             fill="none"
             stroke="url(#speed-arc-grad)"
-            stroke-width="12"
+            stroke-width="11"
             stroke-linecap="round"
             class="arc-glow"
           />
@@ -224,8 +242,8 @@ const METRIC_CARDS = computed(() => [
             :key="i"
             :cx="tick.x"
             :cy="tick.y"
-            :r="i < litTickIndex ? 3.5 : 2.5"
-            :fill="i < litTickIndex ? phaseColor : 'var(--el-border-color)'"
+            :r="i < litTickIndex ? 3.2 : 2.2"
+            :fill="i < litTickIndex ? phaseColor : '#dde3ec'"
           />
         </svg>
 
@@ -294,28 +312,82 @@ const METRIC_CARDS = computed(() => [
 .dial {
   position: relative;
   cursor: pointer;
+  width: 288px;
+  height: 288px;
   border-radius: 50%;
-  transition: transform 0.2s ease;
+  transition: transform 0.25s ease;
+  /* 白色圆盘的立体感：外圈柔和投影 + 顶部内高光 */
+  box-shadow:
+    0 10px 30px rgb(15 23 42 / 12%),
+    0 2px 6px rgb(15 23 42 / 6%),
+    inset 0 1px 0 rgb(255 255 255 / 90%);
+  background: #fff;
 
   &:focus-visible {
     outline: 2px solid var(--el-color-primary);
-    outline-offset: 4px;
+    outline-offset: 6px;
   }
 
   &.is-running {
-    transform: scale(1.015);
+    transform: scale(1.012);
   }
 
-  &:hover {
-    .outer-ring {
-      stroke: var(--el-color-primary-light-5);
-    }
+  &:hover .dial-halo {
+    opacity: 0.55;
+  }
+
+  &:hover .outer-ring {
+    stroke: var(--el-color-primary-light-5);
+  }
+}
+
+/**
+ * 发光环：独立的绝对定位圆，用 box-shadow 做<b>缓慢呼吸</b>。
+ *
+ * 为什么不给 <circle> 加动画：SVG 的 stroke 发光在 Chromium 里走
+ * filter: drop-shadow，每帧重绘代价高（圆环直径接近 300px），
+ * 测速时还有高频进度更新，两者叠加会掉帧。用一个普通 div 的
+ * box-shadow 交给合成层处理，成本低且能真正做「缓慢」的 2.6s 呼吸。
+ */
+.dial-halo {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  box-shadow:
+    0 0 0 1px rgb(64 158 255 / 35%),
+    0 0 14px 2px rgb(64 158 255 / 28%);
+}
+
+.dial.is-running .dial-halo {
+  opacity: 1;
+  animation: dial-breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes dial-breathe {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgb(64 158 255 / 30%),
+      0 0 10px 1px rgb(64 158 255 / 18%);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 3px rgb(64 158 255 / 45%),
+      0 0 26px 6px rgb(64 158 255 / 34%);
   }
 }
 
 .outer-ring {
-  transform-origin: 170px 170px;
+  transform-origin: 140px 140px;
   animation: dial-spin 24s linear infinite;
+}
+
+.dial.is-running .outer-ring {
+  animation-duration: 6s;
 }
 
 @keyframes dial-spin {
@@ -339,23 +411,25 @@ const METRIC_CARDS = computed(() => [
   pointer-events: none;
 }
 
+/* 白底上的文字一律用深色固定值：主题变量在深色主题下会变成浅色，
+   压在白色圆盘上直接看不见（这是「圆内数字消失」这类 bug 的成因）。 */
 .dial-value {
-  font-size: 44px;
+  font-size: 38px;
   font-weight: 700;
   line-height: 1.1;
-  color: var(--el-text-color-primary);
+  color: #1f2733;
   font-variant-numeric: tabular-nums;
 }
 
 .dial-unit {
-  font-size: 14px;
-  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  color: #7a8699;
 }
 
 .dial-phase {
   margin-top: 6px;
-  font-size: 13px;
-  color: var(--el-text-color-secondary);
+  font-size: 12.5px;
+  color: #94a1b2;
 }
 
 .mono {
