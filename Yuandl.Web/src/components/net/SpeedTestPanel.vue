@@ -216,8 +216,11 @@ const METRIC_CARDS = computed(() => [
             </radialGradient>
           </defs>
 
-          <!-- 底盘：纯白圆 -->
-          <circle :cx="CENTER" :cy="CENTER" :r="R_OUTER + 14" fill="url(#speed-dial-bg)" class="dial-plate" />
+          <!-- 底盘：纯白圆。
+               🔴 半径必须 ≤ CENTER（101）：早期写 R_OUTER+14=108，超出 SVG 视窗，
+               底盘上下被平切一刀（这就是「网速盘显示不全」的真正根因 ——
+               第一轮修 overflow 滚动没用，因为裁切发生在 SVG 内部）。 -->
+          <circle :cx="CENTER" :cy="CENTER" :r="CENTER - 1" fill="url(#speed-dial-bg)" class="dial-plate" />
 
           <!-- 外层：缓慢旋转虚线环 -->
           <circle

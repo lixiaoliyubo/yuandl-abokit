@@ -135,15 +135,18 @@ async function onStart(): Promise<void> {
 .ping-tabs {
   flex: 1;
   min-height: 0;
+}
 
+/* 🔴 这里是普通 <style scoped>（非 SCSS）：:deep 规则不能嵌套在 .ping-tabs 里，
+   嵌套会让 vue 编译器漏转换，:deep(...) 原样进 CSS 被浏览器丢弃（实机踩过：
+   上一轮修复就是这样失效的）。必须写成扁平顶层选择器。 */
+.ping-tabs :deep(.el-tabs__content) {
   /* 网速盘（202px + 投影）高于一屏时允许滚动，否则底部被裁掉 */
-  :deep(.el-tabs__content) {
-    overflow: auto;
-  }
+  overflow: auto;
+}
 
-  :deep(.el-tab-pane) {
-    padding-bottom: 16px;
-  }
+.ping-tabs :deep(.el-tab-pane) {
+  padding-bottom: 16px;
 }
 
 .options {
