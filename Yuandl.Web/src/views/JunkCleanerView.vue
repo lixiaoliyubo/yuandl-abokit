@@ -19,6 +19,7 @@ import {
 } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent } from '@/api/bridge'
+import EnergyRing from '@/components/EnergyRing.vue'
 import {
   HostMessageNames,
   type JunkCleanerDonePayload,
@@ -88,6 +89,8 @@ interface CleanReport {
 const report = ref<CleanReport | null>(null)
 
 let currentTaskId: string | null = null
+/** 完成爆闪播放窗口：done 事件后延迟切页，让 EnergyRing 的爆闪播完 */
+let phaseTimer: number | undefined
 let unsubscribeProgress: (() => void) | null = null
 let unsubscribeItem: (() => void) | null = null
 let unsubscribeDone: (() => void) | null = null
@@ -122,15 +125,13 @@ watch(progressValue, (target) => {
 
 onBeforeUnmount(() => cancelAnimationFrame(pctRaf))
 
-/** 能量头角度：dashboard 弧共 270°，起点在左下（-135°），随补间百分比旋转 */
-const headAngle = computed(() => -135 + Math.min(displayedPct.value, 100) * 2.7)
-
 // ---------------------------------------------------------------------------
 // 状态间返回导航
 // ---------------------------------------------------------------------------
 
 /** 返回上一状态：扫描/清理中 = 取消任务并退回；结果页 = 回类别选择；报告页 = 回结果 */
 function goBack(): void {
+  window.clearTimeout(phaseTimer)
   switch (phase.value) {
     case 'scanning':
     case 'cleaning':
@@ -316,6 +317,7 @@ async function onScan(): Promise<void> {
     return
   }
   if (isProcessing.value) return
+  window.clearTimeout(phaseTimer)
 
   if (tab.value === 'file' && checkedIndexes.value.length === 0) {
     ElMessage.warning('请先选择要扫描的清理选项')
@@ -509,21 +511,24 @@ onMounted(async () => {
   unsubscribeDone = onHostEvent<JunkCleanerDonePayload>(HostMessageNames.JunkCleanerDone, (payload) => {
     if (!payload || payload.taskId !== currentTaskId) return
     currentTaskId = null
+    window.clearTimeout(phaseTimer)
     const wasScan = payload.phase === 'scan'
-    isScanningEnded()
     progressValue.value = 100
 
     if (wasScan) {
       if (payload.canceled) {
         statusText.value = '扫描已停止'
-        // 已有部分结果则回到结果页，否则回首页
+        appendLog(statusText.value)
         phase.value = results.value.length > 0 ? 'scanned' : 'idle'
       } else {
         statusText.value = `扫描完成，共发现可清理垃圾 ${formatSize(payload.totalSize)}`
-        phase.value = 'scanned'
-        ElMessage.success(statusText.value)
+        appendLog(statusText.value)
+        // 停留一小段让圆环播放完成爆闪，再切结果页
+        phaseTimer = window.setTimeout(() => {
+          phase.value = 'scanned'
+          ElMessage.success(statusText.value)
+        }, 950)
       }
-      appendLog(statusText.value)
     } else if (payload.canceled) {
       statusText.value = '清理已停止'
       appendLog(statusText.value)
@@ -538,20 +543,18 @@ onMounted(async () => {
       }
       statusText.value = `清理完成：成功 ${payload.successItems} 项，失败 ${payload.failedItems} 项`
       appendLog(statusText.value)
-      phase.value = 'done'
-      ElMessage.success('清理完成')
+      phaseTimer = window.setTimeout(() => {
+        phase.value = 'done'
+        ElMessage.success('清理完成')
+      }, 950)
     }
   })
 
   await loadCommands()
 })
 
-function isScanningEnded(): void {
-  if (phase.value === 'scanning') phase.value = 'scanned'
-  if (phase.value === 'cleaning') phase.value = 'done'
-}
-
 onBeforeUnmount(() => {
+  window.clearTimeout(phaseTimer)
   unsubscribeProgress?.()
   unsubscribeItem?.()
   unsubscribeDone?.()
@@ -622,18 +625,9 @@ onBeforeUnmount(() => {
 
         <div class="hero">
           <div class="hero-ring" @click="onScan">
-            <span class="hero-orbit" />
-            <el-progress
-              type="dashboard"
-              :percentage="8"
-              :width="168"
-              :stroke-width="10"
-              :color="'#409eff'"
-              class="hero-ring-bg"
-            />
-            <div class="hero-ring-core">
+            <EnergyRing :percentage="0" tone="blue" :size="168">
               <span class="hero-ring-text">一键扫描</span>
-            </div>
+            </EnergyRing>
           </div>
           <div class="hero-summary">
             <div class="hero-stat">
@@ -666,32 +660,17 @@ onBeforeUnmount(() => {
       <div class="run-grid">
         <el-card class="run-hero" shadow="never">
           <div class="run-ring" :class="phase === 'cleaning' ? 'is-clean' : 'is-scan'">
-            <!-- 装饰层：能量光晕 / 旋转虚线外环（带轨道光点）/ 能量头 -->
-            <div class="run-ring-halo" />
-            <div class="run-ring-dashes" />
-            <div
-              class="run-ring-head"
-              :style="{ transform: `rotate(${headAngle}deg)` }"
+            <EnergyRing
+              :percentage="displayedPct"
+              :active="true"
+              :tone="phase === 'cleaning' ? 'green' : 'blue'"
+              :size="200"
             >
-              <span class="run-ring-head-dot" />
-            </div>
-            <el-progress
-              type="dashboard"
-              :percentage="Math.min(displayedPct, 100)"
-              :width="188"
-              :stroke-width="12"
-              :color="phase === 'cleaning' ? '#67c23a' : '#409eff'"
-            >
-              <template #default>
-                <div class="run-ring-core">
-                  <span class="run-ring-core-glow" />
-                  <span class="run-ring-pct">{{ Math.min(Math.round(displayedPct), 100) }}<span class="run-ring-pct-sign">%</span></span>
-                  <span class="run-ring-label">
-                    {{ phase === 'cleaning' ? '正在清理' : '正在扫描' }}<span class="run-dots"><i /><i /><i /></span>
-                  </span>
-                </div>
-              </template>
-            </el-progress>
+              <span class="run-ring-pct">{{ Math.min(Math.round(displayedPct), 100) }}<span class="run-ring-pct-sign">%</span></span>
+              <span class="run-ring-label">
+                {{ phase === 'cleaning' ? '正在清理' : '正在扫描' }}<span class="run-dots"><i /><i /><i /></span>
+              </span>
+            </EnergyRing>
           </div>
           <div class="run-info">
             <p class="run-current">{{ statusText }}</p>
@@ -1067,74 +1046,9 @@ onBeforeUnmount(() => {
   transform: scale(1.03);
 }
 
-/* 静置时缓慢旋转的虚线外环 + 悬停发光，暗示"可点击" */
-.hero-ring::before {
-  content: '';
-  position: absolute;
-  inset: -9px;
-  border-radius: 50%;
-  border: 1.5px dashed var(--el-color-primary-light-5);
-  animation: jc-spin 20s linear infinite;
-  pointer-events: none;
-  transition: border-color 0.2s;
-}
-
-.hero-ring:hover::before {
-  border-color: var(--el-color-primary-light-3);
-}
-
-/* 外轨道：两颗发光卫星随环旋转 */
-.hero-orbit {
-  position: absolute;
-  inset: -9px;
-  border-radius: 50%;
-  animation: jc-spin 20s linear infinite;
-  pointer-events: none;
-}
-
-.hero-orbit::before,
-.hero-orbit::after {
-  content: '';
-  position: absolute;
-  border-radius: 50%;
-}
-
-.hero-orbit::before {
-  width: 7px;
-  height: 7px;
-  top: -3px;
-  left: calc(50% - 3px);
-  background: var(--el-color-primary);
-  box-shadow: 0 0 10px var(--el-color-primary);
-}
-
-.hero-orbit::after {
-  width: 4px;
-  height: 4px;
-  bottom: 8px;
-  right: 6px;
-  background: var(--el-color-primary-light-3);
-  box-shadow: 0 0 7px var(--el-color-primary-light-3);
-}
-
-.hero-ring:hover :deep(.el-progress-circle__path) {
-  filter: drop-shadow(0 0 8px rgb(64 158 255 / 45%));
-}
-
-/* 装饰底环：百分比文本隐藏，中央覆盖自定义内容 */
-.hero-ring-bg :deep(.el-progress__text) {
-  display: none;
-}
-
-.hero-ring-core {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  color: var(--el-color-primary);
+/* 悬停时给进度弧补一点辉光（EnergyRing 的弧） */
+.hero-ring:hover :deep(.er-progress) {
+  filter: drop-shadow(0 0 10px rgb(64 158 255 / 70%));
 }
 
 .hero-ring-text {
@@ -1202,186 +1116,11 @@ onBeforeUnmount(() => {
   gap: 28px;
 }
 
-/* ---------- 运行中圆环：渐变描边 + 旋转虚线外环 + 呼吸光晕 ---------- */
+/* ---------- 运行中圆环：EnergyRing（细环/扫光/拖尾/粒子/爆闪） ---------- */
 
 .run-ring {
   position: relative;
   display: flex;
-}
-
-/* 圆弧描边跟随百分比平滑过渡 + 轻微发光 */
-.run-ring :deep(.el-progress-circle__path) {
-  transition: stroke-dasharray 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-  filter: drop-shadow(0 0 6px rgb(64 158 255 / 55%));
-}
-
-.run-ring.is-clean :deep(.el-progress-circle__path) {
-  filter: drop-shadow(0 0 6px rgb(103 194 58 / 55%));
-}
-
-/* 呼吸光晕：盘面底色随进度色缓慢脉动 */
-.run-ring-halo {
-  position: absolute;
-  inset: 14px;
-  border-radius: 50%;
-  pointer-events: none;
-  animation: jc-halo 2.4s ease-in-out infinite;
-}
-
-.run-ring.is-scan .run-ring-halo {
-  background: radial-gradient(circle, rgb(64 158 255 / 14%) 0%, transparent 68%);
-}
-
-.run-ring.is-clean .run-ring-halo {
-  background: radial-gradient(circle, rgb(103 194 58 / 14%) 0%, transparent 68%);
-}
-
-/* 旋转虚线外环：暗示"正在工作" */
-.run-ring-dashes {
-  position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  border: 1.5px dashed var(--el-color-primary-light-5);
-  animation: jc-spin 14s linear infinite;
-  pointer-events: none;
-}
-
-.run-ring.is-clean .run-ring-dashes {
-  border-color: var(--el-color-success-light-5);
-  animation-direction: reverse;
-}
-
-/* 轨道光点（参考能量环：外环上两颗发光卫星随环旋转） */
-.run-ring-dashes::before,
-.run-ring-dashes::after {
-  content: '';
-  position: absolute;
-  border-radius: 50%;
-}
-
-.run-ring-dashes::before {
-  width: 8px;
-  height: 8px;
-  top: -5px;
-  left: calc(50% - 4px);
-  background: var(--el-color-primary);
-  box-shadow: 0 0 12px var(--el-color-primary);
-}
-
-.run-ring-dashes::after {
-  width: 5px;
-  height: 5px;
-  bottom: 10px;
-  right: 8px;
-  background: var(--el-color-primary-light-3);
-  box-shadow: 0 0 8px var(--el-color-primary-light-3);
-}
-
-.run-ring.is-clean .run-ring-dashes::before {
-  background: var(--el-color-success);
-  box-shadow: 0 0 12px var(--el-color-success);
-}
-
-.run-ring.is-clean .run-ring-dashes::after {
-  background: var(--el-color-success-light-3);
-  box-shadow: 0 0 8px var(--el-color-success-light-3);
-}
-
-/* 能量头：跟随进度端点的白色发光点 */
-.run-ring-head {
-  position: absolute;
-  inset: 6px;
-  pointer-events: none;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.run-ring-head-dot {
-  position: absolute;
-  top: -3px;
-  left: calc(50% - 3px);
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow:
-    0 0 10px var(--el-color-primary),
-    0 0 4px #fff;
-  opacity: 0;
-  animation: jc-head-in 0.4s ease 0.2s forwards;
-}
-
-.run-ring.is-clean .run-ring-head-dot {
-  box-shadow:
-    0 0 10px var(--el-color-success),
-    0 0 4px #fff;
-}
-
-@keyframes jc-head-in {
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes jc-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes jc-halo {
-  0%,
-  100% {
-    opacity: 0.45;
-    transform: scale(0.96);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.02);
-  }
-}
-
-.run-ring-core {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-
-/* 中心辉光核：内发光圆盘缓慢呼吸（参考能量环 inner-core） */
-.run-ring-core-glow {
-  position: absolute;
-  inset: -34px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 30%, rgb(64 158 255 / 16%), rgb(64 158 255 / 5%) 55%, transparent 75%);
-  border: 1px solid var(--el-color-primary-light-7);
-  box-shadow:
-    inset 0 0 28px rgb(64 158 255 / 22%),
-    0 0 22px rgb(64 158 255 / 18%);
-  animation: jc-core-breath 3s ease-in-out infinite;
-  pointer-events: none;
-}
-
-.run-ring.is-clean .run-ring-core-glow {
-  background: radial-gradient(circle at 32% 30%, rgb(103 194 58 / 16%), rgb(103 194 58 / 5%) 55%, transparent 75%);
-  border-color: var(--el-color-success-light-7);
-  box-shadow:
-    inset 0 0 28px rgb(103 194 58 / 22%),
-    0 0 22px rgb(103 194 58 / 18%);
-}
-
-@keyframes jc-core-breath {
-  0%,
-  100% {
-    box-shadow:
-      inset 0 0 24px rgb(64 158 255 / 18%),
-      0 0 18px rgb(64 158 255 / 14%);
-  }
-  50% {
-    box-shadow:
-      inset 0 0 36px rgb(64 158 255 / 32%),
-      0 0 32px rgb(64 158 255 / 26%);
-  }
 }
 
 .run-ring-pct {
