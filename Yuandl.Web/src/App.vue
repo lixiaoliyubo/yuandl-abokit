@@ -168,7 +168,6 @@ function onGroupClose(index: string): void {
 }
 
 /** 窄屏抽屉是否打开 */
-const drawerOpen = ref(false);
 
 // ---------------------------------------------------------------------------
 // 侧栏折叠（悬浮按钮）
@@ -359,7 +358,6 @@ const glyphByRoute = computed(() => {
 
 /** 单击叶子项：跳路由并关掉窄屏抽屉 */
 function onMenuSelect(path: string): void {
-  drawerOpen.value = false;
   if (path !== route.path) {
     void router.push(path);
   }
@@ -800,81 +798,8 @@ async function onToggleFavorite(): Promise<void> {
       </span>
     </button>
 
-    <!--
-      窄屏抽屉：与上面同一份菜单数据，只是换了呈现容器。
-      `el-drawer` 自带遮罩与 ESC 关闭，不必自造。
-    -->
-    <el-drawer
-      v-model="drawerOpen"
-      direction="ltr"
-      size="var(--yd-aside-width)"
-      :with-header="false"
-      class="shell__drawer"
-    >
-      <div class="shell__search">
-        <el-input
-          v-model="searchKeyword"
-          class="shell__search-input"
-          size="small"
-          clearable
-          placeholder="搜索功能"
-          aria-label="搜索功能菜单"
-        >
-          <template #prefix>
-            <span class="yd-glyph shell__search-glyph">&#xE721;</span>
-          </template>
-        </el-input>
-      </div>
-      <el-scrollbar class="shell__nav-scroll">
-        <!-- 与侧栏同一份数据、同一套展开语义；`:key` 前缀 `drawer-` 避免两个实例撞 key -->
-        <el-menu
-          :key="`drawer-${menuKey}`"
-          :default-active="route.path"
-          :default-openeds="effectiveOpenedGroups"
-          :unique-opened="uniqueOpened"
-          class="shell__menu"
-          @select="onMenuSelect"
-          @open="onGroupOpen"
-          @close="onGroupClose"
-        >
-          <el-sub-menu
-            v-for="group in filteredGroups"
-            :key="`drawer-${group.title}`"
-            :index="group.title"
-          >
-            <template #title>
-              <span class="yd-glyph shell__menu-glyph">{{
-                glyphByGroup.get(group.title)
-              }}</span>
-              <span class="shell__menu-group">{{ group.title }}</span>
-            </template>
-            <el-menu-item
-              v-for="item in group.items"
-              :key="`drawer-${item.route}`"
-              :index="item.route"
-            >
-              <span class="yd-glyph shell__menu-glyph">{{
-                glyphByRoute.get(item.route)
-              }}</span>
-              <span class="shell__menu-item">{{ item.title }}</span>
-            </el-menu-item>
-          </el-sub-menu>
-        </el-menu>
-      </el-scrollbar>
-    </el-drawer>
-
     <el-container class="shell__body" direction="vertical">
       <el-header class="shell__header">
-        <!-- 窄屏才出现的汉堡按钮（宽屏由 CSS 隐藏） -->
-        <el-button
-          text
-          class="shell__hamburger"
-          aria-label="打开菜单"
-          @click="drawerOpen = true"
-        >
-          <span class="yd-glyph shell__hamburger-glyph">&#xE700;</span>
-        </el-button>
-
         <!-- 已打开页面的标签页（类浏览器多标签：点击切换、可关闭） -->
         <el-tabs
           class="shell__page-tabs"
@@ -965,7 +890,6 @@ async function onToggleFavorite(): Promise<void> {
           </template>
         </el-dropdown>
 
-        <el-tag size="small" effect="plain">web v{{ app.webVersion }}</el-tag>
       </el-header>
 
       <!--
@@ -1299,16 +1223,6 @@ async function onToggleFavorite(): Promise<void> {
   }
 }
 
-// 汉堡按钮：仅窄屏显示
-.shell__hamburger {
-  display: none;
-  color: var(--yd-text-regular);
-}
-
-.shell__hamburger-glyph {
-  font-size: var(--yd-font-md);
-}
-
 // 页头收藏按钮
 // 🔴 点亮色用 --el-color-warning（三套主题各自定义），不写死颜色 ——
 //    本项目禁硬编码颜色
@@ -1414,12 +1328,6 @@ async function onToggleFavorite(): Promise<void> {
     display: none;
   }
 
-  .shell__hamburger {
-    display: inline-flex;
-    min-width: 44px;
-    min-height: 44px;
-  }
-
   .shell__header {
     padding: 0 var(--yd-space-3);
   }
@@ -1447,92 +1355,6 @@ async function onToggleFavorite(): Promise<void> {
   // 窄屏收藏按钮也只留星标（同主题按钮的理由：不与标题争宽）
   .shell__favorite-label {
     display: none;
-  }
-}
-</style>
-
-<style lang="scss">
-// ---------------------------------------------------------------------------
-// 抽屉内的菜单样式（非 scoped）
-// ---------------------------------------------------------------------------
-// 🔴 `el-drawer` 的浮层 DOM 被 teleport 到 body 下，scoped 选择器够不着，
-//    故这一段的菜单样式必须放在全局块里。
-.shell__drawer {
-  .el-drawer__body {
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-    background: var(--yd-aside-bg);
-  }
-
-  .shell__search {
-    display: flex;
-    align-items: center;
-    height: var(--yd-header-height);
-    padding: 0 var(--yd-space-3);
-    border-bottom: 1px solid var(--el-border-color-lighter);
-  }
-
-  .shell__search-input {
-    width: 100%;
-  }
-
-  .shell__search-glyph {
-    font-size: var(--yd-font-sm);
-    color: var(--yd-text-placeholder);
-  }
-
-  .shell__nav-hint-line {
-    margin: 0 0 var(--yd-space-1);
-  }
-
-  .shell__nav-scroll {
-    flex: 1;
-    min-height: 0;
-    padding: var(--yd-space-2) 0;
-  }
-
-  .shell__menu {
-    background: transparent;
-    border-right: none;
-  }
-
-  // 两层配色（与主侧栏一致，见 scoped 块说明）
-  .el-sub-menu__title {
-    background: var(--yd-menu-group-bg);
-  }
-
-  .el-menu-item {
-    background: var(--yd-menu-item-bg);
-  }
-
-  .el-menu .el-menu-item {
-    padding-left: calc(var(--yd-space-5) + var(--yd-space-4)) !important;
-  }
-
-  .shell__menu-glyph {
-    width: 16px;
-    margin-right: var(--yd-space-2);
-    font-size: var(--yd-font-sm);
-    color: var(--yd-text-secondary);
-  }
-
-  .shell__menu-group {
-    font-size: var(--yd-font-sm);
-    color: var(--yd-text-regular);
-  }
-
-  .shell__menu-item {
-    font-size: var(--yd-font-sm);
-  }
-
-  .el-menu-item.is-active {
-    font-weight: var(--yd-weight-semibold);
-    color: var(--el-color-primary);
-
-    .shell__menu-glyph {
-      color: var(--el-color-primary);
-    }
   }
 }
 </style>
