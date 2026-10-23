@@ -35,6 +35,10 @@ public static class NavItems
             new NavItem("Base64 加密/解密", "/encoding/base64", "\uE8A5"),
             new NavItem("URL 编码/解码", "/encoding/url", "\uE774"),
             new NavItem("HTML 编码/解码", "/encoding/html", "\uE943"),
+            // E774 = Globe（地球）：域名注册信息查询语义；码位经 fontTools 读 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("域名 Whois 查询", "/debugging/whois", "\uE774"),
+            // E8A5 复用（Page）：HTML 清理是"文档净化"语义，与 JSON Schema 同码位复用。
+            new NavItem("HTML 富文本清理", "/encoding/html-sanitize", "\uE8A5"),
             new NavItem("GZip 压缩/解压", "/encoding/gzip", "\uE74D"),
             new NavItem("Cron 表达式解析", "/encoding/cron", "\uE823"),
             new NavItem("JWT 解密/加密", "/encoding/jwt", "\uE72E"),
@@ -159,6 +163,8 @@ public static class NavItems
             new NavItem("日历信息", "/utility/calendar", "\uE787"),
             // E799 = Keyboard（键盘）：快捷键速查语义；码位经 cmap + PIL 实绘核实存在（非豆腐块）。
             new NavItem("快捷键速查", "/utility/shortcuts", "\uE799"),
+            // E943 复用（Code 尖括号）：Git 命令速查同为"敲命令"语义。
+            new NavItem("Git 命令速查", "/utility/git-cheat", "\uE943"),
             new NavItem("剪贴板历史", "/utility/clipboard", "\uE77F"),
             new NavItem("Android 证书生成", "/utility/android-keytool", "\uE72E"),
             // E8EA = CellPhone（手机）：取"Android 设备"这一最近语义；

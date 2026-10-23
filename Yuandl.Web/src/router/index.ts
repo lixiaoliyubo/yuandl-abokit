@@ -40,6 +40,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'HTML 编码/解码', icon: 'Document' },
   },
   {
+    // HTML 富文本清理：DOMParser 惰性文档 + 标签/属性白名单清洗，输出安全 HTML/纯文本/Markdown
+    path: '/encoding/html-sanitize',
+    name: 'encoding-html-sanitize',
+    component: () => import('@/views/HtmlSanitizeView.vue'),
+    meta: { title: 'HTML 富文本清理', icon: 'Brush' },
+  },
+  {
     path: '/encoding/gzip',
     name: 'encoding-gzip',
     component: () => import('@/views/GzipCodecView.vue'),
@@ -566,6 +573,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '快捷键速查', icon: 'Operation' },
   },
   {
+    // Git 命令速查：纯前端静态数据，按场景分组 + 跨组搜索，危险命令标红
+    path: '/utility/git-cheat',
+    name: 'utility-git-cheat',
+    component: () => import('@/views/GitCheatView.vue'),
+    meta: { title: 'Git 命令速查', icon: 'Files' },
+  },
+  {
     // 图片打码/局部遮挡：Canvas 框选 + 马赛克/模糊/纯色，纯前端
     path: '/mediaing/image-mask',
     name: 'mediaing-image-mask',
@@ -641,6 +655,13 @@ const routes: RouteRecordRaw[] = [
     name: 'debugging-dns-query',
     component: () => import('@/views/DnsQueryView.vue'),
     meta: { title: 'DNS 查询', icon: 'Connection' },
+  },
+  {
+    // Whois 查询：宿主 TCP 43 直连（native.WhoisQuery，先问 IANA 拿权威服务器），结果结构化解析
+    path: '/debugging/whois',
+    name: 'debugging-whois',
+    component: () => import('@/views/WhoisView.vue'),
+    meta: { title: '域名 Whois 查询', icon: 'Search' },
   },
   {
     // IPv4/CIDR 子网计算，纯前端（utils/ipCalc.ts）

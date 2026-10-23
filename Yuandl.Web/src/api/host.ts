@@ -143,6 +143,7 @@ import type {
   WinActionOkResult,
   WinServiceItem,
   WinTaskItem,
+  WhoisResult,
 } from '@/types/host'
 import type { AdbApkPayload, AdbDevicePayload, AdbEnvCheckPayload, GifStatePayload, MusicCloudSearchPayload, MusicSongPayload, MusicStatePayload, RecorderDevicesPayload, RecorderStartResult, RecorderStatePayload, TtsStatePayload, TtsVoicePayload } from '@/api/messages'
 import { invokeDomain, isDomainAvailable } from '@/api/bridge'
@@ -2502,4 +2503,11 @@ export const winServices = {
   async taskAction(name: string, action: 'run' | 'end' | 'enable' | 'disable' | 'delete'): Promise<WinActionOkResult> {
     return invokeDomain('native', 'TaskAction', [name, action], 30_000)
   },
+}
+
+/* ============ Whois 查询（NativeBridge.Whois.cs） ============ */
+
+/** 查域名/IP 的 Whois 原文（宿主 TCP 43 直连，先问 IANA 拿权威服务器） */
+export async function whoisQuery(query: string): Promise<WhoisResult> {
+  return invokeDomain('native', 'WhoisQuery', [query], 40_000)
 }

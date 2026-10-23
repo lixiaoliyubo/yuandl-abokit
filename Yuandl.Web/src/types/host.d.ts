@@ -2737,3 +2737,11 @@ export interface WinActionOkResult {
   status?: string
   output?: string
 }
+
+/** native.WhoisQuery 的结果 */
+export interface WhoisResult {
+  query: string
+  server: string
+  text: string
+  elapsedMs: number
+}
