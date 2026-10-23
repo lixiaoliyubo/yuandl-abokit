@@ -2,6 +2,7 @@ using Yuandl.DevTools.Interop;
 using Yuandl.DevTools.Models;
 using Yuandl.DevTools.Services.Data;
 using Yuandl.DevTools.Services.Home;
+using Yuandl.Entity.Enums;
 using Yuandl.Entity.Models;
 
 namespace Yuandl.DevTools.Bridge;
@@ -184,31 +185,38 @@ public sealed partial class NativeBridge
     /// 前端据此**隐藏**收藏按钮 —— 没有落点的页面谈不上"收藏后能点开"。
     /// </para>
     /// </remarks>
-    public Task<string> HomePageState(string route)
+    public Task<string> HomePageState(string route, string title = "")
     {
         string? legacyName = LegacyPageRoutes.TryResolveName(route);
         LegacyPageMeta? meta = LegacyPageCatalog.Find(legacyName);
 
         if (legacyName is null || meta is null)
         {
-            // 首页 / 未知路由 / 未迁移页：明确回 known:false，前端隐藏星标。
-            bool dbAvailable;
+            // 首页 / 未迁移路由：以路由路径本身为收藏键（Name=route），
+            // 标题用前端传入的 route.meta.title —— 未迁移页同样可收藏。
             lock (_homeGate)
             {
-                dbAvailable = ResolveNavCardStoreLocked().Store is not null;
-            }
+                (NavigationCardStore? store, string? dbError) = ResolveNavCardStoreLocked();
+                NavigationCard? card = store?.FindByName(route);
+                bool favorited = card is not null;
 
-            return Task.FromResult(BridgeResult.OkJson(new
-            {
-                known = false,
-                route,
-                name = (string?)null,
-                title = string.Empty,
-                isSystem = false,
-                favorited = false,
-                cardId = (int?)null,
-                dbAvailable,
-            }));
+                return Task.FromResult(BridgeResult.OkJson(new
+                {
+                    known = true,
+                    route,
+                    name = (string?)route,
+                    title,
+                    isSystem = false,
+                    favorited,
+                    cardId = card?.Id,
+                    dbAvailable = store is not null,
+                    dbError,
+                    hotkey = card is null
+                        ? null
+                        : HotkeyCode.Parse(card.Shortcut).ToString(),
+                    hotkeyRegistered = false,
+                }));
+            }
         }
 
         lock (_homeGate)
@@ -263,14 +271,60 @@ public sealed partial class NativeBridge
     /// 但删除收藏会连带注销原热键 —— 不重建的话，那个组合键会一直被占着却没人响应。
     /// </para>
     /// </remarks>
-    public Task<string> HomeToggleFavorite(string route)
+    public Task<string> HomeToggleFavorite(string route, string title = "")
     {
         string? legacyName = LegacyPageRoutes.TryResolveName(route);
         LegacyPageMeta? meta = LegacyPageCatalog.Find(legacyName);
 
+        // 未迁移路由：以路由路径为收藏键（Name=route），图标空串走兜底字形，
+        // 工具组给 Converters（非 Node，不会命中系统页拒绝）。
         if (legacyName is null || meta is null)
         {
-            return Task.FromResult(BridgeResult.FailJson("NotMigrated", "当前页面尚未加入收藏范围"));
+            if (string.IsNullOrWhiteSpace(route) || route == "/")
+            {
+                return Task.FromResult(BridgeResult.FailJson("SystemPage", "系统页面不支持收藏"));
+            }
+
+            lock (_homeGate)
+            {
+                (NavigationCardStore? store, string? dbError) = ResolveNavCardStoreLocked();
+                if (store is null)
+                {
+                    return Task.FromResult(FailDbNotConfigured(dbError));
+                }
+
+                bool existed = store.ExistsByName(route);
+                bool favorited;
+                if (existed)
+                {
+                    store.RemoveFavorite(route);
+                    favorited = false;
+                }
+                else
+                {
+                    int newId = store.AddFavorite(
+                        route,
+                        string.IsNullOrWhiteSpace(title) ? route : title,
+                        string.Empty,
+                        string.Empty,
+                        PageToolEnum.Converters,
+                        isSystem: false);
+                    favorited = newId > 0;
+                }
+
+                string summary = RefreshNavCardHotkeysOnUi();
+                NavigationCard? card = store.FindByName(route);
+
+                return Task.FromResult(BridgeResult.OkJson(new
+                {
+                    route,
+                    name = route,
+                    title = string.IsNullOrWhiteSpace(title) ? route : title,
+                    favorited,
+                    card = card is null ? null : ProjectCard(card, ResolveNavCardHotkeysLocked()),
+                    hotkeys = summary,
+                }));
+            }
         }
 
         if (meta.IsSystem)
@@ -328,7 +382,9 @@ public sealed partial class NativeBridge
     private static object ProjectCard(NavigationCard card, NavigationCardHotkeys? hotkeys)
     {
         HotkeyCode shortcut = HotkeyCode.Parse(card.Shortcut);
-        string? route = LegacyPageRoutes.TryResolve(card.Name);
+        // 路由键卡片（未迁移页收藏，Name = 路由路径）：TryResolve 查不到时直接把 Name 当路由。
+        string? route = LegacyPageRoutes.TryResolve(card.Name)
+            ?? (card.Name.StartsWith('/') ? card.Name : null);
         bool registered = hotkeys is not null && route is not null
             && hotkeys.Registered.Any(h => h.Id == card.Id);
 

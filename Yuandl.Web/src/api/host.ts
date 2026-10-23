@@ -2397,24 +2397,24 @@ export const hostApi = {
      * 取**当前页**的收藏状态（页头星标画什么、点了做什么）。
      *
      * @param route 当前前端路由 path（如 `/utility/adb`）。
+     * @param title 当前页标题（route.meta.title）—— 未迁移路由以路由路径为收藏键时用作卡片标题。
      *
-     * 返回 `known:false` 时前端应**隐藏**星标 —— 该路由没有对应页面落点
-     * （首页 / 未迁移页 / 未知路由）。收藏键是 `NavigationCard.Name`（页面类名），
-     * 只有宿主能把路由翻回去，所以这个判定不能在前端做。
+     * 所有真实页面都返回 `known:true`；未迁移路由的收藏键是路由路径本身，
+     * 标题取前端传入值。前端只对「常用」子菜单 / 概览 / 404 隐藏星标。
      */
-    async pageState(route: string): Promise<HomePageStateResult> {
-      return invokeDomain<HomePageStateResult>('native', 'HomePageState', [route])
+    async pageState(route: string, title = ""): Promise<HomePageStateResult> {
+      return invokeDomain<HomePageStateResult>('native', 'HomePageState', [route, title])
     },
 
     /**
      * 切换当前页的收藏（页头「加入收藏」按钮）。
      *
-     * 已收藏 → 删行；未收藏 → 插入卡片行（`Status=true / IsFollow=true / Shortcut={}`，
-     * 标题描述图标取自旧 `[GalleryPage]` 元数据）。
+     * 已收藏 → 删行；未收藏 → 插入卡片行（`Status=true / IsFollow=true / Shortcut={}`）。
+     * 已迁移页收藏键 = 旧页面类名；未迁移页收藏键 = 路由路径（标题用 `title`）。
      * 系统页（Node 组）会被宿主以 `SystemPage` 拒绝 —— 前端本就隐藏按钮。
      */
-    async toggleFavorite(route: string): Promise<HomeToggleFavoriteResult> {
-      return invokeDomain<HomeToggleFavoriteResult>('native', 'HomeToggleFavorite', [route])
+    async toggleFavorite(route: string, title = ""): Promise<HomeToggleFavoriteResult> {
+      return invokeDomain<HomeToggleFavoriteResult>('native', 'HomeToggleFavorite', [route, title])
     },
   },
 

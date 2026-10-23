@@ -551,14 +551,13 @@ watch(
 // ---------------------------------------------------------------------------
 // 页头收藏（「加入收藏」星标，README §6.64）
 // ---------------------------------------------------------------------------
-// 页头「加入收藏」星标按钮；系统页（Node 组）不显示。
+// 页头「加入收藏」星标按钮；「常用」子菜单（概览/桥接自检/设置等）不显示。
 //
-// **为什么判定在宿主**：收藏键是 `NavigationCard.Name`（旧**页面类名**），
-// 而前端只有路由 —— 「路由 → 类名」的映射表与「类名 → 标题/图标/组」的元数据表
-// 都只在宿主（`LegacyPageRoutes` / `LegacyPageCatalog`）。前端自己拼就等于复制这两张表。
+// **收藏键**：已迁移页 = 旧页面类名（宿主 `LegacyPageRoutes` 反查）；
+// 未迁移页 = 路由路径本身（卡片标题用前端传入的 route.meta.title）。
+// 因此**所有真实页面都可收藏** —— 只排除常用子菜单、概览与 404。
 //
-// **三态**：`known:false`（首页 / 无落点页 / 未知路由）→ 不渲染按钮；
-// `isSystem:true`（Node 组）→ 不渲染按钮；其余 → 渲染，`favorited` 决定星标是否点亮。
+// **三态**：`favorited` 决定星标是否点亮；`dbAvailable:false` 时按钮禁用。
 
 /** 当前页收藏状态；`null` 表示还没查到 / 不可收藏 */
 const pageState = ref<HomePageStateResult | null>(null);
@@ -566,9 +565,23 @@ const pageState = ref<HomePageStateResult | null>(null);
 /** 收藏请求在飞（防连点造成重复插入） */
 const favoriteBusy = ref(false);
 
-/** 是否渲染页头星标：路由有对应旧页面、且不是系统页 */
+/** 「常用」子菜单的路由集合 —— 这些页不提供页头收藏 */
+const commonGroupRoutes = computed(() => {
+  const set = new Set<string>();
+  for (const group of nav.groups) {
+    if (group.title !== "常用") continue;
+    for (const item of group.items) set.add(item.route);
+  }
+  return set;
+});
+
+/** 是否渲染页头星标：有标题的真实页面，且不在「常用」子菜单 */
 const showFavorite = computed(
-  () => pageState.value?.known === true && pageState.value?.isSystem !== true,
+  () =>
+    Boolean(route.meta.title) &&
+    route.name !== "home" &&
+    route.name !== "not-found" &&
+    !commonGroupRoutes.value.has(route.path),
 );
 
 /** 星标是否点亮 */
@@ -599,7 +612,10 @@ async function refreshPageState(path: string): Promise<void> {
 
   const token = ++favoriteToken;
   try {
-    const state = await hostApi.home.pageState(path);
+    const state = await hostApi.home.pageState(
+      path,
+      String(route.meta.title ?? ""),
+    );
     if (token === favoriteToken) {
       pageState.value = state;
     }
@@ -619,7 +635,10 @@ async function onToggleFavorite(): Promise<void> {
 
   favoriteBusy.value = true;
   try {
-    const result = await hostApi.home.toggleFavorite(route.path);
+    const result = await hostApi.home.toggleFavorite(
+      route.path,
+      String(route.meta.title ?? ""),
+    );
     if (route.path !== result.route) {
       // 途中切了页：丢弃这次结果，交给新页自己的刷新
       return;
