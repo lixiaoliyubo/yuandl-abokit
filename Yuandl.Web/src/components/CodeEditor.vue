@@ -60,6 +60,12 @@ const props = withDefaults(
     /** 语法高亮语言；传 `null` 表示纯文本（不加载任何语言包） */
     language: CodeLanguage | null
     readonly?: boolean
+    /**
+     * 纯展示模式（代码截图预览等"物件"场景）：
+     * 不挂活动行高亮、自绘选区、选区匹配高亮 —— 点击不会产生任何焦点态背景，
+     * 配合外层 user-select:none 即完全不可选中。与 readonly 同用。
+     */
+    decorative?: boolean
     lineNumbers?: boolean
     placeholder?: string
     /**
@@ -73,7 +79,7 @@ const props = withDefaults(
     /** 额外按键映射（优先级高于内置 defaultKeymap） */
     extraKeymap?: KeyBinding[]
   }>(),
-  { readonly: false, lineNumbers: true, placeholder: '' },
+  { readonly: false, decorative: false, lineNumbers: true, placeholder: '' },
 )
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
@@ -149,7 +155,7 @@ onMounted(() => {
     extensions: [
       lineNumbersCompartment.of(lineNumberExtensions(props.lineNumbers)),
       history(),
-      drawSelection(),
+      ...(props.decorative ? [] : [drawSelection()]),
       dropCursor(),
       rectangularSelection(),
       crosshairCursor(),
@@ -159,8 +165,11 @@ onMounted(() => {
       indentUnit.of('  '),
       bracketMatching(),
       closeBrackets(),
-      highlightActiveLine(),
-      highlightSelectionMatches(),
+      // 纯展示模式：不挂活动行 / 选区 / 选区匹配高亮（这三个是"点击出现高亮背景
+      // 且焦点离开仍残留"的来源），只保留语法着色
+      ...(props.decorative
+        ? []
+        : [highlightActiveLine(), drawSelection(), highlightSelectionMatches()]),
       foldGutter(),
       syntaxHighlighting(highlightStyle),
       keymap.of([

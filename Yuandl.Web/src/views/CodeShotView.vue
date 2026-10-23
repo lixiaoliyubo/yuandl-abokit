@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import html2canvas from 'html2canvas'
 import CodeEditor from '@/components/CodeEditor.vue'
@@ -50,34 +50,6 @@ const lineNumbers = computed(() => Array.from({ length: lineCount.value }, (_, i
 
 const cardRef = ref<HTMLElement | null>(null)
 
-const shotCodeRef = ref<HTMLElement | null>(null)
-
-/**
- * 预览区点击行为：
- * - 点在某一代码行（.cm-line）上 → 该行高亮（换行即换高亮）；
- * - 点在其它任何地方（卡外空白、卡片 padding、标题栏等）→ 取消高亮。
- * 只做 DOM 级 class 切换，不依赖 CodeMirror 实例；导出 PNG 时先自动取消。
- */
-function onPreviewClick(e: MouseEvent): void {
-  const target = e.target as HTMLElement | null
-  const line = target?.closest?.('.cm-line') as HTMLElement | null
-  const scope = shotCodeRef.value
-  if (!scope) return
-
-  scope.querySelectorAll('.shot-line-active').forEach((el) => {
-    if (el !== line) el.classList.remove('shot-line-active')
-  })
-
-  if (line && scope.contains(line)) {
-    line.classList.add('shot-line-active')
-  }
-}
-
-/** 清除预览中的行高亮（导出前调用，保证截图干净）。 */
-function clearPreviewHighlight(): void {
-  shotCodeRef.value?.querySelectorAll('.shot-line-active').forEach((el) => el.classList.remove('shot-line-active'))
-}
-
 async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
   if (!cardRef.value) return
   if (!code.value.trim()) {
@@ -86,9 +58,6 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
   }
   exporting.value = true
   try {
-    // 导出前清除行高亮，保证截图内容干净
-    clearPreviewHighlight()
-    await nextTick()
     const canvas = await html2canvas(cardRef.value, {
       backgroundColor: null,
       scale: scale.value,
@@ -167,8 +136,8 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
               <div v-if="showLineNumbers" class="shot-lines">
                 <span v-for="n in lineNumbers" :key="n" class="shot-line-no">{{ n }}</span>
               </div>
-              <div ref="shotCodeRef" class="shot-code" @click="onPreviewClick">
-                <CodeEditor class="shot-editor" :model-value="code" :language="language" readonly />
+              <div class="shot-code">
+                <CodeEditor class="shot-editor" :model-value="code" :language="language" readonly decorative />
               </div>
             </div>
           </div>
@@ -299,18 +268,6 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
   :deep(.cm-cursor) {
     display: none;
   }
-
-  // 🔴 全局 code-editor.scss 的 .cm-activeLine 是"点击后整行白底"的元凶：
-  //    预览卡内压掉，行高亮改由本组件的 .shot-line-active 自己控制
-  :deep(.cm-activeLine),
-  :deep(.cm-activeLineGutter) {
-    background: transparent;
-  }
-}
-
-// 点击选中的代码行（柔和的浅色高亮，与深卡协调）
-.shot-code :deep(.cm-line.shot-line-active) {
-  background: rgb(255 255 255 / 12%);
 }
 
 .shot-titlebar {
