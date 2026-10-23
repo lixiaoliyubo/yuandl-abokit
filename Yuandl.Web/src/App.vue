@@ -393,6 +393,64 @@ function onThemeCommand(value: string): void {
 // 且「路由已同步」的回执（`route.synced`）对 e2e 断言是必要信号。
 function reportRoute(path: string): void {
   postToHost(HostMessageNames.RouteChanged, { path })
+  // 记住「上次停留的页面」：启动时恢复用（设置页「启动时恢复上次页面」开关）
+  try {
+    localStorage.setItem(LAST_ROUTE_KEY, path)
+  } catch {
+    /* localStorage 不可用（隐私模式等）时静默放弃 */
+  }
+}
+
+/** 「上次停留页面」的 localStorage 键 */
+const LAST_ROUTE_KEY = 'yd-last-route'
+
+/**
+ * 🔴 必须在 setup 阶段快照：onMounted 里 reportRoute('/') 会先把键覆盖成本次启动页，
+ * 等到恢复逻辑再读就只剩 '/' 了（实机踩过）。
+ */
+const previousLastRoute = (() => {
+  try {
+    return localStorage.getItem(LAST_ROUTE_KEY) ?? ''
+  } catch {
+    return ''
+  }
+})()
+
+/**
+ * 启动时恢复上次访问的页面。
+ *
+ * 只在「落在默认首页」时生效：宿主带初始路由启动（托盘菜单/热键直达某页）、
+ * 或用户手动输 URL 时 route.path 不是默认值，尊重那个目标不抢跳。
+ * 开关读宿主 appsettings 的 App:RestoreLastRoute（默认开）—— 与设置页同一份真相。
+ */
+async function restoreLastRoute(): Promise<void> {
+  const HOME_PATH = router.resolve('/').path
+  if (route.path !== HOME_PATH) {
+    return
+  }
+  let allow = true
+  try {
+    const result = await hostApi.native.getAppSettings()
+    const app = (result.sections?.App ?? {}) as Record<string, unknown>
+    if (typeof app.restoreLastRoute === 'boolean') {
+      allow = app.restoreLastRoute
+    }
+  } catch {
+    /* 宿主不可用（纯浏览器调试）时按开处理 */
+  }
+  if (!allow) {
+    return
+  }
+  let last = previousLastRoute
+  if (!last || last === HOME_PATH) {
+    return
+  }
+  // 路由表里已不存在的旧路径不恢复（避免功能下线后启动落 404）
+  const resolved = router.resolve(last)
+  if (resolved.matched.length === 0) {
+    return
+  }
+  await router.push(last)
 }
 
 // ---------------------------------------------------------------------------
@@ -426,6 +484,7 @@ onMounted(() => {
     HostMessageNames.HomeHotkey,
     onHomeHotkey,
   )
+  void restoreLastRoute()
 })
 
 onBeforeUnmount(() => {

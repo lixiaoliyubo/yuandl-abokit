@@ -360,6 +360,7 @@ const METRIC_CARDS = computed(() => [
   flex-direction: column;
   gap: 14px;
   align-items: center;
+  padding-top: 20px;
 }
 
 .dial-wrap {
