@@ -66,12 +66,6 @@ body,
   padding: 0;
 }
 
-/* 🔴 el-main 自带 20px 默认内边距（--el-main-padding）：内容区页面一律铺满，
-   统一清零，避免每个页面再各自对齐 */
-.el-main {
-  padding: 0;
-}
-
 body {
   font-family: var(--yd-font-sans);
   font-size: var(--yd-font-base);

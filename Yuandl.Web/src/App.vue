@@ -1342,8 +1342,7 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 .shell__main {
-  /* 🔴 内容区不加 padding：页面根容器一律铺满（由各页面自行决定内边距） */
-  padding: 0;
+  padding: var(--yd-space-5);
   overflow-y: auto;
   background: var(--el-bg-color-page);
 }
@@ -1382,7 +1381,7 @@ async function onToggleFavorite(): Promise<void> {
   }
 
   .shell__main {
-    padding: 0;
+    padding: var(--yd-space-3);
   }
 
   // 触控目标放大（02-体验规范 §2.5）
