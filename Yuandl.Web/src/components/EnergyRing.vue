@@ -254,54 +254,74 @@ defineExpose({ flash })
 .energy-ring {
   position: relative;
   display: inline-flex;
+  /* 统一色调变量：外框/内盘/辉光共用，保证内外融洽 */
+  --er-main: rgb(64 158 255);
+  --er-hi: #53c8ff;
 }
 
-/* 外层边框：细描边 + 阴影辉光缓慢闪烁 */
+.energy-ring.is-green {
+  --er-main: rgb(103 194 58);
+  --er-hi: #8ce09a;
+}
+
+/* 外层边框：细描边 + 辉光呼吸 */
 .er-frame {
   position: absolute;
-  inset: -9px;
+  inset: -10px;
   border-radius: 50%;
   pointer-events: none;
-  border: 1px solid;
+  border: 1px solid color-mix(in srgb, var(--er-main) 40%, transparent);
+  animation: er-frame-flicker 2.4s ease-in-out infinite;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--er-main) 30%, transparent));
 }
 
-.is-blue .er-frame {
-  animation-name: er-frame-flicker-blue;
+/* 彗星流光环：沿外框旋转的一整圈亮弧，与内部扫光同运动语言 */
+.er-frame::after {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 240deg,
+    color-mix(in srgb, var(--er-main) 65%, transparent) 300deg,
+    var(--er-hi) 336deg,
+    #fff 352deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    radial-gradient(
+      farthest-side,
+      transparent calc(100% - 4.5px),
+      #000 calc(100% - 2.5px)
+    );
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 4.5px),
+    #000 calc(100% - 2.5px)
+  );
+  animation: er-rot 5s linear infinite;
+  filter: drop-shadow(0 0 5px var(--er-main));
 }
 
-.is-green .er-frame {
-  animation-name: er-frame-flicker-green;
+.energy-ring.is-active .er-frame::after {
+  animation-duration: 2.8s;
 }
 
-@keyframes er-frame-flicker-blue {
+@keyframes er-frame-flicker {
   0%,
   100% {
     box-shadow:
-      0 0 6px rgb(64 158 255 / 20%),
-      inset 0 0 6px rgb(64 158 255 / 12%);
-    border-color: rgb(64 158 255 / 35%);
+      0 0 6px color-mix(in srgb, var(--er-main) 20%, transparent),
+      inset 0 0 6px color-mix(in srgb, var(--er-main) 12%, transparent);
+    border-color: color-mix(in srgb, var(--er-main) 35%, transparent);
   }
   50% {
     box-shadow:
-      0 0 20px rgb(64 158 255 / 60%),
-      inset 0 0 12px rgb(64 158 255 / 25%);
-    border-color: rgb(64 158 255 / 75%);
-  }
-}
-
-@keyframes er-frame-flicker-green {
-  0%,
-  100% {
-    box-shadow:
-      0 0 6px rgb(103 194 58 / 20%),
-      inset 0 0 6px rgb(103 194 58 / 12%);
-    border-color: rgb(103 194 58 / 35%);
-  }
-  50% {
-    box-shadow:
-      0 0 20px rgb(103 194 58 / 60%),
-      inset 0 0 12px rgb(103 194 58 / 25%);
-    border-color: rgb(103 194 58 / 75%);
+      0 0 20px color-mix(in srgb, var(--er-main) 60%, transparent),
+      inset 0 0 12px color-mix(in srgb, var(--er-main) 25%, transparent);
+    border-color: color-mix(in srgb, var(--er-main) 75%, transparent);
   }
 }
 
@@ -311,22 +331,10 @@ defineExpose({ flash })
   inset: 17%;
   border-radius: 50%;
   pointer-events: none;
-}
-
-.is-blue .er-inner {
   background: radial-gradient(
     circle at 50% 46%,
-    rgb(64 158 255 / 14%) 0%,
-    rgb(64 158 255 / 7%) 45%,
-    transparent 78%
-  );
-}
-
-.is-green .er-inner {
-  background: radial-gradient(
-    circle at 50% 46%,
-    rgb(103 194 58 / 14%) 0%,
-    rgb(103 194 58 / 7%) 45%,
+    color-mix(in srgb, var(--er-main) 14%, transparent) 0%,
+    color-mix(in srgb, var(--er-main) 7%, transparent) 45%,
     transparent 78%
   );
 }
@@ -342,15 +350,12 @@ defineExpose({ flash })
   inset: 12%;
   border-radius: 50%;
   pointer-events: none;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--er-main) 14%, transparent) 0%,
+    transparent 66%
+  );
   animation: er-breathe 2.6s ease-in-out infinite;
-}
-
-.is-blue .er-glow {
-  background: radial-gradient(circle, rgb(64 158 255 / 14%) 0%, transparent 66%);
-}
-
-.is-green .er-glow {
-  background: radial-gradient(circle, rgb(103 194 58 / 14%) 0%, transparent 66%);
 }
 
 @keyframes er-breathe {

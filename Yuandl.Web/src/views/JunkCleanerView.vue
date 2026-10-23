@@ -3,7 +3,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
-  ArrowLeft,
   Box,
   ChatDotRound,
   CircleCheckFilled,
@@ -124,33 +123,6 @@ watch(progressValue, (target) => {
 })
 
 onBeforeUnmount(() => cancelAnimationFrame(pctRaf))
-
-// ---------------------------------------------------------------------------
-// 状态间返回导航
-// ---------------------------------------------------------------------------
-
-/** 返回上一状态：扫描/清理中 = 取消任务并退回；结果页 = 回类别选择；报告页 = 回结果 */
-function goBack(): void {
-  window.clearTimeout(phaseTimer)
-  switch (phase.value) {
-    case 'scanning':
-    case 'cleaning':
-      void onStop()
-      // 宿主的 done(canceled) 事件回来后会把 phase 归位；这里先行离开任务视图
-      phase.value = results.value.length > 0 ? 'scanned' : 'idle'
-      statusText.value = '已取消，正在停止后台任务...'
-      break
-    case 'scanned':
-      phase.value = 'idle'
-      statusText.value = '准备就绪'
-      break
-    case 'done':
-      phase.value = results.value.length > 0 ? 'scanned' : 'idle'
-      break
-    default:
-      break
-  }
-}
 
 /** 可清理总量（扫描结果中各类别大小之和） */
 const totalSize = computed(() => results.value.reduce((sum, r) => sum + r.size, 0))
@@ -625,7 +597,7 @@ onBeforeUnmount(() => {
 
         <div class="hero">
           <div class="hero-ring" @click="onScan">
-            <EnergyRing :percentage="0" tone="blue" :size="168">
+            <EnergyRing :percentage="0" tone="blue" :size="200">
               <span class="hero-ring-text">一键扫描</span>
             </EnergyRing>
           </div>
@@ -674,11 +646,8 @@ onBeforeUnmount(() => {
           </div>
           <div class="run-info">
             <p class="run-current">{{ statusText }}</p>
-            <p class="run-sub">任务由宿主本机执行，可随时停止；已发现结果实时显示在下方</p>
-            <div class="run-info-actions">
-              <el-button type="danger" plain :icon="RefreshRight" @click="onStop">停止</el-button>
-              <el-button text :icon="ArrowLeft" @click="goBack">取消并返回</el-button>
-            </div>
+            <p class="run-sub">任务由宿主本机执行，已发现结果实时显示在下方</p>
+            <el-button type="danger" plain :icon="RefreshRight" @click="onStop">停止</el-button>
           </div>
         </el-card>
 
@@ -1191,12 +1160,6 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-}
-
-.run-info-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .run-current {
