@@ -1,8 +1,9 @@
 <script setup lang="ts">
 
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
+  ArrowLeft,
   Box,
   ChatDotRound,
   CircleCheckFilled,
@@ -92,6 +93,63 @@ let unsubscribeItem: (() => void) | null = null
 let unsubscribeDone: (() => void) | null = null
 
 const isProcessing = computed(() => phase.value === 'scanning' || phase.value === 'cleaning')
+
+// ---------------------------------------------------------------------------
+// 环形进度的缓动显示（progressValue 是宿主跳变的，显示层做补间）
+// ---------------------------------------------------------------------------
+
+const displayedPct = ref(0)
+let pctRaf = 0
+
+watch(progressValue, (target) => {
+  cancelAnimationFrame(pctRaf)
+  const from = displayedPct.value
+  const delta = target - from
+  if (Math.abs(delta) < 0.5) {
+    displayedPct.value = target
+    return
+  }
+  const start = performance.now()
+  const duration = Math.min(600, 120 + Math.abs(delta) * 8)
+  const step = (now: number) => {
+    const t = Math.min(1, (now - start) / duration)
+    const eased = 1 - Math.pow(1 - t, 3)
+    displayedPct.value = from + delta * eased
+    if (t < 1) pctRaf = requestAnimationFrame(step)
+  }
+  pctRaf = requestAnimationFrame(step)
+})
+
+onBeforeUnmount(() => cancelAnimationFrame(pctRaf))
+
+// ---------------------------------------------------------------------------
+// 状态间返回导航
+// ---------------------------------------------------------------------------
+
+/** 返回上一状态：扫描/清理中 = 取消任务并退回；结果页 = 回类别选择；报告页 = 回结果 */
+function goBack(): void {
+  switch (phase.value) {
+    case 'scanning':
+    case 'cleaning':
+      void onStop()
+      // 宿主的 done(canceled) 事件回来后会把 phase 归位；这里先行离开任务视图
+      phase.value = results.value.length > 0 ? 'scanned' : 'idle'
+      statusText.value = '已取消，正在停止后台任务...'
+      break
+    case 'scanned':
+      phase.value = 'idle'
+      statusText.value = '准备就绪'
+      break
+    case 'done':
+      phase.value = results.value.length > 0 ? 'scanned' : 'idle'
+      break
+    default:
+      break
+  }
+}
+
+/** 是否显示顶栏返回键（任务进行中也显示 = 取消并返回） */
+const canGoBack = computed(() => phase.value !== 'idle')
 
 /** 可清理总量（扫描结果中各类别大小之和） */
 const totalSize = computed(() => results.value.reduce((sum, r) => sum + r.size, 0))
@@ -502,8 +560,17 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="junk-cleaner">
-    <!-- 顶栏：页签 + 说明 -->
+    <!-- 顶栏：返回键 + 页签 + 说明 -->
     <div class="head">
+      <el-button
+        v-if="canGoBack"
+        class="back-btn"
+        :icon="ArrowLeft"
+        circle
+        text
+        title="返回上一步"
+        @click="goBack"
+      />
       <el-radio-group :model-value="tab" :disabled="isProcessing" @change="onTabChange">
         <el-radio-button :value="'file'">文件清理</el-radio-button>
         <el-radio-button :value="'registry'">注册表清理</el-radio-button>
@@ -596,6 +663,9 @@ onBeforeUnmount(() => {
           <p class="hero-tip">
             扫描不会删除任何文件；扫描完成后可逐项勾选确认，清理前还会再次确认。
           </p>
+          <el-button v-if="results.length > 0" text type="primary" @click="phase = 'scanned'">
+            查看上次扫描结果（{{ results.length }} 类 / {{ formatSize(totalSize) }}）
+          </el-button>
         </div>
       </div>
     </template>
@@ -604,26 +674,34 @@ onBeforeUnmount(() => {
     <template v-else-if="isProcessing">
       <div class="run-grid">
         <el-card class="run-hero" shadow="never">
-          <div class="run-ring">
+          <div class="run-ring" :class="phase === 'cleaning' ? 'is-clean' : 'is-scan'">
+            <!-- 装饰层：旋转虚线外环 + 呼吸光晕（纯 CSS 动画） -->
+            <div class="run-ring-halo" />
+            <div class="run-ring-dashes" />
             <el-progress
               type="dashboard"
-              :percentage="Math.min(progressValue, 100)"
+              :percentage="Math.min(displayedPct, 100)"
               :width="188"
               :stroke-width="12"
               :color="phase === 'cleaning' ? '#67c23a' : '#409eff'"
             >
               <template #default>
                 <div class="run-ring-core">
-                  <span class="run-ring-pct">{{ Math.min(progressValue, 100) }}%</span>
-                  <span class="run-ring-label">{{ phase === 'cleaning' ? '正在清理' : '正在扫描' }}</span>
+                  <span class="run-ring-pct">{{ Math.min(Math.round(displayedPct), 100) }}<span class="run-ring-pct-sign">%</span></span>
+                  <span class="run-ring-label">
+                    {{ phase === 'cleaning' ? '正在清理' : '正在扫描' }}<span class="run-dots"><i /><i /><i /></span>
+                  </span>
                 </div>
               </template>
             </el-progress>
           </div>
           <div class="run-info">
             <p class="run-current">{{ statusText }}</p>
-            <p class="run-sub">任务由宿主本机执行，可随时停止；已发现结果实时显示在右侧</p>
-            <el-button type="danger" plain :icon="RefreshRight" @click="onStop">停止</el-button>
+            <p class="run-sub">任务由宿主本机执行，可随时停止；已发现结果实时显示在下方</p>
+            <div class="run-info-actions">
+              <el-button type="danger" plain :icon="RefreshRight" @click="onStop">停止</el-button>
+              <el-button text :icon="ArrowLeft" @click="goBack">取消并返回</el-button>
+            </div>
           </div>
         </el-card>
 
@@ -848,6 +926,11 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
 }
 
+.back-btn {
+  font-size: 16px;
+  color: var(--el-text-color-regular);
+}
+
 .hint {
   font-size: 12px;
   color: var(--el-text-color-secondary);
@@ -989,6 +1072,26 @@ onBeforeUnmount(() => {
   transform: scale(1.03);
 }
 
+/* 静置时缓慢旋转的虚线外环 + 悬停发光，暗示"可点击" */
+.hero-ring::before {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  border: 1.5px dashed var(--el-color-primary-light-5);
+  animation: jc-spin 20s linear infinite;
+  pointer-events: none;
+  transition: border-color 0.2s;
+}
+
+.hero-ring:hover::before {
+  border-color: var(--el-color-primary-light-3);
+}
+
+.hero-ring:hover :deep(.el-progress-circle__path) {
+  filter: drop-shadow(0 0 8px rgb(64 158 255 / 45%));
+}
+
 /* 装饰底环：百分比文本隐藏，中央覆盖自定义内容 */
 .hero-ring-bg :deep(.el-progress__text) {
   display: none;
@@ -1070,6 +1173,73 @@ onBeforeUnmount(() => {
   gap: 28px;
 }
 
+/* ---------- 运行中圆环：渐变描边 + 旋转虚线外环 + 呼吸光晕 ---------- */
+
+.run-ring {
+  position: relative;
+  display: flex;
+}
+
+/* 圆弧描边跟随百分比平滑过渡 + 轻微发光 */
+.run-ring :deep(.el-progress-circle__path) {
+  transition: stroke-dasharray 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 0 6px rgb(64 158 255 / 55%));
+}
+
+.run-ring.is-clean :deep(.el-progress-circle__path) {
+  filter: drop-shadow(0 0 6px rgb(103 194 58 / 55%));
+}
+
+/* 呼吸光晕：盘面底色随进度色缓慢脉动 */
+.run-ring-halo {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: jc-halo 2.4s ease-in-out infinite;
+}
+
+.run-ring.is-scan .run-ring-halo {
+  background: radial-gradient(circle, rgb(64 158 255 / 14%) 0%, transparent 68%);
+}
+
+.run-ring.is-clean .run-ring-halo {
+  background: radial-gradient(circle, rgb(103 194 58 / 14%) 0%, transparent 68%);
+}
+
+/* 旋转虚线外环：暗示"正在工作" */
+.run-ring-dashes {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1.5px dashed var(--el-color-primary-light-5);
+  animation: jc-spin 14s linear infinite;
+  pointer-events: none;
+}
+
+.run-ring.is-clean .run-ring-dashes {
+  border-color: var(--el-color-success-light-5);
+  animation-direction: reverse;
+}
+
+@keyframes jc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes jc-halo {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+}
+
 .run-ring-core {
   display: flex;
   flex-direction: column;
@@ -1078,14 +1248,62 @@ onBeforeUnmount(() => {
 }
 
 .run-ring-pct {
-  font-size: 30px;
+  font-size: 34px;
   font-weight: 700;
   font-family: Consolas, monospace;
+  line-height: 1;
+  color: var(--el-text-color-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.run-ring-pct-sign {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--el-text-color-secondary);
+  margin-left: 2px;
 }
 
 .run-ring-label {
   font-size: 12px;
   color: var(--el-text-color-secondary);
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 跳动的三个点 */
+.run-dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 4px;
+}
+
+.run-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: jc-dot 1.2s ease-in-out infinite;
+}
+
+.run-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.run-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes jc-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
 }
 
 .run-info {
@@ -1093,6 +1311,12 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+}
+
+.run-info-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .run-current {
