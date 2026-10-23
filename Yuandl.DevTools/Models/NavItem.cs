@@ -147,6 +147,8 @@ public static class NavItems
             new NavItem("世界时钟", "/utility/world-clock", "\uE823"),
             // E823 复用（Clock，与世界时钟同码位）：番茄钟同为"时间"语义，换新码位有豆腐块风险。
             new NavItem("番茄钟", "/utility/pomodoro", "\uE823"),
+            // E787 = Calendar（日历）：日历信息语义；码位经 fontTools 读 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("日历信息", "/utility/calendar", "\uE787"),
             new NavItem("剪贴板历史", "/utility/clipboard", "\uE77F"),
             new NavItem("Android 证书生成", "/utility/android-keytool", "\uE72E"),
             // E8EA = CellPhone（手机）：取"Android 设备"这一最近语义；
@@ -260,6 +262,10 @@ public static class NavItems
             new NavItem("证件照制作", "/mediaing/id-photo", "\uEB9F"),
             // E9A6 复用（图片压缩同码位）：打码同属"框选后处理图片"语义；E733 经 cmap 核实不存在，弃用。
             new NavItem("图片打码", "/mediaing/image-mask", "\uE9A6"),
+            // E80A 复用（Table 网格，与 XML/JSON 互转同码位）：九宫格切图同为"网格切分"语义。
+            new NavItem("九宫格切图", "/mediaing/nine-slice", "\uE80A"),
+            // E8B9 复用（Picture）：EXIF 是"图片元数据"语义，码位已核实存在。
+            new NavItem("EXIF 查看/清除", "/mediaing/exif", "\uE8B9"),
         ]),
     ];
 

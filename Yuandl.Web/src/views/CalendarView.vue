@@ -1,0 +1,270 @@
+<script setup lang="ts">
+/**
+ * 日历信息 —— 纯前端（lunar-typescript）：月历视图 + 选中日详情
+ * （农历/干支/节气/节日/宜忌/生肖星座/节假日调休），月历含法定节假日标记
+ */
+import { ref, computed, watch } from 'vue'
+import { Solar, Lunar, SolarWeek, HolidayUtil, type Holiday } from 'lunar-typescript'
+
+const current = ref(new Date())
+const selected = ref(new Date())
+
+const year = computed(() => current.value.getFullYear())
+const month = computed(() => current.value.getMonth() + 1)
+
+interface DayCell {
+  date: Date
+  inMonth: boolean
+  solarText: string
+  lunarText: string
+  festival: string
+  holiday: string
+  isToday: boolean
+  isRest: boolean // 休息日（周末或法定休）
+  isWork: boolean // 法定调休上班
+}
+
+const GRID_START = 1 // 周一开头（lunar-typescript：1=周一）
+
+const weeks = computed<DayCell[][]>(() => {
+  const first = new Date(year.value, month.value - 1, 1)
+  const start: Solar = SolarWeek.fromDate(first, GRID_START).getFirstDay()
+  const cells: DayCell[] = []
+  const today = new Date()
+  for (let i = 0; i < 42; i++) {
+    const d: Solar = start.next(i)
+    const lunar = Lunar.fromDate(new Date(d.getYear(), d.getMonth() - 1, d.getDay()))
+    const inMonth = d.getMonth() === month.value
+    const festivals: string[] = d.getFestivals().concat(lunar.getFestivals())
+    const holidays: Holiday[] = HolidayUtil.getHolidays(d.toYmd()) // 法定假期/调休标记
+    const dow = (d.getWeek() + 6) % 7 // 0=周一
+    cells.push({
+      date: new Date(d.getYear(), d.getMonth() - 1, d.getDay()),
+      inMonth,
+      solarText: String(d.getDay()),
+      lunarText:
+        lunar.getDay() === 1
+          ? lunar.getMonthInChinese() + '月'
+          : lunar.getDayInChinese(),
+      festival: festivals[0] ?? '',
+      holiday: holidays.length > 0 ? holidays[0].getTarget() : '',
+      isToday:
+        d.getYear() === today.getFullYear() && d.getMonth() === today.getMonth() + 1 && d.getDay() === today.getDate(),
+      isRest: inMonth && (dow >= 5 || holidays.some((h) => !h.isWork())),
+      isWork: holidays.some((h) => h.isWork()),
+    })
+  }
+  const out: DayCell[][] = []
+  for (let i = 0; i < 6; i++) out.push(cells.slice(i * 7, i * 7 + 7))
+  return out
+})
+
+const detail = computed(() => {
+  const solar = Solar.fromDate(selected.value)
+  const lunar = Lunar.fromDate(selected.value)
+  return [
+    { k: '公历', v: `${solar.toYmd()} 星期${'日一二三四五六'[solar.getWeek()]}` },
+    { k: '农历', v: lunar.toString() },
+    { k: '干支', v: `${lunar.getYearInGanZhi()}年 ${lunar.getMonthInGanZhiExact()}月 ${lunar.getDayInGanZhi()}日` },
+    { k: '生肖', v: lunar.getYearShengXiao() },
+    { k: '星座', v: solar.getXingZuo() },
+    { k: '节气', v: lunar.getJieQi() || '（当日无节气）' },
+    { k: '节日', v: [...solar.getFestivals(), ...lunar.getFestivals()].join('、') || '无' },
+    { k: '法定假期', v: HolidayUtil.getHolidays(solar.toYmd()).map((h) => (h.isWork() ? `${h.getName()}（调休上班）` : `${h.getName()}（休）`)).join('、') || '无' },
+    { k: '宜', v: lunar.getDayYi().join(' ') || '—' },
+    { k: '忌', v: lunar.getDayJi().join(' ') || '—' },
+    { k: '彭祖百忌', v: lunar.getPengZuGan() + ' ' + lunar.getPengZuZhi() },
+    { k: '五行', v: lunar.getDayNaYin() },
+    { k: '值神', v: lunar.getDayPositionTai() },
+  ]
+})
+
+function prevMonth(): void {
+  current.value = new Date(year.value, month.value - 2, 1)
+}
+function nextMonth(): void {
+  current.value = new Date(year.value, month.value, 1)
+}
+function goToday(): void {
+  current.value = new Date()
+  selected.value = new Date()
+}
+
+watch(selected, () => {
+  const s = Solar.fromDate(selected.value)
+  current.value = new Date(s.getYear(), s.getMonth() - 1, 1)
+})
+</script>
+
+<template>
+  <div class="cal-page">
+    <el-card shadow="never" class="cal-card">
+      <template #header>
+        <div class="head">
+          <el-button @click="prevMonth">‹ 上月</el-button>
+          <span class="title">{{ year }} 年 {{ month }} 月</span>
+          <el-button @click="nextMonth">下月 ›</el-button>
+          <el-button type="primary" plain size="small" @click="goToday">回到今天</el-button>
+        </div>
+      </template>
+
+      <div class="weekday-row">
+        <span v-for="w in ['一', '二', '三', '四', '五', '六', '日']" :key="w">{{ w }}</span>
+      </div>
+      <div v-for="(row, ri) in weeks" :key="ri" class="week-row">
+        <div
+          v-for="c in row"
+          :key="c.date.toISOString()"
+          class="day"
+          :class="{
+            out: !c.inMonth,
+            today: c.isToday,
+            sel: c.date.toDateString() === selected.toDateString(),
+            rest: c.isRest && c.inMonth,
+          }"
+          @click="selected = c.date"
+        >
+          <div class="solar">
+            {{ c.solarText }}
+            <span v-if="c.isWork" class="badge work">班</span>
+            <span v-else-if="c.holiday && !c.isWork" class="badge off">休</span>
+          </div>
+          <div class="lunar" :class="{ fest: c.festival }">
+            {{ c.festival || c.lunarText }}
+          </div>
+        </div>
+      </div>
+    </el-card>
+
+    <el-card shadow="never" class="detail-card">
+      <template #header>{{ selected.toLocaleDateString('zh-CN') }} 详情</template>
+      <div class="kv" v-for="d in detail" :key="d.k">
+        <div class="k">{{ d.k }}</div>
+        <div class="v">{{ d.v }}</div>
+      </div>
+    </el-card>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.cal-page {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  .title {
+    font-size: 16px;
+    font-weight: 700;
+    min-width: 130px;
+    text-align: center;
+  }
+}
+
+.weekday-row,
+.week-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.weekday-row {
+  margin-bottom: 6px;
+
+  span {
+    text-align: center;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+.day {
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  padding: 6px 8px;
+  min-height: 58px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+
+  &:hover {
+    border-color: var(--el-color-primary);
+  }
+
+  &.out {
+    opacity: 0.4;
+  }
+
+  &.rest {
+    background: var(--el-color-success-light-9);
+  }
+
+  &.today {
+    border-color: var(--el-color-danger);
+    border-width: 1.5px;
+  }
+
+  &.sel {
+    border-color: var(--el-color-primary);
+    background: var(--el-color-primary-light-9);
+  }
+
+  .solar {
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+
+    .badge {
+      font-size: 10px;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-weight: 400;
+
+      &.work {
+        background: var(--el-color-warning);
+        color: var(--el-color-white);
+      }
+
+      &.off {
+        background: var(--el-color-success);
+        color: var(--el-color-white);
+      }
+    }
+  }
+
+  .lunar {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+    margin-top: 2px;
+
+    &.fest {
+      color: var(--el-color-danger);
+    }
+  }
+}
+
+.detail-card .kv {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--el-border-color-lighter);
+  font-size: 13px;
+
+  .k {
+    width: 80px;
+    flex-shrink: 0;
+    color: var(--el-text-color-secondary);
+  }
+
+  .v {
+    word-break: break-all;
+  }
+}
+</style>

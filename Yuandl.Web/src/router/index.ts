@@ -545,11 +545,32 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '番茄钟', icon: 'Timer' },
   },
   {
+    // 日历信息：lunar-typescript 月历 + 农历/干支/节气/宜忌/调休详情，纯前端
+    path: '/utility/calendar',
+    name: 'utility-calendar',
+    component: () => import('@/views/CalendarView.vue'),
+    meta: { title: '日历信息', icon: 'Calendar' },
+  },
+  {
     // 图片打码/局部遮挡：Canvas 框选 + 马赛克/模糊/纯色，纯前端
     path: '/mediaing/image-mask',
     name: 'mediaing-image-mask',
     component: () => import('@/views/ImageMaskView.vue'),
     meta: { title: '图片打码', icon: 'PictureRounded' },
+  },
+  {
+    // 九宫格切图：Canvas 四边切割线 + 3×3 网格预览，导出 zip 或宿主目录，纯前端
+    path: '/mediaing/nine-slice',
+    name: 'mediaing-nine-slice',
+    component: () => import('@/views/NineSliceView.vue'),
+    meta: { title: '九宫格切图', icon: 'Grid' },
+  },
+  {
+    // EXIF 查看/隐私清除：自写 JPEG EXIF 解析（utils/exif.ts），清除=重写字节流删 APPn/COM，无损
+    path: '/mediaing/exif',
+    name: 'mediaing-exif',
+    component: () => import('@/views/ExifView.vue'),
+    meta: { title: 'EXIF 查看/清除', icon: 'Camera' },
   },
   {
     // Wake-on-LAN：宿主 UDP 广播魔术包（native.WakeOnLan），纯前端无法发原始 UDP
