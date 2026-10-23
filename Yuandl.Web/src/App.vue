@@ -1,25 +1,32 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onErrorCaptured, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { useAppStore } from '@/stores/app'
-import { useNavStore, glyphFromHex } from '@/stores/nav'
-import { useThemeStore, type ThemeName } from '@/stores/theme'
-import { useFontStore } from '@/stores/font'
-import { onHostEvent, postToHost } from '@/api/bridge'
-import { HostMessageNames, type HomeHotkeyPayload } from '@/api/messages'
-import { hostApi, isDomainAvailable } from '@/api/host'
-import { HostCallError } from '@/api/bridge'
-import AppContextMenu from '@/components/AppContextMenu.vue'
-import { closeContextMenu, requestReload } from '@/composables/desktopShell'
-import type { HomePageStateResult, NavGroupDto } from '@/types/host'
+import {
+  computed,
+  onBeforeUnmount,
+  onErrorCaptured,
+  onMounted,
+  ref,
+  watch,
+} from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { ElMessage } from "element-plus";
+import { useAppStore } from "@/stores/app";
+import { useNavStore, glyphFromHex } from "@/stores/nav";
+import { useThemeStore, type ThemeName } from "@/stores/theme";
+import { useFontStore } from "@/stores/font";
+import { onHostEvent, postToHost } from "@/api/bridge";
+import { HostMessageNames, type HomeHotkeyPayload } from "@/api/messages";
+import { hostApi, isDomainAvailable } from "@/api/host";
+import { HostCallError } from "@/api/bridge";
+import AppContextMenu from "@/components/AppContextMenu.vue";
+import { closeContextMenu, requestReload } from "@/composables/desktopShell";
+import type { HomePageStateResult, NavGroupDto } from "@/types/host";
 
-const route = useRoute()
-const router = useRouter()
-const app = useAppStore()
-const nav = useNavStore()
-const theme = useThemeStore()
-const font = useFontStore()
+const route = useRoute();
+const router = useRouter();
+const app = useAppStore();
+const nav = useNavStore();
+const theme = useThemeStore();
+const font = useFontStore();
 
 // ---------------------------------------------------------------------------
 // 页头多标签页（已打开页面，类浏览器标签）
@@ -28,33 +35,33 @@ const font = useFontStore()
 //    不单独维护 active 状态 —— 避免「路由已变但标签未跟随」的竞态。
 // 🔴 关闭当前标签后跳相邻标签；全部关完回首页。
 interface PageTab {
-  path: string
-  title: string
+  path: string;
+  title: string;
 }
-const openedTabs = ref<PageTab[]>([])
+const openedTabs = ref<PageTab[]>([]);
 
 watch(
   () => route.path,
   (path) => {
-    if (openedTabs.value.some((t) => t.path === path)) return
-    openedTabs.value.push({ path, title: String(route.meta.title ?? path) })
+    if (openedTabs.value.some((t) => t.path === path)) return;
+    openedTabs.value.push({ path, title: String(route.meta.title ?? path) });
   },
   { immediate: true },
-)
+);
 
 function onTabClick(name: string | number): void {
-  const path = String(name)
-  if (path !== route.path) void router.push(path)
+  const path = String(name);
+  if (path !== route.path) void router.push(path);
 }
 
 function closeTab(name: string | number): void {
-  const path = String(name)
-  const idx = openedTabs.value.findIndex((t) => t.path === path)
-  if (idx === -1) return
-  openedTabs.value.splice(idx, 1)
+  const path = String(name);
+  const idx = openedTabs.value.findIndex((t) => t.path === path);
+  if (idx === -1) return;
+  openedTabs.value.splice(idx, 1);
   if (path === route.path) {
-    const next = openedTabs.value[idx] ?? openedTabs.value[idx - 1]
-    void router.push(next?.path ?? '/')
+    const next = openedTabs.value[idx] ?? openedTabs.value[idx - 1];
+    void router.push(next?.path ?? "/");
   }
 }
 
@@ -63,7 +70,7 @@ function closeTab(name: string | number): void {
 // ---------------------------------------------------------------------------
 // 见模板里 <component :is="Component" v-if="!routeError"> 的注释。
 // 这里保存「可读的失败原因」；非空即渲染 el-result 兜底页。
-const routeError = ref('')
+const routeError = ref("");
 
 /**
  * 记录渲染失败并给出兜底页。
@@ -77,21 +84,21 @@ const routeError = ref('')
  *    errorCaptured 钩子接不到，必须叠加 app 级 errorHandler 才兜得住。
  */
 function onUnhandled(error: unknown): void {
-  const message = error instanceof Error ? error.message : String(error)
-  console.error('[App] 页面渲染失败：', error)
-  routeError.value = message || '未知错误'
+  const message = error instanceof Error ? error.message : String(error);
+  console.error("[App] 页面渲染失败：", error);
+  routeError.value = message || "未知错误";
 }
 
 // main.ts 的全局 errorHandler 转发进来（见 onUnhandled 注释）
-window.addEventListener('yd:route-error', (event) => {
-  onUnhandled((event as CustomEvent<unknown>).detail)
-})
+window.addEventListener("yd:route-error", (event) => {
+  onUnhandled((event as CustomEvent<unknown>).detail);
+});
 
 // 子组件链路上的同步异常：兜一层，避免冒到顶层卸载整个 router-view
 onErrorCaptured((error) => {
-  onUnhandled(error)
-  return false
-})
+  onUnhandled(error);
+  return false;
+});
 
 /**
  * 恢复：清掉错误标记并整页刷新。
@@ -101,18 +108,18 @@ onErrorCaptured((error) => {
  * 原地重挂只会再失败一次。整页刷新（宿主侧还会清缓存）才治本。
  */
 function recoverRoute(): void {
-  routeError.value = ''
-  requestReload()
+  routeError.value = "";
+  requestReload();
 }
 
 /** 返回概览：不清错误的话兜底页会一直挡着，先清再跳。 */
 function goHome(): void {
-  routeError.value = ''
-  if (route.path === '/') {
-    requestReload()
-    return
+  routeError.value = "";
+  if (route.path === "/") {
+    requestReload();
+    return;
   }
-  void router.push('/')
+  void router.push("/");
 }
 
 /**
@@ -123,10 +130,10 @@ watch(
   () => route.path,
   () => {
     if (routeError.value) {
-      routeError.value = ''
+      routeError.value = "";
     }
   },
-)
+);
 
 // ---------------------------------------------------------------------------
 // 侧边菜单
@@ -148,20 +155,20 @@ watch(
  *    （`menu.mjs` 里 `openedMenus` 初始化后再没有任何对它的 watch），
  *    组件不重建时改这个数组毫无效果。所以「程序化改展开集合」必须靠重建。
  */
-const openedGroups = ref<string[]>([])
+const openedGroups = ref<string[]>([]);
 
 /** 分组被展开（`el-menu` 的 open 事件）。互斥已由 unique-opened 保证，这里直接覆盖即可。 */
 function onGroupOpen(index: string): void {
-  openedGroups.value = [index]
+  openedGroups.value = [index];
 }
 
 /** 分组被收起（`el-menu` 的 close 事件 —— 用户点标题收起当前组时触发）。 */
 function onGroupClose(index: string): void {
-  openedGroups.value = openedGroups.value.filter((title) => title !== index)
+  openedGroups.value = openedGroups.value.filter((title) => title !== index);
 }
 
 /** 窄屏抽屉是否打开 */
-const drawerOpen = ref(false)
+const drawerOpen = ref(false);
 
 // ---------------------------------------------------------------------------
 // 侧栏折叠（悬浮按钮）
@@ -174,7 +181,7 @@ const drawerOpen = ref(false)
 // 🔴 折叠态宽度独立于 `--yd-aside-width`（那个 token 是 220px 展开宽度），
 //    故新增 `--yd-aside-collapsed-width: 64px`（见 _themes.scss）。
 //    → 折叠宽度必须 ≥ 图标 16px + 左右 padding，且能容纳缩进后的子项。
-const ASIDE_COLLAPSED_KEY = 'yd-aside-collapsed'
+const ASIDE_COLLAPSED_KEY = "yd-aside-collapsed";
 
 /**
  * 侧栏是否折叠。
@@ -182,28 +189,30 @@ const ASIDE_COLLAPSED_KEY = 'yd-aside-collapsed'
  * 初值同步读 localStorage —— 侧栏是**首屏就渲染**的结构，
  * 若等 onMounted 再设会出现「先展开 220px 再缩到 64px」的跳动。
  */
-const asideCollapsed = ref(readAsideCollapsed())
+const asideCollapsed = ref(readAsideCollapsed());
 
 function readAsideCollapsed(): boolean {
   try {
-    return localStorage.getItem(ASIDE_COLLAPSED_KEY) === '1'
+    return localStorage.getItem(ASIDE_COLLAPSED_KEY) === "1";
   } catch {
     // 隐私模式 / 存储被禁用：退回展开态，不影响功能
-    return false
+    return false;
   }
 }
 
 function toggleAside(): void {
-  asideCollapsed.value = !asideCollapsed.value
+  asideCollapsed.value = !asideCollapsed.value;
   try {
-    localStorage.setItem(ASIDE_COLLAPSED_KEY, asideCollapsed.value ? '1' : '0')
+    localStorage.setItem(ASIDE_COLLAPSED_KEY, asideCollapsed.value ? "1" : "0");
   } catch {
     // 持久化失败只影响「下次启动的记忆」，当前会话仍生效，不打断用户
   }
 }
 
 /** 折叠按钮的语义标签（含状态，供读屏与 tooltip） */
-const asideToggleLabel = computed(() => (asideCollapsed.value ? '展开侧边菜单' : '收起侧边菜单'))
+const asideToggleLabel = computed(() =>
+  asideCollapsed.value ? "展开侧边菜单" : "收起侧边菜单",
+);
 
 // ---------------------------------------------------------------------------
 // 菜单搜索（侧栏顶部）
@@ -212,11 +221,11 @@ const asideToggleLabel = computed(() => (asideCollapsed.value ? '展开侧边菜
 // 搜索框紧邻被过滤对象，符合「输入 → 结果在正下方」的空间一致性。
 // 🔴 搜索**只过滤不排序**：保持宿主下发的原顺序（分组内顺序即使用频率），
 //    重新按相关度排序会让用户每次输入的菜单位置都变，反而更难形成肌肉记忆。
-const searchKeyword = ref('')
+const searchKeyword = ref("");
 
 /** 分组标题是否命中关键词（分组名命中时保留整组，便于「按分组浏览」） */
 function groupMatches(group: NavGroupDto, keyword: string): boolean {
-  return group.title.toLowerCase().includes(keyword)
+  return group.title.toLowerCase().includes(keyword);
 }
 
 /**
@@ -226,12 +235,12 @@ function groupMatches(group: NavGroupDto, keyword: string): boolean {
  * 另：子项标题或路由命中都算 —— 路由命中让「记得路径但记不住中文名」也能找到。
  */
 const filteredGroups = computed<NavGroupDto[]>(() => {
-  const keyword = searchKeyword.value.trim().toLowerCase()
+  const keyword = searchKeyword.value.trim().toLowerCase();
   if (!keyword) {
-    return nav.groups
+    return nav.groups;
   }
 
-  const result: NavGroupDto[] = []
+  const result: NavGroupDto[] = [];
   for (const group of nav.groups) {
     const items = groupMatches(group, keyword)
       ? group.items
@@ -239,26 +248,26 @@ const filteredGroups = computed<NavGroupDto[]>(() => {
           (item) =>
             item.title.toLowerCase().includes(keyword) ||
             item.route.toLowerCase().includes(keyword),
-        )
+        );
     if (items.length > 0) {
-      result.push({ ...group, items })
+      result.push({ ...group, items });
     }
   }
-  return result
-})
+  return result;
+});
 
 /** 搜索命中的叶子项总数（用于空态提示与计数） */
 const searchHitCount = computed(() =>
   filteredGroups.value.reduce((sum, group) => sum + group.items.length, 0),
-)
+);
 
 /** 是否处于「搜索无结果」状态（区别于「菜单本身为空」） */
 const searchMissed = computed(
   () => searchKeyword.value.trim().length > 0 && searchHitCount.value === 0,
-)
+);
 
 /** 是否处于「关键词过滤」态（用于菜单行为分支） */
-const isSearching = computed(() => searchKeyword.value.trim().length > 0)
+const isSearching = computed(() => searchKeyword.value.trim().length > 0);
 
 /**
  * 搜索中强制展开所有分组。
@@ -268,8 +277,10 @@ const isSearching = computed(() => searchKeyword.value.trim().length > 0)
  * 手风琴语义下这一点更关键：不强制全展开的话，命中项只要不在唯一那组里就等于搜不到。
  */
 const effectiveOpenedGroups = computed(() =>
-  isSearching.value ? filteredGroups.value.map((group) => group.title) : openedGroups.value,
-)
+  isSearching.value
+    ? filteredGroups.value.map((group) => group.title)
+    : openedGroups.value,
+);
 
 /**
  * 是否启用「同时只允许一个分组展开」。
@@ -278,23 +289,23 @@ const effectiveOpenedGroups = computed(() =>
  *    把其余命中组一并收起 —— 用户会误以为「刚才还搜到的东西没了」。
  *    所以只在非搜索态互斥；搜索态允许并存，退出搜索后由重建统一收回单选。
  */
-const uniqueOpened = computed(() => !isSearching.value)
+const uniqueOpened = computed(() => !isSearching.value);
 
 /** 清空搜索并（可选）把焦点交还输入框 */
-const searchInputRef = ref<{ focus: () => void } | null>(null)
+const searchInputRef = ref<{ focus: () => void } | null>(null);
 
 function clearSearch(): void {
-  searchKeyword.value = ''
-  searchInputRef.value?.focus()
+  searchKeyword.value = "";
+  searchInputRef.value?.focus();
 }
 
 /** 当前路由命中的分组标题 —— 用于把菜单滚动到当前项附近并默认展开该组 */
 const activeGroupTitle = computed(() => {
   const hit = nav.groups.find((group) =>
     group.items.some((item) => item.route === route.path),
-  )
-  return hit?.title ?? ''
-})
+  );
+  return hit?.title ?? "";
+});
 
 /**
  * `el-menu` 的重建键。
@@ -316,10 +327,10 @@ const activeGroupTitle = computed(() => {
  */
 const menuKey = computed(
   () =>
-    `${asideCollapsed.value ? 'collapsed' : 'expanded'}|` +
-    `${isSearching.value ? 'search' : 'normal'}|` +
-    `${activeGroupTitle.value || '-'}`,
-)
+    `${asideCollapsed.value ? "collapsed" : "expanded"}|` +
+    `${isSearching.value ? "search" : "normal"}|` +
+    `${activeGroupTitle.value || "-"}`,
+);
 
 /**
  * 分组标题 → 字形。
@@ -328,29 +339,29 @@ const menuKey = computed(
  * 那里拿不到分组对象 —— 故先建一张查找表。
  */
 const glyphByGroup = computed(() => {
-  const map = new Map<string, string>()
+  const map = new Map<string, string>();
   for (const group of nav.groups) {
-    map.set(group.title, glyphFromHex(group.icon))
+    map.set(group.title, glyphFromHex(group.icon));
   }
-  return map
-})
+  return map;
+});
 
 /** 叶子项路由 → 字形（同理，`el-menu-item` 的默认插槽拿不到分组） */
 const glyphByRoute = computed(() => {
-  const map = new Map<string, string>()
+  const map = new Map<string, string>();
   for (const group of nav.groups) {
     for (const item of group.items) {
-      map.set(item.route, glyphFromHex(item.icon))
+      map.set(item.route, glyphFromHex(item.icon));
     }
   }
-  return map
-})
+  return map;
+});
 
 /** 单击叶子项：跳路由并关掉窄屏抽屉 */
 function onMenuSelect(path: string): void {
-  drawerOpen.value = false
+  drawerOpen.value = false;
   if (path !== route.path) {
-    void router.push(path)
+    void router.push(path);
   }
 }
 
@@ -362,13 +373,13 @@ watch(
   () => nav.groups,
   (groups) => {
     if (groups.length === 0) {
-      return
+      return;
     }
-    const current = activeGroupTitle.value || groups[0].title
-    openedGroups.value = [current]
+    const current = activeGroupTitle.value || groups[0].title;
+    openedGroups.value = [current];
   },
   { immediate: true },
-)
+);
 
 // 路由变化时把「当前分组」设为唯一展开项（覆盖热键、首页卡片等非菜单入口）。
 // 🔴 用 replace 而不是 append：append 会越积越多，直接破坏手风琴的"至多一组"不变量。
@@ -378,10 +389,10 @@ watch(
   () => activeGroupTitle.value,
   (title) => {
     if (title && openedGroups.value[0] !== title) {
-      openedGroups.value = [title]
+      openedGroups.value = [title];
     }
   },
-)
+);
 
 // ---------------------------------------------------------------------------
 // 主题切换
@@ -392,32 +403,34 @@ watch(
 // 图标沿用与宿主同一套 'Segoe MDL2 Assets'，不引入第二套图标字体。
 // 码位已经 tools/check-glyphs.py 核过 cmap + 渲染图肉眼确认：
 const GLYPHS = {
-  light: '\uE706', // Brightness（太阳）
-  dark: '\uE708', // QuietHours（月亮）
-  custom: '\uE790', // Color（调色盘）
-  jinqiu: '\uE735', // FavoriteStarFill（星标 —— 装饰型主题，取"特别的一套皮"之意）
-} as const
+  light: "\uE706", // Brightness（太阳）
+  dark: "\uE708", // QuietHours（月亮）
+  custom: "\uE790", // Color（调色盘）
+  jinqiu: "\uE735", // FavoriteStarFill（星标 —— 装饰型主题，取"特别的一套皮"之意）
+} as const;
 
 /** 当前生效主题的展示名与字形 */
 const THEME_META: Record<string, { label: string; glyph: string }> = {
-  light: { label: '浅色', glyph: GLYPHS.light },
-  dark: { label: '深色', glyph: GLYPHS.dark },
-  custom: { label: '青灰夜景', glyph: GLYPHS.custom },
-  jinqiu: { label: '金秋龙狮', glyph: GLYPHS.jinqiu },
-}
+  light: { label: "浅色", glyph: GLYPHS.light },
+  dark: { label: "深色", glyph: GLYPHS.dark },
+  custom: { label: "青灰夜景", glyph: GLYPHS.custom },
+  jinqiu: { label: "金秋龙狮", glyph: GLYPHS.jinqiu },
+};
 
-const currentThemeMeta = computed(() => THEME_META[theme.resolved] ?? THEME_META.dark)
+const currentThemeMeta = computed(
+  () => THEME_META[theme.resolved] ?? THEME_META.dark,
+);
 
 /** 下拉菜单项（四项：两套明暗基线 + 两套配色变体） */
 const THEME_OPTIONS: { value: ThemeName; label: string; hint: string }[] = [
-  { value: 'light', label: '浅色', hint: '明亮环境' },
-  { value: 'dark', label: '深色', hint: '默认，与原工具箱一致' },
-  { value: 'custom', label: '青灰夜景', hint: '偏青暗色' },
-  { value: 'jinqiu', label: '金秋龙狮', hint: '靛青主色 + 秋金点缀' },
-]
+  { value: "light", label: "浅色", hint: "明亮环境" },
+  { value: "dark", label: "深色", hint: "默认，与原工具箱一致" },
+  { value: "custom", label: "青灰夜景", hint: "偏青暗色" },
+  { value: "jinqiu", label: "金秋龙狮", hint: "靛青主色 + 秋金点缀" },
+];
 
 function onThemeCommand(value: string): void {
-  theme.setTheme(value as ThemeName)
+  theme.setTheme(value as ThemeName);
 }
 
 // ---------------------------------------------------------------------------
@@ -427,17 +440,17 @@ function onThemeCommand(value: string): void {
 // 宿主侧 `LegacyPageRoutes` / 全局热键 / 窗口标题都用得上这条消息，
 // 且「路由已同步」的回执（`route.synced`）对 e2e 断言是必要信号。
 function reportRoute(path: string): void {
-  postToHost(HostMessageNames.RouteChanged, { path })
+  postToHost(HostMessageNames.RouteChanged, { path });
   // 记住「上次停留的页面」：启动时恢复用（设置页「启动时恢复上次页面」开关）
   try {
-    localStorage.setItem(LAST_ROUTE_KEY, path)
+    localStorage.setItem(LAST_ROUTE_KEY, path);
   } catch {
     /* localStorage 不可用（隐私模式等）时静默放弃 */
   }
 }
 
 /** 「上次停留页面」的 localStorage 键 */
-const LAST_ROUTE_KEY = 'yd-last-route'
+const LAST_ROUTE_KEY = "yd-last-route";
 
 /**
  * 🔴 必须在 setup 阶段快照：onMounted 里 reportRoute('/') 会先把键覆盖成本次启动页，
@@ -445,11 +458,11 @@ const LAST_ROUTE_KEY = 'yd-last-route'
  */
 const previousLastRoute = (() => {
   try {
-    return localStorage.getItem(LAST_ROUTE_KEY) ?? ''
+    return localStorage.getItem(LAST_ROUTE_KEY) ?? "";
   } catch {
-    return ''
+    return "";
   }
-})()
+})();
 
 /**
  * 启动时恢复上次访问的页面。
@@ -459,33 +472,33 @@ const previousLastRoute = (() => {
  * 开关读宿主 appsettings 的 App:RestoreLastRoute（默认开）—— 与设置页同一份真相。
  */
 async function restoreLastRoute(): Promise<void> {
-  const HOME_PATH = router.resolve('/').path
+  const HOME_PATH = router.resolve("/").path;
   if (route.path !== HOME_PATH) {
-    return
+    return;
   }
-  let allow = true
+  let allow = true;
   try {
-    const result = await hostApi.native.getAppSettings()
-    const app = (result.sections?.App ?? {}) as Record<string, unknown>
-    if (typeof app.restoreLastRoute === 'boolean') {
-      allow = app.restoreLastRoute
+    const result = await hostApi.native.getAppSettings();
+    const app = (result.sections?.App ?? {}) as Record<string, unknown>;
+    if (typeof app.restoreLastRoute === "boolean") {
+      allow = app.restoreLastRoute;
     }
   } catch {
     /* 宿主不可用（纯浏览器调试）时按开处理 */
   }
   if (!allow) {
-    return
+    return;
   }
-  let last = previousLastRoute
+  let last = previousLastRoute;
   if (!last || last === HOME_PATH) {
-    return
+    return;
   }
   // 路由表里已不存在的旧路径不恢复（避免功能下线后启动落 404）
-  const resolved = router.resolve(last)
+  const resolved = router.resolve(last);
   if (resolved.matched.length === 0) {
-    return
+    return;
   }
-  await router.push(last)
+  await router.push(last);
 }
 
 // ---------------------------------------------------------------------------
@@ -497,45 +510,45 @@ async function restoreLastRoute(): Promise<void> {
 // 前端不需要知道「旧类名 → 路由」这张表。
 function onHomeHotkey(payload: HomeHotkeyPayload): void {
   if (!payload.route || route.path === payload.route) {
-    return
+    return;
   }
 
-  void router.push(payload.route)
+  void router.push(payload.route);
 }
 
-let unsubscribeHomeHotkey: (() => void) | null = null
+let unsubscribeHomeHotkey: (() => void) | null = null;
 
 onMounted(() => {
-  void app.connectHost()
-  reportRoute(route.path)
+  void app.connectHost();
+  reportRoute(route.path);
   // 宿主可能在我们挂载前就绪（或 WebView2 重连过），补报一次当前主题，
   // 避免原生区域停在默认暗色而前端是浅色。
-  theme.syncToHost()
+  theme.syncToHost();
   // 字号档位同理：内联脚本可能因 localStorage 异常没跑成，这里与 DOM 对齐一次。
-  font.syncToDom()
-  void nav.load()
-  void refreshPageState(route.path)
+  font.syncToDom();
+  void nav.load();
+  void refreshPageState(route.path);
   unsubscribeHomeHotkey = onHostEvent<HomeHotkeyPayload>(
     HostMessageNames.HomeHotkey,
     onHomeHotkey,
-  )
-  void restoreLastRoute()
-})
+  );
+  void restoreLastRoute();
+});
 
 onBeforeUnmount(() => {
-  unsubscribeHomeHotkey?.()
-  unsubscribeHomeHotkey = null
-})
+  unsubscribeHomeHotkey?.();
+  unsubscribeHomeHotkey = null;
+});
 
 watch(
   () => route.path,
   (path) => {
     // hash 路由切换不会整页刷新，右键菜单的状态挂在全局 —— 不关就会残留到新页面
-    closeContextMenu()
-    reportRoute(path)
-    void refreshPageState(path)
+    closeContextMenu();
+    reportRoute(path);
+    void refreshPageState(path);
   },
-)
+);
 
 // ---------------------------------------------------------------------------
 // 页头收藏（「加入收藏」星标，README §6.64）
@@ -550,28 +563,28 @@ watch(
 // `isSystem:true`（Node 组）→ 不渲染按钮；其余 → 渲染，`favorited` 决定星标是否点亮。
 
 /** 当前页收藏状态；`null` 表示还没查到 / 不可收藏 */
-const pageState = ref<HomePageStateResult | null>(null)
+const pageState = ref<HomePageStateResult | null>(null);
 
 /** 收藏请求在飞（防连点造成重复插入） */
-const favoriteBusy = ref(false)
+const favoriteBusy = ref(false);
 
 /** 是否渲染页头星标：路由有对应旧页面、且不是系统页 */
 const showFavorite = computed(
   () => pageState.value?.known === true && pageState.value?.isSystem !== true,
-)
+);
 
 /** 星标是否点亮 */
-const isFavorited = computed(() => pageState.value?.favorited === true)
+const isFavorited = computed(() => pageState.value?.favorited === true);
 
 /** 悬停提示：按状态补全语义（去掉即不再能点开） */
 const favoriteLabel = computed(() => {
   if (pageState.value?.dbAvailable === false) {
-    return '收藏不可用：数据库未配置'
+    return "收藏不可用：数据库未配置";
   }
-  return isFavorited.value ? '取消收藏' : '加入收藏'
-})
+  return isFavorited.value ? "取消收藏" : "加入收藏";
+});
 
-let favoriteToken = 0
+let favoriteToken = 0;
 
 /**
  * 拉取当前页的收藏状态。
@@ -581,21 +594,21 @@ let favoriteToken = 0
  * 宿主不可用 / 桥接报错时静默降级为「不显示按钮」。
  */
 async function refreshPageState(path: string): Promise<void> {
-  if (!isDomainAvailable('native')) {
-    pageState.value = null
-    return
+  if (!isDomainAvailable("native")) {
+    pageState.value = null;
+    return;
   }
 
-  const token = ++favoriteToken
+  const token = ++favoriteToken;
   try {
-    const state = await hostApi.home.pageState(path)
+    const state = await hostApi.home.pageState(path);
     if (token === favoriteToken) {
-      pageState.value = state
+      pageState.value = state;
     }
   } catch {
     // 桥接失败不外抛：页头星标是增强功能，缺失不应打断导航
     if (token === favoriteToken) {
-      pageState.value = null
+      pageState.value = null;
     }
   }
 }
@@ -603,29 +616,41 @@ async function refreshPageState(path: string): Promise<void> {
 /** 点击星标：切换收藏并就地更新状态 */
 async function onToggleFavorite(): Promise<void> {
   if (favoriteBusy.value || !showFavorite.value) {
-    return
+    return;
   }
 
-  favoriteBusy.value = true
+  favoriteBusy.value = true;
   try {
-    const result = await hostApi.home.toggleFavorite(route.path)
+    const result = await hostApi.home.toggleFavorite(route.path);
     if (route.path !== result.route) {
       // 途中切了页：丢弃这次结果，交给新页自己的刷新
-      return
+      return;
     }
     pageState.value = {
-      ...(pageState.value ?? { known: true, route: result.route, title: result.title, isSystem: false, favorited: false, dbAvailable: true }),
+      ...(pageState.value ?? {
+        known: true,
+        route: result.route,
+        title: result.title,
+        isSystem: false,
+        favorited: false,
+        dbAvailable: true,
+      }),
       favorited: result.favorited,
       cardId: result.card?.id ?? null,
-    }
-    ElMessage.success(result.favorited ? `已收藏「${result.title}」` : `已取消收藏「${result.title}」`)
+    };
+    ElMessage.success(
+      result.favorited
+        ? `已收藏「${result.title}」`
+        : `已取消收藏「${result.title}」`,
+    );
   } catch (error: unknown) {
-    const message = error instanceof HostCallError ? error.message : String(error)
-    ElMessage.warning(message)
+    const message =
+      error instanceof HostCallError ? error.message : String(error);
+    ElMessage.warning(message);
     // 失败后重拉一次：宿主侧可能已部分生效（如删行成功但热键重建失败）
-    void refreshPageState(route.path)
+    void refreshPageState(route.path);
   } finally {
-    favoriteBusy.value = false
+    favoriteBusy.value = false;
   }
 }
 </script>
@@ -640,7 +665,11 @@ async function onToggleFavorite(): Promise<void> {
     <el-aside
       class="shell__aside"
       :class="{ 'is-collapsed': asideCollapsed }"
-      :width="asideCollapsed ? 'var(--yd-aside-collapsed-width)' : 'var(--yd-aside-width)'"
+      :width="
+        asideCollapsed
+          ? 'var(--yd-aside-collapsed-width)'
+          : 'var(--yd-aside-width)'
+      "
     >
       <!--
         侧栏顶部：搜索框（取代原「YD / Yuandl 工具箱」品牌区）。
@@ -666,7 +695,10 @@ async function onToggleFavorite(): Promise<void> {
 
       <el-scrollbar class="shell__nav-scroll">
         <!-- 菜单未就绪的三态：加载中 / 失败 / 空 -->
-        <div v-if="nav.loading && nav.groups.length === 0" class="shell__nav-hint">
+        <div
+          v-if="nav.loading && nav.groups.length === 0"
+          class="shell__nav-hint"
+        >
           正在加载菜单…
         </div>
         <el-alert
@@ -684,7 +716,9 @@ async function onToggleFavorite(): Promise<void> {
 
         <!-- 搜索无结果（区别于「菜单本身为空」） -->
         <div v-else-if="searchMissed" class="shell__nav-hint">
-          <p class="shell__nav-hint-line">没有匹配「{{ searchKeyword.trim() }}」的功能</p>
+          <p class="shell__nav-hint-line">
+            没有匹配「{{ searchKeyword.trim() }}」的功能
+          </p>
           <el-button text size="small" @click="clearSearch">清空搜索</el-button>
         </div>
 
@@ -714,7 +748,9 @@ async function onToggleFavorite(): Promise<void> {
             :index="group.title"
           >
             <template #title>
-              <span class="yd-glyph shell__menu-glyph">{{ glyphByGroup.get(group.title) }}</span>
+              <span class="yd-glyph shell__menu-glyph">{{
+                glyphByGroup.get(group.title)
+              }}</span>
               <span class="shell__menu-group">{{ group.title }}</span>
             </template>
 
@@ -723,7 +759,9 @@ async function onToggleFavorite(): Promise<void> {
               :key="item.route"
               :index="item.route"
             >
-              <span class="yd-glyph shell__menu-glyph">{{ glyphByRoute.get(item.route) }}</span>
+              <span class="yd-glyph shell__menu-glyph">{{
+                glyphByRoute.get(item.route)
+              }}</span>
               <span class="shell__menu-item">{{ item.title }}</span>
             </el-menu-item>
           </el-sub-menu>
@@ -732,9 +770,12 @@ async function onToggleFavorite(): Promise<void> {
 
       <!-- 桥接状态（原宿主底部状态点的前端等价物） -->
       <div class="shell__status">
-        <span class="shell__status-dot" :class="{ 'is-on': app.hostConnected }" />
+        <span
+          class="shell__status-dot"
+          :class="{ 'is-on': app.hostConnected }"
+        />
         <span class="shell__status-text">
-          {{ app.hostConnected ? '已连接宿主' : '未连接宿主' }}
+          {{ app.hostConnected ? "已连接宿主" : "未连接宿主" }}
         </span>
       </div>
     </el-aside>
@@ -755,7 +796,7 @@ async function onToggleFavorite(): Promise<void> {
       @click="toggleAside"
     >
       <span class="yd-glyph shell__aside-toggle-glyph">
-        {{ asideCollapsed ? '\uE76C' : '\uE76B' }}
+        {{ asideCollapsed ? "\uE76C" : "\uE76B" }}
       </span>
     </button>
 
@@ -802,7 +843,9 @@ async function onToggleFavorite(): Promise<void> {
             :index="group.title"
           >
             <template #title>
-              <span class="yd-glyph shell__menu-glyph">{{ glyphByGroup.get(group.title) }}</span>
+              <span class="yd-glyph shell__menu-glyph">{{
+                glyphByGroup.get(group.title)
+              }}</span>
               <span class="shell__menu-group">{{ group.title }}</span>
             </template>
             <el-menu-item
@@ -810,7 +853,9 @@ async function onToggleFavorite(): Promise<void> {
               :key="`drawer-${item.route}`"
               :index="item.route"
             >
-              <span class="yd-glyph shell__menu-glyph">{{ glyphByRoute.get(item.route) }}</span>
+              <span class="yd-glyph shell__menu-glyph">{{
+                glyphByRoute.get(item.route)
+              }}</span>
               <span class="shell__menu-item">{{ item.title }}</span>
             </el-menu-item>
           </el-sub-menu>
@@ -835,7 +880,10 @@ async function onToggleFavorite(): Promise<void> {
           class="shell__page-tabs"
           type="card"
           :model-value="route.path"
-          @tab-click="(p: { props: { name: string | number } }) => onTabClick(p.props.name)"
+          @tab-click="
+            (p: { props: { name: string | number } }) =>
+              onTabClick(p.props.name)
+          "
           @tab-remove="closeTab"
         >
           <el-tab-pane
@@ -846,7 +894,6 @@ async function onToggleFavorite(): Promise<void> {
             closable
           />
         </el-tabs>
-        <span class="shell__spacer" />
 
         <!--
           页头收藏（「加入收藏」星标按钮，README §6.64）
@@ -867,7 +914,7 @@ async function onToggleFavorite(): Promise<void> {
           @click="onToggleFavorite"
         >
           <span class="yd-glyph shell__favorite-glyph">
-            {{ isFavorited ? '\uE735' : '\uE734' }}
+            {{ isFavorited ? "\uE735" : "\uE734" }}
           </span>
           <span class="shell__favorite-label">{{ favoriteLabel }}</span>
         </el-button>
@@ -895,7 +942,9 @@ async function onToggleFavorite(): Promise<void> {
             :title="`主题：${currentThemeMeta.label}`"
             :aria-label="`主题：${currentThemeMeta.label}`"
           >
-            <span class="yd-glyph shell__theme-glyph">{{ currentThemeMeta.glyph }}</span>
+            <span class="yd-glyph shell__theme-glyph">{{
+              currentThemeMeta.glyph
+            }}</span>
             <span class="shell__theme-label">{{ currentThemeMeta.label }}</span>
           </el-button>
           <template #dropdown>
@@ -906,7 +955,9 @@ async function onToggleFavorite(): Promise<void> {
                 :command="opt.value"
                 :class="{ 'is-active-theme': theme.resolved === opt.value }"
               >
-                <span class="yd-glyph theme-opt__glyph">{{ THEME_META[opt.value]?.glyph }}</span>
+                <span class="yd-glyph theme-opt__glyph">{{
+                  THEME_META[opt.value]?.glyph
+                }}</span>
                 <span class="theme-opt__label">{{ opt.label }}</span>
                 <span class="theme-opt__hint">{{ opt.hint }}</span>
               </el-dropdown-item>
@@ -935,7 +986,9 @@ async function onToggleFavorite(): Promise<void> {
         <div v-if="routeError" class="shell__route-error">
           <el-result icon="error" title="页面加载失败" :sub-title="routeError">
             <template #extra>
-              <el-button type="primary" @click="recoverRoute">重新加载</el-button>
+              <el-button type="primary" @click="recoverRoute"
+                >重新加载</el-button
+              >
               <el-button @click="goHome">返回概览</el-button>
             </template>
           </el-result>
@@ -1198,7 +1251,7 @@ async function onToggleFavorite(): Promise<void> {
   &::after {
     position: absolute;
     inset: -4px;
-    content: '';
+    content: "";
   }
 }
 
@@ -1232,27 +1285,18 @@ async function onToggleFavorite(): Promise<void> {
   height: 100%;
 
   :deep(.el-tabs__header) {
-    margin: 0;
-    border-bottom: none;
   }
 
   :deep(.el-tabs__nav) {
-    border: none;
   }
 
   :deep(.el-tabs__item) {
-    height: calc(var(--yd-header-height) - 10px);
-    line-height: calc(var(--yd-header-height) - 10px);
     font-size: var(--yd-font-sm);
   }
 
   :deep(.el-tabs__content) {
     display: none;
   }
-}
-
-.shell__spacer {
-  flex: 1;
 }
 
 // 汉堡按钮：仅窄屏显示
