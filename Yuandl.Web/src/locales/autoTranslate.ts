@@ -61,6 +61,15 @@ const PUNCT: Record<string, string> = {
 
 const CJK = /[\u4e00-\u9fff]/
 
+/** 拼接分段译文：两侧都是英文字符时补一个空格，避免单词粘连 */
+function joinSeg(out: string, val: string): string {
+  if (!out) return val
+  const lc = out[out.length - 1]
+  const fc = val[0]
+  if (/[A-Za-z0-9)]/.test(lc) && /[A-Za-z0-9(]/.test(fc)) return out + ' ' + val
+  return out + val
+}
+
 /** 翻译一段原始文本（保留首尾空白风格由调用方处理） */
 export function translateRaw(raw: string): string {
   if (!raw || !CJK.test(raw)) return raw
@@ -80,7 +89,7 @@ export function translateRaw(raw: string): string {
     if (bucket) {
       for (const key of bucket) {
         if (raw.startsWith(key, i)) {
-          out += dict.get(key)
+          out = joinSeg(out, dict.get(key)!)
           i += key.length
           matched = true
           break
@@ -92,7 +101,7 @@ export function translateRaw(raw: string): string {
       i++
     }
   }
-  return out
+  return out.replace(/[ \t]+/g, ' ').trim() === '' ? out : out.replace(/\s+$/, '')
 }
 
 // ---------------------------------------------------------------------------
@@ -145,15 +154,19 @@ function translateAttrs(el: Element): void {
 
 function walkElement(root: Element): void {
   if (shouldSkipEl(root)) return
+  // 遍历整棵子树：文本节点做翻译，每个元素都要检查属性（title/placeholder/aria-label）
+  const walker = document.createTreeWalker(
+    root,
+    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+  )
   translateAttrs(root)
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
-  // TreeWalker 包含根的后代；根自身的文本子节点也在内
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    processTextNode(n as Text)
-  }
-  // 根元素若是文本容器（很少见），处理直接文本
-  for (const child of root.childNodes) {
-    if (child.nodeType === Node.TEXT_NODE) processTextNode(child as Text)
+    if (n.nodeType === Node.TEXT_NODE) {
+      processTextNode(n as Text)
+    } else {
+      const el = n as Element
+      if (el !== root && !shouldSkipEl(el)) translateAttrs(el)
+    }
   }
 }
 
