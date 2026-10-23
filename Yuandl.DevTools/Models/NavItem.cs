@@ -165,6 +165,15 @@ public static class NavItems
             new NavItem("快捷键速查", "/utility/shortcuts", "\uE799"),
             // E943 复用（Code 尖括号）：Git 命令速查同为"敲命令"语义。
             new NavItem("Git 命令速查", "/utility/git-cheat", "\uE943"),
+            // E756 = CommandPrompt（终端提示符窗口）：Linux 命令速查"进终端敲命令"语义；
+            // 码位经 cmap + PIL 实绘核实存在（非豆腐块），与 E943（Code 尖括号）区分。
+            new NavItem("Linux 命令速查", "/utility/linux-cheat", "\uE756"),
+            // E707 = MapPin（地图定位针）：邮编查询"按地区定位"语义；
+            // 码位经 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("邮编查询", "/utility/postal-code", "\uE707"),
+            // E728 = FavoriteStar（空心星标）：浏览器书签即"星标收藏"语义；
+            // 码位经 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("浏览器书签浏览", "/utility/browser-bookmarks", "\uE728"),
             new NavItem("剪贴板历史", "/utility/clipboard", "\uE77F"),
             new NavItem("Android 证书生成", "/utility/android-keytool", "\uE72E"),
             // E8EA = CellPhone（手机）：取"Android 设备"这一最近语义；

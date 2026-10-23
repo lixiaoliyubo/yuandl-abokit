@@ -580,6 +580,27 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Git 命令速查', icon: 'Files' },
   },
   {
+    // Linux 命令速查：九组常用命令，跨组搜索 + 危险命令标红 + 单击复制
+    path: '/utility/linux-cheat',
+    name: 'utility-linux-cheat',
+    component: () => import('@/views/LinuxCheatView.vue'),
+    meta: { title: 'Linux 命令速查', icon: 'Monitor' },
+  },
+  {
+    // 邮编查询：6 位码反查行政区 / 地区名正查邮编，内嵌地级市中心局码表，纯前端
+    path: '/utility/postal-code',
+    name: 'utility-postal-code',
+    component: () => import('@/views/PostalCodeView.vue'),
+    meta: { title: '邮编查询', icon: 'Location' },
+  },
+  {
+    // 浏览器书签浏览（只读）：读 Edge/Chrome 原生 Bookmarks JSON，还原树 + 重复检测
+    path: '/utility/browser-bookmarks',
+    name: 'utility-browser-bookmarks',
+    component: () => import('@/views/BrowserBookmarkView.vue'),
+    meta: { title: '浏览器书签浏览', icon: 'Star' },
+  },
+  {
     // 图片打码/局部遮挡：Canvas 框选 + 马赛克/模糊/纯色，纯前端
     path: '/mediaing/image-mask',
     name: 'mediaing-image-mask',
