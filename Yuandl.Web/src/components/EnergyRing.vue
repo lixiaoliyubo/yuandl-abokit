@@ -264,13 +264,12 @@ defineExpose({ flash })
   --er-hi: #8ce09a;
 }
 
-/* 外层边框：细描边 + 辉光呼吸 */
+/* 外层光圈：单一彗星流光环（辉光呼吸 + 旋转亮弧合一） */
 .er-frame {
   position: absolute;
   inset: -10px;
   border-radius: 50%;
   pointer-events: none;
-  border: 1px solid color-mix(in srgb, var(--er-main) 40%, transparent);
   animation: er-frame-flicker 2.4s ease-in-out infinite;
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--er-main) 30%, transparent));
 }
@@ -312,16 +311,10 @@ defineExpose({ flash })
 @keyframes er-frame-flicker {
   0%,
   100% {
-    box-shadow:
-      0 0 6px color-mix(in srgb, var(--er-main) 20%, transparent),
-      inset 0 0 6px color-mix(in srgb, var(--er-main) 12%, transparent);
-    border-color: color-mix(in srgb, var(--er-main) 35%, transparent);
+    box-shadow: 0 0 6px color-mix(in srgb, var(--er-main) 20%, transparent);
   }
   50% {
-    box-shadow:
-      0 0 20px color-mix(in srgb, var(--er-main) 60%, transparent),
-      inset 0 0 12px color-mix(in srgb, var(--er-main) 25%, transparent);
-    border-color: color-mix(in srgb, var(--er-main) 75%, transparent);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--er-main) 60%, transparent);
   }
 }
 

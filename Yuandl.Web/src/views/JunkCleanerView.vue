@@ -11,6 +11,7 @@ import {
   Files,
   Monitor,
   RefreshRight,
+  Back,
   Search,
   Suitcase,
   VideoPlay,
@@ -646,7 +647,6 @@ onBeforeUnmount(() => {
           </div>
           <div class="run-info">
             <p class="run-current">{{ statusText }}</p>
-            <p class="run-sub">任务由宿主本机执行，已发现结果实时显示在下方</p>
             <el-button type="danger" plain :icon="RefreshRight" @click="onStop">停止</el-button>
           </div>
         </el-card>
@@ -836,6 +836,7 @@ onBeforeUnmount(() => {
             </el-button>
           </template>
           <template v-else-if="phase === 'scanned'">
+            <el-button :icon="Back" @click="phase = 'idle'">返回</el-button>
             <el-button :disabled="results.length === 0" @click="toggleAllResults">全选/反选</el-button>
             <el-button :disabled="results.length === 0" @click="onScan">重新扫描</el-button>
             <el-button
@@ -849,6 +850,7 @@ onBeforeUnmount(() => {
             </el-button>
           </template>
           <template v-else-if="phase === 'done'">
+            <el-button :icon="Back" @click="phase = 'idle'">返回</el-button>
             <el-button @click="onScan">再扫一次</el-button>
             <el-button text @click="exportReport">导出报告</el-button>
           </template>
@@ -1176,12 +1178,6 @@ onBeforeUnmount(() => {
   font-weight: 600;
   margin: 0;
   word-break: break-all;
-}
-
-.run-sub {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-  margin: 0;
 }
 
 .run-side {
