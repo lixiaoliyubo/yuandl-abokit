@@ -136,9 +136,21 @@ function isEditable(node: HTMLElement | null): boolean {
   return cmContent?.getAttribute('contenteditable') === 'true'
 }
 
-/** 元素是否属于「内容区」（可以选中/复制，但不一定能编辑） */
+/**
+ * 元素是否属于「内容区」（可以选中/复制，但不一定能编辑）。
+ *
+ * 🔴 必须先用 `instanceof Element` 收口，不能直接 `node.closest(...)`：
+ *    `contextmenu` 的 target 在多数情况下是元素，但**不保证** ——
+ *    派发到 `window` / `document` 时 target 就是它们，那里没有 `closest`。
+ *    直接调用会抛 `TypeError: node?.closest is not a function`，
+ *    异常一抛出，后面的 `state.visible = true` 永远执行不到，
+ *    表现为「右键完全没反应」且只在控制台留一行难懂的 TypeError。
+ */
 function isContent(node: HTMLElement | null): boolean {
-  return !!node?.closest(CONTENT_SELECTOR)
+  if (!(node instanceof Element)) {
+    return false
+  }
+  return !!node.closest(CONTENT_SELECTOR)
 }
 
 /** 当前选区文本（输入控件优先，其次文档选区） */
@@ -437,6 +449,41 @@ function onDrop(event: DragEvent): void {
 }
 
 /**
+ * 自绘右键菜单的总开关（localStorage，跨会话记住）。
+ *
+ * 取值：只有显式的 `'off'` 关闭，其余（含未设置）一律视为开启 ——
+ * 这样默认行为就是「已开启」，与需求「先开启」一致，不必让用户先配一遍。
+ */
+const CONTEXT_MENU_KEY = 'yd-context-menu'
+
+/** 自绘右键菜单是否启用（默认启用） */
+export function isContextMenuEnabled(): boolean {
+  try {
+    return window.localStorage.getItem(CONTEXT_MENU_KEY) !== 'off'
+  } catch {
+    // 存储不可用（隐私模式 / 沙箱）→ 用默认值
+    return true
+  }
+}
+
+/**
+ * 设置自绘右键菜单开关，立即生效并持久化。
+ *
+ * 关闭后右键完全交回 WebView2 原生菜单（带拼写检查 / 翻译等浏览器能力）；
+ * 开启则使用本项目自绘菜单（多出「刷新页面 F5」「开发者工具 F12」两项）。
+ */
+export function setContextMenuEnabled(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(CONTEXT_MENU_KEY, enabled ? 'on' : 'off')
+  } catch {
+    /* 存储不可用 → 仅当前会话生效 */
+  }
+  if (!enabled) {
+    closeContextMenu()
+  }
+}
+
+/**
  * 右键：关掉浏览器菜单，按目标决定弹出自己的菜单。
  *
  * 🔴 必须挂在**冒泡**阶段，且先看 `defaultPrevented`：
@@ -453,11 +500,25 @@ function onContextMenu(event: MouseEvent): void {
   if (event.defaultPrevented) {
     return
   }
+
+  // 🔴 总开关必须在 `preventDefault()` **之前**判断：
+  //    `yd-context-menu = 'off'` 的语义是「完全交回 WebView2 原生菜单」，
+  //    一旦先 preventDefault 再把函数返回，右键就变成什么菜单都没有。
+  //    保留这个开关是需求本身的要求（「先开启，稳定了再关闭」）：
+  //    自绘菜单提供「刷新 / 开发者工具」，原生则天然带拼写检查、翻译等能力，
+  //    留一个持久化开关就能不改代码切换，出问题时也能一键排除干扰。
+  if (!isContextMenuEnabled()) {
+    return
+  }
+
   event.preventDefault()
 
-  const node = event.target as HTMLElement | null
-  const inContent = !!node && isContent(node)
-  const editable = inContent && isEditable(node!)
+  // target 可能是 window / document（事件直接派发到它们时没有 closest），
+  // 只有真正的 Element 才继续做内容区判定 —— 详见 isContent 的注释。
+  const raw = event.target
+  const node = raw instanceof Element ? (raw as HTMLElement) : null
+  const inContent = node !== null && isContent(node)
+  const editable = node !== null && isEditable(node)
 
   const items: ContextMenuItem[] = []
 
@@ -520,20 +581,47 @@ export function installDesktopShell(): void {
   window.addEventListener('gesturechange', onGesture, { passive: false })
 
   // 菜单的关闭时机：点击任意处（菜单自身除外）/ 滚动 / 窗口失焦。
+  //
   // 🔴 必须排除菜单内部：pointerdown 早于 click，若在这里把 visible 置 false，
   //    `v-if` 会在 click 派发前就把菜单卸掉 —— 表现为"点了没反应"。
+  //
+  // 🔴 三个监听都必须「菜单没开就早退」。原因：`scroll`/`pointerdown` 在 capture
+  //    阶段监听的是**整棵文档树**，任何一个内部容器（Element Plus 的滚动条、
+  //    代码编辑器的虚拟滚动、Vditor 的模式切换）发生滚动或按下，都会把刚打开
+  //    的菜单立刻关掉。早期版本没有这个早退，表现为「右键菜单偶尔一闪就没了」。
   window.addEventListener(
     'pointerdown',
     (event) => {
-      const node = event.target as Element | null
-      if (node?.closest('.app-context-menu')) {
+      if (!state.visible) {
+        return
+      }
+      // 同 isContent：target 不保证是 Element（可能是 window / document），
+      // 先收口再 closest，否则这里抛错会让菜单永远关不掉。
+      const raw = event.target
+      if (raw instanceof Element && raw.closest('.app-context-menu')) {
         return
       }
       closeContextMenu()
     },
     true,
   )
-  window.addEventListener('blur', closeContextMenu)
-  window.addEventListener('resize', closeContextMenu)
-  window.addEventListener('scroll', () => closeContextMenu(), { passive: true, capture: true })
+  window.addEventListener('blur', () => {
+    if (state.visible) {
+      closeContextMenu()
+    }
+  })
+  window.addEventListener('resize', () => {
+    if (state.visible) {
+      closeContextMenu()
+    }
+  })
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (state.visible) {
+        closeContextMenu()
+      }
+    },
+    { passive: true, capture: true },
+  )
 }
