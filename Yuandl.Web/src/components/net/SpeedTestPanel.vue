@@ -249,22 +249,26 @@ const METRIC_CARDS = computed(() => [
                第一轮修 overflow 滚动没用，因为裁切发生在 SVG 内部）。 -->
           <circle :cx="CENTER" :cy="CENTER" :r="CENTER - 1" fill="url(#speed-dial-bg)" class="dial-plate" />
 
-          <!-- 海浪翻涌背景：裁进底盘圆内，水位随测速进度上涨 -->
+          <!-- 海浪翻涌背景。
+               🔴 clip-path 与水位位移必须分两层：同一 <g> 上既 clip 又 transform 时，
+               SVG 的裁剪区域会跟着 transform 一起位移，波浪圆与按钮内圆错位、
+               顶部被平切（实机踩过）。外层只裁剪，内层只位移。 -->
           <clipPath id="speed-dial-clip">
             <circle :cx="CENTER" :cy="CENTER" :r="CENTER - 1" />
           </clipPath>
-          <g
-            clip-path="url(#speed-dial-clip)"
-            :style="{ transform: `translateY(${waveRise}px)`, transition: 'transform 0.5s ease' }"
-          >
-            <path
-              v-for="(w, i) in WAVES"
-              :key="i"
-              :d="w.d"
-              :fill="w.fill"
-              :opacity="w.opacity"
-              :class="w.cls"
-            />
+          <g clip-path="url(#speed-dial-clip)">
+            <g
+              :style="{ transform: `translateY(${waveRise}px)`, transition: 'transform 0.5s ease' }"
+            >
+              <path
+                v-for="(w, i) in WAVES"
+                :key="i"
+                :d="w.d"
+                :fill="w.fill"
+                :opacity="w.opacity"
+                :class="w.cls"
+              />
+            </g>
           </g>
 
           <!-- 外层：缓慢旋转虚线环 -->
