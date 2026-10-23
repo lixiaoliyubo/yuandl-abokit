@@ -299,6 +299,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '密码生成器', icon: 'Lock' },
   },
   {
+    // 加解密工具箱：WebCrypto（AES-GCM/CBC + PBKDF2、RSA-OAEP、SHA），纯前端不出网
+    path: '/utility/crypto-toolbox',
+    name: 'utility-crypto-toolbox',
+    component: () => import('@/views/CryptoToolboxView.vue'),
+    meta: { title: '加解密工具箱', icon: 'Lock' },
+  },
+  {
     path: '/utility/hash',
     name: 'utility-hash',
     component: () => import('@/views/HashGeneratorView.vue'),

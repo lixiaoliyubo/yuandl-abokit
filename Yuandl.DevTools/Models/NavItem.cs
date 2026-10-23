@@ -117,6 +117,8 @@ public static class NavItems
         [
             new NavItem("UUID 生成器", "/utility/uuid", "\uE8C8"),
             new NavItem("密码生成器", "/utility/password", "\uE72E"),
+            // E72E = Lock 复用（密码生成器/JWT 同码位）：加解密同属"锁住数据"语义。
+            new NavItem("加解密工具箱", "/utility/crypto-toolbox", "\uE72E"),
             new NavItem("哈希生成器", "/utility/hash", "\uE8A5"),
             // EB9F = Photo（带山与太阳的相片）：Base64 图片互转语义；
             // 码位已用 fontTools 读 cmap + PIL 实绘核实存在（非豆腐块）。
