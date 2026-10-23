@@ -1,0 +1,323 @@
+<script setup lang="ts">
+/**
+ * CSS 渐变生成器 —— 纯前端：线性/径向/圆锥渐变可视化编辑
+ * 色标可增删拖动、角度/位置可调，实时输出 CSS 与 Tailwind 任意值写法，预设一键套用
+ */
+import { ref, computed } from 'vue'
+import { ElMessage } from 'element-plus'
+import { Plus, Delete, RefreshRight } from '@element-plus/icons-vue'
+
+type Kind = 'linear' | 'radial' | 'conic'
+
+interface Stop {
+  key: number
+  color: string
+  pos: number
+  opacity: number
+}
+let seed = 1
+
+const kind = ref<Kind>('linear')
+const angle = ref(135)
+const radialShape = ref<'circle' | 'ellipse'>('circle')
+const radialPos = ref('center')
+const conicFrom = ref(0)
+const conicPos = ref('center')
+
+const stops = ref<Stop[]>([
+  { key: seed++, color: '#409EFF', pos: 0, opacity: 1 },
+  { key: seed++, color: '#8B5CF6', pos: 100, opacity: 1 },
+])
+
+const PRESETS: { name: string; kind: Kind; angle: number; stops: [string, number][] }[] = [
+  { name: '蓝紫', kind: 'linear', angle: 135, stops: [['#409EFF', 0], ['#8B5CF6', 100]] },
+  { name: '日落', kind: 'linear', angle: 120, stops: [['#FF7E5F', 0], ['#FEB47B', 100]] },
+  { name: '极光', kind: 'linear', angle: 160, stops: [['#00C9FF', 0], ['#92FE9D', 100]] },
+  { name: '深海', kind: 'radial', angle: 0, stops: [['#2E3192', 0], ['#1BFFFF', 100]] },
+  { name: '霓虹', kind: 'conic', angle: 0, stops: [['#FDEB71', 0], ['#F8D800', 25], ['#F76B1C', 50], ['#AB1CE9', 75], ['#FDEB71', 100]] },
+  { name: '灰阶', kind: 'linear', angle: 180, stops: [['#F5F7FA', 0], ['#C3CFE2', 100]] },
+]
+
+function applyPreset(p: (typeof PRESETS)[number]): void {
+  kind.value = p.kind
+  angle.value = p.angle
+  stops.value = p.stops.map(([c, pos]) => ({ key: seed++, color: c, pos, opacity: 1 }))
+}
+
+const sorted = computed(() => [...stops.value].sort((a, b) => a.pos - b.pos))
+
+function hexToRgba(hex: string, alpha: number): string {
+  const h = hex.replace('#', '')
+  const r = parseInt(h.slice(0, 2), 16)
+  const g = parseInt(h.slice(2, 4), 16)
+  const b = parseInt(h.slice(4, 6), 16)
+  return alpha >= 1 ? hex.toUpperCase() : `rgba(${r}, ${g}, ${b}, ${alpha})`
+}
+
+const stopText = computed(() => sorted.value.map((s) => `${hexToRgba(s.color, s.opacity)} ${s.pos}%`).join(', '))
+
+const cssValue = computed(() => {
+  if (kind.value === 'linear') return `linear-gradient(${angle.value}deg, ${stopText.value})`
+  if (kind.value === 'radial') return `radial-gradient(${radialShape.value} at ${radialPos.value}, ${stopText.value})`
+  return `conic-gradient(from ${conicFrom.value}deg at ${conicPos.value}, ${stopText.value})`
+})
+
+const cssCode = computed(() => `background: ${cssValue.value};`)
+const tailwind = computed(() => `bg-[${cssValue.value.replace(/\s+/g, '_')}]`)
+
+/** 预设里可选的渐变端点位置 */
+const POSITIONS = ['center', 'top', 'bottom', 'left', 'right', 'top left', 'top right', 'bottom left', 'bottom right']
+
+function addStop(): void {
+  const last = sorted.value[sorted.value.length - 1]
+  stops.value.push({ key: seed++, color: last?.color ?? '#FFFFFF', pos: 50, opacity: 1 })
+}
+
+function removeStop(key: number): void {
+  if (stops.value.length <= 2) {
+    ElMessage.warning('至少保留两个色标')
+    return
+  }
+  stops.value = stops.value.filter((s) => s.key !== key)
+}
+
+async function copy(text: string): Promise<void> {
+  await navigator.clipboard.writeText(text)
+  ElMessage.success('已复制')
+}
+</script>
+
+<template>
+  <div class="grad-page">
+    <el-card shadow="never">
+      <div class="toolbar">
+        <el-radio-group v-model="kind" size="small">
+          <el-radio-button value="linear">线性 linear</el-radio-button>
+          <el-radio-button value="radial">径向 radial</el-radio-button>
+          <el-radio-button value="conic">圆锥 conic</el-radio-button>
+        </el-radio-group>
+
+        <template v-if="kind === 'linear'">
+          <span class="lb">角度</span>
+          <el-slider v-model="angle" :min="0" :max="360" :step="1" style="width: 180px" show-input size="small" />
+        </template>
+        <template v-else-if="kind === 'radial'">
+          <span class="lb">形状</span>
+          <el-select v-model="radialShape" size="small" style="width: 100px">
+            <el-option label="circle" value="circle" />
+            <el-option label="ellipse" value="ellipse" />
+          </el-select>
+          <span class="lb">圆心</span>
+          <el-select v-model="radialPos" size="small" style="width: 130px">
+            <el-option v-for="p in POSITIONS" :key="p" :label="p" :value="p" />
+          </el-select>
+        </template>
+        <template v-else>
+          <span class="lb">起始角</span>
+          <el-slider v-model="conicFrom" :min="0" :max="360" style="width: 160px" show-input size="small" />
+          <span class="lb">圆心</span>
+          <el-select v-model="conicPos" size="small" style="width: 130px">
+            <el-option v-for="p in POSITIONS" :key="p" :label="p" :value="p" />
+          </el-select>
+        </template>
+
+        <el-button :icon="RefreshRight" size="small" @click="applyPreset(PRESETS[0])">重置</el-button>
+      </div>
+
+      <div class="presets">
+        <span class="lb">预设</span>
+        <span v-for="p in PRESETS" :key="p.name" class="preset" @click="applyPreset(p)">
+          <span
+            class="swatch"
+            :style="{
+              background:
+                p.kind === 'linear'
+                  ? `linear-gradient(${p.angle}deg, ${p.stops.map((s) => `${s[0]} ${s[1]}%`).join(', ')})`
+                  : p.kind === 'radial'
+                    ? `radial-gradient(circle, ${p.stops.map((s) => `${s[0]} ${s[1]}%`).join(', ')})`
+                    : `conic-gradient(${p.stops.map((s) => `${s[0]} ${s[1]}%`).join(', ')})`,
+            }"
+          />
+          {{ p.name }}
+        </span>
+      </div>
+    </el-card>
+
+    <div class="main">
+      <el-card shadow="never" class="left">
+        <div class="preview" :style="{ background: cssValue }">
+          <span class="badge">{{ kind }}</span>
+        </div>
+
+        <div class="stops">
+          <div v-for="s in sorted" :key="s.key" class="stop-row">
+            <el-color-picker v-model="s.color" size="small" />
+            <span class="mono">{{ s.color.toUpperCase() }}</span>
+            <el-slider v-model="s.pos" :min="0" :max="100" size="small" style="flex: 1" />
+            <span class="mono pos">{{ s.pos }}%</span>
+            <el-slider v-model="s.opacity" :min="0" :max="1" :step="0.05" size="small" style="width: 90px" />
+            <el-button :icon="Delete" link type="danger" @click="removeStop(s.key)" />
+          </div>
+          <el-button :icon="Plus" size="small" @click="addStop">添加色标</el-button>
+        </div>
+      </el-card>
+
+      <el-card shadow="never" class="right">
+        <template #header>生成代码</template>
+        <div class="code-block">
+          <div class="code-head">
+            CSS
+            <el-button link type="primary" @click="copy(cssCode)">复制</el-button>
+          </div>
+          <pre class="selectable">{{ cssCode }}</pre>
+        </div>
+        <div class="code-block">
+          <div class="code-head">
+            Tailwind 任意值
+            <el-button link type="primary" @click="copy(tailwind)">复制</el-button>
+          </div>
+          <pre class="selectable">{{ tailwind }}</pre>
+        </div>
+        <div class="code-block">
+          <div class="code-head">
+            渐变值
+            <el-button link type="primary" @click="copy(cssValue)">复制</el-button>
+          </div>
+          <pre class="selectable">{{ cssValue }}</pre>
+        </div>
+        <div class="tip">
+          色标按位置自动排序后输出；透明度 &lt; 100% 时自动转 rgba 写法。圆锥渐变可做多段色环/雷达图底。
+        </div>
+      </el-card>
+    </div>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.grad-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lb {
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+}
+
+.presets {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+
+  .preset {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--el-color-primary);
+    }
+  }
+
+  .swatch {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 1px solid var(--el-border-color-lighter);
+  }
+}
+
+.main {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.preview {
+  position: relative;
+  height: 260px;
+  border-radius: 10px;
+  border: 1px solid var(--el-border-color-lighter);
+
+  .badge {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    padding: 2px 8px;
+    font-size: 11px;
+    border-radius: 6px;
+    background: var(--el-bg-color);
+    color: var(--el-text-color-secondary);
+    opacity: 0.85;
+  }
+}
+
+.stops {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  .stop-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .pos {
+      width: 42px;
+      text-align: right;
+      font-size: 12px;
+      color: var(--el-text-color-secondary);
+    }
+  }
+}
+
+.code-block {
+  margin-bottom: 12px;
+
+  .code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+    margin-bottom: 4px;
+  }
+
+  pre {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--el-fill-color-light);
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    word-break: break-all;
+    white-space: pre-wrap;
+  }
+}
+
+.mono {
+  font-family: Consolas, monospace;
+  font-size: 12px;
+}
+
+.tip {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--el-text-color-secondary);
+}
+</style>

@@ -89,6 +89,10 @@ public static class NavItems
             // E8AB = 双向箭头：方言互转语义（目录对比 / JSON-YAML 互转同码位复用）；码位已核实存在。
             new NavItem("SQL 方言互转", "/dataformat/sql-dialect", "\uE8AB"),
             new NavItem("CSS 格式化", "/dataformat/css", "\uE790"),
+            // E790 复用（Brush）：CSS 渐变/动画同为「样式生成」语义，换新码位有豆腐块风险。
+            new NavItem("CSS 渐变生成器", "/dataformat/css-gradient", "\uE790"),
+            // E916 = Play（播放）：动画预览语义；码位经 fontTools 读 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("CSS 动画生成器", "/dataformat/css-anim", "\uE916"),
             // E943 = Code（尖括号）：取"源码"语义，与 HTML 编码共用码位（已核实存在）
             new NavItem("JS 格式化", "/dataformat/js", "\uE943"),
             // E70B = Edit（铅笔）：Markdown 编辑语义；码位经 cmap 核实存在（非豆腐块）
@@ -272,6 +276,8 @@ public static class NavItems
             new NavItem("九宫格切图", "/mediaing/nine-slice", "\uE80A"),
             // E8B9 复用（Picture）：EXIF 是"图片元数据"语义，码位已核实存在。
             new NavItem("EXIF 查看/清除", "/mediaing/exif", "\uE8B9"),
+            // E786 = Photo（照片）：图片拼接"多图合成一张"语义；码位经 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("图片拼接", "/mediaing/image-splice", "\uE786"),
         ]),
     ];
 

@@ -87,6 +87,14 @@ const ALLOW = new Map([
     'views/QrBatchView.vue',
     '二维码批量生成：#FF000000/#FFFFFFFF 是宿主 ZXing BarcodeGenerate 的 #AARRGGBB 接口参数——二维码标准黑底白块（画进导出成图的「物件」配色，不随主题）',
   ],
+  [
+    'views/CssGradientView.vue',
+    'CSS 渐变生成器：#FFFFFF 是新增色标默认色（写进用户复制的 CSS 代码，属生成产物而非 UI 样式）',
+  ],
+  [
+    'views/ImageSpliceView.vue',
+    '图片拼接：#FFFFFF 是拼接画布背景默认色（画进导出 PNG 的「物件」配色，不随应用主题）',
+  ],
 ])
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/g

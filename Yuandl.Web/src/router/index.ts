@@ -587,11 +587,32 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'EXIF 查看/清除', icon: 'Camera' },
   },
   {
+    // 图片拼接（长图合成）：Canvas 纵向/横向/九宫格排版，预览 + 导出 PNG，纯前端
+    path: '/mediaing/image-splice',
+    name: 'mediaing-image-splice',
+    component: () => import('@/views/ImageSpliceView.vue'),
+    meta: { title: '图片拼接', icon: 'Films' },
+  },
+  {
     // PDF 工具箱：pdf-lib 纯前端合并/拆分/删页/旋转/重排，全程本地不涉宿主
     path: '/dataformat/pdf-toolbox',
     name: 'dataformat-pdf-toolbox',
     component: () => import('@/views/PdfToolboxView.vue'),
     meta: { title: 'PDF 工具箱', icon: 'Document' },
+  },
+  {
+    // CSS 渐变生成器：线性/径向/圆锥色标编辑，实时预览 + CSS/Tailwind 输出，纯前端
+    path: '/dataformat/css-gradient',
+    name: 'dataformat-css-gradient',
+    component: () => import('@/views/CssGradientView.vue'),
+    meta: { title: 'CSS 渐变生成器', icon: 'Brush' },
+  },
+  {
+    // CSS 动画生成器：10 种预设动效 + 时长/曲线/重复参数，实时预览与 @keyframes 输出
+    path: '/dataformat/css-anim',
+    name: 'dataformat-css-anim',
+    component: () => import('@/views/CssAnimView.vue'),
+    meta: { title: 'CSS 动画生成器', icon: 'VideoPlay' },
   },
   {
     // Wake-on-LAN：宿主 UDP 广播魔术包（native.WakeOnLan），纯前端无法发原始 UDP
