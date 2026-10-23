@@ -151,9 +151,6 @@ function goBack(): void {
   }
 }
 
-/** 是否显示顶栏返回键（任务进行中也显示 = 取消并返回） */
-const canGoBack = computed(() => phase.value !== 'idle')
-
 /** 可清理总量（扫描结果中各类别大小之和） */
 const totalSize = computed(() => results.value.reduce((sum, r) => sum + r.size, 0))
 
@@ -563,17 +560,8 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="junk-cleaner">
-    <!-- 顶栏：返回键 + 页签 + 说明 -->
+    <!-- 顶栏：页签 + 说明 -->
     <div class="head">
-      <el-button
-        v-if="canGoBack"
-        class="back-btn"
-        :icon="ArrowLeft"
-        circle
-        text
-        title="返回上一步"
-        @click="goBack"
-      />
       <el-radio-group :model-value="tab" :disabled="isProcessing" @change="onTabChange">
         <el-radio-button :value="'file'">文件清理</el-radio-button>
         <el-radio-button :value="'registry'">注册表清理</el-radio-button>
@@ -644,7 +632,6 @@ onBeforeUnmount(() => {
               class="hero-ring-bg"
             />
             <div class="hero-ring-core">
-              <el-icon :size="34"><VideoPlay /></el-icon>
               <span class="hero-ring-text">一键扫描</span>
             </div>
           </div>
@@ -937,11 +924,6 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-}
-
-.back-btn {
-  font-size: 16px;
-  color: var(--el-text-color-regular);
 }
 
 .hint {
