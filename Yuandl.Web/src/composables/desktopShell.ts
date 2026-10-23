@@ -1,6 +1,8 @@
 import { reactive, readonly } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
+import { postToHost } from '@/api/bridge'
+import { HostMessageNames } from '@/api/messages'
 import { findCodeEditorView } from '@/utils/cmRegistry'
 
 /**
@@ -315,6 +317,19 @@ function onGesture(event: Event): void {
 function onKeyDown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     closeContextMenu()
+    return
+  }
+
+  // F11 / F12 / Ctrl+Shift+I → 请求宿主打开开发者工具。
+  // 🔴 为什么在这里而不是 WPF 层：焦点落在网页内容里时，按键被 WebView2 子窗口
+  //    直接吞掉，WPF 的 KeyDown/PreviewKeyDown 收不到 —— 前端 keydown 是唯一
+  //    必经之路。宿主侧只在 Debug 构建响应（Release 包不开调试入口）。
+  if (
+    event.key === 'F11' || event.key === 'F12'
+    || (event.key === 'I' && event.ctrlKey && event.shiftKey && !event.altKey)
+  ) {
+    event.preventDefault()
+    postToHost(HostMessageNames.DevToolsRequest, {})
     return
   }
 

@@ -17,6 +17,13 @@ export const HostMessageNames = {
    * payload: `{ requestId }`；文件本身走 `postMessageWithAdditionalObjects` 侧信道。
    */
   DropPathsRequest: 'drop.paths.request',
+  /**
+   * 前端请求：打开 WebView2 开发者工具（F11 / F12 / Ctrl+Shift+I）。
+   * 无负载。宿主侧只在 Debug 构建响应 —— Release 包不给终端用户开调试入口。
+   * 🔴 为什么由前端转发：焦点在网页内容里时按键被 WebView2 子窗口吞掉，
+   *    WPF 的 KeyDown/PreviewKeyDown 收不到，前端 keydown 是唯一必经之路。
+   */
+  DevToolsRequest: 'devtools.request',
   /** 宿主回推：拖拽文件路径解析完成。payload: `{ requestId, paths[] }` */
   DropPathsResolved: 'drop.paths',
   /** 宿主回推：路由已同步到原生导航。payload: `{ path, matched }` */

@@ -26,6 +26,8 @@ internal static class HostMessageNames
 
     /// <summary>宿主回推：全局热键被按下。payload: <c>{ name, display }</c></summary>
     public const string HotkeyPressed = "hotkey.pressed";
+    /// <summary>前端请求：打开 WebView2 开发者工具（F11/F12/Ctrl+Shift+I）。仅 Debug 构建响应。</summary>
+    public const string DevToolsRequest = "devtools.request";
 
     /// <summary>宿主回推：路由已同步到原生导航。payload: <c>{ path, matched }</c></summary>
     public const string RouteSynced = "route.synced";

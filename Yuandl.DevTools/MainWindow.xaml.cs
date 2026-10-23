@@ -417,7 +417,96 @@ public partial class MainWindow : Window, IShellWindowActions
         settings.AreDefaultContextMenusEnabled = false;
         settings.IsSwipeNavigationEnabled = false;
         settings.IsWebMessageEnabled = true;               // 事件回推 / 前端上报通道（必须为 true）
+
+        // 🔴 DevTools 快捷键必须由宿主自己接管。
+        //    上一行 AreBrowserAcceleratorKeysEnabled = false 把 WebView2 的内置快捷键
+        //    （F5 / Ctrl+P / **F12** / Ctrl+Shift+I）全部交还宿主后，WebView2 就不再响应
+        //    F12 了 —— 也就是说「关掉浏览器行为」顺手把开发者工具也关掉了。
+        //    这里用 AcceleratorKeyPressed 单独把它接回来（F11 / F12 / Ctrl+Shift+I 三个入口），
+        //    既保住桌面程序的快捷键约定，又能随时开控制台排查前端问题。
+        //    ⚠️ 只在 Debug 构建生效：Release 包不给终端用户开调试入口。
+#if DEBUG
+        core.Settings.AreDevToolsEnabled = true;
+        WebView.KeyDown += OnWebViewKeyDown;
+        // 预览事件：WebView2 把子窗口的按键吞在自己的 HwndHost 里，
+        // 命中窗口级的 PreviewKeyDown 才能拿到（KeyDown 常常收不到）。
+        PreviewKeyDown += OnWindowPreviewKeyDown;
+#endif
     }
+
+#if DEBUG
+    /// <summary>
+    /// 开发期快捷键：F11 / F12 / Ctrl+Shift+I 打开 WebView2 开发者工具。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>为什么挂两处</b>：焦点在网页内容里时按键被 WebView2 子窗口吞掉，
+    /// <see cref="UIElement.KeyDown"/> 常常收不到；而窗口级
+    /// <see cref="UIElement.PreviewKeyDown"/> 在隧道阶段先于子窗口拿到按键。
+    /// 两处都挂，保证「无论焦点在哪都能开」。
+    /// </para>
+    /// <para>
+    /// <b>为什么</b><c>OpenDevToolsWindow</c><b>是唯一可靠路径</b>：
+    /// <c>AreBrowserAcceleratorKeysEnabled=false</c> 已把 WebView2 的内置 F12 行为关掉，
+    /// 显式调 API 才不会依赖内置行为。
+    /// </para>
+    /// <para>
+    /// ⚠️ 只在 Debug 构建生效：Release 包不给终端用户开调试入口。
+    /// </para>
+    /// </remarks>
+    private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (TryHandleDevToolsKey(key, Keyboard.Modifiers))
+        {
+            e.Handled = true;
+        }
+    }
+
+    private void OnWebViewKeyDown(object sender, KeyEventArgs e)
+    {
+        Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (TryHandleDevToolsKey(key, Keyboard.Modifiers))
+        {
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>判断按键是否命中开发者工具的某一入口，命中则打开并返回 true。</summary>
+    private bool TryHandleDevToolsKey(Key key, ModifierKeys modifiers)
+    {
+        bool hit = key is Key.F11 or Key.F12
+            || (key == Key.I && modifiers.HasFlag(ModifierKeys.Control) && modifiers.HasFlag(ModifierKeys.Shift));
+        if (!hit || !DevToolsAvailable)
+        {
+            return false;
+        }
+
+        OpenDevTools();
+        return true;
+    }
+
+    private bool DevToolsAvailable => WebView.CoreWebView2 is { } core && core.Settings.AreDevToolsEnabled;
+
+    /// <summary>
+    /// 打开开发者工具窗口。
+    /// </summary>
+    /// <remarks>
+    /// 重复调用 <c>OpenDevToolsWindow</c> 不会开第二个窗口 —— WebView2 内部是单例，
+    /// 已开时等于「切回前台」，这里无需自己维护窗口句柄。
+    /// </remarks>
+    private void OpenDevTools()
+    {
+        try
+        {
+            WebView.CoreWebView2?.OpenDevToolsWindow();
+        }
+        catch (Exception ex)
+        {
+            StartupDiagnostics.Write($"打开开发者工具失败：{ex.GetType().Name}: {ex.Message}");
+        }
+    }
+#endif
 
     /// <summary>
     /// 按域注册宿主对象，并接入消息通道。
@@ -508,6 +597,12 @@ public partial class MainWindow : Window, IShellWindowActions
 
             case HostMessageNames.DropPathsRequest:
                 HandleDropPathsRequest(message);
+                break;
+
+            case HostMessageNames.DevToolsRequest:
+#if DEBUG
+                OpenDevTools();
+#endif
                 break;
 
             default:
