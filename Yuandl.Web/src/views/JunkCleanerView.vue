@@ -1173,7 +1173,9 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  min-width: 0;
+  /* 固定宽度：状态文字长度变化时按钮等元素宽度保持稳定 */
+  width: 240px;
+  flex: none;
 }
 
 .run-current {
@@ -1181,6 +1183,12 @@ onBeforeUnmount(() => {
   font-weight: 600;
   margin: 0;
   word-break: break-all;
+  line-height: 1.5;
+  /* 最多两行，超出省略，避免文字过长把布局撑乱 */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .run-side {
