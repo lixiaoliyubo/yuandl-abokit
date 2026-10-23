@@ -428,11 +428,6 @@ const THEME_OPTIONS: { value: ThemeName; label: string; hint: string }[] = [
 ];
 
 function onThemeCommand(value: string): void {
-  // 🔴 收藏与主题共用一个下拉：收藏项的 command 固定为 "toggle-favorite"
-  if (value === "toggle-favorite") {
-    void onToggleFavorite();
-    return;
-  }
   theme.setTheme(value as ThemeName);
 }
 
@@ -832,66 +827,73 @@ async function onToggleFavorite(): Promise<void> {
              用同一码位对实现「空心/实心」。
         -->
         <!--
-          页头收藏 + 主题切换（合并为同一下拉元素）
+          页头收藏 + 主题切换（包在同一个容器元素里）
           🔴 收藏显示条件由宿主给出：`known`（页面有落点）+ 非系统页（Node 组）。
           🔴 星标字形 = MDL2 E734（FavoriteStar）/ E735（FavoriteStarFill），
              用同一码位对实现「空心/实心」。
           🔴 主题切换规格见 02-体验规范.md §4.1；切换后经 `theme.changed`
              上报宿主，使标题栏/骨架屏等原生区域一起换色。
         -->
-
-        <el-button
-          v-if="!app.hostConnected"
-          size="small"
-          type="primary"
-          plain
-          @click="app.connectHost()"
-        >
-          重试连接宿主
-        </el-button>
-
-        <el-dropdown trigger="click" @command="onThemeCommand">
+        <div class="shell__header-actions">
           <el-button
+            v-if="showFavorite"
             text
             size="small"
-            class="shell__theme-btn"
+            class="shell__favorite-btn"
             :class="{ 'is-favorited': isFavorited }"
-            :title="`收藏：${favoriteLabel} · 主题：${currentThemeMeta.label}`"
-            :aria-label="`收藏：${favoriteLabel} · 主题：${currentThemeMeta.label}`"
+            :disabled="favoriteBusy || pageState?.dbAvailable === false"
+            :title="favoriteLabel"
+            :aria-label="favoriteLabel"
+            :aria-pressed="isFavorited"
+            @click="onToggleFavorite"
           >
             <span class="yd-glyph shell__favorite-glyph">
               {{ isFavorited ? "\uE735" : "\uE734" }}
             </span>
-            <span class="shell__theme-label">{{ currentThemeMeta.label }}</span>
+            <span class="shell__favorite-label">{{ favoriteLabel }}</span>
           </el-button>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item
-                v-if="showFavorite"
-                command="toggle-favorite"
-                :disabled="favoriteBusy || pageState?.dbAvailable === false"
-              >
-                <span class="yd-glyph theme-opt__glyph">
-                  {{ isFavorited ? "\uE735" : "\uE734" }}
-                </span>
-                <span class="theme-opt__label">{{ favoriteLabel }}</span>
-              </el-dropdown-item>
-              <el-dropdown-item
-                v-for="(opt, idx) in THEME_OPTIONS"
-                :key="opt.value"
-                :command="opt.value"
-                :divided="showFavorite && idx === 0"
-                :class="{ 'is-active-theme': theme.resolved === opt.value }"
-              >
-                <span class="yd-glyph theme-opt__glyph">{{
-                  THEME_META[opt.value]?.glyph
-                }}</span>
-                <span class="theme-opt__label">{{ opt.label }}</span>
-                <span class="theme-opt__hint">{{ opt.hint }}</span>
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
+
+          <el-button
+            v-if="!app.hostConnected"
+            size="small"
+            type="primary"
+            plain
+            @click="app.connectHost()"
+          >
+            重试连接宿主
+          </el-button>
+
+          <el-dropdown trigger="click" @command="onThemeCommand">
+            <el-button
+              text
+              size="small"
+              class="shell__theme-btn"
+              :title="`主题：${currentThemeMeta.label}`"
+              :aria-label="`主题：${currentThemeMeta.label}`"
+            >
+              <span class="yd-glyph shell__theme-glyph">{{
+                currentThemeMeta.glyph
+              }}</span>
+              <span class="shell__theme-label">{{ currentThemeMeta.label }}</span>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item
+                  v-for="opt in THEME_OPTIONS"
+                  :key="opt.value"
+                  :command="opt.value"
+                  :class="{ 'is-active-theme': theme.resolved === opt.value }"
+                >
+                  <span class="yd-glyph theme-opt__glyph">{{
+                    THEME_META[opt.value]?.glyph
+                  }}</span>
+                  <span class="theme-opt__label">{{ opt.label }}</span>
+                  <span class="theme-opt__hint">{{ opt.hint }}</span>
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
 
       </el-header>
 
@@ -1226,21 +1228,43 @@ async function onToggleFavorite(): Promise<void> {
   }
 }
 
-// 页头收藏（已并入主题下拉的触发按钮）
+// 页头操作区容器：收藏 + 主题（外层统一元素）
+.shell__header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--yd-space-1);
+}
+
+// 页头收藏按钮
 // 🔴 点亮色用 --el-color-warning（三套主题各自定义），不写死颜色 ——
 //    本项目禁硬编码颜色
 //    （tools/check-hardcoded-colors.mjs 会拦）。
-// 已收藏时字形用实心星（E735），未收藏用空心（E734）——
-// 不唯颜色区分状态（WCAG 1.4.1），颜色 + 形状双通道。
-.shell__theme-btn.is-favorited .shell__favorite-glyph {
-  color: var(--el-color-warning);
-  transform: scale(1.05);
+.shell__favorite-btn {
+  color: var(--yd-text-regular);
+
+  &:hover {
+    color: var(--el-color-warning);
+  }
+
+  &.is-favorited {
+    color: var(--el-color-warning);
+  }
+
+  // 已收藏时字形用实心星（E735），未收藏用空心（E734）——
+  // 不唯颜色区分状态（WCAG 1.4.1），颜色 + 形状双通道。
+  &.is-favorited .shell__favorite-glyph {
+    transform: scale(1.05);
+  }
 }
 
 .shell__favorite-glyph {
   font-size: var(--yd-font-md);
   margin-right: 4px;
   transition: transform var(--yd-duration-fast, 0.15s) ease;
+}
+
+.shell__favorite-label {
+  font-size: var(--yd-font-xs);
 }
 
 // 主题切换按钮（header 右侧）
@@ -1250,6 +1274,11 @@ async function onToggleFavorite(): Promise<void> {
   &:hover {
     color: var(--el-color-primary);
   }
+}
+
+.shell__theme-glyph {
+  font-size: var(--yd-font-md);
+  margin-right: 4px;
 }
 
 .shell__theme-label {
