@@ -250,6 +250,24 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
   background: #24292e;
   border-radius: 10px;
   box-shadow: 0 12px 32px rgb(0 0 0 / 30%);
+
+  // 预览是截图产物，禁止选中：避免选中行时出现白色高亮背景
+  user-select: none;
+
+  ::selection {
+    background: transparent;
+  }
+
+  // CodeMirror 自绘选中层（.cm-selectionBackground）与文本 ::selection 是两套，
+  // 需要一并压掉，否则拖选时仍会出现默认的白色高亮
+  :deep(.cm-selectionBackground),
+  :deep(.cm-focused .cm-selectionBackground) {
+    background: transparent !important;
+  }
+
+  :deep(.cm-cursor) {
+    display: none;
+  }
 }
 
 .shot-titlebar {
