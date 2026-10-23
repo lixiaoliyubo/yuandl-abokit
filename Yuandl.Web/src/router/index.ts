@@ -531,6 +531,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '图片打码', icon: 'PictureRounded' },
   },
   {
+    // Wake-on-LAN：宿主 UDP 广播魔术包（native.WakeOnLan），纯前端无法发原始 UDP
+    path: '/debugging/wake-on-lan',
+    name: 'debugging-wake-on-lan',
+    component: () => import('@/views/WakeOnLanView.vue'),
+    meta: { title: '网络唤醒', icon: 'SwitchButton' },
+  },
+  {
     // DNS over HTTPS JSON API（Cloudflare/Google），CORS 开放，纯前端
     path: '/debugging/dns-query',
     name: 'debugging-dns-query',

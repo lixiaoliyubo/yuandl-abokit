@@ -2677,7 +2677,18 @@ export interface HashDirectoryResult {
   errors: string[]
 }
 
-declare module 'vue-router' {
+/** `native.WakeOnLan` 结果 */
+export interface WakeOnLanResult {
+  /** 实际发出的魔术包总数（目标广播地址数 × 3 次重发） */
+  sent: number
+  mac: string
+  port: number
+  /** 实际广播到的地址列表（全网广播 + 各网卡定向广播） */
+  broadcast: string[]
+}
+
+declare module 'vue-router'
+ {
   interface RouteMeta {
     /** 页面标题，用于顶栏显示 */
     title?: string

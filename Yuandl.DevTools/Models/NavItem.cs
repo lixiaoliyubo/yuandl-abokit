@@ -173,7 +173,9 @@ public static class NavItems
             // E945 = Globe（地球仪）：DNS 域名解析语义；码位经 fontTools 读 cmap + PIL 实绘核实存在（非豆腐块）。
             new NavItem("DNS 查询", "/debugging/dns-query", "\uE945"),
             // E968 复用（Ping 同码位）：IP 归属地查询同属"网络探测"语义。
-            new NavItem("IP 地址查询", "/debugging/ip-lookup", "\uE968"),            // E81E = Layers（三层叠片）：拆分子网语义；码位经 cmap + PIL 实绘核实存在。
+            new NavItem("IP 地址查询", "/debugging/ip-lookup", "\uE968"),
+            // E7E8 = PowerButton（电源键）：远程开机语义；码位经 fontTools 读 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("网络唤醒", "/debugging/wake-on-lan", "\uE7E8"),            // E81E = Layers（三层叠片）：拆分子网语义；码位经 cmap + PIL 实绘核实存在。
             new NavItem("IP 子网计算器", "/debugging/ip-calc", "\uE81E"),
             // E839 = Ethernet：与 Socket 调试同"链路收发"语义复用（换新码位有豆腐块风险）。
             new NavItem("WebSocket 调试", "/debugging/ws-debug", "\uE839"),            // 字形沿用 E839（Ethernet）：两者同为"端口/链路"语义，

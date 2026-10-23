@@ -4,6 +4,7 @@ import type {
   ApiSendRequest,
   HashDirectoryParams,
   HashDirectoryResult,
+  WakeOnLanResult,
   ApiWebSocketState,
   BarcodeDecodeInput,
   BarcodeDecodeResultDto,
@@ -572,6 +573,11 @@ export const hostApi = {
     /** 读取系统剪贴板图片（Base64 PNG） */
     async readClipboardImage(): Promise<ClipboardImageResult> {
       return invokeDomain<ClipboardImageResult>('native', 'ReadClipboardImage')
+    },
+
+    /** 发送 Wake-on-LAN 魔术包（UDP 广播，各网卡广播地址连发 3 包；10s 超时） */
+    async wakeOnLan(mac: string, port = '9'): Promise<WakeOnLanResult> {
+      return invokeDomain<WakeOnLanResult>('native', 'WakeOnLan', [mac, port], 10_000)
     },
 
     /** 把 Base64 图片写入系统剪贴板 */
