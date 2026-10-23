@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import { computed, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import html2canvas from 'html2canvas'
 import CodeEditor from '@/components/CodeEditor.vue'
@@ -50,6 +50,45 @@ const lineNumbers = computed(() => Array.from({ length: lineCount.value }, (_, i
 
 const cardRef = ref<HTMLElement | null>(null)
 
+const shotCodeRef = ref<HTMLElement | null>(null)
+
+/**
+ * 预览行选中（纯 DOM 级，编辑器本身 decorative 零高亮）：
+ * - 点在某一代码行（.cm-line）上 → 该行高亮，点其它行则切换；
+ * - 焦点离开预览（点击页面其它任何地方）→ 全局 mousedown 监听清除高亮。
+ */
+function onPreviewClick(e: MouseEvent): void {
+  const target = e.target as HTMLElement | null
+  const line = target?.closest?.('.cm-line') as HTMLElement | null
+  const scope = shotCodeRef.value
+  if (!scope) return
+
+  scope.querySelectorAll('.shot-line-active').forEach((el) => {
+    if (el !== line) el.classList.remove('shot-line-active')
+  })
+
+  if (line && scope.contains(line)) {
+    line.classList.add('shot-line-active')
+  }
+}
+
+/** 焦点离开预览区时清除行选中。 */
+function onDocMouseDown(e: MouseEvent): void {
+  const scope = shotCodeRef.value
+  if (!scope) return
+  if (!scope.contains(e.target as Node)) {
+    scope.querySelectorAll('.shot-line-active').forEach((el) => el.classList.remove('shot-line-active'))
+  }
+}
+
+onMounted(() => document.addEventListener('mousedown', onDocMouseDown))
+onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMouseDown))
+
+/** 导出前清除行选中，保证截图干净。 */
+function clearPreviewHighlight(): void {
+  shotCodeRef.value?.querySelectorAll('.shot-line-active').forEach((el) => el.classList.remove('shot-line-active'))
+}
+
 async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
   if (!cardRef.value) return
   if (!code.value.trim()) {
@@ -58,6 +97,9 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
   }
   exporting.value = true
   try {
+    // 导出前清除行选中，保证截图内容干净
+    clearPreviewHighlight()
+    await nextTick()
     const canvas = await html2canvas(cardRef.value, {
       backgroundColor: null,
       scale: scale.value,
@@ -136,7 +178,7 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
               <div v-if="showLineNumbers" class="shot-lines">
                 <span v-for="n in lineNumbers" :key="n" class="shot-line-no">{{ n }}</span>
               </div>
-              <div class="shot-code">
+              <div ref="shotCodeRef" class="shot-code" @mousedown.stop="onPreviewClick">
                 <CodeEditor class="shot-editor" :model-value="code" :language="language" readonly decorative />
               </div>
             </div>
@@ -268,6 +310,11 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
   :deep(.cm-cursor) {
     display: none;
   }
+}
+
+// 点击选中的代码行（柔和浅色高亮，与深卡协调）；失焦/点空白由 JS 清除
+.shot-code :deep(.cm-line.shot-line-active) {
+  background: rgb(255 255 255 / 12%);
 }
 
 .shot-titlebar {
