@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -12,6 +13,7 @@ import {
   summarizePatch,
   type ApplyResult,
 } from '@/utils/patch'
+defineOptions({ name: "string-patch" });
 
 /**
  * Unified Diff 生成与应用

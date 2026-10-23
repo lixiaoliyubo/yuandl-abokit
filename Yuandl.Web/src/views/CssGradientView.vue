@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * CSS 渐变生成器 —— 纯前端：线性/径向/圆锥渐变可视化编辑
  * 色标可增删拖动、角度/位置可调，实时输出 CSS 与 Tailwind 任意值写法，预设一键套用
@@ -6,6 +7,7 @@
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus, Delete, RefreshRight } from '@element-plus/icons-vue'
+defineOptions({ name: "dataformat-css-gradient" });
 
 type Kind = 'linear' | 'radial' | 'conic'
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -15,6 +16,7 @@ import {
   type JsFormatOptions,
   type JsParser,
 } from '@/utils/jsFormat'
+defineOptions({ name: "dataformat-js" });
 
 /**
  * JS / TS / JSON 格式化

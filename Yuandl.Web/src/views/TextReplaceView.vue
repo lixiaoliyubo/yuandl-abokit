@@ -1,10 +1,12 @@
 <script setup lang="ts">
+
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent } from '@/api/bridge'
 import { HostMessageNames, type TextReplaceDonePayload, type TextReplaceProgressPayload } from '@/api/messages'
 import type { EncodingInfo, TextReplaceParams } from '@/types/host'
+defineOptions({ name: "string-text-replace" });
 
 /**
  * 本文批量替换

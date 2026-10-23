@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * Base32 / Base58 / Base62 / Base85 编解码
  * ----------------------------------------------------------------------------
@@ -15,6 +16,7 @@
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useDebounceFn } from '@vueuse/core'
+defineOptions({ name: "encoding-base-family" });
 
 type Fam = 'base32' | 'base58' | 'base62' | 'base85'
 

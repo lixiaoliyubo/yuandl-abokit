@@ -1,10 +1,12 @@
 <script setup lang="ts">
+
 /**
  * Linux 命令速查 —— 纯前端静态数据：按用途分组的常用命令，
  * 支持跨组搜索（命令/说明）、危险命令标红提示、单击复制
  */
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
+defineOptions({ name: "utility-linux-cheat" });
 
 interface Cmd {
   cmd: string

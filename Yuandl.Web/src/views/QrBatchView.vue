@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 二维码批量生成 —— 多条内容循环走宿主 ZXing（native.BarcodeGenerate）出图，
  * 预览网格 + 一键导出到所选目录（file.WriteBase64 逐张落 PNG）
@@ -8,6 +9,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Plus, FolderOpened, Picture } from '@element-plus/icons-vue'
 import { hostApi } from '@/api/host'
 import type { BarcodeGenerateInput } from '@/types/host'
+defineOptions({ name: "encoding-qr-batch" });
 
 interface Row {
   key: number

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * EXIF 查看 / 隐私清除 —— 纯前端（utils/exif.ts 自写 JPEG EXIF 解析）：
  * 列出相机/时间/GPS 等元数据，敏感项标红；清除后重新编码（删 APP1/APPn/COM）导出或另存
@@ -8,6 +9,7 @@ import { ElMessage } from 'element-plus'
 import { UploadFilled, Delete, Brush, Download } from '@element-plus/icons-vue'
 import { hostApi } from '@/api/host'
 import { parseExif, stripSensitiveSegments, gpsToDecimal, type ExifItem } from '@/utils/exif'
+defineOptions({ name: "mediaing-exif" });
 
 const file = ref<File | null>(null)
 const items = ref<ExifItem[]>([])

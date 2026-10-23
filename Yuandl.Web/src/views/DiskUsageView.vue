@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -6,6 +7,7 @@ import { HostMessageNames } from '@/api/messages'
 import { onHostEvent } from '@/api/bridge'
 import type { DiskUsageDrive, DiskUsageNode, DiskUsageOutcome } from '@/types/host'
 import { rectCanLabel, squarify, type TreemapRect } from '@/utils/treemap'
+defineOptions({ name: "management-disk-usage" });
 
 /**
  * 磁盘空间分析（Treemap 下钻）

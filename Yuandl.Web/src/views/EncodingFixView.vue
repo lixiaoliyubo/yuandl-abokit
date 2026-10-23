@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -17,6 +18,7 @@ import {
   ENCODINGS,
   type FixCandidate,
 } from '@/utils/encoding'
+defineOptions({ name: "encoding-fix" });
 
 /**
  * 编码识别与乱码修复

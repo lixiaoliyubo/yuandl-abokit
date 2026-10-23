@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -20,6 +21,7 @@ import {
   type RegexGroupResult,
   type SortMode,
 } from '@/utils/textSort'
+defineOptions({ name: "utility-text-sort" });
 
 /**
  * 文本排序 / 去重 / 统计

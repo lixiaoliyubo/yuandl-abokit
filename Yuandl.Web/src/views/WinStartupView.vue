@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Edit, FolderOpened, InfoFilled, Position, SetUp } from '@element-plus/icons-vue'
@@ -7,6 +8,7 @@ import RowActionMenu from '@/components/RowActionMenu.vue'
 import { preloadFileIcons, retryFileIcons } from '@/composables/useFileIcons'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { FileDetails, StartupItem } from '@/types/host'
+defineOptions({ name: "management-win-startup" });
 
 /**
  * Windows 启动项管理

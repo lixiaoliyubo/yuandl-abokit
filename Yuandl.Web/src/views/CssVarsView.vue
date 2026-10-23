@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * CSS 变量管理（主题变量透视）
  * ----------------------------------------------------------------------------
@@ -13,6 +14,7 @@
  */
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+defineOptions({ name: "utility-css-vars" });
 
 interface VarItem {
   name: string

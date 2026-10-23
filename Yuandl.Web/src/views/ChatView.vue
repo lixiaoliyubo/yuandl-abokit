@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * AI 助手
  * ----------------------------------------------------------------------------
@@ -30,14 +31,26 @@
  * - **校验静默**：输入为空 / 未选会话 / 未选模型 → 直接 return，无任何提示；
  * - **无 Coder+Instruct 模型时选中空串**，于是发送被静默拦下。
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { ElMessage, ElNotification } from 'element-plus'
-import { Loading, Plus, Promotion } from '@element-plus/icons-vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
-import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
-import { HostMessageNames, type ChatDeltaPayload, type ChatDonePayload } from '@/api/messages'
-import { onHostEvent } from '@/api/bridge'
-import { generateUuid } from '@/utils/uuid'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  ref,
+  watch,
+} from "vue";
+import { ElMessage, ElNotification } from "element-plus";
+import { Loading, Plus, Promotion } from "@element-plus/icons-vue";
+import { hostApi, isDomainAvailable } from "@/api/host";
+import { APP_TABLES, describeDataError, nowLocalIso } from "@/api/appData";
+import {
+  HostMessageNames,
+  type ChatDeltaPayload,
+  type ChatDonePayload,
+} from "@/api/messages";
+import { onHostEvent } from "@/api/bridge";
+import { generateUuid } from "@/utils/uuid";
 import {
   CHAT_PLATFORMS,
   DEFAULT_CHAT_PLATFORM,
@@ -47,34 +60,35 @@ import {
   isUserRole,
   pickPreferredModel,
   type ChatPlatform,
-} from '@/utils/chat'
-import type { ChatMessageDto, ChatSessionDto } from '@/types/host'
+} from "@/utils/chat";
+import type { ChatMessageDto, ChatSessionDto } from "@/types/host";
+defineOptions({ name: "management-chat" });
 
 /** `native` 域是否可用（流式对话与剪贴板都在宿主） */
-const nativeBridgeAvailable = isDomainAvailable('native')
+const nativeBridgeAvailable = isDomainAvailable("native");
 
 /* -------------------------------------------------------------------------- */
 /* 状态                                                                        */
 /* -------------------------------------------------------------------------- */
 
-const sessions = ref<ChatSessionDto[]>([])
-const selectedSession = ref<ChatSessionDto | null>(null)
-const messages = ref<ChatMessageDto[]>([])
+const sessions = ref<ChatSessionDto[]>([]);
+const selectedSession = ref<ChatSessionDto | null>(null);
+const messages = ref<ChatMessageDto[]>([]);
 
 /** 平台（旧 VM 字段初始值 `AIPlatformType.GiteeAI`），切换即重载模型列表 */
-const platform = ref<ChatPlatform>(DEFAULT_CHAT_PLATFORM)
-const models = ref<string[]>([])
-const selectedModel = ref('')
+const platform = ref<ChatPlatform>(DEFAULT_CHAT_PLATFORM);
+const models = ref<string[]>([]);
+const selectedModel = ref("");
 
-const inputMessage = ref('')
+const inputMessage = ref("");
 
-const loadingSessions = ref(false)
-const loadingMessages = ref(false)
-const loadingModels = ref(false)
+const loadingSessions = ref(false);
+const loadingMessages = ref(false);
+const loadingModels = ref(false);
 
 /** 在飞任务 Id（长度 > 0 即「生成中」） */
-const activeTaskIds = ref<string[]>([])
-const isLoading = computed(() => activeTaskIds.value.length > 0)
+const activeTaskIds = ref<string[]>([]);
+const isLoading = computed(() => activeTaskIds.value.length > 0);
 
 /**
  * 在飞任务 → 那条正在累积正文的 AI 消息。
@@ -82,17 +96,17 @@ const isLoading = computed(() => activeTaskIds.value.length > 0)
  * 按 `taskId` 配对而不是"一个当前消息"：避免流式期间再次发送时串台，各写各的。
  * 也用于「切走会话后仍在流式」的场景 —— 消息对象不在列表里了，但落库不受影响。
  */
-const pendingSends = new Map<string, ChatMessageDto>()
+const pendingSends = new Map<string, ChatMessageDto>();
 
 /** 「停止」针对的任务（= 最近一次发起） */
-let latestTaskId: string | null = null
+let latestTaskId: string | null = null;
 
 /* -------------------------------------------------------------------------- */
 /* 通用小工具                                                                  */
 /* -------------------------------------------------------------------------- */
 
-const scrollerRef = ref<HTMLElement | null>(null)
-let scrollPending = false
+const scrollerRef = ref<HTMLElement | null>(null);
+let scrollPending = false;
 
 /**
  * 滚到底部。
@@ -100,29 +114,29 @@ let scrollPending = false
  * 用 `nextTick` 合并同一批次内的多次请求：流式期间每片增量都会调一次。
  */
 function scrollToEnd(): void {
-  if (scrollPending) return
-  scrollPending = true
+  if (scrollPending) return;
+  scrollPending = true;
   void nextTick(() => {
-    scrollPending = false
-    const el = scrollerRef.value
-    if (el) el.scrollTop = el.scrollHeight
-  })
+    scrollPending = false;
+    const el = scrollerRef.value;
+    if (el) el.scrollTop = el.scrollHeight;
+  });
 }
 
 /** 异常 → 展示文本 */
 function messageOf(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
+  return cause instanceof Error ? cause.message : String(cause);
 }
 
 /** 审计时间列的排序键（解析不出来按 0，不抛） */
 function timeValue(value: string | null | undefined): number {
-  const parsed = Date.parse(value ?? '')
-  return Number.isNaN(parsed) ? 0 : parsed
+  const parsed = Date.parse(value ?? "");
+  return Number.isNaN(parsed) ? 0 : parsed;
 }
 
 /** 本地挂钟 `yyyy-MM-dd HH:mm:ss` */
 function localTimestamp(): string {
-  return nowLocalIso().replace('T', ' ')
+  return nowLocalIso().replace("T", " ");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -131,15 +145,19 @@ function localTimestamp(): string {
 
 /** 加载会话列表（旧 `LoadSessions`：`OrderBy(CreateTime, Desc)`） */
 async function loadSessions(): Promise<void> {
-  loadingSessions.value = true
+  loadingSessions.value = true;
   try {
-    const rows = await hostApi.data.list<ChatSessionDto>(APP_TABLES.chatSession)
-    sessions.value = [...rows].sort((a, b) => timeValue(b.createTime) - timeValue(a.createTime))
+    const rows = await hostApi.data.list<ChatSessionDto>(
+      APP_TABLES.chatSession,
+    );
+    sessions.value = [...rows].sort(
+      (a, b) => timeValue(b.createTime) - timeValue(a.createTime),
+    );
   } catch (cause: unknown) {
-    sessions.value = []
-    ElMessage.error(describeDataError(cause, '加载会话列表'))
+    sessions.value = [];
+    ElMessage.error(describeDataError(cause, "加载会话列表"));
   } finally {
-    loadingSessions.value = false
+    loadingSessions.value = false;
   }
 }
 
@@ -150,18 +168,20 @@ async function loadSessions(): Promise<void> {
  * 故这里补一个 `id` 比较，保证顺序稳定。
  */
 async function loadMessages(sessionId: string): Promise<void> {
-  loadingMessages.value = true
+  loadingMessages.value = true;
   try {
-    const rows = await hostApi.data.list<ChatMessageDto>(APP_TABLES.chatMessage)
+    const rows = await hostApi.data.list<ChatMessageDto>(
+      APP_TABLES.chatMessage,
+    );
     messages.value = rows
       .filter((row) => row.sessionId === sessionId)
-      .sort((a, b) => a.sort - b.sort || a.id - b.id)
-    scrollToEnd()
+      .sort((a, b) => a.sort - b.sort || a.id - b.id);
+    scrollToEnd();
   } catch (cause: unknown) {
-    messages.value = []
-    ElMessage.error(describeDataError(cause, '加载消息记录'))
+    messages.value = [];
+    ElMessage.error(describeDataError(cause, "加载消息记录"));
   } finally {
-    loadingMessages.value = false
+    loadingMessages.value = false;
   }
 }
 
@@ -171,22 +191,22 @@ async function loadMessages(sessionId: string): Promise<void> {
  * 失败时弹「友情提示：获取模型列表失败：{ErrorMsg}」（标题 + 正文两段式）。
  */
 async function loadModels(): Promise<void> {
-  models.value = []
-  selectedModel.value = ''
-  loadingModels.value = true
+  models.value = [];
+  selectedModel.value = "";
+  loadingModels.value = true;
   try {
-    const result = await hostApi.chat.listModels(platform.value)
-    models.value = result.models ?? []
+    const result = await hostApi.chat.listModels(platform.value);
+    models.value = result.models ?? [];
     // 优先选「同时含 Coder 与 Instruct」的第一个模型，没有则空串（发送会被静默拦下）
-    selectedModel.value = pickPreferredModel(models.value)
+    selectedModel.value = pickPreferredModel(models.value);
   } catch (cause: unknown) {
     ElNotification.error({
-      title: '友情提示',
+      title: "友情提示",
       message: `获取模型列表失败：${messageOf(cause)}`,
       duration: 6000,
-    })
+    });
   } finally {
-    loadingModels.value = false
+    loadingModels.value = false;
   }
 }
 
@@ -196,36 +216,44 @@ async function loadModels(): Promise<void> {
 
 /** 新建会话（旧 `CreateSessionCommand`） */
 async function createSession(): Promise<void> {
-  const sessionId = generateUuid(4, false, false)
-  const createTime = nowLocalIso()
-  const name = `新会话 ${localTimestamp()}`
+  const sessionId = generateUuid(4, false, false);
+  const createTime = nowLocalIso();
+  const name = `新会话 ${localTimestamp()}`;
   // 这两个值硬编码（与当前平台/模型选择无关）
-  const provider = 'DeepSeek'
-  const model = 'deepseek-chat'
+  const provider = "DeepSeek";
+  const model = "deepseek-chat";
   try {
     const id = await hostApi.data.insert(APP_TABLES.chatSession, {
       name,
       sessionId,
       provider,
       model,
-      content: '',
+      content: "",
       createTime,
-    })
-    const session: ChatSessionDto = { id, name, sessionId, provider, model, content: '', createTime }
-    sessions.value.unshift(session)
-    selectedSession.value = session
-    messages.value = []
-    scrollToEnd()
+    });
+    const session: ChatSessionDto = {
+      id,
+      name,
+      sessionId,
+      provider,
+      model,
+      content: "",
+      createTime,
+    };
+    sessions.value.unshift(session);
+    selectedSession.value = session;
+    messages.value = [];
+    scrollToEnd();
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '新建会话'))
+    ElMessage.error(describeDataError(cause, "新建会话"));
   }
 }
 
 /** 切换会话（旧 `SelectedSessionChangedCommand`：`SelectedSession == null` 时什么也不做） */
 function selectSession(session: ChatSessionDto): void {
-  if (selectedSession.value?.id === session.id) return
-  selectedSession.value = session
-  void loadMessages(session.sessionId)
+  if (selectedSession.value?.id === session.id) return;
+  selectedSession.value = session;
+  void loadMessages(session.sessionId);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -241,14 +269,16 @@ function selectSession(session: ChatSessionDto): void {
  * 3. 再 `OrderBy(CreateTime)` 升序给模型看。
  *    `Array.prototype.sort` 是稳定排序，故 `createTime` 相同的项仍保持第 2 步的倒序 —— 与 LINQ 一致。
  */
-async function buildContext(sessionId: string): Promise<Array<{ role: string; content: string }>> {
-  const rows = await hostApi.data.list<ChatMessageDto>(APP_TABLES.chatMessage)
+async function buildContext(
+  sessionId: string,
+): Promise<Array<{ role: string; content: string }>> {
+  const rows = await hostApi.data.list<ChatMessageDto>(APP_TABLES.chatMessage);
   return rows
     .filter((row) => row.sessionId === sessionId)
     .sort((a, b) => b.sort - a.sort || b.id - a.id)
     .slice(0, 100)
     .sort((a, b) => timeValue(a.createTime) - timeValue(b.createTime))
-    .map((row) => ({ role: row.role, content: row.content }))
+    .map((row) => ({ role: row.role, content: row.content }));
 }
 
 /**
@@ -257,7 +287,7 @@ async function buildContext(sessionId: string): Promise<Array<{ role: string; co
  * ⚠️ `CreateTime` 在落库时才取当前时间（不是占位时的时间）。
  */
 async function persistAiMessage(message: ChatMessageDto): Promise<void> {
-  const createTime = nowLocalIso()
+  const createTime = nowLocalIso();
   try {
     const id = await hostApi.data.insert(APP_TABLES.chatMessage, {
       sessionId: message.sessionId,
@@ -265,61 +295,65 @@ async function persistAiMessage(message: ChatMessageDto): Promise<void> {
       content: message.content,
       sort: message.sort,
       createTime,
-    })
-    message.id = id
-    message.createTime = createTime
+    });
+    message.id = id;
+    message.createTime = createTime;
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '保存 AI 回复'))
+    ElMessage.error(describeDataError(cause, "保存 AI 回复"));
   }
 }
 
 /** 发送消息（旧 `SendMessageCommand` 的非取消分支） */
 async function sendMessage(): Promise<void> {
-  scrollToEnd()
+  scrollToEnd();
 
   // 🔴 三条静默校验：输入为空 / 未选会话 / 未选模型 → 直接 return，**无任何提示**
-  const session = selectedSession.value
-  if (isNullOrEmptyLegacy(inputMessage.value) || !session || isNullOrEmptyLegacy(selectedModel.value)) {
-    return
+  const session = selectedSession.value;
+  if (
+    isNullOrEmptyLegacy(inputMessage.value) ||
+    !session ||
+    isNullOrEmptyLegacy(selectedModel.value)
+  ) {
+    return;
   }
 
-  const sessionId = session.sessionId
-  const text = inputMessage.value
+  const sessionId = session.sessionId;
+  const text = inputMessage.value;
   // 🔴 一问一答同值：先建 AI 占位、再建用户消息，两次都读当时的 `Messages.Count`
-  const sort = messages.value.length
+  const sort = messages.value.length;
 
   // 占位用 `reactive`：切换会话后消息对象可能已不在列表里，但流式仍要写入它、
   // 且回到该会话时视图需跟着更新（裸对象 push 进响应式数组后，本地引用不会自动代理）
   const aiMessage = reactive<ChatMessageDto>({
     id: 0,
     sessionId,
-    role: 'assistant',
-    content: '',
+    role: "assistant",
+    content: "",
     sort,
     createTime: nowLocalIso(),
-  })
+  });
 
   try {
     // 1) 用户消息入库并上屏
-    const userCreateTime = nowLocalIso()
+    const userCreateTime = nowLocalIso();
     const userId = await hostApi.data.insert(APP_TABLES.chatMessage, {
       sessionId,
-      role: 'user',
+      role: "user",
       content: text,
       sort,
       createTime: userCreateTime,
-    })
+    });
     messages.value.push({
       id: userId,
       sessionId,
-      role: 'user',
+      role: "user",
       content: text,
       sort,
       createTime: userCreateTime,
-    })
+    });
 
     // 2) 组装上下文
-    const context = await buildContext(sessionId)
+    const context = await buildContext(sessionId);
 
     // 3) 更新会话（摘要 + 模型；`Provider` 也写模型名 —— 旧 Bug 等价保留）
     await hostApi.data.update(APP_TABLES.chatSession, {
@@ -327,83 +361,86 @@ async function sendMessage(): Promise<void> {
       model: selectedModel.value,
       provider: selectedModel.value,
       content: text,
-      modifyBy: 'admin',
+      modifyBy: "admin",
       modifyTime: nowLocalIso(),
-    })
-    session.content = text
-    session.model = selectedModel.value
-    session.provider = selectedModel.value
+    });
+    session.content = text;
+    session.model = selectedModel.value;
+    session.provider = selectedModel.value;
 
     // 4) AI 占位上屏 + 清空输入
-    messages.value.push(aiMessage)
-    inputMessage.value = ''
-    scrollToEnd()
+    messages.value.push(aiMessage);
+    inputMessage.value = "";
+    scrollToEnd();
 
     // 5) 起流：立即拿到 taskId，增量/结束经消息通道回来
     const started = await hostApi.chat.sendStart({
       platform: platform.value,
       model: selectedModel.value,
       messages: context,
-    })
-    latestTaskId = started.taskId
-    pendingSends.set(started.taskId, aiMessage)
-    activeTaskIds.value = [...activeTaskIds.value, started.taskId]
+    });
+    latestTaskId = started.taskId;
+    pendingSends.set(started.taskId, aiMessage);
+    activeTaskIds.value = [...activeTaskIds.value, started.taskId];
   } catch (cause: unknown) {
     // 失败时角色改成 `system`，写日志并补一条错误提示 —— 不能静默吞掉异常。
-    aiMessage.role = 'system'
-    console.error('[chat] 发送消息失败', cause)
-    ElMessage.error(`发送消息失败：${messageOf(cause)}`)
+    aiMessage.role = "system";
+    console.error("[chat] 发送消息失败", cause);
+    ElMessage.error(`发送消息失败：${messageOf(cause)}`);
     // 这条路径**不会有** `chat.done` 回来，故就地收尾（无条件落库）
-    await persistAiMessage(aiMessage)
+    await persistAiMessage(aiMessage);
   }
 }
 
 /** 「停止」：取消在飞对话 */
 async function stopStreaming(): Promise<void> {
-  const taskId = latestTaskId
-  if (!taskId) return
+  const taskId = latestTaskId;
+  if (!taskId) return;
   try {
-    await hostApi.chat.sendCancel(taskId)
+    await hostApi.chat.sendCancel(taskId);
   } catch (cause: unknown) {
-    ElMessage.error(`停止失败：${messageOf(cause)}`)
+    ElMessage.error(`停止失败：${messageOf(cause)}`);
   }
 }
 
 /** 发送按钮：生成中为「停止」，否则为「发送」 */
 async function onPrimaryAction(): Promise<void> {
   if (isLoading.value) {
-    await stopStreaming()
-    return
+    await stopStreaming();
+    return;
   }
-  await sendMessage()
+  await sendMessage();
 }
 
 /** `chat.delta`：把增量追加到对应的 AI 消息 */
 function onChatDelta(payload: ChatDeltaPayload): void {
-  const target = pendingSends.get(payload.taskId)
-  if (!target) return
-  target.content += payload.content
-  scrollToEnd()
+  const target = pendingSends.get(payload.taskId);
+  if (!target) return;
+  target.content += payload.content;
+  scrollToEnd();
 }
 
 /** `chat.done`：收尾（覆盖正文 / 改角色 / 无条件落库） */
 async function onChatDone(payload: ChatDonePayload): Promise<void> {
-  const target = pendingSends.get(payload.taskId)
-  if (!target) return
-  pendingSends.delete(payload.taskId)
-  activeTaskIds.value = activeTaskIds.value.filter((id) => id !== payload.taskId)
-  if (latestTaskId === payload.taskId) latestTaskId = null
+  const target = pendingSends.get(payload.taskId);
+  if (!target) return;
+  pendingSends.delete(payload.taskId);
+  activeTaskIds.value = activeTaskIds.value.filter(
+    (id) => id !== payload.taskId,
+  );
+  if (latestTaskId === payload.taskId) latestTaskId = null;
 
   // 顺序：先把错误原文**整段覆盖**正文（不是追加），再看是否要把角色改成 system。
   // ⚠️ `failed` 只表示"真异常"—— 用户点「停止」正常不会置位
-  if (!isNullOrEmptyLegacy(payload.errorMessage)) target.content = payload.errorMessage
-  if (payload.failed) target.role = 'system'
+  if (!isNullOrEmptyLegacy(payload.errorMessage))
+    target.content = payload.errorMessage;
+  if (payload.failed) target.role = "system";
 
-  await persistAiMessage(target)
-  scrollToEnd()
+  await persistAiMessage(target);
+  scrollToEnd();
 
   // 补一条轻提示避免"消息变系统 + 半句话"让人困惑
-  if (payload.canceled) ElMessage.info('已停止生成')
+  if (payload.canceled) ElMessage.info("已停止生成");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -419,32 +456,42 @@ async function onChatDone(payload: ChatDonePayload): Promise<void> {
  * 3. **输入法保护**：中文输入法用回车确认候选词，`isComposing` 期间一律不发送。
  */
 function onInputKeydown(event: KeyboardEvent): void {
-  if (event.key !== 'Enter') return
-  if (event.isComposing || event.keyCode === 229) return
-  if (event.shiftKey || event.altKey) return
-  event.preventDefault()
-  if (isLoading.value) return
-  void sendMessage()
+  if (event.key !== "Enter") return;
+  if (event.isComposing || event.keyCode === 229) return;
+  if (event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (isLoading.value) return;
+  void sendMessage();
 }
 
 /* -------------------------------------------------------------------------- */
 /* 右键「复制」                                                                */
 /* -------------------------------------------------------------------------- */
 
-const contextMenu = ref<{ visible: boolean; x: number; y: number; message: ChatMessageDto | null }>({
+const contextMenu = ref<{
+  visible: boolean;
+  x: number;
+  y: number;
+  message: ChatMessageDto | null;
+}>({
   visible: false,
   x: 0,
   y: 0,
   message: null,
-})
+});
 
 function openContextMenu(event: MouseEvent, message: ChatMessageDto): void {
-  contextMenu.value = { visible: true, x: event.clientX, y: event.clientY, message }
+  contextMenu.value = {
+    visible: true,
+    x: event.clientX,
+    y: event.clientY,
+    message,
+  };
 }
 
 function closeContextMenu(): void {
-  if (!contextMenu.value.visible) return
-  contextMenu.value = { visible: false, x: 0, y: 0, message: null }
+  if (!contextMenu.value.visible) return;
+  contextMenu.value = { visible: false, x: 0, y: 0, message: null };
 }
 
 /**
@@ -454,69 +501,85 @@ function closeContextMenu(): void {
  * 两步串行做完，中间失败就什么都不发生。
  */
 async function copyMessage(message: ChatMessageDto): Promise<void> {
-  closeContextMenu()
-  if (isNullOrEmptyLegacy(message.content)) return
+  closeContextMenu();
+  if (isNullOrEmptyLegacy(message.content)) return;
   try {
-    await hostApi.native.copyText(genSnakeString(message.content))
-    ElMessage.success('复制成功')
+    await hostApi.native.copyText(genSnakeString(message.content));
+    ElMessage.success("复制成功");
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${messageOf(cause)}`)
+    ElMessage.error(`复制失败：${messageOf(cause)}`);
   }
 }
 
 function onEscape(event: KeyboardEvent): void {
-  if (event.key === 'Escape') closeContextMenu()
+  if (event.key === "Escape") closeContextMenu();
 }
 
 /* -------------------------------------------------------------------------- */
 /* 生命周期                                                                    */
 /* -------------------------------------------------------------------------- */
 
-let unsubscribeDelta: (() => void) | null = null
-let unsubscribeDone: (() => void) | null = null
+let unsubscribeDelta: (() => void) | null = null;
+let unsubscribeDone: (() => void) | null = null;
 
 /** 平台变更 → 重载模型列表 */
 watch(platform, () => {
-  void loadModels()
-})
+  void loadModels();
+});
 
 onMounted(async () => {
-  unsubscribeDelta = onHostEvent<ChatDeltaPayload>(HostMessageNames.ChatDelta, onChatDelta)
-  unsubscribeDone = onHostEvent<ChatDonePayload>(HostMessageNames.ChatDone, (payload) => {
-    void onChatDone(payload)
-  })
-  window.addEventListener('keydown', onEscape)
+  unsubscribeDelta = onHostEvent<ChatDeltaPayload>(
+    HostMessageNames.ChatDelta,
+    onChatDelta,
+  );
+  unsubscribeDone = onHostEvent<ChatDonePayload>(
+    HostMessageNames.ChatDone,
+    (payload) => {
+      void onChatDone(payload);
+    },
+  );
+  window.addEventListener("keydown", onEscape);
 
   // 初始化顺序：先加载模型列表，再查会话列表
-  await loadModels()
-  await loadSessions()
-})
+  await loadModels();
+  await loadSessions();
+});
 
 onBeforeUnmount(async () => {
-  unsubscribeDelta?.()
-  unsubscribeDone?.()
-  unsubscribeDelta = null
-  unsubscribeDone = null
-  window.removeEventListener('keydown', onEscape)
+  unsubscribeDelta?.();
+  unsubscribeDone?.();
+  unsubscribeDelta = null;
+  unsubscribeDone = null;
+  window.removeEventListener("keydown", onEscape);
 
   // 🔴 必须调：不取消的话连接会一直读到结束，`chat.delta` 还会推给一个已不存在的消息泡。
   // 此时**不**再落库 —— 页面已销毁，落库只会留下一堆半截消息。
-  pendingSends.clear()
+  pendingSends.clear();
   if (nativeBridgeAvailable) {
     try {
-      await hostApi.chat.reset()
+      await hostApi.chat.reset();
     } catch {
       /* 卸载路径上的失败无需打扰用户 */
     }
   }
-})
+});
 </script>
 
 <template>
-  <div class="chat-page" @click="closeContextMenu" @contextmenu="closeContextMenu">
+  <div
+    class="chat-page"
+    @click="closeContextMenu"
+    @contextmenu="closeContextMenu"
+  >
     <!-- 左侧：会话列表（旧 250px 定宽 Border） -->
     <aside class="session-panel">
-      <el-button class="new-session" type="primary" plain :icon="Plus" @click="createSession">
+      <el-button
+        class="new-session"
+        type="primary"
+        plain
+        :icon="Plus"
+        @click="createSession"
+      >
         新建会话
       </el-button>
 
@@ -575,7 +638,12 @@ onBeforeUnmount(async () => {
         <div class="selectors">
           <!-- 下拉文案就是枚举成员名：`AIPlatformType` 四个成员都没有 `[Description]` -->
           <el-select v-model="platform" class="platform-select">
-            <el-option v-for="p in CHAT_PLATFORMS" :key="p" :label="p" :value="p" />
+            <el-option
+              v-for="p in CHAT_PLATFORMS"
+              :key="p"
+              :label="p"
+              :value="p"
+            />
           </el-select>
           <el-select
             v-model="selectedModel"
@@ -598,14 +666,16 @@ onBeforeUnmount(async () => {
             @keydown="onInputKeydown"
           />
           <div class="send-area">
-            <el-icon v-if="isLoading" class="is-loading loading-ring"><Loading /></el-icon>
+            <el-icon v-if="isLoading" class="is-loading loading-ring"
+              ><Loading
+            /></el-icon>
             <el-button
               class="send-btn"
               type="primary"
               :icon="isLoading ? undefined : Promotion"
               @click="onPrimaryAction"
             >
-              {{ isLoading ? '停止' : '发送' }}
+              {{ isLoading ? "停止" : "发送" }}
             </el-button>
           </div>
         </div>
@@ -716,6 +786,8 @@ onBeforeUnmount(async () => {
   min-height: 0;
   overflow: auto;
   padding-right: 4px;
+  background-color: var(--el-fill-color-blank);
+  border: 1px solid var(--el-border-color-lighter);
 }
 
 .message-row {
@@ -828,3 +900,4 @@ onBeforeUnmount(async () => {
   background: var(--el-fill-color-light);
 }
 </style>
+

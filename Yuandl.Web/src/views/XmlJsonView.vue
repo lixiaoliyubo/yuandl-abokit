@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -12,6 +13,7 @@ import {
   jsonToXml,
   xmlToJson,
 } from '@/utils/xmlJson'
+defineOptions({ name: "converters-xml-json" });
 
 /**
  * XML / JSON 互转

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * SVG 工具 —— 查看 / 代码编辑 / **可视化绘制**
  * ----------------------------------------------------------------------------
@@ -22,6 +23,7 @@
 import { ref, computed, watch, onBeforeUnmount, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { CopyDocument, Delete, Download } from '@element-plus/icons-vue'
+defineOptions({ name: "mediaing-svg-tool" });
 
 /* ============================ 代码 / 预览 ============================ */
 const code = ref(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">

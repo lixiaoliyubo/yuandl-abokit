@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * Hosts 文件编辑器 —— 解析条目表格编辑（行级生效开关）+ 原文视图 + 保存 + flushdns
  * 保存由宿主完成：管理员直写；否则落临时文件 + UAC copy（用户确认授权）
@@ -8,6 +9,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Plus, RefreshRight } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { HostsReadResult } from '@/types/host'
+defineOptions({ name: "debugging-hosts-editor" });
 
 interface HostsEntry {
   key: number

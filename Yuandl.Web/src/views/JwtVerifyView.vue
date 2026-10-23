@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'
@@ -16,6 +17,7 @@ import {
   type AsymmetricVerifyResult,
   type ClaimCheck,
 } from '@/utils/jwt'
+defineOptions({ name: "encoding-jwt" });
 
 /**
  * JWT 工具（验签 + 签发，原「JWT 解密/加密」与「JWT 验签」两页合并）

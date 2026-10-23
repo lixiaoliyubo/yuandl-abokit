@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -10,6 +11,7 @@ import {
   buildGitignore,
   countRules,
 } from '@/utils/scaffold'
+defineOptions({ name: "utility-scaffold" });
 
 /**
  * 脚手架文件生成（.gitignore / .env）

@@ -1,8 +1,10 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
+defineOptions({ name: "encoding-base64" });
 
 /**
  * Base64 加密 / 解密

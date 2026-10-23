@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 快捷键速查 —— 纯前端静态数据
  * ----------------------------------------------------------------------------
@@ -7,6 +8,7 @@
  */
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
+defineOptions({ name: "utility-shortcuts" });
 
 interface Combo {
   keys: string

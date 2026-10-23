@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 图片格式转换 —— 等尺寸、不缩放、质量优先的纯转格式，支持批量
  * ----------------------------------------------------------------------------
@@ -11,6 +12,7 @@ import { ElMessage } from 'element-plus'
 import { FolderOpened, Download, Delete, Refresh } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable, isHostAvailable } from '@/api/host'
 import { processBatch, outputName, formatBytes, savingText, type ProcessedImage } from '@/utils/imageCompress'
+defineOptions({ name: "mediaing-image-convert" });
 
 type TargetFormat = 'png' | 'jpeg' | 'webp'
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -15,6 +16,7 @@ import {
   type ProcessedImage,
 } from '@/utils/imageCompress'
 import { createZip } from '@/utils/zip'
+defineOptions({ name: "mediaing-image-compress" });
 
 /**
  * 图片压缩 / 格式转换

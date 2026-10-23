@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'
@@ -14,6 +15,7 @@ import {
   type ConvertOptions,
   type SqlDialect,
 } from '@/utils/sqlDialect'
+defineOptions({ name: "dataformat-sql-dialect" });
 
 /**
  * SQL 方言互转 + Mongo 查询

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -15,6 +16,7 @@ import {
   type BuildOptions,
   type QueryPair,
 } from '@/utils/urlParser'
+defineOptions({ name: "utility-url-parser" });
 
 /**
  * URL 解析与构建器

@@ -1,8 +1,10 @@
 <script setup lang="ts">
+
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { generateUuid, UUID_VERSIONS, type UuidVersion } from '@/utils/uuid'
 import FakeDataPanel from '@/components/data/FakeDataPanel.vue'
+defineOptions({ name: "utility-uuid" });
 
 /**
  * 随机数据生成（两 Tab）

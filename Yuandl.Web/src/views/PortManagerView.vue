@@ -1,10 +1,12 @@
 <script setup lang="ts">
+
 import { computed, onBeforeUnmount, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { CopyDocument, Delete, Position, RefreshRight, VideoPause } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { PortInfoDto } from '@/types/host'
 import RowActionMenu from '@/components/RowActionMenu.vue'
+defineOptions({ name: "debugging-port-manager" });
 
 /**
  * 端口管理

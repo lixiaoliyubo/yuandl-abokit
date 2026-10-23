@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -8,6 +9,7 @@ import type {
   OptimizeSetting,
   SystemInfo,
 } from '@/types/host'
+defineOptions({ name: "management-wins-optimizer" });
 
 /**
  * 系统优化（WinsOptimizer）

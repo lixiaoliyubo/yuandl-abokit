@@ -1,7 +1,9 @@
 <script setup lang="ts">
+
 import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
+defineOptions({ name: "utility-android-keytool" });
 
 /**
  * Android 证书生成（keytool）

@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import ElementPlus from 'element-plus'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
+import enUs from 'element-plus/es/locale/lang/en'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 
 import 'element-plus/dist/index.css'
@@ -13,6 +14,7 @@ import router from '@/router'
 import { useThemeStore } from '@/stores/theme'
 import { vDropLoad } from '@/directives/dropLoad'
 import { installDesktopShell } from '@/composables/desktopShell'
+import i18n, { getLocale } from '@/locales'
 
 const app = createApp(App)
 
@@ -31,7 +33,9 @@ for (const [name, component] of Object.entries(ElementPlusIconsVue)) {
 
 app.use(createPinia())
 app.use(router)
-app.use(ElementPlus, { locale: zhCn })
+app.use(i18n)
+// Element Plus 内置文案随语言切换（el-message 等组件的内置词）
+app.use(ElementPlus, { locale: getLocale() === 'en-US' ? enUs : zhCn })
 
 // 主题初始化。
 //

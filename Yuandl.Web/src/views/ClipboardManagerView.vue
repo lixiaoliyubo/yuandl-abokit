@@ -1,9 +1,11 @@
 <script setup lang="ts">
+
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
 import type { ClipboardHistoryDto } from '@/types/host'
+defineOptions({ name: "utility-clipboard" });
 
 /**
  * 剪贴板历史

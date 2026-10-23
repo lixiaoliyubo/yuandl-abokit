@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * GraphQL 格式化与速查
  * ----------------------------------------------------------------------------
@@ -11,6 +12,7 @@
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useDebounceFn } from '@vueuse/core'
+defineOptions({ name: "dataformat-graphql" });
 
 const input = ref('')
 const mode = ref<'pretty' | 'min'>('pretty')

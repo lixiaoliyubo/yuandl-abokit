@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -14,6 +15,7 @@ import {
   type ConvertDirection,
   type IndentSize,
 } from '@/utils/jsonYaml'
+defineOptions({ name: "converters-json-yaml" });
 
 /**
  * JSON / YAML 互转

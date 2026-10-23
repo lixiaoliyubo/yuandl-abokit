@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 数据库连接串解析器 —— 粘贴即解析，密码自动打码，支持反向拼装
  */
@@ -6,6 +7,7 @@ import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { View, CopyDocument } from '@element-plus/icons-vue'
 import { parseConnString, buildConnString } from '@/utils/connString'
+defineOptions({ name: "utility-conn-string" });
 
 const input = ref('Server=rm-xxxx.mysql.rds.aliyuncs.com;Port=3306;Uid=dev;Pwd=S3cret!;Database=order_db;SslMode=Required;')
 

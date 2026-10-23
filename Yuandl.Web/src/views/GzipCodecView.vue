@@ -1,9 +1,11 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { gzipCompress, gzipDecompress, compressionPercentage } from '@/utils/gzipCodec'
+defineOptions({ name: "encoding-gzip" });
 
 /**
  * GZip 压缩 / 解压

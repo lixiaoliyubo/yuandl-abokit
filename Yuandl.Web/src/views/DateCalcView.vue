@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -26,6 +27,7 @@ import {
   weekStart,
   type PlainDate,
 } from '@/utils/dateRange'
+defineOptions({ name: "utility-date-calc" });
 
 /**
  * 日期区间计算器

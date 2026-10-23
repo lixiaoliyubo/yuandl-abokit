@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * Windows 服务 / 计划任务管理 —— 服务走宿主 ServiceController（native.ServiceList/ServiceAction），
  * 计划任务走 schtasks CSV（native.TaskList/TaskAction）
@@ -8,6 +9,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, VideoPlay, VideoPause, SwitchButton, CaretRight, CircleClose } from '@element-plus/icons-vue'
 import { winServices } from '@/api/host'
 import type { WinServiceItem, WinTaskItem } from '@/types/host'
+defineOptions({ name: "management-win-services" });
 
 const tab = ref<'services' | 'tasks'>('services')
 const loading = ref(false)

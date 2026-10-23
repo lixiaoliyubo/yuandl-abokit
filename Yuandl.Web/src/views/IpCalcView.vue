@@ -1,10 +1,12 @@
 <script setup lang="ts">
+
 /**
  * IP / CIDR 子网计算器 —— 纯前端
  */
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { calcSubnet, splitSubnets, ipToInt, intToIp, ipToHex, maskToCidr, type SubnetInfo, type SubnetError } from '@/utils/ipCalc'
+defineOptions({ name: "debugging-ip-calc" });
 
 const input = ref('192.168.1.0/24')
 const newCidr = ref<number | null>(28)

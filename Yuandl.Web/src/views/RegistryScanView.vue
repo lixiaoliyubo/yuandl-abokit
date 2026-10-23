@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { TableInstance } from 'element-plus'
@@ -7,6 +8,7 @@ import RowActionMenu from '@/components/RowActionMenu.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent } from '@/api/bridge'
 import { HostMessageNames, type RegistryScanDonePayload, type RegistryScanResultPayload } from '@/api/messages'
+defineOptions({ name: "management-registry-scan" });
 
 /**
  * 注册表扫描

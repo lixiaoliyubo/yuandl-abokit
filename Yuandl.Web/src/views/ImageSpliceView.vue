@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 图片拼接（长图合成）—— 纯前端 Canvas：
  * 纵向/横向/九宫格三种布局，统一宽度/间距/背景/圆角/边距可调，实时预览 + 导出 PNG
@@ -7,6 +8,7 @@ import { ref, computed, onBeforeUnmount, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus, Delete, Download, FolderOpened, Top, Bottom } from '@element-plus/icons-vue'
 import { hostApi } from '@/api/host'
+defineOptions({ name: "mediaing-image-splice" });
 
 type Layout = 'vertical' | 'horizontal' | 'grid'
 

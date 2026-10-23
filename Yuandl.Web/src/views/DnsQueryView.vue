@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * DNS 查询（DoH）—— 直连公共解析器，不经本机 DNS
  * ----------------------------------------------------------------------------
@@ -16,6 +17,7 @@ import {
   statusText,
   type DohRecord,
 } from '@/utils/dohQuery'
+defineOptions({ name: "debugging-dns-query" });
 
 const domain = ref('')
 /** 上次查询的域名 —— 快捷标签点击时输入框可能已改，优先用这个保持一致 */

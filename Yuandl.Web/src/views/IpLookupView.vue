@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * IP 地址查询 —— 本机公网 IP + 任意 IP 归属地
  * ----------------------------------------------------------------------------
@@ -9,6 +10,7 @@ import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { CopyDocument, Refresh } from '@element-plus/icons-vue'
 import { IP_SOURCE_LABELS, lookupIp, lookupSelfIp, type IpLookupResult } from '@/utils/ipLookup'
+defineOptions({ name: "debugging-ip-lookup" });
 
 const selfLoading = ref(false)
 const self = ref<IpLookupResult | null>(null)

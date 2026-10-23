@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 邮编查询 —— 6 位码反查行政区 / 地区名正查邮编（内嵌地级市中心局码表）
  */
@@ -12,6 +13,7 @@ import {
   searchArea,
   type PostalEntry,
 } from '@/utils/postal'
+defineOptions({ name: "utility-postal-code" });
 
 const keyword = ref('')
 const mode = ref<'code' | 'area'>('code')

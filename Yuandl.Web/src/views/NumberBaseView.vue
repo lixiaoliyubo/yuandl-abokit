@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -18,6 +19,7 @@ import {
   stringToBase,
   type NumberBaseFormat,
 } from '@/utils/numberBase'
+defineOptions({ name: "converters-number-base" });
 
 /**
  * 数字进制转换

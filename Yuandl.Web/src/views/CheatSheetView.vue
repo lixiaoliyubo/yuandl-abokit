@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -10,6 +11,7 @@ import {
   matchesKeyword,
 } from '@/utils/cheatSheet'
 import { MIME_TYPES } from '@/utils/mimeType'
+defineOptions({ name: "utility-cheat-sheet" });
 
 /**
  * 开发者速查（HTTP 状态码 / User-Agent / Content-Type / MIME）

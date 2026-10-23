@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'
@@ -11,6 +12,7 @@ import {
   type Diagnosis,
   type Severity,
 } from '@/utils/httpHeaders'
+defineOptions({ name: "dataformat-http-headers" });
 
 /**
  * HTTP 头 / CORS 诊断

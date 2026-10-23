@@ -1,9 +1,11 @@
 <script setup lang="ts">
+
 /**
  * Unix 权限计算器 —— 数字 ↔ rwx 字符双向换算 + chmod 命令输出
  */
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+defineOptions({ name: "utility-permission-calc" });
 
 interface Tri { owner: boolean; group: boolean; other: boolean }
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Edit, VideoPause, VideoPlay } from '@element-plus/icons-vue'
@@ -7,6 +8,7 @@ import { onHostEvent } from '@/api/bridge'
 import { HostMessageNames, type PortProxyLogPayload } from '@/api/messages'
 import type { PortProxyRuleDto, PortProxyValidateCode } from '@/types/host'
 import RowActionMenu from '@/components/RowActionMenu.vue'
+defineOptions({ name: "debugging-port-proxy" });
 
 /**
  * 端口转发

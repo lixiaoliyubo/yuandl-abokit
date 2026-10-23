@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 证件照制作 —— 拖入照片 → 拖拽/滚轮对齐 → 简易底色替换（容差） → 规格预设导出单张与六寸排版
  * 全程 Canvas，纯前端，无 AI 抠图
@@ -6,6 +7,7 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Download, CopyDocument } from '@element-plus/icons-vue'
+defineOptions({ name: "mediaing-id-photo" });
 
 interface Spec { id: string; label: string; w: number; h: number } // 像素（按 300dpi）
 

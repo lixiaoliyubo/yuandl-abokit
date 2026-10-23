@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 书签管理 —— Tab 1「我的书签」+ Tab 2「浏览器书签」
  * ----------------------------------------------------------------------------
@@ -36,6 +37,7 @@ import {
   type BrowserTree,
   type FlatBookmark,
 } from '@/utils/browserBookmarks'
+defineOptions({ name: "management-bookmark" });
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 

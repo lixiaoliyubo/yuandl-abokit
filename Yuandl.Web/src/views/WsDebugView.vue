@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * WebSocket 调试客户端 —— 浏览器原生 WebSocket，无需宿主
  * 收发文本 / JSON、消息时间轴、心跳定时器、断线原因展示
@@ -6,6 +7,7 @@
 import { ref, onBeforeUnmount, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Delete, Position } from '@element-plus/icons-vue'
+defineOptions({ name: "debugging-ws-debug" });
 
 interface WsMessage {
   id: number

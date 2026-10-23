@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * HTML 富文本清理 —— 纯前端 DOM 白名单清洗（先解析成「惰性文档」，不会执行脚本）：
  * 移除 script/style/事件属性/危险 URL 协议，可选保留标签集，输出安全 HTML / 纯文本 / Markdown 近似
@@ -6,6 +7,7 @@
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { CopyDocument, Delete } from '@element-plus/icons-vue'
+defineOptions({ name: "encoding-html-sanitize" });
 
 const input = ref(`<div onclick="steal()">
   <h2 style="color:red">标题 <a href="javascript:alert(1)">坏链接</a></h2>

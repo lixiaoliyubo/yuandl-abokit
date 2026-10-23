@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
@@ -11,6 +12,7 @@ import {
 } from '@/api/messages'
 import { onHostEvent } from '@/api/bridge'
 import type { FrontEnvDevStepDto } from '@/types/host'
+defineOptions({ name: "debugging-front-env" });
 
 /**
  * 前端环境部署

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -10,6 +11,7 @@ import {
   type JunkCleanerProgressPayload,
 } from '@/api/messages'
 import type { CleanupCommandItem, CleanupSelection, CleanupTab } from '@/types/host'
+defineOptions({ name: "management-junk-cleaner" });
 
 /**
  * 垃圾清理（JunkCleaner）

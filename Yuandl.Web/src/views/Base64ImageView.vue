@@ -1,7 +1,9 @@
 <script setup lang="ts">
+
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
+defineOptions({ name: "utility-base64-image" });
 
 /**
  * Base64 图片互转

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'
@@ -14,6 +15,7 @@ import {
   type CodegenLanguage,
   type CodegenOptions,
 } from '@/utils/regexCodegen'
+defineOptions({ name: "string-regex-codegen" });
 
 /**
  * 正则跨语言代码生成

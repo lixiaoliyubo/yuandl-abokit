@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 取色工具
  * ----------------------------------------------------------------------------
@@ -23,19 +24,19 @@
  * - 初始化灌两条示例色（`A|R|G|B` 顺序），故空占位正常情况下不可见，删空才出现。
  */
 
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import { ElMessage } from "element-plus";
 
-import { hostApi, isDomainAvailable } from '@/api/host'
-import { HostMessageNames, type ColorPickerColorPayload } from '@/api/messages'
-import { onHostEvent } from '@/api/bridge'
-import ColorPaletteEditor from '@/components/ColorPaletteEditor.vue'
+import { hostApi, isDomainAvailable } from "@/api/host";
+import { HostMessageNames, type ColorPickerColorPayload } from "@/api/messages";
+import { onHostEvent } from "@/api/bridge";
+import ColorPaletteEditor from "@/components/ColorPaletteEditor.vue";
 import {
   drawingColorName,
   getAllColorTexts,
   getColorText,
   replaceColorName,
-} from '@/utils/colorFormats'
+} from "@/utils/colorFormats";
 import {
   computeIndexToSelectAfterDeletion,
   createInitialHistory,
@@ -44,39 +45,42 @@ import {
   groupForExport,
   promoteColor,
   type GroupExportedColorsBy,
-} from '@/utils/colorHistory'
-import type { Rgb } from '@/utils/colorFormats'
+} from "@/utils/colorHistory";
+import type { Rgb } from "@/utils/colorFormats";
+defineOptions({ name: "debugging-color-picker" });
 
-const nativeBridgeAvailable = isDomainAvailable('native')
+const nativeBridgeAvailable = isDomainAvailable("native");
 
 /* -------------------------------------------------------------------------- */
 /* 状态（对齐旧 VM 字段）                                                       */
 /* -------------------------------------------------------------------------- */
 
 /** 历史色板（旧 `ColorsHistory`；初始灌两条示例色） */
-const history = ref<Rgb[]>(createInitialHistory())
+const history = ref<Rgb[]>(createInitialHistory());
 
 /** 当前选中色在历史里的下标（旧 `SelectedColorIndex`，-1 = 无） */
-const selectedIndex = ref(0)
+const selectedIndex = ref(0);
 
 /** 当前色（旧 `SelectedColor` 初值 FromArgb(0,0,0,1)；初始化即被示例色覆盖） */
-const selectedColor = ref<Rgb>(history.value[0] ?? { a: 255, r: 0, g: 0, b: 0 })
+const selectedColor = ref<Rgb>(
+  history.value[0] ?? { a: 255, r: 0, g: 0, b: 0 },
+);
 
 /** 取色按钮可用（旧 `IsEnabledButton`） */
-const pickButtonEnabled = ref(true)
+const pickButtonEnabled = ref(true);
 
 /** 多选集合（旧 ListView `SelectionMode="Extended"` 的 SelectedItems） */
-const selectedSet = ref<Set<number>>(new Set([0]))
+const selectedSet = ref<Set<number>>(new Set([0]));
 
 /** shift 连选的锚点 */
-let anchorIndex = 0
+let anchorIndex = 0;
 
 /* -------------------------------------------------------------------------- */
 /* 14 格式行（旧 `SetupAvailableColorRepresentations` + `ColorFormatControl`）  */
 /* -------------------------------------------------------------------------- */
 
 /** 14 格式行（旧 `SetupAllColorRepresentations` 的 FormatName 顺序 = `FORMAT_KEYS`） */
-const formatRows = computed(() => getAllColorTexts(selectedColor.value))
+const formatRows = computed(() => getAllColorTexts(selectedColor.value));
 
 /* -------------------------------------------------------------------------- */
 /* 选中与当前色（旧 `SelectedColorIndex` setter / `OnSelectedColorChanged`）    */
@@ -89,11 +93,11 @@ const formatRows = computed(() => getAllColorTexts(selectedColor.value))
  * 会让"删除"误删没选中的色。
  */
 function applySelectedIndex(index: number): void {
-  selectedIndex.value = index
+  selectedIndex.value = index;
   if (index >= 0 && index < history.value.length) {
-    selectedColor.value = history.value[index]
+    selectedColor.value = history.value[index];
   }
-  selectedSet.value = index >= 0 ? new Set([index]) : new Set()
+  selectedSet.value = index >= 0 ? new Set([index]) : new Set();
 }
 
 /**
@@ -101,73 +105,74 @@ function applySelectedIndex(index: number): void {
  * **不重置多选集合** —— WPF 的 Ctrl+点选正是这样保住多选的。
  */
 function followIndex(index: number): void {
-  selectedIndex.value = index
+  selectedIndex.value = index;
   if (index >= 0 && index < history.value.length) {
-    selectedColor.value = history.value[index]
+    selectedColor.value = history.value[index];
   }
 }
 
 /** 旧 `OnSelectedColorChanged`（控件确认 / 相近色走这里）：去重 → 置顶 → 选中 0 */
 function onColorConfirmed(color: Rgb): void {
-  const index = promoteColor(history.value, color)
-  applySelectedIndex(index)
-  scrollHistoryToStart()
+  const index = promoteColor(history.value, color);
+  applySelectedIndex(index);
+  scrollHistoryToStart();
 }
 
 /* -------------------------------------------------------------------------- */
 /* 历史色板交互                                                                 */
 /* -------------------------------------------------------------------------- */
 
-const historyStrip = ref<HTMLElement | null>(null)
+const historyStrip = ref<HTMLElement | null>(null);
 
 function scrollHistoryToStart(): void {
-  historyStrip.value?.scrollTo({ left: 0, behavior: 'smooth' })
+  historyStrip.value?.scrollTo({ left: 0, behavior: "smooth" });
 }
 
 function isSwatchSelected(index: number): boolean {
-  return selectedSet.value.has(index)
+  return selectedSet.value.has(index);
 }
 
 function swatchStyle(color: Rgb): string {
-  return `rgba(${color.r}, ${color.g}, ${color.b}, ${(color.a / 255).toFixed(3)})`
+  return `rgba(${color.r}, ${color.g}, ${color.b}, ${(color.a / 255).toFixed(3)})`;
 }
 
 /** 单击（旧 Extended 选择：重置为单选并把当前色指过去） */
 function onSwatchClick(index: number): void {
-  selectedSet.value = new Set([index])
-  anchorIndex = index
-  followIndex(index)
+  selectedSet.value = new Set([index]);
+  anchorIndex = index;
+  followIndex(index);
 }
 
 /** Ctrl+单击（追加/移除选择；当前色跟随最后点击项，同 WPF Extended） */
 function onSwatchCtrlClick(index: number): void {
-  const next = new Set(selectedSet.value)
+  const next = new Set(selectedSet.value);
   if (next.has(index)) {
-    next.delete(index)
+    next.delete(index);
   } else {
-    next.add(index)
+    next.add(index);
   }
-  selectedSet.value = next
-  anchorIndex = index
-  followIndex(index)
+  selectedSet.value = next;
+  anchorIndex = index;
+  followIndex(index);
 }
 
 /** Shift+单击（范围连选） */
 function onSwatchShiftClick(index: number): void {
-  const [from, to] = anchorIndex <= index ? [anchorIndex, index] : [index, anchorIndex]
-  const next = new Set<number>()
-  for (let i = from; i <= to; i++) next.add(i)
-  selectedSet.value = next
-  followIndex(index)
+  const [from, to] =
+    anchorIndex <= index ? [anchorIndex, index] : [index, anchorIndex];
+  const next = new Set<number>();
+  for (let i = from; i <= to; i++) next.add(i);
+  selectedSet.value = next;
+  followIndex(index);
 }
 
 function onSwatchMouseDown(event: MouseEvent, index: number): void {
   if (event.shiftKey) {
-    onSwatchShiftClick(index)
+    onSwatchShiftClick(index);
   } else if (event.ctrlKey || event.metaKey) {
-    onSwatchCtrlClick(index)
+    onSwatchCtrlClick(index);
   } else if (event.button === 0) {
-    onSwatchClick(index)
+    onSwatchClick(index);
   }
 }
 
@@ -175,62 +180,79 @@ function onSwatchMouseDown(event: MouseEvent, index: number): void {
 /* 右键菜单                                                                     */
 /* -------------------------------------------------------------------------- */
 
-const contextMenu = ref<{ visible: boolean; x: number; y: number }>({ visible: false, x: 0, y: 0 })
+const contextMenu = ref<{ visible: boolean; x: number; y: number }>({
+  visible: false,
+  x: 0,
+  y: 0,
+});
 
 function openContextMenu(event: MouseEvent): void {
   // 旧 ContextMenu 挂在整个 ListView 上，可见性只看历史数量（不看是否有选中项）
-  if (history.value.length === 0) return
-  event.preventDefault()
-  contextMenu.value = { visible: true, x: event.clientX, y: event.clientY }
+  if (history.value.length === 0) return;
+  event.preventDefault();
+  contextMenu.value = { visible: true, x: event.clientX, y: event.clientY };
 }
 
 function closeContextMenu(): void {
-  contextMenu.value = { ...contextMenu.value, visible: false }
+  contextMenu.value = { ...contextMenu.value, visible: false };
 }
 
 /** 按列表顺序取出选中色（WPF `SelectedItems` 的顺序即列表顺序） */
 function selectedColorsInOrder(): Rgb[] {
-  return [...selectedSet.value].sort((a, b) => a - b).map((i) => history.value[i]).filter(Boolean)
+  return [...selectedSet.value]
+    .sort((a, b) => a - b)
+    .map((i) => history.value[i])
+    .filter(Boolean);
 }
 
 /** 旧 `OnDeleteColor` —— 🔴 `IndexOf`（首次出现）语义原样转录 */
 function deleteSelected(): void {
-  closeContextMenu()
-  const colorsToRemove = selectedColorsInOrder()
-  if (colorsToRemove.length === 0) return
+  closeContextMenu();
+  const colorsToRemove = selectedColorsInOrder();
+  if (colorsToRemove.length === 0) return;
 
-  const indicesToRemove = colorsToRemove.map((color) => history.value.indexOf(color))
+  const indicesToRemove = colorsToRemove.map((color) =>
+    history.value.indexOf(color),
+  );
   for (const color of colorsToRemove) {
-    const index = history.value.indexOf(color)
-    if (index !== -1) history.value.splice(index, 1)
+    const index = history.value.indexOf(color);
+    if (index !== -1) history.value.splice(index, 1);
   }
 
-  const colorsCountBefore = colorsToRemove.length + history.value.length
-  const next = computeIndexToSelectAfterDeletion(colorsCountBefore, indicesToRemove)
+  const colorsCountBefore = colorsToRemove.length + history.value.length;
+  const next = computeIndexToSelectAfterDeletion(
+    colorsCountBefore,
+    indicesToRemove,
+  );
   // applySelectedIndex 内部会按旧 ListView 语义重置多选集合
-  applySelectedIndex(next)
+  applySelectedIndex(next);
 }
 
 /** 旧 `ExportColors` —— 保存对话框 + 按扩展名写文件 */
 async function exportSelected(method: GroupExportedColorsBy): Promise<void> {
-  closeContextMenu()
-  const colors = selectedColorsInOrder()
+  closeContextMenu();
+  const colors = selectedColorsInOrder();
 
   try {
-    const dict = groupForExport(colors, method)
+    const dict = groupForExport(colors, method);
     const save = await hostApi.file.pickSave({
-      title: 'Save selected colors to',
-      filter: 'Text Files (*.txt)|*.txt|Json Files (*.json)|*.json',
-    })
-    if (save.canceled || !save.path) return
+      title: "Save selected colors to",
+      filter: "Text Files (*.txt)|*.txt|Json Files (*.json)|*.json",
+    });
+    if (save.canceled || !save.path) return;
 
-    const extension = save.path.slice(save.path.lastIndexOf('.')).toUpperCase()
-    const content = extension === '.TXT' ? exportToTxt(dict) : extension === '.JSON' ? exportToJson(dict) : ''
-    await hostApi.file.writeText(save.path, content)
-    ElMessage.success('导出成功')
+    const extension = save.path.slice(save.path.lastIndexOf(".")).toUpperCase();
+    const content =
+      extension === ".TXT"
+        ? exportToTxt(dict)
+        : extension === ".JSON"
+          ? exportToJson(dict)
+          : "";
+    await hostApi.file.writeText(save.path, content);
+    ElMessage.success("导出成功");
   } catch (cause) {
-    if ((cause as { code?: string })?.code === 'Canceled') return
-    ElMessage.error(`导出失败：${(cause as Error)?.message ?? String(cause)}`)
+    if ((cause as { code?: string })?.code === "Canceled") return;
+    ElMessage.error(`导出失败：${(cause as Error)?.message ?? String(cause)}`);
   }
 }
 
@@ -240,10 +262,10 @@ async function exportSelected(method: GroupExportedColorsBy): Promise<void> {
 
 async function copyFormatText(text: string): Promise<void> {
   try {
-    await hostApi.native.copyText(text)
-    ElMessage.success('复制成功')
+    await hostApi.native.copyText(text);
+    ElMessage.success("复制成功");
   } catch (cause) {
-    ElMessage.error(`复制失败：${(cause as Error)?.message ?? String(cause)}`)
+    ElMessage.error(`复制失败：${(cause as Error)?.message ?? String(cause)}`);
   }
 }
 
@@ -252,28 +274,33 @@ async function copyFormatText(text: string): Promise<void> {
 /* -------------------------------------------------------------------------- */
 
 /** 取色前的当前色（取消时回滚） */
-let colorBeforePick: Rgb | null = null
+let colorBeforePick: Rgb | null = null;
 
 function startPick(): void {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用，屏幕取色需要桌面宿主')
-    return
+    ElMessage.warning("宿主桥接不可用，屏幕取色需要桌面宿主");
+    return;
   }
-  if (!pickButtonEnabled.value) return
-  colorBeforePick = { ...selectedColor.value }
-  pickButtonEnabled.value = false
+  if (!pickButtonEnabled.value) return;
+  colorBeforePick = { ...selectedColor.value };
+  pickButtonEnabled.value = false;
   hostApi.native.startColorPicker().catch((cause) => {
-    pickButtonEnabled.value = true
-    colorBeforePick = null
-    ElMessage.error(`无法开始取色：${(cause as Error)?.message ?? String(cause)}`)
-  })
+    pickButtonEnabled.value = true;
+    colorBeforePick = null;
+    ElMessage.error(
+      `无法开始取色：${(cause as Error)?.message ?? String(cause)}`,
+    );
+  });
 }
 
 /** 把浮窗文案推回 HUD（HEX + 中文色名 —— 两者的计算都已过预言机） */
 async function pushOverlayText(color: Rgb): Promise<void> {
-  if (!nativeBridgeAvailable) return
+  if (!nativeBridgeAvailable) return;
   try {
-    await hostApi.native.updatePickerOverlay(getColorText(color, 'HEX'), replaceColorName('%Na', color))
+    await hostApi.native.updatePickerOverlay(
+      getColorText(color, "HEX"),
+      replaceColorName("%Na", color),
+    );
   } catch {
     // HUD 文案是锦上添花，失败不打扰取色
   }
@@ -281,65 +308,80 @@ async function pushOverlayText(color: Rgb): Promise<void> {
 
 /** 取色成功（旧 `MouseColorChanged`） */
 function onPickDone(payload: ColorPickerColorPayload): void {
-  pickButtonEnabled.value = true
-  const color: Rgb = { a: payload.a, r: payload.r, g: payload.g, b: payload.b }
-  selectedColor.value = color
+  pickButtonEnabled.value = true;
+  const color: Rgb = { a: payload.a, r: payload.r, g: payload.g, b: payload.b };
+  selectedColor.value = color;
 
   // 🔴 剪贴板写 `System.Drawing.Color.Name` = ARGB 十六进制小写串
-  void hostApi.native.copyText(drawingColorName(color)).catch(() => {})
+  void hostApi.native.copyText(drawingColorName(color)).catch(() => {});
 
   // 历史色**追加**到末尾（不是置顶！置顶走确认命令）
-  history.value.push(color)
+  history.value.push(color);
 }
 
 /** 取色取消（旧 `CancelColorChanged` 只恢复按钮；这里额外回滚实时预览） */
 function onPickCanceled(): void {
-  pickButtonEnabled.value = true
+  pickButtonEnabled.value = true;
   if (colorBeforePick !== null) {
-    selectedColor.value = colorBeforePick
-    colorBeforePick = null
+    selectedColor.value = colorBeforePick;
+    colorBeforePick = null;
   }
 }
 
 /** 取色进行中的实时预览（增强，见文件头说明） */
 function onPickColor(payload: ColorPickerColorPayload): void {
-  const color: Rgb = { a: payload.a, r: payload.r, g: payload.g, b: payload.b }
-  selectedColor.value = color
-  void pushOverlayText(color)
+  const color: Rgb = { a: payload.a, r: payload.r, g: payload.g, b: payload.b };
+  selectedColor.value = color;
+  void pushOverlayText(color);
 }
 
 /* -------------------------------------------------------------------------- */
 /* 生命周期                                                                     */
 /* -------------------------------------------------------------------------- */
 
-const disposers: Array<() => void> = []
+const disposers: Array<() => void> = [];
 
 onMounted(() => {
   disposers.push(
-    onHostEvent<ColorPickerColorPayload>(HostMessageNames.ColorPickerColor, onPickColor),
-    onHostEvent<ColorPickerColorPayload>(HostMessageNames.ColorPickerDone, onPickDone),
+    onHostEvent<ColorPickerColorPayload>(
+      HostMessageNames.ColorPickerColor,
+      onPickColor,
+    ),
+    onHostEvent<ColorPickerColorPayload>(
+      HostMessageNames.ColorPickerDone,
+      onPickDone,
+    ),
     onHostEvent(HostMessageNames.ColorPickerCancel, onPickCanceled),
-  )
-})
+  );
+});
 
 onUnmounted(() => {
-  for (const dispose of disposers) dispose()
+  for (const dispose of disposers) dispose();
   // 页面卸载时若仍在取色，交由宿主兜底（HideToTray / Exit 已取消会话）
   if (!pickButtonEnabled.value && nativeBridgeAvailable) {
-    void hostApi.native.cancelColorPicker().catch(() => {})
+    void hostApi.native.cancelColorPicker().catch(() => {});
   }
-})
+});
 
 /** 空占位（旧数量=0 显示"还没有颜色"；初始化有示例色，删空才可见） */
-const isHistoryEmpty = computed(() => history.value.length === 0)
+const isHistoryEmpty = computed(() => history.value.length === 0);
 </script>
 
 <template>
-  <div class="picker-page" @click="closeContextMenu" @contextmenu="closeContextMenu">
+  <div
+    class="picker-page"
+    @click="closeContextMenu"
+    @contextmenu="closeContextMenu"
+  >
     <!-- 顶栏：取色按钮 + 历史色板 + 设置 -->
     <div class="toolbar">
       <el-tooltip content="取色" placement="bottom">
-        <el-button type="primary" :disabled="!pickButtonEnabled" class="pick-button" @click="startPick">
+        <el-button
+          type="primary"
+          :disabled="!pickButtonEnabled"
+          class="pick-button"
+          @click="startPick"
+        >
           <span class="pick-icon">◉</span>
           <span>取色</span>
         </el-button>
@@ -379,7 +421,13 @@ const isHistoryEmpty = computed(() => history.value.length === 0)
         <div v-for="row in formatRows" :key="row.label" class="format-row">
           <span class="format-name" :title="row.label">{{ row.label }}</span>
           <span class="format-text" :title="row.text">{{ row.text }}</span>
-          <el-button text size="small" class="copy-button" @click="copyFormatText(row.text)">复制</el-button>
+          <el-button
+            text
+            size="small"
+            class="copy-button"
+            @click="copyFormatText(row.text)"
+            >复制</el-button
+          >
         </div>
       </div>
     </div>
@@ -406,8 +454,12 @@ const isHistoryEmpty = computed(() => history.value.length === 0)
         <div class="ctx-item ctx-item-sub">
           <span>导出</span>
           <div class="ctx-submenu">
-            <div class="ctx-item" @click="exportSelected('color')">按颜色分组</div>
-            <div class="ctx-item" @click="exportSelected('format')">按格式分组</div>
+            <div class="ctx-item" @click="exportSelected('color')">
+              按颜色分组
+            </div>
+            <div class="ctx-item" @click="exportSelected('format')">
+              按格式分组
+            </div>
           </div>
         </div>
       </div>
@@ -421,6 +473,8 @@ const isHistoryEmpty = computed(() => history.value.length === 0)
   flex-direction: column;
   height: 100%;
   overflow: auto;
+  background-color: var(--el-fill-color-blank);
+  border: 1px solid var(--el-border-color-lighter);
 }
 
 .toolbar {
@@ -469,7 +523,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0)
 
 /* 外圈 = 选中描边（旧 SelectionStroke：与本色列同色的 2px 圆环） */
 .swatch-cell::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   border: 2px solid var(--swatch-color);
@@ -478,7 +532,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0)
 }
 
 .swatch-cell::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 4px;
   background: var(--swatch-color);
@@ -640,3 +694,4 @@ const isHistoryEmpty = computed(() => history.value.length === 0)
   color: var(--el-text-color-primary);
 }
 </style>
+

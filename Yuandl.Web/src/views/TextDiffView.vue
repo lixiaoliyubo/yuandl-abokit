@@ -1,9 +1,11 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { diffText, toUnifiedDiff, type DiffLine, type DiffRange } from '@/utils/textDiff'
+defineOptions({ name: "string-text-diff" });
 
 /**
  * 文本差异对比

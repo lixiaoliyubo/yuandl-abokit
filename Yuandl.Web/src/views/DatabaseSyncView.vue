@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive } from 'vue'
-import { ElMessage } from 'element-plus'
-import { HostCallError, hostApi, isDomainAvailable } from '@/api/host'
-import { onHostEvent } from '@/api/bridge'
+
+import { computed, onBeforeUnmount, onMounted, reactive } from "vue";
+import { ElMessage } from "element-plus";
+import { HostCallError, hostApi, isDomainAvailable } from "@/api/host";
+import { onHostEvent } from "@/api/bridge";
 import {
   HostMessageNames,
   type DbSyncCompletedPayload,
   type DbSyncProgressPayload,
-} from '@/api/messages'
+} from "@/api/messages";
 import type {
   ColumnDifferenceDto,
   ComparisonResultDto,
@@ -18,7 +19,8 @@ import type {
   SyncModeValue,
   SyncStatusValue,
   TableDifferenceDto,
-} from '@/types/host'
+} from "@/types/host";
+defineOptions({ name: "debugging-database-sync" });
 
 /**
  * 数据库同步
@@ -37,67 +39,68 @@ import type {
  *     「已启动定时同步，间隔 N 分钟」、「同步完成：{名称},时间：{yyyy-MM-dd HH:mm:ss}」。
  */
 
-const nativeBridgeAvailable = isDomainAvailable('native')
-const fileBridgeAvailable = isDomainAvailable('file')
+const nativeBridgeAvailable = isDomainAvailable("native");
+const fileBridgeAvailable = isDomainAvailable("file");
 
 /** 数据库类型（数值与 C# `DatabaseTypeEnum` 严格对应） */
 const DB_TYPE_OPTIONS: Array<{ label: string; value: DatabaseTypeValue }> = [
-  { label: 'MySQL', value: 0 },
-  { label: 'SQLServer', value: 1 },
-  { label: 'Oracle', value: 2 },
-  { label: 'PostgreSQL', value: 3 },
-  { label: 'SQLite', value: 4 },
-  { label: 'Access', value: 5 },
-]
+  { label: "MySQL", value: 0 },
+  { label: "SQLServer", value: 1 },
+  { label: "Oracle", value: 2 },
+  { label: "PostgreSQL", value: 3 },
+  { label: "SQLite", value: 4 },
+  { label: "Access", value: 5 },
+];
 
 const SYNC_MODE_OPTIONS: Array<{ label: string; value: SyncModeValue }> = [
-  { label: '只执行一次', value: 0 },
-  { label: '定时同步', value: 1 },
-]
+  { label: "只执行一次", value: 0 },
+  { label: "定时同步", value: 1 },
+];
 
-const SYNC_CONTENT_OPTIONS: Array<{ label: string; value: SyncContentValue }> = [
-  { label: '仅表结构', value: 0 },
-  { label: '仅数据', value: 1 },
-  { label: '表结构和数据', value: 2 },
-]
+const SYNC_CONTENT_OPTIONS: Array<{ label: string; value: SyncContentValue }> =
+  [
+    { label: "仅表结构", value: 0 },
+    { label: "仅数据", value: 1 },
+    { label: "表结构和数据", value: 2 },
+  ];
 
 /** `SyncStatusEnum` 数值（宿主把枚举写成数字） */
-const STATUS_WAITING = 0
-const STATUS_SYNCING = 1
-const STATUS_COMPLETED = 2
+const STATUS_WAITING = 0;
+const STATUS_SYNCING = 1;
+const STATUS_COMPLETED = 2;
 
 /** 还原对话框的文件过滤器 */
 const RESTORE_FILTER =
-  '数据库备份文件 (*.sql;*.bak;*.dump;*.db;*.mdb;*.accdb)|*.sql;*.bak;*.dump;*.db;*.mdb;*.accdb|所有文件 (*.*)|*.*'
+  "数据库备份文件 (*.sql;*.bak;*.dump;*.db;*.mdb;*.accdb)|*.sql;*.bak;*.dump;*.db;*.mdb;*.accdb|所有文件 (*.*)|*.*";
 
 /** 「源 / 目标」两栏（数据驱动） */
 interface DbColumn {
-  key: 'source' | 'target'
-  title: string
-  config: DatabaseConnectionConfigDto
+  key: "source" | "target";
+  title: string;
+  config: DatabaseConnectionConfigDto;
 }
 
 /** 差异对比对话框状态（纯前端：宿主每次对比回一份完整结果） */
 interface CompareState {
-  visible: boolean
-  sourceDatabaseInfo: string
-  targetDatabaseInfo: string
-  differenceSummary: string
+  visible: boolean;
+  sourceDatabaseInfo: string;
+  targetDatabaseInfo: string;
+  differenceSummary: string;
   /** el-tree 需要的 `{ label, children }` 形态，另带渲染用的明细字段 */
-  tree: unknown[]
+  tree: unknown[];
 }
 
 const state = reactive({
   tasks: [] as DatabaseSyncConfigDto[],
   selectedTask: null as DatabaseSyncConfigDto | null,
   /** 状态栏初始值 */
-  statusMessage: '就绪',
+  statusMessage: "就绪",
   overallProgress: 0,
   totalTables: 0,
   completedTables: 0,
   totalRows: 0,
   syncedRows: 0,
-  currentTableName: '',
+  currentTableName: "",
   /** 测试期间禁用「测试连接」，防重复提交 */
   isTestingConnection: false,
   /**
@@ -111,84 +114,88 @@ const state = reactive({
   runningTaskDbId: null as number | null,
   compare: {
     visible: false,
-    sourceDatabaseInfo: '',
-    targetDatabaseInfo: '',
-    differenceSummary: '',
+    sourceDatabaseInfo: "",
+    targetDatabaseInfo: "",
+    differenceSummary: "",
     tree: [],
   } as CompareState,
-})
+});
 
-let unsubscribers: Array<() => void> = []
+let unsubscribers: Array<() => void> = [];
 
-const isSyncing = computed(() => state.selectedTask?.status === STATUS_SYNCING)
-const canDelete = computed(() => !!state.selectedTask && state.selectedTask.id > 0)
-const canSave = computed(() => !!(state.selectedTask?.name ?? '').trim())
-const canTestConnection = computed(() => !state.isTestingConnection && !!state.selectedTask)
+const isSyncing = computed(() => state.selectedTask?.status === STATUS_SYNCING);
+const canDelete = computed(
+  () => !!state.selectedTask && state.selectedTask.id > 0,
+);
+const canSave = computed(() => !!(state.selectedTask?.name ?? "").trim());
+const canTestConnection = computed(
+  () => !state.isTestingConnection && !!state.selectedTask,
+);
 
 const dbColumns = computed<DbColumn[]>(() => {
-  const task = state.selectedTask
+  const task = state.selectedTask;
   if (!task) {
-    return []
+    return [];
   }
 
   return [
-    { key: 'source', title: '源数据库', config: task.sourceDatabase },
-    { key: 'target', title: '目标数据库', config: task.targetDatabase },
-  ]
-})
+    { key: "source", title: "源数据库", config: task.sourceDatabase },
+    { key: "target", title: "目标数据库", config: task.targetDatabase },
+  ];
+});
 
 // ---------------------------------------------------------------------------
 // 小工具
 // ---------------------------------------------------------------------------
 
 function pad2(value: number): string {
-  return String(value).padStart(2, '0')
+  return String(value).padStart(2, "0");
 }
 
 /** `yyyy-MM-dd HH:mm:ss`（宿主回推的是 ISO 串，按本地时区渲染） */
 function formatDateTime(value?: string | null): string {
   if (!value) {
-    return ''
+    return "";
   }
 
-  const date = new Date(value)
+  const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
-    return value
+    return value;
   }
 
   return (
     `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}` +
     ` ${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`
-  )
+  );
 }
 
 /** 当前时间的 `yyyy-MM-dd HH:mm:ss` */
 function formatNow(): string {
-  return formatDateTime(new Date().toISOString())
+  return formatDateTime(new Date().toISOString());
 }
 
 function errorText(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
+  return cause instanceof Error ? cause.message : String(cause);
 }
 
 /** 取路径文件名 */
 function fileName(path: string): string {
-  const parts = path.split(/[\\/]/)
-  return parts[parts.length - 1] || path
+  const parts = path.split(/[\\/]/);
+  return parts[parts.length - 1] || path;
 }
 
 /** 统一把宿主失败展示出来（带的是宿主侧原始异常消息，不含本页话术） */
 function showError(cause: unknown): void {
-  ElMessage.error(errorText(cause))
+  ElMessage.error(errorText(cause));
 }
 
 async function resolveDocumentsFolder(): Promise<string> {
   try {
-    const folder = await hostApi.file.getSpecialFolder('documents')
-    return folder.path
+    const folder = await hostApi.file.getSpecialFolder("documents");
+    return folder.path;
   } catch {
     // 目录取不到时对话框照常弹出，不阻断流程
-    return ''
+    return "";
   }
 }
 
@@ -197,7 +204,7 @@ async function resolveDocumentsFolder(): Promise<string> {
 // ---------------------------------------------------------------------------
 
 function selectTask(task: DatabaseSyncConfigDto): void {
-  state.selectedTask = task
+  state.selectedTask = task;
 }
 
 /**
@@ -208,76 +215,76 @@ function selectTask(task: DatabaseSyncConfigDto): void {
  */
 async function loadTasks(preferredId?: number): Promise<void> {
   if (!nativeBridgeAvailable) {
-    return
+    return;
   }
 
   try {
-    const result = await hostApi.dbSync.listTasks()
-    state.tasks = result.tasks ?? []
+    const result = await hostApi.dbSync.listTasks();
+    state.tasks = result.tasks ?? [];
 
-    let next: DatabaseSyncConfigDto | null = null
+    let next: DatabaseSyncConfigDto | null = null;
     if (preferredId !== undefined) {
-      next = state.tasks.find((task) => task.id === preferredId) ?? null
+      next = state.tasks.find((task) => task.id === preferredId) ?? null;
     }
     if (!next && state.selectedTask) {
-      const currentId = state.selectedTask.id
-      next = state.tasks.find((task) => task.id === currentId) ?? null
+      const currentId = state.selectedTask.id;
+      next = state.tasks.find((task) => task.id === currentId) ?? null;
     }
 
-    state.selectedTask = next ?? state.tasks[0] ?? null
+    state.selectedTask = next ?? state.tasks[0] ?? null;
   } catch (cause) {
     // 失败时额外弹一次提示（界面不能无反馈）
-    showError(cause)
+    showError(cause);
   }
 }
 
 async function addTask(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
-    return
+    ElMessage.warning("宿主桥接不可用");
+    return;
   }
 
   try {
-    const result = await hostApi.dbSync.addTask()
+    const result = await hostApi.dbSync.addTask();
     // 插入成功即入列表并选中（不重新加载）
-    state.tasks.push(result.task)
-    state.selectedTask = result.task
+    state.tasks.push(result.task);
+    state.selectedTask = result.task;
   } catch (cause) {
-    showError(cause)
+    showError(cause);
   }
 }
 
 async function deleteTask(): Promise<void> {
-  const task = state.selectedTask
+  const task = state.selectedTask;
   if (!nativeBridgeAvailable || !task || !canDelete.value) {
-    return
+    return;
   }
 
   try {
-    const result = await hostApi.dbSync.deleteTask(task.id)
+    const result = await hostApi.dbSync.deleteTask(task.id);
     if (result.removed > 0) {
-      state.tasks = state.tasks.filter((item) => item.id !== task.id)
-      state.selectedTask = state.tasks[0] ?? null
+      state.tasks = state.tasks.filter((item) => item.id !== task.id);
+      state.selectedTask = state.tasks[0] ?? null;
     }
-    await loadTasks()
+    await loadTasks();
   } catch (cause) {
-    showError(cause)
+    showError(cause);
   }
 }
 
 async function saveTask(): Promise<void> {
-  const task = state.selectedTask
+  const task = state.selectedTask;
   if (!nativeBridgeAvailable || !task || !canSave.value) {
-    return
+    return;
   }
 
   try {
-    const result = await hostApi.dbSync.saveTask(task)
-    state.statusMessage = '保存成功'
-    await loadTasks(result.id)
+    const result = await hostApi.dbSync.saveTask(task);
+    state.statusMessage = "保存成功";
+    await loadTasks(result.id);
   } catch (cause) {
     // 只改状态栏文案（不弹窗）
-    state.statusMessage = `保存失败：${errorText(cause)}`
+    state.statusMessage = `保存失败：${errorText(cause)}`;
   }
 }
 
@@ -286,76 +293,79 @@ async function saveTask(): Promise<void> {
 // ---------------------------------------------------------------------------
 
 /** 备份、还原用「源 / 目标」，测试连接用「源数据库 / 目标数据库」 */
-function shortDbName(which: 'source' | 'target'): string {
-  return which === 'source' ? '源' : '目标'
+function shortDbName(which: "source" | "target"): string {
+  return which === "source" ? "源" : "目标";
 }
 
-function pickConfig(task: DatabaseSyncConfigDto, which: 'source' | 'target'): DatabaseConnectionConfigDto {
-  return which === 'source' ? task.sourceDatabase : task.targetDatabase
+function pickConfig(
+  task: DatabaseSyncConfigDto,
+  which: "source" | "target",
+): DatabaseConnectionConfigDto {
+  return which === "source" ? task.sourceDatabase : task.targetDatabase;
 }
 
-async function testConnection(which: 'source' | 'target'): Promise<void> {
-  const task = state.selectedTask
+async function testConnection(which: "source" | "target"): Promise<void> {
+  const task = state.selectedTask;
   if (!nativeBridgeAvailable || !task || !canTestConnection.value) {
-    return
+    return;
   }
 
-  const config = pickConfig(task, which)
-  const dbName = `${shortDbName(which)}数据库`
+  const config = pickConfig(task, which);
+  const dbName = `${shortDbName(which)}数据库`;
 
-  state.isTestingConnection = true
-  state.statusMessage = `正在测试${dbName}连接...`
+  state.isTestingConnection = true;
+  state.statusMessage = `正在测试${dbName}连接...`;
 
   try {
-    const result = await hostApi.dbSync.testConnection(config)
+    const result = await hostApi.dbSync.testConnection(config);
     if (result.ok) {
-      state.statusMessage = `${dbName} 连接成功`
+      state.statusMessage = `${dbName} 连接成功`;
     } else if (result.timedOut) {
       // 宿主只回超时秒数，话术由本页拼
-      state.statusMessage = `${dbName} 连接超时（超过 ${result.timeoutSeconds.toFixed(0)} 秒），请检查地址、端口与网络`
+      state.statusMessage = `${dbName} 连接超时（超过 ${result.timeoutSeconds.toFixed(0)} 秒），请检查地址、端口与网络`;
     } else {
-      state.statusMessage = `${dbName} 连接失败`
+      state.statusMessage = `${dbName} 连接失败`;
     }
   } catch (cause) {
-    state.statusMessage = `${dbName} 连接失败：${errorText(cause)}`
+    state.statusMessage = `${dbName} 连接失败：${errorText(cause)}`;
   } finally {
-    state.isTestingConnection = false
+    state.isTestingConnection = false;
   }
 }
 
-async function pasteSql(which: 'source' | 'target'): Promise<void> {
-  const task = state.selectedTask
+async function pasteSql(which: "source" | "target"): Promise<void> {
+  const task = state.selectedTask;
   if (!nativeBridgeAvailable || !task) {
-    return
+    return;
   }
 
   try {
     // 走 native 域读剪贴板
-    const clipboard = await hostApi.native.readClipboardText()
+    const clipboard = await hostApi.native.readClipboardText();
     if (!clipboard.text) {
       // 剪贴板为空时静默跳过
-      return
+      return;
     }
 
-    const parsed = await hostApi.dbSync.parseConnectionString(clipboard.text)
-    const config = pickConfig(task, which)
-    const source = parsed.config
-    config.server = source.server
-    config.port = source.port
-    config.username = source.username
-    config.database = source.database
-    config.password = source.password
-    config.charset = source.charset ?? ''
-    config.options = source.options ?? {}
-    config.databaseType = source.databaseType
-    config.originalConnectionString = source.originalConnectionString ?? ''
-    config.connectionTimeout = source.connectionTimeout ?? null
-    config.integratedSecurity = source.integratedSecurity ?? null
-    config.connectionString = source.connectionString
+    const parsed = await hostApi.dbSync.parseConnectionString(clipboard.text);
+    const config = pickConfig(task, which);
+    const source = parsed.config;
+    config.server = source.server;
+    config.port = source.port;
+    config.username = source.username;
+    config.database = source.database;
+    config.password = source.password;
+    config.charset = source.charset ?? "";
+    config.options = source.options ?? {};
+    config.databaseType = source.databaseType;
+    config.originalConnectionString = source.originalConnectionString ?? "";
+    config.connectionTimeout = source.connectionTimeout ?? null;
+    config.integratedSecurity = source.integratedSecurity ?? null;
+    config.connectionString = source.connectionString;
 
-    state.statusMessage = '已成功解析数据库连接字符串'
+    state.statusMessage = "已成功解析数据库连接字符串";
   } catch (cause) {
-    state.statusMessage = `解析连接字符串失败：${errorText(cause)}`
+    state.statusMessage = `解析连接字符串失败：${errorText(cause)}`;
   }
 }
 
@@ -363,69 +373,72 @@ async function pasteSql(which: 'source' | 'target'): Promise<void> {
 // 备份 / 还原
 // ---------------------------------------------------------------------------
 
-async function backupDatabase(which: 'source' | 'target'): Promise<void> {
-  const task = state.selectedTask
+async function backupDatabase(which: "source" | "target"): Promise<void> {
+  const task = state.selectedTask;
   if (!task) {
-    state.statusMessage = '请先选择一个同步任务'
-    return
+    state.statusMessage = "请先选择一个同步任务";
+    return;
   }
 
   if (!nativeBridgeAvailable || !fileBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
-    return
+    ElMessage.warning("宿主桥接不可用");
+    return;
   }
 
-  const dbName = shortDbName(which)
+  const dbName = shortDbName(which);
 
   try {
     // 初始目录取「文档」
     const picked = await hostApi.file.pickFolder({
-      title: '选择备份文件保存目录',
+      title: "选择备份文件保存目录",
       initialDirectory: await resolveDocumentsFolder(),
-    })
+    });
     if (picked.canceled || !picked.path) {
-      state.statusMessage = '已取消备份操作'
-      return
+      state.statusMessage = "已取消备份操作";
+      return;
     }
 
-    state.statusMessage = `正在备份${dbName}数据库到：${picked.path}`
-    const result = await hostApi.dbSync.backup(pickConfig(task, which), picked.path)
-    state.statusMessage = `${dbName}数据库备份成功：${result.filePath}`
+    state.statusMessage = `正在备份${dbName}数据库到：${picked.path}`;
+    const result = await hostApi.dbSync.backup(
+      pickConfig(task, which),
+      picked.path,
+    );
+    state.statusMessage = `${dbName}数据库备份成功：${result.filePath}`;
   } catch (cause) {
-    state.statusMessage = `${dbName}数据库备份失败：${errorText(cause)}`
+    state.statusMessage = `${dbName}数据库备份失败：${errorText(cause)}`;
   }
 }
 
-async function restoreDatabase(which: 'source' | 'target'): Promise<void> {
-  const task = state.selectedTask
+async function restoreDatabase(which: "source" | "target"): Promise<void> {
+  const task = state.selectedTask;
   if (!task) {
-    state.statusMessage = '请先选择一个同步任务'
-    return
+    state.statusMessage = "请先选择一个同步任务";
+    return;
   }
 
   if (!nativeBridgeAvailable || !fileBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
-    return
+    ElMessage.warning("宿主桥接不可用");
+    return;
   }
 
-  const dbName = shortDbName(which)
+  const dbName = shortDbName(which);
 
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择数据库备份文件',
+      title: "选择数据库备份文件",
       filter: RESTORE_FILTER,
-    })
+    });
     if (picked.canceled || picked.paths.length === 0) {
-      state.statusMessage = '已取消还原操作'
-      return
+      state.statusMessage = "已取消还原操作";
+      return;
     }
 
-    const backupFilePath = picked.paths[0]
-    state.statusMessage = `正在还原${dbName}数据库：${fileName(backupFilePath)}`
-    await hostApi.dbSync.restore(pickConfig(task, which), backupFilePath)
-    state.statusMessage = `${dbName}数据库还原成功`
+    const backupFilePath = picked.paths[0];
+    state.statusMessage = `正在还原${dbName}数据库：${fileName(backupFilePath)}`;
+    await hostApi.dbSync.restore(pickConfig(task, which), backupFilePath);
+    state.statusMessage = `${dbName}数据库还原成功`;
   } catch (cause) {
-    state.statusMessage = `${dbName}数据库还原失败：${errorText(cause)}`
+    state.statusMessage = `${dbName}数据库还原失败：${errorText(cause)}`;
   }
 }
 
@@ -441,7 +454,7 @@ async function restoreDatabase(which: 'source' | 'target'): Promise<void> {
 function toTreeData(tables: TableDifferenceDto[]): unknown[] {
   return tables.map((table, tableIndex) => ({
     key: `t-${tableIndex}-${table.tableName}`,
-    kind: 'table',
+    kind: "table",
     label: `${table.tableName} 状态: ${table.status} 差异: ${table.differenceDetails}`,
     tableName: table.tableName,
     status: table.status,
@@ -449,7 +462,7 @@ function toTreeData(tables: TableDifferenceDto[]): unknown[] {
     children: (table.columnDifferences ?? []).map(
       (column: ColumnDifferenceDto, columnIndex: number) => ({
         key: `c-${tableIndex}-${columnIndex}-${column.columnName}`,
-        kind: 'column',
+        kind: "column",
         label: `${column.columnName} ${column.status} ${column.sourceType} → ${column.targetType} ${column.differenceDetails}`,
         columnName: column.columnName,
         status: column.status,
@@ -458,44 +471,50 @@ function toTreeData(tables: TableDifferenceDto[]): unknown[] {
         differenceDetails: column.differenceDetails,
       }),
     ),
-  }))
+  }));
 }
 
 function applyComparison(result: ComparisonResultDto): void {
-  state.compare.sourceDatabaseInfo = result.sourceDatabaseInfo
-  state.compare.targetDatabaseInfo = result.targetDatabaseInfo
-  state.compare.differenceSummary = result.differenceSummary
-  state.compare.tree = toTreeData(result.tableDifferences ?? [])
+  state.compare.sourceDatabaseInfo = result.sourceDatabaseInfo;
+  state.compare.targetDatabaseInfo = result.targetDatabaseInfo;
+  state.compare.differenceSummary = result.differenceSummary;
+  state.compare.tree = toTreeData(result.tableDifferences ?? []);
 }
 
 async function compareDatabases(): Promise<void> {
-  const task = state.selectedTask
+  const task = state.selectedTask;
   if (!task) {
-    state.statusMessage = '请先选择一个同步任务'
-    return
+    state.statusMessage = "请先选择一个同步任务";
+    return;
   }
 
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
-    return
+    ElMessage.warning("宿主桥接不可用");
+    return;
   }
 
-  state.statusMessage = '正在对比数据库差异...'
-  state.compare.tree = []
+  state.statusMessage = "正在对比数据库差异...";
+  state.compare.tree = [];
 
   try {
-    const result = await hostApi.dbSync.compare(task.sourceDatabase, task.targetDatabase)
-    applyComparison(result)
-    state.compare.visible = true
-    state.statusMessage = '数据库差异对比完成'
+    const result = await hostApi.dbSync.compare(
+      task.sourceDatabase,
+      task.targetDatabase,
+    );
+    applyComparison(result);
+    state.compare.visible = true;
+    state.statusMessage = "数据库差异对比完成";
   } catch (cause) {
     // 宿主把两种连接失败拆成不同错误码
-    if (cause instanceof HostCallError && cause.code === 'SourceUnreachable') {
-      state.statusMessage = '源数据库连接失败'
-    } else if (cause instanceof HostCallError && cause.code === 'TargetUnreachable') {
-      state.statusMessage = '目标数据库连接失败'
+    if (cause instanceof HostCallError && cause.code === "SourceUnreachable") {
+      state.statusMessage = "源数据库连接失败";
+    } else if (
+      cause instanceof HostCallError &&
+      cause.code === "TargetUnreachable"
+    ) {
+      state.statusMessage = "目标数据库连接失败";
     } else {
-      state.statusMessage = `数据库差异对比失败：${errorText(cause)}`
+      state.statusMessage = `数据库差异对比失败：${errorText(cause)}`;
     }
   }
 }
@@ -505,55 +524,57 @@ async function compareDatabases(): Promise<void> {
 // ---------------------------------------------------------------------------
 
 async function startSync(): Promise<void> {
-  const task = state.selectedTask
+  const task = state.selectedTask;
   if (!nativeBridgeAvailable || !task || task.status === STATUS_SYNCING) {
-    return
+    return;
   }
 
-  task.status = STATUS_SYNCING
-  state.overallProgress = 0
-  state.totalTables = 0
-  state.completedTables = 0
-  state.totalRows = 0
-  state.syncedRows = 0
-  state.currentTableName = ''
+  task.status = STATUS_SYNCING;
+  state.overallProgress = 0;
+  state.totalTables = 0;
+  state.completedTables = 0;
+  state.totalRows = 0;
+  state.syncedRows = 0;
+  state.currentTableName = "";
 
   // 直接取最终状态文案
   state.statusMessage =
-    task.syncMode === 1 ? `已启动定时同步，间隔 ${task.intervalMinutes} 分钟` : '正在同步...'
+    task.syncMode === 1
+      ? `已启动定时同步，间隔 ${task.intervalMinutes} 分钟`
+      : "正在同步...";
 
   try {
-    const result = await hostApi.dbSync.startSync(task)
-    state.runningTaskId = result.taskId
-    state.runningTaskDbId = task.id
+    const result = await hostApi.dbSync.startSync(task);
+    state.runningTaskId = result.taskId;
+    state.runningTaskDbId = task.id;
   } catch (cause) {
     // 失败时回滚状态并提示
-    task.status = STATUS_WAITING
-    state.statusMessage = `启动同步失败：${errorText(cause)}`
-    showError(cause)
+    task.status = STATUS_WAITING;
+    state.statusMessage = `启动同步失败：${errorText(cause)}`;
+    showError(cause);
   }
 }
 
 async function stopSync(): Promise<void> {
-  const task = state.selectedTask
+  const task = state.selectedTask;
   if (!nativeBridgeAvailable || !task || state.runningTaskId === null) {
-    return
+    return;
   }
 
   try {
-    await hostApi.dbSync.stopSync(state.runningTaskId)
+    await hostApi.dbSync.stopSync(state.runningTaskId);
   } catch (cause) {
-    showError(cause)
-    return
+    showError(cause);
+    return;
   }
 
   // 停止后的状态写成 `Completed`
-  task.status = STATUS_COMPLETED
-  state.statusMessage = task.syncMode === 1 ? '定时同步已停止' : '同步已停止'
+  task.status = STATUS_COMPLETED;
+  state.statusMessage = task.syncMode === 1 ? "定时同步已停止" : "同步已停止";
 }
 
 function onSyncButton(): void {
-  void (isSyncing.value ? stopSync() : startSync())
+  void (isSyncing.value ? stopSync() : startSync());
 }
 
 /**
@@ -562,14 +583,14 @@ function onSyncButton(): void {
  * **不区分任务**：任何在跑的任务的进度都直接刷到界面上。
  */
 function onProgress(payload: DbSyncProgressPayload): void {
-  state.overallProgress = payload.overallProgress
-  state.totalTables = payload.totalTables
-  state.completedTables = payload.completedTables
-  state.totalRows = payload.totalRows
-  state.syncedRows = payload.syncedRows
-  state.currentTableName = payload.currentTableName ?? ''
+  state.overallProgress = payload.overallProgress;
+  state.totalTables = payload.totalTables;
+  state.completedTables = payload.completedTables;
+  state.totalRows = payload.totalRows;
+  state.syncedRows = payload.syncedRows;
+  state.currentTableName = payload.currentTableName ?? "";
   // `Message` 为空时直接落空串到状态栏
-  state.statusMessage = payload.message ?? ''
+  state.statusMessage = payload.message ?? "";
 }
 
 /**
@@ -578,28 +599,32 @@ function onProgress(payload: DbSyncProgressPayload): void {
  * 回推带的是**宿主分配的任务 ID**，需映射回数据库主键才能命中列表项。
  */
 function onCompleted(payload: DbSyncCompletedPayload): void {
-  const dbId = payload.taskId === state.runningTaskId ? state.runningTaskDbId : payload.taskId
-  const model = dbId === null ? undefined : state.tasks.find((task) => task.id === dbId)
+  const dbId =
+    payload.taskId === state.runningTaskId
+      ? state.runningTaskDbId
+      : payload.taskId;
+  const model =
+    dbId === null ? undefined : state.tasks.find((task) => task.id === dbId);
 
   if (model) {
     if (payload.isComple) {
-      model.status = payload.status as SyncStatusValue
+      model.status = payload.status as SyncStatusValue;
     }
 
     // 写的是 `SelectedTask.LastSyncTime`（而非命中的 model）
     if (payload.status === STATUS_COMPLETED && state.selectedTask) {
-      state.selectedTask.lastSyncTime = new Date().toISOString()
+      state.selectedTask.lastSyncTime = new Date().toISOString();
     }
 
     state.statusMessage =
       payload.status === STATUS_COMPLETED
         ? `同步完成：${payload.taskName},时间：${formatNow()}`
-        : `同步失败：${payload.message},时间：${formatNow()}`
+        : `同步失败：${payload.message},时间：${formatNow()}`;
   }
 
   if (payload.isComple) {
-    state.runningTaskId = null
-    state.runningTaskDbId = null
+    state.runningTaskId = null;
+    state.runningTaskDbId = null;
   }
 }
 
@@ -609,30 +634,36 @@ function onCompleted(payload: DbSyncCompletedPayload): void {
 
 onMounted(async () => {
   unsubscribers = [
-    onHostEvent<DbSyncProgressPayload>(HostMessageNames.DbSyncProgress, (payload) => {
-      if (payload) {
-        onProgress(payload)
-      }
-    }),
-    onHostEvent<DbSyncCompletedPayload>(HostMessageNames.DbSyncCompleted, (payload) => {
-      if (payload) {
-        onCompleted(payload)
-      }
-    }),
-  ]
+    onHostEvent<DbSyncProgressPayload>(
+      HostMessageNames.DbSyncProgress,
+      (payload) => {
+        if (payload) {
+          onProgress(payload);
+        }
+      },
+    ),
+    onHostEvent<DbSyncCompletedPayload>(
+      HostMessageNames.DbSyncCompleted,
+      (payload) => {
+        if (payload) {
+          onCompleted(payload);
+        }
+      },
+    ),
+  ];
 
-  await loadTasks()
-})
+  await loadTasks();
+});
 
 onBeforeUnmount(() => {
-  unsubscribers.forEach((unsubscribe) => unsubscribe())
-  unsubscribers = []
+  unsubscribers.forEach((unsubscribe) => unsubscribe());
+  unsubscribers = [];
 
   if (nativeBridgeAvailable) {
     // 不释放的话，每次进页面都会累积一个 SQLite 连接池与定时同步循环
-    void hostApi.dbSync.reset().catch(() => undefined)
+    void hostApi.dbSync.reset().catch(() => undefined);
   }
-})
+});
 </script>
 
 <template>
@@ -649,11 +680,20 @@ onBeforeUnmount(() => {
       <!-- 左列：任务列表 -->
       <aside class="task-pane">
         <div class="toolbar">
-          <el-button type="success" size="small" @click="addTask">添加任务</el-button>
-          <el-button type="danger" size="small" :disabled="!canDelete" @click="deleteTask">
+          <el-button type="success" size="small" @click="addTask"
+            >添加任务</el-button
+          >
+          <el-button
+            type="danger"
+            size="small"
+            :disabled="!canDelete"
+            @click="deleteTask"
+          >
             删除
           </el-button>
-          <el-button type="warning" size="small" @click="loadTasks()">刷新</el-button>
+          <el-button type="warning" size="small" @click="loadTasks()"
+            >刷新</el-button
+          >
         </div>
 
         <ul class="task-list yd-zebra">
@@ -666,9 +706,13 @@ onBeforeUnmount(() => {
           >
             <div class="task-name">{{ task.name }}</div>
             <div class="task-desc">{{ task.description }}</div>
-            <div class="task-time">上次同步：{{ formatDateTime(task.lastSyncTime) }}</div>
+            <div class="task-time">
+              上次同步：{{ formatDateTime(task.lastSyncTime) }}
+            </div>
           </li>
-          <li v-if="state.tasks.length === 0" class="task-empty">暂无同步任务</li>
+          <li v-if="state.tasks.length === 0" class="task-empty">
+            暂无同步任务
+          </li>
         </ul>
       </aside>
 
@@ -681,19 +725,29 @@ onBeforeUnmount(() => {
           <template v-if="state.selectedTask">
             <div class="form-row">
               <span class="form-label">任务名称:</span>
-              <el-input v-model="state.selectedTask.name" class="form-control-wide" />
+              <el-input
+                v-model="state.selectedTask.name"
+                class="form-control-wide"
+              />
             </div>
 
             <div class="form-row">
               <span class="form-label">任务描述:</span>
-              <el-input v-model="state.selectedTask.description" class="form-control-wide" />
+              <el-input
+                v-model="state.selectedTask.description"
+                class="form-control-wide"
+              />
             </div>
 
             <div class="form-row">
               <span class="form-label">同步模式:</span>
               <div class="form-control">
                 <el-radio-group v-model="state.selectedTask.syncMode">
-                  <el-radio v-for="opt in SYNC_MODE_OPTIONS" :key="opt.value" :value="opt.value">
+                  <el-radio
+                    v-for="opt in SYNC_MODE_OPTIONS"
+                    :key="opt.value"
+                    :value="opt.value"
+                  >
                     {{ opt.label }}
                   </el-radio>
                 </el-radio-group>
@@ -714,7 +768,11 @@ onBeforeUnmount(() => {
               <span class="form-label">同步内容:</span>
               <div class="form-control">
                 <el-radio-group v-model="state.selectedTask.syncContent">
-                  <el-radio v-for="opt in SYNC_CONTENT_OPTIONS" :key="opt.value" :value="opt.value">
+                  <el-radio
+                    v-for="opt in SYNC_CONTENT_OPTIONS"
+                    :key="opt.value"
+                    :value="opt.value"
+                  >
                     {{ opt.label }}
                   </el-radio>
                 </el-radio-group>
@@ -726,7 +784,9 @@ onBeforeUnmount(() => {
 
         <!-- 数据库配置：源 | 目标 -->
         <el-card class="block" shadow="never">
-          <template #header><span class="block-title">数据库配置</span></template>
+          <template #header
+            ><span class="block-title">数据库配置</span></template
+          >
 
           <div v-if="dbColumns.length" class="db-grid">
             <template v-for="(column, index) in dbColumns" :key="column.key">
@@ -737,7 +797,10 @@ onBeforeUnmount(() => {
 
                 <div class="field-grid">
                   <span class="field-label">数据库类型:</span>
-                  <el-select v-model="column.config.databaseType" class="field-control">
+                  <el-select
+                    v-model="column.config.databaseType"
+                    class="field-control"
+                  >
                     <el-option
                       v-for="opt in DB_TYPE_OPTIONS"
                       :key="opt.value"
@@ -747,7 +810,10 @@ onBeforeUnmount(() => {
                   </el-select>
 
                   <span class="field-label">服务器:</span>
-                  <el-input v-model="column.config.server" class="field-control" />
+                  <el-input
+                    v-model="column.config.server"
+                    class="field-control"
+                  />
 
                   <span class="field-label">端口:</span>
                   <el-input-number
@@ -759,10 +825,16 @@ onBeforeUnmount(() => {
                   />
 
                   <span class="field-label">数据库:</span>
-                  <el-input v-model="column.config.database" class="field-control" />
+                  <el-input
+                    v-model="column.config.database"
+                    class="field-control"
+                  />
 
                   <span class="field-label">用户名:</span>
-                  <el-input v-model="column.config.username" class="field-control" />
+                  <el-input
+                    v-model="column.config.username"
+                    class="field-control"
+                  />
 
                   <span class="field-label">密码:</span>
                   <el-input
@@ -774,7 +846,11 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div class="db-actions">
-                  <el-button type="warning" size="small" @click="pasteSql(column.key)">
+                  <el-button
+                    type="warning"
+                    size="small"
+                    @click="pasteSql(column.key)"
+                  >
                     粘贴 SQL
                   </el-button>
                   <el-button
@@ -785,10 +861,18 @@ onBeforeUnmount(() => {
                   >
                     测试连接
                   </el-button>
-                  <el-button type="primary" size="small" @click="backupDatabase(column.key)">
+                  <el-button
+                    type="primary"
+                    size="small"
+                    @click="backupDatabase(column.key)"
+                  >
                     备份
                   </el-button>
-                  <el-button type="info" size="small" @click="restoreDatabase(column.key)">
+                  <el-button
+                    type="info"
+                    size="small"
+                    @click="restoreDatabase(column.key)"
+                  >
                     还原
                   </el-button>
                 </div>
@@ -804,14 +888,23 @@ onBeforeUnmount(() => {
 
           <div v-if="state.selectedTask" class="ops-row">
             <el-tooltip content="勾选后删除目标表并重新创建" placement="top">
-              <el-checkbox v-model="state.selectedTask.forceRebuild">强制重建</el-checkbox>
+              <el-checkbox v-model="state.selectedTask.forceRebuild"
+                >强制重建</el-checkbox
+              >
             </el-tooltip>
 
-            <el-button :type="isSyncing ? 'danger' : 'primary'" @click="onSyncButton">
-              {{ isSyncing ? '停止同步' : '开始同步' }}
+            <el-button
+              :type="isSyncing ? 'danger' : 'primary'"
+              @click="onSyncButton"
+            >
+              {{ isSyncing ? "停止同步" : "开始同步" }}
             </el-button>
-            <el-button type="info" @click="compareDatabases">对比差异</el-button>
-            <el-button type="success" :disabled="!canSave" @click="saveTask">保存</el-button>
+            <el-button type="info" @click="compareDatabases"
+              >对比差异</el-button
+            >
+            <el-button type="success" :disabled="!canSave" @click="saveTask"
+              >保存</el-button
+            >
           </div>
 
           <div class="status-text">{{ state.statusMessage }}</div>
@@ -846,7 +939,12 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- 差异对比对话框 -->
-    <el-dialog v-model="state.compare.visible" title="数据库差异对比" width="820px" append-to-body>
+    <el-dialog
+      v-model="state.compare.visible"
+      title="数据库差异对比"
+      width="820px"
+      append-to-body
+    >
       <div class="compare-body">
         <div class="compare-row">
           <span class="compare-label">源数据库：</span>
@@ -924,14 +1022,15 @@ onBeforeUnmount(() => {
   flex-direction: column;
   width: 300px;
   min-height: 0;
-  border-right: 1px solid var(--el-border-color-lighter);
+  background-color: var(--el-fill-color-blank);
+  border: 1px solid var(--el-border-color-lighter);
 }
 
 .toolbar {
   display: flex;
   flex: none;
   gap: 6px;
-  padding: 0 10px 10px 0;
+  padding: 10px;
 }
 
 .toolbar :deep(.el-button + .el-button) {
@@ -941,7 +1040,7 @@ onBeforeUnmount(() => {
 .task-list {
   flex: 1;
   margin: 0;
-  padding: 0 10px 10px 0;
+  padding: 0 10px 10px 10px;
   overflow-y: auto;
   list-style: none;
 }
@@ -1188,3 +1287,4 @@ onBeforeUnmount(() => {
   color: var(--el-text-color-secondary);
 }
 </style>
+

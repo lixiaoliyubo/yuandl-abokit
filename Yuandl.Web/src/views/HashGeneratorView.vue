@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -12,6 +13,7 @@ import {
   type HashCheckRow,
   type HashResult,
 } from '@/utils/hash'
+defineOptions({ name: "utility-hash" });
 
 /**
  * 哈希生成器（两 Tab）

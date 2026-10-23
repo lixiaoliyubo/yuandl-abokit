@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -17,6 +18,7 @@ import {
   type JsonErrorLocation,
   type JsonTreeRow,
 } from '@/utils/format'
+defineOptions({ name: "dataformat-json" });
 
 /**
  * JSON 格式化 / 校验 —— 布局对照 `json-tool/JSON在线解析格式化工具.html` 照搬

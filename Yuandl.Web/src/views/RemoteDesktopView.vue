@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Edit, Position } from '@element-plus/icons-vue'
@@ -6,6 +7,7 @@ import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
 import type { RdpConnectionDto, RdpConnectionGroupDto } from '@/types/host'
 import RowActionMenu from '@/components/RowActionMenu.vue'
+defineOptions({ name: "management-remote-desktop" });
 
 /**
  * 远程桌面连接

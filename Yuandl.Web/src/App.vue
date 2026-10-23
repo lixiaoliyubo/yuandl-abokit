@@ -20,6 +20,20 @@ import { HostCallError } from "@/api/bridge";
 import AppContextMenu from "@/components/AppContextMenu.vue";
 import { closeContextMenu, requestReload } from "@/composables/desktopShell";
 import type { HomePageStateResult, NavGroupDto } from "@/types/host";
+import { useI18n } from "vue-i18n";
+import { setLocale, type LocaleName } from "@/locales";
+
+const { t, locale } = useI18n();
+
+/** 语言下拉项 */
+const LOCALE_OPTIONS: { value: LocaleName; label: string }[] = [
+  { value: "zh-CN", label: "lang.zhCN" },
+  { value: "en-US", label: "lang.enUS" },
+];
+
+function onLocaleCommand(value: string): void {
+  setLocale(value as LocaleName);
+}
 
 const route = useRoute();
 const router = useRouter();
@@ -64,6 +78,19 @@ function closeTab(name: string | number): void {
     void router.push(next?.path ?? "/");
   }
 }
+
+/**
+ * keep-alive 的 include 列表 = 已打开 tab 的路由名。
+ * 🔴 视图组件用 defineOptions({ name }) 显式命名（批量脚本生成），
+ *    include 按组件名匹配；关闭 tab 时路由名随之移出列表，缓存自动释放。
+ * 🔴 tab 打开的页面切换不再重新挂载 —— 重型页面（Vditor/音频/数据库等）
+ *    反复 mount/unmount 的长销毁链正是"点着点着卡死"的主要来源。
+ */
+const tabCacheNames = computed(() =>
+  openedTabs.value
+    .map((t) => String(router.resolve(t.path).name ?? ""))
+    .filter(Boolean),
+);
 
 // ---------------------------------------------------------------------------
 // 路由错误边界
@@ -407,24 +434,24 @@ const GLYPHS = {
   jinqiu: "\uE735", // FavoriteStarFill（星标 —— 装饰型主题，取"特别的一套皮"之意）
 } as const;
 
-/** 当前生效主题的展示名与字形 */
+/** 当前生效主题的展示名与字形（label 走 i18n：shell.theme.<key>） */
 const THEME_META: Record<string, { label: string; glyph: string }> = {
-  light: { label: "浅色", glyph: GLYPHS.light },
-  dark: { label: "深色", glyph: GLYPHS.dark },
-  custom: { label: "青灰夜景", glyph: GLYPHS.custom },
-  jinqiu: { label: "金秋龙狮", glyph: GLYPHS.jinqiu },
+  light: { label: "shell.theme.light", glyph: GLYPHS.light },
+  dark: { label: "shell.theme.dark", glyph: GLYPHS.dark },
+  custom: { label: "shell.theme.custom", glyph: GLYPHS.custom },
+  jinqiu: { label: "shell.theme.jinqiu", glyph: GLYPHS.jinqiu },
 };
 
 const currentThemeMeta = computed(
   () => THEME_META[theme.resolved] ?? THEME_META.dark,
 );
 
-/** 下拉菜单项（四项：两套明暗基线 + 两套配色变体） */
+/** 下拉菜单项（四项：两套明暗基线 + 两套配色变体；hint 同走 i18n） */
 const THEME_OPTIONS: { value: ThemeName; label: string; hint: string }[] = [
-  { value: "light", label: "浅色", hint: "明亮环境" },
-  { value: "dark", label: "深色", hint: "默认，与原工具箱一致" },
-  { value: "custom", label: "青灰夜景", hint: "偏青暗色" },
-  { value: "jinqiu", label: "金秋龙狮", hint: "靛青主色 + 秋金点缀" },
+  { value: "light", label: "shell.theme.light", hint: "shell.theme.lightHint" },
+  { value: "dark", label: "shell.theme.dark", hint: "shell.theme.darkHint" },
+  { value: "custom", label: "shell.theme.custom", hint: "shell.theme.customHint" },
+  { value: "jinqiu", label: "shell.theme.jinqiu", hint: "shell.theme.jinqiuHint" },
 ];
 
 function onThemeCommand(value: string): void {
@@ -590,9 +617,11 @@ const isFavorited = computed(() => pageState.value?.favorited === true);
 /** 悬停提示：按状态补全语义（去掉即不再能点开） */
 const favoriteLabel = computed(() => {
   if (pageState.value?.dbAvailable === false) {
-    return "收藏不可用：数据库未配置";
+    return t("shell.favorite.dbUnavailable");
   }
-  return isFavorited.value ? "取消收藏" : "加入收藏";
+  return isFavorited.value
+    ? t("shell.favorite.remove")
+    : t("shell.favorite.add");
 });
 
 let favoriteToken = 0;
@@ -657,8 +686,8 @@ async function onToggleFavorite(): Promise<void> {
     };
     ElMessage.success(
       result.favorited
-        ? `已收藏「${result.title}」`
-        : `已取消收藏「${result.title}」`,
+        ? t("shell.favorite.added", { title: result.title })
+        : t("shell.favorite.removed", { title: result.title }),
     );
   } catch (error: unknown) {
     const message =
@@ -701,7 +730,7 @@ async function onToggleFavorite(): Promise<void> {
           class="shell__search-input"
           size="small"
           clearable
-          placeholder="搜索功能"
+          :placeholder="t('shell.searchPlaceholder')"
           aria-label="搜索功能菜单"
         >
           <template #prefix>
@@ -734,7 +763,7 @@ async function onToggleFavorite(): Promise<void> {
         <!-- 搜索无结果（区别于「菜单本身为空」） -->
         <div v-else-if="searchMissed" class="shell__nav-hint">
           <p class="shell__nav-hint-line">
-            没有匹配「{{ searchKeyword.trim() }}」的功能
+            {{ t("shell.searchEmpty", { keyword: searchKeyword.trim() }) }}
           </p>
           <el-button text size="small" @click="clearSearch">清空搜索</el-button>
         </div>
@@ -792,7 +821,7 @@ async function onToggleFavorite(): Promise<void> {
           :class="{ 'is-on': app.hostConnected }"
         />
         <span class="shell__status-text">
-          {{ app.hostConnected ? "已连接宿主" : "未连接宿主" }}
+          {{ app.hostConnected ? t("shell.hostConnected") : t("shell.hostDisconnected") }}
         </span>
       </div>
     </el-aside>
@@ -822,7 +851,6 @@ async function onToggleFavorite(): Promise<void> {
         <!-- 已打开页面的标签页（类浏览器多标签：点击切换、可关闭） -->
         <el-tabs
           class="shell__page-tabs"
-          type="card"
           :model-value="route.path"
           @tab-click="
             (p: { props: { name: string | number } }) =>
@@ -879,7 +907,7 @@ async function onToggleFavorite(): Promise<void> {
             plain
             @click="app.connectHost()"
           >
-            重试连接宿主
+            {{ t("shell.retryConnect") }}
           </el-button>
 
           <el-dropdown trigger="click" @command="onThemeCommand">
@@ -887,13 +915,15 @@ async function onToggleFavorite(): Promise<void> {
               text
               size="small"
               class="shell__theme-btn"
-              :title="`主题：${currentThemeMeta.label}`"
-              :aria-label="`主题：${currentThemeMeta.label}`"
+              :title="`${t('shell.theme.title')}：${t(currentThemeMeta.label)}`"
+              :aria-label="`${t('shell.theme.title')}：${t(currentThemeMeta.label)}`"
             >
               <span class="yd-glyph shell__theme-glyph">{{
                 currentThemeMeta.glyph
               }}</span>
-              <span class="shell__theme-label">{{ currentThemeMeta.label }}</span>
+              <span class="shell__theme-label">{{
+                t(currentThemeMeta.label)
+              }}</span>
             </el-button>
             <template #dropdown>
               <el-dropdown-menu>
@@ -906,14 +936,41 @@ async function onToggleFavorite(): Promise<void> {
                   <span class="yd-glyph theme-opt__glyph">{{
                     THEME_META[opt.value]?.glyph
                   }}</span>
-                  <span class="theme-opt__label">{{ opt.label }}</span>
-                  <span class="theme-opt__hint">{{ opt.hint }}</span>
+                  <span class="theme-opt__label">{{ t(opt.label) }}</span>
+                  <span class="theme-opt__hint">{{ t(opt.hint) }}</span>
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+
+          <!-- 语言切换 -->
+          <el-dropdown trigger="click" @command="onLocaleCommand">
+            <el-button
+              text
+              size="small"
+              class="shell__lang-btn"
+              :title="locale === 'en-US' ? 'Language' : '语言'"
+              :aria-label="locale === 'en-US' ? 'Language' : '语言'"
+            >
+              <span class="yd-glyph shell__theme-glyph">&#xE8C1;</span>
+              <span class="shell__theme-label">{{
+                locale === "en-US" ? "EN" : "中"
+              }}</span>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item
+                  v-for="opt in LOCALE_OPTIONS"
+                  :key="opt.value"
+                  :command="opt.value"
+                  :class="{ 'is-active-theme': locale === opt.value }"
+                >
+                  <span class="theme-opt__label">{{ t(opt.label) }}</span>
                 </el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
         </div>
-
       </el-header>
 
       <!--
@@ -935,9 +992,9 @@ async function onToggleFavorite(): Promise<void> {
           <el-result icon="error" title="页面加载失败" :sub-title="routeError">
             <template #extra>
               <el-button type="primary" @click="recoverRoute"
-                >重新加载</el-button
+                >{{ t("shell.routeError.reload") }}</el-button
               >
-              <el-button @click="goHome">返回概览</el-button>
+              <el-button @click="goHome">{{ t("shell.routeError.home") }}</el-button>
             </template>
           </el-result>
         </div>
@@ -947,9 +1004,13 @@ async function onToggleFavorite(): Promise<void> {
             🔴 为什么不加 mode="out-in"：并存的旧页会在新页挂载后再卸载，
                避免「等旧页动画」造成的空窗与卡死；Vditor 的销毁链很长，
                它的离场回调绝不能被下游等待。
+            🔴 keep-alive include=已打开 tab 的路由名：tab 内切页不重新挂载，
+               关闭 tab 缓存自动释放（见 tabCacheNames 注释）。
           -->
           <transition name="fade">
-            <component :is="Component" :key="route.path" />
+            <keep-alive :include="tabCacheNames">
+              <component :is="Component" :key="route.path" />
+            </keep-alive>
           </transition>
         </router-view>
       </el-main>
@@ -1230,7 +1291,6 @@ async function onToggleFavorite(): Promise<void> {
 .shell__page-tabs {
   flex: 1;
   min-width: 0;
-  height: 100%;
 
   :deep(.el-tabs__header) {
   }
@@ -1379,3 +1439,4 @@ async function onToggleFavorite(): Promise<void> {
   }
 }
 </style>
+

@@ -6,16 +6,46 @@
         <div class="now-info">
           <div class="now-title">
             <el-icon class="note-icon"><Headset /></el-icon>
-            <span class="name">{{ state.active ? state.songName : '未在播放' }}</span>
-            <span v-if="state.active && state.author" class="author">— {{ state.author }}</span>
+            <span class="name">{{
+              state.active ? state.songName : "未在播放"
+            }}</span>
+            <span v-if="state.active && state.author" class="author"
+              >— {{ state.author }}</span
+            >
           </div>
-          <div class="now-lyric">{{ state.hasLyric ? state.lyricLine : (state.active ? '暂无歌词' : '从下方列表选一首开始播放') }}</div>
+          <div class="now-lyric">
+            {{
+              state.hasLyric
+                ? state.lyricLine
+                : state.active
+                  ? "暂无歌词"
+                  : "从下方列表选一首开始播放"
+            }}
+          </div>
         </div>
         <div class="now-actions">
-          <el-tooltip content="桌面歌词"><el-button :type="state.lyricVisible ? 'primary' : 'default'" circle @click="onToggleLyric"><el-icon><ChatLineSquare /></el-icon></el-button></el-tooltip>
-          <el-tooltip content="小窗口播放"><el-button :type="state.miniVisible ? 'primary' : 'default'" circle @click="onToggleMini"><el-icon><Monitor /></el-icon></el-button></el-tooltip>
-          <el-tooltip content="导入本地音乐"><el-button circle @click="onImport"><el-icon><FolderOpened /></el-icon></el-button></el-tooltip>
-          <el-tooltip content="添加歌曲地址"><el-button circle @click="cloudVisible = true"><el-icon><Link /></el-icon></el-button></el-tooltip>
+          <el-tooltip content="桌面歌词"
+            ><el-button
+              :type="state.lyricVisible ? 'primary' : 'default'"
+              circle
+              @click="onToggleLyric"
+              ><el-icon><ChatLineSquare /></el-icon></el-button
+          ></el-tooltip>
+          <el-tooltip content="小窗口播放"
+            ><el-button
+              :type="state.miniVisible ? 'primary' : 'default'"
+              circle
+              @click="onToggleMini"
+              ><el-icon><Monitor /></el-icon></el-button
+          ></el-tooltip>
+          <el-tooltip content="导入本地音乐"
+            ><el-button circle @click="onImport"
+              ><el-icon><FolderOpened /></el-icon></el-button
+          ></el-tooltip>
+          <el-tooltip content="添加歌曲地址"
+            ><el-button circle @click="cloudVisible = true"
+              ><el-icon><Link /></el-icon></el-button
+          ></el-tooltip>
         </div>
       </div>
     </el-card>
@@ -36,8 +66,18 @@
       <el-card v-if="!isCloudPanel" shadow="never" class="list-card">
         <template #header>
           <div class="list-header">
-            <span>{{ activeMenuName }}<span class="list-sub">{{ items.length }} 首</span></span>
-            <el-button type="primary" size="small" :icon="VideoPlay" :disabled="items.length === 0" @click="onPlayAll">播放全部</el-button>
+            <span
+              >{{ activeMenuName
+              }}<span class="list-sub">{{ items.length }} 首</span></span
+            >
+            <el-button
+              type="primary"
+              size="small"
+              :icon="VideoPlay"
+              :disabled="items.length === 0"
+              @click="onPlayAll"
+              >播放全部</el-button
+            >
           </div>
         </template>
         <el-table
@@ -49,27 +89,78 @@
         >
           <el-table-column label="#" width="52" align="center">
             <template #default="{ $index }">
-              <el-icon v-if="isCurrent(items[$index].id)" class="playing-icon"><VideoPlay /></el-icon>
+              <el-icon v-if="isCurrent(items[$index].id)" class="playing-icon"
+                ><VideoPlay
+              /></el-icon>
               <span v-else class="row-index">{{ $index + 1 }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="songName" label="歌曲" min-width="180" show-overflow-tooltip>
+          <el-table-column
+            prop="songName"
+            label="歌曲"
+            min-width="180"
+            show-overflow-tooltip
+          >
             <template #default="{ row }">
-              <span :class="{ 'current-song': isCurrent(row.id) }">{{ row.songName }}</span>
+              <span :class="{ 'current-song': isCurrent(row.id) }">{{
+                row.songName
+              }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="author" label="歌手" min-width="120" show-overflow-tooltip />
-          <el-table-column prop="formatSongTime" label="时长" width="80" align="center" />
-          <el-table-column label="操作" width="110" align="center" fixed="right">
+          <el-table-column
+            prop="author"
+            label="歌手"
+            min-width="120"
+            show-overflow-tooltip
+          />
+          <el-table-column
+            prop="formatSongTime"
+            label="时长"
+            width="80"
+            align="center"
+          />
+          <el-table-column
+            label="操作"
+            width="110"
+            align="center"
+            fixed="right"
+          >
             <template #default="{ row }">
               <RowActionMenu
                 :items="[
-                  { command: 'play', label: isCurrent(row.id) && state.playing ? '停止' : '播放', icon: isCurrent(row.id) && state.playing ? VideoPause : VideoPlay },
+                  {
+                    command: 'play',
+                    label: isCurrent(row.id) && state.playing ? '停止' : '播放',
+                    icon:
+                      isCurrent(row.id) && state.playing
+                        ? VideoPause
+                        : VideoPlay,
+                  },
                   { command: 'enqueue', label: '加入待播', icon: Plus },
-                  { command: 'like', label: row.isLike ? '取消喜欢' : '喜欢', icon: Star, danger: row.isLike },
-                  { command: 'lyric', label: row.lyric ? '编辑歌词' : '添加歌词', icon: Document },
-                  { command: 'folder', label: '打开所在文件夹', icon: Folder, disabled: !row.localSongUrl },
-                  { command: 'delete', label: '删除', icon: Delete, danger: true, divided: true },
+                  {
+                    command: 'like',
+                    label: row.isLike ? '取消喜欢' : '喜欢',
+                    icon: Star,
+                    danger: row.isLike,
+                  },
+                  {
+                    command: 'lyric',
+                    label: row.lyric ? '编辑歌词' : '添加歌词',
+                    icon: Document,
+                  },
+                  {
+                    command: 'folder',
+                    label: '打开所在文件夹',
+                    icon: Folder,
+                    disabled: !row.localSongUrl,
+                  },
+                  {
+                    command: 'delete',
+                    label: '删除',
+                    icon: Delete,
+                    danger: true,
+                    divided: true,
+                  },
                 ]"
                 @command="(c: string) => onRowCommand(c, row)"
               />
@@ -110,17 +201,32 @@
               >
                 播放全部
               </el-button>
-              <el-button v-if="cloudConfigured" size="small" text @click="goCloudSettings">接口设置</el-button>
+              <el-button
+                v-if="cloudConfigured"
+                size="small"
+                text
+                @click="goCloudSettings"
+                >接口设置</el-button
+              >
             </div>
           </div>
         </template>
 
         <!-- 未配置：整块换成引导（不给输入框，免得让人以为能搜） -->
-        <el-empty v-if="!cloudConfigured" class="cloud-guide" :image-size="100" description="还没有配置云音乐 API 接口地址">
+        <el-empty
+          v-if="!cloudConfigured"
+          class="cloud-guide"
+          :image-size="100"
+          description="还没有配置云音乐 API 接口地址"
+        >
           <div class="cloud-guide-tip">
-            云音乐需要一个提供 <code>/api/search?keyword=&amp;page=</code> 的搜索服务，接口地址在「设置 → 云音乐」里填写。
+            云音乐需要一个提供
+            <code>/api/search?keyword=&amp;page=</code>
+            的搜索服务，接口地址在「设置 → 云音乐」里填写。
           </div>
-          <el-button type="primary" @click="goCloudSettings">前往设置</el-button>
+          <el-button type="primary" @click="goCloudSettings"
+            >前往设置</el-button
+          >
         </el-empty>
 
         <template v-else>
@@ -134,15 +240,27 @@
                 :disabled="cloudLoading"
                 @keyup.enter="onCloudSearch(1)"
               />
-              <el-button type="primary" :icon="Search" :loading="cloudLoading" @click="onCloudSearch(1)">搜索</el-button>
+              <el-button
+                type="primary"
+                :icon="Search"
+                :loading="cloudLoading"
+                @click="onCloudSearch(1)"
+                >搜索</el-button
+              >
             </div>
 
             <!-- 分页：服务端固定每页 10 条，翻页只能靠 page；范围以 totalPages 为准 -->
             <div v-if="cloudSearchedKeyword" class="cloud-pager">
-              <el-button size="small" :disabled="cloudLoading || cloudPage <= 1" @click="onCloudSearch(cloudPage - 1)">
+              <el-button
+                size="small"
+                :disabled="cloudLoading || cloudPage <= 1"
+                @click="onCloudSearch(cloudPage - 1)"
+              >
                 上一页
               </el-button>
-              <span class="cloud-pager__text">{{ cloudPage }} / {{ cloudTotalPages }}</span>
+              <span class="cloud-pager__text"
+                >{{ cloudPage }} / {{ cloudTotalPages }}</span
+              >
               <el-button
                 size="small"
                 :disabled="cloudLoading || cloudPage >= cloudTotalPages"
@@ -154,15 +272,28 @@
 
             <span class="cloud-spacer" />
             <span v-if="cloudSearchedKeyword" class="cloud-hint">
-              本页 {{ cloudSongs.length }} 首<template v-if="cloudPlayableCount < cloudSongs.length">
-                （{{ cloudSongs.length - cloudPlayableCount }} 首无直链）</template
+              本页 {{ cloudSongs.length }} 首<template
+                v-if="cloudPlayableCount < cloudSongs.length"
+              >
+                （{{
+                  cloudSongs.length - cloudPlayableCount
+                }}
+                首无直链）</template
               >
             </span>
           </div>
 
-          <el-alert v-if="cloudSearchError" class="cloud-notice" type="error" :closable="false" show-icon>
+          <el-alert
+            v-if="cloudSearchError"
+            class="cloud-notice"
+            type="error"
+            :closable="false"
+            show-icon
+          >
             <template #title>{{ cloudSearchError }}</template>
-            <template #default>检查「设置 → 云音乐」里的接口地址是否可用，或稍后重试。</template>
+            <template #default
+              >检查「设置 → 云音乐」里的接口地址是否可用，或稍后重试。</template
+            >
           </el-alert>
 
           <el-table
@@ -175,34 +306,80 @@
           >
             <el-table-column label="#" width="52" align="center">
               <template #default="{ $index }">
-                <el-icon v-if="isCloudCurrent(cloudSongs[$index])" class="playing-icon"><VideoPlay /></el-icon>
+                <el-icon
+                  v-if="isCloudCurrent(cloudSongs[$index])"
+                  class="playing-icon"
+                  ><VideoPlay
+                /></el-icon>
                 <span v-else class="row-index">{{ $index + 1 }}</span>
               </template>
             </el-table-column>
             <el-table-column label="歌曲" min-width="200" show-overflow-tooltip>
               <template #default="{ row, $index }">
                 <div class="cloud-song">
-                  <el-image class="cloud-song__cover" :src="row.coverUrl || undefined" fit="cover" lazy>
+                  <el-image
+                    class="cloud-song__cover"
+                    :src="row.coverUrl || undefined"
+                    fit="cover"
+                    lazy
+                  >
                     <template #error>
-                      <div class="cloud-song__cover-fallback"><el-icon><Headset /></el-icon></div>
+                      <div class="cloud-song__cover-fallback">
+                        <el-icon><Headset /></el-icon>
+                      </div>
                     </template>
                   </el-image>
-                  <span class="cloud-song__name" :class="{ 'current-song': isCloudCurrent(row) }">{{ row.title }}</span>
-                  <el-tag v-if="!row.playable" size="small" type="warning" effect="plain">无直链</el-tag>
-                  <el-tag v-if="cloudInLibrary(row)" size="small" type="success" effect="plain">已下载</el-tag>
+                  <span
+                    class="cloud-song__name"
+                    :class="{ 'current-song': isCloudCurrent(row) }"
+                    >{{ row.title }}</span
+                  >
+                  <el-tag
+                    v-if="!row.playable"
+                    size="small"
+                    type="warning"
+                    effect="plain"
+                    >无直链</el-tag
+                  >
+                  <el-tag
+                    v-if="cloudInLibrary(row)"
+                    size="small"
+                    type="success"
+                    effect="plain"
+                    >已下载</el-tag
+                  >
                   <!-- 缓存/下载一首要几十秒，期间给出可见的进度（操作列收进下拉后没有按钮 loading 了） -->
-                  <el-icon v-if="cloudBusyIndex === $index" class="is-loading cloud-song__busy"><Loading /></el-icon>
+                  <el-icon
+                    v-if="cloudBusyIndex === $index"
+                    class="is-loading cloud-song__busy"
+                    ><Loading
+                  /></el-icon>
                 </div>
               </template>
             </el-table-column>
-            <el-table-column prop="artist" label="歌手" min-width="120" show-overflow-tooltip />
-            <el-table-column prop="album" label="专辑" min-width="130" show-overflow-tooltip />
+            <el-table-column
+              prop="artist"
+              label="歌手"
+              min-width="120"
+              show-overflow-tooltip
+            />
+            <el-table-column
+              prop="album"
+              label="专辑"
+              min-width="130"
+              show-overflow-tooltip
+            />
             <!--
               行内 3 个动作（播放/停止 · 加入待播 · 下载）→ 按项目操作列规范收进 RowActionMenu
               （与左侧「本地音乐」的操作列同款）。这里原来是 el-button-group，只放得下两个动作。
               列宽 110 与本地音乐一致：单个「操作」按钮足够。
             -->
-            <el-table-column label="操作" width="110" align="center" fixed="right">
+            <el-table-column
+              label="操作"
+              width="110"
+              align="center"
+              fixed="right"
+            >
               <template #default="{ row, $index }">
                 <RowActionMenu
                   :items="cloudRowActions(row, $index)"
@@ -223,13 +400,21 @@
     <el-card shadow="never" class="control-bar">
       <div class="control-row">
         <div class="control-buttons">
-          <el-button circle text @click="hostApi.music.previous()"><el-icon><ArrowLeft /></el-icon></el-button>
+          <el-button circle text @click="hostApi.music.previous()"
+            ><el-icon><ArrowLeft /></el-icon
+          ></el-button>
           <el-button circle type="primary" @click="hostApi.music.togglePlay()">
-            <el-icon><VideoPause v-if="state.playing" /><VideoPlay v-else /></el-icon>
+            <el-icon
+              ><VideoPause v-if="state.playing" /><VideoPlay v-else
+            /></el-icon>
           </el-button>
-          <el-button circle text @click="hostApi.music.next()"><el-icon><ArrowRight /></el-icon></el-button>
+          <el-button circle text @click="hostApi.music.next()"
+            ><el-icon><ArrowRight /></el-icon
+          ></el-button>
           <el-tooltip :content="modeText">
-            <el-button circle text @click="hostApi.music.cycleMode()"><el-icon><component :is="modeIcon" /></el-icon></el-button>
+            <el-button circle text @click="hostApi.music.cycleMode()"
+              ><el-icon><component :is="modeIcon" /></el-icon
+            ></el-button>
           </el-tooltip>
         </div>
         <div class="control-progress">
@@ -246,7 +431,9 @@
         </div>
         <div class="control-right">
           <el-button circle text @click="onToggleMute">
-            <el-icon><Mute v-if="state.volume === 0" /><Microphone v-else /></el-icon>
+            <el-icon
+              ><Mute v-if="state.volume === 0" /><Microphone v-else
+            /></el-icon>
           </el-button>
           <el-slider
             v-model="volumeSlider"
@@ -255,8 +442,14 @@
             class="volume-slider"
             @change="hostApi.music.setVolume($event as number)"
           />
-          <el-badge :value="state.queueCount" :hidden="state.queueCount === 0" type="info">
-            <el-button circle text @click="onOpenQueue"><el-icon><List /></el-icon></el-button>
+          <el-badge
+            :value="state.queueCount"
+            :hidden="state.queueCount === 0"
+            type="info"
+          >
+            <el-button circle text @click="onOpenQueue"
+              ><el-icon><List /></el-icon
+            ></el-button>
           </el-badge>
         </div>
       </div>
@@ -264,13 +457,27 @@
 
     <!-- 待播列表抽屉 -->
     <el-drawer v-model="queueVisible" title="待播放列表" size="360px">
-      <el-empty v-if="queue.length === 0" description="队列是空的：在列表里点 + 加入歌曲，或直接「播放全部」" />
+      <el-empty
+        v-if="queue.length === 0"
+        description="队列是空的：在列表里点 + 加入歌曲，或直接「播放全部」"
+      />
       <div v-for="(song, i) in queue" :key="song.id" class="queue-row">
         <span class="queue-index">{{ i + 1 }}</span>
-        <span class="queue-name" :class="{ 'current-song': song.id === state.songId }">
-          {{ song.songName }}<span v-if="song.author" class="queue-author"> — {{ song.author }}</span>
+        <span
+          class="queue-name"
+          :class="{ 'current-song': song.id === state.songId }"
+        >
+          {{ song.songName
+          }}<span v-if="song.author" class="queue-author">
+            — {{ song.author }}</span
+          >
         </span>
-        <el-button link type="danger" @click="hostApi.music.removeFromQueue(song.id)"><el-icon><Close /></el-icon></el-button>
+        <el-button
+          link
+          type="danger"
+          @click="hostApi.music.removeFromQueue(song.id)"
+          ><el-icon><Close /></el-icon
+        ></el-button>
       </div>
     </el-drawer>
 
@@ -287,22 +494,43 @@
         </el-input>
       </div>
       <div class="cloud-row">
-        <el-input v-model="cloudName" placeholder="歌名（可选，缺省取地址中的文件名）" clearable />
+        <el-input
+          v-model="cloudName"
+          placeholder="歌名（可选，缺省取地址中的文件名）"
+          clearable
+        />
       </div>
       <div class="cloud-row">
         <el-input v-model="cloudAuthor" placeholder="歌手（可选）" clearable />
       </div>
       <div class="cloud-row">
-        <el-input v-model="cloudLyricUrl" placeholder="歌词地址（可选，添加时自动下载，如 http://…/song.lrc）" clearable />
+        <el-input
+          v-model="cloudLyricUrl"
+          placeholder="歌词地址（可选，添加时自动下载，如 http://…/song.lrc）"
+          clearable
+        />
       </div>
-      <el-alert v-if="cloudError" type="error" :title="cloudError" :closable="false" show-icon class="cloud-alert" />
+      <el-alert
+        v-if="cloudError"
+        type="error"
+        :title="cloudError"
+        :closable="false"
+        show-icon
+        class="cloud-alert"
+      />
       <template #footer>
         <el-button @click="cloudVisible = false">取消</el-button>
-        <el-button type="primary" :loading="cloudAdding" @click="onAddByUrl">添加</el-button>
+        <el-button type="primary" :loading="cloudAdding" @click="onAddByUrl"
+          >添加</el-button
+        >
       </template>
     </el-dialog>
     <!-- 歌词编辑对话框 -->
-    <el-dialog v-model="lyricVisible" :title="`歌词 — ${lyricSong?.songName ?? ''}`" width="640px">
+    <el-dialog
+      v-model="lyricVisible"
+      :title="`歌词 — ${lyricSong?.songName ?? ''}`"
+      width="640px"
+    >
       <el-alert
         type="info"
         :closable="false"
@@ -319,13 +547,16 @@
       />
       <template #footer>
         <el-button @click="lyricVisible = false">取消</el-button>
-        <el-button type="primary" :loading="lyricSaving" @click="onSaveLyric">保存</el-button>
+        <el-button type="primary" :loading="lyricSaving" @click="onSaveLyric"
+          >保存</el-button
+        >
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+
 /**
  * 音乐播放器。
  *
@@ -334,10 +565,10 @@
  * 切页不断播放：引擎与会话独立于页面存活；小窗口的显隐只由用户控制
  * （页面卸载且播放中且小窗未被显式收起时宿主才自动弹出，保证离开页面后仍可控）。
  */
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { storeToRefs } from 'pinia'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import { useRouter } from "vue-router";
+import { storeToRefs } from "pinia";
+import { ElMessage, ElMessageBox } from "element-plus";
 import {
   ArrowLeft,
   ArrowRight,
@@ -365,14 +596,22 @@ import {
   UploadFilled,
   VideoPause,
   VideoPlay,
-} from '@element-plus/icons-vue'
-import { hostApi } from '@/api/host'
-import { HostCallError, onHostEvent } from '@/api/bridge'
-import { HostMessageNames, type MusicCloudSongPayload, type MusicSongPayload, type MusicStatePayload } from '@/api/messages'
-import RowActionMenu, { type RowActionItem } from '@/components/RowActionMenu.vue'
-import { useMusicStore } from '@/stores/music'
+} from "@element-plus/icons-vue";
+import { hostApi } from "@/api/host";
+import { HostCallError, onHostEvent } from "@/api/bridge";
+import {
+  HostMessageNames,
+  type MusicCloudSongPayload,
+  type MusicSongPayload,
+  type MusicStatePayload,
+} from "@/api/messages";
+import RowActionMenu, {
+  type RowActionItem,
+} from "@/components/RowActionMenu.vue";
+import { useMusicStore } from "@/stores/music";
+defineOptions({ name: "mediaing-music" });
 
-const router = useRouter()
+const router = useRouter();
 
 /**
  * 跨路由存活的**页面级视图状态**（左侧选中项 + 云搜索面板）。
@@ -382,7 +621,7 @@ const router = useRouter()
  * 组件一卸载局部 `ref` 就没了。所以这些"用户看得见的数据"必须放到 store 里。
  * 播放态 / 队列依旧在宿主（`MusicPlayerSession`），它们本来就跨页存活。
  */
-const musicStore = useMusicStore()
+const musicStore = useMusicStore();
 const {
   activeMenu,
   cloudConfigured,
@@ -393,7 +632,7 @@ const {
   cloudSearchError,
   cloudPage,
   cloudTotalPages,
-} = storeToRefs(musicStore)
+} = storeToRefs(musicStore);
 
 /**
  * 左侧菜单（对齐旧 MusicMenuInfo：全部歌曲 / 我喜欢 / 本地音乐 / 下载列表，另加云音乐）。
@@ -402,22 +641,22 @@ const {
  * 云音乐是一个**在线搜索入口**（右侧换成搜索面板，不进 el-table 的歌库数据源）。
  */
 interface MusicMenu {
-  id: number
-  name: string
-  panel: 'All' | 'Like' | 'Local' | 'Down' | 'Cloud'
-  icon: typeof Headset
+  id: number;
+  name: string;
+  panel: "All" | "Like" | "Local" | "Down" | "Cloud";
+  icon: typeof Headset;
 }
 
 /** 云音乐菜单项 Id（模板里要按它切换右侧面板，抽常量避免魔法数字）。 */
-const CLOUD_MENU_ID = 5
+const CLOUD_MENU_ID = 5;
 
 const menus: MusicMenu[] = [
-  { id: 1, name: '全部歌曲', panel: 'All', icon: Headset },
-  { id: 2, name: '我喜欢', panel: 'Like', icon: Star },
-  { id: 3, name: '本地音乐', panel: 'Local', icon: FolderOpened },
-  { id: 4, name: '下载列表', panel: 'Down', icon: UploadFilled },
-  { id: CLOUD_MENU_ID, name: '云音乐', panel: 'Cloud', icon: Cloudy },
-]
+  { id: 1, name: "全部歌曲", panel: "All", icon: Headset },
+  { id: 2, name: "我喜欢", panel: "Like", icon: Star },
+  { id: 3, name: "本地音乐", panel: "Local", icon: FolderOpened },
+  { id: 4, name: "下载列表", panel: "Down", icon: UploadFilled },
+  { id: CLOUD_MENU_ID, name: "云音乐", panel: "Cloud", icon: Cloudy },
+];
 
 /* ---- 状态 ---- */
 const state = ref<MusicStatePayload>({
@@ -426,194 +665,222 @@ const state = ref<MusicStatePayload>({
   positionSeconds: 0,
   totalSeconds: 0,
   songId: 0,
-  songName: '',
-  author: '',
+  songName: "",
+  author: "",
   volume: 1,
-  mode: 'ListLoop',
+  mode: "ListLoop",
   queueCount: 0,
-  lyricLine: '',
+  lyricLine: "",
   hasLyric: false,
   lyricVisible: false,
   miniVisible: false,
-})
-const library = ref<MusicSongPayload[]>([])
-const queueVisible = ref(false)
+});
+const library = ref<MusicSongPayload[]>([]);
+const queueVisible = ref(false);
 
 /* ---- 派生 ---- */
-const activePanel = computed(() => menus[activeMenu.value - 1].panel)
+const activePanel = computed(() => menus[activeMenu.value - 1].panel);
 
 /**
  * 是否停在「云音乐」：右侧换成在线搜索面板，而不是本地歌单表格。
  * 模板里用它二选一渲染两块卡片（不是同一个表格换数据源）。
  */
-const isCloudPanel = computed(() => activePanel.value === 'Cloud')
+const isCloudPanel = computed(() => activePanel.value === "Cloud");
 
 const items = computed(() => {
   switch (activePanel.value) {
-    case 'Like':
-      return library.value.filter((a) => a.isLike)
-    case 'Local':
-      return library.value.filter((a) => (a.localSongUrl ?? '').length > 0)
-    case 'Down':
-      return library.value.filter((a) => (a.songUrl ?? '').length > 0 && (a.localSongUrl ?? '').length > 0)
-    case 'Cloud':
+    case "Like":
+      return library.value.filter((a) => a.isLike);
+    case "Local":
+      return library.value.filter((a) => (a.localSongUrl ?? "").length > 0);
+    case "Down":
+      return library.value.filter(
+        (a) =>
+          (a.songUrl ?? "").length > 0 && (a.localSongUrl ?? "").length > 0,
+      );
+    case "Cloud":
       // 云音乐不消费本地库数据源（搜索结果在 cloudSongs 里），空数组兜住误用
-      return []
+      return [];
     default:
-      return library.value
+      return library.value;
   }
-})
-const activeMenuName = computed(() => menus[activeMenu.value - 1].name)
+});
+const activeMenuName = computed(() => menus[activeMenu.value - 1].name);
 
 /** 待播列表（打开抽屉 / 状态变化时向宿主拉取，顺序以宿主队列为准） */
-const queue = ref<MusicSongPayload[]>([])
+const queue = ref<MusicSongPayload[]>([]);
 
 async function refreshQueue() {
   try {
-    const { songs } = await hostApi.music.queue()
-    queue.value = songs
+    const { songs } = await hostApi.music.queue();
+    queue.value = songs;
   } catch {
     // 桥接不可用就算了
   }
 }
 
-function menuCount(panel: MusicMenu['panel']): number {
+function menuCount(panel: MusicMenu["panel"]): number {
   switch (panel) {
-    case 'Like':
-      return library.value.filter((a) => a.isLike).length
-    case 'Local':
-      return library.value.filter((a) => (a.localSongUrl ?? '').length > 0).length
-    case 'Down':
-      return library.value.filter((a) => (a.songUrl ?? '').length > 0 && (a.localSongUrl ?? '').length > 0).length
-    case 'Cloud':
+    case "Like":
+      return library.value.filter((a) => a.isLike).length;
+    case "Local":
+      return library.value.filter((a) => (a.localSongUrl ?? "").length > 0)
+        .length;
+    case "Down":
+      return library.value.filter(
+        (a) =>
+          (a.songUrl ?? "").length > 0 && (a.localSongUrl ?? "").length > 0,
+      ).length;
+    case "Cloud":
       // 云音乐显示的是本次搜索结果数（不是库容量）
-      return cloudSongs.value.length
+      return cloudSongs.value.length;
     default:
-      return library.value.length
+      return library.value.length;
   }
 }
 
 function isCurrent(id: number): boolean {
-  return state.value.active && state.value.songId === id
+  return state.value.active && state.value.songId === id;
 }
 
 /* ---- 进度滑块（宿主每秒推位置；用户拖动期间暂停跟随） ---- */
-const sliderValue = ref(0)
-const dragging = ref(false)
-const sliderMax = computed(() => Math.max(1, Math.round(state.value.totalSeconds)))
-const volumeSlider = ref(1)
+const sliderValue = ref(0);
+const dragging = ref(false);
+const sliderMax = computed(() =>
+  Math.max(1, Math.round(state.value.totalSeconds)),
+);
+const volumeSlider = ref(1);
 
 function syncFromState(s: MusicStatePayload) {
-  const prevQueueCount = state.value.queueCount
-  state.value = s
+  const prevQueueCount = state.value.queueCount;
+  state.value = s;
   if (!dragging.value) {
-    sliderValue.value = s.positionSeconds
+    sliderValue.value = s.positionSeconds;
   }
-  volumeSlider.value = s.volume
+  volumeSlider.value = s.volume;
   if (queueVisible.value && s.queueCount !== prevQueueCount) {
-    void refreshQueue()
+    void refreshQueue();
   }
 }
 
 /* ---- 播放模式 ---- */
 /** 播放模式图标（旧 SetPlayModelStat 的四态映射） */
 const modeIcon = computed(() =>
-  state.value.mode === 'SimpleLoop' ? RefreshRight : state.value.mode === 'RandomPlay' ? Switch : state.value.mode === 'OrderPlay' ? List : Refresh,
-)
+  state.value.mode === "SimpleLoop"
+    ? RefreshRight
+    : state.value.mode === "RandomPlay"
+      ? Switch
+      : state.value.mode === "OrderPlay"
+        ? List
+        : Refresh,
+);
 const modeText = computed(
   () =>
-    ({ ListLoop: '列表循环', SimpleLoop: '单曲循环', RandomPlay: '随机循环', OrderPlay: '顺序循环' })[state.value.mode] ??
-    state.value.mode,
-)
+    ({
+      ListLoop: "列表循环",
+      SimpleLoop: "单曲循环",
+      RandomPlay: "随机循环",
+      OrderPlay: "顺序循环",
+    })[state.value.mode] ?? state.value.mode,
+);
 
 /* ---- 行为 ---- */
 function onMenuSelect(index: string) {
-  activeMenu.value = Number(index)
+  activeMenu.value = Number(index);
   // 切到云音乐就重问一次配置状态：用户可能刚从设置页改完地址回来
   if (isCloudPanel.value) {
-    void refreshCloudStatus()
+    void refreshCloudStatus();
   }
 }
 
-function onRowDblClick(row: MusicSongPayload) {
-  void hostApi.music.playOrStop(row.id)
+async function onRowDblClick(row: MusicSongPayload) {
+  // 🔴 文件缺失（本地文件被移动/删除、缓存被清）时宿主会抛错，必须提示而不是静默失败
+  try {
+    await hostApi.music.playOrStop(row.id);
+  } catch (err) {
+    ElMessage.error(`播放失败：${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 async function onToggleLike(row: MusicSongPayload) {
-  const { isLike } = await hostApi.music.toggleLike(row.id)
-  row.isLike = isLike
+  const { isLike } = await hostApi.music.toggleLike(row.id);
+  row.isLike = isLike;
 }
 
 /** 操作列下拉：6 个图标按钮收进「操作」菜单（删除走编程式确认） */
 async function onRowCommand(command: string, row: MusicSongPayload) {
   switch (command) {
-    case 'play':
-      void hostApi.music.playOrStop(row.id)
-      break
-    case 'enqueue':
-      void hostApi.music.enqueue(row.id)
-      break
-    case 'like':
-      await onToggleLike(row)
-      break
-    case 'lyric':
-      onEditLyric(row)
-      break
-    case 'folder':
-      await onOpenFolder(row)
-      break
-    case 'delete': {
+    case "play":
       try {
-        await ElMessageBox.confirm('确定从歌库删除这首歌曲？', '删除', {
-          confirmButtonText: '删除',
-          cancelButtonText: '取消',
-          type: 'warning',
-        })
-      } catch {
-        return
+        await hostApi.music.playOrStop(row.id);
+      } catch (err) {
+        ElMessage.error(`播放失败：${err instanceof Error ? err.message : String(err)}`);
       }
-      void hostApi.music.deleteSong(row.id)
-      break
+      break;
+    case "enqueue":
+      void hostApi.music.enqueue(row.id);
+      break;
+    case "like":
+      await onToggleLike(row);
+      break;
+    case "lyric":
+      onEditLyric(row);
+      break;
+    case "folder":
+      await onOpenFolder(row);
+      break;
+    case "delete": {
+      try {
+        await ElMessageBox.confirm("确定从歌库删除这首歌曲？", "删除", {
+          confirmButtonText: "删除",
+          cancelButtonText: "取消",
+          type: "warning",
+        });
+      } catch {
+        return;
+      }
+      void hostApi.music.deleteSong(row.id);
+      break;
     }
   }
 }
 
 async function onPlayAll() {
-  await hostApi.music.playAll(items.value.map((a) => a.id))
+  await hostApi.music.playAll(items.value.map((a) => a.id));
 }
 
 function onSeek(value: number) {
-  dragging.value = false
-  void hostApi.music.seek(value)
+  dragging.value = false;
+  void hostApi.music.seek(value);
 }
 
 function onToggleMute() {
-  void hostApi.music.toggleMute()
+  void hostApi.music.toggleMute();
 }
 
 function onOpenQueue() {
-  queueVisible.value = true
-  void refreshQueue()
+  queueVisible.value = true;
+  void refreshQueue();
 }
 
 async function onToggleMini() {
-  await hostApi.music.toggleMini()
+  await hostApi.music.toggleMini();
 }
 
 async function onToggleLyric() {
-  await hostApi.music.toggleLyric()
+  await hostApi.music.toggleLyric();
 }
 
 /** 打开所在文件夹（旧 PlayButtonTypeEnum.OpenFolder：explorer /select 定位文件） */
 async function onOpenFolder(row: MusicSongPayload) {
   if (!row.localSongUrl) {
-    return
+    return;
   }
 
   try {
-    await hostApi.native.revealInExplorer(row.localSongUrl)
+    await hostApi.native.revealInExplorer(row.localSongUrl);
   } catch {
-    ElMessage.error('打开文件夹失败')
+    ElMessage.error("打开文件夹失败");
   }
 }
 
@@ -621,21 +888,22 @@ async function onOpenFolder(row: MusicSongPayload) {
 async function onImport() {
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择音频文件',
-      filter: '音频文件 (*.mp3;*.wav;*.flac;*.m4a;*.aiff;*.wma)|*.mp3;*.wav;*.flac;*.m4a;*.aiff;*.wma|所有文件 (*.*)|*.*',
+      title: "选择音频文件",
+      filter:
+        "音频文件 (*.mp3;*.wav;*.flac;*.m4a;*.aiff;*.wma)|*.mp3;*.wav;*.flac;*.m4a;*.aiff;*.wma|所有文件 (*.*)|*.*",
       multiselect: true,
-    })
+    });
     if (picked.canceled || picked.paths.length === 0) {
-      return
+      return;
     }
 
-    const { added, errors } = await hostApi.music.importLocal(picked.paths)
+    const { added, errors } = await hostApi.music.importLocal(picked.paths);
     if (added.length > 0) {
-      ElMessage.success(`已导入 ${added.length} 首`)
+      ElMessage.success(`已导入 ${added.length} 首`);
     }
 
     for (const err of errors) {
-      ElMessage.warning(err)
+      ElMessage.warning(err);
     }
   } catch {
     // 用户取消选择不提示
@@ -643,43 +911,43 @@ async function onImport() {
 }
 
 /* ---- 添加歌曲地址（云音乐） ---- */
-const cloudVisible = ref(false)
-const cloudUrl = ref('')
-const cloudName = ref('')
-const cloudAuthor = ref('')
-const cloudLyricUrl = ref('')
-const cloudAdding = ref(false)
-const cloudError = ref('')
+const cloudVisible = ref(false);
+const cloudUrl = ref("");
+const cloudName = ref("");
+const cloudAuthor = ref("");
+const cloudLyricUrl = ref("");
+const cloudAdding = ref(false);
+const cloudError = ref("");
 
 async function onAddByUrl() {
-  const url = cloudUrl.value.trim()
+  const url = cloudUrl.value.trim();
   if (!url) {
-    cloudError.value = '请填写音频地址'
-    return
+    cloudError.value = "请填写音频地址";
+    return;
   }
 
-  cloudError.value = ''
-  cloudAdding.value = true
+  cloudError.value = "";
+  cloudAdding.value = true;
   try {
     const { song, lyricWarning } = await hostApi.music.addByUrl({
       url,
       name: cloudName.value.trim() || undefined,
       author: cloudAuthor.value.trim() || undefined,
       lyricUrl: cloudLyricUrl.value.trim() || undefined,
-    })
-    ElMessage.success(`已添加：${song.songName}`)
+    });
+    ElMessage.success(`已添加：${song.songName}`);
     if (lyricWarning) {
-      ElMessage.warning({ message: lyricWarning, duration: 6000 })
+      ElMessage.warning({ message: lyricWarning, duration: 6000 });
     }
-    cloudVisible.value = false
-    cloudUrl.value = ''
-    cloudName.value = ''
-    cloudAuthor.value = ''
-    cloudLyricUrl.value = ''
+    cloudVisible.value = false;
+    cloudUrl.value = "";
+    cloudName.value = "";
+    cloudAuthor.value = "";
+    cloudLyricUrl.value = "";
   } catch (err) {
-    cloudError.value = describeError(err)
+    cloudError.value = describeError(err);
   } finally {
-    cloudAdding.value = false
+    cloudAdding.value = false;
   }
 }
 
@@ -705,56 +973,64 @@ async function onAddByUrl() {
  */
 
 /** 搜索请求在跑（转圈 / 禁用一切入口）。 */
-const cloudLoading = ref(false)
+const cloudLoading = ref(false);
 /** 正在下载的行序号（-1 = 空闲）；接口不给歌曲 Id，行身份只能用序号。 */
-const cloudBusyIndex = ref(-1)
-const cloudBusyAction = ref<'play' | 'enqueue' | 'download' | ''>('')
+const cloudBusyIndex = ref(-1);
+const cloudBusyAction = ref<"play" | "enqueue" | "download" | "">("");
 /** 「播放全部」是否在跑（整页 10 首都要先下到缓存，期间所有行内动作都该让路）。 */
-const cloudAllBusy = ref(false)
+const cloudAllBusy = ref(false);
 
 /** 云面板里是否有任何一首歌正在忙 —— 所有入口共用这一处判断（DRY，别各处散着写）。 */
-const cloudBusy = computed(() => cloudAllBusy.value || cloudBusyIndex.value !== -1)
+const cloudBusy = computed(
+  () => cloudAllBusy.value || cloudBusyIndex.value !== -1,
+);
 
 /**
  * 「播放全部」的可用性：**只有搜到歌曲列表才可以点**（用户明确要求）。
  * 没有直链的条目播不了，一页全无直链时也禁用 —— 点了必然空转。
  */
 const cloudAllDisabled = computed(
-  () => cloudLoading.value || cloudSearchedKeyword.value.length === 0 || cloudPlayableCount.value === 0,
-)
+  () =>
+    cloudLoading.value ||
+    cloudSearchedKeyword.value.length === 0 ||
+    cloudPlayableCount.value === 0,
+);
 
 const cloudSubtitle = computed(() => {
-  if (!cloudConfigured.value) return '未配置接口地址'
+  if (!cloudConfigured.value) return "未配置接口地址";
   // 常驻说明"播放只缓存"这条规则：不然用户播完在本地音乐里找不到这首歌会以为坏了
-  if (cloudSearchedKeyword.value.length === 0) return '按关键字搜索在线歌曲 · 播放只缓存，下载才进本地音乐'
-  return `「${cloudSearchedKeyword.value}」共 ${cloudTotalPages.value} 页 · 播放只缓存，下载才进本地音乐`
-})
+  if (cloudSearchedKeyword.value.length === 0)
+    return "按关键字搜索在线歌曲 · 播放只缓存，下载才进本地音乐";
+  return `「${cloudSearchedKeyword.value}」共 ${cloudTotalPages.value} 页 · 播放只缓存，下载才进本地音乐`;
+});
 
 const cloudEmptyText = computed(() => {
-  if (cloudLoading.value) return '搜索中…'
+  if (cloudLoading.value) return "搜索中…";
   if (cloudSearchedKeyword.value.length > 0) {
-    return `没有找到与「${cloudSearchedKeyword.value}」匹配的歌曲，换个关键字或翻页试试`
+    return `没有找到与「${cloudSearchedKeyword.value}」匹配的歌曲，换个关键字或翻页试试`;
   }
-  return '输入歌名 / 歌手 / 专辑关键字后回车，或点右侧「搜索」'
-})
+  return "输入歌名 / 歌手 / 专辑关键字后回车，或点右侧「搜索」";
+});
 
 /** 本页里有多少条带直链（不带直链的行无法播放，界面上禁用按钮并标出来）。 */
-const cloudPlayableCount = computed(() => cloudSongs.value.filter((a) => a.playable).length)
+const cloudPlayableCount = computed(
+  () => cloudSongs.value.filter((a) => a.playable).length,
+);
 
 function goCloudSettings(): void {
-  void router.push('/settings')
+  void router.push("/settings");
 }
 
 /** 问一次宿主配置状态（挂载时、切回本菜单时各问一次——用户可能刚去设置页改过地址）。 */
 async function refreshCloudStatus(): Promise<void> {
   try {
-    const status = await hostApi.music.cloudStatus()
-    cloudConfigured.value = status.configured
-    cloudBaseUrl.value = status.baseUrl
+    const status = await hostApi.music.cloudStatus();
+    cloudConfigured.value = status.configured;
+    cloudBaseUrl.value = status.baseUrl;
   } catch {
     // 桥接不可用（纯浏览器开发态）就当没配置
-    cloudConfigured.value = false
-    cloudBaseUrl.value = ''
+    cloudConfigured.value = false;
+    cloudBaseUrl.value = "";
   }
 }
 
@@ -767,15 +1043,19 @@ async function refreshCloudStatus(): Promise<void> {
  *  翻页后搜索结果重新拉过一遍就没了，所以匹配键仍用歌名 + 歌手。）
  */
 function isCloudCurrent(row: MusicCloudSongPayload): boolean {
-  if (!state.value.active) return false
-  if (state.value.songName !== row.title) return false
-  const playingArtist = (state.value.author ?? '').trim().toLowerCase()
-  const rowArtist = (row.artist ?? '').trim().toLowerCase()
-  return playingArtist === rowArtist || playingArtist.length === 0 || rowArtist.length === 0
+  if (!state.value.active) return false;
+  if (state.value.songName !== row.title) return false;
+  const playingArtist = (state.value.author ?? "").trim().toLowerCase();
+  const rowArtist = (row.artist ?? "").trim().toLowerCase();
+  return (
+    playingArtist === rowArtist ||
+    playingArtist.length === 0 ||
+    rowArtist.length === 0
+  );
 }
 
 function cloudRowPlaying(row: MusicCloudSongPayload): boolean {
-  return isCloudCurrent(row) && state.value.playing
+  return isCloudCurrent(row) && state.value.playing;
 }
 
 /**
@@ -785,13 +1065,13 @@ function cloudRowPlaying(row: MusicCloudSongPayload): boolean {
  * 歌手只比一边为空的情况（与 {@link isCloudCurrent} 同口径，容忍接口偶尔缺歌手）。
  */
 function cloudInLibrary(row: MusicCloudSongPayload): boolean {
-  const title = row.title.trim()
-  const artist = (row.artist ?? '').trim().toLowerCase()
+  const title = row.title.trim();
+  const artist = (row.artist ?? "").trim().toLowerCase();
   return library.value.some((song) => {
-    if ((song.songName ?? '').trim() !== title) return false
-    const local = (song.author ?? '').trim().toLowerCase()
-    return local === artist || local.length === 0 || artist.length === 0
-  })
+    if ((song.songName ?? "").trim() !== title) return false;
+    const local = (song.author ?? "").trim().toLowerCase();
+    return local === artist || local.length === 0 || artist.length === 0;
+  });
 }
 
 /**
@@ -799,8 +1079,8 @@ function cloudInLibrary(row: MusicCloudSongPayload): boolean {
  * 「播放全部」在跑时**整列**都忙 —— 那时宿主正在按页串行下缓存，插进来的行内动作只会打架。
  */
 function cloudRowBusy(index: number): boolean {
-  if (cloudAllBusy.value) return true
-  return cloudBusyIndex.value !== -1 && cloudBusyIndex.value !== index
+  if (cloudAllBusy.value) return true;
+  return cloudBusyIndex.value !== -1 && cloudBusyIndex.value !== index;
 }
 
 /**
@@ -810,37 +1090,44 @@ function cloudRowBusy(index: number): boolean {
  * 播放只缓存，所以已下载过的行把这一项显示成「已在本地」并禁用。
  * 有任意一行在忙时全部禁用 —— 与改造前按钮组的 `cloudBusyIndex` 守卫同口径。
  */
-function cloudRowActions(row: MusicCloudSongPayload, index: number): RowActionItem[] {
-  const playing = cloudRowPlaying(row)
-  const inLibrary = cloudInLibrary(row)
-  const blocked = !row.playable || cloudRowBusy(index)
+function cloudRowActions(
+  row: MusicCloudSongPayload,
+  index: number,
+): RowActionItem[] {
+  const playing = cloudRowPlaying(row);
+  const inLibrary = cloudInLibrary(row);
+  const blocked = !row.playable || cloudRowBusy(index);
   return [
     {
-      command: 'play',
-      label: playing ? '停止' : '播放',
+      command: "play",
+      label: playing ? "停止" : "播放",
       icon: playing ? VideoPause : VideoPlay,
       disabled: blocked,
     },
-    { command: 'enqueue', label: '加入待播', icon: Plus, disabled: blocked },
+    { command: "enqueue", label: "加入待播", icon: Plus, disabled: blocked },
     {
-      command: 'download',
-      label: inLibrary ? '已在本地' : '下载',
+      command: "download",
+      label: inLibrary ? "已在本地" : "下载",
       icon: Download,
       disabled: blocked || inLibrary,
       divided: true,
     },
-  ]
+  ];
 }
 
 /** RowActionMenu 的命令分发（菜单项本身不认业务，由页面路由）。 */
-function onCloudRowCommand(command: string, row: MusicCloudSongPayload, index: number): void {
-  if (cloudBusy.value) return
-  if (command === 'play') {
-    void onCloudPlay(row, false, index)
-  } else if (command === 'enqueue') {
-    void onCloudPlay(row, true, index)
-  } else if (command === 'download') {
-    void onCloudDownload(row, index)
+function onCloudRowCommand(
+  command: string,
+  row: MusicCloudSongPayload,
+  index: number,
+): void {
+  if (cloudBusy.value) return;
+  if (command === "play") {
+    void onCloudPlay(row, false, index);
+  } else if (command === "enqueue") {
+    void onCloudPlay(row, true, index);
+  } else if (command === "download") {
+    void onCloudDownload(row, index);
   }
 }
 
@@ -850,50 +1137,51 @@ function onCloudRowCommand(command: string, row: MusicCloudSongPayload, index: n
  * 直接挂函数会把 MouseEvent 当 page 传进来。
  */
 async function onCloudSearch(page = 1): Promise<void> {
-  const keywords = cloudKeyword.value.trim()
+  const keywords = cloudKeyword.value.trim();
   if (keywords.length === 0) {
-    ElMessage.warning('请先填写搜索关键字')
-    return
+    ElMessage.warning("请先填写搜索关键字");
+    return;
   }
-  if (cloudLoading.value) return
+  if (cloudLoading.value) return;
 
   // 🔴 页码先夹到 [1, 已知总页数]。越界页服务端**不报 4xx**：totalPages 压成 1、perPage/count
   // 归零、songs 回空数组（实测 page 361 / 400 / 5000 全是这样）。所以越界请求一旦发出去，
   // 状态就被写坏成「第 361 / 1 页」，「上一页」只能一路减下去 —— 翻页器等于废掉。
   // 界面上末页的「下一页」本来就是禁用的，这里再兜一道：只发合法页，不给服务端"压扁"的机会。
-  const lastPage = Math.max(1, cloudTotalPages.value)
-  const target = Math.min(Math.max(1, page), lastPage)
+  const lastPage = Math.max(1, cloudTotalPages.value);
+  const target = Math.min(Math.max(1, page), lastPage);
   if (target !== page) {
-    ElMessage.info('已经是最后一页了')
-    return
+    ElMessage.info("已经是最后一页了");
+    return;
   }
 
-  cloudLoading.value = true
-  cloudSearchError.value = ''
+  cloudLoading.value = true;
+  cloudSearchError.value = "";
   try {
-    const result = await hostApi.music.cloudSearch({ keywords, page: target })
-    cloudSongs.value = result.songs
-    cloudSearchedKeyword.value = result.keywords
-    cloudPage.value = result.page
+    const result = await hostApi.music.cloudSearch({ keywords, page: target });
+    cloudSongs.value = result.songs;
+    cloudSearchedKeyword.value = result.keywords;
+    cloudPage.value = result.page;
     // 本页一条都没有时别采信 totalPages（越界响应里它恒为 1），保住已知页数
-    cloudTotalPages.value = result.songs.length > 0 ? Math.max(1, result.totalPages) : lastPage
+    cloudTotalPages.value =
+      result.songs.length > 0 ? Math.max(1, result.totalPages) : lastPage;
   } catch (err) {
-    cloudSongs.value = []
-    cloudSearchedKeyword.value = ''
-    cloudPage.value = 1
-    cloudTotalPages.value = 1
-    cloudSearchError.value = describeError(err)
+    cloudSongs.value = [];
+    cloudSearchedKeyword.value = "";
+    cloudPage.value = 1;
+    cloudTotalPages.value = 1;
+    cloudSearchError.value = describeError(err);
     // 地址被清空/写错时退回引导态：按错误码判定，不做文案匹配
-    if (err instanceof HostCallError && err.code === 'CloudNotConfigured') {
-      cloudConfigured.value = false
+    if (err instanceof HostCallError && err.code === "CloudNotConfigured") {
+      cloudConfigured.value = false;
     }
   } finally {
-    cloudLoading.value = false
+    cloudLoading.value = false;
   }
 }
 
 function onCloudRowDblClick(row: MusicCloudSongPayload): void {
-  void onCloudPlay(row, false, cloudSongs.value.indexOf(row))
+  void onCloudPlay(row, false, cloudSongs.value.indexOf(row));
 }
 
 /**
@@ -905,25 +1193,29 @@ function onCloudRowDblClick(row: MusicCloudSongPayload): void {
  *
  * 已在播的那首再点「播放」就是「停止」：直接走本地播放/停止，不绕一圈网络。
  */
-async function onCloudPlay(row: MusicCloudSongPayload, enqueue: boolean, index: number): Promise<void> {
-  if (cloudBusy.value) return
+async function onCloudPlay(
+  row: MusicCloudSongPayload,
+  enqueue: boolean,
+  index: number,
+): Promise<void> {
+  if (cloudBusy.value) return;
 
   if (!row.playable) {
-    ElMessage.warning('这条结果没有可用的播放地址')
-    return
+    ElMessage.warning("这条结果没有可用的播放地址");
+    return;
   }
 
   if (!enqueue && cloudRowPlaying(row)) {
     try {
-      syncFromState(await hostApi.music.playOrStop(state.value.songId))
+      syncFromState(await hostApi.music.playOrStop(state.value.songId));
     } catch (err) {
-      ElMessage.error(describeError(err))
+      ElMessage.error(describeError(err));
     }
-    return
+    return;
   }
 
-  cloudBusyIndex.value = index
-  cloudBusyAction.value = enqueue ? 'enqueue' : 'play'
+  cloudBusyIndex.value = index;
+  cloudBusyAction.value = enqueue ? "enqueue" : "play";
   try {
     const result = await hostApi.music.cloudPlay({
       url: row.mp3Url,
@@ -931,15 +1223,15 @@ async function onCloudPlay(row: MusicCloudSongPayload, enqueue: boolean, index: 
       artist: row.artist,
       lyric: row.lyric,
       enqueue,
-    })
-    syncFromState(result.state)
-    if (queueVisible.value) void refreshQueue()
+    });
+    syncFromState(result.state);
+    if (queueVisible.value) void refreshQueue();
 
     if (enqueue) {
-      ElMessage.success(`已加入待播：${result.song.songName}`)
+      ElMessage.success(`已加入待播：${result.song.songName}`);
     } else if (result.inLibrary) {
       // 之前下载过 → 播的是本地那行，不重复提示"仅缓存"
-      ElMessage.success(`正在播放：${result.song.songName}`)
+      ElMessage.success(`正在播放：${result.song.songName}`);
     } else {
       // 首次点播会先下到缓存：把"缓存 ≠ 入库"说清楚，否则用户会去本地音乐里找不到
       ElMessage.success({
@@ -947,18 +1239,18 @@ async function onCloudPlay(row: MusicCloudSongPayload, enqueue: boolean, index: 
           ? `已缓存并开始播放：${result.song.songName}（仅缓存，点「下载」才会加入本地音乐）`
           : `正在播放：${result.song.songName}（仅缓存，点「下载」才会加入本地音乐）`,
         duration: 5000,
-      })
+      });
     }
 
     // 歌词取不到不挡播放（个别结果没有 lrcText），只轻提示一声
     if (!enqueue && !result.lyricLoaded) {
-      ElMessage.info({ message: '这首歌没取到歌词', duration: 4000 })
+      ElMessage.info({ message: "这首歌没取到歌词", duration: 4000 });
     }
   } catch (err) {
-    ElMessage.error(describeError(err))
+    ElMessage.error(describeError(err));
   } finally {
-    cloudBusyIndex.value = -1
-    cloudBusyAction.value = ''
+    cloudBusyIndex.value = -1;
+    cloudBusyAction.value = "";
   }
 }
 
@@ -967,30 +1259,33 @@ async function onCloudPlay(row: MusicCloudSongPayload, enqueue: boolean, index: 
  *
  * 宿主会复用仅缓存播放时下过的文件（不重复下载），已在库的歌幂等返回。
  */
-async function onCloudDownload(row: MusicCloudSongPayload, index: number): Promise<void> {
-  if (cloudBusy.value) return
+async function onCloudDownload(
+  row: MusicCloudSongPayload,
+  index: number,
+): Promise<void> {
+  if (cloudBusy.value) return;
 
   if (!row.playable) {
-    ElMessage.warning('这条结果没有可用的播放地址')
-    return
+    ElMessage.warning("这条结果没有可用的播放地址");
+    return;
   }
 
   if (cloudInLibrary(row)) {
-    ElMessage.info(`「${row.title}」已经在本地音乐里了`)
-    return
+    ElMessage.info(`「${row.title}」已经在本地音乐里了`);
+    return;
   }
 
-  cloudBusyIndex.value = index
-  cloudBusyAction.value = 'download'
+  cloudBusyIndex.value = index;
+  cloudBusyAction.value = "download";
   try {
     const result = await hostApi.music.cloudDownload({
       url: row.mp3Url,
       name: row.title,
       artist: row.artist,
       lyric: row.lyric,
-    })
-    upsertLibrarySong(result.song)
-    if (queueVisible.value) void refreshQueue()
+    });
+    upsertLibrarySong(result.song);
+    if (queueVisible.value) void refreshQueue();
 
     if (result.added) {
       ElMessage.success({
@@ -998,19 +1293,22 @@ async function onCloudDownload(row: MusicCloudSongPayload, index: number): Promi
           ? `已下载并加入本地音乐：${result.song.songName}`
           : `已加入本地音乐：${result.song.songName}（复用了缓存文件，未重复下载）`,
         duration: 5000,
-      })
+      });
     } else {
-      ElMessage.info(`「${result.song.songName}」已经在本地音乐里了`)
+      ElMessage.info(`「${result.song.songName}」已经在本地音乐里了`);
     }
 
     if (!result.lyricLoaded) {
-      ElMessage.info({ message: '这首歌没取到歌词，可到本地音乐里手动添加', duration: 4000 })
+      ElMessage.info({
+        message: "这首歌没取到歌词，可到本地音乐里手动添加",
+        duration: 4000,
+      });
     }
   } catch (err) {
-    ElMessage.error(describeError(err))
+    ElMessage.error(describeError(err));
   } finally {
-    cloudBusyIndex.value = -1
-    cloudBusyAction.value = ''
+    cloudBusyIndex.value = -1;
+    cloudBusyAction.value = "";
   }
 }
 
@@ -1025,36 +1323,41 @@ async function onCloudDownload(row: MusicCloudSongPayload, index: number): Promi
  * 与单曲「播放」同一语义：**只缓存、不入库** —— 不会因为点了「播放全部」就往本地音乐塞 10 首。
  */
 async function onCloudPlayAll(): Promise<void> {
-  if (cloudBusy.value) return
+  if (cloudBusy.value) return;
 
-  const playable = cloudSongs.value.filter((a) => a.playable)
+  const playable = cloudSongs.value.filter((a) => a.playable);
   if (playable.length === 0) {
-    ElMessage.warning('当前页没有可播放的歌曲')
-    return
+    ElMessage.warning("当前页没有可播放的歌曲");
+    return;
   }
 
-  cloudAllBusy.value = true
+  cloudAllBusy.value = true;
   try {
     const result = await hostApi.music.cloudPlayAll(
-      playable.map((a) => ({ url: a.mp3Url, name: a.title, artist: a.artist, lyric: a.lyric })),
-    )
-    syncFromState(result.state)
-    if (queueVisible.value) void refreshQueue()
+      playable.map((a) => ({
+        url: a.mp3Url,
+        name: a.title,
+        artist: a.artist,
+        lyric: a.lyric,
+      })),
+    );
+    syncFromState(result.state);
+    if (queueVisible.value) void refreshQueue();
 
     // 如实报出被跳过的：无直链 + 下载失败，别让用户以为"整页都进队列了"
-    const missed: string[] = []
-    if (result.skipped > 0) missed.push(`${result.skipped} 首无直链`)
-    if (result.failed > 0) missed.push(`${result.failed} 首下载失败`)
+    const missed: string[] = [];
+    if (result.skipped > 0) missed.push(`${result.skipped} 首无直链`);
+    if (result.failed > 0) missed.push(`${result.failed} 首下载失败`);
     ElMessage.success({
       message:
         `已加入播放列表：${result.queuedCount} 首（仅缓存，点「下载」才会进本地音乐）` +
-        (missed.length > 0 ? `；已跳过 ${missed.join('、')}` : ''),
+        (missed.length > 0 ? `；已跳过 ${missed.join("、")}` : ""),
       duration: 5000,
-    })
+    });
   } catch (err) {
-    ElMessage.error(describeError(err))
+    ElMessage.error(describeError(err));
   } finally {
-    cloudAllBusy.value = false
+    cloudAllBusy.value = false;
   }
 }
 
@@ -1065,90 +1368,98 @@ async function onCloudPlayAll(): Promise<void> {
  * 混进 `library` 会让左侧歌单出现一个宿主库里并不存在的条目。
  */
 function upsertLibrarySong(song: MusicSongPayload): void {
-  const index = library.value.findIndex((a) => a.id === song.id)
+  const index = library.value.findIndex((a) => a.id === song.id);
   if (index >= 0) {
-    library.value.splice(index, 1, song)
+    library.value.splice(index, 1, song);
   } else {
-    library.value.push(song)
+    library.value.push(song);
   }
 }
 
 /* ---- 歌词（B 手动粘贴；A 同名 .lrc 关联与 C 内嵌标签在宿主导入/添加时完成） ---- */
-const lyricVisible = ref(false)
-const lyricSong = ref<MusicSongPayload | null>(null)
-const lyricText = ref('')
-const lyricSaving = ref(false)
+const lyricVisible = ref(false);
+const lyricSong = ref<MusicSongPayload | null>(null);
+const lyricText = ref("");
+const lyricSaving = ref(false);
 
 function onEditLyric(row: MusicSongPayload) {
-  lyricSong.value = row
-  lyricText.value = row.lyric ?? ''
-  lyricVisible.value = true
+  lyricSong.value = row;
+  lyricText.value = row.lyric ?? "";
+  lyricVisible.value = true;
 }
 
 async function onSaveLyric() {
   if (!lyricSong.value) {
-    return
+    return;
   }
 
-  lyricSaving.value = true
+  lyricSaving.value = true;
   try {
-    await hostApi.music.setLyric({ songId: lyricSong.value.id, lyric: lyricText.value })
-    lyricVisible.value = false
-    ElMessage.success('歌词已保存')
+    await hostApi.music.setLyric({
+      songId: lyricSong.value.id,
+      lyric: lyricText.value,
+    });
+    lyricVisible.value = false;
+    ElMessage.success("歌词已保存");
   } catch (err) {
-    ElMessage.error(describeError(err))
+    ElMessage.error(describeError(err));
   } finally {
-    lyricSaving.value = false
+    lyricSaving.value = false;
   }
 }
 
 /* ---- 工具 ---- */
 function formatTime(seconds: number): string {
-  const total = Math.max(0, Math.round(seconds))
-  const mm = String(Math.floor(total / 60)).padStart(2, '0')
-  const ss = String(total % 60).padStart(2, '0')
-  return `${mm}:${ss}`
+  const total = Math.max(0, Math.round(seconds));
+  const mm = String(Math.floor(total / 60)).padStart(2, "0");
+  const ss = String(total % 60).padStart(2, "0");
+  return `${mm}:${ss}`;
 }
 
 function describeError(err: unknown): string {
-  return err instanceof Error ? err.message : String(err)
+  return err instanceof Error ? err.message : String(err);
 }
 
 /* ---- 生命周期 ---- */
-const disposers: Array<() => void> = []
+const disposers: Array<() => void> = [];
 
 onMounted(async () => {
-  disposers.push(onHostEvent<MusicStatePayload>(HostMessageNames.MusicState, syncFromState))
+  disposers.push(
+    onHostEvent<MusicStatePayload>(HostMessageNames.MusicState, syncFromState),
+  );
   disposers.push(
     onHostEvent<{ changed: boolean }>(HostMessageNames.MusicLibrary, () => {
-      void hostApi.music.library().then((r) => (library.value = r.songs))
+      void hostApi.music.library().then((r) => (library.value = r.songs));
     }),
-  )
+  );
 
   try {
-    const [snapshot, lib] = await Promise.all([hostApi.music.state(), hostApi.music.library()])
-    syncFromState(snapshot)
-    library.value = lib.songs
-    await hostApi.music.pageMounted()
+    const [snapshot, lib] = await Promise.all([
+      hostApi.music.state(),
+      hostApi.music.library(),
+    ]);
+    syncFromState(snapshot);
+    library.value = lib.songs;
+    await hostApi.music.pageMounted();
   } catch (err) {
-    ElMessage.error(describeError(err))
+    ElMessage.error(describeError(err));
   }
 
-  void refreshCloudStatus()
-})
+  void refreshCloudStatus();
+});
 
 onUnmounted(async () => {
   for (const dispose of disposers) {
-    dispose()
+    dispose();
   }
 
   // 页面卸载：小窗口弹出 + 保存播放状态（旧 MusicPage_Unloaded + Destroy）
   try {
-    await hostApi.music.pageUnmounted()
+    await hostApi.music.pageUnmounted();
   } catch {
     // 桥接不可用（开发态浏览器）就算了
   }
-})
+});
 </script>
 
 <style scoped lang="scss">
@@ -1221,7 +1532,7 @@ onUnmounted(async () => {
     }
 
     :deep(.el-menu-item) {
-      padding: 0 8px;
+      padding: 0 8px !important;
     }
 
     .menu-count {
@@ -1508,9 +1819,10 @@ onUnmounted(async () => {
 
 .lyric-textarea {
   :deep(textarea) {
-    font-family: Consolas, 'Courier New', monospace;
+    font-family: Consolas, "Courier New", monospace;
     font-size: 12px;
     line-height: 1.7;
   }
 }
 </style>
+

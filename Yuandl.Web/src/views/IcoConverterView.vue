@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi } from '@/api/host'
@@ -15,6 +16,7 @@ import {
   rasterizeToPng,
   replaceExtension,
 } from '@/utils/ico'
+defineOptions({ name: "converters-ico" });
 
 /**
  * Ico 转换

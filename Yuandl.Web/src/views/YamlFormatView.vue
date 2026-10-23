@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -12,6 +13,7 @@ import {
   topLevelKeys,
   type YamlFormatOptions,
 } from '@/utils/jsonYaml'
+defineOptions({ name: "converters-yaml-format" });
 
 /**
  * YAML 格式化与校验

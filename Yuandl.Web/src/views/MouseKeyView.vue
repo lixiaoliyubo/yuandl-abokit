@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 鼠标键盘录制
  * ----------------------------------------------------------------------------
@@ -47,6 +48,7 @@ import {
   formatRemainingSeconds,
   previewScript,
 } from '@/utils/mouseKey'
+defineOptions({ name: "management-mouse-key" });
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -7,6 +8,7 @@ import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
 import type { CheckedItemDto } from '@/types/host'
 import { HostMessageNames, type FileSearchDonePayload, type FileSearchResultPayload } from '@/api/messages'
 import { DEFAULT_FILTER_DIRS } from '@/utils/fileSearchFilterDirs'
+defineOptions({ name: "management-file-search" });
 
 /**
  * 文件搜索

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import yaml from 'js-yaml'
@@ -15,6 +16,7 @@ import {
   type ApiOperation,
   type OpenApiDocument,
 } from '@/utils/openapi'
+defineOptions({ name: "dataformat-openapi" });
 
 /**
  * OpenAPI / Swagger 解析

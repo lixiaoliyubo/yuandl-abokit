@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -14,6 +15,7 @@ import {
   csvToJson,
   jsonToCsv,
 } from '@/utils/csvJson'
+defineOptions({ name: "converters-csv-json" });
 
 /**
  * CSV / JSON 互转

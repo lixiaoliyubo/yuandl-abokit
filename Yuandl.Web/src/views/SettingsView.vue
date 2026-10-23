@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 应用设置。
  * ----------------------------------------------------------------------------
@@ -78,6 +79,7 @@ import type {
   DatabaseTestResult,
   ToolPathCheckResult,
 } from '@/types/host'
+defineOptions({ name: "settings" });
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 const fileBridgeAvailable = isDomainAvailable('file')

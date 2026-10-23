@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * PDF 工具箱 —— 纯前端 pdf-lib：合并 / 拆分 / 删页 / 旋转 / 重排（提取所选页为新文件）
  * 全程本地处理不上传；输出走浏览器下载与宿主另存
@@ -8,6 +9,7 @@ import { ElMessage } from 'element-plus'
 import { Plus, Delete, RefreshRight, Download, FolderOpened, DArrowRight } from '@element-plus/icons-vue'
 import { PDFDocument, degrees } from 'pdf-lib'
 import { hostApi } from '@/api/host'
+defineOptions({ name: "dataformat-pdf-toolbox" });
 
 interface PdfItem {
   key: number

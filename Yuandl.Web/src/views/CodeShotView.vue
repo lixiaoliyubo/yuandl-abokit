@@ -1,9 +1,11 @@
 <script setup lang="ts">
+
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import html2canvas from 'html2canvas'
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { CodeLanguage } from '@/utils/codeLanguages'
+defineOptions({ name: "mediaing-code-shot" });
 
 /**
  * 代码截图生成（CodeShot）

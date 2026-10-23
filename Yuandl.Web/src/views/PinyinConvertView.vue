@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 拼音 / 简繁转换 —— 纯前端：pinyin-pro（拼音）+ opencc-js（简繁），
  * 拼音支持多音字 / 声调样式 / 分隔符 / 只取首字母；简繁支持大陆↔台湾↔香港（含词汇转换）
@@ -6,6 +7,7 @@
 import { ref, computed } from 'vue'
 import { pinyin } from 'pinyin-pro'
 import * as OpenCC from 'opencc-js'
+defineOptions({ name: "string-pinyin" });
 
 const text = ref('中文工具箱，长风破浪会有时。')
 

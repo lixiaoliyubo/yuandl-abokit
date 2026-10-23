@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 二维码 / 条形码
  * ----------------------------------------------------------------------------
@@ -40,6 +41,7 @@ import {
   type BarcodeTab,
 } from '@/utils/barcode'
 import type { BarcodeInfoDto } from '@/types/host'
+defineOptions({ name: "encoding-qrcode" });
 
 /**
  * 桥接可用性（与其它页面同名约定）。

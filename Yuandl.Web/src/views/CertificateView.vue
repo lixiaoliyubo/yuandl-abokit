@@ -1,8 +1,10 @@
 <script setup lang="ts">
+
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { extractDropFiles, hasDropFiles, resolveDroppedFilePaths } from '@/api/drop'
+defineOptions({ name: "encoding-certificate" });
 
 /**
  * 证书解析

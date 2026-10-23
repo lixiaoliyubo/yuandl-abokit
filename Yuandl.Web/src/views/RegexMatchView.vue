@@ -1,8 +1,10 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage, ElInput } from 'element-plus'
 import { parseRegexPattern, generateCode, findAllMatches, buildRegexFlags, COMMON_PATTERNS, type RegexTreeNode } from '@/utils/regexMatch'
+defineOptions({ name: "string-regex" });
 
 /**
  * 正则表达式匹配

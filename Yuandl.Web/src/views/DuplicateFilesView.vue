@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -6,6 +7,7 @@ import { HostMessageNames } from '@/api/messages'
 import { onHostEvent } from '@/api/bridge'
 import { FolderOpened } from '@element-plus/icons-vue'
 import type { DuplicateGroup, DuplicateOutcome } from '@/types/host'
+defineOptions({ name: "management-duplicate-files" });
 
 /**
  * 重复文件扫描

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
@@ -12,6 +13,7 @@ import {
 import { onHostEvent } from '@/api/bridge'
 import { HostCallError } from '@/api/bridge'
 import type { FFmpegJobDto, FFmpegJobStatus } from '@/types/host'
+defineOptions({ name: "converters-ffmpeg" });
 
 /**
  * 音视频格式转换

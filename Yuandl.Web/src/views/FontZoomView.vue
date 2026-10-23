@@ -1,7 +1,9 @@
 <script setup lang="ts">
+
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
+defineOptions({ name: "utility-font-zoom" });
 
 /**
  * 字体预览 + 屏幕放大镜标尺

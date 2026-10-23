@@ -1,8 +1,10 @@
 <script setup lang="ts">
+
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { EnvOutcome, EnvPathVariable, EnvVariableEntry } from '@/types/host'
+defineOptions({ name: "management-env-vars" });
 
 /**
  * 环境变量可视化

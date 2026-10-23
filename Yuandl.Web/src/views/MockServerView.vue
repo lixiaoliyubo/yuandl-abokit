@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * HTTP Mock Server —— 本机回环假接口：规则 CRUD + 启停 + 访问日志轮询 + 规则导入/导出
  * 宿主 TcpListener 只绑 127.0.0.1（无 HttpListener 授权问题），前缀匹配最长优先，未命中 404
@@ -7,6 +8,7 @@ import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Delete, Plus, CopyDocument, VideoPlay, VideoPause, Upload, Download } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
+defineOptions({ name: "debugging-mock-server" });
 
 interface MockRule {
   id: number

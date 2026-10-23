@@ -1,7 +1,9 @@
 <script setup lang="ts">
+
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { SYSTEM_TOOLS, type SystemTool } from '@/utils/systemTools'
+defineOptions({ name: "management-system-tool" });
 
 /**
  * 系统工具

@@ -1,10 +1,12 @@
 <script setup lang="ts">
+
 /**
  * 日历信息 —— 纯前端（lunar-typescript）：月历视图 + 选中日详情
  * （农历/干支/节气/节日/宜忌/生肖星座/节假日调休），月历含法定节假日标记
  */
 import { ref, computed, watch } from 'vue'
 import { Solar, Lunar, SolarWeek, HolidayUtil, type Holiday } from 'lunar-typescript'
+defineOptions({ name: "utility-calendar" });
 
 const current = ref(new Date())
 const selected = ref(new Date())

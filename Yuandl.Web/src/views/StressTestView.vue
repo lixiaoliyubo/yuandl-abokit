@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 网站压力测试 —— 宿主 HttpClient 并发池（浏览器 fetch 受每域 6 连接限制压不上去）
  * ----------------------------------------------------------------------------
@@ -9,6 +10,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { VideoPlay, VideoPause, Delete } from '@element-plus/icons-vue'
 import { stressTest, isDomainAvailable } from '@/api/host'
 import type { StressReport, StressSnapshot } from '@/types/host'
+defineOptions({ name: "debugging-stress-test" });
 
 const bridgeOk = isDomainAvailable('native')
 

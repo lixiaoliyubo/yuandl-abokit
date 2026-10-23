@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import FileIcon from '@/components/FileIcon.vue'
@@ -6,6 +7,7 @@ import { preloadFileIcons, retryFileIcons } from '@/composables/useFileIcons'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { compareZhName } from '@/utils/sort'
 import type { InstalledApp } from '@/types/host'
+defineOptions({ name: "management-soft-manage" });
 
 /**
  * 软件管理

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -8,6 +9,7 @@ import { hostApi, isDomainAvailable } from '@/api/host'
 import { HostCallError } from '@/api/bridge'
 import type { HomeShortcutDescription, NavCardDto, ShortcutKeyPress } from '@/types/host'
 import { TOOL_CATEGORIES, categoryOfRoute } from '@/utils/toolCategories'
+defineOptions({ name: "home" });
 
 /**
  * 概览（首页）—— 导航卡片墙

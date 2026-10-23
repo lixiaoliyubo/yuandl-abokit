@@ -1,8 +1,10 @@
 <script setup lang="ts">
+
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { renderRailroad } from '@/utils/railroad'
 import { COMMON_PATTERNS } from '@/utils/regexMatch'
+defineOptions({ name: "string-regex-viz" });
 
 /**
  * 正则表达式可视化（railroad 语法图）

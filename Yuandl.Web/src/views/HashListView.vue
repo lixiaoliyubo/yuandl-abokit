@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 文件校验批量生成 —— 选/拖目录 → 宿主流式哈希（MD5/SHA1/SHA256/SHA512）→ 清单表格 + CSV 导出
  * 发布安装包核对用；单文件超限跳过不中断
@@ -8,6 +9,7 @@ import { ElMessage } from 'element-plus'
 import { FolderOpened, Download, CopyDocument } from '@element-plus/icons-vue'
 import { hostApi } from '@/api/host'
 import type { HashDirectoryRow } from '@/types/host'
+defineOptions({ name: "management-hash-list" });
 
 
 const dir = ref('')

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -14,6 +15,7 @@ import {
   type TargetLanguage,
 } from '@/utils/jsonToCode'
 import SqlToEntityPanel from '@/components/entity/SqlToEntityPanel.vue'
+defineOptions({ name: "converters-json-to-code" });
 
 /**
  * 实体类生成（两 Tab）

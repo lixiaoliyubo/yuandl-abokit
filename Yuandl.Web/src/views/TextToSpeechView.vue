@@ -1,10 +1,12 @@
 <script setup lang="ts">
+
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi } from '@/api/host'
 import { HostMessageNames, type TtsStatePayload, type TtsVoicePayload } from '@/api/messages'
 import { HostCallError, onHostEvent } from '@/api/bridge'
 import { useLocalSpeech } from '@/composables/useLocalSpeech'
+defineOptions({ name: "string-texttospeech" });
 
 /**
  * 文本转语音（Edge TTS 在线合成）

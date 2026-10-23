@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 域名 / Whois 查询 —— 宿主 native.WhoisQuery（TCP 43 直连，先问 IANA 拿权威服务器）
  * 结果按「键: 值」解析成表格，标出注册商/创建/到期/状态等关键字段，同时保留原文
@@ -7,6 +8,7 @@ import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, CopyDocument, Refresh } from '@element-plus/icons-vue'
 import { whoisQuery } from '@/api/host'
+defineOptions({ name: "debugging-whois" });
 
 const query = ref('example.com')
 const loading = ref(false)

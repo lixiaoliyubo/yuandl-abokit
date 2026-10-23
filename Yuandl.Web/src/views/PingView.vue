@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -6,6 +7,7 @@ import { onHostEvent } from '@/api/bridge'
 import { HostMessageNames, type PingDonePayload, type PingOutputPayload } from '@/api/messages'
 import PingMonitorPanel from '@/components/net/PingMonitorPanel.vue'
 import SpeedTestPanel from '@/components/net/SpeedTestPanel.vue'
+defineOptions({ name: "debugging-ping" });
 
 /**
  * Ping 网络测试（三 Tab）

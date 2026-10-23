@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 单位换算大全 —— 10 域换算 + 人民币大写 + 大小写转换 + 汇率换算
  */
@@ -8,6 +9,7 @@ import { CopyDocument } from '@element-plus/icons-vue'
 import {
   UNIT_DOMAINS, convert, rmbUppercase, convertCase, CASE_MODES, fetchRate, CURRENCIES, type CaseMode,
 } from '@/utils/unitConvert'
+defineOptions({ name: "converters-unit-convert" });
 
 const activeTab = ref('unit')
 

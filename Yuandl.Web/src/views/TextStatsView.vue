@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 文本统计
  * ----------------------------------------------------------------------------
@@ -12,6 +13,7 @@
  */
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
+defineOptions({ name: "string-text-stats" });
 
 const text = ref('')
 

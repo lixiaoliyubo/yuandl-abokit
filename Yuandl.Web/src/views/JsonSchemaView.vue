@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -12,6 +13,7 @@ import {
   type GenerateOptions,
   type JsonSchema,
 } from '@/utils/jsonSchema'
+defineOptions({ name: "converters-json-schema" });
 
 /**
  * JSON Schema 生成与校验

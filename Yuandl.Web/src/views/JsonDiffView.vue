@@ -1,7 +1,9 @@
 <script setup lang="ts">
+
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { diffJson, countDiffs, type DiffKind, type DiffNode } from '@/utils/jsonDiff'
+defineOptions({ name: "dataformat-json-diff" });
 
 /**
  * JSON 结构化差异对比

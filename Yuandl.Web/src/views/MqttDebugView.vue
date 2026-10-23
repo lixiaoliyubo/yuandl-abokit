@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -11,6 +12,7 @@ import {
   type MqttServerStatePayload,
 } from '@/api/messages'
 import DebugConsole from '@/components/DebugConsole.vue'
+defineOptions({ name: "debugging-mqtt" });
 
 /**
  * MQTT 测试

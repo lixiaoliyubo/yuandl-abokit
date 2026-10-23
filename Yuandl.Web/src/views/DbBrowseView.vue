@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * 数据库浏览 / SQL 控制台
  * ----------------------------------------------------------------------------
@@ -16,138 +17,149 @@
  *   原生支持 schema 补全，不需要自己写建议弹层；关键字/表名/字段名一并提示。
  *   schema 用 computed 算出、整体 reconfigure，元数据刷新后补全立刻跟上。
  */
-import { ref, reactive, computed, onBeforeUnmount, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { dbBrowse } from '@/api/host'
-import type { TableBrief, ColumnBrief } from '@/types/host'
-import CodeEditor from '@/components/CodeEditor.vue'
-import { autocompletion } from '@codemirror/autocomplete'
-import type { Extension } from '@codemirror/state'
-import type { KeyBinding } from '@codemirror/view'
+import { ref, reactive, computed, onBeforeUnmount, nextTick } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { dbBrowse } from "@/api/host";
+import type { TableBrief, ColumnBrief } from "@/types/host";
+import CodeEditor from "@/components/CodeEditor.vue";
+import { autocompletion } from "@codemirror/autocomplete";
+import type { Extension } from "@codemirror/state";
+import type { KeyBinding } from "@codemirror/view";
+defineOptions({ name: "debugging-db-browse" });
 
-const nativeAvailable = true
+const nativeAvailable = true;
 
 /* ------------------------------ 连接 ------------------------------ */
 /** 默认本地 MySQL（用户名/密码都是 root），粘贴即用的场景之外一键连本机 */
-const LOCAL_MYSQL = 'Server=localhost;Port=3306;Database=mysql;Uid=root;Pwd=root;'
-const connString = ref(LOCAL_MYSQL)
-const connecting = ref(false)
-const sessionId = ref('')
-const dbType = ref('')
-const tableCount = ref(-1)
+const LOCAL_MYSQL =
+  "Server=localhost;Port=3306;Database=mysql;Uid=root;Pwd=root;";
+const connString = ref(LOCAL_MYSQL);
+const connecting = ref(false);
+const sessionId = ref("");
+const dbType = ref("");
+const tableCount = ref(-1);
 
 async function doConnect() {
   if (!connString.value.trim()) {
-    ElMessage.warning('请粘贴连接字符串')
-    return
+    ElMessage.warning("请粘贴连接字符串");
+    return;
   }
-  connecting.value = true
+  connecting.value = true;
   try {
-    const r = await dbBrowse.connect(connString.value.trim())
-    sessionId.value = r.sessionId
-    dbType.value = r.databaseType
-    tableCount.value = r.tableCount
-    ElMessage.success(`连接成功（${r.databaseType}${r.tableCount >= 0 ? `，${r.tableCount} 张表` : ''}）`)
-    await loadTables()
+    const r = await dbBrowse.connect(connString.value.trim());
+    sessionId.value = r.sessionId;
+    dbType.value = r.databaseType;
+    tableCount.value = r.tableCount;
+    ElMessage.success(
+      `连接成功（${r.databaseType}${r.tableCount >= 0 ? `，${r.tableCount} 张表` : ""}）`,
+    );
+    await loadTables();
   } catch (e) {
-    ElMessage.error(String(e instanceof Error ? e.message : e))
+    ElMessage.error(String(e instanceof Error ? e.message : e));
   } finally {
-    connecting.value = false
+    connecting.value = false;
   }
 }
 
 async function doDisconnect() {
-  if (!sessionId.value) return
+  if (!sessionId.value) return;
   try {
-    await dbBrowse.disconnect(sessionId.value)
+    await dbBrowse.disconnect(sessionId.value);
   } catch {
     /* ignore */
   }
-  sessionId.value = ''
-  tables.value = []
-  columns.value = []
-  rows.value = []
-  readonlyMode.value = true
-  ElMessage.info('已断开')
+  sessionId.value = "";
+  tables.value = [];
+  columns.value = [];
+  rows.value = [];
+  readonlyMode.value = true;
+  ElMessage.info("已断开");
 }
 
 onBeforeUnmount(() => {
-  void doDisconnect()
-})
+  void doDisconnect();
+});
 
 /* ------------------------------ 表列表 ------------------------------ */
-const tables = ref<TableBrief[]>([])
-const tablesLoading = ref(false)
-const tableFilter = ref('')
-const selectedTable = ref<TableBrief | null>(null)
+const tables = ref<TableBrief[]>([]);
+const tablesLoading = ref(false);
+const tableFilter = ref("");
+const selectedTable = ref<TableBrief | null>(null);
 
 const filteredTables = computed(() => {
-  const kw = tableFilter.value.trim().toLowerCase()
-  if (!kw) return tables.value
+  const kw = tableFilter.value.trim().toLowerCase();
+  if (!kw) return tables.value;
   return tables.value.filter(
-    (t) => t.name.toLowerCase().includes(kw) || t.description.toLowerCase().includes(kw),
-  )
-})
+    (t) =>
+      t.name.toLowerCase().includes(kw) ||
+      t.description.toLowerCase().includes(kw),
+  );
+});
 
 async function loadTables() {
-  if (!sessionId.value) return
-  tablesLoading.value = true
+  if (!sessionId.value) return;
+  tablesLoading.value = true;
   try {
-    const r = await dbBrowse.tables(sessionId.value)
-    tables.value = r.tables
+    const r = await dbBrowse.tables(sessionId.value);
+    tables.value = r.tables;
   } catch (e) {
-    ElMessage.error(String(e instanceof Error ? e.message : e))
+    ElMessage.error(String(e instanceof Error ? e.message : e));
   } finally {
-    tablesLoading.value = false
+    tablesLoading.value = false;
   }
 }
 
 function pickTable(t: TableBrief) {
-  selectedTable.value = t
-  activeTab.value = 'data'
-  void previewTable(t)
+  selectedTable.value = t;
+  activeTab.value = "data";
+  void previewTable(t);
 }
 
 /* ------------------------------ 数据预览 / 字段 ------------------------------ */
-const activeTab = ref<'data' | 'schema' | 'query'>('data')
-const columns = ref<ColumnBrief[]>([])
-const rows = ref<string[][]>([])
-const resultColumns = ref<string[]>([])
-const previewLoading = ref(false)
-const previewOffset = ref(0)
-const PAGE_SIZE = 200
-const previewTruncated = ref(false)
-const previewTotal = ref(-1)
-const previewSql = ref('')
+const activeTab = ref<"data" | "schema" | "query">("data");
+const columns = ref<ColumnBrief[]>([]);
+const rows = ref<string[][]>([]);
+const resultColumns = ref<string[]>([]);
+const previewLoading = ref(false);
+const previewOffset = ref(0);
+const PAGE_SIZE = 200;
+const previewTruncated = ref(false);
+const previewTotal = ref(-1);
+const previewSql = ref("");
 
 async function previewTable(t: TableBrief, offset = 0) {
-  if (!sessionId.value) return
-  previewLoading.value = true
+  if (!sessionId.value) return;
+  previewLoading.value = true;
   try {
-    const r = await dbBrowse.preview(sessionId.value, t.name, offset, PAGE_SIZE)
-    resultColumns.value = r.result.columns
-    rows.value = r.result.rows
-    previewOffset.value = offset
-    previewTruncated.value = r.result.truncated
-    previewTotal.value = r.result.totalRows
-    previewSql.value = r.sql
-    columns.value = []
-    if (offset === 0) void loadColumns(t)
+    const r = await dbBrowse.preview(
+      sessionId.value,
+      t.name,
+      offset,
+      PAGE_SIZE,
+    );
+    resultColumns.value = r.result.columns;
+    rows.value = r.result.rows;
+    previewOffset.value = offset;
+    previewTruncated.value = r.result.truncated;
+    previewTotal.value = r.result.totalRows;
+    previewSql.value = r.sql;
+    columns.value = [];
+    if (offset === 0) void loadColumns(t);
   } catch (e) {
-    ElMessage.error(String(e instanceof Error ? e.message : e))
+    ElMessage.error(String(e instanceof Error ? e.message : e));
   } finally {
-    previewLoading.value = false
+    previewLoading.value = false;
   }
 }
 
 async function loadColumns(t: TableBrief) {
   try {
-    const r = await dbBrowse.columns(sessionId.value, t.name)
-    columns.value = r.columns
+    const r = await dbBrowse.columns(sessionId.value, t.name);
+    columns.value = r.columns;
     // 同时喂给 SQL 补全缓存：用户打开过哪张表，那张表的字段就能被补全
-    columnCache[t.name] = r.columns
+    columnCache[t.name] = r.columns;
   } catch {
-    columns.value = []
+    columns.value = [];
   }
 }
 
@@ -158,79 +170,99 @@ async function loadColumns(t: TableBrief) {
  * 🔴 打开读写必须过二次确认：这是唯一可能改到用户真实数据的地方，
  *    一次误点就可能覆盖生产库，弹窗成本远低于事故成本。
  */
-const readonlyMode = ref(true)
+const readonlyMode = ref(true);
 
 async function toggleReadonly(next: boolean | string | number) {
   // el-switch 的 model-value 语义：true 表示「读写模式」开启
-  const wantWrite = Boolean(next)
+  const wantWrite = Boolean(next);
   if (!wantWrite) {
-    readonlyMode.value = true
-    return
+    readonlyMode.value = true;
+    return;
   }
   try {
     await ElMessageBox.confirm(
-      `即将进入读写模式，可以对数据库执行 INSERT / UPDATE / DELETE / CREATE / ALTER。\n`
-      + `DROP / TRUNCATE / GRANT / 多语句等毁灭级操作仍会被拒绝。\n\n`
-      + `当前库：${dbType.value}\n请确认这不是生产环境，或已做好备份。`,
-      '开启读写模式',
-      { type: 'warning', confirmButtonText: '我确认，开启读写', cancelButtonText: '还是只读吧' },
-    )
-    readonlyMode.value = false
-    ElMessage.warning('已进入读写模式，写操作会立即生效')
+      `即将进入读写模式，可以对数据库执行 INSERT / UPDATE / DELETE / CREATE / ALTER。\n` +
+        `DROP / TRUNCATE / GRANT / 多语句等毁灭级操作仍会被拒绝。\n\n` +
+        `当前库：${dbType.value}\n请确认这不是生产环境，或已做好备份。`,
+      "开启读写模式",
+      {
+        type: "warning",
+        confirmButtonText: "我确认，开启读写",
+        cancelButtonText: "还是只读吧",
+      },
+    );
+    readonlyMode.value = false;
+    ElMessage.warning("已进入读写模式，写操作会立即生效");
   } catch {
-    readonlyMode.value = true
+    readonlyMode.value = true;
   }
 }
 
 /* ------------------------------ SQL 控制台 ------------------------------ */
-const querySql = ref('')
-const queryLoading = ref(false)
+const querySql = ref("");
+const queryLoading = ref(false);
 const queryResult = reactive<{
-  columns: string[]
-  rows: string[][]
-  elapsedMs: number
-  truncated: boolean
-  totalRows: number
-  returnedRows: number
-  affectedRows: number
+  columns: string[];
+  rows: string[][];
+  elapsedMs: number;
+  truncated: boolean;
+  totalRows: number;
+  returnedRows: number;
+  affectedRows: number;
 }>({
-  columns: [], rows: [], elapsedMs: 0, truncated: false, totalRows: 0, returnedRows: 0, affectedRows: 0,
-})
-const queryMaxRows = ref(500)
-const queryHistory = ref<string[]>([])
+  columns: [],
+  rows: [],
+  elapsedMs: 0,
+  truncated: false,
+  totalRows: 0,
+  returnedRows: 0,
+  affectedRows: 0,
+});
+const queryMaxRows = ref(500);
+const queryHistory = ref<string[]>([]);
 
-const isWriteResult = computed(() => queryResult.affectedRows > 0 || queryResult.columns.length === 1 && queryResult.columns[0] === 'affectedRows')
+const isWriteResult = computed(
+  () =>
+    queryResult.affectedRows > 0 ||
+    (queryResult.columns.length === 1 &&
+      queryResult.columns[0] === "affectedRows"),
+);
 
 const currentTip = computed(() =>
   readonlyMode.value
-    ? '只读模式：仅允许 SELECT / WITH / SHOW / DESCRIBE / EXPLAIN，写操作会被宿主拒绝。'
-    : '⚠ 读写模式：INSERT / UPDATE / DELETE / CREATE / ALTER 会立即生效；DROP / TRUNCATE / GRANT 仍被拒绝。',
-)
+    ? "只读模式：仅允许 SELECT / WITH / SHOW / DESCRIBE / EXPLAIN，写操作会被宿主拒绝。"
+    : "⚠ 读写模式：INSERT / UPDATE / DELETE / CREATE / ALTER 会立即生效；DROP / TRUNCATE / GRANT 仍被拒绝。",
+);
 
 async function runQuery() {
-  if (!sessionId.value || !querySql.value.trim()) return
-  queryLoading.value = true
+  if (!sessionId.value || !querySql.value.trim()) return;
+  queryLoading.value = true;
   try {
-    const r = await dbBrowse.query(sessionId.value, querySql.value, queryMaxRows.value, !readonlyMode.value)
-    queryResult.columns = r.columns ?? []
-    queryResult.rows = r.rows ?? []
-    queryResult.elapsedMs = r.elapsedMs ?? 0
-    queryResult.truncated = r.truncated ?? false
-    queryResult.totalRows = r.totalRows ?? 0
-    queryResult.returnedRows = r.returnedRows ?? 0
-    queryResult.affectedRows = r.affectedRows ?? 0
+    const r = await dbBrowse.query(
+      sessionId.value,
+      querySql.value,
+      queryMaxRows.value,
+      !readonlyMode.value,
+    );
+    queryResult.columns = r.columns ?? [];
+    queryResult.rows = r.rows ?? [];
+    queryResult.elapsedMs = r.elapsedMs ?? 0;
+    queryResult.truncated = r.truncated ?? false;
+    queryResult.totalRows = r.totalRows ?? 0;
+    queryResult.returnedRows = r.returnedRows ?? 0;
+    queryResult.affectedRows = r.affectedRows ?? 0;
     if (queryHistory.value[0] !== querySql.value) {
-      queryHistory.value.unshift(querySql.value)
-      if (queryHistory.value.length > 20) queryHistory.value.pop()
+      queryHistory.value.unshift(querySql.value);
+      if (queryHistory.value.length > 20) queryHistory.value.pop();
     }
     if (queryResult.affectedRows > 0 || isWriteResult.value) {
-      ElMessage.success(`执行成功，影响 ${queryResult.affectedRows} 行`)
-      void loadTables()
+      ElMessage.success(`执行成功，影响 ${queryResult.affectedRows} 行`);
+      void loadTables();
     }
   } catch (e) {
-    ElMessage.error(String(e instanceof Error ? e.message : e))
+    ElMessage.error(String(e instanceof Error ? e.message : e));
   } finally {
-    queryLoading.value = false
+    queryLoading.value = false;
   }
 }
 
@@ -239,39 +271,90 @@ async function runQuery() {
  * SQL 编辑器引用：CodeEditor 暴露了 focus / getValue。
  * 执行查询用 Ctrl+Enter，走 `extraKeymap`（排在内置 keymap 之前）。
  */
-const sqlEditorRef = ref<InstanceType<typeof CodeEditor> | null>(null)
+const sqlEditorRef = ref<InstanceType<typeof CodeEditor> | null>(null);
 
 /** 已知字段缓存：表名 → 字段（表第一次被点开时才去拉，避免连库就拉几百张表的结构） */
-const columnCache = reactive<Record<string, ColumnBrief[]>>({})
+const columnCache = reactive<Record<string, ColumnBrief[]>>({});
 
 /** 补全候选：表 + 当前表字段 + 常用关键字 */
-const completionItems = computed<{ label: string; type: string; detail?: string }[]>(() => {
-  const out: { label: string; type: string; detail?: string }[] = []
+const completionItems = computed<
+  { label: string; type: string; detail?: string }[]
+>(() => {
+  const out: { label: string; type: string; detail?: string }[] = [];
   for (const t of tables.value) {
-    out.push({ label: t.name, type: t.isView ? 'view' : 'table', detail: t.description || undefined })
+    out.push({
+      label: t.name,
+      type: t.isView ? "view" : "table",
+      detail: t.description || undefined,
+    });
   }
   // 字段：把所有已缓存表的字段都并进来（去重），并带上所属表名便于区分同名 id
-  const seen = new Set<string>()
+  const seen = new Set<string>();
   for (const [table, cols] of Object.entries(columnCache)) {
     for (const c of cols) {
-      const key = `${table}.${c.name}`
-      if (seen.has(key)) continue
-      seen.add(key)
-      out.push({ label: c.name, type: 'property', detail: `${table} · ${c.dataType}${c.description ? ' · ' + c.description : ''}` })
+      const key = `${table}.${c.name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({
+        label: c.name,
+        type: "property",
+        detail: `${table} · ${c.dataType}${c.description ? " · " + c.description : ""}`,
+      });
     }
   }
-  return out
-})
+  return out;
+});
 
 const KEYWORD_ITEMS = [
-  'SELECT', 'FROM', 'WHERE', 'GROUP BY', 'ORDER BY', 'HAVING', 'LIMIT', 'OFFSET',
-  'JOIN', 'LEFT JOIN', 'RIGHT JOIN', 'INNER JOIN', 'ON', 'AS', 'DISTINCT',
-  'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE FROM', 'REPLACE INTO',
-  'CREATE TABLE', 'ALTER TABLE', 'RENAME', 'SHOW TABLES', 'DESCRIBE',
-  'COUNT', 'SUM', 'AVG', 'MAX', 'MIN', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END',
-  'AND', 'OR', 'NOT', 'IS NULL', 'IS NOT NULL', 'LIKE', 'IN', 'BETWEEN',
-  'UNION', 'UNION ALL', 'WITH', 'EXPLAIN',
-].map((k) => ({ label: k, type: 'keyword' }))
+  "SELECT",
+  "FROM",
+  "WHERE",
+  "GROUP BY",
+  "ORDER BY",
+  "HAVING",
+  "LIMIT",
+  "OFFSET",
+  "JOIN",
+  "LEFT JOIN",
+  "RIGHT JOIN",
+  "INNER JOIN",
+  "ON",
+  "AS",
+  "DISTINCT",
+  "INSERT INTO",
+  "VALUES",
+  "UPDATE",
+  "SET",
+  "DELETE FROM",
+  "REPLACE INTO",
+  "CREATE TABLE",
+  "ALTER TABLE",
+  "RENAME",
+  "SHOW TABLES",
+  "DESCRIBE",
+  "COUNT",
+  "SUM",
+  "AVG",
+  "MAX",
+  "MIN",
+  "CASE",
+  "WHEN",
+  "THEN",
+  "ELSE",
+  "END",
+  "AND",
+  "OR",
+  "NOT",
+  "IS NULL",
+  "IS NOT NULL",
+  "LIKE",
+  "IN",
+  "BETWEEN",
+  "UNION",
+  "UNION ALL",
+  "WITH",
+  "EXPLAIN",
+].map((k) => ({ label: k, type: "keyword" }));
 
 /**
  * 补全扩展。
@@ -285,231 +368,276 @@ const KEYWORD_ITEMS = [
  * 否则补全会把整行都吃掉。
  */
 const sqlCompletionExt = computed<Extension>(() => {
-  const items = [...completionItems.value, ...KEYWORD_ITEMS]
+  const items = [...completionItems.value, ...KEYWORD_ITEMS];
   return autocompletion({
     override: [
       (ctx) => {
-        const word = ctx.matchBefore(/[A-Za-z0-9_$`]+/)
+        const word = ctx.matchBefore(/[A-Za-z0-9_$`]+/);
         if (!word || (word.from === word.to && !ctx.explicit)) {
           // 没输入内容时不主动弹（避免一聚焦就一个长长的下拉）
-          if (!ctx.explicit) return null
+          if (!ctx.explicit) return null;
         }
-        const from = word ? word.from : ctx.pos
-        const lower = (word?.text ?? '').toLowerCase()
+        const from = word ? word.from : ctx.pos;
+        const lower = (word?.text ?? "").toLowerCase();
         const filtered = lower
           ? items.filter((it) => it.label.toLowerCase().includes(lower))
-          : items
-        if (filtered.length === 0) return null
+          : items;
+        if (filtered.length === 0) return null;
         // 完全等于输入时不提示（避免「输入了 id，下拉里只剩 id」这种无意义弹层）
-        const meaningful = filtered.filter((it) => it.label.toLowerCase() !== lower)
-        if (meaningful.length === 0) return null
+        const meaningful = filtered.filter(
+          (it) => it.label.toLowerCase() !== lower,
+        );
+        if (meaningful.length === 0) return null;
         return {
           from,
           options: meaningful.slice(0, 50),
           validFor: /^[A-Za-z0-9_$`]*$/,
-        }
+        };
       },
     ],
-  })
-})
+  });
+});
 
 /** Ctrl/Cmd+Enter 执行（排在内置 keymap 之前） */
 const sqlKeymap: KeyBinding[] = [
   {
-    key: 'Mod-Enter',
+    key: "Mod-Enter",
     preventDefault: true,
     run: () => {
-      void runQuery()
-      return true
+      void runQuery();
+      return true;
     },
   },
-]
+];
 
 /* ------------------------------ 快捷模板 ------------------------------ */
 /** 快捷插入当前表的 SELECT 语句 */
 function useTableTemplate(t: TableBrief) {
-  activeTab.value = 'query'
-  querySql.value = `SELECT * FROM ${t.name} LIMIT 100`
-  void nextTick(() => sqlEditorRef.value?.focus())
+  activeTab.value = "query";
+  querySql.value = `SELECT * FROM ${t.name} LIMIT 100`;
+  void nextTick(() => sqlEditorRef.value?.focus());
 }
 
 /* ------------------------------ 侧栏折叠 ------------------------------ */
 /** 左侧表列表折叠开关：小屏 / 想全宽看数据时收起 */
-const sideCollapsed = ref(false)
+const sideCollapsed = ref(false);
 
 /* ------------------------------ 右键菜单（表行） ------------------------------ */
-const menuVisible = ref(false)
-const menuX = ref(0)
-const menuY = ref(0)
-const menuTable = ref<TableBrief | null>(null)
+const menuVisible = ref(false);
+const menuX = ref(0);
+const menuY = ref(0);
+const menuTable = ref<TableBrief | null>(null);
 
 function openTableMenu(event: MouseEvent, t: TableBrief) {
-  menuTable.value = t
-  menuX.value = event.clientX
-  menuY.value = event.clientY
-  menuVisible.value = true
+  menuTable.value = t;
+  menuX.value = event.clientX;
+  menuY.value = event.clientY;
+  menuVisible.value = true;
 }
 function closeTableMenu() {
-  menuVisible.value = false
+  menuVisible.value = false;
 }
 
 /** 点击菜单外 / ESC 关闭 */
 function onGlobalPointerDown(event: PointerEvent) {
-  const el = event.target as HTMLElement | null
-  if (el?.closest('.dbb-ctx-menu')) return
-  closeTableMenu()
+  const el = event.target as HTMLElement | null;
+  if (el?.closest(".dbb-ctx-menu")) return;
+  closeTableMenu();
 }
 function onGlobalKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') closeTableMenu()
+  if (event.key === "Escape") closeTableMenu();
 }
-window.addEventListener('pointerdown', onGlobalPointerDown, true)
-window.addEventListener('keydown', onGlobalKeydown)
+window.addEventListener("pointerdown", onGlobalPointerDown, true);
+window.addEventListener("keydown", onGlobalKeydown);
 onBeforeUnmount(() => {
-  window.removeEventListener('pointerdown', onGlobalPointerDown, true)
-  window.removeEventListener('keydown', onGlobalKeydown)
-})
+  window.removeEventListener("pointerdown", onGlobalPointerDown, true);
+  window.removeEventListener("keydown", onGlobalKeydown);
+});
 
 async function copyText(text: string, label: string) {
   try {
-    await navigator.clipboard.writeText(text)
-    ElMessage.success(`已复制${label}`)
+    await navigator.clipboard.writeText(text);
+    ElMessage.success(`已复制${label}`);
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error("复制失败");
   }
 }
 
 async function menuAction(key: string) {
-  closeTableMenu()
-  const t = menuTable.value
-  if (!t) return
-  if (key === 'select') {
-    pickTable(t)
-    return
+  closeTableMenu();
+  const t = menuTable.value;
+  if (!t) return;
+  if (key === "select") {
+    pickTable(t);
+    return;
   }
-  if (key === 'template') {
-    useTableTemplate(t)
-    return
+  if (key === "template") {
+    useTableTemplate(t);
+    return;
   }
-  if (key === 'copyName') {
-    await copyText(t.name, '表名')
-    return
+  if (key === "copyName") {
+    await copyText(t.name, "表名");
+    return;
   }
-  if (key === 'create') {
+  if (key === "create") {
     // 确保字段结构已加载（右键时可能还没点开过这张表）
-    let cols = columnCache[t.name]
+    let cols = columnCache[t.name];
     if (!cols) {
       try {
-        const r = await dbBrowse.columns(sessionId.value, t.name)
-        cols = r.columns
-        columnCache[t.name] = r.columns
+        const r = await dbBrowse.columns(sessionId.value, t.name);
+        cols = r.columns;
+        columnCache[t.name] = r.columns;
       } catch (e) {
-        ElMessage.error(`读取字段结构失败：${e instanceof Error ? e.message : String(e)}`)
-        return
+        ElMessage.error(
+          `读取字段结构失败：${e instanceof Error ? e.message : String(e)}`,
+        );
+        return;
       }
     }
-    await copyText(buildCreateTable(t.name, cols), 'CREATE TABLE 语句')
+    await copyText(buildCreateTable(t.name, cols), "CREATE TABLE 语句");
   }
 }
 
 /** 由字段元数据拼 CREATE TABLE（通用 SQL 方言，主键/可空/默认值注释齐全） */
 function buildCreateTable(name: string, cols: ColumnBrief[]): string {
   const lines = cols.map((c) => {
-    const parts = [`  \`${c.name}\``, c.dataType || 'VARCHAR(255)']
-    if (c.isPrimaryKey) parts.push('NOT NULL PRIMARY KEY')
-    else parts.push(c.isNullable ? 'NULL' : 'NOT NULL')
-    if (c.description) parts.push(`COMMENT '${c.description.replace(/'/g, "''")}'`)
-    return parts.join(' ')
-  })
-  return `CREATE TABLE \`${name}\` (\n${lines.join(',\n')}\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`
+    const parts = [`  \`${c.name}\``, c.dataType || "VARCHAR(255)"];
+    if (c.isPrimaryKey) parts.push("NOT NULL PRIMARY KEY");
+    else parts.push(c.isNullable ? "NULL" : "NOT NULL");
+    if (c.description)
+      parts.push(`COMMENT '${c.description.replace(/'/g, "''")}'`);
+    return parts.join(" ");
+  });
+  return `CREATE TABLE \`${name}\` (\n${lines.join(",\n")}\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`;
 }
 
 /* ------------------------------ 多格式导出 ------------------------------ */
-type ExportFormat = 'csv' | 'json' | 'xlsx' | 'sql' | 'md'
+type ExportFormat = "csv" | "json" | "xlsx" | "sql" | "md";
 
 function downloadText(text: string, name: string, mime: string) {
-  const blob = new Blob([text], { type: mime })
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = name
-  a.click()
-  URL.revokeObjectURL(a.href)
+  const blob = new Blob([text], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
-function exportData(format: ExportFormat, cols: string[], data: string[][], baseName: string) {
+function exportData(
+  format: ExportFormat,
+  cols: string[],
+  data: string[][],
+  baseName: string,
+) {
   if (cols.length === 0 || data.length === 0) {
-    ElMessage.warning('没有可导出的数据')
-    return
+    ElMessage.warning("没有可导出的数据");
+    return;
   }
-  const esc = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
-  if (format === 'csv') {
-    const lines = [cols.map(esc).join(',')]
-    for (const row of data) lines.push(row.map(esc).join(','))
-    downloadText('\uFEFF' + lines.join('\r\n'), `${baseName}.csv`, 'text/csv;charset=utf-8')
-  } else if (format === 'json') {
-    const arr = data.map((row) => Object.fromEntries(cols.map((c, i) => [c, row[i] ?? null])))
-    downloadText(JSON.stringify(arr, null, 2), `${baseName}.json`, 'application/json;charset=utf-8')
-  } else if (format === 'xlsx') {
+  const esc = (v: string) =>
+    /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+  if (format === "csv") {
+    const lines = [cols.map(esc).join(",")];
+    for (const row of data) lines.push(row.map(esc).join(","));
+    downloadText(
+      "\uFEFF" + lines.join("\r\n"),
+      `${baseName}.csv`,
+      "text/csv;charset=utf-8",
+    );
+  } else if (format === "json") {
+    const arr = data.map((row) =>
+      Object.fromEntries(cols.map((c, i) => [c, row[i] ?? null])),
+    );
+    downloadText(
+      JSON.stringify(arr, null, 2),
+      `${baseName}.json`,
+      "application/json;charset=utf-8",
+    );
+  } else if (format === "xlsx") {
     // SpreadsheetML 2003：Excel/WPS 双击即开，无需第三方依赖
-    const xmlEsc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    const cell = (v: string) => `<Cell><Data ss:Type="String">${xmlEsc(v)}</Data></Cell>`
-    const rowXml = (cells: string[]) => `<Row>${cells.map(cell).join('')}</Row>`
+    const xmlEsc = (v: string) =>
+      v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const cell = (v: string) =>
+      `<Cell><Data ss:Type="String">${xmlEsc(v)}</Data></Cell>`;
+    const rowXml = (cells: string[]) =>
+      `<Row>${cells.map(cell).join("")}</Row>`;
     const xml =
-      `<?xml version="1.0" encoding="UTF-8"?>\n`
-      + `<?mso-application progid="Excel.Sheet"?>\n`
-      + `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">`
-      + `<Worksheet ss:Name="${xmlEsc(baseName.slice(0, 28))}"><Table>`
-      + rowXml(cols) + data.map(rowXml).join('')
-      + `</Table></Worksheet></Workbook>`
-    downloadText('\uFEFF' + xml, `${baseName}.xls`, 'application/vnd.ms-excel')
-  } else if (format === 'sql') {
-    const table = baseName.includes('_schema') ? baseName.replace('_schema', '') : baseName
-    const vals = (v: string) => (v === null || v === undefined ? 'NULL' : `'${String(v).replace(/'/g, "''")}'`)
+      `<?xml version="1.0" encoding="UTF-8"?>\n` +
+      `<?mso-application progid="Excel.Sheet"?>\n` +
+      `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">` +
+      `<Worksheet ss:Name="${xmlEsc(baseName.slice(0, 28))}"><Table>` +
+      rowXml(cols) +
+      data.map(rowXml).join("") +
+      `</Table></Worksheet></Workbook>`;
+    downloadText("\uFEFF" + xml, `${baseName}.xls`, "application/vnd.ms-excel");
+  } else if (format === "sql") {
+    const table = baseName.includes("_schema")
+      ? baseName.replace("_schema", "")
+      : baseName;
+    const vals = (v: string) =>
+      v === null || v === undefined
+        ? "NULL"
+        : `'${String(v).replace(/'/g, "''")}'`;
     const insert = data
-      .map((row) => `INSERT INTO \`${table}\` (${cols.map((c) => `\`${c}\``).join(', ')}) VALUES (${row.map(vals).join(', ')});`)
-      .join('\n')
-    downloadText(insert, `${baseName}.sql`, 'text/plain;charset=utf-8')
+      .map(
+        (row) =>
+          `INSERT INTO \`${table}\` (${cols.map((c) => `\`${c}\``).join(", ")}) VALUES (${row.map(vals).join(", ")});`,
+      )
+      .join("\n");
+    downloadText(insert, `${baseName}.sql`, "text/plain;charset=utf-8");
   } else {
     const md = [
-      `| ${cols.join(' | ')} |`,
-      `| ${cols.map(() => '---').join(' | ')} |`,
-      ...data.map((row) => `| ${row.map((v) => (v ?? '').replace(/\|/g, '\\|')).join(' | ')} |`),
-    ].join('\n')
-    downloadText(md, `${baseName}.md`, 'text/markdown;charset=utf-8')
+      `| ${cols.join(" | ")} |`,
+      `| ${cols.map(() => "---").join(" | ")} |`,
+      ...data.map(
+        (row) =>
+          `| ${row.map((v) => (v ?? "").replace(/\|/g, "\\|")).join(" | ")} |`,
+      ),
+    ].join("\n");
+    downloadText(md, `${baseName}.md`, "text/markdown;charset=utf-8");
   }
-  ElMessage.success(`已导出 ${baseName}（${format.toUpperCase()}，${data.length} 行）`)
+  ElMessage.success(
+    `已导出 ${baseName}（${format.toUpperCase()}，${data.length} 行）`,
+  );
 }
 
 /** 导出格式下拉（el-dropdown 的 command 带 format） */
 const EXPORT_ITEMS: Array<{ format: ExportFormat; label: string }> = [
-  { format: 'csv', label: 'CSV' },
-  { format: 'json', label: 'JSON' },
-  { format: 'xlsx', label: 'Excel' },
-  { format: 'sql', label: 'SQL INSERT' },
-  { format: 'md', label: 'Markdown' },
-]
+  { format: "csv", label: "CSV" },
+  { format: "json", label: "JSON" },
+  { format: "xlsx", label: "Excel" },
+  { format: "sql", label: "SQL INSERT" },
+  { format: "md", label: "Markdown" },
+];
 
 /** 表数据页导出入口（selectedTable 在模板箭头函数里收窄不了，包一层） */
 function exportCurrentTable(f: ExportFormat) {
-  const t = selectedTable.value
-  if (!t) return
-  exportData(f, resultColumns.value, rows.value, t.name)
+  const t = selectedTable.value;
+  if (!t) return;
+  exportData(f, resultColumns.value, rows.value, t.name);
 }
 
 /** 字段结构页导出入口 */
 function exportSchema(f: ExportFormat) {
-  const t = selectedTable.value
-  if (!t) return
+  const t = selectedTable.value;
+  if (!t) return;
   exportData(
     f,
-    ['字段', '类型', '长度', '主键', '可空', '说明'],
-    columns.value.map((c) => [c.name, c.dataType, String(c.length), c.isPrimaryKey ? '是' : '', c.isNullable ? '是' : '', c.description]),
-    t.name + '_schema',
-  )
+    ["字段", "类型", "长度", "主键", "可空", "说明"],
+    columns.value.map((c) => [
+      c.name,
+      c.dataType,
+      String(c.length),
+      c.isPrimaryKey ? "是" : "",
+      c.isNullable ? "是" : "",
+      c.description,
+    ]),
+    t.name + "_schema",
+  );
 }
 
 /** 查询结果导出入口 */
 function exportQueryResult(f: ExportFormat) {
-  exportData(f, queryResult.columns, queryResult.rows, 'query_result')
+  exportData(f, queryResult.columns, queryResult.rows, "query_result");
 }
 </script>
 
@@ -520,7 +648,10 @@ function exportQueryResult(f: ExportFormat) {
       <template #header>
         <div class="head">
           <span class="title">连接数据库</span>
-          <span class="hint">粘贴连接字符串，自动识别 MySQL / SQL Server / PostgreSQL / Oracle / SQLite / Access</span>
+          <span class="hint"
+            >粘贴连接字符串，自动识别 MySQL / SQL Server / PostgreSQL / Oracle /
+            SQLite / Access</span
+          >
         </div>
       </template>
       <el-input
@@ -532,19 +663,36 @@ function exportQueryResult(f: ExportFormat) {
         @keydown.ctrl.enter="doConnect"
       />
       <div class="conn-actions">
-        <el-button type="primary" :loading="connecting" :disabled="!nativeAvailable" @click="doConnect">连接</el-button>
-        <el-button :loading="connecting" :disabled="!nativeAvailable" @click="doConnect">一键连接本地 MySQL（root/root）</el-button>
+        <el-button
+          type="primary"
+          :loading="connecting"
+          :disabled="!nativeAvailable"
+          @click="doConnect"
+          >连接</el-button
+        >
+        <el-button
+          :loading="connecting"
+          :disabled="!nativeAvailable"
+          @click="doConnect"
+          >一键连接本地 MySQL（root/root）</el-button
+        >
         <span v-if="!nativeAvailable" class="off-hint">宿主桥未就绪</span>
       </div>
-      <div class="tip">默认只读：连上后仅允许查询，需要增删改请在页面顶部开启「读写模式」。</div>
+      <div class="tip">
+        默认只读：连上后仅允许查询，需要增删改请在页面顶部开启「读写模式」。
+      </div>
     </el-card>
 
     <!-- 已连接 -->
     <div v-else class="workspace">
       <div class="status-bar">
         <div class="left">
-          <el-tag type="success" size="small" effect="dark">{{ dbType }}</el-tag>
-          <span v-if="tableCount >= 0" class="dim">共 {{ tableCount }} 张表</span>
+          <el-tag type="success" size="small" effect="dark">{{
+            dbType
+          }}</el-tag>
+          <span v-if="tableCount >= 0" class="dim"
+            >共 {{ tableCount }} 张表</span
+          >
           <el-divider direction="vertical" />
           <span class="dim">模式</span>
           <el-switch
@@ -558,39 +706,63 @@ function exportQueryResult(f: ExportFormat) {
           />
         </div>
         <div class="right">
-          <el-button size="small" @click="sideCollapsed = !sideCollapsed">{{ sideCollapsed ? '展开表列表' : '收起表列表' }}</el-button>
+          <el-button size="small" @click="sideCollapsed = !sideCollapsed">{{
+            sideCollapsed ? "展开表列表" : "收起表列表"
+          }}</el-button>
           <el-button size="small" @click="loadTables">刷新表</el-button>
-          <el-button size="small" type="danger" plain @click="doDisconnect">断开</el-button>
+          <el-button size="small" type="danger" plain @click="doDisconnect"
+            >断开</el-button
+          >
         </div>
       </div>
 
       <div class="split">
         <!-- 左：表列表（可折叠，白底+边框区域） -->
         <div v-show="!sideCollapsed" class="side">
-          <el-input v-model="tableFilter" size="small" placeholder="筛选表名 / 注释…" clearable />
+          <el-input
+            v-model="tableFilter"
+            size="small"
+            placeholder="筛选表名 / 注释…"
+            clearable
+          />
           <div v-loading="tablesLoading" class="table-list">
             <div
               v-for="(t, i) in filteredTables"
               :key="t.name"
               class="t-row"
-              :class="{ active: selectedTable?.name === t.name, odd: i % 2 === 1 }"
+              :class="{
+                active: selectedTable?.name === t.name,
+                odd: i % 2 === 1,
+              }"
               @click="pickTable(t)"
               @contextmenu.prevent="openTableMenu($event, t)"
             >
               <div class="t-main">
                 <span class="t-name mono" :title="t.name">{{ t.name }}</span>
-                <span v-if="t.description" class="t-desc" :title="t.description">{{ t.description }}</span>
+                <span
+                  v-if="t.description"
+                  class="t-desc"
+                  :title="t.description"
+                  >{{ t.description }}</span
+                >
               </div>
-              <el-tag v-if="t.isView" size="small" effect="plain" class="v-tag">视图</el-tag>
+              <el-tag v-if="t.isView" size="small" effect="plain" class="v-tag"
+                >视图</el-tag
+              >
               <el-button
                 class="t-sql"
                 link
                 size="small"
                 title="生成 SELECT 语句"
                 @click.stop="useTableTemplate(t)"
-              >SQL</el-button>
+                >SQL</el-button
+              >
             </div>
-            <el-empty v-if="filteredTables.length === 0 && !tablesLoading" description="无表" :image-size="50" />
+            <el-empty
+              v-if="filteredTables.length === 0 && !tablesLoading"
+              description="无表"
+              :image-size="50"
+            />
           </div>
         </div>
 
@@ -602,19 +774,50 @@ function exportQueryResult(f: ExportFormat) {
                 <div class="pane-bar">
                   <span class="t-title mono">{{ selectedTable.name }}</span>
                   <span class="dim">
-                    {{ previewTotal >= 0 ? `共 ${previewTotal} 行` : '' }}
-                    {{ previewTruncated ? '（超上限已截断）' : '' }}
+                    {{ previewTotal >= 0 ? `共 ${previewTotal} 行` : "" }}
+                    {{ previewTruncated ? "（超上限已截断）" : "" }}
                   </span>
-                  <span class="pane-desc" :title="selectedTable.description">{{ selectedTable.description }}</span>
+                  <span class="pane-desc" :title="selectedTable.description">{{
+                    selectedTable.description
+                  }}</span>
                   <span class="grow" />
-                  <el-button size="small" :disabled="previewOffset === 0" @click="previewTable(selectedTable, 0)">首页</el-button>
-                  <el-button size="small" :disabled="previewOffset === 0" @click="previewTable(selectedTable, Math.max(0, previewOffset - PAGE_SIZE))">上一页</el-button>
-                  <el-button size="small" :disabled="previewTruncated || rows.length < PAGE_SIZE" @click="previewTable(selectedTable, previewOffset + PAGE_SIZE)">下一页</el-button>
+                  <el-button
+                    size="small"
+                    :disabled="previewOffset === 0"
+                    @click="previewTable(selectedTable, 0)"
+                    >首页</el-button
+                  >
+                  <el-button
+                    size="small"
+                    :disabled="previewOffset === 0"
+                    @click="
+                      previewTable(
+                        selectedTable,
+                        Math.max(0, previewOffset - PAGE_SIZE),
+                      )
+                    "
+                    >上一页</el-button
+                  >
+                  <el-button
+                    size="small"
+                    :disabled="previewTruncated || rows.length < PAGE_SIZE"
+                    @click="
+                      previewTable(selectedTable, previewOffset + PAGE_SIZE)
+                    "
+                    >下一页</el-button
+                  >
                   <el-dropdown @command="exportCurrentTable">
-                    <el-button size="small" type="primary" plain>导出 ▾</el-button>
+                    <el-button size="small" type="primary" plain
+                      >导出 ▾</el-button
+                    >
                     <template #dropdown>
                       <el-dropdown-menu>
-                        <el-dropdown-item v-for="it in EXPORT_ITEMS" :key="it.format" :command="it.format">{{ it.label }}</el-dropdown-item>
+                        <el-dropdown-item
+                          v-for="it in EXPORT_ITEMS"
+                          :key="it.format"
+                          :command="it.format"
+                          >{{ it.label }}</el-dropdown-item
+                        >
                       </el-dropdown-menu>
                     </template>
                   </el-dropdown>
@@ -622,17 +825,36 @@ function exportQueryResult(f: ExportFormat) {
                 <div class="table-fill">
                   <el-table
                     v-loading="previewLoading"
-                    :data="rows.map((r) => Object.fromEntries(r.map((v, i) => [resultColumns[i], v])))"
+                    :data="
+                      rows.map((r) =>
+                        Object.fromEntries(
+                          r.map((v, i) => [resultColumns[i], v]),
+                        ),
+                      )
+                    "
                     size="small"
                     border
                     height="100%"
                   >
-                    <el-table-column v-for="c in resultColumns" :key="c" :prop="c" :label="c" min-width="140" show-overflow-tooltip />
+                    <el-table-column
+                      v-for="c in resultColumns"
+                      :key="c"
+                      :prop="c"
+                      :label="c"
+                      min-width="140"
+                      show-overflow-tooltip
+                    />
                   </el-table>
                 </div>
-                <div v-if="previewSql" class="sql-dim mono">{{ previewSql }}</div>
+                <div v-if="previewSql" class="sql-dim mono">
+                  {{ previewSql }}
+                </div>
               </template>
-              <el-empty v-else description="从左侧选择一张表" :image-size="70" />
+              <el-empty
+                v-else
+                description="从左侧选择一张表"
+                :image-size="70"
+              />
             </el-tab-pane>
 
             <el-tab-pane label="字段结构" name="schema">
@@ -640,13 +862,26 @@ function exportQueryResult(f: ExportFormat) {
                 <div class="pane-bar">
                   <span class="t-title mono">{{ selectedTable.name }}</span>
                   <span class="dim">共 {{ columns.length }} 个字段</span>
-                  <span class="pane-desc" :title="selectedTable.description">{{ selectedTable.description }}</span>
+                  <span class="pane-desc" :title="selectedTable.description">{{
+                    selectedTable.description
+                  }}</span>
                   <span class="grow" />
                   <el-dropdown @command="exportSchema">
-                    <el-button size="small" type="primary" plain :disabled="columns.length === 0">导出 ▾</el-button>
+                    <el-button
+                      size="small"
+                      type="primary"
+                      plain
+                      :disabled="columns.length === 0"
+                      >导出 ▾</el-button
+                    >
                     <template #dropdown>
                       <el-dropdown-menu>
-                        <el-dropdown-item v-for="it in EXPORT_ITEMS" :key="it.format" :command="it.format">{{ it.label }}</el-dropdown-item>
+                        <el-dropdown-item
+                          v-for="it in EXPORT_ITEMS"
+                          :key="it.format"
+                          :command="it.format"
+                          >{{ it.label }}</el-dropdown-item
+                        >
                       </el-dropdown-menu>
                     </template>
                   </el-dropdown>
@@ -656,26 +891,53 @@ function exportQueryResult(f: ExportFormat) {
                     <el-table-column prop="name" label="字段" min-width="160">
                       <template #default="{ row }">
                         <span class="mono">{{ row.name }}</span>
-                        <el-tag v-if="row.isPrimaryKey" size="small" type="warning" effect="plain" class="pk-tag">PK</el-tag>
+                        <el-tag
+                          v-if="row.isPrimaryKey"
+                          size="small"
+                          type="warning"
+                          effect="plain"
+                          class="pk-tag"
+                          >PK</el-tag
+                        >
                       </template>
                     </el-table-column>
                     <el-table-column prop="dataType" label="类型" width="130">
-                      <template #default="{ row }"><span class="mono">{{ row.dataType }}</span></template>
+                      <template #default="{ row }"
+                        ><span class="mono">{{ row.dataType }}</span></template
+                      >
                     </el-table-column>
-                    <el-table-column prop="length" label="长度" width="80" align="right" />
+                    <el-table-column
+                      prop="length"
+                      label="长度"
+                      width="80"
+                      align="right"
+                    />
                     <el-table-column label="可空" width="70" align="center">
-                      <template #default="{ row }">{{ row.isNullable ? '✓' : '' }}</template>
+                      <template #default="{ row }">{{
+                        row.isNullable ? "✓" : ""
+                      }}</template>
                     </el-table-column>
-                    <el-table-column prop="description" label="说明" min-width="180" show-overflow-tooltip>
+                    <el-table-column
+                      prop="description"
+                      label="说明"
+                      min-width="180"
+                      show-overflow-tooltip
+                    >
                       <template #default="{ row }">
-                        <span v-if="row.description">{{ row.description }}</span>
+                        <span v-if="row.description">{{
+                          row.description
+                        }}</span>
                         <span v-else class="dash">—</span>
                       </template>
                     </el-table-column>
                   </el-table>
                 </div>
               </template>
-              <el-empty v-else description="从左侧选择一张表" :image-size="70" />
+              <el-empty
+                v-else
+                description="从左侧选择一张表"
+                :image-size="70"
+              />
             </el-tab-pane>
 
             <el-tab-pane label="SQL 控制台" name="query">
@@ -691,20 +953,46 @@ function exportQueryResult(f: ExportFormat) {
                   />
                 </div>
                 <div class="query-bar">
-                  <el-button type="primary" :loading="queryLoading" @click="runQuery">执行（Ctrl+Enter）</el-button>
+                  <el-button
+                    type="primary"
+                    :loading="queryLoading"
+                    @click="runQuery"
+                    >执行（Ctrl+Enter）</el-button
+                  >
                   <span class="dim">上限</span>
-                  <el-input-number v-model="queryMaxRows" :min="10" :max="5000" :step="100" size="small" controls-position="right" style="width: 110px" />
+                  <el-input-number
+                    v-model="queryMaxRows"
+                    :min="10"
+                    :max="5000"
+                    :step="100"
+                    size="small"
+                    controls-position="right"
+                    style="width: 110px"
+                  />
                   <span class="grow" />
                   <el-dropdown @command="exportQueryResult">
-                    <el-button size="small" type="primary" plain :disabled="queryResult.columns.length === 0">导出 ▾</el-button>
+                    <el-button
+                      size="small"
+                      type="primary"
+                      plain
+                      :disabled="queryResult.columns.length === 0"
+                      >导出 ▾</el-button
+                    >
                     <template #dropdown>
                       <el-dropdown-menu>
-                        <el-dropdown-item v-for="it in EXPORT_ITEMS" :key="it.format" :command="it.format">{{ it.label }}</el-dropdown-item>
+                        <el-dropdown-item
+                          v-for="it in EXPORT_ITEMS"
+                          :key="it.format"
+                          :command="it.format"
+                          >{{ it.label }}</el-dropdown-item
+                        >
                       </el-dropdown-menu>
                     </template>
                   </el-dropdown>
                 </div>
-                <div class="sql-tip" :class="{ danger: !readonlyMode }">{{ currentTip }}</div>
+                <div class="sql-tip" :class="{ danger: !readonlyMode }">
+                  {{ currentTip }}
+                </div>
                 <template v-if="isWriteResult">
                   <el-alert
                     :title="`执行成功，影响 ${queryResult.affectedRows} 行（${queryResult.elapsedMs} ms）`"
@@ -715,12 +1003,35 @@ function exportQueryResult(f: ExportFormat) {
                 </template>
                 <template v-else-if="queryResult.columns.length > 0">
                   <div class="query-meta dim">
-                    {{ queryResult.returnedRows }} 行 / {{ queryResult.elapsedMs }} ms
-                    {{ queryResult.truncated ? `（超出上限，仅显示前 ${queryResult.returnedRows} 行）` : '' }}
+                    {{ queryResult.returnedRows }} 行 /
+                    {{ queryResult.elapsedMs }} ms
+                    {{
+                      queryResult.truncated
+                        ? `（超出上限，仅显示前 ${queryResult.returnedRows} 行）`
+                        : ""
+                    }}
                   </div>
                   <div class="table-fill">
-                    <el-table :data="queryResult.rows.map((r) => Object.fromEntries(r.map((v, i) => [queryResult.columns[i], v])))" size="small" border height="100%">
-                      <el-table-column v-for="c in queryResult.columns" :key="c" :prop="c" :label="c" min-width="130" show-overflow-tooltip />
+                    <el-table
+                      :data="
+                        queryResult.rows.map((r) =>
+                          Object.fromEntries(
+                            r.map((v, i) => [queryResult.columns[i], v]),
+                          ),
+                        )
+                      "
+                      size="small"
+                      border
+                      height="100%"
+                    >
+                      <el-table-column
+                        v-for="c in queryResult.columns"
+                        :key="c"
+                        :prop="c"
+                        :label="c"
+                        min-width="130"
+                        show-overflow-tooltip
+                      />
                     </el-table>
                   </div>
                 </template>
@@ -733,7 +1044,8 @@ function exportQueryResult(f: ExportFormat) {
                     effect="plain"
                     class="h-tag mono"
                     @click="querySql = h"
-                  >{{ h.slice(0, 40) }}{{ h.length > 40 ? '…' : '' }}</el-tag>
+                    >{{ h.slice(0, 40) }}{{ h.length > 40 ? "…" : "" }}</el-tag
+                  >
                 </div>
               </div>
             </el-tab-pane>
@@ -750,10 +1062,18 @@ function exportQueryResult(f: ExportFormat) {
         :style="{ left: `${menuX}px`, top: `${menuY}px` }"
         @contextmenu.prevent
       >
-        <button type="button" class="ctx-item" @click="menuAction('select')">打开表数据</button>
-        <button type="button" class="ctx-item" @click="menuAction('template')">生成 SELECT 语句</button>
-        <button type="button" class="ctx-item" @click="menuAction('create')">生成 CREATE TABLE 语句</button>
-        <button type="button" class="ctx-item" @click="menuAction('copyName')">复制表名</button>
+        <button type="button" class="ctx-item" @click="menuAction('select')">
+          打开表数据
+        </button>
+        <button type="button" class="ctx-item" @click="menuAction('template')">
+          生成 SELECT 语句
+        </button>
+        <button type="button" class="ctx-item" @click="menuAction('create')">
+          生成 CREATE TABLE 语句
+        </button>
+        <button type="button" class="ctx-item" @click="menuAction('copyName')">
+          复制表名
+        </button>
       </div>
     </teleport>
   </div>
@@ -761,7 +1081,6 @@ function exportQueryResult(f: ExportFormat) {
 
 <style scoped>
 .dbb-page {
-  padding: 12px;
   height: 100%;
   box-sizing: border-box;
   display: flex;
@@ -769,11 +1088,7 @@ function exportQueryResult(f: ExportFormat) {
   min-height: 0;
 }
 .mono {
-  font-family: 'Cascadia Mono', Consolas, monospace;
-}
-.conn-card {
-  max-width: 760px;
-  margin: 24px auto;
+  font-family: "Cascadia Mono", Consolas, monospace;
 }
 .head {
   display: flex;

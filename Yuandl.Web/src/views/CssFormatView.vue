@@ -1,10 +1,12 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { formatCss, packAdvCss, packCss } from '@/utils/cssFormat'
+defineOptions({ name: "dataformat-css" });
 
 /**
  * CSS 格式化 / 压缩

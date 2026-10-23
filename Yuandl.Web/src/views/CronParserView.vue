@@ -1,9 +1,11 @@
 <script setup lang="ts">
+
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { parseCron } from '@/utils/cronExpression'
 import CronBuilderPanel from '@/components/cron/CronBuilderPanel.vue'
+defineOptions({ name: "encoding-cron" });
 
 /**
  * Cron 表达式解析（两 Tab）

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -12,6 +13,7 @@ import {
   valueKind,
   type JsonPathHit,
 } from '@/utils/jsonPath'
+defineOptions({ name: "dataformat-json-path" });
 
 /**
  * JSONPath 查询

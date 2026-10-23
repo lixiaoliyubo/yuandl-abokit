@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -16,6 +17,7 @@ import {
 } from '@/api/messages'
 import { useAppStore } from '@/stores/app'
 import type { FileEntry, GlobalHotkeyInfo } from '@/types/host'
+defineOptions({ name: "bridge" });
 
 const app = useAppStore()
 const route = useRoute()

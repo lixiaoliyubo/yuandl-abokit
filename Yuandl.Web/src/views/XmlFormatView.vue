@@ -1,9 +1,11 @@
 <script setup lang="ts">
+
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { formatXml, type XmlIndentMode } from '@/utils/format'
+defineOptions({ name: "dataformat-xml" });
 
 /**
  * XML 格式化

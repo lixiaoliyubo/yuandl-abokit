@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -12,6 +13,7 @@ import {
   statusTone,
   toCurl,
 } from '@/utils/httpMessage'
+defineOptions({ name: "debugging-http-message" });
 
 /**
  * HTTP 报文解析

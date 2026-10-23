@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -16,6 +17,7 @@ import {
   type InputMode,
   type UrlEncodeStyle,
 } from '@/utils/charCode'
+defineOptions({ name: "encoding-char-code" });
 
 /**
  * 字符编码对照（ASCII / Unicode / URL / HTML 实体）

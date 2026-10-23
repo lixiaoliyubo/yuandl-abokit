@@ -1,10 +1,12 @@
 <script setup lang="ts">
+
 import { onMounted, onUnmounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
 import { HostCallError, hostApi, isDomainAvailable } from '@/api/host'
 import { HostMessageNames, type ScreenCutDonePayload } from '@/api/messages'
 import { onHostEvent } from '@/api/bridge'
+defineOptions({ name: "mediaing-screencut" });
 
 /**
  * 截图工具

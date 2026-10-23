@@ -1,8 +1,10 @@
 <script setup lang="ts">
+
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { DirDiffItem, DirDiffOutcome } from '@/types/host'
+defineOptions({ name: "management-directory-diff" });
 
 /**
  * 文件 / 目录对比（Diff）

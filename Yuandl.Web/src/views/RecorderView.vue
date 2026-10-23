@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { VideoCamera } from '@element-plus/icons-vue'
@@ -15,6 +16,7 @@ import {
 } from '@/api/messages'
 import { onHostEvent } from '@/api/bridge'
 import type { RecorderPhaseName } from '@/types/host'
+defineOptions({ name: "mediaing-recorder" });
 
 /**
  * 屏幕录制（录屏）

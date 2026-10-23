@@ -1,6 +1,8 @@
 <script setup lang="ts">
+
 import CodecWorkbench from '@/components/CodecWorkbench.vue'
 import { decodeUrl, encodeUrl, type CodecMode } from '@/utils/codec'
+defineOptions({ name: "encoding-url" });
 
 /**
  * URL 编码 / 解码

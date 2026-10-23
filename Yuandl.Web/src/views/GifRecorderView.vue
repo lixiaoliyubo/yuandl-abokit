@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
@@ -6,6 +7,7 @@ import { HostCallError, hostApi, isDomainAvailable } from '@/api/host'
 import { HostMessageNames, type GifDonePayload, type GifStatePayload } from '@/api/messages'
 import { onHostEvent } from '@/api/bridge'
 import type { GifRecorderPhaseName } from '@/types/host'
+defineOptions({ name: "mediaing-gif" });
 
 /**
  * GIF 录制

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 /**
  * Markdown 编辑器 —— 基于 Vditor。
  * ----------------------------------------------------------------------------
@@ -197,6 +198,7 @@ function scheduleDecorate(): void {
       return
     }
     const preview = editorRef.value.querySelector<HTMLElement>('.vditor-preview')
+defineOptions({ name: "dataformat-markdown" });
     if (!preview) {
       return
     }

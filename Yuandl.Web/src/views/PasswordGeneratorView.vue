@@ -1,7 +1,9 @@
 <script setup lang="ts">
+
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { generatePasswords } from '@/utils/password'
+defineOptions({ name: "utility-password" });
 
 /**
  * 密码生成器

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -8,6 +9,7 @@ import {
   type SerialRxPayload,
   type SerialStatePayload,
 } from '@/api/messages'
+defineOptions({ name: "debugging-serial" });
 
 /**
  * 串口调试

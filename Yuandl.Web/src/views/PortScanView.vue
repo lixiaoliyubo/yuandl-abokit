@@ -1,8 +1,10 @@
 <script setup lang="ts">
+
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { PortScanHitDto, PortScanProgress } from '@/types/host'
+defineOptions({ name: "debugging-port-scan" });
 
 /**
  * 端口扫描（TCP Connect 探测）

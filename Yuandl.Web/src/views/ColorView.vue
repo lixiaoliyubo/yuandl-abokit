@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Document, Tickets } from '@element-plus/icons-vue'
@@ -7,6 +8,7 @@ import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
 import type { ColorInfoDto } from '@/types/host'
 import { NAMED_COLORS } from '@/utils/colorData'
 import { colorToModel, type DataColor } from '@/utils/color'
+defineOptions({ name: "debugging-color" });
 
 /**
  * 常用颜色（颜色收藏）

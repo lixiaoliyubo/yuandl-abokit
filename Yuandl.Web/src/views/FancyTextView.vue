@@ -1,8 +1,10 @@
 <script setup lang="ts">
+
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { convertAll } from '@/utils/fancyText'
+defineOptions({ name: "string-fancy-text" });
 
 /**
  * 文本 → 花样字 / Unicode 变体

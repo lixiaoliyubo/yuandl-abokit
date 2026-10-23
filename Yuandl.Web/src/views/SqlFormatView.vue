@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -11,6 +12,7 @@ import {
   formatSql,
   type SqlIndentMode,
 } from '@/utils/sqlFormat'
+defineOptions({ name: "dataformat-sql" });
 
 /**
  * SQL 格式化

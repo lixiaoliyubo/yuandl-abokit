@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -11,6 +12,7 @@ import {
   summarizeBatch,
   type DetectResult,
 } from '@/utils/encodingDetect'
+defineOptions({ name: "encoding-detect" });
 
 /**
  * 文本编码批量探测

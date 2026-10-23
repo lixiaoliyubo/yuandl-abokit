@@ -1,6 +1,8 @@
 <script setup lang="ts">
+
 import CodecWorkbench from '@/components/CodecWorkbench.vue'
 import { escapeString, unescapeString, type CodecMode } from '@/utils/codec'
+defineOptions({ name: "string-escape" });
 
 /**
  * 字符串转义 / 反转义

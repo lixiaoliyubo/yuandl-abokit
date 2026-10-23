@@ -1,8 +1,10 @@
 <script setup lang="ts">
+
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { TimeZoneItem, TimestampConvertResult } from '@/types/host'
+defineOptions({ name: "utility-timestamp" });
 
 /**
  * 时间戳工具

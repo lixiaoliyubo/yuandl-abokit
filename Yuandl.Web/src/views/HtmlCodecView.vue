@@ -1,6 +1,8 @@
 <script setup lang="ts">
+
 import CodecWorkbench from '@/components/CodecWorkbench.vue'
 import { decodeHtml, encodeHtml, type CodecMode } from '@/utils/codec'
+defineOptions({ name: "encoding-html" });
 
 /**
  * HTML 编码 / 解码

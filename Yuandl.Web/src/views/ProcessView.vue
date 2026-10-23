@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import FileIcon from '@/components/FileIcon.vue'
@@ -6,6 +7,7 @@ import { preloadFileIcons, retryFileIcons } from '@/composables/useFileIcons'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { compareZhName } from '@/utils/sort'
 import type { ProcessInfo } from '@/types/host'
+defineOptions({ name: "management-process" });
 
 /**
  * 进程管理
