@@ -2,6 +2,20 @@
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  Box,
+  ChatDotRound,
+  CircleCheckFilled,
+  Compass,
+  Document,
+  Files,
+  Monitor,
+  RefreshRight,
+  Search,
+  Suitcase,
+  VideoPlay,
+  WarningFilled,
+} from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent } from '@/api/bridge'
 import {
@@ -14,14 +28,14 @@ import type { CleanupCommandItem, CleanupSelection, CleanupTab } from '@/types/h
 defineOptions({ name: "management-junk-cleaner" });
 
 /**
- * 垃圾清理（JunkCleaner）
- * ----------------------------------------------------------------------------
+ * 垃圾清理（JunkCleaner）—— 专业清理软件式四态交互：
+ * idle（选类别+一键扫描）→ scanning/cleaning（环形进度+实时动态）
+ * → scanned（分组结果树+汇总栏）→ done（清理报告）。
  *
- * 扫描/清理全部由宿主侧执行（文件系统与注册表是系统边界），前端负责：
- * 类别勾选、结果树展示与明细勾选、进度/日志呈现、取消、打开位置。
+ * 扫描/清理全部由宿主侧执行（文件系统与注册表是系统边界），前端只做呈现与选择。
  *
- * **显示层差异（已登记）**：单个类别的明细超过 `MAX_RENDER_DETAILS` 条时，
- * 结果树只渲染前若干条以保证流畅（勾选状态仍作用于**全部**明细，全选/取消不受影响）。
+ * **显示层差异（已登记）**：单个类别明细超过 MAX_RENDER_DETAILS 条时只渲染前若干条，
+ * 勾选状态仍作用于全部明细。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
@@ -29,7 +43,11 @@ const nativeBridgeAvailable = isDomainAvailable('native')
 /** 单类别明细的最大渲染条数（超出部分仅计数展示，勾选状态不受影响） */
 const MAX_RENDER_DETAILS = 500
 
+type Phase = 'idle' | 'scanning' | 'cleaning' | 'scanned' | 'done'
+
 const tab = ref<CleanupTab>('file')
+/** 页面状态机：驱动四种完全不同的布局 */
+const phase = ref<Phase>('idle')
 const commands = ref<CleanupCommandItem[]>([])
 const checkedIndexes = ref<number[]>([])
 
@@ -52,32 +70,124 @@ interface CategoryResult {
 }
 
 const results = ref<CategoryResult[]>([])
-const isScanning = ref(false)
-const isCleaning = ref(false)
 const progressValue = ref(0)
 const statusText = ref('准备就绪')
+/** 扫描/清理实时动态（原执行日志，改造成滚动动态流） */
 const logLines = ref<string[]>([])
 const logBox = ref<HTMLElement | null>(null)
+
+/** 清理完成报告（done 阶段渲染） */
+interface CleanReport {
+  totalSize: number
+  successItems: number
+  failedItems: number
+  canceled: boolean
+  cleanedBytes: number
+}
+const report = ref<CleanReport | null>(null)
 
 let currentTaskId: string | null = null
 let unsubscribeProgress: (() => void) | null = null
 let unsubscribeItem: (() => void) | null = null
 let unsubscribeDone: (() => void) | null = null
 
-const isProcessing = computed(() => isScanning.value || isCleaning.value)
+const isProcessing = computed(() => phase.value === 'scanning' || phase.value === 'cleaning')
 
 /** 可清理总量（扫描结果中各类别大小之和） */
 const totalSize = computed(() => results.value.reduce((sum, r) => sum + r.size, 0))
 
-/** 勾选的类别（左侧列表） */
-const checkedCommands = computed(() => commands.value.filter((c) => checkedIndexes.value.includes(c.index)))
+const totalItemCount = computed(() => results.value.reduce((sum, r) => sum + r.details.length, 0))
 
 /** 清理范围：勾选的类别 ∩ 有扫描结果的类别 */
 const cleanableResults = computed(() => results.value.filter((r) => checkedIndexes.value.includes(r.index)))
 
-/** 清理范围里已勾选的明细总数 */
+/** 已勾选明细总数 */
 const selectedDetailCount = computed(() =>
   cleanableResults.value.reduce((sum, r) => sum + r.checked.filter(Boolean).length, 0),
+)
+
+/** 已勾选明细总大小（主按钮显示"已选 x.x GB"用） */
+const selectedSize = computed(() =>
+  cleanableResults.value.reduce(
+    (sum, r) => sum + r.details.reduce((s, d, i) => (r.checked[i] ? s + d.size : s), 0),
+    0,
+  ),
+)
+
+// ---------------------------------------------------------------------------
+// 类别分组（66 个命令平铺难找，按名称关键词归组 + 搜索过滤）
+// ---------------------------------------------------------------------------
+
+interface CommandGroup {
+  key: string
+  label: string
+  icon: typeof Monitor
+  collapsed: boolean
+}
+
+/** 固定分组顺序与图标；classify 按名称关键词把命令归入组 */
+const GROUP_DEFS: CommandGroup[] = [
+  { key: 'browser', label: '浏览器', icon: Compass, collapsed: false },
+  { key: 'dev', label: '开发工具', icon: Suitcase, collapsed: false },
+  { key: 'app', label: '应用缓存', icon: ChatDotRound, collapsed: false },
+  { key: 'report', label: '日志与报告', icon: Document, collapsed: true },
+  { key: 'cache', label: '系统缓存', icon: Monitor, collapsed: false },
+  { key: 'misc', label: '系统清理', icon: Box, collapsed: false },
+  { key: 'registry', label: '注册表', icon: Files, collapsed: false },
+]
+
+function classifyCommand(name: string, tab0: CleanupTab): string {
+  if (tab0 === 'registry') return 'registry'
+  if (/Chrome|Edge|Firefox|Opera|Brave|Vivaldi|IE/i.test(name)) return 'browser'
+  if (/NuGet|Gradle|npm|yarn|pnpm|pip|Go 模块|Cargo|Conda|JetBrains|VS Code|Trae|ASP\.NET|Azure|app_shell/i.test(name)) return 'dev'
+  if (/飞书|Discord|Slack|Obsidian|远程桌面|应用商店/.test(name)) return 'app'
+  if (/日志|报告|转储|WER|Chkdsk|Defender|错误/.test(name)) return 'report'
+  if (/缓存|预取|补丁/.test(name)) return 'cache'
+  return 'misc'
+}
+
+const filterKeyword = ref('')
+
+const commandGroups = computed(() => {
+  const kw = filterKeyword.value.trim().toLowerCase()
+  return GROUP_DEFS.map((g) => ({
+    ...g,
+    items: commands.value.filter(
+      (c) => classifyCommand(c.name, tab.value) === g.key
+        && (!kw || c.name.toLowerCase().includes(kw) || (c.description ?? '').toLowerCase().includes(kw)),
+    ),
+  })).filter((g) => g.items.length > 0)
+})
+
+function groupChecked(g: { items: CleanupCommandItem[] }): boolean {
+  return g.items.length > 0 && g.items.every((c) => checkedIndexes.value.includes(c.index))
+}
+
+function groupIndeterminate(g: { items: CleanupCommandItem[] }): boolean {
+  const some = g.items.some((c) => checkedIndexes.value.includes(c.index))
+  return some && !groupChecked(g)
+}
+
+function toggleGroup(g: { items: CleanupCommandItem[] }): void {
+  const all = groupChecked(g)
+  for (const c of g.items) {
+    const at = checkedIndexes.value.indexOf(c.index)
+    if (all && at >= 0) checkedIndexes.value.splice(at, 1)
+    if (!all && at < 0) checkedIndexes.value.push(c.index)
+  }
+}
+
+/** 扫描结果按同样规则分组聚合 */
+const resultGroups = computed(() => {
+  return GROUP_DEFS.map((g) => ({
+    ...g,
+    results: results.value.filter((r) => classifyCommand(r.name, tab.value) === g.key),
+  })).filter((g) => g.results.length > 0)
+})
+
+/** 敏感类别（清理前给醒目提示） */
+const sensitiveResults = computed(() =>
+  results.value.filter((r) => /回收站|Defender|最近打开/.test(r.name)),
 )
 
 /** 与 C# `CleanupFileHelper.FormatSize`（`{len:0.##}`）对齐的格式化 */
@@ -111,6 +221,10 @@ function appendLog(message: string): void {
   })
 }
 
+// ---------------------------------------------------------------------------
+// 宿主交互（与旧版逻辑一致，仅状态机换轨）
+// ---------------------------------------------------------------------------
+
 async function loadCommands(): Promise<void> {
   if (!nativeBridgeAvailable) return
   try {
@@ -131,55 +245,11 @@ async function onTabChange(value: string | number | boolean | undefined): Promis
   results.value = []
   logLines.value = []
   progressValue.value = 0
+  report.value = null
   statusText.value = '准备就绪'
+  filterKeyword.value = ''
+  phase.value = 'idle'
   await loadCommands()
-}
-
-function toggleCommand(index: number): void {
-  const at = checkedIndexes.value.indexOf(index)
-  if (at >= 0) {
-    checkedIndexes.value.splice(at, 1)
-  } else {
-    checkedIndexes.value.push(index)
-  }
-}
-
-async function onToggleSelectAll(): Promise<void> {
-  if (!nativeBridgeAvailable) return
-  try {
-    const r = await hostApi.cleanup.toggleSelectAll(tab.value, checkedIndexes.value)
-    checkedIndexes.value = [...r.selected]
-  } catch (cause: unknown) {
-    ElMessage.error(`操作失败：${cause instanceof Error ? cause.message : String(cause)}`)
-  }
-}
-
-function ensureResult(payload: JunkCleanerItemPayload): CategoryResult | null {
-  if (payload.index < 0) return null
-  let item = results.value.find((r) => r.index === payload.index)
-  if (!item) {
-    item = {
-      index: payload.index,
-      name: payload.name,
-      size: payload.size,
-      details: [],
-      checked: [],
-      expanded: true,
-    }
-    results.value.push(item)
-  }
-  item.name = payload.name
-  item.size = payload.size
-  item.details = payload.details.map((d) => ({
-    name: d.name,
-    fullPath: d.fullPath,
-    size: d.size,
-    itemType: d.itemType,
-    fileType: d.fileType,
-  }))
-  // 明细勾选默认全选
-  item.checked = item.details.map(() => true)
-  return item
 }
 
 async function onScan(): Promise<void> {
@@ -197,14 +267,15 @@ async function onScan(): Promise<void> {
   results.value = []
   logLines.value = []
   progressValue.value = 0
-  statusText.value = '开始扫描垃圾...'
-  isScanning.value = true
+  report.value = null
+  statusText.value = '正在扫描...'
+  phase.value = 'scanning'
 
   try {
     const r = await hostApi.cleanup.scanStart(tab.value, checkedIndexes.value)
     currentTaskId = r.taskId
   } catch (cause: unknown) {
-    isScanning.value = false
+    phase.value = 'idle'
     ElMessage.error(`扫描失败：${cause instanceof Error ? cause.message : String(cause)}`)
   }
 }
@@ -226,7 +297,7 @@ async function onClean(): Promise<void> {
 
   try {
     await ElMessageBox.confirm(
-      `即将清理 ${selections.length} 个类别、共 ${selectedDetailCount.value} 项，清理后不可恢复。是否继续？`,
+      `即将清理 ${selections.length} 个类别、共 ${selectedDetailCount.value} 项（约 ${formatSize(selectedSize.value)}），清理后不可恢复。是否继续？`,
       '确认清理',
       { type: 'warning', confirmButtonText: '开始清理', cancelButtonText: '取消' },
     )
@@ -235,14 +306,14 @@ async function onClean(): Promise<void> {
   }
 
   progressValue.value = 0
-  isCleaning.value = true
-  statusText.value = '开始清理...'
+  statusText.value = '正在清理...'
+  phase.value = 'cleaning'
 
   try {
     const r = await hostApi.cleanup.cleanStart(tab.value, selections)
     currentTaskId = r.taskId
   } catch (cause: unknown) {
-    isCleaning.value = false
+    phase.value = 'scanned'
     ElMessage.error(`清理失败：${cause instanceof Error ? cause.message : String(cause)}`)
   }
 }
@@ -275,6 +346,84 @@ function toggleCategoryAll(category: CategoryResult): void {
   category.checked = category.checked.map(() => !allChecked)
 }
 
+function toggleResultGroup(g: { results: CategoryResult[] }): void {
+  const all = g.results.every((r) => r.checked.every(Boolean))
+  for (const r of g.results) r.checked = r.checked.map(() => !all)
+}
+
+function resultGroupChecked(g: { results: CategoryResult[] }): boolean {
+  return g.results.length > 0 && g.results.every((r) => r.checked.every(Boolean))
+}
+
+function resultGroupIndeterminate(g: { results: CategoryResult[] }): boolean {
+  const some = g.results.some((r) => r.checked.some(Boolean))
+  return some && !resultGroupChecked(g)
+}
+
+async function onToggleSelectAll(): Promise<void> {
+  if (!nativeBridgeAvailable) return
+  try {
+    const r = await hostApi.cleanup.toggleSelectAll(tab.value, checkedIndexes.value)
+    checkedIndexes.value = [...r.selected]
+  } catch (cause: unknown) {
+    ElMessage.error(`操作失败：${cause instanceof Error ? cause.message : String(cause)}`)
+  }
+}
+
+function toggleAllResults(): void {
+  const all = results.value.every((r) => r.checked.every(Boolean))
+  for (const r of results.value) r.checked = r.checked.map(() => !all)
+}
+
+/** 导出清理报告（txt 下载，纯前端） */
+function exportReport(): void {
+  if (!report.value) return
+  const r = report.value
+  const lines = [
+    `垃圾清理报告  ${new Date().toLocaleString()}`,
+    `页签：${tab.value === 'file' ? '文件清理' : '注册表清理'}`,
+    `清理量：${formatSize(r.cleanedBytes)}`,
+    `成功：${r.successItems} 项    失败：${r.failedItems} 项`,
+    '',
+    '—— 各类别明细 ——',
+    ...results.value.map((c) => `  ${c.name}：保留 ${c.details.length} 项 / ${formatSize(c.size)}`),
+  ]
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `清理报告_${Date.now()}.txt`
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
+function ensureResult(payload: JunkCleanerItemPayload): CategoryResult | null {
+  if (payload.index < 0) return null
+  let item = results.value.find((r) => r.index === payload.index)
+  if (!item) {
+    item = {
+      index: payload.index,
+      name: payload.name,
+      size: payload.size,
+      details: [],
+      checked: [],
+      expanded: false,
+    }
+    results.value.push(item)
+  }
+  item.name = payload.name
+  item.size = payload.size
+  item.details = payload.details.map((d) => ({
+    name: d.name,
+    fullPath: d.fullPath,
+    size: d.size,
+    itemType: d.itemType,
+    fileType: d.fileType,
+  }))
+  // 明细勾选默认全选
+  item.checked = item.details.map(() => true)
+  return item
+}
+
 onMounted(async () => {
   unsubscribeProgress = onHostEvent<JunkCleanerProgressPayload>(
     HostMessageNames.JunkCleanerProgress,
@@ -303,28 +452,46 @@ onMounted(async () => {
     if (!payload || payload.taskId !== currentTaskId) return
     currentTaskId = null
     const wasScan = payload.phase === 'scan'
-    isScanning.value = false
-    isCleaning.value = false
+    isScanningEnded()
     progressValue.value = 100
 
     if (wasScan) {
-      statusText.value = payload.canceled
-        ? '扫描已停止'
-        : `扫描完成，共发现可清理垃圾 ${formatSize(payload.totalSize)}`
+      if (payload.canceled) {
+        statusText.value = '扫描已停止'
+        // 已有部分结果则回到结果页，否则回首页
+        phase.value = results.value.length > 0 ? 'scanned' : 'idle'
+      } else {
+        statusText.value = `扫描完成，共发现可清理垃圾 ${formatSize(payload.totalSize)}`
+        phase.value = 'scanned'
+        ElMessage.success(statusText.value)
+      }
       appendLog(statusText.value)
-      ElMessage.success(statusText.value)
     } else if (payload.canceled) {
       statusText.value = '清理已停止'
       appendLog(statusText.value)
+      phase.value = 'scanned'
     } else {
+      report.value = {
+        totalSize: payload.totalSize,
+        successItems: payload.successItems,
+        failedItems: payload.failedItems,
+        canceled: false,
+        cleanedBytes: payload.totalSize,
+      }
       statusText.value = `清理完成：成功 ${payload.successItems} 项，失败 ${payload.failedItems} 项`
       appendLog(statusText.value)
+      phase.value = 'done'
       ElMessage.success('清理完成')
     }
   })
 
   await loadCommands()
 })
+
+function isScanningEnded(): void {
+  if (phase.value === 'scanning') phase.value = 'scanned'
+  if (phase.value === 'cleaning') phase.value = 'done'
+}
 
 onBeforeUnmount(() => {
   unsubscribeProgress?.()
@@ -335,6 +502,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="junk-cleaner">
+    <!-- 顶栏：页签 + 说明 -->
     <div class="head">
       <el-radio-group :model-value="tab" :disabled="isProcessing" @change="onTabChange">
         <el-radio-button :value="'file'">文件清理</el-radio-button>
@@ -343,120 +511,324 @@ onBeforeUnmount(() => {
       <span class="hint">
         {{
           tab === 'file'
-            ? '勾选左侧清理类别后点击「扫描垃圾」，再勾选扫描结果执行清理'
+            ? '选择清理类别后一键扫描，再确认清理——全部本机执行'
             : '注册表清理默认扫描全部类别，勾选扫描结果后执行清理'
         }}
       </span>
     </div>
 
-    <div class="body">
-      <!-- 左：清理类别 -->
-      <el-card class="categories" shadow="never" body-class="category-body">
-        <template #header>
-          <span class="card-title">清理类别（{{ checkedCommands.length }}/{{ commands.length }}）</span>
-        </template>
-        <div class="category-list yd-zebra">
-          <div
-            v-for="item in commands"
-            :key="item.index"
-            class="category-row"
-            :title="item.description"
-          >
-            <el-checkbox
-              :model-value="checkedIndexes.includes(item.index)"
-              :disabled="isProcessing"
-              @change="() => toggleCommand(item.index)"
-            />
-            <span class="category-name">{{ item.name }}</span>
-          </div>
-        </div>
-      </el-card>
-
-      <!-- 右：扫描结果 -->
-      <el-card class="results" shadow="never" body-class="result-body">
-        <template #header>
-          <span class="card-title">
-            扫描结果（{{ results.length }} 个类别 / {{ formatSize(totalSize) }}）
-          </span>
-        </template>
-        <div class="result-list">
-          <el-empty v-if="results.length === 0" description="暂无结果，请先扫描" :image-size="80" />
-          <div v-for="category in results" :key="category.index" class="result-group">
-            <div class="group-head">
-              <el-checkbox
-                :model-value="category.checked.every(Boolean)"
-                :indeterminate="category.checked.some(Boolean) && !category.checked.every(Boolean)"
-                @change="toggleCategoryAll(category)"
-              />
-              <span class="group-name" @click="category.expanded = !category.expanded">
-                {{ category.expanded ? '▾' : '▸' }} {{ category.name }}
-              </span>
-              <span class="group-size">{{ formatSize(category.size) }}</span>
-              <span class="group-count">{{ category.details.length }} 项</span>
+    <!-- ======================== idle：类别选择 + 一键扫描 ======================== -->
+    <template v-if="phase === 'idle'">
+      <div class="idle-grid">
+        <el-card class="categories" shadow="never" body-class="category-body">
+          <template #header>
+            <div class="card-head">
+              <span class="card-title">清理类别（{{ checkedIndexes.length }}/{{ commands.length }}）</span>
+              <el-link type="primary" :underline="false" @click="onToggleSelectAll">全选/反选</el-link>
             </div>
-            <div v-show="category.expanded" class="detail-list yd-zebra">
-              <div
-                v-for="(detail, di) in category.details.slice(0, MAX_RENDER_DETAILS)"
-                :key="di"
-                class="detail-row"
-              >
+          </template>
+          <el-input v-model="filterKeyword" placeholder="搜索清理类别…" clearable class="cat-search">
+            <template #prefix><el-icon><Search /></el-icon></template>
+          </el-input>
+          <div class="category-groups">
+            <div v-for="g in commandGroups" :key="g.key" class="cat-group">
+              <div class="cat-group-head" @click="g.collapsed = !g.collapsed">
+                <el-icon class="cat-group-icon" :size="15"><component :is="g.icon" /></el-icon>
                 <el-checkbox
-                  :model-value="category.checked[di]"
-                  @change="toggleDetail(category, di)"
+                  :model-value="groupChecked(g)"
+                  :indeterminate="groupIndeterminate(g)"
+                  :disabled="isProcessing"
+                  @click.stop
+                  @change="() => toggleGroup(g)"
                 />
-                <span class="detail-name" :title="detail.name">{{ detail.name }}</span>
-                <span class="detail-size">{{ formatSize(detail.size) }}</span>
-                <el-link
-                  class="detail-path"
-                  type="primary"
-                  :title="detail.fullPath"
-                  @click="openLocation(detail)"
-                >
-                  {{ detail.fullPath }}
-                </el-link>
+                <span class="cat-group-label">{{ g.label }}</span>
+                <span class="cat-group-count">{{ g.items.filter((c) => checkedIndexes.includes(c.index)).length }}/{{ g.items.length }}</span>
+                <span class="cat-arrow">{{ g.collapsed ? '▸' : '▾' }}</span>
               </div>
-              <div v-if="category.details.length > MAX_RENDER_DETAILS" class="detail-more">
-                仅显示前 {{ MAX_RENDER_DETAILS }} 条（共 {{ category.details.length }} 条，全选/勾选仍作用于全部）
+              <div v-show="!g.collapsed" class="cat-items">
+                <el-checkbox
+                  v-for="item in g.items"
+                  :key="item.index"
+                  :model-value="checkedIndexes.includes(item.index)"
+                  :disabled="isProcessing"
+                  :title="item.description"
+                  class="cat-item"
+                  @change="() => { const at = checkedIndexes.indexOf(item.index); at >= 0 ? checkedIndexes.splice(at, 1) : checkedIndexes.push(item.index) }"
+                >
+                  {{ item.name }}
+                </el-checkbox>
               </div>
             </div>
           </div>
+        </el-card>
+
+        <div class="hero">
+          <div class="hero-ring" @click="onScan">
+            <el-progress
+              type="dashboard"
+              :percentage="8"
+              :width="168"
+              :stroke-width="10"
+              :color="'#409eff'"
+              class="hero-ring-bg"
+            />
+            <div class="hero-ring-core">
+              <el-icon :size="34"><VideoPlay /></el-icon>
+              <span class="hero-ring-text">一键扫描</span>
+            </div>
+          </div>
+          <div class="hero-summary">
+            <div class="hero-stat">
+              <span class="hero-stat-num">{{ checkedIndexes.length }}</span>
+              <span class="hero-stat-label">已选类别</span>
+            </div>
+            <div class="hero-divider" />
+            <div class="hero-stat">
+              <span class="hero-stat-num">{{ commands.length }}</span>
+              <span class="hero-stat-label">全部类别</span>
+            </div>
+            <div class="hero-divider" />
+            <div class="hero-stat">
+              <span class="hero-stat-num">{{ tab === 'file' ? commands.length : '—' }}</span>
+              <span class="hero-stat-label">覆盖范围</span>
+            </div>
+          </div>
+          <p class="hero-tip">
+            扫描不会删除任何文件；扫描完成后可逐项勾选确认，清理前还会再次确认。
+          </p>
+        </div>
+      </div>
+    </template>
+
+    <!-- ======================== scanning / cleaning：环形进度 + 实时动态 ======================== -->
+    <template v-else-if="isProcessing">
+      <div class="run-grid">
+        <el-card class="run-hero" shadow="never">
+          <div class="run-ring">
+            <el-progress
+              type="dashboard"
+              :percentage="Math.min(progressValue, 100)"
+              :width="188"
+              :stroke-width="12"
+              :color="phase === 'cleaning' ? '#67c23a' : '#409eff'"
+            >
+              <template #default>
+                <div class="run-ring-core">
+                  <span class="run-ring-pct">{{ Math.min(progressValue, 100) }}%</span>
+                  <span class="run-ring-label">{{ phase === 'cleaning' ? '正在清理' : '正在扫描' }}</span>
+                </div>
+              </template>
+            </el-progress>
+          </div>
+          <div class="run-info">
+            <p class="run-current">{{ statusText }}</p>
+            <p class="run-sub">任务由宿主本机执行，可随时停止；已发现结果实时显示在右侧</p>
+            <el-button type="danger" plain :icon="RefreshRight" @click="onStop">停止</el-button>
+          </div>
+        </el-card>
+
+        <el-card class="run-side" shadow="never" body-class="run-side-body">
+          <template #header>
+            <div class="card-head">
+              <span class="card-title">{{ phase === 'cleaning' ? '清理动态' : '扫描动态' }}</span>
+              <span class="dim">已发现 {{ results.length }} 类 / {{ formatSize(totalSize) }}</span>
+            </div>
+          </template>
+          <div ref="logBox" class="log-box">
+            <div v-if="logLines.length === 0" class="log-empty">等待宿主输出…</div>
+            <div v-for="(line, i) in logLines" :key="i" class="log-line">{{ line }}</div>
+          </div>
+        </el-card>
+      </div>
+
+      <el-card v-if="results.length > 0" class="run-found" shadow="never" body-class="run-found-body">
+        <div v-for="r in results" :key="r.index" class="found-row">
+          <el-icon class="found-done" :size="14"><CircleCheckFilled /></el-icon>
+          <span class="found-name">{{ r.name }}</span>
+          <span class="found-size">{{ formatSize(r.size) }}</span>
+          <span class="found-count">{{ r.details.length }} 项</span>
         </div>
       </el-card>
-    </div>
+    </template>
 
-    <div class="foot">
-      <el-progress :percentage="Math.min(progressValue, 100)" :show-text="false" />
-      <div class="foot-row">
-        <span class="status">扫描状态：{{ statusText }}</span>
+    <!-- ======================== scanned：分组结果树 + 汇总栏 ======================== -->
+    <template v-else-if="phase === 'scanned'">
+      <div class="result-grid">
+        <el-card class="result-tree" shadow="never" body-class="tree-body">
+          <template #header>
+            <div class="card-head">
+              <span class="card-title">扫描结果（{{ results.length }} 类 / {{ totalItemCount }} 项）</span>
+              <div class="head-links">
+                <el-link type="primary" :underline="false" @click="toggleAllResults">全选/反选</el-link>
+                <el-link type="primary" :underline="false" @click="onScan">重新扫描</el-link>
+              </div>
+            </div>
+          </template>
+          <div v-for="g in resultGroups" :key="g.key" class="res-group">
+            <div class="res-group-head" @click="g.collapsed = !g.collapsed">
+              <el-icon class="cat-group-icon" :size="15"><component :is="g.icon" /></el-icon>
+              <span class="res-group-label">{{ g.label }}</span>
+              <span class="res-group-meta">
+                {{ formatSize(g.results.reduce((s, r) => s + r.size, 0)) }} · {{ g.results.length }} 类
+              </span>
+              <el-checkbox
+                :model-value="resultGroupChecked(g)"
+                :indeterminate="resultGroupIndeterminate(g)"
+                @click.stop
+                @change="() => toggleResultGroup(g)"
+              />
+              <span class="cat-arrow">{{ g.collapsed ? '▸' : '▾' }}</span>
+            </div>
+            <div v-show="!g.collapsed" class="res-cats">
+              <div v-for="category in g.results" :key="category.index" class="res-cat">
+                <div class="group-head">
+                  <el-checkbox
+                    :model-value="category.checked.every(Boolean)"
+                    :indeterminate="category.checked.some(Boolean) && !category.checked.every(Boolean)"
+                    @change="toggleCategoryAll(category)"
+                  />
+                  <span class="group-name" @click="category.expanded = !category.expanded">
+                    {{ category.expanded ? '▾' : '▸' }} {{ category.name }}
+                  </span>
+                  <span class="group-size">{{ formatSize(category.size) }}</span>
+                  <span class="group-count">{{ category.details.length }} 项</span>
+                </div>
+                <div v-show="category.expanded" class="detail-list yd-zebra">
+                  <div
+                    v-for="(detail, di) in category.details.slice(0, MAX_RENDER_DETAILS)"
+                    :key="di"
+                    class="detail-row"
+                  >
+                    <el-checkbox
+                      :model-value="category.checked[di]"
+                      @change="toggleDetail(category, di)"
+                    />
+                    <span class="detail-name" :title="detail.name">{{ detail.name }}</span>
+                    <span class="detail-size">{{ formatSize(detail.size) }}</span>
+                    <el-link
+                      class="detail-path"
+                      type="primary"
+                      :title="detail.fullPath"
+                      @click="openLocation(detail)"
+                    >
+                      {{ detail.fullPath }}
+                    </el-link>
+                  </div>
+                  <div v-if="category.details.length > MAX_RENDER_DETAILS" class="detail-more">
+                    仅显示前 {{ MAX_RENDER_DETAILS }} 条（共 {{ category.details.length }} 条，全选/勾选仍作用于全部）
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </el-card>
+
+        <div class="summary-rail">
+          <el-card shadow="never" class="sum-card">
+            <div class="sum-big">{{ formatSize(totalSize) }}</div>
+            <div class="sum-label">可清理总量 · {{ totalItemCount }} 项</div>
+            <div class="sum-bars">
+              <div
+                v-for="g in resultGroups"
+                :key="g.key"
+                class="sum-bar-row"
+                :title="`${g.label}：${formatSize(g.results.reduce((s, r) => s + r.size, 0))}`"
+              >
+                <span class="sum-bar-label">{{ g.label }}</span>
+                <div class="sum-bar-track">
+                  <div
+                    class="sum-bar-fill"
+                    :style="{
+                      width: `${Math.max(4, (g.results.reduce((s, r) => s + r.size, 0) / Math.max(totalSize, 1)) * 100)}%`,
+                    }"
+                  />
+                </div>
+              </div>
+            </div>
+          </el-card>
+          <el-alert
+            v-for="r in sensitiveResults"
+            :key="r.index"
+            :title="`${r.name}（${formatSize(r.size)}）含个人信息或近期数据，请确认后再清理`"
+            type="warning"
+            :closable="false"
+            class="sum-alert"
+          />
+        </div>
+      </div>
+    </template>
+
+    <!-- ======================== done：清理报告 ======================== -->
+    <template v-else-if="phase === 'done' && report">
+      <div class="done-grid">
+        <el-card class="done-hero" shadow="never">
+          <el-icon class="done-icon" :size="52" color="#67c23a"><CircleCheckFilled /></el-icon>
+          <h2 class="done-title">清理完成</h2>
+          <p class="done-sub">
+            已清理 {{ formatSize(report.cleanedBytes) }} · 成功 {{ report.successItems }} 项
+            <template v-if="report.failedItems > 0"> · 失败 {{ report.failedItems }} 项</template>
+          </p>
+          <div class="done-actions">
+            <el-button type="primary" :icon="VideoPlay" @click="onScan">再扫一次</el-button>
+            <el-button v-if="results.length > 0" @click="phase = 'scanned'">查看保留项（{{ results.length }} 类）</el-button>
+            <el-button text @click="exportReport">导出报告</el-button>
+          </div>
+        </el-card>
+
+        <el-card v-if="results.length > 0" class="done-rest" shadow="never" body-class="run-found-body">
+          <template #header>
+            <span class="card-title">未清理项（{{ results.length }} 类，通常为被占用或新产生）</span>
+          </template>
+          <div v-for="r in results" :key="r.index" class="found-row">
+            <el-icon class="found-warn" :size="14"><WarningFilled /></el-icon>
+            <span class="found-name">{{ r.name }}</span>
+            <span class="found-size">{{ formatSize(r.size) }}</span>
+            <span class="found-count">{{ r.details.length }} 项</span>
+          </div>
+        </el-card>
+        <el-card v-else shadow="never" class="done-rest">
+          <el-empty description="全部清理干净，没有残留项" :image-size="90" />
+        </el-card>
+      </div>
+    </template>
+
+    <!-- ======================== 固定底部操作条 ======================== -->
+    <div class="action-bar">
+      <div v-if="isProcessing" class="bar-progress">
+        <el-progress :percentage="Math.min(progressValue, 100)" :show-text="false" :stroke-width="6" />
+      </div>
+      <div class="bar-row">
+        <span class="bar-status">{{ statusText }}</span>
         <div class="actions">
-          <el-button type="success" plain :disabled="isProcessing" @click="onToggleSelectAll">
-            全选/反选
-          </el-button>
-          <el-button type="primary" :disabled="isProcessing" @click="onScan">扫描垃圾</el-button>
-          <el-button
-            type="primary"
-            :disabled="isProcessing || cleanableResults.length === 0"
-            @click="onClean"
-          >
-            开始清理（{{ selectedDetailCount }}）
-          </el-button>
-          <el-button v-if="isProcessing" type="danger" plain @click="onStop">停止</el-button>
+          <template v-if="phase === 'idle'">
+            <el-button
+              type="primary"
+              size="large"
+              :disabled="tab === 'file' && checkedIndexes.length === 0"
+              @click="onScan"
+            >
+              扫描垃圾
+            </el-button>
+          </template>
+          <template v-else-if="phase === 'scanned'">
+            <el-button :disabled="results.length === 0" @click="toggleAllResults">全选/反选</el-button>
+            <el-button :disabled="results.length === 0" @click="onScan">重新扫描</el-button>
+            <el-button
+              type="primary"
+              size="large"
+              :disabled="selectedDetailCount === 0"
+              @click="onClean"
+            >
+              开始清理（已选 {{ formatSize(selectedSize) }} / {{ selectedDetailCount }} 项）
+            </el-button>
+          </template>
+          <template v-else-if="phase === 'done'">
+            <el-button @click="onScan">再扫一次</el-button>
+            <el-button text @click="exportReport">导出报告</el-button>
+          </template>
         </div>
       </div>
     </div>
-
-    <el-card class="log-card" shadow="never" body-class="log-body">
-      <template #header>
-        <div class="log-head">
-          <span class="card-title">执行日志</span>
-          <el-button size="small" text @click="logLines = []">清空</el-button>
-        </div>
-      </template>
-      <div ref="logBox" class="log-box">
-        <div v-if="logLines.length === 0" class="log-empty">暂无日志</div>
-        <div v-for="(line, i) in logLines" :key="i" class="log-line">{{ line }}</div>
-      </div>
-    </el-card>
   </div>
 </template>
 
@@ -481,26 +853,16 @@ onBeforeUnmount(() => {
   color: var(--el-text-color-secondary);
 }
 
-.body {
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  gap: 10px;
-  flex: 1;
-  min-height: 260px;
-}
-
-.categories,
-.results {
+.card-head {
   display: flex;
-  flex-direction: column;
-  min-height: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.categories :deep(.el-card__body),
-.results :deep(.el-card__body) {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+.head-links {
+  display: flex;
+  gap: 12px;
 }
 
 .card-title {
@@ -508,47 +870,371 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 
-.category-list {
+.dim {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+/* ---------- idle ---------- */
+.idle-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+.categories {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  min-height: 0;
 }
 
-.category-row {
+.categories :deep(.el-card__body) {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cat-search {
+  flex: 0 0 auto;
+}
+
+.category-groups {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.cat-group {
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+
+.cat-group-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 4px;
-  border-radius: 4px;
+  gap: 8px;
+  padding: 7px 10px;
+  background: var(--el-fill-color-light);
   cursor: pointer;
+  user-select: none;
 }
 
-.category-row:hover {
-  background: var(--el-fill-color);
+.cat-group-icon {
+  color: var(--el-color-primary);
 }
 
-.category-name {
+.cat-group-label {
   font-size: 13px;
+  font-weight: 600;
+}
+
+.cat-group-count {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.cat-arrow {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.cat-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 2px 10px;
+  padding: 8px 10px;
+}
+
+.cat-item {
+  margin-right: 0;
+}
+
+.cat-item :deep(.el-checkbox__label) {
+  font-size: 12.5px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.result-list {
+.hero {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  background: var(--el-bg-color);
+  padding: 24px;
 }
 
-.result-group {
+.hero-ring {
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.hero-ring:hover {
+  transform: scale(1.03);
+}
+
+/* 装饰底环：百分比文本隐藏，中央覆盖自定义内容 */
+.hero-ring-bg :deep(.el-progress__text) {
+  display: none;
+}
+
+.hero-ring-core {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--el-color-primary);
+}
+
+.hero-ring-text {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.hero-summary {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.hero-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.hero-stat-num {
+  font-size: 22px;
+  font-weight: 700;
+  font-family: Consolas, monospace;
+}
+
+.hero-stat-label {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.hero-divider {
+  width: 1px;
+  height: 30px;
+  background: var(--el-border-color-lighter);
+}
+
+.hero-tip {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  text-align: center;
+  margin: 0;
+  max-width: 380px;
+}
+
+/* ---------- scanning / cleaning ---------- */
+.run-grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 0.9fr) minmax(0, 1.1fr);
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+.run-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.run-hero :deep(.el-card__body) {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.run-ring-core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.run-ring-pct {
+  font-size: 30px;
+  font-weight: 700;
+  font-family: Consolas, monospace;
+}
+
+.run-ring-label {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.run-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.run-current {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  word-break: break-all;
+}
+
+.run-sub {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  margin: 0;
+}
+
+.run-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.run-side :deep(.el-card__body) {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px 12px;
+}
+
+.run-found {
+  flex: 0 0 auto;
+  max-height: 200px;
+  overflow: auto;
+}
+
+.run-found-body {
+  padding: 4px 12px;
+}
+
+.found-row {
+  display: grid;
+  grid-template-columns: 20px 1fr 90px 70px;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
   border-bottom: 1px dashed var(--el-border-color-lighter);
-  padding-bottom: 4px;
+  font-size: 12.5px;
+}
+
+.found-row:last-child {
+  border-bottom: none;
+}
+
+.found-done {
+  color: var(--el-color-success);
+}
+
+.found-warn {
+  color: var(--el-color-warning);
+}
+
+.found-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.found-size {
+  text-align: right;
+  font-family: Consolas, monospace;
+  color: var(--el-text-color-regular);
+}
+
+.found-count {
+  text-align: right;
+  color: var(--el-text-color-secondary);
+}
+
+/* ---------- scanned ---------- */
+.result-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+.result-tree {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tree-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.res-group {
+  margin-bottom: 8px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.res-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  background: var(--el-fill-color-light);
+  cursor: pointer;
+  user-select: none;
+}
+
+.res-group-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.res-group-meta {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.res-group-head .el-checkbox {
+  margin-left: auto;
+}
+
+.res-cats {
+  padding: 4px 10px;
+}
+
+.res-cat {
+  border-bottom: 1px dashed var(--el-border-color-lighter);
+}
+
+.res-cat:last-child {
+  border-bottom: none;
 }
 
 .group-head {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 5px 0;
 }
 
 .group-name {
@@ -561,6 +1247,11 @@ onBeforeUnmount(() => {
 .group-count {
   font-size: 12px;
   color: var(--el-text-color-secondary);
+}
+
+.group-size {
+  margin-left: auto;
+  font-family: Consolas, monospace;
 }
 
 .detail-list {
@@ -589,20 +1280,141 @@ onBeforeUnmount(() => {
   font-size: 12px;
 }
 
-.detail-more,
-.log-empty {
+.detail-more {
   font-size: 12px;
   color: var(--el-text-color-secondary);
   padding: 4px 0;
 }
 
-.foot {
+.summary-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.sum-card :deep(.el-card__body) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sum-big {
+  font-size: 30px;
+  font-weight: 700;
+  font-family: Consolas, monospace;
+  color: var(--el-color-primary);
+}
+
+.sum-label {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.sum-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sum-bar-row {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.sum-bar-label {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sum-bar-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--el-fill-color);
+  overflow: hidden;
+}
+
+.sum-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #79bbff, #409eff);
+}
+
+.sum-alert {
+  flex: 0 0 auto;
+}
+
+/* ---------- done ---------- */
+.done-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.1fr);
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+.done-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.done-hero :deep(.el-card__body) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.done-title {
+  margin: 0;
+  font-size: 22px;
+}
+
+.done-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+}
+
+.done-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.done-rest {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* ---------- 底部操作条 ---------- */
+.action-bar {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--el-border-color-lighter);
+  background: var(--el-bg-color);
+  padding: 10px 4px 2px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.foot-row {
+.bar-progress {
+  margin-top: -4px;
+}
+
+.bar-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -610,41 +1422,34 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
 }
 
-.status {
+.bar-status {
   font-size: 13px;
+  color: var(--el-text-color-regular);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
-.log-card {
-  flex: 0 0 180px;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.log-card :deep(.el-card__body) {
-  flex: 1;
-  min-height: 0;
-  padding: 6px 12px;
-}
-
-.log-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
+/* ---------- 动态日志 ---------- */
 .log-box {
   height: 100%;
   overflow: auto;
   font-family: Consolas, 'Courier New', monospace;
   font-size: 12px;
   line-height: 1.6;
+}
+
+.log-empty {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  padding: 4px 0;
 }
 
 .log-line {
