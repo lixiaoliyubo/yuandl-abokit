@@ -156,8 +156,11 @@ function paintAt(from: { x: number; y: number }, to: { x: number; y: number }): 
 }
 
 function applyRegion(src: HTMLCanvasElement, r: Rect) {
-  const cv = canvasEl.value!
-  const ctx = cv.getContext('2d')!
+  // 🔴 效果必须画进 src（tmp 离屏画布）自己的上下文：
+  //    原实现画到主画布 cv 上，而 render()/outCanvas() 最后又 drawImage(tmp)
+  //    把未处理的原图整个盖回去 —— 区域加了、像素操作也跑了，但结果全被覆盖，
+  //    表现为"框选/画笔/任何模式都没效果"。
+  const ctx = src.getContext('2d')!
   const sx = r.x / scale.value, sy = r.y / scale.value
   const sw = r.w / scale.value, sh = r.h / scale.value
   if (mode.value === 'solid') {
@@ -216,7 +219,8 @@ function render() {
     const tmp = document.createElement('canvas')
     tmp.width = cv.width
     tmp.height = cv.height
-    tmp.getContext('2d')!.drawImage(imgEl, 0, 0)
+    // willReadFrequently：马赛克按块 getImageData，标记读优化避免逐块警告
+    tmp.getContext('2d', { willReadFrequently: true })!.drawImage(imgEl, 0, 0)
     for (const r of rects.value) applyRegion(tmp, r)
     ctx.drawImage(tmp, 0, 0)
   }
@@ -250,7 +254,7 @@ function outCanvas(): HTMLCanvasElement {
   const tmp = document.createElement('canvas')
   tmp.width = cv.width
   tmp.height = cv.height
-  tmp.getContext('2d')!.drawImage(imgEl, 0, 0)
+  tmp.getContext('2d', { willReadFrequently: true })!.drawImage(imgEl, 0, 0)
   for (const r of rects.value) applyRegion(tmp, r)
   ctx.drawImage(tmp, 0, 0)
   return cv
