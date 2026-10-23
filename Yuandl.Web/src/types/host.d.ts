@@ -2642,6 +2642,41 @@ export interface EnvOutcome {
   elapsedMs: number
 }
 
+
+/** `file.HashDirectory` 参数 */
+export interface HashDirectoryParams {
+  /** 目录绝对路径 */
+  path: string
+  /** 是否递归子目录 */
+  recursive: boolean
+  /** 哈希算法，如 ["MD5","SHA256"] */
+  algorithms: string[]
+  /** 可选文件名通配符，如 *.zip */
+  pattern?: string
+  /** 单文件大小上限（字节），超过跳过 */
+  maxBytes?: number
+}
+
+/** `file.HashDirectory` 结果行 */
+export interface HashDirectoryRow {
+  path: string
+  name: string
+  size: number
+  /** 算法名 → 大写十六进制哈希 */
+  hashes: Record<string, string>
+}
+
+/** `file.HashDirectory` 结果 */
+export interface HashDirectoryResult {
+  directory: string
+  recursive: boolean
+  fileCount: number
+  totalBytes: number
+  elapsedMs: number
+  files: HashDirectoryRow[]
+  errors: string[]
+}
+
 declare module 'vue-router' {
   interface RouteMeta {
     /** 页面标题，用于顶栏显示 */

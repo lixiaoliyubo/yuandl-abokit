@@ -618,6 +618,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '重复文件扫描', icon: 'CopyDocument' },
   },
   {
+    // 文件校验批量生成：宿主流式哈希（file.HashDirectory），选目录 → 清单表格 → CSV
+    path: '/management/hash-list',
+    name: 'management-hash-list',
+    component: () => import('@/views/HashListView.vue'),
+    meta: { title: '文件校验批量生成', icon: 'Finished' },
+  },
+  {
     // 环境变量可视化：进程/用户/系统三层 + PATH 体检 + 同名命令冲突（宿主 native.EnvCollect）
     path: '/management/env-vars',
     name: 'management-env-vars',

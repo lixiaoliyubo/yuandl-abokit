@@ -2,6 +2,8 @@ import type {
   AppSettingsResult,
   AppTableName,
   ApiSendRequest,
+  HashDirectoryParams,
+  HashDirectoryResult,
   ApiWebSocketState,
   BarcodeDecodeInput,
   BarcodeDecodeResultDto,
@@ -235,6 +237,11 @@ export const hostApi = {
     /** 弹出系统"另存为"对话框 */
     async pickSave(options: FileDialogOptions = {}): Promise<SinglePathPickResult> {
       return invokeDomain<SinglePathPickResult>('file', 'PickSave', [JSON.stringify(options)])
+    },
+
+    /** 枚举目录并批量计算文件哈希（MD5/SHA1/SHA256/SHA512，宿主流式 IO；大目录耗时较长，放宽超时） */
+    async hashDirectory(params: HashDirectoryParams): Promise<HashDirectoryResult> {
+      return invokeDomain<HashDirectoryResult>('file', 'HashDirectory', [JSON.stringify(params)], 600_000)
     },
 
     /** 取系统可用编码列表（供"更改编码"下拉） */

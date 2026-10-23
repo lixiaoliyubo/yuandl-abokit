@@ -1044,4 +1044,151 @@ internal sealed class TextReplaceParams
 
     /// <summary>search / replace / restore。</summary>
     public string? Mode { get; init; }
+
+    // ---------------------------------------------------------------------
+    // 目录哈希清单（文件校验批量生成）
+    // ---------------------------------------------------------------------
+
+    /// <summary>枚举目录并计算每个文件的哈希，返回清单 JSON。</summary>
+    /// <remarks>
+    /// <b>为什么放宿主</b>：网页拿不到完整目录树（只能逐个 input file），
+    /// 大文件流式哈希也必须走原生 IO；Task.Run 后台执行，不阻塞宿主 UI。
+    /// 文件数上限 20000 防误扫系统盘全库；单文件失败只记 error 不中断整体。
+    /// </remarks>
+    /// <param name="paramsJson">{ path, recursive, algorithms:["MD5","SHA1","SHA256"], pattern?, maxBytes? }</param>
+    public Task<string> HashDirectory(string paramsJson)
+    {
+        if (string.IsNullOrWhiteSpace(paramsJson))
+        {
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "参数不能为空"));
+        }
+
+        string path;
+        bool recursive;
+        string[] algorithms;
+        string? pattern;
+        long maxBytes;
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(paramsJson);
+            System.Text.Json.JsonElement root = doc.RootElement;
+            path = root.TryGetProperty("path", out System.Text.Json.JsonElement p) ? p.GetString() ?? "" : "";
+            recursive = root.TryGetProperty("recursive", out System.Text.Json.JsonElement r) && r.GetBoolean();
+            algorithms = root.TryGetProperty("algorithms", out System.Text.Json.JsonElement a) && a.ValueKind == System.Text.Json.JsonValueKind.Array
+                ? a.EnumerateArray().Select(x => x.GetString() ?? "").Where(x => x.Length > 0).ToArray()
+                : new[] { "SHA256" };
+            pattern = root.TryGetProperty("pattern", out System.Text.Json.JsonElement pat) && pat.ValueKind == System.Text.Json.JsonValueKind.String ? pat.GetString() : null;
+            maxBytes = root.TryGetProperty("maxBytes", out System.Text.Json.JsonElement mb) && mb.TryGetInt64(out long v) ? v : 512L * 1024 * 1024 * 1024;
+        }
+        catch (Exception ex)
+        {
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", $"参数解析失败：{ex.Message}"));
+        }
+
+        if (path.Length == 0 || !Directory.Exists(path))
+        {
+            return Task.FromResult(BridgeResult.FailJson("NotFound", $"目录不存在：{path}"));
+        }
+        if (algorithms.Length == 0)
+        {
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "至少选择一种哈希算法"));
+        }
+
+        string dir = Path.GetFullPath(path);
+        return Task.Run(async () =>
+        {
+            var sw = Stopwatch.StartNew();
+            var files = new List<string>();
+            try
+            {
+                var option = recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
+                var enumerator = pattern is { Length: > 0 }
+                    ? Directory.EnumerateFiles(dir, pattern, option)
+                    : Directory.EnumerateFiles(dir, "*", option);
+                foreach (string f in enumerator)
+                {
+                    files.Add(f);
+                    if (files.Count >= 20000)
+                    {
+                        return BridgeResult.FailJson("TooManyFiles", $"文件数超过 20000 上限（已停止），请缩小范围或关闭递归");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return BridgeResult.FailJson("ScanFailed", $"枚举目录失败：{ex.Message}");
+            }
+
+            var rows = new List<object>(files.Count);
+            long totalBytes = 0;
+            var errors = new List<string>();
+            foreach (string f in files)
+            {
+                FileInfo fi;
+                try
+                {
+                    fi = new FileInfo(f);
+                }
+                catch
+                {
+                    continue;
+                }
+                if (fi.Length > maxBytes)
+                {
+                    errors.Add($"{f}：超过单文件上限 {maxBytes} 字节，跳过");
+                    continue;
+                }
+                var hashes = new Dictionary<string, string>();
+                try
+                {
+                    await using FileStream fs = new(f, FileMode.Open, FileAccess.Read, FileShare.Read,
+                        1024 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+                    foreach (string alg in algorithms)
+                    {
+                        fs.Seek(0, SeekOrigin.Begin);
+                        HashAlgorithm? h = alg.ToUpperInvariant() switch
+                        {
+                            "MD5" => MD5.Create(),
+                            "SHA1" or "SHA-1" => SHA1.Create(),
+                            "SHA256" or "SHA-256" => SHA256.Create(),
+                            "SHA512" or "SHA-512" => SHA512.Create(),
+                            _ => null,
+                        };
+                        if (h is null)
+                        {
+                            continue;
+                        }
+                        using (h)
+                        {
+                            byte[] hash = await h.ComputeHashAsync(fs);
+                            hashes[alg.ToUpperInvariant()] = Convert.ToHexString(hash);
+                        }
+                    }
+                    totalBytes += fi.Length;
+                    rows.Add(new
+                    {
+                        path = f,
+                        name = fi.Name,
+                        size = fi.Length,
+                        hashes,
+                    });
+                }
+                catch (Exception ex)
+                {
+                    errors.Add($"{f}：{ex.Message}");
+                }
+            }
+
+            return BridgeResult.OkJson(new
+            {
+                directory = dir,
+                recursive,
+                fileCount = rows.Count,
+                totalBytes,
+                elapsedMs = sw.ElapsedMilliseconds,
+                files = rows,
+                errors,
+            });
+        });
+    }
 }

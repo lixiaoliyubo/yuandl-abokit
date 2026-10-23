@@ -35,6 +35,25 @@ const POLL_INTERVAL = 500
  */
 const LISTEN_STORAGE_KEY = 'yd-clipboard-listen'
 
+/** 「自动捕获图片」开关持久化键（独立于文本监听：图片轮询走 Base64 传输，代价更高，默认关） */
+const IMG_LISTEN_STORAGE_KEY = 'yd-clipboard-img-listen'
+
+function readStoredImgListening(): boolean {
+  try {
+    return localStorage.getItem(IMG_LISTEN_STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writeStoredImgListening(value: boolean): void {
+  try {
+    localStorage.setItem(IMG_LISTEN_STORAGE_KEY, value ? '1' : '0')
+  } catch {
+    /* 忽略 */
+  }
+}
+
 function readStoredListening(): boolean {
   try {
     const raw = localStorage.getItem(LISTEN_STORAGE_KEY)
@@ -57,13 +76,17 @@ function writeStoredListening(value: boolean): void {
 const histories = ref<ClipboardHistoryDto[]>([])
 const searchKeyword = ref('')
 const isListening = ref(readStoredListening())
+/** 自动捕获图片（独立开关 + 独立定时器） */
+const isImgListening = ref(readStoredImgListening())
 const loading = ref(false)
 
 let lastText = ''
 let lastImageBase64 = ''
 let timer: ReturnType<typeof setInterval> | null = null
+let imgTimer: ReturnType<typeof setInterval> | null = null
 /** 轮询重入保护：插入是异步的，500ms 内可能再次触发 */
 let polling = false
+let imgPolling = false
 
 // 开关变化即落盘，保证跨页面切换后状态一致
 watch(isListening, (value) => {
@@ -74,6 +97,11 @@ watch(isListening, (value) => {
     lastText = ''
     lastImageBase64 = ''
   }
+})
+
+watch(isImgListening, (value) => {
+  writeStoredImgListening(value)
+  if (value) lastImageBase64 = ''
 })
 
 /** 从远程库加载历史（新→旧） */
@@ -137,6 +165,25 @@ async function pollClipboard(): Promise<void> {
     /* 剪贴板被占用等异常忽略 */
   } finally {
     polling = false
+  }
+}
+
+/** 图片自动轮询（2s 间隔，与文本 500ms 分开：Base64 传输代价高） */
+async function pollImage(): Promise<void> {
+  if (!nativeBridgeAvailable || !isImgListening.value || imgPolling) return
+  imgPolling = true
+  try {
+    const r = await hostApi.native.readClipboardImage()
+    const base64 = r.base64 ?? ''
+    if (base64 && base64 !== lastImageBase64) {
+      lastImageBase64 = base64
+      lastText = ''
+      await addHistory('Image', '', base64)
+    }
+  } catch {
+    /* 剪贴板被占用等异常忽略 */
+  } finally {
+    imgPolling = false
   }
 }
 
@@ -220,13 +267,36 @@ async function clearAll(): Promise<void> {
   }
 }
 
+/** 把某条图片历史另存为 PNG 文件（系统另存为对话框） */
+async function saveImage(h: ClipboardHistoryDto): Promise<void> {
+  if (!h.imageData) return
+  try {
+    const pick = await hostApi.file.pickSave({ title: '另存剪贴板图片', fileName: `剪贴板图片_${Date.now()}.png`, filter: 'PNG 图片|*.png' })
+    if (pick.canceled || !pick.path) return
+    await hostApi.file.writeBase64(pick.path, h.imageData)
+    ElMessage.success(`已保存：${pick.path}`)
+  } catch (cause: unknown) {
+    ElMessage.error(`保存失败：${cause instanceof Error ? cause.message : String(cause)}`)
+  }
+}
+
 onMounted(() => {
   void loadHistory()
   timer = setInterval(pollClipboard, POLL_INTERVAL)
+  if (isImgListening.value) imgTimer = setInterval(pollImage, 2000)
+})
+
+watch(isImgListening, (v) => {
+  if (v && !imgTimer) imgTimer = setInterval(pollImage, 2000)
+  else if (!v && imgTimer) {
+    clearInterval(imgTimer)
+    imgTimer = null
+  }
 })
 
 onBeforeUnmount(() => {
   if (timer) clearInterval(timer)
+  if (imgTimer) clearInterval(imgTimer)
 })
 </script>
 
@@ -235,8 +305,9 @@ onBeforeUnmount(() => {
     <el-card shadow="never">
       <div class="toolbar">
         <el-switch v-model="isListening" active-text="监听剪贴板" />
+        <el-switch v-model="isImgListening" active-text="自动捕获图片" />
         <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
-        <el-button @click="captureImage">捕获图片</el-button>
+        <el-button @click="captureImage">立即捕获</el-button>
         <el-button type="danger" @click="clearAll">清空历史</el-button>
         <el-button :loading="loading" @click="loadHistory">刷新</el-button>
         <el-input v-model="searchKeyword" placeholder="搜索文本…" clearable class="search" />
@@ -254,6 +325,7 @@ onBeforeUnmount(() => {
           <span class="text">{{ h.content }}</span>
         </template>
         <span class="time">{{ h.createTime }}</span>
+        <el-button v-if="h.contentType === 'Image'" size="small" text @click.stop="saveImage(h)">另存</el-button>
         <el-button size="small" text type="danger" @click.stop="deleteSelected(h)">删除</el-button>
       </div>
       <el-empty v-if="!loading && filtered.length === 0" description="暂无剪贴板历史（复制文本后自动记录）" />

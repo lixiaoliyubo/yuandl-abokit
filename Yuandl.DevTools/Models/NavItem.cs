@@ -217,6 +217,8 @@ public static class NavItems
             // E81E = Layers（三层叠片）：进程/用户/系统三层环境变量语义；
             // 码位已经 cmap + PIL 实绘核实存在（与字体放大镜同码位复用）。
             new NavItem("环境变量", "/management/env-vars", "\uE81E"),
+            // E8FD = List 复用（文本对比/JSON 差异同码位）：哈希清单是"逐文件勾选单"语义。
+            new NavItem("文件校验批量生成", "/management/hash-list", "\uE8FD"),
             new NavItem("书签管理", "/management/bookmark", "\uE71B"),
             new NavItem("垃圾清理", "/management/junk-cleaner", "\uE74D"),
             new NavItem("系统优化", "/management/wins-optimizer", "\uE945"),
