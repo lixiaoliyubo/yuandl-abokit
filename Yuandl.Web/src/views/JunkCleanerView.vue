@@ -1023,6 +1023,11 @@ onBeforeUnmount(() => {
 .hero-ring-text {
   font-size: 17px;
   font-weight: 600;
+  /* 白色盘面上的深色渐变文字，明暗主题都可读 */
+  background: linear-gradient(180deg, var(--el-color-primary), var(--el-color-primary-dark-2));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }
 
 .hero-summary {
@@ -1108,13 +1113,15 @@ onBeforeUnmount(() => {
 .run-ring-pct-sign {
   font-size: 15px;
   font-weight: 600;
-  color: var(--el-text-color-secondary);
+  /* 白色盘面上用主色深档 */
+  color: var(--el-color-primary-dark-2);
   margin-left: 2px;
 }
 
 .run-ring-label {
   font-size: 12px;
-  color: var(--el-text-color-secondary);
+  /* 白色盘面上用主色深档保证可读 */
+  color: var(--el-color-primary-dark-2);
   display: inline-flex;
   align-items: center;
 }

@@ -169,11 +169,11 @@ defineExpose({ flash })
   >
     <!-- 外层发光边框：缓慢闪烁 -->
     <span class="er-frame" />
-    <!-- 内圆：由内向外的淡淡渐变 -->
-    <span class="er-inner" />
-
-    <!-- 背景能量光晕（呼吸） -->
+    <!-- 背景能量光晕（呼吸，垫在白盘之下） -->
     <div class="er-glow" />
+
+    <!-- 内圆：白色渐变盘面 -->
+    <span class="er-inner" />
 
     <svg class="er-svg" viewBox="0 0 200 200">
       <defs>
@@ -325,18 +325,21 @@ defineExpose({ flash })
   }
 }
 
-/* 内圆：由内向外的淡淡径向渐变盘面 */
+/* 内圆：白色渐变盘面 + 色调内阴影（参考白色圆盘中凹效果） */
 .er-inner {
   position: absolute;
   inset: 17%;
   border-radius: 50%;
   pointer-events: none;
   background: radial-gradient(
-    circle at 50% 46%,
-    color-mix(in srgb, var(--er-main) 14%, transparent) 0%,
-    color-mix(in srgb, var(--er-main) 7%, transparent) 45%,
-    transparent 78%
+    circle at 50% 40%,
+    rgb(255 255 255 / 92%) 0%,
+    rgb(255 255 255 / 72%) 55%,
+    color-mix(in srgb, var(--er-hi) 22%, rgb(255 255 255 / 30%)) 100%
   );
+  box-shadow:
+    inset 0 0 18px color-mix(in srgb, var(--er-main) 16%, transparent),
+    inset 0 2px 6px rgb(255 255 255 / 85%);
 }
 
 .er-svg {
