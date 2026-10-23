@@ -876,9 +876,12 @@ onBeforeUnmount(() => {
 }
 
 /* ---------- idle ---------- */
+/* 行高必须锁死为 minmax(0,1fr)：默认 auto 行会被内容撑开，
+   内层 overflow:auto 永远不触发，表现为"显示不全且不能滚动" */
 .idle-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 10px;
   flex: 1;
   min-height: 0;
@@ -1049,6 +1052,7 @@ onBeforeUnmount(() => {
 .run-grid {
   display: grid;
   grid-template-columns: minmax(320px, 0.9fr) minmax(0, 1.1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 10px;
   flex: 1;
   min-height: 0;
@@ -1171,6 +1175,7 @@ onBeforeUnmount(() => {
 .result-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-rows: minmax(0, 1fr);
   gap: 10px;
   flex: 1;
   min-height: 0;
@@ -1357,6 +1362,7 @@ onBeforeUnmount(() => {
 .done-grid {
   display: grid;
   grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 10px;
   flex: 1;
   min-height: 0;
