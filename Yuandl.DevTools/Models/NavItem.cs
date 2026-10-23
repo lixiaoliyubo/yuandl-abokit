@@ -174,6 +174,15 @@ public static class NavItems
             // E728 = FavoriteStar（空心星标）：浏览器书签即"星标收藏"语义；
             // 码位经 cmap + PIL 实绘核实存在（非豆腐块）。
             new NavItem("浏览器书签浏览", "/utility/browser-bookmarks", "\uE728"),
+            // E8C6 = Cut（剪刀）：大文件切分"剪成多块"语义；
+            // 码位经 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("大文件切分/合并", "/files/file-split", "\uE8C6"),
+            // E8E5 = 文件+上箭头（导出/转换语义）：图片格式转换"换一种文件格式"；
+            // 码位经 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("图片格式转换", "/mediaing/image-convert", "\uE8E5"),
+            // E9D9 = 折线统计图：压测"吞吐/延迟曲线"语义；
+            // 码位经 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("网站压力测试", "/debugging/stress-test", "\uE9D9"),
             new NavItem("剪贴板历史", "/utility/clipboard", "\uE77F"),
             new NavItem("Android 证书生成", "/utility/android-keytool", "\uE72E"),
             // E8EA = CellPhone（手机）：取"Android 设备"这一最近语义；

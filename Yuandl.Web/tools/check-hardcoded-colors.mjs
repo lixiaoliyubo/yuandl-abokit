@@ -95,6 +95,10 @@ const ALLOW = new Map([
     'views/ImageSpliceView.vue',
     '图片拼接：#FFFFFF 是拼接画布背景默认色（画进导出 PNG 的「物件」配色，不随应用主题）',
   ],
+  [
+    'views/ImageConvertView.vue',
+    '图片格式转换：#ffffff 是转 JPEG/WebP 时透明区域的默认底色（画进导出成图的「物件」配色，不随应用主题，用户可改）',
+  ],
 ])
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/g

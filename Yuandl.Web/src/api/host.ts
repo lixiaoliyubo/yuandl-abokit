@@ -144,6 +144,12 @@ import type {
   WinServiceItem,
   WinTaskItem,
   WhoisResult,
+  FileSplitProbeResult,
+  FileSplitResult,
+  FileSplitMergeResult,
+  FileSplitGroup,
+  StressReport,
+  StressSnapshot,
 } from '@/types/host'
 import type { AdbApkPayload, AdbDevicePayload, AdbEnvCheckPayload, GifStatePayload, MusicCloudSearchPayload, MusicSongPayload, MusicStatePayload, RecorderDevicesPayload, RecorderStartResult, RecorderStatePayload, TtsStatePayload, TtsVoicePayload } from '@/api/messages'
 import { invokeDomain, isDomainAvailable } from '@/api/bridge'
@@ -2510,4 +2516,82 @@ export const winServices = {
 /** 查域名/IP 的 Whois 原文（宿主 TCP 43 直连，先问 IANA 拿权威服务器） */
 export async function whoisQuery(query: string): Promise<WhoisResult> {
   return invokeDomain('native', 'WhoisQuery', [query], 40_000)
+}
+
+/* ============ 大文件切分 / 合并（NativeBridge.FileSplit.cs） ============ */
+
+export const fileSplit = {
+  /** 探测文件大小并给出建议切分方案 */
+  async probe(path: string): Promise<FileSplitProbeResult> {
+    return invokeDomain('native', 'FileSplitProbe', [path], 15_000)
+  },
+
+  /**
+   * 切分文件。
+   *
+   * @param mode  `size` = 每块按 MB；`count` = 按份数均分
+   * @param value size 模式传 MB 数；count 模式传份数
+   * @param outDir 输出目录，空串表示与源文件同目录
+   * @param computeHash 是否记录 SHA-256（合并时用于校验，大文件较慢）
+   */
+  async split(
+    path: string,
+    mode: 'size' | 'count',
+    value: number,
+    outDir: string,
+    computeHash: boolean,
+  ): Promise<FileSplitResult> {
+    // 大文件切分可能跑几十秒到几分钟，超时放宽到 30 分钟
+    return invokeDomain(
+      'native',
+      'FileSplitStart',
+      [path, mode, String(value), outDir, String(computeHash)],
+      1_800_000,
+    )
+  },
+
+  /** 合并分片（传任一分片路径即可，按清单或序号自动找齐） */
+  async merge(firstPartPath: string, outputPath: string): Promise<FileSplitMergeResult> {
+    return invokeDomain('native', 'FileSplitMerge', [firstPartPath, outputPath], 1_800_000)
+  },
+
+  /** 列出目录内所有带清单的分片组 */
+  async list(directory: string): Promise<{ groups: FileSplitGroup[] }> {
+    return invokeDomain('native', 'FileSplitList', [directory], 30_000)
+  },
+}
+
+/* ============ 网站压力测试（NativeBridge.Stress.cs） ============ */
+
+export const stressTest = {
+  /** 启动一轮压测（立即返回任务 ID） */
+  async start(params: {
+    url: string
+    method: string
+    concurrency: number
+    durationSeconds: number
+    timeoutMs: number
+    headers: string
+    body: string
+  }): Promise<{ taskId: string }> {
+    return invokeDomain('native', 'StressStart', [
+      params.url,
+      params.method,
+      String(params.concurrency),
+      String(params.durationSeconds),
+      String(params.timeoutMs),
+      params.headers,
+      params.body,
+    ], 30_000)
+  },
+
+  /** 查询状态：运行中给快照，结束后给完整报告 */
+  async status(taskId: string): Promise<{ running: boolean; snapshot?: StressSnapshot; report?: StressReport | null }> {
+    return invokeDomain('native', 'StressStatus', [taskId], 15_000)
+  },
+
+  /** 停止当前压测 */
+  async stop(taskId: string): Promise<{ stopped: boolean; taskId: string }> {
+    return invokeDomain('native', 'StressStop', [taskId], 15_000)
+  },
 }

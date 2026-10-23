@@ -601,6 +601,27 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '浏览器书签浏览', icon: 'Star' },
   },
   {
+    // 图片格式转换：等尺寸不缩放不加水印，批量 PNG/JPEG/WebP/BMP 互转，复用压缩页 Canvas 链路
+    path: '/mediaing/image-convert',
+    name: 'mediaing-image-convert',
+    component: () => import('@/views/ImageConvertView.vue'),
+    meta: { title: '图片格式转换', icon: 'Switch' },
+  },
+  {
+    // 大文件切分/合并：宿主按字节切块（.partNNN + 清单），合并按序拼回并 SHA-256 校验
+    path: '/utility/file-split',
+    name: 'utility-file-split',
+    component: () => import('@/views/FileSplitView.vue'),
+    meta: { title: '大文件切分/合并', icon: 'Scissor' },
+  },
+  {
+    // 网站压力测试：宿主 HttpClient 并发池，QPS/延迟分位/错误率实时报告（仅自有服务）
+    path: '/debugging/stress-test',
+    name: 'debugging-stress-test',
+    component: () => import('@/views/StressTestView.vue'),
+    meta: { title: '网站压力测试', icon: 'TrendCharts' },
+  },
+  {
     // 图片打码/局部遮挡：Canvas 框选 + 马赛克/模糊/纯色，纯前端
     path: '/mediaing/image-mask',
     name: 'mediaing-image-mask',
