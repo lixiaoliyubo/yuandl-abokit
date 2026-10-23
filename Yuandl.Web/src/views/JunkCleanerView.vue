@@ -1123,8 +1123,9 @@ onBeforeUnmount(() => {
   overflow: auto;
 }
 
-.run-found-body {
+.run-found :deep(.run-found-body) {
   padding: 4px 12px;
+  overflow: auto;
 }
 
 .found-row {
@@ -1179,9 +1180,11 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow: hidden;
 }
 
-.tree-body {
+/* body-class 挂的元素不带本组件 scoped 属性，必须走 :deep 才能命中 */
+.result-tree :deep(.tree-body) {
   flex: 1;
   min-height: 0;
   overflow: auto;
