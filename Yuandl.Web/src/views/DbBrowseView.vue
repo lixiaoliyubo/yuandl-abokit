@@ -28,7 +28,9 @@ import type { KeyBinding } from '@codemirror/view'
 const nativeAvailable = true
 
 /* ------------------------------ 连接 ------------------------------ */
-const connString = ref('')
+/** 默认本地 MySQL（用户名/密码都是 root），粘贴即用的场景之外一键连本机 */
+const LOCAL_MYSQL = 'Server=localhost;Port=3306;Database=mysql;Uid=root;Pwd=root;'
+const connString = ref(LOCAL_MYSQL)
 const connecting = ref(false)
 const sessionId = ref('')
 const dbType = ref('')
@@ -323,29 +325,191 @@ const sqlKeymap: KeyBinding[] = [
   },
 ]
 
-/* ------------------------------ CSV 导出 ------------------------------ */
-function exportCsv(cols: string[], data: string[][], name: string) {
-  if (cols.length === 0) {
-    ElMessage.warning('没有可导出的数据')
-    return
-  }
-  const esc = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
-  const lines = [cols.map(esc).join(',')]
-  for (const row of data) lines.push(row.map(esc).join(','))
-  // BOM：让 Excel 正确识别 UTF-8
-  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = name.endsWith('.csv') ? name : name + '.csv'
-  a.click()
-  URL.revokeObjectURL(a.href)
-}
-
+/* ------------------------------ 快捷模板 ------------------------------ */
 /** 快捷插入当前表的 SELECT 语句 */
 function useTableTemplate(t: TableBrief) {
   activeTab.value = 'query'
   querySql.value = `SELECT * FROM ${t.name} LIMIT 100`
   void nextTick(() => sqlEditorRef.value?.focus())
+}
+
+/* ------------------------------ 侧栏折叠 ------------------------------ */
+/** 左侧表列表折叠开关：小屏 / 想全宽看数据时收起 */
+const sideCollapsed = ref(false)
+
+/* ------------------------------ 右键菜单（表行） ------------------------------ */
+const menuVisible = ref(false)
+const menuX = ref(0)
+const menuY = ref(0)
+const menuTable = ref<TableBrief | null>(null)
+
+function openTableMenu(event: MouseEvent, t: TableBrief) {
+  menuTable.value = t
+  menuX.value = event.clientX
+  menuY.value = event.clientY
+  menuVisible.value = true
+}
+function closeTableMenu() {
+  menuVisible.value = false
+}
+
+/** 点击菜单外 / ESC 关闭 */
+function onGlobalPointerDown(event: PointerEvent) {
+  const el = event.target as HTMLElement | null
+  if (el?.closest('.dbb-ctx-menu')) return
+  closeTableMenu()
+}
+function onGlobalKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') closeTableMenu()
+}
+window.addEventListener('pointerdown', onGlobalPointerDown, true)
+window.addEventListener('keydown', onGlobalKeydown)
+onBeforeUnmount(() => {
+  window.removeEventListener('pointerdown', onGlobalPointerDown, true)
+  window.removeEventListener('keydown', onGlobalKeydown)
+})
+
+async function copyText(text: string, label: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    ElMessage.success(`已复制${label}`)
+  } catch {
+    ElMessage.error('复制失败')
+  }
+}
+
+async function menuAction(key: string) {
+  closeTableMenu()
+  const t = menuTable.value
+  if (!t) return
+  if (key === 'select') {
+    pickTable(t)
+    return
+  }
+  if (key === 'template') {
+    useTableTemplate(t)
+    return
+  }
+  if (key === 'copyName') {
+    await copyText(t.name, '表名')
+    return
+  }
+  if (key === 'create') {
+    // 确保字段结构已加载（右键时可能还没点开过这张表）
+    let cols = columnCache[t.name]
+    if (!cols) {
+      try {
+        const r = await dbBrowse.columns(sessionId.value, t.name)
+        cols = r.columns
+        columnCache[t.name] = r.columns
+      } catch (e) {
+        ElMessage.error(`读取字段结构失败：${e instanceof Error ? e.message : String(e)}`)
+        return
+      }
+    }
+    await copyText(buildCreateTable(t.name, cols), 'CREATE TABLE 语句')
+  }
+}
+
+/** 由字段元数据拼 CREATE TABLE（通用 SQL 方言，主键/可空/默认值注释齐全） */
+function buildCreateTable(name: string, cols: ColumnBrief[]): string {
+  const lines = cols.map((c) => {
+    const parts = [`  \`${c.name}\``, c.dataType || 'VARCHAR(255)']
+    if (c.isPrimaryKey) parts.push('NOT NULL PRIMARY KEY')
+    else parts.push(c.isNullable ? 'NULL' : 'NOT NULL')
+    if (c.description) parts.push(`COMMENT '${c.description.replace(/'/g, "''")}'`)
+    return parts.join(' ')
+  })
+  return `CREATE TABLE \`${name}\` (\n${lines.join(',\n')}\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`
+}
+
+/* ------------------------------ 多格式导出 ------------------------------ */
+type ExportFormat = 'csv' | 'json' | 'xlsx' | 'sql' | 'md'
+
+function downloadText(text: string, name: string, mime: string) {
+  const blob = new Blob([text], { type: mime })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
+function exportData(format: ExportFormat, cols: string[], data: string[][], baseName: string) {
+  if (cols.length === 0 || data.length === 0) {
+    ElMessage.warning('没有可导出的数据')
+    return
+  }
+  const esc = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
+  if (format === 'csv') {
+    const lines = [cols.map(esc).join(',')]
+    for (const row of data) lines.push(row.map(esc).join(','))
+    downloadText('\uFEFF' + lines.join('\r\n'), `${baseName}.csv`, 'text/csv;charset=utf-8')
+  } else if (format === 'json') {
+    const arr = data.map((row) => Object.fromEntries(cols.map((c, i) => [c, row[i] ?? null])))
+    downloadText(JSON.stringify(arr, null, 2), `${baseName}.json`, 'application/json;charset=utf-8')
+  } else if (format === 'xlsx') {
+    // SpreadsheetML 2003：Excel/WPS 双击即开，无需第三方依赖
+    const xmlEsc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    const cell = (v: string) => `<Cell><Data ss:Type="String">${xmlEsc(v)}</Data></Cell>`
+    const rowXml = (cells: string[]) => `<Row>${cells.map(cell).join('')}</Row>`
+    const xml =
+      `<?xml version="1.0" encoding="UTF-8"?>\n`
+      + `<?mso-application progid="Excel.Sheet"?>\n`
+      + `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">`
+      + `<Worksheet ss:Name="${xmlEsc(baseName.slice(0, 28))}"><Table>`
+      + rowXml(cols) + data.map(rowXml).join('')
+      + `</Table></Worksheet></Workbook>`
+    downloadText('\uFEFF' + xml, `${baseName}.xls`, 'application/vnd.ms-excel')
+  } else if (format === 'sql') {
+    const table = baseName.includes('_schema') ? baseName.replace('_schema', '') : baseName
+    const vals = (v: string) => (v === null || v === undefined ? 'NULL' : `'${String(v).replace(/'/g, "''")}'`)
+    const insert = data
+      .map((row) => `INSERT INTO \`${table}\` (${cols.map((c) => `\`${c}\``).join(', ')}) VALUES (${row.map(vals).join(', ')});`)
+      .join('\n')
+    downloadText(insert, `${baseName}.sql`, 'text/plain;charset=utf-8')
+  } else {
+    const md = [
+      `| ${cols.join(' | ')} |`,
+      `| ${cols.map(() => '---').join(' | ')} |`,
+      ...data.map((row) => `| ${row.map((v) => (v ?? '').replace(/\|/g, '\\|')).join(' | ')} |`),
+    ].join('\n')
+    downloadText(md, `${baseName}.md`, 'text/markdown;charset=utf-8')
+  }
+  ElMessage.success(`已导出 ${baseName}（${format.toUpperCase()}，${data.length} 行）`)
+}
+
+/** 导出格式下拉（el-dropdown 的 command 带 format） */
+const EXPORT_ITEMS: Array<{ format: ExportFormat; label: string }> = [
+  { format: 'csv', label: 'CSV' },
+  { format: 'json', label: 'JSON' },
+  { format: 'xlsx', label: 'Excel' },
+  { format: 'sql', label: 'SQL INSERT' },
+  { format: 'md', label: 'Markdown' },
+]
+
+/** 表数据页导出入口（selectedTable 在模板箭头函数里收窄不了，包一层） */
+function exportCurrentTable(f: ExportFormat) {
+  const t = selectedTable.value
+  if (!t) return
+  exportData(f, resultColumns.value, rows.value, t.name)
+}
+
+/** 字段结构页导出入口 */
+function exportSchema(f: ExportFormat) {
+  const t = selectedTable.value
+  if (!t) return
+  exportData(
+    f,
+    ['字段', '类型', '长度', '主键', '可空', '说明'],
+    columns.value.map((c) => [c.name, c.dataType, String(c.length), c.isPrimaryKey ? '是' : '', c.isNullable ? '是' : '', c.description]),
+    t.name + '_schema',
+  )
+}
+
+/** 查询结果导出入口 */
+function exportQueryResult(f: ExportFormat) {
+  exportData(f, queryResult.columns, queryResult.rows, 'query_result')
 }
 </script>
 
@@ -369,6 +533,7 @@ function useTableTemplate(t: TableBrief) {
       />
       <div class="conn-actions">
         <el-button type="primary" :loading="connecting" :disabled="!nativeAvailable" @click="doConnect">连接</el-button>
+        <el-button :loading="connecting" :disabled="!nativeAvailable" @click="doConnect">一键连接本地 MySQL（root/root）</el-button>
         <span v-if="!nativeAvailable" class="off-hint">宿主桥未就绪</span>
       </div>
       <div class="tip">默认只读：连上后仅允许查询，需要增删改请在页面顶部开启「读写模式」。</div>
@@ -393,14 +558,15 @@ function useTableTemplate(t: TableBrief) {
           />
         </div>
         <div class="right">
+          <el-button size="small" @click="sideCollapsed = !sideCollapsed">{{ sideCollapsed ? '展开表列表' : '收起表列表' }}</el-button>
           <el-button size="small" @click="loadTables">刷新表</el-button>
           <el-button size="small" type="danger" plain @click="doDisconnect">断开</el-button>
         </div>
       </div>
 
       <div class="split">
-        <!-- 左：表列表（奇偶行淡背景） -->
-        <div class="side">
+        <!-- 左：表列表（可折叠，白底+边框区域） -->
+        <div v-show="!sideCollapsed" class="side">
           <el-input v-model="tableFilter" size="small" placeholder="筛选表名 / 注释…" clearable />
           <div v-loading="tablesLoading" class="table-list">
             <div
@@ -409,6 +575,7 @@ function useTableTemplate(t: TableBrief) {
               class="t-row"
               :class="{ active: selectedTable?.name === t.name, odd: i % 2 === 1 }"
               @click="pickTable(t)"
+              @contextmenu.prevent="openTableMenu($event, t)"
             >
               <div class="t-main">
                 <span class="t-name mono" :title="t.name">{{ t.name }}</span>
@@ -443,7 +610,14 @@ function useTableTemplate(t: TableBrief) {
                   <el-button size="small" :disabled="previewOffset === 0" @click="previewTable(selectedTable, 0)">首页</el-button>
                   <el-button size="small" :disabled="previewOffset === 0" @click="previewTable(selectedTable, Math.max(0, previewOffset - PAGE_SIZE))">上一页</el-button>
                   <el-button size="small" :disabled="previewTruncated || rows.length < PAGE_SIZE" @click="previewTable(selectedTable, previewOffset + PAGE_SIZE)">下一页</el-button>
-                  <el-button size="small" @click="exportCsv(resultColumns, rows, selectedTable.name)">导出 CSV</el-button>
+                  <el-dropdown @command="exportCurrentTable">
+                    <el-button size="small" type="primary" plain>导出 ▾</el-button>
+                    <template #dropdown>
+                      <el-dropdown-menu>
+                        <el-dropdown-item v-for="it in EXPORT_ITEMS" :key="it.format" :command="it.format">{{ it.label }}</el-dropdown-item>
+                      </el-dropdown-menu>
+                    </template>
+                  </el-dropdown>
                 </div>
                 <div class="table-fill">
                   <el-table
@@ -468,11 +642,14 @@ function useTableTemplate(t: TableBrief) {
                   <span class="dim">共 {{ columns.length }} 个字段</span>
                   <span class="pane-desc" :title="selectedTable.description">{{ selectedTable.description }}</span>
                   <span class="grow" />
-                  <el-button size="small" :disabled="columns.length === 0" @click="exportCsv(
-                    ['字段', '类型', '长度', '主键', '可空', '说明'],
-                    columns.map((c) => [c.name, c.dataType, String(c.length), c.isPrimaryKey ? '是' : '', c.isNullable ? '是' : '', c.description]),
-                    selectedTable.name + '_schema',
-                  )">导出 CSV</el-button>
+                  <el-dropdown @command="exportSchema">
+                    <el-button size="small" type="primary" plain :disabled="columns.length === 0">导出 ▾</el-button>
+                    <template #dropdown>
+                      <el-dropdown-menu>
+                        <el-dropdown-item v-for="it in EXPORT_ITEMS" :key="it.format" :command="it.format">{{ it.label }}</el-dropdown-item>
+                      </el-dropdown-menu>
+                    </template>
+                  </el-dropdown>
                 </div>
                 <div class="table-fill">
                   <el-table :data="columns" size="small" border height="100%">
@@ -518,7 +695,14 @@ function useTableTemplate(t: TableBrief) {
                   <span class="dim">上限</span>
                   <el-input-number v-model="queryMaxRows" :min="10" :max="5000" :step="100" size="small" controls-position="right" style="width: 110px" />
                   <span class="grow" />
-                  <el-button size="small" :disabled="queryResult.columns.length === 0" @click="exportCsv(queryResult.columns, queryResult.rows, 'query_result')">导出 CSV</el-button>
+                  <el-dropdown @command="exportQueryResult">
+                    <el-button size="small" type="primary" plain :disabled="queryResult.columns.length === 0">导出 ▾</el-button>
+                    <template #dropdown>
+                      <el-dropdown-menu>
+                        <el-dropdown-item v-for="it in EXPORT_ITEMS" :key="it.format" :command="it.format">{{ it.label }}</el-dropdown-item>
+                      </el-dropdown-menu>
+                    </template>
+                  </el-dropdown>
                 </div>
                 <div class="sql-tip" :class="{ danger: !readonlyMode }">{{ currentTip }}</div>
                 <template v-if="isWriteResult">
@@ -557,6 +741,21 @@ function useTableTemplate(t: TableBrief) {
         </div>
       </div>
     </div>
+
+    <!-- 表行右键菜单 -->
+    <teleport to="body">
+      <div
+        v-if="menuVisible && menuTable"
+        class="dbb-ctx-menu"
+        :style="{ left: `${menuX}px`, top: `${menuY}px` }"
+        @contextmenu.prevent
+      >
+        <button type="button" class="ctx-item" @click="menuAction('select')">打开表数据</button>
+        <button type="button" class="ctx-item" @click="menuAction('template')">生成 SELECT 语句</button>
+        <button type="button" class="ctx-item" @click="menuAction('create')">生成 CREATE TABLE 语句</button>
+        <button type="button" class="ctx-item" @click="menuAction('copyName')">复制表名</button>
+      </div>
+    </teleport>
   </div>
 </template>
 
@@ -618,10 +817,12 @@ function useTableTemplate(t: TableBrief) {
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  background: var(--el-fill-color-light);
-  border-radius: 6px;
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 8px;
   margin-bottom: 8px;
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 .status-bar .left {
   display: flex;
@@ -645,6 +846,12 @@ function useTableTemplate(t: TableBrief) {
   flex-direction: column;
   gap: 8px;
   min-height: 0;
+  /* 白底 + 边框：把「表列表 / 数据区」两个区域切开 */
+  padding: 8px;
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 8px;
+  box-sizing: border-box;
 }
 .table-list {
   flex: 1;
@@ -713,6 +920,11 @@ function useTableTemplate(t: TableBrief) {
   min-height: 0;
   display: flex;
   flex-direction: column;
+  padding: 8px 10px;
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 8px;
+  box-sizing: border-box;
 }
 /* 让 el-tabs 的内容区能撑满剩余高度（el-tabs 默认是块级流式布局） */
 .fill-tabs {
@@ -820,5 +1032,40 @@ function useTableTemplate(t: TableBrief) {
   max-width: 320px;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+</style>
+
+<style>
+/* 表行右键菜单 teleport 到 body，全局样式（dbb- 前缀防冲突） */
+.dbb-ctx-menu {
+  position: fixed;
+  z-index: 3000;
+  min-width: 200px;
+  padding: 4px;
+  border-radius: 6px;
+  border: 1px solid var(--el-border-color-light);
+  background: var(--el-bg-color-overlay);
+  box-shadow: var(--el-box-shadow-light);
+  display: flex;
+  flex-direction: column;
+}
+
+.dbb-ctx-menu .ctx-item {
+  appearance: none;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--el-text-color-primary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dbb-ctx-menu .ctx-item:hover {
+  background: var(--el-fill-color);
+  color: var(--el-color-primary);
 }
 </style>

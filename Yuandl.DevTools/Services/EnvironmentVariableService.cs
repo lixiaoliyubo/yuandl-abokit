@@ -390,4 +390,156 @@ public sealed class EnvironmentVariableService
             return value;
         }
     }
+
+    // ────────────────────────────────────────────────────────────────────
+    // 写入（用户/系统层）。进程层是本会话继承来的快照，改它没有意义，一律拒绝。
+    // Environment.SetEnvironmentVariable(User/Machine) 会自己广播 WM_SETTINGCHANGE，
+    // 新开的进程立即拿到新值（已在运行的进程不受影响，这是 Windows 的机制）。
+    // ────────────────────────────────────────────────────────────────────
+
+    /// <summary>写入结果（条数供 UI 提示）。</summary>
+    public sealed class WriteResult
+    {
+        public string Scope { get; init; } = "";
+        public string Name { get; init; } = "";
+        public string Action { get; init; } = "";
+        /// <summary>清理动作的附加说明（删除了哪些条目）。</summary>
+        public List<string> Notes { get; init; } = [];
+    }
+
+    private static EnvironmentVariableTarget TargetOf(string scope)
+    {
+        if (scope.Equals("machine", StringComparison.OrdinalIgnoreCase))
+        {
+            return EnvironmentVariableTarget.Machine;
+        }
+        if (scope.Equals("user", StringComparison.OrdinalIgnoreCase))
+        {
+            return EnvironmentVariableTarget.User;
+        }
+        throw new ArgumentException("进程层变量是本会话的继承快照，修改没有意义；请改用户层或系统层。");
+    }
+
+    /// <summary>写入一个用户/系统层变量（value 为空串 = 删除）。</summary>
+    public Task<WriteResult> SetValueAsync(string scope, string name, string value)
+    {
+        return Task.Run(() =>
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new ArgumentException("变量名不能为空");
+            }
+            EnvironmentVariableTarget target = TargetOf(scope);
+            try
+            {
+                Environment.SetEnvironmentVariable(name, value, target);
+            }
+            catch (Exception ex) when (target == EnvironmentVariableTarget.Machine)
+            {
+                throw new InvalidOperationException($"写入系统层变量失败（通常需要管理员身份运行本工具）：{ex.Message}", ex);
+            }
+            return new WriteResult
+            {
+                Scope = target == EnvironmentVariableTarget.Machine ? "machine" : "user",
+                Name = name,
+                Action = value.Length == 0 ? "delete" : "set",
+            };
+        });
+    }
+
+    /// <summary>删除一个用户/系统层变量。</summary>
+    public Task<WriteResult> DeleteValueAsync(string scope, string name)
+    {
+        return SetValueAsync(scope, name, "");
+    }
+
+    /// <summary>读取用户层 PATH 的原始值（未展开 %VAR%，直接来自注册表），不存在返回空串。</summary>
+    public Task<string> GetUserRawPathAsync()
+    {
+        return Task.Run(() =>
+            Registry.GetValue(@"HKEY_CURRENT_USER\Environment", "Path", string.Empty)?.ToString() ?? "");
+    }
+
+    /// <summary>
+    /// 整体写回用户层 PATH（注册表直写，固定 <c>REG_EXPAND_SZ</c>，保留 %VAR% 引用）。
+    /// 比 <see cref="SetValueAsync"/> 更适合 PATH：.NET 的 SetEnvironmentVariable
+    /// 对含 % 的值写回 REG_SZ 还是 EXPAND_SZ 依赖运行时版本，这里显式保证类型不变。
+    /// </summary>
+    public Task<WriteResult> SetUserPathRawAsync(string raw)
+    {
+        return Task.Run(() =>
+        {
+            try
+            {
+                Registry.SetValue(@"HKEY_CURRENT_USER\Environment", "Path", raw, RegistryValueKind.ExpandString);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"写回用户 PATH 失败：{ex.Message}", ex);
+            }
+            return new WriteResult { Scope = "user", Name = "Path", Action = "set", Notes = [] };
+        });
+    }
+
+    /// <summary>
+    /// 一键清理用户层 PATH：删除「目录不存在 / 空条目 / 重复」三类问题条目。
+    /// 只动用户层（系统层动错影响整机，留给系统设置面板）；含空格、非 ASCII 等
+    /// 「提示级」问题不删 —— 它们不一定真的坏。
+    /// </summary>
+    public Task<WriteResult> CleanUserPathAsync()
+    {
+        return Task.Run(() =>
+        {
+            string raw = Registry.GetValue(
+                @"HKEY_CURRENT_USER\Environment", "Path", string.Empty)?.ToString() ?? "";
+            var parts = raw.Split(';', StringSplitOptions.None);
+
+            var kept = new List<string>();
+            var notes = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (string part in parts)
+            {
+                string trimmed = part.Trim();
+                if (trimmed.Length == 0)
+                {
+                    if (part.Length > 0 || parts.Length > 1)
+                    {
+                        notes.Add("删除空条目");
+                    }
+                    continue;
+                }
+
+                string expanded = SafeExpand(trimmed).Trim('"');
+                if (!Directory.Exists(expanded))
+                {
+                    notes.Add($"删除不存在的目录：{expanded}");
+                    continue;
+                }
+                if (!seen.Add(expanded))
+                {
+                    notes.Add($"删除重复条目：{expanded}");
+                    continue;
+                }
+
+                kept.Add(part);
+            }
+
+            string merged = string.Join(';', kept);
+            if (merged != raw)
+            {
+                try
+                {
+                    Registry.SetValue(
+                        @"HKEY_CURRENT_USER\Environment", "Path", merged, RegistryValueKind.ExpandString);
+                }
+                catch (Exception ex)
+                {
+                    throw new InvalidOperationException($"写回用户 PATH 失败：{ex.Message}", ex);
+                }
+            }
+
+            return new WriteResult { Scope = "user", Name = "Path", Action = "clean", Notes = notes };
+        });
+    }
 }

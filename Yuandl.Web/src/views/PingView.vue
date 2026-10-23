@@ -135,6 +135,15 @@ async function onStart(): Promise<void> {
 .ping-tabs {
   flex: 1;
   min-height: 0;
+
+  /* 网速盘（202px + 投影）高于一屏时允许滚动，否则底部被裁掉 */
+  :deep(.el-tabs__content) {
+    overflow: auto;
+  }
+
+  :deep(.el-tab-pane) {
+    padding-bottom: 16px;
+  }
 }
 
 .options {

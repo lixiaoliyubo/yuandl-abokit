@@ -522,8 +522,8 @@ onBeforeUnmount(async () => {
               v-loading="dirLoading"
               :data="sortedEntries"
               size="small"
-              height="calc(100vh - 320px)"
-              class="entry-table"
+              height="100%"
+              class="entry-table entry-table--fill"
               @row-dblclick="enter"
             >
               <el-table-column label="名称" min-width="240">
@@ -576,6 +576,8 @@ onBeforeUnmount(async () => {
   padding: 12px;
   height: 100%;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
 }
 .card-head {
   display: flex;
@@ -694,7 +696,14 @@ onBeforeUnmount(async () => {
   height: 100%;
 }
 .term-host {
-  height: calc(100vh - 200px);
+  /*
+   * 🔴 自适应铺满：原来 height: calc(100vh - 200px) 是写死的估算，
+   *    窗口高度变化（小窗/大屏/标签头高度变化）时要么留白要么溢出。
+   *    改成 flex 撑满：父级 .ssh-page / .workspace / .ws-tabs 都是纵向 flex 链，
+   *    终端块 flex:1 + min-height:0 即可精确填满剩余空间。
+   */
+  flex: 1;
+  min-height: 240px;
   background: #1e1e1e;
   border-radius: 6px;
   padding: 8px;
@@ -706,9 +715,12 @@ onBeforeUnmount(async () => {
 }
 
 .sftp-pane {
+  /* 自适应铺满：与终端 Tab 相同的 flex 链，内部文件表撑满剩余高度 */
   display: flex;
   flex-direction: column;
   gap: 8px;
+  height: 100%;
+  min-height: 0;
 }
 .sftp-toolbar {
   display: flex;
@@ -718,6 +730,11 @@ onBeforeUnmount(async () => {
 .path-input {
   flex: 1;
   max-width: 420px;
+}
+/* 文件表撑满 SFTP 面板剩余高度（不再写死 100vh 估算） */
+.entry-table--fill {
+  flex: 1;
+  min-height: 0;
 }
 .crumbs {
   font-size: 13px;

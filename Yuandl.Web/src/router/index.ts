@@ -903,18 +903,16 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'SSH/SFTP 客户端', icon: 'Monitor' },
   },
   {
-    // 数据库只读浏览：连接串即用 + 表数据/结构/SQL 三标签（宿主闸门只读）
+    // 数据库管理：连接串即用 + 表数据/结构/SQL 三标签 + 多格式导出（写操作有宿主闸门）
     path: '/debugging/db-browse',
     name: 'debugging-db-browse',
     component: () => import('@/views/DbBrowseView.vue'),
-    meta: { title: '数据库只读浏览', icon: 'Coin' },
+    meta: { title: '数据库管理', icon: 'Coin' },
   },
   {
-    // 全局字号设置：五档基准，落 data-yd-font 由令牌层整体缩放
+    // 全局字号设置已并入设置页「外观」卡片；保留旧路由做重定向
     path: '/management/font-scale',
-    name: 'management-font-scale',
-    component: () => import('@/views/FontScaleView.vue'),
-    meta: { title: '全局字号设置', icon: 'Operation' },
+    redirect: '/settings',
   },
   {
     // Base 家族编解码：Base32/58/62/85 手写实现，UTF-8 兜底（Base64 走独立页）

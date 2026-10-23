@@ -65,9 +65,10 @@
 
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowRight } from '@element-plus/icons-vue'
+import { ArrowRight, Check } from '@element-plus/icons-vue'
 
 import { hostApi, isDomainAvailable } from '@/api/host'
+import { useFontStore, FONT_SCALES } from '@/stores/font'
 import type {
   AboutInfo,
   AiConnectTestResult,
@@ -81,6 +82,9 @@ import type {
 const nativeBridgeAvailable = isDomainAvailable('native')
 const fileBridgeAvailable = isDomainAvailable('file')
 
+/* ---- 全局字号（原「全局字号设置」独立页并入；localStorage 持久化，与 appsettings 无关） ---- */
+const font = useFontStore()
+
 /* -------------------------------------------------------------------------- */
 /* 卡片折叠（偏好落 appsettings.json 的 App:SettingsCollapsed —— 组件会被路由销毁重建，
    所以不能只放在组件里；也**不再**记 localStorage，本页只认 appsettings.json 这一处）      */
@@ -90,13 +94,14 @@ const fileBridgeAvailable = isDomainAvailable('file')
 const LEGACY_COLLAPSE_KEY = 'yd-settings-collapsed'
 
 /** `App:SettingsCollapsed` 的键 —— 与模板里的卡片一一对应。 */
-type CardKey = 'app' | 'features' | 'tools' | 'ai' | 'cloud' | 'database' | 'about'
+type CardKey = 'app' | 'appearance' | 'features' | 'tools' | 'ai' | 'cloud' | 'database' | 'about'
 
-const CARD_KEYS: readonly CardKey[] = ['app', 'features', 'tools', 'ai', 'cloud', 'database', 'about']
+const CARD_KEYS: readonly CardKey[] = ['app', 'appearance', 'features', 'tools', 'ai', 'cloud', 'database', 'about']
 
 /** 出厂默认：只展开第一张（进页面就有东西看），其余收起；新卡片默认展开，免得用户找不到入口。 */
 const COLLAPSE_DEFAULT: Record<CardKey, boolean> = {
   app: false,
+  appearance: true,
   features: true,
   tools: true,
   ai: false,
@@ -854,6 +859,43 @@ function messageOf(cause: unknown): string {
         </div>
       </el-card>
 
+      <!-- ============ 外观（全局字号） ============ -->
+      <el-card shadow="never" class="settings__card">
+        <template #header>
+          <div class="settings__head" @click="toggleCard('appearance')">
+            <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.appearance }">
+              <ArrowRight />
+            </el-icon>
+            <span class="settings__card-title">外观</span>
+            <el-tag size="small" :type="font.scale === 'md' ? 'info' : 'primary'" effect="plain">
+              字号 {{ font.current.base }}px
+            </el-tag>
+          </div>
+        </template>
+
+        <div v-show="!collapsed.appearance" class="settings__rows">
+          <div class="settings__row">
+            <div class="settings__row-main">
+              <span class="settings__row-label">全局字号</span>
+              <span class="settings__row-desc">五档基准字号（14–18px），全站文字与 Element Plus 组件同步缩放；选择后立即生效并记住。</span>
+            </div>
+          </div>
+          <div class="settings__font-scales">
+            <div
+              v-for="s in FONT_SCALES"
+              :key="s.value"
+              class="settings__font-item"
+              :class="{ active: font.scale === s.value }"
+              @click="font.setScale(s.value)"
+            >
+              <el-icon v-if="font.scale === s.value" class="settings__font-check"><Check /></el-icon>
+              <span class="settings__font-base">{{ s.base }}px</span>
+              <span class="settings__font-label">{{ s.label }}</span>
+            </div>
+          </div>
+        </div>
+      </el-card>
+
       <!-- ============ 功能开关 ============ -->
       <el-card shadow="never" class="settings__card">
         <template #header>
@@ -1507,6 +1549,56 @@ function messageOf(cause: unknown): string {
 
 .settings__notice {
   margin-bottom: 10px;
+}
+
+/* ---- 外观：字号档位 ---- */
+
+.settings__font-scales {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 4px 0 8px;
+}
+
+.settings__font-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 88px;
+  padding: 10px 12px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+
+  &:hover {
+    border-color: var(--el-color-primary-light-5);
+  }
+
+  &.active {
+    border-color: var(--el-color-primary);
+    background: var(--el-color-primary-light-9);
+  }
+}
+
+.settings__font-check {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  color: var(--el-color-primary);
+}
+
+.settings__font-base {
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.settings__font-label {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 
 /* ---- 工具路径 / 数据库表单块 ---- */

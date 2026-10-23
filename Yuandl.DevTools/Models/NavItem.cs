@@ -242,8 +242,8 @@ public static class NavItems
             new NavItem("HTTP Mock 服务", "/debugging/mock-server", "\uE7F4"),
             // E756 = CMD（命令行窗口 "C://"）：SSH 远程终端语义；码位经 cmap + PIL 实绘核实存在（非豆腐块）。
             new NavItem("SSH/SFTP 客户端", "/debugging/ssh", "\uE756"),
-            // E968 = Server（服务器机架）：数据库只读浏览语义；码位经 cmap + PIL 实绘核实存在（非豆腐块）。
-            new NavItem("数据库只读浏览", "/debugging/db-browse", "\uE968"),
+            // E968 = Server（服务器机架）：数据库管理语义；码位经 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("数据库管理", "/debugging/db-browse", "\uE968"),
         ]),
         new NavGroup("管理", "\uE713",
         [
@@ -277,8 +277,7 @@ public static class NavItems
             new NavItem("书签管理", "/management/bookmark", "\uE71B"),
             new NavItem("垃圾清理", "/management/junk-cleaner", "\uE74D"),
             new NavItem("系统优化", "/management/wins-optimizer", "\uE945"),
-            // E9E9 = Slider（调节滑块）：全局字号档位调节语义；码位经 cmap + PIL 实绘核实存在（非豆腐块）。
-            new NavItem("全局字号设置", "/management/font-scale", "\uE9E9"),
+            // 「全局字号设置」已并入设置页「外观」卡片，导航项移除（路由保留重定向）。
         ]),
         new NavGroup("媒体处理", "\uE714",
         [

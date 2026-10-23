@@ -128,8 +128,8 @@ onMounted(load)
       </div>
     </el-card>
 
-    <el-card v-if="entries.length" shadow="never">
-      <el-table :data="entries" size="default">
+    <el-card v-if="entries.length" shadow="never" class="entries-card">
+      <el-table :data="entries" size="default" height="100%" class="entries-table">
         <el-table-column label="生效" width="80">
           <template #default="{ row }">
             <el-switch v-model="row.enabled" size="small" />
@@ -158,7 +158,7 @@ onMounted(load)
       </el-table>
     </el-card>
 
-    <el-card shadow="never">
+    <el-card shadow="never" class="raw-card">
       <template #header>
         <div class="head">
           <span>hosts 原文（条目行之外的内容：注释块、空行等保存时原样保留）</span>
@@ -177,9 +177,42 @@ onMounted(load)
 
 <style scoped lang="scss">
 .hosts-page {
+  /*
+   * 🔴 自适应铺满：原来只有 flex-direction:column，三个卡片按内容自然高度排，
+   *    下面留一大截空白。改成纵向 flex 链：
+   *    工具条卡固定高，条目表格卡 flex:1 撑满剩余，原文卡固定高。
+   */
   display: flex;
   flex-direction: column;
   gap: 14px;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+/* 条目表撑满剩余高度（:deep 让 el-card body 变成可分配高度的 flex 容器） */
+.entries-card {
+  flex: 1;
+  min-height: 240px;
+  overflow: hidden;
+
+  :deep(.el-card__body) {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+}
+
+.entries-table {
+  flex: 1;
+  min-height: 0;
+}
+
+/* 原文卡固定收缩：textarea 6 行左右即可滚动，把空间让给条目表 */
+.raw-card {
+  flex-shrink: 0;
 }
 
 .toolbar {

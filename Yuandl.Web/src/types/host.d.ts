@@ -2669,6 +2669,16 @@ export interface EnvOutcome {
   elapsedMs: number
 }
 
+/** `native.EnvSetValue` / `EnvDeleteValue` / `EnvCleanPath` 的结果 */
+export interface EnvWriteResult {
+  scope: string
+  name: string
+  /** set / delete / clean */
+  action: string
+  /** 清理动作的删除明细 */
+  notes?: string[]
+}
+
 
 /** `file.HashDirectory` 参数 */
 export interface HashDirectoryParams {

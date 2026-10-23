@@ -25,23 +25,23 @@ import { computed, ref, watch } from 'vue'
  * `theme.cycle()` 之类的高频操作顺带写字号。两者都只写 `<html>` 属性，互不干扰。
  */
 
-/** 字号档位（小 → 大） */
-export type FontScale = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+/** 字号档位（小 → 大）；14–18px，用户指定范围 */
+export type FontScale = 'md' | 'lg' | 'xl' | 'xxl' | 'xxxl'
 
 /** 档位元数据（顺序即 UI 呈现顺序） */
 export const FONT_SCALES: ReadonlyArray<{ value: FontScale; label: string; base: number; hint: string }> = [
-  { value: 'xs', label: '紧凑', base: 12, hint: '小屏 / 信息密集时使用' },
-  { value: 'sm', label: '较小', base: 13, hint: '比默认略紧凑' },
   { value: 'md', label: '标准', base: 14, hint: '默认，与设计稿一致' },
   { value: 'lg', label: '较大', base: 15, hint: '长时间阅读更舒适' },
-  { value: 'xl', label: '特大', base: 16, hint: '高分屏 / 视力较弱时使用' },
+  { value: 'xl', label: '大', base: 16, hint: '高分屏推荐' },
+  { value: 'xxl', label: '特大', base: 17, hint: '视力较弱时使用' },
+  { value: 'xxxl', label: '最大', base: 18, hint: '外接大屏 / 演示场景' },
 ]
 
 const STORAGE_KEY = 'yd-font-scale'
 const DEFAULT_SCALE: FontScale = 'md'
 const VALID_SCALES: readonly FontScale[] = FONT_SCALES.map((s) => s.value)
 
-/** 读取持久化档位（localStorage 不可用时回落默认） */
+/** 读取持久化档位（localStorage 不可用或存了旧版 xs/sm 档时回落默认） */
 export function readStoredFontScale(): FontScale {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)

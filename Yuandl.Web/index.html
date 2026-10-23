@@ -51,10 +51,11 @@
         if (DARK_FAMILY.indexOf(theme) !== -1) root.classList.add('dark')
 
         // —— 全局字号档位（与 src/stores/font.ts 手工同步）——
-        // 键名 yd-font-scale、合法值 xs|sm|md|lg|xl、落到 data-yd-font。
+        // 键名 yd-font-scale、合法值 md|lg|xl|xxl|xxxl（14–18px）、落到 data-yd-font。
         // 必须先于首帧设好，否则「先按 14px 排版、再跳到 16px」会有一次可见回流。
+        // 旧版本存过 xs/sm，读不到合法值自然回落 md。
         var FONT_KEY = 'yd-font-scale'
-        var FONT_VALID = ['xs', 'sm', 'md', 'lg', 'xl']
+        var FONT_VALID = ['md', 'lg', 'xl', 'xxl', 'xxxl']
         var fontScale = 'md'
         try {
           var rawFont = window.localStorage.getItem(FONT_KEY)

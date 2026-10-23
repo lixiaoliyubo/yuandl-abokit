@@ -165,8 +165,10 @@ const SOURCES: IpSource[] = [
   {
     id: 'ipwho',
     label: 'ipwho.is',
-    self: (ctx) => fetchJson<IpWhoResponse>('https://ipwho.is/', ctx).then(fromIpWho),
-    lookup: (ip, ctx) => fetchJson<IpWhoResponse>(`https://ipwho.is/${encodeURIComponent(ip)}`, ctx).then(fromIpWho),
+    // lang=zh-CN：ipwho.is 原生支持多语言，国家/地区直接返回中文
+    self: (ctx) => fetchJson<IpWhoResponse>('https://ipwho.is/?lang=zh-CN', ctx).then(fromIpWho),
+    lookup: (ip, ctx) =>
+      fetchJson<IpWhoResponse>(`https://ipwho.is/${encodeURIComponent(ip)}?lang=zh-CN`, ctx).then(fromIpWho),
   },
   {
     id: 'ip-api',

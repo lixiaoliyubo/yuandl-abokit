@@ -785,16 +785,6 @@ html[data-yd-theme='jinqiu'] {
   --el-font-line-height-primary: #{$md + 8px};
 }
 
-// 紧凑（12px 基准）
-html[data-yd-font='xs'] {
-  @include yd-font-tokens(10px, 11px, 11px, 12px, 14px, 17px, 21px, 14px, 16px, 18px);
-}
-
-// 较小（13px 基准）
-html[data-yd-font='sm'] {
-  @include yd-font-tokens(10px, 11px, 12px, 13px, 15px, 18px, 22px, 15px, 17px, 19px);
-}
-
 // 标准（14px 基准）：与令牌表默认值完全一致，也是未设属性时的兜底
 html[data-yd-font='md'] {
   @include yd-font-tokens(11px, 12px, 13px, 14px, 16px, 20px, 24px, 16px, 18px, 20px);
@@ -805,7 +795,17 @@ html[data-yd-font='lg'] {
   @include yd-font-tokens(12px, 13px, 14px, 15px, 17px, 22px, 26px, 17px, 19px, 22px);
 }
 
-// 特大（16px 基准）
+// 大（16px 基准）
 html[data-yd-font='xl'] {
   @include yd-font-tokens(12px, 13px, 15px, 16px, 18px, 24px, 28px, 18px, 20px, 24px);
+}
+
+// 特大（17px 基准）
+html[data-yd-font='xxl'] {
+  @include yd-font-tokens(12px, 14px, 16px, 17px, 19px, 25px, 30px, 19px, 21px, 25px);
+}
+
+// 最大（18px 基准）
+html[data-yd-font='xxxl'] {
+  @include yd-font-tokens(13px, 15px, 17px, 18px, 20px, 27px, 32px, 20px, 22px, 27px);
 }

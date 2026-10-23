@@ -157,6 +157,7 @@ import type {
   SshListResult,
   SshTransferResult,
   SshSessionInfo,
+  EnvWriteResult,
 } from '@/types/host'
 import type { AdbApkPayload, AdbDevicePayload, AdbEnvCheckPayload, GifStatePayload, MusicCloudSearchPayload, MusicSongPayload, MusicStatePayload, RecorderDevicesPayload, RecorderStartResult, RecorderStatePayload, TtsStatePayload, TtsVoicePayload } from '@/api/messages'
 import { invokeDomain, isDomainAvailable } from '@/api/bridge'
@@ -599,6 +600,31 @@ export const hostApi = {
     /** 收集进程 / 用户 / 系统三层环境变量，并做 PATH 体检（只读） */
     async envCollect(): Promise<EnvOutcome> {
       return invokeDomain<EnvOutcome>('native', 'EnvCollect', [], 120_000)
+    },
+
+    /** 写入一个用户/系统层环境变量（value 空串 = 删除）；进程层不接受写入 */
+    async envSetValue(scope: 'user' | 'machine', name: string, value: string): Promise<EnvWriteResult> {
+      return invokeDomain<EnvWriteResult>('native', 'EnvSetValue', [scope, name, value])
+    },
+
+    /** 删除一个用户/系统层环境变量 */
+    async envDeleteValue(scope: 'user' | 'machine', name: string): Promise<EnvWriteResult> {
+      return invokeDomain<EnvWriteResult>('native', 'EnvDeleteValue', [scope, name])
+    },
+
+    /** 一键清理用户层 PATH（删掉不存在/空/重复条目），返回删除明细 */
+    async envCleanPath(): Promise<EnvWriteResult> {
+      return invokeDomain<EnvWriteResult>('native', 'EnvCleanPath', [])
+    },
+
+    /** 读取用户层 PATH 原始值（未展开 %VAR%），供单条目删除 */
+    async envGetUserPath(): Promise<string> {
+      return invokeDomain<string>('native', 'EnvGetUserPath', [])
+    },
+
+    /** 整体写回用户层 PATH（REG_EXPAND_SZ，保留 %VAR% 引用） */
+    async envSetUserPath(raw: string): Promise<EnvWriteResult> {
+      return invokeDomain<EnvWriteResult>('native', 'EnvSetUserPath', [raw])
     },
 
     async readClipboardText(): Promise<ClipboardTextResult> {
