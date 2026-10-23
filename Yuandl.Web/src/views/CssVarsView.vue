@@ -162,7 +162,6 @@ async function copyGroup(items: VarItem[], label: string) {
 
 <style scoped>
 .cv-page {
-  padding: 12px;
 }
 .main-card {
   max-width: 1200px;

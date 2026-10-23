@@ -189,7 +189,6 @@ function loadSample() {
 
 <style scoped>
 .ts-page {
-  padding: 12px;
 }
 .main-card {
   max-width: 1200px;

@@ -181,8 +181,6 @@ watch(width, () => ElMessage.info(`已切换到 float${width.value}`))
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-width: 900px;
-  margin: 0 auto;
 }
 
 .row {

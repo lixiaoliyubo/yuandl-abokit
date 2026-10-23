@@ -469,7 +469,6 @@ const summary = computed(() => {
   height: 100%;
   min-height: 0;
   overflow: auto;
-  padding-right: 2px;
 }
 
 .block {

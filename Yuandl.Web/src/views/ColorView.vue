@@ -283,7 +283,6 @@ onMounted(() => {
   gap: 12px;
   height: 100%;
   overflow: auto;
-  padding-bottom: 12px;
 }
 
 .cur-grid {

@@ -312,7 +312,8 @@ public static class NavItems
             // 码位已用 tools/check-glyphs.py E714 核实存在于 segmdl2.ttf 的 cmap（非豆腐块）。
             // 🔴 从「格式转换」组挪到这里：用户反馈音频/视频转码本质是媒体处理，
             //   放在「各种格式互转」里跟 JSON/YAML 混在一起找起来很别扭。
-            new NavItem("音视频格式转换", "/mediaing/ffmpeg", "\uE714"),
+            // 🔴 路由必须与前端路由表一致（/converters/ffmpeg）：此前误写 /mediaing/ffmpeg 导致点击 404。
+            new NavItem("音视频格式转换", "/converters/ffmpeg", "\uE714"),
         ]),
     ];
 

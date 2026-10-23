@@ -372,7 +372,6 @@ function fillSample() {
 
 <style scoped>
 .b32-page {
-  padding: 12px;
 }
 .main-card {
   max-width: 1100px;

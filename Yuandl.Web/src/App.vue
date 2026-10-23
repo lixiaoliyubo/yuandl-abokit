@@ -21,7 +21,42 @@ const nav = useNavStore()
 const theme = useThemeStore()
 const font = useFontStore()
 
-const pageTitle = computed(() => route.meta.title ?? '')
+// ---------------------------------------------------------------------------
+// 页头多标签页（已打开页面，类浏览器标签）
+// ---------------------------------------------------------------------------
+// 🔴 以路由为唯一标识：`name` 直接用 path，激活态由 route.path 驱动，
+//    不单独维护 active 状态 —— 避免「路由已变但标签未跟随」的竞态。
+// 🔴 关闭当前标签后跳相邻标签；全部关完回首页。
+interface PageTab {
+  path: string
+  title: string
+}
+const openedTabs = ref<PageTab[]>([])
+
+watch(
+  () => route.path,
+  (path) => {
+    if (openedTabs.value.some((t) => t.path === path)) return
+    openedTabs.value.push({ path, title: String(route.meta.title ?? path) })
+  },
+  { immediate: true },
+)
+
+function onTabClick(name: string | number): void {
+  const path = String(name)
+  if (path !== route.path) void router.push(path)
+}
+
+function closeTab(name: string | number): void {
+  const path = String(name)
+  const idx = openedTabs.value.findIndex((t) => t.path === path)
+  if (idx === -1) return
+  openedTabs.value.splice(idx, 1)
+  if (path === route.path) {
+    const next = openedTabs.value[idx] ?? openedTabs.value[idx - 1]
+    void router.push(next?.path ?? '/')
+  }
+}
 
 // ---------------------------------------------------------------------------
 // 路由错误边界
@@ -795,7 +830,22 @@ async function onToggleFavorite(): Promise<void> {
           <span class="yd-glyph shell__hamburger-glyph">&#xE700;</span>
         </el-button>
 
-        <span class="shell__title">{{ pageTitle }}</span>
+        <!-- 已打开页面的标签页（类浏览器多标签：点击切换、可关闭） -->
+        <el-tabs
+          class="shell__page-tabs"
+          type="card"
+          :model-value="route.path"
+          @tab-click="(p: { props: { name: string | number } }) => onTabClick(p.props.name)"
+          @tab-remove="closeTab"
+        >
+          <el-tab-pane
+            v-for="t in openedTabs"
+            :key="t.path"
+            :name="t.path"
+            :label="t.title"
+            closable
+          />
+        </el-tabs>
         <span class="shell__spacer" />
 
         <!--
@@ -1174,9 +1224,31 @@ async function onToggleFavorite(): Promise<void> {
   border-bottom: 1px solid var(--el-border-color);
 }
 
-.shell__title {
-  font-weight: var(--yd-weight-semibold);
-  font-size: var(--yd-font-md);
+// 页头多标签：吃掉 header 左侧剩余空间，内部单行滚动；
+// 🔴 el-tabs 自带底部边框与 header 底边框叠加会出现双线，去掉自身 border-bottom
+.shell__page-tabs {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+
+  :deep(.el-tabs__header) {
+    margin: 0;
+    border-bottom: none;
+  }
+
+  :deep(.el-tabs__nav) {
+    border: none;
+  }
+
+  :deep(.el-tabs__item) {
+    height: calc(var(--yd-header-height) - 10px);
+    line-height: calc(var(--yd-header-height) - 10px);
+    font-size: var(--yd-font-sm);
+  }
+
+  :deep(.el-tabs__content) {
+    display: none;
+  }
 }
 
 .shell__spacer {
@@ -1270,7 +1342,8 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 .shell__main {
-  padding: var(--yd-space-5);
+  /* 🔴 内容区不加 padding：页面根容器一律铺满（由各页面自行决定内边距） */
+  padding: 0;
   overflow-y: auto;
   background: var(--el-bg-color-page);
 }
@@ -1309,7 +1382,7 @@ async function onToggleFavorite(): Promise<void> {
   }
 
   .shell__main {
-    padding: var(--yd-space-3);
+    padding: 0;
   }
 
   // 触控目标放大（02-体验规范 §2.5）
@@ -1331,10 +1404,6 @@ async function onToggleFavorite(): Promise<void> {
   // 窄屏收藏按钮也只留星标（同主题按钮的理由：不与标题争宽）
   .shell__favorite-label {
     display: none;
-  }
-
-  .shell__title {
-    font-size: var(--yd-font-base);
   }
 }
 </style>

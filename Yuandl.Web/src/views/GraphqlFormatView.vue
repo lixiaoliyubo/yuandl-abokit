@@ -410,7 +410,6 @@ query { user { ...F posts { ...F } } }`,
 
 <style scoped>
 .gql-page {
-  padding: 12px;
 }
 .main-card {
   max-width: 1200px;

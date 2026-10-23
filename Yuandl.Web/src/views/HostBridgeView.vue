@@ -581,7 +581,6 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 1080px;
 }
 
 .card-header {

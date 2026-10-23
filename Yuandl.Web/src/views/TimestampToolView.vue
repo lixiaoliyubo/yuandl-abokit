@@ -214,7 +214,6 @@ onMounted(async () => {
   flex-direction: column;
   gap: 12px;
   overflow: auto;
-  padding-bottom: 12px;
 }
 
 .block {

@@ -786,15 +786,31 @@ const TOOLS: Array<{ id: ShapeKind; label: string }> = [
               :class="{ selected: s.id === selectedId }"
               @pointerdown="selectShape(s, $event)"
             >
+              <!-- 🔴 透明命中矩形：细线/无填充图形也能点中选中拖动 -->
+              <rect
+                class="hit-area"
+                :x="s.x"
+                :y="s.y"
+                :width="Math.max(s.w, 8)"
+                :height="Math.max(s.h, 8)"
+                fill="transparent"
+              />
               <path v-if="s.kind === 'path'" v-bind="shapeEl(s)" :d="pathD(s.points)" />
               <text v-else-if="s.kind === 'text'" v-bind="shapeEl(s)">{{ s.text }}</text>
-              <component :is="s.kind" v-else v-bind="shapeEl(s)" />
+              <!-- 🔴 不能用 <component :is>：动态字符串在 Vue 中会渲染成 HTML 命名空间元素，SVG 属性/命中全部失效 -->
+              <circle v-else-if="s.kind === 'circle'" v-bind="shapeEl(s)" />
+              <ellipse v-else-if="s.kind === 'ellipse'" v-bind="shapeEl(s)" />
+              <line v-else-if="s.kind === 'line'" v-bind="shapeEl(s)" />
+              <rect v-else v-bind="shapeEl(s)" />
             </g>
 
             <!-- 正在拖出的新图形（半透明预览） -->
             <g v-if="draftShape" class="draft">
               <path v-if="draftShape.kind === 'path'" v-bind="shapeEl(draftShape)" :d="pathD(draftShape.points)" />
-              <component :is="draftShape.kind" v-else v-bind="shapeEl(draftShape)" />
+              <circle v-else-if="draftShape.kind === 'circle'" v-bind="shapeEl(draftShape)" />
+              <ellipse v-else-if="draftShape.kind === 'ellipse'" v-bind="shapeEl(draftShape)" />
+              <line v-else-if="draftShape.kind === 'line'" v-bind="shapeEl(draftShape)" />
+              <rect v-else v-bind="shapeEl(draftShape)" />
             </g>
 
             <!-- 选中框与控制点 -->
@@ -1027,9 +1043,9 @@ const TOOLS: Array<{ id: ShapeKind; label: string }> = [
     background-position: 0 0, 0 8px, 8px -8px, -8px 0;
   }
 
-  /* 图形自身不接收指针事件，由外层 g 统一处理选中 —— 否则细线/描边为 none 的
-     图形几乎点不中（只有笔画路径上有像素才算命中） */
-  .shape > * {
+  /* 图形自身不接收指针事件，由 g 内的透明命中矩形统一接收 —— 否则细线/描边
+     为 none 的图形几乎点不中（只有笔画路径上有像素才算命中） */
+  .shape > :not(.hit-area) {
     pointer-events: none;
   }
 
