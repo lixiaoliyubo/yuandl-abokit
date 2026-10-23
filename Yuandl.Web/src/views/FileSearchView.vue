@@ -286,7 +286,16 @@ onBeforeUnmount(() => {
 
       <div class="drives">
         <span class="sub-label">搜索位置：</span>
-        <el-checkbox v-for="d in drives" :key="d" v-model="checkedDrives" :value="d" :label="d">{{ d }}</el-checkbox>
+        <!--
+          🔴 必须包在 <el-checkbox-group> 里：多个 checkbox 共享一个数组 v-model
+             （多选语义）只有 group 能提供 —— 脱离分组时 EP 把每个 checkbox 当
+             独立布尔开关处理，数组传给 modelValue 就触发
+             「Invalid prop: Expected Number | String | Boolean, got Array」，
+             且勾选会把整个数组替换成布尔值，多选实际是坏的。
+        -->
+        <el-checkbox-group v-model="checkedDrives">
+          <el-checkbox v-for="d in drives" :key="d" :value="d" :label="d">{{ d }}</el-checkbox>
+        </el-checkbox-group>
         <div class="custom-path">
           <el-input v-model="customPath" placeholder="或自定义路径" class="path-input" />
           <el-button size="small" @click="browseFolder">浏览</el-button>
