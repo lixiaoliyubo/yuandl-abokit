@@ -325,21 +325,23 @@ defineExpose({ flash })
   }
 }
 
-/* 内圆：白色渐变盘面 + 色调内阴影（参考白色圆盘中凹效果） */
+/* 内圆：柔白立体盘面 —— 左上高光、向右下淡灰过渡、底部柔和投影 */
 .er-inner {
   position: absolute;
   inset: 17%;
   border-radius: 50%;
   pointer-events: none;
   background: radial-gradient(
-    circle at 50% 40%,
-    rgb(255 255 255 / 92%) 0%,
-    rgb(255 255 255 / 72%) 55%,
-    color-mix(in srgb, var(--er-hi) 22%, rgb(255 255 255 / 30%)) 100%
+    circle at 32% 26%,
+    rgb(255 255 255 / 98%) 0%,
+    rgb(252 253 255 / 94%) 46%,
+    rgb(239 244 251 / 92%) 78%,
+    rgb(231 238 247 / 90%) 100%
   );
   box-shadow:
-    inset 0 0 18px color-mix(in srgb, var(--er-main) 16%, transparent),
-    inset 0 2px 6px rgb(255 255 255 / 85%);
+    0 12px 26px color-mix(in srgb, var(--er-main) 18%, rgb(0 0 0 / 20%)),
+    inset 0 -9px 20px rgb(178 198 224 / 30%),
+    inset 0 3px 8px rgb(255 255 255 / 95%);
 }
 
 .er-svg {

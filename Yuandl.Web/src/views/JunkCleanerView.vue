@@ -1108,6 +1108,8 @@ onBeforeUnmount(() => {
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
+  /* 柔和投影，贴合白色立体盘面 */
+  filter: drop-shadow(0 2px 3px rgb(30 90 170 / 28%));
 }
 
 .run-ring-pct-sign {
