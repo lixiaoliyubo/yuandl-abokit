@@ -524,6 +524,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '世界时钟', icon: 'Clock' },
   },
   {
+    // 番茄钟：纯前端计时（时间戳防漂移）+ WebAudio 提示音 + 标题栏倒计时，无需宿主
+    path: '/utility/pomodoro',
+    name: 'utility-pomodoro',
+    component: () => import('@/views/PomodoroView.vue'),
+    meta: { title: '番茄钟', icon: 'Timer' },
+  },
+  {
     // 图片打码/局部遮挡：Canvas 框选 + 马赛克/模糊/纯色，纯前端
     path: '/mediaing/image-mask',
     name: 'mediaing-image-mask',
@@ -536,6 +543,20 @@ const routes: RouteRecordRaw[] = [
     name: 'debugging-wake-on-lan',
     component: () => import('@/views/WakeOnLanView.vue'),
     meta: { title: '网络唤醒', icon: 'SwitchButton' },
+  },
+  {
+    // Hosts 编辑器：读写在宿主 native.HostsRead/HostsWrite（非管理员经 cmd copy + runas 弹 UAC）
+    path: '/debugging/hosts-editor',
+    name: 'debugging-hosts-editor',
+    component: () => import('@/views/HostsEditorView.vue'),
+    meta: { title: 'Hosts 编辑器', icon: 'Notebook' },
+  },
+  {
+    // HTTP Mock Server：宿主 TcpListener 手写 HTTP（HttpListener 需 urlacl 授权故不用），仅绑回环
+    path: '/debugging/mock-server',
+    name: 'debugging-mock-server',
+    component: () => import('@/views/MockServerView.vue'),
+    meta: { title: 'HTTP Mock 服务', icon: 'Monitor' },
   },
   {
     // DNS over HTTPS JSON API（Cloudflare/Google），CORS 开放，纯前端

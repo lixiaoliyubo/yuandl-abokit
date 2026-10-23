@@ -141,6 +141,8 @@ public static class NavItems
             new NavItem("日期区间计算", "/utility/date-calc", "\uE8BF"),
             // E823 = Clock（时钟）：世界时钟语义（时间戳工具同码位复用）。
             new NavItem("世界时钟", "/utility/world-clock", "\uE823"),
+            // E823 复用（Clock，与世界时钟同码位）：番茄钟同为"时间"语义，换新码位有豆腐块风险。
+            new NavItem("番茄钟", "/utility/pomodoro", "\uE823"),
             new NavItem("剪贴板历史", "/utility/clipboard", "\uE77F"),
             new NavItem("Android 证书生成", "/utility/android-keytool", "\uE72E"),
             // E8EA = CellPhone（手机）：取"Android 设备"这一最近语义；
@@ -193,6 +195,10 @@ public static class NavItems
             // E770 = SetUp（齿轮加号）：取"安装/配置"这一最近语义；
             // 码位已用 tools/check-glyphs.py E770 核实存在于 segmdl2.ttf 的 cmap（非豆腐块）。
             new NavItem("前端环境部署", "/debugging/front-env", "\uE770"),
+            // E70F = Edit（铅笔）：编辑系统 Hosts 文件语义；码位经 fontTools 读 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("Hosts 编辑器", "/debugging/hosts-editor", "\uE70F"),
+            // E7F4 = MapLayers（多层）：Mock 规则前缀匹配分发语义；码位经 cmap + PIL 实绘核实存在（非豆腐块）。
+            new NavItem("HTTP Mock 服务", "/debugging/mock-server", "\uE7F4"),
         ]),
         new NavGroup("管理", "\uE713",
         [

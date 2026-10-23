@@ -2687,7 +2687,25 @@ export interface WakeOnLanResult {
   broadcast: string[]
 }
 
+/** `native.HostsRead` 结果 */
+export interface HostsReadResult {
+  content: string
+  path: string
+  isElevated: boolean
+  /** 宿主进程能否直接写 hosts（决定是否要走 UAC） */
+  writable: boolean
+}
+
+/** `native.HostsWrite` 结果 */
+export interface HostsWriteResult {
+  saved: boolean
+  flushed: boolean
+  /** flushdns 输出异常时的提示（null = 刷新成功） */
+  flushError?: string | null
+}
+
 declare module 'vue-router'
+
  {
   interface RouteMeta {
     /** 页面标题，用于顶栏显示 */

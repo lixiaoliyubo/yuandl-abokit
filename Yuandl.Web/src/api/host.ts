@@ -5,6 +5,8 @@ import type {
   HashDirectoryParams,
   HashDirectoryResult,
   WakeOnLanResult,
+  HostsReadResult,
+  HostsWriteResult,
   ApiWebSocketState,
   BarcodeDecodeInput,
   BarcodeDecodeResultDto,
@@ -578,6 +580,34 @@ export const hostApi = {
     /** 发送 Wake-on-LAN 魔术包（UDP 广播，各网卡广播地址连发 3 包；10s 超时） */
     async wakeOnLan(mac: string, port = '9'): Promise<WakeOnLanResult> {
       return invokeDomain<WakeOnLanResult>('native', 'WakeOnLan', [mac, port], 10_000)
+    },
+
+    /** 读取 hosts 原文 + 是否管理员 / 可写 */
+    async hostsRead(): Promise<HostsReadResult> {
+      return invokeDomain<HostsReadResult>('native', 'HostsRead')
+    },
+
+    /** 保存 hosts（无权限自动走 UAC copy），可选保存后 flushdns */
+    async hostsWrite(content: string, flushDns = true): Promise<HostsWriteResult> {
+      return invokeDomain<HostsWriteResult>('native', 'HostsWrite', [content, String(flushDns)], 60_000)
+    },
+
+    /** 启动 Mock Server（TcpListener 只绑 127.0.0.1，无 HttpListener 授权问题；port 0 = 随机） */
+    async mockServerStart(rulesJson: string, port = '0'): Promise<{ running: boolean; port: number; ruleCount: number }> {
+      return invokeDomain('native', 'MockServerStart2', [rulesJson, port], 30_000)
+    },
+
+    async mockServerStop(): Promise<{ running: boolean; wasRunning: boolean }> {
+      return invokeDomain('native', 'MockServerStop')
+    },
+
+    async mockServerStatus(): Promise<{ running: boolean; port: number; ruleCount: number }> {
+      return invokeDomain('native', 'MockServerStatus')
+    },
+
+    /** 拉取 Mock Server 最近 200 条访问日志（前端轮询） */
+    async mockServerLogs(): Promise<{ logs: string[] }> {
+      return invokeDomain('native', 'MockServerLogs')
     },
 
     /** 把 Base64 图片写入系统剪贴板 */
