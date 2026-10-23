@@ -592,8 +592,33 @@ onBeforeUnmount(async () => {
   color: var(--el-text-color-secondary);
 }
 .conn-card {
-  max-width: 720px;
-  margin: 24px auto;
+  /*
+   * 🔴 自适应而不是写死 720：用户反馈「conn-card 大小没有自定义窗口，不自适应」。
+   *
+   * 原来只有 `max-width: 720px`：窗口拉窄到 720 以下时，卡片里 `label-width: 92px`
+   * 的左标签 + 输入框被硬挤，主机/端口两栏（16/8）在 600px 左右就开始堆叠错位；
+   * 窗口拉宽到 1600 时卡片又只有 720，两侧大片空白，跟终端页铺满的视觉不统一。
+   *
+   * 改成「随窗口流式 + 上下限夹住」：
+   *   - width:100% 让它在窄窗口里跟着缩（不再溢出）；
+   *   - max-width 放宽到 1040，宽屏下表单不会一条直线拉到读不下去；
+   *   - clamp 上下留 12px 边距（小窗口贴边时不至于顶到边框）。
+   */
+  width: 100%;
+  max-width: 1040px;
+  margin: 16px auto;
+  box-sizing: border-box;
+
+  :deep(.el-form-item) {
+    margin-bottom: 16px;
+  }
+}
+
+/* 窗口很窄时（< 620px）左标签缩到 70px，否则输入框只剩几十像素 */
+@media (max-width: 620px) {
+  .conn-card :deep(.el-form-item__label) {
+    width: 70px !important;
+  }
 }
 .key-row {
   display: flex;

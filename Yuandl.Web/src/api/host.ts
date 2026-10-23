@@ -104,7 +104,7 @@ import type {
   DuplicateRecycleResult,
   EnvOutcome,
   PortManagerKillResult,
-  PortScanOutcome,
+  PortScanProgress,
   ScreenZoomResult,
   PortManagerListResult,
   PortManagerRestartResult,
@@ -318,20 +318,21 @@ export const hostApi = {
     },
 
     /**
-     * 扫描目标主机的一段 TCP 端口（原生 socket，一次调用返回全部结果）。
+     * 启动一段 TCP 端口的后台扫描，**立即返回** taskId 与端口总数。
      *
-     * 与 `ping` 的区别：ping 是 ICMP / 子进程、结果流式回推；端口扫描耗时可控、
-     * 结果一次性给出，故同步返回（前端用 loading 态兜住）。
+     * 🔴 不再同步等结果：早期写法是"一次调用跑完整轮"，桥层有 10s 超时保护，
+     * 扫 1 万个端口时必然抛「宿主调用超时：native.PortScanStart（10000ms）」。
+     * 现在扫描在宿主后台跑，前端用 {@link portScanStatus} 轮询进度与命中。
      */
-    async portScan(
+    async portScanStart(
       host: string,
       startPort: number,
       endPort: number,
       timeoutMs: number,
       concurrency: number,
       readBanner: boolean,
-    ): Promise<PortScanOutcome> {
-      return invokeDomain<PortScanOutcome>('native', 'PortScanStart', [
+    ): Promise<{ taskId: string; totalPorts: number }> {
+      return invokeDomain<{ taskId: string; totalPorts: number }>('native', 'PortScanStart', [
         host,
         String(startPort),
         String(endPort),
@@ -339,6 +340,21 @@ export const hostApi = {
         String(concurrency),
         readBanner ? 'true' : 'false',
       ])
+    },
+
+    /**
+     * 查询端口扫描进度。轮询间隔建议 400–600ms。
+     *
+     * `phase` 取 `running` / `done` / `canceled` / `failed` / `none`（没有任务）。
+     * `openPorts` 是**截至当前的增量全量**（已发现的所有开放端口），直接渲染即可。
+     */
+    async portScanStatus(taskId: string): Promise<PortScanProgress> {
+      return invokeDomain<PortScanProgress>('native', 'PortScanStatus', [taskId])
+    },
+
+    /** 取消当前端口扫描（没有任务时静默成功） */
+    async portScanStop(): Promise<{ stopped: boolean }> {
+      return invokeDomain<{ stopped: boolean }>('native', 'PortScanStop', [])
     },
 
     /** 以 Shell 方式启动外部程序（系统工具快捷启动） */
@@ -2624,8 +2640,8 @@ export const dbBrowse = {
     return invokeDomain('native', 'DbBrowseColumns', [sessionId, table], 60_000)
   },
 
-  query(sessionId: string, sql: string, maxRows: number): Promise<DbQueryResult> {
-    return invokeDomain('native', 'DbBrowseQuery', [sessionId, sql, String(maxRows)], 120_000)
+  query(sessionId: string, sql: string, maxRows: number, allowWrite = false): Promise<DbQueryResult> {
+    return invokeDomain('native', 'DbBrowseQuery', [sessionId, sql, String(maxRows), allowWrite ? '1' : '0'], 120_000)
   },
 
   preview(sessionId: string, table: string, skip: number, take: number): Promise<{ sql: string; result: DbQueryResult }> {

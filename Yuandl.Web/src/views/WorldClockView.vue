@@ -148,7 +148,12 @@ const convResult = computed(() => {
         </div>
       </template>
       <div class="clock-grid">
-        <div v-for="(c, i) in clocks" :key="c.zone" class="clock-card" :class="{ night: !isDay(c.zone) }">
+        <div
+          v-for="(c, i) in clocks"
+          :key="c.zone"
+          class="clock-card"
+          :class="[`tone-${i % 6}`, { night: !isDay(c.zone) }]"
+        >
           <div class="clock-head">
             <span class="clock-label">{{ c.label }}</span>
             <el-button :icon="Delete" text size="small" class="del" @click="removeClock(i)" />
@@ -223,10 +228,28 @@ const convResult = computed(() => {
   border: 1px solid var(--el-border-color-light);
   border-radius: 10px;
   padding: 12px 14px;
-  transition: background 0.3s;
+  transition: background 0.3s, border-color 0.3s;
 
+  /*
+   * 每个时区卡片一个「淡淡的」主题色底，用于在一屏十几张卡里快速区分。
+   *
+   * 🔴 为什么用 `color-mix` 而不是直接写 rgba/hex：
+   *   1) 硬编码色被 tools/check-hardcoded-colors.mjs 拦（项目配色必须走主题变量）；
+   *   2) 主题有亮/暗四套，写死浅色在暗色主题下会变成刺眼的白块；
+   *      `color-mix(in srgb, <主题色> 12%, transparent)` 会自动跟随当前主题。
+   * 🔴 只混 10%~15%：用户要的是「淡淡背景」，高了就成了彩色便签纸，反而抢时间数字。
+   */
+  &.tone-0 { background: color-mix(in srgb, var(--el-color-primary) 11%, transparent); border-color: color-mix(in srgb, var(--el-color-primary) 22%, transparent); }
+  &.tone-1 { background: color-mix(in srgb, var(--el-color-success) 11%, transparent); border-color: color-mix(in srgb, var(--el-color-success) 22%, transparent); }
+  &.tone-2 { background: color-mix(in srgb, var(--el-color-warning) 12%, transparent); border-color: color-mix(in srgb, var(--el-color-warning) 24%, transparent); }
+  &.tone-3 { background: color-mix(in srgb, var(--el-color-danger) 10%, transparent); border-color: color-mix(in srgb, var(--el-color-danger) 20%, transparent); }
+  &.tone-4 { background: color-mix(in srgb, var(--el-color-info) 12%, transparent); border-color: color-mix(in srgb, var(--el-color-info) 24%, transparent); }
+  &.tone-5 { background: color-mix(in srgb, var(--el-color-primary-light-3) 16%, transparent); border-color: color-mix(in srgb, var(--el-color-primary-light-3) 30%, transparent); }
+
+  /* 夜间：压暗一档，与白天的同一主题色区分开 */
   &.night {
-    background: var(--el-fill-color-light);
+    background: color-mix(in srgb, var(--el-text-color-primary) 8%, transparent);
+    border-color: var(--el-border-color);
   }
 
   .clock-head {

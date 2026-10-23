@@ -16,7 +16,7 @@ interface WsMessage {
   size?: number
 }
 
-const url = ref('wss://echo.websocket.events')
+const url = ref('wss://echo.websocket.org')
 const connected = ref(false)
 const connecting = ref(false)
 const messages = ref<WsMessage[]>([])

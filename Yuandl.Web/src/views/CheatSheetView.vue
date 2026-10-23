@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
@@ -8,20 +9,28 @@ import {
   USER_AGENTS,
   matchesKeyword,
 } from '@/utils/cheatSheet'
+import { MIME_TYPES } from '@/utils/mimeType'
 
 /**
- * 开发者速查（HTTP 状态码 / User-Agent / Content-Type）
+ * 开发者速查（HTTP 状态码 / User-Agent / Content-Type / MIME）
  * ----------------------------------------------------------------------------
- * 三个 Tab 共用顶部一个搜索框：
+ * 四个 Tab 共用顶部一个搜索框：
  *   · 状态码：按码值 / 英文短语 / 中文含义 / 场景说明 全文匹配；
  *   · UA：按浏览器名与 UA 串匹配；
- *   · Content-Type：按类型值与用途匹配。
+ *   · Content-Type：按类型值与用途匹配；
+ *   · MIME：按扩展名 / MIME 值 / 中文描述匹配（约 623 条，原独立页面已并入这里）。
  *
- * 每一行都能**单击复制**主要字段（状态码复制码值、UA 复制整串、CT 复制类型值），
+ * 每一行都能**单击复制**主要字段（状态码复制码值、UA 复制整串、CT/MIME 复制类型值），
  * 这是查表工具唯一真正需要的交互 —— 不用选文字再 Ctrl+C。
  */
-const activeTab = ref<'status' | 'ua' | 'content'>('status')
+const activeTab = ref<'status' | 'ua' | 'content' | 'mime'>('status')
 const keyword = ref('')
+
+// 旧路由 /utility/mime 会重定向到本页并带 ?tab=mime，这里尊重它
+const route = useRoute()
+if (route.query.tab === 'mime') {
+  activeTab.value = 'mime'
+}
 
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 
@@ -41,6 +50,25 @@ const filteredUas = computed(() =>
 const filteredContentTypes = computed(() =>
   CONTENT_TYPES.filter((item) => matchesKeyword([item.value, item.usage, item.note], keyword.value)),
 )
+
+/**
+ * MIME 字典过滤。
+ *
+ * 🔴 与其它三个 Tab 不同：这里用 `includes` 而不是 `matchesKeyword`。
+ *    扩展名只有 ".js" 这种短串，用户敲 "js" 必须能命中 —— 分词式匹配会把
+ *    短词当成噪音过滤掉，MIME 查询反而查不出东西。
+ *    另外描述也参与匹配（"图片"/"压缩"这类中文词是主要入口）。
+ */
+const filteredMimes = computed(() => {
+  const q = keyword.value.trim().toLowerCase()
+  if (!q) return MIME_TYPES
+  return MIME_TYPES.filter(
+    (item) =>
+      item.ext.toLowerCase().includes(q)
+      || item.mime.toLowerCase().includes(q)
+      || item.desc.toLowerCase().includes(q),
+  )
+})
 
 const totalCount = computed(
   () => filteredGroups.value.reduce((sum, group) => sum + group.items.length, 0),
@@ -88,12 +116,13 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
           <el-radio-button value="status">HTTP 状态码</el-radio-button>
           <el-radio-button value="ua">User-Agent</el-radio-button>
           <el-radio-button value="content">Content-Type</el-radio-button>
+          <el-radio-button value="mime">MIME 类型</el-radio-button>
         </el-radio-group>
 
         <el-input
           v-model="keyword"
           class="search"
-          placeholder="搜索码值 / 名称 / 说明，例如 401、上传、json"
+          placeholder="搜索码值 / 名称 / 说明，例如 401、上传、json、.png"
           clearable
         />
 
@@ -103,7 +132,9 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
               ? `${totalCount} 条`
               : activeTab === 'ua'
                 ? `${filteredUas.length} 条`
-                : `${filteredContentTypes.length} 条`
+                : activeTab === 'content'
+                  ? `${filteredContentTypes.length} 条`
+                  : `${filteredMimes.length} 条`
           }}
         </el-tag>
       </div>
@@ -154,7 +185,7 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
       </el-card>
 
       <!-- ============ Content-Type ============ -->
-      <el-card v-else shadow="never" class="group">
+      <el-card v-else-if="activeTab === 'content'" shadow="never" class="group">
         <el-empty v-if="!filteredContentTypes.length" description="没有匹配的 Content-Type" :image-size="80" />
         <div v-else class="rows yd-zebra">
           <div
@@ -167,6 +198,24 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
             <span class="ct-value mono">{{ item.value }}</span>
             <span class="meaning">{{ item.usage }}</span>
             <span class="note">{{ item.note }}</span>
+          </div>
+        </div>
+      </el-card>
+
+      <!-- ============ MIME 类型（原独立页面并入） ============ -->
+      <el-card v-else shadow="never" class="group">
+        <el-empty v-if="!filteredMimes.length" description="没有匹配的 MIME 类型" :image-size="80" />
+        <div v-else class="rows yd-zebra">
+          <div
+            v-for="item in filteredMimes"
+            :key="item.ext"
+            class="row row--mime"
+            :title="`点击复制 ${item.mime}`"
+            @click="copyText(item.mime, `MIME（${item.ext}）`)"
+          >
+            <span class="ct-value mono">{{ item.ext }}</span>
+            <span class="ct-value mono">{{ item.mime }}</span>
+            <span class="note">{{ item.desc }}</span>
           </div>
         </div>
       </el-card>
@@ -254,6 +303,11 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
 .row--ua,
 .row--content {
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr) minmax(0, 1fr);
+}
+
+/* MIME：扩展名列固定窄，MIME 值一列，描述吃掉剩余 */
+.row--mime {
+  grid-template-columns: 90px minmax(0, 1.1fr) minmax(0, 2fr);
 }
 
 .code {

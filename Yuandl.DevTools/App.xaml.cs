@@ -76,6 +76,13 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // 🔴 CodePages 编码（GBK/936 等）在 .NET Core 后被移出核心，必须注册提供程序才能用。
+        // 以前只在个别服务类里惰性注册（FrontEnvDev / ApiHttpEngine / LyricSource），
+        // 结果计划任务页（schtasks 输出按 936 解码）先于它们执行就直接抛
+        // 「No data is available for encoding 936」—— 注册必须发生在**任何**编码使用之前，
+        // 幂等无害，所以统一提前到启动最先执行。
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+
         StartupDiagnostics.Start(
             $"=== Yuandl.DevTools 启动 {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===");
 

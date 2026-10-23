@@ -34,8 +34,23 @@ public sealed partial class NativeBridge
         _ = int.TryParse(maxChildren, out int max);
         try
         {
+            // 进度回推：扫 C:\ 这种大目录要几十秒，没有进度用户会以为卡死。
+            // 服务端已按「400 文件 / 120ms」节流，这里直接转发即可。
             DiskUsageService.UsageOutcome outcome = await DiskUsageServiceInstance
-                .ScanAsync(path ?? "", max)
+                .ScanAsync(path ?? "", max, progress =>
+                {
+                    _eventHub.Publish(HostMessageNames.DiskUsageProgress, new
+                    {
+                        currentDir = progress.CurrentDir,
+                        scannedBytes = progress.ScannedBytes,
+                        scannedFiles = progress.ScannedFiles,
+                        scannedDirs = progress.ScannedDirs,
+                        scannedEntries = progress.ScannedEntries,
+                        totalBudget = progress.TotalBudget,
+                        percent = progress.Percent,
+                        elapsedMs = progress.ElapsedMs,
+                    });
+                })
                 .ConfigureAwait(false);
 
             if (!string.IsNullOrEmpty(outcome.Error))

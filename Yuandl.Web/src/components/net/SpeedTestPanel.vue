@@ -82,11 +82,18 @@ const centerSpeed = computed(() => {
 
 /* ------------------------- SVG 几何 ------------------------- */
 
-const SIZE = 280
+/**
+ * 圆盘几何。
+ *
+ * 🔴 尺寸只有这一处可改：.dial 的 CSS 宽高 = SIZE，SVG 的 viewBox 也 = SIZE，
+ * 两边必须同步（否则圆盘和弧线对不齐）。用户反馈原 288px 太大，占屏一半，
+ * 按「缩小 3/10」的要求改成 ~202px，所有半径系数同比缩放。
+ */
+const SIZE = 202
 const CENTER = SIZE / 2
-const R_OUTER = 130 // 外层虚线环
-const R_ARC = 112 // 中层进度弧
-const R_TICK = 92 // 内层刻度点
+const R_OUTER = 94 // 外层虚线环（原 130 × 0.724）
+const R_ARC = 81 // 中层进度弧（原 112 × 0.724）
+const R_TICK = 66 // 内层刻度点（原 92 × 0.724）
 
 /** 进度弧 path（270° 开口，从 135° 顺时针到 405°）。 */
 const ARC_SPAN = 270
@@ -242,7 +249,7 @@ const METRIC_CARDS = computed(() => [
             :key="i"
             :cx="tick.x"
             :cy="tick.y"
-            :r="i < litTickIndex ? 3.2 : 2.2"
+            :r="i < litTickIndex ? 2.4 : 1.7"
             :fill="i < litTickIndex ? phaseColor : '#dde3ec'"
           />
         </svg>
@@ -312,14 +319,15 @@ const METRIC_CARDS = computed(() => [
 .dial {
   position: relative;
   cursor: pointer;
-  width: 288px;
-  height: 288px;
+  /* 与脚本里的 SIZE 保持一致（202px）；改一边必须改另一边 */
+  width: 202px;
+  height: 202px;
   border-radius: 50%;
   transition: transform 0.25s ease;
   /* 白色圆盘的立体感：外圈柔和投影 + 顶部内高光 */
   box-shadow:
-    0 10px 30px rgb(15 23 42 / 12%),
-    0 2px 6px rgb(15 23 42 / 6%),
+    0 8px 22px rgb(15 23 42 / 12%),
+    0 2px 5px rgb(15 23 42 / 6%),
     inset 0 1px 0 rgb(255 255 255 / 90%);
   background: #fff;
 
@@ -382,7 +390,8 @@ const METRIC_CARDS = computed(() => [
 }
 
 .outer-ring {
-  transform-origin: 140px 140px;
+  /* = SIZE / 2（以前写死 140px = 280/2，圆盘缩到 202 后必须同步，否则旋转会偏心） */
+  transform-origin: 101px 101px;
   animation: dial-spin 24s linear infinite;
 }
 
@@ -414,7 +423,8 @@ const METRIC_CARDS = computed(() => [
 /* 白底上的文字一律用深色固定值：主题变量在深色主题下会变成浅色，
    压在白色圆盘上直接看不见（这是「圆内数字消失」这类 bug 的成因）。 */
 .dial-value {
-  font-size: 38px;
+  /* 圆盘缩到 202px 后字号同比收：38 → 27，否则数字会把弧线挤满 */
+  font-size: 27px;
   font-weight: 700;
   line-height: 1.1;
   color: #1f2733;
@@ -422,13 +432,13 @@ const METRIC_CARDS = computed(() => [
 }
 
 .dial-unit {
-  font-size: 13px;
+  font-size: 12px;
   color: #7a8699;
 }
 
 .dial-phase {
-  margin-top: 6px;
-  font-size: 12.5px;
+  margin-top: 4px;
+  font-size: 11.5px;
   color: #94a1b2;
 }
 

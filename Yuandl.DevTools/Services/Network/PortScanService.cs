@@ -91,7 +91,8 @@ public sealed class PortScanService
         int timeoutMs,
         int concurrency,
         bool readBanner,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Action<PortScanOutcome, int>? onProgress = null)
     {
         PortScanOutcome outcome = new() { Host = host, StartPort = startPort, EndPort = endPort };
         Stopwatch total = Stopwatch.StartNew();
@@ -129,11 +130,46 @@ public sealed class PortScanService
 
         List<Task<PortScanHit?>> tasks = new(totalPorts);
         List<PortScanHit> hits = new();
+        // 已完成的端口数（Interlocked 累加，多个探测并发完成时也是准确的）
+        int done = 0;
+        // 进度阶段里同步累计的命中数（只用于给用户看"已发现几个开放端口"，
+        // 最终结果仍以 Task.WhenAll 的返回值去重收集为准）
+        int foundSoFar = 0;
 
         for (int port = startPort; port <= endPort; port++)
         {
             int capturedPort = port;
-            tasks.Add(ProbeAsync(target, capturedPort, timeoutMs, readBanner, gate, cancellationToken));
+            tasks.Add(ProbeAndReportAsync(target, capturedPort, timeoutMs, readBanner, gate, cancellationToken));
+
+            async Task<PortScanHit?> ProbeAndReportAsync(
+                IPAddress addr, int p, int tmo, bool banner, SemaphoreSlim g, CancellationToken ct)
+            {
+                PortScanHit? hit = await ProbeAsync(addr, p, tmo, banner, g, ct).ConfigureAwait(false);
+                if (onProgress is null)
+                {
+                    return hit;
+                }
+
+                int finished = Interlocked.Increment(ref done);
+                if (hit is not null)
+                {
+                    Interlocked.Increment(ref foundSoFar);
+                }
+                // 节流：每 16 个端口或扫完最后一批才推（65535 个端口逐条推会把消息通道打爆）
+                if (finished % 16 == 0 || finished == totalPorts)
+                {
+                    try
+                    {
+                        outcome.OpenCount = Volatile.Read(ref foundSoFar);
+                        onProgress(outcome, finished);
+                    }
+                    catch
+                    {
+                        // 进度回调异常不影响扫描本身
+                    }
+                }
+                return hit;
+            }
         }
 
         PortScanHit?[] results = await Task.WhenAll(tasks).ConfigureAwait(false);

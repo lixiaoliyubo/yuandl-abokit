@@ -70,6 +70,28 @@ internal static class HostMessageNames
     /// <summary>宿主回推：垃圾清理进度。payload: <c>{ taskId, phase, status, message, currentName, currentIndex, total, percentage }</c></summary>
     public const string JunkCleanerProgress = "junkcleaner.progress";
 
+    /// <summary>
+    /// 宿主回推：重复文件扫描进度。
+    /// payload: <c>{ phase, currentDir, scannedFiles, candidates, groups, elapsedMs }</c>
+    /// </summary>
+    /// <remarks>
+    /// 扫描是三层递进（元数据分组 → 首尾块哈希 → 全量 SHA-256），
+    /// <c>phase</c> 取 <c>walk</c> / <c>block</c> / <c>full</c>，前端据此显示"正在扫描哪个阶段"。
+    /// 每 200 个文件或每 150ms 推一次，节流避免刷爆消息通道。
+    /// </remarks>
+    public const string DuplicateScanProgress = "duplicate.scan-progress";
+
+    /// <summary>
+    /// 宿主回推：磁盘空间分析扫描进度。
+    /// payload: <c>{ currentDir, scannedBytes, scannedFiles, scannedDirs, scannedEntries, totalBudget, percent, elapsedMs }</c>
+    /// </summary>
+    /// <remarks>
+    /// 扫一张大目录（如 <c>C:\</c>）要几秒到几十秒，没有进度用户只会以为卡死。
+    /// 每 400 个文件或每 120ms 推一次，节流避免刷爆消息通道。
+    /// <c>percent</c> 按条目预算（40 万）推算，且上限 99 —— 剩下那 1% 留给真正完成。
+    /// </remarks>
+    public const string DiskUsageProgress = "diskusage.progress";
+
     /// <summary>宿主回推：垃圾清理扫描到一个有结果的类别。payload: <c>{ taskId, index, name, size, details[] }</c></summary>
     public const string JunkCleanerItem = "junkcleaner.item";
 

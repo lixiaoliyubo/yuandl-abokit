@@ -49,6 +49,7 @@ import {
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
 import { tags as t } from '@lezer/highlight'
+import type { KeyBinding } from '@codemirror/view'
 import { loadLanguage, type CodeLanguage } from '@/utils/codeLanguages'
 import { registerCodeEditorView, unregisterCodeEditorView } from '@/utils/cmRegistry'
 import '@/styles/code-editor.scss'
@@ -61,6 +62,16 @@ const props = withDefaults(
     readonly?: boolean
     lineNumbers?: boolean
     placeholder?: string
+    /**
+     * 额外扩展（如按库表结构动态生成的补全源）。
+     *
+     * 🔴 用 `shallowRef` 语义传入并把变化当成「整体替换」：语言补全源通常是
+     * 由**异步拉到的元数据**算出来的，内容一变就要重建扩展，不能就地 mutate
+     * （Compartment.reconfigure 只认引用变化）。
+     */
+    extraExtensions?: Extension
+    /** 额外按键映射（优先级高于内置 defaultKeymap） */
+    extraKeymap?: KeyBinding[]
   }>(),
   { readonly: false, lineNumbers: true, placeholder: '' },
 )
@@ -75,6 +86,8 @@ const languageCompartment = new Compartment()
 const readonlyCompartment = new Compartment()
 const lineNumbersCompartment = new Compartment()
 const placeholderCompartment = new Compartment()
+const extraCompartment = new Compartment()
+const extraKeymapCompartment = new Compartment()
 
 /** 语言异步加载的竞态令牌：连续切语言时只认最后一次 */
 let languageToken = 0
@@ -151,6 +164,7 @@ onMounted(() => {
       foldGutter(),
       syntaxHighlighting(highlightStyle),
       keymap.of([
+        ...(props.extraKeymap ?? []),
         ...closeBracketsKeymap,
         ...defaultKeymap,
         ...searchKeymap,
@@ -158,9 +172,11 @@ onMounted(() => {
         ...foldKeymap,
         indentWithTab,
       ]),
+      extraKeymapCompartment.of([]),
       placeholderCompartment.of(props.placeholder ? cmPlaceholder(props.placeholder) : []),
       readonlyCompartment.of(readonlyExtensions(props.readonly)),
       languageCompartment.of([]),
+      extraCompartment.of(props.extraExtensions ?? []),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
           emit('update:modelValue', update.state.doc.toString())
@@ -220,6 +236,21 @@ watch(
     view?.dispatch({
       effects: placeholderCompartment.reconfigure(text ? cmPlaceholder(text) : []),
     })
+  },
+)
+
+// 额外扩展（SQL 库表补全源）变化 → 整体 reconfigure
+watch(
+  () => props.extraExtensions,
+  (ext) => {
+    view?.dispatch({ effects: extraCompartment.reconfigure(ext ?? []) })
+  },
+)
+
+watch(
+  () => props.extraKeymap,
+  (keys) => {
+    view?.dispatch({ effects: extraKeymapCompartment.reconfigure(keys ? keymap.of(keys) : []) })
   },
 )
 

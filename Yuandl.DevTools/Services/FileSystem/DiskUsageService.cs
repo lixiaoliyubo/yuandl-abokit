@@ -79,13 +79,40 @@ public sealed class DiskUsageService
     }
 
     /// <summary>
+    /// 扫描进度快照（推送频率受节流控制，前端拿到的不是逐文件而是「每 150ms 一次」）。
+    /// </summary>
+    public sealed class ScanProgress
+    {
+        /// <summary>当前正在统计的目录</summary>
+        public string CurrentDir { get; init; } = "";
+        /// <summary>已累计字节</summary>
+        public long ScannedBytes { get; init; }
+        /// <summary>已统计文件数</summary>
+        public int ScannedFiles { get; init; }
+        /// <summary>已统计目录数</summary>
+        public int ScannedDirs { get; init; }
+        /// <summary>已扫过的条目数（相对 MaxWalkEntries 的百分比基数）</summary>
+        public int ScannedEntries { get; init; }
+        /// <summary>条目预算上限（用于算百分比）</summary>
+        public int TotalBudget { get; init; }
+        /// <summary>进度百分比 0–100（按条目预算推算，永不到 100 直到完成）</summary>
+        public int Percent { get; init; }
+        public long ElapsedMs { get; init; }
+    }
+
+    /// <summary>
     /// 扫描一个目录（递归）。返回它的直接子项与总体积。
     /// </summary>
     /// <param name="path">根目录；空串则取全部驱动器</param>
     /// <param name="maxChildren">本层最多返回多少个子项</param>
-    public Task<UsageOutcome> ScanAsync(string path, int maxChildren)
+    /// <param name="onProgress">
+    /// 实时进度回调（可选）。内部按「每 400 次文件操作或 120ms」节流，
+    /// 避免大目录扫描时把事件总线刷爆 —— 一条消息要序列化 + 过一次 WebView 桥，
+    /// 逐文件推等于自杀。回调异常一律吞掉，不能让用户的目录因为 UI 挂了而扫不完。
+    /// </param>
+    public Task<UsageOutcome> ScanAsync(string path, int maxChildren, Action<ScanProgress>? onProgress = null)
     {
-        return Task.Run(() => Scan(path, maxChildren));
+        return Task.Run(() => Scan(path, maxChildren, onProgress));
     }
 
     /// <summary>列出全部驱动器容量（顶部条形图）。</summary>
@@ -116,11 +143,56 @@ public sealed class DiskUsageService
         return list;
     }
 
-    private static UsageOutcome Scan(string path, int maxChildren)
+    private static UsageOutcome Scan(string path, int maxChildren, Action<ScanProgress>? onProgress)
     {
         long startedAt = Environment.TickCount64;
         maxChildren = Math.Clamp(maxChildren <= 0 ? MaxChildrenPerLevel : maxChildren, 10, 2000);
         var warnings = new List<string>();
+
+        // ---- 进度节流 ----
+        // 「每 120ms 最多推一次」：一条事件要序列化 + 过 WebView 桥，逐文件推等于自杀。
+        // 状态放局部变量、通过闭包共享，Scan 与 Measure 都能读到最新值。
+        long lastReportTicks = 0;
+        int filesSinceReport = 0;
+        int liveBudget = MaxWalkEntries;
+        long liveBytes = 0;
+        int liveFiles = 0;
+        int liveDirs = 0;
+
+        void Report(string currentDir)
+        {
+            if (onProgress is null)
+            {
+                return;
+            }
+            long now = Environment.TickCount64;
+            if (now - lastReportTicks < 120 && filesSinceReport < 400)
+            {
+                return;
+            }
+            lastReportTicks = now;
+            filesSinceReport = 0;
+            int used = Math.Max(0, MaxWalkEntries - liveBudget);
+            int percent = (int)Math.Clamp(used * 100L / MaxWalkEntries, 0, 99);
+            try
+            {
+                onProgress(new ScanProgress
+                {
+                    CurrentDir = currentDir,
+                    ScannedBytes = liveBytes,
+                    ScannedFiles = liveFiles,
+                    ScannedDirs = liveDirs,
+                    ScannedEntries = used,
+                    TotalBudget = MaxWalkEntries,
+                    Percent = percent,
+                    ElapsedMs = now - startedAt,
+                });
+            }
+            catch
+            {
+                // UI 侧挂了也绝不能影响扫描
+            }
+        }
 
         // 根节点为空 → 列驱动器
         if (string.IsNullOrWhiteSpace(path))
@@ -181,6 +253,12 @@ public sealed class DiskUsageService
                 });
                 totalSize += info.Length;
                 totalFiles++;
+                liveBytes = totalSize;
+                liveFiles = totalFiles;
+                liveDirs = totalDirs;
+                liveBudget = budget;
+                filesSinceReport++;
+                Report(System.IO.Path.GetDirectoryName(file) ?? path);
             }
             catch (Exception ex)
             {
@@ -195,10 +273,23 @@ public sealed class DiskUsageService
                 truncated = true;
                 break;
             }
-            (long size, int fileCount, int dirCount) = Measure(dir, ref budget, warnings);
+            Report(dir);
+            (long size, int fileCount, int dirCount) = Measure(dir, ref budget, warnings, (bytes, f, d, cur) =>
+            {
+                liveBytes = totalSize + bytes;
+                liveFiles = totalFiles + f;
+                liveDirs = totalDirs + d;
+                liveBudget = budget;
+                filesSinceReport++;
+                Report(cur);
+            });
             totalSize += size;
             totalFiles += fileCount;
             totalDirs += dirCount + 1;
+            liveBytes = totalSize;
+            liveFiles = totalFiles;
+            liveDirs = totalDirs;
+            liveBudget = budget;
             if (budget <= 0)
             {
                 truncated = true;
@@ -254,7 +345,18 @@ public sealed class DiskUsageService
     }
 
     /// <summary>递归统计一个目录的体积与文件数（不跟随符号链接/联接点）。</summary>
-    private static (long Size, int FileCount, int DirCount) Measure(string dir, ref int budget, List<string> warnings)
+    /// <param name="dir">待统计目录</param>
+    /// <param name="budget">剩余条目预算（引用传递，跨调用共享）</param>
+    /// <param name="warnings">告警收集</param>
+    /// <param name="onTick">
+    /// 每处理一个文件回调一次（已累计字节 / 文件数 / 目录数 / 当前目录）。
+    /// 由调用方决定要不要节流上报 —— Measure 自己不做任何频率控制。
+    /// </param>
+    private static (long Size, int FileCount, int DirCount) Measure(
+        string dir,
+        ref int budget,
+        List<string> warnings,
+        Action<long, int, int, string>? onTick = null)
     {
         long size = 0;
         int files = 0;
@@ -281,6 +383,7 @@ public sealed class DiskUsageService
                     {
                         size += new FileInfo(file).Length;
                         files++;
+                        onTick?.Invoke(size, files, dirs, current);
                     }
                     catch
                     {

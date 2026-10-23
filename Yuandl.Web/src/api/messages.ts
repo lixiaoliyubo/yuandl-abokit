@@ -85,6 +85,9 @@ export const HostMessageNames = {
   FileSearchDone: 'filesearch.done',
   /** 宿主回推：垃圾清理进度。payload: `{ taskId, phase, status, message, currentName, currentIndex, total, percentage }` */
   JunkCleanerProgress: 'junkcleaner.progress',
+  /** 宿主回推：重复文件扫描进度。payload: `{ phase, currentDir, scannedFiles, candidates, groups, elapsedMs }` */
+  DuplicateScanProgress: 'duplicate.scan-progress',
+  DiskUsageProgress: 'diskusage.progress',
   /** 宿主回推：扫描到一个有结果的清理类别。payload: `{ taskId, index, name, size, details[] }` */
   JunkCleanerItem: 'junkcleaner.item',
   /** 宿主回推：扫描/清理完成。payload: `{ taskId, phase, canceled, totalSize, successItems, failedItems, cancelledItems }` */

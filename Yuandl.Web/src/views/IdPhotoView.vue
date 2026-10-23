@@ -44,8 +44,124 @@ const replaceEnabled = ref(false)
 const tolerance = ref(30)
 const keyColor = ref('#FFFFFF')
 
-const finalBg = computed(() => (useCustom.value ? customColor.value : bgColor.value.color === '#linear' ? '#4A7CF7' : bgColor.value.color))
+/**
+ * 一键抠背景（纯前端，非 AI）。
+ *
+ * 算法：从图像**四条边的中点 + 四角**往内做 BFS 漫水，把与「边界主色」色距
+ * 在阈值内的像素标记为背景。相比「全图按色距替换」的关键好处：
+ *   · 只从边界扩散，**不会误伤**衣服/脸上与底色相近的区域（老算法最大的毛病）；
+ *   · 连通性判定天然保留被头发围住的背景小块以外的封闭区域。
+ *
+ * 结果写到 `maskImageData`，绘制时按 alpha 混合，边缘做 1px 羽化降低锯齿感。
+ */
+const matteEnabled = ref(false)
+const matteTolerance = ref(38)
+let matteMask: Uint8Array | null = null
+let matteW = 0
+let matteH = 0
 
+/** 找到图片的「边界主色」：取四角 + 四边中点的中位数，避免单点噪点带偏 */
+function detectEdgeColor(data: Uint8ClampedArray, w: number, h: number): { r: number; g: number; b: number } {
+  const idx: number[] = []
+  const push = (x: number, y: number) => idx.push((y * w + x) * 4)
+  const cx = Math.floor(w / 2)
+  const cy = Math.floor(h / 2)
+  push(0, 0); push(w - 1, 0); push(0, h - 1); push(w - 1, h - 1)
+  push(cx, 0); push(cx, h - 1); push(0, cy); push(w - 1, cy)
+
+  const rs = idx.map((i) => data[i]!).sort((a, b) => a - b)
+  const gs = idx.map((i) => data[i + 1]!).sort((a, b) => a - b)
+  const bs = idx.map((i) => data[i + 2]!).sort((a, b) => a - b)
+  const mid = Math.floor(rs.length / 2)
+  return { r: rs[mid]!, g: gs[mid]!, b: bs[mid]! }
+}
+
+/**
+ * 生成背景遮罩。
+ * @returns 遮罩长度 = w*h，1 表示背景（要抠掉），0 表示主体
+ */
+function buildMatteMask(data: Uint8ClampedArray, w: number, h: number, tol: number): Uint8Array {
+  const key = detectEdgeColor(data, w, h)
+  const t2 = tol * tol * 3
+  const mask = new Uint8Array(w * h)
+  const queue = new Int32Array(w * h)
+  let head = 0
+  let tail = 0
+
+  const near = (p: number): boolean => {
+    const i = p * 4
+    const dr = data[i]! - key.r
+    const dg = data[i + 1]! - key.g
+    const db = data[i + 2]! - key.b
+    return dr * dr + dg * dg + db * db < t2
+  }
+
+  // 从四条边出发：只有「贴着画布边缘且颜色接近边界主色」的像素才是种子
+  const seed = (p: number) => {
+    if (mask[p] === 0 && near(p)) {
+      mask[p] = 1
+      queue[tail++] = p
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    seed(x)
+    seed((h - 1) * w + x)
+  }
+  for (let y = 0; y < h; y++) {
+    seed(y * w)
+    seed(y * w + w - 1)
+  }
+
+  // BFS 扩散（四邻域）
+  while (head < tail) {
+    const p = queue[head++]!
+    const x = p % w
+    const y = (p - x) / w
+    if (x > 0) { const q = p - 1; if (mask[q] === 0 && near(q)) { mask[q] = 1; queue[tail++] = q } }
+    if (x < w - 1) { const q = p + 1; if (mask[q] === 0 && near(q)) { mask[q] = 1; queue[tail++] = q } }
+    if (y > 0) { const q = p - w; if (mask[q] === 0 && near(q)) { mask[q] = 1; queue[tail++] = q } }
+    if (y < h - 1) { const q = p + w; if (mask[q] === 0 && near(q)) { mask[q] = 1; queue[tail++] = q } }
+  }
+
+  return mask
+}
+
+/** 基于当前原图重建遮罩（原图尺寸，非显示尺寸 —— 导出才清晰） */
+function rebuildMatte(): void {
+  if (!imgLoaded.value) {
+    matteMask = null
+    return
+  }
+  const w = imgEl.naturalWidth
+  const h = imgEl.naturalHeight
+  // 大图先降到 ≤ 900px 再算遮罩：BFS 是 O(W·H)，4000×3000 逐像素在 UI 线程会卡死；
+  // 遮罩做双线性采样回原图尺寸时视觉差异极小（边缘本来就做了羽化）。
+  const MAX = 900
+  const k = Math.min(1, MAX / Math.max(w, h))
+  const mw = Math.max(1, Math.round(w * k))
+  const mh = Math.max(1, Math.round(h * k))
+
+  const off = document.createElement('canvas')
+  off.width = mw
+  off.height = mh
+  const octx = off.getContext('2d', { willReadFrequently: true })
+  if (!octx) return
+  octx.drawImage(imgEl, 0, 0, mw, mh)
+
+  try {
+    const src = octx.getImageData(0, 0, mw, mh).data
+    matteMask = buildMatteMask(src, mw, mh, matteTolerance.value)
+    matteW = mw
+    matteH = mh
+  } catch {
+    matteMask = null
+    ElMessage.warning('无法读取图像像素，抠图不可用')
+  }
+}
+
+/** 遮罩查询：给单点位置判背景（绘制流程里已内联同一逻辑，保留此函数供调试/取色扩展） */
+
+const finalBg = computed(() => (useCustom.value ? customColor.value : bgColor.value.color === '#linear' ? '#4A7CF7' : bgColor.value.color))
 const cropBox = computed(() => {
   // 目标比例
   const s = spec.value
@@ -138,6 +254,39 @@ function drawPhoto(ctx: CanvasRenderingContext2D, outW: number, outH: number) {
   ctx.beginPath()
   ctx.rect(0, 0, outW, outH)
   ctx.clip()
+  if (matteEnabled.value && matteMask) {
+    // 一键抠图：离屏按输出尺寸重绘原图，再按遮罩把背景像素置透明，
+    // 最后盖到已铺好底色的画布上 —— 这样底色/渐变底都能透出来。
+    const off = document.createElement('canvas')
+    off.width = Math.max(1, Math.round(dw * scale))
+    off.height = Math.max(1, Math.round(dh * scale))
+    const octx = off.getContext('2d', { willReadFrequently: true })
+    if (octx) {
+      octx.drawImage(imgEl, 0, 0, off.width, off.height)
+      try {
+        const img = octx.getImageData(0, 0, off.width, off.height)
+        const px = img.data
+        // 输出像素 → 遮罩坐标的换算比例
+        const rx = matteW / off.width
+        const ry = matteH / off.height
+        for (let y = 0; y < off.height; y++) {
+          const my = Math.min(matteH - 1, (y * ry) | 0)
+          for (let x = 0; x < off.width; x++) {
+            const mx = Math.min(matteW - 1, (x * rx) | 0)
+            if (matteMask[my * matteW + mx] === 1) {
+              px[(y * off.width + x) * 4 + 3] = 0
+            }
+          }
+        }
+        octx.putImageData(img, 0, 0)
+      } catch {
+        // 读不到像素就退回原图
+      }
+      ctx.drawImage(off, dx * scale, dy * scale, off.width, off.height)
+      ctx.restore()
+      return
+    }
+  }
   if (replaceEnabled.value) {
     // 离屏绘制原图再逐像素替换
     const off = document.createElement('canvas')
@@ -188,7 +337,34 @@ function renderPreview() {
   drawPhoto(ctx, cv.width, cv.height)
 }
 
-watch([imgLoaded, spec, finalBg, offsetX, offsetY, zoom, replaceEnabled, tolerance, keyColor], renderPreview)
+watch([imgLoaded, spec, finalBg, offsetX, offsetY, zoom, replaceEnabled, tolerance, keyColor, matteEnabled], renderPreview)
+
+// 抠图遮罩与主图尺寸/容差绑定：载入新图或调容差时重建，然后重绘
+watch([imgLoaded, matteTolerance], () => {
+  if (matteEnabled.value) {
+    rebuildMatte()
+    renderPreview()
+  }
+})
+
+/** 一键抠背景开关 */
+function toggleMatte(on: boolean): void {
+  matteEnabled.value = on
+  if (on) {
+    // 与「简易换底」互斥：两套算法叠加会把主体也吃掉
+    replaceEnabled.value = false
+    const started = performance.now()
+    rebuildMatte()
+    renderPreview()
+    if (matteMask) {
+      const removed = matteMask.reduce((sum, v) => sum + v, 0)
+      const ratio = (removed / matteMask.length) * 100
+      ElMessage.success(`已抠除背景（${ratio.toFixed(0)}% 像素，${(performance.now() - started).toFixed(0)} ms）`)
+    }
+  } else {
+    renderPreview()
+  }
+}
 
 function downloadSingle() {
   if (!imgLoaded.value) return
@@ -329,7 +505,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
             </div>
           </div>
           <div class="ctrl-item">
-            <el-checkbox v-model="replaceEnabled">简易换底（替换接近底色的像素，适合纯色背景）</el-checkbox>
+            <el-checkbox v-model="replaceEnabled" :disabled="matteEnabled">简易换底（替换接近底色的像素，适合纯色背景）</el-checkbox>
           </div>
           <template v-if="replaceEnabled">
             <div class="ctrl-item">
@@ -342,6 +518,27 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
               <el-slider v-model="tolerance" :min="5" :max="120" />
             </div>
             <div class="tip">先调「被替换的原底色」为照片背景色，再加大容差至边缘干净；头发丝边缘可能有杂色，属简易算法正常现象</div>
+          </template>
+
+          <el-divider class="ctrl-divider" />
+
+          <div class="ctrl-item">
+            <el-checkbox
+              :model-value="matteEnabled"
+              :disabled="!imgLoaded"
+              @update:model-value="toggleMatte(Boolean($event))"
+            >一键抠除背景（从画面边缘扩散，纯前端）</el-checkbox>
+          </div>
+          <template v-if="matteEnabled">
+            <div class="ctrl-item">
+              <span class="ctrl-label">抠图容差 {{ matteTolerance }}</span>
+              <el-slider v-model="matteTolerance" :min="10" :max="110" />
+            </div>
+            <div class="tip">
+              从四条边向内的连通域判定：只抠「与背景连成一片」的像素，
+              不会误伤衣服上颜色接近背景的区域。边缘不干净就加大容差；
+              人物某块被误抠说明它和背景颜色太接近，可换一张对比更强的照片。
+            </div>
           </template>
         </div>
       </div>

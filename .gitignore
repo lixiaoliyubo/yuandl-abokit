@@ -10,6 +10,7 @@ publish/
 # ---- 前端 (Yuandl.Web) ----
 node_modules/
 dist/
+.shots/
 *.local
 .vite/
 

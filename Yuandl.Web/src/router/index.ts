@@ -354,10 +354,10 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '文本排序去重', icon: 'Sort' },
   },
   {
+    // MIME 类型查询已并入「开发者速查」的第四个 Tab；保留旧路由做重定向，
+    // 避免用户收藏/历史记录里的 /utility/mime 变成 404。
     path: '/utility/mime',
-    name: 'utility-mime',
-    component: () => import('@/views/MimeTypeView.vue'),
-    meta: { title: 'MIME 类型查询', icon: 'Files' },
+    redirect: { path: '/utility/cheat-sheet', query: { tab: 'mime' } },
   },
   {
     // HTTP 状态码 / User-Agent / Content-Type 速查，单击整行复制
@@ -552,11 +552,11 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '世界时钟', icon: 'Clock' },
   },
   {
-    // 番茄钟：纯前端计时（时间戳防漂移）+ WebAudio 提示音 + 标题栏倒计时，无需宿主
+    // 番茄计时器：纯前端计时（时间戳防漂移）+ WebAudio 提示音 + 标题栏倒计时，无需宿主
     path: '/utility/pomodoro',
     name: 'utility-pomodoro',
     component: () => import('@/views/PomodoroView.vue'),
-    meta: { title: '番茄钟', icon: 'Timer' },
+    meta: { title: '番茄计时器', icon: 'Timer' },
   },
   {
     // 日历信息：lunar-typescript 月历 + 农历/干支/节气/宜忌/调休详情，纯前端

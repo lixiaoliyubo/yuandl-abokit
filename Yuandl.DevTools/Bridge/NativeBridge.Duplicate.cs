@@ -38,7 +38,19 @@ public sealed partial class NativeBridge
         try
         {
             DuplicateFileService.DuplicateOutcome outcome = await DuplicateFileServiceInstance
-                .ScanAsync(path ?? "", min, IsTrue(includeEmpty), IsTrue(skipSystemDirs), groups)
+                .ScanAsync(path ?? "", min, IsTrue(includeEmpty), IsTrue(skipSystemDirs), groups, progress =>
+                {
+                    // 扫描跑在后台线程，_eventHub.Publish 内部已做 UI 线程封送
+                    _eventHub.Publish(HostMessageNames.DuplicateScanProgress, new
+                    {
+                        phase = progress.Phase,
+                        currentDir = progress.CurrentDir,
+                        scannedFiles = progress.ScannedFiles,
+                        duplicateFiles = progress.DuplicateFiles,
+                        percent = progress.Percent,
+                        elapsedMs = progress.ElapsedMs,
+                    });
+                })
                 .ConfigureAwait(false);
 
             if (!string.IsNullOrEmpty(outcome.Error))

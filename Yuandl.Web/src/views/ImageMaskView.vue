@@ -31,6 +31,19 @@ const dragging = ref(false)
 const dragStart = ref<{ x: number; y: number } | null>(null)
 const dragCur = ref<{ x: number; y: number } | null>(null)
 
+/**
+ * 工具：框选（拉矩形）或画笔（自由涂抹）。
+ *
+ * 为什么加画笔：用户反馈"画笔没出现" —— 早期版本只做了矩形框选，
+ * 想涂抹细节（比如证件上的小字）时只能框一堆小方块。画笔按笔刷直径逐段打码，
+ * 拖动即时出效果，配合笔刷粗细调节。
+ */
+const tool = ref<'rect' | 'brush'>('rect')
+/** 笔刷直径（原图像素） */
+const brushSize = ref(28)
+const painting = ref(false)
+let lastPaint: { x: number; y: number } | null = null
+
 function pickFile(file: File) {
   if (!file.type.startsWith('image/')) {
     ElMessage.warning('请选择图片文件')
@@ -70,15 +83,38 @@ function toDisplay(ev: PointerEvent): { x: number; y: number } {
 
 function stageDown(ev: PointerEvent) {
   if (!imgLoaded.value) return
-  dragging.value = true
-  dragStart.value = toDisplay(ev)
-  dragCur.value = dragStart.value
   ;(ev.currentTarget as Element).setPointerCapture(ev.pointerId)
+  const pt = toDisplay(ev)
+  if (tool.value === 'brush') {
+    painting.value = true
+    lastPaint = pt
+    // 单击也要落一个点（不拖动时点一下就该有笔迹）
+    paintAt(pt, pt)
+    render()
+    return
+  }
+  dragging.value = true
+  dragStart.value = pt
+  dragCur.value = pt
 }
+
 function stageMove(ev: PointerEvent) {
+  if (painting.value) {
+    const pt = toDisplay(ev)
+    paintAt(lastPaint ?? pt, pt)
+    lastPaint = pt
+    render()
+    return
+  }
   if (dragging.value) dragCur.value = toDisplay(ev)
 }
+
 function stageUp() {
+  if (painting.value) {
+    painting.value = false
+    lastPaint = null
+    return
+  }
   const s = dragStart.value, c = dragCur.value
   dragging.value = false
   if (!s || !c) return
@@ -88,6 +124,33 @@ function stageUp() {
   dragStart.value = null
   dragCur.value = null
   render()
+}
+
+/**
+ * 画笔落笔：把「上一采样点 → 当前点」这一小段矩形追加进 rects。
+ *
+ * 为什么按线段切矩形而不是圆形笔刷：处理管线（马赛克/模糊/纯色）都是按矩形区域实现的，
+ * 切成小方块可以**完全复用**现有管线，不用为画笔单独写一套像素处理。
+ * 采样间距取笔刷的 1/3，既不会断层也不会产生过多碎片。
+ */
+function paintAt(from: { x: number; y: number }, to: { x: number; y: number }): void {
+  const r = Math.max(2, brushSize.value / 2)
+  const step = Math.max(2, r / 3)
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  const dist = Math.hypot(dx, dy)
+  const steps = Math.max(1, Math.ceil(dist / step))
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps
+    const cx = from.x + dx * t
+    const cy = from.y + dy * t
+    rects.value.push({
+      x: Math.max(0, cx - r),
+      y: Math.max(0, cy - r),
+      w: Math.min(displayW.value, cx + r) - Math.max(0, cx - r),
+      h: Math.min(displayH.value, cy + r) - Math.max(0, cy - r),
+    })
+  }
 }
 
 function applyRegion(src: HTMLCanvasElement, r: Rect) {
@@ -228,15 +291,16 @@ onBeforeUnmount(() => window.removeEventListener('resize', render))
           <el-button type="primary">选择图片</el-button>
           <input type="file" accept="image/*" class="file-input" @change="fileChange" />
         </label>
-        <span class="dim">在图上拖拽框选要处理的区域，可多次框选；模式与参数可随时切换重打</span>
+        <span class="dim">
+          「框选」拖矩形打码，「画笔」自由涂抹（笔刷粗细可调）；模式与参数可随时切换重打
+        </span>
       </div>
     </el-card>
 
     <el-card v-if="imgLoaded" shadow="never">
       <template #header>
         <div class="head">
-          <span>处理（{{ rects.length }} 个区域）</span>
-          <div class="ops">
+            <span>处理（{{ rects.length }} 个区域）</span>          <div class="ops">
             <el-checkbox v-model="showOriginal" @change="render">查看原图</el-checkbox>
             <el-button :icon="RefreshLeft" size="small" :disabled="!rects.length" @click="undo">撤销上一步</el-button>
             <el-button :icon="Delete" size="small" :disabled="!rects.length" @click="clearRects">清空区域</el-button>
@@ -257,6 +321,17 @@ onBeforeUnmount(() => window.removeEventListener('resize', render))
           />
         </div>
         <div class="ctrl-col">
+          <div class="ctrl-item">
+            <span class="ctrl-label">工具</span>
+            <el-radio-group v-model="tool">
+              <el-radio-button value="rect">框选</el-radio-button>
+              <el-radio-button value="brush">画笔</el-radio-button>
+            </el-radio-group>
+          </div>
+          <div v-if="tool === 'brush'" class="ctrl-item">
+            <span class="ctrl-label">笔刷粗细 {{ brushSize }}px</span>
+            <el-slider v-model="brushSize" :min="6" :max="120" :step="2" class="slider" />
+          </div>
           <div class="ctrl-item">
             <span class="ctrl-label">处理模式</span>
             <el-radio-group v-model="mode" @change="render">
@@ -353,8 +428,17 @@ onBeforeUnmount(() => window.removeEventListener('resize', render))
 .mask-canvas {
   display: block;
   cursor: crosshair;
-  max-width: 100%;
-  height: auto !important;
+  /* 🔴 尺寸**只由内联 :style 决定**（displayW/displayH 按 scale 算好）。
+     以前这里写 `max-width:100%; height:auto !important`：canvas 的 width/height
+     属性是原图像素、显示尺寸又被 CSS 二次缩放，而 toDisplay() 用的是
+     getBoundingClientRect()（缩放后的尺寸）—— 两者一旦不等，框选坐标就整体错位，
+     用户看到的就是"框了但没效果 / 效果出现在别处"。
+     user-select + touch-action 防拖拽时选中文字、防触屏滚动抢手势。 */
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  border-radius: 4px;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 12%);
 }
 
 .ctrl-col {

@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
+import { HostMessageNames } from '@/api/messages'
+import { onHostEvent } from '@/api/bridge'
 import type { DiskUsageDrive, DiskUsageNode, DiskUsageOutcome } from '@/types/host'
 import { rectCanLabel, squarify, type TreemapRect } from '@/utils/treemap'
 
@@ -87,6 +89,7 @@ async function scan(path: string): Promise<void> {
     return
   }
   loading.value = true
+  progress.value = null
   try {
     outcome.value = await hostApi.native.diskUsageScan(path)
     currentPath.value = outcome.value.path
@@ -98,8 +101,43 @@ async function scan(path: string): Promise<void> {
     ElMessage.error(`扫描失败：${toMessage(cause)}`)
   } finally {
     loading.value = false
+    progress.value = null
   }
 }
+
+/* ------------------------------ 实时进度 ------------------------------ */
+/**
+ * 扫描进度（宿主 `diskusage.progress` 事件回推）。
+ *
+ * 🔴 为什么要它：扫 `C:\` 这类根目录要几秒到几十秒，原来只有一颗转圈 loading，
+ * 用户看不出到底在动还是卡死。现在实时显示「正在统计哪个目录 + 已扫字节/文件数 + 进度条」。
+ * 事件由宿主侧节流（400 文件 / 120ms），前端直接渲染即可，不必再做防抖。
+ */
+interface ScanProgressPayload {
+  currentDir: string
+  scannedBytes: number
+  scannedFiles: number
+  scannedDirs: number
+  scannedEntries: number
+  totalBudget: number
+  percent: number
+  elapsedMs: number
+}
+
+const progress = ref<ScanProgressPayload | null>(null)
+
+let offProgress: (() => void) | null = null
+
+onMounted(() => {
+  offProgress = onHostEvent<ScanProgressPayload>(HostMessageNames.DiskUsageProgress, (payload) => {
+    progress.value = payload
+  })
+})
+
+onBeforeUnmount(() => {
+  offProgress?.()
+  offProgress = null
+})
 
 function drillInto(node: DiskUsageNode): void {
   if (!node.isDirectory) {
@@ -312,6 +350,28 @@ onBeforeUnmount(() => {
       </div>
     </el-card>
 
+    <!-- 扫描中的实时进度：大目录（C:\）要几十秒，光转圈看不出是在干活还是卡死。
+         放在 .body 之外因为 .body 是两列 grid，插进去会把树图挤到第三格。 -->
+    <el-card v-if="loading && progress" shadow="never" class="progress-card">
+      <div class="progress-head">
+        <span class="progress-title">正在扫描…</span>
+        <span class="progress-stat">
+          已扫 {{ formatBytes(progress.scannedBytes) }} ·
+          {{ progress.scannedFiles.toLocaleString() }} 个文件 ·
+          {{ progress.scannedDirs.toLocaleString() }} 个子目录 ·
+          {{ (progress.elapsedMs / 1000).toFixed(1) }}s
+        </span>
+      </div>
+      <el-progress
+        :percentage="progress.percent"
+        :stroke-width="8"
+        :show-text="false"
+        striped
+        striped-flow
+      />
+      <div class="progress-dir mono" :title="progress.currentDir">{{ progress.currentDir }}</div>
+    </el-card>
+
     <div class="body">
       <el-card v-loading="loading" shadow="never" class="map-card">
         <template #header>
@@ -500,6 +560,46 @@ onBeforeUnmount(() => {
   gap: 12px;
   flex: 1;
   min-height: 0;
+}
+
+/* 扫描进度卡：横向铺满，压在树图上方 */
+.progress-card {
+  flex-shrink: 0;
+
+  :deep(.el-card__body) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+}
+
+.progress-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.progress-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.progress-stat {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 当前目录单行省略：路径可能很长，不能让它把卡片撑宽 */
+.progress-dir {
+  font-size: 11.5px;
+  color: var(--el-text-color-placeholder);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .map-card {

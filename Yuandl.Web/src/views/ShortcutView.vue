@@ -293,12 +293,14 @@ function copy(item: Combo): void {
       </template>
 
       <div class="list selectable">
-        <div v-for="item in filtered" :key="`${item.group}-${item.keys}-${item.desc}`" class="row" @click="copy(item)">
-          <span class="keys mono">{{ item.keys }}</span>
-          <span class="desc">{{ item.desc }}</span>
-          <span v-if="searchAll" class="from">{{ item.group }}</span>
+        <div class="rows">
+          <div v-for="item in filtered" :key="`${item.group}-${item.keys}-${item.desc}`" class="row" @click="copy(item)">
+            <span class="keys mono">{{ item.keys }}</span>
+            <span class="desc">{{ item.desc }}</span>
+            <span v-if="searchAll" class="from">{{ item.group }}</span>
+          </div>
+          <el-empty v-if="filtered.length === 0" description="无匹配项" :image-size="60" />
         </div>
-        <el-empty v-if="filtered.length === 0" description="无匹配项" :image-size="60" />
       </div>
       <div class="tip">
         共 {{ totalCount }} 条，当前显示 {{ filtered.length }} 条；{{ searchAll ? '搜索中已跨全部分组' : '在左侧 Tab 切换分组' }}；单击任意行复制「按键 — 功能」
@@ -345,7 +347,27 @@ function copy(item: Combo): void {
 .list {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  /* 纵向滚动整页，横向滚动交给内层 .rows —— 让按键列 sticky 固定在左侧。 */
+  display: flex;
+  flex-direction: column;
+
+  /*
+   * 🔴 横向滚动容器（用户要求：「tab 宽度超出应该支持左右滚动」）。
+   *
+   * 触发场景：切到「Visual Studio」「WPF DataGrid」这类长条目分组时，
+   * 窄窗口下 `.keys`(230px) + `.desc` 挤在一行，中文描述被压成竖排、
+   * 按键串换行错位。
+   *
+   * 做法：`.rows` 给 `min-width`（保证最窄也有可读宽度）+ `overflow-x:auto`；
+   * 按键列 `position: sticky; left: 0` 固定 —— 否则滑到右边就只剩功能描述，
+   * 看不出对应哪个键。
+   */
+  .rows {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    min-width: 0;
+  }
 
   .row {
     display: flex;
@@ -355,6 +377,8 @@ function copy(item: Combo): void {
     border-bottom: 1px dashed var(--el-border-color-lighter);
     cursor: pointer;
     border-radius: 6px;
+    /* 内容最小宽度：低于这个值就出现横向滚动条，而不是把中文挤成竖排 */
+    min-width: 620px;
 
     &:hover {
       background: var(--el-fill-color);
@@ -365,6 +389,16 @@ function copy(item: Combo): void {
       flex-shrink: 0;
       font-weight: 700;
       font-size: 13px;
+      /* 横向滚动时按键列固定在左侧 */
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      /* 必须有实底，否则横向滚动时会透出后面滑过来的描述文字 */
+      background: var(--el-bg-color-overlay);
+    }
+
+    &:hover .keys {
+      background: var(--el-fill-color);
     }
 
     .desc {

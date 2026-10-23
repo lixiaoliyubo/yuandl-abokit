@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
+import { HostMessageNames } from '@/api/messages'
+import { onHostEvent } from '@/api/bridge'
+import { FolderOpened } from '@element-plus/icons-vue'
 import type { DuplicateGroup, DuplicateOutcome } from '@/types/host'
 
 /**
@@ -25,6 +28,48 @@ const skipSystemDirs = ref(true)
 
 const scanning = ref(false)
 const outcome = ref<DuplicateOutcome | null>(null)
+
+/**
+ * 扫描进度（宿主每 200 个文件 / 150ms 推一次）。
+ *
+ * 为什么必须要有：三层过滤在十万文件量级要跑十几秒，之前只有一个 loading 转圈，
+ * 用户完全不知道"是不是卡住了、现在扫到哪"。宿主把当前目录与阶段推上来后，
+ * 这里就能显示"正在扫描 C:\xxx\yyy · 已扫 12,345 个文件 · 发现 8 组重复"。
+ */
+interface ScanProgress {
+  phase: 'walk' | 'block' | 'full' | string
+  currentDir: string
+  scannedFiles: number
+  duplicateFiles: number
+  percent: number
+  elapsedMs: number
+}
+const progress = ref<ScanProgress | null>(null)
+
+const PHASE_LABEL: Record<string, string> = {
+  walk: '遍历目录元数据',
+  block: '比对首尾块哈希',
+  full: '计算全量 SHA-256',
+}
+
+/** 当前进度文案里的阶段名 */
+const phaseText = computed(() => PHASE_LABEL[progress.value?.phase ?? 'walk'] ?? '扫描中')
+
+/** 进度条百分比：walk 阶段没有总数，用已扫文件数的渐进曲线估算（渐近 90%） */
+const progressPercent = computed(() => {
+  const p = progress.value
+  if (!p) return 0
+  if (p.phase === 'walk') {
+    // 以 2 万文件为参考量：扫得越多越接近 90%，永不到 100（避免还没完就显示满格）
+    return Math.min(90, Math.round((p.scannedFiles / 20000) * 90))
+  }
+  return Math.min(100, Math.max(0, p.percent))
+})
+
+const stopProgressListener = onHostEvent<ScanProgress>(HostMessageNames.DuplicateScanProgress, (payload) => {
+  progress.value = payload
+})
+onBeforeUnmount(stopProgressListener)
 
 /** 选中的待删除文件（key = 绝对路径） */
 const selected = ref<Set<string>>(new Set())
@@ -106,7 +151,11 @@ async function pickFolder(): Promise<void> {
       return
     }
     rootPath.value = picked.path
-    await startScan()
+    // 🔴 选完目录**不自动开扫**：十万文件的盘一选就跑十几秒，用户还没确认最小体积/
+    //    是否递归等参数就被"偷袭"了。只回填路径，等用户点「开始扫描」。
+    //    （之前这里直接 await startScan()，用户的反馈是"我都没点开始就扫了"。）
+    outcome.value = null
+    progress.value = null
   } catch (cause: unknown) {
     ElMessage.error(`选择目录失败：${toMessage(cause)}`)
   }
@@ -123,6 +172,7 @@ async function startScan(): Promise<void> {
   }
   scanning.value = true
   selected.value = new Set()
+  progress.value = { phase: 'walk', currentDir: rootPath.value.trim(), scannedFiles: 0, duplicateFiles: 0, percent: 0, elapsedMs: 0 }
   try {
     outcome.value = await hostApi.native.duplicateScan({
       path: rootPath.value.trim(),
@@ -142,7 +192,6 @@ async function startScan(): Promise<void> {
     scanning.value = false
   }
 }
-
 function toggleGroup(group: DuplicateGroup): void {
   const next = new Set(selected.value)
   const removable = group.paths.filter((path) => path !== group.keep)
@@ -263,6 +312,25 @@ function copyPaths(): void {
         <span class="field-hint">字节，小于它的文件不参与比对</span>
         <el-checkbox v-model="includeEmpty" size="small">包含 0 字节文件</el-checkbox>
         <el-checkbox v-model="skipSystemDirs" size="small">跳过 Windows / node_modules / obj 等目录</el-checkbox>
+      </div>
+    </el-card>
+
+    <!-- 扫描进度：阶段 + 当前目录 + 已扫文件数，用户随时知道"扫到哪了" -->
+    <el-card v-if="scanning" shadow="never" class="progress-card">
+      <div class="progress-head">
+        <span class="progress-phase">{{ phaseText }}</span>
+        <span class="progress-stat">
+          已扫 <b>{{ (progress?.scannedFiles ?? 0).toLocaleString() }}</b> 个文件
+          <template v-if="(progress?.duplicateFiles ?? 0) > 0">
+            · 已发现 <b class="c-ok">{{ progress?.duplicateFiles }}</b> 组重复
+          </template>
+          · 耗时 {{ ((progress?.elapsedMs ?? 0) / 1000).toFixed(1) }}s
+        </span>
+      </div>
+      <el-progress :percentage="progressPercent" :stroke-width="8" striped striped-flow :show-text="false" />
+      <div class="progress-path" :title="progress?.currentDir">
+        <el-icon><FolderOpened /></el-icon>
+        {{ progress?.currentDir || rootPath }}
       </div>
     </el-card>
 
@@ -396,6 +464,57 @@ function copyPaths(): void {
     gap: 8px;
     padding: 12px 16px;
   }
+}
+
+/* 扫描进度卡 */
+.progress-card {
+  flex-shrink: 0;
+
+  :deep(.el-card__body) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+}
+
+.progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.progress-phase {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.progress-stat {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+
+  b {
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.progress-path {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  /* 路径可能很长：单行省略，鼠标悬停看完整路径 */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: left;
 }
 
 .option-row {

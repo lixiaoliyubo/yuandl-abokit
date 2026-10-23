@@ -1,4 +1,4 @@
-using SqlSugar;
+﻿using SqlSugar;
 using System.Data;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -44,6 +44,32 @@ public sealed class DatabaseBrowseService
     };
 
     /// <summary>
+    /// 读写模式允许的首关键字（比只读多出增删改与建表改表）。
+    /// </summary>
+    /// <remarks>
+    /// 刻意**不含** <c>DROP</c> / <c>TRUNCATE</c> / <c>GRANT</c> / <c>REVOKE</c>：
+    /// 这类操作一旦手抖后果不可逆，工具层面直接关门，需要的话请用专业客户端。
+    /// </remarks>
+    private static readonly HashSet<string> WriteLeaders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "SELECT", "WITH", "SHOW", "DESCRIBE", "DESC", "EXPLAIN",
+        "INSERT", "UPDATE", "DELETE", "REPLACE",
+        "CREATE", "ALTER", "RENAME",
+    };
+
+    /// <summary>
+    /// 无论哪种模式都拒绝的「毁灭级」动作。
+    /// </summary>
+    /// <remarks>
+    /// 用整词匹配 + 组合形态：单独的 <c>CREATE INDEX</c> 要放行，但
+    /// <c>DROP</c> / <c>TRUNCATE</c> 全禁，<c>GRANT</c> / <c>REVOKE</c> 权限变更全禁，
+    /// <c>LOAD DATA</c> / <c>INTO OUTFILE</c> 这类能读写服务器文件的也禁。
+    /// </remarks>
+    private static readonly Regex AlwaysForbiddenPattern = new(
+        @"(?<![A-Za-z0-9_$])(DROP|TRUNCATE|GRANT|REVOKE|LOAD\s+DATA|INTO\s+OUTFILE|INTO\s+DUMPFILE|SHUTDOWN|PRAGMA|VACUUM|ATTACH|DETACH)(?![A-Za-z0-9_$])",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
     /// 语句中出现即拒绝的关键字（DML/DDL/DCL/事务/文件/存储过程）。
     /// </summary>
     /// <remarks>
@@ -57,7 +83,19 @@ public sealed class DatabaseBrowseService
     /// <summary>
     /// 校验一条 SQL 是否允许执行；返回 null 表示放行，否则返回拒绝理由。
     /// </summary>
-    public static string? CheckReadOnly(string sql)
+    /// <param name="sql">待校验 SQL</param>
+    /// <param name="allowWrite">
+    /// 是否允许写操作（INSERT / UPDATE / DELETE / CREATE / ALTER 等）。
+    /// 由页面顶部「读写模式」开关显式打开，默认 false（只读）。
+    /// </param>
+    /// <remarks>
+    /// 🔴 为什么不再"一刀切只读"：用户明确要求「需要支持 sql 执行（添加删除修改都可以）」。
+    /// 但写权限不能默默放开 —— 只有用户在 UI 上主动切到读写模式（带二次确认）才放行，
+    /// 同时**始终拒绝**这几类真正危险的动作：<c>DROP DATABASE</c> / <c>TRUNCATE</c> /
+    /// <c>GRANT</c> / <c>REVOKE</c> / 多语句。也就是说读写模式放开的是"行级增删改 +
+    /// 表结构微调"，而不是"删库"。
+    /// </remarks>
+    public static string? CheckReadOnly(string sql, bool allowWrite = false)
     {
         if (string.IsNullOrWhiteSpace(sql))
         {
@@ -78,19 +116,36 @@ public sealed class DatabaseBrowseService
         // 多语句：剥离字符串与注释后仍出现分号即视为多条
         if (clean.Contains(';'))
         {
-            return "本工具为只读浏览，不支持一次执行多条语句";
+            return "不支持一次执行多条语句（请分开执行，便于定位出错的那一条）";
         }
 
         string leader = clean.Split(new[] { ' ', '\t', '\r', '\n', '(' }, 2, StringSplitOptions.RemoveEmptyEntries)[0];
+
+        if (allowWrite)
+        {
+            // 读写模式下依然拒绝的「毁灭级」动作
+            Match danger = AlwaysForbiddenPattern.Match(clean);
+            if (danger.Success)
+            {
+                return $"出于安全考虑，{danger.Value.ToUpperInvariant()} 一律禁止执行（即使已开启读写模式）";
+            }
+            if (!WriteLeaders.Contains(leader))
+            {
+                return $"无法识别的语句（{leader.ToUpperInvariant()}）；支持 SELECT / INSERT / UPDATE / DELETE / REPLACE / CREATE / ALTER / SHOW 等";
+            }
+            return null;
+        }
+
         if (!ReadOnlyLeaders.Contains(leader))
         {
-            return $"只允许只读查询（{string.Join(" / ", ReadOnlyLeaders)}），当前以 {leader.ToUpperInvariant()} 开头";
+            return $"只允许只读查询（{string.Join(" / ", ReadOnlyLeaders)}），当前以 {leader.ToUpperInvariant()} 开头。"
+                + "需要增删改请先在页面顶部开启「读写模式」";
         }
 
         Match m = ForbiddenPattern.Match(clean);
         if (m.Success)
         {
-            return $"只读模式下禁止 {m.Value.ToUpperInvariant()} 语句";
+            return $"只读模式下禁止 {m.Value.ToUpperInvariant()} 语句。需要增删改请先在页面顶部开启「读写模式」";
         }
 
         return null;
@@ -275,8 +330,78 @@ public sealed class DatabaseBrowseService
             // 某些库（如 Access）不支持枚举视图，忽略即可
         }
 
+        // DbMaintenance 对多数库返回的 Description 是空的（它只读得到「表自己的注释」，
+        // 而 MySQL 的表注释在 information_schema.TABLES 里，SQL Server 在扩展属性里）。
+        // 用户明确要求「所有表和字段注释说明也要显示」，所以这里再用方言查询兜底补齐。
+        TryFillTableDescriptions(db, list);
+
         list.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
         return list;
+    }
+
+    /// <summary>
+    /// 用方言查询补齐表注释。
+    /// </summary>
+    /// <remarks>
+    /// 整个过程「尽力而为」：任何一步失败都静默放弃 —— 注释属于锦上添花，
+    /// 不能因为某个库没有视图权限就让整个表列表打不开（用户会以为连不上库）。
+    /// </remarks>
+    private static void TryFillTableDescriptions(ISqlSugarClient db, List<TableBrief> tables)
+    {
+        if (tables.Count == 0)
+        {
+            return;
+        }
+
+        string sql = db.CurrentConnectionConfig.DbType switch
+        {
+            DbType.MySql =>
+                "SELECT TABLE_NAME AS n, TABLE_COMMENT AS d FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()",
+            DbType.PostgreSQL =>
+                "SELECT c.relname AS n, COALESCE(obj_description(c.oid), '') AS d FROM pg_class c "
+                + "JOIN pg_namespace ns ON ns.oid = c.relnamespace WHERE ns.nspname = current_schema()",
+            DbType.SqlServer =>
+                "SELECT t.name AS n, CAST(ep.value AS NVARCHAR(4000)) AS d FROM sys.tables t "
+                + "LEFT JOIN sys.extended_properties ep ON ep.major_id = t.object_id AND ep.minor_id = 0 AND ep.name = 'MS_Description'",
+            DbType.Oracle =>
+                "SELECT TABLE_NAME AS n, COMMENTS AS d FROM USER_TAB_COMMENTS",
+            _ => string.Empty,
+        };
+
+        if (sql.Length == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            DataTable dt = db.Ado.GetDataTable(sql);
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (DataRow row in dt.Rows)
+            {
+                string name = Convert.ToString(row[0], System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+                string desc = row.Table.Columns.Count > 1
+                    ? Convert.ToString(row[1], System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty
+                    : string.Empty;
+                if (name.Length > 0 && desc.Length > 0)
+                {
+                    map[name] = desc.Trim();
+                }
+            }
+
+            foreach (TableBrief t in tables)
+            {
+                // 只填空值：DbMaintenance 拿到了就以它为准（那是「表自己声明的」）
+                if (t.Description.Length == 0 && map.TryGetValue(t.Name, out string? d))
+                {
+                    t.Description = d;
+                }
+            }
+        }
+        catch
+        {
+            // 无权限 / 不支持的系统视图，直接放弃补齐
+        }
     }
 
     /// <summary>列某张表的字段。</summary>
@@ -295,7 +420,72 @@ public sealed class DatabaseBrowseService
                 Description = c.ColumnDescription ?? string.Empty,
             });
         }
+
+        TryFillColumnDescriptions(db, table, list);
         return list;
+    }
+
+    /// <summary>用方言查询补齐字段注释（同样尽力而为）。</summary>
+    private static void TryFillColumnDescriptions(ISqlSugarClient db, string table, List<ColumnBrief> columns)
+    {
+        if (columns.Count == 0 || string.IsNullOrWhiteSpace(table))
+        {
+            return;
+        }
+
+        // 表名要拼进 SQL 字面量，先把单引号转义掉（表名本身不允许含引号的场景上游已拦）
+        string safeTable = table.Replace("'", "''");
+
+        string sql = db.CurrentConnectionConfig.DbType switch
+        {
+            DbType.MySql =>
+                "SELECT COLUMN_NAME AS n, COLUMN_COMMENT AS d FROM information_schema.COLUMNS "
+                + $"WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '{safeTable}'",
+            DbType.PostgreSQL =>
+                "SELECT a.attname AS n, COALESCE(col_description(a.attrelid, a.attnum), '') AS d "
+                + $"FROM pg_attribute a WHERE a.attrelid = '\"{safeTable}\"'::regclass AND a.attnum > 0 AND NOT a.attisdropped",
+            DbType.SqlServer =>
+                "SELECT c.name AS n, CAST(ep.value AS NVARCHAR(4000)) AS d FROM sys.columns c "
+                + "LEFT JOIN sys.extended_properties ep ON ep.major_id = c.object_id AND ep.minor_id = c.column_id AND ep.name = 'MS_Description' "
+                + $"WHERE c.object_id = OBJECT_ID('{safeTable}')",
+            DbType.Oracle =>
+                $"SELECT COLUMN_NAME AS n, COMMENTS AS d FROM USER_COL_COMMENTS WHERE TABLE_NAME = '{safeTable.ToUpperInvariant()}'",
+            _ => string.Empty,
+        };
+
+        if (sql.Length == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            DataTable dt = db.Ado.GetDataTable(sql);
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (DataRow row in dt.Rows)
+            {
+                string name = Convert.ToString(row[0], System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+                string desc = row.Table.Columns.Count > 1
+                    ? Convert.ToString(row[1], System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty
+                    : string.Empty;
+                if (name.Length > 0 && desc.Length > 0)
+                {
+                    map[name] = desc.Trim();
+                }
+            }
+
+            foreach (ColumnBrief c in columns)
+            {
+                if (c.Description.Length == 0 && map.TryGetValue(c.Name, out string? d))
+                {
+                    c.Description = d;
+                }
+            }
+        }
+        catch
+        {
+            // 忽略
+        }
     }
 
     /// <summary>
@@ -304,9 +494,10 @@ public sealed class DatabaseBrowseService
     /// <param name="db">连接</param>
     /// <param name="sql">SQL（必须通过 <see cref="CheckReadOnly"/>）</param>
     /// <param name="maxRows">最大返回行数（超过 <see cref="HardRowLimit"/> 时钳制）</param>
-    public QueryResult RunQuery(ISqlSugarClient db, string sql, int maxRows)
+    /// <param name="allowWrite">是否允许写语句（页面「读写模式」开关）；默认只读。</param>
+    public QueryResult RunQuery(ISqlSugarClient db, string sql, int maxRows, bool allowWrite = false)
     {
-        string? reject = CheckReadOnly(sql);
+        string? reject = CheckReadOnly(sql, allowWrite);
         if (reject is not null)
         {
             throw new InvalidOperationException(reject);
@@ -314,6 +505,22 @@ public sealed class DatabaseBrowseService
 
         int limit = maxRows <= 0 ? 500 : Math.Min(maxRows, HardRowLimit);
         var started = DateTime.UtcNow;
+
+        // 写语句走 ExecuteCommand，返回受影响行数；查询仍走 GetDataTable 拿结果集
+        if (allowWrite && IsWriteStatement(sql))
+        {
+            int affected = db.Ado.ExecuteCommand(sql);
+            return new QueryResult
+            {
+                Columns = ["affectedRows"],
+                Rows = [new[] { affected.ToString(System.Globalization.CultureInfo.InvariantCulture) }],
+                TotalRows = 1,
+                ReturnedRows = 1,
+                Truncated = false,
+                AffectedRows = affected,
+                ElapsedMs = (long)(DateTime.UtcNow - started).TotalMilliseconds,
+            };
+        }
 
         DataTable dt = db.Ado.GetDataTable(sql);
         var columns = new List<string>(dt.Columns.Count);
@@ -345,6 +552,25 @@ public sealed class DatabaseBrowseService
             ReturnedRows = take,
             Truncated = total > take,
             ElapsedMs = (long)(DateTime.UtcNow - started).TotalMilliseconds,
+        };
+    }
+
+    /// <summary>
+    /// 判断一条 SQL 是否为写语句（非查询）。
+    /// </summary>
+    /// <remarks>
+    /// 首关键字判定即可：<c>WITH ... INSERT</c> 这类 CTE 写入极罕见，
+    /// 真出现时 GetDataTable 也能跑（只是拿不到影响行数），不影响正确性。
+    /// </remarks>
+    private static bool IsWriteStatement(string sql)
+    {
+        string clean = StripSqlNoise(sql).TrimStart('(', ' ', '\t', '\r', '\n');
+        string leader = clean.Split(new[] { ' ', '\t', '\r', '\n', '(' }, 2, StringSplitOptions.RemoveEmptyEntries)[0];
+        return leader.ToUpperInvariant() switch
+        {
+            "INSERT" or "UPDATE" or "DELETE" or "REPLACE" => true,
+            "CREATE" or "ALTER" or "RENAME" => true,
+            _ => false,
         };
     }
 
@@ -407,5 +633,7 @@ public sealed class QueryResult
     public int TotalRows { get; set; }
     public int ReturnedRows { get; set; }
     public bool Truncated { get; set; }
+    /// <summary>写语句的受影响行数（查询语句为 0）。</summary>
+    public int AffectedRows { get; set; }
     public long ElapsedMs { get; set; }
 }

@@ -87,6 +87,28 @@ public sealed class DuplicateFileService
         public List<string> Warnings { get; init; } = [];
     }
 
+    /// <summary>扫描进度快照（供 UI 实时显示）。</summary>
+    public sealed class DuplicateProgress
+    {
+        /// <summary>walk=遍历元数据 / block=首尾块哈希 / full=全量哈希。</summary>
+        public string Phase { get; init; } = "walk";
+
+        /// <summary>当前正在处理的目录（walk 阶段）或文件（哈希阶段）。</summary>
+        public string CurrentDir { get; init; } = "";
+
+        /// <summary>已扫描文件数。</summary>
+        public int ScannedFiles { get; init; }
+
+        /// <summary>已确认内容重复的文件数（累计）。</summary>
+        public int DuplicateFiles { get; init; }
+
+        /// <summary>已完成的阶段内进度 0–100（walk 阶段无总数，用文件数估算见前端）。</summary>
+        public int Percent { get; init; }
+
+        /// <summary>已耗时（毫秒）。</summary>
+        public long ElapsedMs { get; init; }
+    }
+
     /// <summary>
     /// 扫描一个目录，找出内容重复的文件。
     /// </summary>
@@ -95,19 +117,63 @@ public sealed class DuplicateFileService
     /// <param name="includeEmpty">是否把 0 字节文件也算重复</param>
     /// <param name="skipSystemDirs">是否跳过系统/缓存目录</param>
     /// <param name="maxGroups">最多返回多少组（按可回收字节降序）</param>
+    /// <param name="onProgress">
+    /// 进度回调（可空）。扫描在后台线程执行，回调也在该线程上触发；
+    /// 调用方需自行保证线程安全（桥层只往事件总线投递，天然安全）。
+    /// </param>
     public Task<DuplicateOutcome> ScanAsync(
         string path,
         long minSize,
         bool includeEmpty,
         bool skipSystemDirs,
-        int maxGroups)
+        int maxGroups,
+        Action<DuplicateProgress>? onProgress = null)
     {
-        return Task.Run(() => Scan(path, minSize, includeEmpty, skipSystemDirs, maxGroups));
+        return Task.Run(() => Scan(path, minSize, includeEmpty, skipSystemDirs, maxGroups, onProgress));
     }
 
-    private static DuplicateOutcome Scan(string path, long minSize, bool includeEmpty, bool skipSystemDirs, int maxGroups)
+    private static DuplicateOutcome Scan(
+        string path,
+        long minSize,
+        bool includeEmpty,
+        bool skipSystemDirs,
+        int maxGroups,
+        Action<DuplicateProgress>? onProgress)
     {
         long startedAt = Environment.TickCount64;
+        // 节流：每 200 个文件或每 150ms 推一次，避免每个文件都跨线程投递事件
+        long lastPush = 0;
+        int lastPushCount = 0;
+        void Push(string phase, string current, int scanned, int dup, int percent, bool force = false)
+        {
+            if (onProgress is null)
+            {
+                return;
+            }
+            long now = Environment.TickCount64;
+            if (!force && scanned - lastPushCount < 200 && now - lastPush < 150)
+            {
+                return;
+            }
+            lastPush = now;
+            lastPushCount = scanned;
+            try
+            {
+                onProgress(new DuplicateProgress
+                {
+                    Phase = phase,
+                    CurrentDir = current,
+                    ScannedFiles = scanned,
+                    DuplicateFiles = dup,
+                    Percent = percent,
+                    ElapsedMs = now - startedAt,
+                });
+            }
+            catch
+            {
+                // 进度回调失败（如窗口已关）不能影响扫描本身
+            }
+        }
 
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -133,6 +199,7 @@ public sealed class DuplicateFileService
         while (stack.Count > 0)
         {
             string current = stack.Pop();
+            Push("walk", current, scanned, 0, 0);
             if (budget <= 0)
             {
                 truncated = true;
@@ -148,6 +215,7 @@ public sealed class DuplicateFileService
                         break;
                     }
                     scanned++;
+                    Push("walk", current, scanned, 0, 0);
                     try
                     {
                         long length = new FileInfo(file).Length;
@@ -214,6 +282,8 @@ public sealed class DuplicateFileService
                     continue;
                 }
                 blockMatched++;
+                // block 阶段的总量是 candidates（大小相同的候选），进度按已处理数 / 候选数
+                Push("block", file, blockMatched, 0, candidates == 0 ? 100 : blockMatched * 100 / candidates);
                 if (!byBlock.TryGetValue(blockKey, out List<string>? list))
                 {
                     list = [];
@@ -239,6 +309,7 @@ public sealed class DuplicateFileService
                 {
                     continue;
                 }
+                Push("full", file, blockMatched, groups.Count, 0);
                 if (!byFull.TryGetValue(full, out List<string>? same))
                 {
                     same = [];
@@ -311,8 +382,7 @@ public sealed class DuplicateFileService
         return new DuplicateOutcome
         {
             Path = path,
-            ElapsedMs = Environment.TickCount64 - startedAt,
-            ScannedFiles = scanned,
+            ElapsedMs = Environment.TickCount64 - startedAt,            ScannedFiles = scanned,
             Candidates = candidates,
             BlockMatched = blockMatched,
             Truncated = truncated,

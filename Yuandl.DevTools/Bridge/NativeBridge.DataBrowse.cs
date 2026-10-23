@@ -125,9 +125,17 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 执行只读 SQL。桥接层只做转发 + 只读闸门，SQL 本体由服务校验。
+    /// 执行 SQL。桥接层只做转发 + 闸门，SQL 本体由服务校验。
     /// </summary>
-    public Task<string> DbBrowseQuery(string sessionId, string sql, string maxRows)
+    /// <param name="sessionId">连接会话</param>
+    /// <param name="sql">待执行 SQL</param>
+    /// <param name="maxRows">查询语句的最大返回行数</param>
+    /// <param name="allowWrite">
+    /// 是否读写模式。由前端「读写模式」开关显式打开（带二次确认弹窗）。
+    /// <c>"1"</c>/<c>"true"</c> 为开，其余为只读。即使开启，<c>DROP</c>/<c>TRUNCATE</c>/
+    /// <c>GRANT</c> 等毁灭级语句仍被服务层无条件拒绝。
+    /// </param>
+    public Task<string> DbBrowseQuery(string sessionId, string sql, string maxRows, string allowWrite)
     {
         return Task.Run(() =>
         {
@@ -136,7 +144,9 @@ public sealed partial class NativeBridge
                 return BridgeResult.FailJson("NoSession", err!);
             }
 
-            string? reject = DatabaseBrowseService.CheckReadOnly(sql);
+            bool write = allowWrite is "1" || string.Equals(allowWrite, "true", StringComparison.OrdinalIgnoreCase);
+
+            string? reject = DatabaseBrowseService.CheckReadOnly(sql, write);
             if (reject is not null)
             {
                 return BridgeResult.FailJson("QueryFailed", reject);
@@ -147,7 +157,7 @@ public sealed partial class NativeBridge
                 using ISqlSugarClient db = DatabaseBrowseService.CreateClient(cfg!);
                 var svc = new DatabaseBrowseService();
                 int limit = int.TryParse(maxRows, out int v) && v > 0 ? v : 500;
-                QueryResult result = svc.RunQuery(db, sql, limit);
+                QueryResult result = svc.RunQuery(db, sql, limit, write);
                 return BridgeResult.OkJson(result);
             }
             catch (Exception ex)

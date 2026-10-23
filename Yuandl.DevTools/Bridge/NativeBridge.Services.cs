@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.ServiceProcess;
 
 namespace Yuandl.DevTools.Bridge;
@@ -175,17 +176,50 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>跑一条 schtasks 命令，回 (退出码, 标准输出, 标准错误)。</summary>
+    /// <remarks>
+    /// 🔴 <b>为什么不能直接写 "schtasks.exe"</b>：本应用以 x86（Prefer32Bit）运行在
+    /// 64 位 Windows 上时，`CreateProcess` 的 PATH 搜索会被 WOW64 文件系统重定向
+    /// 带去 <c>SysWOW64</c>，而 <c>SysWOW64</c> 里**没有** schtasks.exe —— 表现为
+    /// 启动进程直接抛「拒绝访问」（0x80070005），页面报「读取计划任务失败」。
+    /// 正解是按进程位数解析出真正的 System32：
+    /// <list type="bullet">
+    ///   <item>64 位进程 → <c>C:\Windows\System32\schtasks.exe</c></item>
+    ///   <item>32 位进程 → <c>C:\Windows\Sysnative\schtasks.exe</c>（WOW64 提供的别名，
+    ///         指向真实的 System32；写 System32 会被重定向回 SysWOW64）</item>
+    /// </list>
+    /// </remarks>
+    private static string ResolveSchtasksPath()
+    {
+        string windir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        bool is64 = Environment.Is64BitProcess;
+        string candidate = is64
+            ? Path.Combine(windir, "System32", "schtasks.exe")
+            : Path.Combine(windir, "Sysnative", "schtasks.exe");
+
+        if (File.Exists(candidate))
+        {
+            return candidate;
+        }
+
+        // Sysnative 只在 WOW64 下存在；进程意外是 32 位但系统也是 32 位时，
+        // System32 就是真身（无重定向），直接用它。
+        string fallback = Path.Combine(windir, "System32", "schtasks.exe");
+        return File.Exists(fallback) ? fallback : "schtasks.exe";
+    }
+
     private static async Task<(int Code, string Stdout, string Stderr)> RunSchtasks(string arguments)
     {
         var psi = new ProcessStartInfo
         {
-            FileName = "schtasks.exe",
+            FileName = ResolveSchtasksPath(),
             Arguments = arguments,
             CreateNoWindow = true,
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
-            StandardOutputEncoding = System.Text.Encoding.GetEncoding(936), // schtasks 默认 GBK 输出
+            // schtasks 在中文 Windows 下按控制台 OEM 码页（936/GBK）输出多字节任务名。
+            // 936 依赖 CodePagesEncodingProvider —— 已在 App.OnStartup 全局注册（幂等）。
+            StandardOutputEncoding = System.Text.Encoding.GetEncoding(936),
             StandardErrorEncoding = System.Text.Encoding.GetEncoding(936),
         };
         using Process proc = Process.Start(psi)!;

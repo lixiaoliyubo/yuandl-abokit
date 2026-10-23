@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
-import type { PortScanHitDto, PortScanOutcome } from '@/types/host'
+import type { PortScanHitDto, PortScanProgress } from '@/types/host'
 
 /**
  * 端口扫描（TCP Connect 探测）
@@ -64,8 +64,13 @@ const concurrency = ref(200)
 const readBanner = ref(true)
 
 const scanning = ref(false)
-const outcome = ref<PortScanOutcome | null>(null)
+/** 扫描快照（轮询端口扫描状态得到，扫的过程中一直在变） */
+const progress = ref<PortScanProgress | null>(null)
 const errorText = ref('')
+
+/** 轮询定时器（扫描结束/离页必须清掉，否则后台一直在打桥） */
+let pollTimer: number | null = null
+let currentTaskId = ''
 
 const portCount = computed(() => Math.max(0, endPort.value - startPort.value + 1))
 
@@ -88,6 +93,46 @@ function formatMs(ms: number): string {
   return ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${ms} ms`
 }
 
+function stopPolling(): void {
+  if (pollTimer !== null) {
+    window.clearTimeout(pollTimer)
+    pollTimer = null
+  }
+}
+
+/** 轮询一次扫描状态；running 时自动续期 */
+async function pollOnce(): Promise<void> {
+  if (!currentTaskId) {
+    return
+  }
+  try {
+    const snapshot = await hostApi.native.portScanStatus(currentTaskId)
+    progress.value = snapshot
+    if (snapshot.phase === 'running') {
+      pollTimer = window.setTimeout(() => void pollOnce(), 450)
+      return
+    }
+    // 结束（done / canceled / failed / none）
+    stopPolling()
+    scanning.value = false
+    if (snapshot.phase === 'failed') {
+      errorText.value = snapshot.error || '扫描失败'
+      ElMessage.error(`扫描失败：${errorText.value}`)
+    } else if (snapshot.phase === 'canceled') {
+      ElMessage.info(`已停止，已发现 ${snapshot.openCount ?? 0} 个开放端口`)
+    } else if ((snapshot.openCount ?? 0) === 0) {
+      ElMessage.info('扫描完成，没有发现开放端口')
+    } else {
+      ElMessage.success(`扫描完成，发现 ${snapshot.openCount} 个开放端口`)
+    }
+  } catch (cause: unknown) {
+    stopPolling()
+    scanning.value = false
+    errorText.value = toMessage(cause)
+    ElMessage.error(`读取扫描进度失败：${errorText.value}`)
+  }
+}
+
 async function runScan(): Promise<void> {
   if (!nativeBridgeAvailable.value) {
     ElMessage.warning('端口扫描需要宿主支持（原生 socket），当前不在宿主中')
@@ -102,11 +147,13 @@ async function runScan(): Promise<void> {
     return
   }
 
+  stopPolling()
   scanning.value = true
   errorText.value = ''
-  outcome.value = null
+  progress.value = null
   try {
-    const result = await hostApi.native.portScan(
+    // 只负责启动，立刻返回 taskId —— 不再有 10s 桥超时问题
+    const started = await hostApi.native.portScanStart(
       host.value.trim(),
       startPort.value,
       endPort.value,
@@ -114,24 +161,48 @@ async function runScan(): Promise<void> {
       concurrency.value,
       readBanner.value,
     )
-    outcome.value = result
-    if (result.openCount === 0) {
-      ElMessage.info('扫描完成，没有发现开放端口')
-    } else {
-      ElMessage.success(`扫描完成，发现 ${result.openCount} 个开放端口`)
-    }
+    currentTaskId = started.taskId
+    // 立刻先取一次，避免前 450ms 界面空着
+    await pollOnce()
   } catch (cause: unknown) {
-    errorText.value = toMessage(cause)
-    ElMessage.error(`扫描失败：${errorText.value}`)
-  } finally {
     scanning.value = false
+    errorText.value = toMessage(cause)
+    ElMessage.error(`启动扫描失败：${errorText.value}`)
   }
 }
 
-function clearResult(): void {
-  outcome.value = null
-  errorText.value = ''
+async function stopScan(): Promise<void> {
+  try {
+    await hostApi.native.portScanStop()
+  } catch {
+    // 停止失败不影响前端收尾
+  }
+  stopPolling()
+  if (currentTaskId) {
+    // 再取最后一次，拿到停止瞬间的已发现列表
+    try {
+      progress.value = await hostApi.native.portScanStatus(currentTaskId)
+    } catch {
+      /* 读不到就沿用上一帧 */
+    }
+  }
+  scanning.value = false
+  ElMessage.info('已停止扫描')
 }
+
+function clearResult(): void {
+  progress.value = null
+  errorText.value = ''
+  currentTaskId = ''
+}
+
+onBeforeUnmount(() => {
+  stopPolling()
+  // 离开页面时停掉后台扫描，别让 socket 一直跑
+  if (scanning.value) {
+    void hostApi.native.portScanStop().catch(() => undefined)
+  }
+})
 
 /* -------------------------------------------------------------------------- */
 /* 结果处理                                                                     */
@@ -141,7 +212,7 @@ function clearResult(): void {
 const onlyKnown = ref(false)
 
 const visiblePorts = computed<PortScanHitDto[]>(() => {
-  const ports = outcome.value?.openPorts ?? []
+  const ports = progress.value?.openPorts ?? []
   return onlyKnown.value ? ports.filter((p) => p.guess) : ports
 })
 
@@ -215,6 +286,7 @@ function portTone(hit: PortScanHitDto): 'success' | 'info' | 'warning' {
         <el-button type="primary" :loading="scanning" :disabled="!nativeBridgeAvailable" @click="runScan">
           {{ scanning ? '扫描中…' : '开始扫描' }}
         </el-button>
+        <el-button v-if="scanning" type="danger" plain @click="stopScan">停止</el-button>
         <el-button :disabled="scanning" @click="clearResult">清空结果</el-button>
         <span v-if="!nativeBridgeAvailable" class="hint">
           需要宿主支持（原生 socket），浏览器环境无法探测非 HTTP 端口
@@ -224,15 +296,44 @@ function portTone(hit: PortScanHitDto): 'success' | 'info' | 'warning' {
 
     <el-alert v-if="errorText" type="error" :closable="false" show-icon :title="errorText" />
 
-    <el-card v-if="outcome" shadow="never" class="result-card">
+    <!-- 实时进度：扫的过程中一直在动，用户能看到"扫到哪个端口、发现了几个" -->
+    <el-card v-if="scanning || progress" shadow="never" class="progress-card">
+      <div class="progress-head">
+        <span class="progress-title">
+          {{ scanning ? '正在扫描…' : progress?.phase === 'canceled' ? '已停止' : '扫描完成' }}
+        </span>
+        <span class="progress-stat">
+          <b class="mono">{{ (progress?.donePorts ?? 0).toLocaleString() }}</b> /
+          {{ (progress?.totalPorts ?? portCount).toLocaleString() }} 个端口
+          <template v-if="progress?.currentPort">
+            · 当前 <b class="mono">{{ progress.currentPort }}</b>
+          </template>
+          · 已发现 <b class="mono c-ok">{{ progress?.openCount ?? 0 }}</b> 个开放
+          <template v-if="progress?.elapsedMs"> · 耗时 {{ ((progress.elapsedMs) / 1000).toFixed(1) }}s</template>
+        </span>
+      </div>
+      <el-progress
+        :percentage="progress?.percent ?? 0"
+        :stroke-width="8"
+        :striped="scanning"
+        :striped-flow="scanning"
+        :show-text="false"
+      />
+    </el-card>
+
+    <el-card v-if="progress && (progress.phase !== 'none')" shadow="never" class="result-card">
       <template #header>
         <div class="card-header">
           <span class="card-title">扫描结果</span>
           <span class="card-actions">
-            <el-tag size="small" effect="plain mono">{{ outcome.resolvedAddress }}</el-tag>
-            <el-tag size="small" type="success" effect="plain">{{ outcome.openCount }} 开放</el-tag>
-            <el-tag size="small" effect="plain">{{ outcome.closedCount }} 关闭/超时</el-tag>
-            <el-tag size="small" effect="plain">{{ formatMs(outcome.elapsedMs) }}</el-tag>
+            <el-tag v-if="progress.resolvedAddress" size="small" effect="plain" class="mono">
+              {{ progress.resolvedAddress }}
+            </el-tag>
+            <el-tag size="small" type="success" effect="plain">{{ progress.openCount ?? 0 }} 开放</el-tag>
+            <el-tag v-if="!scanning && progress.totalPorts" size="small" effect="plain">
+              {{ (progress.totalPorts ?? 0) - (progress.openCount ?? 0) }} 关闭/超时
+            </el-tag>
+            <el-tag v-if="progress.elapsedMs" size="small" effect="plain">{{ formatMs(progress.elapsedMs) }}</el-tag>
             <el-button size="small" text :disabled="!visiblePorts.length" @click="copyText(portsText, '端口列表')">
               复制列表
             </el-button>
@@ -243,13 +344,13 @@ function portTone(hit: PortScanHitDto): 'success' | 'info' | 'warning' {
       <div class="result-toolbar">
         <el-checkbox v-model="onlyKnown">只看已知服务端口</el-checkbox>
         <span class="hint">
-          共扫描 {{ outcome.totalPorts.toLocaleString() }} 个端口（{{ outcome.startPort }}–{{ outcome.endPort }}）
+          共扫描 {{ (progress.totalPorts ?? 0).toLocaleString() }} 个端口（{{ progress.startPort }}–{{ progress.endPort }}）
         </span>
       </div>
 
       <el-empty
         v-if="!visiblePorts.length"
-        :description="outcome.openCount === 0 ? '没有发现开放端口（目标可能全部被防火墙拦截）' : '没有已知服务端口'"
+        :description="scanning ? '还没有发现开放端口，继续扫描中…' : '没有发现开放端口（目标可能全部被防火墙拦截）'"
         :image-size="72"
       />
       <div v-else class="ports yd-zebra">
@@ -302,13 +403,47 @@ function portTone(hit: PortScanHitDto): 'success' | 'info' | 'warning' {
 
 .config-card,
 .result-card,
-.tips-card {
+.tips-card,
+.progress-card {
   flex-shrink: 0;
 
   :deep(.el-card__body) {
     display: flex;
     flex-direction: column;
     gap: 12px;
+  }
+}
+
+/* 扫描实时进度 */
+.progress-card {
+  :deep(.el-card__body) {
+    gap: 8px;
+    padding: 12px 16px;
+  }
+}
+
+.progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.progress-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.progress-stat {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+
+  b {
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+    font-variant-numeric: tabular-nums;
   }
 }
 

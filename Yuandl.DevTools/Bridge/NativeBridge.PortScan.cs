@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Yuandl.DevTools.Services.Network;
 
 namespace Yuandl.DevTools.Bridge;
@@ -12,9 +13,15 @@ namespace Yuandl.DevTools.Bridge;
 /// 的跨域策略还会把"连不上"和"被拦"混为一谈。只有原生 socket 能给出真实答案。
 /// </para>
 /// <para>
-/// <b>为什么是同步等待而非 taskId + 消息回推</b>：扫描本身有明确上界（端口数 × 超时 / 并发度），
-/// 用户等着看结果，中途没有需要渲染的增量（不像 ping 要一行行刷）。故用一次调用直接返回，
-/// 前端用 loading 态兜住即可；要中止就刷新页面（socket 会被 GC / 进程退出回收）。
+/// 🔴 <b>为什么改成「异步启动 + 轮询进度」</b>：早期实现是一次调用同步等整轮扫完，
+/// 前端桥有 10s 超时保护 —— 扫 1 万个端口时必炸「宿主调用超时：native.PortScanStart
+/// （10000ms）」。现在 <see cref="PortScanStart"/> 只负责**启动**并立即返回 taskId，
+/// 扫描在后台跑，进度与命中放进 <see cref="PortScanStatus"/> 轮询取。
+/// 这样总时长不再受桥超时约束，用户也能实时看到"扫到第几个端口 / 发现了哪些"。
+/// </para>
+/// <para>
+/// 同一时刻只允许一个扫描任务（页面只有一个扫描面板）：新启动会先取消旧的，
+/// 避免旧任务继续占 socket 与 CPU。
 /// </para>
 /// </remarks>
 public sealed partial class NativeBridge
@@ -22,8 +29,35 @@ public sealed partial class NativeBridge
     /// <summary>端口扫描服务（无状态）</summary>
     private static readonly PortScanService PortScanServiceInstance = new();
 
+    /// <summary>当前扫描任务的运行时状态</summary>
+    private sealed class PortScanTask
+    {
+        public string TaskId { get; init; } = "";
+        public CancellationTokenSource Cts { get; init; } = new();
+        public string Host { get; init; } = "";
+        public int StartPort { get; init; }
+        public int EndPort { get; init; }
+
+        /// <summary>已完成端口数</summary>
+        public int Done;
+
+        /// <summary>已发现开放端口（增量追加，前端轮询取全量）</summary>
+        public ConcurrentQueue<PortScanService.PortScanHit> Hits { get; } = new();
+
+        /// <summary>running / done / canceled / failed</summary>
+        public string Phase { get; set; } = "running";
+
+        public string Error { get; set; } = "";
+        public string ResolvedAddress { get; set; } = "";
+        public long ElapsedMs { get; set; }
+    }
+
+    /// <summary>当前扫描任务（null = 没有任务或已清理）</summary>
+    private static PortScanTask? _portScanTask;
+    private static readonly object PortScanGate = new();
+
     /// <summary>
-    /// 扫描目标主机的一段 TCP 端口。
+    /// 启动一段端口的后台扫描，**立即返回** taskId。
     /// </summary>
     /// <param name="host">域名或 IP</param>
     /// <param name="startPort">起始端口</param>
@@ -31,7 +65,7 @@ public sealed partial class NativeBridge
     /// <param name="timeoutMs">单端口超时（毫秒），钳制在 100–5000</param>
     /// <param name="concurrency">并发度，钳制在 1–512</param>
     /// <param name="readBanner">是否尝试读取服务 banner</param>
-    public async Task<string> PortScanStart(
+    public Task<string> PortScanStart(
         string host,
         string startPort,
         string endPort,
@@ -41,39 +75,162 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(host))
         {
-            return BridgeResult.FailJson("InvalidHost", "请输入目标主机");
+            return Task.FromResult(BridgeResult.FailJson("InvalidHost", "请输入目标主机"));
         }
         if (!int.TryParse(startPort, out int start) || !int.TryParse(endPort, out int end))
         {
-            return BridgeResult.FailJson("InvalidParams", "端口必须是整数");
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "端口必须是整数"));
         }
         if (start is < 1 or > 65535 || end is < 1 or > 65535 || start > end)
         {
-            return BridgeResult.FailJson("InvalidParams", "端口范围必须在 1–65535 之内，且起始不大于结束");
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "端口范围必须在 1–65535 之内，且起始不大于结束"));
         }
-        // 单次最多 65535 个端口；范围太大时也允许，但并发度与超时会一起兜住总时长
+
         _ = int.TryParse(timeoutMs, out int timeout);
         _ = int.TryParse(concurrency, out int workers);
         bool banner = readBanner == "true";
-
         timeout = Math.Clamp(timeout <= 0 ? 800 : timeout, 100, 5000);
         workers = Math.Clamp(workers <= 0 ? 200 : workers, 1, 512);
 
+        PortScanTask task;
+        lock (PortScanGate)
+        {
+            // 旧任务先取消，防止两个扫描同时占 CPU
+            _portScanTask?.Cts.Cancel();
+            task = new PortScanTask
+            {
+                TaskId = Guid.NewGuid().ToString("N"),
+                Host = host.Trim(),
+                StartPort = start,
+                EndPort = end,
+            };
+            _portScanTask = task;
+        }
+
+        // 后台执行，不 await —— 桥调用立刻返回 taskId
+        _ = RunPortScanAsync(task, timeout, workers, banner);
+
+        return Task.FromResult(BridgeResult.OkJson(new
+        {
+            taskId = task.TaskId,
+            totalPorts = end - start + 1,
+        }));
+    }
+
+    /// <summary>
+    /// 查询扫描进度与已发现的开放端口。
+    /// </summary>
+    /// <param name="taskId">启动时返回的 taskId；为空则取当前任务</param>
+    public Task<string> PortScanStatus(string taskId)
+    {
+        PortScanTask? task;
+        lock (PortScanGate)
+        {
+            task = _portScanTask;
+        }
+        if (task is null || (!string.IsNullOrEmpty(taskId) && task.TaskId != taskId))
+        {
+            return Task.FromResult(BridgeResult.OkJson(new
+            {
+                found = false,
+                phase = "none",
+                message = "没有正在进行的扫描任务",
+            }));
+        }
+
+        int total = task.EndPort - task.StartPort + 1;
+        int done = Volatile.Read(ref task.Done);
+        List<object> hits = [];
+        foreach (PortScanService.PortScanHit hit in task.Hits)
+        {
+            hits.Add(new
+            {
+                port = hit.Port,
+                elapsedMs = hit.ElapsedMs,
+                guess = hit.Guess,
+                banner = hit.Banner,
+            });
+        }
+
+        return Task.FromResult(BridgeResult.OkJson(new
+        {
+            found = true,
+            taskId = task.TaskId,
+            phase = task.Phase,
+            host = task.Host,
+            resolvedAddress = task.ResolvedAddress,
+            startPort = task.StartPort,
+            endPort = task.EndPort,
+            totalPorts = total,
+            donePorts = done,
+            currentPort = Math.Min(task.EndPort, task.StartPort + done),
+            openCount = hits.Count,
+            percent = total <= 0 ? 0 : done * 100 / total,
+            elapsedMs = task.ElapsedMs,
+            error = task.Error,
+            openPorts = hits,
+        }));
+    }
+
+    /// <summary>取消当前扫描（没有任务时静默成功）。</summary>
+    public Task<string> PortScanStop()
+    {
+        lock (PortScanGate)
+        {
+            _portScanTask?.Cts.Cancel();
+        }
+        return Task.FromResult(BridgeResult.OkJson(new { stopped = true }));
+    }
+
+    /// <summary>后台扫描主体：跑完把结果写回任务状态，供轮询读取。</summary>
+    private static async Task RunPortScanAsync(PortScanTask task, int timeout, int workers, bool banner)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
         try
         {
-            PortScanOutcome outcome = await PortScanServiceInstance
-                .ScanAsync(host, start, end, timeout, workers, banner, CancellationToken.None)
-                .ConfigureAwait(false);
+            PortScanOutcome outcome = await PortScanServiceInstance.ScanAsync(
+                task.Host,
+                task.StartPort,
+                task.EndPort,
+                timeout,
+                workers,
+                banner,
+                task.Cts.Token,
+                (snapshot, done) =>
+                {
+                    // 进度回调：把"已完成端口数"写进任务（端口命中由 WhenAll 统一收）
+                    Volatile.Write(ref task.Done, done);
+                    task.ResolvedAddress = snapshot.ResolvedAddress;
+                }).ConfigureAwait(false);
 
             if (!string.IsNullOrEmpty(outcome.Error))
             {
-                return BridgeResult.FailJson("ScanFailed", outcome.Error);
+                task.Phase = "failed";
+                task.Error = outcome.Error;
             }
-            return BridgeResult.OkJson(outcome);
+            else
+            {
+                task.Phase = "done";
+                foreach (PortScanService.PortScanHit hit in outcome.OpenPorts)
+                {
+                    task.Hits.Enqueue(hit);
+                }
+            }
+            task.ResolvedAddress = outcome.ResolvedAddress;
+            Volatile.Write(ref task.Done, outcome.TotalPorts);
+        }
+        catch (OperationCanceledException)
+        {
+            task.Phase = "canceled";
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("ScanFailed", ex.Message);
+            task.Phase = "failed";
+            task.Error = ex.Message;
+        }
+        finally
+        {
+            task.ElapsedMs = sw.ElapsedMilliseconds;
         }
     }
 }

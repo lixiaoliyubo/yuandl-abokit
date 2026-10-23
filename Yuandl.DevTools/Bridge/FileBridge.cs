@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -981,69 +981,6 @@ public sealed class FileBridge
         }
         return string.Empty;
     }
-}
-
-/// <summary>目录项 / 文件信息（前端可见）。</summary>
-internal sealed class FileEntryDto
-{
-    public string Name { get; init; } = "";
-
-    public string FullPath { get; init; } = "";
-
-    public bool IsDirectory { get; init; }
-
-    public long Size { get; init; }
-
-    public string LastWriteTime { get; init; } = "";
-
-    public string Extension { get; init; } = "";
-}
-
-/// <summary>文件对话框选项（前端传入的 JSON）。</summary>
-internal sealed class FileDialogOptions
-{
-    public string? Title { get; init; }
-
-    public string? Filter { get; init; }
-
-    public bool Multiselect { get; init; }
-
-    public string? InitialDirectory { get; init; }
-
-    public string? FileName { get; init; }
-}
-
-/// <summary>文本批量查找/替换参数（前端传入的 JSON）。</summary>
-internal sealed class TextReplaceParams
-{
-    public string? FolderPath { get; init; }
-
-    public bool ChildCheck { get; init; }
-
-    public string? FileTypes { get; init; }
-
-    public string? BeforeText { get; init; }
-
-    public string? AfterText { get; init; }
-
-    public bool RegularCheck { get; init; }
-
-    public bool IgnoreCase { get; init; }
-
-    public bool Singleline { get; init; }
-
-    public bool Multiline { get; init; }
-
-    public bool Compiled { get; init; }
-
-    public bool ExplicitCapture { get; init; }
-
-    public string? Coding { get; init; }
-
-    public bool BeforeBackup { get; init; }
-
-    /// <summary>search / replace / restore。</summary>
-    public string? Mode { get; init; }
 
     // ---------------------------------------------------------------------
     // 目录哈希清单（文件校验批量生成）
@@ -1192,3 +1129,67 @@ internal sealed class TextReplaceParams
         });
     }
 }
+
+/// <summary>目录项 / 文件信息（前端可见）。</summary>
+internal sealed class FileEntryDto
+{
+    public string Name { get; init; } = "";
+
+    public string FullPath { get; init; } = "";
+
+    public bool IsDirectory { get; init; }
+
+    public long Size { get; init; }
+
+    public string LastWriteTime { get; init; } = "";
+
+    public string Extension { get; init; } = "";
+}
+
+/// <summary>文件对话框选项（前端传入的 JSON）。</summary>
+internal sealed class FileDialogOptions
+{
+    public string? Title { get; init; }
+
+    public string? Filter { get; init; }
+
+    public bool Multiselect { get; init; }
+
+    public string? InitialDirectory { get; init; }
+
+    public string? FileName { get; init; }
+}
+
+/// <summary>文本批量查找/替换参数（前端传入的 JSON）。</summary>
+internal sealed class TextReplaceParams
+{
+    public string? FolderPath { get; init; }
+
+    public bool ChildCheck { get; init; }
+
+    public string? FileTypes { get; init; }
+
+    public string? BeforeText { get; init; }
+
+    public string? AfterText { get; init; }
+
+    public bool RegularCheck { get; init; }
+
+    public bool IgnoreCase { get; init; }
+
+    public bool Singleline { get; init; }
+
+    public bool Multiline { get; init; }
+
+    public bool Compiled { get; init; }
+
+    public bool ExplicitCapture { get; init; }
+
+    public string? Coding { get; init; }
+
+    public bool BeforeBackup { get; init; }
+
+    /// <summary>search / replace / restore。</summary>
+    public string? Mode { get; init; }
+}
+

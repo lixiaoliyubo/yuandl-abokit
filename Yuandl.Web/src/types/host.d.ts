@@ -1115,6 +1115,33 @@ export interface PortScanOutcome {
   openPorts: PortScanHitDto[]
 }
 
+/** `native.PortScanStatus` 的轮询快照（对应 C# `NativeBridge.PortScanStatus`） */
+export interface PortScanProgress {
+  /** false 表示没有正在进行的任务（taskId 对不上或已清理） */
+  found: boolean
+  taskId?: string
+  /** running / done / canceled / failed / none */
+  phase: string
+  host?: string
+  resolvedAddress?: string
+  startPort?: number
+  endPort?: number
+  /** 本次要扫的端口总数 */
+  totalPorts?: number
+  /** 已完成的端口数 */
+  donePorts?: number
+  /** 当前正在探测的端口号（取"已完成 + 起点"的估计值） */
+  currentPort?: number
+  openCount?: number
+  /** 完成百分比 0–100 */
+  percent?: number
+  elapsedMs?: number
+  error?: string
+  message?: string
+  /** 截至当前已发现的开放端口（全量增量，直接渲染） */
+  openPorts?: PortScanHitDto[]
+}
+
 /** `native.PortManagerStopProcess` 的结果 */
 export interface PortManagerStopResult {
   stopped: boolean
@@ -2933,5 +2960,7 @@ export interface DbQueryResult {
   totalRows: number
   returnedRows: number
   truncated: boolean
+  /** 写语句的受影响行数（查询语句为 0） */
+  affectedRows?: number
   elapsedMs: number
 }

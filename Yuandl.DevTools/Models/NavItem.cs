@@ -133,9 +133,6 @@ public static class NavItems
             new NavItem("CSV / JSON 互转", "/converters/csv-json", "\uE9F9"),
             // E8B9 = Picture（图片）：码位已用 tools/check-glyphs.py 核实存在（非豆腐块）。
             new NavItem("Ico 转换", "/converters/ico", "\uE8B9"),
-            // E714 = Video（视频）：取"视频"这一最近语义；
-            // 码位已用 tools/check-glyphs.py E714 核实存在于 segmdl2.ttf 的 cmap（非豆腐块）。
-            new NavItem("音视频格式转换", "/converters/ffmpeg", "\uE714"),
         ]),
         new NavGroup("工具", "\uE9F5",
         [
@@ -152,7 +149,8 @@ public static class NavItems
             new NavItem("文本排序去重", "/utility/text-sort", "\uE8CB"),
             // E71D = 带勾多行清单：URL 拆成"协议/主机/参数表"逐项核对语义；码位已经 cmap + 实绘核实存在。
             new NavItem("URL 解析与构建", "/utility/url-parser", "\uE71D"),
-            new NavItem("MIME 类型查询", "/utility/mime", "\uE8A5"),
+            // 🔴 原来的「MIME 类型查询」独立项已并入「开发者速查」的第四个 Tab（用户反馈：
+            //   查表类工具太碎，MIME 跟状态码/UA/Content-Type 是同一类需求，合在一起更好找）。
             // E9F9 = Document with chart（速查卡片）：取"查表"语义；码位经 fontTools 核实存在。
             new NavItem("开发者速查", "/utility/cheat-sheet", "\uE9F9"),
             // E8FD = List（多行清单）：取"差异清单"语义；码位已核实存在（文本对比同码位复用）。
@@ -165,8 +163,8 @@ public static class NavItems
             new NavItem("日期区间计算", "/utility/date-calc", "\uE8BF"),
             // E823 = Clock（时钟）：世界时钟语义（时间戳工具同码位复用）。
             new NavItem("世界时钟", "/utility/world-clock", "\uE823"),
-            // E823 复用（Clock，与世界时钟同码位）：番茄钟同为"时间"语义，换新码位有豆腐块风险。
-            new NavItem("番茄钟", "/utility/pomodoro", "\uE823"),
+            // E823 复用（Clock，与世界时钟同码位）：番茄计时器同为"时间"语义，换新码位有豆腐块风险。
+            new NavItem("番茄计时器", "/utility/pomodoro", "\uE823"),
             // E787 = Calendar（日历）：日历信息语义；码位经 fontTools 读 cmap + PIL 实绘核实存在（非豆腐块）。
             new NavItem("日历信息", "/utility/calendar", "\uE787"),
             // E799 = Keyboard（键盘）：快捷键速查语义；码位经 cmap + PIL 实绘核实存在（非豆腐块）。
@@ -312,6 +310,11 @@ public static class NavItems
             new NavItem("EXIF 查看/清除", "/mediaing/exif", "\uE8B9"),
             // E786 = Photo（照片）：图片拼接"多图合成一张"语义；码位经 cmap + PIL 实绘核实存在（非豆腐块）。
             new NavItem("图片拼接", "/mediaing/image-splice", "\uE786"),
+            // E714 = Video（视频）：取"视频"这一最近语义；
+            // 码位已用 tools/check-glyphs.py E714 核实存在于 segmdl2.ttf 的 cmap（非豆腐块）。
+            // 🔴 从「格式转换」组挪到这里：用户反馈音频/视频转码本质是媒体处理，
+            //   放在「各种格式互转」里跟 JSON/YAML 混在一起找起来很别扭。
+            new NavItem("音视频格式转换", "/mediaing/ffmpeg", "\uE714"),
         ]),
     ];
 

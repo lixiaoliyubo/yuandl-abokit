@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 番茄钟 —— 工作/短休/长休循环，WebAudio 提示音 + 页面标题倒计时 + 每日统计
+ * 番茄计时器 —— 工作/短休/长休循环，WebAudio 提示音 + 页面标题倒计时 + 每日统计
  * 纯前端计时；WebView2 无系统通知 API，用提示音 + 弹层提醒
  */
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
@@ -133,7 +133,7 @@ watch([workMin, shortMin, longMin], () => {
 // 页面标题跟随倒计时（切到别的页也能看到）
 const baseTitle = document.title
 watch(display, (d) => {
-  document.title = running.value ? `(${d}) ${PHASES[phase.value].label} · 番茄钟` : baseTitle
+  document.title = running.value ? `(${d}) ${PHASES[phase.value].label} · 番茄计时器` : baseTitle
 })
 
 // 计时漂移修正：以时间戳为准

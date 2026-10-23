@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
@@ -191,6 +191,64 @@ async function rerunActive(): Promise<void> {
 }
 
 onBeforeUnmount(releaseUrls)
+
+/* -------------------------------------------------------------------------- */
+/* 实时预览                                                                     */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * 参数一变就重算**当前预览这一张**（防抖 260ms）。
+ *
+ * 🔴 为什么必须做：以前改水印文字/位置/字号，预览图纹丝不动 —— 用户以为水印没生效，
+ * 得先点「重新处理」才知道效果（反馈原话"看不到实时效果，比如加了水印"）。
+ * 只重算当前选中这张，不碰整批：缩略图是轻量的 1 张 Canvas，260ms 防抖足够跟上手速。
+ */
+let previewTimer: number | null = null
+const previewing = ref(false)
+
+watch(
+  () => ({ ...options.value }),
+  () => {
+    if (!active.value || files.value.length === 0 || busy.value) {
+      return
+    }
+    if (previewTimer !== null) {
+      window.clearTimeout(previewTimer)
+    }
+    previewTimer = window.setTimeout(() => {
+      previewTimer = null
+      void previewOnly()
+    }, 260)
+  },
+  { deep: true },
+)
+
+/** 重算当前选中项的预览（不动其它结果，不弹提示） */
+async function previewOnly(): Promise<void> {
+  const current = active.value
+  if (!current || previewing.value) {
+    return
+  }
+  previewing.value = true
+  try {
+    const updated = await processImage(current.file, options.value)
+    const index = activeIndex.value
+    if (current.url) {
+      URL.revokeObjectURL(current.url)
+    }
+    results.value.splice(index, 1, updated)
+  } catch {
+    // 预览失败不打扰用户：主流程（点处理）会给出明确错误
+  } finally {
+    previewing.value = false
+  }
+}
+
+onBeforeUnmount(() => {
+  if (previewTimer !== null) {
+    window.clearTimeout(previewTimer)
+  }
+})
 
 /* -------------------------------------------------------------------------- */
 /* 输出                                                                        */
@@ -437,6 +495,8 @@ const supportsWebp = (() => {
             <div class="pane-header">
               <span class="pane-title">预览</span>
               <span v-if="active && !active.error" class="pane-note">
+                <el-tag v-if="previewing" size="small" type="warning" effect="plain">实时重算中…</el-tag>
+                <el-tag v-else size="small" type="success" effect="plain">实时预览</el-tag>
                 {{ active.originalWidth }}×{{ active.originalHeight }} → {{ active.width }}×{{ active.height }} ·
                 {{ active.mimeType }}
               </span>
