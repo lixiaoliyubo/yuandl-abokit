@@ -22,8 +22,13 @@ import { closeContextMenu, requestReload } from "@/composables/desktopShell";
 import type { HomePageStateResult, NavGroupDto } from "@/types/host";
 import { useI18n } from "vue-i18n";
 import { setLocale, type LocaleName } from "@/locales";
+import zhCn from "element-plus/es/locale/lang/zh-cn";
+import enUs from "element-plus/es/locale/lang/en";
 
 const { t, locale } = useI18n();
+
+/** Element Plus 内置文案随语言响应式切换（el-config-provider） */
+const epLocale = computed(() => (locale.value === "en-US" ? enUs : zhCn));
 
 /** 语言下拉项 */
 const LOCALE_OPTIONS: { value: LocaleName; label: string }[] = [
@@ -702,6 +707,7 @@ async function onToggleFavorite(): Promise<void> {
 </script>
 
 <template>
+  <el-config-provider :locale="epLocale">
   <el-container class="shell">
     <!--
       侧边菜单（原为宿主 WPF TreeView，现由前端接管）。
@@ -1023,6 +1029,7 @@ async function onToggleFavorite(): Promise<void> {
     -->
     <AppContextMenu />
   </el-container>
+  </el-config-provider>
 </template>
 
 <style scoped lang="scss">

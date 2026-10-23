@@ -15,6 +15,7 @@ import { useThemeStore } from '@/stores/theme'
 import { vDropLoad } from '@/directives/dropLoad'
 import { installDesktopShell } from '@/composables/desktopShell'
 import i18n, { getLocale } from '@/locales'
+import { installAutoTranslator } from '@/locales/autoTranslate'
 
 const app = createApp(App)
 
@@ -34,6 +35,8 @@ for (const [name, component] of Object.entries(ElementPlusIconsVue)) {
 app.use(createPinia())
 app.use(router)
 app.use(i18n)
+// 运行时 DOM 自动翻译：en-US 下对未接入 vue-i18n 的页面做词典级实时翻译
+installAutoTranslator()
 // Element Plus 内置文案随语言切换（el-message 等组件的内置词）
 app.use(ElementPlus, { locale: getLocale() === 'en-US' ? enUs : zhCn })
 
