@@ -30,6 +30,27 @@ const dict = new Map<string, string>(Object.entries(autoDict))
 const CJK = /[\u4e00-\u9fff]/
 
 /**
+ * 动态组合提示（模板字面量 `复制失败：${msg}`）的句首前缀规则。
+ * 只做「锚定句首」的整体前缀替换，剩余部分原样保留 —— 不做词级拼凑。
+ */
+const PREFIX_RULES: [string, string][] = [
+  ['复制失败：', 'Copy failed: '], ['粘贴失败：', 'Paste failed: '], ['保存失败：', 'Save failed: '],
+  ['导出失败：', 'Export failed: '], ['读取失败：', 'Read failed: '], ['读取剪贴板失败：', 'Clipboard read failed: '],
+  ['打开文件失败：', 'Open file failed: '], ['打开失败：', 'Open failed: '], ['扫描失败：', 'Scan failed: '],
+  ['删除失败：', 'Delete failed: '], ['失败：', 'Failed: '], ['停止失败：', 'Stop failed: '],
+  ['定位失败：', 'Locate failed: '], ['读取文件失败：', 'File read failed: '], ['连接失败：', 'Connect failed: '],
+  ['发送失败：', 'Send failed: '], ['导入失败：', 'Import failed: '], ['选择目录失败：', 'Folder selection failed: '],
+  ['选择文件失败：', 'File selection failed: '], ['查询失败：', 'Query failed: '], ['清理失败：', 'Cleanup failed: '],
+  ['选择文件夹失败：', 'Folder selection failed: '], ['选择路径失败：', 'Path selection failed: '],
+  ['断开失败：', 'Disconnect failed: '], ['转换失败：', 'Conversion failed: '], ['创建失败：', 'Creation failed: '],
+  ['下载失败：', 'Download failed: '], ['上传失败：', 'Upload failed: '], ['刷新失败：', 'Refresh failed: '],
+  ['启动失败：', 'Start failed: '], ['加载失败：', 'Load failed: '], ['写入失败：', 'Write failed: '],
+  ['安装失败：', 'Install failed: '], ['执行失败：', 'Run failed: '], ['部署失败：', 'Deploy failed: '],
+  ['已保存到', 'Saved to '], ['已载入', 'Loaded '], ['已读取', 'Read '], ['已导出', 'Exported '],
+  ['已生成', 'Generated '], ['已导入', 'Imported '], ['启动项「', 'Startup item "'],
+]
+
+/**
  * 翻译一段原始文本：**只做整句精确匹配**。
  * 🔴 不做词级拼凑 —— 逐词替换会产生「Yes向Icon记Language File」这类碎词乱拼，
  *    观感比保持中文更差。整句未命中 → 保持中文原样（优雅降级，词典随用随补）。
@@ -39,8 +60,13 @@ export function translateRaw(raw: string): string {
   const trimmed = raw.trim()
   if (!trimmed) return raw
   const hit = dict.get(trimmed)
-  if (hit === undefined) return raw
-  return raw.replace(trimmed, hit)
+  if (hit !== undefined) return raw.replace(trimmed, hit)
+  // 动态组合串（toast 模板 `复制失败：${msg}`）的兜底：按句首前缀翻译，
+  // 前缀译文 + 原样保留的剩余部分（剩余多为错误详情 / 数据，不做词级拼凑）。
+  for (const [zh, en] of PREFIX_RULES) {
+    if (trimmed.startsWith(zh)) return raw.replace(zh, en)
+  }
+  return raw
 }
 
 // ---------------------------------------------------------------------------
