@@ -46,6 +46,8 @@ const PREFIX_RULES: [string, string][] = [
   ['下载失败：', 'Download failed: '], ['上传失败：', 'Upload failed: '], ['刷新失败：', 'Refresh failed: '],
   ['启动失败：', 'Start failed: '], ['加载失败：', 'Load failed: '], ['写入失败：', 'Write failed: '],
   ['安装失败：', 'Install failed: '], ['执行失败：', 'Run failed: '], ['部署失败：', 'Deploy failed: '],
+  ['解析按键失败：', 'Failed to parse keys: '], ['校验失败：', 'Validation failed: '],
+  ['选择失败：', 'Selection failed: '], ['目标库：', 'Target DB: '], ['已复制', 'Copied: '],
   ['已保存到', 'Saved to '], ['已载入', 'Loaded '], ['已读取', 'Read '], ['已导出', 'Exported '],
   ['已生成', 'Generated '], ['已导入', 'Imported '], ['启动项「', 'Startup item "'],
 ]
@@ -62,9 +64,13 @@ export function translateRaw(raw: string): string {
   const hit = dict.get(trimmed)
   if (hit !== undefined) return raw.replace(trimmed, hit)
   // 动态组合串（toast 模板 `复制失败：${msg}`）的兜底：按句首前缀翻译，
-  // 前缀译文 + 原样保留的剩余部分（剩余多为错误详情 / 数据，不做词级拼凑）。
+  // 前缀译文 + 剩余部分再做一次整句精确匹配（剩余多为错误详情 / 数据）。
   for (const [zh, en] of PREFIX_RULES) {
-    if (trimmed.startsWith(zh)) return raw.replace(zh, en)
+    if (trimmed.startsWith(zh)) {
+      const rest = trimmed.slice(zh.length)
+      const restEn = rest ? translateRaw(rest) : ''
+      return raw.replace(trimmed, en + (restEn === rest ? rest : restEn))
+    }
   }
   return raw
 }
