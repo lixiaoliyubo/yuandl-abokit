@@ -56,6 +56,17 @@ function shouldSkipEl(el: Element | null): boolean {
   return !!el.closest('[contenteditable="true"], .cm-editor, .vditor, [data-no-i18n]')
 }
 
+/**
+ * 子树级跳过：仅用于决定是否**走进**该子树做文本翻译。
+ * 🔴 只挡 data-no-i18n 显式豁免区。contenteditable / 编辑器**正文**由
+ *    processTextNode → shouldSkipEl 兜底（属性如 placeholder / 工具栏
+ *    aria-label 是 UI 文案，必须照常翻译）。
+ */
+function shouldSkipSubtree(el: Element | null): boolean {
+  if (!el) return true
+  return !!el.closest('[data-no-i18n]')
+}
+
 /** 引擎翻译过的文本节点 → 缓存原文，供切回中文时还原 */
 const touchedText = new Map<Text, string>()
 /** 节点的上次翻译输出，防观察器死循环 */
@@ -92,8 +103,9 @@ function translateAttrs(el: Element): void {
 }
 
 function walkElement(root: Element): void {
-  if (shouldSkipEl(root)) return
-  // 遍历整棵子树：文本节点做翻译，每个元素都要检查属性（title/placeholder/aria-label）
+  if (shouldSkipSubtree(root)) return
+  // 遍历整棵子树：文本节点做翻译（由 processTextNode 自查跳过标签），
+  // 每个元素都要检查属性（title/placeholder/aria-label —— 属性不跳过 TEXTAREA 等）
   const walker = document.createTreeWalker(
     root,
     NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
@@ -104,7 +116,7 @@ function walkElement(root: Element): void {
       processTextNode(n as Text)
     } else {
       const el = n as Element
-      if (el !== root && !shouldSkipEl(el)) translateAttrs(el)
+      if (el !== root && !shouldSkipSubtree(el)) translateAttrs(el)
     }
   }
 }
@@ -141,7 +153,7 @@ function ensureObserver(): MutationObserver {
       }
       if (m.type === 'attributes') {
         const el = m.target as Element
-        if (!shouldSkipEl(el)) translateAttrs(el)
+        if (!shouldSkipSubtree(el)) translateAttrs(el)
         continue
       }
       for (const n of m.addedNodes) {
