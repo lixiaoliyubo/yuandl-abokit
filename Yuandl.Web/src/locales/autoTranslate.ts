@@ -75,6 +75,7 @@ const SUFFIX_RULES: [string, string][] = [
   ['（本实现未支持，结果未包含这些约束）', ' (not supported here; excluded from results)'],
   ['含个人信息或近期数据，请确认后再清理', ' contains personal or recent data; confirm before cleaning'],
   ['已注册', ' registered'],
+  ['已复制', ' copied'],
 ]
 
 /**
