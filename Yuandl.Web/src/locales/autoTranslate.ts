@@ -56,6 +56,7 @@ const PREFIX_RULES: [string, string][] = [
   ['已下载并加入本地音乐：', 'Downloaded and added to local music: '],
   ['已添加：', 'Added: '], ['已就绪：', 'Ready: '], ['读取系统信息失败：', 'Failed to read system info: '],
   ['点击复制 ', 'Click to copy '], ['歌词 — ', 'Lyrics — '],
+  ['加载清理类别失败：', 'Failed to load cleanup categories: '],
 ]
 
 /**
@@ -73,6 +74,7 @@ const SUFFIX_RULES: [string, string][] = [
   ['（右键删除）', ' (right-click to delete)'],
   ['（本实现未支持，结果未包含这些约束）', ' (not supported here; excluded from results)'],
   ['含个人信息或近期数据，请确认后再清理', ' contains personal or recent data; confirm before cleaning'],
+  ['已注册', ' registered'],
 ]
 
 /**
@@ -158,6 +160,8 @@ const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'TEXTAR
 function shouldSkipEl(el: Element | null): boolean {
   if (!el) return true
   if (SKIP_TAGS.has(el.tagName)) return true
+  // CM6 占位符（span.cm-placeholder 内文本）是 UI 提示而非用户数据 —— 放行翻译
+  if (el.classList.contains('cm-placeholder') || el.closest('.cm-placeholder')) return false
   // 编辑器内容是用户数据；data-no-i18n 显式豁免
   return !!el.closest('[contenteditable="true"], .cm-editor, .vditor, [data-no-i18n]')
 }
