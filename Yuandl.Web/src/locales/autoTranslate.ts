@@ -153,6 +153,43 @@ function normalizePunct(en: string): string {
 }
 
 /**
+ * 对称包裹符号表。
+ *
+ * 🔴 为什么需要：结构化数据编辑器（JSON / YAML / CSV）里，中文值是被
+ *    引号包裹的 —— 文本节点内容是 `"最深层的值"` 而不是 `最深层的值`。
+ *    整句精确匹配因此失败，尽管词典里明明有「最深层的值」。
+ *    剥离包裹符号后再查表即可命中，且译文保留原有的引号。
+ */
+const WRAPPERS: [string, string][] = [
+  ['"', '"'],
+  ["'", "'"],
+  ['“', '”'],
+  ['‘', '’'],
+  ['「', '」'],
+  ['『', '』'],
+  ['（', '）'],
+  ['《', '》'],
+  ['【', '】'],
+]
+
+/**
+ * 剥离对称包裹符号后再查词典，**并把包裹符号加回译文**。
+ *
+ * @returns 命中时返回可直接替换的译文（含包裹符号），未命中返回 undefined
+ */
+function lookupStripped(trimmed: string): string | undefined {
+  for (const [open, close] of WRAPPERS) {
+    if (trimmed.length > open.length + close.length &&
+        trimmed.startsWith(open) && trimmed.endsWith(close)) {
+      const inner = trimmed.slice(open.length, trimmed.length - close.length)
+      const hit = dict.get(inner)
+      if (hit !== undefined) return open + hit + close
+    }
+  }
+  return undefined
+}
+
+/**
  * 翻译一段原始文本：**只做整句精确匹配**。
  * 🔴 不做词级拼凑 —— 逐词替换会产生「Yes向Icon记Language File」这类碎词乱拼，
  *    观感比保持中文更差。整句未命中 → 保持中文原样（优雅降级，词典随用随补）。
@@ -163,6 +200,13 @@ export function translateRaw(raw: string): string {
   if (!trimmed) return raw
   const hit = dict.get(trimmed)
   if (hit !== undefined) return raw.replace(trimmed, normalizePunct(hit))
+  // 🔴 被引号等对称符号包裹的中文（JSON/YAML/CSV 的值）：剥离包裹后再查词典，
+  //    命中后把包裹符号加回去。
+  //    例：`"最深层的值"` → 命中「最深层的值」→ 输出 `"Deepest value"`。
+  const stripped = lookupStripped(trimmed)
+  if (stripped !== undefined) {
+    return raw.replace(trimmed, normalizePunct(stripped))
+  }
   // 数字槽回退：Vue 会把 `共 {{n}} 张卡片` 归一成单个文本节点，插值运行时才定值。
   // 把数字串归一成 `#` 后整句查表（如 '共 # 张卡片 · 已设快捷键 #'），
   // 命中后按出现顺序把原数字回填，任意计数都能覆盖。

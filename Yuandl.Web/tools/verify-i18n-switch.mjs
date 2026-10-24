@@ -75,6 +75,10 @@ window.chrome.webview = {
       HomeCards: async () => JSON.stringify({ ok: true, data: { db: 'mock', hotkeys: 'mock', cards: [] } }),
       HomePageState: async () => JSON.stringify({ ok: true, data: { known: false, route: '/', title: '', name: null } }),
       HomeToggleFavorite: async () => JSON.stringify({ ok: true, data: { favorited: false } }),
+      // ffmpeg / 端口管理：宿主真实存在这两个方法，mock 必须补上，
+      // 否则页面会显示「宿主域 'native' 上不存在方法」的中文报错（误判为漏翻译）
+      FFConverterProbe: async () => JSON.stringify({ ok: true, data: { available: true, version: '6.0' } }),
+      PortManagerListPorts: async () => JSON.stringify({ ok: true, data: [] }),
     },
   },
   postMessage: () => {},

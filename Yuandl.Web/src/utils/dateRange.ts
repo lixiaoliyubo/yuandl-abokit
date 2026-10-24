@@ -17,6 +17,8 @@
  * 调休可在页面上用「额外排除日期」手动补，这比内置一份会过期的表更可靠。
  */
 
+import { onLocaleChange } from '@/locales'
+
 /* -------------------------------------------------------------------------- */
 /* 类型                                                                        */
 /* -------------------------------------------------------------------------- */
@@ -80,6 +82,48 @@ const MS_PER_DAY = 86_400_000
 /** 中文星期名，索引 1–7 */
 export const WEEKDAY_NAMES = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'] as const
 
+/**
+ * 英文星期名，索引 1–7（1=周一 … 7=周日）。
+ * 🔴 为什么要单独一份：星期名是**运行时生成**的（`周日 · 第 298 天 · Q4 · 平年`），
+ *    不是硬编码在模板里的固定串 —— 词典级 DOM 翻译治不了它
+ *    （整句每次都不同，且含动态数字）。
+ *    只能让生成端按当前语言产出。
+ */
+export const WEEKDAY_NAMES_EN = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
+
+/** 当前界面语言（由 locales 模块设置，避免此处引入 Vue 依赖） */
+let currentLocale: 'zh-CN' | 'en-US' = 'zh-CN'
+
+/** 设置日期工具使用的语言（订阅语言变更，自动同步） */
+export function setDateLocale(locale: 'zh-CN' | 'en-US'): void {
+  currentLocale = locale
+}
+
+// 订阅语言变更 —— 切换语言后星期名/日期格式立即跟随
+onLocaleChange((locale) => {
+  currentLocale = locale
+})
+
+/**
+ * 按语言取星期名（索引 1–7）。
+ *
+ * 🔴 `locale` 由调用方传入（而不是内部读模块级变量）：
+ *    调用方通常在 computed / 模板里调用，传入**响应式**的 locale 值
+ *    才能让 computed 在语言切换时失效重算 ——
+ *    否则缓存的旧语言字符串会一直留在页面上。
+ *    不传时回退到模块级 currentLocale（供非组件调用方使用）。
+ */
+export function weekdayName(value: number, locale?: 'zh-CN' | 'en-US'): string {
+  const loc = locale ?? currentLocale
+  const names = loc === 'en-US' ? WEEKDAY_NAMES_EN : WEEKDAY_NAMES
+  return names[value] ?? '—'
+}
+
+/** 取当前生效的语言（供非组件调用方使用） */
+export function getDateLocale(): 'zh-CN' | 'en-US' {
+  return currentLocale
+}
+
 /** 构造本地 Date（月份 1–12 入参，内部转 0–11） */
 export function toDate(value: PlainDate): Date {
   return new Date(value.year, value.month - 1, value.day)
@@ -108,8 +152,12 @@ export function formatDate(value: PlainDate): string {
   return `${value.year}-${month}-${day}`
 }
 
-/** `yyyy年M月d日` */
-export function formatDateCn(value: PlainDate): string {
+/** `yyyy年M月d日`（中文格式）/ `M/D/yyyy`（英文格式） */
+export function formatDateCn(value: PlainDate, locale?: 'zh-CN' | 'en-US'): string {
+  const loc = locale ?? currentLocale
+  if (loc === 'en-US') {
+    return `${value.month}/${value.day}/${value.year}`
+  }
   return `${value.year} 年 ${value.month} 月 ${value.day} 日`
 }
 

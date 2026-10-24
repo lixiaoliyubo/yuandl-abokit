@@ -1,7 +1,8 @@
 <script setup lang="ts">
 
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { convertAll } from '@/utils/fancyText'
 defineOptions({ name: "string-fancy-text" });
@@ -13,7 +14,36 @@ defineOptions({ name: "string-fancy-text" });
  * ⚠️ 部分变体字形在个别设备字体下显示为方框是字体缺字形，非工具问题。
  */
 
-const input = ref('源动力开发站 Hello 123')
+const { locale } = useI18n()
+
+/**
+ * 默认输入文本。
+ * 🔴 这是**输入框的初始值**（用户可编辑），不是 UI 文案 ——
+ *    所以不该走 DOM 翻译引擎（改了会覆盖用户输入）。
+ *    但英文界面里默认给中文会让人困惑（像漏翻译），所以按语言各给一份。
+ */
+const DEFAULT_INPUT = {
+  'zh-CN': '源动力开发站 Hello 123',
+  'en-US': 'Yuandl Dev Station Hello 123',
+}
+
+const input = ref(DEFAULT_INPUT['zh-CN'])
+
+/** 标记用户是否手动改过输入（改过就不再跟随语言切换） */
+let userEdited = false
+watch(input, () => {
+  userEdited = true
+})
+
+// 语言切换时同步默认示例 —— 仅在用户没动过输入时才替换
+watch(
+  () => locale.value,
+  (loc) => {
+    if (!userEdited) {
+      input.value = DEFAULT_INPUT[loc === 'en-US' ? 'en-US' : 'zh-CN']
+    }
+  },
+)
 
 const rows = computed(() => convertAll(input.value))
 

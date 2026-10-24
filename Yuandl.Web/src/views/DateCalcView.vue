@@ -2,9 +2,10 @@
 
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
-  WEEKDAY_NAMES,
+
   addDays,
   addMonths,
   addWorkdays,
@@ -22,12 +23,22 @@ import {
   quarterOf,
   quickRange,
   today,
+  weekdayName,
   weekdayOf,
   weekEnd,
   weekStart,
   type PlainDate,
 } from '@/utils/dateRange'
 defineOptions({ name: "utility-date-calc" });
+
+/**
+ * 🔴 这些页面上的日期文案是**运行时拼接**的（含动态数字、含"第 N 天"这类量词），
+ *    词典级 DOM 翻译治不了 —— 整句每次都不同。只能由生成端按当前语言产出。
+ */
+const { locale } = useI18n()
+const isEnLocale = computed(() => locale.value === 'en-US')
+/** 窄化后的语言标识（供工具函数按语言分支） */
+const localeName = computed(() => (locale.value === 'en-US' ? 'en-US' : 'zh-CN') as 'zh-CN' | 'en-US')
 
 /**
  * 日期区间计算器
@@ -202,20 +213,28 @@ const age = computed(() => (birthDate.value ? ageInfo(birthDate.value, todayDate
 /* 展示                                                                        */
 /* -------------------------------------------------------------------------- */
 
-function weekdayName(value: number): string {
-  return WEEKDAY_NAMES[value] ?? '—'
+function weekdayLabel(value: number): string {
+  // 传入响应式 locale —— computed 依赖它才能在语言切换时重算
+  return weekdayName(value, localeName.value)
 }
 
-/** 单个日期的信息卡：周几 / 年内第几天 / 季度 / 是否闰年 */
+/**
+ * 单个日期的信息卡：周几 / 年内第几天 / 季度 / 是否闰年。
+ * 🔴 这些是**运行时拼接**的串（含动态数字），词典级 DOM 翻译治不了，
+ *    必须按当前语言自己产出。
+ * 🔴 显式读 `isEnLocale.value` 是为了让 computed 在语言切换时**失效重算** ——
+ *    否则缓存的英文串会一直留在页面上。
+ */
 function describeDate(value: PlainDate | null): string {
   if (!value) {
     return '—'
   }
+  const en = isEnLocale.value
   const parts = [
-    weekdayName(weekdayOf(value)),
-    `第 ${dayOfYear(value)} 天`,
+    weekdayLabel(weekdayOf(value)),
+    en ? `Day ${dayOfYear(value)}` : `第 ${dayOfYear(value)} 天`,
     `Q${quarterOf(value)}`,
-    isLeapYear(value.year) ? '闰年' : '平年',
+    isLeapYear(value.year) ? (en ? 'Leap year' : '闰年') : en ? 'Common year' : '平年',
   ]
   return parts.join(' · ')
 }
@@ -227,6 +246,19 @@ const summary = computed(() => {
   if (!r || !o) {
     return ''
   }
+  const en = isEnLocale.value
+  if (en) {
+    return [
+      `Range: ${formatDate(o.early)} → ${formatDate(o.late)}${o.reversed ? ' (sorted by date)' : ''}`,
+      `Calendar days: ${Math.abs(r.days)}`,
+      `Workdays: ${r.workdays} (excludes public holidays)`,
+      `Weekend days: ${r.weekends}`,
+      `Full weeks: ${r.weekDiff} weeks ${r.weeksRemainder} days`,
+      `Full months: ${r.months} months ${r.monthsRemainder} days`,
+      `Full years: ${r.years} years ${r.yearsMonths} months ${r.yearsDays} days`,
+      `Quarters covered: ${r.quarters.join(', ')}`,
+    ].join('\n')
+  }
   return [
     `区间：${formatDate(o.early)} → ${formatDate(o.late)}${o.reversed ? '（已按先后排序）' : ''}`,
     `日历天数：${Math.abs(r.days)} 天`,
@@ -237,6 +269,57 @@ const summary = computed(() => {
     `满年：${r.years} 年 ${r.yearsMonths} 个月 ${r.yearsDays} 天`,
     `覆盖季度：${r.quarters.join('、')}`,
   ].join('\n')
+})
+
+/* -------------------------------------------------------------------------- */
+/* 参考卡：运行时拼接的文案（按语言产出）                                        */
+/* -------------------------------------------------------------------------- */
+
+/** 本年信息：`闰年 366 天 · 已过 298 天` / `Common year · 365 days · 298 days elapsed` */
+const thisYearText = computed(() => {
+  const en = isEnLocale.value
+  const label = isLeapYear(todayDate.year)
+    ? (en ? 'Leap year 366 days' : '闰年 366 天')
+    : (en ? 'Common year 365 days' : '平年 365 天')
+  const elapsed = en
+    ? `Day ${dayOfYear(todayDate)} elapsed`
+    : `已过 ${dayOfYear(todayDate)} 天`
+  return `${label} · ${elapsed}`
+})
+
+/** 本季度剩余工作日 */
+const quarterRemainText = computed(() => {
+  const en = isEnLocale.value
+  const n = countWorkdays(todayDate, {
+    year: todayDate.year,
+    month: quarterOf(todayDate) * 3,
+    day: daysInMonth(todayDate.year, quarterOf(todayDate) * 3),
+  }).workdays
+  return en ? `${n} workdays` : `${n} 个工作日`
+})
+
+/** 本年度剩余工作日（附日历日） */
+const yearRemainText = computed(() => {
+  const en = isEnLocale.value
+  const n = countWorkdays(todayDate, { year: todayDate.year, month: 12, day: 31 }).workdays
+  const cal = diffDays(todayDate, { year: todayDate.year, month: 12, day: 31 })
+  return en ? `${n} workdays (${cal} calendar days)` : `${n} 个工作日（${cal} 个日历日）`
+})
+
+/** 推算结果标签：`跨过 N 个工作日` */
+const crossedWorkdaysText = computed(() => {
+  if (!shiftNormalized.value) return ''
+  const n = shiftNormalized.value.workdaysCrossed
+  return isEnLocale.value ? `Crossed ${n} workdays` : `跨过 ${n} 个工作日`
+})
+
+/** 推算结果标签：`相差 N 个日历日` */
+const diffCalendarDaysText = computed(() => {
+  const base = baseDate.value
+  const target = shiftNormalized.value?.target
+  if (!base || !target) return ''
+  const n = Math.abs(diffDays(base, target))
+  return isEnLocale.value ? `${n} calendar days apart` : `相差 ${n} 个日历日`
 })
 </script>
 
@@ -359,13 +442,13 @@ const summary = computed(() => {
       <div v-if="shiftNormalized" class="shift-result">
         <div class="shift-main">
           <span class="shift-date">{{ shiftNormalized.target.year }}-{{ String(shiftNormalized.target.month).padStart(2, '0') }}-{{ String(shiftNormalized.target.day).padStart(2, '0') }}</span>
-          <span class="shift-weekday">{{ weekdayName(shiftNormalized.weekday) }}</span>
+          <span class="shift-weekday">{{ weekdayName(shiftNormalized.weekday, localeName) }}</span>
         </div>
         <div class="shift-detail">
-          <el-tag size="small" effect="plain">{{ formatDateCn(shiftNormalized.target) }}</el-tag>
-          <el-tag v-if="shiftUnit === 'workday'" size="small" effect="plain">跨过 {{ shiftNormalized.workdaysCrossed }} 个工作日</el-tag>
+          <el-tag size="small" effect="plain">{{ formatDateCn(shiftNormalized.target, localeName) }}</el-tag>
+          <el-tag v-if="shiftUnit === 'workday'" size="small" effect="plain">{{ crossedWorkdaysText }}</el-tag>
           <el-tag v-if="baseDate" size="small" effect="plain">
-            相差 {{ Math.abs(diffDays(baseDate, shiftNormalized.target)) }} 个日历日
+            {{ diffCalendarDaysText }}
           </el-tag>
         </div>
       </div>
@@ -397,7 +480,7 @@ const summary = computed(() => {
         <div class="card highlight">
           <span class="card-label">距下次生日</span>
           <span class="card-value">{{ age.daysToNext }}<em>天</em></span>
-          <span class="card-sub">{{ formatDate(age.next) }}（{{ weekdayName(weekdayOf(age.next)) }}）</span>
+          <span class="card-sub">{{ formatDate(age.next) }}（{{ weekdayName(weekdayOf(age.next), localeName) }}）</span>
         </div>
         <div class="card">
           <span class="card-label">生肖</span>
@@ -416,8 +499,8 @@ const summary = computed(() => {
         </div>
         <div class="card">
           <span class="card-label">出生星期</span>
-          <span class="card-value small">{{ weekdayName(age.weekday) }}</span>
-          <span class="card-sub">{{ birthDate ? formatDateCn(birthDate) : '' }}</span>
+          <span class="card-value small">{{ weekdayName(age.weekday, localeName) }}</span>
+          <span class="card-sub">{{ birthDate ? formatDateCn(birthDate, localeName) : '' }}</span>
         </div>
       </div>
       <el-empty v-else description="填一个 yyyy-MM-dd 出生日期" :image-size="70" />
@@ -430,7 +513,7 @@ const summary = computed(() => {
       <div class="ref-grid">
         <div class="ref-item">
           <span class="ref-key">今天</span>
-          <span class="ref-value">{{ formatDate(todayDate) }} · {{ weekdayName(weekdayOf(todayDate)) }}</span>
+          <span class="ref-value">{{ formatDate(todayDate) }} · {{ weekdayName(weekdayOf(todayDate), localeName) }}</span>
         </div>
         <div class="ref-item">
           <span class="ref-key">本周</span>
@@ -443,19 +526,19 @@ const summary = computed(() => {
         <div class="ref-item">
           <span class="ref-key">本年</span>
           <span class="ref-value">
-            {{ isLeapYear(todayDate.year) ? '闰年 366 天' : '平年 365 天' }} · 已过 {{ dayOfYear(todayDate) }} 天
+            {{ thisYearText }}
           </span>
         </div>
         <div class="ref-item">
           <span class="ref-key">本季度剩余</span>
           <span class="ref-value">
-            {{ countWorkdays(todayDate, { year: todayDate.year, month: quarterOf(todayDate) * 3, day: daysInMonth(todayDate.year, quarterOf(todayDate) * 3) }).workdays }} 个工作日
+            {{ quarterRemainText }}
           </span>
         </div>
         <div class="ref-item">
           <span class="ref-key">本年度剩余</span>
           <span class="ref-value">
-            {{ countWorkdays(todayDate, { year: todayDate.year, month: 12, day: 31 }).workdays }} 个工作日（{{ diffDays(todayDate, { year: todayDate.year, month: 12, day: 31 }) }} 个日历日）
+            {{ yearRemainText }}
           </span>
         </div>
       </div>

@@ -251,6 +251,73 @@ function fenOnlyPart(d: number): string {
   return '零壹贰叁肆伍陆柒捌玖'[d]
 }
 
+/**
+ * 人民币金额的**英文**写法（SAYING "… AND …" 风格）。
+ *
+ * 🔴 为什么需要：`rmbUppercase` 输出的是中文大写（壹贰叁…元整），
+ *    那是**中文特有**的记法 —— 英文界面里显示它既看不懂也不该出现。
+ *    英文按惯例写成 "One Hundred Twenty-Three Yuan and Fifty-Fen Only"。
+ *
+ * @param amount 金额（元）
+ */
+export function rmbAmountEnglish(amount: number): string {
+  if (!Number.isFinite(amount)) return ''
+  const ONES = [
+    'Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
+    'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen',
+    'Seventeen', 'Eighteen', 'Nineteen',
+  ]
+  const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety']
+
+  /** 0–999 转英文 */
+  function under1000(n: number): string {
+    if (n === 0) return ''
+    if (n < 20) return ONES[n]
+    if (n < 100) {
+      const t = TENS[Math.floor(n / 10)]
+      const r = n % 10
+      return r ? `${t}-${ONES[r]}` : t
+    }
+    const h = Math.floor(n / 100)
+    const r = n % 100
+    const head = `${ONES[h]} Hundred`
+    return r ? `${head} ${under1000(r)}` : head
+  }
+
+  const sign = amount < 0 ? 'Minus ' : ''
+  const abs = Math.abs(amount)
+  const fenTotal = Math.round(abs * 100)
+  const yuan = Math.floor(fenTotal / 100)
+  const jiao = Math.floor(fenTotal / 10) % 10
+  const fen = fenTotal % 10
+
+  if (yuan === 0 && jiao === 0 && fen === 0) return `${sign}Zero Yuan Only`
+
+  // 整数部分：按千位分组
+  const groups: number[] = []
+  let y = yuan
+  while (y > 0) {
+    groups.push(y % 1000)
+    y = Math.floor(y / 1000)
+  }
+  const groupWords = ['Thousand', 'Million', 'Billion', 'Trillion']
+  const parts: string[] = []
+  for (let i = groups.length - 1; i >= 0; i--) {
+    const g = groups[i]
+    if (g === 0) continue
+    parts.push(`${under1000(g)}${i > 0 ? ' ' + groupWords[i - 1] : ''}`)
+  }
+  let out = parts.length ? parts.join(' ') : 'Zero'
+
+  const decimals: string[] = []
+  if (jiao > 0) decimals.push(`${ONES[jiao]} Jiao`)
+  if (fen > 0) decimals.push(`${ONES[fen]} Fen`)
+  if (decimals.length) out += ` and ${decimals.join(' and ')} Only`
+  else out += ' Only'
+
+  return `${sign}${out}`
+}
+
 export type CaseMode = 'upper' | 'lower' | 'capitalize' | 'camel' | 'pascal' | 'snake' | 'kebab' | 'constant'
 
 /** 英文大小写/命名风格转换 */

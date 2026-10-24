@@ -56,6 +56,11 @@ window.chrome.webview = {
       HomeCards: async () => JSON.stringify({ ok: true, data: { db: 'mock', hotkeys: 'mock', cards: [] } }),
       HomePageState: async () => JSON.stringify({ ok: true, data: { known: false, route: '/', title: '', name: null } }),
       HomeToggleFavorite: async () => JSON.stringify({ ok: true, data: { favorited: false } }),
+      // ffmpeg / 端口管理：宿主真实存在这两个方法（NativeBridge.FFConverter.cs /
+      // NativeBridge.PortManager.cs），mock 必须补上 —— 否则页面会显示
+      // 「宿主域 'native' 上不存在方法」的中文报错，被误判成漏翻译。
+      FFConverterProbe: async () => JSON.stringify({ ok: true, data: { available: true, version: '6.0' } }),
+      PortManagerListPorts: async () => JSON.stringify({ ok: true, data: [] }),
     },
   },
   postMessage: () => {},
@@ -87,6 +92,37 @@ function isDynamicValue(text) {
  */
 function isRuntimeErrorDetail(text) {
   return /HTTP\s*\d{3}|Failed to fetch|aborted without reason|ETIMEDOUT|ENOTFOUND|ECONNREFUSED/i.test(text);
+}
+
+/**
+ * 是否是**刻意保留中文**的内容（不该翻译、也不算漏译）。
+ *
+ * 🔴 三类：
+ *   1. 译文本身含中文的词典条目 —— 乱码演示「浣犲ソ」、
+ *      多音字例词「重庆/银行/长大」—— 那些中文是**被演示的内容**，
+ *      翻译掉反而破坏语义；
+ *   2. 产品名 / 品牌名 —— 「源动力开发者工具箱」「微软雅黑」；
+ *   3. 数据库 / 中间件产品名 —— 「MySQL / TiDB」「PostgreSQL」。
+ *
+ *    这些在英文界面里保留中文是**正确行为**。
+ */
+const INTENTIONALLY_CHINESE = [
+  /浣犲ソ/,
+  /重庆/,
+  /锛/,
+  /銆/,
+  /源动力/,
+  /微软雅黑/,
+  /MySQL/,
+  /TiDB/,
+  /SQL Server/,
+  /PostgreSQL/,
+  /SQLite/,
+];
+
+/** 该串是否属于「刻意保留中文」 */
+function isIntentionallyChinese(text) {
+  return INTENTIONALLY_CHINESE.some((re) => re.test(text));
 }
 
 /**
@@ -270,7 +306,7 @@ try {
    */
   async function collectStable() {
     const stableKey = (texts) =>
-      texts.filter((t) => !isDynamicValue(t)).sort().join(' ');
+      texts.filter((t) => !isDynamicValue(t)).sort().join(' ');
     let prev = await page.evaluate(COLLECT_TEXT);
     let prevKey = stableKey(prev);
     for (let i = 0; i < 20; i++) {
