@@ -63,6 +63,19 @@ export function translateRaw(raw: string): string {
   if (!trimmed) return raw
   const hit = dict.get(trimmed)
   if (hit !== undefined) return raw.replace(trimmed, hit)
+  // 数字槽回退：Vue 会把 `共 {{n}} 张卡片` 归一成单个文本节点，插值运行时才定值。
+  // 把数字串归一成 `#` 后整句查表（如 '共 # 张卡片 · 已设快捷键 #'），
+  // 命中后按出现顺序把原数字回填，任意计数都能覆盖。
+  if (/\d/.test(trimmed)) {
+    const norm = trimmed.replace(/\d+/g, '#')
+    const hitNorm = norm === trimmed ? undefined : dict.get(norm)
+    if (hitNorm !== undefined) {
+      const nums = trimmed.match(/\d+/g) ?? []
+      let i = 0
+      const en = hitNorm.replace(/#/g, () => nums[i++] ?? '#')
+      return raw.replace(trimmed, en)
+    }
+  }
   // 动态组合串（toast 模板 `复制失败：${msg}`）的兜底：按句首前缀翻译，
   // 前缀译文 + 剩余部分再做一次整句精确匹配（剩余多为错误详情 / 数据）。
   for (const [zh, en] of PREFIX_RULES) {

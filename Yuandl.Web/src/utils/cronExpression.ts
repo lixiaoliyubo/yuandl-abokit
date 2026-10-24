@@ -35,6 +35,7 @@ import cronstrue from 'cronstrue'
 // 只注册用得到的 zh_CN 语言包（i18n 全量构建约 196 kB，按需只要 5 kB）
 import 'cronstrue/locales/zh_CN.js'
 import { CronExpressionParser } from 'cron-parser'
+import { getLocale } from '@/locales'
 
 export interface CronParseResult {
   readonly ok: boolean
@@ -53,6 +54,15 @@ const MONTH_NAME_CN = ['一', '二', '三', '四', '五', '六', '七', '八', '
 /** `R` 说明符用的英文缩写 */
 const WEEKDAY_ABBR_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTH_ABBR_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+/** en-US 的 `MMMM` 完整月名 */
+const MONTH_NAME_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+/** en-US 的 `dddd` 完整周名 */
+const WEEKDAY_FULL_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+/** 当前语言是否英文（日期记号 / cronstrue 描述按语言分支） */
+function isEn(): boolean {
+  return getLocale() === 'en-US'
+}
 
 const pad = (value: number, width: number): string => String(value).padStart(width, '0')
 const p2 = (value: number): string => pad(value, 2)
@@ -176,12 +186,12 @@ function formatCustom(date: Date, format: string): string {
         out += p2(date.getMonth() + 1)
         break
       case 'MMM':
-        // zh-CN：MMM 是 "10月"
-        out += `${date.getMonth() + 1}月`
+        // zh-CN：MMM 是 "10月"；en-US：缩写 "Oct"
+        out += isEn() ? MONTH_ABBR_EN[date.getMonth()] : `${date.getMonth() + 1}月`
         break
       case 'MMMM':
-        // zh-CN：MMMM 是 "十月"
-        out += `${MONTH_NAME_CN[date.getMonth()]}月`
+        // zh-CN：MMMM 是 "十月"；en-US：完整月名 "October"
+        out += isEn() ? MONTH_NAME_EN[date.getMonth()] : `${MONTH_NAME_CN[date.getMonth()]}月`
         break
       case 'd':
         out += String(date.getDate())
@@ -190,10 +200,10 @@ function formatCustom(date: Date, format: string): string {
         out += p2(date.getDate())
         break
       case 'ddd':
-        out += WEEKDAY_SHORT[date.getDay()]
+        out += isEn() ? WEEKDAY_ABBR_EN[date.getDay()] : WEEKDAY_SHORT[date.getDay()]
         break
       case 'dddd':
-        out += WEEKDAY_LONG[date.getDay()]
+        out += isEn() ? WEEKDAY_FULL_EN[date.getDay()] : WEEKDAY_LONG[date.getDay()]
         break
       case 'H':
         out += String(date.getHours())
@@ -220,11 +230,11 @@ function formatCustom(date: Date, format: string): string {
         out += p2(date.getSeconds())
         break
       case 'tt':
-        out += date.getHours() < 12 ? '上午' : '下午'
+        out += isEn() ? (date.getHours() < 12 ? 'AM' : 'PM') : date.getHours() < 12 ? '上午' : '下午'
         break
       case 't':
         // `t` 是 AM/PM 设计符的**首字符**（zh-CN：上/下）
-        out += date.getHours() < 12 ? '上' : '下'
+        out += isEn() ? (date.getHours() < 12 ? 'A' : 'P') : date.getHours() < 12 ? '上' : '下'
         break
       case 'z':
       case 'zz':
@@ -383,19 +393,25 @@ export function parseCron(
       ok: false,
       description: '',
       schedule: '',
-      error: `Cron 表达式应为 ${wanted} 段（${includeSeconds ? '含秒' : '不含秒'}），当前为 ${fields.length} 段`,
+      error: isEn()
+        ? `Cron expression should have ${wanted} fields (${includeSeconds ? 'with seconds' : 'without seconds'}), got ${fields.length}`
+        : `Cron 表达式应为 ${wanted} 段（${includeSeconds ? '含秒' : '不含秒'}），当前为 ${fields.length} 段`,
     }
   }
 
   let description: string
   try {
-    description = cronstrue.toString(expression, { locale: 'zh_CN', throwExceptionOnParseError: true })
+    description = isEn()
+      ? cronstrue.toString(expression, { throwExceptionOnParseError: true })
+      : cronstrue.toString(expression, { locale: 'zh_CN', throwExceptionOnParseError: true })
   } catch (cause: unknown) {
     return {
       ok: false,
       description: '',
       schedule: '',
-      error: `Cron 表达式无法解析：${cause instanceof Error ? cause.message : String(cause)}`,
+      error: isEn()
+        ? `Cannot parse cron expression: ${cause instanceof Error ? cause.message : String(cause)}`
+        : `Cron 表达式无法解析：${cause instanceof Error ? cause.message : String(cause)}`,
     }
   }
 
