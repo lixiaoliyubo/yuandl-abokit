@@ -76,6 +76,75 @@ function isDynamicValue(text) {
 }
 
 /**
+ * 是否是**运行时错误详情**（内容每次都不同）。
+ *
+ * 🔴 例：`所有接口均不可用（ipwho.is: HTTP 429；ip-api.com: HTTP 403；ipapi.co:
+ *    signal is aborted without reason）` —— 括号里的失败原因依赖当时的
+ *    网络时序，每次请求都不一样。两轮基线对比必然不一致，
+ *    但这**不是翻译缺陷**（实测切回中文能正确还原成中文）。
+ *
+ *    判据：串里含 HTTP 状态码 / 网络错误关键字 → 运行时详情，排除。
+ */
+function isRuntimeErrorDetail(text) {
+  return /HTTP\s*\d{3}|Failed to fetch|aborted without reason|ETIMEDOUT|ENOTFOUND|ECONNREFUSED/i.test(text);
+}
+
+/**
+ * 从词典源码解析「英文译文 → 中文原文[]」反向索引。
+ *
+ * 🔴 为什么需要：判断「页面上这段英文是不是没还原的译文」，
+ *    光看「有没有英文」不够 —— 页面上本来就有一堆原生英文串
+ *    （MySQL / TiDB、WebView2、MIT…）。
+ *    精确判据是：**这段英文是某个中文原文的译文，但对应的中文原文
+ *    没有出现在页面上** → 说明它没被还原回中文。
+ */
+async function buildEnToZhIndex() {
+  const src = await readFile(resolve('src/locales/auto-dict.ts'), 'utf8');
+  const re = /(?:^|\n)\s*(['"])((?:\\.|(?!\1)[^\\])*)\1\s*:\s*(['"])((?:\\.|(?!\3)[^\\])*)\3\s*,?/g;
+  const en2zh = new Map();
+  let m;
+  while ((m = re.exec(src))) {
+    const zh = m[2];
+    const en = m[4];
+    if (!en2zh.has(en)) en2zh.set(en, []);
+    en2zh.get(en).push(zh);
+  }
+  return en2zh;
+}
+
+/**
+ * 判定页面上哪些文本是**没还原的译文残留**。
+ *
+ * 🔴 判据（四重条件同时成立才算残留）：
+ *   1. 这段英文是某个中文原文的**词典译文**（排除原生英文串 MySQL / TiDB 等）；
+ *   2. 这段英文在 **en 态也出现过**（说明它确实是引擎翻出来的，
+ *      而不是页面本来就有的英文）；
+ *   3. 这段英文对应的**中文原文当前不在页面上**（说明没被还原回中文）；
+ *   4. 这段英文**在 zh 态基线里也没有**（排除「本来就是这个英文」的情况，
+ *      如 `<el-table-column label="#">` 表格序号列 —— 源码里就是 "#"，
+ *      而词典里恰有 '号': '#'，会被配对判据误伤）。
+ *
+ * @param {string[]} texts        页面当前（zh 态）可见文本
+ * @param {Set<string>} enTexts   同一页面在 en 态下出现过的文本
+ * @param {Set<string>} zhBaseline 同一页面在 zh 态基线轮出现过的文本
+ * @param {Map<string,string[]>} en2zh 英文译文 → 中文原文[]
+ */
+function findLeftoverTranslations(texts, enTexts, zhBaseline, en2zh) {
+  const present = new Set(texts);
+  const leftover = [];
+  for (const t of texts) {
+    if (isDynamicValue(t) || isRuntimeErrorDetail(t)) continue;
+    const zhs = en2zh.get(t);
+    if (!zhs) continue; // 不是词典译文 → 原生英文串，不算残留
+    if (!enTexts.has(t)) continue; // en 态没出现过 → 页面本来就有的英文
+    if (zhs.some((zh) => present.has(zh))) continue; // 中文原文在页面上 → 正常
+    if (zhBaseline.has(t)) continue; // zh 基线里就有 → 本来就是这个英文
+    leftover.push(t);
+  }
+  return leftover;
+}
+
+/**
  * 采集**页面内容区**的可见文本。
  *
  * 🔴 只采 `.shell__main`（router-view 内容区），不采整个 body：
@@ -190,18 +259,49 @@ try {
     await page.waitForTimeout(650);
   }
 
-  // ---- 第一轮：zh 态走完全部路由，建立基线 ----
-  console.log('--- 第一轮：zh 态遍历全部路由，建立基线 ---');
+  /**
+   * 等页面内容**稳定**再采样。
+   *
+   * 🔴 为什么需要：部分页面有异步加载（ip-lookup 的公网 IP 查询超时 8 秒），
+   *    基线采样时错误提示还没出现、核对时出现了 → 被误判成「英文残留」。
+   *
+   * 🔴 稳定性判定只看**非动态文本**：世界时钟每秒跳一次，
+   *    若把它算进稳定性，时钟页永远不稳定 → 白等满轮数。
+   */
+  async function collectStable() {
+    const stableKey = (texts) =>
+      texts.filter((t) => !isDynamicValue(t)).sort().join(' ');
+    let prev = await page.evaluate(COLLECT_TEXT);
+    let prevKey = stableKey(prev);
+    for (let i = 0; i < 20; i++) {
+      await page.waitForTimeout(700);
+      const cur = await page.evaluate(COLLECT_TEXT);
+      const curKey = stableKey(cur);
+      if (curKey === prevKey) return cur;
+      prev = cur;
+      prevKey = curKey;
+    }
+    return prev;
+  }
+
+  // ---- 第一轮：zh 态走完全部路由，建立「英文译文 → 中文原文」核对用的词典索引 ----
+  // 🔴 判据不是「页面文本与基线做差集」，而是**译文-原文配对校验**：
+  //    页面出现某段英文，且它是某个中文原文的译文，而那个中文原文
+  //    **没出现在页面上** → 这段英文就是没被还原的译文残留。
+  //
+  //    为什么不用基线差集：异步内容（ip-lookup 的 8 秒超时错误提示）
+  //    在基线轮还没出现、核对轮出现了 → 差集必然误报。
+  //    配对校验与采样时机无关，是精确判据。
+  console.log('--- 第一轮：zh 态遍历全部路由（建立核对基线）---');
   await switchLocale('zh');
-  const baselines = new Map();
+  const en2zh = await buildEnToZhIndex();
+  console.log(`  词典反向索引：${en2zh.size} 个英文译文`);
+  /** 每页在 zh 态基线轮出现过的文本 —— 用于排除「页面本来就是这个英文」的内容 */
+  const zhBaselineByRoute = new Map();
   for (const r of routes) {
     await goto(r);
-    // 🔴 等页面里的**异步内容**（错误提示、探测结果、统计数字）落定后再采样。
-    //    否则基线采集时内容还没出现、核对时出现了 → 被误判成「英文残留」。
-    await page.waitForTimeout(1200);
-    baselines.set(r, new Set(await page.evaluate(COLLECT_TEXT)));
+    zhBaselineByRoute.set(r, new Set(await page.evaluate(COLLECT_TEXT)));
   }
-  console.log(`  基线建立完成（${baselines.size} 个路由）`);
 
   // ---- 第二轮：切到 en-US，遍历全部路由，查中文残留 ----
   // 🔴 这是**词典覆盖率**指标，与「切换是否正确」是两回事：
@@ -210,12 +310,16 @@ try {
   console.log('\n--- 第二轮：en-US 态遍历全部路由，查中文残留（词典覆盖率指标）---');
   await switchLocale('en');
   const cjkReport = [];
+  /** 每页在 en 态下出现过的文本 —— 用于第三轮区分「引擎翻出来的」与「页面原生的英文」 */
+  const enTextsByRoute = new Map();
   for (const r of routes) {
     await goto(r);
+    const texts = await page.evaluate(COLLECT_TEXT);
+    enTextsByRoute.set(r, new Set(texts));
     const cjk = await page.evaluate(COUNT_CJK);
     if (cjk > 0) {
       cjkPages++;
-      const samples = (await page.evaluate(COLLECT_TEXT)).filter((t) => /[\u4e00-\u9fff]/.test(t));
+      const samples = texts.filter((t) => /[\u4e00-\u9fff]/.test(t));
       cjkReport.push(`  [en 态有中文] ${r}  CJK=${cjk}`);
       for (const s of samples.slice(0, 8)) cjkReport.push(`      ${JSON.stringify(s)}`);
     }
@@ -223,24 +327,30 @@ try {
   await writeFile('tools/verify-i18n-routes.en-cjk.txt', cjkReport.join('\n'), 'utf8');
   console.log(`  en 态中文残留页 ${cjkPages} 个（词典覆盖待补，明细见 tools/verify-i18n-routes.en-cjk.txt）`);
 
-  // ---- 第三轮：切回 zh-CN，逐页核对是否回到基线 ----
+  // ---- 第三轮：切回 zh-CN，逐页核对译文是否已还原为中文 ----
   // 这一轮同时覆盖「en 态下把 141 个页面全逛一遍」的最坏情形：
   // 所有页面都被 keep-alive 缓存且 DOM 已脱离文档。
-  console.log('\n--- 第三轮：切回 zh-CN，逐页核对英文残留 ---');
+  console.log('\n--- 第三轮：切回 zh-CN，逐页核对译文是否已还原 ---');
   await switchLocale('zh');
   const leakReport = [];
   for (const r of routes) {
     await goto(r);
-    // 与基线采集同样的等待，保证异步内容都落定后再比对
-    await page.waitForTimeout(1200);
-    const now = await page.evaluate(COLLECT_TEXT);
-    const base = baselines.get(r);
-    const leaked = now.filter((t) => !base.has(t) && !isDynamicValue(t));
-    if (leaked.length) {
+    // 等异步内容落定后再核对
+    const now = await collectStable();
+    const leftover = findLeftoverTranslations(
+      now,
+      enTextsByRoute.get(r),
+      zhBaselineByRoute.get(r),
+      en2zh,
+    );
+    if (leftover.length) {
       leakPages++;
       failed++;
-      leakReport.push(`  ❌ ${r}  残留 ${leaked.length} 条`);
-      for (const t of leaked.slice(0, 8)) leakReport.push(`      ${JSON.stringify(t)}`);
+      leakReport.push(`  ❌ ${r}  残留 ${leftover.length} 条`);
+      for (const t of leftover.slice(0, 8)) {
+        leakReport.push(`      ${JSON.stringify(t)}`);
+        leakReport.push(`        ← 应还原为：${JSON.stringify(en2zh.get(t))}`);
+      }
     }
   }
   await writeFile('tools/verify-i18n-routes.leak.txt', leakReport.join('\n'), 'utf8');

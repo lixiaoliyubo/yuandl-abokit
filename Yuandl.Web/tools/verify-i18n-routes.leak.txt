@@ -1,3 +1,2037 @@
-  ❌ /debugging/ip-lookup  残留 2 条
-      "获取本机公网 IP 失败"
-      "所有接口均不可用（ipwho.is: HTTP 429；ip-api.com: HTTP 403；ipapi.co: Failed to fetch）"
+  ❌ /  残留 2 条
+      "Global hotkey"
+        ← 应还原为：["全局热键"]
+      "No enabled navigation cards"
+        ← 应还原为：["没有启用中的导航卡片"]
+  ❌ /bridge  残留 51 条
+      "Bridge domain status"
+        ← 应还原为：["桥接域状态"]
+      "file unavailable"
+        ← 应还原为：["file 不可用"]
+      "Each domain is registered by the host"
+        ← 应还原为：["各域由宿主"]
+      "Registered independently; each may be missing."
+        ← 应还原为：["独立注册，可分别缺失。"]
+      "Ping round-trip (minimal bridge loop)"
+        ← 应还原为：["ping 往返（桥接最小闭环）"]
+      "Send ping"
+        ← 应还原为：["发送 ping"]
+      "Response"
+        ← 应还原为：["应答"]
+      "Round trip"
+        ← 应还原为：["往返耗时"]
+  ❌ /encoding/base64  残留 5 条
+      "Base64 → Image"
+        ← 应还原为：["Base64 → 图片","Base64 转图片"]
+      "Image → Base64"
+        ← 应还原为：["图片 → Base64","图片转 Base64"]
+      "text / Base64"
+        ← 应还原为：["文本 / Base64"]
+      "0 characters"
+        ← 应还原为：["0 字符"]
+      "No image"
+        ← 应还原为：["暂无图片"]
+  ❌ /encoding/url  残留 3 条
+      "Encoding"
+        ← 应还原为：["编码类型"]
+      "Result → input"
+        ← 应还原为：["结果 → 输入"]
+      "Result"
+        ← 应还原为：["计算结果"]
+  ❌ /encoding/html  残留 3 条
+      "Encoding"
+        ← 应还原为：["编码类型"]
+      "Result → input"
+        ← 应还原为：["结果 → 输入"]
+      "Result"
+        ← 应还原为：["计算结果"]
+  ❌ /encoding/html-sanitize  残留 17 条
+      "Basic whitelist"
+        ← 应还原为：["基础白名单"]
+      "Keep all safe tags"
+        ← 应还原为：["保留全部安全标签"]
+      "Text only"
+        ← 应还原为：["仅文本"]
+      "Keep links"
+        ← 应还原为：["保留链接"]
+      "Keep images"
+        ← 应还原为：["保留图片"]
+      "Strip style"
+        ← 应还原为：["去除 style"]
+      "Removed 2 tags · 5 attrs · 1 risky URL"
+        ← 应还原为：["移除标签 2 · 属性 5 · 危险 URL 1"]
+      "Original HTML"
+        ← 应还原为：["原始 HTML"]
+  ❌ /encoding/gzip  残留 7 条
+      "Mode"
+        ← 应还原为：["模式","处理模式"]
+      "Minify"
+        ← 应还原为：["完全压缩"]
+      "Extract"
+        ← 应还原为：["解压缩"]
+      "Output as Base64 of GZip bytes"
+        ← 应还原为：["输出为 GZip 字节的 Base64"]
+      "Result → input"
+        ← 应还原为：["结果 → 输入"]
+      "Original"
+        ← 应还原为：["原图"]
+      "Base64 (GZip data)"
+        ← 应还原为：["Base64（GZip 数据）"]
+  ❌ /encoding/cron  残留 19 条
+      "builder"
+        ← 应还原为：["构建"]
+      "Cron mode"
+        ← 应还原为：["Cron 模式"]
+      "Include seconds (6 fields)"
+        ← 应还原为：["包括秒数（6 段）"]
+      "Next scheduled date"
+        ← 应还原为：["下一个预定日期"]
+      "Cron expression to parse"
+        ← 应还原为：["要解析的 Cron 表达式"]
+      "Common:"
+        ← 应还原为：["常用："]
+      "every minute"
+        ← 应还原为：["每分钟"]
+      "Every 5 minutes"
+        ← 应还原为：["每 5 min","每 5 分钟"]
+  ❌ /encoding/jwt  残留 28 条
+      "Secret / public key"
+        ← 应还原为：["密钥 / 公钥"]
+      "Verify signature"
+        ← 应还原为：["验签","验证签名"]
+      "Issue / sign"
+        ← 应还原为：["签发 / 加密"]
+      "Algorithm"
+        ← 应还原为：["算法"]
+      "Allow clock skew"
+        ← 应还原为：["允许时钟偏移"]
+      "Demo generation"
+        ← 应还原为：["生成演示"]
+      "Verify signature"
+        ← 应还原为：["验签","验证签名"]
+      "Expected iss"
+        ← 应还原为：["期望 iss"]
+  ❌ /encoding/char-code  残留 58 条
+      "char-by-char chart"
+        ← 应还原为：["逐字符对照"]
+      "whole-string convert"
+        ← 应还原为：["整串转换"]
+      "ASCII chart"
+        ← 应还原为：["ASCII 表"]
+      "Show non-ASCII only"
+        ← 应还原为：["只显示非 ASCII"]
+      "1 character is not representable in GBK (emoji / supplementary plane); saving as GBK turns it into ? or mojibake."
+        ← 应还原为：["有 1 个字符在 GBK 下无法表示（emoji / 增补平面字符），存成 GBK 会变成 ? 或乱码。"]
+      "Input text"
+        ← 应还原为：["输入文本"]
+      "24 characters"
+        ← 应还原为：["24 字符"]
+      "UTF-8 41 bytes"
+        ← 应还原为：["UTF-8 41 字节"]
+  ❌ /encoding/fix  残留 10 条
+      "Mojibake fix"
+        ← 应还原为：["乱码修复"]
+      "encoding convert"
+        ← 应还原为：["编码互转"]
+      "BOM handling"
+        ← 应还原为：["BOM 处理"]
+      "Byte lens"
+        ← 应还原为：["字节透视"]
+      "Fill sample mojibake"
+        ← 应还原为：["填入示例乱码"]
+      "Mojibake input"
+        ← 应还原为：["乱码原文"]
+      "Fix candidates (by confidence)"
+        ← 应还原为：["修复候选（按可信度排序）"]
+      "Auto lists fixes after pasting mojibake"
+        ← 应还原为：["粘贴乱码后自动列出修复方案"]
+  ❌ /encoding/detect  残留 13 条
+      "Segmentation"
+        ← 应还原为：["分段"]
+      "Split by blank lines"
+        ← 应还原为：["空行分段"]
+      "Each line a segment"
+        ← 应还原为：["每行一段"]
+      "comma or newline"
+        ← 应还原为：["逗号或换行"]
+      "Only suspected mojibake"
+        ← 应还原为：["只看疑似乱码"]
+      "Copy all restored"
+        ← 应还原为：["复制全部还原"]
+      "Judge only"
+        ← 应还原为：["判定只看"]
+      "character itself"
+        ← 应还原为：["字符本身"]
+  ❌ /encoding/certificate  残留 4 条
+      "Choose a certificate file CER/PFX/PEM"
+        ← 应还原为：["选择一个证书文件 CER PFX PEM"]
+      "or drop a certificate (.cer/.crt/.pfx/.pem) here"
+        ← 应还原为：["or将certificate (.cer / .crt / .pfx / .pem) 拖拽到此区域","或将证书文件（.cer / .crt / .pfx / .pem）拖拽到此区域"]
+      "Copy input"
+        ← 应还原为：["复制输入"]
+      "Certificate details"
+        ← 应还原为：["证书详情"]
+  ❌ /encoding/qrcode  残留 14 条
+      "Select image / Save-as need the file-domain bridge; open this page in the desktop app."
+        ← 应还原为：["选择图片 / 另存为需要 file 域桥接，请在桌面端打开本页。"]
+      "generate ( barcode )"
+        ← 应还原为：["生成(条形码)"]
+      "generate ( QR code )"
+        ← 应还原为：["生成(二维码)"]
+      "Recognize (barcode/QR)"
+        ← 应还原为：["识别(条形码/二维码)"]
+      "Barcode settings"
+        ← 应还原为：["条码参数设置"]
+      "Width"
+        ← 应还原为：["宽"]
+      "Result appears here"
+        ← 应还原为：["生成后在此显示"]
+      "Generate barcode"
+        ← 应还原为：["生成条码"]
+  ❌ /encoding/qr-batch  残留 7 条
+      "Size"
+        ← 应还原为：["尺寸","规格"]
+      "Error correction"
+        ← 应还原为：["纠错","容错等级"]
+      "Export to folder (0 images)"
+        ← 应还原为：["导出到目录（0 张）"]
+      "Add row"
+        ← 应还原为：["加一行","添加一行"]
+      "Import rows from clipboard"
+        ← 应还原为：["从剪贴板导入多行"]
+      "QR content"
+        ← 应还原为：["二维码内容"]
+      "Preview"
+        ← 应还原为：["预览区"]
+  ❌ /encoding/jwt-verify  残留 28 条
+      "Secret / public key"
+        ← 应还原为：["密钥 / 公钥"]
+      "Verify signature"
+        ← 应还原为：["验签","验证签名"]
+      "Issue / sign"
+        ← 应还原为：["签发 / 加密"]
+      "Algorithm"
+        ← 应还原为：["算法"]
+      "Allow clock skew"
+        ← 应还原为：["允许时钟偏移"]
+      "Demo generation"
+        ← 应还原为：["生成演示"]
+      "Verify signature"
+        ← 应还原为：["验签","验证签名"]
+      "Expected iss"
+        ← 应还原为：["期望 iss"]
+  ❌ /string/utilities  残留 33 条
+      "Original string"
+        ← 应还原为：["原始字符串"]
+      "Sentence case"
+        ← 应还原为：["句子首字母大写转换","句首大写"]
+      "lowercase"
+        ← 应还原为：["小写转换","全小写"]
+      "UPPER CASE"
+        ← 应还原为：["大写转换（UPPER CASE）"]
+      "Title Case"
+        ← 应还原为：["单词首字母大写转换（Title Case）"]
+      "camelCase"
+        ← 应还原为：["驼峰式命名法转换（camelCase）","小驼峰 camelCase"]
+      "PascalCase"
+        ← 应还原为：["帕斯卡命名法转换（PascalCase）","大驼峰 PascalCase"]
+      "snake_case"
+        ← 应还原为：["蛇形命名法转换（snake_case）","下划线 snake_case"]
+  ❌ /string/regex  残留 13 条
+      "Single-line mode"
+        ← 应还原为：["单行模式"]
+      "Multi-line mode"
+        ← 应还原为：["多行模式"]
+      "Edit mode"
+        ← 应还原为：["编辑模式"]
+      "Split mode"
+        ← 应还原为：["分割模式"]
+      "Find mode"
+        ← 应还原为：["查找模式"]
+      "Replace mode"
+        ← 应还原为：["替换模式"]
+      "Match"
+        ← 应还原为：["相符"]
+      "All matches"
+        ← 应还原为：["全部匹配"]
+  ❌ /string/regex-codegen  残留 12 条
+      "g global"
+        ← 应还原为：["g 全局"]
+      "i ignore case"
+        ← 应还原为：["i 忽略大小写"]
+      "m multiline"
+        ← 应还原为：["m 多行"]
+      "x extended"
+        ← 应还原为：["x 扩展模式"]
+      "Copy all languages"
+        ← 应还原为：["复制全部语言"]
+      "Test text"
+        ← 应还原为：["测试文本"]
+      "Iterate all matches"
+        ← 应还原为：["遍历全部匹配"]
+      "Regex literal only"
+        ← 应还原为：["只要正则字面量"]
+  ❌ /string/regex-viz  残留 27 条
+      "Regex:"
+        ← 应还原为：["正则表达式："]
+      "Common:"
+        ← 应还原为：["常用："]
+      "Match Chinese characters"
+        ← 应还原为：["匹配中文字符"]
+      "Match double-byte characters (incl. Han)"
+        ← 应还原为：["匹配双字节字符 (包括汉字在内)"]
+      "Match blank lines"
+        ← 应还原为：["匹配空白行"]
+      "Match Email address"
+        ← 应还原为：["匹配 Email 地址"]
+      "Match URL"
+        ← 应还原为：["匹配网址","匹配网址 URL"]
+      "Match CN phone number"
+        ← 应还原为：["匹配国内电话号码"]
+  ❌ /string/fancy-text  残留 19 条
+      "Input text:"
+        ← 应还原为：["输入文本："]
+      "Bold"
+        ← 应还原为：["加粗","粗体","深"]
+      "Italic"
+        ← 应还原为：["斜体"]
+      "Bold italic"
+        ← 应还原为：["粗斜体"]
+      "Script"
+        ← 应还原为：["花体"]
+      "Bold script"
+        ← 应还原为：["粗花体"]
+      "Gothic"
+        ← 应还原为：["哥特体"]
+      "Double-struck 𝔻"
+        ← 应还原为：["空心体 𝔻"]
+  ❌ /string/pinyin  残留 12 条
+      "Input (14 chars)"
+        ← 应还原为：["输入（14 字）"]
+      "Tone marks"
+        ← 应还原为：["声调符号"]
+      "Tone numbers"
+        ← 应还原为：["声调数字"]
+      "No tones"
+        ← 应还原为：["无声调"]
+      "ü as v"
+        ← 应还原为：["ü 用 v"]
+      "Initials only"
+        ← 应还原为：["只取首字母"]
+      "Copy pinyin"
+        ← 应还原为：["复制拼音"]
+      "Copy Simp/Trad result"
+        ← 应还原为：["复制简繁结果"]
+  ❌ /string/text-replace  残留 21 条
+      "Folder path:"
+        ← 应还原为：["文件夹路径："]
+      "Select ..."
+        ← 应还原为：["选择..."]
+      "Start now"
+        ← 应还原为：["立即开始"]
+      "Pattern:"
+        ← 应还原为：["匹配模式："]
+      "Single-line mode"
+        ← 应还原为：["单行模式"]
+      "Multi-line mode"
+        ← 应还原为：["多行模式"]
+      "Edit mode"
+        ← 应还原为：["编辑模式"]
+      "Split mode"
+        ← 应还原为：["分割模式"]
+  ❌ /string/escape  残留 3 条
+      "Unescape"
+        ← 应还原为：["反转义"]
+      "Result → input"
+        ← 应还原为：["结果 → 输入"]
+      "Result"
+        ← 应还原为：["计算结果"]
+  ❌ /string/texttospeech  残留 18 条
+      "Basic settings"
+        ← 应还原为：["基本设置"]
+      "Gender:"
+        ← 应还原为：["性别："]
+      "Female"
+        ← 应还原为：["女性"]
+      "Male"
+        ← 应还原为：["男性"]
+      "Language:"
+        ← 应还原为：["语言："]
+      "Sound type"
+        ← 应还原为：["声音类型"]
+      "Voice:"
+        ← 应还原为：["人物："]
+      "Sound type"
+        ← 应还原为：["声音类型"]
+  ❌ /dataformat/json  残留 26 条
+      "879 characters"
+        ← 应还原为：["879 字符"]
+      "62 lines"
+        ← 应还原为：["62 行"]
+      "46 nodes"
+        ← 应还原为：["46 节点"]
+      "Fullscreen"
+        ← 应还原为：["全屏"]
+      "Input JSON"
+        ← 应还原为：["输入 JSON"]
+      "Keep escapes"
+        ← 应还原为：["保留转义"]
+      "Parse result"
+        ← 应还原为：["解析结果"]
+      "Minify"
+        ← 应还原为：["完全压缩"]
+  ❌ /dataformat/json-path  残留 14 条
+      "expression"
+        ← 应还原为：["表达式"]
+      "Common:"
+        ← 应还原为：["常用："]
+      "Whole document"
+        ← 应还原为：["整个文档"]
+      "Recursively collect all name"
+        ← 应还原为：["递归取所有 name"]
+      "All array elements"
+        ← 应还原为：["数组所有元素"]
+      "Filter: price < 10"
+        ← 应还原为：["过滤：price < 10"]
+      "All nodes"
+        ← 应还原为：["所有节点"]
+      "Value by path"
+        ← 应还原为：["按路径取值"]
+  ❌ /string/text-diff  残留 11 条
+      "View"
+        ← 应还原为：["视图"]
+      "Side-by-side"
+        ← 应还原为：["并排对比"]
+      "Unified diff"
+        ← 应还原为：["统一 diff"]
+      "Differences only"
+        ← 应还原为：["只看差异"]
+      "Ignore trailing whitespace"
+        ← 应还原为：["忽略行尾空白"]
+      "Swap sides"
+        ← 应还原为：["左右互换"]
+      "Copy diff"
+        ← 应还原为：["复制 diff"]
+      "Original text"
+        ← 应还原为：["原文本","原始文本"]
+  ❌ /string/patch  残留 15 条
+      "Generate patch"
+        ← 应还原为：["生成补丁"]
+      "Apply patch"
+        ← 应还原为：["应用补丁"]
+      "Parse patch"
+        ← 应还原为：["解析补丁"]
+      "Reverse patch"
+        ← 应还原为：["反向补丁"]
+      "Load sample"
+        ← 应还原为：["载入示例"]
+      "Old file"
+        ← 应还原为：["旧文件"]
+      "New file"
+        ← 应还原为：["新文件"]
+      "Context"
+        ← 应还原为：["上下文"]
+  ❌ /dataformat/xml  残留 7 条
+      "2 spaces"
+        ← 应还原为：["2 空格","2 个空格"]
+      "4 spaces"
+        ← 应还原为：["4 空格","4 个空格"]
+      "No indent"
+        ← 应还原为：["不缩进"]
+      "Attributes on new lines"
+        ← 应还原为：["属性换行"]
+      "Result → input"
+        ← 应还原为：["结果 → 输入"]
+      "0 characters"
+        ← 应还原为：["0 字符"]
+      "Formatted result"
+        ← 应还原为：["格式化结果"]
+  ❌ /dataformat/openapi  残留 7 条
+      "OpenAPI / Swagger document"
+        ← 应还原为：["OpenAPI / Swagger 文档"]
+      "Sample v3"
+        ← 应还原为：["示例 v3"]
+      "Sample v2"
+        ← 应还原为：["示例 v2"]
+      "Export Markdown"
+        ← 应还原为：["导出 Markdown"]
+      "Drop to parse an API doc"
+        ← 应还原为：["松开解析 API 文档"]
+      "Paste or drop an openapi.yaml / swagger.json, then click \"Parse\""
+        ← 应还原为：["粘贴或拖入一份 openapi.yaml / swagger.json，然后点「解析」"]
+      "Supports Swagger 2.0 and OpenAPI 3.x. The result is a normalized endpoint list — no \"live try-out\"; to send real requests use the \"API Client\" page."
+        ← 应还原为：["支持 Swagger 2.0 与 OpenAPI 3.x。解析结果是归一化后的接口清单 —— 不含\"在线试调\"， 需要发真实请求请用「API 客户端」页。"]
+  ❌ /dataformat/http-headers  残留 64 条
+      "Drop to load response headers"
+        ← 应还原为：["松开载入响应头"]
+      "Sample (CORS failing)"
+        ← 应还原为：["示例（CORS 不通）"]
+      "Sample (well configured)"
+        ← 应还原为：["示例（配置良好）"]
+      "Request origin"
+        ← 应还原为：["请求来源"]
+      "Request sends credentials (cookie / Authorization)"
+        ← 应还原为：["请求携带凭据（cookie / Authorization）"]
+      "With credentials, Allow-Origin cannot be `*` — the most common pitfall"
+        ← 应还原为：["带凭据时 Allow-Origin 不能是 `*`，这是最常见的踩坑点"]
+      "Parsed"
+        ← 应还原为：["解析到"]
+      "6 headers"
+        ← 应还原为：["6 条头"]
+  ❌ /dataformat/sql-dialect  残留 19 条
+      "dialect convert"
+        ← 应还原为：["方言互转"]
+      "Origin"
+        ← 应还原为：["源"]
+      "Rewrite pagination"
+        ← 应还原为：["改写分页"]
+      "Rewrite functions (NOW / CONCAT / IFNULL…)"
+        ← 应还原为：["改写函数（NOW / CONCAT / IFNULL…）"]
+      "Uppercase keywords"
+        ← 应还原为：["关键字大写"]
+      "Add trailing semicolon"
+        ← 应还原为：["补结尾分号"]
+      "Identifier case"
+        ← 应还原为：["标识符大小写"]
+      "Parts that cannot be converted (auto-increment in DDL, dialect-specific window functions, etc.) are kept as-is and called out in \"Warnings\" below — review them before pasting into production scripts."
+        ← 应还原为：["改不动的部分（建表里的自增、方言独有的窗口函数等）会原样保留，并在下方「警告」里点名 —— 请务必看一眼再贴进生产脚本。"]
+  ❌ /utility/permission-calc  残留 25 条
+      "Check permissions (number and symbolic forms update as you click)"
+        ← 应还原为：["勾选权限（点选即得数字与符号形式）"]
+      "Reverse-lookup number:"
+        ← 应还原为：["反推数字："]
+      "permissions"
+        ← 应还原为：["权限"]
+      "Owner u"
+        ← 应还原为：["属主 u"]
+      "Group g"
+        ← 应还原为：["属组 g"]
+      "Others o"
+        ← 应还原为：["其他 o"]
+      "Read r (4)"
+        ← 应还原为：["读 r (4)"]
+      "Write w (2)"
+        ← 应还原为：["写 w (2)"]
+  ❌ /utility/conn-string  残留 6 条
+      "Paste a connection string (URL form or Server=...;Uid=... key-value form)"
+        ← 应还原为：["粘贴连接串（URL 式或 Server=...;Uid=... 键值式均可）"]
+      "Parsed result ·"
+        ← 应还原为：["解析结果 ·"]
+      "Type"
+        ← 应还原为：["识别类型"]
+      "Port"
+        ← 应还原为：["串口号"]
+      "Password parsed in plaintext (masked by default); copying other fields will not include the password"
+        ← 应还原为：["密码已解析出明文（默认打码），复制其它字段不会带出密码"]
+      "Reassemble"
+        ← 应还原为：["反向拼装"]
+  ❌ /converters/number-base  残留 6 条
+      "Digit grouping"
+        ← 应还原为：["数字格式化"]
+      "Group digits by base (binary/hex every 4, decimal/octal every 3)"
+        ← 应还原为：["开启后按进制分组显示（二进制/十六进制每 4 位，十进制/八进制每 3 位）"]
+      "Advanced mode"
+        ← 应还原为：["高级模式"]
+      "RFC-4648 Base16 / Base32 / Base32Hex / Base64 / Base64Url and custom-alphabet conversion"
+        ← 应还原为：["支持 RFC-4648 Base16 / Base32 / Base32Hex / Base64 / Base64Url 与自定义字典互转"]
+      "Basic conversion"
+        ← 应还原为：["基础转换"]
+      "Input base: decimal"
+        ← 应还原为：["输入进制：十进制"]
+  ❌ /converters/float754  残留 14 条
+      "Decimal → bit pattern"
+        ← 应还原为：["十进制 → 位模式"]
+      "float64 / double (64-bit)"
+        ← 应还原为：["float64 / double（64 位）"]
+      "float32 / single (32-bit)"
+        ← 应还原为：["float32 / single（32 位）"]
+      "Max value"
+        ← 应还原为：["最大值"]
+      "Sign (+)"
+        ← 应还原为：["符号（+）"]
+      "Exponent (10000000000₂ = 1024, biased value 1)"
+        ← 应还原为：["指数（10000000000₂ = 1024，阶码值 1）"]
+      "Mantissa (52 bits)"
+        ← 应还原为：["尾数（52 位）"]
+      "Classification"
+        ← 应还原为：["类型判定"]
+  ❌ /converters/unit-convert  残留 39 条
+      "RMB in words"
+        ← 应还原为：["人民币大写"]
+      "Currency conversion"
+        ← 应还原为：["汇率换算"]
+      "Weight"
+        ← 应还原为：["重量","字重"]
+      "Area"
+        ← 应还原为：["面积"]
+      "Volume"
+        ← 应还原为：["体积"]
+      "Speed"
+        ← 应还原为：["速度"]
+      "Pressure"
+        ← 应还原为：["压力"]
+      "Power"
+        ← 应还原为：["功率"]
+  ❌ /converters/json-to-code  残留 6 条
+      "JSON → code"
+        ← 应还原为：["JSON 转代码"]
+      "SQL → entity"
+        ← 应还原为：["SQL 转实体"]
+      "Namespace"
+        ← 应还原为：["命名空间"]
+      "Input JSON"
+        ← 应还原为：["输入 JSON"]
+      "C# code"
+        ← 应还原为：["C# 代码"]
+      "Drop to load file"
+        ← 应还原为：["松开载入文件"]
+  ❌ /converters/json-yaml  残留 5 条
+      "2 spaces"
+        ← 应还原为：["2 空格","2 个空格"]
+      "4 spaces"
+        ← 应还原为：["4 空格","4 个空格"]
+      "Result → input"
+        ← 应还原为：["结果 → 输入"]
+      "Input JSON"
+        ← 应还原为：["输入 JSON"]
+      "Output YAML"
+        ← 应还原为：["输出 YAML"]
+  ❌ /converters/json-schema  残留 12 条
+      "Generate schema from data"
+        ← 应还原为：["由数据生成 schema"]
+      "Validate by schema"
+        ← 应还原为：["按 schema 校验"]
+      "All required"
+        ← 应还原为：["全部必填"]
+      "Infer enums"
+        ← 应还原为：["推断枚举"]
+      "Array scan"
+        ← 应还原为：["数组扫描"]
+      "Generate & validate"
+        ← 应还原为：["生成并校验"]
+      "Arrays will"
+        ← 应还原为：["数组会把"]
+      "all elements"
+        ← 应还原为：["所有元素"]
+  ❌ /converters/yaml-format  残留 11 条
+      "2 spaces"
+        ← 应还原为：["2 空格","2 个空格"]
+      "4 spaces"
+        ← 应还原为：["4 空格","4 个空格"]
+      "Keep comments"
+        ← 应还原为：["保留注释"]
+      "Strip leading --- marker"
+        ← 应还原为：["去掉 --- 起始标记"]
+      "Error sample"
+        ← 应还原为：["错误示例"]
+      "Applied result"
+        ← 应还原为：["应用结果"]
+      "Keep comments"
+        ← 应还原为：["保留注释"]
+      ": normalizes indentation (Tab → spaces, re-nest) and whitespace in place only — no re-serialization, so comments, key order and quote style are preserved. Turning off \"Keep comments\" switches to full parse → dump normalization (fixes quotes and line wrapping, but comments are lost)."
+        ← 应还原为：["：只在原地规整缩进（Tab → 空格、按层级重排）与空白，不重新序列化， 所以注释、键的顺序、引号风格都原样保留。关掉「保留注释」才会走 parse → dump 的完全规范化 （能修引号与折行，但注释会丢）。"]
+  ❌ /converters/xml-json  残留 11 条
+      "2 spaces"
+        ← 应还原为：["2 空格","2 个空格"]
+      "4 spaces"
+        ← 应还原为：["4 空格","4 个空格"]
+      "property"
+        ← 应还原为：["属性"]
+      "Ignore attributes"
+        ← 应还原为：["忽略属性"]
+      "Prefix @"
+        ← 应还原为：["前缀 @"]
+      "Keep numbers/booleans as native types"
+        ← 应还原为：["数字/布尔保持原生类型"]
+      "Attributes become"
+        ← 应还原为：["属性会变成"]
+      "keys, text nodes become"
+        ← 应还原为：["键，文本节点变成"]
+  ❌ /converters/csv-json  残留 7 条
+      "Comma , (standard CSV)"
+        ← 应还原为：["逗号 ,（标准 CSV）"]
+      "First row is header"
+        ← 应还原为：["首行是表头"]
+      "Type inference"
+        ← 应还原为：["类型推断"]
+      "Skip empty lines"
+        ← 应还原为：["跳过空行"]
+      ": long numbers (order / ID numbers) lose precision when converted to number."
+        ← 应还原为：["： 长数字（订单号 / 身份证号）转 number 会丢精度。"]
+      "Input CSV"
+        ← 应还原为：["输入 CSV"]
+      "Output JSON"
+        ← 应还原为：["输出 JSON"]
+  ❌ /converters/ico  残留 4 条
+      "Output size"
+        ← 应还原为：["输出大小","输出尺寸"]
+      "Save as"
+        ← 应还原为：["另存"]
+      "Drop image here"
+        ← 应还原为：["把图片拖到这里","拖入图片到此处"]
+      "Supports .png / .jpg / .jpeg / .bmp"
+        ← 应还原为：["支持 .png / .jpg / .jpeg / .bmp"]
+  ❌ /converters/ffmpeg  残留 14 条
+      "Media folder"
+        ← 应还原为：["媒体文件夹"]
+      "Choose folder"
+        ← 应还原为：["选择目录"]
+      "Output folder"
+        ← 应还原为：["输出文件夹"]
+      "Choose folder"
+        ← 应还原为：["选择目录"]
+      "Concurrency"
+        ← 应还原为：["并发","并发度"]
+      "Auto"
+        ← 应还原为：["自动"]
+      "Start conversion"
+        ← 应还原为：["开始转换"]
+      "0 total · 0 done · 0 failed · 0 cancelled"
+        ← 应还原为：["共 0 个 · 成功 0 · 失败 0 · 取消 0"]
+  ❌ /utility/uuid  残留 6 条
+      "UUID generate"
+        ← 应还原为：["UUID 生成"]
+      "Fake data generator"
+        ← 应还原为：["假数据生成"]
+      "UUID version:"
+        ← 应还原为：["UUID 版本："]
+      "v4 (random)"
+        ← 应还原为：["v4（随机）"]
+      "Include hyphens"
+        ← 应还原为：["包含连字符"]
+      "Count:"
+        ← 应还原为：["生成数量：","次数：","条数："]
+  ❌ /utility/password  残留 4 条
+      "Uppercase letters"
+        ← 应还原为：["大写字母"]
+      "Lowercase letters"
+        ← 应还原为：["小写字母"]
+      "Password length:"
+        ← 应还原为：["密码长度："]
+      "Count:"
+        ← 应还原为：["生成数量：","次数：","条数："]
+  ❌ /utility/crypto-toolbox  残留 17 条
+      "All encryption/decryption runs inside the browser engine (WebCrypto): passwords, keys and plaintext never leave the machine or touch disk — safe for sensitive content"
+        ← 应还原为：["全部加解密在浏览器引擎（WebCrypto）内完成：口令、密钥与明文不出网、不落盘，可安全处理敏感内容"]
+      "AES symmetric"
+        ← 应还原为：["AES 对称加密"]
+      "RSA asymmetric"
+        ← 应还原为：["RSA 非对称"]
+      "Hash"
+        ← 应还原为：["哈希"]
+      "Algorithm"
+        ← 应还原为：["算法"]
+      "AES-GCM (recommended, authenticated)"
+        ← 应还原为：["AES-GCM（推荐，带认证）"]
+      "KDF iterations"
+        ← 应还原为：["KDF 轮次"]
+      "Decryption parameters"
+        ← 应还原为：["解密参数"]
+  ❌ /utility/hash  残留 5 条
+      "Hash calculation"
+        ← 应还原为：["哈希计算"]
+      "TOTP codes"
+        ← 应还原为：["TOTP 动态码"]
+      "Quick mode"
+        ← 应还原为：["快速模式"]
+      "Hash comparison table"
+        ← 应还原为：["哈希对比表"]
+      "HMAC mode"
+        ← 应还原为：["HMAC 模式"]
+  ❌ /utility/base64-image  残留 4 条
+      "Image → Base64"
+        ← 应还原为：["图片 → Base64","图片转 Base64"]
+      "Base64 → Image"
+        ← 应还原为：["Base64 → 图片","Base64 转图片"]
+      "Read clipboard"
+        ← 应还原为：["读剪贴板","读取剪贴板"]
+      "Drop an image here, or press Ctrl+V to paste a screenshot"
+        ← 应还原为：["把图片拖到这里，或按 Ctrl+V 直接粘贴截图"]
+  ❌ /utility/text-sort  残留 21 条
+      "no sort"
+        ← 应还原为：["不排序"]
+      "Off"
+        ← 应还原为：["关"]
+      "Keep first"
+        ← 应还原为：["保留首次"]
+      "Keep last"
+        ← 应还原为：["保留末次"]
+      "identical"
+        ← 应还原为：["完全相同"]
+      "Remove empty lines"
+        ← 应还原为：["删空行"]
+      "Remove whitespace-only lines"
+        ← 应还原为：["删全空白行"]
+      "Trim leading/trailing spaces"
+        ← 应还原为：["修剪首尾空格"]
+  ❌ /utility/mime  残留 608 条
+      "HTTP status codes"
+        ← 应还原为：["HTTP 状态码"]
+      "MIME types"
+        ← 应还原为：["MIME 类型"]
+      "623 records"
+        ← 应还原为：["623 条"]
+      "Click any row to copy its main fields."
+        ← 应还原为：["单击任意一行即可复制主要字段。"]
+      "H.323 protocol file"
+        ← 应还原为：["H.323多媒体通信协议文件"]
+      "3GPP video file"
+        ← 应还原为：["第三代合作伙伴项目视频文件"]
+      "3GPP video file"
+        ← 应还原为：["第三代合作伙伴项目视频文件"]
+      "3GPP video file"
+        ← 应还原为：["第三代合作伙伴项目视频文件"]
+  ❌ /utility/cheat-sheet  残留 608 条
+      "HTTP status codes"
+        ← 应还原为：["HTTP 状态码"]
+      "MIME types"
+        ← 应还原为：["MIME 类型"]
+      "623 records"
+        ← 应还原为：["623 条"]
+      "Click any row to copy its main fields."
+        ← 应还原为：["单击任意一行即可复制主要字段。"]
+      "H.323 protocol file"
+        ← 应还原为：["H.323多媒体通信协议文件"]
+      "3GPP video file"
+        ← 应还原为：["第三代合作伙伴项目视频文件"]
+      "3GPP video file"
+        ← 应还原为：["第三代合作伙伴项目视频文件"]
+      "3GPP video file"
+        ← 应还原为：["第三代合作伙伴项目视频文件"]
+  ❌ /utility/cheat-sheet  残留 608 条
+      "HTTP status codes"
+        ← 应还原为：["HTTP 状态码"]
+      "MIME types"
+        ← 应还原为：["MIME 类型"]
+      "623 records"
+        ← 应还原为：["623 条"]
+      "Click any row to copy its main fields."
+        ← 应还原为：["单击任意一行即可复制主要字段。"]
+      "H.323 protocol file"
+        ← 应还原为：["H.323多媒体通信协议文件"]
+      "3GPP video file"
+        ← 应还原为：["第三代合作伙伴项目视频文件"]
+      "3GPP video file"
+        ← 应还原为：["第三代合作伙伴项目视频文件"]
+      "3GPP video file"
+        ← 应还原为：["第三代合作伙伴项目视频文件"]
+  ❌ /utility/scaffold  残留 10 条
+      ".env template"
+        ← 应还原为：[".env 模板"]
+      "Choose tech stack"
+        ← 应还原为：["选择技术栈"]
+      "General"
+        ← 应还原为：["通用"]
+      "Node / Frontend"
+        ← 应还原为：["Node / 前端"]
+      "Env vars & secrets"
+        ← 应还原为：["环境变量与密钥"]
+      "4 / 9 groups selected, 84 rules in total (deduped)."
+        ← 应还原为：["已选 4 / 9 组，共 84 条规则（去重后）。"]
+      "Keep trailing newline"
+        ← 应还原为：["末尾保留换行"]
+      "Save as file"
+        ← 应还原为：["保存为文件"]
+  ❌ /utility/timestamp  残留 3 条
+      "Current time"
+        ← 应还原为：["当前时间"]
+      "Hours (24-hour)"
+        ← 应还原为：["小时（24 小时制）"]
+      "min"
+        ← 应还原为：["分"]
+  ❌ /utility/date-calc  残留 59 条
+      "Range calculation"
+        ← 应还原为：["区间计算"]
+      "Start = today"
+        ← 应还原为：["开始=今天"]
+      "End = today"
+        ← 应还原为：["结束=今天"]
+      "Swap"
+        ← 应还原为：["对调"]
+      "Start"
+        ← 应还原为：["开始执行","开始计算"]
+      "End"
+        ← 应还原为：["结束"]
+      "quick"
+        ← 应还原为：["快捷"]
+      "Today"
+        ← 应还原为：["回到今天"]
+  ❌ /utility/clipboard  残留 5 条
+      "Watch clipboard"
+        ← 应还原为：["监听剪贴板"]
+      "Auto-capture images"
+        ← 应还原为：["自动捕获图片"]
+      "Capture now"
+        ← 应还原为：["立即捕获"]
+      "0 items"
+        ← 应还原为：["共 0 条"]
+      "No clipboard history yet (copied text is recorded automatically)"
+        ← 应还原为：["暂无剪贴板历史（复制文本后自动记录）"]
+  ❌ /utility/android-keytool  残留 16 条
+      "Alias"
+        ← 应还原为：["别名","别名 (Alias)"]
+      "Key password"
+        ← 应还原为：["密钥密码"]
+      "Keystore password"
+        ← 应还原为：["存储密码"]
+      "Validity (days)"
+        ← 应还原为：["有效期（天）"]
+      "Common Name (CN)"
+        ← 应还原为：["通用名称 (CN)"]
+      "Organizational Unit (OU)"
+        ← 应还原为：["组织单位 (OU)"]
+      "Organization (O)"
+        ← 应还原为：["组织 (O)"]
+      "City (L)"
+        ← 应还原为：["城市 (L)"]
+  ❌ /utility/adb  残留 28 条
+      "Check environment"
+        ← 应还原为：["检查环境"]
+      "Install environment"
+        ← 应还原为：["安装环境"]
+      "Refresh devices"
+        ← 应还原为：["刷新设备"]
+      "Tablet launch"
+        ← 应还原为：["平板启动"]
+      "Show system apps"
+        ← 应还原为：["显示系统应用"]
+      "APK manager"
+        ← 应还原为：["APK管理"]
+      "Select ADB"
+        ← 应还原为：["选择ADB"]
+      "Select APK"
+        ← 应还原为：["选择APK"]
+  ❌ /utility/font-zoom  残留 42 条
+      "Font preview"
+        ← 应还原为：["字体预览"]
+      "25 fonts"
+        ← 应还原为：["25 种字体"]
+      "Copy list"
+        ← 应还原为：["复制列表"]
+      "Specimen"
+        ← 应还原为：["样张"]
+      "Font size"
+        ← 应还原为：["字号"]
+      "Weight"
+        ← 应还原为：["重量","字重"]
+      "Regular"
+        ← 应还原为：["常规"]
+      "Bold"
+        ← 应还原为：["加粗","粗体","深"]
+  ❌ /utility/url-parser  残留 27 条
+      "Raw URL"
+        ← 应还原为：["原始 URL"]
+      "With query and anchor"
+        ← 应还原为：["带 query 与锚点"]
+      "With Chinese params"
+        ← 应还原为：["含中文参数"]
+      "Duplicate keys (array semantics)"
+        ← 应还原为：["重复键（数组语义）"]
+      "With credentials"
+        ← 应还原为：["带账号密码"]
+      "Missing scheme (common paste form)"
+        ← 应还原为：["缺协议（常见粘贴形态）"]
+      "Structure"
+        ← 应还原为：["结构"]
+      "Protocol"
+        ← 应还原为：["协议"]
+  ❌ /debugging/ping  残留 8 条
+      "Ping once"
+        ← 应还原为：["单次 Ping"]
+      "Continuous monitor"
+        ← 应还原为：["持续监控"]
+      "Speed test"
+        ← 应还原为：["网速测试"]
+      "Host address:"
+        ← 应还原为：["主机地址："]
+      "Timeout (ms):"
+        ← 应还原为：["超时(ms)："]
+      "Packet size:"
+        ← 应还原为：["包大小："]
+      "Count:"
+        ← 应还原为：["生成数量：","次数：","条数："]
+      "Start Ping"
+        ← 应还原为：["开始 Ping"]
+  ❌ /debugging/port-scan  残留 18 条
+      "Scan config"
+        ← 应还原为：["扫描配置"]
+      "1,024 ports"
+        ← 应还原为：["1,024 个端口"]
+      "est. ≤ 4.1 s"
+        ← 应还原为：["预估 ≤ 4.1 s"]
+      "Target host"
+        ← 应还原为：["目标主机"]
+      "Port range"
+        ← 应还原为：["端口范围"]
+      "Concurrency"
+        ← 应还原为：["并发","并发度"]
+      "Preset"
+        ← 应还原为：["预设"]
+      "Common ports"
+        ← 应还原为：["常用端口"]
+  ❌ /debugging/http-message  残留 4 条
+      "Request sample"
+        ← 应还原为：["请求示例"]
+      "Response sample"
+        ← 应还原为：["响应示例"]
+      "Raw message"
+        ← 应还原为：["原始报文"]
+      "Supports CRLF/LF, folded headers, chunked"
+        ← 应还原为：["支持 CRLF/LF、头部折行、chunked"]
+  ❌ /debugging/api-client  残留 11 条
+      "Multi-select"
+        ← 应还原为：["多选"]
+      "No workspaces/collections yet"
+        ← 应还原为：["还没有任何工作区/集合"]
+      "New workspace"
+        ← 应还原为：["新建工作区"]
+      "Select a request on the left"
+        ← 应还原为：["从左侧选择一个请求"]
+      "Pick a request on the left, or create a new one"
+        ← 应还原为：["从左侧选择一个请求，或新建一个"]
+      "New request"
+        ← 应还原为：["新建请求"]
+      "Not sent"
+        ← 应还原为：["未发送"]
+      "No request sent yet"
+        ← 应还原为：["尚未发送请求"]
+  ❌ /management/system-tool  残留 32 条
+      "Command Prompt"
+        ← 应还原为：["命令提示符"]
+      "Task Manager"
+        ← 应还原为：["任务管理器"]
+      "Service manager"
+        ← 应还原为：["服务管理"]
+      "Computer name"
+        ← 应还原为：["计算机名称"]
+      "Programs"
+        ← 应还原为：["程序管理"]
+      "calculator"
+        ← 应还原为：["计算器","按计算器"]
+      "Installed apps"
+        ← 应还原为：["已安装的应用"]
+      "History"
+        ← 应还原为：["查看历史"]
+  ❌ /management/chat  残留 4 条
+      "New session"
+        ← 应还原为：["新建会话"]
+      "No sessions yet"
+        ← 应还原为：["暂无会话"]
+      "Pick or create a session to start chatting"
+        ← 应还原为：["选择或新建会话后开始对话"]
+      "Model"
+        ← 应还原为：["模型"]
+  ❌ /management/win-startup  残留 2 条
+      "Add startup item"
+        ← 应还原为：["添加启动项"]
+      "Scope"
+        ← 应还原为：["范围"]
+  ❌ /management/registry-scan  残留 5 条
+      "Delete selected"
+        ← 应还原为：["删除选中","删除所选"]
+      "Select all / none"
+        ← 应还原为：["全选 / 取消全选"]
+      "0 items total"
+        ← 应还原为：["共 0 项"]
+      "Value name"
+        ← 应还原为：["值名"]
+      "Value data"
+        ← 应还原为：["值数据"]
+  ❌ /management/process  残留 2 条
+      "0 processes"
+        ← 应还原为：["共 0 个进程"]
+      "Command line"
+        ← 应还原为：["命令行"]
+  ❌ /management/mouse-key  残留 13 条
+      "0 scripts"
+        ← 应还原为：["共 0 个脚本"]
+      "Record keyboard"
+        ← 应还原为：["录制键盘"]
+      "Record mouse"
+        ← 应还原为：["录制鼠标"]
+      "Hide current window"
+        ← 应还原为：["隐藏当前窗口"]
+      "Start now"
+        ← 应还原为：["立即开始"]
+      "Start hotkey:"
+        ← 应还原为：["开始快捷键："]
+      "Not set"
+        ← 应还原为：["未设置"]
+      "Stop hotkey:"
+        ← 应还原为：["停止快捷键："]
+  ❌ /settings  残留 57 条
+      "Apply settings"
+        ← 应还原为：["应用设置"]
+      "Config file:"
+        ← 应还原为：["配置文件："]
+      "Collapse all"
+        ← 应还原为：["全部收起"]
+      "Copy path"
+        ← 应还原为：["复制地址"]
+      "Open location"
+        ← 应还原为：["打开所在目录","打开位置"]
+      "General"
+        ← 应还原为：["通用"]
+      "Restore last page on startup"
+        ← 应还原为：["启动时恢复上次页面"]
+      "Reopen the last visited page on startup instead of the overview."
+        ← 应还原为：["打开应用时回到上次停留的页面，而不是概览页。"]
+  ❌ /management/remote-desktop  残留 8 条
+      "Add connection"
+        ← 应还原为：["添加连接"]
+      "New group"
+        ← 应还原为：["新增分组"]
+      "Batch delete"
+        ← 应还原为：["批量删除"]
+      "No groups yet"
+        ← 应还原为：["暂无分组"]
+      "Grouping"
+        ← 应还原为：["分组"]
+      "Port"
+        ← 应还原为：["串口号"]
+      "Domain"
+        ← 应还原为：["域"]
+      "No connections; click \"Add connection\" to create one"
+        ← 应还原为：["暂无连接，点击「添加连接」新建"]
+  ❌ /debugging/color  残留 129 条
+      "Add to favorites"
+        ← 应还原为：["加入收藏"]
+      "Favorite colors"
+        ← 应还原为：["收藏颜色"]
+      "Nothing saved yet"
+        ← 应还原为：["暂无收藏"]
+      "Color name"
+        ← 应还原为：["颜色名称"]
+      "Chinese name"
+        ← 应还原为：["中文名称"]
+      "Alice Blue"
+        ← 应还原为：["爱丽丝蓝"]
+      "Contrast color"
+        ← 应还原为：["反差色"]
+      "141 colors"
+        ← 应还原为：["共 141 种颜色"]
+  ❌ /debugging/color-picker  残留 1 条
+      "Pick color"
+        ← 应还原为：["选择颜色","取色"]
+  ❌ /debugging/socket  残留 17 条
+      "Server (listening)"
+        ← 应还原为：["服务端（监听）"]
+      "client"
+        ← 应还原为：["客户端"]
+      "TCP address:"
+        ← 应还原为：["Tcp地址："]
+      "Start listening"
+        ← 应还原为：["开启监听"]
+      "Start client"
+        ← 应还原为：["启动客户端"]
+      "Not listening"
+        ← 应还原为：["未监听"]
+      "Clear log"
+        ← 应还原为：["清空日志"]
+      "Client connected"
+        ← 应还原为：["已连接客户端"]
+  ❌ /debugging/mqtt  残留 27 条
+      "Broker server"
+        ← 应还原为：["Broker 服务端"]
+      "Client (MQTTX style)"
+        ← 应还原为：["客户端（MQTTX 风格）"]
+      "IP address:"
+        ← 应还原为：["IP地址："]
+      "Port:"
+        ← 应还原为：["端口：","端口:"]
+      "Start listening"
+        ← 应还原为：["开启监听"]
+      "Start client"
+        ← 应还原为：["启动客户端"]
+      "Not running"
+        ← 应还原为：["未运行"]
+      "Keep session (persistent)"
+        ← 应还原为：["保持会话（持久会话）"]
+  ❌ /mediaing/svg-tool  残留 18 条
+      "Visual draw"
+        ← 应还原为：["可视化绘制"]
+      "Preview"
+        ← 应还原为：["预览区"]
+      "Copy code"
+        ← 应还原为：["复制邮编"]
+      "Export SVG"
+        ← 应还原为：["导出 SVG"]
+      "Export PNG"
+        ← 应还原为：["导出 PNG"]
+      "tools"
+        ← 应还原为：["工具"]
+      "Rectangle"
+        ← 应还原为：["矩形"]
+      "Circle"
+        ← 应还原为：["圆"]
+  ❌ /mediaing/id-photo  残留 20 条
+      "1. Load a photo (drop or click; all local, nothing uploaded)"
+        ← 应还原为：["① 载入照片（拖入或点选；全部在本机处理，不上传）"]
+      "Select photo"
+        ← 应还原为：["选择照片"]
+      "After dropping: drag to move, scroll to zoom to fit the frame"
+        ← 应还原为：["拖入照片后：拖拽移动、滚轮缩放对齐到框内"]
+      "2. Align & change background"
+        ← 应还原为：["② 对齐与换底"]
+      "The photo will appear here"
+        ← 应还原为：["照片将显示在这里"]
+      "Reset position"
+        ← 应还原为：["重置位置"]
+      "Scroll to zoom · drag to move"
+        ← 应还原为：["滚轮缩放 · 拖拽移动"]
+      "Size"
+        ← 应还原为：["尺寸","规格"]
+  ❌ /debugging/ip-lookup  残留 4 条
+      "My public IP"
+        ← 应还原为：["本机公网 IP"]
+      "Failed to get the public IP"
+        ← 应还原为：["获取本机公网 IP 失败"]
+      "IP geolocation"
+        ← 应还原为：["归属地查询"]
+      "Supports geolocation / ISP / ASN / timezone for any public IPv4; the free API is rate-limited, avoid frequent queries"
+        ← 应还原为：["支持任意公网 IPv4 的归属地 / 运营商 / ASN / 时区；免费接口有限速，请勿高频查询"]
+  ❌ /utility/world-clock  残留 15 条
+      "Search IANA time zones to add, e.g. Shanghai"
+        ← 应还原为：["搜索 IANA 时区添加，如 Shanghai"]
+      "Beijing"
+        ← 应还原为：["北京","北京市"]
+      "Same as Beijing · 🌙 Night"
+        ← 应还原为：["与北京同时 · 🌙 夜间"]
+      "Hong Kong (China)"
+        ← 应还原为：["中国香港"]
+      "Same as Beijing · 🌙 Night"
+        ← 应还原为：["与北京同时 · 🌙 夜间"]
+      "Taipei (China)"
+        ← 应还原为：["中国台北"]
+      "Same as Beijing · 🌙 Night"
+        ← 应还原为：["与北京同时 · 🌙 夜间"]
+      "Tokyo"
+        ← 应还原为：["东京"]
+  ❌ /utility/pomodoro  残留 15 条
+      "Short break"
+        ← 应还原为：["短休"]
+      "Long break"
+        ← 应还原为：["长休"]
+      "0 rounds done"
+        ← 应还原为：["0 轮已完成"]
+      "Start"
+        ← 应还原为：["开始执行","开始计算"]
+      "Focus this session"
+        ← 应还原为：["本次会话专注"]
+      "Done today"
+        ← 应还原为：["今日完成"]
+      "min"
+        ← 应还原为：["分"]
+      "Short break"
+        ← 应还原为：["短休"]
+  ❌ /utility/calendar  残留 61 条
+      "‹ Prev month"
+        ← 应还原为：["‹ 上月"]
+      "October 2026"
+        ← 应还原为：["2026 年 10 月"]
+      "Next month ›"
+        ← 应还原为：["下月 ›"]
+      "Today"
+        ← 应还原为：["回到今天"]
+      "Mo"
+        ← 应还原为：["一"]
+      "Tu"
+        ← 应还原为：["二"]
+      "We"
+        ← 应还原为：["三"]
+      "Th"
+        ← 应还原为：["四"]
+  ❌ /utility/shortcuts  残留 22 条
+      "Windows"
+        ← 应还原为：["Windows 系统"]
+      "General editing"
+        ← 应还原为：["通用编辑"]
+      "browser"
+        ← 应还原为：["浏览器"]
+      "Terminal / Cmd"
+        ← 应还原为：["终端 / Cmd"]
+      "Show desktop / restore windows"
+        ← 应还原为：["显示桌面 / 还原窗口"]
+      "Open File Explorer"
+        ← 应还原为：["打开资源管理器"]
+      "Lock PC"
+        ← 应还原为：["锁定电脑"]
+      "Task View"
+        ← 应还原为：["任务视图"]
+  ❌ /utility/git-cheat  残留 21 条
+      "Repo init"
+        ← 应还原为：["仓库初始化"]
+      "Daily commits"
+        ← 应还原为：["日常提交"]
+      "Branches"
+        ← 应还原为：["分支管理"]
+      "History"
+        ← 应还原为：["查看历史"]
+      "Undo & revert"
+        ← 应还原为：["撤销与回退"]
+      "Conflicts & troubleshooting"
+        ← 应还原为：["冲突与排查"]
+      "Tags & releases"
+        ← 应还原为：["标签与发布"]
+      "Config & tips"
+        ← 应还原为：["配置与技巧"]
+  ❌ /utility/linux-cheat  残留 26 条
+      "Files & directories"
+        ← 应还原为：["文件与目录"]
+      "Find & search"
+        ← 应还原为：["查找与搜索"]
+      "Text processing"
+        ← 应还原为：["文本处理"]
+      "Permissions & users"
+        ← 应还原为：["权限与用户"]
+      "Processes & jobs"
+        ← 应还原为：["进程与作业"]
+      "Disk & system"
+        ← 应还原为：["磁盘与系统"]
+      "Compression & transfer"
+        ← 应还原为：["压缩与传输"]
+      "Shell tricks"
+        ← 应还原为：["Shell 技巧"]
+  ❌ /utility/postal-code  残留 11 条
+      "Local table: 411 entries · offline"
+        ← 应还原为：["本地码表 411 条 · 无需联网"]
+      "Browse by province"
+        ← 应还原为：["按省份浏览"]
+      "Select a province"
+        ← 应还原为：["选择省份"]
+      "Coding rules"
+        ← 应还原为：["编码规则"]
+      ": Chinese postal codes are 6 digits."
+        ← 应还原为：["：中国邮政编码为 6 位。"]
+      "Digit 1: macro region (North 0, Northeast 1, East 2, Central 3, South 5, Southwest 6, Northwest 7)"
+        ← 应还原为：["第 1 位：大区（华北 0、东北 1、华东 2、华中 3、华南 5、西南 6、西北 7）"]
+      "Digit 2: province / municipality"
+        ← 应还原为：["第 2 位：省 / 直辖市"]
+      "Digit 3: postal district (central office)"
+        ← 应还原为：["第 3 位：邮区（邮区中心局）"]
+  ❌ /mediaing/image-convert  残留 13 条
+      "Re-convert with current settings"
+        ← 应还原为：["按当前参数重转"]
+      "Export all"
+        ← 应还原为：["导出全部"]
+      "Lossless, supports transparency, largest size"
+        ← 应还原为：["无损、支持透明，体积最大"]
+      "Same-size conversion, no scaling or watermarking; to shrink files use the \"Image Compression\" page"
+        ← 应还原为：["等尺寸转换，不缩放、不加水印；需要缩小体积请用「图片压缩」页"]
+      "Usage"
+        ← 应还原为：["用法"]
+      ": drop images onto this page, or click \"Select Images\" to batch-pick from disk."
+        ← 应还原为：["：把图片拖进本页，或点「选择图片」从磁盘批量选取。"]
+      "This page only does"
+        ← 应还原为：["这页只做"]
+      "format conversion"
+        ← 应还原为：["换格式"]
+  ❌ /debugging/stress-test  残留 16 条
+      "Start test"
+        ← 应还原为：["开始压测","开始测速"]
+      "Clear result"
+        ← 应还原为：["清空结果"]
+      "Concurrency"
+        ← 应还原为：["并发","并发度"]
+      "Duration"
+        ← 应还原为：["持续"]
+      "Custom headers / body (applies from POST on)"
+        ← 应还原为：["自定义请求头 / 请求体（POST 起生效）"]
+      "Headers (Key: Value per line)"
+        ← 应还原为：["请求头（每行 Key: Value）","响应头（Key: Value 每行）"]
+      "Body (JSON / plain text)"
+        ← 应还原为：["请求体（JSON / 纯文本）"]
+      "I confirm I only test"
+        ← 应还原为：["我确认仅对"]
+  ❌ /mediaing/image-mask  残留 3 条
+      "Load image (drop or click; all local, nothing uploaded)"
+        ← 应还原为：["载入图片（拖入或点选；全部本机处理，不上传）"]
+      "\"Box\" drags a rectangle to mosaic, \"Brush\" paints freely (adjustable size); switch mode/params and re-apply anytime"
+        ← 应还原为：["「框选」拖矩形打码，「画笔」自由涂抹（笔刷粗细可调）；模式与参数可随时切换重打"]
+      "Load an image to start"
+        ← 应还原为：["载入图片后开始处理"]
+  ❌ /mediaing/nine-slice  残留 1 条
+      "Drop an image here, or"
+        ← 应还原为：["拖入图片到此处，或"]
+  ❌ /mediaing/exif  残留 1 条
+      "Drop JPEG / PNG images here, or"
+        ← 应还原为：["拖入 JPEG / PNG 图片到此处，或"]
+  ❌ /mediaing/image-splice  残留 12 条
+      "Add image"
+        ← 应还原为：["添加图片"]
+      "Vertical stack"
+        ← 应还原为：["纵向长图"]
+      "Horizontal stitch"
+        ← 应还原为：["横向拼接"]
+      "Grid 3×3"
+        ← 应还原为：["九宫格"]
+      "Target width"
+        ← 应还原为：["目标宽度"]
+      "Gap"
+        ← 应还原为：["间距"]
+      "Background"
+        ← 应还原为：["背景色"]
+      "Export PNG"
+        ← 应还原为：["导出 PNG"]
+  ❌ /dataformat/pdf-toolbox  残留 12 条
+      "Add PDF"
+        ← 应还原为：["添加 PDF"]
+      "Rotate selection 90° CW"
+        ← 应还原为：["所选右转 90°"]
+      "Rotate 90° CCW"
+        ← 应还原为：["左转 90°"]
+      "Move selection up"
+        ← 应还原为：["所选上移"]
+      "Move selection down"
+        ← 应还原为：["所选下移"]
+      "Remove selection"
+        ← 应还原为：["移除所选"]
+      "Merge in order"
+        ← 应还原为：["按顺序合并"]
+      "Merge → save to…"
+        ← 应还原为：["合并→另存到…"]
+  ❌ /dataformat/css-gradient  残留 16 条
+      "Linear"
+        ← 应还原为：["线性 linear"]
+      "Radial"
+        ← 应还原为：["径向 radial"]
+      "Conic"
+        ← 应还原为：["圆锥 conic"]
+      "Angle"
+        ← 应还原为：["角度"]
+      "Preset"
+        ← 应还原为：["预设"]
+      "Blue-purple"
+        ← 应还原为：["蓝紫"]
+      "Sunset"
+        ← 应还原为：["日落"]
+      "Aurora"
+        ← 应还原为：["极光"]
+  ❌ /dataformat/css-anim  残留 20 条
+      "Fade in"
+        ← 应还原为：["淡入"]
+      "Slide in from left"
+        ← 应还原为：["左侧滑入"]
+      "Slide in from bottom"
+        ← 应还原为：["底部滑入"]
+      "Zoom in"
+        ← 应还原为：["缩放进入"]
+      "Spin in"
+        ← 应还原为：["旋转进入"]
+      "Bounce"
+        ← 应还原为：["弹跳"]
+      "Shake"
+        ← 应还原为：["抖动"]
+      "Pulse"
+        ← 应还原为：["脉冲"]
+  ❌ /debugging/wake-on-lan  残留 6 条
+      "Send magic packet"
+        ← 应还原为：["发送魔术包"]
+      "Wake"
+        ← 应还原为：["唤醒"]
+      "The target machine requires: Wake-on-LAN enabled in BIOS/board (often called \"Network Wake / PCI-E Wake\"), \"Wake on Magic Packet\" checked in the OS NIC properties, and standby power kept after shutdown. Sending a magic packet ≠ successful wake (UDP broadcast is unreliable; the host automatically sends 3 packets plus directed broadcasts per NIC) — judge by whether the target actually boots; across subnets the router must support directed broadcast forwarding."
+        ← 应还原为：["目标机需满足：主板/网卡开启 Wake-on-LAN（BIOS 里常叫「网络唤醒 / PCI-E 唤醒」）、系统里网卡属性勾选「魔术封包唤醒」、关机后保持待机供电。 魔术包发出 ≠ 一定唤醒成功（UDP 广播不可靠，宿主已自动连发 3 包并向各网卡定向广播），以目标机是否开机为准； 跨网段需路由器支持定向广播转发。"]
+      "Saved machines (local, up to 20)"
+        ← 应还原为：["常用机器（本地保存，最多 20 台）"]
+      "Save current MAC"
+        ← 应还原为：["保存当前 MAC"]
+      "Enter a MAC then click \"Save current MAC\" to build the list"
+        ← 应还原为：["输入 MAC 后点「保存当前 MAC」建立常用列表"]
+  ❌ /debugging/hosts-editor  残留 7 条
+      "Reload"
+        ← 应还原为：["重新读取"]
+      "Add mapping"
+        ← 应还原为：["新增映射"]
+      "Saving will trigger a UAC prompt"
+        ← 应还原为：["保存时将弹 UAC 授权"]
+      "0 / 0 active"
+        ← 应还原为：["生效 0 / 共 0"]
+      "Save & flush DNS"
+        ← 应还原为：["保存并刷新 DNS"]
+      "hosts raw text (content outside entry lines: comment blocks, blank lines etc. are preserved on save)"
+        ← 应还原为：["hosts 原文（条目行之外的内容：注释块、空行等保存时原样保留）"]
+      "Rebuild table from raw"
+        ← 应还原为：["从原文重建表格"]
+  ❌ /debugging/mock-server  残留 12 条
+      "Port"
+        ← 应还原为：["串口号"]
+      "Start"
+        ← 应还原为：["开始执行","开始计算"]
+      "Not running"
+        ← 应还原为：["未运行"]
+      "Add rule"
+        ← 应还原为：["新增规则"]
+      "Import JSON"
+        ← 应还原为：["导入 JSON"]
+      "Export JSON"
+        ← 应还原为：["导出 JSON"]
+      "Binds to the 127.0.0.1 loopback only, unreachable from other machines; path prefix matching, longest first, 404 on miss; restart required after rule changes"
+        ← 应还原为：["只绑定 127.0.0.1 回环，外部机器访问不到；路径前缀匹配、最长优先，未命中回 404；修改规则后需重启生效"]
+      "Method"
+        ← 应还原为：["方法"]
+  ❌ /debugging/dns-query  残留 5 条
+      "DNS lookup (DoH; bypasses local DNS, hosts and cache poisoning)"
+        ← 应还原为：["DNS 查询（DoH，不经本机 DNS，可绕开 hosts 与缓存污染）"]
+      "Auto fallback: AliDNS → DNSPod (Tencent) → Cloudflare → Google"
+        ← 应还原为：["自动回退：阿里 DNS → DNSPod (腾讯) → Cloudflare → Google"]
+      "Domain"
+        ← 应还原为：["域"]
+      "Quick:"
+        ← 应还原为：["快捷："]
+      "Enter a domain to query; quick tags query by record type"
+        ← 应还原为：["输入域名开始查询；快捷标签可直接按类型查"]
+  ❌ /debugging/whois  残留 8 条
+      "Structured"
+        ← 应还原为：["结构化"]
+      "Original"
+        ← 应还原为：["原图"]
+      "Copy raw"
+        ← 应还原为：["复制原文","复制原始"]
+      "Re-query"
+        ← 应还原为：["重新查询"]
+      "Whois uses plaintext TCP 43 (browsers cannot make such connections; the host navigates): ask IANA for the authoritative server of the suffix, then query it."
+        ← 应还原为：["Whois 走 TCP 43 明文协议（浏览器发不出这种连接，故由宿主导航）：先问 IANA 拿到该后缀的权威服务器，再查一次。"]
+      "Common fields: registrar, creation/expiry, domain status (clientTransferProhibited etc.), DNS servers, registrant country"
+        ← 应还原为：["常见字段：注册商、创建/到期时间、域名状态（clientTransferProhibited 等）、DNS 服务器、注册人国家"]
+      "Some registries like .cn hide registrant info (GDPR/privacy policies)"
+        ← 应还原为：[".cn 等部分后缀注册局会隐藏注册人信息（GDPR/隐私政策）"]
+      "Corporate networks/firewalls may block port 43; failures state the reason explicitly"
+        ← 应还原为：["公司网络/防火墙可能封 43 端口，失败时会明确提示原因"]
+  ❌ /debugging/ip-calc  残留 18 条
+      "Result"
+        ← 应还原为：["计算结果"]
+      "Network address"
+        ← 应还原为：["网络地址"]
+      "Wildcard mask"
+        ← 应还原为：["反掩码"]
+      "Usable host range"
+        ← 应还原为：["可用主机范围"]
+      "254 (256 total)"
+        ← 应还原为：["254（总 256）"]
+      "Network address (binary)"
+        ← 应还原为：["网络地址（二进制）"]
+      "Address type"
+        ← 应还原为：["地址性质"]
+      "Private address"
+        ← 应还原为：["私网地址"]
+  ❌ /debugging/ws-debug  残留 11 条
+      "Connect"
+        ← 应还原为：["开始连接"]
+      "Disconnected"
+        ← 应还原为：["已断开"]
+      "heartbeat"
+        ← 应还原为：["心跳"]
+      "s interval, payload:"
+        ← 应还原为：["秒一次，内容："]
+      "Message timeline (0)"
+        ← 应还原为：["消息时间轴（0）"]
+      "Binary HEX"
+        ← 应还原为：["二进制 HEX"]
+      "Auto-scroll"
+        ← 应还原为：["自动滚动"]
+      "Messages sent/received after connecting are logged here"
+        ← 应还原为：["连接后收发的消息会记录在这里"]
+  ❌ /debugging/serial  残留 26 条
+      "Serial settings"
+        ← 应还原为：["串口参数"]
+      "Open port"
+        ← 应还原为：["打开串口"]
+      "Port"
+        ← 应还原为：["串口号"]
+      "No ports available"
+        ← 应还原为：["无可用串口"]
+      "Baud rate"
+        ← 应还原为：["波特率"]
+      "Parity"
+        ← 应还原为：["校验位"]
+      "Data bits"
+        ← 应还原为：["数据位"]
+      "Stop bits"
+        ← 应还原为：["停止位"]
+  ❌ /debugging/database-sync  残留 12 条
+      "Add task"
+        ← 应还原为：["添加任务"]
+      "No sync tasks yet"
+        ← 应还原为：["暂无同步任务"]
+      "Basic info"
+        ← 应还原为：["基本信息"]
+      "Select a sync task on the left"
+        ← 应还原为：["请在左侧选择一个同步任务"]
+      "Database config"
+        ← 应还原为：["数据库配置"]
+      "Select a sync task on the left"
+        ← 应还原为：["请在左侧选择一个同步任务"]
+      "Sync progress"
+        ← 应还原为：["同步进度"]
+      "Ready"
+        ← 应还原为：["就绪","已就绪"]
+  ❌ /debugging/port-manager  残留 10 条
+      "Auto refresh"
+        ← 应还原为：["自动刷新"]
+      "Port"
+        ← 应还原为：["串口号"]
+      "Protocol"
+        ← 应还原为：["协议"]
+      "Service type"
+        ← 应还原为：["服务类型"]
+      "Process name"
+        ← 应还原为：["进程名称"]
+      "Process ID"
+        ← 应还原为：["进程 ID"]
+      "Working directory"
+        ← 应还原为：["工作目录"]
+      "Status:"
+        ← 应还原为：["状态:","状态："]
+  ❌ /debugging/port-proxy  残留 3 条
+      "Remote host"
+        ← 应还原为：["远程主机"]
+      "Remote port"
+        ← 应还原为：["远程端口"]
+      "Connection log"
+        ← 应还原为：["连接日志"]
+  ❌ /debugging/front-env  残留 8 条
+      "Deploy root"
+        ← 应还原为：["部署根目录"]
+      "Start deploy"
+        ← 应还原为：["开始部署"]
+      "Ready"
+        ← 应还原为：["就绪","已就绪"]
+      "Current step: not started"
+        ← 应还原为：["当前步骤：未开始"]
+      "Deploy steps (check freely):"
+        ← 应还原为：["部署步骤（可自由勾选）："]
+      "0 steps, 0 selected · mirror"
+        ← 应还原为：["共 0 步，已选 0 步 · 镜像源"]
+      "⚠️ Deployment writes system-level environment variables and Path — irreversible; confirm before running. Restart terminal windows afterwards for changes to take effect."
+        ← 应还原为：["⚠️ 部署会写入系统级环境变量与 Path，属不可撤销操作，请确认后再执行。部署完成后需重新启动命令行窗口才能生效。"]
+      "Deploy logs will appear here."
+        ← 应还原为：["部署日志将显示在这里。"]
+  ❌ /management/soft-manage  残留 7 条
+      "by name"
+        ← 应还原为：["按名称"]
+      "Show system components"
+        ← 应还原为：["显示系统组件"]
+      "0 items total"
+        ← 应还原为：["共 0 项"]
+      "Publisher"
+        ← 应还原为：["发布者"]
+      "Install location"
+        ← 应还原为：["安装位置"]
+      "Installed on"
+        ← 应还原为：["安装日期"]
+      "Size"
+        ← 应还原为：["尺寸","规格"]
+  ❌ /management/win-services  残留 3 条
+      "Windows services"
+        ← 应还原为：["Windows 服务"]
+      "Display name"
+        ← 应还原为：["显示名"]
+      "Start type"
+        ← 应还原为：["启动类型"]
+  ❌ /management/file-search  残留 9 条
+      "Exact"
+        ← 应还原为：["精确"]
+      "Fuzzy"
+        ← 应还原为：["模糊"]
+      "Start search"
+        ← 应还原为：["开始搜索"]
+      "Search locations:"
+        ← 应还原为：["搜索位置："]
+      "Browse"
+        ← 应还原为：["浏览"]
+      "Filtered folders (0 / 0 enabled)"
+        ← 应还原为：["展开过滤目录（0 / 0 启用）"]
+      "Type"
+        ← 应还原为：["识别类型"]
+      "Size"
+        ← 应还原为：["尺寸","规格"]
+  ❌ /management/directory-diff  残留 13 条
+      "Left"
+        ← 应还原为：["左侧","左"]
+      "Right"
+        ← 应还原为：["右侧","右"]
+      "Compare file contents (SHA-256)"
+        ← 应还原为：["比对文件内容（SHA-256）"]
+      "Case-insensitive paths"
+        ← 应还原为：["路径忽略大小写"]
+      "Include \"identical\" rows"
+        ← 应还原为：["结果包含「相同」项"]
+      "Limit"
+        ← 应还原为：["上限"]
+      "Swap"
+        ← 应还原为：["对调"]
+      "Clear result"
+        ← 应还原为：["清空结果"]
+  ❌ /management/disk-usage  残留 7 条
+      "Up"
+        ← 应还原为：["上一级","上级"]
+      "Choose folder…"
+        ← 应还原为：["选目录…"]
+      "This PC"
+        ← 应还原为：["此电脑"]
+      "This PC"
+        ← 应还原为：["此电脑"]
+      "Nothing to tally at this level"
+        ← 应还原为：["这一层没有可统计的项"]
+      "Children ranking"
+        ← 应还原为：["子项排行"]
+      "Pick a folder above to start analysis"
+        ← 应还原为：["点上方选一个目录开始分析"]
+  ❌ /management/duplicate-files  残留 8 条
+      "Choose folder"
+        ← 应还原为：["选择目录"]
+      "Min file size"
+        ← 应还原为：["最小文件"]
+      "bytes; smaller files are skipped in comparison"
+        ← 应还原为：["字节，小于它的文件不参与比对"]
+      "Include 0-byte files"
+        ← 应还原为：["包含 0 字节文件"]
+      "Skip Windows / node_modules / obj etc."
+        ← 应还原为：["跳过 Windows / node_modules / obj 等目录"]
+      "Pick a folder to start scanning"
+        ← 应还原为：["选择目录后开始扫描"]
+      "Three-pass scan: group by size → compare first/last 64KB → full SHA-256 only for still-identical files."
+        ← 应还原为：["扫描分三层：按大小分组 → 读首尾 64KB 比对 → 只对仍然相同的文件算完整 SHA-256。"]
+      "So 100k files usually finish in seconds without reading everything."
+        ← 应还原为：["所以 10 万文件通常几秒内完成，不会把整个目录读一遍。"]
+  ❌ /management/hash-list  残留 7 条
+      "Choose folder"
+        ← 应还原为：["选择目录"]
+      "Include subfolders"
+        ← 应还原为：["包括下级文件夹","含子目录"]
+      "Algorithm"
+        ← 应还原为：["算法"]
+      "Single-file limit"
+        ← 应还原为：["单文件上限"]
+      "Start"
+        ← 应还原为：["开始执行","开始计算"]
+      "Browser drops cannot get full folder paths (security sandbox); use the system dialog. Hashing streams on the host side with 1MB sequential reads without blocking the UI"
+        ← 应还原为：["浏览器拖拽拿不到目录的完整路径（安全沙箱），请用系统对话框选择目录；哈希在宿主侧流式计算，1MB 缓冲顺序读，不阻塞界面"]
+      "Pick a folder to generate the hash manifest; for release verification export the full-algorithm CSV and ship it with the package"
+        ← 应还原为：["选择目录后开始生成哈希清单；发布安装包核对场景建议导出全部算法列的 CSV 随包发布"]
+  ❌ /management/env-vars  残留 6 条
+      "PATH health check"
+        ← 应还原为：["PATH 体检"]
+      "All variables"
+        ← 应还原为：["全部变量"]
+      "Duplicate commands"
+        ← 应还原为：["同名命令"]
+      "Fix all issues (0)"
+        ← 应还原为：["一键处理问题（0）"]
+      "Reload"
+        ← 应还原为：["重新读取"]
+      "Copy report"
+        ← 应还原为：["复制报告"]
+  ❌ /management/bookmark  残留 14 条
+      "My bookmarks"
+        ← 应还原为：["我的书签"]
+      "Browser bookmarks"
+        ← 应还原为：["浏览器书签"]
+      "Category manager"
+        ← 应还原为：["分类管理"]
+      "Import from browser"
+        ← 应还原为：["从浏览器导入"]
+      "No bookmarks yet"
+        ← 应还原为：["暂无书签"]
+      "Read bookmarks"
+        ← 应还原为：["读取书签"]
+      "Import into my bookmarks"
+        ← 应还原为：["导入到我的书签"]
+      "Group by folder"
+        ← 应还原为：["按文件夹分组"]
+  ❌ /management/junk-cleaner  残留 7 条
+      "File cleanup"
+        ← 应还原为：["文件清理"]
+      "Registry cleanup"
+        ← 应还原为：["注册表清理"]
+      "Pick categories, scan with one click, then confirm cleaning — all local"
+        ← 应还原为：["选择清理类别后一键扫描，再确认清理——全部本机执行"]
+      "Cleanup categories (0/0)"
+        ← 应还原为：["清理类别（0/0）"]
+      "Select all / invert"
+        ← 应还原为：["全选/反选"]
+      "Scanning never deletes files; you confirm items after scanning, and again before cleaning."
+        ← 应还原为：["扫描不会删除任何文件；扫描完成后可逐项勾选确认，清理前还会再次确认。"]
+      "Ready"
+        ← 应还原为：["就绪","已就绪"]
+  ❌ /management/wins-optimizer  残留 17 条
+      "Computer"
+        ← 应还原为：["计算机"]
+      "Computer name"
+        ← 应还原为：["计算机名称"]
+      "Apply changes"
+        ← 应还原为：["确定修改"]
+      "Restart Windows to apply"
+        ← 应还原为：["修改后需重启 Windows 生效"]
+      "System management"
+        ← 应还原为：["系统管理"]
+      "Choose folder"
+        ← 应还原为：["选择目录"]
+      "Set sharing"
+        ← 应还原为：["设置共享"]
+      "Stop sharing"
+        ← 应还原为：["取消共享"]
+  ❌ /dataformat/sql  残留 8 条
+      "SQL dialect"
+        ← 应还原为：["SQL 方言"]
+      "standard SQL"
+        ← 应还原为：["标准 SQL"]
+      "2 spaces"
+        ← 应还原为：["2 空格","2 个空格"]
+      "4 spaces"
+        ← 应还原为：["4 空格","4 个空格"]
+      "1 tab"
+        ← 应还原为：["1 个制表符"]
+      "Result → input"
+        ← 应还原为：["结果 → 输入"]
+      "Input SQL"
+        ← 应还原为：["输入 SQL"]
+      "Formatted result"
+        ← 应还原为：["格式化结果"]
+  ❌ /dataformat/css  残留 8 条
+      "Strip comments"
+        ← 应还原为：["删除注释"]
+      "Lowercase attributes"
+        ← 应还原为：["属性转小写"]
+      "Horizontal layout"
+        ← 应还原为：["横向排列"]
+      "Minify"
+        ← 应还原为：["完全压缩"]
+      "Minify"
+        ← 应还原为：["完全压缩"]
+      "Result → input"
+        ← 应还原为：["结果 → 输入"]
+      "Input CSS"
+        ← 应还原为：["输入 CSS"]
+      "Result"
+        ← 应还原为：["计算结果"]
+  ❌ /dataformat/js  残留 10 条
+      "2 spaces"
+        ← 应还原为：["2 空格","2 个空格"]
+      "Use tabs"
+        ← 应还原为：["用 Tab"]
+      "quote"
+        ← 应还原为：["引号"]
+      "Single quotes"
+        ← 应还原为：["单引号"]
+      "Trailing semicolon"
+        ← 应还原为：["结尾分号"]
+      "Line width"
+        ← 应还原为：["行宽"]
+      "Trailing comma"
+        ← 应还原为：["尾逗号"]
+      "Result → input"
+        ← 应还原为：["结果 → 输入"]
+  ❌ /dataformat/md-table  残留 14 条
+      "CSV / TSV / Excel paste"
+        ← 应还原为：["CSV / TSV / Excel 粘贴"]
+      "Existing Markdown table"
+        ← 应还原为：["已有 Markdown 表格"]
+      "First row is header"
+        ← 应还原为：["首行是表头"]
+      "Align column widths"
+        ← 应还原为：["对齐列宽"]
+      "Escape pipes"
+        ← 应还原为：["转义竖线"]
+      "Edge pipes"
+        ← 应还原为：["首尾竖线"]
+      "Wide table sample"
+        ← 应还原为：["宽表示例"]
+      "Copy a selection straight from Excel / WPS and paste — Tab-separated (separator auto-detected). Column widths align by"
+        ← 应还原为：["从 Excel / WPS 直接选中区域复制，粘进来就是 Tab 分隔（分隔符会自动识别）。 列宽按"]
+  ❌ /mediaing/gif  残留 15 条
+      "Record settings"
+        ← 应还原为：["录制设置","录屏设置"]
+      "Record mouse"
+        ← 应还原为：["录制鼠标"]
+      "Draw the mouse pointer into every frame"
+        ← 应还原为：["把鼠标指针画进每一帧"]
+      "20 fps (matches legacy)"
+        ← 应还原为：["20 fps（与旧版一致）"]
+      "Save folder"
+        ← 应还原为：["保存目录"]
+      "Select"
+        ← 应还原为：["选择"]
+      "Start recording"
+        ← 应还原为：["开始录制"]
+      "Timer"
+        ← 应还原为：["计时"]
+  ❌ /mediaing/image-compress  残留 16 条
+      "WebP (modern, sharper at same size)"
+        ← 应还原为：["WebP（现代格式，同体积更清晰）"]
+      "Max size"
+        ← 应还原为：["最大尺寸"]
+      "pixels (0 = unlimited)"
+        ← 应还原为：["像素（0 = 不限制）"]
+      "Bottom right"
+        ← 应还原为：["右下角"]
+      "Opacity"
+        ← 应还原为：["不透明度"]
+      "Font size"
+        ← 应还原为：["字号"]
+      "Fill transparent areas"
+        ← 应还原为：["透明区域填底色"]
+      "Preset"
+        ← 应还原为：["预设"]
+  ❌ /mediaing/music  残留 15 条
+      "Not playing"
+        ← 应还原为：["未在播放"]
+      "Pick a track from the list below to play"
+        ← 应还原为：["从下方列表选一首开始播放"]
+      "All songs"
+        ← 应还原为：["全部歌曲"]
+      "Liked"
+        ← 应还原为：["我喜欢","喜欢"]
+      "Local music"
+        ← 应还原为：["本地音乐"]
+      "Downloads"
+        ← 应还原为：["下载列表"]
+      "Cloud music"
+        ← 应还原为：["云音乐"]
+      "All songs"
+        ← 应还原为：["全部歌曲"]
+  ❌ /mediaing/screencut  残留 4 条
+      "No image yet"
+        ← 应还原为：["还没有图片"]
+      "Click \"Capture\" below to select a screen region, or \"Choose File\" to open an image."
+        ← 应还原为：["点下方「开始截图」框选屏幕区域，或「选择文件」打开一张图片。"]
+      "Save file"
+        ← 应还原为：["保存文件"]
+      "Start capture"
+        ← 应还原为：["开始截图"]
+  ❌ /mediaing/recorder  残留 34 条
+      "Record settings"
+        ← 应还原为：["录制设置","录屏设置"]
+      "Save file"
+        ← 应还原为：["保存文件"]
+      "Select"
+        ← 应还原为：["选择"]
+      "File: —"
+        ← 应还原为：["文件名：—"]
+      "Video FPS (1–240)"
+        ← 应还原为：["视频帧率（1–240）"]
+      "Video bitrate (kbps)"
+        ← 应还原为：["视频比特率（kbps）"]
+      "Audio input (microphone)"
+        ← 应还原为：["音频输入设备（麦克风）"]
+      "No input device"
+        ← 应还原为：["不使用输入设备"]
+  ❌ /dataformat/json-diff  残留 2 条
+      "Old version"
+        ← 应还原为：["旧版本"]
+      "New version"
+        ← 应还原为：["新版本"]
+  ❌ /mediaing/code-shot  残留 8 条
+      "Language:"
+        ← 应还原为：["语言："]
+      "Window title:"
+        ← 应还原为：["窗口标题："]
+      "Padding:"
+        ← 应还原为：["内边距："]
+      "Sharpness:"
+        ← 应还原为：["清晰度："]
+      "2x (recommended)"
+        ← 应还原为：["2x（推荐）"]
+      "Export PNG"
+        ← 应还原为：["导出 PNG"]
+      "Copy to clipboard"
+        ← 应还原为：["复制到剪贴板"]
+      "Preview (8 lines)"
+        ← 应还原为：["预览（8 行）"]
+  ❌ /debugging/ssh  残留 7 条
+      "SSH connection"
+        ← 应还原为：["SSH 连接"]
+      "Supports password or key login; trust the host fingerprint on first connect, changed fingerprints are rejected by default"
+        ← 应还原为：["支持密码或私钥登录；主机指纹首次需信任，变化默认拒绝"]
+      "Port"
+        ← 应还原为：["串口号"]
+      "Auth method"
+        ← 应还原为：["认证方式"]
+      "New fingerprint"
+        ← 应还原为：["新建指纹"]
+      "Auto-trust unknown host fingerprints on first connect"
+        ← 应还原为：["首次连接自动信任未知主机指纹"]
+      "Connect"
+        ← 应还原为：["开始连接"]
+  ❌ /debugging/db-browse  残留 5 条
+      "Connect database"
+        ← 应还原为：["连接数据库"]
+      "Paste a connection string — MySQL / SQL Server / PostgreSQL / Oracle / SQLite / Access auto-detected"
+        ← 应还原为：["粘贴连接字符串，自动识别 MySQL / SQL Server / PostgreSQL / Oracle / SQLite / Access"]
+      "Connect"
+        ← 应还原为：["开始连接"]
+      "One-click connect to local MySQL (root/root)"
+        ← 应还原为：["一键连接本地 MySQL（root/root）"]
+      "Read-only by default: only queries allowed after connecting; enable \"Read/Write mode\" at the top for changes."
+        ← 应还原为：["默认只读：连上后仅允许查询，需要增删改请在页面顶部开启「读写模式」。"]
+  ❌ /management/font-scale  残留 57 条
+      "Apply settings"
+        ← 应还原为：["应用设置"]
+      "Config file:"
+        ← 应还原为：["配置文件："]
+      "Collapse all"
+        ← 应还原为：["全部收起"]
+      "Copy path"
+        ← 应还原为：["复制地址"]
+      "Open location"
+        ← 应还原为：["打开所在目录","打开位置"]
+      "General"
+        ← 应还原为：["通用"]
+      "Restore last page on startup"
+        ← 应还原为：["启动时恢复上次页面"]
+      "Reopen the last visited page on startup instead of the overview."
+        ← 应还原为：["打开应用时回到上次停留的页面，而不是概览页。"]
+  ❌ /encoding/base-family  残留 8 条
+      "Base family codec"
+        ← 应还原为：["Base 家族编解码"]
+      "Hand-written implementations of the Base32/58/62/85 family with UTF-8 fallback; for Base64 see the \"Base64 Encode/Decode\" page"
+        ← 应还原为：["Base32 / 58 / 62 / 85 四族手写实现，UTF-8 兜底，Base64 请去「Base64 加密/解密」页"]
+      "Encoding"
+        ← 应还原为：["编码类型"]
+      "Bitcoin alphabet (no 0OIl)"
+        ← 应还原为：["Bitcoin 字母表（去 0OIl）"]
+      "No padding; used by blockchain addresses and IPFS CIDs"
+        ← 应还原为：["无填充；区块链地址、IPFS CID 用"]
+      "Original"
+        ← 应还原为：["原图"]
+      "Ciphertext"
+        ← 应还原为：["密文"]
+      "Converts as you type (200ms debounce); ⇄ swaps output to input and reverses direction."
+        ← 应还原为：["输入即自动转换（防抖 200ms）；⇄ 一键把输出换到输入侧并反转方向。"]
+  ❌ /string/text-stats  残留 2 条
+      "Words (Word-style) / chars / sentences / paragraphs / reading time / top chars, counted as you type"
+        ← 应还原为：["字数（Word 口径）/ 字符 / 句子 / 段落 / 阅读时长 / 字符 Top，输入即统计"]
+      "Stats appear once you enter text"
+        ← 应还原为：["输入文本后显示统计"]
+  ❌ /dataformat/graphql  残留 11 条
+      "GraphQL format"
+        ← 应还原为：["GraphQL 格式化"]
+      "Beautify / minify / structure validation / operation & variable extraction, zero-dependency hand-written tokenizer"
+        ← 应还原为：["美化 / 压缩 / 结构校验 / 操作与变量提取，零依赖手写分词"]
+      "Beautify"
+        ← 应还原为：["美化"]
+      "Minify"
+        ← 应还原为：["完全压缩"]
+      "Syntax cheat sheet (click to expand)"
+        ← 应还原为：["语法速查（点击展开）"]
+      "Basic query"
+        ← 应还原为：["基础查询"]
+      "Variables + defaults"
+        ← 应还原为：["变量 + 默认值"]
+      "Alias"
+        ← 应还原为：["别名","别名 (Alias)"]
+  ❌ /utility/css-vars  残留 7 条
+      "CSS variables manager"
+        ← 应还原为：["CSS 变量管理"]
+      "Reads all active --el-* / --yd-* variables under the current theme; click a row to copy the declaration"
+        ← 应还原为：["读取本应用当前主题下生效的全部 --el-* / --yd-* 变量，点击任意行复制声明"]
+      "Reload"
+        ← 应还原为：["重新读取"]
+      "Copy --el- group"
+        ← 应还原为：["复制 --el- 组"]
+      "Copy --yd- group"
+        ← 应还原为：["复制 --yd- 组"]
+      "300 total (el 141 / yd 159)"
+        ← 应还原为：["共 300 个（el 141 / yd 159）"]
+      "App design tokens --yd-*"
+        ← 应还原为：["应用设计令牌 --yd-*"]
