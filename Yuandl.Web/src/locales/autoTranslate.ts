@@ -50,7 +50,48 @@ const PREFIX_RULES: [string, string][] = [
   ['选择失败：', 'Selection failed: '], ['目标库：', 'Target DB: '], ['已复制', 'Copied: '],
   ['已保存到', 'Saved to '], ['已载入', 'Loaded '], ['已读取', 'Read '], ['已导出', 'Exported '],
   ['已生成', 'Generated '], ['已导入', 'Imported '], ['启动项「', 'Startup item "'],
+  ['播放失败：', 'Playback failed: '], ['正在播放：', 'Now playing: '],
+  ['已缓存并开始播放：', 'Cached and now playing: '], ['已加入待播：', 'Added to queue: '],
+  ['已加入播放列表：', 'Added to playlist: '], ['已加入本地音乐：', 'Added to local music: '],
+  ['已下载并加入本地音乐：', 'Downloaded and added to local music: '],
+  ['已添加：', 'Added: '], ['已就绪：', 'Ready: '], ['读取系统信息失败：', 'Failed to read system info: '],
+  ['点击复制 ', 'Click to copy '], ['歌词 — ', 'Lyrics — '],
 ]
+
+/**
+ * 句尾后缀规则（与 PREFIX_RULES 镜像）：头是动态值（歌名/域名/方言名）、尾是固定
+ * 文案的组合串。命中后翻译「剩余头部」，尾部用固定译文拼接。
+ * 例：`「${song}」已经在本地音乐里了` → 头「歌名」+ 尾 ' is already in local music'。
+ */
+const SUFFIX_RULES: [string, string][] = [
+  ['已经在本地音乐里了', ' is already in local music'],
+  ['，换个关键字或翻页试试', '. Try another keyword or page'],
+  ['（仅缓存，点「下载」才会进本地音乐）', ' (cached only; click "Download" to add to local music)'],
+  ['（仅缓存，点「下载」才会加入本地音乐）', ' (cached only; click "Download" to add to local music)'],
+  ['（复用了缓存文件，未重复下载）', ' (reused cached file, no duplicate download)'],
+  ['方言下解析失败', ' dialect: parse failed'],
+  ['（右键删除）', ' (right-click to delete)'],
+  ['（本实现未支持，结果未包含这些约束）', ' (not supported here; excluded from results)'],
+  ['含个人信息或近期数据，请确认后再清理', ' contains personal or recent data; confirm before cleaning'],
+]
+
+/**
+ * 数字槽后缀规则：尾部含动态数字（`共 ${pages} 页`），前缀规则对不上。
+ * 匹配时把键里的 `#` 编译成 `(\d+)` 锚定句尾做正则匹配，捕获的数字按序回填。
+ * 例：`「${kw}」共 3 页 · 播放只缓存，下载才进本地音乐`。
+ */
+const SUFFIX_SLOT_RULES: [RegExp, string][] = [
+  ['共 # 页 · 播放只缓存，下载才进本地音乐', '# pages · playback caches only, "Download" adds to local music'],
+  ['（已依次尝试 # 家解析器；若全部不可达，通常是当前网络屏蔽了 DoH 端口或代理未放行）',
+    ' (tried # resolvers in order; if all fail, the DoH port is likely blocked by your network or proxy)'],
+].map(([zh, en]) => [
+  new RegExp(escapeRegExp(zh).replace(/#/g, '(\\d+)') + '$'),
+  en,
+] as [RegExp, string])
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
 
 /**
  * 翻译一段原始文本：**只做整句精确匹配**。
@@ -83,6 +124,26 @@ export function translateRaw(raw: string): string {
       const rest = trimmed.slice(zh.length)
       const restEn = rest ? translateRaw(rest) : ''
       return raw.replace(trimmed, en + (restEn === rest ? rest : restEn))
+    }
+  }
+  // 句尾后缀兜底（头是歌名/域名等动态值）：翻译剩余头部，尾部用固定译文。
+  for (const [zh, en] of SUFFIX_RULES) {
+    if (trimmed.length > zh.length && trimmed.endsWith(zh)) {
+      const rest = trimmed.slice(0, trimmed.length - zh.length)
+      const restEn = rest ? translateRaw(rest) : ''
+      return raw.replace(trimmed, (restEn === rest ? rest : restEn) + en)
+    }
+  }
+  // 数字槽后缀兜底（尾部含动态数字，如 `「${kw}」共 ${pages} 页 · …`）：
+  // `#` 编译为 (\d+) 锚定句尾匹配，捕获数字按序回填，头部递归翻译。
+  for (const [re, en] of SUFFIX_SLOT_RULES) {
+    const m = trimmed.match(re)
+    if (m && m.index !== undefined && m.index > 0) {
+      const head = trimmed.slice(0, m.index)
+      const headEn = head ? translateRaw(head) : ''
+      let i = 1
+      const tailEn = en.replace(/#/g, () => m[i++] ?? '#')
+      return raw.replace(trimmed, (headEn === head ? head : headEn) + tailEn)
     }
   }
   return raw
