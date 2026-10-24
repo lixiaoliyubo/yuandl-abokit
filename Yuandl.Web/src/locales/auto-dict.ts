@@ -5156,6 +5156,10 @@ export default {
   '添加一行': 'Add row',
   '清屏': 'Clear screen',
   '清洗规则：① 直接删除 script/style/iframe/object/embed/form/svg 等执行与嵌入类标签；② 去掉所有 on* 事件属性、srcdoc、formaction；': 'Sanitization: ① removes executable/embedding tags (script/style/iframe/object/embed/form/svg); ② strips all on* handlers, srcdoc, formaction;',
+  // 🔴 整句版（模板里的换行会被 Vue 编译成单个文本节点里的空格分隔）：
+  //    DOM 实际文本是「…formaction； ③ URL 协议白名单… ⑤ 解析使用 DOMParser…」，
+  //    只收录前半句时整句精确匹配会失败 → 整段保持中文。
+  '清洗规则：① 直接删除 script/style/iframe/object/embed/form/svg 等执行与嵌入类标签；② 去掉所有 on* 事件属性、srcdoc、formaction； ③ URL 协议白名单（拒 javascript:/vbscript:/data:，图片 data:image/* 除外）；④ 外链自动加 rel="noopener noreferrer"； ⑤ 解析使用 DOMParser 惰性文档，不加载资源也不执行脚本。': 'Sanitization: ① removes executable/embedding tags (script/style/iframe/object/embed/form/svg); ② strips all on* handlers, srcdoc, formaction; ③ URL protocol allowlist (rejects javascript:/vbscript:/data:, except data:image/* for images); ④ external links get rel="noopener noreferrer" automatically; ⑤ parsing uses a DOMParser inert document — no resources loaded, no scripts executed.',
   '清理后': 'After cleanup',
   '清理类别（': 'Cleanup categories (',
   '清理系统垃圾': 'Clean system junk',

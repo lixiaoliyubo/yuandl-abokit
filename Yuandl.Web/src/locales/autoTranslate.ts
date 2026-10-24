@@ -57,6 +57,12 @@ const PREFIX_RULES: [string, string][] = [
   ['已添加：', 'Added: '], ['已就绪：', 'Ready: '], ['读取系统信息失败：', 'Failed to read system info: '],
   ['点击复制 ', 'Click to copy '], ['歌词 — ', 'Lyrics — '],
   ['加载清理类别失败：', 'Failed to load cleanup categories: '],
+  // 🔴 动态内容包裹型错误：前缀固定、括号内是接口失败详情（无法预知）。
+  //    例：`所有接口均不可用（ipwho.is: HTTP 429；ip-api.com: HTTP 403）`
+  ['所有接口均不可用（', 'All interfaces unavailable ('],
+  // 🔴 动态错误详情型：`获取本机公网 IP 失败：${selfError}` ——
+  //    词典收录的是「获取本机公网 IP 失败」（无冒号），整串带动态后缀时匹配不上。
+  ['获取本机公网 IP 失败：', 'Failed to get the public IP: '],
 ]
 
 /**
@@ -97,6 +103,56 @@ function escapeRegExp(s: string): string {
 }
 
 /**
+ * 中文标点 → 英文标点。
+ *
+ * 🔴 只作用于**已经翻译成英文**的输出，不作用于原文。
+ *    中文文案里嵌的标点（`；` `）` `，` `：` …）在英文语境下应换成半角写法，
+ *    否则会出现「All interfaces unavailable (ipwho.is: HTTP 429；ip-api.com…)」这种
+ *    中英混排。逐个塞进词典不现实（标点可嵌在任意位置），在这里统一处理。
+ *
+ *    注意 `，` → `, ` 需要补一个空格（中文逗号后无空格，英文需要），
+ *    而 `；` `）` 这类本身自带视觉间隔的，直接替换即可。
+ */
+const PUNCT_MAP: [RegExp, string][] = [
+  [/；/g, '; '],
+  [/，/g, ', '],
+  [/：/g, ': '],
+  [/（/g, ' ('],
+  [/）/g, ')'],
+  [/、/g, ', '],
+  [/。/g, '. '],
+  [/！/g, '!'],
+  [/？/g, '?'],
+  [/「/g, '"'],
+  [/」/g, '"'],
+  [/《/g, '"'],
+  [/》/g, '"'],
+]
+
+/** 译文里还含 CJK 汉字 → 说明它是**故意保留的示例内容**（如乱码演示「浣犲ソ」），不动标点 */
+const HAS_CJK = /[\u4e00-\u9fff]/
+
+/**
+ * 是否含中文标点。
+ * 🔴 不能用 CJK 汉字正则来判断：'；' '）' 这类标点不在 \u4e00-\u9fff 区间内。
+ *    像「All interfaces unavailable (a: HTTP 429；b: HTTP 403）」这种译文
+ *    一个汉字都没有，却带着中文分号 —— 正是要处理的目标。
+ */
+const HAS_CN_PUNCT = /[；，：（）、。！？「」《》]/
+
+/** 把译文里的中文标点换成英文写法（无中文标点时原样返回） */
+function normalizePunct(en: string): string {
+  if (!HAS_CN_PUNCT.test(en)) return en
+  // 🔴 译文里仍有汉字（如「粘贴乱码示例：浣犲ソ」）→ 那是刻意保留的示例内容，
+  //    连同它的中文标点一起原样留着，改了反而破坏语义。
+  if (HAS_CJK.test(en)) return en
+  let out = en
+  for (const [re, to] of PUNCT_MAP) out = out.replace(re, to)
+  // 收尾多余的空格（句号后多出的那个）
+  return out.replace(/[ \t]{2,}/g, ' ').replace(/[ ]+([.,;:!?])/g, '$1').trim()
+}
+
+/**
  * 翻译一段原始文本：**只做整句精确匹配**。
  * 🔴 不做词级拼凑 —— 逐词替换会产生「Yes向Icon记Language File」这类碎词乱拼，
  *    观感比保持中文更差。整句未命中 → 保持中文原样（优雅降级，词典随用随补）。
@@ -106,7 +162,7 @@ export function translateRaw(raw: string): string {
   const trimmed = raw.trim()
   if (!trimmed) return raw
   const hit = dict.get(trimmed)
-  if (hit !== undefined) return raw.replace(trimmed, hit)
+  if (hit !== undefined) return raw.replace(trimmed, normalizePunct(hit))
   // 数字槽回退：Vue 会把 `共 {{n}} 张卡片` 归一成单个文本节点，插值运行时才定值。
   // 把数字串归一成 `#` 后整句查表（如 '共 # 张卡片 · 已设快捷键 #'），
   // 命中后按出现顺序把原数字回填，任意计数都能覆盖。
@@ -117,7 +173,7 @@ export function translateRaw(raw: string): string {
       const nums = trimmed.match(/\d+/g) ?? []
       let i = 0
       const en = hitNorm.replace(/#/g, () => nums[i++] ?? '#')
-      return raw.replace(trimmed, en)
+      return raw.replace(trimmed, normalizePunct(en))
     }
   }
   // 动态组合串（toast 模板 `复制失败：${msg}`）的兜底：按句首前缀翻译，
@@ -126,7 +182,7 @@ export function translateRaw(raw: string): string {
     if (trimmed.startsWith(zh)) {
       const rest = trimmed.slice(zh.length)
       const restEn = rest ? translateRaw(rest) : ''
-      return raw.replace(trimmed, en + (restEn === rest ? rest : restEn))
+      return raw.replace(trimmed, normalizePunct(en + (restEn === rest ? rest : restEn)))
     }
   }
   // 句尾后缀兜底（头是歌名/域名等动态值）：翻译剩余头部，尾部用固定译文。
@@ -134,7 +190,7 @@ export function translateRaw(raw: string): string {
     if (trimmed.length > zh.length && trimmed.endsWith(zh)) {
       const rest = trimmed.slice(0, trimmed.length - zh.length)
       const restEn = rest ? translateRaw(rest) : ''
-      return raw.replace(trimmed, (restEn === rest ? rest : restEn) + en)
+      return raw.replace(trimmed, normalizePunct((restEn === rest ? rest : restEn) + en))
     }
   }
   // 数字槽后缀兜底（尾部含动态数字，如 `「${kw}」共 ${pages} 页 · …`）：
@@ -146,7 +202,7 @@ export function translateRaw(raw: string): string {
       const headEn = head ? translateRaw(head) : ''
       let i = 1
       const tailEn = en.replace(/#/g, () => m[i++] ?? '#')
-      return raw.replace(trimmed, (headEn === head ? head : headEn) + tailEn)
+      return raw.replace(trimmed, normalizePunct((headEn === head ? head : headEn) + tailEn))
     }
   }
   return raw
@@ -182,8 +238,8 @@ function shouldSkipSubtree(el: Element | null): boolean {
 const touchedText = new Map<Text, string>()
 /** 节点的上次翻译输出，防观察器死循环 */
 const lastOut = new WeakMap<Text, string>()
-/** 引擎翻译过的属性 */
-const touchedAttrs: { attr: Attr; original: string }[] = []
+/** 引擎翻译过的属性 → 缓存原文 */
+const touchedAttrs = new Map<Attr, string>()
 
 function processTextNode(node: Text): void {
   const cur = node.nodeValue
@@ -191,7 +247,12 @@ function processTextNode(node: Text): void {
   if (lastOut.get(node) === cur) return // 是我们自己写回的译文
   const parent = node.parentElement
   if (!parent || shouldSkipEl(parent)) return
-  if (!touchedText.has(node)) touchedText.set(node, cur)
+  // 🔴 原文缓存必须**随 Vue 的重写一起更新**（不能只在首次见到时记一次）：
+  //    Vue 把按钮文案从「复制」改成「已复制」时，若缓存里还留着「复制」，
+  //    切回中文就会显示旧文案 —— 表现为「切换后文案对不上」。
+  //    能走到这里说明 cur 不是我们自己写回的译文（上面已排除），
+  //    因此 cur 就是 Vue 侧的当前中文原文。
+  touchedText.set(node, cur)
   const out = translateRaw(cur)
   if (out !== cur) {
     lastOut.set(node, out)
@@ -206,7 +267,10 @@ function translateAttrs(el: Element): void {
     if (lastOut.get(attr as unknown as Text) === attr.value) continue
     const out = translateRaw(attr.value)
     if (out !== attr.value) {
-      touchedAttrs.push({ attr, original: attr.value })
+      // 🔴 用 Map 而非数组：同一属性被 Vue 改写多次时只保留**最新**原文，
+      //    顺带避免数组随改写次数无限增长（还原语义与数组等价：
+      //    数组按插入序写回，最后一条同样覆盖为最新原文）。
+      touchedAttrs.set(attr, attr.value)
       lastOut.set(attr as unknown as Text, out)
       attr.value = out
     }
@@ -238,14 +302,26 @@ function fullScan(): void {
 }
 
 function restoreAll(): void {
+  // 🔴🔴 必须还原**所有**被引擎改写过的节点，不能只还原仍在文档里的。
+  //
+  // 曾经的写法是 `if (node.isConnected) node.nodeValue = original` ——
+  // 这在 keep-alive 场景下会造成英文永久残留：
+  //   1. 页 A 被缓存时，整个 DOM 被移出文档（节点 isConnected === false）；
+  //   2. 切回中文时，还原被整页跳过；
+  //   3. 但 touchedText 随后被 clear()，原文缓存被丢弃；
+  //   4. 再切回页 A，DOM 里已是英文，且再也没有任何东西把它改回中文。
+  // 实测表现为「切到中文后，缓存过的工具页仍整页显示英文」。
+  //
+  // 节点被移出文档并不影响写回：Text.nodeValue 与节点是否在文档中无关，
+  // 重新挂回时即可看到还原后的中文。
   for (const [node, original] of touchedText) {
-    if (node.isConnected) node.nodeValue = original
+    node.nodeValue = original
   }
   touchedText.clear()
-  for (const { attr, original } of touchedAttrs) {
+  for (const [attr, original] of touchedAttrs) {
     attr.value = original
   }
-  touchedAttrs.length = 0
+  touchedAttrs.clear()
 }
 
 // ---------------------------------------------------------------------------

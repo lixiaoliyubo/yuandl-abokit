@@ -1,0 +1,36 @@
+  [en 态有中文] /bridge  CJK=9
+      "源动力开发者工具箱 v1.0.0"
+  [en 态有中文] /encoding/char-code  CJK=4
+      "世"
+      "界"
+      "全"
+      "角"
+  [en 态有中文] /encoding/detect  CJK=3
+      "(the original bytes of pasted text are long gone). Evidence considered: strict UTF-8 decode pass, non-printable ratio, CJK ratio, and two families of mojibake marker chars (\"Ã/Â\" and \"锛/銆/浣\"). Each result lists the criteria it hit — the score is not a black box."
+  [en 态有中文] /string/fancy-text  CJK=108
+      "源动力开发站 𝐇𝐞𝐥𝐥𝐨 𝟏𝟐𝟑"
+      "源动力开发站 𝐻𝑒𝑙𝑙𝑜 123"
+      "源动力开发站 𝑯𝒆𝒍𝒍𝒐 123"
+      "源动力开发站 ℋ𝒺𝓁𝓁𝓄 123"
+      "源动力开发站 𝓗𝓮𝓵𝓵𝓸 123"
+      "源动力开发站 𝔋𝔢𝔩𝔩𝔬 123"
+      "源动力开发站 𝔿𝕖𝕝𝕝𝕠 𝟙𝟚𝟛"
+      "源动力开发站 𝖧𝖾𝗅𝗅𝗈 𝟣𝟤𝟥"
+  [en 态有中文] /string/pinyin  CJK=21
+      "Polyphonic characters are matched by whole sentence (e.g. 重庆/银行/长大); segment view aligns char by char"
+      "Based on OpenCC dictionaries: not char-by-char mapping — words like 内存/软件/鼠标 follow regional usage (e.g. 内存→記憶體, 软件→軟體)"
+  [en 态有中文] /dataformat/json  CJK=48
+      "\"JSON 在线解析与格式化验证\""
+      "\"本地工具\""
+      "\"格式化\""
+      "\"校验\""
+      "\"压缩\""
+      "\"转 XML\""
+      "\"最深层的值\""
+      "\"第一项\""
+  [en 态有中文] /converters/ffmpeg  CJK=27
+      "23:56:13 > 探测 ffmpeg 失败：宿主域 'native' 上不存在方法 'FFConverterProbe'（方法名大小写敏感，需与 C# 完全一致）"
+  [en 态有中文] /debugging/port-manager  CJK=27
+      "刷新失败: 宿主域 'native' 上不存在方法 'PortManagerListPorts'（方法名大小写敏感，需与 C# 完全一致）"
+  [en 态有中文] /utility/css-vars  CJK=4
+      "\"Helvetica Neue\", Helvetica, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"微软雅黑\", Arial, sans-serif"
