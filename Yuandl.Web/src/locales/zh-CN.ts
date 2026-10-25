@@ -40,6 +40,8 @@ export default {
       jinqiuHint: "靛青主色 + 秋金点缀",
     },
     tabs: {
+      /** 首页常驻标签页的标题（不随路由 meta 走，固定文案） */
+      home: "首页",
       closeTip: "关闭标签页",
     },
     routeError: {

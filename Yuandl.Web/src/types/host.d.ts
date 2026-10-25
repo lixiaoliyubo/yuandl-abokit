@@ -2745,8 +2745,11 @@ declare module 'vue-router'
 
  {
   interface RouteMeta {
-    /** 页面标题，用于顶栏显示 */
-    title?: string
+    /**
+     * 页面标题的**词条 key** —— 指向 `pages.routeTitles.<titleKey>`。
+     * 🔴 存 key 而不是文案本身：标签页标题 / 收藏卡片标题都要随语言切换。
+     */
+    titleKey?: string
     /** 侧边菜单图标名（Element Plus 图标组件名） */
     icon?: string
   }

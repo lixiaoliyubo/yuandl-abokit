@@ -2,6 +2,7 @@
 
 import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { Delete, Edit, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { HostCallError, hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent } from '@/api/bridge'
@@ -31,6 +32,8 @@ defineOptions({ name: "debugging-port-proxy" });
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
+
+const { t } = useI18n()
 
 /** 对话框模式 */
 type DialogMode = 'add' | 'edit'
@@ -95,7 +98,7 @@ async function reload(): Promise<void> {
     const result = await hostApi.portProxy.list()
     state.rules = result.rules ?? []
   } catch (cause: unknown) {
-    ElMessage.error(`加载转发规则失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.portProxy.loadFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -127,8 +130,8 @@ onBeforeUnmount(() => {
 
 /** 状态列文案：已禁用 / 运行中 / 已停止 */
 function statusText(row: PortProxyRuleDto): string {
-  if (!row.isEnabled) return '已禁用'
-  return row.running ? '运行中' : '已停止'
+  if (!row.isEnabled) return t('pages.portProxy.statusDisabled')
+  return row.running ? t('pages.portProxy.statusRunning') : t('pages.portProxy.statusStopped')
 }
 
 /** 状态列颜色 */
@@ -139,8 +142,8 @@ function statusClass(row: PortProxyRuleDto): string {
 
 /** 启停按钮文案 */
 function toggleText(row: PortProxyRuleDto): string {
-  if (!row.isEnabled) return '已禁用'
-  return row.running ? '停止' : '启动'
+  if (!row.isEnabled) return t('pages.portProxy.statusDisabled')
+  return row.running ? t('pages.portProxy.stop') : t('pages.portProxy.start')
 }
 
 // ---------------------------------------------------------------------------
@@ -186,7 +189,7 @@ async function submitDialog(): Promise<void> {
         form.remark,
         form.isEnabled,
       )
-      ElMessage.success('添加成功')
+      ElMessage.success(t('pages.portProxy.addSuccess'))
     } else {
       await hostApi.portProxy.save(
         form.id,
@@ -196,7 +199,7 @@ async function submitDialog(): Promise<void> {
         form.remark,
         form.isEnabled,
       )
-      ElMessage.success('编辑成功')
+      ElMessage.success(t('pages.portProxy.editSuccess'))
     }
 
     state.dialogVisible = false
@@ -212,17 +215,17 @@ function validateMessage(cause: unknown, localPort: string): string {
     const text = (cause as HostCallError).message
     switch (cause.code as PortProxyValidateCode) {
       case 'InvalidLocalPort':
-        return '本地端口必须是1-65535之间的数字'
+        return t('pages.portProxy.invalidLocalPort')
       case 'InvalidRemotePort':
-        return '远程端口必须是1-65535之间的数字'
+        return t('pages.portProxy.invalidRemotePort')
       case 'EmptyRemoteHost':
-        return '远程主机不能为空'
+        return t('pages.portProxy.emptyRemoteHost')
       case 'DuplicateLocalPort':
-        return `本地端口 ${localPort} 已被使用`
+        return t('pages.portProxy.duplicateLocalPort', { port: localPort })
       case 'LocalPortInUse':
-        return `本地端口 ${localPort} 已被其他程序占用`
+        return t('pages.portProxy.localPortInUse', { port: localPort })
       default:
-        return text || '保存失败'
+        return text || t('pages.portProxy.saveFailed')
     }
   }
   return cause instanceof Error ? cause.message : String(cause)
@@ -231,11 +234,15 @@ function validateMessage(cause: unknown, localPort: string): string {
 /** 删除规则 */
 async function removeRule(row: PortProxyRuleDto): Promise<void> {
   try {
-    await ElMessageBox.confirm('确定要删除吗？', '删除提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
+    await ElMessageBox.confirm(
+      t('pages.portProxy.deleteConfirm'),
+      t('pages.portProxy.deleteTitle'),
+      {
+        confirmButtonText: t('pages.portProxy.confirm'),
+        cancelButtonText: t('pages.portProxy.cancel'),
+        type: 'warning',
+      },
+    )
   } catch {
     return
   }
@@ -243,9 +250,9 @@ async function removeRule(row: PortProxyRuleDto): Promise<void> {
   try {
     await hostApi.portProxy.remove(row.id)
     await reload()
-    ElMessage.success('删除成功')
+    ElMessage.success(t('pages.portProxy.deleteSuccess'))
   } catch (cause: unknown) {
-    ElMessage.error(`删除失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.portProxy.deleteFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -259,15 +266,20 @@ async function toggle(row: PortProxyRuleDto): Promise<void> {
     if (row.running) {
       await hostApi.portProxy.stop(row.id)
       row.running = false
-      appendLog(row.id, `${row.id}已停止`)
+      appendLog(row.id, t('pages.portProxy.logStopped', { id: row.id }))
     } else {
       const result = await hostApi.portProxy.start(row.id)
       // 按宿主的真实结果定状态（失败原因已由宿主写进日志）。
       row.running = result.started
-      appendLog(row.id, `${row.id}${result.started ? '已启动' : '启动失败'}`)
+      appendLog(
+        row.id,
+        result.started
+          ? t('pages.portProxy.logStarted', { id: row.id })
+          : t('pages.portProxy.logStartFailed', { id: row.id }),
+      )
     }
   } catch (cause: unknown) {
-    ElMessage.error(`操作失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.portProxy.toggleFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   } finally {
     state.togglingId = null
   }
@@ -296,33 +308,33 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
       class="bridge-warning"
       type="warning"
       :closable="false"
-      title="宿主桥接不可用：端口转发需在桌面宿主中运行"
+      :title="t('pages.portProxy.bridgeUnavailable')"
     />
 
     <!-- 第 1 行：工具栏 -->
     <div class="toolbar">
-      <el-button type="primary" @click="openAdd">添加</el-button>
-      <el-button type="warning" @click="reload">刷新</el-button>
+      <el-button type="primary" @click="openAdd">{{ t('pages.portProxy.add') }}</el-button>
+      <el-button type="warning" @click="reload">{{ t('pages.portProxy.refresh') }}</el-button>
     </div>
 
     <!-- 第 2 行：规则表格 -->
     <el-table class="rule-table" :data="state.rules" size="small" border height="100%">
-      <el-table-column label="本地端口" prop="localPort" width="100" />
-      <el-table-column label="远程主机" prop="remoteHost" min-width="180" show-overflow-tooltip />
-      <el-table-column label="远程端口" prop="remotePort" width="100" />
-      <el-table-column label="备注" prop="remark" min-width="160" show-overflow-tooltip />
-      <el-table-column label="状态" width="100">
+      <el-table-column :label="t('pages.portProxy.colLocalPort')" prop="localPort" width="110" />
+      <el-table-column :label="t('pages.portProxy.colRemoteHost')" prop="remoteHost" min-width="180" show-overflow-tooltip />
+      <el-table-column :label="t('pages.portProxy.colRemotePort')" prop="remotePort" width="120" />
+      <el-table-column :label="t('pages.portProxy.colRemark')" prop="remark" min-width="160" show-overflow-tooltip />
+      <el-table-column :label="t('pages.portProxy.colStatus')" width="100">
         <template #default="{ row }">
           <span :class="['status-text', statusClass(row)]">{{ statusText(row) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="110" fixed="right">
+      <el-table-column :label="t('pages.portProxy.colActions')" width="110" fixed="right">
         <template #default="{ row }">
           <RowActionMenu
             :items="[
               { command: 'toggle', label: toggleText(row), icon: row.running ? VideoPause : VideoPlay, disabled: !row.isEnabled },
-              { command: 'edit', label: '编辑', icon: Edit },
-              { command: 'delete', label: '删除', icon: Delete, danger: true, divided: true },
+              { command: 'edit', label: t('pages.portProxy.edit'), icon: Edit },
+              { command: 'delete', label: t('pages.portProxy.delete'), icon: Delete, danger: true, divided: true },
             ]"
             @command="(c: string) => onRowCommand(c, row)"
           />
@@ -334,8 +346,8 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
     <el-card class="log-card" shadow="never">
       <template #header>
         <div class="log-header">
-          <span>连接日志</span>
-          <el-button type="warning" size="small" @click="clearLogs">清除</el-button>
+          <span>{{ t('pages.portProxy.logTitle') }}</span>
+          <el-button type="warning" size="small" @click="clearLogs">{{ t('pages.portProxy.clearLog') }}</el-button>
         </div>
       </template>
       <el-input
@@ -352,20 +364,20 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
     <!-- 添加 / 编辑对话框 -->
     <el-dialog
       v-model="state.dialogVisible"
-      :title="state.dialogMode === 'add' ? '添加端口转发' : '编辑端口转发'"
+      :title="state.dialogMode === 'add' ? t('pages.portProxy.dialogAddTitle') : t('pages.portProxy.dialogEditTitle')"
       width="460px"
     >
-      <el-form label-width="80px" label-position="left">
-        <el-form-item label="本地端口">
+      <el-form label-width="100px" label-position="left">
+        <el-form-item :label="t('pages.portProxy.colLocalPort')">
           <el-input v-model="state.form.localPort" class="local-port-input" />
         </el-form-item>
-        <el-form-item label="远程主机">
+        <el-form-item :label="t('pages.portProxy.colRemoteHost')">
           <el-input v-model="state.form.remoteHost" class="remote-host-input" />
         </el-form-item>
-        <el-form-item label="远程端口">
+        <el-form-item :label="t('pages.portProxy.colRemotePort')">
           <el-input v-model="state.form.remotePort" class="remote-port-input" />
         </el-form-item>
-        <el-form-item label="备注">
+        <el-form-item :label="t('pages.portProxy.colRemark')">
           <el-input
             v-model="state.form.remark"
             type="textarea"
@@ -374,13 +386,13 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
             class="remark-box remark-input"
           />
         </el-form-item>
-        <el-form-item label="启用">
+        <el-form-item :label="t('pages.portProxy.formEnabled')">
           <el-checkbox v-model="state.form.isEnabled" class="enable-checkbox" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="state.dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="submitDialog">保存</el-button>
+        <el-button @click="state.dialogVisible = false">{{ t('pages.portProxy.cancel') }}</el-button>
+        <el-button type="primary" @click="submitDialog">{{ t('pages.portProxy.save') }}</el-button>
       </template>
     </el-dialog>
   </div>

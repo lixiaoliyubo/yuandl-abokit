@@ -131,48 +131,6 @@
   "订阅者 B：0 次"
       DIV.row > SPAN.el-tag.el-tag--info > SPAN.el-tag__content
 
-### /encoding/html-sanitize  （20 处）
-  "基础白名单"
-      DIV.el-radio-group > LABEL.el-radio-button.is-active > SPAN.el-radio-button__inner
-  "保留全部安全标签"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "仅文本"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "保留链接"
-      DIV.toolbar > LABEL.el-checkbox.el-checkbox--small > SPAN.el-checkbox__label
-  "保留图片"
-      DIV.toolbar > LABEL.el-checkbox.el-checkbox--small > SPAN.el-checkbox__label
-  "去除 style"
-      DIV.toolbar > LABEL.el-checkbox.el-checkbox--small > SPAN.el-checkbox__label
-  "清空"
-      DIV.toolbar > BUTTON.el-button.el-button--small > SPAN
-  "移除标签 2 · 属性 5 · 危险 URL 1"
-      DIV.el-card__body > DIV.toolbar > SPAN.stats
-  "原始 HTML"
-      DIV.main > DIV.el-card.is-never-shadow > DIV.el-card__header
-  "安全 HTML"
-      DIV.el-radio-group > LABEL.el-radio-button.is-active > SPAN.el-radio-button__inner
-  "纯文本"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "复制结果"
-      DIV.head > BUTTON.el-button.el-button--small > SPAN
-  "渲染预览（已清洗，iframe/脚本已移除）"
-      DIV.el-card__body > DIV.el-divider.el-divider--horizontal > DIV.el-divider__text.is-center
-  "标题"
-      DIV.render.selectable > DIV > H2
-  "坏链接"
-      DIV > H2 > A
-  "正文"
-      DIV.render.selectable > DIV > P
-  "加粗"
-      DIV > P > STRONG
-  "斜体"
-      DIV > P > EM
-  "正常链接"
-      DIV.render.selectable > DIV > A
-  "清洗规则：① 直接删除 script/style/iframe/object/embed/form/svg 等执行与嵌入类标签；② 去掉所有 on* 事件属性、srcdoc、formaction； ③ URL 协议白名单（拒 javascript:/vbscript:/data:，图片 data:image/* 除外）；④ 外链自动加 rel=\"noopener noreferrer\"； ⑤ 解析使用 DOMParser 惰性文档，不加载资源也不执行脚本。"
-      DIV.el-card.is-never-shadow > DIV.el-card__body > DIV.tips
-
 ### /encoding/jwt  （31 处）
   "密钥 / 公钥"
       DIV.el-card__body > DIV.key-row > SPAN.field-label
@@ -534,68 +492,6 @@
       DIV.pane-header > BUTTON.el-button.el-button--small > SPAN
   "点「创建 Token」后，结果会写回上方输入框并显示在这里"
       DIV.el-empty > DIV.el-empty__description > P
-
-### /string/regex-codegen  （17 处）
-  "正则"
-      DIV.el-card__body > DIV.bar-row > SPAN.bar-label
-  "常用"
-      DIV.el-card__body > DIV.bar-row > SPAN.bar-label
-  "g 全局"
-      DIV.bar-row > SPAN.el-tag.el-tag--primary > SPAN.el-tag__content
-  "i 忽略大小写"
-      DIV.bar-row > SPAN.el-tag.el-tag--primary > SPAN.el-tag__content
-  "m 多行"
-      DIV.bar-row > SPAN.el-tag.el-tag--info > SPAN.el-tag__content
-  "x 扩展模式"
-      DIV.bar-row > SPAN.el-tag.el-tag--info > SPAN.el-tag__content
-  "示例"
-      DIV.bar-actions > BUTTON.el-button.el-button--small > SPAN
-  "复制全部语言"
-      DIV.bar-actions > BUTTON.el-button.el-button--small > SPAN
-  "测试文本"
-      DIV.el-card__body > DIV.bar-row > SPAN.bar-label
-  "遍历全部匹配"
-      DIV.bar-row > LABEL.el-checkbox.el-checkbox--small > SPAN.el-checkbox__label
-  "只要正则字面量"
-      DIV.bar-row > LABEL.el-checkbox.el-checkbox--small > SPAN.el-checkbox__label
-  "转换命名分组语法"
-      DIV.bar-row > LABEL.el-checkbox.el-checkbox--small > SPAN.el-checkbox__label
-  "本页只生成代码，用在目标语言里仍需自己跑一遍。三处最容易踩的差异已自动处理： 反斜杠层级（各语言选最省心的字面量写法）、命名分组语法（Go 不支持，会降级并警告）、 选项传法（`RegexOptions` / `re.IGNORECASE` / `(?i)` 前缀 / 修饰符）。"
-      DIV.el-card.is-never-shadow > DIV.el-card__body > DIV.hint
-  "本页验证：匹配 2 处"
-      DIV.match-bar > SPAN.el-tag.el-tag--success > SPAN.el-tag__content
-  "语言"
-      DIV.el-card__header > DIV.pane-header > SPAN.pane-title
-  "复制"
-      SPAN.pane-actions > BUTTON.el-button.el-button--small > SPAN
-  "`g` 是 JS 专有标志：其他语言的「全局」由「是否继续下次匹配」决定，已在代码里体现。"
-      DIV.el-alert.el-alert--warning > DIV.el-alert__content > SPAN.el-alert__title
-
-### /string/pinyin  （12 处）
-  "输入（14 字）"
-      DIV.py-page > DIV.el-card.is-never-shadow > DIV.el-card__header
-  "拼音转换"
-      DIV.el-card.is-never-shadow > DIV.el-card__header > DIV.head
-  "声调符号"
-      DIV.el-radio-group > LABEL.el-radio-button.is-active > SPAN.el-radio-button__inner
-  "声调数字"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "无声调"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "ü 用 v"
-      DIV.opts > LABEL.el-checkbox.el-checkbox--small > SPAN.el-checkbox__label
-  "只取首字母"
-      DIV.opts > LABEL.el-checkbox.el-checkbox--small > SPAN.el-checkbox__label
-  "复制拼音"
-      DIV.btn-row > BUTTON.el-button.el-button--small > SPAN
-  "复制简繁结果"
-      DIV.btn-row > BUTTON.el-button.el-button--small > SPAN
-  "简繁转换"
-      DIV.el-card.is-never-shadow > DIV.el-card__header > DIV.head
-  "简 → 繁（大陆）"
-      DIV.el-select__selection > DIV.el-select__selected-item.el-select__placeholder > SPAN
-  "中文工具箱，長風破浪會有時。"
-      DIV.el-card.is-never-shadow > DIV.el-card__body > DIV.out.selectable
 
 ### /string/text-replace  （22 处）
   "文件夹路径："
@@ -1322,7 +1218,7 @@
       TR > TH.el-table_10_column_41.is-leaf > DIV.cell
   "还没有转换任务"
       DIV.el-empty > DIV.el-empty__description > P
-  "19:20:47 > 探测 ffmpeg 失败：宿主域 'native' 上不存在方法 'FFConverterProbe'（方法名大小写敏感，需与 C# 完全一致）"
+  "20:49:43 > 探测 ffmpeg 失败：宿主域 'native' 上不存在方法 'FFConverterProbe'（方法名大小写敏感，需与 C# 完全一致）"
       SECTION.pane-log > DIV.log-box > P.log-line
 
 ### /utility/crypto-toolbox  （24 处）
@@ -2798,28 +2694,6 @@
       DIV.port-manager-page > DIV.status-bar > SPAN.status-total
   "个活动端口"
       DIV.port-manager-page > DIV.status-bar > SPAN.status-total
-
-### /debugging/port-proxy  （10 处）
-  "添加"
-      DIV.toolbar > BUTTON.el-button.el-button--primary > SPAN
-  "刷新"
-      DIV.toolbar > BUTTON.el-button.el-button--warning > SPAN
-  "本地端口"
-      TR > TH.el-table_20_column_97.is-leaf > DIV.cell
-  "远程主机"
-      TR > TH.el-table_20_column_98.is-leaf > DIV.cell
-  "远程端口"
-      TR > TH.el-table_20_column_99.is-leaf > DIV.cell
-  "备注"
-      TR > TH.el-table_20_column_100.is-leaf > DIV.cell
-  "状态"
-      TR > TH.el-table_20_column_101.is-leaf > DIV.cell
-  "操作"
-      TR > TH.el-table_20_column_102.el-table-fixed-column--right > DIV.cell
-  "连接日志"
-      DIV.el-card__header > DIV.log-header > SPAN
-  "清除"
-      DIV.log-header > BUTTON.el-button.el-button--warning > SPAN
 
 ### /debugging/front-env  （10 处）
   "部署根目录"

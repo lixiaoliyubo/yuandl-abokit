@@ -37,7 +37,20 @@ export interface CodegenResult {
   /** 生成的代码片段 */
   code: string
   /** 该语言的能力限制提示（如 Go 不支持命名分组） */
-  warnings: string[]
+  warnings: CodegenWarning[]
+}
+
+/**
+ * 一条能力限制提示。
+ *
+ * 🔴 存的是**词条 key** 而不是现成的文案 —— 工具层不碰语言，
+ *    由视图 `t(messageKey, params)` 翻译（切换语言立即生效）。
+ */
+export interface CodegenWarning {
+  /** 词条 key（`pages.regexCodegen.*`） */
+  messageKey: string
+  /** 占位符参数（如被降级的分组名） */
+  params?: Record<string, string>
 }
 
 /** 生成选项 */
@@ -58,14 +71,19 @@ export interface CodegenOptions {
 /* flags 解析                                                                  */
 /* -------------------------------------------------------------------------- */
 
-/** 标准 flags 及各语言的支持情况 */
-export const FLAG_INFO: Array<{ flag: string; label: string; note: string }> = [
-  { flag: 'g', label: 'g 全局', note: 'JS 专有：不加只匹配第一个' },
-  { flag: 'i', label: 'i 忽略大小写', note: '全语言支持' },
-  { flag: 'm', label: 'm 多行', note: '^ $ 匹配每行首尾' },
-  { flag: 's', label: 's dotAll', note: '. 也匹配换行' },
-  { flag: 'u', label: 'u Unicode', note: 'JS 专有：按码点解释 \\u{...}' },
-  { flag: 'x', label: 'x 扩展模式', note: '忽略空白与 # 注释（JS 不支持）' },
+/**
+ * 标准 flags 及各语言的支持情况。
+ *
+ * 🔴 存的是**词条 key**（`labelKey` / `noteKey`）—— 工具层不碰语言，
+ *    由视图 `t(labelKey)` 翻译。
+ */
+export const FLAG_INFO: Array<{ flag: string; labelKey: string; noteKey: string }> = [
+  { flag: 'g', labelKey: 'pages.regexCodegen.flagG', noteKey: 'pages.regexCodegen.flagGNote' },
+  { flag: 'i', labelKey: 'pages.regexCodegen.flagI', noteKey: 'pages.regexCodegen.flagINote' },
+  { flag: 'm', labelKey: 'pages.regexCodegen.flagM', noteKey: 'pages.regexCodegen.flagMNote' },
+  { flag: 's', labelKey: 'pages.regexCodegen.flagS', noteKey: 'pages.regexCodegen.flagSNote' },
+  { flag: 'u', labelKey: 'pages.regexCodegen.flagU', noteKey: 'pages.regexCodegen.flagUNote' },
+  { flag: 'x', labelKey: 'pages.regexCodegen.flagX', noteKey: 'pages.regexCodegen.flagXNote' },
 ]
 
 /** flags 字符串 → Set */
@@ -190,7 +208,7 @@ export function generateCode(
   language: CodegenLanguage,
   options: CodegenOptions,
 ): CodegenResult {
-  const warnings: string[] = []
+  const warnings: CodegenWarning[] = []
   const flags = parseFlags(rawFlags)
 
   // 命名分组按目标语言改写
@@ -199,25 +217,26 @@ export function generateCode(
     : { pattern: rawPattern, downgraded: [] as string[] }
   const pattern = converted.pattern
   if (converted.downgraded.length > 0) {
-    warnings.push(
-      `Go 的正则引擎（RE2）不支持命名分组，已把 ${converted.downgraded.join('、')} 降级为普通捕获组 —— 编号会移位，取值时请按编号。`,
-    )
+    warnings.push({
+      messageKey: 'pages.regexCodegen.warnGoNamedGroups',
+      params: { names: converted.downgraded.join(', ') },
+    })
   }
 
   // 不支持的 flags
   if (language !== 'javascript' && language !== 'typescript') {
     if (flags.has('g')) {
-      warnings.push('`g` 是 JS 专有标志：其他语言的「全局」由「是否继续下次匹配」决定，已在代码里体现。')
+      warnings.push({ messageKey: 'pages.regexCodegen.warnFlagG' })
     }
     if (flags.has('u')) {
-      warnings.push('`u` 是 JS 专有标志，其他语言默认按 Unicode 处理（Go 默认按字节，注意中文）。')
+      warnings.push({ messageKey: 'pages.regexCodegen.warnFlagU' })
     }
     if (flags.has('y')) {
-      warnings.push('`y`（粘性匹配）是 JS 专有标志，其他语言没有等价物。')
+      warnings.push({ messageKey: 'pages.regexCodegen.warnFlagY' })
     }
   }
   if (flags.has('x') && (language === 'javascript' || language === 'typescript')) {
-    warnings.push('JS 不支持 `x`（扩展模式，忽略空白与注释），需要手写时把空白去掉。')
+    warnings.push({ messageKey: 'pages.regexCodegen.warnJsNoX' })
   }
 
   const sample = options.sampleText || '示例文本 example@test.com 13800138000'
@@ -263,7 +282,7 @@ export function generateCode(
         ].join('\n')
       }
       if (all && !flags.has('g')) {
-        warnings.push('要遍历全部匹配，flags 需加上 `g`（`match` 不加 g 只返回第一个）。')
+        warnings.push({ messageKey: 'pages.regexCodegen.warnNeedGlobalFlag' })
       }
       void typePrefix
       break
@@ -330,7 +349,7 @@ export function generateCode(
         `    // 命名分组：matcher.group("name")`,
         `}`,
       ].join('\n')
-      warnings.push('Java 的命名分组不允许同名重复；`\\\\d` 这类转义写在字符串里必须双写。')
+      warnings.push({ messageKey: 'pages.regexCodegen.warnJavaNamedGroups' })
       break
     }
 
@@ -358,7 +377,7 @@ export function generateCode(
         `    }`,
         `}`,
       ].join('\n')
-      warnings.push('Go 的 `.` 默认不匹配换行，多行内容需要 `(?s)` 前缀；RE2 不支持回溯类语法（反向引用、前后顾）。')
+      warnings.push({ messageKey: 'pages.regexCodegen.warnGoDotAll' })
       break
     }
 
@@ -380,7 +399,7 @@ export function generateCode(
         `    echo $m[0], PHP_EOL;`,
         `}`,
       ].join('\n')
-      warnings.push('PHP 的 PCRE 用 `/` 作分隔符，模式里的 `/` 必须转义成 `\\\\/`（已处理）。')
+      warnings.push({ messageKey: 'pages.regexCodegen.warnPhpDelimiter' })
       break
     }
 
@@ -406,9 +425,12 @@ export function generateCode(
         `}`,
       ].join('\n')
       if (rustFlags) {
-        warnings.push(`Rust 的 regex crate 用前缀 ` + '`(?i)`' + ` 这类内联标志（已加：${rustFlags}）。`)
+        warnings.push({
+          messageKey: 'pages.regexCodegen.warnRustInlineFlags',
+          params: { flags: rustFlags },
+        })
       }
-      warnings.push('Rust 的 regex crate 不支持反向引用与前后顾；需要时改用 fancy-regex。')
+      warnings.push({ messageKey: 'pages.regexCodegen.warnRustNoBackref' })
       break
     }
 

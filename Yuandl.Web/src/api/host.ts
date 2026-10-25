@@ -2397,7 +2397,8 @@ export const hostApi = {
      * 取**当前页**的收藏状态（页头星标画什么、点了做什么）。
      *
      * @param route 当前前端路由 path（如 `/utility/adb`）。
-     * @param title 当前页标题（route.meta.title）—— 未迁移路由以路由路径为收藏键时用作卡片标题。
+     * @param title 当前页标题（前端按 `route.meta.titleKey` 解析出的当前语言文案）
+     *   —— 未迁移路由以路由路径为收藏键时用作卡片标题。
      *
      * 所有真实页面都返回 `known:true`；未迁移路由的收藏键是路由路径本身，
      * 标题取前端传入值。前端只对「常用」子菜单 / 概览 / 404 隐藏星标。

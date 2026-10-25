@@ -2,6 +2,7 @@
 
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { CodeLanguage } from '@/utils/codeLanguages'
@@ -30,6 +31,8 @@ defineOptions({ name: "string-regex-codegen" });
  *      Go 的 `(?i)` 前缀 / PHP 的 `/x/gim` 修饰符。
  */
 
+const { t } = useI18n()
+
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 
 const pattern = ref(DEMO_PATTERN)
@@ -37,6 +40,17 @@ const flags = ref(DEMO_FLAGS)
 const options = ref<CodegenOptions>({ ...DEFAULT_OPTIONS })
 
 const activeLanguage = ref<CodegenLanguage>('csharp')
+
+/**
+ * 正则输入框的占位提示。
+ *
+ * 🔴 示例正则**不能进词条** —— vue-i18n 的消息编译器把 `<name>` 当成
+ *    「链接消息」解析，`(?<user>...)` 会直接编译报错。
+ *    所以示例留在代码里，只有引导词走词条。
+ */
+const patternPlaceholder = computed(
+  () => `${t('pages.regexCodegen.patternPlaceholder')} (?<user>[\\w.+-]+)@(?<domain>[\\w-]+\\.[\\w.]+)`,
+)
 
 const results = computed(() => generateAll(pattern.value, flags.value, options.value))
 const active = computed(() => results.value.find((item) => item.language === activeLanguage.value) ?? results.value[0])
@@ -59,7 +73,7 @@ const editorLanguage = computed<CodeLanguage | null>(() => {
 /** 验证当前正则在本页浏览器里是否合法，并统计匹配数（给用户一个可信度参照） */
 const localCheck = computed(() => {
   if (!pattern.value) {
-    return { ok: false, error: '正则为空', count: 0, matches: [] as string[] }
+    return { ok: false, error: t('pages.regexCodegen.emptyPattern'), count: 0, matches: [] as string[] }
   }
   const sanitized = flags.value.replace(/[^gimsuy]/g, '')
   try {
@@ -75,7 +89,8 @@ function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
-async function copyText(text: string, label = '代码'): Promise<void> {
+/** `labelKey` 指向「复制的是什么」的词条（如「代码」/「全部语言代码」） */
+async function copyText(text: string, labelKey = 'pages.regexCodegen.codeLabel'): Promise<void> {
   if (!text) {
     return
   }
@@ -85,9 +100,9 @@ async function copyText(text: string, label = '代码'): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`${label}已复制`)
+    ElMessage.success(t('pages.regexCodegen.copied', { label: t(labelKey) }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.regexCodegen.copyFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -95,7 +110,7 @@ function loadDemo(): void {
   pattern.value = DEMO_PATTERN
   flags.value = DEMO_FLAGS
   options.value = { ...DEFAULT_OPTIONS }
-  ElMessage.success('已载入示例（邮箱 + 命名分组）')
+  ElMessage.success(t('pages.regexCodegen.demoLoaded'))
 }
 
 function toggleFlag(flag: string): void {
@@ -111,7 +126,7 @@ function copyAll(): void {
   const text = results.value
     .map((item) => `/* ===== ${item.label} ===== */\n${item.code}`)
     .join('\n\n')
-  void copyText(text, '全部语言代码')
+  void copyText(text, 'pages.regexCodegen.allLanguagesLabel')
 }
 </script>
 
@@ -119,14 +134,14 @@ function copyAll(): void {
   <div class="regex-codegen">
     <el-card shadow="never" class="bar">
       <div class="bar-row">
-        <span class="bar-label">正则</span>
-        <el-input v-model="pattern" class="flex-1" placeholder="如 (?&lt;user&gt;[\w.+-]+)@(?&lt;domain&gt;[\w-]+\.[\w.]+)" />
+        <span class="bar-label">{{ t('pages.regexCodegen.patternLabel') }}</span>
+        <el-input v-model="pattern" class="flex-1" :placeholder="patternPlaceholder" />
         <span class="bar-label">flags</span>
         <el-input v-model="flags" class="w-100" placeholder="gi" />
       </div>
 
       <div class="bar-row">
-        <span class="bar-label">常用</span>
+        <span class="bar-label">{{ t('pages.regexCodegen.commonFlags') }}</span>
         <el-tag
           v-for="item in FLAG_INFO"
           :key="item.flag"
@@ -136,27 +151,31 @@ function copyAll(): void {
           class="flag-tag"
           @click="toggleFlag(item.flag)"
         >
-          {{ item.label }}
+          {{ t(item.labelKey) }}
         </el-tag>
 
         <div class="bar-actions">
-          <el-button size="small" @click="loadDemo">示例</el-button>
-          <el-button size="small" :disabled="!pattern" @click="copyAll">复制全部语言</el-button>
+          <el-button size="small" @click="loadDemo">{{ t('pages.regexCodegen.demo') }}</el-button>
+          <el-button size="small" :disabled="!pattern" @click="copyAll">{{ t('pages.regexCodegen.copyAll') }}</el-button>
         </div>
       </div>
 
       <div class="bar-row">
-        <span class="bar-label">测试文本</span>
-        <el-input v-model="options.sampleText" class="flex-1" placeholder="用于在下方预览匹配结果" />
-        <el-checkbox v-model="options.allMatches" size="small">遍历全部匹配</el-checkbox>
-        <el-checkbox v-model="options.patternOnly" size="small">只要正则字面量</el-checkbox>
-        <el-checkbox v-model="options.convertNamedGroups" size="small">转换命名分组语法</el-checkbox>
+        <span class="bar-label">{{ t('pages.regexCodegen.sampleTextLabel') }}</span>
+        <el-input
+          v-model="options.sampleText"
+          class="flex-1"
+          :placeholder="t('pages.regexCodegen.sampleTextPlaceholder')"
+        />
+        <el-checkbox v-model="options.allMatches" size="small">{{ t('pages.regexCodegen.allMatches') }}</el-checkbox>
+        <el-checkbox v-model="options.patternOnly" size="small">{{ t('pages.regexCodegen.patternOnly') }}</el-checkbox>
+        <el-checkbox v-model="options.convertNamedGroups" size="small">
+          {{ t('pages.regexCodegen.convertNamedGroups') }}
+        </el-checkbox>
       </div>
 
       <div class="hint">
-        本页只生成代码，用在目标语言里仍需自己跑一遍。三处最容易踩的差异已自动处理：
-        反斜杠层级（各语言选最省心的字面量写法）、命名分组语法（Go 不支持，会降级并警告）、
-        选项传法（`RegexOptions` / `re.IGNORECASE` / `(?i)` 前缀 / 修饰符）。
+        {{ t('pages.regexCodegen.hint') }}
       </div>
     </el-card>
 
@@ -165,11 +184,13 @@ function copyAll(): void {
       type="error"
       :closable="false"
       show-icon
-      title="当前正则在本页无法编译"
-      :description="localCheck.error || '正则为空'"
+      :title="t('pages.regexCodegen.compileFailed')"
+      :description="localCheck.error || t('pages.regexCodegen.emptyPattern')"
     />
     <div v-else class="match-bar">
-      <el-tag size="small" type="success" effect="plain">本页验证：匹配 {{ localCheck.count }} 处</el-tag>
+      <el-tag size="small" type="success" effect="plain">
+        {{ t('pages.regexCodegen.localMatchCount', { count: localCheck.count }) }}
+      </el-tag>
       <el-tag v-for="(item, index) in localCheck.matches.slice(0, 8)" :key="index" size="small" effect="plain">
         {{ item }}
       </el-tag>
@@ -182,7 +203,7 @@ function copyAll(): void {
       <el-card shadow="never" class="pane lang-pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">语言</span>
+            <span class="pane-title">{{ t('pages.regexCodegen.languagePane') }}</span>
           </div>
         </template>
         <div class="lang-list">
@@ -204,20 +225,28 @@ function copyAll(): void {
           <div class="pane-header">
             <span class="pane-title">{{ active?.label }}</span>
             <span class="pane-actions">
-              <el-button size="small" text :disabled="!active?.code" @click="copyText(active?.code ?? '', '代码')">复制</el-button>
+              <el-button size="small" text :disabled="!active?.code" @click="copyText(active?.code ?? '')">
+                {{ t('pages.regexCodegen.copy') }}
+              </el-button>
             </span>
           </div>
         </template>
         <el-alert
           v-for="(warn, index) in active?.warnings ?? []"
           :key="index"
-          :title="warn"
+          :title="t(warn.messageKey, warn.params ?? {})"
           type="warning"
           :closable="false"
           show-icon
           class="warn-alert"
         />
-        <CodeEditor :model-value="active?.code ?? ''" class="editor" :language="editorLanguage" placeholder="生成的代码" readonly />
+        <CodeEditor
+          :model-value="active?.code ?? ''"
+          class="editor"
+          :language="editorLanguage"
+          :placeholder="t('pages.regexCodegen.codePlaceholder')"
+          readonly
+        />
       </el-card>
     </div>
   </div>

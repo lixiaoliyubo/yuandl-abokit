@@ -59,16 +59,29 @@ interface PageTab {
 }
 const openedTabs = ref<PageTab[]>([]);
 
-/** tab 标题：首页固定「首页」；其余取路由 meta.title，缺失时回退路径 */
-function tabTitle(path: string): string {
-  if (path === "/") return "首页";
+/**
+ * 路由标题 → 当前语言的文案。
+ *
+ * 🔴 路由表存的是 `meta.titleKey`（**词条 key**，不是文案本身）——
+ *    真正的文案在 `pages.routeTitles.<titleKey>`，由 `t()` 按当前语言解析。
+ *    这样切到英文后标签页标题 / 收藏卡片标题才会跟着变。
+ */
+function routeTitle(path: string, fallback: string = path): string {
   const resolved = router.resolve(path);
-  return String(resolved.meta?.title ?? path);
+  const key = resolved.meta?.titleKey;
+  if (!key) return fallback;
+  return t("pages.routeTitles." + key);
+}
+
+/** tab 标题：首页固定「首页」；其余取路由 meta.titleKey 解析出的当前语言标题，缺失时回退路径 */
+function tabTitle(path: string): string {
+  if (path === "/") return t("shell.tabs.home");
+  return routeTitle(path);
 }
 
 watch(
   () => route.path,
- (path) => {
+  (path) => {
     if (openedTabs.value.some((t) => t.path === path)) {
       // 已存在的 tab 顺带把标题规整（修复早期以路径入栈的「/」标题）
       const tab = openedTabs.value.find((t) => t.path === path)!;
@@ -79,6 +92,20 @@ watch(
   },
   { immediate: true },
 );
+
+/**
+ * 语言切换后刷新已打开标签页的标题。
+ *
+ * 🔴 为什么必须单独 watch：`tabTitle()` 把词条**解析成字符串**存进
+ *    `openedTabs`，而 `watch(() => route.path)` 只在路由变化时触发 ——
+ *    切语言不会换路由，那些字符串就还是旧语言的文案。
+ *    这里按新语言重新解析一遍，标题才跟着切。
+ */
+watch(locale, () => {
+  for (const tab of openedTabs.value) {
+    tab.title = tabTitle(tab.path);
+  }
+});
 
 function onTabClick(name: string | number): void {
   const path = String(name);
@@ -616,7 +643,8 @@ watch(
 // 页头「加入收藏」星标按钮；「常用」子菜单（概览/桥接自检/设置等）不显示。
 //
 // **收藏键**：已迁移页 = 旧页面类名（宿主 `LegacyPageRoutes` 反查）；
-// 未迁移页 = 路由路径本身（卡片标题用前端传入的 route.meta.title）。
+// 未迁移页 = 路由路径本身（卡片标题用前端按 `route.meta.titleKey`
+// 解析出来的当前语言标题）。
 // 因此**所有真实页面都可收藏** —— 只排除常用子菜单、概览与 404。
 //
 // **三态**：`favorited` 决定星标是否点亮；`dbAvailable:false` 时按钮禁用。
@@ -640,7 +668,7 @@ const commonGroupRoutes = computed(() => {
 /** 是否渲染页头星标：有标题的真实页面，且不在「常用」子菜单 */
 const showFavorite = computed(
   () =>
-    Boolean(route.meta.title) &&
+    Boolean(route.meta.titleKey) &&
     route.name !== "home" &&
     route.name !== "not-found" &&
     !commonGroupRoutes.value.has(route.path),
@@ -678,7 +706,7 @@ async function refreshPageState(path: string): Promise<void> {
   try {
     const state = await hostApi.home.pageState(
       path,
-      String(route.meta.title ?? ""),
+      routeTitle(path, ""),
     );
     if (token === favoriteToken) {
       pageState.value = state;
@@ -701,7 +729,7 @@ async function onToggleFavorite(): Promise<void> {
   try {
     const result = await hostApi.home.toggleFavorite(
       route.path,
-      String(route.meta.title ?? ""),
+      routeTitle(route.path, ""),
     );
     if (route.path !== result.route) {
       // 途中切了页：丢弃这次结果，交给新页自己的刷新

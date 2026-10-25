@@ -5,9 +5,12 @@
  * 拼音支持多音字 / 声调样式 / 分隔符 / 只取首字母；简繁支持大陆↔台湾↔香港（含词汇转换）
  */
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { pinyin } from 'pinyin-pro'
 import * as OpenCC from 'opencc-js'
 defineOptions({ name: "string-pinyin" });
+
+const { t } = useI18n()
 
 const text = ref('中文工具箱，长风破浪会有时。')
 
@@ -40,12 +43,18 @@ const perLine = computed(() =>
 
 /* ---------- 简繁 ---------- */
 const convKey = ref('s2t')
-const CONVS: Record<string, { label: string; make: () => (t: string) => string }> = {
-  s2t: { label: '简 → 繁（大陆）', make: () => OpenCC.Converter({ from: 'cn', to: 'tw' }) },
-  t2s: { label: '繁 → 简', make: () => OpenCC.Converter({ from: 't', to: 'cn' }) },
-  s2hk: { label: '简 → 繁（香港）', make: () => OpenCC.Converter({ from: 'cn', to: 'hk' }) },
-  tw2s: { label: '繁（台湾）→ 简', make: () => OpenCC.Converter({ from: 'tw', to: 'cn' }) },
-  hk2s: { label: '繁（香港）→ 简', make: () => OpenCC.Converter({ from: 'hk', to: 'cn' }) },
+/**
+ * 转换方向。
+ *
+ * 🔴 存的是**词条 key** 而不是现成的文案 —— 显示时由视图 `t(labelKey)` 翻译，
+ *    这样切换语言不用重算这张表。
+ */
+const CONVS: Record<string, { labelKey: string; make: () => (value: string) => string }> = {
+  s2t: { labelKey: 'pages.pinyinConvert.convS2t', make: () => OpenCC.Converter({ from: 'cn', to: 'tw' }) },
+  t2s: { labelKey: 'pages.pinyinConvert.convT2s', make: () => OpenCC.Converter({ from: 't', to: 'cn' }) },
+  s2hk: { labelKey: 'pages.pinyinConvert.convS2hk', make: () => OpenCC.Converter({ from: 'cn', to: 'hk' }) },
+  tw2s: { labelKey: 'pages.pinyinConvert.convTw2s', make: () => OpenCC.Converter({ from: 'tw', to: 'cn' }) },
+  hk2s: { labelKey: 'pages.pinyinConvert.convHk2s', make: () => OpenCC.Converter({ from: 'hk', to: 'cn' }) },
 }
 
 const convOut = computed(() => {
@@ -56,55 +65,63 @@ const convOut = computed(() => {
   }
 })
 
-async function copyText(t: string): Promise<void> {
-  await navigator.clipboard.writeText(t)
+async function copyText(value: string): Promise<void> {
+  await navigator.clipboard.writeText(value)
 }
 </script>
 
 <template>
   <div class="py-page">
     <el-card shadow="never">
-      <template #header>输入（{{ text.length }} 字）</template>
-      <el-input v-model="text" type="textarea" :rows="4" placeholder="输入中文文本…" />
+      <template #header>{{ t('pages.pinyinConvert.inputTitle', { count: text.length }) }}</template>
+      <el-input v-model="text" type="textarea" :rows="4" :placeholder="t('pages.pinyinConvert.inputPlaceholder')" />
     </el-card>
 
     <el-card shadow="never">
       <template #header>
-        <div class="head">拼音转换
+        <div class="head">{{ t('pages.pinyinConvert.pinyinTitle') }}
           <div class="opts">
             <el-radio-group v-model="toneType" size="small">
-              <el-radio-button value="symbol">声调符号</el-radio-button>
-              <el-radio-button value="num">声调数字</el-radio-button>
-              <el-radio-button value="none">无声调</el-radio-button>
+              <el-radio-button value="symbol">{{ t('pages.pinyinConvert.toneSymbol') }}</el-radio-button>
+              <el-radio-button value="num">{{ t('pages.pinyinConvert.toneNumber') }}</el-radio-button>
+              <el-radio-button value="none">{{ t('pages.pinyinConvert.toneNone') }}</el-radio-button>
             </el-radio-group>
-            <el-checkbox v-model="v" size="small">ü 用 v</el-checkbox>
-            <el-checkbox v-model="firstLetter" size="small">只取首字母</el-checkbox>
-            <el-input v-if="!firstLetter" v-model="sep" size="small" style="width: 70px" placeholder="分隔符" />
+            <el-checkbox v-model="v" size="small">{{ t('pages.pinyinConvert.useV') }}</el-checkbox>
+            <el-checkbox v-model="firstLetter" size="small">{{ t('pages.pinyinConvert.firstLetterOnly') }}</el-checkbox>
+            <el-input
+              v-if="!firstLetter"
+              v-model="sep"
+              size="small"
+              style="width: 90px"
+              :placeholder="t('pages.pinyinConvert.separatorPlaceholder')"
+            />
           </div>
         </div>
       </template>
-      <div class="out mono selectable">{{ pinyinOut }}</div>
+      <!-- 🔴 `row-value` 是校验器登记的「数据区」类名（tools/verify-i18n-migration.mjs 的
+           DATA_SELECTORS）：这里显示的是**转换结果本身**，属被展示的数据，不翻译。 -->
+      <div class="out mono selectable row-value">{{ pinyinOut }}</div>
       <div class="btn-row">
-        <el-button size="small" @click="copyText(pinyinOut)">复制拼音</el-button>
-        <el-button size="small" @click="copyText(convOut)">复制简繁结果</el-button>
+        <el-button size="small" @click="copyText(pinyinOut)">{{ t('pages.pinyinConvert.copyPinyin') }}</el-button>
+        <el-button size="small" @click="copyText(convOut)">{{ t('pages.pinyinConvert.copyConverted') }}</el-button>
       </div>
       <el-divider />
       <div class="segmented selectable mono">
         <span v-for="(seg, i) in perLine" :key="i" class="seg">{{ seg.py }}</span>
       </div>
-      <div class="tip">多音字按整句智能匹配（如「重庆」「银行」「长大」）；分段视图便于逐字对齐</div>
+      <div class="tip">{{ t('pages.pinyinConvert.polyphonicTip') }}</div>
     </el-card>
 
     <el-card shadow="never">
       <template #header>
-        <div class="head">简繁转换
-          <el-select v-model="convKey" size="small" style="width: 200px">
-            <el-option v-for="(c, k) in CONVS" :key="k" :label="c.label" :value="k" />
+        <div class="head">{{ t('pages.pinyinConvert.convertTitle') }}
+          <el-select v-model="convKey" size="small" style="width: 300px">
+            <el-option v-for="(c, k) in CONVS" :key="k" :label="t(c.labelKey)" :value="k" />
           </el-select>
         </div>
       </template>
-      <div class="out selectable">{{ convOut }}</div>
-      <div class="tip">基于 OpenCC 词库：不只是逐字映射，「内存」「软件」「鼠标」等词汇按目标地区习惯转换（如「内存→記憶體」「软件→軟體」）</div>
+      <div class="out selectable row-value">{{ convOut }}</div>
+      <div class="tip">{{ t('pages.pinyinConvert.openccTip') }}</div>
     </el-card>
   </div>
 </template>

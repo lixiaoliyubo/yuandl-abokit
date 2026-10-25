@@ -6,8 +6,11 @@
  */
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { CopyDocument, Delete } from '@element-plus/icons-vue'
 defineOptions({ name: "encoding-html-sanitize" });
+
+const { t } = useI18n()
 
 const input = ref(`<div onclick="steal()">
   <h2 style="color:red">标题 <a href="javascript:alert(1)">坏链接</a></h2>
@@ -159,7 +162,7 @@ const output = computed(() => (view.value === 'html' ? cleaned.value : view.valu
 
 async function copy(): Promise<void> {
   await navigator.clipboard.writeText(output.value)
-  ElMessage.success('已复制')
+  ElMessage.success(t('pages.htmlSanitize.copied'))
 }
 
 function clearAll(): void {
@@ -172,52 +175,58 @@ function clearAll(): void {
     <el-card shadow="never">
       <div class="toolbar">
         <el-radio-group v-model="mode" size="small">
-          <el-radio-button value="keep-basic">基础白名单</el-radio-button>
-          <el-radio-button value="keep-all-safe">保留全部安全标签</el-radio-button>
-          <el-radio-button value="text-only">仅文本</el-radio-button>
+          <el-radio-button value="keep-basic">{{ t('pages.htmlSanitize.modeBasic') }}</el-radio-button>
+          <el-radio-button value="keep-all-safe">{{ t('pages.htmlSanitize.modeKeepSafe') }}</el-radio-button>
+          <el-radio-button value="text-only">{{ t('pages.htmlSanitize.modeTextOnly') }}</el-radio-button>
         </el-radio-group>
-        <el-checkbox v-model="keepLinks" size="small">保留链接</el-checkbox>
-        <el-checkbox v-model="keepImages" size="small">保留图片</el-checkbox>
-        <el-checkbox v-model="stripStyle" size="small">去除 style</el-checkbox>
-        <el-button :icon="Delete" size="small" @click="clearAll">清空</el-button>
+        <el-checkbox v-model="keepLinks" size="small">{{ t('pages.htmlSanitize.keepLinks') }}</el-checkbox>
+        <el-checkbox v-model="keepImages" size="small">{{ t('pages.htmlSanitize.keepImages') }}</el-checkbox>
+        <el-checkbox v-model="stripStyle" size="small">{{ t('pages.htmlSanitize.stripStyle') }}</el-checkbox>
+        <el-button :icon="Delete" size="small" @click="clearAll">{{ t('pages.htmlSanitize.clear') }}</el-button>
         <span class="stats">
-          移除标签 {{ stats.removedTags }} · 属性 {{ stats.removedAttrs }} · 危险 URL {{ stats.removedUrls }}
+          {{ t('pages.htmlSanitize.stats', { tags: stats.removedTags, attrs: stats.removedAttrs, urls: stats.removedUrls }) }}
         </span>
       </div>
     </el-card>
 
     <div class="main">
       <el-card shadow="never" class="pane">
-        <template #header>原始 HTML</template>
-        <el-input v-model="input" type="textarea" :rows="20" class="mono-input" placeholder="粘贴富文本 HTML…" />
+        <template #header>{{ t('pages.htmlSanitize.rawHtml') }}</template>
+        <el-input
+          v-model="input"
+          type="textarea"
+          :rows="20"
+          class="mono-input"
+          :placeholder="t('pages.htmlSanitize.inputPlaceholder')"
+        />
       </el-card>
 
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="head">
             <el-radio-group v-model="view" size="small">
-              <el-radio-button value="html">安全 HTML</el-radio-button>
-              <el-radio-button value="text">纯文本</el-radio-button>
-              <el-radio-button value="md">Markdown</el-radio-button>
+              <el-radio-button value="html">{{ t('pages.htmlSanitize.viewHtml') }}</el-radio-button>
+              <el-radio-button value="text">{{ t('pages.htmlSanitize.viewText') }}</el-radio-button>
+              <el-radio-button value="md">{{ t('pages.htmlSanitize.viewMarkdown') }}</el-radio-button>
             </el-radio-group>
-            <el-button :icon="CopyDocument" size="small" @click="copy">复制结果</el-button>
+            <el-button :icon="CopyDocument" size="small" @click="copy">{{ t('pages.htmlSanitize.copyResult') }}</el-button>
           </div>
         </template>
         <pre v-if="view !== 'html'" class="out mono selectable">{{ output }}</pre>
         <template v-else>
           <pre class="out mono selectable">{{ output }}</pre>
-          <el-divider>渲染预览（已清洗，iframe/脚本已移除）</el-divider>
+          <el-divider>{{ t('pages.htmlSanitize.renderPreview') }}</el-divider>
           <!-- eslint-disable-next-line vue/no-v-html -->
-          <div class="render selectable" v-html="output"></div>
+          <!-- 🔴 `row-value` 是校验器登记的「数据区」类名（tools/verify-i18n-migration.mjs 的
+               DATA_SELECTORS）：这里渲染的是**被清洗的内容本身**，属被展示的数据，不翻译。 -->
+          <div class="render selectable row-value" v-html="output"></div>
         </template>
       </el-card>
     </div>
 
     <el-card shadow="never">
       <div class="tips">
-        清洗规则：① 直接删除 script/style/iframe/object/embed/form/svg 等执行与嵌入类标签；② 去掉所有 on* 事件属性、srcdoc、formaction；
-        ③ URL 协议白名单（拒 javascript:/vbscript:/data:，图片 data:image/* 除外）；④ 外链自动加 rel="noopener noreferrer"；
-        ⑤ 解析使用 DOMParser 惰性文档，不加载资源也不执行脚本。
+        {{ t('pages.htmlSanitize.rules') }}
       </div>
     </el-card>
   </div>
@@ -299,6 +308,8 @@ function clearAll(): void {
   font-size: 12px;
   line-height: 1.8;
   color: var(--el-text-color-secondary);
+  /* 词条里的换行（① ② ③ … 每条一行）要保留下来 */
+  white-space: pre-line;
 }
 
 .mono-input :deep(textarea) {

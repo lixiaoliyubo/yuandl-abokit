@@ -41,6 +41,8 @@ export default {
       jinqiuHint: "Indigo base with autumn gold accents",
     },
     tabs: {
+      /** Home tab title (fixed text, not driven by route meta) */
+      home: "Home",
       closeTip: "Close tab",
     },
     routeError: {
