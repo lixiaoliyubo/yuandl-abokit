@@ -2024,7 +2024,7 @@
       TR > TH.el-table_10_column_41.is-leaf > DIV.cell
   "还没有转换任务"
       DIV.el-empty > DIV.el-empty__description > P
-  "10:13:28 > 探测 ffmpeg 失败：宿主域 'native' 上不存在方法 'FFConverterProbe'（方法名大小写敏感，需与 C# 完全一致）"
+  "10:27:00 > 探测 ffmpeg 失败：宿主域 'native' 上不存在方法 'FFConverterProbe'（方法名大小写敏感，需与 C# 完全一致）"
       SECTION.pane-log > DIV.log-box > P.log-line
 
 ### /utility/crypto-toolbox  （24 处）

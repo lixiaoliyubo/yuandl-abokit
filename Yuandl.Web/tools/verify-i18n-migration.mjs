@@ -19,7 +19,7 @@ const { chromium } = require(
   'C:/Users/Administrator/.workbuddy/binaries/node/workspace/node_modules/playwright-core/index.js'
 );
 import { createServer } from 'node:http';
-import { readFile, stat, writeFile } from 'node:fs/promises';
+import { readFile, stat, writeFile, readdir } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { readdirSync } from 'node:fs';
 
@@ -135,13 +135,15 @@ async function extractRoutes() {
 
 /**
  * 收集已登记的页面命名空间。
- * 🔴 命名空间 = `src/locales/pages/<ns>.ts` 的文件名；
- *    登记在 `index.ts` 的 `catalogs` 里。两处都要对上才算登记完整。
+ * 🔴 命名空间 = `src/locales/pages/<ns>.ts` 的文件名。
+ *    `index.ts` 用 `import.meta.glob` 自动发现，所以「有文件」= 「已登记」。
  */
 async function readCatalog() {
-  const idx = await readFile(resolve('src/locales/pages/index.ts'), 'utf8');
-  const registered = [...idx.matchAll(/^  ([A-Za-z0-9_]+),$/gm)].map((m) => m[1]);
-  return registered;
+  const dir = resolve('src/locales/pages');
+  const files = await readdir(dir);
+  return files
+    .filter((f) => f.endsWith('.ts') && f !== 'index.ts')
+    .map((f) => f.replace(/\.ts$/, ''));
 }
 
 /** 收集源码里所有 t('...') / $t('...') 引用的键 */

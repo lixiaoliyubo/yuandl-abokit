@@ -20,32 +20,23 @@ export interface PageCatalog {
 }
 
 // ---- 各页面的词条（每个页面一个文件）----
-import base64 from "./base64";
-import codecWorkbench from "./codecWorkbench";
-import htmlCodec from "./htmlCodec";
-import mimeType from "./mimeType";
-import nineSlice from "./nineSlice";
-import passwordGenerator from "./passwordGenerator";
-import ping from "./ping";
-import stringEscape from "./stringEscape";
-import timestamp from "./timestamp";
-import urlCodec from "./urlCodec";
-import uuidGenerator from "./uuidGenerator";
+//
+// 🔴 用 `import.meta.glob` **自动发现**，不手工登记 ——
+//    手工登记的话，每迁一个页面就要改这个文件，
+//    并行迁移时必然互相覆盖（后写的把先写的登记冲掉）。
+//    自动发现让每个页面只碰自己的那一个文件，天然可并行。
+const modules = import.meta.glob<{ default: PageCatalog }>('./*.ts', {
+  eager: true,
+})
 
-/** 已登记的页面词条（键 = 命名空间，值 = 该页词条） */
-const catalogs = {
-  base64,
-  codecWorkbench,
-  htmlCodec,
-  mimeType,
-  nineSlice,
-  passwordGenerator,
-  ping,
-  stringEscape,
-  timestamp,
-  urlCodec,
-  uuidGenerator,
-} as const satisfies Record<string, PageCatalog>;
+/** 已登记的页面词条（键 = 命名空间 = 文件名，值 = 该页词条） */
+const catalogs: Record<string, PageCatalog> = {}
+for (const [path, mod] of Object.entries(modules)) {
+  // 跳过本文件自身（它是汇总器，不是页面词条）
+  if (path === './index.ts') continue
+  const ns = path.replace(/^\.\//, '').replace(/\.ts$/, '')
+  catalogs[ns] = mod.default
+};
 
 /** 页面命名空间清单（供校验脚本与迁移进度表使用） */
 export type PageNamespace = keyof typeof catalogs
