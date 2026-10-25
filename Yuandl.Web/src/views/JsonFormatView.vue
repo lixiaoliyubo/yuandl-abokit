@@ -5,7 +5,6 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
-import { useI18n } from 'vue-i18n'
 import {
   buildJsonTreeRows,
   countJsonNodes,
@@ -42,14 +41,6 @@ defineOptions({ name: "dataformat-json" });
 // ---------------------------------------------------------------------------
 
 const input = ref('')
-
-/** 当前语言对应的示例数据（中文 / 英文各一份，结构一致） */
-/** 当前是否英文模式（数量单位等运行时拼接的文案按语言产出） */
-const { locale } = useI18n()
-const isEn = computed(() => locale.value === 'en-US')
-
-/** 当前语言对应的示例数据（中文 / 英文各一份，结构一致） */
-const currentSample = computed(() => (isEn.value ? SAMPLE_EN : SAMPLE_ZH))
 /** 保留转义：兼容粘贴进来已带一层转义的 JSON 串 */
 const keepEscape = ref(true)
 
@@ -342,7 +333,7 @@ function doClear(): void {
 }
 
 function doExample(): void {
-  input.value = JSON.stringify(currentSample.value, null, 2)
+  input.value = JSON.stringify(SAMPLE, null, 2)
   resultMode.value = 'tree'
   flash('已载入示例数据')
 }
@@ -498,13 +489,7 @@ onBeforeUnmount(() => {
 // 示例数据
 // ---------------------------------------------------------------------------
 
-/**
- * 🔴 示例数据按语言各给一份：这份 JSON 的目的正是演示「格式化 / 校验 / 压缩」
- *    的效果，键值用中文能顺带展示非 ASCII 内容的转义与缩进。
- *    但在 en-US 模式下仍显示中文会让用户困惑（看着像漏翻译），
- *    所以英文模式换一份英文示例 —— 各字段结构完全一致。
- */
-const SAMPLE_ZH = {
+const SAMPLE = {
   name: 'JSON 在线解析与格式化验证',
   version: '1.0.0',
   author: { name: '本地工具', email: 'demo@example.com', active: true },
@@ -524,29 +509,9 @@ const SAMPLE_ZH = {
   meta: { createdAt: '2026-10-11T10:00:00+08:00', tip: '顶栏与左栏可拖拽调整宽度' },
 }
 
-const SAMPLE_EN = {
-  name: 'JSON Parsing and Formatting Demo',
-  version: '1.0.0',
-  author: { name: 'Local Tool', email: 'demo@example.com', active: true },
-  tags: ['json', 'format', 'validate', 'minify', 'to XML'],
-  stats: { users: 12800, rating: 4.87, nullable: null },
-  config: {
-    indent: 4,
-    features: { treeView: true, inlineEdit: true, xmlExport: true, minify: false },
-    colors: ['#2563eb', '#16a34a', '#d97706'],
-  },
-  nested: { a: { b: { c: { d: 'deepest value' } } } },
-  list: [
-    { id: 1, name: 'first item' },
-    { id: 2, name: 'second item' },
-    { id: 3, name: 'third item' },
-  ],
-  meta: { createdAt: '2026-10-11T10:00:00+08:00', tip: 'top bar and left bar are draggable' },
-}
-
 // 首屏载入示例（与参考工具 init 里 doExample() 的行为一致）
-// 🔴 按当前语言给对应示例 —— 英文界面里默认给中文示例会让人以为漏翻译了
-input.value = JSON.stringify(isEn.value ? SAMPLE_EN : SAMPLE_ZH, null, 2)
+input.value = JSON.stringify(SAMPLE, null, 2)
+
 // 拖入文件载入（v-drop-load，全局指令）：见 directives/dropLoad.ts
 const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) => { input.value = content } }
 </script>
@@ -555,10 +520,9 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
   <div class="json-format" :class="{ 'is-fullscreen': fullscreen }" v-drop-load="dropLoad">
     <!-- ===== 顶部统计条（不设页面标题，标题由外壳承担） ===== -->
     <div class="json-format__stats">
-      <!-- 🔴 数量单位是运行时拼接（数字 + 单位），词典整句匹配不到 → 按语言产出 -->
-      <el-tag size="small" effect="plain">{{ inputChars.toLocaleString() }} {{ isEn ? 'chars' : '字符' }}</el-tag>
-      <el-tag size="small" effect="plain">{{ inputLines.toLocaleString() }} {{ isEn ? 'lines' : '行' }}</el-tag>
-      <el-tag size="small" effect="plain">{{ nodeCount.toLocaleString() }} {{ isEn ? 'nodes' : '节点' }}</el-tag>
+      <el-tag size="small" effect="plain">{{ inputChars.toLocaleString() }} 字符</el-tag>
+      <el-tag size="small" effect="plain">{{ inputLines.toLocaleString() }} 行</el-tag>
+      <el-tag size="small" effect="plain">{{ nodeCount.toLocaleString() }} 节点</el-tag>
       <span class="json-format__spacer"></span>
       <el-button size="small" text :class="{ active: fullscreen }" title="全屏 / 退出全屏" @click="toggleFullscreen">
         <JsonIcon name="fullscreen" />全屏

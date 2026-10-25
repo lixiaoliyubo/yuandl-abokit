@@ -6,9 +6,8 @@
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { CopyDocument } from '@element-plus/icons-vue'
-import { useI18n } from 'vue-i18n'
 import {
-  UNIT_DOMAINS, convert, rmbAmountEnglish, rmbUppercase, convertCase, CASE_MODES, fetchRate, CURRENCIES, type CaseMode,
+  UNIT_DOMAINS, convert, rmbUppercase, convertCase, CASE_MODES, fetchRate, CURRENCIES, type CaseMode,
 } from '@/utils/unitConvert'
 defineOptions({ name: "converters-unit-convert" });
 
@@ -53,18 +52,12 @@ async function copyResult(row: { label: string; value: string }) {
 }
 
 // ---------- 人民币大写 ----------
-const { locale } = useI18n()
-const isEnLocale = computed(() => locale.value === 'en-US')
 const rmbInput = ref('1234.56')
-/**
- * 🔴 中文大写（壹贰叁…元整）是**中文特有**的记法，英文界面里既看不懂也不该出现
- *    → en-US 下改用英文金额写法（"One Thousand Two Hundred … Only"）。
- */
 const rmbUpper = computed(() => {
   const n = Number(rmbInput.value)
   if (!Number.isFinite(n)) return '请输入有效金额'
   if (Math.abs(n) >= 1e16) return '金额过大（超出常见记账范围）'
-  return isEnLocale.value ? rmbAmountEnglish(n) : rmbUppercase(n)
+  return rmbUppercase(n)
 })
 async function copyRmb() {
   try {

@@ -6,21 +6,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Delete, Plus } from '@element-plus/icons-vue'
-import { useI18n } from 'vue-i18n'
 defineOptions({ name: "utility-world-clock" });
-
-/**
- * 日期/时间格式跟随界面语言。
- * 🔴 为什么不用写死的 'zh-CN'：`toLocaleDateString` 的 locale 决定月份名与星期名
- *    （"10月25日星期日" vs "October 25, Sunday"）。写死 zh-CN 会让 en-US 模式下
- *    这一行始终是中文 —— 词典级 DOM 翻译治不了它（它是 Intl 生成的，不是硬编码串）。
- */
-const { locale } = useI18n()
-
-/** Intl 用的 locale 名（vue-i18n 的 'zh-CN' / 'en-US' 正好都是合法 BCP-47 标签） */
-function intlLocale(): string {
-  return locale.value === 'en-US' ? 'en-US' : 'zh-CN'
-}
 
 interface ClockItem { zone: string; label: string }
 
@@ -56,8 +42,7 @@ function fmtTime(zone: string): string {
   return now.value.toLocaleTimeString('zh-CN', { timeZone: zone, hour12: false })
 }
 function fmtDate(zone: string): string {
-  // 🔴 locale 跟随界面语言 —— 见 intlLocale() 的说明
-  return now.value.toLocaleDateString(intlLocale(), { timeZone: zone, month: 'long', day: 'numeric', weekday: 'long' })
+  return now.value.toLocaleDateString('zh-CN', { timeZone: zone, month: 'long', day: 'numeric', weekday: 'long' })
 }
 /** 与北京时间的时差（小时，含半小时） */
 function offsetHours(zone: string): number {
