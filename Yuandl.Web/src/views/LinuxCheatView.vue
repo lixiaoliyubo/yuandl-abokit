@@ -6,201 +6,219 @@
  */
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 defineOptions({ name: "utility-linux-cheat" });
+
+const { t } = useI18n()
 
 interface Cmd {
   cmd: string
-  desc: string
+  /** i18n 词条 key（`pages.linuxCheat.desc.<分组>.<条目>`） */
+  descKey: string
   danger?: boolean
 }
 interface Group {
-  name: string
+  /** 稳定的分组 id，用于 tab 选中态（不用中文名，避免切语言后错位） */
+  id: string
+  /** i18n 词条 key（`pages.linuxCheat.group.<id>`） */
+  nameKey: string
   items: Cmd[]
 }
 
 const GROUPS: Group[] = [
   {
-    name: '文件与目录',
+    id: 'files',
+    nameKey: 'pages.linuxCheat.group.files',
     items: [
-      { cmd: 'ls -alh', desc: '列出全部文件（含隐藏），人类可读体积' },
-      { cmd: 'ls -lt | head -20', desc: '按修改时间倒序看最近改动的 20 项' },
-      { cmd: 'cd -', desc: '回到上一个工作目录' },
-      { cmd: 'pwd', desc: '显示当前绝对路径' },
-      { cmd: 'tree -L 2 -a', desc: '树形展示两层目录（含隐藏）' },
-      { cmd: 'cp -r src/ dst/', desc: '递归复制目录' },
-      { cmd: 'cp -a src/ dst/', desc: '保留权限/时间戳/链接的归档复制' },
-      { cmd: 'mv old.txt new.txt', desc: '移动或重命名' },
-      { cmd: 'mkdir -p a/b/c', desc: '递归创建多级目录' },
-      { cmd: 'rm -i file', desc: '删除前逐个确认', },
-      { cmd: 'rm -rf dir/', desc: '递归强制删除目录（不可恢复）', danger: true },
-      { cmd: 'ln -s /path/to/target link', desc: '创建软链接' },
-      { cmd: 'stat file', desc: '查看 inode、权限、三个时间戳' },
-      { cmd: 'file xxx', desc: '按内容魔数判断真实文件类型' },
-      { cmd: 'du -sh * | sort -h', desc: '按体积排序当前目录各项占用' },
-      { cmd: 'df -hT', desc: '查看各分区使用率与文件系统类型' },
+      { cmd: 'ls -alh', descKey: 'pages.linuxCheat.desc.files.lsAll' },
+      { cmd: 'ls -lt | head -20', descKey: 'pages.linuxCheat.desc.files.lsRecent' },
+      { cmd: 'cd -', descKey: 'pages.linuxCheat.desc.files.cdPrev' },
+      { cmd: 'pwd', descKey: 'pages.linuxCheat.desc.files.pwd' },
+      { cmd: 'tree -L 2 -a', descKey: 'pages.linuxCheat.desc.files.tree' },
+      { cmd: 'cp -r src/ dst/', descKey: 'pages.linuxCheat.desc.files.cpR' },
+      { cmd: 'cp -a src/ dst/', descKey: 'pages.linuxCheat.desc.files.cpA' },
+      { cmd: 'mv old.txt new.txt', descKey: 'pages.linuxCheat.desc.files.mv' },
+      { cmd: 'mkdir -p a/b/c', descKey: 'pages.linuxCheat.desc.files.mkdirP' },
+      { cmd: 'rm -i file', descKey: 'pages.linuxCheat.desc.files.rmI' },
+      { cmd: 'rm -rf dir/', descKey: 'pages.linuxCheat.desc.files.rmRf', danger: true },
+      { cmd: 'ln -s /path/to/target link', descKey: 'pages.linuxCheat.desc.files.lnS' },
+      { cmd: 'stat file', descKey: 'pages.linuxCheat.desc.files.stat' },
+      { cmd: 'file xxx', descKey: 'pages.linuxCheat.desc.files.file' },
+      { cmd: 'du -sh * | sort -h', descKey: 'pages.linuxCheat.desc.files.duSort' },
+      { cmd: 'df -hT', descKey: 'pages.linuxCheat.desc.files.df' },
     ],
   },
   {
-    name: '查找与搜索',
+    id: 'search',
+    nameKey: 'pages.linuxCheat.group.search',
     items: [
-      { cmd: 'find . -name "*.log" -mtime +7', desc: '查找 7 天前修改的日志' },
-      { cmd: 'find . -type f -size +100M', desc: '找出大于 100MB 的文件' },
-      { cmd: 'find . -name "*.tmp" -delete', desc: '查找并删除临时文件', danger: true },
-      { cmd: 'find . -type f -exec chmod 644 {} \\;', desc: '批量改权限（\\; 为结束符）' },
-      { cmd: 'grep -rn "keyword" --include=*.ts .', desc: '递归搜索并限定文件类型' },
-      { cmd: 'grep -C 3 -i "error" app.log', desc: '忽略大小写并显示上下 3 行' },
-      { cmd: 'grep -v "^#" conf', desc: '排除注释行' },
-      { cmd: 'rg "pattern" -g "!node_modules"', desc: 'ripgrep 高速搜索（需安装 rg）' },
-      { cmd: 'locate filename', desc: '从数据库秒查路径（先 updatedb）' },
-      { cmd: 'which -a python3', desc: '查看命令的所有可执行路径' },
+      { cmd: 'find . -name "*.log" -mtime +7', descKey: 'pages.linuxCheat.desc.search.findOlder' },
+      { cmd: 'find . -type f -size +100M', descKey: 'pages.linuxCheat.desc.search.findBig' },
+      { cmd: 'find . -name "*.tmp" -delete', descKey: 'pages.linuxCheat.desc.search.findDelete', danger: true },
+      { cmd: 'find . -type f -exec chmod 644 {} \\;', descKey: 'pages.linuxCheat.desc.search.findExec' },
+      { cmd: 'grep -rn "keyword" --include=*.ts .', descKey: 'pages.linuxCheat.desc.search.grepRn' },
+      { cmd: 'grep -C 3 -i "error" app.log', descKey: 'pages.linuxCheat.desc.search.grepContext' },
+      { cmd: 'grep -v "^#" conf', descKey: 'pages.linuxCheat.desc.search.grepInvert' },
+      { cmd: 'rg "pattern" -g "!node_modules"', descKey: 'pages.linuxCheat.desc.search.rg' },
+      { cmd: 'locate filename', descKey: 'pages.linuxCheat.desc.search.locate' },
+      { cmd: 'which -a python3', descKey: 'pages.linuxCheat.desc.search.whichAll' },
     ],
   },
   {
-    name: '文本处理',
+    id: 'text',
+    nameKey: 'pages.linuxCheat.group.text',
     items: [
-      { cmd: 'cat -n file', desc: '带行号输出' },
-      { cmd: 'tail -f app.log', desc: '实时跟踪日志末尾' },
-      { cmd: 'tail -n 200 app.log | less', desc: '看最后 200 行并可分页搜索' },
-      { cmd: 'head -n 20 file', desc: '查看前 20 行' },
-      { cmd: 'sed -i "s/old/new/g" file', desc: '原地全局替换（先备份更稳妥）', danger: true },
-      { cmd: 'sed -n "10,20p" file', desc: '打印第 10–20 行' },
-      { cmd: 'awk -F, "{print $2}" data.csv', desc: '按逗号分列取第二列' },
-      { cmd: 'awk "{sum+=$1} END {print sum}" num.txt', desc: '对第一列求和' },
-      { cmd: 'sort -k2 -n file', desc: '按第二列数值排序' },
-      { cmd: 'sort file | uniq -c | sort -rn', desc: '统计重复行并按次数倒序' },
-      { cmd: 'cut -d: -f1 /etc/passwd', desc: '按冒号切分取第一列' },
-      { cmd: 'wc -l file', desc: '统计行数' },
-      { cmd: 'tr -d "\\r" < win.txt > unix.txt', desc: '去掉 Windows 换行符的 CR' },
-      { cmd: 'column -t -s, file.csv', desc: '把 CSV 对齐成表格' },
+      { cmd: 'cat -n file', descKey: 'pages.linuxCheat.desc.text.catN' },
+      { cmd: 'tail -f app.log', descKey: 'pages.linuxCheat.desc.text.tailF' },
+      { cmd: 'tail -n 200 app.log | less', descKey: 'pages.linuxCheat.desc.text.tailLess' },
+      { cmd: 'head -n 20 file', descKey: 'pages.linuxCheat.desc.text.headN' },
+      { cmd: 'sed -i "s/old/new/g" file', descKey: 'pages.linuxCheat.desc.text.sedI', danger: true },
+      { cmd: 'sed -n "10,20p" file', descKey: 'pages.linuxCheat.desc.text.sedN' },
+      { cmd: 'awk -F, "{print $2}" data.csv', descKey: 'pages.linuxCheat.desc.text.awkField' },
+      { cmd: 'awk "{sum+=$1} END {print sum}" num.txt', descKey: 'pages.linuxCheat.desc.text.awkSum' },
+      { cmd: 'sort -k2 -n file', descKey: 'pages.linuxCheat.desc.text.sortKey' },
+      { cmd: 'sort file | uniq -c | sort -rn', descKey: 'pages.linuxCheat.desc.text.sortUniq' },
+      { cmd: 'cut -d: -f1 /etc/passwd', descKey: 'pages.linuxCheat.desc.text.cut' },
+      { cmd: 'wc -l file', descKey: 'pages.linuxCheat.desc.text.wc' },
+      { cmd: 'tr -d "\\r" < win.txt > unix.txt', descKey: 'pages.linuxCheat.desc.text.tr' },
+      { cmd: 'column -t -s, file.csv', descKey: 'pages.linuxCheat.desc.text.column' },
     ],
   },
   {
-    name: '权限与用户',
+    id: 'perm',
+    nameKey: 'pages.linuxCheat.group.perm',
     items: [
-      { cmd: 'chmod 755 script.sh', desc: '属主读写执行，其他读执行' },
-      { cmd: 'chmod +x script.sh', desc: '增加可执行位' },
-      { cmd: 'chown -R user:group dir/', desc: '递归改属主与属组' },
-      { cmd: 'umask 022', desc: '设置新建文件默认权限掩码' },
-      { cmd: 'id', desc: '查看当前用户 uid/gid 与所属组' },
-      { cmd: 'whoami', desc: '显示当前用户名' },
-      { cmd: 'groups user', desc: '查看用户所属组' },
-      { cmd: 'useradd -m -s /bin/bash tom', desc: '新建用户并建家目录' },
-      { cmd: 'passwd tom', desc: '修改用户密码' },
-      { cmd: 'usermod -aG sudo tom', desc: '把用户追加到 sudo 组（需重新登录生效）' },
-      { cmd: 'sudo -u www whoami', desc: '以指定用户身份执行命令' },
-      { cmd: 'su - root', desc: '切换为 root 并加载其环境' },
+      { cmd: 'chmod 755 script.sh', descKey: 'pages.linuxCheat.desc.perm.chmod755' },
+      { cmd: 'chmod +x script.sh', descKey: 'pages.linuxCheat.desc.perm.chmodX' },
+      { cmd: 'chown -R user:group dir/', descKey: 'pages.linuxCheat.desc.perm.chownR' },
+      { cmd: 'umask 022', descKey: 'pages.linuxCheat.desc.perm.umask' },
+      { cmd: 'id', descKey: 'pages.linuxCheat.desc.perm.id' },
+      { cmd: 'whoami', descKey: 'pages.linuxCheat.desc.perm.whoami' },
+      { cmd: 'groups user', descKey: 'pages.linuxCheat.desc.perm.groups' },
+      { cmd: 'useradd -m -s /bin/bash tom', descKey: 'pages.linuxCheat.desc.perm.useradd' },
+      { cmd: 'passwd tom', descKey: 'pages.linuxCheat.desc.perm.passwd' },
+      { cmd: 'usermod -aG sudo tom', descKey: 'pages.linuxCheat.desc.perm.usermod' },
+      { cmd: 'sudo -u www whoami', descKey: 'pages.linuxCheat.desc.perm.sudoUser' },
+      { cmd: 'su - root', descKey: 'pages.linuxCheat.desc.perm.suRoot' },
     ],
   },
   {
-    name: '进程与作业',
+    id: 'proc',
+    nameKey: 'pages.linuxCheat.group.proc',
     items: [
-      { cmd: 'ps aux --sort=-%cpu | head', desc: '按 CPU 占用倒序看前 10 进程' },
-      { cmd: 'ps -ef | grep nginx', desc: '查找 nginx 相关进程' },
-      { cmd: 'top -o %MEM', desc: '按内存占用排序的实时监控' },
-      { cmd: 'htop', desc: '更友好的交互式进程管理器' },
-      { cmd: 'kill -15 PID', desc: '发送 SIGTERM 优雅退出' },
-      { cmd: 'kill -9 PID', desc: '强制杀死进程（不给清理机会）', danger: true },
-      { cmd: 'pkill -f "python app.py"', desc: '按完整命令行匹配杀进程', danger: true },
-      { cmd: 'pgrep -fl node', desc: '按名称列出进程 PID 与命令行' },
-      { cmd: 'jobs -l', desc: '查看当前 shell 的后台作业' },
-      { cmd: 'nohup ./run.sh > out.log 2>&1 &', desc: '脱离终端后台运行并合并日志' },
-      { cmd: 'disown -h %1', desc: '让作业忽略 SIGHUP，退出终端不被杀' },
-      { cmd: 'nice -n 10 cmd', desc: '以较低优先级启动' },
-      { cmd: 'renice -n 5 -p PID', desc: '调整已运行进程的优先级' },
+      { cmd: 'ps aux --sort=-%cpu | head', descKey: 'pages.linuxCheat.desc.proc.psCpu' },
+      { cmd: 'ps -ef | grep nginx', descKey: 'pages.linuxCheat.desc.proc.psEf' },
+      { cmd: 'top -o %MEM', descKey: 'pages.linuxCheat.desc.proc.topMem' },
+      { cmd: 'htop', descKey: 'pages.linuxCheat.desc.proc.htop' },
+      { cmd: 'kill -15 PID', descKey: 'pages.linuxCheat.desc.proc.killTerm' },
+      { cmd: 'kill -9 PID', descKey: 'pages.linuxCheat.desc.proc.killForce', danger: true },
+      { cmd: 'pkill -f "python app.py"', descKey: 'pages.linuxCheat.desc.proc.pkill', danger: true },
+      { cmd: 'pgrep -fl node', descKey: 'pages.linuxCheat.desc.proc.pgrep' },
+      { cmd: 'jobs -l', descKey: 'pages.linuxCheat.desc.proc.jobs' },
+      { cmd: 'nohup ./run.sh > out.log 2>&1 &', descKey: 'pages.linuxCheat.desc.proc.nohup' },
+      { cmd: 'disown -h %1', descKey: 'pages.linuxCheat.desc.proc.disown' },
+      { cmd: 'nice -n 10 cmd', descKey: 'pages.linuxCheat.desc.proc.nice' },
+      { cmd: 'renice -n 5 -p PID', descKey: 'pages.linuxCheat.desc.proc.renice' },
     ],
   },
   {
-    name: '磁盘与系统',
+    id: 'disk',
+    nameKey: 'pages.linuxCheat.group.disk',
     items: [
-      { cmd: 'free -h', desc: '查看内存与 swap 用量' },
-      { cmd: 'uptime', desc: '运行时长与 1/5/15 分钟负载' },
-      { cmd: 'uname -a', desc: '内核版本与架构信息' },
-      { cmd: 'lsblk -f', desc: '查看块设备、分区与文件系统' },
-      { cmd: 'mount | column -t', desc: '查看已挂载文件系统' },
-      { cmd: 'lsof -i :8080', desc: '查哪个进程占用了 8080 端口' },
-      { cmd: 'ss -tlnp', desc: '查看监听中的 TCP 端口与进程（替代 netstat）' },
-      { cmd: 'dmesg -T | tail -50', desc: '带时间戳看内核环形缓冲末 50 行' },
-      { cmd: 'journalctl -u nginx -n 100', desc: '查看 systemd 服务最近 100 条日志' },
-      { cmd: 'systemctl status nginx', desc: '查看服务状态' },
-      { cmd: 'systemctl restart nginx', desc: '重启服务（会中断当前连接）', danger: true },
-      { cmd: 'systemctl enable --now nginx', desc: '设为开机自启并立即启动' },
-      { cmd: 'crontab -e', desc: '编辑当前用户的定时任务' },
-      { cmd: 'shutdown -h +10', desc: '10 分钟后关机' },
+      { cmd: 'free -h', descKey: 'pages.linuxCheat.desc.disk.free' },
+      { cmd: 'uptime', descKey: 'pages.linuxCheat.desc.disk.uptime' },
+      { cmd: 'uname -a', descKey: 'pages.linuxCheat.desc.disk.uname' },
+      { cmd: 'lsblk -f', descKey: 'pages.linuxCheat.desc.disk.lsblk' },
+      { cmd: 'mount | column -t', descKey: 'pages.linuxCheat.desc.disk.mount' },
+      { cmd: 'lsof -i :8080', descKey: 'pages.linuxCheat.desc.disk.lsof' },
+      { cmd: 'ss -tlnp', descKey: 'pages.linuxCheat.desc.disk.ss' },
+      { cmd: 'dmesg -T | tail -50', descKey: 'pages.linuxCheat.desc.disk.dmesg' },
+      { cmd: 'journalctl -u nginx -n 100', descKey: 'pages.linuxCheat.desc.disk.journalctl' },
+      { cmd: 'systemctl status nginx', descKey: 'pages.linuxCheat.desc.disk.systemctlStatus' },
+      { cmd: 'systemctl restart nginx', descKey: 'pages.linuxCheat.desc.disk.systemctlRestart', danger: true },
+      { cmd: 'systemctl enable --now nginx', descKey: 'pages.linuxCheat.desc.disk.systemctlEnable' },
+      { cmd: 'crontab -e', descKey: 'pages.linuxCheat.desc.disk.crontab' },
+      { cmd: 'shutdown -h +10', descKey: 'pages.linuxCheat.desc.disk.shutdown' },
     ],
   },
   {
-    name: '网络',
+    id: 'net',
+    nameKey: 'pages.linuxCheat.group.net',
     items: [
-      { cmd: 'ip addr show', desc: '查看网卡与 IP（替代 ifconfig）' },
-      { cmd: 'ip route', desc: '查看路由表' },
-      { cmd: 'ping -c 4 8.8.8.8', desc: '发 4 个 ICMP 包测试连通' },
-      { cmd: 'curl -I https://example.com', desc: '只看响应头' },
-      { cmd: 'curl -X POST -H "Content-Type: application/json" -d "{}" url', desc: '发送 JSON POST 请求' },
-      { cmd: 'curl -o file.zip -L url', desc: '下载并跟随重定向' },
-      { cmd: 'wget -c url', desc: '断点续传下载' },
-      { cmd: 'dig +short example.com A', desc: '查 A 记录（简洁输出）' },
-      { cmd: 'nslookup example.com 1.1.1.1', desc: '指定 DNS 服务器查询' },
-      { cmd: 'traceroute example.com', desc: '逐跳追踪路由' },
-      { cmd: 'nc -zv host 22', desc: '探测目标端口是否开放' },
-      { cmd: 'tcpdump -i eth0 port 80 -nn', desc: '抓 80 端口流量（需 root）' },
+      { cmd: 'ip addr show', descKey: 'pages.linuxCheat.desc.net.ipAddr' },
+      { cmd: 'ip route', descKey: 'pages.linuxCheat.desc.net.ipRoute' },
+      { cmd: 'ping -c 4 8.8.8.8', descKey: 'pages.linuxCheat.desc.net.ping' },
+      { cmd: 'curl -I https://example.com', descKey: 'pages.linuxCheat.desc.net.curlHead' },
+      { cmd: 'curl -X POST -H "Content-Type: application/json" -d "{}" url', descKey: 'pages.linuxCheat.desc.net.curlPost' },
+      { cmd: 'curl -o file.zip -L url', descKey: 'pages.linuxCheat.desc.net.curlDownload' },
+      { cmd: 'wget -c url', descKey: 'pages.linuxCheat.desc.net.wget' },
+      { cmd: 'dig +short example.com A', descKey: 'pages.linuxCheat.desc.net.dig' },
+      { cmd: 'nslookup example.com 1.1.1.1', descKey: 'pages.linuxCheat.desc.net.nslookup' },
+      { cmd: 'traceroute example.com', descKey: 'pages.linuxCheat.desc.net.traceroute' },
+      { cmd: 'nc -zv host 22', descKey: 'pages.linuxCheat.desc.net.nc' },
+      { cmd: 'tcpdump -i eth0 port 80 -nn', descKey: 'pages.linuxCheat.desc.net.tcpdump' },
     ],
   },
   {
-    name: '压缩与传输',
+    id: 'archive',
+    nameKey: 'pages.linuxCheat.group.archive',
     items: [
-      { cmd: 'tar -czf out.tar.gz dir/', desc: '打 gzip 压缩包' },
-      { cmd: 'tar -xzf out.tar.gz -C /tmp', desc: '解压到指定目录' },
-      { cmd: 'tar -tzf out.tar.gz | head', desc: '不解压先看包内清单' },
-      { cmd: 'zip -r out.zip dir/', desc: '打包 zip（保留结构）' },
-      { cmd: 'unzip -O gbk win.zip', desc: '解决 Windows zip 中文乱码' },
-      { cmd: 'gzip -9 file', desc: '最高压缩比压缩单文件' },
-      { cmd: 'xz -T0 -9 file', desc: '多线程最高压缩比（慢）' },
-      { cmd: 'rsync -avz --progress src/ user@host:/dst/', desc: '增量同步到远程（末尾斜杠很关键）' },
-      { cmd: 'rsync -avz --delete src/ dst/', desc: '镜像同步（删除目标多余文件）', danger: true },
-      { cmd: 'scp -P 22 file user@host:/path', desc: '走 SSH 复制文件' },
-      { cmd: 'ssh -L 8080:localhost:80 user@host', desc: '本地端口转发（8080→远端 80）' },
-      { cmd: 'ssh-keygen -t ed25519 -C "mail"', desc: '生成 Ed25519 密钥对' },
-      { cmd: 'ssh-copy-id user@host', desc: '把公钥装到远端实现免密登录' },
+      { cmd: 'tar -czf out.tar.gz dir/', descKey: 'pages.linuxCheat.desc.archive.tarCreate' },
+      { cmd: 'tar -xzf out.tar.gz -C /tmp', descKey: 'pages.linuxCheat.desc.archive.tarExtract' },
+      { cmd: 'tar -tzf out.tar.gz | head', descKey: 'pages.linuxCheat.desc.archive.tarList' },
+      { cmd: 'zip -r out.zip dir/', descKey: 'pages.linuxCheat.desc.archive.zip' },
+      { cmd: 'unzip -O gbk win.zip', descKey: 'pages.linuxCheat.desc.archive.unzip' },
+      { cmd: 'gzip -9 file', descKey: 'pages.linuxCheat.desc.archive.gzip' },
+      { cmd: 'xz -T0 -9 file', descKey: 'pages.linuxCheat.desc.archive.xz' },
+      { cmd: 'rsync -avz --progress src/ user@host:/dst/', descKey: 'pages.linuxCheat.desc.archive.rsync' },
+      { cmd: 'rsync -avz --delete src/ dst/', descKey: 'pages.linuxCheat.desc.archive.rsyncMirror', danger: true },
+      { cmd: 'scp -P 22 file user@host:/path', descKey: 'pages.linuxCheat.desc.archive.scp' },
+      { cmd: 'ssh -L 8080:localhost:80 user@host', descKey: 'pages.linuxCheat.desc.archive.sshForward' },
+      { cmd: 'ssh-keygen -t ed25519 -C "mail"', descKey: 'pages.linuxCheat.desc.archive.sshKeygen' },
+      { cmd: 'ssh-copy-id user@host', descKey: 'pages.linuxCheat.desc.archive.sshCopyId' },
     ],
   },
   {
-    name: 'Shell 技巧',
+    id: 'shell',
+    nameKey: 'pages.linuxCheat.group.shell',
     items: [
-      { cmd: 'cmd 2>&1 | tee out.log', desc: '合并 stdout/stderr 并同时写文件与屏幕' },
-      { cmd: 'cmd > /dev/null 2>&1 &', desc: '静默后台执行' },
-      { cmd: 'history | grep ssh', desc: '搜索命令历史' },
-      { cmd: '!!', desc: '重复上一条命令' },
-      { cmd: 'sudo !!', desc: '用 sudo 重跑上一条命令' },
-      { cmd: 'Ctrl+R', desc: '反向增量搜索历史命令' },
-      { cmd: 'Ctrl+Z / bg / fg', desc: '挂起作业 → 转后台 → 拉回前台' },
-      { cmd: 'xargs -n1 -P4 cmd', desc: '每次传 1 个参数、4 路并行执行' },
-      { cmd: 'alias ll="ls -alh"', desc: '定义别名（写入 ~/.bashrc 持久化）' },
-      { cmd: 'export PATH="$PATH:/opt/bin"', desc: '临时追加 PATH' },
-      { cmd: 'source ~/.bashrc', desc: '重新加载配置（当前 shell 生效）' },
-      { cmd: 'watch -n2 "df -h"', desc: '每 2 秒刷新执行一次命令' },
-      { cmd: 'time cmd', desc: '统计命令实际/用户/系统耗时' },
-      { cmd: 'screen -S work', desc: '新建会话（断连后可 screen -r work 恢复）' },
-      { cmd: 'tmux new -s work', desc: '新建 tmux 会话（更现代的分屏方案）' },
+      { cmd: 'cmd 2>&1 | tee out.log', descKey: 'pages.linuxCheat.desc.shell.tee' },
+      { cmd: 'cmd > /dev/null 2>&1 &', descKey: 'pages.linuxCheat.desc.shell.bgSilent' },
+      { cmd: 'history | grep ssh', descKey: 'pages.linuxCheat.desc.shell.historyGrep' },
+      { cmd: '!!', descKey: 'pages.linuxCheat.desc.shell.repeatLast' },
+      { cmd: 'sudo !!', descKey: 'pages.linuxCheat.desc.shell.sudoLast' },
+      { cmd: 'Ctrl+R', descKey: 'pages.linuxCheat.desc.shell.ctrlR' },
+      { cmd: 'Ctrl+Z / bg / fg', descKey: 'pages.linuxCheat.desc.shell.ctrlZ' },
+      { cmd: 'xargs -n1 -P4 cmd', descKey: 'pages.linuxCheat.desc.shell.xargs' },
+      { cmd: 'alias ll="ls -alh"', descKey: 'pages.linuxCheat.desc.shell.alias' },
+      { cmd: 'export PATH="$PATH:/opt/bin"', descKey: 'pages.linuxCheat.desc.shell.exportPath' },
+      { cmd: 'source ~/.bashrc', descKey: 'pages.linuxCheat.desc.shell.sourceBashrc' },
+      { cmd: 'watch -n2 "df -h"', descKey: 'pages.linuxCheat.desc.shell.watch' },
+      { cmd: 'time cmd', descKey: 'pages.linuxCheat.desc.shell.time' },
+      { cmd: 'screen -S work', descKey: 'pages.linuxCheat.desc.shell.screen' },
+      { cmd: 'tmux new -s work', descKey: 'pages.linuxCheat.desc.shell.tmux' },
     ],
   },
 ]
 
-const tab = ref('文件与目录')
+const tab = ref('files')
 const keyword = ref('')
 
 const filtered = computed(() => {
   const k = keyword.value.trim().toLowerCase()
-  if (!k) return GROUPS.find((g) => g.name === tab.value)!.items
+  if (!k) return GROUPS.find((g) => g.id === tab.value)!.items
   // 搜索模式跨组
   return GROUPS.flatMap((g) =>
-    g.items.filter((i) => i.cmd.toLowerCase().includes(k) || i.desc.toLowerCase().includes(k)),
+    g.items.filter(
+      (i) => i.cmd.toLowerCase().includes(k) || t(i.descKey).toLowerCase().includes(k),
+    ),
   )
 })
 
 const searching = computed(() => keyword.value.trim().length > 0)
 
 function copy(item: Cmd): void {
-  void navigator.clipboard.writeText(item.cmd).then(() => ElMessage.success('已复制命令'))
+  void navigator.clipboard.writeText(item.cmd).then(() => ElMessage.success(t('pages.linuxCheat.copied')))
 }
 </script>
 
@@ -210,24 +228,24 @@ function copy(item: Cmd): void {
       <template #header>
         <div class="head">
           <el-tabs v-model="tab" :class="{ dim: searching }">
-            <el-tab-pane v-for="g in GROUPS" :key="g.name" :label="g.name" :name="g.name" />
+            <el-tab-pane v-for="g in GROUPS" :key="g.id" :label="t(g.nameKey)" :name="g.id" />
           </el-tabs>
-          <el-input v-model="keyword" placeholder="搜索命令或说明（跨分组）…" clearable style="width: 260px" />
+          <el-input v-model="keyword" :placeholder="t('pages.linuxCheat.searchPlaceholder')" clearable style="width: 260px" />
         </div>
       </template>
 
       <div class="list selectable">
-        <div v-for="item in filtered" :key="item.cmd + item.desc" class="row" @click="copy(item)">
+        <div v-for="item in filtered" :key="item.cmd + item.descKey" class="row" @click="copy(item)">
           <span class="cmd mono" :class="{ danger: item.danger }">{{ item.cmd }}</span>
           <span class="desc">
-            {{ item.desc }}
-            <el-tag v-if="item.danger" type="danger" size="small" effect="plain">危险</el-tag>
+            {{ t(item.descKey) }}
+            <el-tag v-if="item.danger" type="danger" size="small" effect="plain">{{ t('pages.linuxCheat.dangerTag') }}</el-tag>
           </span>
         </div>
-        <el-empty v-if="filtered.length === 0" description="无匹配命令" :image-size="60" />
+        <el-empty v-if="filtered.length === 0" :description="t('pages.linuxCheat.noMatch')" :image-size="60" />
       </div>
       <div class="tip">
-        共 {{ filtered.length }} 条{{ searching ? '（搜索结果）' : '' }}；单击任意行复制命令。标红为不可逆或可能中断服务的操作。
+        {{ t('pages.linuxCheat.tip', { count: filtered.length, suffix: searching ? t('pages.linuxCheat.searchSuffix') : '' }) }}
       </div>
     </el-card>
   </div>
@@ -261,10 +279,18 @@ function copy(item: Cmd): void {
 
   :deep(.el-tabs) {
     flex: 1;
+    // 🔴 min-width: 0 —— 英文分组名比中文长得多，flex 项默认的
+    //    `min-width: auto` 会让 tabs 撑破容器、把搜索框挤成 0 宽。
+    //    归零后 tabs 自己收缩，element-plus 渲染左右滚动箭头。
+    min-width: 0;
 
     .el-tabs__header {
       margin-bottom: 0;
     }
+  }
+
+  :deep(.el-input) {
+    flex-shrink: 0;
   }
 
   :deep(.dim .el-tabs__item) {

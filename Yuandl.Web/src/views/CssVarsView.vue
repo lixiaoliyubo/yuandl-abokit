@@ -11,10 +11,16 @@
  *
  * 价值：本应用本身就是一套 Element Plus + 自研令牌的完整主题样例，
  * 做自己的主题时把这一页当「变量速查 + 取色板」用。
+ *
+ * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/cssVars.ts` 的 `cssVars` 命名空间下。
+ *    变量名与变量值是**被展示的数据**，不翻译。
  */
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 defineOptions({ name: "utility-css-vars" });
+
+const { t } = useI18n()
 
 interface VarItem {
   name: string
@@ -26,8 +32,8 @@ interface VarItem {
 const allVars = ref<VarItem[]>([])
 const keyword = ref('')
 const source = computed(() => {
-  const t = document.documentElement.dataset.ydTheme || 'dark'
-  return `data-yd-theme="${t}"` + (document.documentElement.classList.contains('dark') ? ' + .dark' : '')
+  const theme = document.documentElement.dataset.ydTheme || 'dark'
+  return `data-yd-theme="${theme}"` + (document.documentElement.classList.contains('dark') ? ' + .dark' : '')
 })
 
 const COLOR_RE = /^(#|rgb|hsl|color)/i
@@ -93,13 +99,20 @@ const filteredYd = computed(() => ydVars.value.filter(matchKw))
 
 async function copyOne(v: VarItem) {
   await navigator.clipboard.writeText(`${v.name}: ${v.value};`)
-  ElMessage.success(`已复制 ${v.name}`)
+  ElMessage.success(t('pages.cssVars.copiedOne', { name: v.name }))
 }
 
-async function copyGroup(items: VarItem[], label: string) {
+/** 复制整组变量；messageKey 指向「已复制 N 个 XX 变量」那条词条 */
+async function copyGroup(items: VarItem[], messageKey: 'copiedGroupEl' | 'copiedGroupYd') {
   const text = items.map((v) => `  ${v.name}: ${v.value};`).join('\n')
   await navigator.clipboard.writeText(`:root {\n${text}\n}`)
-  ElMessage.success(`已复制 ${items.length} 个${label}变量`)
+  ElMessage.success(t(`pages.cssVars.${messageKey}`, { count: items.length }))
+}
+
+/** 重新读取当前主题下的变量 */
+function reload(): void {
+  allVars.value = readVars()
+  ElMessage.success(t('pages.cssVars.reloaded', { count: allVars.value.length }))
 }
 </script>
 
@@ -108,25 +121,25 @@ async function copyGroup(items: VarItem[], label: string) {
     <el-card shadow="never" class="main-card">
       <template #header>
         <div class="head">
-          <span class="title">CSS 变量管理</span>
-          <span class="hint">读取本应用当前主题下生效的全部 --el-* / --yd-* 变量，点击任意行复制声明</span>
+          <span class="title">{{ t('pages.cssVars.title') }}</span>
+          <span class="hint">{{ t('pages.cssVars.hint') }}</span>
           <span class="grow" />
           <el-tag size="small" effect="plain" class="mono">{{ source }}</el-tag>
-          <el-button size="small" @click="allVars = readVars(); ElMessage.success(`已刷新，共 ${allVars.length} 个`)">重新读取</el-button>
+          <el-button size="small" @click="reload">{{ t('pages.cssVars.reload') }}</el-button>
         </div>
       </template>
 
       <div class="bar">
-        <el-input v-model="keyword" class="kw" placeholder="按名称或值过滤（如 primary、14px、border）…" clearable />
-        <el-button size="small" @click="copyGroup(filteredEl, 'Element Plus')">复制 --el- 组</el-button>
-        <el-button size="small" @click="copyGroup(filteredYd, '设计令牌')">复制 --yd- 组</el-button>
-        <span class="count">共 {{ allVars.length }} 个（el {{ elVars.length }} / yd {{ ydVars.length }}）</span>
+        <el-input v-model="keyword" class="kw" :placeholder="t('pages.cssVars.filterPlaceholder')" clearable />
+        <el-button size="small" @click="copyGroup(filteredEl, 'copiedGroupEl')">{{ t('pages.cssVars.copyElGroup') }}</el-button>
+        <el-button size="small" @click="copyGroup(filteredYd, 'copiedGroupYd')">{{ t('pages.cssVars.copyYdGroup') }}</el-button>
+        <span class="count">{{ t('pages.cssVars.totalCount', { count: allVars.length, el: elVars.length, yd: ydVars.length }) }}</span>
       </div>
 
       <div class="groups">
         <div class="group">
           <div class="g-head">
-            <span class="g-title">应用设计令牌 --yd-*</span>
+            <span class="g-title">{{ t('pages.cssVars.groupYd') }}</span>
             <span class="g-count">{{ filteredYd.length }}</span>
           </div>
           <div class="v-list">
@@ -135,13 +148,13 @@ async function copyGroup(items: VarItem[], label: string) {
               <span class="v-name mono">{{ v.name }}</span>
               <span class="v-value mono" :class="{ color: v.isColor }">{{ v.value }}</span>
             </div>
-            <el-empty v-if="filteredYd.length === 0" description="无匹配" :image-size="50" />
+            <el-empty v-if="filteredYd.length === 0" :description="t('pages.cssVars.noMatch')" :image-size="50" />
           </div>
         </div>
 
         <div class="group">
           <div class="g-head">
-            <span class="g-title">Element Plus --el-*</span>
+            <span class="g-title">{{ t('pages.cssVars.groupEl') }}</span>
             <span class="g-count">{{ filteredEl.length }}</span>
           </div>
           <div class="v-list">
@@ -150,13 +163,13 @@ async function copyGroup(items: VarItem[], label: string) {
               <span class="v-name mono">{{ v.name }}</span>
               <span class="v-value mono" :class="{ color: v.isColor }">{{ v.value }}</span>
             </div>
-            <el-empty v-if="filteredEl.length === 0" description="无匹配" :image-size="50" />
+            <el-empty v-if="filteredEl.length === 0" :description="t('pages.cssVars.noMatch')" :image-size="50" />
           </div>
         </div>
       </div>
 
       <div class="tip">
-        切换主题后再点「重新读取」即可拿到另一套主题的解析值；值随主题实时解析，与 DevTools 里看到的一致。
+        {{ t('pages.cssVars.tip') }}
       </div>
     </el-card>
   </div>
@@ -183,6 +196,9 @@ async function copyGroup(items: VarItem[], label: string) {
 .head .hint {
   font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
+  /* 英文态提示语更长（Reads every --el-* / --yd-* variable…），允许换行 */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .grow {
   flex: 1;
@@ -203,10 +219,13 @@ async function copyGroup(items: VarItem[], label: string) {
 .count {
   font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
+  /* 英文态计数更长（1234 in total (el 12 / yd 3)），允许换行 */
+  overflow-wrap: anywhere;
 }
 .groups {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, …)：默认 `1fr` 的最小值是 auto，长值（如字体栈）会把列撑爆 */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
 }
 .g-head {
@@ -261,6 +280,8 @@ async function copyGroup(items: VarItem[], label: string) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* flex 子项默认 min-width:auto → 长值（如字体栈）不收缩，会把整行撑破 */
+  min-width: 0;
 }
 .v-value.color {
   color: var(--el-text-color-primary);

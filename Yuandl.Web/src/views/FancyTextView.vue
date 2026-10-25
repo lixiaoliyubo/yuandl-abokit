@@ -2,9 +2,16 @@
 
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { convertAll } from '@/utils/fancyText'
 defineOptions({ name: "string-fancy-text" });
+
+/**
+ * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ *    词条在 `locales/pages/fancyText.ts` 的 `fancyText` 命名空间下。
+ */
+const { t } = useI18n()
 
 /**
  * 文本 → 花样字 / Unicode 变体
@@ -27,9 +34,9 @@ async function copyText(text: string): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success('已复制')
+    ElMessage.success(t('pages.fancyText.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.fancyText.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 </script>
@@ -38,17 +45,17 @@ async function copyText(text: string): Promise<void> {
   <div class="fancy-text">
     <el-card shadow="never">
       <div class="input-row">
-        <span class="label">输入文本：</span>
-        <el-input v-model="input" placeholder="输入要转换的文本，输入即转换" clearable />
+        <span class="label">{{ $t('pages.fancyText.inputLabel') }}</span>
+        <el-input v-model="input" :placeholder="$t('pages.fancyText.placeholder')" clearable />
       </div>
     </el-card>
 
-    <el-empty v-if="!rows.length" description="输入文本后显示全部变体" :image-size="72" />
+    <el-empty v-if="!rows.length" :description="$t('pages.fancyText.emptyDesc')" :image-size="72" />
 
     <el-card v-else shadow="never" class="rows-card">
       <div class="rows yd-zebra">
         <div v-for="row in rows" :key="row.id" class="row" :title="row.result" @click="copyText(row.result)">
-          <span class="row-label">{{ row.label }}</span>
+          <span class="row-label">{{ $t(row.labelKey) }}</span>
           <span class="row-value">{{ row.result }}</span>
         </div>
       </div>

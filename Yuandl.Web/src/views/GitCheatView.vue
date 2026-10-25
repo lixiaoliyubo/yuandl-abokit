@@ -6,143 +6,162 @@
  */
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 defineOptions({ name: "utility-git-cheat" });
+
+const { t } = useI18n()
 
 interface Cmd {
   cmd: string
-  desc: string
+  /** i18n 词条 key（`pages.gitCheat.desc.<分组>.<条目>`） */
+  descKey: string
   danger?: boolean
 }
 interface Group {
-  name: string
+  /** 稳定的分组 id，用于 tab 选中态（不用中文名，避免切语言后错位） */
+  id: string
+  /** i18n 词条 key（`pages.gitCheat.group.<id>`） */
+  nameKey: string
   items: Cmd[]
 }
 
 const GROUPS: Group[] = [
   {
-    name: '仓库初始化',
+    id: 'init',
+    nameKey: 'pages.gitCheat.group.init',
     items: [
-      { cmd: 'git init', desc: '在当前目录初始化仓库' },
-      { cmd: 'git clone <url>', desc: '克隆远程仓库' },
-      { cmd: 'git clone <url> -b <branch> --depth 1', desc: '浅克隆指定分支（只取最新一次提交）' },
-      { cmd: 'git remote add origin <url>', desc: '关联远程仓库' },
-      { cmd: 'git remote -v', desc: '查看远程地址' },
-      { cmd: 'git remote set-url origin <url>', desc: '修改远程地址' },
+      { cmd: 'git init', descKey: 'pages.gitCheat.desc.init.init' },
+      { cmd: 'git clone <url>', descKey: 'pages.gitCheat.desc.init.clone' },
+      { cmd: 'git clone <url> -b <branch> --depth 1', descKey: 'pages.gitCheat.desc.init.cloneShallow' },
+      { cmd: 'git remote add origin <url>', descKey: 'pages.gitCheat.desc.init.remoteAdd' },
+      { cmd: 'git remote -v', descKey: 'pages.gitCheat.desc.init.remoteList' },
+      { cmd: 'git remote set-url origin <url>', descKey: 'pages.gitCheat.desc.init.remoteSetUrl' },
     ],
   },
   {
-    name: '日常提交',
+    id: 'daily',
+    nameKey: 'pages.gitCheat.group.daily',
     items: [
-      { cmd: 'git status', desc: '查看工作区状态' },
-      { cmd: 'git status -s', desc: '精简状态（M/A/??）' },
-      { cmd: 'git add <file>', desc: '暂存指定文件' },
-      { cmd: 'git add -A', desc: '暂存全部改动（含新增/删除）' },
-      { cmd: 'git add -p', desc: '交互式逐块暂存' },
-      { cmd: 'git commit -m "msg"', desc: '提交暂存区' },
-      { cmd: 'git commit -am "msg"', desc: '跳过 add 直接提交已跟踪文件' },
-      { cmd: 'git commit --amend --no-edit', desc: '追加到上一次提交且不改消息' },
-      { cmd: 'git commit --amend -m "msg"', desc: '修改上一次提交信息' },
-      { cmd: 'git push', desc: '推送当前分支' },
-      { cmd: 'git push -u origin <branch>', desc: '首次推送并建立跟踪' },
-      { cmd: 'git pull --rebase', desc: '拉取并以 rebase 方式合并（历史更线性）' },
+      { cmd: 'git status', descKey: 'pages.gitCheat.desc.daily.status' },
+      { cmd: 'git status -s', descKey: 'pages.gitCheat.desc.daily.statusShort' },
+      { cmd: 'git add <file>', descKey: 'pages.gitCheat.desc.daily.add' },
+      { cmd: 'git add -A', descKey: 'pages.gitCheat.desc.daily.addAll' },
+      { cmd: 'git add -p', descKey: 'pages.gitCheat.desc.daily.addPatch' },
+      { cmd: 'git commit -m "msg"', descKey: 'pages.gitCheat.desc.daily.commit' },
+      { cmd: 'git commit -am "msg"', descKey: 'pages.gitCheat.desc.daily.commitAm' },
+      { cmd: 'git commit --amend --no-edit', descKey: 'pages.gitCheat.desc.daily.commitAmendKeep' },
+      { cmd: 'git commit --amend -m "msg"', descKey: 'pages.gitCheat.desc.daily.commitAmend' },
+      { cmd: 'git push', descKey: 'pages.gitCheat.desc.daily.push' },
+      { cmd: 'git push -u origin <branch>', descKey: 'pages.gitCheat.desc.daily.pushSetUpstream' },
+      { cmd: 'git pull --rebase', descKey: 'pages.gitCheat.desc.daily.pullRebase' },
     ],
   },
   {
-    name: '分支管理',
+    id: 'branch',
+    nameKey: 'pages.gitCheat.group.branch',
     items: [
-      { cmd: 'git branch', desc: '列出本地分支' },
-      { cmd: 'git branch -a', desc: '列出本地+远程分支' },
-      { cmd: 'git switch <branch>', desc: '切换分支（新语法）' },
-      { cmd: 'git switch -c <branch>', desc: '新建并切换分支' },
-      { cmd: 'git checkout -b <branch> origin/<branch>', desc: '基于远程分支建本地跟踪分支' },
-      { cmd: 'git merge <branch>', desc: '把指定分支合并进当前分支' },
-      { cmd: 'git merge --no-ff <branch>', desc: '禁用快进，保留合并提交' },
-      { cmd: 'git rebase <branch>', desc: '把当前分支变基到指定分支' },
-      { cmd: 'git rebase -i HEAD~3', desc: '交互式整理最近 3 次提交（squash/fixup/edit）' },
-      { cmd: 'git branch -d <branch>', desc: '删除已合并分支' },
-      { cmd: 'git branch -D <branch>', desc: '强制删除分支（未合并也删）', danger: true },
-      { cmd: 'git push origin --delete <branch>', desc: '删除远程分支', danger: true },
+      { cmd: 'git branch', descKey: 'pages.gitCheat.desc.branch.list' },
+      { cmd: 'git branch -a', descKey: 'pages.gitCheat.desc.branch.listAll' },
+      { cmd: 'git switch <branch>', descKey: 'pages.gitCheat.desc.branch.switch' },
+      { cmd: 'git switch -c <branch>', descKey: 'pages.gitCheat.desc.branch.switchCreate' },
+      { cmd: 'git checkout -b <branch> origin/<branch>', descKey: 'pages.gitCheat.desc.branch.checkoutTrack' },
+      { cmd: 'git merge <branch>', descKey: 'pages.gitCheat.desc.branch.merge' },
+      { cmd: 'git merge --no-ff <branch>', descKey: 'pages.gitCheat.desc.branch.mergeNoFf' },
+      { cmd: 'git rebase <branch>', descKey: 'pages.gitCheat.desc.branch.rebase' },
+      { cmd: 'git rebase -i HEAD~3', descKey: 'pages.gitCheat.desc.branch.rebaseInteractive' },
+      { cmd: 'git branch -d <branch>', descKey: 'pages.gitCheat.desc.branch.delete' },
+      { cmd: 'git branch -D <branch>', descKey: 'pages.gitCheat.desc.branch.deleteForce', danger: true },
+      { cmd: 'git push origin --delete <branch>', descKey: 'pages.gitCheat.desc.branch.deleteRemote', danger: true },
     ],
   },
   {
-    name: '查看历史',
+    id: 'history',
+    nameKey: 'pages.gitCheat.group.history',
     items: [
-      { cmd: 'git log --oneline --graph --decorate -20', desc: '图形化最近 20 次提交' },
-      { cmd: 'git log -p <file>', desc: '查看文件逐次改动' },
-      { cmd: 'git log --author="名字" --since="1 week ago"', desc: '按作者与时间过滤' },
-      { cmd: 'git show <commit>', desc: '查看某次提交详情' },
-      { cmd: 'git diff', desc: '工作区 vs 暂存区差异' },
-      { cmd: 'git diff --staged', desc: '暂存区 vs 上次提交差异' },
-      { cmd: 'git diff <a>..<b> --stat', desc: '两提交间改动文件统计' },
-      { cmd: 'git blame <file>', desc: '逐行显示最后修改者' },
-      { cmd: 'git log -S "关键词"', desc: '搜索代码内容变化（pickaxe）' },
+      { cmd: 'git log --oneline --graph --decorate -20', descKey: 'pages.gitCheat.desc.history.logGraph' },
+      { cmd: 'git log -p <file>', descKey: 'pages.gitCheat.desc.history.logPatch' },
+      { cmd: 'git log --author="name" --since="1 week ago"', descKey: 'pages.gitCheat.desc.history.logAuthor' },
+      { cmd: 'git show <commit>', descKey: 'pages.gitCheat.desc.history.show' },
+      { cmd: 'git diff', descKey: 'pages.gitCheat.desc.history.diff' },
+      { cmd: 'git diff --staged', descKey: 'pages.gitCheat.desc.history.diffStaged' },
+      { cmd: 'git diff <a>..<b> --stat', descKey: 'pages.gitCheat.desc.history.diffStat' },
+      { cmd: 'git blame <file>', descKey: 'pages.gitCheat.desc.history.blame' },
+      { cmd: 'git log -S "keyword"', descKey: 'pages.gitCheat.desc.history.logSearch' },
     ],
   },
   {
-    name: '撤销与回退',
+    id: 'undo',
+    nameKey: 'pages.gitCheat.group.undo',
     items: [
-      { cmd: 'git restore <file>', desc: '丢弃工作区改动（未暂存）' },
-      { cmd: 'git restore --staged <file>', desc: '取消暂存（保留改动）' },
-      { cmd: 'git reset --soft HEAD~1', desc: '撤销上次提交，改动回到暂存区' },
-      { cmd: 'git reset --mixed HEAD~1', desc: '撤销提交与暂存，改动留在工作区' },
-      { cmd: 'git reset --hard HEAD~1', desc: '撤销提交并丢弃全部改动', danger: true },
-      { cmd: 'git revert <commit>', desc: '用新提交反向抵消某次提交（安全，适合已推送）' },
-      { cmd: 'git stash', desc: '暂存当前改动' },
-      { cmd: 'git stash list', desc: '查看暂存列表' },
-      { cmd: 'git stash pop', desc: '恢复并删除最近一条暂存' },
-      { cmd: 'git stash drop', desc: '丢弃最近一条暂存', danger: true },
-      { cmd: 'git clean -fd', desc: '删除未跟踪文件与目录', danger: true },
-      { cmd: 'git clean -fdx', desc: '连 .gitignore 忽略的文件一起删', danger: true },
+      { cmd: 'git restore <file>', descKey: 'pages.gitCheat.desc.undo.restore' },
+      { cmd: 'git restore --staged <file>', descKey: 'pages.gitCheat.desc.undo.restoreStaged' },
+      { cmd: 'git reset --soft HEAD~1', descKey: 'pages.gitCheat.desc.undo.resetSoft' },
+      { cmd: 'git reset --mixed HEAD~1', descKey: 'pages.gitCheat.desc.undo.resetMixed' },
+      { cmd: 'git reset --hard HEAD~1', descKey: 'pages.gitCheat.desc.undo.resetHard', danger: true },
+      { cmd: 'git revert <commit>', descKey: 'pages.gitCheat.desc.undo.revert' },
+      { cmd: 'git stash', descKey: 'pages.gitCheat.desc.undo.stash' },
+      { cmd: 'git stash list', descKey: 'pages.gitCheat.desc.undo.stashList' },
+      { cmd: 'git stash pop', descKey: 'pages.gitCheat.desc.undo.stashPop' },
+      { cmd: 'git stash drop', descKey: 'pages.gitCheat.desc.undo.stashDrop', danger: true },
+      { cmd: 'git clean -fd', descKey: 'pages.gitCheat.desc.undo.clean', danger: true },
+      { cmd: 'git clean -fdx', descKey: 'pages.gitCheat.desc.undo.cleanAll', danger: true },
     ],
   },
   {
-    name: '冲突与排查',
+    id: 'conflict',
+    nameKey: 'pages.gitCheat.group.conflict',
     items: [
-      { cmd: 'git mergetool', desc: '用外部工具解决冲突' },
-      { cmd: 'git merge --abort', desc: '放弃本次合并，回到合并前' },
-      { cmd: 'git rebase --abort', desc: '放弃本次变基' },
-      { cmd: 'git rebase --continue', desc: '解决冲突后继续变基' },
-      { cmd: 'git fsck --lost-found', desc: '找回悬空提交/blob（误删分支后）' },
-      { cmd: 'git reflog', desc: '查看 HEAD 移动历史（补救 reset 的救命命令）' },
-      { cmd: 'git checkout <hash> -- <file>', desc: '从历史版本恢复单个文件' },
-      { cmd: 'git bisect start', desc: '二分查找引入 bug 的提交' },
+      { cmd: 'git mergetool', descKey: 'pages.gitCheat.desc.conflict.mergetool' },
+      { cmd: 'git merge --abort', descKey: 'pages.gitCheat.desc.conflict.mergeAbort' },
+      { cmd: 'git rebase --abort', descKey: 'pages.gitCheat.desc.conflict.rebaseAbort' },
+      { cmd: 'git rebase --continue', descKey: 'pages.gitCheat.desc.conflict.rebaseContinue' },
+      { cmd: 'git fsck --lost-found', descKey: 'pages.gitCheat.desc.conflict.fsck' },
+      { cmd: 'git reflog', descKey: 'pages.gitCheat.desc.conflict.reflog' },
+      { cmd: 'git checkout <hash> -- <file>', descKey: 'pages.gitCheat.desc.conflict.checkoutFile' },
+      { cmd: 'git bisect start', descKey: 'pages.gitCheat.desc.conflict.bisect' },
     ],
   },
   {
-    name: '标签与发布',
+    id: 'tag',
+    nameKey: 'pages.gitCheat.group.tag',
     items: [
-      { cmd: 'git tag', desc: '列出标签' },
-      { cmd: 'git tag -a v1.0.0 -m "release"', desc: '创建附注标签' },
-      { cmd: 'git push origin <tag>', desc: '推送单个标签' },
-      { cmd: 'git push --tags', desc: '推送全部标签' },
-      { cmd: 'git describe --tags', desc: '显示最近标签与距离' },
+      { cmd: 'git tag', descKey: 'pages.gitCheat.desc.tag.list' },
+      { cmd: 'git tag -a v1.0.0 -m "release"', descKey: 'pages.gitCheat.desc.tag.annotated' },
+      { cmd: 'git push origin <tag>', descKey: 'pages.gitCheat.desc.tag.pushOne' },
+      { cmd: 'git push --tags', descKey: 'pages.gitCheat.desc.tag.pushAll' },
+      { cmd: 'git describe --tags', descKey: 'pages.gitCheat.desc.tag.describe' },
     ],
   },
   {
-    name: '配置与技巧',
+    id: 'config',
+    nameKey: 'pages.gitCheat.group.config',
     items: [
-      { cmd: 'git config --global user.name "名字"', desc: '设置全局用户名' },
-      { cmd: 'git config --global user.email "mail"', desc: '设置全局邮箱' },
-      { cmd: 'git config --global core.autocrlf true', desc: 'Windows 换行自动转换' },
-      { cmd: 'git config --global alias.st status', desc: '设置命令别名' },
-      { cmd: 'git cherry-pick <commit>', desc: '把某次提交摘到当前分支' },
-      { cmd: 'git worktree add ../dir <branch>', desc: '在另一目录检出分支（并行开发）' },
-      { cmd: 'git submodule update --init --recursive', desc: '初始化并更新子模块' },
-      { cmd: 'git archive -o out.zip HEAD', desc: '导出指定提交为压缩包（不含 .git）' },
-      { cmd: 'git gc --prune=now', desc: '压缩仓库、清理不可达对象' },
-      { cmd: 'git count-objects -vH', desc: '查看仓库体积构成' },
+      { cmd: 'git config --global user.name "name"', descKey: 'pages.gitCheat.desc.config.userName' },
+      { cmd: 'git config --global user.email "mail"', descKey: 'pages.gitCheat.desc.config.userEmail' },
+      { cmd: 'git config --global core.autocrlf true', descKey: 'pages.gitCheat.desc.config.autocrlf' },
+      { cmd: 'git config --global alias.st status', descKey: 'pages.gitCheat.desc.config.alias' },
+      { cmd: 'git cherry-pick <commit>', descKey: 'pages.gitCheat.desc.config.cherryPick' },
+      { cmd: 'git worktree add ../dir <branch>', descKey: 'pages.gitCheat.desc.config.worktree' },
+      { cmd: 'git submodule update --init --recursive', descKey: 'pages.gitCheat.desc.config.submodule' },
+      { cmd: 'git archive -o out.zip HEAD', descKey: 'pages.gitCheat.desc.config.archive' },
+      { cmd: 'git gc --prune=now', descKey: 'pages.gitCheat.desc.config.gc' },
+      { cmd: 'git count-objects -vH', descKey: 'pages.gitCheat.desc.config.countObjects' },
     ],
   },
 ]
 
-const tab = ref('日常提交')
+const tab = ref('daily')
 const keyword = ref('')
 
 const filtered = computed(() => {
   const k = keyword.value.trim().toLowerCase()
-  if (!k) return GROUPS.find((g) => g.name === tab.value)!.items
+  if (!k) return GROUPS.find((g) => g.id === tab.value)!.items
   // 搜索模式跨组
-  return GROUPS.flatMap((g) => g.items.filter((i) => i.cmd.toLowerCase().includes(k) || i.desc.toLowerCase().includes(k)))
+  return GROUPS.flatMap((g) =>
+    g.items.filter(
+      (i) => i.cmd.toLowerCase().includes(k) || t(i.descKey).toLowerCase().includes(k),
+    ),
+  )
 })
 
 const searching = computed(() => keyword.value.trim().length > 0)
@@ -150,7 +169,7 @@ const searching = computed(() => keyword.value.trim().length > 0)
 function copy(item: Cmd): void {
   void navigator.clipboard
     .writeText(item.cmd)
-    .then(() => ElMessage.success('已复制命令'))
+    .then(() => ElMessage.success(t('pages.gitCheat.copied')))
 }
 </script>
 
@@ -160,9 +179,9 @@ function copy(item: Cmd): void {
       <template #header>
         <div class="head">
           <el-tabs v-model="tab" :class="{ dim: searching }">
-            <el-tab-pane v-for="g in GROUPS" :key="g.name" :label="g.name" :name="g.name" />
+            <el-tab-pane v-for="g in GROUPS" :key="g.id" :label="t(g.nameKey)" :name="g.id" />
           </el-tabs>
-          <el-input v-model="keyword" placeholder="搜索命令或说明（跨分组）…" clearable style="width: 260px" />
+          <el-input v-model="keyword" :placeholder="t('pages.gitCheat.searchPlaceholder')" clearable style="width: 260px" />
         </div>
       </template>
 
@@ -170,14 +189,14 @@ function copy(item: Cmd): void {
         <div v-for="item in filtered" :key="item.cmd" class="row" @click="copy(item)">
           <span class="cmd mono" :class="{ danger: item.danger }">{{ item.cmd }}</span>
           <span class="desc">
-            {{ item.desc }}
-            <el-tag v-if="item.danger" type="danger" size="small" effect="plain">危险</el-tag>
+            {{ t(item.descKey) }}
+            <el-tag v-if="item.danger" type="danger" size="small" effect="plain">{{ t('pages.gitCheat.dangerTag') }}</el-tag>
           </span>
         </div>
-        <el-empty v-if="filtered.length === 0" description="无匹配命令" :image-size="60" />
+        <el-empty v-if="filtered.length === 0" :description="t('pages.gitCheat.noMatch')" :image-size="60" />
       </div>
       <div class="tip">
-        共 {{ filtered.length }} 条{{ searching ? '（搜索结果）' : '' }}；单击任意行复制命令。标红为不可逆或会丢改动的操作。
+        {{ t('pages.gitCheat.tip', { count: filtered.length, suffix: searching ? t('pages.gitCheat.searchSuffix') : '' }) }}
       </div>
     </el-card>
   </div>
@@ -211,10 +230,18 @@ function copy(item: Cmd): void {
 
   :deep(.el-tabs) {
     flex: 1;
+    // 🔴 min-width: 0 —— 英文分组名比中文长得多，flex 项默认的
+    //    `min-width: auto` 会让 tabs 撑破容器、把搜索框挤成 0 宽。
+    //    归零后 tabs 自己收缩，element-plus 渲染左右滚动箭头。
+    min-width: 0;
 
     .el-tabs__header {
       margin-bottom: 0;
     }
+  }
+
+  :deep(.el-input) {
+    flex-shrink: 0;
   }
 
   :deep(.dim .el-tabs__item) {

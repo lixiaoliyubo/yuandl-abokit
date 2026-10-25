@@ -41,12 +41,12 @@ interface FieldDef {
 }
 
 const fields = computed<FieldDef[]>(() => [
-  { key: 'year', labelKey: 'pages.timestamp.year', min: 1, max: 9999, value: year.value },
-  { key: 'month', labelKey: 'pages.timestamp.month', min: 0, max: 13, value: month.value },
-  { key: 'day', labelKey: 'pages.timestamp.day', min: 0, max: 32, value: day.value },
-  { key: 'hour', labelKey: 'pages.timestamp.hour', min: -1, max: 24, value: hour.value },
-  { key: 'minute', labelKey: 'pages.timestamp.minute', min: -1, max: 60, value: minute.value },
-  { key: 'second', labelKey: 'pages.timestamp.second', min: -1, max: 60, value: second.value },
+  { key: 'year', labelKey: 'pages.timestampTool.year', min: 1, max: 9999, value: year.value },
+  { key: 'month', labelKey: 'pages.timestampTool.month', min: 0, max: 13, value: month.value },
+  { key: 'day', labelKey: 'pages.timestampTool.day', min: 0, max: 32, value: day.value },
+  { key: 'hour', labelKey: 'pages.timestampTool.hour', min: -1, max: 24, value: hour.value },
+  { key: 'minute', labelKey: 'pages.timestampTool.minute', min: -1, max: 60, value: minute.value },
+  { key: 'second', labelKey: 'pages.timestampTool.second', min: -1, max: 60, value: second.value },
 ])
 
 function nowSeconds(): number {
@@ -64,7 +64,7 @@ async function convert(input: {
     state.value = await hostApi.native.convertTimestamp(input)
     applyState(state.value)
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.timestamp.convertFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.timestampTool.convertFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -117,9 +117,9 @@ async function onCopy(): Promise<void> {
   if (!timestampInput.value) return
   try {
     await navigator.clipboard.writeText(timestampInput.value)
-    ElMessage.success(t('pages.timestamp.copied'))
+    ElMessage.success(t('pages.timestampTool.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.timestamp.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.timestampTool.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -131,12 +131,12 @@ async function onPaste(): Promise<void> {
     const text = result.text ?? ''
     const value = Number(text)
     if (Number.isNaN(value)) {
-      ElMessage.error(t('pages.timestamp.notANumber'))
+      ElMessage.error(t('pages.timestampTool.notANumber'))
       return
     }
     convert({ timestamp: value, timezoneId: id })
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.timestamp.pasteFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.timestampTool.pasteFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -152,7 +152,7 @@ onMounted(async () => {
       await convert({ timestamp: nowSeconds(), timezoneId: id })
     }
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.timestamp.tzLoadFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.timestampTool.tzLoadFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   } finally {
     loading.value = false
   }
@@ -163,7 +163,7 @@ onMounted(async () => {
   <div class="timestamp-tool">
     <el-alert
       v-if="state?.isInputInvalid"
-      :title="$t('pages.timestamp.invalidValue')"
+      :title="$t('pages.timestampTool.invalidValue')"
       type="warning"
       show-icon
       :closable="false"
@@ -171,7 +171,7 @@ onMounted(async () => {
 
     <el-card shadow="never">
       <div class="block">
-        <div class="label">{{ $t('pages.timestamp.timezone') }}</div>
+        <div class="label">{{ $t('pages.timestampTool.timezone') }}</div>
         <el-select v-model="selectedTz" filterable class="tz-select" :loading="loading" @change="onTimezoneChange">
           <el-option v-for="tz in timezones" :key="tz.id" :label="tz.displayName" :value="tz.displayName" />
         </el-select>
@@ -181,23 +181,23 @@ onMounted(async () => {
     <el-card v-if="state" shadow="never" class="info-panel">
       <div class="dst-message">{{ state.dstMessage }}</div>
       <el-descriptions :column="2" size="small" border>
-        <el-descriptions-item :label="$t('pages.timestamp.offset')">{{ state.dstOffsetValue }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('pages.timestamp.utcTicks')">{{ state.dstUtcTicks }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('pages.timestamp.localDateTime')">{{ state.dstLocalDateTime }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('pages.timestamp.utcDateTime')">{{ state.dstUtcDateTime }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('pages.timestampTool.offset')">{{ state.dstOffsetValue }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('pages.timestampTool.utcTicks')">{{ state.dstUtcTicks }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('pages.timestampTool.localDateTime')">{{ state.dstLocalDateTime }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('pages.timestampTool.utcDateTime')">{{ state.dstUtcDateTime }}</el-descriptions-item>
       </el-descriptions>
     </el-card>
 
     <el-card shadow="never">
       <div class="block">
-        <div class="label">{{ $t('pages.timestamp.timestamp') }}</div>
+        <div class="label">{{ $t('pages.timestampTool.timestamp') }}</div>
         <div class="btn-row">
-          <el-button size="small" @click="onNow">{{ $t('pages.timestamp.now') }}</el-button>
-          <el-button size="small" @click="onPaste">{{ $t('pages.timestamp.paste') }}</el-button>
-          <el-button size="small" @click="onCopy">{{ $t('pages.timestamp.copy') }}</el-button>
+          <el-button size="small" @click="onNow">{{ $t('pages.timestampTool.now') }}</el-button>
+          <el-button size="small" @click="onPaste">{{ $t('pages.timestampTool.paste') }}</el-button>
+          <el-button size="small" @click="onCopy">{{ $t('pages.timestampTool.copy') }}</el-button>
         </div>
       </div>
-      <el-input v-model="timestampInput" :placeholder="$t('pages.timestamp.unixPlaceholder')" @change="onTimestampChange" @keyup.enter="onTimestampChange" />
+      <el-input v-model="timestampInput" :placeholder="$t('pages.timestampTool.unixPlaceholder')" @change="onTimestampChange" @keyup.enter="onTimestampChange" />
     </el-card>
 
     <el-card shadow="never">
@@ -217,7 +217,7 @@ onMounted(async () => {
 
     <el-empty
       v-if="!nativeBridgeAvailable"
-      :description="$t('pages.timestamp.bridgeUnavailable')"
+      :description="$t('pages.timestampTool.bridgeUnavailable')"
     />
   </div>
 </template>

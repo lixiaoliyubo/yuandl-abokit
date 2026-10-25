@@ -2,9 +2,11 @@
 
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { Document, Tickets } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
-import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
+import { APP_TABLES, nowLocalIso } from '@/api/appData'
+import { HostCallError } from '@/api/bridge'
 import type { ColorInfoDto } from '@/types/host'
 import { NAMED_COLORS } from '@/utils/colorData'
 import { colorToModel, type DataColor } from '@/utils/color'
@@ -19,7 +21,30 @@ defineOptions({ name: "debugging-color" });
  * 读取无 ORDER BY，前端按 `id` 升序呈现（即「插入序」）。
  * 库里的值可能是 `#AARRGGBB` 格式，本页 `colorValue` 是 `#RRGGBB`（`colorToModel` 两种都吃）。
  * 导出用浏览器下载。
+ *
+ * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/color.ts` 的 `color` 命名空间下。
  */
+
+const { t, locale } = useI18n()
+
+/**
+ * 远程库操作失败的话术。
+ *
+ * 🔴 不用 `api/appData.ts` 的 `describeDataError` —— 它写死在共享层（含中文），
+ *    还有别的未迁移页面在用，改它会波及别人；本页改走自己的词条。
+ */
+function dataError(cause: unknown, messageKey: string): string {
+  const detail = cause instanceof Error ? cause.message : String(cause)
+  if (cause instanceof HostCallError) {
+    if (cause.code === 'DbNotConfigured') {
+      return t('pages.color.dbNotConfigured', { msg: detail })
+    }
+    if (cause.code === 'UnknownTable') {
+      return t('pages.color.unknownTable', { msg: detail })
+    }
+  }
+  return t(`pages.color.${messageKey}`, { msg: detail })
+}
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 
@@ -59,6 +84,26 @@ function isFollowed(hex: string): boolean {
   return followedSet.value.has(hex)
 }
 
+/**
+ * 颜色显示名。
+ *
+ * 🔴 颜色名是「颜色本身的数据」，但它有中英两套 —— 中文态用中文名（爱丽丝蓝），
+ *    英文态用 WPF 名（AliceBlue）；收藏色（自定义 hex）没有 WPF 名，回落到英文分桶名。
+ *    `locale` 是响应式的，切语言会跟着刷新。
+ */
+function colorNameOf(c: DataColor): string {
+  return locale.value === 'en-US' ? c.name || c.colorName : c.colorTitle
+}
+
+/** 「中文名称 / WPF 名称」那一栏：两种语言下标题与取值一起换 */
+const nameRow = computed(() => {
+  if (locale.value !== 'en-US') {
+    return { label: t('pages.color.labelName'), value: curColor.value.colorTitle }
+  }
+  // 英文态不显示中文名：有 WPF 名就显示 WPF 名，没有（自定义 hex）就回落成英文分桶名
+  return { label: t('pages.color.labelName'), value: curColor.value.name || curColor.value.colorName }
+})
+
 /** 从远程库加载收藏（旧 `ReloadFollow`） */
 async function loadFavorites(): Promise<void> {
   if (!nativeBridgeAvailable) return
@@ -67,14 +112,14 @@ async function loadFavorites(): Promise<void> {
     favoriteRows.value = [...rows].sort((a, b) => a.id - b.id)
   } catch (cause: unknown) {
     favoriteRows.value = []
-    ElMessage.error(describeDataError(cause, '加载收藏颜色'))
+    ElMessage.error(dataError(cause, 'loadFavoritesFailed'))
   }
 }
 
 /** 收藏/取消收藏（已存在则删、否则插入） */
 async function toggleFollow(hex: string): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.color.bridgeUnavailable'))
     return
   }
 
@@ -89,7 +134,7 @@ async function toggleFollow(hex: string): Promise<void> {
       favoriteRows.value = [...favoriteRows.value, { id, colorCode: hex, createTime }]
     }
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, row ? '取消收藏' : '加入收藏'))
+    ElMessage.error(dataError(cause, row ? 'removeFavoriteFailed' : 'addFavoriteFailed'))
   }
 }
 
@@ -120,8 +165,10 @@ function copyText(text: string, label = text): void {
   if (!text) return
   navigator.clipboard
     .writeText(text)
-    .then(() => ElMessage.success(`已复制 ${label}`))
-    .catch((cause: unknown) => ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`))
+    .then(() => ElMessage.success(t('pages.color.copied', { label })))
+    .catch((cause: unknown) =>
+      ElMessage.error(t('pages.color.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) })),
+    )
 }
 
 function removeFavorite(hex: string): void {
@@ -140,6 +187,7 @@ function download(content: string, filename: string, mime: string): void {
 
 /** 导出收藏（txt/json 两种，键序保持一致） */
 function exportFavorites(format: 'txt' | 'json'): void {
+  // 🔴 导出字段名**不随界面语言变** —— 它是数据格式（下游脚本按字段名解析），不是 UI 文案。
   const rows = favoriteModels.value.map((c) => ({
     颜色: c.colorValue,
     颜色名称: c.colorName,
@@ -148,7 +196,7 @@ function exportFavorites(format: 'txt' | 'json'): void {
     RGB: c.colorRgb,
   }))
   if (rows.length === 0) {
-    ElMessage.warning('暂无收藏颜色')
+    ElMessage.warning(t('pages.color.noFavoritesToExport'))
     return
   }
   if (format === 'txt') {
@@ -162,14 +210,19 @@ function exportFavorites(format: 'txt' | 'json'): void {
 }
 
 /**
- * 搜索过滤：ColorName / ColorValue(hex) / ColorRgb 匹配，大小写敏感；
- * 不含 WPF 名 name（ColorName 是分桶英文名，不是 WPF 名）
+ * 搜索过滤：显示名（中文名 / WPF 名，按语言切换的那个）/ ColorName / ColorValue(hex) / ColorRgb 匹配，
+ * 大小写敏感。显示名必须参与匹配 —— 否则英文态下看到的 WPF 名（如 AliceBlue）搜不出来。
  */
 const filtered = computed(() => {
   const q = searchText.value.trim()
   if (!q) return allColors
   return allColors.filter(
-    (c) => c.colorName.includes(q) || c.colorValue.includes(q) || c.colorRgb.includes(q),
+    (c) =>
+      c.colorName.includes(q) ||
+      c.name.includes(q) ||
+      c.colorTitle.includes(q) ||
+      c.colorValue.includes(q) ||
+      c.colorRgb.includes(q),
   )
 })
 
@@ -188,19 +241,19 @@ onMounted(() => {
             <el-input v-model="hexInput" placeholder="#RRGGBB" class="hex-input" @keyup.enter="applyHexInput" @blur="applyHexInput" />
             <input type="color" class="native-picker" :value="curColor.colorValue.slice(0, 7)" @input="onNativePick" />
             <el-button type="primary" @click="toggleFollow(curColor.colorValue)">
-              {{ isFollowed(curColor.colorValue) ? '取消收藏' : '加入收藏' }}
+              {{ isFollowed(curColor.colorValue) ? t('pages.color.removeFavorite') : t('pages.color.addFavorite') }}
             </el-button>
           </div>
 
           <div class="fav-block">
             <div class="fav-header">
-              <span class="fav-title">收藏颜色</span>
+              <span class="fav-title">{{ t('pages.color.favoritesTitle') }}</span>
               <el-dropdown v-if="favoriteModels.length" trigger="click" @command="exportFavorites">
-                <el-button size="small" text>导出 ▾</el-button>
+                <el-button size="small" text>{{ t('pages.color.exportMenu') }}</el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
-                    <el-dropdown-item command="txt"><el-icon><Document /></el-icon>导出为 TXT</el-dropdown-item>
-                    <el-dropdown-item command="json"><el-icon><Tickets /></el-icon>导出为 JSON</el-dropdown-item>
+                    <el-dropdown-item command="txt"><el-icon><Document /></el-icon>{{ t('pages.color.exportTxt') }}</el-dropdown-item>
+                    <el-dropdown-item command="json"><el-icon><Tickets /></el-icon>{{ t('pages.color.exportJson') }}</el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
@@ -210,7 +263,7 @@ onMounted(() => {
                 v-for="c in favoriteModels"
                 :key="c.colorValue"
                 class="fav-swatch"
-                :title="`${c.colorTitle} ${c.colorValue}（右键删除）`"
+                :title="t('pages.color.favSwatchTitle', { name: colorNameOf(c), value: c.colorValue })"
                 :style="{ background: c.colorValue }"
                 @click="selectColor(c)"
                 @contextmenu.prevent="removeFavorite(c.colorValue)"
@@ -218,23 +271,23 @@ onMounted(() => {
                 <span class="fav-dot" :style="{ background: c.colorEntary }"></span>
               </div>
             </div>
-            <el-empty v-else :image-size="40" description="暂无收藏" />
+            <el-empty v-else :image-size="40" :description="t('pages.color.noFavorites')" />
           </div>
         </div>
 
         <div class="cur-detail">
           <el-descriptions :column="2" size="small" border>
-            <el-descriptions-item label="颜色">
+            <el-descriptions-item :label="t('pages.color.labelColor')">
               <span class="swatch" :style="{ background: curColor.colorValue }"></span>
             </el-descriptions-item>
-            <el-descriptions-item label="颜色名称">
+            <el-descriptions-item :label="t('pages.color.labelColorName')">
               <el-button size="small" text @click="copyText(curColor.colorName)">{{ curColor.colorName }}</el-button>
             </el-descriptions-item>
-            <el-descriptions-item label="中文名称">{{ curColor.colorTitle }}</el-descriptions-item>
+            <el-descriptions-item :label="nameRow.label">{{ nameRow.value }}</el-descriptions-item>
             <el-descriptions-item label="HEX">
               <el-button size="small" text @click="copyText(curColor.colorValue)">{{ curColor.colorValue }}</el-button>
             </el-descriptions-item>
-            <el-descriptions-item label="反差色">
+            <el-descriptions-item :label="t('pages.color.labelContrast')">
               <span class="swatch" :style="{ background: curColor.colorEntary }"></span>
             </el-descriptions-item>
             <el-descriptions-item label="RGB">
@@ -248,16 +301,16 @@ onMounted(() => {
     <!-- 搜索 -->
     <el-card shadow="never" class="search-card">
       <div class="toolbar">
-        <el-input v-model="searchText" placeholder="请输入颜色名称或颜色值" clearable class="search" />
-        <span class="count">共 {{ filtered.length }} 种颜色</span>
+        <el-input v-model="searchText" :placeholder="t('pages.color.searchPlaceholder')" clearable class="search" />
+        <span class="count">{{ t('pages.color.totalCount', { count: filtered.length }) }}</span>
       </div>
     </el-card>
 
     <!-- 颜色网格 -->
     <div class="grid">
-      <div v-for="c in filtered" :key="c.colorValue" class="color-card" :title="c.colorTitle" @click="selectColor(c)">
+      <div v-for="c in filtered" :key="c.colorValue" class="color-card" :title="colorNameOf(c)" @click="selectColor(c)">
         <div class="color-swatch" :style="{ background: c.colorValue }">
-          <span class="color-swatch-label" :style="{ color: c.colorEntary }">{{ c.colorTitle }}</span>
+          <span class="color-swatch-label" :style="{ color: c.colorEntary }">{{ colorNameOf(c) }}</span>
         </div>
         <div class="color-meta">
           <el-button size="small" text @click.stop="copyText(c.colorName)">{{ c.colorName }}</el-button>
@@ -301,8 +354,15 @@ onMounted(() => {
 .cur-inputs {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 12px;
+}
+
+.cur-inputs > .el-button {
+  /* 英文态按钮文案更长（Add to favorites），不允许被挤扁 */
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .hex-input {
@@ -360,7 +420,8 @@ onMounted(() => {
 }
 
 .cur-detail {
-  width: 340px;
+  /* 英文态表头更长（Contrast color / WPF name），给宽一点免得内容被挤没 */
+  width: 380px;
   flex-shrink: 0;
 }
 
@@ -420,6 +481,11 @@ onMounted(() => {
   font-size: 13px;
   font-weight: 600;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  /* 英文态显示 WPF 名（如 LightGoldenrodYellow）比中文名长，截断而不是撑破色块 */
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .color-meta {

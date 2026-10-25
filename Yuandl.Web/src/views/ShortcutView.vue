@@ -8,14 +8,22 @@
  */
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 defineOptions({ name: "utility-shortcuts" });
 
+const { t, locale } = useI18n()
+
 interface Combo {
+  /** 按键串；中文片段写成 `{arrow}` 之类的占位符，渲染时按语言替换 */
   keys: string
-  desc: string
+  /** i18n 词条 key（`pages.shortcut.desc.<分组>.<条目>`） */
+  descKey: string
 }
 interface Group {
-  name: string
+  /** 稳定的分组 id，用于 tab 选中态（不用中文名，避免切语言后错位） */
+  id: string
+  /** i18n 词条 key（`pages.shortcut.group.<id>`） */
+  nameKey: string
   items: Combo[]
 }
 
@@ -29,205 +37,213 @@ interface Group {
  */
 const SYSTEM_GROUPS: Group[] = [
   {
-    name: 'Windows 系统',
+    id: 'windows',
+    nameKey: 'pages.shortcut.group.windows',
     items: [
-      { keys: 'Win + D', desc: '显示桌面 / 还原窗口' },
-      { keys: 'Win + E', desc: '打开资源管理器' },
-      { keys: 'Win + L', desc: '锁定电脑' },
-      { keys: 'Win + Tab', desc: '任务视图' },
-      { keys: 'Win + V', desc: '剪贴板历史' },
-      { keys: 'Win + Shift + S', desc: '截图（区域）' },
-      { keys: 'Win + .', desc: 'Emoji / 符号面板' },
-      { keys: 'Win + ↑ / ↓', desc: '窗口最大化 / 还原' },
-      { keys: 'Win + ← / →', desc: '窗口贴靠左右半屏' },
-      { keys: 'Alt + Tab', desc: '切换窗口' },
-      { keys: 'Alt + F4', desc: '关闭当前程序' },
-      { keys: 'Ctrl + Shift + Esc', desc: '直接打开任务管理器' },
-      { keys: 'Ctrl + Alt + Del', desc: '安全选项界面' },
-      { keys: 'Win + R', desc: '运行对话框' },
-      { keys: 'F2', desc: '重命名选中文件' },
-      { keys: 'F5', desc: '刷新' },
-      { keys: 'Shift + Delete', desc: '永久删除（不进回收站）' },
-      { keys: 'Win + P', desc: '投屏模式切换' },
+      { keys: 'Win + D', descKey: 'pages.shortcut.desc.windows.showDesktop' },
+      { keys: 'Win + E', descKey: 'pages.shortcut.desc.windows.openExplorer' },
+      { keys: 'Win + L', descKey: 'pages.shortcut.desc.windows.lockComputer' },
+      { keys: 'Win + Tab', descKey: 'pages.shortcut.desc.windows.taskView' },
+      { keys: 'Win + V', descKey: 'pages.shortcut.desc.windows.clipboardHistory' },
+      { keys: 'Win + Shift + S', descKey: 'pages.shortcut.desc.windows.screenshotRegion' },
+      { keys: 'Win + .', descKey: 'pages.shortcut.desc.windows.emojiPanel' },
+      { keys: 'Win + ↑ / ↓', descKey: 'pages.shortcut.desc.windows.maximizeRestore' },
+      { keys: 'Win + ← / →', descKey: 'pages.shortcut.desc.windows.snapHalf' },
+      { keys: 'Alt + Tab', descKey: 'pages.shortcut.desc.windows.switchWindow' },
+      { keys: 'Alt + F4', descKey: 'pages.shortcut.desc.windows.closeProgram' },
+      { keys: 'Ctrl + Shift + Esc', descKey: 'pages.shortcut.desc.windows.openTaskManager' },
+      { keys: 'Ctrl + Alt + Del', descKey: 'pages.shortcut.desc.windows.securityOptions' },
+      { keys: 'Win + R', descKey: 'pages.shortcut.desc.windows.runDialog' },
+      { keys: 'F2', descKey: 'pages.shortcut.desc.windows.renameFile' },
+      { keys: 'F5', descKey: 'pages.shortcut.desc.windows.refresh' },
+      { keys: 'Shift + Delete', descKey: 'pages.shortcut.desc.windows.deletePermanent' },
+      { keys: 'Win + P', descKey: 'pages.shortcut.desc.windows.projectMode' },
     ],
   },
   {
-    name: '通用编辑',
+    id: 'editing',
+    nameKey: 'pages.shortcut.group.editing',
     items: [
-      { keys: 'Ctrl + C / X / V', desc: '复制 / 剪切 / 粘贴' },
-      { keys: 'Ctrl + Z / Y', desc: '撤销 / 重做' },
-      { keys: 'Ctrl + A', desc: '全选' },
-      { keys: 'Ctrl + F', desc: '查找' },
-      { keys: 'Ctrl + H', desc: '替换' },
-      { keys: 'Ctrl + S / Shift + S', desc: '保存 / 另存为' },
-      { keys: 'Ctrl + N / T', desc: '新建（文档 / 标签页）' },
-      { keys: 'Home / End', desc: '行首 / 行尾' },
-      { keys: 'Ctrl + Home / End', desc: '文档开头 / 结尾' },
-      { keys: 'Shift + 方向键', desc: '选择文本' },
-      { keys: 'Ctrl + Shift + 方向键', desc: '按词选择' },
-      { keys: 'Ctrl + Backspace', desc: '删除前一个词' },
+      { keys: 'Ctrl + C / X / V', descKey: 'pages.shortcut.desc.editing.copyCutPaste' },
+      { keys: 'Ctrl + Z / Y', descKey: 'pages.shortcut.desc.editing.undoRedo' },
+      { keys: 'Ctrl + A', descKey: 'pages.shortcut.desc.editing.selectAll' },
+      { keys: 'Ctrl + F', descKey: 'pages.shortcut.desc.editing.find' },
+      { keys: 'Ctrl + H', descKey: 'pages.shortcut.desc.editing.replace' },
+      { keys: 'Ctrl + S / Shift + S', descKey: 'pages.shortcut.desc.editing.saveSaveAs' },
+      { keys: 'Ctrl + N / T', descKey: 'pages.shortcut.desc.editing.newDocTab' },
+      { keys: 'Home / End', descKey: 'pages.shortcut.desc.editing.lineStartEnd' },
+      { keys: 'Ctrl + Home / End', descKey: 'pages.shortcut.desc.editing.docStartEnd' },
+      { keys: 'Shift + {arrow}', descKey: 'pages.shortcut.desc.editing.selectText' },
+      { keys: 'Ctrl + Shift + {arrow}', descKey: 'pages.shortcut.desc.editing.selectByWord' },
+      { keys: 'Ctrl + Backspace', descKey: 'pages.shortcut.desc.editing.deleteWord' },
     ],
   },
   {
-    name: 'VS Code',
+    id: 'vscode',
+    nameKey: 'pages.shortcut.group.vscode',
     items: [
-      { keys: 'Ctrl + P', desc: '按文件名快速打开' },
-      { keys: 'Ctrl + Shift + P', desc: '命令面板' },
-      { keys: 'Ctrl + Shift + O', desc: '按符号跳转' },
-      { keys: 'Ctrl + G', desc: '跳转到行' },
-      { keys: 'Ctrl + Shift + F', desc: '全局搜索' },
-      { keys: 'Ctrl + Shift + F → 右键', desc: '全局替换' },
-      { keys: 'Ctrl + D', desc: '选中下一个相同词（多光标）' },
-      { keys: 'Ctrl + Alt + ↑ / ↓', desc: '上/下添加光标' },
-      { keys: 'Alt + ↑ / ↓', desc: '移动当前行' },
-      { keys: 'Shift + Alt + ↑ / ↓', desc: '复制当前行' },
-      { keys: 'Ctrl + /', desc: '注释/取消注释当前行' },
-      { keys: 'Shift + Alt + F', desc: '格式化整个文档' },
-      { keys: 'Ctrl + K, Ctrl + F', desc: '格式化选区' },
-      { keys: 'F12', desc: '转到定义' },
-      { keys: 'Alt + F12', desc: '速览定义（Peek）' },
-      { keys: 'Shift + Alt + O', desc: '整理并删除未使用的 import' },
-      { keys: 'Ctrl + B', desc: '收起/展开侧边栏' },
-      { keys: 'Ctrl + `', desc: '切换集成终端' },
-      { keys: 'F2', desc: '重命名符号（重构）' },
-      { keys: 'Ctrl + K, Z', desc: '禅模式' },
+      { keys: 'Ctrl + P', descKey: 'pages.shortcut.desc.vscode.quickOpen' },
+      { keys: 'Ctrl + Shift + P', descKey: 'pages.shortcut.desc.vscode.commandPalette' },
+      { keys: 'Ctrl + Shift + O', descKey: 'pages.shortcut.desc.vscode.goToSymbol' },
+      { keys: 'Ctrl + G', descKey: 'pages.shortcut.desc.vscode.goToLine' },
+      { keys: 'Ctrl + Shift + F', descKey: 'pages.shortcut.desc.vscode.globalSearch' },
+      { keys: 'Ctrl + Shift + F → {rightClick}', descKey: 'pages.shortcut.desc.vscode.globalReplace' },
+      { keys: 'Ctrl + D', descKey: 'pages.shortcut.desc.vscode.nextOccurrence' },
+      { keys: 'Ctrl + Alt + ↑ / ↓', descKey: 'pages.shortcut.desc.vscode.addCursor' },
+      { keys: 'Alt + ↑ / ↓', descKey: 'pages.shortcut.desc.vscode.moveLine' },
+      { keys: 'Shift + Alt + ↑ / ↓', descKey: 'pages.shortcut.desc.vscode.copyLine' },
+      { keys: 'Ctrl + /', descKey: 'pages.shortcut.desc.vscode.toggleComment' },
+      { keys: 'Shift + Alt + F', descKey: 'pages.shortcut.desc.vscode.formatDocument' },
+      { keys: 'Ctrl + K, Ctrl + F', descKey: 'pages.shortcut.desc.vscode.formatSelection' },
+      { keys: 'F12', descKey: 'pages.shortcut.desc.vscode.goToDefinition' },
+      { keys: 'Alt + F12', descKey: 'pages.shortcut.desc.vscode.peekDefinition' },
+      { keys: 'Shift + Alt + O', descKey: 'pages.shortcut.desc.vscode.organizeImports' },
+      { keys: 'Ctrl + B', descKey: 'pages.shortcut.desc.vscode.toggleSidebar' },
+      { keys: 'Ctrl + `', descKey: 'pages.shortcut.desc.vscode.toggleTerminal' },
+      { keys: 'F2', descKey: 'pages.shortcut.desc.vscode.renameSymbol' },
+      { keys: 'Ctrl + K, Z', descKey: 'pages.shortcut.desc.vscode.zenMode' },
     ],
   },
   {
-    name: 'Visual Studio',
+    id: 'vs',
+    nameKey: 'pages.shortcut.group.vs',
     items: [
       // 通用（VS 2019 / 2022 / 2026 一致）
-      { keys: 'Ctrl + K, Ctrl + D', desc: '格式化整个文档' },
-      { keys: 'Ctrl + K, Ctrl + F', desc: '格式化选中内容' },
-      { keys: 'Ctrl + K, Ctrl + C', desc: '注释选中行' },
-      { keys: 'Ctrl + K, Ctrl + U', desc: '取消注释选中行' },
-      { keys: 'Ctrl + K, Ctrl + K', desc: '设置/取消书签' },
-      { keys: 'Ctrl + K, Ctrl + N', desc: '跳转到下一个书签' },
-      { keys: 'Ctrl + K, Ctrl + W', desc: '书签窗口（列出全部书签）' },
-      { keys: 'Ctrl + M, Ctrl + O', desc: '折叠到定义（只看方法签名）' },
-      { keys: 'Ctrl + M, Ctrl + M', desc: '展开/折叠当前区域' },
-      { keys: 'Ctrl + M, Ctrl + L', desc: '全部展开/折叠' },
-      { keys: 'Ctrl + R, Ctrl + R', desc: '重命名符号（重构）' },
-      { keys: 'Ctrl + R, Ctrl + E', desc: '封装字段（生成属性）' },
-      { keys: 'Ctrl + R, Ctrl + I', desc: '提取接口' },
-      { keys: 'Ctrl + R, Ctrl + M', desc: '提取方法' },
-      { keys: 'Ctrl + .', desc: '快速操作与重构（灯泡）' },
-      { keys: 'Ctrl + Shift + Space', desc: '参数信息提示' },
-      { keys: 'Ctrl + Space', desc: 'IntelliSense 补全' },
-      { keys: 'Ctrl + Shift + V', desc: '剪贴板环（历史粘贴）' },
-      { keys: 'Ctrl + ,', desc: '导航到（文件/类型/成员）' },
-      { keys: 'Ctrl + T', desc: '转到全部（含行号、类型）' },
-      { keys: 'Ctrl + ;', desc: '搜索解决方案资源管理器' },
-      { keys: 'F12', desc: '转到定义' },
-      { keys: 'Ctrl + F12', desc: '转到实现' },
-      { keys: 'Shift + F12', desc: '查找所有引用' },
-      { keys: 'Alt + F12', desc: '速览定义（不跳转）' },
-      { keys: 'Ctrl + -', desc: '导航后退' },
-      { keys: 'Ctrl + Shift + -', desc: '导航前进' },
-      { keys: 'Ctrl + Alt + L', desc: '打开解决方案资源管理器' },
-      { keys: 'Ctrl + Alt + A', desc: '命令窗口' },
-      { keys: 'Ctrl + Alt + O', desc: '输出窗口' },
-      { keys: 'Ctrl + \\, Ctrl + E', desc: '错误列表' },
-      { keys: 'Ctrl + Alt + P', desc: '附加到进程（调试）' },
-      { keys: 'F5', desc: '启动调试' },
-      { keys: 'Ctrl + F5', desc: '不调试直接启动' },
-      { keys: 'Shift + F5', desc: '停止调试' },
-      { keys: 'Ctrl + Shift + B', desc: '生成解决方案' },
-      { keys: 'F9', desc: '设置/取消断点' },
-      { keys: 'Ctrl + Shift + F9', desc: '删除所有断点' },
-      { keys: 'F10', desc: '逐过程调试' },
-      { keys: 'F11', desc: '逐语句调试' },
-      { keys: 'Shift + F11', desc: '跳出当前方法' },
-      { keys: 'Ctrl + Alt + Q', desc: '切换到即时窗口' },
-      { keys: 'Ctrl + Shift + A', desc: '添加新项' },
-      { keys: 'Ctrl + Shift + N', desc: '新建项目' },
-      { keys: 'Alt + Enter', desc: '属性窗口（选中项）' },
-      { keys: 'Ctrl + Alt + X', desc: '工具箱' },
-      { keys: 'Shift + Alt + A', desc: '添加现有项' },
+      { keys: 'Ctrl + K, Ctrl + D', descKey: 'pages.shortcut.desc.vs.formatDocument' },
+      { keys: 'Ctrl + K, Ctrl + F', descKey: 'pages.shortcut.desc.vs.formatSelection' },
+      { keys: 'Ctrl + K, Ctrl + C', descKey: 'pages.shortcut.desc.vs.commentSelection' },
+      { keys: 'Ctrl + K, Ctrl + U', descKey: 'pages.shortcut.desc.vs.uncommentSelection' },
+      { keys: 'Ctrl + K, Ctrl + K', descKey: 'pages.shortcut.desc.vs.toggleBookmark' },
+      { keys: 'Ctrl + K, Ctrl + N', descKey: 'pages.shortcut.desc.vs.nextBookmark' },
+      { keys: 'Ctrl + K, Ctrl + W', descKey: 'pages.shortcut.desc.vs.bookmarkWindow' },
+      { keys: 'Ctrl + M, Ctrl + O', descKey: 'pages.shortcut.desc.vs.collapseToDefinition' },
+      { keys: 'Ctrl + M, Ctrl + M', descKey: 'pages.shortcut.desc.vs.expandCollapseRegion' },
+      { keys: 'Ctrl + M, Ctrl + L', descKey: 'pages.shortcut.desc.vs.expandCollapseAll' },
+      { keys: 'Ctrl + R, Ctrl + R', descKey: 'pages.shortcut.desc.vs.renameSymbol' },
+      { keys: 'Ctrl + R, Ctrl + E', descKey: 'pages.shortcut.desc.vs.encapsulateField' },
+      { keys: 'Ctrl + R, Ctrl + I', descKey: 'pages.shortcut.desc.vs.extractInterface' },
+      { keys: 'Ctrl + R, Ctrl + M', descKey: 'pages.shortcut.desc.vs.extractMethod' },
+      { keys: 'Ctrl + .', descKey: 'pages.shortcut.desc.vs.lightBulb' },
+      { keys: 'Ctrl + Shift + Space', descKey: 'pages.shortcut.desc.vs.paramInfo' },
+      { keys: 'Ctrl + Space', descKey: 'pages.shortcut.desc.vs.intelliSense' },
+      { keys: 'Ctrl + Shift + V', descKey: 'pages.shortcut.desc.vs.clipboardRing' },
+      { keys: 'Ctrl + ,', descKey: 'pages.shortcut.desc.vs.navigateTo' },
+      { keys: 'Ctrl + T', descKey: 'pages.shortcut.desc.vs.goToAll' },
+      { keys: 'Ctrl + ;', descKey: 'pages.shortcut.desc.vs.searchSolutionExplorer' },
+      { keys: 'F12', descKey: 'pages.shortcut.desc.vs.goToDefinition' },
+      { keys: 'Ctrl + F12', descKey: 'pages.shortcut.desc.vs.goToImplementation' },
+      { keys: 'Shift + F12', descKey: 'pages.shortcut.desc.vs.findAllReferences' },
+      { keys: 'Alt + F12', descKey: 'pages.shortcut.desc.vs.peekDefinition' },
+      { keys: 'Ctrl + -', descKey: 'pages.shortcut.desc.vs.navigateBack' },
+      { keys: 'Ctrl + Shift + -', descKey: 'pages.shortcut.desc.vs.navigateForward' },
+      { keys: 'Ctrl + Alt + L', descKey: 'pages.shortcut.desc.vs.openSolutionExplorer' },
+      { keys: 'Ctrl + Alt + A', descKey: 'pages.shortcut.desc.vs.commandWindow' },
+      { keys: 'Ctrl + Alt + O', descKey: 'pages.shortcut.desc.vs.outputWindow' },
+      { keys: 'Ctrl + \\, Ctrl + E', descKey: 'pages.shortcut.desc.vs.errorList' },
+      { keys: 'Ctrl + Alt + P', descKey: 'pages.shortcut.desc.vs.attachToProcess' },
+      { keys: 'F5', descKey: 'pages.shortcut.desc.vs.startDebugging' },
+      { keys: 'Ctrl + F5', descKey: 'pages.shortcut.desc.vs.startWithoutDebugging' },
+      { keys: 'Shift + F5', descKey: 'pages.shortcut.desc.vs.stopDebugging' },
+      { keys: 'Ctrl + Shift + B', descKey: 'pages.shortcut.desc.vs.buildSolution' },
+      { keys: 'F9', descKey: 'pages.shortcut.desc.vs.toggleBreakpoint' },
+      { keys: 'Ctrl + Shift + F9', descKey: 'pages.shortcut.desc.vs.deleteAllBreakpoints' },
+      { keys: 'F10', descKey: 'pages.shortcut.desc.vs.stepOver' },
+      { keys: 'F11', descKey: 'pages.shortcut.desc.vs.stepInto' },
+      { keys: 'Shift + F11', descKey: 'pages.shortcut.desc.vs.stepOut' },
+      { keys: 'Ctrl + Alt + Q', descKey: 'pages.shortcut.desc.vs.immediateWindow' },
+      { keys: 'Ctrl + Shift + A', descKey: 'pages.shortcut.desc.vs.addNewItem' },
+      { keys: 'Ctrl + Shift + N', descKey: 'pages.shortcut.desc.vs.newProject' },
+      { keys: 'Alt + Enter', descKey: 'pages.shortcut.desc.vs.propertiesWindow' },
+      { keys: 'Ctrl + Alt + X', descKey: 'pages.shortcut.desc.vs.toolbox' },
+      { keys: 'Shift + Alt + A', descKey: 'pages.shortcut.desc.vs.addExistingItem' },
       // VS 2022 / 2026 新增或强化的能力
-      { keys: 'Ctrl + Q', desc: '全局搜索（VS 2022 起即特性搜索框）' },
-      { keys: 'Ctrl + Alt + 单击', desc: '多处编辑（多光标，VS 2022 17.3+）' },
-      { keys: 'Alt + 单击并拖动', desc: '框选式多光标编辑' },
-      { keys: 'Ctrl + Shift + ,', desc: '查看调用层次（部分版本）' },
-      { keys: 'F7 / Shift + F7', desc: '切换设计器与代码视图' },
+      { keys: 'Ctrl + Q', descKey: 'pages.shortcut.desc.vs.globalSearch' },
+      { keys: 'Ctrl + Alt + {click}', descKey: 'pages.shortcut.desc.vs.multiEdit' },
+      { keys: 'Alt + {clickAndDrag}', descKey: 'pages.shortcut.desc.vs.boxSelect' },
+      { keys: 'Ctrl + Shift + ,', descKey: 'pages.shortcut.desc.vs.callHierarchy' },
+      { keys: 'F7 / Shift + F7', descKey: 'pages.shortcut.desc.vs.toggleDesigner' },
     ],
   },
   {
-    name: 'WPF DataGrid',
+    id: 'wpf',
+    nameKey: 'pages.shortcut.group.wpf',
     items: [
       // 运行期交互（写代码时最常查：给用户做键盘导航要照着实现）
-      { keys: 'Tab / Shift + Tab', desc: '单元格间左右移动（越过行尾进下一行）' },
-      { keys: '↑ / ↓', desc: '上下移动当前单元格（保持列位置）' },
-      { keys: '← / →', desc: '同一行内左右移动单元格' },
-      { keys: 'Home / End', desc: '跳到行首 / 行尾单元格' },
-      { keys: 'Ctrl + Home / End', desc: '跳到第一格 / 最后一格' },
-      { keys: 'PageUp / PageDown', desc: '翻页（按可视行数）' },
-      { keys: 'Enter', desc: '提交编辑并下移一行' },
-      { keys: 'Esc', desc: '取消当前单元格编辑（回到编辑前的值）' },
-      { keys: 'F2', desc: '进入单元格编辑态' },
-      { keys: 'Space', desc: '切换 CheckBox / 选中行' },
-      { keys: 'Ctrl + A', desc: '全选所有单元格（SelectionUnit=Cell 时）' },
-      { keys: 'Shift + 单击', desc: '选中连续区域（扩展选择）' },
-      { keys: 'Ctrl + 单击', desc: '多选不连续的单元格/行' },
-      { keys: 'Shift + ↑ / ↓', desc: '按行扩展选择' },
-      { keys: 'Ctrl + Shift + ↑ / ↓', desc: '扩展到首 / 末行' },
-      { keys: 'Ctrl + C', desc: '复制选中单元格（TSV 文本，可直接粘 Excel）' },
-      { keys: 'Ctrl + Shift + C', desc: '复制为 HTML 表格' },
-      { keys: 'Alt + ↑ / ↓', desc: '行重排（需自行处理拖放的场景不生效）' },
-      { keys: '-（连字符）', desc: '折叠当前分组（IsGrouping 时）' },
-      { keys: '+（加号）', desc: '展开当前分组' },
+      { keys: 'Tab / Shift + Tab', descKey: 'pages.shortcut.desc.wpf.moveCells' },
+      { keys: '↑ / ↓', descKey: 'pages.shortcut.desc.wpf.moveRows' },
+      { keys: '← / →', descKey: 'pages.shortcut.desc.wpf.moveWithinRow' },
+      { keys: 'Home / End', descKey: 'pages.shortcut.desc.wpf.rowStartEnd' },
+      { keys: 'Ctrl + Home / End', descKey: 'pages.shortcut.desc.wpf.gridStartEnd' },
+      { keys: 'PageUp / PageDown', descKey: 'pages.shortcut.desc.wpf.pageUpDown' },
+      { keys: 'Enter', descKey: 'pages.shortcut.desc.wpf.commitEdit' },
+      { keys: 'Esc', descKey: 'pages.shortcut.desc.wpf.cancelEdit' },
+      { keys: 'F2', descKey: 'pages.shortcut.desc.wpf.enterEdit' },
+      { keys: 'Space', descKey: 'pages.shortcut.desc.wpf.toggleCheckbox' },
+      { keys: 'Ctrl + A', descKey: 'pages.shortcut.desc.wpf.selectAllCells' },
+      { keys: 'Shift + {click}', descKey: 'pages.shortcut.desc.wpf.selectRange' },
+      { keys: 'Ctrl + {click}', descKey: 'pages.shortcut.desc.wpf.selectNonContiguous' },
+      { keys: 'Shift + ↑ / ↓', descKey: 'pages.shortcut.desc.wpf.extendSelectionByRow' },
+      { keys: 'Ctrl + Shift + ↑ / ↓', descKey: 'pages.shortcut.desc.wpf.extendToEdge' },
+      { keys: 'Ctrl + C', descKey: 'pages.shortcut.desc.wpf.copyCells' },
+      { keys: 'Ctrl + Shift + C', descKey: 'pages.shortcut.desc.wpf.copyAsHtml' },
+      { keys: 'Alt + ↑ / ↓', descKey: 'pages.shortcut.desc.wpf.reorderRows' },
+      { keys: '-{hyphen}', descKey: 'pages.shortcut.desc.wpf.collapseGroup' },
+      { keys: '+{plus}', descKey: 'pages.shortcut.desc.wpf.expandGroup' },
     ],
   },
   {
-    name: '浏览器',
+    id: 'browser',
+    nameKey: 'pages.shortcut.group.browser',
     items: [
-      { keys: 'Ctrl + T / W', desc: '新标签页 / 关闭标签页' },
-      { keys: 'Ctrl + Shift + T', desc: '恢复刚关闭的标签页' },
-      { keys: 'Ctrl + Tab', desc: '下一个标签页' },
-      { keys: 'Ctrl + 1~8', desc: '跳到第 N 个标签页' },
-      { keys: 'Ctrl + 9', desc: '最后一个标签页' },
-      { keys: 'Ctrl + L / F6', desc: '聚焦地址栏' },
-      { keys: 'Ctrl + Shift + N', desc: '无痕窗口' },
-      { keys: 'F5 / Ctrl + F5', desc: '刷新 / 强制刷新（清缓存）' },
-      { keys: 'F12', desc: '开发者工具' },
-      { keys: 'Ctrl + Shift + C', desc: '元素检查（拾取器）' },
-      { keys: 'Ctrl + + / - / 0', desc: '缩放 / 复位' },
-      { keys: 'Alt + ← / →', desc: '后退 / 前进' },
-      { keys: 'Ctrl + D', desc: '收藏当前页' },
-      { keys: 'Ctrl + J', desc: '下载列表' },
+      { keys: 'Ctrl + T / W', descKey: 'pages.shortcut.desc.browser.newCloseTab' },
+      { keys: 'Ctrl + Shift + T', descKey: 'pages.shortcut.desc.browser.reopenClosedTab' },
+      { keys: 'Ctrl + Tab', descKey: 'pages.shortcut.desc.browser.nextTab' },
+      { keys: 'Ctrl + 1~8', descKey: 'pages.shortcut.desc.browser.tabNumber' },
+      { keys: 'Ctrl + 9', descKey: 'pages.shortcut.desc.browser.lastTab' },
+      { keys: 'Ctrl + L / F6', descKey: 'pages.shortcut.desc.browser.focusAddressBar' },
+      { keys: 'Ctrl + Shift + N', descKey: 'pages.shortcut.desc.browser.incognito' },
+      { keys: 'F5 / Ctrl + F5', descKey: 'pages.shortcut.desc.browser.reload' },
+      { keys: 'F12', descKey: 'pages.shortcut.desc.browser.devTools' },
+      { keys: 'Ctrl + Shift + C', descKey: 'pages.shortcut.desc.browser.inspectElement' },
+      { keys: 'Ctrl + + / - / 0', descKey: 'pages.shortcut.desc.browser.zoom' },
+      { keys: 'Alt + ← / →', descKey: 'pages.shortcut.desc.browser.backForward' },
+      { keys: 'Ctrl + D', descKey: 'pages.shortcut.desc.browser.bookmark' },
+      { keys: 'Ctrl + J', descKey: 'pages.shortcut.desc.browser.downloads' },
     ],
   },
   {
-    name: '终端 / Cmd',
+    id: 'terminal',
+    nameKey: 'pages.shortcut.group.terminal',
     items: [
-      { keys: 'Tab', desc: '路径/命令补全' },
-      { keys: 'Ctrl + C / V', desc: '复制 / 粘贴（新终端）' },
-      { keys: 'Ctrl + C', desc: '终止当前命令' },
-      { keys: '↑ / ↓', desc: '历史命令翻页' },
-      { keys: 'Ctrl + R', desc: '反向搜索历史（bash）' },
-      { keys: 'Ctrl + A / E', desc: '行首 / 行尾（bash）' },
-      { keys: 'Ctrl + U / K', desc: '删除光标前 / 后内容（bash）' },
-      { keys: 'Ctrl + L', desc: '清屏（等同 clear）' },
-      { keys: 'Ctrl + D', desc: '退出当前会话（EOF）' },
-      { keys: 'Ctrl + W', desc: '删除前一个词（bash）' },
+      { keys: 'Tab', descKey: 'pages.shortcut.desc.terminal.complete' },
+      { keys: 'Ctrl + C / V', descKey: 'pages.shortcut.desc.terminal.copyPaste' },
+      { keys: 'Ctrl + C', descKey: 'pages.shortcut.desc.terminal.interrupt' },
+      { keys: '↑ / ↓', descKey: 'pages.shortcut.desc.terminal.history' },
+      { keys: 'Ctrl + R', descKey: 'pages.shortcut.desc.terminal.reverseSearch' },
+      { keys: 'Ctrl + A / E', descKey: 'pages.shortcut.desc.terminal.lineStartEnd' },
+      { keys: 'Ctrl + U / K', descKey: 'pages.shortcut.desc.terminal.deleteBeforeAfter' },
+      { keys: 'Ctrl + L', descKey: 'pages.shortcut.desc.terminal.clearScreen' },
+      { keys: 'Ctrl + D', descKey: 'pages.shortcut.desc.terminal.exit' },
+      { keys: 'Ctrl + W', descKey: 'pages.shortcut.desc.terminal.deleteWord' },
     ],
   },
   {
-    name: 'Office / WPS',
+    id: 'office',
+    nameKey: 'pages.shortcut.group.office',
     items: [
-      { keys: 'Ctrl + B / I / U', desc: '加粗 / 斜体 / 下划线' },
-      { keys: 'Ctrl + Enter', desc: 'Word：分页符' },
-      { keys: 'Ctrl + Shift + V', desc: '只粘贴文本' },
-      { keys: 'F4', desc: '重复上一步操作 / 锁定引用切换（Excel）' },
-      { keys: 'Ctrl + ;', desc: 'Excel：插入当前日期' },
-      { keys: 'Ctrl + Shift + ;', desc: 'Excel：插入当前时间' },
-      { keys: 'Ctrl + 方向键', desc: 'Excel：跳到数据区边缘' },
-      { keys: 'Ctrl + Shift + 方向键', desc: 'Excel：选到数据区边缘' },
-      { keys: 'Alt + Enter', desc: 'Excel：单元格内换行' },
-      { keys: 'Ctrl + 1', desc: 'Excel：设置单元格格式' },
-      { keys: 'Shift + F3', desc: 'Excel：插入函数' },
-      { keys: 'Ctrl + K', desc: '插入超链接' },
-      { keys: 'Shift + F5', desc: '查找（Office 从光标处）' },
+      { keys: 'Ctrl + B / I / U', descKey: 'pages.shortcut.desc.office.boldItalicUnderline' },
+      { keys: 'Ctrl + Enter', descKey: 'pages.shortcut.desc.office.pageBreak' },
+      { keys: 'Ctrl + Shift + V', descKey: 'pages.shortcut.desc.office.pasteTextOnly' },
+      { keys: 'F4', descKey: 'pages.shortcut.desc.office.repeatLock' },
+      { keys: 'Ctrl + ;', descKey: 'pages.shortcut.desc.office.insertDate' },
+      { keys: 'Ctrl + Shift + ;', descKey: 'pages.shortcut.desc.office.insertTime' },
+      { keys: 'Ctrl + {arrow}', descKey: 'pages.shortcut.desc.office.jumpToDataEdge' },
+      { keys: 'Ctrl + Shift + {arrow}', descKey: 'pages.shortcut.desc.office.selectToDataEdge' },
+      { keys: 'Alt + Enter', descKey: 'pages.shortcut.desc.office.newlineInCell' },
+      { keys: 'Ctrl + 1', descKey: 'pages.shortcut.desc.office.formatCells' },
+      { keys: 'Shift + F3', descKey: 'pages.shortcut.desc.office.insertFunction' },
+      { keys: 'Ctrl + K', descKey: 'pages.shortcut.desc.office.insertHyperlink' },
+      { keys: 'Shift + F5', descKey: 'pages.shortcut.desc.office.findFromCursor' },
     ],
   },
 ]
@@ -235,23 +251,24 @@ const SYSTEM_GROUPS: Group[] = [
 /** 本项目技术栈相关的分组：.NET / WPF / 数据库，随开发需求持续增补 */
 const STACK_GROUPS: Group[] = [
   {
-    name: 'SqlSugar / SQL',
+    id: 'sql',
+    nameKey: 'pages.shortcut.group.sql',
     items: [
-      { keys: 'Ctrl + Shift + E', desc: 'SSMS：执行整个脚本' },
-      { keys: 'F5', desc: 'SSMS / DataGrip：运行查询' },
-      { keys: 'Ctrl + R', desc: 'SSMS：隐藏/显示结果窗格' },
-      { keys: 'Alt + F1', desc: 'SSMS：查看对象定义（sp_help）' },
-      { keys: 'Ctrl + K, Ctrl + Y', desc: 'SSMS：格式化 SQL（需插件）' },
+      { keys: 'Ctrl + Shift + E', descKey: 'pages.shortcut.desc.sql.executeScript' },
+      { keys: 'F5', descKey: 'pages.shortcut.desc.sql.runQuery' },
+      { keys: 'Ctrl + R', descKey: 'pages.shortcut.desc.sql.toggleResults' },
+      { keys: 'Alt + F1', descKey: 'pages.shortcut.desc.sql.viewDefinition' },
+      { keys: 'Ctrl + K, Ctrl + Y', descKey: 'pages.shortcut.desc.sql.formatSql' },
     ],
   },
 ]
 
 const GROUPS: Group[] = [...SYSTEM_GROUPS, ...STACK_GROUPS]
 
-/** 全部分组名（供 Tab 渲染的稳定列表） */
-const GROUP_NAMES = GROUPS.map((g) => g.name)
+/** 全部分组 id（供 Tab 渲染的稳定列表） */
+const GROUP_IDS = GROUPS.map((g) => g.id)
 
-const tab = ref(GROUP_NAMES[0]!)
+const tab = ref(GROUP_IDS[0]!)
 const keyword = ref('')
 
 /** 搜索范围：有搜索词时跨全部分组搜，没有时只看当前 Tab */
@@ -259,26 +276,46 @@ const searchAll = computed(() => keyword.value.trim().length > 0)
 
 interface Hit extends Combo {
   group: string
+  /** 按键串渲染后的文本（占位符已替换） */
+  keysText: string
+}
+
+/**
+ * 把按键串里的 `{片段}` 换成本地化文案（如 `{arrow}` → 方向键 / Arrow keys）。
+ * 查不到词条时保留占位符原样，便于发现漏译。
+ */
+function renderKeys(keys: string): string {
+  return keys.replace(/\{(\w+)\}/g, (match, name: string) => {
+    const key = `pages.shortcut.keyFragment.${name}`
+    const value = t(key)
+    return value === key ? match : value
+  })
 }
 
 const filtered = computed<Hit[]>(() => {
   const k = keyword.value.trim().toLowerCase()
   const source = searchAll.value
-    ? GROUPS.flatMap((g) => g.items.map((i) => ({ ...i, group: g.name })))
-    : (GROUPS.find((x) => x.name === tab.value)?.items ?? []).map((i) => ({ ...i, group: tab.value }))
+    ? GROUPS.flatMap((g) => g.items.map((i) => ({ ...i, group: g.id })))
+    : (GROUPS.find((x) => x.id === tab.value)?.items ?? []).map((i) => ({ ...i, group: tab.value }))
+  const rows = source.map((i) => ({ ...i, keysText: renderKeys(i.keys) }))
   if (!k) {
-    return source
+    return rows
   }
-  return source.filter((i) => i.keys.toLowerCase().includes(k) || i.desc.toLowerCase().includes(k))
+  return rows.filter(
+    (i) => i.keysText.toLowerCase().includes(k) || t(i.descKey).toLowerCase().includes(k),
+  )
 })
 
 const totalCount = computed(() => GROUPS.reduce((sum, g) => sum + g.items.length, 0))
 
-function copy(item: Combo): void {
+/** 搜索框宽度 —— 英文提示语更长，260px 会把文字截断 */
+const searchWidth = computed(() => (locale.value === 'en-US' ? '340px' : '260px'))
+
+function copy(item: Hit): void {
   void navigator.clipboard
-    .writeText(`${item.keys} — ${item.desc}`)
-    .then(() => ElMessage.success('已复制'))
-    .catch(() => ElMessage.error('复制失败'))
+    .writeText(`${item.keysText} — ${t(item.descKey)}`)
+    .then(() => ElMessage.success(t('pages.shortcut.copied')))
+    .catch(() => ElMessage.error(t('pages.shortcut.copyFailed')))
 }
 </script>
 
@@ -288,24 +325,33 @@ function copy(item: Combo): void {
       <template #header>
         <div class="head">
           <el-tabs v-model="tab">
-            <el-tab-pane v-for="g in GROUPS" :key="g.name" :label="g.name" :name="g.name" />
+            <el-tab-pane v-for="g in GROUPS" :key="g.id" :label="t(g.nameKey)" :name="g.id" />
           </el-tabs>
-          <el-input v-model="keyword" placeholder="搜索按键或功能（跨全部分组）…" clearable style="width: 260px" />
+          <el-input
+            v-model="keyword"
+            :placeholder="t('pages.shortcut.searchPlaceholder')"
+            clearable
+            :style="{ width: searchWidth }"
+          />
         </div>
       </template>
 
       <div class="list selectable">
         <div class="rows">
-          <div v-for="item in filtered" :key="`${item.group}-${item.keys}-${item.desc}`" class="row" @click="copy(item)">
-            <span class="keys mono">{{ item.keys }}</span>
-            <span class="desc">{{ item.desc }}</span>
-            <span v-if="searchAll" class="from">{{ item.group }}</span>
+          <div v-for="item in filtered" :key="`${item.group}-${item.keys}-${item.descKey}`" class="row" @click="copy(item)">
+            <span class="keys mono">{{ item.keysText }}</span>
+            <span class="desc">{{ t(item.descKey) }}</span>
+            <span v-if="searchAll" class="from">{{ t(`pages.shortcut.group.${item.group}`) }}</span>
           </div>
-          <el-empty v-if="filtered.length === 0" description="无匹配项" :image-size="60" />
+          <el-empty v-if="filtered.length === 0" :description="t('pages.shortcut.noMatch')" :image-size="60" />
         </div>
       </div>
       <div class="tip">
-        共 {{ totalCount }} 条，当前显示 {{ filtered.length }} 条；{{ searchAll ? '搜索中已跨全部分组' : '在左侧 Tab 切换分组' }}；单击任意行复制「按键 — 功能」
+        {{ t('pages.shortcut.tip', {
+          total: totalCount,
+          shown: filtered.length,
+          hint: searchAll ? t('pages.shortcut.hintSearchAll') : t('pages.shortcut.hintTabSwitch'),
+        }) }}
       </div>
     </el-card>
   </div>

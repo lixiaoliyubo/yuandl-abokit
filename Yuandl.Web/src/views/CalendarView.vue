@@ -5,14 +5,81 @@
  * （农历/干支/节气/节日/宜忌/生肖星座/节假日调休），月历含法定节假日标记
  */
 import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Solar, Lunar, SolarWeek, HolidayUtil, type Holiday } from 'lunar-typescript'
 defineOptions({ name: "utility-calendar" });
+
+const { t, locale } = useI18n()
 
 const current = ref(new Date())
 const selected = ref(new Date())
 
 const year = computed(() => current.value.getFullYear())
 const month = computed(() => current.value.getMonth() + 1)
+
+/* -------------------------------------------------------------------------- */
+/* 农历术语 → 词条 key                                                          */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * 🔴 `lunar-typescript` **只输出中文、没有英文 API**，
+ *    所以把库返回的中文术语直接当作**词条 key**（`pages.calendarLunar.*`），
+ *    词条表见 `src/locales/pages/calendarLunar.ts` —— 那里是穷尽清单。
+ */
+
+const LUNAR_NS = 'pages.calendarLunar'
+
+const yiKey = (term: string): string => `${LUNAR_NS}.yi.${term}`
+const jiKey = (term: string): string => `${LUNAR_NS}.ji.${term}`
+const ganZhiKey = (term: string): string => `${LUNAR_NS}.ganZhi.${term}`
+const wuXingKey = (term: string): string => `${LUNAR_NS}.wuXing.${term}`
+const jieQiKey = (term: string): string => `${LUNAR_NS}.jieQi.${term}`
+const shengXiaoKey = (term: string): string => `${LUNAR_NS}.shengXiao.${term}`
+const xingZuoKey = (term: string): string => `${LUNAR_NS}.xingZuo.${term}`
+const festivalKey = (term: string): string => `${LUNAR_NS}.festival.${term}`
+const holidayKey = (term: string): string => `${LUNAR_NS}.holiday.${term}`
+const lunarMonthKey = (term: string): string => `${LUNAR_NS}.lunarMonth.${term}`
+const lunarDayKey = (term: string): string => `${LUNAR_NS}.lunarDay.${term}`
+const weekdayKey = (term: string): string => `${LUNAR_NS}.weekday.${term}`
+const weekdayShortKey = (term: string): string => `${LUNAR_NS}.weekdayShort.${term}`
+const pengZuGanKey = (term: string): string => `${LUNAR_NS}.pengZu.gan.${term}`
+const pengZuZhiKey = (term: string): string => `${LUNAR_NS}.pengZu.zhi.${term}`
+
+/** 值神的类别前缀（库返回「类别 + 具体」两段，最长前缀匹配用） */
+const ZHI_SHEN_CATEGORIES = ['仓库', '占大', '厨灶', '房床', '碓磨']
+
+/**
+ * 值神 —— 库返回形如「仓库厕 外正西」。
+ *
+ * 🔴 前半是**神煞**（类别 + 具体），后半是**方位**：
+ *   - 神煞先按整串查表；查不到就用**最长前缀匹配**退到类别前缀，
+ *     剩下的后缀原样带出（库里若新增组合，至少还认得出类别）；
+ *   - 方位单独查表。
+ */
+function zhiShenText(raw: string): string {
+  const [building = '', direction = ''] = raw.split(' ')
+  const buildingKey = `${LUNAR_NS}.zhiShen.building.${building}`
+  let head = t(buildingKey)
+  if (head === buildingKey) {
+    const category = ZHI_SHEN_CATEGORIES.filter((c) => building.startsWith(c)).sort(
+      (a, b) => b.length - a.length,
+    )[0]
+    head = category
+      ? `${t(`${LUNAR_NS}.zhiShen.category.${category}`)} ${building.slice(category.length)}`.trim()
+      : building
+  }
+  const directionKey = `${LUNAR_NS}.zhiShen.direction.${direction}`
+  const dir = direction && t(directionKey) !== directionKey ? t(directionKey) : ''
+  return dir ? `${head} · ${dir}` : head
+}
+
+/**
+ * 农历年 —— 中文用汉字数字（与库里 `toString()` 一致），英文用阿拉伯数字。
+ * 🔴 `locale` 是响应式的 —— 切语言会重算。
+ */
+function lunarYearText(lunar: Lunar): string {
+  return locale.value === 'en-US' ? String(lunar.getYear()) : lunar.getYearInChinese()
+}
 
 interface DayCell {
   date: Date
@@ -46,9 +113,9 @@ const weeks = computed<DayCell[][]>(() => {
       solarText: String(d.getDay()),
       lunarText:
         lunar.getDay() === 1
-          ? lunar.getMonthInChinese() + '月'
-          : lunar.getDayInChinese(),
-      festival: festivals[0] ?? '',
+          ? t(lunarMonthKey(lunar.getMonthInChinese()))
+          : t(lunarDayKey(lunar.getDayInChinese())),
+      festival: festivals[0] ? t(festivalKey(festivals[0])) : '',
       holiday: holidays.length > 0 ? holidays[0].getTarget() : '',
       isToday:
         d.getYear() === today.getFullYear() && d.getMonth() === today.getMonth() + 1 && d.getDay() === today.getDate(),
@@ -64,22 +131,79 @@ const weeks = computed<DayCell[][]>(() => {
 const detail = computed(() => {
   const solar = Solar.fromDate(selected.value)
   const lunar = Lunar.fromDate(selected.value)
+  const weekday = '日一二三四五六'[solar.getWeek()]
+  const festivals = [...solar.getFestivals(), ...lunar.getFestivals()]
+  const holidays = HolidayUtil.getHolidays(solar.toYmd())
+  const sep = t('pages.calendar.listSeparator')
+  const yi = lunar.getDayYi()
+  const ji = lunar.getDayJi()
+  const jieQi = lunar.getJieQi()
   return [
-    { k: '公历', v: `${solar.toYmd()} 星期${'日一二三四五六'[solar.getWeek()]}` },
-    { k: '农历', v: lunar.toString() },
-    { k: '干支', v: `${lunar.getYearInGanZhi()}年 ${lunar.getMonthInGanZhiExact()}月 ${lunar.getDayInGanZhi()}日` },
-    { k: '生肖', v: lunar.getYearShengXiao() },
-    { k: '星座', v: solar.getXingZuo() },
-    { k: '节气', v: lunar.getJieQi() || '（当日无节气）' },
-    { k: '节日', v: [...solar.getFestivals(), ...lunar.getFestivals()].join('、') || '无' },
-    { k: '法定假期', v: HolidayUtil.getHolidays(solar.toYmd()).map((h) => (h.isWork() ? `${h.getName()}（调休上班）` : `${h.getName()}（休）`)).join('、') || '无' },
-    { k: '宜', v: lunar.getDayYi().join(' ') || '—' },
-    { k: '忌', v: lunar.getDayJi().join(' ') || '—' },
-    { k: '彭祖百忌', v: lunar.getPengZuGan() + ' ' + lunar.getPengZuZhi() },
-    { k: '五行', v: lunar.getDayNaYin() },
-    { k: '值神', v: lunar.getDayPositionTai() },
+    {
+      k: t('pages.calendar.labels.solar'),
+      v: t('pages.calendar.formats.solar', { ymd: solar.toYmd(), weekday: t(weekdayKey(weekday)) }),
+    },
+    {
+      k: t('pages.calendar.labels.lunar'),
+      v: t('pages.calendar.formats.lunar', {
+        year: lunarYearText(lunar),
+        month: t(lunarMonthKey(lunar.getMonthInChinese())),
+        day: t(lunarDayKey(lunar.getDayInChinese())),
+      }),
+    },
+    {
+      k: t('pages.calendar.labels.ganZhi'),
+      v: t('pages.calendar.formats.ganZhi', {
+        year: t(ganZhiKey(lunar.getYearInGanZhi())),
+        month: t(ganZhiKey(lunar.getMonthInGanZhiExact())),
+        day: t(ganZhiKey(lunar.getDayInGanZhi())),
+      }),
+    },
+    { k: t('pages.calendar.labels.shengXiao'), v: t(shengXiaoKey(lunar.getYearShengXiao())) },
+    { k: t('pages.calendar.labels.xingZuo'), v: t(xingZuoKey(solar.getXingZuo())) },
+    {
+      k: t('pages.calendar.labels.jieQi'),
+      v: jieQi ? t(jieQiKey(jieQi)) : t('pages.calendar.noSolarTerm'),
+    },
+    {
+      k: t('pages.calendar.labels.festival'),
+      v: festivals.length ? festivals.map((f) => t(festivalKey(f))).join(sep) : t('pages.calendar.none'),
+    },
+    {
+      k: t('pages.calendar.labels.holiday'),
+      v: holidays.length
+        ? holidays
+            .map((h) =>
+              t(
+                h.isWork() ? 'pages.calendar.formats.holidayWork' : 'pages.calendar.formats.holidayRest',
+                { name: t(holidayKey(h.getName())) },
+              ),
+            )
+            .join(sep)
+        : t('pages.calendar.none'),
+    },
+    {
+      k: t('pages.calendar.labels.yi'),
+      v: yi.length ? yi.map((x) => t(yiKey(x))).join(' ') : t('pages.calendar.dash'),
+    },
+    {
+      k: t('pages.calendar.labels.ji'),
+      v: ji.length ? ji.map((x) => t(jiKey(x))).join(' ') : t('pages.calendar.dash'),
+    },
+    {
+      k: t('pages.calendar.labels.pengZu'),
+      v: `${t(pengZuGanKey(lunar.getPengZuGan()))} ${t(pengZuZhiKey(lunar.getPengZuZhi()))}`,
+    },
+    { k: t('pages.calendar.labels.wuXing'), v: t(wuXingKey(lunar.getDayNaYin())) },
+    { k: t('pages.calendar.labels.zhiShen'), v: zhiShenText(lunar.getDayPositionTai()) },
   ]
 })
+
+const title = computed(() =>
+  t('pages.calendar.title', { year: year.value, month: t(`pages.calendar.monthName.${month.value}`) }),
+)
+
+const selectedDateText = computed(() => selected.value.toLocaleDateString(locale.value))
 
 function prevMonth(): void {
   current.value = new Date(year.value, month.value - 2, 1)
@@ -103,15 +227,15 @@ watch(selected, () => {
     <el-card shadow="never" class="cal-card">
       <template #header>
         <div class="head">
-          <el-button @click="prevMonth">‹ 上月</el-button>
-          <span class="title">{{ year }} 年 {{ month }} 月</span>
-          <el-button @click="nextMonth">下月 ›</el-button>
-          <el-button type="primary" plain size="small" @click="goToday">回到今天</el-button>
+          <el-button @click="prevMonth">{{ t('pages.calendar.prevMonth') }}</el-button>
+          <span class="title">{{ title }}</span>
+          <el-button @click="nextMonth">{{ t('pages.calendar.nextMonth') }}</el-button>
+          <el-button type="primary" plain size="small" @click="goToday">{{ t('pages.calendar.goToday') }}</el-button>
         </div>
       </template>
 
       <div class="weekday-row">
-        <span v-for="w in ['一', '二', '三', '四', '五', '六', '日']" :key="w">{{ w }}</span>
+        <span v-for="w in ['一', '二', '三', '四', '五', '六', '日']" :key="w">{{ t(weekdayShortKey(w)) }}</span>
       </div>
       <div v-for="(row, ri) in weeks" :key="ri" class="week-row">
         <div
@@ -128,8 +252,8 @@ watch(selected, () => {
         >
           <div class="solar">
             {{ c.solarText }}
-            <span v-if="c.isWork" class="badge work">班</span>
-            <span v-else-if="c.holiday && !c.isWork" class="badge off">休</span>
+            <span v-if="c.isWork" class="badge work">{{ t('pages.calendar.badgeWork') }}</span>
+            <span v-else-if="c.holiday && !c.isWork" class="badge off">{{ t('pages.calendar.badgeRest') }}</span>
           </div>
           <div class="lunar" :class="{ fest: c.festival }">
             {{ c.festival || c.lunarText }}
@@ -138,8 +262,8 @@ watch(selected, () => {
       </div>
     </el-card>
 
-    <el-card shadow="never" class="detail-card">
-      <template #header>{{ selected.toLocaleDateString('zh-CN') }} 详情</template>
+    <el-card shadow="never" class="detail-card" :class="{ 'detail-card--wide': locale === 'en-US' }">
+      <template #header>{{ t('pages.calendar.detailTitle', { date: selectedDateText }) }}</template>
       <div class="kv" v-for="d in detail" :key="d.k">
         <div class="k">{{ d.k }}</div>
         <div class="v">{{ d.v }}</div>
@@ -268,5 +392,13 @@ watch(selected, () => {
   .v {
     word-break: break-all;
   }
+}
+
+/*
+ * 🔴 英文的明细标题更长（"Statutory holidays" 19 字符），
+ *    80px 会被挤到值列上 —— 英文态把标题列加宽。
+ */
+.detail-card--wide .kv .k {
+  width: 132px;
 }
 </style>

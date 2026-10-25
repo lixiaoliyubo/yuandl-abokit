@@ -1,7 +1,8 @@
 <script setup lang="ts">
 
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 defineOptions({ name: "utility-android-keytool" });
 
@@ -13,8 +14,22 @@ defineOptions({ name: "utility-android-keytool" });
  * 路径选择复用 `file.PickSave` / `file.PickOpen`；随机密码前端生成。
  */
 
+const { t, locale } = useI18n()
+
 const nativeBridgeAvailable = isDomainAvailable('native')
 
+/**
+ * 表单 label 宽度 —— 英文标签更长（如 "Organizational unit (OU)"），
+ * 120px 会被挤成两行、行高参差，故按语言给不同宽度。
+ */
+const labelWidth = computed(() => (locale.value === 'en-US' ? '170px' : '120px'))
+
+/**
+ * 表单默认值。
+ *
+ * 🔴 这里的公司名 / 城市等是**示例数据**（用户会改成自己的信息），
+ *    不是 UI 文案 —— 不翻译。
+ */
 const form = ref({
   alias: 'YuandlAlias',
   keyPassword: 'Cbl123456',
@@ -46,35 +61,35 @@ function generateRandomPassword(): void {
 async function selectOutputPath(): Promise<void> {
   try {
     const r = await hostApi.file.pickSave({
-      title: '证书保存位置',
-      filter: '安卓证书文件 (*.keystore)|*.keystore',
+      title: t('pages.androidKeytool.pickSaveTitle'),
+      filter: t('pages.androidKeytool.pickSaveFilter'),
       fileName: 'android_certificate.keystore',
     })
     if (!r.canceled && r.path) {
       form.value.outputPath = r.path
     }
   } catch (cause: unknown) {
-    ElMessage.error(`选择路径失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.androidKeytool.pickFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
 async function selectKeytoolPath(): Promise<void> {
   try {
     const r = await hostApi.file.pickOpen({
-      title: '选择 keytool 程序',
-      filter: 'Keytool 程序|keytool.exe|所有文件|*.*',
+      title: t('pages.androidKeytool.pickOpenTitle'),
+      filter: t('pages.androidKeytool.pickOpenFilter'),
     })
     if (!r.canceled && r.paths.length > 0) {
       form.value.keytoolPath = r.paths[0]
     }
   } catch (cause: unknown) {
-    ElMessage.error(`选择路径失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.androidKeytool.pickFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
 async function onGenerate(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.androidKeytool.bridgeUnavailable'))
     return
   }
   generating.value = true
@@ -82,15 +97,15 @@ async function onGenerate(): Promise<void> {
   try {
     const r = await hostApi.native.generateKeystore(form.value)
     if (r.exitCode === 0) {
-      resultMessage.value = `证书生成成功！\n保存位置：${form.value.outputPath}`
-      ElMessage.success('证书生成成功')
+      resultMessage.value = t('pages.androidKeytool.resultSuccess', { path: form.value.outputPath })
+      ElMessage.success(t('pages.androidKeytool.generateSuccess'))
     } else {
-      resultMessage.value = `证书生成失败：\n${r.error}`
-      ElMessage.error('证书生成失败')
+      resultMessage.value = t('pages.androidKeytool.resultFailed', { msg: r.error })
+      ElMessage.error(t('pages.androidKeytool.generateFailed'))
     }
   } catch (cause: unknown) {
-    resultMessage.value = `发生错误：${cause instanceof Error ? cause.message : String(cause)}`
-    ElMessage.error('生成失败')
+    resultMessage.value = t('pages.androidKeytool.resultError', { msg: cause instanceof Error ? cause.message : String(cause) })
+    ElMessage.error(t('pages.androidKeytool.generateError'))
   } finally {
     generating.value = false
   }
@@ -104,7 +119,7 @@ onMounted(async () => {
     const r = await hostApi.native.findKeytoolPath()
     form.value.keytoolPath = r.path
   } catch (cause: unknown) {
-    ElMessage.error(`初始化失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.androidKeytool.initFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 })
 </script>
@@ -112,43 +127,43 @@ onMounted(async () => {
 <template>
   <div class="keytool-page">
     <el-card shadow="never">
-      <el-form label-width="120px" class="form">
+      <el-form :label-width="labelWidth" class="form">
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="别名 (Alias)"><el-input v-model="form.alias" /></el-form-item>
-            <el-form-item label="密钥密码">
+            <el-form-item :label="t('pages.androidKeytool.fields.alias')"><el-input v-model="form.alias" /></el-form-item>
+            <el-form-item :label="t('pages.androidKeytool.fields.keyPassword')">
               <el-input v-model="form.keyPassword" show-password />
             </el-form-item>
-            <el-form-item label="存储密码">
+            <el-form-item :label="t('pages.androidKeytool.fields.storePassword')">
               <el-input v-model="form.storePassword" show-password />
             </el-form-item>
-            <el-form-item label="有效期（天）"><el-input v-model="form.validityYears" /></el-form-item>
-            <el-form-item label="通用名称 (CN)"><el-input v-model="form.commonName" /></el-form-item>
-            <el-form-item label="组织单位 (OU)"><el-input v-model="form.organizationalUnit" /></el-form-item>
+            <el-form-item :label="t('pages.androidKeytool.fields.validity')"><el-input v-model="form.validityYears" /></el-form-item>
+            <el-form-item :label="t('pages.androidKeytool.fields.commonName')"><el-input v-model="form.commonName" /></el-form-item>
+            <el-form-item :label="t('pages.androidKeytool.fields.organizationalUnit')"><el-input v-model="form.organizationalUnit" /></el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="组织 (O)"><el-input v-model="form.organization" /></el-form-item>
-            <el-form-item label="城市 (L)"><el-input v-model="form.city" /></el-form-item>
-            <el-form-item label="省/州 (ST)"><el-input v-model="form.state" /></el-form-item>
-            <el-form-item label="国家 (C)"><el-input v-model="form.country" /></el-form-item>
-            <el-form-item label="输出路径">
+            <el-form-item :label="t('pages.androidKeytool.fields.organization')"><el-input v-model="form.organization" /></el-form-item>
+            <el-form-item :label="t('pages.androidKeytool.fields.city')"><el-input v-model="form.city" /></el-form-item>
+            <el-form-item :label="t('pages.androidKeytool.fields.state')"><el-input v-model="form.state" /></el-form-item>
+            <el-form-item :label="t('pages.androidKeytool.fields.country')"><el-input v-model="form.country" /></el-form-item>
+            <el-form-item :label="t('pages.androidKeytool.fields.outputPath')">
               <div class="path-row">
                 <el-input v-model="form.outputPath" />
-                <el-button @click="selectOutputPath">选择</el-button>
+                <el-button @click="selectOutputPath">{{ t('pages.androidKeytool.actions.select') }}</el-button>
               </div>
             </el-form-item>
-            <el-form-item label="keytool 路径">
+            <el-form-item :label="t('pages.androidKeytool.fields.keytoolPath')">
               <div class="path-row">
-                <el-input v-model="form.keytoolPath" placeholder="keytool.exe 或 keytool" />
-                <el-button @click="selectKeytoolPath">选择</el-button>
+                <el-input v-model="form.keytoolPath" :placeholder="t('pages.androidKeytool.keytoolPlaceholder')" />
+                <el-button @click="selectKeytoolPath">{{ t('pages.androidKeytool.actions.select') }}</el-button>
               </div>
             </el-form-item>
           </el-col>
         </el-row>
 
         <div class="actions">
-          <el-button @click="generateRandomPassword">生成随机密码</el-button>
-          <el-button type="primary" :loading="generating" @click="onGenerate">生成证书</el-button>
+          <el-button @click="generateRandomPassword">{{ t('pages.androidKeytool.actions.randomPassword') }}</el-button>
+          <el-button type="primary" :loading="generating" @click="onGenerate">{{ t('pages.androidKeytool.actions.generate') }}</el-button>
         </div>
       </el-form>
     </el-card>
@@ -157,7 +172,7 @@ onMounted(async () => {
       <pre class="result">{{ resultMessage }}</pre>
     </el-card>
 
-    <el-empty v-if="!nativeBridgeAvailable" description="原生桥接不可用（需在宿主内运行）" />
+    <el-empty v-if="!nativeBridgeAvailable" :description="t('pages.androidKeytool.bridgeUnavailableHint')" />
   </div>
 </template>
 

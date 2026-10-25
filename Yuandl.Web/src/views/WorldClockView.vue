@@ -5,29 +5,63 @@
  */
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { Delete, Plus } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-world-clock" });
 
-interface ClockItem { zone: string; label: string }
+/**
+ * 世界时钟 —— 多时区实时卡片 + 任意 IANA 时区添加 + 时差换算
+ *
+ * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/worldClock.ts` 的 `worldClock` 命名空间下。
+ *    城市名随语言变（`pages.worldClock.cities.*`），日期/时间格式跟随 `locale`。
+ */
 
-const DEFAULT_ZONES: ClockItem[] = [
-  { zone: 'Asia/Shanghai', label: '北京' },
-  { zone: 'Asia/Hong_Kong', label: '中国香港' },
-  { zone: 'Asia/Taipei', label: '中国台北' },
-  { zone: 'Asia/Tokyo', label: '东京' },
-  { zone: 'Asia/Singapore', label: '新加坡' },
-  { zone: 'America/New_York', label: '纽约' },
-  { zone: 'America/Los_Angeles', label: '洛杉矶' },
-  { zone: 'Europe/London', label: '伦敦' },
-  { zone: 'Europe/Paris', label: '巴黎' },
-  { zone: 'Australia/Sydney', label: '悉尼' },
+const { t, locale } = useI18n()
+
+interface ClockItem {
+  zone: string
+  /** 城市词条 key（默认时区有；自定义时区没有，显示名按 IANA id 派生） */
+  labelKey?: string
+}
+
+/**
+ * 默认时区。
+ *
+ * 🔴 只存**词条 key**，不存中文 —— 城市名要随语言变。
+ *    自定义添加的时区按 IANA id 末段派生显示名（如 `America/New_York` → New York）。
+ */
+const DEFAULT_ZONES: readonly ClockItem[] = [
+  { zone: 'Asia/Shanghai', labelKey: 'shanghai' },
+  { zone: 'Asia/Hong_Kong', labelKey: 'hongKong' },
+  { zone: 'Asia/Taipei', labelKey: 'taipei' },
+  { zone: 'Asia/Tokyo', labelKey: 'tokyo' },
+  { zone: 'Asia/Singapore', labelKey: 'singapore' },
+  { zone: 'America/New_York', labelKey: 'newYork' },
+  { zone: 'America/Los_Angeles', labelKey: 'losAngeles' },
+  { zone: 'Europe/London', labelKey: 'london' },
+  { zone: 'Europe/Paris', labelKey: 'paris' },
+  { zone: 'Australia/Sydney', labelKey: 'sydney' },
 ]
 
 const STORAGE_KEY = 'yd-world-clocks'
 const clocks = ref<ClockItem[]>([])
+/**
+ * 读旧存档。
+ *
+ * 🔴 旧存档是 `{zone, label}`（label 是中文城市名）。这里只取 `zone`，
+ *    再按 zone 补回 `labelKey` —— 这样切到英文时默认城市仍显示英文名。
+ */
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
-  if (Array.isArray(saved) && saved.length) clocks.value = saved
+  if (Array.isArray(saved) && saved.length) {
+    const restored: ClockItem[] = []
+    for (const item of saved as unknown[]) {
+      const zone = (item as { zone?: unknown })?.zone
+      if (typeof zone !== 'string') continue
+      restored.push({ zone, labelKey: presetKeyOf(zone) })
+    }
+    clocks.value = restored
+  }
 } catch { /* 忽略 */ }
 if (clocks.value.length === 0) clocks.value = DEFAULT_ZONES.slice(0, 6)
 
@@ -38,11 +72,12 @@ onMounted(() => {
 })
 onBeforeUnmount(() => timer !== null && clearInterval(timer))
 
+/** 时间/日期格式跟随当前语言 */
 function fmtTime(zone: string): string {
-  return now.value.toLocaleTimeString('zh-CN', { timeZone: zone, hour12: false })
+  return now.value.toLocaleTimeString(locale.value, { timeZone: zone, hour12: false, hourCycle: 'h23' })
 }
 function fmtDate(zone: string): string {
-  return now.value.toLocaleDateString('zh-CN', { timeZone: zone, month: 'long', day: 'numeric', weekday: 'long' })
+  return now.value.toLocaleDateString(locale.value, { timeZone: zone, month: 'long', day: 'numeric', weekday: 'long' })
 }
 /** 与北京时间的时差（小时，含半小时） */
 function offsetHours(zone: string): number {
@@ -50,13 +85,18 @@ function offsetHours(zone: string): number {
   const b = now.value.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' })
   return (new Date(s).getTime() - new Date(b).getTime()) / 3600000
 }
+/** 基准城市名（随语言变） */
+function baseCity(): string {
+  return t('pages.worldClock.cities.shanghai')
+}
 function offsetText(zone: string): string {
   const h = offsetHours(zone)
-  if (Math.abs(h) < 0.001) return '与北京同时'
+  const city = baseCity()
+  if (Math.abs(h) < 0.001) return t('pages.worldClock.offsetSame', { city })
   const sign = h > 0 ? '+' : '-'
   const abs = Math.abs(h)
   const hm = Number.isInteger(abs) ? `${abs}h` : `${Math.floor(abs)}h${Math.round((abs % 1) * 60)}m`
-  return `北京${sign}${hm}`
+  return t('pages.worldClock.offsetDiff', { city, sign, offset: hm })
 }
 function isDay(zone: string): boolean {
   const h = Number(now.value.toLocaleString('en-GB', { timeZone: zone, hour: '2-digit', hour12: false }))
@@ -75,11 +115,10 @@ const filteredZones = computed(() => {
 
 function addZone(zone: string) {
   if (clocks.value.length >= 24) {
-    ElMessage.warning('最多 24 个时区卡片')
+    ElMessage.warning(t('pages.worldClock.maxZones'))
     return
   }
-  const label = zone.split('/').pop()!.replace(/_/g, ' ')
-  clocks.value.push({ zone, label })
+  clocks.value.push({ zone, labelKey: presetKeyOf(zone) })
   persist()
   newZone.value = ''
 }
@@ -98,6 +137,17 @@ function resetDefault() {
   persist()
 }
 
+/** 时区显示名：默认城市走词条，自定义时区按 IANA id 末段派生 */
+function presetKeyOf(zone: string): string | undefined {
+  return DEFAULT_ZONES.find((d) => d.zone === zone)?.labelKey
+}
+function zoneLabel(item: ClockItem): string {
+  if (item.labelKey) {
+    return t(`pages.worldClock.cities.${item.labelKey}`)
+  }
+  return item.zone.split('/').pop()!.replace(/_/g, ' ')
+}
+
 // 时差换算
 const convA = ref('Asia/Shanghai')
 const convB = ref('America/New_York')
@@ -106,7 +156,7 @@ const convResult = computed(() => {
   if (!convTimeA.value) return '—'
   // 按 A 时区输入的墙上时间 → B 时区的墙上时间
   const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})$/.exec(convTimeA.value.trim())
-  if (!m) return '格式：YYYY-MM-DD HH:mm'
+  if (!m) return t('pages.worldClock.convFormat')
   // 求 A 时区该墙上时间对应的 UTC 时刻：从当前 UTC 往返逼近
   const guess = (utcMs: number, zone: string, wall: Date): number => {
     const asZone = new Date(utcMs).toLocaleString('sv-SE', { timeZone: zone })
@@ -126,13 +176,13 @@ const convResult = computed(() => {
     <el-card shadow="never">
       <template #header>
         <div class="head">
-          <span>世界时钟</span>
+          <span>{{ t('pages.worldClock.title') }}</span>
           <div class="ops">
             <el-select
               v-model="newZone"
               filterable
               remote-show-suffix
-              placeholder="搜索 IANA 时区添加，如 Shanghai"
+              :placeholder="t('pages.worldClock.searchPlaceholder')"
               class="zone-select"
               clearable
               allow-create
@@ -141,11 +191,11 @@ const convResult = computed(() => {
             >
               <el-option v-for="z in filteredZones" :key="z" :label="z" :value="z" />
               <template #empty>
-                <span class="dim">输入关键字过滤（{{ allZones.length }} 个时区）</span>
+                <span class="dim">{{ t('pages.worldClock.filterEmpty', { count: allZones.length }) }}</span>
               </template>
             </el-select>
-            <el-button :icon="Plus" @click="newZone && addZone(newZone)">添加</el-button>
-            <el-button text @click="resetDefault">恢复默认</el-button>
+            <el-button :icon="Plus" @click="newZone && addZone(newZone)">{{ t('pages.worldClock.add') }}</el-button>
+            <el-button text @click="resetDefault">{{ t('pages.worldClock.resetDefault') }}</el-button>
           </div>
         </div>
       </template>
@@ -157,23 +207,23 @@ const convResult = computed(() => {
           :class="[`tone-${i % 6}`, { night: !isDay(c.zone) }]"
         >
           <div class="clock-head">
-            <span class="clock-label">{{ c.label }}</span>
+            <span class="clock-label">{{ zoneLabel(c) }}</span>
             <el-button :icon="Delete" text size="small" class="del" @click="removeClock(i)" />
           </div>
           <div class="clock-time mono">{{ fmtTime(c.zone) }}</div>
           <div class="clock-date">{{ fmtDate(c.zone) }}</div>
-          <div class="clock-offset mono">{{ offsetText(c.zone) }} · {{ isDay(c.zone) ? '☀ 白天' : '🌙 夜间' }}</div>
+          <div class="clock-offset mono">{{ offsetText(c.zone) }} · {{ isDay(c.zone) ? t('pages.worldClock.day') : t('pages.worldClock.night') }}</div>
         </div>
       </div>
     </el-card>
 
     <el-card shadow="never">
-      <template #header><span>时差换算（A 时区的墙上时间 → B 时区）</span></template>
+      <template #header><span>{{ t('pages.worldClock.convTitle') }}</span></template>
       <div class="conv-bar">
         <el-select v-model="convA" filterable class="zone-select">
           <el-option v-for="z in allZones" :key="z" :label="z" :value="z" />
         </el-select>
-        <el-input v-model="convTimeA" placeholder="YYYY-MM-DD HH:mm，空 = 当前" clearable class="mono" />
+        <el-input v-model="convTimeA" :placeholder="t('pages.worldClock.convPlaceholder')" clearable class="mono" />
         <el-select v-model="convB" filterable class="zone-select">
           <el-option v-for="z in allZones" :key="z" :label="z" :value="z" />
         </el-select>
@@ -181,7 +231,7 @@ const convResult = computed(() => {
       <div class="conv-out">
         <code class="mono">{{ convResult }}</code>
       </div>
-      <div class="tip">正确处理夏令时：按 IANA 规则计算，输入按 A 时区当地墙上时间解释</div>
+      <div class="tip">{{ t('pages.worldClock.convTip') }}</div>
     </el-card>
   </div>
 </template>
@@ -204,6 +254,8 @@ const convResult = computed(() => {
     display: flex;
     align-items: center;
     gap: 8px;
+    /* 英文态按钮更长（Restore defaults），允许换行，别把下拉框挤扁 */
+    flex-wrap: wrap;
   }
 }
 
@@ -261,6 +313,9 @@ const convResult = computed(() => {
 
     .clock-label {
       font-weight: 600;
+      /* 英文态城市名更长（Los Angeles），允许换行，别顶掉删除按钮 */
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
 
     .del {
@@ -290,6 +345,8 @@ const convResult = computed(() => {
     margin-top: 6px;
     font-size: 12px;
     color: var(--el-text-color-secondary);
+    /* 英文态时差文案更长（Same as Beijing），允许换行 */
+    overflow-wrap: anywhere;
   }
 }
 

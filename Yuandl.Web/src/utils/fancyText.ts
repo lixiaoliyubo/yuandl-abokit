@@ -8,7 +8,8 @@
 
 export interface FancyStyle {
   id: string
-  label: string
+  /** i18n 词条 key（`pages.fancyText.style.*`），视图里用 `t(u.labelKey)` 取值 */
+  labelKey: string
   /** 大写基准码位（A）、小写基准码位（a）、数字基准码位（0）；无该变体时为 undefined */
   upper?: number
   lower?: number
@@ -117,28 +118,28 @@ const viaTable = (table: Record<string, string>) => (s: string) =>
     .join('')
 
 export const FANCY_STYLES: FancyStyle[] = [
-  { id: 'bold', label: '粗体', ...BOLD },
-  { id: 'italic', label: '斜体', ...ITALIC },
-  { id: 'bold-italic', label: '粗斜体', ...BOLD_ITALIC },
-  { id: 'script', label: '花体', ...SCRIPT },
-  { id: 'bold-script', label: '粗花体', ...BOLD_SCRIPT },
-  { id: 'fraktur', label: '哥特体', ...FRAKTUR },
-  { id: 'double-struck', label: '空心体 𝔻', ...DOUBLE_STRUCK },
-  { id: 'sans', label: '无衬线', ...SANS },
-  { id: 'sans-bold', label: '无衬线粗体', ...SANS_BOLD },
-  { id: 'sans-italic', label: '无衬线斜体', ...SANS_ITALIC },
-  { id: 'monospace', label: '等宽', ...MONOSPACE },
-  { id: 'smallcaps', label: '小型大写', lower: 0, digit: 0, decorate: viaTable(SMALLCAPS) },
-  { id: 'fullwidth', label: '全角', lower: 0, digit: 0, decorate: fullwidth },
-  { id: 'superscript', label: '上标', lower: 0, digit: 0, decorate: viaTable(SUPERSCRIPT) },
-  { id: 'subscript', label: '下标', lower: 0, digit: 0, decorate: viaTable(SUBSCRIPT) },
-  { id: 'strikethrough', label: '删除线', lower: 0, digit: 0, decorate: wrap('\u0336') },
-  { id: 'underline', label: '下划线', lower: 0, digit: 0, decorate: wrap('\u0332') },
-  { id: 'overline', label: '上划线', lower: 0, digit: 0, decorate: wrap('\u0305') },
+  { id: 'bold', labelKey: 'pages.fancyText.style.bold', ...BOLD },
+  { id: 'italic', labelKey: 'pages.fancyText.style.italic', ...ITALIC },
+  { id: 'bold-italic', labelKey: 'pages.fancyText.style.boldItalic', ...BOLD_ITALIC },
+  { id: 'script', labelKey: 'pages.fancyText.style.script', ...SCRIPT },
+  { id: 'bold-script', labelKey: 'pages.fancyText.style.boldScript', ...BOLD_SCRIPT },
+  { id: 'fraktur', labelKey: 'pages.fancyText.style.fraktur', ...FRAKTUR },
+  { id: 'double-struck', labelKey: 'pages.fancyText.style.doubleStruck', ...DOUBLE_STRUCK },
+  { id: 'sans', labelKey: 'pages.fancyText.style.sans', ...SANS },
+  { id: 'sans-bold', labelKey: 'pages.fancyText.style.sansBold', ...SANS_BOLD },
+  { id: 'sans-italic', labelKey: 'pages.fancyText.style.sansItalic', ...SANS_ITALIC },
+  { id: 'monospace', labelKey: 'pages.fancyText.style.monospace', ...MONOSPACE },
+  { id: 'smallcaps', labelKey: 'pages.fancyText.style.smallCaps', lower: 0, digit: 0, decorate: viaTable(SMALLCAPS) },
+  { id: 'fullwidth', labelKey: 'pages.fancyText.style.fullwidth', lower: 0, digit: 0, decorate: fullwidth },
+  { id: 'superscript', labelKey: 'pages.fancyText.style.superscript', lower: 0, digit: 0, decorate: viaTable(SUPERSCRIPT) },
+  { id: 'subscript', labelKey: 'pages.fancyText.style.subscript', lower: 0, digit: 0, decorate: viaTable(SUBSCRIPT) },
+  { id: 'strikethrough', labelKey: 'pages.fancyText.style.strikethrough', lower: 0, digit: 0, decorate: wrap('\u0336') },
+  { id: 'underline', labelKey: 'pages.fancyText.style.underline', lower: 0, digit: 0, decorate: wrap('\u0332') },
+  { id: 'overline', labelKey: 'pages.fancyText.style.overline', lower: 0, digit: 0, decorate: wrap('\u0305') },
 ]
 
 /** 全部风格一次转换（视图用）。 */
-export function convertAll(text: string): { id: string; label: string; result: string }[] {
+export function convertAll(text: string): { id: string; labelKey: string; result: string }[] {
   if (!text.trim()) return []
-  return FANCY_STYLES.map((style) => ({ id: style.id, label: style.label, result: convert(text, style) }))
+  return FANCY_STYLES.map((style) => ({ id: style.id, labelKey: style.labelKey, result: convert(text, style) }))
 }

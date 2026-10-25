@@ -2,7 +2,8 @@
 
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { renderRailroad } from '@/utils/railroad'
+import { useI18n } from 'vue-i18n'
+import { renderRailroad, RailroadParseError, type RailroadLabels } from '@/utils/railroad'
 import { COMMON_PATTERNS } from '@/utils/regexMatch'
 defineOptions({ name: "string-regex-viz" });
 
@@ -14,16 +15,43 @@ defineOptions({ name: "string-regex-viz" });
  * 颜色语义：蓝=连接线，绿=转义类/字符类，橙=锚点，红=否定字符类，虚线=非捕获。
  */
 
+const { t } = useI18n()
+
 const pattern = ref('^(?:https?:\\/\\/)?([\\w-]+\\.)+[a-z]{2,6}(\\/[^?#]*)?(\\?[^#]*)?(#.*)?$')
 const errorMsg = ref('')
 
+/**
+ * railroad 语义标签的译文 —— 工具函数拿不到 `t()`，由组件显式传入。
+ */
+const railroadLabels = computed<RailroadLabels>(() => ({
+  captureGroup: t('pages.regexViz.railroad.captureGroup'),
+  anyChar: t('pages.regexViz.railroad.anyChar'),
+  lookbehindPositive: t('pages.regexViz.railroad.lookbehindPositive'),
+  lookbehindNegative: t('pages.regexViz.railroad.lookbehindNegative'),
+  atomicGroup: t('pages.regexViz.railroad.atomicGroup'),
+  namedCapture: t('pages.regexViz.railroad.namedCapture'),
+  lookaheadPositive: t('pages.regexViz.railroad.lookaheadPositive'),
+  lookaheadNegative: t('pages.regexViz.railroad.lookaheadNegative'),
+  nonCapturing: t('pages.regexViz.railroad.nonCapturing'),
+  inlineFlags: t('pages.regexViz.railroad.inlineFlags'),
+  flaggedGroup: t('pages.regexViz.railroad.flaggedGroup'),
+  conditionalGroup: t('pages.regexViz.railroad.conditionalGroup'),
+  extendedGroup: t('pages.regexViz.railroad.extendedGroup'),
+  defaultFlags: t('pages.regexViz.railroad.defaultFlags'),
+}))
+
 const layout = computed(() => {
   try {
-    const result = renderRailroad(pattern.value)
+    const result = renderRailroad(pattern.value, 980, railroadLabels.value)
     errorMsg.value = ''
     return result
   } catch (cause: unknown) {
-    errorMsg.value = cause instanceof Error ? cause.message : String(cause)
+    errorMsg.value =
+      cause instanceof RailroadParseError
+        ? t(`pages.regexViz.errors.${cause.key}`, cause.params)
+        : cause instanceof Error
+          ? cause.message
+          : String(cause)
     return null
   }
 })
@@ -32,16 +60,49 @@ function applyExample(p: { label: string; pattern: string }): void {
   pattern.value = p.pattern
 }
 
-const presets = COMMON_PATTERNS
+/**
+ * 「常用正则」按钮的标题词条 slug。
+ *
+ * 🔴 `COMMON_PATTERNS` 与 `RegexMatchView` 共用，**不改动它**，
+ *    所以这里用「下标 → slug」的映射把它的 label 换成词条 key。
+ *    顺序必须与 `COMMON_PATTERNS` 一致（18 条）。
+ */
+const PRESET_SLUGS = [
+  'chinese',
+  'doubleByte',
+  'blankLine',
+  'email',
+  'url',
+  'phone',
+  'qq',
+  'zipCode',
+  'idCard',
+  'ipv4',
+  'date',
+  'positiveInt',
+  'negativeInt',
+  'integer',
+  'nonNegativeInt',
+  'nonPositiveInt',
+  'positiveFloat',
+  'negativeFloat',
+] as const
+
+const presets = computed(() =>
+  COMMON_PATTERNS.map((p, i) => {
+    const slug = PRESET_SLUGS[i]
+    return { pattern: p.pattern, label: slug ? t(`pages.regexViz.presets.${slug}`) : p.label }
+  }),
+)
 
 const hasPattern = computed(() => pattern.value.trim().length > 0)
 
 async function copyPattern(): Promise<void> {
   try {
     await navigator.clipboard.writeText(pattern.value)
-    ElMessage.success('已复制')
+    ElMessage.success(t('pages.regexViz.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.regexViz.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 </script>
@@ -50,18 +111,18 @@ async function copyPattern(): Promise<void> {
   <div class="regex-viz">
     <el-card shadow="never">
       <div class="input-row">
-        <span class="label">正则表达式：</span>
+        <span class="label">{{ t('pages.regexViz.patternLabel') }}</span>
         <el-input
           v-model="pattern"
           class="pattern-input mono"
-          placeholder="粘贴正则，输入即渲染"
+          :placeholder="t('pages.regexViz.patternPlaceholder')"
           spellcheck="false"
           clearable
         />
-        <el-button :disabled="!hasPattern" @click="copyPattern">复制</el-button>
+        <el-button :disabled="!hasPattern" @click="copyPattern">{{ t('pages.regexViz.copy') }}</el-button>
       </div>
       <div class="presets">
-        <span class="presets-label">常用：</span>
+        <span class="presets-label">{{ t('pages.regexViz.presetsLabel') }}</span>
         <el-button
           v-for="(p, i) in presets"
           :key="i"
@@ -74,11 +135,11 @@ async function copyPattern(): Promise<void> {
         </el-button>
       </div>
       <div class="legend">
-        <span><i class="dot dot-line" />连接线</span>
-        <span><i class="dot dot-escape" />转义类 / 字符类</span>
-        <span><i class="dot dot-anchor" />锚点 ^ $</span>
-        <span><i class="dot dot-neg" />否定字符类</span>
-        <span><i class="dot dot-dash" />虚线框 = 非捕获</span>
+        <span><i class="dot dot-line" />{{ t('pages.regexViz.legend.connector') }}</span>
+        <span><i class="dot dot-escape" />{{ t('pages.regexViz.legend.escape') }}</span>
+        <span><i class="dot dot-anchor" />{{ t('pages.regexViz.legend.anchor') }}</span>
+        <span><i class="dot dot-neg" />{{ t('pages.regexViz.legend.negated') }}</span>
+        <span><i class="dot dot-dash" />{{ t('pages.regexViz.legend.nonCapturing') }}</span>
       </div>
     </el-card>
 
@@ -87,7 +148,7 @@ async function copyPattern(): Promise<void> {
       type="warning"
       :closable="false"
       show-icon
-      title="无法解析该正则"
+      :title="t('pages.regexViz.parseFailed')"
       :description="errorMsg"
     />
 

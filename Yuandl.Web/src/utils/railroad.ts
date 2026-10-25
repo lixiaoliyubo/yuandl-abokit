@@ -9,8 +9,48 @@
  * 进出点统一在节点左/右垂直中点，节点间用水平线连接。
  */
 
-export interface RailroadParseError {
-  message: string
+/**
+ * 解析器产出的**语义标签**（分组类型 / 断言类型 / 通配符 …）。
+ *
+ * 🔴 这些是「界面文案」而不是被展示的数据 —— 英文态必须翻译，
+ *    否则图里会残留中文。工具函数拿不到组件里的 `t()`，
+ *    所以由调用方**显式传入**译文（见 `RailroadLabels`），
+ *    不传时用内置中文兜底（工具单独使用时不至于出乱码）。
+ */
+export const RAILROAD_LABEL_KEYS = [
+  'captureGroup',
+  'anyChar',
+  'lookbehindPositive',
+  'lookbehindNegative',
+  'atomicGroup',
+  'namedCapture',
+  'lookaheadPositive',
+  'lookaheadNegative',
+  'nonCapturing',
+  'inlineFlags',
+  'flaggedGroup',
+  'conditionalGroup',
+  'extendedGroup',
+  'defaultFlags',
+] as const
+
+export type RailroadLabelKey = (typeof RAILROAD_LABEL_KEYS)[number]
+
+/** 标签译文表（缺失的键退回内置中文） */
+export type RailroadLabels = Partial<Record<RailroadLabelKey, string>>
+
+/**
+ * 解析错误 —— 携带**词条 key** 与插值参数，
+ * 由调用方按当前语言拼出文案（工具里不写死语言）。
+ */
+export class RailroadParseError extends Error {
+  constructor(
+    readonly key: string,
+    readonly params: Record<string, string> = {},
+  ) {
+    super(key)
+    this.name = 'RailroadParseError'
+  }
 }
 
 type Atom =
@@ -32,12 +72,27 @@ interface Quantified {
 class Parser {
   private pos = 0
 
-  constructor(private readonly src: string) {}
+  constructor(
+    private readonly src: string,
+    private readonly labels: RailroadLabels = {},
+  ) {}
+
+  /**
+   * 取标签译文 —— 有译文就用译文（并替换 `{占位符}`），没有就退回内置中文。
+   */
+  private L(key: RailroadLabelKey, fallback: string, params?: Record<string, string>): string {
+    const translated = this.labels[key]
+    if (!translated) return fallback
+    if (!params) return translated
+    return translated.replace(/\{(\w+)\}/g, (m, k) => params[k] ?? m)
+  }
 
   parse(): Alt {
     const alt = this.parseAlt()
     if (this.pos < this.src.length) {
-      throw new Error(`无法解析的位置：${this.src.slice(this.pos, this.pos + 10)}…（多为不配对的括号）`)
+      throw new RailroadParseError('parseErrorAt', {
+        pos: this.src.slice(this.pos, this.pos + 10) + '…',
+      })
     }
     return alt
   }
@@ -72,7 +127,7 @@ class Parser {
         this.pos += m[0].length
         const min = Number(m[1])
         const max = m[2] === undefined ? min : m[2] === '' ? Infinity : Number(m[2])
-        if (max < min) throw new Error(`量词区间无效：{${m[1]},${m[2]}}`)
+        if (max < min) throw new RailroadParseError('invalidRange', { range: `{${m[1]},${m[2]}}` })
         quant = { min, max, lazy: false }
       }
     }
@@ -85,10 +140,10 @@ class Parser {
 
   private parseAtom(): Atom {
     const ch = this.next()
-    if (ch === undefined) throw new Error('表达式意外结束')
+    if (ch === undefined) throw new RailroadParseError('unexpectedEnd')
     if (ch === '(') {
       // 分组前缀
-      let label = '捕获组'
+      let label = this.L('captureGroup', '捕获组')
       let capture = true
       if (this.peek() === '?') {
         const prefix = this.readGroupPrefix()
@@ -96,7 +151,7 @@ class Parser {
         label = prefix.label
       }
       const body = this.parseAlt()
-      if (this.next() !== ')') throw new Error('括号不配对：缺少 )')
+      if (this.next() !== ')') throw new RailroadParseError('unclosedParen')
       return { kind: 'group', label, body, capture }
     }
     if (ch === '[') {
@@ -116,12 +171,12 @@ class Parser {
         }
         if (c === ']') break
       }
-      if (!label.endsWith(']')) throw new Error('字符类不配对：缺少 ]')
+      if (!label.endsWith(']')) throw new RailroadParseError('unclosedCharClass')
       return { kind: 'charclass', label, negated }
     }
     if (ch === '\\') {
       const esc = this.next()
-      if (esc === undefined) throw new Error('反斜杠后缺少字符')
+      if (esc === undefined) throw new RailroadParseError('danglingBackslash')
       // \p{Lu} / \P{Han} 这类 Unicode 属性转义要把「{…}」一起吃掉，
       // 否则 {Lu} 会被当成量词，报「无法解析的位置」。
       if ((esc === 'p' || esc === 'P') && this.peek() === '{') {
@@ -137,7 +192,7 @@ class Parser {
       return { kind: 'terminal', label: ch, cls: 'anchor' }
     }
     if (ch === '.') {
-      return { kind: 'terminal', label: '任意字符', cls: 'escape' }
+      return { kind: 'terminal', label: this.L('anyChar', '任意字符'), cls: 'escape' }
     }
     // 普通字符（含转义的元字符展示）
     return { kind: 'terminal', label: ch === ch ? (ch === ' ' ? '␣' : ch) : ch }
@@ -168,38 +223,38 @@ class Parser {
     // ① 后顾断言 / 原子分组：(?<= (?<! (?>
     if (rest.startsWith('?<=')) {
       consume(3)
-      return { label: '正向后顾断言', capture: false }
+      return { label: this.L('lookbehindPositive', '正向后顾断言'), capture: false }
     }
     if (rest.startsWith('?<!')) {
       consume(3)
-      return { label: '负向后顾断言', capture: false }
+      return { label: this.L('lookbehindNegative', '负向后顾断言'), capture: false }
     }
     if (rest.startsWith('?>')) {
       consume(2)
-      return { label: '原子分组（不回溯）', capture: false }
+      return { label: this.L('atomicGroup', '原子分组（不回溯）'), capture: false }
     }
 
     // ② 命名捕获：(?<name> 与 Python / .NET 风格 (?P<name>
     const named = /^\?(?:P)?<([^>]*)>/.exec(rest)
     if (named) {
       consume(named[0].length)
-      return { label: `命名捕获组 ${named[1]}`, capture: true }
+      return { label: this.L('namedCapture', `命名捕获组 ${named[1]}`, { name: named[1] }), capture: true }
     }
 
     // ③ 前瞻：(?= (?! —— 必须在命名捕获之后判断（`?<=` 已先处理）
     if (rest.startsWith('?=')) {
       consume(2)
-      return { label: '正向前瞻断言', capture: false }
+      return { label: this.L('lookaheadPositive', '正向前瞻断言'), capture: false }
     }
     if (rest.startsWith('?!')) {
       consume(2)
-      return { label: '负向前瞻断言', capture: false }
+      return { label: this.L('lookaheadNegative', '负向前瞻断言'), capture: false }
     }
 
     // ④ 非捕获 / 内联标志：(?: 与 (?imsx-imsx: 与 (?imsx-imsx)
     if (rest.startsWith('?:')) {
       consume(2)
-      return { label: '非捕获组', capture: false }
+      return { label: this.L('nonCapturing', '非捕获组'), capture: false }
     }
     const inlineFlags = /^\?([imnsxU]*[-]?[imnsxU]*)(:|\))/.exec(rest)
     if (inlineFlags) {
@@ -209,21 +264,21 @@ class Parser {
       if (inlineFlags[2] === ')') {
         // (?i) 这种没有分组体的形式：把闭括号「还回去」，外层 parseAlt 会立刻结束
         this.pos -= 1
-        return { label: `内联标志 ${flags || '默认'}`, capture: false }
+        return { label: this.L('inlineFlags', `内联标志 ${flags || this.L('defaultFlags', '默认')}`, { flags: flags || this.L('defaultFlags', '默认') }), capture: false }
       }
-      return { label: `带标志组 ${flags}`, capture: false }
+      return { label: this.L('flaggedGroup', `带标志组 ${flags}`, { flags }), capture: false }
     }
 
     // ⑤ 条件分组（.NET）(?（name）yes|no —— 结构复杂，按未知扩展处理并跳过前缀
     const conditional = /^\?\(([^)]*)\)/.exec(rest)
     if (conditional) {
       consume(conditional[0].length)
-      return { label: `条件分组 (${conditional[1]})`, capture: false }
+      return { label: this.L('conditionalGroup', `条件分组 (${conditional[1]})`, { name: conditional[1] }), capture: false }
     }
 
     // ⑥ 兜底：未知扩展写法。吃掉 '?'，其余交给分组体解析，避免整图失败。
     consume(1)
-    return { label: '扩展分组', capture: false }
+    return { label: this.L('extendedGroup', '扩展分组'), capture: false }
   }
 
   private peek(): string | undefined {
@@ -237,9 +292,9 @@ class Parser {
 
 type Alt = Quantified[][]
 
-export function parseRailroad(pattern: string): Alt {
-  if (!pattern) throw new Error('请输入正则表达式')
-  return new Parser(pattern).parse()
+export function parseRailroad(pattern: string, labels: RailroadLabels = {}): Alt {
+  if (!pattern) throw new RailroadParseError('emptyPattern')
+  return new Parser(pattern, labels).parse()
 }
 
 /* -------------------------------------------------------------------------- */
@@ -446,8 +501,12 @@ export interface RailroadLayout {
 }
 
 /** 解析 + 布局：直接产出可插入 SVG 的内容（含外边距）。 */
-export function renderRailroad(pattern: string, maxWidth = 980): RailroadLayout {
-  const alt = parseRailroad(pattern)
+export function renderRailroad(
+  pattern: string,
+  maxWidth = 980,
+  labels: RailroadLabels = {},
+): RailroadLayout {
+  const alt = parseRailroad(pattern, labels)
   const box = layoutAlt(alt)
   const pad = 14
   const height = box.height + pad * 2

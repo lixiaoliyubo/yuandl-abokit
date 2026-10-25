@@ -20,10 +20,33 @@ import yaml from 'js-yaml'
 /** 缩进：只提供 2 / 4 两种 */
 export type IndentSize = 2 | 4
 
-export const INDENT_OPTIONS: readonly { value: IndentSize; label: string }[] = [
-  { value: 2, label: '2 个空格' },
-  { value: 4, label: '4 个空格' },
+/**
+ * 缩进选项。
+ *
+ * 🔴 这里存的是**词条 key** 而不是文案 —— 工具函数不该写死语言，
+ *    视图侧用 `t(item.labelKey)` 取值（`pages.jsonYaml.indent2` / `indent4`）。
+ */
+export const INDENT_OPTIONS: readonly { value: IndentSize; labelKey: string }[] = [
+  { value: 2, labelKey: 'pages.jsonYaml.indent2' },
+  { value: 4, labelKey: 'pages.jsonYaml.indent4' },
 ]
+
+/**
+ * 解析错误 —— 携带**词条 key** 与插值参数，
+ * 由调用方按当前语言拼出文案（工具里不写死语言）。
+ *
+ * 🔴 只用于 `jsonToYaml` / `yamlToJson`（JSON ↔ YAML 互转页）；
+ *    YAML 格式化页走 `parseYamlWithIssue`，不受影响。
+ */
+export class JsonYamlParseError extends Error {
+  constructor(
+    readonly key: 'jsonParse' | 'yamlParse' | 'yamlParseAt',
+    readonly params: Record<string, string | number> = {},
+  ) {
+    super(key)
+    this.name = 'JsonYamlParseError'
+  }
+}
 
 export type ConvertDirection = 'json-to-yaml' | 'yaml-to-json'
 
@@ -37,10 +60,10 @@ function toCrlf(text: string): string {
   return text.replace(/\n/g, CRLF)
 }
 
-function describeYamlError(cause: unknown): string {
+/** js-yaml 异常的原因文本（不含位置） */
+function yamlErrorReason(cause: unknown): string {
   if (cause instanceof yaml.YAMLException) {
-    const line = cause.mark ? `（第 ${cause.mark.line + 1} 行，第 ${cause.mark.column + 1} 列）` : ''
-    return `${cause.reason ?? cause.message}${line}`
+    return cause.reason ?? cause.message
   }
   return cause instanceof Error ? cause.message : String(cause)
 }
@@ -68,7 +91,9 @@ export function jsonToYaml(json: string, indent: IndentSize): string {
   try {
     value = JSON.parse(json)
   } catch (cause: unknown) {
-    throw new Error(`JSON 解析失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    throw new JsonYamlParseError('jsonParse', {
+      msg: cause instanceof Error ? cause.message : String(cause),
+    })
   }
 
   return toCrlf(
@@ -106,7 +131,15 @@ export function yamlToJson(text: string, indent: IndentSize): string {
   try {
     value = yaml.load(text, { schema: yaml.CORE_SCHEMA })
   } catch (cause: unknown) {
-    throw new Error(`YAML 解析失败：${describeYamlError(cause)}`)
+    const mark = cause instanceof yaml.YAMLException ? cause.mark : null
+    if (mark) {
+      throw new JsonYamlParseError('yamlParseAt', {
+        msg: yamlErrorReason(cause),
+        line: mark.line + 1,
+        column: mark.column + 1,
+      })
+    }
+    throw new JsonYamlParseError('yamlParse', { msg: yamlErrorReason(cause) })
   }
 
   // 空文档 / 只有注释 / 裸 `null` —— 三种情况都返回空串

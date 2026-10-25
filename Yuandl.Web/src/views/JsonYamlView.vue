@@ -3,6 +3,7 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { CodeLanguage } from '@/utils/codeLanguages'
@@ -12,6 +13,7 @@ import {
   isValidYaml,
   jsonToYaml,
   yamlToJson,
+  JsonYamlParseError,
   type ConvertDirection,
   type IndentSize,
 } from '@/utils/jsonYaml'
@@ -28,14 +30,27 @@ defineOptions({ name: "converters-json-yaml" });
  *   · 缩进只提供 2 / 4 两种。
  *
  * 转换本身在 `utils/jsonYaml.ts`，用 `js-yaml` 实现 —— 理由与差异见该文件头注释。
+ *
+ * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/jsonYaml.ts` 的 `jsonYaml` 命名空间下。
  */
+
+const { t } = useI18n()
 
 const direction = ref<ConvertDirection>('json-to-yaml')
 const indent = ref<IndentSize>(2)
 
 const input = ref('')
 const output = ref('')
-const error = ref('')
+/**
+ * 错误描述 —— 存的是**词条 key + 插值参数**，不是已拼好的文案。
+ *
+ * 🔴 存 key 而不是字符串：切语言时提示要跟着变（`computed` 会重算），
+ *    存成品字符串则永远停在旧语言上。
+ */
+const errorKey = ref('')
+const errorParams = ref<Record<string, string | number>>({})
+/** 错误文案（跟随当前语言） */
+const error = computed(() => (errorKey.value ? t(errorKey.value, errorParams.value) : ''))
 
 const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
@@ -44,9 +59,14 @@ const hasOutput = computed(() => output.value.length > 0)
 
 const inputLanguage = computed<CodeLanguage>(() => (direction.value === 'json-to-yaml' ? 'json' : 'yaml'))
 const outputLanguage = computed<CodeLanguage>(() => (direction.value === 'json-to-yaml' ? 'yaml' : 'json'))
-const inputTitle = computed(() => (inputLanguage.value === 'json' ? '输入 JSON' : '输入 YAML'))
-const outputTitle = computed(() => (outputLanguage.value === 'json' ? '输出 JSON' : '输出 YAML'))
+const inputTitle = computed(() =>
+  inputLanguage.value === 'json' ? t('pages.jsonYaml.inputJson') : t('pages.jsonYaml.inputYaml'),
+)
+const outputTitle = computed(() =>
+  outputLanguage.value === 'json' ? t('pages.jsonYaml.outputJson') : t('pages.jsonYaml.outputYaml'),
+)
 
+/** 示例 JSON —— 是**示例数据**本身，不翻译 */
 const SAMPLE_JSON = `{
   "id": 1,
   "name": "张三",
@@ -60,10 +80,16 @@ function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
+/** 设置错误描述（词条 key + 参数） */
+function setError(key: string, params: Record<string, string | number> = {}): void {
+  errorKey.value = key
+  errorParams.value = params
+}
+
 function runConvert(): void {
   if (!hasInput.value) {
     output.value = ''
-    error.value = ''
+    setError('')
     return
   }
 
@@ -75,10 +101,18 @@ function runConvert(): void {
 
     output.value = result
     // 转换函数返回空串表示"没有可输出的内容"（空文档、只有注释、裸 null 等）
-    error.value = result === '' ? `没有可转换的内容（输入不是有效的 ${inputLanguage.value.toUpperCase()}）` : ''
+    if (result === '') {
+      setError('pages.jsonYaml.emptyResult', { lang: inputLanguage.value.toUpperCase() })
+    } else {
+      setError('')
+    }
   } catch (cause: unknown) {
     output.value = ''
-    error.value = toMessage(cause)
+    if (cause instanceof JsonYamlParseError) {
+      setError(`pages.jsonYaml.errors.${cause.key}`, cause.params)
+    } else {
+      setError('pages.jsonYaml.errors.unknown', { msg: toMessage(cause) })
+    }
   }
 }
 
@@ -119,9 +153,9 @@ async function copyOutput(): Promise<void> {
     } else {
       await navigator.clipboard.writeText(output.value)
     }
-    ElMessage.success('已复制')
+    ElMessage.success(t('pages.jsonYaml.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.jsonYaml.copyFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -131,21 +165,27 @@ async function pasteInput(): Promise<void> {
       ? (await hostApi.native.readClipboardText()).text
       : await navigator.clipboard.readText()
   } catch (cause: unknown) {
-    ElMessage.error(`粘贴失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.jsonYaml.pasteFailed', { msg: toMessage(cause) }))
   }
 }
 
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前不在宿主中，无法调用原生文件对话框')
+    ElMessage.warning(t('pages.jsonYaml.notInHost'))
     return
   }
 
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择文件',
-      filter:
-        '所有文件 (*.*)|*.*|JSON 文件 (*.json)|*.json|YAML 文件 (*.yaml;*.yml)|*.yaml;*.yml|文本文件 (*.txt)|*.txt',
+      title: t('pages.jsonYaml.pickFileTitle'),
+      // 🔴 过滤器串用 `|` 分隔「描述|模式」；vue-i18n 会把消息里的 `|` 当复数分隔符，
+      //    所以描述文字拆成独立词条、在这里用 `|` 拼回去。
+      filter: [
+        `${t('pages.jsonYaml.pickFilterAll')}|*.*`,
+        `${t('pages.jsonYaml.pickFilterJson')}|*.json`,
+        `${t('pages.jsonYaml.pickFilterYaml')}|*.yaml;*.yml`,
+        `${t('pages.jsonYaml.pickFilterText')}|*.txt`,
+      ].join('|'),
     })
     if (picked.canceled || picked.paths.length === 0) {
       return
@@ -153,9 +193,9 @@ async function openFile(): Promise<void> {
 
     const file = await hostApi.file.readText(picked.paths[0])
     input.value = file.text
-    ElMessage.success(`已读取 ${file.path}`)
+    ElMessage.success(t('pages.jsonYaml.readOk', { path: file.path }))
   } catch (cause: unknown) {
-    ElMessage.error(`读取失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.jsonYaml.readFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -168,7 +208,7 @@ function useOutputAsInput(): void {
 function clearAll(): void {
   input.value = ''
   output.value = ''
-  error.value = ''
+  setError('')
 }
 
 // 拖入文件载入（v-drop-load，全局指令）：见 directives/dropLoad.ts
@@ -179,23 +219,23 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.yaml', '.yml', '.txt'], on
   <div class="json-yaml" v-drop-load="dropLoad">
     <el-card shadow="never" class="options">
       <div class="option-row">
-        <span class="option-label">转换</span>
+        <span class="option-label">{{ t('pages.jsonYaml.convert') }}</span>
         <el-radio-group v-model="directionModel">
           <el-radio-button value="json-to-yaml">JSON → YAML</el-radio-button>
           <el-radio-button value="yaml-to-json">YAML → JSON</el-radio-button>
         </el-radio-group>
 
-        <span class="option-label">缩进</span>
+        <span class="option-label">{{ t('pages.jsonYaml.indent') }}</span>
         <el-radio-group v-model="indent">
           <el-radio-button v-for="item in INDENT_OPTIONS" :key="item.value" :value="item.value">
-            {{ item.label }}
+            {{ t(item.labelKey) }}
           </el-radio-button>
         </el-radio-group>
 
         <div class="option-actions">
           <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
-          <el-button :disabled="!hasOutput" @click="useOutputAsInput">结果 → 输入</el-button>
-          <el-button :disabled="!input && !output" @click="clearAll">清空</el-button>
+          <el-button :disabled="!hasOutput" @click="useOutputAsInput">{{ t('pages.jsonYaml.resultToInput') }}</el-button>
+          <el-button :disabled="!input && !output" @click="clearAll">{{ t('pages.jsonYaml.clear') }}</el-button>
         </div>
       </div>
     </el-card>
@@ -206,7 +246,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.yaml', '.yml', '.txt'], on
       type="error"
       :closable="false"
       show-icon
-      title="转换失败"
+      :title="t('pages.jsonYaml.convertFailedTitle')"
       :description="error"
     />
 
@@ -216,11 +256,11 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.yaml', '.yml', '.txt'], on
           <div class="pane-header">
             <span class="pane-title">{{ inputTitle }}</span>
             <span class="pane-actions">
-              <el-tag v-if="hasInput" size="small" effect="plain">{{ input.length }} 字符</el-tag>
-              <el-button size="small" text @click="input = SAMPLE_JSON">示例</el-button>
-              <el-button size="small" text @click="pasteInput">粘贴</el-button>
+              <el-tag v-if="hasInput" size="small" effect="plain">{{ t('pages.jsonYaml.charCount', { count: input.length }) }}</el-tag>
+              <el-button size="small" text @click="input = SAMPLE_JSON">{{ t('pages.jsonYaml.sample') }}</el-button>
+              <el-button size="small" text @click="pasteInput">{{ t('pages.jsonYaml.paste') }}</el-button>
               <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
-                打开文件
+                {{ t('pages.jsonYaml.openFile') }}
               </el-button>
             </span>
           </div>
@@ -229,7 +269,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.yaml', '.yml', '.txt'], on
           v-model="input"
           class="editor"
           :language="inputLanguage"
-          placeholder="输入内容，自动转换"
+          :placeholder="t('pages.jsonYaml.inputPlaceholder')"
         />
       </el-card>
 
@@ -238,8 +278,8 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.yaml', '.yml', '.txt'], on
           <div class="pane-header">
             <span class="pane-title">{{ outputTitle }}</span>
             <span class="pane-actions">
-              <el-tag v-if="hasOutput" size="small" effect="plain">{{ output.length }} 字符</el-tag>
-              <el-button size="small" text :disabled="!hasOutput" @click="copyOutput">复制</el-button>
+              <el-tag v-if="hasOutput" size="small" effect="plain">{{ t('pages.jsonYaml.charCount', { count: output.length }) }}</el-tag>
+              <el-button size="small" text :disabled="!hasOutput" @click="copyOutput">{{ t('pages.jsonYaml.copy') }}</el-button>
             </span>
           </div>
         </template>
@@ -247,7 +287,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.yaml', '.yml', '.txt'], on
           class="editor"
           :model-value="output"
           :language="outputLanguage"
-          placeholder="转换结果显示在这里"
+          :placeholder="t('pages.jsonYaml.outputPlaceholder')"
           readonly
         />
       </el-card>
@@ -289,6 +329,8 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.yaml', '.yml', '.txt'], on
   display: flex;
   gap: 8px;
   margin-left: auto;
+  /* 英文态按钮更长（Result → input），允许换行 */
+  flex-wrap: wrap;
 }
 
 .error {
@@ -335,6 +377,8 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.yaml', '.yml', '.txt'], on
   gap: 4px;
   flex-wrap: wrap;
   justify-content: flex-end;
+  /* 英文态按钮更长（Open file），允许换行 */
+  min-width: 0;
 }
 
 .editor {
