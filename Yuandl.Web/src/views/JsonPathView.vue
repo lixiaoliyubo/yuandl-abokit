@@ -3,6 +3,7 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
@@ -27,7 +28,15 @@ defineOptions({ name: "dataformat-json-path" });
  *   · 表达式非法时**保留上一次结果**不清空，只在下面提示错误，
  *     避免打一半就闪成空白；
  *   · 结果只在**点行时**展示详情，不预先渲染全部大对象（1000 条命中也不会卡）。
+ *
+ * 🔴 界面文案全部走 vue-i18n（词条在 `src/locales/pages/jsonPath.ts`）；
+ *    示例 JSON 是**数据**，不翻译。
  */
+
+const { t } = useI18n()
+
+/** 输入框占位符里的示例 JSON —— 是数据，不进词条表 */
+const JSONPATH_PLACEHOLDER_EXAMPLE = '{"data":{"items":[{"name":"张三","price":120}]}}'
 
 const input = ref('')
 const expression = ref('$..price')
@@ -39,6 +48,11 @@ const selectedIndex = ref(-1)
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
 const hasInput = computed(() => input.value.trim().length > 0)
+
+/** 输入框占位符：提示文案走词条，示例 JSON 是数据（作为具名参数插值） */
+const inputPlaceholder = computed(() =>
+  t('pages.jsonPath.inputPlaceholder', { example: JSONPATH_PLACEHOLDER_EXAMPLE }),
+)
 
 /** 解析 + 查询（输入、表达式任一变化即重算） */
 function runQuery(): void {
@@ -53,7 +67,9 @@ function runQuery(): void {
   try {
     data = JSON.parse(input.value)
   } catch (cause: unknown) {
-    error.value = `JSON 解析失败：${cause instanceof Error ? cause.message : String(cause)}`
+    error.value = t('pages.jsonPath.errors.jsonParse', {
+      msg: cause instanceof Error ? cause.message : String(cause),
+    })
     return
   }
 
@@ -63,7 +79,9 @@ function runQuery(): void {
     selectedIndex.value = hits.value.length > 0 ? 0 : -1
   } catch (cause: unknown) {
     // 表达式写一半必然报错，这里不清空结果，否则每敲一个字符就闪一下
-    error.value = `表达式错误：${cause instanceof Error ? cause.message : String(cause)}`
+    error.value = t('pages.jsonPath.errors.expression', {
+      msg: cause instanceof Error ? cause.message : String(cause),
+    })
   }
 }
 
@@ -96,9 +114,11 @@ async function copyText(text: string, label: string): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`${label}已复制`)
+    ElMessage.success(t('pages.jsonPath.copyDone', { label }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.jsonPath.copyFailed', {
+      msg: cause instanceof Error ? cause.message : String(cause),
+    }))
   }
 }
 
@@ -108,28 +128,37 @@ async function pasteJson(): Promise<void> {
       ? (await hostApi.native.readClipboardText()).text
       : await navigator.clipboard.readText()
   } catch (cause: unknown) {
-    ElMessage.error(`粘贴失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.jsonPath.pasteFailed', {
+      msg: cause instanceof Error ? cause.message : String(cause),
+    }))
   }
 }
 
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前不在宿主中，无法调用原生文件对话框')
+    ElMessage.warning(t('pages.jsonPath.notInHost'))
     return
   }
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择 JSON 文件',
-      filter: 'JSON 文件 (*.json)|*.json|所有文件 (*.*)|*.*',
+      title: t('pages.jsonPath.pickFileTitle'),
+      // 原生过滤器格式是「显示名|模式|显示名|模式」—— 竖线由视图拼，
+      // 词条本身绝不能带竖线（vue-i18n 拿它当复数分隔符）。
+      filter: [
+        `${t('pages.jsonPath.pickFilterJson')}|*.json`,
+        `${t('pages.jsonPath.pickFilterAll')}|*.*`,
+      ].join('|'),
     })
     if (picked.canceled || picked.paths.length === 0) {
       return
     }
     const file = await hostApi.file.readText(picked.paths[0])
     input.value = file.text
-    ElMessage.success(`已读取 ${file.path}`)
+    ElMessage.success(t('pages.jsonPath.readOk', { path: file.path }))
   } catch (cause: unknown) {
-    ElMessage.error(`读取失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.jsonPath.readFailed', {
+      msg: cause instanceof Error ? cause.message : String(cause),
+    }))
   }
 }
 
@@ -158,7 +187,7 @@ const dropLoad: DropLoadOptions = {
   <div class="jsonpath" v-drop-load="dropLoad">
     <el-card shadow="never" class="options">
       <div class="option-row">
-        <span class="option-label">表达式</span>
+        <span class="option-label">{{ t('pages.jsonPath.expression') }}</span>
         <el-input
           v-model="expression"
           class="w-360 mono"
@@ -166,29 +195,32 @@ const dropLoad: DropLoadOptions = {
           clearable
         />
         <el-tag v-if="hasInput" size="small" effect="plain" :type="hits.length ? 'success' : 'info'">
-          {{ hits.length }} 条命中
+          {{ t('pages.jsonPath.hitCount', { count: hits.length }) }}
         </el-tag>
 
         <div class="option-actions">
-          <el-button :disabled="!hasInput" @click="loadDemo">示例</el-button>
-          <el-button :disabled="!hits.length" @click="copyText(resultJson(), '结果')">
-            复制结果
+          <el-button :disabled="!hasInput" @click="loadDemo">{{ t('pages.jsonPath.sample') }}</el-button>
+          <el-button
+            :disabled="!hits.length"
+            @click="copyText(resultJson(), t('pages.jsonPath.labels.result'))"
+          >
+            {{ t('pages.jsonPath.copyResult') }}
           </el-button>
-          <el-button :disabled="!input" @click="clearAll">清空</el-button>
+          <el-button :disabled="!input" @click="clearAll">{{ t('pages.jsonPath.clear') }}</el-button>
         </div>
       </div>
 
       <div class="samples">
-        <span class="samples-label">常用：</span>
+        <span class="samples-label">{{ t('pages.jsonPath.commonSamples') }}</span>
         <el-button
           v-for="sample in JSONPATH_SAMPLES"
           :key="sample.expression"
           size="small"
           text
-          :title="sample.hint"
+          :title="t(sample.hintKey)"
           @click="expression = sample.expression"
         >
-          {{ sample.label }}
+          {{ t(sample.labelKey) }}
         </el-button>
       </div>
     </el-card>
@@ -199,7 +231,7 @@ const dropLoad: DropLoadOptions = {
       type="error"
       :closable="false"
       show-icon
-      title="查询失败"
+      :title="t('pages.jsonPath.queryFailed')"
       :description="error"
     />
 
@@ -207,12 +239,14 @@ const dropLoad: DropLoadOptions = {
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">JSON 数据</span>
+            <span class="pane-title">{{ t('pages.jsonPath.jsonPane') }}</span>
             <span class="pane-actions">
-              <el-tag v-if="hasInput" size="small" effect="plain">{{ input.length }} 字符</el-tag>
-              <el-button size="small" text @click="pasteJson">粘贴</el-button>
+              <el-tag v-if="hasInput" size="small" effect="plain">
+                {{ t('pages.jsonPath.charCount', { count: input.length }) }}
+              </el-tag>
+              <el-button size="small" text @click="pasteJson">{{ t('pages.jsonPath.paste') }}</el-button>
               <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
-                打开文件
+                {{ t('pages.jsonPath.openFile') }}
               </el-button>
             </span>
           </div>
@@ -221,7 +255,7 @@ const dropLoad: DropLoadOptions = {
           v-model="input"
           class="editor"
           language="json"
-          placeholder='粘贴 JSON，例如 {"data":{"items":[{"name":"张三","price":120}]}}'
+          :placeholder="inputPlaceholder"
         />
       </el-card>
 
@@ -229,16 +263,21 @@ const dropLoad: DropLoadOptions = {
         <el-card shadow="never" class="pane pane--list">
           <template #header>
             <div class="pane-header">
-              <span class="pane-title">命中结果</span>
+              <span class="pane-title">{{ t('pages.jsonPath.hitPane') }}</span>
               <span class="pane-actions">
-                <el-button size="small" text :disabled="!hits.length" @click="copyText(hits.map((h) => h.path).join('\n'), '路径列表')">
-                  复制路径
+                <el-button
+                  size="small"
+                  text
+                  :disabled="!hits.length"
+                  @click="copyText(hits.map((hit) => hit.path).join('\n'), t('pages.jsonPath.labels.pathList'))"
+                >
+                  {{ t('pages.jsonPath.copyPath') }}
                 </el-button>
               </span>
             </div>
           </template>
           <div class="hit-list">
-            <el-empty v-if="!hits.length" description="没有命中，换个表达式试试" :image-size="60" />
+            <el-empty v-if="!hits.length" :description="t('pages.jsonPath.noHit')" :image-size="60" />
             <div
               v-for="(hit, index) in hits"
               :key="`${index}-${hit.path}`"
@@ -256,13 +295,23 @@ const dropLoad: DropLoadOptions = {
         <el-card shadow="never" class="pane pane--detail">
           <template #header>
             <div class="pane-header">
-              <span class="pane-title">选中项</span>
+              <span class="pane-title">{{ t('pages.jsonPath.selectedPane') }}</span>
               <span class="pane-actions">
-                <el-button size="small" text :disabled="!selectedHit" @click="copyText(selectedHit?.path ?? '', '路径')">
-                  复制路径
+                <el-button
+                  size="small"
+                  text
+                  :disabled="!selectedHit"
+                  @click="copyText(selectedHit?.path ?? '', t('pages.jsonPath.labels.path'))"
+                >
+                  {{ t('pages.jsonPath.copyPath') }}
                 </el-button>
-                <el-button size="small" text :disabled="!selectedText" @click="copyText(selectedText, '值')">
-                  复制值
+                <el-button
+                  size="small"
+                  text
+                  :disabled="!selectedText"
+                  @click="copyText(selectedText, t('pages.jsonPath.labels.value'))"
+                >
+                  {{ t('pages.jsonPath.copyValue') }}
                 </el-button>
               </span>
             </div>
@@ -271,7 +320,7 @@ const dropLoad: DropLoadOptions = {
             class="editor"
             :model-value="selectedText"
             language="json"
-            placeholder="在上方结果里点一条查看"
+            :placeholder="t('pages.jsonPath.detailPlaceholder')"
             readonly
           />
         </el-card>

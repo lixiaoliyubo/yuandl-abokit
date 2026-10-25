@@ -67,17 +67,20 @@ export function genSnakeString(content: string): string {
 /**
  * 角色显示名 —— 旧 `ChatRoleNameConverter`（`Converters/ChatRoleNameConverter.cs:22`）：
  * 先 `ToLower()` 再比对，命中 `user` / `assistant` / `system`，其余一律 `"未知"`。
+ *
+ * 🔴 这里返回的是**词条 key**（不是文案本身）—— 显示名要走 vue-i18n，
+ *    视图里用 `t(chatRoleKey(role))` 取值。
  */
-export function chatRoleName(role: string | null | undefined): string {
+export function chatRoleKey(role: string | null | undefined): string {
   switch ((role ?? '').toLowerCase()) {
     case 'user':
-      return '我'
+      return 'pages.chat.roleUser'
     case 'assistant':
-      return 'AI 助手'
+      return 'pages.chat.roleAssistant'
     case 'system':
-      return '系统'
+      return 'pages.chat.roleSystem'
     default:
-      return '未知'
+      return 'pages.chat.roleUnknown'
   }
 }
 

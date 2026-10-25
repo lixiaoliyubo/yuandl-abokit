@@ -33,7 +33,7 @@ const zh = {
   cleared: "已清空历史",
   saveTitle: "另存剪贴板图片",
   saveFileName: "剪贴板图片_{stamp}.png",
-  saveFilter: "PNG 图片|*.png",
+  saveFilter: "PNG 图片\\|*.png",
   saved: "已保存：{path}",
   saveFailed: "保存失败：{msg}",
   /** 远程库操作失败（{msg} 为宿主返回的原始原因） */
@@ -75,7 +75,7 @@ const en: PageMessages<typeof zh> = {
   cleared: "History cleared",
   saveTitle: "Save clipboard image",
   saveFileName: "clipboard-image_{stamp}.png",
-  saveFilter: "PNG image|*.png",
+  saveFilter: "PNG image\\|*.png",
   saved: "Saved: {path}",
   saveFailed: "Save failed: {msg}",
   loadFailed: "Failed to load the clipboard history: {msg}",

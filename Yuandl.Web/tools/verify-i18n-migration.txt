@@ -173,84 +173,6 @@
   "清洗规则：① 直接删除 script/style/iframe/object/embed/form/svg 等执行与嵌入类标签；② 去掉所有 on* 事件属性、srcdoc、formaction； ③ URL 协议白名单（拒 javascript:/vbscript:/data:，图片 data:image/* 除外）；④ 外链自动加 rel=\"noopener noreferrer\"； ⑤ 解析使用 DOMParser 惰性文档，不加载资源也不执行脚本。"
       DIV.el-card.is-never-shadow > DIV.el-card__body > DIV.tips
 
-### /encoding/gzip  （11 处）
-  "模式"
-      DIV.el-card__body > DIV.option-row > SPAN.option-label
-  "压缩"
-      DIV.el-radio-group > LABEL.el-radio-button.is-active > SPAN.el-radio-button__inner
-  "解压缩"
-      DIV.el-radio-group > LABEL.el-radio-button > SPAN.el-radio-button__inner
-  "输出为 GZip 字节的 Base64"
-      DIV.option-row > SPAN.el-tag.el-tag--primary > SPAN.el-tag__content
-  "结果 → 输入"
-      DIV.option-actions > BUTTON.el-button.is-disabled > SPAN
-  "清空"
-      DIV.option-actions > BUTTON.el-button.is-disabled > SPAN
-  "原文"
-      DIV.el-card__header > DIV.pane-header > SPAN.pane-title
-  "粘贴"
-      SPAN.pane-actions > BUTTON.el-button.el-button--small > SPAN
-  "打开文件"
-      SPAN.pane-actions > BUTTON.el-button.el-button--small > SPAN
-  "Base64（GZip 数据）"
-      DIV.el-card__header > DIV.pane-header > SPAN.pane-title
-  "复制"
-      SPAN.pane-actions > BUTTON.el-button.el-button--small > SPAN
-
-### /encoding/cron  （26 处）
-  "解析"
-      DIV.el-tabs__nav-scroll > DIV.el-tabs__nav.is-top > DIV.el-tabs__item.is-top
-  "构建"
-      DIV.el-tabs__nav-scroll > DIV.el-tabs__nav.is-top > DIV.el-tabs__item.is-top
-  "Cron 模式"
-      DIV.option-grid > DIV.option-item > SPAN.option-label
-  "包括秒数（6 段）"
-      DIV.el-switch__inner > DIV.el-switch__inner-wrapper > SPAN
-  "下一个预定日期"
-      DIV.option-grid > DIV.option-item > SPAN.option-label
-  "输出格式"
-      DIV.option-grid > DIV.option-item.grow > SPAN.option-label
-  "要解析的 Cron 表达式"
-      DIV.el-card__header > DIV.block-header > SPAN.block-title
-  "粘贴"
-      SPAN.block-actions > BUTTON.el-button.el-button--small > SPAN
-  "清空"
-      SPAN.block-actions > BUTTON.el-button.el-button--small > SPAN
-  "常用："
-      DIV.el-card__body > DIV.presets > SPAN.presets-label
-  "每分钟"
-      DIV.presets > BUTTON.el-button.el-button--small > SPAN
-  "每 5 分钟"
-      DIV.presets > BUTTON.el-button.el-button--small > SPAN
-  "每小时整点"
-      DIV.presets > BUTTON.el-button.el-button--small > SPAN
-  "每天 0 点"
-      DIV.presets > BUTTON.el-button.el-button--small > SPAN
-  "每天 9 点"
-      DIV.presets > BUTTON.el-button.el-button--small > SPAN
-  "每天 9:30"
-      DIV.presets > BUTTON.el-button.el-button--small > SPAN
-  "工作日 9 点"
-      DIV.presets > BUTTON.el-button.el-button--small > SPAN
-  "每周一 8 点"
-      DIV.presets > BUTTON.el-button.el-button--small > SPAN
-  "每月 1 号 0 点"
-      DIV.presets > BUTTON.el-button.el-button--small > SPAN
-  "每季度首日"
-      DIV.presets > BUTTON.el-button.el-button--small > SPAN
-  "每年 1 月 1 日"
-      DIV.presets > BUTTON.el-button.el-button--small > SPAN
-  "描述"
-      DIV.el-card__header > DIV.block-header > SPAN.block-title
-  "复制"
-      DIV.block-header > BUTTON.el-button.el-button--small > SPAN
-  "下一个预定日期"
-      DIV.el-card__header > DIV.block-header > SPAN.block-title
-  "5 条"
-      SPAN.block-actions > SPAN.el-tag.el-tag--primary > SPAN.el-tag__content
-  "复制"
-      SPAN.block-actions > BUTTON.el-button.el-button--small > SPAN
-
 ### /encoding/jwt  （31 处）
   "密钥 / 公钥"
       DIV.el-card__body > DIV.key-row > SPAN.field-label
@@ -613,38 +535,6 @@
   "点「创建 Token」后，结果会写回上方输入框并显示在这里"
       DIV.el-empty > DIV.el-empty__description > P
 
-### /string/regex  （15 处）
-  "忽略大小写"
-      DIV.option-row > LABEL.el-checkbox > SPAN.el-checkbox__label
-  "单行模式"
-      DIV.option-row > LABEL.el-checkbox > SPAN.el-checkbox__label
-  "多行模式"
-      DIV.option-row > LABEL.el-checkbox > SPAN.el-checkbox__label
-  "编辑模式"
-      DIV.option-row > LABEL.el-checkbox > SPAN.el-checkbox__label
-  "分割模式"
-      DIV.option-row > LABEL.el-checkbox > SPAN.el-checkbox__label
-  "查找模式"
-      DIV.el-radio-group > LABEL.el-radio-button.is-active > SPAN.el-radio-button__inner
-  "替换模式"
-      DIV.el-radio-group > LABEL.el-radio-button > SPAN.el-radio-button__inner
-  "匹配"
-      DIV.action-row > BUTTON.el-button > SPAN
-  "全部匹配"
-      DIV.action-row > BUTTON.el-button > SPAN
-  "重置"
-      DIV.action-row > BUTTON.el-button > SPAN
-  "生成代码"
-      DIV.el-dropdown > BUTTON.el-button.el-tooltip__trigger > SPAN
-  "常用正则表达式"
-      DIV.el-dropdown > BUTTON.el-button.el-tooltip__trigger > SPAN
-  "语法树"
-      DIV.el-card.is-never-shadow > DIV.el-card__header > SPAN
-  "分组"
-      TR > TH.el-table_3_column_15.is-leaf > DIV.cell
-  "捕获内容"
-      TR > TH.el-table_3_column_16.is-leaf > DIV.cell
-
 ### /string/regex-codegen  （17 处）
   "正则"
       DIV.el-card__body > DIV.bar-row > SPAN.bar-label
@@ -801,7 +691,7 @@
   "下载"
       SPAN.input-actions > BUTTON.el-button > SPAN
 
-### /dataformat/json  （44 处）
+### /dataformat/json  （43 处）
   "879 字符"
       DIV.json-format__stats > SPAN.el-tag.el-tag--primary > SPAN.el-tag__content
   "62 行"
@@ -888,50 +778,6 @@
       DIV.children > DIV.row.obj > SPAN.meta
   "\"顶栏与左栏可拖拽调整宽度\""
       DIV.children > DIV.row > SPAN.val.str
-  "松开载入文件"
-      MAIN.el-main.shell__main > DIV.json-format > DIV.drop-load-overlay
-
-### /dataformat/json-path  （20 处）
-  "表达式"
-      DIV.el-card__body > DIV.option-row > SPAN.option-label
-  "示例"
-      DIV.option-actions > BUTTON.el-button.is-disabled > SPAN
-  "复制结果"
-      DIV.option-actions > BUTTON.el-button.is-disabled > SPAN
-  "清空"
-      DIV.option-actions > BUTTON.el-button.is-disabled > SPAN
-  "常用："
-      DIV.el-card__body > DIV.samples > SPAN.samples-label
-  "整个文档"
-      DIV.samples > BUTTON.el-button.el-button--small > SPAN
-  "递归取所有 name"
-      DIV.samples > BUTTON.el-button.el-button--small > SPAN
-  "数组所有元素"
-      DIV.samples > BUTTON.el-button.el-button--small > SPAN
-  "过滤：price < 10"
-      DIV.samples > BUTTON.el-button.el-button--small > SPAN
-  "所有节点"
-      DIV.samples > BUTTON.el-button.el-button--small > SPAN
-  "按路径取值"
-      DIV.samples > BUTTON.el-button.el-button--small > SPAN
-  "JSON 数据"
-      DIV.el-card__header > DIV.pane-header > SPAN.pane-title
-  "粘贴"
-      SPAN.pane-actions > BUTTON.el-button.el-button--small > SPAN
-  "打开文件"
-      SPAN.pane-actions > BUTTON.el-button.el-button--small > SPAN
-  "命中结果"
-      DIV.el-card__header > DIV.pane-header > SPAN.pane-title
-  "复制路径"
-      SPAN.pane-actions > BUTTON.el-button.el-button--small > SPAN
-  "没有命中，换个表达式试试"
-      DIV.el-empty > DIV.el-empty__description > P
-  "选中项"
-      DIV.el-card__header > DIV.pane-header > SPAN.pane-title
-  "复制路径"
-      SPAN.pane-actions > BUTTON.el-button.el-button--small > SPAN
-  "复制值"
-      SPAN.pane-actions > BUTTON.el-button.el-button--small > SPAN
 
 ### /string/text-diff  （18 处）
   "视图"
@@ -1251,48 +1097,6 @@
   "没有需要人工确认的地方"
       DIV.notes-grid > DIV.note-col > DIV.note-empty
 
-### /utility/conn-string  （20 处）
-  "粘贴连接串（URL 式或 Server=...;Uid=... 键值式均可）"
-      DIV.el-card.is-never-shadow > DIV.el-card__header > SPAN
-  "解析结果 ·"
-      DIV.el-card__header > DIV.card-head > SPAN
-  "字段"
-      TR > TH.el-table_8_column_28.is-leaf > DIV.cell
-  "值"
-      TR > TH.el-table_8_column_29.is-leaf > DIV.cell
-  "类型"
-      TR.el-table__row > TD.el-table_8_column_28.el-table__cell > DIV.cell
-  "复制"
-      DIV.cell > BUTTON.el-button.el-button--small > SPAN
-  "主机"
-      TR.el-table__row > TD.el-table_8_column_28.el-table__cell > DIV.cell
-  "复制"
-      DIV.cell > BUTTON.el-button.el-button--small > SPAN
-  "端口"
-      TR.el-table__row > TD.el-table_8_column_28.el-table__cell > DIV.cell
-  "复制"
-      DIV.cell > BUTTON.el-button.el-button--small > SPAN
-  "用户"
-      TR.el-table__row > TD.el-table_8_column_28.el-table__cell > DIV.cell
-  "复制"
-      DIV.cell > BUTTON.el-button.el-button--small > SPAN
-  "密码"
-      TR.el-table__row > TD.el-table_8_column_28.el-table__cell > DIV.cell
-  "显示"
-      DIV.cell > BUTTON.el-button.el-button--small > SPAN
-  "数据库"
-      TR.el-table__row > TD.el-table_8_column_28.el-table__cell > DIV.cell
-  "复制"
-      DIV.cell > BUTTON.el-button.el-button--small > SPAN
-  "复制"
-      DIV.cell > BUTTON.el-button.el-button--small > SPAN
-  "密码已解析出明文（默认打码），复制其它字段不会带出密码"
-      DIV.el-alert.el-alert--warning > DIV.el-alert__content > SPAN.el-alert__title
-  "反向拼装"
-      DIV.el-card.is-never-shadow > DIV.el-card__header > SPAN
-  "复制"
-      DIV.built-bar > BUTTON.el-button.el-button--small > SPAN
-
 ### /converters/number-base  （15 处）
   "数字格式化"
       DIV.switch-row > DIV.switch-text > SPAN.switch-title
@@ -1324,70 +1128,6 @@
       DIV.field > DIV.field-head > SPAN.field-label
   "粘贴"
       DIV.field-head > BUTTON.el-button.el-button--small > SPAN
-
-### /converters/float754  （16 处）
-  "十进制 → 位模式"
-      DIV.float-page > DIV.el-card.is-never-shadow > DIV.el-card__header
-  "float64 / double（64 位）"
-      DIV.el-radio-group > LABEL.el-radio-button.is-active > SPAN.el-radio-button__inner
-  "float32 / single（32 位）"
-      DIV.el-radio-group > LABEL.el-radio-button > SPAN.el-radio-button__inner
-  "十进制"
-      DIV.el-card__body > DIV.row > SPAN.label
-  "最大值"
-      DIV.el-input-group__append > BUTTON.el-button > SPAN
-  "符号（+）"
-      DIV.el-card__body > DIV.bits-legend > SPAN.seg.sign
-  "指数（10000000000₂ = 1024，阶码值 1）"
-      DIV.el-card__body > DIV.bits-legend > SPAN.seg.exp
-  "尾数（52 位）"
-      DIV.el-card__body > DIV.bits-legend > SPAN.seg.frac
-  "十六进制"
-      DIV.el-card__body > DIV.kv > DIV.k
-  "类型判定"
-      DIV.el-card__body > DIV.kv > DIV.k
-  "规格化数"
-      DIV.el-card__body > DIV.kv > DIV.v
-  "规格化形式"
-      DIV.el-card__body > DIV.kv > DIV.k
-  "位模式 / 十六进制 → 十进制"
-      DIV.float-page > DIV.el-card.is-never-shadow > DIV.el-card__header
-  "HEX / 位串"
-      DIV.el-card__body > DIV.row > SPAN.label
-  "解析结果"
-      DIV.el-card__body > DIV.kv.mt > DIV.k
-  "位宽按输入自动判定：十六进制 8 位 → float32、16 位 → float64；纯 0/1 串按长度（32/64）判定。 NaN / ±∞ 照常解析。"
-      DIV.el-card.is-never-shadow > DIV.el-card__body > DIV.tip
-
-### /converters/json-to-code  （14 处）
-  "JSON 转代码"
-      DIV.el-tabs__nav-scroll > DIV.el-tabs__nav.is-top > DIV.el-tabs__item.is-top
-  "SQL 转实体"
-      DIV.el-tabs__nav-scroll > DIV.el-tabs__nav.is-top > DIV.el-tabs__item.is-top
-  "命名空间"
-      DIV.el-card__body > DIV.option-row > SPAN.option-label
-  "目标语言"
-      DIV.el-card__body > DIV.option-row > SPAN.option-label
-  "类名"
-      DIV.el-card__body > DIV.option-row > SPAN.option-label
-  "转换"
-      DIV.option-actions > BUTTON.el-button.el-button--primary > SPAN
-  "清空"
-      DIV.option-actions > BUTTON.el-button.el-button--danger > SPAN
-  "保存"
-      DIV.option-actions > BUTTON.el-button.el-button--warning > SPAN
-  "输入 JSON"
-      DIV.el-card__header > DIV.pane-header > SPAN.pane-title
-  "示例"
-      SPAN.pane-actions > BUTTON.el-button.el-button--small > SPAN
-  "粘贴"
-      SPAN.pane-actions > BUTTON.el-button.el-button--small > SPAN
-  "打开文件"
-      SPAN.pane-actions > BUTTON.el-button.el-button--small > SPAN
-  "C# 代码"
-      DIV.el-card__header > DIV.pane-header > SPAN.pane-title
-  "复制"
-      SPAN.pane-actions > BUTTON.el-button.el-button--small > SPAN
 
 ### /converters/json-schema  （18 处）
   "由数据生成 schema"
@@ -1582,7 +1322,7 @@
       TR > TH.el-table_10_column_41.is-leaf > DIV.cell
   "还没有转换任务"
       DIV.el-empty > DIV.el-empty__description > P
-  "17:44:41 > 探测 ffmpeg 失败：宿主域 'native' 上不存在方法 'FFConverterProbe'（方法名大小写敏感，需与 C# 完全一致）"
+  "19:20:47 > 探测 ffmpeg 失败：宿主域 'native' 上不存在方法 'FFConverterProbe'（方法名大小写敏感，需与 C# 完全一致）"
       SECTION.pane-log > DIV.log-box > P.log-line
 
 ### /utility/crypto-toolbox  （24 处）
@@ -2253,18 +1993,6 @@
   "页签 0"
       DIV.apiclient__main > DIV.apiclient__statusbar > SPAN.apiclient__status-meta
 
-### /management/chat  （5 处）
-  "新建会话"
-      ASIDE.session-panel > BUTTON.el-button.el-button--primary > SPAN
-  "暂无会话"
-      DIV.el-empty > DIV.el-empty__description > P
-  "选择或新建会话后开始对话"
-      DIV.el-empty > DIV.el-empty__description > P
-  "模型"
-      DIV.el-select__selection > DIV.el-select__selected-item.el-select__placeholder > SPAN
-  "发送"
-      DIV.send-area > BUTTON.el-button.el-button--primary > SPAN
-
 ### /management/win-startup  （8 处）
   "添加启动项"
       DIV.toolbar > BUTTON.el-button.el-button--primary > SPAN
@@ -2861,100 +2589,6 @@
   "选择图片"
       DIV.el-card__body > DIV.drop-zone > LABEL.pick-btn
 
-### /dataformat/css-gradient  （20 处）
-  "线性 linear"
-      DIV.el-radio-group > LABEL.el-radio-button.is-active > SPAN.el-radio-button__inner
-  "径向 radial"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "圆锥 conic"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "角度"
-      DIV.el-card__body > DIV.toolbar > SPAN.lb
-  "重置"
-      DIV.toolbar > BUTTON.el-button.el-button--small > SPAN
-  "预设"
-      DIV.el-card__body > DIV.presets > SPAN.lb
-  "蓝紫"
-      DIV.el-card__body > DIV.presets > SPAN.preset
-  "日落"
-      DIV.el-card__body > DIV.presets > SPAN.preset
-  "极光"
-      DIV.el-card__body > DIV.presets > SPAN.preset
-  "深海"
-      DIV.el-card__body > DIV.presets > SPAN.preset
-  "霓虹"
-      DIV.el-card__body > DIV.presets > SPAN.preset
-  "灰阶"
-      DIV.el-card__body > DIV.presets > SPAN.preset
-  "添加色标"
-      DIV.stops > BUTTON.el-button.el-button--small > SPAN
-  "生成代码"
-      DIV.main > DIV.el-card.is-never-shadow > DIV.el-card__header
-  "复制"
-      DIV.code-head > BUTTON.el-button.el-button--primary > SPAN
-  "Tailwind 任意值"
-      DIV.el-card__body > DIV.code-block > DIV.code-head
-  "复制"
-      DIV.code-head > BUTTON.el-button.el-button--primary > SPAN
-  "渐变值"
-      DIV.el-card__body > DIV.code-block > DIV.code-head
-  "复制"
-      DIV.code-head > BUTTON.el-button.el-button--primary > SPAN
-  "色标按位置自动排序后输出；透明度 < 100% 时自动转 rgba 写法。圆锥渐变可做多段色环/雷达图底。"
-      DIV.el-card.is-never-shadow > DIV.el-card__body > DIV.tip
-
-### /dataformat/css-anim  （25 处）
-  "淡入"
-      DIV.el-radio-group > LABEL.el-radio-button.is-active > SPAN.el-radio-button__inner
-  "左侧滑入"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "底部滑入"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "缩放进入"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "旋转进入"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "弹跳"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "抖动"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "脉冲"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "水平翻转"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "模糊聚焦"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "重播"
-      DIV.toolbar > BUTTON.el-button.el-button--small > SPAN
-  "重置"
-      DIV.toolbar > BUTTON.el-button.el-button--small > SPAN
-  "淡入"
-      DIV.stage > DIV.box > SPAN
-  "参数"
-      DIV.main > DIV.el-card.is-never-shadow > DIV.el-card__header
-  "动画名"
-      DIV.form > DIV.row > SPAN
-  "时长 (s)"
-      DIV.form > DIV.row > SPAN
-  "延迟 (s)"
-      DIV.form > DIV.row > SPAN
-  "曲线"
-      DIV.form > DIV.row > SPAN
-  "重复"
-      DIV.form > DIV.row > SPAN
-  "填充"
-      DIV.form > DIV.row > SPAN
-  "生成代码"
-      DIV.anim-page > DIV.el-card.is-never-shadow > DIV.el-card__header
-  "复制"
-      DIV.code-head > BUTTON.el-button.el-button--primary > SPAN
-  "animation 简写"
-      DIV.el-card__body > DIV.code-block > DIV.code-head
-  "复制"
-      DIV.code-head > BUTTON.el-button.el-button--primary > SPAN
-  "「弹跳/抖动/脉冲/翻转」类循环动效建议把重复设为 infinite；进入类动效配合 fill-mode: both 可避免延迟期间闪回初始态。"
-      DIV.el-card.is-never-shadow > DIV.el-card__body > DIV.tip
-
 ### /debugging/wake-on-lan  （6 处）
   "发送魔术包"
       DIV.el-card.is-never-shadow > DIV.el-card__header > SPAN
@@ -2968,22 +2602,6 @@
       DIV.ops > BUTTON.el-button.el-button--small > SPAN
   "输入 MAC 后点「保存当前 MAC」建立常用列表"
       DIV.el-empty > DIV.el-empty__description > P
-
-### /debugging/hosts-editor  （7 处）
-  "重新加载"
-      DIV.toolbar > BUTTON.el-button > SPAN
-  "新增映射"
-      DIV.toolbar > BUTTON.el-button.el-button--primary > SPAN
-  "保存时将弹 UAC 授权"
-      DIV.toolbar > SPAN.el-tag.el-tag--warning > SPAN.el-tag__content
-  "生效 0 / 共 0"
-      DIV.el-card__body > DIV.toolbar > SPAN.count
-  "保存并刷新 DNS"
-      DIV.toolbar > BUTTON.el-button.el-button--warning > SPAN
-  "hosts 原文（条目行之外的内容：注释块、空行等保存时原样保留）"
-      DIV.el-card__header > DIV.head > SPAN
-  "从原文重建表格"
-      DIV.head > BUTTON.el-button.el-button--small > SPAN
 
 ### /debugging/mock-server  （14 处）
   "端口"
@@ -3013,22 +2631,6 @@
   "响应头（Key: Value 每行）"
       TR > TH.el-table_17_column_84.is-leaf > DIV.cell
   "新增规则开始 Mock，如 GET /api/user → 200 {\"id\":1}"
-      DIV.el-empty > DIV.el-empty__description > P
-
-### /debugging/dns-query  （7 处）
-  "DNS 查询（DoH，不经本机 DNS，可绕开 hosts 与缓存污染）"
-      DIV.el-card__header > DIV.card-head > SPAN
-  "自动回退：阿里 DNS → DNSPod (腾讯) → Cloudflare → Google"
-      DIV.el-card__header > DIV.card-head > SPAN.providers
-  "域名"
-      DIV.query-bar > DIV.el-input.el-input-group > DIV.el-input-group__prepend
-  "查询"
-      DIV.query-bar > BUTTON.el-button.el-button--primary > SPAN
-  "清空"
-      DIV.query-bar > BUTTON.el-button > SPAN
-  "快捷："
-      DIV.el-card__body > DIV.quick-types > SPAN.quick-label
-  "输入域名开始查询；快捷标签可直接按类型查"
       DIV.el-empty > DIV.el-empty__description > P
 
 ### /debugging/whois  （9 处）
@@ -3371,22 +2973,6 @@
   "所以 10 万文件通常几秒内完成，不会把整个目录读一遍。"
       DIV.el-empty > DIV.el-empty__bottom > DIV.empty-hint
 
-### /management/hash-list  （7 处）
-  "选择目录"
-      DIV.opt-bar > BUTTON.el-button.el-button--primary > SPAN
-  "含子目录"
-      DIV.opt-bar > LABEL.el-checkbox.is-checked > SPAN.el-checkbox__label
-  "算法"
-      DIV.el-card__body > DIV.opt-bar > SPAN.dim
-  "单文件上限"
-      DIV.el-card__body > DIV.opt-bar > SPAN.dim
-  "开始计算"
-      DIV.opt-bar > BUTTON.el-button > SPAN
-  "浏览器拖拽拿不到目录的完整路径（安全沙箱），请用系统对话框选择目录；哈希在宿主侧流式计算，1MB 缓冲顺序读，不阻塞界面"
-      DIV.el-card.is-never-shadow > DIV.el-card__body > DIV.dim.tip
-  "选择目录后开始生成哈希清单；发布安装包核对场景建议导出全部算法列的 CSV 随包发布"
-      DIV.el-empty > DIV.el-empty__description > P
-
 ### /management/env-vars  （6 处）
   "PATH 体检"
       DIV.el-tabs__nav.is-top > DIV.el-tabs__item.is-top > SPAN
@@ -3512,36 +3098,6 @@
       DIV.inline-row > BUTTON.el-button.el-button--warning > SPAN
   "撤销上一次优化"
       DIV.inline-row > BUTTON.el-button.el-button--info > SPAN
-
-### /dataformat/css  （14 处）
-  "删除注释"
-      DIV.option-row > LABEL.el-checkbox > SPAN.el-checkbox__label
-  "属性转小写"
-      DIV.option-row > LABEL.el-checkbox.is-checked > SPAN.el-checkbox__label
-  "横向排列"
-      DIV.option-row > LABEL.el-checkbox > SPAN.el-checkbox__label
-  "格式化"
-      DIV.option-row > BUTTON.el-button.el-button--primary > SPAN
-  "压缩"
-      DIV.option-row > BUTTON.el-button.el-button--primary > SPAN
-  "完全压缩"
-      DIV.option-row > BUTTON.el-button.el-button--warning > SPAN
-  "复制"
-      DIV.option-actions > BUTTON.el-button.is-disabled > SPAN
-  "结果 → 输入"
-      DIV.option-actions > BUTTON.el-button.is-disabled > SPAN
-  "清空"
-      DIV.option-actions > BUTTON.el-button.is-disabled > SPAN
-  "输入 CSS"
-      DIV.el-card__header > DIV.pane-header > SPAN.pane-title
-  "示例"
-      SPAN.pane-actions > BUTTON.el-button.el-button--small > SPAN
-  "粘贴"
-      SPAN.pane-actions > BUTTON.el-button.el-button--small > SPAN
-  "打开文件"
-      SPAN.pane-actions > BUTTON.el-button.el-button--small > SPAN
-  "结果"
-      DIV.el-card__header > DIV.pane-header > SPAN.pane-title
 
 ### /dataformat/js  （19 处）
   "语言"
@@ -4007,32 +3563,6 @@
   "保存"
       DIV.settings__footer > BUTTON.el-button.el-button--primary > SPAN
 
-### /encoding/base-family  （12 处）
-  "Base 家族编解码"
-      DIV.el-card__header > DIV.head > SPAN.title
-  "Base32 / 58 / 62 / 85 四族手写实现，UTF-8 兜底，Base64 请去「Base64 加密/解密」页"
-      DIV.el-card__header > DIV.head > SPAN.hint
-  "编码"
-      DIV.el-radio-group > LABEL.el-radio-button.is-active > SPAN.el-radio-button__inner
-  "解码"
-      DIV.el-radio-group > LABEL.el-radio-button > SPAN.el-radio-button__inner
-  "示例"
-      DIV.toolbar > BUTTON.el-button.el-button--small > SPAN
-  "Bitcoin 字母表（去 0OIl）"
-      DIV.el-card__body > DIV.toolbar > SPAN.alphabet.mono
-  "无填充；区块链地址、IPFS CID 用"
-      DIV.el-card.is-never-shadow > DIV.el-card__body > DIV.fam-hint
-  "原文"
-      DIV.pane > DIV.pane-head > SPAN
-  "清空"
-      DIV.pane-head > BUTTON.el-button.el-button--small > SPAN
-  "密文"
-      DIV.pane > DIV.pane-head > SPAN
-  "复制"
-      DIV.pane-head > BUTTON.el-button.el-button--primary > SPAN
-  "输入即自动转换（防抖 200ms）；⇄ 一键把输出换到输入侧并反转方向。"
-      DIV.el-card__body > DIV.foot-note > SPAN
-
 ### /string/text-stats  （5 处）
   "文本统计"
       DIV.el-card__header > DIV.head > SPAN.title
@@ -4044,37 +3574,3 @@
       DIV.head > BUTTON.el-button.el-button--small > SPAN
   "输入文本后显示统计"
       DIV.el-empty.panel > DIV.el-empty__description > P
-
-### /dataformat/graphql  （16 处）
-  "GraphQL 格式化"
-      DIV.el-card__header > DIV.head > SPAN.title
-  "美化 / 压缩 / 结构校验 / 操作与变量提取，零依赖手写分词"
-      DIV.el-card__header > DIV.head > SPAN.hint
-  "示例"
-      DIV.head > BUTTON.el-button.el-button--small > SPAN
-  "清空"
-      DIV.head > BUTTON.el-button.el-button--small > SPAN
-  "美化"
-      DIV.el-radio-group > LABEL.el-radio-button.is-active > SPAN.el-radio-button__inner
-  "压缩"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "输入"
-      DIV.pane > DIV.pane-head > SPAN
-  "输出"
-      DIV.pane > DIV.pane-head > SPAN
-  "复制"
-      DIV.pane-head > BUTTON.el-button.el-button--primary > SPAN
-  "语法速查（点击展开）"
-      DIV.el-collapse-item > DIV.el-collapse-item__header > SPAN.el-collapse-item__title
-  "基础查询"
-      DIV.cheat-grid > DIV.cheat-item > DIV.ci-title
-  "变量 + 默认值"
-      DIV.cheat-grid > DIV.cheat-item > DIV.ci-title
-  "别名"
-      DIV.cheat-grid > DIV.cheat-item > DIV.ci-title
-  "指令"
-      DIV.cheat-grid > DIV.cheat-item > DIV.ci-title
-  "Fragment 复用"
-      DIV.cheat-grid > DIV.cheat-item > DIV.ci-title
-  "变更 Mutation"
-      DIV.cheat-grid > DIV.cheat-item > DIV.ci-title

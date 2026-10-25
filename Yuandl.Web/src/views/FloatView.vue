@@ -6,9 +6,18 @@
  */
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 defineOptions({ name: "converters-float754" });
 
+const { t } = useI18n()
+
 type Width = 32 | 64
+
+/**
+ * 位模式的特殊值类别 —— **与语言无关的判定结果**，
+ * 显示文案走词条（`pages.float.special.*`）。
+ */
+type SpecialKind = 'normal' | 'nan' | 'infinity' | 'denormal' | 'zero'
 
 const width = ref<Width>(64)
 const input = ref('3.141592653589793')
@@ -23,14 +32,17 @@ interface BitInfo {
   mantissa: string
   exponentValue: number
   biasedExponent: number
-  special: string
+  special: SpecialKind
+  isNormal: boolean
   normalized: string
+  exact: number
 }
 
 function toBits(decimal: string, w: Width): BitInfo {
   const empty: BitInfo = {
     valid: false, hex: '', bits: '', sign: '0', exponent: '', mantissa: '',
-    exponentValue: 0, biasedExponent: 0, special: '', normalized: '',
+    exponentValue: 0, biasedExponent: 0, special: 'normal', isNormal: false,
+    normalized: '', exact: 0,
   }
   const n = Number(decimal.trim())
   if (!Number.isFinite(Number(decimal.trim())) && !/^(nan|infinity|inf)$/i.test(decimal.trim())) return empty
@@ -51,28 +63,43 @@ function toBits(decimal: string, w: Width): BitInfo {
 
   const biased = parseInt(exponent, 2)
   const bias = (1 << (expBits - 1)) - 1
-  let special = ''
-  if (biased === (1 << expBits) - 1) special = mantissa.includes('1') ? 'NaN（非数）' : `${sign === '0' ? '+∞' : '-∞'}（无穷大）`
-  else if (biased === 0) special = mantissa.includes('1') ? '非规格化数（Denormal，指数固定为最小值）' : '±0'
-  else special = '规格化数'
+  let special: SpecialKind = 'normal'
+  if (biased === (1 << expBits) - 1) special = mantissa.includes('1') ? 'nan' : 'infinity'
+  else if (biased === 0) special = mantissa.includes('1') ? 'denormal' : 'zero'
+  else special = 'normal'
+
+  const isNormal = special === 'normal'
 
   // 还原最接近的十进制字面量（区分 float32/64 精度）
   const value = w === 32 ? view.getFloat32(0) : view.getFloat64(0)
-  const normalized =
-    special === '规格化数'
-      ? `(-1)^${sign} × 1.${mantissa}₂ × 2^${biased - bias}`
-      : special
+  // 规格化形式是**数学表达式**（数据），不翻译
+  const normalized = isNormal ? `(-1)^${sign} × 1.${mantissa}₂ × 2^${biased - bias}` : ''
 
   return {
     valid: true, hex, bits, sign, exponent, mantissa,
     exponentValue: biased === 0 ? 1 - bias : biased - bias,
-    biasedExponent: biased, special, normalized,
-    // @ts-expect-error 附加字段
+    biasedExponent: biased, special, isNormal, normalized,
     exact: value,
   }
 }
 
 const info = computed(() => toBits(input.value, width.value))
+
+/** 特殊值判定的显示文案（`t` 在 computed 里是响应式的，切语言自动刷新） */
+const specialLabel = computed(() => {
+  switch (info.value.special) {
+    case 'nan':
+      return t('pages.float.special.nan')
+    case 'infinity':
+      return t('pages.float.special.infinity', { sign: info.value.sign === '0' ? '+' : '-' })
+    case 'denormal':
+      return t('pages.float.special.denormal')
+    case 'zero':
+      return t('pages.float.special.zero')
+    default:
+      return t('pages.float.special.normal')
+  }
+})
 
 /* ---------- 位/十六进制 → 十进制 ---------- */
 const reverseInput = ref('400921FB54442D18')
@@ -91,7 +118,7 @@ const reverseResult = computed(() => {
   if (!/^[0-9a-fA-F]+$/.test(raw) || raw.length === 0) return null
   const w: Width = bitsStr ? ((bitsStr.length === 64 ? 64 : 32) as Width) : raw.length <= 8 ? 32 : 64
   if (!bitsStr && raw.length !== 8 && raw.length !== 16) {
-    return { w, error: `十六进制长度须为 8（float32）或 16（float64）位，当前 ${raw.length}` }
+    return { w, error: t('pages.float.hexLengthError', { len: raw.length }) }
   }
   const bytes = new Uint8Array(w / 8)
   const hx = raw.padStart(w / 4, '0').slice(-(w / 4))
@@ -101,26 +128,26 @@ const reverseResult = computed(() => {
   return { w, value }
 })
 
-watch(width, () => ElMessage.info(`已切换到 float${width.value}`))
+watch(width, () => ElMessage.info(t('pages.float.switchedTo', { width: width.value })))
 </script>
 
 <template>
   <div class="float-page">
     <el-card shadow="never">
-      <template #header>十进制 → 位模式</template>
+      <template #header>{{ t('pages.float.decToBits') }}</template>
       <div class="row">
         <el-radio-group v-model="width">
-          <el-radio-button :value="64">float64 / double（64 位）</el-radio-button>
-          <el-radio-button :value="32">float32 / single（32 位）</el-radio-button>
+          <el-radio-button :value="64">{{ t('pages.float.width64') }}</el-radio-button>
+          <el-radio-button :value="32">{{ t('pages.float.width32') }}</el-radio-button>
         </el-radio-group>
       </div>
       <div class="row">
-        <span class="label">十进制</span>
-        <el-input v-model="input" placeholder="如 3.14、-0.1、1e308、nan" clearable>
+        <span class="label">{{ t('pages.float.decimal') }}</span>
+        <el-input v-model="input" :placeholder="t('pages.float.decimalPlaceholder')" clearable>
           <template #append>
             <el-button
               @click="input = width === 32 ? '340282346638528859811704183484516925440' : '1.7976931348623157e308'"
-            >最大值</el-button>
+            >{{ t('pages.float.maxValue') }}</el-button>
           </template>
         </el-input>
       </div>
@@ -132,35 +159,39 @@ watch(width, () => ElMessage.info(`已切换到 float${width.value}`))
           <span class="seg frac" :style="{ flex: width - 1 - (width === 32 ? 8 : 11) }">{{ info.mantissa }}</span>
         </div>
         <div class="bits-legend">
-          <span class="seg sign">符号（{{ info.sign === '0' ? '+' : '-' }}）</span>
-          <span class="seg exp">指数（{{ info.exponent }}₂ = {{ info.biasedExponent }}，阶码值 {{ info.exponentValue }}）</span>
-          <span class="seg frac">尾数（{{ width - 1 - (width === 32 ? 8 : 11) }} 位）</span>
+          <span class="seg sign">{{ t('pages.float.signLegend', { sign: info.sign === '0' ? '+' : '-' }) }}</span>
+          <span class="seg exp">
+            {{ t('pages.float.expLegend', { exp: info.exponent, biased: info.biasedExponent, value: info.exponentValue }) }}
+          </span>
+          <span class="seg frac">
+            {{ t('pages.float.mantissaLegend', { count: width - 1 - (width === 32 ? 8 : 11) }) }}
+          </span>
         </div>
 
         <div class="kv">
-          <div class="k">十六进制</div>
+          <div class="k">{{ t('pages.float.hex') }}</div>
           <div class="v mono">{{ info.hex }}</div>
         </div>
         <div class="kv">
-          <div class="k">类型判定</div>
-          <div class="v">{{ info.special }}</div>
+          <div class="k">{{ t('pages.float.typeJudge') }}</div>
+          <div class="v">{{ specialLabel }}</div>
         </div>
-        <div class="kv" v-if="info.normalized">
-          <div class="k">规格化形式</div>
-          <div class="v mono">{{ info.normalized }}</div>
+        <div class="kv">
+          <div class="k">{{ t('pages.float.normalized') }}</div>
+          <div class="v mono">{{ info.normalized || specialLabel }}</div>
         </div>
       </template>
-      <el-alert v-else title="输入不是合法数字（支持 nan / inf）" type="error" :closable="false" class="mt" />
+      <el-alert v-else :title="t('pages.float.invalidNumber')" type="error" :closable="false" class="mt" />
     </el-card>
 
     <el-card shadow="never">
-      <template #header>位模式 / 十六进制 → 十进制</template>
+      <template #header>{{ t('pages.float.bitsToDec') }}</template>
       <div class="row">
-        <span class="label">HEX / 位串</span>
-        <el-input v-model="reverseInput" placeholder="如 400921FB54442D18（float64）或 40490FDB（float32）或 64 位二进制串" clearable />
+        <span class="label">{{ t('pages.float.hexOrBits') }}</span>
+        <el-input v-model="reverseInput" :placeholder="t('pages.float.hexPlaceholder')" clearable />
       </div>
       <div v-if="reverseResult && 'value' in reverseResult" class="kv mt">
-        <div class="k">解析结果</div>
+        <div class="k">{{ t('pages.float.parseResult') }}</div>
         <div class="v mono">float{{ reverseResult.w }} = {{ reverseResult.value }}</div>
       </div>
       <el-alert
@@ -171,8 +202,8 @@ watch(width, () => ElMessage.info(`已切换到 float${width.value}`))
         class="mt"
       />
       <div class="tip">
-        位宽按输入自动判定：十六进制 8 位 → float32、16 位 → float64；纯 0/1 串按长度（32/64）判定。
-        NaN / ±∞ 照常解析。
+        {{ t('pages.float.tipWidth') }}
+        {{ t('pages.float.tipSpecial') }}
       </div>
     </el-card>
   </div>
@@ -192,10 +223,11 @@ watch(width, () => ElMessage.info(`已切换到 float${width.value}`))
   margin-bottom: 10px;
 
   .label {
-    width: 84px;
+    width: 96px;
     flex-shrink: 0;
     font-size: 13px;
     color: var(--el-text-color-secondary);
+    word-break: break-word;
   }
 }
 
@@ -235,11 +267,16 @@ watch(width, () => ElMessage.info(`已切换到 float${width.value}`))
 .bits-legend {
   display: flex;
   gap: 4px;
+  row-gap: 4px;
+  /* 英文比中文长 —— 允许换行，避免图例溢出卡片 */
+  flex-wrap: wrap;
   margin-bottom: 12px;
 
   .seg {
     font-size: 12px;
     text-align: center;
+    min-width: 0;
+    word-break: break-word;
   }
 
   .sign { color: var(--el-color-danger); }
@@ -258,6 +295,8 @@ watch(width, () => ElMessage.info(`已切换到 float${width.value}`))
     width: 90px;
     flex-shrink: 0;
     color: var(--el-text-color-secondary);
+    /* 英文标签更长（如 Normalized form）—— 允许折行 */
+    word-break: break-word;
   }
 
   .v {

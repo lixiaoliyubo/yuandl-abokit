@@ -24,7 +24,7 @@ const zh = {
       pasteFailed: "粘贴失败：{msg}",
       notInHost: "当前不在宿主中，无法调用原生文件对话框",
       pickTextFile: "选择文本文件",
-      pickTextFilter: "文本文件 (*.txt;*.md;*.json;*.xml;*.js;*.ts;*.cs;*.sql)|*.txt;*.md;*.json;*.xml;*.js;*.ts;*.cs;*.sql|所有文件 (*.*)|*.*",
+      pickTextFilter: "文本文件 (*.txt;*.md;*.json;*.xml;*.js;*.ts;*.cs;*.sql)\\|*.txt;*.md;*.json;*.xml;*.js;*.ts;*.cs;*.sql\\|所有文件 (*.*)\\|*.*",
       readOk: "已读取 {path}",
       readFailed: "读取文件失败：{msg}",
     } as const
@@ -48,7 +48,7 @@ const en: PageMessages<typeof zh> = {
       pasteFailed: "Paste failed: {msg}",
       notInHost: "Not running inside the host, so the native file dialog is unavailable",
       pickTextFile: "Select a text file",
-      pickTextFilter: "Text files (*.txt;*.md;*.json;*.xml;*.js;*.ts;*.cs;*.sql)|*.txt;*.md;*.json;*.xml;*.js;*.ts;*.cs;*.sql|All files (*.*)|*.*",
+      pickTextFilter: "Text files (*.txt;*.md;*.json;*.xml;*.js;*.ts;*.cs;*.sql)\\|*.txt;*.md;*.json;*.xml;*.js;*.ts;*.cs;*.sql\\|All files (*.*)\\|*.*",
       readOk: "Read {path}",
       readFailed: "Failed to read the file: {msg}",
     }

@@ -42,19 +42,20 @@ import {
 } from "vue";
 import { ElMessage, ElNotification } from "element-plus";
 import { Loading, Plus, Promotion } from "@element-plus/icons-vue";
+import { useI18n } from "vue-i18n";
 import { hostApi, isDomainAvailable } from "@/api/host";
-import { APP_TABLES, describeDataError, nowLocalIso } from "@/api/appData";
+import { APP_TABLES, nowLocalIso } from "@/api/appData";
 import {
   HostMessageNames,
   type ChatDeltaPayload,
   type ChatDonePayload,
 } from "@/api/messages";
-import { onHostEvent } from "@/api/bridge";
+import { HostCallError, onHostEvent } from "@/api/bridge";
 import { generateUuid } from "@/utils/uuid";
 import {
   CHAT_PLATFORMS,
   DEFAULT_CHAT_PLATFORM,
-  chatRoleName,
+  chatRoleKey,
   genSnakeString,
   isNullOrEmptyLegacy,
   isUserRole,
@@ -63,6 +64,31 @@ import {
 } from "@/utils/chat";
 import type { ChatMessageDto, ChatSessionDto } from "@/types/host";
 defineOptions({ name: "management-chat" });
+
+/**
+ * 🔴 本页所有面向用户的文案都走 vue-i18n，
+ *    词条在 `locales/pages/chat.ts` 的 `chat` 命名空间下。
+ */
+const { t } = useI18n();
+
+/**
+ * 远程库操作失败的话术。
+ *
+ * 🔴 不用 `api/appData.ts` 的 `describeDataError` —— 它是给尚未迁移的页面用的，
+ *    话术写死在共享层（含中文），本页改走自己的词条。
+ */
+function dataError(cause: unknown, messageKey: string): string {
+  const detail = cause instanceof Error ? cause.message : String(cause);
+  if (cause instanceof HostCallError) {
+    if (cause.code === "DbNotConfigured") {
+      return t("pages.chat.dbNotConfigured", { msg: detail });
+    }
+    if (cause.code === "UnknownTable") {
+      return t("pages.chat.unknownTable", { msg: detail });
+    }
+  }
+  return t(messageKey, { msg: detail });
+}
 
 /** `native` 域是否可用（流式对话与剪贴板都在宿主） */
 const nativeBridgeAvailable = isDomainAvailable("native");
@@ -155,7 +181,7 @@ async function loadSessions(): Promise<void> {
     );
   } catch (cause: unknown) {
     sessions.value = [];
-    ElMessage.error(describeDataError(cause, "加载会话列表"));
+    ElMessage.error(dataError(cause, "pages.chat.loadSessionsFailed"));
   } finally {
     loadingSessions.value = false;
   }
@@ -179,7 +205,7 @@ async function loadMessages(sessionId: string): Promise<void> {
     scrollToEnd();
   } catch (cause: unknown) {
     messages.value = [];
-    ElMessage.error(describeDataError(cause, "加载消息记录"));
+    ElMessage.error(dataError(cause, "pages.chat.loadMessagesFailed"));
   } finally {
     loadingMessages.value = false;
   }
@@ -201,8 +227,8 @@ async function loadModels(): Promise<void> {
     selectedModel.value = pickPreferredModel(models.value);
   } catch (cause: unknown) {
     ElNotification.error({
-      title: "友情提示",
-      message: `获取模型列表失败：${messageOf(cause)}`,
+      title: t("pages.chat.noticeTitle"),
+      message: t("pages.chat.loadModelsFailed", { msg: messageOf(cause) }),
       duration: 6000,
     });
   } finally {
@@ -218,7 +244,7 @@ async function loadModels(): Promise<void> {
 async function createSession(): Promise<void> {
   const sessionId = generateUuid(4, false, false);
   const createTime = nowLocalIso();
-  const name = `新会话 ${localTimestamp()}`;
+  const name = t("pages.chat.newSessionName", { time: localTimestamp() });
   // 这两个值硬编码（与当前平台/模型选择无关）
   const provider = "DeepSeek";
   const model = "deepseek-chat";
@@ -245,7 +271,7 @@ async function createSession(): Promise<void> {
     messages.value = [];
     scrollToEnd();
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, "新建会话"));
+    ElMessage.error(dataError(cause, "pages.chat.createSessionFailed"));
   }
 }
 
@@ -299,7 +325,7 @@ async function persistAiMessage(message: ChatMessageDto): Promise<void> {
     message.id = id;
     message.createTime = createTime;
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, "保存 AI 回复"));
+    ElMessage.error(dataError(cause, "pages.chat.saveAiMessageFailed"));
   }
 }
 
@@ -386,7 +412,7 @@ async function sendMessage(): Promise<void> {
     // 失败时角色改成 `system`，写日志并补一条错误提示 —— 不能静默吞掉异常。
     aiMessage.role = "system";
     console.error("[chat] 发送消息失败", cause);
-    ElMessage.error(`发送消息失败：${messageOf(cause)}`);
+    ElMessage.error(t("pages.chat.sendFailed", { msg: messageOf(cause) }));
     // 这条路径**不会有** `chat.done` 回来，故就地收尾（无条件落库）
     await persistAiMessage(aiMessage);
   }
@@ -399,7 +425,7 @@ async function stopStreaming(): Promise<void> {
   try {
     await hostApi.chat.sendCancel(taskId);
   } catch (cause: unknown) {
-    ElMessage.error(`停止失败：${messageOf(cause)}`);
+    ElMessage.error(t("pages.chat.stopFailed", { msg: messageOf(cause) }));
   }
 }
 
@@ -440,7 +466,7 @@ async function onChatDone(payload: ChatDonePayload): Promise<void> {
   scrollToEnd();
 
   // 补一条轻提示避免"消息变系统 + 半句话"让人困惑
-  if (payload.canceled) ElMessage.info("已停止生成");
+  if (payload.canceled) ElMessage.info(t("pages.chat.stopped"));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -505,9 +531,9 @@ async function copyMessage(message: ChatMessageDto): Promise<void> {
   if (isNullOrEmptyLegacy(message.content)) return;
   try {
     await hostApi.native.copyText(genSnakeString(message.content));
-    ElMessage.success("复制成功");
+    ElMessage.success(t("pages.chat.copied"));
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${messageOf(cause)}`);
+    ElMessage.error(t("pages.chat.copyFailed", { msg: messageOf(cause) }));
   }
 }
 
@@ -580,7 +606,7 @@ onBeforeUnmount(async () => {
         :icon="Plus"
         @click="createSession"
       >
-        新建会话
+        {{ t("pages.chat.newSession") }}
       </el-button>
 
       <div v-loading="loadingSessions" class="session-list yd-zebra">
@@ -596,7 +622,7 @@ onBeforeUnmount(async () => {
         </div>
         <el-empty
           v-if="!loadingSessions && sessions.length === 0"
-          description="暂无会话"
+          :description="t('pages.chat.emptySessions')"
           :image-size="60"
         />
       </div>
@@ -622,14 +648,14 @@ onBeforeUnmount(async () => {
             shadow="never"
             @contextmenu.prevent.stop="openContextMenu($event, m)"
           >
-            <div class="message-role">{{ chatRoleName(m.role) }}</div>
+            <div class="message-role">{{ t(chatRoleKey(m.role)) }}</div>
             <div class="message-content">{{ m.content }}</div>
           </el-card>
         </div>
 
         <el-empty
           v-if="!loadingMessages && messages.length === 0"
-          description="选择或新建会话后开始对话"
+          :description="t('pages.chat.emptyHint')"
           :image-size="80"
         />
       </div>
@@ -648,7 +674,7 @@ onBeforeUnmount(async () => {
           <el-select
             v-model="selectedModel"
             class="model-select"
-            placeholder="模型"
+            :placeholder="t('pages.chat.modelPlaceholder')"
             :loading="loadingModels"
           >
             <el-option v-for="m in models" :key="m" :label="m" :value="m" />
@@ -662,7 +688,7 @@ onBeforeUnmount(async () => {
             type="textarea"
             :rows="4"
             resize="none"
-            placeholder="输入消息，Enter 发送，Shift + Enter 换行"
+            :placeholder="t('pages.chat.inputPlaceholder')"
             @keydown="onInputKeydown"
           />
           <div class="send-area">
@@ -675,7 +701,7 @@ onBeforeUnmount(async () => {
               :icon="isLoading ? undefined : Promotion"
               @click="onPrimaryAction"
             >
-              {{ isLoading ? "停止" : "发送" }}
+              {{ isLoading ? t("pages.chat.stop") : t("pages.chat.send") }}
             </el-button>
           </div>
         </div>
@@ -695,7 +721,7 @@ onBeforeUnmount(async () => {
           class="ctx-item"
           @click="contextMenu.message && copyMessage(contextMenu.message)"
         >
-          复制
+          {{ t("pages.chat.copy") }}
         </div>
       </div>
     </teleport>

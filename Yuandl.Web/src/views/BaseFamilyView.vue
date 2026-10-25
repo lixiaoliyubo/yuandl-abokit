@@ -15,16 +15,25 @@
  */
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { useDebounceFn } from '@vueuse/core'
 defineOptions({ name: "encoding-base-family" });
 
+const { t } = useI18n()
+
 type Fam = 'base32' | 'base58' | 'base62' | 'base85'
 
-const FAMILIES: ReadonlyArray<{ value: Fam; label: string; alphabet: string; hint: string }> = [
-  { value: 'base32', label: 'Base32', alphabet: 'A-Z、2-7（RFC 4648）', hint: '大小写不敏感、忽略空白与换行，DNS/ human 可转录场景' },
-  { value: 'base58', label: 'Base58', alphabet: 'Bitcoin 字母表（去 0OIl）', hint: '无填充；区块链地址、IPFS CID 用' },
-  { value: 'base62', label: 'Base62', alphabet: '0-9、A-Z、a-z', hint: '无填充；短链 ID、有序主键压缩' },
-  { value: 'base85', label: 'Base85', alphabet: 'Ascii85（!–u）', hint: 'Git diff 二进制、PDF 流用；支持 z 压缩全零组' },
+/**
+ * 各 Base 族的展示信息。
+ * 🔴 `alphabetKey` / `hintKey` 存的是**词条 key**，不是文案本身 ——
+ *    文案在 `locales/pages/baseFamily.ts` 的 `baseFamily` 命名空间下。
+ *    `label`（Base32 / Base58 …）是产品名式技术名词，两种语言一致，不翻译。
+ */
+const FAMILIES: ReadonlyArray<{ value: Fam; label: string; alphabetKey: string; hintKey: string }> = [
+  { value: 'base32', label: 'Base32', alphabetKey: 'pages.baseFamily.alphabet.base32', hintKey: 'pages.baseFamily.famHint.base32' },
+  { value: 'base58', label: 'Base58', alphabetKey: 'pages.baseFamily.alphabet.base58', hintKey: 'pages.baseFamily.famHint.base58' },
+  { value: 'base62', label: 'Base62', alphabetKey: 'pages.baseFamily.alphabet.base62', hintKey: 'pages.baseFamily.famHint.base62' },
+  { value: 'base85', label: 'Base85', alphabetKey: 'pages.baseFamily.alphabet.base85', hintKey: 'pages.baseFamily.famHint.base85' },
 ]
 
 const input = ref('')
@@ -36,7 +45,7 @@ const stats = computed(() => {
   const src = input.value.length
   if (!n || !src) return ''
   const ratio = (n / src * 100).toFixed(1)
-  return `输入 ${src} 字符 → 输出 ${n} 字符（${ratio}%）`
+  return t('pages.baseFamily.stats', { src, n, ratio })
 })
 
 /* ------------------------------ 字节级编解码 ------------------------------ */
@@ -78,7 +87,7 @@ function decodeBase32(s: string): Uint8Array {
   let value = 0
   for (const ch of clean) {
     const idx = A32.indexOf(ch)
-    if (idx < 0) throw new Error(`非法 Base32 字符：${ch}`)
+    if (idx < 0) throw new Error(t('pages.baseFamily.errBadChar32', { ch }))
     value = (value << 5) | idx
     bits += 5
     if (bits >= 8) {
@@ -121,7 +130,7 @@ function decodeBase58(s: string): Uint8Array {
   const bytes: number[] = []
   for (let i = zeros; i < clean.length; i++) {
     const v = A58.indexOf(clean[i])
-    if (v < 0) throw new Error(`非法 Base58 字符：${clean[i]}（0/O/I/l 均不在字母表内）`)
+    if (v < 0) throw new Error(t('pages.baseFamily.errBadChar58', { ch: clean[i] }))
     let carry = v
     for (let j = 0; j < bytes.length; j++) {
       carry += bytes[j] * 58
@@ -169,7 +178,7 @@ function decodeBase62(s: string): Uint8Array {
   const bytes: number[] = []
   for (let i = zeros; i < clean.length; i++) {
     const v = A62.indexOf(clean[i])
-    if (v < 0) throw new Error(`非法 Base62 字符：${clean[i]}`)
+    if (v < 0) throw new Error(t('pages.baseFamily.errBadChar62', { ch: clean[i] }))
     let carry = v
     for (let j = 0; j < bytes.length; j++) {
       carry += bytes[j] * 62
@@ -225,7 +234,7 @@ function decodeBase85(s: string): Uint8Array {
     let j = i
     while (j < clean.length && group.length < 5 && clean[j] !== 'z') {
       const v = clean.charCodeAt(j) - 33
-      if (v < 0 || v > 84) throw new Error(`非法 Ascii85 字符：${clean[j]}`)
+      if (v < 0 || v > 84) throw new Error(t('pages.baseFamily.errBadChar85', { ch: clean[j] }))
       group.push(v)
       j++
     }
@@ -235,7 +244,7 @@ function decodeBase85(s: string): Uint8Array {
     while (padded.length < 5) padded.push(84)
     let n = 0
     for (const v of padded) n = n * 85 + v
-    if (n > 0xffffffff) throw new Error('Ascii85 组溢出（数值超过 2^32）')
+    if (n > 0xffffffff) throw new Error(t('pages.baseFamily.errOverflow85'))
     const quad = [(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff]
     const keep = group.length - 1 // n 个字符编码 n-1 字节
     if (keep > 0) bytes.push(...quad.slice(0, keep))
@@ -283,7 +292,7 @@ watch([family, direction], run)
 async function copyOut() {
   if (!output.value) return
   await navigator.clipboard.writeText(output.value)
-  ElMessage.success('已复制')
+  ElMessage.success(t('pages.baseFamily.copied'))
 }
 
 function swap() {
@@ -311,8 +320,8 @@ function fillSample() {
     <el-card shadow="never" class="main-card">
       <template #header>
         <div class="head">
-          <span class="title">Base 家族编解码</span>
-          <span class="hint">Base32 / 58 / 62 / 85 四族手写实现，UTF-8 兜底，Base64 请去「Base64 加密/解密」页</span>
+          <span class="title">{{ t('pages.baseFamily.title') }}</span>
+          <span class="hint">{{ t('pages.baseFamily.hint') }}</span>
         </div>
       </template>
 
@@ -321,38 +330,38 @@ function fillSample() {
           <el-radio-button v-for="f in FAMILIES" :key="f.value" :value="f.value">{{ f.label }}</el-radio-button>
         </el-radio-group>
         <el-radio-group v-model="direction">
-          <el-radio-button value="encode">编码</el-radio-button>
-          <el-radio-button value="decode">解码</el-radio-button>
+          <el-radio-button value="encode">{{ t('pages.baseFamily.dirEncode') }}</el-radio-button>
+          <el-radio-button value="decode">{{ t('pages.baseFamily.dirDecode') }}</el-radio-button>
         </el-radio-group>
-        <el-button size="small" @click="fillSample">示例</el-button>
+        <el-button size="small" @click="fillSample">{{ t('pages.baseFamily.sample') }}</el-button>
         <span class="grow" />
-        <span class="alphabet mono">{{ FAMILIES.find((f) => f.value === family)!.alphabet }}</span>
+        <span class="alphabet mono">{{ t(FAMILIES.find((f) => f.value === family)!.alphabetKey) }}</span>
       </div>
-      <div class="fam-hint">{{ FAMILIES.find((f) => f.value === family)!.hint }}</div>
+      <div class="fam-hint">{{ t(FAMILIES.find((f) => f.value === family)!.hintKey) }}</div>
 
       <div class="grid">
         <div class="pane">
           <div class="pane-head">
-            <span>{{ direction === 'encode' ? '原文' : '密文' }}</span>
-            <el-button size="small" link @click="input = ''; output = ''">清空</el-button>
+            <span>{{ direction === 'encode' ? t('pages.baseFamily.panePlain') : t('pages.baseFamily.paneCipher') }}</span>
+            <el-button size="small" link @click="input = ''; output = ''">{{ t('pages.baseFamily.clear') }}</el-button>
           </div>
           <el-input
             v-model="input"
             type="textarea"
             :rows="10"
             class="mono"
-            :placeholder="direction === 'encode' ? '输入要编码的文本（支持中文等任意 Unicode）…' : '粘贴要解码的 Base 字符串…'"
+            :placeholder="direction === 'encode' ? t('pages.baseFamily.placeholderEncode') : t('pages.baseFamily.placeholderDecode')"
             @input="onInput"
           />
         </div>
         <div class="mid-col">
           <el-button type="primary" circle :icon="direction === 'encode' ? '→' : '←'" @click="run" />
-          <el-button circle @click="swap" title="把结果换到输入侧并反转方向">⇄</el-button>
+          <el-button circle @click="swap" :title="t('pages.baseFamily.swapTitle')">⇄</el-button>
         </div>
         <div class="pane">
           <div class="pane-head">
-            <span>{{ direction === 'encode' ? '密文' : '原文' }}</span>
-            <el-button size="small" link type="primary" @click="copyOut">复制</el-button>
+            <span>{{ direction === 'encode' ? t('pages.baseFamily.paneCipher') : t('pages.baseFamily.panePlain') }}</span>
+            <el-button size="small" link type="primary" @click="copyOut">{{ t('pages.baseFamily.copy') }}</el-button>
           </div>
           <el-input
             v-model="output"
@@ -360,13 +369,13 @@ function fillSample() {
             :rows="10"
             class="mono"
             readonly
-            :placeholder="'结果…'"
+            :placeholder="t('pages.baseFamily.resultPlaceholder')"
           />
         </div>
       </div>
       <div class="foot-note">
         <span v-if="stats">{{ stats }}</span>
-        <span v-else>输入即自动转换（防抖 200ms）；⇄ 一键把输出换到输入侧并反转方向。</span>
+        <span v-else>{{ t('pages.baseFamily.footNote') }}</span>
       </div>
     </el-card>
   </div>

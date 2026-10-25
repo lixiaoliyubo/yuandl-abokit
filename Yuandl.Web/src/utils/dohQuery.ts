@@ -29,14 +29,20 @@ export interface DohResult {
   records: DohRecord[]
   /** DNS RCODE：0=NOERROR 3=NXDOMAIN 2=SERVFAIL … */
   status: number
-  /** 实际生效的解析器名称（失败回退后据此告知用户走了哪家） */
-  providerLabel: string
+  /** 实际生效的解析器 id（失败回退后据此告知用户走了哪家） */
+  providerId: string
 }
 
 /** 一个可用的 DoH 解析器 */
 export interface DohProvider {
   id: string
-  label: string
+  /**
+   * 显示名的**词条 key**（不是文案本身）。
+   *
+   * 🔴 工具层不写死语言 —— 显示名按当前语言翻译，
+   *    见 `src/locales/pages/dnsQuery.ts` 的 `providers` 子树。
+   */
+  labelKey: string
   /** RFC 8484 线格式 / JSON API 的基地址 */
   url: string
   /** 是否支持 JSONP（`?callback=`），不支持则只用 fetch */
@@ -52,10 +58,10 @@ export interface DohProvider {
 export const DOH_PROVIDERS: DohProvider[] = [
   // 阿里排第一：实测在当前 WebView2 环境里它是唯一稳定回 CORS 头的（`doh.pub`
   // 的 `Access-Control-Allow-Origin` 时有时无，放在首位会让每次查询先白等一次失败）。
-  { id: 'ali', label: '阿里 DNS', url: 'https://dns.alidns.com/resolve', jsonp: true },
-  { id: 'dnspod', label: 'DNSPod (腾讯)', url: 'https://doh.pub/dns-query', jsonp: true },
-  { id: 'cloudflare', label: 'Cloudflare', url: 'https://cloudflare-dns.com/dns-query', jsonp: false },
-  { id: 'google', label: 'Google', url: 'https://dns.google/resolve', jsonp: false },
+  { id: 'ali', labelKey: 'pages.dnsQuery.providers.ali', url: 'https://dns.alidns.com/resolve', jsonp: true },
+  { id: 'dnspod', labelKey: 'pages.dnsQuery.providers.dnspod', url: 'https://doh.pub/dns-query', jsonp: true },
+  { id: 'cloudflare', labelKey: 'pages.dnsQuery.providers.cloudflare', url: 'https://cloudflare-dns.com/dns-query', jsonp: false },
+  { id: 'google', labelKey: 'pages.dnsQuery.providers.google', url: 'https://dns.google/resolve', jsonp: false },
 ]
 
 /** RR 类型码 → 名称 */
@@ -104,17 +110,75 @@ export const QUERY_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'SRV', 'SOA
 /** 快捷标签用的高频类型 */
 export const QUICK_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'SRV', 'SOA']
 
-/** DNS RCODE → 中文说明 */
-export function statusText(status: number): string {
-  const map: Record<number, string> = {
-    0: 'NOERROR（查询成功）',
-    1: 'FORMERR（请求格式错误）',
-    2: 'SERVFAIL（解析器故障）',
-    3: 'NXDOMAIN（域名不存在）',
-    4: 'NOTIMP（解析器不支持该查询）',
-    5: 'REFUSED（解析器拒绝）',
+/**
+ * DNS RCODE → 稳定的语义 id。
+ *
+ * 🔴 语言中立 —— 显示文案（`NOERROR（查询成功）` 这种）由视图按词条翻译，
+ *    见 `src/locales/pages/dnsQuery.ts` 的 `status` 子树。
+ */
+export type DohStatusId = 'noerror' | 'formerr' | 'servfail' | 'nxdomain' | 'notimp' | 'refused'
+
+const RCODE_IDS: Record<number, DohStatusId> = {
+  0: 'noerror',
+  1: 'formerr',
+  2: 'servfail',
+  3: 'nxdomain',
+  4: 'notimp',
+  5: 'refused',
+}
+
+/** RCODE → 语义 id；未知状态码返回 null（界面直接显示 `RCODE {n}`，那是技术名词） */
+export function statusId(status: number): DohStatusId | null {
+  return RCODE_IDS[status] ?? null
+}
+
+/**
+ * 单个解析器的失败原因（语言中立的稳定 id）。
+ *
+ * 🔴 工具层不写死语言 —— 显示文案由视图按词条翻译，
+ *    见 `src/locales/pages/dnsQuery.ts` 的 `reasons` 子树。
+ */
+export type DohFailureReason = 'timeout' | 'scriptFailed' | 'http' | 'network'
+
+/** 一个解析器的失败详情 */
+export interface DohFailure {
+  /** 解析器 id（对应 {@link DohProvider.id}） */
+  providerId: string
+  reason: DohFailureReason
+  /** 补充信息：HTTP 状态码 / 底层报错文本 */
+  detail?: string
+}
+
+/** 传输层错误（带语言中立的失败原因） */
+class DohTransportError extends Error {
+  readonly reason: DohFailureReason
+
+  constructor(reason: DohFailureReason, readonly detail?: string) {
+    super(reason)
+    this.name = 'DohTransportError'
+    this.reason = reason
   }
-  return map[status] ?? `RCODE ${status}`
+}
+
+/**
+ * 所有解析器都失败时抛出的异常。
+ *
+ * 🔴 带**结构化**失败清单 —— 界面按当前语言把它拼成一句话，
+ *    工具层不写死语言。
+ */
+export class DohError extends Error {
+  readonly failures: DohFailure[]
+
+  constructor(failures: DohFailure[]) {
+    super('all DoH providers failed')
+    this.name = 'DohError'
+    this.failures = failures
+  }
+}
+
+/** 任意抛出物 → 可读文本 */
+function errorText(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause)
 }
 
 interface GoogleDnsAnswer {
@@ -131,14 +195,14 @@ interface GoogleDnsResponse {
 }
 
 /** 把 Google 风格的 JSON 应答归一化 */
-function normalize(json: GoogleDnsResponse, providerLabel: string): DohResult {
+function normalize(json: GoogleDnsResponse, providerId: string): DohResult {
   const list = (json.Answer ?? []).map((a) => ({
     type: RR_TYPES[a.type] ?? String(a.type),
     name: a.name,
     ttl: a.TTL,
     data: a.data,
   }))
-  return { records: list, status: json.Status ?? 0, providerLabel }
+  return { records: list, status: json.Status ?? 0, providerId }
 }
 
 /** 查询串（两个接口都用 name/type，callback 仅 JSONP 时加） */
@@ -159,9 +223,9 @@ async function queryByFetch(provider: DohProvider, name: string, type: string, s
     signal,
   })
   if (!res.ok) {
-    throw new Error(`HTTP ${res.status}`)
+    throw new DohTransportError('http', String(res.status))
   }
-  return normalize((await res.json()) as GoogleDnsResponse, provider.label)
+  return normalize((await res.json()) as GoogleDnsResponse, provider.id)
 }
 
 /** JSONP 回调序号（全局唯一，避免并发覆盖） */
@@ -191,7 +255,7 @@ function queryByJsonp(provider: DohProvider, name: string, type: string, timeout
       if (settled) return
       settled = true
       cleanup()
-      reject(new Error('超时'))
+      reject(new DohTransportError('timeout'))
     }, timeoutMs)
 
     holder[callbackName] = (json: GoogleDnsResponse): void => {
@@ -199,7 +263,7 @@ function queryByJsonp(provider: DohProvider, name: string, type: string, timeout
       settled = true
       cleanup()
       try {
-        resolve(normalize(json, provider.label))
+        resolve(normalize(json, provider.id))
       } catch (cause: unknown) {
         reject(cause instanceof Error ? cause : new Error(String(cause)))
       }
@@ -210,7 +274,7 @@ function queryByJsonp(provider: DohProvider, name: string, type: string, timeout
       if (settled) return
       settled = true
       cleanup()
-      reject(new Error('脚本加载失败'))
+      reject(new DohTransportError('scriptFailed'))
     }
     script.src = `${buildQuery(provider.url, name, type)}&callback=${callbackName}`
     document.head.appendChild(script)
@@ -225,10 +289,16 @@ async function tryProvider(provider: DohProvider, name: string, type: string, ti
     return await queryByFetch(provider, name, type, controller.signal)
   } catch (cause: unknown) {
     if (!provider.jsonp) {
-      throw cause
+      throw cause instanceof DohTransportError ? cause : new DohTransportError('network', errorText(cause))
     }
     // fetch 被 CORS / CSP / 网络挡住时换 JSONP —— 这是独立的传输通道
-    return await queryByJsonp(provider, name, type, timeoutMs)
+    try {
+      return await queryByJsonp(provider, name, type, timeoutMs)
+    } catch (jsonpCause: unknown) {
+      throw jsonpCause instanceof DohTransportError
+        ? jsonpCause
+        : new DohTransportError('network', errorText(jsonpCause))
+    }
   } finally {
     window.clearTimeout(timer)
   }
@@ -237,18 +307,23 @@ async function tryProvider(provider: DohProvider, name: string, type: string, ti
 /**
  * 查询域名记录：按 {@link DOH_PROVIDERS} 顺序串行尝试，第一家成功即返回。
  *
- * 全部失败时抛出的错误带上**每一家**的失败原因 —— 只报最后一家的
+ * 全部失败时抛出的 {@link DohError} 带上**每一家**的失败原因 —— 只报最后一家的
  * `Failed to fetch` 会让用户误以为「只有 Google 挂了」，实际是整条链路的问题。
+ *
+ * 🔴 失败清单是**结构化**的（语言中立），界面按当前语言拼成一句话。
  */
 export async function queryDns(name: string, type: string, timeoutMs = 6000): Promise<DohResult> {
-  const failures: string[] = []
+  const failures: DohFailure[] = []
   for (const provider of DOH_PROVIDERS) {
     try {
       return await tryProvider(provider, name, type, timeoutMs)
     } catch (cause: unknown) {
-      const reason = cause instanceof Error ? cause.message : String(cause)
-      failures.push(`${provider.label}: ${reason}`)
+      failures.push({
+        providerId: provider.id,
+        reason: cause instanceof DohTransportError ? cause.reason : 'network',
+        detail: cause instanceof DohTransportError ? cause.detail : errorText(cause),
+      })
     }
   }
-  throw new Error(`所有解析器均不可用（${failures.join('；')}）`)
+  throw new DohError(failures)
 }

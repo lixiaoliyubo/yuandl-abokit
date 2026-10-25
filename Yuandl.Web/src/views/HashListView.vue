@@ -3,14 +3,19 @@
 /**
  * 文件校验批量生成 —— 选/拖目录 → 宿主流式哈希（MD5/SHA1/SHA256/SHA512）→ 清单表格 + CSV 导出
  * 发布安装包核对用；单文件超限跳过不中断
+ *
+ * 🔴 界面文案全部走 vue-i18n（词条在 `src/locales/pages/hashList.ts`）；
+ *    哈希值 / 文件路径 / 算法名是数据，不翻译。
  */
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { FolderOpened, Download, CopyDocument } from '@element-plus/icons-vue'
 import { hostApi } from '@/api/host'
 import type { HashDirectoryRow } from '@/types/host'
 defineOptions({ name: "management-hash-list" });
 
+const { t } = useI18n()
 
 const dir = ref('')
 const recursive = ref(true)
@@ -33,13 +38,13 @@ function fmtSize(n: number): string {
 
 async function pickDir() {
   try {
-    const r = await hostApi.file.pickFolder({ title: '选择要生成哈希清单的目录' })
+    const r = await hostApi.file.pickFolder({ title: t('pages.hashList.pickDirTitle') })
     if (!r.canceled && r.path) {
       dir.value = r.path
       void scan()
     }
   } catch (e) {
-    ElMessage.error(`打开目录对话框失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.hashList.pickDirFailed', { msg: (e as Error).message }))
   }
 }
 
@@ -48,16 +53,16 @@ function dropLoad(ev: DragEvent) {
   const f = ev.dataTransfer?.files?.[0]
   // 浏览器只能拿到文件名拿不到完整路径；目录拖拽走宿主文件桥不可行，提示用选择按钮
   void f
-  ElMessage.info('浏览器安全模型拿不到拖入项的完整路径，请用「选择目录」按钮（系统对话框）')
+  ElMessage.info(t('pages.hashList.dropNotSupported'))
 }
 
 async function scan() {
   if (!dir.value.trim()) {
-    ElMessage.warning('请先选择目录')
+    ElMessage.warning(t('pages.hashList.needDir'))
     return
   }
   if (algorithms.value.length === 0) {
-    ElMessage.warning('至少选择一种算法')
+    ElMessage.warning(t('pages.hashList.needAlgorithm'))
     return
   }
   loading.value = true
@@ -80,10 +85,17 @@ async function scan() {
       elapsedMs: r.elapsedMs,
       errors: r.errors ?? [],
     }
-    if (r.files.length === 0) ElMessage.info('目录中没有可处理的文件')
-    else ElMessage.success(`已计算 ${r.fileCount} 个文件（${fmtSize(r.totalBytes)}，${(r.elapsedMs / 1000).toFixed(1)}s）`)
+    if (r.files.length === 0) ElMessage.info(t('pages.hashList.noFiles'))
+    else
+      ElMessage.success(
+        t('pages.hashList.computed', {
+          count: r.fileCount,
+          size: fmtSize(r.totalBytes),
+          elapsed: (r.elapsedMs / 1000).toFixed(1),
+        }),
+      )
   } catch (e) {
-    ElMessage.error(`扫描失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.hashList.scanFailed', { msg: (e as Error).message }))
   } finally {
     loading.value = false
   }
@@ -96,7 +108,12 @@ const tableRows = computed(() =>
 function exportCsv(alg?: string) {
   if (!result.value.length) return
   const useAlgs = alg ? [alg] : algorithms.value
-  const header = ['文件名', '相对路径', '大小(字节)', ...useAlgs]
+  const header = [
+    t('pages.hashList.csvHeaderName'),
+    t('pages.hashList.csvHeaderPath'),
+    t('pages.hashList.csvHeaderSize'),
+    ...useAlgs,
+  ]
   const base = meta.value?.directory ?? ''
   const lines = [header.join(',')]
   for (const r of result.value) {
@@ -107,7 +124,10 @@ function exportCsv(alg?: string) {
   const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = `哈希清单_${alg ?? 'ALL'}_${new Date().toISOString().slice(0, 10)}.csv`
+  a.download = t('pages.hashList.csvFileName', {
+    alg: alg ?? 'ALL',
+    date: new Date().toISOString().slice(0, 10),
+  })
   a.click()
   URL.revokeObjectURL(a.href)
 }
@@ -115,9 +135,9 @@ function exportCsv(alg?: string) {
 async function copyHash(row: HashDirectoryRow & { hash: string }) {
   try {
     await navigator.clipboard.writeText(`${row.hash} *${row.name}`)
-    ElMessage.success('已复制（sha256sum 校验格式：哈希 *文件名）')
+    ElMessage.success(t('pages.hashList.copyHashDone'))
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(t('pages.hashList.copyFailed'))
   }
 }
 
@@ -129,9 +149,9 @@ async function copyBulk(alg: string) {
   const lines = result.value.map((r) => `${r.hashes[alg] ?? ''} *${r.name}`)
   try {
     await navigator.clipboard.writeText(lines.join('\n'))
-    ElMessage.success(`已复制 ${lines.length} 行（${alg} 校验格式）`)
+    ElMessage.success(t('pages.hashList.copyBulkDone', { count: lines.length, alg }))
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(t('pages.hashList.copyFailed'))
   }
 }
 </script>
@@ -140,40 +160,57 @@ async function copyBulk(alg: string) {
   <div class="hashlist-page" @dragover.prevent @drop="dropLoad">
     <el-card shadow="never">
       <div class="opt-bar">
-        <el-button type="primary" :icon="FolderOpened" @click="pickDir">选择目录</el-button>
+        <el-button type="primary" :icon="FolderOpened" @click="pickDir">
+          {{ t('pages.hashList.pickDir') }}
+        </el-button>
         <code v-if="dir" class="mono dir-label">{{ dir }}</code>
-        <el-checkbox v-model="recursive">含子目录</el-checkbox>
-        <el-input v-model="pattern" placeholder="文件名筛选，如 *.zip（可空）" clearable class="pattern-input mono" />
-        <span class="dim">算法</span>
+        <el-checkbox v-model="recursive">{{ t('pages.hashList.recursive') }}</el-checkbox>
+        <el-input
+          v-model="pattern"
+          :placeholder="t('pages.hashList.patternPlaceholder')"
+          clearable
+          class="pattern-input mono"
+        />
+        <span class="dim">{{ t('pages.hashList.algorithm') }}</span>
         <el-checkbox-group v-model="algorithms">
           <el-checkbox v-for="a in ALG_OPTS" :key="a" :value="a">{{ a }}</el-checkbox>
         </el-checkbox-group>
-        <span class="dim">单文件上限</span>
+        <span class="dim">{{ t('pages.hashList.maxFileSize') }}</span>
         <el-input-number v-model="maxBytesMb" :min="1" :max="4096" size="small" />
         <span class="dim">MB</span>
-        <el-button :loading="loading" @click="scan">开始计算</el-button>
+        <el-button :loading="loading" @click="scan">{{ t('pages.hashList.start') }}</el-button>
       </div>
-      <div class="dim tip">浏览器拖拽拿不到目录的完整路径（安全沙箱），请用系统对话框选择目录；哈希在宿主侧流式计算，1MB 缓冲顺序读，不阻塞界面</div>
+      <div class="dim tip">{{ t('pages.hashList.tip') }}</div>
     </el-card>
 
     <el-card v-if="meta" shadow="never">
       <template #header>
         <div class="head">
           <span>
-            {{ meta.fileCount }} 个文件 · 共 {{ fmtSize(meta.totalBytes) }} · 耗时 {{ (meta.elapsedMs / 1000).toFixed(1) }}s
-            <el-tag v-if="meta.errors.length" size="small" type="warning" class="ml">{{ meta.errors.length }} 个跳过/失败</el-tag>
+            {{ t('pages.hashList.summary', { count: meta.fileCount, size: fmtSize(meta.totalBytes), elapsed: (meta.elapsedMs / 1000).toFixed(1) }) }}
+            <el-tag v-if="meta.errors.length" size="small" type="warning" class="ml">
+              {{ t('pages.hashList.skipped', { count: meta.errors.length }) }}
+            </el-tag>
           </span>
           <div class="ops">
             <el-radio-group v-model="shownAlg" size="small">
               <el-radio-button v-for="a in algorithms" :key="a" :value="a">{{ a }}</el-radio-button>
             </el-radio-group>
-            <el-button :icon="CopyDocument" size="small" @click="copyAll(shownAlg)">复制全部（校验格式）</el-button>
+            <el-button :icon="CopyDocument" size="small" @click="copyAll(shownAlg)">
+              {{ t('pages.hashList.copyAll') }}
+            </el-button>
             <el-dropdown @command="exportCsv">
-              <el-button type="primary" :icon="Download" size="small">导出 CSV</el-button>
+              <el-button type="primary" :icon="Download" size="small">
+                {{ t('pages.hashList.exportCsv') }}
+              </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item :command="shownAlg">仅 {{ shownAlg }} 列</el-dropdown-item>
-                  <el-dropdown-item :command="undefined" divided>全部算法列</el-dropdown-item>
+                  <el-dropdown-item :command="shownAlg">
+                    {{ t('pages.hashList.onlyColumn', { alg: shownAlg }) }}
+                  </el-dropdown-item>
+                  <el-dropdown-item :command="undefined" divided>
+                    {{ t('pages.hashList.allColumns') }}
+                  </el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -182,12 +219,14 @@ async function copyBulk(alg: string) {
       </template>
       <el-alert v-if="meta.errors.length" type="warning" :closable="false" class="err-list">
         <div v-for="(e, i) in meta.errors.slice(0, 5)" :key="i" class="mono err-line">{{ e }}</div>
-        <div v-if="meta.errors.length > 5" class="dim">…等 {{ meta.errors.length }} 条</div>
+        <div v-if="meta.errors.length > 5" class="dim">
+          {{ t('pages.hashList.moreErrors', { count: meta.errors.length }) }}
+        </div>
       </el-alert>
       <el-table :data="tableRows" stripe size="small" height="460" v-loading="loading">
         <el-table-column prop="idx" label="#" width="64" />
-        <el-table-column prop="name" label="文件名" min-width="200" show-overflow-tooltip />
-        <el-table-column label="大小" width="100">
+        <el-table-column prop="name" :label="t('pages.hashList.colName')" min-width="200" show-overflow-tooltip />
+        <el-table-column :label="t('pages.hashList.colSize')" width="100">
           <template #default="{ row }">{{ fmtSize(row.size) }}</template>
         </el-table-column>
         <el-table-column prop="hash" :label="shownAlg" min-width="320">
@@ -202,7 +241,7 @@ async function copyBulk(alg: string) {
         </el-table-column>
       </el-table>
     </el-card>
-    <el-empty v-else-if="!loading" description="选择目录后开始生成哈希清单；发布安装包核对场景建议导出全部算法列的 CSV 随包发布" />
+    <el-empty v-else-if="!loading" :description="t('pages.hashList.emptyHint')" />
   </div>
 </template>
 
@@ -259,7 +298,7 @@ async function copyBulk(alg: string) {
   }
 
   .pattern-input {
-    width: 200px;
+    width: 220px;
   }
 }
 

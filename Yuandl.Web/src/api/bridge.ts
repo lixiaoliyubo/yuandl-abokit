@@ -1,4 +1,5 @@
 import type { BridgeResult, HostMessageEnvelope, WebView2ChromeWebView } from '@/types/host'
+import { translate } from '@/locales'
 
 /**
  * 桥接底层设施
@@ -10,13 +11,19 @@ import type { BridgeResult, HostMessageEnvelope, WebView2ChromeWebView } from '@
 /** 宿主调用默认超时（毫秒） */
 const DEFAULT_TIMEOUT_MS = 10_000
 
+/**
+ * 🔴 错误消息走共享词条 `pages.common.host.*` —— 本文件被 100+ 个文件消费，
+ *    消息会直接显示在页面上，不能硬编码中文。
+ *    这里不是组件，用 `translate()`（非组件翻译入口）一次性求值。
+ */
+
 /** 宿主桥接不可用：不在 WebView2 中，或宿主对象尚未注册 */
 export class HostUnavailableError extends Error {
   constructor(domain?: string) {
     super(
       domain
-        ? `宿主域 '${domain}' 不可用：当前不在 WebView2 宿主中，或该域尚未注册`
-        : '宿主桥接不可用：当前不在 WebView2 宿主中，或宿主对象尚未注册',
+        ? translate('pages.common.host.domainUnavailable', { domain })
+        : translate('pages.common.host.unavailable'),
     )
     this.name = 'HostUnavailableError'
   }
@@ -25,7 +32,7 @@ export class HostUnavailableError extends Error {
 /** 宿主调用超时 —— 通常意味着宿主侧阻塞（如弹出了模态对话框） */
 export class HostTimeoutError extends Error {
   constructor(method: string, ms: number) {
-    super(`宿主调用超时：${method}（${ms}ms）`)
+    super(translate('pages.common.host.timeout', { method, ms }))
     this.name = 'HostTimeoutError'
   }
 }

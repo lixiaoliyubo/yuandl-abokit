@@ -5,9 +5,12 @@
  */
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { View, CopyDocument } from '@element-plus/icons-vue'
 import { parseConnString, buildConnString } from '@/utils/connString'
 defineOptions({ name: "utility-conn-string" });
+
+const { t } = useI18n()
 
 const input = ref('Server=rm-xxxx.mysql.rds.aliyuncs.com;Port=3306;Uid=dev;Pwd=S3cret!;Database=order_db;SslMode=Required;')
 
@@ -24,9 +27,9 @@ function toggleReveal(key: string) {
 async function copyField(f: { value: string }) {
   try {
     await navigator.clipboard.writeText(f.value)
-    ElMessage.success('已复制（密码字段请自行注意剪贴板安全）')
+    ElMessage.success(t('pages.connString.copiedSecret'))
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(t('pages.connString.copyFailed'))
   }
 }
 
@@ -41,9 +44,9 @@ const built = computed(() => buildConnString(bKind.value, bHost.value, bPort.val
 async function copyBuilt() {
   try {
     await navigator.clipboard.writeText(built.value)
-    ElMessage.success('已复制')
+    ElMessage.success(t('pages.connString.copied'))
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(t('pages.connString.copyFailed'))
   }
 }
 </script>
@@ -51,54 +54,56 @@ async function copyBuilt() {
 <template>
   <div class="conn-page">
     <el-card shadow="never">
-      <template #header><span>粘贴连接串（URL 式或 Server=...;Uid=... 键值式均可）</span></template>
-      <el-input v-model="input" type="textarea" :rows="4" placeholder="mysql://user:pass@host:3306/db 或 Server=...;Uid=...;Pwd=...;Database=..." class="mono" />
+      <template #header><span>{{ t('pages.connString.inputHeader') }}</span></template>
+      <el-input v-model="input" type="textarea" :rows="4" :placeholder="t('pages.connString.inputPlaceholder')" class="mono" />
     </el-card>
 
     <el-card v-if="info" shadow="never">
       <template #header>
         <div class="card-head">
-          <span>解析结果 · <el-tag size="small" type="primary">{{ info.kind }}</el-tag></span>
+          <span>{{ t('pages.connString.resultTitle') }} · <el-tag size="small" type="primary">{{ info.kindKey ? t(info.kindKey) : info.kind }}</el-tag></span>
         </div>
       </template>
       <el-table :data="[...info.fields, ...info.extras]" size="default">
-        <el-table-column prop="label" label="字段" width="140" />
-        <el-table-column label="值" min-width="300">
+        <el-table-column :label="t('pages.connString.colField')" width="140">
+          <template #default="{ row }">{{ row.labelKey ? t(row.labelKey) : row.label }}</template>
+        </el-table-column>
+        <el-table-column :label="t('pages.connString.colValue')" min-width="300">
           <template #default="{ row }">
             <span class="mono" :class="{ secret: row.secret && !revealed.has(row.key) }">
-              {{ row.secret && !revealed.has(row.key) ? '••••••••' : row.value || '—' }}
+              {{ row.secret && !revealed.has(row.key) ? '••••••••' : (row.valueKey ? t(row.valueKey) : (row.value || '—')) }}
             </span>
           </template>
         </el-table-column>
         <el-table-column label="" width="120" align="right">
           <template #default="{ row }">
             <el-button v-if="row.secret && row.value" :icon="View" text size="small" @click="toggleReveal(row.key)">
-              {{ revealed.has(row.key) ? '隐藏' : '显示' }}
+              {{ revealed.has(row.key) ? t('pages.connString.hide') : t('pages.connString.show') }}
             </el-button>
-            <el-button v-if="row.value && !row.secret" :icon="CopyDocument" text size="small" @click="copyField(row)">复制</el-button>
+            <el-button v-if="row.value && !row.secret" :icon="CopyDocument" text size="small" @click="copyField(row)">{{ t('pages.connString.copy') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
       <el-alert v-if="info.fields.some((f) => f.key === 'password' && f.value)" type="warning" :closable="false" class="warn-tip"
-        title="密码已解析出明文（默认打码），复制其它字段不会带出密码" />
+        :title="t('pages.connString.warnPlaintext')" />
     </el-card>
-    <el-empty v-else description="无法识别的格式；支持 scheme://user:pass@host:port/db?params 与 Server=...;Uid=...;Pwd=... 两类" />
+    <el-empty v-else :description="t('pages.connString.emptyDesc')" />
 
     <el-card shadow="never">
-      <template #header><span>反向拼装</span></template>
+      <template #header><span>{{ t('pages.connString.buildHeader') }}</span></template>
       <div class="build-grid">
         <el-select v-model="bKind" class="mono">
           <el-option v-for="k in ['MySQL', 'MariaDB', 'PostgreSQL', 'SQL Server', 'MongoDB', 'MongoDB (SRV)', 'Redis', 'Redis (TLS)', 'Oracle']" :key="k" :label="k" :value="k" />
         </el-select>
-        <el-input v-model="bHost" placeholder="主机" />
-        <el-input v-model="bPort" placeholder="端口" />
-        <el-input v-model="bUser" placeholder="用户（可空）" />
-        <el-input v-model="bPwd" placeholder="密码（可空）" type="password" show-password />
-        <el-input v-model="bDb" placeholder="数据库（可空）" />
+        <el-input v-model="bHost" :placeholder="t('pages.connString.phHost')" />
+        <el-input v-model="bPort" :placeholder="t('pages.connString.phPort')" />
+        <el-input v-model="bUser" :placeholder="t('pages.connString.phUser')" />
+        <el-input v-model="bPwd" :placeholder="t('pages.connString.phPwd')" type="password" show-password />
+        <el-input v-model="bDb" :placeholder="t('pages.connString.phDb')" />
       </div>
       <div class="built-bar">
         <code class="mono built">{{ built }}</code>
-        <el-button :icon="CopyDocument" size="small" @click="copyBuilt">复制</el-button>
+        <el-button :icon="CopyDocument" size="small" @click="copyBuilt">{{ t('pages.connString.copy') }}</el-button>
       </div>
     </el-card>
   </div>

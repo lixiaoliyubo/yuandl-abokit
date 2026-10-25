@@ -6,10 +6,13 @@
  */
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { Delete, Plus, RefreshRight } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { HostsReadResult } from '@/types/host'
 defineOptions({ name: "debugging-hosts-editor" });
+
+const { t } = useI18n()
 
 interface HostsEntry {
   key: number
@@ -35,18 +38,19 @@ function parseHosts(text: string): void {
   entries.value = []
   comments.value = []
   for (const line of text.split(/\r?\n/)) {
-    const t = line.trim()
-    if (!t) {
+    // 🔴 变量名别叫 `t` —— 会遮蔽 useI18n() 的 `t`，导致翻译失效
+    const trimmed = line.trim()
+    if (!trimmed) {
       comments.value.push('')
       continue
     }
     // 生效条目：非 # 开头；停用条目：# 开头但去掉后仍是 IP+域名结构
-    const tryLine = t.startsWith('#') ? t.slice(1).trim() : t
+    const tryLine = trimmed.startsWith('#') ? trimmed.slice(1).trim() : trimmed
     const m = ENTRY_RE.exec(tryLine)
     if (m && /^[0-9a-fA-F.:]+$/.test(m[1]!)) {
       entries.value.push({
         key: keySeq++,
-        enabled: !t.startsWith('#'),
+        enabled: !trimmed.startsWith('#'),
         ip: m[1]!,
         domain: m[2]!,
         comment: m[3] ?? '',
@@ -76,7 +80,7 @@ async function load(): Promise<void> {
     raw.value = await hostApi.native.hostsRead()
     parseHosts(raw.value.content)
   } catch (e) {
-    ElMessage.error(`读取 hosts 失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.hostsEditor.errRead', { msg: (e as Error).message }))
   } finally {
     loading.value = false
   }
@@ -91,20 +95,24 @@ async function save(): Promise<void> {
   const content = serialize()
   try {
     await ElMessageBox.confirm(
-      `将写入 ${raw.value.path}（${activeCount.value} 条生效映射）。保存后 DNS 解析立即受影响，确定继续？`,
-      '保存 hosts',
-      { confirmButtonText: '保存', cancelButtonText: '取消', type: 'warning' },
+      t('pages.hostsEditor.confirmBody', { path: raw.value.path, count: activeCount.value }),
+      t('pages.hostsEditor.confirmTitle'),
+      {
+        confirmButtonText: t('pages.hostsEditor.confirmOk'),
+        cancelButtonText: t('pages.hostsEditor.confirmCancel'),
+        type: 'warning',
+      },
     )
   } catch {
     return
   }
   try {
     const r = await hostApi.native.hostsWrite(content, true)
-    if (r.flushError) ElMessage.warning(`已保存，但 flushdns 异常：${r.flushError}`)
-    else ElMessage.success(r.flushed ? '已保存并刷新 DNS 缓存' : '已保存')
+    if (r.flushError) ElMessage.warning(t('pages.hostsEditor.warnFlush', { msg: r.flushError }))
+    else ElMessage.success(r.flushed ? t('pages.hostsEditor.successFlushed') : t('pages.hostsEditor.successSaved'))
     await load()
   } catch (e) {
-    ElMessage.error(`保存失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.hostsEditor.errSave', { msg: (e as Error).message }))
   }
 }
 
@@ -119,37 +127,37 @@ onMounted(load)
   <div class="hosts-page">
     <el-card shadow="never">
       <div class="toolbar">
-        <el-button :icon="RefreshRight" :loading="loading" @click="load">重新加载</el-button>
-        <el-button type="primary" :icon="Plus" @click="addEntry">新增映射</el-button>
+        <el-button :icon="RefreshRight" :loading="loading" @click="load">{{ t('pages.hostsEditor.reload') }}</el-button>
+        <el-button type="primary" :icon="Plus" @click="addEntry">{{ t('pages.hostsEditor.addMapping') }}</el-button>
         <el-tag :type="raw?.writable ? 'success' : 'warning'" size="small">
-          {{ raw?.writable ? '宿主可直接写入' : '保存时将弹 UAC 授权' }}
+          {{ raw?.writable ? t('pages.hostsEditor.tagWritable') : t('pages.hostsEditor.tagUac') }}
         </el-tag>
         <span class="dim">{{ raw?.path }}</span>
-        <span class="count">生效 {{ activeCount }} / 共 {{ entries.length }}</span>
-        <el-button type="warning" class="save-btn" @click="save">保存并刷新 DNS</el-button>
+        <span class="count">{{ t('pages.hostsEditor.activeCount', { active: activeCount, total: entries.length }) }}</span>
+        <el-button type="warning" class="save-btn" @click="save">{{ t('pages.hostsEditor.saveAndFlush') }}</el-button>
       </div>
     </el-card>
 
     <el-card v-if="entries.length" shadow="never" class="entries-card">
       <el-table :data="entries" size="default" height="100%" class="entries-table">
-        <el-table-column label="生效" width="80">
+        <el-table-column :label="t('pages.hostsEditor.colEnabled')" width="100">
           <template #default="{ row }">
             <el-switch v-model="row.enabled" size="small" />
           </template>
         </el-table-column>
-        <el-table-column label="IP" min-width="160">
+        <el-table-column :label="t('pages.hostsEditor.colIp')" min-width="160">
           <template #default="{ row }">
             <el-input v-model="row.ip" class="mono" placeholder="127.0.0.1" />
           </template>
         </el-table-column>
-        <el-table-column label="域名" min-width="220">
+        <el-table-column :label="t('pages.hostsEditor.colDomain')" min-width="220">
           <template #default="{ row }">
             <el-input v-model="row.domain" class="mono" placeholder="dev.example.com" />
           </template>
         </el-table-column>
-        <el-table-column label="备注" min-width="160">
+        <el-table-column :label="t('pages.hostsEditor.colComment')" min-width="160">
           <template #default="{ row }">
-            <el-input v-model="row.comment" placeholder="可选" />
+            <el-input v-model="row.comment" :placeholder="t('pages.hostsEditor.commentPlaceholder')" />
           </template>
         </el-table-column>
         <el-table-column width="60" align="right">
@@ -163,15 +171,15 @@ onMounted(load)
     <el-card shadow="never" class="raw-card">
       <template #header>
         <div class="head">
-          <span>hosts 原文（条目行之外的内容：注释块、空行等保存时原样保留）</span>
-          <el-button size="small" @click="load(); parseHosts(raw?.content ?? '')">从原文重建表格</el-button>
+          <span>{{ t('pages.hostsEditor.rawHeader') }}</span>
+          <el-button size="small" @click="load(); parseHosts(raw?.content ?? '')">{{ t('pages.hostsEditor.rebuildFromRaw') }}</el-button>
         </div>
       </template>
       <el-input v-if="raw" v-model="raw.content" type="textarea" :rows="14" class="mono" spellcheck="false" />
       <el-skeleton v-else :rows="6" animated />
       <div v-if="raw" class="save-raw">
-        <el-button type="warning" size="small" @click="save">保存上方原文（不做表格解析）</el-button>
-        <span class="dim">表格编辑会以「新增映射」后的表格为准；直接改原文请用此按钮，两种方式二选一</span>
+        <el-button type="warning" size="small" @click="save">{{ t('pages.hostsEditor.saveRaw') }}</el-button>
+        <span class="dim">{{ t('pages.hostsEditor.rawHint') }}</span>
       </div>
     </el-card>
   </div>
@@ -256,5 +264,7 @@ onMounted(load)
   display: flex;
   align-items: center;
   gap: 10px;
+  /* 英文态提示语比中文长得多，不换行会把按钮挤出可视区 */
+  flex-wrap: wrap;
 }
 </style>

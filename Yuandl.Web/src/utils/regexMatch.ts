@@ -7,21 +7,58 @@
  *
  * ## 行为注意点
  * - 括号转义判断沿用历史表达式的语义（保持既有行为一致）。
- * - 节点字段用 PascalCase（`Header`/`Text`/`StartIndex`/`EndIndex`/`IsExpanded`/`Children`），
+ * - 节点字段用 PascalCase（`Text`/`Kind`/`StartIndex`/`EndIndex`/`IsExpanded`/`Children`），
  *   与 oracle 基准（Newtonsoft 序列化）键名一致，便于深度比对。
+ * - 🔴 `Kind` 是**稳定的语义 id**（与语言无关），不是显示文案 ——
+ *   显示文案由调用方按当前语言翻译（见 `pages.regexMatch.tree.*` 词条）。
  */
 
 export interface RegexTreeNode {
   Text: string
-  Header: string
+  /** 稳定的语义 id（与语言无关）—— 显示文案由调用方翻译 */
+  Kind: RegexTreeKind
+  /** 译文插值参数（如命名捕获组的组名） */
+  Params?: Record<string, string>
   StartIndex: number
   EndIndex: number
   IsExpanded: boolean
   Children: RegexTreeNode[]
 }
 
-function node(header: string, text = '', startIndex = 0, endIndex = 0, isExpanded = true): RegexTreeNode {
-  return { Text: text, Header: header, StartIndex: startIndex, EndIndex: endIndex, IsExpanded: isExpanded, Children: [] }
+/**
+ * 语法树节点的语义 id 全集。
+ *
+ * 🔴 页面词条表（`src/locales/pages/regexMatch.ts`）用
+ *    `Record<RegexTreeKind, string>` 声明 `tree` 词条 ——
+ *    少写一个 id 就在编译期报错，不会漏译。
+ */
+export const REGEX_TREE_KINDS = [
+  'expression',
+  'boundary',
+  'capture',
+  'lazy',
+  'fixed',
+  'greedy',
+  'namedCapture',
+  'overall',
+  'assertOrNonCapture',
+  'negativeLookbehind',
+  'positiveLookbehind',
+  'ignoreCaseCapture',
+  'nonCapture',
+  'negativeLookahead',
+  'positiveLookahead',
+  'charRange',
+  'badEscape',
+  'or',
+  'literal',
+  'anyOf',
+] as const
+
+export type RegexTreeKind = (typeof REGEX_TREE_KINDS)[number]
+
+function node(kind: RegexTreeKind, text = '', startIndex = 0, endIndex = 0, isExpanded = true): RegexTreeNode {
+  return { Text: text, Kind: kind, StartIndex: startIndex, EndIndex: endIndex, IsExpanded: isExpanded, Children: [] }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -38,7 +75,7 @@ const ESCAPE_CHAR_RE = /^\\(d|D|w|W|s|S|t|n|r|t|v|b|B)/
 const twoChars = (s: string, i: number): string => s[i] + s[i - 1]
 
 export function parseRegexPattern(pattern: string): RegexTreeNode {
-  const root = node('表达式')
+  const root = node('expression')
   parseInto(root, pattern, 0)
   return root
 }
@@ -51,12 +88,12 @@ function parseInto(root: RegexTreeNode, pattern: string, index: number): void {
 
   while (remaining.length > 0 && row < 100) {
     if (remaining.startsWith('^') && !remaining.startsWith('\\^')) {
-      const newNode = node('边界条件', '^', idx, idx + remaining.indexOf('^') + 1)
+      const newNode = node('boundary', '^', idx, idx + remaining.indexOf('^') + 1)
       root.Children.push(newNode)
       remaining = remaining.substring(remaining.indexOf('^') + 1)
       idx += 1
     } else if (remaining.startsWith('$') && !remaining.startsWith('\\$')) {
-      const newNode = node('边界条件', '$', idx, idx + remaining.indexOf('$') + 1)
+      const newNode = node('boundary', '$', idx, idx + remaining.indexOf('$') + 1)
       root.Children.push(newNode)
       remaining = remaining.substring(remaining.indexOf('$') + 1)
       idx += 1
@@ -75,13 +112,13 @@ function parseInto(root: RegexTreeNode, pattern: string, index: number): void {
         }
       }
       let nextLength = 0
-      const newNode = node('捕获组', text, idx, idx + text.length)
+      const newNode = node('capture', text, idx, idx + text.length)
       const quantMatch = remaining.substring(i + 1).match(QUANT_RE)
       if (quantMatch && quantMatch[0].length > 0) {
         if (quantMatch[0].endsWith('?') && !quantMatch[0].endsWith('\\?')) {
-          newNode.Header = '勉强重复'
+          newNode.Kind = 'lazy'
         } else {
-          newNode.Header = /\{(\d*)+\}/.test(quantMatch[1]) ? '固定重复' : '贪婪重复'
+          newNode.Kind = /\{(\d*)+\}/.test(quantMatch[1]) ? 'fixed' : 'greedy'
         }
         newNode.Text = text + quantMatch[0]
         newNode.StartIndex = idx
@@ -94,42 +131,44 @@ function parseInto(root: RegexTreeNode, pattern: string, index: number): void {
         const namedMatch = str.match(NAMED_GROUP_RE)
         if (namedMatch) {
           if (nextLength > 0) {
-            const newNode1 = node(`命名捕获组${namedMatch[1]}`, text, idx, idx + text.length)
+            const newNode1 = node('namedCapture', text, idx, idx + text.length)
+            newNode1.Params = { name: namedMatch[1] }
             newNode.Children.push(newNode1)
-            const newNode2 = node('整体组合', str.substring(namedMatch[0].length), idx + text.indexOf(namedMatch[0]) + namedMatch[0].length, idx + text.indexOf(namedMatch[0]) + str.substring(0, namedMatch[0].length).length + str.substring(namedMatch[0].length).length)
+            const newNode2 = node('overall', str.substring(namedMatch[0].length), idx + text.indexOf(namedMatch[0]) + namedMatch[0].length, idx + text.indexOf(namedMatch[0]) + str.substring(0, namedMatch[0].length).length + str.substring(namedMatch[0].length).length)
             newNode1.Children.push(newNode2)
             parseInto(newNode2, str.substring(namedMatch[0].length), idx + text.indexOf(namedMatch[0]) + namedMatch[0].length)
           } else {
-            newNode.Header = `命名捕获组${namedMatch[1]}`
-            const newNode1 = node('整体组合', str.substring(namedMatch[0].length), idx + text.indexOf(namedMatch[0]) + namedMatch[0].length, idx + text.indexOf(namedMatch[0]) + str.substring(0, namedMatch[0].length).length + str.substring(namedMatch[0].length).length)
+            newNode.Kind = 'namedCapture'
+            newNode.Params = { name: namedMatch[1] }
+            const newNode1 = node('overall', str.substring(namedMatch[0].length), idx + text.indexOf(namedMatch[0]) + namedMatch[0].length, idx + text.indexOf(namedMatch[0]) + str.substring(0, namedMatch[0].length).length + str.substring(namedMatch[0].length).length)
             newNode.Children.push(newNode1)
             parseInto(newNode1, str.substring(namedMatch[0].length), idx + text.indexOf(namedMatch[0]) + namedMatch[0].length)
           }
         } else {
           const assertMatch = str.match(ASSERT_RE)
           if (assertMatch) {
-            let header = '断言/非捕获组'
+            let kind: RegexTreeKind = 'assertOrNonCapture'
             switch (assertMatch[1]) {
-              case '<!': header = '负向后顾断言'; break
-              case '<=': header = '正向后顾断言'; break
-              case 'i:': header = '忽略大小写捕获组'; break
-              case ':': header = '非捕获组'; break
-              case '!': header = '负向前瞻断言'; break
-              case '=': header = '正向前瞻断言'; break
-              case '>': header = '非捕获组'; break
+              case '<!': kind = 'negativeLookbehind'; break
+              case '<=': kind = 'positiveLookbehind'; break
+              case 'i:': kind = 'ignoreCaseCapture'; break
+              case ':': kind = 'nonCapture'; break
+              case '!': kind = 'negativeLookahead'; break
+              case '=': kind = 'positiveLookahead'; break
+              case '>': kind = 'nonCapture'; break
               default: break
             }
             if (nextLength > 0) {
-              const newNode1 = node(header, text, idx, idx + text.length)
+              const newNode1 = node(kind, text, idx, idx + text.length)
               newNode.Children.push(newNode1)
               parseInto(newNode1, str.substring(assertMatch[0].length), idx + text.indexOf(assertMatch[0]) + assertMatch[0].length)
             } else {
-              newNode.Header = header
+              newNode.Kind = kind
               parseInto(newNode, str.substring(assertMatch[0].length), idx + text.indexOf(assertMatch[0]) + assertMatch[0].length)
             }
           } else {
             if (nextLength > 0) {
-              const newNode1 = node('捕获组', text, idx, idx + text.length)
+              const newNode1 = node('capture', text, idx, idx + text.length)
               newNode.Children.push(newNode1)
               parseInto(newNode1, str, idx + remaining.indexOf(str))
             } else {
@@ -139,8 +178,8 @@ function parseInto(root: RegexTreeNode, pattern: string, index: number): void {
         }
       }
       remaining = remaining.substring(text.length + nextLength)
-      if (remaining.length === 0 && root.Header === '捕获组' && root.Children.some((a) => a.Header === '捕获组') && root.Children.some((a) => a.Header === '或') && !root.Children.some((a) => a.Header !== '捕获组' && a.Header !== '或')) {
-        const newNode1 = node('任选其一', text, root.StartIndex + 1, root.EndIndex - 1)
+      if (remaining.length === 0 && root.Kind === 'capture' && root.Children.some((a) => a.Kind === 'capture') && root.Children.some((a) => a.Kind === 'or') && !root.Children.some((a) => a.Kind !== 'capture' && a.Kind !== 'or')) {
+        const newNode1 = node('anyOf', text, root.StartIndex + 1, root.EndIndex - 1)
         newNode1.Children = root.Children
         root.Children = [newNode1]
       }
@@ -155,19 +194,19 @@ function parseInto(root: RegexTreeNode, pattern: string, index: number): void {
         }
       }
       let nextLength = 0
-      const newNode = node('字符范围', text, idx, idx + text.length)
+      const newNode = node('charRange', text, idx, idx + text.length)
       const quantMatch = remaining.substring(i + 1).match(QUANT_RE)
       if (quantMatch && quantMatch[0].length > 0) {
         if (quantMatch[0].endsWith('?') && !quantMatch[0].endsWith('\\?')) {
-          newNode.Header = '勉强重复'
+          newNode.Kind = 'lazy'
         } else {
-          newNode.Header = /\{(\d+)\}/.test(quantMatch[1]) ? '固定重复' : '贪婪重复'
+          newNode.Kind = /\{(\d+)\}/.test(quantMatch[1]) ? 'fixed' : 'greedy'
         }
         newNode.Text = text + quantMatch[0]
         newNode.StartIndex = idx
         newNode.EndIndex = idx + text.length + quantMatch[0].length
         nextLength = quantMatch[0].length
-        const newNode1 = node('字符范围', text, idx, idx + text.length)
+        const newNode1 = node('charRange', text, idx, idx + text.length)
         newNode.Children.push(newNode1)
       }
       root.Children.push(newNode)
@@ -178,37 +217,37 @@ function parseInto(root: RegexTreeNode, pattern: string, index: number): void {
       if (escapeMatch) {
         const startStr = escapeMatch[0]
         if (startStr.endsWith('?') && !startStr.endsWith('\\?')) {
-          const newNode = node('勉强重复', startStr, idx, idx + startStr.length)
+          const newNode = node('lazy', startStr, idx, idx + startStr.length)
           root.Children.push(newNode)
           parseInto(newNode, remaining.substring(startStr.length), idx + startStr.length)
           remaining = remaining.substring(startStr.length)
           idx += startStr.length
         } else if (escapeMatch[3].length > 0 && /\{,\d*\}/.test(escapeMatch[3])) {
-          const newNode = node('错误写法', startStr, idx, idx + startStr.length)
+          const newNode = node('badEscape', startStr, idx, idx + startStr.length)
           root.Children.push(newNode)
           remaining = remaining.substring(startStr.length)
           idx += startStr.length
         } else if (/\{\d+\}/.test(escapeMatch[3])) {
-          const newNode = node('固定重复', remaining.substring(0, startStr.length), idx, idx + startStr.length)
+          const newNode = node('fixed', remaining.substring(0, startStr.length), idx, idx + startStr.length)
           root.Children.push(newNode)
-          const newNode1 = node('字符范围', escapeMatch[1], idx, idx + escapeMatch[1].length)
+          const newNode1 = node('charRange', escapeMatch[1], idx, idx + escapeMatch[1].length)
           newNode.Children.push(newNode1)
           remaining = remaining.substring(startStr.length)
           idx += startStr.length
         } else if (escapeMatch[3].length > 0) {
-          const newNode = node('贪婪重复', remaining.substring(0, startStr.length), idx, idx + startStr.length)
+          const newNode = node('greedy', remaining.substring(0, startStr.length), idx, idx + startStr.length)
           root.Children.push(newNode)
           remaining = remaining.substring(startStr.length)
           idx += startStr.length
         } else {
-          const newNode1 = node('字符范围', remaining.substring(0, startStr.length), idx, idx + startStr.length)
+          const newNode1 = node('charRange', remaining.substring(0, startStr.length), idx, idx + startStr.length)
           root.Children.push(newNode1)
           remaining = remaining.substring(startStr.length)
           idx += startStr.length
         }
       } else if ((remaining.startsWith('|') && !remaining.endsWith('\\|')) || (remaining.startsWith('.') && !remaining.endsWith('\\.'))) {
-        const name = remaining.substring(0, 1) === '|' ? '或' : remaining.substring(0, 1) === '.' ? '字符范围' : ''
-        const newNode = node(name, remaining.substring(0, 1), idx, idx + 1)
+        const kind: RegexTreeKind = remaining.substring(0, 1) === '|' ? 'or' : remaining.substring(0, 1) === '.' ? 'charRange' : 'literal'
+        const newNode = node(kind, remaining.substring(0, 1), idx, idx + 1)
         root.Children.push(newNode)
         remaining = remaining.substring(1)
         idx += 1
@@ -253,12 +292,12 @@ function parseInto(root: RegexTreeNode, pattern: string, index: number): void {
           row2++
         }
         if (row2 > 0) {
-          const newNode = node('普通本文', text, idx, idx + row2)
+          const newNode = node('literal', text, idx, idx + row2)
           root.Children.push(newNode)
           idx += row2
           remaining = p
         } else {
-          const newNode = node('普通本文', remaining, idx, idx + remaining.length)
+          const newNode = node('literal', remaining, idx, idx + remaining.length)
           root.Children.push(newNode)
           idx += remaining.length
           remaining = ''

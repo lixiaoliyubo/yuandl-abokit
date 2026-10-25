@@ -12,7 +12,16 @@
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useDebounceFn } from '@vueuse/core'
+import { useI18n } from 'vue-i18n'
 defineOptions({ name: "dataformat-graphql" });
+
+/**
+ * 🔴 本页所有面向用户的文案都走 vue-i18n，
+ *    词条在 `locales/pages/graphqlFormat.ts` 的 `graphqlFormat` 命名空间下。
+ *
+ *    例：**示例 GraphQL 代码本身是数据**（不翻译），界面文案与结构校验提示才走词条。
+ */
+const { t } = useI18n()
 
 const input = ref('')
 const mode = ref<'pretty' | 'min'>('pretty')
@@ -199,7 +208,7 @@ function check(src: string): Issue[] {
       if (src.startsWith('"""', i)) {
         const end = src.indexOf('"""', i + 3)
         if (end === -1) {
-          issues.push({ line, msg: '块字符串未闭合（"""）' })
+          issues.push({ line, msg: t('pages.graphqlFormat.errBlockStringUnclosed') })
           break
         }
         line += src.slice(i, end).split('\n').length - 1
@@ -214,7 +223,7 @@ function check(src: string): Issue[] {
         if (src[j] === '\n') break
         j++
       }
-      if (!closed) issues.push({ line, msg: '字符串未闭合' })
+      if (!closed) issues.push({ line, msg: t('pages.graphqlFormat.errStringUnclosed') })
       i = j + 1
       continue
     }
@@ -223,15 +232,18 @@ function check(src: string): Issue[] {
     } else if (c === '}' || c === ']' || c === ')') {
       const top = stack.pop()
       if (!top) {
-        issues.push({ line, msg: `多余的 ${c}` })
+        issues.push({ line, msg: t('pages.graphqlFormat.errExtraChar', { ch: c }) })
       } else if (PAIRS[top.ch] !== c) {
-        issues.push({ line, msg: `${c} 与第 ${top.line} 行的 ${top.ch} 不配对` })
+        issues.push({
+          line,
+          msg: t('pages.graphqlFormat.errMismatch', { ch: c, open: top.ch, line: top.line }),
+        })
       }
     }
     i++
   }
   for (const s of stack) {
-    issues.push({ line: s.line, msg: `${s.ch} 未闭合` })
+    issues.push({ line: s.line, msg: t('pages.graphqlFormat.errUnclosed', { ch: s.ch }) })
   }
   return issues
 }
@@ -243,7 +255,7 @@ const info = computed(() => {
   if (!src.trim()) return null
   const ops = [...src.matchAll(/\b(query|mutation|subscription)\b\s*(\w+)?/gi)].map((m) => ({
     type: m[1],
-    name: m[2] || '（匿名）',
+    name: m[2] || t('pages.graphqlFormat.anonymous'),
   }))
   const vars = [...src.matchAll(/\$(\w+)\s*:\s*([![\w.]+|\[[^\]]*\]]+)/g)].map((m) => ({
     name: '$' + m[1],
@@ -263,7 +275,7 @@ const run = useDebounceFn(() => { /* output 为 computed 自动跟随 */ }, 0)
 async function copyOut() {
   if (!output.value) return
   await navigator.clipboard.writeText(output.value)
-  ElMessage.success('已复制')
+  ElMessage.success(t('pages.graphqlFormat.copied'))
 }
 
 function clearAll() {
@@ -285,73 +297,77 @@ fragment UserFields on User { avatar bio }`
     <el-card shadow="never" class="main-card">
       <template #header>
         <div class="head">
-          <span class="title">GraphQL 格式化</span>
-          <span class="hint">美化 / 压缩 / 结构校验 / 操作与变量提取，零依赖手写分词</span>
+          <span class="title">{{ t('pages.graphqlFormat.title') }}</span>
+          <span class="hint">{{ t('pages.graphqlFormat.hint') }}</span>
           <span class="grow" />
-          <el-button size="small" @click="input = SAMPLE">示例</el-button>
-          <el-button size="small" @click="clearAll">清空</el-button>
+          <el-button size="small" @click="input = SAMPLE">{{ t('pages.graphqlFormat.sample') }}</el-button>
+          <el-button size="small" @click="clearAll">{{ t('pages.graphqlFormat.clear') }}</el-button>
         </div>
       </template>
 
       <div class="bar">
         <el-radio-group v-model="mode" size="small">
-          <el-radio-button value="pretty">美化</el-radio-button>
-          <el-radio-button value="min">压缩</el-radio-button>
+          <el-radio-button value="pretty">{{ t('pages.graphqlFormat.pretty') }}</el-radio-button>
+          <el-radio-button value="min">{{ t('pages.graphqlFormat.minify') }}</el-radio-button>
         </el-radio-group>
         <el-tag v-if="issues.length" type="danger" size="small" effect="plain">
-          {{ issues.length }} 个结构问题
+          {{ t('pages.graphqlFormat.issueCount', { count: issues.length }) }}
         </el-tag>
-        <el-tag v-else-if="input.trim()" type="success" size="small" effect="plain">结构检查通过</el-tag>
+        <el-tag v-else-if="input.trim()" type="success" size="small" effect="plain">
+          {{ t('pages.graphqlFormat.checkPassed') }}
+        </el-tag>
       </div>
 
       <el-alert v-for="(iss, i) in issues.slice(0, 5)" :key="i" type="error" :closable="false" class="issue"
-        :title="`第 ${iss.line} 行：${iss.msg}`" />
+        :title="t('pages.graphqlFormat.issueAtLine', { line: iss.line, msg: iss.msg })" />
 
       <div class="grid">
         <div class="pane">
-          <div class="pane-head"><span>输入</span></div>
-          <el-input v-model="input" type="textarea" :rows="16" class="mono" placeholder="粘贴 GraphQL query / mutation / schema…" @input="run" />
+          <div class="pane-head"><span>{{ t('pages.graphqlFormat.inputPane') }}</span></div>
+          <el-input v-model="input" type="textarea" :rows="16" class="mono"
+            :placeholder="t('pages.graphqlFormat.inputPlaceholder')" @input="run" />
         </div>
         <div class="pane">
           <div class="pane-head">
-            <span>输出</span>
-            <el-button size="small" link type="primary" @click="copyOut">复制</el-button>
+            <span>{{ t('pages.graphqlFormat.outputPane') }}</span>
+            <el-button size="small" link type="primary" @click="copyOut">{{ t('pages.graphqlFormat.copy') }}</el-button>
           </div>
-          <el-input :model-value="output" type="textarea" :rows="16" class="mono" readonly placeholder="结果…" />
+          <el-input :model-value="output" type="textarea" :rows="16" class="mono" readonly
+            :placeholder="t('pages.graphqlFormat.outputPlaceholder')" />
         </div>
       </div>
 
       <div v-if="info" class="info">
         <div class="info-block" v-if="info.ops.length">
-          <div class="ib-title">操作</div>
+          <div class="ib-title">{{ t('pages.graphqlFormat.opsTitle') }}</div>
           <el-tag v-for="(o, i) in info.ops" :key="i" size="small" effect="plain" class="tag mono">
             {{ o.type }} {{ o.name }}
           </el-tag>
         </div>
         <div class="info-block" v-if="info.vars.length">
-          <div class="ib-title">变量声明</div>
+          <div class="ib-title">{{ t('pages.graphqlFormat.varsTitle') }}</div>
           <el-tag v-for="(v, i) in info.vars" :key="i" size="small" type="warning" effect="plain" class="tag mono">
             {{ v.name }}: {{ v.type }}
           </el-tag>
         </div>
         <div class="info-block" v-if="info.fragments.length">
-          <div class="ib-title">Fragment</div>
+          <div class="ib-title">{{ t('pages.graphqlFormat.fragmentsTitle') }}</div>
           <el-tag v-for="(f, i) in info.fragments" :key="i" size="small" type="success" effect="plain" class="tag mono">
             fragment {{ f.name }} on {{ f.on }}
           </el-tag>
         </div>
         <div class="info-block" v-if="info.directives.length">
-          <div class="ib-title">指令</div>
+          <div class="ib-title">{{ t('pages.graphqlFormat.directivesTitle') }}</div>
           <el-tag v-for="d in info.directives" :key="d" size="small" type="info" effect="plain" class="tag mono">{{ d }}</el-tag>
-          <span class="alias-count">别名引用约 {{ info.aliases }} 处</span>
+          <span class="alias-count">{{ t('pages.graphqlFormat.aliasCount', { count: info.aliases }) }}</span>
         </div>
       </div>
 
       <el-collapse class="cheat">
-        <el-collapse-item title="语法速查（点击展开）" name="c">
+        <el-collapse-item :title="t('pages.graphqlFormat.cheatTitle')" name="c">
           <div class="cheat-grid">
-            <div class="cheat-item" v-for="c in CHEATS" :key="c.title">
-              <div class="ci-title">{{ c.title }}</div>
+            <div class="cheat-item" v-for="c in CHEATS" :key="c.titleKey">
+              <div class="ci-title">{{ t(c.titleKey) }}</div>
               <pre class="mono ci-code">{{ c.code }}</pre>
             </div>
           </div>
@@ -362,10 +378,15 @@ fragment UserFields on User { avatar bio }`
 </template>
 
 <script lang="ts">
-/** 速查表数据（非响应式，放普通 script 常量） */
+/**
+ * 速查表数据（非响应式，放普通 script 常量）
+ *
+ * 🔴 `titleKey` 存的是**词条 key**（不是文案本身）—— 标题是界面文案，要翻译；
+ *    `code` 是 **GraphQL 代码示例**（数据，不翻译）。
+ */
 const CHEATS = [
   {
-    title: '基础查询',
+    titleKey: 'pages.graphqlFormat.cheatBasic',
     code: `query {
   user(id: "1") {
     name
@@ -374,32 +395,32 @@ const CHEATS = [
 }`,
   },
   {
-    title: '变量 + 默认值',
+    titleKey: 'pages.graphqlFormat.cheatVars',
     code: `query Q($id: ID!, $n: Int = 10) {
   user(id: $id) { name }
 }`,
   },
   {
-    title: '别名',
+    titleKey: 'pages.graphqlFormat.cheatAlias',
     code: `query {
   admin: user(role: ADMIN) { name }
   guest: user(role: GUEST) { name }
 }`,
   },
   {
-    title: '指令',
+    titleKey: 'pages.graphqlFormat.cheatDirective',
     code: `query Q($v: Boolean!) {
   user { name email @include(if: $v) }
   # @include / @skip / 自定义 @deprecated
 }`,
   },
   {
-    title: 'Fragment 复用',
+    titleKey: 'pages.graphqlFormat.cheatFragment',
     code: `fragment F on User { name avatar }
 query { user { ...F posts { ...F } } }`,
   },
   {
-    title: '变更 Mutation',
+    titleKey: 'pages.graphqlFormat.cheatMutation',
     code: `mutation M($input: AddPostInput!) {
   addPost(input: $input) {
     id

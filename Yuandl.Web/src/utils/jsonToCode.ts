@@ -37,12 +37,18 @@ export type TargetLanguage =
 
 export interface TargetLanguageInfo {
   readonly id: TargetLanguage
-  /** 下拉显示名 */
+  /** 下拉显示名（技术名词，不翻译） */
   readonly label: string
   /** 默认文件扩展名 */
   readonly extension: string
-  /** 保存对话框过滤器 */
-  readonly filter: string
+  /**
+   * 原生保存对话框的过滤器**显示名词条 key**。
+   *
+   * 🔴 这里只存 key，不存文案 —— 显示名要按当前语言翻译，
+   *    而原生过滤器的竖线分隔符由视图拼接（词条值里不能有 `|`）。
+   *    见 `src/locales/pages/jsonToCode.ts` 的 `filters` 子树。
+   */
+  readonly filterLabelKey: string
 }
 
 export interface ConvertOptions {
@@ -56,18 +62,18 @@ export interface ConvertOptions {
  * 支持的目标语言列表。
  */
 export const TARGET_LANGUAGES: readonly TargetLanguageInfo[] = [
-  { id: 'csharp', label: 'C#', extension: '.cs', filter: 'C# 文件 (*.cs)|*.cs|所有文件 (*.*)|*.*' },
-  { id: 'java', label: 'Java', extension: '.java', filter: 'Java 文件 (*.java)|*.java|所有文件 (*.*)|*.*' },
-  { id: 'cpp', label: 'C++', extension: '.cpp', filter: 'C++ 文件 (*.cpp)|*.cpp|所有文件 (*.*)|*.*' },
-  { id: 'go', label: 'Go', extension: '.go', filter: 'Go 文件 (*.go)|*.go|所有文件 (*.*)|*.*' },
-  { id: 'php', label: 'PHP', extension: '.php', filter: 'PHP 文件 (*.php)|*.php|所有文件 (*.*)|*.*' },
+  { id: 'csharp', label: 'C#', extension: '.cs', filterLabelKey: 'pages.jsonToCode.filters.csharp' },
+  { id: 'java', label: 'Java', extension: '.java', filterLabelKey: 'pages.jsonToCode.filters.java' },
+  { id: 'cpp', label: 'C++', extension: '.cpp', filterLabelKey: 'pages.jsonToCode.filters.cpp' },
+  { id: 'go', label: 'Go', extension: '.go', filterLabelKey: 'pages.jsonToCode.filters.go' },
+  { id: 'php', label: 'PHP', extension: '.php', filterLabelKey: 'pages.jsonToCode.filters.php' },
   {
     id: 'typescript',
     label: 'TypeScript',
     extension: '.ts',
-    filter: 'TypeScript 文件 (*.ts)|*.ts|所有文件 (*.*)|*.*',
+    filterLabelKey: 'pages.jsonToCode.filters.typescript',
   },
-  { id: 'xml', label: 'XML', extension: '.xml', filter: 'XML 文件 (*.xml)|*.xml|所有文件 (*.*)|*.*' },
+  { id: 'xml', label: 'XML', extension: '.xml', filterLabelKey: 'pages.jsonToCode.filters.xml' },
 ]
 
 const CRLF = '\r\n'

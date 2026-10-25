@@ -29,6 +29,26 @@ export interface ParsedTable {
   comment: string
 }
 
+/**
+ * 解析失败的语言中立错误码。
+ *
+ * 🔴 工具层不写死语言 —— 这里只给出**稳定的语义 id**，
+ *    完整话术由调用方按当前语言翻译（见 `src/locales/pages/jsonToCode.ts`
+ *    的 `sql.errors` 子树）。
+ */
+export type SqlEntityErrorCode = 'noCreateTable' | 'noColumns'
+
+/** 带错误码的解析异常（`message` 只是给日志看的，界面文案走词条） */
+export class SqlEntityError extends Error {
+  readonly code: SqlEntityErrorCode
+
+  constructor(code: SqlEntityErrorCode) {
+    super(`SqlEntityError:${code}`)
+    this.name = 'SqlEntityError'
+    this.code = code
+  }
+}
+
 /* -------------------------------------------------------------------------- */
 /* 方言识别                                                                    */
 /* -------------------------------------------------------------------------- */
@@ -106,7 +126,7 @@ export function parseCreateTable(sql: string, dialectHint?: SqlDialect): ParsedT
   const dialect = dialectHint ?? detectDialect(sql)
 
   const tableMatch = cleaned.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[\w."[\]]*?\.?(\w+)\s*\(/i)
-  if (!tableMatch) throw new Error('未找到 CREATE TABLE 语句（请粘贴完整的建表 DDL）')
+  if (!tableMatch) throw new SqlEntityError('noCreateTable')
   const tableName = tableMatch[1]
 
   // 截取括号体（首个 ( 到与之配对的 )）
@@ -179,7 +199,7 @@ export function parseCreateTable(sql: string, dialectHint?: SqlDialect): ParsedT
     })
   }
 
-  if (!columns.length) throw new Error('未能解析出任何列，请检查 DDL 格式')
+  if (!columns.length) throw new SqlEntityError('noColumns')
 
   // 表注释：COMMENT '=' 'xxx'（MySQL 表选项）
   const tableComment = sql.match(/COMMENT\s*=\s*'((?:[^'\\]|\\.)*)'/i)?.[1] ?? ''

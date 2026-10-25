@@ -5,19 +5,27 @@
  * ----------------------------------------------------------------------------
  * 传输层在 `utils/dohQuery.ts`：国内（DNSPod / 阿里）优先、国外（Cloudflare /
  * Google）兜底，每家都先 fetch 再 JSONP —— 单条链路失败不会让整页报「查询失败」。
+ *
+ * 🔴 工具层只给**语言中立**的结构（解析器 id / RCODE 语义 id / 结构化失败清单），
+ *    界面文案在 `src/locales/pages/dnsQuery.ts` 里按当前语言翻译。
  */
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { CopyDocument } from '@element-plus/icons-vue'
 import {
   DOH_PROVIDERS,
   QUERY_TYPES,
   QUICK_TYPES,
+  DohError,
   queryDns,
-  statusText,
+  statusId,
+  type DohFailure,
   type DohRecord,
 } from '@/utils/dohQuery'
 defineOptions({ name: "debugging-dns-query" });
+
+const { t } = useI18n()
 
 const domain = ref('')
 /** 上次查询的域名 —— 快捷标签点击时输入框可能已改，优先用这个保持一致 */
@@ -38,13 +46,27 @@ const history = ref<string[]>([])
 
 const canQuery = computed(() => domain.value.trim().length > 0)
 
-async function query(t?: string): Promise<void> {
+/** 解析器 id → 显示名 */
+function providerName(providerId: string): string {
+  return t(`pages.dnsQuery.providers.${providerId}`)
+}
+
+/** 回退链（显示名）—— 切语言后自动重算 */
+const providerChain = computed(() => DOH_PROVIDERS.map((p) => providerName(p.id)).join(' → '))
+
+/** 单个解析器的失败原因 → 一句话 */
+function failureText(failure: DohFailure): string {
+  const reason = t(`pages.dnsQuery.reasons.${failure.reason}`, { detail: failure.detail ?? '' })
+  return `${providerName(failure.providerId)}: ${reason}`
+}
+
+async function query(typeOverride?: string): Promise<void> {
   const name = domain.value.trim().replace(/\.$/, '')
   if (!name) {
-    ElMessage.warning('请输入域名')
+    ElMessage.warning(t('pages.dnsQuery.needDomain'))
     return
   }
-  const qType = t ?? type.value
+  const qType = typeOverride ?? type.value
   loading.value = true
   lastError.value = ''
   const start = performance.now()
@@ -52,7 +74,7 @@ async function query(t?: string): Promise<void> {
     const result = await queryDns(name, qType)
     elapsed.value = Math.round(performance.now() - start)
     records.value = result.records
-    usedProvider.value = result.providerLabel
+    usedProvider.value = result.providerId
     queriedType.value = qType
     queriedDomain.value = name
     lastDomain.value = name
@@ -62,23 +84,32 @@ async function query(t?: string): Promise<void> {
     }
 
     if (result.status !== 0) {
-      ElMessage.error(`DNS 状态码 ${result.status}：${statusText(result.status)}`)
+      const sid = statusId(result.status)
+      const desc = sid ? t(`pages.dnsQuery.status.${sid}`) : `RCODE ${result.status}`
+      ElMessage.error(t('pages.dnsQuery.statusCode', { code: result.status, desc }))
     } else if (result.records.length === 0) {
-      ElMessage.info(`域名存在，但没有 ${qType} 记录`)
+      ElMessage.info(t('pages.dnsQuery.noRecords', { type: qType }))
     }
   } catch (cause: unknown) {
     records.value = []
-    lastError.value = cause instanceof Error ? cause.message : String(cause)
-    ElMessage.error(`查询失败：${lastError.value}`)
+    lastError.value =
+      cause instanceof DohError
+        ? t('pages.dnsQuery.allProvidersFailed', {
+            details: cause.failures.map(failureText).join('; '),
+          })
+        : cause instanceof Error
+          ? cause.message
+          : String(cause)
+    ElMessage.error(t('pages.dnsQuery.queryFailedToast', { msg: lastError.value }))
   } finally {
     loading.value = false
   }
 }
 
 /** 快捷标签：点当前类型=重查，点其它类型=切过去查 */
-function onQuick(t: string): void {
-  type.value = t
-  void query(t)
+function onQuick(qType: string): void {
+  type.value = qType
+  void query(qType)
 }
 
 /** 用历史域名重查 */
@@ -90,9 +121,9 @@ function reuse(name: string): void {
 async function copyRecord(row: DohRecord): Promise<void> {
   try {
     await navigator.clipboard.writeText(row.data)
-    ElMessage.success('已复制')
+    ElMessage.success(t('pages.dnsQuery.copied'))
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(t('pages.dnsQuery.copyFailed'))
   }
 }
 
@@ -110,30 +141,36 @@ function clearAll(): void {
     <el-card shadow="never">
       <template #header>
         <div class="card-head">
-          <span>DNS 查询（DoH，不经本机 DNS，可绕开 hosts 与缓存污染）</span>
-          <span class="providers">自动回退：{{ DOH_PROVIDERS.map((p) => p.label).join(' → ') }}</span>
+          <span>{{ t('pages.dnsQuery.title') }}</span>
+          <span class="providers">
+            {{ t('pages.dnsQuery.autoFallback', { providers: providerChain }) }}
+          </span>
         </div>
       </template>
 
       <div class="query-bar">
         <el-input
           v-model="domain"
-          placeholder="输入域名，如 example.com"
+          :placeholder="t('pages.dnsQuery.domainPlaceholder')"
           clearable
           class="domain-input mono"
           @keyup.enter="query()"
         >
-          <template #prepend>域名</template>
+          <template #prepend>{{ t('pages.dnsQuery.domainLabel') }}</template>
         </el-input>
         <el-select v-model="type" class="type-select">
           <el-option v-for="k in QUERY_TYPES" :key="k" :label="k" :value="k" />
         </el-select>
-        <el-button type="primary" :loading="loading" :disabled="!canQuery" @click="query()">查询</el-button>
-        <el-button :disabled="loading && !records.length && !lastError" @click="clearAll">清空</el-button>
+        <el-button type="primary" :loading="loading" :disabled="!canQuery" @click="query()">
+          {{ t('pages.dnsQuery.query') }}
+        </el-button>
+        <el-button :disabled="loading && !records.length && !lastError" @click="clearAll">
+          {{ t('pages.dnsQuery.clear') }}
+        </el-button>
       </div>
 
       <div class="quick-types">
-        <span class="quick-label">快捷：</span>
+        <span class="quick-label">{{ t('pages.dnsQuery.quick') }}</span>
         <el-check-tag
           v-for="k in QUICK_TYPES"
           :key="k"
@@ -146,7 +183,7 @@ function clearAll(): void {
       </div>
 
       <div v-if="history.length" class="history-row">
-        <span class="quick-label">最近：</span>
+        <span class="quick-label">{{ t('pages.dnsQuery.recent') }}</span>
         <el-tag
           v-for="h in history"
           :key="h"
@@ -165,27 +202,29 @@ function clearAll(): void {
       type="error"
       :closable="false"
       show-icon
-      title="查询失败"
-      :description="`${lastError}（已依次尝试 ${DOH_PROVIDERS.length} 家解析器；若全部不可达，通常是当前网络屏蔽了 DoH 端口或代理未放行）`"
+      :title="t('pages.dnsQuery.queryFailed')"
+      :description="t('pages.dnsQuery.queryFailedDetail', { error: lastError, count: DOH_PROVIDERS.length })"
     />
 
     <el-card v-if="records.length" shadow="never" class="result-card">
       <template #header>
         <div class="card-head">
           <span>
-            {{ queriedDomain }} 的 {{ queriedType }} 记录（{{ records.length }} 条 · 耗时 {{ elapsed }}ms）
+            {{ t('pages.dnsQuery.recordsTitle', { domain: queriedDomain, type: queriedType, count: records.length, elapsed }) }}
           </span>
-          <el-tag size="small" type="success" effect="plain">解析器：{{ usedProvider }}</el-tag>
+          <el-tag size="small" type="success" effect="plain">
+            {{ t('pages.dnsQuery.resolver', { provider: providerName(usedProvider) }) }}
+          </el-tag>
         </div>
       </template>
       <el-table :data="records" stripe size="default">
-        <el-table-column prop="type" label="类型" width="90">
+        <el-table-column prop="type" :label="t('pages.dnsQuery.colType')" width="90">
           <template #default="{ row }">
             <el-tag size="small" effect="plain">{{ row.type }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="name" label="名称" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="data" label="记录值" min-width="320" show-overflow-tooltip>
+        <el-table-column prop="name" :label="t('pages.dnsQuery.colName')" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="data" :label="t('pages.dnsQuery.colData')" min-width="320" show-overflow-tooltip>
           <template #default="{ row }">
             <span class="mono">{{ row.data }}</span>
           </template>
@@ -193,7 +232,13 @@ function clearAll(): void {
         <el-table-column prop="ttl" label="TTL" width="90" />
         <el-table-column label="" width="60">
           <template #default="{ row }">
-            <el-button :icon="CopyDocument" text size="small" title="复制记录值" @click="copyRecord(row)" />
+            <el-button
+              :icon="CopyDocument"
+              text
+              size="small"
+              :title="t('pages.dnsQuery.copyRecordTitle')"
+              @click="copyRecord(row)"
+            />
           </template>
         </el-table-column>
       </el-table>
@@ -201,7 +246,7 @@ function clearAll(): void {
 
     <el-empty
       v-else-if="!loading && !lastError"
-      description="输入域名开始查询；快捷标签可直接按类型查"
+      :description="t('pages.dnsQuery.emptyHint')"
     />
   </div>
 </template>

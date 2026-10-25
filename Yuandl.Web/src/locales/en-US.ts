@@ -13,6 +13,7 @@
  * the message catalog.
  */
 import { pageMessages } from "./pages";
+import common from "./common";
 
 export default {
   shell: {
@@ -52,5 +53,9 @@ export default {
     zhCN: "中文",
     enUS: "English",
   },
-  pages: pageMessages.en,
+  pages: {
+    // 🔴 跨页面共享词条（宿主桥接错误等），不属于任何单一页面
+    common: common.en,
+    ...pageMessages.en,
+  },
 };

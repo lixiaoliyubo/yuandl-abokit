@@ -115,20 +115,49 @@ export function valueKind(value: unknown): string {
 /**
  * 常用表达式速查（面板里点一下就填进输入框）。
  * 全部是 `jsonpath-plus` 支持的语法，不做"仅部分实现"的假承诺。
+ *
+ * 🔴 `labelKey` / `hintKey` 存的是**词条 key**（不是文案本身）——
+ *    显示文案由调用方按当前语言翻译，见 `src/locales/pages/jsonPath.ts`。
  */
 export interface JsonPathSample {
   expression: string
-  label: string
-  hint: string
+  /** 按钮文案词条 key */
+  labelKey: string
+  /** 悬浮说明词条 key */
+  hintKey: string
 }
 
 export const JSONPATH_SAMPLES: readonly JsonPathSample[] = [
-  { expression: '$', label: '整个文档', hint: '根节点' },
-  { expression: '$..name', label: '递归取所有 name', hint: '任意深度的 name 字段' },
-  { expression: '$[*]', label: '数组所有元素', hint: '对数组逐个取值' },
-  { expression: '$..book[?(@.price < 10)]', label: '过滤：price < 10', hint: '条件筛选（示例字段名按需改）' },
-  { expression: '$..*', label: '所有节点', hint: '递归展开全文档（数据大时慎用）' },
-  { expression: "$['data']['items'][0]", label: '按路径取值', hint: '中括号写法，字段名含特殊字符时用' },
+  {
+    expression: '$',
+    labelKey: 'pages.jsonPath.samples.wholeDoc',
+    hintKey: 'pages.jsonPath.sampleHints.wholeDoc',
+  },
+  {
+    expression: '$..name',
+    labelKey: 'pages.jsonPath.samples.recursiveName',
+    hintKey: 'pages.jsonPath.sampleHints.recursiveName',
+  },
+  {
+    expression: '$[*]',
+    labelKey: 'pages.jsonPath.samples.arrayItems',
+    hintKey: 'pages.jsonPath.sampleHints.arrayItems',
+  },
+  {
+    expression: '$..book[?(@.price < 10)]',
+    labelKey: 'pages.jsonPath.samples.filterPrice',
+    hintKey: 'pages.jsonPath.sampleHints.filterPrice',
+  },
+  {
+    expression: '$..*',
+    labelKey: 'pages.jsonPath.samples.allNodes',
+    hintKey: 'pages.jsonPath.sampleHints.allNodes',
+  },
+  {
+    expression: "$['data']['items'][0]",
+    labelKey: 'pages.jsonPath.samples.byPath',
+    hintKey: 'pages.jsonPath.sampleHints.byPath',
+  },
 ]
 
 /** JSONPath 常见写法示例文档（页面「示例」按钮用） */

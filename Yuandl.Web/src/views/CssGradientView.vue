@@ -6,8 +6,15 @@
  */
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { Plus, Delete, RefreshRight } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-css-gradient" });
+
+/**
+ * 🔴 本页所有面向用户的文案都走 vue-i18n，
+ *    词条在 `locales/pages/cssGradient.ts` 的 `cssGradient` 命名空间下。
+ */
+const { t } = useI18n()
 
 type Kind = 'linear' | 'radial' | 'conic'
 
@@ -31,16 +38,29 @@ const stops = ref<Stop[]>([
   { key: seed++, color: '#8B5CF6', pos: 100, opacity: 1 },
 ])
 
-const PRESETS: { name: string; kind: Kind; angle: number; stops: [string, number][] }[] = [
-  { name: '蓝紫', kind: 'linear', angle: 135, stops: [['#409EFF', 0], ['#8B5CF6', 100]] },
-  { name: '日落', kind: 'linear', angle: 120, stops: [['#FF7E5F', 0], ['#FEB47B', 100]] },
-  { name: '极光', kind: 'linear', angle: 160, stops: [['#00C9FF', 0], ['#92FE9D', 100]] },
-  { name: '深海', kind: 'radial', angle: 0, stops: [['#2E3192', 0], ['#1BFFFF', 100]] },
-  { name: '霓虹', kind: 'conic', angle: 0, stops: [['#FDEB71', 0], ['#F8D800', 25], ['#F76B1C', 50], ['#AB1CE9', 75], ['#FDEB71', 100]] },
-  { name: '灰阶', kind: 'linear', angle: 180, stops: [['#F5F7FA', 0], ['#C3CFE2', 100]] },
+/**
+ * 预设渐变。
+ *
+ * 🔴 `nameKey` 存的是**词条 key**（不是文案本身）—— 预设名是界面文案，要翻译；
+ *    颜色 / 角度 / 色标位置是数据，不翻译。
+ */
+interface Preset {
+  nameKey: string
+  kind: Kind
+  angle: number
+  stops: [string, number][]
+}
+
+const PRESETS: Preset[] = [
+  { nameKey: 'pages.cssGradient.presetBluePurple', kind: 'linear', angle: 135, stops: [['#409EFF', 0], ['#8B5CF6', 100]] },
+  { nameKey: 'pages.cssGradient.presetSunset', kind: 'linear', angle: 120, stops: [['#FF7E5F', 0], ['#FEB47B', 100]] },
+  { nameKey: 'pages.cssGradient.presetAurora', kind: 'linear', angle: 160, stops: [['#00C9FF', 0], ['#92FE9D', 100]] },
+  { nameKey: 'pages.cssGradient.presetDeepSea', kind: 'radial', angle: 0, stops: [['#2E3192', 0], ['#1BFFFF', 100]] },
+  { nameKey: 'pages.cssGradient.presetNeon', kind: 'conic', angle: 0, stops: [['#FDEB71', 0], ['#F8D800', 25], ['#F76B1C', 50], ['#AB1CE9', 75], ['#FDEB71', 100]] },
+  { nameKey: 'pages.cssGradient.presetGrayscale', kind: 'linear', angle: 180, stops: [['#F5F7FA', 0], ['#C3CFE2', 100]] },
 ]
 
-function applyPreset(p: (typeof PRESETS)[number]): void {
+function applyPreset(p: Preset): void {
   kind.value = p.kind
   angle.value = p.angle
   stops.value = p.stops.map(([c, pos]) => ({ key: seed++, color: c, pos, opacity: 1 }))
@@ -77,7 +97,7 @@ function addStop(): void {
 
 function removeStop(key: number): void {
   if (stops.value.length <= 2) {
-    ElMessage.warning('至少保留两个色标')
+    ElMessage.warning(t('pages.cssGradient.minStops'))
     return
   }
   stops.value = stops.value.filter((s) => s.key !== key)
@@ -85,7 +105,7 @@ function removeStop(key: number): void {
 
 async function copy(text: string): Promise<void> {
   await navigator.clipboard.writeText(text)
-  ElMessage.success('已复制')
+  ElMessage.success(t('pages.cssGradient.copied'))
 }
 </script>
 
@@ -94,41 +114,43 @@ async function copy(text: string): Promise<void> {
     <el-card shadow="never">
       <div class="toolbar">
         <el-radio-group v-model="kind" size="small">
-          <el-radio-button value="linear">线性 linear</el-radio-button>
-          <el-radio-button value="radial">径向 radial</el-radio-button>
-          <el-radio-button value="conic">圆锥 conic</el-radio-button>
+          <el-radio-button value="linear">{{ t('pages.cssGradient.kindLinear') }}</el-radio-button>
+          <el-radio-button value="radial">{{ t('pages.cssGradient.kindRadial') }}</el-radio-button>
+          <el-radio-button value="conic">{{ t('pages.cssGradient.kindConic') }}</el-radio-button>
         </el-radio-group>
 
         <template v-if="kind === 'linear'">
-          <span class="lb">角度</span>
+          <span class="lb">{{ t('pages.cssGradient.angle') }}</span>
           <el-slider v-model="angle" :min="0" :max="360" :step="1" style="width: 180px" show-input size="small" />
         </template>
         <template v-else-if="kind === 'radial'">
-          <span class="lb">形状</span>
+          <span class="lb">{{ t('pages.cssGradient.shape') }}</span>
           <el-select v-model="radialShape" size="small" style="width: 100px">
             <el-option label="circle" value="circle" />
             <el-option label="ellipse" value="ellipse" />
           </el-select>
-          <span class="lb">圆心</span>
+          <span class="lb">{{ t('pages.cssGradient.center') }}</span>
           <el-select v-model="radialPos" size="small" style="width: 130px">
             <el-option v-for="p in POSITIONS" :key="p" :label="p" :value="p" />
           </el-select>
         </template>
         <template v-else>
-          <span class="lb">起始角</span>
+          <span class="lb">{{ t('pages.cssGradient.startAngle') }}</span>
           <el-slider v-model="conicFrom" :min="0" :max="360" style="width: 160px" show-input size="small" />
-          <span class="lb">圆心</span>
+          <span class="lb">{{ t('pages.cssGradient.center') }}</span>
           <el-select v-model="conicPos" size="small" style="width: 130px">
             <el-option v-for="p in POSITIONS" :key="p" :label="p" :value="p" />
           </el-select>
         </template>
 
-        <el-button :icon="RefreshRight" size="small" @click="applyPreset(PRESETS[0])">重置</el-button>
+        <el-button :icon="RefreshRight" size="small" @click="applyPreset(PRESETS[0])">
+          {{ t('pages.cssGradient.reset') }}
+        </el-button>
       </div>
 
       <div class="presets">
-        <span class="lb">预设</span>
-        <span v-for="p in PRESETS" :key="p.name" class="preset" @click="applyPreset(p)">
+        <span class="lb">{{ t('pages.cssGradient.presetsLabel') }}</span>
+        <span v-for="p in PRESETS" :key="p.nameKey" class="preset" @click="applyPreset(p)">
           <span
             class="swatch"
             :style="{
@@ -140,7 +162,7 @@ async function copy(text: string): Promise<void> {
                     : `conic-gradient(${p.stops.map((s) => `${s[0]} ${s[1]}%`).join(', ')})`,
             }"
           />
-          {{ p.name }}
+          {{ t(p.nameKey) }}
         </span>
       </div>
     </el-card>
@@ -160,35 +182,35 @@ async function copy(text: string): Promise<void> {
             <el-slider v-model="s.opacity" :min="0" :max="1" :step="0.05" size="small" style="width: 90px" />
             <el-button :icon="Delete" link type="danger" @click="removeStop(s.key)" />
           </div>
-          <el-button :icon="Plus" size="small" @click="addStop">添加色标</el-button>
+          <el-button :icon="Plus" size="small" @click="addStop">{{ t('pages.cssGradient.addStop') }}</el-button>
         </div>
       </el-card>
 
       <el-card shadow="never" class="right">
-        <template #header>生成代码</template>
+        <template #header>{{ t('pages.cssGradient.codeTitle') }}</template>
         <div class="code-block">
           <div class="code-head">
             CSS
-            <el-button link type="primary" @click="copy(cssCode)">复制</el-button>
+            <el-button link type="primary" @click="copy(cssCode)">{{ t('pages.cssGradient.copy') }}</el-button>
           </div>
           <pre class="selectable">{{ cssCode }}</pre>
         </div>
         <div class="code-block">
           <div class="code-head">
-            Tailwind 任意值
-            <el-button link type="primary" @click="copy(tailwind)">复制</el-button>
+            {{ t('pages.cssGradient.tailwindTitle') }}
+            <el-button link type="primary" @click="copy(tailwind)">{{ t('pages.cssGradient.copy') }}</el-button>
           </div>
           <pre class="selectable">{{ tailwind }}</pre>
         </div>
         <div class="code-block">
           <div class="code-head">
-            渐变值
-            <el-button link type="primary" @click="copy(cssValue)">复制</el-button>
+            {{ t('pages.cssGradient.gradientValue') }}
+            <el-button link type="primary" @click="copy(cssValue)">{{ t('pages.cssGradient.copy') }}</el-button>
           </div>
           <pre class="selectable">{{ cssValue }}</pre>
         </div>
         <div class="tip">
-          色标按位置自动排序后输出；透明度 &lt; 100% 时自动转 rgba 写法。圆锥渐变可做多段色环/雷达图底。
+          {{ t('pages.cssGradient.tip') }}
         </div>
       </el-card>
     </div>

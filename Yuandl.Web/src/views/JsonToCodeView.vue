@@ -3,6 +3,7 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { CodeLanguage } from '@/utils/codeLanguages'
@@ -29,7 +30,12 @@ defineOptions({ name: "converters-json-to-code" });
  *   · 保存文件（浏览器只能触发"下载"，不能落到用户指定路径）
  *
  * 「转换」是**按钮触发**而非输入即转换。
+ *
+ * 🔴 界面文案全部走 vue-i18n（词条在 `src/locales/pages/jsonToCode.ts`）；
+ *    生成的代码是**产物**，不翻译。
  */
+
+const { t } = useI18n()
 
 const activeTab = ref('json')
 
@@ -68,7 +74,7 @@ function toMessage(cause: unknown): string {
 
 function doConvert(): void {
   if (!hasInput.value) {
-    ElMessage.warning('请输入 JSON 内容')
+    ElMessage.warning(t('pages.jsonToCode.emptyInput'))
     return
   }
 
@@ -78,11 +84,11 @@ function doConvert(): void {
       nameSpace: nameSpace.value,
     })
     error.value = ''
-    ElMessage.success('转换完成')
+    ElMessage.success(t('pages.jsonToCode.convertDone'))
   } catch (cause: unknown) {
     output.value = ''
     error.value = toMessage(cause)
-    ElMessage.error('转换失败')
+    ElMessage.error(t('pages.jsonToCode.convertFailed'))
   }
 }
 
@@ -94,7 +100,7 @@ function clearAll(): void {
 
 function loadDemo(): void {
   input.value = DEMO_JSON
-  ElMessage.success('演示数据已加载')
+  ElMessage.success(t('pages.jsonToCode.demoLoaded'))
 }
 
 async function copyText(text: string, label: string): Promise<void> {
@@ -107,9 +113,9 @@ async function copyText(text: string, label: string): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`${label}已复制`)
+    ElMessage.success(t('pages.jsonToCode.copyDone', { label }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.jsonToCode.copyFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -119,20 +125,25 @@ async function pasteInput(): Promise<void> {
       ? (await hostApi.native.readClipboardText()).text
       : await navigator.clipboard.readText()
   } catch (cause: unknown) {
-    ElMessage.error(`粘贴失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.jsonToCode.pasteFailed', { msg: toMessage(cause) }))
   }
 }
 
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前不在宿主中，无法调用原生文件对话框')
+    ElMessage.warning(t('pages.jsonToCode.notInHost'))
     return
   }
 
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择 JSON 文件',
-      filter: 'JSON 文件 (*.json)|*.json|所有文件 (*.*)|*.*',
+      title: t('pages.jsonToCode.pickFileTitle'),
+      // 原生过滤器格式是「显示名|模式|显示名|模式」—— 竖线由视图拼，
+      // 词条本身绝不能带竖线（vue-i18n 拿它当复数分隔符）。
+      filter: [
+        `${t('pages.jsonToCode.pickFilterJson')}|*.json`,
+        `${t('pages.jsonToCode.pickFilterAll')}|*.*`,
+      ].join('|'),
     })
     if (picked.canceled || picked.paths.length === 0) {
       return
@@ -140,27 +151,31 @@ async function openFile(): Promise<void> {
 
     const file = await hostApi.file.readText(picked.paths[0])
     input.value = file.text
-    ElMessage.success(`已读取 ${file.path}`)
+    ElMessage.success(t('pages.jsonToCode.readOk', { path: file.path }))
   } catch (cause: unknown) {
-    ElMessage.error(`读取失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.jsonToCode.readFailed', { msg: toMessage(cause) }))
   }
 }
 
 async function saveOutput(): Promise<void> {
   if (!hasOutput.value) {
-    ElMessage.warning('没有可保存的内容')
+    ElMessage.warning(t('pages.jsonToCode.nothingToSave'))
     return
   }
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前不在宿主中，无法弹出保存对话框')
+    ElMessage.warning(t('pages.jsonToCode.noSaveDialog'))
     return
   }
 
   try {
     const info = currentLanguage.value
     const picked = await hostApi.file.pickSave({
-      title: '保存生成的代码',
-      filter: info.filter,
+      title: t('pages.jsonToCode.saveTitle'),
+      // 同上：过滤器显示名走词条，竖线由视图拼
+      filter: [
+        `${t(info.filterLabelKey)} (${info.extension})|${info.extension.replace(/^\./, '*')}`,
+        `${t('pages.jsonToCode.pickFilterAll')}|*.*`,
+      ].join('|'),
       fileName: `${className.value}${info.extension}`,
     })
     if (picked.canceled || !picked.path) {
@@ -168,9 +183,9 @@ async function saveOutput(): Promise<void> {
     }
 
     const written = await hostApi.file.writeText(picked.path, output.value)
-    ElMessage.success(`已保存 ${written.path}`)
+    ElMessage.success(t('pages.jsonToCode.savedOk', { path: written.path }))
   } catch (cause: unknown) {
-    ElMessage.error(`保存失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.jsonToCode.saveFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -181,14 +196,18 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
 <template>
   <div class="json-to-code">
     <el-tabs v-model="activeTab">
-      <el-tab-pane label="JSON 转代码" name="json">
+      <el-tab-pane :label="t('pages.jsonToCode.tabJson')" name="json">
         <div class="json-tab" v-drop-load="dropLoad">
     <el-card shadow="never" class="options">
       <div class="option-row">
-        <span class="option-label">命名空间</span>
-        <el-input v-model="nameSpace" class="w-220" placeholder="留空则不生成命名空间" />
+        <span class="option-label">{{ t('pages.jsonToCode.nameSpace') }}</span>
+        <el-input
+          v-model="nameSpace"
+          class="w-220"
+          :placeholder="t('pages.jsonToCode.nameSpacePlaceholder')"
+        />
 
-        <span class="option-label">目标语言</span>
+        <span class="option-label">{{ t('pages.jsonToCode.targetLanguage') }}</span>
         <el-select v-model="language" class="w-160">
           <el-option
             v-for="item in TARGET_LANGUAGES"
@@ -198,16 +217,18 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
           />
         </el-select>
 
-        <span class="option-label">类名</span>
+        <span class="option-label">{{ t('pages.jsonToCode.className') }}</span>
         <el-input v-model="className" class="w-180" placeholder="RootObject" />
 
         <div class="option-actions">
-          <el-button type="primary" :disabled="!hasInput" @click="doConvert">转换</el-button>
+          <el-button type="primary" :disabled="!hasInput" @click="doConvert">
+            {{ t('pages.jsonToCode.convert') }}
+          </el-button>
           <el-button type="danger" plain :disabled="!input && !output" @click="clearAll">
-            清空
+            {{ t('pages.jsonToCode.clear') }}
           </el-button>
           <el-button type="warning" plain :disabled="!hasOutput" @click="saveOutput">
-            保存
+            {{ t('pages.jsonToCode.save') }}
           </el-button>
         </div>
       </div>
@@ -219,7 +240,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
       type="error"
       :closable="false"
       show-icon
-      title="转换失败"
+      :title="t('pages.jsonToCode.convertFailedTitle')"
       :description="error"
     />
 
@@ -227,13 +248,15 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">输入 JSON</span>
+            <span class="pane-title">{{ t('pages.jsonToCode.inputJson') }}</span>
             <span class="pane-actions">
-              <el-tag v-if="hasInput" size="small" effect="plain">{{ input.length }} 字符</el-tag>
-              <el-button size="small" text @click="loadDemo">示例</el-button>
-              <el-button size="small" text @click="pasteInput">粘贴</el-button>
+              <el-tag v-if="hasInput" size="small" effect="plain">
+                {{ t('pages.jsonToCode.charCount', { count: input.length }) }}
+              </el-tag>
+              <el-button size="small" text @click="loadDemo">{{ t('pages.jsonToCode.sample') }}</el-button>
+              <el-button size="small" text @click="pasteInput">{{ t('pages.jsonToCode.paste') }}</el-button>
               <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
-                打开文件
+                {{ t('pages.jsonToCode.openFile') }}
               </el-button>
             </span>
           </div>
@@ -249,13 +272,15 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">{{ currentLanguage.label }} 代码</span>
+            <span class="pane-title">
+              {{ t('pages.jsonToCode.outputPane', { lang: currentLanguage.label }) }}
+            </span>
             <span class="pane-actions">
               <el-tag v-if="hasOutput" size="small" effect="plain">
-                {{ output.length }} 字符
+                {{ t('pages.jsonToCode.charCount', { count: output.length }) }}
               </el-tag>
-              <el-button size="small" text :disabled="!hasOutput" @click="copyText(output, '代码')">
-                复制
+              <el-button size="small" text :disabled="!hasOutput" @click="copyText(output, t('pages.jsonToCode.labels.code'))">
+                {{ t('pages.jsonToCode.copy') }}
               </el-button>
             </span>
           </div>
@@ -264,7 +289,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
           class="editor"
           :model-value="output"
           :language="outputLanguage"
-          placeholder="点击「转换」后在此显示生成的代码"
+          :placeholder="t('pages.jsonToCode.outputPlaceholder')"
           readonly
         />
       </el-card>
@@ -272,7 +297,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
     </div>
       </el-tab-pane>
 
-      <el-tab-pane label="SQL 转实体" name="sql" lazy>
+      <el-tab-pane :label="t('pages.jsonToCode.tabSql')" name="sql" lazy>
         <SqlToEntityPanel />
       </el-tab-pane>
     </el-tabs>
@@ -332,7 +357,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
 }
 
 .w-220 {
-  width: 220px;
+  width: 260px;
 }
 
 .error {

@@ -3,6 +3,7 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage, ElInput } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { parseRegexPattern, generateCode, findAllMatches, buildRegexFlags, COMMON_PATTERNS, type RegexTreeNode } from '@/utils/regexMatch'
 defineOptions({ name: "string-regex" });
 
@@ -18,6 +19,8 @@ defineOptions({ name: "string-regex" });
  *    `\d` 的 Unicode 语义等），遇到 JS 不支持的语法会报"正则无效"。
  *    语法树解析与代码生成不受影响（纯字符串转录）。
  */
+
+const { t } = useI18n()
 
 type Mode = 'search' | 'replace'
 
@@ -48,10 +51,14 @@ const tree = computed<RegexTreeNode[]>(() => {
   }
 })
 
-/** 语法树 → el-tree 需要的 { label, children }，保留 StartIndex/EndIndex 供点击选中用 */
+/**
+ * 语法树 → el-tree 需要的 { label, children }，保留 StartIndex/EndIndex 供点击选中用。
+ *
+ * 🔴 节点自带的是**语义 id**（`Kind`，与语言无关），显示文案在这里翻译。
+ */
 function toTreeData(nodes: RegexTreeNode[]): unknown[] {
   return nodes.map((n) => ({
-    label: n.Header,
+    label: t(`pages.regexMatch.tree.${n.Kind}`, n.Params ?? {}),
     text: n.Text,
     startIndex: n.StartIndex,
     endIndex: n.EndIndex,
@@ -136,20 +143,20 @@ function onRegexInput(): void {
 
 function doMatch(): void {
   if (!regexExpression.value) {
-    ElMessage.warning('请输入正则表达式内容.')
+    ElMessage.warning(t('pages.regexMatch.emptyRegex'))
     return
   }
   const list = matches.value
   if (list.length === 0) {
-    ElMessage.info('没有找到匹配')
+    ElMessage.info(t('pages.regexMatch.noMatch'))
     return
   }
-  ElMessage.success(mode.value === 'search' ? '全部匹配完成' : '全部替换完成')
+  ElMessage.success(t(mode.value === 'search' ? 'pages.regexMatch.matchDone' : 'pages.regexMatch.replaceDone'))
 }
 
 function doReplace(): void {
   if (!regexExpression.value) {
-    ElMessage.warning('请输入正则表达式内容.')
+    ElMessage.warning(t('pages.regexMatch.emptyRegex'))
     return
   }
   try {
@@ -167,7 +174,7 @@ function doReplace(): void {
     }
     resultText.value = text
   } catch {
-    ElMessage.error('正则无效或替换失败')
+    ElMessage.error(t('pages.regexMatch.invalidRegex'))
   }
 }
 
@@ -177,13 +184,48 @@ function doReset(): void {
 
 function onGenerateCode(lang: string): void {
   if (!regexExpression.value) {
-    ElMessage.warning('请输入正则表达式内容.')
+    ElMessage.warning(t('pages.regexMatch.emptyRegex'))
     return
   }
   codeLang.value = lang
   generatedCode.value = generateCode(regexExpression.value, matchText.value, lang)
   codeDialogVisible.value = true
 }
+
+/**
+ * 「常用正则」下拉的标题词条 slug。
+ *
+ * 🔴 `COMMON_PATTERNS` 与 `RegexVizView` 共用，**不改动它**，
+ *    所以这里用「下标 → slug」的映射把它的 label 换成词条 key。
+ *    顺序必须与 `COMMON_PATTERNS` 一致（18 条）。
+ */
+const PRESET_SLUGS = [
+  'chinese',
+  'doubleByte',
+  'blankLine',
+  'email',
+  'url',
+  'phone',
+  'qq',
+  'zipCode',
+  'idCard',
+  'ipv4',
+  'date',
+  'positiveInt',
+  'negativeInt',
+  'integer',
+  'nonNegativeInt',
+  'nonPositiveInt',
+  'positiveFloat',
+  'negativeFloat',
+] as const
+
+const presets = computed(() =>
+  COMMON_PATTERNS.map((p, i) => {
+    const slug = PRESET_SLUGS[i]
+    return { pattern: p.pattern, label: slug ? t(`pages.regexMatch.presets.${slug}`) : p.label }
+  }),
+)
 
 function onCommonRegex(pattern: string): void {
   regexExpression.value = pattern
@@ -199,23 +241,23 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = con
   <div class="regex-match" v-drop-load="dropLoad">
     <el-card shadow="never" class="toolbar">
       <div class="option-row">
-        <el-checkbox v-model="ignoreCase">忽略大小写</el-checkbox>
-        <el-checkbox v-model="singleline">单行模式</el-checkbox>
-        <el-checkbox v-model="multiline">多行模式</el-checkbox>
-        <el-checkbox v-model="compiled">编辑模式</el-checkbox>
-        <el-checkbox v-model="explicitCapture">分割模式</el-checkbox>
+        <el-checkbox v-model="ignoreCase">{{ t('pages.regexMatch.ignoreCase') }}</el-checkbox>
+        <el-checkbox v-model="singleline">{{ t('pages.regexMatch.singleline') }}</el-checkbox>
+        <el-checkbox v-model="multiline">{{ t('pages.regexMatch.multiline') }}</el-checkbox>
+        <el-checkbox v-model="compiled">{{ t('pages.regexMatch.compiled') }}</el-checkbox>
+        <el-checkbox v-model="explicitCapture">{{ t('pages.regexMatch.explicitCapture') }}</el-checkbox>
       </div>
       <div class="action-row">
         <el-radio-group v-model="mode">
-          <el-radio-button value="search">查找模式</el-radio-button>
-          <el-radio-button value="replace">替换模式</el-radio-button>
+          <el-radio-button value="search">{{ t('pages.regexMatch.searchMode') }}</el-radio-button>
+          <el-radio-button value="replace">{{ t('pages.regexMatch.replaceMode') }}</el-radio-button>
         </el-radio-group>
         <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
-        <el-button @click="doMatch">匹配</el-button>
-        <el-button @click="doReplace">全部匹配</el-button>
-        <el-button @click="doReset">重置</el-button>
+        <el-button @click="doMatch">{{ t('pages.regexMatch.match') }}</el-button>
+        <el-button @click="doReplace">{{ t('pages.regexMatch.matchAll') }}</el-button>
+        <el-button @click="doReset">{{ t('pages.regexMatch.reset') }}</el-button>
         <el-dropdown @command="onGenerateCode">
-          <el-button>生成代码<el-icon class="el-icon--right"><arrow-down /></el-icon></el-button>
+          <el-button>{{ t('pages.regexMatch.generateCode') }}<el-icon class="el-icon--right"><arrow-down /></el-icon></el-button>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item command="js">js</el-dropdown-item>
@@ -230,11 +272,11 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = con
           </template>
         </el-dropdown>
         <el-dropdown @command="onCommonRegex">
-          <el-button>常用正则表达式<el-icon class="el-icon--right"><arrow-down /></el-icon></el-button>
+          <el-button>{{ t('pages.regexMatch.commonPatterns') }}<el-icon class="el-icon--right"><arrow-down /></el-icon></el-button>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item v-for="item in COMMON_PATTERNS" :key="item.label" :command="item.pattern">
-                {{ item.label }}
+              <el-dropdown-item v-for="preset in presets" :key="preset.pattern" :command="preset.pattern">
+                {{ preset.label }}
               </el-dropdown-item>
             </el-dropdown-menu>
           </template>
@@ -244,7 +286,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = con
 
     <div class="workspace">
       <el-card shadow="never" class="tree-pane">
-        <template #header><span>语法树</span></template>
+        <template #header><span>{{ t('pages.regexMatch.treeTitle') }}</span></template>
         <el-tree
           :data="treeData"
           default-expand-all
@@ -260,12 +302,12 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = con
 
       <div class="main-pane">
         <div class="io-row">
-          <el-input ref="regexInputRef" v-model="regexExpression" type="textarea" :rows="4" placeholder="在此输入正则表达式，如：([\s\S]*?)" />
-          <el-input v-if="mode === 'replace'" v-model="replaceString" type="textarea" :rows="4" placeholder="在此输入要替换的字符串，如：$1" />
+          <el-input ref="regexInputRef" v-model="regexExpression" type="textarea" :rows="4" :placeholder="t('pages.regexMatch.regexPlaceholder')" />
+          <el-input v-if="mode === 'replace'" v-model="replaceString" type="textarea" :rows="4" :placeholder="t('pages.regexMatch.replacePlaceholder')" />
         </div>
         <div class="io-row">
-          <el-input v-model="matchText" type="textarea" :rows="8" placeholder="在此显示要匹配的本文" />
-          <el-input v-if="mode === 'replace'" v-model="resultText" type="textarea" :rows="8" placeholder="在此显示替换后的结果" readonly />
+          <el-input v-model="matchText" type="textarea" :rows="8" :placeholder="t('pages.regexMatch.matchTextPlaceholder')" />
+          <el-input v-if="mode === 'replace'" v-model="resultText" type="textarea" :rows="8" :placeholder="t('pages.regexMatch.resultTextPlaceholder')" readonly />
         </div>
         <div class="highlight-box" v-html="highlightedHtml" />
 
@@ -278,18 +320,18 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = con
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="分组" width="80">
+          <el-table-column :label="t('pages.regexMatch.groupColumn')" width="80">
             <template #default>$0</template>
           </el-table-column>
-          <el-table-column label="捕获内容" prop="matchedText" />
+          <el-table-column :label="t('pages.regexMatch.capturedColumn')" prop="matchedText" />
         </el-table>
       </div>
     </div>
 
-    <el-dialog v-model="codeDialogVisible" :title="`生成 ${codeLang} 代码`" width="620px">
+    <el-dialog v-model="codeDialogVisible" :title="t('pages.regexMatch.codeDialogTitle', { lang: codeLang })" width="620px">
       <pre class="code-box">{{ generatedCode }}</pre>
       <template #footer>
-        <el-button @click="codeDialogVisible = false">关闭</el-button>
+        <el-button @click="codeDialogVisible = false">{{ t('pages.regexMatch.close') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -336,6 +378,8 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = con
 
 .tree-node {
   font-size: 13px;
+  /* 英文节点名更长（如 Negative lookbehind）—— 允许折行，别把树撑破 */
+  word-break: break-word;
 }
 
 .main-pane {

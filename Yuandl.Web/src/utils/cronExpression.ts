@@ -8,11 +8,21 @@
  *
  * ## 行为要点
  *
- * 1. **描述文案**。`cronstrue` 3.x 的中文译文更完整（`在上午 12:00, 限每月 1 号`）。
+ * 1. **描述文案**。`cronstrue` 3.x 的中文译文更完整（`在上午 12:00, 限每月 1 号`）；
+ *    英文态用 `cronstrue` 内置的 `en` 语言包。
  * 2. **不支持 `W`（最近工作日）**：`cron-parser` 认不了 `15W`，会报错。
  *    该语法冷门，遇到就明确报错、不静默给错结果。
  * 3. **格式校验更宽松也更正确**（见下文「日期格式串」）。
  * 4. **错误信息更准确**：区分"cron 写错"与"输出日期时间格式无效"两类失败。
+ *
+ * ## 语言
+ *
+ * 🔴 工具层**不读全局语言**（模块级变量非响应式，切语言不刷新）：
+ *    语言相关的一切都靠 `locale` **显式参数**传进来，
+ *    由页面把响应式的 `locale.value` 传下去。
+ *
+ * 失败信息同理：工具层只给**语言中立的结构**（错误码 + 参数），
+ * 完整话术由页面按词条拼（见 `components/cron/cronMessages.ts`）。
  *
  * ## 日期格式串
  *
@@ -27,35 +37,140 @@
  * ### 标准格式说明符（单字符）
  *
  * .NET 里**单字符**格式串走标准说明符路径（`d/D/g/G/t/T/o/s/u/R/y` 等），空串等价于 `G`。
- * 这里一并支持，输出按 **zh-CN 文化**。⚠️ 这些输出是
- * **文化相关**的：本实现固定按 zh-CN 处理。
+ * 这里一并支持，输出按**当前界面语言对应的 culture** 渲染
+ * （中文 → zh-CN，英文 → en-US）。
  */
 
 import cronstrue from 'cronstrue'
-// 只注册用得到的 zh_CN 语言包（i18n 全量构建约 196 kB，按需只要 5 kB）
+// 只注册用得到的 zh_CN 语言包（i18n 全量构建约 196 kB，按需只要 5 kB）；英文包内置在主文件里
 import 'cronstrue/locales/zh_CN.js'
 import { CronExpressionParser } from 'cron-parser'
 
+/** 界面语言（与 vue-i18n 的 locale 取值一致） */
+export type CronLocale = 'zh-CN' | 'en-US'
+
+/** 解析失败的原因分类 —— 页面据此挑对应的词条 */
+export type CronErrorCode = 'invalidDateFormat' | 'fieldCount' | 'unparsable'
+
+/** 段数不符时的详情 */
+export interface CronFieldCountInfo {
+  /** 应有的段数（6 段含秒 / 5 段标准） */
+  readonly wanted: number
+  /** 实际解析出的段数 */
+  readonly actual: number
+  /** 是否按「含秒」模式解析 */
+  readonly includeSeconds: boolean
+}
+
 export interface CronParseResult {
   readonly ok: boolean
-  /** 人类可读描述（中文） */
+  /** 人类可读描述（按 `locale` 渲染） */
   readonly description: string
   /** 下次执行时间，逐行 */
   readonly schedule: string
-  /** 失败原因；成功时为空串 */
+  /** 语言中立的失败细节（上游异常原文）；完整话术由页面按词条拼 */
   readonly error: string
+  /** 失败分类；成功时为 null */
+  readonly errorCode: CronErrorCode | null
+  /** `errorCode === 'fieldCount'` 时的段数详情 */
+  readonly errorFields: CronFieldCountInfo | null
 }
 
-const WEEKDAY_SHORT = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
-const WEEKDAY_LONG = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
-/** zh-CN 的 `MMMM`：一月…十二月 */
-const MONTH_NAME_CN = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二']
-/** `R` 说明符用的英文缩写 */
-const WEEKDAY_ABBR_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const MONTH_ABBR_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+/* -------------------------------------------------------------------------- */
+/* culture（语言相关的日期渲染）                                                */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * 界面语言 → 日期渲染规则。
+ *
+ * 🔴 星期 / 月份 / 上下午这些**名称**是 culture 相关的：
+ *    同一个格式串 `ddd` 在中文下是「星期一」、在英文下是「Monday」。
+ */
+interface CronCulture {
+  /** `ddd` */
+  readonly weekdayShort: readonly string[]
+  /** `dddd` */
+  readonly weekdayLong: readonly string[]
+  /** `MMM` */
+  readonly monthShort: readonly string[]
+  /** `MMMM` */
+  readonly monthLong: readonly string[]
+  /** `tt`（上/下；AM/PM） */
+  readonly amPm: readonly [string, string]
+  /** `t`（上/下 的首字符；A/P） */
+  readonly amPmShort: readonly [string, string]
+  /** 短日期 `d` */
+  readonly shortDate: (d: Date) => string
+  /** 长日期 `D` */
+  readonly longDate: (d: Date) => string
+  /** 短时间 `t` */
+  readonly shortTime: (d: Date) => string
+  /** 长时间 `T` */
+  readonly longTime: (d: Date) => string
+  /** 月日 `M` */
+  readonly monthDay: (d: Date) => string
+  /** 年月 `y` */
+  readonly yearMonth: (d: Date) => string
+  /** 12 小时制的小时（不含上午/下午） */
+  readonly hour12: (d: Date) => number
+}
 
 const pad = (value: number, width: number): string => String(value).padStart(width, '0')
 const p2 = (value: number): string => pad(value, 2)
+
+/** zh-CN：星期 / 月份名称、24 小时制 */
+const ZH_CULTURE: CronCulture = {
+  weekdayShort: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'],
+  weekdayLong: ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'],
+  monthShort: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+  monthLong: ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'],
+  amPm: ['上午', '下午'],
+  amPmShort: ['上', '下'],
+  shortDate: (d) => `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${ZH_CULTURE.weekdayLong[d.getDay()]}`,
+  longDate: (d) => `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`,
+  shortTime: (d) => `${d.getHours()}:${p2(d.getMinutes())}`,
+  longTime: (d) => `${d.getHours()}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`,
+  monthDay: (d) => `${d.getMonth() + 1}月${d.getDate()}日`,
+  yearMonth: (d) => `${d.getFullYear()}年${d.getMonth() + 1}月`,
+  hour12: (d) => d.getHours() % 12 || 12,
+}
+
+/** en-US：星期 / 月份名称、12 小时制 */
+const EN_CULTURE: CronCulture = {
+  weekdayShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  weekdayLong: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  monthShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  monthLong: [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ],
+  amPm: ['AM', 'PM'],
+  amPmShort: ['A', 'P'],
+  shortDate: (d) => `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`,
+  longDate: (d) =>
+    `${EN_CULTURE.weekdayLong[d.getDay()]}, ${EN_CULTURE.monthLong[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`,
+  shortTime: (d) =>
+    `${EN_CULTURE.hour12(d)}:${p2(d.getMinutes())} ${EN_CULTURE.amPm[d.getHours() < 12 ? 0 : 1]}`,
+  longTime: (d) =>
+    `${EN_CULTURE.hour12(d)}:${p2(d.getMinutes())}:${p2(d.getSeconds())} ${EN_CULTURE.amPm[d.getHours() < 12 ? 0 : 1]}`,
+  monthDay: (d) => `${EN_CULTURE.monthLong[d.getMonth()]} ${d.getDate()}`,
+  yearMonth: (d) => `${EN_CULTURE.monthLong[d.getMonth()]} ${d.getFullYear()}`,
+  hour12: (d) => d.getHours() % 12 || 12,
+}
+
+function cultureOf(locale: CronLocale): CronCulture {
+  return locale === 'en-US' ? EN_CULTURE : ZH_CULTURE
+}
 
 /* -------------------------------------------------------------------------- */
 /* .NET 自定义日期格式串                                                       */
@@ -150,7 +265,7 @@ function offsetText(date: Date, withColon: boolean): string {
 }
 
 /** 用 .NET 风格的自定义日期格式串格式化（常用子集） */
-function formatCustom(date: Date, format: string): string {
+function formatCustom(date: Date, format: string, culture: CronCulture): string {
   let out = ''
 
   for (const item of tokensFor(format)) {
@@ -176,12 +291,10 @@ function formatCustom(date: Date, format: string): string {
         out += p2(date.getMonth() + 1)
         break
       case 'MMM':
-        // zh-CN：MMM 是 "10月"
-        out += `${date.getMonth() + 1}月`
+        out += culture.monthShort[date.getMonth()]
         break
       case 'MMMM':
-        // zh-CN：MMMM 是 "十月"
-        out += `${MONTH_NAME_CN[date.getMonth()]}月`
+        out += culture.monthLong[date.getMonth()]
         break
       case 'd':
         out += String(date.getDate())
@@ -190,10 +303,10 @@ function formatCustom(date: Date, format: string): string {
         out += p2(date.getDate())
         break
       case 'ddd':
-        out += WEEKDAY_SHORT[date.getDay()]
+        out += culture.weekdayShort[date.getDay()]
         break
       case 'dddd':
-        out += WEEKDAY_LONG[date.getDay()]
+        out += culture.weekdayLong[date.getDay()]
         break
       case 'H':
         out += String(date.getHours())
@@ -202,10 +315,10 @@ function formatCustom(date: Date, format: string): string {
         out += p2(date.getHours())
         break
       case 'h':
-        out += String(date.getHours() % 12 || 12)
+        out += String(culture.hour12(date))
         break
       case 'hh':
-        out += p2(date.getHours() % 12 || 12)
+        out += p2(culture.hour12(date))
         break
       case 'm':
         out += String(date.getMinutes())
@@ -220,11 +333,11 @@ function formatCustom(date: Date, format: string): string {
         out += p2(date.getSeconds())
         break
       case 'tt':
-        out += date.getHours() < 12 ? '上午' : '下午'
+        out += culture.amPm[date.getHours() < 12 ? 0 : 1]
         break
       case 't':
-        // `t` 是 AM/PM 设计符的**首字符**（zh-CN：上/下）
-        out += date.getHours() < 12 ? '上' : '下'
+        // `t` 是 AM/PM 设计符的**首字符**（zh-CN：上/下；en-US：A/P）
+        out += culture.amPmShort[date.getHours() < 12 ? 0 : 1]
         break
       case 'z':
       case 'zz':
@@ -257,32 +370,27 @@ function formatCustom(date: Date, format: string): string {
 /* .NET 标准格式说明符（单字符）                                               */
 /* -------------------------------------------------------------------------- */
 
-/** zh-CN 短日期（实测含星期） */
-const shortDateCn = (d: Date): string => `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${WEEKDAY_LONG[d.getDay()]}`
-/** zh-CN 长日期 */
-const longDateCn = (d: Date): string => `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`
-/** zh-CN 短时间 `H:mm` */
-const shortTime = (d: Date): string => `${d.getHours()}:${p2(d.getMinutes())}`
-/** zh-CN 长时间 `H:mm:ss` */
-const longTime = (d: Date): string => `${d.getHours()}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`
+/** `R` 说明符用的英文缩写（RFC 1123，恒为英文，与界面语言无关） */
+const WEEKDAY_ABBR_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTH_ABBR_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-function formatStandard(date: Date, spec: string): string {
+function formatStandard(date: Date, spec: string, culture: CronCulture): string {
   switch (spec) {
     case 'd':
-      return shortDateCn(date)
+      return culture.shortDate(date)
     case 'D':
-      return longDateCn(date)
+      return culture.longDate(date)
     case 'f':
-      return `${longDateCn(date)} ${shortTime(date)}`
+      return `${culture.longDate(date)} ${culture.shortTime(date)}`
     case 'F':
-      return `${longDateCn(date)} ${longTime(date)}`
+      return `${culture.longDate(date)} ${culture.longTime(date)}`
     case 'g':
-      return `${shortDateCn(date)} ${shortTime(date)}`
+      return `${culture.shortDate(date)} ${culture.shortTime(date)}`
     case 'G':
-      return `${shortDateCn(date)} ${longTime(date)}`
+      return `${culture.shortDate(date)} ${culture.longTime(date)}`
     case 'm':
     case 'M':
-      return `${date.getMonth() + 1}月${date.getDate()}日`
+      return culture.monthDay(date)
     case 'o':
     case 'O':
       return (
@@ -302,9 +410,9 @@ function formatStandard(date: Date, spec: string): string {
         `T${p2(date.getHours())}:${p2(date.getMinutes())}:${p2(date.getSeconds())}`
       )
     case 't':
-      return shortTime(date)
+      return culture.shortTime(date)
     case 'T':
-      return longTime(date)
+      return culture.longTime(date)
     case 'u':
       return (
         `${date.getUTCFullYear()}-${p2(date.getUTCMonth() + 1)}-${p2(date.getUTCDate())} ` +
@@ -312,7 +420,7 @@ function formatStandard(date: Date, spec: string): string {
       )
     case 'y':
     case 'Y':
-      return `${date.getFullYear()}年${date.getMonth() + 1}月`
+      return culture.yearMonth(date)
     default:
       // 'U'：.NET 的 DateTimeOffset.ToString("U") 会抛异常
       throw new Error(`标准格式说明符 "${spec}" 不受支持`)
@@ -323,17 +431,22 @@ function formatStandard(date: Date, spec: string): string {
 /* 对外                                                                        */
 /* -------------------------------------------------------------------------- */
 
-/** 用 .NET 风格的日期格式串格式化（空串等价于 `G`，单字符走标准说明符） */
-export function formatDateTime(date: Date, format: string): string {
+/**
+ * 用 .NET 风格的日期格式串格式化（空串等价于 `G`，单字符走标准说明符）。
+ *
+ * @param locale 界面语言 —— 决定星期 / 月份 / 上下午等**名称**的渲染方式。
+ */
+export function formatDateTime(date: Date, format: string, locale: CronLocale = 'zh-CN'): string {
+  const culture = cultureOf(locale)
   if (format === '') {
     // .NET 的 `DateTimeOffset.ToString("")` 走"常规"格式，**带**时区偏移
     // （与显式 `"G"` 不同：实测 `"G"` 不带偏移）
-    return `${shortDateCn(date)} ${longTime(date)} ${offsetText(date, true)}`
+    return `${culture.shortDate(date)} ${culture.longTime(date)} ${offsetText(date, true)}`
   }
   if (format.length === 1 && STANDARD_SPECIFIERS.has(format)) {
-    return formatStandard(date, format)
+    return formatStandard(date, format, culture)
   }
-  return formatCustom(date, format)
+  return formatCustom(date, format, culture)
 }
 
 /**
@@ -357,9 +470,12 @@ export function isValidDateFormat(format: string): boolean {
 }
 
 /**
- * 解析 Cron 表达式：给出中文描述与接下来 `limit` 次执行时间。
+ * 解析 Cron 表达式：给出人类可读描述与接下来 `limit` 次执行时间。
  *
  * @param from 起始时刻（默认现在；单测会指定固定值以对齐基准）
+ * @param locale 界面语言 —— 决定描述（cronstrue）与日期渲染的语言。
+ *               🔴 必须由页面把响应式的 `locale.value` 传进来，
+ *                  工具层不读全局语言。
  */
 export function parseCron(
   expression: string,
@@ -367,13 +483,21 @@ export function parseCron(
   includeSeconds: boolean,
   limit: number,
   from: Date = new Date(),
+  locale: CronLocale = 'zh-CN',
 ): CronParseResult {
   if (!expression) {
-    return { ok: true, description: '', schedule: '', error: '' }
+    return { ok: true, description: '', schedule: '', error: '', errorCode: null, errorFields: null }
   }
 
   if (!isValidDateFormat(dateFormat)) {
-    return { ok: false, description: '', schedule: '', error: '输出日期时间格式无效' }
+    return {
+      ok: false,
+      description: '',
+      schedule: '',
+      error: '',
+      errorCode: 'invalidDateFormat',
+      errorFields: null,
+    }
   }
 
   const fields = expression.trim().split(/\s+/)
@@ -383,19 +507,26 @@ export function parseCron(
       ok: false,
       description: '',
       schedule: '',
-      error: `Cron 表达式应为 ${wanted} 段（${includeSeconds ? '含秒' : '不含秒'}），当前为 ${fields.length} 段`,
+      error: '',
+      errorCode: 'fieldCount',
+      errorFields: { wanted, actual: fields.length, includeSeconds },
     }
   }
 
   let description: string
   try {
-    description = cronstrue.toString(expression, { locale: 'zh_CN', throwExceptionOnParseError: true })
+    description = cronstrue.toString(expression, {
+      locale: locale === 'en-US' ? 'en' : 'zh_CN',
+      throwExceptionOnParseError: true,
+    })
   } catch (cause: unknown) {
     return {
       ok: false,
       description: '',
       schedule: '',
-      error: `Cron 表达式无法解析：${cause instanceof Error ? cause.message : String(cause)}`,
+      error: cause instanceof Error ? cause.message : String(cause),
+      errorCode: 'unparsable',
+      errorFields: null,
     }
   }
 
@@ -403,15 +534,17 @@ export function parseCron(
     const iterator = CronExpressionParser.parse(expression, { currentDate: from })
     const lines: string[] = []
     for (let i = 0; i < limit; i += 1) {
-      lines.push(formatDateTime(iterator.next().toDate(), dateFormat))
+      lines.push(formatDateTime(iterator.next().toDate(), dateFormat, locale))
     }
-    return { ok: true, description, schedule: lines.join('\r\n'), error: '' }
+    return { ok: true, description, schedule: lines.join('\r\n'), error: '', errorCode: null, errorFields: null }
   } catch (cause: unknown) {
     return {
       ok: false,
       description,
       schedule: '',
-      error: `Cron 表达式无法解析：${cause instanceof Error ? cause.message : String(cause)}`,
+      error: cause instanceof Error ? cause.message : String(cause),
+      errorCode: 'unparsable',
+      errorFields: null,
     }
   }
 }

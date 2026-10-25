@@ -18,16 +18,28 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
+const { readdirSync, existsSync } = require('node:fs');
 
 const SRC = path.resolve('src');
 const CATALOG_DIR = path.resolve('src/locales/pages');
 
-/** 已登记的命名空间 = 词条目录下的 .ts 文件名（去掉 index） */
+/**
+ * 已登记的命名空间 = 词条目录下的 .ts 文件名（去掉 index）。
+ * 🔴 还有一类**不在 pages/ 目录**的共享词条：`src/locales/common.ts`
+ *    （宿主桥接错误等跨页面文案），它挂在 `pages.common` 命名空间下，
+ *    由 `zh-CN.ts` / `en-US.ts` 显式合并 —— 这里一并登记。
+ */
 const catalogs = new Set(
-  fs.readdirSync(CATALOG_DIR)
+  readdirSync(CATALOG_DIR)
     .filter((f) => f.endsWith('.ts') && f !== 'index.ts')
     .map((f) => f.replace(/\.ts$/, '')),
 );
+
+// 共享词条文件 → 它贡献的命名空间
+const SHARED_CATALOGS = { 'src/locales/common.ts': 'common' };
+for (const [file, ns] of Object.entries(SHARED_CATALOGS)) {
+  if (existsSync(path.resolve(file))) catalogs.add(ns);
+}
 
 /** 收集 src 下所有源码文件 */
 function collectFiles(dir, out = []) {

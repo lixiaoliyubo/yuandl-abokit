@@ -296,9 +296,35 @@ try {
     for (const ns of orphans) console.log(`  ⚠️ ${ns} —— 词条已建但无任何页面引用`);
     console.log(`  ${orphans.length} 个孤儿命名空间`);
   }
+
+  // -------------------------------------------------------------------------
+  // 校验 5：词条值里的 vue-i18n 特殊字符
+  // -------------------------------------------------------------------------
+  // 竖线 `|` 是复数分隔符、花括号 `{}` 是占位符语法 ——
+  // 两者都会**静默吃掉内容**（不报错）。竖线出在文件对话框过滤器上
+  // 会让过滤器被截断 → 用户选不到正确文件类型，属于**功能损坏**。
+  console.log('\n【校验 5】词条值里的 vue-i18n 特殊字符');
+  const special = await runCheck('tools/check-i18n-special-chars.cjs');
+  console.log(special.ok ? '  ✅ 无未转义的竖线 / 花括号' : `  ❌ ${special.output.split('\n').filter((l) => l.includes('未转义')).length} 处未转义`);
 } finally {
   await browser.close();
   server.close();
+}
+
+/**
+ * 跑一个检查脚本，返回 { ok, output }。
+ * 用子进程跑而非 import —— 这些脚本是独立的 CLI，退出码即判定。
+ */
+async function runCheck(scriptPath) {
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const exec = promisify(execFile);
+  try {
+    const { stdout } = await exec(process.execPath, [resolve(scriptPath)], { cwd: process.cwd() });
+    return { ok: true, output: stdout };
+  } catch (e) {
+    return { ok: false, output: `${e.stdout ?? ''}${e.stderr ?? ''}` };
+  }
 }
 
 console.log('\n' + '='.repeat(60));

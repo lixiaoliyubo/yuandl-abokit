@@ -79,6 +79,16 @@ function hideOverlay(state: DropLoadState): void {
   state.overlay.classList.remove('is-active')
 }
 
+/**
+ * 按当前语言取文案。
+ *
+ * 🔴 指令不是组件，拿不到响应式 locale —— 这里取的是**当前**语言的一次性快照，
+ *    与遮罩提示（`applyHint`）同一套路：语言变更时由 `onLocaleChange` 统一重写。
+ */
+function msg(zh: string, en: string): string {
+  return getLocale() === 'en-US' ? en : zh
+}
+
 export const vDropLoad: Directive<HTMLElement, DropLoadOptions> = {
   mounted(el: HTMLElement, binding: DirectiveBinding<DropLoadOptions>) {
     if (!binding.value?.onLoad) {
@@ -100,9 +110,7 @@ export const vDropLoad: Directive<HTMLElement, DropLoadOptions> = {
      *    2. 订阅语言变更，切换时重写（遮罩是长驻 DOM，不更新就会留旧语言）。
      */
     const applyHint = (): void => {
-      overlay.textContent =
-        binding.value.hint ??
-        (getLocale() === 'en-US' ? 'Release to load the file' : '松开载入文件')
+      overlay.textContent = binding.value.hint ?? msg('松开载入文件', 'Release to load the file')
     }
     applyHint()
     el.appendChild(overlay)
@@ -142,9 +150,10 @@ export const vDropLoad: Directive<HTMLElement, DropLoadOptions> = {
       const file = files.find((f) => exts.some((ext) => f.name.toLowerCase().endsWith(ext)))
       if (!file) {
         ElMessage.info(
-          getLocale() === 'en-US'
-            ? `Only ${exts.join(' / ')} files can be dropped here`
-            : `仅支持拖入 ${exts.join(' / ')} 文件`,
+          msg(
+            `仅支持拖入 ${exts.join(' / ')} 文件`,
+            `Only ${exts.join(' / ')} files can be dropped here`,
+          ),
         )
         return
       }
@@ -154,13 +163,23 @@ export const vDropLoad: Directive<HTMLElement, DropLoadOptions> = {
           const content = await readDroppedTextFile(file)
           // WebView2 文件内容不可读（size>0 却读到空）时拒绝载入，绝不灌空串
           if (content.length === 0 && file.size > 0) {
-            ElMessage.error(`无法读取「${file.name}」的内容，请改用「打开文件」或复制粘贴`)
+            ElMessage.error(
+              msg(
+                `无法读取「${file.name}」的内容，请改用「打开文件」或复制粘贴`,
+                `Cannot read the contents of "${file.name}" — use "Open file" or copy & paste instead`,
+              ),
+            )
             return
           }
           state.options.onLoad(content, file.name)
-          ElMessage.success(`已载入 ${file.name}`)
+          ElMessage.success(msg(`已载入 ${file.name}`, `Loaded ${file.name}`))
         } catch (cause: unknown) {
-          ElMessage.error(`读取文件失败：${cause instanceof Error ? cause.message : String(cause)}`)
+          ElMessage.error(
+            msg(
+              `读取文件失败：${cause instanceof Error ? cause.message : String(cause)}`,
+              `Failed to read the file: ${cause instanceof Error ? cause.message : String(cause)}`,
+            ),
+          )
         }
       })()
     }
@@ -199,7 +218,10 @@ export const vDropLoad: Directive<HTMLElement, DropLoadOptions> = {
 }
 
 function overlayHint(state: DropLoadState, hint?: string): void {
-  const text = hint ?? '松开载入文件'
+  // 🔴 必须与 `applyHint` 用同一套文案 —— 否则组件每次重渲染（updated 钩子）
+  //    都会把英文遮罩打回中文。指令不是组件，拿不到响应式 locale，
+  //    所以这里按**当前**语言取一次即可（语言变更时 `applyHint` 会重写）。
+  const text = hint ?? msg('松开载入文件', 'Release to load the file')
   if (state.overlay.textContent !== text) {
     state.overlay.textContent = text
   }

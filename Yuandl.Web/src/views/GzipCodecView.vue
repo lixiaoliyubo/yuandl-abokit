@@ -3,8 +3,9 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
-import { gzipCompress, gzipDecompress, compressionPercentage } from '@/utils/gzipCodec'
+import { gzipCompress, gzipDecompress, compressionPercentage, INVALID_GZIP } from '@/utils/gzipCodec'
 defineOptions({ name: "encoding-gzip" });
 
 /**
@@ -19,6 +20,8 @@ defineOptions({ name: "encoding-gzip" });
  *   · 显示压缩率。
  */
 
+const { t } = useI18n()
+
 const isCompressMode = ref(true)
 const input = ref('')
 const output = ref('')
@@ -28,6 +31,20 @@ const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const hasInput = computed(() => input.value.trim().length > 0)
 const hasOutput = computed(() => output.value.length > 0)
+
+/**
+ * 原生文件对话框的 filter。
+ *
+ * 🔴 宿主要求「描述|通配符」交替的格式，而 `|` 又是 vue-i18n 的复数分隔符 ——
+ *    所以词条里**不存 `|`**，这里用 `join('|')` 拼回去。
+ */
+const pickFilter = computed(() =>
+  [
+    t('pages.gzipCodec.pickFilterAll'), t('pages.gzipCodec.pickFilterAllPattern'),
+    t('pages.gzipCodec.pickFilterText'), t('pages.gzipCodec.pickFilterTextPattern'),
+    t('pages.gzipCodec.pickFilterJson'), t('pages.gzipCodec.pickFilterJsonPattern'),
+  ].join('|'),
+)
 
 watch([input, isCompressMode], run)
 
@@ -46,6 +63,13 @@ async function run(): Promise<void> {
   }
 
   const result = await gzipDecompress(input.value)
+  // 解压失败：工具返回的是占位串（不是抛异常）—— 这里换成译文提示
+  if (result === INVALID_GZIP) {
+    output.value = ''
+    ratio.value = null
+    ElMessage.error(t('pages.gzipCodec.invalidGzip'))
+    return
+  }
   output.value = result
   ratio.value = compressionPercentage(result.length, input.value.length)
 }
@@ -60,9 +84,9 @@ async function copyOutput(): Promise<void> {
     } else {
       await navigator.clipboard.writeText(output.value)
     }
-    ElMessage.success('已复制')
+    ElMessage.success(t('pages.gzipCodec.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.gzipCodec.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -72,29 +96,29 @@ async function pasteInput(): Promise<void> {
       ? (await hostApi.native.readClipboardText()).text
       : await navigator.clipboard.readText()
   } catch (cause: unknown) {
-    ElMessage.error(`粘贴失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.gzipCodec.pasteFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前不在宿主中，无法调用原生文件对话框')
+    ElMessage.warning(t('pages.gzipCodec.notInHost'))
     return
   }
 
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择文件',
-      filter: '所有文件 (*.*)|*.*|文本文件 (*.txt)|*.txt|JSON 文件 (*.json)|*.json',
+      title: t('pages.gzipCodec.pickTitle'),
+      filter: pickFilter.value,
     })
     if (picked.canceled || picked.paths.length === 0) {
       return
     }
     const file = await hostApi.file.readText(picked.paths[0])
     input.value = file.text
-    ElMessage.success(`已读取 ${file.path}`)
+    ElMessage.success(t('pages.gzipCodec.readOk', { path: file.path }))
   } catch (cause: unknown) {
-    ElMessage.error(`读取失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.gzipCodec.readFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -118,20 +142,20 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
   <div class="gzip-codec" v-drop-load="dropLoad">
     <el-card shadow="never" class="options">
       <div class="option-row">
-        <span class="option-label">模式</span>
+        <span class="option-label">{{ t('pages.gzipCodec.mode') }}</span>
         <el-radio-group v-model="isCompressMode">
-          <el-radio-button :value="true">压缩</el-radio-button>
-          <el-radio-button :value="false">解压缩</el-radio-button>
+          <el-radio-button :value="true">{{ t('pages.gzipCodec.compress') }}</el-radio-button>
+          <el-radio-button :value="false">{{ t('pages.gzipCodec.decompress') }}</el-radio-button>
         </el-radio-group>
 
         <el-tag v-if="isCompressMode" size="small" effect="plain">
-          输出为 GZip 字节的 Base64
+          {{ t('pages.gzipCodec.outputIsBase64') }}
         </el-tag>
 
         <div class="option-actions">
           <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
-          <el-button text :disabled="!hasOutput" @click="useOutputAsInput">结果 → 输入</el-button>
-          <el-button text :disabled="!input && !output" @click="clearAll">清空</el-button>
+          <el-button text :disabled="!hasOutput" @click="useOutputAsInput">{{ t('pages.gzipCodec.resultToInput') }}</el-button>
+          <el-button text :disabled="!input && !output" @click="clearAll">{{ t('pages.gzipCodec.clear') }}</el-button>
         </div>
       </div>
     </el-card>
@@ -140,12 +164,12 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">{{ isCompressMode ? '原文' : 'Base64（GZip 数据）' }}</span>
+            <span class="pane-title">{{ isCompressMode ? t('pages.gzipCodec.plainText') : t('pages.gzipCodec.base64Data') }}</span>
             <span class="pane-actions">
-              <el-tag v-if="hasInput" size="small" effect="plain">{{ input.length }} 字符</el-tag>
-              <el-button size="small" text @click="pasteInput">粘贴</el-button>
+              <el-tag v-if="hasInput" size="small" effect="plain">{{ t('pages.gzipCodec.charCount', { count: input.length }) }}</el-tag>
+              <el-button size="small" text @click="pasteInput">{{ t('pages.gzipCodec.paste') }}</el-button>
               <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
-                打开文件
+                {{ t('pages.gzipCodec.openFile') }}
               </el-button>
             </span>
           </div>
@@ -155,14 +179,14 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
           class="editor"
           type="textarea"
           resize="none"
-          :placeholder="isCompressMode ? '输入待压缩的文本' : '粘贴 GZip 数据的 Base64'"
+          :placeholder="isCompressMode ? t('pages.gzipCodec.inputPlaceholderCompress') : t('pages.gzipCodec.inputPlaceholderDecompress')"
         />
       </el-card>
 
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">{{ isCompressMode ? 'Base64（GZip 数据）' : '解压结果' }}</span>
+            <span class="pane-title">{{ isCompressMode ? t('pages.gzipCodec.base64Data') : t('pages.gzipCodec.decompressResult') }}</span>
             <span class="pane-actions">
               <el-tag
                 v-if="ratio !== null && hasOutput"
@@ -170,9 +194,9 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
                 :type="ratio >= 0 ? 'success' : 'warning'"
                 effect="plain"
               >
-                {{ isCompressMode ? '压缩率' : '体积变化' }} {{ ratio.toFixed(2) }}%
+                {{ isCompressMode ? t('pages.gzipCodec.ratioCompress') : t('pages.gzipCodec.ratioDecompress') }} {{ ratio.toFixed(2) }}%
               </el-tag>
-              <el-button size="small" text :disabled="!hasOutput" @click="copyOutput">复制</el-button>
+              <el-button size="small" text :disabled="!hasOutput" @click="copyOutput">{{ t('pages.gzipCodec.copy') }}</el-button>
             </span>
           </div>
         </template>
@@ -182,7 +206,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
           resize="none"
           readonly
           :model-value="output"
-          placeholder="结果显示在这里"
+          :placeholder="t('pages.gzipCodec.outputPlaceholder')"
         />
       </el-card>
     </div>
@@ -256,7 +280,9 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
 
 .pane-title {
   font-weight: 600;
-  white-space: nowrap;
+  /* 英文标题更长（如 Base64 (GZip data)）—— 允许折行，别把动作条挤出去 */
+  min-width: 0;
+  word-break: break-word;
 }
 
 .pane-actions {
@@ -265,6 +291,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
   gap: 4px;
   flex-wrap: wrap;
   justify-content: flex-end;
+  flex-shrink: 0;
 }
 
 .editor {

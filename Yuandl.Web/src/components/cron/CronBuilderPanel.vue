@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
-import { parseCron } from '@/utils/cronExpression'
+import { parseCron, type CronLocale } from '@/utils/cronExpression'
+import { cronErrorMessage } from '@/components/cron/cronMessages'
 
 /**
  * Cron 构建器面板（Cron 表达式解析页 Tab 2）
@@ -10,7 +12,12 @@ import { parseCron } from '@/utils/cronExpression'
  * 点选 分/时/日/月/周（可选含秒）→ 正向生成表达式 + 下 5 次执行时间预览（复用 parseCron）。
  * 每个字段四种模式：每个(*) / 指定(多选) / 区间(from-to) / 步进(start/step)。
  * 日/周互斥：其一非 * 时另一强制 ?（标准 cron 语义，Quartz 同）。
+ *
+ * 🔴 本页所有面向用户的文案都走 vue-i18n，
+ *    词条在 `locales/pages/cronParser.ts` 的 `cronParser` 命名空间下（与解析页签共用）。
  */
+
+const { t, locale } = useI18n()
 
 type FieldKey = 'second' | 'minute' | 'hour' | 'day' | 'month' | 'week'
 type FieldMode = 'every' | 'list' | 'range' | 'step'
@@ -26,15 +33,16 @@ interface FieldState {
 
 const includeSeconds = ref(true)
 
-const WEEK_LABELS = ['日', '一', '二', '三', '四', '五', '六']
-
-const FIELD_DEFS: { key: FieldKey; label: string; min: number; max: number; weekLabels?: boolean }[] = [
-  { key: 'second', label: '秒', min: 0, max: 59 },
-  { key: 'minute', label: '分', min: 0, max: 59 },
-  { key: 'hour', label: '时', min: 0, max: 23 },
-  { key: 'day', label: '日', min: 1, max: 31 },
-  { key: 'month', label: '月', min: 1, max: 12 },
-  { key: 'week', label: '周', min: 0, max: 6, weekLabels: true },
+/**
+ * 🔴 字段名 / 模式名是界面文案，存**词条 key**，视图里用 `t()` 取值。
+ */
+const FIELD_DEFS: { key: FieldKey; labelKey: string; min: number; max: number; weekLabels?: boolean }[] = [
+  { key: 'second', labelKey: 'pages.cronParser.fieldSecond', min: 0, max: 59 },
+  { key: 'minute', labelKey: 'pages.cronParser.fieldMinute', min: 0, max: 59 },
+  { key: 'hour', labelKey: 'pages.cronParser.fieldHour', min: 0, max: 23 },
+  { key: 'day', labelKey: 'pages.cronParser.fieldDay', min: 1, max: 31 },
+  { key: 'month', labelKey: 'pages.cronParser.fieldMonth', min: 1, max: 12 },
+  { key: 'week', labelKey: 'pages.cronParser.fieldWeek', min: 0, max: 6, weekLabels: true },
 ]
 
 function defaultState(min: number, max: number): FieldState {
@@ -50,11 +58,11 @@ const states = ref<Record<FieldKey, FieldState>>({
   week: defaultState(0, 6),
 })
 
-const MODE_OPTIONS: { value: FieldMode; label: string }[] = [
-  { value: 'every', label: '每个' },
-  { value: 'list', label: '指定' },
-  { value: 'range', label: '区间' },
-  { value: 'step', label: '步进' },
+const MODE_OPTIONS: { value: FieldMode; labelKey: string }[] = [
+  { value: 'every', labelKey: 'pages.cronParser.modeEvery' },
+  { value: 'list', labelKey: 'pages.cronParser.modeList' },
+  { value: 'range', labelKey: 'pages.cronParser.modeRange' },
+  { value: 'step', labelKey: 'pages.cronParser.modeStep' },
 ]
 
 /** 单字段 → cron 片段；非法配置返回 null 并由汇总层提示 */
@@ -85,12 +93,12 @@ const expression = computed(() => {
   const dayActive = daySt.mode !== 'every'
   const weekActive = weekSt.mode !== 'every'
 
-  let error = ''
+  let incomplete = false
   const parts = keys.map((key) => {
     const st = states.value[key]
     let text = fieldText(key, st)
     if (text === null) {
-      error = '字段配置不完整（检查列表选择 / 区间起止 / 步长）'
+      incomplete = true
       text = '*'
     }
     // 日/周互斥：一个指定了具体值，另一个用 ?
@@ -99,19 +107,28 @@ const expression = computed(() => {
     return text
   })
 
-  if (error) {
-    buildError.value = error
-  } else {
-    buildError.value = ''
-  }
+  buildError.value = incomplete
   return parts.join(' ')
 })
 
-const buildError = ref('')
+/** 字段配置不完整（列表为空 / 区间起止颠倒 / 步长非法） */
+const buildError = ref(false)
+
+/**
+ * 工具层要的语言。
+ *
+ * 🔴 `locale` 是响应式的 —— 切语言后预览的描述与日期要按新语言重算。
+ */
+const cronLocale = computed<CronLocale>(() => (locale.value === 'en-US' ? 'en-US' : 'zh-CN'))
 
 /** 构建结果预览：复用解析器的描述 + 下 5 次 */
 const preview = computed(() =>
-  parseCron(expression.value, 'yyyy-MM-dd ddd HH:mm:ss', includeSeconds.value, 5),
+  parseCron(expression.value, 'yyyy-MM-dd ddd HH:mm:ss', includeSeconds.value, 5, new Date(), cronLocale.value),
+)
+
+/** 预览失败的话术（按词条拼，工具层只给错误码） */
+const previewError = computed(() =>
+  preview.value.ok ? '' : cronErrorMessage(preview.value, t),
 )
 
 watch(includeSeconds, () => {
@@ -129,9 +146,13 @@ async function copyExpression(): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success('表达式已复制')
+    ElMessage.success(t('pages.cronParser.expressionCopied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(
+      t('pages.cronParser.copyFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    )
   }
 }
 
@@ -141,7 +162,11 @@ function rangeOf(min: number, max: number): number[] {
 }
 
 function displayValue(def: (typeof FIELD_DEFS)[number], v: number): string {
-  return def.weekLabels ? `${v}（周${WEEK_LABELS[v]})` : String(v)
+  if (!def.weekLabels) return String(v)
+  return t('pages.cronParser.weekOption', {
+    index: v,
+    name: t(`pages.cronParser.weekLabels.${v}`),
+  })
 }
 </script>
 
@@ -150,8 +175,8 @@ function displayValue(def: (typeof FIELD_DEFS)[number], v: number): string {
     <el-card shadow="never">
       <el-switch
         v-model="includeSeconds"
-        active-text="包括秒数（6 段）"
-        inactive-text="标准模式（5 段）"
+        :active-text="t('pages.cronParser.withSeconds')"
+        :inactive-text="t('pages.cronParser.standardMode')"
         inline-prompt
       />
     </el-card>
@@ -159,16 +184,18 @@ function displayValue(def: (typeof FIELD_DEFS)[number], v: number): string {
     <el-card v-for="def in FIELD_DEFS" v-show="def.key !== 'second' || includeSeconds" :key="def.key" shadow="never">
       <template #header>
         <div class="field-header">
-          <span class="field-title">{{ def.label }}</span>
+          <span class="field-title">{{ t(def.labelKey) }}</span>
           <el-radio-group v-model="states[def.key].mode" size="small">
             <el-radio-button v-for="opt in MODE_OPTIONS" :key="opt.value" :value="opt.value">
-              {{ opt.label }}
+              {{ t(opt.labelKey) }}
             </el-radio-button>
           </el-radio-group>
         </div>
       </template>
 
-      <div v-if="states[def.key].mode === 'every'" class="field-body muted">任意值（*）</div>
+      <div v-if="states[def.key].mode === 'every'" class="field-body muted">
+        {{ t('pages.cronParser.anyValue') }}
+      </div>
 
       <el-select
         v-else-if="states[def.key].mode === 'list'"
@@ -176,41 +203,41 @@ function displayValue(def: (typeof FIELD_DEFS)[number], v: number): string {
         multiple
         collapse-tags
         class="w-full"
-        :placeholder="`选择${def.label}值（可多选）`"
+        :placeholder="t('pages.cronParser.pickValues', { field: t(def.labelKey) })"
       >
         <el-option v-for="v in rangeOf(def.min, def.max)" :key="v" :label="displayValue(def, v)" :value="v" />
       </el-select>
 
       <div v-else-if="states[def.key].mode === 'range'" class="range-row">
-        <span class="hint">从</span>
+        <span class="hint">{{ t('pages.cronParser.from') }}</span>
         <el-select v-model="states[def.key].from" class="w-120">
           <el-option v-for="v in rangeOf(def.min, def.max)" :key="v" :label="displayValue(def, v)" :value="v" />
         </el-select>
-        <span class="hint">到</span>
+        <span class="hint">{{ t('pages.cronParser.to') }}</span>
         <el-select v-model="states[def.key].to" class="w-120">
           <el-option v-for="v in rangeOf(def.min, def.max)" :key="v" :label="displayValue(def, v)" :value="v" />
         </el-select>
         <el-tag v-if="states[def.key].from > states[def.key].to" type="danger" size="small" effect="plain">
-          起点不能大于终点
+          {{ t('pages.cronParser.fromGtTo') }}
         </el-tag>
       </div>
 
       <div v-else class="range-row">
-        <span class="hint">从</span>
+        <span class="hint">{{ t('pages.cronParser.from') }}</span>
         <el-select v-model="states[def.key].stepStart" class="w-120">
           <el-option v-for="v in rangeOf(def.min, def.max)" :key="v" :label="displayValue(def, v)" :value="v" />
         </el-select>
-        <span class="hint">开始，每</span>
+        <span class="hint">{{ t('pages.cronParser.stepStartEvery') }}</span>
         <el-input-number v-model="states[def.key].step" :min="1" :max="def.max - def.min" class="w-120" />
-        <span class="hint">{{ def.label }}执行一次</span>
+        <span class="hint">{{ t('pages.cronParser.stepEveryUnit', { field: t(def.labelKey) }) }}</span>
       </div>
     </el-card>
 
     <el-card shadow="never" class="result-card">
       <template #header>
         <div class="field-header">
-          <span class="field-title">生成的表达式</span>
-          <el-button size="small" text @click="copyExpression">复制</el-button>
+          <span class="field-title">{{ t('pages.cronParser.resultTitle') }}</span>
+          <el-button size="small" text @click="copyExpression">{{ t('pages.cronParser.copy') }}</el-button>
         </div>
       </template>
       <el-alert
@@ -218,7 +245,7 @@ function displayValue(def: (typeof FIELD_DEFS)[number], v: number): string {
         type="warning"
         :closable="false"
         show-icon
-        :title="buildError"
+        :title="t('pages.cronParser.buildIncomplete')"
       />
       <div class="expr mono">{{ expression }}</div>
       <template v-if="preview.ok && preview.description">
@@ -230,16 +257,16 @@ function displayValue(def: (typeof FIELD_DEFS)[number], v: number): string {
           resize="none"
           readonly
           :model-value="preview.schedule"
-          placeholder="接下来的执行时间"
+          :placeholder="t('pages.cronParser.schedulePlaceholder')"
         />
       </template>
       <el-alert
-        v-else-if="preview.error"
+        v-else-if="previewError"
         type="warning"
         :closable="false"
         show-icon
-        title="预览失败"
-        :description="preview.error"
+        :title="t('pages.cronParser.previewFailed')"
+        :description="previewError"
       />
     </el-card>
   </div>

@@ -80,4 +80,18 @@ export function getLocale(): LocaleName {
   return i18n.global.locale.value as LocaleName;
 }
 
+/**
+ * 在**非组件代码**里翻译词条。
+ *
+ * 🔴 用途：`src/api/bridge.ts` 这类底层模块要生成带文案的错误消息，
+ *    但它们不是组件 —— 拿不到 `useI18n()`。
+ *    组件里请直接用 `useI18n()` 的 `t`（响应式，computed 会自动重算）。
+ *
+ * 🔴 这是**一次性求值**，不是响应式的 —— 调用时按**当前**语言取值。
+ *    错误消息是在抛出那一刻生成的快照，本来就该如此。
+ */
+export function translate(key: string, named?: Record<string, unknown>): string {
+  return i18n.global.t(key, named ?? {});
+}
+
 export default i18n;

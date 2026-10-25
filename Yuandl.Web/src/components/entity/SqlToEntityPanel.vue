@@ -1,15 +1,29 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { CodeLanguage } from '@/utils/codeLanguages'
-import { convertSqlToEntity, detectDialect, ENTITY_LANGUAGES, type EntityLanguage, type SqlDialect } from '@/utils/sqlToEntity'
+import {
+  convertSqlToEntity,
+  detectDialect,
+  ENTITY_LANGUAGES,
+  SqlEntityError,
+  type EntityLanguage,
+  type SqlDialect,
+} from '@/utils/sqlToEntity'
 
 /**
  * SQL 表结构 → 实体类面板（实体类生成页 Tab 2）
  * ----------------------------------------------------------------------------
  * 粘贴 CREATE TABLE（四种方言自动识别）→ 生成 C#(SqlSugar) / Java / TypeScript / Go / Python。
+ *
+ * 🔴 界面文案走 vue-i18n，词条在 `src/locales/pages/jsonToCode.ts` 的
+ *    `sql` 子树下（与本页共用一个命名空间，参考 Cron 页的做法）。
+ *    生成的实体类代码是**产物**，不翻译。
  */
+
+const { t } = useI18n()
 
 const DEMO_SQL = `CREATE TABLE \`sys_user\` (
   \`id\` BIGINT NOT NULL AUTO_INCREMENT COMMENT '用户ID',
@@ -38,14 +52,21 @@ const OUTPUT_LANGUAGE: Record<EntityLanguage, CodeLanguage> = {
 
 function doConvert(): void {
   if (!input.value.trim()) {
-    ElMessage.warning('请粘贴 CREATE TABLE 建表语句')
+    ElMessage.warning(t('pages.jsonToCode.sql.emptyInput'))
     return
   }
   try {
     output.value = convertSqlToEntity(input.value, language.value, className.value)
   } catch (cause: unknown) {
     output.value = ''
-    ElMessage.error(cause instanceof Error ? cause.message : String(cause))
+    // 工具层只给语言中立的错误码，界面话术在这里按当前语言翻译
+    ElMessage.error(
+      cause instanceof SqlEntityError
+        ? t(`pages.jsonToCode.sql.errors.${cause.code}`)
+        : cause instanceof Error
+          ? cause.message
+          : String(cause),
+    )
   }
 }
 
@@ -58,9 +79,11 @@ async function copyOutput(): Promise<void> {
   if (!output.value) return
   try {
     await navigator.clipboard.writeText(output.value)
-    ElMessage.success('已复制')
+    ElMessage.success(t('pages.jsonToCode.sql.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.jsonToCode.sql.copyFailed', {
+      msg: cause instanceof Error ? cause.message : String(cause),
+    }))
   }
 }
 
@@ -85,17 +108,25 @@ function onInputChange(): void {
   <div class="sql-to-entity">
     <el-card shadow="never" class="options">
       <div class="option-row">
-        <span class="option-label">目标语言</span>
+        <span class="option-label">{{ t('pages.jsonToCode.sql.targetLanguage') }}</span>
         <el-select v-model="language" class="w-200">
           <el-option v-for="item in ENTITY_LANGUAGES" :key="item.id" :label="item.label" :value="item.id" />
         </el-select>
-        <span class="option-label">类名</span>
-        <el-input v-model="className" class="w-180" placeholder="默认取表名转 Pascal" />
-        <el-tag v-if="detectedDialect" size="small" effect="plain">识别方言：{{ detectedDialect }}</el-tag>
+        <span class="option-label">{{ t('pages.jsonToCode.sql.className') }}</span>
+        <el-input
+          v-model="className"
+          class="w-180"
+          :placeholder="t('pages.jsonToCode.sql.classNamePlaceholder')"
+        />
+        <el-tag v-if="detectedDialect" size="small" effect="plain">
+          {{ t('pages.jsonToCode.sql.detectedDialect', { dialect: detectedDialect }) }}
+        </el-tag>
         <div class="option-actions">
-          <el-button type="primary" :disabled="!input.trim()" @click="doConvert">转换</el-button>
-          <el-button @click="loadDemo">示例</el-button>
-          <el-button :disabled="!output" @click="copyOutput">复制</el-button>
+          <el-button type="primary" :disabled="!input.trim()" @click="doConvert">
+            {{ t('pages.jsonToCode.sql.convert') }}
+          </el-button>
+          <el-button @click="loadDemo">{{ t('pages.jsonToCode.sql.sample') }}</el-button>
+          <el-button :disabled="!output" @click="copyOutput">{{ t('pages.jsonToCode.sql.copy') }}</el-button>
         </div>
       </div>
     </el-card>
@@ -104,14 +135,14 @@ function onInputChange(): void {
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">建表 DDL</span>
+            <span class="pane-title">{{ t('pages.jsonToCode.sql.ddlPane') }}</span>
           </div>
         </template>
         <CodeEditor
           v-model="input"
           class="editor"
           language="sql"
-          placeholder="粘贴 CREATE TABLE（MySQL / PostgreSQL / SQL Server / Oracle 自动识别）"
+          :placeholder="t('pages.jsonToCode.sql.ddlPlaceholder')"
           @update:model-value="onInputChange"
         />
       </el-card>
@@ -119,14 +150,14 @@ function onInputChange(): void {
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">实体类代码</span>
+            <span class="pane-title">{{ t('pages.jsonToCode.sql.entityPane') }}</span>
           </div>
         </template>
         <CodeEditor
           class="editor"
           :model-value="output"
           :language="OUTPUT_LANGUAGE[language]"
-          placeholder="点击「转换」后在此显示生成的实体类"
+          :placeholder="t('pages.jsonToCode.sql.entityPlaceholder')"
           readonly
         />
       </el-card>
@@ -175,7 +206,7 @@ function onInputChange(): void {
 }
 
 .w-180 {
-  width: 180px;
+  width: 220px;
 }
 
 .panes {
