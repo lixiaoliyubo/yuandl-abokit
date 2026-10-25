@@ -13,8 +13,9 @@ dist/
 .shots/
 *.local
 .vite/
-# i18n 验证用的临时构建目录（vite build --outDir dist-i18n-*）
+# i18n 验证用的临时构建目录（vite build --outDir dist-i18n-* / dist-mig）
 dist-i18n-*/
+dist-mig/
 
 # 🔴 Vditor 的运行时资源目录名就叫 dist（public/vditor/dist/js/...），
 #    会被上面的 `dist/` 规则误伤。它**必须入库**：Vditor 在运行时用
