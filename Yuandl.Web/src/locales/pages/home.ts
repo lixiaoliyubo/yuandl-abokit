@@ -1,0 +1,107 @@
+/**
+ * 首页（HomeView）—— 页面文案
+ * ---------------------------------------------------------------------------
+ * 命名空间：`home`
+ *
+ * 🔴 **数据 vs 文案**：卡片墙的标题 / 描述 / 图标名 / 热键摘要都来自宿主
+ *    （`NavCardDto` 与 `hostApi.home.cards()`）—— 属「被展示的数据」，不翻译；
+ *    本词条表只覆盖 UI 文案：工具条、分类标签、空状态、快捷键对话框与提示消息。
+ */
+
+import type { PageMessages } from '../catalog-types/types'
+
+const zh = {
+  // ---- 工具条 ----
+  /** 卡片统计（占位符拼接，英文态不会被拆散） */
+  cardStats: "共 {cards} 张卡片 · 已设快捷键 {shortcuts}",
+  cardStatsUnmigrated: "共 {cards} 张卡片 · 已设快捷键 {shortcuts} · 未迁移 {unmigrated}",
+  /** 热键摘要的入口（摘要内容来自宿主，不翻译） */
+  globalHotkeys: "全局热键",
+  refresh: "刷新",
+
+  // ---- 分类筛选 chips ----
+  categoryAll: "全部",
+  categoryDev: "开发",
+  categoryNetwork: "网络",
+  categoryUtility: "工具",
+  categorySystem: "系统",
+  categoryMedia: "自媒体",
+  categoryCommon: "常用",
+
+  // ---- 卡片墙 ----
+  /** 加载失败时的目标库说明（库名来自宿主） */
+  dbTarget: "目标库：{db}",
+  /** 空状态 */
+  emptyCards: "没有启用中的导航卡片",
+  /** 未迁移卡片的后缀（接在宿主给的描述后面） */
+  notMigratedSuffix: "（该页尚未迁移）",
+  /** 卡片右下角徽标 */
+  notMigratedBadge: "未迁移",
+
+  // ---- 快捷键设置对话框 ----
+  activateShortcut: "激活快捷键",
+  dialogHint: "按组合键可更改此快捷方式",
+  waitingKeys: "等待按键…",
+  invalidShortcut: "无效快捷键",
+  altGrWarning: "Alt Gr 可能干扰快捷键",
+  dialogTip: "只有以 Windows 键、Ctrl、Alt 或 Shift 开头的快捷键才有效。",
+  /** 目标卡片（卡片名来自宿主） */
+  dialogTarget: "目标：{title}",
+  /** 目标卡片下的快捷键原文（内容来自宿主；括号按各自语言的习惯） */
+  dialogTargetDetail: "（{text}）",
+  reset: "重置",
+  cancel: "取消",
+  save: "保存",
+
+  // ---- 提示消息 ----
+  loadErrorHost: "宿主桥接不可用（请从应用内打开本页）",
+  /** 卡片未迁移（卡片名来自宿主） */
+  cardNotMigrated: "「{title}」尚未迁移到新工程",
+  hostUnavailable: "宿主桥接不可用",
+  parseFailed: "解析按键失败：{msg}",
+  shortcutSaved: "快捷键设置已保存",
+  shortcutDuplicate: "快捷键设置重复",
+  saveFailed: "保存失败：{msg}",
+} as const
+
+const en: PageMessages<typeof zh> = {
+  cardStats: "{cards} cards in total · {shortcuts} with a shortcut",
+  cardStatsUnmigrated: "{cards} cards in total · {shortcuts} with a shortcut · {unmigrated} not migrated yet",
+  globalHotkeys: "Global hotkeys",
+  refresh: "Refresh",
+
+  categoryAll: "All",
+  categoryDev: "Development",
+  categoryNetwork: "Network",
+  categoryUtility: "Utilities",
+  categorySystem: "System",
+  categoryMedia: "Media",
+  categoryCommon: "Common",
+
+  dbTarget: "Target database: {db}",
+  emptyCards: "No navigation cards are enabled",
+  notMigratedSuffix: " (this page has not been migrated yet)",
+  notMigratedBadge: "Not migrated",
+
+  activateShortcut: "Assign shortcut",
+  dialogHint: "Press a key combination to change this shortcut",
+  waitingKeys: "Waiting for a key…",
+  invalidShortcut: "Invalid shortcut",
+  altGrWarning: "Alt Gr may interfere with shortcuts",
+  dialogTip: "Only shortcuts starting with the Windows key, Ctrl, Alt or Shift are valid.",
+  dialogTarget: "Target: {title}",
+  dialogTargetDetail: "({text})",
+  reset: "Reset",
+  cancel: "Cancel",
+  save: "Save",
+
+  loadErrorHost: "The host bridge is unavailable (open this page from inside the app)",
+  cardNotMigrated: "{title} has not been migrated to the new project yet",
+  hostUnavailable: "The host bridge is unavailable",
+  parseFailed: "Failed to parse the key press: {msg}",
+  shortcutSaved: "Shortcut saved",
+  shortcutDuplicate: "This shortcut is already in use",
+  saveFailed: "Failed to save: {msg}",
+}
+
+export default { zh, en }

@@ -3,6 +3,7 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { diffText, toUnifiedDiff, type DiffLine, type DiffRange } from '@/utils/textDiff'
 defineOptions({ name: "string-text-diff" });
@@ -21,6 +22,8 @@ defineOptions({ name: "string-text-diff" });
  * 这里用两个 `<pre>` 逐行渲染，行高固定，天然对齐；代价是没有语法高亮 ——
  * 对比场景下"哪一行变了"比"这行是什么颜色"更重要。
  */
+
+const { t } = useI18n()
 
 const leftText = ref('')
 const rightText = ref('')
@@ -74,6 +77,16 @@ function segments(text: string, ranges: DiffRange[]): { text: string; hit: boole
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
 
+/**
+ * 原生文件对话框的 filter。
+ *
+ * 🔴 宿主要求「描述|通配符」交替的格式，而 `|` 又是 vue-i18n 的复数分隔符 ——
+ *    所以词条里**不存 `|`**，这里用 `join('|')` 拼回去。
+ */
+const pickFilter = computed(() =>
+  [t('pages.textDiff.pickFilterAll'), t('pages.textDiff.pickFilterAllPattern')].join('|'),
+)
+
 async function copyText(text: string, label: string): Promise<void> {
   if (!text) {
     return
@@ -84,9 +97,9 @@ async function copyText(text: string, label: string): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`${label}已复制`)
+    ElMessage.success(t('pages.textDiff.copied', { label }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.textDiff.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -101,17 +114,20 @@ async function pasteInto(side: 'left' | 'right'): Promise<void> {
       rightText.value = text
     }
   } catch (cause: unknown) {
-    ElMessage.error(`粘贴失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.textDiff.pasteFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
 async function openInto(side: 'left' | 'right'): Promise<void> {
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前不在宿主中，无法调用原生文件对话框')
+    ElMessage.warning(t('pages.textDiff.notInHost'))
     return
   }
   try {
-    const picked = await hostApi.file.pickOpen({ title: '选择文本文件', filter: '所有文件 (*.*)|*.*' })
+    const picked = await hostApi.file.pickOpen({
+      title: t('pages.textDiff.pickTitle'),
+      filter: pickFilter.value,
+    })
     if (picked.canceled || picked.paths.length === 0) {
       return
     }
@@ -121,9 +137,9 @@ async function openInto(side: 'left' | 'right'): Promise<void> {
     } else {
       rightText.value = file.text
     }
-    ElMessage.success(`已读取 ${file.path}`)
+    ElMessage.success(t('pages.textDiff.readOk', { path: file.path }))
   } catch (cause: unknown) {
-    ElMessage.error(`读取失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.textDiff.readFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -141,7 +157,14 @@ function clearAll(): void {
 /** 拖入：左侧优先，左侧已有内容时填右侧（避免"拖到哪去了"的困惑） */
 const dropLoad: DropLoadOptions = {
   exts: ['.txt', '.json', '.md', '.sql', '.css', '.js', '.ts', '.xml', '.yaml', '.yml', '.log', '.cs'],
-  hint: '松开载入到左侧',
+  /**
+   * 🔴 用 **getter** 而不是静态字符串：指令在语言切换时会重新读
+   *    `binding.value.hint`（见 directives/dropLoad.ts 的 applyHint / overlayHint），
+   *    getter 才会拿到**当前**语言的文案；写成静态字符串就永远停在中英文切换前的那一版。
+   */
+  get hint() {
+    return t('pages.textDiff.dropHint')
+  },
   onLoad: (content) => {
     if (!leftText.value) {
       leftText.value = content
@@ -169,24 +192,26 @@ watch([leftText, rightText], () => {
   <div class="diff" v-drop-load="dropLoad">
     <el-card shadow="never" class="options">
       <div class="option-row">
-        <span class="option-label">视图</span>
+        <span class="option-label">{{ t('pages.textDiff.view') }}</span>
         <el-radio-group v-model="viewMode">
-          <el-radio-button value="side">并排对比</el-radio-button>
-          <el-radio-button value="unified">统一 diff</el-radio-button>
+          <el-radio-button value="side">{{ t('pages.textDiff.viewSide') }}</el-radio-button>
+          <el-radio-button value="unified">{{ t('pages.textDiff.viewUnified') }}</el-radio-button>
         </el-radio-group>
 
-        <el-checkbox v-model="onlyDiff">只看差异</el-checkbox>
-        <el-checkbox v-model="ignoreTrailing">忽略行尾空白</el-checkbox>
-        <el-checkbox v-model="ignoreCase">忽略大小写</el-checkbox>
+        <el-checkbox v-model="onlyDiff">{{ t('pages.textDiff.onlyDiff') }}</el-checkbox>
+        <el-checkbox v-model="ignoreTrailing">{{ t('pages.textDiff.ignoreTrailing') }}</el-checkbox>
+        <el-checkbox v-model="ignoreCase">{{ t('pages.textDiff.ignoreCase') }}</el-checkbox>
 
         <el-tag v-if="hasAnyInput" size="small" effect="plain" :type="stats.identical ? 'info' : 'warning'">
-          {{ stats.identical ? '完全一致' : `${diffCount} 处差异` }}
+          {{ stats.identical ? t('pages.textDiff.identical') : t('pages.textDiff.diffCount', { count: diffCount }) }}
         </el-tag>
 
         <div class="option-actions">
-          <el-button :disabled="!hasAnyInput" @click="swap">左右互换</el-button>
-          <el-button :disabled="!diffCount" @click="copyText(unifiedText, 'diff')">复制 diff</el-button>
-          <el-button :disabled="!hasAnyInput" @click="clearAll">清空</el-button>
+          <el-button :disabled="!hasAnyInput" @click="swap">{{ t('pages.textDiff.swap') }}</el-button>
+          <el-button :disabled="!diffCount" @click="copyText(unifiedText, 'diff')">
+            {{ t('pages.textDiff.copyDiff') }}
+          </el-button>
+          <el-button :disabled="!hasAnyInput" @click="clearAll">{{ t('pages.textDiff.clear') }}</el-button>
         </div>
       </div>
 
@@ -195,9 +220,11 @@ watch([leftText, rightText], () => {
         <span class="stat stat--del">-{{ stats.delete }}</span>
         <span class="stat stat--mod">±{{ stats.modify }}</span>
         <span class="stat stat--same">={{ stats.equal }}</span>
-        <span class="stat-hint">左 {{ stats.leftLines }} 行 / 右 {{ stats.rightLines }} 行</span>
+        <span class="stat-hint">
+          {{ t('pages.textDiff.lineCount', { left: stats.leftLines, right: stats.rightLines }) }}
+        </span>
         <span v-if="stats.degraded" class="stat-hint stat-hint--warn">
-          内容过大，已按整块替换处理（未做行内细化）
+          {{ t('pages.textDiff.degraded') }}
         </span>
       </div>
     </el-card>
@@ -206,11 +233,11 @@ watch([leftText, rightText], () => {
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">原文本</span>
+            <span class="pane-title">{{ t('pages.textDiff.leftPane') }}</span>
             <span class="pane-actions">
-              <el-button size="small" text @click="pasteInto('left')">粘贴</el-button>
+              <el-button size="small" text @click="pasteInto('left')">{{ t('pages.textDiff.paste') }}</el-button>
               <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openInto('left')">
-                打开文件
+                {{ t('pages.textDiff.openFile') }}
               </el-button>
             </span>
           </div>
@@ -221,18 +248,18 @@ watch([leftText, rightText], () => {
           type="textarea"
           resize="none"
           spellcheck="false"
-          placeholder="粘贴原始文本 / 旧版本 / 拖入文件"
+          :placeholder="t('pages.textDiff.leftPlaceholder')"
         />
       </el-card>
 
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">新文本</span>
+            <span class="pane-title">{{ t('pages.textDiff.rightPane') }}</span>
             <span class="pane-actions">
-              <el-button size="small" text @click="pasteInto('right')">粘贴</el-button>
+              <el-button size="small" text @click="pasteInto('right')">{{ t('pages.textDiff.paste') }}</el-button>
               <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openInto('right')">
-                打开文件
+                {{ t('pages.textDiff.openFile') }}
               </el-button>
             </span>
           </div>
@@ -243,7 +270,7 @@ watch([leftText, rightText], () => {
           type="textarea"
           resize="none"
           spellcheck="false"
-          placeholder="粘贴新文本 / 新版本 / 拖入文件"
+          :placeholder="t('pages.textDiff.rightPlaceholder')"
         />
       </el-card>
     </div>
@@ -252,15 +279,15 @@ watch([leftText, rightText], () => {
       <template #header>
         <div class="pane-header">
           <span class="pane-title">
-            差异结果
-            <span v-if="onlyDiff && diffCount" class="muted">（只显示差异行）</span>
+            {{ t('pages.textDiff.resultTitle') }}
+            <span v-if="onlyDiff && diffCount" class="muted">{{ t('pages.textDiff.onlyDiffNote') }}</span>
           </span>
         </div>
       </template>
 
-      <el-empty v-if="!hasAnyInput" description="在上方粘贴两段文本即可对比" :image-size="60" />
+      <el-empty v-if="!hasAnyInput" :description="t('pages.textDiff.emptyHint')" :image-size="60" />
 
-      <el-empty v-else-if="!visibleLines.length" description="没有差异" :image-size="60" />
+      <el-empty v-else-if="!visibleLines.length" :description="t('pages.textDiff.noDiff')" :image-size="60" />
 
       <pre v-else-if="viewMode === 'unified'" class="unified diff-scroll">{{ unifiedText }}</pre>
 
@@ -349,6 +376,8 @@ watch([leftText, rightText], () => {
   display: flex;
   align-items: center;
   gap: 10px;
+  /* English stats are longer (e.g. "Left 120 lines / Right 138 lines") — allow wrapping */
+  flex-wrap: wrap;
   font-size: 12px;
 }
 
@@ -412,12 +441,15 @@ watch([leftText, rightText], () => {
 
 .pane-title {
   font-weight: 600;
-  white-space: nowrap;
+  /* English titles are longer — allow wrapping so they don't squeeze out the action bar */
+  min-width: 0;
+  word-break: break-word;
 }
 
 .pane-actions {
   display: flex;
   gap: 4px;
+  flex-shrink: 0;
 }
 
 .muted {

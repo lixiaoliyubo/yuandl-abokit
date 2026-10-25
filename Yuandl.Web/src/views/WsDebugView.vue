@@ -5,6 +5,7 @@
  * 收发文本 / JSON、消息时间轴、心跳定时器、断线原因展示
  */
 import { ref, onBeforeUnmount, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { Delete, Position } from '@element-plus/icons-vue'
 defineOptions({ name: "debugging-ws-debug" });
@@ -27,6 +28,8 @@ const hexView = ref(false)
 const autoScroll = ref(true)
 const history = ref<string[]>([])
 
+const { t, locale } = useI18n()
+
 // 心跳
 const heartbeatEnabled = ref(false)
 const heartbeatIntervalSec = ref(15)
@@ -38,7 +41,7 @@ let msgId = 0
 let manualClose = false
 
 function now() {
-  return new Date().toLocaleTimeString('zh-CN', { hour12: false }) + '.' + String(Date.now() % 1000).padStart(3, '0')
+  return new Date().toLocaleTimeString(locale.value, { hour12: false }) + '.' + String(Date.now() % 1000).padStart(3, '0')
 }
 
 function push(dir: WsMessage['dir'], text: string, binary = false, size?: number) {
@@ -53,17 +56,17 @@ function connect() {
   if (connected.value || connecting.value) return
   const target = url.value.trim()
   if (!/^wss?:\/\//.test(target)) {
-    ElMessage.warning('地址需以 ws:// 或 wss:// 开头')
+    ElMessage.warning(t('pages.wsDebug.urlInvalid'))
     return
   }
   connecting.value = true
   manualClose = false
-  push('sys', `连接 ${target} …`)
+  push('sys', t('pages.wsDebug.sysConnecting', { target }))
   try {
     ws = new WebSocket(target)
   } catch (e) {
     connecting.value = false
-    push('sys', `创建连接失败：${(e as Error).message}`)
+    push('sys', t('pages.wsDebug.sysCreateFailed', { msg: (e as Error).message }))
     return
   }
   ws.binaryType = 'arraybuffer'
@@ -71,7 +74,7 @@ function connect() {
   ws.onopen = () => {
     connecting.value = false
     connected.value = true
-    push('sys', '已连接')
+    push('sys', t('pages.wsDebug.sysConnected'))
     if (!history.value.includes(target)) history.value.unshift(target)
     history.value = history.value.slice(0, 8)
     restartHeartbeat()
@@ -84,13 +87,14 @@ function connect() {
       push('in', String(ev.data), false, ev.data.length)
     }
   }
-  ws.onerror = () => push('sys', '发生错误（详见断线原因）')
+  ws.onerror = () => push('sys', t('pages.wsDebug.sysError'))
   ws.onclose = (ev) => {
     connected.value = false
     connecting.value = false
     stopHeartbeat()
-    const reason = ev.reason ? `，原因：${ev.reason}` : ''
-    push('sys', `已断开（code=${ev.code}${reason}）${manualClose ? '（手动关闭）' : ''}`)
+    const reason = ev.reason ? t('pages.wsDebug.sysDisconnectReason', { reason: ev.reason }) : ''
+    const manual = manualClose ? t('pages.wsDebug.sysManualClose') : ''
+    push('sys', t('pages.wsDebug.sysDisconnected', { code: ev.code, reason, manual }))
   }
 }
 
@@ -103,7 +107,7 @@ function send() {
   if (!connected.value || !ws) return
   const text = sendText.value
   if (!text) {
-    ElMessage.warning('发送内容为空')
+    ElMessage.warning(t('pages.wsDebug.sendEmpty'))
     return
   }
   ws.send(text)
@@ -125,9 +129,12 @@ function sendFileAsText(ev: Event) {
 }
 
 function bytesToHex(bytes: Uint8Array): string {
-  return Array.from(bytes.slice(0, 512))
-    .map((b) => b.toString(16).padStart(2, '0').toUpperCase())
-    .join(' ') + (bytes.length > 512 ? ` …（共 ${bytes.length} 字节）` : '')
+  return (
+    Array.from(bytes.slice(0, 512))
+      .map((b) => b.toString(16).padStart(2, '0').toUpperCase())
+      .join(' ') +
+    (bytes.length > 512 ? ` ${t('pages.wsDebug.hexTruncated', { count: bytes.length })}` : '')
+  )
 }
 
 function restartHeartbeat() {
@@ -156,7 +163,7 @@ function prettySend() {
   try {
     sendText.value = JSON.stringify(JSON.parse(sendText.value), null, 2)
   } catch {
-    ElMessage.warning('不是合法 JSON，保持原样')
+    ElMessage.warning(t('pages.wsDebug.notJson'))
   }
 }
 
@@ -172,18 +179,18 @@ onBeforeUnmount(() => {
     <el-card shadow="never">
       <div class="conn-bar">
         <el-input v-model="url" placeholder="wss://example.com/path" clearable class="url-input" :disabled="connected" @keyup.enter="connect">
-          <template #prepend>地址</template>
+          <template #prepend>{{ t('pages.wsDebug.urlLabel') }}</template>
         </el-input>
-        <el-button v-if="!connected" type="primary" :loading="connecting" @click="connect">连接</el-button>
-        <el-button v-else type="danger" @click="disconnect">断开</el-button>
+        <el-button v-if="!connected" type="primary" :loading="connecting" @click="connect">{{ t('pages.wsDebug.connect') }}</el-button>
+        <el-button v-else type="danger" @click="disconnect">{{ t('pages.wsDebug.disconnect') }}</el-button>
         <el-tag :type="connected ? 'success' : connecting ? 'warning' : 'info'" size="small" class="state-tag">
-          {{ connected ? '已连接' : connecting ? '连接中' : '未连接' }}
+          {{ connected ? t('pages.wsDebug.stateConnected') : connecting ? t('pages.wsDebug.stateConnecting') : t('pages.wsDebug.stateDisconnected') }}
         </el-tag>
       </div>
       <div class="heartbeat-bar">
-        <el-checkbox v-model="heartbeatEnabled" :disabled="connected" @change="restartHeartbeat">心跳</el-checkbox>
+        <el-checkbox v-model="heartbeatEnabled" :disabled="connected" @change="restartHeartbeat">{{ t('pages.wsDebug.heartbeat') }}</el-checkbox>
         <el-input-number v-model="heartbeatIntervalSec" :min="1" :max="600" size="small" :disabled="connected" />
-        <span>秒一次，内容：</span>
+        <span>{{ t('pages.wsDebug.heartbeatPayload') }}</span>
         <el-input v-model="heartbeatText" size="small" class="hb-input" />
       </div>
     </el-card>
@@ -191,11 +198,11 @@ onBeforeUnmount(() => {
     <el-card shadow="never" class="msg-card">
       <template #header>
         <div class="card-head">
-          <span>消息时间轴（{{ messages.length }}）</span>
+          <span>{{ t('pages.wsDebug.timeline', { count: messages.length }) }}</span>
           <div class="head-ops">
-            <el-checkbox v-model="hexView" size="small">二进制 HEX</el-checkbox>
-            <el-checkbox v-model="autoScroll" size="small">自动滚动</el-checkbox>
-            <el-button :icon="Delete" text size="small" @click="clearMessages">清空</el-button>
+            <el-checkbox v-model="hexView" size="small">{{ t('pages.wsDebug.hexView') }}</el-checkbox>
+            <el-checkbox v-model="autoScroll" size="small">{{ t('pages.wsDebug.autoScroll') }}</el-checkbox>
+            <el-button :icon="Delete" text size="small" @click="clearMessages">{{ t('pages.wsDebug.clear') }}</el-button>
           </div>
         </div>
       </template>
@@ -207,10 +214,10 @@ onBeforeUnmount(() => {
           :class="{ out: m.dir === 'out', in: m.dir === 'in', sys: m.dir === 'sys' }"
         >
           <span class="msg-time">{{ m.time }}</span>
-          <span class="msg-dir">{{ m.dir === 'out' ? '↑ 发' : m.dir === 'in' ? '↓ 收' : '· 系' }}</span>
-          <span class="msg-text mono">{{ m.binary && !hexView ? `（二进制 ${m.size} 字节，勾选上方 HEX 查看）` : m.text }}</span>
+          <span class="msg-dir">{{ m.dir === 'out' ? t('pages.wsDebug.dirOut') : m.dir === 'in' ? t('pages.wsDebug.dirIn') : t('pages.wsDebug.dirSys') }}</span>
+          <span class="msg-text mono">{{ m.binary && !hexView ? t('pages.wsDebug.binaryHint', { size: m.size }) : m.text }}</span>
         </div>
-        <el-empty v-if="messages.length === 0" description="连接后收发的消息会记录在这里" />
+        <el-empty v-if="messages.length === 0" :description="t('pages.wsDebug.emptyTimeline')" />
       </el-scrollbar>
     </el-card>
 
@@ -219,23 +226,23 @@ onBeforeUnmount(() => {
         v-model="sendText"
         type="textarea"
         :rows="4"
-        placeholder="要发送的文本 / JSON；连接后 Ctrl+Enter 发送"
+        :placeholder="t('pages.wsDebug.sendPlaceholder')"
         :disabled="!connected"
         @keydown.ctrl.enter.prevent="send"
       />
       <div class="send-bar">
-        <el-button type="primary" :icon="Position" :disabled="!connected" @click="send">发送</el-button>
-        <el-button :disabled="!connected" @click="prettySend">格式化 JSON</el-button>
+        <el-button type="primary" :icon="Position" :disabled="!connected" @click="send">{{ t('pages.wsDebug.send') }}</el-button>
+        <el-button :disabled="!connected" @click="prettySend">{{ t('pages.wsDebug.prettyJson') }}</el-button>
         <el-upload :show-file-list="false" :auto-upload="false" accept=".txt,.json" @change="sendFileAsText">
-          <el-button :disabled="!connected">发送文本文件</el-button>
+          <el-button :disabled="!connected">{{ t('pages.wsDebug.sendFile') }}</el-button>
         </el-upload>
-        <span class="tip mono">Ctrl+Enter 发送</span>
+        <span class="tip mono">{{ t('pages.wsDebug.ctrlEnterTip') }}</span>
       </div>
     </el-card>
 
     <el-card v-if="history.length" shadow="never">
       <div class="history-bar">
-        <span class="history-label">最近地址：</span>
+        <span class="history-label">{{ t('pages.wsDebug.recentUrls') }}</span>
         <el-tag v-for="h in history" :key="h" size="small" class="history-tag" @click="url = h">{{ h }}</el-tag>
       </div>
     </el-card>

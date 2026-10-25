@@ -2,6 +2,7 @@
 
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent } from '@/api/bridge'
 import { HostMessageNames, type TextReplaceDonePayload, type TextReplaceProgressPayload } from '@/api/messages'
@@ -16,6 +17,8 @@ defineOptions({ name: "string-text-replace" });
  * 异步执行，进度经消息通道 `textreplace.progress` 回推、完成经 `textreplace.done` 回推 ——
  * 这样既避免文件 IO 往返，也保留了 .NET Regex 语义，还支持**实时进度**与**停止执行**。
  */
+
+const { t } = useI18n()
 
 type Mode = 'search' | 'replace' | 'restore'
 
@@ -69,10 +72,11 @@ onMounted(async () => {
       isRunning.value = false
       resultFiles.value = payload.files
       lastElapsedMs.value = payload.elapsedMs
+      const seconds = (payload.elapsedMs / 1000).toFixed(3)
       ElMessage.success(
         payload.canceled
-          ? `已停止：找到 ${payload.count} 个文件，耗时 ${(payload.elapsedMs / 1000).toFixed(3)} 秒`
-          : `执行完成：共找到 ${payload.count} 个符合条件的文件，耗时 ${(payload.elapsedMs / 1000).toFixed(3)} 秒`,
+          ? t('pages.textReplace.canceled', { count: payload.count, seconds })
+          : t('pages.textReplace.done', { count: payload.count, seconds }),
       )
     }
   })
@@ -85,16 +89,18 @@ onBeforeUnmount(() => {
 
 async function onOpenFolder(): Promise<void> {
   if (!fileBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.textReplace.bridgeUnavailable'))
     return
   }
   try {
-    const result = await hostApi.file.pickFolder({ title: '选择文件夹' })
+    const result = await hostApi.file.pickFolder({ title: t('pages.textReplace.pickTitle') })
     if (!result.canceled && result.path) {
       folderPath.value = result.path
     }
   } catch (cause: unknown) {
-    ElMessage.error(`选择文件夹失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(
+      t('pages.textReplace.pickFailed', { msg: cause instanceof Error ? cause.message : String(cause) }),
+    )
   }
 }
 
@@ -119,15 +125,15 @@ function collectParams(): TextReplaceParams {
 
 async function onStart(): Promise<void> {
   if (!fileBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.textReplace.bridgeUnavailable'))
     return
   }
   if (!folderPath.value) {
-    ElMessage.warning('请先选择文件夹')
+    ElMessage.warning(t('pages.textReplace.needFolder'))
     return
   }
   if (mode.value !== 'restore' && !beforeText.value) {
-    ElMessage.warning('请输入要查找或要替换的内容')
+    ElMessage.warning(t('pages.textReplace.needText'))
     return
   }
 
@@ -139,7 +145,7 @@ async function onStart(): Promise<void> {
     currentTaskId = result.taskId
   } catch (cause: unknown) {
     isRunning.value = false
-    ElMessage.error(`执行失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.textReplace.runFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -148,19 +154,19 @@ async function onStop(): Promise<void> {
   try {
     await hostApi.file.textReplaceCancel(currentTaskId)
   } catch (cause: unknown) {
-    ElMessage.error(`停止失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.textReplace.stopFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
 async function onOpenFile(path: string): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.textReplace.bridgeUnavailable'))
     return
   }
   try {
     await hostApi.native.openPath(path)
   } catch (cause: unknown) {
-    ElMessage.error(`打开文件失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.textReplace.openFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 </script>
@@ -169,66 +175,92 @@ async function onOpenFile(path: string): Promise<void> {
   <div class="text-replace">
     <el-card shadow="never" class="params">
       <div class="row">
-        <span class="label">文件夹路径：</span>
-        <el-input :model-value="folderPath" readonly placeholder="选择文件夹" class="path-input" />
-        <el-button @click="onOpenFolder">选择...</el-button>
-        <el-button v-if="!isRunning" type="primary" @click="onStart">立即开始</el-button>
-        <el-button v-else type="danger" @click="onStop">停止执行</el-button>
+        <span class="label">{{ t('pages.textReplace.labelFolder') }}</span>
+        <el-input
+          :model-value="folderPath"
+          readonly
+          :placeholder="t('pages.textReplace.placeholderFolder')"
+          class="path-input"
+        />
+        <el-button @click="onOpenFolder">{{ t('pages.textReplace.pickButton') }}</el-button>
+        <el-button v-if="!isRunning" type="primary" @click="onStart">
+          {{ t('pages.textReplace.start') }}
+        </el-button>
+        <el-button v-else type="danger" @click="onStop">{{ t('pages.textReplace.stop') }}</el-button>
       </div>
 
       <div class="row">
-        <span class="label">匹配模式：</span>
-        <el-checkbox v-model="ignoreCase">忽略大小写</el-checkbox>
-        <el-checkbox v-model="singleline">单行模式</el-checkbox>
-        <el-checkbox v-model="multiline">多行模式</el-checkbox>
-        <el-checkbox v-model="compiled">编辑模式</el-checkbox>
-        <el-checkbox v-model="explicitCapture">分割模式</el-checkbox>
+        <span class="label">{{ t('pages.textReplace.labelMatch') }}</span>
+        <el-checkbox v-model="ignoreCase">{{ t('pages.textReplace.ignoreCase') }}</el-checkbox>
+        <el-checkbox v-model="singleline">{{ t('pages.textReplace.singleline') }}</el-checkbox>
+        <el-checkbox v-model="multiline">{{ t('pages.textReplace.multiline') }}</el-checkbox>
+        <el-checkbox v-model="compiled">{{ t('pages.textReplace.compiled') }}</el-checkbox>
+        <el-checkbox v-model="explicitCapture">{{ t('pages.textReplace.explicitCapture') }}</el-checkbox>
       </div>
 
       <div class="row">
-        <span class="label">更改编码：</span>
-        <el-select v-model="coding" placeholder="请选择（默认自动检测）" clearable class="coding-select">
+        <span class="label">{{ t('pages.textReplace.labelCoding') }}</span>
+        <el-select
+          v-model="coding"
+          :placeholder="t('pages.textReplace.codingPlaceholder')"
+          clearable
+          class="coding-select"
+        >
           <el-option v-for="item in encodings" :key="item.name" :label="item.displayName" :value="item.name" />
         </el-select>
-        <el-checkbox v-model="regularCheck">以正则表达式进行</el-checkbox>
+        <el-checkbox v-model="regularCheck">{{ t('pages.textReplace.regularCheck') }}</el-checkbox>
       </div>
 
       <div class="row">
-        <span class="label">选项：</span>
-        <el-checkbox v-model="childCheck">包括下级文件夹</el-checkbox>
-        <el-checkbox v-model="beforeBackup">替换前备份</el-checkbox>
+        <span class="label">{{ t('pages.textReplace.labelOptions') }}</span>
+        <el-checkbox v-model="childCheck">{{ t('pages.textReplace.childCheck') }}</el-checkbox>
+        <el-checkbox v-model="beforeBackup">{{ t('pages.textReplace.beforeBackup') }}</el-checkbox>
       </div>
 
       <div class="row">
-        <span class="label">执行模式：</span>
+        <span class="label">{{ t('pages.textReplace.labelMode') }}</span>
         <el-radio-group v-model="mode">
-          <el-radio-button value="search">查找模式</el-radio-button>
-          <el-radio-button value="replace">替换模式</el-radio-button>
-          <el-radio-button value="restore">还原备份模式</el-radio-button>
+          <el-radio-button value="search">{{ t('pages.textReplace.modeSearch') }}</el-radio-button>
+          <el-radio-button value="replace">{{ t('pages.textReplace.modeReplace') }}</el-radio-button>
+          <el-radio-button value="restore">{{ t('pages.textReplace.modeRestore') }}</el-radio-button>
         </el-radio-group>
       </div>
 
       <div class="row">
-        <span class="label">文件类型：</span>
+        <span class="label">{{ t('pages.textReplace.labelFileType') }}</span>
         <el-input v-model="fileType" class="type-input" />
       </div>
     </el-card>
 
     <div class="io">
-      <el-input v-model="beforeText" type="textarea" :rows="8" placeholder="请在这里输入你要查找或替换的内容" />
-      <el-input v-model="afterText" type="textarea" :rows="8" placeholder="替换为（替换模式）" />
+      <el-input
+        v-model="beforeText"
+        type="textarea"
+        :rows="8"
+        :placeholder="t('pages.textReplace.beforePlaceholder')"
+      />
+      <el-input
+        v-model="afterText"
+        type="textarea"
+        :rows="8"
+        :placeholder="t('pages.textReplace.afterPlaceholder')"
+      />
     </div>
 
     <el-card v-if="isRunning" shadow="never" class="progress-card">
       <el-progress :percentage="progress" />
-      <div class="current-path" :title="currentPath">正在处理：{{ currentPath || '…' }}</div>
+      <div class="current-path" :title="currentPath">
+        {{ t('pages.textReplace.processing', { path: currentPath || '…' }) }}
+      </div>
     </el-card>
 
     <el-card shadow="never" class="results">
       <template #header>
         <div class="results-header">
-          <span>匹配文件（{{ resultFiles.length }}）</span>
-          <span v-if="lastElapsedMs > 0" class="elapsed">耗时 {{ (lastElapsedMs / 1000).toFixed(3) }}s</span>
+          <span>{{ t('pages.textReplace.matchedFiles', { count: resultFiles.length }) }}</span>
+          <span v-if="lastElapsedMs > 0" class="elapsed">
+            {{ t('pages.textReplace.elapsed', { seconds: (lastElapsedMs / 1000).toFixed(3) }) }}
+          </span>
         </div>
       </template>
       <el-table
@@ -240,9 +272,11 @@ async function onOpenFile(path: string): Promise<void> {
         @row-dblclick="(row: { path: string }) => onOpenFile(row.path)"
       >
         <el-table-column type="index" width="56" label="#" />
-        <el-table-column label="文件路径" prop="path" show-overflow-tooltip>
+        <el-table-column :label="t('pages.textReplace.colPath')" prop="path" show-overflow-tooltip>
           <template #default="{ row }">
-            <span class="file-path" title="双击打开" @click="onOpenFile(row.path)">{{ row.path }}</span>
+            <span class="file-path" :title="t('pages.textReplace.openHint')" @click="onOpenFile(row.path)">
+              {{ row.path }}
+            </span>
           </template>
         </el-table-column>
       </el-table>
@@ -275,7 +309,8 @@ async function onOpenFile(path: string): Promise<void> {
 }
 
 .label {
-  width: 90px;
+  /* 英文标签更长（"Execution mode:"）—— 用 min-width 让它按内容撑开，别挤出固定宽度 */
+  min-width: 90px;
   flex: none;
   color: var(--el-text-color-secondary);
   font-size: 13px;

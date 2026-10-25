@@ -3,6 +3,7 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { CodeLanguage } from '@/utils/codeLanguages'
@@ -29,7 +30,7 @@ defineOptions({ name: "dataformat-js" });
  * ⚠️ 输出框在按下「格式化」前保持为空，不做"输入即镜像到输出"（大文件会卡）。
  */
 
-const PLACEHOLDER = '粘贴 JS / TS / JSON，选择选项后点击「格式化」（也可直接把文件拖进页面）'
+const { t } = useI18n()
 
 const input = ref('')
 const output = ref('')
@@ -62,6 +63,19 @@ const EDITOR_LANGUAGE: Record<JsParser, CodeLanguage> = {
 
 const editorLanguage = computed(() => EDITOR_LANGUAGE[options.parser])
 
+/**
+ * 原生文件对话框的 filter。
+ *
+ * 🔴 宿主要求「描述|通配符」交替的格式，而 `|` 又是 vue-i18n 的复数分隔符 ——
+ *    所以词条里**不存 `|`**，这里用 `join('|')` 拼回去。
+ */
+const pickFilter = computed(() =>
+  [
+    t('pages.jsFormat.pickFilterCode'), t('pages.jsFormat.pickFilterCodePattern'),
+    t('pages.jsFormat.pickFilterAll'), t('pages.jsFormat.pickFilterAllPattern'),
+  ].join('|'),
+)
+
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
@@ -71,12 +85,19 @@ function describeError(info: JsFormatErrorInfo): string {
   if (info.line === undefined) {
     return info.message
   }
-  return `第 ${info.line} 行${info.column === undefined ? '' : ` 第 ${info.column} 列`}：${info.message}`
+  if (info.column === undefined) {
+    return t('pages.jsFormat.errorAtLine', { line: info.line, message: info.message })
+  }
+  return t('pages.jsFormat.errorAtLineColumn', {
+    line: info.line,
+    column: info.column,
+    message: info.message,
+  })
 }
 
 async function run(): Promise<void> {
   if (!hasInput.value) {
-    ElMessage.warning('请输入要格式化的代码')
+    ElMessage.warning(t('pages.jsFormat.emptyInput'))
     return
   }
 
@@ -86,13 +107,13 @@ async function run(): Promise<void> {
   try {
     output.value = await formatJs(input.value, options)
     costMs.value = Math.round(performance.now() - startedAt)
-    ElMessage.success(`格式化完成（${costMs.value} ms）`)
+    ElMessage.success(t('pages.jsFormat.formatDone', { ms: costMs.value }))
   } catch (cause: unknown) {
     // 语法错误：保留上一次结果会让用户误判，直接清空并展示错误代码帧
     output.value = ''
     const info = (cause as JsFormatError).info
     errorInfo.value = info ?? { message: toMessage(cause) }
-    ElMessage.error(`格式化失败：${describeError(errorInfo.value)}`)
+    ElMessage.error(t('pages.jsFormat.formatFailed', { msg: describeError(errorInfo.value) }))
   } finally {
     formatting.value = false
   }
@@ -108,9 +129,9 @@ async function copyOutput(): Promise<void> {
     } else {
       await navigator.clipboard.writeText(output.value)
     }
-    ElMessage.success('已复制')
+    ElMessage.success(t('pages.jsFormat.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.jsFormat.copyFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -121,7 +142,7 @@ async function pasteInput(): Promise<void> {
       : await navigator.clipboard.readText()
     errorInfo.value = null
   } catch (cause: unknown) {
-    ElMessage.error(`粘贴失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.jsFormat.pasteFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -135,15 +156,14 @@ function applyParserByFileName(fileName: string): void {
 
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前不在宿主中，无法调用原生文件对话框')
+    ElMessage.warning(t('pages.jsFormat.notInHost'))
     return
   }
 
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择代码文件',
-      filter:
-        '代码文件 (*.js;*.mjs;*.cjs;*.jsx;*.ts;*.tsx;*.json)|*.js;*.mjs;*.cjs;*.jsx;*.ts;*.tsx;*.json|所有文件 (*.*)|*.*',
+      title: t('pages.jsFormat.pickTitle'),
+      filter: pickFilter.value,
     })
     if (picked.canceled || picked.paths.length === 0) {
       return
@@ -153,9 +173,9 @@ async function openFile(): Promise<void> {
     output.value = ''
     errorInfo.value = null
     applyParserByFileName(file.path)
-    ElMessage.success(`已读取 ${file.path}`)
+    ElMessage.success(t('pages.jsFormat.readOk', { path: file.path }))
   } catch (cause: unknown) {
-    ElMessage.error(`读取失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.jsFormat.readFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -187,7 +207,14 @@ function onParserChange(value: JsParser): void {
 // 拖入文件载入（v-drop-load，全局指令）：见 directives/dropLoad.ts
 const dropLoad: DropLoadOptions = {
   exts: ['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.json', '.txt'],
-  hint: '松开载入代码文件',
+  /**
+   * 🔴 用 **getter** 而不是静态字符串：指令在语言切换时会重新读
+   *    `binding.value.hint`（见 directives/dropLoad.ts 的 applyHint / overlayHint），
+   *    getter 才会拿到**当前**语言的文案；写成静态字符串就永远停在中英文切换前的那一版。
+   */
+  get hint() {
+    return t('pages.jsFormat.dropHint')
+  },
   onLoad: (content, fileName) => {
     input.value = content
     output.value = ''
@@ -201,10 +228,11 @@ const dropLoad: DropLoadOptions = {
   <div class="js-format" v-drop-load="dropLoad">
     <el-card shadow="never" class="options">
       <div class="option-row">
-        <span class="option-label">语言</span>
+        <span class="option-label">{{ t('pages.jsFormat.language') }}</span>
         <el-select
           :model-value="options.parser"
           class="parser-select"
+          popper-class="js-format-parser-popper"
           @change="onParserChange"
         >
           <el-option
@@ -213,53 +241,61 @@ const dropLoad: DropLoadOptions = {
             :label="parser.label"
             :value="parser.value"
           >
-            <span>{{ parser.label }}</span>
-            <span class="option-hint">{{ parser.hint }}</span>
+            <span class="option-name">{{ parser.label }}</span>
+            <span class="option-hint">{{ t(parser.hintKey) }}</span>
           </el-option>
         </el-select>
 
         <el-divider direction="vertical" />
 
-        <span class="option-label">缩进</span>
+        <span class="option-label">{{ t('pages.jsFormat.indent') }}</span>
         <el-select v-model="options.indent" class="indent-select">
-          <el-option :value="2" label="2 空格" />
-          <el-option :value="4" label="4 空格" />
+          <el-option :value="2" :label="t('pages.jsFormat.indent2')" />
+          <el-option :value="4" :label="t('pages.jsFormat.indent4')" />
         </el-select>
-        <el-checkbox v-model="options.useTabs">用 Tab</el-checkbox>
+        <el-checkbox v-model="options.useTabs">{{ t('pages.jsFormat.useTabs') }}</el-checkbox>
 
         <el-divider direction="vertical" />
 
-        <span class="option-label">引号</span>
+        <span class="option-label">{{ t('pages.jsFormat.quotes') }}</span>
         <el-select v-model="options.singleQuote" class="quote-select">
-          <el-option :value="true" label="单引号" />
-          <el-option :value="false" label="双引号" />
+          <el-option :value="true" :label="t('pages.jsFormat.singleQuote')" />
+          <el-option :value="false" :label="t('pages.jsFormat.doubleQuote')" />
         </el-select>
-        <el-checkbox v-model="options.semi">结尾分号</el-checkbox>
+        <el-checkbox v-model="options.semi">{{ t('pages.jsFormat.semi') }}</el-checkbox>
 
         <el-divider direction="vertical" />
 
-        <span class="option-label">行宽</span>
+        <span class="option-label">{{ t('pages.jsFormat.printWidth') }}</span>
         <el-select v-model="options.printWidth" class="width-select">
           <el-option :value="80" label="80" />
           <el-option :value="100" label="100" />
           <el-option :value="120" label="120" />
         </el-select>
-        <span class="option-label">尾逗号</span>
+        <span class="option-label">{{ t('pages.jsFormat.trailingComma') }}</span>
         <el-select v-model="options.trailingComma" class="comma-select">
-          <el-option value="none" label="不加" />
+          <el-option value="none" :label="t('pages.jsFormat.trailingCommaNone')" />
           <el-option value="es5" label="ES5" />
-          <el-option value="all" label="全部" />
+          <el-option value="all" :label="t('pages.jsFormat.trailingCommaAll')" />
         </el-select>
 
-        <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
-        <el-button type="primary" :disabled="!hasInput" :loading="formatting" @click="run">
-          格式化
-        </el-button>
-
+        <!--
+          页面级动作条统一用默认尺寸：与其它页头部按钮一致。
+          🔴 「格式化」放进 `.option-actions` 而不是单独当兄弟节点 ——
+             英文的文案更长，选项行放不下时 flex 会换行；
+             单独放的话主按钮会被甩到下一行的**最左边**，和右对齐的动作组脱节。
+        -->
         <div class="option-actions">
-          <el-button text :disabled="!hasOutput" @click="copyOutput">复制</el-button>
-          <el-button text :disabled="!hasOutput" @click="useOutputAsInput">结果 → 输入</el-button>
-          <el-button text :disabled="!input && !output" @click="clearAll">清空</el-button>
+          <el-button type="primary" :disabled="!hasInput" :loading="formatting" @click="run">
+            {{ t('pages.jsFormat.format') }}
+          </el-button>
+          <el-button text :disabled="!hasOutput" @click="copyOutput">{{ t('pages.jsFormat.copy') }}</el-button>
+          <el-button text :disabled="!hasOutput" @click="useOutputAsInput">
+            {{ t('pages.jsFormat.resultToInput') }}
+          </el-button>
+          <el-button text :disabled="!input && !output" @click="clearAll">
+            {{ t('pages.jsFormat.clear') }}
+          </el-button>
         </div>
       </div>
     </el-card>
@@ -268,13 +304,15 @@ const dropLoad: DropLoadOptions = {
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">输入代码</span>
+            <span class="pane-title">{{ t('pages.jsFormat.inputPane') }}</span>
             <span class="pane-actions">
-              <el-tag v-if="hasInput" size="small" effect="plain">{{ input.length }} 字符</el-tag>
-              <el-button size="small" text @click="useSample">示例</el-button>
-              <el-button size="small" text @click="pasteInput">粘贴</el-button>
+              <el-tag v-if="hasInput" size="small" effect="plain">
+                {{ t('pages.jsFormat.charCount', { count: input.length }) }}
+              </el-tag>
+              <el-button size="small" text @click="useSample">{{ t('pages.jsFormat.sample') }}</el-button>
+              <el-button size="small" text @click="pasteInput">{{ t('pages.jsFormat.paste') }}</el-button>
               <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
-                打开文件
+                {{ t('pages.jsFormat.openFile') }}
               </el-button>
             </span>
           </div>
@@ -283,17 +321,17 @@ const dropLoad: DropLoadOptions = {
           v-model="input"
           class="editor"
           :language="editorLanguage"
-          :placeholder="PLACEHOLDER"
+          :placeholder="t('pages.jsFormat.editorPlaceholder')"
         />
       </el-card>
 
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">格式化结果</span>
+            <span class="pane-title">{{ t('pages.jsFormat.resultPane') }}</span>
             <span class="pane-actions">
               <el-tag v-if="hasOutput" size="small" effect="plain">
-                {{ output.length }} 字符 · {{ costMs }} ms
+                {{ t('pages.jsFormat.resultCharCount', { count: output.length, ms: costMs }) }}
               </el-tag>
             </span>
           </div>
@@ -316,7 +354,7 @@ const dropLoad: DropLoadOptions = {
           :model-value="output"
           :language="editorLanguage"
           readonly
-          placeholder="格式化结果显示在这里"
+          :placeholder="t('pages.jsFormat.resultPlaceholder')"
         />
       </el-card>
     </div>
@@ -351,6 +389,8 @@ const dropLoad: DropLoadOptions = {
   font-size: 13px;
   color: var(--el-text-color-secondary);
   white-space: nowrap;
+  /* 英文标签更长（"Trailing comma"）—— 不允许被压扁，宁可整块换行 */
+  flex-shrink: 0;
 }
 
 /* 各选项下拉按内容给最小宽度，避免行内挤成一团 */
@@ -362,8 +402,9 @@ const dropLoad: DropLoadOptions = {
   width: 100px;
 }
 
+/* 英文 "Single quotes" 比中文「单引号」长 —— 100px 会被截成 "Single ..."，加宽 */
 .quote-select {
-  width: 100px;
+  width: 132px;
 }
 
 .width-select {
@@ -374,16 +415,31 @@ const dropLoad: DropLoadOptions = {
   width: 92px;
 }
 
+/* 解析器下拉的选项内容：语言名一行、说明一行（英文说明更长，单行会被省略号截断） */
+.option-name {
+  display: block;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 .option-hint {
-  margin-left: 8px;
+  display: block;
+  margin-top: 2px;
   font-size: 12px;
+  line-height: 1.4;
   color: var(--el-text-color-placeholder);
 }
 
 .option-actions {
   display: flex;
+  align-items: center;
   gap: 4px;
   margin-left: auto;
+
+  /* 主操作（格式化）与次操作之间留一道缝 */
+  .el-button--primary {
+    margin-right: 12px;
+  }
 }
 
 .panes {
@@ -418,7 +474,9 @@ const dropLoad: DropLoadOptions = {
 
 .pane-title {
   font-weight: 600;
-  white-space: nowrap;
+  /* 英文标题更长 —— 允许折行，别把动作条挤出去 */
+  min-width: 0;
+  word-break: break-word;
 }
 
 .pane-actions {
@@ -452,5 +510,20 @@ const dropLoad: DropLoadOptions = {
 .editor {
   flex: 1;
   min-height: 0;
+}
+</style>
+
+<!--
+  解析器下拉的样式必须是**全局**的 ——
+  Element Plus 的下拉面板被 teleport 到 body，scoped 的属性选择器够不着它。
+  默认 `.el-select-dropdown__item` 是 `height:34px; white-space:nowrap; overflow:hidden`，
+  两行内容（语言名 + 说明）会被裁掉；英文说明更长，必须让它能换行 + 自动高度。
+-->
+<style>
+.js-format-parser-popper .el-select-dropdown__item {
+  height: auto;
+  padding: 6px 20px;
+  line-height: 1.4;
+  white-space: normal;
 }
 </style>

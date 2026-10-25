@@ -7,19 +7,20 @@
 
 export interface ToolCategory {
   id: string
-  label: string
+  /** i18n 词条 key（`pages.home.category*`），视图里用 `t(cat.labelKey)` 取值 */
+  labelKey: string
   /** 路由前缀（匹配 card.route 的开头） */
   prefixes: string[]
 }
 
 export const TOOL_CATEGORIES: ToolCategory[] = [
-  { id: 'all', label: '全部', prefixes: [] },
-  { id: 'dev', label: '开发', prefixes: ['/encoding', '/string', '/dataformat', '/converters'] },
-  { id: 'network', label: '网络', prefixes: ['/debugging'] },
-  { id: 'utility', label: '工具', prefixes: ['/utility'] },
-  { id: 'system', label: '系统', prefixes: ['/management'] },
-  { id: 'media', label: '自媒体', prefixes: ['/mediaing'] },
-  { id: 'common', label: '常用', prefixes: ['/', '/bridge', '/settings'] },
+  { id: 'all', labelKey: 'pages.home.categoryAll', prefixes: [] },
+  { id: 'dev', labelKey: 'pages.home.categoryDev', prefixes: ['/encoding', '/string', '/dataformat', '/converters'] },
+  { id: 'network', labelKey: 'pages.home.categoryNetwork', prefixes: ['/debugging'] },
+  { id: 'utility', labelKey: 'pages.home.categoryUtility', prefixes: ['/utility'] },
+  { id: 'system', labelKey: 'pages.home.categorySystem', prefixes: ['/management'] },
+  { id: 'media', labelKey: 'pages.home.categoryMedia', prefixes: ['/mediaing'] },
+  { id: 'common', labelKey: 'pages.home.categoryCommon', prefixes: ['/', '/bridge', '/settings'] },
 ]
 
 /** 按路由前缀取分类 id（取最长前缀命中；无命中归「开发」）。 */

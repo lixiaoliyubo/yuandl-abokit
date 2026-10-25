@@ -2,6 +2,7 @@
 
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { EditPen, Refresh } from '@element-plus/icons-vue'
 import ShortcutKeys from '@/components/ShortcutKeys.vue'
@@ -25,6 +26,7 @@ defineOptions({ name: "home" });
  */
 
 const router = useRouter()
+const { t } = useI18n()
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 
@@ -38,6 +40,22 @@ const hotkeySummary = ref('')
 
 const unmigratedCount = computed(() => cards.value.filter((card) => !card.migrated).length)
 const shortcutCount = computed(() => cards.value.filter((card) => card.keys.length > 0).length)
+
+/**
+ * 工具条上的卡片统计（占位符拼接 —— 中英文语序不同，不能把词拆开写死）。
+ */
+const cardStatsText = computed(() =>
+  unmigratedCount.value > 0
+    ? t('pages.home.cardStatsUnmigrated', {
+        cards: cards.value.length,
+        shortcuts: shortcutCount.value,
+        unmigrated: unmigratedCount.value,
+      })
+    : t('pages.home.cardStats', {
+        cards: cards.value.length,
+        shortcuts: shortcutCount.value,
+      }),
+)
 
 // ---------------------------------------------------------------------------
 // 类型筛选：点类型 chips 只显示该类工具（映射见 utils/toolCategories.ts）
@@ -63,7 +81,7 @@ const filteredCards = computed(() =>
 
 async function loadCards(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    loadError.value = '宿主桥接不可用（请从应用内打开本页）'
+    loadError.value = t('pages.home.loadErrorHost')
     return
   }
 
@@ -92,7 +110,7 @@ void loadCards()
  */
 function openCard(card: NavCardDto): void {
   if (!card.migrated || !card.route) {
-    ElMessage.warning(`「${card.title}」尚未迁移到新工程`)
+    ElMessage.warning(t('pages.home.cardNotMigrated', { title: card.title }))
     return
   }
 
@@ -124,7 +142,7 @@ const showInvalid = computed(() => {
 
 function openDialog(card: NavCardDto): void {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.home.hostUnavailable'))
     return
   }
 
@@ -150,7 +168,7 @@ async function describe(input: ShortcutKeyPress | string): Promise<void> {
   try {
     description.value = await hostApi.home.describeShortcut(input)
   } catch (cause: unknown) {
-    ElMessage.error(`解析按键失败：${messageOf(cause)}`)
+    ElMessage.error(t('pages.home.parseFailed', { msg: messageOf(cause) }))
   }
 }
 
@@ -212,15 +230,15 @@ async function saveDialog(): Promise<void> {
     hotkeySummary.value = result.hotkeys
     await loadCards()
     closeDialog()
-    ElMessage.success('快捷键设置已保存')
+    ElMessage.success(t('pages.home.shortcutSaved'))
   } catch (cause: unknown) {
     // 宿主把「快捷键设置重复」回成 `ok:false / code:HotkeyDuplicate`（旧 Notification.Error 文案）
     if (cause instanceof HostCallError && cause.code === 'HotkeyDuplicate') {
-      ElMessage.error('快捷键设置重复')
+      ElMessage.error(t('pages.home.shortcutDuplicate'))
     } else if (cause instanceof HostCallError && cause.code === 'InvalidShortcut') {
       ElMessage.error(cause.message)
     } else {
-      ElMessage.error(`保存失败：${messageOf(cause)}`)
+      ElMessage.error(t('pages.home.saveFailed', { msg: messageOf(cause) }))
     }
   } finally {
     saving.value = false
@@ -236,6 +254,11 @@ function glyphOf(card: NavCardDto): string {
   return String.fromCharCode(card.iconGlyph)
 }
 
+/** 卡片悬浮提示：描述来自宿主；未迁移时补一句本地化后缀 */
+function cardTitle(card: NavCardDto): string {
+  return card.migrated ? card.description : `${card.description}${t('pages.home.notMigratedSuffix')}`
+}
+
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onDialogKeyDown, true)
 })
@@ -244,15 +267,12 @@ onBeforeUnmount(() => {
 <template>
   <div class="home">
     <div class="home__bar">
-      <span class="home__count">
-        共 {{ cards.length }} 张卡片 · 已设快捷键 {{ shortcutCount }}
-        <template v-if="unmigratedCount > 0"> · 未迁移 {{ unmigratedCount }}</template>
-      </span>
+      <span class="home__count">{{ cardStatsText }}</span>
       <el-tooltip v-if="hotkeySummary" :content="hotkeySummary" placement="bottom">
-        <el-tag size="small" effect="plain" type="info">全局热键</el-tag>
+        <el-tag size="small" effect="plain" type="info">{{ t('pages.home.globalHotkeys') }}</el-tag>
       </el-tooltip>
       <span class="home__spacer" />
-      <el-button :icon="Refresh" size="small" :loading="loading" @click="loadCards">刷新</el-button>
+      <el-button :icon="Refresh" size="small" :loading="loading" @click="loadCards">{{ t('pages.home.refresh') }}</el-button>
     </div>
 
     <!-- 类型筛选 chips：点击只显示该类工具 -->
@@ -264,7 +284,7 @@ onBeforeUnmount(() => {
         size="small"
         @change="activeCategory = cat.id"
       >
-        {{ cat.label }}
+        {{ t(cat.labelKey) }}
       </el-check-tag>
     </div>
 
@@ -274,17 +294,17 @@ onBeforeUnmount(() => {
       :closable="false"
       show-icon
       :title="loadError"
-      :description="dbTarget ? `目标库：${dbTarget}` : undefined"
+      :description="dbTarget ? t('pages.home.dbTarget', { db: dbTarget }) : undefined"
     />
 
-    <el-empty v-else-if="!loading && filteredCards.length === 0" description="没有启用中的导航卡片" />
+    <el-empty v-else-if="!loading && filteredCards.length === 0" :description="t('pages.home.emptyCards')" />
 
     <div v-else v-loading="loading" class="home__wall">
       <div v-for="card in filteredCards" :key="card.id" class="card-slot">
         <div
           class="card"
           :class="{ 'card--unmigrated': !card.migrated }"
-          :title="card.migrated ? card.description : `${card.description}（该页尚未迁移）`"
+          :title="cardTitle(card)"
           tabindex="0"
           @click="openCard(card)"
           @keydown.enter="openCard(card)"
@@ -302,7 +322,7 @@ onBeforeUnmount(() => {
               class="card__edit"
               text
               :icon="EditPen"
-              title="激活快捷键"
+              :title="t('pages.home.activateShortcut')"
               @click.stop="openDialog(card)"
             />
           </div>
@@ -313,7 +333,7 @@ onBeforeUnmount(() => {
             <span v-if="card.keys.length > 0" class="card__keys">
               <ShortcutKeys :keys="card.keys" size="small" />
             </span>
-            <span v-if="!card.migrated" class="card__badge">未迁移</span>
+            <span v-if="!card.migrated" class="card__badge">{{ t('pages.home.notMigratedBadge') }}</span>
           </div>
         </div>
       </div>
@@ -322,18 +342,18 @@ onBeforeUnmount(() => {
     <!-- 快捷键设置对话框：标题与按钮文案逐字对齐旧 ContentDialog -->
     <el-dialog
       v-model="dialogVisible"
-      title="激活快捷键"
+      :title="t('pages.home.activateShortcut')"
       width="550px"
       align-center
       :close-on-click-modal="false"
       @closed="closeDialog"
     >
       <div class="hotkey-dialog">
-        <p class="hotkey-dialog__hint">按组合键可更改此快捷方式</p>
+        <p class="hotkey-dialog__hint">{{ t('pages.home.dialogHint') }}</p>
 
         <div class="hotkey-dialog__keys">
           <ShortcutKeys v-if="description && description.keys.length > 0" :keys="description.keys" size="large" />
-          <span v-else class="hotkey-dialog__empty">等待按键…</span>
+          <span v-else class="hotkey-dialog__empty">{{ t('pages.home.waitingKeys') }}</span>
         </div>
 
         <el-alert
@@ -341,36 +361,33 @@ onBeforeUnmount(() => {
           type="error"
           :closable="false"
           show-icon
-          title="无效快捷键"
+          :title="t('pages.home.invalidShortcut')"
         />
         <el-alert
           v-if="description?.altGr"
           type="warning"
           :closable="false"
           show-icon
-          title="Alt Gr 可能干扰快捷键"
+          :title="t('pages.home.altGrWarning')"
         />
 
-        <p class="hotkey-dialog__tip">
-          只有以 <strong>Windows</strong>键、<strong>Ctrl</strong>、<strong>Alt</strong> 或
-          <strong>Shift</strong> 开头的快捷键才有效。
-        </p>
+        <p class="hotkey-dialog__tip">{{ t('pages.home.dialogTip') }}</p>
         <p v-if="dialogCard" class="hotkey-dialog__target">
-          目标：{{ dialogCard.title }}
-          <span v-if="description?.text" class="mono">（{{ description.text }}）</span>
+          {{ t('pages.home.dialogTarget', { title: dialogCard.title }) }}
+          <span v-if="description?.text" class="mono">{{ t('pages.home.dialogTargetDetail', { text: description.text }) }}</span>
         </p>
       </div>
 
       <template #footer>
-        <el-button :disabled="saving" @click="resetDialog">重置</el-button>
-        <el-button :disabled="saving" @click="closeDialog">取消</el-button>
+        <el-button :disabled="saving" @click="resetDialog">{{ t('pages.home.reset') }}</el-button>
+        <el-button :disabled="saving" @click="closeDialog">{{ t('pages.home.cancel') }}</el-button>
         <el-button
           type="primary"
           :loading="saving"
           :disabled="!description?.savable || !lastPress"
           @click="saveDialog"
         >
-          保存
+          {{ t('pages.home.save') }}
         </el-button>
       </template>
     </el-dialog>

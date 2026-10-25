@@ -6,9 +6,12 @@
  */
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { Delete, Plus, CopyDocument, VideoPlay, VideoPause, Upload, Download } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 defineOptions({ name: "debugging-mock-server" });
+
+const { t } = useI18n()
 
 interface MockRule {
   id: number
@@ -82,17 +85,17 @@ function ruleJson(): string {
 
 async function start(): Promise<void> {
   if (rules.value.length === 0) {
-    ElMessage.warning('先添加至少一条规则')
+    ElMessage.warning(t('pages.mockServer.needRule'))
     return
   }
   try {
     const r = await hostApi.native.mockServerStart(ruleJson(), port.value.trim() || '0')
     running.value = true
     actualPort.value = r.port
-    ElMessage.success(`Mock Server 已启动：http://127.0.0.1:${r.port}/（${r.ruleCount} 条规则）`)
+    ElMessage.success(t('pages.mockServer.started', { port: r.port, count: r.ruleCount }))
     startLogPolling()
   } catch (e) {
-    ElMessage.error(`启动失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.mockServer.startFailed', { msg: (e as Error).message }))
   }
 }
 
@@ -102,9 +105,9 @@ async function stop(): Promise<void> {
     running.value = false
     actualPort.value = 0
     stopLogPolling()
-    ElMessage.success('已停止')
+    ElMessage.success(t('pages.mockServer.stopped'))
   } catch (e) {
-    ElMessage.error(`停止失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.mockServer.stopFailed', { msg: (e as Error).message }))
   }
 }
 
@@ -142,9 +145,9 @@ async function copyBaseUrl(): Promise<void> {
   if (!actualPort.value) return
   try {
     await navigator.clipboard.writeText(`http://127.0.0.1:${actualPort.value}`)
-    ElMessage.success('已复制 BaseURL')
+    ElMessage.success(t('pages.mockServer.baseUrlCopied'))
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(t('pages.mockServer.copyFailed'))
   }
 }
 
@@ -164,12 +167,12 @@ function importRules(ev: Event): void {
   reader.onload = () => {
     try {
       const arr = JSON.parse(String(reader.result)) as Omit<MockRule, 'id'>[]
-      if (!Array.isArray(arr)) throw new Error('格式需为数组')
+      if (!Array.isArray(arr)) throw new Error(t('pages.mockServer.importBadFormat'))
       for (const r of arr) rules.value.push({ ...r, id: keySeq++ })
       persist()
-      ElMessage.success(`已导入 ${arr.length} 条规则`)
+      ElMessage.success(t('pages.mockServer.imported', { count: arr.length }))
     } catch (e) {
-      ElMessage.error(`导入失败：${(e as Error).message}`)
+      ElMessage.error(t('pages.mockServer.importFailed', { msg: (e as Error).message }))
     }
   }
   reader.readAsText(f)
@@ -188,55 +191,67 @@ onBeforeUnmount(stopLogPolling)
     <el-card shadow="never">
       <div class="ctrl-bar">
         <el-input v-model="port" :disabled="running" class="port-input mono" placeholder="9800">
-          <template #prepend>端口</template>
+          <template #prepend>{{ t('pages.mockServer.port') }}</template>
         </el-input>
-        <el-button v-if="!running" type="primary" :icon="VideoPlay" :disabled="!nativeBridgeAvailable" @click="start">启动</el-button>
-        <el-button v-else type="danger" :icon="VideoPause" @click="stop">停止</el-button>
+        <el-button v-if="!running" type="primary" :icon="VideoPlay" :disabled="!nativeBridgeAvailable" @click="start">
+          {{ t('pages.mockServer.start') }}
+        </el-button>
+        <el-button v-else type="danger" :icon="VideoPause" @click="stop">{{ t('pages.mockServer.stop') }}</el-button>
         <el-tag :type="running ? 'success' : 'info'" size="small">
-          {{ running ? `运行中 · http://127.0.0.1:${actualPort}` : '未运行' }}
+          {{
+            running
+              ? t('pages.mockServer.runningTag', { port: actualPort })
+              : t('pages.mockServer.notRunning')
+          }}
         </el-tag>
-        <el-button v-if="running" :icon="CopyDocument" size="small" @click="copyBaseUrl">复制 BaseURL</el-button>
+        <el-button v-if="running" :icon="CopyDocument" size="small" @click="copyBaseUrl">
+          {{ t('pages.mockServer.copyBaseUrl') }}
+        </el-button>
         <div class="spacer" />
-        <el-button :icon="Plus" size="small" @click="addRule(); persist()">新增规则</el-button>
+        <el-button :icon="Plus" size="small" @click="addRule(); persist()">
+          {{ t('pages.mockServer.addRule') }}
+        </el-button>
         <label class="import-btn">
-          <el-button :icon="Upload" size="small">导入 JSON</el-button>
+          <el-button :icon="Upload" size="small">{{ t('pages.mockServer.importJson') }}</el-button>
           <input type="file" accept=".json" class="file-input" @change="importRules" />
         </label>
-        <el-button :icon="Download" size="small" @click="exportRules">导出 JSON</el-button>
+        <el-button :icon="Download" size="small" @click="exportRules">
+          {{ t('pages.mockServer.exportJson') }}
+        </el-button>
       </div>
-      <div class="tip">只绑定 127.0.0.1 回环，外部机器访问不到；路径前缀匹配、最长优先，未命中回 404；修改规则后需重启生效</div>
+      <div class="tip">{{ t('pages.mockServer.tip') }}</div>
     </el-card>
 
     <el-card shadow="never">
       <el-table :data="rules" size="small">
-        <el-table-column label="方法" width="110">
+        <el-table-column :label="t('pages.mockServer.colMethod')" width="110">
           <template #default="{ row }">
             <el-select v-model="row.method" size="small">
               <el-option v-for="m in ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD']" :key="m" :label="m" :value="m" />
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="路径（前缀匹配）" min-width="180">
+        <el-table-column :label="t('pages.mockServer.colPath')" min-width="180">
           <template #default="{ row }">
             <el-input v-model="row.path" size="small" class="mono" placeholder="/api/xxx" @change="persist" />
           </template>
         </el-table-column>
-        <el-table-column label="状态码" width="110">
+        <el-table-column :label="t('pages.mockServer.colStatus')" width="110">
           <template #default="{ row }">
             <el-input-number v-model="row.statusCode" size="small" :min="100" :max="599" :controls="false" @change="persist" />
           </template>
         </el-table-column>
-        <el-table-column label="延迟(ms)" width="100">
+        <el-table-column :label="t('pages.mockServer.colDelay')" width="100">
           <template #default="{ row }">
             <el-input-number v-model="row.delayMs" size="small" :min="0" :max="60000" :controls="false" @change="persist" />
           </template>
         </el-table-column>
-        <el-table-column label="响应体" min-width="200">
+        <el-table-column :label="t('pages.mockServer.colBody')" min-width="200">
           <template #default="{ row }">
             <el-input v-model="row.body" size="small" type="textarea" :rows="1" class="mono" @change="persist" />
           </template>
         </el-table-column>
-        <el-table-column label="响应头（Key: Value 每行）" min-width="160">
+        <el-table-column :label="t('pages.mockServer.colHeaders')" min-width="200">
           <template #default="{ row }">
             <el-input v-model="row.headers" size="small" type="textarea" :rows="1" class="mono" placeholder="X-Mock: 1" @change="persist" />
           </template>
@@ -247,14 +262,20 @@ onBeforeUnmount(stopLogPolling)
           </template>
         </el-table-column>
       </el-table>
-      <el-empty v-if="!rules.length" description="新增规则开始 Mock，如 GET /api/user → 200 {&quot;id&quot;:1}" :image-size="64" />
+      <el-empty
+        v-if="!rules.length"
+        :description="t('pages.mockServer.emptyDescription')"
+        :image-size="64"
+      />
     </el-card>
 
     <el-card v-if="running" shadow="never">
-      <template #header><span>访问日志（2s 轮询，最近 200 条）</span></template>
+      <template #header><span>{{ t('pages.mockServer.logHeader') }}</span></template>
       <div class="log-list mono">
         <div v-for="(l, i) in logs" :key="i" class="log-line">{{ l }}</div>
-        <div v-if="!logs.length" class="dim">暂无请求；curl http://127.0.0.1:{{ actualPort }}/your-path 试一下</div>
+        <div v-if="!logs.length" class="dim">
+          {{ t('pages.mockServer.logEmpty', { port: actualPort }) }}
+        </div>
       </div>
     </el-card>
   </div>

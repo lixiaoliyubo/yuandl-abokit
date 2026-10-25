@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 import { HostCallError, hostApi, isDomainAvailable } from '@/api/host'
@@ -33,6 +34,8 @@ defineOptions({ name: "debugging-front-env" });
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 
+const { t } = useI18n()
+
 /** 可用固定盘 */
 const drives = ref<string[]>([])
 /** 选中的根目录 */
@@ -50,10 +53,30 @@ const registry = ref('')
 const running = ref(false)
 /** 进度百分比 */
 const progressValue = ref(0)
-/** 进度文本 */
-const progressText = ref('准备就绪')
-/** 当前步骤名 */
-const currentStep = ref('未开始')
+/**
+ * 🔴 **进度状态独立成字段** —— 进度文案经 `t()` 取值后**不能再与中文字面量比较**，
+ *    所以「部署失败」这类判断改由 `progressState` 驱动（文案与进度条状态都用它）。
+ */
+type ProgressState = 'ready' | 'preparing' | 'running' | 'canceled' | 'failed' | 'done'
+const PROGRESS_TEXT_KEY: Record<ProgressState, string> = {
+  ready: 'pages.frontEnvDev.progressReady',
+  preparing: 'pages.frontEnvDev.progressPreparing',
+  running: 'pages.frontEnvDev.progressRunning',
+  canceled: 'pages.frontEnvDev.progressCanceled',
+  failed: 'pages.frontEnvDev.progressFailed',
+  done: 'pages.frontEnvDev.progressDone',
+}
+const progressState = ref<ProgressState>('ready')
+/** 宿主回推的进度文本（数据）；为空时回落到本地化的状态文案 */
+const hostProgressText = ref('')
+/** 当前步骤名（宿主回推的数据；为空时显示「未开始」） */
+const currentStep = ref('')
+
+const progressText = computed(() => hostProgressText.value || t(PROGRESS_TEXT_KEY[progressState.value]))
+const progressStatus = computed<'success' | 'exception' | undefined>(() => {
+  if (progressState.value === 'failed') return 'exception'
+  return progressValue.value >= 100 ? 'success' : undefined
+})
 
 /** 日志（追加；不截断） */
 const logLines = ref<string[]>([])
@@ -98,10 +121,10 @@ function statusTagType(state: StepState): 'info' | 'primary' | 'success' | 'dang
 }
 
 function statusTagText(state: StepState): string {
-  if (state === 'running') return '执行中'
-  if (state === 'done') return '已完成'
-  if (state === 'failed') return '失败'
-  return '等待'
+  if (state === 'running') return t('pages.frontEnvDev.statusRunning')
+  if (state === 'done') return t('pages.frontEnvDev.statusDone')
+  if (state === 'failed') return t('pages.frontEnvDev.statusFailed')
+  return t('pages.frontEnvDev.statusWaiting')
 }
 
 const selectedCount = computed(() => selectedStepIds.value.length)
@@ -137,42 +160,47 @@ async function scrollLogToBottom(): Promise<void> {
 
 async function onStart(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('当前环境没有宿主桥接，环境部署不可用')
+    ElMessage.warning(t('pages.frontEnvDev.noHost'))
     return
   }
   if (!rootDir.value) {
-    ElMessage.error('请选择部署根目录')
+    ElMessage.error(t('pages.frontEnvDev.needRootDir'))
     return
   }
   if (selectedCount.value === 0) {
-    ElMessage.error('请至少勾选一个部署步骤')
+    ElMessage.error(t('pages.frontEnvDev.needStep'))
     return
   }
 
   // 非管理员：先落日志再弹确认
   if (!isAdmin.value) {
-    appendLog('⚠️ 警告：程序当前未以管理员权限运行！')
-    appendLog('部分操作（如设置系统环境变量）需要管理员权限才能成功执行。')
-    appendLog('建议：关闭程序，右键点击程序图标，选择"以管理员身份运行"。')
+    appendLog(t('pages.frontEnvDev.adminLogWarn'))
+    appendLog(t('pages.frontEnvDev.adminLogNeed'))
+    appendLog(t('pages.frontEnvDev.adminLogAdvice'))
     appendLog('')
 
     const proceed = await ElMessageBox.confirm(
-      '程序当前未以管理员身份运行，这可能导致环境变量设置失败。\n是否继续执行部署？',
-      '权限提示',
-      { type: 'warning', confirmButtonText: '继续执行', cancelButtonText: '取消' },
+      t('pages.frontEnvDev.adminConfirmBody'),
+      t('pages.frontEnvDev.adminConfirmTitle'),
+      {
+        type: 'warning',
+        confirmButtonText: t('pages.frontEnvDev.adminConfirmOk'),
+        cancelButtonText: t('pages.frontEnvDev.adminConfirmCancel'),
+      },
     ).then(
       () => true,
       () => false,
     )
     if (!proceed) {
-      appendLog('❌ 部署操作已由用户取消。')
+      appendLog(t('pages.frontEnvDev.canceledLog'))
       return
     }
   }
 
   logLines.value = []
   progressValue.value = 0
-  progressText.value = '准备中…'
+  progressState.value = 'preparing'
+  hostProgressText.value = ''
   resetStepStatus()
 
   try {
@@ -190,7 +218,7 @@ async function onCancel(): Promise<void> {
   if (!running.value) return
   try {
     await hostApi.frontEnvDev.cancel()
-    ElMessage.warning('已请求取消部署…')
+    ElMessage.warning(t('pages.frontEnvDev.cancelRequested'))
   } catch (cause) {
     ElMessage.error(describeError(cause))
   }
@@ -206,37 +234,41 @@ function onLog(payload: FrontEnvDevLogPayload): void {
 
 function onProgress(payload: FrontEnvDevProgressPayload): void {
   progressValue.value = payload.percent
-  progressText.value = payload.text
+  hostProgressText.value = payload.text
   currentStep.value = payload.currentStep
+  progressState.value = 'running'
   applyProgressToSteps(payload.currentStep, payload.percent)
 }
 
 function onDone(payload: FrontEnvDevDonePayload): void {
   running.value = false
   if (payload.canceled) {
-    progressText.value = '部署已取消'
+    progressState.value = 'canceled'
+    hostProgressText.value = ''
     // 被取消时把"执行中"的那一步标回等待，避免留下一个永远转圈的步骤
     for (const key of Object.keys(stepStatus)) {
       if (stepStatus[key] === 'running') stepStatus[key] = ''
     }
-    ElMessage.warning('部署已取消')
+    ElMessage.warning(t('pages.frontEnvDev.doneCanceled'))
     return
   }
   if (!payload.success) {
-    progressText.value = '部署失败'
+    progressState.value = 'failed'
+    hostProgressText.value = ''
     // 失败时把当前"执行中"的步骤标红 —— 用户一眼看出卡在哪一步
     for (const key of Object.keys(stepStatus)) {
       if (stepStatus[key] === 'running') stepStatus[key] = 'failed'
     }
-    ElMessage.error(`环境部署过程中发生错误：${payload.message}`)
+    ElMessage.error(t('pages.frontEnvDev.deployError', { msg: payload.message }))
     return
   }
-  progressText.value = '部署完成'
+  progressState.value = 'done'
+  hostProgressText.value = ''
   progressValue.value = 100
   for (const key of Object.keys(stepStatus)) {
     if (stepStatus[key] === 'running') stepStatus[key] = 'done'
   }
-  ElMessage.success('环境部署已完成！\n\n注意：环境变量设置需要重新启动命令行窗口才能生效。')
+  ElMessage.success(t('pages.frontEnvDev.doneSuccess'))
 }
 
 // ----------------------------------------------------------------------------
@@ -279,7 +311,7 @@ onUnmounted(() => {
     <!-- 顶部：根目录 + 操作 -->
     <section class="toolbar">
       <div class="field">
-        <label id="yd-root-dir-label" class="label" for="yd-root-dir">部署根目录</label>
+        <label id="yd-root-dir-label" class="label" for="yd-root-dir">{{ t('pages.frontEnvDev.rootDirLabel') }}</label>
         <el-select
           id="yd-root-dir"
           v-model="rootDir"
@@ -293,13 +325,13 @@ onUnmounted(() => {
         <el-tag :type="isAdmin ? 'success' : 'danger'" size="small" effect="plain">
           <el-icon v-if="isAdmin"><CircleCheck /></el-icon>
           <el-icon v-else><WarningFilled /></el-icon>
-          <span class="tag-text">{{ isAdmin ? '管理员权限' : '非管理员' }}</span>
+          <span class="tag-text">{{ isAdmin ? t('pages.frontEnvDev.admin') : t('pages.frontEnvDev.nonAdmin') }}</span>
         </el-tag>
 
         <span class="spacer" />
 
-        <el-button :disabled="!canStart" type="primary" @click="onStart">开始部署</el-button>
-        <el-button :disabled="!running" type="danger" plain @click="onCancel">取消</el-button>
+        <el-button :disabled="!canStart" type="primary" @click="onStart">{{ t('pages.frontEnvDev.startDeploy') }}</el-button>
+        <el-button :disabled="!running" type="danger" plain @click="onCancel">{{ t('pages.frontEnvDev.cancelDeploy') }}</el-button>
       </div>
 
       <el-alert
@@ -307,8 +339,8 @@ onUnmounted(() => {
         type="warning"
         :closable="false"
         show-icon
-        title="未以管理员身份运行"
-        description="设置系统环境变量与系统 Path 需要管理员权限。建议关闭程序，右键以管理员身份运行后再部署。"
+        :title="t('pages.frontEnvDev.notAdminTitle')"
+        :description="t('pages.frontEnvDev.notAdminDesc')"
       />
     </section>
 
@@ -318,19 +350,21 @@ onUnmounted(() => {
         :percentage="progressValue"
         :stroke-width="22"
         :text-inside="true"
-        :status="progressText === '部署失败' ? 'exception' : progressValue >= 100 ? 'success' : undefined"
+        :status="progressStatus"
         class="progress-bar"
       />
       <p class="progress-text">{{ progressText }}</p>
-      <p class="current-step">当前步骤：{{ currentStep }}</p>
+      <p class="current-step">
+        {{ t('pages.frontEnvDev.currentStep', { step: currentStep || t('pages.frontEnvDev.stepNotStarted') }) }}
+      </p>
     </section>
 
     <!-- 步骤勾选 -->
     <section class="steps-card">
       <div class="steps-head">
-        <span>部署步骤（可自由勾选）：</span>
+        <span>{{ t('pages.frontEnvDev.stepsTitle') }}</span>
         <span class="muted">
-          共 {{ steps.length }} 步，已选 {{ selectedCount }} 步 · 镜像源 {{ registry }}
+          {{ t('pages.frontEnvDev.stepsSummary', { total: steps.length, selected: selectedCount, registry }) }}
         </span>
       </div>
       <el-checkbox-group v-model="selectedStepIds" class="steps-group yd-zebra">
@@ -351,16 +385,14 @@ onUnmounted(() => {
           </el-tag>
         </div>
       </el-checkbox-group>
-      <p class="warn">
-        ⚠️ 部署会写入系统级环境变量与 Path，属不可撤销操作，请确认后再执行。部署完成后需重新启动命令行窗口才能生效。
-      </p>
+      <p class="warn">{{ t('pages.frontEnvDev.warnText') }}</p>
     </section>
 
     <!-- 日志 -->
     <section class="pane-log">
       <div ref="logBox" class="log-box">
         <p v-for="(line, index) in logLines" :key="index" class="log-line">{{ line }}</p>
-        <p v-if="logLines.length === 0" class="muted">部署日志将显示在这里。</p>
+        <p v-if="logLines.length === 0" class="muted">{{ t('pages.frontEnvDev.logEmpty') }}</p>
       </div>
     </section>
   </div>
@@ -450,6 +482,8 @@ onUnmounted(() => {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
+  /* 🔴 英文的「N steps in total, N selected · registry <url>」比中文长得多 —— 窄屏必须允许换行 */
+  flex-wrap: wrap;
   margin-bottom: 6px;
   font-size: 13px;
 }

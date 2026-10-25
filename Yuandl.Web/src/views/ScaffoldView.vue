@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
@@ -22,15 +23,26 @@ defineOptions({ name: "utility-scaffold" });
  * 保存走宿主 `file.saveText`（有"另存为"对话框），浏览器降级为下载 Blob。
  */
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
+const { t } = useI18n()
 
 const activeTab = ref<'gitignore' | 'env'>('gitignore')
 const error = ref('')
+
+/**
+ * 原生「另存为」对话框的过滤器。
+ *
+ * 🔴 `|` 是 vue-i18n 的**复数分隔符** —— 词条里不能直接写竖线，
+ *    所以拆成「描述」「通配符」两条，再由页面拼回去（见 `pages.scaffold.pickFilter*`）。
+ */
+const pickFilter = computed(() =>
+  [t('pages.scaffold.pickFilterAll'), t('pages.scaffold.pickFilterAllPattern')].join('|'),
+)
 
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
-async function copyText(text: string, label = '内容'): Promise<void> {
+async function copyText(text: string, label?: string): Promise<void> {
   if (!text) {
     return
   }
@@ -40,9 +52,11 @@ async function copyText(text: string, label = '内容'): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`${label}已复制`)
+    ElMessage.success(
+      t('pages.scaffold.copied', { label: label ?? t('pages.scaffold.contentLabel') }),
+    )
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.scaffold.copyFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -54,18 +68,18 @@ async function saveText(content: string, fileName: string): Promise<void> {
   if (nativeBridgeAvailable.value) {
     try {
       const picked = await hostApi.file.pickSave({
-        title: '保存文件',
-        filter: '所有文件 (*.*)|*.*',
+        title: t('pages.scaffold.saveTitle'),
+        filter: pickFilter.value,
         fileName,
       })
       if (picked.canceled || !picked.path) {
         return
       }
       const written = await hostApi.file.writeText(picked.path, content)
-      ElMessage.success(`已保存 ${written.path}`)
+      ElMessage.success(t('pages.scaffold.saved', { path: written.path }))
       return
     } catch (cause: unknown) {
-      ElMessage.error(`保存失败：${toMessage(cause)}`)
+      ElMessage.error(t('pages.scaffold.saveFailed', { msg: toMessage(cause) }))
       return
     }
   }
@@ -76,7 +90,7 @@ async function saveText(content: string, fileName: string): Promise<void> {
   link.download = fileName
   link.click()
   URL.revokeObjectURL(url)
-  ElMessage.success(`已下载 ${fileName}`)
+  ElMessage.success(t('pages.scaffold.downloaded', { fileName }))
 }
 
 /* -------------------------------------------------------------------------- */
@@ -157,7 +171,7 @@ function toggleEnvGroup(id: string): void {
       <div class="toolbar-row">
         <el-radio-group v-model="activeTab">
           <el-radio-button value="gitignore">.gitignore</el-radio-button>
-          <el-radio-button value="env">.env 模板</el-radio-button>
+          <el-radio-button value="env">{{ t('pages.scaffold.tabEnv') }}</el-radio-button>
         </el-radio-group>
       </div>
     </el-card>
@@ -169,10 +183,10 @@ function toggleEnvGroup(id: string): void {
       <el-card shadow="never" class="picker">
         <template #header>
           <div class="card-header">
-            <span class="card-title">选择技术栈</span>
+            <span class="card-title">{{ t('pages.scaffold.pickStack') }}</span>
             <span class="card-actions">
-              <el-button size="small" text @click="selectAllIgnore">全选</el-button>
-              <el-button size="small" text @click="clearAllIgnore">清空</el-button>
+              <el-button size="small" text @click="selectAllIgnore">{{ t('pages.scaffold.selectAll') }}</el-button>
+              <el-button size="small" text @click="clearAllIgnore">{{ t('pages.scaffold.clearAll') }}</el-button>
             </span>
           </div>
         </template>
@@ -184,38 +198,44 @@ function toggleEnvGroup(id: string): void {
             type="button"
             class="chip"
             :class="{ 'chip--on': selectedIgnoreGroups.includes(group.id) }"
+            :title="t(group.hintKey)"
             @click="toggleIgnoreGroup(group.id)"
           >
-            <span class="chip-label">{{ group.label }}</span>
+            <span class="chip-label">{{ t(group.labelKey) }}</span>
             <span class="chip-count">{{ group.entries.filter((e) => e.rule && !e.rule.startsWith('#')).length }}</span>
           </button>
         </div>
 
         <div class="hint">
-          已选 {{ selectedIgnoreGroups.length }} / {{ IGNORE_GROUPS.length }} 组，共
-          {{ gitignoreRuleCount }} 条规则（去重后）。
+          {{
+            t('pages.scaffold.ignoreSummary', {
+              selected: selectedIgnoreGroups.length,
+              total: IGNORE_GROUPS.length,
+              rules: gitignoreRuleCount,
+            })
+          }}
         </div>
 
-        <el-checkbox v-model="trailingNewline" class="nl-switch">末尾保留换行</el-checkbox>
+        <el-checkbox v-model="trailingNewline" class="nl-switch">{{ t('pages.scaffold.trailingNewline') }}</el-checkbox>
 
         <div class="picker-actions">
           <el-button type="primary" size="small" @click="copyText(gitignoreText, '.gitignore')">
-            复制
+            {{ t('pages.scaffold.copy') }}
           </el-button>
-          <el-button size="small" @click="saveText(gitignoreText, '.gitignore')">保存为文件</el-button>
+          <el-button size="small" @click="saveText(gitignoreText, '.gitignore')">{{ t('pages.scaffold.saveAsFile') }}</el-button>
         </div>
       </el-card>
 
       <el-card shadow="never" class="preview">
         <template #header>
           <div class="card-header">
-            <span class="card-title">预览</span>
+            <span class="card-title">{{ t('pages.scaffold.preview') }}</span>
             <span class="card-actions">
-              <el-tag size="small" effect="plain">{{ gitignoreText.split('\n').length }} 行</el-tag>
+              <el-tag size="small" effect="plain">{{ t('pages.scaffold.lineCount', { count: gitignoreText.split('\n').length }) }}</el-tag>
             </span>
           </div>
         </template>
-        <pre class="code mono selectable">{{ gitignoreText || '（未选择任何技术栈）' }}</pre>
+        <pre class="code mono selectable">{{ gitignoreText || t('pages.scaffold.emptyStack') }}</pre>
       </el-card>
     </div>
 
@@ -224,15 +244,15 @@ function toggleEnvGroup(id: string): void {
       <el-card shadow="never" class="picker">
         <template #header>
           <div class="card-header">
-            <span class="card-title">选择服务分组</span>
+            <span class="card-title">{{ t('pages.scaffold.pickGroups') }}</span>
             <span class="card-actions">
-              <el-tag size="small" effect="plain">{{ envKeyCount }} 个变量</el-tag>
+              <el-tag size="small" effect="plain">{{ t('pages.scaffold.varCount', { count: envKeyCount }) }}</el-tag>
             </span>
           </div>
         </template>
 
         <div class="field-row">
-          <span class="field-label">项目名</span>
+          <span class="field-label">{{ t('pages.scaffold.projectName') }}</span>
           <el-input v-model="projectName" class="project-input" placeholder="my-app" clearable />
         </div>
 
@@ -245,38 +265,35 @@ function toggleEnvGroup(id: string): void {
             :class="{ 'chip--on': selectedEnvGroups.includes(group.id) }"
             @click="toggleEnvGroup(group.id)"
           >
-            <span class="chip-label">{{ group.label }}</span>
+            <span class="chip-label">{{ t(group.labelKey) }}</span>
             <span class="chip-count">{{ group.entries.length }}</span>
           </button>
         </div>
 
         <el-checkbox v-model="blankValues" class="nl-switch">
-          生成 .env.example（值全部留空）
+          {{ t('pages.scaffold.blankValues') }}
         </el-checkbox>
 
         <div class="picker-actions">
-          <el-button type="primary" size="small" @click="copyText(envText, '.env')">复制</el-button>
+          <el-button type="primary" size="small" @click="copyText(envText, '.env')">{{ t('pages.scaffold.copy') }}</el-button>
           <el-button size="small" @click="saveText(envText, blankValues ? '.env.example' : '.env')">
-            保存为文件
+            {{ t('pages.scaffold.saveAsFile') }}
           </el-button>
         </div>
 
-        <div class="hint">
-          勾「生成 .env.example」时输出可入库的模板；否则输出带示例值的 .env。
-          记得把 .env 加进 .gitignore。
-        </div>
+        <div class="hint">{{ t('pages.scaffold.envHint') }}</div>
       </el-card>
 
       <el-card shadow="never" class="preview">
         <template #header>
           <div class="card-header">
-            <span class="card-title">预览</span>
+            <span class="card-title">{{ t('pages.scaffold.preview') }}</span>
             <span class="card-actions">
-              <el-tag size="small" effect="plain">{{ envText.split('\n').length }} 行</el-tag>
+              <el-tag size="small" effect="plain">{{ t('pages.scaffold.lineCount', { count: envText.split('\n').length }) }}</el-tag>
             </span>
           </div>
         </template>
-        <pre class="code mono selectable">{{ envText || '（未选择任何分组）' }}</pre>
+        <pre class="code mono selectable">{{ envText || t('pages.scaffold.emptyGroups') }}</pre>
       </el-card>
     </div>
   </div>
@@ -399,6 +416,13 @@ function toggleEnvGroup(id: string): void {
 .chip-count {
   font-size: 11px;
   color: var(--el-text-color-secondary);
+}
+
+/* 🔴 英文的分组名比中文长（如 Environment variables and secrets）——
+   不允许收缩 + 断词的话会撑破 chip，导致卡片出现横向滚动条 */
+.chip-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .field-row {

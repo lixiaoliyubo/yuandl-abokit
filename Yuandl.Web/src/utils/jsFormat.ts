@@ -23,10 +23,17 @@ import * as estreePlugin from 'prettier/plugins/estree'
 export type JsParser = 'babel' | 'babel-ts' | 'json'
 
 /** 解析器元信息（供页面下拉展示）。 */
-export const JS_PARSERS: { value: JsParser; label: string; hint: string }[] = [
-  { value: 'babel', label: 'JavaScript', hint: '含 JSX、ESM、可选链等新语法' },
-  { value: 'babel-ts', label: 'TypeScript', hint: '含 TSX、类型注解、装饰器' },
-  { value: 'json', label: 'JSON', hint: '严格 JSON（不接受注释与尾逗号）' },
+/**
+ * 可选解析器。
+ *
+ * 🔴 `hint` 存的是**词条 key**（不是文案）—— 中文/英文由页面用 `t()` 取，
+ *    这样两种语言不会各写一份、也不可能漏改一边。
+ *    `label` 是语言名（JavaScript / TypeScript / JSON），属于技术名词，不翻译。
+ */
+export const JS_PARSERS: { value: JsParser; label: string; hintKey: string }[] = [
+  { value: 'babel', label: 'JavaScript', hintKey: 'pages.jsFormat.parserBabelHint' },
+  { value: 'babel-ts', label: 'TypeScript', hintKey: 'pages.jsFormat.parserTsHint' },
+  { value: 'json', label: 'JSON', hintKey: 'pages.jsFormat.parserJsonHint' },
 ]
 
 /** 尾逗号策略。 */

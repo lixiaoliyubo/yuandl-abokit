@@ -27,6 +27,53 @@ const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const DIST = resolve(process.argv[2] ?? 'dist');
 const PORT = 5296;
 
+/**
+ * 🔴 **定向模式**：`--only=<子串,子串,...>`
+ *
+ * 只巡检路径命中任一子串的路由（如 `--only=/encoding,/string`）。
+ *
+ * 为什么需要：全量巡检 141 个路由，每页固定等 1.2s → **约 3 分钟**。
+ * 迁一批页面时让每个子代理各跑一次全量，纯等待就烧掉十几分钟。
+ * 定向模式把单页巡检压到秒级，**主进程统一跑一次全量**兜底即可。
+ */
+const ONLY = (() => {
+  const arg = process.argv.find((a) => a.startsWith('--only='));
+  if (!arg) return null;
+  const parts = arg.slice('--only='.length).split(',').map((s) => s.trim()).filter(Boolean);
+  if (!parts.length) return null;
+  // 🔴 Git Bash 会把 `/utility/scaffold` 这类参数**转成 Windows 路径**
+  //    （`C:/Program Files/Git/utility/scaffold`）—— 过滤子串就废了。
+  //    统一剥掉 Git Bash 注入的前缀，只留路由路径部分。
+  return parts.map((p) => {
+    // 🔴 Git Bash 会把 `/utility/scaffold` 转成
+    //    `<Git安装目录>/utility/scaffold`（如 `D:/ProgramFiles/WorkBuddy/
+    //     resources/vendor/PortableGit/utility/scaffold`），甚至把 `/` 转成
+    //     `.../PortableGit/`。子代理实测踩过：过滤子串整个废掉。
+    //
+    //    策略：从路径里**反查**出真正的路由片段 ——
+    //    反复剥掉「盘符 + 若干目录段」，直到剩下的部分以 `/` 开头且短。
+    if (p === '/') return '/';
+    const norm = p.replace(/\\/g, '/');
+    const parts2 = norm.split('/').filter(Boolean);
+    // Git Bash 把 `/` 转成了 `.../PortableGit/` —— 末段是大写混合的目录名，
+    // 显然不是路由（路由段都是小写/连字符）。识别为「根路径」意图。
+    if (parts2.length && /PortableGit$/i.test(parts2[parts2.length - 1])) return '/';
+    // 从后往前找第一段，看它与前面拼起来是否像路由
+    for (let i = parts2.length - 1; i >= 0; i--) {
+      const tail = parts2.slice(i).join('/');
+      // 路由片段通常 ≤ 3 段（/utility/scaffold）
+      if (parts2.length - i <= 3 && /^[a-z0-9-]+$/i.test(parts2[i])) {
+        return '/' + tail;
+      }
+    }
+    return p;
+  });
+})();
+/** 是否跳过「全量残留巡检」（只跑静态校验） */
+const SKIP_RUNTIME = process.argv.includes('--static-only');
+/** 定向模式下把每页等待从 1.2s 降到 0.6s（页面已缓存，少等点） */
+const PAGE_WAIT = ONLY ? 600 : 1200;
+
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
@@ -207,12 +254,29 @@ if (pageKeys.length === 0) {
 // 校验 3：运行时残留（en-US 态）
 // ---------------------------------------------------------------------------
 
-const routes = await extractRoutes();
+const allRoutes = await extractRoutes();
+/** 定向模式：只保留路径命中任一子串的路由 */
+const routes = ONLY
+  ? allRoutes.filter((r) =>
+      ONLY.some((k) => {
+        // 🔴 `/` 是所有路径的子串 —— 直接 includes 会命中全部 141 条路由
+        //    （子代理实测踩过：想只查首页，结果跑了全量 3 分钟）。
+        //    根路径 `/` 单独按**精确匹配**处理。
+        if (k === '/') return r === '/';
+        return r.includes(k);
+      }),
+    )
+  : allRoutes;
+if (ONLY) {
+  console.log(`【定向模式】只巡检 ${routes.length} / ${allRoutes.length} 个路由（过滤：${ONLY.join(', ')}）`);
+}
+/** 🔴 声明在 `if` 之外 —— `--static-only` 时收尾也要读它 */
+let totalResidual = 0;
+let residualPages = 0;
+if (!SKIP_RUNTIME) {
 const server = await serve(DIST, PORT);
 const browser = await chromium.launch({ executablePath: EDGE, headless: true });
 const report = [];
-let totalResidual = 0;
-let residualPages = 0;
 
 try {
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
@@ -234,7 +298,7 @@ try {
       document.querySelectorAll('.el-notification, .el-message').forEach((el) => el.remove());
       location.hash = '#' + p;
     }, r);
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(PAGE_WAIT);
     const items = await page.evaluate(COLLECT_CJK);
     if (!items.length) continue;
     residualPages++;
@@ -251,18 +315,24 @@ try {
   console.log(`  残留 ${totalResidual} 处 / ${residualPages} 个页面`);
   await writeFile('tools/verify-i18n-migration.txt', report.join('\n'), 'utf8');
   console.log('  明细已写入 tools/verify-i18n-migration.txt');
+} finally {
+  await browser.close();
+  server.close();
+}
+} // ← 关闭 `if (!SKIP_RUNTIME) {`
 
-  // -------------------------------------------------------------------------
-  // 校验 4：反向检查 —— 词条建了却没人用
-  // -------------------------------------------------------------------------
-  // 校验 2 是正向（引用 → 命名空间必须存在）。
-  // 反过来「词条文件存在但没有任何页面引用它」同样是 bug 信号：
-  // 要么页面漏改了（还留中文），要么词条建多了（无用词条）。
-  //
-  // 🔴 但**动态拼接的 key 扫不到** —— 如日历页的农历术语：
-  //    `t(`${LUNAR_NS}.lunarMonth.${term}`)`，静态正则只看到常量片段。
-  //    所以先按「命名空间前缀出现」粗筛，再排除掉纯动态的情况。
-  console.log('\n【校验 4】已登记但无人引用的命名空间');
+// ---------------------------------------------------------------------------
+// 校验 4：反向检查 —— 词条建了却没人用
+// ---------------------------------------------------------------------------
+// 校验 2 是正向（引用 → 命名空间必须存在）。
+// 反过来「词条文件存在但没有任何页面引用它」同样是 bug 信号：
+// 要么页面漏改了（还留中文），要么词条建多了（无用词条）。
+//
+// 🔴 但**动态拼接的 key 扫不到** —— 如日历页的农历术语：
+//    `t(`${LUNAR_NS}.lunarMonth.${term}`)`，静态正则只看到常量片段。
+//    所以先按「命名空间前缀出现」粗筛，再排除掉纯动态的情况。
+console.log('\n【校验 4】已登记但无人引用的命名空间');
+{
   const usedNamespaces = new Set(pageKeys.map((k) => k.split('.')[1]));
   const orphans = [];
   for (const ns of namespaces) {
@@ -296,19 +366,18 @@ try {
     for (const ns of orphans) console.log(`  ⚠️ ${ns} —— 词条已建但无任何页面引用`);
     console.log(`  ${orphans.length} 个孤儿命名空间`);
   }
+}
 
-  // -------------------------------------------------------------------------
-  // 校验 5：词条值里的 vue-i18n 特殊字符
-  // -------------------------------------------------------------------------
-  // 竖线 `|` 是复数分隔符、花括号 `{}` 是占位符语法 ——
-  // 两者都会**静默吃掉内容**（不报错）。竖线出在文件对话框过滤器上
-  // 会让过滤器被截断 → 用户选不到正确文件类型，属于**功能损坏**。
-  console.log('\n【校验 5】词条值里的 vue-i18n 特殊字符');
+// ---------------------------------------------------------------------------
+// 校验 5：词条值里的 vue-i18n 特殊字符
+// ---------------------------------------------------------------------------
+// 竖线 `|` 是复数分隔符、花括号 `{}` 是占位符语法 ——
+// 两者都会**静默吃掉内容**（不报错）。竖线出在文件对话框过滤器上
+// 会让过滤器被截断 → 用户选不到正确文件类型，属于**功能损坏**。
+console.log('\n【校验 5】词条值里的 vue-i18n 特殊字符');
+{
   const special = await runCheck('tools/check-i18n-special-chars.cjs');
   console.log(special.ok ? '  ✅ 无未转义的竖线 / 花括号' : `  ❌ ${special.output.split('\n').filter((l) => l.includes('未转义')).length} 处未转义`);
-} finally {
-  await browser.close();
-  server.close();
 }
 
 /**
@@ -328,6 +397,10 @@ async function runCheck(scriptPath) {
 }
 
 console.log('\n' + '='.repeat(60));
-const ok = totalResidual === 0;
-console.log(ok ? '✅ 英文模式无中文残留' : `⚠️ 仍有 ${totalResidual} 处中文残留（未迁移的页面属正常）`);
+if (SKIP_RUNTIME) {
+  console.log('ℹ️ 静态校验模式（--static-only），未巡检运行时残留');
+} else {
+  const ok = totalResidual === 0;
+  console.log(ok ? '✅ 英文模式无中文残留' : `⚠️ 仍有 ${totalResidual} 处中文残留（未迁移的页面属正常）`);
+}
 process.exit(0);

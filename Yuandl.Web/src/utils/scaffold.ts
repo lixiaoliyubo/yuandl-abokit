@@ -23,8 +23,10 @@ export interface IgnoreEntry {
 
 export interface IgnoreGroup {
   id: string
-  label: string
-  hint: string
+  /** i18n 词条 key（`pages.scaffold.ignoreGroup*`），视图里用 `t(group.labelKey)` 取值 */
+  labelKey: string
+  /** i18n 词条 key：分组说明（chips 的悬浮提示） */
+  hintKey: string
   /** 默认勾选 */
   defaultOn: boolean
   entries: IgnoreEntry[]
@@ -33,8 +35,8 @@ export interface IgnoreGroup {
 export const IGNORE_GROUPS: readonly IgnoreGroup[] = [
   {
     id: 'common',
-    label: '通用',
-    hint: '操作系统与编辑器产生的垃圾文件',
+    labelKey: 'pages.scaffold.ignoreGroupCommon',
+    hintKey: 'pages.scaffold.ignoreGroupCommonHint',
     defaultOn: true,
     entries: [
       { rule: '# 系统', note: '' },
@@ -66,8 +68,8 @@ export const IGNORE_GROUPS: readonly IgnoreGroup[] = [
   },
   {
     id: 'node',
-    label: 'Node / 前端',
-    hint: '依赖、构建产物、缓存',
+    labelKey: 'pages.scaffold.ignoreGroupNode',
+    hintKey: 'pages.scaffold.ignoreGroupNodeHint',
     defaultOn: true,
     entries: [
       { rule: '# 依赖', note: '' },
@@ -106,8 +108,8 @@ export const IGNORE_GROUPS: readonly IgnoreGroup[] = [
   },
   {
     id: 'dotnet',
-    label: '.NET / C#',
-    hint: 'Visual Studio 官方模板的常用子集',
+    labelKey: 'pages.scaffold.ignoreGroupDotnet',
+    hintKey: 'pages.scaffold.ignoreGroupDotnetHint',
     defaultOn: true,
     entries: [
       { rule: '# 构建输出', note: '' },
@@ -149,8 +151,8 @@ export const IGNORE_GROUPS: readonly IgnoreGroup[] = [
   },
   {
     id: 'java',
-    label: 'Java / Kotlin',
-    hint: 'Maven / Gradle 工程',
+    labelKey: 'pages.scaffold.ignoreGroupJava',
+    hintKey: 'pages.scaffold.ignoreGroupJavaHint',
     defaultOn: false,
     entries: [
       { rule: '# 构建输出', note: '' },
@@ -179,8 +181,8 @@ export const IGNORE_GROUPS: readonly IgnoreGroup[] = [
   },
   {
     id: 'python',
-    label: 'Python',
-    hint: 'venv、字节码、缓存',
+    labelKey: 'pages.scaffold.ignoreGroupPython',
+    hintKey: 'pages.scaffold.ignoreGroupPythonHint',
     defaultOn: false,
     entries: [
       { rule: '# 字节码', note: '' },
@@ -208,8 +210,8 @@ export const IGNORE_GROUPS: readonly IgnoreGroup[] = [
   },
   {
     id: 'go',
-    label: 'Go',
-    hint: '二进制、测试产物',
+    labelKey: 'pages.scaffold.ignoreGroupGo',
+    hintKey: 'pages.scaffold.ignoreGroupGoHint',
     defaultOn: false,
     entries: [
       { rule: '# 编译产物', note: '' },
@@ -226,8 +228,8 @@ export const IGNORE_GROUPS: readonly IgnoreGroup[] = [
   },
   {
     id: 'rust',
-    label: 'Rust',
-    hint: 'target 目录',
+    labelKey: 'pages.scaffold.ignoreGroupRust',
+    hintKey: 'pages.scaffold.ignoreGroupRustHint',
     defaultOn: false,
     entries: [
       { rule: 'target/' },
@@ -238,8 +240,8 @@ export const IGNORE_GROUPS: readonly IgnoreGroup[] = [
   },
   {
     id: 'env',
-    label: '环境变量与密钥',
-    hint: '强烈建议勾上，避免误提交',
+    labelKey: 'pages.scaffold.ignoreGroupEnv',
+    hintKey: 'pages.scaffold.ignoreGroupEnvHint',
     defaultOn: true,
     entries: [
       { rule: '# 环境变量', note: '' },
@@ -262,8 +264,8 @@ export const IGNORE_GROUPS: readonly IgnoreGroup[] = [
   },
   {
     id: 'ide',
-    label: 'JetBrains / Rider',
-    hint: 'Rider 与 IntelliJ 系工程文件',
+    labelKey: 'pages.scaffold.ignoreGroupIde',
+    hintKey: 'pages.scaffold.ignoreGroupIdeHint',
     defaultOn: false,
     entries: [
       { rule: '.idea/**/workspace.xml' },
@@ -361,8 +363,12 @@ export interface EnvEntry {
 
 export interface EnvGroup {
   id: string
-  label: string
-  hint: string
+  /** i18n 词条 key（`pages.scaffold.envGroup*`），视图里用 `t(group.labelKey)` 取值 */
+  labelKey: string
+  /** 写进生成的 .env 注释里的分组标题 —— 产物内容是数据，不随 UI 语言变 */
+  outputLabel: string
+  /** 同上：分组说明 */
+  outputHint: string
   defaultOn: boolean
   entries: EnvEntry[]
 }
@@ -370,8 +376,9 @@ export interface EnvGroup {
 export const ENV_GROUPS: readonly EnvGroup[] = [
   {
     id: 'app',
-    label: '应用基础',
-    hint: '运行时、端口、环境标识',
+    labelKey: 'pages.scaffold.envGroupApp',
+    outputLabel: '应用基础',
+    outputHint: '运行时、端口、环境标识',
     defaultOn: true,
     entries: [
       { key: 'NODE_ENV', value: 'development', note: 'development / production / test' },
@@ -383,8 +390,9 @@ export const ENV_GROUPS: readonly EnvGroup[] = [
   },
   {
     id: 'api',
-    label: '接口地址',
-    hint: '后端 / 网关 / 第三方 API',
+    labelKey: 'pages.scaffold.envGroupApi',
+    outputLabel: '接口地址',
+    outputHint: '后端 / 网关 / 第三方 API',
     defaultOn: true,
     entries: [
       { key: 'API_BASE_URL', value: 'https://api.example.com' },
@@ -395,8 +403,9 @@ export const ENV_GROUPS: readonly EnvGroup[] = [
   },
   {
     id: 'db',
-    label: '数据库',
-    hint: 'MySQL / PostgreSQL / Redis',
+    labelKey: 'pages.scaffold.envGroupDb',
+    outputLabel: '数据库',
+    outputHint: 'MySQL / PostgreSQL / Redis',
     defaultOn: true,
     entries: [
       { key: 'DB_HOST', value: '127.0.0.1' },
@@ -410,8 +419,9 @@ export const ENV_GROUPS: readonly EnvGroup[] = [
   },
   {
     id: 'auth',
-    label: '认证',
-    hint: 'JWT / Session / OAuth',
+    labelKey: 'pages.scaffold.envGroupAuth',
+    outputLabel: '认证',
+    outputHint: 'JWT / Session / OAuth',
     defaultOn: true,
     entries: [
       { key: 'JWT_SECRET', value: 'please-generate-a-32-byte-secret' },
@@ -424,8 +434,9 @@ export const ENV_GROUPS: readonly EnvGroup[] = [
   },
   {
     id: 'mail',
-    label: '邮件 / 短信',
-    hint: 'SMTP 与国内常见短信服务',
+    labelKey: 'pages.scaffold.envGroupMail',
+    outputLabel: '邮件 / 短信',
+    outputHint: 'SMTP 与国内常见短信服务',
     defaultOn: false,
     entries: [
       { key: 'SMTP_HOST', value: 'smtp.qq.com' },
@@ -440,8 +451,9 @@ export const ENV_GROUPS: readonly EnvGroup[] = [
   },
   {
     id: 'storage',
-    label: '对象存储 / CDN',
-    hint: 'OSS / COS / S3',
+    labelKey: 'pages.scaffold.envGroupStorage',
+    outputLabel: '对象存储 / CDN',
+    outputHint: 'OSS / COS / S3',
     defaultOn: false,
     entries: [
       { key: 'OSS_ENDPOINT', value: 'oss-cn-shenzhen.aliyuncs.com' },
@@ -453,8 +465,9 @@ export const ENV_GROUPS: readonly EnvGroup[] = [
   },
   {
     id: 'ai',
-    label: 'AI 服务',
-    hint: '大模型 API Key',
+    labelKey: 'pages.scaffold.envGroupAi',
+    outputLabel: 'AI 服务',
+    outputHint: '大模型 API Key',
     defaultOn: false,
     entries: [
       { key: 'OPENAI_API_KEY', value: '' },
@@ -466,8 +479,9 @@ export const ENV_GROUPS: readonly EnvGroup[] = [
   },
   {
     id: 'log',
-    label: '日志与监控',
-    hint: '日志级别、Sentry',
+    labelKey: 'pages.scaffold.envGroupLog',
+    outputLabel: '日志与监控',
+    outputHint: '日志级别、Sentry',
     defaultOn: false,
     entries: [
       { key: 'LOG_LEVEL', value: 'debug', note: 'debug / info / warn / error' },
@@ -500,9 +514,9 @@ export function buildEnv(options: EnvBuildOptions): string {
     if (!options.selectedGroups.includes(group.id)) {
       continue
     }
-    lines.push(`# ---------- ${group.label} ----------`)
-    if (group.hint) {
-      lines.push(`# ${group.hint}`)
+    lines.push(`# ---------- ${group.outputLabel} ----------`)
+    if (group.outputHint) {
+      lines.push(`# ${group.outputHint}`)
     }
     for (const entry of group.entries) {
       const value = options.blankValues ? '' : entry.value
