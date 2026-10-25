@@ -501,20 +501,6 @@
   "松开载入文本文件"
       MAIN.el-main.shell__main > DIV.encoding-detect > DIV.drop-load-overlay
 
-### /encoding/certificate  （6 处）
-  "选择一个证书文件 CER PFX PEM"
-      DIV.drop-zone > BUTTON.el-button.drop-button > SPAN
-  "或将证书文件（.cer / .crt / .pfx / .pem）拖拽到此区域"
-      DIV.el-card__body > DIV.drop-zone > SPAN.drop-hint
-  "粘贴"
-      DIV.actions > BUTTON.el-button.el-button--small > SPAN
-  "复制输入"
-      DIV.actions > BUTTON.el-button.el-button--small > SPAN
-  "证书详情"
-      DIV.el-card__header > DIV.output-header > SPAN
-  "复制"
-      DIV.output-header > BUTTON.el-button.el-button--small > SPAN
-
 ### /encoding/qrcode  （23 处）
   "宿主桥接不可用"
       DIV.el-alert.el-alert--warning > DIV.el-alert__content > SPAN.el-alert__title.with-description
@@ -562,28 +548,6 @@
       TR > TH.el-table_1_column_8.is-leaf > DIV.cell
   "暂无历史记录"
       DIV.el-scrollbar__view > DIV.el-table__empty-block > SPAN.el-table__empty-text
-
-### /encoding/qr-batch  （10 处）
-  "尺寸"
-      DIV.el-card__body > DIV.cfg-row > SPAN
-  "边距"
-      DIV.el-card__body > DIV.cfg-row > SPAN
-  "纠错"
-      DIV.el-card__body > DIV.cfg-row > SPAN
-  "批量生成"
-      DIV.cfg-row > BUTTON.el-button.el-button--primary > SPAN
-  "导出到目录（0 张）"
-      DIV.cfg-row > BUTTON.el-button.is-disabled > SPAN
-  "加一行"
-      DIV.cfg-row > BUTTON.el-button > SPAN
-  "从剪贴板导入多行"
-      DIV.cfg-row > BUTTON.el-button > SPAN
-  "二维码内容"
-      TR > TH.el-table_2_column_10.is-leaf > DIV.cell
-  "文件名"
-      TR > TH.el-table_2_column_11.is-leaf > DIV.cell
-  "预览"
-      TR > TH.el-table_2_column_12.is-center > DIV.cell
 
 ### /encoding/jwt-verify  （31 处）
   "密钥 / 公钥"
@@ -1669,98 +1633,6 @@
   "位宽按输入自动判定：十六进制 8 位 → float32、16 位 → float64；纯 0/1 串按长度（32/64）判定。 NaN / ±∞ 照常解析。"
       DIV.el-card.is-never-shadow > DIV.el-card__body > DIV.tip
 
-### /converters/unit-convert  （45 处）
-  "单位换算"
-      DIV.el-tabs__nav-scroll > DIV.el-tabs__nav.is-top > DIV.el-tabs__item.is-top
-  "人民币大写"
-      DIV.el-tabs__nav-scroll > DIV.el-tabs__nav.is-top > DIV.el-tabs__item.is-top
-  "大小写转换"
-      DIV.el-tabs__nav-scroll > DIV.el-tabs__nav.is-top > DIV.el-tabs__item.is-top
-  "汇率换算"
-      DIV.el-tabs__nav-scroll > DIV.el-tabs__nav.is-top > DIV.el-tabs__item.is-top
-  "长度"
-      DIV.el-tab-pane > DIV.domain-chips > SPAN.el-check-tag.is-checked
-  "重量"
-      DIV.el-tab-pane > DIV.domain-chips > SPAN.el-check-tag.el-check-tag--primary
-  "面积"
-      DIV.el-tab-pane > DIV.domain-chips > SPAN.el-check-tag.el-check-tag--primary
-  "体积"
-      DIV.el-tab-pane > DIV.domain-chips > SPAN.el-check-tag.el-check-tag--primary
-  "速度"
-      DIV.el-tab-pane > DIV.domain-chips > SPAN.el-check-tag.el-check-tag--primary
-  "压力"
-      DIV.el-tab-pane > DIV.domain-chips > SPAN.el-check-tag.el-check-tag--primary
-  "功率"
-      DIV.el-tab-pane > DIV.domain-chips > SPAN.el-check-tag.el-check-tag--primary
-  "能量"
-      DIV.el-tab-pane > DIV.domain-chips > SPAN.el-check-tag.el-check-tag--primary
-  "存储"
-      DIV.el-tab-pane > DIV.domain-chips > SPAN.el-check-tag.el-check-tag--primary
-  "角度"
-      DIV.el-tab-pane > DIV.domain-chips > SPAN.el-check-tag.el-check-tag--primary
-  "时间"
-      DIV.el-tab-pane > DIV.domain-chips > SPAN.el-check-tag.el-check-tag--primary
-  "温度"
-      DIV.el-tab-pane > DIV.domain-chips > SPAN.el-check-tag.el-check-tag--primary
-  "千米 km"
-      DIV.el-select__selection > DIV.el-select__selected-item.el-select__placeholder > SPAN
-  "分米 dm"
-      DIV.el-select__selection > DIV.el-select__selected-item.el-select__placeholder > SPAN
-  "单位"
-      TR > TH.el-table_9_column_31.is-leaf > DIV.cell
-  "换算结果"
-      TR > TH.el-table_9_column_32.is-leaf > DIV.cell
-  "千米 km"
-      TR.el-table__row > TD.el-table_9_column_31.el-table__cell > DIV.cell
-  "米 m"
-      TR.el-table__row.el-table__row--striped > TD.el-table_9_column_31.el-table__cell > DIV.cell
-  "分米 dm"
-      TR.el-table__row.target-row > TD.el-table_9_column_31.el-table__cell > DIV.cell
-  "厘米 cm"
-      TR.el-table__row.el-table__row--striped > TD.el-table_9_column_31.el-table__cell > DIV.cell
-  "毫米 mm"
-      TR.el-table__row > TD.el-table_9_column_31.el-table__cell > DIV.cell
-  "微米 μm"
-      TR.el-table__row.el-table__row--striped > TD.el-table_9_column_31.el-table__cell > DIV.cell
-  "英里 mi"
-      TR.el-table__row > TD.el-table_9_column_31.el-table__cell > DIV.cell
-  "码 yd"
-      TR.el-table__row.el-table__row--striped > TD.el-table_9_column_31.el-table__cell > DIV.cell
-  "英尺 ft"
-      TR.el-table__row > TD.el-table_9_column_31.el-table__cell > DIV.cell
-  "英寸 in"
-      TR.el-table__row.el-table__row--striped > TD.el-table_9_column_31.el-table__cell > DIV.cell
-  "海里 nmi"
-      TR.el-table__row > TD.el-table_9_column_31.el-table__cell > DIV.cell
-  "里（市里）"
-      TR.el-table__row.el-table__row--striped > TD.el-table_9_column_31.el-table__cell > DIV.cell
-  "尺（市尺）"
-      TR.el-table__row > TD.el-table_9_column_31.el-table__cell > DIV.cell
-  "复制"
-      DIV.rmb-result > BUTTON.el-button.el-button--small > SPAN
-  "全大写"
-      DIV.el-radio-group > LABEL.el-radio-button > SPAN.el-radio-button__inner
-  "全小写"
-      DIV.el-radio-group > LABEL.el-radio-button > SPAN.el-radio-button__inner
-  "句首大写"
-      DIV.el-radio-group > LABEL.el-radio-button > SPAN.el-radio-button__inner
-  "小驼峰 camelCase"
-      DIV.el-radio-group > LABEL.el-radio-button > SPAN.el-radio-button__inner
-  "大驼峰 PascalCase"
-      DIV.el-radio-group > LABEL.el-radio-button > SPAN.el-radio-button__inner
-  "下划线 snake_case"
-      DIV.el-radio-group > LABEL.el-radio-button.is-active > SPAN.el-radio-button__inner
-  "中划线 kebab-case"
-      DIV.el-radio-group > LABEL.el-radio-button > SPAN.el-radio-button__inner
-  "常量 CONSTANT_CASE"
-      DIV.el-radio-group > LABEL.el-radio-button > SPAN.el-radio-button__inner
-  "复制结果"
-      DIV.case-bar > BUTTON.el-button > SPAN
-  "获取汇率"
-      DIV.rate-bar > BUTTON.el-button.el-button--primary > SPAN
-  "汇率来自 frankfurter.app（欧洲央行数据，工作日更新），上次结果已缓存供离线参考"
-      DIV.el-tabs__content > DIV.el-tab-pane > DIV.tip
-
 ### /converters/json-to-code  （14 处）
   "JSON 转代码"
       DIV.el-tabs__nav-scroll > DIV.el-tabs__nav.is-top > DIV.el-tabs__item.is-top
@@ -1971,20 +1843,6 @@
   "输出 JSON"
       DIV.el-card__header > DIV.pane-header > SPAN.pane-title
 
-### /converters/ico  （6 处）
-  "选择图片"
-      DIV.ico__bar > BUTTON.el-button.el-button--warning > SPAN
-  "输出尺寸"
-      DIV.el-select__selection > DIV.el-select__selected-item.el-select__placeholder > SPAN
-  "转换"
-      DIV.ico__bar > BUTTON.el-button.el-button--primary > SPAN
-  "另存为"
-      DIV.ico__bar > BUTTON.el-button > SPAN
-  "把图片拖到这里"
-      DIV.ico__stage.is-empty > DIV.ico__hint > P
-  "支持 .png / .jpg / .jpeg / .bmp"
-      DIV.ico__stage.is-empty > DIV.ico__hint > P.ico__hint-sub
-
 ### /converters/ffmpeg  （20 处）
   "媒体文件夹"
       SECTION.toolbar > DIV.field > LABEL.label
@@ -2024,7 +1882,7 @@
       TR > TH.el-table_10_column_41.is-leaf > DIV.cell
   "还没有转换任务"
       DIV.el-empty > DIV.el-empty__description > P
-  "10:27:00 > 探测 ffmpeg 失败：宿主域 'native' 上不存在方法 'FFConverterProbe'（方法名大小写敏感，需与 C# 完全一致）"
+  "13:01:04 > 探测 ffmpeg 失败：宿主域 'native' 上不存在方法 'FFConverterProbe'（方法名大小写敏感，需与 C# 完全一致）"
       SECTION.pane-log > DIV.log-box > P.log-line
 
 ### /utility/crypto-toolbox  （24 处）
@@ -2106,22 +1964,6 @@
       DIV.result-row > BUTTON.el-button.el-button--small > SPAN
   "复制"
       DIV.result-row > BUTTON.el-button.el-button--small > SPAN
-
-### /utility/base64-image  （7 处）
-  "图片 → Base64"
-      DIV.el-radio-group > LABEL.el-radio-button.is-active > SPAN.el-radio-button__inner
-  "Base64 → 图片"
-      DIV.el-radio-group > LABEL.el-radio-button > SPAN.el-radio-button__inner
-  "图片"
-      DIV.el-card__header > DIV.card-header > SPAN.card-title
-  "选择文件"
-      SPAN.card-actions > BUTTON.el-button.el-button--small > SPAN
-  "读剪贴板"
-      SPAN.card-actions > BUTTON.el-button.el-button--small > SPAN
-  "清空"
-      SPAN.card-actions > BUTTON.el-button.el-button--small > SPAN
-  "把图片拖到这里，或按 Ctrl+V 直接粘贴截图"
-      DIV.el-card__body > DIV.dropzone > DIV.dropzone-text
 
 ### /utility/text-sort  （36 处）
   "排序"
@@ -6137,22 +5979,6 @@
   "49 个工作日（67 个日历日）"
       DIV.ref-grid > DIV.ref-item > SPAN.ref-value
 
-### /utility/clipboard  （7 处）
-  "监听剪贴板"
-      DIV.el-switch.is-checked > SPAN.el-switch__label.el-switch__label--right > SPAN
-  "自动捕获图片"
-      DIV.el-switch > SPAN.el-switch__label.el-switch__label--right > SPAN
-  "立即捕获"
-      DIV.toolbar > BUTTON.el-button > SPAN
-  "清空历史"
-      DIV.toolbar > BUTTON.el-button.el-button--danger > SPAN
-  "刷新"
-      DIV.toolbar > BUTTON.el-button > SPAN
-  "共 0 条"
-      DIV.el-card__body > DIV.toolbar > SPAN.count
-  "暂无剪贴板历史（复制文本后自动记录）"
-      DIV.el-empty > DIV.el-empty__description > P
-
 ### /utility/android-keytool  （16 处）
   "别名 (Alias)"
       DIV.el-col.el-col-12 > DIV.el-form-item.asterisk-left > LABEL.el-form-item__label
@@ -6517,88 +6343,6 @@
   "页签 0"
       DIV.apiclient__main > DIV.apiclient__statusbar > SPAN.apiclient__status-meta
 
-### /management/system-tool  （40 处）
-  "常用"
-      DIV.el-card.is-never-shadow > DIV.el-card__header > SPAN
-  "命令提示符"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "任务管理器"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "注册表"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "服务管理"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "计算机名"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "环境变量"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "程序管理"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "计算器"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "已安装的应用"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "历史记录"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "配置"
-      DIV.el-card.is-never-shadow > DIV.el-card__header > SPAN
-  "系统信息"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "系统版本"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "桌面图标"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "计划任务"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "设备管理"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "磁盘管理"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "时间日期"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "墙纸"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "性能和安全"
-      DIV.el-card.is-never-shadow > DIV.el-card__header > SPAN
-  "凭据管理"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "UAC 设置"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "用户管理"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "安全策略"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "组策略"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "事件查看"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "性能监视"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "性能设置"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "资源监视"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "电源设置"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "证书管理"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "网络"
-      DIV.el-card.is-never-shadow > DIV.el-card__header > SPAN
-  "Hosts 文件"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "代理设置"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "防火墙"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "路由表"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "网络连接"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "共享"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-  "蓝牙"
-      DIV.tool-grid > BUTTON.el-button > SPAN
-
 ### /management/chat  （5 处）
   "新建会话"
       ASIDE.session-panel > BUTTON.el-button.el-button--primary > SPAN
@@ -6628,24 +6372,6 @@
       TR > TH.el-table_13_column_56.is-leaf > DIV.cell
   "操作"
       TR > TH.el-table_13_column_57.el-table-fixed-column--right > DIV.cell
-
-### /management/registry-scan  （8 处）
-  "开始扫描"
-      DIV.toolbar > BUTTON.el-button.el-button--primary > SPAN
-  "删除选中"
-      DIV.toolbar > BUTTON.el-button.el-button--danger > SPAN
-  "全选 / 取消全选"
-      DIV.toolbar > BUTTON.el-button.is-disabled > SPAN
-  "共 0 项"
-      DIV.el-card__body > DIV.toolbar > SPAN.hint
-  "值名"
-      TR > TH.el-table_14_column_59.is-leaf > DIV.cell
-  "值数据"
-      TR > TH.el-table_14_column_60.is-leaf > DIV.cell
-  "地址"
-      TR > TH.el-table_14_column_61.is-leaf > DIV.cell
-  "操作"
-      TR > TH.el-table_14_column_62.el-table-fixed-column--right > DIV.cell
 
 ### /management/process  （7 处）
   "刷新"
@@ -7450,7 +7176,7 @@
       DIV.clock-grid > DIV.clock-card.tone-4 > DIV.clock-offset.mono
   "纽约"
       DIV.clock-card.tone-5 > DIV.clock-head > SPAN.clock-label
-  "10月24日星期六"
+  "10月25日星期日"
       DIV.clock-grid > DIV.clock-card.tone-5 > DIV.clock-date
   "北京-12h · 🌙 夜间"
       DIV.clock-grid > DIV.clock-card.tone-5 > DIV.clock-offset.mono
@@ -8192,58 +7918,6 @@
       DIV.tips > UL > LI
   "公司网络/防火墙可能封 43 端口，失败时会明确提示原因"
       DIV.tips > UL > LI
-
-### /debugging/ip-calc  （25 处）
-  "示例"
-      DIV.input-bar > BUTTON.el-button > SPAN
-  "计算结果"
-      DIV.el-card__header > DIV.card-head > SPAN
-  "复制全部"
-      DIV.card-head > BUTTON.el-button.el-button--small > SPAN
-  "网络地址"
-      TBODY > TR > TD.el-descriptions__cell.el-descriptions__label
-  "子网掩码"
-      TBODY > TR > TD.el-descriptions__cell.el-descriptions__label
-  "反掩码"
-      TBODY > TR > TD.el-descriptions__cell.el-descriptions__label
-  "广播地址"
-      TBODY > TR > TD.el-descriptions__cell.el-descriptions__label
-  "可用主机范围"
-      TBODY > TR > TD.el-descriptions__cell.el-descriptions__label
-  "可用主机数"
-      TBODY > TR > TD.el-descriptions__cell.el-descriptions__label
-  "254（总 256）"
-      TR > TD.el-descriptions__cell.el-descriptions__content > SPAN.mono
-  "十六进制"
-      TBODY > TR > TD.el-descriptions__cell.el-descriptions__label
-  "网络地址（二进制）"
-      TBODY > TR > TD.el-descriptions__cell.el-descriptions__label
-  "地址性质"
-      TBODY > TR > TD.el-descriptions__cell.el-descriptions__label
-  "私网地址"
-      TR > TD.el-descriptions__cell.el-descriptions__content > SPAN.mono
-  "拆分子网"
-      DIV.el-card.is-never-shadow > DIV.el-card__header > SPAN
-  "把 /24 拆为"
-      DIV.el-card__body > DIV.split-bar > SPAN
-  "，预览前"
-      DIV.el-card__body > DIV.split-bar > SPAN
-  "个"
-      DIV.el-card__body > DIV.split-bar > SPAN
-  "子网"
-      TR > TH.el-table_18_column_87.is-leaf > DIV.cell
-  "可用主机范围"
-      TR > TH.el-table_18_column_88.is-leaf > DIV.cell
-  "换算小工具"
-      DIV.el-card.is-never-shadow > DIV.el-card__header > SPAN
-  "IP → 整数"
-      DIV.el-radio-group > LABEL.el-radio-button.is-active > SPAN.el-radio-button__inner
-  "整数 → IP"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "掩码 → 位数"
-      DIV.el-radio-group > LABEL.el-radio-button.el-radio-button--small > SPAN.el-radio-button__inner
-  "应用到上方"
-      DIV.conv-bar > BUTTON.el-button.el-button--small > SPAN
 
 ### /debugging/ws-debug  （14 处）
   "地址"
@@ -9109,28 +8783,6 @@
   "清空"
       DIV.toolbar > BUTTON.el-button.el-button--small > SPAN
 
-### /mediaing/code-shot  （10 处）
-  "语言："
-      DIV.el-card__body > DIV.options > SPAN.label
-  "窗口标题："
-      DIV.el-card__body > DIV.options > SPAN.label
-  "行号"
-      DIV.options > LABEL.el-checkbox > SPAN.el-checkbox__label
-  "内边距："
-      DIV.el-card__body > DIV.options > SPAN.label
-  "清晰度："
-      DIV.el-card__body > DIV.options > SPAN.label
-  "2x（推荐）"
-      DIV.el-select__selection > DIV.el-select__selected-item.el-select__placeholder > SPAN
-  "导出 PNG"
-      DIV.actions > BUTTON.el-button.el-button--primary > SPAN
-  "复制到剪贴板"
-      DIV.actions > BUTTON.el-button > SPAN
-  "代码"
-      DIV.el-card.is-never-shadow > DIV.el-card__header > SPAN.pane-title
-  "预览（8 行）"
-      DIV.preview-pane > DIV.pane-title-bar > SPAN.pane-title
-
 ### /debugging/ssh  （12 处）
   "SSH 连接"
       DIV.el-card__header > DIV.card-head > SPAN.title
@@ -9384,9 +9036,3 @@
       DIV.group > DIV.g-head > SPAN.g-title
   "切换主题后再点「重新读取」即可拿到另一套主题的解析值；值随主题实时解析，与 DevTools 里看到的一致。"
       DIV.el-card.is-never-shadow > DIV.el-card__body > DIV.tip
-
-### /:pathMatch(.*)*  （2 处）
-  "找不到该页面"
-      DIV.el-result > DIV.el-result__subtitle > P
-  "返回概览"
-      DIV.el-result__extra > BUTTON.el-button.el-button--primary > SPAN

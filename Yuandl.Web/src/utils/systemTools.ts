@@ -3,10 +3,13 @@
  * ----------------------------------------------------------------------------
  * 每个按钮对应 `ProcessHelper.ShellRun(exe, args, workingDirectory)`。
  * workingDirectory 为 `@system32` 时由桥接层替换成系统 System32 路径。
+ *
+ * ⚠️ 标签与分组标题为 i18n 词条 key（`labelKey` / `titleKey`），
+ *    视图里用 `$t(...)` 取值；文案本体在 `src/locales/pages/systemTool.ts`。
  */
 
 export interface SystemTool {
-  label: string
+  labelKey: string
   exe: string
   args: string
   /** `@system32` → 桥接层替换成 System32 路径 */
@@ -14,70 +17,70 @@ export interface SystemTool {
 }
 
 export interface SystemToolGroup {
-  title: string
+  titleKey: string
   items: SystemTool[]
 }
 
 export const SYSTEM_TOOLS: SystemToolGroup[] = [
   {
-    title: '常用',
+    titleKey: 'pages.systemTool.group.common',
     items: [
-      { label: '命令提示符', exe: 'cmd.exe', args: '/k cd /d %userprofile%' },
-      { label: 'LinuxShell', exe: 'wsl.exe', args: '' },
-      { label: 'PowerShell', exe: 'powershell.exe', args: '' },
-      { label: '任务管理器', exe: 'taskmgr.exe', args: '' },
-      { label: '注册表', exe: 'regedit.exe', args: '' },
-      { label: '服务管理', exe: 'services.msc', args: '' },
-      { label: '计算机名', exe: 'SystemPropertiesComputerName.exe', args: '' },
-      { label: '环境变量', exe: 'SystemPropertiesAdvanced.exe', args: '' },
-      { label: '程序管理', exe: 'control.exe', args: 'appwiz.cpl' },
-      { label: '计算器', exe: 'calc.exe', args: '' },
-      { label: '已安装的应用', exe: 'explorer.exe', args: 'shell:::{4234d49b-0245-4df3-b780-3893943456e1}' },
-      { label: '历史记录', exe: 'cmd.exe', args: '/k start %APPDATA%\\Microsoft\\Windows\\Recent && exit' },
+      { labelKey: 'pages.systemTool.tool.cmd', exe: 'cmd.exe', args: '/k cd /d %userprofile%' },
+      { labelKey: 'pages.systemTool.tool.linuxShell', exe: 'wsl.exe', args: '' },
+      { labelKey: 'pages.systemTool.tool.powerShell', exe: 'powershell.exe', args: '' },
+      { labelKey: 'pages.systemTool.tool.taskManager', exe: 'taskmgr.exe', args: '' },
+      { labelKey: 'pages.systemTool.tool.registryEditor', exe: 'regedit.exe', args: '' },
+      { labelKey: 'pages.systemTool.tool.services', exe: 'services.msc', args: '' },
+      { labelKey: 'pages.systemTool.tool.computerName', exe: 'SystemPropertiesComputerName.exe', args: '' },
+      { labelKey: 'pages.systemTool.tool.environmentVariables', exe: 'SystemPropertiesAdvanced.exe', args: '' },
+      { labelKey: 'pages.systemTool.tool.programsAndFeatures', exe: 'control.exe', args: 'appwiz.cpl' },
+      { labelKey: 'pages.systemTool.tool.calculator', exe: 'calc.exe', args: '' },
+      { labelKey: 'pages.systemTool.tool.installedApps', exe: 'explorer.exe', args: 'shell:::{4234d49b-0245-4df3-b780-3893943456e1}' },
+      { labelKey: 'pages.systemTool.tool.recentItems', exe: 'cmd.exe', args: '/k start %APPDATA%\\Microsoft\\Windows\\Recent && exit' },
     ],
   },
   {
-    title: '配置',
+    titleKey: 'pages.systemTool.group.config',
     items: [
-      { label: '系统信息', exe: 'cmd.exe', args: '/c systeminfo |more & pause', workingDirectory: '@system32' },
-      { label: '系统版本', exe: 'winver.exe', args: '' },
-      { label: '桌面图标', exe: 'rundll32.exe', args: 'shell32.dll,Control_RunDLL desk.cpl,,0' },
-      { label: '计划任务', exe: 'mmc.exe', args: 'taskschd.msc' },
-      { label: '设备管理', exe: 'mmc.exe', args: 'devmgmt.msc' },
-      { label: '磁盘管理', exe: 'mmc.exe', args: 'diskmgmt.msc' },
-      { label: '时间日期', exe: 'control.exe', args: 'date/time' },
-      { label: '墙纸', exe: 'control.exe', args: '/name Microsoft.Personalization /page pageWallpaper' },
+      { labelKey: 'pages.systemTool.tool.systemInformation', exe: 'cmd.exe', args: '/c systeminfo |more & pause', workingDirectory: '@system32' },
+      { labelKey: 'pages.systemTool.tool.windowsVersion', exe: 'winver.exe', args: '' },
+      { labelKey: 'pages.systemTool.tool.desktopIcons', exe: 'rundll32.exe', args: 'shell32.dll,Control_RunDLL desk.cpl,,0' },
+      { labelKey: 'pages.systemTool.tool.taskScheduler', exe: 'mmc.exe', args: 'taskschd.msc' },
+      { labelKey: 'pages.systemTool.tool.deviceManager', exe: 'mmc.exe', args: 'devmgmt.msc' },
+      { labelKey: 'pages.systemTool.tool.diskManagement', exe: 'mmc.exe', args: 'diskmgmt.msc' },
+      { labelKey: 'pages.systemTool.tool.dateTime', exe: 'control.exe', args: 'date/time' },
+      { labelKey: 'pages.systemTool.tool.wallpaper', exe: 'control.exe', args: '/name Microsoft.Personalization /page pageWallpaper' },
     ],
   },
   {
-    title: '性能和安全',
+    titleKey: 'pages.systemTool.group.performanceSecurity',
     items: [
-      { label: '凭据管理', exe: 'control.exe', args: '/name Microsoft.CredentialManager' },
-      { label: 'UAC 设置', exe: 'UserAccountControlSettings.exe', args: '' },
-      { label: '用户管理', exe: 'mmc.exe', args: 'lusrmgr.msc' },
-      { label: '安全策略', exe: 'mmc.exe', args: 'secpol.msc' },
-      { label: '组策略', exe: 'mmc.exe', args: 'gpedit.msc' },
-      { label: '事件查看', exe: 'mmc.exe', args: 'eventvwr.msc' },
-      { label: '性能监视', exe: 'perfmon.exe', args: '' },
-      { label: '性能设置', exe: 'SystemPropertiesPerformance.exe', args: '' },
-      { label: '资源监视', exe: 'resmon.exe', args: '' },
-      { label: '电源设置', exe: 'control.exe', args: 'powercfg.cpl,,3' },
-      { label: '证书管理', exe: 'mmc.exe', args: 'certmgr.msc' },
+      { labelKey: 'pages.systemTool.tool.credentialManager', exe: 'control.exe', args: '/name Microsoft.CredentialManager' },
+      { labelKey: 'pages.systemTool.tool.uacSettings', exe: 'UserAccountControlSettings.exe', args: '' },
+      { labelKey: 'pages.systemTool.tool.localUsersAndGroups', exe: 'mmc.exe', args: 'lusrmgr.msc' },
+      { labelKey: 'pages.systemTool.tool.securityPolicy', exe: 'mmc.exe', args: 'secpol.msc' },
+      { labelKey: 'pages.systemTool.tool.groupPolicy', exe: 'mmc.exe', args: 'gpedit.msc' },
+      { labelKey: 'pages.systemTool.tool.eventViewer', exe: 'mmc.exe', args: 'eventvwr.msc' },
+      { labelKey: 'pages.systemTool.tool.performanceMonitor', exe: 'perfmon.exe', args: '' },
+      { labelKey: 'pages.systemTool.tool.performanceOptions', exe: 'SystemPropertiesPerformance.exe', args: '' },
+      { labelKey: 'pages.systemTool.tool.resourceMonitor', exe: 'resmon.exe', args: '' },
+      { labelKey: 'pages.systemTool.tool.powerOptions', exe: 'control.exe', args: 'powercfg.cpl,,3' },
+      { labelKey: 'pages.systemTool.tool.certificates', exe: 'mmc.exe', args: 'certmgr.msc' },
     ],
   },
   {
-    title: '网络',
+    titleKey: 'pages.systemTool.group.network',
     items: [
-      { label: 'Hosts 文件', exe: 'notepad.exe', args: 'C:\\Windows\\System32\\drivers\\etc\\hosts' },
-      { label: '代理设置', exe: 'rundll32.exe', args: 'shell32.dll,Control_RunDLL inetcpl.cpl,,4' },
-      { label: '防火墙', exe: 'control.exe', args: 'firewall.cpl' },
-      { label: 'IPv6', exe: 'cmd.exe', args: '/k ipconfig | findstr /i ipv6', workingDirectory: '@system32' },
-      { label: 'IPv4', exe: 'cmd.exe', args: '/k ipconfig | findstr /i ipv4', workingDirectory: '@system32' },
-      { label: '路由表', exe: 'cmd.exe', args: '/k route print' },
-      { label: '网络连接', exe: 'control.exe', args: 'ncpa.cpl' },
-      { label: '共享', exe: 'mmc.exe', args: 'fsmgmt.msc' },
-      { label: 'netstat', exe: 'cmd.exe', args: '/k netstat -ano', workingDirectory: '@system32' },
-      { label: '蓝牙', exe: 'explorer.exe', args: 'shell:::{28803F59-3A75-4058-995F-4EE5503B023C}' },
+      { labelKey: 'pages.systemTool.tool.hostsFile', exe: 'notepad.exe', args: 'C:\\Windows\\System32\\drivers\\etc\\hosts' },
+      { labelKey: 'pages.systemTool.tool.internetOptions', exe: 'rundll32.exe', args: 'shell32.dll,Control_RunDLL inetcpl.cpl,,4' },
+      { labelKey: 'pages.systemTool.tool.firewall', exe: 'control.exe', args: 'firewall.cpl' },
+      { labelKey: 'pages.systemTool.tool.ipv6', exe: 'cmd.exe', args: '/k ipconfig | findstr /i ipv6', workingDirectory: '@system32' },
+      { labelKey: 'pages.systemTool.tool.ipv4', exe: 'cmd.exe', args: '/k ipconfig | findstr /i ipv4', workingDirectory: '@system32' },
+      { labelKey: 'pages.systemTool.tool.routingTable', exe: 'cmd.exe', args: '/k route print' },
+      { labelKey: 'pages.systemTool.tool.networkConnections', exe: 'control.exe', args: 'ncpa.cpl' },
+      { labelKey: 'pages.systemTool.tool.sharedFolders', exe: 'mmc.exe', args: 'fsmgmt.msc' },
+      { labelKey: 'pages.systemTool.tool.netstat', exe: 'cmd.exe', args: '/k netstat -ano', workingDirectory: '@system32' },
+      { labelKey: 'pages.systemTool.tool.bluetooth', exe: 'explorer.exe', args: 'shell:::{28803F59-3A75-4058-995F-4EE5503B023C}' },
     ],
   },
 ]

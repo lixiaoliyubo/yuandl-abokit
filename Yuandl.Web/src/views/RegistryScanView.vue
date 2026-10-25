@@ -4,11 +4,18 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { TableInstance } from 'element-plus'
 import { CopyDocument, Delete, Position } from '@element-plus/icons-vue'
+import { useI18n } from 'vue-i18n'
 import RowActionMenu from '@/components/RowActionMenu.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent } from '@/api/bridge'
 import { HostMessageNames, type RegistryScanDonePayload, type RegistryScanResultPayload } from '@/api/messages'
 defineOptions({ name: "management-registry-scan" });
+
+/**
+ * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ *    词条在 `locales/pages/registryScan.ts` 的 `registryScan` 命名空间下。
+ */
+const { t } = useI18n()
 
 /**
  * 注册表扫描
@@ -60,7 +67,7 @@ onMounted(() => {
     if (currentTaskId && payload?.taskId === currentTaskId) {
       currentTaskId = null
       isRunning.value = false
-      ElMessage.success(`扫描完成：共找到 ${payload.count} 项`)
+      ElMessage.success(t('pages.registryScan.scanDone', { count: payload.count }))
     }
   })
 })
@@ -79,17 +86,22 @@ function selectedRoots(): string[] {
   return roots
 }
 
+/** 异常转可读文本（宿主错误常带英文原文，原样透出给用户排查） */
+function errorText(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause)
+}
+
 async function onScan(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.registryScan.bridgeUnavailable'))
     return
   }
   if (!keyword.value.trim()) {
-    ElMessage.warning('请输入要搜索的关键字')
+    ElMessage.warning(t('pages.registryScan.keywordRequired'))
     return
   }
   if (selectedRoots().length === 0) {
-    ElMessage.warning('至少选中一个根键')
+    ElMessage.warning(t('pages.registryScan.rootRequired'))
     return
   }
   results.value = []
@@ -100,7 +112,7 @@ async function onScan(): Promise<void> {
     currentTaskId = r.taskId
   } catch (cause: unknown) {
     isRunning.value = false
-    ElMessage.error(`扫描失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.registryScan.scanFailed', { msg: errorText(cause) }))
   }
 }
 
@@ -117,9 +129,9 @@ async function onDelete(entry: ScanEntry): Promise<void> {
   try {
     await hostApi.native.deleteRegistryValue(entry.address, entry.valueName)
     results.value = results.value.filter((r) => r !== entry)
-    ElMessage.success('删除成功')
+    ElMessage.success(t('pages.registryScan.deleteOk'))
   } catch (cause: unknown) {
-    ElMessage.error(`删除失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.registryScan.deleteFailed', { msg: errorText(cause) }))
   }
 }
 
@@ -131,13 +143,15 @@ async function onDelete(entry: ScanEntry): Promise<void> {
  */
 async function onDeleteSelected(): Promise<void> {
   if (selected.value.length === 0) {
-    ElMessage.warning('请先勾选要删除的项')
+    ElMessage.warning(t('pages.registryScan.selectBeforeDelete'))
     return
   }
   try {
-    await ElMessageBox.confirm(`确定删除选中的 ${selected.value.length} 项？此操作不可撤销。`, '删除确认', {
-      type: 'warning',
-    })
+    await ElMessageBox.confirm(
+      t('pages.registryScan.confirmDeleteMessage', { count: selected.value.length }),
+      t('pages.registryScan.confirmDeleteTitle'),
+      { type: 'warning' },
+    )
   } catch {
     return
   }
@@ -150,7 +164,7 @@ async function onDeleteSelected(): Promise<void> {
       await hostApi.native.deleteRegistryValue(entry.address, entry.valueName)
       results.value = results.value.filter((r) => r !== entry)
     } catch (cause: unknown) {
-      failed.push(`${entry.valueName}：${cause instanceof Error ? cause.message : String(cause)}`)
+      failed.push(t('pages.registryScan.failedItem', { name: entry.valueName, msg: errorText(cause) }))
     }
   }
   deleting.value = false
@@ -158,9 +172,15 @@ async function onDeleteSelected(): Promise<void> {
   tableRef.value?.clearSelection()
 
   if (failed.length === 0) {
-    ElMessage.success(`已删除 ${targets.length} 项`)
+    ElMessage.success(t('pages.registryScan.deletedCount', { count: targets.length }))
   } else {
-    ElMessage.warning(`删除完成：成功 ${targets.length - failed.length} 项，失败 ${failed.length} 项（${failed[0]}）`)
+    ElMessage.warning(
+      t('pages.registryScan.deletePartial', {
+        ok: targets.length - failed.length,
+        failed: failed.length,
+        detail: failed[0],
+      }),
+    )
   }
 }
 
@@ -168,9 +188,9 @@ async function onDeleteSelected(): Promise<void> {
 async function onLocate(entry: ScanEntry): Promise<void> {
   try {
     await hostApi.native.openRegistryLocation(entry.address)
-    ElMessage.success('已打开注册表并定位到该项')
+    ElMessage.success(t('pages.registryScan.locateOk'))
   } catch (cause: unknown) {
-    ElMessage.error(`定位失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.registryScan.locateFailed', { msg: errorText(cause) }))
   }
 }
 
@@ -178,9 +198,9 @@ async function onLocate(entry: ScanEntry): Promise<void> {
 async function onCopyAddress(entry: ScanEntry): Promise<void> {
   try {
     await hostApi.native.copyText(entry.address)
-    ElMessage.success('复制成功')
+    ElMessage.success(t('pages.registryScan.copyOk'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.registryScan.copyFailed', { msg: errorText(cause) }))
   }
 }
 
@@ -205,22 +225,30 @@ async function onMore(command: string, row: ScanEntry): Promise<void> {
   <div class="registry-scan">
     <el-card shadow="never">
       <div class="toolbar">
-        <el-input v-model="keyword" placeholder="搜索关键字" class="keyword" />
+        <el-input v-model="keyword" :placeholder="$t('pages.registryScan.searchPlaceholder')" class="keyword" />
         <el-checkbox v-model="isHkcu">HKCU</el-checkbox>
         <el-checkbox v-model="isHklm">HKLM</el-checkbox>
         <el-checkbox v-model="isHkcr">HKCR</el-checkbox>
         <el-checkbox v-model="isHku">HKU</el-checkbox>
-        <el-button type="primary" :loading="isRunning" @click="onScan">{{ isRunning ? '扫描中…' : '开始扫描' }}</el-button>
+        <el-button type="primary" :loading="isRunning" @click="onScan">
+          {{ isRunning ? $t('pages.registryScan.scanning') : $t('pages.registryScan.startScan') }}
+        </el-button>
       </div>
     </el-card>
 
     <el-card shadow="never">
       <div class="toolbar">
         <el-button :disabled="selectedCount === 0" :loading="deleting" type="danger" @click="onDeleteSelected">
-          删除选中{{ selectedCount > 0 ? `（${selectedCount}）` : '' }}
+          {{
+            selectedCount > 0
+              ? $t('pages.registryScan.deleteSelectedCount', { count: selectedCount })
+              : $t('pages.registryScan.deleteSelected')
+          }}
         </el-button>
-        <el-button :disabled="results.length === 0" @click="toggleSelectAll">全选 / 取消全选</el-button>
-        <span class="hint">共 {{ results.length }} 项</span>
+        <el-button :disabled="results.length === 0" @click="toggleSelectAll">
+          {{ $t('pages.registryScan.toggleSelectAll') }}
+        </el-button>
+        <span class="hint">{{ $t('pages.registryScan.totalCount', { count: results.length }) }}</span>
       </div>
     </el-card>
 
@@ -234,16 +262,16 @@ async function onMore(command: string, row: ScanEntry): Promise<void> {
       @selection-change="onSelectionChange"
     >
       <el-table-column type="selection" width="46" />
-      <el-table-column label="值名" prop="valueName" width="200" show-overflow-tooltip />
-      <el-table-column label="值数据" prop="valueData" show-overflow-tooltip />
-      <el-table-column label="地址" prop="address" width="320" show-overflow-tooltip />
-      <el-table-column label="操作" width="110" fixed="right">
+      <el-table-column :label="$t('pages.registryScan.colValueName')" prop="valueName" width="200" show-overflow-tooltip />
+      <el-table-column :label="$t('pages.registryScan.colValueData')" prop="valueData" show-overflow-tooltip />
+      <el-table-column :label="$t('pages.registryScan.colAddress')" prop="address" width="320" show-overflow-tooltip />
+      <el-table-column :label="$t('pages.registryScan.colActions')" width="110" fixed="right">
         <template #default="{ row }">
           <RowActionMenu
             :items="[
-              { command: 'locate', label: '定位位置', icon: Position },
-              { command: 'copy', label: '复制地址', icon: CopyDocument },
-              { command: 'delete', label: '删除', icon: Delete, danger: true, divided: true },
+              { command: 'locate', label: $t('pages.registryScan.actionLocate'), icon: Position },
+              { command: 'copy', label: $t('pages.registryScan.actionCopyAddress'), icon: CopyDocument },
+              { command: 'delete', label: $t('pages.registryScan.actionDelete'), icon: Delete, danger: true, divided: true },
             ]"
             @command="(c: string) => onMore(c, row)"
           />

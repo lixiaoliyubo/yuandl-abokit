@@ -7,9 +7,9 @@ const router = useRouter()
 </script>
 
 <template>
-  <el-result icon="warning" title="404" sub-title="找不到该页面">
+  <el-result icon="warning" :title="$t('pages.notFound.title')" :sub-title="$t('pages.notFound.subtitle')">
     <template #extra>
-      <el-button type="primary" @click="router.push('/')">返回概览</el-button>
+      <el-button type="primary" @click="router.push('/')">{{ $t('pages.notFound.backHome') }}</el-button>
     </template>
   </el-result>
 </template>

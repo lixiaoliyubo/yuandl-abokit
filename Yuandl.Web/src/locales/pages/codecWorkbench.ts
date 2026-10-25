@@ -1,11 +1,11 @@
 /**
  * codecWorkbench 页的词条（中文 / English 成对）。
  *
- * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
- *    `as const satisfies` 在编译期保证 `en` 与 `zh` 同构。
- */
-export default {
-    zh: {
+ * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。 */
+
+import type { PageMessages } from '../catalog-types/types'
+
+const zh = {
       encode: "编码",
       decode: "解码",
       placeholder: "输入内容，自动转换",
@@ -27,8 +27,9 @@ export default {
       pickTextFilter: "文本文件 (*.txt;*.md;*.json;*.xml;*.js;*.ts;*.cs;*.sql)|*.txt;*.md;*.json;*.xml;*.js;*.ts;*.cs;*.sql|所有文件 (*.*)|*.*",
       readOk: "已读取 {path}",
       readFailed: "读取文件失败：{msg}",
-    },
-    en: {
+    } as const
+
+const en: PageMessages<typeof zh> = {
       encode: "Encode",
       decode: "Decode",
       placeholder: "Enter content to convert automatically",
@@ -50,5 +51,6 @@ export default {
       pickTextFilter: "Text files (*.txt;*.md;*.json;*.xml;*.js;*.ts;*.cs;*.sql)|*.txt;*.md;*.json;*.xml;*.js;*.ts;*.cs;*.sql|All files (*.*)|*.*",
       readOk: "Read {path}",
       readFailed: "Failed to read the file: {msg}",
-    },
-}
+    }
+
+export default { zh, en }

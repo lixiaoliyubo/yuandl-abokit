@@ -5,8 +5,15 @@
  */
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { calcSubnet, splitSubnets, ipToInt, intToIp, ipToHex, maskToCidr, type SubnetInfo, type SubnetError } from '@/utils/ipCalc'
 defineOptions({ name: "debugging-ip-calc" });
+
+/**
+ * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ *    词条在 `locales/pages/ipCalc.ts` 的 `ipCalc` 命名空间下。
+ */
+const { t } = useI18n()
 
 const input = ref('192.168.1.0/24')
 const newCidr = ref<number | null>(28)
@@ -14,7 +21,7 @@ const splitCount = ref(8)
 
 const result = computed<SubnetInfo | SubnetError>(() => calcSubnet(input.value))
 const info = computed(() => (result.value.valid ? (result.value as SubnetInfo) : null))
-const errMsg = computed(() => (!result.value.valid ? (result.value as SubnetError).message : ''))
+const errMsg = computed(() => (!result.value.valid ? t((result.value as SubnetError).messageKey) : ''))
 
 const subnets = computed(() => {
   if (!info.value || !newCidr.value || newCidr.value <= info.value.cidr) return []
@@ -23,8 +30,8 @@ const subnets = computed(() => {
 
 function copy(text: string) {
   navigator.clipboard.writeText(text).then(
-    () => ElMessage.success('已复制'),
-    () => ElMessage.error('复制失败'),
+    () => ElMessage.success(t('pages.ipCalc.copied')),
+    () => ElMessage.error(t('pages.ipCalc.copyFailed')),
   )
 }
 
@@ -36,22 +43,28 @@ const convResult = computed(() => {
   try {
     if (convMode.value === 'ip2int') {
       const n = ipToInt(convA.value)
-      return n === null ? '无效 IP' : `${n >>> 0}（0x${(n >>> 0).toString(16).toUpperCase()}）`
+      return n === null ? t('pages.ipCalc.invalidIp') : t('pages.ipCalc.intFormat', { n: n >>> 0, hex: (n >>> 0).toString(16).toUpperCase() })
     }
     if (convMode.value === 'int2ip') {
       const n = Number(convA.value)
-      if (!Number.isInteger(n) || n < 0 || n > 0xffffffff) return '无效整数'
+      if (!Number.isInteger(n) || n < 0 || n > 0xffffffff) return t('pages.ipCalc.invalidInteger')
       return intToIp(n)
     }
     const cidr = maskToCidr(ipToInt(convA.value) ?? 0)
-    return convA.value && ipToInt(convA.value) !== null ? (cidr === -1 ? '非连续掩码' : `/${cidr}`) : '输入掩码如 255.255.255.0'
+    return convA.value && ipToInt(convA.value) !== null ? (cidr === -1 ? t('pages.ipCalc.nonContiguousMask') : `/${cidr}`) : t('pages.ipCalc.maskHint')
   } catch {
-    return '输入无效'
+    return t('pages.ipCalc.invalidInput')
   }
 })
 
 function applyConv() {
-  const val = convResult.value.split('（')[0].replace('/', '')
+  // 🔴 切分用的是「整数（0x…）」里的括号，中文是全角「（」，英文是半角「(」——
+  //    不能硬编码某一个，只能取第一个出现的括号（半角或全角）来切。
+  const raw = convResult.value
+  const idx = Math.min(
+    ...[raw.indexOf('（'), raw.indexOf('(')].filter((i) => i >= 0),
+  )
+  const val = (idx >= 0 ? raw.slice(0, idx) : raw).replace('/', '')
   if (convMode.value === 'ip2int') input.value = `${convA.value}/32`
   else if (/^\d+\.\d+\.\d+\.\d+$/.test(val)) input.value = `${val}/32`
   else if (/^\d+$/.test(val)) {
@@ -65,17 +78,17 @@ const summaryRows = computed(() => {
   if (!info.value) return []
   const i = info.value
   return [
-    { label: '网络地址', value: `${i.network}/${i.cidr}` },
-    { label: '子网掩码', value: i.netmask },
-    { label: '反掩码', value: i.wildcard },
-    { label: '广播地址', value: i.broadcast },
-    { label: '可用主机范围', value: `${i.firstHost} - ${i.lastHost}` },
-    { label: '可用主机数', value: `${i.usableHosts.toLocaleString()}（总 ${i.totalHosts.toLocaleString()}）` },
-    { label: '十六进制', value: ipToHex(i.network) },
-    { label: '网络地址（二进制）', value: i.networkBinary },
+    { label: t('pages.ipCalc.labelNetwork'), value: `${i.network}/${i.cidr}` },
+    { label: t('pages.ipCalc.labelNetmask'), value: i.netmask },
+    { label: t('pages.ipCalc.labelWildcard'), value: i.wildcard },
+    { label: t('pages.ipCalc.labelBroadcast'), value: i.broadcast },
+    { label: t('pages.ipCalc.labelHostRange'), value: `${i.firstHost} - ${i.lastHost}` },
+    { label: t('pages.ipCalc.labelHostCount'), value: t('pages.ipCalc.hostCount', { usable: i.usableHosts.toLocaleString(), total: i.totalHosts.toLocaleString() }) },
+    { label: t('pages.ipCalc.labelHex'), value: ipToHex(i.network) },
+    { label: t('pages.ipCalc.labelNetworkBinary'), value: i.networkBinary },
     {
-      label: '地址性质',
-      value: i.isLoopback ? '回环地址' : i.isLinkLocal ? '链路本地' : i.isPrivate ? '私网地址' : '公网地址',
+      label: t('pages.ipCalc.labelAddressType'),
+      value: i.isLoopback ? t('pages.ipCalc.typeLoopback') : i.isLinkLocal ? t('pages.ipCalc.typeLinkLocal') : i.isPrivate ? t('pages.ipCalc.typePrivate') : t('pages.ipCalc.typePublic'),
     },
   ]
 })
@@ -85,10 +98,10 @@ const summaryRows = computed(() => {
   <div class="ipcalc-page">
     <el-card shadow="never">
       <div class="input-bar">
-        <el-input v-model="input" placeholder="192.168.1.0/24 或 192.168.1.10 255.255.255.0" clearable class="cidr-input" @keyup.enter="">
-          <template #prepend>IP / CIDR</template>
+        <el-input v-model="input" :placeholder="t('pages.ipCalc.inputPlaceholder')" clearable class="cidr-input" @keyup.enter="">
+          <template #prepend>{{ t('pages.ipCalc.prepend') }}</template>
         </el-input>
-        <el-button @click="input = '192.168.1.0/24'">示例</el-button>
+        <el-button @click="input = '192.168.1.0/24'">{{ t('pages.ipCalc.example') }}</el-button>
       </div>
       <el-alert v-if="errMsg" :title="errMsg" type="error" :closable="false" class="err-tip" />
     </el-card>
@@ -97,8 +110,8 @@ const summaryRows = computed(() => {
       <el-card shadow="never">
         <template #header>
           <div class="card-head">
-            <span>计算结果</span>
-            <el-button size="small" @click="copy(summaryRows.map((r) => `${r.label}: ${r.value}`).join('\n'))">复制全部</el-button>
+            <span>{{ t('pages.ipCalc.resultTitle') }}</span>
+            <el-button size="small" @click="copy(summaryRows.map((r) => `${r.label}: ${r.value}`).join('\n'))">{{ t('pages.ipCalc.copyAll') }}</el-button>
           </div>
         </template>
         <el-descriptions :column="1" border size="default">
@@ -109,41 +122,41 @@ const summaryRows = computed(() => {
       </el-card>
 
       <el-card shadow="never">
-        <template #header><span>拆分子网</span></template>
+        <template #header><span>{{ t('pages.ipCalc.splitTitle') }}</span></template>
         <div class="split-bar">
-          <span>把 /{{ info.cidr }} 拆为</span>
+          <span>{{ t('pages.ipCalc.splitInto', { cidr: info.cidr }) }}</span>
           <el-input-number v-model="newCidr" :min="info.cidr + 1" :max="32" size="small" />
-          <span>，预览前</span>
+          <span>{{ t('pages.ipCalc.splitPreview') }}</span>
           <el-input-number v-model="splitCount" :min="1" :max="64" size="small" />
-          <span>个</span>
+          <span>{{ t('pages.ipCalc.splitUnit') }}</span>
         </div>
         <el-table v-if="subnets.length" :data="subnets" stripe size="small" class="split-table">
           <el-table-column type="index" label="#" width="60" />
-          <el-table-column prop="network" label="子网">
+          <el-table-column prop="network" :label="t('pages.ipCalc.colSubnet')">
             <template #default="{ row }">
               <span class="mono">{{ row.network }}/{{ row.cidr }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="range" label="可用主机范围">
+          <el-table-column prop="range" :label="t('pages.ipCalc.colHostRange')">
             <template #default="{ row }">
               <span class="mono">{{ row.range }}</span>
             </template>
           </el-table-column>
         </el-table>
-        <el-alert v-else title="新前缀需大于当前前缀" type="info" :closable="false" />
+        <el-alert v-else :title="t('pages.ipCalc.newPrefixTip')" type="info" :closable="false" />
       </el-card>
 
       <el-card shadow="never">
-        <template #header><span>换算小工具</span></template>
+        <template #header><span>{{ t('pages.ipCalc.convTitle') }}</span></template>
         <div class="conv-bar">
           <el-radio-group v-model="convMode" size="small">
-            <el-radio-button value="ip2int">IP → 整数</el-radio-button>
-            <el-radio-button value="int2ip">整数 → IP</el-radio-button>
-            <el-radio-button value="mask2cidr">掩码 → 位数</el-radio-button>
+            <el-radio-button value="ip2int">{{ t('pages.ipCalc.convIp2Int') }}</el-radio-button>
+            <el-radio-button value="int2ip">{{ t('pages.ipCalc.convInt2Ip') }}</el-radio-button>
+            <el-radio-button value="mask2cidr">{{ t('pages.ipCalc.convMask2Cidr') }}</el-radio-button>
           </el-radio-group>
-          <el-input v-model="convA" :placeholder="convMode === 'int2ip' ? '如 3232235786' : 'IP 或掩码'" class="conv-input" clearable />
+          <el-input v-model="convA" :placeholder="convMode === 'int2ip' ? t('pages.ipCalc.convPlaceholderInt') : t('pages.ipCalc.convPlaceholderIp')" class="conv-input" clearable />
           <el-tag class="conv-out mono" effect="plain">{{ convResult }}</el-tag>
-          <el-button size="small" @click="applyConv">应用到上方</el-button>
+          <el-button size="small" @click="applyConv">{{ t('pages.ipCalc.applyToTop') }}</el-button>
         </div>
       </el-card>
     </template>

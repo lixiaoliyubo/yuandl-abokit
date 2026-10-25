@@ -1,11 +1,11 @@
 /**
  * base64 页的词条（中文 / English 成对）。
  *
- * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
- *    `as const satisfies` 在编译期保证 `en` 与 `zh` 同构。
- */
-export default {
-    zh: {
+ * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。 */
+
+import type { PageMessages } from '../catalog-types/types'
+
+const zh = {
       title: "Base64 编码 / 解码",
       placeholder: "输入要编码或解码的文本",
       encode: "编码",
@@ -31,8 +31,9 @@ export default {
       copyFailed: "复制失败：{msg}",
       inputStats: "{chars} 字符",
       sizeStats: "大小 {size}",
-    },
-    en: {
+    } as const
+
+const en: PageMessages<typeof zh> = {
       title: "Base64 encode / decode",
       placeholder: "Text to encode or decode",
       encode: "Encode",
@@ -58,5 +59,6 @@ export default {
       copyFailed: "Copy failed: {msg}",
       inputStats: "{chars} chars",
       sizeStats: "Size {size}",
-    },
-}
+    }
+
+export default { zh, en }

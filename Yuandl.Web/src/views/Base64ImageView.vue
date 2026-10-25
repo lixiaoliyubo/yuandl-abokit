@@ -2,8 +2,15 @@
 
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 defineOptions({ name: "utility-base64-image" });
+
+/**
+ * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ *    词条在 `locales/pages/base64Image.ts` 的 `base64Image` 命名空间下。
+ */
+const { t } = useI18n()
 
 /**
  * Base64 图片互转
@@ -27,7 +34,7 @@ function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
-async function copyText(text: string, label = '内容'): Promise<void> {
+async function copyText(text: string, label = 'Base64'): Promise<void> {
   if (!text) {
     return
   }
@@ -37,9 +44,9 @@ async function copyText(text: string, label = '内容'): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`${label}已复制`)
+    ElMessage.success(t('pages.base64Image.copied', { label }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.base64Image.copyFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -135,7 +142,7 @@ async function loadBlob(blob: Blob, name: string): Promise<void> {
       dataUrl,
     }
   } catch (cause: unknown) {
-    ElMessage.error(`转换失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.base64Image.convertFailed', { msg: toMessage(cause) }))
   } finally {
     encoding.value = false
   }
@@ -143,13 +150,13 @@ async function loadBlob(blob: Blob, name: string): Promise<void> {
 
 async function pickImage(): Promise<void> {
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前不在宿主中，无法调用原生文件对话框')
+    ElMessage.warning(t('pages.base64Image.notInHost'))
     return
   }
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择图片',
-      filter: '图片文件 (*.png;*.jpg;*.jpeg;*.gif;*.webp;*.bmp;*.svg;*.ico)|*.png;*.jpg;*.jpeg;*.gif;*.webp;*.bmp;*.svg;*.ico|所有文件 (*.*)|*.*',
+      title: t('pages.base64Image.pickImageTitle'),
+      filter: t('pages.base64Image.pickImageFilter'),
     })
     if (picked.canceled || picked.paths.length === 0) {
       return
@@ -165,14 +172,14 @@ async function pickImage(): Promise<void> {
     const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : `image/${ext === 'svg' ? 'svg+xml' : ext}`
     await loadBlob(new Blob([bytes], { type: mime }), path.split(/[\\/]/).pop() ?? path)
   } catch (cause: unknown) {
-    ElMessage.error(`读取图片失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.base64Image.readFailed', { msg: toMessage(cause) }))
   }
 }
 
 /** 处理拖入 / 粘贴的 File */
 function handleFile(file: File): void {
   if (!file.type.startsWith('image/')) {
-    ElMessage.warning('只支持图片文件')
+    ElMessage.warning(t('pages.base64Image.onlyImage'))
     return
   }
   void loadBlob(file, file.name)
@@ -238,7 +245,7 @@ async function decodeBase64(): Promise<void> {
     // 去掉可能夹带的空白/换行
     const cleaned = raw.replace(/\s+/g, '')
     if (!/^[A-Za-z0-9+/=_-]+$/.test(cleaned)) {
-      decodeError.value = '不是合法的 Base64 字符串（含非法字符）'
+      decodeError.value = t('pages.base64Image.invalidBase64')
       return
     }
     // URL-safe Base64 先归一化
@@ -250,7 +257,7 @@ async function decodeBase64(): Promise<void> {
     const binary = atob(dataUrl.split(',')[1] ?? '')
     const size = await readImageSize(dataUrl)
     if (!size.width) {
-      decodeError.value = 'Base64 内容无法解码成图片（可能不是图片数据，或格式不受支持）'
+      decodeError.value = t('pages.base64Image.notDecodable')
       return
     }
     decoded.value = {
@@ -261,7 +268,7 @@ async function decodeBase64(): Promise<void> {
       height: size.height,
     }
   } catch (cause: unknown) {
-    decodeError.value = `解码失败：${toMessage(cause)}`
+    decodeError.value = t('pages.base64Image.decodeFailed', { msg: toMessage(cause) })
   }
 }
 
@@ -284,8 +291,8 @@ async function saveDecoded(): Promise<void> {
 
   try {
     const picked = await hostApi.file.pickSave({
-      title: '保存图片',
-      filter: '所有文件 (*.*)|*.*',
+      title: t('pages.base64Image.saveTitle'),
+      filter: t('pages.base64Image.saveFilter'),
       fileName,
     })
     if (picked.canceled || !picked.path) {
@@ -294,9 +301,9 @@ async function saveDecoded(): Promise<void> {
     // writeBase64 只接受裸 Base64
     const pureBase64 = target.dataUrl.split(',')[1] ?? ''
     await hostApi.file.writeBase64(picked.path, pureBase64)
-    ElMessage.success(`已保存 ${picked.path}`)
+    ElMessage.success(t('pages.base64Image.saved', { path: picked.path }))
   } catch (cause: unknown) {
-    ElMessage.error(`保存失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.base64Image.saveFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -304,21 +311,22 @@ async function saveDecoded(): Promise<void> {
 async function pasteImageFromClipboard(): Promise<void> {
   try {
     if (!navigator.clipboard?.read) {
-      ElMessage.warning('当前环境不支持读取剪贴板图片，请直接 Ctrl+V 粘贴')
+      ElMessage.warning(t('pages.base64Image.clipboardUnsupported'))
       return
     }
     const items = await navigator.clipboard.read()
     for (const item of items) {
-      const type = item.types.find((t) => t.startsWith('image/'))
-      if (type) {
-        const blob = await item.getType(type)
+      // 🔴 用 `mime` 而不是 `t` 作变量名 —— `t` 已被 useI18n() 占用（遮蔽会导致翻译失效）
+      const mime = item.types.find((x) => x.startsWith('image/'))
+      if (mime) {
+        const blob = await item.getType(mime)
         await loadBlob(blob, 'clipboard')
         return
       }
     }
-    ElMessage.warning('剪贴板里没有图片')
+    ElMessage.warning(t('pages.base64Image.clipboardEmpty'))
   } catch (cause: unknown) {
-    ElMessage.warning(`读取剪贴板失败，请直接 Ctrl+V 粘贴：${toMessage(cause)}`)
+    ElMessage.warning(t('pages.base64Image.clipboardFailed', { msg: toMessage(cause) }))
   }
 }
 </script>
@@ -328,8 +336,8 @@ async function pasteImageFromClipboard(): Promise<void> {
     <el-card shadow="never" class="toolbar">
       <div class="toolbar-row">
         <el-radio-group v-model="direction">
-          <el-radio-button value="encode">图片 → Base64</el-radio-button>
-          <el-radio-button value="decode">Base64 → 图片</el-radio-button>
+          <el-radio-button value="encode">{{ t('pages.base64Image.dirEncode') }}</el-radio-button>
+          <el-radio-button value="decode">{{ t('pages.base64Image.dirDecode') }}</el-radio-button>
         </el-radio-group>
       </div>
     </el-card>
@@ -339,48 +347,48 @@ async function pasteImageFromClipboard(): Promise<void> {
       <el-card shadow="never" class="panel">
         <template #header>
           <div class="card-header">
-            <span class="card-title">图片</span>
+            <span class="card-title">{{ t('pages.base64Image.cardImage') }}</span>
             <span class="card-actions">
               <el-button size="small" :disabled="!fileBridgeAvailable" @click="pickImage">
-                选择文件
+                {{ t('pages.base64Image.pickFile') }}
               </el-button>
-              <el-button size="small" text @click="pasteImageFromClipboard">读剪贴板</el-button>
-              <el-button size="small" text :disabled="!imageInfo" @click="clearImage">清空</el-button>
+              <el-button size="small" text @click="pasteImageFromClipboard">{{ t('pages.base64Image.readClipboard') }}</el-button>
+              <el-button size="small" text :disabled="!imageInfo" @click="clearImage">{{ t('pages.base64Image.clear') }}</el-button>
             </span>
           </div>
         </template>
 
         <div v-if="!imageInfo" class="dropzone">
           <div class="dropzone-icon">PNG / JPG / GIF / WebP / SVG / ICO</div>
-          <div class="dropzone-text">把图片拖到这里，或按 Ctrl+V 直接粘贴截图</div>
+          <div class="dropzone-text">{{ t('pages.base64Image.dropzoneText') }}</div>
         </div>
 
         <template v-else>
           <div class="preview-row">
-            <img :src="imageInfo.dataUrl" class="preview-img" alt="预览" />
+            <img :src="imageInfo.dataUrl" class="preview-img" :alt="t('pages.base64Image.altPreview')" />
             <div class="preview-meta">
               <div class="meta-item">
-                <span class="meta-label">文件</span>
+                <span class="meta-label">{{ t('pages.base64Image.metaFile') }}</span>
                 <span class="meta-value">{{ imageInfo.name }}</span>
               </div>
               <div class="meta-item">
-                <span class="meta-label">类型</span>
+                <span class="meta-label">{{ t('pages.base64Image.metaType') }}</span>
                 <span class="meta-value mono">{{ imageInfo.mime }}</span>
               </div>
               <div class="meta-item">
-                <span class="meta-label">尺寸</span>
+                <span class="meta-label">{{ t('pages.base64Image.metaSize') }}</span>
                 <span class="meta-value mono">{{ imageInfo.width }} × {{ imageInfo.height }}</span>
               </div>
               <div class="meta-item">
-                <span class="meta-label">原始体积</span>
+                <span class="meta-label">{{ t('pages.base64Image.metaRawSize') }}</span>
                 <span class="meta-value mono">{{ formatSize(imageInfo.size) }}</span>
               </div>
               <div class="meta-item">
-                <span class="meta-label">Base64 长度</span>
+                <span class="meta-label">{{ t('pages.base64Image.metaBase64Length') }}</span>
                 <span class="meta-value mono">{{ imageInfo.base64.length.toLocaleString() }}</span>
               </div>
               <div class="meta-item">
-                <span class="meta-label">膨胀率</span>
+                <span class="meta-label">{{ t('pages.base64Image.metaRatio') }}</span>
                 <span class="meta-value mono">{{ expandRatio.toFixed(2) }}×</span>
               </div>
             </div>
@@ -391,11 +399,11 @@ async function pasteImageFromClipboard(): Promise<void> {
       <el-card v-if="imageInfo" shadow="never" class="panel">
         <template #header>
           <div class="card-header">
-            <span class="card-title">Base64 输出</span>
+            <span class="card-title">{{ t('pages.base64Image.cardBase64Output') }}</span>
             <span class="card-actions">
-              <el-checkbox v-model="wrapDataUrl">带 data URL 前缀</el-checkbox>
-              <el-checkbox v-model="asCss">CSS 简写</el-checkbox>
-              <el-button size="small" @click="copyText(outputText, 'Base64')">复制</el-button>
+              <el-checkbox v-model="wrapDataUrl">{{ t('pages.base64Image.withDataUrl') }}</el-checkbox>
+              <el-checkbox v-model="asCss">{{ t('pages.base64Image.cssShorthand') }}</el-checkbox>
+              <el-button size="small" @click="copyText(outputText, 'Base64')">{{ t('pages.base64Image.copy') }}</el-button>
             </span>
           </div>
         </template>
@@ -408,7 +416,7 @@ async function pasteImageFromClipboard(): Promise<void> {
           readonly
         />
         <div class="hint">
-          提示：超过 30 KB 的图片转 data URL 内联会明显拖慢首屏，建议改用文件形式引用。
+          {{ t('pages.base64Image.outputHint') }}
         </div>
       </el-card>
     </template>
@@ -418,9 +426,9 @@ async function pasteImageFromClipboard(): Promise<void> {
       <el-card shadow="never" class="panel">
         <template #header>
           <div class="card-header">
-            <span class="card-title">Base64 输入</span>
+            <span class="card-title">{{ t('pages.base64Image.cardBase64Input') }}</span>
             <span class="card-actions">
-              <el-button size="small" text @click="base64Input = ''; decoded = null">清空</el-button>
+              <el-button size="small" text @click="base64Input = ''; decoded = null">{{ t('pages.base64Image.clear') }}</el-button>
             </span>
           </div>
         </template>
@@ -430,7 +438,7 @@ async function pasteImageFromClipboard(): Promise<void> {
           class="mono"
           :rows="7"
           resize="none"
-          placeholder="粘贴 data:image/png;base64,xxxx 或裸 Base64 字符串"
+          :placeholder="t('pages.base64Image.inputPlaceholder')"
           @input="decodeBase64"
         />
         <el-alert
@@ -445,19 +453,19 @@ async function pasteImageFromClipboard(): Promise<void> {
       <el-card v-if="decoded" shadow="never" class="panel">
         <template #header>
           <div class="card-header">
-            <span class="card-title">预览</span>
+            <span class="card-title">{{ t('pages.base64Image.cardPreview') }}</span>
             <span class="card-actions">
               <el-tag size="small" effect="plain mono">{{ decoded.mime }}</el-tag>
               <el-tag size="small" effect="plain mono">
                 {{ decoded.width }} × {{ decoded.height }}
               </el-tag>
               <el-tag size="small" effect="plain mono">{{ formatSize(decoded.size) }}</el-tag>
-              <el-button size="small" @click="saveDecoded">另存为图片</el-button>
+              <el-button size="small" @click="saveDecoded">{{ t('pages.base64Image.saveAsImage') }}</el-button>
             </span>
           </div>
         </template>
         <div class="preview-row">
-          <img :src="decoded.dataUrl" class="preview-img" alt="预览" />
+          <img :src="decoded.dataUrl" class="preview-img" :alt="t('pages.base64Image.altPreview')" />
         </div>
       </el-card>
     </template>

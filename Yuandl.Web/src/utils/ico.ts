@@ -57,7 +57,8 @@ export const ICO_SAVE_FILTER = 'Icon Files|*.ico|All Files|*.*'
  */
 export function buildIcoHeader(size: number, pngLength: number): Uint8Array {
   if (!Number.isInteger(size) || size <= 0 || size > ICO_MAX_SIZE) {
-    throw new RangeError(`ICO 尺寸必须是 1~${ICO_MAX_SIZE} 的整数，收到 ${size}`)
+    // 🔴 消息用**词条 key**：该错误会经视图直接显示给用户，视图按 `$t()` 翻译
+    throw new RangeError('pages.icoConverter.errSizeInvalid')
   }
 
   const header = ICON_HEAD_TEMPLATE.slice()
@@ -176,7 +177,7 @@ export async function rasterizeToPng(source: Blob, size: number): Promise<Uint8A
 
     const context = canvas.getContext('2d')
     if (!context) {
-      throw new Error('无法创建 2D 画布上下文')
+      throw new Error('pages.icoConverter.errCanvasUnavailable')
     }
 
     context.imageSmoothingEnabled = true
@@ -187,7 +188,7 @@ export async function rasterizeToPng(source: Blob, size: number): Promise<Uint8A
       canvas.toBlob(resolve, 'image/png')
     })
     if (!blob) {
-      throw new Error('PNG 编码失败')
+      throw new Error('pages.icoConverter.errPngEncodeFailed')
     }
 
     return new Uint8Array(await blob.arrayBuffer())

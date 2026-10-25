@@ -1,11 +1,11 @@
 /**
  * passwordGenerator 页的词条（中文 / English 成对）。
  *
- * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
- *    `as const satisfies` 在编译期保证 `en` 与 `zh` 同构。
- */
-export default {
-    zh: {
+ * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。 */
+
+import type { PageMessages } from '../catalog-types/types'
+
+const zh = {
       digits: "数字",
       upper: "大写字母",
       lower: "小写字母",
@@ -18,8 +18,9 @@ export default {
       needOneType: "请至少选择一种字符类型",
       copied: "复制成功",
       copyFailed: "复制失败：{msg}",
-    },
-    en: {
+    } as const
+
+const en: PageMessages<typeof zh> = {
       digits: "Digits",
       upper: "Uppercase letters",
       lower: "Lowercase letters",
@@ -32,5 +33,6 @@ export default {
       needOneType: "Select at least one character type",
       copied: "Copied",
       copyFailed: "Copy failed: {msg}",
-    },
-}
+    }
+
+export default { zh, en }

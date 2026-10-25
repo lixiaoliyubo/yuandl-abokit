@@ -1,11 +1,11 @@
 /**
  * timestamp 页的词条（中文 / English 成对）。
  *
- * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
- *    `as const satisfies` 在编译期保证 `en` 与 `zh` 同构。
- */
-export default {
-    zh: {
+ * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。 */
+
+import type { PageMessages } from '../catalog-types/types'
+
+const zh = {
       invalidValue: "无效值",
       timezone: "时区",
       offset: "偏移量",
@@ -30,8 +30,9 @@ export default {
       copyFailed: "复制失败：{msg}",
       pasteFailed: "粘贴失败：{msg}",
       tzLoadFailed: "加载时区失败：{msg}",
-    },
-    en: {
+    } as const
+
+const en: PageMessages<typeof zh> = {
       invalidValue: "Invalid value",
       timezone: "Time zone",
       offset: "Offset",
@@ -56,5 +57,6 @@ export default {
       copyFailed: "Copy failed: {msg}",
       pasteFailed: "Paste failed: {msg}",
       tzLoadFailed: "Failed to load the time zone: {msg}",
-    },
-}
+    }
+
+export default { zh, en }

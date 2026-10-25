@@ -3,9 +3,16 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import html2canvas from 'html2canvas'
+import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { CodeLanguage } from '@/utils/codeLanguages'
 defineOptions({ name: "mediaing-code-shot" });
+
+/**
+ * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ *    词条在 `locales/pages/codeShot.ts` 的 `codeShot` 命名空间下。
+ */
+const { t } = useI18n()
 
 /**
  * 代码截图生成（CodeShot）
@@ -92,7 +99,7 @@ function clearPreviewHighlight(): void {
 async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
   if (!cardRef.value) return
   if (!code.value.trim()) {
-    ElMessage.warning('请先输入代码')
+    ElMessage.warning(t('pages.codeShot.codeRequired'))
     return
   }
   exporting.value = true
@@ -112,15 +119,15 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
       a.href = dataUrl
       a.download = `${title.value || 'code-shot'}.png`
       a.click()
-      ElMessage.success('已导出 PNG（浏览器下载）')
+      ElMessage.success(t('pages.codeShot.exported'))
     } else {
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-      if (!blob) throw new Error('画布转换失败')
+      if (!blob) throw new Error(t('pages.codeShot.canvasFailed'))
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
-      ElMessage.success('PNG 已复制到剪贴板（可直接粘贴到聊天/文档）')
+      ElMessage.success(t('pages.codeShot.copiedToClipboard'))
     }
   } catch (cause: unknown) {
-    ElMessage.error(`导出失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.codeShot.exportFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   } finally {
     exporting.value = false
   }
@@ -131,24 +138,24 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
   <div class="code-shot">
     <el-card shadow="never">
       <div class="options">
-        <span class="label">语言：</span>
+        <span class="label">{{ t('pages.codeShot.languageLabel') }}</span>
         <el-select v-model="language" class="w-140">
           <el-option v-for="opt in LANGUAGES" :key="opt.value" :label="opt.label" :value="opt.value" />
         </el-select>
-        <span class="label">窗口标题：</span>
-        <el-input v-model="title" class="w-200" placeholder="greet.ts" />
-        <el-checkbox v-model="showLineNumbers">行号</el-checkbox>
-        <span class="label">内边距：</span>
+        <span class="label">{{ t('pages.codeShot.titleLabel') }}</span>
+        <el-input v-model="title" class="w-200" :placeholder="t('pages.codeShot.titlePlaceholder')" />
+        <el-checkbox v-model="showLineNumbers">{{ t('pages.codeShot.showLineNumbers') }}</el-checkbox>
+        <span class="label">{{ t('pages.codeShot.paddingLabel') }}</span>
         <el-slider v-model="padding" :min="12" :max="48" class="w-140" />
-        <span class="label">清晰度：</span>
+        <span class="label">{{ t('pages.codeShot.scaleLabel') }}</span>
         <el-select v-model="scale" class="w-100">
           <el-option :value="1" label="1x" />
-          <el-option :value="2" label="2x（推荐）" />
+          <el-option :value="2" :label="t('pages.codeShot.scale2Recommended')" />
           <el-option :value="3" label="3x" />
         </el-select>
         <div class="actions">
-          <el-button type="primary" :loading="exporting" @click="exportImage('download')">导出 PNG</el-button>
-          <el-button :loading="exporting" @click="exportImage('clipboard')">复制到剪贴板</el-button>
+          <el-button type="primary" :loading="exporting" @click="exportImage('download')">{{ t('pages.codeShot.exportPng') }}</el-button>
+          <el-button :loading="exporting" @click="exportImage('clipboard')">{{ t('pages.codeShot.copyToClipboard') }}</el-button>
         </div>
       </div>
     </el-card>
@@ -156,14 +163,14 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
     <div class="edit-pane">
       <el-card shadow="never" class="code-card">
         <template #header>
-          <span class="pane-title">代码</span>
+          <span class="pane-title">{{ t('pages.codeShot.codePane') }}</span>
         </template>
-        <CodeEditor v-model="code" class="editor" :language="language" placeholder="粘贴要截图的代码" />
+        <CodeEditor v-model="code" class="editor" :language="language" :placeholder="t('pages.codeShot.editorPlaceholder')" />
       </el-card>
 
       <div class="preview-pane">
         <div class="pane-title-bar">
-          <span class="pane-title">预览（{{ lineCount }} 行）</span>
+          <span class="pane-title">{{ t('pages.codeShot.previewPane', { count: lineCount }) }}</span>
         </div>
         <div class="preview-scroll">
           <!-- 固定深色卡片：导出 PNG 的内容配色，非页面主题 -->

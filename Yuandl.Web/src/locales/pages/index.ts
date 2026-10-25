@@ -6,18 +6,17 @@
  *      对照，改的时候不可能漏改一边（这是之前单一大词条文件最容易出问题的地方）。
  *   2. **命名空间 = 文件名**（如 `base64.ts` → `pages.base64.*`），
  *      页面里用 `$t('pages.base64.copy')` 取值。
- *   3. **类型由 `zh` 推导** —— `en` 必须是 `zh` 的同构类型，
- *      少一个键 / 多一个键 / 类型不符都会在编译期报错。
+ *   3. **同构类型由 `PageMessages` 推导**（见 `../catalog-types/types.ts`）——
+ *      `en` 必须与 `zh` 键完全一致，值放宽为 `string`。
  *
  * 新增页面词条：在 `./pages/` 下建 `<page>.ts`，导出 `{ zh, en }`，
- * 然后在下面的 `catalogs` 里登记一行。
+ * 会被下面的 `import.meta.glob` **自动发现**，无需手工登记。
  */
 
-/** 单个页面的词条对：zh 为基准，en 必须与其同构 */
-export interface PageCatalog {
-  readonly zh: Readonly<Record<string, unknown>>;
-  readonly en: Readonly<Record<string, unknown>>;
-}
+import type { PageCatalog } from '../catalog-types/types'
+
+export type { PageCatalog }
+export type { PageMessages } from '../catalog-types/types'
 
 // ---- 各页面的词条（每个页面一个文件）----
 //
@@ -25,18 +24,25 @@ export interface PageCatalog {
 //    手工登记的话，每迁一个页面就要改这个文件，
 //    并行迁移时必然互相覆盖（后写的把先写的登记冲掉）。
 //    自动发现让每个页面只碰自己的那一个文件，天然可并行。
-const modules = import.meta.glob<{ default: PageCatalog }>('./*.ts', {
+//
+//    glob 会把本目录下**所有** `.ts` 都捞进来。类型基建已移到
+//    `../catalog-types/` 避开，但这里仍按「导出形态」兜底过滤 ——
+//    将来若在本目录放进任何非词条文件（如工具函数），
+//    它的 `mod.default` 会是 undefined，直接炸
+//    `Cannot read properties of undefined (reading 'zh')`。
+const modules = import.meta.glob<{ default?: PageCatalog }>('./*.ts', {
   eager: true,
 })
 
 /** 已登记的页面词条（键 = 命名空间 = 文件名，值 = 该页词条） */
 const catalogs: Record<string, PageCatalog> = {}
 for (const [path, mod] of Object.entries(modules)) {
-  // 跳过本文件自身（它是汇总器，不是页面词条）
-  if (path === './index.ts') continue
+  const pair = mod.default
+  // 非词条文件没有 `{ zh, en }` default 导出 → 直接跳过
+  if (!pair || !pair.zh || !pair.en) continue
   const ns = path.replace(/^\.\//, '').replace(/\.ts$/, '')
-  catalogs[ns] = mod.default
-};
+  catalogs[ns] = pair
+}
 
 /** 页面命名空间清单（供校验脚本与迁移进度表使用） */
 export type PageNamespace = keyof typeof catalogs

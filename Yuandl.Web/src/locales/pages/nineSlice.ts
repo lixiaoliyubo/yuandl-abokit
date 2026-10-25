@@ -1,11 +1,11 @@
 /**
  * nineSlice 页的词条（中文 / English 成对）。
  *
- * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
- *    `as const satisfies` 在编译期保证 `en` 与 `zh` 同构。
- */
-export default {
-    zh: {
+ * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。 */
+
+import type { PageMessages } from '../catalog-types/types'
+
+const zh = {
       dropHint: "拖入图片到此处，或",
       pickImage: "选择图片",
       changeImage: "换图",
@@ -32,8 +32,9 @@ export default {
       cell7BottomLeft: "7 左下",
       cell8BottomCenter: "8 中下",
       cell9BottomRight: "9 右下",
-    },
-    en: {
+    } as const
+
+const en: PageMessages<typeof zh> = {
       dropHint: "Drop an image here, or",
       pickImage: "Select image",
       changeImage: "Change image",
@@ -60,5 +61,6 @@ export default {
       cell7BottomLeft: "7 Bottom left",
       cell8BottomCenter: "8 Bottom center",
       cell9BottomRight: "9 Bottom right",
-    },
-}
+    }
+
+export default { zh, en }

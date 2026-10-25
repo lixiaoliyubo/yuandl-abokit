@@ -6,10 +6,17 @@
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { CopyDocument } from '@element-plus/icons-vue'
+import { useI18n } from 'vue-i18n'
 import {
-  UNIT_DOMAINS, convert, rmbUppercase, convertCase, CASE_MODES, fetchRate, CURRENCIES, type CaseMode,
+  UNIT_DOMAINS, convert, rmbUppercase, rmbAmountEnglish, convertCase, CASE_MODES, fetchRate, CURRENCIES, type CaseMode,
 } from '@/utils/unitConvert'
 defineOptions({ name: "converters-unit-convert" });
+
+/**
+ * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ *    词条在 `locales/pages/unitConvert.ts` 的 `unitConvert` 命名空间下。
+ */
+const { t, locale } = useI18n()
 
 const activeTab = ref('unit')
 
@@ -36,7 +43,7 @@ const results = computed(() => {
   if (!Number.isFinite(v)) return []
   return domain.value.units.map((u) => ({
     id: u.id,
-    label: u.label,
+    label: t(u.labelKey),
     value: fmt(convert(v, domain.value.id, fromUnit.value, u.id)),
     isTarget: u.id === toUnit.value,
   }))
@@ -45,9 +52,9 @@ const results = computed(() => {
 async function copyResult(row: { label: string; value: string }) {
   try {
     await navigator.clipboard.writeText(`${amount.value} ${fromUnit.value} = ${row.value} ${row.label}`)
-    ElMessage.success('已复制')
+    ElMessage.success(t('pages.unitConvert.copied'))
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(t('pages.unitConvert.copyFailed'))
   }
 }
 
@@ -55,16 +62,18 @@ async function copyResult(row: { label: string; value: string }) {
 const rmbInput = ref('1234.56')
 const rmbUpper = computed(() => {
   const n = Number(rmbInput.value)
-  if (!Number.isFinite(n)) return '请输入有效金额'
-  if (Math.abs(n) >= 1e16) return '金额过大（超出常见记账范围）'
-  return rmbUppercase(n)
+  if (!Number.isFinite(n)) return t('pages.unitConvert.rmbInvalid')
+  if (Math.abs(n) >= 1e16) return t('pages.unitConvert.rmbTooLarge')
+  // 🔴 中文大写与英文金额是两种文字体系，按当前语言分支（locale 是响应式的，
+  //    切语言时本 computed 会自动重算）
+  return locale.value === 'en-US' ? rmbAmountEnglish(n) : rmbUppercase(n)
 })
 async function copyRmb() {
   try {
     await navigator.clipboard.writeText(rmbUpper.value)
-    ElMessage.success('已复制')
+    ElMessage.success(t('pages.unitConvert.copied'))
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(t('pages.unitConvert.copyFailed'))
   }
 }
 
@@ -75,9 +84,9 @@ const caseOut = computed(() => convertCase(caseInput.value, caseMode.value))
 async function copyCase() {
   try {
     await navigator.clipboard.writeText(caseOut.value)
-    ElMessage.success('已复制')
+    ElMessage.success(t('pages.unitConvert.copied'))
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(t('pages.unitConvert.copyFailed'))
   }
 }
 
@@ -87,6 +96,8 @@ const rateTo = ref('USD')
 const rateAmount = ref(1000)
 const rate = ref<number | null>(null)
 const rateDate = ref('')
+/** 本次汇率是否来自离线缓存（用于在汇率行上标注「缓存」） */
+const rateFromCache = ref(false)
 const rateLoading = ref(false)
 const rateConverted = computed(() => (rate.value === null ? '—' : fmt(Number(rateAmount.value) * rate.value)))
 
@@ -96,9 +107,10 @@ async function refreshRate() {
     const r = await fetchRate(rateFrom.value, rateTo.value)
     rate.value = r.rate
     rateDate.value = r.date
+    rateFromCache.value = false
     localStorage.setItem('yd-rate-cache', JSON.stringify({ from: rateFrom.value, to: rateTo.value, rate: r.rate, date: r.date }))
   } catch (e) {
-    ElMessage.error(`获取汇率失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.unitConvert.rateFailed', { msg: (e as Error).message }))
   } finally {
     rateLoading.value = false
   }
@@ -111,41 +123,43 @@ try {
     if (CURRENCIES.includes(cached.from)) rateFrom.value = cached.from
     if (CURRENCIES.includes(cached.to)) rateTo.value = cached.to
     rate.value = cached.rate
-    rateDate.value = `${cached.date}（缓存）`
+    rateDate.value = cached.date
+    rateFromCache.value = true
   }
 } catch { /* 忽略坏缓存 */ }
 
 watch([rateFrom, rateTo], () => {
   rate.value = null
   rateDate.value = ''
+  rateFromCache.value = false
 })
 </script>
 
 <template>
   <div class="unit-page">
     <el-tabs v-model="activeTab">
-      <el-tab-pane label="单位换算" name="unit">
+      <el-tab-pane :label="t('pages.unitConvert.tabUnit')" name="unit">
         <div class="domain-chips">
           <el-check-tag
             v-for="d in UNIT_DOMAINS"
             :key="d.id"
             :checked="domain.id === d.id"
             @change="switchDomain(d)"
-          >{{ d.label }}</el-check-tag>
+          >{{ t(d.labelKey) }}</el-check-tag>
         </div>
         <div class="conv-bar">
           <el-input-number v-model="amount" :controls="false" class="amount-input mono" />
           <el-select v-model="fromUnit" class="unit-select">
-            <el-option v-for="u in domain.units" :key="u.id" :label="u.label" :value="u.id" />
+            <el-option v-for="u in domain.units" :key="u.id" :label="t(u.labelKey)" :value="u.id" />
           </el-select>
           <span class="arrow">→</span>
           <el-select v-model="toUnit" class="unit-select">
-            <el-option v-for="u in domain.units" :key="u.id" :label="u.label" :value="u.id" />
+            <el-option v-for="u in domain.units" :key="u.id" :label="t(u.labelKey)" :value="u.id" />
           </el-select>
         </div>
         <el-table :data="results" size="small" stripe :row-class-name="({ row }: { row: { isTarget: boolean } }) => (row.isTarget ? 'target-row' : '')">
-          <el-table-column prop="label" label="单位" width="180" />
-          <el-table-column prop="value" label="换算结果">
+          <el-table-column prop="label" :label="t('pages.unitConvert.colUnit')" width="180" />
+          <el-table-column prop="value" :label="t('pages.unitConvert.colResult')">
             <template #default="{ row }"><code class="mono">{{ row.value }}</code></template>
           </el-table-column>
           <el-table-column width="60" align="right">
@@ -156,33 +170,33 @@ watch([rateFrom, rateTo], () => {
         </el-table>
       </el-tab-pane>
 
-      <el-tab-pane label="人民币大写" name="rmb">
-        <el-input v-model="rmbInput" size="large" placeholder="如 1234.56" class="rmb-input mono">
+      <el-tab-pane :label="t('pages.unitConvert.tabRmb')" name="rmb">
+        <el-input v-model="rmbInput" size="large" :placeholder="t('pages.unitConvert.rmbPlaceholder')" class="rmb-input mono">
           <template #prepend>¥</template>
         </el-input>
         <div class="rmb-result">
           <code class="mono">{{ rmbUpper }}</code>
-          <el-button :icon="CopyDocument" text size="small" @click="copyRmb">复制</el-button>
+          <el-button :icon="CopyDocument" text size="small" @click="copyRmb">{{ t('pages.unitConvert.copy') }}</el-button>
         </div>
         <div class="rmb-examples">
           <el-tag v-for="e in ['0', '1002', '1234.56', '100000000', '0.05', '-88.88']" :key="e" size="small" class="ex-tag" @click="rmbInput = e">{{ e }}</el-tag>
         </div>
       </el-tab-pane>
 
-      <el-tab-pane label="大小写转换" name="case">
-        <el-input v-model="caseInput" type="textarea" :rows="3" placeholder="输入英文，支持 mixedCase / snake_case / kebab-case 互相转换" />
+      <el-tab-pane :label="t('pages.unitConvert.tabCase')" name="case">
+        <el-input v-model="caseInput" type="textarea" :rows="3" :placeholder="t('pages.unitConvert.casePlaceholder')" />
         <div class="case-bar">
           <el-radio-group v-model="caseMode">
-            <el-radio-button v-for="m in CASE_MODES" :key="m.id" :value="m.id">{{ m.label }}</el-radio-button>
+            <el-radio-button v-for="m in CASE_MODES" :key="m.id" :value="m.id">{{ t(m.labelKey) }}</el-radio-button>
           </el-radio-group>
-          <el-button :icon="CopyDocument" @click="copyCase">复制结果</el-button>
+          <el-button :icon="CopyDocument" @click="copyCase">{{ t('pages.unitConvert.copyResult') }}</el-button>
         </div>
         <div class="case-out">
           <code class="mono">{{ caseOut }}</code>
         </div>
       </el-tab-pane>
 
-      <el-tab-pane label="汇率换算" name="rate">
+      <el-tab-pane :label="t('pages.unitConvert.tabRate')" name="rate">
         <div class="rate-bar">
           <el-input-number v-model="rateAmount" :controls="false" class="amount-input mono" />
           <el-select v-model="rateFrom" class="cur-select">
@@ -192,13 +206,14 @@ watch([rateFrom, rateTo], () => {
           <el-select v-model="rateTo" class="cur-select">
             <el-option v-for="c in CURRENCIES" :key="c" :label="c" :value="c" />
           </el-select>
-          <el-button type="primary" :loading="rateLoading" @click="refreshRate">获取汇率</el-button>
+          <el-button type="primary" :loading="rateLoading" @click="refreshRate">{{ t('pages.unitConvert.rateFetch') }}</el-button>
         </div>
         <div class="rate-result">
           <code class="mono big">{{ rateAmount }} {{ rateFrom }} = {{ rateConverted }} {{ rateTo }}</code>
-          <span v-if="rate" class="mono dim">1 {{ rateFrom }} = {{ rate }} {{ rateTo }}（{{ rateDate }}）</span>
+          <span v-if="rate" class="mono dim">{{ t('pages.unitConvert.rateLine', { from: rateFrom, rate, to: rateTo, date: rateDate }) }}</span>
+          <span v-if="rate && rateFromCache" class="mono dim">{{ t('pages.unitConvert.rateCached') }}</span>
         </div>
-        <div class="tip">汇率来自 frankfurter.app（欧洲央行数据，工作日更新），上次结果已缓存供离线参考</div>
+        <div class="tip">{{ t('pages.unitConvert.rateTip') }}</div>
       </el-tab-pane>
     </el-tabs>
   </div>

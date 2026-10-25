@@ -2,6 +2,7 @@
 
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { extractDropFiles, hasDropFiles, resolveDroppedFilePaths } from '@/api/drop'
 import {
@@ -17,6 +18,12 @@ import {
   replaceExtension,
 } from '@/utils/ico'
 defineOptions({ name: "converters-ico" });
+
+/**
+ * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ *    词条在 `locales/pages/icoConverter.ts` 的 `icoConverter` 命名空间下。
+ */
+const { t } = useI18n()
 
 /**
  * Ico 转换
@@ -157,7 +164,7 @@ async function onDrop(event: DragEvent): Promise<void> {
 
   // 只接受这四种格式，其余弹警告
   if (!isSupportedImagePath(path)) {
-    ElMessage.warning('只支持以下图片格式：.png, .jpg, .jpeg, .bmp')
+    ElMessage.warning(t('pages.icoConverter.unsupportedFormat'))
     return
   }
 
@@ -174,8 +181,16 @@ async function onDrop(event: DragEvent): Promise<void> {
 // 载入 / 转换
 // ---------------------------------------------------------------------------
 
+/**
+ * 异常转可读文本。
+ *
+ * 🔴 `utils/ico.ts` 抛出的错误用**词条 key** 作 message（如
+ *    `pages.icoConverter.errPngEncodeFailed`）—— 这里按 key 翻译，
+ *    其余异常（宿主返回的原始原因）原样透出给用户排查。
+ */
 function describe(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
+  const message = cause instanceof Error ? cause.message : String(cause)
+  return message.startsWith('pages.') ? t(message) : message
 }
 
 /** 读图 → 预览。宿主读回的是 Base64（二进制不能走文本通道）。 */
@@ -186,20 +201,23 @@ async function loadImage(path: string): Promise<void> {
     previewUrl.value = `data:${result.mimeType};base64,${result.base64}`
     resetView()
   } catch (cause) {
-    ElMessage.error(`Error: ${describe(cause)}`)
+    ElMessage.error(t('pages.icoConverter.failed', { msg: describe(cause) }))
   }
 }
 
 /** "选择图片"。 */
 async function onSelectImage(): Promise<void> {
   try {
-    const picked = await hostApi.file.pickOpen({ title: 'Select an Image', filter: ICO_OPEN_FILTER })
+    const picked = await hostApi.file.pickOpen({
+      title: t('pages.icoConverter.pickImageTitle'),
+      filter: ICO_OPEN_FILTER,
+    })
     if (picked.canceled || !picked.paths?.length) {
       return
     }
     await loadImage(picked.paths[0]!)
   } catch (cause) {
-    ElMessage.error(`Error: ${describe(cause)}`)
+    ElMessage.error(t('pages.icoConverter.failed', { msg: describe(cause) }))
   }
 }
 
@@ -211,7 +229,7 @@ async function onPathCommit(): Promise<void> {
     return
   }
   if (!isSupportedImagePath(path)) {
-    ElMessage.warning('只支持以下图片格式：.png, .jpg, .jpeg, .bmp')
+    ElMessage.warning(t('pages.icoConverter.unsupportedFormat'))
     return
   }
   await loadImage(path)
@@ -235,13 +253,15 @@ async function convertInto(targetPath: string): Promise<void> {
 
     // 落盘字节数必须与内存里的一致 —— 少写一个字节的 ICO 是打不开的
     if (written.length !== ico.length) {
-      throw new Error(`落盘字节数不符：写入 ${written.length}，应为 ${ico.length}`)
+      throw new Error(
+        t('pages.icoConverter.byteMismatch', { written: written.length, expected: ico.length }),
+      )
     }
 
-    ElMessage.success(`转换成功！文件已保存到 ${written.path}.`)
+    ElMessage.success(t('pages.icoConverter.converted', { path: written.path }))
   } catch (cause) {
     // 失败时如实报错
-    ElMessage.error(`Error: ${describe(cause)}`)
+    ElMessage.error(t('pages.icoConverter.failed', { msg: describe(cause) }))
   } finally {
     busy.value = false
   }
@@ -250,11 +270,11 @@ async function convertInto(targetPath: string): Promise<void> {
 /** "转换"：输出到**源图同目录同名** `.ico`。 */
 async function onConvert(): Promise<void> {
   if (!imagePath.value) {
-    ElMessage.warning('请选择一个图像文件.')
+    ElMessage.warning(t('pages.icoConverter.pickFileFirst'))
     return
   }
   if (!selectedSize.value) {
-    ElMessage.warning('请选择要输出的Ico大小.')
+    ElMessage.warning(t('pages.icoConverter.pickSizeFirst'))
     return
   }
   await convertInto(replaceExtension(imagePath.value, '.ico'))
@@ -263,17 +283,17 @@ async function onConvert(): Promise<void> {
 /** "另存为"。 */
 async function onSaveAs(): Promise<void> {
   if (!imagePath.value) {
-    ElMessage.warning('请选择一个图像文件.')
+    ElMessage.warning(t('pages.icoConverter.pickFileFirst'))
     return
   }
   if (!selectedSize.value) {
-    ElMessage.warning('请选择要输出的Ico大小.')
+    ElMessage.warning(t('pages.icoConverter.pickSizeFirst'))
     return
   }
 
   try {
     const picked = await hostApi.file.pickSave({
-      title: 'Save ICO File As',
+      title: t('pages.icoConverter.saveIcoTitle'),
       filter: ICO_SAVE_FILTER,
       fileName: replaceExtension(fileNameOf(imagePath.value), '.ico'),
     })
@@ -282,7 +302,7 @@ async function onSaveAs(): Promise<void> {
     }
     await convertInto(picked.path)
   } catch (cause) {
-    ElMessage.error(`Error: ${describe(cause)}`)
+    ElMessage.error(t('pages.icoConverter.failed', { msg: describe(cause) }))
   }
 }
 
@@ -299,16 +319,16 @@ onBeforeUnmount(() => {
         <el-input
           v-model="imagePath"
           class="ico__path"
-          placeholder="图片路径（可直接粘贴，或把文件拖进下方区域）"
+          :placeholder="$t('pages.icoConverter.pathPlaceholder')"
           clearable
           @change="onPathCommit"
         />
-        <el-button type="warning" @click="onSelectImage">选择图片</el-button>
-        <el-select v-model="selectedSize" class="ico__size" placeholder="输出尺寸">
+        <el-button type="warning" @click="onSelectImage">{{ $t('pages.icoConverter.pickImage') }}</el-button>
+        <el-select v-model="selectedSize" class="ico__size" :placeholder="$t('pages.icoConverter.sizeSelect')">
           <el-option v-for="size in ICO_SIZES" :key="size" :label="`${size}x${size}`" :value="size" />
         </el-select>
-        <el-button type="primary" :loading="busy" @click="onConvert">转换</el-button>
-        <el-button :disabled="busy" @click="onSaveAs">另存为</el-button>
+        <el-button type="primary" :loading="busy" @click="onConvert">{{ $t('pages.icoConverter.convert') }}</el-button>
+        <el-button :disabled="busy" @click="onSaveAs">{{ $t('pages.icoConverter.saveAs') }}</el-button>
       </div>
     </el-card>
 
@@ -327,20 +347,26 @@ onBeforeUnmount(() => {
         class="ico__image"
         :src="previewUrl"
         :style="imageStyle"
-        alt="预览"
+        :alt="$t('pages.icoConverter.previewAlt')"
         @mousedown.prevent="onImageMouseDown"
         @wheel.prevent="onWheel"
       />
       <div v-else class="ico__hint">
-        <p>把图片拖到这里</p>
-        <p class="ico__hint-sub">支持 .png / .jpg / .jpeg / .bmp</p>
+        <p>{{ $t('pages.icoConverter.dropHint') }}</p>
+        <p class="ico__hint-sub">{{ $t('pages.icoConverter.dropHintSub') }}</p>
       </div>
     </div>
 
     <div class="ico__status">
-      <span v-if="previewUrl" class="ico__status-item">尺寸 {{ selectedSize ? `${selectedSize}x${selectedSize}` : '未选' }}</span>
-      <span v-if="previewUrl" class="ico__status-item">缩放 {{ Math.round(scale * 100) }}%</span>
-      <span v-if="previewUrl" class="ico__status-item">输出 {{ replaceExtension(imagePath, '.ico') }}</span>
+      <span v-if="previewUrl" class="ico__status-item">
+        {{ $t('pages.icoConverter.statusSize', { size: selectedSize ? `${selectedSize}x${selectedSize}` : $t('pages.icoConverter.sizeUnset') }) }}
+      </span>
+      <span v-if="previewUrl" class="ico__status-item">
+        {{ $t('pages.icoConverter.statusZoom', { scale: Math.round(scale * 100) }) }}
+      </span>
+      <span v-if="previewUrl" class="ico__status-item">
+        {{ $t('pages.icoConverter.statusOutput', { path: replaceExtension(imagePath, '.ico') }) }}
+      </span>
     </div>
   </div>
 </template>

@@ -2,9 +2,16 @@
 
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { extractDropFiles, hasDropFiles, resolveDroppedFilePaths } from '@/api/drop'
 defineOptions({ name: "encoding-certificate" });
+
+/**
+ * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ *    词条在 `locales/pages/certificate.ts` 的 `certificate` 命名空间下。
+ */
+const { t } = useI18n()
 
 /**
  * 证书解析
@@ -56,7 +63,7 @@ async function decode(): Promise<void> {
     const result = await hostApi.file.decodeCertificate(inputValue.value, passwordValue.value)
     outputValue.value = result.decoded
   } catch (cause: unknown) {
-    outputValue.value = `解码失败：${errorText(cause)}`
+    outputValue.value = t('pages.certificate.decodeFailed', { msg: errorText(cause) })
   }
 }
 
@@ -72,19 +79,18 @@ async function loadCertificateFile(path: string): Promise<void> {
 
 async function onOpenFile(): Promise<void> {
   if (!fileBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.certificate.bridgeUnavailable'))
     return
   }
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择证书文件',
-      filter:
-        '证书文件 (*.crt;*.cer;*.pfx;*.pem)|*.crt;*.cer;*.pfx;*.pem|所有文件 (*.*)|*.*',
+      title: t('pages.certificate.pickTitle'),
+      filter: t('pages.certificate.pickFilter'),
     })
     if (picked.canceled || !picked.paths.length) return
     await loadCertificateFile(picked.paths[0])
   } catch (cause: unknown) {
-    ElMessage.error(`打开证书失败：${errorText(cause)}`)
+    ElMessage.error(t('pages.certificate.openFailed', { msg: errorText(cause) }))
   }
 }
 
@@ -120,26 +126,29 @@ async function onDrop(event: DragEvent): Promise<void> {
   const extension = extensionOf(file.name)
   if (!ALLOWED_EXTENSIONS.includes(extension)) {
     ElMessage.error(
-      `无法加载证书：不支持的文件类型 "${extension || file.name}"（仅支持 ${ALLOWED_EXTENSIONS.join(' / ')}）`,
+      t('pages.certificate.unsupportedType', {
+        ext: extension || file.name,
+        supported: ALLOWED_EXTENSIONS.join(' / '),
+      }),
     )
     return
   }
 
   if (!fileBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.certificate.bridgeUnavailable'))
     return
   }
 
   const paths = await resolveDroppedFilePaths([file])
   if (!paths.length) {
-    ElMessage.error('无法获取拖入文件的路径，请改用「选择一个证书文件」按钮')
+    ElMessage.error(t('pages.certificate.dropPathFailed'))
     return
   }
 
   try {
     await loadCertificateFile(paths[0])
   } catch (cause: unknown) {
-    ElMessage.error(`无法加载证书：${errorText(cause)}`)
+    ElMessage.error(t('pages.certificate.loadFailed', { msg: errorText(cause) }))
   }
 }
 
@@ -147,9 +156,9 @@ async function copy(text: string): Promise<void> {
   if (!text) return
   try {
     await hostApi.native.copyText(text)
-    ElMessage.success('复制成功')
+    ElMessage.success(t('pages.certificate.copyOk'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${errorText(cause)}`)
+    ElMessage.error(t('pages.certificate.copyFailed', { msg: errorText(cause) }))
   }
 }
 
@@ -157,7 +166,7 @@ async function paste(): Promise<void> {
   try {
     inputValue.value = (await hostApi.native.readClipboardText()).text
   } catch (cause: unknown) {
-    ElMessage.error(`粘贴失败：${errorText(cause)}`)
+    ElMessage.error(t('pages.certificate.pasteFailed', { msg: errorText(cause) }))
   }
 }
 </script>
@@ -174,9 +183,9 @@ async function paste(): Promise<void> {
         @dragleave="onDragLeave"
         @drop.prevent="onDrop"
       >
-        <el-button class="drop-button" @click="onOpenFile">选择一个证书文件 CER PFX PEM</el-button>
+        <el-button class="drop-button" @click="onOpenFile">{{ $t('pages.certificate.pickFile') }}</el-button>
         <span class="drop-hint">
-          或将证书文件（{{ ALLOWED_EXTENSIONS.join(' / ') }}）拖拽到此区域
+          {{ $t('pages.certificate.dropHint', { exts: ALLOWED_EXTENSIONS.join(' / ') }) }}
         </span>
       </div>
 
@@ -185,23 +194,40 @@ async function paste(): Promise<void> {
       </div>
 
       <div class="io">
-        <el-input v-model="inputValue" type="textarea" :rows="8" placeholder="粘贴证书内容（Base64 或 PEM 格式）" />
-        <el-input v-model="passwordValue" type="password" :rows="8" placeholder="PFX 私钥密码（可选）" />
+        <el-input
+          v-model="inputValue"
+          type="textarea"
+          :rows="8"
+          :placeholder="$t('pages.certificate.inputPlaceholder')"
+        />
+        <el-input
+          v-model="passwordValue"
+          type="password"
+          :rows="8"
+          :placeholder="$t('pages.certificate.passwordPlaceholder')"
+        />
       </div>
       <div class="actions">
-        <el-button size="small" @click="paste">粘贴</el-button>
-        <el-button size="small" @click="copy(inputValue)">复制输入</el-button>
+        <el-button size="small" @click="paste">{{ $t('pages.certificate.paste') }}</el-button>
+        <el-button size="small" @click="copy(inputValue)">{{ $t('pages.certificate.copyInput') }}</el-button>
       </div>
     </el-card>
 
     <el-card shadow="never">
       <template #header>
         <div class="output-header">
-          <span>证书详情</span>
-          <el-button size="small" @click="copy(outputValue)">复制</el-button>
+          <span>{{ $t('pages.certificate.detailTitle') }}</span>
+          <el-button size="small" @click="copy(outputValue)">{{ $t('pages.certificate.copy') }}</el-button>
         </div>
       </template>
-      <el-input v-model="outputValue" type="textarea" :rows="16" readonly class="output" placeholder="解码后的证书详情将显示在这里" />
+      <el-input
+        v-model="outputValue"
+        type="textarea"
+        :rows="16"
+        readonly
+        class="output"
+        :placeholder="$t('pages.certificate.outputPlaceholder')"
+      />
     </el-card>
   </div>
 </template>

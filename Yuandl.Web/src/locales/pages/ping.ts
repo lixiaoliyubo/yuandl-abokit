@@ -1,11 +1,11 @@
 /**
  * ping 页的词条（中文 / English 成对）。
  *
- * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
- *    `as const satisfies` 在编译期保证 `en` 与 `zh` 同构。
- */
-export default {
-    zh: {
+ * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。 */
+
+import type { PageMessages } from '../catalog-types/types'
+
+const zh = {
       singleTab: "单次 Ping",
       monitorTab: "持续监控",
       speedTab: "网速测试",
@@ -18,8 +18,9 @@ export default {
       bridgeUnavailable: "宿主桥接不可用",
       needHost: "请输入主机地址",
       pingFailed: "Ping 失败：{msg}",
-    },
-    en: {
+    } as const
+
+const en: PageMessages<typeof zh> = {
       singleTab: "Single ping",
       monitorTab: "Continuous monitor",
       speedTab: "Speed test",
@@ -32,5 +33,6 @@ export default {
       bridgeUnavailable: "The host bridge is unavailable",
       needHost: "Please enter a host address",
       pingFailed: "Ping failed: {msg}",
-    },
-}
+    }
+
+export default { zh, en }

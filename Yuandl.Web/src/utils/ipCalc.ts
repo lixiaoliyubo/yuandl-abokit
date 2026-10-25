@@ -24,7 +24,11 @@ export interface SubnetInfo {
 
 export interface SubnetError {
   valid: false
-  message: string
+  /**
+   * 🔴 错误文案用**词条 key** 而非中文原文 —— 该文案由视图直接显示在
+   *    el-alert 上，视图按 `$t()` 取值才能随界面语言切换。
+   */
+  messageKey: string
 }
 
 const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/
@@ -86,7 +90,7 @@ export function cidrToMaskInt(cidr: number): number {
 
 export function calcSubnet(input: string): SubnetInfo | SubnetError {
   const parsed = parseInput(input)
-  if (!parsed) return { valid: false, message: '无法解析输入，示例：192.168.1.0/24 或 192.168.1.10 255.255.255.0' }
+  if (!parsed) return { valid: false, messageKey: 'pages.ipCalc.parseFailed' }
   const { ip, cidr } = parsed
   const ipInt = ipToInt(ip)!
   const maskInt = cidrToMaskInt(cidr)

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { SYSTEM_TOOLS, type SystemTool } from '@/utils/systemTools'
 defineOptions({ name: "management-system-tool" });
@@ -12,28 +13,32 @@ defineOptions({ name: "management-system-tool" });
  * （`native.ShellRun`，UseShellExecute=true 异步拉起系统程序）。
  */
 
+const { t } = useI18n()
+
 const nativeBridgeAvailable = isDomainAvailable('native')
 
 async function launch(tool: SystemTool): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.systemTool.messages.bridgeUnavailable'))
     return
   }
   try {
     await hostApi.native.shellRun(tool.exe, tool.args, tool.workingDirectory ?? '')
   } catch (cause: unknown) {
-    ElMessage.error(`启动失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.systemTool.messages.launchFailed', {
+      msg: cause instanceof Error ? cause.message : String(cause),
+    }))
   }
 }
 </script>
 
 <template>
   <div class="system-tool">
-    <el-card v-for="group in SYSTEM_TOOLS" :key="group.title" shadow="never">
-      <template #header><span>{{ group.title }}</span></template>
+    <el-card v-for="group in SYSTEM_TOOLS" :key="group.titleKey" shadow="never">
+      <template #header><span>{{ $t(group.titleKey) }}</span></template>
       <div class="tool-grid">
-        <el-button v-for="tool in group.items" :key="tool.label" @click="launch(tool)">
-          {{ tool.label }}
+        <el-button v-for="tool in group.items" :key="tool.labelKey" @click="launch(tool)">
+          {{ $t(tool.labelKey) }}
         </el-button>
       </div>
     </el-card>

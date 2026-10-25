@@ -2,10 +2,37 @@
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
-import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
+import { APP_TABLES, nowLocalIso } from '@/api/appData'
+import { HostCallError } from '@/api/bridge'
 import type { ClipboardHistoryDto } from '@/types/host'
 defineOptions({ name: "utility-clipboard" });
+
+/**
+ * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ *    词条在 `locales/pages/clipboardManager.ts` 的 `clipboardManager` 命名空间下。
+ */
+const { t } = useI18n()
+
+/**
+ * 远程库操作失败的话术。
+ *
+ * 🔴 不用 `api/appData.ts` 的 `describeDataError` —— 它是给尚未迁移的页面用的，
+ *    文案写死在共享层（含中文），本页改走自己的词条。
+ */
+function dataError(cause: unknown, messageKey: string): string {
+  const detail = cause instanceof Error ? cause.message : String(cause)
+  if (cause instanceof HostCallError) {
+    if (cause.code === 'DbNotConfigured') {
+      return t('pages.clipboardManager.dbNotConfigured', { msg: detail })
+    }
+    if (cause.code === 'UnknownTable') {
+      return t('pages.clipboardManager.unknownTable', { msg: detail })
+    }
+  }
+  return t(`pages.clipboardManager.${messageKey}`, { msg: detail })
+}
 
 /**
  * 剪贴板历史
@@ -82,6 +109,11 @@ const isListening = ref(readStoredListening())
 const isImgListening = ref(readStoredImgListening())
 const loading = ref(false)
 
+/** 异常转可读文本（宿主错误常带英文原文，原样透出给用户排查） */
+function errorText(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause)
+}
+
 let lastText = ''
 let lastImageBase64 = ''
 let timer: ReturnType<typeof setInterval> | null = null
@@ -114,7 +146,7 @@ async function loadHistory(): Promise<void> {
     histories.value = [...rows].sort((a, b) => b.id - a.id)
   } catch (cause: unknown) {
     histories.value = []
-    ElMessage.error(describeDataError(cause, '加载剪贴板历史'))
+    ElMessage.error(dataError(cause, 'loadFailed'))
   } finally {
     loading.value = false
   }
@@ -131,7 +163,7 @@ async function trimOverflow(): Promise<void> {
       overflow.map((h) => h.id),
     )
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '清理超限历史'))
+    ElMessage.error(dataError(cause, 'trimFailed'))
   }
 }
 
@@ -148,7 +180,7 @@ async function addHistory(contentType: 'Text' | 'Image', content: string, imageD
     histories.value = [{ id, contentType, content, imageData, createTime }, ...histories.value]
     await trimOverflow()
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '记录剪贴板历史'))
+    ElMessage.error(dataError(cause, 'recordFailed'))
   }
 }
 
@@ -191,26 +223,26 @@ async function pollImage(): Promise<void> {
 
 async function captureImage(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.clipboardManager.bridgeUnavailable'))
     return
   }
   try {
     const r = await hostApi.native.readClipboardImage()
     const base64 = r.base64 ?? ''
     if (!base64) {
-      ElMessage.warning('剪贴板中没有图片')
+      ElMessage.warning(t('pages.clipboardManager.noImage'))
       return
     }
     if (base64 !== lastImageBase64) {
       lastImageBase64 = base64
       lastText = ''
       await addHistory('Image', '', base64)
-      ElMessage.success('已捕获图片')
+      ElMessage.success(t('pages.clipboardManager.imageCaptured'))
     } else {
-      ElMessage.info('图片未变化')
+      ElMessage.info(t('pages.clipboardManager.imageUnchanged'))
     }
   } catch (cause: unknown) {
-    ElMessage.error(`捕获图片失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.clipboardManager.captureFailed', { msg: errorText(cause) }))
   }
 }
 
@@ -229,9 +261,9 @@ async function copySelected(h: ClipboardHistoryDto): Promise<void> {
     } else {
       await hostApi.native.copyText(h.content ?? '')
     }
-    ElMessage.success('已复制到剪贴板')
+    ElMessage.success(t('pages.clipboardManager.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.clipboardManager.copyFailed', { msg: errorText(cause) }))
   }
 }
 
@@ -240,21 +272,25 @@ async function deleteSelected(h: ClipboardHistoryDto): Promise<void> {
     await hostApi.data.remove(APP_TABLES.clipboardHistory, h.id)
     histories.value = histories.value.filter((x) => x.id !== h.id)
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '删除历史'))
+    ElMessage.error(dataError(cause, 'deleteFailed'))
   }
 }
 
 async function clearAll(): Promise<void> {
   if (histories.value.length === 0) {
-    ElMessage.info('暂无历史')
+    ElMessage.info(t('pages.clipboardManager.noHistory'))
     return
   }
   try {
-    await ElMessageBox.confirm(`确定要清空全部 ${histories.value.length} 条历史吗？`, '清空历史', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
+    await ElMessageBox.confirm(
+      t('pages.clipboardManager.confirmClearMessage', { count: histories.value.length }),
+      t('pages.clipboardManager.confirmClearTitle'),
+      {
+        confirmButtonText: t('pages.clipboardManager.confirm'),
+        cancelButtonText: t('pages.clipboardManager.cancel'),
+        type: 'warning',
+      },
+    )
   } catch {
     return
   }
@@ -263,9 +299,9 @@ async function clearAll(): Promise<void> {
   try {
     await hostApi.data.removeMany(APP_TABLES.clipboardHistory, ids)
     histories.value = []
-    ElMessage.success('已清空历史')
+    ElMessage.success(t('pages.clipboardManager.cleared'))
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '清空历史'))
+    ElMessage.error(dataError(cause, 'clearFailed'))
   }
 }
 
@@ -273,12 +309,16 @@ async function clearAll(): Promise<void> {
 async function saveImage(h: ClipboardHistoryDto): Promise<void> {
   if (!h.imageData) return
   try {
-    const pick = await hostApi.file.pickSave({ title: '另存剪贴板图片', fileName: `剪贴板图片_${Date.now()}.png`, filter: 'PNG 图片|*.png' })
+    const pick = await hostApi.file.pickSave({
+      title: t('pages.clipboardManager.saveTitle'),
+      fileName: t('pages.clipboardManager.saveFileName', { stamp: Date.now() }),
+      filter: t('pages.clipboardManager.saveFilter'),
+    })
     if (pick.canceled || !pick.path) return
     await hostApi.file.writeBase64(pick.path, h.imageData)
-    ElMessage.success(`已保存：${pick.path}`)
+    ElMessage.success(t('pages.clipboardManager.saved', { path: pick.path }))
   } catch (cause: unknown) {
-    ElMessage.error(`保存失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.clipboardManager.saveFailed', { msg: errorText(cause) }))
   }
 }
 
@@ -306,31 +346,47 @@ onBeforeUnmount(() => {
   <div class="clipboard-page">
     <el-card shadow="never">
       <div class="toolbar">
-        <el-switch v-model="isListening" active-text="监听剪贴板" />
-        <el-switch v-model="isImgListening" active-text="自动捕获图片" />
+        <el-switch v-model="isListening" :active-text="$t('pages.clipboardManager.listenClipboard')" />
+        <el-switch v-model="isImgListening" :active-text="$t('pages.clipboardManager.autoCaptureImage')" />
         <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
-        <el-button @click="captureImage">立即捕获</el-button>
-        <el-button type="danger" @click="clearAll">清空历史</el-button>
-        <el-button :loading="loading" @click="loadHistory">刷新</el-button>
-        <el-input v-model="searchKeyword" placeholder="搜索文本…" clearable class="search" />
-        <span class="count">共 {{ filtered.length }} 条</span>
+        <el-button @click="captureImage">{{ $t('pages.clipboardManager.captureNow') }}</el-button>
+        <el-button type="danger" @click="clearAll">{{ $t('pages.clipboardManager.clearHistory') }}</el-button>
+        <el-button :loading="loading" @click="loadHistory">{{ $t('pages.clipboardManager.refresh') }}</el-button>
+        <el-input
+          v-model="searchKeyword"
+          :placeholder="$t('pages.clipboardManager.searchPlaceholder')"
+          clearable
+          class="search"
+        />
+        <span class="count">{{ $t('pages.clipboardManager.totalCount', { count: filtered.length }) }}</span>
       </div>
     </el-card>
 
     <div v-loading="loading" class="list">
       <div v-for="h in filtered" :key="h.id" class="item" @click="copySelected(h)">
         <template v-if="h.contentType === 'Image'">
-          <img :src="`data:image/png;base64,${h.imageData ?? ''}`" class="thumb" alt="图片" />
-          <span class="type">[图片]</span>
+          <img
+            :src="`data:image/png;base64,${h.imageData ?? ''}`"
+            class="thumb"
+            :alt="$t('pages.clipboardManager.imageAlt')"
+          />
+          <span class="type">{{ $t('pages.clipboardManager.imageTypeTag') }}</span>
         </template>
         <template v-else>
           <span class="text">{{ h.content }}</span>
         </template>
         <span class="time">{{ h.createTime }}</span>
-        <el-button v-if="h.contentType === 'Image'" size="small" text @click.stop="saveImage(h)">另存</el-button>
-        <el-button size="small" text type="danger" @click.stop="deleteSelected(h)">删除</el-button>
+        <el-button v-if="h.contentType === 'Image'" size="small" text @click.stop="saveImage(h)">
+          {{ $t('pages.clipboardManager.saveAs') }}
+        </el-button>
+        <el-button size="small" text type="danger" @click.stop="deleteSelected(h)">
+          {{ $t('pages.clipboardManager.delete') }}
+        </el-button>
       </div>
-      <el-empty v-if="!loading && filtered.length === 0" description="暂无剪贴板历史（复制文本后自动记录）" />
+      <el-empty
+        v-if="!loading && filtered.length === 0"
+        :description="$t('pages.clipboardManager.emptyHistory')"
+      />
     </div>
   </div>
 </template>

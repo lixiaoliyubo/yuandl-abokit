@@ -1,11 +1,11 @@
 /**
  * uuidGenerator 页的词条（中文 / English 成对）。
  *
- * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
- *    `as const satisfies` 在编译期保证 `en` 与 `zh` 同构。
- */
-export default {
-    zh: {
+ * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。 */
+
+import type { PageMessages } from '../catalog-types/types'
+
+const zh = {
       uuidTab: "UUID 生成",
       fakeDataTab: "假数据生成",
       version1: "v1（基于时间）",
@@ -20,8 +20,9 @@ export default {
       outputPlaceholder: "生成的 UUID 将显示在这里",
       copied: "复制成功",
       copyFailed: "复制失败：{msg}",
-    },
-    en: {
+    } as const
+
+const en: PageMessages<typeof zh> = {
       uuidTab: "UUID generator",
       fakeDataTab: "Fake data generator",
       version1: "v1 (time based)",
@@ -36,5 +37,6 @@ export default {
       outputPlaceholder: "Generated UUIDs appear here",
       copied: "Copied",
       copyFailed: "Copy failed: {msg}",
-    },
-}
+    }
+
+export default { zh, en }

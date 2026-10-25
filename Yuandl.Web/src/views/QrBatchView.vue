@@ -7,9 +7,16 @@
 import { ref, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Plus, FolderOpened, Picture } from '@element-plus/icons-vue'
+import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import type { BarcodeGenerateInput } from '@/types/host'
 defineOptions({ name: "encoding-qr-batch" });
+
+/**
+ * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ *    词条在 `locales/pages/qrBatch.ts` 的 `qrBatch` 命名空间下。
+ */
+const { t } = useI18n()
 
 interface Row {
   key: number
@@ -51,9 +58,9 @@ function pasteLines(): void {
       if (lines.length === 0) return
       rows.value = lines.map((line, i) => ({ key: keySeed++, content: line, fileName: `qr-${i + 1}` }))
       results.value = new Map()
-      ElMessage.success(`已导入 ${lines.length} 行`)
+      ElMessage.success(t('pages.qrBatch.imported', { count: lines.length }))
     })
-    .catch(() => ElMessage.warning('剪贴板不可读，请手动粘贴'))
+    .catch(() => ElMessage.warning(t('pages.qrBatch.clipboardUnreadable')))
 }
 
 function buildInput(row: Row): BarcodeGenerateInput {
@@ -72,7 +79,7 @@ function buildInput(row: Row): BarcodeGenerateInput {
 
 async function generateAll(): Promise<void> {
   if (validRows.value.length === 0) {
-    ElMessage.warning('至少填写一条内容')
+    ElMessage.warning(t('pages.qrBatch.needContent'))
     return
   }
   generating.value = true
@@ -83,9 +90,9 @@ async function generateAll(): Promise<void> {
       if (r.base64) map.set(row.key, r)
     }
     results.value = map
-    ElMessage.success(`已生成 ${map.size} 张`)
+    ElMessage.success(t('pages.qrBatch.generated', { count: map.size }))
   } catch (e) {
-    ElMessage.error(`生成失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.qrBatch.generateFailed', { msg: (e as Error).message }))
   } finally {
     generating.value = false
   }
@@ -93,10 +100,10 @@ async function generateAll(): Promise<void> {
 
 async function exportAll(): Promise<void> {
   if (results.value.size === 0) {
-    ElMessage.warning('请先生成')
+    ElMessage.warning(t('pages.qrBatch.generateFirst'))
     return
   }
-  const pick = await hostApi.file.pickFolder({ title: '选择导出目录' })
+  const pick = await hostApi.file.pickFolder({ title: t('pages.qrBatch.pickExportDir') })
   if (!pick.path) return
   exporting.value = true
   let ok = 0
@@ -108,9 +115,11 @@ async function exportAll(): Promise<void> {
       await hostApi.file.writeBase64(`${pick.path}\\${name}.png`, r.base64)
       ok++
     }
-    ElMessageBox.alert(`已导出 ${ok} 张到 ${pick.path}`, '导出完成', { type: 'success' })
+    ElMessageBox.alert(t('pages.qrBatch.exported', { count: ok, path: pick.path }), t('pages.qrBatch.exportDoneTitle'), {
+      type: 'success',
+    })
   } catch (e) {
-    ElMessage.error(`导出失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.qrBatch.exportFailed', { msg: (e as Error).message }))
   } finally {
     exporting.value = false
   }
@@ -121,20 +130,22 @@ async function exportAll(): Promise<void> {
   <div class="qr-batch-page">
     <el-card shadow="never" class="cfg-card">
       <div class="cfg-row">
-        <span>尺寸</span>
+        <span>{{ $t('pages.qrBatch.sizeLabel') }}</span>
         <el-input-number v-model="size" :min="100" :max="1000" :step="50" size="small" />
-        <span>边距</span>
+        <span>{{ $t('pages.qrBatch.marginLabel') }}</span>
         <el-input-number v-model="margin" :min="0" :max="10" size="small" />
-        <span>纠错</span>
+        <span>{{ $t('pages.qrBatch.errorLevelLabel') }}</span>
         <el-select v-model="errorLevel" size="small" style="width: 70px">
           <el-option v-for="lv in ['L', 'M', 'Q', 'H']" :key="lv" :label="lv" :value="lv" />
         </el-select>
-        <el-button type="primary" :icon="Picture" :loading="generating" @click="generateAll">批量生成</el-button>
-        <el-button :icon="FolderOpened" :loading="exporting" :disabled="doneCount === 0" @click="exportAll">
-          导出到目录（{{ doneCount }} 张）
+        <el-button type="primary" :icon="Picture" :loading="generating" @click="generateAll">
+          {{ $t('pages.qrBatch.generateAll') }}
         </el-button>
-        <el-button :icon="Plus" @click="addRow">加一行</el-button>
-        <el-button @click="pasteLines">从剪贴板导入多行</el-button>
+        <el-button :icon="FolderOpened" :loading="exporting" :disabled="doneCount === 0" @click="exportAll">
+          {{ $t('pages.qrBatch.exportToDir', { count: doneCount }) }}
+        </el-button>
+        <el-button :icon="Plus" @click="addRow">{{ $t('pages.qrBatch.addRow') }}</el-button>
+        <el-button @click="pasteLines">{{ $t('pages.qrBatch.importFromClipboard') }}</el-button>
       </div>
     </el-card>
 
@@ -143,26 +154,36 @@ async function exportAll(): Promise<void> {
         <el-table-column label="#" width="50">
           <template #default="{ $index }">{{ $index + 1 }}</template>
         </el-table-column>
-        <el-table-column label="二维码内容">
+        <el-table-column :label="$t('pages.qrBatch.colContent')">
           <template #default="{ row }">
-            <el-input v-model="row.content" type="textarea" :rows="1" autosize placeholder="URL / 文本 / JSON…" />
+            <el-input
+              v-model="row.content"
+              type="textarea"
+              :rows="1"
+              autosize
+              :placeholder="$t('pages.qrBatch.contentPlaceholder')"
+            />
           </template>
         </el-table-column>
-        <el-table-column label="文件名" width="200">
+        <el-table-column :label="$t('pages.qrBatch.colFileName')" width="200">
           <template #default="{ row }">
-            <el-input v-model="row.fileName" placeholder="导出文件名（不含 .png）" />
+            <el-input v-model="row.fileName" :placeholder="$t('pages.qrBatch.fileNamePlaceholder')" />
           </template>
         </el-table-column>
-        <el-table-column label="预览" width="72" align="center">
+        <el-table-column :label="$t('pages.qrBatch.colPreview')" width="72" align="center">
           <template #default="{ row }">
             <el-popover v-if="results.get(row.key)" placement="left" :width="340" trigger="hover">
               <template #reference>
-                <img class="thumb" :src="`data:image/png;base64,${results.get(row.key)!.base64}`" alt="二维码" />
+                <img
+                  class="thumb"
+                  :src="`data:image/png;base64,${results.get(row.key)!.base64}`"
+                  :alt="$t('pages.qrBatch.previewAlt')"
+                />
               </template>
               <img
                 style="width: 100%"
                 :src="`data:image/png;base64,${results.get(row.key)!.base64}`"
-                alt="二维码大图"
+                :alt="$t('pages.qrBatch.previewAltLarge')"
               />
             </el-popover>
             <span v-else class="no-img">—</span>
