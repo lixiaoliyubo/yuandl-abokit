@@ -2,6 +2,7 @@
 
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { diffJson, countDiffs, type DiffKind, type DiffNode } from '@/utils/jsonDiff'
 defineOptions({ name: "dataformat-json-diff" });
 
@@ -10,7 +11,12 @@ defineOptions({ name: "dataformat-json-diff" });
  * ----------------------------------------------------------------------------
  * 两栏粘贴 → 按键路径深比较（对象按键、数组按索引），差异树形展示：
  * 新增(绿) / 删除(红) / 修改(橙) / 类型变化(紫)。逻辑在 utils/jsonDiff.ts。
+ *
+ * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/jsonDiff.ts`
+ *    的 `jsonDiff` 命名空间下。
  */
+
+const { t } = useI18n()
 
 const oldText = ref('')
 const newText = ref('')
@@ -18,6 +24,7 @@ const newText = ref('')
 const oldError = ref('')
 const newError = ref('')
 
+/** 示例 JSON —— 是**示例数据**本身，不翻译 */
 const DEMO_OLD = `{
   "name": "yuandl-tools",
   "version": "1.2.0",
@@ -53,6 +60,9 @@ const diffs = computed<DiffNode[]>(() => {
 
 const counts = computed(() => countDiffs(diffs.value))
 const hasDiffs = computed(() => diffs.value.length > 0)
+const totalDiffs = computed(
+  () => counts.value.added + counts.value.removed + counts.value.changed + counts.value.typechanged,
+)
 
 /** el-table 树形数据：叶子 children 置空避免展开箭头 */
 const tableData = computed(() => toTable(diffs.value))
@@ -65,17 +75,23 @@ function toTable(nodes: DiffNode[]): (DiffNode & { hasChildren: boolean })[] {
   })) as (DiffNode & { hasChildren: boolean })[]
 }
 
-const KIND_META: Record<DiffKind, { label: string; type: 'success' | 'danger' | 'warning' | 'primary' }> = {
-  added: { label: '新增', type: 'success' },
-  removed: { label: '删除', type: 'danger' },
-  changed: { label: '修改', type: 'warning' },
-  typechanged: { label: '类型变化', type: 'primary' },
-}
+/**
+ * 差异类型的展示元信息。
+ *
+ * 🔴 放在 `computed` 里而不是模块级常量 —— `t()` 必须在渲染时调用，
+ *    否则切语言后标签不会刷新（模块级常量只算一次）。
+ */
+const KIND_META = computed<Record<DiffKind, { label: string; type: 'success' | 'danger' | 'warning' | 'primary' }>>(() => ({
+  added: { label: t('pages.jsonDiff.kinds.added'), type: 'success' },
+  removed: { label: t('pages.jsonDiff.kinds.removed'), type: 'danger' },
+  changed: { label: t('pages.jsonDiff.kinds.changed'), type: 'warning' },
+  typechanged: { label: t('pages.jsonDiff.kinds.typechanged'), type: 'primary' },
+}))
 
 function loadDemo(): void {
   oldText.value = DEMO_OLD
   newText.value = DEMO_NEW
-  ElMessage.success('演示数据已加载')
+  ElMessage.success(t('pages.jsonDiff.demoLoaded'))
 }
 
 function clearAll(): void {
@@ -90,36 +106,68 @@ function clearAll(): void {
       <div class="editor-grid">
         <div class="editor-col">
           <div class="editor-header">
-            <span class="editor-title">旧版本</span>
-            <el-tag v-if="oldError" type="danger" size="small" effect="plain">JSON 无效</el-tag>
+            <span class="editor-title">{{ t('pages.jsonDiff.oldVersion') }}</span>
+            <el-tag v-if="oldError" type="danger" size="small" effect="plain">
+              {{ t('pages.jsonDiff.invalidJson') }}
+            </el-tag>
           </div>
-          <el-input v-model="oldText" type="textarea" :rows="12" class="mono" placeholder="粘贴旧版本 JSON" spellcheck="false" />
+          <el-input
+            v-model="oldText"
+            type="textarea"
+            :rows="12"
+            class="mono"
+            :placeholder="t('pages.jsonDiff.pasteOldPlaceholder')"
+            spellcheck="false"
+          />
         </div>
         <div class="editor-col">
           <div class="editor-header">
-            <span class="editor-title">新版本</span>
-            <el-tag v-if="newError" type="danger" size="small" effect="plain">JSON 无效</el-tag>
+            <span class="editor-title">{{ t('pages.jsonDiff.newVersion') }}</span>
+            <el-tag v-if="newError" type="danger" size="small" effect="plain">
+              {{ t('pages.jsonDiff.invalidJson') }}
+            </el-tag>
           </div>
-          <el-input v-model="newText" type="textarea" :rows="12" class="mono" placeholder="粘贴新版本 JSON" spellcheck="false" />
+          <el-input
+            v-model="newText"
+            type="textarea"
+            :rows="12"
+            class="mono"
+            :placeholder="t('pages.jsonDiff.pasteNewPlaceholder')"
+            spellcheck="false"
+          />
         </div>
       </div>
       <div class="toolbar">
-        <el-button size="small" text @click="loadDemo">示例</el-button>
-        <el-button size="small" text :disabled="!oldText && !newText" @click="clearAll">清空</el-button>
+        <el-button size="small" text @click="loadDemo">{{ t('pages.jsonDiff.sample') }}</el-button>
+        <el-button size="small" text :disabled="!oldText && !newText" @click="clearAll">
+          {{ t('pages.jsonDiff.clear') }}
+        </el-button>
       </div>
     </el-card>
 
-    <el-empty v-if="!hasDiffs && !oldError && !newError && (oldText.trim() || newText.trim())" description="两个版本结构一致 🎉" :image-size="64" />
+    <el-empty
+      v-if="!hasDiffs && !oldError && !newError && (oldText.trim() || newText.trim())"
+      :description="t('pages.jsonDiff.sameStructure')"
+      :image-size="64"
+    />
 
     <el-card v-if="hasDiffs" shadow="never" class="diff-card">
       <template #header>
         <div class="diff-header">
-          <span class="diff-title">差异（{{ counts.added + counts.removed + counts.changed + counts.typechanged }} 处）</span>
+          <span class="diff-title">{{ t('pages.jsonDiff.diffTitle', { count: totalDiffs }) }}</span>
           <span class="diff-legend">
-            <el-tag size="small" type="success" effect="plain">新增 {{ counts.added }}</el-tag>
-            <el-tag size="small" type="danger" effect="plain">删除 {{ counts.removed }}</el-tag>
-            <el-tag size="small" type="warning" effect="plain">修改 {{ counts.changed }}</el-tag>
-            <el-tag size="small" type="primary" effect="plain">类型变化 {{ counts.typechanged }}</el-tag>
+            <el-tag size="small" type="success" effect="plain">
+              {{ t('pages.jsonDiff.legend.added', { count: counts.added }) }}
+            </el-tag>
+            <el-tag size="small" type="danger" effect="plain">
+              {{ t('pages.jsonDiff.legend.removed', { count: counts.removed }) }}
+            </el-tag>
+            <el-tag size="small" type="warning" effect="plain">
+              {{ t('pages.jsonDiff.legend.changed', { count: counts.changed }) }}
+            </el-tag>
+            <el-tag size="small" type="primary" effect="plain">
+              {{ t('pages.jsonDiff.legend.typechanged', { count: counts.typechanged }) }}
+            </el-tag>
           </span>
         </div>
       </template>
@@ -132,24 +180,24 @@ function clearAll(): void {
         size="small"
         class="diff-table"
       >
-        <el-table-column label="键路径" min-width="260">
+        <el-table-column :label="t('pages.jsonDiff.columns.path')" min-width="260">
           <template #default="{ row }">
             <span class="path mono" :class="`path-${row.kind}`">{{ row.path }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="类型" width="90">
+        <el-table-column :label="t('pages.jsonDiff.columns.type')" width="110">
           <template #default="{ row }">
             <el-tag size="small" :type="KIND_META[row.kind as DiffKind].type" effect="plain">
               {{ KIND_META[row.kind as DiffKind].label }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="旧值" min-width="240">
+        <el-table-column :label="t('pages.jsonDiff.columns.oldValue')" min-width="240">
           <template #default="{ row }">
             <span v-if="row.oldPreview !== undefined" class="value mono value-old">{{ row.oldPreview }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="新值" min-width="240">
+        <el-table-column :label="t('pages.jsonDiff.columns.newValue')" min-width="240">
           <template #default="{ row }">
             <span v-if="row.newPreview !== undefined" class="value mono value-new">{{ row.newPreview }}</span>
           </template>

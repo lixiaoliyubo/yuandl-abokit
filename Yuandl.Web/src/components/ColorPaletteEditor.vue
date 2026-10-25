@@ -19,6 +19,7 @@
  */
 
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 import {
   HEX_INPUT_PATTERN,
@@ -33,6 +34,12 @@ import {
   hueSpectrum,
   type Rgb,
 } from '@/utils/colorFormats'
+
+/**
+ * 🔴 本组件只被 `ColorPickerView` 使用，文案走同一份词条
+ *    （`locales/pages/colorPicker.ts` 的 `colorPicker` 命名空间）。
+ */
+const { t } = useI18n()
 
 /** 三条滑块的最大值（原样保留的 289，约 17²，疑似为像素对齐） */
 const SLIDER_MAX = 289
@@ -304,13 +311,13 @@ function cssRgb(c: Rgb): string {
     <button
       class="shade shade-top"
       :style="{ background: cssRgb(variations[0]) }"
-      title="选择颜色"
+      :title="t('pages.colorPicker.selectColor')"
       @click="pickVariation(variations[0])"
     />
     <button
       class="shade"
       :style="{ background: cssRgb(variations[1]) }"
-      title="选择颜色"
+      :title="t('pages.colorPicker.selectColor')"
       @click="pickVariation(variations[1])"
     />
     <el-popover
@@ -325,7 +332,7 @@ function cssRgb(c: Rgb): string {
         <button
           class="shade shade-current"
           :style="{ background: cssColor(props.color) }"
-          title="调整颜色"
+          :title="t('pages.colorPicker.adjustColor')"
           :disabled="detailsOpen"
           @click="openDetails"
         />
@@ -399,19 +406,19 @@ function cssRgb(c: Rgb): string {
           />
         </div>
 
-        <el-button type="primary" class="ok-button" @click="confirmDetails">选择</el-button>
+        <el-button type="primary" class="ok-button" @click="confirmDetails">{{ t('pages.colorPicker.select') }}</el-button>
       </div>
     </el-popover>
     <button
       class="shade"
       :style="{ background: cssRgb(variations[2]) }"
-      title="选择颜色"
+      :title="t('pages.colorPicker.selectColor')"
       @click="pickVariation(variations[2])"
     />
     <button
       class="shade shade-bottom"
       :style="{ background: cssRgb(variations[3]) }"
-      title="选择颜色"
+      :title="t('pages.colorPicker.selectColor')"
       @click="pickVariation(variations[3])"
     />
   </div>

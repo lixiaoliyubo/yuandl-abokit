@@ -3,6 +3,7 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   applyTransform,
@@ -23,32 +24,43 @@ defineOptions({ name: "string-utilities" });
  * - 统计基于**当前文本框值**（`InputValue`），选择统计基于光标位置（`SelectionStart`）。
  * - 换行在 `<textarea>` 是 LF —— 内部逻辑统一走 LF（`utils/stringUtils.ts` 会转 CRLF 处理），
  *   结果显示回 textarea 时浏览器自动规范化。
+ *
+ * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/stringUtilitiesTool.ts`
+ *    的 `stringUtilitiesTool` 命名空间下。
  */
 
-const TRANSFORM_BUTTONS: { label: string; op: TransformOp | null }[] = [
-  { label: '原始字符串', op: null },
-  { label: '句子首字母大写转换', op: 'sentenceCase' },
-  { label: '小写转换', op: 'lowerCase' },
-  { label: '大写转换（UPPER CASE）', op: 'upperCase' },
-  { label: '单词首字母大写转换（Title Case）', op: 'titleCase' },
-  { label: '驼峰式命名法转换（camelCase）', op: 'camelCase' },
-  { label: '帕斯卡命名法转换（PascalCase）', op: 'pascalCase' },
-  { label: '蛇形命名法转换（snake_case）', op: 'snakeCase' },
-  { label: '常量大写转换（CONSTANT_CASE）', op: 'constantCase' },
-  { label: '短横线命名法转换（kebab-case）', op: 'kebabCase' },
-  { label: '变量字母大写转换（COBOL-CASE）', op: 'cobolCase' },
-  { label: '变量首字母大写转换（Train-Case）', op: 'trainCase' },
-  { label: '交替大小写转换（aLtErNaTiNg cAsE）', op: 'alternatingCase' },
-  { label: '反式交替大小写转换（InVeRsE CaSe）', op: 'inverseCase' },
+const { t } = useI18n()
+
+/**
+ * 转换 / 排序按钮 —— 存的是**词条 key**，不是已拼好的文案。
+ *
+ * 🔴 存 key 而不是字符串：切语言时按钮文字要跟着变，
+ *    存成品字符串则永远停在旧语言上。
+ */
+const TRANSFORM_BUTTONS: { labelKey: string; op: TransformOp | null }[] = [
+  { labelKey: 'pages.stringUtilitiesTool.ops.original', op: null },
+  { labelKey: 'pages.stringUtilitiesTool.ops.sentenceCase', op: 'sentenceCase' },
+  { labelKey: 'pages.stringUtilitiesTool.ops.lowerCase', op: 'lowerCase' },
+  { labelKey: 'pages.stringUtilitiesTool.ops.upperCase', op: 'upperCase' },
+  { labelKey: 'pages.stringUtilitiesTool.ops.titleCase', op: 'titleCase' },
+  { labelKey: 'pages.stringUtilitiesTool.ops.camelCase', op: 'camelCase' },
+  { labelKey: 'pages.stringUtilitiesTool.ops.pascalCase', op: 'pascalCase' },
+  { labelKey: 'pages.stringUtilitiesTool.ops.snakeCase', op: 'snakeCase' },
+  { labelKey: 'pages.stringUtilitiesTool.ops.constantCase', op: 'constantCase' },
+  { labelKey: 'pages.stringUtilitiesTool.ops.kebabCase', op: 'kebabCase' },
+  { labelKey: 'pages.stringUtilitiesTool.ops.cobolCase', op: 'cobolCase' },
+  { labelKey: 'pages.stringUtilitiesTool.ops.trainCase', op: 'trainCase' },
+  { labelKey: 'pages.stringUtilitiesTool.ops.alternatingCase', op: 'alternatingCase' },
+  { labelKey: 'pages.stringUtilitiesTool.ops.inverseCase', op: 'inverseCase' },
 ]
 
-const SORT_BUTTONS: { label: string; op: TransformOp }[] = [
-  { label: '按字母升序', op: 'alphabetize' },
-  { label: '按字母降序', op: 'reverseAlphabetize' },
-  { label: '按最后一个单词字母升序', op: 'alphabetizeLast' },
-  { label: '按最后一个单词字母降序', op: 'reverseAlphabetizeLast' },
-  { label: '反向', op: 'reverse' },
-  { label: '随机', op: 'randomize' },
+const SORT_BUTTONS: { labelKey: string; op: TransformOp }[] = [
+  { labelKey: 'pages.stringUtilitiesTool.sorts.alphabetize', op: 'alphabetize' },
+  { labelKey: 'pages.stringUtilitiesTool.sorts.reverseAlphabetize', op: 'reverseAlphabetize' },
+  { labelKey: 'pages.stringUtilitiesTool.sorts.alphabetizeLast', op: 'alphabetizeLast' },
+  { labelKey: 'pages.stringUtilitiesTool.sorts.reverseAlphabetizeLast', op: 'reverseAlphabetizeLast' },
+  { labelKey: 'pages.stringUtilitiesTool.sorts.reverse', op: 'reverse' },
+  { labelKey: 'pages.stringUtilitiesTool.sorts.randomize', op: 'randomize' },
 ]
 
 const inputValue = ref('')
@@ -91,9 +103,13 @@ async function copyText(): Promise<void> {
     } else {
       await navigator.clipboard.writeText(inputValue.value)
     }
-    ElMessage.success('复制成功')
+    ElMessage.success(t('pages.stringUtilitiesTool.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(
+      t('pages.stringUtilitiesTool.copyFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    )
   }
 }
 
@@ -105,7 +121,11 @@ async function pasteText(): Promise<void> {
     inputValue.value = text
     backup.value = text
   } catch (cause: unknown) {
-    ElMessage.error(`粘贴失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(
+      t('pages.stringUtilitiesTool.pasteFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    )
   }
 }
 
@@ -120,18 +140,18 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
       <div class="button-group">
         <el-button
           v-for="item in TRANSFORM_BUTTONS"
-          :key="item.label"
+          :key="item.labelKey"
           :disabled="item.op === null && !canRestore"
           @click="apply(item.op)"
         >
-          {{ item.label }}
+          {{ t(item.labelKey) }}
         </el-button>
       </div>
 
-      <div class="sort-heading">排序行</div>
+      <div class="sort-heading">{{ t('pages.stringUtilitiesTool.sortHeading') }}</div>
       <div class="button-group">
-        <el-button v-for="item in SORT_BUTTONS" :key="item.label" @click="apply(item.op)">
-          {{ item.label }}
+        <el-button v-for="item in SORT_BUTTONS" :key="item.labelKey" @click="apply(item.op)">
+          {{ t(item.labelKey) }}
         </el-button>
       </div>
     </el-card>
@@ -140,17 +160,21 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
       <el-card shadow="never" class="input-pane">
         <template #header>
           <div class="pane-header">
-            <span>字符串</span>
+            <span>{{ t('pages.stringUtilitiesTool.stringPane') }}</span>
             <span class="actions">
-              <el-button size="small" @click="pasteText">粘贴</el-button>
-              <el-button size="small" @click="copyText">复制</el-button>
+              <el-button size="small" @click="pasteText">
+                {{ t('pages.stringUtilitiesTool.paste') }}
+              </el-button>
+              <el-button size="small" @click="copyText">
+                {{ t('pages.stringUtilitiesTool.copy') }}
+              </el-button>
             </span>
           </div>
         </template>
         <textarea
           class="text-input"
           :value="inputValue"
-          placeholder="在此输入文本…"
+          :placeholder="t('pages.stringUtilitiesTool.inputPlaceholder')"
           @input="onUserInput"
           @click="updateSelection"
           @keyup="updateSelection"
@@ -160,33 +184,33 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
 
       <el-card shadow="never" class="stats-pane">
         <div class="stats-section">
-          <div class="stats-title">选择</div>
+          <div class="stats-title">{{ t('pages.stringUtilitiesTool.selectionTitle') }}</div>
           <div class="stats-grid">
-            <span class="label">行：</span><span class="value">{{ selection.line }}</span>
-            <span class="label">列：</span><span class="value">{{ selection.column }}</span>
-            <span class="label">位置：</span><span class="value">{{ selectionStart }}</span>
+            <span class="label">{{ t('pages.stringUtilitiesTool.stats.line') }}</span><span class="value">{{ selection.line }}</span>
+            <span class="label">{{ t('pages.stringUtilitiesTool.stats.column') }}</span><span class="value">{{ selection.column }}</span>
+            <span class="label">{{ t('pages.stringUtilitiesTool.stats.position') }}</span><span class="value">{{ selectionStart }}</span>
           </div>
         </div>
 
         <div class="stats-section">
-          <div class="stats-title">统计</div>
+          <div class="stats-title">{{ t('pages.stringUtilitiesTool.statisticsTitle') }}</div>
           <div class="stats-grid">
-            <span class="label">字符：</span><span class="value">{{ statistics.characters }}</span>
-            <span class="label">单词：</span><span class="value">{{ statistics.words }}</span>
-            <span class="label">行：</span><span class="value">{{ statistics.lines }}</span>
-            <span class="label">句子：</span><span class="value">{{ statistics.sentences }}</span>
-            <span class="label">段落：</span><span class="value">{{ statistics.paragraphs }}</span>
-            <span class="label">字节：</span><span class="value">{{ statistics.bytes }}</span>
+            <span class="label">{{ t('pages.stringUtilitiesTool.stats.characters') }}</span><span class="value">{{ statistics.characters }}</span>
+            <span class="label">{{ t('pages.stringUtilitiesTool.stats.words') }}</span><span class="value">{{ statistics.words }}</span>
+            <span class="label">{{ t('pages.stringUtilitiesTool.stats.lines') }}</span><span class="value">{{ statistics.lines }}</span>
+            <span class="label">{{ t('pages.stringUtilitiesTool.stats.sentences') }}</span><span class="value">{{ statistics.sentences }}</span>
+            <span class="label">{{ t('pages.stringUtilitiesTool.stats.paragraphs') }}</span><span class="value">{{ statistics.paragraphs }}</span>
+            <span class="label">{{ t('pages.stringUtilitiesTool.stats.bytes') }}</span><span class="value">{{ statistics.bytes }}</span>
           </div>
         </div>
 
         <div class="dist-section">
-          <div class="stats-title">单词分布</div>
+          <div class="stats-title">{{ t('pages.stringUtilitiesTool.wordDistribution') }}</div>
           <textarea class="dist-box" readonly :value="statistics.wordDistribution" />
         </div>
 
         <div class="dist-section">
-          <div class="stats-title">字符分布</div>
+          <div class="stats-title">{{ t('pages.stringUtilitiesTool.charDistribution') }}</div>
           <textarea class="dist-box" readonly :value="statistics.characterDistribution" />
         </div>
       </el-card>
@@ -243,6 +267,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
 .text-input {
@@ -260,7 +285,8 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
 }
 
 .stats-pane {
-  width: 240px;
+  /* 英文标签比中文长（Characters / Paragraphs），给足宽度避免挤压数值 */
+  width: 260px;
   flex: none;
   display: flex;
   flex-direction: column;
@@ -283,6 +309,8 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
 
 .stats-grid .label {
   color: var(--el-text-color-secondary);
+  /* 英文标签更长，别换行挤压数值列 */
+  white-space: nowrap;
 }
 
 .stats-grid .value {

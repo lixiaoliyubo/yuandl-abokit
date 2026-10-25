@@ -10,7 +10,17 @@
  *   1. **本机公网 IP**：只需要一个能回显来源 IP 的轻量接口，字段越少越快；
  *   2. **任意 IP 归属地**：需要国家/省/市/运营商/ASN/时区等结构化字段。
  * 两者可用的服务不同，所以分成两个数据源列表。
+ *
+ * 🔴 语言跟随界面：接口的 `lang` 参数由调用方传入（见 {@link IpLang}），
+ *    否则英文界面下拿回来的仍是中文地名（国家/省/市），看着很别扭。
+ *
+ * 🔴 本文件**不写死任何面向用户的文案** —— 失败原因一律用结构化的
+ *    {@link IpLookupError} 抛出，由页面按当前语言拼提示
+ *    （与 `utils/jsonYaml.ts` 的 `JsonYamlParseError` 同一套路）。
  */
+
+/** 接口返回内容的语言（对应各家的 `lang` 参数） */
+export type IpLang = 'zh-CN' | 'en'
 
 /** 归一化后的归属地信息（字段统一，缺失为 undefined） */
 export interface IpLocation {
@@ -26,8 +36,30 @@ export interface IpLocation {
   longitude?: number
 }
 
+/** 单个数据源的失败信息（**技术信息**，不含面向用户的文案） */
+export interface IpFailure {
+  /** 数据源名称（ipwho.is 等，技术名词不翻译） */
+  source: string
+  /** 失败原因原文；为空表示接口没给出说明（如网络不通） */
+  reason: string
+}
+
+/**
+ * 所有数据源都失败 —— 携带逐源失败原因，由页面按当前语言拼提示。
+ *
+ * 🔴 工具里不写死语言：中文文案在 `locales/pages/ipLookup.ts`。
+ */
+export class IpLookupError extends Error {
+  constructor(readonly failures: IpFailure[]) {
+    super('IP_LOOKUP_ALL_SOURCES_FAILED')
+    this.name = 'IpLookupError'
+  }
+}
+
 interface FetchContext {
   signal: AbortSignal
+  /** 接口返回内容的语言 */
+  lang: IpLang
 }
 
 /** 一个数据源：把该源的原始应答翻译成 {@link IpLocation} */
@@ -51,7 +83,7 @@ async function fetchJson<T>(url: string, ctx: FetchContext): Promise<T> {
 
 /* ------------------------------ 各源适配 ------------------------------ */
 
-/** ip-api.com：免费、无需密钥，字段最全，支持 lang=zh-CN 中文 */
+/** ip-api.com：免费、无需密钥，字段最全，支持 lang 参数指定返回语言 */
 interface IpApiResponse {
   status: string
   message?: string
@@ -73,7 +105,8 @@ const IP_API_FIELDS =
 
 function fromIpApi(json: IpApiResponse): IpLocation {
   if (json.status === 'fail') {
-    throw new Error(json.message ?? '查询失败')
+    // 接口没给说明时留空 —— 由页面补「未知原因」
+    throw new Error(json.message ?? '')
   }
   return {
     ip: json.query,
@@ -106,7 +139,7 @@ interface IpWhoResponse {
 
 function fromIpWho(json: IpWhoResponse): IpLocation {
   if (!json.success) {
-    throw new Error(json.message ?? '查询失败')
+    throw new Error(json.message ?? '')
   }
   return {
     ip: json.ip ?? '',
@@ -140,7 +173,7 @@ interface IpApiCoResponse {
 
 function fromIpApiCo(json: IpApiCoResponse): IpLocation {
   if (json.error) {
-    throw new Error(json.reason ?? '查询失败')
+    throw new Error(json.reason ?? '')
   }
   return {
     ip: json.ip ?? '',
@@ -160,34 +193,58 @@ function fromIpApiCo(json: IpApiCoResponse): IpLocation {
  * 数据源顺序：ipwho.is 第一（唯一「免费 + HTTPS + CORS 全开 + 无需密钥」组合），
  * ip-api 第二（中文友好，但免费版只走 http，被混合内容策略挡住时会自动落到下一家），
  * ipapi.co 最后（限速严，只当兜底）。
+ *
+ * 🔴 `lang` 由调用方决定：ipwho.is / ip-api 支持 `lang=zh-CN` / `lang=en`；
+ *    ipapi.co 不支持语言参数，返回的地名固定为英文。
  */
 const SOURCES: IpSource[] = [
   {
     id: 'ipwho',
     label: 'ipwho.is',
     // lang=zh-CN：ipwho.is 原生支持多语言，国家/地区直接返回中文
-    self: (ctx) => fetchJson<IpWhoResponse>('https://ipwho.is/?lang=zh-CN', ctx).then(fromIpWho),
+    self: (ctx) =>
+      fetchJson<IpWhoResponse>(`https://ipwho.is/?lang=${ctx.lang}`, ctx).then(fromIpWho),
     lookup: (ip, ctx) =>
-      fetchJson<IpWhoResponse>(`https://ipwho.is/${encodeURIComponent(ip)}?lang=zh-CN`, ctx).then(fromIpWho),
+      fetchJson<IpWhoResponse>(`https://ipwho.is/${encodeURIComponent(ip)}?lang=${ctx.lang}`, ctx).then(
+        fromIpWho,
+      ),
   },
   {
     id: 'ip-api',
     label: 'ip-api.com',
-    self: (ctx) => fetchJson<IpApiResponse>(`https://ip-api.com/json/?fields=${IP_API_FIELDS}&lang=zh-CN`, ctx).then(fromIpApi),
+    self: (ctx) =>
+      fetchJson<IpApiResponse>(
+        `https://ip-api.com/json/?fields=${IP_API_FIELDS}&lang=${ctx.lang}`,
+        ctx,
+      ).then(fromIpApi),
     lookup: (ip, ctx) =>
-      fetchJson<IpApiResponse>(`https://ip-api.com/json/${encodeURIComponent(ip)}?fields=${IP_API_FIELDS}&lang=zh-CN`, ctx).then(fromIpApi),
+      fetchJson<IpApiResponse>(
+        `https://ip-api.com/json/${encodeURIComponent(ip)}?fields=${IP_API_FIELDS}&lang=${ctx.lang}`,
+        ctx,
+      ).then(fromIpApi),
   },
   {
     id: 'ipapi-co',
     label: 'ipapi.co',
     self: (ctx) => fetchJson<IpApiCoResponse>('https://ipapi.co/json/', ctx).then(fromIpApiCo),
-    lookup: (ip, ctx) => fetchJson<IpApiCoResponse>(`https://ipapi.co/${encodeURIComponent(ip)}/json/`, ctx).then(fromIpApiCo),
+    lookup: (ip, ctx) =>
+      fetchJson<IpApiCoResponse>(`https://ipapi.co/${encodeURIComponent(ip)}/json/`, ctx).then(
+        fromIpApiCo,
+      ),
   },
 ]
 
 /** 结果里附带「是哪家给的」 */
 export interface IpLookupResult extends IpLocation {
   source: string
+}
+
+/** 查询参数 */
+export interface IpLookupOptions {
+  /** 单源超时（毫秒） */
+  timeoutMs?: number
+  /** 接口返回内容的语言（跟随界面语言） */
+  lang?: IpLang
 }
 
 /**
@@ -199,34 +256,41 @@ export interface IpLookupResult extends IpLocation {
 async function runWithFallback(
   invoke: (source: IpSource, ctx: FetchContext) => Promise<IpLocation | undefined>,
   timeoutMs: number,
+  lang: IpLang,
 ): Promise<IpLookupResult> {
-  const failures: string[] = []
+  const failures: IpFailure[] = []
   for (const source of SOURCES) {
     const controller = new AbortController()
     const timer = window.setTimeout(() => controller.abort(), timeoutMs)
     try {
-      const data = await invoke(source, { signal: controller.signal })
+      const data = await invoke(source, { signal: controller.signal, lang })
       if (data) {
         return { ...data, source: source.label }
       }
     } catch (cause: unknown) {
       const reason = cause instanceof Error ? cause.message : String(cause)
-      failures.push(`${source.label}: ${reason}`)
+      failures.push({ source: source.label, reason })
     } finally {
       window.clearTimeout(timer)
     }
   }
-  throw new Error(`所有接口均不可用（${failures.join('；')}）`)
+  throw new IpLookupError(failures)
 }
 
 /** 查本机公网 IP */
-export function lookupSelfIp(timeoutMs = 8000): Promise<IpLookupResult> {
-  return runWithFallback(async (source, ctx) => (source.self ? await source.self(ctx) : undefined), timeoutMs)
+export function lookupSelfIp(options: IpLookupOptions = {}): Promise<IpLookupResult> {
+  const { timeoutMs = 8000, lang = 'zh-CN' } = options
+  return runWithFallback(async (source, ctx) => (source.self ? await source.self(ctx) : undefined), timeoutMs, lang)
 }
 
 /** 查指定 IP */
-export function lookupIp(ip: string, timeoutMs = 8000): Promise<IpLookupResult> {
-  return runWithFallback(async (source, ctx) => (source.lookup ? await source.lookup(ip, ctx) : undefined), timeoutMs)
+export function lookupIp(ip: string, options: IpLookupOptions = {}): Promise<IpLookupResult> {
+  const { timeoutMs = 8000, lang = 'zh-CN' } = options
+  return runWithFallback(
+    async (source, ctx) => (source.lookup ? await source.lookup(ip, ctx) : undefined),
+    timeoutMs,
+    lang,
+  )
 }
 
 /** 数据源名称（界面提示用） */

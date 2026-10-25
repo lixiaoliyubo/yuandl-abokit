@@ -2,6 +2,7 @@
 
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { formatXml, type XmlIndentMode } from '@/utils/format'
@@ -12,13 +13,23 @@ defineOptions({ name: "dataformat-xml" });
  * ----------------------------------------------------------------------------
  * 缩进选项：2 空格 / 4 空格 / 1 制表符 / 不缩进，
  * 以及 `NewLineOnAttributes`（每个属性单独一行）。
+ *
+ * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/xmlFormat.ts`
+ *    的 `xmlFormat` 命名空间下。
  */
 
-const INDENT_OPTIONS: { label: string; value: XmlIndentMode }[] = [
-  { label: '2 空格', value: 'two' },
-  { label: '4 空格', value: 'four' },
-  { label: 'Tab', value: 'tab' },
-  { label: '不缩进', value: 'minified' },
+const { t } = useI18n()
+
+/**
+ * 缩进选项。
+ *
+ * 🔴 只存**词条 key**（`labelKey`），渲染时再 `t()` 取值 —— 存中文会让切语言不刷新。
+ */
+const INDENT_OPTIONS: { labelKey: string; value: XmlIndentMode }[] = [
+  { labelKey: 'pages.xmlFormat.indentTwo', value: 'two' },
+  { labelKey: 'pages.xmlFormat.indentFour', value: 'four' },
+  { labelKey: 'pages.xmlFormat.indentTab', value: 'tab' },
+  { labelKey: 'pages.xmlFormat.indentMinified', value: 'minified' },
 ]
 
 const input = ref('')
@@ -63,9 +74,9 @@ async function copyOutput(): Promise<void> {
     } else {
       await navigator.clipboard.writeText(output.value)
     }
-    ElMessage.success('已复制')
+    ElMessage.success(t('pages.xmlFormat.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.xmlFormat.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -78,20 +89,27 @@ async function pasteInput(): Promise<void> {
       input.value = await navigator.clipboard.readText()
     }
   } catch (cause: unknown) {
-    ElMessage.error(`粘贴失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.xmlFormat.pasteFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前不在宿主中，无法调用原生文件对话框')
+    ElMessage.warning(t('pages.xmlFormat.notInHost'))
     return
   }
 
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择 XML 文件',
-      filter: 'XML 文件 (*.xml;*.xsd;*.xsl;*.svg;*.config)|*.xml;*.xsd;*.xsl;*.svg;*.config|所有文件 (*.*)|*.*',
+      title: t('pages.xmlFormat.pickTitle'),
+      // 🔴 filter 串里的 `|` 必须在这里拼 —— 词条值里直接写 `|` 会被
+      //    vue-i18n 当成复数分隔符，整条消息被截断成第一段。
+      filter: [
+        t('pages.xmlFormat.pickFilterXml'),
+        '*.xml;*.xsd;*.xsl;*.svg;*.config',
+        t('pages.xmlFormat.pickFilterAll'),
+        '*.*',
+      ].join('|'),
     })
 
     if (picked.canceled || picked.paths.length === 0) {
@@ -100,9 +118,9 @@ async function openFile(): Promise<void> {
 
     const file = await hostApi.file.readText(picked.paths[0])
     input.value = file.text
-    ElMessage.success(`已读取 ${file.path}`)
+    ElMessage.success(t('pages.xmlFormat.readOk', { path: file.path }))
   } catch (cause: unknown) {
-    ElMessage.error(`读取失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.xmlFormat.readFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -122,23 +140,23 @@ function clearAll(): void {
     <el-card shadow="never">
       <div class="toolbar">
         <div class="group">
-          <span class="label">缩进</span>
+          <span class="label">{{ t('pages.xmlFormat.labelIndent') }}</span>
           <el-radio-group v-model="indent">
             <el-radio-button v-for="item in INDENT_OPTIONS" :key="item.value" :value="item.value">
-              {{ item.label }}
+              {{ t(item.labelKey) }}
             </el-radio-button>
           </el-radio-group>
 
-          <el-checkbox v-model="newLineOnAttributes">属性换行</el-checkbox>
+          <el-checkbox v-model="newLineOnAttributes">{{ t('pages.xmlFormat.attributeNewLine') }}</el-checkbox>
         </div>
 
         <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
         <div class="group">
-          <el-button text @click="pasteInput">粘贴</el-button>
-          <el-button text :disabled="!fileBridgeAvailable" @click="openFile">打开文件</el-button>
-          <el-button text :disabled="!output" @click="copyOutput">复制结果</el-button>
-          <el-button text :disabled="!output" @click="useOutputAsInput">结果 → 输入</el-button>
-          <el-button text :disabled="!input && !output" @click="clearAll">清空</el-button>
+          <el-button text @click="pasteInput">{{ t('pages.xmlFormat.paste') }}</el-button>
+          <el-button text :disabled="!fileBridgeAvailable" @click="openFile">{{ t('pages.xmlFormat.openFile') }}</el-button>
+          <el-button text :disabled="!output" @click="copyOutput">{{ t('pages.xmlFormat.copyResult') }}</el-button>
+          <el-button text :disabled="!output" @click="useOutputAsInput">{{ t('pages.xmlFormat.resultToInput') }}</el-button>
+          <el-button text :disabled="!input && !output" @click="clearAll">{{ t('pages.xmlFormat.clear') }}</el-button>
         </div>
       </div>
     </el-card>
@@ -147,23 +165,23 @@ function clearAll(): void {
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">输入</span>
-            <el-tag size="small" effect="plain">{{ input.length }} 字符</el-tag>
+            <span class="pane-title">{{ t('pages.xmlFormat.paneInput') }}</span>
+            <el-tag size="small" effect="plain">{{ t('pages.xmlFormat.charCount', { count: input.length }) }}</el-tag>
           </div>
         </template>
         <CodeEditor
           v-model="input"
           class="editor"
           language="xml"
-          placeholder='粘贴 XML，例如 <root><item id="1">值</item></root>'
+          :placeholder="t('pages.xmlFormat.inputPlaceholder')"
         />
       </el-card>
 
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">格式化结果</span>
-            <el-tag v-if="output" size="small" effect="plain">{{ output.length }} 字符</el-tag>
+            <span class="pane-title">{{ t('pages.xmlFormat.paneResult') }}</span>
+            <el-tag v-if="output" size="small" effect="plain">{{ t('pages.xmlFormat.charCount', { count: output.length }) }}</el-tag>
           </div>
         </template>
         <CodeEditor
@@ -171,7 +189,7 @@ function clearAll(): void {
           :model-value="output"
           language="xml"
           readonly
-          placeholder="格式化结果会显示在这里"
+          :placeholder="t('pages.xmlFormat.resultPlaceholder')"
         />
       </el-card>
     </div>
@@ -182,7 +200,7 @@ function clearAll(): void {
       type="error"
       :closable="false"
       show-icon
-      title="XML 解析失败"
+      :title="t('pages.xmlFormat.parseErrorTitle')"
       :description="error"
     />
   </div>
@@ -208,11 +226,14 @@ function clearAll(): void {
   display: flex;
   align-items: center;
   gap: 10px;
+  /* 英文态文案更长（One attribute per line / Result → Input）—— 允许换行，别把按钮挤扁 */
+  flex-wrap: wrap;
 }
 
 .label {
   font-size: 13px;
   color: var(--el-text-color-regular);
+  flex-shrink: 0;
 }
 
 .panes {

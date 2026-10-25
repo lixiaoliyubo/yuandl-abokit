@@ -51,6 +51,14 @@ export interface SqlDialectInfo {
   readonly id: string
   /** 显示名 */
   readonly label: string
+  /**
+   * 显示名的**词条 key**（可选）。
+   *
+   * 🔴 方言名绝大多数是产品名（MySQL / PostgreSQL …），不翻译；
+   *    只有「标准 SQL」这种自造名需要按语言切换 —— 视图里用
+   *    `item.labelKey ? t(item.labelKey) : item.label` 取值。
+   */
+  readonly labelKey?: string
   readonly config: DialectConfig
 }
 
@@ -64,24 +72,45 @@ export const SQL_DIALECTS: readonly SqlDialectInfo[] = [
   { id: 'postgresql', label: 'PostgreSQL', config: postgresql },
   { id: 'redshift', label: 'Amazon Redshift', config: redshift },
   { id: 'spark', label: 'Spark SQL', config: spark },
-  { id: 'sql', label: '标准 SQL', config: sql },
+  { id: 'sql', label: '标准 SQL', labelKey: 'pages.sqlFormat.dialectStandard', config: sql },
   { id: 'tsql', label: 'Transact-SQL', config: transactsql },
 ]
 
 function findDialect(id: string): SqlDialectInfo {
   const found = SQL_DIALECTS.find((item) => item.id === id)
   if (!found) {
-    throw new Error(`不支持的 SQL 方言：${id}`)
+    // 🔴 这条是「程序员错误」（id 来自选项列表，正常不会走到），用语言中立的技术文案；
+    //    面向用户的提示由页面按当前语言给出。
+    throw new Error(`Unsupported SQL dialect: ${id}`)
   }
   return found
 }
 
+/**
+ * SQL 解析失败。
+ *
+ * 🔴 `detail` 是上游 `sql-formatter` 的原文（语言中立），
+ *    「SQL 解析失败：」这层前缀由**页面**按当前语言加 —— util 里不写死中文。
+ */
+export class SqlParseError extends Error {
+  constructor(readonly detail: string) {
+    super(detail)
+    this.name = 'SqlParseError'
+  }
+}
+
 export type SqlIndentMode = 'two' | 'four' | 'tab'
 
-export const SQL_INDENT_OPTIONS: readonly { value: SqlIndentMode; label: string }[] = [
-  { value: 'two', label: '2 个空格' },
-  { value: 'four', label: '4 个空格' },
-  { value: 'tab', label: '1 个制表符' },
+/**
+ * 缩进选项。
+ *
+ * 🔴 `labelKey` 存的是**词条 key**（不是文案本身）—— 中文「2 个空格」与英文
+ *    "2 spaces" 语序不同，不能靠拼字符串凑；视图里用 `t(item.labelKey)` 取值。
+ */
+export const SQL_INDENT_OPTIONS: readonly { value: SqlIndentMode; labelKey: string }[] = [
+  { value: 'two', labelKey: 'pages.sqlFormat.indentTwo' },
+  { value: 'four', labelKey: 'pages.sqlFormat.indentFour' },
+  { value: 'tab', labelKey: 'pages.sqlFormat.indentTab' },
 ]
 
 /**
@@ -113,17 +142,20 @@ function indentOptions(mode: SqlIndentMode): { tabWidth: number; useTabs: boolea
 /**
  * 格式化 SQL。
  *
- * @throws {Error} SQL 语法在所选方言下不合法（含清晰的错误位置）
+ * @throws {SqlParseError} SQL 语法在所选方言下不合法（含清晰的错误位置）
  */
 export function formatSql(sqlText: string, dialectId: string, indent: SqlIndentMode): string {
   if (!sqlText.trim()) {
     return ''
   }
 
+  // 方言 id 非法属于「程序员错误」，不进 try —— 否则会被包装成解析失败
+  const dialectConfig = findDialect(dialectId).config
+
   let formatted: string
   try {
     formatted = formatDialect(sqlText, {
-      dialect: findDialect(dialectId).config,
+      dialect: dialectConfig,
       ...indentOptions(indent),
       keywordCase: 'upper',
       linesBetweenQueries: 2,
@@ -137,7 +169,7 @@ export function formatSql(sqlText: string, dialectId: string, indent: SqlIndentM
   } catch (cause: unknown) {
     const message = cause instanceof Error ? cause.message : String(cause)
     // 上游的报错自带换行与方言提示，压成一行更适合放在提示条里
-    throw new Error(`SQL 解析失败：${message.replace(/\s*\n\s*/g, ' ').trim()}`)
+    throw new SqlParseError(message.replace(/\s*\n\s*/g, ' ').trim())
   }
 
   // 换行统一为 CRLF

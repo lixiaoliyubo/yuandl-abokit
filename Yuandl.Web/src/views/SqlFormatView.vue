@@ -3,13 +3,16 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   SQL_DIALECTS,
   SQL_INDENT_OPTIONS,
   SQL_SAMPLE,
+  SqlParseError,
   formatSql,
+  type SqlDialectInfo,
   type SqlIndentMode,
 } from '@/utils/sqlFormat'
 defineOptions({ name: "dataformat-sql" });
@@ -23,7 +26,12 @@ defineOptions({ name: "dataformat-sql" });
  * ⚠️ 这里是**按钮触发**而非输入即格式化。
  *    因为上游 `sql-formatter` 会严格校验方言语法，边打字边排版会不停闪错误。
  *    详见 `utils/sqlFormat.ts` 的头注释。
+ *
+ * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/sqlFormat.ts`
+ *    的 `sqlFormat` 命名空间下。
  */
+
+const { t } = useI18n()
 
 const dialect = ref('sql')
 const indent = ref<SqlIndentMode>('two')
@@ -37,28 +45,40 @@ const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const hasInput = computed(() => input.value.trim().length > 0)
 const hasOutput = computed(() => output.value.length > 0)
 
+/** 方言显示名：自造名（「标准 SQL」）走词条，产品名（MySQL …）不翻译 */
+function dialectLabel(item: SqlDialectInfo): string {
+  return item.labelKey ? t(item.labelKey) : item.label
+}
+
 const currentDialectLabel = computed(
-  () => SQL_DIALECTS.find((item) => item.id === dialect.value)?.label ?? dialect.value,
+  () => {
+    const found = SQL_DIALECTS.find((item) => item.id === dialect.value)
+    return found ? dialectLabel(found) : dialect.value
+  },
 )
 
 function toMessage(cause: unknown): string {
+  // 🔴 解析失败的前缀由本页按当前语言加（util 里只留上游原文，语言中立）
+  if (cause instanceof SqlParseError) {
+    return t('pages.sqlFormat.parseError', { msg: cause.detail })
+  }
   return cause instanceof Error ? cause.message : String(cause)
 }
 
 function runFormat(): void {
   if (!hasInput.value) {
-    ElMessage.warning('请输入 SQL 内容')
+    ElMessage.warning(t('pages.sqlFormat.emptyInput'))
     return
   }
 
   try {
     output.value = formatSql(input.value, dialect.value, indent.value)
     error.value = ''
-    ElMessage.success('格式化完成')
+    ElMessage.success(t('pages.sqlFormat.formatDone'))
   } catch (cause: unknown) {
     output.value = ''
     error.value = toMessage(cause)
-    ElMessage.error('格式化失败')
+    ElMessage.error(t('pages.sqlFormat.formatFailed'))
   }
 }
 
@@ -72,9 +92,9 @@ async function copyOutput(): Promise<void> {
     } else {
       await navigator.clipboard.writeText(output.value)
     }
-    ElMessage.success('已复制')
+    ElMessage.success(t('pages.sqlFormat.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.sqlFormat.copyFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -84,30 +104,36 @@ async function pasteInput(): Promise<void> {
       ? (await hostApi.native.readClipboardText()).text
       : await navigator.clipboard.readText()
   } catch (cause: unknown) {
-    ElMessage.error(`粘贴失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.sqlFormat.pasteFailed', { msg: toMessage(cause) }))
   }
 }
 
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前不在宿主中，无法调用原生文件对话框')
+    ElMessage.warning(t('pages.sqlFormat.notInHost'))
     return
   }
 
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择 SQL 文件',
-      filter:
-        '所有文件 (*.*)|*.*|SQL 文件 (*.sql)|*.sql|文本文件 (*.txt)|*.txt|JSON 文件 (*.json)|*.json',
+      title: t('pages.sqlFormat.pickTitle'),
+      // 🔴 filter 串里的 `|` 必须在这里拼 —— 词条值里直接写 `|` 会被
+      //    vue-i18n 当成复数分隔符，整条消息被截断成第一段。
+      filter: [
+        t('pages.sqlFormat.filterAll'), '*.*',
+        t('pages.sqlFormat.filterSql'), '*.sql',
+        t('pages.sqlFormat.filterText'), '*.txt',
+        t('pages.sqlFormat.filterJson'), '*.json',
+      ].join('|'),
     })
     if (picked.canceled || picked.paths.length === 0) {
       return
     }
     const file = await hostApi.file.readText(picked.paths[0])
     input.value = file.text
-    ElMessage.success(`已读取 ${file.path}`)
+    ElMessage.success(t('pages.sqlFormat.readOk', { path: file.path }))
   } catch (cause: unknown) {
-    ElMessage.error(`读取失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.sqlFormat.readFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -131,28 +157,28 @@ const dropLoad: DropLoadOptions = { exts: ['.sql', '.txt'], onLoad: (content) =>
   <div class="sql-format" v-drop-load="dropLoad">
     <el-card shadow="never" class="options">
       <div class="option-row">
-        <span class="option-label">SQL 方言</span>
-        <el-select v-model="dialect" class="w-180" placeholder="请选择">
+        <span class="option-label">{{ t('pages.sqlFormat.dialectLabel') }}</span>
+        <el-select v-model="dialect" class="w-180" :placeholder="t('pages.sqlFormat.selectPlaceholder')">
           <el-option
             v-for="item in SQL_DIALECTS"
             :key="item.id"
-            :label="item.label"
+            :label="dialectLabel(item)"
             :value="item.id"
           />
         </el-select>
 
-        <span class="option-label">缩进</span>
+        <span class="option-label">{{ t('pages.sqlFormat.indentLabel') }}</span>
         <el-radio-group v-model="indent">
           <el-radio-button v-for="item in SQL_INDENT_OPTIONS" :key="item.value" :value="item.value">
-            {{ item.label }}
+            {{ t(item.labelKey) }}
           </el-radio-button>
         </el-radio-group>
 
         <div class="option-actions">
           <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
-          <el-button type="primary" :disabled="!hasInput" @click="runFormat">格式化</el-button>
-          <el-button text :disabled="!hasOutput" @click="useOutputAsInput">结果 → 输入</el-button>
-          <el-button text :disabled="!input && !output" @click="clearAll">清空</el-button>
+          <el-button type="primary" :disabled="!hasInput" @click="runFormat">{{ t('pages.sqlFormat.format') }}</el-button>
+          <el-button text :disabled="!hasOutput" @click="useOutputAsInput">{{ t('pages.sqlFormat.resultToInput') }}</el-button>
+          <el-button text :disabled="!input && !output" @click="clearAll">{{ t('pages.sqlFormat.clear') }}</el-button>
         </div>
       </div>
     </el-card>
@@ -163,7 +189,7 @@ const dropLoad: DropLoadOptions = { exts: ['.sql', '.txt'], onLoad: (content) =>
       type="error"
       :closable="false"
       show-icon
-      :title="`${currentDialectLabel} 方言下解析失败`"
+      :title="t('pages.sqlFormat.parseFailed', { dialect: currentDialectLabel })"
       :description="error"
     />
 
@@ -171,13 +197,13 @@ const dropLoad: DropLoadOptions = { exts: ['.sql', '.txt'], onLoad: (content) =>
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">输入 SQL</span>
+            <span class="pane-title">{{ t('pages.sqlFormat.inputPane') }}</span>
             <span class="pane-actions">
-              <el-tag v-if="hasInput" size="small" effect="plain">{{ input.length }} 字符</el-tag>
-              <el-button size="small" text @click="input = SQL_SAMPLE">示例</el-button>
-              <el-button size="small" text @click="pasteInput">粘贴</el-button>
+              <el-tag v-if="hasInput" size="small" effect="plain">{{ t('pages.sqlFormat.charCount', { count: input.length }) }}</el-tag>
+              <el-button size="small" text @click="input = SQL_SAMPLE">{{ t('pages.sqlFormat.sample') }}</el-button>
+              <el-button size="small" text @click="pasteInput">{{ t('pages.sqlFormat.paste') }}</el-button>
               <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
-                打开文件
+                {{ t('pages.sqlFormat.openFile') }}
               </el-button>
             </span>
           </div>
@@ -186,17 +212,17 @@ const dropLoad: DropLoadOptions = { exts: ['.sql', '.txt'], onLoad: (content) =>
           v-model="input"
           class="editor"
           language="sql"
-          placeholder="粘贴 SQL，选好方言后点击「格式化」"
+          :placeholder="t('pages.sqlFormat.inputPlaceholder')"
         />
       </el-card>
 
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">格式化结果</span>
+            <span class="pane-title">{{ t('pages.sqlFormat.outputPane') }}</span>
             <span class="pane-actions">
-              <el-tag v-if="hasOutput" size="small" effect="plain">{{ output.length }} 字符</el-tag>
-              <el-button size="small" text :disabled="!hasOutput" @click="copyOutput">复制</el-button>
+              <el-tag v-if="hasOutput" size="small" effect="plain">{{ t('pages.sqlFormat.charCount', { count: output.length }) }}</el-tag>
+              <el-button size="small" text :disabled="!hasOutput" @click="copyOutput">{{ t('pages.sqlFormat.copy') }}</el-button>
             </span>
           </div>
         </template>
@@ -205,7 +231,7 @@ const dropLoad: DropLoadOptions = { exts: ['.sql', '.txt'], onLoad: (content) =>
           :model-value="output"
           language="sql"
           readonly
-          placeholder="格式化结果显示在这里"
+          :placeholder="t('pages.sqlFormat.outputPlaceholder')"
         />
       </el-card>
     </div>

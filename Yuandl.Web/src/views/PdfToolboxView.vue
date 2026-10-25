@@ -3,13 +3,19 @@
 /**
  * PDF 工具箱 —— 纯前端 pdf-lib：合并 / 拆分 / 删页 / 旋转 / 重排（提取所选页为新文件）
  * 全程本地处理不上传；输出走浏览器下载与宿主另存
+ *
+ * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/pdfToolbox.ts`
+ *    的 `pdfToolbox` 命名空间下。
  */
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { Plus, Delete, RefreshRight, Download, FolderOpened, DArrowRight } from '@element-plus/icons-vue'
 import { PDFDocument, degrees } from 'pdf-lib'
 import { hostApi } from '@/api/host'
 defineOptions({ name: "dataformat-pdf-toolbox" });
+
+const { t } = useI18n()
 
 interface PdfItem {
   key: number
@@ -33,13 +39,20 @@ const busy = ref(false)
 const selection = ref<number[]>([]) // pages 索引多选
 
 const pageLabels = computed(() =>
-  pages.value.map((p, i) => ({ index: i, text: `${p.pdfName} · 第 ${p.pageIndex + 1} 页${p.rotate ? `（转${p.rotate}°）` : ''}` })),
+  pages.value.map((p, i) => ({
+    index: i,
+    text:
+      `${p.pdfName} · ` +
+      (p.rotate
+        ? t('pages.pdfToolbox.pageLabelRotated', { index: p.pageIndex + 1, deg: p.rotate })
+        : t('pages.pdfToolbox.pageLabel', { index: p.pageIndex + 1 })),
+  })),
 )
 
 async function addFiles(files: FileList | File[]): Promise<void> {
   for (const f of Array.from(files)) {
     if (f.type !== 'application/pdf' && !f.name.toLowerCase().endsWith('.pdf')) {
-      ElMessage.warning(`跳过非 PDF：${f.name}`)
+      ElMessage.warning(t('pages.pdfToolbox.skippedNonPdf', { name: f.name }))
       continue
     }
     const bytes = await f.arrayBuffer()
@@ -48,7 +61,7 @@ async function addFiles(files: FileList | File[]): Promise<void> {
       const doc = await PDFDocument.load(bytes, { ignoreEncryption: true })
       pageCount = doc.getPageCount()
     } catch {
-      ElMessage.error(`无法解析：${f.name}`)
+      ElMessage.error(t('pages.pdfToolbox.cannotParse', { name: f.name }))
       continue
     }
     const key = keySeed++
@@ -138,24 +151,33 @@ function bytesToB64(bytes: Uint8Array): string {
 }
 
 async function saveToHost(bytes: Uint8Array, name: string): Promise<void> {
-  const pick = await hostApi.file.pickSave({ title: '保存 PDF', fileName: name, filter: 'PDF (*.pdf)|*.pdf|所有文件 (*.*)|*.*' })
+  const pick = await hostApi.file.pickSave({
+    title: t('pages.pdfToolbox.saveTitle'),
+    fileName: name,
+    // 🔴 过滤器串用 `|` 分隔「描述|模式」；vue-i18n 会把消息里的 `|` 当复数分隔符，
+    //    所以描述文字拆成独立词条、在这里用 `|` 拼回去。
+    filter: [
+      `${t('pages.pdfToolbox.pickFilterPdf')}|*.pdf`,
+      `${t('pages.pdfToolbox.pickFilterAll')}|*.*`,
+    ].join('|'),
+  })
   if (!pick.path) return
   await hostApi.file.writeBase64(pick.path, bytesToB64(bytes))
-  ElMessage.success(`已保存到 ${pick.path}`)
+  ElMessage.success(t('pages.pdfToolbox.savedTo', { path: pick.path }))
 }
 
 async function mergeAll(): Promise<void> {
   if (pdfs.value.length < 2) {
-    ElMessage.warning('至少需要两个 PDF')
+    ElMessage.warning(t('pages.pdfToolbox.needTwoPdfs'))
     return
   }
   busy.value = true
   try {
     const bytes = await newDoc(pages.value.map((_, i) => i))
     download(bytes, 'merged.pdf')
-    ElMessage.success('合并完成，已下载 merged.pdf')
+    ElMessage.success(t('pages.pdfToolbox.mergeDone', { name: 'merged.pdf' }))
   } catch (e) {
-    ElMessage.error(`合并失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.pdfToolbox.mergeFailed', { msg: (e as Error).message }))
   } finally {
     busy.value = false
   }
@@ -163,14 +185,14 @@ async function mergeAll(): Promise<void> {
 
 async function mergeToHost(): Promise<void> {
   if (pdfs.value.length < 2) {
-    ElMessage.warning('至少需要两个 PDF')
+    ElMessage.warning(t('pages.pdfToolbox.needTwoPdfs'))
     return
   }
   busy.value = true
   try {
     await saveToHost(await newDoc(pages.value.map((_, i) => i)), 'merged.pdf')
   } catch (e) {
-    ElMessage.error(`合并失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.pdfToolbox.mergeFailed', { msg: (e as Error).message }))
   } finally {
     busy.value = false
   }
@@ -178,7 +200,7 @@ async function mergeToHost(): Promise<void> {
 
 async function exportSelectionToHost(): Promise<void> {
   if (selection.value.length === 0) {
-    ElMessage.warning('请先在下方列表勾选页')
+    ElMessage.warning(t('pages.pdfToolbox.selectPagesFirst'))
     return
   }
   busy.value = true
@@ -186,7 +208,7 @@ async function exportSelectionToHost(): Promise<void> {
     const idxs = [...selection.value].sort((a, b) => a - b)
     await saveToHost(await newDoc(idxs), 'selected-pages.pdf')
   } catch (e) {
-    ElMessage.error(`导出失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.pdfToolbox.exportFailed', { msg: (e as Error).message }))
   } finally {
     busy.value = false
   }
@@ -194,7 +216,7 @@ async function exportSelectionToHost(): Promise<void> {
 
 async function exportSelection(): Promise<void> {
   if (selection.value.length === 0) {
-    ElMessage.warning('请先在下方列表勾选页')
+    ElMessage.warning(t('pages.pdfToolbox.selectPagesFirst'))
     return
   }
   busy.value = true
@@ -202,9 +224,9 @@ async function exportSelection(): Promise<void> {
     const idxs = [...selection.value].sort((a, b) => a - b)
     const bytes = await newDoc(idxs)
     download(bytes, 'selected-pages.pdf')
-    ElMessage.success(`已导出所选 ${idxs.length} 页`)
+    ElMessage.success(t('pages.pdfToolbox.exportedPages', { count: idxs.length }))
   } catch (e) {
-    ElMessage.error(`导出失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.pdfToolbox.exportFailed', { msg: (e as Error).message }))
   } finally {
     busy.value = false
   }
@@ -222,9 +244,9 @@ async function splitEach(): Promise<void> {
       out.addPage(copied)
       download(await out.save(), `${pdf.name.replace(/\.pdf$/i, '')}-${i + 1}.pdf`)
     }
-    ElMessage.success(`已拆分为 ${doc.getPageCount()} 个单页 PDF`)
+    ElMessage.success(t('pages.pdfToolbox.splitDone', { count: doc.getPageCount() }))
   } catch (e) {
-    ElMessage.error(`拆分失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.pdfToolbox.splitFailed', { msg: (e as Error).message }))
   } finally {
     busy.value = false
   }
@@ -235,7 +257,7 @@ function deleteSelection(): void {
   const sel = new Set(selection.value)
   pages.value = pages.value.filter((_, i) => !sel.has(i))
   selection.value = []
-  ElMessage.success('已从输出列表移除所选页（源文件不变）')
+  ElMessage.success(t('pages.pdfToolbox.removedSelected'))
 }
 </script>
 
@@ -244,34 +266,50 @@ function deleteSelection(): void {
     <el-card shadow="never">
       <div class="tools">
         <label class="pick-btn">
-          添加 PDF<input type="file" accept="application/pdf" multiple hidden @change="onFileChange" />
+          {{ t('pages.pdfToolbox.addPdf') }}<input type="file" accept="application/pdf" multiple hidden @change="onFileChange" />
         </label>
-        <el-button :icon="RefreshRight" @click="rotatePages(90)">所选右转 90°</el-button>
-        <el-button :icon="RefreshRight" style="transform: scaleX(-1)" @click="rotatePages(-90)">左转 90°</el-button>
-        <el-button :icon="Plus" @click="moveSelection(-1)">所选上移</el-button>
-        <el-button :icon="Plus" @click="moveSelection(1)">所选下移</el-button>
-        <el-button :icon="Delete" type="danger" plain :disabled="selection.length === 0" @click="deleteSelection">移除所选</el-button>
+        <el-button :icon="RefreshRight" @click="rotatePages(90)">
+          {{ t('pages.pdfToolbox.rotateRight') }}
+        </el-button>
+        <el-button :icon="RefreshRight" style="transform: scaleX(-1)" @click="rotatePages(-90)">
+          {{ t('pages.pdfToolbox.rotateLeft') }}
+        </el-button>
+        <el-button :icon="Plus" @click="moveSelection(-1)">{{ t('pages.pdfToolbox.moveUp') }}</el-button>
+        <el-button :icon="Plus" @click="moveSelection(1)">{{ t('pages.pdfToolbox.moveDown') }}</el-button>
+        <el-button :icon="Delete" type="danger" plain :disabled="selection.length === 0" @click="deleteSelection">
+          {{ t('pages.pdfToolbox.removeSelected') }}
+        </el-button>
         <el-divider direction="vertical" />
-        <el-button :icon="DArrowRight" type="primary" :loading="busy" :disabled="pdfs.length < 2" @click="mergeAll">按顺序合并</el-button>
-        <el-button :icon="FolderOpened" :loading="busy" :disabled="pdfs.length < 2" @click="mergeToHost">合并→另存到…</el-button>
-        <el-button :icon="Download" :loading="busy" :disabled="selection.length === 0" @click="exportSelection">导出所选页</el-button>
-        <el-button :icon="FolderOpened" :loading="busy" :disabled="selection.length === 0" @click="exportSelectionToHost">所选页→另存到…</el-button>
-        <el-button :icon="Download" :loading="busy" :disabled="pdfs.length !== 1" @click="splitEach">单文件拆单页</el-button>
-        <span class="hint">输出顺序即下方列表顺序；不选=对所有页生效</span>
+        <el-button :icon="DArrowRight" type="primary" :loading="busy" :disabled="pdfs.length < 2" @click="mergeAll">
+          {{ t('pages.pdfToolbox.mergeInOrder') }}
+        </el-button>
+        <el-button :icon="FolderOpened" :loading="busy" :disabled="pdfs.length < 2" @click="mergeToHost">
+          {{ t('pages.pdfToolbox.mergeToHost') }}
+        </el-button>
+        <el-button :icon="Download" :loading="busy" :disabled="selection.length === 0" @click="exportSelection">
+          {{ t('pages.pdfToolbox.exportSelected') }}
+        </el-button>
+        <el-button :icon="FolderOpened" :loading="busy" :disabled="selection.length === 0" @click="exportSelectionToHost">
+          {{ t('pages.pdfToolbox.exportSelectedToHost') }}
+        </el-button>
+        <el-button :icon="Download" :loading="busy" :disabled="pdfs.length !== 1" @click="splitEach">
+          {{ t('pages.pdfToolbox.splitSingle') }}
+        </el-button>
+        <span class="hint">{{ t('pages.pdfToolbox.toolsHint') }}</span>
       </div>
     </el-card>
 
     <el-card shadow="never" v-if="pdfs.length > 0">
-      <template #header>已载入文件（{{ pdfs.length }}）</template>
+      <template #header>{{ t('pages.pdfToolbox.loadedFiles', { count: pdfs.length }) }}</template>
       <div class="file-chips">
         <el-tag v-for="p in pdfs" :key="p.key" closable size="large" @close="removePdf(p.key)">
-          {{ p.name }}（{{ p.pageCount }} 页）
+          {{ t('pages.pdfToolbox.fileChip', { name: p.name, count: p.pageCount }) }}
         </el-tag>
       </div>
     </el-card>
 
     <el-card shadow="never" class="pages-card" v-if="pages.length > 0">
-      <template #header>页面输出顺序（{{ pages.length }} 页）</template>
+      <template #header>{{ t('pages.pdfToolbox.pageOrder', { count: pages.length }) }}</template>
       <el-table
         :data="pageLabels"
         size="small"
@@ -279,7 +317,7 @@ function deleteSelection(): void {
         @selection-change="(rows: typeof pageLabels) => (selection = rows.map((r) => r.index))"
       >
         <el-table-column type="selection" width="42" />
-        <el-table-column prop="text" label="页" show-overflow-tooltip />
+        <el-table-column prop="text" :label="t('pages.pdfToolbox.pageColumn')" show-overflow-tooltip />
       </el-table>
     </el-card>
   </div>

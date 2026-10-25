@@ -1,0 +1,86 @@
+/**
+ * sqlFormat 页的词条（中文 / English 成对）。
+ * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ *
+ *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ */
+
+import type { PageMessages } from '../catalog-types/types'
+
+const zh = {
+  dialectLabel: "SQL 方言",
+  indentLabel: "缩进",
+  selectPlaceholder: "请选择",
+  dialectStandard: "标准 SQL",
+  indentTwo: "2 个空格",
+  indentFour: "4 个空格",
+  indentTab: "1 个制表符",
+  format: "格式化",
+  resultToInput: "结果 → 输入",
+  clear: "清空",
+  parseFailed: "{dialect} 方言下解析失败",
+  parseError: "SQL 解析失败：{msg}",
+  inputPane: "输入 SQL",
+  outputPane: "格式化结果",
+  charCount: "{count} 字符",
+  sample: "示例",
+  paste: "粘贴",
+  openFile: "打开文件",
+  copy: "复制",
+  inputPlaceholder: "粘贴 SQL，选好方言后点击「格式化」",
+  outputPlaceholder: "格式化结果显示在这里",
+  emptyInput: "请输入 SQL 内容",
+  formatDone: "格式化完成",
+  formatFailed: "格式化失败",
+  copied: "已复制",
+  copyFailed: "复制失败：{msg}",
+  pasteFailed: "粘贴失败：{msg}",
+  notInHost: "当前不在宿主中，无法调用原生文件对话框",
+  pickTitle: "选择 SQL 文件",
+  readOk: "已读取 {path}",
+  readFailed: "读取失败：{msg}",
+  filterAll: "所有文件 (*.*)",
+  filterSql: "SQL 文件 (*.sql)",
+  filterText: "文本文件 (*.txt)",
+  filterJson: "JSON 文件 (*.json)",
+} as const
+
+const en: PageMessages<typeof zh> = {
+  dialectLabel: "SQL dialect",
+  indentLabel: "Indent",
+  selectPlaceholder: "Select",
+  dialectStandard: "Standard SQL",
+  indentTwo: "2 spaces",
+  indentFour: "4 spaces",
+  indentTab: "1 tab",
+  format: "Format",
+  resultToInput: "Result → Input",
+  clear: "Clear",
+  parseFailed: "Failed to parse under the {dialect} dialect",
+  parseError: "SQL parse error: {msg}",
+  inputPane: "Input SQL",
+  outputPane: "Formatted result",
+  charCount: "{count} chars",
+  sample: "Sample",
+  paste: "Paste",
+  openFile: "Open file",
+  copy: "Copy",
+  inputPlaceholder: "Paste SQL, pick a dialect, then click Format",
+  outputPlaceholder: "The formatted result shows up here",
+  emptyInput: "Please enter some SQL",
+  formatDone: "Formatting complete",
+  formatFailed: "Formatting failed",
+  copied: "Copied",
+  copyFailed: "Copy failed: {msg}",
+  pasteFailed: "Paste failed: {msg}",
+  notInHost: "Not running inside the host, so the native file dialog is unavailable",
+  pickTitle: "Select a SQL file",
+  readOk: "Read {path}",
+  readFailed: "Failed to read: {msg}",
+  filterAll: "All files (*.*)",
+  filterSql: "SQL files (*.sql)",
+  filterText: "Text files (*.txt)",
+  filterJson: "JSON files (*.json)",
+}
+
+export default { zh, en }

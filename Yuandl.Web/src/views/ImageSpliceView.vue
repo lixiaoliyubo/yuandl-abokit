@@ -3,12 +3,18 @@
 /**
  * 图片拼接（长图合成）—— 纯前端 Canvas：
  * 纵向/横向/九宫格三种布局，统一宽度/间距/背景/圆角/边距可调，实时预览 + 导出 PNG
+ *
+ * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/imageSplice.ts`
+ *    的 `imageSplice` 命名空间下。
  */
 import { ref, computed, onBeforeUnmount, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { Plus, Delete, Download, FolderOpened, Top, Bottom } from '@element-plus/icons-vue'
 import { hostApi } from '@/api/host'
 defineOptions({ name: "mediaing-image-splice" });
+
+const { t } = useI18n()
 
 type Layout = 'vertical' | 'horizontal' | 'grid'
 
@@ -43,7 +49,7 @@ async function addFiles(files: FileList | File[]): Promise<void> {
       img.src = url
     })
     if (img.naturalWidth === 0) {
-      ElMessage.error(`无法解码：${f.name}`)
+      ElMessage.error(t('pages.imageSplice.decodeFailed', { name: f.name }))
       continue
     }
     items.value.push({ key: seed++, name: f.name, img, url, w: img.naturalWidth, h: img.naturalHeight })
@@ -216,11 +222,11 @@ onBeforeUnmount(() => {
 async function exportPng(): Promise<void> {
   const { w, h } = canvasSize.value
   if (w === 0) {
-    ElMessage.warning('请先添加图片')
+    ElMessage.warning(t('pages.imageSplice.noImages'))
     return
   }
   if (w * h > 40_000_000) {
-    ElMessage.warning(`画布 ${w}×${h} 过大（超 4000 万像素），请调小目标宽度`)
+    ElMessage.warning(t('pages.imageSplice.canvasTooLarge', { w, h }))
     return
   }
   exporting.value = true
@@ -234,9 +240,9 @@ async function exportPng(): Promise<void> {
     a.href = `data:image/png;base64,${base64}`
     a.download = `spliced-${w}x${h}.png`
     a.click()
-    ElMessage.success(`已导出 ${w}×${h}`)
+    ElMessage.success(t('pages.imageSplice.exported', { w, h }))
   } catch (e) {
-    ElMessage.error(`导出失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.imageSplice.exportFailed', { msg: (e as Error).message }))
   } finally {
     exporting.value = false
   }
@@ -251,13 +257,15 @@ async function exportToHost(): Promise<void> {
   draw(canvas.getContext('2d')!)
   const base64 = canvas.toDataURL('image/png').split(',')[1]!
   const pick = await hostApi.file.pickSave({
-    title: '保存拼接长图',
+    title: t('pages.imageSplice.saveTitle'),
     fileName: `spliced-${w}x${h}.png`,
-    filter: 'PNG (*.png)|*.png|所有文件 (*.*)|*.*',
+    // 🔴 filter 串里的 `|` 必须在这里拼 —— 词条值里直接写 `|` 会被
+    //    vue-i18n 当成复数分隔符，整条消息被截断成第一段。
+    filter: [t('pages.imageSplice.pickFilterPng'), '*.png', t('pages.imageSplice.pickFilterAll'), '*.*'].join('|'),
   })
   if (!pick.path) return
   await hostApi.file.writeBase64(pick.path, base64)
-  ElMessage.success(`已保存到 ${pick.path}`)
+  ElMessage.success(t('pages.imageSplice.savedTo', { path: pick.path }))
 }
 </script>
 
@@ -265,42 +273,42 @@ async function exportToHost(): Promise<void> {
   <div class="splice-page">
     <el-card shadow="never">
       <div class="toolbar">
-        <label class="pick-btn">添加图片<input type="file" accept="image/*" multiple hidden @change="onFileChange" /></label>
+        <label class="pick-btn">{{ t('pages.imageSplice.addImages') }}<input type="file" accept="image/*" multiple hidden @change="onFileChange" /></label>
         <el-radio-group v-model="layout" size="small">
-          <el-radio-button value="vertical">纵向长图</el-radio-button>
-          <el-radio-button value="horizontal">横向拼接</el-radio-button>
-          <el-radio-button value="grid">九宫格</el-radio-button>
+          <el-radio-button value="vertical">{{ t('pages.imageSplice.layoutVertical') }}</el-radio-button>
+          <el-radio-button value="horizontal">{{ t('pages.imageSplice.layoutHorizontal') }}</el-radio-button>
+          <el-radio-button value="grid">{{ t('pages.imageSplice.layoutGrid') }}</el-radio-button>
         </el-radio-group>
-        <span class="lb">{{ layout === 'horizontal' ? '统一高度' : '目标宽度' }}</span>
+        <span class="lb">{{ layout === 'horizontal' ? t('pages.imageSplice.unifiedHeight') : t('pages.imageSplice.targetWidth') }}</span>
         <el-input-number v-model="targetWidth" :min="100" :max="4000" :step="50" size="small" style="width: 110px" />
-        <span class="lb">间距</span>
+        <span class="lb">{{ t('pages.imageSplice.gap') }}</span>
         <el-input-number v-model="gap" :min="0" :max="80" size="small" style="width: 90px" />
-        <span class="lb">边距</span>
+        <span class="lb">{{ t('pages.imageSplice.padding') }}</span>
         <el-input-number v-model="padding" :min="0" :max="200" size="small" style="width: 90px" />
-        <span class="lb">圆角</span>
+        <span class="lb">{{ t('pages.imageSplice.radius') }}</span>
         <el-input-number v-model="radius" :min="0" :max="80" size="small" style="width: 90px" />
         <template v-if="layout === 'grid'">
-          <span class="lb">列数</span>
+          <span class="lb">{{ t('pages.imageSplice.columns') }}</span>
           <el-input-number v-model="gridCols" :min="2" :max="6" size="small" style="width: 80px" />
         </template>
-        <span class="lb">背景</span>
+        <span class="lb">{{ t('pages.imageSplice.background') }}</span>
         <el-color-picker v-model="bgColor" size="small" />
-        <el-button type="primary" :icon="Download" :loading="exporting" :disabled="!previewUrl" @click="exportPng">导出 PNG</el-button>
-        <el-button :icon="FolderOpened" :disabled="!previewUrl" @click="exportToHost">另存到…</el-button>
+        <el-button type="primary" :icon="Download" :loading="exporting" :disabled="!previewUrl" @click="exportPng">{{ t('pages.imageSplice.exportPng') }}</el-button>
+        <el-button :icon="FolderOpened" :disabled="!previewUrl" @click="exportToHost">{{ t('pages.imageSplice.saveAs') }}</el-button>
         <span class="dim">{{ canvasSize.w }}×{{ canvasSize.h }}</span>
       </div>
     </el-card>
 
     <div class="main">
       <el-card shadow="never" class="list-card">
-        <template #header>图片顺序（{{ items.length }}）</template>
+        <template #header>{{ t('pages.imageSplice.imageOrder', { count: items.length }) }}</template>
         <div
           class="drop-hint"
           v-if="items.length === 0"
           @drop="onDrop($event)"
           @dragover.prevent
         >
-          拖入图片到此处，或点上方「添加图片」
+          {{ t('pages.imageSplice.dropHint') }}
         </div>
         <div v-else class="thumbs selectable" @drop="onDrop($event)" @dragover.prevent>
           <div v-for="it in items" :key="it.key" class="thumb">
@@ -317,8 +325,8 @@ async function exportToHost(): Promise<void> {
 
       <el-card shadow="never" class="preview-card">
         <div class="preview">
-          <img v-if="previewUrl" :src="previewUrl" alt="拼接预览" />
-          <el-empty v-else description="预览区" :image-size="60" />
+          <img v-if="previewUrl" :src="previewUrl" :alt="t('pages.imageSplice.previewAlt')" />
+          <el-empty v-else :description="t('pages.imageSplice.previewArea')" :image-size="60" />
         </div>
       </el-card>
     </div>
@@ -342,6 +350,8 @@ async function exportToHost(): Promise<void> {
   .lb {
     font-size: 13px;
     color: var(--el-text-color-secondary);
+    /* 英文态标签更长（Corner radius / Unified height）—— 不折行 */
+    white-space: nowrap;
   }
 
   .dim {

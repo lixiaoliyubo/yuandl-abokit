@@ -26,6 +26,7 @@
 
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { ElMessage } from "element-plus";
+import { useI18n } from "vue-i18n";
 
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { HostMessageNames, type ColorPickerColorPayload } from "@/api/messages";
@@ -36,6 +37,7 @@ import {
   getAllColorTexts,
   getColorText,
   replaceColorName,
+  type ColorNameLocale,
 } from "@/utils/colorFormats";
 import {
   computeIndexToSelectAfterDeletion,
@@ -48,6 +50,25 @@ import {
 } from "@/utils/colorHistory";
 import type { Rgb } from "@/utils/colorFormats";
 defineOptions({ name: "debugging-color-picker" });
+
+/**
+ * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/colorPicker.ts`
+ *    的 `colorPicker` 命名空间下。
+ *
+ * 🔴 颜色名**不入词条** —— 它是颜色本身的数据（中文名 / WPF 名 / hex / RGB），
+ *    视图按当前语言挑一个显示（见 `colorNameLocale`）。
+ */
+const { t, locale } = useI18n();
+
+/**
+ * 「颜色名」用哪种语言显示。
+ *
+ * 🔴 `locale` 是响应式的（`useI18n()` 返回），切语言时这个 computed 会跟着重算 ——
+ *    别在模块级放 `currentLocale` 变量（非响应式 → 切语言不刷新）。
+ */
+const colorNameLocale = computed<ColorNameLocale>(() =>
+  locale.value === "en-US" ? "en-US" : "zh-CN",
+);
 
 const nativeBridgeAvailable = isDomainAvailable("native");
 
@@ -80,7 +101,9 @@ let anchorIndex = 0;
 /* -------------------------------------------------------------------------- */
 
 /** 14 格式行（旧 `SetupAllColorRepresentations` 的 FormatName 顺序 = `FORMAT_KEYS`） */
-const formatRows = computed(() => getAllColorTexts(selectedColor.value));
+const formatRows = computed(() =>
+  getAllColorTexts(selectedColor.value, colorNameLocale.value),
+);
 
 /* -------------------------------------------------------------------------- */
 /* 选中与当前色（旧 `SelectedColorIndex` setter / `OnSelectedColorChanged`）    */
@@ -236,8 +259,15 @@ async function exportSelected(method: GroupExportedColorsBy): Promise<void> {
   try {
     const dict = groupForExport(colors, method);
     const save = await hostApi.file.pickSave({
-      title: "Save selected colors to",
-      filter: "Text Files (*.txt)|*.txt|Json Files (*.json)|*.json",
+      title: t("pages.colorPicker.saveTitle"),
+      // 🔴 filter 串里的 `|` 必须在这里拼 —— 词条值里直接写 `|` 会被
+      //    vue-i18n 当成复数分隔符，整条消息被截断成第一段。
+      filter: [
+        t("pages.colorPicker.pickFilterText"),
+        "*.txt",
+        t("pages.colorPicker.pickFilterJson"),
+        "*.json",
+      ].join("|"),
     });
     if (save.canceled || !save.path) return;
 
@@ -249,10 +279,14 @@ async function exportSelected(method: GroupExportedColorsBy): Promise<void> {
           ? exportToJson(dict)
           : "";
     await hostApi.file.writeText(save.path, content);
-    ElMessage.success("导出成功");
+    ElMessage.success(t("pages.colorPicker.exportOk"));
   } catch (cause) {
     if ((cause as { code?: string })?.code === "Canceled") return;
-    ElMessage.error(`导出失败：${(cause as Error)?.message ?? String(cause)}`);
+    ElMessage.error(
+      t("pages.colorPicker.exportFailed", {
+        msg: (cause as Error)?.message ?? String(cause),
+      }),
+    );
   }
 }
 
@@ -263,9 +297,13 @@ async function exportSelected(method: GroupExportedColorsBy): Promise<void> {
 async function copyFormatText(text: string): Promise<void> {
   try {
     await hostApi.native.copyText(text);
-    ElMessage.success("复制成功");
+    ElMessage.success(t("pages.colorPicker.copied"));
   } catch (cause) {
-    ElMessage.error(`复制失败：${(cause as Error)?.message ?? String(cause)}`);
+    ElMessage.error(
+      t("pages.colorPicker.copyFailed", {
+        msg: (cause as Error)?.message ?? String(cause),
+      }),
+    );
   }
 }
 
@@ -278,7 +316,7 @@ let colorBeforePick: Rgb | null = null;
 
 function startPick(): void {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning("宿主桥接不可用，屏幕取色需要桌面宿主");
+    ElMessage.warning(t("pages.colorPicker.bridgeUnavailable"));
     return;
   }
   if (!pickButtonEnabled.value) return;
@@ -288,18 +326,25 @@ function startPick(): void {
     pickButtonEnabled.value = true;
     colorBeforePick = null;
     ElMessage.error(
-      `无法开始取色：${(cause as Error)?.message ?? String(cause)}`,
+      t("pages.colorPicker.pickFailed", {
+        msg: (cause as Error)?.message ?? String(cause),
+      }),
     );
   });
 }
 
-/** 把浮窗文案推回 HUD（HEX + 中文色名 —— 两者的计算都已过预言机） */
+/**
+ * 把浮窗文案推回 HUD（HEX + 色名 —— 两者的计算都已过预言机）。
+ *
+ * 🔴 色名按当前界面语言显示（中文态中文名，英文态英文分桶名）——
+ *    色名是「颜色本身的数据」，不进词条表，详见 `utils/colorFormats.ts`。
+ */
 async function pushOverlayText(color: Rgb): Promise<void> {
   if (!nativeBridgeAvailable) return;
   try {
     await hostApi.native.updatePickerOverlay(
-      getColorText(color, "HEX"),
-      replaceColorName("%Na", color),
+      getColorText(color, "HEX", colorNameLocale.value),
+      replaceColorName("%Na", color, colorNameLocale.value),
     );
   } catch {
     // HUD 文案是锦上添花，失败不打扰取色
@@ -375,7 +420,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
   >
     <!-- 顶栏：取色按钮 + 历史色板 + 设置 -->
     <div class="toolbar">
-      <el-tooltip content="取色" placement="bottom">
+      <el-tooltip :content="t('pages.colorPicker.pickColor')" placement="bottom">
         <el-button
           type="primary"
           :disabled="!pickButtonEnabled"
@@ -383,7 +428,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
           @click="startPick"
         >
           <span class="pick-icon">◉</span>
-          <span>取色</span>
+          <span>{{ t('pages.colorPicker.pickColor') }}</span>
         </el-button>
       </el-tooltip>
 
@@ -404,7 +449,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
       </div>
 
       <!-- 旧 OnOpenSettings 空实现 —— 保留按钮、无行为 -->
-      <el-tooltip content="Open_settings" placement="bottom">
+      <el-tooltip :content="t('pages.colorPicker.openSettings')" placement="bottom">
         <el-button text class="settings-button" @click.stop>
           <span class="settings-icon">⚙</span>
         </el-button>
@@ -426,7 +471,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
             size="small"
             class="copy-button"
             @click="copyFormatText(row.text)"
-            >复制</el-button
+            >{{ t('pages.colorPicker.copy') }}</el-button
           >
         </div>
       </div>
@@ -435,7 +480,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
     <!-- 空占位（旧 numberInvertedToVisibilityConverter） -->
     <div v-if="isHistoryEmpty" class="empty-state">
       <span class="empty-icon">◉</span>
-      <span class="empty-text">还没有颜色</span>
+      <span class="empty-text">{{ t('pages.colorPicker.noColors') }}</span>
     </div>
 
     <!-- 右键菜单（旧 ContextMenu） -->
@@ -448,17 +493,17 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
         @contextmenu.prevent
       >
         <div class="ctx-item" @click="deleteSelected">
-          <span>删除</span>
+          <span>{{ t('pages.colorPicker.delete') }}</span>
         </div>
         <div class="ctx-sep" />
         <div class="ctx-item ctx-item-sub">
-          <span>导出</span>
+          <span>{{ t('pages.colorPicker.export') }}</span>
           <div class="ctx-submenu">
             <div class="ctx-item" @click="exportSelected('color')">
-              按颜色分组
+              {{ t('pages.colorPicker.groupByColor') }}
             </div>
             <div class="ctx-item" @click="exportSelected('format')">
-              按格式分组
+              {{ t('pages.colorPicker.groupByFormat') }}
             </div>
           </div>
         </div>

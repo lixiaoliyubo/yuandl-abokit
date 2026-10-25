@@ -2,10 +2,16 @@
 
 /**
  * Unix 权限计算器 —— 数字 ↔ rwx 字符双向换算 + chmod 命令输出
+ *
+ * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/permissionCalc.ts`
+ *    的 `permissionCalc` 命名空间下。
  */
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 defineOptions({ name: "utility-permission-calc" });
+
+const { t } = useI18n()
 
 interface Tri { owner: boolean; group: boolean; other: boolean }
 
@@ -17,10 +23,16 @@ const read = ref<Tri>({ owner: true, group: true, other: true })
 const write = ref<Tri>({ owner: true, group: false, other: false })
 const exec = ref<Tri>({ owner: true, group: true, other: true })
 
+/**
+ * 特殊位。
+ *
+ * 🔴 `label` 是 **Unix 技术名词 + 码值**（setuid (4000)），不翻译；
+ *    中文说明走词条（`descKey`），渲染时 `t()` 取值。
+ */
 const SPECIALS = [
-  { key: 'setuid', label: 'setuid (4000)', desc: '执行时以文件属主身份运行', model: setuid },
-  { key: 'setgid', label: 'setgid (2000)', desc: '目录内新建文件继承目录属组', model: setgid },
-  { key: 'sticky', label: 'sticky (1000)', desc: '目录内仅属主可删除自己的文件（如 /tmp）', model: sticky },
+  { key: 'setuid', label: 'setuid (4000)', descKey: 'pages.permissionCalc.setuidDesc', model: setuid },
+  { key: 'setgid', label: 'setgid (2000)', descKey: 'pages.permissionCalc.setgidDesc', model: setgid },
+  { key: 'sticky', label: 'sticky (1000)', descKey: 'pages.permissionCalc.stickyDesc', model: sticky },
 ]
 
 function octetOf(t: Tri): number {
@@ -76,55 +88,62 @@ watch(numInput, (v) => {
 async function copy(text: string) {
   try {
     await navigator.clipboard.writeText(text)
-    ElMessage.success('已复制')
+    ElMessage.success(t('pages.permissionCalc.copied'))
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(t('pages.permissionCalc.copyFailed'))
   }
 }
 
+/**
+ * 常用权限速查表。
+ *
+ * 🔴 码值（755 / 1777 …）是**被展示的数据**，不翻译；中文说明走词条（`descKey`）。
+ */
 const COMMON = [
-  { octal: '755', desc: '目录 / 可执行脚本：属主全权，其他人只读+进入' },
-  { octal: '644', desc: '普通文件：属主读写，其他人只读' },
-  { octal: '700', desc: '私有目录 / 私钥：仅属主可访问' },
-  { octal: '600', desc: '私钥文件：仅属主读写' },
-  { octal: '664', desc: '协作文件：属组可写' },
-  { octal: '777', desc: '完全开放（不推荐，安全风险）' },
-  { octal: '1777', desc: '共享临时目录（如 /tmp，带 sticky）' },
-  { octal: '4755', desc: 'setuid 可执行：以属主身份运行' },
+  { octal: '755', descKey: 'pages.permissionCalc.common755' },
+  { octal: '644', descKey: 'pages.permissionCalc.common644' },
+  { octal: '700', descKey: 'pages.permissionCalc.common700' },
+  { octal: '600', descKey: 'pages.permissionCalc.common600' },
+  { octal: '664', descKey: 'pages.permissionCalc.common664' },
+  { octal: '777', descKey: 'pages.permissionCalc.common777' },
+  { octal: '1777', descKey: 'pages.permissionCalc.common1777' },
+  { octal: '4755', descKey: 'pages.permissionCalc.common4755' },
 ]
 </script>
 
 <template>
   <div class="perm-page">
     <el-card shadow="never">
-      <template #header><span>勾选权限（点选即得数字与符号形式）</span></template>
+      <template #header><span>{{ t('pages.permissionCalc.cardTitle') }}</span></template>
 
       <div class="special-bar">
         <el-checkbox v-model="setuid">setuid</el-checkbox>
         <el-checkbox v-model="setgid">setgid</el-checkbox>
         <el-checkbox v-model="sticky">sticky</el-checkbox>
-        <span class="num-in">反推数字：
+        <span class="num-in">{{ t('pages.permissionCalc.reverseFromNumber') }}
           <el-input v-model="numInput" size="small" class="num-field mono" placeholder="755 / 1777" />
         </span>
       </div>
 
       <el-table :data="[
-        { p: '读 r (4)', m: read, e: read },
-        { p: '写 w (2)', m: write, e: write },
-        { p: '执行 x (1)', m: exec, e: exec },
+        { p: 'pages.permissionCalc.permRead', m: read, e: read },
+        { p: 'pages.permissionCalc.permWrite', m: write, e: write },
+        { p: 'pages.permissionCalc.permExecute', m: exec, e: exec },
       ]" size="default" class="perm-table">
-        <el-table-column prop="p" label="权限" width="120" />
-        <el-table-column label="属主 u">
+        <el-table-column prop="p" :label="t('pages.permissionCalc.labelPermission')" width="120">
+          <template #default="{ row }">{{ t(row.p) }}</template>
+        </el-table-column>
+        <el-table-column :label="t('pages.permissionCalc.labelOwner')">
           <template #default="{ row }">
             <el-checkbox v-model="row.m.owner" />
           </template>
         </el-table-column>
-        <el-table-column label="属组 g">
+        <el-table-column :label="t('pages.permissionCalc.labelGroup')">
           <template #default="{ row }">
             <el-checkbox v-model="row.m.group" />
           </template>
         </el-table-column>
-        <el-table-column label="其他 o">
+        <el-table-column :label="t('pages.permissionCalc.labelOther')">
           <template #default="{ row }">
             <el-checkbox v-model="row.m.other" />
           </template>
@@ -133,40 +152,42 @@ const COMMON = [
 
       <div class="result-bar">
         <div class="result-item">
-          <span class="result-label">数字形式</span>
+          <span class="result-label">{{ t('pages.permissionCalc.labelNumeric') }}</span>
           <code class="mono big">{{ octal }}</code>
-          <el-button size="small" text type="primary" @click="copy(octal)">复制</el-button>
+          <el-button size="small" text type="primary" @click="copy(octal)">{{ t('pages.permissionCalc.copy') }}</el-button>
         </div>
         <div class="result-item">
-          <span class="result-label">符号形式</span>
+          <span class="result-label">{{ t('pages.permissionCalc.labelSymbolic') }}</span>
           <code class="mono big">{{ symbolicFull }}</code>
-          <el-button size="small" text type="primary" @click="copy(symbolicFull)">复制</el-button>
+          <el-button size="small" text type="primary" @click="copy(symbolicFull)">{{ t('pages.permissionCalc.copy') }}</el-button>
         </div>
         <div class="result-item">
-          <span class="result-label">命令</span>
+          <span class="result-label">{{ t('pages.permissionCalc.labelCommand') }}</span>
           <code class="mono">{{ chmodCmd }}</code>
-          <el-button size="small" text type="primary" @click="copy(chmodCmd)">复制</el-button>
+          <el-button size="small" text type="primary" @click="copy(chmodCmd)">{{ t('pages.permissionCalc.copy') }}</el-button>
           <code class="mono dim">{{ chmodSymCmd }}</code>
         </div>
       </div>
     </el-card>
 
     <el-card shadow="never">
-      <template #header><span>特殊位说明</span></template>
+      <template #header><span>{{ t('pages.permissionCalc.specialsTitle') }}</span></template>
       <el-descriptions :column="1" border size="small">
-        <el-descriptions-item v-for="s in SPECIALS" :key="s.key" :label="s.label">{{ s.desc }}</el-descriptions-item>
+        <el-descriptions-item v-for="s in SPECIALS" :key="s.key" :label="s.label">{{ t(s.descKey) }}</el-descriptions-item>
       </el-descriptions>
     </el-card>
 
     <el-card shadow="never">
-      <template #header><span>常用权限速查</span></template>
+      <template #header><span>{{ t('pages.permissionCalc.commonTitle') }}</span></template>
       <el-table :data="COMMON" size="small" @row-click="(r: { octal: string }) => (numInput = r.octal)">
-        <el-table-column prop="octal" label="权限" width="100">
+        <el-table-column prop="octal" :label="t('pages.permissionCalc.labelPermission')" width="100">
           <template #default="{ row }"><code class="mono">{{ row.octal }}</code></template>
         </el-table-column>
-        <el-table-column prop="desc" label="用途" />
+        <el-table-column :label="t('pages.permissionCalc.labelUsage')">
+          <template #default="{ row }">{{ t(row.descKey) }}</template>
+        </el-table-column>
       </el-table>
-      <div class="tip">点击行可回填到上方计算</div>
+      <div class="tip">{{ t('pages.permissionCalc.tipClickRow') }}</div>
     </el-card>
   </div>
 </template>
@@ -219,7 +240,9 @@ const COMMON = [
     flex-wrap: wrap;
 
     .result-label {
-      width: 72px;
+      /* 英文态标签更长（Symbolic form / Numeric form）—— 给足宽度，别把内容挤出去 */
+      flex: none;
+      min-width: 72px;
       color: var(--el-text-color-secondary);
       font-size: 13px;
     }

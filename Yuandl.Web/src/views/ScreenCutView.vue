@@ -2,6 +2,7 @@
 
 import { onMounted, onUnmounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 
 import { HostCallError, hostApi, isDomainAvailable } from '@/api/host'
 import { HostMessageNames, type ScreenCutDonePayload } from '@/api/messages'
@@ -24,7 +25,12 @@ defineOptions({ name: "mediaing-screencut" });
  * 实现要点：
  *   · 选择/保存图片走 file 域的 PickOpen/ReadBase64/PickSave/WriteBase64；
  *   · 图片拖拽平移改为滚动容器内的按住拖动。
+ *
+ * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/screenCut.ts`
+ *    的 `screenCut` 命名空间下。
  */
+
+const { t } = useI18n()
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 
@@ -51,7 +57,7 @@ function describeError(cause: unknown): string {
 
 async function onStartScreenCut(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('当前环境没有宿主桥接，截图不可用')
+    ElMessage.warning(t('pages.screenCut.noHostBridge'))
     return
   }
 
@@ -72,12 +78,12 @@ function onScreenCutDone(payload: ScreenCutDonePayload): void {
   }
 
   if (payload.canceled) {
-    ElMessage.warning(payload.notice || '截图已取消')
+    ElMessage.warning(payload.notice || t('pages.screenCut.canceled'))
     return
   }
 
   if (payload.savedPath) {
-    ElMessage.success(payload.notice || `截图已保存：${payload.savedPath}`)
+    ElMessage.success(payload.notice || t('pages.screenCut.savedTo', { path: payload.savedPath }))
     return
   }
 
@@ -95,11 +101,22 @@ function setImage(url: string, width?: number, height?: number): void {
 // 图片：选择文件 / 保存文件 / 拖拽平移
 // ----------------------------------------------------------------------------
 
-const IMAGE_FILTER = 'Image Files|*.png;*.jpg;*.jpeg;*.bmp|All Files|*.*'
+/**
+ * 原生文件对话框的过滤器。
+ *
+ * 🔴 filter 串里的 `|` 必须在这里拼 —— 词条值里直接写 `|` 会被
+ *    vue-i18n 当成复数分隔符，整条消息被截断成第一段。
+ */
+function imageFilter(): string {
+  return [t('pages.screenCut.filterImages'), '*.png;*.jpg;*.jpeg;*.bmp', t('pages.screenCut.filterAll'), '*.*'].join('|')
+}
 
 async function onSelectImage(): Promise<void> {
   try {
-    const picked = await hostApi.file.pickOpen({ title: 'Select an Image', filter: IMAGE_FILTER })
+    const picked = await hostApi.file.pickOpen({
+      title: t('pages.screenCut.pickTitle'),
+      filter: imageFilter(),
+    })
     if (picked.canceled || picked.paths.length === 0) return
 
     imageLoading.value = true
@@ -115,21 +132,21 @@ async function onSelectImage(): Promise<void> {
 async function onSaveImage(): Promise<void> {
   if (!imageUrl.value) {
     // 旧提示逐字：Notification.Error("友情提示", "图片无效")
-    ElMessage.error('图片无效')
+    ElMessage.error(t('pages.screenCut.invalidImage'))
     return
   }
 
   try {
     const picked = await hostApi.file.pickSave({
-      title: 'Save an Image',
-      filter: IMAGE_FILTER,
+      title: t('pages.screenCut.saveTitle'),
+      filter: imageFilter(),
       fileName: `${Date.now()}.png`,
     })
     if (picked.canceled || !picked.path) return
 
     const base64 = imageUrl.value.slice(imageUrl.value.indexOf(',') + 1)
     await hostApi.file.writeBase64(picked.path, base64)
-    ElMessage.success('已保存')
+    ElMessage.success(t('pages.screenCut.saved'))
   } catch (cause) {
     ElMessage.error(describeError(cause))
   }
@@ -184,7 +201,7 @@ onMounted(async () => {
     // 页面重挂时对齐：覆盖层若还开着，提示用户去屏幕上完成框选
     const state = await hostApi.screenCut.state()
     if (state.active) {
-      ElMessage.info('截图覆盖层仍在屏幕上，请继续框选或按 Esc 取消')
+      ElMessage.info(t('pages.screenCut.overlayActive'))
     }
   } catch {
     // 状态查询失败不影响本页可用性
@@ -205,16 +222,16 @@ onUnmounted(() => {
     <!-- 图片显示区（原始像素 1:1 + 可滚动 + 按住拖动平移） -->
     <section class="pane-image">
       <div ref="imageStage" class="image-stage" @mousedown="onImageMouseDown">
-        <el-empty v-if="!imageUrl" class="empty" description="还没有图片">
+        <el-empty v-if="!imageUrl" class="empty" :description="t('pages.screenCut.emptyTitle')">
           <template #description>
-            <p>还没有图片</p>
-            <p class="muted">点下方「开始截图」框选屏幕区域，或「选择文件」打开一张图片。</p>
+            <p>{{ t('pages.screenCut.emptyTitle') }}</p>
+            <p class="muted">{{ t('pages.screenCut.emptyHint') }}</p>
           </template>
         </el-empty>
         <img
           v-else
           :src="imageUrl"
-          alt="截图"
+          :alt="t('pages.screenCut.imageAlt')"
           draggable="false"
           class="image"
           :style="imageSize ? { width: `${imageSize.width}px` } : undefined"
@@ -225,9 +242,9 @@ onUnmounted(() => {
     <!-- 底部按钮（旧 80px 行）：OCR 识别按钮已随 PaddleOCRSharp 裁掉；
          右侧文本区已按用户授权整段移除（只做截图） -->
     <div class="screencut-actions">
-      <el-button type="warning" :loading="imageLoading" @click="onSelectImage">选择文件</el-button>
-      <el-button type="danger" @click="onSaveImage">保存文件</el-button>
-      <el-button type="primary" :loading="beginPending" @click="onStartScreenCut">开始截图</el-button>
+      <el-button type="warning" :loading="imageLoading" @click="onSelectImage">{{ t('pages.screenCut.pickFile') }}</el-button>
+      <el-button type="danger" @click="onSaveImage">{{ t('pages.screenCut.saveFile') }}</el-button>
+      <el-button type="primary" :loading="beginPending" @click="onStartScreenCut">{{ t('pages.screenCut.start') }}</el-button>
     </div>
   </div>
 </template>

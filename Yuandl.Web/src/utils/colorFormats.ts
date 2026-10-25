@@ -36,7 +36,7 @@
  *   （`FormatTypeToStringFormatters['b'] = "b"` 那行是死的 —— 别照抄成传 format）。
  */
 
-import { convertToHSL, getColorNameIdentifier, getColorNameFromIdentifier, getHue } from './color.ts'
+import { convertToHSL, getColorNameIdentifier, getColorNameFromIdentifier, getHue, sentenceCase } from './color.ts'
 
 /** 颜色（0..255）。取色工具的 `SelectedColor` 带 alpha，但 14 种格式里只有 `%Al` 用它。 */
 export interface Rgb {
@@ -696,9 +696,34 @@ export function getStringRepresentation(c: Rgb, formatString: string): string {
 /** `ColorFormatHelper.GetColorNameParameter()` */
 export const COLOR_NAME_PARAMETER = '%Na'
 
-/** `ColorRepresentationHelper.ReplaceName` —— 把 `%Na` 换成中文色名 */
-export function replaceColorName(text: string, c: Rgb): string {
-  return text.split(COLOR_NAME_PARAMETER).join(getColorNameFromIdentifier(getColorNameIdentifier(c.r, c.g, c.b)))
+/**
+ * 「颜色名」用哪种语言显示。
+ *
+ * 🔴 颜色名是**颜色本身的数据**，不是界面文案 —— 所以不进词条表。
+ *    中文态显示中文名（珊瑚色），英文态显示英文分桶名（Coral）。
+ */
+export type ColorNameLocale = 'zh-CN' | 'en-US'
+
+/**
+ * 颜色标识符 → 英文分桶名（`TEXT_COLOR_LIGHTGRAY` → "Lightgray"）。
+ *
+ * 🔴 与 `utils/color.ts` 里 `DataColor.colorName`（注释写明「英文分桶名」）同一套命名法，
+ *    两处保持一致 —— 英文态下颜色名不会一会儿 "Lightgray" 一会儿 "LightGray"。
+ */
+export function getColorNameFromIdentifierEn(identifier: string): string {
+  return sentenceCase(identifier.replace(/^TEXT_COLOR_/, ''))
+}
+
+/**
+ * `ColorRepresentationHelper.ReplaceName` —— 把 `%Na` 换成色名。
+ *
+ * @param locale 只影响**色名**的显示语言，不影响任何数值；缺省中文（保持旧行为）。
+ */
+export function replaceColorName(text: string, c: Rgb, locale: ColorNameLocale = 'zh-CN'): string {
+  const identifier = getColorNameIdentifier(c.r, c.g, c.b)
+  const name =
+    locale === 'en-US' ? getColorNameFromIdentifierEn(identifier) : getColorNameFromIdentifier(identifier)
+  return text.split(COLOR_NAME_PARAMETER).join(name)
 }
 
 /* -------------------------------------------------------------------------- */
@@ -762,14 +787,19 @@ export function formatLabel(key: string): string {
  * `ColorFormatModel.GetColorText` —— 页面每个格式行显示的文本。
  *
  * 等价于 `ReplaceName(GetStringRepresentation(color, GetDefaultFormat(name)))`。
+ *
+ * @param locale 只影响**色名**的显示语言；缺省中文（保持旧行为）。
  */
-export function getColorText(c: Rgb, formatKey: string): string {
-  return replaceColorName(getStringRepresentation(c, getDefaultFormat(formatKey)), c)
+export function getColorText(c: Rgb, formatKey: string, locale: ColorNameLocale = 'zh-CN'): string {
+  return replaceColorName(getStringRepresentation(c, getDefaultFormat(formatKey)), c, locale)
 }
 
 /** 一次性取全部 14 种格式的展示文本（顺序同 `FORMAT_KEYS`） */
-export function getAllColorTexts(c: Rgb): { key: string; label: string; text: string }[] {
-  return FORMAT_KEYS.map((key) => ({ key, label: formatLabel(key), text: getColorText(c, key) }))
+export function getAllColorTexts(
+  c: Rgb,
+  locale: ColorNameLocale = 'zh-CN',
+): { key: string; label: string; text: string }[] {
+  return FORMAT_KEYS.map((key) => ({ key, label: formatLabel(key), text: getColorText(c, key, locale) }))
 }
 
 /* -------------------------------------------------------------------------- */

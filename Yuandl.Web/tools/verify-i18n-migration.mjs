@@ -251,6 +251,51 @@ try {
   console.log(`  残留 ${totalResidual} 处 / ${residualPages} 个页面`);
   await writeFile('tools/verify-i18n-migration.txt', report.join('\n'), 'utf8');
   console.log('  明细已写入 tools/verify-i18n-migration.txt');
+
+  // -------------------------------------------------------------------------
+  // 校验 4：反向检查 —— 词条建了却没人用
+  // -------------------------------------------------------------------------
+  // 校验 2 是正向（引用 → 命名空间必须存在）。
+  // 反过来「词条文件存在但没有任何页面引用它」同样是 bug 信号：
+  // 要么页面漏改了（还留中文），要么词条建多了（无用词条）。
+  //
+  // 🔴 但**动态拼接的 key 扫不到** —— 如日历页的农历术语：
+  //    `t(`${LUNAR_NS}.lunarMonth.${term}`)`，静态正则只看到常量片段。
+  //    所以先按「命名空间前缀出现」粗筛，再排除掉纯动态的情况。
+  console.log('\n【校验 4】已登记但无人引用的命名空间');
+  const usedNamespaces = new Set(pageKeys.map((k) => k.split('.')[1]));
+  const orphans = [];
+  for (const ns of namespaces) {
+    if (usedNamespaces.has(ns)) continue;
+    // 动态拼接：源码里出现该命名空间名（或其片段）即视为已用
+    let referenced = false;
+    for (const [f, keys] of usedKeys) {
+      if (keys.length && keys.some((k) => k.includes(ns))) { referenced = true; break; }
+    }
+    if (!referenced) {
+      // 再退一步：源码文本里直接出现过这个命名空间名（动态拼接的常量片段）
+      const { readFileSync, readdirSync: rds } = await import('node:fs');
+      const scan = (dir) => {
+        for (const e of rds(dir, { withFileTypes: true })) {
+          const p = join(dir, e.name);
+          if (e.isDirectory()) { if (scan(p)) return true; }
+          else if (/\.(vue|ts)$/.test(e.name)) {
+            const s = readFileSync(p, 'utf8');
+            if (s.includes(ns)) return true;
+          }
+        }
+        return false;
+      };
+      if (scan('src/views') || scan('src/components') || scan('src/utils')) referenced = true;
+    }
+    if (!referenced) orphans.push(ns);
+  }
+  if (!orphans.length) {
+    console.log('  （无）');
+  } else {
+    for (const ns of orphans) console.log(`  ⚠️ ${ns} —— 词条已建但无任何页面引用`);
+    console.log(`  ${orphans.length} 个孤儿命名空间`);
+  }
 } finally {
   await browser.close();
   server.close();
