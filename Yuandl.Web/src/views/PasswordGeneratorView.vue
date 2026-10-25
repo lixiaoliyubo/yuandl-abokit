@@ -2,8 +2,11 @@
 
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { generatePasswords } from '@/utils/password'
 defineOptions({ name: "utility-password" });
+
+const { t } = useI18n()
 
 /**
  * 密码生成器
@@ -26,7 +29,7 @@ const hasAnyCharacterSets = computed(
 
 function onGenerate(): void {
   if (!hasAnyCharacterSets.value) {
-    errorMsg.value = '请至少选择一种字符类型'
+    errorMsg.value = t('pages.passwordGenerator.needOneType')
     return
   }
   errorMsg.value = ''
@@ -45,9 +48,9 @@ async function onCopy(): Promise<void> {
   if (!output.value) return
   try {
     await navigator.clipboard.writeText(output.value)
-    ElMessage.success('复制成功')
+    ElMessage.success(t('pages.passwordGenerator.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.passwordGenerator.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 </script>
@@ -56,21 +59,21 @@ async function onCopy(): Promise<void> {
   <div class="password-generator">
     <el-card shadow="never">
       <div class="options">
-        <el-checkbox v-model="hasNumbers">数字</el-checkbox>
-        <el-checkbox v-model="hasUppercase">大写字母</el-checkbox>
-        <el-checkbox v-model="hasLowercase">小写字母</el-checkbox>
-        <el-checkbox v-model="hasSpecialCharacters">特殊字符</el-checkbox>
-        <span class="label">密码长度：</span>
+        <el-checkbox v-model="hasNumbers">{{ $t('pages.passwordGenerator.digits') }}</el-checkbox>
+        <el-checkbox v-model="hasUppercase">{{ $t('pages.passwordGenerator.upper') }}</el-checkbox>
+        <el-checkbox v-model="hasLowercase">{{ $t('pages.passwordGenerator.lower') }}</el-checkbox>
+        <el-checkbox v-model="hasSpecialCharacters">{{ $t('pages.passwordGenerator.special') }}</el-checkbox>
+        <span class="label">{{ $t('pages.passwordGenerator.lengthLabel') }}</span>
         <el-input-number v-model="length" :min="1" :max="256" />
-        <span class="label">生成数量：</span>
+        <span class="label">{{ $t('pages.passwordGenerator.countLabel') }}</span>
         <el-input-number v-model="count" :min="1" :max="1000" />
-        <el-button type="primary" @click="onGenerate">生成</el-button>
-        <el-button @click="onCopy">复制</el-button>
+        <el-button type="primary" @click="onGenerate">{{ $t('pages.passwordGenerator.generate') }}</el-button>
+        <el-button @click="onCopy">{{ $t('pages.passwordGenerator.copy') }}</el-button>
       </div>
       <el-alert v-if="errorMsg" :title="errorMsg" type="warning" :closable="false" class="error" />
     </el-card>
 
-    <el-input v-model="output" type="textarea" :rows="16" class="output" placeholder="生成的密码将显示在这里" />
+    <el-input v-model="output" type="textarea" :rows="16" class="output" :placeholder="$t('pages.passwordGenerator.outputPlaceholder')" />
   </div>
 </template>
 

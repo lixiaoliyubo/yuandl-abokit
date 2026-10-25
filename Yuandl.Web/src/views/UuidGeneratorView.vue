@@ -2,9 +2,12 @@
 
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { generateUuid, UUID_VERSIONS, type UuidVersion } from '@/utils/uuid'
 import FakeDataPanel from '@/components/data/FakeDataPanel.vue'
 defineOptions({ name: "utility-uuid" });
+
+const { t } = useI18n()
 
 /**
  * 随机数据生成（两 Tab）
@@ -33,9 +36,9 @@ async function onCopy(): Promise<void> {
   if (!output.value) return
   try {
     await navigator.clipboard.writeText(output.value)
-    ElMessage.success('复制成功')
+    ElMessage.success(t('pages.uuidGenerator.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.uuidGenerator.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 </script>
@@ -43,28 +46,28 @@ async function onCopy(): Promise<void> {
 <template>
   <div class="uuid-generator">
     <el-tabs v-model="activeTab">
-      <el-tab-pane label="UUID 生成" name="uuid">
+      <el-tab-pane :label="$t('pages.uuidGenerator.uuidTab')" name="uuid">
         <div class="pane-inner">
           <el-card shadow="never">
             <div class="options">
-              <span class="label">UUID 版本：</span>
+              <span class="label">{{ $t('pages.uuidGenerator.versionLabel') }}</span>
               <el-select v-model="version" class="version-select">
-                <el-option v-for="v in UUID_VERSIONS" :key="v.value" :label="v.label" :value="v.value" />
+                <el-option v-for="v in UUID_VERSIONS" :key="v.value" :label="$t(v.labelKey)" :value="v.value" />
               </el-select>
-              <el-checkbox v-model="isUppercase">大写</el-checkbox>
-              <el-checkbox v-model="includeHyphens">包含连字符</el-checkbox>
-              <span class="label">生成数量：</span>
+              <el-checkbox v-model="isUppercase">{{ $t('pages.uuidGenerator.uppercase') }}</el-checkbox>
+              <el-checkbox v-model="includeHyphens">{{ $t('pages.uuidGenerator.hyphens') }}</el-checkbox>
+              <span class="label">{{ $t('pages.uuidGenerator.countLabel') }}</span>
               <el-input-number v-model="count" :min="1" :max="1000" />
-              <el-button type="primary" @click="onGenerate">生成</el-button>
-              <el-button @click="onCopy">复制</el-button>
+              <el-button type="primary" @click="onGenerate">{{ $t('pages.uuidGenerator.generate') }}</el-button>
+              <el-button @click="onCopy">{{ $t('pages.uuidGenerator.copy') }}</el-button>
             </div>
           </el-card>
 
-          <el-input v-model="output" type="textarea" :rows="16" class="output" placeholder="生成的 UUID 将显示在这里" />
+          <el-input v-model="output" type="textarea" :rows="16" class="output" :placeholder="$t('pages.uuidGenerator.outputPlaceholder')" />
         </div>
       </el-tab-pane>
 
-      <el-tab-pane label="假数据生成" name="fake" lazy>
+      <el-tab-pane :label="$t('pages.uuidGenerator.fakeDataTab')" name="fake" lazy>
         <FakeDataPanel />
       </el-tab-pane>
     </el-tabs>

@@ -6,10 +6,13 @@
  */
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { Download, FolderOpened, UploadFilled } from '@element-plus/icons-vue'
 import JSZip from 'jszip'
 import { hostApi } from '@/api/host'
 defineOptions({ name: "mediaing-nine-slice" });
+
+const { t } = useI18n()
 
 const imgEl = ref<HTMLImageElement | null>(null)
 const imgLoaded = ref(false)
@@ -22,8 +25,8 @@ const cutLeft = ref(0)
 const cutRight = ref(0)
 
 const PRESETS = [
-  { label: '均分 3×3', top: 1 / 3, bottom: 1 / 3, left: 1 / 3, right: 1 / 3, ratio: true },
-  { label: '头像九格（方形均分）', top: 1 / 3, bottom: 1 / 3, left: 1 / 3, right: 1 / 3, ratio: true, square: true },
+  { labelKey: 'pages.nineSlice.presetEven3x3', top: 1 / 3, bottom: 1 / 3, left: 1 / 3, right: 1 / 3, ratio: true },
+  { labelKey: 'pages.nineSlice.presetAvatarGrid', top: 1 / 3, bottom: 1 / 3, left: 1 / 3, right: 1 / 3, ratio: true, square: true },
 ]
 
 function applyPreset(p: (typeof PRESETS)[number]): void {
@@ -43,7 +46,7 @@ const offset = ref({ x: 0, y: 0 })
 
 function loadFromFile(file: File): void {
   if (!file.type.startsWith('image/')) {
-    ElMessage.warning('请选择图片文件')
+    ElMessage.warning(t('pages.nineSlice.pickImageFile'))
     return
   }
   const url = URL.createObjectURL(file)
@@ -108,15 +111,16 @@ const cells = computed<Cell[]>(() => {
   const ys = [oy, oy + cutTop.value, oy + ch - cutBottom.value]
   const ws = [cutLeft.value, cw - cutLeft.value - cutRight.value, cutRight.value]
   const hs = [cutTop.value, ch - cutTop.value - cutBottom.value, cutBottom.value]
-  const names = [
-    ['1 左上', '2 中上', '3 右上'],
-    ['4 左中', '5 中心', '6 右中'],
-    ['7 左下', '8 中下', '9 右下'],
+  /** 九宫格各格的名称 —— 词条 key（位置说明随界面语言切换） */
+  const nameKeys = [
+    ['pages.nineSlice.cell1TopLeft', 'pages.nineSlice.cell2TopCenter', 'pages.nineSlice.cell3TopRight'],
+    ['pages.nineSlice.cell4MiddleLeft', 'pages.nineSlice.cell5Center', 'pages.nineSlice.cell6MiddleRight'],
+    ['pages.nineSlice.cell7BottomLeft', 'pages.nineSlice.cell8BottomCenter', 'pages.nineSlice.cell9BottomRight'],
   ]
   const out: Cell[] = []
   for (let r = 0; r < 3; r++)
     for (let c = 0; c < 3; c++)
-      out.push({ name: `cell-${r * 3 + c + 1}`, label: names[r][c], x: xs[c], y: ys[r], w: ws[c], h: hs[r] })
+      out.push({ name: `cell-${r * 3 + c + 1}`, label: t(nameKeys[r][c]), x: xs[c], y: ys[r], w: ws[c], h: hs[r] })
   return out
 })
 
@@ -158,17 +162,17 @@ async function exportZip(): Promise<void> {
   a.download = `${zipName.value.trim() || 'nine-slice'}.zip`
   a.click()
   URL.revokeObjectURL(a.href)
-  ElMessage.success('已打包下载 9 张 PNG')
+  ElMessage.success(t('pages.nineSlice.zippedOk'))
 }
 
 async function exportFolder(): Promise<void> {
   if (!imgLoaded.value || invalid.value) return
-  const pick = await hostApi.file.pickFolder({ title: '选择导出目录' })
+  const pick = await hostApi.file.pickFolder({ title: t('pages.nineSlice.pickExportDir') })
   if (!pick.path) return
   for (const c of cells.value) {
     await hostApi.file.writeBase64(`${pick.path}\\${c.name}.png`, await slice(c))
   }
-  ElMessage.success(`已导出 9 张到 ${pick.path}`)
+  ElMessage.success(t('pages.nineSlice.exportedOk', { path: pick.path }))
 }
 </script>
 
@@ -177,9 +181,9 @@ async function exportFolder(): Promise<void> {
     <el-card shadow="never" v-if="!imgLoaded" class="drop-card">
       <div class="drop-zone" @drop="onDrop($event)">
         <el-icon :size="48"><UploadFilled /></el-icon>
-        <p>拖入图片到此处，或</p>
+        <p>{{ $t('pages.nineSlice.dropHint') }}</p>
         <label class="pick-btn">
-          选择图片<input type="file" accept="image/*" hidden @change="onFileChange" />
+          {{ $t('pages.nineSlice.pickImage') }}<input type="file" accept="image/*" hidden @change="onFileChange" />
         </label>
       </div>
     </el-card>
@@ -187,19 +191,31 @@ async function exportFolder(): Promise<void> {
     <template v-else>
       <el-card shadow="never">
         <div class="cfg">
-          <span>上</span><el-input-number v-model="cutTop" :min="0" size="small" />
-          <span>下</span><el-input-number v-model="cutBottom" :min="0" size="small" />
-          <span>左</span><el-input-number v-model="cutLeft" :min="0" size="small" />
-          <span>右</span><el-input-number v-model="cutRight" :min="0" size="small" />
-          <span class="dim">原图 {{ natural.w }}×{{ natural.h }}</span>
-          <el-button v-for="p in PRESETS" :key="p.label" size="small" @click="applyPreset(p)">{{ p.label }}</el-button>
-          <el-button size="small" type="primary" :icon="Download" :disabled="invalid" @click="exportZip">打包 zip 下载</el-button>
-          <el-button size="small" :icon="FolderOpened" :disabled="invalid" @click="exportFolder">导出到目录</el-button>
+          <span>{{ $t('pages.nineSlice.top') }}</span><el-input-number v-model="cutTop" :min="0" size="small" />
+          <span>{{ $t('pages.nineSlice.bottom') }}</span><el-input-number v-model="cutBottom" :min="0" size="small" />
+          <span>{{ $t('pages.nineSlice.left') }}</span><el-input-number v-model="cutLeft" :min="0" size="small" />
+          <span>{{ $t('pages.nineSlice.right') }}</span><el-input-number v-model="cutRight" :min="0" size="small" />
+          <span class="dim">{{ $t('pages.nineSlice.originalSize', { w: natural.w, h: natural.h }) }}</span>
+          <el-button v-for="p in PRESETS" :key="p.labelKey" size="small" @click="applyPreset(p)">
+            {{ $t(p.labelKey) }}
+          </el-button>
+          <el-button size="small" type="primary" :icon="Download" :disabled="invalid" @click="exportZip">
+            {{ $t('pages.nineSlice.exportZip') }}
+          </el-button>
+          <el-button size="small" :icon="FolderOpened" :disabled="invalid" @click="exportFolder">
+            {{ $t('pages.nineSlice.exportDir') }}
+          </el-button>
           <label class="pick-btn">
-            换图<input type="file" accept="image/*" hidden @change="onFileChange" />
+            {{ $t('pages.nineSlice.changeImage') }}<input type="file" accept="image/*" hidden @change="onFileChange" />
           </label>
         </div>
-        <el-alert v-if="invalid" title="切割线无效：相对边之和超过可用宽/高（中心格会为负）" type="error" :closable="false" class="mt" />
+        <el-alert
+          v-if="invalid"
+          :title="$t('pages.nineSlice.cutInvalid')"
+          type="error"
+          :closable="false"
+          class="mt"
+        />
       </el-card>
 
       <div class="grid">

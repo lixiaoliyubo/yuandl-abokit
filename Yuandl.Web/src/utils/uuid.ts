@@ -9,10 +9,15 @@
 
 export type UuidVersion = 1 | 4 | 7
 
-export const UUID_VERSIONS: { label: string; value: UuidVersion }[] = [
-  { label: 'v1（基于时间）', value: 1 },
-  { label: 'v4（随机）', value: 4 },
-  { label: 'v7（基于 Unix 时间戳）', value: 7 },
+/**
+ * UUID 版本选项。
+ * 🔴 label 用**词条 key** 而非中文原文 —— 这是数据常量，视图层用 `$t()` 取值，
+ *    才能随界面语言切换（否则 en-US 下下拉里仍是中文）。
+ */
+export const UUID_VERSIONS: { labelKey: string; value: UuidVersion }[] = [
+  { labelKey: 'pages.uuidGenerator.version1', value: 1 },
+  { labelKey: 'pages.uuidGenerator.version4', value: 4 },
+  { labelKey: 'pages.uuidGenerator.version7', value: 7 },
 ]
 
 /** 密码学安全的随机字节（对齐 .NET `RandomNumberGenerator` / `Guid.NewGuid`） */

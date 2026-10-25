@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { MIME_TYPES } from '@/utils/mimeType'
+
+const { t } = useI18n()
 
 /**
  * MIME 类型查询
@@ -21,8 +24,8 @@ function copyText(text: string): void {
   if (!text) return
   navigator.clipboard
     .writeText(text)
-    .then(() => ElMessage.success('复制成功'))
-    .catch((cause: unknown) => ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`))
+    .then(() => ElMessage.success(t('pages.mimeType.copied')))
+    .catch((cause: unknown) => ElMessage.error(t('pages.mimeType.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) })))
 }
 
 function onRowClick(item: { ext: string; mime: string; desc: string }): void {
@@ -39,25 +42,25 @@ function onClear(): void {
   <div class="mime-type">
     <!-- 搜索行 -->
     <div class="toolbar">
-      <span class="toolbar-label">搜索</span>
+      <span class="toolbar-label">{{ $t('pages.mimeType.search') }}</span>
       <el-input
         v-model="searchText"
         clearable
-        placeholder="输入扩展名（如 .txt）或 MIME 类型（如 text/plain）进行搜索"
+        :placeholder="$t('pages.mimeType.searchPlaceholder')"
         @clear="onClear"
       />
-      <el-button :disabled="!searchText" @click="onClear">清除</el-button>
+      <el-button :disabled="!searchText" @click="onClear">{{ $t('pages.mimeType.clear') }}</el-button>
     </div>
 
     <div class="table-wrap">
       <el-table :data="filtered" size="small" border height="100%" highlight-current-row @row-click="onRowClick">
-        <el-table-column label="扩展名" prop="ext" width="140" />
-        <el-table-column label="MIME 类型" prop="mime" show-overflow-tooltip />
-        <el-table-column label="描述" prop="desc" show-overflow-tooltip />
+        <el-table-column :label="$t('pages.mimeType.extColumn')" prop="ext" width="140" />
+        <el-table-column :label="$t('pages.mimeType.mimeColumn')" prop="mime" show-overflow-tooltip />
+        <el-table-column :label="$t('pages.mimeType.descColumn')" prop="desc" show-overflow-tooltip />
       </el-table>
     </div>
 
-    <div class="count">共 {{ filtered.length }} 项 · 点击行复制</div>
+    <div class="count">{{ $t('pages.mimeType.total', { count: filtered.length }) }}</div>
   </div>
 </template>
 

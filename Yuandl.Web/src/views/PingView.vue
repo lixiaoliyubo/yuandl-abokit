@@ -2,12 +2,15 @@
 
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent } from '@/api/bridge'
 import { HostMessageNames, type PingDonePayload, type PingOutputPayload } from '@/api/messages'
 import PingMonitorPanel from '@/components/net/PingMonitorPanel.vue'
 import SpeedTestPanel from '@/components/net/SpeedTestPanel.vue'
 defineOptions({ name: "debugging-ping" });
+
+const { t } = useI18n()
 
 /**
  * Ping 网络测试（三 Tab）
@@ -59,11 +62,11 @@ onBeforeUnmount(() => {
 
 async function onStart(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.ping.bridgeUnavailable'))
     return
   }
   if (!host.value.trim()) {
-    ElMessage.warning('请输入主机地址')
+    ElMessage.warning(t('pages.ping.needHost'))
     return
   }
   output.value = ''
@@ -73,7 +76,7 @@ async function onStart(): Promise<void> {
     currentTaskId = result.taskId
   } catch (cause: unknown) {
     isRunning.value = false
-    ElMessage.error(`Ping 失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.ping.pingFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 </script>
@@ -82,24 +85,26 @@ async function onStart(): Promise<void> {
   <div class="ping-page">
     <el-tabs v-model="activeTab" class="ping-tabs">
       <!-- Tab 1：单次 Ping -->
-      <el-tab-pane label="单次 Ping" name="single">
+      <el-tab-pane :label="$t('pages.ping.singleTab')" name="single">
         <el-card shadow="never">
           <div class="options">
-            <span class="label">主机地址：</span>
+            <span class="label">{{ $t('pages.ping.hostLabel') }}</span>
             <el-input v-model="host" class="host" placeholder="www.baidu.com" />
-            <span class="label">超时(ms)：</span>
+            <span class="label">{{ $t('pages.ping.timeoutLabel') }}</span>
             <el-select v-model="timeout" class="opt">
               <el-option v-for="t in TIMEOUT_OPTIONS" :key="t" :label="String(t)" :value="t" />
             </el-select>
-            <span class="label">包大小：</span>
+            <span class="label">{{ $t('pages.ping.packetSizeLabel') }}</span>
             <el-select v-model="packetSize" class="opt">
               <el-option v-for="s in PACKET_SIZE_OPTIONS" :key="s" :label="String(s)" :value="s" />
             </el-select>
-            <span class="label">次数：</span>
+            <span class="label">{{ $t('pages.ping.timesLabel') }}</span>
             <el-select v-model="tryTimes" class="opt">
               <el-option v-for="n in TRY_TIMES_OPTIONS" :key="n" :label="String(n)" :value="n" />
             </el-select>
-            <el-button type="primary" :loading="isRunning" @click="onStart">开始 Ping</el-button>
+            <el-button type="primary" :loading="isRunning" @click="onStart">
+              {{ $t('pages.ping.start') }}
+            </el-button>
           </div>
         </el-card>
 
@@ -109,17 +114,17 @@ async function onStart(): Promise<void> {
           :rows="18"
           readonly
           class="output"
-          placeholder="Ping 结果将实时显示在这里"
+          :placeholder="$t('pages.ping.outputPlaceholder')"
         />
       </el-tab-pane>
 
       <!-- Tab 2：持续监控 -->
-      <el-tab-pane label="持续监控" name="monitor" lazy>
+      <el-tab-pane :label="$t('pages.ping.monitorTab')" name="monitor" lazy>
         <PingMonitorPanel />
       </el-tab-pane>
 
       <!-- Tab 3：网速测试 -->
-      <el-tab-pane label="网速测试" name="speed" lazy>
+      <el-tab-pane :label="$t('pages.ping.speedTab')" name="speed" lazy>
         <SpeedTestPanel />
       </el-tab-pane>
     </el-tabs>

@@ -2,9 +2,12 @@
 
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { TimeZoneItem, TimestampConvertResult } from '@/types/host'
 defineOptions({ name: "utility-timestamp" });
+
+const { t } = useI18n()
 
 /**
  * 时间戳工具
@@ -31,19 +34,19 @@ const second = ref(0)
 
 interface FieldDef {
   key: 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second'
-  label: string
+  labelKey: string
   min: number
   max: number
   value: number
 }
 
 const fields = computed<FieldDef[]>(() => [
-  { key: 'year', label: '年', min: 1, max: 9999, value: year.value },
-  { key: 'month', label: '月', min: 0, max: 13, value: month.value },
-  { key: 'day', label: '日', min: 0, max: 32, value: day.value },
-  { key: 'hour', label: '小时（24 小时制）', min: -1, max: 24, value: hour.value },
-  { key: 'minute', label: '分', min: -1, max: 60, value: minute.value },
-  { key: 'second', label: '秒', min: -1, max: 60, value: second.value },
+  { key: 'year', labelKey: 'pages.timestamp.year', min: 1, max: 9999, value: year.value },
+  { key: 'month', labelKey: 'pages.timestamp.month', min: 0, max: 13, value: month.value },
+  { key: 'day', labelKey: 'pages.timestamp.day', min: 0, max: 32, value: day.value },
+  { key: 'hour', labelKey: 'pages.timestamp.hour', min: -1, max: 24, value: hour.value },
+  { key: 'minute', labelKey: 'pages.timestamp.minute', min: -1, max: 60, value: minute.value },
+  { key: 'second', labelKey: 'pages.timestamp.second', min: -1, max: 60, value: second.value },
 ])
 
 function nowSeconds(): number {
@@ -61,7 +64,7 @@ async function convert(input: {
     state.value = await hostApi.native.convertTimestamp(input)
     applyState(state.value)
   } catch (cause: unknown) {
-    ElMessage.error(`转换失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.timestamp.convertFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -114,9 +117,9 @@ async function onCopy(): Promise<void> {
   if (!timestampInput.value) return
   try {
     await navigator.clipboard.writeText(timestampInput.value)
-    ElMessage.success('复制成功')
+    ElMessage.success(t('pages.timestamp.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.timestamp.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -128,12 +131,12 @@ async function onPaste(): Promise<void> {
     const text = result.text ?? ''
     const value = Number(text)
     if (Number.isNaN(value)) {
-      ElMessage.error('剪贴板内容不是有效数字')
+      ElMessage.error(t('pages.timestamp.notANumber'))
       return
     }
     convert({ timestamp: value, timezoneId: id })
   } catch (cause: unknown) {
-    ElMessage.error(`粘贴失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.timestamp.pasteFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -149,7 +152,7 @@ onMounted(async () => {
       await convert({ timestamp: nowSeconds(), timezoneId: id })
     }
   } catch (cause: unknown) {
-    ElMessage.error(`加载时区失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.timestamp.tzLoadFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   } finally {
     loading.value = false
   }
@@ -158,11 +161,17 @@ onMounted(async () => {
 
 <template>
   <div class="timestamp-tool">
-    <el-alert v-if="state?.isInputInvalid" title="无效值" type="warning" show-icon :closable="false" />
+    <el-alert
+      v-if="state?.isInputInvalid"
+      :title="$t('pages.timestamp.invalidValue')"
+      type="warning"
+      show-icon
+      :closable="false"
+    />
 
     <el-card shadow="never">
       <div class="block">
-        <div class="label">时区</div>
+        <div class="label">{{ $t('pages.timestamp.timezone') }}</div>
         <el-select v-model="selectedTz" filterable class="tz-select" :loading="loading" @change="onTimezoneChange">
           <el-option v-for="tz in timezones" :key="tz.id" :label="tz.displayName" :value="tz.displayName" />
         </el-select>
@@ -172,29 +181,29 @@ onMounted(async () => {
     <el-card v-if="state" shadow="never" class="info-panel">
       <div class="dst-message">{{ state.dstMessage }}</div>
       <el-descriptions :column="2" size="small" border>
-        <el-descriptions-item label="偏移量">{{ state.dstOffsetValue }}</el-descriptions-item>
-        <el-descriptions-item label="UTC 时间戳">{{ state.dstUtcTicks }}</el-descriptions-item>
-        <el-descriptions-item label="当地日期和时间">{{ state.dstLocalDateTime }}</el-descriptions-item>
-        <el-descriptions-item label="世界标准时间（UTC）">{{ state.dstUtcDateTime }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('pages.timestamp.offset')">{{ state.dstOffsetValue }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('pages.timestamp.utcTicks')">{{ state.dstUtcTicks }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('pages.timestamp.localDateTime')">{{ state.dstLocalDateTime }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('pages.timestamp.utcDateTime')">{{ state.dstUtcDateTime }}</el-descriptions-item>
       </el-descriptions>
     </el-card>
 
     <el-card shadow="never">
       <div class="block">
-        <div class="label">时间戳</div>
+        <div class="label">{{ $t('pages.timestamp.timestamp') }}</div>
         <div class="btn-row">
-          <el-button size="small" @click="onNow">当前时间</el-button>
-          <el-button size="small" @click="onPaste">粘贴</el-button>
-          <el-button size="small" @click="onCopy">复制</el-button>
+          <el-button size="small" @click="onNow">{{ $t('pages.timestamp.now') }}</el-button>
+          <el-button size="small" @click="onPaste">{{ $t('pages.timestamp.paste') }}</el-button>
+          <el-button size="small" @click="onCopy">{{ $t('pages.timestamp.copy') }}</el-button>
         </div>
       </div>
-      <el-input v-model="timestampInput" placeholder="Unix 时间戳（秒）" @change="onTimestampChange" @keyup.enter="onTimestampChange" />
+      <el-input v-model="timestampInput" :placeholder="$t('pages.timestamp.unixPlaceholder')" @change="onTimestampChange" @keyup.enter="onTimestampChange" />
     </el-card>
 
     <el-card shadow="never">
       <div class="field-grid">
         <div v-for="f in fields" :key="f.key" class="field">
-          <div class="label">{{ f.label }}</div>
+          <div class="label">{{ $t(f.labelKey) }}</div>
           <el-input-number
             :model-value="f.value"
             :min="f.min"
@@ -206,7 +215,10 @@ onMounted(async () => {
       </div>
     </el-card>
 
-    <el-empty v-if="!nativeBridgeAvailable" description="原生桥接不可用（需在宿主内运行）" />
+    <el-empty
+      v-if="!nativeBridgeAvailable"
+      :description="$t('pages.timestamp.bridgeUnavailable')"
+    />
   </div>
 </template>
 

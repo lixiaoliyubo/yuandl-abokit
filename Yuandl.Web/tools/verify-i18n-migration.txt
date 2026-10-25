@@ -2024,46 +2024,8 @@
       TR > TH.el-table_10_column_41.is-leaf > DIV.cell
   "还没有转换任务"
       DIV.el-empty > DIV.el-empty__description > P
-  "10:01:36 > 探测 ffmpeg 失败：宿主域 'native' 上不存在方法 'FFConverterProbe'（方法名大小写敏感，需与 C# 完全一致）"
+  "10:13:28 > 探测 ffmpeg 失败：宿主域 'native' 上不存在方法 'FFConverterProbe'（方法名大小写敏感，需与 C# 完全一致）"
       SECTION.pane-log > DIV.log-box > P.log-line
-
-### /utility/uuid  （9 处）
-  "UUID 生成"
-      DIV.el-tabs__nav-scroll > DIV.el-tabs__nav.is-top > DIV.el-tabs__item.is-top
-  "假数据生成"
-      DIV.el-tabs__nav-scroll > DIV.el-tabs__nav.is-top > DIV.el-tabs__item.is-top
-  "UUID 版本："
-      DIV.el-card__body > DIV.options > SPAN.label
-  "v4（随机）"
-      DIV.el-select__selection > DIV.el-select__selected-item.el-select__placeholder > SPAN
-  "大写"
-      DIV.options > LABEL.el-checkbox > SPAN.el-checkbox__label
-  "包含连字符"
-      DIV.options > LABEL.el-checkbox.is-checked > SPAN.el-checkbox__label
-  "生成数量："
-      DIV.el-card__body > DIV.options > SPAN.label
-  "生成"
-      DIV.options > BUTTON.el-button.el-button--primary > SPAN
-  "复制"
-      DIV.options > BUTTON.el-button > SPAN
-
-### /utility/password  （8 处）
-  "数字"
-      DIV.options > LABEL.el-checkbox.is-checked > SPAN.el-checkbox__label
-  "大写字母"
-      DIV.options > LABEL.el-checkbox.is-checked > SPAN.el-checkbox__label
-  "小写字母"
-      DIV.options > LABEL.el-checkbox.is-checked > SPAN.el-checkbox__label
-  "特殊字符"
-      DIV.options > LABEL.el-checkbox.is-checked > SPAN.el-checkbox__label
-  "密码长度："
-      DIV.el-card__body > DIV.options > SPAN.label
-  "生成数量："
-      DIV.el-card__body > DIV.options > SPAN.label
-  "生成"
-      DIV.options > BUTTON.el-button.el-button--primary > SPAN
-  "复制"
-      DIV.options > BUTTON.el-button > SPAN
 
 ### /utility/crypto-toolbox  （24 处）
   "全部加解密在浏览器引擎（WebCrypto）内完成：口令、密钥与明文不出网、不落盘，可安全处理敏感内容"
@@ -6019,30 +5981,6 @@
   "112 行"
       SPAN.card-actions > SPAN.el-tag.el-tag--primary > SPAN.el-tag__content
 
-### /utility/timestamp  （11 处）
-  "时区"
-      DIV.el-card__body > DIV.block > DIV.label
-  "时间戳"
-      DIV.el-card__body > DIV.block > DIV.label
-  "当前时间"
-      DIV.btn-row > BUTTON.el-button.el-button--small > SPAN
-  "粘贴"
-      DIV.btn-row > BUTTON.el-button.el-button--small > SPAN
-  "复制"
-      DIV.btn-row > BUTTON.el-button.el-button--small > SPAN
-  "年"
-      DIV.field-grid > DIV.field > DIV.label
-  "月"
-      DIV.field-grid > DIV.field > DIV.label
-  "日"
-      DIV.field-grid > DIV.field > DIV.label
-  "小时（24 小时制）"
-      DIV.field-grid > DIV.field > DIV.label
-  "分"
-      DIV.field-grid > DIV.field > DIV.label
-  "秒"
-      DIV.field-grid > DIV.field > DIV.label
-
 ### /utility/date-calc  （77 处）
   "区间计算"
       DIV.el-card__body > DIV.block-header > SPAN.block-title
@@ -6488,24 +6426,6 @@
       DIV.el-card.is-never-shadow > DIV.el-card__body > DIV.hint
   "松开载入文件中的 URL"
       MAIN.el-main.shell__main > DIV.url-parser > DIV.drop-load-overlay
-
-### /debugging/ping  （8 处）
-  "单次 Ping"
-      DIV.el-tabs__nav-scroll > DIV.el-tabs__nav.is-top > DIV.el-tabs__item.is-top
-  "持续监控"
-      DIV.el-tabs__nav-scroll > DIV.el-tabs__nav.is-top > DIV.el-tabs__item.is-top
-  "网速测试"
-      DIV.el-tabs__nav-scroll > DIV.el-tabs__nav.is-top > DIV.el-tabs__item.is-top
-  "主机地址："
-      DIV.el-card__body > DIV.options > SPAN.label
-  "超时(ms)："
-      DIV.el-card__body > DIV.options > SPAN.label
-  "包大小："
-      DIV.el-card__body > DIV.options > SPAN.label
-  "次数："
-      DIV.el-card__body > DIV.options > SPAN.label
-  "开始 Ping"
-      DIV.options > BUTTON.el-button.el-button--primary > SPAN
 
 ### /debugging/port-scan  （22 处）
   "扫描配置"
@@ -8020,12 +7940,6 @@
       DIV.el-card__body > DIV.load-bar > SPAN.dim
   "载入图片后开始处理"
       DIV.el-empty > DIV.el-empty__description > P
-
-### /mediaing/nine-slice  （2 处）
-  "拖入图片到此处，或"
-      DIV.el-card__body > DIV.drop-zone > P
-  "选择图片"
-      DIV.el-card__body > DIV.drop-zone > LABEL.pick-btn
 
 ### /mediaing/exif  （2 处）
   "拖入 JPEG / PNG 图片到此处，或"
