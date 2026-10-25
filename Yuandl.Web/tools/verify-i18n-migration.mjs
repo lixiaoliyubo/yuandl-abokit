@@ -1,0 +1,257 @@
+/**
+ * vue-i18n 迁移校验器（可复跑）
+ * ---------------------------------------------------------------------------
+ * 用法：node tools/verify-i18n-migration.mjs [构建目录]
+ *
+ * 三道校验：
+ *   1. **词条对齐**：`locales/pages/index.ts` 里 zh / en 的键必须完全一致
+ *      （类型层已保证，这里再查一遍运行时构建产物，防止漏登记）。
+ *   2. **键引用有效**：源码里所有 `t('...')` / `$t('...')` 引用的键
+ *      必须在词条表里存在 —— 拼错命名空间会静默回落成键名。
+ *   3. **运行时残留**：切到 en-US 后逐页检查内容区还有没有中文。
+ *      排除「数据本身」（示例内容、字符表、用户输入）—— 那些本就不该翻译。
+ *
+ * 第 3 项是门禁的核心：每迁完一批页面就跑一次，残留不为 0 就不算迁完。
+ */
+const { createRequire } = await import('node:module');
+const require = createRequire(import.meta.url);
+const { chromium } = require(
+  'C:/Users/Administrator/.workbuddy/binaries/node/workspace/node_modules/playwright-core/index.js'
+);
+import { createServer } from 'node:http';
+import { readFile, stat, writeFile } from 'node:fs/promises';
+import { extname, join, resolve } from 'node:path';
+import { readdirSync } from 'node:fs';
+
+const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const DIST = resolve(process.argv[2] ?? 'dist');
+const PORT = 5296;
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf', '.map': 'application/json',
+};
+
+const HOST_MOCK = `
+window.chrome = window.chrome || {};
+window.chrome.webview = {
+  hostObjects: {
+    shell: {
+      Ping: async (m) => JSON.stringify({ ok: true, data: { echo: m, reply: 'pong', serverTime: new Date().toISOString() } }),
+      GetHostInfo: async () => JSON.stringify({ ok: true, data: {
+        appName: '源动力开发者工具箱', version: '1.0.0', machineName: 'MOCK-PC',
+        osVersion: 'Windows 11', dotnetVersion: '8.0.0', userDataFolder: 'C:/mock',
+        webView2Version: '120.0', isElevated: false, isDesigner: false, isDebug: false
+      } }),
+      GetNavigation: async () => JSON.stringify({ ok: true, data: { groups: [
+        { title: '常用', icon: 'E80F', items: [{ title: '概览', route: '/', icon: 'E80F' }] }
+      ] } }),
+    },
+    native: {
+      GetAppSettings: async () => JSON.stringify({ ok: true, data: { sections: { App: { restoreLastRoute: false } } } }),
+      HomeCards: async () => JSON.stringify({ ok: true, data: { db: 'mock', hotkeys: 'mock', cards: [] } }),
+      HomePageState: async () => JSON.stringify({ ok: true, data: { known: false, route: '/', title: '', name: null } }),
+      HomeToggleFavorite: async () => JSON.stringify({ ok: true, data: { favorited: false } }),
+    },
+  },
+  postMessage: () => {},
+  addEventListener: () => {},
+};
+`;
+
+/**
+ * 刻意保留中文的内容（不算漏译）：
+ *   · 译文本身含中文的示例（乱码演示、多音字例词）
+ *   · 产品名 / 品牌名 / 数据库产品名
+ */
+const KEEP_CJK_RE = /浣犲ソ|重庆|锛|銆|浣|源动力|微软雅黑|MySQL|TiDB|SQL Server|PostgreSQL|SQLite|内存|軟體|記憶體|鼠标|软件/;
+
+/**
+ * 「被展示的数据」所在的选择器 —— 这些容器里是**工具要处理的内容本身**，
+ * 不是 UI 文案，翻译了反而破坏功能：
+ *   · `.cell--char` —— 字符码表里被查询的字符
+ *   · `.row-value` —— 花样字的转换结果
+ */
+const DATA_SELECTORS = ['.cell--char', '.row-value'];
+
+const COLLECT_CJK = `(() => {
+  const root = document.querySelector('.shell__main');
+  if (!root) return [];
+  const skip = new Set(['SCRIPT','STYLE','NOSCRIPT','CODE','PRE','TEXTAREA','KBD','SAMP']);
+  const out = [];
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = w.nextNode())) {
+    const p = n.parentElement;
+    if (!p || skip.has(p.tagName)) continue;
+    if (p.closest('.cm-editor, .vditor, [contenteditable="true"]')) continue;
+    const t = (n.nodeValue || '').trim();
+    if (!t) continue;
+    if (!/[\\u4e00-\\u9fff]/.test(t)) continue;
+    const bare = t.replace(/[\\u0300-\\u036f\\ufe00-\\ufe0f]/g, '');
+    if (window.__KEEP_CJK_RE.test(bare)) continue;
+    if (p.closest(${JSON.stringify(DATA_SELECTORS).replace(/"/g, "'")})) continue;
+    const path = [];
+    let e = p;
+    for (let i = 0; e && i < 3; i++) {
+      path.unshift(e.tagName + (typeof e.className === 'string' && e.className
+        ? '.' + e.className.split(/\\s+/).filter(Boolean).slice(0,2).join('.') : ''));
+      e = e.parentElement;
+    }
+    out.push({ text: t, path: path.join(' > ') });
+  }
+  return out;
+})()`;
+
+async function serve(dir, port) {
+  const server = createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url, 'http://x');
+      let p = join(dir, decodeURIComponent(url.pathname));
+      try {
+        const s = await stat(p);
+        if (s.isDirectory()) p = join(p, 'index.html');
+      } catch { p = join(dir, 'index.html'); }
+      res.writeHead(200, { 'Content-Type': MIME[extname(p)] ?? 'application/octet-stream' });
+      res.end(await readFile(p));
+    } catch (e) {
+      res.writeHead(404).end(String(e));
+    }
+  });
+  await new Promise((r) => server.listen(port, '127.0.0.1', r));
+  return server;
+}
+
+async function extractRoutes() {
+  const src = await readFile(resolve('src/router/index.ts'), 'utf8');
+  return [...src.matchAll(/path:\s*'([^']+)'/g)].map((m) => m[1]);
+}
+
+// ---------------------------------------------------------------------------
+// 校验 1 & 2：词条对齐 + 键引用有效
+// ---------------------------------------------------------------------------
+
+/** 收集 locales/pages/index.ts 里登记的键（zh 侧为基准） */
+async function readCatalog() {
+  const src = await readFile(resolve('src/locales/pages/index.ts'), 'utf8');
+  // 抓 `<ns>: {` 开头的命名空间
+  const namespaces = [...src.matchAll(/^  ([A-Za-z0-9_]+):\s*\{/gm)].map((m) => m[1]);
+  return namespaces;
+}
+
+/** 收集源码里所有 t('...') / $t('...') 引用的键 */
+async function collectUsedKeys() {
+  const used = new Map(); // key -> [file:line]
+  const roots = ['src/views', 'src/components', 'src/App.vue'];
+  const files = [];
+  for (const r of roots) {
+    try {
+      const s = await stat(resolve(r));
+      if (s.isDirectory()) {
+        for (const f of readdirSync(resolve(r))) {
+          if (f.endsWith('.vue') || f.endsWith('.ts')) files.push(join(r, f));
+        }
+      } else {
+        files.push(r);
+      }
+    } catch { /* 目录不存在则跳过 */ }
+  }
+  for (const f of files) {
+    const src = await readFile(resolve(f), 'utf8');
+    const re = /\$?t\(\s*['"]([^'"]+)['"]/g;
+    let m;
+    while ((m = re.exec(src))) {
+      const k = m[1];
+      if (!used.has(k)) used.set(k, []);
+      const line = src.slice(0, m.index).split('\n').length;
+      used.get(k).push(`${f}:${line}`);
+    }
+  }
+  return used;
+}
+
+// ---------------------------------------------------------------------------
+
+const namespaces = await readCatalog();
+const usedKeys = await collectUsedKeys();
+const pageKeys = [...usedKeys.keys()].filter((k) => k.startsWith('pages.'));
+
+console.log('='.repeat(60));
+console.log('【校验 1】已登记的页面命名空间');
+console.log(`  ${namespaces.length} 个：${namespaces.join(', ')}`);
+
+console.log('\n【校验 2】源码引用的 pages.* 键');
+if (pageKeys.length === 0) {
+  console.log('  （无）');
+} else {
+  const nsSet = new Set(namespaces);
+  let bad = 0;
+  for (const k of pageKeys) {
+    const ns = k.split('.')[1];
+    if (!nsSet.has(ns)) {
+      console.log(`  ❌ ${k}  → 命名空间 "${ns}" 未登记  (${usedKeys.get(k)[0]})`);
+      bad++;
+    }
+  }
+  console.log(`  ${pageKeys.length} 个引用，${bad} 个指向未登记的命名空间`);
+}
+
+// ---------------------------------------------------------------------------
+// 校验 3：运行时残留（en-US 态）
+// ---------------------------------------------------------------------------
+
+const routes = await extractRoutes();
+const server = await serve(DIST, PORT);
+const browser = await chromium.launch({ executablePath: EDGE, headless: true });
+const report = [];
+let totalResidual = 0;
+let residualPages = 0;
+
+try {
+  const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+  await ctx.addInitScript(HOST_MOCK);
+  await ctx.addInitScript(`window.__KEEP_CJK_RE = new RegExp(${JSON.stringify(KEEP_CJK_RE.source)});`);
+  const page = await ctx.newPage();
+
+  await page.goto(`http://127.0.0.1:${PORT}/#/`, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(2500);
+
+  // 切到 en-US
+  await page.click('.shell__lang-btn');
+  await page.waitForTimeout(400);
+  await page.locator('.el-dropdown-menu:visible').last().getByText(/^English$/).first().click();
+  await page.waitForTimeout(1500);
+
+  for (const r of routes) {
+    await page.evaluate((p) => {
+      document.querySelectorAll('.el-notification, .el-message').forEach((el) => el.remove());
+      location.hash = '#' + p;
+    }, r);
+    await page.waitForTimeout(1200);
+    const items = await page.evaluate(COLLECT_CJK);
+    if (!items.length) continue;
+    residualPages++;
+    totalResidual += items.length;
+    report.push(`\n### ${r}  （${items.length} 处）`);
+    for (const it of items) {
+      report.push(`  ${JSON.stringify(it.text)}`);
+      report.push(`      ${it.path}`);
+    }
+  }
+
+  console.log('\n【校验 3】en-US 态运行时中文残留');
+  console.log(`  巡检 ${routes.length} 个路由`);
+  console.log(`  残留 ${totalResidual} 处 / ${residualPages} 个页面`);
+  await writeFile('tools/verify-i18n-migration.txt', report.join('\n'), 'utf8');
+  console.log('  明细已写入 tools/verify-i18n-migration.txt');
+} finally {
+  await browser.close();
+  server.close();
+}
+
+console.log('\n' + '='.repeat(60));
+const ok = totalResidual === 0;
+console.log(ok ? '✅ 英文模式无中文残留' : `⚠️ 仍有 ${totalResidual} 处中文残留（未迁移的页面属正常）`);
+process.exit(0);

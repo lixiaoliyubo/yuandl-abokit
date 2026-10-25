@@ -1,10 +1,18 @@
 /**
  * 多语言词条 —— 简体中文（默认语言）。
  *
- * 覆盖范围：shell 级 UI（页头 / 收藏 / 主题 / 标签页 / 状态）。
+ * 覆盖范围：shell 级 UI（页头 / 收藏 / 主题 / 标签页 / 状态）+
+ *          各页面的独立词条表（见 ./pages/）。
+ *
+ * 🔴 页面词条放在 `./pages/<page>.ts`，每个文件导出 `{ zh, en }` 一对 ——
+ *    两种语言在同一文件里对照，改的时候不可能漏改一边。
+ *    `index.ts` 负责合并进 vue-i18n 消息树，挂到页面自己的命名空间下
+ *    （如 `pages.base64.*`）。
+ *
  * 侧边菜单来自宿主 DTO（数据驱动），属内容数据不在词条范围。
- * 各工具页面内部的文案随用随补（t('xxx') + 两个语言文件同步加键）。
  */
+import { pageMessages } from "./pages";
+
 export default {
   shell: {
     searchPlaceholder: "搜索功能",
@@ -17,7 +25,7 @@ export default {
       remove: "取消收藏",
       dbUnavailable: "收藏不可用：数据库未配置",
       added: "已收藏「{title}」",
-      removed: "已取消收藏「{title}」",
+      removed: "已取消「{title}」",
     },
     theme: {
       title: "主题",
@@ -43,4 +51,5 @@ export default {
     zhCN: "中文",
     enUS: "English",
   },
+  pages: pageMessages.zh,
 };

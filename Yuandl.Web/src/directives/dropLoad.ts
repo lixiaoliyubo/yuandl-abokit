@@ -2,6 +2,7 @@ import type { Directive, DirectiveBinding } from 'vue'
 import { ElMessage } from 'element-plus'
 import { extractDropFiles, hasDropFiles, resolveDroppedFilePaths } from '@/api/drop'
 import { hostApi } from '@/api/host'
+import { getLocale, onLocaleChange } from '@/locales'
 import './dropLoad.scss'
 
 /**
@@ -92,8 +93,21 @@ export const vDropLoad: Directive<HTMLElement, DropLoadOptions> = {
 
     const overlay = document.createElement('div')
     overlay.className = 'drop-load-overlay'
-    overlay.textContent = binding.value.hint ?? '松开载入文件'
+    /**
+     * 遮罩提示文案。
+     * 🔴 指令不是组件，拿不到响应式 locale —— 所以：
+     *    1. 挂载时按当前语言取一次；
+     *    2. 订阅语言变更，切换时重写（遮罩是长驻 DOM，不更新就会留旧语言）。
+     */
+    const applyHint = (): void => {
+      overlay.textContent =
+        binding.value.hint ??
+        (getLocale() === 'en-US' ? 'Release to load the file' : '松开载入文件')
+    }
+    applyHint()
     el.appendChild(overlay)
+    // 订阅语言变更：遮罩是长驻 DOM，切换语言后要重写文案，否则留旧语言
+    const stopWatching = onLocaleChange(applyHint)
 
     const state: DropLoadState = { depth: 0, overlay, options: binding.value }
     states.set(el, state)
@@ -127,7 +141,11 @@ export const vDropLoad: Directive<HTMLElement, DropLoadOptions> = {
       const exts = state.options.exts ?? DEFAULT_EXTS
       const file = files.find((f) => exts.some((ext) => f.name.toLowerCase().endsWith(ext)))
       if (!file) {
-        ElMessage.info(`仅支持拖入 ${exts.join(' / ')} 文件`)
+        ElMessage.info(
+          getLocale() === 'en-US'
+            ? `Only ${exts.join(' / ')} files can be dropped here`
+            : `仅支持拖入 ${exts.join(' / ')} 文件`,
+        )
         return
       }
 
@@ -159,6 +177,7 @@ export const vDropLoad: Directive<HTMLElement, DropLoadOptions> = {
       el.removeEventListener('dragover', onDragOver, true)
       el.removeEventListener('dragleave', onDragLeave, true)
       el.removeEventListener('drop', onDrop, true)
+      stopWatching()
       overlay.remove()
       states.delete(el)
     }

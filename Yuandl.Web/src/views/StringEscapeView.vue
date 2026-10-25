@@ -19,8 +19,8 @@ function transform(input: string, mode: CodecMode): string {
 <template>
   <CodecWorkbench
     :transform="transform"
-    encode-label="转义"
-    decode-label="反转义"
-    placeholder="输入含控制字符的文本，转义为 \n \r \t 等可见形式；反转义则反向还原"
+    :encode-label="$t('pages.stringEscape.encode')"
+    :decode-label="$t('pages.stringEscape.decode')"
+    :placeholder="$t('pages.stringEscape.placeholder')"
   />
 </template>

@@ -2,6 +2,7 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { CodecMode } from '@/utils/codec'
 
@@ -22,11 +23,18 @@ interface Props {
   placeholder?: string
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  encodeLabel: '编码',
-  decodeLabel: '解码',
-  placeholder: '输入内容，自动转换',
-})
+const props = defineProps<Props>()
+
+const { t } = useI18n()
+
+/**
+ * 方向按钮 / 占位提示的取值。
+ * 🔴 调用方（三个页面）传自己的措辞（"转义"/"反转义" vs "编码"/"解码"），
+ *    没传时回落到组件自带的通用措辞 —— 都从词条表取，随界面语言切换。
+ */
+const encodeLabel = computed(() => props.encodeLabel ?? t('pages.codecWorkbench.encode'))
+const decodeLabel = computed(() => props.decodeLabel ?? t('pages.codecWorkbench.decode'))
+const placeholder = computed(() => props.placeholder ?? t('pages.codecWorkbench.placeholder'))
 
 const mode = ref<CodecMode>('encode')
 const input = ref('')
@@ -68,9 +76,9 @@ async function copyOutput(): Promise<void> {
     } else {
       await navigator.clipboard.writeText(output.value)
     }
-    ElMessage.success('已复制到剪贴板')
+    ElMessage.success(t('pages.codecWorkbench.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.codecWorkbench.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -83,21 +91,20 @@ async function pasteInput(): Promise<void> {
       input.value = await navigator.clipboard.readText()
     }
   } catch (cause: unknown) {
-    ElMessage.error(`粘贴失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.codecWorkbench.pasteFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前不在宿主中，无法调用原生文件对话框')
+    ElMessage.warning(t('pages.codecWorkbench.notInHost'))
     return
   }
 
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择文本文件',
-      filter:
-        '文本文件 (*.txt;*.md;*.json;*.xml;*.js;*.ts;*.cs;*.sql)|*.txt;*.md;*.json;*.xml;*.js;*.ts;*.cs;*.sql|所有文件 (*.*)|*.*',
+      title: t('pages.codecWorkbench.pickTextFile'),
+      filter: t('pages.codecWorkbench.pickTextFilter'),
     })
 
     if (picked.canceled || picked.paths.length === 0) {
@@ -106,9 +113,9 @@ async function openFile(): Promise<void> {
 
     const file = await hostApi.file.readText(picked.paths[0])
     input.value = file.text
-    ElMessage.success(`已读取 ${file.path}`)
+    ElMessage.success(t('pages.codecWorkbench.readOk', { path: file.path }))
   } catch (cause: unknown) {
-    ElMessage.error(`读取文件失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.codecWorkbench.readFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -139,25 +146,33 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
         <div class="actions">
           <!-- 页面级动作条统一用默认尺寸（与其它页头部一致）；
                子面板头部（.pane-actions）的次级按钮才用 size="small" -->
-          <el-button :disabled="!hasOutput" @click="copyOutput">复制结果</el-button>
-          <el-button :disabled="!hasOutput" @click="useOutputAsInput">结果 → 输入</el-button>
-          <el-button :disabled="!input && !output" @click="clearAll">清空</el-button>
+          <el-button :disabled="!hasOutput" @click="copyOutput">
+            {{ $t('pages.codecWorkbench.copyResult') }}
+          </el-button>
+          <el-button :disabled="!hasOutput" @click="useOutputAsInput">
+            {{ $t('pages.codecWorkbench.resultToInput') }}
+          </el-button>
+          <el-button :disabled="!input && !output" @click="clearAll">
+            {{ $t('pages.codecWorkbench.clear') }}
+          </el-button>
         </div>
       </div>
 
       <div class="panes">
         <div class="pane">
           <div class="pane-header">
-            <span class="pane-title">输入</span>
+            <span class="pane-title">{{ $t('pages.codecWorkbench.input') }}</span>
             <span class="pane-actions">
-              <el-button size="small" text @click="pasteInput">粘贴</el-button>
+              <el-button size="small" text @click="pasteInput">
+                {{ $t('pages.codecWorkbench.paste') }}
+              </el-button>
               <el-button
                 size="small"
                 text
                 :disabled="!fileBridgeAvailable"
                 @click="openFile"
               >
-                打开文件
+                {{ $t('pages.codecWorkbench.openFile') }}
               </el-button>
             </span>
           </div>
@@ -172,10 +187,10 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
 
         <div class="pane">
           <div class="pane-header">
-            <span class="pane-title">结果</span>
+            <span class="pane-title">{{ $t('pages.codecWorkbench.result') }}</span>
             <span class="pane-actions">
               <el-tag v-if="hasOutput" size="small" effect="plain">
-                {{ output.length }} 字符
+                {{ $t('pages.codecWorkbench.charCount', { chars: output.length }) }}
               </el-tag>
             </span>
           </div>
@@ -185,7 +200,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
             resize="none"
             readonly
             :model-value="output"
-            placeholder="转换结果会显示在这里"
+            :placeholder="$t('pages.codecWorkbench.resultPlaceholder')"
           />
         </div>
       </div>
@@ -196,7 +211,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
         type="error"
         :closable="false"
         show-icon
-        title="转换失败"
+        :title="$t('pages.codecWorkbench.convertFailed')"
         :description="error"
       />
     </el-card>

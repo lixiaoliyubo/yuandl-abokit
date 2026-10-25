@@ -6,6 +6,7 @@
  * 🔴 fallback: zh-CN —— 词条缺键时回落中文，避免裸键名上屏。
  */
 import { createI18n } from "vue-i18n";
+import { watch } from "vue";
 import zhCN from "./zh-CN";
 import enUS from "./en-US";
 
@@ -32,6 +33,37 @@ const i18n = createI18n({
     "en-US": enUS,
   },
 });
+
+/**
+ * 语言变更订阅表。
+ *
+ * 🔴 用途：**非组件**的代码（自定义指令、长驻 DOM 的浮层等）拿不到
+ *    组件实例的响应式 locale，只能靠这个订阅把新语言推给它。
+ *    组件里请直接用 `useI18n()` 的 `locale`（响应式，computed 会自动重算）。
+ */
+const localeListeners = new Set<(locale: LocaleName) => void>();
+
+/** 订阅语言变更，返回取消订阅函数 */
+export function onLocaleChange(fn: (locale: LocaleName) => void): () => void {
+  localeListeners.add(fn);
+  return () => {
+    localeListeners.delete(fn);
+  };
+}
+
+watch(
+  () => i18n.global.locale.value,
+  (loc) => {
+    const locale = loc as LocaleName;
+    for (const fn of localeListeners) {
+      try {
+        fn(locale);
+      } catch (error: unknown) {
+        console.error(`[Yuandl] 语言变更订阅者抛出异常：`, error);
+      }
+    }
+  },
+);
 
 /** 切换语言并持久化 */
 export function setLocale(locale: LocaleName): void {

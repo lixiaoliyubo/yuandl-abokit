@@ -17,8 +17,8 @@ function transform(input: string, mode: CodecMode): string {
 <template>
   <CodecWorkbench
     :transform="transform"
-    encode-label="编码"
-    decode-label="解码"
-    placeholder="输入 HTML 片段或文本，自动转换。例如：<a href=&quot;/x?a=1&amp;b=2&quot;>链接</a>"
+    :encode-label="$t('pages.htmlCodec.encode')"
+    :decode-label="$t('pages.htmlCodec.decode')"
+    :placeholder="$t('pages.htmlCodec.placeholder')"
   />
 </template>

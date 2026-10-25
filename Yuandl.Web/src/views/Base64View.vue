@@ -3,8 +3,15 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 defineOptions({ name: "encoding-base64" });
+
+/**
+ * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ *    词条在 `locales/pages/index.ts` 的 `base64` 命名空间下。
+ */
+const { t } = useI18n()
 
 /**
  * Base64 加密 / 解密
@@ -107,38 +114,38 @@ function errorText(error: unknown): string {
 
 function doEncode(): void {
   if (!input.value) {
-    ElMessage.warning('输入框为空')
+    ElMessage.warning(t('pages.base64.emptyInput'))
     return
   }
   input.value = encodeBase64(input.value)
-  ElMessage.success('加密完成')
+  ElMessage.success(t('pages.base64.encodeDone'))
 }
 
 function doDecode(): void {
   if (!input.value.trim()) {
-    ElMessage.warning('输入框为空')
+    ElMessage.warning(t('pages.base64.emptyInput'))
     return
   }
 
   try {
     input.value = decodeBase64(input.value)
-    ElMessage.success('解密完成')
+    ElMessage.success(t('pages.base64.decodeDone'))
   } catch {
     // 原实现此处静默清空输入框，用户不知道发生了什么 —— 改为明确报错且**保留原文**
-    ElMessage.error('解密失败：不是合法的 Base64，或解码结果不是 UTF-8 文本')
+    ElMessage.error(t('pages.base64.decodeFailed'))
   }
 }
 
 function doBase64ToImage(): void {
   const raw = input.value.trim()
   if (!raw) {
-    ElMessage.warning('输入框为空')
+    ElMessage.warning(t('pages.base64.emptyInput'))
     return
   }
 
   const mime = guessMimeFromBase64(raw)
   if (!mime && !raw.startsWith('data:image/')) {
-    ElMessage.warning('未识别出图片格式（仅凭前若干字符判断）')
+    ElMessage.warning(t('pages.base64.imageFormatUnknown'))
   }
 
   imageMime.value = mime ?? 'image/png'
@@ -147,15 +154,14 @@ function doBase64ToImage(): void {
 
 async function doImageToBase64(): Promise<void> {
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前不在宿主中，无法调用原生文件对话框')
+    ElMessage.warning(t('pages.base64.notInHost'))
     return
   }
 
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择图片',
-      filter:
-        '图片 (*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp|所有文件 (*.*)|*.*',
+      title: t('pages.base64.pickImage'),
+      filter: t('pages.base64.pickFilter'),
     })
 
     if (picked.canceled || picked.paths.length === 0) {
@@ -167,15 +173,15 @@ async function doImageToBase64(): Promise<void> {
     imageMime.value = file.mimeType
     imageBase64.value = file.base64
 
-    ElMessage.success(`已读取 ${formatBytes(file.length)}（${file.mimeType}）`)
+    ElMessage.success(t('pages.base64.readOk', { size: formatBytes(file.length), mime: file.mimeType }))
   } catch (error: unknown) {
-    ElMessage.error(`读取图片失败：${errorText(error)}`)
+    ElMessage.error(t('pages.base64.readFailed', { msg: errorText(error) }))
   }
 }
 
 async function doCopy(): Promise<void> {
   if (!input.value) {
-    ElMessage.warning('没有可复制的内容')
+    ElMessage.warning(t('pages.base64.emptyInput'))
     return
   }
 
@@ -186,9 +192,9 @@ async function doCopy(): Promise<void> {
     } else {
       await navigator.clipboard.writeText(input.value)
     }
-    ElMessage.success('复制成功')
+    ElMessage.success(t('pages.base64.copied'))
   } catch (error: unknown) {
-    ElMessage.error(`复制失败：${errorText(error)}`)
+    ElMessage.error(t('pages.base64.copyFailed', { msg: errorText(error) }))
   }
 }
 
@@ -205,19 +211,21 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
   <div class="b64" v-drop-load="dropLoad">
     <el-card shadow="never">
       <div class="toolbar">
-        <el-button type="primary" @click="doEncode">加密</el-button>
-        <el-button type="success" @click="doDecode">解密</el-button>
-        <el-button type="primary" plain @click="doBase64ToImage">Base64 转图片</el-button>
+        <el-button type="primary" @click="doEncode">{{ $t('pages.base64.encode') }}</el-button>
+        <el-button type="success" @click="doDecode">{{ $t('pages.base64.decode') }}</el-button>
+        <el-button type="primary" plain @click="doBase64ToImage">
+          {{ $t('pages.base64.toImage') }}
+        </el-button>
         <el-button
           type="success"
           plain
           :disabled="!fileBridgeAvailable"
           @click="doImageToBase64"
         >
-          图片转 Base64
+          {{ $t('pages.base64.toBase64') }}
         </el-button>
-        <el-button @click="doCopy">复制</el-button>
-        <el-button text @click="clearAll">清空</el-button>
+        <el-button @click="doCopy">{{ $t('pages.base64.copy') }}</el-button>
+        <el-button text @click="clearAll">{{ $t('pages.base64.clear') }}</el-button>
       </div>
     </el-card>
 
@@ -225,8 +233,10 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="card-title">文本 / Base64</span>
-            <el-tag size="small" effect="plain">{{ inputChars }} 字符</el-tag>
+            <span class="card-title">{{ $t('pages.base64.textPane') }}</span>
+            <el-tag size="small" effect="plain">
+              {{ $t('pages.base64.inputStats', { chars: inputChars }) }}
+            </el-tag>
           </div>
         </template>
         <el-input
@@ -234,17 +244,17 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
           class="editor"
           type="textarea"
           resize="none"
-          placeholder="输入要加密的文本，或粘贴 Base64 后点「解密」"
+          :placeholder="$t('pages.base64.placeholder')"
         />
       </el-card>
 
       <el-card shadow="never" class="pane">
         <template #header>
-          <span class="card-title">图片预览</span>
+          <span class="card-title">{{ $t('pages.base64.imagePreview') }}</span>
         </template>
         <div class="preview">
-          <img v-if="imageDataUrl" :src="imageDataUrl" alt="Base64 图片预览" />
-          <el-empty v-else description="暂无图片" :image-size="80" />
+          <img v-if="imageDataUrl" :src="imageDataUrl" :alt="$t('pages.base64.imagePreview')" />
+          <el-empty v-else :description="$t('pages.base64.noImage')" :image-size="80" />
         </div>
       </el-card>
     </div>
