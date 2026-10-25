@@ -133,12 +133,15 @@ async function extractRoutes() {
 // 校验 1 & 2：词条对齐 + 键引用有效
 // ---------------------------------------------------------------------------
 
-/** 收集 locales/pages/index.ts 里登记的键（zh 侧为基准） */
+/**
+ * 收集已登记的页面命名空间。
+ * 🔴 命名空间 = `src/locales/pages/<ns>.ts` 的文件名；
+ *    登记在 `index.ts` 的 `catalogs` 里。两处都要对上才算登记完整。
+ */
 async function readCatalog() {
-  const src = await readFile(resolve('src/locales/pages/index.ts'), 'utf8');
-  // 抓 `<ns>: {` 开头的命名空间
-  const namespaces = [...src.matchAll(/^  ([A-Za-z0-9_]+):\s*\{/gm)].map((m) => m[1]);
-  return namespaces;
+  const idx = await readFile(resolve('src/locales/pages/index.ts'), 'utf8');
+  const registered = [...idx.matchAll(/^  ([A-Za-z0-9_]+),$/gm)].map((m) => m[1]);
+  return registered;
 }
 
 /** 收集源码里所有 t('...') / $t('...') 引用的键 */
