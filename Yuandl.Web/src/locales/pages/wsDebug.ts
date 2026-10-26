@@ -49,7 +49,6 @@ const zh = {
   // ---- 时间轴里的系统消息 ----
   sysConnecting: "连接 {target} …",
   sysCreateFailed: "创建连接失败：{msg}",
-  sysConnected: "已连接",
   sysError: "发生错误（详见断线原因）",
   sysDisconnected: "已断开（code={code}{reason}{manual}）",
   sysDisconnectReason: "，原因：{reason}",
@@ -93,7 +92,6 @@ const en: PageMessages<typeof zh> = {
 
   sysConnecting: "Connecting to {target} …",
   sysCreateFailed: "Failed to create the connection: {msg}",
-  sysConnected: "Connected",
   sysError: "An error occurred (see the disconnect reason below)",
   sysDisconnected: "Disconnected (code={code}{reason}{manual})",
   sysDisconnectReason: ", reason: {reason}",

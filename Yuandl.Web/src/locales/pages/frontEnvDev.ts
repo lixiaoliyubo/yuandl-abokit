@@ -20,7 +20,6 @@ const zh = {
   admin: "管理员权限",
   nonAdmin: "非管理员",
   startDeploy: "开始部署",
-  cancelDeploy: "取消",
 
   // ---- 非管理员告警 ----
   notAdminTitle: "未以管理员身份运行",
@@ -30,7 +29,6 @@ const zh = {
   progressReady: "准备就绪",
   progressPreparing: "准备中…",
   progressRunning: "部署中…",
-  progressCanceled: "部署已取消",
   progressFailed: "部署失败",
   progressDone: "部署完成",
   stepNotStarted: "未开始",
@@ -71,7 +69,6 @@ const en: PageMessages<typeof zh> = {
   admin: "Administrator",
   nonAdmin: "Not elevated",
   startDeploy: "Start deployment",
-  cancelDeploy: "Cancel",
 
   notAdminTitle: "Not running as administrator",
   notAdminDesc: "Setting system environment variables and the system Path requires administrator rights. Close the app, run it as administrator, then deploy.",
@@ -79,7 +76,6 @@ const en: PageMessages<typeof zh> = {
   progressReady: "Ready",
   progressPreparing: "Preparing…",
   progressRunning: "Deploying…",
-  progressCanceled: "Deployment canceled",
   progressFailed: "Deployment failed",
   progressDone: "Deployment completed",
   stepNotStarted: "Not started",

@@ -8,6 +8,7 @@
 import type { PageMessages } from '../catalog-types/types'
 
 const zh = {
+
   inputTitle: "输入（{count} 字）",
   inputPlaceholder: "输入中文文本…",
   pinyinTitle: "拼音转换",
@@ -27,9 +28,11 @@ const zh = {
   convTw2s: "繁（台湾）→ 简",
   convHk2s: "繁（香港）→ 简",
   openccTip: "基于 OpenCC 词库：不只是逐字映射，「内存」「软件」「鼠标」等词汇按目标地区习惯转换（如「内存→記憶體」「软件→軟體」）",
+  sampleText: '中文工具箱，长风破浪会有时。',
 } as const
 
 const en: PageMessages<typeof zh> = {
+
   inputTitle: "Input ({count} chars)",
   inputPlaceholder: "Enter Chinese text…",
   pinyinTitle: "Pinyin conversion",
@@ -51,6 +54,7 @@ const en: PageMessages<typeof zh> = {
   convHk2s: "Traditional (Hong Kong) → simplified",
   openccTip:
     "Based on the OpenCC dictionary: not just per-character mapping — words such as 「内存」「软件」「鼠标」 follow the conventions of the target region (e.g. 「内存→記憶體」「软件→軟體」)",
+  sampleText: '中文工具箱，长风破浪会有时。',
 }
 
 export default { zh, en }

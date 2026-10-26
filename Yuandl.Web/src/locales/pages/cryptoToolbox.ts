@@ -1,0 +1,113 @@
+/**
+ * cryptoToolbox 页的词条（中文 / English 成对）。
+ * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ *
+ *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *
+ * 🔴 转义提醒：字面花括号写成 `\\{` `\\}`（源码两个反斜杠），
+ *    否则 vue-i18n 会当占位符解析并**静默吞掉**后半段。
+ */
+
+import type { PageMessages } from '../catalog-types/types'
+
+const zh = {
+
+  passphraseLabel: '口令',
+  algorithmLabel: '算法',
+  aesGcmRecommended: 'AES-GCM（推荐，带认证）',
+  keyLengthLabel: '密钥长度',
+  kdfRoundsLabel: 'KDF 轮次',
+  encrypt: '加密',
+  ciphertextLabel: '密文',
+  saltLabel: '盐 (B64)',
+  decryptParamsLabel: '解密参数',
+  decryptParamsNote: '口令/算法/KDF 沿用左侧，盐与 IV 已自动带入；也可粘贴他人输出的盐与 IV',
+  decrypt: '解密',
+  keyBitsLabel: '密钥位数',
+  keySize1024: '1024（测试）',
+  paddingHashLabel: '填充哈希',
+  outputLabel: '输出',
+  generateKeypair: '生成密钥对',
+  publicKeyLabel: '公钥 (SPKI) — 分发给别人加密用',
+  publicKeyEncrypt: '公钥加密',
+  copyCipher: '复制密文',
+  privateKeyLabel: '私钥 (PKCS#8) — 自己保存解密用，切勿外传',
+  privateKeyDecrypt: '私钥解密',
+  compute: '计算',
+  webCryptoNotice: '全部加解密在浏览器引擎（WebCrypto）内完成：口令、密钥与明文不出网、不落盘，可安全处理敏感内容',
+  tabAes: 'AES 对称加密',
+  encryptPassphrase: '加密口令',
+  plaintext: '明文',
+  decryptRequired: '解密必需',
+  ciphertextPlaceholder: '密文（Base64 或十六进制均可）',
+  tabRsa: 'RSA 非对称',
+  pubKeyGenHint: '生成密钥对后自动填入；也可粘贴对方公钥',
+  pubKeyGenShort: '生成密钥对后自动填入',
+  cipherToDecrypt: '要解密的密文（Base64）',
+  tabHash: '哈希',
+  hashInputPlaceholder: '输入文本，实时计算',
+  copied: '已复制',
+  copyFailed: '复制失败',
+  encryptOk: '加密成功（盐与 IV 已一并输出，解密时需带回）',
+  decryptOk: '解密成功',
+  publicKeyEncryptOk: '公钥加密成功',
+  privateKeyDecryptOk: '私钥解密成功',
+  decryptFailed: '解密失败：{p0}（常见原因：口令不符 / 盐或 IV 不对 / 密文被改动）',
+  decryptFailedShort: '解密失败：{p0}',
+  bringInNote: '带入；也可粘贴他人输出的盐与 IV',
+  sampleHello: '你好，源动力开发站！',
+  sampleRsa: 'RSA 测试',
+  keyPairGenerated: '已生成 {p0} 位密钥对',
+}
+
+const en: PageMessages<typeof zh> = {
+
+  passphraseLabel: 'Passphrase',
+  algorithmLabel: 'Algorithm',
+  aesGcmRecommended: 'AES-GCM (recommended, authenticated)',
+  keyLengthLabel: 'Key length',
+  kdfRoundsLabel: 'KDF rounds',
+  encrypt: 'Encrypt',
+  ciphertextLabel: 'Ciphertext',
+  saltLabel: 'Salt (B64)',
+  decryptParamsLabel: 'Decryption parameters',
+  decryptParamsNote: 'Password / algorithm / KDF carry over from the left; the salt and IV are filled in automatically, and you can also paste someone else\'s salt and IV',
+  decrypt: 'Decrypt',
+  keyBitsLabel: 'Key size in bits',
+  keySize1024: '1024 (test)',
+  paddingHashLabel: 'Padding hash',
+  outputLabel: 'Output',
+  generateKeypair: 'Generate key pair',
+  publicKeyLabel: 'Public key (SPKI) — distribute it so others can encrypt',
+  publicKeyEncrypt: 'Encrypt with public key',
+  copyCipher: 'Copy ciphertext',
+  privateKeyLabel: 'Private key (PKCS#8) — keep it to decrypt, never share it',
+  privateKeyDecrypt: 'Decrypt with private key',
+  compute: 'Compute',
+  webCryptoNotice: 'All encryption and decryption happen in the browser engine (WebCrypto): passphrase, key and plaintext never leave the machine or hit the disk, so sensitive content is safe to handle',
+  tabAes: 'AES symmetric encryption',
+  encryptPassphrase: 'Passphrase to encrypt with',
+  plaintext: 'Plaintext',
+  decryptRequired: 'Required for decryption',
+  ciphertextPlaceholder: 'Ciphertext (Base64 or hex)',
+  tabRsa: 'RSA asymmetric',
+  pubKeyGenHint: 'Filled in after generating a key pair; you can also paste the other party\'s public key',
+  pubKeyGenShort: 'Filled in after generating a key pair',
+  cipherToDecrypt: 'Ciphertext to decrypt (Base64)',
+  tabHash: 'Hash',
+  hashInputPlaceholder: 'Enter text, computed live',
+  copied: 'Copied',
+  copyFailed: 'Copy failed',
+  encryptOk: 'Encrypted (the salt and IV are output as well and must be carried over to decrypt)',
+  decryptOk: 'Decrypted',
+  publicKeyEncryptOk: 'Encrypted with the public key',
+  privateKeyDecryptOk: 'Decrypted with the private key',
+  decryptFailed: 'Decryption failed: {p0} (common causes: wrong passphrase / wrong salt or IV / the ciphertext was modified)',
+  decryptFailedShort: 'Decryption failed: {p0}',
+  bringInNote: 'brought in; you can also paste the salt and IV produced by someone else',
+  sampleHello: 'Hello, Yuandl Dev Station!',
+  sampleRsa: 'RSA test',
+  keyPairGenerated: 'Generated a {p0}-bit key pair',
+}
+
+export default { zh, en }

@@ -18,6 +18,10 @@ import common from "./common";
 export default {
   shell: {
     searchPlaceholder: "Search tools",
+    /** 搜索框的无障碍标签（读屏软件念的） */
+    searchAriaLabel: "Search the tool menu",
+    /** 页面渲染失败时的兜底文案（错误消息为空时） */
+    unknownError: "Unknown error",
     searchEmpty: "No tool matches \"{keyword}\"",
     hostConnected: "Host connected",
     hostDisconnected: "Host not connected",
@@ -50,10 +54,21 @@ export default {
       reload: "Reload",
       home: "Back to overview",
     },
+    nav: {
+      /** 菜单加载中 */
+      loading: "Loading menu…",
+      /** 菜单加载失败（el-alert 的 title） */
+      loadFailed: "Failed to load menu",
+      /** 宿主没返回任何导航项 */
+      empty: "Menu is empty — the host returned no navigation items.",
+      /** 搜索无结果时清空输入 */
+      clearSearch: "Clear search",
+    },
   },
   lang: {
     zhCN: "中文",
     enUS: "English",
+    switch: "Language",
   },
   pages: {
     // 🔴 跨页面共享词条（宿主桥接错误等），不属于任何单一页面

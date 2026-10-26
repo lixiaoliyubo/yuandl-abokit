@@ -53,6 +53,14 @@ const zh = {
   cancel: "取消",
   save: "保存",
 
+  // ---- 快捷键：系统保留组合 ----
+  /** 系统级保留组合（不能占用） */
+  systemReserved: "该快捷键被系统占用",
+  /** 该组合已被别的程序注册（真值探测的结果） */
+  shortcutOccupied: "该快捷键已被其他程序占用",
+  /** 键鼠录制进行中：全局钩子那条通道的按键不参与快捷键设置 */
+  globalHookActive: "键鼠录制进行中，全局钩子捕获的按键不参与快捷键设置",
+
   // ---- 提示消息 ----
   loadErrorHost: "宿主桥接不可用（请从应用内打开本页）",
   /** 卡片未迁移（卡片名来自宿主） */
@@ -94,6 +102,10 @@ const en: PageMessages<typeof zh> = {
   reset: "Reset",
   cancel: "Cancel",
   save: "Save",
+
+  systemReserved: "This shortcut is reserved by the system",
+  shortcutOccupied: "This shortcut is already taken by another program",
+  globalHookActive: "Key and mouse recording is running — keys captured by the global hook are not used for shortcuts",
 
   loadErrorHost: "The host bridge is unavailable (open this page from inside the app)",
   cardNotMigrated: "{title} has not been migrated to the new project yet",

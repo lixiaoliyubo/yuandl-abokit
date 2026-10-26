@@ -14,7 +14,6 @@ import type { PageMessages } from '../catalog-types/types'
 const zh = {
   tabStatus: "HTTP 状态码",
   tabUa: "User-Agent",
-  tabContent: "Content-Type",
   tabMime: "MIME 类型",
   searchPlaceholder: "搜索码值 / 名称 / 说明，例如 401、上传、json、.png",
   count: "{count} 条",
@@ -38,7 +37,6 @@ const zh = {
 const en: PageMessages<typeof zh> = {
   tabStatus: "HTTP status codes",
   tabUa: "User-Agent",
-  tabContent: "Content-Type",
   tabMime: "MIME types",
   searchPlaceholder: "Search by code / name / note, e.g. 401, upload, json, .png",
   count: "{count} items",

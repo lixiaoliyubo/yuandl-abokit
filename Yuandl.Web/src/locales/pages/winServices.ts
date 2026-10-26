@@ -8,6 +8,7 @@
 import type { PageMessages } from '../catalog-types/types'
 
 const zh = {
+
   tabServices: "Windows 服务",
   tabTasks: "计划任务",
   searchPlaceholder: "搜索名称…",
@@ -38,12 +39,13 @@ const zh = {
   serviceOk: "{verb}成功，当前状态：{status}",
   serviceFailed: "{verb}失败：{msg}",
   taskOk: "{verb}成功",
-  taskFailed: "{verb}失败：{msg}",
   loadServicesFailed: "读取服务失败：{msg}",
   loadTasksFailed: "读取计划任务失败：{msg}",
+  readyState: '准备就绪',
 } as const
 
 const en: PageMessages<typeof zh> = {
+
   tabServices: "Windows services",
   tabTasks: "Scheduled tasks",
   searchPlaceholder: "Search by name…",
@@ -74,9 +76,9 @@ const en: PageMessages<typeof zh> = {
   serviceOk: "{verb} succeeded, current status: {status}",
   serviceFailed: "{verb} failed: {msg}",
   taskOk: "{verb} succeeded",
-  taskFailed: "{verb} failed: {msg}",
   loadServicesFailed: "Failed to load services: {msg}",
   loadTasksFailed: "Failed to load scheduled tasks: {msg}",
+  readyState: 'Ready',
 }
 
 export default { zh, en }

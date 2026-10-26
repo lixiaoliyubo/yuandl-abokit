@@ -13,6 +13,7 @@
 import type { PageMessages } from '../catalog-types/types'
 
 const zh = {
+
   fields: {
     alias: "别名 (Alias)",
     keyPassword: "密钥密码",
@@ -47,9 +48,14 @@ const zh = {
   resultSuccess: "证书生成成功！\n保存位置：{path}",
   resultFailed: "证书生成失败：\n{msg}",
   resultError: "发生错误：{msg}",
+  certCommonName: '源动力',
+  certOrg: '广东超便利科技有限公司',
+  certCity: '广东',
+  certState: '东莞',
 } as const
 
 const en: PageMessages<typeof zh> = {
+
   fields: {
     alias: "Alias",
     keyPassword: "Key password",
@@ -84,6 +90,10 @@ const en: PageMessages<typeof zh> = {
   resultSuccess: "Certificate generated!\nSaved to: {path}",
   resultFailed: "Certificate generation failed:\n{msg}",
   resultError: "An error occurred: {msg}",
+  certCommonName: 'Yuandl',
+  certOrg: 'Guangdong Chaobianli Technology Co., Ltd.',
+  certCity: 'Guangdong',
+  certState: 'Dongguan',
 }
 
 export default { zh, en }

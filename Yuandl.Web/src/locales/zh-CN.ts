@@ -17,6 +17,10 @@ import common from "./common";
 export default {
   shell: {
     searchPlaceholder: "搜索功能",
+    /** 搜索框的无障碍标签（读屏软件念的） */
+    searchAriaLabel: "搜索功能菜单",
+    /** 页面渲染失败时的兜底文案（错误消息为空时） */
+    unknownError: "未知错误",
     searchEmpty: "没有匹配「{keyword}」的功能",
     hostConnected: "已连接宿主",
     hostDisconnected: "未连接宿主",
@@ -49,10 +53,22 @@ export default {
       reload: "重新加载",
       home: "返回概览",
     },
+    nav: {
+      /** 菜单加载中 */
+      loading: "正在加载菜单…",
+      /** 菜单加载失败（el-alert 的 title） */
+      loadFailed: "菜单加载失败",
+      /** 宿主没返回任何导航项 */
+      empty: "菜单为空 —— 宿主未返回任何导航项。",
+      /** 搜索无结果时清空输入 */
+      clearSearch: "清空搜索",
+    },
   },
   lang: {
     zhCN: "中文",
     enUS: "English",
+    /** 语言切换按钮的 title / aria-label */
+    switch: "语言",
   },
   pages: {
     // 🔴 跨页面共享词条（宿主桥接错误等），不属于任何单一页面

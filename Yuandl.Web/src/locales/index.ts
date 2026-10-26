@@ -14,6 +14,7 @@ export type LocaleName = "zh-CN" | "en-US";
 
 const LOCALE_KEY = "yd-locale";
 
+/** 返回初始值语言。 */
 function initialLocale(): LocaleName {
   try {
     const saved = localStorage.getItem(LOCALE_KEY);

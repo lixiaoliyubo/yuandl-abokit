@@ -14,6 +14,7 @@
 import type { PageMessages } from '../catalog-types/types'
 
 const zh = {
+
   prevMonth: "‹ 上月",
   nextMonth: "下月 ›",
   title: "{year}年{month}",
@@ -61,9 +62,16 @@ const zh = {
     holidayRest: "{name}（休）",
     holidayWork: "{name}（调休上班）",
   },
+  zhiShenWarehouse: '仓库',
+  zhiShenDominate: '占大',
+  zhiShenKitchen: '厨灶',
+  zhiShenBedroom: '房床',
+  zhiShenMill: '碓磨',
+  weekdayChars: '日一二三四五六',
 } as const
 
 const en: PageMessages<typeof zh> = {
+
   prevMonth: "‹ Previous month",
   nextMonth: "Next month ›",
   title: "{month} {year}",
@@ -111,6 +119,12 @@ const en: PageMessages<typeof zh> = {
     holidayRest: "{name} (day off)",
     holidayWork: "{name} (shifted working day)",
   },
+  zhiShenWarehouse: 'Warehouse',
+  zhiShenDominate: 'Dominance',
+  zhiShenKitchen: 'Kitchen',
+  zhiShenBedroom: 'Bedroom',
+  zhiShenMill: 'Mill',
+  weekdayChars: '日一二三四五六',
 }
 
 export default { zh, en }

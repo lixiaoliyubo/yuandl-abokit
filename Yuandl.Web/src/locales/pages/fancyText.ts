@@ -8,6 +8,7 @@
 import type { PageMessages } from '../catalog-types/types'
 
 const zh = {
+
   inputLabel: "输入文本：",
   placeholder: "输入要转换的文本，输入即转换",
   emptyDesc: "输入文本后显示全部变体",
@@ -33,9 +34,11 @@ const zh = {
     underline: "下划线",
     overline: "上划线",
   },
+  sampleText: '源动力开发站 Hello 123',
 } as const
 
 const en: PageMessages<typeof zh> = {
+
   inputLabel: "Input text:",
   placeholder: "Type the text to convert; it converts as you type",
   emptyDesc: "All variants appear once you enter some text",
@@ -61,6 +64,7 @@ const en: PageMessages<typeof zh> = {
     underline: "Underline",
     overline: "Overline",
   },
+  sampleText: 'Yuandl Dev Station Hello 123',
 }
 
 export default { zh, en }

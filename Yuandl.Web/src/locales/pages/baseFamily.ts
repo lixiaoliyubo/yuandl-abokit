@@ -14,6 +14,7 @@
 import type { PageMessages } from '../catalog-types/types'
 
 const zh = {
+
   title: "Base 家族编解码",
   hint: "Base32 / 58 / 62 / 85 四族手写实现，UTF-8 兜底，Base64 请去「Base64 加密/解密」页",
   dirEncode: "编码",
@@ -47,9 +48,11 @@ const zh = {
     base62: "无填充；短链 ID、有序主键压缩",
     base85: "Git diff 二进制、PDF 流用；支持 z 压缩全零组",
   },
+  sampleHello: 'Hello 工具箱',
 } as const
 
 const en: PageMessages<typeof zh> = {
+
   title: "Base family encode / decode",
   hint: "Hand-written Base32 / 58 / 62 / 85 with UTF-8 fallback; for Base64 see the “Base64 encode / decode” page",
   dirEncode: "Encode",
@@ -83,6 +86,7 @@ const en: PageMessages<typeof zh> = {
     base62: "No padding; short-link IDs and compact ordered primary keys",
     base85: "Used by Git binary diffs and PDF streams; supports z for all-zero groups",
   },
+  sampleHello: 'Hello toolbox',
 }
 
 export default { zh, en }
