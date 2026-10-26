@@ -2,6 +2,7 @@
 
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   applyPatch,
@@ -12,6 +13,7 @@ import {
   reversePatch,
   summarizePatch,
   type ApplyResult,
+  type PatchProblem,
 } from '@/utils/patch'
 defineOptions({ name: "string-patch" });
 
@@ -31,6 +33,8 @@ defineOptions({ name: "string-patch" });
  */
 
 type TabKey = 'create' | 'apply' | 'inspect' | 'reverse'
+
+const { t } = useI18n()
 
 const activeTab = ref<TabKey>('create')
 const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
@@ -62,16 +66,17 @@ const generatedPatch = computed(() => {
 
 const generatedSummary = computed(() => (generatedPatch.value ? summarizePatch(generatedPatch.value) : null))
 
-async function copyText(text: string, label: string): Promise<void> {
+/** 复制文本。 */
+async function copyText(text: string, labelKey: string): Promise<void> {
   if (!text) {
-    ElMessage.warning('没有可复制的内容')
+    ElMessage.warning(t('pages.unifiedDiff.nothingToCopy'))
     return
   }
   try {
     await navigator.clipboard.writeText(text)
-    ElMessage.success(`已复制${label}`)
+    ElMessage.success(t('pages.unifiedDiff.copied', { label: t(labelKey) }))
   } catch {
-    ElMessage.error('复制失败，请手动选中复制')
+    ElMessage.error(t('pages.unifiedDiff.copyFailed'))
   }
 }
 
@@ -92,6 +97,15 @@ const applyResult = computed<ApplyResult | null>(() => {
     fuzz: applyFuzz.value,
     ignoreTrailingWhitespace: applyIgnoreTrailing.value,
   })
+})
+
+/** 失败原因：utils 层只给 { key, params }，由这里渲染成文案 */
+const applyErrorText = computed(() => {
+  const error = applyResult.value?.error
+  if (!error) {
+    return ''
+  }
+  return t(`pages.unifiedDiff.${error.key}`, error.params ?? {})
 })
 
 /** 应用后的变化对照：新增行 + 被移除行（按行文本比对，够用于"确认结果长什么样"） */
@@ -124,14 +138,15 @@ const applyDiffView = computed<ResultLineView[]>(() => {
   return rows
 })
 
+/** 使用应用结果。 */
 function useApplyResult(): void {
   const result = applyResult.value
   if (!result || !result.ok) {
-    ElMessage.warning('补丁未成功应用，无法回填')
+    ElMessage.warning(t('pages.unifiedDiff.applyNotOk'))
     return
   }
   applySource.value = result.output
-  ElMessage.success('已用结果覆盖原文，可继续叠加下一个补丁')
+  ElMessage.success(t('pages.unifiedDiff.filledBack'))
 }
 
 /* -------------------------------------------------------------------------- */
@@ -142,6 +157,13 @@ const inspectText = ref('')
 const parsedPatch = computed(() => (inspectText.value.trim() ? parsePatch(inspectText.value) : null))
 const expandedHunk = ref<string | null>(null)
 
+/** 解析过程中的问题：utils 层给 { key, params }，这里渲染成文案 */
+const parsedProblems = computed<string[]>(() => {
+  const problems = parsedPatch.value?.problems ?? []
+  return problems.map((problem: PatchProblem) => t(`pages.unifiedDiff.${problem.key}`, problem.params ?? {}))
+})
+
+/** 返回差异块键。 */
 function hunkKey(fileIndex: number, hunkIndex: number): string {
   return `${fileIndex}-${hunkIndex}`
 }
@@ -159,23 +181,47 @@ const reversedPatch = computed(() => (reverseSource.value.trim() ? reversePatch(
 
 const loading = ref(false)
 
-const TEXT_FILTER = '文本与代码|*.txt;*.md;*.json;*.js;*.ts;*.vue;*.cs;*.java;*.py;*.sql;*.yml;*.yaml;*.xml;*.html;*.css;*.scss;*.patch;*.diff;*.log|全部文件|*.*'
+/**
+ * 原生文件对话框的 filter。
+ * 🔴 `|` 是 vue-i18n 的复数分隔符 —— 词条里不能出现裸竖线，
+ *    所以拆成「描述 / 通配符」两条无竖线词条，这里用 `join('|')` 拼回。
+ */
+const openFilter = computed(() =>
+  [
+    t('pages.unifiedDiff.filterCodeLabel'),
+    t('pages.unifiedDiff.filterCodePattern'),
+    t('pages.unifiedDiff.filterAllLabel'),
+    t('pages.unifiedDiff.filterAllPattern'),
+  ].join('|'),
+)
 
+const saveFilter = computed(() =>
+  [
+    t('pages.unifiedDiff.filterPatchLabel'),
+    t('pages.unifiedDiff.filterPatchPattern'),
+    t('pages.unifiedDiff.filterPlainLabel'),
+    t('pages.unifiedDiff.filterPlainPattern'),
+    t('pages.unifiedDiff.filterAllLabel'),
+    t('pages.unifiedDiff.filterAllPattern'),
+  ].join('|'),
+)
+
+/** 打开到目标位置。 */
 async function openInto(target: 'left' | 'right' | 'source' | 'patch' | 'inspect' | 'reverse'): Promise<void> {
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前不在宿主中运行，请直接拖入或粘贴文本')
+    ElMessage.warning(t('pages.unifiedDiff.notInHost'))
     return
   }
   loading.value = true
   try {
-    const picked = await hostApi.file.pickOpen({ title: '选择文本文件', filter: TEXT_FILTER })
+    const picked = await hostApi.file.pickOpen({ title: t('pages.unifiedDiff.pickTitle'), filter: openFilter.value })
     const path = picked.canceled ? null : picked.paths[0]
     if (!path) {
       return
     }
     const content = await hostApi.file.readText(path)
     if (typeof content.text !== 'string') {
-      ElMessage.error('读取失败')
+      ElMessage.error(t('pages.unifiedDiff.readFailed'))
       return
     }
     if (target === 'left') leftText.value = content.text
@@ -184,36 +230,40 @@ async function openInto(target: 'left' | 'right' | 'source' | 'patch' | 'inspect
     else if (target === 'patch') applyPatchText.value = content.text
     else if (target === 'inspect') inspectText.value = content.text
     else reverseSource.value = content.text
-    ElMessage.success(`已载入 ${path.split(/[\\/]/).pop() ?? ''}（${content.encoding}）`)
+    ElMessage.success(t('pages.unifiedDiff.loaded', {
+      file: path.split(/[\\/]/).pop() ?? '',
+      encoding: content.encoding,
+    }))
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '读取文件失败')
+    ElMessage.error(error instanceof Error ? error.message : t('pages.unifiedDiff.readError'))
   } finally {
     loading.value = false
   }
 }
 
+/** 保存文本。 */
 async function saveText(text: string, defaultName: string): Promise<void> {
   if (!text) {
-    ElMessage.warning('内容为空')
+    ElMessage.warning(t('pages.unifiedDiff.emptyContent'))
     return
   }
   if (!fileBridgeAvailable.value) {
-    await copyText(text, '内容')
+    await copyText(text, 'pages.unifiedDiff.labelContent')
     return
   }
   try {
     const target = await hostApi.file.pickSave({
-      title: '保存补丁',
-      filter: '补丁文件|*.patch;*.diff|文本文件|*.txt|全部文件|*.*',
+      title: t('pages.unifiedDiff.saveTitle'),
+      filter: saveFilter.value,
       fileName: defaultName,
     })
     if (target.canceled || !target.path) {
       return
     }
     const result = await hostApi.file.writeText(target.path, text)
-    ElMessage.success(`已保存（${result.length} 字节）`)
+    ElMessage.success(t('pages.unifiedDiff.saved', { size: result.length }))
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '保存失败')
+    ElMessage.error(error instanceof Error ? error.message : t('pages.unifiedDiff.saveFailed'))
   }
 }
 
@@ -227,11 +277,13 @@ interface DragTargetEvent extends DragEvent {
 
 const dragTarget = ref<string | null>(null)
 
+/** 响应拖拽超出事件。 */
 function onDragOver(target: string, event: DragEvent): void {
   event.preventDefault()
   dragTarget.value = target
 }
 
+/** 响应丢弃事件。 */
 async function onDrop(target: 'left' | 'right' | 'source' | 'patch' | 'inspect' | 'reverse', event: DragEvent): Promise<void> {
   event.preventDefault()
   dragTarget.value = null
@@ -255,22 +307,26 @@ async function onDrop(target: 'left' | 'right' | 'source' | 'patch' | 'inspect' 
 function loadDemoCreate(): void {
   leftText.value = DEMO_PATCH_SOURCE
   rightText.value = applyPatch(DEMO_PATCH_SOURCE, DEMO_PATCH_TEXT).output || ''
-  ElMessage.success('已载入示例（右侧为补丁应用后的结果）')
+  ElMessage.success(t('pages.unifiedDiff.demoLoaded'))
 }
 
+/** 加载示例应用。 */
 function loadDemoApply(): void {
   applySource.value = DEMO_PATCH_SOURCE
   applyPatchText.value = DEMO_PATCH_TEXT
 }
 
+/** 加载示例检查。 */
 function loadDemoInspect(): void {
   inspectText.value = DEMO_PATCH_TEXT
 }
 
+/** 加载示例反转。 */
 function loadDemoReverse(): void {
   reverseSource.value = DEMO_PATCH_TEXT
 }
 
+/** 清空标签页。 */
 function clearTab(): void {
   if (activeTab.value === 'create') {
     leftText.value = ''
@@ -289,20 +345,25 @@ function clearTab(): void {
 watch(activeTab, () => {
   expandedHunk.value = null
 })
+
+/** 偏移量带符号（+3 / -2） */
+function offsetText(offset: number): string {
+  return offset > 0 ? `+${offset}` : `${offset}`
+}
 </script>
 
 <template>
   <div class="unified-diff">
     <el-card shadow="never" class="toolbar">
       <el-tabs v-model="activeTab" class="tool-tabs">
-        <el-tab-pane label="生成补丁" name="create" />
-        <el-tab-pane label="应用补丁" name="apply" />
-        <el-tab-pane label="解析补丁" name="inspect" />
-        <el-tab-pane label="反向补丁" name="reverse" />
+        <el-tab-pane :label="t('pages.unifiedDiff.tabCreate')" name="create" />
+        <el-tab-pane :label="t('pages.unifiedDiff.tabApply')" name="apply" />
+        <el-tab-pane :label="t('pages.unifiedDiff.tabInspect')" name="inspect" />
+        <el-tab-pane :label="t('pages.unifiedDiff.labelReverse')" name="reverse" />
       </el-tabs>
       <div class="toolbar-actions">
-        <el-button text size="small" @click="activeTab === 'create' ? loadDemoCreate() : activeTab === 'apply' ? loadDemoApply() : activeTab === 'inspect' ? loadDemoInspect() : loadDemoReverse()">载入示例</el-button>
-        <el-button text size="small" @click="clearTab">清空</el-button>
+        <el-button text size="small" @click="activeTab === 'create' ? loadDemoCreate() : activeTab === 'apply' ? loadDemoApply() : activeTab === 'inspect' ? loadDemoInspect() : loadDemoReverse()">{{ t('pages.unifiedDiff.loadDemo') }}</el-button>
+        <el-button text size="small" @click="clearTab">{{ t('pages.unifiedDiff.clear') }}</el-button>
       </div>
     </el-card>
 
@@ -310,13 +371,13 @@ watch(activeTab, () => {
     <template v-if="activeTab === 'create'">
       <el-card shadow="never" class="options">
         <div class="option-row">
-          <span class="field-label">旧文件</span>
+          <span class="field-label">{{ t('pages.unifiedDiff.oldFile') }}</span>
           <el-input v-model="oldPath" class="w-200" size="small" placeholder="a/file.txt" />
-          <span class="field-label">新文件</span>
+          <span class="field-label">{{ t('pages.unifiedDiff.newFile') }}</span>
           <el-input v-model="newPath" class="w-200" size="small" placeholder="b/file.txt" />
-          <span class="field-label">上下文</span>
+          <span class="field-label">{{ t('pages.unifiedDiff.contextLines') }}</span>
           <el-input-number v-model="contextLines" :min="0" :max="20" size="small" controls-position="right" class="w-100" />
-          <el-checkbox v-model="gitStyleHeader" size="small">加 diff --git 头</el-checkbox>
+          <el-checkbox v-model="gitStyleHeader" size="small">{{ t('pages.unifiedDiff.gitHeader') }}</el-checkbox>
         </div>
       </el-card>
 
@@ -324,43 +385,43 @@ watch(activeTab, () => {
         <el-card shadow="never" class="pane" :class="{ dragging: dragTarget === 'left' }" @dragover="onDragOver('left', $event)" @dragleave="dragTarget = null" @drop="onDrop('left', $event)">
           <template #header>
             <div class="pane-head">
-              <span>原文</span>
+              <span>{{ t('pages.unifiedDiff.originalPane') }}</span>
               <div class="pane-actions">
-                <el-button text size="small" @click="openInto('left')">打开</el-button>
+                <el-button text size="small" @click="openInto('left')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
               </div>
             </div>
           </template>
-          <el-input v-model="leftText" type="textarea" :rows="16" resize="none" placeholder="粘贴原文，或把文件拖到这里" class="mono" />
+          <el-input v-model="leftText" type="textarea" :rows="16" resize="none" :placeholder="t('pages.unifiedDiff.applyPlaceholder')" class="mono" />
         </el-card>
 
         <el-card shadow="never" class="pane" :class="{ dragging: dragTarget === 'right' }" @dragover="onDragOver('right', $event)" @dragleave="dragTarget = null" @drop="onDrop('right', $event)">
           <template #header>
             <div class="pane-head">
-              <span>新文</span>
+              <span>{{ t('pages.unifiedDiff.revisedPane') }}</span>
               <div class="pane-actions">
-                <el-button text size="small" @click="openInto('right')">打开</el-button>
+                <el-button text size="small" @click="openInto('right')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
               </div>
             </div>
           </template>
-          <el-input v-model="rightText" type="textarea" :rows="16" resize="none" placeholder="粘贴修改后的文本，或把文件拖到这里" class="mono" />
+          <el-input v-model="rightText" type="textarea" :rows="16" resize="none" :placeholder="t('pages.unifiedDiff.revisedPlaceholder')" class="mono" />
         </el-card>
       </div>
 
       <el-card shadow="never" class="result-card">
         <template #header>
           <div class="pane-head">
-            <span>标准 unified diff</span>
+            <span>{{ t('pages.unifiedDiff.standardDiff') }}</span>
             <div class="pane-actions">
               <span v-if="generatedSummary" class="stat-text">
-                {{ generatedSummary.hunks }} 段 · <span class="c-add">+{{ generatedSummary.additions }}</span> / <span class="c-del">-{{ generatedSummary.deletions }}</span>
+                {{ t('pages.unifiedDiff.statsSections', { count: generatedSummary.hunks }) }} · <span class="c-add">+{{ generatedSummary.additions }}</span> / <span class="c-del">-{{ generatedSummary.deletions }}</span>
               </span>
-              <el-button text size="small" :disabled="!generatedPatch" @click="copyText(generatedPatch, '补丁')">复制</el-button>
-              <el-button text size="small" :disabled="!generatedPatch" @click="saveText(generatedPatch, 'change.patch')">保存</el-button>
+              <el-button text size="small" :disabled="!generatedPatch" @click="copyText(generatedPatch, 'pages.unifiedDiff.labelPatch')">{{ t('pages.unifiedDiff.copy') }}</el-button>
+              <el-button text size="small" :disabled="!generatedPatch" @click="saveText(generatedPatch, 'change.patch')">{{ t('pages.unifiedDiff.save') }}</el-button>
             </div>
           </div>
         </template>
         <pre v-if="generatedPatch" class="patch-view">{{ generatedPatch }}</pre>
-        <el-empty v-else description="两侧都填上内容后自动生成" :image-size="60" />
+        <el-empty v-else :description="t('pages.unifiedDiff.emptyCreate')" :image-size="60" />
       </el-card>
     </template>
 
@@ -368,10 +429,10 @@ watch(activeTab, () => {
     <template v-else-if="activeTab === 'apply'">
       <el-card shadow="never" class="options">
         <div class="option-row">
-          <span class="field-label">模糊定位</span>
+          <span class="field-label">{{ t('pages.unifiedDiff.fuzz') }}</span>
           <el-input-number v-model="applyFuzz" :min="0" :max="2000" :step="10" size="small" controls-position="right" class="w-120" />
-          <span class="field-hint">行号对不上时上下搜索的最大行数，0 = 严格按行号</span>
-          <el-checkbox v-model="applyIgnoreTrailing" size="small">忽略行尾空白</el-checkbox>
+          <span class="field-hint">{{ t('pages.unifiedDiff.fuzzHint') }}</span>
+          <el-checkbox v-model="applyIgnoreTrailing" size="small">{{ t('pages.unifiedDiff.ignoreTrailing') }}</el-checkbox>
         </div>
       </el-card>
 
@@ -379,21 +440,21 @@ watch(activeTab, () => {
         <el-card shadow="never" class="pane" :class="{ dragging: dragTarget === 'source' }" @dragover="onDragOver('source', $event)" @dragleave="dragTarget = null" @drop="onDrop('source', $event)">
           <template #header>
             <div class="pane-head">
-              <span>待打补丁的原文</span>
-              <el-button text size="small" @click="openInto('source')">打开</el-button>
+              <span>{{ t('pages.unifiedDiff.applySourcePane') }}</span>
+              <el-button text size="small" @click="openInto('source')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
             </div>
           </template>
-          <el-input v-model="applySource" type="textarea" :rows="14" resize="none" placeholder="粘贴原文，或把文件拖到这里" class="mono" />
+          <el-input v-model="applySource" type="textarea" :rows="14" resize="none" :placeholder="t('pages.unifiedDiff.applyPlaceholder')" class="mono" />
         </el-card>
 
         <el-card shadow="never" class="pane" :class="{ dragging: dragTarget === 'patch' }" @dragover="onDragOver('patch', $event)" @dragleave="dragTarget = null" @drop="onDrop('patch', $event)">
           <template #header>
             <div class="pane-head">
-              <span>补丁内容</span>
-              <el-button text size="small" @click="openInto('patch')">打开</el-button>
+              <span>{{ t('pages.unifiedDiff.patchPane') }}</span>
+              <el-button text size="small" @click="openInto('patch')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
             </div>
           </template>
-          <el-input v-model="applyPatchText" type="textarea" :rows="14" resize="none" placeholder="粘贴 unified diff（含 @@ 段落头），或把 .patch 文件拖到这里" class="mono" />
+          <el-input v-model="applyPatchText" type="textarea" :rows="14" resize="none" :placeholder="t('pages.unifiedDiff.patchPlaceholder')" class="mono" />
         </el-card>
       </div>
 
@@ -402,24 +463,24 @@ watch(activeTab, () => {
           <div class="pane-head">
             <div class="verdict">
               <el-icon :class="applyResult.ok ? 'c-add' : 'c-del'"><span>{{ applyResult.ok ? '✔' : '✖' }}</span></el-icon>
-              <span v-if="applyResult.ok" class="verdict-text">补丁已成功应用 · {{ applyResult.applied }}/{{ applyResult.total }} 个 hunk</span>
-              <span v-else class="verdict-text">补丁无法应用（已成功定位 {{ applyResult.applied }}/{{ applyResult.total }} 个 hunk）</span>
+              <span v-if="applyResult.ok" class="verdict-text">{{ t('pages.unifiedDiff.verdictOk', { applied: applyResult.applied, total: applyResult.total }) }}</span>
+              <span v-else class="verdict-text">{{ t('pages.unifiedDiff.verdictFail', { applied: applyResult.applied, total: applyResult.total }) }}</span>
             </div>
             <div class="pane-actions">
-              <el-button v-if="applyResult.ok" text size="small" @click="useApplyResult">用结果覆盖原文</el-button>
-              <el-button v-if="applyResult.ok" text size="small" @click="copyText(applyResult.output, '应用结果')">复制结果</el-button>
-              <el-button v-if="applyResult.ok" text size="small" @click="saveText(applyResult.output, 'applied.txt')">保存结果</el-button>
+              <el-button v-if="applyResult.ok" text size="small" @click="useApplyResult">{{ t('pages.unifiedDiff.useResult') }}</el-button>
+              <el-button v-if="applyResult.ok" text size="small" @click="copyText(applyResult.output, 'pages.unifiedDiff.labelResult')">{{ t('pages.unifiedDiff.copyResult') }}</el-button>
+              <el-button v-if="applyResult.ok" text size="small" @click="saveText(applyResult.output, 'applied.txt')">{{ t('pages.unifiedDiff.saveResult') }}</el-button>
             </div>
           </div>
         </template>
 
-        <div v-if="!applyResult.ok" class="error-box">{{ applyResult.error }}</div>
+        <div v-if="!applyResult.ok" class="error-box">{{ applyErrorText }}</div>
 
         <template v-else>
           <div v-if="applyResult.placements.some((item) => item.offset !== 0)" class="offset-box">
-            <span class="offset-title">有 hunk 发生了偏移（原文行号与补丁不一致，已模糊定位）：</span>
+            <span class="offset-title">{{ t('pages.unifiedDiff.offsetTitle') }}</span>
             <span v-for="item in applyResult.placements.filter((p) => p.offset !== 0)" :key="item.hunk" class="offset-tag">
-              #{{ item.hunk }} 期望第 {{ item.expectedLine }} 行 → 实际第 {{ item.actualLine }} 行（{{ item.offset > 0 ? '+' : '' }}{{ item.offset }}）
+              {{ t('pages.unifiedDiff.offsetItem', { hunk: item.hunk, expected: item.expectedLine, actual: item.actualLine, offset: offsetText(item.offset) }) }}
             </span>
           </div>
           <div class="result-view yd-zebra">
@@ -438,34 +499,34 @@ watch(activeTab, () => {
       <el-card shadow="never" class="pane" :class="{ dragging: dragTarget === 'inspect' }" @dragover="onDragOver('inspect', $event)" @dragleave="dragTarget = null" @drop="onDrop('inspect', $event)">
         <template #header>
           <div class="pane-head">
-            <span>补丁文本</span>
-            <el-button text size="small" @click="openInto('inspect')">打开</el-button>
+            <span>{{ t('pages.unifiedDiff.inspectPane') }}</span>
+            <el-button text size="small" @click="openInto('inspect')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
           </div>
         </template>
-        <el-input v-model="inspectText" type="textarea" :rows="10" resize="none" placeholder="粘贴任意 unified diff / git diff 文本，或把文件拖到这里" class="mono" />
+        <el-input v-model="inspectText" type="textarea" :rows="10" resize="none" :placeholder="t('pages.unifiedDiff.inspectPlaceholder')" class="mono" />
       </el-card>
 
       <el-card v-if="parsedPatch" shadow="never" class="result-card">
         <template #header>
           <div class="pane-head">
             <span>
-              {{ parsedPatch.stats.files }} 个文件 · {{ parsedPatch.stats.hunks }} 个 hunk ·
+              {{ t('pages.unifiedDiff.statsFiles', { count: parsedPatch.stats.files }) }} · {{ t('pages.unifiedDiff.statsHunks', { count: parsedPatch.stats.hunks }) }} ·
               <span class="c-add">+{{ parsedPatch.stats.additions }}</span> / <span class="c-del">-{{ parsedPatch.stats.deletions }}</span>
             </span>
-            <el-button text size="small" @click="copyText(JSON.stringify(parsedPatch.files, null, 2), '结构 JSON')">复制结构 JSON</el-button>
+            <el-button text size="small" @click="copyText(JSON.stringify(parsedPatch.files, null, 2), 'pages.unifiedDiff.labelStructure')">{{ t('pages.unifiedDiff.copyStructure') }}</el-button>
           </div>
         </template>
 
-        <el-alert v-if="parsedPatch.problems.length" type="warning" :closable="false" class="problems">
-          <div v-for="(problem, index) in parsedPatch.problems" :key="index" class="problem-line">{{ problem }}</div>
+        <el-alert v-if="parsedProblems.length" type="warning" :closable="false" class="problems">
+          <div v-for="(problem, index) in parsedProblems" :key="index" class="problem-line">{{ problem }}</div>
         </el-alert>
 
         <div v-for="(file, fileIndex) in parsedPatch.files" :key="fileIndex" class="file-block">
           <div class="file-head">
-            <span class="file-old">{{ file.oldPath || '(未命名)' }}</span>
+            <span class="file-old">{{ file.oldPath || t('pages.unifiedDiff.unnamed') }}</span>
             <span class="file-arrow">→</span>
-            <span class="file-new">{{ file.newPath || '(未命名)' }}</span>
-            <span class="file-count">{{ file.hunks.length }} 个 hunk</span>
+            <span class="file-new">{{ file.newPath || t('pages.unifiedDiff.unnamed') }}</span>
+            <span class="file-count">{{ t('pages.unifiedDiff.statsHunks', { count: file.hunks.length }) }}</span>
           </div>
           <el-collapse v-model="expandedHunk" class="hunk-collapse">
             <el-collapse-item
@@ -501,25 +562,25 @@ watch(activeTab, () => {
       <el-card shadow="never" class="pane" :class="{ dragging: dragTarget === 'reverse' }" @dragover="onDragOver('reverse', $event)" @dragleave="dragTarget = null" @drop="onDrop('reverse', $event)">
         <template #header>
           <div class="pane-head">
-            <span>原补丁</span>
-            <el-button text size="small" @click="openInto('reverse')">打开</el-button>
+            <span>{{ t('pages.unifiedDiff.reversePane') }}</span>
+            <el-button text size="small" @click="openInto('reverse')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
           </div>
         </template>
-        <el-input v-model="reverseSource" type="textarea" :rows="10" resize="none" placeholder="粘贴要撤销的补丁" class="mono" />
+        <el-input v-model="reverseSource" type="textarea" :rows="10" resize="none" :placeholder="t('pages.unifiedDiff.reversePlaceholder')" class="mono" />
       </el-card>
 
       <el-card shadow="never" class="result-card">
         <template #header>
           <div class="pane-head">
-            <span>反向补丁（可直接用于撤销）</span>
+            <span>{{ t('pages.unifiedDiff.reverseTitle') }}</span>
             <div class="pane-actions">
-              <el-button text size="small" :disabled="!reversedPatch" @click="copyText(reversedPatch, '反向补丁')">复制</el-button>
-              <el-button text size="small" :disabled="!reversedPatch" @click="saveText(reversedPatch, 'revert.patch')">保存</el-button>
+              <el-button text size="small" :disabled="!reversedPatch" @click="copyText(reversedPatch, 'pages.unifiedDiff.labelReverse')">{{ t('pages.unifiedDiff.copy') }}</el-button>
+              <el-button text size="small" :disabled="!reversedPatch" @click="saveText(reversedPatch, 'revert.patch')">{{ t('pages.unifiedDiff.save') }}</el-button>
             </div>
           </div>
         </template>
         <pre v-if="reversedPatch" class="patch-view">{{ reversedPatch }}</pre>
-        <el-empty v-else description="粘贴补丁后自动反转" :image-size="60" />
+        <el-empty v-else :description="t('pages.unifiedDiff.emptyReverse')" :image-size="60" />
       </el-card>
     </template>
   </div>
@@ -578,13 +639,13 @@ watch(activeTab, () => {
 }
 
 .field-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .field-hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -630,7 +691,7 @@ watch(activeTab, () => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -643,14 +704,14 @@ watch(activeTab, () => {
 }
 
 .stat-text {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   font-variant-numeric: tabular-nums;
   color: var(--el-text-color-secondary);
 }
 
 .mono :deep(textarea) {
   font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
 }
 
@@ -680,7 +741,7 @@ watch(activeTab, () => {
   max-height: 420px;
   overflow: auto;
   font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.65;
   white-space: pre;
   color: var(--el-text-color-regular);
@@ -725,14 +786,14 @@ watch(activeTab, () => {
 }
 
 .verdict-text {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .error-box {
   margin: 12px 16px;
   padding: 10px 14px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
   color: var(--el-color-danger);
   background: var(--el-color-danger-light-9);
@@ -743,7 +804,7 @@ watch(activeTab, () => {
   margin: 10px 16px 0;
   padding: 8px 12px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-color-warning);
   background: var(--el-color-warning-light-9);
 }
@@ -770,7 +831,7 @@ watch(activeTab, () => {
   gap: 8px;
   padding: 1px 16px;
   font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   white-space: pre;
 
@@ -808,7 +869,7 @@ watch(activeTab, () => {
 }
 
 .problem-line {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
 }
 
@@ -825,7 +886,7 @@ watch(activeTab, () => {
   align-items: center;
   gap: 8px;
   font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .file-old {
@@ -865,7 +926,7 @@ watch(activeTab, () => {
   align-items: center;
   gap: 10px;
   font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 
   code {
     color: var(--el-color-primary);
@@ -873,7 +934,7 @@ watch(activeTab, () => {
 }
 
 .hunk-section {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 

@@ -67,6 +67,7 @@ const totalDiffs = computed(
 /** el-table 树形数据：叶子 children 置空避免展开箭头 */
 const tableData = computed(() => toTable(diffs.value))
 
+/** 转换为数据表。 */
 function toTable(nodes: DiffNode[]): (DiffNode & { hasChildren: boolean })[] {
   return nodes.map((node) => ({
     ...node,
@@ -88,12 +89,14 @@ const KIND_META = computed<Record<DiffKind, { label: string; type: 'success' | '
   typechanged: { label: t('pages.jsonDiff.kinds.typechanged'), type: 'primary' },
 }))
 
+/** 加载示例。 */
 function loadDemo(): void {
   oldText.value = DEMO_OLD
   newText.value = DEMO_NEW
   ElMessage.success(t('pages.jsonDiff.demoLoaded'))
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   oldText.value = ''
   newText.value = ''
@@ -235,7 +238,7 @@ function clearAll(): void {
 
 .editor-title {
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .toolbar {
@@ -276,7 +279,7 @@ function clearAll(): void {
 }
 
 .path {
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
 
   &.path-added {
     color: var(--el-color-success);
@@ -296,7 +299,7 @@ function clearAll(): void {
 }
 
 .value {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   word-break: break-all;
 }
 

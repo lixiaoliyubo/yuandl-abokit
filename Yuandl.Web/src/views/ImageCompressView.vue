@@ -5,7 +5,7 @@ import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   DEFAULT_OPTIONS,
-  FORMAT_LABELS,
+  FORMAT_LABEL_KEYS,
   formatBytes,
   outputName,
   processBatch,
@@ -16,6 +16,9 @@ import {
   type ProcessedImage,
 } from '@/utils/imageCompress'
 import { createZip } from '@/utils/zip'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 defineOptions({ name: "mediaing-image-compress" });
 
 /**
@@ -62,16 +65,25 @@ const summary = computed(() => {
   }
 })
 
-const FORMAT_OPTIONS = (Object.keys(FORMAT_LABELS) as OutputFormat[]).map((value) => ({ value, label: FORMAT_LABELS[value] }))
+/**
+ * 🔴 选项数组用 `computed` —— 常量里的 `t()` 只求值一次，切语言不更新。
+ *    （选中值存的是 `value` 枚举本身，不受语言影响。）
+ */
+const FORMAT_OPTIONS = computed(() =>
+  (Object.keys(FORMAT_LABEL_KEYS) as OutputFormat[]).map((value) => ({
+    value,
+    label: t(FORMAT_LABEL_KEYS[value]),
+  })),
+)
 
-const WATERMARK_POSITIONS = [
-  { value: 'bottom-right', label: '右下角' },
-  { value: 'bottom-left', label: '左下角' },
-  { value: 'top-right', label: '右上角' },
-  { value: 'top-left', label: '左上角' },
-  { value: 'center', label: '居中' },
-  { value: 'tile', label: '平铺' },
-] as const
+const WATERMARK_POSITIONS = computed(() => [
+  { value: 'bottom-right', label: t('pages.imageCompress.posBottomRight') },
+  { value: 'bottom-left', label: t('pages.imageCompress.posBottomLeft') },
+  { value: 'top-right', label: t('pages.imageCompress.posTopRight') },
+  { value: 'top-left', label: t('pages.imageCompress.posTopLeft') },
+  { value: 'center', label: t('pages.imageCompress.posCenter') },
+  { value: 'tile', label: t('pages.imageCompress.posTile') },
+] as const)
 
 /* -------------------------------------------------------------------------- */
 /* 载入                                                                        */
@@ -80,13 +92,14 @@ const WATERMARK_POSITIONS = [
 function acceptFiles(incoming: FileList | File[]): void {
   const list = Array.from(incoming).filter((file) => file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name))
   if (list.length === 0) {
-    ElMessage.warning('没有可处理的图片（支持 PNG / JPEG / WebP / GIF / BMP / AVIF）')
+    ElMessage.warning(t('pages.imageCompress.noImages'))
     return
   }
   files.value = list
   void run()
 }
 
+/** 响应丢弃事件。 */
 function onDrop(event: DragEvent): void {
   dragging.value = false
   if (event.dataTransfer?.files) {
@@ -94,6 +107,7 @@ function onDrop(event: DragEvent): void {
   }
 }
 
+/** 响应选取事件。 */
 function onPick(event: Event): void {
   const input = event.target as HTMLInputElement
   if (input.files) {
@@ -102,15 +116,16 @@ function onPick(event: Event): void {
   input.value = ''
 }
 
+/** 由系统得到选取。 */
 async function pickFromSystem(): Promise<void> {
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前环境不支持系统文件对话框，请直接拖入或用「选择图片」')
+    ElMessage.warning(t('pages.imageCompress.noFileDialog'))
     return
   }
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择图片',
-      filter: '图片 (*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.avif)|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.avif|所有文件 (*.*)|*.*',
+      title: t('pages.imageCompress.selectImages'),
+      filter: t('pages.imageCompress.fileFilter'),
       multiselect: true,
     })
     if (picked.canceled || picked.paths.length === 0) {
@@ -130,7 +145,7 @@ async function pickFromSystem(): Promise<void> {
     }
     acceptFiles(loaded)
   } catch (cause: unknown) {
-    ElMessage.error(`读取文件失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.imageCompress.readFailed', { p0: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -147,6 +162,7 @@ function releaseUrls(): void {
   }
 }
 
+/** 运行目标。 */
 async function run(): Promise<void> {
   if (files.value.length === 0 || busy.value) {
     return
@@ -162,12 +178,12 @@ async function run(): Promise<void> {
     })
     const failed = results.value.filter((item) => item.error).length
     if (failed === 0) {
-      ElMessage.success(`已处理 ${results.value.length} 张`)
+      ElMessage.success(t('pages.imageCompress.processed', { p0: results.value.length }))
     } else {
-      ElMessage.warning(`${results.value.length - failed} 张成功，${failed} 张失败`)
+      ElMessage.warning(t('pages.imageCompress.okFailed', { p0: results.value.length - failed, p1: failed }))
     }
   } catch (cause: unknown) {
-    ElMessage.error(`处理失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.imageCompress.processFailed', { p0: cause instanceof Error ? cause.message : String(cause) }))
   } finally {
     busy.value = false
   }
@@ -270,7 +286,7 @@ async function saveActive(): Promise<void> {
   if (fileBridgeAvailable.value) {
     try {
       const target = await hostApi.file.pickSave({
-        title: '保存图片',
+        title: t('pages.imageCompress.saveImage'),
         filter: `${current.extension.toUpperCase()} (*.${current.extension})|*.${current.extension}`,
         fileName: suggested,
       })
@@ -280,10 +296,10 @@ async function saveActive(): Promise<void> {
       const buffer = await current.blob.arrayBuffer()
       const base64 = btoa(String.fromCharCode(...new Uint8Array(buffer)))
       await hostApi.file.writeBase64(target.path, base64)
-      ElMessage.success(`已保存到 ${target.path}`)
+      ElMessage.success(t('pages.imageCompress.savedTo', { p0: target.path }))
       return
     } catch (cause: unknown) {
-      ElMessage.error(`保存失败：${toMessage(cause)}`)
+      ElMessage.error(t('pages.imageCompress.saveFailed', { p0: toMessage(cause) }))
     }
   }
   // 浏览器兜底：直接触发下载
@@ -311,7 +327,7 @@ async function saveAll(): Promise<void> {
 
     if (fileBridgeAvailable.value) {
       const target = await hostApi.file.pickSave({
-        title: '保存压缩包',
+        title: t('pages.imageCompress.saveZip'),
         filter: 'ZIP (*.zip)|*.zip',
         fileName,
       })
@@ -321,7 +337,7 @@ async function saveAll(): Promise<void> {
       const buffer = await zip.arrayBuffer()
       const base64 = btoa(String.fromCharCode(...new Uint8Array(buffer)))
       await hostApi.file.writeBase64(target.path, base64)
-      ElMessage.success(`已保存 ${valid.length} 张到 ${target.path}`)
+      ElMessage.success(t('pages.imageCompress.savedCount', { p0: valid.length, p1: target.path }))
       return
     }
 
@@ -332,12 +348,13 @@ async function saveAll(): Promise<void> {
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 5000)
   } catch (cause: unknown) {
-    ElMessage.error(`打包失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.imageCompress.zipFailed', { p0: toMessage(cause) }))
   } finally {
     busy.value = false
   }
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   releaseUrls()
   files.value = []
@@ -345,6 +362,7 @@ function clearAll(): void {
   activeIndex.value = 0
 }
 
+/** 重置选项。 */
 function resetOptions(): void {
   options.value = { ...DEFAULT_OPTIONS }
   void run()
@@ -375,67 +393,64 @@ const supportsWebp = (() => {
   <div class="image-compress">
     <el-card shadow="never" class="options">
       <div class="option-row">
-        <span class="field-label">输出格式</span>
+        <span class="field-label">{{ t('pages.imageCompress.outputFormat') }}</span>
         <el-select v-model="options.format" class="w-200">
           <el-option v-for="item in FORMAT_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-        <span v-if="!supportsWebp" class="field-hint warn">当前 WebView 不支持 WebP 导出，会退回 PNG</span>
+        <span v-if="!supportsWebp" class="field-hint warn">{{ t('pages.imageCompress.webpUnsupported') }}</span>
 
-        <span class="field-label">质量</span>
+        <span class="field-label">{{ t('pages.imageCompress.quality') }}</span>
         <el-slider v-model="options.quality" :min="0.1" :max="1" :step="0.01" class="slider" :format-tooltip="(value: number) => `${Math.round(value * 100)}%`" />
         <span class="field-value">{{ Math.round(options.quality * 100) }}%</span>
 
-        <span class="field-label">最大尺寸</span>
+        <span class="field-label">{{ t('pages.imageCompress.maxSize') }}</span>
         <el-input-number v-model="options.maxWidth" :min="0" :max="12000" :step="100" controls-position="right" class="w-120" />
         <span class="field-hint">×</span>
         <el-input-number v-model="options.maxHeight" :min="0" :max="12000" :step="100" controls-position="right" class="w-120" />
-        <span class="field-hint">像素（0 = 不限制）</span>
+        <span class="field-hint">{{ t('pages.imageCompress.pixelLimit') }}</span>
       </div>
 
       <div class="option-row">
-        <span class="field-label">水印</span>
-        <el-input v-model="options.watermark" class="w-220" placeholder="留空则不加" clearable />
+        <span class="field-label">{{ t('pages.imageCompress.watermark') }}</span>
+        <el-input v-model="options.watermark" class="w-220" :placeholder="t('pages.imageCompress.watermarkPlaceholder')" clearable />
         <el-select v-model="options.watermarkPosition" class="w-120" :disabled="!options.watermark">
           <el-option v-for="item in WATERMARK_POSITIONS" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-        <span class="field-label">不透明度</span>
+        <span class="field-label">{{ t('pages.imageCompress.opacity') }}</span>
         <el-slider v-model="options.watermarkOpacity" :min="0.05" :max="1" :step="0.05" class="slider" :format-tooltip="(value: number) => `${Math.round(value * 100)}%`" />
-        <span class="field-label">字号</span>
+        <span class="field-label">{{ t('pages.imageCompress.fontSize') }}</span>
         <el-slider v-model="options.watermarkScale" :min="1" :max="20" :step="1" class="slider-sm" :format-tooltip="(value: number) => `${value}%`" />
       </div>
 
       <div class="option-row">
-        <el-checkbox v-model="options.flattenAlpha">透明区域填底色</el-checkbox>
+        <el-checkbox v-model="options.flattenAlpha">{{ t('pages.imageCompress.flattenAlpha') }}</el-checkbox>
         <el-color-picker v-model="options.background" size="small" :disabled="!options.flattenAlpha && options.format !== 'jpeg'" />
         <el-divider direction="vertical" />
-        <span class="preset-label">预设</span>
-        <el-button size="small" text @click="applyPreset('web')">网页图 1920px</el-button>
-        <el-button size="small" text @click="applyPreset('thumb')">缩略图 400px</el-button>
-        <el-button size="small" text @click="applyPreset('chat')">聊天图 1280 / JPEG</el-button>
+        <span class="preset-label">{{ t('pages.imageCompress.presets') }}</span>
+        <el-button size="small" text @click="applyPreset('web')">{{ t('pages.imageCompress.presetWeb') }}</el-button>
+        <el-button size="small" text @click="applyPreset('thumb')">{{ t('pages.imageCompress.presetThumb') }}</el-button>
+        <el-button size="small" text @click="applyPreset('chat')">{{ t('pages.imageCompress.presetChat') }}</el-button>
 
         <div class="option-actions">
-          <el-button size="small" text @click="resetOptions">恢复默认</el-button>
-          <el-button size="small" text :disabled="results.length === 0" @click="clearAll">清空</el-button>
-          <el-button size="small" type="primary" :loading="busy" :disabled="files.length === 0" @click="run">重新处理</el-button>
+          <el-button size="small" text @click="resetOptions">{{ t('pages.imageCompress.resetDefaults') }}</el-button>
+          <el-button size="small" text :disabled="results.length === 0" @click="clearAll">{{ t('pages.imageCompress.clear') }}</el-button>
+          <el-button size="small" type="primary" :loading="busy" :disabled="files.length === 0" @click="run">{{ t('pages.imageCompress.reprocess') }}</el-button>
         </div>
       </div>
 
-      <div class="hint">
-        全部在本机 Canvas 完成，**不上传任何文件**。手机竖拍的 JPEG 会按 EXIF 自动摆正；
-        转 JPEG 时透明区域会被填上上面的底色（否则会变成黑块）。
+      <div class="hint">{{ t('pages.imageCompress.localOnlyHint') }}{{ t('pages.imageCompress.filledWithBg') }}
       </div>
     </el-card>
 
     <div v-if="results.length === 0" class="drop-zone" :class="{ dragging }" @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false" @drop.prevent="onDrop">
-      <el-empty description="把图片拖到这里，或点下面的按钮">
+      <el-empty :description="t('pages.imageCompress.dropHereHint')">
         <div class="drop-actions">
-          <label class="pick-button">
-            选择图片
+          <label class="pick-button">{{ t('pages.imageCompress.selectImages') }}      
             <input type="file" accept="image/*" multiple hidden @change="onPick" />
           </label>
-          <el-button :disabled="!fileBridgeAvailable" @click="pickFromSystem">从系统选…</el-button>
+          <el-button :disabled="!fileBridgeAvailable" @click="pickFromSystem">{{ t('pages.imageCompress.pickFromSystem') }}</el-button>
         </div>
-        <div class="drop-hint">支持 PNG / JPEG / WebP / GIF / BMP / AVIF，可一次拖入多张</div>
+        <div class="drop-hint">{{ t('pages.imageCompress.dropHint') }}</div>
       </el-empty>
     </div>
 
@@ -443,27 +458,27 @@ const supportsWebp = (() => {
       <el-card shadow="never" class="summary-card">
         <div class="summary-row">
           <div class="summary-cell">
-            <span class="summary-label">张数</span>
+            <span class="summary-label">{{ t('pages.imageCompress.countLabel') }}</span>
             <span class="summary-value">{{ summary.count }}</span>
           </div>
           <div class="summary-cell">
-            <span class="summary-label">原大小</span>
+            <span class="summary-label">{{ t('pages.imageCompress.originalSize') }}</span>
             <span class="summary-value">{{ formatBytes(summary.originalBytes) }}</span>
           </div>
           <div class="summary-cell">
-            <span class="summary-label">处理后</span>
+            <span class="summary-label">{{ t('pages.imageCompress.processedSize') }}</span>
             <span class="summary-value">{{ formatBytes(summary.outputBytes) }}</span>
           </div>
           <div class="summary-cell">
-            <span class="summary-label">总变化</span>
+            <span class="summary-label">{{ t('pages.imageCompress.totalChange') }}</span>
             <span class="summary-value c-save">{{ savingText(summary.originalBytes, summary.outputBytes) }}</span>
           </div>
-          <el-tag v-if="summary.failed > 0" size="small" type="danger" effect="plain">{{ summary.failed }} 张失败</el-tag>
-          <el-tag v-if="busy" size="small" effect="plain">处理中 {{ progress.done }} / {{ progress.total }}</el-tag>
+          <el-tag v-if="summary.failed > 0" size="small" type="danger" effect="plain">{{ summary.failed }}{{ t('pages.imageCompress.failedCount') }}{{ t('pages.imageCompress.failedSuffix') }}</el-tag>
+          <el-tag v-if="busy" size="small" effect="plain">{{ t('pages.imageCompress.processing') }} {{ progress.done }} / {{ progress.total }}</el-tag>
 
           <div class="summary-actions">
-            <el-button size="small" text :disabled="!active || !!active.error" @click="saveActive">保存当前</el-button>
-            <el-button size="small" type="primary" :disabled="summary.count === 0" @click="saveAll">全部打包下载</el-button>
+            <el-button size="small" text :disabled="!active || !!active.error" @click="saveActive">{{ t('pages.imageCompress.saveCurrent') }}</el-button>
+            <el-button size="small" type="primary" :disabled="summary.count === 0" @click="saveAll">{{ t('pages.imageCompress.downloadAll') }}</el-button>
           </div>
         </div>
       </el-card>
@@ -495,10 +510,10 @@ const supportsWebp = (() => {
         <el-card shadow="never" class="preview-card">
           <template #header>
             <div class="pane-header">
-              <span class="pane-title">预览</span>
+              <span class="pane-title">{{ t('pages.imageCompress.preview') }}</span>
               <span v-if="active && !active.error" class="pane-note">
-                <el-tag v-if="previewing" size="small" type="warning" effect="plain">实时重算中…</el-tag>
-                <el-tag v-else size="small" type="success" effect="plain">实时预览</el-tag>
+                <el-tag v-if="previewing" size="small" type="warning" effect="plain">{{ t('pages.imageCompress.recalculating') }}</el-tag>
+                <el-tag v-else size="small" type="success" effect="plain">{{ t('pages.imageCompress.livePreview') }}</el-tag>
                 {{ active.originalWidth }}×{{ active.originalHeight }} → {{ active.width }}×{{ active.height }} ·
                 {{ active.mimeType }}
               </span>
@@ -506,18 +521,17 @@ const supportsWebp = (() => {
           </template>
           <div class="preview-body">
             <img v-if="active && !active.error" :src="active.url" class="preview-image" :alt="active.file.name" />
-            <el-empty v-else :description="active?.error || '选一张看预览'" :image-size="60" />
+            <el-empty v-else :description="active?.error || t('pages.imageCompress.pickOneToPreview')" :image-size="60" />
           </div>
           <div v-if="active && !active.error" class="preview-actions">
             <span class="preview-name">{{ outputName(active.file.name, active.extension) }}</span>
-            <el-button size="small" text @click="rerunActive">按当前选项重算</el-button>
-            <el-button size="small" @click="saveActive">保存</el-button>
+            <el-button size="small" text @click="rerunActive">{{ t('pages.imageCompress.rerunActive') }}</el-button>
+            <el-button size="small" @click="saveActive">{{ t('pages.imageCompress.save') }}</el-button>
           </div>
         </el-card>
       </div>
 
-      <div class="drop-strip" :class="{ dragging }" @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false" @drop.prevent="onDrop">
-        继续拖入图片可替换当前批次
+      <div class="drop-strip" :class="{ dragging }" @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false" @drop.prevent="onDrop">{{ t('pages.imageCompress.dropMoreHint') }}{{ t('pages.imageCompress.dropHint') }}
       </div>
     </template>
   </div>
@@ -551,13 +565,13 @@ const supportsWebp = (() => {
 }
 
 .field-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .field-hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
 
   &.warn {
@@ -567,13 +581,13 @@ const supportsWebp = (() => {
 
 .field-value {
   min-width: 40px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   font-variant-numeric: tabular-nums;
   color: var(--el-text-color-secondary);
 }
 
 .preset-label {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -604,7 +618,7 @@ const supportsWebp = (() => {
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-placeholder);
 }
@@ -637,7 +651,7 @@ const supportsWebp = (() => {
   align-items: center;
   height: 32px;
   padding: 0 15px;
-  font-size: 14px;
+  font-size: var(--yd-font-base);
   color: var(--el-color-white);
   background: var(--el-color-primary);
   border-radius: 4px;
@@ -651,7 +665,7 @@ const supportsWebp = (() => {
 
 .drop-hint {
   margin-top: 10px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -677,12 +691,12 @@ const supportsWebp = (() => {
 }
 
 .summary-label {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .summary-value {
-  font-size: 15px;
+  font-size: var(--yd-font-base);
   font-weight: 600;
 }
 
@@ -774,14 +788,14 @@ const supportsWebp = (() => {
 
 .file-name {
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .file-meta {
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -791,7 +805,7 @@ const supportsWebp = (() => {
 }
 
 .file-error {
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
   color: var(--el-color-danger);
 }
 
@@ -803,12 +817,12 @@ const supportsWebp = (() => {
 }
 
 .pane-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
 }
 
 .pane-note {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -840,7 +854,7 @@ const supportsWebp = (() => {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -849,7 +863,7 @@ const supportsWebp = (() => {
 .drop-strip {
   flex-shrink: 0;
   padding: 10px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
   text-align: center;
   border: 1px dashed var(--el-border-color);

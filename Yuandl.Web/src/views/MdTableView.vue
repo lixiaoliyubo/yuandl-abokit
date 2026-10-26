@@ -3,6 +3,7 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
@@ -15,6 +16,7 @@ import {
   parseDelimited,
   parseMarkdownTable,
   type ColumnAlign,
+  type MdTableNote,
   type MdTableOptions,
 } from '@/utils/mdTable'
 defineOptions({ name: "dataformat-md-table" });
@@ -33,19 +35,22 @@ defineOptions({ name: "dataformat-md-table" });
 
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const { t } = useI18n()
 
 const sourceMode = ref<'delimited' | 'markdown'>('delimited')
 const input = ref('')
 const delimiter = ref('\t')
 const options = ref<MdTableOptions>({ ...DEFAULT_OPTIONS })
 const aligns = ref<ColumnAlign[]>([])
-const notes = ref<string[]>([])
+const notes = ref<MdTableNote[]>([])
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
-async function copyText(text: string, label = '内容'): Promise<void> {
+/** 复制文本。 */
+async function copyText(text: string, label?: string): Promise<void> {
   if (!text) {
     return
   }
@@ -55,9 +60,9 @@ async function copyText(text: string, label = '内容'): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`${label}已复制`)
+    ElMessage.success(t('pages.mdTable.copied', { label: label ?? t('pages.mdTable.contentLabel') }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.mdTable.copyFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -98,7 +103,6 @@ watch(
   },
   { immediate: true },
 )
-
 const output = computed(() => {
   if (table.value.rows.length === 0) {
     return ''
@@ -108,11 +112,13 @@ const output = computed(() => {
 
 const hasOutput = computed(() => output.value.length > 0)
 
+/** 设置全部对齐。 */
 function setAllAlign(align: ColumnAlign): void {
   options.value.align = align
   aligns.value = aligns.value.map(() => align)
 }
 
+/** 设置列对齐。 */
 function setColumnAlign(index: number, align: ColumnAlign): void {
   const next = [...aligns.value]
   next[index] = align
@@ -130,9 +136,10 @@ function loadDemo(kind: 'simple' | 'wide'): void {
   sourceMode.value = 'delimited'
   input.value = kind === 'simple' ? DEMO_CSV : DEMO_WIDE_CSV
   delimiter.value = ','
-  ElMessage.success('已载入示例')
+  ElMessage.success(t('pages.mdTable.demoLoaded'))
 }
 
+/** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
     let text = ''
@@ -143,24 +150,50 @@ async function pasteInput(): Promise<void> {
       text = await navigator.clipboard.readText()
     }
     if (!text.trim()) {
-      ElMessage.info('剪贴板里没有文本')
+      ElMessage.info(t('pages.mdTable.clipboardEmpty'))
       return
     }
     input.value = text
     if (sourceMode.value === 'delimited') {
       delimiter.value = guessDelimiter(text)
     }
-    ElMessage.success('已粘贴')
+    ElMessage.success(t('pages.mdTable.pasted'))
   } catch (cause: unknown) {
-    ElMessage.error(`读取剪贴板失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.mdTable.readClipboardFailed', { msg: toMessage(cause) }))
   }
 }
 
+/**
+ * 原生「打开文件」对话框的过滤器。
+ *
+ * 🔴 `|` 是 vue-i18n 的**复数分隔符** —— 词条里不能直接写竖线，
+ *    所以拆成「描述」「通配符」两条，再由页面拼回去（见 `pages.mdTable.pickFilter*`）。
+ */
+const pickFilter = computed(() =>
+  [
+    t('pages.mdTable.pickFilterTable'),
+    t('pages.mdTable.pickFilterTablePattern'),
+    t('pages.mdTable.pickFilterAll'),
+    t('pages.mdTable.pickFilterAllPattern'),
+  ].join('|'),
+)
+
+/** 原生「另存为」对话框的过滤器（同样拆开竖线） */
+const saveFilter = computed(() =>
+  [
+    t('pages.mdTable.saveFilterMarkdown'),
+    t('pages.mdTable.saveFilterMarkdownPattern'),
+    t('pages.mdTable.saveFilterText'),
+    t('pages.mdTable.saveFilterTextPattern'),
+  ].join('|'),
+)
+
+/** 打开文件。 */
 async function openFile(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择表格或文本文件',
-      filter: '表格与文本 (*.csv;*.tsv;*.txt;*.md)|*.csv;*.tsv;*.txt;*.md|所有文件 (*.*)|*.*',
+      title: t('pages.mdTable.pickTitle'),
+      filter: pickFilter.value,
     })
     if (picked.canceled || picked.paths.length === 0) {
       return
@@ -173,30 +206,31 @@ async function openFile(): Promise<void> {
       sourceMode.value = 'delimited'
       delimiter.value = picked.paths[0].toLowerCase().endsWith('.tsv') ? '\t' : guessDelimiter(read.text)
     }
-    ElMessage.success(`已载入 ${picked.paths[0]}`)
+    ElMessage.success(t('pages.mdTable.loaded', { path: picked.paths[0] }))
   } catch (cause: unknown) {
-    ElMessage.error(`打开文件失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.mdTable.openFailed', { msg: toMessage(cause) }))
   }
 }
 
+/** 保存输出。 */
 async function saveOutput(): Promise<void> {
   try {
     const target = await hostApi.file.pickSave({
-      title: '保存 Markdown 表格',
-      filter: 'Markdown (*.md)|*.md|文本 (*.txt)|*.txt',
+      title: t('pages.mdTable.saveTitle'),
+      filter: saveFilter.value,
       fileName: 'table.md',
     })
     if (target.canceled || !target.path) {
       return
     }
     await hostApi.file.writeText(target.path, output.value)
-    ElMessage.success(`已保存到 ${target.path}`)
+    ElMessage.success(t('pages.mdTable.saved', { path: target.path }))
   } catch (cause: unknown) {
-    ElMessage.error(`保存失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.mdTable.saveFailed', { msg: toMessage(cause) }))
   }
 }
 
-const dropLoad: DropLoadOptions = {
+const dropLoad = computed<DropLoadOptions>(() => ({
   exts: ['.md', '.csv', '.tsv', '.txt'],
   onLoad: (content, fileName) => {
     input.value = content
@@ -211,15 +245,15 @@ const dropLoad: DropLoadOptions = {
       delimiter.value = guessDelimiter(content)
     }
   },
-  hint: '松开载入表格文件',
-}
+  hintKey: 'pages.mdTable.dropHint',
+}))
 
-const alignLabel: Record<ColumnAlign, string> = {
-  none: '—',
-  left: '左',
-  center: '中',
-  right: '右',
-}
+const alignLabel = computed<Record<ColumnAlign, string>>(() => ({
+  none: t('pages.mdTable.alignNone'),
+  left: t('pages.mdTable.alignLeft'),
+  center: t('pages.mdTable.alignCenter'),
+  right: t('pages.mdTable.alignRight'),
+}))
 
 const alignOptions: ColumnAlign[] = ['none', 'left', 'center', 'right']
 
@@ -235,53 +269,64 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
     <el-card shadow="never" class="bar">
       <div class="bar-row">
         <el-radio-group v-model="sourceMode" size="small">
-          <el-radio-button value="delimited">CSV / TSV / Excel 粘贴</el-radio-button>
-          <el-radio-button value="markdown">已有 Markdown 表格</el-radio-button>
+          <el-radio-button value="delimited">{{ t('pages.mdTable.sourceDelimited') }}</el-radio-button>
+          <el-radio-button value="markdown">{{ t('pages.mdTable.sourceMarkdown') }}</el-radio-button>
         </el-radio-group>
 
         <template v-if="sourceMode === 'delimited'">
-          <span class="bar-label">分隔符</span>
+          <span class="bar-label">{{ t('pages.mdTable.delimiterLabel') }}</span>
           <el-radio-group v-model="delimiter" size="small">
             <el-radio-button value="\t">Tab</el-radio-button>
-            <el-radio-button value=",">逗号</el-radio-button>
-            <el-radio-button value=";">分号</el-radio-button>
-            <el-radio-button value="|">竖线</el-radio-button>
+            <el-radio-button value=",">{{ t('pages.mdTable.delimiterComma') }}</el-radio-button>
+            <el-radio-button value=";">{{ t('pages.mdTable.delimiterSemicolon') }}</el-radio-button>
+            <el-radio-button value="|">{{ t('pages.mdTable.delimiterPipe') }}</el-radio-button>
           </el-radio-group>
         </template>
 
-        <el-checkbox v-model="options.headerRow" size="small">首行是表头</el-checkbox>
-        <el-checkbox v-model="options.pad" size="small">对齐列宽</el-checkbox>
-        <el-checkbox v-model="options.escapePipe" size="small">转义竖线</el-checkbox>
-        <el-checkbox v-model="options.leadingPipe" size="small">首尾竖线</el-checkbox>
+        <el-checkbox v-model="options.headerRow" size="small">{{ t('pages.mdTable.headerRow') }}</el-checkbox>
+        <el-checkbox v-model="options.pad" size="small">{{ t('pages.mdTable.padColumns') }}</el-checkbox>
+        <el-checkbox v-model="options.escapePipe" size="small">{{ t('pages.mdTable.escapePipe') }}</el-checkbox>
+        <el-checkbox v-model="options.leadingPipe" size="small">{{ t('pages.mdTable.leadingPipe') }}</el-checkbox>
 
         <div class="bar-actions">
-          <el-button size="small" @click="loadDemo('simple')">示例</el-button>
-          <el-button size="small" @click="loadDemo('wide')">宽表示例</el-button>
-          <el-button size="small" text @click="pasteInput">粘贴</el-button>
-          <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">打开文件</el-button>
-          <el-button size="small" :disabled="!hasOutput" @click="saveOutput">保存</el-button>
-          <el-button size="small" :disabled="!hasOutput" @click="copyText(output, '表格')">复制</el-button>
+          <el-button size="small" @click="loadDemo('simple')">{{ t('pages.mdTable.demo') }}</el-button>
+          <el-button size="small" @click="loadDemo('wide')">{{ t('pages.mdTable.demoWide') }}</el-button>
+          <el-button size="small" text @click="pasteInput">{{ t('pages.mdTable.paste') }}</el-button>
+          <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
+            {{ t('pages.mdTable.openFile') }}
+          </el-button>
+          <el-button size="small" :disabled="!hasOutput" @click="saveOutput">{{ t('pages.mdTable.save') }}</el-button>
+          <el-button size="small" :disabled="!hasOutput" @click="copyText(output, t('pages.mdTable.tableLabel'))">
+            {{ t('pages.mdTable.copy') }}
+          </el-button>
         </div>
       </div>
 
       <div class="hint">
-        从 Excel / WPS 直接选中区域复制，粘进来就是 Tab 分隔（分隔符会自动识别）。
-        列宽按<strong>显示宽度</strong>补齐：中日韩字符与全角标点算 2 列，所以中文表格也能对得齐。
-        单元格内的 <code>|</code> 会转义成 <code>\\|</code>，换行会换成 <code>{{ options.lineBreakMark }}</code>。
+        {{ t('pages.mdTable.hintIntro') }}
+        {{ t('pages.mdTable.hintWidthBefore') }}<strong>{{ t('pages.mdTable.hintWidthStrong') }}</strong>{{
+          t('pages.mdTable.hintWidthAfter')
+        }}
+        {{ t('pages.mdTable.hintCellBefore') }} <code>|</code> {{ t('pages.mdTable.hintCellAfter') }} <code>\\|</code>{{
+          t('pages.mdTable.hintBreakBefore')
+        }}
+        <code>{{ options.lineBreakMark }}</code>{{ t('pages.mdTable.hintBreakAfter') }}
       </div>
     </el-card>
 
     <el-card v-if="table.columns > 0" shadow="never" class="align-card">
       <div class="align-row">
-        <span class="bar-label">列对齐</span>
-        <el-button size="small" text @click="setAllAlign('none')">全无</el-button>
-        <el-button size="small" text @click="setAllAlign('left')">全左</el-button>
-        <el-button size="small" text @click="setAllAlign('center')">全中</el-button>
-        <el-button size="small" text @click="setAllAlign('right')">全右</el-button>
+        <span class="bar-label">{{ t('pages.mdTable.alignTitle') }}</span>
+        <el-button size="small" text @click="setAllAlign('none')">{{ t('pages.mdTable.alignAllNone') }}</el-button>
+        <el-button size="small" text @click="setAllAlign('left')">{{ t('pages.mdTable.alignAllLeft') }}</el-button>
+        <el-button size="small" text @click="setAllAlign('center')">{{ t('pages.mdTable.alignAllCenter') }}</el-button>
+        <el-button size="small" text @click="setAllAlign('right')">{{ t('pages.mdTable.alignAllRight') }}</el-button>
         <span class="divider" />
         <div class="column-list">
           <div v-for="(name, index) in headers" :key="index" class="column-item">
-            <span class="column-name" :title="name">{{ name || `列 ${index + 1}` }}</span>
+            <span class="column-name" :title="name">
+              {{ name || t('pages.mdTable.columnFallback', { index: index + 1 }) }}
+            </span>
             <el-radio-group
               :model-value="aligns[index] ?? options.align"
               size="small"
@@ -300,12 +345,14 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">数据源</span>
+            <span class="pane-title">{{ t('pages.mdTable.paneSource') }}</span>
             <span class="pane-actions">
               <el-tag v-if="table.rows.length" size="small" effect="plain">
-                {{ table.rows.length }} 行 × {{ table.columns }} 列
+                {{ t('pages.mdTable.rowColumnCount', { rows: table.rows.length, columns: table.columns }) }}
               </el-tag>
-              <el-button size="small" text :disabled="!input" @click="input = ''">清空</el-button>
+              <el-button size="small" text :disabled="!input" @click="input = ''">
+                {{ t('pages.mdTable.clear') }}
+              </el-button>
             </span>
           </div>
         </template>
@@ -313,32 +360,50 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
           v-model="input"
           class="editor"
           :language="null"
-          :placeholder="sourceMode === 'markdown' ? '粘贴已有 Markdown 表格，可改列宽与对齐' : '从 Excel 复制后直接粘贴，或贴 CSV / TSV'"
+          :placeholder="
+            sourceMode === 'markdown'
+              ? t('pages.mdTable.placeholderMarkdown')
+              : t('pages.mdTable.placeholderDelimited')
+          "
         />
         <div v-if="notes.length" class="notes">
-          <div v-for="(note, index) in notes" :key="index" class="note-item">· {{ note }}</div>
+          <div v-for="(note, index) in notes" :key="index" class="note-item">
+            · {{ t(note.key, note.params ?? {}) }}
+          </div>
         </div>
       </el-card>
 
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">Markdown 结果</span>
+            <span class="pane-title">{{ t('pages.mdTable.paneResult') }}</span>
             <span class="pane-actions">
-              <el-tag v-if="output" size="small" effect="plain">{{ output.split('\n').length }} 行</el-tag>
-              <el-button size="small" text :disabled="!hasOutput" @click="copyText(output, '表格')">复制</el-button>
+              <el-tag v-if="output" size="small" effect="plain">
+                {{ t('pages.mdTable.lineCount', { count: output.split('\n').length }) }}
+              </el-tag>
+              <el-button size="small" text :disabled="!hasOutput" @click="copyText(output, t('pages.mdTable.tableLabel'))">
+                {{ t('pages.mdTable.copy') }}
+              </el-button>
             </span>
           </div>
         </template>
-        <CodeEditor :model-value="output" class="editor" :language="null" placeholder="生成结果" readonly />
+        <CodeEditor
+          :model-value="output"
+          class="editor"
+          :language="null"
+          :placeholder="t('pages.mdTable.placeholderResult')"
+          readonly
+        />
       </el-card>
     </div>
 
     <el-card v-if="hasOutput" shadow="never" class="block">
       <div class="block-header">
-        <span class="block-title">预览（渲染效果）</span>
+        <span class="block-title">{{ t('pages.mdTable.previewTitle') }}</span>
         <span class="block-actions">
-          <span class="width-note">最长行显示宽度 {{ Math.max(...output.split('\n').map((line) => displayWidth(line))) }} 列</span>
+          <span class="width-note">
+            {{ t('pages.mdTable.maxWidthNote', { width: Math.max(...output.split('\n').map((line) => displayWidth(line))) }) }}
+          </span>
         </span>
       </div>
       <div class="preview-scroll">
@@ -402,7 +467,7 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
 }
 
 .bar-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -439,14 +504,14 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
 .column-name {
   max-width: 110px;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--el-text-color-regular);
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 
@@ -489,7 +554,7 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
 }
 
 .pane-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
 }
 
@@ -512,7 +577,7 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
 }
 
 .note-item {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -525,12 +590,12 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
 }
 
 .block-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
 }
 
 .width-note {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -544,7 +609,7 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
 .md-preview {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 
   th,
   td {

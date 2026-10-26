@@ -1,10 +1,11 @@
 <script setup lang="ts">
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { HostMessageNames } from '@/api/messages'
-import { onHostEvent } from '@/api/bridge'
+import { HostCallError, onHostEvent } from '@/api/bridge'
 import type { DiskUsageDrive, DiskUsageNode, DiskUsageOutcome } from '@/types/host'
 import { rectCanLabel, squarify, type TreemapRect } from '@/utils/treemap'
 defineOptions({ name: "management-disk-usage" });
@@ -21,12 +22,16 @@ defineOptions({ name: "management-disk-usage" });
  * 比五花八门的分类色更有信息量（分类信息在图标与后缀里已经有了）。
  */
 
+const { t } = useI18n()
+
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
 
 /** 当前根路径（空串 = 「此电脑」虚拟根） */
 const currentPath = ref('')
 const loading = ref(false)
+/** 是否正在「停止中」——已点停止、但宿主还没真正打断递归遍历 */
+const stopping = ref(false)
 const outcome = ref<DiskUsageOutcome | null>(null)
 const drives = ref<DiskUsageDrive[]>([])
 
@@ -74,6 +79,7 @@ function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
+/** 加载磁盘。 */
 async function loadDrives(): Promise<void> {
   if (!nativeBridgeAvailable.value) {
     return
@@ -81,16 +87,18 @@ async function loadDrives(): Promise<void> {
   try {
     drives.value = await hostApi.native.diskUsageDrives()
   } catch (cause: unknown) {
-    ElMessage.error(`读取驱动器失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.diskUsage.drivesFailed', { msg: toMessage(cause) }))
   }
 }
 
+/** 扫描。 */
 async function scan(path: string): Promise<void> {
   if (!nativeBridgeAvailable.value) {
-    ElMessage.warning('磁盘分析需要宿主环境')
+    ElMessage.warning(t('pages.diskUsage.needHost'))
     return
   }
   loading.value = true
+  stopping.value = false
   progress.value = null
   try {
     outcome.value = await hostApi.native.diskUsageScan(path)
@@ -100,11 +108,49 @@ async function scan(path: string): Promise<void> {
       drives.value = outcome.value.drives
     }
   } catch (cause: unknown) {
-    ElMessage.error(`扫描失败：${toMessage(cause)}`)
+    // 🔴 取消不是错误：用户主动点的「停止」，不该弹红色错误条。
+    //    已有的结果保持不变（不清空 outcome），用户还能继续看之前扫出来的内容。
+    if (isScanCancelled(cause)) {
+      ElMessage.info(t('pages.diskUsage.scanCancelled'))
+      return
+    }
+    ElMessage.error(t('pages.diskUsage.scanFailed', { msg: toMessage(cause) }))
   } finally {
     loading.value = false
+    stopping.value = false
     progress.value = null
   }
+}
+
+/**
+ * 停止当前正在进行的扫描。
+ *
+ * 🔴 为什么要有「停止中」中间态：宿主收到取消请求后，递归遍历要在下一个
+ *    检查点（每处理一个文件）才真正停下 —— 大目录里可能有几十万文件，
+ *    但检查点是文件级的，实际延迟在毫秒级。把「正在停止」显式画出来，
+ *    用户不会以为按钮没生效而连点。
+ */
+async function stopScan(): Promise<void> {
+  if (!loading.value || stopping.value) {
+    return
+  }
+  stopping.value = true
+  try {
+    await hostApi.native.diskUsageCancel()
+  } catch (cause: unknown) {
+    // 停止失败不该阻断流程：扫描最终仍会因超时或完成而结束
+    ElMessage.warning(t('pages.diskUsage.stopFailed', { msg: toMessage(cause) }))
+    stopping.value = false
+  }
+}
+
+/**
+ * 判断异常是否是「扫描被取消」。
+ *
+ * 宿主用 `code = "ScanCancelled"` 区分取消与真实失败（见 NativeBridge.DiskUsage.cs）。
+ */
+function isScanCancelled(cause: unknown): boolean {
+  return cause instanceof HostCallError && cause.code === 'ScanCancelled'
 }
 
 /* ------------------------------ 实时进度 ------------------------------ */
@@ -141,6 +187,7 @@ onBeforeUnmount(() => {
   offProgress = null
 })
 
+/** 下钻到目标位置。 */
 function drillInto(node: DiskUsageNode): void {
   if (!node.isDirectory) {
     return
@@ -148,6 +195,7 @@ function drillInto(node: DiskUsageNode): void {
   void scan(node.path)
 }
 
+/** 返回上一级目录。 */
 function goUp(): void {
   const list = crumbs.value
   if (list.length <= 1) {
@@ -157,22 +205,24 @@ function goUp(): void {
   void scan(list[list.length - 2].path)
 }
 
+/** 选取文件夹。 */
 async function pickFolder(): Promise<void> {
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前环境不支持系统文件夹对话框')
+    ElMessage.warning(t('pages.diskUsage.noFolderDialog'))
     return
   }
   try {
-    const picked = await hostApi.file.pickFolder({ title: '选择要分析的目录' })
+    const picked = await hostApi.file.pickFolder({ title: t('pages.diskUsage.pickDirTitle') })
     if (picked.canceled || !picked.path) {
       return
     }
     await scan(picked.path)
   } catch (cause: unknown) {
-    ElMessage.error(`选择目录失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.diskUsage.pickDirFailed', { msg: toMessage(cause) }))
   }
 }
 
+/** 打开节点。 */
 async function openNode(node: DiskUsageNode): Promise<void> {
   if (!nativeBridgeAvailable.value) {
     return
@@ -180,7 +230,7 @@ async function openNode(node: DiskUsageNode): Promise<void> {
   try {
     await hostApi.native.revealInExplorer(node.path)
   } catch (cause: unknown) {
-    ElMessage.error(`定位失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.diskUsage.locateFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -225,6 +275,7 @@ const TIER_BG = [
   'var(--el-color-primary-light-8)',
 ]
 
+/** 返回层级样式。 */
 function tierStyle(node: DiskUsageNode): Record<string, string> {
   const tier = sizeTier(node)
   return {
@@ -234,6 +285,7 @@ function tierStyle(node: DiskUsageNode): Record<string, string> {
   }
 }
 
+/** 返回矩形样式。 */
 function rectStyle(rect: TreemapRect, node: DiskUsageNode): Record<string, string> {
   const gap = 1
   return {
@@ -245,6 +297,7 @@ function rectStyle(rect: TreemapRect, node: DiskUsageNode): Record<string, strin
   }
 }
 
+/** 格式化字节。 */
 function formatBytes(bytes: number): string {
   if (!bytes || bytes < 0) {
     return '0 B'
@@ -259,6 +312,7 @@ function formatBytes(bytes: number): string {
   return `${index === 0 ? value : value.toFixed(1)} ${units[index]}`
 }
 
+/** 返回百分比。 */
 function percentOf(size: number): string {
   if (totalSize.value <= 0) {
     return '0%'
@@ -275,6 +329,7 @@ function driveUsedRatio(drive: DiskUsageDrive): number {
   return Math.min(1, (drive.totalBytes - drive.freeBytes) / drive.totalBytes)
 }
 
+/** 返回磁盘 Bar 颜色。 */
 function driveBarColor(drive: DiskUsageDrive): string {
   const ratio = driveUsedRatio(drive)
   if (ratio >= 0.9) {
@@ -321,15 +376,28 @@ onBeforeUnmount(() => {
   <div class="disk-usage">
     <el-card shadow="never" class="toolbar">
       <div class="toolbar-row">
-        <el-button @click="goUp" :disabled="!outcome && !currentPath">上一级</el-button>
-        <el-button :disabled="!fileBridgeAvailable" @click="pickFolder">选目录…</el-button>
-        <el-button :loading="loading" @click="scan(currentPath)">刷新</el-button>
+        <el-button @click="goUp" :disabled="!outcome && !currentPath">{{ t('pages.diskUsage.up') }}</el-button>
+        <el-button :disabled="!fileBridgeAvailable" @click="pickFolder">{{ t('pages.diskUsage.pickDir') }}</el-button>
+        <el-button :loading="loading" :disabled="loading" @click="scan(currentPath)">{{ t('pages.diskUsage.refresh') }}</el-button>
+        <!-- 🔴 停止按钮：只在扫描中出现。大目录（几十万文件）要扫几十秒，
+             没有停止键用户只能干等或切页（切页也不会真停）。 -->
+        <el-button
+          v-if="loading"
+          class="stop-btn"
+          type="danger"
+          plain
+          :loading="stopping"
+          :disabled="stopping"
+          @click="stopScan"
+        >
+          {{ stopping ? t('pages.diskUsage.stopping') : t('pages.diskUsage.stop') }}
+        </el-button>
 
         <el-divider direction="vertical" />
 
         <el-breadcrumb separator="/" class="crumbs">
           <el-breadcrumb-item>
-            <a class="crumb-link" @click.prevent="scan('')">此电脑</a>
+            <a class="crumb-link" @click.prevent="scan('')">{{ t('pages.diskUsage.thisPc') }}</a>
           </el-breadcrumb-item>
           <el-breadcrumb-item v-for="(crumb, index) in crumbs" :key="crumb.path">
             <a class="crumb-link" :class="{ current: index === crumbs.length - 1 }" @click.prevent="scan(crumb.path)">
@@ -343,7 +411,7 @@ onBeforeUnmount(() => {
         <div v-for="drive in drives" :key="drive.name" class="drive-item" @click="scan(drive.name + '\\')">
           <div class="drive-head">
             <span class="drive-name">{{ drive.name }}<span v-if="drive.label" class="drive-label"> · {{ drive.label }}</span></span>
-            <span class="drive-free">可用 {{ formatBytes(drive.freeBytes) }} / {{ formatBytes(drive.totalBytes) }}</span>
+            <span class="drive-free">{{ t('pages.diskUsage.available', { free: formatBytes(drive.freeBytes), total: formatBytes(drive.totalBytes) }) }}</span>
           </div>
           <div class="drive-bar">
             <div class="drive-bar-fill" :style="{ width: `${driveUsedRatio(drive) * 100}%`, background: driveBarColor(drive) }" />
@@ -356,12 +424,14 @@ onBeforeUnmount(() => {
          放在 .body 之外因为 .body 是两列 grid，插进去会把树图挤到第三格。 -->
     <el-card v-if="loading && progress" shadow="never" class="progress-card">
       <div class="progress-head">
-        <span class="progress-title">正在扫描…</span>
+        <span class="progress-title">{{ t('pages.diskUsage.scanning') }}</span>
         <span class="progress-stat">
-          已扫 {{ formatBytes(progress.scannedBytes) }} ·
-          {{ progress.scannedFiles.toLocaleString() }} 个文件 ·
-          {{ progress.scannedDirs.toLocaleString() }} 个子目录 ·
-          {{ (progress.elapsedMs / 1000).toFixed(1) }}s
+          {{ t('pages.diskUsage.scanned', {
+            bytes: formatBytes(progress.scannedBytes),
+            files: progress.scannedFiles.toLocaleString(),
+            dirs: progress.scannedDirs.toLocaleString(),
+            elapsed: (progress.elapsedMs / 1000).toFixed(1),
+          }) }}
         </span>
       </div>
       <el-progress
@@ -371,19 +441,36 @@ onBeforeUnmount(() => {
         striped
         striped-flow
       />
-      <div class="progress-dir mono" :title="progress.currentDir">{{ progress.currentDir }}</div>
+      <div class="progress-foot">
+        <div class="progress-dir mono" :title="progress.currentDir">{{ progress.currentDir }}</div>
+        <!-- 🔴 进度卡上的停止入口：扫描时用户视线在进度条上，
+             工具栏那个按钮可能在视野之外。 -->
+        <el-button
+          class="progress-stop"
+          type="danger"
+          plain
+          size="small"
+          :loading="stopping"
+          :disabled="stopping"
+          @click="stopScan"
+        >
+          {{ stopping ? t('pages.diskUsage.stopping') : t('pages.diskUsage.stop') }}
+        </el-button>
+      </div>
     </el-card>
 
     <div class="body">
       <el-card v-loading="loading" shadow="never" class="map-card">
         <template #header>
           <div class="map-header">
-            <span class="map-title">{{ outcome?.name || '此电脑' }}</span>
+            <span class="map-title">{{ outcome?.name || t('pages.diskUsage.thisPc') }}</span>
             <span v-if="outcome" class="map-meta">
-              {{ formatBytes(totalSize) }} · {{ outcome.totalFiles.toLocaleString() }} 个文件 ·
-              {{ outcome.totalDirectories.toLocaleString() }} 个子目录 · {{ outcome.elapsedMs }} ms
+              {{ formatBytes(totalSize) }} ·
+              {{ t('pages.diskUsage.totalFiles', { count: outcome.totalFiles.toLocaleString() }) }} ·
+              {{ t('pages.diskUsage.totalDirs', { count: outcome.totalDirectories.toLocaleString() }) }} ·
+              {{ t('pages.diskUsage.elapsed', { ms: outcome.elapsedMs }) }}
             </span>
-            <el-tag v-if="outcome?.truncated" size="small" type="warning" effect="plain">已达扫描上限</el-tag>
+            <el-tag v-if="outcome?.truncated" size="small" type="warning" effect="plain">{{ t('pages.diskUsage.truncated') }}</el-tag>
           </div>
         </template>
 
@@ -407,32 +494,31 @@ onBeforeUnmount(() => {
             </template>
           </div>
 
-          <el-empty v-if="!loading && rects.length === 0" description="这一层没有可统计的项" class="map-empty" />
+          <el-empty v-if="!loading && rects.length === 0" :description="t('pages.diskUsage.emptyLevel')" class="map-empty" />
         </div>
 
         <div v-if="othersCount > 0" class="others-hint">
-          另有 {{ othersCount }} 项被合并（合计 {{ formatBytes(othersSize) }}）—— 本层只展示最大的
-          {{ children.length }} 项，双击大目录下钻可看细节。
+          {{ t('pages.diskUsage.othersHint', { count: othersCount, size: formatBytes(othersSize), shown: children.length }) }}
         </div>
       </el-card>
 
       <el-card shadow="never" class="detail-card">
         <template #header>
           <div class="detail-header">
-            <span class="detail-title">{{ hoverNode ? hoverNode.name : '子项排行' }}</span>
-            <el-button v-if="hoverNode" size="small" text @click="openNode(hoverNode)">定位</el-button>
+            <span class="detail-title">{{ hoverNode ? hoverNode.name : t('pages.diskUsage.childRanking') }}</span>
+            <el-button v-if="hoverNode" size="small" text @click="openNode(hoverNode)">{{ t('pages.diskUsage.locate') }}</el-button>
           </div>
         </template>
 
         <div v-if="hoverNode" class="detail-body">
-          <div class="detail-kv"><span>大小</span><strong>{{ formatBytes(hoverNode.size) }}</strong></div>
-          <div class="detail-kv"><span>占比</span><strong>{{ percentOf(hoverNode.size) }}</strong></div>
-          <div class="detail-kv"><span>类型</span><strong>{{ hoverNode.isDirectory ? '目录' : '文件' }}</strong></div>
-          <div class="detail-kv"><span>文件数</span><strong>{{ hoverNode.fileCount.toLocaleString() }}</strong></div>
-          <div class="detail-kv"><span>修改时间</span><strong>{{ hoverNode.modified || '—' }}</strong></div>
+          <div class="detail-kv"><span>{{ t('pages.diskUsage.size') }}</span><strong>{{ formatBytes(hoverNode.size) }}</strong></div>
+          <div class="detail-kv"><span>{{ t('pages.diskUsage.ratio') }}</span><strong>{{ percentOf(hoverNode.size) }}</strong></div>
+          <div class="detail-kv"><span>{{ t('pages.diskUsage.type') }}</span><strong>{{ hoverNode.isDirectory ? t('pages.diskUsage.typeDir') : t('pages.diskUsage.typeFile') }}</strong></div>
+          <div class="detail-kv"><span>{{ t('pages.diskUsage.fileCount') }}</span><strong>{{ hoverNode.fileCount.toLocaleString() }}</strong></div>
+          <div class="detail-kv"><span>{{ t('pages.diskUsage.modified') }}</span><strong>{{ hoverNode.modified || '—' }}</strong></div>
           <div class="detail-path">{{ hoverNode.path }}</div>
           <el-button v-if="hoverNode.isDirectory" size="small" type="primary" plain class="detail-drill" @click="drillInto(hoverNode)">
-            下钻到此目录
+            {{ t('pages.diskUsage.drillInto') }}
           </el-button>
         </div>
 
@@ -445,7 +531,7 @@ onBeforeUnmount(() => {
             <span class="rank-size">{{ formatBytes(node.size) }}</span>
             <span class="rank-pct">{{ percentOf(node.size) }}</span>
           </div>
-          <div v-if="children.length === 0" class="rank-empty">点上方选一个目录开始分析</div>
+          <div v-if="children.length === 0" class="rank-empty">{{ t('pages.diskUsage.rankEmpty') }}</div>
         </div>
       </el-card>
     </div>
@@ -486,7 +572,7 @@ onBeforeUnmount(() => {
 }
 
 .crumb-link {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   cursor: pointer;
 
@@ -529,7 +615,7 @@ onBeforeUnmount(() => {
 }
 
 .drive-name {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
 }
 
@@ -539,7 +625,7 @@ onBeforeUnmount(() => {
 }
 
 .drive-free {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -584,24 +670,46 @@ onBeforeUnmount(() => {
 }
 
 .progress-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .progress-stat {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   font-variant-numeric: tabular-nums;
 }
 
 /* 当前目录单行省略：路径可能很长，不能让它把卡片撑宽 */
 .progress-dir {
-  font-size: 11.5px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 进度卡底部：路径占满剩余宽度，停止按钮靠右固定 */
+.progress-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--yd-space-3);
+  margin-top: var(--yd-space-2);
+
+  .progress-dir {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+.progress-stop {
+  flex: none;
+}
+
+/* 工具栏的停止按钮：与「刷新」留一点间距，别贴死 */
+.stop-btn {
+  margin-left: var(--yd-space-2);
 }
 
 .map-card {
@@ -626,7 +734,7 @@ onBeforeUnmount(() => {
 }
 
 .map-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
 }
 
@@ -634,7 +742,7 @@ onBeforeUnmount(() => {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -673,7 +781,7 @@ onBeforeUnmount(() => {
 
 .cell-name {
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   line-height: 1.3;
   text-overflow: ellipsis;
@@ -682,7 +790,7 @@ onBeforeUnmount(() => {
 
 .cell-size {
   overflow: hidden;
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
   opacity: 0.85;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -698,7 +806,7 @@ onBeforeUnmount(() => {
 
 .others-hint {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -724,7 +832,7 @@ onBeforeUnmount(() => {
 
 .detail-title {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -739,7 +847,7 @@ onBeforeUnmount(() => {
 .detail-kv {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 
   strong {
@@ -750,7 +858,7 @@ onBeforeUnmount(() => {
 
 .detail-path {
   padding: 6px 8px;
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
   line-height: 1.5;
   color: var(--el-text-color-regular);
   word-break: break-all;
@@ -773,7 +881,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   align-items: center;
   padding: 4px 6px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   border-radius: 4px;
   cursor: pointer;
 
@@ -811,7 +919,7 @@ onBeforeUnmount(() => {
 
 .rank-empty {
   padding: 24px 0;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
   text-align: center;
 }

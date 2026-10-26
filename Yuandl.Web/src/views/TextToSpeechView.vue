@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { hostApi } from '@/api/host'
 import { HostMessageNames, type TtsStatePayload, type TtsVoicePayload } from '@/api/messages'
@@ -26,12 +27,16 @@ defineOptions({ name: "string-texttospeech" });
  */
 
 /* ---- 数据 ---- */
-const DEFAULT_TEXT =
-  '在一片宁静的森林里，住着一只毛茸茸的小白兔，它浑身雪白，就像冬日里最纯净的雪花，两只长长的耳朵总是竖着，红宝石般的眼睛闪烁着好奇与灵动的光芒。每天，小白兔都会在森林里玩耍，它最爱去森林深处的那片草地，那里有五颜六色的花朵，像一个个小太阳，散发着迷人的香气，吸引着蝴蝶和蜜蜂在花丛中翩翩起舞。小白兔会在草地上欢快地奔跑，和小动物们一起分享快乐。有一天，森林里突然传来一阵可怕的消息：一场凶猛的暴风雨即将来临。小动物们都陷入了恐慌，它们纷纷躲进自己的小窝里，不敢出门。小白兔却没有躲起来，它想起森林边缘住着一位行动不便的兔奶奶。兔奶奶年纪大了，家里的储备可能不够应对这场暴风雨。小白兔决定去帮助兔奶奶。它 topping呼呼作响的大风，艰难地向兔奶奶家走去。豆大的雨点 噼里啪啦 地砸下来，打在小白兔身上，疼得它直哆嗦。但小白兔没有退缩，它努力睁大眼睛，在雨中辨认着道路。终于，小白兔来到了兔奶奶家。它帮兔奶奶把窗户关好，用木板挡住门口，防止雨水灌进去。然后，小白兔又拿出自己带来的食物，和兔奶奶一起分享。暴风雨过去了，阳光重新洒在森林里。小动物们都走出家门，看到小白兔帮助了兔奶奶，大家都对它竖起了大拇指。从那以后，小白兔成了森林里的小英雄，它的勇敢和善良被大家铭记，也激励着森林里的每一个小动物，在别人需要帮助的时候，勇敢地伸出援手。'
+const { t, locale } = useI18n()
 
-const inputValue = ref(DEFAULT_TEXT)
+/** 示例文本：英文态给英文样例（否则朗读的是另一种语言） */
+const sampleText = computed(() =>
+  locale.value === 'en-US' ? t('pages.textToSpeech.sampleTextEn') : t('pages.textToSpeech.sampleText'),
+)
+
+const inputValue = ref(sampleText.value)
 const gender = ref<'Female' | 'Male'>('Female')
-const locale = ref('')
+const voiceLocale = ref('')
 const shortName = ref('')
 const volume = ref(80)
 const rate = ref(0)
@@ -49,6 +54,10 @@ const localSpeaking = ref(false)
 const playing = computed(() => state.value.playing || localSpeaking.value)
 
 /* ---- 三级联动（旧 Gender/Locale setter 的等价物） ---- */
+/** 音色所在地的括号：中文用全角，英文用半角 */
+const countryParen = computed(() => (locale.value === 'en-US' ? ' (' : '（'))
+const countryParenEnd = computed(() => (locale.value === 'en-US' ? ')' : '）'))
+
 const localeOptions = computed(() => {
   const seen = new Set<string>()
   return voices.value
@@ -58,13 +67,13 @@ const localeOptions = computed(() => {
       seen.add(v.locale)
       return true
     })
-    .map((v) => ({ value: v.locale, text: `${v.country}（${v.locale}）` }))
+    .map((v) => ({ value: v.locale, text: `${v.country}${countryParen.value}${v.locale}${countryParenEnd.value}` }))
 })
 
 const voiceOptions = computed(() => {
   const seen = new Set<string>()
   return voices.value
-    .filter((v) => v.gender === gender.value && v.locale === locale.value)
+    .filter((v) => v.gender === gender.value && v.locale === voiceLocale.value)
     .filter((v) => {
       if (seen.has(v.shortName)) return false
       seen.add(v.shortName)
@@ -73,19 +82,50 @@ const voiceOptions = computed(() => {
     .map((v) => ({ value: v.shortName, text: v.shortName }))
 })
 
+/** 响应性别改变事件。 */
 function onGenderChange(): void {
   // 旧 Gender setter：Locales.Clear() 并重建（不重置 locale/voice，交给用户重选）
-  if (!localeOptions.value.some((o) => o.value === locale.value)) {
-    locale.value = ''
+  if (!localeOptions.value.some((o) => o.value === voiceLocale.value)) {
+    voiceLocale.value = ''
     shortName.value = ''
   }
 }
 
+/** 响应语言改变事件。 */
 function onLocaleChange(): void {
   // 旧 Locale setter：重建 VoiceComboBox 并自动选中第一项
   voiceOptions.value // 触发重算
   shortName.value = voiceOptions.value[0]?.value ?? ''
 }
+
+/* ---- 文件对话框过滤器（`|` 由页面拼，词条里不存竖线） ---- */
+const openFileFilter = computed(() =>  [
+    t('pages.textToSpeech.pickFilterText'),
+    t('pages.textToSpeech.pickFilterTextPattern'),
+    t('pages.textToSpeech.pickFilterAll'),
+    t('pages.textToSpeech.pickFilterAllPattern'),
+  ].join('|'),
+)
+
+const saveAudioFilter = computed(() =>
+  [
+    t('pages.textToSpeech.pickFilterAudioAll'),
+    t('pages.textToSpeech.pickFilterAudioAllPattern'),
+    t('pages.textToSpeech.pickFilterMp3'),
+    t('pages.textToSpeech.pickFilterMp3Pattern'),
+    t('pages.textToSpeech.pickFilterWav'),
+    t('pages.textToSpeech.pickFilterWavPattern'),
+    t('pages.textToSpeech.pickFilterFlac'),
+    t('pages.textToSpeech.pickFilterFlacPattern'),
+    t('pages.textToSpeech.pickFilterAac'),
+    t('pages.textToSpeech.pickFilterAacPattern'),
+    t('pages.textToSpeech.pickFilterOgg'),
+    t('pages.textToSpeech.pickFilterOggPattern'),
+  ].join('|'),
+)
+
+/** 🔴 标签列宽随语言变（英文标签更长） */
+const labelWidth = computed(() => (locale.value === 'en-US' ? '96px' : '70px'))
 
 /* ---- 命令 ---- */
 async function onPlay(): Promise<void> {
@@ -96,9 +136,9 @@ async function onPlay(): Promise<void> {
     if (state.value.playing) state.value = await hostApi.tts.stop()
     return
   }
-  if (!locale.value || !shortName.value) {
+  if (!voiceLocale.value || !shortName.value) {
     // 旧提示逐字
-    ElMessage.warning('请先选择语言、人物')
+    ElMessage.warning(t('pages.textToSpeech.selectVoiceFirst'))
     return
   }
   try {
@@ -128,38 +168,36 @@ async function tryLocalFallback(err: unknown): Promise<boolean> {
   // 桥接回传的 gender 是宽松 string，这里收窄成联合类型（取不到就当未指定，交由 pickVoice 择优）
   const raw = voices.value.find((v) => v.shortName === shortName.value)?.gender
   const gender = raw === 'Female' || raw === 'Male' ? raw : undefined
-  const voice = await localSpeech.pickVoice(locale.value, gender)
+  const voice = await localSpeech.pickVoice(voiceLocale.value, gender)
   if (!voice) return false
 
-  ElMessage.warning(
-    `在线语音服务不可用，已改用本机语音「${voice.name}」朗读。` +
-      '注意：本机语音仅用于试听，不能保存为音频文件。',
-  )
+  ElMessage.warning(t('pages.textToSpeech.localFallbackWarn', { voice: voice.name }))
   localSpeaking.value = true
   try {
     const result = await localSpeech.speak(
       inputValue.value,
-      { locale: locale.value, gender, rate: rate.value, volume: volume.value },
+      { locale: voiceLocale.value, gender, rate: rate.value, volume: volume.value },
       voice,
     )
-    if (result === 'error') ElMessage.error('本机语音朗读失败')
+    if (result === 'error') ElMessage.error(t('pages.textToSpeech.localSpeakFailed'))
   } finally {
     localSpeaking.value = false
   }
   return true
 }
 
+/** 响应批量事件。 */
 async function onBatch(): Promise<void> {
   if (state.value.batchRunning) {
     state.value = await hostApi.tts.batchStop()
     return
   }
-  if (!locale.value || !shortName.value) {
-    ElMessage.warning('请先选择语言、人物')
+  if (!voiceLocale.value || !shortName.value) {
+    ElMessage.warning(t('pages.textToSpeech.selectVoiceFirst'))
     return
   }
   if (!batchDirPath.value.trim()) {
-    ElMessage.warning('请选择批量处理的文件夹')
+    ElMessage.warning(t('pages.textToSpeech.selectBatchDir'))
     return
   }
   try {
@@ -174,6 +212,7 @@ async function onBatch(): Promise<void> {
   }
 }
 
+/** 响应粘贴事件。 */
 async function onPaste(): Promise<void> {
   try {
     const r = await hostApi.native.readClipboardText()
@@ -183,39 +222,44 @@ async function onPaste(): Promise<void> {
   }
 }
 
+/** 响应打开文件事件。 */
 async function onOpenFile(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '打开文本文件',
-      filter: '文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*',
+      title: t('pages.textToSpeech.openFileTitle'),
+      filter: openFileFilter.value,
     })
     if (picked.canceled || picked.paths.length === 0) return
     const content = await hostApi.file.readText(picked.paths[0])
     inputValue.value = content.text
   } catch (err) {
-    ElMessage.error(`读取文件时出错: ${describeError(err)}`)
+    ElMessage.error(t('pages.textToSpeech.readFileError', { msg: describeError(err) }))
   }
 }
 
+/** 响应下载事件。 */
 async function onDownload(): Promise<void> {
   try {
     const picked = await hostApi.file.pickSave({
-      title: '保存音频文件',
-      filter:
-        'All Audio Files|*.mp3;*.wav;*.flac;*.aac;*.ogg|MP3 Files (*.mp3)|*.mp3|WAV Files (*.wav)|*.wav|FLAC Files (*.flac)|*.flac|AAC Files (*.aac)|*.aac|OGG Files (*.ogg)|*.ogg',
+      title: t('pages.textToSpeech.saveAudioTitle'),
+      filter: saveAudioFilter.value,
     })
     if (picked.canceled || !picked.path) return
     await hostApi.tts.downloadAudio(picked.path)
-    ElMessage.success('保存成功')
+    ElMessage.success(t('pages.textToSpeech.saved'))
   } catch (err) {
     ElMessage.warning(describeError(err))
   }
 }
 
+/** 响应选择目录事件。 */
 async function onSelectDir(which: 'save' | 'batch'): Promise<void> {
   try {
     const picked = await hostApi.file.pickFolder({
-      title: which === 'save' ? '选择保存文件位置' : '批量处理文件夹位置',
+      title:
+        which === 'save'
+          ? t('pages.textToSpeech.pickSaveDirTitle')
+          : t('pages.textToSpeech.pickBatchDirTitle'),
     })
     if (picked.canceled || !picked.path) return
     if (which === 'save') savePath.value = picked.path
@@ -225,6 +269,7 @@ async function onSelectDir(which: 'save' | 'batch'): Promise<void> {
   }
 }
 
+/** 描述错误。 */
 function describeError(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
 }
@@ -236,7 +281,7 @@ onMounted(async () => {
   disposers.push(onHostEvent<TtsStatePayload>(HostMessageNames.TtsState, (s) => (state.value = s)))
   try {
     voices.value = await hostApi.tts.getVoices()
-    locale.value = 'zh-CN'
+    voiceLocale.value = 'zh-CN'
     onLocaleChange()
   } catch (err) {
     ElMessage.error(describeError(err))
@@ -252,56 +297,55 @@ onUnmounted(() => {
 
 <template>
   <div class="tts-page">
-    <div class="tts-columns">
+    <div class="tts-columns" :style="{ '--tts-label-w': labelWidth }">
       <!-- 左栏：基本设置 + 批量操作 -->
-      <div class="tts-left">
-        <el-card shadow="never" class="tts-card">
-          <template #header>基本设置</template>
+      <div class="tts-left">        <el-card shadow="never" class="tts-card">
+          <template #header>{{ t('pages.textToSpeech.basicSettings') }}</template>
           <div class="form-row">
-            <span class="form-label">性别：</span>
+            <span class="form-label">{{ t('pages.textToSpeech.gender') }}</span>
             <el-radio-group v-model="gender" @change="onGenderChange">
-              <el-radio-button value="Female">女性</el-radio-button>
-              <el-radio-button value="Male">男性</el-radio-button>
+              <el-radio-button value="Female">{{ t('pages.textToSpeech.female') }}</el-radio-button>
+              <el-radio-button value="Male">{{ t('pages.textToSpeech.male') }}</el-radio-button>
             </el-radio-group>
           </div>
           <div class="form-row">
-            <span class="form-label">语言：</span>
-            <el-select v-model="locale" filterable placeholder="声音类型" class="form-control" @change="onLocaleChange">
+            <span class="form-label">{{ t('pages.textToSpeech.language') }}</span>
+            <el-select v-model="voiceLocale" filterable :placeholder="t('pages.textToSpeech.voiceTypePlaceholder')" class="form-control" @change="onLocaleChange">
               <el-option v-for="o in localeOptions" :key="o.value" :value="o.value" :label="o.text" />
             </el-select>
           </div>
           <div class="form-row">
-            <span class="form-label">人物：</span>
-            <el-select v-model="shortName" filterable placeholder="声音类型" class="form-control">
+            <span class="form-label">{{ t('pages.textToSpeech.character') }}</span>
+            <el-select v-model="shortName" filterable :placeholder="t('pages.textToSpeech.voiceTypePlaceholder')" class="form-control">
               <el-option v-for="o in voiceOptions" :key="o.value" :value="o.value" :label="o.text" />
             </el-select>
           </div>
           <div class="form-row">
-            <span class="form-label">音量：</span>
+            <span class="form-label">{{ t('pages.textToSpeech.volume') }}</span>
             <el-slider v-model="volume" :min="1" :max="100" class="form-slider" />
             <span class="slider-value">{{ volume }}</span>
           </div>
           <div class="form-row">
-            <span class="form-label">语速：</span>
+            <span class="form-label">{{ t('pages.textToSpeech.speed') }}</span>
             <el-slider v-model="rate" :min="-50" :max="50" class="form-slider" />
             <span class="slider-value">{{ rate }}</span>
           </div>
           <div class="form-row form-row-top">
-            <span class="form-label">保存位置：</span>
+            <span class="form-label">{{ t('pages.textToSpeech.saveLocation') }}</span>
             <div class="path-row">
-              <el-input v-model="savePath" clearable placeholder="留空则只试听" />
-              <el-button @click="onSelectDir('save')">选择</el-button>
+              <el-input v-model="savePath" clearable :placeholder="t('pages.textToSpeech.saveLocationPlaceholder')" />
+              <el-button @click="onSelectDir('save')">{{ t('pages.textToSpeech.select') }}</el-button>
             </div>
           </div>
         </el-card>
 
         <el-card shadow="never" class="tts-card">
-          <template #header>批量操作</template>
+          <template #header>{{ t('pages.textToSpeech.batch') }}</template>
           <div class="form-row form-row-top">
-            <span class="form-label">文件夹：</span>
+            <span class="form-label">{{ t('pages.textToSpeech.folder') }}</span>
             <div class="path-row">
               <el-input v-model="batchDirPath" clearable />
-              <el-button type="warning" plain @click="onSelectDir('batch')">选择</el-button>
+              <el-button type="warning" plain @click="onSelectDir('batch')">{{ t('pages.textToSpeech.select') }}</el-button>
             </div>
           </div>
           <el-button
@@ -309,15 +353,14 @@ onUnmounted(() => {
             :type="state.batchRunning ? 'danger' : 'primary'"
             @click="onBatch"
           >
-            {{ state.batchRunning ? '停止执行' : '开始执行' }}
+            {{ state.batchRunning ? t('pages.textToSpeech.stopRun') : t('pages.textToSpeech.startRun') }}
           </el-button>
           <div class="form-row">
-            <span class="form-label">执行进度：</span>
+            <span class="form-label">{{ t('pages.textToSpeech.progress') }}</span>
             <span class="progress-text">{{ state.progress }}</span>
           </div>
-          <!-- 旧文案逐字（含"本文"错别字，登记备查） -->
           <div class="batch-tip">
-            说明：将需处理的本文放在一个文件夹，系统会根据文件夹下的本文转换为语音文件，音频文件名称会根据本文名称命名
+            {{ t('pages.textToSpeech.batchTip') }}
           </div>
         </el-card>
       </div>
@@ -325,14 +368,14 @@ onUnmounted(() => {
       <!-- 右栏：输入 -->
       <el-card shadow="never" class="tts-right">
         <div class="input-header">
-          <span class="input-title">输入</span>
+          <span class="input-title">{{ t('pages.textToSpeech.input') }}</span>
           <span class="input-actions">
             <el-button :type="playing ? 'danger' : 'primary'" @click="onPlay">
-              {{ playing ? '停止' : '播放' }}
+              {{ playing ? t('pages.textToSpeech.stop') : t('pages.textToSpeech.play') }}
             </el-button>
-            <el-button @click="onPaste">粘贴</el-button>
-            <el-button @click="onOpenFile">打开文件</el-button>
-            <el-button @click="onDownload">下载</el-button>
+            <el-button @click="onPaste">{{ t('pages.textToSpeech.paste') }}</el-button>
+            <el-button @click="onOpenFile">{{ t('pages.textToSpeech.openFile') }}</el-button>
+            <el-button @click="onDownload">{{ t('pages.textToSpeech.download') }}</el-button>
           </span>
         </div>
         <el-input
@@ -340,7 +383,7 @@ onUnmounted(() => {
           type="textarea"
           :rows="20"
           class="tts-input"
-          placeholder="输入要转换为语音的文本…"
+          :placeholder="t('pages.textToSpeech.inputPlaceholder')"
         />
       </el-card>
     </div>
@@ -387,10 +430,10 @@ onUnmounted(() => {
 
 .form-label {
   flex-shrink: 0;
-  width: 70px;
+  width: var(--tts-label-w, 70px);
   text-align: right;
   color: var(--el-text-color-regular);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .form-control {
@@ -406,7 +449,7 @@ onUnmounted(() => {
   flex-shrink: 0;
   width: 34px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -423,13 +466,13 @@ onUnmounted(() => {
 }
 
 .progress-text {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
 }
 
 .batch-tip {
   color: var(--el-color-warning);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
 }
 
@@ -441,7 +484,7 @@ onUnmounted(() => {
 }
 
 .input-title {
-  font-size: 14px;
+  font-size: var(--yd-font-base);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }

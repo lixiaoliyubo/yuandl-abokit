@@ -28,6 +28,7 @@ const subnets = computed(() => {
   return splitSubnets(info.value.network, info.value.cidr, newCidr.value, splitCount.value)
 })
 
+/** 复制内容。 */
 function copy(text: string) {
   navigator.clipboard.writeText(text).then(
     () => ElMessage.success(t('pages.ipCalc.copied')),
@@ -57,6 +58,7 @@ const convResult = computed(() => {
   }
 })
 
+/** 应用 Conv。 */
 function applyConv() {
   // 🔴 切分用的是「整数（0x…）」里的括号，中文是全角「（」，英文是半角「(」——
   //    不能硬编码某一个，只能取第一个出现的括号（半角或全角）来切。
@@ -82,7 +84,7 @@ const summaryRows = computed(() => {
     { label: t('pages.ipCalc.labelNetmask'), value: i.netmask },
     { label: t('pages.ipCalc.labelWildcard'), value: i.wildcard },
     { label: t('pages.ipCalc.labelBroadcast'), value: i.broadcast },
-    { label: t('pages.ipCalc.labelHostRange'), value: `${i.firstHost} - ${i.lastHost}` },
+    { label: t('pages.ipCalc.colHostRange'), value: `${i.firstHost} - ${i.lastHost}` },
     { label: t('pages.ipCalc.labelHostCount'), value: t('pages.ipCalc.hostCount', { usable: i.usableHosts.toLocaleString(), total: i.totalHosts.toLocaleString() }) },
     { label: t('pages.ipCalc.labelHex'), value: ipToHex(i.network) },
     { label: t('pages.ipCalc.labelNetworkBinary'), value: i.networkBinary },
@@ -188,7 +190,7 @@ const summaryRows = computed(() => {
 
 .mono {
   font-family: Consolas, 'Courier New', monospace;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   word-break: break-all;
 }
 

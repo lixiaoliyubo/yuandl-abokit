@@ -26,6 +26,19 @@
  *     第三方库只抛一个 `Patch does not apply`。
  */
 
+/**
+ * 🔴 i18n 说明：解析 / 应用过程中产生的问题**不直接写死中文**，而是产出
+ *    `{ key, params }` 结构，由页面用
+ *    `t('pages.unifiedDiff.' + key, params)` 渲染。
+ *    `key` 自带分组前缀（`problems.` / `errors.`）。
+ */
+export interface PatchProblem {
+  /** 词条 key 后缀（拼在 `pages.unifiedDiff.` 之后） */
+  key: string
+  /** 词条插值参数 */
+  params?: Record<string, unknown>
+}
+
 /** 一个 hunk 内的一行 */
 export interface PatchHunkLine {
   /** ' ' 上下文 / '-' 删除 / '+' 新增 */
@@ -65,7 +78,7 @@ export interface FilePatch {
 export interface ParsePatchResult {
   files: FilePatch[]
   /** 解析中遇到的问题（不影响已有结果的可用性） */
-  problems: string[]
+  problems: PatchProblem[]
   /** 统计 */
   stats: { files: number; hunks: number; additions: number; deletions: number }
 }
@@ -89,6 +102,7 @@ export interface CreatePatchOptions {
   rightNoFinalNewline?: boolean
 }
 
+/** 拆分保留。 */
 function splitKeep(text: string): string[] {
   if (text === '') {
     return []
@@ -244,7 +258,7 @@ const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@\s*(.*)$/
 
 /** 解析 unified diff 文本（支持多文件、`diff --git`、`\ No newline`） */
 export function parsePatch(text: string): ParsePatchResult {
-  const problems: string[] = []
+  const problems: PatchProblem[] = []
   const files: FilePatch[] = []
   const rawLines = text.replace(/\r\n?/g, '\n').split('\n')
 
@@ -253,15 +267,21 @@ export function parsePatch(text: string): ParsePatchResult {
   /** 等待 `\ No newline at end of file` 归属的上一行 */
   let lastLine: PatchHunkLine | null = null
 
+  /** 冲刷差异块。 */
   const flushHunk = (): void => {
     if (current && hunk) {
       // 行数对不上不致命（手工编辑过的补丁常见），只记一条提示
       const oldCount = hunk.lines.filter((line) => line.kind !== '+').length
       const newCount = hunk.lines.filter((line) => line.kind !== '-').length
       if (hunk.oldCount !== oldCount || hunk.newCount !== newCount) {
-        problems.push(
-          `@@ -${hunk.oldStart},${hunk.oldCount} +${hunk.newStart},${hunk.newCount} @@ 声明行数与实际不符（实际 ${oldCount}/${newCount}），已按实际内容处理`,
-        )
+        problems.push({
+          key: 'problems.countMismatch',
+          params: {
+            header: `@@ -${hunk.oldStart},${hunk.oldCount} +${hunk.newStart},${hunk.newCount} @@`,
+            old: oldCount,
+            new: newCount,
+          },
+        })
         hunk.oldCount = oldCount
         hunk.newCount = newCount
       }
@@ -271,6 +291,7 @@ export function parsePatch(text: string): ParsePatchResult {
     lastLine = null
   }
 
+  /** 冲刷文件。 */
   const flushFile = (): void => {
     flushHunk()
     if (current && (current.hunks.length > 0 || current.oldPath || current.newPath)) {
@@ -335,7 +356,7 @@ export function parsePatch(text: string): ParsePatchResult {
       flushHunk()
       if (!current) {
         current = { oldPath: '', newPath: '', gitHeader: null, headers: [], hunks: [] }
-        problems.push('补丁缺少 `---` / `+++` 文件头，已按无名文件解析')
+        problems.push({ key: 'problems.missingFileHeader' })
       }
       hunk = {
         oldStart: Number(hunkMatch[1]),
@@ -361,7 +382,7 @@ export function parsePatch(text: string): ParsePatchResult {
         lastLine = hunk.lines[hunk.lines.length - 1]!
         continue
       }
-      problems.push(`第 ${index + 1} 行无法识别，已忽略：${line.slice(0, 40)}`)
+      problems.push({ key: 'problems.unrecognizedLine', params: { line: index + 1, text: line.slice(0, 40) } })
       continue
     }
 
@@ -411,10 +432,11 @@ export interface ApplyResult {
   total: number
   /** 每个 hunk 的实际落点（用于展示"偏移了几行"） */
   placements: Array<{ hunk: number; expectedLine: number; actualLine: number; offset: number }>
-  /** 失败原因 */
-  error: string | null
+  /** 失败原因（词条 key + 参数，由页面渲染） */
+  error: PatchProblem | null
 }
 
+/** 规范化比较。 */
 function normalizeCompare(line: string, ignoreTrailing: boolean): string {
   return ignoreTrailing ? line.trimEnd() : line
 }
@@ -433,6 +455,7 @@ function locateHunk(
     return { index: Math.max(0, Math.min(source.length, expectedIndex)), offset: 0 }
   }
 
+  /** 返回匹配项。 */
   const matchesAt = (start: number): boolean => {
     if (start < 0 || start + oldLines.length > source.length) {
       return false
@@ -486,7 +509,7 @@ export function applyPatch(sourceText: string, patchText: string, options: Apply
       applied: 0,
       total: 0,
       placements: [],
-      error: parsed.problems[0] ?? '没有解析到任何 hunk，请确认这是 unified diff（含 @@ 段落头）',
+      error: parsed.problems[0] ?? { key: 'errors.noHunk' },
     }
   }
 
@@ -502,7 +525,7 @@ export function applyPatch(sourceText: string, patchText: string, options: Apply
   // 扁平化所有文件的 hunk，按 oldStart 顺序应用。多文件补丁在"合并后的文本"场景下不常见，
   // 这里按出现顺序应用，行号以各 hunk 自己的 oldStart 为准。
   let hunkNo = 0
-  let failed: string | null = null
+  let failed: PatchProblem | null = null
 
   for (const file of parsed.files) {
     for (const hunk of file.hunks) {
@@ -514,7 +537,16 @@ export function applyPatch(sourceText: string, patchText: string, options: Apply
 
       if (found.index < 0) {
         const sample = hunk.lines.find((line) => line.kind !== '+')?.text ?? ''
-        failed = `第 ${hunkNo} 个 hunk（@@ -${hunk.oldStart},${hunk.oldCount} +${hunk.newStart},${hunk.newCount} @@）在原文中找不到匹配位置。期望第 ${hunk.oldStart} 行起为「${sample.slice(0, 60)}」，实际该处为「${(source[Math.max(0, expected)] ?? '').slice(0, 60)}」。原文可能与补丁不同版本。`
+        failed = {
+          key: 'errors.hunkNotFound',
+          params: {
+            hunk: hunkNo,
+            header: `@@ -${hunk.oldStart},${hunk.oldCount} +${hunk.newStart},${hunk.newCount} @@`,
+            expected: hunk.oldStart,
+            expectedText: sample.slice(0, 60),
+            actualText: (source[Math.max(0, expected)] ?? '').slice(0, 60),
+          },
+        }
         break
       }
 

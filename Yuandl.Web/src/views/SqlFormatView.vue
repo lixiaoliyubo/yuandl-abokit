@@ -57,6 +57,7 @@ const currentDialectLabel = computed(
   },
 )
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   // 🔴 解析失败的前缀由本页按当前语言加（util 里只留上游原文，语言中立）
   if (cause instanceof SqlParseError) {
@@ -65,6 +66,7 @@ function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
+/** 运行格式化。 */
 function runFormat(): void {
   if (!hasInput.value) {
     ElMessage.warning(t('pages.sqlFormat.emptyInput'))
@@ -82,6 +84,7 @@ function runFormat(): void {
   }
 }
 
+/** 复制输出。 */
 async function copyOutput(): Promise<void> {
   if (!hasOutput.value) {
     return
@@ -98,6 +101,7 @@ async function copyOutput(): Promise<void> {
   }
 }
 
+/** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
     input.value = nativeBridgeAvailable.value
@@ -108,6 +112,7 @@ async function pasteInput(): Promise<void> {
   }
 }
 
+/** 打开文件。 */
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
     ElMessage.warning(t('pages.sqlFormat.notInHost'))
@@ -137,12 +142,14 @@ async function openFile(): Promise<void> {
   }
 }
 
+/** 使用输出 As 输入。 */
 function useOutputAsInput(): void {
   if (hasOutput.value) {
     input.value = output.value
   }
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   input.value = ''
   output.value = ''
@@ -263,7 +270,7 @@ const dropLoad: DropLoadOptions = { exts: ['.sql', '.txt'], onLoad: (content) =>
 }
 
 .option-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }

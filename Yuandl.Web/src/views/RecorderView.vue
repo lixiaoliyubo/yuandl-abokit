@@ -3,6 +3,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { VideoCamera } from '@element-plus/icons-vue'
+import { useI18n } from 'vue-i18n'
 
 import { HostCallError, hostApi, isDomainAvailable } from '@/api/host'
 import {
@@ -37,6 +38,8 @@ defineOptions({ name: "mediaing-recorder" });
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
+
+const { t } = useI18n()
 
 /**
  * 表单模型。
@@ -134,19 +137,19 @@ const started = computed(() => recording.value || paused.value)
 const phaseText = computed(() => {
   switch (phase.value) {
     case 'selecting':
-      return '等待框选区域'
+      return t('pages.recorder.phase.selecting')
     case 'starting':
-      return '正在启动'
+      return t('pages.recorder.phase.starting')
     case 'recording':
-      return '录制中'
+      return t('pages.recorder.phase.recording')
     case 'paused':
-      return '已暂停'
+      return t('pages.recorder.phase.paused')
     case 'stopping':
-      return '正在保存'
+      return t('pages.recorder.phase.stopping')
     case 'stopped':
-      return '已结束'
+      return t('pages.recorder.phase.stopped')
     default:
-      return '空闲'
+      return t('pages.recorder.phase.idle')
   }
 })
 
@@ -177,7 +180,9 @@ const regionText = computed(() =>
   regionWidth.value > 0 ? `${regionWidth.value} × ${regionHeight.value}` : '—',
 )
 
-const displayText = computed(() => (displayIndex.value >= 0 ? `显示器 ${displayIndex.value + 1}` : '—'))
+const displayText = computed(() =>
+  displayIndex.value >= 0 ? t('pages.recorder.displayText', { index: displayIndex.value + 1 }) : '—',
+)
 
 const saveFileName = computed(() => {
   const path = config.saveFilePath || ''
@@ -204,6 +209,7 @@ function fromCssColor(css: string): string {
   return value.length === 6 ? `#FF${value.toUpperCase()}` : `#FFFFFF00`
 }
 
+/** 描述错误。 */
 function describeError(cause: unknown): string {
   if (cause instanceof HostCallError) return cause.message
   return cause instanceof Error ? cause.message : String(cause)
@@ -236,6 +242,7 @@ function applyDefaults(defaults: RecorderDefaultsPayload): void {
   config.outputVolume = defaults.outputVolume ?? 1
 }
 
+/** 应用设备。 */
 function applyDevices(payload: RecorderDevicesPayload): void {
   applyDefaults(payload.defaults)
   audioInputDevices.value = payload.audioInputDevices ?? []
@@ -258,21 +265,22 @@ function applyState(payload: RecorderStatePayload): void {
   displayIndex.value = payload.displayIndex
 }
 
+/** 响应 Done 事件。 */
 function onDone(payload: RecorderDonePayload): void {
   result.value = payload
   phase.value = 'stopped'
 
   if (payload.error) {
-    ElMessage.error(`录制失败：${payload.error}`)
+    ElMessage.error(t('pages.recorder.errRecordFailed', { msg: payload.error }))
     return
   }
 
   if (payload.canceled || !payload.savedPath) {
-    ElMessage.info('已取消录制，未生成文件')
+    ElMessage.info(t('pages.recorder.infoCanceled'))
     return
   }
 
-  ElMessage.success(`录制完成：${payload.savedPath}`)
+  ElMessage.success(t('pages.recorder.msgRecordDone', { path: payload.savedPath }))
 }
 
 // ----------------------------------------------------------------------------
@@ -281,22 +289,22 @@ function onDone(payload: RecorderDonePayload): void {
 
 async function onStart(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('当前环境没有宿主桥接，录屏不可用')
+    ElMessage.warning(t('pages.recorder.msgNoBridge'))
     return
   }
 
   if (!config.saveFilePath) {
-    ElMessage.warning('请先选择保存文件路径')
+    ElMessage.warning(t('pages.recorder.msgNoSavePath'))
     return
   }
 
   if (config.framerate < FRAMERATE_MIN || config.framerate > FRAMERATE_MAX) {
-    ElMessage.warning(`帧率需在 ${FRAMERATE_MIN}–${FRAMERATE_MAX} 之间`)
+    ElMessage.warning(t('pages.recorder.msgFramerateRange', { min: FRAMERATE_MIN, max: FRAMERATE_MAX }))
     return
   }
 
   if (config.bitrate < BITRATE_MIN || config.bitrate > BITRATE_MAX) {
-    ElMessage.warning(`比特率需在 ${BITRATE_MIN}–${BITRATE_MAX} kbps 之间`)
+    ElMessage.warning(t('pages.recorder.msgBitrateRange', { min: BITRATE_MIN, max: BITRATE_MAX }))
     return
   }
 
@@ -317,6 +325,7 @@ async function onStart(): Promise<void> {
   }
 }
 
+/** 响应控件事件。 */
 async function onControl(action: 'pause' | 'resume' | 'stop'): Promise<void> {
   try {
     await hostApi.recorder.control(action)
@@ -325,6 +334,7 @@ async function onControl(action: 'pause' | 'resume' | 'stop'): Promise<void> {
   }
 }
 
+/** 响应取消事件。 */
 async function onCancel(): Promise<void> {
   try {
     await hostApi.recorder.cancel()
@@ -333,9 +343,10 @@ async function onCancel(): Promise<void> {
   }
 }
 
+/** 响应选取目录事件。 */
 async function onPickDirectory(): Promise<void> {
   try {
-    const picked = await hostApi.file.pickFolder({ title: '选择录屏保存目录' })
+    const picked = await hostApi.file.pickFolder({ title: t('pages.recorder.pickDirTitle') })
     if (picked.canceled || !picked.path) return
 
     // 只换目录、保留文件名
@@ -346,6 +357,7 @@ async function onPickDirectory(): Promise<void> {
   }
 }
 
+/** 返回时间戳名称。 */
 function timestampName(): string {
   const now = new Date()
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -355,6 +367,7 @@ function timestampName(): string {
   )
 }
 
+/** 响应打开文件事件。 */
 async function onOpenFile(): Promise<void> {
   if (!result.value?.savedPath) return
   try {
@@ -364,6 +377,7 @@ async function onOpenFile(): Promise<void> {
   }
 }
 
+/** 响应打开位置事件。 */
 async function onOpenLocation(): Promise<void> {
   if (!result.value?.savedPath) return
   try {
@@ -373,11 +387,12 @@ async function onOpenLocation(): Promise<void> {
   }
 }
 
+/** 响应复制路径事件。 */
 async function onCopyPath(): Promise<void> {
   if (!result.value?.savedPath) return
   try {
     await hostApi.native.copyText(result.value.savedPath)
-    ElMessage.success('路径已复制到剪贴板')
+    ElMessage.success(t('pages.recorder.msgPathCopied'))
   } catch (cause) {
     ElMessage.error(describeError(cause))
   }
@@ -402,7 +417,7 @@ onMounted(async () => {
   try {
     applyDevices(await hostApi.recorder.devices())
   } catch (cause) {
-    ElMessage.error(`读取录制设备失败：${describeError(cause)}`)
+    ElMessage.error(t('pages.recorder.errReadDevices', { msg: describeError(cause) }))
   }
 
   try {
@@ -427,25 +442,25 @@ onUnmounted(() => {
     <el-card shadow="never" class="settings">
       <template #header>
         <div class="card-header">
-          <span>录屏设置</span>
+          <span>{{ t('pages.recorder.cardSettings') }}</span>
           <el-tag :type="phaseTagType" size="small" effect="dark">{{ phaseText }}</el-tag>
         </div>
       </template>
 
       <el-scrollbar class="settings-body">
         <div class="field">
-          <div class="field-label">保存文件</div>
-          <el-input :model-value="saveDirectory || '（临时目录）'" readonly>
+          <div class="field-label">{{ t('pages.recorder.labelSaveFile') }}</div>
+          <el-input :model-value="saveDirectory || t('pages.recorder.tempDir')" readonly>
             <template #append>
-              <el-button :disabled="sessionActive" @click="onPickDirectory">选择</el-button>
+              <el-button :disabled="sessionActive" @click="onPickDirectory">{{ t('pages.recorder.btnPick') }}</el-button>
             </template>
           </el-input>
-          <div class="muted">文件名：{{ saveFileName || '—' }}</div>
+          <div class="muted">{{ t('pages.recorder.fileNameLabel') }}{{ saveFileName || '—' }}</div>
         </div>
 
         <div class="field-row">
           <div class="field grow">
-            <div class="field-label">视频帧率（{{ FRAMERATE_MIN }}–{{ FRAMERATE_MAX }}）</div>
+            <div class="field-label">{{ t('pages.recorder.labelFramerate', { min: FRAMERATE_MIN, max: FRAMERATE_MAX }) }}</div>
             <el-input-number
               v-model="config.framerate"
               :min="FRAMERATE_MIN"
@@ -457,7 +472,7 @@ onUnmounted(() => {
             />
           </div>
           <div class="field grow">
-            <div class="field-label">视频比特率（kbps）</div>
+            <div class="field-label">{{ t('pages.recorder.labelBitrate') }}</div>
             <el-input-number
               v-model="config.bitrate"
               :min="BITRATE_MIN"
@@ -471,12 +486,12 @@ onUnmounted(() => {
         </div>
 
         <div class="field">
-          <div class="field-label">音频输入设备（麦克风）</div>
+          <div class="field-label">{{ t('pages.recorder.labelAudioInput') }}</div>
           <el-select
             v-model="config.audioInputDevice"
             :disabled="sessionActive"
             clearable
-            placeholder="不使用输入设备"
+            :placeholder="t('pages.recorder.placeholderNoInput')"
             class="fill"
           >
             <el-option
@@ -489,12 +504,12 @@ onUnmounted(() => {
         </div>
 
         <div class="field">
-          <div class="field-label">音频输出设备（扬声器）</div>
+          <div class="field-label">{{ t('pages.recorder.labelAudioOutput') }}</div>
           <el-select
             v-model="config.audioOutputDevice"
             :disabled="sessionActive"
             clearable
-            placeholder="不使用输出设备"
+            :placeholder="t('pages.recorder.placeholderNoOutput')"
             class="fill"
           >
             <el-option
@@ -506,21 +521,21 @@ onUnmounted(() => {
           </el-select>
         </div>
 
-        <el-divider content-position="left">音频</el-divider>
+        <el-divider content-position="left">{{ t('pages.recorder.dividerAudio') }}</el-divider>
 
         <div class="check-grid">
-          <el-checkbox v-model="config.isAudioEnabled" :disabled="sessionActive">录制音频</el-checkbox>
+          <el-checkbox v-model="config.isAudioEnabled" :disabled="sessionActive">{{ t('pages.recorder.chkRecordAudio') }}</el-checkbox>
           <el-checkbox v-model="config.isInputDeviceEnabled" :disabled="sessionActive">
-            启用音频输入设备
+            {{ t('pages.recorder.chkEnableInput') }}
           </el-checkbox>
           <el-checkbox v-model="config.isOutputDeviceEnabled" :disabled="sessionActive">
-            启用音频输出设备
+            {{ t('pages.recorder.chkEnableOutput') }}
           </el-checkbox>
         </div>
 
         <div class="field-row">
           <div class="field grow">
-            <div class="field-label">输入音量</div>
+            <div class="field-label">{{ t('pages.recorder.labelInputVolume') }}</div>
             <el-slider
               v-model="config.inputVolume"
               :min="0"
@@ -530,7 +545,7 @@ onUnmounted(() => {
             />
           </div>
           <div class="field grow">
-            <div class="field-label">输出音量</div>
+            <div class="field-label">{{ t('pages.recorder.labelOutputVolume') }}</div>
             <el-slider
               v-model="config.outputVolume"
               :min="0"
@@ -541,23 +556,23 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <el-divider content-position="left">视频</el-divider>
+        <el-divider content-position="left">{{ t('pages.recorder.dividerVideo') }}</el-divider>
 
         <div class="check-grid">
           <el-checkbox v-model="config.isFragmentedMp4Enabled" :disabled="sessionActive">
-            启用分段 MP4 格式
+            {{ t('pages.recorder.chkFragmentedMp4') }}
           </el-checkbox>
-          <el-checkbox v-model="config.isFixedFramerate" :disabled="sessionActive">使用固定帧率</el-checkbox>
+          <el-checkbox v-model="config.isFixedFramerate" :disabled="sessionActive">{{ t('pages.recorder.chkFixedFramerate') }}</el-checkbox>
           <el-checkbox v-model="config.isOutScreen1080P" :disabled="sessionActive">
-            设置为 1080P 分辨率
+            {{ t('pages.recorder.chk1080P') }}
           </el-checkbox>
           <el-checkbox v-model="config.isCaptureCam" :disabled="sessionActive || cameras.length === 0">
-            启用摄像头捕获
+            {{ t('pages.recorder.chkCaptureCam') }}
           </el-checkbox>
           <el-checkbox v-model="config.isMouseClicksDetected" :disabled="sessionActive">
-            检测鼠标点击
+            {{ t('pages.recorder.chkMouseClicks') }}
           </el-checkbox>
-          <el-checkbox v-model="config.isLogEnabled" :disabled="sessionActive">启用日志记录</el-checkbox>
+          <el-checkbox v-model="config.isLogEnabled" :disabled="sessionActive">{{ t('pages.recorder.chkLog') }}</el-checkbox>
         </div>
 
         <template v-if="config.isCaptureCam">
@@ -567,17 +582,17 @@ onUnmounted(() => {
             :closable="false"
             show-icon
             class="inline-alert"
-            title="未检测到摄像头，将忽略此项"
+            :title="t('pages.recorder.alertNoCamera')"
           />
           <div v-else class="muted inline-alert">
-            将使用第一台摄像头：{{ cameras[0]?.friendlyName }}
+            {{ t('pages.recorder.camFirst', { name: cameras[0]?.friendlyName ?? '' }) }}
           </div>
         </template>
 
         <template v-if="config.isMouseClicksDetected">
           <div class="field-row">
             <div class="field grow">
-              <div class="field-label">左键点击颜色</div>
+              <div class="field-label">{{ t('pages.recorder.labelLeftClickColor') }}</div>
               <el-color-picker
                 :model-value="toCssColor(config.mouseLeftClickDetectionColor)"
                 :disabled="sessionActive"
@@ -588,7 +603,7 @@ onUnmounted(() => {
               />
             </div>
             <div class="field grow">
-              <div class="field-label">右键点击颜色</div>
+              <div class="field-label">{{ t('pages.recorder.labelRightClickColor') }}</div>
               <el-color-picker
                 :model-value="toCssColor(config.mouseRightClickDetectionColor)"
                 :disabled="sessionActive"
@@ -599,7 +614,7 @@ onUnmounted(() => {
               />
             </div>
             <div class="field grow">
-              <div class="field-label">锚点设置</div>
+              <div class="field-label">{{ t('pages.recorder.labelAnchorPoint') }}</div>
               <el-input-number
                 v-model="config.anchorPoint"
                 :min="0"
@@ -619,42 +634,39 @@ onUnmounted(() => {
             :disabled="sessionActive || !nativeBridgeAvailable"
             @click="onStart"
           >
-            开始录制
+            {{ t('pages.recorder.btnStart') }}
           </el-button>
-          <el-button v-if="recording" @click="onControl('pause')">暂停</el-button>
-          <el-button v-if="paused" @click="onControl('resume')">继续</el-button>
-          <el-button v-if="started" type="success" @click="onControl('stop')">完成</el-button>
-          <el-button v-if="sessionActive" type="danger" plain @click="onCancel">取消录制</el-button>
+          <el-button v-if="recording" @click="onControl('pause')">{{ t('pages.recorder.btnPause') }}</el-button>
+          <el-button v-if="paused" @click="onControl('resume')">{{ t('pages.recorder.btnResume') }}</el-button>
+          <el-button v-if="started" type="success" @click="onControl('stop')">{{ t('pages.recorder.btnFinish') }}</el-button>
+          <el-button v-if="sessionActive" type="danger" plain @click="onCancel">{{ t('pages.recorder.btnCancel') }}</el-button>
         </div>
 
         <el-descriptions :column="2" border size="small" class="stats">
-          <el-descriptions-item label="计时">{{ timerText }}</el-descriptions-item>
-          <el-descriptions-item label="状态">{{ phaseText }}</el-descriptions-item>
-          <el-descriptions-item label="录制区域">{{ regionText }}</el-descriptions-item>
-          <el-descriptions-item label="目标显示器">{{ displayText }}</el-descriptions-item>
+          <el-descriptions-item :label="t('pages.recorder.statTimer')">{{ timerText }}</el-descriptions-item>
+          <el-descriptions-item :label="t('pages.recorder.statPhase')">{{ phaseText }}</el-descriptions-item>
+          <el-descriptions-item :label="t('pages.recorder.labelResultRegion')">{{ regionText }}</el-descriptions-item>
+          <el-descriptions-item :label="t('pages.recorder.statDisplay')">{{ displayText }}</el-descriptions-item>
         </el-descriptions>
 
         <el-alert v-if="phase === 'selecting'" type="primary" :closable="false" show-icon class="hint">
-          <template #title>请在屏幕上的覆盖层里框选录制区域</template>
-          把光标停在某个窗口上可直接框住它；框好后点控制条上的「开始」。按 Esc 或点右键取消。
+          <template #title>{{ t('pages.recorder.hintSelectingTitle') }}</template>
+          {{ t('pages.recorder.hintSelectingBody') }}
         </el-alert>
 
         <el-alert v-else-if="recording || paused" type="warning" :closable="false" show-icon class="hint">
-          <template #title>录制进行中</template>
-          控制条上可暂停 / 继续；点「完成」结束并保存 MP4。录制期间你可以正常操作其他窗口，
-          覆盖层与控制条都不会被录进画面。
+          <template #title>{{ t('pages.recorder.hintRecordingTitle') }}</template>
+          {{ t('pages.recorder.hintRecordingBody') }}
         </el-alert>
 
         <el-alert v-else-if="phase === 'stopping'" type="info" :closable="false" show-icon class="hint">
-          <template #title>正在保存</template>
-          引擎正在把缓冲写入 MP4，稍候片刻。
+          <template #title>{{ t('pages.recorder.hintStoppingTitle') }}</template>
+          {{ t('pages.recorder.hintStoppingBody') }}
         </el-alert>
 
         <el-alert v-else type="info" :closable="false" show-icon class="hint">
-          <template #title>关于屏幕录制</template>
-          开始后宿主会先把本窗口最小化，再在**每个显示器**上铺一层选区覆盖层。
-          成品是 H264 编码的 MP4，默认落在系统临时目录
-          <code>%TEMP%\ScreenRecorder\</code>（可在上方改目录）。
+          <template #title>{{ t('pages.recorder.hintAboutTitle') }}</template>
+          {{ t('pages.recorder.hintAboutBody') }}
         </el-alert>
       </el-scrollbar>
     </el-card>
@@ -662,44 +674,43 @@ onUnmounted(() => {
     <el-card shadow="never" class="preview">
       <template #header>
         <div class="card-header">
-          <span>录制结果</span>
+          <span>{{ t('pages.recorder.cardResult') }}</span>
           <div v-if="result && !result.canceled && result.savedPath" class="header-actions">
-            <el-button link type="primary" @click="onOpenFile">播放</el-button>
-            <el-button link type="primary" @click="onOpenLocation">所在文件夹</el-button>
-            <el-button link type="primary" @click="onCopyPath">复制路径</el-button>
+            <el-button link type="primary" @click="onOpenFile">{{ t('pages.recorder.btnPlay') }}</el-button>
+            <el-button link type="primary" @click="onOpenLocation">{{ t('pages.recorder.btnOpenFolder') }}</el-button>
+            <el-button link type="primary" @click="onCopyPath">{{ t('pages.recorder.btnCopyPath') }}</el-button>
           </div>
         </div>
       </template>
 
       <div class="preview-body">
-        <el-empty v-if="!result" description="还没有录制成品">
+        <el-empty v-if="!result" :description="t('pages.recorder.emptyResult')">
           <template #description>
-            <p>还没有录制成品</p>
-            <p class="muted">左侧选好参数后点「开始录制」，框选一块区域即可。</p>
+            <p>{{ t('pages.recorder.emptyResult') }}</p>
+            <p class="muted">{{ t('pages.recorder.emptyResultHint') }}</p>
           </template>
         </el-empty>
 
-        <el-empty v-else-if="result.canceled" :description="result.error || '本次录制已取消'" />
+        <el-empty v-else-if="result.canceled" :description="result.error || t('pages.recorder.emptyCanceled')" />
 
-        <el-result v-else-if="result.error" icon="error" title="录制失败" :sub-title="result.error" />
+        <el-result v-else-if="result.error" icon="error" :title="t('pages.recorder.resultFailedTitle')" :sub-title="result.error" />
 
         <template v-else>
           <div class="video-stage">
             <el-icon class="done-icon" :size="56"><VideoCamera /></el-icon>
-            <p class="done-title">录制已保存</p>
+            <p class="done-title">{{ t('pages.recorder.resultSavedTitle') }}</p>
             <p class="muted">
-              录屏成品是完整 MP4，体积可能很大，不在页面内联预览（避免把整个文件读进内存）。
-              点上方「播放」用系统播放器打开。
+              {{ t('pages.recorder.resultSavedBody') }}
             </p>
-            <el-button type="primary" @click="onOpenFile">用系统播放器打开</el-button>
+            <el-button type="primary" @click="onOpenFile">{{ t('pages.recorder.btnOpenWithPlayer') }}</el-button>
           </div>
 
           <el-descriptions :column="1" border size="small" class="result-meta">
-            <el-descriptions-item label="保存位置">
+            <el-descriptions-item :label="t('pages.recorder.labelSavedPath')">
               <span class="path" :title="result.savedPath">{{ result.savedPath }}</span>
             </el-descriptions-item>
-            <el-descriptions-item label="录制区域">
-              {{ result.region.width }} × {{ result.region.height }}（显示器 {{ result.displayIndex + 1 }}）
+            <el-descriptions-item :label="t('pages.recorder.labelResultRegion')">
+              {{ t('pages.recorder.regionWithDisplay', { width: result.region.width, height: result.region.height, display: result.displayIndex + 1 }) }}
             </el-descriptions-item>
           </el-descriptions>
         </template>
@@ -708,7 +719,7 @@ onUnmounted(() => {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .recorder {
   display: flex;
   gap: 12px;
@@ -780,7 +791,7 @@ onUnmounted(() => {
 
 .field-label {
   margin-bottom: 6px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -839,7 +850,7 @@ onUnmounted(() => {
 
 .done-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--yd-font-base);
   font-weight: 600;
 }
 
@@ -853,6 +864,6 @@ onUnmounted(() => {
 
 .muted {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 </style>

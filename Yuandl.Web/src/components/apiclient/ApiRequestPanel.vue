@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { WarningFilled } from '@element-plus/icons-vue'
 import { hostApi } from '@/api/host'
@@ -29,7 +30,12 @@ import {
  * 且每次输入都要造一个新对象（编辑器里打字会明显卡）。
  * 父组件持有的是 `ref<ApiRequestModel>`，子组件改它即可触发响应式更新；
  * 改动后调 `emit('dirty')` 让父组件记脏、提示未保存。
+ *
+ * 🔴 词条在 `pages.apiClientRequest.*`（本面板专属）；
+ *    「变量类型」等与变量面板共用的词条在 `pages.apiClientVariable.*`。
  */
+
+const { t } = useI18n()
 
 const props = defineProps<{
   /**
@@ -46,7 +52,12 @@ const props = defineProps<{
   /** WebSocket 会话是否已连接 */
   wsConnected: boolean
   /** 可用变量（已按作用域优先级合并，含来源层说明） */
-  variables: Array<{ name: string; value: string; source: string }>
+  variables: Array<{
+    name: string
+    value: string
+    sourceKey: string
+    sourceParams?: Record<string, string>
+  }>
   /** 插值后 URL 上仍未解析到的变量名 */
   missingVariables: string[]
 }>()
@@ -66,17 +77,38 @@ const variableMenuVisible = ref(false)
 
 // ---- 认证（Bruno 的 Auth 页签）--------------------------------------------
 
-/** 认证方案候选（与 `AuthKind` 一一对应；`authLabel` 给下拉用） */
-const AUTH_KINDS: Array<{ value: AuthKind; label: string; hint: string }> = [
-  { value: 'none', label: '无认证', hint: '不附加任何凭据' },
-  { value: 'bearer', label: 'Bearer Token', hint: 'Authorization: Bearer <token>' },
-  { value: 'basic', label: 'Basic Auth', hint: 'Authorization: Basic Base64(用户名:口令)' },
-  { value: 'apikey', label: 'API Key', hint: '自定义头或查询参数' },
+/**
+ * 认证方案候选（与 `AuthKind` 一一对应）。
+ *
+ * 🔴 `labelKey` / `hintKey` 存**词条 key** 而不是现成文案 —— 由 `t()` 取值。
+ */
+const AUTH_KINDS: Array<{ value: AuthKind; labelKey: string; hintKey: string }> = [
+  {
+    value: 'none',
+    labelKey: 'pages.apiClientRequest.authNone',
+    hintKey: 'pages.apiClientRequest.authNoneHintShort',
+  },
+  {
+    value: 'bearer',
+    labelKey: 'pages.apiClientRequest.authBearer',
+    hintKey: 'pages.apiClientRequest.authBearerHint',
+  },
+  {
+    value: 'basic',
+    labelKey: 'pages.apiClientRequest.authBasic',
+    hintKey: 'pages.apiClientRequest.authBasicHintShort',
+  },
+  {
+    value: 'apikey',
+    labelKey: 'pages.apiClientRequest.authApiKey',
+    hintKey: 'pages.apiClientRequest.authApiKeyHint',
+  },
 ]
 
 /** Bearer / Basic 恒走请求头；只有 API Key 让用户选放哪（与 Bruno 一致） */
 const authKind = computed<AuthKind>(() => props.request?.auth.kind ?? 'none')
 
+/** 响应鉴权种类改变事件。 */
 function onAuthKindChange(kind: AuthKind): void {
   const request = props.request
   if (!request) return
@@ -96,11 +128,13 @@ function onAuthKindChange(kind: AuthKind): void {
 const bulkEdit = ref(false)
 const bulkText = ref('')
 
+/** 处理回车批量 Edit。 */
 function enterBulkEdit(): void {
   bulkText.value = rowsOf('params').map((row) => `${row.key}: ${row.value}`).join('\n')
   bulkEdit.value = true
 }
 
+/** 应用批量编辑。 */
 function applyBulkEdit(): void {
   const request = props.request
   if (!request) return
@@ -132,16 +166,19 @@ const isWebSocket = computed(() => protocol.value === 'websocket')
 
 const activeRequestBodyKind = computed<BodyKind>(() => bodyKindOfCode(props.request?.dataFormat ?? 0))
 
-const protocolHint = computed(() => PROTOCOLS.find((p) => p.value === protocol.value)?.hint ?? '')
+const protocolHint = computed(() => {
+  const found = PROTOCOLS.find((p) => p.value === protocol.value)
+  return found ? t(found.hintKey) : ''
+})
 
 const isGrpc = computed(() => protocol.value === 'grpc')
 
 const bodyKinds = computed(() => {
   if (protocol.value === 'graphql') {
-    return [{ value: 'raw' as BodyKind, label: 'GraphQL 查询' }]
+    return [{ value: 'raw' as BodyKind, label: t('pages.apiClientRequest.bodyKindGraphql') }]
   }
   if (protocol.value === 'soap') {
-    return [{ value: 'raw' as BodyKind, label: 'SOAP 信封' }]
+    return [{ value: 'raw' as BodyKind, label: t('pages.apiClientRequest.bodyKindSoap') }]
   }
   return [
     { value: 'none' as BodyKind, label: 'none' },
@@ -171,10 +208,12 @@ function onProtocolChange(): void {
   emit('dirty')
 }
 
+/** 响应方法改变事件。 */
 function onMethodChange(): void {
   emit('dirty')
 }
 
+/** 响应请求体种类改变事件。 */
 function onBodyKindChange(kind: BodyKind): void {
   const request = props.request
   if (!request) return
@@ -191,10 +230,12 @@ function onBodyKindChange(kind: BodyKind): void {
 
 type RowField = 'headers' | 'params' | 'formData' | 'xFormData'
 
+/** 返回行。 */
 function rowsOf(field: RowField) {
   return props.request ? props.request[field] : []
 }
 
+/** 添加行。 */
 function addRow(field: RowField): void {
   const request = props.request
   if (!request) return
@@ -202,6 +243,7 @@ function addRow(field: RowField): void {
   emit('dirty')
 }
 
+/** 移除行。 */
 function removeRow(field: RowField, index: number): void {
   const request = props.request
   if (!request) return
@@ -220,28 +262,71 @@ function toggleAll(field: RowField, checked: boolean): void {
   emit('dirty')
 }
 
+/** 返回勾选。 */
 function allChecked(field: RowField): boolean {
   const rows = rowsOf(field)
   return rows.length > 0 && rows.every((row) => row.isCheck)
 }
 
+/** 返回勾选。 */
 function someChecked(field: RowField): boolean {
   return rowsOf(field).some((row) => row.isCheck)
 }
 
 // ---- 文件选择 / 拖拽投放 --------------------------------------------------
 
+/**
+ * 原生文件对话框的 filter 串。
+ *
+ * 🔴 vue-i18n 把竖线 `|` 当**复数分隔符** —— 词条里直接写 `|` 会被静默截断
+ *    （用户选不到正确文件类型，属于功能损坏）。故词条拆成「描述 / 匹配式」
+ *    两条**无竖线**的，这里用 `join('|')` 拼回去。
+ */
+function filterAll(): string {
+  return [t('pages.apiClientRequest.filterAllDesc'), t('pages.apiClientRequest.filterAllPattern')].join(
+    '|',
+  )
+}
+
+/** 过滤证书。 */
+function filterCert(): string {
+  return [
+    t('pages.apiClientRequest.filterCertDesc'),
+    t('pages.apiClientRequest.filterCertPattern'),
+    t('pages.apiClientRequest.filterAllDesc'),
+    t('pages.apiClientRequest.filterAllPattern'),
+  ].join('|')
+}
+
+/** 过滤客户端证书。 */
+function filterClientCert(): string {
+  return [
+    t('pages.apiClientRequest.filterClientCertDesc'),
+    t('pages.apiClientRequest.filterClientCertPattern'),
+    t('pages.apiClientRequest.filterAllDesc'),
+    t('pages.apiClientRequest.filterAllPattern'),
+  ].join('|')
+}
+
+/** 选取到目标位置。 */
 async function pickFileInto(target: { value: string }): Promise<void> {
-  const result = await hostApi.file.pickOpen({ title: '选择文件', filter: '所有文件 (*.*)|*.*' })
+  const result = await hostApi.file.pickOpen({
+    title: t('pages.apiClientRequest.pickFileTitle'),
+    filter: filterAll(),
+  })
   if (result.canceled || result.paths.length === 0) return
   target.value = result.paths[0]
   emit('dirty')
 }
 
+/** 选取表单数据文件。 */
 async function pickFormDataFile(index: number): Promise<void> {
   const request = props.request
   if (!request) return
-  const result = await hostApi.file.pickOpen({ title: '选择文件', filter: '所有文件 (*.*)|*.*' })
+  const result = await hostApi.file.pickOpen({
+    title: t('pages.apiClientRequest.pickFileTitle'),
+    filter: filterAll(),
+  })
   if (result.canceled || result.paths.length === 0) return
   request.formData[index].value = result.paths[0]
   emit('dirty')
@@ -250,13 +335,18 @@ async function pickFormDataFile(index: number): Promise<void> {
 /** 上限 256MB（与宿主一致） */
 const MAX_UPLOAD_BYTES = 256 * 1024 * 1024
 
+/** 应用二进制路径。 */
 async function applyBinaryPath(path: string): Promise<void> {
   const request = props.request
   if (!request) return
 
   const info = await hostApi.file.getInfo(path)
   if (info.size > MAX_UPLOAD_BYTES) {
-    ElMessage.error(`文件超过 ${MAX_UPLOAD_BYTES / 1024 / 1024} MB 上限`)
+    ElMessage.error(
+      t('pages.apiClientRequest.errFileTooLarge', {
+        mb: MAX_UPLOAD_BYTES / 1024 / 1024,
+      }),
+    )
     return
   }
 
@@ -264,17 +354,20 @@ async function applyBinaryPath(path: string): Promise<void> {
   emit('dirty')
 }
 
+/** 响应拖拽回车事件。 */
 function onDragEnter(): void {
   dragDepth.value += 1
   dragActive.value = true
 }
 
+/** 响应拖拽超出事件。 */
 function onDragOver(event: DragEvent): void {
   if (hasDropFiles(event)) {
     event.preventDefault()
   }
 }
 
+/** 响应拖拽离开事件。 */
 function onDragLeave(): void {
   // 嵌套计数而非布尔：拖过子元素时 dragleave 会先于 dragenter 触发，
   // 用布尔会让高亮闪烁（证书页踩过，见 README §6.48）
@@ -282,6 +375,7 @@ function onDragLeave(): void {
   if (dragDepth.value === 0) dragActive.value = false
 }
 
+/** 响应丢弃事件。 */
 async function onDrop(event: DragEvent): Promise<void> {
   dragDepth.value = 0
   dragActive.value = false
@@ -292,13 +386,14 @@ async function onDrop(event: DragEvent): Promise<void> {
   if (files.length === 0) return
   const paths = await resolveDroppedFilePaths(files)
   if (paths.length === 0) {
-    ElMessage.error('未能取得拖入文件的路径')
+    ElMessage.error(t('pages.apiClientRequest.errDropPath'))
     return
   }
 
   await applyBinaryPath(paths[0])
 }
 
+/** 清空二进制。 */
 function clearBinary(): void {
   const request = props.request
   if (!request) return
@@ -331,20 +426,28 @@ const binaryContentType = computed(() => {
   return mimeForExtension(path.slice(dot))
 })
 
+/** 选取 Ca 文件。 */
 function pickCaFile(): void {
   if (!props.request) return
   void (async () => {
-    const result = await hostApi.file.pickOpen({ title: '选择根 CA 证书', filter: '证书 (*.pem;*.crt;*.cer;*.pfx)|*.pem;*.crt;*.cer;*.pfx|所有文件 (*.*)|*.*' })
+    const result = await hostApi.file.pickOpen({
+      title: t('pages.apiClientRequest.pickCaTitle'),
+      filter: filterCert(),
+    })
     if (result.canceled || result.paths.length === 0) return
     props.request.options.caCertificatePath = result.paths[0]
     emit('dirty')
   })()
 }
 
+/** 选取客户端证书文件。 */
 function pickClientCertFile(): void {
   if (!props.request) return
   void (async () => {
-    const result = await hostApi.file.pickOpen({ title: '选择客户端证书', filter: '证书 (*.pfx;*.p12;*.pem)|*.pfx;*.p12;*.pem|所有文件 (*.*)|*.*' })
+    const result = await hostApi.file.pickOpen({
+      title: t('pages.apiClientRequest.pickClientCertTitle'),
+      filter: filterClientCert(),
+    })
     if (result.canceled || result.paths.length === 0) return
     props.request.options.clientCertificatePath = result.paths[0]
     emit('dirty')
@@ -356,10 +459,15 @@ function pickClientCertFile(): void {
   <div class="request-panel">
     <!-- 协议 + 方法 + URL + 发送（Bruno：方法名用方法色，Send 是唯一实心主按钮） -->
     <div class="url-bar">
-      <el-select v-model="request.protocol" class="protocol-select" size="small" @change="onProtocolChange">
+      <el-select
+        v-model="request.protocol"
+        class="protocol-select"
+        size="small"
+        @change="onProtocolChange"
+      >
         <el-option v-for="item in PROTOCOLS" :key="item.value" :label="item.label" :value="item.code">
           <span>{{ item.label }}</span>
-          <span class="option-hint">{{ item.hint }}</span>
+          <span class="option-hint">{{ t(item.hintKey) }}</span>
         </el-option>
       </el-select>
 
@@ -385,12 +493,12 @@ function pickClientCertFile(): void {
       >
         <template v-if="variables.length > 0" #append>
           <el-dropdown trigger="click" @command="(name: string) => insertVariable(name, 'url')">
-            <span class="url-append">+变量</span>
+            <span class="url-append">{{ t('pages.apiClientRequest.btnAddVariable') }}</span>
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item v-for="item in variables" :key="item.name" :command="item.name">
                   <span class="var-name">{{ item.name }}</span>
-                  <span class="var-source">{{ item.source }}</span>
+                  <span class="var-source">{{ t(item.sourceKey, item.sourceParams ?? {}) }}</span>
                 </el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -400,26 +508,26 @@ function pickClientCertFile(): void {
 
       <el-tooltip v-if="missingVariables.length > 0" placement="bottom">
         <template #content>
-          <div>这些变量没有定义，将以原样发出（不做替换）：</div>
-          <div>{{ missingVariables.join('、') }}</div>
+          <div>{{ t('pages.apiClientRequest.missingVarsTip') }}</div>
+          <div>{{ missingVariables.join(t('pages.apiClient.listSeparator')) }}</div>
         </template>
         <el-icon class="url-warn"><WarningFilled /></el-icon>
       </el-tooltip>
 
       <el-button v-if="!isWebSocket" class="send-btn" type="primary" :loading="sending" @click="emit('send')">
-        {{ sending ? '发送中' : 'Send' }}
+        {{ sending ? t('pages.apiClientRequest.btnSending') : t('pages.apiClientRequest.btnSend') }}
       </el-button>
       <el-button v-else :type="wsConnected ? 'danger' : 'primary'" @click="emit('ws-toggle')">
-        {{ wsConnected ? '断开' : '连接' }}
+        {{ wsConnected ? t('pages.apiClientRequest.btnDisconnect') : t('pages.apiClientRequest.btnConnect') }}
       </el-button>
 
-      <el-button v-if="sending" @click="emit('cancel')">停止</el-button>
+      <el-button v-if="sending" @click="emit('cancel')">{{ t('pages.apiClientRequest.btnStop') }}</el-button>
     </div>
 
     <div class="url-meta">
       <span class="hint">{{ protocolHint }}</span>
       <el-tag v-for="name in missingVariables" :key="name" type="warning" size="small" effect="plain">
-        未定义变量 {{ name }}
+        {{ t('pages.apiClientRequest.undefinedVar', { name }) }}
       </el-tag>
     </div>
 
@@ -429,8 +537,8 @@ function pickClientCertFile(): void {
       type="warning"
       :closable="false"
       show-icon
-      title="gRPC 协议已不再支持"
-      description="本工具不做 gRPC 引擎（不引 Grpc.Net.Client、不做动态 protobuf 编解码），协议下拉里也已移除该项。这条请求来自旧数据（Protocol = 4），请把协议改成 REST / GraphQL / SOAP / WebSocket 后再发送。"
+      :title="t('pages.apiClientRequest.alertGrpcTitle')"
+      :description="t('pages.apiClientRequest.alertGrpcDesc')"
     />
 
     <el-tabs v-model="activeTab" class="editor-tabs">
@@ -449,27 +557,58 @@ function pickClientCertFile(): void {
                 :indeterminate="someChecked('params') && !allChecked('params')"
                 @change="(value: boolean) => toggleAll('params', value)"
               >
-                全选
+                {{ t('pages.apiClientRequest.selectAll') }}
               </el-checkbox>
-              <el-button size="small" link type="primary" @click="addRow('params')">添加一行</el-button>
+              <el-button size="small" link type="primary" @click="addRow('params')">{{
+                t('pages.apiClientRequest.btnAddRow')
+              }}</el-button>
             </div>
             <div class="grid-body">
               <div v-for="(row, index) in request.params" :key="`param-${index}`" class="grid-row">
                 <el-checkbox v-model="row.isCheck" @change="emit('dirty')" />
-                <el-input v-model="row.key" size="small" placeholder="名称" @input="emit('dirty')" />
-                <el-input v-model="row.value" size="small" placeholder="值" @input="emit('dirty')" />
-                <el-input v-model="row.description" size="small" placeholder="描述" @input="emit('dirty')" />
-                <el-button link type="danger" @click="removeRow('params', index)">删除</el-button>
+                <el-input
+                  v-model="row.key"
+                  size="small"
+                  :placeholder="t('pages.apiClientRequest.placeholderName')"
+                  @input="emit('dirty')"
+                />
+                <el-input
+                  v-model="row.value"
+                  size="small"
+                  :placeholder="t('pages.apiClientRequest.placeholderValue')"
+                  @input="emit('dirty')"
+                />
+                <el-input
+                  v-model="row.description"
+                  size="small"
+                  :placeholder="t('pages.apiClientRequest.placeholderDescription')"
+                  @input="emit('dirty')"
+                />
+                <el-button link type="danger" @click="removeRow('params', index)">{{
+                  t('pages.apiClientRequest.btnDelete')
+                }}</el-button>
               </div>
-              <el-empty v-if="request.params.length === 0" description="暂无查询参数" :image-size="50" />
+              <el-empty
+                v-if="request.params.length === 0"
+                :description="t('pages.apiClientRequest.emptyParams')"
+                :image-size="50"
+              />
             </div>
           </div>
         </template>
         <template v-else>
           <div class="grid-section">
-            <span>Bulk Edit（一行一条，格式 <code>名称: 值</code>）</span>
-            <el-button link size="small" type="primary" @click="applyBulkEdit">应用</el-button>
-            <el-button link size="small" @click="bulkEdit = false">取消</el-button>
+            <span>
+              {{ t('pages.apiClientRequest.bulkEditTitle')
+              }}<code>{{ t('pages.apiClientRequest.bulkEditFormat') }}</code
+              >{{ t('pages.apiClientRequest.bulkEditTitleEnd') }}
+            </span>
+            <el-button link size="small" type="primary" @click="applyBulkEdit">{{
+              t('pages.apiClientRequest.btnApply')
+            }}</el-button>
+            <el-button link size="small" @click="bulkEdit = false">{{
+              t('pages.apiClientRequest.btnCancel')
+            }}</el-button>
           </div>
           <el-input
             v-model="bulkText"
@@ -500,7 +639,7 @@ function pickClientCertFile(): void {
           class="body-hint"
           type="info"
           :closable="false"
-          title="This request does not have a body"
+          :title="t('pages.apiClientRequest.bodyNoBody')"
         />
 
         <!-- raw -->
@@ -508,7 +647,9 @@ function pickClientCertFile(): void {
           <div class="grid-head">
             <el-input v-model="request.contentType" size="small" class="content-type" placeholder="Content-Type" @input="emit('dirty')" />
             <el-dropdown v-if="variables.length > 0" trigger="click" @command="(name: string) => insertVariable(name, 'raw')">
-              <el-button link type="primary" size="small">插入变量</el-button>
+              <el-button link type="primary" size="small">{{
+                t('pages.apiClientRequest.btnInsertVariable')
+              }}</el-button>
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item v-for="item in variables" :key="item.name" :command="item.name">
@@ -537,30 +678,54 @@ function pickClientCertFile(): void {
               :indeterminate="someChecked('formData') && !allChecked('formData')"
               @change="(value: boolean) => toggleAll('formData', value)"
             >
-              全选
+              {{ t('pages.apiClientRequest.selectAll') }}
             </el-checkbox>
-            <el-button size="small" link type="primary" @click="addRow('formData')">添加一行</el-button>
+            <el-button size="small" link type="primary" @click="addRow('formData')">{{
+              t('pages.apiClientRequest.btnAddRow')
+            }}</el-button>
           </div>
           <div class="grid-body">
             <div v-for="(row, index) in request.formData" :key="`form-${index}`" class="grid-row">
               <el-checkbox v-model="row.isCheck" @change="emit('dirty')" />
-              <el-input v-model="row.key" size="small" placeholder="名称" @input="emit('dirty')" />
+              <el-input
+                v-model="row.key"
+                size="small"
+                :placeholder="t('pages.apiClientRequest.placeholderName')"
+                @input="emit('dirty')"
+              />
               <el-select v-model="row.valueType" size="small" class="type-select" @change="emit('dirty')">
-                <el-option label="文本" :value="1" />
-                <el-option label="文件" :value="2" />
+                <el-option :label="t('pages.apiClientRequest.valueTypeText')" :value="1" />
+                <el-option :label="t('pages.apiClientRequest.valueTypeFile')" :value="2" />
               </el-select>
               <el-input
                 v-model="row.value"
                 size="small"
                 :readonly="row.valueType === 2"
-                :placeholder="row.valueType === 2 ? '（点击选择文件）' : '值'"
+                :placeholder="
+                  row.valueType === 2
+                    ? t('pages.apiClientRequest.placeholderPickFile')
+                    : t('pages.apiClientRequest.placeholderValue')
+                "
                 @input="emit('dirty')"
               />
-              <el-button v-if="row.valueType === 2" size="small" @click="pickFormDataFile(index)">选择…</el-button>
-              <el-input v-model="row.description" size="small" placeholder="描述" @input="emit('dirty')" />
-              <el-button link type="danger" @click="removeRow('formData', index)">删除</el-button>
+              <el-button v-if="row.valueType === 2" size="small" @click="pickFormDataFile(index)">{{
+                t('pages.apiClientRequest.btnPick')
+              }}</el-button>
+              <el-input
+                v-model="row.description"
+                size="small"
+                :placeholder="t('pages.apiClientRequest.placeholderDescription')"
+                @input="emit('dirty')"
+              />
+              <el-button link type="danger" @click="removeRow('formData', index)">{{
+                t('pages.apiClientRequest.btnDelete')
+              }}</el-button>
             </div>
-            <el-empty v-if="request.formData.length === 0" description="暂无表单项" :image-size="50" />
+            <el-empty
+              v-if="request.formData.length === 0"
+              :description="t('pages.apiClientRequest.emptyFormItems')"
+              :image-size="50"
+            />
           </div>
         </div>
 
@@ -572,19 +737,42 @@ function pickClientCertFile(): void {
               :indeterminate="someChecked('xFormData') && !allChecked('xFormData')"
               @change="(value: boolean) => toggleAll('xFormData', value)"
             >
-              全选
+              {{ t('pages.apiClientRequest.selectAll') }}
             </el-checkbox>
-            <el-button size="small" link type="primary" @click="addRow('xFormData')">添加一行</el-button>
+            <el-button size="small" link type="primary" @click="addRow('xFormData')">{{
+              t('pages.apiClientRequest.btnAddRow')
+            }}</el-button>
           </div>
           <div class="grid-body">
             <div v-for="(row, index) in request.xFormData" :key="`xform-${index}`" class="grid-row">
               <el-checkbox v-model="row.isCheck" @change="emit('dirty')" />
-              <el-input v-model="row.key" size="small" placeholder="名称" @input="emit('dirty')" />
-              <el-input v-model="row.value" size="small" placeholder="值" @input="emit('dirty')" />
-              <el-input v-model="row.description" size="small" placeholder="描述" @input="emit('dirty')" />
-              <el-button link type="danger" @click="removeRow('xFormData', index)">删除</el-button>
+              <el-input
+                v-model="row.key"
+                size="small"
+                :placeholder="t('pages.apiClientRequest.placeholderName')"
+                @input="emit('dirty')"
+              />
+              <el-input
+                v-model="row.value"
+                size="small"
+                :placeholder="t('pages.apiClientRequest.placeholderValue')"
+                @input="emit('dirty')"
+              />
+              <el-input
+                v-model="row.description"
+                size="small"
+                :placeholder="t('pages.apiClientRequest.placeholderDescription')"
+                @input="emit('dirty')"
+              />
+              <el-button link type="danger" @click="removeRow('xFormData', index)">{{
+                t('pages.apiClientRequest.btnDelete')
+              }}</el-button>
             </div>
-            <el-empty v-if="request.xFormData.length === 0" description="暂无表单项" :image-size="50" />
+            <el-empty
+              v-if="request.xFormData.length === 0"
+              :description="t('pages.apiClientRequest.emptyFormItems')"
+              :image-size="50"
+            />
           </div>
         </div>
 
@@ -599,17 +787,19 @@ function pickClientCertFile(): void {
             @drop="onDrop"
           >
             <div v-if="!request.binaryFile" class="dropzone__empty">
-              <p>将文件拖到此处，或</p>
+              <p>{{ t('pages.apiClientRequest.dropzoneHint') }}</p>
               <el-button size="small" @click="pickFileInto({ get value() { return request!.binaryFile }, set value(v: string) { request!.binaryFile = v; emit('dirty') } })">
-                点击选择文件
+                {{ t('pages.apiClientRequest.dropzonePick') }}
               </el-button>
-              <p class="dropzone__hint">上限 256 MB；Content-Type 按扩展名自动推断</p>
+              <p class="dropzone__hint">{{ t('pages.apiClientRequest.dropzoneLimit') }}</p>
             </div>
             <div v-else class="dropzone__file">
               <el-icon><Document /></el-icon>
               <span class="mono file-path">{{ request.binaryFile }}</span>
               <el-tag size="small" type="info">{{ binaryContentType }}</el-tag>
-              <el-button size="small" link type="danger" @click="clearBinary">清除</el-button>
+              <el-button size="small" link type="danger" @click="clearBinary">{{
+                t('pages.apiClientRequest.btnClear')
+              }}</el-button>
             </div>
           </div>
         </div>
@@ -625,26 +815,49 @@ function pickClientCertFile(): void {
               :indeterminate="someChecked('headers') && !allChecked('headers')"
               @change="(value: boolean) => toggleAll('headers', value)"
             >
-              全选
+              {{ t('pages.apiClientRequest.selectAll') }}
             </el-checkbox>
-            <el-button size="small" link type="primary" @click="addRow('headers')">添加一行</el-button>
+            <el-button size="small" link type="primary" @click="addRow('headers')">{{
+              t('pages.apiClientRequest.btnAddRow')
+            }}</el-button>
             <el-button
               size="small"
               link
               @click="request.headers = []; emit('dirty')"
             >
-              清空
+              {{ t('pages.apiClientRequest.btnClearAll') }}
             </el-button>
           </div>
           <div class="grid-body">
             <div v-for="(row, index) in request.headers" :key="`header-${index}`" class="grid-row">
               <el-checkbox v-model="row.isCheck" @change="emit('dirty')" />
-              <el-input v-model="row.key" size="small" placeholder="名称" @input="emit('dirty')" />
-              <el-input v-model="row.value" size="small" placeholder="值" @input="emit('dirty')" />
-              <el-input v-model="row.description" size="small" placeholder="描述" @input="emit('dirty')" />
-              <el-button link type="danger" @click="removeRow('headers', index)">删除</el-button>
+              <el-input
+                v-model="row.key"
+                size="small"
+                :placeholder="t('pages.apiClientRequest.placeholderName')"
+                @input="emit('dirty')"
+              />
+              <el-input
+                v-model="row.value"
+                size="small"
+                :placeholder="t('pages.apiClientRequest.placeholderValue')"
+                @input="emit('dirty')"
+              />
+              <el-input
+                v-model="row.description"
+                size="small"
+                :placeholder="t('pages.apiClientRequest.placeholderDescription')"
+                @input="emit('dirty')"
+              />
+              <el-button link type="danger" @click="removeRow('headers', index)">{{
+                t('pages.apiClientRequest.btnDelete')
+              }}</el-button>
             </div>
-            <el-empty v-if="request.headers.length === 0" description="暂无请求头" :image-size="50" />
+            <el-empty
+              v-if="request.headers.length === 0"
+              :description="t('pages.apiClientRequest.emptyHeaders')"
+              :image-size="50"
+            />
           </div>
         </div>
       </el-tab-pane>
@@ -653,21 +866,23 @@ function pickClientCertFile(): void {
       <el-tab-pane name="auth">
         <template #label>Auth</template>
         <div class="auth-block">
-          <div class="grid-section"><span>认证方案</span></div>
+          <div class="grid-section"><span>{{ t('pages.apiClientRequest.authScheme') }}</span></div>
           <el-radio-group :model-value="authKind" size="small" @change="(v: string | number | boolean | undefined) => onAuthKindChange(v as AuthKind)">
-            <el-radio-button v-for="item in AUTH_KINDS" :key="item.value" :value="item.value">{{ item.label }}</el-radio-button>
+            <el-radio-button v-for="item in AUTH_KINDS" :key="item.value" :value="item.value">{{
+              t(item.labelKey)
+            }}</el-radio-button>
           </el-radio-group>
-          <p class="auth-hint">{{ AUTH_KINDS.find((k) => k.value === authKind)?.hint }}</p>
+          <p class="auth-hint">{{ AUTH_KINDS.find((k) => k.value === authKind) ? t(AUTH_KINDS.find((k) => k.value === authKind)!.hintKey) : '' }}</p>
 
           <!-- Bearer -->
           <div v-if="authKind === 'bearer'" class="auth-fields">
             <label class="field">
-              <span>Token</span>
+              <span>{{ t('pages.apiClientRequest.authToken') }}</span>
               <el-input
                 v-model="request.auth.token"
                 class="mono"
                 size="small"
-                placeholder="eyJhbGciOiJIUzI1NiIs…（可引用 {{变量}}）"
+                :placeholder="t('pages.apiClientRequest.authTokenPlaceholder')"
                 @input="emit('dirty')"
               />
             </label>
@@ -676,35 +891,44 @@ function pickClientCertFile(): void {
           <!-- Basic -->
           <div v-else-if="authKind === 'basic'" class="auth-fields">
             <label class="field">
-              <span>用户名</span>
+              <span>{{ t('pages.apiClientRequest.authUsername') }}</span>
               <el-input v-model="request.auth.username" size="small" @input="emit('dirty')" />
             </label>
             <label class="field">
-              <span>口令</span>
+              <span>{{ t('pages.apiClientRequest.authPassword') }}</span>
               <el-input v-model="request.auth.password" size="small" type="password" show-password @input="emit('dirty')" />
             </label>
-            <p class="auth-hint">发送时按 Base64(用户名:口令) 组成 Authorization 头；任一字段为空则不附加</p>
+            <p class="auth-hint">{{ t('pages.apiClientRequest.authBasicHint') }}</p>
           </div>
 
           <!-- API Key -->
           <div v-else-if="authKind === 'apikey'" class="auth-fields">
             <label class="field">
-              <span>参数名</span>
+              <span>{{ t('pages.apiClientRequest.authKeyName') }}</span>
               <el-input v-model="request.auth.key" size="small" placeholder="X-Api-Key" @input="emit('dirty')" />
             </label>
             <label class="field">
-              <span>值</span>
-              <el-input v-model="request.auth.value" size="small" placeholder="（可引用 {{变量}}）" @input="emit('dirty')" />
+              <span>{{ t('pages.apiClientRequest.placeholderValue') }}</span>
+              <el-input
+                v-model="request.auth.value"
+                size="small"
+                :placeholder="t('pages.apiClientRequest.placeholderValuePlaceholder')"
+                @input="emit('dirty')"
+              />
             </label>
             <label class="field field--switch">
-              <span>放到</span>
+              <span>{{ t('pages.apiClientRequest.authPutTo') }}</span>
               <el-radio-group v-model="request.auth.addTo" size="small" @change="emit('dirty')">
-                <el-radio-button value="header">请求头</el-radio-button>
-                <el-radio-button value="query">查询参数</el-radio-button>
+                <el-radio-button value="header">{{
+                  t('pages.apiClientRequest.authPutToHeader')
+                }}</el-radio-button>
+                <el-radio-button value="query">{{
+                  t('pages.apiClientRequest.authPutToQuery')
+                }}</el-radio-button>
               </el-radio-group>
             </label>
           </div>
-          <p v-else class="auth-hint">不附加任何认证凭据；认证值同样支持插值</p>
+          <p v-else class="auth-hint">{{ t('pages.apiClientRequest.authNoneHint') }}</p>
         </div>
       </el-tab-pane>
 
@@ -712,43 +936,59 @@ function pickClientCertFile(): void {
 
       <!-- 请求级变量 -->
       <el-tab-pane name="vars">
-        <template #label>变量</template>
+        <template #label>{{ t('pages.apiClientRequest.tabVars') }}</template>
         <div class="grid-block">
           <div class="grid-head">
-            <span class="hint">请求级变量优先级最高，会覆盖集合 / 环境 / 全局的同名变量</span>
+            <span class="hint">{{ t('pages.apiClientRequest.varsHint') }}</span>
             <el-button
               size="small"
               link
               type="primary"
               @click="request.vars.push({ name: '', value: '', type: 'string', enabled: true }); emit('dirty')"
             >
-              添加
+              {{ t('pages.apiClientRequest.btnAdd') }}
             </el-button>
           </div>
           <div class="grid-body">
             <div v-for="(item, index) in request.vars" :key="`rv-${index}`" class="grid-row">
               <el-checkbox v-model="item.enabled" @change="emit('dirty')" />
-              <el-input v-model="item.name" size="small" placeholder="变量名" @input="emit('dirty')" />
+              <el-input
+                v-model="item.name"
+                size="small"
+                :placeholder="t('pages.apiClientRequest.placeholderVarName')"
+                @input="emit('dirty')"
+              />
               <el-select v-model="item.type" size="small" class="type-select" @change="emit('dirty')">
-                <el-option label="字符串" value="string" />
-                <el-option label="数字" value="number" />
-                <el-option label="布尔" value="boolean" />
-                <el-option label="密文" value="secret" />
+                <el-option :label="t('pages.apiClientVariable.varTypeString')" value="string" />
+                <el-option :label="t('pages.apiClientVariable.varTypeNumber')" value="number" />
+                <el-option :label="t('pages.apiClientVariable.varTypeBoolean')" value="boolean" />
+                <el-option :label="t('pages.apiClientVariable.varTypeSecret')" value="secret" />
               </el-select>
-              <el-input v-model="item.value" size="small" placeholder="值" @input="emit('dirty')" />
-              <el-button link type="danger" @click="request.vars.splice(index, 1); emit('dirty')">删除</el-button>
+              <el-input
+                v-model="item.value"
+                size="small"
+                :placeholder="t('pages.apiClientRequest.placeholderValue')"
+                @input="emit('dirty')"
+              />
+              <el-button link type="danger" @click="request.vars.splice(index, 1); emit('dirty')">{{
+                t('pages.apiClientRequest.btnDelete')
+              }}</el-button>
             </div>
-            <el-empty v-if="request.vars.length === 0" description="暂无请求级变量" :image-size="50" />
+            <el-empty
+              v-if="request.vars.length === 0"
+              :description="t('pages.apiClientRequest.emptyRequestVars')"
+              :image-size="50"
+            />
           </div>
         </div>
       </el-tab-pane>
 
       <!-- 引擎选项（清单 ①.8） -->
       <el-tab-pane name="options">
-        <template #label>选项</template>
+        <template #label>{{ t('pages.apiClientRequest.tabOptions') }}</template>
         <div class="options-grid">
           <label class="field">
-            <span>超时（毫秒）</span>
+            <span>{{ t('pages.apiClientRequest.optTimeout') }}</span>
             <el-input-number
               v-model="request.options.timeoutMs"
               :min="100"
@@ -760,7 +1000,7 @@ function pickClientCertFile(): void {
             />
           </label>
           <label class="field">
-            <span>最大重定向跳数</span>
+            <span>{{ t('pages.apiClientRequest.optMaxRedirects') }}</span>
             <el-input-number
               v-model="request.options.maxRedirects"
               :min="0"
@@ -772,47 +1012,51 @@ function pickClientCertFile(): void {
             />
           </label>
           <label class="field field--switch">
-            <span>跟随重定向</span>
+            <span>{{ t('pages.apiClientRequest.optFollowRedirects') }}</span>
             <el-switch v-model="request.options.followRedirects" @change="emit('dirty')" />
           </label>
           <label class="field field--switch">
-            <span>自动解压 gzip/deflate/br</span>
+            <span>{{ t('pages.apiClientRequest.optDecompress') }}</span>
             <el-switch v-model="request.options.decompress" @change="emit('dirty')" />
           </label>
           <label class="field field--switch">
-            <span>关闭 SSL 证书校验</span>
+            <span>{{ t('pages.apiClientRequest.optIgnoreSsl') }}</span>
             <el-switch v-model="request.options.ignoreSslErrors" @change="emit('dirty')" />
           </label>
 
           <label class="field field--wide">
-            <span>代理（支持 http:// / https:// / socks4:// / socks5://）</span>
+            <span>{{ t('pages.apiClientRequest.optProxy') }}</span>
             <el-input v-model="request.options.proxyUrl" size="small" placeholder="socks5://127.0.0.1:1080" @input="emit('dirty')" />
           </label>
           <label class="field">
-            <span>代理用户名</span>
+            <span>{{ t('pages.apiClientRequest.optProxyUser') }}</span>
             <el-input v-model="request.options.proxyUserName" size="small" @input="emit('dirty')" />
           </label>
           <label class="field">
-            <span>代理口令</span>
+            <span>{{ t('pages.apiClientRequest.optProxyPassword') }}</span>
             <el-input v-model="request.options.proxyPassword" size="small" type="password" show-password @input="emit('dirty')" />
           </label>
 
           <label class="field field--wide">
-            <span>自定义根 CA（PEM / PFX，用于私有 CA 签发的服务端证书）</span>
+            <span>{{ t('pages.apiClientRequest.optCaCert') }}</span>
             <div class="field-row">
               <el-input v-model="request.options.caCertificatePath" size="small" readonly />
-              <el-button size="small" @click="pickCaFile">选择…</el-button>
+              <el-button size="small" @click="pickCaFile">{{
+                t('pages.apiClientRequest.btnPick')
+              }}</el-button>
             </div>
           </label>
           <label class="field field--wide">
-            <span>客户端证书（PFX / PEM）</span>
+            <span>{{ t('pages.apiClientRequest.optClientCert') }}</span>
             <div class="field-row">
               <el-input v-model="request.options.clientCertificatePath" size="small" readonly />
-              <el-button size="small" @click="pickClientCertFile">选择…</el-button>
+              <el-button size="small" @click="pickClientCertFile">{{
+                t('pages.apiClientRequest.btnPick')
+              }}</el-button>
             </div>
           </label>
           <label class="field field--wide">
-            <span>客户端证书口令</span>
+            <span>{{ t('pages.apiClientRequest.optClientCertPassword') }}</span>
             <el-input
               v-model="request.options.clientCertificatePassword"
               size="small"
@@ -826,13 +1070,13 @@ function pickClientCertFile(): void {
 
       <!-- 文档（清单 ⑨.1 的请求级部分） -->
       <el-tab-pane name="doc">
-        <template #label>文档</template>
+        <template #label>{{ t('pages.apiClientRequest.tabDoc') }}</template>
         <el-input
           v-model="request.doc"
           class="raw-textarea"
           type="textarea"
           :rows="12"
-          placeholder="支持 Markdown，随请求一起保存"
+          :placeholder="t('pages.apiClientRequest.docPlaceholder')"
           @input="emit('dirty')"
         />
       </el-tab-pane>
@@ -900,7 +1144,7 @@ function pickClientCertFile(): void {
 }
 
 .url-append {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-color-primary);
   cursor: pointer;
   white-space: nowrap;
@@ -908,7 +1152,7 @@ function pickClientCertFile(): void {
 
 .url-warn {
   flex: none;
-  font-size: 16px;
+  font-size: var(--yd-font-md);
   color: var(--el-color-warning);
   cursor: help;
 }
@@ -924,7 +1168,7 @@ function pickClientCertFile(): void {
   gap: 10px;
   align-items: center;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 
@@ -956,7 +1200,7 @@ function pickClientCertFile(): void {
 
 .auth-hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -968,7 +1212,7 @@ function pickClientCertFile(): void {
   padding: 6px 12px 0;
 
   .hint {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
@@ -991,7 +1235,7 @@ function pickClientCertFile(): void {
 
 .option-hint {
   margin-left: 8px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1060,7 +1304,7 @@ function pickClientCertFile(): void {
 .raw-textarea {
   :deep(textarea) {
     font-family: 'Cascadia Mono', Consolas, 'Courier New', monospace;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     line-height: 1.6;
   }
 }
@@ -1094,7 +1338,7 @@ function pickClientCertFile(): void {
 }
 
 .dropzone__hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .dropzone__file {
@@ -1123,7 +1367,7 @@ function pickClientCertFile(): void {
   gap: 4px;
 
   > span {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 
@@ -1159,7 +1403,7 @@ function pickClientCertFile(): void {
 
 .var-source {
   margin-left: 12px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
 }
 </style>

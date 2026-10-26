@@ -7,7 +7,12 @@
  *   2. 分组格式化是**从低位往高位**每 `groupSize` 位插一次分隔符（见 `formatNumber`）。
  *   3. 二进制**总是**左补 `0` 到 4 的整数倍 —— 与是否格式化无关。
  *   4. `char.IsLower` 语义：只有「小写字母」才算，非字母字符一律 false。
+ *
+ * 🔴 i18n 说明：本文件的**进制名称**存词条 key（`labelKey`），由视图 `t(labelKey)` 取值；
+ *    **错误文案**走 `translate()`（非组件翻译入口）—— 错误是抛出那一刻的快照。
  */
+
+import { translate } from '@/locales'
 
 export type RadixKind = 'binary' | 'octal' | 'decimal' | 'hexadecimal' | 'rfc4648' | 'custom'
 
@@ -21,7 +26,13 @@ export interface NumberBaseDictionary {
 /** 进制格式 */
 export interface NumberBaseFormat {
   readonly id: string
-  readonly displayName: string
+  /**
+   * 进制名称的**词条 key**（如 `pages.numberBase.formats.binary`）。
+   *
+   * 🔴 不存中文/英文字面量 —— 基础进制名要跟着语言走；
+   *    视图用 `t(format.labelKey)` 取值。
+   */
+  readonly labelKey: string
   readonly kind: RadixKind
   /** 基数 */
   readonly baseNumber: number
@@ -67,7 +78,7 @@ const CULTURE_GROUP_SEPARATOR = ','
 
 export const BINARY: NumberBaseFormat = {
   id: 'binary',
-  displayName: '二进制',
+  labelKey: 'pages.numberBase.formats.binary',
   kind: 'binary',
   baseNumber: 2,
   groupSize: 4,
@@ -77,7 +88,7 @@ export const BINARY: NumberBaseFormat = {
 
 export const OCTAL: NumberBaseFormat = {
   id: 'octal',
-  displayName: '八进制',
+  labelKey: 'pages.numberBase.formats.octal',
   kind: 'octal',
   baseNumber: 8,
   groupSize: CULTURE_GROUP_SIZE,
@@ -87,7 +98,7 @@ export const OCTAL: NumberBaseFormat = {
 
 export const DECIMAL: NumberBaseFormat = {
   id: 'decimal',
-  displayName: '十进制',
+  labelKey: 'pages.numberBase.formats.decimal',
   kind: 'decimal',
   baseNumber: 10,
   groupSize: CULTURE_GROUP_SIZE,
@@ -97,7 +108,7 @@ export const DECIMAL: NumberBaseFormat = {
 
 export const HEXADECIMAL: NumberBaseFormat = {
   id: 'hexadecimal',
-  displayName: '十六进制',
+  labelKey: 'pages.numberBase.formats.hexadecimal',
   kind: 'hexadecimal',
   baseNumber: 16,
   groupSize: 4,
@@ -110,7 +121,7 @@ export const BASIC_FORMATS: readonly NumberBaseFormat[] = [OCTAL, BINARY, DECIMA
 
 export const RFC4648_BASE16: NumberBaseFormat = {
   id: 'rfc4648-base16',
-  displayName: 'RFC-4648 Base16',
+  labelKey: 'pages.numberBase.formats.rfc4648Base16',
   kind: 'rfc4648',
   baseNumber: 16,
   groupSize: 4,
@@ -120,7 +131,7 @@ export const RFC4648_BASE16: NumberBaseFormat = {
 
 export const RFC4648_BASE32: NumberBaseFormat = {
   id: 'rfc4648-base32',
-  displayName: 'RFC-4648 Base32',
+  labelKey: 'pages.numberBase.formats.rfc4648Base32',
   kind: 'rfc4648',
   baseNumber: 32,
   groupSize: 4,
@@ -130,7 +141,7 @@ export const RFC4648_BASE32: NumberBaseFormat = {
 
 export const RFC4648_BASE32_EXT_HEX: NumberBaseFormat = {
   id: 'rfc4648-base32-exthex',
-  displayName: 'RFC-4648 Base32 Extended Hex',
+  labelKey: 'pages.numberBase.formats.rfc4648Base32ExtHex',
   kind: 'rfc4648',
   baseNumber: 32,
   groupSize: 4,
@@ -140,7 +151,7 @@ export const RFC4648_BASE32_EXT_HEX: NumberBaseFormat = {
 
 export const RFC4648_BASE64: NumberBaseFormat = {
   id: 'rfc4648-base64',
-  displayName: 'RFC-4648 Base64',
+  labelKey: 'pages.numberBase.formats.rfc4648Base64',
   kind: 'rfc4648',
   baseNumber: 64,
   groupSize: 4,
@@ -150,7 +161,7 @@ export const RFC4648_BASE64: NumberBaseFormat = {
 
 export const RFC4648_BASE64_URL: NumberBaseFormat = {
   id: 'rfc4648-base64url',
-  displayName: 'RFC-4648 Base64 Url Encode',
+  labelKey: 'pages.numberBase.formats.rfc4648Base64Url',
   kind: 'rfc4648',
   baseNumber: 64,
   groupSize: 4,
@@ -161,7 +172,7 @@ export const RFC4648_BASE64_URL: NumberBaseFormat = {
 /** 自定义字典的「哨兵」项 —— 选中它会展开自定义字典输入框 */
 export const CUSTOM_FORMAT: NumberBaseFormat = {
   id: 'custom',
-  displayName: 'Custom format',
+  labelKey: 'pages.numberBase.formats.custom',
   kind: 'custom',
   baseNumber: 16,
   groupSize: 4,
@@ -188,7 +199,10 @@ const MAX_LONG = 9223372036854775807n
 const MAX_LONG_MAGNITUDE = 9223372036854775808n
 const MAX_ULONG = 18446744073709551615n
 
-const OVERFLOW_MESSAGE = `无法解析超过最大值 ${MAX_LONG} 的当前值`
+/** 溢出时的错误文案（`{max}` = 最大值） */
+function overflowError(): Error {
+  return new Error(translate('pages.numberBase.errors.overflow', { max: MAX_LONG.toString() }))
+}
 
 /* -------------------------------------------------------------------------- */
 /* 去格式化                                                                    */
@@ -255,7 +269,9 @@ export function stringToBase(value: string | null | undefined, format: NumberBas
 
   if (length > 0 && digits[index] === '-') {
     if (format.kind !== 'decimal') {
-      throw new Error(`Base ${format.displayName} can't have a negative number`)
+      throw new Error(
+        translate('pages.numberBase.errors.negativeNotAllowed', { name: translate(format.labelKey) }),
+      )
     }
     sign = -1n
     index += 1
@@ -273,11 +289,12 @@ export function stringToBase(value: string | null | undefined, format: NumberBas
   // 超界显式报错，避免错误值被当成结果。
   const limit = sign < 0n ? MAX_LONG_MAGNITUDE : MAX_LONG
   if (magnitude > limit) {
-    throw new Error(OVERFLOW_MESSAGE)
+    throw overflowError()
   }
   return magnitude * sign
 }
 
+/** 解析数字位。 */
 function parseDigits(
   format: NumberBaseFormat,
   digits: readonly string[],
@@ -292,12 +309,14 @@ function parseDigits(
   while (cursor < length) {
     const current = digitValue(digits[cursor], format)
     if (current < 0) {
-      throw new Error(`当前输入的数字不是有效的 ${format.displayName}`)
+      throw new Error(
+        translate('pages.numberBase.errors.invalidDigit', { name: translate(format.labelKey) }),
+      )
     }
 
     result = result * base + BigInt(current)
     if (result > max) {
-      throw new Error(OVERFLOW_MESSAGE)
+      throw overflowError()
     }
     cursor += 1
   }
@@ -437,17 +456,17 @@ function isAllLowerCaseLetters(chars: string): boolean {
  */
 export function buildCustomFormat(source: NumberBaseFormat, dictionary: string): NumberBaseFormat {
   if (dictionary.length < 2) {
-    throw new Error('字典的大小应该大于1。')
+    throw new Error(translate('pages.numberBase.errors.dictionaryTooSmall'))
   }
 
   const baseNumber = dictionary.length
   if (baseNumber < 2) {
-    throw new Error('基数应该大于1。')
+    throw new Error(translate('pages.numberBase.errors.baseTooSmall'))
   }
 
   return {
     id: `custom:${dictionary}`,
-    displayName: source.displayName,
+    labelKey: source.labelKey,
     kind: 'custom',
     baseNumber,
     groupSize: source.groupSize,

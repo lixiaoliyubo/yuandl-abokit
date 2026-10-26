@@ -34,6 +34,7 @@ let flushScheduled = false
 /** 在途请求的串行链：连点刷新时不会打出多个并发批次 */
 let inflight: Promise<void> = Promise.resolve()
 
+/** 冲刷。 */
 async function flush(): Promise<void> {
   flushScheduled = false
   const batch = queue
@@ -69,6 +70,7 @@ async function flush(): Promise<void> {
   await inflight
 }
 
+/** 调度。 */
 function schedule(path: string): void {
   queue.push(path)
   if (flushScheduled) {
@@ -103,7 +105,7 @@ export function fileIcon(path: string): string {
   return ''
 }
 
-/** 放行之前失败的路径，让下次渲染能重试（页面刷新时调用）。 */
+/** 重试文件图标。 */
 export function retryFileIcons(): void {
   if (failed.size === 0) {
     return
@@ -114,7 +116,7 @@ export function retryFileIcons(): void {
   failed.clear()
 }
 
-/** 批量预取（列表刚加载完时主动调一次，省掉首屏逐行入队的微任务往返）。 */
+/** 处理 preload 文件图标。 */
 export function preloadFileIcons(paths: string[]): void {
   for (const path of paths) {
     fileIcon(path)

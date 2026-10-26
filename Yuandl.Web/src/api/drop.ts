@@ -27,6 +27,7 @@ const pending = new Map<string, (paths: string[]) => void>()
 let resolverInstalled = false
 let requestSeq = 0
 
+/** 确保 Resolver 已安装。 */
 function ensureResolverInstalled(): void {
   if (resolverInstalled) {
     return

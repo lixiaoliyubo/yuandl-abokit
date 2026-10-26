@@ -48,6 +48,9 @@ import {
   formatRemainingSeconds,
   previewScript,
 } from '@/utils/mouseKey'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 defineOptions({ name: "management-mouse-key" });
 
 const nativeBridgeAvailable = isDomainAvailable('native')
@@ -151,7 +154,29 @@ const shortcutInvalid = computed(() => {
   if (!desc) {
     return false
   }
+  // 🔴 系统保留组合单独提示「被系统占用」，不再混进笼统的「无效快捷键」
+  if (desc.systemReserved) {
+    return false
+  }
   return desc.hasMainKey && !desc.accessible && !desc.valid
+})
+
+/**
+ * 系统占用原因文案。
+ *
+ * 🔴 原因清单放在 `pages.common.shortcutReserved` —— 与概览页共用同一份，
+ *    两边的宿主判定本来就是同一个（`HotkeyCode.GetSystemReservedReason`）。
+ */
+const shortcutReservedReason = computed(() => {
+  const key = shortcutDescription.value?.reservedKey
+  if (!key) {
+    return ''
+  }
+
+  const path = `pages.common.shortcutReserved.reasons.${key}`
+  const text = t(path)
+
+  return text === path ? t('pages.common.shortcutReserved.fallback') : text
 })
 
 /* -------------------------------------------------------------------------- */
@@ -167,7 +192,7 @@ onMounted(async () => {
     onHostEvent<MouseKeyHotkeyPayload>(HostMessageNames.MouseKeyHotkey, onMouseKeyHotkey),
   )
 
-  // 会话是宿主级单例，页面却是重建的 —— 先对齐真实状态，免得界面显示"空闲"而实际在录
+  // 会话是宿主级单例，页面却是重建的 —— 先对齐真实状态，免得界面显示t('pages.mouseKey.idle')而实际在录
   await syncSessionState()
   await loadItems()
   await loadShortcuts()
@@ -183,7 +208,7 @@ onUnmounted(() => {
   }
 })
 
-/** 用宿主快照对齐"录制中 / 回放中"（切走再回来时界面不会说谎）。 */
+/** 同步会话状态。 */
 async function syncSessionState(): Promise<void> {
   if (!nativeBridgeAvailable) {
     return
@@ -202,7 +227,6 @@ async function syncSessionState(): Promise<void> {
 /* 脚本列表（旧 `Init` / `OnListBoxChanged` / `OnResetBtn`）                     */
 /* -------------------------------------------------------------------------- */
 
-/** 拉取脚本列表（旧 `Init()` 的 `Queryable<Mock_Acttion>().ToList()`）。 */
 async function loadItems(): Promise<void> {
   loading.value = true
   try {
@@ -211,7 +235,7 @@ async function loadItems(): Promise<void> {
     // 这里显式按 Id 排，让"新加的排最后"成为确定行为。
     items.value = [...rows].sort((a, b) => a.id - b.id)
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '加载脚本列表'))
+    ElMessage.error(describeDataError(cause, t('pages.mouseKey.loadScripts')))
   } finally {
     loading.value = false
   }
@@ -234,7 +258,7 @@ function onSelectRow(row: MockActionRow): void {
   }
 }
 
-/** 重置（旧 `OnResetBtn`）：清空选中 + 刷新列表。 */
+/** 响应重置事件。 */
 async function onReset(): Promise<void> {
   selectedItem.value = null
   selectedId.value = -1
@@ -249,23 +273,23 @@ async function onReset(): Promise<void> {
  * 保存（旧 `OnSaveBtn`）。
  *
  * 三条校验的文案**逐字照抄**（标题都是"友情提示"）：
- * 无选中 → "没有可保存的脚本"；脚本为空 → 同一个文案；
- * 名称为空 → "保存名称不能为空"。
+ * 无选中 → t('pages.mouseKey.nothingToSave')；脚本为空 → 同一个文案；
+ * 名称为空 → t('pages.mouseKey.emptyName')。
  */
 async function onSave(): Promise<void> {
   const item = selectedItem.value
   if (item === null) {
-    ElMessage.warning({ message: '没有可保存的脚本', grouping: true })
+    ElMessage.warning({ message: t('pages.mouseKey.nothingToSave'), grouping: true })
     return
   }
 
   if (item.currentScript.trim().length === 0) {
-    ElMessage.warning({ message: '没有可保存的脚本', grouping: true })
+    ElMessage.warning({ message: t('pages.mouseKey.nothingToSave'), grouping: true })
     return
   }
 
   if (item.actionName.trim().length === 0) {
-    ElMessage.warning({ message: '保存名称不能为空', grouping: true })
+    ElMessage.warning({ message: t('pages.mouseKey.emptyName'), grouping: true })
     return
   }
 
@@ -287,17 +311,17 @@ async function onSave(): Promise<void> {
     }
 
     await onReset()
-    ElMessage.success({ message: '保存成功', grouping: true })
+    ElMessage.success({ message: t('pages.mouseKey.saveOk'), grouping: true })
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '保存脚本'))
+    ElMessage.error(describeDataError(cause, t('pages.mouseKey.saveScript')))
   }
 }
 
-/** 删除（旧 `OnDeleteBtn`）：未选中 → "请先选中一行"；成功 / 失败各有文案。 */
+/** 响应删除事件。 */
 async function onDelete(): Promise<void> {
   const item = selectedItem.value
   if (item === null) {
-    ElMessage.warning({ message: '请先选中一行', grouping: true })
+    ElMessage.warning({ message: t('pages.mouseKey.selectRowFirst'), grouping: true })
     return
   }
 
@@ -305,17 +329,17 @@ async function onDelete(): Promise<void> {
     const removed = await hostApi.data.remove(APP_TABLES.mockAction, item.id)
     if (removed > 0) {
       await onReset()
-      ElMessage.success({ message: '删除成功', grouping: true })
+      ElMessage.success({ message: t('pages.mouseKey.deleteOk'), grouping: true })
       return
     }
 
-    ElMessage.error({ message: '删除失败', grouping: true })
+    ElMessage.error({ message: t('pages.mouseKey.deleteFailed'), grouping: true })
   } catch (cause: unknown) {
-    ElMessage.error({ message: describeDataError(cause, '删除失败'), grouping: true })
+    ElMessage.error({ message: describeDataError(cause, t('pages.mouseKey.deleteFailed')), grouping: true })
   }
 }
 
-/** 清空当前脚本（列表行的快捷操作）。 */
+/** 响应创建 New 事件。 */
 async function onCreateNew(): Promise<void> {
   selectedId.value = -1
   selectedItem.value = {
@@ -339,7 +363,7 @@ async function onCreateNew(): Promise<void> {
  */
 async function onToggleRecord(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用，键鼠录制需要桌面宿主')
+    ElMessage.warning(t('pages.mouseKey.bridgeNeededRecord'))
     return
   }
 
@@ -354,13 +378,13 @@ async function onToggleRecord(): Promise<void> {
   try {
     await hostApi.native.startMouseKeyRecord(recordKeyboard.value, recordMouse.value, hideWin.value)
     isStart.value = true
-    ElMessage.success({ message: '已开始录制，再次点击按钮停止', grouping: true })
+    ElMessage.success({ message: t('pages.mouseKey.recordingStarted'), grouping: true })
   } catch (cause: unknown) {
     ElMessage.error(messageOf(cause))
   }
 }
 
-/** 停止录制并把攒下的脚本填进编辑区。 */
+/** 停止记录。 */
 async function stopRecord(): Promise<void> {
   try {
     const result = await hostApi.native.stopMouseKeyRecord(hideWin.value)
@@ -371,11 +395,11 @@ async function stopRecord(): Promise<void> {
     }
 
     if (result.script.trim().length === 0) {
-      ElMessage.warning({ message: '本次录制没有捕获到任何操作', grouping: true })
+      ElMessage.warning({ message: t('pages.mouseKey.nothingRecorded'), grouping: true })
     }
   } catch (cause: unknown) {
     isStart.value = false
-    ElMessage.error(`停止录制失败：${messageOf(cause)}`)
+    ElMessage.error(t('pages.mouseKey.stopFailed', { p0: messageOf(cause) }))
   }
 }
 
@@ -407,11 +431,11 @@ function onMouseKeyHotkey(payload: MouseKeyHotkeyPayload): void {
 /**
  * 执行 / 停止（旧 `OnRun`）。
  *
- * 未选中时提示"请先选中一行"；已在跑则再次点击 = 取消。
+ * 未选中时提示t('pages.mouseKey.selectRowFirst')；已在跑则再次点击 = 取消。
  */
 async function onToggleRun(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用，脚本回放需要桌面宿主')
+    ElMessage.warning(t('pages.mouseKey.bridgeNeededReplay'))
     return
   }
 
@@ -426,12 +450,12 @@ async function onToggleRun(): Promise<void> {
 
   const item = selectedItem.value
   if (item === null) {
-    ElMessage.warning({ message: '请先选中一行', grouping: true })
+    ElMessage.warning({ message: t('pages.mouseKey.selectRowFirst'), grouping: true })
     return
   }
 
   if (item.currentScript.trim().length === 0) {
-    ElMessage.warning({ message: '没有可执行的脚本', grouping: true })
+    ElMessage.warning({ message: t('pages.mouseKey.nothingToRun'), grouping: true })
     return
   }
 
@@ -444,34 +468,34 @@ async function onToggleRun(): Promise<void> {
     loopDown.value = startTime
     currentLoop.value = 0
   } catch (cause: unknown) {
-    ElMessage.error(`执行失败：${messageOf(cause)}`)
+    ElMessage.error(t('pages.mouseKey.execFailed', { p0: messageOf(cause) }))
   }
 }
 
-/** 宿主回推进度（`mousekey.progress`）。 */
+/** 响应进度事件。 */
 function onProgress(payload: MouseKeyProgressPayload): void {
   loopDown.value = payload.remainSeconds
   // 倒计时阶段 loop=0，正式回放阶段才带上轮次
   currentLoop.value = payload.loop
 
-  // 兜底：宿主在跑但界面还没进入"执行中"（例如页面刚重建）
+  // 兜底：宿主在跑但界面还没进入t('pages.mouseKey.executing')（例如页面刚重建）
   if (!isRun.value) {
     isRun.value = true
   }
 }
 
-/** 宿主回推结束（`mousekey.done`）。 */
+/** 响应播放 Done 事件。 */
 function onPlayDone(payload: MouseKeyDonePayload): void {
   isRun.value = false
   loopDown.value = 0
   currentLoop.value = 0
 
   if (payload.ok) {
-    ElMessage.success({ message: '执行完成', grouping: true })
+    ElMessage.success({ message: t('pages.mouseKey.execDone'), grouping: true })
     return
   }
 
-  ElMessage.error({ message: `执行失败：${payload.message ?? '未知原因'}`, grouping: true })
+  ElMessage.error({ message: t('pages.mouseKey.execFailed', { p0: payload.message ?? t('pages.mouseKey.unknownReason') }), grouping: true })
 }
 
 /* -------------------------------------------------------------------------- */
@@ -505,7 +529,7 @@ async function loadShortcuts(): Promise<void> {
       await hostApi.data.insert(APP_TABLES.keyboardInfo, {
         value: JSON.stringify(DEFAULT_START_SHORTCUT),
         defaultValue: JSON.stringify(DEFAULT_START_SHORTCUT),
-        pageTitle: '鼠标键盘录制',
+        pageTitle: t('pages.mouseKey.mouseKeyRecord'),
         pageType: PAGE_TYPE,
         actionType: 'start',
         isSystem: true,
@@ -515,7 +539,7 @@ async function loadShortcuts(): Promise<void> {
       await hostApi.data.insert(APP_TABLES.keyboardInfo, {
         value: JSON.stringify(DEFAULT_STOP_SHORTCUT),
         defaultValue: JSON.stringify(DEFAULT_STOP_SHORTCUT),
-        pageTitle: '鼠标键盘录制',
+        pageTitle: t('pages.mouseKey.mouseKeyRecord'),
         pageType: PAGE_TYPE,
         actionType: 'stop',
         isSystem: true,
@@ -540,7 +564,7 @@ async function loadShortcuts(): Promise<void> {
     void rebuildHotkeys()
   } catch (cause: unknown) {
     // 快捷键是增强功能：库不可用不该让整个页面报错
-    console.warn('加载页面快捷键失败', cause)
+    console.warn(t('pages.mouseKey.loadHotkeyFailed'), cause)
   }
 }
 
@@ -562,7 +586,7 @@ async function rebuildHotkeys(): Promise<void> {
   }
 }
 
-/** 打开快捷键对话框（旧 `ShortcutControl` 点击）。 */
+/** 打开快捷键对话框。 */
 function openShortcutDialog(target: 'start' | 'stop'): void {
   shortcutTarget.value = target
   shortcutPress.value = null
@@ -574,6 +598,7 @@ function openShortcutDialog(target: 'start' | 'stop'): void {
   window.addEventListener('keydown', onShortcutKeyDown, true)
 }
 
+/** 关闭快捷键对话框。 */
 function closeShortcutDialog(): void {
   window.removeEventListener('keydown', onShortcutKeyDown, true)
   shortcutDialogVisible.value = false
@@ -581,7 +606,7 @@ function closeShortcutDialog(): void {
   shortcutPress.value = null
 }
 
-/** 请宿主把按键翻成键名 / 文本 / 有效性（换算只有宿主那一份实现）。 */
+/** 描述快捷键。 */
 async function describeShortcut(input: ShortcutKeyPress | string): Promise<void> {
   if (!nativeBridgeAvailable) {
     return
@@ -590,7 +615,7 @@ async function describeShortcut(input: ShortcutKeyPress | string): Promise<void>
   try {
     shortcutDescription.value = await hostApi.home.describeShortcut(input)
   } catch (cause: unknown) {
-    ElMessage.error(`解析按键失败：${messageOf(cause)}`)
+    ElMessage.error(t('pages.mouseKey.parseFailed', { p0: messageOf(cause) }))
   }
 }
 
@@ -617,7 +642,7 @@ function onShortcutKeyDown(event: KeyboardEvent): void {
   void describeShortcut(press)
 }
 
-/** 重置：回到库里已保存的那一组。 */
+/** 重置快捷键对话框。 */
 function resetShortcutDialog(): void {
   shortcutPress.value = null
   void describeShortcut(shortcutTarget.value === 'start' ? startShortcutJson.value : stopShortcutJson.value)
@@ -637,6 +662,14 @@ async function saveShortcut(): Promise<void> {
     return
   }
 
+  // 🔴 系统级保留组合（Ctrl+Shift+Esc / Alt+Tab / Win+E…）：不能占用电脑自己的快捷键。
+  //    这一页的快捷键存的是 `Keyboard_Info` 表（不走概览页的 `HomeSetShortcut`），
+  //    所以宿主那道闸门兜不到这里 —— 保存前自己拦一道。
+  if (desc.systemReserved) {
+    ElMessage.error(t('pages.mouseKey.systemReservedHotkey'))
+    return
+  }
+
   shortcutSaving.value = true
   try {
     const rows = await hostApi.data.list<KeyboardRow>(APP_TABLES.keyboardInfo)
@@ -646,7 +679,7 @@ async function saveShortcut(): Promise<void> {
     )
 
     if (!row) {
-      ElMessage.error('未找到该快捷键记录，请重新进入页面')
+      ElMessage.error(t('pages.mouseKey.hotkeyRecordMissing'))
       return
     }
 
@@ -664,7 +697,7 @@ async function saveShortcut(): Promise<void> {
       const rebuilt = await hostApi.native.refreshMouseKeyHotkeys()
       // 注册失败要**提示用户**：组合键可能被系统/其它程序占用，静默会让用户以为生效了
       const summary = rebuilt.summary ?? ''
-      if (summary.includes('被占用') && !summary.includes('被占用 0')) {
+      if (summary.includes(t('pages.mouseKey.occupied')) && !summary.includes(t('pages.mouseKey.occupiedZero'))) {
         ElMessage.warning({ message: summary, grouping: true })
       }
     } catch {
@@ -672,9 +705,9 @@ async function saveShortcut(): Promise<void> {
     }
 
     closeShortcutDialog()
-    ElMessage.success({ message: '快捷键已保存', grouping: true })
+    ElMessage.success({ message: t('pages.mouseKey.hotkeySaved'), grouping: true })
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '保存快捷键'))
+    ElMessage.error(describeDataError(cause, t('pages.mouseKey.saveHotkey')))
   } finally {
     shortcutSaving.value = false
   }
@@ -684,7 +717,7 @@ async function saveShortcut(): Promise<void> {
 const startShortcutText = ref('')
 const stopShortcutText = ref('')
 
-/** 把两个快捷键行拿来给宿主换算成展示文本（对话框之外也要显示）。 */
+/** 刷新快捷键文本。 */
 async function refreshShortcutTexts(): Promise<void> {
   if (!nativeBridgeAvailable) {
     return
@@ -706,7 +739,7 @@ async function refreshShortcutTexts(): Promise<void> {
 /* 派生                                                                         */
 /* -------------------------------------------------------------------------- */
 
-/** 脚本列表为空（旧 `ListBox` 的 `PlaceholderText="脚本列表"` 的显示条件）。 */
+/** 脚本列表为空（旧 `ListBox` 的 `PlaceholderText=t('pages.mouseKey.scriptList')` 的显示条件）。 */
 const itemsEmpty = computed(() => items.value.length === 0)
 
 /** 当前脚本的行数统计与预览。 */
@@ -716,14 +749,15 @@ const actionableLineCount = computed(() => countActionableLines(selectedItem.val
 /** 顶部状态标签。 */
 const statusLabel = computed(() => {
   if (isStart.value) {
-    return { text: '录制中', type: 'danger' as const }
+    return { text: t('pages.mouseKey.recording'), type: 'danger' as const }
   }
   if (isRun.value) {
-    return { text: '执行中', type: 'warning' as const }
+    return { text: t('pages.mouseKey.executing'), type: 'warning' as const }
   }
-  return { text: '空闲', type: 'info' as const }
+  return { text: t('pages.mouseKey.idle'), type: 'info' as const }
 })
 
+/** 返回消息。 */
 function messageOf(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
@@ -735,13 +769,11 @@ function messageOf(cause: unknown): string {
     <el-card shadow="never" class="mousekey__bar">
       <div class="mousekey__bar-inner">
         <el-tag :type="statusLabel.type" size="small" effect="dark">{{ statusLabel.text }}</el-tag>
-        <span class="mousekey__hint">
-          共 {{ items.length }} 个脚本<template v-if="isRun && currentLoop > 0">
-            · 第 {{ currentLoop }} 轮</template>
+        <span class="mousekey__hint">{{ t('pages.mouseKey.total') }} {{ items.length }}{{ t('pages.mouseKey.scriptCount') }}{{ t('pages.mouseKey.thisScript') }}<template v-if="isRun && currentLoop > 0">{{ t('pages.mouseKey.loopLabel') }} {{ currentLoop }}{{ t('pages.mouseKey.loopRound') }}</template>
         </span>
         <span class="mousekey__spacer" />
         <!-- 页面级状态条统一用默认尺寸：与其它页头部按钮一致 -->
-        <el-button :loading="loading" @click="loadItems">刷新</el-button>
+        <el-button :loading="loading" @click="loadItems">{{ t('pages.mouseKey.refresh') }}</el-button>
       </div>
     </el-card>
 
@@ -750,33 +782,33 @@ function messageOf(cause: unknown): string {
       <div class="mousekey__col">
         <el-card shadow="never" class="mousekey__card">
           <template #header>
-            <span class="mousekey__card-title">录制</span>
+            <span class="mousekey__card-title">{{ t('pages.mouseKey.record') }}</span>
           </template>
 
           <div class="mousekey__checks">
-            <el-checkbox v-model="recordKeyboard" :disabled="isStart">录制键盘</el-checkbox>
-            <el-checkbox v-model="recordMouse" :disabled="isStart">录制鼠标</el-checkbox>
-            <el-checkbox v-model="hideWin" :disabled="isStart">隐藏当前窗口</el-checkbox>
+            <el-checkbox v-model="recordKeyboard" :disabled="isStart">{{ t('pages.mouseKey.recordKeyboard') }}</el-checkbox>
+            <el-checkbox v-model="recordMouse" :disabled="isStart">{{ t('pages.mouseKey.recordMouse') }}</el-checkbox>
+            <el-checkbox v-model="hideWin" :disabled="isStart">{{ t('pages.mouseKey.hideWindow') }}</el-checkbox>
             <el-button
               type="primary"
               :loading="isStart && false"
               @click="onToggleRecord"
             >
-              {{ isStart ? '停止执行' : '立即开始' }}
+              {{ isStart ? t('pages.mouseKey.stopExec') : t('pages.mouseKey.startNow') }}
             </el-button>
           </div>
 
           <div class="mousekey__shortcuts">
             <div class="mousekey__shortcut-row">
-              <span class="mousekey__shortcut-label">开始快捷键：</span>
+              <span class="mousekey__shortcut-label">{{ t('pages.mouseKey.startShortcutLabel') }}</span>
               <el-button size="small" @click="openShortcutDialog('start')">
-                {{ startShortcutText || '未设置' }}
+                {{ startShortcutText || t('pages.mouseKey.notSet') }}
               </el-button>
             </div>
             <div class="mousekey__shortcut-row">
-              <span class="mousekey__shortcut-label">停止快捷键：</span>
+              <span class="mousekey__shortcut-label">{{ t('pages.mouseKey.stopShortcutLabel') }}</span>
               <el-button size="small" @click="openShortcutDialog('stop')">
-                {{ stopShortcutText || '未设置' }}
+                {{ stopShortcutText || t('pages.mouseKey.notSet') }}
               </el-button>
             </div>
           </div>
@@ -784,14 +816,13 @@ function messageOf(cause: unknown): string {
 
         <el-card shadow="never" class="mousekey__card mousekey__card--list">
           <template #header>
-            <span class="mousekey__card-title">脚本列表</span>
-            <el-button size="small" text type="primary" class="mousekey__card-action" @click="onCreateNew">
-              新建
+            <span class="mousekey__card-title">{{ t('pages.mouseKey.scriptList') }}</span>
+            <el-button size="small" text type="primary" class="mousekey__card-action" @click="onCreateNew">{{ t('pages.mouseKey.newScript') }}
             </el-button>
           </template>
 
           <div class="mousekey__list yd-zebra">
-            <el-empty v-if="itemsEmpty" description="脚本列表" :image-size="60" />
+            <el-empty v-if="itemsEmpty" :description="t('pages.mouseKey.scriptList')" :image-size="60" />
             <div
               v-for="row in items"
               :key="row.id"
@@ -799,8 +830,8 @@ function messageOf(cause: unknown): string {
               :class="{ 'is-active': row.id === selectedId }"
               @click="onSelectRow(row)"
             >
-              <span class="mousekey__list-name">{{ row.actionName || '(未命名)' }}</span>
-              <span class="mousekey__list-meta">{{ countActionableLines(row.currentScript) }} 行</span>
+              <span class="mousekey__list-name">{{ row.actionName || t('pages.mouseKey.unnamed') }}</span>
+              <span class="mousekey__list-meta">{{ countActionableLines(row.currentScript) }}{{ t('pages.mouseKey.lineCount') }}</span>
             </div>
           </div>
         </el-card>
@@ -809,36 +840,36 @@ function messageOf(cause: unknown): string {
       <!-- 右栏：添加 / 修改 -->
       <el-card shadow="never" class="mousekey__card mousekey__card--editor">
         <template #header>
-          <span class="mousekey__card-title">添加/修改</span>
+          <span class="mousekey__card-title">{{ t('pages.mouseKey.editSection') }}</span>
         </template>
 
         <!-- 🔴 未选中行时整块不渲染：v-model="selectedItem!.xxx" 的 `!` 只是 TS 断言，
              运行时 selectedItem 为 null 会在渲染期抛 TypeError，令本卡片挂载失败（e2e 实测）。 -->
-        <el-empty v-if="selectedItem === null" description="未选择脚本（新建或点选左侧一行）" :image-size="60" />
+        <el-empty v-if="selectedItem === null" :description="t('pages.mouseKey.noScriptSelected')" :image-size="60" />
         <div v-else class="mousekey__editor" :class="{ 'is-disabled': isRun }">
           <el-input
             v-model="selectedItem.currentScript"
             type="textarea"
             :rows="10"
             resize="none"
-            placeholder="当前脚本"
+            :placeholder="t('pages.mouseKey.currentScriptPlaceholder')"
             :disabled="isRun || selectedItem === null"
             class="mousekey__script"
           />
 
           <div class="mousekey__field">
-            <span class="mousekey__field-label">脚本命名：</span>
+            <span class="mousekey__field-label">{{ t('pages.mouseKey.scriptNameLabel') }}</span>
             <el-input
               v-model="selectedItem.actionName"
-              placeholder="脚本名称"
+              :placeholder="t('pages.mouseKey.scriptNamePlaceholder')"
               :disabled="isRun || selectedItem === null"
               class="mousekey__name-input"
             />
           </div>
 
           <div class="mousekey__field">
-            <el-checkbox v-model="loopEnabled" :disabled="isRun">循环执行</el-checkbox>
-            <span class="mousekey__field-label">循环执行次数：</span>
+            <el-checkbox v-model="loopEnabled" :disabled="isRun">{{ t('pages.mouseKey.loopEnabled') }}</el-checkbox>
+            <span class="mousekey__field-label">{{ t('pages.mouseKey.loopCountLabel') }}</span>
             <el-input-number
               v-model="selectedItem.count"
               :min="1"
@@ -849,8 +880,8 @@ function messageOf(cause: unknown): string {
           </div>
 
           <div class="mousekey__field">
-            <el-checkbox v-model="delayEnabled" :disabled="isRun">倒计时</el-checkbox>
-            <span class="mousekey__field-label">执行时间：</span>
+            <el-checkbox v-model="delayEnabled" :disabled="isRun">{{ t('pages.mouseKey.delayEnabled') }}</el-checkbox>
+            <span class="mousekey__field-label">{{ t('pages.mouseKey.execTimeLabel') }}</span>
             <el-input-number
               v-model="selectedItem.startTime"
               :min="0"
@@ -858,29 +889,28 @@ function messageOf(cause: unknown): string {
               controls-position="right"
               class="mousekey__num-input"
             />
-            <span class="mousekey__field-label">秒</span>
+            <span class="mousekey__field-label">{{ t('pages.mouseKey.seconds') }}</span>
           </div>
 
           <div class="mousekey__actions">
-            <el-button :disabled="isRun" @click="onReset">重置</el-button>
-            <el-button type="danger" :disabled="isRun" @click="onDelete">删除</el-button>
-            <el-button type="success" :disabled="isRun" @click="onSave">保存</el-button>
-            <el-tooltip content="执行脚本" placement="top">
+            <el-button :disabled="isRun" @click="onReset">{{ t('pages.mouseKey.reset') }}</el-button>
+            <el-button type="danger" :disabled="isRun" @click="onDelete">{{ t('pages.mouseKey.delete') }}</el-button>
+            <el-button type="success" :disabled="isRun" @click="onSave">{{ t('pages.mouseKey.save') }}</el-button>
+            <el-tooltip :content="t('pages.mouseKey.execScriptTip')" placement="top">
               <el-button type="primary" @click="onToggleRun">
-                {{ isRun ? '停止' : '执行' }}
+                {{ isRun ? t('pages.mouseKey.stop') : t('pages.mouseKey.exec') }}
               </el-button>
             </el-tooltip>
           </div>
 
           <!-- 剩余时间 -->
           <div v-if="isRun" class="mousekey__remaining">
-            <span class="mousekey__field-label">剩余时间：</span>
+            <span class="mousekey__field-label">{{ t('pages.mouseKey.remainingLabel') }}</span>
             <span class="mousekey__remaining-value">{{ formatRemainingSeconds(loopDown) }}</span>
           </div>
 
           <div v-if="scriptPreview.length > 0" class="mousekey__preview">
-            <div class="mousekey__preview-head">
-              脚本预览 · 共 {{ scriptPreview.length }} 行（可执行 {{ actionableLineCount }} 行）
+            <div class="mousekey__preview-head">{{ t('pages.mouseKey.previewTitle') }} {{ scriptPreview.length }}{{ t('pages.mouseKey.actionableRows') }}{{ t('pages.mouseKey.lineCount') }} {{ actionableLineCount }}{{ t('pages.mouseKey.actionableRowsEnd') }}）
             </div>
             <div class="mousekey__preview-body">
               <div v-for="line in scriptPreview" :key="line.index" class="mousekey__preview-row">
@@ -903,14 +933,14 @@ function messageOf(cause: unknown): string {
     <!-- 快捷键对话框（对应旧 `ShortcutControl` + `ShortcutDialogContentControl`） -->
     <el-dialog
       v-model="shortcutDialogVisible"
-      :title="shortcutTarget === 'start' ? '开始快捷键' : '停止快捷键'"
+      :title="shortcutTarget === 'start' ? t('pages.mouseKey.startShortcutTitle') : t('pages.mouseKey.stopShortcutTitle')"
       width="550px"
       align-center
       :close-on-click-modal="false"
       @closed="closeShortcutDialog"
     >
       <div class="hotkey-dialog">
-        <p class="hotkey-dialog__hint">按组合键可更改此快捷方式</p>
+        <p class="hotkey-dialog__hint">{{ t('pages.mouseKey.hotkeyHint') }}</p>
 
         <div class="hotkey-dialog__keys">
           <ShortcutKeys
@@ -918,7 +948,7 @@ function messageOf(cause: unknown): string {
             :keys="shortcutDescription.keys"
             size="large"
           />
-          <span v-else class="hotkey-dialog__empty">等待按键…</span>
+          <span v-else class="hotkey-dialog__empty">{{ t('pages.mouseKey.waitingKey') }}</span>
         </div>
 
         <el-alert
@@ -926,35 +956,47 @@ function messageOf(cause: unknown): string {
           type="error"
           :closable="false"
           show-icon
-          title="无效快捷键"
+          :title="t('pages.mouseKey.invalidHotkey')"
+        />
+        <el-alert
+          v-if="shortcutDescription?.systemReserved"
+          type="error"
+          :closable="false"
+          show-icon
+          :title="t('pages.mouseKey.systemReservedHotkey')"
+          :description="shortcutReservedReason"
+        />
+        <el-alert
+          v-if="shortcutDescription?.ignored"
+          type="warning"
+          :closable="false"
+          show-icon
+          :title="t('pages.home.globalHookActive')"
         />
         <el-alert
           v-if="shortcutDescription?.altGr"
           type="warning"
           :closable="false"
           show-icon
-          title="Alt Gr 可能干扰快捷键"
+          :title="t('pages.mouseKey.altGrConflict')"
         />
 
-        <p class="hotkey-dialog__tip">
-          只有以 <strong>Windows</strong>键、<strong>Ctrl</strong>、<strong>Alt</strong> 或
-          <strong>Shift</strong> 开头的快捷键才有效。
+        <p class="hotkey-dialog__tip">{{ t('pages.mouseKey.onlyWithPrefix') }} <strong>Windows</strong>{{ t('pages.mouseKey.keyAnd') }}<strong>Ctrl</strong>、<strong>Alt</strong>{{ t('pages.mouseKey.or') }}
+          <strong>Shift</strong>{{ t('pages.mouseKey.prefixEnd') }}。
         </p>
-        <p v-if="shortcutDescription?.text" class="hotkey-dialog__target">
-          当前：<span class="mono">{{ shortcutDescription.text }}</span>
+        <p v-if="shortcutDescription?.text" class="hotkey-dialog__target">{{ t('pages.mouseKey.current') }}<span class="mono">{{ shortcutDescription.text }}</span>
         </p>
       </div>
 
       <template #footer>
-        <el-button :disabled="shortcutSaving" @click="resetShortcutDialog">重置</el-button>
-        <el-button :disabled="shortcutSaving" @click="closeShortcutDialog">取消</el-button>
+        <el-button :disabled="shortcutSaving" @click="resetShortcutDialog">{{ t('pages.mouseKey.reset') }}</el-button>
+        <el-button :disabled="shortcutSaving" @click="closeShortcutDialog">{{ t('pages.mouseKey.cancel') }}</el-button>
         <el-button
           type="primary"
           :loading="shortcutSaving"
           :disabled="!shortcutDescription?.savable || !shortcutPress"
           @click="saveShortcut"
-        >
-          保存
+        >{{ t('pages.mouseKey.save') }}
         </el-button>
       </template>
     </el-dialog>
@@ -981,7 +1023,7 @@ function messageOf(cause: unknown): string {
 }
 
 .mousekey__hint {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1045,7 +1087,7 @@ function messageOf(cause: unknown): string {
 }
 
 .mousekey__card-title {
-  font-size: 14px;
+  font-size: var(--yd-font-base);
   font-weight: 600;
 }
 
@@ -1080,7 +1122,7 @@ function messageOf(cause: unknown): string {
 }
 
 .mousekey__shortcut-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   flex-shrink: 0;
 }
@@ -1100,7 +1142,7 @@ function messageOf(cause: unknown): string {
   gap: 8px;
   padding: 6px 10px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   border-bottom: 1px solid var(--el-border-color-lighter);
 
   &:last-child {
@@ -1128,7 +1170,7 @@ function messageOf(cause: unknown): string {
 
 .mousekey__list-meta {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1158,7 +1200,7 @@ function messageOf(cause: unknown): string {
 
   :deep(.el-textarea__inner) {
     font-family: var(--yd-font-mono, monospace);
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     line-height: 1.6;
   }
 }
@@ -1172,7 +1214,7 @@ function messageOf(cause: unknown): string {
 }
 
 .mousekey__field-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   flex-shrink: 0;
 }
@@ -1206,7 +1248,7 @@ function messageOf(cause: unknown): string {
 }
 
 .mousekey__remaining-value {
-  font-size: 14px;
+  font-size: var(--yd-font-base);
   font-weight: 600;
   color: var(--el-color-warning);
 }
@@ -1222,7 +1264,7 @@ function messageOf(cause: unknown): string {
 
 .mousekey__preview-head {
   padding: 6px 10px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   background: var(--el-fill-color-lighter);
 }
@@ -1237,7 +1279,7 @@ function messageOf(cause: unknown): string {
   align-items: center;
   gap: 8px;
   padding: 3px 10px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   font-family: var(--yd-font-mono, monospace);
 
   &:nth-child(even) {
@@ -1286,7 +1328,7 @@ function messageOf(cause: unknown): string {
 
 .hotkey-dialog__hint {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1300,14 +1342,14 @@ function messageOf(cause: unknown): string {
 }
 
 .hotkey-dialog__empty {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
 .hotkey-dialog__tip,
 .hotkey-dialog__target {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   line-height: 1.7;
 }

@@ -5,11 +5,14 @@
  * 全程 Canvas 本机处理
  */
 import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { Download, CopyDocument, Delete, RefreshLeft } from '@element-plus/icons-vue'
 defineOptions({ name: "mediaing-image-mask" });
 
 type Mode = 'mosaic' | 'solid' | 'blur'
+
+const { t } = useI18n()
 
 const imgEl = new Image()
 const imgLoaded = ref(false)
@@ -46,9 +49,10 @@ const brushSize = ref(28)
 const painting = ref(false)
 let lastPaint: { x: number; y: number } | null = null
 
+/** 选取文件。 */
 function pickFile(file: File) {
   if (!file.type.startsWith('image/')) {
-    ElMessage.warning('请选择图片文件')
+    ElMessage.warning(t('pages.imageMask.notImage'))
     return
   }
   const url = URL.createObjectURL(file)
@@ -61,20 +65,23 @@ function pickFile(file: File) {
     URL.revokeObjectURL(url)
     requestAnimationFrame(render)
   }
-  imgEl.onerror = () => ElMessage.error('图片加载失败')
+  imgEl.onerror = () => ElMessage.error(t('pages.imageMask.loadFailed'))
   imgEl.src = url
 }
 
+/** 丢弃加载。 */
 function dropLoad(ev: DragEvent) {
   ev.preventDefault()
   const f = ev.dataTransfer?.files?.[0]
   if (f) pickFile(f)
 }
+/** 处理文件 Change。 */
 function fileChange(ev: Event) {
   const f = (ev.target as HTMLInputElement).files?.[0]
   if (f) pickFile(f)
 }
 
+/** 转换为显示。 */
 function toDisplay(ev: PointerEvent): { x: number; y: number } {
   const r = canvasEl.value!.getBoundingClientRect()
   return {
@@ -83,6 +90,7 @@ function toDisplay(ev: PointerEvent): { x: number; y: number } {
   }
 }
 
+/** 返回阶段。 */
 function stageDown(ev: PointerEvent) {
   if (!imgLoaded.value) return
   ;(ev.currentTarget as Element).setPointerCapture(ev.pointerId)
@@ -100,6 +108,7 @@ function stageDown(ev: PointerEvent) {
   dragCur.value = pt
 }
 
+/** 返回阶段 Move。 */
 function stageMove(ev: PointerEvent) {
   if (painting.value) {
     const pt = toDisplay(ev)
@@ -111,6 +120,7 @@ function stageMove(ev: PointerEvent) {
   if (dragging.value) dragCur.value = toDisplay(ev)
 }
 
+/** 返回阶段。 */
 function stageUp() {
   if (painting.value) {
     painting.value = false
@@ -155,6 +165,7 @@ function paintAt(from: { x: number; y: number }, to: { x: number; y: number }): 
   }
 }
 
+/** 应用区域。 */
 function applyRegion(src: HTMLCanvasElement, r: Rect) {
   // 🔴 效果必须画进 src（tmp 离屏画布）自己的上下文：
   //    原实现画到主画布 cv 上，而 render()/outCanvas() 最后又 drawImage(tmp)
@@ -208,6 +219,7 @@ function applyRegion(src: HTMLCanvasElement, r: Rect) {
   }
 }
 
+/** 渲染视图。 */
 function render() {
   const cv = canvasEl.value
   if (!cv || !imgLoaded.value) return
@@ -236,15 +248,18 @@ function render() {
   }
 }
 
+/** 处理撤销。 */
 function undo() {
   rects.value.pop()
   render()
 }
+/** 清空矩形。 */
 function clearRects() {
   rects.value = []
   render()
 }
 
+/** 返回画布。 */
 function outCanvas(): HTMLCanvasElement {
   const cv = document.createElement('canvas')
   cv.width = imgEl.naturalWidth
@@ -260,27 +275,29 @@ function outCanvas(): HTMLCanvasElement {
   return cv
 }
 
+/** 下载文件。 */
 function download() {
   if (!imgLoaded.value) return
   outCanvas().toBlob((b) => {
     if (!b) return
     const a = document.createElement('a')
     a.href = URL.createObjectURL(b)
-    a.download = '打码图片.png'
+    a.download = t('pages.imageMask.fileName')
     a.click()
     URL.revokeObjectURL(a.href)
   })
 }
 
+/** 复制输出。 */
 async function copyOut() {
   if (!imgLoaded.value) return
   try {
     const blob = await new Promise<Blob | null>((res) => outCanvas().toBlob(res))
-    if (!blob) throw new Error('导出失败')
+    if (!blob) throw new Error(t('pages.imageMask.exportFailed'))
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
-    ElMessage.success('已复制到剪贴板')
+    ElMessage.success(t('pages.imageMask.copied'))
   } catch {
-    ElMessage.error('复制失败（可改用下载）')
+    ElMessage.error(t('pages.imageMask.copyFailed'))
   }
 }
 
@@ -291,14 +308,14 @@ onBeforeUnmount(() => window.removeEventListener('resize', render))
 <template>
   <div class="mask-page">
     <el-card shadow="never">
-      <template #header><span>载入图片（拖入或点选；全部本机处理，不上传）</span></template>
+      <template #header><span>{{ t('pages.imageMask.loadTitle') }}</span></template>
       <div class="load-bar" @dragover.prevent @drop="dropLoad">
         <label class="pick-btn">
-          <el-button type="primary">选择图片</el-button>
+          <el-button type="primary">{{ t('pages.imageMask.pickImage') }}</el-button>
           <input type="file" accept="image/*" class="file-input" @change="fileChange" />
         </label>
         <span class="dim">
-          「框选」拖矩形打码，「画笔」自由涂抹（笔刷粗细可调）；模式与参数可随时切换重打
+          {{ t('pages.imageMask.loadHint') }}
         </span>
       </div>
     </el-card>
@@ -306,12 +323,12 @@ onBeforeUnmount(() => window.removeEventListener('resize', render))
     <el-card v-if="imgLoaded" shadow="never">
       <template #header>
         <div class="head">
-            <span>处理（{{ rects.length }} 个区域）</span>          <div class="ops">
-            <el-checkbox v-model="showOriginal" @change="render">查看原图</el-checkbox>
-            <el-button :icon="RefreshLeft" size="small" :disabled="!rects.length" @click="undo">撤销上一步</el-button>
-            <el-button :icon="Delete" size="small" :disabled="!rects.length" @click="clearRects">清空区域</el-button>
-            <el-button type="primary" :icon="Download" size="small" @click="download">下载 PNG</el-button>
-            <el-button :icon="CopyDocument" size="small" @click="copyOut">复制</el-button>
+            <span>{{ t('pages.imageMask.processing', { count: rects.length }) }}</span>          <div class="ops">
+            <el-checkbox v-model="showOriginal" @change="render">{{ t('pages.imageMask.showOriginal') }}</el-checkbox>
+            <el-button :icon="RefreshLeft" size="small" :disabled="!rects.length" @click="undo">{{ t('pages.imageMask.undo') }}</el-button>
+            <el-button :icon="Delete" size="small" :disabled="!rects.length" @click="clearRects">{{ t('pages.imageMask.clearRegions') }}</el-button>
+            <el-button type="primary" :icon="Download" size="small" @click="download">{{ t('pages.imageMask.downloadPng') }}</el-button>
+            <el-button :icon="CopyDocument" size="small" @click="copyOut">{{ t('pages.imageMask.copy') }}</el-button>
           </div>
         </div>
       </template>
@@ -328,44 +345,43 @@ onBeforeUnmount(() => window.removeEventListener('resize', render))
         </div>
         <div class="ctrl-col">
           <div class="ctrl-item">
-            <span class="ctrl-label">工具</span>
+            <span class="ctrl-label">{{ t('pages.imageMask.tool') }}</span>
             <el-radio-group v-model="tool">
-              <el-radio-button value="rect">框选</el-radio-button>
-              <el-radio-button value="brush">画笔</el-radio-button>
+              <el-radio-button value="rect">{{ t('pages.imageMask.toolRect') }}</el-radio-button>
+              <el-radio-button value="brush">{{ t('pages.imageMask.toolBrush') }}</el-radio-button>
             </el-radio-group>
           </div>
           <div v-if="tool === 'brush'" class="ctrl-item">
-            <span class="ctrl-label">笔刷粗细 {{ brushSize }}px</span>
+            <span class="ctrl-label">{{ t('pages.imageMask.brushSize', { size: brushSize }) }}</span>
             <el-slider v-model="brushSize" :min="6" :max="120" :step="2" class="slider" />
           </div>
           <div class="ctrl-item">
-            <span class="ctrl-label">处理模式</span>
+            <span class="ctrl-label">{{ t('pages.imageMask.mode') }}</span>
             <el-radio-group v-model="mode" @change="render">
-              <el-radio-button value="mosaic">马赛克</el-radio-button>
-              <el-radio-button value="blur">模糊</el-radio-button>
-              <el-radio-button value="solid">纯色遮盖</el-radio-button>
+              <el-radio-button value="mosaic">{{ t('pages.imageMask.modeMosaic') }}</el-radio-button>
+              <el-radio-button value="blur">{{ t('pages.imageMask.modeBlur') }}</el-radio-button>
+              <el-radio-button value="solid">{{ t('pages.imageMask.modeSolid') }}</el-radio-button>
             </el-radio-group>
           </div>
           <div v-if="mode === 'mosaic'" class="ctrl-item">
-            <span class="ctrl-label">马赛克块 {{ blockSize }}px</span>
+            <span class="ctrl-label">{{ t('pages.imageMask.blockSize', { size: blockSize }) }}</span>
             <el-slider v-model="blockSize" :min="4" :max="60" @change="render" class="slider" />
           </div>
           <div v-if="mode === 'blur'" class="ctrl-item">
-            <span class="ctrl-label">模糊强度 {{ blurRadius }}</span>
+            <span class="ctrl-label">{{ t('pages.imageMask.blurRadius', { value: blurRadius }) }}</span>
             <el-slider v-model="blurRadius" :min="2" :max="30" @change="render" class="slider" />
           </div>
           <div v-if="mode === 'solid'" class="ctrl-item">
-            <span class="ctrl-label">遮盖颜色</span>
+            <span class="ctrl-label">{{ t('pages.imageMask.solidColor') }}</span>
             <el-color-picker v-model="solidColor" @change="render" />
           </div>
           <div class="tip">
-            马赛克按块取平均色（块越大越糊）；模糊为降采样 + 高斯混合；纯色直接覆盖。区域按后画覆盖先画。
-            注意：本工具是视觉打码，马赛克/模糊存在被还原的理论风险，敏感信息建议用纯色遮盖。
+            {{ t('pages.imageMask.tip') }}
           </div>
         </div>
       </div>
     </el-card>
-    <el-empty v-else description="载入图片后开始处理" />
+    <el-empty v-else :description="t('pages.imageMask.empty')" />
   </div>
 </template>
 
@@ -393,7 +409,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', render))
 
 .dim {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .load-bar {
@@ -461,7 +477,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', render))
     .ctrl-label {
       width: 100%;
       color: var(--el-text-color-secondary);
-      font-size: 13px;
+      font-size: var(--yd-font-xs);
     }
 
     .slider {
@@ -472,7 +488,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', render))
 
 .tip {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
 }
 </style>

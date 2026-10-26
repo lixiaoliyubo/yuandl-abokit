@@ -184,6 +184,7 @@ function onHueSliderInput(pos: number): void {
   variations.value = colorVariations(color)
 }
 
+/** 响应饱和度滑块输入事件。 */
 function onSaturationSliderInput(pos: number): void {
   const rgb = rgbFromHSV(currH.value, currS.value, currV.value)
   const color: Rgb = { a: 255, r: rgb[0], g: rgb[1], b: rgb[2] }
@@ -192,6 +193,7 @@ function onSaturationSliderInput(pos: number): void {
   variations.value = colorVariations(color)
 }
 
+/** 响应值滑块输入事件。 */
 function onValueSliderInput(pos: number): void {
   const rgb = rgbFromHSV(currH.value, currS.value, currV.value)
   const color: Rgb = { a: 255, r: rgb[0], g: rgb[1], b: rgb[2] }
@@ -297,10 +299,12 @@ watch(
   { immediate: true },
 )
 
+/** 返回 CSS 颜色。 */
 function cssColor(c: Rgb): string {
   return `rgba(${c.r}, ${c.g}, ${c.b}, ${(c.a / 255).toFixed(3)})`
 }
 
+/** 返回 CSS RGB。 */
 function cssRgb(c: Rgb): string {
   return `rgb(${c.r}, ${c.g}, ${c.b})`
 }
@@ -424,7 +428,7 @@ function cssRgb(c: Rgb): string {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .palette-editor {
   display: flex;
   flex-direction: column;
@@ -470,7 +474,7 @@ function cssRgb(c: Rgb): string {
   width: 34px;
   flex: none;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 

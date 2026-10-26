@@ -51,8 +51,21 @@ export interface ParsedUrl {
   hash: string
   /** 是否为相对路径 / 无法识别主机的形态 */
   relative: boolean
-  /** 解析过程中的提示（缺 scheme 已按 http 补、含空格已编码等） */
-  notes: string[]
+  /** 解析过程中的提示（词条 key + 插值参数，由页面翻译） */
+  notes: UrlNote[]
+}
+
+/**
+ * 解析提示。
+ *
+ * 🔴 只存**词条 key**与插值参数，不存文案 —— 文案在 `locales/pages/urlParser.ts`
+ *    里成对维护（中/英），页面用 `t(note.key, note.params)` 渲染。
+ */
+export interface UrlNote {
+  /** 词条 key，如 `pages.urlParser.notes.missingScheme` */
+  key: string
+  /** 插值参数 */
+  params?: Record<string, unknown>
 }
 
 /** 构建选项 */
@@ -72,25 +85,30 @@ export interface BuildOptions {
 /** 形如 `scheme:` 的开头（后面可能直接跟 `//`，也可能是 `mailto:` 这种） */
 const SCHEME_RE = /^([a-zA-Z][a-zA-Z0-9+.-]*):/
 
-/** 常见协议的中文说明，用于结果面板 */
-export const SCHEME_HINTS: Record<string, string> = {
-  http: '明文 HTTP，默认端口 80',
-  https: 'TLS 加密 HTTP，默认端口 443',
-  ws: 'WebSocket 明文，默认端口 80',
-  wss: 'WebSocket over TLS，默认端口 443',
-  ftp: '文件传输，默认端口 21',
-  file: '本地文件路径',
-  'mailto': '邮件地址（无主机段）',
-  'tel': '电话号码（无主机段）',
-  git: 'Git 只读协议，默认端口 9418',
-  ssh: 'SSH，默认端口 22',
-  'mongodb': 'MongoDB，默认端口 27017',
-  'redis': 'Redis，默认端口 6379',
-  'mysql': 'MySQL，默认端口 3306',
-  'postgres': 'PostgreSQL，默认端口 5432',
-  'jdbc': 'JDBC 连接串',
-  'data': '内联数据（data URL）',
-  'blob': 'Blob 引用',
+/**
+ * 常见协议的中文说明，用于结果面板。
+ *
+ * 🔴 只存**词条 key** —— 文案在 `locales/pages/urlParser.ts` 里成对维护（中/英），
+ *    页面用 `t(SCHEME_HINT_KEYS[scheme])` 取本地化说明。
+ */
+export const SCHEME_HINT_KEYS: Record<string, string> = {
+  http: 'pages.urlParser.schemeHints.http',
+  https: 'pages.urlParser.schemeHints.https',
+  ws: 'pages.urlParser.schemeHints.ws',
+  wss: 'pages.urlParser.schemeHints.wss',
+  ftp: 'pages.urlParser.schemeHints.ftp',
+  file: 'pages.urlParser.schemeHints.file',
+  'mailto': 'pages.urlParser.schemeHints.mailto',
+  'tel': 'pages.urlParser.schemeHints.tel',
+  git: 'pages.urlParser.schemeHints.git',
+  ssh: 'pages.urlParser.schemeHints.ssh',
+  'mongodb': 'pages.urlParser.schemeHints.mongodb',
+  'redis': 'pages.urlParser.schemeHints.redis',
+  'mysql': 'pages.urlParser.schemeHints.mysql',
+  'postgres': 'pages.urlParser.schemeHints.postgres',
+  'jdbc': 'pages.urlParser.schemeHints.jdbc',
+  'data': 'pages.urlParser.schemeHints.data',
+  'blob': 'pages.urlParser.schemeHints.blob',
 }
 
 /** 各协议默认端口（用于提示「端口是否多余」；页面也会读它做占位提示） */
@@ -159,7 +177,7 @@ export function parseQuery(queryString: string): QueryPair[] {
  */
 export function parseUrl(input: string): ParsedUrl {
   const raw = input.trim()
-  const notes: string[] = []
+  const notes: UrlNote[] = []
   const result: ParsedUrl = {
     raw,
     scheme: '',
@@ -193,12 +211,12 @@ export function parseUrl(input: string): ParsedUrl {
     result.scheme = schemeMatch[1].toLowerCase()
     rest = rest.slice(schemeMatch[0].length)
   } else if (rest.startsWith('//')) {
-    notes.push('以 // 开头，已按当前协议（http）处理')
+    notes.push({ key: 'pages.urlParser.notes.leadingSlash' })
   } else if (!rest.startsWith('/')) {
     // 形如 example.com/a → 补 http
     if (/^[\w.-]+(:\d+)?(\/|$)/.test(rest) && !/^\d/.test(rest)) {
       result.scheme = 'http'
-      notes.push('缺少协议，已按 http 补全')
+      notes.push({ key: 'pages.urlParser.notes.missingScheme' })
     } else {
       result.relative = true
     }
@@ -258,7 +276,7 @@ export function parseUrl(input: string): ParsedUrl {
     }
 
     if (!result.host) {
-      notes.push('未识别出主机名')
+      notes.push({ key: 'pages.urlParser.notes.noHost' })
     }
   } else if (!result.relative) {
     // mailto: / tel: / data: 这类没有 authority，其余全算路径
@@ -281,20 +299,20 @@ export function parseUrl(input: string): ParsedUrl {
       if (native.host && !result.host) {
         result.host = native.hostname
         result.port = native.port
-        notes.push('主机名由原生 URL 解析补全')
+        notes.push({ key: 'pages.urlParser.notes.hostFromNative' })
       }
     } catch {
       if (!result.relative) {
-        notes.push('该 URL 无法被浏览器原生解析，可能是拼写不完整（缺斜杠 / 非法字符）')
+        notes.push({ key: 'pages.urlParser.notes.nativeParseFailed' })
       }
     }
   }
 
   if (/[^\x20-\x7E]/.test(result.path) || /\s/.test(result.path)) {
-    notes.push('路径含中文或空格，实际请求前需编码')
+    notes.push({ key: 'pages.urlParser.notes.pathNeedsEncoding' })
   }
   if (result.port && DEFAULT_PORTS_UI[result.scheme] === result.port) {
-    notes.push(`端口 ${result.port} 是该协议的默认端口，可以省略`)
+    notes.push({ key: 'pages.urlParser.notes.defaultPort', params: { port: result.port } })
   }
 
   return result
@@ -420,29 +438,35 @@ export function duplicateKeys(pairs: QueryPair[]): string[] {
 /* 示例                                                                        */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * 示例 URL。
+ *
+ * 🔴 `label` 存**词条 key** —— 示例名称是界面文案，要跟着语言走；
+ *    `value`（URL 本身）是**数据**（工具要处理的内容），保持原样不翻译。
+ */
 export const DEMO_URLS = [
   {
-    label: '带 query 与锚点',
+    labelKey: 'pages.urlParser.demos.withQueryAndHash',
     value: 'https://www.example.com:8443/api/v1/users?page=2&size=20&sort=name#list',
   },
   {
-    label: '含中文参数',
+    labelKey: 'pages.urlParser.demos.withChineseParam',
     value: 'https://search.example.com/s?q=源动力开发者工具箱&type=web',
   },
   {
-    label: '重复键（数组语义）',
+    labelKey: 'pages.urlParser.demos.duplicateKeys',
     value: 'https://example.com/list?tag=c%23&tag=vue&tag=sql',
   },
   {
-    label: '带账号密码',
+    labelKey: 'pages.urlParser.demos.withCredentials',
     value: 'ftp://admin:pa%40ss@files.example.com:2121/data/report.zip',
   },
   {
-    label: '缺协议（常见粘贴形态）',
+    labelKey: 'pages.urlParser.demos.missingScheme',
     value: 'localhost:8868/#/utility/hash?mode=compare',
   },
   {
-    label: 'WebSocket',
+    labelKey: 'pages.urlParser.demos.webSocket',
     value: 'wss://gateway.example.com/ws?token=abc.def.ghi&room=1',
   },
 ] as const

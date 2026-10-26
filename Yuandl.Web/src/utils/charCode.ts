@@ -24,8 +24,15 @@ export interface CharEntry {
   isAscii: boolean
   /** Unicode 通用类别简写（L/N/P/S/Z/C + 子类），用于「这是什么字符」判断 */
   category: string
-  /** 名称（ASCII 表内给官方名称，其余给类别中文说明） */
+  /** 名称（仅 ASCII 表内有官方名称时才有值；其余看 categoryKey） */
   name: string
+  /**
+   * 类别说明的**词条 key**（`pages.charCode.categories.*`）。
+   *
+   * 🔴 这里存 key 而不是文案 —— utils 层拿不到响应式 locale，
+   *    视图用 `t(entry.categoryKey)` 取值，切语言即时刷新。
+   */
+  categoryKey: string
   /** \u 转义（BMP 用 \uXXXX，增补平面用 \u{XXXXX}） */
   unicodeEscape: string
   /** 十进制码点 */
@@ -51,21 +58,21 @@ export interface CharEntry {
 /** URL 编码口径 */
 export type UrlEncodeStyle = 'component' | 'form' | 'strict'
 
-export const URL_ENCODE_STYLES: readonly { value: UrlEncodeStyle; label: string; hint: string }[] = [
+export const URL_ENCODE_STYLES: readonly { value: UrlEncodeStyle; labelKey: string; hintKey: string }[] = [
   {
     value: 'component',
-    label: 'encodeURIComponent',
-    hint: 'JS 标准：空格 → %20，不转义 !\'()*',
+    labelKey: 'pages.charCode.urlStyles.component.label',
+    hintKey: 'pages.charCode.urlStyles.component.hint',
   },
   {
     value: 'form',
-    label: '表单 (application/x-www-form-urlencoded)',
-    hint: '空格 → +，!()\'* 与 ~ 都转义（.NET HttpUtility / Java URLEncoder 口径）',
+    labelKey: 'pages.charCode.urlStyles.form.label',
+    hintKey: 'pages.charCode.urlStyles.form.hint',
   },
   {
     value: 'strict',
-    label: 'RFC 3986 严格',
-    hint: '空格 → %20，额外转义 !\'()*（OAuth 1.0 / AWS 签名常用）',
+    labelKey: 'pages.charCode.urlStyles.strict.label',
+    hintKey: 'pages.charCode.urlStyles.strict.hint',
   },
 ]
 
@@ -160,38 +167,43 @@ const ASCII_NAMES: Record<number, string> = {
   0x7f: 'Delete',
 }
 
-/** 通用类别 → 中文说明 */
-const CATEGORY_NAMES: Record<string, string> = {
-  Lu: '大写字母',
-  Ll: '小写字母',
-  Lt: '词首大写字母',
-  Lm: '修饰字母',
-  Lo: '其它字母（汉字/假名等）',
-  Mn: '非间距组合符号',
-  Mc: '间距组合符号',
-  Me: '包围组合符号',
-  Nd: '十进制数字',
-  Nl: '字母数字',
-  No: '其它数字',
-  Pc: '连接标点',
-  Pd: '破折标点',
-  Ps: '开括号',
-  Pe: '闭括号',
-  Pi: '前引号',
-  Pf: '后引号',
-  Po: '其它标点',
-  Sm: '数学符号',
-  Sc: '货币符号',
-  Sk: '修饰符号',
-  So: '其它符号',
-  Zs: '空格分隔符',
-  Zl: '行分隔符',
-  Zp: '段分隔符',
-  Cc: '控制字符',
-  Cf: '格式字符',
-  Cs: '代理项（半个字符）',
-  Co: '私用区字符',
-  Cn: '未分配码点',
+/**
+ * 通用类别 → **词条 key 后缀**（`pages.charCode.categories.<suffix>`）。
+ *
+ * 🔴 存 key 而不是文案 —— utils 层拿不到响应式 locale，
+ *    视图用 `t(entry.categoryKey)` 取值，切语言即时刷新。
+ */
+const CATEGORY_KEY_SUFFIX: Record<string, string> = {
+  Lu: 'uppercase',
+  Ll: 'lowercase',
+  Lt: 'titlecase',
+  Lm: 'modifier',
+  Lo: 'otherLetter',
+  Mn: 'nonspacingMark',
+  Mc: 'spacingMark',
+  Me: 'enclosingMark',
+  Nd: 'decimalDigit',
+  Nl: 'letterNumber',
+  No: 'otherNumber',
+  Pc: 'connector',
+  Pd: 'dash',
+  Ps: 'openBracket',
+  Pe: 'closeBracket',
+  Pi: 'openQuote',
+  Pf: 'closeQuote',
+  Po: 'otherPunctuation',
+  Sm: 'mathSymbol',
+  Sc: 'currencySymbol',
+  Sk: 'modifierSymbol',
+  So: 'otherSymbol',
+  Zs: 'spaceSeparator',
+  Zl: 'lineSeparator',
+  Zp: 'paragraphSeparator',
+  Cc: 'control',
+  Cf: 'format',
+  Cs: 'surrogate',
+  Co: 'privateUse',
+  Cn: 'unassigned',
 }
 
 /** 粗粒度类别判定 —— `\p{...}` 在 ES2018+ 可用，避免拉 unicode 属性表 */
@@ -290,6 +302,7 @@ function encodeUrlStrict(raw: string): string {
   )
 }
 
+/** 编码地址表单。 */
 function encodeUrlForm(raw: string): string {
   // 表单口径：先按严格编码，再把空格写回 +（与 Java URLEncoder 一致）
   return encodeUrlStrict(raw).replace(/%20/g, '+')
@@ -312,17 +325,17 @@ export function describeChar(char: string, urlStyle: UrlEncodeStyle = 'component
   const codePoint = char.codePointAt(0) ?? 0
   const bytes = new TextEncoder().encode(char)
   const gbkLength = estimateGbkLength(codePoint)
+  const category = categoryOf(codePoint)
 
   return {
     display: INVISIBLE_DISPLAY[codePoint] ?? (codePoint === 0x7f ? 'DEL' : char),
     char,
     codePoint,
     isAscii: codePoint >= 0x20 && codePoint <= 0x7e,
-    category: categoryOf(codePoint),
-    name:
-      ASCII_NAMES[codePoint] ??
-      CATEGORY_NAMES[categoryOf(codePoint)] ??
-      (codePoint > 0xffff ? '增补平面字符' : '未分类'),
+    category,
+    /** ASCII 官方名称（数据，不翻译）；没有官方名时留空，视图改显示 categoryKey 的译文 */
+    name: ASCII_NAMES[codePoint] ?? '',
+    categoryKey: `pages.charCode.categories.${CATEGORY_KEY_SUFFIX[category] ?? 'unclassified'}`,
     unicodeEscape:
       codePoint > 0xffff
         ? `\\u{${codePoint.toString(16).toUpperCase()}}`
@@ -367,6 +380,7 @@ export interface CharStats {
   gbkUnmappable: number
 }
 
+/** 返回摘要。 */
 export function summarize(entries: readonly CharEntry[], text: string): CharStats {
   let asciiCount = 0
   let cjkCount = 0
@@ -417,18 +431,42 @@ export type EscapeStyle =
   | 'utf8-hex'
   | 'gbk-hex'
 
-export const ESCAPE_STYLES: readonly { value: EscapeStyle; label: string; hint: string }[] = [
-  { value: 'unicode', label: 'Unicode 转义 \\uXXXX', hint: 'Java / C# / JS 字符串字面量，非 ASCII 才转义' },
+export const ESCAPE_STYLES: readonly { value: EscapeStyle; labelKey: string; hintKey: string }[] = [
+  {
+    value: 'unicode',
+    labelKey: 'pages.charCode.escapeStyles.unicode.label',
+    hintKey: 'pages.charCode.escapeStyles.unicode.hint',
+  },
   {
     value: 'unicode-braces',
-    label: 'Unicode 全量 \\u{XXXXX}',
-    hint: '所有字符都转义，增补平面用 {} 包住码点',
+    labelKey: 'pages.charCode.escapeStyles.unicodeBraces.label',
+    hintKey: 'pages.charCode.escapeStyles.unicodeBraces.hint',
   },
-  { value: 'html', label: 'HTML 实体（十进制）', hint: '非 ASCII 转 &#NNNN;' },
-  { value: 'html-hex', label: 'HTML 实体（十六进制）', hint: '非 ASCII 转 &#xNNNN;' },
-  { value: 'url', label: 'URL 编码', hint: 'encodeURIComponent 口径' },
-  { value: 'utf8-hex', label: 'UTF-8 十六进制字节', hint: '如 E4 BD A0 —— 排查编码问题用' },
-  { value: 'gbk-hex', label: 'GBK 十六进制字节（估算）', hint: '仅列出可映射字符，不可映射以 ?? 标记' },
+  {
+    value: 'html',
+    labelKey: 'pages.charCode.escapeStyles.html.label',
+    hintKey: 'pages.charCode.escapeStyles.html.hint',
+  },
+  {
+    value: 'html-hex',
+    labelKey: 'pages.charCode.escapeStyles.htmlHex.label',
+    hintKey: 'pages.charCode.escapeStyles.htmlHex.hint',
+  },
+  {
+    value: 'url',
+    labelKey: 'pages.charCode.escapeStyles.url.label',
+    hintKey: 'pages.charCode.escapeStyles.url.hint',
+  },
+  {
+    value: 'utf8-hex',
+    labelKey: 'pages.charCode.escapeStyles.utf8Hex.label',
+    hintKey: 'pages.charCode.escapeStyles.utf8Hex.hint',
+  },
+  {
+    value: 'gbk-hex',
+    labelKey: 'pages.charCode.escapeStyles.gbkHex.label',
+    hintKey: 'pages.charCode.escapeStyles.gbkHex.hint',
+  },
 ]
 
 /**

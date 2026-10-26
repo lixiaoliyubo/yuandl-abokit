@@ -15,6 +15,9 @@ import {
   type ConvertOptions,
   type SqlDialect,
 } from '@/utils/sqlDialect'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 defineOptions({ name: "dataformat-sql-dialect" });
 
 /**
@@ -42,6 +45,7 @@ const result = computed(() => convertSql(sql.value, from.value, options.value))
 
 const DIALECT_OPTIONS = (Object.keys(DIALECT_LABELS) as SqlDialect[]).map((value) => ({ value, label: DIALECT_LABELS[value] }))
 
+/** 处理交换方言。 */
 function swapDialect(): void {
   // 把当前输出当作输入、目标当作源 —— 最常用的操作："转过去不对，反过来试试"
   const previousTarget = options.value.target
@@ -60,6 +64,7 @@ function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
+/** 复制文本。 */
 async function copyText(text: string, label: string): Promise<void> {
   if (!text) {
     return
@@ -70,9 +75,9 @@ async function copyText(text: string, label: string): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`${label}已复制`)
+    ElMessage.success(t('pages.sqlDialect.copiedSuffix', { p0: label }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.sqlDialect.copyFailed', { p0: toMessage(cause) }))
   }
 }
 
@@ -82,26 +87,28 @@ const dropsql: DropLoadOptions = {
     sql.value = content
     mode.value = 'dialect'
   },
-  hint: '松开载入 SQL',
+  hintKey: 'pages.sqlDialect.dropSql',
 }
 
+/** 打开 Sql 文件。 */
 async function openSqlFile(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择 SQL 文件',
-      filter: 'SQL 文件 (*.sql)|*.sql|所有文件 (*.*)|*.*',
+      title: t('pages.sqlDialect.selectSqlFile'),
+      filter: t('pages.sqlDialect.sqlFileFilter'),
     })
     if (picked.canceled || picked.paths.length === 0) {
       return
     }
     const read = await hostApi.file.readText(picked.paths[0])
     sql.value = read.text
-    ElMessage.success(`已载入 ${picked.paths[0]}`)
+    ElMessage.success(t('pages.sqlDialect.loaded', { p0: picked.paths[0] }))
   } catch (cause: unknown) {
-    ElMessage.error(`打开失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.sqlDialect.openFailed', { p0: toMessage(cause) }))
   }
 }
 
+/** 重置选项。 */
 function resetOptions(): void {
   options.value = { ...DEFAULT_OPTIONS }
 }
@@ -110,7 +117,7 @@ function resetOptions(): void {
 function applyResult(): void {
   sql.value = result.value.output
   from.value = options.value.target
-  ElMessage.success('已把结果设为新的输入')
+  ElMessage.success(t('pages.sqlDialect.resultAsInput'))
 }
 </script>
 
@@ -119,48 +126,46 @@ function applyResult(): void {
     <el-card shadow="never" class="toolbar">
       <div class="toolbar-row">
         <el-radio-group v-model="mode" size="default">
-          <el-radio-button value="dialect">方言互转</el-radio-button>
+          <el-radio-button value="dialect">{{ t('pages.sqlDialect.dialectConvert') }}</el-radio-button>
           <el-radio-button value="mongo">WHERE → Mongo</el-radio-button>
         </el-radio-group>
 
         <template v-if="mode === 'dialect'">
-          <span class="field-label">源</span>
+          <span class="field-label">{{ t('pages.sqlDialect.source') }}</span>
           <el-select v-model="from" class="w-140">
             <el-option v-for="item in DIALECT_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
           <el-button text @click="swapDialect">⇄</el-button>
-          <span class="field-label">目标</span>
+          <span class="field-label">{{ t('pages.sqlDialect.target') }}</span>
           <el-select v-model="options.target" class="w-140">
             <el-option v-for="item in DIALECT_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </template>
 
         <div class="toolbar-right">
-          <el-button size="small" text @click="sql = DEMO_SQL; whereSql = DEMO_WHERE">示例</el-button>
-          <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openSqlFile">打开文件</el-button>
-          <el-button size="small" text @click="resetOptions">恢复默认</el-button>
+          <el-button size="small" text @click="sql = DEMO_SQL; whereSql = DEMO_WHERE">{{ t('pages.sqlDialect.demo') }}</el-button>
+          <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openSqlFile">{{ t('pages.sqlDialect.openFile') }}</el-button>
+          <el-button size="small" text @click="resetOptions">{{ t('pages.sqlDialect.resetDefaults') }}</el-button>
         </div>
       </div>
 
       <div v-if="mode === 'dialect'" class="option-row">
-        <el-checkbox v-model="options.convertPagination">改写分页</el-checkbox>
-        <el-checkbox v-model="options.convertFunctions">改写函数（NOW / CONCAT / IFNULL…）</el-checkbox>
-        <el-checkbox v-model="options.uppercaseKeywords">关键字大写</el-checkbox>
-        <el-checkbox v-model="options.addSemicolon">补结尾分号</el-checkbox>
-        <span class="field-label">标识符大小写</span>
+        <el-checkbox v-model="options.convertPagination">{{ t('pages.sqlDialect.convertPagination') }}</el-checkbox>
+        <el-checkbox v-model="options.convertFunctions">{{ t('pages.sqlDialect.convertFunctions') }}</el-checkbox>
+        <el-checkbox v-model="options.uppercaseKeywords">{{ t('pages.sqlDialect.uppercaseKeywords') }}</el-checkbox>
+        <el-checkbox v-model="options.addSemicolon">{{ t('pages.sqlDialect.addSemicolon') }}</el-checkbox>
+        <span class="field-label">{{ t('pages.sqlDialect.identifierCase') }}</span>
         <el-radio-group v-model="options.identifierCase" size="small">
-          <el-radio-button value="keep">保留</el-radio-button>
-          <el-radio-button value="upper">大写</el-radio-button>
-          <el-radio-button value="lower">小写</el-radio-button>
+          <el-radio-button value="keep">{{ t('pages.sqlDialect.caseKeep') }}</el-radio-button>
+          <el-radio-button value="upper">{{ t('pages.sqlDialect.caseUpper') }}</el-radio-button>
+          <el-radio-button value="lower">{{ t('pages.sqlDialect.caseLower') }}</el-radio-button>
         </el-radio-group>
       </div>
 
       <div class="hint">
-        <template v-if="mode === 'dialect'">
-          改不动的部分（建表里的自增、方言独有的窗口函数等）会原样保留，并在下方「警告」里点名 —— 请务必看一眼再贴进生产脚本。
+        <template v-if="mode === 'dialect'">{{ t('pages.sqlDialect.unsupportedNote') }}{{ t('pages.sqlDialect.readBeforeProd') }}
         </template>
-        <template v-else>
-          只直译同级的 AND / OR 简单条件；LIKE 的 <code>%</code> 转正则、IN 转 <code>$in</code>。复杂嵌套会提示人工核对。
+        <template v-else>{{ t('pages.sqlDialect.simpleConditionNote') }} {{ t('pages.sqlDialect.simpleCondition') }} <code>%</code>{{ t('pages.sqlDialect.likeToRegex') }}{{ t('pages.sqlDialect.convert') }} <code>$in</code>{{ t('pages.sqlDialect.complexNote') }}
         </template>
       </div>
     </el-card>
@@ -169,20 +174,20 @@ function applyResult(): void {
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">输入（{{ DIALECT_LABELS[from] }}）</span>
-            <el-button size="small" text @click="sql = ''">清空</el-button>
+            <span class="pane-title">{{ t('pages.sqlDialect.inputPane') }}{{ DIALECT_LABELS[from] }}）</span>
+            <el-button size="small" text @click="sql = ''">{{ t('pages.sqlDialect.clear') }}</el-button>
           </div>
         </template>
-        <CodeEditor v-model="sql" v-drop-load="dropsql" class="editor" :language="'sql'" placeholder="粘贴 SQL，或把 .sql 文件拖进来" />
+        <CodeEditor v-model="sql" v-drop-load="dropsql" class="editor" :language="'sql'" :placeholder="t('pages.sqlDialect.sqlPlaceholder')" />
       </el-card>
 
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">输出（{{ DIALECT_LABELS[options.target] }}）</span>
+            <span class="pane-title">{{ t('pages.sqlDialect.outputPane') }}{{ DIALECT_LABELS[options.target] }}）</span>
             <span class="pane-actions">
-              <el-button size="small" text :disabled="!result.output" @click="applyResult">设为输入</el-button>
-              <el-button size="small" text :disabled="!result.output" @click="copyText(result.output, '结果')">复制</el-button>
+              <el-button size="small" text :disabled="!result.output" @click="applyResult">{{ t('pages.sqlDialect.useAsInput') }}</el-button>
+              <el-button size="small" text :disabled="!result.output" @click="copyText(result.output, t('pages.sqlDialect.resultLabel'))">{{ t('pages.sqlDialect.copy') }}</el-button>
             </span>
           </div>
         </template>
@@ -193,14 +198,14 @@ function applyResult(): void {
     <el-card v-if="mode === 'dialect' && (result.changes.length > 0 || result.warnings.length > 0)" shadow="never" class="notes-card">
       <div class="notes-grid">
         <div class="note-col">
-          <div class="note-title">已改动（{{ result.changes.length }}）</div>
+          <div class="note-title">{{ t('pages.sqlDialect.changesCount') }}{{ result.changes.length }}）</div>
           <div v-for="(change, index) in result.changes" :key="index" class="note-item ok-item">{{ change }}</div>
-          <div v-if="result.changes.length === 0" class="note-empty">没有需要改动的地方</div>
+          <div v-if="result.changes.length === 0" class="note-empty">{{ t('pages.sqlDialect.noChanges') }}</div>
         </div>
         <div class="note-col">
-          <div class="note-title">警告（{{ result.warnings.length }}）</div>
+          <div class="note-title">{{ t('pages.sqlDialect.warningsCount') }}{{ result.warnings.length }}）</div>
           <div v-for="(warning, index) in result.warnings" :key="index" class="note-item warn-item">{{ warning }}</div>
-          <div v-if="result.warnings.length === 0" class="note-empty">没有需要人工确认的地方</div>
+          <div v-if="result.warnings.length === 0" class="note-empty">{{ t('pages.sqlDialect.noWarnings') }}</div>
         </div>
       </div>
     </el-card>
@@ -209,11 +214,11 @@ function applyResult(): void {
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">SQL（含 WHERE）</span>
-            <el-button size="small" text @click="whereSql = DEMO_WHERE">示例</el-button>
+            <span class="pane-title">{{ t('pages.sqlDialect.sqlWithWhere') }}</span>
+            <el-button size="small" text @click="whereSql = DEMO_WHERE">{{ t('pages.sqlDialect.demo') }}</el-button>
           </div>
         </template>
-        <CodeEditor v-model="whereSql" class="editor" :language="'sql'" placeholder="粘贴带 WHERE 的查询" />
+        <CodeEditor v-model="whereSql" class="editor" :language="'sql'" :placeholder="t('pages.sqlDialect.wherePlaceholder')" />
         <div v-if="mongo.warnings.length > 0" class="warn-block">
           <div v-for="(warning, index) in mongo.warnings" :key="index" class="warn-line">{{ warning }}</div>
         </div>
@@ -222,14 +227,13 @@ function applyResult(): void {
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">Mongo 查询</span>
-            <el-button size="small" text :disabled="!mongo.output" @click="copyText(mongo.output, 'Mongo 查询')">复制</el-button>
+            <span class="pane-title">{{ t('pages.sqlDialect.mongoQuery') }}</span>
+            <el-button size="small" text :disabled="!mongo.output" @click="copyText(mongo.output, t('pages.sqlDialect.mongoQuery'))">{{ t('pages.sqlDialect.copy') }}</el-button>
           </div>
         </template>
         <CodeEditor class="editor" :model-value="mongo.output" :language="'json'" readonly />
-        <div class="mongo-hint">
-          可用于 <code>db.users.find({...})</code>、<code>countDocuments({...})</code> 或 .NET 里的
-          <code>Builders&lt;T&gt;.Filter</code> 对照。
+        <div class="mongo-hint">{{ t('pages.sqlDialect.usableFor') }}       <code>db.users.find({...})</code>、<code>countDocuments({...})</code>{{ t('pages.sqlDialect.orDotNet') }}{{ t('pages.sqlDialect.of') }}
+          <code>Builders&lt;T&gt;.Filter</code>{{ t('pages.sqlDialect.forComparison') }}。
         </div>
       </el-card>
     </div>
@@ -271,7 +275,7 @@ function applyResult(): void {
 }
 
 .field-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -281,7 +285,7 @@ function applyResult(): void {
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-placeholder);
 }
@@ -317,7 +321,7 @@ function applyResult(): void {
 }
 
 .pane-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
 }
 
@@ -347,13 +351,13 @@ function applyResult(): void {
 
 .note-title {
   margin-bottom: 4px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .note-item {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
 }
 
@@ -366,14 +370,14 @@ function applyResult(): void {
 }
 
 .note-empty {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
 .warn-block {
   flex-shrink: 0;
   padding: 6px 8px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-color-warning);
   background: var(--el-color-warning-light-9);
@@ -386,7 +390,7 @@ function applyResult(): void {
 
 .mongo-hint {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-placeholder);
 }

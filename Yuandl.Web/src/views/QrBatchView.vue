@@ -39,16 +39,19 @@ const results = ref<Map<number, { base64: string; width: number; height: number 
 const doneCount = computed(() => results.value.size)
 const validRows = computed(() => rows.value.filter((r) => r.content.trim().length > 0))
 
+/** 添加行。 */
 function addRow(): void {
   rows.value.push({ key: keySeed++, content: '', fileName: `qr-${rows.value.length + 1}` })
 }
 
+/** 移除行。 */
 function removeRow(key: number): void {
   rows.value = rows.value.filter((r) => r.key !== key)
   results.value.delete(key)
   results.value = new Map(results.value)
 }
 
+/** 粘贴行。 */
 function pasteLines(): void {
   // 从剪贴板读多行文本，每行一条批量建行
   navigator.clipboard
@@ -63,6 +66,7 @@ function pasteLines(): void {
     .catch(() => ElMessage.warning(t('pages.qrBatch.clipboardUnreadable')))
 }
 
+/** 构建输入。 */
 function buildInput(row: Row): BarcodeGenerateInput {
   return {
     content: row.content.trim(),
@@ -77,6 +81,7 @@ function buildInput(row: Row): BarcodeGenerateInput {
   }
 }
 
+/** 生成全部。 */
 async function generateAll(): Promise<void> {
   if (validRows.value.length === 0) {
     ElMessage.warning(t('pages.qrBatch.needContent'))
@@ -98,6 +103,7 @@ async function generateAll(): Promise<void> {
   }
 }
 
+/** 导出全部。 */
 async function exportAll(): Promise<void> {
   if (results.value.size === 0) {
     ElMessage.warning(t('pages.qrBatch.generateFirst'))
@@ -214,7 +220,7 @@ async function exportAll(): Promise<void> {
   flex-wrap: wrap;
 
   > span {
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 }

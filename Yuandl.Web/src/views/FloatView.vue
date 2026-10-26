@@ -38,6 +38,7 @@ interface BitInfo {
   exact: number
 }
 
+/** 转换为位。 */
 function toBits(decimal: string, w: Width): BitInfo {
   const empty: BitInfo = {
     valid: false, hex: '', bits: '', sign: '0', exponent: '', mantissa: '',
@@ -225,7 +226,7 @@ watch(width, () => ElMessage.info(t('pages.float.switchedTo', { width: width.val
   .label {
     width: 96px;
     flex-shrink: 0;
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
     word-break: break-word;
   }
@@ -241,7 +242,7 @@ watch(width, () => ElMessage.info(t('pages.float.switchedTo', { width: width.val
     border-radius: 6px;
     text-align: center;
     font-family: Consolas, monospace;
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     letter-spacing: 2px;
     overflow: hidden;
     white-space: nowrap;
@@ -273,7 +274,7 @@ watch(width, () => ElMessage.info(t('pages.float.switchedTo', { width: width.val
   margin-bottom: 12px;
 
   .seg {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     text-align: center;
     min-width: 0;
     word-break: break-word;
@@ -289,7 +290,7 @@ watch(width, () => ElMessage.info(t('pages.float.switchedTo', { width: width.val
   gap: 12px;
   padding: 6px 0;
   border-bottom: 1px dashed var(--el-border-color-lighter);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 
   .k {
     width: 90px;
@@ -310,7 +311,7 @@ watch(width, () => ElMessage.info(t('pages.float.switchedTo', { width: width.val
 
 .tip {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

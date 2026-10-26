@@ -68,10 +68,12 @@ const OUTPUT_LANGUAGE: Record<TargetLanguage, CodeLanguage> = {
 }
 const outputLanguage = computed<CodeLanguage>(() => OUTPUT_LANGUAGE[language.value])
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
+/** 执行转换。 */
 function doConvert(): void {
   if (!hasInput.value) {
     ElMessage.warning(t('pages.jsonToCode.emptyInput'))
@@ -92,17 +94,20 @@ function doConvert(): void {
   }
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   input.value = ''
   output.value = ''
   error.value = ''
 }
 
+/** 加载示例。 */
 function loadDemo(): void {
   input.value = DEMO_JSON
   ElMessage.success(t('pages.jsonToCode.demoLoaded'))
 }
 
+/** 复制文本。 */
 async function copyText(text: string, label: string): Promise<void> {
   if (!text) {
     return
@@ -119,6 +124,7 @@ async function copyText(text: string, label: string): Promise<void> {
   }
 }
 
+/** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
     input.value = nativeBridgeAvailable.value
@@ -129,6 +135,7 @@ async function pasteInput(): Promise<void> {
   }
 }
 
+/** 打开文件。 */
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
     ElMessage.warning(t('pages.jsonToCode.notInHost'))
@@ -157,6 +164,7 @@ async function openFile(): Promise<void> {
   }
 }
 
+/** 保存输出。 */
 async function saveOutput(): Promise<void> {
   if (!hasOutput.value) {
     ElMessage.warning(t('pages.jsonToCode.nothingToSave'))
@@ -240,7 +248,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
       type="error"
       :closable="false"
       show-icon
-      :title="t('pages.jsonToCode.convertFailedTitle')"
+      :title="t('pages.jsonToCode.convertFailed')"
       :description="error"
     />
 
@@ -265,7 +273,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
           v-model="input"
           class="editor"
           language="json"
-          placeholder='粘贴 JSON，例如 {"id":1,"name":"张三"}'
+          :placeholder="t('pages.jsonToCode.inputPlaceholder')"
         />
       </el-card>
 
@@ -337,7 +345,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
 }
 
 .option-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }

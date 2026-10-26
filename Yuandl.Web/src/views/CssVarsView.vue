@@ -39,6 +39,7 @@ const source = computed(() => {
 const COLOR_RE = /^(#|rgb|hsl|color)/i
 const SIZE_RE = /^(-?[\d.]+)px$/
 
+/** 读取变量。 */
 function readVars(): VarItem[] {
   const styles = getComputedStyle(document.documentElement)
   const seen = new Set<string>()
@@ -89,6 +90,7 @@ onMounted(() => {
 const elVars = computed(() => allVars.value.filter((v) => v.name.startsWith('--el-')))
 const ydVars = computed(() => allVars.value.filter((v) => v.name.startsWith('--yd-')))
 
+/** 匹配 Kw。 */
 function matchKw(v: VarItem): boolean {
   const kw = keyword.value.trim().toLowerCase()
   if (!kw) return true
@@ -97,6 +99,7 @@ function matchKw(v: VarItem): boolean {
 const filteredEl = computed(() => elVars.value.filter(matchKw))
 const filteredYd = computed(() => ydVars.value.filter(matchKw))
 
+/** 复制 One。 */
 async function copyOne(v: VarItem) {
   await navigator.clipboard.writeText(`${v.name}: ${v.value};`)
   ElMessage.success(t('pages.cssVars.copiedOne', { name: v.name }))
@@ -146,7 +149,8 @@ function reload(): void {
             <div v-for="v in filteredYd" :key="v.name" class="v-row" @click="copyOne(v)">
               <span v-if="v.isColor" class="swatch" :style="{ background: v.value }" />
               <span class="v-name mono">{{ v.name }}</span>
-              <span class="v-value mono" :class="{ color: v.isColor }">{{ v.value }}</span>
+              <!-- 🔴 title：长值（如字体栈）会被 ellipsis 截断，悬停可见完整值 -->
+              <span class="v-value mono" :class="{ color: v.isColor }" :title="v.value">{{ v.value }}</span>
             </div>
             <el-empty v-if="filteredYd.length === 0" :description="t('pages.cssVars.noMatch')" :image-size="50" />
           </div>
@@ -161,7 +165,8 @@ function reload(): void {
             <div v-for="v in filteredEl" :key="v.name" class="v-row" @click="copyOne(v)">
               <span v-if="v.isColor" class="swatch" :style="{ background: v.value }" />
               <span class="v-name mono">{{ v.name }}</span>
-              <span class="v-value mono" :class="{ color: v.isColor }">{{ v.value }}</span>
+              <!-- 🔴 title：长值（如字体栈）会被 ellipsis 截断，悬停可见完整值 -->
+              <span class="v-value mono" :class="{ color: v.isColor }" :title="v.value">{{ v.value }}</span>
             </div>
             <el-empty v-if="filteredEl.length === 0" :description="t('pages.cssVars.noMatch')" :image-size="50" />
           </div>
@@ -175,7 +180,7 @@ function reload(): void {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .cv-page {
 }
 .main-card {

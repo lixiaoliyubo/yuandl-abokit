@@ -99,18 +99,21 @@ function tokenize(src: string): Token[] {
 /* ------------------------------ 格式化 ------------------------------ */
 const INDENT = '  '
 
+/** 格式化内容。 */
 function format(src: string, minify: boolean): string {
   const tokens = tokenize(src)
   if (tokens.length === 0) return ''
   let out = ''
   let depth = 0
   let lineStarted = true
+  /** 处理换行符。 */
   const newline = () => {
     if (!minify) {
       out += '\n' + INDENT.repeat(depth)
     }
     lineStarted = true
   }
+  /** 放置。 */
   const put = (s: string) => {
     out += s
     lineStarted = false
@@ -191,6 +194,7 @@ interface Issue {
   msg: string
 }
 
+/** 检查。 */
 function check(src: string): Issue[] {
   const issues: Issue[] = []
   const stack: Array<{ ch: string; line: number }> = []
@@ -272,12 +276,14 @@ const info = computed(() => {
 
 const run = useDebounceFn(() => { /* output 为 computed 自动跟随 */ }, 0)
 
+/** 复制输出。 */
 async function copyOut() {
   if (!output.value) return
   await navigator.clipboard.writeText(output.value)
   ElMessage.success(t('pages.graphqlFormat.copied'))
 }
 
+/** 清空全部。 */
 function clearAll() {
   input.value = ''
 }
@@ -357,7 +363,7 @@ fragment UserFields on User { avatar bio }`
           </el-tag>
         </div>
         <div class="info-block" v-if="info.directives.length">
-          <div class="ib-title">{{ t('pages.graphqlFormat.directivesTitle') }}</div>
+          <div class="ib-title">{{ t('pages.graphqlFormat.cheatDirective') }}</div>
           <el-tag v-for="d in info.directives" :key="d" size="small" type="info" effect="plain" class="tag mono">{{ d }}</el-tag>
           <span class="alias-count">{{ t('pages.graphqlFormat.aliasCount', { count: info.aliases }) }}</span>
         </div>
@@ -431,7 +437,7 @@ query { user { ...F posts { ...F } } }`,
 ] as const
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gql-page {
 }
 .main-card {

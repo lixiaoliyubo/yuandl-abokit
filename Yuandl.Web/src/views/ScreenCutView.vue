@@ -46,6 +46,7 @@ const beginPending = ref(false)
 
 const imageStage = ref<HTMLDivElement | null>(null)
 
+/** 描述错误。 */
 function describeError(cause: unknown): string {
   if (cause instanceof HostCallError) return cause.message
   return cause instanceof Error ? cause.message : String(cause)
@@ -71,6 +72,7 @@ async function onStartScreenCut(): Promise<void> {
   }
 }
 
+/** 响应屏幕剪切 Done 事件。 */
 function onScreenCutDone(payload: ScreenCutDonePayload): void {
   // 完成 → 替换当前显示的图 + 提示；保存路径不回填图片
   if (payload.base64) {
@@ -92,6 +94,7 @@ function onScreenCutDone(payload: ScreenCutDonePayload): void {
   }
 }
 
+/** 设置图片。 */
 function setImage(url: string, width?: number, height?: number): void {
   imageUrl.value = url
   imageSize.value = width && height ? { width, height } : null
@@ -111,6 +114,7 @@ function imageFilter(): string {
   return [t('pages.screenCut.filterImages'), '*.png;*.jpg;*.jpeg;*.bmp', t('pages.screenCut.filterAll'), '*.*'].join('|')
 }
 
+/** 响应选择图片事件。 */
 async function onSelectImage(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
@@ -129,6 +133,7 @@ async function onSelectImage(): Promise<void> {
   }
 }
 
+/** 响应保存图片事件。 */
 async function onSaveImage(): Promise<void> {
   if (!imageUrl.value) {
     // 旧提示逐字：Notification.Error("友情提示", "图片无效")
@@ -156,6 +161,7 @@ async function onSaveImage(): Promise<void> {
 let panning = false
 let panStart = { x: 0, y: 0, left: 0, top: 0 }
 
+/** 响应图片鼠标 Down 事件。 */
 function onImageMouseDown(event: MouseEvent): void {
   const stage = imageStage.value
   if (!stage) return
@@ -171,6 +177,7 @@ function onImageMouseDown(event: MouseEvent): void {
   window.addEventListener('mouseup', onImageMouseUp)
 }
 
+/** 响应图片鼠标移动事件。 */
 function onImageMouseMove(event: MouseEvent): void {
   if (!panning) return
   const stage = imageStage.value
@@ -180,6 +187,7 @@ function onImageMouseMove(event: MouseEvent): void {
   stage.scrollTop = panStart.top - (event.clientY - panStart.y)
 }
 
+/** 响应图片鼠标 Up 事件。 */
 function onImageMouseUp(): void {
   panning = false
   window.removeEventListener('mousemove', onImageMouseMove)
@@ -249,7 +257,7 @@ onUnmounted(() => {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .screencut {
   display: flex;
   flex-direction: column;
@@ -303,6 +311,6 @@ onUnmounted(() => {
 
 .muted {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 </style>

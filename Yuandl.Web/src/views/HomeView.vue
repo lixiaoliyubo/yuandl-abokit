@@ -31,7 +31,20 @@ const { t } = useI18n()
 const nativeBridgeAvailable = isDomainAvailable('native')
 
 const loading = ref(false)
-const loadError = ref<string | null>(null)
+/**
+ * 🔴 结构性错误用 **key** 存，渲染时 `t()` 解析。
+ *
+ *    早期写法是 `loadError.value = t('pages.home.loadErrorHost')` ——
+ *    那是**一次性快照**，切语言后错误提示留在旧语言。
+ *    （真正的运行时错误消息用快照是对的，但这种「固定文案」必须存 key。）
+ */
+const loadErrorKey = ref<string | null>(null)
+/** 运行时错误消息快照（与 key 分开：快照是「那一刻」的语义） */
+const loadErrorText = ref<string | null>(null)
+/** 最终上屏的错误文案 */
+const loadError = computed(() =>
+  loadErrorKey.value ? t(loadErrorKey.value) : loadErrorText.value,
+)
 const cards = ref<NavCardDto[]>([])
 /** 目标库的脱敏描述（排障用） */
 const dbTarget = ref('')
@@ -81,12 +94,14 @@ const filteredCards = computed(() =>
 
 async function loadCards(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    loadError.value = t('pages.home.loadErrorHost')
+    loadErrorKey.value = 'pages.home.loadErrorHost'
+    loadErrorText.value = null
     return
   }
 
   loading.value = true
-  loadError.value = null
+  loadErrorKey.value = null
+  loadErrorText.value = null
 
   try {
     const result = await hostApi.home.cards()
@@ -94,7 +109,9 @@ async function loadCards(): Promise<void> {
     dbTarget.value = result.db
     hotkeySummary.value = result.hotkeys
   } catch (cause: unknown) {
-    loadError.value = messageOf(cause)
+    // 运行时错误消息 = 抛出那一刻的快照（合理），但要能跟「固定文案」区分
+    loadErrorKey.value = null
+    loadErrorText.value = messageOf(cause)
     cards.value = []
   } finally {
     loading.value = false
@@ -135,11 +152,37 @@ const showInvalid = computed(() => {
     return false
   }
 
+  // 🔴 系统保留组合单独提示「被系统占用」，不再混进笼统的「无效快捷键」
+  if (desc.systemReserved) {
+    return false
+  }
+
   // 有主键、不是辅助功能键（Tab / Shift+Tab）、且组合无效 —— 才报错。
   // 只按修饰键（无主键）不算「无效」，仅禁用保存。
   return desc.hasMainKey && !desc.accessible && !desc.valid
 })
 
+/**
+ * 系统占用原因文案。
+ *
+ * 宿主只回传**稳定标识**（如 `taskManager`），文案归 i18n 词条管；
+ * 标识查不到时回落成通用说法，不把 key 路径直接糊到界面上。
+ *
+ * 🔴 原因清单放在 `pages.common.shortcutReserved` —— 键鼠录制页也用同一份。
+ */
+const reservedReasonText = computed(() => {
+  const key = description.value?.reservedKey
+  if (!key) {
+    return ''
+  }
+
+  const path = `pages.common.shortcutReserved.reasons.${key}`
+  const text = t(path)
+
+  return text === path ? t('pages.common.shortcutReserved.fallback') : text
+})
+
+/** 打开对话框。 */
 function openDialog(card: NavCardDto): void {
   if (!nativeBridgeAvailable) {
     ElMessage.warning(t('pages.home.hostUnavailable'))
@@ -155,6 +198,7 @@ function openDialog(card: NavCardDto): void {
   void describe(card.shortcutJson)
   window.addEventListener('keydown', onDialogKeyDown, true)
 }
+/** 关闭对话框。 */
 function closeDialog(): void {
   window.removeEventListener('keydown', onDialogKeyDown, true)
   dialogVisible.value = false
@@ -214,6 +258,7 @@ function resetDialog(): void {
   void describe(dialogCard.value.shortcutJson)
 }
 
+/** 保存对话框。 */
 async function saveDialog(): Promise<void> {
   const card = dialogCard.value
   const press = lastPress.value
@@ -235,6 +280,15 @@ async function saveDialog(): Promise<void> {
     // 宿主把「快捷键设置重复」回成 `ok:false / code:HotkeyDuplicate`（旧 Notification.Error 文案）
     if (cause instanceof HostCallError && cause.code === 'HotkeyDuplicate') {
       ElMessage.error(t('pages.home.shortcutDuplicate'))
+    } else if (cause instanceof HostCallError && cause.code === 'SystemReservedShortcut') {
+      // 🔴 系统级保留组合（Ctrl+Shift+Esc / Alt+Tab / Win+E…）—— 不能占用
+      ElMessage.error(t('pages.home.systemReserved'))
+    } else if (cause instanceof HostCallError && cause.code === 'HotkeyOccupied') {
+      // 🔴 真值探测：这个组合已经被别的程序注册了（静态名单查不出的那一类）
+      ElMessage.error(t('pages.home.shortcutOccupied'))
+    } else if (cause instanceof HostCallError && cause.code === 'GlobalHookActive') {
+      // 🔴 键鼠录制进行中 —— 全局钩子那条通道的按键不参与快捷键设置
+      ElMessage.warning(t('pages.home.globalHookActive'))
     } else if (cause instanceof HostCallError && cause.code === 'InvalidShortcut') {
       ElMessage.error(cause.message)
     } else {
@@ -245,6 +299,7 @@ async function saveDialog(): Promise<void> {
   }
 }
 
+/** 返回消息。 */
 function messageOf(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
@@ -364,6 +419,21 @@ onBeforeUnmount(() => {
           :title="t('pages.home.invalidShortcut')"
         />
         <el-alert
+          v-if="description?.systemReserved"
+          type="error"
+          :closable="false"
+          show-icon
+          :title="t('pages.home.systemReserved')"
+          :description="reservedReasonText"
+        />
+        <el-alert
+          v-if="description?.ignored"
+          type="warning"
+          :closable="false"
+          show-icon
+          :title="t('pages.home.globalHookActive')"
+        />
+        <el-alert
           v-if="description?.altGr"
           type="warning"
           :closable="false"
@@ -405,7 +475,7 @@ onBeforeUnmount(() => {
   display: flex;
   gap: 8px;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -493,7 +563,7 @@ onBeforeUnmount(() => {
   &__icon {
     flex: 0 0 auto;
     padding: 4px;
-    font-size: 24px;
+    font-size: var(--yd-font-xl);
     line-height: 1;
     color: var(--el-text-color-primary);
     background: var(--el-fill-color);
@@ -511,7 +581,7 @@ onBeforeUnmount(() => {
     flex: 1;
     min-width: 0;
     font-weight: 600;
-    font-size: 14px;
+    font-size: var(--yd-font-base);
     line-height: 1.3;
     color: var(--el-text-color-primary);
     word-break: break-word;
@@ -539,7 +609,7 @@ onBeforeUnmount(() => {
     flex: 1 1 auto;
     margin: 6px 0 4px;
     overflow: hidden;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     line-height: 1.5;
     color: var(--el-text-color-secondary);
     -webkit-box-orient: vertical;
@@ -567,7 +637,7 @@ onBeforeUnmount(() => {
   &__badge {
     margin-left: auto;
     padding: 1px 6px;
-    font-size: 11px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
     background: var(--el-fill-color);
     border-radius: 3px;
@@ -581,7 +651,7 @@ onBeforeUnmount(() => {
 
   &__hint {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-regular);
   }
 
@@ -593,19 +663,19 @@ onBeforeUnmount(() => {
   }
 
   &__empty {
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-placeholder);
   }
 
   &__tip {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-regular);
   }
 
   &__target {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 }

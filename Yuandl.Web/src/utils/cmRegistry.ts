@@ -13,17 +13,17 @@ import type { EditorView } from '@codemirror/view'
  */
 const views = new WeakMap<Element, EditorView>()
 
-/** CodeEditor 挂载后登记（键用 `view.dom`，即 `.cm-editor` 元素本身）。 */
+/** 注册代码编辑器视图。 */
 export function registerCodeEditorView(host: Element, view: EditorView): void {
   views.set(host, view)
 }
 
-/** CodeEditor 卸载时注销。 */
+/** 注销代码编辑器视图。 */
 export function unregisterCodeEditorView(host: Element): void {
   views.delete(host)
 }
 
-/** 从任意子树节点向上找到所属编辑器视图；不在编辑器内返回 null。 */
+/** 查找代码编辑器视图。 */
 export function findCodeEditorView(node: Element | null): EditorView | null {
   const editor = node?.closest('.cm-editor')
   return editor ? (views.get(editor) ?? null) : null

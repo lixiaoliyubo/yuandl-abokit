@@ -75,7 +75,7 @@ export function buildIcoHeader(size: number, pngLength: number): Uint8Array {
   return header
 }
 
-/** 把 PNG 字节包成完整 ICO（22 字节头 + PNG 原始字节）。 */
+/** 编码 ICO。 */
 export function encodeIco(pngBytes: Uint8Array, size: number): Uint8Array {
   const header = buildIcoHeader(size, pngBytes.length)
   const result = new Uint8Array(header.length + pngBytes.length)
@@ -135,14 +135,14 @@ export function replaceExtension(path: string, extension: string): string {
   return dot > separator ? `${path.slice(0, dot)}${extension}` : `${path}${extension}`
 }
 
-/** 取小写扩展名（含点）。 */
+/** 返回扩展名。 */
 export function extensionOf(path: string): string {
   const dot = path.lastIndexOf('.')
   const separator = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'))
   return dot > separator ? path.slice(dot).toLowerCase() : ''
 }
 
-/** 路径是否是可接受的源图。 */
+/** 判断是否支持的图片路径。 */
 export function isSupportedImagePath(path: string): boolean {
   return (ICO_SOURCE_EXTENSIONS as readonly string[]).includes(extensionOf(path))
 }

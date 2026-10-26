@@ -15,20 +15,34 @@ export type FakeOutputFormat = 'json' | 'csv' | 'sql'
 
 export interface FakeFieldConfig {
   type: FakeFieldType
+  /**
+   * 导出数据里的**列名**（JSON 的 key / CSV 的表头 / SQL 的列名）。
+   *
+   * 🔴 这是**数据格式**，不随界面语言变 —— 下游脚本按列名解析，
+   *    翻译了就对不上。所以这里固定中文。
+   */
   label: string
+  /** 界面上的显示文案（i18n key），走 `pages.fakeData.fields.<key>` */
+  labelKey: string
   enabled: boolean
 }
 
-export const FAKE_FIELDS: { type: FakeFieldType; label: string }[] = [
-  { type: 'name', label: '姓名' },
-  { type: 'phone', label: '手机号' },
-  { type: 'email', label: '邮箱' },
-  { type: 'idcard', label: '身份证号' },
-  { type: 'address', label: '地址' },
-  { type: 'company', label: '公司名' },
-  { type: 'uuid', label: 'UUID' },
-  { type: 'ipv4', label: 'IPv4' },
-  { type: 'date', label: '日期' },
+/**
+ * 字段清单。
+ *
+ * 🔴 `label`（数据列名）与 `labelKey`（界面文案）**故意分开**：
+ *    界面切英文后按钮标签变英文，但导出的 JSON/CSV/SQL 列名保持中文不变。
+ */
+export const FAKE_FIELDS: { type: FakeFieldType; label: string; labelKey: string }[] = [
+  { type: 'name', label: '姓名', labelKey: 'name' },
+  { type: 'phone', label: '手机号', labelKey: 'phone' },
+  { type: 'email', label: '邮箱', labelKey: 'email' },
+  { type: 'idcard', label: '身份证号', labelKey: 'idcard' },
+  { type: 'address', label: '地址', labelKey: 'address' },
+  { type: 'company', label: '公司名', labelKey: 'company' },
+  { type: 'uuid', label: 'UUID', labelKey: 'uuid' },
+  { type: 'ipv4', label: 'IPv4', labelKey: 'ipv4' },
+  { type: 'date', label: '日期', labelKey: 'date' },
 ]
 
 /* -------------------------------------------------------------------------- */
@@ -50,9 +64,11 @@ const PHONE_PREFIX = ['130', '131', '132', '135', '136', '137', '138', '139', '1
 // 省级行政区代码（截选，用于身份证前 6 位前两位）
 const IDCARD_REGION = ['110101', '310104', '440304', '440307', '330106', '510107', '420111', '320106', '610113', '500112', '430104', '420100']
 
+/** 选取。 */
 function pick<T>(arr: readonly T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]
 }
+/** 返回随机数 Int。 */
 function randInt(min: number, max: number): number {
   return min + Math.floor(Math.random() * (max - min + 1))
 }
@@ -98,7 +114,7 @@ const GENERATORS: Record<FakeFieldType, FieldGenerator> = {
   },
 }
 
-/** 生成一批假数据行（字段顺序按 fields 的顺序）。 */
+/** 生成 Fake 行。 */
 export function generateFakeRows(fields: FakeFieldConfig[], count: number): Record<string, string>[] {
   const active = fields.filter((f) => f.enabled)
   const rows: Record<string, string>[] = []
@@ -112,7 +128,7 @@ export function generateFakeRows(fields: FakeFieldConfig[], count: number): Reco
   return rows
 }
 
-/** 行数组 → 输出文本。sqlTableName 供 SQL INSERT 使用。 */
+/** 格式化 Fake 行。 */
 export function formatFakeRows(
   rows: Record<string, string>[],
   format: FakeOutputFormat,
@@ -126,6 +142,7 @@ export function formatFakeRows(
   }
 
   if (format === 'csv') {
+    /** 转义单元格。 */
     const escapeCell = (cell: string) => (/[",\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell)
     return [columns.join(','), ...rows.map((row) => columns.map((c) => escapeCell(row[c])).join(','))].join('\n')
   }

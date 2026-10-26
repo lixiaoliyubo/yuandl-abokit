@@ -81,20 +81,20 @@ const GRAPH_LANGS = new Set([
   'math',
 ])
 
-/** 顶栏标签文案；空语言退回 TEXT。 */
+/** 返回代码语言标签。 */
 function codeLangLabel(lang: string): string {
   const normalized = lang.trim()
   if (!normalized) return 'TEXT'
   return CODE_LANG_LABELS[normalized.toLowerCase()] ?? normalized.toUpperCase()
 }
 
-/** 从 code 元素的 class（language-xxx）取语言标识。 */
+/** 返回语言。 */
 function langOf(code: Element): string {
   const match = /language-([\w+#-]+)/.exec(code.className)
   return match?.[1] ?? ''
 }
 
-/** 剪贴板写入：clipboard API 优先，非安全上下文降级 execCommand（与官网实现一致）。 */
+/** 写入剪贴板。 */
 async function writeClipboard(text: string): Promise<boolean> {
   const clip = globalThis.navigator?.clipboard
   if (clip && typeof clip.writeText === 'function') {
@@ -148,6 +148,7 @@ interface HljsGlobal {
   highlight: (code: string, option: { language: string; ignoreIllegals?: boolean }) => { value: string }
 }
 
+/** 获取 Hljs。 */
 function getHljs(): HljsGlobal | null {
   const hljs = (globalThis as { hljs?: HljsGlobal }).hljs
   return hljs && typeof hljs.highlight === 'function' ? hljs : null
@@ -173,6 +174,7 @@ export function ensureHljsLoaded(onReady: () => void): void {
   // Vditor 自己的标签已在加载：轮询等它生效，不重复注入
   if (document.getElementById('vditorHljsScript') || document.getElementById(HLJS_SCRIPT_ID)) {
     const started = Date.now()
+    /** 轮询。 */
     const poll = (): void => {
       if (getHljs()) {
         onReady()
@@ -229,7 +231,7 @@ export function highlightPreviewCodes(root: HTMLElement): boolean {
   return ready
 }
 
-/** 复制按钮三态外观切换。 */
+/** 绘制复制按钮。 */
 function paintCopyButton(btn: HTMLButtonElement, state: 'copy' | 'copied' | 'failed'): void {
   const text = btn.querySelector('.md-code-copy__text')
   const label = state === 'copied' ? '已复制' : state === 'failed' ? '复制失败' : '复制'

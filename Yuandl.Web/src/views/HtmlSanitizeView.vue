@@ -33,6 +33,7 @@ const SAFE_ALLOWED_ATTRS = new Set(['href', 'src', 'alt', 'title', 'colspan', 'r
 
 const stats = ref({ removedTags: 0, removedAttrs: 0, removedUrls: 0 })
 
+/** 判断是否安全地址。 */
 function isSafeUrl(url: string, isImage: boolean): boolean {
   const u = url.trim().toLowerCase().replace(/[\s\u0000-\u001f]/g, '')
   if (u.startsWith('javascript:') || u.startsWith('vbscript:') || u.startsWith('data:')) {
@@ -51,6 +52,7 @@ function sanitize(html: string): string {
 
   const allowed = mode.value === 'keep-basic' ? BASIC_TAGS : null
 
+  /** 处理遍历结果。 */
   const walk = (node: Element): void => {
     for (const child of Array.from(node.children)) {
       const tag = child.tagName.toUpperCase()
@@ -120,6 +122,7 @@ const plainText = computed(() => {
 /** HTML → Markdown（近似：常用标签） */
 const markdown = computed(() => {
   const doc = new DOMParser().parseFromString(cleaned.value || '<p></p>', 'text/html')
+  /** 返回遍历结果。 */
   const walk = (node: Node): string => {
     if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
     if (node.nodeType !== Node.ELEMENT_NODE) return ''
@@ -160,11 +163,13 @@ const markdown = computed(() => {
 const view = ref<'html' | 'text' | 'md'>('html')
 const output = computed(() => (view.value === 'html' ? cleaned.value : view.value === 'text' ? plainText.value : markdown.value))
 
+/** 复制内容。 */
 async function copy(): Promise<void> {
   await navigator.clipboard.writeText(output.value)
   ElMessage.success(t('pages.htmlSanitize.copied'))
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   input.value = ''
 }
@@ -247,7 +252,7 @@ function clearAll(): void {
 
   .stats {
     margin-left: auto;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
@@ -276,7 +281,7 @@ function clearAll(): void {
   border-radius: 8px;
   background: var(--el-fill-color-light);
   font-family: Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.65;
   white-space: pre-wrap;
   word-break: break-all;
@@ -288,7 +293,7 @@ function clearAll(): void {
   padding: 10px 12px;
   border: 1px dashed var(--el-border-color-lighter);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   line-height: 1.75;
   max-height: 260px;
   overflow: auto;
@@ -305,7 +310,7 @@ function clearAll(): void {
 }
 
 .tips {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.8;
   color: var(--el-text-color-secondary);
   /* 词条里的换行（① ② ③ … 每条一行）要保留下来 */
@@ -314,6 +319,6 @@ function clearAll(): void {
 
 .mono-input :deep(textarea) {
   font-family: Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 </style>

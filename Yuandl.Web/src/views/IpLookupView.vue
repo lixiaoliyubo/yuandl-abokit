@@ -47,6 +47,7 @@ const queryError = computed(() =>
 
 const IPV4_RE = /^(\d{1,3}\.){3}\d{1,3}$/
 
+/** 判断是否有效的 Ipv4。 */
 function isValidIpv4(ip: string): boolean {
   return IPV4_RE.test(ip) && ip.split('.').every((part) => Number(part) <= 255)
 }
@@ -73,6 +74,7 @@ function errorParts(cause: unknown): { key: string; params: Record<string, strin
   }
 }
 
+/** 加载自身。 */
 async function loadSelf(): Promise<void> {
   selfLoading.value = true
   selfErrorKey.value = ''
@@ -89,6 +91,7 @@ async function loadSelf(): Promise<void> {
   }
 }
 
+/** 搜索。 */
 async function search(): Promise<void> {
   const ip = queryIp.value.trim()
   if (!isValidIpv4(ip)) {
@@ -132,6 +135,7 @@ const selfTags = computed(() => {
   ].filter((t) => t.length > 0)
 })
 
+/** 复制内容。 */
 async function copy(text: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(text)
@@ -253,12 +257,12 @@ onMounted(loadSelf)
 }
 
 .sources {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .dim {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -267,7 +271,7 @@ onMounted(loadSelf)
 }
 
 .big {
-  font-size: 22px;
+  font-size: calc(var(--yd-font-base) + 8px);
   font-weight: 600;
 }
 

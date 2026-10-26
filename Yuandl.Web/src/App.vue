@@ -36,6 +36,7 @@ const LOCALE_OPTIONS: { value: LocaleName; label: string }[] = [
   { value: "en-US", label: "lang.enUS" },
 ];
 
+/** 响应语言命令事件。 */
 function onLocaleCommand(value: string): void {
   setLocale(value as LocaleName);
 }
@@ -107,11 +108,13 @@ watch(locale, () => {
   }
 });
 
+/** 响应标签页点击事件。 */
 function onTabClick(name: string | number): void {
   const path = String(name);
   if (path !== route.path) void router.push(path);
 }
 
+/** 关闭标签页。 */
 function closeTab(name: string | number): void {
   const path = String(name);
   if (path === "/") return; // 首页 tab 常驻不可关闭
@@ -158,7 +161,7 @@ const routeError = ref("");
 function onUnhandled(error: unknown): void {
   const message = error instanceof Error ? error.message : String(error);
   console.error("[App] 页面渲染失败：", error);
-  routeError.value = message || "未知错误";
+  routeError.value = message || t("shell.unknownError");
 }
 
 // main.ts 的全局 errorHandler 转发进来（见 onUnhandled 注释）
@@ -184,7 +187,7 @@ function recoverRoute(): void {
   requestReload();
 }
 
-/** 返回概览：不清错误的话兜底页会一直挡着，先清再跳。 */
+/** 返回首页。 */
 function goHome(): void {
   routeError.value = "";
   if (route.path === "/") {
@@ -229,12 +232,12 @@ watch(
  */
 const openedGroups = ref<string[]>([]);
 
-/** 分组被展开（`el-menu` 的 open 事件）。互斥已由 unique-opened 保证，这里直接覆盖即可。 */
+/** 响应分组打开事件。 */
 function onGroupOpen(index: string): void {
   openedGroups.value = [index];
 }
 
-/** 分组被收起（`el-menu` 的 close 事件 —— 用户点标题收起当前组时触发）。 */
+/** 响应分组关闭事件。 */
 function onGroupClose(index: string): void {
   openedGroups.value = openedGroups.value.filter((title) => title !== index);
 }
@@ -262,6 +265,7 @@ const ASIDE_COLLAPSED_KEY = "yd-aside-collapsed";
  */
 const asideCollapsed = ref(readAsideCollapsed());
 
+/** 读取侧栏折叠的。 */
 function readAsideCollapsed(): boolean {
   try {
     return localStorage.getItem(ASIDE_COLLAPSED_KEY) === "1";
@@ -271,6 +275,7 @@ function readAsideCollapsed(): boolean {
   }
 }
 
+/** 切换侧栏。 */
 function toggleAside(): void {
   asideCollapsed.value = !asideCollapsed.value;
   try {
@@ -382,6 +387,7 @@ const uniqueOpened = computed(() => !isSearching.value);
 /** 清空搜索并（可选）把焦点交还输入框 */
 const searchInputRef = ref<{ focus: () => void } | null>(null);
 
+/** 清空搜索。 */
 function clearSearch(): void {
   searchKeyword.value = "";
   searchInputRef.value?.focus();
@@ -516,6 +522,7 @@ const THEME_OPTIONS: { value: ThemeName; label: string; hint: string }[] = [
   { value: "jinqiu", label: "shell.theme.jinqiu", hint: "shell.theme.jinqiuHint" },
 ];
 
+/** 响应主题命令事件。 */
 function onThemeCommand(value: string): void {
   theme.setTheme(value as ThemeName);
 }
@@ -794,7 +801,7 @@ async function onToggleFavorite(): Promise<void> {
           class="shell__search-input"
           clearable
           :placeholder="t('shell.searchPlaceholder')"
-          aria-label="搜索功能菜单"
+          :aria-label="t('shell.searchAriaLabel')"
           @keydown.enter.prevent="openFirstHit"
         >
           <template #prefix>
@@ -809,7 +816,7 @@ async function onToggleFavorite(): Promise<void> {
           v-if="nav.loading && nav.groups.length === 0"
           class="shell__nav-hint"
         >
-          正在加载菜单…
+          {{ t("shell.nav.loading") }}
         </div>
         <el-alert
           v-else-if="nav.error"
@@ -817,11 +824,11 @@ async function onToggleFavorite(): Promise<void> {
           type="error"
           :closable="false"
           show-icon
-          title="菜单加载失败"
+          :title="t('shell.nav.loadFailed')"
           :description="nav.error"
         />
         <div v-else-if="nav.groups.length === 0" class="shell__nav-hint">
-          菜单为空 —— 宿主未返回任何导航项。
+          {{ t("shell.nav.empty") }}
         </div>
 
         <!-- 搜索无结果（区别于「菜单本身为空」） -->
@@ -829,7 +836,7 @@ async function onToggleFavorite(): Promise<void> {
           <p class="shell__nav-hint-line">
             {{ t("shell.searchEmpty", { keyword: searchKeyword.trim() }) }}
           </p>
-          <el-button text size="small" @click="clearSearch">清空搜索</el-button>
+          <el-button text size="small" @click="clearSearch">{{ t("shell.nav.clearSearch") }}</el-button>
         </div>
 
         <!--
@@ -878,7 +885,6 @@ async function onToggleFavorite(): Promise<void> {
           </el-sub-menu>
         </el-menu>
       </el-scrollbar>
-
       <!-- 桥接状态（原宿主底部状态点的前端等价物） -->
       <div class="shell__status">
         <span
@@ -890,7 +896,6 @@ async function onToggleFavorite(): Promise<void> {
         </span>
       </div>
     </el-aside>
-
     <!--
       侧栏折叠/展开悬浮按钮。
       🔴 放在 el-aside **之外**（与内容区同级）—— 这样它不会被侧栏的 overflow:hidden
@@ -1014,8 +1019,8 @@ async function onToggleFavorite(): Promise<void> {
               text
               size="small"
               class="shell__lang-btn"
-              :title="locale === 'en-US' ? 'Language' : '语言'"
-              :aria-label="locale === 'en-US' ? 'Language' : '语言'"
+              :title="t('lang.switch')"
+              :aria-label="t('lang.switch')"
             >
               <span class="yd-glyph shell__theme-glyph">&#xE8C1;</span>
               <span class="shell__theme-label">{{
@@ -1023,7 +1028,13 @@ async function onToggleFavorite(): Promise<void> {
               }}</span>
             </el-button>
             <template #dropdown>
-              <el-dropdown-menu>
+              <!--
+                🔴 `shell__locale-menu` 是给**自动化验证**用的标记：
+                   语言选择器里显示「中文 / English」是**故意**的
+                   （每种语言用母语名自称），不能算"残留中文"。
+                   验证脚本据此排除这一项。
+              -->
+              <el-dropdown-menu class="shell__locale-menu">
                 <el-dropdown-item
                   v-for="opt in LOCALE_OPTIONS"
                   :key="opt.value"
@@ -1174,7 +1185,7 @@ async function onToggleFavorite(): Promise<void> {
 
   :deep(.el-input__inner) {
     height: 30px;
-    font-size: 15px;
+    font-size: var(--yd-font-base);
   }
 }
 
@@ -1285,7 +1296,7 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 .shell__status-text {
-  font-size: var(--yd-font-2xs);
+  font-size: var(--yd-font-xs);
   color: var(--yd-text-secondary);
 }
 
@@ -1347,7 +1358,7 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 .shell__aside-toggle-glyph {
-  font-size: var(--yd-font-2xs);
+  font-size: var(--yd-font-xs);
   line-height: 1;
 }
 

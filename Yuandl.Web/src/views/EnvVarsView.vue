@@ -4,6 +4,9 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { EnvOutcome, EnvPathVariable, EnvVariableEntry } from '@/types/host'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 defineOptions({ name: "management-env-vars" });
 
 /**
@@ -37,14 +40,14 @@ const showShadowedOnly = ref(false)
 
 async function load(): Promise<void> {
   if (!nativeBridgeAvailable.value) {
-    ElMessage.warning('当前不在宿主中运行，无法读取系统环境变量')
+    ElMessage.warning(t('pages.envVars.notInHost'))
     return
   }
   loading.value = true
   try {
     outcome.value = await hostApi.native.envCollect()
   } catch (cause: unknown) {
-    ElMessage.error(`读取环境变量失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.envVars.readFailed', { p0: cause instanceof Error ? cause.message : String(cause) }))
   } finally {
     loading.value = false
   }
@@ -96,43 +99,48 @@ const pathStats = computed(() => {
   }
 })
 
+/** 返回作用域标签。 */
 function scopeLabel(scope: string): string {
-  if (scope === 'process') return '进程'
-  if (scope === 'user') return '用户'
-  return '系统'
+  if (scope === 'process') return t('pages.envVars.scopeProcess')
+  if (scope === 'user') return t('pages.envVars.scopeUser')
+  return t('pages.envVars.scopeSystem')
 }
 
+/** 返回作用域类型。 */
 function scopeType(scope: string): 'primary' | 'warning' | 'info' {
   if (scope === 'process') return 'primary'
   if (scope === 'user') return 'warning'
   return 'info'
 }
 
+/** 返回问题标签。 */
 function issueLabel(issue: string): string {
   switch (issue) {
     case 'empty':
-      return '空条目'
+      return t('pages.envVars.issueEmpty')
     case 'missing':
-      return '目录不存在'
+      return t('pages.envVars.issueDirMissing')
     case 'duplicate':
-      return '重复'
+      return t('pages.envVars.issueDuplicate')
     case 'spaces':
-      return '含空格未加引号'
+      return t('pages.envVars.issueUnquotedSpace')
     case 'nonAscii':
-      return '含非 ASCII 字符'
+      return t('pages.envVars.issueNonAscii')
     case 'relative':
-      return '相对路径'
+      return t('pages.envVars.issueRelative')
     default:
       return issue
   }
 }
 
+/** 返回问题类型。 */
 function issueType(issue: string): 'danger' | 'warning' | 'info' {
   if (issue === 'missing' || issue === 'empty') return 'danger'
   if (issue === 'duplicate' || issue === 'spaces') return 'warning'
   return 'info'
 }
 
+/** 返回 filtered 路径。 */
 function filteredPaths(): EnvPathVariable[] {
   const list = outcome.value?.pathDetails ?? []
   const trimmed = keyword.value.trim().toLowerCase()
@@ -142,32 +150,34 @@ function filteredPaths(): EnvPathVariable[] {
   return list.filter((item) => item.expanded.toLowerCase().includes(trimmed))
 }
 
+/** 复制值。 */
 function copyValue(text: string, label: string): void {
   navigator.clipboard
     .writeText(text)
-    .then(() => ElMessage.success(`已复制${label}`))
-    .catch(() => ElMessage.error('复制失败'))
+    .then(() => ElMessage.success(t('pages.envVars.copiedSuffix', { p0: label })))
+    .catch(() => ElMessage.error(t('pages.envVars.copyFailed')))
 }
 
+/** 复制上报。 */
 function copyReport(): void {
   const data = outcome.value
   if (!data) {
     return
   }
   const lines: string[] = [
-    `# 环境变量体检报告  ${new Date().toLocaleString()}`,
+    t('pages.envVars.reportTitle', { p0: new Date().toLocaleString() }),
     '',
-    `变量总数：进程 ${data.processCount} / 用户 ${data.userCount} / 系统 ${data.machineCount}`,
-    `PATH 条目：${pathStats.value.total}，正常 ${pathStats.value.healthy}，目录不存在 ${pathStats.value.missing}，重复 ${pathStats.value.duplicate}`,
+    t('pages.envVars.totalCounts', { p0: data.processCount, p1: data.userCount, p2: data.machineCount }),
+    t('pages.envVars.pathEntries', { p0: pathStats.value.total, p1: pathStats.value.healthy, p2: pathStats.value.missing, p3: pathStats.value.duplicate }),
     '',
-    '## PATH 条目',
+    t('pages.envVars.reportSectionPath'),
   ]
   for (const item of data.pathDetails) {
     const issues = item.issues.length ? `  [${item.issues.map(issueLabel).join(' / ')}]` : ''
     lines.push(`${String(item.index).padStart(2, ' ')}. ${item.expanded}${issues}`)
   }
   if (data.conflicts.length) {
-    lines.push('', '## 同名可执行文件冲突')
+    lines.push('', t('pages.envVars.reportSectionConflicts'))
     for (const conflict of data.conflicts) {
       lines.push(`${conflict.name}`)
       for (const dir of conflict.directories) {
@@ -176,7 +186,7 @@ function copyReport(): void {
     }
   }
   const text = lines.join('\n')
-  copyValue(text, '体检报告')
+  copyValue(text, t('pages.envVars.reportLabel'))
 }
 
 /* -------------------------------------------------------------------------- */
@@ -190,7 +200,7 @@ async function reloadAfter(action: string): Promise<void> {
   } catch {
     /* 重读失败不掩盖写入成功的提示 */
   }
-  ElMessage.success(`${action}成功；已运行的程序不会自动更新，新开的终端/程序会拿到新值`)
+  ElMessage.success(t('pages.envVars.updateDone', { p0: action }))
 }
 
 /** 变量可写的层：用户优先于系统（进程层不可写） */
@@ -215,30 +225,31 @@ const menuItems = computed(() => {
   if (target.kind === 'var') {
     const scope = writableScope(target.item)
     const items: Array<{ key: string; label: string; danger?: boolean; disabled?: boolean }> = [
-      { key: 'copy', label: '复制值' },
+      { key: 'copy', label: t('pages.envVars.actionCopyValue') },
     ]
     if (scope) {
-      items.push({ key: 'edit', label: `修改值（${scope === 'user' ? '用户' : '系统'}层）` })
-      items.push({ key: 'delete', label: `删除变量（${scope === 'user' ? '用户' : '系统'}层）`, danger: true })
+      items.push({ key: 'edit', label: t('pages.envVars.editValue', { p0: scope === 'user' ? t('pages.envVars.scopeUser') : t('pages.envVars.scopeSystem') }) })
+      items.push({ key: 'delete', label: t('pages.envVars.deleteVar', { p0: scope === 'user' ? t('pages.envVars.scopeUser') : t('pages.envVars.scopeSystem') }), danger: true })
     } else {
-      items.push({ key: 'edit', label: '修改值（仅存在于进程层，不可修改）', disabled: true })
+      items.push({ key: 'edit', label: t('pages.envVars.actionEditValue'), disabled: true })
     }
     return items
   }
 
   // PATH 条目
   const items: Array<{ key: string; label: string; danger?: boolean; disabled?: boolean }> = [
-    { key: 'open', label: '打开目录' },
-    { key: 'copy', label: '复制路径' },
+    { key: 'open', label: t('pages.envVars.actionOpenDir') },
+    { key: 'copy', label: t('pages.envVars.actionCopyPath') },
   ]
   const userRaw = outcome.value?.pathEntries ?? []
   // 原始片段在用户层 PATH 里出现过才可删（进程层 PATH = 用户+系统合并，删系统层条目要走系统设置）
   if (target.item.raw && userRaw.includes(target.item.raw)) {
-    items.push({ key: 'removePath', label: '从用户 PATH 删除该条目', danger: true })
+    items.push({ key: 'removePath', label: t('pages.envVars.actionRemoveFromUserPath'), danger: true })
   }
   return items
 })
 
+/** 打开菜单。 */
 function openMenu(event: MouseEvent, target: MenuTarget): void {
   menuTarget.value = target
   menuX.value = event.clientX
@@ -246,6 +257,7 @@ function openMenu(event: MouseEvent, target: MenuTarget): void {
   menuVisible.value = true
 }
 
+/** 关闭菜单。 */
 function closeMenu(): void {
   menuVisible.value = false
 }
@@ -256,6 +268,7 @@ function onGlobalPointerDown(event: PointerEvent): void {
   if (target?.closest('.ctx-menu')) return
   closeMenu()
 }
+/** 响应全局按键事件。 */
 function onGlobalKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') closeMenu()
 }
@@ -268,6 +281,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', onGlobalKeydown)
 })
 
+/** 响应菜单动作事件。 */
 async function onMenuAction(key: string): Promise<void> {
   menuVisible.value = false
   const target = menuTarget.value
@@ -275,7 +289,7 @@ async function onMenuAction(key: string): Promise<void> {
 
   if (key === 'copy') {
     const text = target.kind === 'var' ? target.item.effective : target.item.expanded
-    copyValue(text, target.kind === 'var' ? '值' : '路径')
+    copyValue(text, target.kind === 'var' ? t('pages.envVars.labelValue') : t('pages.envVars.labelPath'))
     return
   }
 
@@ -296,13 +310,14 @@ async function onMenuAction(key: string): Promise<void> {
     try {
       await hostApi.native.openPath(target.item.expanded)
     } catch (cause: unknown) {
-      ElMessage.error(`打开失败：${toMessage(cause)}`)
+      ElMessage.error(t('pages.envVars.openFailed', { p0: toMessage(cause) }))
     }
   } else if (key === 'removePath') {
     await removePathEntry(target.item)
   }
 }
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
@@ -311,11 +326,11 @@ function toMessage(cause: unknown): string {
 async function editVariable(item: EnvVariableEntry, scope: 'user' | 'machine'): Promise<void> {
   let value = ''
   try {
-    const result = await ElMessageBox.prompt(`修改${scope === 'user' ? '用户' : '系统'}层变量 ${item.name}`, '修改环境变量', {
+    const result = await ElMessageBox.prompt(t('pages.envVars.editVar', { p0: scope === 'user' ? t('pages.envVars.scopeUser') : t('pages.envVars.scopeSystem'), p1: item.name }), t('pages.envVars.editEnvVar'), {
       inputValue: item.value,
       inputType: 'textarea',
-      confirmButtonText: '保存',
-      cancelButtonText: '取消',
+      confirmButtonText: t('pages.envVars.btnSave'),
+      cancelButtonText: t('pages.envVars.btnCancel'),
     })
     value = result.value ?? ''
   } catch {
@@ -323,41 +338,42 @@ async function editVariable(item: EnvVariableEntry, scope: 'user' | 'machine'): 
   }
   try {
     await hostApi.native.envSetValue(scope, item.name, value)
-    await reloadAfter('修改')
+    await reloadAfter(t('pages.envVars.btnModify'))
   } catch (cause: unknown) {
-    ElMessage.error(`修改失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.envVars.editFailed', { p0: toMessage(cause) }))
   }
 }
 
+/** 删除变量。 */
 async function deleteVariable(item: EnvVariableEntry, scope: 'user' | 'machine'): Promise<void> {
   try {
     await ElMessageBox.confirm(
-      `确定删除${scope === 'user' ? '用户' : '系统'}层变量 ${item.name}？被依赖它的程序（如 PATH 里的 %VAR%）会失效。`,
-      '删除环境变量',
-      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' },
+      t('pages.envVars.confirmDelete', { p0: scope === 'user' ? t('pages.envVars.scopeUser') : t('pages.envVars.scopeSystem'), p1: item.name }),
+      t('pages.envVars.deleteEnvVar'),
+      { type: 'warning', confirmButtonText: t('pages.envVars.btnDelete'), cancelButtonText: t('pages.envVars.btnCancel') },
     )
   } catch {
     return
   }
   try {
     await hostApi.native.envDeleteValue(scope, item.name)
-    await reloadAfter('删除')
+    await reloadAfter(t('pages.envVars.btnDelete'))
   } catch (cause: unknown) {
-    ElMessage.error(`删除失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.envVars.deleteFailed', { p0: toMessage(cause) }))
   }
 }
 
 /** 从用户层 PATH 删除一个条目（读原始注册表值，去掉该片段后整体写回） */
 async function removePathEntry(item: EnvPathVariable): Promise<void> {
   if (!item.raw) {
-    ElMessage.warning('该条目不是来自用户层 PATH（可能来自系统层或进程继承），请通过系统设置修改')
+    ElMessage.warning(t('pages.envVars.notFromUserPath'))
     return
   }
   try {
     await ElMessageBox.confirm(
-      `从用户 PATH 删除条目：${item.expanded || item.raw}`,
-      '删除 PATH 条目',
-      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' },
+      t('pages.envVars.removedPathEntries', { p0: item.expanded || item.raw }),
+      t('pages.envVars.deletePathEntry'),
+      { type: 'warning', confirmButtonText: t('pages.envVars.btnDelete'), cancelButtonText: t('pages.envVars.btnCancel') },
     )
   } catch {
     return
@@ -368,13 +384,13 @@ async function removePathEntry(item: EnvPathVariable): Promise<void> {
     const parts = rawPath.split(';')
     const kept = parts.filter((part) => part.trim() !== item.raw.trim())
     if (kept.length === parts.length) {
-      ElMessage.warning('未在用户 PATH 中找到该条目，可能已被删除或来自系统层')
+      ElMessage.warning(t('pages.envVars.entryNotInUserPath'))
       return
     }
     await hostApi.native.envSetUserPath(kept.join(';'))
-    await reloadAfter('删除 PATH 条目')
+    await reloadAfter(t('pages.envVars.deletePathEntry'))
   } catch (cause: unknown) {
-    ElMessage.error(`删除失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.envVars.deleteFailed', { p0: toMessage(cause) }))
   } finally {
     cleaning.value = false
   }
@@ -382,20 +398,21 @@ async function removePathEntry(item: EnvPathVariable): Promise<void> {
 
 /** 一键处理问题：清理用户层 PATH 的不存在/空/重复条目 */
 const cleaning = ref(false)
+/** 返回干净的路径。 */
 async function cleanPath(): Promise<void> {
   const issues = pathIssues.value.filter((p) => p.issues.some((i) => i === 'missing' || i === 'empty' || i === 'duplicate'))
   if (issues.length === 0) {
-    ElMessage.success('PATH 没有需要处理的问题条目')
+    ElMessage.success(t('pages.envVars.noPathIssues'))
     return
   }
   try {
     await ElMessageBox.confirm(
-      `将从用户 PATH 删除 ${issues.length} 个问题条目（不存在 / 空 / 重复）：\n${issues
+      t('pages.envVars.willRemovePathEntries', { p0: issues.length, p1: issues
         .slice(0, 8)
-        .map((p) => p.expanded || '（空）')
-        .join('\n')}${issues.length > 8 ? '\n…' : ''}`,
-      '一键处理问题条目',
-      { type: 'warning', confirmButtonText: '处理', cancelButtonText: '取消' },
+        .map((p) => p.expanded || t('pages.envVars.emptyValue'))
+        .join('\n'), p2: issues.length > 8 ? '\n…' : '' }),
+      t('pages.envVars.fixAllIssues'),
+      { type: 'warning', confirmButtonText: t('pages.envVars.actionProcess'), cancelButtonText: t('pages.envVars.btnCancel') },
     )
   } catch {
     return
@@ -403,12 +420,12 @@ async function cleanPath(): Promise<void> {
   cleaning.value = true
   try {
     const result = await hostApi.native.envCleanPath()
-    await reloadAfter('清理')
+    await reloadAfter(t('pages.envVars.actionClean'))
     if (result.notes?.length) {
-      ElMessage.info(`清理明细：${result.notes.join('；')}`)
+      ElMessage.info(t('pages.envVars.cleanupDetails', { p0: result.notes.join('；') }))
     }
   } catch (cause: unknown) {
-    ElMessage.error(`清理失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.envVars.cleanupFailed', { p0: toMessage(cause) }))
   } finally {
     cleaning.value = false
   }
@@ -421,25 +438,25 @@ async function cleanPath(): Promise<void> {
       <el-tabs v-model="activeTab" class="tool-tabs">
         <el-tab-pane name="path">
           <template #label>
-            <span>PATH 体检</span>
+            <span>{{ t('pages.envVars.pathCheck') }}</span>
             <el-badge v-if="pathIssues.length" :value="pathIssues.length" type="warning" class="tab-badge" />
           </template>
         </el-tab-pane>
         <el-tab-pane name="vars">
           <template #label>
-            <span>全部变量</span>
+            <span>{{ t('pages.envVars.allVars') }}</span>
             <el-badge v-if="outcome?.shadowed.length" :value="outcome.shadowed.length" type="primary" class="tab-badge" />
           </template>
         </el-tab-pane>
         <el-tab-pane name="conflicts">
           <template #label>
-            <span>同名命令</span>
+            <span>{{ t('pages.envVars.sameName') }}</span>
             <el-badge v-if="outcome?.conflicts.length" :value="outcome.conflicts.length" type="info" class="tab-badge" />
           </template>
         </el-tab-pane>
       </el-tabs>
       <div class="toolbar-actions">
-        <el-input v-model="keyword" size="small" placeholder="过滤" clearable class="w-180" />
+        <el-input v-model="keyword" size="small" :placeholder="t('pages.envVars.filter')" clearable class="w-180" />
         <el-button
           text
           size="small"
@@ -447,40 +464,40 @@ async function cleanPath(): Promise<void> {
           :loading="cleaning"
           :disabled="!cleanableCount"
           @click="cleanPath"
-        >一键处理问题（{{ cleanableCount }}）</el-button>
-        <el-button text size="small" :loading="loading" @click="load">重新读取</el-button>
-        <el-button text size="small" @click="copyReport">复制报告</el-button>
+        >{{ t('pages.envVars.fixAll') }}{{ cleanableCount }}）</el-button>
+        <el-button text size="small" :loading="loading" @click="load">{{ t('pages.envVars.reload') }}</el-button>
+        <el-button text size="small" @click="copyReport">{{ t('pages.envVars.copyReport') }}</el-button>
       </div>
     </el-card>
 
     <el-card v-if="outcome" shadow="never" class="summary-card">
       <div class="summary-row">
         <div class="summary-cell">
-          <span class="summary-label">进程变量</span>
+          <span class="summary-label">{{ t('pages.envVars.processVars') }}</span>
           <span class="summary-value">{{ outcome.processCount }}</span>
         </div>
         <div class="summary-cell">
-          <span class="summary-label">用户变量</span>
+          <span class="summary-label">{{ t('pages.envVars.userVars') }}</span>
           <span class="summary-value">{{ outcome.userCount }}</span>
         </div>
         <div class="summary-cell">
-          <span class="summary-label">系统变量</span>
+          <span class="summary-label">{{ t('pages.envVars.systemVars') }}</span>
           <span class="summary-value">{{ outcome.machineCount }}</span>
         </div>
         <div class="summary-cell">
-          <span class="summary-label">多层值不同</span>
+          <span class="summary-label">{{ t('pages.envVars.shadowedVars') }}</span>
           <span class="summary-value" :class="{ 'c-warn': outcome.shadowed.length > 0 }">{{ outcome.shadowed.length }}</span>
         </div>
         <div class="summary-cell">
-          <span class="summary-label">PATH 条目</span>
+          <span class="summary-label">{{ t('pages.envVars.pathEntries') }}</span>
           <span class="summary-value">{{ pathStats.total }}</span>
         </div>
         <div class="summary-cell">
-          <span class="summary-label">有问题</span>
+          <span class="summary-label">{{ t('pages.envVars.withIssues') }}</span>
           <span class="summary-value" :class="{ 'c-warn': pathIssues.length > 0 }">{{ pathIssues.length }}</span>
         </div>
         <div class="summary-cell">
-          <span class="summary-label">耗时</span>
+          <span class="summary-label">{{ t('pages.envVars.elapsed') }}</span>
           <span class="summary-value">{{ outcome.elapsedMs }}ms</span>
         </div>
       </div>
@@ -494,9 +511,9 @@ async function cleanPath(): Promise<void> {
       <div class="path-table yd-zebra">
         <div class="table-head">
           <span class="col-index">#</span>
-          <span class="col-path">目录</span>
-          <span class="col-exe">可执行</span>
-          <span class="col-issues">问题</span>
+          <span class="col-path">{{ t('pages.envVars.colDir') }}</span>
+          <span class="col-exe">{{ t('pages.envVars.colExecutable') }}</span>
+          <span class="col-issues">{{ t('pages.envVars.colIssues') }}</span>
         </div>
         <div
           v-for="item in filteredPaths()"
@@ -507,8 +524,8 @@ async function cleanPath(): Promise<void> {
         >
           <span class="col-index">{{ item.index }}</span>
           <span class="col-path">
-            <span class="path-expanded">{{ item.expanded || '（空）' }}</span>
-            <span v-if="item.raw !== item.expanded && item.raw" class="path-raw">原始：{{ item.raw }}</span>
+            <span class="path-expanded">{{ item.expanded || t('pages.envVars.emptyValue') }}</span>
+            <span v-if="item.raw !== item.expanded && item.raw" class="path-raw">{{ t('pages.envVars.rawPrefix') }}{{ item.raw }}</span>
           </span>
           <span class="col-exe">{{ item.executableCount || '—' }}</span>
           <span class="col-issues">
@@ -520,7 +537,7 @@ async function cleanPath(): Promise<void> {
               effect="light"
               class="issue-tag"
             >{{ issueLabel(issue) }}</el-tag>
-            <span v-if="item.issues.length === 0" class="ok-mark">正常</span>
+            <span v-if="item.issues.length === 0" class="ok-mark">{{ t('pages.envVars.okMark') }}</span>
           </span>
         </div>
       </div>
@@ -529,8 +546,8 @@ async function cleanPath(): Promise<void> {
     <!-- ───────────────────────── 全部变量 ───────────────────────── -->
     <el-card v-if="outcome" v-show="activeTab === 'vars'" shadow="never" class="list-card">
       <div class="list-toolbar">
-        <el-checkbox v-model="showShadowedOnly" size="small">只看多层值不同的</el-checkbox>
-        <span class="count-text">共 {{ variables.length }} 项</span>
+        <el-checkbox v-model="showShadowedOnly" size="small">{{ t('pages.envVars.onlyShadowed') }}</el-checkbox>
+        <span class="count-text">{{ t('pages.envVars.totalLabel') }} {{ variables.length }}{{ t('pages.envVars.itemSuffix') }}</span>
       </div>
       <div class="var-list yd-zebra">
         <div
@@ -550,21 +567,19 @@ async function cleanPath(): Promise<void> {
               effect="plain"
               class="scope-tag"
             >{{ scopeLabel(scope) }}</el-tag>
-            <el-tag v-if="item.kind === 'ExpandString'" type="success" size="small" effect="plain" class="scope-tag">可展开</el-tag>
-            <span v-if="shadowedSet.has(item.name)" class="shadow-hint">值被上层覆盖</span>
-            <el-button text size="small" class="copy-btn" @click="copyValue(item.effective, ` ${item.name} 的值`)">复制</el-button>
+            <el-tag v-if="item.kind === 'ExpandString'" type="success" size="small" effect="plain" class="scope-tag">{{ t('pages.envVars.expandable') }}</el-tag>
+            <span v-if="shadowedSet.has(item.name)" class="shadow-hint">{{ t('pages.envVars.shadowedHint') }}</span>
+            <el-button text size="small" class="copy-btn" @click="copyValue(item.effective, t('pages.envVars.valueOf', { p0: item.name }))">{{ t('pages.envVars.copy') }}</el-button>
           </div>
-          <div class="var-value">{{ item.expanded || '（空）' }}</div>
-          <div v-if="item.value !== item.expanded" class="var-raw">原始：{{ item.value }}</div>
+          <div class="var-value">{{ item.expanded || t('pages.envVars.emptyValue') }}</div>
+          <div v-if="item.value !== item.expanded" class="var-raw">{{ t('pages.envVars.rawPrefix') }}{{ item.value }}</div>
         </div>
       </div>
     </el-card>
 
     <!-- ───────────────────────── 同名命令 ───────────────────────── -->
     <el-card v-if="outcome" v-show="activeTab === 'conflicts'" shadow="never" class="list-card">
-      <el-alert type="info" :closable="false" class="conflict-tip">
-        PATH 里同名命令有多份时，<b>只有排在前面的那个会生效</b>。这一页列出所有"一个名字落在多个目录"的情况，
-        第一个就是实际会被执行到的。
+      <el-alert type="info" :closable="false" class="conflict-tip">{{ t('pages.envVars.shadowedLead') }}{{ t('pages.envVars.dupNote') }}<b>{{ t('pages.envVars.shadowedHighlight') }}</b>{{ t('pages.envVars.shadowedTail') }}{{ t('pages.envVars.actuallyExecuted') }}
       </el-alert>
       <div class="conflict-list yd-zebra">
         <div v-for="conflict in outcome.conflicts" :key="conflict.name" class="conflict-row">
@@ -573,12 +588,12 @@ async function cleanPath(): Promise<void> {
             <div v-for="(dir, index) in conflict.directories" :key="dir" class="conflict-dir" :class="{ winner: index === 0 }">
               <span class="dir-order">{{ index + 1 }}</span>
               <span class="dir-path">{{ dir }}</span>
-              <span v-if="index === 0" class="dir-badge">生效</span>
+              <span v-if="index === 0" class="dir-badge">{{ t('pages.envVars.effective') }}</span>
             </div>
           </div>
         </div>
       </div>
-      <el-empty v-if="outcome.conflicts.length === 0" description="没有同名命令冲突" :image-size="70" />
+      <el-empty v-if="outcome.conflicts.length === 0" :description="t('pages.envVars.noConflicts')" :image-size="70" />
     </el-card>
 
     <el-card v-if="!outcome && loading" shadow="never" class="list-card">
@@ -679,12 +694,12 @@ async function cleanPath(): Promise<void> {
 }
 
 .summary-label {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .summary-value {
-  font-size: 16px;
+  font-size: var(--yd-font-md);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--el-text-color-primary);
@@ -699,7 +714,7 @@ async function cleanPath(): Promise<void> {
 }
 
 .warning-line {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
 }
 
@@ -733,7 +748,7 @@ async function cleanPath(): Promise<void> {
   align-items: flex-start;
   gap: 12px;
   padding: 7px 16px;
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
 }
 
 .table-head {
@@ -794,17 +809,17 @@ async function cleanPath(): Promise<void> {
 
 .path-raw {
   font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
-  font-size: 11.5px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
   word-break: break-all;
 }
 
 .issue-tag {
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
 }
 
 .ok-mark {
-  font-size: 11.5px;
+  font-size: var(--yd-font-xs);
   color: var(--el-color-success);
 }
 
@@ -818,7 +833,7 @@ async function cleanPath(): Promise<void> {
 }
 
 .count-text {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -846,18 +861,18 @@ async function cleanPath(): Promise<void> {
 
 .var-name {
   font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .scope-tag {
   height: 18px;
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
 }
 
 .shadow-hint {
-  font-size: 11.5px;
+  font-size: var(--yd-font-xs);
   color: var(--el-color-primary);
 }
 
@@ -870,7 +885,7 @@ async function cleanPath(): Promise<void> {
 .var-value {
   margin-top: 3px;
   font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-regular);
   word-break: break-all;
@@ -879,7 +894,7 @@ async function cleanPath(): Promise<void> {
 .var-raw {
   margin-top: 2px;
   font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
-  font-size: 11.5px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
   word-break: break-all;
 }
@@ -887,7 +902,7 @@ async function cleanPath(): Promise<void> {
 /* ── 同名命令 ── */
 .conflict-tip {
   margin: 12px 16px 0;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .conflict-list {
@@ -908,7 +923,7 @@ async function cleanPath(): Promise<void> {
   width: 180px;
   flex-shrink: 0;
   font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
@@ -925,7 +940,7 @@ async function cleanPath(): Promise<void> {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 
   &.winner {
@@ -950,7 +965,7 @@ async function cleanPath(): Promise<void> {
 .dir-badge {
   padding: 0 5px;
   border-radius: 3px;
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
   line-height: 16px;
   color: var(--el-color-primary);
   background: var(--el-color-primary-light-9);
@@ -979,7 +994,7 @@ async function cleanPath(): Promise<void> {
   text-align: left;
   padding: 6px 12px;
   border-radius: 4px;
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
   line-height: 1.5;
   color: var(--el-text-color-primary);
   cursor: pointer;

@@ -126,6 +126,7 @@ export function planBookmarkImport(
 
   let nextKey = -1
 
+  /** 返回进程文件夹。 */
   const processFolder = (folder: Record<string, unknown>, parentRef: number): number => {
     const children = Array.isArray(folder.children) ? (folder.children as Record<string, unknown>[]) : undefined
     if (!children) return 0

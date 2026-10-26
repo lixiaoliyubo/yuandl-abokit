@@ -30,10 +30,12 @@ const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
 /** 当前方向：图片转 Base64 / Base64 转图片 */
 const direction = ref<'encode' | 'decode'>('encode')
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
+/** 复制文本。 */
 async function copyText(text: string, label = 'Base64'): Promise<void> {
   if (!text) {
     return
@@ -94,6 +96,7 @@ const expandRatio = computed(() => {
   return info.size ? info.base64.length / info.size : 0
 })
 
+/** 格式化尺寸。 */
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
@@ -148,6 +151,7 @@ async function loadBlob(blob: Blob, name: string): Promise<void> {
   }
 }
 
+/** 选取图片。 */
 async function pickImage(): Promise<void> {
   if (!fileBridgeAvailable.value) {
     ElMessage.warning(t('pages.base64Image.notInHost'))
@@ -185,6 +189,7 @@ function handleFile(file: File): void {
   void loadBlob(file, file.name)
 }
 
+/** 响应丢弃事件。 */
 function onDrop(event: DragEvent): void {
   const file = event.dataTransfer?.files?.[0]
   if (file) {
@@ -193,6 +198,7 @@ function onDrop(event: DragEvent): void {
   }
 }
 
+/** 响应粘贴事件。 */
 function onPaste(event: ClipboardEvent): void {
   const items = event.clipboardData?.items
   if (!items) {
@@ -210,6 +216,7 @@ function onPaste(event: ClipboardEvent): void {
   }
 }
 
+/** 清空图片。 */
 function clearImage(): void {
   imageInfo.value = null
 }
@@ -231,6 +238,7 @@ interface DecodedImage {
 
 const decoded = ref<DecodedImage | null>(null)
 
+/** 解码 Base64。 */
 async function decodeBase64(): Promise<void> {
   decodeError.value = ''
   decoded.value = null
@@ -453,7 +461,7 @@ async function pasteImageFromClipboard(): Promise<void> {
       <el-card v-if="decoded" shadow="never" class="panel">
         <template #header>
           <div class="card-header">
-            <span class="card-title">{{ t('pages.base64Image.cardPreview') }}</span>
+            <span class="card-title">{{ t('pages.base64Image.altPreview') }}</span>
             <span class="card-actions">
               <el-tag size="small" effect="plain mono">{{ decoded.mime }}</el-tag>
               <el-tag size="small" effect="plain mono">
@@ -540,13 +548,13 @@ async function pasteImageFromClipboard(): Promise<void> {
 }
 
 .dropzone-icon {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-color-primary);
 }
 
 .dropzone-text {
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -579,7 +587,7 @@ async function pasteImageFromClipboard(): Promise<void> {
 .meta-item {
   display: flex;
   gap: 10px;
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
 }
 
 .meta-label {
@@ -593,7 +601,7 @@ async function pasteImageFromClipboard(): Promise<void> {
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -604,7 +612,7 @@ async function pasteImageFromClipboard(): Promise<void> {
 }
 
 .mono :deep(.el-textarea__inner) {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
 }
 </style>

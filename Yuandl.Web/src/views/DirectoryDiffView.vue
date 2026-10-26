@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { DirDiffItem, DirDiffOutcome } from '@/types/host'
@@ -24,6 +25,8 @@ defineOptions({ name: "management-directory-diff" });
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
 
+const { t } = useI18n()
+
 const leftPath = ref('')
 const rightPath = ref('')
 
@@ -44,6 +47,7 @@ const filterKind = ref<'changed' | 'all' | 'added' | 'removed' | 'modified' | 's
 /** 路径搜索 */
 const keyword = ref('')
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
@@ -73,11 +77,16 @@ const canCompare = computed(() => leftPath.value.trim().length > 0 && rightPath.
 
 async function pickFolder(side: 'left' | 'right'): Promise<void> {
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前环境不支持系统文件夹对话框')
+    ElMessage.warning(t('pages.directoryDiff.folderDialogUnsupported'))
     return
   }
   try {
-    const picked = await hostApi.file.pickFolder({ title: side === 'left' ? '选择左侧目录' : '选择右侧目录' })
+    const picked = await hostApi.file.pickFolder({
+      title:
+        side === 'left'
+          ? t('pages.directoryDiff.pickFolderTitleLeft')
+          : t('pages.directoryDiff.pickFolderTitleRight'),
+    })
     if (picked.canceled || !picked.path) {
       return
     }
@@ -87,13 +96,19 @@ async function pickFolder(side: 'left' | 'right'): Promise<void> {
       rightPath.value = picked.path
     }
   } catch (cause: unknown) {
-    ElMessage.error(`选择目录失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.directoryDiff.pickFolderFailed', { msg: toMessage(cause) }))
   }
 }
 
+/** 选取文件。 */
 async function pickFile(side: 'left' | 'right'): Promise<void> {
   try {
-    const picked = await hostApi.file.pickOpen({ title: side === 'left' ? '选择左侧文件' : '选择右侧文件' })
+    const picked = await hostApi.file.pickOpen({
+      title:
+        side === 'left'
+          ? t('pages.directoryDiff.pickFileTitleLeft')
+          : t('pages.directoryDiff.pickFileTitleRight'),
+    })
     if (picked.canceled || picked.paths.length === 0) {
       return
     }
@@ -103,10 +118,11 @@ async function pickFile(side: 'left' | 'right'): Promise<void> {
       rightPath.value = picked.paths[0]
     }
   } catch (cause: unknown) {
-    ElMessage.error(`选择文件失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.directoryDiff.pickFileFailed', { msg: toMessage(cause) }))
   }
 }
 
+/** 处理交换 Sides。 */
 function swapSides(): void {
   const temp = leftPath.value
   leftPath.value = rightPath.value
@@ -123,7 +139,7 @@ function swapSides(): void {
 
 async function runCompare(): Promise<void> {
   if (!nativeBridgeAvailable.value) {
-    ElMessage.warning('目录对比需要宿主环境（浏览器里无法遍历本地目录）')
+    ElMessage.warning(t('pages.directoryDiff.hostRequired'))
     return
   }
   if (!canCompare.value) {
@@ -147,19 +163,20 @@ async function runCompare(): Promise<void> {
     keyword.value = ''
     const total = summary.value ? summary.value.added + summary.value.removed + summary.value.modified : 0
     if (total === 0) {
-      ElMessage.success('两侧完全一致')
+      ElMessage.success(t('pages.directoryDiff.identical'))
     } else {
-      ElMessage.success(`发现 ${total} 处差异`)
+      ElMessage.success(t('pages.directoryDiff.diffFound', { count: total }))
     }
   } catch (cause: unknown) {
     errorText.value = toMessage(cause)
     outcome.value = null
-    ElMessage.error(`对比失败：${errorText.value}`)
+    ElMessage.error(t('pages.directoryDiff.compareFailed', { msg: errorText.value }))
   } finally {
     loading.value = false
   }
 }
 
+/** 重置状态。 */
 function reset(): void {
   outcome.value = null
   errorText.value = ''
@@ -170,25 +187,34 @@ function reset(): void {
 /* 展示辅助                                                                     */
 /* -------------------------------------------------------------------------- */
 
-const KIND_META: Record<DirDiffItem['kind'], { label: string; tag: 'success' | 'danger' | 'warning' | 'info' }> = {
-  added: { label: '新增', tag: 'success' },
-  removed: { label: '删除', tag: 'danger' },
-  modified: { label: '修改', tag: 'warning' },
-  same: { label: '相同', tag: 'info' },
+const KIND_META: Record<DirDiffItem['kind'], { labelKey: string; tag: 'success' | 'danger' | 'warning' | 'info' }> = {
+  added: { labelKey: 'pages.directoryDiff.kinds.added', tag: 'success' },
+  removed: { labelKey: 'pages.directoryDiff.kinds.removed', tag: 'danger' },
+  modified: { labelKey: 'pages.directoryDiff.kinds.modified', tag: 'warning' },
+  same: { labelKey: 'pages.directoryDiff.kinds.same', tag: 'info' },
 }
 
-const REASON_LABEL: Record<string, string> = {
-  size: '大小不同',
-  content: '内容不同',
-  'time-only': '仅时间不同',
+/** 宿主的 reason key → 词条 key（未收录的 reason 原样展示） */
+const REASON_LABEL_KEY: Record<string, string> = {
+  size: 'pages.directoryDiff.reasons.size',
+  content: 'pages.directoryDiff.reasons.content',
+  'time-only': 'pages.directoryDiff.reasons.timeOnly',
 }
 
+/** 返回种类标签。 */
 function kindLabel(kind: DirDiffItem['kind']): string {
-  return KIND_META[kind].label
+  return t(KIND_META[kind].labelKey)
 }
 
+/** 返回种类标签。 */
 function kindTag(kind: DirDiffItem['kind']): 'success' | 'danger' | 'warning' | 'info' {
   return KIND_META[kind].tag
+}
+
+/** 差异原因文案（宿主给的 reason 是数据，未知值原样展示） */
+function reasonLabel(reason: string): string {
+  const key = REASON_LABEL_KEY[reason]
+  return key ? t(key) : reason
 }
 
 /** 字节 → 人类可读（1024 进制，保留 1 位小数） */
@@ -216,6 +242,7 @@ function sizeDelta(row: DirDiffItem): string {
   return `${sign}${formatBytes(Math.abs(delta))}`
 }
 
+/** 返回增量类。 */
 function deltaClass(row: DirDiffItem): string {
   const delta = row.rightSize - row.leftSize
   if (delta === 0) {
@@ -238,10 +265,11 @@ async function revealRow(row: DirDiffItem): Promise<void> {
   try {
     await hostApi.native.revealInExplorer(target.replace(/\//g, sep))
   } catch (cause: unknown) {
-    ElMessage.error(`定位失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.directoryDiff.revealFailed', { msg: toMessage(cause) }))
   }
 }
 
+/** 复制路径。 */
 async function copyPaths(): Promise<void> {
   if (filtered.value.length === 0) {
     return
@@ -253,30 +281,48 @@ async function copyPaths(): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`已复制 ${filtered.value.length} 条路径`)
+    ElMessage.success(t('pages.directoryDiff.copiedPaths', { count: filtered.value.length }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.directoryDiff.copyFailed', { msg: toMessage(cause) }))
   }
 }
 
+/** 复制上报。 */
 async function copyReport(): Promise<void> {
   if (!summary.value) {
     return
   }
   const s = summary.value
   const lines = [
-    `目录对比报告`,
-    `左侧：${leftPath.value}`,
-    `右侧：${rightPath.value}`,
-    `模式：${compareContent.value ? '比对内容（SHA-256）' : '只比大小'}`,
-    `排除：${excludeGlobs.value || '（无）'}`,
+    t('pages.directoryDiff.report.title'),
+    t('pages.directoryDiff.report.left', { path: leftPath.value }),
+    t('pages.directoryDiff.report.right', { path: rightPath.value }),
+    t('pages.directoryDiff.report.mode', {
+      mode: compareContent.value
+        ? t('pages.directoryDiff.report.modeContent')
+        : t('pages.directoryDiff.report.modeSize'),
+    }),
+    t('pages.directoryDiff.report.exclude', {
+      globs: excludeGlobs.value || t('pages.directoryDiff.report.excludeNone'),
+    }),
     ``,
-    `新增 ${s.added} / 删除 ${s.removed} / 修改 ${s.modified} / 相同 ${s.same}`,
-    `左侧合计 ${formatBytes(s.totalLeftBytes)}，右侧合计 ${formatBytes(s.totalRightBytes)}`,
+    t('pages.directoryDiff.report.counts', {
+      added: s.added,
+      removed: s.removed,
+      modified: s.modified,
+      same: s.same,
+    }),
+    t('pages.directoryDiff.report.totals', {
+      left: formatBytes(s.totalLeftBytes),
+      right: formatBytes(s.totalRightBytes),
+    }),
     ``,
     ...items.value
       .filter((row) => row.kind !== 'same')
-      .map((row) => `${kindLabel(row.kind).padEnd(2, ' ')}\t${row.path}\t${formatBytes(row.leftSize)} → ${formatBytes(row.rightSize)}`),
+      .map(
+        (row) =>
+          `${kindLabel(row.kind).padEnd(6, ' ')}\t${row.path}\t${formatBytes(row.leftSize)} → ${formatBytes(row.rightSize)}`,
+      ),
   ]
   try {
     if (nativeBridgeAvailable.value) {
@@ -284,9 +330,9 @@ async function copyReport(): Promise<void> {
     } else {
       await navigator.clipboard.writeText(lines.join('\n'))
     }
-    ElMessage.success('报告已复制')
+    ElMessage.success(t('pages.directoryDiff.reportCopied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.directoryDiff.copyFailed', { msg: toMessage(cause) }))
   }
 }
 </script>
@@ -295,46 +341,50 @@ async function copyReport(): Promise<void> {
   <div class="dir-diff">
     <el-card shadow="never" class="options">
       <div class="path-row">
-        <span class="option-label">左侧</span>
-        <el-input v-model="leftPath" placeholder="旧版本目录或文件（可直接粘贴路径）" clearable>
+        <span class="option-label">{{ t('pages.directoryDiff.colLeft') }}</span>
+        <el-input v-model="leftPath" :placeholder="t('pages.directoryDiff.placeholderLeft')" clearable>
           <template #append>
-            <el-button :disabled="!fileBridgeAvailable" @click="pickFolder('left')">目录</el-button>
-            <el-button :disabled="!fileBridgeAvailable" @click="pickFile('left')">文件</el-button>
+            <el-button :disabled="!fileBridgeAvailable" @click="pickFolder('left')">{{ t('pages.directoryDiff.btnFolder') }}</el-button>
+            <el-button :disabled="!fileBridgeAvailable" @click="pickFile('left')">{{ t('pages.directoryDiff.btnFile') }}</el-button>
           </template>
         </el-input>
       </div>
 
       <div class="path-row">
-        <span class="option-label">右侧</span>
-        <el-input v-model="rightPath" placeholder="新版本目录或文件" clearable>
+        <span class="option-label">{{ t('pages.directoryDiff.colRight') }}</span>
+        <el-input v-model="rightPath" :placeholder="t('pages.directoryDiff.placeholderRight')" clearable>
           <template #append>
-            <el-button :disabled="!fileBridgeAvailable" @click="pickFolder('right')">目录</el-button>
-            <el-button :disabled="!fileBridgeAvailable" @click="pickFile('right')">文件</el-button>
+            <el-button :disabled="!fileBridgeAvailable" @click="pickFolder('right')">{{ t('pages.directoryDiff.btnFolder') }}</el-button>
+            <el-button :disabled="!fileBridgeAvailable" @click="pickFile('right')">{{ t('pages.directoryDiff.btnFile') }}</el-button>
           </template>
         </el-input>
       </div>
 
       <div class="option-row">
-        <el-checkbox v-model="compareContent">比对文件内容（SHA-256）</el-checkbox>
-        <el-checkbox v-model="ignoreCase">路径忽略大小写</el-checkbox>
-        <el-checkbox v-model="includeSame">结果包含「相同」项</el-checkbox>
+        <el-checkbox v-model="compareContent">{{ t('pages.directoryDiff.optCompareContent') }}</el-checkbox>
+        <el-checkbox v-model="ignoreCase">{{ t('pages.directoryDiff.optIgnoreCase') }}</el-checkbox>
+        <el-checkbox v-model="includeSame">{{ t('pages.directoryDiff.optIncludeSame') }}</el-checkbox>
 
-        <span class="option-label">排除</span>
-        <el-input v-model="excludeGlobs" class="w-320" size="default" placeholder="node_modules, .git, dist（逗号分隔，支持 * 与 ?）" />
+        <span class="option-label">{{ t('pages.directoryDiff.labelExclude') }}</span>
+        <el-input
+          v-model="excludeGlobs"
+          class="w-320"
+          size="default"
+          :placeholder="t('pages.directoryDiff.placeholderExclude')"
+        />
 
-        <span class="option-label">上限</span>
+        <span class="option-label">{{ t('pages.directoryDiff.labelMaxEntries') }}</span>
         <el-input-number v-model="maxEntries" :min="100" :max="500000" :step="10000" controls-position="right" class="w-140" />
 
         <div class="option-actions">
-          <el-button :disabled="!leftPath || !rightPath" @click="swapSides">交换</el-button>
-          <el-button :disabled="!outcome" @click="reset">清空结果</el-button>
-          <el-button type="primary" :loading="loading" :disabled="!canCompare" @click="runCompare">开始对比</el-button>
+          <el-button :disabled="!leftPath || !rightPath" @click="swapSides">{{ t('pages.directoryDiff.btnSwap') }}</el-button>
+          <el-button :disabled="!outcome" @click="reset">{{ t('pages.directoryDiff.btnReset') }}</el-button>
+          <el-button type="primary" :loading="loading" :disabled="!canCompare" @click="runCompare">{{ t('pages.directoryDiff.btnCompare') }}</el-button>
         </div>
       </div>
 
       <div class="hint">
-        「只比大小」是默认：目录树动辄上千文件，逐个读字节在 GB 级目录上是分钟级 IO。要严格结果就勾上「比对文件内容」。
-        符号链接 / 联接点不会被跟随，避免成环与重复计数。
+        {{ t('pages.directoryDiff.hint') }}
       </div>
     </el-card>
 
@@ -342,38 +392,38 @@ async function copyReport(): Promise<void> {
       <el-card shadow="never" class="summary">
         <div class="summary-row">
           <div class="summary-cell">
-            <span class="summary-label">新增</span>
+            <span class="summary-label">{{ t('pages.directoryDiff.summaryAdded') }}</span>
             <span class="summary-value c-added">{{ summary.added }}</span>
           </div>
           <div class="summary-cell">
-            <span class="summary-label">删除</span>
+            <span class="summary-label">{{ t('pages.directoryDiff.summaryRemoved') }}</span>
             <span class="summary-value c-removed">{{ summary.removed }}</span>
           </div>
           <div class="summary-cell">
-            <span class="summary-label">修改</span>
+            <span class="summary-label">{{ t('pages.directoryDiff.summaryModified') }}</span>
             <span class="summary-value c-modified">{{ summary.modified }}</span>
           </div>
           <div class="summary-cell">
-            <span class="summary-label">相同</span>
+            <span class="summary-label">{{ t('pages.directoryDiff.summarySame') }}</span>
             <span class="summary-value">{{ summary.same }}</span>
           </div>
           <el-divider direction="vertical" />
           <div class="summary-cell">
-            <span class="summary-label">左侧合计</span>
+            <span class="summary-label">{{ t('pages.directoryDiff.summaryLeftTotal') }}</span>
             <span class="summary-value">{{ formatBytes(summary.totalLeftBytes) }}</span>
           </div>
           <div class="summary-cell">
-            <span class="summary-label">右侧合计</span>
+            <span class="summary-label">{{ t('pages.directoryDiff.summaryRightTotal') }}</span>
             <span class="summary-value">{{ formatBytes(summary.totalRightBytes) }}</span>
           </div>
           <div class="summary-cell">
-            <span class="summary-label">耗时</span>
+            <span class="summary-label">{{ t('pages.directoryDiff.summaryElapsed') }}</span>
             <span class="summary-value">{{ elapsedMs }} ms</span>
           </div>
 
           <span class="summary-actions">
-            <el-button size="small" text :disabled="filtered.length === 0" @click="copyPaths">复制路径</el-button>
-            <el-button size="small" text @click="copyReport">复制报告</el-button>
+            <el-button size="small" text :disabled="filtered.length === 0" @click="copyPaths">{{ t('pages.directoryDiff.btnCopyPaths') }}</el-button>
+            <el-button size="small" text @click="copyReport">{{ t('pages.directoryDiff.btnCopyReport') }}</el-button>
           </span>
         </div>
 
@@ -383,8 +433,8 @@ async function copyReport(): Promise<void> {
           :closable="false"
           show-icon
           class="truncate-alert"
-          title="结果被截断"
-          description="条目数超过上限，统计与列表都不完整。缩小对比范围，或调高「上限」后重跑。"
+          :title="t('pages.directoryDiff.truncatedTitle')"
+          :description="t('pages.directoryDiff.truncatedDesc')"
         />
         <el-alert
           v-if="summary.warnings.length > 0"
@@ -392,11 +442,11 @@ async function copyReport(): Promise<void> {
           :closable="false"
           show-icon
           class="truncate-alert"
-          :title="`有 ${summary.warnings.length} 个路径没能读取`"
+          :title="t('pages.directoryDiff.unreadableTitle', { count: summary.warnings.length })"
         >
           <div class="warning-list">
             <div v-for="(warn, index) in summary.warnings.slice(0, 20)" :key="index" class="warning-line">{{ warn }}</div>
-            <div v-if="summary.warnings.length > 20" class="warning-line">…还有 {{ summary.warnings.length - 20 }} 条</div>
+            <div v-if="summary.warnings.length > 20" class="warning-line">{{ t('pages.directoryDiff.unreadableMore', { count: summary.warnings.length - 20 }) }}</div>
           </div>
         </el-alert>
       </el-card>
@@ -404,49 +454,49 @@ async function copyReport(): Promise<void> {
       <el-card shadow="never" class="result-card">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">差异明细</span>
+            <span class="pane-title">{{ t('pages.directoryDiff.paneTitle') }}</span>
             <span class="pane-actions">
               <el-radio-group v-model="filterKind" size="small">
-                <el-radio-button value="changed">全部差异</el-radio-button>
-                <el-radio-button value="added">新增</el-radio-button>
-                <el-radio-button value="removed">删除</el-radio-button>
-                <el-radio-button value="modified">修改</el-radio-button>
-                <el-radio-button value="same">相同</el-radio-button>
-                <el-radio-button value="all">全部</el-radio-button>
+                <el-radio-button value="changed">{{ t('pages.directoryDiff.filterChanged') }}</el-radio-button>
+                <el-radio-button value="added">{{ t('pages.directoryDiff.kinds.added') }}</el-radio-button>
+                <el-radio-button value="removed">{{ t('pages.directoryDiff.kinds.removed') }}</el-radio-button>
+                <el-radio-button value="modified">{{ t('pages.directoryDiff.kinds.modified') }}</el-radio-button>
+                <el-radio-button value="same">{{ t('pages.directoryDiff.kinds.same') }}</el-radio-button>
+                <el-radio-button value="all">{{ t('pages.directoryDiff.filterAll') }}</el-radio-button>
               </el-radio-group>
-              <el-input v-model="keyword" size="small" class="w-220" placeholder="按路径筛选…" clearable />
+              <el-input v-model="keyword" size="small" class="w-220" :placeholder="t('pages.directoryDiff.placeholderKeyword')" clearable />
               <el-tag size="small" effect="plain">{{ filtered.length }} / {{ items.length }}</el-tag>
             </span>
           </div>
         </template>
 
         <el-table :data="filtered" class="yd-zebra" size="small" height="100%" stripe @row-dblclick="revealRow">
-          <el-table-column label="类型" width="76" align="center">
+          <el-table-column :label="t('pages.directoryDiff.colKind')" width="76" align="center">
             <template #default="{ row }">
               <el-tag :type="kindTag(row.kind)" size="small" effect="plain">{{ kindLabel(row.kind) }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="path" label="路径" min-width="320" show-overflow-tooltip />
-          <el-table-column label="左侧" width="110" align="right">
+          <el-table-column prop="path" :label="t('pages.directoryDiff.colPath')" min-width="320" show-overflow-tooltip />
+          <el-table-column :label="t('pages.directoryDiff.colLeft')" width="110" align="right">
             <template #default="{ row }">{{ row.kind === 'added' ? '—' : formatBytes(row.leftSize) }}</template>
           </el-table-column>
-          <el-table-column label="右侧" width="110" align="right">
+          <el-table-column :label="t('pages.directoryDiff.colRight')" width="110" align="right">
             <template #default="{ row }">{{ row.kind === 'removed' ? '—' : formatBytes(row.rightSize) }}</template>
           </el-table-column>
-          <el-table-column label="变化" width="110" align="right">
+          <el-table-column :label="t('pages.directoryDiff.colDelta')" width="110" align="right">
             <template #default="{ row }">
               <span :class="deltaClass(row)">{{ sizeDelta(row) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="原因" width="110" align="center">
+          <el-table-column :label="t('pages.directoryDiff.colReason')" width="110" align="center">
             <template #default="{ row }">
-              <span class="reason-text">{{ row.reason ? REASON_LABEL[row.reason] ?? row.reason : '—' }}</span>
+              <span class="reason-text">{{ row.reason ? reasonLabel(row.reason) : '—' }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="左侧时间" width="150">
+          <el-table-column :label="t('pages.directoryDiff.colLeftTime')" width="150">
             <template #default="{ row }">{{ row.leftModified || '—' }}</template>
           </el-table-column>
-          <el-table-column label="右侧时间" width="150">
+          <el-table-column :label="t('pages.directoryDiff.colRightTime')" width="150">
             <template #default="{ row }">{{ row.rightModified || '—' }}</template>
           </el-table-column>
         </el-table>
@@ -454,10 +504,9 @@ async function copyReport(): Promise<void> {
     </template>
 
     <el-card v-else shadow="never" class="empty-card">
-      <el-empty :description="errorText || '选好左右两侧后点「开始对比」'" />
+      <el-empty :description="errorText || t('pages.directoryDiff.emptyDescription')" />
       <div class="empty-hint">
-        典型用法：把两次发布产物（<code>publish-old</code> / <code>publish-new</code>）对一遍，
-        或者比对本地目录与备份目录。双击结果行可在资源管理器里定位。
+        {{ t('pages.directoryDiff.emptyHint') }}
       </div>
     </el-card>
   </div>
@@ -498,7 +547,7 @@ async function copyReport(): Promise<void> {
 
 .option-label {
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -522,7 +571,7 @@ async function copyReport(): Promise<void> {
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-placeholder);
 }
@@ -552,12 +601,12 @@ async function copyReport(): Promise<void> {
 }
 
 .summary-label {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .summary-value {
-  font-size: 15px;
+  font-size: var(--yd-font-base);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
@@ -587,7 +636,7 @@ async function copyReport(): Promise<void> {
 .warning-list {
   max-height: 120px;
   overflow: auto;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
 }
 
@@ -617,7 +666,7 @@ async function copyReport(): Promise<void> {
 }
 
 .pane-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
 }
 
@@ -640,7 +689,7 @@ async function copyReport(): Promise<void> {
 }
 
 .reason-text {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -663,7 +712,7 @@ async function copyReport(): Promise<void> {
 
 .empty-hint {
   max-width: 620px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-placeholder);
   text-align: center;

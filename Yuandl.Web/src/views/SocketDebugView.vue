@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent } from '@/api/bridge'
@@ -28,6 +29,8 @@ defineOptions({ name: "debugging-socket" });
  *     即输入 `hello` 实际发 `"hello"`。
  */
 
+const { t } = useI18n()
+
 interface ConsoleLine {
   time: string
   level: 'info' | 'error'
@@ -47,8 +50,6 @@ const server = reactive({
   port: '1605',
   message: 'The server sends a message',
   running: false,
-  /** 按钮文案：开启监听 → 停止监听 → 开始监听 */
-  buttonText: '开启监听',
   /** 兼容开关：回显不补 `\r\n` */
   compatEcho: false,
   clients: [] as Array<{ connId: string; ip: string; port: number }>,
@@ -63,11 +64,25 @@ const client = reactive({
   on: false,
   connected: false,
   connId: '',
-  /** 按钮文案：开启连接 → 断开连接 → 开始连接 */
-  buttonText: '开启连接',
   /** 兼容开关：发送内容加 JSON 引号 */
   compatQuoted: false,
 })
+
+/**
+ * 按钮文案按**运行状态**派生，不直接用宿主下发的 `payload.text` ——
+ * 那是宿主写死的中文（「停止监听」/「开始监听」…），直接用会在英文态下留中文。
+ */
+const serverButtonText = computed(() =>
+  server.running
+    ? t('pages.socketDebug.btnStopListening')
+    : t('pages.socketDebug.btnStartListening'),
+)
+
+const clientButtonText = computed(() =>
+  client.on
+    ? t('pages.socketDebug.btnDisconnect')
+    : t('pages.socketDebug.btnStartClientConnect'),
+)
 
 const serverLines = ref<ConsoleLine[]>([])
 const clientLines = ref<ConsoleLine[]>([])
@@ -76,6 +91,7 @@ const serverClientCount = computed(() => server.clients.length)
 
 let unsubscribers: Array<() => void> = []
 
+/** 返回当前时间时间。 */
 function nowTime(): string {
   const date = new Date()
   const pad = (value: number): string => String(value).padStart(2, '0')
@@ -88,6 +104,7 @@ function appendLocal(target: typeof serverLines, level: 'info' | 'error', messag
   target.value = next.length > MAX_LINES ? next.slice(next.length - MAX_LINES) : next
 }
 
+/** 追加 Remote。 */
 function appendRemote(target: typeof serverLines, payload: DebugLogPayload): void {
   appendLocal(target, payload.level, payload.message)
 }
@@ -103,7 +120,6 @@ onMounted(async () => {
     onHostEvent<SocketServerStatePayload>(HostMessageNames.SocketServerState, (payload) => {
       if (payload) {
         server.running = payload.running
-        server.buttonText = payload.text
       }
     }),
     onHostEvent<SocketServerClientsPayload>(HostMessageNames.SocketServerClients, (payload) => {
@@ -114,7 +130,6 @@ onMounted(async () => {
         client.on = payload.on
         client.connected = payload.connected
         client.connId = payload.connId ?? ''
-        client.buttonText = payload.text
       }
     }),
   ]
@@ -124,8 +139,6 @@ onMounted(async () => {
   }
 
   // 与宿主对齐（热重载/切页返回时宿主可能仍有监听在跑）
-  // 注意：只在**确实处于开启态**时才改写按钮文案 —— 否则首屏会把初始文案
-  // 「开启监听 / 开启连接」覆写成「开始监听 / 开始连接」。
   try {
     const [serverState, clientState, clients] = await Promise.all([
       hostApi.socket.serverState(),
@@ -134,13 +147,11 @@ onMounted(async () => {
     ])
     if (serverState.running) {
       server.running = true
-      server.buttonText = serverState.text
     }
     if (clientState.on) {
       client.on = clientState.on
       client.connected = clientState.connected
       client.connId = clientState.connId ?? ''
-      client.buttonText = clientState.text
     }
     server.clients = clients.clients
   } catch {
@@ -163,7 +174,7 @@ onBeforeUnmount(() => {
 /** 服务端：开启 / 停止监听（不论开停都先清空控制台） */
 async function onToggleServer(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.socketDebug.bridgeUnavailableShort'))
     return
   }
 
@@ -172,9 +183,12 @@ async function onToggleServer(): Promise<void> {
     try {
       const result = await hostApi.socket.stopServer()
       server.running = result.running
-      server.buttonText = result.text
     } catch (cause: unknown) {
-      ElMessage.error(`停止监听失败：${cause instanceof Error ? cause.message : String(cause)}`)
+      ElMessage.error(
+        t('pages.socketDebug.stopFailed', {
+          msg: cause instanceof Error ? cause.message : String(cause),
+        }),
+      )
     }
     return
   }
@@ -183,38 +197,47 @@ async function onToggleServer(): Promise<void> {
   try {
     const result = await hostApi.socket.startServer(server.ip, server.port, server.compatEcho)
     server.running = result.running
-    server.buttonText = result.text
     if (result.port) {
-      ElMessage.success(`已监听 ${result.address}:${result.port}`)
+      ElMessage.success(
+        t('pages.socketDebug.listening', { address: result.address, port: result.port }),
+      )
     }
   } catch (cause: unknown) {
-    ElMessage.error(`开启监听失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(
+      t('pages.socketDebug.startFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    )
   }
 }
 
 /** 服务端：向全部客户端广播 */
 async function onServerSend(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.socketDebug.bridgeUnavailableShort'))
     return
   }
   if (!server.message) {
     // 此处只写一行红色日志，不弹提示
-    appendLocal(serverLines, 'error', '发送信息不可为空！')
+    appendLocal(serverLines, 'error', t('pages.socketDebug.emptyMessage'))
     return
   }
 
   try {
     await hostApi.socket.sendServer(server.message)
   } catch (cause: unknown) {
-    ElMessage.error(`广播失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(
+      t('pages.socketDebug.broadcastFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    )
   }
 }
 
 /** 客户端：开始 / 断开连接（不论连断都先清空控制台） */
 async function onToggleClient(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.socketDebug.bridgeUnavailableShort'))
     return
   }
 
@@ -224,9 +247,12 @@ async function onToggleClient(): Promise<void> {
       const result = await hostApi.socket.stopClient()
       client.on = result.on
       client.connected = result.connected
-      client.buttonText = result.text
     } catch (cause: unknown) {
-      ElMessage.error(`断开失败：${cause instanceof Error ? cause.message : String(cause)}`)
+      ElMessage.error(
+        t('pages.socketDebug.disconnectFailed', {
+          msg: cause instanceof Error ? cause.message : String(cause),
+        }),
+      )
     }
     return
   }
@@ -241,27 +267,34 @@ async function onToggleClient(): Promise<void> {
     )
     client.on = result.on
     client.connected = result.connected
-    client.buttonText = result.text
   } catch (cause: unknown) {
-    ElMessage.error(`连接失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(
+      t('pages.socketDebug.connectFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    )
   }
 }
 
 /** 客户端：发送一条文本 */
 async function onClientSend(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.socketDebug.bridgeUnavailableShort'))
     return
   }
   if (!client.message) {
-    appendLocal(clientLines, 'error', '发送信息不可为空！')
+    appendLocal(clientLines, 'error', t('pages.socketDebug.emptyMessage'))
     return
   }
 
   try {
     await hostApi.socket.sendClient(client.message, client.compatQuoted)
   } catch (cause: unknown) {
-    ElMessage.error(`发送失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(
+      t('pages.socketDebug.sendFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    )
   }
 }
 
@@ -282,10 +315,12 @@ function onOpenClient(): void {
   activeTab.value = 'client'
 }
 
+/** 响应清空服务记录事件。 */
 function onClearServerLog(): void {
   serverLines.value = []
 }
 
+/** 响应清空客户端记录事件。 */
 function onClearClientLog(): void {
   clientLines.value = []
 }
@@ -298,36 +333,36 @@ function onClearClientLog(): void {
       type="warning"
       show-icon
       :closable="false"
-      title="宿主桥接不可用：当前不在 WebView2 宿主中，Socket 能力不可用"
+      :title="t('pages.socketDebug.bridgeUnavailable')"
     />
 
     <el-tabs v-model="activeTab" class="tabs">
       <el-tab-pane name="server">
         <template #label>
-          <span class="tab-label">服务端（监听）</span>
+          <span class="tab-label">{{ t('pages.socketDebug.tabServer') }}</span>
         </template>
 
         <div class="pane">
           <el-card shadow="never" class="config">
             <div class="row">
-              <span class="label">Tcp地址：</span>
+              <span class="label">{{ t('pages.socketDebug.tcpAddress') }}</span>
               <el-input v-model="server.ip" class="ip" :disabled="server.running" />
               <el-input v-model="server.port" class="port" :disabled="server.running" />
               <el-button type="primary" @click="onToggleServer">
-                {{ server.buttonText }}
+                {{ serverButtonText }}
               </el-button>
-              <el-button @click="onOpenClient">启动客户端</el-button>
+              <el-button @click="onOpenClient">{{ t('pages.socketDebug.btnStartClient') }}</el-button>
               <span class="state">
                 <i class="dot" :class="{ on: server.running }" />
-                {{ server.running ? `监听中（${serverClientCount} 个连接）` : '未监听' }}
+                {{ server.running ? t('pages.socketDebug.stateListening', { count: serverClientCount }) : t('pages.socketDebug.stateNotListening') }}
               </span>
             </div>
             <div class="row hint">
               <el-checkbox v-model="server.compatEcho" :disabled="server.running">
-                兼容旧版（回显不补 \r\n）
+                {{ t('pages.socketDebug.compatEcho') }}
               </el-checkbox>
               <span class="tip">
-                旧版回显不带终止符，用自带客户端永远收不到回显；默认已修正为补 \r\n
+                {{ t('pages.socketDebug.compatEchoTip') }}
               </span>
             </div>
           </el-card>
@@ -339,8 +374,8 @@ function onClearClientLog(): void {
                 class="msg"
                 placeholder="The server sends a message"
               />
-              <el-button type="primary" @click="onServerSend">发送</el-button>
-              <el-button @click="onClearServerLog">清空日志</el-button>
+              <el-button type="primary" @click="onServerSend">{{ t('pages.socketDebug.send') }}</el-button>
+              <el-button @click="onClearServerLog">{{ t('pages.socketDebug.clearLog') }}</el-button>
             </div>
           </el-card>
 
@@ -348,21 +383,21 @@ function onClearClientLog(): void {
             <el-card shadow="never" class="clients">
               <template #header>
                 <div class="card-title">
-                  <span>已连接客户端</span>
+                  <span>{{ t('pages.socketDebug.connectedClients') }}</span>
                   <span class="count">{{ serverClientCount }}</span>
                 </div>
               </template>
-              <div v-if="serverClientCount === 0" class="empty">暂无客户端连接</div>
+              <div v-if="serverClientCount === 0" class="empty">{{ t('pages.socketDebug.noClients') }}</div>
               <ul v-else class="client-list">
                 <li v-for="item in server.clients" :key="item.connId" class="client-row">
-                  <span class="conn-id">{{ item.connId }} 号</span>
+                  <span class="conn-id">{{ t('pages.socketDebug.clientNo', { id: item.connId }) }}</span>
                   <span class="addr">{{ item.ip }}:{{ item.port }}</span>
                 </li>
               </ul>
             </el-card>
 
             <el-card shadow="never" class="console-card">
-              <DebugConsole :lines="serverLines" placeholder="服务端日志（监听、收发、断开）" />
+              <DebugConsole :lines="serverLines" :placeholder="t('pages.socketDebug.serverLogPlaceholder')" />
             </el-card>
           </div>
         </div>
@@ -370,31 +405,31 @@ function onClearClientLog(): void {
 
       <el-tab-pane name="client">
         <template #label>
-          <span class="tab-label">客户端</span>
+          <span class="tab-label">{{ t('pages.socketDebug.tabClient') }}</span>
         </template>
 
         <div class="pane">
           <el-card shadow="never" class="config">
             <div class="row">
-              <span class="label">Tcp地址：</span>
+              <span class="label">{{ t('pages.socketDebug.tcpAddress') }}</span>
               <el-input v-model="client.ip" class="ip" :disabled="client.on" />
               <el-input v-model="client.port" class="port" :disabled="client.on" />
-              <el-button type="primary" @click="onToggleClient">{{ client.buttonText }}</el-button>
+              <el-button type="primary" @click="onToggleClient">{{ clientButtonText }}</el-button>
               <span class="state">
                 <i class="dot" :class="{ on: client.connected }" />
-                {{ client.connected ? `已连接${client.connId ? `（connId ${client.connId}）` : ''}` : client.on ? '连接中…' : '未连接' }}
+                {{ client.connected ? t('pages.socketDebug.stateConnected', { conn: client.connId ? ` (connId ${client.connId})` : '' }) : client.on ? t('pages.socketDebug.stateConnecting') : t('pages.socketDebug.stateNotConnected') }}
               </span>
             </div>
             <div class="row">
-              <span class="label">心跳包数据（可选）：</span>
+              <span class="label">{{ t('pages.socketDebug.heartbeatLabel') }}</span>
               <el-input
                 v-model="client.heartbeat"
                 class="heartbeat"
-                placeholder="留空则不发心跳；心跳间隔固定 3 秒"
+                :placeholder="t('pages.socketDebug.heartbeatPlaceholder')"
                 @change="onHeartbeatChange"
               />
               <el-checkbox v-model="client.compatQuoted">
-                兼容旧版（发送内容加 JSON 引号）
+                {{ t('pages.socketDebug.compatQuoted') }}
               </el-checkbox>
             </div>
           </el-card>
@@ -402,14 +437,14 @@ function onClearClientLog(): void {
           <el-card shadow="never" class="config">
             <div class="row">
               <el-input v-model="client.message" class="msg" placeholder="client sends message" />
-              <el-button type="primary" @click="onClientSend">发送</el-button>
-              <el-button @click="onClearClientLog">清空日志</el-button>
+              <el-button type="primary" @click="onClientSend">{{ t('pages.socketDebug.send') }}</el-button>
+              <el-button @click="onClearClientLog">{{ t('pages.socketDebug.clearLog') }}</el-button>
             </div>
           </el-card>
 
           <div class="body">
             <el-card shadow="never" class="console-card">
-              <DebugConsole :lines="clientLines" placeholder="客户端日志（连接、收发、心跳、重连）" />
+              <DebugConsole :lines="clientLines" :placeholder="t('pages.socketDebug.clientLogPlaceholder')" />
             </el-card>
           </div>
         </div>
@@ -418,7 +453,7 @@ function onClearClientLog(): void {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .socket-debug {
   display: flex;
   flex-direction: column;
@@ -472,12 +507,12 @@ function onClearClientLog(): void {
 
 .hint .tip {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .label {
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .ip {
@@ -503,7 +538,7 @@ function onClearClientLog(): void {
   align-items: center;
   gap: 6px;
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .dot {
@@ -545,12 +580,12 @@ function onClearClientLog(): void {
 
 .count {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .empty {
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .client-list {
@@ -569,7 +604,7 @@ function onClearClientLog(): void {
   padding: 4px 6px;
   border-radius: var(--el-border-radius-base);
   background: var(--el-fill-color-light);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .conn-id {

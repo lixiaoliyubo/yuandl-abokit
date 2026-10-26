@@ -87,6 +87,7 @@ const pickFilter = computed(() =>
   [t('pages.textDiff.pickFilterAll'), t('pages.textDiff.pickFilterAllPattern')].join('|'),
 )
 
+/** 复制文本。 */
 async function copyText(text: string, label: string): Promise<void> {
   if (!text) {
     return
@@ -103,6 +104,7 @@ async function copyText(text: string, label: string): Promise<void> {
   }
 }
 
+/** 粘贴到目标位置。 */
 async function pasteInto(side: 'left' | 'right'): Promise<void> {
   try {
     const text = nativeBridgeAvailable.value
@@ -118,6 +120,7 @@ async function pasteInto(side: 'left' | 'right'): Promise<void> {
   }
 }
 
+/** 打开到目标位置。 */
 async function openInto(side: 'left' | 'right'): Promise<void> {
   if (!fileBridgeAvailable.value) {
     ElMessage.warning(t('pages.textDiff.notInHost'))
@@ -143,12 +146,14 @@ async function openInto(side: 'left' | 'right'): Promise<void> {
   }
 }
 
+/** 处理交换。 */
 function swap(): void {
   const temp = leftText.value
   leftText.value = rightText.value
   rightText.value = temp
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   leftText.value = ''
   rightText.value = ''
@@ -361,7 +366,7 @@ watch([leftText, rightText], () => {
 }
 
 .option-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -378,7 +383,7 @@ watch([leftText, rightText], () => {
   gap: 10px;
   /* English stats are longer (e.g. "Left 120 lines / Right 138 lines") — allow wrapping */
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .stat {
@@ -453,7 +458,7 @@ watch([leftText, rightText], () => {
 }
 
 .muted {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   font-weight: 400;
   color: var(--el-text-color-secondary);
 }
@@ -465,7 +470,7 @@ watch([leftText, rightText], () => {
   :deep(.el-textarea__inner) {
     height: 100%;
     font-family: var(--yd-font-mono);
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     line-height: 1.6;
   }
 }
@@ -495,7 +500,7 @@ watch([leftText, rightText], () => {
   margin: 0;
   padding: 8px 12px;
   font-family: var(--yd-font-mono);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-primary);
   white-space: pre;
@@ -503,7 +508,7 @@ watch([leftText, rightText], () => {
 
 .side {
   font-family: var(--yd-font-mono);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
 }
 
@@ -528,7 +533,7 @@ watch([leftText, rightText], () => {
 
 .ln {
   padding: 0 6px;
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
   text-align: right;
   background: var(--el-fill-color-lighter);

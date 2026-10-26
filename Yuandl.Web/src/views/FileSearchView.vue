@@ -2,9 +2,10 @@
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
-import { onHostEvent } from '@/api/bridge'
-import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
+import { HostCallError, onHostEvent } from '@/api/bridge'
+import { APP_TABLES, nowLocalIso } from '@/api/appData'
 import type { CheckedItemDto } from '@/types/host'
 import { HostMessageNames, type FileSearchDonePayload, type FileSearchResultPayload } from '@/api/messages'
 import { DEFAULT_FILTER_DIRS } from '@/utils/fileSearchFilterDirs'
@@ -28,6 +29,26 @@ defineOptions({ name: "management-file-search" });
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
+const { t } = useI18n()
+
+/**
+ * 远程库操作失败的话术。
+ *
+ * 🔴 不用 `api/appData.ts` 的 `describeDataError` —— 它是给尚未迁移的页面用的，
+ *    文案写死在共享层（含中文），本页改走自己的词条。
+ */
+function dataError(cause: unknown, messageKey: string): string {
+  const detail = cause instanceof Error ? cause.message : String(cause)
+  if (cause instanceof HostCallError) {
+    if (cause.code === 'DbNotConfigured') {
+      return t('pages.fileSearch.dbNotConfigured', { msg: detail })
+    }
+    if (cause.code === 'UnknownTable') {
+      return t('pages.fileSearch.unknownTable', { msg: detail })
+    }
+  }
+  return t(`pages.fileSearch.${messageKey}`, { msg: detail })
+}
 
 /** `CheckedTypeEnum.FilterDir` 的数值（须与 C# `Yuandl.Entity/Enums/CheckedTypeEnum.cs` 一致） */
 const FILTER_TYPE_FILTER_DIR = 1
@@ -86,7 +107,7 @@ async function loadFilterDirs(): Promise<void> {
     filterRows.value = await loadFilterRows()
   } catch (cause: unknown) {
     filterRows.value = []
-    ElMessage.error(describeDataError(cause, '加载过滤目录'))
+    ElMessage.error(dataError(cause, 'loadFilterDirsFailed'))
   }
 }
 
@@ -96,6 +117,7 @@ async function loadFilterRows(): Promise<CheckedItemDto[]> {
   return rows.filter((r) => r.filterType === FILTER_TYPE_FILTER_DIR).sort((a, b) => a.id - b.id)
 }
 
+/** 添加过滤目录。 */
 async function addFilterDir(): Promise<void> {
   const value = newFilterDir.value.trim()
   if (!value) return
@@ -111,16 +133,17 @@ async function addFilterDir(): Promise<void> {
     filterRows.value = [...filterRows.value, { id, ...row }]
     newFilterDir.value = ''
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '添加过滤目录'))
+    ElMessage.error(dataError(cause, 'addFilterDirFailed'))
   }
 }
 
+/** 移除过滤目录。 */
 async function removeFilterDir(row: CheckedItemDto): Promise<void> {
   try {
     await hostApi.data.remove(APP_TABLES.checkedItem, row.id)
     filterRows.value = filterRows.value.filter((r) => r.id !== row.id)
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '删除过滤目录'))
+    ElMessage.error(dataError(cause, 'removeFilterDirFailed'))
   }
 }
 
@@ -130,7 +153,7 @@ async function toggleFilterDir(row: CheckedItemDto, checked: boolean): Promise<v
     await hostApi.data.update(APP_TABLES.checkedItem, { id: row.id, isChecked: checked })
     filterRows.value = filterRows.value.map((r) => (r.id === row.id ? { ...r, isChecked: checked } : r))
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '更新过滤目录'))
+    ElMessage.error(dataError(cause, 'updateFilterDirFailed'))
   }
 }
 
@@ -162,12 +185,13 @@ async function resetFilterDirs(): Promise<void> {
       )
     }
     filterRows.value = await loadFilterRows()
-    ElMessage.success('已恢复默认过滤目录')
+    ElMessage.success(t('pages.fileSearch.filterDirsRestored'))
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '恢复默认过滤目录'))
+    ElMessage.error(dataError(cause, 'resetFilterDirsFailed'))
   }
 }
 
+/** 处理浏览文件夹。 */
 async function browseFolder(): Promise<void> {
   try {
     const r = await hostApi.file.pickFolder()
@@ -175,19 +199,21 @@ async function browseFolder(): Promise<void> {
       customPath.value = r.path
     }
   } catch (cause: unknown) {
-    ElMessage.error(`选择文件夹失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.fileSearch.pickFolderFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
+/** 返回选中的路径。 */
 function selectedPaths(): string[] {
   const paths = [...checkedDrives.value]
   if (customPath.value.trim()) paths.push(customPath.value.trim())
   return paths
 }
 
+/** 响应搜索事件。 */
 async function onSearch(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.fileSearch.bridgeUnavailable'))
     return
   }
   if (isRunning.value) {
@@ -195,11 +221,11 @@ async function onSearch(): Promise<void> {
     return
   }
   if (!searchPattern.value.trim()) {
-    ElMessage.warning('请输入搜索关键字')
+    ElMessage.warning(t('pages.fileSearch.needKeyword'))
     return
   }
   if (selectedPaths().length === 0) {
-    ElMessage.warning('请选择至少一个搜索位置')
+    ElMessage.warning(t('pages.fileSearch.needLocation'))
     return
   }
   results.value = []
@@ -215,10 +241,11 @@ async function onSearch(): Promise<void> {
     currentTaskId = r.taskId
   } catch (cause: unknown) {
     isRunning.value = false
-    ElMessage.error(`搜索失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.fileSearch.searchFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
+/** 响应停止事件。 */
 async function onStop(): Promise<void> {
   if (currentTaskId) {
     try {
@@ -231,10 +258,11 @@ async function onStop(): Promise<void> {
   isRunning.value = false
 }
 
+/** 打开位置。 */
 function openLocation(entry: SearchEntry): void {
   hostApi.native
     .shellRun('explorer.exe', `/select,"${entry.filePath}"`)
-    .catch((cause: unknown) => ElMessage.error(`打开失败：${cause instanceof Error ? cause.message : String(cause)}`))
+    .catch((cause: unknown) => ElMessage.error(t('pages.fileSearch.openFailed', { msg: cause instanceof Error ? cause.message : String(cause) })))
 }
 
 onMounted(async () => {
@@ -248,22 +276,22 @@ onMounted(async () => {
         fileSize: payload.fileSize,
         lastModified: payload.lastModified,
       })
-      statusText.value = `已找到 ${results.value.length} 项`
+      statusText.value = t('pages.fileSearch.foundCount', { count: results.value.length })
     }
   })
   unsubscribeDone = onHostEvent<FileSearchDonePayload>(HostMessageNames.FileSearchDone, (payload) => {
     if (currentTaskId && payload?.taskId === currentTaskId) {
       currentTaskId = null
       isRunning.value = false
-      statusText.value = `搜索完成，共找到 ${payload.count} 个文件`
-      ElMessage.success('搜索完成')
+      statusText.value = t('pages.fileSearch.searchDoneCount', { count: payload.count })
+      ElMessage.success(t('pages.fileSearch.searchDone'))
     }
   })
   if (nativeBridgeAvailable) {
     try {
       drives.value = await hostApi.native.listDrives()
     } catch (cause: unknown) {
-      ElMessage.error(`加载驱动器失败：${cause instanceof Error ? cause.message : String(cause)}`)
+      ElMessage.error(t('pages.fileSearch.loadDrivesFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
     }
   }
 })
@@ -278,16 +306,18 @@ onBeforeUnmount(() => {
   <div class="file-search">
     <el-card shadow="never">
       <div class="toolbar">
-        <el-input v-model="searchPattern" placeholder="搜索关键字（如 python / *.txt）" class="pattern" />
+        <el-input v-model="searchPattern" :placeholder="t('pages.fileSearch.searchPlaceholder')" class="pattern" />
         <el-radio-group v-model="isExact">
-          <el-radio-button :value="true">精确</el-radio-button>
-          <el-radio-button :value="false">模糊</el-radio-button>
+          <el-radio-button :value="true">{{ t('pages.fileSearch.exact') }}</el-radio-button>
+          <el-radio-button :value="false">{{ t('pages.fileSearch.fuzzy') }}</el-radio-button>
         </el-radio-group>
-        <el-button type="primary" @click="onSearch">{{ isRunning ? '停止搜索' : '开始搜索' }}</el-button>
+        <el-button type="primary" @click="onSearch">
+          {{ isRunning ? t('pages.fileSearch.stopSearch') : t('pages.fileSearch.startSearch') }}
+        </el-button>
       </div>
 
       <div class="drives">
-        <span class="sub-label">搜索位置：</span>
+        <span class="sub-label">{{ t('pages.fileSearch.searchLocation') }}</span>
         <!--
           🔴 必须包在 <el-checkbox-group> 里：多个 checkbox 共享一个数组 v-model
              （多选语义）只有 group 能提供 —— 脱离分组时 EP 把每个 checkbox 当
@@ -299,14 +329,15 @@ onBeforeUnmount(() => {
           <el-checkbox v-for="d in drives" :key="d" :value="d" :label="d">{{ d }}</el-checkbox>
         </el-checkbox-group>
         <div class="custom-path">
-          <el-input v-model="customPath" placeholder="或自定义路径" class="path-input" />
-          <el-button size="small" @click="browseFolder">浏览</el-button>
+          <el-input v-model="customPath" :placeholder="t('pages.fileSearch.customPathPlaceholder')" class="path-input" />
+          <el-button size="small" @click="browseFolder">{{ t('pages.fileSearch.browse') }}</el-button>
         </div>
       </div>
 
       <div class="filters">
         <el-button size="small" text type="primary" @click="showFilters = !showFilters">
-          {{ showFilters ? '收起' : '展开' }}过滤目录（{{ filterDirs.length }} / {{ filterRows.length }} 启用）
+          {{ showFilters ? t('pages.fileSearch.collapseFilters') : t('pages.fileSearch.expandFilters')
+          }}{{ t('pages.fileSearch.filterDirsSummary', { enabled: filterDirs.length, total: filterRows.length }) }}
         </el-button>
         <span v-if="isRunning" class="status">{{ statusText }}</span>
         <span v-else-if="statusText" class="status">{{ statusText }}</span>
@@ -314,9 +345,13 @@ onBeforeUnmount(() => {
 
       <div v-if="showFilters" class="filter-panel">
         <div class="filter-add">
-          <el-input v-model="newFilterDir" placeholder="添加过滤目录（如 node_modules）" @keyup.enter="addFilterDir" />
-          <el-button size="small" @click="addFilterDir">添加</el-button>
-          <el-button size="small" @click="resetFilterDirs">恢复默认</el-button>
+          <el-input
+            v-model="newFilterDir"
+            :placeholder="t('pages.fileSearch.addFilterPlaceholder')"
+            @keyup.enter="addFilterDir"
+          />
+          <el-button size="small" @click="addFilterDir">{{ t('pages.fileSearch.add') }}</el-button>
+          <el-button size="small" @click="resetFilterDirs">{{ t('pages.fileSearch.resetDefaults') }}</el-button>
         </div>
         <div class="filter-list">
           <div v-for="row in filterRows" :key="row.id" class="filter-row">
@@ -325,30 +360,40 @@ onBeforeUnmount(() => {
               @update:model-value="(v: string | number | boolean) => toggleFilterDir(row, Boolean(v))"
             />
             <span class="filter-value">{{ row.value }}</span>
-            <el-button size="small" text type="danger" @click="removeFilterDir(row)">删除</el-button>
+            <el-button size="small" text type="danger" @click="removeFilterDir(row)">
+              {{ t('pages.fileSearch.remove') }}
+            </el-button>
           </div>
         </div>
       </div>
     </el-card>
 
-    <el-table :data="results" size="small" border height="100%" empty-text="暂无结果，选择位置后开始搜索">
-      <el-table-column label="类型" width="70">
-        <template #default="{ row }">{{ row.isDirectory ? '目录' : '文件' }}</template>
-      </el-table-column>
-      <el-table-column label="名称" prop="fileName" width="280" show-overflow-tooltip />
-      <el-table-column label="路径" prop="filePath" show-overflow-tooltip />
-      <el-table-column label="大小" prop="fileSize" width="100" />
-      <el-table-column label="修改时间" prop="lastModified" width="170" />
-      <el-table-column label="操作" width="100" fixed="right">
+    <el-table
+      :data="results"
+      size="small"
+      border
+      height="100%"
+      :empty-text="t('pages.fileSearch.emptyText')"
+    >
+      <el-table-column :label="t('pages.fileSearch.colType')" width="70">
         <template #default="{ row }">
-          <el-button size="small" @click="openLocation(row)">打开位置</el-button>
+          {{ row.isDirectory ? t('pages.fileSearch.typeDirectory') : t('pages.fileSearch.typeFile') }}
+        </template>
+      </el-table-column>
+      <el-table-column :label="t('pages.fileSearch.colName')" prop="fileName" width="280" show-overflow-tooltip />
+      <el-table-column :label="t('pages.fileSearch.colPath')" prop="filePath" show-overflow-tooltip />
+      <el-table-column :label="t('pages.fileSearch.colSize')" prop="fileSize" width="100" />
+      <el-table-column :label="t('pages.fileSearch.colModified')" prop="lastModified" width="170" />
+      <el-table-column :label="t('pages.fileSearch.colActions')" width="100" fixed="right">
+        <template #default="{ row }">
+          <el-button size="small" @click="openLocation(row)">{{ t('pages.fileSearch.openLocation') }}</el-button>
         </template>
       </el-table-column>
     </el-table>
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .file-search {
   display: flex;
   flex-direction: column;
@@ -377,7 +422,7 @@ onBeforeUnmount(() => {
 }
 
 .sub-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -399,7 +444,7 @@ onBeforeUnmount(() => {
 
 .status {
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .filter-panel {
@@ -434,7 +479,7 @@ onBeforeUnmount(() => {
 
 .filter-value {
   flex: 1;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -56,6 +56,7 @@ const layout = computed(() => {
   }
 })
 
+/** 应用示例。 */
 function applyExample(p: { label: string; pattern: string }): void {
   pattern.value = p.pattern
 }
@@ -97,6 +98,7 @@ const presets = computed(() =>
 
 const hasPattern = computed(() => pattern.value.trim().length > 0)
 
+/** 复制模式。 */
 async function copyPattern(): Promise<void> {
   try {
     await navigator.clipboard.writeText(pattern.value)
@@ -180,7 +182,7 @@ async function copyPattern(): Promise<void> {
 }
 
 .label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
@@ -199,7 +201,7 @@ async function copyPattern(): Promise<void> {
 }
 
 .presets-label {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -208,7 +210,7 @@ async function copyPattern(): Promise<void> {
   gap: 16px;
   flex-wrap: wrap;
   margin-top: 8px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 
   span {

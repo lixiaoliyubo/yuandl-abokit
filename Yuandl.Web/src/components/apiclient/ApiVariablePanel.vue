@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type {
   ApiCookieRow,
@@ -29,7 +30,11 @@ import { describeVariables, resolveEnvironment, type VarScope } from '@/utils/ap
  *
  * 🔴 本面板**直接改写传入的节点对象**（与 `ApiRequestPanel` 同一套约定，见其文件头），
  * 改完 `emit('dirty')` 由页面决定何时落库 —— 逐字段 emit 会写几十个分支。
+ *
+ * 🔴 词条在 `pages.apiClientVariable.*`（本面板专属）。
  */
+const { t } = useI18n()
+
 const props = defineProps<{
   /** 全局配置单例行（可能不存在） */
   globalNode: ApiNodeModel | null
@@ -51,11 +56,14 @@ const emit = defineEmits<{ (e: 'dirty'): void }>()
 
 const tab = ref<'vars' | 'env' | 'cookie'>('vars')
 
-const VAR_TYPES: Array<{ value: ApiVariableModel['type']; label: string }> = [
-  { value: 'string', label: '字符串' },
-  { value: 'number', label: '数字' },
-  { value: 'boolean', label: '布尔' },
-  { value: 'secret', label: '密文' },
+/**
+ * 变量类型候选（`labelKey` 是词条 key —— 变量类型两个面板共用）。
+ */
+const VAR_TYPES: Array<{ value: ApiVariableModel['type']; labelKey: string }> = [
+  { value: 'string', labelKey: 'pages.apiClientVariable.varTypeString' },
+  { value: 'number', labelKey: 'pages.apiClientVariable.varTypeNumber' },
+  { value: 'boolean', labelKey: 'pages.apiClientVariable.varTypeBoolean' },
+  { value: 'secret', labelKey: 'pages.apiClientVariable.varTypeSecret' },
 ]
 
 /** 当前节点的环境列表可写引用（无节点时为 null，全部入口禁用） */
@@ -93,8 +101,8 @@ const resolvedActive = computed(() => {
 function nextEnvName(): string {
   const used = new Set(environments.value.map((env) => env.name))
   let index = environments.value.length + 1
-  while (used.has(`环境 ${index}`)) index += 1
-  return `环境 ${index}`
+  while (used.has(t('pages.apiClientVariable.envNameTemplate', { n: index }))) index += 1
+  return t('pages.apiClientVariable.envNameTemplate', { n: index })
 }
 
 // ---------------------------------------------------------------------------
@@ -138,14 +146,19 @@ async function addEnvironment(): Promise<void> {
   emit('dirty')
 }
 
+/** 移除环境。 */
 async function removeEnvironment(env: ApiEnvironmentModel): Promise<void> {
   if (!props.ownerNode) return
 
   try {
     await ElMessageBox.confirm(
-      `删除环境「${env.name}」？其它环境若继承它，继承来的变量会一并失效。`,
-      '友情提示',
-      { confirmButtonText: '确定删除', cancelButtonText: '取消删除', type: 'warning' },
+      t('pages.apiClientVariable.confirmDeleteEnvBody', { name: env.name }),
+      t('pages.apiClientVariable.confirmDeleteEnvTitle'),
+      {
+        confirmButtonText: t('pages.apiClientVariable.confirmDeleteEnvOk'),
+        cancelButtonText: t('pages.apiClientVariable.confirmDeleteEnvCancel'),
+        type: 'warning',
+      },
     )
   } catch {
     // 用户取消：ElMessageBox 以 reject 表达「取消」，不是错误
@@ -175,7 +188,7 @@ function renameEnvironment(env: ApiEnvironmentModel, name: string): void {
   const trimmed = name.trim()
   if (!trimmed || trimmed === env.name) return
   if (environments.value.some((item) => item !== env && item.name === trimmed)) {
-    ElMessage.warning(`已存在名为「${trimmed}」的环境`)
+    ElMessage.warning(t('pages.apiClientVariable.warnEnvExists', { name: trimmed }))
     return
   }
 
@@ -219,6 +232,7 @@ function openImport(): void {
   ioVisible.value = true
 }
 
+/** 确认 Io。 */
 function confirmIo(): void {
   if (!props.ownerNode) return
   const node = props.ownerNode
@@ -227,12 +241,16 @@ function confirmIo(): void {
   try {
     parsed = JSON.parse(ioText.value)
   } catch (cause: unknown) {
-    ElMessage.error(`JSON 解析失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(
+      t('pages.apiClientVariable.errJsonParse', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    )
     return
   }
 
   if (!Array.isArray(parsed)) {
-    ElMessage.error('期望一个环境数组（顶层必须是 [ ... ]）')
+    ElMessage.error(t('pages.apiClientVariable.errNotEnvArray'))
     return
   }
 
@@ -260,7 +278,7 @@ function confirmIo(): void {
     .filter((env) => env.name)
 
   if (incoming.length === 0) {
-    ElMessage.warning('没有解析到有效的环境（每项至少要有 name）')
+    ElMessage.warning(t('pages.apiClientVariable.warnNoValidEnv'))
     return
   }
 
@@ -287,7 +305,9 @@ function confirmIo(): void {
   ioVisible.value = false
   emit('dirty')
   ElMessage.success(
-    ioMode.value === 'replace' ? `已替换为 ${incoming.length} 套环境` : `已合并 ${incoming.length} 套环境`,
+    ioMode.value === 'replace'
+      ? t('pages.apiClientVariable.msgEnvReplaced', { count: incoming.length })
+      : t('pages.apiClientVariable.msgEnvMerged', { count: incoming.length }),
   )
 }
 
@@ -300,6 +320,7 @@ const cookies = computed(() => props.ownerNode?.cookies ?? [])
 /** 全局 Cookie（清单 八：全局 Cookie + 集合级 Cookie） */
 const globalCookies = computed(() => props.globalNode?.cookies ?? [])
 
+/** 添加 Cookie。 */
 function addCookie(list: ApiCookieRow[]): void {
   const stamp = Date.now().toString(36)
   list.push({
@@ -315,6 +336,7 @@ function addCookie(list: ApiCookieRow[]): void {
   emit('dirty')
 }
 
+/** 移除 Cookie。 */
 function removeCookie(list: ApiCookieRow[], index: number): void {
   list.splice(index, 1)
   emit('dirty')
@@ -329,45 +351,57 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
       <!-- ── 变量 ─────────────────────────────────────────────── -->
       <el-tab-pane name="vars">
         <template #label>
-          <span>变量<i class="varpanel__badge">{{ effective.length }}</i></span>
+          <span>{{ t('pages.apiClientVariable.colVariable') }}<i class="varpanel__badge">{{ effective.length }}</i></span>
         </template>
 
         <div class="varpanel__section">
           <div class="varpanel__head">
             <div>
-              <span class="varpanel__title">全局变量</span>
-              <span class="varpanel__sub">作用于所有请求（优先级最低）</span>
+              <span class="varpanel__title">{{ t('pages.apiClientVariable.titleGlobalVars') }}</span>
+              <span class="varpanel__sub">{{ t('pages.apiClientVariable.subGlobalVars') }}</span>
             </div>
-            <el-button size="small" :disabled="!globalNode" @click="addVar(globalVars)">新增</el-button>
+            <el-button size="small" :disabled="!globalNode" @click="addVar(globalVars)">{{
+              t('pages.apiClientVariable.btnAdd')
+            }}</el-button>
           </div>
 
           <el-table v-if="globalVars.length" :data="globalVars" size="small" stripe>
-            <el-table-column label="启用" width="56" align="center">
+            <el-table-column :label="t('pages.apiClientVariable.colEnabled')" width="56" align="center">
               <template #default="{ row }">
                 <el-checkbox v-model="row.enabled" @change="emit('dirty')" />
               </template>
             </el-table-column>
-            <el-table-column label="名称" width="150">
+            <el-table-column :label="t('pages.apiClientVariable.colName')" width="150">
               <template #default="{ row }">
-                <el-input v-model="row.name" size="small" placeholder="名称" @input="emit('dirty')" />
+                <el-input
+                  v-model="row.name"
+                  size="small"
+                  :placeholder="t('pages.apiClientVariable.colName')"
+                  @input="emit('dirty')"
+                />
               </template>
             </el-table-column>
-            <el-table-column label="值">
+            <el-table-column :label="t('pages.apiClientVariable.colValue')">
               <template #default="{ row }">
                 <el-input
                   v-model="row.value"
                   size="small"
                   :type="row.type === 'secret' ? 'password' : 'text'"
                   show-password
-                  placeholder="值"
+                  :placeholder="t('pages.apiClientVariable.colValue')"
                   @input="emit('dirty')"
                 />
               </template>
             </el-table-column>
-            <el-table-column label="类型" width="110">
+            <el-table-column :label="t('pages.apiClientVariable.colType')" width="110">
               <template #default="{ row }">
                 <el-select v-model="row.type" size="small" @change="emit('dirty')">
-                  <el-option v-for="t in VAR_TYPES" :key="t.value" :label="t.label" :value="t.value" />
+                  <el-option
+                    v-for="item in VAR_TYPES"
+                    :key="item.value"
+                    :label="t(item.labelKey)"
+                    :value="item.value"
+                  />
                 </el-select>
               </template>
             </el-table-column>
@@ -379,47 +413,63 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
               </template>
             </el-table-column>
           </el-table>
-          <el-empty v-else :image-size="50" description="没有全局变量" />
+          <el-empty
+            v-else
+            :image-size="50"
+            :description="t('pages.apiClientVariable.emptyGlobalVars')"
+          />
         </div>
 
         <div class="varpanel__section">
           <div class="varpanel__head">
             <div>
               <span class="varpanel__title">
-                节点变量<template v-if="ownerNode"> · {{ ownerNode.name }}</template>
+                {{ t('pages.apiClientVariable.titleNodeVars') }}<template v-if="ownerNode"> · {{ ownerNode.name }}</template>
               </span>
-              <span class="varpanel__sub">作用于本节点及子孙请求，优先级高于全局与环境</span>
+              <span class="varpanel__sub">{{ t('pages.apiClientVariable.subNodeVars') }}</span>
             </div>
-            <el-button size="small" :disabled="!ownerNode" @click="addVar(nodeVars)">新增</el-button>
+            <el-button size="small" :disabled="!ownerNode" @click="addVar(nodeVars)">{{
+              t('pages.apiClientVariable.btnAdd')
+            }}</el-button>
           </div>
 
           <el-table v-if="nodeVars.length" :data="nodeVars" size="small" stripe>
-            <el-table-column label="启用" width="56" align="center">
+            <el-table-column :label="t('pages.apiClientVariable.colEnabled')" width="56" align="center">
               <template #default="{ row }">
                 <el-checkbox v-model="row.enabled" @change="emit('dirty')" />
               </template>
             </el-table-column>
-            <el-table-column label="名称" width="150">
+            <el-table-column :label="t('pages.apiClientVariable.colName')" width="150">
               <template #default="{ row }">
-                <el-input v-model="row.name" size="small" placeholder="名称" @input="emit('dirty')" />
+                <el-input
+                  v-model="row.name"
+                  size="small"
+                  :placeholder="t('pages.apiClientVariable.colName')"
+                  @input="emit('dirty')"
+                />
               </template>
             </el-table-column>
-            <el-table-column label="值">
+            <el-table-column :label="t('pages.apiClientVariable.colValue')">
               <template #default="{ row }">
                 <el-input
                   v-model="row.value"
                   size="small"
                   :type="row.type === 'secret' ? 'password' : 'text'"
                   show-password
-                  placeholder="值"
+                  :placeholder="t('pages.apiClientVariable.colValue')"
                   @input="emit('dirty')"
                 />
               </template>
             </el-table-column>
-            <el-table-column label="类型" width="110">
+            <el-table-column :label="t('pages.apiClientVariable.colType')" width="110">
               <template #default="{ row }">
                 <el-select v-model="row.type" size="small" @change="emit('dirty')">
-                  <el-option v-for="t in VAR_TYPES" :key="t.value" :label="t.label" :value="t.value" />
+                  <el-option
+                    v-for="item in VAR_TYPES"
+                    :key="item.value"
+                    :label="t(item.labelKey)"
+                    :value="item.value"
+                  />
                 </el-select>
               </template>
             </el-table-column>
@@ -431,35 +481,45 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
               </template>
             </el-table-column>
           </el-table>
-          <el-empty v-else :image-size="50" description="没有节点变量" />
+          <el-empty
+            v-else
+            :image-size="50"
+            :description="t('pages.apiClientVariable.emptyNodeVars')"
+          />
         </div>
 
         <!-- 生效值预览：排错时的关键信息（同名变量到底用了哪一个） -->
         <div class="varpanel__section">
           <div class="varpanel__head">
             <div>
-              <span class="varpanel__title">生效值预览</span>
-              <span class="varpanel__sub">同名时按「全局 &lt; 环境 &lt; 节点 &lt; 请求」取最高优先级</span>
+              <span class="varpanel__title">{{ t('pages.apiClientVariable.titleEffective') }}</span>
+              <span class="varpanel__sub">{{ t('pages.apiClientVariable.subEffective') }}</span>
             </div>
           </div>
 
           <el-table v-if="effective.length" :data="effective" size="small" stripe>
-            <el-table-column prop="name" label="变量" width="180" />
-            <el-table-column prop="value" label="最终值" show-overflow-tooltip />
-            <el-table-column prop="source" label="来源" width="180">
+            <el-table-column prop="name" :label="t('pages.apiClientVariable.colVariable')" width="180" />
+            <el-table-column prop="value" :label="t('pages.apiClientVariable.colFinalValue')" show-overflow-tooltip />
+            <el-table-column :label="t('pages.apiClientVariable.colSource')" width="180">
               <template #default="{ row }">
-                <el-tag size="small" effect="plain" type="info">{{ row.source }}</el-tag>
+                <el-tag size="small" effect="plain" type="info">{{
+                  t(row.sourceKey, row.sourceParams ?? {})
+                }}</el-tag>
               </template>
             </el-table-column>
           </el-table>
-          <el-empty v-else :image-size="50" description="当前作用域内没有可用变量" />
+          <el-empty
+            v-else
+            :image-size="50"
+            :description="t('pages.apiClientVariable.emptyEffective')"
+          />
         </div>
       </el-tab-pane>
 
       <!-- ── 环境 ─────────────────────────────────────────────── -->
       <el-tab-pane name="env">
         <template #label>
-          <span>环境<i class="varpanel__badge">{{ environments.length }}</i></span>
+          <span>{{ t('pages.apiClientVariable.tabEnv') }}<i class="varpanel__badge">{{ environments.length }}</i></span>
         </template>
 
         <el-alert
@@ -467,19 +527,27 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
           type="info"
           :closable="false"
           show-icon
-          title="请先在左侧选中一个节点，环境与 Cookie 挂在节点上"
+          :title="t('pages.apiClientVariable.warnNoOwnerNode')"
         />
 
         <template v-else>
             <div class="varpanel__head">
               <div>
-                <span class="varpanel__title">{{ ownerNode.name }} 的环境</span>
-                <span class="varpanel__sub">启用中的环境参与变量插值；「继承」会把父环境的值作为默认</span>
+                <span class="varpanel__title">{{
+                  t('pages.apiClientVariable.titleEnvsOf', { name: ownerNode.name })
+                }}</span>
+                <span class="varpanel__sub">{{ t('pages.apiClientVariable.subEnvs') }}</span>
               </div>
               <div class="varpanel__actions">
-                <el-button size="small" @click="openImport">导入</el-button>
-                <el-button size="small" @click="openExport">导出</el-button>
-                <el-button size="small" type="primary" @click="addEnvironment">新建环境</el-button>
+                <el-button size="small" @click="openImport">{{
+                  t('pages.apiClientVariable.btnImport')
+                }}</el-button>
+                <el-button size="small" @click="openExport">{{
+                  t('pages.apiClientVariable.btnExport')
+                }}</el-button>
+                <el-button size="small" type="primary" @click="addEnvironment">{{
+                  t('pages.apiClientVariable.btnNewEnv')
+                }}</el-button>
               </div>
             </div>
 
@@ -498,13 +566,17 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
                   <el-icon><Delete /></el-icon>
                 </el-button>
               </div>
-              <el-empty v-if="!environments.length" :image-size="50" description="还没有环境" />
+              <el-empty
+                v-if="!environments.length"
+                :image-size="50"
+                :description="t('pages.apiClientVariable.emptyEnvs')"
+              />
             </div>
 
             <div class="varpanel__envbody">
               <template v-if="editingEnvironment">
                 <div class="varpanel__envrow">
-                  <span>名称</span>
+                  <span>{{ t('pages.apiClientVariable.colName') }}</span>
                   <el-input
                     size="small"
                     :model-value="editingEnvironment.name"
@@ -513,12 +585,12 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
                 </div>
 
                 <div class="varpanel__envrow">
-                  <span>继承</span>
+                  <span>{{ t('pages.apiClientVariable.labelInherits') }}</span>
                   <el-select
                     v-model="editingEnvironment.inherits"
                     size="small"
                     clearable
-                    placeholder="不继承"
+                    :placeholder="t('pages.apiClientVariable.phNoInherit')"
                     @change="emit('dirty')"
                   >
                     <el-option
@@ -531,8 +603,10 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
                 </div>
 
                 <div class="varpanel__head">
-                  <span class="varpanel__title">变量</span>
-                  <el-button size="small" @click="addVar(editingEnvironment.vars)">新增</el-button>
+                  <span class="varpanel__title">{{ t('pages.apiClientVariable.colVariable') }}</span>
+                  <el-button size="small" @click="addVar(editingEnvironment.vars)">{{
+                    t('pages.apiClientVariable.btnAdd')
+                  }}</el-button>
                 </div>
 
                 <el-table
@@ -541,17 +615,21 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
                   size="small"
                   stripe
                 >
-                  <el-table-column label="启用" width="56" align="center">
+                  <el-table-column
+                    :label="t('pages.apiClientVariable.colEnabled')"
+                    width="56"
+                    align="center"
+                  >
                     <template #default="{ row }">
                       <el-checkbox v-model="row.enabled" @change="emit('dirty')" />
                     </template>
                   </el-table-column>
-                  <el-table-column label="名称" width="150">
+                  <el-table-column :label="t('pages.apiClientVariable.colName')" width="150">
                     <template #default="{ row }">
                       <el-input v-model="row.name" size="small" @input="emit('dirty')" />
                     </template>
                   </el-table-column>
-                  <el-table-column label="值">
+                  <el-table-column :label="t('pages.apiClientVariable.colValue')">
                     <template #default="{ row }">
                       <el-input
                         v-model="row.value"
@@ -562,10 +640,15 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
                       />
                     </template>
                   </el-table-column>
-                  <el-table-column label="类型" width="110">
+                  <el-table-column :label="t('pages.apiClientVariable.colType')" width="110">
                     <template #default="{ row }">
                       <el-select v-model="row.type" size="small" @change="emit('dirty')">
-                        <el-option v-for="t in VAR_TYPES" :key="t.value" :label="t.label" :value="t.value" />
+                        <el-option
+                          v-for="item in VAR_TYPES"
+                          :key="item.value"
+                          :label="t(item.labelKey)"
+                          :value="item.value"
+                        />
                       </el-select>
                     </template>
                   </el-table-column>
@@ -582,21 +665,42 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
                     </template>
                   </el-table-column>
                 </el-table>
-                <el-empty v-else :image-size="40" description="这个环境还没有变量" />
+                <el-empty
+                  v-else
+                  :image-size="40"
+                  :description="t('pages.apiClientVariable.emptyEnvVars')"
+                />
               </template>
-              <el-empty v-else :image-size="50" description="选中左侧一个环境进行编辑" />
+              <el-empty
+                v-else
+                :image-size="50"
+                :description="t('pages.apiClientVariable.emptyPickEnv')"
+              />
             </div>
           </div>
 
           <div v-if="resolvedActive.length" class="varpanel__section">
             <div class="varpanel__head">
               <span class="varpanel__title">
-                启用环境「{{ activeEnv }}」解析后的值（{{ resolvedActive.length }} 项，含继承）
+                {{
+                  t('pages.apiClientVariable.titleResolvedEnv', {
+                    env: activeEnv,
+                    count: resolvedActive.length,
+                  })
+                }}
               </span>
             </div>
             <el-table :data="resolvedActive.map(([name, value]) => ({ name, value }))" size="small" stripe>
-              <el-table-column prop="name" label="变量" width="200" />
-              <el-table-column prop="value" label="值" show-overflow-tooltip />
+              <el-table-column
+                prop="name"
+                :label="t('pages.apiClientVariable.colVariable')"
+                width="200"
+              />
+              <el-table-column
+                prop="value"
+                :label="t('pages.apiClientVariable.colValue')"
+                show-overflow-tooltip
+              />
             </el-table>
           </div>
         </template>
@@ -605,48 +709,57 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
       <!-- ── Cookie ───────────────────────────────────────────── -->
       <el-tab-pane name="cookie">
         <template #label>
-          <span>Cookie<i class="varpanel__badge">{{ globalCookies.length + cookies.length }}</i></span>
+          <span>{{ t('pages.apiClientVariable.tabCookie') }}<i class="varpanel__badge">{{ globalCookies.length + cookies.length }}</i></span>
         </template>
 
         <!-- 全局 Cookie（清单 八）-->
         <div class="varpanel__section">
           <div class="varpanel__head">
             <div>
-              <span class="varpanel__title">全局 Cookie</span>
-              <span class="varpanel__sub">对所有请求生效（与全局变量同一单例行）</span>
+              <span class="varpanel__title">{{ t('pages.apiClientVariable.titleGlobalCookies') }}</span>
+              <span class="varpanel__sub">{{ t('pages.apiClientVariable.subGlobalCookies') }}</span>
             </div>
             <el-button size="small" :disabled="!globalNode" @click="addCookie(globalCookies)">
-              新增
+              {{ t('pages.apiClientVariable.btnAdd') }}
             </el-button>
           </div>
 
           <el-table v-if="globalCookies.length" :data="globalCookies" size="small" stripe>
-            <el-table-column label="名称" width="150">
+            <el-table-column :label="t('pages.apiClientVariable.colName')" width="150">
               <template #default="{ row }">
                 <el-input v-model="row.name" size="small" @input="emit('dirty')" />
               </template>
             </el-table-column>
-            <el-table-column label="值">
+            <el-table-column :label="t('pages.apiClientVariable.colValue')">
               <template #default="{ row }">
                 <el-input v-model="row.value" size="small" @input="emit('dirty')" />
               </template>
             </el-table-column>
-            <el-table-column label="域" width="160">
+            <el-table-column :label="t('pages.apiClientVariable.labelDomain')" width="160">
               <template #default="{ row }">
-                <el-input v-model="row.domain" size="small" placeholder="留空=全部" @input="emit('dirty')" />
+                <el-input
+                  v-model="row.domain"
+                  size="small"
+                  :placeholder="t('pages.apiClientVariable.phDomainAll')"
+                  @input="emit('dirty')"
+                />
               </template>
             </el-table-column>
-            <el-table-column label="路径" width="90">
+            <el-table-column :label="t('pages.apiClientVariable.labelPath')" width="90">
               <template #default="{ row }">
                 <el-input v-model="row.path" size="small" @input="emit('dirty')" />
               </template>
             </el-table-column>
-            <el-table-column label="Secure" width="70" align="center">
+            <el-table-column :label="t('pages.apiClientVariable.labelSecure')" width="70" align="center">
               <template #default="{ row }">
                 <el-checkbox v-model="row.secure" @change="emit('dirty')" />
               </template>
             </el-table-column>
-            <el-table-column label="HttpOnly" width="80" align="center">
+            <el-table-column
+              :label="t('pages.apiClientVariable.labelHttpOnly')"
+              width="80"
+              align="center"
+            >
               <template #default="{ row }">
                 <el-checkbox v-model="row.httpOnly" @change="emit('dirty')" />
               </template>
@@ -659,7 +772,11 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
               </template>
             </el-table-column>
           </el-table>
-          <el-empty v-else :image-size="50" description="没有全局 Cookie" />
+          <el-empty
+            v-else
+            :image-size="50"
+            :description="t('pages.apiClientVariable.emptyGlobalCookies')"
+          />
         </div>
 
         <!-- 集合级 Cookie -->
@@ -667,42 +784,53 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
           <div class="varpanel__head">
             <div>
               <span class="varpanel__title">
-                集合 Cookie<template v-if="ownerNode"> · {{ ownerNode.name }}</template>
+                {{ t('pages.apiClientVariable.titleCollectionCookies') }}<template v-if="ownerNode"> · {{ ownerNode.name }}</template>
               </span>
               <span class="varpanel__sub">
-                发送时自动拼成 Cookie 请求头；响应面板「Cookie」视图里的下发项可复制到这里
+                {{ t('pages.apiClientVariable.subCollectionCookies') }}
               </span>
             </div>
-            <el-button size="small" :disabled="!ownerNode" @click="addCookie(cookies)">新增</el-button>
+            <el-button size="small" :disabled="!ownerNode" @click="addCookie(cookies)">{{
+              t('pages.apiClientVariable.btnAdd')
+            }}</el-button>
           </div>
 
           <el-table v-if="cookies.length" :data="cookies" size="small" stripe>
-            <el-table-column label="名称" width="150">
+            <el-table-column :label="t('pages.apiClientVariable.colName')" width="150">
               <template #default="{ row }">
                 <el-input v-model="row.name" size="small" @input="emit('dirty')" />
               </template>
             </el-table-column>
-            <el-table-column label="值">
+            <el-table-column :label="t('pages.apiClientVariable.colValue')">
               <template #default="{ row }">
                 <el-input v-model="row.value" size="small" @input="emit('dirty')" />
               </template>
             </el-table-column>
-            <el-table-column label="域" width="160">
+            <el-table-column :label="t('pages.apiClientVariable.labelDomain')" width="160">
               <template #default="{ row }">
-                <el-input v-model="row.domain" size="small" placeholder="留空=全部" @input="emit('dirty')" />
+                <el-input
+                  v-model="row.domain"
+                  size="small"
+                  :placeholder="t('pages.apiClientVariable.phDomainAll')"
+                  @input="emit('dirty')"
+                />
               </template>
             </el-table-column>
-            <el-table-column label="路径" width="90">
+            <el-table-column :label="t('pages.apiClientVariable.labelPath')" width="90">
               <template #default="{ row }">
                 <el-input v-model="row.path" size="small" @input="emit('dirty')" />
               </template>
             </el-table-column>
-            <el-table-column label="Secure" width="70" align="center">
+            <el-table-column :label="t('pages.apiClientVariable.labelSecure')" width="70" align="center">
               <template #default="{ row }">
                 <el-checkbox v-model="row.secure" @change="emit('dirty')" />
               </template>
             </el-table-column>
-            <el-table-column label="HttpOnly" width="80" align="center">
+            <el-table-column
+              :label="t('pages.apiClientVariable.labelHttpOnly')"
+              width="80"
+              align="center"
+            >
               <template #default="{ row }">
                 <el-checkbox v-model="row.httpOnly" @change="emit('dirty')" />
               </template>
@@ -715,16 +843,29 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
               </template>
             </el-table-column>
           </el-table>
-          <el-empty v-else :image-size="50" description="没有集合 Cookie" />
+          <el-empty
+            v-else
+            :image-size="50"
+            :description="t('pages.apiClientVariable.emptyCollectionCookies')"
+          />
         </div>
       </el-tab-pane>
     </el-tabs>
 
     <!-- 环境批量导入 / 导出（清单 三.7）-->
-    <el-dialog v-model="ioVisible" title="环境导入 / 导出" width="620px" append-to-body>
+    <el-dialog
+      v-model="ioVisible"
+      :title="t('pages.apiClientVariable.dialogIoTitle')"
+      width="620px"
+      append-to-body
+    >
       <el-radio-group v-model="ioMode" size="small" class="varpanel__iomode">
-        <el-radio-button value="merge">合并（同名覆盖，其余保留）</el-radio-button>
-        <el-radio-button value="replace">替换（清空后写入）</el-radio-button>
+        <el-radio-button value="merge">{{
+          t('pages.apiClientVariable.ioModeMerge')
+        }}</el-radio-button>
+        <el-radio-button value="replace">{{
+          t('pages.apiClientVariable.ioModeReplace')
+        }}</el-radio-button>
       </el-radio-group>
 
       <el-input
@@ -736,8 +877,12 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
       />
 
       <template #footer>
-        <el-button @click="ioVisible = false">取消</el-button>
-        <el-button type="primary" @click="confirmIo">确定</el-button>
+        <el-button @click="ioVisible = false">{{
+          t('pages.apiClientVariable.btnCancel')
+        }}</el-button>
+        <el-button type="primary" @click="confirmIo">{{
+          t('pages.apiClientVariable.btnOk')
+        }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -765,7 +910,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
 
   &__badge {
     font-style: normal;
-    font-size: 11px;
+    font-size: var(--yd-font-xs);
     margin-left: 5px;
     padding: 0 5px;
     border-radius: 8px;
@@ -799,13 +944,13 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
   }
 
   &__title {
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     font-weight: 600;
   }
 
   &__sub {
     display: block;
-    font-size: 11.5px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
     margin-top: 2px;
   }
@@ -852,7 +997,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
 
   &__envname {
     flex: 1;
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -872,7 +1017,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
     > span {
       width: 40px;
       flex: none;
-      font-size: 13px;
+      font-size: var(--yd-font-xs);
       color: var(--el-text-color-secondary);
     }
   }

@@ -50,6 +50,7 @@ const OUTPUT_LANGUAGE: Record<EntityLanguage, CodeLanguage> = {
   python: 'java', // CodeEditor 无 python 高亮时借用类 C 语法（如无 python 语言项）
 }
 
+/** 执行转换。 */
 function doConvert(): void {
   if (!input.value.trim()) {
     ElMessage.warning(t('pages.jsonToCode.sql.emptyInput'))
@@ -70,11 +71,13 @@ function doConvert(): void {
   }
 }
 
+/** 加载示例。 */
 function loadDemo(): void {
   input.value = DEMO_SQL
   output.value = ''
 }
 
+/** 复制输出。 */
 async function copyOutput(): Promise<void> {
   if (!output.value) return
   try {
@@ -89,6 +92,7 @@ async function copyOutput(): Promise<void> {
 
 const detectedDialect = ref('')
 
+/** 响应输入改变事件。 */
 function onInputChange(): void {
   if (!input.value.trim()) {
     detectedDialect.value = ''
@@ -190,7 +194,7 @@ function onInputChange(): void {
 }
 
 .option-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }

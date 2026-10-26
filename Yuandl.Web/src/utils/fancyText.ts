@@ -55,6 +55,7 @@ const EXCEPTIONS: Record<number, string> = {
   [0x1d549]: '\u2124',
 }
 
+/** 映射字符。 */
 function mapChar(ch: string, style: FancyStyle): string {
   const code = ch.codePointAt(0)!
   if (code >= 65 && code <= 90 && style.upper) {
@@ -71,6 +72,7 @@ function mapChar(ch: string, style: FancyStyle): string {
   return ch
 }
 
+/** 转换。 */
 function convert(text: string, style: FancyStyle): string {
   const mapped = Array.from(text).map((ch) => mapChar(ch, style)).join('')
   return style.decorate ? style.decorate(mapped) : mapped
@@ -138,7 +140,7 @@ export const FANCY_STYLES: FancyStyle[] = [
   { id: 'overline', labelKey: 'pages.fancyText.style.overline', lower: 0, digit: 0, decorate: wrap('\u0305') },
 ]
 
-/** 全部风格一次转换（视图用）。 */
+/** 转换全部。 */
 export function convertAll(text: string): { id: string; labelKey: string; result: string }[] {
   if (!text.trim()) return []
   return FANCY_STYLES.map((style) => ({ id: style.id, labelKey: style.labelKey, result: convert(text, style) }))

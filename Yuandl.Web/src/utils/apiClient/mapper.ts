@@ -355,13 +355,21 @@ export function collectionOf(tree: TreeModel, nodeId: number): ApiNodeModel | nu
   return chain.length > 0 ? chain[chain.length - 1] : null
 }
 
-/** 另存为一份请求草稿（`id = 0`，保存时走插入） */
-export function cloneRequestDraft(source: ApiRequestModel, groupId: number): ApiRequestModel {
+/**
+ * 另存为一份请求草稿（`id = 0`，保存时走插入）。
+ *
+ * @param copySuffix 「副本」类后缀（UI 生成，由调用方按当前语言传入）
+ */
+export function cloneRequestDraft(
+  source: ApiRequestModel,
+  groupId: number,
+  copySuffix: string,
+): ApiRequestModel {
   return {
     ...source,
     id: 0,
     groupId,
-    name: `${source.name} 副本`,
+    name: `${source.name} ${copySuffix}`,
     headers: source.headers.map((row) => ({ ...row })),
     params: source.params.map((row) => ({ ...row })),
     formData: source.formData.map((row) => ({ ...row })),

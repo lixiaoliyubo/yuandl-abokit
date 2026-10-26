@@ -16,12 +16,15 @@ import {
   watch,
 } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { useI18n } from "vue-i18n";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import { ssh, hostApi } from "@/api/host";
 import type { SshConnectResult, SshRemoteEntry } from "@/types/host";
 defineOptions({ name: "debugging-ssh" });
+
+const { t } = useI18n();
 
 /* ------------------------------ 连接表单 ------------------------------ */
 const form = reactive({
@@ -41,6 +44,12 @@ const fingerprintPrompt = ref<{ fingerprint: string; known: boolean } | null>(
   null,
 );
 const activeTab = ref<"term" | "sftp">("term");
+
+const fingerprintTitle = computed(() =>
+  fingerprintPrompt.value?.known
+    ? t("pages.ssh.fingerprintTitleChanged")
+    : t("pages.ssh.fingerprintTitleUnknown"),
+);
 
 /* ------------------------------ 终端 ------------------------------ */
 const termHost = ref<HTMLDivElement | null>(null);
@@ -72,6 +81,7 @@ const termTheme = {
   brightWhite: "#e5e5e5",
 };
 
+/** 初始化 Terminal。 */
 function initTerminal() {
   if (!termHost.value || term) return;
   term = new Terminal({
@@ -95,6 +105,7 @@ function initTerminal() {
   resizeObserver?.observe(termHost.value);
 }
 
+/** 适配 Terminal。 */
 function fitTerminal() {
   if (!fitAddon || !term) return;
   try {
@@ -106,6 +117,7 @@ function fitTerminal() {
 
 let resizeObserver: ResizeObserver | null = null;
 
+/** 打开 Shell。 */
 async function openShell() {
   const s = session.value;
   if (!s || !term) return;
@@ -118,11 +130,13 @@ async function openShell() {
   term.focus();
 }
 
+/** 启动轮询。 */
 function startPolling() {
   stopPolling();
   pollTimer = window.setInterval(pumpOnce, 500);
 }
 
+/** 停止轮询。 */
 function stopPolling() {
   if (pollTimer !== null) {
     window.clearInterval(pollTimer);
@@ -130,6 +144,7 @@ function stopPolling() {
   }
 }
 
+/** 推送 Once。 */
 async function pumpOnce() {
   const s = session.value;
   if (!s || polling || !term) return;
@@ -149,11 +164,11 @@ async function pumpOnce() {
 /* ------------------------------ 连接 / 断开 ------------------------------ */
 async function doConnect(forceTrust = false) {
   if (!form.host.trim()) {
-    ElMessage.warning("请填写主机地址");
+    ElMessage.warning(t("pages.ssh.msg.hostRequired"));
     return;
   }
   if (!form.user.trim()) {
-    ElMessage.warning("请填写用户名");
+    ElMessage.warning(t("pages.ssh.msg.userRequired"));
     return;
   }
   connecting.value = true;
@@ -170,7 +185,13 @@ async function doConnect(forceTrust = false) {
       forceTrust,
     });
     session.value = r;
-    ElMessage.success(`已连接 ${r.user}@${r.host}:${r.port}`);
+    ElMessage.success(
+      t("pages.ssh.msg.connected", {
+        user: r.user,
+        host: r.host,
+        port: r.port,
+      }),
+    );
     await nextTick();
     initTerminal();
     await openShell();
@@ -193,11 +214,13 @@ async function doConnect(forceTrust = false) {
   }
 }
 
+/** 确认 Trust。 */
 async function confirmTrust() {
   form.trustNewHost = true;
   await doConnect(true);
 }
 
+/** 断开连接。 */
 async function disconnect() {
   const s = session.value;
   if (!s) return;
@@ -212,7 +235,7 @@ async function disconnect() {
   entries.value = [];
   remotePath.value = "";
   term?.reset();
-  ElMessage.info("已断开");
+  ElMessage.info(t("pages.ssh.msg.disconnected"));
 }
 
 /* ------------------------------ SFTP ------------------------------ */
@@ -242,6 +265,7 @@ const sortedEntries = computed(() =>
   }),
 );
 
+/** 加载目录。 */
 async function loadDir(p: string) {
   const s = session.value;
   if (!s) return;
@@ -259,10 +283,12 @@ async function loadDir(p: string) {
   }
 }
 
+/** 处理回车。 */
 function enter(entry: SshRemoteEntry) {
   if (entry.isDirectory) void loadDir(entry.fullPath);
 }
 
+/** 返回上一级目录。 */
 function goUp() {
   const p = remotePath.value || "/";
   if (p === "/") return;
@@ -270,18 +296,22 @@ function goUp() {
   void loadDir(parent);
 }
 
+/** 处理跳转。 */
 function jumpTo(p: string) {
   void loadDir(p);
 }
 
+/** 下载文件。 */
 async function downloadFile(entry: SshRemoteEntry) {
   const s = session.value;
   if (!s) return;
-  const picked = await hostApi.file.pickFolder({ title: "选择下载保存目录" });
+  const picked = await hostApi.file.pickFolder({
+    title: t("pages.ssh.dialog.pickDownloadDir"),
+  });
   if (picked.canceled || !picked.path) return;
   const local = picked.path.replace(/[\\/]+$/, "") + "\\" + entry.name;
   const done = ElMessage({
-    message: `正在下载 ${entry.name} …`,
+    message: t("pages.ssh.msg.downloading", { name: entry.name }),
     duration: 0,
     type: "info",
   });
@@ -289,20 +319,32 @@ async function downloadFile(entry: SshRemoteEntry) {
     const r = await ssh.download(s.sessionId, entry.fullPath, local);
     done.close();
     ElMessage.success(
-      `已下载 ${entry.name}（${fmtBytes(r.bytes)}，${fmtMs(r.elapsedMs)}）`,
+      t("pages.ssh.msg.downloaded", {
+        name: entry.name,
+        size: fmtBytes(r.bytes),
+        elapsed: fmtMs(r.elapsedMs),
+      }),
     );
   } catch (e) {
     done.close();
-    ElMessage.error("下载失败：" + String(e instanceof Error ? e.message : e));
+    ElMessage.error(
+      t("pages.ssh.msg.downloadFailed", {
+        msg: String(e instanceof Error ? e.message : e),
+      }),
+    );
   }
 }
 
+/** 上传文件。 */
 async function uploadFile() {
   const s = session.value;
   if (!s) return;
   const picked = await hostApi.file.pickOpen({
-    title: "选择要上传的文件",
-    filter: "所有文件 (*.*)|*.*",
+    title: t("pages.ssh.dialog.pickUploadFile"),
+    filter: [
+      t("pages.ssh.filter.allDesc"),
+      t("pages.ssh.filter.allPattern"),
+    ].join("|"),
     multiselect: false,
   });
   if (picked.canceled || picked.paths.length === 0) return;
@@ -310,7 +352,7 @@ async function uploadFile() {
   const name = localPath.split(/[\\/]/).pop() || "upload.bin";
   const remote = joinRemote(remotePath.value, name);
   const done = ElMessage({
-    message: `正在上传 ${name} …`,
+    message: t("pages.ssh.msg.uploading", { name }),
     duration: 0,
     type: "info",
   });
@@ -318,48 +360,69 @@ async function uploadFile() {
     const r = await ssh.upload(s.sessionId, localPath, remote);
     done.close();
     ElMessage.success(
-      `已上传 ${name}（${fmtBytes(r.bytes)}，${fmtMs(r.elapsedMs)}）`,
+      t("pages.ssh.msg.uploaded", {
+        name,
+        size: fmtBytes(r.bytes),
+        elapsed: fmtMs(r.elapsedMs),
+      }),
     );
     await loadDir(remotePath.value);
   } catch (e) {
     done.close();
-    ElMessage.error("上传失败：" + String(e instanceof Error ? e.message : e));
+    ElMessage.error(
+      t("pages.ssh.msg.uploadFailed", {
+        msg: String(e instanceof Error ? e.message : e),
+      }),
+    );
   }
 }
 
+/** 拼接 Remote。 */
 function joinRemote(base: string, name: string) {
   const b = (base || "/").replace(/\/+$/, "");
   return `${b}/${name}` || `/${name}`;
 }
 
+/** 构造目录。 */
 async function makeDir() {
   const s = session.value;
   if (!s) return;
   try {
-    const { value } = await ElMessageBox.prompt("新建目录名称", "新建目录", {
-      inputPattern: /^[^/\\:*?"<>|]+$/,
-      inputErrorMessage: '名称不能包含 / \\ : * ? " < > |',
-    });
+    const { value } = await ElMessageBox.prompt(
+      t("pages.ssh.msg.mkdirPrompt"),
+      t("pages.ssh.msg.mkdirTitle"),
+      {
+        inputPattern: /^[^/\\:*?"<>|]+$/,
+        inputErrorMessage: t("pages.ssh.msg.mkdirInvalidName"),
+      },
+    );
     await ssh.mkdir(s.sessionId, joinRemote(remotePath.value, value));
-    ElMessage.success("已创建");
+    ElMessage.success(t("pages.ssh.msg.created"));
     await loadDir(remotePath.value);
   } catch (e) {
     if (e === "cancel" || e === "close") return;
-    ElMessage.error("创建失败：" + String(e instanceof Error ? e.message : e));
+    ElMessage.error(
+      t("pages.ssh.msg.createFailed", {
+        msg: String(e instanceof Error ? e.message : e),
+      }),
+    );
   }
 }
 
+/** 移除条目。 */
 async function removeEntry(entry: SshRemoteEntry) {
   const s = session.value;
   if (!s) return;
-  const label = entry.isDirectory ? "空目录" : "文件";
+  const label = entry.isDirectory
+    ? t("pages.ssh.msg.deleteLabelDir")
+    : t("pages.ssh.msg.deleteLabelFile");
   try {
     await ElMessageBox.confirm(
-      `确认删除${label} ${entry.fullPath}？此操作不可恢复。`,
-      "删除确认",
+      t("pages.ssh.msg.deleteConfirm", { label, path: entry.fullPath }),
+      t("pages.ssh.msg.deleteConfirmTitle"),
       {
         type: "warning",
-        confirmButtonText: "删除",
+        confirmButtonText: t("pages.ssh.btnDelete"),
         confirmButtonClass: "el-button--danger",
       },
     );
@@ -368,10 +431,14 @@ async function removeEntry(entry: SshRemoteEntry) {
   }
   try {
     await ssh.remove(s.sessionId, entry.fullPath, entry.isDirectory);
-    ElMessage.success("已删除");
+    ElMessage.success(t("pages.ssh.msg.deleted"));
     await loadDir(remotePath.value);
   } catch (e) {
-    ElMessage.error("删除失败：" + String(e instanceof Error ? e.message : e));
+    ElMessage.error(
+      t("pages.ssh.msg.deleteFailed", {
+        msg: String(e instanceof Error ? e.message : e),
+      }),
+    );
   }
 }
 
@@ -388,19 +455,25 @@ function fmtBytes(n: number) {
   return v.toFixed(v >= 100 ? 0 : 1) + " " + units[i];
 }
 
+/** 返回格式化 Ms。 */
 function fmtMs(ms: number) {
   if (ms < 1000) return ms + " ms";
   return (ms / 1000).toFixed(1) + " s";
 }
 
+/** 清空术语。 */
 function clearTerm() {
   term?.clear();
 }
 
+/** 选取 Private 键。 */
 async function pickPrivateKey() {
   const picked = await hostApi.file.pickOpen({
-    title: "选择私钥文件",
-    filter: "所有文件 (*.*)|*.*",
+    title: t("pages.ssh.dialog.pickPrivateKey"),
+    filter: [
+      t("pages.ssh.filter.allDesc"),
+      t("pages.ssh.filter.allPattern"),
+    ].join("|"),
     multiselect: false,
   });
   if (picked.canceled || picked.paths.length === 0) return;
@@ -441,26 +514,24 @@ onBeforeUnmount(async () => {
     <el-card v-if="!session" shadow="never" class="conn-card">
       <template #header>
         <div class="card-head">
-          <span class="title">SSH 连接</span>
-          <span class="hint"
-            >支持密码或私钥登录；主机指纹首次需信任，变化默认拒绝</span
-          >
+          <span class="title">{{ t("pages.ssh.title") }}</span>
+          <span class="hint">{{ t("pages.ssh.titleHint") }}</span>
         </div>
       </template>
 
       <el-form label-width="92px" label-position="left">
         <el-row :gutter="16">
           <el-col :span="16">
-            <el-form-item label="主机">
+            <el-form-item :label="t('pages.ssh.labelHost')">
               <el-input
                 v-model="form.host"
-                placeholder="192.168.1.10 或 example.com"
+                :placeholder="t('pages.ssh.placeholderHost')"
                 clearable
               />
             </el-form-item>
           </el-col>
           <el-col :span="8">
-            <el-form-item label="端口">
+            <el-form-item :label="t('pages.ssh.labelPort')">
               <el-input-number
                 v-model="form.port"
                 :min="1"
@@ -471,53 +542,66 @@ onBeforeUnmount(async () => {
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item label="用户名">
-          <el-input v-model="form.user" placeholder="root" clearable />
+        <el-form-item :label="t('pages.ssh.labelUser')">
+          <el-input
+            v-model="form.user"
+            :placeholder="t('pages.ssh.placeholderUser')"
+            clearable
+          />
         </el-form-item>
-        <el-form-item label="认证方式">
+        <el-form-item :label="t('pages.ssh.labelAuthMode')">
           <el-radio-group v-model="form.authMode">
-            <el-radio-button value="password">密码</el-radio-button>
-            <el-radio-button value="key">私钥</el-radio-button>
+            <el-radio-button value="password">{{
+              t("pages.ssh.authPassword")
+            }}</el-radio-button>
+            <el-radio-button value="key">{{
+              t("pages.ssh.authKey")
+            }}</el-radio-button>
           </el-radio-group>
         </el-form-item>
-        <el-form-item v-if="form.authMode === 'password'" label="密码">
+        <el-form-item
+          v-if="form.authMode === 'password'"
+          :label="t('pages.ssh.authPassword')"
+        >
           <el-input
             v-model="form.password"
             type="password"
             show-password
-            placeholder="登录密码"
+            :placeholder="t('pages.ssh.placeholderPassword')"
           />
         </el-form-item>
         <template v-else>
-          <el-form-item label="私钥文件">
+          <el-form-item :label="t('pages.ssh.labelPrivateKey')">
             <div class="key-row">
               <el-input
                 v-model="form.privateKeyPath"
-                placeholder="id_rsa / id_ed25519 绝对路径"
+                :placeholder="t('pages.ssh.placeholderPrivateKey')"
               />
-              <el-button @click="pickPrivateKey">浏览…</el-button>
+              <el-button @click="pickPrivateKey">{{
+                t("pages.ssh.btnBrowse")
+              }}</el-button>
             </div>
           </el-form-item>
-          <el-form-item label="私钥口令">
+          <el-form-item :label="t('pages.ssh.labelPassphrase')">
             <el-input
               v-model="form.passphrase"
               type="password"
               show-password
-              placeholder="无口令可留空"
+              :placeholder="t('pages.ssh.placeholderPassphrase')"
             />
           </el-form-item>
         </template>
-        <el-form-item label="新建指纹">
-          <el-checkbox v-model="form.trustNewHost"
-            >首次连接自动信任未知主机指纹</el-checkbox
-          >
+        <el-form-item :label="t('pages.ssh.labelTrustNewHost')">
+          <el-checkbox v-model="form.trustNewHost">{{
+            t("pages.ssh.optTrustNewHost")
+          }}</el-checkbox>
         </el-form-item>
         <el-form-item label=" ">
           <el-button
             type="primary"
             :loading="connecting"
             @click="doConnect(false)"
-            >连接</el-button
+            >{{ t("pages.ssh.btnConnect") }}</el-button
           >
         </el-form-item>
       </el-form>
@@ -529,29 +613,23 @@ onBeforeUnmount(async () => {
         show-icon
         class="fp-alert"
       >
-        <template #title>
-          主机指纹{{
-            fingerprintPrompt.known
-              ? "发生变化（可能是中间人攻击）"
-              : "尚未记录"
-          }}
-        </template>
+        <template #title>{{ fingerprintTitle }}</template>
         <div class="fp-body">
           <code class="mono">{{ fingerprintPrompt.fingerprint }}</code>
-          <span v-if="fingerprintPrompt.known" class="fp-warn">
-            与本地记录不一致。请先核对服务器上的真实指纹，确认无误后再继续。
-          </span>
-          <span v-else class="fp-warn"
-            >首次连接该主机，请核对指纹后决定是否信任。</span
-          >
+          <span v-if="fingerprintPrompt.known" class="fp-warn">{{
+            t("pages.ssh.fingerprintBodyChanged")
+          }}</span>
+          <span v-else class="fp-warn">{{
+            t("pages.ssh.fingerprintBodyUnknown")
+          }}</span>
         </div>
         <div class="fp-actions">
-          <el-button size="small" type="danger" @click="confirmTrust"
-            >我已核对，信任并继续</el-button
-          >
-          <el-button size="small" @click="fingerprintPrompt = null"
-            >取消</el-button
-          >
+          <el-button size="small" type="danger" @click="confirmTrust">{{
+            t("pages.ssh.btnTrustAndContinue")
+          }}</el-button>
+          <el-button size="small" @click="fingerprintPrompt = null">{{
+            t("pages.ssh.btnCancel")
+          }}</el-button>
         </div>
       </el-alert>
     </el-card>
@@ -569,34 +647,38 @@ onBeforeUnmount(async () => {
           >
         </div>
         <div class="actions">
-          <el-button size="small" @click="clearTerm">清屏</el-button>
-          <el-button size="small" type="danger" plain @click="disconnect"
-            >断开</el-button
-          >
+          <el-button size="small" @click="clearTerm">{{
+            t("pages.ssh.btnClear")
+          }}</el-button>
+          <el-button size="small" type="danger" plain @click="disconnect">{{
+            t("pages.ssh.btnDisconnect")
+          }}</el-button>
         </div>
       </div>
 
       <el-tabs v-model="activeTab" class="ws-tabs">
-        <el-tab-pane label="终端" name="term">
+        <el-tab-pane :label="t('pages.ssh.tabTerm')" name="term">
           <div ref="termHost" class="term-host"></div>
         </el-tab-pane>
 
-        <el-tab-pane label="文件（SFTP）" name="sftp">
+        <el-tab-pane :label="t('pages.ssh.tabSftp')" name="sftp">
           <div class="sftp-pane">
             <div class="sftp-toolbar">
               <el-button
                 size="small"
                 :disabled="remotePath === '/'"
                 @click="goUp"
-                >上级</el-button
+                >{{ t("pages.ssh.btnUp") }}</el-button
               >
-              <el-button size="small" @click="loadDir(remotePath)"
-                >刷新</el-button
-              >
-              <el-button size="small" type="primary" plain @click="uploadFile"
-                >上传文件</el-button
-              >
-              <el-button size="small" @click="makeDir">新建目录</el-button>
+              <el-button size="small" @click="loadDir(remotePath)">{{
+                t("pages.ssh.btnRefresh")
+              }}</el-button>
+              <el-button size="small" type="primary" plain @click="uploadFile">{{
+                t("pages.ssh.btnUpload")
+              }}</el-button>
+              <el-button size="small" @click="makeDir">{{
+                t("pages.ssh.btnMkdir")
+              }}</el-button>
               <el-input
                 v-model="pathInput"
                 class="path-input mono"
@@ -631,7 +713,7 @@ onBeforeUnmount(async () => {
               class="entry-table entry-table--fill"
               @row-dblclick="enter"
             >
-              <el-table-column label="名称" min-width="240">
+              <el-table-column :label="t('pages.ssh.colName')" min-width="240">
                 <template #default="{ row }">
                   <span class="entry-name" :class="{ dir: row.isDirectory }">
                     <el-icon class="entry-icon">
@@ -644,25 +726,29 @@ onBeforeUnmount(async () => {
                       size="small"
                       effect="plain"
                       class="link-tag"
-                      >链接</el-tag
+                      >{{ t("pages.ssh.tagSymlink") }}</el-tag
                     >
                   </span>
                 </template>
               </el-table-column>
-              <el-table-column label="大小" width="96" align="right">
+              <el-table-column :label="t('pages.ssh.colSize')" width="96" align="right">
                 <template #default="{ row }">
                   <span class="mono dim-text">{{
                     row.isDirectory ? "—" : row.sizeText
                   }}</span>
                 </template>
               </el-table-column>
-              <el-table-column label="权限" width="104">
+              <el-table-column :label="t('pages.ssh.colPermissions')" width="104">
                 <template #default="{ row }">
                   <span class="mono dim-text">{{ row.permissions }}</span>
                 </template>
               </el-table-column>
-              <el-table-column prop="modified" label="修改时间" width="150" />
-              <el-table-column label="操作" width="170" align="right">
+              <el-table-column
+                prop="modified"
+                :label="t('pages.ssh.colModified')"
+                width="150"
+              />
+              <el-table-column :label="t('pages.ssh.colActions')" width="170" align="right">
                 <template #default="{ row }">
                   <el-button
                     v-if="row.isDirectory"
@@ -670,7 +756,7 @@ onBeforeUnmount(async () => {
                     link
                     type="primary"
                     @click="enter(row)"
-                    >打开</el-button
+                    >{{ t("pages.ssh.btnOpen") }}</el-button
                   >
                   <el-button
                     v-else
@@ -678,26 +764,26 @@ onBeforeUnmount(async () => {
                     link
                     type="primary"
                     @click="downloadFile(row)"
-                    >下载</el-button
+                    >{{ t("pages.ssh.btnDownload") }}</el-button
                   >
                   <el-button
                     size="small"
                     link
                     type="danger"
                     @click="removeEntry(row)"
-                    >删除</el-button
+                    >{{ t("pages.ssh.btnDelete") }}</el-button
                   >
                 </template>
               </el-table-column>
               <template #empty>
-                <el-empty description="目录为空" :image-size="60" />
+                <el-empty
+                  :description="t('pages.ssh.emptyDir')"
+                  :image-size="60"
+                />
               </template>
             </el-table>
 
-            <div class="sftp-tip">
-              双击目录进入；删除仅支持文件与空目录，非空目录请到终端用 rm -rf
-              处理。
-            </div>
+            <div class="sftp-tip">{{ t("pages.ssh.sftpTip") }}</div>
           </div>
         </el-tab-pane>
       </el-tabs>
@@ -705,7 +791,7 @@ onBeforeUnmount(async () => {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .ssh-page {
   height: 100%;
   box-sizing: border-box;
@@ -718,12 +804,12 @@ onBeforeUnmount(async () => {
   gap: 12px;
 }
 .card-head .title {
-  font-size: 15px;
+  font-size: var(--yd-font-base);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 .card-head .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 .conn-card {
@@ -769,7 +855,7 @@ onBeforeUnmount(async () => {
   gap: 6px;
 }
 .fp-warn {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-color-warning);
 }
 .fp-actions {
@@ -804,11 +890,11 @@ onBeforeUnmount(async () => {
   min-width: 0;
 }
 .conn-info .ver {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 .conn-info .fp {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -869,7 +955,7 @@ onBeforeUnmount(async () => {
   min-height: 0;
 }
 .crumbs {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 .crumb-link {
   cursor: pointer;
@@ -898,10 +984,10 @@ onBeforeUnmount(async () => {
 }
 .dim-text {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 .sftp-tip {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 </style>

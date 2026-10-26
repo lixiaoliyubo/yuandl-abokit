@@ -62,7 +62,7 @@ const PROGRESS_TEXT_KEY: Record<ProgressState, string> = {
   ready: 'pages.frontEnvDev.progressReady',
   preparing: 'pages.frontEnvDev.progressPreparing',
   running: 'pages.frontEnvDev.progressRunning',
-  canceled: 'pages.frontEnvDev.progressCanceled',
+  canceled: 'pages.frontEnvDev.doneCanceled',
   failed: 'pages.frontEnvDev.progressFailed',
   done: 'pages.frontEnvDev.progressDone',
 }
@@ -91,6 +91,7 @@ const logBox = ref<HTMLDivElement | null>(null)
 type StepState = '' | 'running' | 'done' | 'failed'
 const stepStatus = reactive<Record<string, StepState>>({})
 
+/** 重置步骤状态。 */
 function resetStepStatus(): void {
   for (const key of Object.keys(stepStatus)) stepStatus[key] = ''
 }
@@ -113,6 +114,7 @@ function applyProgressToSteps(stepName: string, percent: number): void {
   }
 }
 
+/** 返回状态标签类型。 */
 function statusTagType(state: StepState): 'info' | 'primary' | 'success' | 'danger' {
   if (state === 'running') return 'primary'
   if (state === 'done') return 'success'
@@ -120,6 +122,7 @@ function statusTagType(state: StepState): 'info' | 'primary' | 'success' | 'dang
   return 'info'
 }
 
+/** 返回状态标签文本。 */
 function statusTagText(state: StepState): string {
   if (state === 'running') return t('pages.frontEnvDev.statusRunning')
   if (state === 'done') return t('pages.frontEnvDev.statusDone')
@@ -130,6 +133,7 @@ function statusTagText(state: StepState): string {
 const selectedCount = computed(() => selectedStepIds.value.length)
 const canStart = computed(() => !running.value && rootDir.value !== '' && selectedCount.value > 0)
 
+/** 描述错误。 */
 function describeError(cause: unknown): string {
   if (cause instanceof HostCallError) return cause.message
   return cause instanceof Error ? cause.message : String(cause)
@@ -148,6 +152,7 @@ function appendLog(text: string): void {
   void scrollLogToBottom()
 }
 
+/** 将滚动记录转换为 Bottom。 */
 async function scrollLogToBottom(): Promise<void> {
   await Promise.resolve()
   const box = logBox.value
@@ -214,6 +219,7 @@ async function onStart(): Promise<void> {
   }
 }
 
+/** 响应取消事件。 */
 async function onCancel(): Promise<void> {
   if (!running.value) return
   try {
@@ -232,6 +238,7 @@ function onLog(payload: FrontEnvDevLogPayload): void {
   appendLog(payload.text)
 }
 
+/** 响应进度事件。 */
 function onProgress(payload: FrontEnvDevProgressPayload): void {
   progressValue.value = payload.percent
   hostProgressText.value = payload.text
@@ -240,6 +247,7 @@ function onProgress(payload: FrontEnvDevProgressPayload): void {
   applyProgressToSteps(payload.currentStep, payload.percent)
 }
 
+/** 响应 Done 事件。 */
 function onDone(payload: FrontEnvDevDonePayload): void {
   running.value = false
   if (payload.canceled) {
@@ -331,7 +339,7 @@ onUnmounted(() => {
         <span class="spacer" />
 
         <el-button :disabled="!canStart" type="primary" @click="onStart">{{ t('pages.frontEnvDev.startDeploy') }}</el-button>
-        <el-button :disabled="!running" type="danger" plain @click="onCancel">{{ t('pages.frontEnvDev.cancelDeploy') }}</el-button>
+        <el-button :disabled="!running" type="danger" plain @click="onCancel">{{ t('pages.frontEnvDev.adminConfirmCancel') }}</el-button>
       </div>
 
       <el-alert
@@ -398,7 +406,7 @@ onUnmounted(() => {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .frontenv {
   display: flex;
   flex-direction: column;
@@ -427,7 +435,7 @@ onUnmounted(() => {
 
 .label {
   color: var(--el-text-color-regular);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .drive-select {
@@ -456,14 +464,14 @@ onUnmounted(() => {
 
 .progress-text {
   margin: 10px 0 0;
-  font-size: 15px;
+  font-size: var(--yd-font-base);
   font-weight: 700;
 }
 
 .current-step {
   margin: 2px 0 0;
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 /* 步骤卡：本身可滚动，避免步骤多时把下面的日志区挤没 */
@@ -485,7 +493,7 @@ onUnmounted(() => {
   /* 🔴 英文的「N steps in total, N selected · registry <url>」比中文长得多 —— 窄屏必须允许换行 */
   flex-wrap: wrap;
   margin-bottom: 6px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .steps-group {
@@ -511,7 +519,7 @@ onUnmounted(() => {
 .warn {
   margin: 8px 0 0;
   color: var(--el-color-danger);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 /* 🔴 日志区保留最小高度：上面三块都是内容驱动的固定高，
@@ -531,7 +539,7 @@ onUnmounted(() => {
   padding: 8px var(--yd-pad);
   background: var(--yd-surface-sunken);
   font-family: 'Cascadia Mono', Consolas, 'Courier New', monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.5;
 }
 
@@ -543,7 +551,7 @@ onUnmounted(() => {
 
 .muted {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .log-box .muted {

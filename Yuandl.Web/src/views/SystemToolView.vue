@@ -17,6 +17,7 @@ const { t } = useI18n()
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 
+/** 启动。 */
 async function launch(tool: SystemTool): Promise<void> {
   if (!nativeBridgeAvailable) {
     ElMessage.warning(t('pages.systemTool.messages.bridgeUnavailable'))
@@ -45,7 +46,7 @@ async function launch(tool: SystemTool): Promise<void> {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .system-tool {
   display: flex;
   flex-direction: column;

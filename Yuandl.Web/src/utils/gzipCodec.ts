@@ -22,6 +22,7 @@ export const INVALID_GZIP = '<非法的GZip数据>'
 const textEncoder = new TextEncoder()
 const textDecoder = new TextDecoder('utf-8')
 
+/** 将字节转换为 Base64。 */
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = ''
   // 分块拼接：一次展开几十万个参数会爆栈
@@ -32,6 +33,7 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary)
 }
 
+/** 将 Base64 转换为字节。 */
 function base64ToBytes(base64: string): Uint8Array {
   const binary = atob(base64)
   const bytes = new Uint8Array(binary.length)
@@ -41,6 +43,7 @@ function base64ToBytes(base64: string): Uint8Array {
   return bytes
 }
 
+/** 运行流。 */
 async function runStream(
   bytes: Uint8Array,
   transform: CompressionStream | DecompressionStream,

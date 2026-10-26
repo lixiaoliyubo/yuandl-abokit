@@ -84,6 +84,7 @@ export function stripBom(text: string): string {
   return text.replace(/^\uFEFF/, '')
 }
 
+/** 添加 BOM。 */
 export function addBom(text: string): string {
   return `\uFEFF${stripBom(text)}`
 }
@@ -129,6 +130,7 @@ function buildGbkTable(): Map<string, number[]> {
   return table
 }
 
+/** 获取 GBK 数据表。 */
 function getGbkTable(): Map<string, number[]> {
   if (!gbkReverseTable) {
     gbkReverseTable = buildGbkTable()
@@ -213,6 +215,16 @@ export function encodeText(text: string, encoding: string): { bytes: Uint8Array;
 /* 乱码诊断                                                                     */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * 单条评分依据。
+ * 🔴 只带 **key + 参数**，不带成品文案 —— 成品文案在词条表里，
+ *    由页面用 `t('pages.encodingFix.reasons.' + reason.key, reason.params)` 取值。
+ */
+export interface FixReason {
+  key: string
+  params?: Record<string, string | number>
+}
+
 /** 单个修复候选 */
 export interface FixCandidate {
   /** 从哪种错编码还原 */
@@ -224,7 +236,7 @@ export interface FixCandidate {
   /** 可信度 0–1 */
   score: number
   /** 评分依据（展示给用户，避免"黑盒给结果"） */
-  reason: string
+  reasons: FixReason[]
 }
 
 /** 常见乱码特征：UTF-8 被当 Latin-1/1252 读时出现的字符簇 */
@@ -277,24 +289,24 @@ function replacementCount(text: string): number {
 }
 
 /** 计算候选得分 */
-function scoreCandidate(original: string, fixed: string): { score: number; reason: string } {
+function scoreCandidate(original: string, fixed: string): { score: number; reasons: FixReason[] } {
   if (!fixed) {
-    return { score: 0, reason: '结果为空' }
+    return { score: 0, reasons: [{ key: 'emptyResult' }] }
   }
 
-  const reasons: string[] = []
+  const reasons: FixReason[] = []
   let score = 0.5
 
   const repl = replacementCount(fixed)
   if (repl > 0) {
     score -= 0.5
-    reasons.push(`含 ${repl} 个替换符 U+FFFD`)
+    reasons.push({ key: 'replacementChars', params: { count: repl } })
   }
 
   const ctrl = controlRatio(fixed)
   if (ctrl > 0.02) {
     score -= 0.4
-    reasons.push(`控制符占比 ${(ctrl * 100).toFixed(0)}%`)
+    reasons.push({ key: 'controlRatio', params: { percent: (ctrl * 100).toFixed(0) } })
   } else if (ctrl > 0) {
     score -= 0.1
   }
@@ -303,27 +315,27 @@ function scoreCandidate(original: string, fixed: string): { score: number; reaso
   if (cjk > 0.1) {
     const gain = Math.min(0.35, cjk * 0.6)
     score += gain
-    reasons.push(`中文占比 ${(cjk * 100).toFixed(0)}%`)
+    reasons.push({ key: 'cjkRatio', params: { percent: (cjk * 100).toFixed(0) } })
   }
 
   // 修复后如果仍带乱码特征，扣分
   if (looksMojibake(fixed)) {
     score -= 0.3
-    reasons.push('仍像乱码')
+    reasons.push({ key: 'stillMojibake' })
   }
 
   // 长度变化过大说明还原方向错了（合法往返长度应接近）
   const ratio = Array.from(fixed).length / Math.max(1, Array.from(original).length)
   if (ratio < 0.3 || ratio > 3) {
     score -= 0.2
-    reasons.push(`长度变化 ${(ratio * 100).toFixed(0)}%`)
+    reasons.push({ key: 'lengthChange', params: { percent: (ratio * 100).toFixed(0) } })
   }
 
   if (!reasons.length) {
-    reasons.push('无异常字符')
+    reasons.push({ key: 'noAnomaly' })
   }
 
-  return { score: Math.max(0, Math.min(1, score)), reason: reasons.join('；') }
+  return { score: Math.max(0, Math.min(1, score)), reasons }
 }
 
 /**
@@ -338,6 +350,7 @@ export function diagnose(text: string): FixCandidate[] {
 
   const candidates: FixCandidate[] = []
 
+  /** 返回推送。 */
   const push = (from: string, to: string): void => {
     const { bytes, lossless } = textToBytes(text, from)
     if (!lossless && isSingleByte(from) === false) {
@@ -347,8 +360,8 @@ export function diagnose(text: string): FixCandidate[] {
     if (!fixed || fixed === text) {
       return
     }
-    const { score, reason } = scoreCandidate(text, fixed)
-    candidates.push({ fromEncoding: from, toEncoding: to, text: fixed, score, reason })
+    const { score, reasons } = scoreCandidate(text, fixed)
+    candidates.push({ fromEncoding: from, toEncoding: to, text: fixed, score, reasons })
   }
 
   push('iso-8859-1', 'utf-8')
@@ -432,8 +445,17 @@ export function guessEncoding(bytes: Uint8Array): GuessResult[] {
   return results.sort((a, b) => b.score - a.score)
 }
 
-/** 把字节串转成「十六进制 + ASCII 侧栏」的十六进制视图（前 limit 字节） */
-export function toHexDump(bytes: Uint8Array, limit = 512): string {
+/**
+ * 把字节串转成「十六进制 + ASCII 侧栏」的十六进制视图（前 limit 字节）。
+ *
+ * 🔴 `overflowNote` 由调用方注入 —— 截断提示是**界面文案**，走词条表；
+ *    这里不写死中文（本函数只被编码修复页使用）。
+ */
+export function toHexDump(
+  bytes: Uint8Array,
+  limit = 512,
+  overflowNote?: (total: number, shown: number) => string,
+): string {
   const lines: string[] = []
   const slice = bytes.subarray(0, limit)
   for (let offset = 0; offset < slice.length; offset += 16) {
@@ -444,7 +466,11 @@ export function toHexDump(bytes: Uint8Array, limit = 512): string {
     lines.push(`${offset.toString(16).toUpperCase().padStart(8, '0')}  ${hex.padEnd(47, ' ')}  |${ascii}|`)
   }
   if (bytes.length > limit) {
-    lines.push(`… 共 ${bytes.length} 字节，仅显示前 ${limit} 字节`)
+    lines.push(
+      overflowNote
+        ? overflowNote(bytes.length, limit)
+        : `… ${bytes.length} bytes, showing the first ${limit}`,
+    )
   }
   return lines.join('\n')
 }

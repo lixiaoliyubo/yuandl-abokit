@@ -15,13 +15,13 @@
 /** 缩进宽度（空格数） */
 export const JSON_INDENT_WIDTH = 4
 
-/** 格式化 JSON。解析失败会抛错（由调用方捕获展示）。 */
+/** 格式化 JSON。 */
 export function formatJson(text: string): string {
   const value: unknown = JSON.parse(text)
   return JSON.stringify(value, null, JSON_INDENT_WIDTH)
 }
 
-/** 压缩 JSON（去掉所有非必要空白）。 */
+/** 返回压缩 JSON。 */
 export function compressJson(text: string): string {
   const value: unknown = JSON.parse(text)
   return JSON.stringify(value)
@@ -43,7 +43,7 @@ export interface JsonTreeNode {
   children?: JsonTreeNode[]
 }
 
-/** 把一个 JSON 值转成树节点。 */
+/** 构建 JSON 树。 */
 export function buildJsonTree(value: unknown, key = 'root', label = 'root'): JsonTreeNode {
   const kind = detectKind(value)
   const node: JsonTreeNode = {
@@ -66,6 +66,7 @@ export function buildJsonTree(value: unknown, key = 'root', label = 'root'): Jso
   return node
 }
 
+/** 检测种类。 */
 function detectKind(value: unknown): JsonNodeKind {
   if (value === null) {
     return 'null'
@@ -88,6 +89,7 @@ function detectKind(value: unknown): JsonNodeKind {
   }
 }
 
+/** 描述种类。 */
 function describeKind(kind: JsonNodeKind): string {
   switch (kind) {
     case 'object':
@@ -104,6 +106,7 @@ function describeKind(kind: JsonNodeKind): string {
   }
 }
 
+/** 返回预览图。 */
 function previewOf(value: unknown, kind: JsonNodeKind): string {
   switch (kind) {
     case 'object':
@@ -124,6 +127,18 @@ function previewOf(value: unknown, kind: JsonNodeKind): string {
 // JSON 解析（宽松模式 + 友好错误 + 节点计数）
 // ---------------------------------------------------------------------------
 
+/**
+ * 🔴 i18n 说明：错误文案**不直接写死中文**，而是产出
+ *    `{ key, params }` 结构，由页面用
+ *    `t('pages.jsonFormat.errors.' + key, params)` 渲染。
+ */
+export interface JsonErrorText {
+  /** 词条 key 后缀（拼在 `pages.jsonFormat.errors.` 之后） */
+  key: string
+  /** 词条插值参数 */
+  params?: Record<string, unknown>
+}
+
 /** JSON 错误位置 */
 export interface JsonErrorLocation {
   line: number
@@ -136,8 +151,8 @@ export type JsonParseOutcome =
   | { status: 'ok'; value: unknown; elapsedMs: number }
   | {
       status: 'error'
-      /** 已翻译的中文提示 */
-      message: string
+      /** 错误文案（词条 key + 参数，由页面 t() 渲染） */
+      error: JsonErrorText
       /** 原始英文错误（备查） */
       raw: string
       location: JsonErrorLocation | null
@@ -166,7 +181,7 @@ export function parseJsonLoose(text: string, keepEscape: boolean): JsonParseOutc
     const raw = cause instanceof Error ? cause.message : String(cause)
     return {
       status: 'error',
-      message: friendlyJsonError(raw, text),
+      error: friendlyJsonError(raw),
       raw,
       location: locateJsonError(raw, text),
       elapsedMs: performance.now() - started,
@@ -174,7 +189,7 @@ export function parseJsonLoose(text: string, keepEscape: boolean): JsonParseOutc
   }
 }
 
-/** 从 V8 报错文本里抽出错误位置；同时支持 `line/column` 与 `position` 两种格式。 */
+/** 定位 JSON 错误。 */
 export function locateJsonError(raw: string, text: string): JsonErrorLocation | null {
   const lineCol = raw.match(/line (\d+) column (\d+)/)
   if (lineCol) {
@@ -191,32 +206,37 @@ export function locateJsonError(raw: string, text: string): JsonErrorLocation | 
   return null
 }
 
-/** 把 V8 的英文 JSON 报错翻成中文（未命中则退回原文），并附上行列位置。 */
-export function friendlyJsonError(raw: string, text: string): string {
+/**
+ * 把 V8 的英文 JSON 报错映射成**词条 key + 参数**（未命中则退回 `unknown`）。
+ *
+ * 🔴 这里**不产出成品文案** —— 成品文案要交给页面的 `t()` 渲染，
+ *    否则英文态下错误提示仍是中文。
+ */
+export function friendlyJsonError(raw: string): JsonErrorText {
   const table: Array<[RegExp, string]> = [
-    [/Unexpected token (.+?) in JSON/, '存在无法识别的符号 $1，请检查引号与逗号'],
-    [/Unexpected string in JSON/, '出现未闭合的字符串（缺少结束引号）'],
-    [/Unexpected end of JSON input/, 'JSON 意外结束（可能缺少右括号 } 或 ]）'],
-    [/Expected double-quoted property name/, '属性名必须使用英文双引号包裹，如 "name"'],
-    [/Unexpected number in JSON/, '出现意外的数字，请检查逗号与括号'],
-    [/Expected ',' or '}' after property value/, '属性值后缺少逗号或右括号'],
-    [/Unexpected non-whitespace character/, '存在多余或非法字符'],
+    [/Unexpected token '?(.+?)'?(?:,| in JSON)/, 'unexpectedToken'],
+    [/Unexpected string in JSON/, 'unexpectedString'],
+    [/Unterminated string in JSON/, 'unexpectedString'],
+    [/Unexpected end of JSON input/, 'unexpectedEnd'],
+    [/Expected double-quoted property name/, 'expectedQuotedKey'],
+    [/Unexpected number in JSON/, 'unexpectedNumber'],
+    [/Expected ',' or '}' after property value/, 'missingComma'],
+    [/Unexpected non-whitespace character/, 'illegalChar'],
   ]
 
-  let base = raw
-  for (const [pattern, zh] of table) {
+  for (const [pattern, key] of table) {
     const matched = raw.match(pattern)
     if (matched) {
-      base = zh.replace('$1', matched[1] ?? '')
-      break
+      return key === 'unexpectedToken'
+        ? { key, params: { token: matched[1] ?? '' } }
+        : { key }
     }
   }
 
-  const location = locateJsonError(raw, text)
-  return location ? `${base}（第 ${location.line} 行，第 ${location.col} 列）` : base
+  return { key: 'unknown', params: { msg: raw } }
 }
 
-/** 统计 JSON 值的节点数（对象 / 数组自身各算 1 个节点，与参考工具一致）。 */
+/** 统计 JSON 节点。 */
 export function countJsonNodes(value: unknown): number {
   if (value === null || typeof value !== 'object') {
     return 1
@@ -266,6 +286,7 @@ export interface JsonTreeRow {
   children: JsonTreeRow[]
 }
 
+/** 返回标量种类。 */
 function scalarKindOf(value: unknown): JsonScalarKind {
   if (value === null) {
     return 'nul'
@@ -279,7 +300,7 @@ function scalarKindOf(value: unknown): JsonScalarKind {
   return 'bool'
 }
 
-/** 按参考工具 `formatScalar` 输出标量文本（字符串带引号并转义）。 */
+/** 格式化标量。 */
 function formatScalar(value: unknown): string {
   return typeof value === 'string' ? `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"` : String(value)
 }
@@ -293,7 +314,7 @@ function formatScalarRaw(value: unknown): string {
   return typeof value === 'string' ? value : String(value)
 }
 
-/** 把 JSON 值递归转成自绘树节点。 */
+/** 构建 JSON 树行。 */
 export function buildJsonTreeRows(
   value: unknown,
   key: string | number | null,
@@ -334,7 +355,7 @@ export function buildJsonTreeRows(
   return node
 }
 
-/** 节点路径 → 唯一键（折叠状态表用）。 */
+/** 返回 JSON 行键。 */
 export function jsonRowKey(path: Array<string | number>): string {
   return JSON.stringify(path)
 }
@@ -343,7 +364,6 @@ export function jsonRowKey(path: Array<string | number>): string {
 // JSON 树就地编辑（点键改键名 / 点值改值）
 // ---------------------------------------------------------------------------
 
-/** 规范化用户输入的键名：去掉首尾空白与包裹的双引号。 */
 export function normalizeJsonKey(raw: string): string {
   let key = String(raw).trim()
   if (key.length >= 2 && key.startsWith('"') && key.endsWith('"')) {
@@ -369,7 +389,7 @@ export function parseJsonScalar(raw: string): unknown {
   }
 }
 
-/** 按键路径写值（路径为空时返回新值，交由调用方替换根）。 */
+/** 设置 JSON 按照路径。 */
 export function setJsonByPath(root: unknown, path: Array<string | number>, value: unknown): unknown {
   if (path.length === 0) {
     return value
@@ -432,12 +452,11 @@ export function renameJsonKey(
 // JSON → XML
 // ---------------------------------------------------------------------------
 
-/** XML 标签名净化：只保留字母/数字/下划线/汉字/点/连字符，其余替换为 `_`。 */
 function safeXmlTag(name: string, fallback: string): string {
   return name.replace(/[^\w\u4e00-\u9fa5.-]/g, '_') || fallback
 }
 
-/** XML 文本转义（属性值同样适用：先转义实体再补 `"`）。 */
+/** 转义 XML 文本。 */
 function escapeXmlText(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
@@ -459,6 +478,7 @@ export function jsonToXml(value: unknown, rootName = 'root'): string {
   const lines: string[] = []
   const root = safeXmlTag(String(rootName || 'root'), 'root')
 
+  /** 返回遍历结果。 */
   function walk(node: unknown, key: string, depth: number): void {
     const pad = '  '.repeat(depth)
     const tag = safeXmlTag(String(key), 'item')
@@ -578,6 +598,7 @@ export function formatXml(text: string, options: XmlFormatOptions): string {
 
   return lines.join(minified ? '' : '\n')
 
+  /** 追加节点。 */
   function appendNode(node: Node, depth: number): void {
     switch (node.nodeType) {
       case Node.ELEMENT_NODE:
@@ -606,6 +627,7 @@ export function formatXml(text: string, options: XmlFormatOptions): string {
     }
   }
 
+  /** 追加元素。 */
   function appendElement(element: Element, depth: number): void {
     const name = element.nodeName
     const attributes = Array.from(element.attributes)
@@ -656,12 +678,14 @@ export function formatXml(text: string, options: XmlFormatOptions): string {
     push(`</${name}>`, depth, true)
   }
 
+  /** 返回 contains C 数据。 */
   function containsCData(element: Element): boolean {
     return Array.from(element.childNodes).some(
       (child) => child.nodeType === Node.CDATA_SECTION_NODE,
     )
   }
 
+  /** 渲染行内。 */
   function renderInline(element: Element): string {
     return Array.from(element.childNodes)
       .map((child) => {
@@ -673,6 +697,7 @@ export function formatXml(text: string, options: XmlFormatOptions): string {
       .join('')
   }
 
+  /** 返回推送。 */
   function push(content: string, depth: number, closingTag = false): void {
     if (minified) {
       lines.push(content)
@@ -684,10 +709,12 @@ export function formatXml(text: string, options: XmlFormatOptions): string {
   }
 }
 
+/** 转义文本。 */
 function escapeText(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
+/** 转义属性。 */
 function escapeAttribute(value: string): string {
   return escapeText(value).replace(/"/g, '&quot;')
 }

@@ -7,11 +7,13 @@
 const enc = new TextEncoder()
 const dec = new TextDecoder()
 
+/** 将字节转换为十六进制。 */
 export function bytesToHex(b: ArrayBuffer | Uint8Array): string {
   const arr = b instanceof Uint8Array ? b : new Uint8Array(b)
   return Array.from(arr).map((x) => x.toString(16).padStart(2, '0')).join('')
 }
 
+/** 将字节转换为 Base64。 */
 export function bytesToBase64(b: ArrayBuffer | Uint8Array): string {
   const arr = b instanceof Uint8Array ? b : new Uint8Array(b)
   let s = ''
@@ -19,6 +21,7 @@ export function bytesToBase64(b: ArrayBuffer | Uint8Array): string {
   return btoa(s)
 }
 
+/** 将 Base64 转换为字节。 */
 export function base64ToBytes(s: string): Uint8Array {
   const bin = atob(s.replace(/\s/g, ''))
   const out = new Uint8Array(bin.length)
@@ -26,6 +29,7 @@ export function base64ToBytes(s: string): Uint8Array {
   return out
 }
 
+/** 将十六进制转换为字节。 */
 export function hexToBytes(s: string): Uint8Array {
   const h = s.replace(/\s/g, '')
   if (h.length % 2) throw new Error('十六进制长度必须为偶数')
@@ -68,6 +72,7 @@ export interface AesResult {
   ivB64: string
 }
 
+/** 返回派生 AES 键。 */
 async function deriveAesKey(p: AesParams, salt: Uint8Array): Promise<CryptoKey> {
   const base = await crypto.subtle.importKey('raw', enc.encode(p.password), 'PBKDF2', false, ['deriveKey'])
   return crypto.subtle.deriveKey(
@@ -79,6 +84,7 @@ async function deriveAesKey(p: AesParams, salt: Uint8Array): Promise<CryptoKey> 
   )
 }
 
+/** 返回 AES 加密。 */
 export async function aesEncrypt(plaintext: string, p: AesParams): Promise<AesResult> {
   if (!p.password) throw new Error('口令不能为空')
   const salt = p.saltB64 ? base64ToBytes(p.saltB64) : crypto.getRandomValues(new Uint8Array(16))
@@ -88,6 +94,7 @@ export async function aesEncrypt(plaintext: string, p: AesParams): Promise<AesRe
   return { cipherB64: bytesToBase64(cipher), cipherHex: bytesToHex(cipher), saltB64: bytesToBase64(salt), ivB64: bytesToBase64(iv) }
 }
 
+/** 返回 AES 解密。 */
 export async function aesDecrypt(cipherText: string, p: AesParams): Promise<string> {
   if (!p.password) throw new Error('口令不能为空')
   if (!p.saltB64 || !p.ivB64) throw new Error('解密需要提供盐与 IV（加密时已输出）')
@@ -113,6 +120,7 @@ export interface RsaKeyPairText {
   privateKeyPkcs8: string
 }
 
+/** 返回 RSA Generate。 */
 export async function rsaGenerate(bits: RsaBits, hash: HashAlg, format: OutFormat): Promise<RsaKeyPairText> {
   const pair = await crypto.subtle.generateKey(
     { name: 'RSA-OAEP', modulusLength: bits, publicExponent: new Uint8Array([1, 0, 1]), hash },
@@ -125,6 +133,7 @@ export async function rsaGenerate(bits: RsaBits, hash: HashAlg, format: OutForma
   return { publicKeySpki: toText(spki), privateKeyPkcs8: toText(pkcs8) }
 }
 
+/** 返回 RSA 加密。 */
 export async function rsaEncrypt(publicKeyText: string, plaintext: string, hash: HashAlg): Promise<string> {
   const bytes = /^[0-9a-fA-F\s]+$/.test(publicKeyText) && publicKeyText.replace(/\s/g, '').startsWith('3082')
     ? hexToBytes(publicKeyText)
@@ -134,6 +143,7 @@ export async function rsaEncrypt(publicKeyText: string, plaintext: string, hash:
   return bytesToBase64(out)
 }
 
+/** 返回 RSA 解密。 */
 export async function rsaDecrypt(privateKeyText: string, cipherB64: string, hash: HashAlg): Promise<string> {
   const bytes = /^[0-9a-fA-F\s]+$/.test(privateKeyText) && privateKeyText.replace(/\s/g, '').startsWith('3082')
     ? hexToBytes(privateKeyText)

@@ -398,7 +398,7 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .port-proxy-page {
   display: flex;
   flex-direction: column;
@@ -468,7 +468,7 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
 
 .log-box :deep(textarea) {
   font-family: Consolas, 'Courier New', monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.5;
 }
 

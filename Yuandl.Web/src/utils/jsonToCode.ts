@@ -100,6 +100,7 @@ const CJK_PATTERN = /[\u4e00-\u9fa5]/
 const ISO_DATE_TIME =
   /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}(?::\d{2})?)?)?$/
 
+/** 返回天月份。 */
 function daysInMonth(year: number, month: number): number {
   const lengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
   if (month === 2) {
@@ -109,6 +110,7 @@ function daysInMonth(year: number, month: number): number {
   return lengths[month - 1]
 }
 
+/** 判断是否 ISO 日期时间。 */
 export function isIsoDateTime(text: string): boolean {
   const match = ISO_DATE_TIME.exec(text)
   if (!match) {
@@ -159,6 +161,7 @@ function commentText(node: JsonNode): string {
   return CJK_PATTERN.test(text) ? text : ''
 }
 
+/** 首字母大写。 */
 function capitalize(text: string): string {
   return text.length === 0 ? text : text[0].toUpperCase() + text.slice(1)
 }
@@ -209,6 +212,7 @@ interface LanguageProfile {
   assemble(blocks: string[], className: string, nameSpace: string): string
 }
 
+/** 返回语言信息。 */
 function languageInfo(id: TargetLanguage): TargetLanguageInfo {
   const found = TARGET_LANGUAGES.find((item) => item.id === id)
   if (!found) {
@@ -495,6 +499,7 @@ function buildClass(
   classes.push({ name: profile.declareName(base), members })
 }
 
+/** 返回解析结果类型。 */
 function resolveType(
   name: string,
   node: JsonNode,
@@ -560,6 +565,7 @@ function sanitizeXmlName(name: string): string {
   return sanitized
 }
 
+/** 转换为 XML 元素。 */
 function toXmlElement(name: string, node: JsonNode): XmlElement {
   switch (node.kind) {
     case 'object':
@@ -585,6 +591,7 @@ function toXmlElement(name: string, node: JsonNode): XmlElement {
   }
 }
 
+/** 转义 XML 文本。 */
 function escapeXmlText(text: string): string {
   // NewLineHandling.Replace：文本里的换行统一成 CRLF
   return text
@@ -594,6 +601,7 @@ function escapeXmlText(text: string): string {
     .replace(/>/g, '&gt;')
 }
 
+/** 写入 Compact。 */
 function writeCompact(element: XmlElement): string {
   if (element.children.length > 0) {
     return `<${element.name}>${element.children.map(writeCompact).join('')}</${element.name}>`
@@ -606,6 +614,7 @@ function writeCompact(element: XmlElement): string {
   return `<${element.name}>${escapeXmlText(element.text)}</${element.name}>`
 }
 
+/** 判断是否 Well Formed。 */
 function isWellFormed(element: XmlElement): boolean {
   if (!XML_NAME.test(element.name)) {
     return false
@@ -613,6 +622,7 @@ function isWellFormed(element: XmlElement): boolean {
   return element.children.every(isWellFormed)
 }
 
+/** 返回美化 Print。 */
 function prettyPrint(element: XmlElement, depth: number): string {
   const pad = '    '.repeat(depth)
 

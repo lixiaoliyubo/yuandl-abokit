@@ -17,6 +17,7 @@ const input = ref('Server=rm-xxxx.mysql.rds.aliyuncs.com;Port=3306;Uid=dev;Pwd=S
 const info = computed(() => parseConnString(input.value))
 const revealed = ref(new Set<string>())
 
+/** 切换显示。 */
 function toggleReveal(key: string) {
   const s = new Set(revealed.value)
   if (s.has(key)) s.delete(key)
@@ -24,6 +25,7 @@ function toggleReveal(key: string) {
   revealed.value = s
 }
 
+/** 复制字段。 */
 async function copyField(f: { value: string }) {
   try {
     await navigator.clipboard.writeText(f.value)
@@ -41,6 +43,7 @@ const bUser = ref('')
 const bPwd = ref('')
 const bDb = ref('')
 const built = computed(() => buildConnString(bKind.value, bHost.value, bPort.value, bUser.value, bPwd.value, bDb.value))
+/** 复制 Built。 */
 async function copyBuilt() {
   try {
     await navigator.clipboard.writeText(built.value)
@@ -124,7 +127,7 @@ async function copyBuilt() {
 
 .mono {
   font-family: Consolas, 'Courier New', monospace;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .secret {

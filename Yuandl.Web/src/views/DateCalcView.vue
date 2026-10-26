@@ -2,9 +2,10 @@
 
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
-  WEEKDAY_NAMES,
+  WEEKDAY_LABEL_KEYS,
   addDays,
   addMonths,
   addWorkdays,
@@ -16,7 +17,7 @@ import {
   diffDays,
   distance,
   formatDate,
-  formatDateCn,
+  formatDateLocalized,
   isLeapYear,
   parseDate,
   quarterOf,
@@ -43,8 +44,13 @@ defineOptions({ name: "utility-date-calc" });
  */
 
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
+const { t, locale } = useI18n()
 
-async function copyText(text: string, label = '内容'): Promise<void> {
+/** 列表分隔符：中文「、」/ 英文「, 」 */
+const listSeparator = computed(() => (locale.value === 'en-US' ? ', ' : '、'))
+
+/** 复制文本。 */
+async function copyText(text: string, label?: string): Promise<void> {
   if (!text) {
     return
   }
@@ -54,9 +60,9 @@ async function copyText(text: string, label = '内容'): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`${label}已复制`)
+    ElMessage.success(t('pages.dateCalc.copied', { label: label ?? t('pages.dateCalc.contentLabel') }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.dateCalc.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -86,10 +92,10 @@ const excludeSet = computed(() => {
 
 const invalidHint = computed(() => {
   if (!startDate.value && startText.value.trim()) {
-    return '开始日期格式不对，应为 yyyy-MM-dd'
+    return t('pages.dateCalc.invalidStart')
   }
   if (!endDate.value && endText.value.trim()) {
-    return '结束日期格式不对，应为 yyyy-MM-dd'
+    return t('pages.dateCalc.invalidEnd')
   }
   return ''
 })
@@ -111,35 +117,39 @@ const ordered = computed(() => {
     : { early: endDate.value, late: startDate.value, reversed: true }
 })
 
-const quickRanges: Array<{ kind: Parameters<typeof quickRange>[0]; label: string }> = [
-  { kind: 'today', label: '今天' },
-  { kind: 'yesterday', label: '昨天' },
-  { kind: 'this-week', label: '本周' },
-  { kind: 'last-week', label: '上周' },
-  { kind: 'this-month', label: '本月' },
-  { kind: 'last-month', label: '上月' },
-  { kind: 'quarter', label: '本季度' },
-  { kind: 'this-year', label: '今年' },
-  { kind: 'last-7', label: '近 7 天' },
-  { kind: 'last-30', label: '近 30 天' },
+const quickRanges: Array<{ kind: Parameters<typeof quickRange>[0]; labelKey: string }> = [
+  { kind: 'today', labelKey: 'pages.dateCalc.quickToday' },
+  { kind: 'yesterday', labelKey: 'pages.dateCalc.quickYesterday' },
+  { kind: 'this-week', labelKey: 'pages.dateCalc.quickThisWeek' },
+  { kind: 'last-week', labelKey: 'pages.dateCalc.quickLastWeek' },
+  { kind: 'this-month', labelKey: 'pages.dateCalc.quickThisMonth' },
+  { kind: 'last-month', labelKey: 'pages.dateCalc.quickLastMonth' },
+  { kind: 'quarter', labelKey: 'pages.dateCalc.quickQuarter' },
+  { kind: 'this-year', labelKey: 'pages.dateCalc.quickThisYear' },
+  { kind: 'last-7', labelKey: 'pages.dateCalc.quickLast7' },
+  { kind: 'last-30', labelKey: 'pages.dateCalc.quickLast30' },
 ]
 
+/** 应用 Quick。 */
 function applyQuick(kind: Parameters<typeof quickRange>[0]): void {
   const [from, to] = quickRange(kind, todayDate)
   startText.value = formatDate(from)
   endText.value = formatDate(to)
 }
 
+/** 处理交换。 */
 function swap(): void {
   const tmp = startText.value
   startText.value = endText.value
   endText.value = tmp
 }
 
+/** 设置启动今天。 */
 function setStartToday(): void {
   startText.value = formatDate(todayDate)
 }
 
+/** 设置 End 今天。 */
 function setEndToday(): void {
   endText.value = formatDate(todayDate)
 }
@@ -203,7 +213,8 @@ const age = computed(() => (birthDate.value ? ageInfo(birthDate.value, todayDate
 /* -------------------------------------------------------------------------- */
 
 function weekdayName(value: number): string {
-  return WEEKDAY_NAMES[value] ?? '—'
+  const key = WEEKDAY_LABEL_KEYS[value]
+  return key ? t(key) : '—'
 }
 
 /** 单个日期的信息卡：周几 / 年内第几天 / 季度 / 是否闰年 */
@@ -213,9 +224,9 @@ function describeDate(value: PlainDate | null): string {
   }
   const parts = [
     weekdayName(weekdayOf(value)),
-    `第 ${dayOfYear(value)} 天`,
+    t('pages.dateCalc.dayOfYearLabel', { days: dayOfYear(value) }),
     `Q${quarterOf(value)}`,
-    isLeapYear(value.year) ? '闰年' : '平年',
+    isLeapYear(value.year) ? t('pages.dateCalc.leapYear') : t('pages.dateCalc.commonYear'),
   ]
   return parts.join(' · ')
 }
@@ -228,14 +239,20 @@ const summary = computed(() => {
     return ''
   }
   return [
-    `区间：${formatDate(o.early)} → ${formatDate(o.late)}${o.reversed ? '（已按先后排序）' : ''}`,
-    `日历天数：${Math.abs(r.days)} 天`,
-    `工作日：${r.workdays} 天（不含法定节假日）`,
-    `周末：${r.weekends} 天`,
-    `整周：${r.weekDiff} 周 ${r.weeksRemainder} 天`,
-    `满月：${r.months} 个月 ${r.monthsRemainder} 天`,
-    `满年：${r.years} 年 ${r.yearsMonths} 个月 ${r.yearsDays} 天`,
-    `覆盖季度：${r.quarters.join('、')}`,
+    o.reversed
+      ? t('pages.dateCalc.summaryRangeSorted', { start: formatDate(o.early), end: formatDate(o.late) })
+      : t('pages.dateCalc.summaryRange', { start: formatDate(o.early), end: formatDate(o.late) }),
+    t('pages.dateCalc.summaryCalendarDays', { days: Math.abs(r.days) }),
+    t('pages.dateCalc.summaryWorkdays', { days: r.workdays }),
+    t('pages.dateCalc.summaryWeekends', { days: r.weekends }),
+    t('pages.dateCalc.summaryFullWeeks', { weeks: r.weekDiff, days: r.weeksRemainder }),
+    t('pages.dateCalc.summaryFullMonths', { months: r.months, days: r.monthsRemainder }),
+    t('pages.dateCalc.summaryFullYears', {
+      years: r.years,
+      months: r.yearsMonths,
+      days: r.yearsDays,
+    }),
+    t('pages.dateCalc.summaryQuarters', { quarters: r.quarters.join(listSeparator.value) }),
   ].join('\n')
 })
 </script>
@@ -244,29 +261,31 @@ const summary = computed(() => {
   <div class="date-range">
     <el-card shadow="never" class="block">
       <div class="block-header">
-        <span class="block-title">区间计算</span>
+        <span class="block-title">{{ t('pages.dateCalc.rangeTitle') }}</span>
         <span class="block-actions">
-          <el-button size="small" text @click="setStartToday">开始=今天</el-button>
-          <el-button size="small" text @click="setEndToday">结束=今天</el-button>
-          <el-button size="small" text @click="swap">对调</el-button>
-          <el-button size="small" text :disabled="!summary" @click="copyText(summary, '区间结果')">复制结果</el-button>
+          <el-button size="small" text @click="setStartToday">{{ t('pages.dateCalc.startIsToday') }}</el-button>
+          <el-button size="small" text @click="setEndToday">{{ t('pages.dateCalc.endIsToday') }}</el-button>
+          <el-button size="small" text @click="swap">{{ t('pages.dateCalc.swap') }}</el-button>
+          <el-button size="small" text :disabled="!summary" @click="copyText(summary, t('pages.dateCalc.rangeResultLabel'))">
+            {{ t('pages.dateCalc.copyResult') }}
+          </el-button>
         </span>
       </div>
 
       <div class="row">
-        <span class="row-label">开始</span>
+        <span class="row-label">{{ t('pages.dateCalc.labelStart') }}</span>
         <el-input v-model="startText" class="w-160" placeholder="yyyy-MM-dd" clearable />
         <span class="row-note">{{ describeDate(startDate) }}</span>
 
-        <span class="row-label">结束</span>
+        <span class="row-label">{{ t('pages.dateCalc.labelEnd') }}</span>
         <el-input v-model="endText" class="w-160" placeholder="yyyy-MM-dd" clearable />
         <span class="row-note">{{ describeDate(endDate) }}</span>
       </div>
 
       <div class="row quick-row">
-        <span class="row-label">快捷</span>
+        <span class="row-label">{{ t('pages.dateCalc.labelQuick') }}</span>
         <el-button v-for="item in quickRanges" :key="item.kind" size="small" @click="applyQuick(item.kind)">
-          {{ item.label }}
+          {{ t(item.labelKey) }}
         </el-button>
       </div>
 
@@ -274,86 +293,130 @@ const summary = computed(() => {
 
       <div v-if="result && ordered" class="cards">
         <div class="card highlight">
-          <span class="card-label">日历天数</span>
-          <span class="card-value">{{ Math.abs(result.days) }}<em>天</em></span>
-          <span class="card-sub">含首尾共 {{ Math.abs(result.days) + 1 }} 天</span>
+          <span class="card-label">{{ t('pages.dateCalc.cardCalendarDays') }}</span>
+          <span class="card-value">
+            {{ Math.abs(result.days) }}<em>{{ t('pages.dateCalc.unitDay') }}</em>
+          </span>
+          <span class="card-sub">
+            {{ t('pages.dateCalc.cardCalendarDaysSub', { days: Math.abs(result.days) + 1 }) }}
+          </span>
         </div>
         <div class="card highlight">
-          <span class="card-label">工作日</span>
-          <span class="card-value">{{ result.workdays }}<em>天</em></span>
-          <span class="card-sub">跳过周末{{ excludeSet.size ? `，已排除 ${excludeSet.size} 天` : '，不含法定节假日' }}</span>
+          <span class="card-label">{{ t('pages.dateCalc.cardWorkdays') }}</span>
+          <span class="card-value">
+            {{ result.workdays }}<em>{{ t('pages.dateCalc.unitDay') }}</em>
+          </span>
+          <span class="card-sub">
+            {{
+              excludeSet.size
+                ? t('pages.dateCalc.cardWorkdaysSubExcluded', { days: excludeSet.size })
+                : t('pages.dateCalc.cardWorkdaysSub')
+            }}
+          </span>
         </div>
         <div class="card">
-          <span class="card-label">周末</span>
-          <span class="card-value">{{ result.weekends }}<em>天</em></span>
-          <span class="card-sub">周六 + 周日</span>
+          <span class="card-label">{{ t('pages.dateCalc.cardWeekends') }}</span>
+          <span class="card-value">
+            {{ result.weekends }}<em>{{ t('pages.dateCalc.unitDay') }}</em>
+          </span>
+          <span class="card-sub">{{ t('pages.dateCalc.cardWeekendsSub') }}</span>
         </div>
         <div class="card">
-          <span class="card-label">整周</span>
-          <span class="card-value">{{ result.weekDiff }}<em>周</em></span>
-          <span class="card-sub">余 {{ result.weeksRemainder }} 天</span>
+          <span class="card-label">{{ t('pages.dateCalc.cardFullWeeks') }}</span>
+          <span class="card-value">
+            {{ result.weekDiff }}<em>{{ t('pages.dateCalc.unitWeek') }}</em>
+          </span>
+          <span class="card-sub">{{ t('pages.dateCalc.cardFullMonthsSub', { days: result.weeksRemainder }) }}</span>
         </div>
         <div class="card">
-          <span class="card-label">满月</span>
-          <span class="card-value">{{ result.months }}<em>个月</em></span>
-          <span class="card-sub">余 {{ result.monthsRemainder }} 天</span>
+          <span class="card-label">{{ t('pages.dateCalc.cardFullMonths') }}</span>
+          <span class="card-value">
+            {{ result.months }}<em>{{ t('pages.dateCalc.unitMonth') }}</em>
+          </span>
+          <span class="card-sub">{{ t('pages.dateCalc.cardFullMonthsSub', { days: result.monthsRemainder }) }}</span>
         </div>
         <div class="card">
-          <span class="card-label">满年</span>
-          <span class="card-value">{{ result.years }}<em>年</em></span>
-          <span class="card-sub">{{ result.yearsMonths }} 个月 {{ result.yearsDays }} 天</span>
+          <span class="card-label">{{ t('pages.dateCalc.cardFullYears') }}</span>
+          <span class="card-value">
+            {{ result.years }}<em>{{ t('pages.dateCalc.unitYear') }}</em>
+          </span>
+          <span class="card-sub">
+            {{ t('pages.dateCalc.cardFullYearsSub', { months: result.yearsMonths, days: result.yearsDays }) }}
+          </span>
         </div>
       </div>
 
       <el-descriptions v-if="result && ordered" :column="2" border size="small" class="detail">
-        <el-descriptions-item label="区间">{{ formatDate(ordered.early) }} → {{ formatDate(ordered.late) }}</el-descriptions-item>
-        <el-descriptions-item label="顺序">
-          {{ ordered.reversed ? '输入顺序与时间先后相反，展示已自动对齐' : '正常（开始早于结束）' }}
+        <el-descriptions-item :label="t('pages.dateCalc.descRange')">
+          {{ formatDate(ordered.early) }} → {{ formatDate(ordered.late) }}
         </el-descriptions-item>
-        <el-descriptions-item label="覆盖季度">{{ result.quarters.join('、') || '—' }}</el-descriptions-item>
-        <el-descriptions-item label="同期判定">
-          {{ result.sameWeek ? '同一周' : '跨周' }} · {{ result.sameMonth ? '同一月' : '跨月' }} ·
-          {{ result.sameYear ? '同一年' : '跨年' }}
+        <el-descriptions-item :label="t('pages.dateCalc.descOrder')">
+          {{ ordered.reversed ? t('pages.dateCalc.descOrderReversed') : t('pages.dateCalc.descOrderNormal') }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="t('pages.dateCalc.descQuarters')">
+          {{ result.quarters.join(listSeparator) || '—' }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="t('pages.dateCalc.descSamePeriod')">
+          {{ result.sameWeek ? t('pages.dateCalc.sameWeek') : t('pages.dateCalc.crossWeek') }} ·
+          {{ result.sameMonth ? t('pages.dateCalc.sameMonth') : t('pages.dateCalc.crossMonth') }} ·
+          {{ result.sameYear ? t('pages.dateCalc.sameYear') : t('pages.dateCalc.crossYear') }}
         </el-descriptions-item>
       </el-descriptions>
 
       <div class="row">
-        <span class="row-label">排除</span>
-        <el-input v-model="excludeText" type="textarea" :rows="2" class="flex-1" placeholder="法定节假日，一行一个 yyyy-MM-dd（用于从工作日里扣掉）" />
+        <span class="row-label">{{ t('pages.dateCalc.labelExclude') }}</span>
+        <el-input
+          v-model="excludeText"
+          type="textarea"
+          :rows="2"
+          class="flex-1"
+          :placeholder="t('pages.dateCalc.excludePlaceholder')"
+        />
       </div>
-      <div class="hint">
-        「工作日」只跳过周六周日，<strong>不含法定节假日</strong> —— 节假日要每年更新的数据表，中国还有调休补班，
-        内置一份必然过期。把当年的节假日贴进上面的「排除」，算出来的才是真实工作日。
-      </div>
+      <div class="hint">{{ t('pages.dateCalc.workdaysHint') }}</div>
     </el-card>
 
     <el-card shadow="never" class="block">
       <div class="block-header">
-        <span class="block-title">日期推算</span>
+        <span class="block-title">{{ t('pages.dateCalc.shiftTitle') }}</span>
         <span class="block-actions">
-          <el-button size="small" text :disabled="!shiftNormalized" @click="shiftNormalized && copyText(formatDate(shiftNormalized.target), '目标日期')">
-            复制日期
+          <el-button
+            size="small"
+            text
+            :disabled="!shiftNormalized"
+            @click="
+              shiftNormalized &&
+              copyText(formatDate(shiftNormalized.target), t('pages.dateCalc.targetDateLabel'))
+            "
+          >
+            {{ t('pages.dateCalc.copyDate') }}
           </el-button>
         </span>
       </div>
 
       <div class="row">
-        <span class="row-label">基准日</span>
+        <span class="row-label">{{ t('pages.dateCalc.labelBaseDate') }}</span>
         <el-input v-model="baseText" class="w-160" placeholder="yyyy-MM-dd" clearable />
         <span class="row-note">{{ describeDate(baseDate) }}</span>
         <el-input-number v-model="shiftAmount" :min="-36500" :max="36500" :step="1" controls-position="right" class="w-140" />
         <el-radio-group v-model="shiftUnit">
-          <el-radio-button value="day">天</el-radio-button>
-          <el-radio-button value="workday">工作日</el-radio-button>
-          <el-radio-button value="week">周</el-radio-button>
-          <el-radio-button value="month">月</el-radio-button>
-          <el-radio-button value="year">年</el-radio-button>
+          <el-radio-button value="day">{{ t('pages.dateCalc.unitDay') }}</el-radio-button>
+          <el-radio-button value="workday">{{ t('pages.dateCalc.cardWorkdays') }}</el-radio-button>
+          <el-radio-button value="week">{{ t('pages.dateCalc.unitWeek') }}</el-radio-button>
+          <el-radio-button value="month">{{ t('pages.dateCalc.unitMonthShort') }}</el-radio-button>
+          <el-radio-button value="year">{{ t('pages.dateCalc.unitYear') }}</el-radio-button>
         </el-radio-group>
       </div>
 
       <div v-if="shiftUnit === 'workday'" class="row">
-        <span class="row-label">排除</span>
-        <el-input v-model="shiftExcludeText" type="textarea" :rows="2" class="flex-1" placeholder="要跳过的节假日，一行一个 yyyy-MM-dd" />
+        <span class="row-label">{{ t('pages.dateCalc.labelExclude') }}</span>
+        <el-input
+          v-model="shiftExcludeText"
+          type="textarea"
+          :rows="2"
+          class="flex-1"
+          :placeholder="t('pages.dateCalc.shiftExcludePlaceholder')"
+        />
       </div>
 
       <div v-if="shiftNormalized" class="shift-result">
@@ -362,100 +425,125 @@ const summary = computed(() => {
           <span class="shift-weekday">{{ weekdayName(shiftNormalized.weekday) }}</span>
         </div>
         <div class="shift-detail">
-          <el-tag size="small" effect="plain">{{ formatDateCn(shiftNormalized.target) }}</el-tag>
-          <el-tag v-if="shiftUnit === 'workday'" size="small" effect="plain">跨过 {{ shiftNormalized.workdaysCrossed }} 个工作日</el-tag>
+          <el-tag size="small" effect="plain">{{ formatDateLocalized(shiftNormalized.target, locale) }}</el-tag>
+          <el-tag v-if="shiftUnit === 'workday'" size="small" effect="plain">
+            {{ t('pages.dateCalc.shiftCrossedWorkdays', { count: shiftNormalized.workdaysCrossed }) }}
+          </el-tag>
           <el-tag v-if="baseDate" size="small" effect="plain">
-            相差 {{ Math.abs(diffDays(baseDate, shiftNormalized.target)) }} 个日历日
+            {{ t('pages.dateCalc.shiftDiffDays', { count: Math.abs(diffDays(baseDate, shiftNormalized.target)) }) }}
           </el-tag>
         </div>
       </div>
-      <div class="hint">
-        加月 / 加年时，目标月天数不足会钳到月末（1 月 31 日 +1 月 = 2 月 28 或 29 日）。
-        加工作日时起点落在周末不消耗额度，从下一个工作日开始数。
-      </div>
+      <div class="hint">{{ t('pages.dateCalc.shiftHint') }}</div>
     </el-card>
 
     <el-card shadow="never" class="block">
       <div class="block-header">
-        <span class="block-title">年龄 / 生日</span>
+        <span class="block-title">{{ t('pages.dateCalc.ageTitle') }}</span>
         <span class="block-actions">
-          <el-button size="small" text @click="birthText = formatDate(todayDate)">设为今天</el-button>
+          <el-button size="small" text @click="birthText = formatDate(todayDate)">
+            {{ t('pages.dateCalc.setToday') }}
+          </el-button>
         </span>
       </div>
 
       <div class="row">
-        <span class="row-label">出生日期</span>
+        <span class="row-label">{{ t('pages.dateCalc.labelBirthDate') }}</span>
         <el-input v-model="birthText" class="w-160" placeholder="yyyy-MM-dd" clearable />
       </div>
 
       <div v-if="age" class="cards">
         <div class="card highlight">
-          <span class="card-label">周岁</span>
-          <span class="card-value">{{ age.years }}<em>岁</em></span>
-          <span class="card-sub">按公历生日计算</span>
+          <span class="card-label">{{ t('pages.dateCalc.cardYearsOld') }}</span>
+          <span class="card-value">
+            {{ age.years }}<em>{{ t('pages.dateCalc.unitYearOld') }}</em>
+          </span>
+          <span class="card-sub">{{ t('pages.dateCalc.cardYearsOldSub') }}</span>
         </div>
         <div class="card highlight">
-          <span class="card-label">距下次生日</span>
-          <span class="card-value">{{ age.daysToNext }}<em>天</em></span>
-          <span class="card-sub">{{ formatDate(age.next) }}（{{ weekdayName(weekdayOf(age.next)) }}）</span>
+          <span class="card-label">{{ t('pages.dateCalc.cardNextBirthday') }}</span>
+          <span class="card-value">
+            {{ age.daysToNext }}<em>{{ t('pages.dateCalc.unitDay') }}</em>
+          </span>
+          <span class="card-sub">
+            {{ formatDate(age.next) }}（{{ weekdayName(weekdayOf(age.next)) }}）
+          </span>
         </div>
         <div class="card">
-          <span class="card-label">生肖</span>
-          <span class="card-value">{{ age.zodiac }}</span>
-          <span class="card-sub">按公历年近似</span>
+          <span class="card-label">{{ t('pages.dateCalc.cardZodiac') }}</span>
+          <span class="card-value">{{ t(age.zodiac) }}</span>
+          <span class="card-sub">{{ t('pages.dateCalc.cardZodiacSub') }}</span>
         </div>
         <div class="card">
-          <span class="card-label">星座</span>
-          <span class="card-value small">{{ age.constellation }}</span>
-          <span class="card-sub">按公历日期</span>
+          <span class="card-label">{{ t('pages.dateCalc.cardConstellation') }}</span>
+          <span class="card-value small">{{ t(age.constellation) }}</span>
+          <span class="card-sub">{{ t('pages.dateCalc.cardConstellationSub') }}</span>
         </div>
         <div class="card">
-          <span class="card-label">当年第几天</span>
-          <span class="card-value">{{ age.dayOfYear }}<em>天</em></span>
-          <span class="card-sub">出生那年的序号</span>
+          <span class="card-label">{{ t('pages.dateCalc.cardDayOfYear') }}</span>
+          <span class="card-value">
+            {{ age.dayOfYear }}<em>{{ t('pages.dateCalc.unitDay') }}</em>
+          </span>
+          <span class="card-sub">{{ t('pages.dateCalc.cardDayOfYearSub') }}</span>
         </div>
         <div class="card">
-          <span class="card-label">出生星期</span>
+          <span class="card-label">{{ t('pages.dateCalc.cardBirthWeekday') }}</span>
           <span class="card-value small">{{ weekdayName(age.weekday) }}</span>
-          <span class="card-sub">{{ birthDate ? formatDateCn(birthDate) : '' }}</span>
+          <span class="card-sub">{{ birthDate ? formatDateLocalized(birthDate, locale) : '' }}</span>
         </div>
       </div>
-      <el-empty v-else description="填一个 yyyy-MM-dd 出生日期" :image-size="70" />
+      <el-empty v-else :description="t('pages.dateCalc.ageEmpty')" :image-size="70" />
     </el-card>
 
     <el-card shadow="never" class="block reference">
       <div class="block-header">
-        <span class="block-title">速查</span>
+        <span class="block-title">{{ t('pages.dateCalc.refTitle') }}</span>
       </div>
       <div class="ref-grid">
         <div class="ref-item">
-          <span class="ref-key">今天</span>
+          <span class="ref-key">{{ t('pages.dateCalc.quickToday') }}</span>
           <span class="ref-value">{{ formatDate(todayDate) }} · {{ weekdayName(weekdayOf(todayDate)) }}</span>
         </div>
         <div class="ref-item">
-          <span class="ref-key">本周</span>
+          <span class="ref-key">{{ t('pages.dateCalc.quickThisWeek') }}</span>
           <span class="ref-value">{{ formatDate(weekStart(todayDate)) }} → {{ formatDate(weekEnd(todayDate)) }}</span>
         </div>
         <div class="ref-item">
-          <span class="ref-key">本月天数</span>
-          <span class="ref-value">{{ daysInMonth(todayDate.year, todayDate.month) }} 天</span>
-        </div>
-        <div class="ref-item">
-          <span class="ref-key">本年</span>
+          <span class="ref-key">{{ t('pages.dateCalc.refMonthDays') }}</span>
           <span class="ref-value">
-            {{ isLeapYear(todayDate.year) ? '闰年 366 天' : '平年 365 天' }} · 已过 {{ dayOfYear(todayDate) }} 天
+            {{ daysInMonth(todayDate.year, todayDate.month) }} {{ t('pages.dateCalc.unitDay') }}
           </span>
         </div>
         <div class="ref-item">
-          <span class="ref-key">本季度剩余</span>
+          <span class="ref-key">{{ t('pages.dateCalc.refThisYear') }}</span>
           <span class="ref-value">
-            {{ countWorkdays(todayDate, { year: todayDate.year, month: quarterOf(todayDate) * 3, day: daysInMonth(todayDate.year, quarterOf(todayDate) * 3) }).workdays }} 个工作日
+            {{ isLeapYear(todayDate.year) ? t('pages.dateCalc.refLeapYear') : t('pages.dateCalc.refCommonYear') }} ·
+            {{ t('pages.dateCalc.refDaysPassed', { days: dayOfYear(todayDate) }) }}
           </span>
         </div>
         <div class="ref-item">
-          <span class="ref-key">本年度剩余</span>
+          <span class="ref-key">{{ t('pages.dateCalc.refQuarterLeft') }}</span>
           <span class="ref-value">
-            {{ countWorkdays(todayDate, { year: todayDate.year, month: 12, day: 31 }).workdays }} 个工作日（{{ diffDays(todayDate, { year: todayDate.year, month: 12, day: 31 }) }} 个日历日）
+            {{
+              t('pages.dateCalc.refWorkdays', {
+                count: countWorkdays(todayDate, {
+                  year: todayDate.year,
+                  month: quarterOf(todayDate) * 3,
+                  day: daysInMonth(todayDate.year, quarterOf(todayDate) * 3),
+                }).workdays,
+              })
+            }}
+          </span>
+        </div>
+        <div class="ref-item">
+          <span class="ref-key">{{ t('pages.dateCalc.refYearLeft') }}</span>
+          <span class="ref-value">
+            {{
+              t('pages.dateCalc.refWorkdaysWithDays', {
+                count: countWorkdays(todayDate, { year: todayDate.year, month: 12, day: 31 }).workdays,
+                days: diffDays(todayDate, { year: todayDate.year, month: 12, day: 31 }),
+              })
+            }}
           </span>
         </div>
       </div>
@@ -492,7 +580,7 @@ const summary = computed(() => {
 }
 
 .block-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
 }
 
@@ -509,13 +597,13 @@ const summary = computed(() => {
 }
 
 .row-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .row-note {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -560,12 +648,12 @@ const summary = computed(() => {
 }
 
 .card-label {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .card-value {
-  font-size: 24px;
+  font-size: var(--yd-font-xl);
   font-weight: 600;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -573,19 +661,19 @@ const summary = computed(() => {
 
   em {
     margin-left: 3px;
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     font-style: normal;
     font-weight: 400;
     color: var(--el-text-color-secondary);
   }
 
   &.small {
-    font-size: 18px;
+    font-size: var(--yd-font-md);
   }
 }
 
 .card-sub {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -594,7 +682,7 @@ const summary = computed(() => {
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }
@@ -617,7 +705,7 @@ const summary = computed(() => {
 }
 
 .shift-date {
-  font-size: 26px;
+  font-size: var(--yd-font-stat);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.5px;
@@ -625,7 +713,7 @@ const summary = computed(() => {
 }
 
 .shift-weekday {
-  font-size: 14px;
+  font-size: var(--yd-font-base);
   color: var(--el-text-color-regular);
 }
 
@@ -654,12 +742,12 @@ const summary = computed(() => {
   .ref-key {
     flex-shrink: 0;
     width: 84px;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 
   .ref-value {
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     font-variant-numeric: tabular-nums;
     color: var(--el-text-color-primary);
   }

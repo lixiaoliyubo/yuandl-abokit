@@ -24,6 +24,7 @@ const includeHyphens = ref(true)
 const count = ref(4)
 const output = ref('')
 
+/** 响应生成事件。 */
 function onGenerate(): void {
   const lines: string[] = []
   for (let i = 0; i < count.value; i++) {
@@ -32,6 +33,7 @@ function onGenerate(): void {
   output.value = lines.join('\n')
 }
 
+/** 响应复制事件。 */
 async function onCopy(): Promise<void> {
   if (!output.value) return
   try {
@@ -74,7 +76,7 @@ async function onCopy(): Promise<void> {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .uuid-generator {
   display: flex;
   flex-direction: column;
@@ -97,7 +99,7 @@ async function onCopy(): Promise<void> {
 
 .label {
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .version-select {

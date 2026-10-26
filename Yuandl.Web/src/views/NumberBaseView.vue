@@ -2,6 +2,7 @@
 
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   ADVANCED_FORMATS,
@@ -57,7 +58,9 @@ const advancedMode = ref(false)
 const error = ref('')
 
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
+const { t } = useI18n()
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
@@ -74,6 +77,7 @@ const values = reactive<Record<BasicKey, string>>({
 /** 当前输入框对应的进制 —— 决定"以谁为准"以及失焦时格式化哪一框 */
 const inputBase = ref<NumberBaseFormat>(DECIMAL)
 
+/** 转换基础。 */
 function convertBasic(formatAll: boolean): void {
   const active = BASIC_FIELDS.find((f) => f.format.id === inputBase.value.id) ?? BASIC_FIELDS[1]
   const raw = values[active.key]
@@ -109,6 +113,7 @@ function convertBasic(formatAll: boolean): void {
   }
 }
 
+/** 响应基础输入事件。 */
 function onBasicInput(field: BasicField): void {
   inputBase.value = field.format
   convertBasic(false)
@@ -129,8 +134,7 @@ function onBasicBlur(field: BasicField): void {
 }
 
 const activeBaseName = computed(
-  () =>
-    BASIC_FIELDS.find((f) => f.format.id === inputBase.value.id)?.format.displayName ?? '十进制',
+  () => t(BASIC_FIELDS.find((f) => f.format.id === inputBase.value.id)?.format.labelKey ?? 'pages.numberBase.formats.decimal'),
 )
 
 /* ------------------------------ 高级模式 ------------------------------ */
@@ -157,6 +161,7 @@ const useOutputCustom = computed(() => outputFormat.value.kind === 'custom')
 const inputCustomBase = computed(() => inputDictionary.value.length)
 const outputCustomBase = computed(() => outputDictionary.value.length)
 
+/** 返回解析结果 Format。 */
 function resolveFormat(
   format: NumberBaseFormat,
   dictionary: string,
@@ -164,6 +169,7 @@ function resolveFormat(
   return format.kind === 'custom' ? buildCustomFormat(format, dictionary) : format
 }
 
+/** 转换 Advanced。 */
 function convertAdvanced(): void {
   if (!advancedInput.value) {
     advancedOutput.value = ''
@@ -190,6 +196,7 @@ function onInputFormatChange(value: string): void {
   }
 }
 
+/** 响应输出格式化改变事件。 */
 function onOutputFormatChange(value: string): void {
   if (value === CUSTOM_FORMAT.id && !outputDictionary.value) {
     outputDictionary.value = DEFAULT_CUSTOM_DICTIONARY
@@ -236,12 +243,13 @@ async function copyText(text: string): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success('复制成功')
+    ElMessage.success(t('pages.numberBase.copySucceeded'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.numberBase.copyFailed', { msg: toMessage(cause) }))
   }
 }
 
+/** 粘贴到目标位置。 */
 async function pasteInto(key: BasicKey | 'input'): Promise<void> {
   try {
     const text = nativeBridgeAvailable.value
@@ -259,10 +267,11 @@ async function pasteInto(key: BasicKey | 'input'): Promise<void> {
       }
     }
   } catch (cause: unknown) {
-    ElMessage.error(`粘贴失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.numberBase.pasteFailed', { msg: toMessage(cause) }))
   }
 }
 
+/** 清空基础。 */
 function clearBasic(): void {
   for (const field of BASIC_FIELDS) {
     values[field.key] = ''
@@ -271,6 +280,7 @@ function clearBasic(): void {
   error.value = ''
 }
 
+/** 清空 Advanced。 */
 function clearAdvanced(): void {
   advancedInput.value = ''
   advancedOutput.value = ''
@@ -284,10 +294,8 @@ function clearAdvanced(): void {
       <div class="switch-row">
         <el-switch v-model="isFormatted" />
         <div class="switch-text">
-          <span class="switch-title">数字格式化</span>
-          <span class="switch-desc">
-            开启后按进制分组显示（二进制/十六进制每 4 位，十进制/八进制每 3 位）
-          </span>
+          <span class="switch-title">{{ t('pages.numberBase.formatToggle') }}</span>
+          <span class="switch-desc">{{ t('pages.numberBase.formatToggleHint') }}</span>
         </div>
       </div>
 
@@ -296,10 +304,8 @@ function clearAdvanced(): void {
       <div class="switch-row">
         <el-switch v-model="advancedMode" />
         <div class="switch-text">
-          <span class="switch-title">高级模式</span>
-          <span class="switch-desc">
-            支持 RFC-4648 Base16 / Base32 / Base32Hex / Base64 / Base64Url 与自定义字典互转
-          </span>
+          <span class="switch-title">{{ t('pages.numberBase.advancedToggle') }}</span>
+          <span class="switch-desc">{{ t('pages.numberBase.advancedToggleHint') }}</span>
         </div>
       </div>
     </el-card>
@@ -310,7 +316,7 @@ function clearAdvanced(): void {
       type="warning"
       :closable="false"
       show-icon
-      title="转换提示"
+      :title="t('pages.numberBase.errorTitle')"
       :description="error"
     />
 
@@ -318,10 +324,12 @@ function clearAdvanced(): void {
     <el-card v-if="!advancedMode" shadow="never" class="panel">
       <template #header>
         <div class="panel-header">
-          <span class="panel-title">基础转换</span>
+          <span class="panel-title">{{ t('pages.numberBase.basicTitle') }}</span>
           <span class="panel-actions">
-            <el-tag size="small" effect="plain">输入进制：{{ activeBaseName }}</el-tag>
-            <el-button size="small" text @click="clearBasic">清空</el-button>
+            <el-tag size="small" effect="plain">
+              {{ t('pages.numberBase.inputBase', { name: activeBaseName }) }}
+            </el-tag>
+            <el-button size="small" text @click="clearBasic">{{ t('pages.numberBase.clear') }}</el-button>
           </span>
         </div>
       </template>
@@ -329,8 +337,8 @@ function clearAdvanced(): void {
       <div class="fields">
         <div v-for="field in BASIC_FIELDS" :key="field.key" class="field">
           <div class="field-head">
-            <span class="field-label">{{ field.format.displayName }}</span>
-            <el-button size="small" text @click="pasteInto(field.key)">粘贴</el-button>
+            <span class="field-label">{{ t(field.format.labelKey) }}</span>
+            <el-button size="small" text @click="pasteInto(field.key)">{{ t('pages.numberBase.paste') }}</el-button>
           </div>
           <el-input
             v-model="values[field.key]"
@@ -338,7 +346,7 @@ function clearAdvanced(): void {
             type="textarea"
             :rows="2"
             resize="none"
-            :placeholder="`输入${field.format.displayName}数值，其余进制自动换算`"
+            :placeholder="t('pages.numberBase.basicPlaceholder', { name: t(field.format.labelKey) })"
             @input="onBasicInput(field)"
             @blur="onBasicBlur(field)"
           />
@@ -350,26 +358,26 @@ function clearAdvanced(): void {
     <el-card v-else shadow="never" class="panel">
       <template #header>
         <div class="panel-header">
-          <span class="panel-title">高级转换</span>
+          <span class="panel-title">{{ t('pages.numberBase.advancedTitle') }}</span>
           <span class="panel-actions">
-            <el-button size="small" text @click="clearAdvanced">清空</el-button>
+            <el-button size="small" text @click="clearAdvanced">{{ t('pages.numberBase.clear') }}</el-button>
           </span>
         </div>
       </template>
 
       <div class="advanced">
         <div class="advanced-row">
-          <span class="advanced-label">输入字典</span>
+          <span class="advanced-label">{{ t('pages.numberBase.inputDictionary') }}</span>
           <el-select
             v-model="inputFormatId"
             class="advanced-select"
-            placeholder="请选择"
+            :placeholder="t('pages.numberBase.selectPlaceholder')"
             @change="onInputFormatChange"
           >
             <el-option
               v-for="item in ADVANCED_FORMATS"
               :key="item.id"
-              :label="item.displayName"
+              :label="t(item.labelKey)"
               :value="item.id"
             />
           </el-select>
@@ -377,16 +385,18 @@ function clearAdvanced(): void {
             <el-input
               v-model="inputDictionary"
               class="advanced-dict mono"
-              placeholder="自定义字典，如 0123456789ABCDEF"
+              :placeholder="t('pages.numberBase.customDictionaryPlaceholder')"
             />
-            <el-tag size="small" effect="plain">基数 {{ inputCustomBase }}</el-tag>
+            <el-tag size="small" effect="plain">
+              {{ t('pages.numberBase.baseCount', { base: inputCustomBase }) }}
+            </el-tag>
           </template>
         </div>
 
         <div class="field">
           <div class="field-head">
-            <span class="field-label">输入</span>
-            <el-button size="small" text @click="pasteInto('input')">粘贴</el-button>
+            <span class="field-label">{{ t('pages.numberBase.inputLabel') }}</span>
+            <el-button size="small" text @click="pasteInto('input')">{{ t('pages.numberBase.paste') }}</el-button>
           </div>
           <el-input
             v-model="advancedInput"
@@ -394,22 +404,22 @@ function clearAdvanced(): void {
             type="textarea"
             :rows="3"
             resize="none"
-            placeholder="输入待转换的数值"
+            :placeholder="t('pages.numberBase.inputValuePlaceholder')"
           />
         </div>
 
         <div class="advanced-row">
-          <span class="advanced-label">输出字典</span>
+          <span class="advanced-label">{{ t('pages.numberBase.outputDictionary') }}</span>
           <el-select
             v-model="outputFormatId"
             class="advanced-select"
-            placeholder="请选择"
+            :placeholder="t('pages.numberBase.selectPlaceholder')"
             @change="onOutputFormatChange"
           >
             <el-option
               v-for="item in ADVANCED_FORMATS"
               :key="item.id"
-              :label="item.displayName"
+              :label="t(item.labelKey)"
               :value="item.id"
             />
           </el-select>
@@ -417,18 +427,20 @@ function clearAdvanced(): void {
             <el-input
               v-model="outputDictionary"
               class="advanced-dict mono"
-              placeholder="自定义字典，如 0123456789ABCDEF"
+              :placeholder="t('pages.numberBase.customDictionaryPlaceholder')"
             />
-            <el-tag size="small" effect="plain">基数 {{ outputCustomBase }}</el-tag>
+            <el-tag size="small" effect="plain">
+              {{ t('pages.numberBase.baseCount', { base: outputCustomBase }) }}
+            </el-tag>
           </template>
         </div>
 
         <div class="field">
           <div class="field-head">
-            <span class="field-label">输出</span>
+            <span class="field-label">{{ t('pages.numberBase.outputLabel') }}</span>
             <span class="field-actions">
               <el-tag v-if="advancedOutput" size="small" effect="plain">
-                {{ advancedOutput.length }} 字符
+                {{ t('pages.numberBase.charCount', { count: advancedOutput.length }) }}
               </el-tag>
               <el-button
                 size="small"
@@ -436,7 +448,7 @@ function clearAdvanced(): void {
                 :disabled="!advancedOutput"
                 @click="copyText(advancedOutput)"
               >
-                复制
+                {{ t('pages.numberBase.copy') }}
               </el-button>
             </span>
           </div>
@@ -447,7 +459,7 @@ function clearAdvanced(): void {
             resize="none"
             readonly
             :model-value="advancedOutput"
-            placeholder="转换结果"
+            :placeholder="t('pages.numberBase.resultPlaceholder')"
           />
         </div>
       </div>
@@ -494,7 +506,7 @@ function clearAdvanced(): void {
 }
 
 .switch-desc {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -551,7 +563,7 @@ function clearAdvanced(): void {
 }
 
 .field-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -564,7 +576,7 @@ function clearAdvanced(): void {
 
 .field-input {
   :deep(.el-textarea__inner) {
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     line-height: 1.6;
   }
 }
@@ -590,7 +602,7 @@ function clearAdvanced(): void {
 }
 
 .advanced-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
   min-width: 60px;

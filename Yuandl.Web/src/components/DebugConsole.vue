@@ -48,7 +48,7 @@ watch(
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .debug-console {
   height: 100%;
   min-height: 0;
@@ -57,7 +57,7 @@ watch(
   border-radius: var(--el-border-radius-base);
   background: var(--yd-term-bg);
   font-family: var(--yd-font-mono);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
 }
 

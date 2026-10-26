@@ -2,6 +2,7 @@
 
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import FileIcon from '@/components/FileIcon.vue'
 import { preloadFileIcons, retryFileIcons } from '@/composables/useFileIcons'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -20,6 +21,7 @@ defineOptions({ name: "management-soft-manage" });
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
+const { t } = useI18n()
 
 const apps = ref<InstalledApp[]>([])
 const loading = ref(false)
@@ -55,6 +57,7 @@ function iconSourceOf(app: InstalledApp): string {
   return app.iconPath || app.installLocation
 }
 
+/** 刷新数据。 */
 async function refresh(): Promise<void> {
   if (!nativeBridgeAvailable) return
   loading.value = true
@@ -65,7 +68,7 @@ async function refresh(): Promise<void> {
     retryFileIcons()
     preloadFileIcons(list.map(iconSourceOf))
   } catch (cause: unknown) {
-    ElMessage.error(`刷新失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.softManage.refreshFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   } finally {
     loading.value = false
   }
@@ -117,18 +120,19 @@ function onSortChange(payload: { prop: string; order: string | null }): void {
   sortOrder.value = payload.order === 'ascending' ? 'ascending' : 'descending'
 }
 
+/** 响应卸载事件。 */
 function onUninstall(app: InstalledApp): void {
-  ElMessageBox.confirm(`您确定要卸载【${app.displayName}】吗？`, '友情提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
+  ElMessageBox.confirm(t('pages.softManage.uninstallConfirm', { name: app.displayName }), t('pages.softManage.confirmTitle'), {
+    confirmButtonText: t('pages.softManage.confirm'),
+    cancelButtonText: t('pages.softManage.cancel'),
     type: 'warning',
   })
     .then(async () => {
       try {
         await hostApi.native.uninstallApp(app.uninstallString)
-        ElMessage.success(`已启动卸载程序：${app.displayName}`)
+        ElMessage.success(t('pages.softManage.uninstallStarted', { name: app.displayName }))
       } catch (cause: unknown) {
-        ElMessage.error(`卸载启动失败：${cause instanceof Error ? cause.message : String(cause)}`)
+        ElMessage.error(t('pages.softManage.uninstallFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
       }
     })
     .catch(() => {
@@ -136,15 +140,16 @@ function onUninstall(app: InstalledApp): void {
     })
 }
 
+/** 打开位置。 */
 async function openLocation(app: InstalledApp): Promise<void> {
   if (!app.installLocation) {
-    ElMessage.error('所在文件夹不存在')
+    ElMessage.error(t('pages.softManage.folderMissing'))
     return
   }
   try {
     await hostApi.native.openPath(app.installLocation)
   } catch (cause: unknown) {
-    ElMessage.error(`打开失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.softManage.openFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 </script>
@@ -153,15 +158,15 @@ async function openLocation(app: InstalledApp): Promise<void> {
   <div class="soft-manage">
     <el-card shadow="never">
       <div class="toolbar">
-        <el-button type="primary" :loading="loading" @click="refresh">刷新</el-button>
-        <el-input v-model="searchText" placeholder="搜索名称 / 发布者 / 版本…" clearable class="search" />
+        <el-button type="primary" :loading="loading" @click="refresh">{{ t('pages.softManage.refresh') }}</el-button>
+        <el-input v-model="searchText" :placeholder="t('pages.softManage.searchPlaceholder')" clearable class="search" />
         <el-select v-model="sortBy" class="sort" style="width: 120px">
-          <el-option label="按名称" value="name" />
-          <el-option label="按日期" value="date" />
-          <el-option label="按大小" value="size" />
+          <el-option :label="t('pages.softManage.sortByName')" value="name" />
+          <el-option :label="t('pages.softManage.sortByDate')" value="date" />
+          <el-option :label="t('pages.softManage.sortBySize')" value="size" />
         </el-select>
-        <el-checkbox v-model="showSystem">显示系统组件</el-checkbox>
-        <span class="count">共 {{ filtered.length }} 项</span>
+        <el-checkbox v-model="showSystem">{{ t('pages.softManage.showSystem') }}</el-checkbox>
+        <span class="count">{{ t('pages.softManage.totalCount', { count: filtered.length }) }}</span>
       </div>
     </el-card>
 
@@ -175,7 +180,7 @@ async function openLocation(app: InstalledApp): Promise<void> {
       @sort-change="onSortChange"
     >
       <!-- 图标列 50px：与 AdbView 的应用列表同宽（项目内既有先例） -->
-      <el-table-column label="图标" width="56" align="center">
+      <el-table-column :label="t('pages.softManage.colIcon')" width="56" align="center">
         <template #default="{ row }">
           <FileIcon :source="iconSourceOf(row)" />
         </template>
@@ -186,25 +191,25 @@ async function openLocation(app: InstalledApp): Promise<void> {
            🔴 `sort-orders` 砍掉第三态「取消排序」：默认 升→降→取消，而本表默认按名称降序
            （见 default-sort），三态会让**第一次点击**变成"箭头消失、顺序不变"。 -->
       <el-table-column
-        label="名称"
+        :label="t('pages.softManage.colName')"
         prop="displayName"
         min-width="200"
         sortable="custom"
         :sort-orders="SORT_ORDERS"
         show-overflow-tooltip
       />
-      <el-table-column label="版本" prop="displayVersion" min-width="100" show-overflow-tooltip />
-      <el-table-column label="发布者" prop="publisher" min-width="140" show-overflow-tooltip />
-      <el-table-column label="安装位置" prop="installLocation" min-width="200" show-overflow-tooltip />
+      <el-table-column :label="t('pages.softManage.colVersion')" prop="displayVersion" min-width="100" show-overflow-tooltip />
+      <el-table-column :label="t('pages.softManage.colPublisher')" prop="publisher" min-width="140" show-overflow-tooltip />
+      <el-table-column :label="t('pages.softManage.colInstallLocation')" prop="installLocation" min-width="200" show-overflow-tooltip />
       <el-table-column
-        label="安装日期"
+        :label="t('pages.softManage.colInstallDate')"
         prop="installDate"
         width="110"
         sortable="custom"
         :sort-orders="SORT_ORDERS"
       />
       <el-table-column
-        label="大小"
+        :label="t('pages.softManage.colSize')"
         prop="sizeBytes"
         width="90"
         sortable="custom"
@@ -212,21 +217,21 @@ async function openLocation(app: InstalledApp): Promise<void> {
       >
         <template #default="{ row }">{{ row.size }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="160" fixed="right">
+      <el-table-column :label="t('pages.softManage.colActions')" width="160" fixed="right">
         <template #default="{ row }">
           <el-button-group>
-            <el-button size="small" type="danger" @click="onUninstall(row)">卸载</el-button>
-            <el-button size="small" @click="openLocation(row)">打开位置</el-button>
+            <el-button size="small" type="danger" @click="onUninstall(row)">{{ t('pages.softManage.uninstall') }}</el-button>
+            <el-button size="small" @click="openLocation(row)">{{ t('pages.softManage.openLocation') }}</el-button>
           </el-button-group>
         </template>
       </el-table-column>
     </el-table>
 
-    <el-empty v-else description="原生桥接不可用（需在宿主内运行）" />
+    <el-empty v-else :description="t('pages.softManage.bridgeUnavailable')" />
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .soft-manage {
   display: flex;
   flex-direction: column;
@@ -247,7 +252,7 @@ async function openLocation(app: InstalledApp): Promise<void> {
 
 .count {
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 /* 表格占满剩余空间：height=100% 需要确定高度的父级，flex 子项由这里给尺寸 */

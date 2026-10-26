@@ -2,6 +2,7 @@
 
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type {
   NetworkAdapter,
@@ -30,28 +31,31 @@ defineOptions({ name: "management-wins-optimizer" });
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 
+const { t } = useI18n()
+
 /** 分组显示顺序与标题 */
 const GROUP_ORDER = ['switch', 'behavior', 'win11'] as const
 
-const GROUP_TITLES: Record<string, string> = {
-  switch: '开关设置',
-  behavior: '行为设置',
-  win11: 'WIN11 专有',
-}
+/** 🔴 标题与选项要随语言切换刷新 —— 所以是 `computed` 而非常量 */
+const GROUP_TITLES = computed<Record<string, string>>(() => ({
+  switch: t('pages.winsOptimizer.groupSwitch'),
+  behavior: t('pages.winsOptimizer.groupBehavior'),
+  win11: t('pages.winsOptimizer.groupWin11'),
+}))
 
 /** 整型（下拉）设置项的选项（任务栏合并方式 / 搜索框样式） */
-const INT_OPTIONS: Record<string, { label: string; value: number }[]> = {
+const INT_OPTIONS = computed<Record<string, { label: string; value: number }[]>>(() => ({
   TaskbarGlomLevel: [
-    { label: '始终合并', value: 0 },
-    { label: '已满时合并', value: 1 },
-    { label: '从不合并', value: 2 },
+    { label: t('pages.winsOptimizer.optionTaskbarAlways'), value: 0 },
+    { label: t('pages.winsOptimizer.optionTaskbarWhenFull'), value: 1 },
+    { label: t('pages.winsOptimizer.optionTaskbarNever'), value: 2 },
   ],
   SearchboxTaskbarMode: [
-    { label: '隐藏', value: 0 },
-    { label: '显示图标', value: 1 },
-    { label: '默认显示搜索框', value: 2 },
+    { label: t('pages.winsOptimizer.optionSearchHidden'), value: 0 },
+    { label: t('pages.winsOptimizer.optionSearchIcon'), value: 1 },
+    { label: t('pages.winsOptimizer.optionSearchBox'), value: 2 },
   ],
-}
+}))
 
 const settings = ref<OptimizeSetting[]>([])
 const isWin11 = ref(false)
@@ -88,13 +92,14 @@ const isBusy = ref(false)
 const groupedSettings = computed(() =>
   GROUP_ORDER.map((group) => ({
     group,
-    title: GROUP_TITLES[group] ?? group,
+    title: GROUP_TITLES.value[group] ?? group,
     items: settings.value.filter((s) => s.group === group),
   })).filter((g) => g.items.length > 0),
 )
 
 const selectedAdapter = computed(() => adapters.value.find((a) => a.id === adapterId.value) ?? null)
 
+/** 返回错误文本。 */
 function errorText(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
@@ -114,7 +119,7 @@ async function reloadSettings(): Promise<void> {
     hasSnapshot.value = r.hasSnapshot
     snapshotAt.value = r.snapshotAt
   } catch (cause: unknown) {
-    ElMessage.error(`读取设置失败：${errorText(cause)}`)
+    ElMessage.error(t('pages.winsOptimizer.errReadSettings', { msg: errorText(cause) }))
   } finally {
     isLoading.value = false
   }
@@ -125,11 +130,11 @@ async function writeSetting(setting: OptimizeSetting, boolValue: boolean, intVal
   try {
     const r = await hostApi.optimize.applySetting(setting.tag, boolValue, intValue)
     setting.value = setting.kind === 'int' ? intValue : boolValue
-    ElMessage.success(`${r.content} 已生效`)
+    ElMessage.success(t('pages.winsOptimizer.msgApplied', { content: r.content }))
     // 写入成功即产生了新的快照（写前留底），同步刷新"撤销"按钮状态
     await refreshSnapshotState()
   } catch (cause: unknown) {
-    ElMessage.error(`设置失败：${errorText(cause)}`)
+    ElMessage.error(t('pages.winsOptimizer.errApplySetting', { msg: errorText(cause) }))
     await reloadSettings()
   }
 }
@@ -152,10 +157,14 @@ async function undoLastOptimize(): Promise<void> {
   try {
     await ElMessageBox.confirm(
       snapshotAt.value
-        ? `将把注册表还原到 ${snapshotAt.value}（首次修改前）的状态，确定继续？`
-        : '将把注册表还原到首次修改前的状态，确定继续？',
-      '撤销上一次优化',
-      { type: 'warning', confirmButtonText: '还原', cancelButtonText: '取消' },
+        ? t('pages.winsOptimizer.confirmUndoWithSnapshot', { time: snapshotAt.value })
+        : t('pages.winsOptimizer.confirmUndoNoSnapshot'),
+      t('pages.winsOptimizer.btnUndo'),
+      {
+        type: 'warning',
+        confirmButtonText: t('pages.winsOptimizer.confirmUndoOk'),
+        cancelButtonText: t('pages.winsOptimizer.confirmRestartCancel'),
+      },
     )
   } catch {
     return // 用户取消
@@ -164,7 +173,7 @@ async function undoLastOptimize(): Promise<void> {
   isBusy.value = true
   try {
     const r = await hostApi.optimize.undoLast()
-    ElMessage.success(r.message || '已撤销')
+    ElMessage.success(r.message || t('pages.winsOptimizer.msgUndone'))
     await reloadSettings()
   } catch (cause: unknown) {
     ElMessage.warning(errorText(cause))
@@ -173,10 +182,12 @@ async function undoLastOptimize(): Promise<void> {
   }
 }
 
+/** 响应切换事件。 */
 function onToggle(setting: OptimizeSetting, value: string | number | boolean): void {
   void writeSetting(setting, value === true)
 }
 
+/** 响应选择事件。 */
 function onSelect(setting: OptimizeSetting, value: number): void {
   void writeSetting(setting, false, value)
 }
@@ -187,14 +198,14 @@ function onSelect(setting: OptimizeSetting, value: number): void {
 
 async function saveComputerName(): Promise<void> {
   if (!computerName.value.trim()) {
-    ElMessage.warning('计算机名不能为空')
+    ElMessage.warning(t('pages.winsOptimizer.errComputerNameEmpty'))
     return
   }
   try {
     await hostApi.optimize.setComputerName(computerName.value.trim())
-    ElMessage.success('修改计算机名称完成，请自行重启 Windows。')
+    ElMessage.success(t('pages.winsOptimizer.msgComputerNameSaved'))
   } catch (cause: unknown) {
-    ElMessage.error(`修改计算机名失败：${errorText(cause)}`)
+    ElMessage.error(t('pages.winsOptimizer.errSetComputerName', { msg: errorText(cause) }))
   }
 }
 
@@ -204,15 +215,16 @@ async function saveComputerName(): Promise<void> {
 
 async function pickSharingFolder(): Promise<void> {
   try {
-    const r = await hostApi.file.pickFolder({ title: '选择要共享的文件夹' })
+    const r = await hostApi.file.pickFolder({ title: t('pages.winsOptimizer.pickSharingFolderTitle') })
     if (!r.canceled && r.path) {
       sharingFolder.value = r.path
     }
   } catch (cause: unknown) {
-    ElMessage.error(`选择文件夹失败：${errorText(cause)}`)
+    ElMessage.error(t('pages.winsOptimizer.errPickFolder', { msg: errorText(cause) }))
   }
 }
 
+/** 设置文件夹共享。 */
 async function setFolderSharing(): Promise<void> {
   try {
     const r = await hostApi.optimize.setFolderSharing(sharingFolder.value)
@@ -222,6 +234,7 @@ async function setFolderSharing(): Promise<void> {
   }
 }
 
+/** 取消文件夹共享。 */
 async function cancelFolderSharing(): Promise<void> {
   try {
     const r = await hostApi.optimize.cancelFolderSharing(sharingFolder.value)
@@ -232,22 +245,28 @@ async function cancelFolderSharing(): Promise<void> {
   }
 }
 
+/** 重启资源管理器。 */
 async function restartExplorer(): Promise<void> {
   try {
     await hostApi.optimize.restartExplorer()
-    ElMessage.success('资源管理器已重启')
+    ElMessage.success(t('pages.winsOptimizer.msgExplorerRestarted'))
   } catch (cause: unknown) {
-    ElMessage.error(`重启资源管理器失败：${errorText(cause)}`)
+    ElMessage.error(t('pages.winsOptimizer.errRestartExplorer', { msg: errorText(cause) }))
   }
 }
 
+/** 重启计算机。 */
 async function restartComputer(): Promise<void> {
   try {
-    await ElMessageBox.confirm('确定要立即重启计算机吗？未保存的工作将丢失。', '危险操作', {
-      type: 'warning',
-      confirmButtonText: '立即重启',
-      cancelButtonText: '取消',
-    })
+    await ElMessageBox.confirm(
+      t('pages.winsOptimizer.confirmRestartBody'),
+      t('pages.winsOptimizer.confirmRestartTitle'),
+      {
+        type: 'warning',
+        confirmButtonText: t('pages.winsOptimizer.confirmRestartOk'),
+        cancelButtonText: t('pages.winsOptimizer.confirmRestartCancel'),
+      },
+    )
   } catch {
     return
   }
@@ -255,18 +274,20 @@ async function restartComputer(): Promise<void> {
   try {
     await hostApi.optimize.restartComputer()
   } catch (cause: unknown) {
-    ElMessage.error(`重启计算机失败：${errorText(cause)}`)
+    ElMessage.error(t('pages.winsOptimizer.errRestartComputer', { msg: errorText(cause) }))
   }
 }
 
+/** 打开系统工具。 */
 async function openSystemTool(target: 'devmgmt' | 'services' | 'control'): Promise<void> {
   try {
     await hostApi.optimize.openSystemTool(target)
   } catch (cause: unknown) {
-    ElMessage.error(`打开工具失败：${errorText(cause)}`)
+    ElMessage.error(t('pages.winsOptimizer.errOpenTool', { msg: errorText(cause) }))
   }
 }
 
+/** 返回干净的系统垃圾文件。 */
 async function cleanSystemJunk(): Promise<void> {
   if (isBusy.value) return
   isBusy.value = true
@@ -277,9 +298,9 @@ async function cleanSystemJunk(): Promise<void> {
     const r = await hostApi.optimize.cleanSystemJunk()
     const message = r?.message ?? ''
     if (r?.success === false) {
-      ElMessage.warning(message || '清理未完全成功')
+      ElMessage.warning(message || t('pages.winsOptimizer.msgCleanPartial'))
     } else {
-      ElMessage.success(message || '清理完成')
+      ElMessage.success(message || t('pages.winsOptimizer.msgCleanDone'))
     }
   } catch (cause: unknown) {
     ElMessage.warning(errorText(cause))
@@ -307,7 +328,7 @@ async function loadSystemInfo(silent = false): Promise<void> {
   } catch (cause: unknown) {
     systemInfoError.value = errorText(cause)
     if (!silent) {
-      ElMessage.error(`读取系统信息失败：${systemInfoError.value}`)
+      ElMessage.error(t('pages.winsOptimizer.errReadSystemInfo', { msg: systemInfoError.value }))
     }
   } finally {
     isSystemInfoLoading.value = false
@@ -318,21 +339,22 @@ const systemInfoText = computed(() => {
   const info = systemInfo.value
   if (!info) return ''
   return (
-    `\r\n处理器：${info.processor}` +
-    `\r\n内 存：[${info.memory}]` +
-    `\r\n显 卡：[${info.graphicsCard}]` +
-    `\r\n系 统：[${info.operatingSystem}]` +
-    `\r\n硬 盘：[${info.hardDisk.join('|')}]` +
-    `\r\n网 卡：[${info.networkAdapters.join('|')}]`
+    `\r\n${t('pages.winsOptimizer.infoProcessor')}${info.processor}` +
+    `\r\n${t('pages.winsOptimizer.infoMemory')}[${info.memory}]` +
+    `\r\n${t('pages.winsOptimizer.infoGraphics')}[${info.graphicsCard}]` +
+    `\r\n${t('pages.winsOptimizer.infoOs')}[${info.operatingSystem}]` +
+    `\r\n${t('pages.winsOptimizer.infoDisk')}[${info.hardDisk.join('|')}]` +
+    `\r\n${t('pages.winsOptimizer.infoAdapters')}[${info.networkAdapters.join('|')}]`
   )
 })
 
+/** 复制系统信息。 */
 async function copySystemInfo(): Promise<void> {
   try {
     await hostApi.native.copyText(systemInfoText.value)
-    ElMessage.success('复制成功')
+    ElMessage.success(t('pages.winsOptimizer.msgCopyOk'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${errorText(cause)}`)
+    ElMessage.error(t('pages.winsOptimizer.errCopy', { msg: errorText(cause) }))
   }
 }
 
@@ -356,7 +378,7 @@ async function loadAdapters(): Promise<void> {
     }
     prefillFromAdapter()
   } catch (cause: unknown) {
-    ElMessage.error(`枚举网卡失败：${errorText(cause)}`)
+    ElMessage.error(t('pages.winsOptimizer.errListAdapters', { msg: errorText(cause) }))
   } finally {
     isAdaptersLoading.value = false
   }
@@ -408,6 +430,7 @@ function selectAdapter(id: string): void {
   prefillFromAdapter()
 }
 
+/** 应用网络。 */
 async function applyNetwork(mode: NetworkMode): Promise<void> {
   try {
     const r = await hostApi.optimize.applyNetwork(
@@ -440,18 +463,18 @@ onMounted(async () => {
       type="warning"
       :closable="false"
       show-icon
-      title="当前不在桌面宿主中，系统优化功能不可用"
+      :title="t('pages.winsOptimizer.alertNoHost')"
     />
 
     <template v-else>
       <!-- 计算机名 -->
       <el-card shadow="never" body-class="inline-body">
-        <template #header><span class="card-title">计算机</span></template>
+        <template #header><span class="card-title">{{ t('pages.winsOptimizer.cardComputer') }}</span></template>
         <div class="inline-row">
-          <span class="field-label">计算机名称</span>
-          <el-input v-model="computerName" class="field-input" placeholder="输入新的计算机名" />
-          <el-button type="primary" @click="saveComputerName">确定修改</el-button>
-          <span class="hint">修改后需重启 Windows 生效</span>
+          <span class="field-label">{{ t('pages.winsOptimizer.labelComputerName') }}</span>
+          <el-input v-model="computerName" class="field-input" :placeholder="t('pages.winsOptimizer.placeholderComputerName')" />
+          <el-button type="primary" @click="saveComputerName">{{ t('pages.winsOptimizer.btnSaveComputerName') }}</el-button>
+          <span class="hint">{{ t('pages.winsOptimizer.hintRestartRequired') }}</span>
         </div>
       </el-card>
 
@@ -460,9 +483,9 @@ onMounted(async () => {
         <template #header>
           <!-- 标题与操作按钮合并进弹层头部一行，省掉卡片头部一整行 -->
           <div class="dialog-head">
-            <span class="dialog-title">网络</span>
+            <span class="dialog-title">{{ t('pages.winsOptimizer.btnNetwork') }}</span>
             <el-button size="small" text :loading="isAdaptersLoading" @click="loadAdapters">
-              重新枚举网卡
+              {{ t('pages.winsOptimizer.btnReenumerate') }}
             </el-button>
           </div>
         </template>
@@ -478,33 +501,33 @@ onMounted(async () => {
             row.id === adapterId ? 'adapter-row-active' : ''"
           @row-click="(row: AdapterRow) => selectAdapter(row.id)"
         >
-          <el-table-column prop="name" label="网卡" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="macAddress" label="MAC 地址" min-width="140" />
-          <el-table-column prop="ipAddress" label="IP 地址" min-width="140" show-overflow-tooltip />
-          <el-table-column prop="subnetMask" label="子网掩码" min-width="130" show-overflow-tooltip />
-          <el-table-column prop="gateway" label="默认网关" min-width="130" show-overflow-tooltip />
-          <el-table-column prop="dns" label="DNS" min-width="130" show-overflow-tooltip />
+          <el-table-column prop="name" :label="t('pages.winsOptimizer.colAdapter')" min-width="200" show-overflow-tooltip />
+          <el-table-column prop="macAddress" :label="t('pages.winsOptimizer.colMac')" min-width="140" />
+          <el-table-column prop="ipAddress" :label="t('pages.winsOptimizer.colIp')" min-width="140" show-overflow-tooltip />
+          <el-table-column prop="subnetMask" :label="t('pages.winsOptimizer.colSubnet')" min-width="130" show-overflow-tooltip />
+          <el-table-column prop="gateway" :label="t('pages.winsOptimizer.colGateway')" min-width="130" show-overflow-tooltip />
+          <el-table-column prop="dns" :label="t('pages.winsOptimizer.colDns')" min-width="130" show-overflow-tooltip />
         </el-table>
-        <el-empty v-else-if="!isAdaptersLoading" description="未枚举到可用网卡" :image-size="60" />
+        <el-empty v-else-if="!isAdaptersLoading" :description="t('pages.winsOptimizer.emptyAdapters')" :image-size="60" />
 
         <el-divider />
 
         <div class="network-grid">
-          <span class="field-label">网卡</span>
+          <span class="field-label">{{ t('pages.winsOptimizer.colAdapter') }}</span>
           <el-select
             v-model="adapterId"
             class="field-input"
-            placeholder="请选择网卡"
+            :placeholder="t('pages.winsOptimizer.placeholderSelectAdapter')"
             filterable
             @change="prefillFromAdapter"
           >
             <el-option v-for="a in adapters" :key="a.id" :label="a.name" :value="a.id" />
           </el-select>
 
-          <span class="field-label">MAC 地址</span>
+          <span class="field-label">{{ t('pages.winsOptimizer.colMac') }}</span>
           <el-input :model-value="selectedAdapter?.macAddress ?? ''" class="field-input" readonly />
 
-          <span class="field-label">IP 地址</span>
+          <span class="field-label">{{ t('pages.winsOptimizer.colIp') }}</span>
           <el-select
             v-model="ipAddress"
             class="field-input"
@@ -516,7 +539,7 @@ onMounted(async () => {
             <el-option v-for="ip in selectedAdapter?.ipAddresses ?? []" :key="ip" :label="ip" :value="ip" />
           </el-select>
 
-          <span class="field-label">子网掩码</span>
+          <span class="field-label">{{ t('pages.winsOptimizer.colSubnet') }}</span>
           <el-select
             v-model="subnetMask"
             class="field-input"
@@ -533,7 +556,7 @@ onMounted(async () => {
             />
           </el-select>
 
-          <span class="field-label">默认网关</span>
+          <span class="field-label">{{ t('pages.winsOptimizer.colGateway') }}</span>
           <el-select
             v-model="gateway"
             class="field-input"
@@ -550,7 +573,7 @@ onMounted(async () => {
             />
           </el-select>
 
-          <span class="field-label">DNS 服务器</span>
+          <span class="field-label">{{ t('pages.winsOptimizer.labelDnsServer') }}</span>
           <el-select
             v-model="dnsServer"
             class="field-input"
@@ -568,42 +591,42 @@ onMounted(async () => {
           </el-select>
         </div>
         <div class="actions">
-          <el-button type="primary" @click="applyNetwork('static')">保存</el-button>
-          <el-button @click="applyNetwork('dhcp')">自动获取IP地址</el-button>
+          <el-button type="primary" @click="applyNetwork('static')">{{ t('pages.winsOptimizer.btnSave') }}</el-button>
+          <el-button @click="applyNetwork('dhcp')">{{ t('pages.winsOptimizer.btnDhcp') }}</el-button>
         </div>
         </div>
       </el-dialog>
 
       <!-- 系统管理 -->
       <el-card shadow="never" body-class="inline-body">
-        <template #header><span class="card-title">系统管理</span></template>
+        <template #header><span class="card-title">{{ t('pages.winsOptimizer.cardSystem') }}</span></template>
         <div class="action-rows">
           <div class="inline-row">
             <el-input
               v-model="sharingFolder"
               class="share-input"
-              placeholder="已选择的共享文件夹路径"
+              :placeholder="t('pages.winsOptimizer.placeholderSharingFolder')"
             />
-            <el-button type="success" plain @click="pickSharingFolder">选择文件夹</el-button>
-            <el-button type="primary" plain @click="setFolderSharing">设置共享</el-button>
-            <el-button type="warning" plain @click="cancelFolderSharing">取消共享</el-button>
+            <el-button type="success" plain @click="pickSharingFolder">{{ t('pages.winsOptimizer.btnPickFolder') }}</el-button>
+            <el-button type="primary" plain @click="setFolderSharing">{{ t('pages.winsOptimizer.btnSetSharing') }}</el-button>
+            <el-button type="warning" plain @click="cancelFolderSharing">{{ t('pages.winsOptimizer.btnCancelSharing') }}</el-button>
           </div>
           <div class="inline-row">
-            <el-button @click="restartExplorer">重启资源管理器</el-button>
-            <el-button type="danger" plain @click="restartComputer">重启计算机</el-button>
-            <el-button type="primary" plain @click="openSystemTool('devmgmt')">打开设备管理器</el-button>
-            <el-button type="primary" plain @click="openSystemTool('services')">打开服务</el-button>
-            <el-button type="primary" plain @click="openSystemTool('control')">打开控制面板</el-button>
-            <el-button type="danger" plain :loading="isBusy" @click="cleanSystemJunk">清理系统垃圾</el-button>
+            <el-button @click="restartExplorer">{{ t('pages.winsOptimizer.btnRestartExplorer') }}</el-button>
+            <el-button type="danger" plain @click="restartComputer">{{ t('pages.winsOptimizer.btnRestartComputer') }}</el-button>
+            <el-button type="primary" plain @click="openSystemTool('devmgmt')">{{ t('pages.winsOptimizer.btnOpenDeviceManager') }}</el-button>
+            <el-button type="primary" plain @click="openSystemTool('services')">{{ t('pages.winsOptimizer.btnOpenServices') }}</el-button>
+            <el-button type="primary" plain @click="openSystemTool('control')">{{ t('pages.winsOptimizer.btnOpenControlPanel') }}</el-button>
+            <el-button type="danger" plain :loading="isBusy" @click="cleanSystemJunk">{{ t('pages.winsOptimizer.btnCleanJunk') }}</el-button>
           </div>
           <div class="inline-row">
-            <el-button type="primary" plain @click="systemInfoVisible = true">系统信息</el-button>
-            <el-button type="primary" plain @click="networkVisible = true">网络</el-button>
-            <el-button type="warning" plain :loading="isLoading" @click="reloadAll">刷新数据</el-button>
+            <el-button type="primary" plain @click="systemInfoVisible = true">{{ t('pages.winsOptimizer.btnSystemInfo') }}</el-button>
+            <el-button type="primary" plain @click="networkVisible = true">{{ t('pages.winsOptimizer.btnNetwork') }}</el-button>
+            <el-button type="warning" plain :loading="isLoading" @click="reloadAll">{{ t('pages.winsOptimizer.btnReload') }}</el-button>
             <el-tooltip
               :content="hasSnapshot
-                ? `把注册表还原到 ${snapshotAt ?? '首次修改前'} 的状态`
-                : '还没有可撤销的修改记录'"
+                ? t('pages.winsOptimizer.tooltipUndoWithSnapshot', { time: snapshotAt ?? t('pages.winsOptimizer.snapshotFallback') })
+                : t('pages.winsOptimizer.tooltipUndoNoSnapshot')"
               placement="top"
             >
               <el-button
@@ -613,7 +636,7 @@ onMounted(async () => {
                 :loading="isBusy"
                 @click="undoLastOptimize"
               >
-                撤销上一次优化
+                {{ t('pages.winsOptimizer.btnUndo') }}
               </el-button>
             </el-tooltip>
           </div>
@@ -624,13 +647,13 @@ onMounted(async () => {
       <el-dialog v-model="systemInfoVisible" width="620px" top="6vh" draggable>
         <template #header>
           <div class="dialog-head">
-            <span class="dialog-title">系统信息</span>
+            <span class="dialog-title">{{ t('pages.winsOptimizer.btnSystemInfo') }}</span>
             <div class="head-actions">
               <el-button size="small" text :loading="isSystemInfoLoading" @click="loadSystemInfo()">
-                重新读取
+                {{ t('pages.winsOptimizer.btnReread') }}
               </el-button>
               <el-button size="small" text :disabled="!systemInfo" @click="copySystemInfo">
-                复制信息
+                {{ t('pages.winsOptimizer.btnCopyInfo') }}
               </el-button>
             </div>
           </div>
@@ -642,25 +665,25 @@ onMounted(async () => {
           type="error"
           :closable="false"
           show-icon
-          :title="`读取系统信息失败：${systemInfoError}`"
+          :title="t('pages.winsOptimizer.errReadSystemInfo', { msg: systemInfoError })"
         />
 
         <div v-else-if="systemInfo" class="info-grid">
-          <span class="field-label">处理器</span>
+          <span class="field-label">{{ t('pages.winsOptimizer.labelProcessor') }}</span>
           <pre class="info-value">{{ systemInfo.processor }}</pre>
-          <span class="field-label">内存</span>
+          <span class="field-label">{{ t('pages.winsOptimizer.labelMemory') }}</span>
           <pre class="info-value">{{ systemInfo.memory }}</pre>
-          <span class="field-label">显卡</span>
+          <span class="field-label">{{ t('pages.winsOptimizer.labelGraphics') }}</span>
           <pre class="info-value">{{ systemInfo.graphicsCard }}</pre>
-          <span class="field-label">操作系统</span>
+          <span class="field-label">{{ t('pages.winsOptimizer.labelOs') }}</span>
           <pre class="info-value">{{ systemInfo.operatingSystem }}</pre>
-          <span class="field-label">硬盘</span>
+          <span class="field-label">{{ t('pages.winsOptimizer.labelDisk') }}</span>
           <pre class="info-value">{{ systemInfo.hardDisk.join('\n') }}</pre>
-          <span class="field-label">网卡</span>
+          <span class="field-label">{{ t('pages.winsOptimizer.colAdapters') }}</span>
           <pre class="info-value">{{ systemInfo.networkAdapters.join('\n') }}</pre>
         </div>
 
-        <el-empty v-else description="正在读取系统信息…" :image-size="60" />
+        <el-empty v-else :description="t('pages.winsOptimizer.emptySystemInfo')" :image-size="60" />
         </div>
       </el-dialog>
 
@@ -675,7 +698,7 @@ onMounted(async () => {
           <div class="card-head">
             <span class="card-title">{{ group.title }}</span>
             <el-tag v-if="group.group === 'win11'" :type="isWin11 ? 'success' : 'info'" size="small">
-              {{ isWin11 ? '当前系统支持' : '仅 Windows 11 可用' }}
+              {{ isWin11 ? t('pages.winsOptimizer.win11Supported') : t('pages.winsOptimizer.win11Unsupported') }}
             </el-tag>
           </div>
         </template>
@@ -702,7 +725,7 @@ onMounted(async () => {
                 <el-select
                   :model-value="item.value as number"
                   :disabled="group.group === 'win11' && !isWin11"
-                  placeholder="未设置"
+                  :placeholder="t('pages.winsOptimizer.placeholderNotSet')"
                   class="setting-select"
                   @change="(v: string | number | boolean) => onSelect(item, v as number)"
                 >
@@ -722,7 +745,7 @@ onMounted(async () => {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .wins-optimizer {
   display: flex;
   flex-direction: column;
@@ -730,7 +753,7 @@ onMounted(async () => {
 }
 
 .card-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
 }
 
@@ -762,12 +785,12 @@ onMounted(async () => {
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .field-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   text-align: right;
   padding-right: 4px;
@@ -817,7 +840,7 @@ onMounted(async () => {
 .info-value {
   margin: 0;
   font-family: Consolas, 'Courier New', monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-all;
@@ -843,7 +866,7 @@ onMounted(async () => {
 }
 
 .setting-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   white-space: nowrap;
 }
 
@@ -875,7 +898,7 @@ onMounted(async () => {
 }
 
 .dialog-title {
-  font-size: 15px;
+  font-size: var(--yd-font-base);
   font-weight: 600;
 }
 

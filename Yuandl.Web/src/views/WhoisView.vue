@@ -5,10 +5,13 @@
  * 结果按「键: 值」解析成表格，标出注册商/创建/到期/状态等关键字段，同时保留原文
  */
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { Search, CopyDocument, Refresh } from '@element-plus/icons-vue'
 import { whoisQuery } from '@/api/host'
 defineOptions({ name: "debugging-whois" });
+
+const { t } = useI18n()
 
 const query = ref('example.com')
 const loading = ref(false)
@@ -48,10 +51,11 @@ const rows = computed<Row[]>(() => {
 const importantRows = computed(() => rows.value.filter((r) => r.important))
 const otherRows = computed(() => rows.value.filter((r) => !r.important))
 
+/** 运行目标。 */
 async function run(): Promise<void> {
   const q = query.value.trim()
   if (!q) {
-    ElMessage.warning('请输入域名或 IP')
+    ElMessage.warning(t('pages.whois.warnEmpty'))
     return
   }
   loading.value = true
@@ -61,27 +65,41 @@ async function run(): Promise<void> {
     raw.value = r.text
     server.value = r.server
     elapsed.value = r.elapsedMs
-    if (!r.text.trim()) ElMessage.warning('服务器返回空内容')
+    if (!r.text.trim()) ElMessage.warning(t('pages.whois.warnEmptyResponse'))
   } catch (e) {
-    ElMessage.error(`查询失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.whois.errQuery', { msg: (e as Error).message }))
   } finally {
     loading.value = false
   }
 }
 
+/** 复制内容。 */
 async function copy(): Promise<void> {
   await navigator.clipboard.writeText(raw.value)
-  ElMessage.success('已复制原文')
+  ElMessage.success(t('pages.whois.copied'))
 }
 
-/** 解析到期剩余天数（容错多种日期格式） */
-const expiryInfo = computed(() => {
+/**
+ * 解析到期剩余天数（容错多种日期格式）。
+ * 🔴 返回结构化结果而非成品文案 —— 「是否已过期」要用数值判断，
+ *    不能靠中文字符串前缀（切到英文后前缀就变了）。
+ */
+const expiryInfo = computed<{ days: number; expired: boolean } | null>(() => {
   const d = importantRows.value.find((r) => /expiry|expiration/i.test(r.key))
-  if (!d) return ''
-  const t = Date.parse(d.value)
-  if (Number.isNaN(t)) return ''
-  const days = Math.ceil((t - Date.now()) / 86400000)
-  return days >= 0 ? `剩余 ${days} 天` : `已过期 ${-days} 天`
+  if (!d) return null
+  const parsed = Date.parse(d.value)
+  if (Number.isNaN(parsed)) return null
+  const days = Math.ceil((parsed - Date.now()) / 86400000)
+  return { days, expired: days < 0 }
+})
+
+/** 到期信息的成品文案（按语言取词条） */
+const expiryText = computed(() => {
+  if (!expiryInfo.value) return ''
+  const { days, expired } = expiryInfo.value
+  return expired
+    ? t('pages.whois.daysExpired', { days: -days })
+    : t('pages.whois.daysLeft', { days })
 })
 </script>
 
@@ -89,18 +107,18 @@ const expiryInfo = computed(() => {
   <div class="whois-page">
     <el-card shadow="never">
       <div class="toolbar">
-        <el-input v-model="query" placeholder="域名或 IP，如 example.com / 8.8.8.8" clearable style="max-width: 380px" @keyup.enter="run">
+        <el-input v-model="query" :placeholder="t('pages.whois.placeholder')" clearable style="max-width: 380px" @keyup.enter="run">
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
-        <el-button type="primary" :loading="loading" @click="run">查询</el-button>
+        <el-button type="primary" :loading="loading" @click="run">{{ t('pages.whois.query') }}</el-button>
         <el-radio-group v-model="viewMode" size="small">
-          <el-radio-button value="parsed">结构化</el-radio-button>
-          <el-radio-button value="raw">原文</el-radio-button>
+          <el-radio-button value="parsed">{{ t('pages.whois.viewParsed') }}</el-radio-button>
+          <el-radio-button value="raw">{{ t('pages.whois.viewRaw') }}</el-radio-button>
         </el-radio-group>
-        <el-button :icon="CopyDocument" :disabled="!raw" @click="copy">复制原文</el-button>
-        <el-button :icon="Refresh" :disabled="!raw" @click="run">重新查询</el-button>
+        <el-button :icon="CopyDocument" :disabled="!raw" @click="copy">{{ t('pages.whois.copyRaw') }}</el-button>
+        <el-button :icon="Refresh" :disabled="!raw" @click="run">{{ t('pages.whois.requery') }}</el-button>
         <span class="meta" v-if="server">
-          权威服务器 <span class="mono">{{ server }}</span> · {{ elapsed }} ms
+          {{ t('pages.whois.authServer') }} <span class="mono">{{ server }}</span> · {{ elapsed }} ms
         </span>
       </div>
     </el-card>
@@ -108,28 +126,28 @@ const expiryInfo = computed(() => {
     <el-card shadow="never" v-if="raw" class="result-card">
       <template #header>
         <div class="head">
-          <span>{{ query }} 查询结果</span>
-          <el-tag v-if="expiryInfo" :type="expiryInfo.startsWith('已过期') ? 'danger' : 'success'" size="small">{{ expiryInfo }}</el-tag>
-          <el-tag size="small" type="info">{{ rows.length }} 个字段</el-tag>
+          <span>{{ t('pages.whois.resultTitle', { query }) }}</span>
+          <el-tag v-if="expiryText" :type="expiryInfo?.expired ? 'danger' : 'success'" size="small">{{ expiryText }}</el-tag>
+          <el-tag size="small" type="info">{{ t('pages.whois.fieldCount', { count: rows.length }) }}</el-tag>
         </div>
       </template>
 
       <div v-if="viewMode === 'parsed'" class="parsed">
         <el-table :data="importantRows" size="small" class="tbl">
-          <el-table-column prop="key" label="字段" width="220" />
-          <el-table-column prop="value" label="值" min-width="300">
+          <el-table-column prop="key" :label="t('pages.whois.colField')" width="220" />
+          <el-table-column prop="value" :label="t('pages.whois.colValue')" min-width="300">
             <template #default="{ row }"><span class="mono selectable">{{ row.value }}</span></template>
           </el-table-column>
         </el-table>
         <el-collapse v-if="otherRows.length" class="mt">
-          <el-collapse-item :title="`其它字段（${otherRows.length}）`" name="1">
+          <el-collapse-item :title="t('pages.whois.otherFields', { count: otherRows.length })" name="1">
             <el-table :data="otherRows" size="small" max-height="300">
-              <el-table-column prop="key" label="字段" width="220" />
-              <el-table-column prop="value" label="值" min-width="300" show-overflow-tooltip />
+              <el-table-column prop="key" :label="t('pages.whois.colField')" width="220" />
+              <el-table-column prop="value" :label="t('pages.whois.colValue')" min-width="300" show-overflow-tooltip />
             </el-table>
           </el-collapse-item>
         </el-collapse>
-        <el-alert v-if="importantRows.length === 0" title="未识别出常见字段，请切到「原文」查看" type="info" :closable="false" class="mt" />
+        <el-alert v-if="importantRows.length === 0" :title="t('pages.whois.noCommonFields')" type="info" :closable="false" class="mt" />
       </div>
 
       <pre v-else class="raw selectable">{{ raw }}</pre>
@@ -137,11 +155,11 @@ const expiryInfo = computed(() => {
 
     <el-card shadow="never" v-else class="tip-card">
       <div class="tips">
-        <p>Whois 走 TCP 43 明文协议（浏览器发不出这种连接，故由宿主导航）：先问 IANA 拿到该后缀的权威服务器，再查一次。</p>
+        <p>{{ t('pages.whois.tipIntro') }}</p>
         <ul>
-          <li>常见字段：注册商、创建/到期时间、域名状态（clientTransferProhibited 等）、DNS 服务器、注册人国家</li>
-          <li>.cn 等部分后缀注册局会隐藏注册人信息（GDPR/隐私政策）</li>
-          <li>公司网络/防火墙可能封 43 端口，失败时会明确提示原因</li>
+          <li>{{ t('pages.whois.tipFields') }}</li>
+          <li>{{ t('pages.whois.tipPrivacy') }}</li>
+          <li>{{ t('pages.whois.tipFirewall') }}</li>
         </ul>
       </div>
     </el-card>
@@ -163,7 +181,7 @@ const expiryInfo = computed(() => {
   flex-wrap: wrap;
 
   .meta {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
@@ -190,7 +208,7 @@ const expiryInfo = computed(() => {
   border-radius: 8px;
   background: var(--el-fill-color-light);
   font-family: Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.65;
   white-space: pre-wrap;
   word-break: break-all;
@@ -200,7 +218,7 @@ const expiryInfo = computed(() => {
 
 .mono {
   font-family: Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .mt {
@@ -208,7 +226,7 @@ const expiryInfo = computed(() => {
 }
 
 .tips {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   line-height: 1.9;
   color: var(--el-text-color-secondary);
 

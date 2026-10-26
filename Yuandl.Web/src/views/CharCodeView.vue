@@ -2,6 +2,7 @@
 
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   ASCII_TABLE,
@@ -30,17 +31,19 @@ defineOptions({ name: "encoding-char-code" });
  *   3. **ASCII 表** —— 0x00–0x7F 全表，可搜索。
  *
  * 拖入：`.txt` / `.md` / 任意源码，直接落到输入框。
+ *
+ * 🔴 界面文案全部走 vue-i18n（词条在 `src/locales/pages/charCode.ts`）；
+ *    示例文本、字符本身、ASCII 官方名称是**数据**，不翻译。
  */
+
+const { t } = useI18n()
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 
 const activeTab = ref<'chars' | 'escape' | 'ascii'>('chars')
 const error = ref('')
 
-function toMessage(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
-}
-
-async function copyText(text: string, label = '内容'): Promise<void> {
+/** 复制文本。 */
+async function copyText(text: string, label: string): Promise<void> {
   if (!text) {
     return
   }
@@ -50,9 +53,11 @@ async function copyText(text: string, label = '内容'): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`${label}已复制`)
+    ElMessage.success(t('pages.charCode.copyDone', { label }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.charCode.copyFailed', {
+      msg: cause instanceof Error ? cause.message : String(cause),
+    }))
   }
 }
 
@@ -75,25 +80,27 @@ const stats = computed(() => summarize(entries.value, rawText.value))
 
 const gbkWarning = computed(() => {
   if (stats.value.gbkUnmappable > 0) {
-    return `有 ${stats.value.gbkUnmappable} 个字符在 GBK 下无法表示（emoji / 增补平面字符），存成 GBK 会变成 ? 或乱码。`
+    return t('pages.charCode.gbkWarning', { count: stats.value.gbkUnmappable })
   }
   return ''
 })
 
 /** 整行复制：把该字符的所有口径拼成一段，方便贴进 issue */
 function rowDump(entry: CharEntry): string {
+  const name = entry.name || t(entry.categoryKey)
   return [
-    `字符: ${entry.char}`,
-    `码点: U+${entry.hex} (${entry.decimal})`,
-    `名称: ${entry.name}`,
+    `${t('pages.charCode.rowDump.char')}: ${entry.char}`,
+    `${t('pages.charCode.rowDump.codePoint')}: U+${entry.hex} (${entry.decimal})`,
+    `${t('pages.charCode.rowDump.name')}: ${name}`,
     `Unicode: ${entry.unicodeEscape}`,
-    `HTML: ${entry.htmlDecimal} / ${entry.htmlHex}`,
-    `URL: ${entry.urlComponent}`,
-    `UTF-8: ${entry.utf8Bytes} (${entry.utf8Length} 字节)`,
-    `GBK: ${entry.gbkLength || '不可表示'} 字节`,
+    `${t('pages.charCode.rowDump.html')}: ${entry.htmlDecimal} / ${entry.htmlHex}`,
+    `${t('pages.charCode.rowDump.url')}: ${entry.urlComponent}`,
+    `${t('pages.charCode.rowDump.utf8Bytes')}: ${entry.utf8Bytes} (${entry.utf8Length} ${t('pages.charCode.rowDump.byteUnit')})`,
+    `${t('pages.charCode.rowDump.gbkBytes')}: ${entry.gbkLength || t('pages.charCode.rowDump.gbkUnmappable')} ${t('pages.charCode.rowDump.byteUnit')}`,
   ].join('\n')
 }
 
+/** 加载示例。 */
 function loadDemo(): void {
   rawText.value = DEMO_TEXT
 }
@@ -165,6 +172,7 @@ function decodeBytesHex(hexText: string, encoding: string): string {
   }
 }
 
+/** 由代码点得到安全。 */
 function safeFromCodePoint(codePoint: number): string {
   if (!Number.isInteger(codePoint) || codePoint < 0 || codePoint > 0x10ffff) {
     return '\uFFFD'
@@ -172,13 +180,11 @@ function safeFromCodePoint(codePoint: number): string {
   return String.fromCodePoint(codePoint)
 }
 
+/** 运行代码点查询参数。 */
 function runCodePointQuery(): void {
   const text = codePointsToText(codePointInput.value)
   codePointResult.value = text ?? ''
-  error.value =
-    text === null
-      ? '无法解析：请输入十进制数字，或带 0x / U+ 前缀的十六进制码点'
-      : ''
+  error.value = text === null ? t('pages.charCode.codePointParseFailed') : ''
 }
 
 watch(codePointInput, runCodePointQuery)
@@ -227,9 +233,9 @@ function onDropLoad(content: string): void {
     <el-card shadow="never" class="toolbar">
       <div class="toolbar-row">
         <el-radio-group v-model="activeTab">
-          <el-radio-button value="chars">逐字符对照</el-radio-button>
-          <el-radio-button value="escape">整串转换</el-radio-button>
-          <el-radio-button value="ascii">ASCII 表</el-radio-button>
+          <el-radio-button value="chars">{{ t('pages.charCode.tabChars') }}</el-radio-button>
+          <el-radio-button value="escape">{{ t('pages.charCode.tabEscape') }}</el-radio-button>
+          <el-radio-button value="ascii">{{ t('pages.charCode.tabAscii') }}</el-radio-button>
         </el-radio-group>
 
         <template v-if="activeTab === 'chars'">
@@ -237,15 +243,15 @@ function onDropLoad(content: string): void {
             <el-option
               v-for="item in URL_ENCODE_STYLES"
               :key="item.value"
-              :label="item.label"
+              :label="t(item.labelKey)"
               :value="item.value"
             >
-              <span class="option-label">{{ item.label }}</span>
-              <span class="option-hint">{{ item.hint }}</span>
+              <span class="option-label">{{ t(item.labelKey) }}</span>
+              <span class="option-hint">{{ t(item.hintKey) }}</span>
             </el-option>
           </el-select>
-          <el-checkbox v-model="onlyNonAscii">只显示非 ASCII</el-checkbox>
-          <el-button size="small" text @click="loadDemo">示例</el-button>
+          <el-checkbox v-model="onlyNonAscii">{{ t('pages.charCode.onlyNonAscii') }}</el-checkbox>
+          <el-button size="small" text @click="loadDemo">{{ t('pages.charCode.sample') }}</el-button>
         </template>
       </div>
     </el-card>
@@ -264,12 +270,20 @@ function onDropLoad(content: string): void {
       <el-card shadow="never" class="input-card">
         <template #header>
           <div class="card-header">
-            <span class="card-title">输入文本</span>
+            <span class="card-title">{{ t('pages.charCode.inputTitle') }}</span>
             <span class="card-actions">
-              <el-tag size="small" effect="plain">{{ stats.charCount }} 字符</el-tag>
-              <el-tag size="small" effect="plain">{{ stats.codeUnitCount }} code unit</el-tag>
-              <el-tag size="small" effect="plain">UTF-8 {{ stats.utf8Bytes }} 字节</el-tag>
-              <el-tag size="small" effect="plain">GBK ≈ {{ stats.gbkBytes }} 字节</el-tag>
+              <el-tag size="small" effect="plain">
+                {{ t('pages.charCode.stats.charCount', { count: stats.charCount }) }}
+              </el-tag>
+              <el-tag size="small" effect="plain">
+                {{ t('pages.charCode.stats.codeUnitCount', { count: stats.codeUnitCount }) }}
+              </el-tag>
+              <el-tag size="small" effect="plain">
+                {{ t('pages.charCode.stats.utf8Bytes', { count: stats.utf8Bytes }) }}
+              </el-tag>
+              <el-tag size="small" effect="plain">
+                {{ t('pages.charCode.stats.gbkBytes', { count: stats.gbkBytes }) }}
+              </el-tag>
             </span>
           </div>
         </template>
@@ -278,37 +292,39 @@ function onDropLoad(content: string): void {
           type="textarea"
           :rows="3"
           resize="none"
-          placeholder="输入或拖入任意文本，下面逐字符列出各种编码"
+          :placeholder="t('pages.charCode.inputPlaceholder')"
         />
         <div class="stat-row">
-          <span>ASCII {{ stats.asciiCount }}</span>
-          <span>非 ASCII {{ stats.nonAsciiCount }}</span>
-          <span>中文/全角 {{ stats.cjkCount }}</span>
-          <span>增补平面/emoji {{ stats.emojiCount }}</span>
-          <span v-if="stats.controlCount">控制字符 {{ stats.controlCount }}</span>
-          <span>行数 {{ stats.lineCount }}</span>
+          <span>{{ t('pages.charCode.stats.ascii', { count: stats.asciiCount }) }}</span>
+          <span>{{ t('pages.charCode.stats.nonAscii', { count: stats.nonAsciiCount }) }}</span>
+          <span>{{ t('pages.charCode.stats.cjk', { count: stats.cjkCount }) }}</span>
+          <span>{{ t('pages.charCode.stats.emoji', { count: stats.emojiCount }) }}</span>
+          <span v-if="stats.controlCount">
+            {{ t('pages.charCode.stats.control', { count: stats.controlCount }) }}
+          </span>
+          <span>{{ t('pages.charCode.stats.lines', { count: stats.lineCount }) }}</span>
         </div>
       </el-card>
 
       <el-card shadow="never" class="table-card">
-        <el-empty v-if="!visibleEntries.length" description="没有可显示的字符" :image-size="80" />
+        <el-empty v-if="!visibleEntries.length" :description="t('pages.charCode.noChars')" :image-size="80" />
         <div v-else class="rows yd-zebra">
           <div class="row row--head">
-            <span>字符</span>
-            <span>码点</span>
-            <span>类别 / 名称</span>
-            <span>Unicode</span>
-            <span>HTML 实体</span>
-            <span>URL 编码</span>
-            <span>UTF-8 / GBK</span>
+            <span>{{ t('pages.charCode.colChar') }}</span>
+            <span>{{ t('pages.charCode.colCodePoint') }}</span>
+            <span>{{ t('pages.charCode.colCategoryName') }}</span>
+            <span>{{ t('pages.charCode.colUnicode') }}</span>
+            <span>{{ t('pages.charCode.colHtmlEntity') }}</span>
+            <span>{{ t('pages.charCode.colUrlEncoding') }}</span>
+            <span>{{ t('pages.charCode.colUtf8Gbk') }}</span>
             <span></span>
           </div>
           <div
             v-for="(entry, index) in visibleEntries"
             :key="`${entry.codePoint}-${index}`"
             class="row"
-            :title="`点击复制 ${entry.unicodeEscape}`"
-            @click="copyText(entry.unicodeEscape, '转义')"
+            :title="t('pages.charCode.copyEscapeTitle', { escape: entry.unicodeEscape })"
+            @click="copyText(entry.unicodeEscape, t('pages.charCode.labels.escape'))"
           >
             <span class="cell cell--char mono">{{ entry.display }}</span>
             <span class="cell mono">
@@ -317,7 +333,7 @@ function onDropLoad(content: string): void {
             </span>
             <span class="cell">
               <el-tag size="small" effect="plain" class="cat-tag">{{ entry.category }}</el-tag>
-              <span class="name">{{ entry.name }}</span>
+              <span class="name">{{ entry.name || t(entry.categoryKey) }}</span>
             </span>
             <span class="cell mono">{{ entry.unicodeEscape }}</span>
             <span class="cell mono">{{ entry.htmlDecimal }}</span>
@@ -330,8 +346,12 @@ function onDropLoad(content: string): void {
               </em>
             </span>
             <span class="cell cell--actions">
-              <el-button size="small" text @click.stop="copyText(rowDump(entry), '整行')">
-                整行
+              <el-button
+                size="small"
+                text
+                @click.stop="copyText(rowDump(entry), t('pages.charCode.labels.row'))"
+              >
+                {{ t('pages.charCode.copyRow') }}
               </el-button>
             </span>
           </div>
@@ -344,11 +364,11 @@ function onDropLoad(content: string): void {
       <el-card shadow="never" class="escape-card">
         <template #header>
           <div class="card-header">
-            <span class="card-title">整串转换</span>
+            <span class="card-title">{{ t('pages.charCode.tabEscape') }}</span>
             <span class="card-actions">
               <el-radio-group v-model="inputMode" size="small">
-                <el-radio-button value="text">文本 → 转义</el-radio-button>
-                <el-radio-button value="escape">转义 → 文本</el-radio-button>
+                <el-radio-button value="text">{{ t('pages.charCode.modeTextToEscape') }}</el-radio-button>
+                <el-radio-button value="escape">{{ t('pages.charCode.modeEscapeToText') }}</el-radio-button>
               </el-radio-group>
               <el-select
                 v-if="inputMode === 'text'"
@@ -359,11 +379,11 @@ function onDropLoad(content: string): void {
                 <el-option
                   v-for="item in ESCAPE_STYLES"
                   :key="item.value"
-                  :label="item.label"
+                  :label="t(item.labelKey)"
                   :value="item.value"
                 >
-                  <span class="option-label">{{ item.label }}</span>
-                  <span class="option-hint">{{ item.hint }}</span>
+                  <span class="option-label">{{ t(item.labelKey) }}</span>
+                  <span class="option-hint">{{ t(item.hintKey) }}</span>
                 </el-option>
               </el-select>
             </span>
@@ -373,8 +393,10 @@ function onDropLoad(content: string): void {
         <div class="escape-grid">
           <div class="escape-col">
             <div class="col-head">
-              <span class="col-label">{{ inputMode === 'text' ? '原始文本' : '转义串' }}</span>
-              <el-button size="small" text @click="escapeInput = ''">清空</el-button>
+              <span class="col-label">
+                {{ inputMode === 'text' ? t('pages.charCode.labelRawText') : t('pages.charCode.labelEscapeString') }}
+              </span>
+              <el-button size="small" text @click="escapeInput = ''">{{ t('pages.charCode.clear') }}</el-button>
             </div>
             <el-input
               v-model="escapeInput"
@@ -384,26 +406,28 @@ function onDropLoad(content: string): void {
               resize="none"
               :placeholder="
                 inputMode === 'text'
-                  ? '输入要转义的文本，如 Hello 世界'
-                  : '粘贴 \\u4F60 或 &#20320; 或 %E4%BD%A0 或 UTF-8 十六进制字节串'
+                  ? t('pages.charCode.escapeInputPlaceholder')
+                  : t('pages.charCode.unescapeInputPlaceholder')
               "
             />
           </div>
 
           <div class="escape-col">
             <div class="col-head">
-              <span class="col-label">{{ inputMode === 'text' ? '转义结果' : '还原文本' }}</span>
+              <span class="col-label">
+                {{ inputMode === 'text' ? t('pages.charCode.labelEscapeResult') : t('pages.charCode.labelRestoredText') }}
+              </span>
               <span class="col-actions">
                 <el-tag v-if="escapeOutput" size="small" effect="plain">
-                  {{ escapeOutput.length }} 字符
+                  {{ t('pages.charCode.outputCharCount', { count: escapeOutput.length }) }}
                 </el-tag>
                 <el-button
                   size="small"
                   text
                   :disabled="!escapeOutput"
-                  @click="copyText(escapeOutput, '结果')"
+                  @click="copyText(escapeOutput, t('pages.charCode.labels.result'))"
                 >
-                  复制
+                  {{ t('pages.charCode.copy') }}
                 </el-button>
                 <el-button
                   v-if="inputMode === 'text'"
@@ -412,7 +436,7 @@ function onDropLoad(content: string): void {
                   :disabled="!escapeOutput"
                   @click="useResultAsInput"
                 >
-                  送去还原
+                  {{ t('pages.charCode.sendToRestore') }}
                 </el-button>
               </span>
             </div>
@@ -423,7 +447,7 @@ function onDropLoad(content: string): void {
               resize="none"
               readonly
               :model-value="escapeOutput"
-              placeholder="结果"
+              :placeholder="t('pages.charCode.resultPlaceholder')"
             />
           </div>
         </div>
@@ -432,9 +456,9 @@ function onDropLoad(content: string): void {
       <el-card shadow="never" class="escape-card">
         <template #header>
           <div class="card-header">
-            <span class="card-title">码点 → 文本</span>
+            <span class="card-title">{{ t('pages.charCode.codePointTitle') }}</span>
             <span class="card-actions">
-              <el-button size="small" text @click="codePointInput = ''">清空</el-button>
+              <el-button size="small" text @click="codePointInput = ''">{{ t('pages.charCode.clear') }}</el-button>
             </span>
           </div>
         </template>
@@ -442,24 +466,24 @@ function onDropLoad(content: string): void {
           <el-input
             v-model="codePointInput"
             class="mono"
-            placeholder="输入码点，如 0x4F60 0x597D 或 U+4F60 U+597D 或 20320 22909"
+            :placeholder="t('pages.charCode.codePointPlaceholder')"
             clearable
           />
           <div class="codepoint-out">
-            <span class="col-label">还原</span>
+            <span class="col-label">{{ t('pages.charCode.restore') }}</span>
             <span class="codepoint-value mono">{{ codePointResult || '—' }}</span>
             <el-button
               size="small"
               text
               :disabled="!codePointResult"
-              @click="copyText(codePointResult, '文本')"
+              @click="copyText(codePointResult, t('pages.charCode.labels.text'))"
             >
-              复制
+              {{ t('pages.charCode.copy') }}
             </el-button>
           </div>
         </div>
         <div class="hint">
-          十六进制需带 <code>0x</code> / <code>U+</code> 前缀或含 a–f 字母；纯数字按十进制解析。
+          {{ t('pages.charCode.codePointHint') }}
         </div>
       </el-card>
     </template>
@@ -471,32 +495,32 @@ function onDropLoad(content: string): void {
           <el-input
             v-model="asciiKeyword"
             class="search"
-            placeholder="搜索：65 / 0x41 / A / Letter / \\n"
+            :placeholder="t('pages.charCode.asciiSearchPlaceholder')"
             clearable
           />
           <el-tag size="small" effect="plain">{{ filteredAscii.length }} / 128</el-tag>
-          <span class="hint">单击任意一行复制其字符的 \u 转义。</span>
+          <span class="hint">{{ t('pages.charCode.asciiHint') }}</span>
         </div>
       </el-card>
 
       <el-card shadow="never" class="table-card">
-        <el-empty v-if="!filteredAscii.length" description="没有匹配项" :image-size="80" />
+        <el-empty v-if="!filteredAscii.length" :description="t('pages.charCode.noMatch')" :image-size="80" />
         <div v-else class="rows yd-zebra">
           <div class="row row--ascii row--head">
-            <span>十进制</span>
-            <span>十六</span>
-            <span>八进制</span>
-            <span>二进制</span>
-            <span>字符</span>
-            <span>名称</span>
-            <span>简写</span>
+            <span>{{ t('pages.charCode.colDecimal') }}</span>
+            <span>{{ t('pages.charCode.colHex') }}</span>
+            <span>{{ t('pages.charCode.colOctal') }}</span>
+            <span>{{ t('pages.charCode.colBinary') }}</span>
+            <span>{{ t('pages.charCode.colChar') }}</span>
+            <span>{{ t('pages.charCode.colName') }}</span>
+            <span>{{ t('pages.charCode.colShorthand') }}</span>
           </div>
           <div
             v-for="row in filteredAscii"
             :key="row.code"
             class="row row--ascii"
-            :title="`点击复制 \\u${row.hex}`"
-            @click="copyText(`\\u${row.hex}`, '转义')"
+            :title="t('pages.charCode.copyUnicode', { p0: row.hex })"
+            @click="copyText(`\\u${row.hex}`, t('pages.charCode.labels.escape'))"
           >
             <span class="cell mono">{{ row.code }}</span>
             <span class="cell mono">{{ row.hex }}</span>
@@ -548,7 +572,7 @@ function onDropLoad(content: string): void {
 }
 
 .option-hint {
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -557,7 +581,7 @@ function onDropLoad(content: string): void {
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -596,7 +620,7 @@ function onDropLoad(content: string): void {
   display: flex;
   gap: 16px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -613,7 +637,7 @@ function onDropLoad(content: string): void {
 .rows {
   display: flex;
   flex-direction: column;
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
 }
 
 .row {
@@ -635,7 +659,7 @@ function onDropLoad(content: string): void {
   top: 0;
   z-index: 1;
   font-weight: 600;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   background-color: var(--el-bg-color);
   border-bottom: 1px solid var(--el-border-color-lighter);
@@ -650,7 +674,7 @@ function onDropLoad(content: string): void {
 
 .cell--char,
 .char-cell {
-  font-size: 15px;
+  font-size: var(--yd-font-base);
   font-weight: 600;
   color: var(--el-color-primary);
   text-align: center;
@@ -662,7 +686,7 @@ function onDropLoad(content: string): void {
 }
 
 .url-cell {
-  font-size: 11.5px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   word-break: break-all;
   white-space: normal;
@@ -674,14 +698,14 @@ function onDropLoad(content: string): void {
 }
 
 .name {
-  font-size: 11.5px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
 }
 
 .dim {
   font-style: normal;
   color: var(--el-text-color-secondary);
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
 }
 
 .faded {
@@ -699,7 +723,7 @@ function onDropLoad(content: string): void {
 
   :deep(.el-textarea__inner) {
     font-family: var(--el-font-family-mono, monospace);
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     line-height: 1.6;
   }
 }
@@ -725,7 +749,7 @@ function onDropLoad(content: string): void {
 }
 
 .col-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -738,7 +762,7 @@ function onDropLoad(content: string): void {
 
 .escape-textarea {
   :deep(.el-textarea__inner) {
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     line-height: 1.6;
   }
 }
@@ -762,7 +786,7 @@ function onDropLoad(content: string): void {
 .codepoint-value {
   flex: 1;
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--yd-font-base);
   color: var(--el-text-color-primary);
   word-break: break-all;
 }

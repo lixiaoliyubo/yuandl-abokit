@@ -29,6 +29,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import html2canvas from 'html2canvas'
 import Vditor from 'vditor'
 import 'vditor/dist/index.css'
+import { useI18n } from 'vue-i18n'
 
 import { extractDropFiles, hasDropFiles, resolveDroppedFilePaths } from '@/api/drop'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -40,8 +41,13 @@ import '@/styles/code-block-card.scss'
 
 const fileBridgeAvailable = isDomainAvailable('file')
 
+const { t, locale } = useI18n()
+
 const themeStore = useThemeStore()
 const isDark = computed(() => themeStore.isDark)
+
+/** Vditor 自带的 UI 语言包（随应用语言走） */
+const vditorLang = computed(() => (locale.value === 'en-US' ? 'en_US' : 'zh_CN'))
 
 /** 编辑器挂载点（宿主 div）。 */
 const editorRef = ref<HTMLDivElement | null>(null)
@@ -51,6 +57,14 @@ let vditor: Vditor | null = null
 
 /** 编辑模式：所见即所得 / 即时渲染 / 分屏预览。 */
 const mode = ref<'wysiwyg' | 'ir' | 'sv'>('wysiwyg')
+
+/**
+ * 编辑器挂载点的 key。
+ *
+ * 🔴 模式**或语言**变化都要换全新挂载 div —— Vditor 销毁后在旧容器上原地重建
+ *    有静默挂载失败的风险，换新容器最稳。
+ */
+const editorKey = computed(() => `${mode.value}:${locale.value}`)
 
 /** 当前字数（Vditor counter 回调喂进来）。 */
 const wordCount = ref(0)
@@ -71,13 +85,13 @@ const dropActive = ref(false)
 /** dragenter/dragleave 配对计数（子元素进出会成对触发，计数避免边界闪烁）。 */
 let dragDepth = 0
 
-/** 按扩展名判断是否为可载入的文本文件。 */
+/** 判断是否文本文件。 */
 function isTextFile(name: string): boolean {
   const lower = name.toLowerCase()
   return TEXT_FILE_EXTS.some((ext) => lower.endsWith(ext))
 }
 
-/** 文件悬停高亮（capture 阶段：文件拖入优先于 Vditor 自身的拖放逻辑）。 */
+/** 响应拖拽回车截取事件。 */
 function onDragEnterCapture(event: DragEvent): void {
   if (!hasDropFiles(event)) {
     return
@@ -86,6 +100,7 @@ function onDragEnterCapture(event: DragEvent): void {
   dropActive.value = true
 }
 
+/** 响应拖拽超出截取事件。 */
 function onDragOverCapture(event: DragEvent): void {
   if (!hasDropFiles(event)) {
     return
@@ -95,6 +110,7 @@ function onDragOverCapture(event: DragEvent): void {
   dropActive.value = true
 }
 
+/** 响应拖拽离开截取事件。 */
 function onDragLeaveCapture(event: DragEvent): void {
   if (!hasDropFiles(event)) {
     return
@@ -105,7 +121,7 @@ function onDragLeaveCapture(event: DragEvent): void {
   }
 }
 
-/** 文件投放：只接管 .md / .markdown / .txt，其余（如图片）放行给 Vditor 原逻辑。 */
+/** 响应丢弃截取事件。 */
 function onDropCapture(event: DragEvent): void {
   dragDepth = 0
   dropActive.value = false
@@ -126,7 +142,7 @@ function onDropCapture(event: DragEvent): void {
   void loadDroppedFile(textFile)
 }
 
-/** 读取拖入文件的文本内容：宿主内走「路径 → 宿主读文件」（BOM/编码由宿主处理），浏览器降级 File.text()。 */
+/** 读取已丢弃文件内容。 */
 async function readDroppedFileContent(file: File): Promise<string> {
   if (fileBridgeAvailable) {
     const paths = await resolveDroppedFilePaths([file])
@@ -138,29 +154,33 @@ async function readDroppedFileContent(file: File): Promise<string> {
   return file.text()
 }
 
-/** 载入拖入的文本文件：当前有内容时先确认替换，避免误覆盖。 */
+/** 加载已丢弃文件。 */
 async function loadDroppedFile(file: File): Promise<void> {
   let content = ''
   try {
     content = await readDroppedFileContent(file)
   } catch (cause: unknown) {
-    ElMessage.error(`读取文件失败：${(cause as Error).message ?? '未知原因'}`)
+    ElMessage.error(t('pages.markdownEditor.errReadFile', { msg: (cause as Error).message ?? '' }))
     return
   }
 
   // WebView2 里 File 内容可能不可读（size>0 却读出空串）：宁可不载入也不能清空编辑器
   if (content.length === 0 && file.size > 0) {
-    ElMessage.error(`无法读取「${file.name}」的内容，请改用「复制粘贴」载入`)
+    ElMessage.error(t('pages.markdownEditor.errUnreadable', { name: file.name }))
     return
   }
 
   if (currentMarkdown().trim().length > 0) {
     try {
-      await ElMessageBox.confirm(`载入「${file.name}」会替换当前内容，是否继续？`, '载入文件', {
-        type: 'warning',
-        confirmButtonText: '替换',
-        cancelButtonText: '取消',
-      })
+      await ElMessageBox.confirm(
+        t('pages.markdownEditor.confirmLoadBody', { name: file.name }),
+        t('pages.markdownEditor.confirmLoadTitle'),
+        {
+          type: 'warning',
+          confirmButtonText: t('pages.markdownEditor.confirmLoadOk'),
+          cancelButtonText: t('pages.markdownEditor.confirmLoadCancel'),
+        },
+      )
     } catch {
       return
     }
@@ -169,7 +189,7 @@ async function loadDroppedFile(file: File): Promise<void> {
   // clearStack：载入新文件视作新会话，丢弃旧的撤销栈
   vditor?.setValue(content, true)
   wordCount.value = content.length
-  ElMessage.success(`已载入 ${file.name}`)
+  ElMessage.success(t('pages.markdownEditor.msgLoaded', { name: file.name }))
 }
 
 /** 图片落地的本地目录（惰性解析一次）。 */
@@ -289,7 +309,7 @@ async function persistImage(file: File): Promise<string | null> {
   }
 }
 
-/** File → base64（去 data: 前缀）。 */
+/** 将文件转换为 Base64。 */
 function fileToBase64(file: File): Promise<string | null> {
   return new Promise((resolve) => {
     const reader = new FileReader()
@@ -312,55 +332,57 @@ function fileToBase64(file: File): Promise<string | null> {
 // 导出
 // ---------------------------------------------------------------------------
 
-/** 取当前 Markdown 源码。 */
 function currentMarkdown(): string {
   return vditor?.getValue() ?? ''
 }
 
-/** 复制 Markdown 源码。 */
+/** 复制 Markdown。 */
 async function copyMarkdown(): Promise<void> {
   const md = currentMarkdown()
   if (md.trim().length === 0) {
-    ElMessage.info('当前没有内容可复制')
+    ElMessage.info(t('pages.markdownEditor.infoNothingToCopy'))
     return
   }
 
   try {
     await hostApi.native.copyText(md)
-    ElMessage.success('已复制 Markdown 源码')
+    ElMessage.success(t('pages.markdownEditor.msgCopied'))
   } catch {
     try {
       await navigator.clipboard.writeText(md)
-      ElMessage.success('已复制 Markdown 源码')
+      ElMessage.success(t('pages.markdownEditor.msgCopied'))
     } catch {
-      ElMessage.error('复制失败')
+      ElMessage.error(t('pages.markdownEditor.errCopy'))
     }
   }
 }
 
-/** 导出为 .md 文件。 */
+/** 导出 Markdown。 */
 async function exportMarkdown(): Promise<void> {
   const md = currentMarkdown()
   if (md.trim().length === 0) {
-    ElMessage.info('当前没有内容可导出')
+    ElMessage.info(t('pages.markdownEditor.infoNothingToExport'))
     return
   }
 
   if (fileBridgeAvailable) {
     try {
       const picked = await hostApi.file.pickSave({
-        title: '导出 Markdown',
-        filter: 'Markdown 文件 (*.md)|*.md',
+        title: t('pages.markdownEditor.pickSaveMdTitle'),
+        filter: [
+          t('pages.markdownEditor.filterMdDesc'),
+          t('pages.markdownEditor.filterMdPattern'),
+        ].join('|'),
       })
       if (picked.canceled || !picked.path) {
         return
       }
       const target = picked.path.toLowerCase().endsWith('.md') ? picked.path : `${picked.path}.md`
       await hostApi.file.writeText(target, md)
-      ElMessage.success('已导出 Markdown 文件')
+      ElMessage.success(t('pages.markdownEditor.msgExportedMd'))
       return
     } catch (cause: unknown) {
-      ElMessage.error(`导出失败：${(cause as Error).message ?? '未知原因'}`)
+      ElMessage.error(t('pages.markdownEditor.errExport', { msg: (cause as Error).message ?? '' }))
       return
     }
   }
@@ -373,14 +395,14 @@ async function exportMarkdown(): Promise<void> {
   a.download = 'document.md'
   a.click()
   URL.revokeObjectURL(url)
-  ElMessage.success('已导出 Markdown 文件')
+  ElMessage.success(t('pages.markdownEditor.msgExportedMd'))
 }
 
-/** 导出为图片：离屏渲染 Markdown（含代码高亮）→ html2canvas 截图 → 保存 PNG。 */
+/** 导出图片。 */
 async function exportImage(): Promise<void> {
   const md = currentMarkdown()
   if (md.trim().length === 0) {
-    ElMessage.info('当前没有内容可导出')
+    ElMessage.info(t('pages.markdownEditor.infoNothingToExport'))
     return
   }
 
@@ -402,6 +424,9 @@ async function exportImage(): Promise<void> {
     `background:${bg}`,
     `color:${fg}`,
     'font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif',
+    // 🔴 这里刻意**不走** --yd-font-* 令牌：导出的是一张「图片」，
+    //    它的版式（字号/行高/页边距）应当可预期，不随全局字体档位漂移。
+    //    15px 也满足「任何地方不小于 13px」的下限。
     'font-size:15px',
     'line-height:1.8',
     'word-break:break-word',
@@ -412,7 +437,7 @@ async function exportImage(): Promise<void> {
   try {
     // 用 Vditor 静态渲染管线：得到与预览一致的 HTML（含 hljs 高亮、KaTeX、流程图等）
     await Vditor.preview(wrapper, md, {
-      lang: 'zh_CN',
+      lang: vditorLang.value,
       mode: dark ? 'dark' : 'light',
       theme: { current: dark ? 'dark' : 'light' },
       hljs: { enable: true, style: hljsStyle, lineNumber: false },
@@ -433,15 +458,18 @@ async function exportImage(): Promise<void> {
 
     if (fileBridgeAvailable) {
       const picked = await hostApi.file.pickSave({
-        title: '导出图片',
-        filter: 'PNG 图片 (*.png)|*.png',
+        title: t('pages.markdownEditor.btnExportImage'),
+        filter: [
+          t('pages.markdownEditor.filterPngDesc'),
+          t('pages.markdownEditor.filterPngPattern'),
+        ].join('|'),
       })
       if (picked.canceled || !picked.path) {
         return
       }
       const target = picked.path.toLowerCase().endsWith('.png') ? picked.path : `${picked.path}.png`
       await hostApi.file.writeBase64(target, base64)
-      ElMessage.success('已导出图片')
+      ElMessage.success(t('pages.markdownEditor.msgExportedImage'))
       return
     }
 
@@ -450,39 +478,45 @@ async function exportImage(): Promise<void> {
     a.href = dataUrl
     a.download = 'markdown.png'
     a.click()
-    ElMessage.success('已导出图片')
+    ElMessage.success(t('pages.markdownEditor.msgExportedImage'))
   } catch (cause: unknown) {
-    ElMessage.error(`导出失败：${(cause as Error).message ?? '未知原因'}`)
+    ElMessage.error(t('pages.markdownEditor.errExport', { msg: (cause as Error).message ?? '' }))
   } finally {
     wrapper.remove()
     exportingImage.value = false
   }
 }
 
-/** 导出为 .html（用 Vditor 渲染好的预览 HTML）。 */
+/** 导出 HTML。 */
 async function exportHtml(): Promise<void> {
   const html = vditor?.getHTML() ?? ''
   if (html.trim().length === 0) {
-    ElMessage.info('当前没有内容可导出')
+    ElMessage.info(t('pages.markdownEditor.infoNothingToExport'))
     return
   }
 
-  const full = `<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n<title>导出的 Markdown</title>\n</head>\n<body>\n${html}\n</body>\n</html>`
+  const htmlLang = locale.value === 'en-US' ? 'en-US' : 'zh-CN'
+  const full =
+    `<!DOCTYPE html>\n<html lang="${htmlLang}">\n<head>\n<meta charset="utf-8">\n` +
+    `<title>${t('pages.markdownEditor.exportedHtmlTitle')}</title>\n</head>\n<body>\n${html}\n</body>\n</html>`
 
   if (fileBridgeAvailable) {
     try {
       const picked = await hostApi.file.pickSave({
-        title: '导出 HTML',
-        filter: 'HTML 文件 (*.html)|*.html',
+        title: t('pages.markdownEditor.pickSaveHtmlTitle'),
+        filter: [
+          t('pages.markdownEditor.filterHtmlDesc'),
+          t('pages.markdownEditor.filterHtmlPattern'),
+        ].join('|'),
       })
       if (picked.canceled || !picked.path) {
         return
       }
       const target = picked.path.toLowerCase().endsWith('.html') ? picked.path : `${picked.path}.html`
       await hostApi.file.writeText(target, full)
-      ElMessage.success('已导出 HTML 文件')
+      ElMessage.success(t('pages.markdownEditor.msgExportedHtml'))
     } catch (cause: unknown) {
-      ElMessage.error(`导出失败：${(cause as Error).message ?? '未知原因'}`)
+      ElMessage.error(t('pages.markdownEditor.errExport', { msg: (cause as Error).message ?? '' }))
     }
     return
   }
@@ -494,7 +528,7 @@ async function exportHtml(): Promise<void> {
   a.download = 'document.html'
   a.click()
   URL.revokeObjectURL(url)
-  ElMessage.success('已导出 HTML 文件')
+  ElMessage.success(t('pages.markdownEditor.msgExportedHtml'))
 }
 
 // ---------------------------------------------------------------------------
@@ -535,7 +569,7 @@ const TOOLBAR = [
   'export',
 ]
 
-/** 图片上传：优先落本地目录返回路径，失败降级 base64，再失败回空串。 */
+/** 上传图片。 */
 async function uploadImage(files: File[]): Promise<string> {
   const file = files[0]
   if (!file) {
@@ -553,7 +587,7 @@ async function uploadImage(files: File[]): Promise<string> {
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader()
       reader.onload = () => resolve(reader.result as string)
-      reader.onerror = () => reject(new Error('读取图片失败'))
+      reader.onerror = () => reject(new Error(t('pages.markdownEditor.errReadImage')))
       reader.readAsDataURL(file)
     })
     return dataUrl
@@ -591,15 +625,16 @@ function createVditor(value = ''): Vditor {
     mode: mode.value,
     theme: isDark.value ? 'dark' : 'classic',
     icon: 'ant',
-    lang: 'zh_CN',
+    lang: vditorLang.value,
     height: '100%',
     minHeight: 400,
-    placeholder: '在此输入 Markdown 内容…',
+    placeholder: t('pages.markdownEditor.editorPlaceholder'),
     toolbar: TOOLBAR,
     value,
     counter: {
       enable: true,
       type: 'text',
+      /** 处理之后。 */
       after(length) {
         wordCount.value = length
       },
@@ -661,7 +696,7 @@ onMounted(() => {
     if (!vditor || editorRef.value?.classList.contains('vditor')) {
       return
     }
-    reportInitFailure(new Error('Vditor 运行时资源加载失败（检查 public/vditor/dist 是否存在）'))
+    reportInitFailure(new Error(t('pages.markdownEditor.vditorLoadFailed')))
   }, 3000)
 })
 
@@ -677,7 +712,7 @@ function reportInitFailure(error: unknown): void {
   console.error('[MarkdownEditor] Vditor 初始化失败：', message, error)
 }
 
-/** 兜底层的「重试」：清空容器后重新初始化一次。 */
+/** 重试初始化。 */
 async function retryInit(): Promise<void> {
   initFailed.value = false
   try {
@@ -719,24 +754,42 @@ watch(isDark, (dark) => {
   vditor?.setTheme(dark ? 'dark' : 'classic', dark ? 'dark' : 'light', dark ? 'github-dark' : 'github')
 })
 
-/** 编辑模式切换（顶部下拉）。 */
+/** 切换模式。 */
 async function switchMode(next: 'wysiwyg' | 'ir' | 'sv'): Promise<void> {
   if (next === mode.value || !vditor) {
     return
   }
 
+  mode.value = next
+  await recreateEditor()
+}
+
+/**
+ * 销毁并重建编辑器实例（保留当前内容）。
+ *
+ * 两种场景要走这条路：
+ * - 切换编辑模式（wysiwyg / ir / sv 的渲染管线不同）；
+ * - 切换语言（Vditor 的 UI 文案在初始化时按 `lang` 载入，运行期改不了）。
+ */
+async function recreateEditor(): Promise<void> {
+  if (!vditor) return
+
   // 先取旧内容再销毁，重建时带回，避免丢字
   const value = vditor.getValue()
   vditor.destroy()
   vditor = null
-  mode.value = next
-  // :key=mode 会让 Vue 换一个全新的挂载 div —— Vditor 在旧元素上原地重建
+  // :key 变了会让 Vue 换一个全新的挂载 div —— Vditor 在旧元素上原地重建
   // 有静默挂载失败的风险（destroy 后容器内部状态不干净），换新容器最稳
   await nextTick()
   vditor = createVditor(value)
   // 挂载 div 换新了，观察器必须跟着重挂到新容器上
   attachCodeCardObserver()
 }
+
+/** 语言切换：重建编辑器，让 Vditor 的 UI 文案也跟着换。 */
+watch(locale, () => {
+  void recreateEditor()
+})
 </script>
 
 <template>
@@ -753,44 +806,45 @@ async function switchMode(next: 'wysiwyg' | 'ir' | 'sv'): Promise<void> {
     @drop.capture="onDropCapture"
   >
     <!-- 拖入文件悬停提示层（不参与命中测试，drop 仍落在容器上） -->
-    <div v-if="dropActive" class="markdown-editor__drop-overlay">松开载入 .md / .txt 文件</div>
+    <div v-if="dropActive" class="markdown-editor__drop-overlay">{{ t('pages.markdownEditor.dropOverlay') }}</div>
     <!-- 顶栏 -->
     <div class="markdown-editor__bar">
       <div class="markdown-editor__bar-left">
-        <span class="markdown-editor__title">Markdown 编辑器</span>
+        <span class="markdown-editor__title">{{ t('pages.markdownEditor.title') }}</span>
         <!-- 不用 v-model：v-model 会先改 mode 再触发 change，导致 switchMode 的
              "同模式"守卫永远命中而直接返回（选项形同虚设）。改为受控绑定，
              mode 只在 switchMode 内部更新。 -->
         <el-select :model-value="mode" class="markdown-editor__mode" @change="switchMode">
-          <el-option label="所见即所得" value="wysiwyg" />
-          <el-option label="即时渲染" value="ir" />
-          <el-option label="分屏预览" value="sv" />
+          <el-option :label="t('pages.markdownEditor.modeWysiwyg')" value="wysiwyg" />
+          <el-option :label="t('pages.markdownEditor.modeIr')" value="ir" />
+          <el-option :label="t('pages.markdownEditor.modeSv')" value="sv" />
         </el-select>
       </div>
 
       <div class="markdown-editor__bar-right">
-        <span class="markdown-editor__count">字数：{{ wordCount }}</span>
-        <el-button text @click="copyMarkdown">复制源码</el-button>
-        <el-button text @click="exportMarkdown">导出 .md</el-button>
-        <el-button text :loading="exportingImage" @click="exportImage">导出图片</el-button>
-        <el-button text @click="exportHtml">导出 .html</el-button>
+        <span class="markdown-editor__count">{{ t('pages.markdownEditor.wordCount', { count: wordCount }) }}</span>
+        <el-button text @click="copyMarkdown">{{ t('pages.markdownEditor.btnCopy') }}</el-button>
+        <el-button text @click="exportMarkdown">{{ t('pages.markdownEditor.btnExportMd') }}</el-button>
+        <el-button text :loading="exportingImage" @click="exportImage">{{ t('pages.markdownEditor.btnExportImage') }}</el-button>
+        <el-button text @click="exportHtml">{{ t('pages.markdownEditor.btnExportHtml') }}</el-button>
       </div>
     </div>
 
     <!--
-      编辑器主体：:key 随模式变化，保证每次切换都在全新容器上初始化 Vditor。
+      编辑器主体：:key 随模式/语言变化，保证每次切换都在全新容器上初始化 Vditor。
       初始化失败时不显示空白 —— 覆盖一层可重试的提示，并保留「导出/复制」等
       不依赖 Vditor 实例的按钮可用性由顶栏自己兜（见 reportInitFailure）。
     -->
     <div class="markdown-editor__main">
-      <div :key="mode" ref="editorRef" class="markdown-editor__body" />
+      <div :key="editorKey" ref="editorRef" class="markdown-editor__body" />
       <div v-if="initFailed" class="markdown-editor__fallback">
-        <p class="markdown-editor__fallback-title">编辑器初始化失败</p>
+        <p class="markdown-editor__fallback-title">{{ t('pages.markdownEditor.initFailedTitle') }}</p>
         <p class="markdown-editor__fallback-desc">
-          Vditor 的运行时资源（i18n / 图标 / lute 编译器）没有加载成功。
-          若项目刚更新过，请执行一次 <code>npm run vditor:assets</code> 重新同步本地资源。
+          {{ t('pages.markdownEditor.initFailedDesc1') }}
+          <code>{{ t('pages.markdownEditor.initFailedDescCmd') }}</code>
+          {{ t('pages.markdownEditor.initFailedDesc2') }}
         </p>
-        <el-button type="primary" plain @click="retryInit">重试</el-button>
+        <el-button type="primary" plain @click="retryInit">{{ t('pages.markdownEditor.btnRetry') }}</el-button>
       </div>
     </div>
   </div>
@@ -821,7 +875,7 @@ async function switchMode(next: 'wysiwyg' | 'ir' | 'sv'): Promise<void> {
   pointer-events: none;
   background: color-mix(in srgb, var(--el-color-primary) 12%, transparent);
   color: var(--el-color-primary);
-  font-size: 15px;
+  font-size: var(--yd-font-base);
   font-weight: 600;
 }
 
@@ -843,7 +897,7 @@ async function switchMode(next: 'wysiwyg' | 'ir' | 'sv'): Promise<void> {
 }
 
 .markdown-editor__title {
-  font-size: 15px;
+  font-size: var(--yd-font-base);
   font-weight: 600;
 }
 
@@ -852,7 +906,7 @@ async function switchMode(next: 'wysiwyg' | 'ir' | 'sv'): Promise<void> {
 }
 
 .markdown-editor__count {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 

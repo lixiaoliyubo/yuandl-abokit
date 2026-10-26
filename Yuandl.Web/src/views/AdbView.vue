@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
 import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import {
   ArrowDown,
@@ -52,13 +53,14 @@ defineOptions({ name: "utility-adb" });
 
 const nativeBridgeAvailable = isDomainAvailable("native");
 
+const { t } = useI18n();
+
 // ---------------------------------------------------------------- 状态
 const state = reactive({
   adbPath: "",
   isOperationInProgress: false,
   isOpenLog: false,
   installRunning: false,
-  connectButtonText: "连接设备",
   connectButtonAppearance: "Primary",
   devices: [] as AdbDevicePayload[],
   installedApps: [] as AdbApkPayload[],
@@ -102,11 +104,22 @@ function showError(cause: unknown): void {
   ElMessage.warning(message);
 }
 
+/** 返回类型文本。 */
 function typeText(type: number): string {
   // C# DeviceType：0 未知 / 1 模拟器 / 2 手机 / 3 平板 / 4 电视 / 5 穿戴
-  return ["未知", "模拟器", "手机", "平板", "电视", "穿戴"][type] ?? "未知";
+  const keys = [
+    "pages.adb.deviceTypes.unknown",
+    "pages.adb.deviceTypes.emulator",
+    "pages.adb.deviceTypes.phone",
+    "pages.adb.deviceTypes.tablet",
+    "pages.adb.deviceTypes.tv",
+    "pages.adb.deviceTypes.wearable",
+  ];
+  const key = keys[type];
+  return key ? t(key) : t("pages.adb.deviceTypes.unknown");
 }
 
+/** 返回状态标签类型。 */
 function stateTagType(
   d: AdbDevicePayload,
 ): "success" | "info" | "danger" | "warning" {
@@ -117,10 +130,34 @@ function stateTagType(
   return "info";
 }
 
+/** 返回状态文本。 */
 function stateText(d: AdbDevicePayload): string {
-  return ["未知", "离线", "在线", "未授权", "启动中"][d.state] ?? "未知";
+  // C# DeviceState：0 未知 / 1 离线 / 2 在线 / 3 未授权 / 4 启动中
+  const keys = [
+    "pages.adb.deviceStates.unknown",
+    "pages.adb.deviceStates.offline",
+    "pages.adb.deviceStates.online",
+    "pages.adb.deviceStates.unauthorized",
+    "pages.adb.deviceStates.starting",
+  ];
+  const key = keys[d.state];
+  return key ? t(key) : t("pages.adb.deviceStates.unknown");
 }
 
+/**
+ * 连接按钮文案。
+ *
+ * 🔴 宿主下发的 `connectButtonText` 是写死的中文（「连接设备」/「断开设备」），
+ *    直接展示会在英文态下留中文 —— 这里按设备状态派生本地化文案
+ *    （宿主 `ConnectAsync` 的判定也是「在线则断开，否则连接」，语义一致）。
+ */
+function connectButtonText(d: AdbDevicePayload): string {
+  return d.state === 2
+    ? t("pages.adb.menuDisconnect")
+    : t("pages.adb.menuConnect");
+}
+
+/** 返回图标源地址。 */
 function iconSrc(app: AdbApkPayload): string {
   const cached = iconCache[app.packageName];
   if (cached) return cached;
@@ -128,6 +165,7 @@ function iconSrc(app: AdbApkPayload): string {
   return "";
 }
 
+/** 加载图标。 */
 async function loadIcon(app: AdbApkPayload): Promise<void> {
   if (!app.icon || iconCache[app.packageName]) return;
   try {
@@ -160,16 +198,17 @@ function onAdbState(payload: unknown): void {
   state.isOpenLog = p.isOpenLog;
   state.installRunning = p.installRunning;
   state.adbPath = p.adbPath;
-  state.connectButtonText = p.connectButtonText;
   state.connectButtonAppearance = p.connectButtonAppearance;
   if (p.devices) state.devices = p.devices;
 }
 
+/** 响应 ADB 输出事件。 */
 function onAdbOutput(payload: unknown): void {
   outputLog.value = (payload as { output: string }).output;
   void scrollOutputToEnd();
 }
 
+/** 响应 ADB logcat 事件。 */
 function onAdbLogcat(payload: unknown): void {
   logContent.value = (payload as { content: string }).content;
 }
@@ -186,7 +225,6 @@ onMounted(async () => {
     state.isOperationInProgress = snapshot.isOperationInProgress;
     state.isOpenLog = snapshot.isOpenLog;
     state.installRunning = snapshot.installRunning;
-    state.connectButtonText = snapshot.connectButtonText;
     state.connectButtonAppearance = snapshot.connectButtonAppearance;
     state.devices = snapshot.devices;
     state.installedApps = snapshot.installedApps;
@@ -218,18 +256,19 @@ async function onCheckEnvironment(): Promise<void> {
       result.hasAvdHome &&
       result.hasSimulator;
     pass
-      ? ElMessage.success("环境检查通过")
-      : ElMessage.warning("环境检查未通过，详见输出日志");
+      ? ElMessage.success(t("pages.adb.msg.envCheckPassed"))
+      : ElMessage.warning(t("pages.adb.msg.envCheckFailed"));
   } catch (cause) {
     showError(cause);
   }
 }
 
+/** 响应安装环境事件。 */
 async function onInstallEnvironment(): Promise<void> {
   try {
     const result = await hostApi.adb.installEnvironment();
     if (result.canceled) {
-      ElMessage.info("已请求取消安装");
+      ElMessage.info(t("pages.adb.msg.installCancelRequested"));
     }
     // installing → 按钮态随 adb.state 推送翻转
   } catch (cause) {
@@ -237,6 +276,7 @@ async function onInstallEnvironment(): Promise<void> {
   }
 }
 
+/** 响应刷新设备事件。 */
 async function onRefreshDevices(): Promise<void> {
   try {
     const res = await hostApi.adb.refreshDevices();
@@ -251,24 +291,28 @@ function onDeviceRowClick(row: AdbDevicePayload): void {
   selectedDeviceId.value = row.id;
 }
 
+/** 响应设备行双击事件。 */
 function onDeviceRowDblclick(row: AdbDevicePayload): void {
   deviceDetail.value = row;
   deviceDetailVisible.value = true;
 }
 
+/** 查找设备。 */
 function findDevice(deviceId: string): AdbDevicePayload | undefined {
   return state.devices.find((d) => d.id === deviceId);
 }
 
+/** 守护设备。 */
 async function guardDevice(): Promise<AdbDevicePayload | null> {
   const device = findDevice(selectedDeviceId.value);
   if (!device) {
-    ElMessage.warning("请选择设备");
+    ElMessage.warning(t("pages.adb.msg.selectDevice"));
     return null;
   }
   return device;
 }
 
+/** 响应启动设备事件。 */
 async function onStartDevice(device: AdbDevicePayload): Promise<void> {
   try {
     await hostApi.adb.startDevice(device.id, form.isTablet);
@@ -277,6 +321,7 @@ async function onStartDevice(device: AdbDevicePayload): Promise<void> {
   }
 }
 
+/** 响应停止设备事件。 */
 async function onStopDevice(device: AdbDevicePayload): Promise<void> {
   try {
     await hostApi.adb.stopDevice(device.id);
@@ -285,6 +330,7 @@ async function onStopDevice(device: AdbDevicePayload): Promise<void> {
   }
 }
 
+/** 响应刷新应用事件。 */
 async function onRefreshApps(device?: AdbDevicePayload): Promise<void> {
   try {
     const target = device ?? (await guardDevice());
@@ -296,6 +342,7 @@ async function onRefreshApps(device?: AdbDevicePayload): Promise<void> {
   }
 }
 
+/** 响应重启转换恢复模式事件。 */
 async function onRebootToRecovery(device: AdbDevicePayload): Promise<void> {
   try {
     await hostApi.adb.rebootRecovery(device.id);
@@ -304,6 +351,7 @@ async function onRebootToRecovery(device: AdbDevicePayload): Promise<void> {
   }
 }
 
+/** 响应重启设备事件。 */
 async function onRebootDevice(device: AdbDevicePayload): Promise<void> {
   try {
     await hostApi.adb.reboot(device.id);
@@ -312,6 +360,7 @@ async function onRebootDevice(device: AdbDevicePayload): Promise<void> {
   }
 }
 
+/** 响应连接设备事件。 */
 async function onConnectDevice(device: AdbDevicePayload): Promise<void> {
   try {
     await hostApi.adb.connect(device.id);
@@ -320,6 +369,7 @@ async function onConnectDevice(device: AdbDevicePayload): Promise<void> {
   }
 }
 
+/** 响应切换记录事件。 */
 async function onToggleLog(device: AdbDevicePayload): Promise<void> {
   try {
     await hostApi.adb.toggleLog(device.id);
@@ -328,16 +378,18 @@ async function onToggleLog(device: AdbDevicePayload): Promise<void> {
   }
 }
 
+/** 响应截取屏幕事件。 */
 async function onCaptureScreen(device: AdbDevicePayload): Promise<void> {
   try {
     const res = await hostApi.adb.captureScreen(device.id);
     screenshotBase64.value = `data:image/png;base64,${res.base64}`;
-    ElMessage.success("截图完成");
+    ElMessage.success(t("pages.adb.msg.screenshotDone"));
   } catch (cause) {
     showError(cause);
   }
 }
 
+/** 响应 scrcpy 事件。 */
 async function onScrcpy(device: AdbDevicePayload): Promise<void> {
   try {
     await hostApi.adb.scrcpy(device.id);
@@ -346,6 +398,7 @@ async function onScrcpy(device: AdbDevicePayload): Promise<void> {
   }
 }
 
+/** 响应输入锁屏键事件。 */
 async function onInputKeyguard(
   device: AdbDevicePayload,
   on: boolean,
@@ -361,8 +414,15 @@ async function onInputKeyguard(
 async function onSelectAdbPath(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
-      title: "选择ADB程序",
-      filter: "ADB程序|adb.exe|所有文件|*.*",
+      title: t("pages.adb.dialog.pickAdbTitle"),
+      // 🔴 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
+      //    → 词条里拆成不含 `|` 的短句，这里再拼回去。
+      filter: [
+        t("pages.adb.filter.adbDesc"),
+        t("pages.adb.filter.adbPattern"),
+        t("pages.adb.filter.allDesc"),
+        t("pages.adb.filter.allPattern"),
+      ].join("|"),
     });
     if (!picked.canceled && picked.paths.length > 0) {
       state.adbPath = picked.paths[0];
@@ -372,11 +432,17 @@ async function onSelectAdbPath(): Promise<void> {
   }
 }
 
+/** 响应选择 APK 文件事件。 */
 async function onSelectApkFile(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
-      title: "选择APK文件",
-      filter: "APK文件|*.apk|所有文件|*.*",
+      title: t("pages.adb.dialog.pickApkTitle"),
+      filter: [
+        t("pages.adb.filter.apkDesc"),
+        t("pages.adb.filter.apkPattern"),
+        t("pages.adb.filter.allDesc"),
+        t("pages.adb.filter.allPattern"),
+      ].join("|"),
     });
     if (!picked.canceled && picked.paths.length > 0) {
       form.selectApkFile = picked.paths[0];
@@ -386,11 +452,12 @@ async function onSelectApkFile(): Promise<void> {
   }
 }
 
+/** 响应安装 APK 事件。 */
 async function onInstallApk(): Promise<void> {
   const device = await guardDevice();
   if (!device) return;
   if (!form.selectApkFile) {
-    ElMessage.warning("请选择设备和APK文件...");
+    ElMessage.warning(t("pages.adb.msg.selectDeviceAndApk"));
     return;
   }
   try {
@@ -404,11 +471,12 @@ async function onInstallApk(): Promise<void> {
   }
 }
 
+/** 响应选择 PC 文件事件。 */
 async function onSelectPcFile(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
-      title: "选择要传输的文件",
-      filter: "所有文件|*.*",
+      title: t("pages.adb.dialog.pickTransferTitle"),
+      filter: [t("pages.adb.filter.allDesc"), t("pages.adb.filter.allPattern")].join("|"),
     });
     if (!picked.canceled && picked.paths.length > 0) {
       form.pcFilePath = picked.paths[0];
@@ -418,6 +486,7 @@ async function onSelectPcFile(): Promise<void> {
   }
 }
 
+/** 响应推送文件事件。 */
 async function onPushFile(): Promise<void> {
   const device = await guardDevice();
   if (!device) return;
@@ -428,6 +497,7 @@ async function onPushFile(): Promise<void> {
   }
 }
 
+/** 响应拉取文件事件。 */
 async function onPullFile(): Promise<void> {
   const device = await guardDevice();
   if (!device) return;
@@ -438,6 +508,7 @@ async function onPullFile(): Promise<void> {
   }
 }
 
+/** 响应获取 ADB 版本事件。 */
 async function onGetAdbVersion(): Promise<void> {
   try {
     await hostApi.adb.getVersion();
@@ -446,6 +517,7 @@ async function onGetAdbVersion(): Promise<void> {
   }
 }
 
+/** 响应启动服务事件。 */
 async function onStartServer(): Promise<void> {
   try {
     await hostApi.adb.startServer();
@@ -454,6 +526,7 @@ async function onStartServer(): Promise<void> {
   }
 }
 
+/** 响应终止服务事件。 */
 async function onKillServer(): Promise<void> {
   try {
     await hostApi.adb.killServer();
@@ -462,6 +535,7 @@ async function onKillServer(): Promise<void> {
   }
 }
 
+/** 响应执行 Shell 事件。 */
 async function onExecuteShell(): Promise<void> {
   const device = await guardDevice();
   if (!device) return;
@@ -477,11 +551,13 @@ function onApkRowClick(row: AdbApkPayload): void {
   selectedApk.value = row;
 }
 
+/** 响应 APK 行双击事件。 */
 function onApkRowDblclick(row: AdbApkPayload): void {
   selectedApk.value = row;
   apkDetailVisible.value = true;
 }
 
+/** 响应卸载 APK 事件。 */
 async function onUninstallApk(app: AdbApkPayload): Promise<void> {
   const device = await guardDevice();
   if (!device) return;
@@ -499,6 +575,7 @@ async function onUninstallApk(app: AdbApkPayload): Promise<void> {
   }
 }
 
+/** 响应应用动作事件。 */
 async function onAppAction(
   app: AdbApkPayload,
   action: "start" | "stop" | "clear",
@@ -521,31 +598,31 @@ async function onAppAction(
       type="warning"
       :closable="false"
       show-icon
-      title="宿主桥接不可用：当前在纯浏览器环境打开，ADB 功能需要 WorkBuddy 桌面宿主"
+      :title="t('pages.adb.bridgeTitle')"
     />
 
     <!-- 顶部工具栏 -->
     <div class="toolbar">
       <el-button type="success" :loading="false" @click="onCheckEnvironment"
-        >检查环境</el-button
+        >{{ t("pages.adb.btnCheckEnvironment") }}</el-button
       >
       <el-button
         :type="state.installRunning ? 'danger' : 'primary'"
         @click="onInstallEnvironment"
       >
-        {{ state.installRunning ? "取消安装" : "安装环境" }}
+        {{ state.installRunning ? t("pages.adb.btnCancelInstall") : t("pages.adb.btnInstallEnvironment") }}
       </el-button>
       <el-button
         type="warning"
         :loading="state.isOperationInProgress"
         @click="onRefreshDevices"
-        >刷新设备</el-button
+        >{{ t("pages.adb.btnRefreshDevices") }}</el-button
       >
       <el-checkbox v-model="form.isTablet" class="toolbar-check"
-        >平板启动</el-checkbox
+        >{{ t("pages.adb.optTablet") }}</el-checkbox
       >
       <el-checkbox v-model="form.showSystemApps" class="toolbar-check"
-        >显示系统应用</el-checkbox
+        >{{ t("pages.adb.optSystemApps") }}</el-checkbox
       >
     </div>
 
@@ -554,63 +631,63 @@ async function onAppAction(
       <!-- 左侧功能区 -->
       <div class="left-panel">
         <div class="panel-box">
-          <div class="panel-title">APK管理</div>
+          <div class="panel-title">{{ t("pages.adb.panelApk") }}</div>
           <div class="row">
             <el-input
               v-model="state.adbPath"
-              placeholder="ADB路径"
+              :placeholder="t('pages.adb.placeholderAdbPath')"
               size="small"
             />
-            <el-button size="small" @click="onSelectAdbPath">选择ADB</el-button>
+            <el-button size="small" @click="onSelectAdbPath">{{ t("pages.adb.btnSelectAdb") }}</el-button>
           </div>
           <div class="row">
             <el-input
               v-model="form.selectApkFile"
-              placeholder="APK 文件路径"
+              :placeholder="t('pages.adb.placeholderApkPath')"
               size="small"
             />
-            <el-button size="small" @click="onSelectApkFile">选择APK</el-button>
+            <el-button size="small" @click="onSelectApkFile">{{ t("pages.adb.btnSelectApk") }}</el-button>
           </div>
           <div class="row">
-            <el-checkbox v-model="form.isReinstall">覆盖安装</el-checkbox>
+            <el-checkbox v-model="form.isReinstall">{{ t("pages.adb.optReinstall") }}</el-checkbox>
             <el-button size="small" type="primary" @click="onInstallApk"
-              >安装APK</el-button
+              >{{ t("pages.adb.btnInstallApk") }}</el-button
             >
           </div>
         </div>
 
         <div class="panel-box">
-          <div class="panel-title">文件传输</div>
-          <div class="field-label">PC文件路径:</div>
+          <div class="panel-title">{{ t("pages.adb.panelTransfer") }}</div>
+          <div class="field-label">{{ t("pages.adb.labelPcFilePath") }}</div>
           <div class="row">
             <el-input v-model="form.pcFilePath" size="small" />
-            <el-button size="small" @click="onSelectPcFile">选择</el-button>
+            <el-button size="small" @click="onSelectPcFile">{{ t("pages.adb.btnChoose") }}</el-button>
           </div>
-          <div class="field-label">手机文件路径:</div>
+          <div class="field-label">{{ t("pages.adb.labelPhoneFilePath") }}</div>
           <el-input v-model="form.phoneFilePath" size="small" />
           <div class="row">
-            <el-button size="small" @click="onPushFile">推送到手机</el-button>
-            <el-button size="small" @click="onPullFile">从手机拉取</el-button>
+            <el-button size="small" @click="onPushFile">{{ t("pages.adb.btnPush") }}</el-button>
+            <el-button size="small" @click="onPullFile">{{ t("pages.adb.btnPull") }}</el-button>
           </div>
         </div>
 
         <div class="panel-box">
-          <div class="panel-title">ADB服务管理</div>
+          <div class="panel-title">{{ t("pages.adb.panelServer") }}</div>
           <div class="wrap-row">
             <el-button size="small" @click="onGetAdbVersion"
-              >获取ADB版本</el-button
+              >{{ t("pages.adb.btnGetVersion") }}</el-button
             >
             <el-button size="small" @click="onStartServer"
-              >启动ADB服务</el-button
+              >{{ t("pages.adb.btnStartServer") }}</el-button
             >
             <el-button size="small" @click="onKillServer"
-              >关闭ADB服务</el-button
+              >{{ t("pages.adb.btnKillServer") }}</el-button
             >
           </div>
         </div>
 
         <div class="panel-box">
-          <div class="panel-title">Shell命令</div>
+          <div class="panel-title">{{ t("pages.adb.panelShell") }}</div>
           <el-input
             v-model="form.shellCommand"
             size="small"
@@ -618,7 +695,7 @@ async function onAppAction(
           />
           <div class="row">
             <el-button size="small" type="primary" @click="onExecuteShell"
-              >执行</el-button
+              >{{ t("pages.adb.btnExecute") }}</el-button
             >
           </div>
         </div>
@@ -637,20 +714,20 @@ async function onAppAction(
         >
           <el-table-column
             prop="id"
-            label="设备ID"
+            :label="t('pages.adb.colDeviceId')"
             min-width="140"
             show-overflow-tooltip
           />
           <el-table-column
             prop="name"
-            label="设备名称"
+            :label="t('pages.adb.colDeviceName')"
             min-width="120"
             show-overflow-tooltip
           />
-          <el-table-column label="设备类型" width="90">
+          <el-table-column :label="t('pages.adb.colDeviceType')" width="90">
             <template #default="{ row }">{{ typeText(row.type) }}</template>
           </el-table-column>
-          <el-table-column label="状态" width="80">
+          <el-table-column :label="t('pages.adb.colState')" width="80">
             <template #default="{ row }">
               <el-tag
                 size="small"
@@ -660,67 +737,67 @@ async function onAppAction(
               >
             </template>
           </el-table-column>
-          <el-table-column label="操作" min-width="110" fixed="right">
+          <el-table-column :label="t('pages.adb.colActions')" min-width="110" fixed="right">
             <template #default="{ row }">
               <el-dropdown trigger="click">
                 <el-button size="small" type="primary">
-                  管理<el-icon class="el-icon--right"><ArrowDown /></el-icon>
+                  {{ t('pages.adb.btnManage') }}<el-icon class="el-icon--right"><ArrowDown /></el-icon>
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item
                       v-if="!row.isConnectDev"
                       @click="onStartDevice(row)"
-                      ><el-icon><VideoPlay /></el-icon>启动</el-dropdown-item
+                      ><el-icon><VideoPlay /></el-icon>{{ t('pages.adb.menuStart') }}</el-dropdown-item
                     >
                     <el-dropdown-item
                       v-if="!row.isConnectDev"
                       @click="onStopDevice(row)"
-                      ><el-icon><VideoPause /></el-icon>停止</el-dropdown-item
+                      ><el-icon><VideoPause /></el-icon>{{ t('pages.adb.menuStop') }}</el-dropdown-item
                     >
                     <el-dropdown-item @click="onRefreshApps(row)"
-                      ><el-icon><List /></el-icon>查看应用</el-dropdown-item
+                      ><el-icon><List /></el-icon>{{ t('pages.adb.menuViewApps') }}</el-dropdown-item
                     >
                     <el-dropdown-item
                       v-if="row.isConnectDev"
                       @click="onRebootToRecovery(row)"
                       ><el-icon><RefreshRight /></el-icon
-                      >重启到Recovery</el-dropdown-item
+                      >{{ t('pages.adb.menuRebootRecovery') }}</el-dropdown-item
                     >
                     <el-dropdown-item @click="onRebootDevice(row)"
-                      ><el-icon><Refresh /></el-icon>重启设备</el-dropdown-item
+                      ><el-icon><Refresh /></el-icon>{{ t('pages.adb.menuRebootDevice') }}</el-dropdown-item
                     >
                     <el-dropdown-item
                       v-if="row.isConnectDev"
                       @click="onConnectDevice(row)"
                       ><el-icon><Link /></el-icon
-                      >{{ state.connectButtonText }}</el-dropdown-item
+                      >{{ connectButtonText(row) }}</el-dropdown-item
                     >
                     <el-dropdown-item
                       v-if="row.isConnectDev"
                       @click="onCaptureScreen(row)"
-                      ><el-icon><Picture /></el-icon>截取屏幕</el-dropdown-item
+                      ><el-icon><Picture /></el-icon>{{ t('pages.adb.menuCaptureScreen') }}</el-dropdown-item
                     >
                     <el-dropdown-item @click="onToggleLog(row)"
                       ><el-icon><Document /></el-icon
                       >{{
-                        row.isOpenLog ? "停止查看日志" : "查看日志"
+                        row.isOpenLog ? t('pages.adb.menuStopLog') : t('pages.adb.menuViewLog')
                       }}</el-dropdown-item
                     >
                     <el-dropdown-item
                       v-if="row.isConnectDev"
                       @click="onScrcpy(row)"
-                      ><el-icon><Monitor /></el-icon>启动投屏</el-dropdown-item
+                      ><el-icon><Monitor /></el-icon>{{ t('pages.adb.menuScrcpy') }}</el-dropdown-item
                     >
                     <el-dropdown-item
                       v-if="row.isConnectDev"
                       @click="onInputKeyguard(row, true)"
-                      ><el-icon><Sunny /></el-icon>点亮屏幕</el-dropdown-item
+                      ><el-icon><Sunny /></el-icon>{{ t('pages.adb.menuScreenOn') }}</el-dropdown-item
                     >
                     <el-dropdown-item
                       v-if="row.isConnectDev"
                       @click="onInputKeyguard(row, false)"
-                      ><el-icon><Moon /></el-icon>熄屏</el-dropdown-item
+                      ><el-icon><Moon /></el-icon>{{ t('pages.adb.menuScreenOff') }}</el-dropdown-item
                     >
                   </el-dropdown-menu>
                 </template>
@@ -732,12 +809,12 @@ async function onAppAction(
         <!-- 截屏预览 -->
         <div v-if="screenshotBase64" class="screenshot-box">
           <div class="screenshot-head">
-            <span>设备截图</span>
+            <span>{{ t('pages.adb.altScreenshot') }}</span>
             <el-button size="small" text @click="screenshotBase64 = ''"
-              >关闭</el-button
+              >{{ t('pages.adb.btnClose') }}</el-button
             >
           </div>
-          <img class="screenshot-img" :src="screenshotBase64" alt="设备截图" />
+          <img class="screenshot-img" :src="screenshotBase64" :alt="t('pages.adb.altScreenshot')" />
         </div>
 
         <!-- 应用列表（查看日志时切换为 logcat 面板，与旧 XAML 的 Visibility 互斥一致） -->
@@ -750,7 +827,7 @@ async function onAppAction(
             @row-click="onApkRowClick"
             @row-dblclick="onApkRowDblclick"
           >
-            <el-table-column label="图标" width="50">
+            <el-table-column :label="t('pages.adb.colIcon')" width="50">
               <template #default="{ row }">
                 <img
                   v-if="iconSrc(row)"
@@ -762,41 +839,41 @@ async function onAppAction(
             </el-table-column>
             <el-table-column
               prop="appName"
-              label="应用名称"
+              :label="t('pages.adb.colAppName')"
               min-width="120"
               show-overflow-tooltip
             />
             <el-table-column
               prop="packageName"
-              label="包名"
+              :label="t('pages.adb.colPackageName')"
               min-width="180"
               show-overflow-tooltip
             />
             <el-table-column
               prop="versionName"
-              label="版本"
+              :label="t('pages.adb.colVersion')"
               min-width="80"
               show-overflow-tooltip
             />
-            <el-table-column label="操作" width="110" fixed="right">
+            <el-table-column :label="t('pages.adb.colActions')" width="110" fixed="right">
               <template #default="{ row }">
                 <el-dropdown trigger="click">
                   <el-button size="small" type="primary">
-                    管理<el-icon class="el-icon--right"><ArrowDown /></el-icon>
+                    {{ t('pages.adb.btnManage') }}<el-icon class="el-icon--right"><ArrowDown /></el-icon>
                   </el-button>
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item @click="onAppAction(row, 'start')"
-                        ><el-icon><VideoPlay /></el-icon>启动</el-dropdown-item
+                        ><el-icon><VideoPlay /></el-icon>{{ t('pages.adb.menuStart') }}</el-dropdown-item
                       >
                       <el-dropdown-item @click="onAppAction(row, 'stop')"
-                        ><el-icon><VideoPause /></el-icon>停止</el-dropdown-item
+                        ><el-icon><VideoPause /></el-icon>{{ t('pages.adb.menuStop') }}</el-dropdown-item
                       >
                       <el-dropdown-item @click="onAppAction(row, 'clear')"
-                        ><el-icon><Delete /></el-icon>清除数据</el-dropdown-item
+                        ><el-icon><Delete /></el-icon>{{ t('pages.adb.menuClearData') }}</el-dropdown-item
                       >
                       <el-dropdown-item @click="onUninstallApk(row)" divided
-                        ><el-icon><Delete /></el-icon>卸载</el-dropdown-item
+                        ><el-icon><Delete /></el-icon>{{ t('pages.adb.menuUninstall') }}</el-dropdown-item
                       >
                     </el-dropdown-menu>
                   </template>
@@ -823,7 +900,7 @@ async function onAppAction(
 
     <!-- 输出日志 -->
     <div class="output-box">
-      <div class="panel-title">输出日志</div>
+      <div class="panel-title">{{ t('pages.adb.outputTitle') }}</div>
       <textarea
         ref="outputArea"
         class="output-text"
@@ -834,47 +911,47 @@ async function onAppAction(
     </div>
 
     <!-- 设备详情（旧 DeviceDetailWindow 的等价对话框） -->
-    <el-dialog v-model="deviceDetailVisible" title="设备详情" width="560px">
+    <el-dialog v-model="deviceDetailVisible" :title="t('pages.adb.deviceDialogTitle')" width="560px">
       <template v-if="deviceDetail">
         <div class="detail-grid">
-          <span class="detail-label">设备ID：</span
+          <span class="detail-label">{{ t('pages.adb.detail.deviceId') }}</span
           ><span>{{ deviceDetail.id }}</span>
-          <span class="detail-label">设备名称：</span
+          <span class="detail-label">{{ t('pages.adb.detail.deviceName') }}</span
           ><span>{{ deviceDetail.name }}</span>
-          <span class="detail-label">显示名称：</span
+          <span class="detail-label">{{ t('pages.adb.detail.displayName') }}</span
           ><span>{{ deviceDetail.displayName }}</span>
-          <span class="detail-label">制造商：</span
+          <span class="detail-label">{{ t('pages.adb.detail.manufacturer') }}</span
           ><span>{{ deviceDetail.manufacturer }}</span>
-          <span class="detail-label">型号：</span
+          <span class="detail-label">{{ t('pages.adb.detail.model') }}</span
           ><span>{{ deviceDetail.model }}</span>
-          <span class="detail-label">Android版本：</span
+          <span class="detail-label">{{ t('pages.adb.detail.androidVersion') }}</span
           ><span>{{
             deviceDetail.androidVersion || deviceDetail.version
           }}</span>
-          <span class="detail-label">类型：</span
+          <span class="detail-label">{{ t('pages.adb.detail.type') }}</span
           ><span>{{ typeText(deviceDetail.type) }}</span>
-          <span class="detail-label">状态：</span
+          <span class="detail-label">{{ t('pages.adb.detail.state') }}</span
           ><span>{{ stateText(deviceDetail) }}</span>
-          <span class="detail-label">序列号：</span
+          <span class="detail-label">{{ t('pages.adb.detail.serialNumber') }}</span
           ><span>{{ deviceDetail.serialNumber }}</span>
-          <span class="detail-label">IP地址：</span
+          <span class="detail-label">{{ t('pages.adb.detail.ipAddress') }}</span
           ><span>{{ deviceDetail.ipAddress || "—" }}</span>
-          <span class="detail-label">MAC地址：</span
+          <span class="detail-label">{{ t('pages.adb.detail.macAddress') }}</span
           ><span>{{ deviceDetail.macAddress || "—" }}</span>
-          <span class="detail-label">分辨率：</span
+          <span class="detail-label">{{ t('pages.adb.detail.resolution') }}</span
           ><span
             >{{ deviceDetail.resolution || "—"
             }}<template v-if="deviceDetail.density"
-              >（{{ deviceDetail.density }} DPI）</template
+              >{{ t('pages.adb.detail.resolutionDensity', { density: deviceDetail.density }) }}</template
             ></span
           >
-          <span class="detail-label">内存：</span
+          <span class="detail-label">{{ t('pages.adb.detail.memory') }}</span
           ><span>{{ deviceDetail.memoryInfo }}</span>
-          <span class="detail-label">存储：</span
+          <span class="detail-label">{{ t('pages.adb.detail.storage') }}</span
           ><span>{{ deviceDetail.storageInfo }}</span>
-          <span class="detail-label">CPU：</span
+          <span class="detail-label">{{ t('pages.adb.detail.cpu') }}</span
           ><span>{{ deviceDetail.cpuInfo }}</span>
-          <span class="detail-label">AVD路径：</span
+          <span class="detail-label">{{ t('pages.adb.detail.avdPath') }}</span
           ><span class="detail-break">{{ deviceDetail.avdPath || "—" }}</span>
         </div>
         <div
@@ -884,7 +961,7 @@ async function onAppAction(
           "
           class="props-box"
         >
-          <div class="panel-title">系统属性（adb shell getprop）</div>
+          <div class="panel-title">{{ t('pages.adb.propsTitle') }}</div>
           <pre class="props-text">{{
             Object.entries(deviceDetail.properties)
               .map(([k, v]) => `${k}: ${v}`)
@@ -895,7 +972,7 @@ async function onAppAction(
     </el-dialog>
 
     <!-- 应用详情（旧 DialogContent 同序） -->
-    <el-dialog v-model="apkDetailVisible" title="系统信息" width="480px">
+    <el-dialog v-model="apkDetailVisible" :title="t('pages.adb.apkDialogTitle')" width="480px">
       <template v-if="selectedApk">
         <div class="apk-detail">
           <div class="apk-detail-icon">
@@ -907,32 +984,32 @@ async function onAppAction(
             />
           </div>
           <div class="detail-grid">
-            <span class="detail-label">图标：</span
-            ><span>{{ selectedApk.icon ? "已提取" : "无" }}</span>
-            <span class="detail-label">文件路径：</span
+            <span class="detail-label">{{ t('pages.adb.detail.icon') }}</span
+            ><span>{{ selectedApk.icon ? t('pages.adb.detail.iconExtracted') : t('pages.adb.detail.iconNone') }}</span>
+            <span class="detail-label">{{ t('pages.adb.detail.filePath') }}</span
             ><span class="detail-break">{{ selectedApk.filePath || "—" }}</span>
-            <span class="detail-label">应用名称：</span
+            <span class="detail-label">{{ t('pages.adb.detail.appName') }}</span
             ><span>{{ selectedApk.appName || "—" }}</span>
-            <span class="detail-label">包名：</span
+            <span class="detail-label">{{ t('pages.adb.detail.packageName') }}</span
             ><span>{{ selectedApk.packageName }}</span>
-            <span class="detail-label">版本：</span
+            <span class="detail-label">{{ t('pages.adb.detail.version') }}</span
             ><span
               >{{ selectedApk.versionName
               }}<template v-if="selectedApk.versionCode"
-                >（{{ selectedApk.versionCode }}）</template
+                >{{ t('pages.adb.detail.versionCode', { code: selectedApk.versionCode }) }}</template
               ></span
             >
-            <span class="detail-label">SDK版本：</span
+            <span class="detail-label">{{ t('pages.adb.detail.sdkVersion') }}</span
             ><span
-              >最小: {{ selectedApk.minSdkVersion
+              >{{ t('pages.adb.detail.sdkMin', { value: selectedApk.minSdkVersion })
               }}<template v-if="selectedApk.targetSdkVersion">
-                / 目标: {{ selectedApk.targetSdkVersion }}</template
+                {{ t('pages.adb.detail.sdkTarget', { value: selectedApk.targetSdkVersion }) }}</template
               ></span
             >
-            <span class="detail-label">文件大小：</span
+            <span class="detail-label">{{ t('pages.adb.detail.fileSize') }}</span
             ><span>{{ selectedApk.fileSize || "—" }}</span>
-            <span class="detail-label">是否为系统应用：</span
-            ><span>{{ selectedApk.isSystem ? "系统应用" : "用户应用" }}</span>
+            <span class="detail-label">{{ t('pages.adb.detail.isSystem') }}</span
+            ><span>{{ selectedApk.isSystem ? t('pages.adb.detail.systemApp') : t('pages.adb.detail.userApp') }}</span>
           </div>
         </div>
       </template>
@@ -940,197 +1017,232 @@ async function onAppAction(
   </div>
 </template>
 
-<style scoped lang="sass">
-.adb-page
-  display: flex
-  flex-direction: column
-  height: 100%
-  gap: 10px
-  box-sizing: border-box
-  overflow: auto
+<style scoped lang="scss">
 
-.bridge-warning
-  flex-shrink: 0
+.adb-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 10px;
+  box-sizing: border-box;
+  overflow: auto;
 
-.toolbar
-  display: flex
-  align-items: center
-  gap: 8px
-  flex-shrink: 0
+}
+.bridge-warning {
+  flex-shrink: 0;
 
-  .toolbar-check
-    margin-left: 8px
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 
-.main-area
-  display: flex
-  gap: 12px
-  flex: 1
-  min-height: 320px
+  .toolbar-check {
+    margin-left: 8px;
 
-.left-panel
-  width: 300px
-  flex-shrink: 0
-  overflow-y: auto
-  display: flex
-  flex-direction: column
-  gap: 10px
+}
+}
+.main-area {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+  min-height: 320px;
 
-.panel-box
-  border: 1px solid var(--el-border-color-lighter)
-  border-radius: 6px
-  padding: 10px
-  background: var(--el-fill-color-blank)
+}
+.left-panel {
+  width: 300px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 
-.panel-title
-  font-weight: 600
-  font-size: 13px
-  margin-bottom: 8px
-  color: var(--el-text-color-primary)
+}
+.panel-box {
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  padding: 10px;
+  background: var(--el-fill-color-blank);
 
-.row
-  display: flex
-  align-items: center
-  gap: 8px
-  margin-bottom: 8px
+}
+.panel-title {
+  font-weight: 600;
+  font-size: var(--yd-font-xs);
+  margin-bottom: 8px;
+  color: var(--el-text-color-primary);
 
-  .el-input
-    flex: 1
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
 
-  .el-button
-    flex-shrink: 0
+  .el-input {
+    flex: 1;
 
-.wrap-row
-  display: flex
-  flex-wrap: wrap
-  gap: 8px 10px
+}
+  .el-button {
+    flex-shrink: 0;
 
-.field-label
-  font-size: 12px
-  color: var(--el-text-color-secondary)
-  margin: 4px 0
+}
+}
+.wrap-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
 
-.right-panel
-  flex: 1
-  min-width: 0
-  display: flex
-  flex-direction: column
-  gap: 10px
+}
+.field-label {
+  font-size: var(--yd-font-xs);
+  color: var(--el-text-color-secondary);
+  margin: 4px 0;
 
-  .el-table
-    flex: 1
-    min-height: 0
+}
+.right-panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  .el-table {
+    flex: 1;
+    min-height: 0;
 
   // 设备表通常只有几行，固定小比例；应用列表才是大头
-  .el-table.device-table
-    flex: 0 0 32%
+}
+  .el-table.device-table {
+    flex: 0 0 32%;
 
-.screenshot-box
-  border: 1px solid var(--el-border-color-lighter)
-  border-radius: 6px
-  padding: 8px
-  flex-shrink: 0
-  max-height: 320px
-  display: flex
-  flex-direction: column
+}
+}
+.screenshot-box {
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  padding: 8px;
+  flex-shrink: 0;
+  max-height: 320px;
+  display: flex;
+  flex-direction: column;
 
-  .screenshot-head
-    display: flex
-    justify-content: space-between
-    align-items: center
-    font-size: 13px
-    font-weight: 600
-    margin-bottom: 6px
+  .screenshot-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: var(--yd-font-xs);
+    font-weight: 600;
+    margin-bottom: 6px;
 
-  .screenshot-img
-    max-height: 260px
-    object-fit: contain
-    align-self: center
+}
+  .screenshot-img {
+    max-height: 260px;
+    object-fit: contain;
+    align-self: center;
 
-.apk-icon
-  width: 24px
-  height: 24px
-  display: block
+}
+}
+.apk-icon {
+  width: 24px;
+  height: 24px;
+  display: block;
 
-.logcat-box
-  flex: 1
-  min-height: 0
-  border: 1px solid var(--el-border-color-lighter)
-  border-radius: 6px
-  background: var(--el-fill-color-light)
-  overflow: auto
+}
+.logcat-box {
+  flex: 1;
+  min-height: 0;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  background: var(--el-fill-color-light);
+  overflow: auto;
 
-  .logcat-text
-    margin: 0
-    padding: 10px
-    font-family: Consolas, monospace
-    font-size: 12px
-    white-space: pre-wrap
-    word-break: break-all
-    color: var(--el-text-color-regular)
+  .logcat-text {
+    margin: 0;
+    padding: 10px;
+    font-family: Consolas, monospace;
+    font-size: var(--yd-font-xs);
+    white-space: pre-wrap;
+    word-break: break-all;
+    color: var(--el-text-color-regular);
 
-.progress-bar
-  flex-shrink: 0
+}
+}
+.progress-bar {
+  flex-shrink: 0;
 
-.output-box
-  height: 200px
-  flex-shrink: 0
-  border: 1px solid var(--el-border-color-lighter)
-  border-radius: 6px
-  padding: 8px
-  display: flex
-  flex-direction: column
+}
+.output-box {
+  height: 200px;
+  flex-shrink: 0;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
 
-  .output-text
-    flex: 1
-    resize: none
-    border: none
-    outline: none
-    background: var(--yd-term-bg)
-    color: var(--yd-term-text)
-    font-family: var(--yd-font-mono)
-    font-size: 12px
-    padding: 6px
-    border-radius: 4px
+  .output-text {
+    flex: 1;
+    resize: none;
+    border: none;
+    outline: none;
+    background: var(--yd-term-bg);
+    color: var(--yd-term-text);
+    font-family: var(--yd-font-mono);
+    font-size: var(--yd-font-xs);
+    padding: 6px;
+    border-radius: 4px;
 
-.detail-grid
-  display: grid
-  grid-template-columns: auto 1fr
-  gap: 6px 8px
-  font-size: 13px
-  align-items: start
+}
+}
+.detail-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 8px;
+  font-size: var(--yd-font-xs);
+  align-items: start;
 
-  .detail-label
-    color: var(--el-text-color-secondary)
-    white-space: nowrap
+  .detail-label {
+    color: var(--el-text-color-secondary);
+    white-space: nowrap;
 
-.detail-break
-  word-break: break-all
+}
+}
+.detail-break {
+  word-break: break-all;
 
-.props-box
-  margin-top: 12px
+}
+.props-box {
+  margin-top: 12px;
 
-  .props-text
-    margin: 0
-    max-height: 200px
-    overflow: auto
-    font-family: Consolas, monospace
-    font-size: 12px
-    white-space: pre-wrap
-    word-break: break-all
-    background: var(--el-fill-color-light)
-    border-radius: 4px
-    padding: 8px
+  .props-text {
+    margin: 0;
+    max-height: 200px;
+    overflow: auto;
+    font-family: Consolas, monospace;
+    font-size: var(--yd-font-xs);
+    white-space: pre-wrap;
+    word-break: break-all;
+    background: var(--el-fill-color-light);
+    border-radius: 4px;
+    padding: 8px;
 
-.apk-detail
-  display: flex
-  gap: 12px
-  align-items: flex-start
+}
+}
+.apk-detail {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
 
-  .apk-detail-icon
-    flex-shrink: 0
+  .apk-detail-icon {
+    flex-shrink: 0;
 
-.apk-icon-large
-  width: 50px
-  height: 50px
-  display: block
+}
+}
+.apk-icon-large {
+  width: 50px;
+  height: 50px;
+  display: block;
+
+}
 </style>

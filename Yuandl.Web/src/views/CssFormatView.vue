@@ -59,10 +59,12 @@ const pickFilter = computed(() =>
   ].join('|'),
 )
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
+/** 运行目标。 */
 function run(action: 'format' | 'pack' | 'packAdv'): void {
   if (!hasInput.value) {
     ElMessage.warning(t('pages.cssFormat.emptyInput'))
@@ -89,6 +91,7 @@ function run(action: 'format' | 'pack' | 'packAdv'): void {
   }
 }
 
+/** 复制输出。 */
 async function copyOutput(): Promise<void> {
   if (!hasOutput.value) {
     return
@@ -105,6 +108,7 @@ async function copyOutput(): Promise<void> {
   }
 }
 
+/** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
     cssText.value = nativeBridgeAvailable.value
@@ -115,6 +119,7 @@ async function pasteInput(): Promise<void> {
   }
 }
 
+/** 打开文件。 */
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
     ElMessage.warning(t('pages.cssFormat.notInHost'))
@@ -137,12 +142,14 @@ async function openFile(): Promise<void> {
   }
 }
 
+/** 使用输出 As 输入。 */
 function useOutputAsInput(): void {
   if (hasOutput.value) {
     cssText.value = output.value
   }
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   cssText.value = ''
   output.value = ''

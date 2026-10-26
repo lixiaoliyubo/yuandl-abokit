@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent } from '@/api/bridge'
 import { HostMessageNames, type PingDonePayload, type PingOutputPayload } from '@/api/messages'
@@ -11,6 +12,8 @@ import { HostMessageNames, type PingDonePayload, type PingOutputPayload } from '
  * 复用宿主 `native.Ping`（count=1 循环调用），逐次解析延迟并绘制实时折线，
  * 丢包标红；统计 min/avg/max/丢包率；支持导出 CSV 与中途停止。
  */
+
+const { t } = useI18n()
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 
@@ -91,11 +94,13 @@ let unsubOutput: (() => void) | null = null
 let unsubDone: (() => void) | null = null
 let outputBuf = ''
 
+/** 解析延迟。 */
 function parseLatency(text: string): number | null {
   const m = text.match(/(?:time|时间)[=<]\s*([\d.]+)\s*ms/i)
   return m ? Number(m[1]) : null
 }
 
+/** 安装监听器。 */
 function installListeners(): void {
   if (unsubOutput) return
   unsubOutput = onHostEvent<PingOutputPayload>(HostMessageNames.PingOutput, (payload) => {
@@ -110,6 +115,7 @@ function installListeners(): void {
   })
 }
 
+/** 卸载监听器。 */
 function uninstallListeners(): void {
   unsubOutput?.()
   unsubDone?.()
@@ -117,7 +123,7 @@ function uninstallListeners(): void {
   unsubDone = null
 }
 
-/** 单次 ping（count=1），返回延迟或 null（丢包）。 */
+/** 返回 Ping。 */
 async function pingOnce(): Promise<number | null> {
   outputBuf = ''
   const result = await hostApi.native.ping(host.value.trim(), 32, 2000, 1)
@@ -136,6 +142,7 @@ async function pingOnce(): Promise<number | null> {
   return parseLatency(outputBuf)
 }
 
+/** 启动监控。 */
 async function startMonitor(): Promise<void> {
   if (!nativeBridgeAvailable) {
     ElMessage.warning('宿主桥接不可用')
@@ -174,6 +181,7 @@ async function startMonitor(): Promise<void> {
   }
 }
 
+/** 停止监控。 */
 function stopMonitor(): void {
   stopFlag = true
 }
@@ -182,13 +190,24 @@ function stopMonitor(): void {
 
 async function exportCsv(): Promise<void> {
   if (!samples.value.length) return
-  const lines = ['序号,时间,延迟(ms)', ...samples.value.map((s) => `${s.index},${s.time},${s.latency ?? '丢包'}`)]
+  // 🔴 CSV 的**列名**是数据格式（下游脚本按列名解析）→ 保持中文不译；
+  //    但「丢包」占位值和提示消息是**文案** → 走词条。
+  const lines = [
+    '序号,时间,延迟(ms)',
+    ...samples.value.map(
+      (s) => `${s.index},${s.time},${s.latency ?? t('pages.pingMonitor.csvLoss')}`,
+    ),
+  ]
   const csv = '\ufeff' + lines.join('\r\n')
   try {
     await navigator.clipboard.writeText(csv)
-    ElMessage.success('CSV 已复制到剪贴板（粘贴到文件另存即可）')
+    ElMessage.success(t('pages.pingMonitor.csvCopied'))
   } catch (cause: unknown) {
-    ElMessage.error(`导出失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(
+      t('pages.pingMonitor.csvFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    )
   }
 }
 
@@ -202,44 +221,44 @@ onBeforeUnmount(() => {
   <div class="monitor">
     <el-card shadow="never">
       <div class="options">
-        <span class="label">主机地址：</span>
+        <span class="label">{{ t('pages.pingMonitor.hostLabel') }}</span>
         <el-input v-model="host" class="host" placeholder="www.baidu.com" :disabled="isRunning" />
-        <span class="label">间隔(秒)：</span>
+        <span class="label">{{ t('pages.pingMonitor.intervalLabel') }}</span>
         <el-input-number v-model="intervalSec" :min="0.2" :max="30" :step="0.5" :disabled="isRunning" />
-        <el-button v-if="!isRunning" type="primary" @click="startMonitor">开始监控</el-button>
-        <el-button v-else type="danger" @click="stopMonitor">停止</el-button>
-        <el-button :disabled="!samples.length" @click="exportCsv">导出 CSV</el-button>
+        <el-button v-if="!isRunning" type="primary" @click="startMonitor">{{ t('pages.pingMonitor.start') }}</el-button>
+        <el-button v-else type="danger" @click="stopMonitor">{{ t('pages.pingMonitor.stop') }}</el-button>
+        <el-button :disabled="!samples.length" @click="exportCsv">{{ t('pages.pingMonitor.exportCsv') }}</el-button>
       </div>
     </el-card>
 
     <div class="stats">
       <div class="stat-card">
-        <span class="stat-label">已测次数</span>
+        <span class="stat-label">{{ t('pages.pingMonitor.count') }}</span>
         <span class="stat-value mono">{{ samples.length }}</span>
       </div>
       <div class="stat-card">
-        <span class="stat-label">最小</span>
+        <span class="stat-label">{{ t('pages.pingMonitor.min') }}</span>
         <span class="stat-value mono">{{ stats.min }}</span>
       </div>
       <div class="stat-card">
-        <span class="stat-label">平均</span>
+        <span class="stat-label">{{ t('pages.pingMonitor.avg') }}</span>
         <span class="stat-value mono">{{ stats.avg }}</span>
       </div>
       <div class="stat-card">
-        <span class="stat-label">最大</span>
+        <span class="stat-label">{{ t('pages.pingMonitor.max') }}</span>
         <span class="stat-value mono">{{ stats.max }}</span>
       </div>
       <div class="stat-card" :class="{ 'is-loss': samples.length && stats.loss !== '0.0%' }">
-        <span class="stat-label">丢包率</span>
+        <span class="stat-label">{{ t('pages.pingMonitor.loss') }}</span>
         <span class="stat-value mono">{{ stats.loss }}</span>
       </div>
     </div>
 
     <el-card shadow="never">
       <template #header>
-        <span class="chart-title">延迟曲线（最近 {{ Math.min(samples.length, 240) }} 个点）</span>
+        <span class="chart-title">{{ t('pages.pingMonitor.chartTitle', { count: Math.min(samples.length, 240) }) }}</span>
       </template>
-      <div v-if="!samples.length" class="chart-empty">点击「开始监控」后实时绘制延迟曲线</div>
+      <div v-if="!samples.length" class="chart-empty">{{ t('pages.pingMonitor.chartEmpty') }}</div>
       <svg v-else :viewBox="`0 0 ${CHART_W} ${CHART_H}`" class="chart">
         <!-- 横向参考线 -->
         <line
@@ -275,7 +294,7 @@ onBeforeUnmount(() => {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .monitor {
   display: flex;
   flex-direction: column;
@@ -291,7 +310,7 @@ onBeforeUnmount(() => {
 
 .label {
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .host {
@@ -317,12 +336,12 @@ onBeforeUnmount(() => {
 }
 
 .stat-label {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .stat-value {
-  font-size: 16px;
+  font-size: var(--yd-font-md);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
@@ -341,7 +360,7 @@ onBeforeUnmount(() => {
 }
 
 .axis-text {
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
   fill: var(--el-text-color-secondary);
 }
 
@@ -354,7 +373,7 @@ onBeforeUnmount(() => {
   padding: 60px 0;
   text-align: center;
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .mono {

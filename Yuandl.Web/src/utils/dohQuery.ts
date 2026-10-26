@@ -245,6 +245,7 @@ function queryByJsonp(provider: DohProvider, name: string, type: string, timeout
     const script = document.createElement('script')
     let settled = false
 
+    /** 清理。 */
     const cleanup = (): void => {
       delete holder[callbackName]
       script.remove()

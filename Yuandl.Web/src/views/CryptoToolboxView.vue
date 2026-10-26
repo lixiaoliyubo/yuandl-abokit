@@ -20,17 +20,21 @@ import {
   type RsaBits,
   type OutFormat,
 } from "@/utils/cryptoBox";
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 defineOptions({ name: "utility-crypto-toolbox" });
 
 const activeTab = ref("aes");
 
-async function copy(text: string | undefined, label = "已复制") {
+/** 复制内容。 */
+async function copy(text: string | undefined, label = t('pages.cryptoToolbox.copied')) {
   if (!text) return;
   try {
     await navigator.clipboard.writeText(text);
     ElMessage.success(label);
   } catch {
-    ElMessage.error("复制失败");
+    ElMessage.error(t('pages.cryptoToolbox.copyFailed'));
   }
 }
 
@@ -40,13 +44,14 @@ const aesKeyBits = ref<AesKeyBits>(256);
 const aesHash = ref<HashAlg>("SHA-256");
 const aesIterations = ref(100000);
 const aesPassword = ref("");
-const aesPlain = ref("你好，源动力开发站！");
+const aesPlain = ref(t('pages.cryptoToolbox.sampleHello'));
 const aesCipher = ref("");
 const aesSalt = ref("");
 const aesIv = ref("");
 const aesDecPlain = ref("");
 const aesBusy = ref(false);
 
+/** 返回 AES 参数。 */
 function aesParams() {
   return {
     mode: aesMode.value,
@@ -59,6 +64,7 @@ function aesParams() {
   };
 }
 
+/** 执行 AES 加密。 */
 async function doAesEncrypt() {
   aesBusy.value = true;
   try {
@@ -66,7 +72,7 @@ async function doAesEncrypt() {
     aesCipher.value = r.cipherB64;
     aesSalt.value = r.saltB64;
     aesIv.value = r.ivB64;
-    ElMessage.success("加密成功（盐与 IV 已一并输出，解密时需带回）");
+    ElMessage.success(t('pages.cryptoToolbox.encryptOk'));
   } catch (e) {
     ElMessage.error((e as Error).message);
   } finally {
@@ -74,15 +80,16 @@ async function doAesEncrypt() {
   }
 }
 
+/** 执行 AES 解密。 */
 async function doAesDecrypt() {
   aesBusy.value = true;
   try {
     aesDecPlain.value = await aesDecrypt(aesCipher.value, aesParams());
-    ElMessage.success("解密成功");
+    ElMessage.success(t('pages.cryptoToolbox.decryptOk'));
   } catch (e) {
     aesDecPlain.value = "";
     ElMessage.error(
-      `解密失败：${(e as Error).message}（常见原因：口令不符 / 盐或 IV 不对 / 密文被改动）`,
+      t('pages.cryptoToolbox.decryptFailed', { p0: (e as Error).message }),
     );
   } finally {
     aesBusy.value = false;
@@ -95,11 +102,12 @@ const rsaHash = ref<HashAlg>("SHA-256");
 const rsaOutFormat = ref<OutFormat>("base64");
 const rsaPub = ref("");
 const rsaPriv = ref("");
-const rsaPlain = ref("RSA 测试");
+const rsaPlain = ref(t('pages.cryptoToolbox.sampleRsa'));
 const rsaCipher = ref("");
 const rsaDecPlain = ref("");
 const rsaBusy = ref(false);
 
+/** 执行 RSA 生成。 */
 async function doRsaGen() {
   rsaBusy.value = true;
   try {
@@ -110,7 +118,7 @@ async function doRsaGen() {
     );
     rsaPub.value = r.publicKeySpki;
     rsaPriv.value = r.privateKeyPkcs8;
-    ElMessage.success(`已生成 ${rsaBits.value} 位密钥对`);
+    ElMessage.success(t('pages.cryptoToolbox.keyPairGenerated', { p0: rsaBits.value }));
   } catch (e) {
     ElMessage.error((e as Error).message);
   } finally {
@@ -118,6 +126,7 @@ async function doRsaGen() {
   }
 }
 
+/** 执行 RSA 加密。 */
 async function doRsaEncrypt() {
   rsaBusy.value = true;
   try {
@@ -126,7 +135,7 @@ async function doRsaEncrypt() {
       rsaPlain.value,
       rsaHash.value,
     );
-    ElMessage.success("公钥加密成功");
+    ElMessage.success(t('pages.cryptoToolbox.publicKeyEncryptOk'));
   } catch (e) {
     ElMessage.error((e as Error).message);
   } finally {
@@ -134,6 +143,7 @@ async function doRsaEncrypt() {
   }
 }
 
+/** 执行 RSA 解密。 */
 async function doRsaDecrypt() {
   rsaBusy.value = true;
   try {
@@ -142,10 +152,10 @@ async function doRsaDecrypt() {
       rsaCipher.value,
       rsaHash.value,
     );
-    ElMessage.success("私钥解密成功");
+    ElMessage.success(t('pages.cryptoToolbox.privateKeyDecryptOk'));
   } catch (e) {
     rsaDecPlain.value = "";
-    ElMessage.error(`解密失败：${(e as Error).message}`);
+    ElMessage.error(t('pages.cryptoToolbox.decryptFailed', { p0: (e as Error).message }));
   } finally {
     rsaBusy.value = false;
   }
@@ -154,6 +164,7 @@ async function doRsaDecrypt() {
 // ---------------- 哈希 ----------------
 const hashInput = ref("hello");
 const hashOut = ref<Record<string, string>>({});
+/** 执行哈希。 */
 async function doHash() {
   const algs: HashAlg[] = ["SHA-1", "SHA-256", "SHA-384", "SHA-512"];
   const out: Record<string, string> = {};
@@ -168,40 +179,40 @@ async function doHash() {
       type="success"
       :closable="false"
       class="safe-tip"
-      title="全部加解密在浏览器引擎（WebCrypto）内完成：口令、密钥与明文不出网、不落盘，可安全处理敏感内容"
+      :title="t('pages.cryptoToolbox.webCryptoNotice')"
     />
 
     <el-tabs v-model="activeTab">
-      <el-tab-pane label="AES 对称加密" name="aes">
+      <el-tab-pane :label="t('pages.cryptoToolbox.tabAes')" name="aes">
         <div class="grid2">
           <div class="pane">
             <div class="field-row">
-              <span class="fl">口令</span>
+              <span class="fl">{{ t('pages.cryptoToolbox.passphraseLabel') }}</span>
               <el-input
                 v-model="aesPassword"
                 type="password"
                 show-password
-                placeholder="加密口令"
+                :placeholder="t('pages.cryptoToolbox.encryptPassphrase')"
                 clearable
                 class="mono"
               />
             </div>
             <div class="field-row">
-              <span class="fl">算法</span>
+              <span class="fl">{{ t('pages.cryptoToolbox.algorithmLabel') }}</span>
               <el-radio-group v-model="aesMode">
                 <el-radio-button value="AES-GCM"
-                  >AES-GCM（推荐，带认证）</el-radio-button
+                  >{{ t('pages.cryptoToolbox.aesGcmRecommended') }}</el-radio-button
                 >
                 <el-radio-button value="AES-CBC">AES-CBC</el-radio-button>
               </el-radio-group>
             </div>
             <div class="field-row">
-              <span class="fl">密钥长度</span>
+              <span class="fl">{{ t('pages.cryptoToolbox.keyLengthLabel') }}</span>
               <el-radio-group v-model="aesKeyBits">
                 <el-radio-button :value="128">128</el-radio-button>
                 <el-radio-button :value="256">256</el-radio-button>
               </el-radio-group>
-              <span class="fl ml">KDF 轮次</span>
+              <span class="fl ml">{{ t('pages.cryptoToolbox.kdfRoundsLabel') }}</span>
               <el-input-number
                 v-model="aesIterations"
                 :min="10000"
@@ -214,7 +225,7 @@ async function doHash() {
               v-model="aesPlain"
               type="textarea"
               :rows="4"
-              placeholder="明文"
+              :placeholder="t('pages.cryptoToolbox.plaintext')"
               class="mono"
             />
             <el-button
@@ -222,11 +233,11 @@ async function doHash() {
               :icon="Lock"
               :loading="aesBusy"
               @click="doAesEncrypt"
-              >加密</el-button
+              >{{ t('pages.cryptoToolbox.encrypt') }}</el-button
             >
             <div v-if="aesCipher" class="out-block">
               <div class="out-line">
-                <span class="fl">密文</span>
+                <span class="fl">{{ t('pages.cryptoToolbox.ciphertextLabel') }}</span>
                 <code class="mono">{{ aesCipher }}</code>
                 <el-button
                   :icon="CopyDocument"
@@ -236,7 +247,7 @@ async function doHash() {
                 />
               </div>
               <div class="out-line">
-                <span class="fl">盐 (B64)</span>
+                <span class="fl">{{ t('pages.cryptoToolbox.saltLabel') }}</span>
                 <code class="mono">{{ aesSalt }}</code>
                 <el-button
                   :icon="CopyDocument"
@@ -260,19 +271,18 @@ async function doHash() {
 
           <div class="pane">
             <div class="field-row">
-              <span class="fl">解密参数</span>
+              <span class="fl">{{ t('pages.cryptoToolbox.decryptParamsLabel') }}</span>
               <span class="dim"
-                >口令/算法/KDF 沿用左侧，盐与 IV
-                已自动带入；也可粘贴他人输出的盐与 IV</span
+                >{{ t('pages.cryptoToolbox.decryptParamsNote') }}{{ t('pages.cryptoToolbox.bringInNote') }}</span
               >
             </div>
             <div class="field-row">
-              <span class="fl">盐 (B64)</span>
+              <span class="fl">{{ t('pages.cryptoToolbox.saltLabel') }}</span>
               <el-input
                 v-model="aesSalt"
                 class="mono"
                 clearable
-                placeholder="解密必需"
+                :placeholder="t('pages.cryptoToolbox.decryptRequired')"
               />
             </div>
             <div class="field-row">
@@ -281,14 +291,14 @@ async function doHash() {
                 v-model="aesIv"
                 class="mono"
                 clearable
-                placeholder="解密必需"
+                :placeholder="t('pages.cryptoToolbox.decryptRequired')"
               />
             </div>
             <el-input
               v-model="aesCipher"
               type="textarea"
               :rows="4"
-              placeholder="密文（Base64 或十六进制均可）"
+              :placeholder="t('pages.cryptoToolbox.ciphertextPlaceholder')"
               class="mono"
             />
             <el-button
@@ -296,7 +306,7 @@ async function doHash() {
               :icon="Unlock"
               :loading="aesBusy"
               @click="doAesDecrypt"
-              >解密</el-button
+              >{{ t('pages.cryptoToolbox.decrypt') }}</el-button
             >
             <el-input
               v-if="aesDecPlain"
@@ -310,16 +320,16 @@ async function doHash() {
         </div>
       </el-tab-pane>
 
-      <el-tab-pane label="RSA 非对称" name="rsa">
+      <el-tab-pane :label="t('pages.cryptoToolbox.tabRsa')" name="rsa">
         <div class="field-row">
-          <span class="fl">密钥位数</span>
+          <span class="fl">{{ t('pages.cryptoToolbox.keyBitsLabel') }}</span>
           <el-radio-group v-model="rsaBits">
-            <el-radio-button :value="1024">1024（测试）</el-radio-button>
+            <el-radio-button :value="1024">{{ t('pages.cryptoToolbox.keySize1024') }}</el-radio-button>
             <el-radio-button :value="2048">2048</el-radio-button>
             <el-radio-button :value="3072">3072</el-radio-button>
             <el-radio-button :value="4096">4096</el-radio-button>
           </el-radio-group>
-          <span class="fl ml">填充哈希</span>
+          <span class="fl ml">{{ t('pages.cryptoToolbox.paddingHashLabel') }}</span>
           <el-select v-model="rsaHash" size="small" class="alg-select">
             <el-option
               v-for="h in ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512']"
@@ -328,7 +338,7 @@ async function doHash() {
               :value="h"
             />
           </el-select>
-          <span class="fl ml">输出</span>
+          <span class="fl ml">{{ t('pages.cryptoToolbox.outputLabel') }}</span>
           <el-radio-group v-model="rsaOutFormat">
             <el-radio-button value="base64">Base64</el-radio-button>
             <el-radio-button value="hex">Hex</el-radio-button>
@@ -338,24 +348,24 @@ async function doHash() {
             size="small"
             :loading="rsaBusy"
             @click="doRsaGen"
-            >生成密钥对</el-button
+            >{{ t('pages.cryptoToolbox.generateKeypair') }}</el-button
           >
         </div>
         <div class="grid2">
           <div class="pane">
-            <div class="fl">公钥 (SPKI) — 分发给别人加密用</div>
+            <div class="fl">{{ t('pages.cryptoToolbox.publicKeyLabel') }}</div>
             <el-input
               v-model="rsaPub"
               type="textarea"
               :rows="5"
               class="mono"
-              placeholder="生成密钥对后自动填入；也可粘贴对方公钥"
+              :placeholder="t('pages.cryptoToolbox.pubKeyGenHint')"
             />
             <el-input
               v-model="rsaPlain"
               type="textarea"
               :rows="2"
-              placeholder="明文"
+              :placeholder="t('pages.cryptoToolbox.plaintext')"
               class="mono"
             />
             <el-button
@@ -364,7 +374,7 @@ async function doHash() {
               :loading="rsaBusy"
               :disabled="!rsaPub"
               @click="doRsaEncrypt"
-              >公钥加密</el-button
+              >{{ t('pages.cryptoToolbox.publicKeyEncrypt') }}</el-button
             >
             <el-input
               v-if="rsaCipher"
@@ -379,24 +389,24 @@ async function doHash() {
               text
               size="small"
               @click="copy(rsaCipher)"
-              >复制密文</el-button
+              >{{ t('pages.cryptoToolbox.copyCipher') }}</el-button
             >
           </div>
           <div class="pane">
-            <div class="fl">私钥 (PKCS#8) — 自己保存解密用，切勿外传</div>
+            <div class="fl">{{ t('pages.cryptoToolbox.privateKeyLabel') }}</div>
             <el-input
               v-model="rsaPriv"
               type="textarea"
               :rows="5"
               class="mono"
-              placeholder="生成密钥对后自动填入"
+              :placeholder="t('pages.cryptoToolbox.pubKeyGenShort')"
             />
             <el-input
               v-model="rsaCipher"
               type="textarea"
               :rows="3"
               class="mono"
-              placeholder="要解密的密文（Base64）"
+              :placeholder="t('pages.cryptoToolbox.cipherToDecrypt')"
             />
             <el-button
               type="warning"
@@ -404,7 +414,7 @@ async function doHash() {
               :loading="rsaBusy"
               :disabled="!rsaPriv || !rsaCipher"
               @click="doRsaDecrypt"
-              >私钥解密</el-button
+              >{{ t('pages.cryptoToolbox.privateKeyDecrypt') }}</el-button
             >
             <el-input
               v-if="rsaDecPlain"
@@ -418,17 +428,17 @@ async function doHash() {
         </div>
       </el-tab-pane>
 
-      <el-tab-pane label="哈希" name="hash">
+      <el-tab-pane :label="t('pages.cryptoToolbox.tabHash')" name="hash">
         <div class="field-row">
           <el-input
             v-model="hashInput"
             class="mono"
-            placeholder="输入文本，实时计算"
+            :placeholder="t('pages.cryptoToolbox.hashInputPlaceholder')"
             clearable
             @input="doHash"
             @keyup.enter="doHash"
           />
-          <el-button @click="doHash">计算</el-button>
+          <el-button @click="doHash">{{ t('pages.cryptoToolbox.compute') }}</el-button>
         </div>
         <div v-if="Object.keys(hashOut).length" class="out-block">
           <div v-for="(v, k) in hashOut" :key="k" class="out-line">
@@ -483,7 +493,7 @@ async function doHash() {
 
   .fl {
     color: var(--el-text-color-secondary);
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     flex-shrink: 0;
     min-width: 72px;
   }
@@ -499,13 +509,13 @@ async function doHash() {
 
 .mono {
   font-family: Consolas, "Courier New", monospace;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   word-break: break-all;
 }
 
 .dim {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .out-block {

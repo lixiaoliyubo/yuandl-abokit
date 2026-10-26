@@ -26,12 +26,14 @@ const fromUnit = ref(UNIT_DOMAINS[0]!.units[0]!.id)
 const toUnit = ref(UNIT_DOMAINS[0]!.units[2]!.id)
 const amount = ref(1)
 
+/** 切换领域。 */
 function switchDomain(d: typeof UNIT_DOMAINS[number]) {
   domain.value = d
   fromUnit.value = d.units[0]!.id
   toUnit.value = d.units[Math.min(2, d.units.length - 1)]!.id
 }
 
+/** 返回格式化。 */
 function fmt(n: number | null): string {
   if (n === null || !Number.isFinite(n)) return '—'
   if (n !== 0 && (Math.abs(n) >= 1e12 || Math.abs(n) < 1e-6)) return n.toExponential(6)
@@ -49,6 +51,7 @@ const results = computed(() => {
   }))
 })
 
+/** 复制结果。 */
 async function copyResult(row: { label: string; value: string }) {
   try {
     await navigator.clipboard.writeText(`${amount.value} ${fromUnit.value} = ${row.value} ${row.label}`)
@@ -68,6 +71,7 @@ const rmbUpper = computed(() => {
   //    切语言时本 computed 会自动重算）
   return locale.value === 'en-US' ? rmbAmountEnglish(n) : rmbUppercase(n)
 })
+/** 复制 Rmb。 */
 async function copyRmb() {
   try {
     await navigator.clipboard.writeText(rmbUpper.value)
@@ -81,6 +85,7 @@ async function copyRmb() {
 const caseInput = ref('helloWorld Foo bar_baz')
 const caseMode = ref<CaseMode>('snake')
 const caseOut = computed(() => convertCase(caseInput.value, caseMode.value))
+/** 复制大小写。 */
 async function copyCase() {
   try {
     await navigator.clipboard.writeText(caseOut.value)
@@ -101,6 +106,7 @@ const rateFromCache = ref(false)
 const rateLoading = ref(false)
 const rateConverted = computed(() => (rate.value === null ? '—' : fmt(Number(rateAmount.value) * rate.value)))
 
+/** 刷新 Rate。 */
 async function refreshRate() {
   rateLoading.value = true
   try {
@@ -272,7 +278,7 @@ watch([rateFrom, rateTo], () => {
     gap: 10px;
 
     code {
-      font-size: 17px;
+      font-size: var(--yd-font-md);
       font-weight: 600;
       word-break: break-all;
     }
@@ -314,20 +320,20 @@ watch([rateFrom, rateTo], () => {
     border-radius: 6px;
 
     .big {
-      font-size: 16px;
+      font-size: var(--yd-font-md);
       font-weight: 600;
     }
 
     .dim {
       color: var(--el-text-color-secondary);
-      font-size: 12px;
+      font-size: var(--yd-font-xs);
     }
   }
 
   .tip {
     margin-top: 10px;
     color: var(--el-text-color-secondary);
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
   }
 }
 </style>

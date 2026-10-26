@@ -44,6 +44,7 @@ watch(
   { immediate: true },
 )
 
+/** 响应选择事件。 */
 function onSelect(action: ContextMenuAction): void {
   void runContextMenuAction(action)
 }

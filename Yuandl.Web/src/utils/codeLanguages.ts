@@ -23,7 +23,7 @@ export type CodeLanguage =
   | 'go'
   | 'php'
 
-/** 按语言加载对应的语法高亮扩展。 */
+/** 加载语言。 */
 export async function loadLanguage(language: CodeLanguage): Promise<Extension> {
   switch (language) {
     case 'javascript': {

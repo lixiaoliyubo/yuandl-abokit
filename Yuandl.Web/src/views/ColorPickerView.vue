@@ -147,14 +147,17 @@ function onColorConfirmed(color: Rgb): void {
 
 const historyStrip = ref<HTMLElement | null>(null);
 
+/** 将滚动历史转换为启动。 */
 function scrollHistoryToStart(): void {
   historyStrip.value?.scrollTo({ left: 0, behavior: "smooth" });
 }
 
+/** 判断是否色块选中的。 */
 function isSwatchSelected(index: number): boolean {
   return selectedSet.value.has(index);
 }
 
+/** 返回色块样式。 */
 function swatchStyle(color: Rgb): string {
   return `rgba(${color.r}, ${color.g}, ${color.b}, ${(color.a / 255).toFixed(3)})`;
 }
@@ -189,6 +192,7 @@ function onSwatchShiftClick(index: number): void {
   followIndex(index);
 }
 
+/** 响应色块鼠标 Down 事件。 */
 function onSwatchMouseDown(event: MouseEvent, index: number): void {
   if (event.shiftKey) {
     onSwatchShiftClick(index);
@@ -209,6 +213,7 @@ const contextMenu = ref<{ visible: boolean; x: number; y: number }>({
   y: 0,
 });
 
+/** 打开上下文菜单。 */
 function openContextMenu(event: MouseEvent): void {
   // 旧 ContextMenu 挂在整个 ListView 上，可见性只看历史数量（不看是否有选中项）
   if (history.value.length === 0) return;
@@ -216,6 +221,7 @@ function openContextMenu(event: MouseEvent): void {
   contextMenu.value = { visible: true, x: event.clientX, y: event.clientY };
 }
 
+/** 关闭上下文菜单。 */
 function closeContextMenu(): void {
   contextMenu.value = { ...contextMenu.value, visible: false };
 }
@@ -314,6 +320,7 @@ async function copyFormatText(text: string): Promise<void> {
 /** 取色前的当前色（取消时回滚） */
 let colorBeforePick: Rgb | null = null;
 
+/** 启动选取。 */
 function startPick(): void {
   if (!nativeBridgeAvailable) {
     ElMessage.warning(t("pages.colorPicker.bridgeUnavailable"));
@@ -512,7 +519,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .picker-page {
   display: flex;
   flex-direction: column;
@@ -537,7 +544,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
 .pick-icon,
 .empty-icon {
   margin-right: 6px;
-  font-size: 15px;
+  font-size: var(--yd-font-base);
 }
 
 .history-strip {
@@ -596,11 +603,11 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
 .settings-button {
   flex: none;
   margin-top: 0;
-  font-size: 18px;
+  font-size: var(--yd-font-md);
 }
 
 .settings-icon {
-  font-size: 16px;
+  font-size: var(--yd-font-md);
 }
 
 .toolbar-divider {
@@ -642,7 +649,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
   flex: none;
   width: 72px;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -652,7 +659,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
   flex: 1 1 auto;
   overflow: hidden;
   font-family: Consolas, Menlo, monospace;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -678,12 +685,12 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
 
 .empty-icon {
   margin: 0;
-  font-size: 40px;
+  font-size: var(--yd-font-mega);
 }
 
 .empty-text {
   margin: 16px 24px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 /* 右键菜单 */
@@ -701,7 +708,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
 .ctx-item {
   position: relative;
   padding: 6px 16px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   cursor: pointer;
 }
 
@@ -733,7 +740,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
 }
 </style>
 
-<style>
+<style lang="scss">
 /* 右键菜单 teleport 到 body，不能 scoped */
 .ctx-menu {
   color: var(--el-text-color-primary);

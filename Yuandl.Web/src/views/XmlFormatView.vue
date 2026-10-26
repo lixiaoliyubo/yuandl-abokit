@@ -44,6 +44,7 @@ const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
 // 输入或选项变化即重新格式化
 watch([input, indent, newLineOnAttributes], runFormat)
 
+/** 运行格式化。 */
 function runFormat(): void {
   if (!input.value.trim()) {
     output.value = ''
@@ -63,6 +64,7 @@ function runFormat(): void {
   }
 }
 
+/** 复制输出。 */
 async function copyOutput(): Promise<void> {
   if (!output.value) {
     return
@@ -80,6 +82,7 @@ async function copyOutput(): Promise<void> {
   }
 }
 
+/** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
     if (isDomainAvailable('native')) {
@@ -93,6 +96,7 @@ async function pasteInput(): Promise<void> {
   }
 }
 
+/** 打开文件。 */
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
     ElMessage.warning(t('pages.xmlFormat.notInHost'))
@@ -124,10 +128,12 @@ async function openFile(): Promise<void> {
   }
 }
 
+/** 使用输出 As 输入。 */
 function useOutputAsInput(): void {
   input.value = output.value
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   input.value = ''
   output.value = ''
@@ -231,7 +237,7 @@ function clearAll(): void {
 }
 
 .label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   flex-shrink: 0;
 }

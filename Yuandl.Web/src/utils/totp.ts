@@ -26,7 +26,7 @@ export interface TotpCode {
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 
-/** 解析粘贴内容：支持裸 Base32、otpauth://totp/... URI，自动去空格/连字符。 */
+/** 解析密钥输入。 */
 export function parseSecretInput(raw: string): { secret: string; label?: string; issuer?: string } {
   const text = raw.trim()
   if (/^otpauth:\/\//i.test(text)) {
@@ -56,7 +56,7 @@ export function parseSecretInput(raw: string): { secret: string; label?: string;
   return { secret }
 }
 
-/** Base32 → 字节数组（RFC 4648，忽略填充）。 */
+/** 返回 Base32 Decode。 */
 export function base32Decode(input: string): Uint8Array {
   const clean = input.replace(/[\s-=]/g, '').toUpperCase()
   if (!clean.length || /[^A-Z2-7]/.test(clean)) throw new Error('Base32 密钥含非法字符')
@@ -74,6 +74,7 @@ export function base32Decode(input: string): Uint8Array {
   return new Uint8Array(out)
 }
 
+/** 返回 HMAC 键。 */
 function hmacKey(algorithm: TotpAccount['algorithm']): { name: string; hash: string } {
   switch (algorithm) {
     case 'SHA256':
@@ -85,7 +86,7 @@ function hmacKey(algorithm: TotpAccount['algorithm']): { name: string; hash: str
   }
 }
 
-/** 生成某时刻的 TOTP 码（默认当前时间）。 */
+/** 生成 Totp。 */
 export async function generateTotp(account: TotpAccount, atMs: number = Date.now()): Promise<TotpCode> {
   const keyBytes = base32Decode(account.secret)
   const counter = Math.floor(atMs / 1000 / account.period)

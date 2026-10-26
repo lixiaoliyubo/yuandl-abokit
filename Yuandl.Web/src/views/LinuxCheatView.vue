@@ -217,6 +217,7 @@ const filtered = computed(() => {
 
 const searching = computed(() => keyword.value.trim().length > 0)
 
+/** 复制内容。 */
 function copy(item: Cmd): void {
   void navigator.clipboard.writeText(item.cmd).then(() => ElMessage.success(t('pages.linuxCheat.copied')))
 }
@@ -319,7 +320,7 @@ function copy(item: Cmd): void {
     .cmd {
       width: 360px;
       flex-shrink: 0;
-      font-size: 13px;
+      font-size: var(--yd-font-xs);
       font-weight: 600;
       word-break: break-all;
 
@@ -329,7 +330,7 @@ function copy(item: Cmd): void {
     }
 
     .desc {
-      font-size: 13px;
+      font-size: var(--yd-font-xs);
       color: var(--el-text-color-secondary);
       display: flex;
       align-items: center;
@@ -344,7 +345,7 @@ function copy(item: Cmd): void {
 
 .tip {
   padding-top: 8px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
 }
 </style>

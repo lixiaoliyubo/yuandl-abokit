@@ -12,7 +12,7 @@
   border: 2px dashed var(--el-color-primary);
   border-radius: inherit;
   color: var(--el-color-primary);
-  font-size: 15px;
+  font-size: var(--yd-font-base);
   font-weight: 600;
 
   &.is-active {

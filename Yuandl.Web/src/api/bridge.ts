@@ -163,11 +163,11 @@ function describeHostError(error: unknown): string {
     const code = record.code ?? record.Code
     if (typeof message === 'string' && message) {
       return typeof code === 'string' || typeof code === 'number'
-        ? `宿主调用失败（${String(code)}）：${message}`
-        : `宿主调用失败：${message}`
+        ? translate('pages.common.host.callFailedWithCode', { code: String(code), message })
+        : translate('pages.common.host.callFailed', { message })
     }
   }
-  return `宿主调用失败：${String(error)}`
+  return translate('pages.common.host.callFailed', { message: String(error) })
 }
 
 /** 宿主对象方法在代理上的原始形态 */
@@ -191,7 +191,7 @@ export async function callDomain(
 
   if (typeof method !== 'function') {
     throw new HostProtocolError(
-      `宿主域 '${domainName}' 上不存在方法 '${methodName}'（方法名大小写敏感，需与 C# 完全一致）`,
+      translate('pages.common.host.methodMissing', { domain: domainName, method: methodName }),
     )
   }
 
@@ -227,16 +227,22 @@ export function unwrapResult<T>(raw: string, method: string): T {
     parsed = JSON.parse(raw) as BridgeResult<T>
   } catch {
     throw new HostProtocolError(
-      `${method} 的返回值不是合法 JSON：${String(raw).slice(0, 120)}`,
+      translate('pages.common.host.invalidJson', {
+        method,
+        raw: String(raw).slice(0, 120),
+      }),
     )
   }
 
   if (!parsed || typeof parsed !== 'object' || typeof parsed.ok !== 'boolean') {
-    throw new HostProtocolError(`${method} 的返回值不符合 BridgeResult 约定`)
+    throw new HostProtocolError(translate('pages.common.host.badResult', { method }))
   }
 
   if (!parsed.ok) {
-    throw new HostCallError(parsed.code ?? 'Unknown', parsed.message ?? `${method} 调用失败`)
+    throw new HostCallError(
+      parsed.code ?? 'Unknown',
+      parsed.message ?? translate('pages.common.host.methodCallFailed', { method }),
+    )
   }
 
   return parsed.data as T
@@ -252,6 +258,7 @@ type HostEventListener = (payload: unknown, message: HostMessageEnvelope) => voi
 const listeners = new Map<string, Set<HostEventListener>>()
 let listeningInstalled = false
 
+/** 确保正在监听已安装。 */
 function ensureListeningInstalled(): void {
   if (listeningInstalled) {
     return

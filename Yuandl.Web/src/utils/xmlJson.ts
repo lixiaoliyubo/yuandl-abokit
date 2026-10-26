@@ -21,6 +21,7 @@
  *   · `@` 前缀的键写成属性，其余写成子元素；数组展开成同名重复元素。
  */
 import { XMLBuilder, XMLParser, XMLValidator } from 'fast-xml-parser'
+import { translate } from '@/locales'
 
 /** XML → JSON 选项 */
 export interface XmlToJsonOptions {
@@ -85,8 +86,12 @@ export function validateXml(xml: string): string | null {
   const err = result.err
   const line = err?.line
   const col = err?.col
-  const position = line ? `第 ${line} 行${col ? ` 第 ${col} 列` : ''}：` : ''
-  return `${position}${err?.msg ?? 'XML 格式不合法'}`
+  const position = line
+    ? col
+      ? translate('pages.xmlJson.utils.errorPosition', { line, col })
+      : translate('pages.xmlJson.utils.errorPositionLine', { line })
+    : ''
+  return `${position}${err?.msg ?? translate('pages.xmlJson.utils.errorInvalid')}`
 }
 
 /** XML → JSON */
@@ -118,10 +123,10 @@ export function xmlToJson(xml: string, options: XmlToJsonOptions = DEFAULT_XML_T
   const parsed = parser.parse(xml) as Record<string, unknown>
   const keys = Object.keys(parsed).filter((key) => key !== '?xml' && key !== '#comment')
   if (keys.length > 1) {
-    warnings.push(`XML 有 ${keys.length} 个顶层元素（${keys.join(' / ')}），JSON 会是一个多键对象`)
+    warnings.push(translate('pages.xmlJson.utils.multipleRoots', { count: keys.length, keys: keys.join(' / ') }))
   }
   if (options.ignoreAttributes) {
-    warnings.push('已选择忽略属性：`@属性名` 不会出现在结果中')
+    warnings.push(translate('pages.xmlJson.utils.ignoreAttributes'))
   }
 
   return { output: JSON.stringify(parsed, null, options.indent), warnings }
@@ -147,15 +152,19 @@ export function jsonToXml(json: string, options: JsonToXmlOptions = DEFAULT_JSON
   try {
     data = JSON.parse(json)
   } catch (cause: unknown) {
-    throw new Error(`JSON 解析失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    throw new Error(
+      translate('pages.xmlJson.utils.parseFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    )
   }
 
   if (data === null || typeof data !== 'object') {
     // 标量：包一层根元素，否则构建器无从下手
-    warnings.push('顶层不是对象/数组，已用根元素包裹')
+    warnings.push(translate('pages.xmlJson.utils.scalarRoot'))
     data = { [options.rootName]: data }
   } else if (Array.isArray(data)) {
-    warnings.push(`顶层是数组，已用 <${options.rootName}> 包裹（元素名 item）`)
+    warnings.push(translate('pages.xmlJson.utils.arrayRoot', { root: options.rootName }))
     data = { [options.rootName]: { item: data } }
   }
 
@@ -180,7 +189,7 @@ export function jsonToXml(json: string, options: JsonToXmlOptions = DEFAULT_JSON
   // 自检：生成的 XML 必须还能被解析回去，否则说明键名/值里有非法字符
   const error = validateXml(output)
   if (error) {
-    warnings.push(`生成的 XML 未通过校验：${error}`)
+    warnings.push(translate('pages.xmlJson.utils.validationFailed', { error }))
   }
 
   return { output, warnings }
@@ -200,7 +209,7 @@ function sanitizeTags(xml: string, warnings: string[]): string {
     if (!safe) {
       safe = sanitizeTagName(name)
       renamed.set(name, safe)
-      warnings.push(`标签名「${name}」不合法，已改写为「${safe}」`)
+      warnings.push(translate('pages.xmlJson.utils.tagRenamed', { name, safe }))
     }
     return `<${slash}${safe}`
   })

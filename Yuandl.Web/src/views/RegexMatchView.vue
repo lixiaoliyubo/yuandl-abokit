@@ -125,6 +125,7 @@ const highlightedHtml = computed(() => {
   }
 })
 
+/** 转义 HTML。 */
 function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
@@ -137,10 +138,12 @@ const resultRows = computed(() =>
   })),
 )
 
+/** 响应正则输入事件。 */
 function onRegexInput(): void {
   resultText.value = ''
 }
 
+/** 执行匹配。 */
 function doMatch(): void {
   if (!regexExpression.value) {
     ElMessage.warning(t('pages.regexMatch.emptyRegex'))
@@ -154,6 +157,7 @@ function doMatch(): void {
   ElMessage.success(t(mode.value === 'search' ? 'pages.regexMatch.matchDone' : 'pages.regexMatch.replaceDone'))
 }
 
+/** 执行替换。 */
 function doReplace(): void {
   if (!regexExpression.value) {
     ElMessage.warning(t('pages.regexMatch.emptyRegex'))
@@ -178,10 +182,12 @@ function doReplace(): void {
   }
 }
 
+/** 执行重置。 */
 function doReset(): void {
   resultText.value = ''
 }
 
+/** 响应生成代码事件。 */
 function onGenerateCode(lang: string): void {
   if (!regexExpression.value) {
     ElMessage.warning(t('pages.regexMatch.emptyRegex'))
@@ -227,6 +233,7 @@ const presets = computed(() =>
   }),
 )
 
+/** 响应 Common 正则事件。 */
 function onCommonRegex(pattern: string): void {
   regexExpression.value = pattern
 }
@@ -337,7 +344,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = con
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .regex-match {
   display: flex;
   flex-direction: column;
@@ -377,7 +384,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = con
 }
 
 .tree-node {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   /* 英文节点名更长（如 Negative lookbehind）—— 允许折行，别把树撑破 */
   word-break: break-word;
 }
@@ -428,7 +435,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = con
   gap: 12px;
   padding: 2px 0;
   font-family: Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .group-name {
@@ -442,7 +449,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = con
   background: var(--el-fill-color-light);
   border-radius: 4px;
   font-family: Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   overflow: auto;
   max-height: 400px;
   white-space: pre;

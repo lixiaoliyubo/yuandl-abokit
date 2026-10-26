@@ -60,6 +60,7 @@ const PRESETS: Preset[] = [
   { nameKey: 'pages.cssGradient.presetGrayscale', kind: 'linear', angle: 180, stops: [['#F5F7FA', 0], ['#C3CFE2', 100]] },
 ]
 
+/** 应用预设。 */
 function applyPreset(p: Preset): void {
   kind.value = p.kind
   angle.value = p.angle
@@ -68,6 +69,7 @@ function applyPreset(p: Preset): void {
 
 const sorted = computed(() => [...stops.value].sort((a, b) => a.pos - b.pos))
 
+/** 将十六进制转换为 RGBA。 */
 function hexToRgba(hex: string, alpha: number): string {
   const h = hex.replace('#', '')
   const r = parseInt(h.slice(0, 2), 16)
@@ -90,11 +92,13 @@ const tailwind = computed(() => `bg-[${cssValue.value.replace(/\s+/g, '_')}]`)
 /** 预设里可选的渐变端点位置 */
 const POSITIONS = ['center', 'top', 'bottom', 'left', 'right', 'top left', 'top right', 'bottom left', 'bottom right']
 
+/** 添加停止。 */
 function addStop(): void {
   const last = sorted.value[sorted.value.length - 1]
   stops.value.push({ key: seed++, color: last?.color ?? '#FFFFFF', pos: 50, opacity: 1 })
 }
 
+/** 移除停止。 */
 function removeStop(key: number): void {
   if (stops.value.length <= 2) {
     ElMessage.warning(t('pages.cssGradient.minStops'))
@@ -103,6 +107,7 @@ function removeStop(key: number): void {
   stops.value = stops.value.filter((s) => s.key !== key)
 }
 
+/** 复制内容。 */
 async function copy(text: string): Promise<void> {
   await navigator.clipboard.writeText(text)
   ElMessage.success(t('pages.cssGradient.copied'))
@@ -232,7 +237,7 @@ async function copy(text: string): Promise<void> {
 }
 
 .lb {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -247,7 +252,7 @@ async function copy(text: string): Promise<void> {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     cursor: pointer;
 
     &:hover {
@@ -281,7 +286,7 @@ async function copy(text: string): Promise<void> {
     right: 10px;
     bottom: 10px;
     padding: 2px 8px;
-    font-size: 11px;
+    font-size: var(--yd-font-xs);
     border-radius: 6px;
     background: var(--el-bg-color);
     color: var(--el-text-color-secondary);
@@ -303,7 +308,7 @@ async function copy(text: string): Promise<void> {
     .pos {
       width: 42px;
       text-align: right;
-      font-size: 12px;
+      font-size: var(--yd-font-xs);
       color: var(--el-text-color-secondary);
     }
   }
@@ -316,7 +321,7 @@ async function copy(text: string): Promise<void> {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
     margin-bottom: 4px;
   }
@@ -327,7 +332,7 @@ async function copy(text: string): Promise<void> {
     border-radius: 8px;
     background: var(--el-fill-color-light);
     font-family: Consolas, monospace;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     line-height: 1.6;
     word-break: break-all;
     white-space: pre-wrap;
@@ -336,11 +341,11 @@ async function copy(text: string): Promise<void> {
 
 .mono {
   font-family: Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .tip {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

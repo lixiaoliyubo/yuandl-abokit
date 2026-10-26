@@ -87,6 +87,7 @@ class Parser {
     return translated.replace(/\{(\w+)\}/g, (m, k) => params[k] ?? m)
   }
 
+  /** 解析内容。 */
   parse(): Alt {
     const alt = this.parseAlt()
     if (this.pos < this.src.length) {
@@ -97,6 +98,7 @@ class Parser {
     return alt
   }
 
+  /** 解析 Alt。 */
   private parseAlt(): Alt {
     const branches: Quantified[][] = [this.parseSeq()]
     while (this.peek() === '|') {
@@ -106,6 +108,7 @@ class Parser {
     return branches
   }
 
+  /** 解析 Seq。 */
   private parseSeq(): Quantified[] {
     const items: Quantified[] = []
     while (this.pos < this.src.length && this.peek() !== '|' && this.peek() !== ')') {
@@ -114,6 +117,7 @@ class Parser {
     return items
   }
 
+  /** 解析 Quantified。 */
   private parseQuantified(): Quantified {
     const atom = this.parseAtom()
     let quant: Quantified['quant'] = null
@@ -138,6 +142,7 @@ class Parser {
     return { atom, quant }
   }
 
+  /** 解析 Atom。 */
   private parseAtom(): Atom {
     const ch = this.next()
     if (ch === undefined) throw new RailroadParseError('unexpectedEnd')
@@ -281,10 +286,12 @@ class Parser {
     return { label: this.L('extendedGroup', '扩展分组'), capture: false }
   }
 
+  /** 返回预览内容。 */
   private peek(): string | undefined {
     return this.src[this.pos]
   }
 
+  /** 返回下一个。 */
   private next(): string | undefined {
     return this.src[this.pos++]
   }
@@ -292,6 +299,7 @@ class Parser {
 
 type Alt = Quantified[][]
 
+/** 解析 Railroad。 */
 export function parseRailroad(pattern: string, labels: RailroadLabels = {}): Alt {
   if (!pattern) throw new RailroadParseError('emptyPattern')
   return new Parser(pattern, labels).parse()
@@ -337,6 +345,7 @@ function labelBox(label: string, variant: 'plain' | 'anchor' | 'escape' | 'negcl
   }
 }
 
+/** 转义 XML。 */
 function escapeXml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
@@ -500,7 +509,7 @@ export interface RailroadLayout {
   svg: string
 }
 
-/** 解析 + 布局：直接产出可插入 SVG 的内容（含外边距）。 */
+/** 渲染 Railroad。 */
 export function renderRailroad(
   pattern: string,
   maxWidth = 980,

@@ -38,10 +38,12 @@ const pickFilter = computed(() =>
   [t('pages.scaffold.pickFilterAll'), t('pages.scaffold.pickFilterAllPattern')].join('|'),
 )
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
+/** 复制文本。 */
 async function copyText(text: string, label?: string): Promise<void> {
   if (!text) {
     return
@@ -111,6 +113,7 @@ const gitignoreText = computed(() =>
 
 const gitignoreRuleCount = computed(() => countRules(selectedIgnoreGroups.value))
 
+/** 切换忽略分组。 */
 function toggleIgnoreGroup(id: string): void {
   const index = selectedIgnoreGroups.value.indexOf(id)
   if (index >= 0) {
@@ -120,10 +123,12 @@ function toggleIgnoreGroup(id: string): void {
   }
 }
 
+/** 选择全部忽略。 */
 function selectAllIgnore(): void {
   selectedIgnoreGroups.value = IGNORE_GROUPS.map((group) => group.id)
 }
 
+/** 清空全部忽略。 */
 function clearAllIgnore(): void {
   selectedIgnoreGroups.value = []
 }
@@ -155,6 +160,7 @@ const envKeyCount = computed(() =>
   ),
 )
 
+/** 切换环境变量分组。 */
 function toggleEnvGroup(id: string): void {
   const index = selectedEnvGroups.value.indexOf(id)
   if (index >= 0) {
@@ -392,7 +398,7 @@ function toggleEnvGroup(id: string): void {
   justify-content: space-between;
   gap: 10px;
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   text-align: left;
   cursor: pointer;
@@ -414,7 +420,7 @@ function toggleEnvGroup(id: string): void {
 }
 
 .chip-count {
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -432,7 +438,7 @@ function toggleEnvGroup(id: string): void {
 }
 
 .field-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   white-space: nowrap;
 }
@@ -451,7 +457,7 @@ function toggleEnvGroup(id: string): void {
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -459,7 +465,7 @@ function toggleEnvGroup(id: string): void {
 .code {
   margin: 0;
   padding: 12px 16px;
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-regular);
   white-space: pre;

@@ -67,6 +67,7 @@ const LISTEN_STORAGE_KEY = 'yd-clipboard-listen'
 /** 「自动捕获图片」开关持久化键（独立于文本监听：图片轮询走 Base64 传输，代价更高，默认关） */
 const IMG_LISTEN_STORAGE_KEY = 'yd-clipboard-img-listen'
 
+/** 读取 Stored Img 正在监听。 */
 function readStoredImgListening(): boolean {
   try {
     return localStorage.getItem(IMG_LISTEN_STORAGE_KEY) === '1'
@@ -75,6 +76,7 @@ function readStoredImgListening(): boolean {
   }
 }
 
+/** 写入 Stored Img 正在监听。 */
 function writeStoredImgListening(value: boolean): void {
   try {
     localStorage.setItem(IMG_LISTEN_STORAGE_KEY, value ? '1' : '0')
@@ -83,6 +85,7 @@ function writeStoredImgListening(value: boolean): void {
   }
 }
 
+/** 读取 Stored 正在监听。 */
 function readStoredListening(): boolean {
   try {
     const raw = localStorage.getItem(LISTEN_STORAGE_KEY)
@@ -94,6 +97,7 @@ function readStoredListening(): boolean {
   return true
 }
 
+/** 写入 Stored 正在监听。 */
 function writeStoredListening(value: boolean): void {
   try {
     localStorage.setItem(LISTEN_STORAGE_KEY, value ? '1' : '0')
@@ -184,6 +188,7 @@ async function addHistory(contentType: 'Text' | 'Image', content: string, imageD
   }
 }
 
+/** 轮询剪贴板。 */
 async function pollClipboard(): Promise<void> {
   if (!nativeBridgeAvailable || !isListening.value || polling) return
   polling = true
@@ -221,6 +226,7 @@ async function pollImage(): Promise<void> {
   }
 }
 
+/** 截取图片。 */
 async function captureImage(): Promise<void> {
   if (!nativeBridgeAvailable) {
     ElMessage.warning(t('pages.clipboardManager.bridgeUnavailable'))
@@ -254,6 +260,7 @@ const filtered = computed(() => {
   )
 })
 
+/** 复制选中的。 */
 async function copySelected(h: ClipboardHistoryDto): Promise<void> {
   try {
     if (h.contentType === 'Image' && h.imageData) {
@@ -267,6 +274,7 @@ async function copySelected(h: ClipboardHistoryDto): Promise<void> {
   }
 }
 
+/** 删除选中的。 */
 async function deleteSelected(h: ClipboardHistoryDto): Promise<void> {
   try {
     await hostApi.data.remove(APP_TABLES.clipboardHistory, h.id)
@@ -276,6 +284,7 @@ async function deleteSelected(h: ClipboardHistoryDto): Promise<void> {
   }
 }
 
+/** 清空全部。 */
 async function clearAll(): Promise<void> {
   if (histories.value.length === 0) {
     ElMessage.info(t('pages.clipboardManager.noHistory'))
@@ -284,7 +293,7 @@ async function clearAll(): Promise<void> {
   try {
     await ElMessageBox.confirm(
       t('pages.clipboardManager.confirmClearMessage', { count: histories.value.length }),
-      t('pages.clipboardManager.confirmClearTitle'),
+      t('pages.clipboardManager.clearHistory'),
       {
         confirmButtonText: t('pages.clipboardManager.confirm'),
         cancelButtonText: t('pages.clipboardManager.cancel'),
@@ -391,7 +400,7 @@ onBeforeUnmount(() => {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .clipboard-page {
   display: flex;
   flex-direction: column;
@@ -413,7 +422,7 @@ onBeforeUnmount(() => {
 
 .count {
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .list {
@@ -455,12 +464,12 @@ onBeforeUnmount(() => {
 
 .type {
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .time {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   flex-shrink: 0;
 }
 </style>

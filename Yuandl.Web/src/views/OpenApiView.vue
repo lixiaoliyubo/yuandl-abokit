@@ -16,6 +16,9 @@ import {
   type ApiOperation,
   type OpenApiDocument,
 } from '@/utils/openapi'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 defineOptions({ name: "dataformat-openapi" });
 
 /**
@@ -43,7 +46,7 @@ function runParse(text = source.value): void {
   errorText.value = ''
   doc.value = null
   if (!text.trim()) {
-    errorText.value = '请先粘贴一份 OpenAPI / Swagger 文档'
+    errorText.value = t('pages.openApi.needDoc')
     return
   }
   try {
@@ -56,7 +59,7 @@ function runParse(text = source.value): void {
       parsed = yaml.load(trimmed, { schema: yaml.CORE_SCHEMA })
     }
     doc.value = parseOpenApi(parsed)
-    ElMessage.success(`解析完成：${doc.value.stats.operations} 个接口`)
+    ElMessage.success(t('pages.openApi.parsed', { p0: doc.value.stats.operations }))
   } catch (cause: unknown) {
     errorText.value = cause instanceof Error ? cause.message : String(cause)
   }
@@ -101,6 +104,7 @@ const selected = computed<ApiOperation | null>(
   () => filtered.value.find((operation) => operation.key === selectedKey.value) ?? operations.value.find((operation) => operation.key === selectedKey.value) ?? null,
 )
 
+/** 选择操作。 */
 function selectOperation(operation: ApiOperation): void {
   selectedKey.value = operation.key
 }
@@ -110,9 +114,9 @@ function selectOperation(operation: ApiOperation): void {
 /* -------------------------------------------------------------------------- */
 
 const DETAIL_TABS = [
-  { value: 'params', label: '参数' },
-  { value: 'body', label: '请求体' },
-  { value: 'responses', label: '响应' },
+  { value: 'params', label: t('pages.openApi.params') },
+  { value: 'body', label: t('pages.openApi.requestBody') },
+  { value: 'responses', label: t('pages.openApi.response') },
   { value: 'curl', label: 'cURL' },
 ] as const
 
@@ -170,6 +174,7 @@ function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
+/** 复制文本。 */
 async function copyText(text: string, label: string): Promise<void> {
   if (!text) {
     return
@@ -180,17 +185,19 @@ async function copyText(text: string, label: string): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`${label}已复制`)
+    ElMessage.success(t('pages.openApi.copiedSuffix', { p0: label }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.openApi.copyFailed', { p0: toMessage(cause) }))
   }
 }
 
+/** 加载示例。 */
 function loadDemo(kind: 'v3' | 'v2'): void {
   source.value = kind === 'v3' ? DEMO_OPENAPI_YAML : DEMO_SWAGGER_V2_JSON
   runParse()
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   source.value = ''
   doc.value = null
@@ -199,11 +206,12 @@ function clearAll(): void {
   expandedSchema.value = ''
 }
 
+/** 打开文件。 */
 async function openFile(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择 OpenAPI 文档',
-      filter: 'API 文档 (*.json;*.yaml;*.yml)|*.json;*.yaml;*.yml|所有文件 (*.*)|*.*',
+      title: t('pages.openApi.selectDoc'),
+      filter: t('pages.openApi.docFilter'),
     })
     if (picked.canceled || picked.paths.length === 0) {
       return
@@ -212,7 +220,7 @@ async function openFile(): Promise<void> {
     source.value = read.text
     runParse()
   } catch (cause: unknown) {
-    ElMessage.error(`打开文件失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.openApi.openFailed', { p0: toMessage(cause) }))
   }
 }
 
@@ -222,7 +230,7 @@ const dropLoad: DropLoadOptions = {
     source.value = content
     runParse(content)
   },
-  hint: '松开解析 API 文档',
+  hintKey: 'pages.openApi.dropParse',
 }
 
 /** 导出接口清单为 Markdown（贴进 wiki 或 PR 描述） */
@@ -235,7 +243,7 @@ function exportMarkdown(): void {
     lines.push(doc.value.description, '')
   }
   if (doc.value.servers.length > 0) {
-    lines.push(`**服务地址**：${doc.value.servers.join('、')}`, '')
+    lines.push(t('pages.openApi.serverAddress', { p0: doc.value.servers.join('、') }), '')
   }
   for (const tag of doc.value.tags) {
     const group = doc.value.operations.filter((operation) => operation.tags.includes(tag))
@@ -244,20 +252,20 @@ function exportMarkdown(): void {
     }
     lines.push(`## ${tag}`, '')
     for (const operation of group) {
-      lines.push(`### \`${operation.method} ${operation.path}\`${operation.deprecated ? ' ⚠️ 已废弃' : ''}`, '')
+      lines.push(`### \`${operation.method} ${operation.path}\`${operation.deprecated ? ` ${t('pages.openApi.deprecatedMark')}` : ''}`, '')
       if (operation.summary) {
         lines.push(operation.summary, '')
       }
       const params = operation.parameters.filter((param) => param.location !== 'body')
       if (params.length > 0) {
-        lines.push('| 名称 | 位置 | 必填 | 类型 | 说明 |', '|---|---|---|---|---|')
+        lines.push(t('pages.openApi.mdParamHeader'), '|---|---|---|---|---|')
         for (const param of params) {
-          lines.push(`| \`${param.name}\` | ${param.location} | ${param.required ? '是' : '否'} | ${param.typeText} | ${param.description ?? ''} |`)
+          lines.push(`| \`${param.name}\` | ${param.location} | ${param.required ? t('pages.openApi.yes') : t('pages.openApi.no')} | ${param.typeText} | ${param.description ?? ''} |`)
         }
         lines.push('')
       }
       if (operation.responses.length > 0) {
-        lines.push('| 状态码 | 说明 | 结构 |', '|---|---|---|')
+        lines.push(t('pages.openApi.mdRespHeader'), '|---|---|---|')
         for (const response of operation.responses) {
           lines.push(`| ${response.code} | ${response.description} | ${describeSchema(response.schema)} |`)
         }
@@ -265,7 +273,7 @@ function exportMarkdown(): void {
       }
     }
   }
-  void copyText(lines.join('\n'), 'Markdown 文档')
+  void copyText(lines.join('\n'), t('pages.openApi.mdDocTitle'))
 }
 
 const METHOD_COLOR: Record<string, string> = {
@@ -279,6 +287,7 @@ const METHOD_COLOR: Record<string, string> = {
   TRACE: 'var(--el-text-color-secondary)',
 }
 
+/** 返回方法颜色。 */
 function methodColor(method: string): string {
   return METHOD_COLOR[method] ?? 'var(--el-text-color-regular)'
 }
@@ -303,18 +312,18 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
     <el-card shadow="never" class="source-card">
       <template #header>
         <div class="pane-header">
-          <span class="pane-title">OpenAPI / Swagger 文档</span>
+          <span class="pane-title">{{ t('pages.openApi.docTitle') }}</span>
           <span class="pane-actions">
-            <el-button size="small" text @click="loadDemo('v3')">示例 v3</el-button>
-            <el-button size="small" text @click="loadDemo('v2')">示例 v2</el-button>
-            <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">打开文件</el-button>
-            <el-button size="small" text :disabled="!doc" @click="exportMarkdown">导出 Markdown</el-button>
-            <el-button size="small" text @click="clearAll">清空</el-button>
-            <el-button size="small" type="primary" @click="runParse()">解析</el-button>
+            <el-button size="small" text @click="loadDemo('v3')">{{ t('pages.openApi.demoV3') }}</el-button>
+            <el-button size="small" text @click="loadDemo('v2')">{{ t('pages.openApi.demoV2') }}</el-button>
+            <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">{{ t('pages.openApi.openFile') }}</el-button>
+            <el-button size="small" text :disabled="!doc" @click="exportMarkdown">{{ t('pages.openApi.exportMarkdown') }}</el-button>
+            <el-button size="small" text @click="clearAll">{{ t('pages.openApi.clear') }}</el-button>
+            <el-button size="small" type="primary" @click="runParse()">{{ t('pages.openApi.parse') }}</el-button>
           </span>
         </div>
       </template>
-      <CodeEditor v-model="source" v-drop-load="dropLoad" class="source-editor" :language="null" placeholder="粘贴 openapi.yaml / swagger.json，或把文件直接拖进来" />
+      <CodeEditor v-model="source" v-drop-load="dropLoad" class="source-editor" :language="null" :placeholder="t('pages.openApi.sourcePlaceholder')" />
       <el-alert v-if="errorText" type="error" :closable="false" show-icon :title="errorText" />
     </el-card>
 
@@ -324,8 +333,8 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
           <div class="overview-main">
             <span class="api-title">{{ doc.title }}</span>
             <el-tag size="small" effect="plain">v{{ doc.version || '?' }}</el-tag>
-            <span class="overview-meta">{{ doc.stats.operations }} 个接口</span>
-            <el-tag v-if="doc.stats.deprecated > 0" size="small" type="warning" effect="plain">{{ doc.stats.deprecated }} 个已废弃</el-tag>
+            <span class="overview-meta">{{ doc.stats.operations }}{{ t('pages.openApi.operationCount') }}{{ t('pages.openApi.ops') }}</span>
+            <el-tag v-if="doc.stats.deprecated > 0" size="small" type="warning" effect="plain">{{ doc.stats.deprecated }}{{ t('pages.openApi.deprecatedCount') }}{{ t('pages.openApi.deprecatedSuffix') }}</el-tag>
           </div>
           <div class="overview-servers">
             <el-tag v-for="server in doc.servers" :key="server" size="small" effect="plain" class="server-tag">{{ server }}</el-tag>
@@ -333,7 +342,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
         </div>
 
         <div v-if="doc.securitySchemes.length > 0" class="security-row">
-          <span class="row-label">鉴权</span>
+          <span class="row-label">{{ t('pages.openApi.auth') }}</span>
           <el-tag v-for="scheme in doc.securitySchemes" :key="scheme.name" size="small" effect="plain">
             {{ scheme.name }} · {{ scheme.detail }}
           </el-tag>
@@ -348,17 +357,17 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
         <el-card shadow="never" class="list-card">
           <template #header>
             <div class="pane-header">
-              <span class="pane-title">接口</span>
+              <span class="pane-title">{{ t('pages.openApi.endpoints') }}</span>
               <span class="pane-actions">
-                <el-input v-model="keyword" size="small" class="w-180" placeholder="搜路径 / 摘要…" clearable />
-                <el-checkbox v-model="hideDeprecated" size="small">隐藏废弃</el-checkbox>
-                <el-checkbox v-model="onlyDeprecated" size="small">只看废弃</el-checkbox>
+                <el-input v-model="keyword" size="small" class="w-180" :placeholder="t('pages.openApi.searchPlaceholder')" clearable />
+                <el-checkbox v-model="hideDeprecated" size="small">{{ t('pages.openApi.hideDeprecated') }}</el-checkbox>
+                <el-checkbox v-model="onlyDeprecated" size="small">{{ t('pages.openApi.onlyDeprecated') }}</el-checkbox>
               </span>
             </div>
           </template>
 
           <div class="tag-bar">
-            <el-tag :effect="activeTag === '' ? 'dark' : 'plain'" size="small" class="tag-chip" @click="activeTag = ''">全部 {{ operations.length }}</el-tag>
+            <el-tag :effect="activeTag === '' ? 'dark' : 'plain'" size="small" class="tag-chip" @click="activeTag = ''">{{ t('pages.openApi.all') }} {{ operations.length }}</el-tag>
             <el-tag
               v-for="tag in doc.tags"
               :key="tag"
@@ -381,9 +390,9 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
             >
               <span class="op-method" :style="{ color: methodColor(operation.method) }">{{ operation.method }}</span>
               <span class="op-path" :title="operation.summary || operation.path">{{ operation.path }}</span>
-              <el-tag v-if="operation.deprecated" size="small" type="warning" effect="plain">废弃</el-tag>
+              <el-tag v-if="operation.deprecated" size="small" type="warning" effect="plain">{{ t('pages.openApi.deprecated') }}</el-tag>
             </div>
-            <div v-if="filtered.length === 0" class="op-empty">没有匹配的接口</div>
+            <div v-if="filtered.length === 0" class="op-empty">{{ t('pages.openApi.noMatch') }}</div>
           </div>
         </el-card>
 
@@ -392,10 +401,10 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
             <div v-if="selected" class="detail-header">
               <span class="detail-method" :style="{ color: methodColor(selected.method) }">{{ selected.method }}</span>
               <span class="detail-path">{{ selected.path }}</span>
-              <el-tag v-if="selected.deprecated" size="small" type="warning" effect="plain">已废弃</el-tag>
-              <el-button size="small" text class="detail-copy" @click="copyText(curlText, 'cURL')">复制 cURL</el-button>
+              <el-tag v-if="selected.deprecated" size="small" type="warning" effect="plain">{{ t('pages.openApi.deprecatedTag') }}</el-tag>
+              <el-button size="small" text class="detail-copy" @click="copyText(curlText, 'cURL')">{{ t('pages.openApi.copyCurl') }}</el-button>
             </div>
-            <span v-else class="detail-placeholder">接口详情</span>
+            <span v-else class="detail-placeholder">{{ t('pages.openApi.detailPlaceholder') }}</span>
           </template>
 
           <template v-if="selected">
@@ -405,7 +414,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
               <div class="sum-tags">
                 <el-tag v-for="tag in selected.tags" :key="tag" size="small" effect="plain">{{ tag }}</el-tag>
                 <span v-if="selected.operationId" class="sum-opid">operationId: {{ selected.operationId }}</span>
-                <span v-if="effectiveSecurity.length > 0" class="sum-opid">鉴权：{{ effectiveSecurity.join(', ') }}</span>
+                <span v-if="effectiveSecurity.length > 0" class="sum-opid">{{ t('pages.openApi.authLabel') }}{{ effectiveSecurity.join(', ') }}</span>
               </div>
             </div>
 
@@ -422,25 +431,25 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
             <div class="detail-body">
               <template v-if="detailTab === 'params'">
                 <el-table v-if="selected.parameters.length > 0" :data="selected.parameters" class="yd-zebra" size="small" stripe>
-                  <el-table-column prop="name" label="名称" width="160" show-overflow-tooltip>
+                  <el-table-column prop="name" :label="t('pages.openApi.colName')" width="160" show-overflow-tooltip>
                     <template #default="{ row }">
                       <code class="param-name">{{ row.name }}</code>
                       <span v-if="row.required" class="required-mark">*</span>
                     </template>
                   </el-table-column>
-                  <el-table-column label="位置" width="90" align="center">
+                  <el-table-column :label="t('pages.openApi.colLocation')" width="90" align="center">
                     <template #default="{ row }">
                       <el-tag size="small" effect="plain">{{ row.location }}</el-tag>
                     </template>
                   </el-table-column>
-                  <el-table-column prop="typeText" label="类型" min-width="180" show-overflow-tooltip />
-                  <el-table-column label="说明" min-width="200" show-overflow-tooltip>
+                  <el-table-column prop="typeText" :label="t('pages.openApi.colType')" min-width="180" show-overflow-tooltip />
+                  <el-table-column :label="t('pages.openApi.colDescription')" min-width="200" show-overflow-tooltip>
                     <template #default="{ row }">
                       <span class="cell-desc">{{ row.description || row.example || '—' }}</span>
                     </template>
                   </el-table-column>
                 </el-table>
-                <el-empty v-else description="该接口无参数" :image-size="60" />
+                <el-empty v-else :description="t('pages.openApi.noParams')" :image-size="60" />
               </template>
 
               <template v-else-if="detailTab === 'body'">
@@ -448,14 +457,14 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
                   <div class="body-meta">
                     <el-tag size="small" effect="plain">{{ selected.requestBody.mediaType ?? 'application/json' }}</el-tag>
                     <el-tag size="small" :type="selected.requestBody.required ? 'danger' : 'info'" effect="plain">
-                      {{ selected.requestBody.required ? '必填' : '可选' }}
+                      {{ selected.requestBody.required ? t('pages.openApi.required') : t('pages.openApi.optional') }}
                     </el-tag>
                     <span class="body-type">{{ describeSchema(selected.requestBody.schema) }}</span>
                   </div>
                   <div v-if="selected.requestBody.description" class="body-desc">{{ selected.requestBody.description }}</div>
                   <CodeEditor class="body-editor" :model-value="bodySample" :language="'json'" readonly />
                 </template>
-                <el-empty v-else description="该接口无请求体" :image-size="60" />
+                <el-empty v-else :description="t('pages.openApi.noBody')" :image-size="60" />
               </template>
 
               <template v-else-if="detailTab === 'responses'">
@@ -467,27 +476,26 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
                   </div>
                   <CodeEditor v-if="response.example" class="response-editor" :model-value="response.example" :language="'json'" readonly />
                 </div>
-                <el-empty v-if="selected.responses.length === 0" description="未声明响应" :image-size="60" />
+                <el-empty v-if="selected.responses.length === 0" :description="t('pages.openApi.noResponses')" :image-size="60" />
               </template>
 
               <template v-else>
                 <CodeEditor class="curl-editor" :model-value="curlText" :language="null" readonly />
-                <div class="curl-hint">
-                  占位符 <code>&lt;类型&gt;</code> 需要替换成真实值。含路径参数（如 <code>{id}</code>）时请先替换 URL 中的花括号。
+                <div class="curl-hint">{{ t('pages.openApi.placeholderLabel') }}               <code>{{ t('pages.openApi.typePlaceholder') }}</code>{{ t('pages.openApi.needRealValue') }}{{ t('pages.openApi.eg') }} <code>{id}</code>{{ t('pages.openApi.replaceBraces') }}
                 </div>
               </template>
             </div>
           </template>
 
-          <el-empty v-else description="从左侧选一个接口看详情" />
+          <el-empty v-else :description="t('pages.openApi.pickEndpoint')" />
         </el-card>
       </div>
 
       <el-card v-if="componentNames.length > 0" shadow="never" class="schema-card">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">数据模型（{{ componentNames.length }}）</span>
-            <el-input v-model="schemaKeyword" size="small" class="w-180" placeholder="搜模型名…" clearable />
+            <span class="pane-title">{{ t('pages.openApi.dataModels') }}{{ componentNames.length }}）</span>
+            <el-input v-model="schemaKeyword" size="small" class="w-180" :placeholder="t('pages.openApi.searchModelPlaceholder')" clearable />
           </div>
         </template>
         <div class="schema-bar">
@@ -505,16 +513,16 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
         <div v-if="expandedDetail" class="schema-detail">
           <div class="schema-summary">{{ describeSchema(expandedDetail) }}</div>
           <el-table v-if="expandedDetail.properties" :data="Object.entries(expandedDetail.properties).map(([key, value]) => ({ key, value }))" class="yd-zebra" size="small" stripe>
-            <el-table-column prop="key" label="字段" width="200" show-overflow-tooltip>
+            <el-table-column prop="key" :label="t('pages.openApi.colField')" width="200" show-overflow-tooltip>
               <template #default="{ row }">
                 <code class="param-name">{{ row.key }}</code>
                 <span v-if="expandedDetail.required?.includes(row.key)" class="required-mark">*</span>
               </template>
             </el-table-column>
-            <el-table-column label="类型" min-width="200" show-overflow-tooltip>
+            <el-table-column :label="t('pages.openApi.colType')" min-width="200" show-overflow-tooltip>
               <template #default="{ row }">{{ describeSchema(row.value) }}</template>
             </el-table-column>
-            <el-table-column label="说明" min-width="220" show-overflow-tooltip>
+            <el-table-column :label="t('pages.openApi.colDescription')" min-width="220" show-overflow-tooltip>
               <template #default="{ row }">
                 <span class="cell-desc">{{ row.value.description || '—' }}</span>
               </template>
@@ -525,10 +533,8 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
     </div>
 
     <el-card v-else shadow="never" class="empty-card">
-      <el-empty description="粘贴或拖入一份 openapi.yaml / swagger.json，然后点「解析」" />
-      <div class="empty-hint">
-        支持 Swagger 2.0 与 OpenAPI 3.x。解析结果是归一化后的接口清单 —— 不含"在线试调"，
-        需要发真实请求请用「API 客户端」页。
+      <el-empty :description="t('pages.openApi.pasteThenParse')" />
+      <div class="empty-hint">{{ t('pages.openApi.supportedNote') }}{{ t('pages.openApi.useApiClient') }}
       </div>
     </el-card>
   </div>
@@ -567,7 +573,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 }
 
 .pane-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
 }
 
@@ -612,12 +618,12 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 }
 
 .api-title {
-  font-size: 15px;
+  font-size: var(--yd-font-base);
   font-weight: 600;
 }
 
 .overview-meta {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -640,13 +646,13 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 }
 
 .row-label {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .note-list {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -701,7 +707,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
   gap: 8px;
   align-items: center;
   padding: 6px 8px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   border-radius: 4px;
   cursor: pointer;
 
@@ -721,7 +727,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 
 .op-method {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
   font-weight: 700;
 }
 
@@ -733,7 +739,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 
 .op-empty {
   padding: 24px 0;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
   text-align: center;
 }
@@ -746,7 +752,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 
 .detail-method {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   font-weight: 700;
 }
 
@@ -755,7 +761,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
   min-width: 0;
   overflow: hidden;
   font-family: var(--el-font-family-mono, monospace);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -768,12 +774,12 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 }
 
 .sum-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
 }
 
 .sum-desc {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
   white-space: pre-wrap;
@@ -787,7 +793,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 }
 
 .sum-opid {
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -806,7 +812,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 
 .param-name {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .required-mark {
@@ -815,7 +821,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 }
 
 .cell-desc {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -828,12 +834,12 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 
 .body-type {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .body-desc {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -863,7 +869,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -871,7 +877,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 
 .response-type {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -884,7 +890,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 }
 
 .curl-hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-placeholder);
 }
@@ -914,7 +920,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 
 .schema-summary {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -937,7 +943,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 
 .empty-hint {
   max-width: 560px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-placeholder);
   text-align: center;

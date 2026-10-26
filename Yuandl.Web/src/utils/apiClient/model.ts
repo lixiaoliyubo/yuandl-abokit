@@ -86,19 +86,46 @@ export const HTTP_METHODS = [
   { code: HttpMethodCode.OPTIONS, name: 'OPTIONS', color: 'var(--yd-method-options)' },
 ] as const
 
-/** 协议下拉候选 */
 /**
- * 协议下拉项。
+ * 协议下拉候选。
  *
  * 🔴 **不含 gRPC —— 已明确不做**（见 README §6.50）。但 `ProtocolCode.Grpc` 与
  * `protocolFromCode(4) === 'grpc'` 的解析**必须保留**：旧库里可能有 `Protocol = 4` 的行，
  * 读进来要能如实显示、并提示"请改用其它协议"，而不是崩在未知枚举上。
+ *
+ * 🔴 `hint` 存的是**词条 key**（`pages.apiClientRequest.protocolHint*`）而不是现成文案 ——
+ * 工具层不碰语言，由视图 `t(item.hintKey)` 翻译（切换语言立即生效）。
  */
-export const PROTOCOLS: Array<{ value: ApiProtocol; label: string; code: number; hint: string }> = [
-  { value: 'rest', label: 'REST', code: ProtocolCode.Rest, hint: '任意 HTTP 方法' },
-  { value: 'graphql', label: 'GraphQL', code: ProtocolCode.GraphQl, hint: 'HTTP POST + {query, variables}' },
-  { value: 'soap', label: 'SOAP', code: ProtocolCode.Soap, hint: 'HTTP POST + XML 信封 + SOAPAction' },
-  { value: 'websocket', label: 'WebSocket', code: ProtocolCode.WebSocket, hint: '宿主侧长连接，可带握手头' },
+export const PROTOCOLS: Array<{
+  value: ApiProtocol
+  label: string
+  code: number
+  hintKey: string
+}> = [
+  {
+    value: 'rest',
+    label: 'REST',
+    code: ProtocolCode.Rest,
+    hintKey: 'pages.apiClientRequest.protocolHintRest',
+  },
+  {
+    value: 'graphql',
+    label: 'GraphQL',
+    code: ProtocolCode.GraphQl,
+    hintKey: 'pages.apiClientRequest.protocolHintGraphql',
+  },
+  {
+    value: 'soap',
+    label: 'SOAP',
+    code: ProtocolCode.Soap,
+    hintKey: 'pages.apiClientRequest.protocolHintSoap',
+  },
+  {
+    value: 'websocket',
+    label: 'WebSocket',
+    code: ProtocolCode.WebSocket,
+    hintKey: 'pages.apiClientRequest.protocolHintWebsocket',
+  },
 ]
 
 /**
@@ -294,12 +321,16 @@ export const DEFAULT_AUTH: ApiAuthModel = {
   addTo: 'header',
 }
 
-/** 空请求 */
-export function createEmptyRequest(groupId: number, id = 0): ApiRequestModel {
+/**
+ * 空请求。
+ *
+ * @param name 请求名（UI 生成的**数据**，由调用方按当前语言传入）
+ */
+export function createEmptyRequest(groupId: number, id = 0, name = 'New Request'): ApiRequestModel {
   return {
     id,
     groupId,
-    name: 'New Request',
+    name,
     url: '',
     method: HttpMethodCode.GET,
     dataFormat: BodyKindCode.None,
@@ -348,19 +379,24 @@ export function createRow(key = '', value = '', valueType = 1): HeaderParamsDto 
   return { key, value, isCheck: true, valueType, description: '' }
 }
 
-/** 节点的中文类型名 */
-export function nodeTypeLabel(nodeType: number): string {
+/**
+ * 节点类型名 → **词条 key**。
+ *
+ * 🔴 这里**不返回现成文案**（工具层不碰语言）：主视图的「已新建 XX」与
+ *    树面板的节点徽标都要用它，由调用方 `t(nodeTypeLabelKey(nodeType))` 翻译。
+ */
+export function nodeTypeLabelKey(nodeType: number): string {
   switch (nodeType) {
     case NodeTypeCode.Workspace:
-      return '工作区'
+      return 'pages.apiClient.nodeTypeWorkspace'
     case NodeTypeCode.Collection:
-      return '集合'
+      return 'pages.apiClient.nodeTypeCollection'
     case NodeTypeCode.Folder:
-      return '文件夹'
+      return 'pages.apiClient.nodeTypeFolder'
     case NodeTypeCode.Global:
-      return '全局'
+      return 'pages.apiClient.nodeTypeGlobal'
     default:
-      return '节点'
+      return 'pages.apiClient.nodeTypeNode'
   }
 }
 

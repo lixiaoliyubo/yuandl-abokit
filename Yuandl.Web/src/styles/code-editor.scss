@@ -18,11 +18,17 @@
 
   .cm-editor {
     flex: 1;
+    // 🔴 min-width: 0 —— flex 子项默认 `min-width: auto`，
+    //    CodeMirror 会按「内容最小宽度」（最长代码行）撑开，
+    //    导致编辑器比容器宽几十像素、被外层 overflow:hidden 裁掉右侧。
+    //    实测：容器 558px、cm-editor 633px，右侧 75px 看不见也滚不到。
+    //    归零后 cm-editor 跟随容器宽度，超长行由 .cm-scroller 横向滚动承载。
+    min-width: 0;
     height: 100%;
     background: transparent;
     color: var(--el-text-color-primary);
     font-family: var(--el-font-family-mono, monospace);
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
 
     &.cm-focused {
       outline: none;

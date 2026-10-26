@@ -54,6 +54,7 @@ class JsonReader {
     this.text = text
   }
 
+  /** 读取。 */
   read(): JsonNode {
     this.skipWhitespace()
     if (this.pos >= this.text.length) {
@@ -68,6 +69,7 @@ class JsonReader {
     return node
   }
 
+  /** 读取值。 */
   private readValue(depth: number, context: string): JsonNode {
     if (depth > MAX_DEPTH) {
       throw new JsonParseError(`嵌套层级超过 ${MAX_DEPTH} 层（与 .NET 默认上限一致）`, this.pos)
@@ -98,6 +100,7 @@ class JsonReader {
     }
   }
 
+  /** 读取对象。 */
   private readObject(depth: number, context: string): JsonNode {
     this.pos += 1 // '{'
     const members: JsonMember[] = []
@@ -139,6 +142,7 @@ class JsonReader {
     }
   }
 
+  /** 读取数组。 */
   private readArray(depth: number, context: string): JsonNode {
     this.pos += 1 // '['
     const items: JsonNode[] = []
@@ -167,6 +171,7 @@ class JsonReader {
     }
   }
 
+  /** 读取字符串。 */
   private readString(): string {
     this.pos += 1 // 开引号
     let result = ''
@@ -236,6 +241,7 @@ class JsonReader {
     }
   }
 
+  /** 读取数字。 */
   private readNumber(): string {
     const rest = this.text.slice(this.pos)
     const match = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(rest)
@@ -249,6 +255,7 @@ class JsonReader {
     return raw
   }
 
+  /** 处理预期字面量。 */
   private expectLiteral(literal: string): void {
     if (this.text.slice(this.pos, this.pos + literal.length) !== literal) {
       throw new JsonParseError(`期望字面量 ${literal}`, this.pos)
@@ -256,6 +263,7 @@ class JsonReader {
     this.pos += literal.length
   }
 
+  /** 处理跳过空白字符。 */
   private skipWhitespace(): void {
     while (this.pos < this.text.length && WHITESPACE.has(this.text[this.pos])) {
       this.pos += 1

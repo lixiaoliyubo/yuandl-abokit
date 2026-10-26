@@ -121,7 +121,7 @@ interface PrettierSyntaxError extends Error {
   codeFrame?: string
 }
 
-/** 从 Prettier 异常里提取行列与代码帧。 */
+/** 转换为格式化错误。 */
 function toFormatError(cause: unknown): JsFormatError {
   if (cause instanceof JsFormatError) {
     return cause

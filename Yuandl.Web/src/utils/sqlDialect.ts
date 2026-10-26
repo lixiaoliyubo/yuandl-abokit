@@ -18,6 +18,8 @@
  * 原样保留并在 `warnings` 里点名 —— 静默改错比不改更糟。
  */
 
+import { translate } from '@/locales'
+
 /** 支持的目标方言 */
 export type SqlDialect = 'mysql' | 'postgresql' | 'sqlserver' | 'oracle'
 
@@ -143,6 +145,7 @@ interface Token {
   text: string
 }
 
+/** 分词。 */
 function tokenize(sql: string, spec: DialectSpec): Token[] {
   const tokens: Token[] = []
   let index = 0
@@ -239,7 +242,12 @@ function convertIdentifiers(sql: string, spec: DialectSpec, options: ConvertOpti
     return `${open}${name}${close}`
   })
   if (quotedCount > 0) {
-    changes.push(`标识符引用改为 ${open}name${close}（${quotedCount} 处）`)
+    changes.push(
+      translate('pages.sqlDialect.notes.identifierQuoted', {
+        quote: `${open}name${close}`,
+        count: quotedCount,
+      }),
+    )
   }
   return out.join('')
 }
@@ -271,21 +279,21 @@ function convertPagination(sql: string, spec: DialectSpec, changes: string[], wa
     const limitOffset = /LIMIT\s+(\d+)\s+OFFSET\s+(\d+)/gi
     if (limitOffset.test(result)) {
       result = result.replace(limitOffset, (_match, limit: string, offset: string) => `OFFSET ${offset} ROWS FETCH NEXT ${limit} ROWS ONLY`)
-      changes.push(`分页改为 OFFSET … FETCH NEXT（LIMIT ${limitOffset.lastIndex ? '' : ''}…）`.replace('（）', ''))
+      changes.push(translate('pages.sqlDialect.notes.pageToOffsetFetchLimit'))
       if (!/ORDER\s+BY/i.test(result)) {
         // OFFSET/FETCH 在 SQL Server 上必须有 ORDER BY
         result = result.replace(/\bOFFSET\s+\d+\s+ROWS/i, (matched) => `ORDER BY (SELECT NULL)\n${matched}`)
-        warnings.push('目标方言的 OFFSET/FETCH 要求先有 ORDER BY —— 已自动补 `ORDER BY (SELECT NULL)`，分页顺序不确定，建议换成有意义的排序')
+        warnings.push(translate('pages.sqlDialect.notes.orderByRequired'))
       }
     }
     const limitComma = /LIMIT\s+(\d+)\s*,\s*(\d+)/gi
     if (limitComma.test(result)) {
       result = result.replace(limitComma, (_match, offset: string, limit: string) => `OFFSET ${offset} ROWS FETCH NEXT ${limit} ROWS ONLY`)
-      changes.push('分页改为 OFFSET … FETCH NEXT（MySQL 的 LIMIT offset, count 写法）')
+      changes.push(translate('pages.sqlDialect.notes.pageToOffsetFetchMysql'))
     }
     result = result.replace(/LIMIT\s+(\d+)/gi, (_match, limit: string) => `OFFSET 0 ROWS FETCH NEXT ${limit} ROWS ONLY`)
     if (result !== sql && !changes.some((item) => item.includes('FETCH NEXT'))) {
-      changes.push('分页改为 OFFSET … FETCH NEXT')
+      changes.push(translate('pages.sqlDialect.notes.pageToOffsetFetch'))
     }
     return result
   }
@@ -295,13 +303,13 @@ function convertPagination(sql: string, spec: DialectSpec, changes: string[], wa
   const offsetFetch = /OFFSET\s+(\d+)\s+ROWS?\s+FETCH\s+(?:NEXT|FIRST)\s+(\d+)\s+ROWS?\s+ONLY/gi
   if (offsetFetch.test(result)) {
     result = result.replace(offsetFetch, (_match, offset: string, limit: string) => `LIMIT ${limit} OFFSET ${offset}`)
-    changes.push('分页改为 LIMIT … OFFSET')
+    changes.push(translate('pages.sqlDialect.notes.pageToLimitOffset'))
   }
   const topMatch = /SELECT\s+TOP\s+(\d+)\s+/i.exec(result)
   if (topMatch) {
     result = result.replace(/SELECT\s+TOP\s+\d+\s+/i, 'SELECT ')
     result = `${result.replace(/;?\s*$/, '')}\nLIMIT ${topMatch[1]}`
-    changes.push('SELECT TOP n 改为 LIMIT n')
+    changes.push(translate('pages.sqlDialect.notes.topToLimit'))
   }
   return result
 }
@@ -311,6 +319,7 @@ function convertFunctions(sql: string, spec: DialectSpec, changes: string[], war
   let result = sql
   const applied = new Set<string>()
 
+  /** 替换 Function。 */
   const replaceFunction = (pattern: RegExp, replacement: string | ((...args: string[]) => string), label: string): void => {
     if (pattern.test(result)) {
       result = result.replace(pattern, replacement as string)
@@ -319,13 +328,17 @@ function convertFunctions(sql: string, spec: DialectSpec, changes: string[], war
   }
 
   // 当前时间
-  replaceFunction(/\b(NOW|GETDATE|SYSDATE|CURRENT_TIMESTAMP)\s*(\(\s*\))?/gi, spec.now, `当前时间 → ${spec.now}`)
+  replaceFunction(
+    /\b(NOW|GETDATE|SYSDATE|CURRENT_TIMESTAMP)\s*(\(\s*\))?/gi,
+    spec.now,
+    `${translate('pages.sqlDialect.notes.nowCall')}${spec.now}`,
+  )
 
   // 空值替换：IFNULL / ISNULL / NVL / COALESCE → 目标
   const nullFn = spec.ifnull
-  replaceFunction(/\bIFNULL\s*\(/gi, `${nullFn}(`, `空值替换 → ${nullFn}`)
-  replaceFunction(/\bISNULL\s*\(/gi, `${nullFn}(`, `空值替换 → ${nullFn}`)
-  replaceFunction(/\bNVL\s*\(/gi, `${nullFn}(`, `空值替换 → ${nullFn}`)
+  replaceFunction(/\bIFNULL\s*\(/gi, `${nullFn}(`, `${translate('pages.sqlDialect.notes.nullReplace')}${nullFn}`)
+  replaceFunction(/\bISNULL\s*\(/gi, `${nullFn}(`, `${translate('pages.sqlDialect.notes.nullReplace')}${nullFn}`)
+  replaceFunction(/\bNVL\s*\(/gi, `${nullFn}(`, `${translate('pages.sqlDialect.notes.nullReplace')}${nullFn}`)
 
   // CONCAT(a, b) → 各方言写法（只处理单层、参数不含嵌套括号的简单情形）
   const concatMatch = /\bCONCAT\s*\(([^()]*)\)/gi
@@ -334,11 +347,11 @@ function convertFunctions(sql: string, spec: DialectSpec, changes: string[], war
       const parts = args.split(',').map((item) => item.trim())
       return spec.concat(parts)
     })
-    applied.add('字符串拼接改写')
+    applied.add(translate('pages.sqlDialect.notes.concatRewrite'))
   }
   // a || b 在 SQL Server 里不成立 → 用 + 并提示
   if (spec === SPECS.sqlserver && /\|\|/.test(result)) {
-    warnings.push('SQL Server 不支持 `||` 拼接：本工具没有自动改成 `+`（可能出现在字符串字面量里），请人工确认')
+    warnings.push(translate('pages.sqlDialect.notes.sqlServerConcat'))
   }
 
   // 布尔字面量
@@ -346,17 +359,17 @@ function convertFunctions(sql: string, spec: DialectSpec, changes: string[], war
     const boolPattern = /\b(TRUE|FALSE)\b/gi
     if (boolPattern.test(result)) {
       result = result.replace(/\bTRUE\b/gi, '1').replace(/\bFALSE\b/gi, '0')
-      applied.add('布尔字面量 → 1/0')
+      applied.add(translate('pages.sqlDialect.notes.boolLiteral'))
     }
   }
 
   // 类型转换函数
-  replaceFunction(/\bSTR_TO_DATE\s*\(\s*([^,]+)\s*,\s*'([^']+)'\s*\)/gi, (_m, expr, format) => spec.toDate(expr.trim(), format), '字符串转日期')
-  replaceFunction(/\bTO_DATE\s*\(\s*([^,]+)\s*,\s*'([^']+)'\s*\)/gi, (_m, expr, format) => spec.toDate(expr.trim(), format), '字符串转日期')
-  replaceFunction(/\bCAST\s*\(\s*([^)]+)\s+AS\s+(?:DECIMAL|NUMERIC)[^)]*\)/gi, (_m, expr) => spec.toNumber(expr.trim()), '数字转换')
+  replaceFunction(/\bSTR_TO_DATE\s*\(\s*([^,]+)\s*,\s*'([^']+)'\s*\)/gi, (_m, expr, format) => spec.toDate(expr.trim(), format), translate('pages.sqlDialect.notes.strToDate'))
+  replaceFunction(/\bTO_DATE\s*\(\s*([^,]+)\s*,\s*'([^']+)'\s*\)/gi, (_m, expr, format) => spec.toDate(expr.trim(), format), translate('pages.sqlDialect.notes.strToDate'))
+  replaceFunction(/\bCAST\s*\(\s*([^)]+)\s+AS\s+(?:DECIMAL|NUMERIC)[^)]*\)/gi, (_m, expr) => spec.toNumber(expr.trim()), translate('pages.sqlDialect.notes.numCast'))
 
   for (const label of applied) {
-    if (label !== '当前时间 → ' + spec.now || spec.now !== 'NOW()') {
+    if (label !== translate('pages.sqlDialect.notes.nowCall') + spec.now || spec.now !== 'NOW()') {
       changes.push(label)
     }
   }
@@ -408,13 +421,13 @@ export function convertSql(sql: string, from: SqlDialect, options: ConvertOption
 
   // 方言专属语法提醒
   if (from === 'mysql' && /\bAUTO_INCREMENT\b/i.test(sql) && options.target !== 'mysql') {
-    warnings.push('建表语句里的 AUTO_INCREMENT 未自动改写（各库写法差异大，建议人工处理）')
+    warnings.push(translate('pages.sqlDialect.notes.autoIncrement'))
   }
   if (from === 'sqlserver' && /\bIDENTITY\s*\(/i.test(sql) && options.target !== 'sqlserver') {
-    warnings.push('建表语句里的 IDENTITY(1,1) 未自动改写')
+    warnings.push(translate('pages.sqlDialect.notes.identity'))
   }
   if (targetSpec === SPECS.oracle) {
-    warnings.push('Oracle 标识符默认会转大写；如果库里有小写命名的对象，请把「标识符大小写」设为 lower 并确认')
+    warnings.push(translate('pages.sqlDialect.notes.oracleUpper'))
   }
 
   // 去重（同一类改动可能多次命中）
@@ -440,13 +453,13 @@ export function sqlWhereToMongo(sql: string): MongoResult {
   const whereMatch = /\bWHERE\b([\s\S]*?)(?:\bGROUP\s+BY\b|\bORDER\s+BY\b|\bLIMIT\b|$)/i.exec(sql)
   const expression = whereMatch ? whereMatch[1].trim() : ''
   if (!expression) {
-    return { output: '{}', warnings: ['没有找到 WHERE 子句'] }
+    return { output: '{}', warnings: [translate('pages.sqlDialect.notes.noWhere')] }
   }
   if (/\(|\)/i.test(expression)) {
-    warnings.push('条件里有括号分组 —— 本工具只做同级 AND/OR 的直译，请人工核对嵌套逻辑')
+    warnings.push(translate('pages.sqlDialect.notes.parenGroup'))
   }
   if (/\b(IN|BETWEEN|LIKE|EXISTS|CASE)\b/i.test(expression)) {
-    warnings.push('含 IN / BETWEEN / LIKE / EXISTS 等条件，已按规则直译，请核对正则与边界')
+    warnings.push(translate('pages.sqlDialect.notes.inBetweenLike'))
   }
 
   // 按 AND / OR 切（只切顶层，且不区分大小写）
@@ -461,6 +474,7 @@ export function sqlWhereToMongo(sql: string): MongoResult {
     }
   }
 
+  /** 转换 Condition。 */
   const convertCondition = (condition: string): string | null => {
     const text = condition.trim()
 
@@ -522,7 +536,7 @@ export function sqlWhereToMongo(sql: string): MongoResult {
       return `"${field}": { "${mongoOp[operator]}": ${value} }`
     }
 
-    warnings.push(`这条条件没法直译，已原样保留为注释：${text}`)
+    warnings.push(translate('pages.sqlDialect.notes.untranslatable', { text }))
     return null
   }
 
@@ -530,7 +544,7 @@ export function sqlWhereToMongo(sql: string): MongoResult {
   conditions.forEach((condition, index) => {
     const converted = convertCondition(condition)
     if (index > 0) {
-      rendered.push(operators[index - 1] === 'OR' ? '$or 分支' : 'AND')
+      rendered.push(operators[index - 1] === 'OR' ? translate('pages.sqlDialect.notes.orBranch') : 'AND')
     }
     if (converted) {
       rendered.push(converted)
@@ -540,19 +554,21 @@ export function sqlWhereToMongo(sql: string): MongoResult {
   // 简单情形：全是 AND → 平铺一个对象；含 OR → 用 $or 包裹
   const hasOr = operators.includes('OR')
   if (!hasOr) {
-    const body = rendered.filter((item) => item !== 'AND' && item !== '$or 分支')
+    const body = rendered.filter((item) => item !== 'AND' && item !== translate('pages.sqlDialect.notes.orBranch'))
     return { output: `{\n  ${body.join(',\n  ')}\n}`, warnings }
   }
   const branches = rendered
     .filter((item) => item !== 'AND')
     .join(' ')
-  return { output: `{ "$or": [ ${branches} ] }`, warnings: [...warnings, '含 OR 的分支被扁平处理，复杂组合请人工调整'] }
+  return { output: `{ "$or": [ ${branches} ] }`, warnings: [...warnings, translate('pages.sqlDialect.notes.orFlattened')] }
 }
 
+/** 返回干净的字段。 */
 function cleanField(raw: string): string {
   return raw.replace(/^[`"[]|[`"\]]$/g, '').replace(/^\w+\./, '')
 }
 
+/** 转换字面量。 */
 function convertLiteral(raw: string): string {
   const text = raw.trim()
   if (/^'.*'$/s.test(text)) {
@@ -561,6 +577,7 @@ function convertLiteral(raw: string): string {
   return text
 }
 
+/** 比较字面量。 */
 function compareLiteral(raw: string): string {
   const text = raw.trim()
   if (/^'.*'$/s.test(text)) {

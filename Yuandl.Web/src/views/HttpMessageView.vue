@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import CodeEditor from '@/components/CodeEditor.vue'
@@ -26,13 +27,17 @@ defineOptions({ name: "debugging-http-message" });
  *
  * 典型来源：DevTools 的 "Copy as fetch/curl"、`curl -v` 输出、抓包工具导出。
  */
+const { t } = useI18n()
+
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
-async function copyText(text: string, label = '内容'): Promise<void> {
+/** 复制并提示；`label` 是被复制内容的名称（走词条） */
+async function copyText(text: string, label: string): Promise<void> {
   if (!text) {
     return
   }
@@ -42,9 +47,9 @@ async function copyText(text: string, label = '内容'): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`${label}已复制`)
+    ElMessage.success(t('pages.httpMessage.copied', { label }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.httpMessage.copyFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -87,14 +92,17 @@ const filteredHeaders = computed(() => {
   )
 })
 
+/** 加载请求示例。 */
 function loadRequestDemo(): void {
   rawInput.value = REQUEST_DEMO
 }
 
+/** 加载响应示例。 */
 function loadResponseDemo(): void {
   rawInput.value = RESPONSE_DEMO
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   rawInput.value = ''
   headerKeyword.value = ''
@@ -108,7 +116,7 @@ async function pasteRaw(): Promise<void> {
       : await navigator.clipboard.readText()
     rawInput.value = text
   } catch (cause: unknown) {
-    ElMessage.error(`粘贴失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.httpMessage.pasteFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -140,14 +148,14 @@ watch(rawInput, () => {
   >
     <el-card shadow="never" class="toolbar">
       <div class="toolbar-row">
-        <el-button size="small" text @click="loadRequestDemo">请求示例</el-button>
-        <el-button size="small" text @click="loadResponseDemo">响应示例</el-button>
-        <el-button size="small" text @click="pasteRaw">粘贴</el-button>
-        <el-button size="small" text @click="clearAll">清空</el-button>
+        <el-button size="small" text @click="loadRequestDemo">{{ t('pages.httpMessage.requestDemo') }}</el-button>
+        <el-button size="small" text @click="loadResponseDemo">{{ t('pages.httpMessage.responseDemo') }}</el-button>
+        <el-button size="small" text @click="pasteRaw">{{ t('pages.httpMessage.paste') }}</el-button>
+        <el-button size="small" text @click="clearAll">{{ t('pages.httpMessage.clear') }}</el-button>
         <template v-if="hasResult">
           <el-divider direction="vertical" />
           <el-tag size="small" :type="parsed.kind === 'request' ? 'primary' : 'success'" effect="plain">
-            {{ parsed.kind === 'request' ? '请求' : parsed.kind === 'response' ? '响应' : '未知' }}
+            {{ t(`pages.httpMessage.kind${parsed.kind === 'request' ? 'Request' : parsed.kind === 'response' ? 'Response' : 'Unknown'}`) }}
           </el-tag>
           <el-tag v-if="parsed.version" size="small" effect="plain">{{ parsed.version }}</el-tag>
           <el-tag v-if="parsed.method" size="small" type="warning" effect="plain">
@@ -156,9 +164,9 @@ watch(rawInput, () => {
           <el-tag v-if="parsed.statusCode" size="small" :type="statusTone(parsed.statusCode)" effect="plain">
             {{ parsed.statusCode }} {{ parsed.statusText }}
           </el-tag>
-          <el-tag size="small" effect="plain">{{ parsed.headers.length }} 个头部</el-tag>
+          <el-tag size="small" effect="plain">{{ t('pages.httpMessage.headerCount', { count: parsed.headers.length }) }}</el-tag>
           <el-tag v-if="parsed.bodyBytes" size="small" effect="plain">
-            body {{ parsed.bodyBytes }} 字节
+            {{ t('pages.httpMessage.bodyBytes', { count: parsed.bodyBytes }) }}
           </el-tag>
         </template>
       </div>
@@ -171,15 +179,15 @@ watch(rawInput, () => {
       type="info"
       :closable="false"
       show-icon
-      :title="note"
+      :title="t(`pages.httpMessage.notes.${note.key}`, note.params ?? {})"
     />
 
     <el-card shadow="never" class="input-card">
       <template #header>
         <div class="card-header">
-          <span class="card-title">原始报文</span>
+          <span class="card-title">{{ t('pages.httpMessage.rawMessage') }}</span>
           <span class="card-actions">
-            <span class="hint">支持 CRLF/LF、头部折行、chunked</span>
+            <span class="hint">{{ t('pages.httpMessage.rawHint') }}</span>
           </span>
         </div>
       </template>
@@ -189,12 +197,7 @@ watch(rawInput, () => {
         class="mono"
         :rows="8"
         resize="none"
-        placeholder="粘贴 HTTP 原始报文，例如：
-GET /api/users HTTP/1.1
-Host: example.com
-Accept: application/json
-
-（空行之后是 body）"
+        :placeholder="t('pages.httpMessage.rawPlaceholder')"
       />
     </el-card>
 
@@ -203,37 +206,37 @@ Accept: application/json
         <template #header>
           <div class="card-header">
             <span class="card-title">
-              {{ parsed.kind === 'request' ? '请求行' : '状态行' }}
+              {{ parsed.kind === 'request' ? t('pages.httpMessage.startLineRequest') : t('pages.httpMessage.startLineResponse') }}
             </span>
             <span class="card-actions">
-              <el-button size="small" text @click="copyText(parsed.startLine, '首行')">复制</el-button>
+              <el-button size="small" text @click="copyText(parsed.startLine, t('pages.httpMessage.startLineRequest'))">{{ t('pages.httpMessage.copy') }}</el-button>
             </span>
           </div>
         </template>
         <div class="start-line mono selectable">{{ parsed.startLine }}</div>
         <div v-if="parsed.kind === 'request'" class="start-facts">
           <div class="fact">
-            <span class="fact-label">方法</span>
+            <span class="fact-label">{{ t('pages.httpMessage.factMethod') }}</span>
             <span class="fact-value mono">{{ parsed.method }}</span>
           </div>
           <div class="fact">
-            <span class="fact-label">路径</span>
+            <span class="fact-label">{{ t('pages.httpMessage.factPath') }}</span>
             <span class="fact-value mono">{{ parsed.path }}</span>
           </div>
           <div class="fact">
-            <span class="fact-label">Host</span>
+            <span class="fact-label">{{ t('pages.httpMessage.factHost') }}</span>
             <span class="fact-value mono">{{ headerValue(parsed.headers, 'host') || '—' }}</span>
           </div>
         </div>
         <div v-else-if="parsed.kind === 'response'" class="start-facts">
           <div class="fact">
-            <span class="fact-label">状态码</span>
+            <span class="fact-label">{{ t('pages.httpMessage.factStatusCode') }}</span>
             <el-tag size="small" :type="statusTone(parsed.statusCode)" effect="plain">
               {{ parsed.statusCode }}
             </el-tag>
           </div>
           <div class="fact">
-            <span class="fact-label">原因短语</span>
+            <span class="fact-label">{{ t('pages.httpMessage.factReason') }}</span>
             <span class="fact-value">{{ parsed.statusText || '—' }}</span>
           </div>
         </div>
@@ -242,28 +245,28 @@ Accept: application/json
       <el-card shadow="never" class="panel">
         <template #header>
           <div class="card-header">
-            <span class="card-title">头部（{{ filteredHeaders.length }}）</span>
+            <span class="card-title">{{ t('pages.httpMessage.headersTitle', { count: filteredHeaders.length }) }}</span>
             <span class="card-actions">
               <el-input
                 v-model="headerKeyword"
                 class="search"
                 size="small"
-                placeholder="筛选头部"
+                :placeholder="t('pages.httpMessage.filterPlaceholder')"
                 clearable
               />
-              <el-button size="small" text @click="copyText(allHeadersText, '全部头部')">
-                复制全部
+              <el-button size="small" text @click="copyText(allHeadersText, t('pages.httpMessage.headersTitle', { count: parsed.headers.length }))">
+                {{ t('pages.httpMessage.copyAll') }}
               </el-button>
             </span>
           </div>
         </template>
-        <el-empty v-if="!filteredHeaders.length" description="没有匹配的头部" :image-size="64" />
+        <el-empty v-if="!filteredHeaders.length" :description="t('pages.httpMessage.noMatchedHeaders')" :image-size="64" />
         <div v-else class="headers yd-zebra">
           <div
             v-for="(header, index) in filteredHeaders"
             :key="`${header.name}-${index}`"
             class="header-row"
-            :title="`点击复制 ${header.name}`"
+            :title="t('pages.httpMessage.clickToCopyHeader', { name: header.name })"
             @click="copyText(headerLine(header.name, header.value), header.name)"
           >
             <span class="header-name mono">{{ header.name }}</span>
@@ -275,17 +278,17 @@ Accept: application/json
       <el-card v-if="parsed.body" shadow="never" class="panel">
         <template #header>
           <div class="card-header">
-            <span class="card-title">Body</span>
+            <span class="card-title">{{ t('pages.httpMessage.body') }}</span>
             <span class="card-actions">
               <el-tag v-if="bodyContentType" size="small" effect="plain mono">
                 {{ bodyContentType }}
               </el-tag>
               <el-tag v-if="parsed.dechunked" size="small" type="warning" effect="plain">
-                已解 chunked
+                {{ t('pages.httpMessage.dechunked') }}
               </el-tag>
-              <el-button size="small" text @click="copyText(parsed.body, 'Body')">复制原始</el-button>
-              <el-button size="small" text @click="copyText(prettyBody, '美化后的 Body')">
-                复制美化
+              <el-button size="small" text @click="copyText(parsed.body, t('pages.httpMessage.body'))">{{ t('pages.httpMessage.copyRaw') }}</el-button>
+              <el-button size="small" text @click="copyText(prettyBody, t('pages.httpMessage.body'))">
+                {{ t('pages.httpMessage.copyPretty') }}
               </el-button>
             </span>
           </div>
@@ -301,16 +304,15 @@ Accept: application/json
       <el-card v-if="curl" shadow="never" class="panel">
         <template #header>
           <div class="card-header">
-            <span class="card-title">curl 命令</span>
+            <span class="card-title">{{ t('pages.httpMessage.curlTitle') }}</span>
             <span class="card-actions">
-              <el-button size="small" text @click="copyText(curl, 'curl 命令')">复制</el-button>
+              <el-button size="small" text @click="copyText(curl, t('pages.httpMessage.curlTitle'))">{{ t('pages.httpMessage.copy') }}</el-button>
             </span>
           </div>
         </template>
         <pre class="curl mono selectable">{{ curl }}</pre>
         <div class="hint">
-          已自动剔除 Host / Content-Length / Connection（curl 会自行处理）。
-          URL 按报文里的 Host 与路径拼接，如与实际协议不符请手动改成 https。
+          {{ t('pages.httpMessage.curlHint') }}
         </div>
       </el-card>
     </template>
@@ -378,14 +380,14 @@ Accept: application/json
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
 
 .start-line {
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-primary);
   background-color: var(--el-fill-color-lighter);
   border-radius: 4px;
@@ -405,12 +407,12 @@ Accept: application/json
 }
 
 .fact-label {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .fact-value {
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-primary);
 }
 
@@ -431,7 +433,7 @@ Accept: application/json
   grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
   gap: 12px;
   padding: 6px 12px;
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
   cursor: pointer;
 }
 
@@ -448,7 +450,7 @@ Accept: application/json
 .curl {
   margin: 0;
   padding: 10px 12px;
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-regular);
   background-color: var(--el-fill-color-lighter);

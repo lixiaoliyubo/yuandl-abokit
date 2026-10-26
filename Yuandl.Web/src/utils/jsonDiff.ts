@@ -35,6 +35,7 @@ function preview(value: unknown): string {
   return text
 }
 
+/** 返回类型名称。 */
 function typeName(value: unknown): string {
   if (value === null) return 'null'
   if (Array.isArray(value)) return 'array'
@@ -46,6 +47,7 @@ function typeName(value: unknown): string {
  * 两边类型不同 → 单个 typechanged 节点（不再下钻）。
  */
 export function diffJson(oldValue: unknown, newValue: unknown): DiffNode[] {
+  /** 返回遍历结果。 */
   const walk = (oldV: unknown, newV: unknown, path: string, name: string, depth: number): DiffNode[] => {
     const oldType = typeName(oldV)
     const newType = typeName(newV)
@@ -114,9 +116,10 @@ export function diffJson(oldValue: unknown, newValue: unknown): DiffNode[] {
   return walk(oldValue, newValue, '$', '$', 0)
 }
 
-/** 统计各类型数量（角标用）。 */
+/** 统计 Diffs。 */
 export function countDiffs(nodes: DiffNode[]): Record<DiffKind, number> {
   const counts: Record<DiffKind, number> = { added: 0, removed: 0, changed: 0, typechanged: 0 }
+  /** 处理访问。 */
   const visit = (list: DiffNode[]): void => {
     for (const node of list) {
       counts[node.kind]++

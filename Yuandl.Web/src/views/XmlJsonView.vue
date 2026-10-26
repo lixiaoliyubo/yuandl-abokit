@@ -13,6 +13,9 @@ import {
   jsonToXml,
   xmlToJson,
 } from '@/utils/xmlJson'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 defineOptions({ name: "converters-xml-json" });
 
 /**
@@ -54,18 +57,20 @@ const output = computed(() => (direction.value === 'xml-to-json' ? jsonText.valu
 
 const inputLanguage = computed<CodeLanguage>(() => (direction.value === 'xml-to-json' ? 'xml' : 'json'))
 const outputLanguage = computed<CodeLanguage>(() => (direction.value === 'xml-to-json' ? 'json' : 'xml'))
-const inputTitle = computed(() => (direction.value === 'xml-to-json' ? '输入 XML' : '输入 JSON'))
-const outputTitle = computed(() => (direction.value === 'xml-to-json' ? '输出 JSON' : '输出 XML'))
+const inputTitle = computed(() => (direction.value === 'xml-to-json' ? t('pages.xmlJson.inputXml') : t('pages.xmlJson.inputJson')))
+const outputTitle = computed(() => (direction.value === 'xml-to-json' ? t('pages.xmlJson.outputJson') : t('pages.xmlJson.outputXml')))
 const hasInput = computed(() => input.value.trim().length > 0)
 const hasOutput = computed(() => output.value.length > 0)
 
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
+/** 运行转换。 */
 function runConvert(): void {
   if (!hasInput.value) {
     if (direction.value === 'xml-to-json') {
@@ -139,43 +144,46 @@ async function copyOutput(): Promise<void> {
     } else {
       await navigator.clipboard.writeText(output.value)
     }
-    ElMessage.success('已复制')
+    ElMessage.success(t('pages.xmlJson.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.xmlJson.copyFailed', { p0: toMessage(cause) }))
   }
 }
 
+/** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
     input.value = nativeBridgeAvailable.value
       ? (await hostApi.native.readClipboardText()).text
       : await navigator.clipboard.readText()
   } catch (cause: unknown) {
-    ElMessage.error(`粘贴失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.xmlJson.pasteFailed', { p0: toMessage(cause) }))
   }
 }
 
+/** 打开文件。 */
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前不在宿主中，无法调用原生文件对话框')
+    ElMessage.warning(t('pages.xmlJson.notInHost'))
     return
   }
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择文件',
-      filter: 'XML / JSON 文件 (*.xml;*.json)|*.xml;*.json|所有文件 (*.*)|*.*',
+      title: t('pages.xmlJson.selectFile'),
+      filter: t('pages.xmlJson.fileFilter'),
     })
     if (picked.canceled || picked.paths.length === 0) {
       return
     }
     const file = await hostApi.file.readText(picked.paths[0])
     input.value = file.text
-    ElMessage.success(`已读取 ${file.path}`)
+    ElMessage.success(t('pages.xmlJson.readDone', { p0: file.path }))
   } catch (cause: unknown) {
-    ElMessage.error(`读取失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.xmlJson.readFailed', { p0: toMessage(cause) }))
   }
 }
 
+/** 加载示例。 */
 function loadDemo(): void {
   if (direction.value === 'xml-to-json') {
     xmlText.value = XML_DEMO
@@ -188,6 +196,7 @@ function loadDemo(): void {
   }
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   xmlText.value = ''
   jsonText.value = ''
@@ -214,49 +223,46 @@ const dropLoad: DropLoadOptions = {
   <div class="xml-json" v-drop-load="dropLoad">
     <el-card shadow="never" class="options">
       <div class="option-row">
-        <span class="option-label">转换</span>
+        <span class="option-label">{{ t('pages.xmlJson.conversion') }}</span>
         <el-radio-group v-model="directionModel">
           <el-radio-button value="xml-to-json">XML → JSON</el-radio-button>
           <el-radio-button value="json-to-xml">JSON → XML</el-radio-button>
         </el-radio-group>
 
-        <span class="option-label">缩进</span>
+        <span class="option-label">{{ t('pages.xmlJson.indent') }}</span>
         <el-radio-group v-model="indent">
-          <el-radio-button :value="2">2 空格</el-radio-button>
-          <el-radio-button :value="4">4 空格</el-radio-button>
+          <el-radio-button :value="2">{{ t('pages.xmlJson.indent2') }}</el-radio-button>
+          <el-radio-button :value="4">{{ t('pages.xmlJson.indent4') }}</el-radio-button>
         </el-radio-group>
 
         <template v-if="direction === 'xml-to-json'">
-          <span class="option-label">属性</span>
-          <el-checkbox v-model="xmlOptions.ignoreAttributes">忽略属性</el-checkbox>
+          <span class="option-label">{{ t('pages.xmlJson.attributes') }}</span>
+          <el-checkbox v-model="xmlOptions.ignoreAttributes">{{ t('pages.xmlJson.ignoreAttributes') }}</el-checkbox>
           <el-select v-model="xmlOptions.attributePrefix" class="w-110" :disabled="xmlOptions.ignoreAttributes">
-            <el-option label="前缀 @" value="@" />
-            <el-option label="前缀 _" value="_" />
-            <el-option label="不加前缀" value="" />
+            <el-option :label="t('pages.xmlJson.prefixAt')" value="@" />
+            <el-option :label="t('pages.xmlJson.prefixUnderscore')" value="_" />
+            <el-option :label="t('pages.xmlJson.noPrefix')" value="" />
           </el-select>
-          <el-checkbox v-model="xmlOptions.preserveTypes">数字/布尔保持原生类型</el-checkbox>
+          <el-checkbox v-model="xmlOptions.preserveTypes">{{ t('pages.xmlJson.preserveTypes') }}</el-checkbox>
         </template>
 
         <template v-else>
-          <el-checkbox v-model="jsonOptions.declaration">输出 XML 声明</el-checkbox>
-          <span class="option-label">根元素</span>
+          <el-checkbox v-model="jsonOptions.declaration">{{ t('pages.xmlJson.outputDeclaration') }}</el-checkbox>
+          <span class="option-label">{{ t('pages.xmlJson.rootElement') }}</span>
           <el-input v-model="jsonOptions.rootName" class="w-110" placeholder="root" />
         </template>
 
         <div class="option-actions">
-          <el-button :disabled="!hasInput" @click="loadDemo">示例</el-button>
-          <el-button :disabled="!hasOutput" @click="copyOutput">复制</el-button>
-          <el-button :disabled="!input && !output" @click="clearAll">清空</el-button>
+          <el-button :disabled="!hasInput" @click="loadDemo">{{ t('pages.xmlJson.demo') }}</el-button>
+          <el-button :disabled="!hasOutput" @click="copyOutput">{{ t('pages.xmlJson.copy') }}</el-button>
+          <el-button :disabled="!input && !output" @click="clearAll">{{ t('pages.xmlJson.clear') }}</el-button>
         </div>
       </div>
 
       <div class="hint">
-        <template v-if="direction === 'xml-to-json'">
-          属性会变成 <code>@属性名</code> 键，文本节点变成 <code>#text</code>；单个同名子元素是对象、多个才是数组 ——
-          这条差异在 JSON 侧无法区分，属 XML→JSON 的固有限制。
+        <template v-if="direction === 'xml-to-json'">{{ t('pages.xmlJson.attrBecomes') }} <code>{{ t('pages.xmlJson.atAttrName') }}</code>{{ t('pages.xmlJson.textNodeBecomes') }}{{ t('pages.xmlJson.become') }} <code>#text</code>{{ t('pages.xmlJson.sameNameLimit') }}
         </template>
-        <template v-else>
-          以 <code>@</code> 开头的键写成属性，其余写成子元素；数组展开成同名重复元素；非法标签名会自动改写成合法形式。
+        <template v-else>{{ t('pages.xmlJson.startsWith') }} <code>@</code>{{ t('pages.xmlJson.atPrefixRule') }}。
         </template>
       </div>
     </el-card>
@@ -267,7 +273,7 @@ const dropLoad: DropLoadOptions = {
       type="error"
       :closable="false"
       show-icon
-      title="转换失败"
+      :title="t('pages.xmlJson.convertFailed')"
       :description="error"
     />
     <el-alert
@@ -277,7 +283,7 @@ const dropLoad: DropLoadOptions = {
       type="warning"
       :closable="false"
       show-icon
-      title="提示"
+      :title="t('pages.xmlJson.hint')"
       :description="warn"
     />
 
@@ -287,15 +293,14 @@ const dropLoad: DropLoadOptions = {
           <div class="pane-header">
             <span class="pane-title">{{ inputTitle }}</span>
             <span class="pane-actions">
-              <el-tag v-if="hasInput" size="small" effect="plain">{{ input.length }} 字符</el-tag>
-              <el-button size="small" text @click="pasteInput">粘贴</el-button>
-              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
-                打开文件
+              <el-tag v-if="hasInput" size="small" effect="plain">{{ input.length }}{{ t('pages.xmlJson.charCount') }}{{ t('pages.xmlJson.chars') }}</el-tag>
+              <el-button size="small" text @click="pasteInput">{{ t('pages.xmlJson.paste') }}</el-button>
+              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">{{ t('pages.xmlJson.openFile') }}          
               </el-button>
             </span>
           </div>
         </template>
-        <CodeEditor v-model="input" class="editor" :language="inputLanguage" placeholder="输入内容，自动转换" />
+        <CodeEditor v-model="input" class="editor" :language="inputLanguage" :placeholder="t('pages.xmlJson.inputAutoConvert')" />
       </el-card>
 
       <el-card shadow="never" class="pane">
@@ -303,7 +308,7 @@ const dropLoad: DropLoadOptions = {
           <div class="pane-header">
             <span class="pane-title">{{ outputTitle }}</span>
             <span class="pane-actions">
-              <el-tag v-if="hasOutput" size="small" effect="plain">{{ output.length }} 字符</el-tag>
+              <el-tag v-if="hasOutput" size="small" effect="plain">{{ output.length }}{{ t('pages.xmlJson.charCount') }}{{ t('pages.xmlJson.chars') }}</el-tag>
             </span>
           </div>
         </template>
@@ -311,7 +316,7 @@ const dropLoad: DropLoadOptions = {
           class="editor"
           :model-value="output"
           :language="outputLanguage"
-          placeholder="转换结果显示在这里"
+          :placeholder="t('pages.xmlJson.outputPlaceholder')"
           readonly
         />
       </el-card>
@@ -347,7 +352,7 @@ const dropLoad: DropLoadOptions = {
 }
 
 .option-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -363,7 +368,7 @@ const dropLoad: DropLoadOptions = {
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 

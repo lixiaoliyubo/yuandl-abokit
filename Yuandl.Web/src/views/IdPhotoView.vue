@@ -7,27 +7,41 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Download, CopyDocument } from '@element-plus/icons-vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 defineOptions({ name: "mediaing-id-photo" });
 
 interface Spec { id: string; label: string; w: number; h: number } // 像素（按 300dpi）
 
-const SPECS: Spec[] = [
-  { id: '1in', label: '一寸 295×413', w: 295, h: 413 },
-  { id: '2in', label: '二寸 413×579', w: 413, h: 579 },
-  { id: 'small2', label: '小二寸 413×531', w: 413, h: 531 },
-  { id: 'visa', label: '签证 35×45mm (413×531)', w: 413, h: 531 },
-  { id: 'big1', label: '大一寸 390×567', w: 390, h: 567 },
-]
+/**
+ * 🔴 标签用 `computed` 而非常量数组 ——
+ *    常量里的 `t()` 只在 setup 求值一次，**切语言不更新**（热切换残留）。
+ */
+const SPECS = computed<Spec[]>(() => [
+  { id: '1in', label: t('pages.idPhoto.size1in'), w: 295, h: 413 },
+  { id: '2in', label: t('pages.idPhoto.size2in'), w: 413, h: 579 },
+  { id: 'small2', label: t('pages.idPhoto.sizeSmall2in'), w: 413, h: 531 },
+  { id: 'visa', label: t('pages.idPhoto.sizeVisa'), w: 413, h: 531 },
+  { id: 'big1', label: t('pages.idPhoto.sizeBig1in'), w: 390, h: 567 },
+])
 
-const BG_COLORS = [
-  { id: 'white', label: '白底', color: '#FFFFFF' },
-  { id: 'blue', label: '蓝底', color: '#438EDB' },
-  { id: 'red', label: '红底', color: '#D9001B' },
-  { id: 'grad', label: '渐变蓝', color: '#linear' },
-]
+const BG_COLORS = computed(() => [
+  { id: 'white', label: t('pages.idPhoto.bgWhite'), color: '#FFFFFF' },
+  { id: 'blue', label: t('pages.idPhoto.bgBlue'), color: '#438EDB' },
+  { id: 'red', label: t('pages.idPhoto.bgRed'), color: '#D9001B' },
+  { id: 'grad', label: t('pages.idPhoto.bgGradient'), color: '#linear' },
+])
 
-const spec = ref(SPECS[0]!)
-const bgColor = ref(BG_COLORS[0]!)
+/**
+ * 🔴 当前选中项存 **id**（不存对象引用）——
+ *    存引用的话，语言切换后 computed 重建了数组，选中项仍指向**旧对象**，
+ *    标签留在旧语言。存 id 再查表，label 始终是当前语言的。
+ */
+const specId = ref(SPECS.value[0]!.id)
+const bgColorId = ref(BG_COLORS.value[0]!.id)
+const spec = computed(() => SPECS.value.find((s) => s.id === specId.value) ?? SPECS.value[0]!)
+const bgColor = computed(() => BG_COLORS.value.find((b) => b.id === bgColorId.value) ?? BG_COLORS.value[0]!)
 const customColor = ref('#FFFFFF')
 const useCustom = ref(false)
 
@@ -90,6 +104,7 @@ function buildMatteMask(data: Uint8ClampedArray, w: number, h: number, tol: numb
   let head = 0
   let tail = 0
 
+  /** 返回 near。 */
   const near = (p: number): boolean => {
     const i = p * 4
     const dr = data[i]! - key.r
@@ -157,7 +172,7 @@ function rebuildMatte(): void {
     matteH = mh
   } catch {
     matteMask = null
-    ElMessage.warning('无法读取图像像素，抠图不可用')
+    ElMessage.warning(t('pages.idPhoto.cannotReadPixels'))
   }
 }
 
@@ -170,9 +185,10 @@ const cropBox = computed(() => {
   return { ratio: s.w / s.h, w: s.w, h: s.h }
 })
 
+/** 选取文件。 */
 function pickFile(file: File) {
   if (!file.type.startsWith('image/')) {
-    ElMessage.warning('请选择图片文件')
+    ElMessage.warning(t('pages.idPhoto.selectImageFile'))
     return
   }
   const url = URL.createObjectURL(file)
@@ -185,15 +201,17 @@ function pickFile(file: File) {
     offsetY.value = 0
     URL.revokeObjectURL(url)
   }
-  imgEl.onerror = () => ElMessage.error('图片加载失败')
+  imgEl.onerror = () => ElMessage.error(t('pages.idPhoto.imageLoadFailed'))
   imgEl.src = url
 }
 
+/** 丢弃加载。 */
 function dropLoad(ev: DragEvent) {
   ev.preventDefault()
   const f = ev.dataTransfer?.files?.[0]
   if (f) pickFile(f)
 }
+/** 处理文件 Change。 */
 function fileChange(ev: Event) {
   const f = (ev.target as HTMLInputElement).files?.[0]
   if (f) pickFile(f)
@@ -203,20 +221,24 @@ function fileChange(ev: Event) {
 const stageEl = ref<HTMLDivElement | null>(null)
 let dragging = false
 let dragFrom = { x: 0, y: 0 }
+/** 处理阶段。 */
 function stageDown(ev: PointerEvent) {
   dragging = true
   dragFrom = { x: ev.clientX - offsetX.value, y: ev.clientY - offsetY.value }
   ;(ev.currentTarget as Element).setPointerCapture(ev.pointerId)
 }
+/** 处理阶段 Move。 */
 function stageMove(ev: PointerEvent) {
   if (dragging) {
     offsetX.value = ev.clientX - dragFrom.x
     offsetY.value = ev.clientY - dragFrom.y
   }
 }
+/** 处理阶段。 */
 function stageUp() {
   dragging = false
 }
+/** 处理阶段 Wheel。 */
 function stageWheel(ev: WheelEvent) {
   ev.preventDefault()
   const step = ev.deltaY < 0 ? 1.05 : 1 / 1.05
@@ -230,6 +252,7 @@ function stageWheel(ev: WheelEvent) {
   offsetY.value = cy - k * (cy - offsetY.value)
   zoom.value = next
 }
+/** 重置 Pos。 */
 function resetPos() {
   zoom.value = DISPLAY_W / imgNatural.value.w
   offsetX.value = 0
@@ -321,6 +344,7 @@ function drawPhoto(ctx: CanvasRenderingContext2D, outW: number, outH: number) {
   ctx.restore()
 }
 
+/** 将十六进制转换为 RGB。 */
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex)
   if (!m) return { r: 255, g: 255, b: 255 }
@@ -330,6 +354,7 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
 
 const previewCanvas = ref<HTMLCanvasElement | null>(null)
 
+/** 渲染预览。 */
 function renderPreview() {
   const cv = previewCanvas.value
   if (!cv || !imgLoaded.value) return
@@ -361,13 +386,14 @@ function toggleMatte(on: boolean): void {
     if (matteMask) {
       const removed = matteMask.reduce((sum, v) => sum + v, 0)
       const ratio = (removed / matteMask.length) * 100
-      ElMessage.success(`已抠除背景（${ratio.toFixed(0)}% 像素，${(performance.now() - started).toFixed(0)} ms）`)
+      ElMessage.success(t('pages.idPhoto.bgRemoved', { p0: ratio.toFixed(0), p1: (performance.now() - started).toFixed(0) }))
     }
   } else {
     renderPreview()
   }
 }
 
+/** 下载单个。 */
 function downloadSingle() {
   if (!imgLoaded.value) return
   const cv = document.createElement('canvas')
@@ -378,12 +404,13 @@ function downloadSingle() {
     if (!b) return
     const a = document.createElement('a')
     a.href = URL.createObjectURL(b)
-    a.download = `证件照_${spec.value.label.replace(/[^0-9a-zA-Z×]/g, '')}.png`
+    a.download = t('pages.idPhoto.idPhotoFile', { p0: spec.value.label.replace(/[^0-9a-zA-Z×]/g, '') })
     a.click()
     URL.revokeObjectURL(a.href)
   })
 }
 
+/** 下载工作表。 */
 function downloadSheet() {
   if (!imgLoaded.value) return
   // 六寸 300dpi：1800×1200（横），留边 30px，一行四张
@@ -421,13 +448,14 @@ function downloadSheet() {
     if (!b) return
     const a = document.createElement('a')
     a.href = URL.createObjectURL(b)
-    a.download = `六寸排版_${n}张.png`
+    a.download = t('pages.idPhoto.printFile', { p0: n })
     a.click()
     URL.revokeObjectURL(a.href)
-    ElMessage.success(`已生成六寸排版 ${n} 张（含裁切虚线）`)
+    ElMessage.success(t('pages.idPhoto.printDone', { p0: n }))
   })
 }
 
+/** 复制单个。 */
 async function copySingle() {
   if (!imgLoaded.value) return
   const cv = document.createElement('canvas')
@@ -436,11 +464,11 @@ async function copySingle() {
   drawPhoto(cv.getContext('2d')!, cv.width, cv.height)
   try {
     const blob = await new Promise<Blob | null>((res) => cv.toBlob(res))
-    if (!blob) throw new Error('导出失败')
+    if (!blob) throw new Error(t('pages.idPhoto.exportFailed'))
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
-    ElMessage.success('已复制到剪贴板')
+    ElMessage.success(t('pages.idPhoto.copiedToClipboard'))
   } catch {
-    ElMessage.error('复制失败（可改用下载）')
+    ElMessage.error(t('pages.idPhoto.copyFailedUseDownload'))
   }
 }
 
@@ -451,18 +479,18 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
 <template>
   <div class="idphoto-page">
     <el-card shadow="never">
-      <template #header><span>① 载入照片（拖入或点选；全部在本机处理，不上传）</span></template>
+      <template #header><span>{{ t('pages.idPhoto.step1') }}</span></template>
       <div class="load-bar" @dragover.prevent @drop="dropLoad">
         <label class="pick-btn">
-          <el-button type="primary">选择照片</el-button>
+          <el-button type="primary">{{ t('pages.idPhoto.selectPhoto') }}</el-button>
           <input type="file" accept="image/*" class="file-input" @change="fileChange" />
         </label>
-        <span class="dim">拖入照片后：拖拽移动、滚轮缩放对齐到框内</span>
+        <span class="dim">{{ t('pages.idPhoto.dragHint') }}</span>
       </div>
     </el-card>
 
     <el-card shadow="never">
-      <template #header><span>② 对齐与换底</span></template>
+      <template #header><span>{{ t('pages.idPhoto.step2') }}</span></template>
       <div class="work-grid">
         <div>
           <div
@@ -476,50 +504,50 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
           >
             <canvas ref="previewCanvas" class="preview-cv" />
             <div v-if="!imgLoaded" class="stage-empty">
-              <el-empty description="照片将显示在这里" :image-size="72" />
+              <el-empty :description="t('pages.idPhoto.photoPlaceholder')" :image-size="72" />
             </div>
           </div>
           <div class="stage-ops">
-            <el-button size="small" @click="resetPos">重置位置</el-button>
-            <span class="mono dim">滚轮缩放 · 拖拽移动</span>
+            <el-button size="small" @click="resetPos">{{ t('pages.idPhoto.resetPos') }}</el-button>
+            <span class="mono dim">{{ t('pages.idPhoto.scrollDragHint') }}</span>
           </div>
         </div>
         <div class="ctrl-col">
           <div class="ctrl-item">
-            <span class="ctrl-label">规格</span>
-            <el-select v-model="spec" class="w-full">
-              <el-option v-for="s in SPECS" :key="s.id" :label="s.label" :value="s" />
+            <span class="ctrl-label">{{ t('pages.idPhoto.spec') }}</span>
+            <el-select v-model="specId" class="w-full">
+              <el-option v-for="s in SPECS" :key="s.id" :label="s.label" :value="s.id" />
             </el-select>
           </div>
           <div class="ctrl-item">
-            <span class="ctrl-label">底色</span>
+            <span class="ctrl-label">{{ t('pages.idPhoto.bgColor') }}</span>
             <div class="bg-row">
               <div
                 v-for="b in BG_COLORS"
                 :key="b.id"
                 class="bg-chip"
-                :class="{ active: !useCustom && bgColor.id === b.id }"
+                :class="{ active: !useCustom && bgColorId === b.id }"
                 :style="{ background: b.color === '#linear' ? 'linear-gradient(135deg,#4A7CF7,#3562C9)' : b.color }"
-                @click="bgColor = b; useCustom = false"
+                @click="bgColorId = b.id; useCustom = false"
               >{{ b.label }}</div>
               <el-color-picker v-model="customColor" size="small" @active-change="() => (useCustom = true)" />
-              <span class="dim" :class="{ active: useCustom }">自定义</span>
+              <span class="dim" :class="{ active: useCustom }">{{ t('pages.idPhoto.custom') }}</span>
             </div>
           </div>
           <div class="ctrl-item">
-            <el-checkbox v-model="replaceEnabled" :disabled="matteEnabled">简易换底（替换接近底色的像素，适合纯色背景）</el-checkbox>
+            <el-checkbox v-model="replaceEnabled" :disabled="matteEnabled">{{ t('pages.idPhoto.simpleReplace') }}</el-checkbox>
           </div>
           <template v-if="replaceEnabled">
             <div class="ctrl-item">
-              <span class="ctrl-label">被替换的原底色</span>
+              <span class="ctrl-label">{{ t('pages.idPhoto.targetBgColor') }}</span>
               <el-color-picker v-model="keyColor" size="small" />
-              <el-button size="small" text @click="keyColor = '#FFFFFF'">设为白色</el-button>
+              <el-button size="small" text @click="keyColor = '#FFFFFF'">{{ t('pages.idPhoto.setWhite') }}</el-button>
             </div>
             <div class="ctrl-item">
-              <span class="ctrl-label">容差 {{ tolerance }}</span>
+              <span class="ctrl-label">{{ t('pages.idPhoto.tolerance') }} {{ tolerance }}</span>
               <el-slider v-model="tolerance" :min="5" :max="120" />
             </div>
-            <div class="tip">先调「被替换的原底色」为照片背景色，再加大容差至边缘干净；头发丝边缘可能有杂色，属简易算法正常现象</div>
+            <div class="tip">{{ t('pages.idPhoto.toleranceTip') }}</div>
           </template>
 
           <el-divider class="ctrl-divider" />
@@ -529,17 +557,15 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
               :model-value="matteEnabled"
               :disabled="!imgLoaded"
               @update:model-value="toggleMatte(Boolean($event))"
-            >一键抠除背景（从画面边缘扩散，纯前端）</el-checkbox>
+            >{{ t('pages.idPhoto.oneClickMatte') }}</el-checkbox>
           </div>
           <template v-if="matteEnabled">
             <div class="ctrl-item">
-              <span class="ctrl-label">抠图容差 {{ matteTolerance }}</span>
+              <span class="ctrl-label">{{ t('pages.idPhoto.matteTolerance') }} {{ matteTolerance }}</span>
               <el-slider v-model="matteTolerance" :min="10" :max="110" />
             </div>
-            <div class="tip">
-              从四条边向内的连通域判定：只抠「与背景连成一片」的像素，
-              不会误伤衣服上颜色接近背景的区域。边缘不干净就加大容差；
-              人物某块被误抠说明它和背景颜色太接近，可换一张对比更强的照片。
+            <div class="tip">{{ t('pages.idPhoto.matteTip') }}
+              {{ t('pages.idPhoto.matteHint') }}
             </div>
           </template>
         </div>
@@ -547,11 +573,11 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
     </el-card>
 
     <el-card shadow="never">
-      <template #header><span>③ 导出</span></template>
+      <template #header><span>{{ t('pages.idPhoto.step3') }}</span></template>
       <div class="export-bar">
-        <el-button type="primary" :icon="Download" :disabled="!imgLoaded" @click="downloadSingle">下载单张（{{ spec.label }}）</el-button>
-        <el-button :icon="CopyDocument" :disabled="!imgLoaded" @click="copySingle">复制到剪贴板</el-button>
-        <el-button :icon="Download" :disabled="!imgLoaded" @click="downloadSheet">下载六寸排版（一行四张含裁切线）</el-button>
+        <el-button type="primary" :icon="Download" :disabled="!imgLoaded" @click="downloadSingle">{{ t('pages.idPhoto.downloadSingle', { p0: spec.label }) }}</el-button>
+        <el-button :icon="CopyDocument" :disabled="!imgLoaded" @click="copySingle">{{ t('pages.idPhoto.copyToClipboard') }}</el-button>
+        <el-button :icon="Download" :disabled="!imgLoaded" @click="downloadSheet">{{ t('pages.idPhoto.downloadSixInch') }}</el-button>
       </div>
     </el-card>
   </div>
@@ -566,7 +592,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
 
 .dim {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 
   &.active {
     color: var(--el-color-primary);
@@ -660,7 +686,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
   .ctrl-label {
     width: 110px;
     color: var(--el-text-color-secondary);
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     flex-shrink: 0;
   }
 }
@@ -672,17 +698,28 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
   flex-wrap: wrap;
 
   .bg-chip {
-    width: 52px;
+    // 🔴 宽度用 min-width 而非固定 width：英文色名比中文长得多
+    //    （"Gradient" 约需 51px，中文"渐变"只要 24px）。
+    //    固定 52px + 2px 内边距后内容盒只剩 44px → 英文单词被裁成 "Gradien…"，
+    //    且因为是 flex 容器，text-overflow: ellipsis 也不生效（没有文本节点匿名块）。
+    //    改成 min-width 后：短色名仍是 52px 正方形，长色名按内容撑开，不裁字。
+    min-width: 52px;
+    width: auto;
     height: 52px;
     border-radius: 8px;
     border: 2px solid var(--el-border-color);
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    font-size: 11px;
+    font-size: var(--yd-font-xs);
     color: #fff;
     text-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
     cursor: pointer;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    padding: 2px 6px;
+    box-sizing: border-box;
 
     &.active {
       border-color: var(--el-color-primary);
@@ -703,7 +740,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
 
 .tip {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
 }
 </style>

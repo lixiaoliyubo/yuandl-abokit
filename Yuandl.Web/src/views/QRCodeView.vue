@@ -15,21 +15,24 @@
  * 本页的所有 `imgSource`（模型里的）都是**内存里的 Base64**，落库用的是 `imgPath`（相对路径）。
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Delete, Picture, Refresh, VideoCamera } from '@element-plus/icons-vue'
 import { ElMessage, ElNotification } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
-import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
+import { APP_TABLES, nowLocalIso } from '@/api/appData'
+import { HostCallError } from '@/api/host'
 import { HostMessageNames, type BarcodeCameraFramePayload } from '@/api/messages'
 import { onHostEvent } from '@/api/bridge'
 import { useElementDragZoom } from '@/composables/useElementDragZoom'
 import { isNullOrEmptyLegacy } from '@/utils/chat'
 import {
   BARCODE_CODE_TYPES,
-  BARCODE_IMAGE_FILTER,
-  BARCODE_MESSAGES,
-  BARCODE_OPEN_TITLE,
-  BARCODE_SAVE_TITLE,
-  BARCODE_TAB_LABELS,
+  BARCODE_IMAGE_FILTER_DESC_KEYS,
+  BARCODE_IMAGE_FILTER_PATTERNS,
+  BARCODE_MESSAGE_KEYS,
+  BARCODE_OPEN_TITLE_KEY,
+  BARCODE_SAVE_TITLE_KEY,
+  BARCODE_TAB_LABEL_KEYS,
   createBarcodeModel,
   encodeContentError,
   numberValidationError,
@@ -52,6 +55,18 @@ defineOptions({ name: "encoding-qrcode" });
  */
 const nativeBridgeAvailable = isDomainAvailable('native')
 const fileBridgeAvailable = isDomainAvailable('file')
+
+const { t } = useI18n()
+
+/**
+ * 图片对话框的过滤器。
+ *
+ * 🔴 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
+ *    → 描述存词条、通配符是纯数据，这里再拼回去。
+ */
+const imageFilter = computed(() =>
+  BARCODE_IMAGE_FILTER_DESC_KEYS.flatMap((key, index) => [t(key), BARCODE_IMAGE_FILTER_PATTERNS[index]]).join('|'),
+)
 
 /* -------------------------------------------------------------------------- */
 /* 状态                                                                        */
@@ -96,14 +111,31 @@ function messageOf(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
-function notify(cause: unknown, action: string): void {
-  ElMessage.error(describeDataError(cause, action))
+/**
+ * 远程库操作失败的话术。
+ *
+ * 🔴 不用 `api/appData.ts` 的 `describeDataError` —— 它是给尚未迁移的页面用的，
+ *    话术写死在共享层（含中文），本页改走自己的词条。
+ */
+function notify(cause: unknown, actionKey: string): void {
+  const detail = messageOf(cause)
+  if (cause instanceof HostCallError) {
+    if (cause.code === 'DbNotConfigured') {
+      ElMessage.error(t('pages.qrCode.err.dbNotConfigured', { msg: detail }))
+      return
+    }
+    if (cause.code === 'UnknownTable') {
+      ElMessage.error(t('pages.qrCode.err.unknownTable', { msg: detail }))
+      return
+    }
+  }
+  ElMessage.error(t('pages.qrCode.err.actionFailed', { action: t(actionKey), msg: detail }))
 }
 
 /** 缺哪个域就提示哪个（沿用其它页面的文案口径） */
 function requireBridge(domain: 'native' | 'file'): boolean {
   const ok = domain === 'native' ? nativeBridgeAvailable : fileBridgeAvailable
-  if (!ok) ElMessage.warning('宿主桥接不可用')
+  if (!ok) ElMessage.warning(t('pages.qrCode.bridgeTitle'))
   return ok
 }
 
@@ -173,6 +205,7 @@ function codeTypeOfTab(tab: BarcodeTab): number {
   return BARCODE_CODE_TYPES.None
 }
 
+/** 加载行。 */
 async function loadRows(): Promise<void> {
   try {
     const all = await hostApi.data.list<BarcodeInfoDto>(APP_TABLES.barCode)
@@ -183,7 +216,7 @@ async function loadRows(): Promise<void> {
     thumbs.value = {}
     void loadThumbs()
   } catch (cause: unknown) {
-    notify(cause, '加载历史记录')
+    notify(cause, 'pages.qrCode.action.loadHistory')
   }
 }
 
@@ -228,6 +261,7 @@ async function loadThumbs(): Promise<void> {
   }
 }
 
+/** 返回行选中的。 */
 function rowOfSelected(): BarcodeInfoDto | null {
   if (selectedId.value === null) return null
   return rows.value.find((row) => row.id === selectedId.value) ?? null
@@ -239,7 +273,7 @@ async function onRowClick(row: BarcodeInfoDto): Promise<void> {
 
   const result = toBarcodeModel(row)
   if (!result.ok) {
-    ElMessage.error(result.error)
+    ElMessage.error(t(result.errorKey, result.errorParams ?? {}))
     return
   }
 
@@ -270,6 +304,7 @@ function openContextMenu(event: MouseEvent): void {
   contextMenu.value = { visible: true, x: event.clientX, y: event.clientY }
 }
 
+/** 关闭上下文菜单。 */
 function closeContextMenu(): void {
   contextMenu.value.visible = false
 }
@@ -285,7 +320,10 @@ async function deleteSelected(): Promise<void> {
 
   const row = rowOfSelected()
   if (!row) {
-    ElNotification.warning({ title: BARCODE_MESSAGES.tipTitle, message: BARCODE_MESSAGES.needSelectRow })
+    ElNotification.warning({
+      title: t(BARCODE_MESSAGE_KEYS.tipTitle),
+      message: t(BARCODE_MESSAGE_KEYS.needSelectRow),
+    })
     return
   }
 
@@ -296,7 +334,7 @@ async function deleteSelected(): Promise<void> {
     }
     await loadRows()
   } catch (cause: unknown) {
-    notify(cause, '删除历史记录')
+    notify(cause, 'pages.qrCode.action.deleteHistory')
   }
 }
 
@@ -319,7 +357,7 @@ async function encode(tab: BarcodeTab): Promise<void> {
   // 四条长度校验（EAN_13 / EAN_8 / UPC_A / UPC_E）
   const lengthError = encodeContentError(tabIndex, model.barcodeType, model.content)
   if (lengthError) {
-    ElNotification.warning({ title: BARCODE_MESSAGES.tipTitle, message: lengthError })
+    ElNotification.warning({ title: t(BARCODE_MESSAGE_KEYS.tipTitle), message: t(lengthError) })
     return
   }
 
@@ -333,8 +371,8 @@ async function encode(tab: BarcodeTab): Promise<void> {
     model.imgSource = result.base64
   } catch (cause: unknown) {
     ElNotification.error({
-      title: BARCODE_MESSAGES.errorTitle,
-      message: BARCODE_MESSAGES.encodeFailed(messageOf(cause)),
+      title: t(BARCODE_MESSAGE_KEYS.errorTitle),
+      message: t('pages.qrCode.msg.encodeFailed', { msg: messageOf(cause) }),
     })
   }
 }
@@ -351,8 +389,8 @@ async function saveImage(tab: 'bar' | 'qr'): Promise<void> {
   const source = model.imgSource
   if (empty(source) || source === null) {
     ElNotification.warning({
-      title: BARCODE_MESSAGES.tipTitle,
-      message: BARCODE_MESSAGES.emptyImageSource,
+      title: t(BARCODE_MESSAGE_KEYS.tipTitle),
+      message: t(BARCODE_MESSAGE_KEYS.emptyImageSource),
     })
     return
   }
@@ -361,13 +399,13 @@ async function saveImage(tab: 'bar' | 'qr'): Promise<void> {
   let target: string
   try {
     const picked = await hostApi.file.pickSave({
-      title: BARCODE_SAVE_TITLE,
-      filter: BARCODE_IMAGE_FILTER,
+      title: t(BARCODE_SAVE_TITLE_KEY),
+      filter: imageFilter.value,
     })
     if (picked.canceled || !picked.path) return
     target = picked.path
   } catch (cause: unknown) {
-    notify(cause, '打开保存对话框')
+    notify(cause, 'pages.qrCode.action.openSaveDialog')
     return
   }
 
@@ -384,12 +422,12 @@ async function saveImage(tab: 'bar' | 'qr'): Promise<void> {
     })
 
     ElNotification.success({
-      title: BARCODE_MESSAGES.tipTitle,
-      message: BARCODE_MESSAGES.saveSuccess(target),
+      title: t(BARCODE_MESSAGE_KEYS.tipTitle),
+      message: t('pages.qrCode.msg.saveSuccess', { path: target }),
     })
     await loadRows()
   } catch (cause: unknown) {
-    notify(cause, '保存图片')
+    notify(cause, 'pages.qrCode.action.saveImage')
   }
 }
 
@@ -402,8 +440,8 @@ async function loadDecodeImage(): Promise<void> {
   if (!requireBridge('file')) return
   try {
     const picked = await hostApi.file.pickOpen({
-      title: BARCODE_OPEN_TITLE,
-      filter: BARCODE_IMAGE_FILTER,
+      title: t(BARCODE_OPEN_TITLE_KEY),
+      filter: imageFilter.value,
     })
     const path = picked.paths[0]
     if (picked.canceled || !path) return
@@ -413,7 +451,7 @@ async function loadDecodeImage(): Promise<void> {
     const file = await hostApi.file.readBase64(path)
     azModel.value.imgSource = file.base64
   } catch (cause: unknown) {
-    notify(cause, '加载图片')
+    notify(cause, 'pages.qrCode.action.loadImage')
   }
 }
 
@@ -422,8 +460,8 @@ async function uploadLogo(): Promise<void> {
   if (!requireBridge('file')) return
   try {
     const picked = await hostApi.file.pickOpen({
-      title: BARCODE_OPEN_TITLE,
-      filter: BARCODE_IMAGE_FILTER,
+      title: t(BARCODE_OPEN_TITLE_KEY),
+      filter: imageFilter.value,
     })
     const path = picked.paths[0]
     if (picked.canceled || !path) return
@@ -434,7 +472,7 @@ async function uploadLogo(): Promise<void> {
       ? imageDataUrl(file.base64, file.mimeType)
       : imageDataUrl(file.base64)
   } catch (cause: unknown) {
-    notify(cause, '上传Logo')
+    notify(cause, 'pages.qrCode.action.uploadLogo')
   }
 }
 
@@ -445,8 +483,8 @@ async function decode(): Promise<void> {
   const model = azModel.value
   if (!model.picUrl || model.picUrl.length <= 0) {
     ElNotification.warning({
-      title: BARCODE_MESSAGES.tipTitle,
-      message: BARCODE_MESSAGES.needSelectImage,
+      title: t(BARCODE_MESSAGE_KEYS.tipTitle),
+      message: t(BARCODE_MESSAGE_KEYS.needSelectImage),
     })
     return
   }
@@ -461,7 +499,10 @@ async function decode(): Promise<void> {
 
     if (!result.found) {
       // 🔴 未找到时显式提示，避免"图出来了、结果空着、没有任何提示"
-      ElNotification.warning({ title: BARCODE_MESSAGES.tipTitle, message: BARCODE_MESSAGES.decodeNotFound })
+      ElNotification.warning({
+        title: t(BARCODE_MESSAGE_KEYS.tipTitle),
+        message: t(BARCODE_MESSAGE_KEYS.decodeNotFound),
+      })
       return
     }
 
@@ -474,7 +515,7 @@ async function decode(): Promise<void> {
     })
     await loadRows()
   } catch (cause: unknown) {
-    notify(cause, '识别条码')
+    notify(cause, 'pages.qrCode.action.decode')
   }
 }
 
@@ -497,14 +538,14 @@ async function reloadCameras(): Promise<void> {
     cameras.value = result.devices ?? []
     if (cameras.value.length === 0) {
       ElNotification.warning({
-        title: BARCODE_MESSAGES.tipTitle,
-        message: BARCODE_MESSAGES.noCameraFound,
+        title: t(BARCODE_MESSAGE_KEYS.tipTitle),
+        message: t(BARCODE_MESSAGE_KEYS.noCameraFound),
       })
     } else if (cameraIndex.value >= cameras.value.length) {
       cameraIndex.value = 0
     }
   } catch (cause: unknown) {
-    notify(cause, '刷新摄像头')
+    notify(cause, 'pages.qrCode.action.reloadCamera')
   }
 }
 
@@ -518,8 +559,8 @@ async function toggleCamera(): Promise<void> {
   // 下拉框没选时 index 为 -1
   if (cameraIndex.value < 0) {
     ElNotification.warning({
-      title: BARCODE_MESSAGES.errorTitle,
-      message: BARCODE_MESSAGES.noCameraSelected,
+      title: t(BARCODE_MESSAGE_KEYS.errorTitle),
+      message: t(BARCODE_MESSAGE_KEYS.noCameraSelected),
     })
     return
   }
@@ -533,16 +574,17 @@ async function toggleCamera(): Promise<void> {
     const code = cause instanceof Error && 'code' in cause ? String((cause as { code?: string }).code) : ''
     if (code === 'CameraUnavailable') {
       ElNotification.error({
-        title: BARCODE_MESSAGES.cameraOpenFailedTitle,
-        message: BARCODE_MESSAGES.cameraOpenFailed,
+        title: t(BARCODE_MESSAGE_KEYS.cameraOpenFailedTitle),
+        message: t(BARCODE_MESSAGE_KEYS.cameraOpenFailed),
       })
       return
     }
 
-    notify(cause, '打开摄像头')
+    notify(cause, 'pages.qrCode.action.openCamera')
   }
 }
 
+/** 停止摄像头。 */
 async function stopCamera(): Promise<void> {
   try {
     await hostApi.camera.stop()
@@ -554,6 +596,7 @@ async function stopCamera(): Promise<void> {
   }
 }
 
+/** 响应摄像头帧事件。 */
 function onCameraFrame(payload: BarcodeCameraFramePayload): void {
   camFrame.value = `data:image/jpeg;base64,${payload.base64}`
 }
@@ -586,7 +629,7 @@ onMounted(async () => {
     formats.value = catalog.formats
     errorLevels.value = catalog.errorLevels
   } catch (cause: unknown) {
-    notify(cause, '加载格式清单')
+    notify(cause, 'pages.qrCode.action.loadFormats')
   }
 
   await loadRows()
@@ -638,34 +681,34 @@ const qrBackground = bindColor(qrModel.value, 'background')
       type="warning"
       show-icon
       :closable="false"
-      title="宿主桥接不可用"
+      :title="t('pages.qrCode.bridgeTitle')"
       :description="
         !nativeBridgeAvailable
-          ? '出图 / 识别 / 摄像头需要 native 域桥接，请在桌面端打开本页。'
-          : '选择图片 / 另存为需要 file 域桥接，请在桌面端打开本页。'
+          ? t('pages.qrCode.bridgeDescNative')
+          : t('pages.qrCode.bridgeDescFile')
       "
     />
 
     <el-tabs v-model="activeTab" class="qrcode-tabs" type="border-card">
       <!-- ══════════════════════════ 生成(条形码) ══════════════════════════ -->
-      <el-tab-pane :label="BARCODE_TAB_LABELS[0]" name="bar" lazy>
+      <el-tab-pane :label="t(BARCODE_TAB_LABEL_KEYS[0])" name="bar" lazy>
         <div class="encode-grid">
-          <el-card shadow="never" class="params" header="条码参数设置">
+          <el-card shadow="never" class="params" :header="t('pages.qrCode.paramsTitleBar')">
             <div class="param-grid">
-              <span class="param-label">格式</span>
+              <span class="param-label">{{ t('pages.qrCode.labelFormat') }}</span>
               <el-select v-model="barModel.barcodeType" class="param-input" filterable>
                 <el-option v-for="item in formats" :key="item" :value="item" :label="item" />
               </el-select>
-              <span class="param-label">宽度</span>
+              <span class="param-label">{{ t('pages.qrCode.labelWidth') }}</span>
               <el-input-number v-model="barModel.width" class="param-input" :min="100" :step="1" />
-              <span class="param-label">高度</span>
+              <span class="param-label">{{ t('pages.qrCode.labelHeight') }}</span>
               <el-input-number v-model="barModel.height" class="param-input" :min="20" :step="1" />
-              <span class="param-label">边距</span>
+              <span class="param-label">{{ t('pages.qrCode.labelMargin') }}</span>
               <el-input-number v-model="barModel.margin" class="param-input" :min="0" :step="1" />
             </div>
 
             <el-tooltip
-              :content="BARCODE_MESSAGES.numericOnly"
+              :content="t(BARCODE_MESSAGE_KEYS.numericOnly)"
               :disabled="!contentInvalid"
               placement="top"
             >
@@ -673,7 +716,7 @@ const qrBackground = bindColor(qrModel.value, 'background')
                 v-model="barContent"
                 class="content-input"
                 :class="{ 'content-invalid': contentInvalid }"
-                placeholder="请输入内容"
+                :placeholder="t('pages.qrCode.placeholderContent')"
               />
             </el-tooltip>
           </el-card>
@@ -686,22 +729,22 @@ const qrBackground = bindColor(qrModel.value, 'background')
                 class="preview-image"
                 :style="barDrag.style.value"
                 :src="imageDataUrl(barModel.imgSource)"
-                alt="条形码预览"
+                :alt="t('pages.qrCode.altBar')"
                 v-on="barDrag.handlers"
               />
-              <span v-else class="preview-empty">生成后在此显示</span>
+              <span v-else class="preview-empty">{{ t('pages.qrCode.previewEmpty') }}</span>
             </div>
 
             <div class="preview-actions">
-              <el-button type="primary" @click="encode('bar')">生成条码</el-button>
-              <el-button type="success" @click="saveImage('bar')">保存</el-button>
+              <el-button type="primary" @click="encode('bar')">{{ t('pages.qrCode.btnEncodeBar') }}</el-button>
+              <el-button type="success" @click="saveImage('bar')">{{ t('pages.qrCode.btnSave') }}</el-button>
             </div>
           </div>
 
           <el-card
             shadow="never"
             class="history"
-            header="历史记录"
+            :header="t('pages.qrCode.historyTitle')"
             @contextmenu.stop.prevent="openContextMenu"
           >
             <el-table
@@ -709,39 +752,39 @@ const qrBackground = bindColor(qrModel.value, 'background')
               size="small"
               height="100%"
               highlight-current-row
-              empty-text="暂无历史记录"
+              :empty-text="t('pages.qrCode.historyEmpty')"
               @row-click="onRowClick"
             >
-              <el-table-column label="条码" width="170">
+              <el-table-column :label="t('pages.qrCode.colBarcode')" width="170">
                 <template #default="{ row }">
                   <img v-if="thumbs[row.id]" class="row-thumb" :src="thumbs[row.id]" alt="" />
                   <span v-else class="row-thumb-empty">—</span>
                 </template>
               </el-table-column>
-              <el-table-column prop="content" label="内容" min-width="140" show-overflow-tooltip />
-              <el-table-column prop="width" label="宽度" width="70" />
-              <el-table-column prop="height" label="高度" width="70" />
-              <el-table-column prop="barcodeType" label="类型" width="110" />
-              <el-table-column prop="margin" label="边距" width="60" />
-              <el-table-column prop="background" label="背景色" width="100" />
-              <el-table-column prop="foreground" label="前景色" width="100" />
+              <el-table-column prop="content" :label="t('pages.qrCode.colContent')" min-width="140" show-overflow-tooltip />
+              <el-table-column prop="width" :label="t('pages.qrCode.labelWidth')" width="70" />
+              <el-table-column prop="height" :label="t('pages.qrCode.labelHeight')" width="70" />
+              <el-table-column prop="barcodeType" :label="t('pages.qrCode.colType')" width="110" />
+              <el-table-column prop="margin" :label="t('pages.qrCode.labelMargin')" width="60" />
+              <el-table-column prop="background" :label="t('pages.qrCode.colBackground')" width="100" />
+              <el-table-column prop="foreground" :label="t('pages.qrCode.colForeground')" width="100" />
             </el-table>
           </el-card>
         </div>
       </el-tab-pane>
 
       <!-- ══════════════════════════ 生成(二维码) ══════════════════════════ -->
-      <el-tab-pane :label="BARCODE_TAB_LABELS[1]" name="qr" lazy>
+      <el-tab-pane :label="t(BARCODE_TAB_LABEL_KEYS[1])" name="qr" lazy>
         <div class="encode-grid">
-          <el-card shadow="never" class="params" header="参数设置">
+          <el-card shadow="never" class="params" :header="t('pages.qrCode.paramsTitleQr')">
             <div class="param-grid">
-              <span class="param-label">宽度</span>
+              <span class="param-label">{{ t('pages.qrCode.labelWidth') }}</span>
               <el-input-number v-model="qrModel.width" class="param-input" :min="100" :step="1" />
-              <span class="param-label">高度</span>
+              <span class="param-label">{{ t('pages.qrCode.labelHeight') }}</span>
               <el-input-number v-model="qrModel.height" class="param-input" :min="20" :step="1" />
-              <span class="param-label">边距</span>
+              <span class="param-label">{{ t('pages.qrCode.labelMargin') }}</span>
               <el-input-number v-model="qrModel.margin" class="param-input" :min="0" :step="1" />
-              <span class="param-label">容错等级</span>
+              <span class="param-label">{{ t('pages.qrCode.labelErrorLevel') }}</span>
               <el-select v-model="qrModel.errorLevel" class="param-input" clearable>
                 <el-option
                   v-for="level in errorLevels"
@@ -750,21 +793,21 @@ const qrBackground = bindColor(qrModel.value, 'background')
                   :label="level"
                 />
               </el-select>
-              <span class="param-label">前景颜色</span>
+              <span class="param-label">{{ t('pages.qrCode.labelForeground') }}</span>
               <el-color-picker v-model="qrForeground" show-alpha color-format="rgb" />
-              <span class="param-label">背景颜色</span>
+              <span class="param-label">{{ t('pages.qrCode.labelBackground') }}</span>
               <el-color-picker v-model="qrBackground" show-alpha color-format="rgb" />
             </div>
 
             <div class="logo-row">
-              <el-button :icon="Picture" @click="uploadLogo">上传Logo</el-button>
+              <el-button :icon="Picture" @click="uploadLogo">{{ t('pages.qrCode.btnUploadLogo') }}</el-button>
               <div class="logo-preview">
-                <img v-if="logoPreview" :src="logoPreview" alt="Logo 预览" />
-                <span v-else>无 Logo</span>
+                <img v-if="logoPreview" :src="logoPreview" :alt="t('pages.qrCode.altLogo')" />
+                <span v-else>{{ t('pages.qrCode.noLogo') }}</span>
               </div>
             </div>
 
-            <el-input v-model="qrContent" class="content-input" placeholder="请输入内容" />
+            <el-input v-model="qrContent" class="content-input" :placeholder="t('pages.qrCode.placeholderContent')" />
           </el-card>
 
           <div class="preview-side">
@@ -775,22 +818,22 @@ const qrBackground = bindColor(qrModel.value, 'background')
                 class="preview-image"
                 :style="qrDrag.style.value"
                 :src="imageDataUrl(qrModel.imgSource)"
-                alt="二维码预览"
+                :alt="t('pages.qrCode.altQr')"
                 v-on="qrDrag.handlers"
               />
-              <span v-else class="preview-empty">生成后在此显示</span>
+              <span v-else class="preview-empty">{{ t('pages.qrCode.previewEmpty') }}</span>
             </div>
 
             <div class="preview-actions">
-              <el-button type="primary" @click="encode('qr')">生成</el-button>
-              <el-button type="success" @click="saveImage('qr')">保存</el-button>
+              <el-button type="primary" @click="encode('qr')">{{ t('pages.qrCode.btnEncodeQr') }}</el-button>
+              <el-button type="success" @click="saveImage('qr')">{{ t('pages.qrCode.btnSave') }}</el-button>
             </div>
           </div>
 
           <el-card
             shadow="never"
             class="history"
-            header="历史记录"
+            :header="t('pages.qrCode.historyTitle')"
             @contextmenu.stop.prevent="openContextMenu"
           >
             <el-table
@@ -798,37 +841,37 @@ const qrBackground = bindColor(qrModel.value, 'background')
               size="small"
               height="100%"
               highlight-current-row
-              empty-text="暂无历史记录"
+              :empty-text="t('pages.qrCode.historyEmpty')"
               @row-click="onRowClick"
             >
-              <el-table-column label="二维码" width="170">
+              <el-table-column :label="t('pages.qrCode.colQrcode')" width="170">
                 <template #default="{ row }">
                   <img v-if="thumbs[row.id]" class="row-thumb" :src="thumbs[row.id]" alt="" />
                   <span v-else class="row-thumb-empty">—</span>
                 </template>
               </el-table-column>
-              <el-table-column prop="content" label="内容" min-width="140" show-overflow-tooltip />
-              <el-table-column prop="width" label="宽度" width="70" />
-              <el-table-column prop="height" label="高度" width="70" />
-              <el-table-column prop="barcodeType" label="类型" width="110" />
-              <el-table-column prop="margin" label="边距" width="60" />
-              <el-table-column prop="background" label="背景色" width="100" />
-              <el-table-column prop="foreground" label="前景色" width="100" />
+              <el-table-column prop="content" :label="t('pages.qrCode.colContent')" min-width="140" show-overflow-tooltip />
+              <el-table-column prop="width" :label="t('pages.qrCode.labelWidth')" width="70" />
+              <el-table-column prop="height" :label="t('pages.qrCode.labelHeight')" width="70" />
+              <el-table-column prop="barcodeType" :label="t('pages.qrCode.colType')" width="110" />
+              <el-table-column prop="margin" :label="t('pages.qrCode.labelMargin')" width="60" />
+              <el-table-column prop="background" :label="t('pages.qrCode.colBackground')" width="100" />
+              <el-table-column prop="foreground" :label="t('pages.qrCode.colForeground')" width="100" />
             </el-table>
           </el-card>
         </div>
       </el-tab-pane>
 
       <!-- ══════════════════════════ 识别(条形码/二维码) ══════════════════════════ -->
-      <el-tab-pane :label="BARCODE_TAB_LABELS[2]" name="az" lazy>
+      <el-tab-pane :label="t(BARCODE_TAB_LABEL_KEYS[2])" name="az" lazy>
         <div class="decode-grid">
           <div class="decode-left">
-            <el-card shadow="never" header="摄像头" class="camera-card">
+            <el-card shadow="never" :header="t('pages.qrCode.cameraTitle')" class="camera-card">
               <div class="camera-row">
                 <el-select
                   v-model="cameraIndex"
                   class="camera-select"
-                  placeholder="未找到摄像头"
+                  :placeholder="t('pages.qrCode.cameraPlaceholder')"
                   :disabled="cameras.length === 0"
                 >
                   <el-option
@@ -838,29 +881,29 @@ const qrBackground = bindColor(qrModel.value, 'background')
                     :label="name"
                   />
                 </el-select>
-                <el-button :icon="Refresh" @click="reloadCameras">刷新摄像头</el-button>
+                <el-button :icon="Refresh" @click="reloadCameras">{{ t('pages.qrCode.btnReloadCamera') }}</el-button>
                 <el-button
                   :type="cameraRunning ? 'danger' : 'success'"
                   :icon="VideoCamera"
                   @click="toggleCamera"
                 >
-                  {{ cameraRunning ? '关闭摄像头' : '打开摄像头' }}
+                  {{ cameraRunning ? t('pages.qrCode.btnCloseCamera') : t('pages.qrCode.btnOpenCamera') }}
                 </el-button>
               </div>
             </el-card>
 
-            <el-card shadow="never" header="图片预览" class="camera-preview">
-              <img v-if="camFrame" :src="camFrame" class="cam-frame" alt="摄像头预览" />
-              <span v-else class="preview-empty">未开启摄像头</span>
+            <el-card shadow="never" :header="t('pages.qrCode.cameraPreviewTitle')" class="camera-preview">
+              <img v-if="camFrame" :src="camFrame" class="cam-frame" :alt="t('pages.qrCode.altCameraFrame')" />
+              <span v-else class="preview-empty">{{ t('pages.qrCode.cameraOff') }}</span>
             </el-card>
           </div>
 
           <div class="decode-right">
-            <el-card shadow="never" header="图片识别" class="decode-card">
+            <el-card shadow="never" :header="t('pages.qrCode.decodeTitle')" class="decode-card">
               <div class="camera-row">
-                <el-input :model-value="azModel.picUrl" readonly placeholder="尚未选择图片" />
-                <el-button type="primary" @click="decode">解析</el-button>
-                <el-button type="primary" @click="loadDecodeImage">加载图片</el-button>
+                <el-input :model-value="azModel.picUrl" readonly :placeholder="t('pages.qrCode.placeholderNoImage')" />
+                <el-button type="primary" @click="decode">{{ t('pages.qrCode.btnDecode') }}</el-button>
+                <el-button type="primary" @click="loadDecodeImage">{{ t('pages.qrCode.btnLoadImage') }}</el-button>
               </div>
             </el-card>
 
@@ -868,14 +911,14 @@ const qrBackground = bindColor(qrModel.value, 'background')
               <img
                 v-if="azModel.imgSource"
                 :src="imageDataUrl(azModel.imgSource)"
-                alt="待识别图片"
+                :alt="t('pages.qrCode.altPendingImage')"
               />
-              <span v-else class="preview-empty">加载图片后在此显示</span>
+              <span v-else class="preview-empty">{{ t('pages.qrCode.imageEmpty') }}</span>
             </div>
 
-            <el-card shadow="never" header="识别结果" class="result-card">
+            <el-card shadow="never" :header="t('pages.qrCode.placeholderResult')" class="result-card">
               <div class="result-row">
-                <span class="param-label">编码类型</span>
+                <span class="param-label">{{ t('pages.qrCode.labelCodeType') }}</span>
                 <span class="result-format">{{ azModel.barcodeType }}</span>
               </div>
               <el-input
@@ -883,7 +926,7 @@ const qrBackground = bindColor(qrModel.value, 'background')
                 type="textarea"
                 :rows="3"
                 readonly
-                placeholder="识别结果"
+                :placeholder="t('pages.qrCode.placeholderResult')"
               />
             </el-card>
           </div>
@@ -891,7 +934,7 @@ const qrBackground = bindColor(qrModel.value, 'background')
           <el-card
             shadow="never"
             class="history"
-            header="历史记录"
+            :header="t('pages.qrCode.historyTitle')"
             @contextmenu.stop.prevent="openContextMenu"
           >
             <el-table
@@ -899,17 +942,17 @@ const qrBackground = bindColor(qrModel.value, 'background')
               size="small"
               height="100%"
               highlight-current-row
-              empty-text="暂无历史记录"
+              :empty-text="t('pages.qrCode.historyEmpty')"
               @row-click="onRowClick"
             >
-              <el-table-column label="识别条码/二维码" width="170">
+              <el-table-column :label="t('pages.qrCode.colDecoded')" width="170">
                 <template #default="{ row }">
                   <img v-if="thumbs[row.id]" class="row-thumb" :src="thumbs[row.id]" alt="" />
                   <span v-else class="row-thumb-empty">—</span>
                 </template>
               </el-table-column>
-              <el-table-column prop="content" label="识别内容" min-width="180" show-overflow-tooltip />
-              <el-table-column prop="barcodeType" label="识别类型" width="130" />
+              <el-table-column prop="content" :label="t('pages.qrCode.colDecodedContent')" min-width="180" show-overflow-tooltip />
+              <el-table-column prop="barcodeType" :label="t('pages.qrCode.colDecodedType')" width="130" />
             </el-table>
           </el-card>
         </div>
@@ -927,7 +970,7 @@ const qrBackground = bindColor(qrModel.value, 'background')
       >
         <div class="ctx-item" @click="deleteSelected">
           <el-icon><Delete /></el-icon>
-          <span>删除</span>
+          <span>{{ t('pages.qrCode.menuDelete') }}</span>
         </div>
       </div>
     </teleport>
@@ -990,7 +1033,7 @@ const qrBackground = bindColor(qrModel.value, 'background')
 }
 
 .param-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
 }
 
@@ -1024,7 +1067,7 @@ const qrBackground = bindColor(qrModel.value, 'background')
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 
   img {
@@ -1078,7 +1121,7 @@ const qrBackground = bindColor(qrModel.value, 'background')
   align-items: center;
   justify-content: center;
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .preview-actions {
@@ -1209,7 +1252,7 @@ const qrBackground = bindColor(qrModel.value, 'background')
 }
 
 .result-format {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
 }
 
@@ -1231,7 +1274,7 @@ const qrBackground = bindColor(qrModel.value, 'background')
   gap: 6px;
   padding: 6px 10px;
   border-radius: 3px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   cursor: pointer;
 
   &:hover {
@@ -1241,7 +1284,7 @@ const qrBackground = bindColor(qrModel.value, 'background')
 }
 </style>
 
-<style>
+<style lang="scss">
 /* 右键菜单 teleport 到 body —— 与 ColorPickerView 保持同一处理 */
 .ctx-menu {
   color: var(--el-text-color-primary);

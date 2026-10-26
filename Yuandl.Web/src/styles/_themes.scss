@@ -80,13 +80,26 @@
     'PingFang SC', 'Hiragino Sans GB', 'Source Han Sans SC', 'Noto Sans CJK SC', sans-serif;
   --yd-font-mono:
     'Cascadia Mono', Consolas, 'Courier New', 'JetBrains Mono', 'SFMono-Regular', 'Menlo', monospace;
-  --yd-font-2xs: 11px;
-  --yd-font-xs: 12px;
-  --yd-font-sm: 13px;
+  // 🔴 字号下限 13px（全局硬性规范，任何地方不得低于此值）：
+  //    · 正常正文 / 按钮 / 表单 / 列表 = 14px（--yd-font-base）
+  //    · 紧凑控件文字（表格、小标签、小按钮） = 14px（--yd-font-sm）
+  //    · 13px 只用于「特殊提示」这一档（--yd-font-xs）
+  //    🔴 2xs 档已废除（曾为 11px）—— 它是唯一低于下限的一档，
+  //       删除后所有「最小号文字」都落在 --yd-font-xs（13px）。
+  --yd-font-xs: 13px;
+  --yd-font-sm: 14px;
   --yd-font-base: 14px;
   --yd-font-md: 16px;
   --yd-font-lg: 20px;
   --yd-font-xl: 24px;
+  // — 展示数值档（统计大数字 / 计时器 / 大色块）——
+  // 🔴 这些不是"正文"而是**数据可视化**，仍需随全局字号缩放，
+  //    否则用户调大字号时仪表盘数字会与正文脱节。
+  //    用 calc 从 base 派生，任何缩放档都自动跟随，无需再维护一张对照表。
+  --yd-font-stat: calc(var(--yd-font-base) + 12px);
+  --yd-font-hero: calc(var(--yd-font-base) + 20px);
+  --yd-font-mega: calc(var(--yd-font-base) + 26px);
+  --yd-font-timer: calc(var(--yd-font-base) + 34px);
   --yd-weight-regular: 400;
   --yd-weight-medium: 500;
   --yd-weight-semibold: 600;
@@ -174,7 +187,6 @@
   --el-border-radius-base: 4px;
   --el-card-border-radius: 4px;
   --el-tag-border-radius: 3px;
-  --el-tag-font-size: 12px;
   --el-box-shadow: var(--yd-shadow-2);
   --el-box-shadow-light: var(--yd-shadow-1);
   --el-box-shadow-lighter: var(--yd-shadow-1);
@@ -755,7 +767,7 @@ html[data-yd-theme='jinqiu'] {
 // 的地方自动跟随，不需要逐页改样式。
 //
 // 🔴 为什么整档重算而不是乘法缩放：
-//   设计令牌的层级是 11/12/13/14/16/20/24，差距非等比（14→16 是 +14%，16→20 是 +25%）。
+//   设计令牌的层级是 13/14/16/20/24，差距非等比（14→16 是 +14%，16→20 是 +25%）。
 //   用 `calc(var(--yd-font-base) * 1.14)` 这类写法在放大档会把 20px 顶到 22.8px，
 //   标题与正文的视觉落差被拉平，层级感消失。所以每档给一套**人工定过的**数值。
 //
@@ -763,12 +775,14 @@ html[data-yd-theme='jinqiu'] {
 //   Element Plus 组件的字号读的是它自己的变量（按钮 14、小按钮 12…），
 //   只改 --yd-font-* 会让「自家文字变大了、按钮文字没变」的割裂感出现。
 //
+// 🔴 每一档的最小值都必须 ≥ 13px（下限硬规）：
+//   lg/xl/xxl/xxxl 档原本从 12px 起（低于下限），已全部提到 13px 起。
+//
 // 覆盖范围：--el-font-size-base / -small / -extra-small / -medium / -large / -extra-large
 // 与 --el-font-line-height-primary（跟着 base 走，否则大字号下按钮文字会顶边）。
 // ===========================================================================
 
-@mixin yd-font-tokens($f-2xs, $xs, $sm, $base, $md, $lg, $xl, $elmedium, $ellarge, $elxlarge) {
-  --yd-font-2xs: #{$f-2xs};
+@mixin yd-font-tokens($xs, $sm, $base, $md, $lg, $xl, $elmedium, $ellarge, $elxlarge) {
   --yd-font-xs: #{$xs};
   --yd-font-sm: #{$sm};
   --yd-font-base: #{$base};
@@ -787,25 +801,25 @@ html[data-yd-theme='jinqiu'] {
 
 // 标准（14px 基准）：与令牌表默认值完全一致，也是未设属性时的兜底
 html[data-yd-font='md'] {
-  @include yd-font-tokens(11px, 12px, 13px, 14px, 16px, 20px, 24px, 16px, 18px, 20px);
+  @include yd-font-tokens(13px, 14px, 14px, 16px, 20px, 24px, 16px, 18px, 20px);
 }
 
 // 较大（15px 基准）
 html[data-yd-font='lg'] {
-  @include yd-font-tokens(12px, 13px, 14px, 15px, 17px, 22px, 26px, 17px, 19px, 22px);
+  @include yd-font-tokens(13px, 14px, 15px, 17px, 22px, 26px, 17px, 19px, 22px);
 }
 
 // 大（16px 基准）
 html[data-yd-font='xl'] {
-  @include yd-font-tokens(12px, 13px, 15px, 16px, 18px, 24px, 28px, 18px, 20px, 24px);
+  @include yd-font-tokens(13px, 15px, 16px, 18px, 24px, 28px, 18px, 20px, 24px);
 }
 
 // 特大（17px 基准）
 html[data-yd-font='xxl'] {
-  @include yd-font-tokens(12px, 14px, 16px, 17px, 19px, 25px, 30px, 19px, 21px, 25px);
+  @include yd-font-tokens(14px, 16px, 17px, 19px, 25px, 30px, 19px, 21px, 25px);
 }
 
 // 最大（18px 基准）
 html[data-yd-font='xxxl'] {
-  @include yd-font-tokens(13px, 15px, 17px, 18px, 20px, 27px, 32px, 20px, 22px, 27px);
+  @include yd-font-tokens(15px, 17px, 18px, 20px, 27px, 32px, 20px, 22px, 27px);
 }

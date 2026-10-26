@@ -79,7 +79,7 @@ function stripComments(sql: string): string {
     .replace(/\[([A-Za-z_][\w]*)\]/g, '$1')
 }
 
-/** 从去注释前的原文里抽取「列名 → 注释」。 */
+/** 提取列 Comments。 */
 function extractColumnComments(sql: string): Map<string, string> {
   const map = new Map<string, string>()
   // MySQL 行内：`col` ... COMMENT 'xxx'
@@ -96,6 +96,7 @@ function extractColumnComments(sql: string): Map<string, string> {
 /** 类型归一（各方言写法 → 语义类别）。 */
 type SqlTypeCategory = 'int' | 'long' | 'short' | 'decimal' | 'bool' | 'float' | 'string' | 'text' | 'date' | 'time' | 'datetime' | 'bytes' | 'guid'
 
+/** 返回 categorize。 */
 function categorize(rawType: string): SqlTypeCategory {
   const t = rawType.toUpperCase().trim()
   if (/^(TINYINT|SMALLINT)/.test(t)) return 'short'
@@ -115,11 +116,12 @@ function categorize(rawType: string): SqlTypeCategory {
   return 'string'
 }
 
-/** Oracle 的 NUMBER 无精度时按整数处理，有精度按 decimal。 */
+/** 返回数字 INT。 */
 function NUMBER_AS_INT(t: string): SqlTypeCategory | 'decimal' {
   return /\(\s*\d+\s*,/.test(t) ? 'decimal' : 'int'
 }
 
+/** 解析创建数据表。 */
 export function parseCreateTable(sql: string, dialectHint?: SqlDialect): ParsedTable {
   const cleaned = stripComments(sql)
   const comments = extractColumnComments(sql)
@@ -224,6 +226,7 @@ interface LangSpec {
   render: (ctx: { className: string; columns: SqlColumn[]; spec: LangSpec; nameOf: (c: SqlColumn) => string; typeOf: (c: SqlColumn) => string }) => string
 }
 
+/** 返回 Pascal。 */
 function pascal(s: string): string {
   return s
     .split(/[_\-\s]+/)
@@ -231,6 +234,7 @@ function pascal(s: string): string {
     .map((w) => w[0].toUpperCase() + w.slice(1))
     .join('')
 }
+/** 返回 camel。 */
 function camel(s: string): string {
   const p = pascal(s)
   return p ? p[0].toLowerCase() + p.slice(1) : p
@@ -352,7 +356,7 @@ const LANG_SPECS: Record<EntityLanguage, LangSpec> = {
   },
 }
 
-/** 供 go render 里判断是否需要 time import 的辅助（按原始 SQL 类型回查类别）。 */
+/** 返回 col Sql 类型。 */
 function colSqlType(col: SqlColumn): string {
   return col.sqlType
 }
@@ -374,6 +378,7 @@ export const ENTITY_LANGUAGES = (Object.keys(LANG_SPECS) as EntityLanguage[]).ma
   label: LANG_SPECS[id].label,
 }))
 
+/** 将转换 Sql 转换为实体。 */
 export function convertSqlToEntity(sql: string, language: EntityLanguage, classNameOverride?: string, dialectHint?: SqlDialect): string {
   const table = parseCreateTable(sql, dialectHint)
   const spec = LANG_SPECS[language]
@@ -382,6 +387,7 @@ export function convertSqlToEntity(sql: string, language: EntityLanguage, classN
   const nameOf = (col: SqlColumn): string =>
     language === 'csharp' || language === 'go' || language === 'typescript' ? (language === 'csharp' ? pascal(col.name) : camel(col.name)) : camel(col.name)
 
+  /** 返回类型。 */
   const typeOf = (col: SqlColumn): string => {
     const base = spec.types[categorize(col.sqlType)]
     return spec.optionalWrap ? spec.optionalWrap(base, col) : base

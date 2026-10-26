@@ -53,14 +53,17 @@ const A32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 const A58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 const A62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
 
+/** 返回 UTF-8 字节。 */
 function utf8Bytes(s: string): Uint8Array {
   return new TextEncoder().encode(s)
 }
 
+/** 由 UTF-8 得到字节。 */
 function bytesFromUtf8(b: Uint8Array): string {
   return new TextDecoder('utf-8', { fatal: true }).decode(b)
 }
 
+/** 编码 Base32。 */
 function encodeBase32(bytes: Uint8Array): string {
   let out = ''
   let bits = 0
@@ -80,6 +83,7 @@ function encodeBase32(bytes: Uint8Array): string {
   return out
 }
 
+/** 解码 Base32。 */
 function decodeBase32(s: string): Uint8Array {
   const clean = s.replace(/[\s-]/g, '').replace(/=+$/, '').toUpperCase()
   const bytes: number[] = []
@@ -122,6 +126,7 @@ function encodeBase58(bytes: Uint8Array): string {
   return out || (zeros ? '1'.repeat(zeros) : '')
 }
 
+/** 解码 Base58。 */
 function decodeBase58(s: string): Uint8Array {
   const clean = s.replace(/\s/g, '')
   if (!clean) return new Uint8Array(0)
@@ -148,6 +153,7 @@ function decodeBase58(s: string): Uint8Array {
   return out
 }
 
+/** 编码 Base62。 */
 function encodeBase62(bytes: Uint8Array): string {
   if (bytes.length === 0) return ''
   let zeros = 0
@@ -170,6 +176,7 @@ function encodeBase62(bytes: Uint8Array): string {
   return out || (zeros ? '0'.repeat(zeros) : '')
 }
 
+/** 解码 Base62。 */
 function decodeBase62(s: string): Uint8Array {
   const clean = s.replace(/\s/g, '')
   if (!clean) return new Uint8Array(0)
@@ -220,6 +227,7 @@ function encodeBase85(bytes: Uint8Array): string {
   return out
 }
 
+/** 解码 Base85。 */
 function decodeBase85(s: string): Uint8Array {
   const clean = s.replace(/\s+/g, '').replace(/^<~|~>$/g, '')
   const bytes: number[] = []
@@ -266,6 +274,7 @@ const DECODERS: Record<Fam, (s: string) => Uint8Array> = {
   base85: decodeBase85,
 }
 
+/** 运行目标。 */
 function run() {
   const src = input.value
   if (!src.trim()) {
@@ -289,12 +298,14 @@ function run() {
 const onInput = useDebounceFn(run, 200)
 watch([family, direction], run)
 
+/** 复制输出。 */
 async function copyOut() {
   if (!output.value) return
   await navigator.clipboard.writeText(output.value)
   ElMessage.success(t('pages.baseFamily.copied'))
 }
 
+/** 返回交换。 */
 function swap() {
   if (!output.value) return
   input.value = output.value
@@ -302,12 +313,13 @@ function swap() {
 }
 
 const SAMPLES: Record<Fam, string> = {
-  base32: 'Hello 工具箱',
-  base58: 'Hello 工具箱',
-  base62: 'Hello 工具箱',
-  base85: 'Hello 工具箱',
+  base32: t('pages.baseFamily.sampleHello'),
+  base58: t('pages.baseFamily.sampleHello'),
+  base62: t('pages.baseFamily.sampleHello'),
+  base85: t('pages.baseFamily.sampleHello'),
 }
 
+/** 处理填充值示例。 */
 function fillSample() {
   input.value = SAMPLES[family.value]
   direction.value = 'encode'
@@ -381,7 +393,7 @@ function fillSample() {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .b32-page {
 }
 .main-card {

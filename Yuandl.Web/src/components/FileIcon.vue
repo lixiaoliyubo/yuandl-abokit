@@ -47,7 +47,7 @@ const src = computed(() => fileIcon(props.source))
   />
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .file-icon {
   display: inline-block;
   flex: none;

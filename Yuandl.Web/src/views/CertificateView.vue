@@ -38,15 +38,18 @@ const dragActive = computed(() => dragDepth.value > 0)
 
 let timer: ReturnType<typeof setTimeout> | null = null
 
+/** 返回错误文本。 */
 function errorText(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
+/** 返回扩展名。 */
 function extensionOf(fileName: string): string {
   const dot = fileName.lastIndexOf('.')
   return dot < 0 ? '' : fileName.slice(dot).toLowerCase()
 }
 
+/** 调度解码。 */
 function scheduleDecode(): void {
   if (timer) clearTimeout(timer)
   timer = setTimeout(() => {
@@ -54,6 +57,7 @@ function scheduleDecode(): void {
   }, 200)
 }
 
+/** 解码。 */
 async function decode(): Promise<void> {
   if (!inputValue.value) {
     outputValue.value = ''
@@ -77,6 +81,7 @@ async function loadCertificateFile(path: string): Promise<void> {
   outputValue.value = result.decoded
 }
 
+/** 响应打开文件事件。 */
 async function onOpenFile(): Promise<void> {
   if (!fileBridgeAvailable) {
     ElMessage.warning(t('pages.certificate.bridgeUnavailable'))
@@ -103,6 +108,7 @@ function onDragEnter(event: DragEvent): void {
   dragDepth.value += 1
 }
 
+/** 响应拖拽超出事件。 */
 function onDragOver(event: DragEvent): void {
   if (!hasDropFiles(event)) return
   if (event.dataTransfer) {
@@ -111,11 +117,13 @@ function onDragOver(event: DragEvent): void {
   dragDepth.value = Math.max(dragDepth.value, 1)
 }
 
+/** 响应拖拽离开事件。 */
 function onDragLeave(): void {
   // 不判 hasDropFiles：离开时 types 未必还在，判了会让计数卡住、高亮不灭
   dragDepth.value = Math.max(0, dragDepth.value - 1)
 }
 
+/** 响应丢弃事件。 */
 async function onDrop(event: DragEvent): Promise<void> {
   dragDepth.value = 0
 
@@ -152,6 +160,7 @@ async function onDrop(event: DragEvent): Promise<void> {
   }
 }
 
+/** 复制内容。 */
 async function copy(text: string): Promise<void> {
   if (!text) return
   try {
@@ -162,6 +171,7 @@ async function copy(text: string): Promise<void> {
   }
 }
 
+/** 粘贴内容。 */
 async function paste(): Promise<void> {
   try {
     inputValue.value = (await hostApi.native.readClipboardText()).text
@@ -232,7 +242,7 @@ async function paste(): Promise<void> {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .certificate {
   display: flex;
   flex-direction: column;
@@ -264,13 +274,13 @@ async function paste(): Promise<void> {
 }
 
 .drop-hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .file-path {
   margin-bottom: 10px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -301,6 +311,6 @@ async function paste(): Promise<void> {
 
 .output :deep(textarea) {
   font-family: Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 </style>

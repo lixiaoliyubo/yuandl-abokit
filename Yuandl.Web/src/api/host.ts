@@ -196,10 +196,12 @@ export const hostApi = {
 
   /** 本地文件与原生文件对话框 */
   file: {
+    /** 返回是否存在。 */
     async exists(path: string): Promise<FileExistsResult> {
       return invokeDomain<FileExistsResult>('file', 'Exists', [path])
     },
 
+    /** 读取文本。 */
     async readText(path: string): Promise<FileReadResult> {
       return invokeDomain<FileReadResult>('file', 'ReadText', [path])
     },
@@ -213,6 +215,7 @@ export const hostApi = {
       return invokeDomain<FileReadBase64Result>('file', 'ReadBase64', [path])
     },
 
+    /** 写入文本。 */
     async writeText(path: string, content: string): Promise<FileWriteResult> {
       return invokeDomain<FileWriteResult>('file', 'WriteText', [path, content])
     },
@@ -227,10 +230,12 @@ export const hostApi = {
       return invokeDomain<FileWriteResult>('file', 'WriteBase64', [path, base64])
     },
 
+    /** 列出。 */
     async list(path: string): Promise<FileListResult> {
       return invokeDomain<FileListResult>('file', 'List', [path])
     },
 
+    /** 获取信息。 */
     async getInfo(path: string): Promise<FileEntry> {
       return invokeDomain<FileEntry>('file', 'GetInfo', [path])
     },
@@ -559,6 +564,20 @@ export const hostApi = {
       return invokeDomain<DiskUsageOutcome>('native', 'DiskUsageScan', [path, String(maxChildren)], 300_000)
     },
 
+    /**
+     * 停止当前正在进行的磁盘扫描。
+     *
+     * 宿主侧用 `CancellationTokenSource` 打断跑在 `Task.Run` 里的递归遍历 ——
+     * 大目录（几十万文件）要几十秒，没有这个接口用户只能干等。
+     *
+     * 没有正在进行的扫描时宿主也返回成功（`cancelled: false`），
+     * 所以前端可以放心地点，不需要先查询状态。
+     */
+    async diskUsageCancel(): Promise<boolean> {
+      const result = await invokeDomain<{ cancelled: boolean }>('native', 'DiskUsageCancel')
+      return result.cancelled ?? false
+    },
+
     /** 列举驱动器容量（不递归，很快；顶部条形图用） */
     async diskUsageDrives(): Promise<DiskUsageDrive[]> {
       const result = await invokeDomain<{ drives: DiskUsageDrive[] }>('native', 'DiskUsageDrives')
@@ -627,6 +646,7 @@ export const hostApi = {
       return invokeDomain<EnvWriteResult>('native', 'EnvSetUserPath', [raw])
     },
 
+    /** 读取剪贴板文本。 */
     async readClipboardText(): Promise<ClipboardTextResult> {
       return invokeDomain<ClipboardTextResult>('native', 'ReadClipboardText')
     },
@@ -656,10 +676,12 @@ export const hostApi = {
       return invokeDomain('native', 'MockServerStart2', [rulesJson, port], 30_000)
     },
 
+    /** 返回模拟数据服务 Stop。 */
     async mockServerStop(): Promise<{ running: boolean; wasRunning: boolean }> {
       return invokeDomain('native', 'MockServerStop')
     },
 
+    /** 返回模拟数据服务状态。 */
     async mockServerStatus(): Promise<{ running: boolean; port: number; ruleCount: number }> {
       return invokeDomain('native', 'MockServerStatus')
     },
@@ -780,7 +802,7 @@ export const hostApi = {
       return invokeDomain<MouseKeyStateResult>('native', 'MouseKeyState')
     },
 
-    /** 页面卸载兜底：停录制、取消回放、恢复窗口。 */
+    /** 返回鼠标键 Reset。 */
     async mouseKeyReset(): Promise<{ recording: boolean }> {
       return invokeDomain<{ recording: boolean }>('native', 'MouseKeyReset')
     },
@@ -829,7 +851,7 @@ export const hostApi = {
       return invokeDomain<AiConnectTestResult>('native', 'TestAiConnect', [provider, apiKey])
     },
 
-    /** 测试数据库连接串（临时 SqlSugar 客户端跑一次 `select 1`，不落盘）。 */
+    /** 测试数据库连接。 */
     async testDatabaseConnection(provider: string, connectionString: string): Promise<DatabaseTestResult> {
       return invokeDomain<DatabaseTestResult>('native', 'TestDatabaseConnection', [provider, connectionString])
     },
@@ -849,37 +871,37 @@ export const hostApi = {
       )
     },
 
-    /** 设置页「关于」卡片信息（应用版本 / 运行时 / WebView2 / 官网）。 */
+    /** 获取 About 信息。 */
     async getAboutInfo(): Promise<AboutInfo> {
       return invokeDomain<AboutInfo>('native', 'GetAboutInfo')
     },
 
-    /** 校验工具路径（kind: `ffmpeg` | `adb`）是否指向真实存在的 exe。 */
+    /** 检查工具路径。 */
     async checkToolPath(kind: string, path: string): Promise<ToolPathCheckResult> {
       return invokeDomain<ToolPathCheckResult>('native', 'CheckToolPath', [kind, path])
     },
 
-    /** 列出全部 AI 供应商（内置 4 家 + 用户添加的自定义项）。只回布尔"是否已配置 Key"，不回明文。 */
+    /** 列出 AI 提供方。 */
     async listAiProviders(): Promise<AiProviderListResult> {
       return invokeDomain<AiProviderListResult>('native', 'ListAiProviders')
     },
 
-    /** 新增/更新一条自定义 AI 供应商（内置项会被宿主拒绝）。 */
+    /** 保存 AI 提供方。 */
     async saveAiProvider(provider: { name: string; baseUrl: string; model: string }): Promise<SaveAiProviderResult> {
       return invokeDomain<SaveAiProviderResult>('native', 'SaveAiProvider', [JSON.stringify(provider)])
     },
 
-    /** 删除一条自定义 AI 供应商（连同它的 API Key 一起清掉）；内置项会被拒绝。 */
+    /** 删除 AI 提供方。 */
     async deleteAiProvider(name: string): Promise<{ removed: boolean; applied: string[]; name: string }> {
       return invokeDomain<{ removed: boolean; applied: string[]; name: string }>('native', 'DeleteAiProvider', [name])
     },
 
-    /** 常用供应商预置模板（GLM / Kimi / MiniMax / 千问 / 豆包 Seed 等），用于一键填充基地址。 */
+    /** 列出 AI 提供方模板。 */
     async listAiProviderTemplates(): Promise<AiProviderTemplateResult> {
       return invokeDomain<AiProviderTemplateResult>('native', 'ListAiProviderTemplates')
     },
 
-    /** 在资源管理器中定位配置文件（敏感段要手工编辑，界面给一条最省事的路径）。 */
+    /** 打开应用设置文件。 */
     async openAppSettingsFile(): Promise<{ revealed: boolean }> {
       return invokeDomain<{ revealed: boolean }>('native', 'OpenAppSettingsFile')
     },
@@ -1588,6 +1610,7 @@ export const hostApi = {
    * 为什么是批量：逐字段调用会让 N 条连接产生 3N 次跨进程往返。
    */
   des: {
+    /** 返回加密。 */
     async encryptMany(texts: string[]): Promise<string[]> {
       if (texts.length === 0) return []
       const result = await invokeDomain<{ values: string[] }>('native', 'DesEncryptMany', [
@@ -1596,6 +1619,7 @@ export const hostApi = {
       return result.values ?? []
     },
 
+    /** 返回解密。 */
     async decryptMany(texts: string[]): Promise<string[]> {
       if (texts.length === 0) return []
       const result = await invokeDomain<{ values: string[] }>('native', 'DesDecryptMany', [
@@ -1653,6 +1677,7 @@ export const hostApi = {
       ])
     },
 
+    /** 返回工作区 Close。 */
     async wsClose(sessionId: string): Promise<{ closed: boolean }> {
       return invokeDomain<{ closed: boolean }>('native', 'ApiWsClose', [sessionId])
     },
@@ -1953,10 +1978,12 @@ export const hostApi = {
       return invokeDomain<MusicStatePayload>('native', 'MusicTogglePlay')
     },
 
+    /** 返回上一个。 */
     async previous(): Promise<MusicStatePayload> {
       return invokeDomain<MusicStatePayload>('native', 'MusicPrevious')
     },
 
+    /** 返回下一个。 */
     async next(): Promise<MusicStatePayload> {
       return invokeDomain<MusicStatePayload>('native', 'MusicNext')
     },
@@ -2655,22 +2682,27 @@ export const dbBrowse = {
     return invokeDomain('native', 'DbBrowseConnect', [connectionString], 30_000)
   },
 
+  /** 断开连接。 */
   disconnect(sessionId: string): Promise<{ ok: boolean }> {
     return invokeDomain('native', 'DbBrowseDisconnect', [sessionId])
   },
 
+  /** 返回数据表。 */
   tables(sessionId: string): Promise<{ tables: TableBrief[] }> {
     return invokeDomain('native', 'DbBrowseTables', [sessionId], 60_000)
   },
 
+  /** 返回列。 */
   columns(sessionId: string, table: string): Promise<{ table: string; columns: ColumnBrief[] }> {
     return invokeDomain('native', 'DbBrowseColumns', [sessionId, table], 60_000)
   },
 
+  /** 查询。 */
   query(sessionId: string, sql: string, maxRows: number, allowWrite = false): Promise<DbQueryResult> {
     return invokeDomain('native', 'DbBrowseQuery', [sessionId, sql, String(maxRows), allowWrite ? '1' : '0'], 120_000)
   },
 
+  /** 返回预览图。 */
   preview(sessionId: string, table: string, skip: number, take: number): Promise<{ sql: string; result: DbQueryResult }> {
     return invokeDomain('native', 'DbBrowsePreview', [sessionId, table, String(skip), String(take)], 120_000)
   },

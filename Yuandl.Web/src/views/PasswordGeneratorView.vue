@@ -27,6 +27,7 @@ const hasAnyCharacterSets = computed(
   () => hasNumbers.value || hasUppercase.value || hasLowercase.value || hasSpecialCharacters.value,
 )
 
+/** 响应生成事件。 */
 function onGenerate(): void {
   if (!hasAnyCharacterSets.value) {
     errorMsg.value = t('pages.passwordGenerator.needOneType')
@@ -44,6 +45,7 @@ function onGenerate(): void {
   output.value = passwords.join('\n')
 }
 
+/** 响应复制事件。 */
 async function onCopy(): Promise<void> {
   if (!output.value) return
   try {
@@ -77,7 +79,7 @@ async function onCopy(): Promise<void> {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .password-generator {
   display: flex;
   flex-direction: column;
@@ -94,7 +96,7 @@ async function onCopy(): Promise<void> {
 
 .label {
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .error {

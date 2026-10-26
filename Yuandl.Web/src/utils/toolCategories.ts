@@ -23,7 +23,7 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
   { id: 'common', labelKey: 'pages.home.categoryCommon', prefixes: ['/', '/bridge', '/settings'] },
 ]
 
-/** 按路由前缀取分类 id（取最长前缀命中；无命中归「开发」）。 */
+/** 返回分类路由。 */
 export function categoryOfRoute(route: string | undefined | null): string {
   if (!route) return 'dev'
   const hit = TOOL_CATEGORIES.filter((c) => c.id !== 'all')

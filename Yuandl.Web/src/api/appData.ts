@@ -1,4 +1,5 @@
 import { HostCallError } from '@/api/bridge'
+import { translate } from '@/locales'
 
 /**
  * 页面领域数据的表名常量与统一错误话术
@@ -75,20 +76,31 @@ export function nowLocalIso(): string {
  *
  * @param cause 捕获到的异常。
  * @param action 动作名（如「加载书签」），用于拼「XX失败：…」。
+ *
+ * 🔴 词条在 `pages.common`（跨页面共享）下 —— 这个函数被多个页面共用，
+ *    而各页面的「动作名」由调用方传入（本函数的第二个参数）。
+ *    🔴 用 `translate()` 而不是 `useI18n()` —— 这是**非组件**代码，
+ *    拿不到响应式的 `useI18n()`。错误消息本就是抛出那一刻的快照，
+ *    一次性求值语义正确。
  */
 export function describeDataError(cause: unknown, action: string): string {
   if (cause instanceof HostCallError) {
     switch (cause.code) {
       case 'DbNotConfigured':
-        return `数据库未配置 —— ${cause.message}`
+        return translate('pages.common.dataError.dbNotConfigured', { msg: cause.message })
       case 'UnknownTable':
-        return `数据表未登记 —— ${cause.message}`
+        return translate('pages.common.dataError.unknownTable', { msg: cause.message })
       case 'DataError':
-        return `${action}失败：${cause.message}`
       default:
-        return `${action}失败：${cause.message}`
+        return translate('pages.common.dataError.actionFailed', {
+          action,
+          msg: cause.message,
+        })
     }
   }
 
-  return `${action}失败：${cause instanceof Error ? cause.message : String(cause)}`
+  return translate('pages.common.dataError.actionFailed', {
+    action,
+    msg: cause instanceof Error ? cause.message : String(cause),
+  })
 }

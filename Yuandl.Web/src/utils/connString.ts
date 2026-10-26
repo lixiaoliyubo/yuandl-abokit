@@ -117,6 +117,7 @@ function parseKeyValue(raw: string): ConnInfo | null {
     pairs.set(seg.slice(0, i).trim().toLowerCase(), seg.slice(i + 1).trim())
   }
   if (pairs.size < 2) return null
+  /** 获取。 */
   const get = (...keys: string[]) => {
     for (const k of keys) if (pairs.get(k)) return pairs.get(k)!
     return ''
@@ -159,10 +160,12 @@ function guessKind(raw: string): string {
   return 'unknown'
 }
 
+/** 返回默认值端口。 */
 function defaultPort(scheme: string): string {
   return ({ mysql: '3306', mariadb: '3306', postgresql: '5432', postgres: '5432', sqlserver: '1433', mssql: '1433', mongodb: '27017', 'mongodb+srv': '27017', redis: '6379', rediss: '6379', oracle: '1521' } as Record<string, string>)[scheme.toLowerCase()] ?? ''
 }
 
+/** 解析连接字符串。 */
 export function parseConnString(raw: string): ConnInfo | null {
   const t = raw.trim()
   if (!t) return null

@@ -13,6 +13,9 @@ import {
   searchArea,
   type PostalEntry,
 } from '@/utils/postal'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 defineOptions({ name: "utility-postal-code" });
 
 const keyword = ref('')
@@ -31,6 +34,7 @@ const provinceList = computed(() =>
   selectedProvince.value ? POSTAL_DATA.filter((e) => e.province === selectedProvince.value) : [],
 )
 
+/** 执行搜索。 */
 function doSearch(): void {
   const k = keyword.value.trim()
   searched.value = true
@@ -40,7 +44,7 @@ function doSearch(): void {
   prefixInfo.value = ''
 
   if (!k) {
-    ElMessage.warning('请输入邮编或地区名')
+    ElMessage.warning(t('pages.postalCode.needInput'))
     return
   }
 
@@ -53,15 +57,16 @@ function doSearch(): void {
     const p2 = k.slice(0, 2)
     prefixInfo.value = PROVINCE_BY_PREFIX[p2] ?? ''
     if (!r.exact && r.near.length === 0) {
-      ElMessage.info('未在本地码表中找到该邮编，尝试缩短位数或按地区名查询')
+      ElMessage.info(t('pages.postalCode.notFound'))
     }
   } else {
     mode.value = 'area'
     areaHits.value = searchArea(k)
-    if (areaHits.value.length === 0) ElMessage.info('没有匹配的地区')
+    if (areaHits.value.length === 0) ElMessage.info(t('pages.postalCode.noMatchingArea'))
   }
 }
 
+/** 重置状态。 */
 function reset(): void {
   keyword.value = ''
   exact.value = null
@@ -71,9 +76,10 @@ function reset(): void {
   searched.value = false
 }
 
+/** 复制内容。 */
 async function copy(text: string): Promise<void> {
   await navigator.clipboard.writeText(text)
-  ElMessage.success(`已复制 ${text}`)
+  ElMessage.success(t('pages.postalCode.copied', { p0: text }))
 }
 </script>
 
@@ -83,14 +89,14 @@ async function copy(text: string): Promise<void> {
       <div class="toolbar">
         <el-input
           v-model="keyword"
-          placeholder="输入 6 位邮编（如 437000）或地区名（如 咸宁 / 湖北 / 海淀）"
+          :placeholder="t('pages.postalCode.inputPlaceholder')"
           clearable
           style="width: 420px"
           @keyup.enter="doSearch"
         />
-        <el-button type="primary" :icon="Search" @click="doSearch">查询</el-button>
-        <el-button :icon="Delete" @click="reset">清空</el-button>
-        <span class="dim">本地码表 {{ POSTAL_DATA.length }} 条 · 无需联网</span>
+        <el-button type="primary" :icon="Search" @click="doSearch">{{ t('pages.postalCode.query') }}</el-button>
+        <el-button :icon="Delete" @click="reset">{{ t('pages.postalCode.clear') }}</el-button>
+        <span class="dim">{{ t('pages.postalCode.localTable') }} {{ POSTAL_DATA.length }}{{ t('pages.postalCode.offlineNote') }}{{ t('pages.postalCode.web') }}</span>
       </div>
     </el-card>
 
@@ -98,36 +104,35 @@ async function copy(text: string): Promise<void> {
     <el-card v-if="mode === 'code' && searched" shadow="never">
       <template #header>
         <div class="hdr">
-          <span>邮编反查</span>
-          <span v-if="prefixInfo" class="dim">前 2 位 {{ keyword.slice(0, 2) }} → {{ prefixInfo }}</span>
+          <span>{{ t('pages.postalCode.reverseLookup') }}</span>
+          <span v-if="prefixInfo" class="dim">{{ t('pages.postalCode.first2') }} {{ keyword.slice(0, 2) }} → {{ prefixInfo }}</span>
         </div>
       </template>
 
       <div v-if="exact" class="result">
         <div class="code-big">{{ exact.code }}</div>
         <div class="meta">
-          <div class="row"><label>省 / 直辖市</label><span>{{ exact.province }}</span></div>
-          <div class="row"><label>城市</label><span>{{ exact.city }}</span></div>
-          <div class="row"><label>区 / 县</label><span>{{ exact.district ?? '（该市中心局共用码）' }}</span></div>
+          <div class="row"><label>{{ t('pages.postalCode.province') }}</label><span>{{ exact.province }}</span></div>
+          <div class="row"><label>{{ t('pages.postalCode.city') }}</label><span>{{ exact.city }}</span></div>
+          <div class="row"><label>{{ t('pages.postalCode.district') }}</label><span>{{ exact.district ?? t('pages.postalCode.sharedCode') }}</span></div>
         </div>
-        <el-button :icon="CopyDocument" size="small" @click="copy(exact.code)">复制邮编</el-button>
+        <el-button :icon="CopyDocument" size="small" @click="copy(exact.code)">{{ t('pages.postalCode.copyCode') }}</el-button>
       </div>
 
-      <div v-else class="empty">
-        本地码表未收录精确记录
-        <template v-if="near.length > 0">，以下为同邮区（同前缀）地区，可据此归判：</template>
+      <div v-else class="empty">{{ t('pages.postalCode.noExactRecord') }}
+        <template v-if="near.length > 0">{{ t('pages.postalCode.sameAreaHint') }}</template>
       </div>
 
       <el-table v-if="near.length > 0" :data="near" size="small" max-height="360">
-        <el-table-column prop="code" label="邮编" width="100">
+        <el-table-column prop="code" :label="t('pages.postalCode.colCode')" width="100">
           <template #default="{ row }"><span class="mono">{{ row.code }}</span></template>
         </el-table-column>
-        <el-table-column prop="province" label="省 / 直辖市" width="180" />
-        <el-table-column prop="city" label="城市" min-width="160" />
-        <el-table-column prop="district" label="区 / 县" width="140" />
+        <el-table-column prop="province" :label="t('pages.postalCode.province')" width="180" />
+        <el-table-column prop="city" :label="t('pages.postalCode.city')" min-width="160" />
+        <el-table-column prop="district" :label="t('pages.postalCode.district')" width="140" />
         <el-table-column width="80" align="right">
           <template #default="{ row }">
-            <el-button size="small" text @click="copy(row.code)">复制</el-button>
+            <el-button size="small" text @click="copy(row.code)">{{ t('pages.postalCode.copy') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -135,17 +140,17 @@ async function copy(text: string): Promise<void> {
 
     <!-- 地区名正查 -->
     <el-card v-if="mode === 'area' && searched" shadow="never">
-      <template #header>地区名查询 · 命中 {{ areaHits.length }} 条</template>
+      <template #header>{{ t('pages.postalCode.areaQueryHits') }} {{ areaHits.length }}{{ t('pages.postalCode.hitsCount') }}</template>
       <el-table :data="areaHits" size="small" max-height="480">
-        <el-table-column prop="code" label="邮编" width="100">
+        <el-table-column prop="code" :label="t('pages.postalCode.colCode')" width="100">
           <template #default="{ row }"><span class="mono">{{ row.code }}</span></template>
         </el-table-column>
-        <el-table-column prop="province" label="省 / 直辖市" width="180" />
-        <el-table-column prop="city" label="城市" min-width="170" />
-        <el-table-column prop="district" label="区 / 县" width="140" />
+        <el-table-column prop="province" :label="t('pages.postalCode.province')" width="180" />
+        <el-table-column prop="city" :label="t('pages.postalCode.city')" min-width="170" />
+        <el-table-column prop="district" :label="t('pages.postalCode.district')" width="140" />
         <el-table-column width="80" align="right">
           <template #default="{ row }">
-            <el-button size="small" text @click="copy(row.code)">复制</el-button>
+            <el-button size="small" text @click="copy(row.code)">{{ t('pages.postalCode.copy') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -153,21 +158,21 @@ async function copy(text: string): Promise<void> {
 
     <!-- 省份浏览 -->
     <el-card shadow="never">
-      <template #header>按省份浏览</template>
+      <template #header>{{ t('pages.postalCode.browseByProvince') }}</template>
       <div class="prov-row">
-        <el-select v-model="selectedProvince" placeholder="选择省份" clearable filterable style="width: 240px">
+        <el-select v-model="selectedProvince" :placeholder="t('pages.postalCode.selectProvince')" clearable filterable style="width: 240px">
           <el-option v-for="p in provinces" :key="p" :label="p" :value="p" />
         </el-select>
       </div>
       <el-table v-if="provinceList.length > 0" :data="provinceList" size="small" max-height="420">
-        <el-table-column prop="code" label="邮编" width="100">
+        <el-table-column prop="code" :label="t('pages.postalCode.colCode')" width="100">
           <template #default="{ row }"><span class="mono">{{ row.code }}</span></template>
         </el-table-column>
-        <el-table-column prop="city" label="城市" min-width="200" />
-        <el-table-column prop="district" label="区 / 县" width="160" />
+        <el-table-column prop="city" :label="t('pages.postalCode.city')" min-width="200" />
+        <el-table-column prop="district" :label="t('pages.postalCode.district')" width="160" />
         <el-table-column width="80" align="right">
           <template #default="{ row }">
-            <el-button size="small" text @click="copy(row.code)">复制</el-button>
+            <el-button size="small" text @click="copy(row.code)">{{ t('pages.postalCode.copy') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -175,16 +180,15 @@ async function copy(text: string): Promise<void> {
 
     <el-card shadow="never">
       <div class="tips">
-        <p><b>编码规则</b>：中国邮政编码为 6 位。</p>
+        <p><b>{{ t('pages.postalCode.encodingRule') }}</b>{{ t('pages.postalCode.sixDigits') }}</p>
         <ul>
-          <li>第 1 位：大区（华北 0、东北 1、华东 2、华中 3、华南 5、西南 6、西北 7）</li>
-          <li>第 2 位：省 / 直辖市</li>
-          <li>第 3 位：邮区（邮区中心局）</li>
-          <li>第 4 位：县 / 市局</li>
-          <li>第 5–6 位：投递局（00 通常为市中心局）</li>
+          <li>{{ t('pages.postalCode.digit1') }}</li>
+          <li>{{ t('pages.postalCode.digit2') }}</li>
+          <li>{{ t('pages.postalCode.digit3') }}</li>
+          <li>{{ t('pages.postalCode.digit4') }}</li>
+          <li>{{ t('pages.postalCode.digit56') }}</li>
         </ul>
-        <p class="dim">
-          本站码表收录地级市及以上中心局，用于日常填单与快速归判；精确到街道的投递局邮编请以中国邮政官方查询为准。
+        <p class="dim">{{ t('pages.postalCode.coverageNote') }}{{ t('pages.postalCode.officialNote') }}
         </p>
       </div>
     </el-card>
@@ -206,7 +210,7 @@ async function copy(text: string): Promise<void> {
 
   .dim {
     margin-left: auto;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
@@ -217,7 +221,7 @@ async function copy(text: string): Promise<void> {
   justify-content: space-between;
 
   .dim {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
@@ -232,7 +236,7 @@ async function copy(text: string): Promise<void> {
 
   .code-big {
     font-family: Consolas, monospace;
-    font-size: 34px;
+    font-size: var(--yd-font-hero);
     font-weight: 600;
     letter-spacing: 3px;
     color: var(--el-color-primary);
@@ -244,7 +248,7 @@ async function copy(text: string): Promise<void> {
     .row {
       display: flex;
       gap: 10px;
-      font-size: 13px;
+      font-size: var(--yd-font-xs);
       line-height: 1.9;
 
       label {
@@ -257,7 +261,7 @@ async function copy(text: string): Promise<void> {
 }
 
 .empty {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-color-warning);
   margin-bottom: 10px;
 }
@@ -268,11 +272,11 @@ async function copy(text: string): Promise<void> {
 
 .mono {
   font-family: Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .tips {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   line-height: 1.9;
   color: var(--el-text-color-secondary);
 

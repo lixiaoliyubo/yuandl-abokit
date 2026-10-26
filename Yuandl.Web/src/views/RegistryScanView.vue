@@ -77,6 +77,7 @@ onBeforeUnmount(() => {
   unsubscribeDone?.()
 })
 
+/** 返回选中的 Roots。 */
 function selectedRoots(): string[] {
   const roots: string[] = []
   if (isHkcu.value) roots.push('HKCU')
@@ -91,6 +92,7 @@ function errorText(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
+/** 响应扫描事件。 */
 async function onScan(): Promise<void> {
   if (!nativeBridgeAvailable) {
     ElMessage.warning(t('pages.registryScan.bridgeUnavailable'))
@@ -116,15 +118,17 @@ async function onScan(): Promise<void> {
   }
 }
 
+/** 响应选中项改变事件。 */
 function onSelectionChange(rows: ScanEntry[]): void {
   selected.value = rows
 }
 
-/** 表头全选 / 取消全选（旧 `OnToggleSelectAll` 的等价物）。 */
+/** 切换选择全部。 */
 function toggleSelectAll(): void {
   tableRef.value?.toggleAllSelection()
 }
 
+/** 响应删除事件。 */
 async function onDelete(entry: ScanEntry): Promise<void> {
   try {
     await hostApi.native.deleteRegistryValue(entry.address, entry.valueName)
@@ -184,7 +188,7 @@ async function onDeleteSelected(): Promise<void> {
   }
 }
 
-/** 「定位位置」——regedit 跳到该项（旧地址列右键菜单）。 */
+/** 响应定位事件。 */
 async function onLocate(entry: ScanEntry): Promise<void> {
   try {
     await hostApi.native.openRegistryLocation(entry.address)
@@ -194,7 +198,7 @@ async function onLocate(entry: ScanEntry): Promise<void> {
   }
 }
 
-/** 「复制地址」——复制完整注册表路径（旧 `OnCopyButton`）。 */
+/** 响应复制 Address 事件。 */
 async function onCopyAddress(entry: ScanEntry): Promise<void> {
   try {
     await hostApi.native.copyText(entry.address)
@@ -204,6 +208,7 @@ async function onCopyAddress(entry: ScanEntry): Promise<void> {
   }
 }
 
+/** 响应 More 事件。 */
 async function onMore(command: string, row: ScanEntry): Promise<void> {
   switch (command) {
     case 'locate':
@@ -281,7 +286,7 @@ async function onMore(command: string, row: ScanEntry): Promise<void> {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .registry-scan {
   display: flex;
   flex-direction: column;
@@ -303,7 +308,7 @@ async function onMore(command: string, row: ScanEntry): Promise<void> {
 
 .hint {
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 /* 表格占满剩余空间：height=100% 需要确定高度的父级，flex 子项由这里给尺寸 */

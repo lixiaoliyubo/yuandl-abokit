@@ -143,10 +143,12 @@ const previewStyle = computed(() => ({
   animationFillMode: fillMode.value,
 }))
 
+/** 回放。 */
 function replay(): void {
   replaySeed.value++
 }
 
+/** 复制内容。 */
 async function copy(text: string): Promise<void> {
   await navigator.clipboard.writeText(text)
   ElMessage.success(t('pages.cssAnim.copied'))
@@ -262,7 +264,7 @@ async function copy(text: string): Promise<void> {
     justify-content: center;
     background: var(--el-color-primary-light-3);
     color: var(--el-color-white);
-    font-size: 14px;
+    font-size: var(--yd-font-base);
     font-weight: 600;
   }
 }
@@ -281,7 +283,7 @@ async function copy(text: string): Promise<void> {
       /* 🔴 标签列宽随语言变（英文标签更长）——由组件里的 labelWidth 注入 */
       width: var(--label-w, 66px);
       flex-shrink: 0;
-      font-size: 13px;
+      font-size: var(--yd-font-xs);
       color: var(--el-text-color-secondary);
     }
   }
@@ -294,7 +296,7 @@ async function copy(text: string): Promise<void> {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
     margin-bottom: 4px;
   }
@@ -305,7 +307,7 @@ async function copy(text: string): Promise<void> {
     border-radius: 8px;
     background: var(--el-fill-color-light);
     font-family: Consolas, monospace;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     line-height: 1.6;
     white-space: pre-wrap;
     word-break: break-all;
@@ -313,7 +315,7 @@ async function copy(text: string): Promise<void> {
 }
 
 .tip {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

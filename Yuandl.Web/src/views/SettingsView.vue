@@ -67,6 +67,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowRight, Check } from '@element-plus/icons-vue'
+import { useI18n } from 'vue-i18n'
 
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { useFontStore, FONT_SCALES } from '@/stores/font'
@@ -81,11 +82,37 @@ import type {
 } from '@/types/host'
 defineOptions({ name: "settings" });
 
+const { t, locale } = useI18n()
+
 const nativeBridgeAvailable = isDomainAvailable('native')
 const fileBridgeAvailable = isDomainAvailable('file')
 
 /* ---- 全局字号（原「全局字号设置」独立页并入；localStorage 持久化，与 appsettings 无关） ---- */
 const font = useFontStore()
+
+/**
+ * 字号档位 → 显示名（走词条，切语言自动重算）。
+ *
+ * 🔴 `FONT_SCALES` 在共享 store 里（`src/stores/font.ts`），它的 `label` 是中文常量。
+ *    那份常量属于共享层，别处也可能引用 —— **不改它**，
+ *    在本页自建一份「档位 → 词条」的显示名映射。
+ */
+const fontScaleLabels = computed<Record<string, string>>(() => ({
+  md: t('pages.settings.appearance.scale.md'),
+  lg: t('pages.settings.appearance.scale.lg'),
+  xl: t('pages.settings.appearance.scale.xl'),
+  xxl: t('pages.settings.appearance.scale.xxl'),
+  xxxl: t('pages.settings.appearance.scale.xxxl'),
+}))
+
+/**
+ * 列表连接符 —— 中文用「、」，英文用「, 」。
+ *
+ * 🔴 只用于**分隔展示项**（保存的段名、模型清单），项本身是数据。
+ */
+function joinList(items: string[]): string {
+  return items.join(locale.value === 'en-US' ? ', ' : '、')
+}
 
 /* -------------------------------------------------------------------------- */
 /* 卡片折叠（偏好落 appsettings.json 的 App:SettingsCollapsed —— 组件会被路由销毁重建，
@@ -150,16 +177,17 @@ async function persistCollapsed(): Promise<void> {
   try {
     await hostApi.native.saveAppSettings({ App: { SettingsCollapsed: { ...collapsed.value } } })
   } catch (cause: unknown) {
-    ElMessage.error(`保存卡片折叠状态失败：${messageOf(cause)}`)
+    ElMessage.error(t('pages.settings.msg.saveCollapseFailed', { msg: messageOf(cause) }))
   }
 }
 
+/** 切换卡片。 */
 function toggleCard(key: CardKey): void {
   collapsed.value[key] = !collapsed.value[key]
   void persistCollapsed()
 }
 
-/** 全部展开 / 全部收起。 */
+/** 切换全部。 */
 function toggleAll(expand: boolean): void {
   for (const key of CARD_KEYS) {
     collapsed.value[key] = !expand
@@ -167,7 +195,7 @@ function toggleAll(expand: boolean): void {
   void persistCollapsed()
 }
 
-/** 读取 localStorage 中的折叠状态残留（读不到就返回 null）。 */
+/** 读取旧版折叠的。 */
 function readLegacyCollapsed(): Record<CardKey, boolean> | null {
   try {
     const raw = localStorage.getItem(LEGACY_COLLAPSE_KEY)
@@ -180,7 +208,7 @@ function readLegacyCollapsed(): Record<CardKey, boolean> | null {
   }
 }
 
-/** 清掉 localStorage 折叠状态键：否则用户日后手工删掉配置里的 SettingsCollapsed，会被这份陈旧值复活。 */
+/** 清空旧版折叠的。 */
 function clearLegacyCollapsed(): void {
   try {
     localStorage.removeItem(LEGACY_COLLAPSE_KEY)
@@ -319,12 +347,18 @@ const providerSaving = ref(false)
 /* ---- 云音乐 ---- */
 
 /**
- * 云音乐接口地址的占位与说明文案。
- * 🔴 走常量而不是直接写在模板属性里：模板静态属性值含 `//` 会被 Volar 误当行注释，
+ * 云音乐接口地址的占位文案。
+ * 🔴 走常量而不是直接写在模板属性里：模板静态属性值含 `//` 会被 Volar 误当注释，
  * 导致该行之后的作用域丢失（TS2304）。所有含 `//` 的文案都必须绑定。
  */
 const CLOUD_API_PLACEHOLDER = 'http://localhost:5050'
-const CLOUD_API_HINT = '填写云音乐服务的根地址（不含路径），例如 http://localhost:5050；播放器会请求 {地址}/api/search?keyword=关键字&page=1'
+
+/**
+ * 云音乐接口说明文案（走词条）。
+ * 🔴 词条里的字面花括号 `{地址}` 必须转义成 `\{地址\}` ——
+ * 否则 vue-i18n 把它当具名占位符解析，非 ASCII 标识符直接抛编译错误。
+ */
+const cloudApiHint = computed(() => t('pages.settings.cloud.hint'))
 
 /** 云音乐接口连通性探测结果（宿主 `CloudProbe` 的 camelCase 投影）。 */
 interface CloudProbeResult {
@@ -343,11 +377,15 @@ const musicForm = ref({
 
 /* ---- 数据库 ---- */
 
+/**
+ * 可选数据库类型。
+ * 🔴 `label` 是中文常量 → 改存 `labelKey`，显示时用 `t()` 取。
+ */
 const DB_PROVIDERS = [
-  { value: 'Sqlite', label: 'SQLite（本地文件）' },
-  { value: 'MySql', label: 'MySQL / TiDB' },
-  { value: 'SqlServer', label: 'SQL Server' },
-  { value: 'PostgreSQL', label: 'PostgreSQL' },
+  { value: 'Sqlite', labelKey: 'pages.settings.db.provider.sqlite' },
+  { value: 'MySql', labelKey: 'pages.settings.db.provider.mysql' },
+  { value: 'SqlServer', labelKey: 'pages.settings.db.provider.sqlServer' },
+  { value: 'PostgreSQL', labelKey: 'pages.settings.db.provider.postgreSql' },
 ] as const
 
 const dbForm = ref({
@@ -371,7 +409,8 @@ const configPath = computed(() => settings.value?.path ?? '')
 const dbProviderLabel = computed(() => {
   const db = database.value
   if (!db) return '—'
-  return db.configured ? db.provider : '未配置'
+  // 已配置时显示的是**宿主返回的 provider 标识**（数据，不翻译）
+  return db.configured ? db.provider : t('pages.settings.status.notConfigured')
 })
 
 /** 内置供应商（不可删除）。 */
@@ -470,7 +509,7 @@ async function loadSettings(): Promise<void> {
     dbForm.value.connectionString = sectionString('Database', 'ConnectionString')
     dbForm.value.result = null
   } catch (cause: unknown) {
-    ElMessage.error(`读取设置失败：${messageOf(cause)}`)
+    ElMessage.error(t('pages.settings.msg.loadFailed', { msg: messageOf(cause) }))
   } finally {
     loading.value = false
   }
@@ -484,7 +523,7 @@ onMounted(loadSettings)
 
 async function save(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用，设置需要桌面宿主')
+    ElMessage.warning(t('pages.settings.msg.hostUnavailable'))
     return
   }
 
@@ -561,16 +600,16 @@ async function save(): Promise<void> {
 
     const result = await hostApi.native.saveAppSettings(patch)
     if (result.applied.length === 0) {
-      ElMessage.warning('没有可写入的配置段')
+      ElMessage.warning(t('pages.settings.msg.noWritableSection'))
       return
     }
 
-    ElMessage.success(`设置已保存（${result.applied.join('、')}）`)
+    ElMessage.success(t('pages.settings.msg.saved', { sections: joinList(result.applied) }))
 
     // 保存后重新读盘：界面永远显示"文件里现在是什么"，而不是"我以为写了什么"
     await loadSettings()
   } catch (cause: unknown) {
-    ElMessage.error(`保存设置失败：${messageOf(cause)}`)
+    ElMessage.error(t('pages.settings.msg.saveFailed', { msg: messageOf(cause) }))
   } finally {
     saving.value = false
   }
@@ -582,29 +621,37 @@ async function save(): Promise<void> {
 
 async function browseTool(kind: 'ffmpeg' | 'adb'): Promise<void> {
   if (!fileBridgeAvailable) {
-    ElMessage.warning('文件对话框需要桌面宿主')
+    ElMessage.warning(t('pages.settings.msg.fileDialogUnavailable'))
     return
   }
 
   try {
     const result = await hostApi.file.pickOpen({
-      title: kind === 'ffmpeg' ? '选择 ffmpeg.exe' : '选择 adb.exe',
-      filter: `${kind.toUpperCase()} 程序|${kind}.exe|所有文件|*.*`,
+      title: kind === 'ffmpeg' ? t('pages.settings.dialog.pickFfmpeg') : t('pages.settings.dialog.pickAdb'),
+      // 🔴 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
+      //    → 词条里拆开存，这里拼回去。
+      filter: [
+        t('pages.settings.filter.progDesc', { kind: kind.toUpperCase() }),
+        `${kind}.exe`,
+        t('pages.settings.filter.allDesc'),
+        '*.*',
+      ].join('|'),
     })
     if (result.canceled || result.paths.length === 0) return
     toolPaths.value[kind] = result.paths[0]
     await checkTool(kind)
   } catch (cause: unknown) {
-    ElMessage.error(`选择失败：${messageOf(cause)}`)
+    ElMessage.error(t('pages.settings.msg.pickFailed', { msg: messageOf(cause) }))
   }
 }
 
+/** 检查工具。 */
 async function checkTool(kind: 'ffmpeg' | 'adb'): Promise<void> {
   if (!nativeBridgeAvailable) return
   try {
     toolChecks.value[kind] = await hostApi.native.checkToolPath(kind, toolPaths.value[kind])
   } catch (cause: unknown) {
-    ElMessage.error(`校验失败：${messageOf(cause)}`)
+    ElMessage.error(t('pages.settings.msg.checkFailed', { msg: messageOf(cause) }))
   }
 }
 
@@ -621,7 +668,7 @@ async function checkTool(kind: 'ffmpeg' | 'adb'): Promise<void> {
 async function testCloudApi(): Promise<void> {
   const baseUrl = musicForm.value.baseUrl.trim()
   if (baseUrl.length === 0) {
-    ElMessage.info('请先填写接口地址')
+    ElMessage.info(t('pages.settings.msg.cloudBaseUrlRequired'))
     return
   }
 
@@ -655,7 +702,7 @@ async function testProvider(name: string): Promise<void> {
   }
 }
 
-/** 打开新增对话框（可选预填某个模板）。 */
+/** 打开提供方对话框。 */
 function openProviderDialog(template?: AiProviderTemplate): void {
   providerDraft.value = {
     templateKey: template?.key ?? '',
@@ -667,7 +714,7 @@ function openProviderDialog(template?: AiProviderTemplate): void {
   providerDialogVisible.value = true
 }
 
-/** 切换模板时同步预填名称/基地址/模型（用户仍可改）。 */
+/** 应用模板。 */
 function applyTemplate(templateKey: string): void {
   const template = templates.value.find((t) => t.key === templateKey || t.name === templateKey)
   if (!template) return
@@ -676,17 +723,17 @@ function applyTemplate(templateKey: string): void {
   providerDraft.value.model = template.model
 }
 
-/** 保存新供应商（先写供应商定义，再写 Key）。 */
+/** 保存 New 提供方。 */
 async function saveNewProvider(): Promise<void> {
   const draft = providerDraft.value
   const name = draft.name.trim()
 
   if (name.length === 0) {
-    ElMessage.warning('请填写供应商名称（同时作为配置文件里的键）')
+    ElMessage.warning(t('pages.settings.msg.providerNameRequired'))
     return
   }
   if (draft.baseUrl.trim().length === 0) {
-    ElMessage.warning('请填写基地址（OpenAI 兼容端点，如 https://open.bigmodel.cn/api/paas/v4/）')
+    ElMessage.warning(t('pages.settings.msg.providerBaseUrlRequired'))
     return
   }
 
@@ -702,23 +749,27 @@ async function saveNewProvider(): Promise<void> {
       await hostApi.native.saveAppSettings({ AiApiKeys: { [saved.name]: draft.apiKey.trim() } })
     }
 
-    ElMessage.success(`供应商「${saved.name}」已保存`)
+    ElMessage.success(t('pages.settings.msg.providerSaved', { name: saved.name }))
     providerDialogVisible.value = false
     await loadSettings()
   } catch (cause: unknown) {
-    ElMessage.error(`保存失败：${messageOf(cause)}`)
+    ElMessage.error(t('pages.settings.msg.providerSaveFailed', { msg: messageOf(cause) }))
   } finally {
     providerSaving.value = false
   }
 }
 
-/** 删除自定义供应商（连同 Key）。 */
+/** 移除提供方。 */
 async function removeProvider(provider: AiProviderEntry): Promise<void> {
   try {
     await ElMessageBox.confirm(
-      `删除供应商「${provider.label}」会同时清除它的 API Key，确定继续？`,
-      '删除供应商',
-      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' },
+      t('pages.settings.msg.removeProviderConfirm', { label: provider.label }),
+      t('pages.settings.msg.removeProviderTitle'),
+      {
+        type: 'warning',
+        confirmButtonText: t('pages.settings.btn.delete'),
+        cancelButtonText: t('pages.settings.btn.cancel'),
+      },
     )
   } catch {
     return
@@ -726,10 +777,10 @@ async function removeProvider(provider: AiProviderEntry): Promise<void> {
 
   try {
     await hostApi.native.deleteAiProvider(provider.name)
-    ElMessage.success(`已删除「${provider.name}」`)
+    ElMessage.success(t('pages.settings.msg.providerRemoved', { name: provider.name }))
     await loadSettings()
   } catch (cause: unknown) {
-    ElMessage.error(`删除失败：${messageOf(cause)}`)
+    ElMessage.error(t('pages.settings.msg.removeFailed', { msg: messageOf(cause) }))
   }
 }
 
@@ -740,7 +791,7 @@ async function removeProvider(provider: AiProviderEntry): Promise<void> {
 async function testDatabase(): Promise<void> {
   const cs = dbForm.value.connectionString.trim()
   if (cs.length === 0) {
-    ElMessage.info('请先填写连接串（已保存的连接串出于安全不回读，测试需要完整串）')
+    ElMessage.info(t('pages.settings.msg.connStringRequired'))
     return
   }
 
@@ -762,40 +813,44 @@ async function testDatabase(): Promise<void> {
 function addFeatureFlag(): void {
   const key = newFeatureKey.value.trim()
   if (key.length === 0) {
-    ElMessage.warning('请输入开关名称')
+    ElMessage.warning(t('pages.settings.msg.flagNameRequired'))
     return
   }
   if (featureFlags.value.some((flag) => flag.key === key)) {
-    ElMessage.warning('该开关已存在')
+    ElMessage.warning(t('pages.settings.msg.flagExists'))
     return
   }
   featureFlags.value.push({ key, value: false })
   newFeatureKey.value = ''
 }
 
+/** 移除 Feature 标记。 */
 function removeFeatureFlag(key: string): void {
   featureFlags.value = featureFlags.value.filter((flag) => flag.key !== key)
 }
 
+/** 打开配置文件。 */
 async function openConfigFile(): Promise<void> {
   if (!nativeBridgeAvailable) return
   try {
     await hostApi.native.openAppSettingsFile()
   } catch (cause: unknown) {
-    ElMessage.error(`打开失败：${messageOf(cause)}`)
+    ElMessage.error(t('pages.settings.msg.openFailed', { msg: messageOf(cause) }))
   }
 }
 
+/** 复制路径。 */
 async function copyPath(): Promise<void> {
   if (configPath.value.length === 0) return
   try {
     await hostApi.native.copyText(configPath.value)
-    ElMessage.success('路径已复制')
+    ElMessage.success(t('pages.settings.msg.pathCopied'))
   } catch {
-    ElMessage.warning('复制失败')
+    ElMessage.warning(t('pages.settings.msg.copyFailed'))
   }
 }
 
+/** 返回消息。 */
 function messageOf(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
@@ -805,17 +860,17 @@ function messageOf(cause: unknown): string {
   <div class="settings">
     <el-card shadow="never" class="settings__bar">
       <div class="settings__bar-inner">
-        <span class="settings__title">应用设置</span>
+        <span class="settings__title">{{ t('pages.settings.title') }}</span>
         <span class="settings__hint">
-          配置文件：<code class="mono">{{ configPath || '（尚未生成）' }}</code>
+          {{ t('pages.settings.bar.configFile') }}<code class="mono">{{ configPath || t('pages.settings.bar.notGenerated') }}</code>
         </span>
         <span class="settings__spacer" />
         <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
-        <el-button text @click="toggleAll(true)">全部展开</el-button>
-        <el-button text @click="toggleAll(false)">全部收起</el-button>
-        <el-button :disabled="!configPath" @click="copyPath">复制路径</el-button>
-        <el-button @click="openConfigFile">打开所在目录</el-button>
-        <el-button :loading="loading" @click="loadSettings">刷新</el-button>
+        <el-button text @click="toggleAll(true)">{{ t('pages.settings.btn.expandAll') }}</el-button>
+        <el-button text @click="toggleAll(false)">{{ t('pages.settings.btn.collapseAll') }}</el-button>
+        <el-button :disabled="!configPath" @click="copyPath">{{ t('pages.settings.btn.copyPath') }}</el-button>
+        <el-button @click="openConfigFile">{{ t('pages.settings.btn.openFolder') }}</el-button>
+        <el-button :loading="loading" @click="loadSettings">{{ t('pages.settings.btn.refresh') }}</el-button>
       </div>
     </el-card>
 
@@ -827,7 +882,7 @@ function messageOf(cause: unknown): string {
             <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.app }">
               <ArrowRight />
             </el-icon>
-            <span class="settings__card-title">通用</span>
+            <span class="settings__card-title">{{ t('pages.settings.card.app') }}</span>
             <el-tag size="small" type="info" effect="plain">App</el-tag>
           </div>
         </template>
@@ -835,26 +890,24 @@ function messageOf(cause: unknown): string {
         <div v-show="!collapsed.app" class="settings__rows">
           <div class="settings__row">
             <div class="settings__row-main">
-              <span class="settings__row-label">启动时恢复上次页面</span>
-              <span class="settings__row-desc">打开应用时回到上次停留的页面，而不是概览页。</span>
+              <span class="settings__row-label">{{ t('pages.settings.app.restoreLastRoute') }}</span>
+              <span class="settings__row-desc">{{ t('pages.settings.app.restoreLastRouteDesc') }}</span>
             </div>
             <el-switch v-model="appSettings.restoreLastRoute" />
           </div>
 
           <div class="settings__row">
             <div class="settings__row-main">
-              <span class="settings__row-label">关闭按钮最小化到托盘</span>
-              <span class="settings__row-desc">点右上角关闭时隐藏到通知区域，而不是退出程序。</span>
+              <span class="settings__row-label">{{ t('pages.settings.app.minimizeToTray') }}</span>
+              <span class="settings__row-desc">{{ t('pages.settings.app.minimizeToTrayDesc') }}</span>
             </div>
             <el-switch v-model="appSettings.minimizeToTrayOnClose" />
           </div>
 
           <div class="settings__row">
             <div class="settings__row-main">
-              <span class="settings__row-label">记录诊断日志</span>
-              <span class="settings__row-desc">
-                写入启动状态与桥接消息日志，排障时用；关掉可减少磁盘写入。
-              </span>
+              <span class="settings__row-label">{{ t('pages.settings.app.enableDiagnostics') }}</span>
+              <span class="settings__row-desc">{{ t('pages.settings.app.enableDiagnosticsDesc') }}</span>
             </div>
             <el-switch v-model="appSettings.enableDiagnostics" />
           </div>
@@ -868,9 +921,9 @@ function messageOf(cause: unknown): string {
             <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.appearance }">
               <ArrowRight />
             </el-icon>
-            <span class="settings__card-title">外观</span>
+            <span class="settings__card-title">{{ t('pages.settings.card.appearance') }}</span>
             <el-tag size="small" :type="font.scale === 'md' ? 'info' : 'primary'" effect="plain">
-              字号 {{ font.current.base }}px
+              {{ t('pages.settings.appearance.fontSize', { size: font.current.base }) }}
             </el-tag>
           </div>
         </template>
@@ -878,8 +931,8 @@ function messageOf(cause: unknown): string {
         <div v-show="!collapsed.appearance" class="settings__rows">
           <div class="settings__row">
             <div class="settings__row-main">
-              <span class="settings__row-label">全局字号</span>
-              <span class="settings__row-desc">五档基准字号（14–18px），全站文字与 Element Plus 组件同步缩放；选择后立即生效并记住。</span>
+              <span class="settings__row-label">{{ t('pages.settings.appearance.fontScale') }}</span>
+              <span class="settings__row-desc">{{ t('pages.settings.appearance.fontScaleDesc') }}</span>
             </div>
           </div>
           <div class="settings__font-scales">
@@ -892,7 +945,7 @@ function messageOf(cause: unknown): string {
             >
               <el-icon v-if="font.scale === s.value" class="settings__font-check"><Check /></el-icon>
               <span class="settings__font-base">{{ s.base }}px</span>
-              <span class="settings__font-label">{{ s.label }}</span>
+              <span class="settings__font-label">{{ fontScaleLabels[s.value] }}</span>
             </div>
           </div>
         </div>
@@ -905,34 +958,40 @@ function messageOf(cause: unknown): string {
             <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.features }">
               <ArrowRight />
             </el-icon>
-            <span class="settings__card-title">功能开关</span>
+            <span class="settings__card-title">{{ t('pages.settings.card.features') }}</span>
             <el-tag size="small" type="info" effect="plain">Features</el-tag>
             <span v-if="collapsed.features && featureFlags.length > 0" class="settings__badge">
-              {{ featureFlags.length }} 项
+              {{ t('pages.settings.features.count', { count: featureFlags.length }) }}
             </span>
           </div>
         </template>
 
         <div v-show="!collapsed.features" class="settings__rows">
-          <el-empty v-if="featureFlags.length === 0" description="还没有功能开关" :image-size="56" />
+          <el-empty
+            v-if="featureFlags.length === 0"
+            :description="t('pages.settings.features.empty')"
+            :image-size="56"
+          />
 
           <div v-for="flag in featureFlags" :key="flag.key" class="settings__row">
             <div class="settings__row-main">
               <span class="settings__row-label mono">{{ flag.key }}</span>
             </div>
             <el-switch v-model="flag.value" />
-            <el-button size="small" text type="danger" @click="removeFeatureFlag(flag.key)">移除</el-button>
+            <el-button size="small" text type="danger" @click="removeFeatureFlag(flag.key)">
+              {{ t('pages.settings.btn.remove') }}
+            </el-button>
           </div>
 
           <div class="settings__add">
             <el-input
               v-model="newFeatureKey"
               size="small"
-              placeholder="新开关名称，如 enableExperimentalTools"
+              :placeholder="t('pages.settings.features.placeholder')"
               class="settings__add-input"
               @keyup.enter="addFeatureFlag"
             />
-            <el-button size="small" @click="addFeatureFlag">添加</el-button>
+            <el-button size="small" @click="addFeatureFlag">{{ t('pages.settings.btn.add') }}</el-button>
           </div>
         </div>
       </el-card>
@@ -944,7 +1003,7 @@ function messageOf(cause: unknown): string {
             <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.tools }">
               <ArrowRight />
             </el-icon>
-            <span class="settings__card-title">工具路径</span>
+            <span class="settings__card-title">{{ t('pages.settings.card.tools') }}</span>
             <el-tag size="small" type="info" effect="plain">Ffmpeg / Adb</el-tag>
           </div>
         </template>
@@ -952,7 +1011,7 @@ function messageOf(cause: unknown): string {
         <div v-show="!collapsed.tools" class="settings__rows">
           <div class="settings__field-block">
             <div class="settings__field-head">
-              <span class="settings__row-label">FFmpeg 路径</span>
+              <span class="settings__row-label">{{ t('pages.settings.tools.ffmpegPath') }}</span>
               <el-tag
                 v-if="toolChecks.ffmpeg"
                 size="small"
@@ -961,22 +1020,24 @@ function messageOf(cause: unknown): string {
               >
                 {{ toolChecks.ffmpeg.message }}
               </el-tag>
-              <span v-else class="settings__row-desc">留空 = 自动探测（exe 同级 → 工作目录 → PATH）</span>
+              <span v-else class="settings__row-desc">{{ t('pages.settings.tools.ffmpegHint') }}</span>
             </div>
             <div class="settings__inline">
               <el-input
                 v-model="toolPaths.ffmpeg"
-                placeholder="例如 D:\\tools\\ffmpeg.exe"
+                :placeholder="t('pages.settings.tools.ffmpegPlaceholder')"
                 clearable
                 @blur="toolPaths.ffmpeg.trim() && checkTool('ffmpeg')"
               />
-              <el-button :disabled="!fileBridgeAvailable" @click="browseTool('ffmpeg')">浏览</el-button>
+              <el-button :disabled="!fileBridgeAvailable" @click="browseTool('ffmpeg')">
+                {{ t('pages.settings.btn.browse') }}
+              </el-button>
             </div>
           </div>
 
           <div class="settings__field-block">
             <div class="settings__field-head">
-              <span class="settings__row-label">ADB 路径</span>
+              <span class="settings__row-label">{{ t('pages.settings.tools.adbPath') }}</span>
               <el-tag
                 v-if="toolChecks.adb"
                 size="small"
@@ -985,16 +1046,18 @@ function messageOf(cause: unknown): string {
               >
                 {{ toolChecks.adb.message }}
               </el-tag>
-              <span v-else class="settings__row-desc">留空 = 按 ANDROID_HOME / 常见安装目录自动探测</span>
+              <span v-else class="settings__row-desc">{{ t('pages.settings.tools.adbHint') }}</span>
             </div>
             <div class="settings__inline">
               <el-input
                 v-model="toolPaths.adb"
-                placeholder="例如 D:\\Android\\platform-tools\\adb.exe"
+                :placeholder="t('pages.settings.tools.adbPlaceholder')"
                 clearable
                 @blur="toolPaths.adb.trim() && checkTool('adb')"
               />
-              <el-button :disabled="!fileBridgeAvailable" @click="browseTool('adb')">浏览</el-button>
+              <el-button :disabled="!fileBridgeAvailable" @click="browseTool('adb')">
+                {{ t('pages.settings.btn.browse') }}
+              </el-button>
             </div>
           </div>
         </div>
@@ -1007,12 +1070,14 @@ function messageOf(cause: unknown): string {
             <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.ai }">
               <ArrowRight />
             </el-icon>
-            <span class="settings__card-title">AI 模型配置</span>
-            <el-tag size="small" type="info" effect="plain">Key 回显自 appsettings.json</el-tag>
-            <span v-if="collapsed.ai" class="settings__badge">{{ providers.length }} 个供应商</span>
+            <span class="settings__card-title">{{ t('pages.settings.card.ai') }}</span>
+            <el-tag size="small" type="info" effect="plain">{{ t('pages.settings.ai.keyEchoTag') }}</el-tag>
+            <span v-if="collapsed.ai" class="settings__badge">
+              {{ t('pages.settings.ai.providerCount', { count: providers.length }) }}
+            </span>
             <span class="settings__spacer" />
             <el-button size="small" type="primary" text @click.stop="openProviderDialog()">
-              + 添加供应商
+              {{ t('pages.settings.ai.addProvider') }}
             </el-button>
           </div>
         </template>
@@ -1023,12 +1088,12 @@ function messageOf(cause: unknown): string {
             :closable="false"
             show-icon
             class="settings__notice"
-            title="API Key 直接读写 appsettings.json：输入框里就是文件里的原值（默认密文显示，点右侧小眼睛可查看）"
-            description="改完点保存即写回；清空输入框再保存 = 删除该 Key。测试连接走模型列表接口（GET {基地址}models）。内置供应商的基地址是代码常量，自定义项可改。"
+            :title="t('pages.settings.ai.alertTitle')"
+            :description="t('pages.settings.ai.alertDescription')"
           />
 
           <!-- 内置供应商 -->
-          <div class="settings__group-title">内置供应商</div>
+          <div class="settings__group-title">{{ t('pages.settings.ai.builtInGroup') }}</div>
           <div v-for="provider in builtInProviders" :key="provider.name" class="settings__provider">
             <div class="settings__provider-head">
               <span class="settings__provider-name">{{ provider.label }}</span>
@@ -1038,7 +1103,7 @@ function messageOf(cause: unknown): string {
                 :type="provider.configured ? 'success' : 'danger'"
                 effect="plain"
               >
-                {{ provider.configured ? '已配置' : '未配置' }}
+                {{ provider.configured ? t('pages.settings.status.configured') : t('pages.settings.status.notConfigured') }}
               </el-tag>
             </div>
             <div class="settings__inline">
@@ -1047,16 +1112,16 @@ function messageOf(cause: unknown): string {
                 type="password"
                 show-password
                 autocomplete="off"
-                placeholder="留空并保存 = 删除该 Key"
+                :placeholder="t('pages.settings.ai.keyPlaceholder')"
                 clearable
                 class="settings__key-input"
               />
               <el-button :loading="providerForms[provider.name]!.testing" @click="testProvider(provider.name)">
-                测试连接
+                {{ t('pages.settings.btn.testConnect') }}
               </el-button>
             </div>
             <div class="settings__field-head">
-              <span class="settings__row-desc mono">{{ provider.baseUrl || '（基地址由代码常量提供）' }}</span>
+              <span class="settings__row-desc mono">{{ provider.baseUrl || t('pages.settings.ai.baseUrlFromCode') }}</span>
             </div>
             <div v-if="providerForms[provider.name]!.result" class="settings__test-result">
               <el-tag
@@ -1064,27 +1129,27 @@ function messageOf(cause: unknown): string {
                 :type="providerForms[provider.name]!.result!.ok ? 'success' : 'danger'"
                 effect="plain"
               >
-                {{ providerForms[provider.name]!.result!.ok ? '连通' : '失败' }}
+                {{ providerForms[provider.name]!.result!.ok ? t('pages.settings.status.connected') : t('pages.settings.status.failed') }}
               </el-tag>
               <span class="settings__row-desc">{{ providerForms[provider.name]!.result!.message }}</span>
               <span
                 v-if="providerForms[provider.name]!.result!.models?.length"
                 class="settings__row-desc mono"
               >
-                {{ providerForms[provider.name]!.result!.models!.slice(0, 6).join('、') }}
+                {{ joinList(providerForms[provider.name]!.result!.models!.slice(0, 6)) }}
               </span>
             </div>
           </div>
 
           <!-- 自定义供应商 -->
           <div class="settings__group-title">
-            自定义供应商
-            <span class="settings__group-hint">（基地址与模型名可改，可删除）</span>
+            {{ t('pages.settings.ai.customGroup') }}
+            <span class="settings__group-hint">{{ t('pages.settings.ai.customGroupHint') }}</span>
           </div>
 
           <el-empty
             v-if="customProviders.length === 0"
-            description="还没有自定义供应商，点右上角「+ 添加供应商」"
+            :description="t('pages.settings.ai.emptyCustom')"
             :image-size="56"
           />
 
@@ -1096,10 +1161,12 @@ function messageOf(cause: unknown): string {
                 :type="item.configured ? 'success' : 'danger'"
                 effect="plain"
               >
-                {{ item.configured ? '已配置' : '未配置' }}
+                {{ item.configured ? t('pages.settings.status.configured') : t('pages.settings.status.notConfigured') }}
               </el-tag>
               <span class="settings__spacer" />
-              <el-button size="small" text type="danger" @click="removeProvider(item)">删除</el-button>
+              <el-button size="small" text type="danger" @click="removeProvider(item)">
+                {{ t('pages.settings.btn.delete') }}
+              </el-button>
             </div>
 
             <div class="settings__inline">
@@ -1108,17 +1175,17 @@ function messageOf(cause: unknown): string {
                 type="password"
                 show-password
                 autocomplete="off"
-                placeholder="留空并保存 = 删除该 Key"
+                :placeholder="t('pages.settings.ai.keyPlaceholder')"
                 clearable
                 class="settings__key-input"
               />
               <el-button :loading="providerForms[item.name]!.testing" @click="testProvider(item.name)">
-                测试连接
+                {{ t('pages.settings.btn.testConnect') }}
               </el-button>
             </div>
 
             <div class="settings__inline settings__inline--sub">
-              <span class="settings__sub-label">基地址</span>
+              <span class="settings__sub-label">{{ t('pages.settings.ai.baseUrlLabel') }}</span>
               <!--
                 🔴 占位符必须写成**绑定表达式**，不能是裸静态属性。
                 Volar 扫描静态属性值时会把字符串里的 `//` 当成行注释，
@@ -1127,8 +1194,11 @@ function messageOf(cause: unknown): string {
               <el-input v-model="providerForms[item.name]!.baseUrl" :placeholder="BASE_URL_PLACEHOLDER" />
             </div>
             <div class="settings__inline settings__inline--sub">
-              <span class="settings__sub-label">模型名称</span>
-              <el-input v-model="providerForms[item.name]!.model" placeholder="例如 glm-4-plus" />
+              <span class="settings__sub-label">{{ t('pages.settings.ai.modelLabel') }}</span>
+              <el-input
+                v-model="providerForms[item.name]!.model"
+                :placeholder="t('pages.settings.ai.modelPlaceholder')"
+              />
             </div>
 
             <div v-if="providerForms[item.name]!.result" class="settings__test-result">
@@ -1137,14 +1207,14 @@ function messageOf(cause: unknown): string {
                 :type="providerForms[item.name]!.result!.ok ? 'success' : 'danger'"
                 effect="plain"
               >
-                {{ providerForms[item.name]!.result!.ok ? '连通' : '失败' }}
+                {{ providerForms[item.name]!.result!.ok ? t('pages.settings.status.connected') : t('pages.settings.status.failed') }}
               </el-tag>
               <span class="settings__row-desc">{{ providerForms[item.name]!.result!.message }}</span>
               <span
                 v-if="providerForms[item.name]!.result!.models?.length"
                 class="settings__row-desc mono"
               >
-                {{ providerForms[item.name]!.result!.models!.slice(0, 6).join('、') }}
+                {{ joinList(providerForms[item.name]!.result!.models!.slice(0, 6)) }}
               </span>
             </div>
           </div>
@@ -1158,9 +1228,9 @@ function messageOf(cause: unknown): string {
             <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.cloud }">
               <ArrowRight />
             </el-icon>
-            <span class="settings__card-title">云音乐</span>
+            <span class="settings__card-title">{{ t('pages.settings.card.cloud') }}</span>
             <el-tag size="small" :type="musicForm.baseUrl.trim() ? 'success' : 'warning'" effect="plain">
-              {{ musicForm.baseUrl.trim() ? '已配置' : '未配置' }}
+              {{ musicForm.baseUrl.trim() ? t('pages.settings.status.configured') : t('pages.settings.status.notConfigured') }}
             </el-tag>
           </div>
         </template>
@@ -1168,16 +1238,16 @@ function messageOf(cause: unknown): string {
         <div v-show="!collapsed.cloud" class="settings__rows">
           <div class="settings__field-block">
             <div class="settings__field-head">
-              <span class="settings__row-label">API 接口地址</span>
+              <span class="settings__row-label">{{ t('pages.settings.cloud.apiLabel') }}</span>
               <el-tag
                 v-if="musicForm.result"
                 size="small"
                 :type="musicForm.result.ok ? 'success' : 'danger'"
                 effect="plain"
               >
-                {{ musicForm.result.ok ? '连通' : '失败' }}
+                {{ musicForm.result.ok ? t('pages.settings.status.connected') : t('pages.settings.status.failed') }}
               </el-tag>
-              <span v-else class="settings__row-desc">音乐播放器「云音乐」用它搜索歌曲并换直链</span>
+              <span v-else class="settings__row-desc">{{ t('pages.settings.cloud.apiHint') }}</span>
             </div>
             <div class="settings__inline">
               <el-input v-model="musicForm.baseUrl" :placeholder="CLOUD_API_PLACEHOLDER" clearable />
@@ -1186,19 +1256,22 @@ function messageOf(cause: unknown): string {
                 :disabled="musicForm.baseUrl.trim().length === 0"
                 @click="testCloudApi"
               >
-                测试连接
+                {{ t('pages.settings.btn.testConnect') }}
               </el-button>
             </div>
             <span v-if="musicForm.result" class="settings__row-desc">
               {{
                 musicForm.result.ok
-                  ? `连通：耗时 ${musicForm.result.latencyMs} ms，返回 ${musicForm.result.songCount} 首结果`
+                  ? t('pages.settings.cloud.okResult', {
+                      latency: musicForm.result.latencyMs,
+                      count: musicForm.result.songCount,
+                    })
                   : musicForm.result.message
               }}
             </span>
           </div>
 
-          <el-alert type="info" :closable="false" show-icon :title="CLOUD_API_HINT" />
+          <el-alert type="info" :closable="false" show-icon :title="cloudApiHint" />
         </div>
       </el-card>
 
@@ -1209,9 +1282,13 @@ function messageOf(cause: unknown): string {
             <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.database }">
               <ArrowRight />
             </el-icon>
-            <span class="settings__card-title">数据库配置</span>
+            <span class="settings__card-title">{{ t('pages.settings.card.database') }}</span>
             <el-tag size="small" :type="database?.configured ? 'success' : 'danger'" effect="plain">
-              {{ database?.configured ? `当前生效：${dbProviderLabel}` : '未配置' }}
+              {{
+                database?.configured
+                  ? t('pages.settings.db.currentProvider', { provider: dbProviderLabel })
+                  : t('pages.settings.status.notConfigured')
+              }}
             </el-tag>
           </div>
         </template>
@@ -1222,33 +1299,33 @@ function messageOf(cause: unknown): string {
             :closable="false"
             show-icon
             class="settings__notice"
-            title="连接串直接读写 appsettings.json 的原值（含明文口令）：不用重新粘贴，改完点保存即写回"
-            description="测试连接用的就是上面这串。清空再保存 = 删掉连接串键（宿主视为未配置）。"
+            :title="t('pages.settings.db.alertTitle')"
+            :description="t('pages.settings.db.alertDescription')"
           />
 
           <div class="settings__field-block">
             <div class="settings__field-head">
-              <span class="settings__row-label">数据库类型</span>
+              <span class="settings__row-label">{{ t('pages.settings.db.providerLabel') }}</span>
             </div>
             <el-select v-model="dbForm.provider" class="settings__db-select">
               <el-option
                 v-for="provider in DB_PROVIDERS"
                 :key="provider.value"
                 :value="provider.value"
-                :label="provider.label"
+                :label="t(provider.labelKey)"
               />
             </el-select>
           </div>
 
           <div class="settings__field-block">
             <div class="settings__field-head">
-              <span class="settings__row-label">连接串</span>
+              <span class="settings__row-label">{{ t('pages.settings.db.connStringLabel') }}</span>
             </div>
             <el-input
               v-model="dbForm.connectionString"
               type="textarea"
               :rows="3"
-              placeholder="SQLite：Data Source=D:\\data\\yuandl.db　|　MySQL：server=…;Port=…;Database=…;Uid=…;Pwd=…"
+              :placeholder="t('pages.settings.db.connStringPlaceholder')"
             />
           </div>
 
@@ -1258,11 +1335,11 @@ function messageOf(cause: unknown): string {
               :disabled="dbForm.connectionString.trim().length === 0"
               @click="testDatabase"
             >
-              测试连接
+              {{ t('pages.settings.btn.testConnect') }}
             </el-button>
             <template v-if="dbForm.result">
               <el-tag size="small" :type="dbForm.result.ok ? 'success' : 'danger'" effect="plain">
-                {{ dbForm.result.ok ? '连通' : '失败' }}
+                {{ dbForm.result.ok ? t('pages.settings.status.connected') : t('pages.settings.status.failed') }}
               </el-tag>
               <span class="settings__row-desc">{{ dbForm.result.message }}</span>
             </template>
@@ -1285,18 +1362,18 @@ function messageOf(cause: unknown): string {
             <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.about }">
               <ArrowRight />
             </el-icon>
-            <span class="settings__card-title">关于</span>
+            <span class="settings__card-title">{{ t('pages.settings.card.about') }}</span>
             <el-tag size="small" type="success" effect="plain">{{ about?.license || 'MIT' }}</el-tag>
           </div>
         </template>
 
         <div v-show="!collapsed.about" class="settings__rows">
           <div class="settings__row">
-            <span class="settings__row-label">应用版本</span>
+            <span class="settings__row-label">{{ t('pages.settings.about.version') }}</span>
             <span class="settings__row-value mono">v{{ about?.version || '—' }}</span>
           </div>
           <div class="settings__row">
-            <span class="settings__row-label">运行时</span>
+            <span class="settings__row-label">{{ t('pages.settings.about.runtime') }}</span>
             <span class="settings__row-value mono">.NET {{ about?.dotnet || '—' }}</span>
           </div>
           <div class="settings__row">
@@ -1304,20 +1381,20 @@ function messageOf(cause: unknown): string {
             <span class="settings__row-value mono">{{ about?.webview2 || '—' }}</span>
           </div>
           <div class="settings__row">
-            <span class="settings__row-label">操作系统</span>
+            <span class="settings__row-label">{{ t('pages.settings.about.os') }}</span>
             <span class="settings__row-value">{{ about?.os || '—' }}</span>
           </div>
           <div class="settings__row">
-            <span class="settings__row-label">官网</span>
+            <span class="settings__row-label">{{ t('pages.settings.about.site') }}</span>
             <a class="settings__row-value settings__link" href="https://yuandl.cn" target="_blank" rel="noopener">
-              yuandl.cn（源动力）
+              {{ t('pages.settings.about.siteLink') }}
             </a>
           </div>
           <div class="settings__sponsor">
-            <span class="settings__row-desc">如果这个工具箱对你有帮助，欢迎赞助支持开发：</span>
+            <span class="settings__row-desc">{{ t('pages.settings.about.sponsor') }}</span>
             <div class="settings__sponsor-qr">
-              <img src="@/assets/sponsor-wechat.jpg" alt="微信赞助" />
-              <img src="@/assets/sponsor-alipay.jpg" alt="支付宝赞助" />
+              <img src="@/assets/sponsor-wechat.jpg" :alt="t('pages.settings.about.sponsorWechatAlt')" />
+              <img src="@/assets/sponsor-alipay.jpg" :alt="t('pages.settings.about.sponsorAlipayAlt')" />
             </div>
           </div>
         </div>
@@ -1326,21 +1403,26 @@ function messageOf(cause: unknown): string {
 
     <div class="settings__footer">
       <span class="settings__footer-hint">
-        {{ settings?.exists ? '保存会按键合并写入现有文件' : '文件尚不存在，保存后会新建' }}
+        {{ settings?.exists ? t('pages.settings.footer.mergeHint') : t('pages.settings.footer.createHint') }}
       </span>
       <span class="settings__spacer" />
-      <el-button :disabled="saving" @click="loadSettings">放弃更改</el-button>
-      <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+      <el-button :disabled="saving" @click="loadSettings">{{ t('pages.settings.btn.discard') }}</el-button>
+      <el-button type="primary" :loading="saving" @click="save">{{ t('pages.settings.btn.save') }}</el-button>
     </div>
 
     <!-- ============ 添加供应商对话框 ============ -->
-    <el-dialog v-model="providerDialogVisible" title="添加供应商" width="560px" align-center>
+    <el-dialog
+      v-model="providerDialogVisible"
+      :title="t('pages.settings.dialog.addProviderTitle')"
+      width="560px"
+      align-center
+    >
       <div class="settings__dialog">
         <div class="settings__dialog-field">
-          <span class="settings__sub-label">预置模板</span>
+          <span class="settings__sub-label">{{ t('pages.settings.dialog.templateLabel') }}</span>
           <el-select
             v-model="providerDraft.templateKey"
-            placeholder="选一个快速填充（也可直接手填）"
+            :placeholder="t('pages.settings.dialog.templatePlaceholder')"
             class="settings__dialog-select"
             @change="applyTemplate"
           >
@@ -1348,24 +1430,35 @@ function messageOf(cause: unknown): string {
               v-for="template in usableTemplates"
               :key="template.name"
               :value="template.key || template.name"
-              :label="template.exists ? `${template.name}（已存在，将覆盖）` : template.name"
+              :label="template.exists ? t('pages.settings.dialog.templateExists', { name: template.name }) : template.name"
             />
           </el-select>
         </div>
 
         <div class="settings__dialog-field">
-          <span class="settings__sub-label">供应商名称</span>
-          <el-input v-model="providerDraft.name" placeholder="如 ZhipuGLM（同时作为配置文件里的键）" />
+          <span class="settings__sub-label">{{ t('pages.settings.dialog.providerNameLabel') }}</span>
+          <el-input
+            v-model="providerDraft.name"
+            :placeholder="t('pages.settings.dialog.providerNamePlaceholder')"
+          />
         </div>
 
         <div class="settings__dialog-field">
-          <span class="settings__sub-label">基地址</span>
-          <el-input v-model="providerDraft.baseUrl" placeholder="OpenAI 兼容端点，如 https://open.bigmodel.cn/api/paas/v4/" />
+          <span class="settings__sub-label">{{ t('pages.settings.dialog.baseUrlLabel') }}</span>
+          <!--
+            🔴 占位符必须写成**绑定表达式**，不能是裸静态属性。
+            Volar 扫描静态属性值时会把字符串里的 `//` 当成行注释，
+            截断后丢掉作用域，于是本行之后的代码全部报 TS2304。
+          -->
+          <el-input
+            v-model="providerDraft.baseUrl"
+            :placeholder="t('pages.settings.dialog.baseUrlPlaceholder')"
+          />
         </div>
 
         <div class="settings__dialog-field">
-          <span class="settings__sub-label">模型名称</span>
-          <el-input v-model="providerDraft.model" placeholder="如 glm-4-plus" />
+          <span class="settings__sub-label">{{ t('pages.settings.dialog.modelLabel') }}</span>
+          <el-input v-model="providerDraft.model" :placeholder="t('pages.settings.dialog.modelPlaceholder')" />
         </div>
 
         <div class="settings__dialog-field">
@@ -1374,14 +1467,16 @@ function messageOf(cause: unknown): string {
             v-model="providerDraft.apiKey"
             type="password"
             show-password
-            placeholder="可留空，之后再填"
+            :placeholder="t('pages.settings.dialog.apiKeyPlaceholder')"
           />
         </div>
       </div>
 
       <template #footer>
-        <el-button @click="providerDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="providerSaving" @click="saveNewProvider">保存</el-button>
+        <el-button @click="providerDialogVisible = false">{{ t('pages.settings.btn.cancel') }}</el-button>
+        <el-button type="primary" :loading="providerSaving" @click="saveNewProvider">
+          {{ t('pages.settings.btn.save') }}
+        </el-button>
       </template>
     </el-dialog>
   </div>
@@ -1408,12 +1503,12 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__title {
-  font-size: 15px;
+  font-size: var(--yd-font-base);
   font-weight: 600;
 }
 
 .settings__hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1476,12 +1571,12 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__card-title {
-  font-size: 14px;
+  font-size: var(--yd-font-base);
   font-weight: 600;
 }
 
 .settings__badge {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1512,18 +1607,18 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__row-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-primary);
 }
 
 .settings__row-desc {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   line-height: 1.6;
 }
 
 .settings__row-value {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   margin-left: auto;
 }
@@ -1599,7 +1694,7 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__font-label {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1641,7 +1736,7 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__sub-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   flex-shrink: 0;
   width: 76px;
@@ -1662,7 +1757,7 @@ function messageOf(cause: unknown): string {
 /* ---- AI 供应商 ---- */
 
 .settings__group-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
   padding: 10px 0 4px;
@@ -1670,7 +1765,7 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__group-hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   font-weight: 400;
   color: var(--el-text-color-secondary);
 }
@@ -1694,7 +1789,7 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__provider-name {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
@@ -1770,7 +1865,7 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__footer-hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 

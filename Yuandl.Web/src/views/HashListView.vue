@@ -29,6 +29,7 @@ const shownAlg = ref('SHA256')
 
 const ALG_OPTS = ['MD5', 'SHA1', 'SHA256', 'SHA512']
 
+/** 返回格式化尺寸。 */
 function fmtSize(n: number): string {
   if (n < 1024) return `${n} B`
   if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`
@@ -36,6 +37,7 @@ function fmtSize(n: number): string {
   return `${(n / 1024 ** 3).toFixed(2)} GB`
 }
 
+/** 选取目录。 */
 async function pickDir() {
   try {
     const r = await hostApi.file.pickFolder({ title: t('pages.hashList.pickDirTitle') })
@@ -48,6 +50,7 @@ async function pickDir() {
   }
 }
 
+/** 丢弃加载。 */
 function dropLoad(ev: DragEvent) {
   ev.preventDefault()
   const f = ev.dataTransfer?.files?.[0]
@@ -56,6 +59,7 @@ function dropLoad(ev: DragEvent) {
   ElMessage.info(t('pages.hashList.dropNotSupported'))
 }
 
+/** 扫描。 */
 async function scan() {
   if (!dir.value.trim()) {
     ElMessage.warning(t('pages.hashList.needDir'))
@@ -105,11 +109,12 @@ const tableRows = computed(() =>
   result.value.map((r, i) => ({ idx: i + 1, ...r, hash: r.hashes[shownAlg.value] ?? '—' })),
 )
 
+/** 导出 CSV。 */
 function exportCsv(alg?: string) {
   if (!result.value.length) return
   const useAlgs = alg ? [alg] : algorithms.value
   const header = [
-    t('pages.hashList.csvHeaderName'),
+    t('pages.hashList.colName'),
     t('pages.hashList.csvHeaderPath'),
     t('pages.hashList.csvHeaderSize'),
     ...useAlgs,
@@ -132,6 +137,7 @@ function exportCsv(alg?: string) {
   URL.revokeObjectURL(a.href)
 }
 
+/** 复制哈希。 */
 async function copyHash(row: HashDirectoryRow & { hash: string }) {
   try {
     await navigator.clipboard.writeText(`${row.hash} *${row.name}`)
@@ -141,10 +147,12 @@ async function copyHash(row: HashDirectoryRow & { hash: string }) {
   }
 }
 
+/** 复制全部。 */
 function copyAll(alg: string) {
   void copyBulk(alg)
 }
 
+/** 复制批量。 */
 async function copyBulk(alg: string) {
   const lines = result.value.map((r) => `${r.hashes[alg] ?? ''} *${r.name}`)
   try {
@@ -269,12 +277,12 @@ async function copyBulk(alg: string) {
 
 .mono {
   font-family: Consolas, 'Courier New', monospace;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .dim {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .ml {
@@ -314,7 +322,7 @@ async function copyBulk(alg: string) {
   margin-bottom: 10px;
 
   .err-line {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
   }
 }
 </style>

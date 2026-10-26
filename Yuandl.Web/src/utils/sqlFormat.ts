@@ -76,6 +76,7 @@ export const SQL_DIALECTS: readonly SqlDialectInfo[] = [
   { id: 'tsql', label: 'Transact-SQL', config: transactsql },
 ]
 
+/** 查找方言。 */
 function findDialect(id: string): SqlDialectInfo {
   const found = SQL_DIALECTS.find((item) => item.id === id)
   if (!found) {
@@ -128,6 +129,7 @@ const PARAM_TYPES = {
 
 const CRLF = '\r\n'
 
+/** 返回 indent 选项。 */
 function indentOptions(mode: SqlIndentMode): { tabWidth: number; useTabs: boolean } {
   switch (mode) {
     case 'four':

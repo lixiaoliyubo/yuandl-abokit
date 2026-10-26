@@ -28,6 +28,8 @@
  * 这些都在 `formatNewtonsoftJson` 里对齐了。
  */
 
+import { translate } from '@/locales'
+
 /* -------------------------------------------------------------------------- */
 /* 算法清单（含实测所需密钥长度）                                              */
 /* -------------------------------------------------------------------------- */
@@ -83,6 +85,7 @@ const HMAC_HASH: Record<string, 'SHA-256' | 'SHA-384' | 'SHA-512'> = {
 const textEncoder = new TextEncoder()
 const textDecoder = new TextDecoder('utf-8')
 
+/** 将字节转换为 Base64 地址。 */
 function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = ''
   const chunk = 0x8000
@@ -92,6 +95,7 @@ function bytesToBase64Url(bytes: Uint8Array): string {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
+/** 将 Base64 地址转换为字节。 */
 function base64UrlToBytes(value: string): Uint8Array {
   const padded = value.replace(/-/g, '+').replace(/_/g, '/')
   const binary = atob(padded.padEnd(Math.ceil(padded.length / 4) * 4, '='))
@@ -102,6 +106,7 @@ function base64UrlToBytes(value: string): Uint8Array {
   return bytes
 }
 
+/** 返回 Base64 地址 Decode 文本。 */
 function base64UrlDecodeText(value: string): string {
   return textDecoder.decode(base64UrlToBytes(value))
 }
@@ -213,14 +218,18 @@ const EMPTY_PARSE: JwtParseResult = {
   error: '',
 }
 
+/** 解析 JWT。 */
 export function parseJwt(token: string): JwtParseResult {
   if (!token) {
-    return { ...EMPTY_PARSE, error: '令牌为空' }
+    return { ...EMPTY_PARSE, error: translate('pages.jwtVerify.errors.tokenEmpty') }
   }
 
   const parts = token.split('.')
   if (parts.length !== 3) {
-    return { ...EMPTY_PARSE, error: `令牌应为 3 段（header.payload.signature），当前为 ${parts.length} 段` }
+    return {
+      ...EMPTY_PARSE,
+      error: translate('pages.jwtVerify.errors.tokenSegments', { count: parts.length }),
+    }
   }
 
   const [rawHeader, rawPayload, rawSignature] = parts
@@ -233,7 +242,9 @@ export function parseJwt(token: string): JwtParseResult {
   } catch (cause: unknown) {
     return {
       ...EMPTY_PARSE,
-      error: `无法解码令牌内容：${cause instanceof Error ? cause.message : String(cause)}`,
+      error: translate('pages.jwtVerify.errors.decodeFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
     }
   }
 
@@ -274,18 +285,28 @@ export async function verifyJwt(token: string, secretKey: string): Promise<JwtVe
   const alg = parsed.alg
   const hash = HMAC_HASH[alg]
   if (!hash) {
-    return { valid: false, reason: `不支持的签名算法 ${alg || '(空)'}（本页只支持 HS256 / HS384 / HS512）` }
+    return {
+      valid: false,
+      reason: translate('pages.jwtVerify.errors.unsupportedAlg', { alg: alg || '-' }),
+    }
   }
 
   // IdentityModel 的密钥长度下限（WebCrypto 不做这个检查）
   const keyBytes = asciiBytes(secretKey)
   const needed = requiredKeyLength(alg)
   if (keyBytes.length < needed) {
-    return { valid: false, reason: `密钥长度不足：${alg} 需要至少 ${needed} 字节，当前 ${keyBytes.length} 字节` }
+    return {
+      valid: false,
+      reason: translate('pages.jwtVerify.errors.keyTooShort', {
+        alg,
+        required: needed,
+        current: keyBytes.length,
+      }),
+    }
   }
 
   if (!parsed.rawSignature) {
-    return { valid: false, reason: '令牌没有签名段' }
+    return { valid: false, reason: translate('pages.jwtVerify.errors.noSignature') }
   }
 
   try {
@@ -301,10 +322,15 @@ export async function verifyJwt(token: string, secretKey: string): Promise<JwtVe
       textEncoder.encode(signingInput),
     )
     if (!valid) {
-      return { valid: false, reason: '签名不匹配' }
+      return { valid: false, reason: translate('pages.jwtVerify.errors.signatureMismatch') }
     }
   } catch (cause: unknown) {
-    return { valid: false, reason: `验签失败：${cause instanceof Error ? cause.message : String(cause)}` }
+    return {
+      valid: false,
+      reason: translate('pages.jwtVerify.errors.verifyFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    }
   }
 
   // 有效期校验
@@ -314,13 +340,13 @@ export async function verifyJwt(token: string, secretKey: string): Promise<JwtVe
   const nbf = payload.nbf
 
   if (typeof exp !== 'number') {
-    return { valid: false, reason: '缺少过期时间声明（exp）' }
+    return { valid: false, reason: translate('pages.jwtVerify.errors.missingExp') }
   }
   if (nowSeconds > exp) {
-    return { valid: false, reason: `令牌已过期（exp = ${exp}）` }
+    return { valid: false, reason: translate('pages.jwtVerify.errors.expired', { exp }) }
   }
   if (typeof nbf === 'number' && nowSeconds < nbf) {
-    return { valid: false, reason: `令牌尚未生效（nbf = ${nbf}）` }
+    return { valid: false, reason: translate('pages.jwtVerify.errors.notYetValid', { nbf }) }
   }
 
   return { valid: true, reason: '' }
@@ -375,24 +401,34 @@ export async function createJwt(
     return {
       ok: false,
       token: '',
-      error: `当前算法 ${algorithm} 需要非对称密钥，本页只支持对称密钥（HS256 / HS384 / HS512）`,
+      error: translate('pages.jwtVerify.errors.asymmetricRequired', { alg: algorithm }),
     }
   }
 
   const needed = requiredKeyLength(algorithm)
   if (secretKey.length < needed) {
-    return { ok: false, token: '', error: `当前算法 ${algorithm} 需要至少 ${needed} 位的密钥` }
+    return {
+      ok: false,
+      token: '',
+      error: translate('pages.jwtVerify.errors.asymmetricKeyLength', { alg: algorithm, required: needed }),
+    }
   }
 
   let source: Record<string, unknown>
   try {
     const parsed: unknown = JSON.parse(payloadJson)
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return { ok: false, token: '', error: '负载必须是一个 JSON 对象' }
+      return { ok: false, token: '', error: translate('pages.jwtVerify.errors.payloadNotObject') }
     }
     source = parsed as Record<string, unknown>
   } catch (cause: unknown) {
-    return { ok: false, token: '', error: `负载不是合法 JSON：${cause instanceof Error ? cause.message : String(cause)}` }
+    return {
+      ok: false,
+      token: '',
+      error: translate('pages.jwtVerify.errors.payloadInvalidJson', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    }
   }
 
   const nowSeconds = Math.floor(Date.now() / 1000)
@@ -477,6 +513,7 @@ const ASYM_CONFIG: Record<
   ES512: { importParams: { name: 'ECDSA', namedCurve: 'P-521' }, verifyParams: { name: 'ECDSA', hash: 'SHA-512' } },
 }
 
+/** 判断是否非对称。 */
 function isAsymmetric(alg: string): alg is AsymmetricAlgorithm {
   return (ASYMMETRIC_ALGORITHMS as readonly string[]).includes(alg)
 }
@@ -501,7 +538,7 @@ function base64ToBytes(value: string): Uint8Array {
 export function pemToDer(pem: string): { der: Uint8Array; label: string } {
   const match = /-----BEGIN ([A-Z ]+)-----([\s\S]*?)-----END \1-----/.exec(pem)
   if (!match) {
-    throw new Error('不是合法的 PEM（缺少 -----BEGIN ... ----- 头尾）')
+    throw new Error(translate('pages.jwtVerify.errors.invalidPem'))
   }
   return { der: base64ToBytes(match[2]), label: match[1] }
 }
@@ -511,6 +548,7 @@ function rsaJwkToDer(n: string, e: string): Uint8Array {
   const modulus = base64ToBytes(n)
   const exponent = base64ToBytes(e)
 
+  /** 编码长度。 */
   const encodeLength = (length: number): number[] => {
     if (length < 0x80) {
       return [length]
@@ -524,6 +562,7 @@ function rsaJwkToDer(n: string, e: string): Uint8Array {
     return [0x80 | bytes.length, ...bytes]
   }
   const tlv = (tag: number, content: number[]): number[] => [tag, ...encodeLength(content.length), ...content]
+  /** 去除首尾空白 Leading Zeros。 */
   const trimLeadingZeros = (bytes: Uint8Array): number[] => {
     let start = 0
     while (start < bytes.length - 1 && bytes[start] === 0) {
@@ -569,10 +608,18 @@ export async function verifyJwtAsymmetric(
   }
   const alg = (overrideAlg || parsed.alg || '').trim()
   if (!isAsymmetric(alg)) {
-    return { valid: false, reason: `算法 ${alg || '(空)'} 不是非对称算法（支持 ${ASYMMETRIC_ALGORITHMS.join(' / ')}）`, algorithm: alg, keySource: '' }
+    return {
+      valid: false,
+      reason: translate('pages.jwtVerify.errors.notAsymmetricAlg', {
+        alg: alg || '-',
+        supported: ASYMMETRIC_ALGORITHMS.join(' / '),
+      }),
+      algorithm: alg,
+      keySource: '',
+    }
   }
   if (!parsed.rawSignature) {
-    return { valid: false, reason: '令牌没有签名段', algorithm: alg, keySource: '' }
+    return { valid: false, reason: translate('pages.jwtVerify.errors.noSignature'), algorithm: alg, keySource: '' }
   }
 
   const config = ASYM_CONFIG[alg]
@@ -588,7 +635,7 @@ export async function verifyJwtAsymmetric(
       if (kty === 'RSA' && typeof key.n === 'string' && typeof key.e === 'string') {
         const der = rsaJwkToDer(key.n, key.e)
         cryptoKey = await crypto.subtle.importKey('spki', der as BufferSource, config.importParams, false, ['verify'])
-        keySource = `JWK（RSA，kid=${String(key.kid ?? '—')}）`
+        keySource = translate('pages.jwtVerify.keySources.jwkRsa', { kid: String(key.kid ?? '-') })
       } else if (kty === 'EC' && typeof key.x === 'string' && typeof key.y === 'string' && typeof key.crv === 'string') {
         cryptoKey = await crypto.subtle.importKey(
           'jwk',
@@ -597,19 +644,26 @@ export async function verifyJwtAsymmetric(
           false,
           ['verify'],
         )
-        keySource = `JWK（EC ${key.crv}）`
+        keySource = translate('pages.jwtVerify.keySources.jwkEc', { crv: key.crv })
       } else {
-        return { valid: false, reason: `不支持的 JWK 类型 ${kty || '?'}（需要 RSA 的 n/e 或 EC 的 x/y/crv）`, algorithm: alg, keySource: '' }
+        return {
+          valid: false,
+          reason: translate('pages.jwtVerify.errors.unsupportedJwk', { kty: kty || '?' }),
+          algorithm: alg,
+          keySource: '',
+        }
       }
     } else {
       const { der, label } = pemToDer(trimmed)
       cryptoKey = await crypto.subtle.importKey('spki', der as BufferSource, config.importParams, false, ['verify'])
-      keySource = `PEM ${label}`
+      keySource = translate('pages.jwtVerify.keySources.pem', { label })
     }
   } catch (cause: unknown) {
     return {
       valid: false,
-      reason: `公钥导入失败：${cause instanceof Error ? cause.message : String(cause)}`,
+      reason: translate('pages.jwtVerify.errors.publicKeyImportFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
       algorithm: alg,
       keySource,
     }
@@ -624,11 +678,18 @@ export async function verifyJwtAsymmetric(
       signature as BufferSource,
       textEncoder.encode(signingInput),
     )
-    return { valid, reason: valid ? '' : '签名不匹配（公钥与私钥不是一对，或内容被改过）', algorithm: alg, keySource }
+    return {
+      valid,
+      reason: valid ? '' : translate('pages.jwtVerify.errors.asymSignatureMismatch'),
+      algorithm: alg,
+      keySource,
+    }
   } catch (cause: unknown) {
     return {
       valid: false,
-      reason: `验签异常：${cause instanceof Error ? cause.message : String(cause)}`,
+      reason: translate('pages.jwtVerify.errors.asymVerifyFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
       algorithm: alg,
       keySource,
     }
@@ -663,23 +724,25 @@ export function checkClaims(
   const skew = options.clockSkewSeconds ?? 0
   const results: ClaimCheck[] = []
 
+  /** 返回格式化时间。 */
   const fmtTime = (seconds: number): string => {
     const date = new Date(seconds * 1000)
     const pad = (n: number) => String(n).padStart(2, '0')
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
   }
+  /** 返回 human 增量。 */
   const humanDelta = (seconds: number): string => {
     const abs = Math.abs(seconds)
     if (abs < 60) {
-      return `${abs} 秒`
+      return translate('pages.jwtVerify.durations.seconds', { count: abs })
     }
     if (abs < 3600) {
-      return `${Math.round(abs / 60)} 分钟`
+      return translate('pages.jwtVerify.durations.minutes', { count: Math.round(abs / 60) })
     }
     if (abs < 86400) {
-      return `${(abs / 3600).toFixed(1)} 小时`
+      return translate('pages.jwtVerify.durations.hours', { count: (abs / 3600).toFixed(1) })
     }
-    return `${(abs / 86400).toFixed(1)} 天`
+    return translate('pages.jwtVerify.durations.days', { count: (abs / 86400).toFixed(1) })
   }
 
   // exp
@@ -688,29 +751,44 @@ export function checkClaims(
     if (now > exp + skew) {
       results.push({
         name: 'exp',
-        value: `${fmtTime(exp)}（${exp}）`,
+        value: `${fmtTime(exp)} (${exp})`,
         status: 'fail',
-        message: `已过期 ${humanDelta(now - exp)}`,
+        message: translate('pages.jwtVerify.claimMessages.expired', { delta: humanDelta(now - exp) }),
       })
     } else {
       results.push({
         name: 'exp',
-        value: `${fmtTime(exp)}（${exp}）`,
+        value: `${fmtTime(exp)} (${exp})`,
         status: 'ok',
-        message: `还有 ${humanDelta(exp - now)} 才过期`,
+        message: translate('pages.jwtVerify.claimMessages.expiresIn', { delta: humanDelta(exp - now) }),
       })
     }
   } else {
-    results.push({ name: 'exp', value: '—', status: 'absent', message: '没有过期时间（永不过期，生产环境不建议）' })
+    results.push({
+      name: 'exp',
+      value: '—',
+      status: 'absent',
+      message: translate('pages.jwtVerify.claimMessages.noExpiry'),
+    })
   }
 
   // nbf
   if (typeof payload.nbf === 'number') {
     const nbf = payload.nbf
     if (now + skew < nbf) {
-      results.push({ name: 'nbf', value: `${fmtTime(nbf)}（${nbf}）`, status: 'fail', message: `尚未生效，还要等 ${humanDelta(nbf - now)}` })
+      results.push({
+        name: 'nbf',
+        value: `${fmtTime(nbf)} (${nbf})`,
+        status: 'fail',
+        message: translate('pages.jwtVerify.claimMessages.notYetValid', { delta: humanDelta(nbf - now) }),
+      })
     } else {
-      results.push({ name: 'nbf', value: `${fmtTime(nbf)}（${nbf}）`, status: 'ok', message: '已生效' })
+      results.push({
+        name: 'nbf',
+        value: `${fmtTime(nbf)} (${nbf})`,
+        status: 'ok',
+        message: translate('pages.jwtVerify.claimMessages.effective'),
+      })
     }
   }
 
@@ -718,9 +796,19 @@ export function checkClaims(
   if (typeof payload.iat === 'number') {
     const iat = payload.iat
     if (iat > now + skew) {
-      results.push({ name: 'iat', value: `${fmtTime(iat)}（${iat}）`, status: 'warn', message: `签发时间在未来 ${humanDelta(iat - now)}` })
+      results.push({
+        name: 'iat',
+        value: `${fmtTime(iat)} (${iat})`,
+        status: 'warn',
+        message: translate('pages.jwtVerify.claimMessages.issuedInFuture', { delta: humanDelta(iat - now) }),
+      })
     } else {
-      results.push({ name: 'iat', value: `${fmtTime(iat)}（${iat}）`, status: 'ok', message: `签发于 ${humanDelta(now - iat)} 前` })
+      results.push({
+        name: 'iat',
+        value: `${fmtTime(iat)} (${iat})`,
+        status: 'ok',
+        message: translate('pages.jwtVerify.claimMessages.issuedAgo', { delta: humanDelta(now - iat) }),
+      })
     }
   }
 
@@ -731,10 +819,13 @@ export function checkClaims(
       name: 'iss',
       value: iss || '—',
       status: iss === options.expectedIssuer ? 'ok' : 'fail',
-      message: iss === options.expectedIssuer ? '与期望一致' : `期望 ${options.expectedIssuer}`,
+      message:
+        iss === options.expectedIssuer
+          ? translate('pages.jwtVerify.claimMessages.matchesExpected')
+          : translate('pages.jwtVerify.claimMessages.expectIssuer', { value: options.expectedIssuer }),
     })
   } else if (iss) {
-    results.push({ name: 'iss', value: iss, status: 'ok', message: '签发者' })
+    results.push({ name: 'iss', value: iss, status: 'ok', message: translate('pages.jwtVerify.claimMessages.issuer') })
   }
 
   const auds = Array.isArray(payload.aud) ? payload.aud.filter((item): item is string => typeof item === 'string') : typeof payload.aud === 'string' ? [payload.aud] : []
@@ -743,14 +834,21 @@ export function checkClaims(
       name: 'aud',
       value: auds.join(', ') || '—',
       status: auds.includes(options.expectedAudience) ? 'ok' : 'fail',
-      message: auds.includes(options.expectedAudience) ? '与期望一致' : `期望包含 ${options.expectedAudience}`,
+      message: auds.includes(options.expectedAudience)
+        ? translate('pages.jwtVerify.claimMessages.matchesExpected')
+        : translate('pages.jwtVerify.claimMessages.expectAudience', { value: options.expectedAudience }),
     })
   } else if (auds.length > 0) {
-    results.push({ name: 'aud', value: auds.join(', '), status: 'ok', message: '受众' })
+    results.push({ name: 'aud', value: auds.join(', '), status: 'ok', message: translate('pages.jwtVerify.claimMessages.audience') })
   }
 
   if (typeof payload.sub === 'string') {
-    results.push({ name: 'sub', value: payload.sub, status: 'ok', message: '主体（通常是用户 id）' })
+    results.push({
+      name: 'sub',
+      value: payload.sub,
+      status: 'ok',
+      message: translate('pages.jwtVerify.claimMessages.subject'),
+    })
   }
 
   return results
@@ -764,6 +862,7 @@ export async function generateRsaKeyPair(alg: AsymmetricAlgorithm = 'RS256'): Pr
     true,
     ['sign', 'verify'],
   )
+  /** 包装。 */
   const wrap = (pem: string, der: ArrayBuffer): string => {
     const base64 = btoa(String.fromCharCode(...new Uint8Array(der)))
     const lines = base64.match(/.{1,64}/g) ?? []

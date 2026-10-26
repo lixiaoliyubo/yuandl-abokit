@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { ApiHttpResponse, ApiHeaderPair } from '@/types/host'
@@ -11,6 +12,7 @@ import {
   formatDuration,
   prettyBody,
   statusLine,
+  statusLineKind,
   type BodyLanguage,
 } from '@/utils/apiClient/response'
 
@@ -27,7 +29,11 @@ import {
  *
  * 🔴 判「文本 / 二进制」的权威在宿主（`ApiHttpEngine` 三层判据），
  * 前端只消费 `bodyIsBinary` + `bodyBase64`，不自己猜。
+ *
+ * 🔴 词条在 `pages.apiClientResponse.*`（本面板专属）。
  */
+const { t } = useI18n()
+
 const props = defineProps<{
   response: ApiHttpResponse | null
   /** 请求是否在飞（此期间保留上一次结果，只叠加加载态） */
@@ -50,7 +56,22 @@ const clipboardAvailable = isDomainAvailable('native')
 // 概览（状态 / 耗时 / 大小 + 若干补充）
 // ---------------------------------------------------------------------------
 const tone = computed(() => statusTone(props.response))
-const statusText = computed(() => statusLine(props.response))
+/**
+ * 状态行文本。
+ *
+ * 🔴 「未发送 / 已取消」是界面文案 —— 工具层只给语义分类（`statusLineKind`），
+ *    这里按分类取对应词条。
+ */
+const statusText = computed(() => {
+  switch (statusLineKind(props.response)) {
+    case 'notSent':
+      return t('pages.apiClientResponse.statusNotSent')
+    case 'canceled':
+      return t('pages.apiClientResponse.statusCanceled')
+    default:
+      return statusLine(props.response)
+  }
+})
 const hasResult = computed(() => !!props.response)
 const failed = computed(() => !!props.response && !props.response.ok)
 
@@ -98,9 +119,9 @@ const languageLabel = computed(() => {
     case 'html':
       return 'HTML'
     case 'binary':
-      return '二进制'
+      return t('pages.apiClientResponse.langBinary')
     default:
-      return '文本'
+      return t('pages.apiClientResponse.langText')
   }
 })
 
@@ -216,7 +237,9 @@ const showCodeView = computed(() => !props.response?.bodyIsBinary && bodyLineCou
 /** 格式化是否真的生效（没生效时给一行小字提示，不弹错误） */
 const prettyNote = computed(() => {
   if (!pretty.value || language.value === 'binary' || !rawBody.value) return ''
-  if (prettyResult.value.error) return `格式化失败，已显示原文：${prettyResult.value.error}`
+  if (prettyResult.value.error) {
+    return t('pages.apiClientResponse.prettyFailed', { msg: prettyResult.value.error })
+  }
   if (!prettyResult.value.applied) return ''
   return ''
 })
@@ -254,9 +277,15 @@ const redirects = computed(() => props.response?.redirects ?? [])
 // ---------------------------------------------------------------------------
 // 动作
 // ---------------------------------------------------------------------------
-async function copy(text: string, what: string): Promise<void> {
+/**
+ * 复制一段文本。
+ *
+ * @param what 被复制对象的**词条 key**（如 `pages.apiClientResponse.targetHeaders`）
+ */
+async function copy(text: string, whatKey: string): Promise<void> {
+  const what = t(whatKey)
   if (!text) {
-    ElMessage.warning(`没有可复制的${what}`)
+    ElMessage.warning(t('pages.apiClientResponse.copyNothing', { what }))
     return
   }
 
@@ -266,10 +295,14 @@ async function copy(text: string, what: string): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`已复制${what}`)
+    ElMessage.success(t('pages.apiClientResponse.copyDone', { what }))
   } catch (cause: unknown) {
     // 剪贴板是全局独占资源，被别的进程占用时会失败（CLIPBRD_E_CANT_OPEN）
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(
+      t('pages.apiClientResponse.copyFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    )
   }
 }
 
@@ -293,22 +326,30 @@ const timelineText = computed(() => {
   const res = props.response
   if (!res) return ''
   const lines = [
-    `状态：${statusText.value}`,
-    `HTTP 版本：${res.httpVersion ?? '-'}`,
-    `方法：${res.method ?? '-'}`,
-    `最终 URL：${res.finalUrl ?? '-'}`,
-    `TTFB：${formatDuration(res.ttfbMs)}`,
-    `总耗时：${formatDuration(res.totalMs)}`,
-    `正文大小：${formatBytes(res.sizeBytes)}`,
-    `Content-Length（解压前）：${res.contentLengthHeader ?? '-'}`,
-    `字符集：${charsetLabel(res) || '-'}`,
-    `重定向：${redirects.value.length} 次`,
+    t('pages.apiClientResponse.tlStatus', { v: statusText.value }),
+    t('pages.apiClientResponse.tlHttpVersion', { v: res.httpVersion ?? '-' }),
+    t('pages.apiClientResponse.tlMethod', { v: res.method ?? '-' }),
+    t('pages.apiClientResponse.tlFinalUrl', { v: res.finalUrl ?? '-' }),
+    t('pages.apiClientResponse.tlTtfb', { v: formatDuration(res.ttfbMs) }),
+    t('pages.apiClientResponse.tlTotal', { v: formatDuration(res.totalMs) }),
+    t('pages.apiClientResponse.tlSize', { v: formatBytes(res.sizeBytes) }),
+    t('pages.apiClientResponse.tlContentLength', { v: res.contentLengthHeader ?? '-' }),
+    t('pages.apiClientResponse.tlCharset', { v: charsetLabel(res) || '-' }),
+    t('pages.apiClientResponse.tlRedirects', { n: redirects.value.length }),
   ]
   if (redirects.value.length > 0) {
-    lines.push('', '重定向链：', ...redirects.value.map((url, i) => `  ${i + 1}. ${url}`))
+    lines.push(
+      '',
+      t('pages.apiClientResponse.tlRedirectChain'),
+      ...redirects.value.map((url, i) => `  ${i + 1}. ${url}`),
+    )
   }
   if (res.errorCode) {
-    lines.push('', `错误码：${res.errorCode}`, `错误信息：${res.errorMessage ?? '-'}`)
+    lines.push(
+      '',
+      t('pages.apiClientResponse.tlErrorCode', { v: res.errorCode }),
+      t('pages.apiClientResponse.tlErrorMessage', { v: res.errorMessage ?? '-' }),
+    )
   }
   return lines.join('\n')
 })
@@ -323,17 +364,18 @@ const timelineText = computed(() => {
 
       <template v-if="response?.ok">
         <el-divider direction="vertical" />
-        <span class="resp__metric" title="从发起到收到响应头">
+        <span class="resp__metric" :title="t('pages.apiClientResponse.titleTtfb')">
           TTFB <b>{{ formatDuration(response.ttfbMs) }}</b>
         </span>
-        <span class="resp__metric" title="从发起到读完正文">
-          总计 <b>{{ formatDuration(response.totalMs) }}</b>
+        <span class="resp__metric" :title="t('pages.apiClientResponse.titleTotal')">
+          {{ t('pages.apiClientResponse.metricTotal') }}
+          <b>{{ formatDuration(response.totalMs) }}</b>
         </span>
         <span class="resp__metric">
-          大小 <b>{{ formatBytes(response.sizeBytes) }}</b>
+          {{ t('pages.apiClientResponse.metricSize') }} <b>{{ formatBytes(response.sizeBytes) }}</b>
         </span>
-        <span v-if="bodyLineCount > 1" class="resp__metric" title="正文行数">
-          行 <b>{{ bodyLineCount }}</b>
+        <span v-if="bodyLineCount > 1" class="resp__metric" :title="t('pages.apiClientResponse.metricLines')">
+          {{ t('pages.apiClientResponse.metricLines') }} <b>{{ bodyLineCount }}</b>
         </span>
         <span v-if="response.httpVersion" class="resp__metric">{{ response.httpVersion }}</span>
         <span v-if="charsetLabel(response)" class="resp__metric">{{ charsetLabel(response) }}</span>
@@ -346,9 +388,9 @@ const timelineText = computed(() => {
         link
         size="small"
         :disabled="!currentText()"
-        @click="copy(currentText(), '当前视图内容')"
+        @click="copy(currentText(), 'pages.apiClientResponse.targetView')"
       >
-        复制
+        {{ t('pages.apiClientResponse.btnCopy') }}
       </el-button>
     </div>
 
@@ -360,11 +402,15 @@ const timelineText = computed(() => {
       :closable="false"
       show-icon
       :title="`${response?.errorCode ?? 'Error'} —— ${statusText}`"
-      :description="response?.errorMessage ?? '请求未完成'"
+      :description="response?.errorMessage ?? t('pages.apiClientResponse.errNotCompleted')"
     />
 
     <!-- 未发送 -->
-    <el-empty v-if="!hasResult && !sending" description="尚未发送请求" :image-size="80" />
+    <el-empty
+      v-if="!hasResult && !sending"
+      :description="t('pages.apiClientResponse.emptyNotSent')"
+      :image-size="80"
+    />
     <el-skeleton v-else-if="!hasResult && sending" :rows="6" animated />
 
     <template v-else-if="hasResult">
@@ -372,16 +418,16 @@ const timelineText = computed(() => {
         <!-- ── 正文 ────────────────────────────────────────────── -->
         <el-tab-pane name="body">
           <template #label>
-            <span>正文<i v-if="languageLabel" class="resp__lang">{{ languageLabel }}</i></span>
+            <span>{{ t('pages.apiClientResponse.tabBody') }}<i v-if="languageLabel" class="resp__lang">{{ languageLabel }}</i></span>
           </template>
 
           <div class="resp__tools">
-            <el-checkbox v-model="pretty" size="small">格式化</el-checkbox>
-            <el-checkbox v-model="wrap" size="small">自动换行</el-checkbox>
+            <el-checkbox v-model="pretty" size="small">{{ t('pages.apiClientResponse.chkPretty') }}</el-checkbox>
+            <el-checkbox v-model="wrap" size="small">{{ t('pages.apiClientResponse.chkWrap') }}</el-checkbox>
             <el-input
               v-model="search"
               size="small"
-              placeholder="在正文中查找"
+              :placeholder="t('pages.apiClientResponse.phSearch')"
               clearable
               class="resp__search"
             >
@@ -395,12 +441,16 @@ const timelineText = computed(() => {
 
           <!-- 二进制：图片可预览，其余给字节提示 -->
           <div v-if="response?.bodyIsBinary" class="resp__binary">
-            <img v-if="imagePreviewUrl" :src="imagePreviewUrl" class="resp__image" alt="响应图片" />
+            <img v-if="imagePreviewUrl" :src="imagePreviewUrl" class="resp__image" :alt="t('pages.apiClientResponse.altImage')" />
             <div v-else class="resp__binary-hint">
               <el-icon><Document /></el-icon>
               <span>
-                二进制正文（{{ response.contentType || '未知类型' }}），{{ formatBytes(response.sizeBytes) }}。
-                已按 Base64 保留原始字节。
+                {{
+                  t('pages.apiClientResponse.binaryBody', {
+                    type: response.contentType || t('pages.apiClientResponse.unknownType'),
+                    size: formatBytes(response.sizeBytes),
+                  })
+                }}
               </span>
             </div>
           </div>
@@ -431,10 +481,10 @@ const timelineText = computed(() => {
         </el-tab-pane>
 
         <!-- ── 预览 ───────────────────────────────────────────── -->
-        <el-tab-pane label="预览" name="preview">
+        <el-tab-pane :label="t('pages.apiClientResponse.tabPreview')" name="preview">
           <div class="resp__tools">
             <span class="resp__hint">
-              按 HTML 渲染响应正文，对应旧版 <code>WebBrowser.NavigateToString</code>。
+              {{ t('pages.apiClientResponse.previewHint') }}
             </span>
           </div>
           <!--
@@ -448,42 +498,60 @@ const timelineText = computed(() => {
             referrerpolicy="no-referrer"
             :srcdoc="htmlPreview"
           />
-          <el-empty v-else description="正文为空" :image-size="60" />
+          <el-empty
+            v-else
+            :description="t('pages.apiClientResponse.emptyBody')"
+            :image-size="60"
+          />
         </el-tab-pane>
 
         <!-- ── 响应头 ─────────────────────────────────────────── -->
         <el-tab-pane name="headers">
           <template #label>
-            <span>响应头<i class="resp__lang">{{ response?.headers.length ?? 0 }}</i></span>
+            <span>{{ t('pages.apiClientResponse.targetHeaders') }}<i class="resp__lang">{{ response?.headers.length ?? 0 }}</i></span>
           </template>
 
           <div class="resp__tools">
-            <el-button link size="small" @click="copy(headerText, '响应头')">复制响应头</el-button>
-            <el-button link size="small" @click="copy(requestHeaderText, '实际请求头')">
-              复制实际请求头
+            <el-button
+              link
+              size="small"
+              @click="copy(headerText, 'pages.apiClientResponse.targetHeaders')"
+            >
+              {{ t('pages.apiClientResponse.btnCopyHeaders') }}
+            </el-button>
+            <el-button
+              link
+              size="small"
+              @click="copy(requestHeaderText, 'pages.apiClientResponse.targetRequestHeaders')"
+            >
+              {{ t('pages.apiClientResponse.btnCopyRequestHeaders') }}
             </el-button>
           </div>
 
           <el-table :data="response?.headers ?? []" size="small" class="resp__table" stripe>
-            <el-table-column prop="key" label="名称" width="220" />
-            <el-table-column prop="value" label="值" show-overflow-tooltip />
+            <el-table-column prop="key" :label="t('pages.apiClientResponse.colName')" width="220" />
+            <el-table-column prop="value" :label="t('pages.apiClientResponse.colValue')" show-overflow-tooltip />
             <el-table-column label="" width="70" align="center">
               <template #default="{ row }">
-                <el-tag v-if="row.auto" size="small" type="info" effect="plain">自动</el-tag>
+                <el-tag v-if="row.auto" size="small" type="info" effect="plain">{{
+                  t('pages.apiClientResponse.colAuto')
+                }}</el-tag>
               </template>
             </el-table-column>
           </el-table>
 
           <div class="resp__subtitle">
-            实际发出的请求头
-            <span class="resp__subhint">（含传输层自动添加的，用来解释「我没发这个头」）</span>
+            {{ t('pages.apiClientResponse.subRequestHeaders') }}
+            <span class="resp__subhint">{{ t('pages.apiClientResponse.subhintRequestHeaders') }}</span>
           </div>
           <el-table :data="response?.requestHeaders ?? []" size="small" class="resp__table" stripe>
-            <el-table-column prop="key" label="名称" width="220" />
-            <el-table-column prop="value" label="值" show-overflow-tooltip />
+            <el-table-column prop="key" :label="t('pages.apiClientResponse.colName')" width="220" />
+            <el-table-column prop="value" :label="t('pages.apiClientResponse.colValue')" show-overflow-tooltip />
             <el-table-column label="" width="70" align="center">
               <template #default="{ row }">
-                <el-tag v-if="row.auto" size="small" type="info" effect="plain">自动</el-tag>
+                <el-tag v-if="row.auto" size="small" type="info" effect="plain">{{
+                  t('pages.apiClientResponse.colAuto')
+                }}</el-tag>
               </template>
             </el-table-column>
           </el-table>
@@ -492,7 +560,7 @@ const timelineText = computed(() => {
         <!-- ── Cookie ─────────────────────────────────────────── -->
         <el-tab-pane name="cookies">
           <template #label>
-            <span>Cookie<i class="resp__lang">{{ parsedCookies.length }}</i></span>
+            <span>{{ t('pages.apiClientResponse.tabCookies') }}<i class="resp__lang">{{ parsedCookies.length }}</i></span>
           </template>
 
           <el-table
@@ -502,11 +570,11 @@ const timelineText = computed(() => {
             class="resp__table"
             stripe
           >
-            <el-table-column prop="name" label="名称" width="180" />
-            <el-table-column prop="value" label="值" show-overflow-tooltip />
-            <el-table-column prop="domain" label="域" width="180" show-overflow-tooltip />
-            <el-table-column prop="path" label="路径" width="90" />
-            <el-table-column label="属性" width="130">
+            <el-table-column prop="name" :label="t('pages.apiClientResponse.colName')" width="180" />
+            <el-table-column prop="value" :label="t('pages.apiClientResponse.colValue')" show-overflow-tooltip />
+            <el-table-column prop="domain" :label="t('pages.apiClientResponse.colDomain')" width="180" show-overflow-tooltip />
+            <el-table-column prop="path" :label="t('pages.apiClientResponse.colPath')" width="90" />
+            <el-table-column :label="t('pages.apiClientResponse.colProps')" width="130">
               <template #default="{ row }">
                 <el-tag v-if="row.secure" size="small" effect="plain">Secure</el-tag>
                 <el-tag v-if="row.httpOnly" size="small" effect="plain" type="warning">HttpOnly</el-tag>
@@ -515,66 +583,84 @@ const timelineText = computed(() => {
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="过期" width="170">
+            <el-table-column :label="t('pages.apiClientResponse.colExpires')" width="170">
               <template #default="{ row }">
-                <span class="resp__cell-muted">{{ row.expires || '会话' }}</span>
+                <span class="resp__cell-muted">{{
+                  row.expires || t('pages.apiClientResponse.sessionCookie')
+                }}</span>
               </template>
             </el-table-column>
           </el-table>
-          <el-empty v-else description="本次响应没有下发的 Cookie" :image-size="60" />
+          <el-empty
+            v-else
+            :description="t('pages.apiClientResponse.emptyCookies')"
+            :image-size="60"
+          />
 
           <div class="resp__subtitle">
-            Set-Cookie 原始行
-            <span class="resp__subhint">（旧版就是把它拼成一串显示；解析漏字段时以这里为准）</span>
-            <el-button link size="small" @click="copy(setCookieRaw.join('\n'), 'Set-Cookie')">
-              复制
+            {{ t('pages.apiClientResponse.subSetCookie') }}
+            <span class="resp__subhint">{{ t('pages.apiClientResponse.subhintSetCookie') }}</span>
+            <el-button
+              link
+              size="small"
+              @click="copy(setCookieRaw.join('\n'), 'pages.apiClientResponse.targetSetCookie')"
+            >
+              {{ t('pages.apiClientResponse.btnCopy') }}
             </el-button>
           </div>
-          <pre class="resp__body mono is-wrap resp__body--sm">{{ setCookieRaw.join('\n') || '（无）' }}</pre>
+          <pre class="resp__body mono is-wrap resp__body--sm">{{
+            setCookieRaw.join('\n') || t('pages.apiClientResponse.noneText')
+          }}</pre>
         </el-tab-pane>
 
         <!-- ── 时间线（本版新增）──────────────────────────────── -->
-        <el-tab-pane label="时间线" name="timeline">
+        <el-tab-pane :label="t('pages.apiClientResponse.tabTimeline')" name="timeline">
           <div class="resp__grid">
             <div class="resp__stat">
-              <span class="resp__stat-label">TTFB</span>
+              <span class="resp__stat-label">{{ t('pages.apiClientResponse.statTtfb') }}</span>
               <span class="resp__stat-value">{{ formatDuration(response?.ttfbMs ?? 0) }}</span>
-              <span class="resp__stat-hint">建连 + 发送 + 等服务端首字节</span>
+              <span class="resp__stat-hint">{{ t('pages.apiClientResponse.hintTtfb') }}</span>
             </div>
             <div class="resp__stat">
-              <span class="resp__stat-label">总耗时</span>
+              <span class="resp__stat-label">{{ t('pages.apiClientResponse.statTotal') }}</span>
               <span class="resp__stat-value">{{ formatDuration(response?.totalMs ?? 0) }}</span>
-              <span class="resp__stat-hint">含读完正文</span>
+              <span class="resp__stat-hint">{{ t('pages.apiClientResponse.hintTotal') }}</span>
             </div>
             <div class="resp__stat">
-              <span class="resp__stat-label">正文大小</span>
+              <span class="resp__stat-label">{{ t('pages.apiClientResponse.statSize') }}</span>
               <span class="resp__stat-value">{{ formatBytes(response?.sizeBytes ?? 0) }}</span>
               <span class="resp__stat-hint">
-                自动解压后；Content-Length：{{ response?.contentLengthHeader || '未提供' }}
+                {{
+                  t('pages.apiClientResponse.hintSize', {
+                    v: response?.contentLengthHeader || '-',
+                  })
+                }}
               </span>
             </div>
             <div class="resp__stat">
-              <span class="resp__stat-label">重定向</span>
-              <span class="resp__stat-value">{{ redirects.length }} 次</span>
-              <span class="resp__stat-hint">引擎自己跟跳（已关自动跳转，故能看到链）</span>
+              <span class="resp__stat-label">{{ t('pages.apiClientResponse.statRedirects') }}</span>
+              <span class="resp__stat-value">{{
+                t('pages.apiClientResponse.statRedirectsValue', { n: redirects.length })
+              }}</span>
+              <span class="resp__stat-hint">{{ t('pages.apiClientResponse.hintRedirects') }}</span>
             </div>
           </div>
 
           <div class="resp__kv">
-            <div><span>HTTP 版本</span><b>{{ response?.httpVersion || '-' }}</b></div>
-            <div><span>请求方法</span><b>{{ response?.method || '-' }}</b></div>
+            <div><span>{{ t('pages.apiClientResponse.kvHttpVersion') }}</span><b>{{ response?.httpVersion || '-' }}</b></div>
+            <div><span>{{ t('pages.apiClientResponse.kvMethod') }}</span><b>{{ response?.method || '-' }}</b></div>
             <div class="resp__kv-wide">
-              <span>最终 URL</span><b class="mono">{{ response?.finalUrl || '-' }}</b>
+              <span>{{ t('pages.apiClientResponse.kvFinalUrl') }}</span><b class="mono">{{ response?.finalUrl || '-' }}</b>
             </div>
-            <div><span>字符集</span><b>{{ charsetLabel(response) || '-' }}</b></div>
+            <div><span>{{ t('pages.apiClientResponse.kvCharset') }}</span><b>{{ charsetLabel(response) || '-' }}</b></div>
           </div>
 
-          <div v-if="redirects.length" class="resp__subtitle">重定向链</div>
+          <div v-if="redirects.length" class="resp__subtitle">{{ t('pages.apiClientResponse.subChain') }}</div>
           <ol v-if="redirects.length" class="resp__chain">
             <li v-for="(url, index) in redirects" :key="index" class="mono">{{ url }}</li>
           </ol>
 
-          <div v-if="response?.errorCode" class="resp__subtitle">错误</div>
+          <div v-if="response?.errorCode" class="resp__subtitle">{{ t('pages.apiClientResponse.subError') }}</div>
           <div v-if="response?.errorCode" class="resp__note resp__note--error">
             {{ response.errorCode }} —— {{ response.errorMessage }}
           </div>
@@ -608,11 +694,11 @@ const timelineText = computed(() => {
 
   &__status {
     font-weight: 600;
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
   }
 
   &__metric {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
 
     b {
@@ -652,7 +738,7 @@ const timelineText = computed(() => {
 
   &__lang {
     font-style: normal;
-    font-size: 11px;
+    font-size: var(--yd-font-xs);
     margin-left: 5px;
     padding: 0 5px;
     border-radius: 8px;
@@ -677,7 +763,7 @@ const timelineText = computed(() => {
   }
 
   &__count {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
     min-width: 18px;
     display: inline-block;
@@ -685,7 +771,7 @@ const timelineText = computed(() => {
   }
 
   &__hint {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
 
     code {
@@ -696,7 +782,7 @@ const timelineText = computed(() => {
   }
 
   &__note {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-color-warning);
     margin-bottom: 6px;
 
@@ -722,7 +808,7 @@ const timelineText = computed(() => {
     left: 0;
     z-index: 1;
     padding: 10px 8px 10px 12px;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     line-height: 1.55;
     color: var(--el-text-color-placeholder);
     text-align: right;
@@ -735,7 +821,7 @@ const timelineText = computed(() => {
   &__code-text {
     margin: 0;
     padding: 10px 12px;
-    font-size: 12.5px;
+    font-size: var(--yd-font-xs);
     line-height: 1.55;
     white-space: pre;
     flex: 1;
@@ -771,7 +857,7 @@ const timelineText = computed(() => {
     padding: 10px 12px;
     border-radius: 6px;
     background: var(--el-fill-color-light);
-    font-size: 12.5px;
+    font-size: var(--yd-font-xs);
     line-height: 1.55;
     overflow: auto;
     max-height: 100%;
@@ -812,7 +898,7 @@ const timelineText = computed(() => {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 
@@ -835,19 +921,19 @@ const timelineText = computed(() => {
     align-items: center;
     gap: 8px;
     margin: 14px 0 8px;
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     font-weight: 600;
   }
 
   &__subhint {
     font-weight: 400;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 
   &__cell-muted {
     color: var(--el-text-color-secondary);
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
   }
 
   &__grid {
@@ -866,18 +952,18 @@ const timelineText = computed(() => {
   }
 
   &__stat-label {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 
   &__stat-value {
-    font-size: 18px;
+    font-size: var(--yd-font-md);
     font-weight: 600;
     line-height: 1.3;
   }
 
   &__stat-hint {
-    font-size: 11px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-placeholder);
   }
 
@@ -891,7 +977,7 @@ const timelineText = computed(() => {
       display: flex;
       gap: 8px;
       align-items: baseline;
-      font-size: 12.5px;
+      font-size: var(--yd-font-xs);
       min-width: 0;
 
       span {
@@ -915,7 +1001,7 @@ const timelineText = computed(() => {
   &__chain {
     margin: 0;
     padding-left: 20px;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     line-height: 1.8;
 
     li {

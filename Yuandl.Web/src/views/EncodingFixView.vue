@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
@@ -31,16 +32,53 @@ defineOptions({ name: "encoding-fix" });
  *
  * 拖入文件时若宿主在，用宿主的 `file.readText` 读（宿主按 BOM + 编码探测解码，比前端准）。
  */
+const { t } = useI18n()
+
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 
 const activeTab = ref<'repair' | 'convert' | 'bom' | 'hex'>('repair')
 const error = ref('')
 
+/**
+ * 编码下拉的说明文字。
+ * 🔴 `ENCODINGS` 常量在 `src/utils/encoding.ts` 里，**被未迁移页共用**
+ *    （`EncodingDetectView`），故不改共享常量 —— 这里在页面内自建映射。
+ */
+const ENCODING_HINT_KEYS: Record<string, string> = {
+  'utf-8': 'pages.encodingFix.encodingHints.utf8',
+  'gbk': 'pages.encodingFix.encodingHints.gbk',
+  'gb18030': 'pages.encodingFix.encodingHints.gb18030',
+  'big5': 'pages.encodingFix.encodingHints.big5',
+  'shift_jis': 'pages.encodingFix.encodingHints.shiftJis',
+  'euc-kr': 'pages.encodingFix.encodingHints.eucKr',
+  'windows-1252': 'pages.encodingFix.encodingHints.windows1252',
+  'iso-8859-1': 'pages.encodingFix.encodingHints.iso88591',
+}
+
+/** 返回编码提示。 */
+function encodingHint(value: string): string {
+  const key = ENCODING_HINT_KEYS[value]
+  return key ? t(key) : ''
+}
+
+/** 十六进制视图的截断提示（走词条） */
+const hexOverflowNote = (total: number, shown: number): string =>
+  t('pages.encodingFix.hexOverflow', { total, shown })
+
+/** 候选的评分依据（多条用分隔符拼开；分隔符按语言分支） */
+function reasonText(candidate: FixCandidate): string {
+  return candidate.reasons
+    .map((r) => t(`pages.encodingFix.reasons.${r.key}`, r.params ?? {}))
+    .join(t('pages.encodingFix.reasonSeparator'))
+}
+
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
-async function copyText(text: string, label = '内容'): Promise<void> {
+/** 复制文本。 */
+async function copyText(text: string, label: string): Promise<void> {
   if (!text) {
     return
   }
@@ -50,9 +88,9 @@ async function copyText(text: string, label = '内容'): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`${label}已复制`)
+    ElMessage.success(t('pages.encodingFix.copied', { label }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.encodingFix.copyFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -73,16 +111,24 @@ function toneOf(score: number): 'success' | 'warning' | 'info' {
   return 'info'
 }
 
+/** 应用候选。 */
 function applyCandidate(candidate: FixCandidate): void {
   appliedText.value = candidate.text
-  ElMessage.success(`已应用：${candidate.fromEncoding} → ${candidate.toEncoding}`)
+  ElMessage.success(
+    t('pages.encodingFix.applied', {
+      from: candidate.fromEncoding,
+      to: candidate.toEncoding,
+    }),
+  )
 }
 
+/** 加载垃圾文件示例。 */
 function loadJunkDemo(): void {
   source.value = DEMO_JUNK
   appliedText.value = ''
 }
 
+/** 清空 Repair。 */
 function clearRepair(): void {
   source.value = ''
   appliedText.value = ''
@@ -106,7 +152,7 @@ const convertResult = computed(() => {
   const text = decodeBytes(bytes, toEncoding.value)
   return {
     text,
-    hex: toHexDump(bytes, 256),
+    hex: toHexDump(bytes, 256, hexOverflowNote),
     byteCount: bytes.length,
   }
 })
@@ -119,24 +165,26 @@ const bomText = ref('')
 const bomInfo = computed(() => detectBomFromText(bomText.value))
 const bomBytesInfo = computed(() => {
   const bytes = new TextEncoder().encode(bomText.value)
-  return { bom: detectBomFromBytes(bytes), length: bytes.length, hex: toHexDump(bytes, 64) }
+  return { bom: detectBomFromBytes(bytes), length: bytes.length, hex: toHexDump(bytes, 64, hexOverflowNote) }
 })
 
+/** 移除 BOM。 */
 function removeBom(): void {
   if (!bomInfo.value) {
     return
   }
   bomText.value = stripBom(bomText.value)
-  ElMessage.success('已移除 BOM')
+  ElMessage.success(t('pages.encodingFix.removedBom'))
 }
 
+/** 插入 BOM。 */
 function insertBom(): void {
   if (bomInfo.value) {
-    ElMessage.info('文本已带 BOM')
+    ElMessage.info(t('pages.encodingFix.bomPresent'))
     return
   }
   bomText.value = addBom(bomText.value)
-  ElMessage.success('已添加 UTF-8 BOM')
+  ElMessage.success(t('pages.encodingFix.addedBom'))
 }
 
 /* -------------------------------------------------------------------------- */
@@ -174,13 +222,13 @@ function onDropLoad(content: string): void {
     <el-card shadow="never" class="toolbar">
       <div class="toolbar-row">
         <el-radio-group v-model="activeTab">
-          <el-radio-button value="repair">乱码修复</el-radio-button>
-          <el-radio-button value="convert">编码互转</el-radio-button>
-          <el-radio-button value="bom">BOM 处理</el-radio-button>
-          <el-radio-button value="hex">字节透视</el-radio-button>
+          <el-radio-button value="repair">{{ t('pages.encodingFix.tabRepair') }}</el-radio-button>
+          <el-radio-button value="convert">{{ t('pages.encodingFix.tabConvert') }}</el-radio-button>
+          <el-radio-button value="bom">{{ t('pages.encodingFix.tabBom') }}</el-radio-button>
+          <el-radio-button value="hex">{{ t('pages.encodingFix.tabHex') }}</el-radio-button>
         </el-radio-group>
         <el-button v-if="activeTab === 'repair'" size="small" text @click="loadJunkDemo">
-          填入示例乱码
+          {{ t('pages.encodingFix.fillDemo') }}
         </el-button>
       </div>
     </el-card>
@@ -199,15 +247,15 @@ function onDropLoad(content: string): void {
       <el-card shadow="never" class="input-card">
         <template #header>
           <div class="card-header">
-            <span class="card-title">乱码原文</span>
+            <span class="card-title">{{ t('pages.encodingFix.mojibakeSource') }}</span>
             <span class="card-actions">
               <el-tag v-if="sourceIsMojibake" type="warning" effect="plain" size="small">
-                检测到乱码特征
+                {{ t('pages.encodingFix.mojibakeDetected') }}
               </el-tag>
               <el-tag v-else-if="source" type="success" effect="plain" size="small">
-                未检测到乱码特征
+                {{ t('pages.encodingFix.mojibakeNotDetected') }}
               </el-tag>
-              <el-button size="small" text @click="clearRepair">清空</el-button>
+              <el-button size="small" text @click="clearRepair">{{ t('pages.encodingFix.clear') }}</el-button>
             </span>
           </div>
         </template>
@@ -217,7 +265,7 @@ function onDropLoad(content: string): void {
           class="mono"
           :rows="4"
           resize="none"
-          placeholder="粘贴显示成「浣犲ソ」或「ä½ å¥½」的乱码文本，或直接拖入文件"
+          :placeholder="t('pages.encodingFix.mojibakePlaceholder')"
         />
       </el-card>
 
@@ -225,16 +273,16 @@ function onDropLoad(content: string): void {
         <el-card shadow="never" class="cand-card">
           <template #header>
             <div class="card-header">
-              <span class="card-title">修复候选（按可信度排序）</span>
+              <span class="card-title">{{ t('pages.encodingFix.candidatesTitle') }}</span>
               <span class="card-actions">
-                <el-tag size="small" effect="plain">{{ candidates.length }} 个</el-tag>
+                <el-tag size="small" effect="plain">{{ t('pages.encodingFix.candidateCount', { count: candidates.length }) }}</el-tag>
               </span>
             </div>
           </template>
 
           <el-empty
             v-if="!candidates.length"
-            description="粘贴乱码后自动列出修复方案"
+            :description="t('pages.encodingFix.candidatesEmpty')"
             :image-size="72"
           />
           <div v-else class="cand-list yd-zebra">
@@ -251,10 +299,10 @@ function onDropLoad(content: string): void {
                 <span class="cand-route mono">
                   {{ item.fromEncoding }} → {{ item.toEncoding }}
                 </span>
-                <el-button size="small" text>应用</el-button>
+                <el-button size="small" text>{{ t('pages.encodingFix.apply') }}</el-button>
               </div>
               <div class="cand-preview">{{ item.text }}</div>
-              <div class="cand-reason">{{ item.reason }}</div>
+              <div class="cand-reason">{{ reasonText(item) }}</div>
             </div>
           </div>
         </el-card>
@@ -262,20 +310,20 @@ function onDropLoad(content: string): void {
         <el-card shadow="never" class="cand-card result-card">
           <template #header>
             <div class="card-header">
-              <span class="card-title">修复结果</span>
+              <span class="card-title">{{ t('pages.encodingFix.resultTitle') }}</span>
               <span class="card-actions">
                 <el-button
                   size="small"
                   text
                   :disabled="!appliedText"
-                  @click="copyText(appliedText, '修复结果')"
+                  @click="copyText(appliedText, t('pages.encodingFix.resultTitle'))"
                 >
-                  复制
+                  {{ t('pages.encodingFix.copy') }}
                 </el-button>
               </span>
             </div>
           </template>
-          <el-empty v-if="!appliedText" description="点击左侧任一候选应用" :image-size="72" />
+          <el-empty v-if="!appliedText" :description="t('pages.encodingFix.resultEmpty')" :image-size="72" />
           <div v-else class="applied selectable">{{ appliedText }}</div>
         </el-card>
       </div>
@@ -286,13 +334,13 @@ function onDropLoad(content: string): void {
       <el-card shadow="never" class="input-card">
         <template #header>
           <div class="card-header">
-            <span class="card-title">转码</span>
+            <span class="card-title">{{ t('pages.encodingFix.convertTitle') }}</span>
             <span class="card-actions">
               <el-tag v-if="convertResult.byteCount" size="small" effect="plain">
-                {{ convertResult.byteCount }} 字节
+                {{ t('pages.encodingFix.bytes', { count: convertResult.byteCount }) }}
               </el-tag>
               <el-tag v-if="!byteLossless && convertInput" type="warning" effect="plain" size="small">
-                有字符无法用目标编码表示
+                {{ t('pages.encodingFix.lossyWarning') }}
               </el-tag>
             </span>
           </div>
@@ -301,8 +349,8 @@ function onDropLoad(content: string): void {
         <div class="convert-grid">
           <div class="convert-col">
             <div class="col-head">
-              <span class="col-label">输入文本（已正确显示）</span>
-              <el-button size="small" text @click="convertInput = ''">清空</el-button>
+              <span class="col-label">{{ t('pages.encodingFix.convertInputLabel') }}</span>
+              <el-button size="small" text @click="convertInput = ''">{{ t('pages.encodingFix.clear') }}</el-button>
             </div>
             <el-input
               v-model="convertInput"
@@ -310,16 +358,16 @@ function onDropLoad(content: string): void {
               class="mono"
               :rows="8"
               resize="none"
-              placeholder="输入要转码的文本"
+              :placeholder="t('pages.encodingFix.convertInputPlaceholder')"
             />
             <div class="hint">
-              若输入本身是乱码，先去「乱码修复」把它还原成正确文本，再来这里转码。
+              {{ t('pages.encodingFix.convertHint') }}
             </div>
           </div>
 
           <div class="convert-col">
             <div class="col-head">
-              <span class="col-label">目标编码</span>
+              <span class="col-label">{{ t('pages.encodingFix.targetEncoding') }}</span>
               <el-select v-model="toEncoding" class="enc-select" size="default">
                 <el-option
                   v-for="item in ENCODINGS"
@@ -328,7 +376,7 @@ function onDropLoad(content: string): void {
                   :value="item.value"
                 >
                   <span class="opt-label">{{ item.label }}</span>
-                  <span class="opt-hint">{{ item.hint }}</span>
+                  <span class="opt-hint">{{ encodingHint(item.value) }}</span>
                 </el-option>
               </el-select>
             </div>
@@ -339,26 +387,26 @@ function onDropLoad(content: string): void {
               resize="none"
               readonly
               :model-value="convertResult.text"
-              placeholder="转码结果"
+              :placeholder="t('pages.encodingFix.convertResultPlaceholder')"
             />
             <div class="hint">
-              字节长度 {{ convertResult.byteCount }}；UTF-8 中文 3 字节、GBK 中文 2 字节。
+              {{ t('pages.encodingFix.convertByteHint', { count: convertResult.byteCount }) }}
             </div>
           </div>
         </div>
 
         <div class="col-head">
-          <span class="col-label">字节视图</span>
+          <span class="col-label">{{ t('pages.encodingFix.byteView') }}</span>
           <el-button
             size="small"
             text
             :disabled="!convertResult.hex"
-            @click="copyText(convertResult.hex, '字节视图')"
+            @click="copyText(convertResult.hex, t('pages.encodingFix.byteView'))"
           >
-            复制
+            {{ t('pages.encodingFix.copy') }}
           </el-button>
         </div>
-        <pre class="hex-dump mono selectable">{{ convertResult.hex || '（无）' }}</pre>
+        <pre class="hex-dump mono selectable">{{ convertResult.hex || t('pages.encodingFix.noBytes') }}</pre>
       </el-card>
     </template>
 
@@ -367,15 +415,15 @@ function onDropLoad(content: string): void {
       <el-card shadow="never" class="input-card">
         <template #header>
           <div class="card-header">
-            <span class="card-title">BOM 状态</span>
+            <span class="card-title">{{ t('pages.encodingFix.bomTitle') }}</span>
             <span class="card-actions">
               <el-tag v-if="bomInfo" type="warning" effect="plain" size="small">
-                携带 {{ bomInfo.name }} BOM
+                {{ t('pages.encodingFix.hasBom', { name: bomInfo.name }) }}
               </el-tag>
-              <el-tag v-else type="success" effect="plain" size="small">无 BOM</el-tag>
-              <el-button size="small" text @click="insertBom">添加 UTF-8 BOM</el-button>
+              <el-tag v-else type="success" effect="plain" size="small">{{ t('pages.encodingFix.noBom') }}</el-tag>
+              <el-button size="small" text @click="insertBom">{{ t('pages.encodingFix.addBom') }}</el-button>
               <el-button size="small" text :disabled="!bomInfo" @click="removeBom">
-                移除 BOM
+                {{ t('pages.encodingFix.removeBom') }}
               </el-button>
             </span>
           </div>
@@ -387,12 +435,12 @@ function onDropLoad(content: string): void {
           class="mono"
           :rows="7"
           resize="none"
-          placeholder="粘贴文本，或拖入文件后查看其 BOM 状态"
+          :placeholder="t('pages.encodingFix.bomPlaceholder')"
         />
 
         <div class="bom-facts">
           <div class="fact">
-            <span class="fact-label">字符串首字符</span>
+            <span class="fact-label">{{ t('pages.encodingFix.firstChar') }}</span>
             <span class="fact-value mono">
               {{
                 bomInfo
@@ -404,22 +452,21 @@ function onDropLoad(content: string): void {
             </span>
           </div>
           <div class="fact">
-            <span class="fact-label">重新编码后字节</span>
-            <span class="fact-value mono">{{ bomBytesInfo.length }} 字节</span>
+            <span class="fact-label">{{ t('pages.encodingFix.reencodedBytes') }}</span>
+            <span class="fact-value mono">{{ t('pages.encodingFix.bytes', { count: bomBytesInfo.length }) }}</span>
           </div>
           <div class="fact">
-            <span class="fact-label">字节头识别</span>
+            <span class="fact-label">{{ t('pages.encodingFix.bomHeadDetect') }}</span>
             <span class="fact-value mono">
-              {{ bomBytesInfo.bom ? `${bomBytesInfo.bom.name} BOM` : '无 BOM' }}
+              {{ bomBytesInfo.bom ? `${bomBytesInfo.bom.name} BOM` : t('pages.encodingFix.noBom') }}
             </span>
           </div>
         </div>
 
-        <pre class="hex-dump mono selectable">{{ bomBytesInfo.hex || '（无内容）' }}</pre>
+        <pre class="hex-dump mono selectable">{{ bomBytesInfo.hex || t('pages.encodingFix.noContent') }}</pre>
 
         <div class="hint">
-          CSV 被 Excel 打开中文乱码，最常见原因是**编码是 UTF-8 但没有 BOM** ——
-          Excel 会按系统 ANSI（GBK）解释。点「添加 UTF-8 BOM」再另存为 .csv 即可。
+          {{ t('pages.encodingFix.bomHint') }}
         </div>
       </el-card>
     </template>
@@ -429,7 +476,7 @@ function onDropLoad(content: string): void {
       <el-card shadow="never" class="input-card">
         <template #header>
           <div class="card-header">
-            <span class="card-title">文本 → 字节</span>
+            <span class="card-title">{{ t('pages.encodingFix.hexTitle') }}</span>
             <span class="card-actions">
               <el-select v-model="hexEncoding" class="enc-select" size="default">
                 <el-option
@@ -439,14 +486,14 @@ function onDropLoad(content: string): void {
                   :value="item.value"
                 />
               </el-select>
-              <el-tag size="small" effect="plain">{{ hexBytes.length }} 字节</el-tag>
+              <el-tag size="small" effect="plain">{{ t('pages.encodingFix.bytes', { count: hexBytes.length }) }}</el-tag>
               <el-button
                 size="small"
                 text
                 :disabled="!hexDump"
-                @click="copyText(hexDump, '十六进制视图')"
+                @click="copyText(hexDump, t('pages.encodingFix.hexTitle'))"
               >
-                复制
+                {{ t('pages.encodingFix.copy') }}
               </el-button>
             </span>
           </div>
@@ -458,15 +505,15 @@ function onDropLoad(content: string): void {
           class="mono"
           :rows="4"
           resize="none"
-          placeholder="输入任意文本"
+          :placeholder="t('pages.encodingFix.hexPlaceholder')"
         />
 
-        <pre class="hex-dump mono selectable">{{ hexDump || '（无内容）' }}</pre>
+        <pre class="hex-dump mono selectable">{{ hexDump || t('pages.encodingFix.noContent') }}</pre>
       </el-card>
 
       <el-card v-if="guess.length" shadow="never" class="guess-card">
         <template #header>
-          <span class="card-title">编码猜测（对上面的字节）</span>
+          <span class="card-title">{{ t('pages.encodingFix.guessTitle') }}</span>
         </template>
         <div class="guess-list yd-zebra">
           <div v-for="item in guess" :key="item.encoding" class="guess-row">
@@ -479,8 +526,8 @@ function onDropLoad(content: string): void {
             </el-tag>
             <span class="guess-label">{{ item.label }}</span>
             <span class="guess-value mono">{{ item.encoding }}</span>
-            <el-tag v-if="item.lossy" size="small" type="danger" effect="plain">有损</el-tag>
-            <span v-else class="guess-ok">可无损解码</span>
+            <el-tag v-if="item.lossy" size="small" type="danger" effect="plain">{{ t('pages.encodingFix.lossy') }}</el-tag>
+            <span v-else class="guess-ok">{{ t('pages.encodingFix.lossless') }}</span>
           </div>
         </div>
       </el-card>
@@ -550,7 +597,7 @@ function onDropLoad(content: string): void {
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -584,12 +631,12 @@ function onDropLoad(content: string): void {
 
 .cand-route {
   flex: 1;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
 }
 
 .cand-preview {
-  font-size: 13.5px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-primary);
   word-break: break-all;
@@ -598,7 +645,7 @@ function onDropLoad(content: string): void {
 }
 
 .cand-reason {
-  font-size: 11.5px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -609,7 +656,7 @@ function onDropLoad(content: string): void {
 
 .applied {
   padding: 10px 12px;
-  font-size: 13.5px;
+  font-size: var(--yd-font-xs);
   line-height: 1.8;
   white-space: pre-wrap;
   word-break: break-all;
@@ -641,7 +688,7 @@ function onDropLoad(content: string): void {
 }
 
 .col-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -655,7 +702,7 @@ function onDropLoad(content: string): void {
 }
 
 .opt-hint {
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -664,7 +711,7 @@ function onDropLoad(content: string): void {
   padding: 10px 12px;
   max-height: 320px;
   overflow: auto;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.65;
   color: var(--el-text-color-regular);
   background-color: var(--el-fill-color-lighter);
@@ -686,12 +733,12 @@ function onDropLoad(content: string): void {
 }
 
 .fact-label {
-  font-size: 11.5px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .fact-value {
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-primary);
 }
 
@@ -706,7 +753,7 @@ function onDropLoad(content: string): void {
   gap: 12px;
   align-items: center;
   padding: 6px 12px;
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
 }
 
 .guess-label {
@@ -718,7 +765,7 @@ function onDropLoad(content: string): void {
 }
 
 .guess-ok {
-  font-size: 11.5px;
+  font-size: var(--yd-font-xs);
   color: var(--el-color-success);
 }
 
@@ -727,7 +774,7 @@ function onDropLoad(content: string): void {
 
   :deep(.el-textarea__inner) {
     font-family: var(--el-font-family-mono, monospace);
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     line-height: 1.6;
   }
 }

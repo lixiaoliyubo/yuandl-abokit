@@ -2,6 +2,7 @@
 
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { PortScanHitDto, PortScanProgress } from '@/types/host'
 defineOptions({ name: "debugging-port-scan" });
@@ -17,12 +18,15 @@ defineOptions({ name: "debugging-port-scan" });
  * 预设范围覆盖日常场景：常用端口、Web、数据库、远程管理、全端口。
  */
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
+const { t } = useI18n()
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
-async function copyText(text: string, label = '内容'): Promise<void> {
+/** 复制文本。 */
+async function copyText(text: string, label?: string): Promise<void> {
   if (!text) {
     return
   }
@@ -32,9 +36,9 @@ async function copyText(text: string, label = '内容'): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`${label}已复制`)
+    ElMessage.success(t('pages.portScan.copied', { label: label ?? t('pages.portScan.contentLabel') }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.portScan.copyFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -43,19 +47,20 @@ async function copyText(text: string, label = '内容'): Promise<void> {
 /* -------------------------------------------------------------------------- */
 
 interface RangePreset {
-  label: string
+  /** 词条 key（名称与说明分开存，页面用 `t()` 取值） */
+  labelKey: string
+  hintKey: string
   start: number
   end: number
-  hint: string
 }
 
 const RANGE_PRESETS: readonly RangePreset[] = [
-  { label: '常用端口', start: 1, end: 1024, hint: '系统保留端口，1–1024' },
-  { label: 'Web 服务', start: 80, end: 8888, hint: '含 80 / 443 / 3000 / 8080 / 8888 等' },
-  { label: '数据库', start: 1433, end: 27017, hint: '跳过 3389 之前的空档，覆盖主流 DB' },
-  { label: '远程管理', start: 3306, end: 3390, hint: '3306 MySQL → 3389 RDP' },
-  { label: '高位端口', start: 8000, end: 9000, hint: '开发服务常用段' },
-  { label: '全端口', start: 1, end: 65535, hint: '耗时较长，建议并发 512 + 超时 300ms' },
+  { labelKey: 'pages.portScan.presetCommon', hintKey: 'pages.portScan.presetCommonHint', start: 1, end: 1024 },
+  { labelKey: 'pages.portScan.presetWeb', hintKey: 'pages.portScan.presetWebHint', start: 80, end: 8888 },
+  { labelKey: 'pages.portScan.presetDatabase', hintKey: 'pages.portScan.presetDatabaseHint', start: 1433, end: 27017 },
+  { labelKey: 'pages.portScan.presetRemote', hintKey: 'pages.portScan.presetRemoteHint', start: 3306, end: 3390 },
+  { labelKey: 'pages.portScan.presetHigh', hintKey: 'pages.portScan.presetHighHint', start: 8000, end: 9000 },
+  { labelKey: 'pages.portScan.presetAll', hintKey: 'pages.portScan.presetAllHint', start: 1, end: 65535 },
 ]
 
 const host = ref('127.0.0.1')
@@ -82,19 +87,22 @@ const estimatedSeconds = computed(() => {
   return Math.round(ms / 100) / 10
 })
 
+/** 应用预设。 */
 function applyPreset(preset: RangePreset): void {
   startPort.value = preset.start
   endPort.value = preset.end
-  if (preset.label === '全端口') {
+  if (preset.labelKey === 'pages.portScan.presetAll') {
     concurrency.value = 512
     timeoutMs.value = 300
   }
 }
 
+/** 格式化 Ms。 */
 function formatMs(ms: number): string {
   return ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${ms} ms`
 }
 
+/** 停止轮询。 */
 function stopPolling(): void {
   if (pollTimer !== null) {
     window.clearTimeout(pollTimer)
@@ -118,34 +126,35 @@ async function pollOnce(): Promise<void> {
     stopPolling()
     scanning.value = false
     if (snapshot.phase === 'failed') {
-      errorText.value = snapshot.error || '扫描失败'
-      ElMessage.error(`扫描失败：${errorText.value}`)
+      errorText.value = snapshot.error || t('pages.portScan.scanFailedDefault')
+      ElMessage.error(t('pages.portScan.scanFailed', { msg: errorText.value }))
     } else if (snapshot.phase === 'canceled') {
-      ElMessage.info(`已停止，已发现 ${snapshot.openCount ?? 0} 个开放端口`)
+      ElMessage.info(t('pages.portScan.stoppedWithCount', { count: snapshot.openCount ?? 0 }))
     } else if ((snapshot.openCount ?? 0) === 0) {
-      ElMessage.info('扫描完成，没有发现开放端口')
+      ElMessage.info(t('pages.portScan.scanDoneNoOpen'))
     } else {
-      ElMessage.success(`扫描完成，发现 ${snapshot.openCount} 个开放端口`)
+      ElMessage.success(t('pages.portScan.scanDoneWithCount', { count: snapshot.openCount }))
     }
   } catch (cause: unknown) {
     stopPolling()
     scanning.value = false
     errorText.value = toMessage(cause)
-    ElMessage.error(`读取扫描进度失败：${errorText.value}`)
+    ElMessage.error(t('pages.portScan.readProgressFailed', { msg: errorText.value }))
   }
 }
 
+/** 运行扫描。 */
 async function runScan(): Promise<void> {
   if (!nativeBridgeAvailable.value) {
-    ElMessage.warning('端口扫描需要宿主支持（原生 socket），当前不在宿主中')
+    ElMessage.warning(t('pages.portScan.needHost'))
     return
   }
   if (!host.value.trim()) {
-    ElMessage.warning('请输入目标主机')
+    ElMessage.warning(t('pages.portScan.needTarget'))
     return
   }
   if (startPort.value < 1 || endPort.value > 65535 || startPort.value > endPort.value) {
-    ElMessage.warning('端口范围必须在 1–65535 之间，且起始不大于结束')
+    ElMessage.warning(t('pages.portScan.invalidRange'))
     return
   }
 
@@ -169,10 +178,11 @@ async function runScan(): Promise<void> {
   } catch (cause: unknown) {
     scanning.value = false
     errorText.value = toMessage(cause)
-    ElMessage.error(`启动扫描失败：${errorText.value}`)
+    ElMessage.error(t('pages.portScan.startFailed', { msg: errorText.value }))
   }
 }
 
+/** 停止扫描。 */
 async function stopScan(): Promise<void> {
   try {
     await hostApi.native.portScanStop()
@@ -189,9 +199,10 @@ async function stopScan(): Promise<void> {
     }
   }
   scanning.value = false
-  ElMessage.info('已停止扫描')
+  ElMessage.info(t('pages.portScan.scanStopped'))
 }
 
+/** 清空结果。 */
 function clearResult(): void {
   progress.value = null
   errorText.value = ''
@@ -238,61 +249,61 @@ function portTone(hit: PortScanHitDto): 'success' | 'info' | 'warning' {
     <el-card shadow="never" class="config-card">
       <template #header>
         <div class="card-header">
-          <span class="card-title">扫描配置</span>
+          <span class="card-title">{{ t('pages.portScan.configTitle') }}</span>
           <span class="card-actions">
-            <el-tag size="small" effect="plain">{{ portCount.toLocaleString() }} 个端口</el-tag>
-            <el-tag size="small" effect="plain">预估 ≤ {{ estimatedSeconds }} s</el-tag>
+            <el-tag size="small" effect="plain">{{ t('pages.portScan.portCount', { count: portCount.toLocaleString() }) }}</el-tag>
+            <el-tag size="small" effect="plain">
+              {{ t('pages.portScan.estimatedTime', { seconds: estimatedSeconds }) }}
+            </el-tag>
           </span>
         </div>
       </template>
 
       <div class="config-row">
-        <span class="field-label">目标主机</span>
+        <span class="field-label">{{ t('pages.portScan.targetHost') }}</span>
         <el-input
           v-model="host"
           class="host-input"
-          placeholder="IP 或域名，如 192.168.1.1 / example.com"
+          :placeholder="t('pages.portScan.hostPlaceholder')"
           clearable
         />
       </div>
 
       <div class="config-row">
-        <span class="field-label">端口范围</span>
+        <span class="field-label">{{ t('pages.portScan.portRange') }}</span>
         <el-input-number v-model="startPort" :min="1" :max="65535" :controls="false" class="port-input" />
         <span class="range-dash">—</span>
         <el-input-number v-model="endPort" :min="1" :max="65535" :controls="false" class="port-input" />
         <el-divider direction="vertical" />
-        <span class="field-label">超时</span>
+        <span class="field-label">{{ t('pages.portScan.timeout') }}</span>
         <el-input-number v-model="timeoutMs" :min="100" :max="5000" :step="100" class="num-input" />
         <span class="unit">ms</span>
-        <span class="field-label">并发</span>
+        <span class="field-label">{{ t('pages.portScan.concurrency') }}</span>
         <el-input-number v-model="concurrency" :min="1" :max="512" :step="50" class="num-input" />
       </div>
 
       <div class="config-row presets-row">
-        <span class="field-label">预设</span>
+        <span class="field-label">{{ t('pages.portScan.presets') }}</span>
         <el-button
           v-for="preset in RANGE_PRESETS"
-          :key="preset.label"
+          :key="preset.labelKey"
           size="small"
-          :title="preset.hint"
+          :title="t(preset.hintKey)"
           @click="applyPreset(preset)"
         >
-          {{ preset.label }}
+          {{ t(preset.labelKey) }}
         </el-button>
         <el-divider direction="vertical" />
-        <el-checkbox v-model="readBanner">读取服务 banner</el-checkbox>
+        <el-checkbox v-model="readBanner">{{ t('pages.portScan.readBanner') }}</el-checkbox>
       </div>
 
       <div class="config-row actions-row">
         <el-button type="primary" :loading="scanning" :disabled="!nativeBridgeAvailable" @click="runScan">
-          {{ scanning ? '扫描中…' : '开始扫描' }}
+          {{ scanning ? t('pages.portScan.scanning') : t('pages.portScan.startScan') }}
         </el-button>
-        <el-button v-if="scanning" type="danger" plain @click="stopScan">停止</el-button>
-        <el-button :disabled="scanning" @click="clearResult">清空结果</el-button>
-        <span v-if="!nativeBridgeAvailable" class="hint">
-          需要宿主支持（原生 socket），浏览器环境无法探测非 HTTP 端口
-        </span>
+        <el-button v-if="scanning" type="danger" plain @click="stopScan">{{ t('pages.portScan.stop') }}</el-button>
+        <el-button :disabled="scanning" @click="clearResult">{{ t('pages.portScan.clearResult') }}</el-button>
+        <span v-if="!nativeBridgeAvailable" class="hint">{{ t('pages.portScan.browserHint') }}</span>
       </div>
     </el-card>
 
@@ -302,16 +313,26 @@ function portTone(hit: PortScanHitDto): 'success' | 'info' | 'warning' {
     <el-card v-if="scanning || progress" shadow="never" class="progress-card">
       <div class="progress-head">
         <span class="progress-title">
-          {{ scanning ? '正在扫描…' : progress?.phase === 'canceled' ? '已停止' : '扫描完成' }}
+          {{
+            scanning
+              ? t('pages.portScan.progressRunning')
+              : progress?.phase === 'canceled'
+                ? t('pages.portScan.progressStopped')
+                : t('pages.portScan.progressDone')
+          }}
         </span>
         <span class="progress-stat">
           <b class="mono">{{ (progress?.donePorts ?? 0).toLocaleString() }}</b> /
-          {{ (progress?.totalPorts ?? portCount).toLocaleString() }} 个端口
+          {{ t('pages.portScan.portCount', { count: (progress?.totalPorts ?? portCount).toLocaleString() }) }}
           <template v-if="progress?.currentPort">
-            · 当前 <b class="mono">{{ progress.currentPort }}</b>
+            {{ t('pages.portScan.progressCurrentPrefix') }}<b class="mono">{{ progress.currentPort }}</b>
           </template>
-          · 已发现 <b class="mono c-ok">{{ progress?.openCount ?? 0 }}</b> 个开放
-          <template v-if="progress?.elapsedMs"> · 耗时 {{ ((progress.elapsedMs) / 1000).toFixed(1) }}s</template>
+          {{ t('pages.portScan.progressFoundPrefix') }}<b class="mono c-ok">{{ progress?.openCount ?? 0 }}</b>{{
+            t('pages.portScan.progressFoundSuffix')
+          }}
+          <template v-if="progress?.elapsedMs">
+            {{ t('pages.portScan.progressElapsed', { seconds: ((progress.elapsedMs) / 1000).toFixed(1) }) }}
+          </template>
         </span>
       </div>
       <el-progress
@@ -326,52 +347,65 @@ function portTone(hit: PortScanHitDto): 'success' | 'info' | 'warning' {
     <el-card v-if="progress && (progress.phase !== 'none')" shadow="never" class="result-card">
       <template #header>
         <div class="card-header">
-          <span class="card-title">扫描结果</span>
+          <span class="card-title">{{ t('pages.portScan.resultTitle') }}</span>
           <span class="card-actions">
             <el-tag v-if="progress.resolvedAddress" size="small" effect="plain" class="mono">
               {{ progress.resolvedAddress }}
             </el-tag>
-            <el-tag size="small" type="success" effect="plain">{{ progress.openCount ?? 0 }} 开放</el-tag>
+            <el-tag size="small" type="success" effect="plain">
+              {{ t('pages.portScan.openCount', { count: progress.openCount ?? 0 }) }}
+            </el-tag>
             <el-tag v-if="!scanning && progress.totalPorts" size="small" effect="plain">
-              {{ (progress.totalPorts ?? 0) - (progress.openCount ?? 0) }} 关闭/超时
+              {{ t('pages.portScan.closedCount', { count: (progress.totalPorts ?? 0) - (progress.openCount ?? 0) }) }}
             </el-tag>
             <el-tag v-if="progress.elapsedMs" size="small" effect="plain">{{ formatMs(progress.elapsedMs) }}</el-tag>
-            <el-button size="small" text :disabled="!visiblePorts.length" @click="copyText(portsText, '端口列表')">
-              复制列表
+            <el-button
+              size="small"
+              text
+              :disabled="!visiblePorts.length"
+              @click="copyText(portsText, t('pages.portScan.portListLabel'))"
+            >
+              {{ t('pages.portScan.copyList') }}
             </el-button>
           </span>
         </div>
       </template>
 
       <div class="result-toolbar">
-        <el-checkbox v-model="onlyKnown">只看已知服务端口</el-checkbox>
+        <el-checkbox v-model="onlyKnown">{{ t('pages.portScan.onlyKnown') }}</el-checkbox>
         <span class="hint">
-          共扫描 {{ (progress.totalPorts ?? 0).toLocaleString() }} 个端口（{{ progress.startPort }}–{{ progress.endPort }}）
+          {{
+            t('pages.portScan.scannedSummary', {
+              count: (progress.totalPorts ?? 0).toLocaleString(),
+              start: progress.startPort,
+              end: progress.endPort,
+            })
+          }}
         </span>
       </div>
 
       <el-empty
         v-if="!visiblePorts.length"
-        :description="scanning ? '还没有发现开放端口，继续扫描中…' : '没有发现开放端口（目标可能全部被防火墙拦截）'"
+        :description="scanning ? t('pages.portScan.emptyScanning') : t('pages.portScan.emptyDone')"
         :image-size="72"
       />
       <div v-else class="ports yd-zebra">
         <div class="port-row port-row--head">
-          <span>端口</span>
-          <span>服务</span>
-          <span>耗时</span>
-          <span>Banner</span>
+          <span>{{ t('pages.portScan.colPort') }}</span>
+          <span>{{ t('pages.portScan.colService') }}</span>
+          <span>{{ t('pages.portScan.colElapsed') }}</span>
+          <span>{{ t('pages.portScan.colBanner') }}</span>
         </div>
         <div
           v-for="hit in visiblePorts"
           :key="hit.port"
           class="port-row"
-          :title="`点击复制 ${hit.port}`"
-          @click="copyText(String(hit.port), `端口 ${hit.port}`)"
+          :title="t('pages.portScan.clickToCopy', { port: hit.port })"
+          @click="copyText(String(hit.port), t('pages.portScan.portLabel', { port: hit.port }))"
         >
           <span class="port-num mono">{{ hit.port }}</span>
           <el-tag size="small" :type="portTone(hit)" effect="plain">
-            {{ hit.guess || '未知服务' }}
+            {{ hit.guess || t('pages.portScan.unknownService') }}
           </el-tag>
           <span class="port-ms mono">{{ hit.elapsedMs }} ms</span>
           <span class="port-banner mono">{{ hit.banner || '—' }}</span>
@@ -381,13 +415,13 @@ function portTone(hit: PortScanHitDto): 'success' | 'info' | 'warning' {
 
     <el-card shadow="never" class="tips-card">
       <template #header>
-        <span class="card-title">说明</span>
+        <span class="card-title">{{ t('pages.portScan.tipsTitle') }}</span>
       </template>
       <ul class="tips">
-        <li>采用 TCP Connect 探测：连得上即视为开放，无需管理员权限，也不会被误判为 SYN 扫描。</li>
-        <li>「关闭/超时」包含被防火墙丢弃的端口 —— 超时和真正关闭在 TCP 层无法区分。</li>
-        <li>扫描公网主机前请确认你有授权；对内网设备批量扫描注意不要触发安全设备告警。</li>
-        <li>全端口扫描（65535 个）建议并发 512、超时 300ms，约需 40 秒。</li>
+        <li>{{ t('pages.portScan.tipTcpConnect') }}</li>
+        <li>{{ t('pages.portScan.tipClosed') }}</li>
+        <li>{{ t('pages.portScan.tipAuthorize') }}</li>
+        <li>{{ t('pages.portScan.tipFullScan') }}</li>
       </ul>
     </el-card>
   </div>
@@ -433,13 +467,13 @@ function portTone(hit: PortScanHitDto): 'success' | 'info' | 'warning' {
 }
 
 .progress-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .progress-stat {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 
   b {
@@ -477,7 +511,7 @@ function portTone(hit: PortScanHitDto): 'success' | 'info' | 'warning' {
 }
 
 .field-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   white-space: nowrap;
 }
@@ -501,7 +535,7 @@ function portTone(hit: PortScanHitDto): 'success' | 'info' | 'warning' {
 }
 
 .unit {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -534,13 +568,13 @@ function portTone(hit: PortScanHitDto): 'success' | 'info' | 'warning' {
   gap: 12px;
   align-items: center;
   padding: 6px 12px;
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
   cursor: pointer;
 }
 
 .port-row--head {
   font-weight: 600;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   background-color: var(--el-fill-color-light);
   cursor: default;
@@ -558,11 +592,11 @@ function portTone(hit: PortScanHitDto): 'success' | 'info' | 'warning' {
 .port-banner {
   color: var(--el-text-color-regular);
   word-break: break-all;
-  font-size: 11.5px;
+  font-size: var(--yd-font-xs);
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -570,7 +604,7 @@ function portTone(hit: PortScanHitDto): 'success' | 'info' | 'warning' {
 .tips {
   margin: 0;
   padding-left: 20px;
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
   line-height: 1.8;
   color: var(--el-text-color-regular);
 }

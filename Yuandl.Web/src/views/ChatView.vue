@@ -506,6 +506,7 @@ const contextMenu = ref<{
   message: null,
 });
 
+/** 打开上下文菜单。 */
 function openContextMenu(event: MouseEvent, message: ChatMessageDto): void {
   contextMenu.value = {
     visible: true,
@@ -515,6 +516,7 @@ function openContextMenu(event: MouseEvent, message: ChatMessageDto): void {
   };
 }
 
+/** 关闭上下文菜单。 */
 function closeContextMenu(): void {
   if (!contextMenu.value.visible) return;
   contextMenu.value = { visible: false, x: 0, y: 0, message: null };
@@ -537,6 +539,7 @@ async function copyMessage(message: ChatMessageDto): Promise<void> {
   }
 }
 
+/** 响应 Esc 事件。 */
 function onEscape(event: KeyboardEvent): void {
   if (event.key === "Escape") closeContextMenu();
 }
@@ -728,7 +731,7 @@ onBeforeUnmount(async () => {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .chat-page {
   display: flex;
   height: 100%;
@@ -778,7 +781,7 @@ onBeforeUnmount(async () => {
 
 .session-name {
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -789,7 +792,7 @@ onBeforeUnmount(async () => {
 .session-content {
   margin-top: 5px;
   width: 200px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -838,7 +841,7 @@ onBeforeUnmount(async () => {
 .message-role {
   margin-bottom: 5px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
 }
 
@@ -893,7 +896,7 @@ onBeforeUnmount(async () => {
 }
 
 .loading-ring {
-  font-size: 20px;
+  font-size: var(--yd-font-lg);
   color: var(--el-color-primary);
 }
 
@@ -918,7 +921,7 @@ onBeforeUnmount(async () => {
 
 .ctx-item {
   padding: 6px 16px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   cursor: pointer;
 }
 

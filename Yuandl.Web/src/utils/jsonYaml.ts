@@ -170,6 +170,7 @@ export function isValidJson(text: string | null | undefined): boolean {
   }
 }
 
+/** 判断是否有效的 YAML。 */
 export function isValidYaml(text: string | null | undefined): boolean {
   if (text === null || text === undefined) {
     return false
@@ -202,8 +203,44 @@ export interface YamlIssue {
   column: number
   /** 取到的是哪一段原始文本（便于高亮） */
   snippet: string
-  /** 常见错误的「怎么办」提示 */
-  advice: string
+  /**
+   * 「怎么办」提示的**词条 key 后缀**（拼在 `pages.yamlFormat.advice.` 之后）。
+   * 🔴 不直接给成品文案 —— 页面按当前语言渲染，切语言时能即时刷新。
+   */
+  adviceKey: string
+}
+
+/** 格式化过程中的提示（结构化，由页面翻译） */
+export interface YamlNote {
+  /** 词条 key 后缀（拼在 `pages.yamlFormat.notes.` 之后） */
+  key: string
+  /** 词条插值参数 */
+  params?: Record<string, unknown>
+}
+
+/**
+ * 🔴 格式化失败时抛出的**结构化**错误。
+ *
+ * 为什么不直接抛中文消息：错误消息会直接显示在页面上，
+ * 而 `formatYaml` 在 `utils/` 里拿不到组件的 `useI18n()`。
+ * 所以这里只带「原始报错 + 行号 + 建议的词条 key」，
+ * 由页面用 `t()` 拼成成品文案（能随语言切换）。
+ */
+export class YamlFormatError extends Error {
+  /** 原始报错（js-yaml 的 reason，多为英文 —— 是**被展示的数据**） */
+  readonly reason: string
+  /** 1 基行号 */
+  readonly line: number
+  /** 建议的词条 key 后缀 */
+  readonly adviceKey: string
+
+  constructor(reason: string, line: number, adviceKey: string) {
+    super(reason)
+    this.name = 'YamlFormatError'
+    this.reason = reason
+    this.line = line
+    this.adviceKey = adviceKey
+  }
 }
 
 /** 缩进风格 */
@@ -246,58 +283,61 @@ function describeYamlIssue(cause: unknown, text: string): YamlIssue {
     const column = mark ? mark.column + 1 : 0
     const snippet = mark ? (text.split(/\r?\n/)[mark.line] ?? '').trim() : ''
     const reason = cause.reason ?? cause.message
-    return { message: reason, line, column, snippet, advice: suggestYamlFix(reason, snippet) }
+    return { message: reason, line, column, snippet, adviceKey: suggestYamlFix(reason, snippet) }
   }
   return {
     message: cause instanceof Error ? cause.message : String(cause),
     line: 0,
     column: 0,
     snippet: '',
-    advice: '',
+    adviceKey: 'generic',
   }
 }
 
-/** 按错误原文给「怎么改」的具体建议（js-yaml 的 message 已经算清楚，这里只补动作） */
+/**
+ * 按错误原文给出「怎么改」的建议 —— 返回的是**词条 key 后缀**。
+ * （js-yaml 的 message 已经算清楚，这里只补动作；成品文案由页面翻译。）
+ */
 export function suggestYamlFix(message: string, snippet: string): string {
   const reason = message.toLowerCase()
   if (reason.includes('tab')) {
-    return 'YAML 不允许用 Tab 缩进，把该行的 Tab 换成空格'
+    return 'tabIndent'
   }
   if (reason.includes('bad indentation') || reason.includes('indent')) {
-    return '缩进不一致：同一层的键必须左对齐，子级比父级多固定个数的空格（推荐 2 个）'
+    return 'inconsistentIndent'
   }
   if (reason.includes('unidentified alias') || reason.includes('unknown anchor')) {
-    return '引用了未定义的锚点（别名必须有对应的 &anchor）'
+    return 'undefinedAnchor'
   }
   if (reason.includes('duplicated mapping key')) {
-    return '同一个对象里出现了重复的键，YAML 会报错（与 JSON 不同）'
+    return 'duplicateKey'
   }
   if (reason.includes('could not find expected') || reason.includes('expected')) {
     // 从片段里猜是哪种缺失
     if (snippet.endsWith(':')) {
-      return '「键:」后面缺值，补一个值或明确写 null'
+      return 'missingValue'
     }
     if (snippet.includes(': ') === false && snippet.includes(':')) {
-      return '键与值之间必须有空格：写 `key: value` 而不是 `key:value`'
+      return 'missingSpaceAfterColon'
     }
     if (snippet.startsWith('-')) {
-      return '列表项后面缺内容，或与上一行的缩进不一致'
+      return 'missingListItem'
     }
-    return '这里缺了某个符号（常见是冒号后的空格、引号未闭合、或 `]` `}` 未配对）'
+    return 'missingSymbol'
   }
   if (reason.includes('unacceptable character')) {
-    return '出现了不可见控制字符（常见是从网页复制带来的零宽空格 / BOM）'
+    return 'controlCharacter'
   }
   if (reason.includes('end of the stream') || reason.includes('unexpected end')) {
-    return '文档意外结束：检查引号、括号、块标量（| 或 >）是否没写完'
+    return 'unexpectedEnd'
   }
   if (reason.includes('multiline key')) {
-    return '键名不能跨行，长键可以用引号包起来写在一行'
+    return 'multilineKey'
   }
   if (reason.includes('incomplete explicit mapping pair')) {
-    return '显式映射（? key / : value）写法不完整'
+    return 'incompleteMapping'
   }
-  return '检查该行的冒号、缩进与引号'
+  return 'generic'
 }
 
 /**
@@ -313,8 +353,8 @@ export function suggestYamlFix(message: string, snippet: string): string {
  * 统计每行现有缩进宽度，映射到最近的层级，再按目标缩进输出。
  * 这能修好「混用 1/3 空格」「混用 Tab」这类最常见的问题，且不会动注释。
  */
-export function formatYaml(text: string, options: YamlFormatOptions): { output: string; notes: string[] } {
-  const notes: string[] = []
+export function formatYaml(text: string, options: YamlFormatOptions): { output: string; notes: YamlNote[] } {
+  const notes: YamlNote[] = []
   const source = text.replace(/\r\n?/g, '\n')
   if (!source.trim()) {
     return { output: '', notes }
@@ -323,10 +363,11 @@ export function formatYaml(text: string, options: YamlFormatOptions): { output: 
   if (!options.keepComments) {
     const parsed = parseYamlWithIssue(source)
     if (!parsed.ok) {
-      throw new Error(`${parsed.issue.message}（第 ${parsed.issue.line} 行${parsed.issue.advice ? '：' + parsed.issue.advice : ''}）`)
+      // 🔴 抛出的错误消息是**结构化的**（key + params），由页面按语言渲染
+      throw new YamlFormatError(parsed.issue.message, parsed.issue.line, parsed.issue.adviceKey)
     }
     if (parsed.value === undefined || parsed.value === null) {
-      return { output: '', notes: ['内容为空的 YAML 文档'] }
+      return { output: '', notes: [{ key: 'emptyDocument' }] }
     }
     const dumped = yaml.dump(parsed.value, {
       indent: options.indent,
@@ -336,7 +377,7 @@ export function formatYaml(text: string, options: YamlFormatOptions): { output: 
       quotingType: options.quotes,
       forceQuotes: options.forceQuotes,
     })
-    notes.push('已丢弃注释并完全重排（按解析结果重新序列化）')
+    notes.push({ key: 'commentsDropped' })
     return { output: normalizeNewline(dumped, options.dropDocStart), notes }
   }
 
@@ -390,20 +431,21 @@ export function formatYaml(text: string, options: YamlFormatOptions): { output: 
           return `${' '.repeat(level * options.indent)}${body}`
         })
         .join('\n')
-      notes.push(`检测到缩进步长 ${gcd}，已按每级 ${options.indent} 个空格重排`)
+      notes.push({ key: 'indentStepDetected', params: { gcd, indent: options.indent } })
     }
   }
 
   if (convertedTabs > 0) {
-    notes.push(`${convertedTabs} 行的缩进 Tab 已替换为空格（YAML 不允许 Tab 缩进）`)
+    notes.push({ key: 'tabsConverted', params: { count: convertedTabs } })
   }
   if (options.forceQuotes) {
-    notes.push('「强制加引号」需要重新序列化，本模式下不会生效；关闭「保留注释」后可用')
+    notes.push({ key: 'forceQuotesIgnored' })
   }
 
   return { output: normalizeNewline(output, options.dropDocStart), notes }
 }
 
+/** 返回最大公约数。 */
 function gcdOf(a: number, b: number): number {
   return b === 0 ? a : gcdOf(b, a % b)
 }

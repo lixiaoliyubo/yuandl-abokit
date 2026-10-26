@@ -48,6 +48,7 @@ const hasOutput = computed(() => output.value.length > 0)
 /** 输入或模式变化即重算 */
 watch([input, mode], runTransform)
 
+/** 运行转换。 */
 function runTransform(): void {
   if (!input.value) {
     output.value = ''
@@ -65,6 +66,7 @@ function runTransform(): void {
   }
 }
 
+/** 复制输出。 */
 async function copyOutput(): Promise<void> {
   if (!hasOutput.value) {
     return
@@ -82,6 +84,7 @@ async function copyOutput(): Promise<void> {
   }
 }
 
+/** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
     if (nativeBridgeAvailable.value) {
@@ -95,6 +98,7 @@ async function pasteInput(): Promise<void> {
   }
 }
 
+/** 打开文件。 */
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
     ElMessage.warning(t('pages.codecWorkbench.notInHost'))
@@ -124,6 +128,7 @@ function useOutputAsInput(): void {
   input.value = output.value
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   input.value = ''
   output.value = ''
@@ -278,7 +283,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
 }
 
 .pane-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -296,7 +301,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
   :deep(.el-textarea__inner) {
     height: 100%;
     font-family: var(--el-font-family-mono, monospace);
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     line-height: 1.6;
   }
 }

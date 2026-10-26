@@ -49,6 +49,7 @@ const statusText = (s: string): string =>
     StopPending: t('pages.winServices.statusStopping'),
   })[s] ?? s
 
+/** 加载服务。 */
 async function loadServices(): Promise<void> {
   loading.value = true
   try {
@@ -67,6 +68,7 @@ const SERVICE_VERBS = {
   restart: 'pages.winServices.actionRestart',
 } as const
 
+/** 返回服务动作。 */
 async function svcAction(row: WinServiceItem, action: keyof typeof SERVICE_VERBS): Promise<void> {
   const verb = t(SERVICE_VERBS[action])
   try {
@@ -95,6 +97,7 @@ const filteredTasks = computed(() => {
   return tasks.value.filter((task) => task.name.toLowerCase().includes(k))
 })
 
+/** 加载任务。 */
 async function loadTasks(): Promise<void> {
   loading.value = true
   try {
@@ -107,7 +110,7 @@ async function loadTasks(): Promise<void> {
 }
 
 const taskStatusTag = (s: string): 'success' | 'info' | 'danger' =>
-  s.includes('准备就绪') || /Ready/i.test(s) ? 'success' : /禁用|Disabled/i.test(s) ? 'danger' : 'info'
+  s.includes(t('pages.winServices.readyState')) || /Ready/i.test(s) ? 'success' : /禁用|Disabled/i.test(s) ? 'danger' : 'info'
 
 /** 计划任务动作的动词（确认框 / 提示语里用） */
 const TASK_VERBS = {
@@ -118,6 +121,7 @@ const TASK_VERBS = {
   delete: 'pages.winServices.actionDelete',
 } as const
 
+/** 返回任务动作。 */
 async function taskAction(row: WinTaskItem, action: keyof typeof TASK_VERBS): Promise<void> {
   const verb = t(TASK_VERBS[action])
   if (action === 'delete' || action === 'run') {
@@ -136,16 +140,18 @@ async function taskAction(row: WinTaskItem, action: keyof typeof TASK_VERBS): Pr
     ElMessage.success(t('pages.winServices.taskOk', { verb }))
     if (action !== 'run') await loadTasks()
   } catch (e) {
-    ElMessage.error(t('pages.winServices.taskFailed', { verb, msg: (e as Error).message }))
+    ElMessage.error(t('pages.winServices.serviceFailed', { verb, msg: (e as Error).message }))
   }
 }
 
+/** 加载内容。 */
 function load(): void {
   void (tab.value === 'services' ? loadServices() : loadTasks())
 }
 
 onMounted(loadServices)
 
+/** 切换标签页。 */
 function switchTab(name: string | number): void {
   tab.value = name as 'services' | 'tasks'
   keyword.value = ''

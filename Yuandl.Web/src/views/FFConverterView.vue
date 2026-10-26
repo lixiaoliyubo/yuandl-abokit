@@ -2,6 +2,7 @@
 
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
@@ -33,6 +34,8 @@ defineOptions({ name: "converters-ffmpeg" });
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
+
+const { t, locale } = useI18n()
 
 /** 输入文件夹里展开出的媒体文件绝对路径 */
 const inputFiles = ref<string[]>([])
@@ -79,6 +82,7 @@ const summary = computed(() => {
   return { total, done, failed, canceled }
 })
 
+/** 描述错误。 */
 function describeError(cause: unknown): string {
   if (cause instanceof HostCallError) return cause.message
   return cause instanceof Error ? cause.message : String(cause)
@@ -101,13 +105,13 @@ function formatSize(bytes: number): string {
   return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')} ${units[unit]}`
 }
 
-const statusText: Record<FFmpegJobStatus, string> = {
-  Pending: '等待中',
-  Running: '转换中',
-  Completed: '已完成',
-  Canceled: '已取消',
-  Failed: '失败',
-}
+const statusText = computed<Record<FFmpegJobStatus, string>>(() => ({
+  Pending: t('pages.fFConverter.status.pending'),
+  Running: t('pages.fFConverter.status.running'),
+  Completed: t('pages.fFConverter.status.completed'),
+  Canceled: t('pages.fFConverter.status.canceled'),
+  Failed: t('pages.fFConverter.status.failed'),
+}))
 
 const statusType: Record<FFmpegJobStatus, 'info' | 'primary' | 'success' | 'warning' | 'danger'> = {
   Pending: 'info',
@@ -142,20 +146,21 @@ function statusIcon(status: FFmpegJobStatus): string {
 
 async function onPickInputFolder(): Promise<void> {
   try {
-    const picked = await hostApi.file.pickFolder({ title: '选择要转换的媒体文件夹' })
+    const picked = await hostApi.file.pickFolder({ title: t('pages.fFConverter.pickInputFolderTitle') })
     if (picked.canceled || !picked.path) return
 
     const listing = await hostApi.file.list(picked.path)
     inputFiles.value = listing.entries.filter((e) => !e.isDirectory).map((e) => e.fullPath)
-    ElMessage.success(`已载入 ${inputFiles.value.length} 个文件`)
+    ElMessage.success(t('pages.fFConverter.loadedFiles', { count: inputFiles.value.length }))
   } catch (cause) {
     ElMessage.error(describeError(cause))
   }
 }
 
+/** 响应选取输出文件夹事件。 */
 async function onPickOutputFolder(): Promise<void> {
   try {
-    const picked = await hostApi.file.pickFolder({ title: '选择输出文件夹' })
+    const picked = await hostApi.file.pickFolder({ title: t('pages.fFConverter.pickOutputFolderTitle') })
     if (picked.canceled || !picked.path) return
     outputFolder.value = picked.path
   } catch (cause) {
@@ -168,7 +173,7 @@ async function onPickOutputFolder(): Promise<void> {
 // ----------------------------------------------------------------------------
 
 function pushLog(line: string): void {
-  const stamp = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+  const stamp = new Date().toLocaleTimeString(locale.value, { hour12: false })
   logLines.value.push(`${stamp} > ${line}`)
   if (logLines.value.length > LOG_MAX_LINES) {
     logLines.value.splice(0, logLines.value.length - LOG_MAX_LINES)
@@ -176,6 +181,7 @@ function pushLog(line: string): void {
   void scrollLogToBottom()
 }
 
+/** 将滚动记录转换为 Bottom。 */
 async function scrollLogToBottom(): Promise<void> {
   await Promise.resolve()
   const box = logBox.value
@@ -194,26 +200,27 @@ async function onStartOrStop(): Promise<void> {
   await onStart()
 }
 
+/** 响应启动事件。 */
 async function onStart(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('当前环境没有宿主桥接，格式转换不可用')
+    ElMessage.warning(t('pages.fFConverter.msgBridgeUnavailable'))
     return
   }
   if (!ffmpegAvailable.value) {
-    ElMessage.error('未检测到 ffmpeg.exe，无法转换')
+    ElMessage.error(t('pages.fFConverter.msgFfmpegMissing'))
     return
   }
   // 校验顺序：格式 → 媒体文件夹 → 输出文件夹
   if (!format.value) {
-    ElMessage.error('要转换的格式不能为空.')
+    ElMessage.error(t('pages.fFConverter.errFormatRequired'))
     return
   }
   if (inputFiles.value.length === 0) {
-    ElMessage.error('媒体文件夹不能为空.')
+    ElMessage.error(t('pages.fFConverter.errInputRequired'))
     return
   }
   if (!outputFolder.value) {
-    ElMessage.error('输出文件夹不能为空.')
+    ElMessage.error(t('pages.fFConverter.errOutputRequired'))
     return
   }
 
@@ -234,31 +241,39 @@ async function onStart(): Promise<void> {
       jobRows.value.push(jobs.get(job.taskId)!)
     }
     running.value = true
-    ElMessage.success(`已开始转换 ${result.jobs.length} 个文件（并发度 ${result.maxParallel}）`)
+    ElMessage.success(
+      t('pages.fFConverter.msgStarted', { count: result.jobs.length, maxParallel: result.maxParallel }),
+    )
   } catch (cause) {
     ElMessage.error(describeError(cause))
   }
 }
 
+/** 响应停止事件。 */
 async function onStop(): Promise<void> {
   try {
-    const confirmed = await ElMessageBox.confirm('确定要停止当前全部转换任务吗？', '停止转换', {
-      type: 'warning',
-      confirmButtonText: '停止',
-      cancelButtonText: '继续转换',
-    }).then(
+    const confirmed = await ElMessageBox.confirm(
+      t('pages.fFConverter.confirmStopBody'),
+      t('pages.fFConverter.btnStop'),
+      {
+        type: 'warning',
+        confirmButtonText: t('pages.fFConverter.confirmStopOk'),
+        cancelButtonText: t('pages.fFConverter.confirmStopCancel'),
+      },
+    ).then(
       () => true,
       () => false,
     )
     if (!confirmed) return
 
     await hostApi.ffConverter.cancel()
-    ElMessage.warning('已请求停止，正在结束进程…')
+    ElMessage.warning(t('pages.fFConverter.msgStopRequested'))
   } catch (cause) {
     ElMessage.error(describeError(cause))
   }
 }
 
+/** 响应打开输出文件夹事件。 */
 function onOpenOutputFolder(): void {
   if (!outputFolder.value) return
   void hostApi.native.openPath(outputFolder.value).catch((cause) => {
@@ -283,6 +298,7 @@ function onProgress(payload: FFConverterProgressPayload): void {
   job.error = payload.error
 }
 
+/** 响应 Done 事件。 */
 function onDone(payload: FFConverterDonePayload): void {
   const job = jobs.get(payload.taskId)
   if (!job) return
@@ -296,10 +312,15 @@ function onDone(payload: FFConverterDonePayload): void {
   if (!jobRows.value.some((j) => j.status === 'Pending' || j.status === 'Running')) {
     running.value = false
     const { total, done, failed, canceled } = summary.value
-    const parts = [`共 ${total} 个文件`, `成功 ${done}`]
-    if (failed) parts.push(`失败 ${failed}`)
-    if (canceled) parts.push(`取消 ${canceled}`)
-    const text = `转换结束：${parts.join('，')}`
+    const parts = [
+      t('pages.fFConverter.partTotal', { total }),
+      t('pages.fFConverter.partDone', { done }),
+    ]
+    if (failed) parts.push(t('pages.fFConverter.partFailed', { failed }))
+    if (canceled) parts.push(t('pages.fFConverter.partCanceled', { canceled }))
+    const text = t('pages.fFConverter.msgFinished', {
+      parts: parts.join(t('pages.fFConverter.listSeparator')),
+    })
     if (failed) {
       ElMessage.error(text)
     } else if (canceled) {
@@ -310,6 +331,7 @@ function onDone(payload: FFConverterDonePayload): void {
   }
 }
 
+/** 响应记录事件。 */
 function onLog(payload: FFConverterLogPayload): void {
   pushLog(payload.line)
 }
@@ -336,13 +358,13 @@ onMounted(async () => {
     ffmpegAvailable.value = probe.available
     ffmpegPath.value = probe.ffmpegPath
     if (!probe.available) {
-      pushLog('⚠️ 未检测到 ffmpeg.exe，请把它放到程序目录、配置 appsettings.json 的 Ffmpeg:Path，或设置环境变量 YUANDL_FFMPEG。')
+      pushLog(t('pages.fFConverter.logFfmpegMissing'))
     }
 
     const catalog = await hostApi.ffConverter.formats()
     if (catalog.formats.length > 0) formats.value = catalog.formats
   } catch (cause) {
-    pushLog(`探测 ffmpeg 失败：${describeError(cause)}`)
+    pushLog(t('pages.fFConverter.logProbeFailed', { msg: describeError(cause) }))
   } finally {
     probing.value = false
   }
@@ -361,33 +383,33 @@ onUnmounted(() => {
     <!-- 顶部：路径 + 格式 + 操作 -->
     <section class="toolbar">
       <div class="field">
-        <label id="yd-input-folder-label" class="label" for="yd-input-folder">媒体文件夹</label>
+        <label id="yd-input-folder-label" class="label" for="yd-input-folder">{{ t('pages.fFConverter.labelInputFolder') }}</label>
         <el-input
           id="yd-input-folder"
-          :model-value="inputFiles.length ? `${inputFiles.length} 个文件` : ''"
-          placeholder="选择要转换的文件夹"
+          :model-value="inputFiles.length ? t('pages.fFConverter.fileCount', { count: inputFiles.length }) : ''"
+          :placeholder="t('pages.fFConverter.placeholderInputFolder')"
           readonly
           class="path-input"
           aria-labelledby="yd-input-folder-label"
         />
-        <el-button @click="onPickInputFolder">选择文件夹</el-button>
+        <el-button @click="onPickInputFolder">{{ t('pages.fFConverter.btnPickFolder') }}</el-button>
       </div>
 
       <div class="field">
-        <label id="yd-output-folder-label" class="label" for="yd-output-folder">输出文件夹</label>
+        <label id="yd-output-folder-label" class="label" for="yd-output-folder">{{ t('pages.fFConverter.labelOutputFolder') }}</label>
         <el-input
           id="yd-output-folder"
           v-model="outputFolder"
-          placeholder="选择输出文件夹"
+          :placeholder="t('pages.fFConverter.pickOutputFolderTitle')"
           readonly
           class="path-input"
           aria-labelledby="yd-output-folder-label"
         />
-        <el-button @click="onPickOutputFolder">选择文件夹</el-button>
+        <el-button @click="onPickOutputFolder">{{ t('pages.fFConverter.btnPickFolder') }}</el-button>
       </div>
 
       <div class="field">
-        <label id="yd-format-label" class="label" for="yd-format">目标格式</label>
+        <label id="yd-format-label" class="label" for="yd-format">{{ t('pages.fFConverter.colFormat') }}</label>
         <el-select
           id="yd-format"
           v-model="format"
@@ -398,14 +420,14 @@ onUnmounted(() => {
           <el-option v-for="item in formats" :key="item" :label="item" :value="item" />
         </el-select>
 
-        <label id="yd-parallel-label" class="label" for="yd-parallel">并发度</label>
+        <label id="yd-parallel-label" class="label" for="yd-parallel">{{ t('pages.fFConverter.labelParallel') }}</label>
         <el-select
           id="yd-parallel"
           v-model="maxParallel"
           class="parallel-select"
           aria-labelledby="yd-parallel-label"
         >
-          <el-option :value="0" label="自动" />
+          <el-option :value="0" :label="t('pages.fFConverter.parallelAuto')" />
           <el-option v-for="n in 8" :key="n" :value="n" :label="String(n)" />
         </el-select>
 
@@ -416,7 +438,7 @@ onUnmounted(() => {
           class="start-button"
           @click="onStartOrStop"
         >
-          {{ running ? '停止转换' : '开始转换' }}
+          {{ running ? t('pages.fFConverter.btnStop') : t('pages.fFConverter.btnStart') }}
         </el-button>
       </div>
 
@@ -428,22 +450,22 @@ onUnmounted(() => {
         type="info"
         :closable="false"
         show-icon
-        title="正在检测 ffmpeg 环境…"
+        :title="t('pages.fFConverter.probing')"
       />
       <el-alert
         v-else-if="!ffmpegAvailable"
         type="error"
         :closable="false"
         show-icon
-        title="未检测到 ffmpeg.exe"
-        description="请将 ffmpeg.exe 放在程序目录，或在 appsettings.json 中配置 Ffmpeg:Path，或设置环境变量 YUANDL_FFMPEG。"
+        :title="t('pages.fFConverter.ffmpegMissing')"
+        :description="t('pages.fFConverter.ffmpegMissingDesc')"
       />
       <el-alert
         v-else-if="ffmpegPath"
         type="success"
         :closable="false"
         show-icon
-        :title="`已就绪：${ffmpegPath}`"
+        :title="t('pages.fFConverter.ffmpegReady', { path: ffmpegPath })"
       />
     </section>
 
@@ -451,22 +473,21 @@ onUnmounted(() => {
     <section class="pane-table">
       <div class="table-head">
         <span class="summary">
-          共 {{ summary.total }} 个 · 成功 {{ summary.done }} · 失败 {{ summary.failed }} ·
-          取消 {{ summary.canceled }}
+          {{ t('pages.fFConverter.summary', { total: summary.total, done: summary.done, failed: summary.failed, canceled: summary.canceled }) }}
         </span>
-        <el-button link :disabled="!outputFolder" @click="onOpenOutputFolder">打开输出目录</el-button>
+        <el-button link :disabled="!outputFolder" @click="onOpenOutputFolder">{{ t('pages.fFConverter.btnOpenOutput') }}</el-button>
       </div>
 
       <el-table :data="jobRows" height="100%" size="small" class="jobs-table">
-        <el-table-column prop="fileName" label="文件名" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="fileType" label="目标格式" width="90" />
-        <el-table-column label="大小" width="100">
+        <el-table-column prop="fileName" :label="t('pages.fFConverter.colFileName')" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="fileType" :label="t('pages.fFConverter.colFormat')" width="90" />
+        <el-table-column :label="t('pages.fFConverter.colSize')" width="100">
           <template #default="{ row }">{{ formatSize(row.sizeBytes) }}</template>
         </el-table-column>
-        <el-table-column label="时长" width="90">
+        <el-table-column :label="t('pages.fFConverter.colDuration')" width="90">
           <template #default="{ row }">{{ row.totalDuration || '—' }}</template>
         </el-table-column>
-        <el-table-column label="进度" min-width="200">
+        <el-table-column :label="t('pages.fFConverter.colProgress')" min-width="200">
           <template #default="{ row }">
             <el-progress
               :percentage="Math.round(row.progress)"
@@ -475,13 +496,13 @@ onUnmounted(() => {
             />
           </template>
         </el-table-column>
-        <el-table-column label="帧率" width="80">
+        <el-table-column :label="t('pages.fFConverter.colFps')" width="80">
           <template #default="{ row }">{{ row.fps || '—' }}</template>
         </el-table-column>
-        <el-table-column label="输出大小" width="110">
+        <el-table-column :label="t('pages.fFConverter.colOutputSize')" width="110">
           <template #default="{ row }">{{ formatSize(row.outputSizeBytes) }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="108">
+        <el-table-column :label="t('pages.fFConverter.colStatus')" width="108">
           <template #default="{ row }">
             <el-tooltip v-if="row.error" :content="row.error" placement="top">
               <el-tag :type="statusType[row.status as FFmpegJobStatus]" size="small">
@@ -497,7 +518,7 @@ onUnmounted(() => {
         </el-table-column>
 
         <template #empty>
-          <el-empty description="还没有转换任务" :image-size="80" />
+          <el-empty :description="t('pages.fFConverter.emptyJobs')" :image-size="80" />
         </template>
       </el-table>
     </section>
@@ -506,13 +527,13 @@ onUnmounted(() => {
     <section class="pane-log">
       <div ref="logBox" class="log-box">
         <p v-for="(line, index) in logLines" :key="index" class="log-line">{{ line }}</p>
-        <p v-if="logLines.length === 0" class="muted">转换日志将显示在这里。</p>
+        <p v-if="logLines.length === 0" class="muted">{{ t('pages.fFConverter.logEmpty') }}</p>
       </div>
     </section>
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .ffconverter {
   display: flex;
   flex-direction: column;
@@ -544,7 +565,7 @@ onUnmounted(() => {
   flex: 0 0 auto;
   width: 74px;
   color: var(--el-text-color-regular);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .path-input {
@@ -590,7 +611,7 @@ onUnmounted(() => {
 
 .summary {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .jobs-table {
@@ -613,7 +634,7 @@ onUnmounted(() => {
   padding: 8px var(--yd-pad);
   background: var(--yd-surface-sunken);
   font-family: 'Cascadia Mono', Consolas, 'Courier New', monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.5;
 }
 

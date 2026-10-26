@@ -60,6 +60,7 @@ function failureText(failure: DohFailure): string {
   return `${providerName(failure.providerId)}: ${reason}`
 }
 
+/** 查询。 */
 async function query(typeOverride?: string): Promise<void> {
   const name = domain.value.trim().replace(/\.$/, '')
   if (!name) {
@@ -118,6 +119,7 @@ function reuse(name: string): void {
   void query()
 }
 
+/** 复制记录。 */
 async function copyRecord(row: DohRecord): Promise<void> {
   try {
     await navigator.clipboard.writeText(row.data)
@@ -127,6 +129,7 @@ async function copyRecord(row: DohRecord): Promise<void> {
   }
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   domain.value = ''
   records.value = []
@@ -267,7 +270,7 @@ function clearAll(): void {
 }
 
 .providers {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -300,7 +303,7 @@ function clearAll(): void {
 }
 
 .quick-label {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -315,6 +318,6 @@ function clearAll(): void {
 
 .mono {
   font-family: Consolas, 'Courier New', monospace;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 </style>

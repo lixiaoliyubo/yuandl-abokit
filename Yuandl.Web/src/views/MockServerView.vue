@@ -34,6 +34,7 @@ const logs = ref<string[]>([])
 let logTimer: ReturnType<typeof setInterval> | null = null
 let keySeq = 1
 
+/** 加载规则。 */
 function loadRules(): void {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
@@ -45,6 +46,7 @@ function loadRules(): void {
   }
 }
 
+/** 持久化。 */
 function persist(): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(rules.value.map(({ id: _id, ...r }) => r)))
@@ -53,6 +55,7 @@ function persist(): void {
   }
 }
 
+/** 添加规则。 */
 function addRule(): void {
   rules.value.push({
     id: keySeq++,
@@ -65,11 +68,13 @@ function addRule(): void {
   })
 }
 
+/** 删除规则。 */
 function deleteRule(id: number): void {
   rules.value = rules.value.filter((r) => r.id !== id)
   persist()
 }
 
+/** 返回规则 JSON。 */
 function ruleJson(): string {
   return JSON.stringify(
     rules.value.map(({ id: _id, headers, ...r }) => {
@@ -83,6 +88,7 @@ function ruleJson(): string {
   )
 }
 
+/** 启动任务。 */
 async function start(): Promise<void> {
   if (rules.value.length === 0) {
     ElMessage.warning(t('pages.mockServer.needRule'))
@@ -99,6 +105,7 @@ async function start(): Promise<void> {
   }
 }
 
+/** 停止任务。 */
 async function stop(): Promise<void> {
   try {
     await hostApi.native.mockServerStop()
@@ -111,6 +118,7 @@ async function stop(): Promise<void> {
   }
 }
 
+/** 刷新状态。 */
 async function refreshStatus(): Promise<void> {
   try {
     const r = await hostApi.native.mockServerStatus()
@@ -122,6 +130,7 @@ async function refreshStatus(): Promise<void> {
   }
 }
 
+/** 启动记录轮询。 */
 function startLogPolling(): void {
   if (logTimer) return
   logTimer = setInterval(async () => {
@@ -134,6 +143,7 @@ function startLogPolling(): void {
   }, 2000)
 }
 
+/** 停止记录轮询。 */
 function stopLogPolling(): void {
   if (logTimer) {
     clearInterval(logTimer)
@@ -141,6 +151,7 @@ function stopLogPolling(): void {
   }
 }
 
+/** 复制基准地址。 */
 async function copyBaseUrl(): Promise<void> {
   if (!actualPort.value) return
   try {
@@ -151,6 +162,7 @@ async function copyBaseUrl(): Promise<void> {
   }
 }
 
+/** 导出规则。 */
 function exportRules(): void {
   const blob = new Blob([JSON.stringify(rules.value.map(({ id: _id, ...r }) => r), null, 2)], { type: 'application/json' })
   const a = document.createElement('a')
@@ -160,6 +172,7 @@ function exportRules(): void {
   URL.revokeObjectURL(a.href)
 }
 
+/** 导入规则。 */
 function importRules(ev: Event): void {
   const f = (ev.target as HTMLInputElement).files?.[0]
   if (!f) return
@@ -323,13 +336,13 @@ onBeforeUnmount(stopLogPolling)
 
 .mono {
   font-family: Consolas, 'Courier New', monospace;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .tip {
   margin-top: 10px;
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .log-list {

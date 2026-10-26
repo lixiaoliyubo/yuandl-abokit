@@ -40,6 +40,7 @@ export interface LocalSpeechOptions {
   volume: number
 }
 
+/** 返回提示性别。 */
 function hintGender(name: string): 'Female' | 'Male' | null {
   const lower = name.toLowerCase()
   for (const [key, gender] of Object.entries(VOICE_GENDER_HINTS)) {
@@ -54,7 +55,7 @@ function hintGender(name: string): 'Female' | 'Male' | null {
 export function useLocalSpeech() {
   const supported = typeof window !== 'undefined' && 'speechSynthesis' in window
 
-  /** 读一次系统语音清单；Chromium 首次调用常返回空数组，需等 `voiceschanged`。 */
+  /** 列出语音。 */
   function listVoices(): Promise<SpeechSynthesisVoice[]> {
     if (!supported) return Promise.resolve([])
     const read = (): SpeechSynthesisVoice[] => window.speechSynthesis.getVoices()
@@ -63,6 +64,7 @@ export function useLocalSpeech() {
 
     return new Promise((resolve) => {
       let settled = false
+      /** 返回 finish。 */
       const finish = (): void => {
         if (settled) return
         settled = true
@@ -119,7 +121,7 @@ export function useLocalSpeech() {
     })
   }
 
-  /** 打断当前朗读（幂等）。 */
+  /** 停止任务。 */
   function stop(): void {
     if (supported) window.speechSynthesis.cancel()
   }

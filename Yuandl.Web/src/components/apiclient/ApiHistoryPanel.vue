@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessageBox } from 'element-plus'
 import { HTTP_METHODS, methodColor, type ApiHistoryEntry } from '@/utils/apiClient/model'
 import { formatBytes, formatDuration } from '@/utils/apiClient/response'
@@ -15,7 +16,12 @@ import { formatBytes, formatDuration } from '@/utils/apiClient/response'
  * 理由：一次响应可能几十兆（这正是本项目要有"大小"指标的原因），把正文塞进
  * 一个 `mediumtext` 历史列里，几十条就能把这一列撑爆，而且每次读写整列都要
  * 传输全量 JSON。要看内容就重发一次（历史条目的价值是"记起发过什么"）。
+ *
+ * 🔴 词条在 `pages.apiClientHistory.*`（本面板专属）。
+ *    历史条目里的 URL / 方法 / 状态码是**数据**，不翻译。
  */
+const { t } = useI18n()
+
 const props = defineProps<{
   history: ApiHistoryEntry[]
   /** 历史上限（由页面传入，落库时按此裁剪） */
@@ -52,13 +58,18 @@ const stats = computed(() => {
   return { total, failed }
 })
 
+/** 确认清空。 */
 async function confirmClear(): Promise<void> {
   if (props.history.length === 0) return
   try {
     await ElMessageBox.confirm(
-      `清空本集合的全部 ${props.history.length} 条请求历史？`,
-      '友情提示',
-      { confirmButtonText: '确定清空', cancelButtonText: '取消', type: 'warning' },
+      t('pages.apiClientHistory.confirmClearBody', { count: props.history.length }),
+      t('pages.apiClientHistory.confirmTitle'),
+      {
+        confirmButtonText: t('pages.apiClientHistory.confirmOk'),
+        cancelButtonText: t('pages.apiClientHistory.confirmCancel'),
+        type: 'warning',
+      },
     )
   } catch {
     return
@@ -102,22 +113,39 @@ function methodTint(entry: ApiHistoryEntry): string {
       <el-input
         v-model="keyword"
         size="small"
-        placeholder="筛选 URL / 方法 / 状态码"
+        :placeholder="t('pages.apiClientHistory.placeholderFilter')"
         clearable
         class="history__search"
       />
-      <el-checkbox v-model="onlyFailures" size="small">只看失败</el-checkbox>
+      <el-checkbox v-model="onlyFailures" size="small">{{
+        t('pages.apiClientHistory.chkOnlyFailures')
+      }}</el-checkbox>
       <span class="history__stats">
-        共 {{ stats.total }} 条<template v-if="stats.failed">
-          ，失败 <b class="history__failed">{{ stats.failed }}</b></template
+        {{ t('pages.apiClientHistory.statsTotal', { total: stats.total }) }}<template
+          v-if="stats.failed"
         >
-        <span class="history__hint">（上限 {{ limit }} 条）</span>
+          {{ t('pages.apiClientHistory.statsFailed')
+          }}<b class="history__failed">{{ stats.failed }}</b></template
+        >
+        <span class="history__hint">{{
+          t('pages.apiClientHistory.statsLimit', { limit })
+        }}</span>
       </span>
-      <el-button link size="small" :disabled="!history.length" @click="confirmClear">清空</el-button>
+      <el-button link size="small" :disabled="!history.length" @click="confirmClear">{{
+        t('pages.apiClientHistory.btnClear')
+      }}</el-button>
     </div>
 
-    <el-empty v-if="!history.length" :image-size="60" description="本集合还没有请求历史" />
-    <el-empty v-else-if="!filtered.length" :image-size="60" description="没有匹配的历史" />
+    <el-empty
+      v-if="!history.length"
+      :image-size="60"
+      :description="t('pages.apiClientHistory.emptyHistory')"
+    />
+    <el-empty
+      v-else-if="!filtered.length"
+      :image-size="60"
+      :description="t('pages.apiClientHistory.emptyFiltered')"
+    />
     <div v-else class="history__list">
       <div
         v-for="entry in filtered"
@@ -139,10 +167,10 @@ function methodTint(entry: ApiHistoryEntry): string {
           link
           size="small"
           class="history__del"
-          title="删除这一条"
+          :title="t('pages.apiClientHistory.titleRemoveOne')"
           @click.stop="emit('remove', entry.id)"
         >
-          删除
+          {{ t('pages.apiClientHistory.btnRemove') }}
         </el-button>
       </div>
     </div>
@@ -171,7 +199,7 @@ function methodTint(entry: ApiHistoryEntry): string {
 
   &__stats {
     margin-left: auto;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 
@@ -196,7 +224,7 @@ function methodTint(entry: ApiHistoryEntry): string {
     padding: 5px 8px;
     border-radius: 5px;
     cursor: pointer;
-    font-size: 12.5px;
+    font-size: var(--yd-font-xs);
 
     &:hover {
       background: var(--el-fill-color-light);
@@ -211,7 +239,7 @@ function methodTint(entry: ApiHistoryEntry): string {
     width: 52px;
     flex: none;
     font-weight: 700;
-    font-size: 11.5px;
+    font-size: var(--yd-font-xs);
     letter-spacing: 0.3px;
   }
 
@@ -219,7 +247,7 @@ function methodTint(entry: ApiHistoryEntry): string {
     width: 62px;
     flex: none;
     font-weight: 600;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
   }
 
   &__url {
@@ -234,7 +262,7 @@ function methodTint(entry: ApiHistoryEntry): string {
   &__meta {
     flex: none;
     color: var(--el-text-color-secondary);
-    font-size: 11.5px;
+    font-size: var(--yd-font-xs);
   }
 
   &__time {
@@ -242,7 +270,7 @@ function methodTint(entry: ApiHistoryEntry): string {
     width: 130px;
     text-align: right;
     color: var(--el-text-color-placeholder);
-    font-size: 11.5px;
+    font-size: var(--yd-font-xs);
   }
 
   &__del {

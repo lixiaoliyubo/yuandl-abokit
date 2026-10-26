@@ -196,7 +196,6 @@ export function convert(value: number, domainId: string, from: string, to: strin
 // 人民币大写
 // ---------------------------------------------------------------------------
 
-/** 人民币数字大写（含负数/零/角分处理） —— 中文特有记法，仅 zh-CN 使用。 */
 export function rmbUppercase(amount: number): string {
   if (!Number.isFinite(amount)) return ''
   const DIGITS = '零壹贰叁肆伍陆柒捌玖'
@@ -255,6 +254,7 @@ export function rmbUppercase(amount: number): string {
   return s
 }
 
+/** 返回 fen Part。 */
 function fenOnlyPart(d: number): string {
   return '零壹贰叁肆伍陆柒捌玖'[d]
 }
@@ -298,6 +298,7 @@ function intToEnglishWords(n: number): string {
   const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety']
   const SCALES = ['', 'Thousand', 'Million', 'Billion', 'Trillion', 'Quadrillion']
 
+  /** 返回千位以下。 */
   function under1000(v: number): string {
     const out: string[] = []
     const hundred = Math.floor(v / 100)
@@ -355,6 +356,7 @@ export function convertCase(text: string, mode: CaseMode): string {
   }
 }
 
+/** 拆分单词。 */
 function splitWords(text: string): string[] {
   return text
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
@@ -385,6 +387,7 @@ export interface RateResult { rate: number; date: string }
 /** 宿主未提供该币种时的错误标识（页面据此给出本地化提示） */
 export const ERR_RATE_UNSUPPORTED = 'ERR_RATE_UNSUPPORTED'
 
+/** 拉取 Rate。 */
 export async function fetchRate(from: string, to: string): Promise<RateResult> {
   const res = await fetch(`https://api.frankfurter.app/latest?from=${from}&to=${to}`)
   if (!res.ok) throw new Error(`HTTP ${res.status}`)

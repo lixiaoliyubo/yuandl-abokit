@@ -2,6 +2,7 @@
 
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { Delete, Edit, FolderOpened, InfoFilled, Position, SetUp } from '@element-plus/icons-vue'
 import FileIcon from '@/components/FileIcon.vue'
 import RowActionMenu from '@/components/RowActionMenu.vue'
@@ -26,6 +27,7 @@ defineOptions({ name: "management-win-startup" });
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
+const { t } = useI18n()
 
 const items = ref<StartupItem[]>([])
 const loading = ref(false)
@@ -44,8 +46,32 @@ const detailsLoading = ref(false)
 /** 详情对话框对应的启动项（用于显示程序图标与名称） */
 const detailsItem = ref<StartupItem | null>(null)
 
-const dialogTitle = computed(() => (dialogMode.value === 'add' ? '添加启动项' : '修改启动项'))
+const dialogTitle = computed(() =>
+  dialogMode.value === 'add' ? t('pages.winStartup.addStartup') : t('pages.winStartup.dialogTitleEdit'),
+)
 
+/**
+ * 原生「打开文件」对话框的过滤器。
+ *
+ * 🔴 `|` 是 vue-i18n 的**复数分隔符** —— 词条里不能直接写竖线，
+ *    所以拆成「描述」「通配符」两条，再由页面拼回去（见 `pages.winStartup.pickFilter*`）。
+ */
+const pickFilter = computed(() =>
+  [
+    t('pages.winStartup.pickFilterExe'),
+    t('pages.winStartup.pickFilterExePattern'),
+    t('pages.winStartup.pickFilterDll'),
+    t('pages.winStartup.pickFilterDllPattern'),
+    t('pages.winStartup.pickFilterBatch'),
+    t('pages.winStartup.pickFilterBatchPattern'),
+    t('pages.winStartup.pickFilterLink'),
+    t('pages.winStartup.pickFilterLinkPattern'),
+    t('pages.winStartup.pickFilterAll'),
+    t('pages.winStartup.pickFilterAllPattern'),
+  ].join('|'),
+)
+
+/** 刷新数据。 */
 async function refresh(): Promise<void> {
   if (!nativeBridgeAvailable) return
   loading.value = true
@@ -56,7 +82,7 @@ async function refresh(): Promise<void> {
     retryFileIcons()
     preloadFileIcons(list.map((item) => item.path))
   } catch (cause: unknown) {
-    ElMessage.error(`刷新失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.winStartup.refreshFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   } finally {
     loading.value = false
   }
@@ -64,6 +90,7 @@ async function refresh(): Promise<void> {
 
 onMounted(refresh)
 
+/** 打开添加。 */
 function openAdd(): void {
   dialogMode.value = 'add'
   editing.value = null
@@ -88,7 +115,7 @@ function openEdit(row: StartupItem): void {
   dialogVisible.value = true
 }
 
-/** 从完整命令行里剥掉已解析出的路径前缀，剩下的即启动参数。 */
+/** 提取 Arguments。 */
 function extractArguments(command: string, path: string): string {
   const trimmed = command.trim()
   if (trimmed.startsWith('"')) {
@@ -98,12 +125,12 @@ function extractArguments(command: string, path: string): string {
   return trimmed.toLowerCase().startsWith(path.toLowerCase()) ? trimmed.slice(path.length).trim() : ''
 }
 
-/** 「浏览...」——转录旧 `OnBrowseFileButton`：选程序后回填路径，并自动带出去扩展名的名称。 */
+/** 响应浏览事件。 */
 async function onBrowse(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择启动程序',
-      filter: '可执行文件(*.exe)|*.exe|DLL文件(*.dll)|*.dll|批处理文件(*.bat;*.cmd)|*.bat;*.cmd|快捷方式(*.lnk)|*.lnk|所有文件(*.*)|*.*',
+      title: t('pages.winStartup.pickTitle'),
+      filter: pickFilter.value,
     })
     const pickedPath = picked.paths[0]
     if (!picked.canceled && pickedPath) {
@@ -113,19 +140,20 @@ async function onBrowse(): Promise<void> {
       form.value.name = dot > 0 ? fileName.slice(0, dot) : fileName
     }
   } catch (cause: unknown) {
-    ElMessage.error(`选择文件失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.winStartup.pickFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
+/** 响应提交事件。 */
 async function onSubmit(): Promise<void> {
   if (!form.value.name || !form.value.path) {
-    ElMessage.warning('请输入名称和程序路径')
+    ElMessage.warning(t('pages.winStartup.needNameAndPath'))
     return
   }
   try {
     if (dialogMode.value === 'add') {
       await hostApi.native.addStartupItem(form.value.name, buildCommandLine(), form.value.allUsers)
-      ElMessage.success(`启动项「${form.value.name}」添加成功`)
+      ElMessage.success(t('pages.winStartup.addSucceeded', { name: form.value.name }))
     } else if (editing.value) {
       const row = editing.value
       await hostApi.native.modifyStartupItem({
@@ -138,77 +166,90 @@ async function onSubmit(): Promise<void> {
         newArguments: form.value.arguments,
         newAllUsers: form.value.allUsers,
       })
-      ElMessage.success(`启动项「${row.name}」已修改为「${form.value.name}」`)
+      ElMessage.success(
+        t('pages.winStartup.editSucceeded', { oldName: row.name, newName: form.value.name }),
+      )
     }
     dialogVisible.value = false
     await refresh()
   } catch (cause: unknown) {
-    ElMessage.error(`${dialogMode.value === 'add' ? '添加' : '修改'}失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    const msg = cause instanceof Error ? cause.message : String(cause)
+    ElMessage.error(
+      dialogMode.value === 'add'
+        ? t('pages.winStartup.addFailed', { msg })
+        : t('pages.winStartup.editFailed', { msg }),
+    )
   }
 }
 
-/** 拼命令行：路径含空格加引号（与桥接侧 `BuildStartupCommandLine` 同规则）。 */
+/** 构建命令行。 */
 function buildCommandLine(): string {
   const quoted = form.value.path.includes(' ') ? `"${form.value.path}"` : form.value.path
   return form.value.arguments ? `${quoted} ${form.value.arguments}` : quoted
 }
 
+/** 响应删除事件。 */
 async function onDelete(item: StartupItem): Promise<void> {
   try {
-    await ElMessageBox.confirm(`确定删除启动项「${item.name}」？`, '删除确认', { type: 'warning' })
+    await ElMessageBox.confirm(
+      t('pages.winStartup.deleteConfirm', { name: item.name }),
+      t('pages.winStartup.deleteConfirmTitle'),
+      { type: 'warning' },
+    )
   } catch {
     return
   }
   try {
     await hostApi.native.deleteStartupItem(item.name, item.allUsers)
-    ElMessage.success(`启动项「${item.name}」删除成功`)
+    ElMessage.success(t('pages.winStartup.deleteSucceeded', { name: item.name }))
     await refresh()
   } catch (cause: unknown) {
-    ElMessage.error(`删除失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.winStartup.deleteFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
+/** 响应切换事件。 */
 async function onToggle(item: StartupItem): Promise<void> {
   try {
     await hostApi.native.setStartupEnabled(item.name, item.allUsers, item.enabled)
   } catch (cause: unknown) {
-    ElMessage.error(`设置失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.winStartup.toggleFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
-/** 「打开所在注册表」——桥接写 regedit LastKey 后启动 regedit 定位。 */
+/** 响应打开注册表事件。 */
 async function onOpenRegistry(item: StartupItem): Promise<void> {
   const hive = item.allUsers ? 'HKEY_LOCAL_MACHINE' : 'HKEY_CURRENT_USER'
   try {
     await hostApi.native.openRegistryLocation(`${hive}\\${item.registryPath}`)
-    ElMessage.success('已打开注册表并定位到该项')
+    ElMessage.success(t('pages.winStartup.registryOpened'))
   } catch (cause: unknown) {
-    ElMessage.error(`打开注册表失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.winStartup.openRegistryFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
-/** 「打开所在文件位置」—— explorer /select 选中该程序文件。 */
+/** 响应打开文件位置事件。 */
 async function onOpenFileLocation(item: StartupItem): Promise<void> {
   try {
     await hostApi.native.revealInExplorer(item.path)
   } catch (cause: unknown) {
-    ElMessage.error(`打开文件位置失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.winStartup.openLocationFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
-/** 「打开文件属性」—— Shell 属性对话框，COM 失败由宿主降级 explorer /select。 */
+/** 响应打开文件属性事件。 */
 async function onOpenFileProperties(item: StartupItem): Promise<void> {
   try {
     const r = await hostApi.native.showFileProperties(item.path)
     if (r.fallback) {
-      ElMessage.warning('无法通过 COM 打开属性窗口，已改用资源管理器定位该文件')
+      ElMessage.warning(t('pages.winStartup.comFallback'))
     }
   } catch (cause: unknown) {
-    ElMessage.error(`打开文件属性失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.winStartup.openPropertiesFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
-/** 「文件详细信息」——读 FileVersionInfo / FileInfo 后弹只读面板。 */
+/** 响应显示详情事件。 */
 async function onShowDetails(item: StartupItem): Promise<void> {
   detailsVisible.value = true
   detailsLoading.value = true
@@ -218,13 +259,13 @@ async function onShowDetails(item: StartupItem): Promise<void> {
     details.value = await hostApi.native.getFileDetails(item.path)
   } catch (cause: unknown) {
     detailsVisible.value = false
-    ElMessage.error(`读取文件详细信息失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.winStartup.readDetailsFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   } finally {
     detailsLoading.value = false
   }
 }
 
-/** 「更多」下拉的分发（与 PortManagerView 同款写法）。 */
+/** 响应 More 事件。 */
 async function onMore(command: string, row: StartupItem): Promise<void> {
   switch (command) {
     case 'edit':
@@ -250,23 +291,23 @@ async function onMore(command: string, row: StartupItem): Promise<void> {
   }
 }
 
-/** 详情面板的行定义（顺序与旧对话框一致）。 */
+/** 返回详情行。 */
 function detailRows(d: FileDetails): Array<[string, string]> {
   return [
-    ['文件类型', d.fileType],
-    ['产品名称', d.productName],
-    ['版权', d.legalCopyright],
-    ['描述', d.description],
-    ['语言', d.language],
-    ['大小', d.size],
-    ['文件版本', d.fileVersion],
-    ['产品版本', d.productVersion],
-    ['原始文件名', d.originalFilename],
-    ['位置', d.location],
-    ['创建时间', d.creationTime],
-    ['修改时间', d.lastWriteTime],
-    ['访问时间', d.lastAccessTime],
-    ['只读', d.isReadOnly ? '是' : '否'],
+    [t('pages.winStartup.detailFileType'), d.fileType],
+    [t('pages.winStartup.detailProductName'), d.productName],
+    [t('pages.winStartup.detailCopyright'), d.legalCopyright],
+    [t('pages.winStartup.detailDescription'), d.description],
+    [t('pages.winStartup.detailLanguage'), d.language],
+    [t('pages.winStartup.detailSize'), d.size],
+    [t('pages.winStartup.detailFileVersion'), d.fileVersion],
+    [t('pages.winStartup.detailProductVersion'), d.productVersion],
+    [t('pages.winStartup.detailOriginalFilename'), d.originalFilename],
+    [t('pages.winStartup.detailLocation'), d.location],
+    [t('pages.winStartup.detailCreationTime'), d.creationTime],
+    [t('pages.winStartup.detailLastWriteTime'), d.lastWriteTime],
+    [t('pages.winStartup.detailLastAccessTime'), d.lastAccessTime],
+    [t('pages.winStartup.detailReadOnly'), d.isReadOnly ? t('pages.winStartup.yes') : t('pages.winStartup.no')],
   ]
 }
 </script>
@@ -275,39 +316,41 @@ function detailRows(d: FileDetails): Array<[string, string]> {
   <div class="win-startup">
     <el-card shadow="never">
       <div class="toolbar">
-        <el-button type="primary" @click="openAdd">添加启动项</el-button>
-        <el-button :loading="loading" @click="refresh">刷新</el-button>
+        <el-button type="primary" @click="openAdd">{{ t('pages.winStartup.addStartup') }}</el-button>
+        <el-button :loading="loading" @click="refresh">{{ t('pages.winStartup.refresh') }}</el-button>
       </div>
     </el-card>
 
     <el-table :data="items" size="small" border height="100%">
       <!-- 图标列 56px：与进程管理/软件管理同宽（项目内既有先例）。
            图标来源 = 启动程序 exe 的图标（旧的 Image Source="{Binding Icon}"） -->
-      <el-table-column label="图标" width="56" align="center">
+      <el-table-column :label="t('pages.winStartup.colIcon')" width="56" align="center">
         <template #default="{ row }">
           <FileIcon :source="row.path" />
         </template>
       </el-table-column>
-      <el-table-column label="名称" prop="name" min-width="180" show-overflow-tooltip />
-      <el-table-column label="命令" prop="command" min-width="280" show-overflow-tooltip />
-      <el-table-column label="范围" width="100">
-        <template #default="{ row }">{{ row.allUsers ? '所有用户' : '当前用户' }}</template>
+      <el-table-column :label="t('pages.winStartup.colName')" prop="name" min-width="180" show-overflow-tooltip />
+      <el-table-column :label="t('pages.winStartup.colCommand')" prop="command" min-width="280" show-overflow-tooltip />
+      <el-table-column :label="t('pages.winStartup.colScope')" width="100">
+        <template #default="{ row }">
+          {{ row.allUsers ? t('pages.winStartup.scopeAllUsers') : t('pages.winStartup.scopeCurrentUser') }}
+        </template>
       </el-table-column>
-      <el-table-column label="启用" width="80">
+      <el-table-column :label="t('pages.winStartup.colEnabled')" width="80">
         <template #default="{ row }">
           <el-switch v-model="row.enabled" @change="onToggle(row)" />
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="110" fixed="right">
+      <el-table-column :label="t('pages.winStartup.colActions')" width="110" fixed="right">
         <template #default="{ row }">
           <RowActionMenu
             :items="[
-              { command: 'edit', label: '编辑', icon: Edit },
-              { command: 'registry', label: '打开所在注册表', icon: SetUp },
-              { command: 'location', label: '打开所在文件位置', icon: Position },
-              { command: 'properties', label: '打开文件属性', icon: FolderOpened },
-              { command: 'details', label: '文件详细信息', icon: InfoFilled },
-              { command: 'delete', label: '删除', icon: Delete, danger: true, divided: true },
+              { command: 'edit', label: t('pages.winStartup.actionEdit'), icon: Edit },
+              { command: 'registry', label: t('pages.winStartup.actionOpenRegistry'), icon: SetUp },
+              { command: 'location', label: t('pages.winStartup.actionOpenFileLocation'), icon: Position },
+              { command: 'properties', label: t('pages.winStartup.actionOpenFileProperties'), icon: FolderOpened },
+              { command: 'details', label: t('pages.winStartup.actionFileDetails'), icon: InfoFilled },
+              { command: 'delete', label: t('pages.winStartup.actionDelete'), icon: Delete, danger: true, divided: true },
             ]"
             @command="(c: string) => onMore(c, row)"
           />
@@ -317,29 +360,31 @@ function detailRows(d: FileDetails): Array<[string, string]> {
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="560px">
       <el-form label-width="90px">
-        <el-form-item label="名称">
-          <el-input v-model="form.name" placeholder="启动项名称" />
+        <el-form-item :label="t('pages.winStartup.colName')">
+          <el-input v-model="form.name" :placeholder="t('pages.winStartup.namePlaceholder')" />
         </el-form-item>
-        <el-form-item label="程序路径">
+        <el-form-item :label="t('pages.winStartup.fieldPath')">
           <div class="path-row">
-            <el-input v-model="form.path" placeholder="完整程序路径，如 C:\path\app.exe" />
-            <el-button @click="onBrowse">浏览...</el-button>
+            <el-input v-model="form.path" :placeholder="t('pages.winStartup.pathPlaceholder')" />
+            <el-button @click="onBrowse">{{ t('pages.winStartup.browse') }}</el-button>
           </div>
         </el-form-item>
-        <el-form-item label="启动参数">
-          <el-input v-model="form.arguments" placeholder="可留空，如 -arg1 -arg2" />
+        <el-form-item :label="t('pages.winStartup.fieldArguments')">
+          <el-input v-model="form.arguments" :placeholder="t('pages.winStartup.argumentsPlaceholder')" />
         </el-form-item>
-        <el-form-item label="范围">
-          <el-checkbox v-model="form.allUsers">所有用户（HKLM）</el-checkbox>
+        <el-form-item :label="t('pages.winStartup.colScope')">
+          <el-checkbox v-model="form.allUsers">{{ t('pages.winStartup.scopeHklm') }}</el-checkbox>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="onSubmit">{{ dialogMode === 'add' ? '确定' : '保存' }}</el-button>
+        <el-button @click="dialogVisible = false">{{ t('pages.winStartup.cancel') }}</el-button>
+        <el-button type="primary" @click="onSubmit">
+          {{ dialogMode === 'add' ? t('pages.winStartup.confirm') : t('pages.winStartup.save') }}
+        </el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="detailsVisible" title="启动项详细信息" width="620px">
+    <el-dialog v-model="detailsVisible" :title="t('pages.winStartup.detailsTitle')" width="620px">
       <!-- 程序图标 + 名称 -->
       <div v-if="detailsItem" class="details-head">
         <FileIcon :source="detailsItem.path" :size="40" />
@@ -357,13 +402,13 @@ function detailRows(d: FileDetails): Array<[string, string]> {
         </template>
       </div>
       <template #footer>
-        <el-button type="primary" @click="detailsVisible = false">确定</el-button>
+        <el-button type="primary" @click="detailsVisible = false">{{ t('pages.winStartup.confirm') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .win-startup {
   display: flex;
   flex-direction: column;
@@ -406,13 +451,13 @@ function detailRows(d: FileDetails): Array<[string, string]> {
 }
 
 .details-head-name {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .details-head-path {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   word-break: break-all;
 }
@@ -422,7 +467,7 @@ function detailRows(d: FileDetails): Array<[string, string]> {
   gap: 12px;
   padding: 4px 0;
   border-bottom: 1px solid var(--el-border-color-lighter);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .detail-label {

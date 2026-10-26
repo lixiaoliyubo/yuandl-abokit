@@ -49,10 +49,12 @@ const fields = computed<FieldDef[]>(() => [
   { key: 'second', labelKey: 'pages.timestampTool.second', min: -1, max: 60, value: second.value },
 ])
 
+/** 返回当前时间秒。 */
 function nowSeconds(): number {
   return Math.floor(Date.now() / 1000)
 }
 
+/** 转换。 */
 async function convert(input: {
   timestamp: number
   timezoneId: string
@@ -68,6 +70,7 @@ async function convert(input: {
   }
 }
 
+/** 应用状态。 */
 function applyState(s: TimestampConvertResult): void {
   timestampInput.value = String(s.timestamp)
   year.value = s.year
@@ -78,16 +81,19 @@ function applyState(s: TimestampConvertResult): void {
   second.value = s.second
 }
 
+/** 返回当前 Timezone Id。 */
 function currentTimezoneId(): string {
   return timezones.value.find((t) => t.displayName === selectedTz.value)?.id ?? ''
 }
 
+/** 响应 Timezone 改变事件。 */
 function onTimezoneChange(): void {
   const id = currentTimezoneId()
   if (!id || !state.value) return
   convert({ timestamp: state.value.timestamp, timezoneId: id })
 }
 
+/** 响应时间戳改变事件。 */
 function onTimestampChange(): void {
   const id = currentTimezoneId()
   if (!id) return
@@ -96,6 +102,7 @@ function onTimestampChange(): void {
   convert({ timestamp: value, timezoneId: id })
 }
 
+/** 响应字段改变事件。 */
 function onFieldChange(field: 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second', value: number): void {
   const id = currentTimezoneId()
   if (!id || !state.value) return
@@ -107,12 +114,14 @@ function onFieldChange(field: 'year' | 'month' | 'day' | 'hour' | 'minute' | 'se
   })
 }
 
+/** 响应当前事件。 */
 function onNow(): void {
   const id = currentTimezoneId()
   if (!id) return
   convert({ timestamp: nowSeconds(), timezoneId: id })
 }
 
+/** 响应复制事件。 */
 async function onCopy(): Promise<void> {
   if (!timestampInput.value) return
   try {
@@ -123,6 +132,7 @@ async function onCopy(): Promise<void> {
   }
 }
 
+/** 响应粘贴事件。 */
 async function onPaste(): Promise<void> {
   const id = currentTimezoneId()
   if (!id) return
@@ -222,7 +232,7 @@ onMounted(async () => {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .timestamp-tool {
   display: flex;
   flex-direction: column;
@@ -237,7 +247,7 @@ onMounted(async () => {
 }
 
 .label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   flex-shrink: 0;
 }
@@ -253,7 +263,7 @@ onMounted(async () => {
 }
 
 .dst-message {
-  font-size: 14px;
+  font-size: var(--yd-font-base);
   margin-bottom: 12px;
 }
 

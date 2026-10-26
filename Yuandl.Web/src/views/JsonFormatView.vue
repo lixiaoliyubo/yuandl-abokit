@@ -3,6 +3,7 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
@@ -16,9 +17,12 @@ import {
   renameJsonKey,
   setJsonByPath,
   type JsonErrorLocation,
+  type JsonErrorText,
   type JsonTreeRow,
 } from '@/utils/format'
 defineOptions({ name: "dataformat-json" });
+
+const { t, locale } = useI18n()
 
 /**
  * JSON 格式化 / 校验 —— 布局对照 `json-tool/JSON在线解析格式化工具.html` 照搬
@@ -64,11 +68,42 @@ const prettyText = ref('')
  */
 const compact = ref(false)
 
+/**
+ * 状态条文案：**存词条 key + 参数**，渲染时才 `t()` ——
+ * 这样切换语言时状态条会跟着重译（存成品文案就不会）。
+ */
+interface StatusText {
+  key: string
+  params?: Record<string, unknown>
+}
+
 /** 状态条：`idle` / `ok` / `err` */
 const statusKind = ref<'idle' | 'ok' | 'err'>('idle')
-const statusMessage = ref('等待输入…')
-/** 状态条右侧详情（错误时为可点击的"定位"入口） */
-const statusDetail = ref('')
+/** 状态条主文案（普通状态） */
+const statusText = ref<StatusText>({ key: 'pages.jsonFormat.waiting' })
+/** 状态条错误详情（保留原始结构，切语言时能重新翻译） */
+const statusError = ref<{ error: JsonErrorText; location: JsonErrorLocation | null } | null>(null)
+/** 状态条右侧详情（错误时为可点击的"定位"入口；成功时为耗时） */
+const statusDetail = ref<StatusText | null>(null)
+/** 临时提示（1.6s 后回到常规状态） */
+const flashText = ref<(StatusText & { token: number }) | null>(null)
+
+/** 状态条主文案（渲染用） */
+const statusMessage = computed(() => {
+  if (flashText.value) {
+    return t(flashText.value.key, flashText.value.params ?? {})
+  }
+  if (statusError.value) {
+    return t('pages.jsonFormat.parseFailed', {
+      msg: describeJsonError(statusError.value.error, statusError.value.location),
+    })
+  }
+  return t(statusText.value.key, statusText.value.params ?? {})
+})
+/** 状态条右侧详情（渲染用） */
+const statusDetailText = computed(() =>
+  statusDetail.value ? t(statusDetail.value.key, statusDetail.value.params ?? {}) : '',
+)
 
 /** 行号槽整体开关 */
 const linesVisible = ref(true)
@@ -124,7 +159,10 @@ watch([input, keepEscape], () => {
   render()
 })
 
+/** 渲染视图。 */
 function render(): void {
+  // 🔴 常规渲染会**覆盖**临时提示（与原实现一致：render 直接改写状态条文案）
+  flashText.value = null
   const outcome = parseJsonLoose(input.value, keepEscape.value)
 
   if (outcome.status === 'empty') {
@@ -133,8 +171,9 @@ function render(): void {
     plainText.value = ''
     prettyText.value = ''
     statusKind.value = 'idle'
-    statusMessage.value = '等待输入…'
-    statusDetail.value = ''
+    statusText.value = { key: 'pages.jsonFormat.waiting' }
+    statusError.value = null
+    statusDetail.value = null
     folded.value = {}
     compact.value = false
     treeRevision.value += 1
@@ -146,8 +185,8 @@ function render(): void {
     errorLocation.value = outcome.location
     prettyText.value = ''
     statusKind.value = 'err'
-    statusMessage.value = `JSON 解析失败：${outcome.message}`
-    statusDetail.value = outcome.location ? '点击定位错误位置' : ''
+    statusError.value = { error: outcome.error, location: outcome.location }
+    statusDetail.value = outcome.location ? { key: 'pages.jsonFormat.locateError' } : null
     folded.value = {}
     compact.value = false
     treeRevision.value += 1
@@ -158,8 +197,12 @@ function render(): void {
   errorLocation.value = null
   prettyText.value = JSON.stringify(outcome.value, null, 4)
   statusKind.value = 'ok'
-  statusMessage.value = `JSON 解析成功，共 ${countJsonNodes(outcome.value).toLocaleString()} 个节点`
-  statusDetail.value = `${Math.round(outcome.elapsedMs)}ms`
+  statusText.value = {
+    key: 'pages.jsonFormat.parseOk',
+    params: { count: countJsonNodes(outcome.value).toLocaleString() },
+  }
+  statusError.value = null
+  statusDetail.value = { key: 'pages.jsonFormat.elapsed', params: { ms: Math.round(outcome.elapsedMs) } }
   folded.value = {}
   /*
    * 🔴 不要在这里无脑 `compact.value = false`。
@@ -171,6 +214,21 @@ function render(): void {
   treeRevision.value += 1
 }
 
+/**
+ * 把 utils 产出的 `{ key, params }` 渲染成完整错误文案（带行列位置）。
+ *
+ * 🔴 utils 层**不产出成品文案**（否则英文态下仍是中文），
+ *    这里用 `t()` 现场翻译。
+ */
+function describeJsonError(error: JsonErrorText, location: JsonErrorLocation | null): string {
+  const base = t(`pages.jsonFormat.errors.${error.key}`, error.params ?? {})
+  if (!location) {
+    return base
+  }
+  return t('pages.jsonFormat.errors.atPosition', { base, line: location.line, col: location.col })
+}
+
+/** 统计行。 */
 function countLines(text: string): number {
   return text ? text.split('\n').length : 0
 }
@@ -196,7 +254,7 @@ function applyEdit(mutator: (value: unknown) => unknown): void {
   } else {
     treeRevision.value += 1
   }
-  flash('已修改')
+  flash({ key: 'pages.jsonFormat.edited' })
 }
 
 /** 提交一次值编辑：`raw` 为 null 表示取消。 */
@@ -221,7 +279,7 @@ function commitKeyEdit(path: Array<string | number>, oldKey: string, raw: string
   }
   const renamed = renameJsonKey(parsedValue.value, path, newKey)
   if (!renamed) {
-    flash(`键名已存在或不可修改：${newKey}`, 'err')
+    flash({ key: 'pages.jsonFormat.keyExists', params: { key: newKey } }, 'err')
     treeRevision.value += 1
     return
   }
@@ -250,9 +308,10 @@ function doFormat(): void {
   input.value = prettyText.value
   resultMode.value = 'tree'
   compact.value = false
-  flash('已格式化（4 空格缩进）')
+  flash({ key: 'pages.jsonFormat.formatted' })
 }
 
+/** 执行压缩。 */
 function doMinify(): void {
   if (!hasValue.value) {
     return
@@ -264,7 +323,7 @@ function doMinify(): void {
   input.value = mini
   resultMode.value = 'plain'
   // compact 由 render() 依"输入是否等于单行文本"判定，这里不重复赋值
-  flash('已压缩为单行 JSON')
+  flash({ key: 'pages.jsonFormat.minified' })
 }
 
 /**
@@ -279,21 +338,24 @@ function toggleFormat(): void {
   }
 }
 
+/** 将执行转换为 XML。 */
 function doToXml(): void {
   if (!hasValue.value) {
-    ElMessage.warning('请先输入合法 JSON')
+    ElMessage.warning(t('pages.jsonFormat.needValidJson'))
     return
   }
   plainText.value = jsonToXml(parsedValue.value, 'root')
   plainKind.value = 'xml'
   resultMode.value = 'plain'
-  flash('已转换为 XML')
+  flash({ key: 'pages.jsonFormat.toXmlDone' })
 }
 
+/** 显示树。 */
 function showTree(): void {
   resultMode.value = 'tree'
 }
 
+/** 返回折叠。 */
 function foldAll(collapse: boolean): void {
   if (!hasValue.value) {
     return
@@ -309,6 +371,7 @@ function toggleFoldAll(): void {
   foldAll(!allCollapsed.value)
 }
 
+/** 收集 Containers。 */
 function collectContainers(node: JsonTreeRow | null, target: Record<string, boolean>, collapse: boolean): void {
   if (!node || !node.container) {
     return
@@ -319,32 +382,44 @@ function collectContainers(node: JsonTreeRow | null, target: Record<string, bool
   }
 }
 
+/** 切换折叠。 */
 function toggleFold(node: JsonTreeRow): void {
   folded.value = { ...folded.value, [jsonRowKey(node.path)]: !folded.value[jsonRowKey(node.path)] }
 }
 
+/** 判断是否 Folded。 */
 function isFolded(node: JsonTreeRow): boolean {
   return folded.value[jsonRowKey(node.path)] === true
 }
 
+/** 执行清空。 */
 function doClear(): void {
   input.value = ''
-  flash('已清空')
+  flash({ key: 'pages.jsonFormat.cleared' })
 }
 
+/** 执行示例。 */
 function doExample(): void {
-  input.value = JSON.stringify(SAMPLE, null, 2)
+  sampleText = JSON.stringify(buildSample(), null, 2)
+  input.value = sampleText
   resultMode.value = 'tree'
-  flash('已载入示例数据')
+  flash({ key: 'pages.jsonFormat.sampleLoaded' })
 }
 
-/** 状态条短暂提示（1.6s 后回到 ok 态） */
-function flash(message: string, kind: 'ok' | 'err' = 'ok'): void {
+/** flash 序号（用来判断定时器触发时提示是否已被新的提示覆盖） */
+let flashSeq = 0
+
+/** 状态条短暂提示（1.6s 后回到常规状态） */
+function flash(text: StatusText, kind: 'ok' | 'err' = 'ok'): void {
+  const token = ++flashSeq
   statusKind.value = kind
-  statusMessage.value = message
-  statusDetail.value = kind === 'err' ? '' : statusDetail.value
+  flashText.value = { ...text, token }
+  if (kind === 'err') {
+    statusDetail.value = null
+  }
   window.setTimeout(() => {
-    if (statusMessage.value === message) {
+    if (flashText.value?.token === token) {
+      flashText.value = null
       render()
     }
   }, 1600)
@@ -358,6 +433,7 @@ function locateError(): void {
   inputEditor.value?.gotoLine(errorLocation.value.line, errorLocation.value.col)
 }
 
+/** 执行复制。 */
 async function doCopy(): Promise<void> {
   const text = outputText.value
   if (!text) {
@@ -372,12 +448,13 @@ async function doCopy(): Promise<void> {
     } else {
       fallbackCopy(text)
     }
-    flash('已复制到剪贴板')
+    flash({ key: 'pages.jsonFormat.copied' })
   } catch {
     fallbackCopy(text)
   }
 }
 
+/** 处理兜底 Copy。 */
 function fallbackCopy(text: string): void {
   const textarea = document.createElement('textarea')
   textarea.value = text
@@ -387,17 +464,18 @@ function fallbackCopy(text: string): void {
   textarea.select()
   try {
     document.execCommand('copy')
-    flash('已复制到剪贴板')
+    flash({ key: 'pages.jsonFormat.copied' })
   } catch {
-    flash('复制失败，请手动复制', 'err')
+    flash({ key: 'pages.jsonFormat.copyFailed' }, 'err')
   }
   document.body.removeChild(textarea)
 }
 
+/** 执行保存。 */
 async function doSave(): Promise<void> {
   const text = outputText.value
   if (!text) {
-    ElMessage.warning('没有可保存的内容')
+    ElMessage.warning(t('pages.jsonFormat.nothingToSave'))
     return
   }
 
@@ -412,22 +490,25 @@ async function doSave(): Promise<void> {
 
   try {
     const picked = await hostApi.file.pickSave({
-      title: '保存结果',
+      title: t('pages.jsonFormat.saveTitle'),
+      // 🔴 原生对话框的过滤器用 `|` 分隔，而 `|` 在 vue-i18n 里是复数分隔符
+      //    —— 词条里不能带竖线，页面拼回去。
       filter: isPlain
-        ? 'XML 文件 (*.xml)|*.xml|文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*'
-        : 'JSON 文件 (*.json)|*.json|所有文件 (*.*)|*.*',
+        ? [t('pages.jsonFormat.saveFilterXml'), '*.xml', t('pages.jsonFormat.saveFilterTxt'), '*.txt', t('pages.jsonFormat.saveFilterAll'), '*.*'].join('|')
+        : [t('pages.jsonFormat.saveFilterJson'), '*.json', t('pages.jsonFormat.saveFilterAll'), '*.*'].join('|'),
       fileName,
     })
     if (picked.canceled || !picked.path) {
       return
     }
     const written = await hostApi.file.writeText(picked.path, text)
-    flash(`已保存 ${written.path}`)
+    flash({ key: 'pages.jsonFormat.saved', params: { path: written.path } })
   } catch (cause: unknown) {
-    ElMessage.error(`保存失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.jsonFormat.saveFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
+/** 下载 In 浏览器。 */
 function downloadInBrowser(text: string, fileName: string, isXml: boolean): void {
   const blob = new Blob([text], { type: isXml ? 'application/xml;charset=utf-8' : 'application/json;charset=utf-8' })
   const anchor = document.createElement('a')
@@ -435,13 +516,15 @@ function downloadInBrowser(text: string, fileName: string, isXml: boolean): void
   anchor.download = fileName
   anchor.click()
   URL.revokeObjectURL(anchor.href)
-  flash(`已下载 ${fileName}`)
+  flash({ key: 'pages.jsonFormat.downloaded', params: { file: fileName } })
 }
 
+/** 切换行。 */
 function toggleLines(): void {
   linesVisible.value = !linesVisible.value
 }
 
+/** 切换全屏。 */
 function toggleFullscreen(): void {
   fullscreen.value = !fullscreen.value
 }
@@ -453,12 +536,14 @@ function toggleFullscreen(): void {
 const workspace = ref<HTMLElement | null>(null)
 let dragging = false
 
+/** 响应指针 Down 事件。 */
 function onPointerDown(event: PointerEvent): void {
   dragging = true
   ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
   event.preventDefault()
 }
 
+/** 响应指针移动事件。 */
 function onPointerMove(event: PointerEvent): void {
   if (!dragging || !workspace.value) {
     return
@@ -468,10 +553,12 @@ function onPointerMove(event: PointerEvent): void {
   leftPercent.value = Math.max(20, Math.min(70, percent))
 }
 
+/** 响应指针 Up 事件。 */
 function onPointerUp(): void {
   dragging = false
 }
 
+/** 响应按键事件。 */
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape' && fullscreen.value) {
     fullscreen.value = false
@@ -489,43 +576,77 @@ onBeforeUnmount(() => {
 // 示例数据
 // ---------------------------------------------------------------------------
 
-const SAMPLE = {
-  name: 'JSON 在线解析与格式化验证',
-  version: '1.0.0',
-  author: { name: '本地工具', email: 'demo@example.com', active: true },
-  tags: ['json', '格式化', '校验', '压缩', '转 XML'],
-  stats: { users: 12800, rating: 4.87, nullable: null },
-  config: {
-    indent: 4,
-    features: { treeView: true, inlineEdit: true, xmlExport: true, minify: false },
-    colors: ['#2563eb', '#16a34a', '#d97706'],
-  },
-  nested: { a: { b: { c: { d: '最深层的值' } } } },
-  list: [
-    { id: 1, name: '第一项' },
-    { id: 2, name: '第二项' },
-    { id: 3, name: '第三项' },
-  ],
-  meta: { createdAt: '2026-10-11T10:00:00+08:00', tip: '顶栏与左栏可拖拽调整宽度' },
+/**
+ * 示例 JSON。
+ *
+ * 🔴 **键名**（name / version / author …）是数据结构，不翻译；
+ *    **中文取值**走词条 —— 否则英文态下右侧结构树里会残留中文。
+ */
+function buildSample(): Record<string, unknown> {
+  return {
+    name: t('pages.jsonFormat.sample.title'),
+    version: '1.0.0',
+    author: { name: t('pages.jsonFormat.sample.author'), email: 'demo@example.com', active: true },
+    tags: [
+      'json',
+      t('pages.jsonFormat.sample.tagFormat'),
+      t('pages.jsonFormat.sample.tagValidate'),
+      t('pages.jsonFormat.sample.tagMinify'),
+      t('pages.jsonFormat.sample.tagToXml'),
+    ],
+    stats: { users: 12800, rating: 4.87, nullable: null },
+    config: {
+      indent: 4,
+      features: { treeView: true, inlineEdit: true, xmlExport: true, minify: false },
+      colors: ['#2563eb', '#16a34a', '#d97706'],
+    },
+    nested: { a: { b: { c: { d: t('pages.jsonFormat.sample.deepValue') } } } },
+    list: [
+      { id: 1, name: t('pages.jsonFormat.sample.item1') },
+      { id: 2, name: t('pages.jsonFormat.sample.item2') },
+      { id: 3, name: t('pages.jsonFormat.sample.item3') },
+    ],
+    meta: { createdAt: '2026-10-11T10:00:00+08:00', tip: t('pages.jsonFormat.sample.tip') },
+  }
 }
 
+/** 当前载入的示例文本（用于判断切语言时能不能安全重载示例） */
+let sampleText = JSON.stringify(buildSample(), null, 2)
+
 // 首屏载入示例（与参考工具 init 里 doExample() 的行为一致）
-input.value = JSON.stringify(SAMPLE, null, 2)
+input.value = sampleText
+
+/**
+ * 切语言时，若输入区仍是**未经改动**的示例，就跟着换成新语言的示例 ——
+ * 否则结构树里会留着旧语言的中文。
+ */
+watch(locale, () => {
+  const next = JSON.stringify(buildSample(), null, 2)
+  if (input.value === sampleText) {
+    input.value = next
+  }
+  sampleText = next
+})
 
 // 拖入文件载入（v-drop-load，全局指令）：见 directives/dropLoad.ts
-const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) => { input.value = content } }
-</script>
+const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) => { input.value = content } }</script>
 
 <template>
   <div class="json-format" :class="{ 'is-fullscreen': fullscreen }" v-drop-load="dropLoad">
     <!-- ===== 顶部统计条（不设页面标题，标题由外壳承担） ===== -->
     <div class="json-format__stats">
-      <el-tag size="small" effect="plain">{{ inputChars.toLocaleString() }} 字符</el-tag>
-      <el-tag size="small" effect="plain">{{ inputLines.toLocaleString() }} 行</el-tag>
-      <el-tag size="small" effect="plain">{{ nodeCount.toLocaleString() }} 节点</el-tag>
+      <el-tag size="small" effect="plain">{{ t('pages.jsonFormat.stats.chars', { count: inputChars.toLocaleString() }) }}</el-tag>
+      <el-tag size="small" effect="plain">{{ t('pages.jsonFormat.stats.lines', { count: inputLines.toLocaleString() }) }}</el-tag>
+      <el-tag size="small" effect="plain">{{ t('pages.jsonFormat.stats.nodes', { count: nodeCount.toLocaleString() }) }}</el-tag>
       <span class="json-format__spacer"></span>
-      <el-button size="small" text :class="{ active: fullscreen }" title="全屏 / 退出全屏" @click="toggleFullscreen">
-        <JsonIcon name="fullscreen" />全屏
+      <el-button
+        size="small"
+        text
+        :class="{ active: fullscreen }"
+        :title="t('pages.jsonFormat.fullscreenTitle')"
+        @click="toggleFullscreen"
+      >
+        <JsonIcon name="fullscreen" />{{ t('pages.jsonFormat.fullscreen') }}
       </el-button>
     </div>
 
@@ -534,17 +655,17 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
       <!-- 左：输入 -->
       <section class="json-format__pane json-format__pane--input" :style="{ flexBasis: leftPercent + '%' }">
         <div class="json-format__pane-head">
-          <span class="json-format__pane-title">输入 JSON</span>
+          <span class="json-format__pane-title">{{ t('pages.jsonFormat.inputPane') }}</span>
           <span class="json-format__spacer"></span>
-          <label class="json-format__switch" title="解析前对反斜杠与引号做双重转义，兼容粘贴带转义的 JSON">
+          <label class="json-format__switch" :title="t('pages.jsonFormat.keepEscapeTitle')">
             <input v-model="keepEscape" type="checkbox" />
-            保留转义
+            {{ t('pages.jsonFormat.keepEscape') }}
           </label>
-          <el-button size="small" text title="载入一段示例 JSON" @click="doExample">
-            <JsonIcon name="bulb" />示例
+          <el-button size="small" text :title="t('pages.jsonFormat.exampleTitle')" @click="doExample">
+            <JsonIcon name="bulb" />{{ t('pages.jsonFormat.example') }}
           </el-button>
-          <el-button size="small" text title="清空输入" :disabled="!input" @click="doClear">
-            <JsonIcon name="trash" />清空
+          <el-button size="small" text :title="t('pages.jsonFormat.clearTitle')" :disabled="!input" @click="doClear">
+            <JsonIcon name="trash" />{{ t('pages.jsonFormat.clear') }}
           </el-button>
         </div>
         <CodeEditor
@@ -553,14 +674,14 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
           class="json-format__editor"
           language="json"
           :line-numbers="linesVisible"
-          placeholder='请输入 JSON 数据，例如：{"name": "Tom"}'
+          :placeholder="t('pages.jsonFormat.inputPlaceholder')"
         />
       </section>
 
       <!-- 分隔条 -->
       <div
         class="json-format__divider"
-        title="拖拽调整分栏"
+        :title="t('pages.jsonFormat.dividerTitle')"
         @pointerdown="onPointerDown"
         @pointermove="onPointerMove"
         @pointerup="onPointerUp"
@@ -570,47 +691,47 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
       <!-- 右：输出 -->
       <section class="json-format__pane json-format__pane--output">
         <div class="json-format__pane-head">
-          <span class="json-format__pane-title">解析结果</span>
+          <span class="json-format__pane-title">{{ t('pages.jsonFormat.outputPane') }}</span>
           <span class="json-format__spacer"></span>
           <el-button
             size="small"
             type="primary"
             :disabled="!hasValue"
-            :title="compact ? '格式化（恢复 4 空格缩进）' : '压缩为单行 JSON'"
+            :title="compact ? t('pages.jsonFormat.formatTitle') : t('pages.jsonFormat.minifyTitle')"
             @click="toggleFormat"
           >
-            <JsonIcon :name="compact ? 'format' : 'minify'" />{{ compact ? '格式化' : '压缩' }}
+            <JsonIcon :name="compact ? 'format' : 'minify'" />{{ compact ? t('pages.jsonFormat.format') : t('pages.jsonFormat.minify') }}
           </el-button>
-          <el-button size="small" title="将 JSON 转换为 XML 文本" :disabled="!hasValue" @click="doToXml">
-            <JsonIcon name="xml" />转 XML
+          <el-button size="small" :title="t('pages.jsonFormat.toXmlTitle')" :disabled="!hasValue" @click="doToXml">
+            <JsonIcon name="xml" />{{ t('pages.jsonFormat.toXml') }}
           </el-button>
           <el-button
             size="small"
             text
             :disabled="!hasValue"
-            :title="allCollapsed ? '展开全部节点' : '折叠全部节点'"
+            :title="allCollapsed ? t('pages.jsonFormat.expandAllTitle') : t('pages.jsonFormat.foldAllTitle')"
             @click="toggleFoldAll"
           >
-            <JsonIcon :name="allCollapsed ? 'expand' : 'fold'" />{{ allCollapsed ? '展开' : '折叠' }}
+            <JsonIcon :name="allCollapsed ? 'expand' : 'fold'" />{{ allCollapsed ? t('pages.jsonFormat.expandAll') : t('pages.jsonFormat.foldAll') }}
           </el-button>
-          <el-button v-if="resultMode === 'plain'" size="small" text title="返回结构树视图" @click="showTree">
-            返回结构
+          <el-button v-if="resultMode === 'plain'" size="small" text :title="t('pages.jsonFormat.backToTreeTitle')" @click="showTree">
+            {{ t('pages.jsonFormat.backToTree') }}
           </el-button>
           <el-divider direction="vertical" />
           <el-button
             size="small"
             text
             :class="{ active: linesVisible }"
-            title="显示 / 隐藏行号"
+            :title="t('pages.jsonFormat.linesTitle')"
             @click="toggleLines"
           >
-            <JsonIcon name="lines" />行号
+            <JsonIcon name="lines" />{{ t('pages.jsonFormat.lines') }}
           </el-button>
-          <el-button size="small" text title="复制当前结果" :disabled="!outputText" @click="doCopy">
-            <JsonIcon name="copy" />复制
+          <el-button size="small" text :title="t('pages.jsonFormat.copyTitle')" :disabled="!outputText" @click="doCopy">
+            <JsonIcon name="copy" />{{ t('pages.jsonFormat.copy') }}
           </el-button>
-          <el-button size="small" text title="下载为 .json / .xml 文件" :disabled="!outputText" @click="doSave">
-            <JsonIcon name="save" />下载
+          <el-button size="small" text :title="t('pages.jsonFormat.downloadTitle')" :disabled="!outputText" @click="doSave">
+            <JsonIcon name="save" />{{ t('pages.jsonFormat.download') }}
           </el-button>
         </div>
 
@@ -620,9 +741,9 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
           <span class="msg">{{ statusMessage }}</span>
           <span
             class="detail"
-            :class="{ clickable: statusKind === 'err' && statusDetail }"
+            :class="{ clickable: statusKind === 'err' && statusDetailText }"
             @click="statusKind === 'err' && locateError()"
-          >{{ statusDetail }}</span>
+          >{{ statusDetailText }}</span>
         </div>
 
         <!-- 结果区 -->
@@ -638,7 +759,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
                 @edit-value="onEditValue"
               />
             </template>
-            <span v-else class="meta">等待输入…</span>
+            <span v-else class="meta">{{ t('pages.jsonFormat.waiting') }}</span>
           </div>
 
           <CodeEditor
@@ -657,6 +778,10 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
 
 <script lang="ts">
 import { defineComponent, h, nextTick, ref as vRef, type PropType } from 'vue'
+// 🔴 渲染函数组件里要用词条，只能自己 `useI18n()` ——
+//    `<script setup>` 的 `t` 在这个块的作用域里拿不到。
+//    这里用**别名**导入，避免与 `<script setup>` 的同名导入冲突。
+import { useI18n as useI18nInTree } from 'vue-i18n'
 import type { JsonTreeRow as TreeRowShape } from '@/utils/format'
 
 /**
@@ -687,6 +812,7 @@ const JsonIcon = defineComponent({
   props: {
     name: { type: String, required: true },
   },
+  /** 准备环境。 */
   setup(props) {
     return () =>
       h(
@@ -727,12 +853,20 @@ const TreeNodeRow = defineComponent({
     isFolded: { type: Function as PropType<(node: TreeRowShape) => boolean>, required: true },
   },
   emits: ['toggle', 'edit-key', 'edit-value'],
+  /** 准备环境。 */
   setup(props, { emit }) {
+    /**
+     * 🔴 渲染函数组件里自己取词条 —— `<script setup>` 的 `t` 拿不到。
+     *    `useI18n()` 无本地词条时返回**全局 composer**，切语言会跟着重渲染。
+     */
+    const { t } = useI18nInTree()
+
     /** 当前正在编辑的字段：`key` / `val` / null */
     const editing = vRef<'key' | 'val' | null>(null)
     /** 编辑框 DOM 引用，挂载后自动聚焦并全选 */
     const editorEl = vRef<HTMLInputElement | null>(null)
 
+    /** 聚焦编辑器。 */
     function focusEditor(el: Element | { $el?: Element } | null): void {
       void nextTick(() => {
         const node = (el as { $el?: Element })?.$el instanceof HTMLInputElement
@@ -745,6 +879,7 @@ const TreeNodeRow = defineComponent({
       })
     }
 
+    /** 构造编辑器。 */
     function makeEditor(prefill: string, onCommit: (raw: string) => void, onCancel: () => void) {
       return h('input', {
         ref: editorEl,
@@ -781,7 +916,7 @@ const TreeNodeRow = defineComponent({
         'span',
         {
           class: ['key', node.isIndex ? 'idx' : ''],
-          title: node.isIndex ? '' : '点击编辑键名',
+          title: node.isIndex ? '' : t('pages.jsonFormat.tree.editKeyTitle'),
           onClick: node.isIndex
             ? undefined
             : (event: MouseEvent) => {
@@ -823,7 +958,7 @@ const TreeNodeRow = defineComponent({
         }
 
         parts.push(h('span', { class: 'brace' }, isArr ? '[' : '{'))
-        parts.push(h('span', { class: 'meta' }, ` ${node.size} 项 `))
+        parts.push(h('span', { class: 'meta' }, ` ${t('pages.jsonFormat.tree.itemCount', { count: node.size })} `))
 
         if (!collapsed) {
           parts.push(
@@ -887,7 +1022,7 @@ const TreeNodeRow = defineComponent({
             'span',
             {
               class: ['val', node.scalarKind ?? 'nul'],
-              title: '点击编辑值',
+              title: t('pages.jsonFormat.tree.editValueTitle'),
               onClick: (event: MouseEvent) => {
                 event.stopPropagation()
                 editing.value = 'val'
@@ -1018,7 +1153,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
 
 .json-format__pane-title {
   margin-right: 4px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
   white-space: nowrap;
@@ -1028,7 +1163,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   cursor: pointer;
   white-space: nowrap;
@@ -1063,7 +1198,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
   gap: 8px;
   padding: 0 12px;
   border-bottom: var(--yd-border-subtle, 1px solid var(--el-border-color-lighter));
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   white-space: nowrap;
   overflow: hidden;
 
@@ -1135,7 +1270,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
   min-width: 0;
   padding: 8px 12px 24px;
   font-family: var(--el-font-family-mono, monospace);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: var(--jf-line-height);
 
   :deep(.row) {
@@ -1164,7 +1299,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
   :deep(.toggle) {
     display: inline-block;
     width: 14px;
-    font-size: 11px;
+    font-size: var(--yd-font-xs);
     text-align: center;
     color: var(--el-text-color-secondary);
     flex-shrink: 0;
@@ -1214,7 +1349,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
   }
 
   :deep(.meta) {
-    font-size: 11px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 }

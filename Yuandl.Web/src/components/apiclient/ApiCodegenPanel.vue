@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
@@ -18,7 +19,13 @@ import {
  * 支持 curl / JavaScript(fetch) / Python(requests) 三种：
  * 这三个覆盖了「贴到终端复现」「贴进前端代码」「贴进脚本」的绝大多数场景，
  * 且生成逻辑是纯文本模板（`codegen.ts`），加新语言只需加一个函数（开闭原则）。
+ *
+ * 🔴 词条在 `pages.apiClientCodegen.*`（本面板专属）。
+ *    生成出来的代码（含其中的注释）属「数据」，不翻译 —— 与
+ *    `utils/regexCodegen.ts` 的既有范式一致。
  */
+const { t } = useI18n()
+
 const props = defineProps<{
   /** 已完成变量插值的有效请求；无选中请求时为 null */
   request: EffectiveRequest | null
@@ -35,10 +42,13 @@ const code = computed(() => {
     return generateCode(language.value, props.request)
   } catch (cause: unknown) {
     // 生成失败不该把面板打成异常态 —— 给一行可见的说明即可
-    return `生成失败：${cause instanceof Error ? cause.message : String(cause)}`
+    return t('pages.apiClientCodegen.errGenerate', {
+      msg: cause instanceof Error ? cause.message : String(cause),
+    })
   }
 })
 
+/** 复制内容。 */
 async function copy(): Promise<void> {
   if (!code.value) return
   try {
@@ -47,9 +57,15 @@ async function copy(): Promise<void> {
     } else {
       await navigator.clipboard.writeText(code.value)
     }
-    ElMessage.success(`已复制 ${CODE_LANGUAGE_LABELS[language.value]} 代码`)
+    ElMessage.success(
+      t('pages.apiClientCodegen.msgCopied', { lang: CODE_LANGUAGE_LABELS[language.value] }),
+    )
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(
+      t('pages.apiClientCodegen.errCopy', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    )
   }
 }
 </script>
@@ -67,7 +83,9 @@ async function copy(): Promise<void> {
         </el-radio-button>
       </el-radio-group>
 
-      <el-button link size="small" :disabled="!code" @click="copy">复制</el-button>
+      <el-button link size="small" :disabled="!code" @click="copy">{{
+        t('pages.apiClientCodegen.btnCopy')
+      }}</el-button>
     </div>
 
     <el-alert
@@ -80,7 +98,11 @@ async function copy(): Promise<void> {
     />
 
     <pre v-if="code" class="codegen__code mono">{{ code }}</pre>
-    <el-empty v-else :image-size="60" description="选中一个请求后生成代码" />
+    <el-empty
+      v-else
+      :image-size="60"
+      :description="t('pages.apiClientCodegen.emptyNoRequest')"
+    />
   </div>
 </template>
 
@@ -112,7 +134,7 @@ async function copy(): Promise<void> {
     padding: 10px 12px;
     border-radius: 6px;
     background: var(--el-fill-color-light);
-    font-size: 12.5px;
+    font-size: var(--yd-font-xs);
     line-height: 1.6;
     overflow: auto;
     white-space: pre;

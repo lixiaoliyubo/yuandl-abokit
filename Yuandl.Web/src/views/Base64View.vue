@@ -54,6 +54,7 @@ const imageDataUrl = computed(() => {
 
 const CHUNK_SIZE = 0x8000
 
+/** 编码 Base64。 */
 function encodeBase64(text: string): string {
   const bytes = new TextEncoder().encode(text)
   let binary = ''
@@ -63,6 +64,7 @@ function encodeBase64(text: string): string {
   return btoa(binary)
 }
 
+/** 解码 Base64。 */
 function decodeBase64(base64: string): string {
   const binary = atob(base64.trim())
   const bytes = new Uint8Array(binary.length)
@@ -94,6 +96,7 @@ function guessMimeFromBase64(base64: string): string | null {
   return null
 }
 
+/** 格式化字节。 */
 function formatBytes(bytes: number): string {
   if (bytes < 1024) {
     return `${bytes} B`
@@ -104,6 +107,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(2)} MB`
 }
 
+/** 返回错误文本。 */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
@@ -121,6 +125,7 @@ function doEncode(): void {
   ElMessage.success(t('pages.base64.encodeDone'))
 }
 
+/** 执行解码。 */
 function doDecode(): void {
   if (!input.value.trim()) {
     ElMessage.warning(t('pages.base64.emptyInput'))
@@ -136,6 +141,7 @@ function doDecode(): void {
   }
 }
 
+/** 将执行 Base64 转换为图片。 */
 function doBase64ToImage(): void {
   const raw = input.value.trim()
   if (!raw) {
@@ -152,6 +158,7 @@ function doBase64ToImage(): void {
   imageBase64.value = raw
 }
 
+/** 将执行图片转换为 Base64。 */
 async function doImageToBase64(): Promise<void> {
   if (!fileBridgeAvailable.value) {
     ElMessage.warning(t('pages.base64.notInHost'))
@@ -179,6 +186,7 @@ async function doImageToBase64(): Promise<void> {
   }
 }
 
+/** 执行复制。 */
 async function doCopy(): Promise<void> {
   if (!input.value) {
     ElMessage.warning(t('pages.base64.emptyInput'))
@@ -198,6 +206,7 @@ async function doCopy(): Promise<void> {
   }
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   input.value = ''
   imageBase64.value = ''
@@ -313,7 +322,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
   :deep(.el-textarea__inner) {
     height: 100%;
     font-family: var(--el-font-family-mono, monospace);
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     line-height: 1.6;
   }
 }

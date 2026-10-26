@@ -38,6 +38,7 @@ const bgColor = ref('#FFFFFF') // 拼接画布底色，导出成图的物件配�
 const gridCols = ref(3)
 const exporting = ref(false)
 
+/** 添加文件。 */
 async function addFiles(files: FileList | File[]): Promise<void> {
   for (const f of Array.from(files)) {
     if (!f.type.startsWith('image/')) continue
@@ -56,23 +57,27 @@ async function addFiles(files: FileList | File[]): Promise<void> {
   }
 }
 
+/** 响应文件改变事件。 */
 function onFileChange(e: Event): void {
   const files = (e.target as HTMLInputElement).files
   if (files?.length) void addFiles(files)
 }
 
+/** 响应丢弃事件。 */
 function onDrop(e: DragEvent): void {
   e.preventDefault()
   const files = e.dataTransfer?.files
   if (files?.length) void addFiles(files)
 }
 
+/** 移除条目。 */
 function removeItem(key: number): void {
   const it = items.value.find((i) => i.key === key)
   if (it) URL.revokeObjectURL(it.url)
   items.value = items.value.filter((i) => i.key !== key)
 }
 
+/** 移动目标。 */
 function move(key: number, dir: -1 | 1): void {
   const i = items.value.findIndex((x) => x.key === key)
   const j = i + dir
@@ -126,6 +131,7 @@ const canvasSize = computed(() => {
   }
 })
 
+/** 绘制。 */
 function draw(ctx: CanvasRenderingContext2D): void {
   const { w, h } = canvasSize.value
   const g = gap.value
@@ -133,6 +139,7 @@ function draw(ctx: CanvasRenderingContext2D): void {
   ctx.fillStyle = bgColor.value
   ctx.fillRect(0, 0, w, h)
 
+  /** 处理圆角。 */
   const rounded = (x: number, y: number, ww: number, hh: number, r: number) => {
     ctx.beginPath()
     ctx.moveTo(x + r, y)
@@ -192,6 +199,7 @@ function draw(ctx: CanvasRenderingContext2D): void {
 const previewUrl = ref('')
 let previewTimer: ReturnType<typeof setTimeout> | null = null
 
+/** 渲染预览。 */
 function renderPreview(): void {
   const { w, h } = canvasSize.value
   if (w === 0 || h === 0) {
@@ -219,6 +227,7 @@ onBeforeUnmount(() => {
   for (const it of items.value) URL.revokeObjectURL(it.url)
 })
 
+/** 导出 PNG。 */
 async function exportPng(): Promise<void> {
   const { w, h } = canvasSize.value
   if (w === 0) {
@@ -248,6 +257,7 @@ async function exportPng(): Promise<void> {
   }
 }
 
+/** 将导出转换为主机。 */
 async function exportToHost(): Promise<void> {
   const { w, h } = canvasSize.value
   if (w === 0) return
@@ -348,14 +358,14 @@ async function exportToHost(): Promise<void> {
   flex-wrap: wrap;
 
   .lb {
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
     /* 英文态标签更长（Corner radius / Unified height）—— 不折行 */
     white-space: nowrap;
   }
 
   .dim {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-placeholder);
     margin-left: auto;
   }
@@ -368,7 +378,7 @@ async function exportToHost(): Promise<void> {
   background: var(--el-color-primary);
   color: var(--el-color-white);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .main {
@@ -387,7 +397,7 @@ async function exportToHost(): Promise<void> {
   border: 2px dashed var(--el-border-color);
   border-radius: 10px;
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .thumbs {

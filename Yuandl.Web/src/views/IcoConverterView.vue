@@ -56,12 +56,14 @@ let dragOrigin = { x: 0, y: 0 }
 
 const imageStyle = computed(() => `transform: translate(${offset.x}px, ${offset.y}px) scale(${scale.value})`)
 
+/** 重置视图。 */
 function resetView(): void {
   scale.value = 1
   offset.x = 0
   offset.y = 0
 }
 
+/** 响应图片鼠标 Down 事件。 */
 function onImageMouseDown(event: MouseEvent): void {
   dragging = true
   dragOrigin = { x: event.clientX - offset.x, y: event.clientY - offset.y }
@@ -69,6 +71,7 @@ function onImageMouseDown(event: MouseEvent): void {
   window.addEventListener('mouseup', onWindowMouseUp)
 }
 
+/** 响应窗口鼠标移动事件。 */
 function onWindowMouseMove(event: MouseEvent): void {
   if (!dragging) {
     return
@@ -77,12 +80,14 @@ function onWindowMouseMove(event: MouseEvent): void {
   offset.y = event.clientY - dragOrigin.y
 }
 
+/** 响应窗口鼠标 Up 事件。 */
 function onWindowMouseUp(): void {
   dragging = false
   window.removeEventListener('mousemove', onWindowMouseMove)
   window.removeEventListener('mouseup', onWindowMouseUp)
 }
 
+/** 响应滚动事件。 */
 function onWheel(event: WheelEvent): void {
   const stage = stageRef.value
   const image = imageRef.value
@@ -123,6 +128,7 @@ function onWheel(event: WheelEvent): void {
 const dragDepth = ref(0)
 const dragOver = computed(() => dragDepth.value > 0)
 
+/** 响应拖拽回车事件。 */
 function onDragEnter(event: DragEvent): void {
   if (!hasDropFiles(event)) {
     return
@@ -130,18 +136,21 @@ function onDragEnter(event: DragEvent): void {
   dragDepth.value += 1
 }
 
+/** 响应拖拽超出事件。 */
 function onDragOver(event: DragEvent): void {
   if (hasDropFiles(event)) {
     event.preventDefault()
   }
 }
 
+/** 响应拖拽离开事件。 */
 function onDragLeave(): void {
   if (dragDepth.value > 0) {
     dragDepth.value -= 1
   }
 }
 
+/** 响应丢弃事件。 */
 async function onDrop(event: DragEvent): Promise<void> {
   const wasOver = dragDepth.value > 0
   dragDepth.value = 0
@@ -193,7 +202,7 @@ function describe(cause: unknown): string {
   return message.startsWith('pages.') ? t(message) : message
 }
 
-/** 读图 → 预览。宿主读回的是 Base64（二进制不能走文本通道）。 */
+/** 加载图片。 */
 async function loadImage(path: string): Promise<void> {
   try {
     const result = await hostApi.file.readBase64(path)
@@ -205,7 +214,7 @@ async function loadImage(path: string): Promise<void> {
   }
 }
 
-/** "选择图片"。 */
+/** 响应选择图片事件。 */
 async function onSelectImage(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
@@ -221,7 +230,7 @@ async function onSelectImage(): Promise<void> {
   }
 }
 
-/** 路径框手动改写后重新载入（可粘贴）。 */
+/** 响应路径提交事件。 */
 async function onPathCommit(): Promise<void> {
   const path = imagePath.value.trim()
   if (!path) {
@@ -235,7 +244,7 @@ async function onPathCommit(): Promise<void> {
   await loadImage(path)
 }
 
-/** 真正干活：读源图 → canvas 缩放成 PNG → 拼 ICO 容器 → 写盘。 */
+/** 转换到目标位置。 */
 async function convertInto(targetPath: string): Promise<void> {
   const size = selectedSize.value
   if (!size) {
@@ -280,7 +289,7 @@ async function onConvert(): Promise<void> {
   await convertInto(replaceExtension(imagePath.value, '.ico'))
 }
 
-/** "另存为"。 */
+/** 响应保存 As 事件。 */
 async function onSaveAs(): Promise<void> {
   if (!imagePath.value) {
     ElMessage.warning(t('pages.icoConverter.pickFileFirst'))
@@ -371,7 +380,7 @@ onBeforeUnmount(() => {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .ico {
   display: flex;
   flex-direction: column;
@@ -437,7 +446,7 @@ onBeforeUnmount(() => {
 
 .ico__hint-sub {
   margin-top: 6px !important;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -457,7 +466,7 @@ onBeforeUnmount(() => {
 .ico__status {
   display: flex;
   gap: 16px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   min-height: 18px;
 }

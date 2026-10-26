@@ -35,11 +35,11 @@ const form = ref({
   keyPassword: 'Cbl123456',
   storePassword: 'Cbl123456',
   validityYears: '365',
-  commonName: '源动力',
-  organizationalUnit: '广东超便利科技有限公司',
-  organization: '广东超便利科技有限公司',
-  city: '广东',
-  state: '东莞',
+  commonName: t('pages.androidKeytool.certCommonName'),
+  organizationalUnit: t('pages.androidKeytool.certOrg'),
+  organization: t('pages.androidKeytool.certOrg'),
+  city: t('pages.androidKeytool.certCity'),
+  state: t('pages.androidKeytool.certState'),
   country: 'CN',
   outputPath: '',
   keytoolPath: '',
@@ -48,6 +48,7 @@ const form = ref({
 const resultMessage = ref('')
 const generating = ref(false)
 
+/** 生成随机密码。 */
 function generateRandomPassword(): void {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
   let pwd = ''
@@ -58,6 +59,7 @@ function generateRandomPassword(): void {
   form.value.storePassword = pwd
 }
 
+/** 选择输出路径。 */
 async function selectOutputPath(): Promise<void> {
   try {
     const r = await hostApi.file.pickSave({
@@ -73,6 +75,7 @@ async function selectOutputPath(): Promise<void> {
   }
 }
 
+/** 选择 keytool 路径。 */
 async function selectKeytoolPath(): Promise<void> {
   try {
     const r = await hostApi.file.pickOpen({
@@ -87,6 +90,7 @@ async function selectKeytoolPath(): Promise<void> {
   }
 }
 
+/** 响应生成事件。 */
 async function onGenerate(): Promise<void> {
   if (!nativeBridgeAvailable) {
     ElMessage.warning(t('pages.androidKeytool.bridgeUnavailable'))
@@ -176,7 +180,7 @@ onMounted(async () => {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .keytool-page {
   display: flex;
   flex-direction: column;
@@ -205,6 +209,6 @@ onMounted(async () => {
   margin: 0;
   white-space: pre-wrap;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 </style>

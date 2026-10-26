@@ -69,6 +69,7 @@ export interface DiffOptions {
 /** LCS 表的单元格上限：超过就退化成整块替换，避免卡死界面 */
 const MAX_CELLS = 4_000_000
 
+/** 拆分行。 */
 function splitLines(text: string): string[] {
   if (text === '') {
     return []
@@ -89,6 +90,7 @@ function compareKey(line: string, options: Required<DiffOptions>): string {
 /** 行级 LCS：返回每一步的操作序列 */
 type Step = { op: 'equal' | 'delete' | 'insert'; leftIndex: number; rightIndex: number }
 
+/** 比较行。 */
 function diffLines(
   left: string[],
   right: string[],
@@ -181,6 +183,7 @@ function inlineRanges(left: string, right: string): { leftRanges: DiffRange[]; r
   let leftStart = -1
   let rightStart = -1
 
+  /** 冲刷。 */
   const flush = (): void => {
     if (leftStart >= 0) {
       leftRanges.push({ from: leftStart, to: i })

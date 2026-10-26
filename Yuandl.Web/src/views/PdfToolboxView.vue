@@ -49,6 +49,7 @@ const pageLabels = computed(() =>
   })),
 )
 
+/** 添加文件。 */
 async function addFiles(files: FileList | File[]): Promise<void> {
   for (const f of Array.from(files)) {
     if (f.type !== 'application/pdf' && !f.name.toLowerCase().endsWith('.pdf')) {
@@ -73,16 +74,19 @@ async function addFiles(files: FileList | File[]): Promise<void> {
   pages.value = [...pages.value]
 }
 
+/** 响应文件改变事件。 */
 function onFileChange(e: Event): void {
   const files = (e.target as HTMLInputElement).files
   if (files?.length) void addFiles(files)
 }
 
+/** 移除 PDF。 */
 function removePdf(key: number): void {
   pdfs.value = pdfs.value.filter((p) => p.key !== key)
   pages.value = pages.value.filter((p) => p.pdfKey !== key)
 }
 
+/** 处理旋转页面。 */
 function rotatePages(delta: number): void {
   const targets = selection.value.length > 0 ? selection.value : pages.value.map((_, i) => i)
   for (const i of targets) {
@@ -92,6 +96,7 @@ function rotatePages(delta: number): void {
   pages.value = [...pages.value]
 }
 
+/** 移动选中项。 */
 function moveSelection(dir: -1 | 1): void {
   if (selection.value.length === 0) return
   const sel = new Set(selection.value)
@@ -132,6 +137,7 @@ async function newDoc(pageIdxs: number[]): Promise<Uint8Array> {
   return out.save()
 }
 
+/** 下载文件。 */
 function download(bytes: Uint8Array, name: string): void {
   const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' })
   const a = document.createElement('a')
@@ -141,6 +147,7 @@ function download(bytes: Uint8Array, name: string): void {
   URL.revokeObjectURL(a.href)
 }
 
+/** 将字节转换为 Base64。 */
 function bytesToB64(bytes: Uint8Array): string {
   let s = ''
   const CHUNK = 0x8000
@@ -150,6 +157,7 @@ function bytesToB64(bytes: Uint8Array): string {
   return btoa(s)
 }
 
+/** 将保存转换为主机。 */
 async function saveToHost(bytes: Uint8Array, name: string): Promise<void> {
   const pick = await hostApi.file.pickSave({
     title: t('pages.pdfToolbox.saveTitle'),
@@ -166,6 +174,7 @@ async function saveToHost(bytes: Uint8Array, name: string): Promise<void> {
   ElMessage.success(t('pages.pdfToolbox.savedTo', { path: pick.path }))
 }
 
+/** 合并全部。 */
 async function mergeAll(): Promise<void> {
   if (pdfs.value.length < 2) {
     ElMessage.warning(t('pages.pdfToolbox.needTwoPdfs'))
@@ -183,6 +192,7 @@ async function mergeAll(): Promise<void> {
   }
 }
 
+/** 将合并转换为主机。 */
 async function mergeToHost(): Promise<void> {
   if (pdfs.value.length < 2) {
     ElMessage.warning(t('pages.pdfToolbox.needTwoPdfs'))
@@ -198,6 +208,7 @@ async function mergeToHost(): Promise<void> {
   }
 }
 
+/** 将导出选中项转换为主机。 */
 async function exportSelectionToHost(): Promise<void> {
   if (selection.value.length === 0) {
     ElMessage.warning(t('pages.pdfToolbox.selectPagesFirst'))
@@ -214,6 +225,7 @@ async function exportSelectionToHost(): Promise<void> {
   }
 }
 
+/** 导出选中项。 */
 async function exportSelection(): Promise<void> {
   if (selection.value.length === 0) {
     ElMessage.warning(t('pages.pdfToolbox.selectPagesFirst'))
@@ -232,6 +244,7 @@ async function exportSelection(): Promise<void> {
   }
 }
 
+/** 拆分 Each。 */
 async function splitEach(): Promise<void> {
   const pdf = pdfs.value[0]
   if (!pdf) return
@@ -252,6 +265,7 @@ async function splitEach(): Promise<void> {
   }
 }
 
+/** 删除选中项。 */
 function deleteSelection(): void {
   if (selection.value.length === 0) return
   const sel = new Set(selection.value)
@@ -338,7 +352,7 @@ function deleteSelection(): void {
   flex-wrap: wrap;
 
   .hint {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-placeholder);
   }
 }
@@ -350,7 +364,7 @@ function deleteSelection(): void {
   background: var(--el-color-primary);
   color: var(--el-color-white);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .file-chips {

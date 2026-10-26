@@ -76,11 +76,12 @@ const pickFilter = computed(() =>
   ].join('|'),
 )
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
-/** 语法错误提示：有行列就带上，方便直接定位。 */
+/** 描述错误。 */
 function describeError(info: JsFormatErrorInfo): string {
   if (info.line === undefined) {
     return info.message
@@ -95,6 +96,7 @@ function describeError(info: JsFormatErrorInfo): string {
   })
 }
 
+/** 运行目标。 */
 async function run(): Promise<void> {
   if (!hasInput.value) {
     ElMessage.warning(t('pages.jsFormat.emptyInput'))
@@ -119,6 +121,7 @@ async function run(): Promise<void> {
   }
 }
 
+/** 复制输出。 */
 async function copyOutput(): Promise<void> {
   if (!hasOutput.value) {
     return
@@ -135,6 +138,7 @@ async function copyOutput(): Promise<void> {
   }
 }
 
+/** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
     input.value = nativeBridgeAvailable.value
@@ -146,7 +150,7 @@ async function pasteInput(): Promise<void> {
   }
 }
 
-/** 按文件扩展名切换解析器（拖入 / 打开文件共用；判断不出就保留用户选择）。 */
+/** 应用 Parser 按照文件名称。 */
 function applyParserByFileName(fileName: string): void {
   const detected = detectParser(fileName)
   if (detected) {
@@ -154,6 +158,7 @@ function applyParserByFileName(fileName: string): void {
   }
 }
 
+/** 打开文件。 */
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
     ElMessage.warning(t('pages.jsFormat.notInHost'))
@@ -179,12 +184,14 @@ async function openFile(): Promise<void> {
   }
 }
 
+/** 使用输出 As 输入。 */
 function useOutputAsInput(): void {
   if (hasOutput.value) {
     input.value = output.value
   }
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   input.value = ''
   output.value = ''
@@ -192,7 +199,7 @@ function clearAll(): void {
   costMs.value = 0
 }
 
-/** 载入示例（示例是 JS，顺手把解析器拨回 JS）。 */
+/** 使用示例。 */
 function useSample(): void {
   input.value = SAMPLE_JS
   output.value = ''
@@ -200,6 +207,7 @@ function useSample(): void {
   options.parser = 'babel'
 }
 
+/** 响应 Parser 改变事件。 */
 function onParserChange(value: JsParser): void {
   options.parser = value
 }
@@ -386,7 +394,7 @@ const dropLoad: DropLoadOptions = {
 }
 
 .option-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
   /* 英文标签更长（"Trailing comma"）—— 不允许被压扁，宁可整块换行 */
@@ -425,7 +433,7 @@ const dropLoad: DropLoadOptions = {
 .option-hint {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.4;
   color: var(--el-text-color-placeholder);
 }
@@ -500,7 +508,7 @@ const dropLoad: DropLoadOptions = {
   max-height: 140px;
   overflow: auto;
   font-family: var(--el-font-family-mono, monospace);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.5;
   white-space: pre;
   color: var(--el-text-color-regular);
@@ -519,7 +527,7 @@ const dropLoad: DropLoadOptions = {
   默认 `.el-select-dropdown__item` 是 `height:34px; white-space:nowrap; overflow:hidden`，
   两行内容（语言名 + 说明）会被裁掉；英文说明更长，必须让它能换行 + 自动高度。
 -->
-<style>
+<style lang="scss">
 .js-format-parser-popper .el-select-dropdown__item {
   height: auto;
   padding: 6px 20px;

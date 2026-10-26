@@ -76,6 +76,7 @@ onBeforeUnmount(() => timer !== null && clearInterval(timer))
 function fmtTime(zone: string): string {
   return now.value.toLocaleTimeString(locale.value, { timeZone: zone, hour12: false, hourCycle: 'h23' })
 }
+/** 返回格式化日期。 */
 function fmtDate(zone: string): string {
   return now.value.toLocaleDateString(locale.value, { timeZone: zone, month: 'long', day: 'numeric', weekday: 'long' })
 }
@@ -89,6 +90,7 @@ function offsetHours(zone: string): number {
 function baseCity(): string {
   return t('pages.worldClock.cities.shanghai')
 }
+/** 返回偏移量文本。 */
 function offsetText(zone: string): string {
   const h = offsetHours(zone)
   const city = baseCity()
@@ -98,6 +100,7 @@ function offsetText(zone: string): string {
   const hm = Number.isInteger(abs) ? `${abs}h` : `${Math.floor(abs)}h${Math.round((abs % 1) * 60)}m`
   return t('pages.worldClock.offsetDiff', { city, sign, offset: hm })
 }
+/** 判断是否天。 */
 function isDay(zone: string): boolean {
   const h = Number(now.value.toLocaleString('en-GB', { timeZone: zone, hour: '2-digit', hour12: false }))
   return h >= 6 && h < 18
@@ -113,6 +116,7 @@ const filteredZones = computed(() => {
   return pool.filter((z) => !exist.has(z)).slice(0, 12)
 })
 
+/** 添加时区。 */
 function addZone(zone: string) {
   if (clocks.value.length >= 24) {
     ElMessage.warning(t('pages.worldClock.maxZones'))
@@ -123,15 +127,18 @@ function addZone(zone: string) {
   newZone.value = ''
 }
 
+/** 移除时钟。 */
 function removeClock(i: number) {
   clocks.value.splice(i, 1)
   persist()
 }
 
+/** 持久化。 */
 function persist() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(clocks.value))
 }
 
+/** 重置默认值。 */
 function resetDefault() {
   clocks.value = DEFAULT_ZONES.slice()
   persist()
@@ -141,6 +148,7 @@ function resetDefault() {
 function presetKeyOf(zone: string): string | undefined {
   return DEFAULT_ZONES.find((d) => d.zone === zone)?.labelKey
 }
+/** 返回时区标签。 */
 function zoneLabel(item: ClockItem): string {
   if (item.labelKey) {
     return t(`pages.worldClock.cities.${item.labelKey}`)
@@ -265,7 +273,7 @@ const convResult = computed(() => {
 
 .dim {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .mono {
@@ -329,7 +337,7 @@ const convResult = computed(() => {
   }
 
   .clock-time {
-    font-size: 26px;
+    font-size: var(--yd-font-stat);
     font-weight: 600;
     letter-spacing: 1px;
     margin: 4px 0 2px;
@@ -338,12 +346,12 @@ const convResult = computed(() => {
 
   .clock-date {
     color: var(--el-text-color-secondary);
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
   }
 
   .clock-offset {
     margin-top: 6px;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
     /* 英文态时差文案更长（Same as Beijing），允许换行 */
     overflow-wrap: anywhere;
@@ -368,13 +376,13 @@ const convResult = computed(() => {
   border-radius: 6px;
 
   code {
-    font-size: 15px;
+    font-size: var(--yd-font-base);
   }
 }
 
 .tip {
   margin-top: 10px;
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 </style>

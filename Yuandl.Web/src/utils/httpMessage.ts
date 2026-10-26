@@ -18,6 +18,16 @@ export interface HttpHeader {
   value: string
 }
 
+/**
+ * 解析过程中的提示。
+ * 🔴 只带 **key + 参数**，不带成品文案 —— 成品文案在词条表里，
+ *    由页面用 `t('pages.httpMessage.notes.' + note.key, note.params)` 取值。
+ */
+export interface HttpNote {
+  key: string
+  params?: Record<string, string | number>
+}
+
 export interface ParsedHttp {
   kind: MessageKind
   /** 请求行/状态行的原始文本 */
@@ -38,7 +48,7 @@ export interface ParsedHttp {
   /** 是否解过 chunked */
   dechunked: boolean
   /** 解析过程中的提示（如头部折行已拼接） */
-  notes: string[]
+  notes: HttpNote[]
 }
 
 /** 归一化换行：CRLF / CR → LF */
@@ -110,7 +120,7 @@ export function prettifyBody(body: string, contentType: string): string {
 
 /** 解析原始 HTTP 报文 */
 export function parseHttpMessage(raw: string): ParsedHttp {
-  const notes: string[] = []
+  const notes: HttpNote[] = []
   const text = normalizeNewlines(raw).replace(/^\n+/, '')
 
   const result: ParsedHttp = {
@@ -158,6 +168,7 @@ export function parseHttpMessage(raw: string): ParsedHttp {
   let currentValue = ''
   let folded = 0
 
+  /** 冲刷。 */
   const flush = (): void => {
     if (currentName) {
       result.headers.push({ name: currentName, value: currentValue.trim() })
@@ -180,7 +191,7 @@ export function parseHttpMessage(raw: string): ParsedHttp {
     flush()
     const colon = line.indexOf(':')
     if (colon < 0) {
-      notes.push(`忽略无法解析的头部行：${line.slice(0, 60)}`)
+      notes.push({ key: 'unparsableHeader', params: { line: line.slice(0, 60) } })
       continue
     }
     currentName = line.slice(0, colon).trim()
@@ -189,7 +200,7 @@ export function parseHttpMessage(raw: string): ParsedHttp {
   flush()
 
   if (folded > 0) {
-    notes.push(`有 ${folded} 处头部折行已自动拼接`)
+    notes.push({ key: 'foldedHeaders', params: { count: folded } })
   }
 
   // chunked
@@ -199,9 +210,9 @@ export function parseHttpMessage(raw: string): ParsedHttp {
     if (ok) {
       bodyPart = decoded
       result.dechunked = true
-      notes.push('body 为 chunked 编码，已解码还原')
+      notes.push({ key: 'chunkedDecoded' })
     } else {
-      notes.push('检出 chunked 编码，但分块格式不完整，body 保持原样')
+      notes.push({ key: 'chunkedIncomplete' })
     }
   }
 

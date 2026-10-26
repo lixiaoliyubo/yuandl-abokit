@@ -77,8 +77,21 @@ export interface DateShiftResult {
 
 const MS_PER_DAY = 86_400_000
 
-/** 中文星期名，索引 1–7 */
-export const WEEKDAY_NAMES = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'] as const
+/**
+ * 星期名的**词条 key**（索引 1–7，对应周一…周日）。
+ *
+ * 🔴 存 key 而不是字面量 —— 星期名要跟着语言走，页面用 `t(key)` 取值。
+ */
+export const WEEKDAY_LABEL_KEYS = [
+  '',
+  'pages.dateCalc.weekdays.mon',
+  'pages.dateCalc.weekdays.tue',
+  'pages.dateCalc.weekdays.wed',
+  'pages.dateCalc.weekdays.thu',
+  'pages.dateCalc.weekdays.fri',
+  'pages.dateCalc.weekdays.sat',
+  'pages.dateCalc.weekdays.sun',
+] as const
 
 /** 构造本地 Date（月份 1–12 入参，内部转 0–11） */
 export function toDate(value: PlainDate): Date {
@@ -108,9 +121,15 @@ export function formatDate(value: PlainDate): string {
   return `${value.year}-${month}-${day}`
 }
 
-/** `yyyy年M月d日` */
-export function formatDateCn(value: PlainDate): string {
-  return `${value.year} 年 ${value.month} 月 ${value.day} 日`
+/**
+ * 当地语言的日期长格式（如「2024 年 1 月 1 日」/「January 1, 2024」）。
+ *
+ * 🔴 传 `locale` 参数（由组件传**响应式**的 `locale.value`）——
+ *    模块级放 locale 变量会导致切语言不刷新。
+ */
+export function formatDateLocalized(value: PlainDate, locale: string): string {
+  const date = new Date(value.year, value.month - 1, value.day)
+  return date.toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' })
 }
 
 /**
@@ -427,31 +446,45 @@ export function ageInfo(birth: PlainDate, at: PlainDate): {
   }
 }
 
-const ZODIAC = ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'] as const
+/** 生肖的**词条 key**（按农历年近似：以当年立春为界的细节不处理，这里按公历年展示） */
+const ZODIAC_LABEL_KEYS = [
+  'pages.dateCalc.zodiac.rat',
+  'pages.dateCalc.zodiac.ox',
+  'pages.dateCalc.zodiac.tiger',
+  'pages.dateCalc.zodiac.rabbit',
+  'pages.dateCalc.zodiac.dragon',
+  'pages.dateCalc.zodiac.snake',
+  'pages.dateCalc.zodiac.horse',
+  'pages.dateCalc.zodiac.goat',
+  'pages.dateCalc.zodiac.monkey',
+  'pages.dateCalc.zodiac.rooster',
+  'pages.dateCalc.zodiac.dog',
+  'pages.dateCalc.zodiac.pig',
+] as const
 
-/** 生肖（按农历年近似：以当年立春为界的细节不处理，这里按公历年展示） */
+/** 生肖（返回**词条 key**，页面用 `t(key)` 取本地化名称） */
 export function zodiacOf(year: number): string {
   // 公元 4 年为鼠年，(year - 4) % 12 即索引
   const index = ((year - 4) % 12 + 12) % 12
-  return ZODIAC[index]
+  return ZODIAC_LABEL_KEYS[index]
 }
 
-const CONSTELLATIONS: Array<{ name: string; from: [number, number]; to: [number, number] }> = [
-  { name: '摩羯座', from: [12, 22], to: [1, 19] },
-  { name: '水瓶座', from: [1, 20], to: [2, 18] },
-  { name: '双鱼座', from: [2, 19], to: [3, 20] },
-  { name: '白羊座', from: [3, 21], to: [4, 19] },
-  { name: '金牛座', from: [4, 20], to: [5, 20] },
-  { name: '双子座', from: [5, 21], to: [6, 21] },
-  { name: '巨蟹座', from: [6, 22], to: [7, 22] },
-  { name: '狮子座', from: [7, 23], to: [8, 22] },
-  { name: '处女座', from: [8, 23], to: [9, 22] },
-  { name: '天秤座', from: [9, 23], to: [10, 23] },
-  { name: '天蝎座', from: [10, 24], to: [11, 22] },
-  { name: '射手座', from: [11, 23], to: [12, 21] },
+const CONSTELLATIONS: Array<{ labelKey: string; from: [number, number]; to: [number, number] }> = [
+  { labelKey: 'pages.dateCalc.constellation.capricorn', from: [12, 22], to: [1, 19] },
+  { labelKey: 'pages.dateCalc.constellation.aquarius', from: [1, 20], to: [2, 18] },
+  { labelKey: 'pages.dateCalc.constellation.pisces', from: [2, 19], to: [3, 20] },
+  { labelKey: 'pages.dateCalc.constellation.aries', from: [3, 21], to: [4, 19] },
+  { labelKey: 'pages.dateCalc.constellation.taurus', from: [4, 20], to: [5, 20] },
+  { labelKey: 'pages.dateCalc.constellation.gemini', from: [5, 21], to: [6, 21] },
+  { labelKey: 'pages.dateCalc.constellation.cancer', from: [6, 22], to: [7, 22] },
+  { labelKey: 'pages.dateCalc.constellation.leo', from: [7, 23], to: [8, 22] },
+  { labelKey: 'pages.dateCalc.constellation.virgo', from: [8, 23], to: [9, 22] },
+  { labelKey: 'pages.dateCalc.constellation.libra', from: [9, 23], to: [10, 23] },
+  { labelKey: 'pages.dateCalc.constellation.scorpio', from: [10, 24], to: [11, 22] },
+  { labelKey: 'pages.dateCalc.constellation.sagittarius', from: [11, 23], to: [12, 21] },
 ]
 
-/** 星座 */
+/** 星座（返回**词条 key**，页面用 `t(key)` 取本地化名称） */
 export function constellationOf(month: number, day: number): string {
   const key = month * 100 + day
   for (const item of CONSTELLATIONS) {
@@ -459,11 +492,11 @@ export function constellationOf(month: number, day: number): string {
     const to = item.to[0] * 100 + item.to[1]
     if (from <= to) {
       if (key >= from && key <= to) {
-        return item.name
+        return item.labelKey
       }
     } else if (key >= from || key <= to) {
       // 摩羯座跨年
-      return item.name
+      return item.labelKey
     }
   }
   return '—'

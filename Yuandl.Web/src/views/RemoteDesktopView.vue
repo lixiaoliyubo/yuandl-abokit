@@ -7,6 +7,9 @@ import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
 import type { RdpConnectionDto, RdpConnectionGroupDto } from '@/types/host'
 import RowActionMenu from '@/components/RowActionMenu.vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 defineOptions({ name: "management-remote-desktop" });
 
 /**
@@ -55,12 +58,13 @@ const form = ref({
 })
 
 const groupDialogVisible = ref(false)
-const groupDialogTitle = ref('新增分组')
+const groupDialogTitle = ref(t('pages.remoteDesktop.addGroup'))
 const groupForm = ref({ id: 0, name: '' })
 
+/** 返回桥接层就绪的。 */
 function bridgeReady(): boolean {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.remoteDesktop.bridgeUnavailable'))
     return false
   }
   return true
@@ -93,7 +97,7 @@ async function loadData(): Promise<void> {
   } catch (cause: unknown) {
     connections.value = []
     groups.value = []
-    ElMessage.error(describeDataError(cause, '加载远程桌面连接'))
+    ElMessage.error(describeDataError(cause, t('pages.remoteDesktop.loadConnections')))
   } finally {
     loading.value = false
   }
@@ -136,6 +140,7 @@ function openAdd(): void {
   dialogVisible.value = true
 }
 
+/** 打开编辑。 */
 function openEdit(row: RdpConnectionDto): void {
   editingId.value = row.id
   form.value = {
@@ -151,9 +156,10 @@ function openEdit(row: RdpConnectionDto): void {
   dialogVisible.value = true
 }
 
+/** 保存连接。 */
 async function saveConnection(): Promise<void> {
   if (!form.value.name.trim() || !form.value.host.trim()) {
-    ElMessage.warning('请输入名称和主机地址')
+    ElMessage.warning(t('pages.remoteDesktop.needNameAndHost'))
     return
   }
 
@@ -181,7 +187,7 @@ async function saveConnection(): Promise<void> {
         passWord,
         createTime: nowLocalIso(),
       })
-      ElMessage.success('添加成功')
+      ElMessage.success(t('pages.remoteDesktop.addOk'))
     } else {
       await hostApi.data.update(APP_TABLES.rdpConnection, {
         id: editingId.value,
@@ -191,21 +197,22 @@ async function saveConnection(): Promise<void> {
         passWord,
         modifyTime: nowLocalIso(),
       })
-      ElMessage.success('修改成功')
+      ElMessage.success(t('pages.remoteDesktop.editOk'))
     }
 
     await loadData()
     dialogVisible.value = false
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, editingId.value == null ? '添加连接' : '保存连接'))
+    ElMessage.error(describeDataError(cause, editingId.value == null ? t('pages.remoteDesktop.addConnection') : t('pages.remoteDesktop.saveConnection')))
   }
 }
 
+/** 删除连接。 */
 async function deleteConnection(row: RdpConnectionDto): Promise<void> {
   try {
-    await ElMessageBox.confirm(`确定要删除连接「${row.name}」吗？`, '删除连接', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+    await ElMessageBox.confirm(t('pages.remoteDesktop.confirmDeleteOne', { p0: row.name }), t('pages.remoteDesktop.deleteConnection'), {
+      confirmButtonText: t('pages.remoteDesktop.confirm'),
+      cancelButtonText: t('pages.remoteDesktop.cancel'),
       type: 'warning',
     })
   } catch {
@@ -215,9 +222,9 @@ async function deleteConnection(row: RdpConnectionDto): Promise<void> {
   try {
     await hostApi.data.remove(APP_TABLES.rdpConnection, row.id)
     await loadData()
-    ElMessage.success('删除成功')
+    ElMessage.success(t('pages.remoteDesktop.deleteOk'))
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '删除连接'))
+    ElMessage.error(describeDataError(cause, t('pages.remoteDesktop.deleteConnection')))
   }
 }
 
@@ -226,14 +233,14 @@ async function deleteConnection(row: RdpConnectionDto): Promise<void> {
  */
 async function deleteSelected(): Promise<void> {
   if (selectedConnections.value.length === 0) {
-    ElMessage.warning('请先勾选要删除的连接')
+    ElMessage.warning(t('pages.remoteDesktop.selectToDelete'))
     return
   }
 
   try {
-    await ElMessageBox.confirm(`确定要删除选中的 ${selectedConnections.value.length} 条连接吗？`, '批量删除', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+    await ElMessageBox.confirm(t('pages.remoteDesktop.confirmDeleteMany', { p0: selectedConnections.value.length }), t('pages.remoteDesktop.batchDelete'), {
+      confirmButtonText: t('pages.remoteDesktop.confirm'),
+      cancelButtonText: t('pages.remoteDesktop.cancel'),
       type: 'warning',
     })
   } catch {
@@ -245,12 +252,13 @@ async function deleteSelected(): Promise<void> {
     await hostApi.data.removeMany(APP_TABLES.rdpConnection, ids)
     selectedConnections.value = []
     await loadData()
-    ElMessage.success(`已删除 ${ids.length} 条连接`)
+    ElMessage.success(t('pages.remoteDesktop.deleted', { p0: ids.length }))
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '批量删除'))
+    ElMessage.error(describeDataError(cause, t('pages.remoteDesktop.batchDelete')))
   }
 }
 
+/** 响应选中项改变事件。 */
 function onSelectionChange(rows: RdpConnectionDto[]): void {
   selectedConnections.value = rows
 }
@@ -261,9 +269,9 @@ async function connect(row: RdpConnectionDto): Promise<void> {
   const host = row.port && row.port !== 3389 ? `${row.host}:${row.port}` : row.host
   try {
     await hostApi.native.connectRdp(host, row.userName, row.passWord)
-    ElMessage.success(`正在连接到 ${host}…`)
+    ElMessage.success(t('pages.remoteDesktop.connecting', { p0: host }))
   } catch (cause: unknown) {
-    ElMessage.error(`连接失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.remoteDesktop.connectFailed', { p0: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -285,21 +293,23 @@ function onRowCommand(command: string, row: RdpConnectionDto): void {
 /* -------------------- 分组 -------------------- */
 
 function openAddGroup(): void {
-  groupDialogTitle.value = '新增分组'
+  groupDialogTitle.value = t('pages.remoteDesktop.addGroup')
   groupForm.value = { id: 0, name: '' }
   groupDialogVisible.value = true
 }
 
+/** 打开重命名分组。 */
 function openRenameGroup(group: RdpConnectionGroupDto): void {
-  groupDialogTitle.value = '重命名分组'
+  groupDialogTitle.value = t('pages.remoteDesktop.renameGroup')
   groupForm.value = { id: group.id, name: group.name }
   groupDialogVisible.value = true
 }
 
+/** 保存分组。 */
 async function saveGroup(): Promise<void> {
   const name = groupForm.value.name.trim()
   if (!name) {
-    ElMessage.warning('请输入分组名称')
+    ElMessage.warning(t('pages.remoteDesktop.needGroupName'))
     return
   }
 
@@ -310,24 +320,25 @@ async function saveGroup(): Promise<void> {
         rank: 0,
         createTime: nowLocalIso(),
       })
-      ElMessage.success('添加分组成功')
+      ElMessage.success(t('pages.remoteDesktop.addGroupOk'))
     } else {
       await hostApi.data.update(APP_TABLES.rdpConnectionGroup, { id: groupForm.value.id, name })
-      ElMessage.success('修改成功')
+      ElMessage.success(t('pages.remoteDesktop.editOk'))
     }
     await loadData()
     groupDialogVisible.value = false
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '保存分组'))
+    ElMessage.error(describeDataError(cause, t('pages.remoteDesktop.saveGroup')))
   }
 }
 
+/** 删除分组。 */
 async function deleteGroup(group: RdpConnectionGroupDto): Promise<void> {
   try {
     await ElMessageBox.confirm(
-      `确定要删除分组「${group.name}」吗？该分组下的连接不会被删除，但会失去分组归属。`,
-      '删除分组',
-      { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' },
+      t('pages.remoteDesktop.confirmDeleteGroup', { p0: group.name }),
+      t('pages.remoteDesktop.deleteGroup'),
+      { confirmButtonText: t('pages.remoteDesktop.confirm'), cancelButtonText: t('pages.remoteDesktop.cancel'), type: 'warning' },
     )
   } catch {
     return
@@ -337,9 +348,9 @@ async function deleteGroup(group: RdpConnectionGroupDto): Promise<void> {
     await hostApi.data.remove(APP_TABLES.rdpConnectionGroup, group.id)
     if (selectedGroupId.value === group.id) selectedGroupId.value = ALL_GROUPS
     await loadData()
-    ElMessage.success('删除成功')
+    ElMessage.success(t('pages.remoteDesktop.deleteOk'))
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '删除分组'))
+    ElMessage.error(describeDataError(cause, t('pages.remoteDesktop.deleteGroup')))
   }
 }
 
@@ -362,7 +373,7 @@ async function moveGroup(index: number, delta: number): Promise<void> {
     }
     groups.value = ranked
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '调整分组顺序'))
+    ElMessage.error(describeDataError(cause, t('pages.remoteDesktop.reorderGroup')))
     await loadData()
   }
 }
@@ -382,13 +393,13 @@ async function exportConnections(): Promise<void> {
   if (!bridgeReady()) return
   const rows = filteredConnections.value
   if (rows.length === 0) {
-    ElMessage.warning('没有可导出的连接')
+    ElMessage.warning(t('pages.remoteDesktop.nothingToExport'))
     return
   }
 
   try {
     const pick = await hostApi.file.pickSave({
-      title: '导出远程桌面连接',
+      title: t('pages.remoteDesktop.exportConnections'),
       filter: 'JSON files (*.json)|*.json|All files (*.*)|*.*',
       fileName: 'rdp_connections.json',
     })
@@ -418,9 +429,9 @@ async function exportConnections(): Promise<void> {
     }))
 
     await hostApi.file.writeText(pick.path, JSON.stringify(payload, null, 2))
-    ElMessage.success(`已导出 ${payload.length} 个连接`)
+    ElMessage.success(t('pages.remoteDesktop.exported', { p0: payload.length }))
   } catch (cause: unknown) {
-    ElMessage.error(`导出失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.remoteDesktop.exportFailed', { p0: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -430,7 +441,7 @@ async function importConnections(): Promise<void> {
 
   try {
     const pick = await hostApi.file.pickOpen({
-      title: '导入远程桌面连接',
+      title: t('pages.remoteDesktop.importConnections'),
       filter: 'JSON files (*.json)|*.json|All files (*.*)|*.*',
     })
     const path = pick.paths?.[0]
@@ -439,7 +450,7 @@ async function importConnections(): Promise<void> {
     const file = await hostApi.file.readText(path)
     const parsed: unknown = JSON.parse(file.text ?? '[]')
     if (!Array.isArray(parsed) || parsed.length === 0) {
-      ElMessage.warning('文件中没有有效的连接信息')
+      ElMessage.warning(t('pages.remoteDesktop.noValidConnections'))
       return
     }
 
@@ -460,9 +471,9 @@ async function importConnections(): Promise<void> {
 
     const inserted = await hostApi.data.insertMany(APP_TABLES.rdpConnection, rows)
     await loadData()
-    ElMessage.success(`成功导入 ${inserted} 个连接`)
+    ElMessage.success(t('pages.remoteDesktop.imported', { p0: inserted }))
   } catch (cause: unknown) {
-    ElMessage.error(`导入失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.remoteDesktop.importFailed', { p0: cause instanceof Error ? cause.message : String(cause) }))
   }
 }
 
@@ -475,18 +486,17 @@ onMounted(() => {
   <div class="remote-desktop">
     <el-card shadow="never">
       <div class="toolbar">
-        <el-button type="primary" @click="openAdd">添加连接</el-button>
-        <el-button @click="openAddGroup">新增分组</el-button>
+        <el-button type="primary" @click="openAdd">{{ t('pages.remoteDesktop.addConnection') }}</el-button>
+        <el-button @click="openAddGroup">{{ t('pages.remoteDesktop.addGroup') }}</el-button>
         <el-button
           type="danger"
           :disabled="selectedConnections.length === 0"
           @click="deleteSelected"
-        >
-          批量删除{{ selectedConnections.length > 0 ? `（${selectedConnections.length}）` : '' }}
+        >{{ t('pages.remoteDesktop.batchDelete') }}{{ selectedConnections.length > 0 ? `（${selectedConnections.length}）` : '' }}
         </el-button>
-        <el-button @click="exportConnections">导出</el-button>
-        <el-button @click="importConnections">导入</el-button>
-        <el-input v-model="keyword" placeholder="搜索名称 / 主机 / 备注 / 用户名…" clearable class="search" />
+        <el-button @click="exportConnections">{{ t('pages.remoteDesktop.export') }}</el-button>
+        <el-button @click="importConnections">{{ t('pages.remoteDesktop.import') }}</el-button>
+        <el-input v-model="keyword" :placeholder="t('pages.remoteDesktop.searchPlaceholder')" clearable class="search" />
       </div>
     </el-card>
 
@@ -498,7 +508,7 @@ onMounted(() => {
           :class="{ active: selectedGroupId === ALL_GROUPS }"
           @click="selectedGroupId = ALL_GROUPS"
         >
-          <span class="group-label">全部</span>
+          <span class="group-label">{{ t('pages.remoteDesktop.all') }}</span>
           <span class="group-count">{{ connections.length }}</span>
         </div>
         <div
@@ -508,7 +518,7 @@ onMounted(() => {
           :class="{ active: selectedGroupId === g.id }"
           @click="selectedGroupId = g.id"
         >
-          <span class="group-label">{{ g.name || '(未命名)' }}</span>
+          <span class="group-label">{{ g.name || t('pages.remoteDesktop.unnamed') }}</span>
           <span class="group-count">{{ connections.filter((c) => c.groupId === g.id).length }}</span>
           <span class="group-ops">
             <el-button size="small" text :disabled="i === 0" @click.stop="moveGroup(i, -1)">↑</el-button>
@@ -520,11 +530,11 @@ onMounted(() => {
             >
               ↓
             </el-button>
-            <el-button size="small" text @click.stop="openRenameGroup(g)">改名</el-button>
-            <el-button size="small" text type="danger" @click.stop="deleteGroup(g)">删除</el-button>
+            <el-button size="small" text @click.stop="openRenameGroup(g)">{{ t('pages.remoteDesktop.rename') }}</el-button>
+            <el-button size="small" text type="danger" @click.stop="deleteGroup(g)">{{ t('pages.remoteDesktop.delete') }}</el-button>
           </span>
         </div>
-        <el-empty v-if="groups.length === 0" :image-size="40" description="暂无分组" />
+        <el-empty v-if="groups.length === 0" :image-size="40" :description="t('pages.remoteDesktop.noGroups')" />
       </div>
 
       <el-table
@@ -533,27 +543,27 @@ onMounted(() => {
         size="small"
         border
         height="100%"
-        empty-text="暂无连接，点击「添加连接」新建"
+        :empty-text="t('pages.remoteDesktop.noConnections')"
         row-key="id"
         @selection-change="onSelectionChange"
       >
         <el-table-column type="selection" width="46" />
-        <el-table-column label="名称" prop="name" width="150" show-overflow-tooltip />
-        <el-table-column label="分组" width="120" show-overflow-tooltip>
-          <template #default="{ row }">{{ groupName(row.groupId) || '(未分组)' }}</template>
+        <el-table-column :label="t('pages.remoteDesktop.colName')" prop="name" width="150" show-overflow-tooltip />
+        <el-table-column :label="t('pages.remoteDesktop.colGroup')" width="120" show-overflow-tooltip>
+          <template #default="{ row }">{{ groupName(row.groupId) || t('pages.remoteDesktop.ungroupedOption') }}</template>
         </el-table-column>
-        <el-table-column label="主机" prop="host" show-overflow-tooltip />
-        <el-table-column label="端口" prop="port" width="70" />
-        <el-table-column label="域" prop="domain" width="110" show-overflow-tooltip />
-        <el-table-column label="用户名" prop="userName" width="130" show-overflow-tooltip />
-        <el-table-column label="备注" prop="remark" show-overflow-tooltip />
-        <el-table-column label="操作" width="110" fixed="right">
+        <el-table-column :label="t('pages.remoteDesktop.colHost')" prop="host" show-overflow-tooltip />
+        <el-table-column :label="t('pages.remoteDesktop.colPort')" prop="port" width="70" />
+        <el-table-column :label="t('pages.remoteDesktop.colDomain')" prop="domain" width="110" show-overflow-tooltip />
+        <el-table-column :label="t('pages.remoteDesktop.colUserName')" prop="userName" width="130" show-overflow-tooltip />
+        <el-table-column :label="t('pages.remoteDesktop.colRemark')" prop="remark" show-overflow-tooltip />
+        <el-table-column :label="t('pages.remoteDesktop.colActions')" width="110" fixed="right">
           <template #default="{ row }">
             <RowActionMenu
               :items="[
-                { command: 'connect', label: '连接', icon: Position },
-                { command: 'edit', label: '编辑', icon: Edit },
-                { command: 'delete', label: '删除', icon: Delete, danger: true, divided: true },
+                { command: 'connect', label: t('pages.remoteDesktop.cmdConnect'), icon: Position },
+                { command: 'edit', label: t('pages.remoteDesktop.cmdEdit'), icon: Edit },
+                { command: 'delete', label: t('pages.remoteDesktop.delete'), icon: Delete, danger: true, divided: true },
               ]"
               @command="(c: string) => onRowCommand(c, row)"
             />
@@ -562,57 +572,57 @@ onMounted(() => {
       </el-table>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="editingId == null ? '添加连接' : '编辑连接'" width="520px">
+    <el-dialog v-model="dialogVisible" :title="editingId == null ? t('pages.remoteDesktop.addConnection') : t('pages.remoteDesktop.editConnectionTitle')" width="520px">
       <el-form label-width="80px">
-        <el-form-item label="名称">
-          <el-input v-model="form.name" placeholder="连接名称" />
+        <el-form-item :label="t('pages.remoteDesktop.colName')">
+          <el-input v-model="form.name" :placeholder="t('pages.remoteDesktop.namePlaceholder')" />
         </el-form-item>
-        <el-form-item label="分组">
-          <el-select v-model="form.groupId" placeholder="请选择分组" class="full">
-            <el-option label="(未分组)" :value="0" />
+        <el-form-item :label="t('pages.remoteDesktop.colGroup')">
+          <el-select v-model="form.groupId" :placeholder="t('pages.remoteDesktop.groupPlaceholder')" class="full">
+            <el-option :label="t('pages.remoteDesktop.ungroupedOption')" :value="0" />
             <el-option v-for="g in groups" :key="g.id" :label="g.name" :value="g.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="主机地址">
-          <el-input v-model="form.host" placeholder="如 192.168.1.100" />
+        <el-form-item :label="t('pages.remoteDesktop.hostLabel')">
+          <el-input v-model="form.host" :placeholder="t('pages.remoteDesktop.hostPlaceholder')" />
         </el-form-item>
-        <el-form-item label="端口">
+        <el-form-item :label="t('pages.remoteDesktop.colPort')">
           <el-input-number v-model="form.port" :min="1" :max="65535" />
         </el-form-item>
-        <el-form-item label="域">
-          <el-input v-model="form.domain" placeholder="域环境下的登录域（可空）" />
+        <el-form-item :label="t('pages.remoteDesktop.colDomain')">
+          <el-input v-model="form.domain" :placeholder="t('pages.remoteDesktop.domainPlaceholder')" />
         </el-form-item>
-        <el-form-item label="用户名">
+        <el-form-item :label="t('pages.remoteDesktop.colUserName')">
           <el-input v-model="form.userName" placeholder="administrator" />
         </el-form-item>
-        <el-form-item label="密码">
-          <el-input v-model="form.passWord" type="password" show-password placeholder="留空则手动输入" />
+        <el-form-item :label="t('pages.remoteDesktop.passwordLabel')">
+          <el-input v-model="form.passWord" type="password" show-password :placeholder="t('pages.remoteDesktop.passwordPlaceholder')" />
         </el-form-item>
-        <el-form-item label="备注">
-          <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="备注（可空）" />
+        <el-form-item :label="t('pages.remoteDesktop.colRemark')">
+          <el-input v-model="form.remark" type="textarea" :rows="2" :placeholder="t('pages.remoteDesktop.remarkPlaceholder')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="saveConnection">保存</el-button>
+        <el-button @click="dialogVisible = false">{{ t('pages.remoteDesktop.cancel') }}</el-button>
+        <el-button type="primary" @click="saveConnection">{{ t('pages.remoteDesktop.save') }}</el-button>
       </template>
     </el-dialog>
 
     <el-dialog v-model="groupDialogVisible" :title="groupDialogTitle" width="360px">
       <el-form label-width="70px">
-        <el-form-item label="名称">
-          <el-input v-model="groupForm.name" placeholder="分组名称" />
+        <el-form-item :label="t('pages.remoteDesktop.colName')">
+          <el-input v-model="groupForm.name" :placeholder="t('pages.remoteDesktop.groupNamePlaceholder')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="groupDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="saveGroup">保存</el-button>
+        <el-button @click="groupDialogVisible = false">{{ t('pages.remoteDesktop.cancel') }}</el-button>
+        <el-button type="primary" @click="saveGroup">{{ t('pages.remoteDesktop.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .remote-desktop {
   display: flex;
   flex-direction: column;
@@ -659,7 +669,7 @@ onMounted(() => {
   padding: 4px 8px;
   border-radius: 4px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .group-item:hover {
@@ -680,7 +690,7 @@ onMounted(() => {
 
 .group-count {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .group-ops {

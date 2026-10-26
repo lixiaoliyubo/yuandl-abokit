@@ -29,6 +29,7 @@ const PRESETS = [
   { labelKey: 'pages.nineSlice.presetAvatarGrid', top: 1 / 3, bottom: 1 / 3, left: 1 / 3, right: 1 / 3, ratio: true, square: true },
 ]
 
+/** 应用预设。 */
 function applyPreset(p: (typeof PRESETS)[number]): void {
   const w = p.square ? Math.min(natural.value.w, natural.value.h) : natural.value.w
   const h = p.square ? Math.min(natural.value.w, natural.value.h) : natural.value.h
@@ -44,6 +45,7 @@ function applyPreset(p: (typeof PRESETS)[number]): void {
 /** 居中裁方后的偏移（方形预设时生效） */
 const offset = ref({ x: 0, y: 0 })
 
+/** 由文件得到加载。 */
 function loadFromFile(file: File): void {
   if (!file.type.startsWith('image/')) {
     ElMessage.warning(t('pages.nineSlice.pickImageFile'))
@@ -66,11 +68,13 @@ function loadFromFile(file: File): void {
   srcUrl.value = url
 }
 
+/** 响应文件改变事件。 */
 function onFileChange(e: Event): void {
   const files = (e.target as HTMLInputElement).files
   if (files && files[0]) loadFromFile(files[0])
 }
 
+/** 响应丢弃事件。 */
 function onDrop(e: DragEvent): void {
   e.preventDefault()
   const f = e.dataTransfer?.files[0]
@@ -131,6 +135,7 @@ const invalid = computed(
     cutTop.value + cutBottom.value > natural.value.h - offset.value.y * 2,
 )
 
+/** 返回片段。 */
 async function slice(cell: Cell): Promise<string> {
   const img = imgEl.value!
   const canvas = document.createElement('canvas')
@@ -152,6 +157,7 @@ watch(cells, async () => {
 
 const zipName = ref('nine-slice')
 
+/** 导出 ZIP。 */
 async function exportZip(): Promise<void> {
   if (!imgLoaded.value || invalid.value) return
   const zip = new JSZip()
@@ -165,6 +171,7 @@ async function exportZip(): Promise<void> {
   ElMessage.success(t('pages.nineSlice.zippedOk'))
 }
 
+/** 导出文件夹。 */
 async function exportFolder(): Promise<void> {
   if (!imgLoaded.value || invalid.value) return
   const pick = await hostApi.file.pickFolder({ title: t('pages.nineSlice.pickExportDir') })
@@ -257,7 +264,7 @@ async function exportFolder(): Promise<void> {
   background: var(--el-color-primary);
   color: var(--el-color-white);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .cfg {
@@ -267,13 +274,13 @@ async function exportFolder(): Promise<void> {
   flex-wrap: wrap;
 
   > span {
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 
   .dim {
     color: var(--el-text-color-placeholder);
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
   }
 }
 
@@ -307,7 +314,7 @@ async function exportFolder(): Promise<void> {
       bottom: 0;
       right: 0;
       padding: 2px 8px;
-      font-size: 11px;
+      font-size: var(--yd-font-xs);
       color: var(--el-text-color-secondary);
       background: color-mix(in srgb, var(--el-bg-color) 80%, transparent);
     }

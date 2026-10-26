@@ -48,6 +48,7 @@ const pickFilter = computed(() =>
 
 watch([input, isCompressMode], run)
 
+/** 运行目标。 */
 async function run(): Promise<void> {
   if (!input.value) {
     output.value = ''
@@ -74,6 +75,7 @@ async function run(): Promise<void> {
   ratio.value = compressionPercentage(result.length, input.value.length)
 }
 
+/** 复制输出。 */
 async function copyOutput(): Promise<void> {
   if (!hasOutput.value) {
     return
@@ -90,6 +92,7 @@ async function copyOutput(): Promise<void> {
   }
 }
 
+/** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
     input.value = nativeBridgeAvailable.value
@@ -100,6 +103,7 @@ async function pasteInput(): Promise<void> {
   }
 }
 
+/** 打开文件。 */
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
     ElMessage.warning(t('pages.gzipCodec.notInHost'))
@@ -122,12 +126,14 @@ async function openFile(): Promise<void> {
   }
 }
 
+/** 使用输出 As 输入。 */
 function useOutputAsInput(): void {
   if (hasOutput.value) {
     input.value = output.value
   }
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   input.value = ''
   output.value = ''
@@ -238,7 +244,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
 }
 
 .option-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -301,7 +307,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
   :deep(.el-textarea__inner) {
     height: 100%;
     font-family: var(--el-font-family-mono, monospace);
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     line-height: 1.6;
   }
 }

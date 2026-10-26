@@ -13,6 +13,9 @@ import {
   type GenerateOptions,
   type JsonSchema,
 } from '@/utils/jsonSchema'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 defineOptions({ name: "converters-json-schema" });
 
 /**
@@ -60,6 +63,7 @@ const parsedData = computed(() => {
   }
 })
 
+/** 运行生成。 */
 function runGenerate(): void {
   if (!parsedData.value.ok) {
     schemaText.value = ''
@@ -78,7 +82,7 @@ function runGenerate(): void {
     ...schema,
   }
   schemaText.value = JSON.stringify(output, null, 2)
-  ElMessage.success('schema 已生成')
+  ElMessage.success(t('pages.jsonSchema.schemaGenerated'))
 }
 
 /* -------------------------------------------------------------------------- */
@@ -101,13 +105,13 @@ const validateResult = computed(() => {
   try {
     schema = JSON.parse(schemaRaw) as JsonSchema
   } catch (cause: unknown) {
-    validateErrorText.value = `schema 不是合法 JSON：${cause instanceof Error ? cause.message : String(cause)}`
+    validateErrorText.value = t('pages.jsonSchema.schemaNotJson', { p0: cause instanceof Error ? cause.message : String(cause) })
     return null
   }
   try {
     data = JSON.parse(dataRaw)
   } catch (cause: unknown) {
-    validateErrorText.value = `数据不是合法 JSON：${cause instanceof Error ? cause.message : String(cause)}`
+    validateErrorText.value = t('pages.jsonSchema.dataNotJson', { p0: cause instanceof Error ? cause.message : String(cause) })
     return null
   }
   return validate(data, schema)
@@ -121,7 +125,8 @@ function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
-async function copyText(text: string, label = '内容'): Promise<void> {
+/** 复制文本。 */
+async function copyText(text: string, label = t('pages.jsonSchema.content')): Promise<void> {
   if (!text) {
     return
   }
@@ -131,12 +136,13 @@ async function copyText(text: string, label = '内容'): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`${label}已复制`)
+    ElMessage.success(t('pages.jsonSchema.copiedSuffix', { p0: label }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.jsonSchema.copyFailed', { p0: toMessage(cause) }))
   }
 }
 
+/** 格式化 JSON。 */
 function formatJson(target: 'data' | 'schema' | 'validateSchema' | 'validateData'): void {
   const map = {
     data: dataText,
@@ -147,12 +153,13 @@ function formatJson(target: 'data' | 'schema' | 'validateSchema' | 'validateData
   const holder = map[target]
   try {
     holder.value = JSON.stringify(JSON.parse(holder.value), null, 2)
-    ElMessage.success('已格式化')
+    ElMessage.success(t('pages.jsonSchema.formatted'))
   } catch (cause: unknown) {
-    ElMessage.error(`不是合法 JSON：${toMessage(cause)}`)
+    ElMessage.error(t('pages.jsonSchema.notValidJson', { p0: toMessage(cause) }))
   }
 }
 
+/** 粘贴到目标位置。 */
 async function pasteInto(target: 'data' | 'validateData'): Promise<void> {
   try {
     let text = ''
@@ -163,7 +170,7 @@ async function pasteInto(target: 'data' | 'validateData'): Promise<void> {
       text = await navigator.clipboard.readText()
     }
     if (!text.trim()) {
-      ElMessage.info('剪贴板里没有文本')
+      ElMessage.info(t('pages.jsonSchema.clipboardEmpty'))
       return
     }
     if (target === 'data') {
@@ -172,15 +179,16 @@ async function pasteInto(target: 'data' | 'validateData'): Promise<void> {
       validateDataText.value = text
     }
   } catch (cause: unknown) {
-    ElMessage.error(`读取剪贴板失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.jsonSchema.readClipboardFailed', { p0: toMessage(cause) }))
   }
 }
 
+/** 加载示例。 */
 function loadDemo(): void {
   dataText.value = DEMO_DATA
   validateSchemaText.value = DEMO_SCHEMA
   validateDataText.value = DEMO_DATA
-  ElMessage.success('已载入示例数据与 schema')
+  ElMessage.success(t('pages.jsonSchema.demoLoaded'))
 }
 
 /** 生成后直接切到校验页，schema 带过去 —— 最常见的动作就是「生成完马上验证」 */
@@ -206,9 +214,9 @@ const dropLoad = computed<DropLoadOptions>(() => ({
         validateDataText.value = content
       }
     }
-    ElMessage.success('已载入 JSON 文件')
+    ElMessage.success(t('pages.jsonSchema.jsonFileLoaded'))
   },
-  hint: '松开载入 .json',
+  hintKey: 'pages.jsonSchema.dropJsonHint',
 }))
 
 /* -------------------------------------------------------------------------- */
@@ -230,13 +238,13 @@ const sortedErrors = computed(() => {
     <el-card shadow="never" class="bar">
       <div class="bar-row">
         <el-radio-group v-model="mode">
-          <el-radio-button value="generate">由数据生成 schema</el-radio-button>
-          <el-radio-button value="validate">按 schema 校验</el-radio-button>
+          <el-radio-button value="generate">{{ t('pages.jsonSchema.genFromData') }}</el-radio-button>
+          <el-radio-button value="validate">{{ t('pages.jsonSchema.validateBySchema') }}</el-radio-button>
         </el-radio-group>
 
         <template v-if="mode === 'generate'">
-          <el-checkbox v-model="options.allRequired" size="small">全部必填</el-checkbox>
-          <el-checkbox v-model="options.inferEnum" size="small">推断枚举</el-checkbox>
+          <el-checkbox v-model="options.allRequired" size="small">{{ t('pages.jsonSchema.allRequired') }}</el-checkbox>
+          <el-checkbox v-model="options.inferEnum" size="small">{{ t('pages.jsonSchema.inferEnum') }}</el-checkbox>
           <el-input-number
             v-if="options.inferEnum"
             v-model="options.enumLimit"
@@ -246,27 +254,23 @@ const sortedErrors = computed(() => {
             controls-position="right"
             class="w-100"
           />
-          <span class="bar-label">数组扫描</span>
+          <span class="bar-label">{{ t('pages.jsonSchema.arrayScan') }}</span>
           <el-input-number v-model="options.arrayScanLimit" :min="1" :max="5000" size="small" controls-position="right" class="w-110" />
         </template>
 
         <div class="bar-actions">
-          <el-button size="small" @click="loadDemo">示例</el-button>
-          <el-button v-if="mode === 'generate'" size="small" type="primary" :disabled="!parsedData.ok" @click="generateThenValidate">
-            生成并校验
+          <el-button size="small" @click="loadDemo">{{ t('pages.jsonSchema.example') }}</el-button>
+          <el-button v-if="mode === 'generate'" size="small" type="primary" :disabled="!parsedData.ok" @click="generateThenValidate">{{ t('pages.jsonSchema.genAndValidate') }}
           </el-button>
         </div>
       </div>
 
       <div class="hint">
-        <template v-if="mode === 'generate'">
-          数组会把<strong>所有元素</strong>合并推导（默认扫描前 200 项）：对象属性取并集，
-          <code>required</code> 取交集 —— 只有每项都有的字段才算必填。
+        <template v-if="mode === 'generate'">{{ t('pages.jsonSchema.arrayMerges') }}<strong>{{ t('pages.jsonSchema.allElements') }}</strong>{{ t('pages.jsonSchema.mergedInference') }}
+          <code>required</code>{{ t('pages.jsonSchema.intersectRequired') }}。
         </template>
-        <template v-else>
-          支持 draft-07 子集：type / enum / const / required / properties / additionalProperties /
-          items / 长度与范围 / pattern / uniqueItems / allOf·anyOf·oneOf·not / <code>$ref</code>（仅
-          <code>#/definitions</code>）。schema 里出现但未生效的关键字会在下方<strong>明确列出</strong>，不静默跳过。
+        <template v-else>{{ t('pages.jsonSchema.draftSubset') }}lOf·anyOf·oneOf·not / <code>$ref</code>{{ t('pages.jsonSchema.onlyIn') }}
+          <code>#/definitions</code>{{ t('pages.jsonSchema.unsupportedNote') }}<strong>{{ t('pages.jsonSchema.listedExplicitly') }}</strong>{{ t('pages.jsonSchema.notSilentlySkipped') }}
         </template>
       </div>
     </el-card>
@@ -276,29 +280,29 @@ const sortedErrors = computed(() => {
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">JSON 数据</span>
+            <span class="pane-title">{{ t('pages.jsonSchema.jsonData') }}</span>
             <span class="pane-actions">
-              <el-tag v-if="dataText" size="small" effect="plain">{{ dataText.length }} 字符</el-tag>
-              <el-button size="small" text @click="pasteInto('data')">粘贴</el-button>
-              <el-button size="small" text @click="formatJson('data')">格式化</el-button>
-              <el-button size="small" text :disabled="!parsedData.ok" @click="runGenerate">生成</el-button>
+              <el-tag v-if="dataText" size="small" effect="plain">{{ dataText.length }}{{ t('pages.jsonSchema.chars') }}</el-tag>
+              <el-button size="small" text @click="pasteInto('data')">{{ t('pages.jsonSchema.paste') }}</el-button>
+              <el-button size="small" text @click="formatJson('data')">{{ t('pages.jsonSchema.format') }}</el-button>
+              <el-button size="small" text :disabled="!parsedData.ok" @click="runGenerate">{{ t('pages.jsonSchema.generate') }}</el-button>
             </span>
           </div>
         </template>
-        <el-alert v-if="generateError" type="error" :closable="false" show-icon title="JSON 语法错误" :description="generateError" />
-        <CodeEditor v-model="dataText" class="editor" language="json" placeholder="粘贴一段 JSON，用来反推 schema" />
+        <el-alert v-if="generateError" type="error" :closable="false" show-icon :title="t('pages.jsonSchema.jsonSyntaxError')" :description="generateError" />
+        <CodeEditor v-model="dataText" class="editor" language="json" :placeholder="t('pages.jsonSchema.pasteJsonHint')" />
       </el-card>
 
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">生成的 Schema</span>
+            <span class="pane-title">{{ t('pages.jsonSchema.generatedSchema') }}</span>
             <span class="pane-actions">
-              <el-button size="small" text :disabled="!schemaText" @click="copyText(schemaText, 'schema')">复制</el-button>
+              <el-button size="small" text :disabled="!schemaText" @click="copyText(schemaText, 'schema')">{{ t('pages.jsonSchema.copy') }}</el-button>
             </span>
           </div>
         </template>
-        <CodeEditor :model-value="schemaText" class="editor" language="json" placeholder="点「生成」后 schema 出现在这里" readonly />
+        <CodeEditor :model-value="schemaText" class="editor" language="json" :placeholder="t('pages.jsonSchema.generatedSchemaHint')" readonly />
       </el-card>
     </div>
 
@@ -310,72 +314,71 @@ const sortedErrors = computed(() => {
             <div class="pane-header">
               <span class="pane-title">Schema</span>
               <span class="pane-actions">
-                <el-button size="small" text @click="copyText(validateSchemaText, 'schema')">复制</el-button>
-                <el-button size="small" text @click="formatJson('validateSchema')">格式化</el-button>
+                <el-button size="small" text @click="copyText(validateSchemaText, 'schema')">{{ t('pages.jsonSchema.copy') }}</el-button>
+                <el-button size="small" text @click="formatJson('validateSchema')">{{ t('pages.jsonSchema.format') }}</el-button>
               </span>
             </div>
           </template>
-          <CodeEditor v-model="validateSchemaText" class="editor" language="json" placeholder="粘贴 JSON Schema（draft-07）" />
+          <CodeEditor v-model="validateSchemaText" class="editor" language="json" :placeholder="t('pages.jsonSchema.pasteSchemaPlaceholder')" />
         </el-card>
 
         <el-card shadow="never" class="pane">
           <template #header>
             <div class="pane-header">
-              <span class="pane-title">待校验数据</span>
+              <span class="pane-title">{{ t('pages.jsonSchema.dataToValidate') }}</span>
               <span class="pane-actions">
-                <el-button size="small" text @click="pasteInto('validateData')">粘贴</el-button>
-                <el-button size="small" text @click="formatJson('validateData')">格式化</el-button>
+                <el-button size="small" text @click="pasteInto('validateData')">{{ t('pages.jsonSchema.paste') }}</el-button>
+                <el-button size="small" text @click="formatJson('validateData')">{{ t('pages.jsonSchema.format') }}</el-button>
               </span>
             </div>
           </template>
-          <CodeEditor v-model="validateDataText" class="editor" language="json" placeholder="粘贴要校验的 JSON" />
+          <CodeEditor v-model="validateDataText" class="editor" language="json" :placeholder="t('pages.jsonSchema.pasteDataPlaceholder')" />
         </el-card>
       </div>
 
       <el-card shadow="never" class="result">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">校验结果</span>
+            <span class="pane-title">{{ t('pages.jsonSchema.validationResult') }}</span>
             <span class="pane-actions">
               <el-tag v-if="validateResult" size="small" :type="isPass ? 'success' : 'danger'" effect="plain">
-                {{ isPass ? '通过' : `${errorCount} 处不通过` }}
+                {{ isPass ? t('pages.jsonSchema.passed') : t('pages.jsonSchema.failedCount', { p0: errorCount }) }}
               </el-tag>
               <el-tag v-if="validateResult" size="small" effect="plain">{{ validateResult.elapsed }} ms</el-tag>
-              <el-button size="small" text :disabled="!errorCount" @click="copyText(sortedErrors.map((e) => `${e.path} [${e.keyword}] ${e.message}`).join('\n'), '错误列表')">
-                复制错误
+              <el-button size="small" text :disabled="!errorCount" @click="copyText(sortedErrors.map((e) => `${e.path} [${e.keyword}] ${e.message}`).join('\n'), t('pages.jsonSchema.errorList'))">{{ t('pages.jsonSchema.copyErrors') }}
               </el-button>
             </span>
           </div>
         </template>
 
         <el-alert v-if="validateErrorText" type="error" :closable="false" show-icon :title="validateErrorText" />
-        <el-empty v-else-if="!validateResult" description="左右两侧都填上 JSON 后自动开始校验" :image-size="70" />
+        <el-empty v-else-if="!validateResult" :description="t('pages.jsonSchema.autoValidateHint')" :image-size="70" />
 
         <template v-else>
-          <el-alert v-if="isPass" type="success" :closable="false" show-icon title="数据符合 schema" />
+          <el-alert v-if="isPass" type="success" :closable="false" show-icon :title="t('pages.jsonSchema.dataMatches')" />
 
           <el-alert
             v-if="validateResult.unsupported.length"
             type="warning"
             :closable="false"
             show-icon
-            title="schema 中未生效的关键字"
-            :description="`${validateResult.unsupported.join('、')}（本实现未支持，结果未包含这些约束）`"
+            :title="t('pages.jsonSchema.inactiveKeywords')"
+            :description="t('pages.jsonSchema.unsupportedCount', { p0: validateResult.unsupported.join('、') })"
           />
 
           <el-table v-if="errorCount" :data="sortedErrors" class="yd-zebra" size="small" stripe max-height="360">
-            <el-table-column prop="path" label="位置" min-width="180" show-overflow-tooltip>
+            <el-table-column prop="path" :label="t('pages.jsonSchema.location')" min-width="180" show-overflow-tooltip>
               <template #default="{ row }">
                 <code class="path-code">{{ row.path }}</code>
               </template>
             </el-table-column>
-            <el-table-column prop="keyword" label="关键字" width="140">
+            <el-table-column prop="keyword" :label="t('pages.jsonSchema.keyword')" width="140">
               <template #default="{ row }">
                 <el-tag size="small" type="danger" effect="plain">{{ row.keyword }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="message" label="说明" min-width="220" show-overflow-tooltip />
-            <el-table-column label="期望 / 实际" min-width="180" show-overflow-tooltip>
+            <el-table-column prop="message" :label="t('pages.jsonSchema.description')" min-width="220" show-overflow-tooltip />
+            <el-table-column :label="t('pages.jsonSchema.expectedActual')" min-width="180" show-overflow-tooltip>
               <template #default="{ row }">
                 <span v-if="row.expected || row.actual" class="expect">
                   {{ row.expected ?? '—' }} <span class="arrow">/</span> {{ row.actual ?? '—' }}
@@ -418,7 +421,7 @@ const sortedErrors = computed(() => {
 }
 
 .bar-label {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -437,7 +440,7 @@ const sortedErrors = computed(() => {
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 
@@ -494,7 +497,7 @@ const sortedErrors = computed(() => {
 }
 
 .pane-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
 }
 
@@ -524,12 +527,12 @@ const sortedErrors = computed(() => {
 
 .path-code {
   font-family: 'Cascadia Mono', Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .expect {
   font-family: 'Cascadia Mono', Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .arrow {

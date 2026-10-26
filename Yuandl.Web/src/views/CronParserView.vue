@@ -88,6 +88,7 @@ const errorTitle = computed(() =>
  */
 const cronLocale = computed<CronLocale>(() => (locale.value === 'en-US' ? 'en-US' : 'zh-CN'))
 
+/** 运行目标。 */
 function run(): void {
   // 表达式为空时**保留上一次结果**，不做任何清理
   if (!hasExpression.value) {
@@ -113,6 +114,7 @@ function run(): void {
 // 🔴 依赖里带上 `locale`：切语言后描述与日期要按新语言重算
 watch([cronExpression, includeSeconds, outputLimit, dateFormat, locale], run, { immediate: true })
 
+/** 复制文本。 */
 async function copyText(text: string): Promise<void> {
   if (!text) {
     return
@@ -133,6 +135,7 @@ async function copyText(text: string): Promise<void> {
   }
 }
 
+/** 粘贴表达式。 */
 async function pasteExpression(): Promise<void> {
   try {
     cronExpression.value = nativeBridgeAvailable.value
@@ -147,6 +150,7 @@ async function pasteExpression(): Promise<void> {
   }
 }
 
+/** 清空表达式。 */
 function clearExpression(): void {
   cronExpression.value = ''
   description.value = ''
@@ -335,7 +339,7 @@ function applyPreset(preset: CronPreset): void {
 }
 
 .option-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
   white-space: nowrap;
@@ -394,7 +398,7 @@ function applyPreset(preset: CronPreset): void {
 }
 
 .presets-label {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -408,7 +412,7 @@ function applyPreset(preset: CronPreset): void {
   :deep(.el-input__inner),
   :deep(.el-textarea__inner) {
     font-family: var(--el-font-family-mono, monospace);
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
   }
 }
 

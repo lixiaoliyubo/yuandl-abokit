@@ -74,16 +74,19 @@ const selection = computed(() => computeSelectionFromLf(inputValue.value, select
 
 const canRestore = computed(() => backup.value.length > 0 && inputValue.value !== backup.value)
 
+/** 响应用户输入事件。 */
 function onUserInput(event: Event): void {
   const value = (event.target as HTMLTextAreaElement).value
   inputValue.value = value
   backup.value = value
 }
 
+/** 更新选中项。 */
 function updateSelection(event: Event): void {
   selectionStart.value = (event.target as HTMLTextAreaElement).selectionStart
 }
 
+/** 应用配置。 */
 function apply(op: TransformOp | null): void {
   if (op === null) {
     inputValue.value = backup.value
@@ -93,6 +96,7 @@ function apply(op: TransformOp | null): void {
   inputValue.value = applyTransform(backup.value, op).replace(/\r\n/g, '\n')
 }
 
+/** 复制文本。 */
 async function copyText(): Promise<void> {
   if (!inputValue.value) {
     return
@@ -113,6 +117,7 @@ async function copyText(): Promise<void> {
   }
 }
 
+/** 粘贴文本。 */
 async function pasteText(): Promise<void> {
   try {
     const text = nativeBridgeAvailable.value
@@ -218,7 +223,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .string-utils {
   display: flex;
   flex-direction: column;
@@ -238,7 +243,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
 
 .sort-heading {
   margin: 12px 0 8px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -278,7 +283,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
   outline: none;
   padding: 12px;
   font-family: var(--el-font-family);
-  font-size: 14px;
+  font-size: var(--yd-font-base);
   line-height: 1.6;
   color: var(--el-text-color-primary);
   background: transparent;
@@ -295,7 +300,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
 }
 
 .stats-title {
-  font-size: 14px;
+  font-size: var(--yd-font-base);
   font-weight: 600;
   margin-bottom: 6px;
 }
@@ -304,7 +309,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 2px 8px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .stats-grid .label {
@@ -325,7 +330,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
   border: 1px solid var(--el-border-color);
   border-radius: 4px;
   padding: 6px 8px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.5;
   font-family: var(--el-font-family);
   color: var(--el-text-color-primary);

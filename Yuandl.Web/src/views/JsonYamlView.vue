@@ -76,6 +76,7 @@ const SAMPLE_JSON = `{
   "hobbies": ["读书", "游泳"]
 }`
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
@@ -86,6 +87,7 @@ function setError(key: string, params: Record<string, string | number> = {}): vo
   errorParams.value = params
 }
 
+/** 运行转换。 */
 function runConvert(): void {
   if (!hasInput.value) {
     output.value = ''
@@ -159,6 +161,7 @@ async function copyOutput(): Promise<void> {
   }
 }
 
+/** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
     input.value = nativeBridgeAvailable.value
@@ -169,6 +172,7 @@ async function pasteInput(): Promise<void> {
   }
 }
 
+/** 打开文件。 */
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
     ElMessage.warning(t('pages.jsonYaml.notInHost'))
@@ -199,12 +203,14 @@ async function openFile(): Promise<void> {
   }
 }
 
+/** 使用输出 As 输入。 */
 function useOutputAsInput(): void {
   if (hasOutput.value) {
     input.value = output.value
   }
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   input.value = ''
   output.value = ''
@@ -320,7 +326,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.yaml', '.yml', '.txt'], on
 }
 
 .option-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }

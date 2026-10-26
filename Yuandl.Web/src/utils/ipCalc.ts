@@ -33,6 +33,7 @@ export interface SubnetError {
 
 const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/
 
+/** 将 IP 转换为 Int。 */
 export function ipToInt(ip: string): number | null {
   const m = IPV4_RE.exec(ip.trim())
   if (!m) return null
@@ -45,6 +46,7 @@ export function ipToInt(ip: string): number | null {
   return n >>> 0
 }
 
+/** 将 int 转换为 IP。 */
 export function intToIp(n: number): string {
   return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.')
 }
@@ -84,10 +86,12 @@ export function maskToCidr(maskInt: number): number {
   return m === 0 ? cidr : -1
 }
 
+/** 将 CIDR 转换为掩码 Int。 */
 export function cidrToMaskInt(cidr: number): number {
   return cidr === 0 ? 0 : (0xffffffff << (32 - cidr)) >>> 0
 }
 
+/** 计算子网。 */
 export function calcSubnet(input: string): SubnetInfo | SubnetError {
   const parsed = parseInput(input)
   if (!parsed) return { valid: false, messageKey: 'pages.ipCalc.parseFailed' }

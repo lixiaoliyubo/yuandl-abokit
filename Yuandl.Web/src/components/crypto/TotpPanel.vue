@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { generateTotp, parseSecretInput, type TotpAccount } from '@/utils/totp'
 
@@ -8,7 +9,11 @@ import { generateTotp, parseSecretInput, type TotpAccount } from '@/utils/totp'
  * ----------------------------------------------------------------------------
  * RFC 6238 + WebCrypto HMAC-SHA1/256/512，零依赖。
  * 多账号列表 localStorage 持久化；圆环倒计时 + 一键复制当前码。
+ *
+ * 🔴 词条挂在 `pages.hashGenerator.totp.*` 下 —— 本组件只被哈希生成器页使用。
  */
+
+const { t } = useI18n()
 
 const STORE_KEY = 'yd-totp-accounts'
 
@@ -22,6 +27,7 @@ const accounts = ref<AccountRow[]>(loadAccounts())
 const newSecret = ref('')
 const newLabel = ref('')
 
+/** 加载账号。 */
 function loadAccounts(): AccountRow[] {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) ?? '[]') as TotpAccount[]
@@ -31,6 +37,7 @@ function loadAccounts(): AccountRow[] {
   }
 }
 
+/** 持久化。 */
 function persist(): void {
   const raw: TotpAccount[] = accounts.value.map(({ id, label, secret, algorithm, digits, period }) => ({
     id,
@@ -43,20 +50,22 @@ function persist(): void {
   localStorage.setItem(STORE_KEY, JSON.stringify(raw))
 }
 
+/** 返回用户 ID。 */
 function uid(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
 }
 
+/** 响应添加事件。 */
 function onAdd(): void {
   if (!newSecret.value.trim()) {
-    ElMessage.warning('请粘贴 Base32 密钥或 otpauth URI')
+    ElMessage.warning(t('pages.hashGenerator.totp.needSecret'))
     return
   }
   try {
     const parsed = parseSecretInput(newSecret.value)
     accounts.value.push({
       id: uid(),
-      label: newLabel.value.trim() || parsed.issuer || parsed.label || '未命名账号',
+      label: newLabel.value.trim() || parsed.issuer || parsed.label || t('pages.hashGenerator.totp.unnamed'),
       secret: parsed.secret,
       algorithm: 'SHA1',
       digits: 6,
@@ -74,18 +83,24 @@ function onAdd(): void {
   }
 }
 
+/** 响应移除事件。 */
 function onRemove(id: string): void {
   accounts.value = accounts.value.filter((a) => a.id !== id)
   persist()
 }
 
+/** 复制代码。 */
 async function copyCode(row: AccountRow): Promise<void> {
   if (!row.code) return
   try {
     await navigator.clipboard.writeText(row.code)
-    ElMessage.success(`已复制 ${row.code}`)
+    ElMessage.success(t('pages.hashGenerator.totp.copied', { code: row.code }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(
+      t('pages.hashGenerator.totp.copyFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    )
   }
 }
 
@@ -93,6 +108,7 @@ async function copyCode(row: AccountRow): Promise<void> {
 
 let timer: ReturnType<typeof setInterval> | null = null
 
+/** 刷新全部。 */
 async function refreshAll(): Promise<void> {
   const now = Date.now()
   for (const row of accounts.value) {
@@ -120,6 +136,7 @@ onBeforeUnmount(() => {
 const R = 15
 const CIRC = 2 * Math.PI * R
 
+/** 返回环形偏移量。 */
 function ringOffset(row: AccountRow): number {
   return CIRC * (1 - row.remaining / Math.max(row.period, 1))
 }
@@ -134,24 +151,24 @@ const hasAccounts = computed(() => accounts.value.length > 0)
       type="warning"
       :closable="false"
       show-icon
-      title="密钥仅保存在本机浏览器（localStorage），请勿在公用电脑上添加真实 2FA 密钥"
+      :title="t('pages.hashGenerator.totp.notice')"
     />
 
     <el-card shadow="never">
       <div class="add-row">
-        <el-input v-model="newLabel" class="w-160" placeholder="账号备注（可选）" />
-        <el-input v-model="newSecret" class="secret-input" placeholder="粘贴 Base32 密钥（如 JBSWY3DPEHPK3PXP）或 otpauth:// URI" />
-        <el-button type="primary" @click="onAdd">添加</el-button>
+        <el-input v-model="newLabel" class="w-160" :placeholder="t('pages.hashGenerator.totp.labelPlaceholder')" />
+        <el-input v-model="newSecret" class="secret-input" :placeholder="t('pages.hashGenerator.totp.secretPlaceholder')" />
+        <el-button type="primary" @click="onAdd">{{ t('pages.hashGenerator.totp.add') }}</el-button>
       </div>
     </el-card>
 
-    <el-empty v-if="!hasAccounts" description="尚未添加任何账号" :image-size="72" />
+    <el-empty v-if="!hasAccounts" :description="t('pages.hashGenerator.totp.empty')" :image-size="72" />
 
     <div v-else class="account-list">
       <div v-for="row in accounts" :key="row.id" class="account-card">
         <div class="account-info">
           <span class="account-label">{{ row.label }}</span>
-          <span class="account-meta">SHA{{ row.algorithm === 'SHA1' ? '1' : row.algorithm.slice(3) }} · {{ row.digits }} 位 · {{ row.period }}s</span>
+          <span class="account-meta">SHA{{ row.algorithm === 'SHA1' ? '1' : row.algorithm.slice(3) }} · {{ row.digits }} {{ t('pages.hashGenerator.totp.digitsUnit') }} · {{ row.period }}s</span>
         </div>
 
         <svg class="ring" width="40" height="40" viewBox="0 0 40 40">
@@ -171,17 +188,17 @@ const hasAccounts = computed(() => accounts.value.length > 0)
           <text x="20" y="24" text-anchor="middle" class="ring-text">{{ row.remaining }}</text>
         </svg>
 
-        <button class="code mono" :title="row.error || '点击复制'" @click="copyCode(row)">
+        <button class="code mono" :title="row.error || t('pages.hashGenerator.totp.clickToCopy')" @click="copyCode(row)">
           {{ row.error ? '— —' : row.code.slice(0, 3) + ' ' + row.code.slice(3) }}
         </button>
 
-        <el-button size="small" text type="danger" @click="onRemove(row.id)">删除</el-button>
+        <el-button size="small" text type="danger" @click="onRemove(row.id)">{{ t('pages.hashGenerator.totp.remove') }}</el-button>
       </div>
     </div>
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .totp-panel {
   display: flex;
   flex-direction: column;
@@ -237,12 +254,12 @@ const hasAccounts = computed(() => accounts.value.length > 0)
 }
 
 .account-meta {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .ring-text {
-  font-size: 9px;
+  font-size: var(--yd-font-xs);
   fill: var(--el-text-color-secondary);
 }
 
@@ -253,7 +270,7 @@ const hasAccounts = computed(() => accounts.value.length > 0)
   border-radius: var(--el-border-radius-base);
   background: var(--el-fill-color);
   color: var(--el-text-color-primary);
-  font-size: 20px;
+  font-size: var(--yd-font-lg);
   font-weight: 700;
   letter-spacing: 2px;
   cursor: pointer;

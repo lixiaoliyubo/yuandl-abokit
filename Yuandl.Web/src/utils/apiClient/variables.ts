@@ -14,10 +14,17 @@ import type { ApiEnvironmentModel, ApiNodeModel, ApiRequestModel, ApiVariableMod
  * 都要过一次跨进程往返，且宿主拿不到"用户当前想看哪个环境"。
  */
 
-/** 一个作用域层（已解析成扁平键值） */
+/**
+ * 一个作用域层（已解析成扁平键值）
+ *
+ * 🔴 `labelKey` / `labelParams` 存的是**词条 key 与参数**，不是现成文案 ——
+ * 工具层不碰语言，由视图 `t(labelKey, labelParams)` 翻译（切换语言立即生效）。
+ */
 export interface VarScope {
-  /** 展示名（用于"变量来源"提示） */
-  label: string
+  /** 展示名的词条 key（`pages.apiClientVariable.scope*`） */
+  labelKey: string
+  /** 展示名的占位符参数（如环境名 / 节点名） */
+  labelParams?: Record<string, string>
   values: Record<string, string>
 }
 
@@ -79,24 +86,44 @@ export function collectScopes(
   const scopes: VarScope[] = []
 
   if (globalNode) {
-    scopes.push({ label: '全局变量', values: flattenTyped(globalNode.vars) })
+    scopes.push({
+      labelKey: 'pages.apiClientVariable.scopeGlobal',
+      values: flattenTyped(globalNode.vars),
+    })
   }
 
   // 环境：取**最内层**定义过环境的祖先（集合通常挂在工作区下，工作区的环境是兜底）
   const envOwner = [...ancestors].reverse().find((node) => node.environments.length > 0)
   if (envOwner && activeEnv) {
     scopes.push({
-      label: `环境 · ${activeEnv}`,
+      labelKey: 'pages.apiClientVariable.scopeEnv',
+      labelParams: { env: activeEnv },
       values: resolveEnvironment(envOwner.environments, activeEnv),
     })
   }
 
   for (const node of ancestors) {
-    scopes.push({ label: `${node.name || '节点'} 变量`, values: flattenTyped(node.vars) })
+    // 🔴 节点名为空时换一条**无参数**的词条 —— 否则 `{name}` 会插出空串，
+    //    而"未命名"这层中文若写在 utils 里就绕过了翻译。
+    scopes.push(
+      node.name
+        ? {
+            labelKey: 'pages.apiClientVariable.scopeNode',
+            labelParams: { name: node.name },
+            values: flattenTyped(node.vars),
+          }
+        : {
+            labelKey: 'pages.apiClientVariable.scopeNodeUnnamed',
+            values: flattenTyped(node.vars),
+          },
+    )
   }
 
   if (request) {
-    scopes.push({ label: '请求变量', values: flattenTyped(request.vars) })
+    scopes.push({
+      labelKey: 'pages.apiClientVariable.scopeRequest',
+      values: flattenTyped(request.vars),
+    })
   }
 
   return scopes
@@ -162,14 +189,30 @@ export function isRowSendable(row: HeaderParamsDto): boolean {
  *
  * 同名变量按优先级取最高者，但**记下来源层**，这样面板能告诉用户
  * "这个 `baseUrl` 来自集合变量，而不是环境变量" —— 排错时这是关键信息。
+ *
+ * 🔴 `sourceKey` / `sourceParams` 是**词条 key 与参数**（不是现成文案）——
+ * 工具层不碰语言，由视图 `t(sourceKey, sourceParams)` 翻译。
  */
 export function describeVariables(
   scopes: VarScope[],
-): Array<{ name: string; value: string; source: string }> {
-  const byName = new Map<string, { name: string; value: string; source: string }>()
+): Array<{
+  name: string
+  value: string
+  sourceKey: string
+  sourceParams?: Record<string, string>
+}> {
+  const byName = new Map<
+    string,
+    { name: string; value: string; sourceKey: string; sourceParams?: Record<string, string> }
+  >()
   for (const scope of scopes) {
     for (const [name, value] of Object.entries(scope.values)) {
-      byName.set(name, { name, value, source: scope.label })
+      byName.set(name, {
+        name,
+        value,
+        sourceKey: scope.labelKey,
+        sourceParams: scope.labelParams,
+      })
     }
   }
 

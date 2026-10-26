@@ -60,6 +60,7 @@ onBeforeUnmount(() => {
   unsubscribeDone?.()
 })
 
+/** 响应启动事件。 */
 async function onStart(): Promise<void> {
   if (!nativeBridgeAvailable) {
     ElMessage.warning(t('pages.ping.bridgeUnavailable'))
@@ -131,7 +132,7 @@ async function onStart(): Promise<void> {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .ping-page {
   display: flex;
   flex-direction: column;
@@ -144,9 +145,11 @@ async function onStart(): Promise<void> {
   min-height: 0;
 }
 
-/* 🔴 这里是普通 <style scoped>（非 SCSS）：:deep 规则不能嵌套在 .ping-tabs 里，
-   嵌套会让 vue 编译器漏转换，:deep(...) 原样进 CSS 被浏览器丢弃（实机踩过：
-   上一轮修复就是这样失效的）。必须写成扁平顶层选择器。 */
+/* 🔴 :deep 规则必须写成**扁平顶层选择器**，不能嵌套进 .ping-tabs 里。
+   嵌套写法在**纯 CSS**（样式块不带 lang="scss"）下会被 vue 编译器漏转换：
+   :deep(...) 原样进 CSS、被浏览器丢弃（实机踩过：上一轮修复就是这样失效的）。
+   现在全站样式统一为 SCSS，嵌套会被 sass 拍平成顶层 —— 但仍保持扁平写法：
+   一来与历史结论一致，二来改回纯 CSS 时不会又踩一次。 */
 .ping-tabs :deep(.el-tabs__content) {
   /* 网速盘（202px + 投影）高于一屏时允许滚动，否则底部被裁掉 */
   overflow: auto;
@@ -165,7 +168,7 @@ async function onStart(): Promise<void> {
 
 .label {
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .host {

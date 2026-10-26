@@ -12,8 +12,11 @@
  * 全部正则实时计算，零依赖。
  */
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 defineOptions({ name: "string-text-stats" });
+
+const { t, locale } = useI18n()
 
 const text = ref('')
 
@@ -22,29 +25,34 @@ const WORD_RE = /[A-Za-z0-9][A-Za-z0-9''-]*/g
 const SENT_RE = /[^.!?。！？…]+[.!?。！？…]+|[^.!?。！？…]+$/g
 
 const stats = computed(() => {
-  const t = text.value
-  if (!t) return null
+  // 🔴 别名用 `src` 而不是 `t` —— `t` 已被 useI18n() 占用（遮蔽会让翻译静默失效）
+  const src = text.value
+  if (!src) return null
 
-  const chars = t.length
-  const charsNoWs = t.replace(/\s/g, '').length
-  const cjk = (t.match(CJK_RE) || []).length
-  const words = (t.match(WORD_RE) || []).length
-  const lines = t.split(/\r\n|\r|\n/).length
-  const paragraphs = t.split(/\n\s*\n|\r\n\s*\r\n/).map((p) => p.trim()).filter(Boolean).length || (t.trim() ? 1 : 0)
-  const sentences = (t.match(SENT_RE) || []).map((s) => s.trim()).filter(Boolean)
+  const chars = src.length
+  const charsNoWs = src.replace(/\s/g, '').length
+  const cjk = (src.match(CJK_RE) || []).length
+  const words = (src.match(WORD_RE) || []).length
+  const lines = src.split(/\r\n|\r|\n/).length
+  const paragraphs = src.split(/\n\s*\n|\r\n\s*\r\n/).map((p) => p.trim()).filter(Boolean).length || (src.trim() ? 1 : 0)
+  const sentences = (src.match(SENT_RE) || []).map((s) => s.trim()).filter(Boolean)
 
-  const spaces = (t.match(/ /g) || []).length
-  const digits = (t.match(/\d/g) || []).length
-  const punct = (t.match(/[^\p{L}\p{N}\s]/gu) || []).length
-  const lettersEn = (t.match(/[A-Za-z]/g) || []).length
+  const spaces = (src.match(/ /g) || []).length
+  const digits = (src.match(/\d/g) || []).length
+  const punct = (src.match(/[^\p{L}\p{N}\s]/gu) || []).length
+  const lettersEn = (src.match(/[A-Za-z]/g) || []).length
 
   // 阅读时长：中日韩按字 300/min，英文按词 200/min，取和
   const readMin = cjk / 300 + words / 200
+  // 🔴 单位的成品文案走词条（按语言分支），不写死「秒/分钟/小时」
   const readText = readMin < 1
-    ? `${Math.max(1, Math.round(readMin * 60))} 秒`
+    ? t('pages.textStats.readTimeSeconds', { count: Math.max(1, Math.round(readMin * 60)) })
     : readMin < 60
-      ? `${Math.ceil(readMin)} 分钟`
-      : `${Math.floor(readMin / 60)} 小时 ${Math.ceil(readMin % 60)} 分钟`
+      ? t('pages.textStats.readTimeMinutes', { count: Math.ceil(readMin) })
+      : t('pages.textStats.readTimeHours', {
+        count: Math.floor(readMin / 60),
+        minutes: Math.ceil(readMin % 60),
+      })
 
   // 最长/最短句
   let longest = ''
@@ -56,7 +64,7 @@ const stats = computed(() => {
 
   // 字符 Top（排除空白），按码点聚合（代理对算一个字）
   const freq = new Map<string, number>()
-  for (const ch of t.replace(/\s/g, '')) {
+  for (const ch of src.replace(/\s/g, '')) {
     freq.set(ch, (freq.get(ch) ?? 0) + 1)
   }
   const top = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12)
@@ -71,9 +79,9 @@ const stats = computed(() => {
 })
 
 const FORMATS = [
-  { key: 'plain', label: '纯文本' },
-  { key: 'markdown', label: 'Markdown' },
-  { key: 'json', label: 'JSON' },
+  { key: 'plain', labelKey: 'pages.textStats.formatPlain' },
+  { key: 'markdown', labelKey: 'pages.textStats.formatMarkdown' },
+  { key: 'json', labelKey: 'pages.textStats.formatJson' },
 ] as const
 const exportFormat = ref<'plain' | 'markdown' | 'json'>('plain')
 
@@ -81,40 +89,44 @@ const reportText = computed(() => {
   const s = stats.value
   if (!s) return ''
   const rows: Array<[string, string | number]> = [
-    ['字数（Word 口径）', s.cjk + s.words],
-    ['字符数', s.chars],
-    ['字符数（不含空白）', s.charsNoWs],
-    ['中文/日文汉字', s.cjk],
-    ['英文单词', s.words],
-    ['英文单词平均长度', s.avgWordLen],
-    ['句子数', s.sentences],
-    ['句子平均长度', s.avgSentence],
-    ['段落数', s.paragraphs],
-    ['行数', s.lines],
-    ['空格', s.spaces],
-    ['数字字符', s.digits],
-    ['标点符号', s.punct],
-    ['预计阅读时长', s.readText],
+    [t('pages.textStats.report.wordCount'), s.cjk + s.words],
+    [t('pages.textStats.report.charCount'), s.chars],
+    [t('pages.textStats.report.charCountNoWs'), s.charsNoWs],
+    [t('pages.textStats.report.cjk'), s.cjk],
+    [t('pages.textStats.report.words'), s.words],
+    [t('pages.textStats.report.avgWordLen'), s.avgWordLen],
+    [t('pages.textStats.report.sentences'), s.sentences],
+    [t('pages.textStats.report.avgSentence'), s.avgSentence],
+    [t('pages.textStats.report.paragraphs'), s.paragraphs],
+    [t('pages.textStats.report.lines'), s.lines],
+    [t('pages.textStats.report.spaces'), s.spaces],
+    [t('pages.textStats.report.digits'), s.digits],
+    [t('pages.textStats.report.punct'), s.punct],
+    [t('pages.textStats.report.readTime'), s.readText],
   ]
   if (exportFormat.value === 'json') {
     return JSON.stringify(Object.fromEntries(rows), null, 2)
   }
   if (exportFormat.value === 'markdown') {
-    return ['| 指标 | 值 |', '| --- | -- |', ...rows.map(([k, v]) => `| ${k} | ${v} |`)].join('\n')
+    const head = `| ${t('pages.textStats.reportTableHeadMetric')} | ${t('pages.textStats.reportTableHeadValue')} |`
+    return [head, '| --- | -- |', ...rows.map(([k, v]) => `| ${k} | ${v} |`)].join('\n')
   }
-  return rows.map(([k, v]) => `${k}：${v}`).join('\n')
+  const sep = t('pages.textStats.reportSeparator')
+  return rows.map(([k, v]) => `${k}${sep}${v}`).join('\n')
 })
 
+/** 复制上报。 */
 async function copyReport() {
   if (!reportText.value) return
   await navigator.clipboard.writeText(reportText.value)
-  ElMessage.success('统计报告已复制')
+  ElMessage.success(t('pages.textStats.copied'))
 }
 
+/** 示例文本：英文态给英文样例（否则统计结果对不上语言） */
 function loadSample() {
-  text.value = `工具箱是一款面向开发者的 Windows 桌面应用，内置 137 个工具页面，覆盖编码、字符串、数据格式、转换、调试与管理等九大分组。
-
-它基于 WPF + WebView2 混合架构：纯逻辑在 Vue 前端实现，触达系统边界的能力（剪贴板、窗口、钩子、原生网络）由 C# 宿主完成。Everything runs locally —— 数据不出网。`
+  text.value = locale.value === 'en-US'
+    ? t('pages.textStats.sampleTextEn')
+    : t('pages.textStats.sampleText')
 }
 </script>
 
@@ -123,11 +135,11 @@ function loadSample() {
     <el-card shadow="never" class="main-card">
       <template #header>
         <div class="head">
-          <span class="title">文本统计</span>
-          <span class="hint">字数（Word 口径）/ 字符 / 句子 / 段落 / 阅读时长 / 字符 Top，输入即统计</span>
+          <span class="title">{{ t('pages.textStats.title') }}</span>
+          <span class="hint">{{ t('pages.textStats.hint') }}</span>
           <span class="grow" />
-          <el-button size="small" @click="loadSample">示例</el-button>
-          <el-button size="small" @click="text = ''">清空</el-button>
+          <el-button size="small" @click="loadSample">{{ t('pages.textStats.sample') }}</el-button>
+          <el-button size="small" @click="text = ''">{{ t('pages.textStats.clear') }}</el-button>
         </div>
       </template>
 
@@ -138,7 +150,7 @@ function loadSample() {
             type="textarea"
             :rows="18"
             class="ta"
-            placeholder="粘贴或输入文本…"
+            :placeholder="t('pages.textStats.placeholder')"
           />
         </div>
 
@@ -146,28 +158,28 @@ function loadSample() {
           <div class="metric-grid">
             <div class="metric hero">
               <div class="v">{{ stats.cjk + stats.words }}</div>
-              <div class="k">字数（汉字 + 英文词）</div>
+              <div class="k">{{ t('pages.textStats.metricWordCount') }}</div>
             </div>
-            <div class="metric"><div class="v">{{ stats.chars }}</div><div class="k">字符数</div></div>
-            <div class="metric"><div class="v">{{ stats.charsNoWs }}</div><div class="k">不含空白</div></div>
-            <div class="metric"><div class="v">{{ stats.cjk }}</div><div class="k">汉字</div></div>
-            <div class="metric"><div class="v">{{ stats.words }}</div><div class="k">英文单词</div></div>
-            <div class="metric"><div class="v">{{ stats.sentences }}</div><div class="k">句子</div></div>
-            <div class="metric"><div class="v">{{ stats.paragraphs }}</div><div class="k">段落</div></div>
-            <div class="metric"><div class="v">{{ stats.lines }}</div><div class="k">行</div></div>
+            <div class="metric"><div class="v">{{ stats.chars }}</div><div class="k">{{ t('pages.textStats.metricChars') }}</div></div>
+            <div class="metric"><div class="v">{{ stats.charsNoWs }}</div><div class="k">{{ t('pages.textStats.metricCharsNoWs') }}</div></div>
+            <div class="metric"><div class="v">{{ stats.cjk }}</div><div class="k">{{ t('pages.textStats.metricCjk') }}</div></div>
+            <div class="metric"><div class="v">{{ stats.words }}</div><div class="k">{{ t('pages.textStats.metricWords') }}</div></div>
+            <div class="metric"><div class="v">{{ stats.sentences }}</div><div class="k">{{ t('pages.textStats.metricSentences') }}</div></div>
+            <div class="metric"><div class="v">{{ stats.paragraphs }}</div><div class="k">{{ t('pages.textStats.metricParagraphs') }}</div></div>
+            <div class="metric"><div class="v">{{ stats.lines }}</div><div class="k">{{ t('pages.textStats.metricLines') }}</div></div>
           </div>
 
           <el-descriptions :column="1" size="small" border class="extra">
-            <el-descriptions-item label="句子平均长度">{{ stats.avgSentence }} 字符</el-descriptions-item>
-            <el-descriptions-item label="英文单词平均长度">{{ stats.avgWordLen }} 字母</el-descriptions-item>
-            <el-descriptions-item label="空格 / 数字 / 标点">{{ stats.spaces }} / {{ stats.digits }} / {{ stats.punct }}</el-descriptions-item>
-            <el-descriptions-item label="预计阅读时长">{{ stats.readText }}</el-descriptions-item>
-            <el-descriptions-item v-if="stats.longest" label="最长句">{{ stats.longest.slice(0, 80) }}{{ stats.longest.length > 80 ? '…' : '' }}</el-descriptions-item>
-            <el-descriptions-item v-if="stats.shortest" label="最短句">{{ stats.shortest.slice(0, 80) }}</el-descriptions-item>
+            <el-descriptions-item :label="t('pages.textStats.descAvgSentence')">{{ stats.avgSentence }} {{ t('pages.textStats.unitChar') }}</el-descriptions-item>
+            <el-descriptions-item :label="t('pages.textStats.descAvgWordLen')">{{ stats.avgWordLen }} {{ t('pages.textStats.unitLetter') }}</el-descriptions-item>
+            <el-descriptions-item :label="t('pages.textStats.descSpaces')">{{ stats.spaces }} / {{ stats.digits }} / {{ stats.punct }}</el-descriptions-item>
+            <el-descriptions-item :label="t('pages.textStats.descReadTime')">{{ stats.readText }}</el-descriptions-item>
+            <el-descriptions-item v-if="stats.longest" :label="t('pages.textStats.descLongest')">{{ stats.longest.slice(0, 80) }}{{ stats.longest.length > 80 ? '…' : '' }}</el-descriptions-item>
+            <el-descriptions-item v-if="stats.shortest" :label="t('pages.textStats.descShortest')">{{ stats.shortest.slice(0, 80) }}</el-descriptions-item>
           </el-descriptions>
 
           <div class="top-block">
-            <div class="top-title">字符 Top 12（不含空白）</div>
+            <div class="top-title">{{ t('pages.textStats.topTitle') }}</div>
             <div class="top-list">
               <span v-for="[ch, n] in stats.top" :key="ch" class="chip" :title="`U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`">
                 <b>{{ ch === ' ' ? '␠' : ch }}</b> ×{{ n }}
@@ -177,19 +189,19 @@ function loadSample() {
 
           <div class="report-bar">
             <el-radio-group v-model="exportFormat" size="small">
-              <el-radio-button v-for="f in FORMATS" :key="f.key" :value="f.key">{{ f.label }}</el-radio-button>
+              <el-radio-button v-for="f in FORMATS" :key="f.key" :value="f.key">{{ t(f.labelKey) }}</el-radio-button>
             </el-radio-group>
-            <el-button size="small" type="primary" plain @click="copyReport">复制报告</el-button>
+            <el-button size="small" type="primary" plain @click="copyReport">{{ t('pages.textStats.copyReport') }}</el-button>
           </div>
         </div>
 
-        <el-empty v-else class="panel empty" description="输入文本后显示统计" :image-size="70" />
+        <el-empty v-else class="panel empty" :description="t('pages.textStats.emptyDescription')" :image-size="70" />
       </div>
     </el-card>
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .ts-page {
 }
 .main-card {

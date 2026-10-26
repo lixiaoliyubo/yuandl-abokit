@@ -34,6 +34,7 @@ let keySeq = 1
 // ---- 解析 / 序列化 ----
 const ENTRY_RE = /^#?\s*([0-9a-fA-F.:]+)\s+([^\s#]+)\s*(?:#\s*(.*))?$/
 
+/** 解析主机。 */
 function parseHosts(text: string): void {
   entries.value = []
   comments.value = []
@@ -61,6 +62,7 @@ function parseHosts(text: string): void {
   }
 }
 
+/** 序列化。 */
 function serialize(): string {
   const lines: string[] = [...comments.value]
   for (const e of entries.value) {
@@ -73,6 +75,7 @@ function serialize(): string {
 
 const activeCount = computed(() => entries.value.filter((e) => e.enabled && e.ip && e.domain).length)
 
+/** 加载内容。 */
 async function load(): Promise<void> {
   if (!nativeBridgeAvailable) return
   loading.value = true
@@ -86,10 +89,12 @@ async function load(): Promise<void> {
   }
 }
 
+/** 添加条目。 */
 function addEntry(): void {
   entries.value.push({ key: keySeq++, enabled: true, ip: '127.0.0.1', domain: '', comment: '' })
 }
 
+/** 保存结果。 */
 async function save(): Promise<void> {
   if (!raw.value) return
   const content = serialize()
@@ -116,6 +121,7 @@ async function save(): Promise<void> {
   }
 }
 
+/** 删除条目。 */
 function deleteEntry(key: number): void {
   entries.value = entries.value.filter((e) => e.key !== key)
 }
@@ -233,7 +239,7 @@ onMounted(load)
 
   .count {
     color: var(--el-text-color-secondary);
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
   }
 
   .save-btn {
@@ -251,12 +257,12 @@ onMounted(load)
 
 .mono {
   font-family: Consolas, 'Courier New', monospace;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .dim {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .save-raw {

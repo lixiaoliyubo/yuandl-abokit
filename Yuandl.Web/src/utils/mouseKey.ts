@@ -63,7 +63,7 @@ export function previewScriptLine(raw: string, index: number): ScriptLinePreview
   return { index, raw, kind: '', label: trimmed, detail: '' }
 }
 
-/** 把整段脚本拆成展示投影（跳过空行）。 */
+/** 返回预览图脚本。 */
 export function previewScript(script: string): ScriptLinePreview[] {
   const result: ScriptLinePreview[] = []
   const lines = (script ?? '').replace(/\r\n/g, '\n').split('\n')

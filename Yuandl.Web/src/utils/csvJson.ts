@@ -18,13 +18,25 @@
  *     （Excel 里的身份证号/订单号是长数字，转成 number 会丢精度 —— 所以默认**不推断**）。
  */
 import type { CodeLanguage } from './codeLanguages'
+import { translate } from '@/locales'
 
-/** 分隔符预设 */
+/**
+ * 🔴 i18n 说明：本文件的提示文案**不直接写死中文**，而是产出
+ *    `{ key, params }` 结构，由页面用 `t('pages.csvJson.warnings.' + key, params)` 渲染。
+ */
+export interface CsvWarning {
+  /** 词条 key 后缀（拼在 `pages.csvJson.warnings.` 之后） */
+  key: string
+  /** 词条插值参数 */
+  params?: Record<string, unknown>
+}
+
+/** 分隔符预设（label 是词条 key —— 页面用 `t(labelKey)` 渲染） */
 export const DELIMITERS = [
-  { value: ',', label: '逗号 ,（标准 CSV）' },
-  { value: ';', label: '分号 ;（欧洲 CSV）' },
-  { value: '\t', label: '制表符 Tab（TSV）' },
-  { value: '|', label: '竖线 |（管道分隔）' },
+  { value: ',', labelKey: 'pages.csvJson.delimiters.comma' },
+  { value: ';', labelKey: 'pages.csvJson.delimiters.semicolon' },
+  { value: '\t', labelKey: 'pages.csvJson.delimiters.tab' },
+  { value: '|', labelKey: 'pages.csvJson.delimiters.pipe' },
 ] as const
 
 export type Delimiter = (typeof DELIMITERS)[number]['value']
@@ -77,13 +89,13 @@ export interface CsvTable {
   /** 行数据（按 columns 顺序） */
   rows: string[][]
   /** 提示（列数不齐等） */
-  warnings: string[]
+  warnings: CsvWarning[]
 }
 
 /** JSON 产物 */
 export interface CsvToJsonResult {
   output: string
-  warnings: string[]
+  warnings: CsvWarning[]
   rowCount: number
   columnCount: number
 }
@@ -104,10 +116,12 @@ export function parseCsv(text: string, delimiter = ',', options: { skipEmptyLine
   let field = ''
   let inQuotes = false
 
+  /** 处理推送字段。 */
   const pushField = (): void => {
     row.push(field)
     field = ''
   }
+  /** 处理推送行。 */
   const pushRow = (): void => {
     pushField()
     const isEmpty = row.length === 1 && row[0] === ''
@@ -161,11 +175,11 @@ export function parseCsv(text: string, delimiter = ',', options: { skipEmptyLine
 
 /** 解析成「列名 + 行」结构 */
 export function parseCsvTable(text: string, options: CsvParseOptions = DEFAULT_CSV_PARSE): CsvTable {
-  const warnings: string[] = []
+  const warnings: CsvWarning[] = []
   const matrix = parseCsv(text, options.delimiter, { skipEmptyLines: options.skipEmptyLines })
 
   if (matrix.length === 0) {
-    return { columns: [], rows: [], warnings: ['没有解析到任何数据行'] }
+    return { columns: [], rows: [], warnings: [{ key: 'noDataRows' }] }
   }
 
   let columns: string[]
@@ -176,7 +190,7 @@ export function parseCsvTable(text: string, options: CsvParseOptions = DEFAULT_C
     dataRows = matrix.slice(1)
     const duplicated = columns.filter((name, index) => columns.indexOf(name) !== index)
     if (duplicated.length > 0) {
-      warnings.push(`表头有重名字段：${[...new Set(duplicated)].join('、')}（后出现的会覆盖先出现的）`)
+      warnings.push({ key: 'duplicateHeaders', params: { names: [...new Set(duplicated)].join(', ') } })
     }
   } else {
     const width = Math.max(...matrix.map((row) => row.length))
@@ -187,7 +201,10 @@ export function parseCsvTable(text: string, options: CsvParseOptions = DEFAULT_C
   const widths = new Set(dataRows.map((row) => row.length))
   if (widths.size > 1) {
     const expected = columns.length
-    warnings.push(`存在列数不齐的行（表头 ${expected} 列，实际 ${[...widths].sort((a, b) => a - b).join(' / ')} 列），缺的字段按空值处理`)
+    warnings.push({
+      key: 'raggedRows',
+      params: { expected, actual: [...widths].sort((a, b) => a - b).join(' / ') },
+    })
   }
 
   // 补齐 / 截断到列宽，保证下游拿到的每行长度一致
@@ -277,28 +294,33 @@ export function csvEscape(value: unknown, delimiter: string, stringifyNested: bo
  */
 export function jsonToCsv(json: string, options: CsvBuildOptions = DEFAULT_CSV_BUILD): {
   output: string
-  warnings: string[]
+  warnings: CsvWarning[]
   rowCount: number
   columnCount: number
 } {
-  const warnings: string[] = []
+  const warnings: CsvWarning[] = []
 
   let data: unknown
   try {
     data = JSON.parse(json)
   } catch (cause: unknown) {
-    throw new Error(`JSON 解析失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    throw new Error(translate('pages.csvJson.warnings.jsonParseFailed', {
+      msg: cause instanceof Error ? cause.message : String(cause),
+    }))
   }
 
   let records: Record<string, unknown>[]
 
   if (Array.isArray(data)) {
     if (data.length === 0) {
-      return { output: '', warnings: ['JSON 是空数组，没有可导出的行'], rowCount: 0, columnCount: 0 }
+      return { output: '', warnings: [{ key: 'emptyJsonArray' }], rowCount: 0, columnCount: 0 }
     }
     records = data.map((item, index) => {
       if (item === null || typeof item !== 'object' || Array.isArray(item)) {
-        warnings.push(`第 ${index + 1} 项不是对象（是 ${Array.isArray(item) ? '数组' : typeof item}），已包成 { value: … }`)
+        warnings.push({
+          key: 'notAnObject',
+          params: { index: index + 1, type: Array.isArray(item) ? 'array' : typeof item },
+        })
         return { value: item }
       }
       return item as Record<string, unknown>
@@ -307,12 +329,12 @@ export function jsonToCsv(json: string, options: CsvBuildOptions = DEFAULT_CSV_B
     const objectValue = data as Record<string, unknown>
     const arrayKey = Object.keys(objectValue).find((key) => Array.isArray(objectValue[key]))
     if (arrayKey) {
-      warnings.push(`顶层是对象，已取出其中的数组字段「${arrayKey}」作为数据行`)
+      warnings.push({ key: 'topLevelObject', params: { key: arrayKey } })
       return jsonToCsv(JSON.stringify(objectValue[arrayKey]), options)
     }
     records = [objectValue]
   } else {
-    throw new Error('JSON 顶层既不是对象也不是数组，无法导出为表格')
+    throw new Error(translate('pages.csvJson.warnings.topLevelNotContainer'))
   }
 
   // 列 = 所有出现过的键（保序：先出现先排）

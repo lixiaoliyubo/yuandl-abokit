@@ -29,24 +29,39 @@ const month = computed(() => current.value.getMonth() + 1)
 
 const LUNAR_NS = 'pages.calendarLunar'
 
+/** 处理乙键。 */
 const yiKey = (term: string): string => `${LUNAR_NS}.yi.${term}`
+/** 处理吉键。 */
 const jiKey = (term: string): string => `${LUNAR_NS}.ji.${term}`
+/** 处理干支键。 */
 const ganZhiKey = (term: string): string => `${LUNAR_NS}.ganZhi.${term}`
+/** 处理午行键。 */
 const wuXingKey = (term: string): string => `${LUNAR_NS}.wuXing.${term}`
+/** 处理 jie Qi 键。 */
 const jieQiKey = (term: string): string => `${LUNAR_NS}.jieQi.${term}`
+/** 处理生肖键。 */
 const shengXiaoKey = (term: string): string => `${LUNAR_NS}.shengXiao.${term}`
+/** 处理行 Zuo 键。 */
 const xingZuoKey = (term: string): string => `${LUNAR_NS}.xingZuo.${term}`
+/** 处理节日键。 */
 const festivalKey = (term: string): string => `${LUNAR_NS}.festival.${term}`
+/** 处理节日键。 */
 const holidayKey = (term: string): string => `${LUNAR_NS}.holiday.${term}`
+/** 处理农历月份键。 */
 const lunarMonthKey = (term: string): string => `${LUNAR_NS}.lunarMonth.${term}`
+/** 处理农历天键。 */
 const lunarDayKey = (term: string): string => `${LUNAR_NS}.lunarDay.${term}`
+/** 处理星期键。 */
 const weekdayKey = (term: string): string => `${LUNAR_NS}.weekday.${term}`
+/** 处理星期短键。 */
 const weekdayShortKey = (term: string): string => `${LUNAR_NS}.weekdayShort.${term}`
+/** 处理彭足干键。 */
 const pengZuGanKey = (term: string): string => `${LUNAR_NS}.pengZu.gan.${term}`
+/** 处理彭足支键。 */
 const pengZuZhiKey = (term: string): string => `${LUNAR_NS}.pengZu.zhi.${term}`
 
 /** 值神的类别前缀（库返回「类别 + 具体」两段，最长前缀匹配用） */
-const ZHI_SHEN_CATEGORIES = ['仓库', '占大', '厨灶', '房床', '碓磨']
+const ZHI_SHEN_CATEGORIES = [t('pages.calendar.zhiShenWarehouse'), t('pages.calendar.zhiShenDominate'), t('pages.calendar.zhiShenKitchen'), t('pages.calendar.zhiShenBedroom'), t('pages.calendar.zhiShenMill')]
 
 /**
  * 值神 —— 库返回形如「仓库厕 外正西」。
@@ -131,7 +146,7 @@ const weeks = computed<DayCell[][]>(() => {
 const detail = computed(() => {
   const solar = Solar.fromDate(selected.value)
   const lunar = Lunar.fromDate(selected.value)
-  const weekday = '日一二三四五六'[solar.getWeek()]
+  const weekday = t('pages.calendar.weekdayChars')[solar.getWeek()]
   const festivals = [...solar.getFestivals(), ...lunar.getFestivals()]
   const holidays = HolidayUtil.getHolidays(solar.toYmd())
   const sep = t('pages.calendar.listSeparator')
@@ -205,12 +220,15 @@ const title = computed(() =>
 
 const selectedDateText = computed(() => selected.value.toLocaleDateString(locale.value))
 
+/** 处理上一个月份。 */
 function prevMonth(): void {
   current.value = new Date(year.value, month.value - 2, 1)
 }
+/** 处理下一个月份。 */
 function nextMonth(): void {
   current.value = new Date(year.value, month.value, 1)
 }
+/** 处理今天。 */
 function goToday(): void {
   current.value = new Date()
   selected.value = new Date()
@@ -286,7 +304,7 @@ watch(selected, () => {
   gap: 12px;
 
   .title {
-    font-size: 16px;
+    font-size: var(--yd-font-md);
     font-weight: 700;
     min-width: 130px;
     text-align: center;
@@ -305,7 +323,7 @@ watch(selected, () => {
 
   span {
     text-align: center;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
@@ -341,14 +359,14 @@ watch(selected, () => {
   }
 
   .solar {
-    font-size: 15px;
+    font-size: var(--yd-font-base);
     font-weight: 700;
     display: flex;
     align-items: center;
     gap: 4px;
 
     .badge {
-      font-size: 10px;
+      font-size: var(--yd-font-xs);
       padding: 0 4px;
       border-radius: 4px;
       font-weight: 400;
@@ -366,7 +384,7 @@ watch(selected, () => {
   }
 
   .lunar {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
     margin-top: 2px;
 
@@ -381,7 +399,7 @@ watch(selected, () => {
   gap: 12px;
   padding: 6px 0;
   border-bottom: 1px dashed var(--el-border-color-lighter);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 
   .k {
     width: 80px;

@@ -27,6 +27,17 @@ import { decodeBytes, textToBytes } from './encoding'
 /* 类型                                                                        */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * 单条评分依据。
+ *
+ * 🔴 只带 **key + 参数**，不带成品文案 —— 成品文案在词条表里，
+ *    由页面用 `t(reason.key, reason.params)` 取值。
+ */
+export interface DetectReason {
+  key: string
+  params?: Record<string, string | number>
+}
+
 /** 单个候选编码的得分 */
 export interface EncodingScore {
   encoding: string
@@ -41,7 +52,17 @@ export interface EncodingScore {
   /** 是否出现替换符 */
   lossy: boolean
   /** 命中的判据说明（给用户看的依据，不是黑盒分数） */
-  reasons: string[]
+  reasons: DetectReason[]
+}
+
+/**
+ * 一句话结论。
+ *
+ * 🔴 同样只存 **key + 参数**，文案在词条表里。
+ */
+export interface DetectVerdict {
+  key: string
+  params?: Record<string, string | number>
 }
 
 /** 单段文本的探测结果 */
@@ -51,7 +72,7 @@ export interface DetectResult {
   /** 按分数降序的候选 */
   candidates: EncodingScore[]
   /** 结论一句话（如「极可能是 UTF-8」/「可能已乱码，建议按 GBK 还原」） */
-  verdict: string
+  verdict: DetectVerdict
   /** 置信度档位 */
   confidence: 'high' | 'medium' | 'low'
   /** 乱码链诊断（能还原出更像正常文本时给出） */
@@ -101,6 +122,7 @@ function latinMojibakeHits(text: string): number {
   return (text.match(LATIN_MOJIBAKE) ?? []).length
 }
 
+/** 返回 GBK 乱码命中数。 */
 function gbkMojibakeHits(text: string): number {
   return (text.match(GBK_MOJIBAKE) ?? []).length
 }
@@ -157,7 +179,13 @@ export function readability(text: string): number {
 export function detectTextEncoding(text: string): DetectResult {
   const candidates: EncodingScore[] = []
   if (!text.trim()) {
-    return { text, candidates: [], verdict: '没有内容', confidence: 'low', chain: null }
+    return {
+      text,
+      candidates: [],
+      verdict: { key: 'pages.encodingDetect.verdicts.noContent' },
+      confidence: 'low',
+      chain: null,
+    }
   }
 
   const bytes = textToBytes(text, 'utf-8').bytes
@@ -169,7 +197,7 @@ export function detectTextEncoding(text: string): DetectResult {
     const lossy = (decoded.match(/\uFFFD/g)?.length ?? 0) > 0
     const control = controlRatioOf(decoded)
     const cjk = cjkRatioOf(decoded)
-    const reasons: string[] = []
+    const reasons: DetectReason[] = []
 
     let score = readability(decoded)
 
@@ -177,35 +205,35 @@ export function detectTextEncoding(text: string): DetectResult {
     if (candidate.value === 'utf-8') {
       if (!lossy) {
         score += 0.15
-        reasons.push('严格 UTF-8 解码通过')
+        reasons.push({ key: 'pages.encodingDetect.reasons.strictUtf8Ok' })
       } else {
         score -= 0.4
-        reasons.push('严格 UTF-8 解码失败（含非法字节序列）')
+        reasons.push({ key: 'pages.encodingDetect.reasons.strictUtf8Failed' })
       }
     } else if (!lossy) {
       // 其他编码基本都能"解成功"，中性略加分
       score += 0.02
     } else {
       score -= 0.25
-      reasons.push('该编码下出现替换符')
+      reasons.push({ key: 'pages.encodingDetect.reasons.replacementChar' })
     }
 
     if (control > 0.02) {
       score -= Math.min(0.5, control)
-      reasons.push(`不可打印字符占 ${(control * 100).toFixed(1)}%`)
+      reasons.push({ key: 'pages.encodingDetect.reasons.controlRatio', params: { percent: (control * 100).toFixed(1) } })
     }
     if (cjk > 0.15) {
-      reasons.push(`中文占 ${(cjk * 100).toFixed(0)}%`)
+      reasons.push({ key: 'pages.encodingDetect.reasons.cjkRatio', params: { percent: (cjk * 100).toFixed(0) } })
     }
 
     // 乱码特征：Latin 乱码串几乎只在「UTF-8 被当单字节读」时出现
     if ((candidate.value === 'windows-1252' || candidate.value === 'iso-8859-1') && latinHits > 0) {
       score -= Math.min(0.45, latinHits * 0.15)
-      reasons.push(`检出 ${latinHits} 处 Latin 乱码特征（Ã / Â / â 系列）`)
+      reasons.push({ key: 'pages.encodingDetect.reasons.latinMojibake', params: { count: latinHits } })
     }
     if (candidate.value === 'utf-8' && gbkHits > 0) {
       score -= Math.min(0.4, gbkHits * 0.12)
-      reasons.push(`检出 ${gbkHits} 处 GBK 乱码特征字（锛 / 銆 / 浣 系列）`)
+      reasons.push({ key: 'pages.encodingDetect.reasons.gbkMojibake', params: { count: gbkHits } })
     }
 
     candidates.push({
@@ -229,20 +257,23 @@ export function detectTextEncoding(text: string): DetectResult {
   const second = candidates[1]
   const gap = top && second ? top.score - second.score : 1
 
-  let verdict: string
+  let verdict: DetectVerdict
   let confidence: DetectResult['confidence']
 
   if (chain && chain.afterScore - chain.beforeScore > 0.15) {
-    verdict = `看起来已乱码：像是 ${chain.toLabel} 字节被当成 ${chain.fromLabel} 读，建议按 ${chain.toLabel} 还原`
+    verdict = {
+      key: 'pages.encodingDetect.verdicts.mojibake',
+      params: { from: chain.fromLabel, to: chain.toLabel },
+    }
     confidence = chain.afterScore - chain.beforeScore > 0.3 ? 'high' : 'medium'
   } else if (top && top.lossy === false && top.encoding === 'utf-8') {
-    verdict = '正常文本，UTF-8 即可正确表示'
+    verdict = { key: 'pages.encodingDetect.verdicts.normalUtf8' }
     confidence = gap > 0.08 ? 'high' : 'medium'
   } else if (top) {
-    verdict = `最可能是 ${top.label}`
+    verdict = { key: 'pages.encodingDetect.verdicts.mostLikely', params: { label: top.label } }
     confidence = gap > 0.1 ? 'high' : gap > 0.04 ? 'medium' : 'low'
   } else {
-    verdict = '无法判断'
+    verdict = { key: 'pages.encodingDetect.verdicts.unknown' }
     confidence = 'low'
   }
 
@@ -338,6 +369,7 @@ export interface BatchSummary {
   suspicious: number
 }
 
+/** 返回摘要批量。 */
 export function summarizeBatch(results: DetectResult[]): BatchSummary {
   const counter = new Map<string, { label: string; count: number }>()
   let suspicious = 0

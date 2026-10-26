@@ -159,6 +159,7 @@ export function joinLines(lines: string[], newline: '\n' | '\r\n' = '\n'): strin
 /** 把字符串切成「文本 / 数字」交替的 token 序列，缓存避免重复分词 */
 const naturalTokenCache = new Map<string, Array<string | number>>()
 
+/** 返回自然令牌。 */
 function naturalTokens(value: string): Array<string | number> {
   const cached = naturalTokenCache.get(value)
   if (cached) {
@@ -566,16 +567,19 @@ export function regexGroup(rawText: string, pattern: string, flags = 'g', sample
   return { ok: true, error: '', matches, hitLines, groups }
 }
 
-/** 常用正则预设（放这里而不是 SFC，方便以后其它页复用） */
+/**
+ * 常用正则预设（放这里而不是 SFC，方便以后其它页复用）。
+ * 🔴 `labelKey` 存的是**词条 key** —— 展示文案由页面翻译，正则本身是数据。
+ */
 export const REGEX_PRESETS = [
-  { label: '提取 URL', pattern: 'https?://[^\\s"\'<>]+' },
-  { label: '提取邮箱', pattern: '[\\w.+-]+@[\\w-]+\\.[\\w.]+' },
-  { label: '提取 IPv4', pattern: '\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b' },
-  { label: '提取手机号', pattern: '1[3-9]\\d{9}' },
-  { label: '提取中文', pattern: '[\\u4e00-\\u9fa5]+' },
-  { label: '提取数字', pattern: '-?\\d+(?:\\.\\d+)?' },
-  { label: '提取键值对', pattern: '^(\\w+)\\s*[=:]' },
-  { label: '提取引号内容', pattern: '"([^"]*)"' },
+  { labelKey: 'pages.textSort.regexPresets.url', pattern: 'https?://[^\\s"\'<>]+' },
+  { labelKey: 'pages.textSort.regexPresets.email', pattern: '[\\w.+-]+@[\\w-]+\\.[\\w.]+' },
+  { labelKey: 'pages.textSort.regexPresets.ipv4', pattern: '\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b' },
+  { labelKey: 'pages.textSort.regexPresets.phone', pattern: '1[3-9]\\d{9}' },
+  { labelKey: 'pages.textSort.regexPresets.chinese', pattern: '[\\u4e00-\\u9fa5]+' },
+  { labelKey: 'pages.textSort.regexPresets.number', pattern: '-?\\d+(?:\\.\\d+)?' },
+  { labelKey: 'pages.textSort.regexPresets.keyValue', pattern: '^(\\w+)\\s*[=:]' },
+  { labelKey: 'pages.textSort.regexPresets.quoted', pattern: '"([^"]*)"' },
 ] as const
 
 /* -------------------------------------------------------------------------- */

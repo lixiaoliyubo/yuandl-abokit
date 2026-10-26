@@ -23,6 +23,9 @@
 import { ref, computed, watch, onBeforeUnmount, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { CopyDocument, Delete, Download } from '@element-plus/icons-vue'
+import { useI18n } from 'vue-i18n'
+
+const { t: i18nT, locale } = useI18n()
 defineOptions({ name: "mediaing-svg-tool" });
 
 /* ============================ 代码 / 预览 ============================ */
@@ -31,6 +34,7 @@ const code = ref(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="12
   <text x="60" y="68" text-anchor="middle" font-size="28" fill="#fff">SVG</text>
 </svg>`)
 
+/** 清洗。 */
 function sanitize(src: string): string {
   return src
     .replace(/<script[\s\S]*?<\/script\s*>/gi, '')
@@ -42,6 +46,7 @@ const cleanCode = computed(() => sanitize(code.value))
 
 const previewUrl = ref('')
 const svgError = ref('')
+/** 刷新预览。 */
 function refreshPreview() {
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
   previewUrl.value = ''
@@ -49,7 +54,7 @@ function refreshPreview() {
   const src = cleanCode.value.trim()
   if (!src) return
   if (!/<svg[\s>]/i.test(src)) {
-    svgError.value = '内容不含 <svg> 根元素'
+    svgError.value = i18nT('pages.svgTool.noSvgRoot')
     return
   }
   try {
@@ -74,6 +79,7 @@ const zoom = ref(1)
 const checker = ref(true)
 const inlineRender = ref(false)
 
+/** 下载 SVG。 */
 function downloadSvg() {
   const blob = new Blob([cleanCode.value], { type: 'image/svg+xml' })
   const a = document.createElement('a')
@@ -83,6 +89,7 @@ function downloadSvg() {
   URL.revokeObjectURL(a.href)
 }
 
+/** 下载 PNG。 */
 async function downloadPng(scale = 2) {
   if (!previewUrl.value) return
   const img = new Image()
@@ -103,16 +110,17 @@ async function downloadPng(scale = 2) {
       URL.revokeObjectURL(a.href)
     })
   }
-  img.onerror = () => ElMessage.error('渲染失败，无法导出 PNG')
+  img.onerror = () => ElMessage.error(i18nT('pages.svgTool.renderFailed'))
   img.src = previewUrl.value
 }
 
+/** 复制代码。 */
 async function copyCode() {
   try {
     await navigator.clipboard.writeText(cleanCode.value)
-    ElMessage.success('已复制净化后的 SVG 代码')
+    ElMessage.success(i18nT('pages.svgTool.copiedSanitized'))
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(i18nT('pages.svgTool.copyFailed'))
   }
 }
 
@@ -135,11 +143,13 @@ watch([editW, editH], ([w, h]) => {
   code.value = src
 })
 
+/** 处理重新着色。 */
 function recolor(kind: 'fill' | 'stroke', color: string) {
   const re = new RegExp(`(\\b${kind}\\s*=\\s*)("[^"]*"|'[^']*'|[\\w#().,%-]+)`, 'gi')
   code.value = code.value.replace(re, `$1"${color}"`)
 }
 
+/** 丢弃加载。 */
 function dropLoad(ev: DragEvent) {
   ev.preventDefault()
   const f = ev.dataTransfer?.files?.[0]
@@ -180,7 +190,36 @@ const selectedId = ref<number | null>(null)
 const tool = ref<ShapeKind>('rect')
 
 /** 当前工具的默认样式（画新图形时取它） */
-const brush = ref({ fill: '#409EFF', stroke: '#303133', strokeWidth: 2, radius: 6, fontSize: 28, text: '文字' })
+const brush = ref({ fill: '#409EFF', stroke: '#303133', strokeWidth: 2, radius: 6, fontSize: 28, text: i18nT('pages.svgTool.text') })
+
+/**
+ * 🔴 文本图标的**默认内容**跟随语言切换。
+ *
+ *    `brush.text` 是画布上新建文本框的默认文字（会真的渲染到画布）。
+ *    它初始取自词条，但 `ref` 初始化只求值一次 → 切语言后画布上留旧语言。
+ *
+ *    但用户**手动改过**之后就不该再被覆盖（用户输入优先）。
+ */
+const brushTextTouched = ref(false)
+/** 语言切换引起的写入不算「用户改的」 */
+let applyingLocale = false
+watch(locale, () => {
+  if (!brushTextTouched.value) {
+    // 🔴 置 `applyingLocale` 标记：下面那个 watch 不能把它当成「用户改的」
+    applyingLocale = true
+    brush.value.text = i18nT('pages.svgTool.text')
+    void nextTick(() => {
+      applyingLocale = false
+    })
+  }
+})
+watch(
+  () => brush.value.text,
+  () => {
+    if (applyingLocale) return
+    brushTextTouched.value = true
+  },
+)
 
 let nextId = 1
 let drawing = false
@@ -201,6 +240,7 @@ const dragSession = ref<DragSession | null>(null)
 
 const drawSvgEl = ref<SVGSVGElement | null>(null)
 
+/** 将屏幕转换为画布。 */
 function screenToCanvas(ev: PointerEvent): { x: number; y: number } {
   const el = drawSvgEl.value
   if (!el) return { x: 0, y: 0 }
@@ -218,16 +258,19 @@ const undoStack = ref<string[]>([])
 const redoStack = ref<string[]>([])
 const MAX_HISTORY = 50
 
+/** 返回快照。 */
 function snapshot(): string {
   return JSON.stringify(shapes.value)
 }
 
+/** 处理推送历史。 */
 function pushHistory(): void {
   undoStack.value.push(snapshot())
   if (undoStack.value.length > MAX_HISTORY) undoStack.value.shift()
   redoStack.value = []
 }
 
+/** 恢复。 */
 function restore(json: string): void {
   shapes.value = JSON.parse(json) as Shape[]
   // id 计数器要跟上，否则新画的图形可能撞 id
@@ -236,6 +279,7 @@ function restore(json: string): void {
   if (!shapes.value.some((s) => s.id === selectedId.value)) selectedId.value = null
 }
 
+/** 返回撤销。 */
 function undo(): void {
   const prev = undoStack.value.pop()
   if (prev === undefined) return
@@ -243,6 +287,7 @@ function undo(): void {
   restore(prev)
 }
 
+/** 返回重做。 */
 function redo(): void {
   const next = redoStack.value.pop()
   if (next === undefined) return
@@ -289,6 +334,7 @@ function onPointerDown(ev: PointerEvent): void {
   dragCur = p
 }
 
+/** 响应指针移动事件。 */
 function onPointerMove(ev: PointerEvent): void {
   const p = screenToCanvas(ev)
   if (dragSession.value) {
@@ -300,6 +346,7 @@ function onPointerMove(ev: PointerEvent): void {
   if (tool.value === 'path') penPoints.push(p)
 }
 
+/** 响应指针 Up 事件。 */
 function onPointerUp(): void {
   if (dragSession.value) {
     dragSession.value = null
@@ -415,6 +462,7 @@ function startResize(mode: DragMode, ev: PointerEvent): void {
   ;(ev.currentTarget as Element).setPointerCapture?.(ev.pointerId)
 }
 
+/** 应用拖拽。 */
 function applyDrag(p: { x: number; y: number }, keepRatio: boolean): void {
   const sess = dragSession.value
   if (!sess) return
@@ -541,9 +589,10 @@ function esc(v: string): string {
   return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
+/** 将导出转换为代码。 */
 function exportToCode(): void {
   if (shapes.value.length === 0) {
-    ElMessage.warning('画布还是空的')
+    ElMessage.warning(i18nT('pages.svgTool.canvasEmpty'))
     return
   }
   const lines = shapes.value.map((s) => {
@@ -570,9 +619,10 @@ function exportToCode(): void {
   code.value = `<svg xmlns="http://www.w3.org/2000/svg" width="${DRAW_SIZE}" height="${DRAW_SIZE}" viewBox="0 0 ${DRAW_SIZE} ${DRAW_SIZE}">\n`
     + lines.join('\n') + '\n</svg>'
   activeTab.value = 'code'
-  ElMessage.success(`已生成 ${lines.length} 个图形到代码区`)
+  ElMessage.success(i18nT('pages.svgTool.generatedToCode', { p0: lines.length }))
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   if (shapes.value.length === 0) return
   pushHistory()
@@ -580,6 +630,7 @@ function clearAll(): void {
   selectedId.value = null
 }
 
+/** 删除选中的。 */
 function deleteSelected(): void {
   if (selectedId.value === null) return
   pushHistory()
@@ -595,6 +646,7 @@ function editSelected(patch: Partial<Shape>): void {
   Object.assign(s, patch)
 }
 
+/** 返回 bring Front。 */
 function bringFront(): void {
   const s = selected.value
   if (!s) return
@@ -602,6 +654,7 @@ function bringFront(): void {
   shapes.value = [...shapes.value.filter((x) => x.id !== s.id), s]
 }
 
+/** 发送 Back。 */
 function sendBack(): void {
   const s = selected.value
   if (!s) return
@@ -638,14 +691,18 @@ watch(activeTab, async (tab) => {
 
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
-const TOOLS: Array<{ id: ShapeKind; label: string }> = [
-  { id: 'rect', label: '矩形' },
-  { id: 'circle', label: '圆' },
-  { id: 'ellipse', label: '椭圆' },
-  { id: 'line', label: '直线' },
-  { id: 'path', label: '自由画' },
-  { id: 'text', label: '文字' },
-]
+/**
+ * 🔴 形状列表用 `computed` —— 常量里的 `i18nT()` 只求值一次，切语言不更新。
+ *    （`tool` 存的是形状 id，不受语言影响。）
+ */
+const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
+  { id: 'rect', label: i18nT('pages.svgTool.rect') },
+  { id: 'circle', label: i18nT('pages.svgTool.circle') },
+  { id: 'ellipse', label: i18nT('pages.svgTool.ellipse') },
+  { id: 'line', label: i18nT('pages.svgTool.line') },
+  { id: 'path', label: i18nT('pages.svgTool.freehand') },
+  { id: 'text', label: i18nT('pages.svgTool.text') },
+])
 </script>
 
 <template>
@@ -654,15 +711,15 @@ const TOOLS: Array<{ id: ShapeKind; label: string }> = [
       <template #header>
         <div class="head">
           <el-tabs v-model="activeTab" class="tabs">
-            <el-tab-pane label="可视化绘制" name="draw" />
-            <el-tab-pane label="预览" name="preview" />
-            <el-tab-pane label="代码" name="code" />
+            <el-tab-pane :label="i18nT('pages.svgTool.tabDraw')" name="draw" />
+            <el-tab-pane :label="i18nT('pages.svgTool.tabPreview')" name="preview" />
+            <el-tab-pane :label="i18nT('pages.svgTool.tabCode')" name="code" />
           </el-tabs>
           <div class="ops">
-            <el-button :icon="CopyDocument" size="small" @click="copyCode">复制代码</el-button>
-            <el-button :icon="Download" size="small" @click="downloadSvg">导出 SVG</el-button>
+            <el-button :icon="CopyDocument" size="small" @click="copyCode">{{ i18nT('pages.svgTool.copyCode') }}</el-button>
+            <el-button :icon="Download" size="small" @click="downloadSvg">{{ i18nT('pages.svgTool.exportSvg') }}</el-button>
             <el-dropdown @command="downloadPng">
-              <el-button :icon="Download" size="small">导出 PNG</el-button>
+              <el-button :icon="Download" size="small">{{ i18nT('pages.svgTool.exportPng') }}</el-button>
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item :command="1">1x</el-dropdown-item>
@@ -679,42 +736,42 @@ const TOOLS: Array<{ id: ShapeKind; label: string }> = [
       <div v-if="activeTab === 'draw'" class="draw-layout">
         <div class="draw-side">
           <div class="side-block">
-            <span class="side-label">工具</span>
+            <span class="side-label">{{ i18nT('pages.svgTool.tools') }}</span>
             <el-radio-group v-model="tool" size="small" class="tool-group">
               <el-radio-button v-for="t in TOOLS" :key="t.id" :value="t.id">{{ t.label }}</el-radio-button>
             </el-radio-group>
           </div>
 
           <div class="side-block">
-            <span class="side-label">样式</span>
+            <span class="side-label">{{ i18nT('pages.svgTool.styles') }}</span>
             <div class="style-row">
-              <span class="style-key">填充</span>
+              <span class="style-key">{{ i18nT('pages.svgTool.fill') }}</span>
               <el-color-picker v-model="brush.fill" size="small" />
             </div>
             <div class="style-row">
-              <span class="style-key">描边</span>
+              <span class="style-key">{{ i18nT('pages.svgTool.stroke') }}</span>
               <el-color-picker v-model="brush.stroke" size="small" />
             </div>
             <div class="style-row">
-              <span class="style-key">线宽</span>
+              <span class="style-key">{{ i18nT('pages.svgTool.strokeWidth') }}</span>
               <el-input-number v-model="brush.strokeWidth" :min="0" :max="40" size="small" :controls="false" class="num" />
             </div>
             <div class="style-row">
-              <span class="style-key">圆角</span>
+              <span class="style-key">{{ i18nT('pages.svgTool.radius') }}</span>
               <el-input-number v-model="brush.radius" :min="0" :max="120" size="small" :controls="false" class="num" />
             </div>
             <template v-if="tool === 'text'">
               <div class="style-row">
-                <span class="style-key">字号</span>
+                <span class="style-key">{{ i18nT('pages.svgTool.fontSize') }}</span>
                 <el-input-number v-model="brush.fontSize" :min="8" :max="200" size="small" :controls="false" class="num" />
               </div>
-              <el-input v-model="brush.text" size="small" placeholder="要插入的文字" />
+              <el-input v-model="brush.text" size="small" :placeholder="i18nT('pages.svgTool.textPlaceholder')" />
             </template>
           </div>
 
           <div class="side-block">
-            <span class="side-label">选中图形</span>
-            <el-empty v-if="!selected" description="点画布里的图形来选中" :image-size="48" />
+            <span class="side-label">{{ i18nT('pages.svgTool.selectedShape') }}</span>
+            <el-empty v-if="!selected" :description="i18nT('pages.svgTool.pickShapeHint')" :image-size="48" />
             <template v-else>
               <div class="style-row">
                 <span class="style-key">X / Y</span>
@@ -722,50 +779,50 @@ const TOOLS: Array<{ id: ShapeKind; label: string }> = [
                 <el-input-number :model-value="selected.y" size="small" :controls="false" class="num" @update:model-value="editSelected({ y: Number($event) })" />
               </div>
               <div class="style-row">
-                <span class="style-key">宽 / 高</span>
+                <span class="style-key">{{ i18nT('pages.svgTool.widthHeight') }}</span>
                 <el-input-number :model-value="selected.w" :min="1" size="small" :controls="false" class="num" @update:model-value="editSelected({ w: Number($event) })" />
                 <el-input-number :model-value="selected.h" :min="1" size="small" :controls="false" class="num" @update:model-value="editSelected({ h: Number($event) })" />
               </div>
               <div class="style-row">
-                <span class="style-key">填充</span>
+                <span class="style-key">{{ i18nT('pages.svgTool.fill') }}</span>
                 <el-color-picker :model-value="selected.fill" size="small" @update:model-value="(c: string | null) => c && editSelected({ fill: c })" />
               </div>
               <div class="style-row">
-                <span class="style-key">描边</span>
+                <span class="style-key">{{ i18nT('pages.svgTool.stroke') }}</span>
                 <el-color-picker :model-value="selected.stroke" size="small" @update:model-value="(c: string | null) => c && editSelected({ stroke: c })" />
               </div>
               <div class="style-row">
-                <span class="style-key">线宽</span>
+                <span class="style-key">{{ i18nT('pages.svgTool.strokeWidth') }}</span>
                 <el-input-number :model-value="selected.strokeWidth" :min="0" :max="40" size="small" :controls="false" class="num" @update:model-value="editSelected({ strokeWidth: Number($event) })" />
               </div>
               <template v-if="selected.kind === 'text'">
                 <el-input :model-value="selected.text" size="small" @update:model-value="editSelected({ text: String($event) })" />
                 <div class="style-row">
-                  <span class="style-key">字号</span>
+                  <span class="style-key">{{ i18nT('pages.svgTool.fontSize') }}</span>
                   <el-input-number :model-value="selected.fontSize ?? 28" :min="8" :max="200" size="small" :controls="false" class="num" @update:model-value="editSelected({ fontSize: Number($event) })" />
                 </div>
               </template>
               <template v-if="selected.kind === 'rect'">
                 <div class="style-row">
-                  <span class="style-key">圆角</span>
+                  <span class="style-key">{{ i18nT('pages.svgTool.radius') }}</span>
                   <el-input-number :model-value="selected.radius" :min="0" :max="120" size="small" :controls="false" class="num" @update:model-value="editSelected({ radius: Number($event) })" />
                 </div>
               </template>
               <div class="sel-ops">
-                <el-button size="small" @click="bringFront">置顶</el-button>
-                <el-button size="small" @click="sendBack">置底</el-button>
-                <el-button size="small" type="danger" plain :icon="Delete" @click="deleteSelected">删除</el-button>
+                <el-button size="small" @click="bringFront">{{ i18nT('pages.svgTool.bringToFront') }}</el-button>
+                <el-button size="small" @click="sendBack">{{ i18nT('pages.svgTool.sendToBack') }}</el-button>
+                <el-button size="small" type="danger" plain :icon="Delete" @click="deleteSelected">{{ i18nT('pages.svgTool.delete') }}</el-button>
               </div>
             </template>
           </div>
 
           <div class="side-block">
             <div class="hist-ops">
-              <el-button size="small" :disabled="undoStack.length === 0" @click="undo">撤销</el-button>
-              <el-button size="small" :disabled="redoStack.length === 0" @click="redo">重做</el-button>
-              <el-button size="small" :disabled="shapes.length === 0" :icon="Delete" @click="clearAll">清空</el-button>
+              <el-button size="small" :disabled="undoStack.length === 0" @click="undo">{{ i18nT('pages.svgTool.undo') }}</el-button>
+              <el-button size="small" :disabled="redoStack.length === 0" @click="redo">{{ i18nT('pages.svgTool.redo') }}</el-button>
+              <el-button size="small" :disabled="shapes.length === 0" :icon="Delete" @click="clearAll">{{ i18nT('pages.svgTool.clear') }}</el-button>
             </div>
-            <el-button type="primary" class="export-btn" @click="exportToCode">生成 SVG 代码</el-button>
+            <el-button type="primary" class="export-btn" @click="exportToCode">{{ i18nT('pages.svgTool.generateSvg') }}</el-button>
           </div>
         </div>
 
@@ -847,8 +904,7 @@ const TOOLS: Array<{ id: ShapeKind; label: string }> = [
           </svg>
 
           <div class="tip">
-            {{ tool === 'path' ? '按住左键自由涂抹' : tool === 'text' ? '在画布上单击插入文字' : `按住左键拖出${TOOLS.find((t) => t.id === tool)?.label}` }}
-            · 点图形可选中并拖动，拖控制点缩放（Shift 等比）· Delete 删除 · Ctrl+Z 撤销
+            {{ tool === 'path' ? i18nT('pages.svgTool.toolPathHint') : tool === 'text' ? i18nT('pages.svgTool.toolTextHint') : i18nT('pages.svgTool.dragToCreate', { p0: TOOLS.find((t) => t.id === tool)?.label }) }}{{ i18nT('pages.svgTool.drawHint') }}{{ i18nT('pages.svgTool.deleteUndoHint') }}
           </div>
         </div>
       </div>
@@ -856,35 +912,35 @@ const TOOLS: Array<{ id: ShapeKind; label: string }> = [
       <!-- ======================= 预览 ======================= -->
       <div v-else-if="activeTab === 'preview'">
         <div class="preview-bar">
-          <el-checkbox v-model="checker">棋盘格底</el-checkbox>
-          <el-checkbox v-model="inlineRender">内联渲染</el-checkbox>
+          <el-checkbox v-model="checker">{{ i18nT('pages.svgTool.checkerBg') }}</el-checkbox>
+          <el-checkbox v-model="inlineRender">{{ i18nT('pages.svgTool.inlineRender') }}</el-checkbox>
           <el-slider v-model="zoom" :min="0.25" :max="4" :step="0.25" class="zoom-slider" />
           <span class="mono dim">{{ zoom }}x</span>
         </div>
         <div class="preview-box" :class="{ checker }">
-          <img v-if="previewUrl && !inlineRender" :src="previewUrl" class="preview-img" :style="{ width: `${300 * zoom}px` }" alt="预览" />
+          <img v-if="previewUrl && !inlineRender" :src="previewUrl" class="preview-img" :style="{ width: `${300 * zoom}px` }" :alt="i18nT('pages.svgTool.tabPreview')" />
           <div v-else-if="inlineRender" class="inline-box" v-html="cleanCode" :style="{ width: `${300 * zoom}px` }" />
-          <el-empty v-else description="暂无可渲染内容" />
+          <el-empty v-else :description="i18nT('pages.svgTool.nothingToRender')" />
         </div>
-        <div class="size-info mono dim">宽 {{ svgSize.w }} × 高 {{ svgSize.h }} · viewBox {{ svgSize.vb }}</div>
+        <div class="size-info mono dim">{{ i18nT('pages.svgTool.widthLabel') }} {{ svgSize.w }}{{ i18nT('pages.svgTool.heightLabel') }}{{ i18nT('pages.svgTool.heightAttr') }} {{ svgSize.h }} · viewBox {{ svgSize.vb }}</div>
       </div>
 
       <!-- ======================= 代码 ======================= -->
       <div v-else @dragover.prevent @drop="dropLoad">
         <div class="code-bar">
-          <span>画布</span>
-          <el-input-number v-model="editW" :min="1" :max="4096" size="small" placeholder="宽" :controls="false" class="dim-input" />
+          <span>{{ i18nT('pages.svgTool.canvas') }}</span>
+          <el-input-number v-model="editW" :min="1" :max="4096" size="small" :placeholder="i18nT('pages.svgTool.widthLabel')" :controls="false" class="dim-input" />
           <span>×</span>
-          <el-input-number v-model="editH" :min="1" :max="4096" size="small" placeholder="高" :controls="false" class="dim-input" />
+          <el-input-number v-model="editH" :min="1" :max="4096" size="small" :placeholder="i18nT('pages.svgTool.heightAttr')" :controls="false" class="dim-input" />
           <span class="grow" />
           <el-color-picker v-model="replaceFill" size="small" @change="(c: string | null) => c && recolor('fill', c)" />
-          <span class="dim">替换所有 fill</span>
+          <span class="dim">{{ i18nT('pages.svgTool.replaceAllFill') }}</span>
           <el-color-picker v-model="replaceStroke" size="small" @change="(c: string | null) => c && recolor('stroke', c)" />
-          <span class="dim">替换所有 stroke</span>
+          <span class="dim">{{ i18nT('pages.svgTool.replaceAllStroke') }}</span>
         </div>
-        <el-input v-model="code" type="textarea" :rows="22" class="mono" placeholder="粘贴 SVG 代码，或拖入 .svg 文件" spellcheck="false" />
+        <el-input v-model="code" type="textarea" :rows="22" class="mono" :placeholder="i18nT('pages.svgTool.svgCodePlaceholder')" spellcheck="false" />
         <el-alert v-if="svgError" :title="svgError" type="error" :closable="false" class="mt" />
-        <div class="tip">代码已自动去除 script 与 on* 事件属性，防注入。</div>
+        <div class="tip">{{ i18nT('pages.svgTool.sanitizeNote') }}</div>
       </div>
     </el-card>
   </div>
@@ -939,7 +995,7 @@ const TOOLS: Array<{ id: ShapeKind; label: string }> = [
 
 .dim {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .mt {
@@ -975,7 +1031,7 @@ const TOOLS: Array<{ id: ShapeKind; label: string }> = [
 }
 
 .side-label {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
@@ -1002,7 +1058,7 @@ const TOOLS: Array<{ id: ShapeKind; label: string }> = [
 .style-key {
   flex-shrink: 0;
   width: 42px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1143,6 +1199,6 @@ const TOOLS: Array<{ id: ShapeKind; label: string }> = [
 .tip {
   margin-top: 10px;
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 </style>

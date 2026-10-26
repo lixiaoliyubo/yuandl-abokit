@@ -20,12 +20,13 @@ const { t } = useI18n()
  * ⚠️ 部分变体字形在个别设备字体下显示为方框是字体缺字形，非工具问题。
  */
 
-const input = ref('源动力开发站 Hello 123')
+const input = ref(t('pages.fancyText.sampleText'))
 
 const rows = computed(() => convertAll(input.value))
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 
+/** 复制文本。 */
 async function copyText(text: string): Promise<void> {
   if (!text) return
   try {
@@ -63,7 +64,7 @@ async function copyText(text: string): Promise<void> {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .fancy-text {
   display: flex;
   flex-direction: column;
@@ -79,7 +80,7 @@ async function copyText(text: string): Promise<void> {
 }
 
 .label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
@@ -108,12 +109,12 @@ async function copyText(text: string): Promise<void> {
 }
 
 .row-label {
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .row-value {
-  font-size: 15px;
+  font-size: var(--yd-font-base);
   color: var(--el-text-color-primary);
   overflow: hidden;
   text-overflow: ellipsis;

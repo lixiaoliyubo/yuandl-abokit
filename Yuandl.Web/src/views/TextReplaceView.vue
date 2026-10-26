@@ -87,6 +87,7 @@ onBeforeUnmount(() => {
   unsubscribeDone?.()
 })
 
+/** 响应打开文件夹事件。 */
 async function onOpenFolder(): Promise<void> {
   if (!fileBridgeAvailable) {
     ElMessage.warning(t('pages.textReplace.bridgeUnavailable'))
@@ -104,6 +105,7 @@ async function onOpenFolder(): Promise<void> {
   }
 }
 
+/** 收集参数。 */
 function collectParams(): TextReplaceParams {
   return {
     folderPath: folderPath.value,
@@ -123,6 +125,7 @@ function collectParams(): TextReplaceParams {
   }
 }
 
+/** 响应启动事件。 */
 async function onStart(): Promise<void> {
   if (!fileBridgeAvailable) {
     ElMessage.warning(t('pages.textReplace.bridgeUnavailable'))
@@ -149,6 +152,7 @@ async function onStart(): Promise<void> {
   }
 }
 
+/** 响应停止事件。 */
 async function onStop(): Promise<void> {
   if (!currentTaskId) return
   try {
@@ -158,6 +162,7 @@ async function onStop(): Promise<void> {
   }
 }
 
+/** 响应打开文件事件。 */
 async function onOpenFile(path: string): Promise<void> {
   if (!nativeBridgeAvailable) {
     ElMessage.warning(t('pages.textReplace.bridgeUnavailable'))
@@ -179,7 +184,7 @@ async function onOpenFile(path: string): Promise<void> {
         <el-input
           :model-value="folderPath"
           readonly
-          :placeholder="t('pages.textReplace.placeholderFolder')"
+          :placeholder="t('pages.textReplace.pickTitle')"
           class="path-input"
         />
         <el-button @click="onOpenFolder">{{ t('pages.textReplace.pickButton') }}</el-button>
@@ -284,7 +289,7 @@ async function onOpenFile(path: string): Promise<void> {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .text-replace {
   display: flex;
   flex-direction: column;
@@ -313,7 +318,7 @@ async function onOpenFile(path: string): Promise<void> {
   min-width: 90px;
   flex: none;
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   text-align: right;
 }
 
@@ -353,7 +358,7 @@ async function onOpenFile(path: string): Promise<void> {
 
 .current-path {
   margin-top: 6px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -368,7 +373,7 @@ async function onOpenFile(path: string): Promise<void> {
 
 .elapsed {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .file-path {

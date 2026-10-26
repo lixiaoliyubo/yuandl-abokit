@@ -42,62 +42,77 @@ export type BarcodeErrorLevel = 'L' | 'M' | 'Q' | 'H'
  */
 export const ERROR_LEVEL_ORDER: BarcodeErrorLevel[] = ['M', 'L', 'H', 'Q']
 
-/** 三个页签的「识别类型」文案（旧 XAML 三处固定文案） */
-export const BARCODE_TAB_LABELS = ['生成(条形码)', '生成(二维码)', '识别(条形码/二维码)'] as const
-
 /**
- * 待识别图片 / Logo 图片的文件对话框过滤器
- * （`PNG *.png|*.png|BMP *.bmp|*.bmp|JPG *.jpg|*.jpg|all files *.*|*.*`）。
- */
-export const BARCODE_IMAGE_FILTER =
-  'PNG *.png|*.png|BMP *.bmp|*.bmp|JPG *.jpg|*.jpg|all files *.*|*.*'
-
-/** 打开图片对话框标题 */
-export const BARCODE_OPEN_TITLE = 'Select an Image'
-
-/** 另存为对话框标题 */
-export const BARCODE_SAVE_TITLE = '保存图像'
-
-/**
- * 全部用户可见文案（沿用原版拼写，含笔误）。
+ * 三个页签的「识别类型」文案（旧 XAML 三处固定文案）。
  *
- * 含笔误的两条务必别"顺手改对"：
- * - `noCameraSelected`：原文就是「请选选择…」（多一个"选"）；
- * - `saveSuccess`：`seve successful!`（`save` 拼错）。
+ * 🔴 存的是**词条 key** —— 展示文案由页面 `t()` 解析（`pages.qrCode.tab.*`）。
  */
-export const BARCODE_MESSAGES = {
+export const BARCODE_TAB_LABEL_KEYS = [
+  'pages.qrCode.tab.bar',
+  'pages.qrCode.tab.qr',
+  'pages.qrCode.tab.az',
+] as const
+
+/**
+ * 待识别图片 / Logo 图片的文件对话框过滤器。
+ *
+ * 🔴 原生 filter 的格式是「描述|通配符」用 `|` 分隔，而 `|` 又是 vue-i18n 的
+ *    复数分隔符 —— 描述里若带未转义的 `|`，整条 filter 会被静默截断
+ *    （用户选不到文件类型，**功能损坏**）。
+ *    所以：描述存**词条 key**、通配符是纯数据，页面再 `join('|')` 拼回去。
+ */
+export const BARCODE_IMAGE_FILTER_DESC_KEYS = [
+  'pages.qrCode.filter.pngDesc',
+  'pages.qrCode.filter.bmpDesc',
+  'pages.qrCode.filter.jpgDesc',
+  'pages.qrCode.filter.allDesc',
+] as const
+
+/** 与 {@link BARCODE_IMAGE_FILTER_DESC_KEYS} 一一对应的通配符（纯数据，不翻译） */
+export const BARCODE_IMAGE_FILTER_PATTERNS = ['*.png', '*.bmp', '*.jpg', '*.*'] as const
+
+/** 打开图片对话框标题（词条 key） */
+export const BARCODE_OPEN_TITLE_KEY = 'pages.qrCode.dialog.openTitle'
+
+/** 另存为对话框标题（词条 key） */
+export const BARCODE_SAVE_TITLE_KEY = 'pages.qrCode.dialog.saveTitle'
+
+/**
+ * 全部用户可见文案 —— 🔴 这里存的是**词条 key**，不是成品文案。
+ *
+ * 含笔误的两条务必别"顺手改对"（中文版保留了旧版拼写）：
+ * - `noCameraSelected`：原文就是「请选选择…」（多一个"选"）；
+ * - `saveSuccess`：旧版是 `seve successful!`（`save` 拼错）。
+ */
+export const BARCODE_MESSAGE_KEYS = {
   /** `Notification` 的统一标题 */
-  tipTitle: '友情提示',
-  errorTitle: '错误提示',
+  tipTitle: 'pages.qrCode.msg.tipTitle',
+  errorTitle: 'pages.qrCode.msg.errorTitle',
   /** `NumberValidationRule` 的校验失败文案（也是 `numberTextBox` 的 ToolTip） */
-  numericOnly: '输入只能为数字！',
+  numericOnly: 'pages.qrCode.msg.numericOnly',
   /** 生成条形码的长度校验（注意结尾是**英文句点**） */
-  need12: '输入信息必须是12位数字，不能有字母.',
-  need7: '输入信息必须是7位数字，不能有字母.',
-  need11: '输入信息必须是11位数字，不能有字母.',
+  need12: 'pages.qrCode.msg.need12',
+  need7: 'pages.qrCode.msg.need7',
+  need11: 'pages.qrCode.msg.need11',
   /** 🔴 旧原文**开头有一个空格** */
-  upcENeed7: ' 输入信息必须是7位数字，不能有字母，且第一位只能是0或1.',
-  /** 生成异常 */
-  encodeFailed: (message: string): string => `生成QRCode时出现异常，异常：${message}`,
+  upcENeed7: 'pages.qrCode.msg.upcENeed7',
   /** 保存时没有图 */
-  emptyImageSource: 'ImageSource必须是位图源.',
-  /** 保存成功（拼写错误照原样保留） */
-  saveSuccess: (path: string): string => `seve successful! File saved to ${path}.`,
+  emptyImageSource: 'pages.qrCode.msg.emptyImageSource',
   /** 右上角「保存」按钮保存失败时的兜底话术 */
-  saveFailed: '保存图片失败',
+  saveFailed: 'pages.qrCode.msg.saveFailed',
   /** 删除历史前未选中 */
-  needSelectRow: '请先选中一条数据.',
+  needSelectRow: 'pages.qrCode.msg.needSelectRow',
   /** 解析前未选图片 */
-  needSelectImage: '请先选择一张图片.',
+  needSelectImage: 'pages.qrCode.msg.needSelectImage',
   /** 识别未命中 */
-  decodeNotFound: '未能识别出条码内容，请换一张更清晰或对比度更高的图片。',
+  decodeNotFound: 'pages.qrCode.msg.decodeNotFound',
   /** 刷新摄像头后一台都没有 */
-  noCameraFound: '选择的摄像头不存在，请刷新重新获取摄像头！',
+  noCameraFound: 'pages.qrCode.msg.noCameraFound',
   /** 点开关时没选设备（🔴 笔误「选选择」照原样保留） */
-  noCameraSelected: '请选选择一个摄像头设备',
+  noCameraSelected: 'pages.qrCode.msg.noCameraSelected',
   /** 摄像头打不开 */
-  cameraOpenFailedTitle: '摄像头打不开',
-  cameraOpenFailed: '摄像头故障',
+  cameraOpenFailedTitle: 'pages.qrCode.msg.cameraOpenFailedTitle',
+  cameraOpenFailed: 'pages.qrCode.msg.cameraOpenFailed',
 } as const
 
 /** 校验 `NumberValidationRule` 用的正则（见 {@link numberValidationError} 的语义备注） */
@@ -105,11 +120,11 @@ const NUMERIC_TAIL_LF = /^\p{Nd}+\n$/u
 const NUMERIC = /^\p{Nd}+$/u
 
 /** EAN/UPC 的长度校验规则（`.Length != n` 即拒绝） */
-const ENCODE_LENGTH_RULES: Record<string, { length: number; message: string }> = {
-  EAN_13: { length: 12, message: BARCODE_MESSAGES.need12 },
-  EAN_8: { length: 7, message: BARCODE_MESSAGES.need7 },
-  UPC_A: { length: 11, message: BARCODE_MESSAGES.need11 },
-  UPC_E: { length: 7, message: BARCODE_MESSAGES.upcENeed7 },
+const ENCODE_LENGTH_RULES: Record<string, { length: number; messageKey: string }> = {
+  EAN_13: { length: 12, messageKey: BARCODE_MESSAGE_KEYS.need12 },
+  EAN_8: { length: 7, messageKey: BARCODE_MESSAGE_KEYS.need7 },
+  UPC_A: { length: 11, messageKey: BARCODE_MESSAGE_KEYS.need11 },
+  UPC_E: { length: 7, messageKey: BARCODE_MESSAGE_KEYS.upcENeed7 },
 }
 
 /* -------------------------------------------------------------------------- */
@@ -253,32 +268,40 @@ export function levelForStorage(level: BarcodeErrorLevel | null | undefined): Ba
 /* 两个转换器（转录 BarCodeModelConverter，改"抛异常"为"结果对象"）              */
 /* -------------------------------------------------------------------------- */
 
-/** 转换结果（成功带模型，失败带原因） */
+/** 转换结果（成功带模型，失败带**词条 key**与参数） */
 export type BarcodeConvertResult =
   | { ok: true; model: BarcodeModel }
-  | { ok: false; error: string }
+  | { ok: false; errorKey: string; errorParams?: Record<string, unknown> }
 
 /**
  * `BarCode_Info` 行 → {@link BarcodeModel}（转录 `BarCodeModelConverter.ToBarCodeModel`）。
  *
- * 🔴 解析失败（`FromString(null)`、颜色串非法、格式名非法）统一回 `{ ok: false, error }`，
+ * 🔴 解析失败（`FromString(null)`、颜色串非法、格式名非法）统一回 `{ ok: false, errorKey }`，
  * 由页面提示，不静默消失。
  */
 export function toBarcodeModel(row: BarcodeInfoDto): BarcodeConvertResult {
   const foreground = normalizeColorString(row.foreground)
   if (!foreground) {
-    return { ok: false, error: `无法识别的颜色值：${row.foreground ?? '(空)'}` }
+    return {
+      ok: false,
+      errorKey: row.foreground ? 'pages.qrCode.msg.badColor' : 'pages.qrCode.msg.badColorEmpty',
+      errorParams: row.foreground ? { value: row.foreground } : undefined,
+    }
   }
 
   const background = normalizeColorString(row.background)
   if (!background) {
-    return { ok: false, error: `无法识别的颜色值：${row.background ?? '(空)'}` }
+    return {
+      ok: false,
+      errorKey: row.background ? 'pages.qrCode.msg.badColor' : 'pages.qrCode.msg.badColorEmpty',
+      errorParams: row.background ? { value: row.background } : undefined,
+    }
   }
 
   // 空值 / 未知的格式名都视为解析失败
   const format = (row.barcodeType ?? '').trim()
   if (format.length === 0) {
-    return { ok: false, error: '记录里的条码格式为空，无法回填。' }
+    return { ok: false, errorKey: 'pages.qrCode.msg.emptyFormat' }
   }
 
   return {
@@ -336,7 +359,7 @@ export function toBarcodeInsertPayload(model: BarcodeModel): BarcodeInsertPayloa
 /**
  * `NumberValidationRule` 的等价实现（转录 `Yuandl.ToolsApp/Validation/NumberValidationRule.cs`）。
  *
- * @returns 合法返回 `null`；不合法返回提示文案。
+ * @returns 合法返回 `null`；不合法返回**词条 key**（展示文案由页面翻译）。
  *
  * 🔴 **语义是 .NET 的，不是 JS 的**，两条都得显式对齐，否则会大面积误判：
  *
@@ -352,7 +375,7 @@ export function toBarcodeInsertPayload(model: BarcodeModel): BarcodeInsertPayloa
 export function numberValidationError(value: string | null | undefined): string | null {
   if (value === null || value === undefined || value === '') return null
 
-  return NUMERIC.test(value) || NUMERIC_TAIL_LF.test(value) ? null : BARCODE_MESSAGES.numericOnly
+  return NUMERIC.test(value) || NUMERIC_TAIL_LF.test(value) ? null : BARCODE_MESSAGE_KEYS.numericOnly
 }
 
 /**
@@ -361,7 +384,7 @@ export function numberValidationError(value: string | null | undefined): string 
  * @param tabIndex 页签下标（只有 0「生成(条形码)」页签才校验）。
  * @param barcodeType 当前格式名。
  * @param content 当前内容。
- * @returns 通过返回 `null`；否则返回提示文案（UPC_E 那条含前导空格）。
+ * @returns 通过返回 `null`；否则返回**词条 key**（UPC_E 那条含前导空格）。
  *
  * ⚠️ 只校验**长度**、不校验"是不是数字"（`输入只能为数字！` 那条规则
  * 只挂在输入框上，不在这里）。`\ .Length` 在 JS 里同样是 UTF-16 码元数，故 `content.length`
@@ -377,7 +400,7 @@ export function encodeContentError(
   const rule = ENCODE_LENGTH_RULES[barcodeType]
   if (!rule) return null
 
-  return content.length === rule.length ? null : rule.message
+  return content.length === rule.length ? null : rule.messageKey
 }
 
 /* -------------------------------------------------------------------------- */
@@ -424,6 +447,7 @@ export function safeColor(text: string, fallback: string): string {
   return normalizeColorString(text) ?? fallback
 }
 
+/** 限制在区间内字节。 */
 function clampByte(value: number): number {
   return Math.max(0, Math.min(255, Math.round(value)))
 }

@@ -17,11 +17,18 @@
 /** 支持的输出格式 */
 export type OutputFormat = 'jpeg' | 'png' | 'webp' | 'original'
 
-export const FORMAT_LABELS: Record<OutputFormat, string> = {
-  original: '保持原格式',
-  jpeg: 'JPEG（有损，体积小）',
-  png: 'PNG（无损，支持透明）',
-  webp: 'WebP（现代格式，同体积更清晰）',
+/**
+ * 输出格式的**词条 key**（不是文案本身）。
+ *
+ * 🔴 这里只放 key，界面文案由 `ImageCompressView` 用 `t()` 解析 ——
+ *    utils 不是组件，拿不到响应式的 `useI18n()`。
+ *    （与同页 `WATERMARK_POSITIONS` 的做法一致）
+ */
+export const FORMAT_LABEL_KEYS: Record<OutputFormat, string> = {
+  original: 'pages.imageCompress.fmtOriginal',
+  jpeg: 'pages.imageCompress.fmtJpeg',
+  png: 'pages.imageCompress.fmtPng',
+  webp: 'pages.imageCompress.fmtWebp',
 }
 
 /** 处理选项 */

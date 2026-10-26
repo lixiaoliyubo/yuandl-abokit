@@ -142,14 +142,17 @@ export interface OpenApiDocument {
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'] as const
 
+/** 判断是否记录。 */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+/** 返回字符串。 */
 function asString(value: unknown): string {
   return typeof value === 'string' ? value : ''
 }
 
+/** 返回数组。 */
 function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []
 }
@@ -550,6 +553,7 @@ function readSecurityNames(raw: unknown): string[] {
   return names
 }
 
+/** 返回首个条目。 */
 function firstEntry(record: Record<string, unknown>): [string, unknown] | [undefined, undefined] {
   const keys = Object.keys(record)
   if (keys.length === 0) {
@@ -575,6 +579,7 @@ function readExample(media: Record<string, unknown>): string | undefined {
   return undefined
 }
 
+/** 解析 Parameter。 */
 function parseParameter(raw: unknown, root: unknown, isV2: boolean): ApiParameter | null {
   if (!isRecord(raw)) {
     return null
@@ -604,6 +609,7 @@ function parseParameter(raw: unknown, root: unknown, isV2: boolean): ApiParamete
   }
 }
 
+/** 解析 Responses。 */
 function parseResponses(raw: unknown, root: unknown, isV2: boolean): ApiResponse[] {
   if (!isRecord(raw)) {
     return []

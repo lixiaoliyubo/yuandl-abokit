@@ -8,9 +8,12 @@
 import { ref, computed, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { VideoPlay, VideoPause, Delete } from '@element-plus/icons-vue'
+import { useI18n } from 'vue-i18n'
 import { stressTest, isDomainAvailable } from '@/api/host'
 import type { StressReport, StressSnapshot } from '@/types/host'
 defineOptions({ name: "debugging-stress-test" });
+
+const { t } = useI18n()
 
 const bridgeOk = isDomainAvailable('native')
 
@@ -64,6 +67,7 @@ const errorList = computed(() =>
     .map(([kind, count]) => ({ kind, count })),
 )
 
+/** 停止定时器。 */
 function stopTimer(): void {
   if (timer !== undefined) {
     window.clearInterval(timer)
@@ -71,24 +75,33 @@ function stopTimer(): void {
   }
 }
 
+/** 启动任务。 */
 async function start(): Promise<void> {
   if (!bridgeOk) {
-    ElMessage.warning('宿主桥接不可用，压测必须由宿主发起')
+    ElMessage.warning(t('pages.stressTest.msgBridgeUnavailable'))
     return
   }
   if (!acknowledged.value) {
-    ElMessage.warning('请先勾选确认：仅对自有或已获授权的服务压测')
+    ElMessage.warning(t('pages.stressTest.msgNeedAcknowledge'))
     return
   }
   if (!/^https?:\/\//i.test(url.value.trim())) {
-    ElMessage.warning('URL 需以 http:// 或 https:// 开头')
+    ElMessage.warning(t('pages.stressTest.msgInvalidUrl'))
     return
   }
   try {
     await ElMessageBox.confirm(
-      `目标：${url.value}\n并发 ${concurrency.value} · 持续 ${duration.value}s\n对非自有服务压测可能违法，请确认你拥有该服务的压测授权。`,
-      '确认开始压测',
-      { confirmButtonText: '开始', cancelButtonText: '取消', type: 'warning' },
+      t('pages.stressTest.confirmBody', {
+        url: url.value,
+        concurrency: concurrency.value,
+        duration: duration.value,
+      }),
+      t('pages.stressTest.confirmTitle'),
+      {
+        confirmButtonText: t('pages.stressTest.confirmOk'),
+        cancelButtonText: t('pages.stressTest.confirmCancel'),
+        type: 'warning',
+      },
     )
   } catch {
     return
@@ -118,6 +131,7 @@ async function start(): Promise<void> {
   }
 }
 
+/** 轮询。 */
 async function poll(): Promise<void> {
   if (!taskId.value) return
   try {
@@ -137,9 +151,14 @@ async function poll(): Promise<void> {
         errorMsg.value = r.report.error
         ElMessage.error(r.report.error)
       } else if (r.report.canceled) {
-        ElMessage.info('压测已停止')
+        ElMessage.info(t('pages.stressTest.msgStopped'))
       } else {
-        ElMessage.success(`压测完成：${r.report.totalRequests} 请求 · ${r.report.qps} QPS`)
+        ElMessage.success(
+          t('pages.stressTest.msgCompleted', {
+            total: r.report.totalRequests,
+            qps: r.report.qps,
+          }),
+        )
       }
     }
   } catch (e) {
@@ -149,16 +168,18 @@ async function poll(): Promise<void> {
   }
 }
 
+/** 停止任务。 */
 async function stop(): Promise<void> {
   if (!taskId.value) return
   try {
     await stressTest.stop(taskId.value)
-    ElMessage.info('正在停止…')
+    ElMessage.info(t('pages.stressTest.msgStopping'))
   } catch (e) {
     ElMessage.error((e as Error).message)
   }
 }
 
+/** 重置状态。 */
 function reset(): void {
   stopTimer()
   running.value = false
@@ -169,6 +190,7 @@ function reset(): void {
   elapsedText.value = '0.0s'
 }
 
+/** 格式化字节。 */
 function formatBytes(bytes: number): string {
   if (!bytes) return '0 B'
   const units = ['B', 'KB', 'MB', 'GB']
@@ -181,6 +203,7 @@ function formatBytes(bytes: number): string {
   return `${i === 0 ? v : v.toFixed(1)} ${units[i]}`
 }
 
+/** 返回桶标签。 */
 function bucketLabel(from: number, to: number): string {
   if (to < 0) return `${from}+`
   return `${from}-${to}`
@@ -201,31 +224,31 @@ onBeforeUnmount(() => {
           <el-option v-for="m in METHODS" :key="m" :label="m" :value="m" />
         </el-select>
         <el-input v-model="url" placeholder="https://your-service.example.com/api/ping" clearable class="grow" />
-        <el-button v-if="!running" type="primary" :icon="VideoPlay" :disabled="!bridgeOk" @click="start">开始压测</el-button>
-        <el-button v-else type="danger" :icon="VideoPause" @click="stop">停止</el-button>
-        <el-button :icon="Delete" :disabled="running" @click="reset">清空结果</el-button>
+        <el-button v-if="!running" type="primary" :icon="VideoPlay" :disabled="!bridgeOk" @click="start">{{ t('pages.stressTest.btnStart') }}</el-button>
+        <el-button v-else type="danger" :icon="VideoPause" @click="stop">{{ t('pages.stressTest.btnStop') }}</el-button>
+        <el-button :icon="Delete" :disabled="running" @click="reset">{{ t('pages.stressTest.btnReset') }}</el-button>
       </div>
 
       <div class="row-line mt">
-        <span class="lbl">并发</span>
+        <span class="lbl">{{ t('pages.stressTest.labelConcurrency') }}</span>
         <el-input-number v-model="concurrency" :min="1" :max="500" :step="10" controls-position="right" style="width: 120px" />
-        <span class="lbl">持续</span>
+        <span class="lbl">{{ t('pages.stressTest.labelDuration') }}</span>
         <el-input-number v-model="duration" :min="1" :max="600" :step="5" controls-position="right" style="width: 120px" />
-        <span class="unit">秒</span>
-        <span class="lbl">超时</span>
+        <span class="unit">{{ t('pages.stressTest.unitSeconds') }}</span>
+        <span class="lbl">{{ t('pages.stressTest.labelTimeout') }}</span>
         <el-input-number v-model="timeoutMs" :min="500" :max="120000" :step="1000" controls-position="right" style="width: 130px" />
-        <span class="unit">毫秒</span>
+        <span class="unit">{{ t('pages.stressTest.unitMillis') }}</span>
       </div>
 
       <el-collapse class="mt">
-        <el-collapse-item title="自定义请求头 / 请求体（POST 起生效）" name="adv">
+        <el-collapse-item :title="t('pages.stressTest.advTitle')" name="adv">
           <div class="adv">
             <div class="adv-col">
-              <div class="lbl">请求头（每行 Key: Value）</div>
+              <div class="lbl">{{ t('pages.stressTest.advHeadersLabel') }}</div>
               <el-input v-model="headers" type="textarea" :rows="4" placeholder="Content-Type: application/json&#10;Authorization: Bearer xxx" />
             </div>
             <div class="adv-col">
-              <div class="lbl">请求体（JSON / 纯文本）</div>
+              <div class="lbl">{{ t('pages.stressTest.advBodyLabel') }}</div>
               <el-input v-model="body" type="textarea" :rows="4" placeholder='{"ping": true}' />
             </div>
           </div>
@@ -233,39 +256,39 @@ onBeforeUnmount(() => {
       </el-collapse>
 
       <el-checkbox v-model="acknowledged" class="mt ack">
-        我确认仅对<b>自有或已获授权</b>的服务压测，并自行承担由此产生的全部后果
+        {{ t('pages.stressTest.ackBefore') }}<b>{{ t('pages.stressTest.ackBold') }}</b>{{ t('pages.stressTest.ackAfter') }}
       </el-checkbox>
 
-      <el-alert v-if="!bridgeOk" type="error" :closable="false" class="mt" title="宿主桥接不可用：浏览器内无法突破每域 6 连接限制，压测必须由宿主发起" />
+      <el-alert v-if="!bridgeOk" type="error" :closable="false" class="mt" :title="t('pages.stressTest.alertBridgeUnavailable')" />
       <el-alert v-if="errorMsg" type="error" :closable="false" :title="errorMsg" class="mt" />
     </el-card>
 
     <!-- 运行中 -->
     <el-card v-if="running" shadow="never">
-      <template #header>实时进度 · {{ elapsedText }} / {{ duration }}s</template>
+      <template #header>{{ t('pages.stressTest.liveHeader', { elapsed: elapsedText, duration }) }}</template>
       <el-progress :percentage="progress" :stroke-width="14" :text-inside="true" />
       <div class="live">
         <div class="stat">
-          <div class="k">累计请求</div>
+          <div class="k">{{ t('pages.stressTest.statTotalRequests') }}</div>
           <div class="v">{{ snapshot?.totalRequests ?? 0 }}</div>
         </div>
         <div class="stat">
-          <div class="k">成功 / 失败</div>
+          <div class="k">{{ t('pages.stressTest.statSuccessFail') }}</div>
           <div class="v">
             <span class="ok">{{ snapshot?.successCount ?? 0 }}</span>
             / <span class="bad">{{ snapshot?.failCount ?? 0 }}</span>
           </div>
         </div>
         <div class="stat">
-          <div class="k">实时 QPS</div>
+          <div class="k">{{ t('pages.stressTest.statQps') }}</div>
           <div class="v">{{ snapshot?.qps ?? 0 }}</div>
         </div>
         <div class="stat">
-          <div class="k">平均延迟</div>
+          <div class="k">{{ t('pages.stressTest.cellAvgLatency') }}</div>
           <div class="v">{{ snapshot?.avgMs ?? 0 }} ms</div>
         </div>
         <div class="stat">
-          <div class="k">已传数据</div>
+          <div class="k">{{ t('pages.stressTest.statBytesSent') }}</div>
           <div class="v">{{ formatBytes(snapshot?.totalBytes ?? 0) }}</div>
         </div>
       </div>
@@ -276,48 +299,48 @@ onBeforeUnmount(() => {
       <el-card shadow="never">
         <template #header>
           <div class="hdr">
-            <span>压测报告 · {{ report.method }} {{ report.url }}</span>
-            <span class="dim">并发 {{ report.concurrency }} · 目标时长 {{ report.durationSeconds }}s</span>
+            <span>{{ t('pages.stressTest.reportHeader', { method: report.method, url: report.url }) }}</span>
+            <span class="dim">{{ t('pages.stressTest.reportMeta', { concurrency: report.concurrency, duration: report.durationSeconds }) }}</span>
           </div>
         </template>
 
         <div class="grid">
           <div class="cell">
-            <div class="k">总请求数</div>
+            <div class="k">{{ t('pages.stressTest.cellTotalRequests') }}</div>
             <div class="v big">{{ report.totalRequests }}</div>
           </div>
           <div class="cell">
-            <div class="k">QPS</div>
+            <div class="k">{{ t('pages.stressTest.cellQps') }}</div>
             <div class="v big primary">{{ report.qps }}</div>
           </div>
           <div class="cell">
-            <div class="k">成功率</div>
+            <div class="k">{{ t('pages.stressTest.cellSuccessRate') }}</div>
             <div class="v big" :class="report.successCount === report.totalRequests ? 'ok' : 'warn'">{{ successRate }}</div>
           </div>
           <div class="cell">
-            <div class="k">失败数</div>
+            <div class="k">{{ t('pages.stressTest.cellFailCount') }}</div>
             <div class="v big" :class="report.failCount > 0 ? 'bad' : ''">{{ report.failCount }}</div>
           </div>
           <div class="cell">
-            <div class="k">平均延迟</div>
+            <div class="k">{{ t('pages.stressTest.cellAvgLatency') }}</div>
             <div class="v big">{{ report.avgMs }} <em>ms</em></div>
           </div>
           <div class="cell">
-            <div class="k">传输总量</div>
+            <div class="k">{{ t('pages.stressTest.cellTotalBytes') }}</div>
             <div class="v big">{{ formatBytes(report.totalBytes) }}</div>
           </div>
         </div>
 
-        <el-divider content-position="left">延迟分位</el-divider>
+        <el-divider content-position="left">{{ t('pages.stressTest.dividerPercentile') }}</el-divider>
         <div class="pcts">
           <div class="pct"><span class="k">P50</span><span class="v">{{ report.p50Ms }} ms</span></div>
           <div class="pct"><span class="k">P90</span><span class="v">{{ report.p90Ms }} ms</span></div>
           <div class="pct"><span class="k">P99</span><span class="v">{{ report.p99Ms }} ms</span></div>
-          <div class="pct"><span class="k">最小</span><span class="v">{{ report.minMs }} ms</span></div>
-          <div class="pct"><span class="k">最大</span><span class="v">{{ report.maxMs }} ms</span></div>
+          <div class="pct"><span class="k">{{ t('pages.stressTest.pctMin') }}</span><span class="v">{{ report.minMs }} ms</span></div>
+          <div class="pct"><span class="k">{{ t('pages.stressTest.pctMax') }}</span><span class="v">{{ report.maxMs }} ms</span></div>
         </div>
 
-        <el-divider content-position="left">延迟分布</el-divider>
+        <el-divider content-position="left">{{ t('pages.stressTest.dividerHistogram') }}</el-divider>
         <div class="hist">
           <div v-for="b in report.histogram" :key="b.fromMs" class="hbar">
             <span class="hl">{{ bucketLabel(b.fromMs, b.toMs) }}</span>
@@ -331,15 +354,15 @@ onBeforeUnmount(() => {
 
       <div class="two-col">
         <el-card shadow="never">
-          <template #header>状态码分布</template>
+          <template #header>{{ t('pages.stressTest.tableStatusCodes') }}</template>
           <el-table :data="statusList" size="small">
-            <el-table-column prop="code" label="状态码" width="100">
+            <el-table-column prop="code" :label="t('pages.stressTest.colStatusCode')" width="100">
               <template #default="{ row }">
                 <span class="mono" :class="row.danger ? 'bad' : 'ok'">{{ row.code }}</span>
               </template>
             </el-table-column>
-            <el-table-column prop="count" label="次数" />
-            <el-table-column label="占比">
+            <el-table-column prop="count" :label="t('pages.stressTest.colCount')" />
+            <el-table-column :label="t('pages.stressTest.colRatio')">
               <template #default="{ row }">
                 {{ report.totalRequests ? ((row.count / report.totalRequests) * 100).toFixed(1) : 0 }}%
               </template>
@@ -348,26 +371,26 @@ onBeforeUnmount(() => {
         </el-card>
 
         <el-card shadow="never">
-          <template #header>错误类型</template>
+          <template #header>{{ t('pages.stressTest.tableErrorKinds') }}</template>
           <el-table v-if="errorList.length > 0" :data="errorList" size="small">
-            <el-table-column prop="kind" label="类型" min-width="160">
+            <el-table-column prop="kind" :label="t('pages.stressTest.colKind')" min-width="160">
               <template #default="{ row }"><span class="mono">{{ row.kind }}</span></template>
             </el-table-column>
-            <el-table-column prop="count" label="次数" width="100" />
+            <el-table-column prop="count" :label="t('pages.stressTest.colCount')" width="100" />
           </el-table>
-          <div v-else class="ok-text">没有错误</div>
+          <div v-else class="ok-text">{{ t('pages.stressTest.noError') }}</div>
         </el-card>
       </div>
     </template>
 
     <el-card v-if="!report && !running" shadow="never">
       <div class="tips">
-        <p><b>说明</b></p>
+        <p><b>{{ t('pages.stressTest.tipsTitle') }}</b></p>
         <ul>
-          <li>压测由<b>宿主</b>发起：浏览器 fetch 受每域 6 条连接与 CORS 限制，压不出真实并发</li>
-          <li>不自动跟随重定向、不携带 Cookie，只发你指定的方法与请求头</li>
-          <li>QPS 按总耗时计算；延迟分位来自最多 20 万个样本（超出后按 1/16 抽样，P99 仍有统计意义）</li>
-          <li>压测只读地发请求，但对目标服务是真实负载 —— 请只对自己拥有或已获授权的服务使用</li>
+          <li>{{ t('pages.stressTest.tip1Before') }}<b>{{ t('pages.stressTest.tip1Bold') }}</b>{{ t('pages.stressTest.tip1After') }}</li>
+          <li>{{ t('pages.stressTest.tip2') }}</li>
+          <li>{{ t('pages.stressTest.tip3') }}</li>
+          <li>{{ t('pages.stressTest.tip4') }}</li>
         </ul>
       </div>
     </el-card>
@@ -393,12 +416,12 @@ onBeforeUnmount(() => {
   }
 
   .lbl {
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-regular);
   }
 
   .unit {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
     margin-left: -4px;
   }
@@ -416,13 +439,13 @@ onBeforeUnmount(() => {
   }
 
   .lbl {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
 
 .ack {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .live {
@@ -434,12 +457,12 @@ onBeforeUnmount(() => {
 
 .stat {
   .k {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 
   .v {
-    font-size: 22px;
+    font-size: calc(var(--yd-font-base) + 8px);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
@@ -457,19 +480,19 @@ onBeforeUnmount(() => {
   background: var(--el-fill-color-lighter);
 
   .k {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 
   .v.big {
     margin-top: 4px;
-    font-size: 24px;
+    font-size: var(--yd-font-xl);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 
     em {
       font-style: normal;
-      font-size: 13px;
+      font-size: var(--yd-font-xs);
       font-weight: 400;
       color: var(--el-text-color-secondary);
     }
@@ -491,12 +514,12 @@ onBeforeUnmount(() => {
     gap: 8px;
 
     .k {
-      font-size: 12px;
+      font-size: var(--yd-font-xs);
       color: var(--el-text-color-secondary);
     }
 
     .v {
-      font-size: 16px;
+      font-size: var(--yd-font-md);
       font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
@@ -512,7 +535,7 @@ onBeforeUnmount(() => {
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
 
     .hl {
       width: 78px;
@@ -556,17 +579,17 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .dim {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .mono {
   font-family: Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .ok {
@@ -582,7 +605,7 @@ onBeforeUnmount(() => {
 }
 
 .ok-text {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-color-success);
 }
 
@@ -591,7 +614,7 @@ onBeforeUnmount(() => {
 }
 
 .tips {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   line-height: 1.9;
   color: var(--el-text-color-secondary);
 

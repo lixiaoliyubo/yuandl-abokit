@@ -45,6 +45,7 @@ const FIELD_DEFS: { key: FieldKey; labelKey: string; min: number; max: number; w
   { key: 'week', labelKey: 'pages.cronParser.fieldWeek', min: 0, max: 6, weekLabels: true },
 ]
 
+/** 返回默认值状态。 */
 function defaultState(min: number, max: number): FieldState {
   return { mode: 'every', list: [min], from: min, to: Math.min(min + 1, max), stepStart: min, step: 1 }
 }
@@ -138,6 +139,7 @@ watch(includeSeconds, () => {
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 
+/** 复制表达式。 */
 async function copyExpression(): Promise<void> {
   try {
     const text = expression.value
@@ -161,6 +163,7 @@ function rangeOf(min: number, max: number): number[] {
   return Array.from({ length: max - min + 1 }, (_, i) => min + i)
 }
 
+/** 返回显示值。 */
 function displayValue(def: (typeof FIELD_DEFS)[number], v: number): string {
   if (!def.weekLabels) return String(v)
   return t('pages.cronParser.weekOption', {
@@ -292,7 +295,7 @@ function displayValue(def: (typeof FIELD_DEFS)[number], v: number): string {
 }
 
 .field-body {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   padding: 4px 0;
 }
@@ -309,7 +312,7 @@ function displayValue(def: (typeof FIELD_DEFS)[number], v: number): string {
 }
 
 .hint {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -329,7 +332,7 @@ function displayValue(def: (typeof FIELD_DEFS)[number], v: number): string {
 
 .expr {
   padding: 8px 12px;
-  font-size: 16px;
+  font-size: var(--yd-font-md);
   font-weight: 700;
   background: var(--el-fill-color-light);
   border: 1px solid var(--el-border-color-lighter);
@@ -338,7 +341,7 @@ function displayValue(def: (typeof FIELD_DEFS)[number], v: number): string {
 
 .preview-desc {
   margin-top: 10px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
 }
 

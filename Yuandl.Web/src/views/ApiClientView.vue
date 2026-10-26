@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage, ElMessageBox } from "element-plus";
 import {
   Clock,
@@ -11,8 +12,8 @@ import {
   Promotion,
 } from "@element-plus/icons-vue";
 import { hostApi, isDomainAvailable } from "@/api/host";
-import { onHostEvent } from "@/api/bridge";
-import { APP_TABLES, describeDataError, nowLocalIso } from "@/api/appData";
+import { onHostEvent, HostCallError } from "@/api/bridge";
+import { APP_TABLES, nowLocalIso } from "@/api/appData";
 import {
   HostMessageNames,
   type ApiClientResponsePayload,
@@ -40,7 +41,7 @@ import {
   createNodeDraft,
   methodColor,
   methodName,
-  nodeTypeLabel,
+  nodeTypeLabelKey,
   protocolOfCode,
   appendAuthQuery,
   authHeaderRows,
@@ -108,6 +109,27 @@ const nativeBridgeAvailable = isDomainAvailable("native");
 /** 单集合历史条数上限（超出裁掉最旧的；历史列是 mediumtext，不宜无限增长） */
 const HISTORY_LIMIT = 100;
 
+const { t } = useI18n();
+
+/**
+ * 远程库操作失败的话术。
+ *
+ * 🔴 不用 `api/appData.ts` 的 `describeDataError` —— 它是给尚未迁移的页面用的，
+ *    话术写死在共享层（含中文），本页改走自己的词条（与 Chat 页同一范式）。
+ */
+function dataError(cause: unknown, messageKey: string): string {
+  const detail = cause instanceof Error ? cause.message : String(cause);
+  if (cause instanceof HostCallError) {
+    if (cause.code === "DbNotConfigured") {
+      return t("pages.apiClient.dbNotConfigured", { msg: detail });
+    }
+    if (cause.code === "UnknownTable") {
+      return t("pages.apiClient.unknownTable", { msg: detail });
+    }
+  }
+  return t(messageKey, { msg: detail });
+}
+
 const loading = ref(false);
 const saving = ref(false);
 
@@ -141,14 +163,15 @@ const drawerVisible = ref(false);
 const drawerTitle = computed(() => {
   switch (drawerKind.value) {
     case "code":
-      return "生成请求代码";
+      return t("pages.apiClient.drawerTitleCode");
     case "history":
-      return "请求历史";
+      return t("pages.apiClient.drawerTitleHistory");
     default:
-      return "变量 / 环境 / Cookie";
+      return t("pages.apiClient.drawerTitleVars");
   }
 });
 
+/** 打开抽屉。 */
 function openDrawer(kind: DrawerKind): void {
   drawerKind.value = kind;
   drawerVisible.value = true;
@@ -220,7 +243,7 @@ async function addTabRequest(): Promise<void> {
     tree.value.all.find((node) => node.nodeType === NodeTypeCode.Collection) ??
     tree.value.roots[0];
   if (!target) {
-    ElMessage.warning("请先在左侧新建一个工作区 / 集合");
+    ElMessage.warning(t("pages.apiClient.warnNoCollection"));
     return;
   }
   await onAddRequest(target);
@@ -236,6 +259,7 @@ const splitPct = ref(Number(localStorage.getItem(SPLIT_KEY)) || 42);
 /** 拖动进行中的标记（onBeforeUnmount 时移除全局监听） */
 let splitDragging = false;
 
+/** 启动拆分拖拽。 */
 function startSplitDrag(event: MouseEvent): void {
   event.preventDefault();
   splitDragging = true;
@@ -245,6 +269,7 @@ function startSplitDrag(event: MouseEvent): void {
   document.body.style.userSelect = "none";
 }
 
+/** 响应拆分拖拽事件。 */
 function onSplitDrag(event: MouseEvent): void {
   if (!splitDragging) return;
   const main = document.querySelector(".apiclient__main");
@@ -256,6 +281,7 @@ function onSplitDrag(event: MouseEvent): void {
   splitPct.value = Math.round(pct);
 }
 
+/** 处理 end Split 拖拽。 */
 function endSplitDrag(): void {
   splitDragging = false;
   document.removeEventListener("mousemove", onSplitDrag);
@@ -349,7 +375,11 @@ function rebuild(): void {
 async function ensureGlobalNode(rows: RequestGroupDto[]): Promise<void> {
   if (rows.some((row) => row.nodeType === NodeTypeCode.Global)) return;
 
-  const draft = createNodeDraft(NodeTypeCode.Global, 0, "全局配置");
+  const draft = createNodeDraft(
+    NodeTypeCode.Global,
+    0,
+    t("pages.apiClient.globalNodeName"),
+  );
   const id = await hostApi.data.insert<Partial<RequestGroupDto>>(
     APP_TABLES.apiNode,
     draft,
@@ -377,7 +407,7 @@ async function load(keepSelection = true): Promise<void> {
     rebuild();
     restoreSelection(keepSelection);
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, "加载 API 客户端数据"));
+    ElMessage.error(dataError(cause, "pages.apiClient.errLoadData"));
   } finally {
     loading.value = false;
   }
@@ -444,10 +474,10 @@ async function saveRequest(): Promise<boolean> {
     }
 
     dirty.value = false;
-    ElMessage.success("已保存");
+    ElMessage.success(t("pages.apiClient.msgSaved"));
     return true;
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, "保存请求"));
+    ElMessage.error(dataError(cause, "pages.apiClient.errSaveRequest"));
     return false;
   } finally {
     saving.value = false;
@@ -463,7 +493,7 @@ async function saveNode(node: ApiNodeModel): Promise<boolean> {
     );
     return true;
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, "保存节点"));
+    ElMessage.error(dataError(cause, "pages.apiClient.errSaveNode"));
     return false;
   }
 }
@@ -493,6 +523,7 @@ async function onSelectNode(node: ApiNodeModel): Promise<void> {
   selectedNodeId.value = node.id;
 }
 
+/** 响应选择请求事件。 */
 async function onSelectRequest(request: ApiRequestModel): Promise<void> {
   if (selectedRequest.value?.id === request.id) return;
   await saveIfDirty();
@@ -528,9 +559,13 @@ async function onAddNode(payload: {
     groups.value.push({ ...draft, id });
     rebuild();
     selectedNodeId.value = id;
-    ElMessage.success(`已新建${nodeTypeLabel(payload.nodeType)}`);
+    ElMessage.success(
+      t("pages.apiClient.msgNodeCreated", {
+        type: t(nodeTypeLabelKey(payload.nodeType)),
+      }),
+    );
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, "新建节点"));
+    ElMessage.error(dataError(cause, "pages.apiClient.errAddNode"));
   }
 }
 
@@ -542,13 +577,17 @@ async function onAddNode(payload: {
  */
 async function onAddRequest(node: ApiNodeModel, sample = false): Promise<void> {
   try {
-    const draft = createEmptyRequest(node.id);
+    const draft = createEmptyRequest(
+      node.id,
+      0,
+      t("pages.apiClient.defaultRequestName"),
+    );
     if (sample) {
       // 预置的 9 个头（含 baidu 专用的 Host / referer）—— 保留为**可选**入口，
       // 不让每个新请求都被三个错头污染
       draft.headers = LEGACY_DEFAULT_HEADERS.map((row) => ({ ...row }));
       draft.url = "https://www.baidu.com";
-      draft.name = "示例请求";
+      draft.name = t("pages.apiClient.sampleRequestName");
     }
 
     const dto = requestToDto(draft);
@@ -573,10 +612,11 @@ async function onAddRequest(node: ApiNodeModel, sample = false): Promise<void> {
       }
     }
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, "新建请求"));
+    ElMessage.error(dataError(cause, "pages.apiClient.errAddRequest"));
   }
 }
 
+/** 响应重命名节点事件。 */
 async function onRenameNode(payload: {
   node: ApiNodeModel;
   name: string;
@@ -611,6 +651,7 @@ function descendantRequestIds(roots: ApiNodeModel[]): number[] {
   return ids;
 }
 
+/** 响应删除节点事件。 */
 async function onDeleteNode(node: ApiNodeModel): Promise<void> {
   try {
     await saveIfDirty();
@@ -640,12 +681,13 @@ async function onDeleteNode(node: ApiNodeModel): Promise<void> {
     }
 
     await load();
-    ElMessage.success("已删除");
+    ElMessage.success(t("pages.apiClient.msgDeleted"));
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, "删除节点"));
+    ElMessage.error(dataError(cause, "pages.apiClient.errDeleteNode"));
   }
 }
 
+/** 响应删除请求事件。 */
 async function onDeleteRequest(request: ApiRequestModel): Promise<void> {
   try {
     await hostApi.data.remove(APP_TABLES.apiRequest, request.id);
@@ -658,16 +700,21 @@ async function onDeleteRequest(request: ApiRequestModel): Promise<void> {
     }
 
     rebuild();
-    ElMessage.success("已删除");
+    ElMessage.success(t("pages.apiClient.msgDeleted"));
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, "删除请求"));
+    ElMessage.error(dataError(cause, "pages.apiClient.errDeleteRequest"));
   }
 }
 
+/** 响应克隆请求事件。 */
 async function onCloneRequest(request: ApiRequestModel): Promise<void> {
   try {
     await saveIfDirty();
-    const draft = cloneRequestDraft(request, request.groupId);
+    const draft = cloneRequestDraft(
+      request,
+      request.groupId,
+      t("pages.apiClient.msgCopySuffix"),
+    );
     const dto = requestToDto(draft);
     const id = await hostApi.data.insert<Partial<RequestInfoDto>>(
       APP_TABLES.apiRequest,
@@ -684,12 +731,13 @@ async function onCloneRequest(request: ApiRequestModel): Promise<void> {
       dirty.value = false;
     }
 
-    ElMessage.success("已复制");
+    ElMessage.success(t("pages.apiClient.msgCopied"));
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, "复制请求"));
+    ElMessage.error(dataError(cause, "pages.apiClient.errCloneRequest"));
   }
 }
 
+/** 响应批量删除事件。 */
 async function onBatchDelete(payload: {
   nodes: ApiNodeModel[];
   requests: ApiRequestModel[];
@@ -705,12 +753,14 @@ async function onBatchDelete(payload: {
 
   try {
     await ElMessageBox.confirm(
-      `确定删除所选 ${payload.nodes.length} 个节点与 ${payload.requests.length} 个请求？` +
-        "节点下的全部子节点与请求会一并删除。",
-      "友情提示",
+      t("pages.apiClient.confirmBatchDeleteBody", {
+        nodes: payload.nodes.length,
+        requests: payload.requests.length,
+      }),
+      t("pages.apiClient.confirmTitle"),
       {
-        confirmButtonText: "确定删除",
-        cancelButtonText: "取消删除",
+        confirmButtonText: t("pages.apiClient.confirmOk"),
+        cancelButtonText: t("pages.apiClient.confirmCancel"),
         type: "warning",
       },
     );
@@ -742,10 +792,13 @@ async function onBatchDelete(payload: {
 
     await load();
     ElMessage.success(
-      `已删除 ${nodeIds.length} 个节点 / ${requestIds.length} 个请求`,
+      t("pages.apiClient.msgBatchDeleted", {
+        nodes: nodeIds.length,
+        requests: requestIds.length,
+      }),
     );
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, "批量删除"));
+    ElMessage.error(dataError(cause, "pages.apiClient.errBatchDelete"));
   }
 }
 
@@ -790,7 +843,7 @@ async function onMove(payload: {
         payload.dropType === "inner" &&
         isDescendant(moved.id, targetNode.id)
       ) {
-        ElMessage.warning("不能把节点移动到它自己的子节点下");
+        ElMessage.warning(t("pages.apiClient.warnMoveIntoSelf"));
         return;
       }
 
@@ -867,7 +920,7 @@ async function onMove(payload: {
 
     await load();
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, "移动节点"));
+    ElMessage.error(dataError(cause, "pages.apiClient.errMoveNode"));
   }
 }
 
@@ -1059,10 +1112,10 @@ const codegenHint = computed(() => {
   if (!request) return undefined;
   const protocol = protocolOfCode(request.protocol);
   if (protocol === "grpc") {
-    return "gRPC 协议已取消（见 README §6.50），无法生成可运行片段 —— 请改用 REST / GraphQL / SOAP / WebSocket";
+    return t("pages.apiClient.codegenHintGrpc");
   }
   if (protocol === "websocket") {
-    return "WebSocket 是长连接，curl / fetch 只能表达握手 —— 下方片段仅覆盖握手与首帧发送";
+    return t("pages.apiClient.codegenHintWs");
   }
   return undefined;
 });
@@ -1117,19 +1170,18 @@ function toSendRequest(eff: EffectiveRequest): ApiSendRequest {
   };
 }
 
+/** 发送数据。 */
 async function send(): Promise<void> {
   const request = selectedRequest.value;
   const eff = effectiveRequest.value;
   if (!request || !eff) {
-    ElMessage.warning("请先选择或新建一个请求");
+    ElMessage.warning(t("pages.apiClient.warnSelectRequest"));
     return;
   }
 
   const protocol = protocolOfCode(request.protocol);
   if (protocol === "grpc") {
-    ElMessage.warning(
-      "gRPC 协议已取消（见 README §6.50），请改用 REST / GraphQL / SOAP / WebSocket",
-    );
+    ElMessage.warning(t("pages.apiClient.warnGrpcUnsupported"));
     return;
   }
   if (protocol === "websocket") {
@@ -1137,18 +1189,20 @@ async function send(): Promise<void> {
     return;
   }
   if (!eff.url.trim()) {
-    ElMessage.warning("请填写请求地址");
+    ElMessage.warning(t("pages.apiClient.warnNoUrl"));
     return;
   }
   if (missingVariables.value.length > 0) {
     // 未定义变量会被原样发出（`{{baseUrl}}` 当字面量），这里先提醒一次而不是静默失败
     try {
       await ElMessageBox.confirm(
-        `以下变量没有定义，将以 {{名称}} 原样发出：${missingVariables.value.join("、")}`,
-        "友情提示",
+        t("pages.apiClient.confirmMissingVarsBody", {
+          names: missingVariables.value.join(t("pages.apiClient.listSeparator")),
+        }),
+        t("pages.apiClient.confirmTitle"),
         {
-          confirmButtonText: "仍然发送",
-          cancelButtonText: "返回修改",
+          confirmButtonText: t("pages.apiClient.confirmMissingVarsOk"),
+          cancelButtonText: t("pages.apiClient.confirmMissingVarsCancel"),
           type: "warning",
         },
       );
@@ -1169,18 +1223,23 @@ async function send(): Promise<void> {
   } catch (cause: unknown) {
     sending.value = false;
     ElMessage.error(
-      `发起请求失败：${cause instanceof Error ? cause.message : String(cause)}`,
+      t("pages.apiClient.errSendFailed", {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
     );
   }
 }
 
+/** 取消。 */
 async function cancel(): Promise<void> {
   if (!pendingTaskId.value) return;
   try {
     await hostApi.apiClient.httpCancel(pendingTaskId.value);
   } catch (cause: unknown) {
     ElMessage.error(
-      `取消失败：${cause instanceof Error ? cause.message : String(cause)}`,
+      t("pages.apiClient.errCancelFailed", {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
     );
   }
 }
@@ -1203,6 +1262,7 @@ function appendWs(
   });
 }
 
+/** 切换 Web Socket。 */
 async function toggleWebSocket(): Promise<void> {
   const request = selectedRequest.value;
   if (!request) return;
@@ -1212,7 +1272,9 @@ async function toggleWebSocket(): Promise<void> {
       await hostApi.apiClient.wsClose(wsSessionId.value);
     } catch (cause: unknown) {
       ElMessage.error(
-        `断开失败：${cause instanceof Error ? cause.message : String(cause)}`,
+        t("pages.apiClient.errWsDisconnectFailed", {
+          msg: cause instanceof Error ? cause.message : String(cause),
+        }),
       );
     }
     return;
@@ -1221,7 +1283,7 @@ async function toggleWebSocket(): Promise<void> {
   const values = mergedVariables.value;
   const url = interpolate(request.url, values).text;
   if (!/^wss?:\/\//i.test(url)) {
-    ElMessage.warning("WebSocket 地址需以 ws:// 或 wss:// 开头");
+    ElMessage.warning(t("pages.apiClient.warnWsScheme"));
     return;
   }
 
@@ -1242,11 +1304,14 @@ async function toggleWebSocket(): Promise<void> {
     wsConnected.value = state.connected;
   } catch (cause: unknown) {
     ElMessage.error(
-      `连接失败：${cause instanceof Error ? cause.message : String(cause)}`,
+      t("pages.apiClient.errWsConnectFailed", {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
     );
   }
 }
 
+/** 发送工作区消息。 */
 async function sendWsMessage(): Promise<void> {
   const text = wsInput.value;
   if (!text || !wsSessionId.value) return;
@@ -1257,7 +1322,9 @@ async function sendWsMessage(): Promise<void> {
     wsInput.value = "";
   } catch (cause: unknown) {
     ElMessage.error(
-      `发送失败：${cause instanceof Error ? cause.message : String(cause)}`,
+      t("pages.apiClient.errWsSendFailed", {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
     );
   }
 }
@@ -1302,14 +1369,14 @@ async function recordHistory(result: ApiHttpResponse): Promise<void> {
     });
   } catch (cause: unknown) {
     // 历史落库失败**不能**影响响应展示（用户要的是结果，不是历史），只提示一次
-    ElMessage.warning(describeDataError(cause, "保存请求历史"));
+    ElMessage.warning(dataError(cause, "pages.apiClient.errSaveHistory"));
   }
 }
 
 /** 历史条目 → 载入面板（把方法 / URL / 协议还原到当前请求草稿上） */
 function onOpenHistory(entry: ApiHistoryEntry): void {
   if (!selectedRequest.value) {
-    ElMessage.info("请先选中一个请求，再把历史载入");
+    ElMessage.info(t("pages.apiClient.warnHistoryNeedsRequest"));
     return;
   }
 
@@ -1320,7 +1387,7 @@ function onOpenHistory(entry: ApiHistoryEntry): void {
 
   dirty.value = true;
   drawerVisible.value = false;
-  ElMessage.success("已把历史中的 URL 与方法载入当前请求（尚未保存）");
+  ElMessage.success(t("pages.apiClient.msgHistoryLoaded"));
 }
 
 /** 方法名 → 枚举序号（历史条目里存的是字符串） */
@@ -1334,6 +1401,7 @@ const METHOD_CODES: Record<string, number> = {
   HEAD: 7,
 };
 
+/** 清空历史。 */
 async function clearHistory(): Promise<void> {
   const owner = ownerNode.value;
   if (!owner) return;
@@ -1344,12 +1412,13 @@ async function clearHistory(): Promise<void> {
       id: owner.id,
       historyJson: null,
     });
-    ElMessage.success("已清空本集合历史");
+    ElMessage.success(t("pages.apiClient.msgHistoryCleared"));
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, "清空历史"));
+    ElMessage.error(dataError(cause, "pages.apiClient.errClearHistory"));
   }
 }
 
+/** 移除历史。 */
 async function removeHistory(id: string): Promise<void> {
   const owner = ownerNode.value;
   if (!owner) return;
@@ -1362,7 +1431,7 @@ async function removeHistory(id: string): Promise<void> {
       historyJson: next.length ? JSON.stringify(next) : null,
     });
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, "删除历史"));
+    ElMessage.error(dataError(cause, "pages.apiClient.errDeleteHistory"));
   }
 }
 
@@ -1384,7 +1453,7 @@ onMounted(async () => {
         response.value = payload.response;
 
         if (payload.response.errorCode === "Canceled") {
-          ElMessage.info("请求已取消");
+          ElMessage.info(t("pages.apiClient.msgRequestCanceled"));
         }
 
         void recordHistory(payload.response);
@@ -1399,7 +1468,7 @@ onMounted(async () => {
       switch (payload.kind) {
         case "open":
           wsConnected.value = true;
-          appendWs("system", payload.text || "已连接");
+          appendWs("system", payload.text || t("pages.apiClient.msgWsConnected"));
           break;
         case "message":
           appendWs("in", payload.text, payload.extra?.binary === true);
@@ -1407,12 +1476,12 @@ onMounted(async () => {
         case "close":
           wsConnected.value = false;
           wsSessionId.value = "";
-          appendWs("system", payload.text || "连接已关闭");
+          appendWs("system", payload.text || t("pages.apiClient.msgWsClosed"));
           break;
         case "error":
           wsConnected.value = false;
-          appendWs("system", `错误：${payload.text}`);
-          ElMessage.error(`WebSocket 错误：${payload.text}`);
+          appendWs("system", t("pages.apiClient.msgWsError", { text: payload.text }));
+          ElMessage.error(t("pages.apiClient.errWsFailed", { text: payload.text }));
           break;
       }
     }),
@@ -1442,7 +1511,7 @@ function createFirstRequest(): void {
     tree.value.roots[0] ??
     tree.value.all.find((node) => node.nodeType !== NodeTypeCode.Global);
   if (!target) {
-    ElMessage.warning("请先在左侧新建一个工作区");
+    ElMessage.warning(t("pages.apiClient.warnNoWorkspace"));
     return;
   }
   void onAddRequest(target);
@@ -1461,6 +1530,7 @@ function createFirstRequest(): void {
 let sideSaveTimer: ReturnType<typeof setTimeout> | null = null;
 const sideDirty = ref(false);
 
+/** 响应节点脏的事件。 */
 function onNodeDirty(): void {
   sideDirty.value = true;
   if (sideSaveTimer !== null) clearTimeout(sideSaveTimer);
@@ -1534,7 +1604,7 @@ async function flushSidePanelSave(): Promise<void> {
         type="warning"
         :closable="false"
         show-icon
-        title="当前不在桌面宿主中，请求无法真正发出（浏览器有同源策略限制）"
+        :title="t('pages.apiClient.alertNoHost')"
       />
 
       <!-- 页签栏：已打开的请求（Bruno 的多页签）+ 右侧工具图标 -->
@@ -1554,30 +1624,30 @@ async function flushSidePanelSave(): Promise<void> {
             >
               {{ methodName(tab.method) }}
             </span>
-            <span class="apiclient__tab-name">{{ tab.name || "未命名" }}</span>
+            <span class="apiclient__tab-name">{{ tab.name || t('pages.apiClient.tabUnnamed') }}</span>
             <span
               v-if="tab.id === selectedRequest?.id && dirty"
               class="apiclient__tab-dirty"
-              title="有未保存改动"
+              :title="t('pages.apiClient.tabDirtyTitle')"
             />
             <el-icon class="apiclient__tab-close" @click.stop="closeTab(tab.id)"
               ><Close
             /></el-icon>
           </div>
-          <el-tooltip content="在当前选中的集合里新建请求" placement="bottom">
+          <el-tooltip :content="t('pages.apiClient.tipAddInCollection')" placement="bottom">
             <el-icon class="apiclient__tab-add" @click="addTabRequest"
               ><Plus
             /></el-icon>
           </el-tooltip>
-          <span v-if="openTabs.length === 0" class="apiclient__tabs-empty"
-            >从左侧选择一个请求</span
-          >
+          <span v-if="openTabs.length === 0" class="apiclient__tabs-empty">{{
+            t('pages.apiClient.emptySelectRequest')
+          }}</span>
         </div>
 
         <span class="apiclient__spacer" />
 
         <div class="apiclient__tabtools">
-          <el-tooltip content="保存请求（Ctrl+S）" placement="bottom">
+          <el-tooltip :content="t('pages.apiClient.tipSave')" placement="bottom">
             <el-icon
               class="apiclient__tool"
               :class="{ 'is-disabled': !dirty }"
@@ -1586,17 +1656,17 @@ async function flushSidePanelSave(): Promise<void> {
               <Finished />
             </el-icon>
           </el-tooltip>
-          <el-tooltip content="变量 / 环境 / Cookie" placement="bottom">
+          <el-tooltip :content="t('pages.apiClient.drawerTitleVars')" placement="bottom">
             <el-icon class="apiclient__tool" @click="openDrawer('vars')"
               ><Coin
             /></el-icon>
           </el-tooltip>
-          <el-tooltip content="生成请求代码" placement="bottom">
+          <el-tooltip :content="t('pages.apiClient.drawerTitleCode')" placement="bottom">
             <el-icon class="apiclient__tool" @click="openDrawer('code')"
               ><Promotion
             /></el-icon>
           </el-tooltip>
-          <el-tooltip content="请求历史" placement="bottom">
+          <el-tooltip :content="t('pages.apiClient.drawerTitleHistory')" placement="bottom">
             <el-icon class="apiclient__tool" @click="openDrawer('history')"
               ><Clock
             /></el-icon>
@@ -1617,17 +1687,17 @@ async function flushSidePanelSave(): Promise<void> {
           @cancel="cancel"
           @ws-toggle="toggleWebSocket"
         />
-        <el-empty v-else description="从左侧选择一个请求，或新建一个">
-          <el-button type="primary" @click="createFirstRequest"
-            >新建请求</el-button
-          >
+        <el-empty v-else :description="t('pages.apiClient.emptySelectOrCreate')">
+          <el-button type="primary" @click="createFirstRequest">{{
+            t('pages.apiClient.btnCreateRequest')
+          }}</el-button>
         </el-empty>
       </div>
 
       <!-- 可拖分隔条（Bruno 拖它调请求/响应的高度比） -->
       <div
         class="apiclient__splitter"
-        title="拖动调整请求 / 高度比"
+        :title="t('pages.apiClient.titleSplitter')"
         @mousedown="startSplitDrag"
       />
 
@@ -1642,16 +1712,21 @@ async function flushSidePanelSave(): Promise<void> {
           <div class="wsconsole">
             <div class="wsconsole__bar">
               <span class="wsconsole__dot" :class="{ 'is-on': wsConnected }" />
-              <span>{{ wsConnected ? "已连接" : "未连接" }}</span>
+              <span>{{
+                wsConnected
+                  ? t('pages.apiClient.msgWsConnected')
+                  : t('pages.apiClient.wsDisconnected')
+              }}</span>
               <span class="wsconsole__meta">
-                发
+                {{ t('pages.apiClient.wsSent') }}
                 {{ wsMessages.filter((m) => m.direction === "out").length }} ·
-                收 {{ wsMessages.filter((m) => m.direction === "in").length }}
+                {{ t('pages.apiClient.wsReceived') }}
+                {{ wsMessages.filter((m) => m.direction === "in").length }}
               </span>
               <span class="apiclient__spacer" />
-              <el-button link size="small" @click="wsMessages = []"
-                >清空</el-button
-              >
+              <el-button link size="small" @click="wsMessages = []">{{
+                t('pages.apiClient.wsClear')
+              }}</el-button>
             </div>
 
             <div class="wsconsole__log">
@@ -1664,10 +1739,10 @@ async function flushSidePanelSave(): Promise<void> {
                 <span class="wsconsole__dir">
                   {{
                     message.direction === "out"
-                      ? "↑ 发送"
+                      ? t('pages.apiClient.wsDirOut')
                       : message.direction === "in"
-                        ? "↓ 接收"
-                        : "·"
+                        ? t('pages.apiClient.wsDirIn')
+                        : t('pages.apiClient.wsDirSystem')
                   }}
                 </span>
                 <span class="wsconsole__text mono">{{ message.text }}</span>
@@ -1677,14 +1752,14 @@ async function flushSidePanelSave(): Promise<void> {
               <el-empty
                 v-if="!wsMessages.length"
                 :image-size="50"
-                description="还没有消息"
+                :description="t('pages.apiClient.wsEmpty')"
               />
             </div>
 
             <div class="wsconsole__input">
               <el-input
                 v-model="wsInput"
-                placeholder="输入要发送的消息，回车发送"
+                :placeholder="t('pages.apiClient.wsPlaceholder')"
                 :disabled="!wsConnected"
                 @keyup.enter="sendWsMessage"
               />
@@ -1693,7 +1768,7 @@ async function flushSidePanelSave(): Promise<void> {
                 :disabled="!wsConnected || !wsInput"
                 @click="sendWsMessage"
               >
-                发送
+                {{ t('pages.apiClient.wsSend') }}
               </el-button>
             </div>
           </div>
@@ -1711,21 +1786,29 @@ async function flushSidePanelSave(): Promise<void> {
             {{ methodName(selectedRequest.method) }}
           </span>
           <span class="apiclient__status-url mono">{{
-            selectedRequest.url || "（未填地址）"
+            selectedRequest.url || t('pages.apiClient.statusNoUrl')
           }}</span>
-          <span v-if="dirty" class="apiclient__status-dirty">未保存</span>
+          <span v-if="dirty" class="apiclient__status-dirty">{{
+            t('pages.apiClient.statusUnsaved')
+          }}</span>
         </template>
-        <span v-else class="apiclient__status-url">API 客户端</span>
+        <span v-else class="apiclient__status-url">{{
+          t('pages.apiClient.statusTitle')
+        }}</span>
 
         <span class="apiclient__spacer" />
 
-        <span class="apiclient__status-meta"
-          >变量 {{ mergedVariables.length }}</span
-        >
-        <span class="apiclient__status-meta"
-          >历史 {{ ownerNode?.history.length ?? 0 }}</span
-        >
-        <span class="apiclient__status-meta">页签 {{ openTabs.length }}</span>
+        <span class="apiclient__status-meta">{{
+          t('pages.apiClient.statusVariables', { count: mergedVariables.length })
+        }}</span>
+        <span class="apiclient__status-meta">{{
+          t('pages.apiClient.statusHistory', {
+            count: ownerNode?.history.length ?? 0,
+          })
+        }}</span>
+        <span class="apiclient__status-meta">{{
+          t('pages.apiClient.statusTabs', { count: openTabs.length })
+        }}</span>
       </div>
     </div>
 
@@ -1824,7 +1907,7 @@ async function flushSidePanelSave(): Promise<void> {
   }
 
   &__tabs-empty {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-placeholder);
   }
 
@@ -1835,7 +1918,7 @@ async function flushSidePanelSave(): Promise<void> {
     flex: none;
     max-width: 200px;
     padding: 6px 8px;
-    font-size: 12.5px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-regular);
     cursor: pointer;
     border-radius: 6px 6px 0 0;
@@ -1853,7 +1936,7 @@ async function flushSidePanelSave(): Promise<void> {
   }
 
   &__tab-method {
-    font-size: 11px;
+    font-size: var(--yd-font-xs);
     font-weight: 700;
     letter-spacing: 0.3px;
   }
@@ -1874,7 +1957,7 @@ async function flushSidePanelSave(): Promise<void> {
 
   &__tab-close {
     flex: none;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-placeholder);
     border-radius: 3px;
 
@@ -1887,7 +1970,7 @@ async function flushSidePanelSave(): Promise<void> {
   &__tab-add {
     flex: none;
     margin-left: 4px;
-    font-size: 15px;
+    font-size: var(--yd-font-base);
     color: var(--el-text-color-secondary);
     cursor: pointer;
     border-radius: 4px;
@@ -1907,7 +1990,7 @@ async function flushSidePanelSave(): Promise<void> {
 
   &__tool {
     padding: 5px;
-    font-size: 15px;
+    font-size: var(--yd-font-base);
     color: var(--el-text-color-secondary);
     cursor: pointer;
     border-radius: 4px;
@@ -1982,7 +2065,7 @@ async function flushSidePanelSave(): Promise<void> {
     min-height: 28px;
     margin-top: 4px;
     padding: 4px 8px;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     border-top: 1px solid var(--el-border-color-lighter);
     color: var(--el-text-color-secondary);
     background: var(--el-fill-color-light);
@@ -2030,7 +2113,7 @@ async function flushSidePanelSave(): Promise<void> {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 12.5px;
+    font-size: var(--yd-font-xs);
     padding-bottom: 6px;
     flex: none;
   }
@@ -2065,7 +2148,7 @@ async function flushSidePanelSave(): Promise<void> {
     align-items: baseline;
     gap: 8px;
     padding: 2px 0;
-    font-size: 12.5px;
+    font-size: var(--yd-font-xs);
 
     &.is-out .wsconsole__dir {
       color: var(--el-color-primary);
@@ -2084,7 +2167,7 @@ async function flushSidePanelSave(): Promise<void> {
   &__dir {
     flex: none;
     width: 52px;
-    font-size: 11.5px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 
@@ -2097,7 +2180,7 @@ async function flushSidePanelSave(): Promise<void> {
 
   &__tag {
     flex: none;
-    font-size: 10.5px;
+    font-size: var(--yd-font-xs);
     padding: 0 4px;
     border-radius: 3px;
     background: var(--el-fill-color);
@@ -2106,7 +2189,7 @@ async function flushSidePanelSave(): Promise<void> {
 
   &__time {
     flex: none;
-    font-size: 11px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-placeholder);
   }
 

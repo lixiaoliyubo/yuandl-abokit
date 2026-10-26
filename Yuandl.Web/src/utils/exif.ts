@@ -3,39 +3,61 @@
  * - 解析 APP1/Exif IFD0 + ExifIFD 常用标签（相机/时间/GPS/朝向等）+ XMP 摘要
  * - 产出「剥离敏感段后的新 JPEG 字节」：删除全部 APPn（除 APP0/JFIF）与 APP1-XMP、COM 注释段
  * 解析失败（非 JPEG / 无 EXIF）安全返回空 Map，绝不抛异常。
+ *
+ * 🔴 i18n 说明：`name` / `unitKey` 存的是**稳定的 ASCII key**（不是成品文案），
+ *    由页面用 `t('pages.exif.tags.' + row.name)` 渲染 —— 这样切语言时
+ *    表格能即时刷新，而不需要重新解析文件。
  */
 
 export interface ExifItem {
   id: number
+  /** 稳定的 ASCII 词条 key 后缀（展示文案由页面翻译） */
   name: string
+  /** 补充信息（如 PNG 文本块的 keyword），原样展示 */
+  detail?: string
+  /** 值的形态：text=原样文本 / binary=二进制字节数 / compressed=压缩字节数 / ppm=物理分辨率 */
+  valueKind?: 'text' | 'binary' | 'compressed' | 'ppm'
+  /** ppm 形态下的两个数值（X × Y） */
+  dims?: [number, number]
+  /** ppm 形态下的单位 key */
+  unitKey?: 'pixelsPerMeter' | 'unknownUnit'
   value: string
   group: 'IFD0' | 'ExifIFD' | 'GPS' | 'Other'
   sensitive: boolean
 }
 
+/** EXIF tag id → 词条 key 后缀（见 `src/locales/pages/exif.ts` 的 `tags`） */
 const TAG_NAMES: Record<number, string> = {
   // IFD0
-  0x010f: '相机制造商', 0x0110: '相机型号', 0x0131: '软件', 0x013b: '作者',
-  0x8298: '版权', 0x0112: '方向', 0x011a: 'X 分辨率', 0x011b: 'Y 分辨率',
-  0x0128: '分辨率单位', 0x8769: 'Exif 子 IFD', 0x8825: 'GPS 子 IFD',
-  0x010e: '图像描述', 0x0213: 'YCbCr 定位', 0x4746: '_ranking',
+  0x010f: 'cameraMake', 0x0110: 'cameraModel', 0x0131: 'software', 0x013b: 'artist',
+  0x8298: 'copyright', 0x0112: 'orientation', 0x011a: 'xResolution', 0x011b: 'yResolution',
+  0x0128: 'resolutionUnit', 0x8769: 'exifIfd', 0x8825: 'gpsIfd',
+  0x010e: 'imageDescription', 0x0213: 'ycbcrPositioning', 0x4746: 'ranking',
   // ExifIFD
-  0x9003: '原始拍摄时间', 0x9004: '数字化时间', 0x0132: '修改时间',
-  0x829a: '曝光时间', 0x829d: '光圈值', 0x8827: 'ISO 感光度',
-  0x920a: '焦距', 0xa405: '等效焦距', 0xa432: '镜头信息',
-  0x9209: '闪光灯', 0xa002: ' Exif 宽度', 0xa003: 'Exif 高度',
-  0x9286: '用户注释', 0xa430: '相机属主', 0xa433: '固件版本',
-  0x927c: 'MakerNote', 0xa420: '图像唯一 ID',
+  0x9003: 'dateTimeOriginal', 0x9004: 'dateTimeDigitized', 0x0132: 'dateTime',
+  0x829a: 'exposureTime', 0x829d: 'fNumber', 0x8827: 'iso',
+  0x920a: 'focalLength', 0xa405: 'focalLength35', 0xa432: 'lensInfo',
+  0x9209: 'flash', 0xa002: 'exifWidth', 0xa003: 'exifHeight',
+  0x9286: 'userComment', 0xa430: 'ownerName', 0xa433: 'firmwareVersion',
+  0x927c: 'makerNote', 0xa420: 'imageUniqueId',
   // GPS
-  0x0001: 'GPS 纬度参考', 0x0002: 'GPS 纬度', 0x0003: 'GPS 经度参考',
-  0x0004: 'GPS 经度', 0x0006: 'GPS 海拔', 0x0007: 'GPS 时间', 0x0012: 'GPS 卫星图', 0x001d: 'GPS GPSDop',
+  0x0001: 'gpsLatitudeRef', 0x0002: 'gpsLatitude', 0x0003: 'gpsLongitudeRef',
+  0x0004: 'gpsLongitude', 0x0006: 'gpsAltitude', 0x0007: 'gpsTimeStamp', 0x0012: 'gpsMapDatum',
+  0x001d: 'gpsDop',
 }
 
-const SENSITIVE = new Set(['作者', '版权', '相机属主', '用户注释', '图像描述', '图像唯一 ID', '软件', 'GPS 纬度', 'GPS 经度', 'GPS 海拔', 'GPS 时间', 'GPS 纬度参考', 'GPS 经度参考', 'MakerNote'])
+/** 🔴 按 **tag id** 判定敏感（原来按中文名判定 —— 中文名已改为 ASCII key） */
+const SENSITIVE_TAGS = new Set([
+  0x013b, 0x8298, 0xa430, 0x9286, 0x010e, 0xa420, 0x0131,
+  0x0002, 0x0004, 0x0006, 0x0007, 0x0001, 0x0003, 0x927c,
+])
 
+/** 读取 U16。 */
 function readU16(v: DataView, o: number, le: boolean): number { return v.getUint16(o, le) }
+/** 读取 U32。 */
 function readU32(v: DataView, o: number, le: boolean): number { return v.getUint32(o, le) }
 
+/** 解析 IFD。 */
 function parseIfd(v: DataView, tiffStart: number, ifdOffset: number, le: boolean, group: ExifItem['group'], out: ExifItem[], gpsOut?: ExifItem[]): void {
   const base = tiffStart + ifdOffset
   if (base + 2 > v.byteLength) return
@@ -58,6 +80,7 @@ function parseIfd(v: DataView, tiffStart: number, ifdOffset: number, le: boolean
     if (tag === 0x8825 && group === 'IFD0' && gpsOut) { parseIfd(v, tiffStart, readU32(v, entry + 8, le), le, 'GPS', gpsOut); continue }
 
     let value = ''
+    let valueKind: ExifItem['valueKind'] = 'text'
     try {
       if (type === 2) {
         // ASCII
@@ -81,15 +104,17 @@ function parseIfd(v: DataView, tiffStart: number, ifdOffset: number, le: boolean
         }
         value = vals.join(', ')
       } else if (type === 7) {
-        value = `<${num} 字节二进制>`
+        // 二进制块：只记字节数，渲染文案由页面翻译
+        value = String(num)
+        valueKind = 'binary'
       } else {
         value = `type${type}`
       }
     } catch { /* 越界等异常按截断处理 */ }
 
-    const name = TAG_NAMES[tag] ?? `Tag 0x${tag.toString(16)}`
+    const name = TAG_NAMES[tag] ?? `tag${tag.toString(16)}`
     if (!value) continue
-    out.push({ id: tag, name, value, group, sensitive: SENSITIVE.has(name) || group === 'GPS' })
+    out.push({ id: tag, name, value, valueKind, group, sensitive: SENSITIVE_TAGS.has(tag) || group === 'GPS' })
   }
 }
 
@@ -118,8 +143,8 @@ export function parseExif(buffer: ArrayBuffer): { items: ExifItem[]; hasXmp: boo
       } else if (sig.includes('http') || new TextDecoder().decode(new Uint8Array(buffer, off + 4, Math.min(size - 2, 29))).includes('<x:xmpmeta')) {
         hasXmp = true
       }
-    } else if (marker === 0xfe) {
-      items.push({ id: -1, name: 'JPEG 注释(COM)', value: new TextDecoder().decode(new Uint8Array(buffer, off + 4, Math.min(size - 2, 120))), group: 'Other', sensitive: true })
+    } else     if (marker === 0xfe) {
+      items.push({ id: -1, name: 'jpegComment', value: new TextDecoder().decode(new Uint8Array(buffer, off + 4, Math.min(size - 2, 120))), group: 'Other', sensitive: true })
     }
     off += 2 + size
   }
@@ -206,21 +231,21 @@ export function parsePngMeta(buffer: ArrayBuffer): { items: ExifItem[]; hasExifC
       const keyword = nul >= 0 ? text.slice(0, nul) : type
       const value = nul >= 0 ? text.slice(nul + 1).split('\0').pop()!.slice(0, 200) : ''
       if (value) {
-        items.push({ id: -2, name: `PNG ${type}：${keyword}`, value, group: 'Other', sensitive: true })
+        items.push({ id: -2, name: 'pngText', detail: keyword, value, group: 'Other', sensitive: true })
       }
     } else if (type === 'zTXt') {
       const head = dec.decode(u8.subarray(dataStart, Math.min(dataStart + len, dataStart + 80)))
       const keyword = head.split('\0')[0] || type
-      items.push({ id: -3, name: `PNG zTXt：${keyword}`, value: `<${len} 字节压缩文本>`, group: 'Other', sensitive: true })
+      items.push({ id: -3, name: 'pngZtxt', detail: keyword, value: String(len), valueKind: 'compressed', group: 'Other', sensitive: true })
     } else if (type === 'tIME' && len >= 7) {
       const year = v.getUint16(dataStart)
       const t = `${year}-${v.getUint8(dataStart + 2)}-${v.getUint8(dataStart + 3)} ${v.getUint8(dataStart + 4)}:${v.getUint8(dataStart + 5)}:${v.getUint8(dataStart + 6)}`
-      items.push({ id: -4, name: 'PNG 修改时间', value: t, group: 'Other', sensitive: true })
+      items.push({ id: -4, name: 'pngModifiedTime', value: t, group: 'Other', sensitive: true })
     } else if (type === 'pHYs' && len >= 9) {
       const ppuX = v.getUint32(dataStart)
       const ppuY = v.getUint32(dataStart + 4)
-      const unit = v.getUint8(dataStart + 8) === 1 ? '像素/米' : '未知单位'
-      items.push({ id: -5, name: 'PNG 物理分辨率', value: `${ppuX} × ${ppuY} ${unit}`, group: 'Other', sensitive: false })
+      const unitKey = v.getUint8(dataStart + 8) === 1 ? 'pixelsPerMeter' : 'unknownUnit'
+      items.push({ id: -5, name: 'pngPhysicalResolution', value: '', valueKind: 'ppm', dims: [ppuX, ppuY], unitKey, group: 'Other', sensitive: false })
     }
 
     off = dataStart + len + 4

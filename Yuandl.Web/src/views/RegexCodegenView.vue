@@ -85,6 +85,7 @@ const localCheck = computed(() => {
   }
 })
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
@@ -106,6 +107,7 @@ async function copyText(text: string, labelKey = 'pages.regexCodegen.codeLabel')
   }
 }
 
+/** 加载示例。 */
 function loadDemo(): void {
   pattern.value = DEMO_PATTERN
   flags.value = DEMO_FLAGS
@@ -113,6 +115,7 @@ function loadDemo(): void {
   ElMessage.success(t('pages.regexCodegen.demoLoaded'))
 }
 
+/** 切换标记。 */
 function toggleFlag(flag: string): void {
   if (flags.value.includes(flag)) {
     flags.value = flags.value.replace(flag, '')
@@ -281,7 +284,7 @@ function copyAll(): void {
 
 .bar-label {
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -306,7 +309,7 @@ function copyAll(): void {
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }
@@ -356,7 +359,7 @@ function copyAll(): void {
 }
 
 .pane-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
 }
 
@@ -377,7 +380,7 @@ function copyAll(): void {
   justify-content: space-between;
   gap: 6px;
   padding: 7px 10px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   cursor: pointer;
   border-radius: 5px;
 
@@ -420,7 +423,7 @@ function copyAll(): void {
   padding: 4px 10px;
 
   :deep(.el-alert__title) {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     line-height: 1.5;
   }
 }

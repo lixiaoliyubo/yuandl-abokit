@@ -3,6 +3,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import {
   hostApi,
   isHostAvailable,
@@ -21,6 +22,7 @@ defineOptions({ name: "bridge" });
 
 const app = useAppStore()
 const route = useRoute()
+const { t } = useI18n()
 
 const hostAvailable = ref(isHostAvailable())
 
@@ -35,11 +37,11 @@ const domainStatus = computed(() => [
 async function run<T>(label: string, action: () => Promise<T>): Promise<T | undefined> {
   try {
     const result = await action()
-    ElMessage.success(`${label} 成功`)
+    ElMessage.success(t('pages.hostBridge.actionSucceeded', { label }))
     return result
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error)
-    ElMessage.error(`${label} 失败：${message}`)
+    ElMessage.error(t('pages.hostBridge.actionFailed', { label, message }))
     return undefined
   }
 }
@@ -54,6 +56,7 @@ const pingError = ref('')
 const pinging = ref(false)
 const elapsedMs = ref<number | null>(null)
 
+/** 运行 Ping。 */
 async function runPing(): Promise<void> {
   pinging.value = true
   pingReply.value = ''
@@ -65,16 +68,17 @@ async function runPing(): Promise<void> {
     const result = await hostApi.shell.ping(pingMessage.value)
     pingReply.value = result.reply
     elapsedMs.value = Math.round(performance.now() - started)
-    ElMessage.success('ping 往返成功')
+    ElMessage.success(t('pages.hostBridge.pingSucceeded'))
   } catch (error: unknown) {
     pingError.value = error instanceof Error ? error.message : String(error)
-    ElMessage.error('ping 失败')
+    ElMessage.error(t('pages.hostBridge.pingFailed'))
   } finally {
     pinging.value = false
     hostAvailable.value = isHostAvailable()
   }
 }
 
+/** 刷新主机信息。 */
 async function refreshHostInfo(): Promise<void> {
   await app.connectHost()
 }
@@ -84,44 +88,56 @@ async function refreshHostInfo(): Promise<void> {
 // ---------------------------------------------------------------------------
 
 const externalUrl = ref('https://www.workbuddy.cn/docs/workbuddy/Overview')
-const clipTextToWrite = ref('来自 Yuandl 前端的剪贴板文本')
+/** 剪贴板示例文本：语言切换时跟着变；用户手动改过就以用户的为准 */
+const clipTextDraft = ref<string | null>(null)
+const clipTextToWrite = computed({
+  get: () => clipTextDraft.value ?? t('pages.hostBridge.clipboardSample'),
+  set: (value: string) => {
+    clipTextDraft.value = value
+  },
+})
 const clipTextRead = ref('')
-
+/** 打开 External。 */
 async function openExternal(): Promise<void> {
-  const result = await run('打开外部链接', () => hostApi.native.openExternal(externalUrl.value))
+  const result = await run(t('pages.hostBridge.actions.openExternal'), () => hostApi.native.openExternal(externalUrl.value))
   if (result) {
-    ElMessage.info(`已交给系统浏览器：${result.url}`)
+    ElMessage.info(t('pages.hostBridge.browserOpened', { url: result.url }))
   }
 }
 
+/** 写入剪贴板。 */
 async function writeClipboard(): Promise<void> {
-  await run('写入剪贴板', () => hostApi.native.copyText(clipTextToWrite.value))
+  await run(t('pages.hostBridge.actions.writeClipboard'), () => hostApi.native.copyText(clipTextToWrite.value))
 }
 
+/** 读取剪贴板。 */
 async function readClipboard(): Promise<void> {
-  const result = await run('读取剪贴板', () => hostApi.native.readClipboardText())
+  const result = await run(t('pages.hostBridge.actions.readClipboard'), () => hostApi.native.readClipboardText())
   if (result) {
     clipTextRead.value = result.text
   }
 }
 
+/** 处理最小化窗口。 */
 function minimizeWindow(): void {
-  void run('最小化', () => hostApi.native.windowAction('minimize'))
+  void run(t('pages.hostBridge.actions.minimize'), () => hostApi.native.windowAction('minimize'))
 }
 
+/** 切换最大化窗口。 */
 function toggleMaximizeWindow(): void {
-  void run('切换最大化', () => hostApi.native.windowAction('toggleMaximize'))
+  void run(t('pages.hostBridge.actions.toggleMaximize'), () => hostApi.native.windowAction('toggleMaximize'))
 }
 
+/** 将隐藏转换为 Tray。 */
 function hideToTray(): void {
-  void run('隐藏到托盘', () => hostApi.native.windowAction('hideToTray'))
+  void run(t('pages.hostBridge.actions.hideToTray'), () => hostApi.native.windowAction('hideToTray'))
 }
 
 /** 在当前路由上开一个新窗口 —— 验证多窗口下每窗口的桥接是否各自独立 */
 async function newWindowSameRoute(): Promise<void> {
-  const result = await run('新建窗口', () => hostApi.native.newWindow(route.path))
+  const result = await run(t('pages.hostBridge.actions.newWindow'), () => hostApi.native.newWindow(route.path))
   if (result) {
-    ElMessage.info(`已在新窗口打开 ${result.route}（当前共 ${result.windowCount} 个窗口）`)
+    ElMessage.info(t('pages.hostBridge.newWindowOpened', { route: result.route, count: result.windowCount }))
   }
 }
 
@@ -134,48 +150,91 @@ const fileContent = ref('')
 const fileEntries = ref<FileEntry[]>([])
 const fileInfoJson = ref('')
 
-async function fillSpecialFolder(name: string): Promise<void> {
-  const result = await run(`取 ${name}`, () => hostApi.file.getSpecialFolder(name))
+/** 系统特殊目录：键是宿主 API 的参数名，标签走词条 */
+const SPECIAL_FOLDERS = [
+  { key: 'desktop', labelKey: 'pages.hostBridge.folders.desktop' },
+  { key: 'documents', labelKey: 'pages.hostBridge.folders.documents' },
+  { key: 'downloads', labelKey: 'pages.hostBridge.folders.downloads' },
+  { key: 'temp', labelKey: 'pages.hostBridge.folders.temp' },
+] as const
+
+/** 处理填充值特殊文件夹。 */
+async function fillSpecialFolder(folder: (typeof SPECIAL_FOLDERS)[number]): Promise<void> {
+  const label = t('pages.hostBridge.actions.getFolder', { name: t(folder.labelKey) })
+  const result = await run(label, () => hostApi.file.getSpecialFolder(folder.key))
   if (result) {
     filePath.value = result.path
   }
 }
 
+/** 检查是否存在。 */
 async function checkExists(): Promise<void> {
-  const result = await run('检查路径', () => hostApi.file.exists(filePath.value))
+  const result = await run(t('pages.hostBridge.actions.checkPath'), () => hostApi.file.exists(filePath.value))
   if (result) {
-    ElMessage.info(result.exists ? `存在的${result.isDirectory ? '目录' : '文件'}` : '路径不存在')
+    ElMessage.info(
+      result.exists
+        ? result.isDirectory
+          ? t('pages.hostBridge.pathExistsDir')
+          : t('pages.hostBridge.pathExistsFile')
+        : t('pages.hostBridge.pathNotExists'),
+    )
   }
 }
 
+/** 读取文本。 */
 async function readText(): Promise<void> {
-  const result = await run('读取文件', () => hostApi.file.readText(filePath.value))
+  const result = await run(t('pages.hostBridge.actions.readFile'), () => hostApi.file.readText(filePath.value))
   if (result) {
     fileContent.value = result.text
-    ElMessage.info(`编码 ${result.encoding}，共 ${result.length} 字符`)
+    ElMessage.info(t('pages.hostBridge.readTextDone', { encoding: result.encoding, length: result.length }))
   }
 }
 
+/** 列出目录。 */
 async function listDirectory(): Promise<void> {
-  const result = await run('列出目录', () => hostApi.file.list(filePath.value))
+  const result = await run(t('pages.hostBridge.actions.listDirectory'), () => hostApi.file.list(filePath.value))
   if (result) {
     fileEntries.value = result.entries
-    ElMessage.info(`共 ${result.count} 项`)
+    ElMessage.info(t('pages.hostBridge.listDone', { count: result.count }))
   }
 }
 
+/** 获取信息。 */
 async function getInfo(): Promise<void> {
-  const result = await run('读取详情', () => hostApi.file.getInfo(filePath.value))
+  const result = await run(t('pages.hostBridge.actions.readDetail'), () => hostApi.file.getInfo(filePath.value))
   if (result) {
     fileInfoJson.value = JSON.stringify(result, null, 2)
   }
 }
 
+/**
+ * 🔴 原生对话框的 filter 用 `|` 分隔，而 `|` 是 vue-i18n 的复数分隔符 ——
+ *    所以词条里拆成无竖线的多条，页面用 `join('|')` 拼回 Win32 过滤器语法。
+ */
+const pickOpenFilter = computed(() =>
+  [
+    t('pages.hostBridge.pickOpenFilterText'),
+    t('pages.hostBridge.pickOpenFilterTextPattern'),
+    t('pages.hostBridge.pickOpenFilterAll'),
+    t('pages.hostBridge.pickOpenFilterAllPattern'),
+  ].join('|'),
+)
+
+const pickSaveFilter = computed(() =>
+  [
+    t('pages.hostBridge.pickSaveFilterText'),
+    t('pages.hostBridge.pickSaveFilterTextPattern'),
+    t('pages.hostBridge.pickOpenFilterAll'),
+    t('pages.hostBridge.pickOpenFilterAllPattern'),
+  ].join('|'),
+)
+
+/** 选取打开。 */
 async function pickOpen(): Promise<void> {
-  const result = await run('选择文件', () =>
+  const result = await run(t('pages.hostBridge.actions.pickFile'), () =>
     hostApi.file.pickOpen({
-      title: '选择一个文件（原生对话框）',
-      filter: '文本文件 (*.txt;*.md;*.json)|*.txt;*.md;*.json|所有文件 (*.*)|*.*',
+      title: t('pages.hostBridge.pickFileTitle'),
+      filter: pickOpenFilter.value,
     }),
   )
   if (result && !result.canceled && result.paths.length > 0) {
@@ -183,21 +242,23 @@ async function pickOpen(): Promise<void> {
   }
 }
 
+/** 选取文件夹。 */
 async function pickFolder(): Promise<void> {
-  const result = await run('选择文件夹', () =>
-    hostApi.file.pickFolder({ title: '选择一个文件夹（原生对话框）' }),
+  const result = await run(t('pages.hostBridge.actions.pickFolder'), () =>
+    hostApi.file.pickFolder({ title: t('pages.hostBridge.pickFolderTitle') }),
   )
   if (result && !result.canceled && result.path) {
     filePath.value = result.path
   }
 }
 
+/** 选取保存。 */
 async function pickSave(): Promise<void> {
-  const result = await run('另存为', () =>
+  const result = await run(t('pages.hostBridge.actions.saveAs'), () =>
     hostApi.file.pickSave({
-      title: '另存为（原生对话框）',
+      title: t('pages.hostBridge.pickSaveTitle'),
       fileName: 'yuandl-sample.txt',
-      filter: '文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*',
+      filter: pickSaveFilter.value,
     }),
   )
   if (result && !result.canceled && result.path) {
@@ -205,8 +266,9 @@ async function pickSave(): Promise<void> {
   }
 }
 
+/** 写入文本。 */
 async function writeText(): Promise<void> {
-  await run('写入文件', () => hostApi.file.writeText(filePath.value, fileContent.value))
+  await run(t('pages.hostBridge.actions.writeFile'), () => hostApi.file.writeText(filePath.value, fileContent.value))
 }
 
 /** 字节数人性化 */
@@ -237,7 +299,7 @@ async function loadHotkeys(): Promise<void> {
     const result = await hostApi.native.getHotkeys()
     hotkeys.value = result.hotkeys
   } catch (error: unknown) {
-    console.error('[Yuandl] 读取全局热键失败：', error)
+    console.error(t('pages.hostBridge.hotkeyLoadFailed'), error)
   }
 }
 
@@ -261,7 +323,7 @@ let unsubscribeB: (() => void) | null = null
 function reportRoute(): void {
   const sent = postToHost(HostMessageNames.RouteChanged, { path: route.path })
   if (!sent) {
-    ElMessage.warning('当前不在宿主中，消息未送出')
+    ElMessage.warning(t('pages.hostBridge.notInHost'))
   }
 }
 
@@ -310,13 +372,13 @@ onUnmounted(() => {
       type="warning"
       :closable="false"
       show-icon
-      title="未检测到宿主对象"
-      description="当前很可能是在浏览器中直接打开 dev server。请在 WPF 宿主（WebView2）内运行本页面，才能验证桥接链路。"
+      :title="t('pages.hostBridge.noHostTitle')"
+      :description="t('pages.hostBridge.noHostDescription')"
     />
 
     <el-card shadow="never">
       <template #header>
-        <span class="card-title">桥接域状态</span>
+        <span class="card-title">{{ t('pages.hostBridge.domainStatusTitle') }}</span>
       </template>
       <div class="domain-row">
         <el-tag
@@ -325,34 +387,35 @@ onUnmounted(() => {
           :type="domain.ok ? 'success' : 'info'"
           effect="plain"
         >
-          {{ domain.name }} {{ domain.ok ? '已注册' : '不可用' }}
+          {{ domain.name }}
+          {{ domain.ok ? t('pages.hostBridge.domainRegistered') : t('pages.hostBridge.domainUnavailable') }}
         </el-tag>
       </div>
       <p class="hint">
-        各域由宿主 <code>AddHostObjectToScript</code> 独立注册，可分别缺失。
+        {{ t('pages.hostBridge.domainHintBefore') }}<code>AddHostObjectToScript</code>{{ t('pages.hostBridge.domainHintAfter') }}
       </p>
     </el-card>
 
     <el-card shadow="never">
       <template #header>
-        <span class="card-title">ping 往返（桥接最小闭环）</span>
+        <span class="card-title">{{ t('pages.hostBridge.pingTitle') }}</span>
       </template>
 
       <div class="row">
         <el-input
           v-model="pingMessage"
-          placeholder="输入任意文本，宿主将原样回显"
+          :placeholder="t('pages.hostBridge.pingPlaceholder')"
           :disabled="!hostAvailable"
           @keyup.enter="runPing"
         />
         <el-button type="primary" :loading="pinging" :disabled="!hostAvailable" @click="runPing">
-          发送 ping
+          {{ t('pages.hostBridge.pingSend') }}
         </el-button>
       </div>
 
       <el-descriptions v-if="pingReply" :column="1" border class="result">
-        <el-descriptions-item label="应答">{{ pingReply }}</el-descriptions-item>
-        <el-descriptions-item label="往返耗时">{{ elapsedMs }} ms</el-descriptions-item>
+        <el-descriptions-item :label="t('pages.hostBridge.pingReplyLabel')">{{ pingReply }}</el-descriptions-item>
+        <el-descriptions-item :label="t('pages.hostBridge.pingElapsedLabel')">{{ elapsedMs }} ms</el-descriptions-item>
       </el-descriptions>
 
       <el-alert
@@ -361,7 +424,7 @@ onUnmounted(() => {
         type="error"
         :closable="false"
         show-icon
-        title="调用失败"
+        :title="t('pages.hostBridge.pingCallFailedTitle')"
         :description="pingError"
       />
     </el-card>
@@ -369,51 +432,51 @@ onUnmounted(() => {
     <el-card shadow="never">
       <template #header>
         <div class="card-header">
-          <span class="card-title">宿主与环境信息</span>
+          <span class="card-title">{{ t('pages.hostBridge.hostInfoTitle') }}</span>
           <el-button size="small" :disabled="!hostAvailable" @click="refreshHostInfo">
-            刷新
+            {{ t('pages.hostBridge.refresh') }}
           </el-button>
         </div>
       </template>
 
       <el-descriptions v-if="app.hostInfo" :column="2" border>
-        <el-descriptions-item label="应用">
+        <el-descriptions-item :label="t('pages.hostBridge.labelApp')">
           {{ app.hostInfo.appName }} v{{ app.hostInfo.version }}
         </el-descriptions-item>
-        <el-descriptions-item label="机器名">{{ app.hostInfo.machineName }}</el-descriptions-item>
-        <el-descriptions-item label="操作系统">{{ app.hostInfo.osVersion }}</el-descriptions-item>
-        <el-descriptions-item label=".NET 运行时">
+        <el-descriptions-item :label="t('pages.hostBridge.labelMachineName')">{{ app.hostInfo.machineName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('pages.hostBridge.labelOs')">{{ app.hostInfo.osVersion }}</el-descriptions-item>
+        <el-descriptions-item :label="t('pages.hostBridge.labelDotnet')">
           {{ app.hostInfo.dotnetVersion }}
         </el-descriptions-item>
-        <el-descriptions-item label="WebView2 运行时">
+        <el-descriptions-item :label="t('pages.hostBridge.labelWebView2')">
           {{ app.hostInfo.webView2Version }}
         </el-descriptions-item>
-        <el-descriptions-item label="管理员身份">
+        <el-descriptions-item :label="t('pages.hostBridge.labelElevated')">
           <el-tag :type="app.hostInfo.isElevated ? 'warning' : 'info'" size="small">
-            {{ app.hostInfo.isElevated ? '是' : '否' }}
+            {{ app.hostInfo.isElevated ? t('pages.hostBridge.yes') : t('pages.hostBridge.no') }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="UserDataFolder" :span="2">
           <span class="mono">{{ app.hostInfo.userDataFolder }}</span>
         </el-descriptions-item>
-        <el-descriptions-item label="宿主启动时间" :span="2">
+        <el-descriptions-item :label="t('pages.hostBridge.labelStartedAt')" :span="2">
           {{ app.hostInfo.startedAt }}
         </el-descriptions-item>
       </el-descriptions>
 
-      <el-empty v-else description="暂无宿主信息（未握手或不在宿主中）" :image-size="80" />
+      <el-empty v-else :description="t('pages.hostBridge.noHostInfo')" :image-size="80" />
     </el-card>
 
     <el-card shadow="never">
       <template #header>
-        <span class="card-title">native 域 · 进程级能力</span>
+        <span class="card-title">{{ t('pages.hostBridge.nativeTitle') }}</span>
       </template>
 
-      <el-divider content-position="left">系统剪贴板</el-divider>
+      <el-divider content-position="left">{{ t('pages.hostBridge.clipboardSection') }}</el-divider>
       <div class="row">
-        <el-input v-model="clipTextToWrite" placeholder="要写入剪贴板的文本" />
-        <el-button :disabled="!hostAvailable" @click="writeClipboard">写入</el-button>
-        <el-button :disabled="!hostAvailable" @click="readClipboard">读取</el-button>
+        <el-input v-model="clipTextToWrite" :placeholder="t('pages.hostBridge.clipboardWritePlaceholder')" />
+        <el-button :disabled="!hostAvailable" @click="writeClipboard">{{ t('pages.hostBridge.clipboardWrite') }}</el-button>
+        <el-button :disabled="!hostAvailable" @click="readClipboard">{{ t('pages.hostBridge.clipboardRead') }}</el-button>
       </div>
       <el-input
         v-if="clipTextRead"
@@ -424,35 +487,33 @@ onUnmounted(() => {
         :model-value="clipTextRead"
       />
 
-      <el-divider content-position="left">系统浏览器</el-divider>
+      <el-divider content-position="left">{{ t('pages.hostBridge.browserSection') }}</el-divider>
       <div class="row">
         <el-input v-model="externalUrl" placeholder="https://…" />
-        <el-button :disabled="!hostAvailable" @click="openExternal">打开</el-button>
+        <el-button :disabled="!hostAvailable" @click="openExternal">{{ t('pages.hostBridge.browserOpen') }}</el-button>
       </div>
 
-      <el-divider content-position="left">窗口控制</el-divider>
+      <el-divider content-position="left">{{ t('pages.hostBridge.windowSection') }}</el-divider>
       <div class="row">
-        <el-button :disabled="!hostAvailable" @click="minimizeWindow">最小化</el-button>
-        <el-button :disabled="!hostAvailable" @click="toggleMaximizeWindow">最大化 / 还原</el-button>
-        <el-button :disabled="!hostAvailable" @click="hideToTray">隐藏到托盘</el-button>
-        <el-button :disabled="!hostAvailable" @click="newWindowSameRoute">在新窗口打开本页</el-button>
+        <el-button :disabled="!hostAvailable" @click="minimizeWindow">{{ t('pages.hostBridge.windowMinimize') }}</el-button>
+        <el-button :disabled="!hostAvailable" @click="toggleMaximizeWindow">{{ t('pages.hostBridge.windowToggleMaximize') }}</el-button>
+        <el-button :disabled="!hostAvailable" @click="hideToTray">{{ t('pages.hostBridge.windowHideToTray') }}</el-button>
+        <el-button :disabled="!hostAvailable" @click="newWindowSameRoute">{{ t('pages.hostBridge.windowNewWindow') }}</el-button>
       </div>
       <p class="hint">
-        标题栏的关闭按钮同样等价于「隐藏到托盘」—— 工具集是常驻型应用（全局热键唤出），
-        真正退出请用<strong>托盘右键菜单</strong>的「退出」。
+        {{ t('pages.hostBridge.trayHintBefore') }}<strong>{{ t('pages.hostBridge.trayHintStrong') }}</strong>{{ t('pages.hostBridge.trayHintAfter') }}
       </p>
     </el-card>
 
     <el-card shadow="never">
       <template #header>
-        <span class="card-title">全局热键（宿主侧注册 → 推送回前端）</span>
+        <span class="card-title">{{ t('pages.hostBridge.hotkeyTitle') }}</span>
       </template>
 
       <p class="hint">
-        全局热键由<strong>宿主</strong>注册 —— 网页无法注册系统级热键（即使在后台也要能响应）。
-        按一下下面的组合键，宿主会唤出窗口并把
-        <code>{{ HostMessageNames.HotkeyPressed }}</code> 事件推回本页，
-        这是「宿主 → 前端」推送通道的典型用途。
+        {{ t('pages.hostBridge.hotkeyHintBefore') }}<strong>{{ t('pages.hostBridge.hotkeyHintStrong') }}</strong>{{
+          t('pages.hostBridge.hotkeyHintMiddle')
+        }}<code>{{ HostMessageNames.HotkeyPressed }}</code>{{ t('pages.hostBridge.hotkeyHintAfter') }}
       </p>
 
       <div class="hotkey-row">
@@ -460,17 +521,19 @@ onUnmounted(() => {
           {{ item.display }}
         </el-tag>
         <span v-if="!hotkeys.length" class="hint">
-          （未读取到热键 —— 需在宿主内打开本页）
+          {{ t('pages.hostBridge.hotkeyNone') }}
         </span>
       </div>
 
       <el-descriptions v-if="lastHotkey" :column="2" border class="result">
-        <el-descriptions-item label="最近命中">
+        <el-descriptions-item :label="t('pages.hostBridge.hotkeyLastHitLabel')">
           <el-tag type="success" size="small">{{ lastHotkey.display }}</el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="用途">{{ lastHotkey.name }}</el-descriptions-item>
-        <el-descriptions-item label="累计命中">{{ hotkeyHitCount }} 次</el-descriptions-item>
-        <el-descriptions-item label="时间">{{ lastHotkeyAt }}</el-descriptions-item>
+        <el-descriptions-item :label="t('pages.hostBridge.hotkeyPurposeLabel')">{{ lastHotkey.name }}</el-descriptions-item>
+        <el-descriptions-item :label="t('pages.hostBridge.hotkeyCountLabel')">
+          {{ t('pages.hostBridge.hotkeyHitCount', { count: hotkeyHitCount }) }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="t('pages.hostBridge.hotkeyTimeLabel')">{{ lastHotkeyAt }}</el-descriptions-item>
       </el-descriptions>
 
       <el-alert
@@ -478,40 +541,40 @@ onUnmounted(() => {
         class="result"
         type="info"
         :closable="false"
-        title="尚未收到热键事件"
-        :description="`按一下 ${hotkeys[0]?.display ?? 'Ctrl + Alt + Y'} 试试（窗口可先最小化）`"
+        :title="t('pages.hostBridge.hotkeyNoneTitle')"
+        :description="t('pages.hostBridge.hotkeyTryHint', { keys: hotkeys[0]?.display ?? 'Ctrl + Alt + Y' })"
       />
     </el-card>
 
     <el-card shadow="never">
       <template #header>
-        <span class="card-title">file 域 · 本地文件与原生对话框</span>
+        <span class="card-title">{{ t('pages.hostBridge.fileTitle') }}</span>
       </template>
 
       <div class="row">
-        <el-input v-model="filePath" placeholder="绝对路径，如 C:\\Windows\\win.ini" />
+        <el-input v-model="filePath" :placeholder="t('pages.hostBridge.filePathPlaceholder')" />
       </div>
 
       <div class="row wrap">
         <el-button
-          v-for="folder in ['desktop', 'documents', 'downloads', 'temp']"
-          :key="folder"
+          v-for="folder in SPECIAL_FOLDERS"
+          :key="folder.key"
           size="small"
           :disabled="!hostAvailable"
           @click="fillSpecialFolder(folder)"
         >
-          {{ folder }}
+          {{ t(folder.labelKey) }}
         </el-button>
-        <el-button size="small" :disabled="!hostAvailable" @click="pickOpen">打开对话框</el-button>
-        <el-button size="small" :disabled="!hostAvailable" @click="pickFolder">选文件夹</el-button>
-        <el-button size="small" :disabled="!hostAvailable" @click="pickSave">另存为</el-button>
+        <el-button size="small" :disabled="!hostAvailable" @click="pickOpen">{{ t('pages.hostBridge.pickOpen') }}</el-button>
+        <el-button size="small" :disabled="!hostAvailable" @click="pickFolder">{{ t('pages.hostBridge.pickFolder') }}</el-button>
+        <el-button size="small" :disabled="!hostAvailable" @click="pickSave">{{ t('pages.hostBridge.pickSave') }}</el-button>
       </div>
 
       <div class="row wrap">
-        <el-button size="small" :disabled="!hostAvailable" @click="checkExists">检查存在</el-button>
-        <el-button size="small" :disabled="!hostAvailable" @click="getInfo">读详情</el-button>
-        <el-button size="small" :disabled="!hostAvailable" @click="listDirectory">列目录</el-button>
-        <el-button size="small" :disabled="!hostAvailable" @click="readText">读文本</el-button>
+        <el-button size="small" :disabled="!hostAvailable" @click="checkExists">{{ t('pages.hostBridge.checkExists') }}</el-button>
+        <el-button size="small" :disabled="!hostAvailable" @click="getInfo">{{ t('pages.hostBridge.getInfo') }}</el-button>
+        <el-button size="small" :disabled="!hostAvailable" @click="listDirectory">{{ t('pages.hostBridge.listDir') }}</el-button>
+        <el-button size="small" :disabled="!hostAvailable" @click="readText">{{ t('pages.hostBridge.readText') }}</el-button>
       </div>
 
       <el-input
@@ -519,27 +582,27 @@ onUnmounted(() => {
         class="result"
         type="textarea"
         :rows="5"
-        placeholder="文件内容 / 待写入内容（可编辑后点「写入文件」）"
+        :placeholder="t('pages.hostBridge.contentPlaceholder')"
       />
       <div class="row">
-        <el-button size="small" :disabled="!hostAvailable" @click="writeText">写入文件</el-button>
+        <el-button size="small" :disabled="!hostAvailable" @click="writeText">{{ t('pages.hostBridge.writeFile') }}</el-button>
       </div>
 
       <el-table v-if="fileEntries.length" :data="fileEntries" size="small" class="result" height="260">
-        <el-table-column prop="name" label="名称" show-overflow-tooltip />
-        <el-table-column label="类型" width="90">
+        <el-table-column prop="name" :label="t('pages.hostBridge.colName')" show-overflow-tooltip />
+        <el-table-column :label="t('pages.hostBridge.colType')" width="90">
           <template #default="{ row }">
             <el-tag :type="row.isDirectory ? 'warning' : 'info'" size="small" effect="plain">
-              {{ row.isDirectory ? '目录' : '文件' }}
+              {{ row.isDirectory ? t('pages.hostBridge.entryDirectory') : t('pages.hostBridge.entryFile') }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="大小" width="110">
+        <el-table-column :label="t('pages.hostBridge.colSize')" width="110">
           <template #default="{ row }">
             {{ row.isDirectory ? '—' : formatSize(row.size) }}
           </template>
         </el-table-column>
-        <el-table-column prop="lastWriteTime" label="修改时间" width="220" show-overflow-tooltip />
+        <el-table-column prop="lastWriteTime" :label="t('pages.hostBridge.colModified')" width="220" show-overflow-tooltip />
       </el-table>
 
       <el-input
@@ -554,25 +617,26 @@ onUnmounted(() => {
 
     <el-card shadow="never">
       <template #header>
-        <span class="card-title">事件回推通道（宿主 → 前端）</span>
+        <span class="card-title">{{ t('pages.hostBridge.eventTitle') }}</span>
       </template>
 
       <p class="hint">
-        本页对 <code>{{ HostMessageNames.RouteSynced }}</code> 注册了<strong>两个</strong>订阅者。
-        点下面的按钮会上报当前路由，宿主同步原生导航后会回推事件 —— 两个订阅者的计数应同时 +1。
+        {{ t('pages.hostBridge.eventHintBefore') }}<code>{{ HostMessageNames.RouteSynced }}</code>{{
+          t('pages.hostBridge.eventHintMid')
+        }}<strong>{{ t('pages.hostBridge.eventHintStrong') }}</strong>{{ t('pages.hostBridge.eventHintAfter') }}
       </p>
 
       <div class="row">
-        <el-button :disabled="!hostAvailable" @click="reportRoute">上报当前路由</el-button>
-        <el-tag type="info" effect="plain">订阅者 A：{{ subscriberACount }} 次</el-tag>
-        <el-tag type="info" effect="plain">订阅者 B：{{ subscriberBCount }} 次</el-tag>
+        <el-button :disabled="!hostAvailable" @click="reportRoute">{{ t('pages.hostBridge.reportRoute') }}</el-button>
+        <el-tag type="info" effect="plain">{{ t('pages.hostBridge.subscriberA', { count: subscriberACount }) }}</el-tag>
+        <el-tag type="info" effect="plain">{{ t('pages.hostBridge.subscriberB', { count: subscriberBCount }) }}</el-tag>
       </div>
 
       <el-descriptions v-if="lastEventPayload" :column="1" border class="result">
-        <el-descriptions-item label="最近事件">
+        <el-descriptions-item :label="t('pages.hostBridge.lastEventLabel')">
           <span class="mono">{{ lastEventPayload }}</span>
         </el-descriptions-item>
-        <el-descriptions-item label="接收时间">{{ lastEventAt }}</el-descriptions-item>
+        <el-descriptions-item :label="t('pages.hostBridge.lastEventAtLabel')">{{ lastEventAt }}</el-descriptions-item>
       </el-descriptions>
     </el-card>
   </div>
@@ -627,7 +691,7 @@ onUnmounted(() => {
 
 .hint {
   margin: 10px 0 0;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   line-height: 1.7;
 }

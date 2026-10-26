@@ -37,6 +37,9 @@ import {
   type BrowserTree,
   type FlatBookmark,
 } from '@/utils/browserBookmarks'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 defineOptions({ name: "management-bookmark" });
 
 const nativeBridgeAvailable = isDomainAvailable('native')
@@ -59,7 +62,7 @@ const loading = ref(false)
 
 // 书签对话框
 const bookmarkDialogVisible = ref(false)
-const bookmarkDialogTitle = ref('添加书签')
+const bookmarkDialogTitle = ref(t('pages.bookmark.addBookmark'))
 const editingBookmarkId = ref<number | null>(null)
 const bookmarkForm = ref({ name: '', url: '', categoryId: 0, sort: 0, remark: '' })
 
@@ -69,10 +72,12 @@ const editingCategories = ref<BookmarkCategory[]>([])
 /** 打开分类对话框时的 id 快照 —— 保存时据此算出「被删掉的」分类（含递归子分类） */
 const originalCategoryIds = ref<number[]>([])
 
+/** 转换为分类。 */
 function toCategory(dto: BookmarkCategoryDto): BookmarkCategory {
   return { id: dto.id, name: dto.name, sort: dto.sort, parentId: dto.parentId, createTime: dto.createTime }
 }
 
+/** 转换为收藏。 */
 function toBookmark(dto: BookmarkDto): BookmarkItem {
   return {
     id: dto.id,
@@ -97,7 +102,7 @@ async function loadData(): Promise<void> {
   } catch (cause: unknown) {
     categories.value = []
     bookmarks.value = []
-    ElMessage.error(describeDataError(cause, '加载书签'))
+    ElMessage.error(describeDataError(cause, t('pages.bookmark.loadBookmarks')))
   } finally {
     loading.value = false
   }
@@ -122,6 +127,7 @@ const filteredBookmarks = computed(() => {
   return [...list].sort((a, b) => a.sort - b.sort)
 })
 
+/** 返回分类名称。 */
 function categoryName(id: number): string {
   return categories.value.find((c) => c.id === id)?.name ?? ''
 }
@@ -129,7 +135,7 @@ function categoryName(id: number): string {
 /* -------------------- 书签 CRUD -------------------- */
 
 function openAddBookmark(): void {
-  bookmarkDialogTitle.value = '添加书签'
+  bookmarkDialogTitle.value = t('pages.bookmark.addBookmark')
   editingBookmarkId.value = null
   bookmarkForm.value = {
     name: '',
@@ -141,16 +147,18 @@ function openAddBookmark(): void {
   bookmarkDialogVisible.value = true
 }
 
+/** 打开编辑收藏。 */
 function openEditBookmark(b: BookmarkItem): void {
-  bookmarkDialogTitle.value = '编辑书签'
+  bookmarkDialogTitle.value = t('pages.bookmark.editBookmark')
   editingBookmarkId.value = b.id
   bookmarkForm.value = { name: b.name, url: b.url, categoryId: b.categoryId, sort: b.sort, remark: b.remark }
   bookmarkDialogVisible.value = true
 }
 
+/** 保存收藏。 */
 async function saveBookmark(): Promise<void> {
   if (bookmarkForm.value.categoryId === 0) {
-    ElMessage.error('分类不能为空')
+    ElMessage.error(t('pages.bookmark.categoryRequired'))
     return
   }
 
@@ -165,23 +173,24 @@ async function saveBookmark(): Promise<void> {
   try {
     if (editingBookmarkId.value == null) {
       await hostApi.data.insert(APP_TABLES.bookmark, { ...payload, createTime: nowLocalIso() })
-      ElMessage.success('添加成功')
+      ElMessage.success(t('pages.bookmark.addOk'))
     } else {
       await hostApi.data.update(APP_TABLES.bookmark, { id: editingBookmarkId.value, ...payload })
-      ElMessage.success('修改成功')
+      ElMessage.success(t('pages.bookmark.editOk'))
     }
     await loadData()
     bookmarkDialogVisible.value = false
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, editingBookmarkId.value == null ? '添加书签' : '保存书签'))
+    ElMessage.error(describeDataError(cause, editingBookmarkId.value == null ? t('pages.bookmark.addBookmark') : t('pages.bookmark.saveBookmark')))
   }
 }
 
+/** 删除收藏。 */
 async function deleteBookmark(b: BookmarkItem): Promise<void> {
   try {
-    await ElMessageBox.confirm('确定要删除选中的书签吗？', '删除书签', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+    await ElMessageBox.confirm(t('pages.bookmark.deleteConfirm'), t('pages.bookmark.deleteBookmark'), {
+      confirmButtonText: t('pages.bookmark.confirm'),
+      cancelButtonText: t('pages.bookmark.cancel'),
       type: 'warning',
     })
   } catch {
@@ -191,17 +200,18 @@ async function deleteBookmark(b: BookmarkItem): Promise<void> {
   try {
     await hostApi.data.remove(APP_TABLES.bookmark, b.id)
     await loadData()
-    ElMessage.success('删除成功')
+    ElMessage.success(t('pages.bookmark.deleteOk'))
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '删除书签'))
+    ElMessage.error(describeDataError(cause, t('pages.bookmark.deleteBookmark')))
   }
 }
 
+/** 打开收藏。 */
 function openBookmark(b: BookmarkItem): void {
   if (!nativeBridgeAvailable) return
   hostApi.native
     .openExternal(b.url)
-    .catch((cause: unknown) => ElMessage.error(`打开失败：${cause instanceof Error ? cause.message : String(cause)}`))
+    .catch((cause: unknown) => ElMessage.error(t('pages.bookmark.openFailed', { p0: cause instanceof Error ? cause.message : String(cause) })))
 }
 
 /* -------------------- 分类管理 -------------------- */
@@ -212,6 +222,7 @@ function openCategoryDialog(): void {
   categoryDialogVisible.value = true
 }
 
+/** 添加分类行。 */
 function addCategoryRow(): void {
   editingCategories.value.push({
     id: 0,
@@ -222,6 +233,7 @@ function addCategoryRow(): void {
   })
 }
 
+/** 删除分类行。 */
 async function deleteCategoryRow(id: number): Promise<void> {
   if (id === 0) {
     // 还没落库的新增行，直接丢弃
@@ -229,9 +241,9 @@ async function deleteCategoryRow(id: number): Promise<void> {
     return
   }
   try {
-    await ElMessageBox.confirm('确定要删除选中的分类吗？（将递归删除子分类）', '删除分类', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+    await ElMessageBox.confirm(t('pages.bookmark.deleteCategoryConfirm'), t('pages.bookmark.deleteCategory'), {
+      confirmButtonText: t('pages.bookmark.confirm'),
+      cancelButtonText: t('pages.bookmark.cancel'),
       type: 'warning',
     })
     editingCategories.value = deleteCategoryRecursive(editingCategories.value, id)
@@ -292,23 +304,26 @@ async function saveCategories(): Promise<void> {
 
     await loadData()
     categoryDialogVisible.value = false
-    ElMessage.success('保存成功')
+    ElMessage.success(t('pages.bookmark.saveOk'))
   } catch (cause: unknown) {
-    ElMessage.error(describeDataError(cause, '保存分类'))
+    ElMessage.error(describeDataError(cause, t('pages.bookmark.saveCategory')))
   }
 }
 
+/** 响应分类选择事件。 */
 function onCategorySelect(node: { id: number }): void {
   selectedCategoryId.value = node.id
 }
 
+/** 清空分类过滤。 */
 function clearCategoryFilter(): void {
   selectedCategoryId.value = 0
 }
 
+/** 返回原生桥接层就绪的。 */
 function nativeBridgeReady(): boolean {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.bookmark.bridgeUnavailable'))
     return false
   }
   return true
@@ -394,7 +409,7 @@ const domainStats = computed(() => {
 /** 读取当前浏览器的书签（首次会顺带探测 profile 列表） */
 async function loadBrowserBookmarks(): Promise<void> {
   if (!nativeBridgeReady()) {
-    browserError.value = '宿主桥接不可用，无法读取本机浏览器书签'
+    browserError.value = t('pages.bookmark.bridgeNeededForBrowser')
     return
   }
   browserLoading.value = true
@@ -405,7 +420,7 @@ async function loadBrowserBookmarks(): Promise<void> {
   try {
     const found = await listBrowserProfiles(currentBrowser.value)
     if (!found) {
-      browserError.value = `未找到 ${currentBrowser.value.label} 的用户数据目录（可能未安装，或安装到了非默认位置）`
+      browserError.value = t('pages.bookmark.profileDirNotFound', { p0: currentBrowser.value.label })
       browserProfiles.value = []
       return
     }
@@ -416,11 +431,11 @@ async function loadBrowserBookmarks(): Promise<void> {
     const result = await readBrowserBookmarks(currentBrowser.value, found.userData, browserProfile.value)
     browserResult.value = result
     openFolders.value = Array.from(new Set(result.items.map((i) => i.folder)))
-    ElMessage.success(`已读取 ${result.items.length} 条书签`)
+    ElMessage.success(t('pages.bookmark.readCount', { p0: result.items.length }))
   } catch (cause: unknown) {
     const msg = cause instanceof Error ? cause.message : String(cause)
     browserError.value = /not found|不存在|ENOENT|路径|NotFound/i.test(msg)
-      ? `未找到书签文件（${currentBrowser.value.label} 可能未安装、从未使用过，或该 profile 下没有 Bookmarks 文件）`
+      ? t('pages.bookmark.bookmarkFileNotFound', { p0: currentBrowser.value.label })
       : msg
   } finally {
     browserLoading.value = false
@@ -434,26 +449,30 @@ function onBrowserChange(): void {
   void loadBrowserBookmarks()
 }
 
+/** 响应配置档改变事件。 */
 function onProfileChange(): void {
   void loadBrowserBookmarks()
 }
 
+/** 选择树。 */
 function selectTree(node: BrowserTree): void {
   selectedTreePath.value = node.path
 }
 
+/** 复制浏览器地址。 */
 async function copyBrowserUrls(): Promise<void> {
   try {
     await navigator.clipboard.writeText(filteredBrowserItems.value.map((i) => i.url).join('\n'))
-    ElMessage.success(`已复制 ${filteredBrowserItems.value.length} 条 URL`)
+    ElMessage.success(t('pages.bookmark.copiedUrls', { p0: filteredBrowserItems.value.length }))
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(t('pages.bookmark.copyFailed'))
   }
 }
 
+/** 导出浏览器 CSV。 */
 function exportBrowserCsv(): void {
   const rows = [
-    ['名称', 'URL', '文件夹', '添加时间'],
+    [t('pages.bookmark.colName'), 'URL', t('pages.bookmark.colFolder'), t('pages.bookmark.colAdded')],
     ...filteredBrowserItems.value.map((i) => [i.name, i.url, i.folder, i.added]),
   ]
   const csv = rows.map((r) => r.map((c) => `"${(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n')
@@ -463,7 +482,7 @@ function exportBrowserCsv(): void {
   a.download = `${browserId.value}-bookmarks.csv`
   a.click()
   URL.revokeObjectURL(a.href)
-  ElMessage.success('已导出 CSV')
+  ElMessage.success(t('pages.bookmark.csvExported'))
 }
 
 /**
@@ -476,14 +495,14 @@ async function importToLibrary(): Promise<void> {
   if (!nativeBridgeReady()) return
   const items = filteredBrowserItems.value
   if (items.length === 0) {
-    ElMessage.warning('当前筛选结果为空，没有可导入的书签')
+    ElMessage.warning(t('pages.bookmark.nothingToImport'))
     return
   }
   try {
     await ElMessageBox.confirm(
-      `将把当前筛选的 ${items.length} 条书签导入「我的书签」（按分类名与 URL 自动去重）。继续？`,
-      '导入到我的书签',
-      { confirmButtonText: '导入', cancelButtonText: '取消', type: 'info' },
+      t('pages.bookmark.importBatchConfirm', { p0: items.length }),
+      t('pages.bookmark.importConfirm'),
+      { confirmButtonText: t('pages.bookmark.importTo'), cancelButtonText: t('pages.bookmark.cancel'), type: 'info' },
     )
   } catch {
     return
@@ -496,14 +515,14 @@ async function importToLibrary(): Promise<void> {
       roots: {
         bookmark_bar: {
           type: 'folder',
-          name: '书签栏',
+          name: t('pages.bookmark.bookmarkBar'),
           children: items.map((i) => ({ type: 'url', name: i.name, url: i.url })),
         },
       },
     })
     const plan = planBookmarkImport(payload, categories.value, bookmarks.value)
     if (plan.categories.length === 0 && plan.bookmarks.length === 0) {
-      ElMessage.warning('没有新的分类或书签可导入（内容已存在）')
+      ElMessage.warning(t('pages.bookmark.nothingNewToImport'))
       return
     }
 
@@ -533,9 +552,9 @@ async function importToLibrary(): Promise<void> {
     }
 
     await loadData()
-    ElMessage.success(`导入完成：新增 ${keyToId.size} 个分类、${rows.length} 个书签`)
+    ElMessage.success(t('pages.bookmark.importDone', { p0: keyToId.size, p1: rows.length }))
   } catch (cause: unknown) {
-    ElMessage.error(`导入失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.bookmark.importFailed', { p0: cause instanceof Error ? cause.message : String(cause) }))
   } finally {
     importing.value = false
   }
@@ -561,13 +580,13 @@ onMounted(loadData)
   <div class="bookmark-page">
     <el-tabs v-model="activeTab" class="main-tabs">
       <!-- ================= Tab 1：我的书签 ================= -->
-      <el-tab-pane label="我的书签" name="mine">
+      <el-tab-pane :label="t('pages.bookmark.tabMine')" name="mine">
         <div class="layout">
           <!-- 分类树 -->
           <el-card shadow="never" class="cat-panel">
             <div class="cat-header">
-              <span>分类</span>
-              <el-button size="small" text @click="clearCategoryFilter">全部</el-button>
+              <span>{{ t('pages.bookmark.category') }}</span>
+              <el-button size="small" text @click="clearCategoryFilter">{{ t('pages.bookmark.all') }}</el-button>
             </div>
             <el-tree
               :data="tree"
@@ -587,11 +606,11 @@ onMounted(loadData)
               <div class="toolbar">
                 <!-- 头部工具条统一用默认尺寸按钮：与其它页面一致。
                      表格行内的操作按钮才用 size="small"（项目 UI 规范） -->
-                <el-button type="primary" @click="openAddBookmark">新增</el-button>
-                <el-button :loading="loading" @click="loadData">刷新</el-button>
-                <el-button @click="openCategoryDialog">分类管理</el-button>
-                <el-button @click="activeTab = 'browser'">从浏览器导入</el-button>
-                <el-input v-model="searchKeyword" placeholder="搜索名称 / URL / 备注…" clearable class="search" />
+                <el-button type="primary" @click="openAddBookmark">{{ t('pages.bookmark.add') }}</el-button>
+                <el-button :loading="loading" @click="loadData">{{ t('pages.bookmark.refresh') }}</el-button>
+                <el-button @click="openCategoryDialog">{{ t('pages.bookmark.manageCategories') }}</el-button>
+                <el-button @click="activeTab = 'browser'">{{ t('pages.bookmark.importFromBrowser') }}</el-button>
+                <el-input v-model="searchKeyword" :placeholder="t('pages.bookmark.searchPlaceholder')" clearable class="search" />
               </div>
             </el-card>
 
@@ -600,24 +619,24 @@ onMounted(loadData)
               size="small"
               border
               height="100%"
-              empty-text="暂无书签"
+              :empty-text="t('pages.bookmark.emptyText')"
               @row-dblclick="(row: BookmarkItem) => openEditBookmark(row)"
             >
-              <el-table-column label="名称" prop="name" width="200" show-overflow-tooltip />
+              <el-table-column :label="t('pages.bookmark.colName')" prop="name" width="200" show-overflow-tooltip />
               <el-table-column label="URL" prop="url" show-overflow-tooltip>
                 <template #default="{ row }">
                   <el-link type="primary" @click="openBookmark(row)">{{ row.url }}</el-link>
                 </template>
               </el-table-column>
-              <el-table-column label="分类" width="120">
+              <el-table-column :label="t('pages.bookmark.category')" width="120">
                 <template #default="{ row }">{{ categoryName(row.categoryId) }}</template>
               </el-table-column>
-              <el-table-column label="备注" prop="remark" width="160" show-overflow-tooltip />
-              <el-table-column label="操作" width="140" fixed="right">
+              <el-table-column :label="t('pages.bookmark.colRemark')" prop="remark" width="160" show-overflow-tooltip />
+              <el-table-column :label="t('pages.bookmark.colActions')" width="140" fixed="right">
                 <template #default="{ row }">
                   <el-button-group>
-                    <el-button size="small" @click="openEditBookmark(row)">编辑</el-button>
-                    <el-button size="small" type="danger" @click="deleteBookmark(row)">删除</el-button>
+                    <el-button size="small" @click="openEditBookmark(row)">{{ t('pages.bookmark.edit') }}</el-button>
+                    <el-button size="small" type="danger" @click="deleteBookmark(row)">{{ t('pages.bookmark.delete') }}</el-button>
                   </el-button-group>
                 </template>
               </el-table-column>
@@ -627,13 +646,15 @@ onMounted(loadData)
       </el-tab-pane>
 
       <!-- ================= Tab 2：浏览器书签 ================= -->
-      <el-tab-pane label="浏览器书签" name="browser">
+      <el-tab-pane :label="t('pages.bookmark.tabBrowser')" name="browser">
         <div class="bb">
           <el-card shadow="never">
             <div class="toolbar-wrap">
-              <el-select v-model="browserId" class="browser-select" @change="onBrowserChange">
-                <el-option v-for="b in BROWSER_PROFILES" :key="b.id" :label="b.label" :value="b.id" />
-              </el-select>
+            <el-select v-model="browserId" class="browser-select" @change="onBrowserChange">
+              <!-- 🔴 浏览器产品名是**数据**：「360 极速浏览器」「QQ 浏览器」
+                   是官方中文名，翻译反而不准确。 -->
+              <el-option v-for="b in BROWSER_PROFILES" :key="b.id" :label="b.label" :value="b.id" />
+            </el-select>
               <el-select
                 v-if="browserProfiles.length > 1"
                 v-model="browserProfile"
@@ -642,8 +663,7 @@ onMounted(loadData)
               >
                 <el-option v-for="p in browserProfiles" :key="p" :label="p" :value="p" />
               </el-select>
-              <el-button type="primary" :icon="Refresh" :loading="browserLoading" @click="loadBrowserBookmarks">
-                读取书签
+              <el-button type="primary" :icon="Refresh" :loading="browserLoading" @click="loadBrowserBookmarks">{{ t('pages.bookmark.readBookmarks') }}
               </el-button>
               <el-button
                 type="success"
@@ -651,31 +671,27 @@ onMounted(loadData)
                 :loading="importing"
                 :disabled="filteredBrowserItems.length === 0"
                 @click="importToLibrary"
-              >
-                导入到我的书签
+              >{{ t('pages.bookmark.importConfirm') }}
               </el-button>
-              <el-checkbox v-model="groupByFolder">按文件夹分组</el-checkbox>
-              <el-input v-model="browserKeyword" placeholder="搜索名称 / URL / 路径…" clearable class="bb-search" />
-              <el-button :icon="CopyDocument" :disabled="filteredBrowserItems.length === 0" @click="copyBrowserUrls">
-                复制 URL
+              <el-checkbox v-model="groupByFolder">{{ t('pages.bookmark.groupByFolder') }}</el-checkbox>
+              <el-input v-model="browserKeyword" :placeholder="t('pages.bookmark.browserSearchPlaceholder')" clearable class="bb-search" />
+              <el-button :icon="CopyDocument" :disabled="filteredBrowserItems.length === 0" @click="copyBrowserUrls">{{ t('pages.bookmark.copyUrl') }}
               </el-button>
-              <el-button :icon="FolderOpened" :disabled="filteredBrowserItems.length === 0" @click="exportBrowserCsv">
-                导出 CSV
+              <el-button :icon="FolderOpened" :disabled="filteredBrowserItems.length === 0" @click="exportBrowserCsv">{{ t('pages.bookmark.exportCsv') }}
               </el-button>
-              <span class="dim">
-                共 {{ browserItems.length }} 条 · 当前 {{ filteredBrowserItems.length }} 条
+              <span class="dim">{{ t('pages.bookmark.total') }} {{ browserItems.length }}{{ t('pages.bookmark.entriesCurrent') }}{{ t('pages.bookmark.before') }} {{ filteredBrowserItems.length }}{{ t('pages.bookmark.entries') }}
               </span>
             </div>
             <el-alert v-if="browserError" :title="browserError" type="error" :closable="false" class="mt" />
-            <div v-if="browserResult" class="file-path mono">读取自：{{ browserResult.filePath }}</div>
+            <div v-if="browserResult" class="file-path mono">{{ t('pages.bookmark.readFrom') }}{{ browserResult.filePath }}</div>
           </el-card>
 
           <div v-if="browserItems.length > 0" class="bb-main">
             <el-card shadow="never" class="tree-card">
               <template #header>
                 <div class="hdr">
-                  <span>书签树</span>
-                  <el-button size="small" text @click="selectedTreePath = ''">全部</el-button>
+                  <span>{{ t('pages.bookmark.bookmarkTree') }}</span>
+                  <el-button size="small" text @click="selectedTreePath = ''">{{ t('pages.bookmark.all') }}</el-button>
                 </div>
               </template>
               <el-tree
@@ -706,27 +722,27 @@ onMounted(loadData)
                 </el-collapse-item>
               </el-collapse>
               <el-table v-else :data="filteredBrowserItems" size="small" height="100%">
-                <el-table-column prop="name" label="名称" width="180" show-overflow-tooltip />
+                <el-table-column prop="name" :label="t('pages.bookmark.colName')" width="180" show-overflow-tooltip />
                 <el-table-column prop="url" label="URL" min-width="260" show-overflow-tooltip>
                   <template #default="{ row }"><span class="mono">{{ row.url }}</span></template>
                 </el-table-column>
-                <el-table-column prop="folder" label="文件夹" width="200" show-overflow-tooltip />
-                <el-table-column prop="added" label="添加时间" width="160" />
+                <el-table-column prop="folder" :label="t('pages.bookmark.colFolder')" width="200" show-overflow-tooltip />
+                <el-table-column prop="added" :label="t('pages.bookmark.colAdded')" width="160" />
               </el-table>
             </el-card>
           </div>
 
           <div v-if="browserItems.length > 0" class="bb-extra">
             <el-card shadow="never">
-              <template #header>重复 URL（{{ duplicates.length }} 组）</template>
-              <div v-if="duplicates.length === 0" class="ok">没有重复书签</div>
+              <template #header>{{ t('pages.bookmark.duplicateUrls') }}{{ duplicates.length }}{{ t('pages.bookmark.groups') }}）</template>
+              <div v-if="duplicates.length === 0" class="ok">{{ t('pages.bookmark.noDuplicates') }}</div>
               <div v-for="[url, list] in duplicates" :key="url" class="dup">
                 <div class="dup-url mono">{{ url }}</div>
                 <div v-for="l in list" :key="l.path" class="dup-item">· {{ l.path }}</div>
               </div>
             </el-card>
             <el-card shadow="never">
-              <template #header>域名 Top 12</template>
+              <template #header>{{ t('pages.bookmark.topDomains') }}</template>
               <div v-for="[host, n] in domainStats" :key="host" class="stat">
                 <span class="mono host">{{ host }}</span>
                 <el-progress
@@ -742,16 +758,13 @@ onMounted(loadData)
 
           <el-card v-if="!browserItems.length && !browserLoading && !browserError" shadow="never">
             <div class="tips">
-              <p>
-                本 Tab 只读查看本机浏览器原生书签，不会自动写入「我的书签」；
-                要入库请点上方「导入到我的书签」（按分类名与 URL 去重）。
-              </p>
+              <p>{{ t('pages.bookmark.browserTabNote') }}</p>
               <ul>
                 <li>
-                  支持浏览器：{{ BROWSER_PROFILES.map((b) => b.label).join(' / ') }}
+                  {{ t('pages.bookmark.supportedBrowsers') }}{{ BROWSER_PROFILES.map((b) => b.label).join(' / ') }}
                 </li>
-                <li>读取路径：<span class="mono">%LOCALAPPDATA%\&lt;浏览器目录&gt;\User Data\&lt;Profile&gt;\Bookmarks</span></li>
-                <li>Firefox 书签存于 places.sqlite（SQLite），当前不支持</li>
+                <li>{{ t('pages.bookmark.readPath') }}<span class="mono">{{ t('pages.bookmark.readPathValue') }}</span></li>
+                <li>{{ t('pages.bookmark.firefoxUnsupported') }}</li>
               </ul>
             </div>
           </el-card>
@@ -762,9 +775,9 @@ onMounted(loadData)
     <!-- 书签编辑对话框 -->
     <el-dialog v-model="bookmarkDialogVisible" :title="bookmarkDialogTitle" width="480px">
       <el-form label-width="60px">
-        <el-form-item label="名称"><el-input v-model="bookmarkForm.name" placeholder="输入书签名称" /></el-form-item>
-        <el-form-item label="URL"><el-input v-model="bookmarkForm.url" placeholder="输入 URL 地址" /></el-form-item>
-        <el-form-item label="分类">
+        <el-form-item :label="t('pages.bookmark.colName')"><el-input v-model="bookmarkForm.name" :placeholder="t('pages.bookmark.namePlaceholder')" /></el-form-item>
+        <el-form-item label="URL"><el-input v-model="bookmarkForm.url" :placeholder="t('pages.bookmark.urlPlaceholder')" /></el-form-item>
+        <el-form-item :label="t('pages.bookmark.category')">
           <el-tree-select
             v-model="bookmarkForm.categoryId"
             :data="tree"
@@ -774,36 +787,36 @@ onMounted(loadData)
             style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="排序"><el-input-number v-model="bookmarkForm.sort" :min="0" :controls="false" /></el-form-item>
-        <el-form-item label="备注"><el-input v-model="bookmarkForm.remark" type="textarea" :rows="3" placeholder="输入备注信息" /></el-form-item>
+        <el-form-item :label="t('pages.bookmark.orderPlaceholder')"><el-input-number v-model="bookmarkForm.sort" :min="0" :controls="false" /></el-form-item>
+        <el-form-item :label="t('pages.bookmark.colRemark')"><el-input v-model="bookmarkForm.remark" type="textarea" :rows="3" :placeholder="t('pages.bookmark.remarkPlaceholder')" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="bookmarkDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="saveBookmark">保存</el-button>
+        <el-button @click="bookmarkDialogVisible = false">{{ t('pages.bookmark.cancel') }}</el-button>
+        <el-button type="primary" @click="saveBookmark">{{ t('pages.bookmark.save') }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 分类管理对话框 -->
-    <el-dialog v-model="categoryDialogVisible" title="分类管理" width="520px">
+    <el-dialog v-model="categoryDialogVisible" :title="t('pages.bookmark.manageCategories')" width="520px">
       <div class="cat-toolbar">
-        <el-button size="small" type="primary" @click="addCategoryRow">新增分类</el-button>
+        <el-button size="small" type="primary" @click="addCategoryRow">{{ t('pages.bookmark.addCategory') }}</el-button>
       </div>
       <el-table :data="editingCategories" size="small" border max-height="360">
-        <el-table-column label="名称">
+        <el-table-column :label="t('pages.bookmark.colName')">
           <template #default="{ row }"><el-input v-model="row.name" size="small" /></template>
         </el-table-column>
-        <el-table-column label="排序" width="100">
+        <el-table-column :label="t('pages.bookmark.orderPlaceholder')" width="100">
           <template #default="{ row }"><el-input-number v-model="row.sort" size="small" :min="0" :controls="false" /></template>
         </el-table-column>
-        <el-table-column label="操作" width="80">
+        <el-table-column :label="t('pages.bookmark.colActions')" width="80">
           <template #default="{ row }">
-            <el-button size="small" type="danger" @click="deleteCategoryRow(row.id)">删除</el-button>
+            <el-button size="small" type="danger" @click="deleteCategoryRow(row.id)">{{ t('pages.bookmark.delete') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
       <template #footer>
-        <el-button @click="categoryDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="saveCategories">保存</el-button>
+        <el-button @click="categoryDialogVisible = false">{{ t('pages.bookmark.cancel') }}</el-button>
+        <el-button type="primary" @click="saveCategories">{{ t('pages.bookmark.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -853,7 +866,7 @@ onMounted(loadData)
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
 }
 
@@ -916,14 +929,14 @@ onMounted(loadData)
   }
 
   .dim {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
 
 .file-path {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
   word-break: break-all;
 }
@@ -949,7 +962,7 @@ onMounted(loadData)
 }
 
 .node {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 
   em {
     font-style: normal;
@@ -970,7 +983,7 @@ onMounted(loadData)
     gap: 12px;
     padding: 5px 8px;
     border-bottom: 1px dashed var(--el-border-color-lighter);
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
 
     .nm {
       width: 170px;
@@ -993,13 +1006,13 @@ onMounted(loadData)
       width: 150px;
       flex-shrink: 0;
       color: var(--el-text-color-placeholder);
-      font-size: 12px;
+      font-size: var(--yd-font-xs);
     }
   }
 }
 
 .folder-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 
   em {
     font-style: normal;
@@ -1019,13 +1032,13 @@ onMounted(loadData)
   border-bottom: 1px dashed var(--el-border-color-lighter);
 
   .dup-url {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-color-danger);
     word-break: break-all;
   }
 
   .dup-item {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
@@ -1035,7 +1048,7 @@ onMounted(loadData)
   align-items: center;
   gap: 10px;
   padding: 4px 0;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 
   .host {
     width: 160px;
@@ -1056,13 +1069,13 @@ onMounted(loadData)
 }
 
 .ok {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-color-success);
 }
 
 .mono {
   font-family: Consolas, 'Courier New', monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .mt {
@@ -1070,7 +1083,7 @@ onMounted(loadData)
 }
 
 .tips {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   line-height: 1.9;
   color: var(--el-text-color-secondary);
 

@@ -35,6 +35,7 @@ const SPECIALS = [
   { key: 'sticky', label: 'sticky (1000)', descKey: 'pages.permissionCalc.stickyDesc', model: sticky },
 ]
 
+/** 返回八位组。 */
 function octetOf(t: Tri): number {
   return (t.owner ? 4 : 0) + (t.group ? 2 : 0) + (t.other ? 1 : 0)
 }
@@ -46,6 +47,7 @@ const octal = computed(() => {
 })
 
 const symbolicFull = computed(() => {
+  /** 返回 one。 */
   const one = (r: boolean, w: boolean, x: boolean, special: 's' | 'S' | 't' | 'T' | null): string => {
     let s = (r ? 'r' : '-') + (w ? 'w' : '-')
     if (special) s += special
@@ -65,6 +67,7 @@ const chmodSymCmd = computed(() => {
   // 输出符号式备用
   return `chmod u=${permPart('owner')},g=${permPart('group')},o=${permPart('other')} <file>`
 })
+/** 返回权限 Part。 */
 function permPart(which: 'owner' | 'group' | 'other'): string {
   const r = read.value[which], w = write.value[which], x = exec.value[which]
   return (r ? 'r' : '') + (w ? 'w' : '') + (x ? 'x' : '') || '-'
@@ -85,6 +88,7 @@ watch(numInput, (v) => {
   exec.value = { owner: (o & 1) !== 0, group: (g & 1) !== 0, other: (w & 1) !== 0 }
 })
 
+/** 复制内容。 */
 async function copy(text: string) {
   try {
     await navigator.clipboard.writeText(text)
@@ -208,7 +212,7 @@ const COMMON = [
 
   .num-in {
     color: var(--el-text-color-secondary);
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -244,11 +248,11 @@ const COMMON = [
       flex: none;
       min-width: 72px;
       color: var(--el-text-color-secondary);
-      font-size: 13px;
+      font-size: var(--yd-font-xs);
     }
 
     .big {
-      font-size: 18px;
+      font-size: var(--yd-font-md);
       font-weight: 600;
     }
 
@@ -261,6 +265,6 @@ const COMMON = [
 .tip {
   margin-top: 8px;
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 </style>

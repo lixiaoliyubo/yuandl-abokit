@@ -311,6 +311,7 @@ const totalCount = computed(() => GROUPS.reduce((sum, g) => sum + g.items.length
 /** 搜索框宽度 —— 英文提示语更长，260px 会把文字截断 */
 const searchWidth = computed(() => (locale.value === 'en-US' ? '340px' : '260px'))
 
+/** 复制内容。 */
 function copy(item: Hit): void {
   void navigator.clipboard
     .writeText(`${item.keysText} — ${t(item.descKey)}`)
@@ -436,7 +437,7 @@ function copy(item: Hit): void {
       width: 230px;
       flex-shrink: 0;
       font-weight: 700;
-      font-size: 13px;
+      font-size: var(--yd-font-xs);
       /* 横向滚动时按键列固定在左侧 */
       position: sticky;
       left: 0;
@@ -452,7 +453,7 @@ function copy(item: Hit): void {
     .desc {
       flex: 1;
       min-width: 0;
-      font-size: 13px;
+      font-size: var(--yd-font-xs);
       color: var(--el-text-color-secondary);
     }
 
@@ -460,7 +461,7 @@ function copy(item: Hit): void {
     .from {
       flex-shrink: 0;
       padding: 1px 7px;
-      font-size: 11px;
+      font-size: var(--yd-font-xs);
       color: var(--el-text-color-placeholder);
       background: var(--el-fill-color-light);
       border-radius: 9px;
@@ -474,7 +475,7 @@ function copy(item: Hit): void {
 
 .tip {
   padding-top: 8px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
 }
 </style>

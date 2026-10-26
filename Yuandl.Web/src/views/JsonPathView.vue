@@ -122,6 +122,7 @@ async function copyText(text: string, label: string): Promise<void> {
   }
 }
 
+/** 粘贴 JSON。 */
 async function pasteJson(): Promise<void> {
   try {
     input.value = nativeBridgeAvailable.value
@@ -134,6 +135,7 @@ async function pasteJson(): Promise<void> {
   }
 }
 
+/** 打开文件。 */
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
     ElMessage.warning(t('pages.jsonPath.notInHost'))
@@ -162,11 +164,13 @@ async function openFile(): Promise<void> {
   }
 }
 
+/** 加载示例。 */
 function loadDemo(): void {
   input.value = JSONPATH_DEMO_JSON
   expression.value = '$..price'
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   input.value = ''
   expression.value = ''
@@ -357,7 +361,7 @@ const dropLoad: DropLoadOptions = {
 }
 
 .option-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -376,7 +380,7 @@ const dropLoad: DropLoadOptions = {
 }
 
 .samples-label {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -455,7 +459,7 @@ const dropLoad: DropLoadOptions = {
   gap: 8px;
   align-items: center;
   padding: 5px 8px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   border-radius: var(--yd-radius-xs);
   cursor: pointer;
 
@@ -469,7 +473,7 @@ const dropLoad: DropLoadOptions = {
 }
 
 .hit-kind {
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
 }
 
 .hit-path {

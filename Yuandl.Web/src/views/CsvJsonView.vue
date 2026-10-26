@@ -2,6 +2,7 @@
 
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { CodeLanguage } from '@/utils/codeLanguages'
@@ -14,6 +15,7 @@ import {
   JSON_DEMO,
   csvToJson,
   jsonToCsv,
+  type CsvWarning,
 } from '@/utils/csvJson'
 defineOptions({ name: "converters-csv-json" });
 
@@ -29,12 +31,14 @@ defineOptions({ name: "converters-csv-json" });
  *   · **换行默认 CRLF**：生成的文件多半要给 Excel 打开，LF 在部分 Excel 版本里整列粘在一起。
  */
 
+const { t } = useI18n()
+
 const direction = ref<'csv-to-json' | 'json-to-csv'>('csv-to-json')
 
 const csvText = ref('')
 const jsonText = ref('')
 const error = ref('')
-const warnings = ref<string[]>([])
+const warnings = ref<CsvWarning[]>([])
 
 const parseOptions = ref({ ...DEFAULT_CSV_PARSE })
 const buildOptions = ref({ ...DEFAULT_CSV_BUILD })
@@ -56,8 +60,8 @@ const inputLanguage = computed<CodeLanguage>(() =>
   direction.value === 'csv-to-json' ? 'json' : 'json',
 )
 const outputLanguage = computed<CodeLanguage>(() => (direction.value === 'csv-to-json' ? 'json' : 'json'))
-const inputTitle = computed(() => (direction.value === 'csv-to-json' ? '输入 CSV' : '输入 JSON'))
-const outputTitle = computed(() => (direction.value === 'csv-to-json' ? '输出 JSON' : '输出 CSV'))
+const inputTitle = computed(() => (direction.value === 'csv-to-json' ? t('pages.csvJson.titleInputCsv') : t('pages.csvJson.titleInputJson')))
+const outputTitle = computed(() => (direction.value === 'csv-to-json' ? t('pages.csvJson.titleOutputJson') : t('pages.csvJson.titleOutputCsv')))
 const hasInput = computed(() => input.value.trim().length > 0)
 const hasOutput = computed(() => output.value.length > 0)
 const stats = ref<{ rows: number; columns: number }>({ rows: 0, columns: 0 })
@@ -65,10 +69,12 @@ const stats = ref<{ rows: number; columns: number }>({ rows: 0, columns: 0 })
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
+/** 运行转换。 */
 function runConvert(): void {
   if (!hasInput.value) {
     if (direction.value === 'csv-to-json') {
@@ -109,6 +115,7 @@ function runConvert(): void {
 
 watch([input, direction, indent, parseOptions, buildOptions], runConvert, { deep: true })
 
+/** 切换 Direction。 */
 function switchDirection(next: 'csv-to-json' | 'json-to-csv'): void {
   if (next === direction.value) {
     return
@@ -138,6 +145,7 @@ const delimiterModel = computed(() =>
     : buildOptions.value.delimiter,
 )
 
+/** 设置 Delimiter。 */
 function setDelimiter(value: string): void {
   if (direction.value === 'csv-to-json') {
     parseOptions.value.delimiter = value
@@ -158,68 +166,89 @@ async function copyOutput(): Promise<void> {
     } else {
       await navigator.clipboard.writeText(output.value)
     }
-    ElMessage.success('已复制')
+    ElMessage.success(t('pages.csvJson.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.csvJson.copyFailed', { msg: toMessage(cause) }))
   }
 }
 
+/** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
     input.value = nativeBridgeAvailable.value
       ? (await hostApi.native.readClipboardText()).text
       : await navigator.clipboard.readText()
   } catch (cause: unknown) {
-    ElMessage.error(`粘贴失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.csvJson.pasteFailed', { msg: toMessage(cause) }))
   }
 }
 
+/** 打开文件。 */
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前不在宿主中，无法调用原生文件对话框')
+    ElMessage.warning(t('pages.csvJson.notInHost'))
     return
   }
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择文件',
-      filter: 'CSV / JSON 文件 (*.csv;*.tsv;*.json)|*.csv;*.tsv;*.json|所有文件 (*.*)|*.*',
+      title: t('pages.csvJson.pickOpenTitle'),
+      filter: [
+        t('pages.csvJson.filterCsvJsonDesc'),
+        t('pages.csvJson.filterCsvJsonPattern'),
+        t('pages.csvJson.filterAllDesc'),
+        t('pages.csvJson.filterAllPattern'),
+      ].join('|'),
     })
     if (picked.canceled || picked.paths.length === 0) {
       return
     }
     const file = await hostApi.file.readText(picked.paths[0])
     input.value = file.text
-    ElMessage.success(`已读取 ${file.path}`)
+    ElMessage.success(t('pages.csvJson.readOk', { path: file.path }))
   } catch (cause: unknown) {
-    ElMessage.error(`读取失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.csvJson.readFailed', { msg: toMessage(cause) }))
   }
 }
 
+/** 保存输出。 */
 async function saveOutput(): Promise<void> {
   if (!hasOutput.value) {
     return
   }
   if (!fileBridgeAvailable.value) {
-    ElMessage.warning('当前不在宿主中，无法弹出保存对话框')
+    ElMessage.warning(t('pages.csvJson.notInHostSave'))
     return
   }
   const isCsv = direction.value === 'json-to-csv'
   try {
     const picked = await hostApi.file.pickSave({
-      title: '保存结果',
-      filter: isCsv ? 'CSV 文件 (*.csv)|*.csv|所有文件 (*.*)|*.*' : 'JSON 文件 (*.json)|*.json|所有文件 (*.*)|*.*',
+      title: t('pages.csvJson.pickSaveTitle'),
+      filter: isCsv
+        ? [
+          t('pages.csvJson.filterCsvDesc'),
+          t('pages.csvJson.filterCsvPattern'),
+          t('pages.csvJson.filterAllDesc'),
+          t('pages.csvJson.filterAllPattern'),
+        ].join('|')
+        : [
+          t('pages.csvJson.filterJsonDesc'),
+          t('pages.csvJson.filterJsonPattern'),
+          t('pages.csvJson.filterAllDesc'),
+          t('pages.csvJson.filterAllPattern'),
+        ].join('|'),
       fileName: isCsv ? 'data.csv' : 'data.json',
     })
     if (picked.canceled || !picked.path) {
       return
     }
     const written = await hostApi.file.writeText(picked.path, output.value)
-    ElMessage.success(`已保存 ${written.path}`)
+    ElMessage.success(t('pages.csvJson.saved', { path: written.path }))
   } catch (cause: unknown) {
-    ElMessage.error(`保存失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.csvJson.saveFailed', { msg: toMessage(cause) }))
   }
 }
 
+/** 加载示例。 */
 function loadDemo(): void {
   if (direction.value === 'csv-to-json') {
     csvText.value = CSV_DEMO
@@ -228,6 +257,7 @@ function loadDemo(): void {
   }
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   csvText.value = ''
   jsonText.value = ''
@@ -258,31 +288,31 @@ const dropLoad: DropLoadOptions = {
   <div class="csv-json" v-drop-load="dropLoad">
     <el-card shadow="never" class="options">
       <div class="option-row">
-        <span class="option-label">转换</span>
+        <span class="option-label">{{ t('pages.csvJson.labelDirection') }}</span>
         <el-radio-group v-model="directionModel">
           <el-radio-button value="csv-to-json">CSV → JSON</el-radio-button>
           <el-radio-button value="json-to-csv">JSON → CSV</el-radio-button>
         </el-radio-group>
 
-        <span class="option-label">分隔符</span>
+        <span class="option-label">{{ t('pages.csvJson.labelDelimiter') }}</span>
         <el-select
           :model-value="delimiterModel"
           class="w-190"
           @update:model-value="setDelimiter"
         >
-          <el-option v-for="item in DELIMITERS" :key="item.value" :label="item.label" :value="item.value" />
+          <el-option v-for="item in DELIMITERS" :key="item.value" :label="t(item.labelKey)" :value="item.value" />
         </el-select>
 
         <template v-if="direction === 'csv-to-json'">
-          <el-checkbox v-model="parseOptions.header">首行是表头</el-checkbox>
-          <el-checkbox v-model="parseOptions.inferTypes">类型推断</el-checkbox>
-          <el-checkbox v-model="parseOptions.skipEmptyLines">跳过空行</el-checkbox>
+          <el-checkbox v-model="parseOptions.header">{{ t('pages.csvJson.optHeaderFirstRow') }}</el-checkbox>
+          <el-checkbox v-model="parseOptions.inferTypes">{{ t('pages.csvJson.optInferTypes') }}</el-checkbox>
+          <el-checkbox v-model="parseOptions.skipEmptyLines">{{ t('pages.csvJson.optSkipEmptyLines') }}</el-checkbox>
         </template>
 
         <template v-else>
-          <el-checkbox v-model="buildOptions.header">输出表头</el-checkbox>
-          <el-checkbox v-model="buildOptions.stringifyNested">嵌套对象 JSON 化</el-checkbox>
-          <span class="option-label">换行</span>
+          <el-checkbox v-model="buildOptions.header">{{ t('pages.csvJson.optOutputHeader') }}</el-checkbox>
+          <el-checkbox v-model="buildOptions.stringifyNested">{{ t('pages.csvJson.optStringifyNested') }}</el-checkbox>
+          <span class="option-label">{{ t('pages.csvJson.labelNewline') }}</span>
           <el-radio-group v-model="buildOptions.newline">
             <el-radio-button value="\r\n">CRLF</el-radio-button>
             <el-radio-button value="\n">LF</el-radio-button>
@@ -290,21 +320,19 @@ const dropLoad: DropLoadOptions = {
         </template>
 
         <div class="option-actions">
-          <el-button :disabled="!hasInput" @click="loadDemo">示例</el-button>
-          <el-button :disabled="!hasOutput" @click="saveOutput">保存</el-button>
-          <el-button :disabled="!hasOutput" @click="copyOutput">复制</el-button>
-          <el-button :disabled="!input && !output" @click="clearAll">清空</el-button>
+          <el-button :disabled="!hasInput" @click="loadDemo">{{ t('pages.csvJson.btnDemo') }}</el-button>
+          <el-button :disabled="!hasOutput" @click="saveOutput">{{ t('pages.csvJson.btnSave') }}</el-button>
+          <el-button :disabled="!hasOutput" @click="copyOutput">{{ t('pages.csvJson.btnCopy') }}</el-button>
+          <el-button :disabled="!input && !output" @click="clearAll">{{ t('pages.csvJson.btnClear') }}</el-button>
         </div>
       </div>
 
       <div class="hint">
         <template v-if="direction === 'csv-to-json'">
-          支持引号内的逗号与换行（RFC 4180）、自动剥离 Excel 的 BOM。类型推断默认<strong>关闭</strong>：
-          长数字（订单号 / 身份证号）转 number 会丢精度。
+          {{ t('pages.csvJson.hintCsvToJson') }}
         </template>
         <template v-else>
-          接受对象数组、单个对象，或含数组字段的对象（自动取出该数组）。列取所有出现过的键，
-          缺字段按空值补齐。
+          {{ t('pages.csvJson.hintJsonToCsv') }}
         </template>
       </div>
     </el-card>
@@ -315,7 +343,7 @@ const dropLoad: DropLoadOptions = {
       type="error"
       :closable="false"
       show-icon
-      title="转换失败"
+      :title="t('pages.csvJson.alertErrorTitle')"
       :description="error"
     />
     <el-alert
@@ -325,8 +353,8 @@ const dropLoad: DropLoadOptions = {
       type="warning"
       :closable="false"
       show-icon
-      title="提示"
-      :description="warn"
+      :title="t('pages.csvJson.alertWarnTitle')"
+      :description="t(`pages.csvJson.warnings.${warn.key}`, warn.params ?? {})"
     />
 
     <div class="panes">
@@ -335,10 +363,10 @@ const dropLoad: DropLoadOptions = {
           <div class="pane-header">
             <span class="pane-title">{{ inputTitle }}</span>
             <span class="pane-actions">
-              <el-tag v-if="hasInput" size="small" effect="plain">{{ input.length }} 字符</el-tag>
-              <el-button size="small" text @click="pasteInput">粘贴</el-button>
+              <el-tag v-if="hasInput" size="small" effect="plain">{{ t('pages.csvJson.charCount', { count: input.length }) }}</el-tag>
+              <el-button size="small" text @click="pasteInput">{{ t('pages.csvJson.btnPaste') }}</el-button>
               <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
-                打开文件
+                {{ t('pages.csvJson.btnOpenFile') }}
               </el-button>
             </span>
           </div>
@@ -347,7 +375,7 @@ const dropLoad: DropLoadOptions = {
           v-model="input"
           class="editor"
           :language="inputLanguage"
-          :placeholder="direction === 'csv-to-json' ? '粘贴 CSV / TSV 内容' : '粘贴 JSON 数组'"
+          :placeholder="direction === 'csv-to-json' ? t('pages.csvJson.placeholderCsv') : t('pages.csvJson.placeholderJson')"
         />
       </el-card>
 
@@ -357,9 +385,9 @@ const dropLoad: DropLoadOptions = {
             <span class="pane-title">{{ outputTitle }}</span>
             <span class="pane-actions">
               <el-tag v-if="stats.rows" size="small" effect="plain">
-                {{ stats.rows }} 行 × {{ stats.columns }} 列
+                {{ t('pages.csvJson.rowColumnCount', { rows: stats.rows, columns: stats.columns }) }}
               </el-tag>
-              <el-tag v-if="hasOutput" size="small" effect="plain">{{ output.length }} 字符</el-tag>
+              <el-tag v-if="hasOutput" size="small" effect="plain">{{ t('pages.csvJson.charCount', { count: output.length }) }}</el-tag>
             </span>
           </div>
         </template>
@@ -367,7 +395,7 @@ const dropLoad: DropLoadOptions = {
           class="editor"
           :model-value="output"
           :language="outputLanguage"
-          placeholder="转换结果显示在这里"
+          :placeholder="t('pages.csvJson.placeholderOutput')"
           readonly
         />
       </el-card>
@@ -403,7 +431,7 @@ const dropLoad: DropLoadOptions = {
 }
 
 .option-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -419,7 +447,7 @@ const dropLoad: DropLoadOptions = {
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }

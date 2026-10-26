@@ -109,6 +109,7 @@ const totalCount = computed(
   () => filteredGroups.value.reduce((sum, group) => sum + group.items.length, 0),
 )
 
+/** 复制文本。 */
 async function copyText(text: string, label: string): Promise<void> {
   if (!text) {
     return
@@ -152,7 +153,7 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
         <el-radio-group v-model="activeTab">
           <el-radio-button value="status">{{ t('pages.cheatSheet.tabStatus') }}</el-radio-button>
           <el-radio-button value="ua">{{ t('pages.cheatSheet.tabUa') }}</el-radio-button>
-          <el-radio-button value="content">{{ t('pages.cheatSheet.tabContent') }}</el-radio-button>
+          <el-radio-button value="content">{{ t('pages.cheatSheet.labelContent') }}</el-radio-button>
           <el-radio-button value="mime">{{ t('pages.cheatSheet.tabMime') }}</el-radio-button>
         </el-radio-group>
 
@@ -297,7 +298,7 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -332,7 +333,7 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
   gap: 10px;
   align-items: baseline;
   padding: 7px 14px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   cursor: pointer;
 }
 
@@ -391,7 +392,7 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
 }
 
 .note {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.5;
   color: var(--el-text-color-secondary);
 }
@@ -402,13 +403,13 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
 }
 
 .ua-value {
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   word-break: break-all;
 }
 
 .ct-value {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   word-break: break-all;
 }

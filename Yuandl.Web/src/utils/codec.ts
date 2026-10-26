@@ -91,6 +91,7 @@ export function decodeHtml(value: string): string {
   )
 }
 
+/** 由代码点。 */
 function fromCodePoint(original: string, code: number): string {
   if (!Number.isInteger(code) || code < 0 || code > 0x10ffff) {
     return original

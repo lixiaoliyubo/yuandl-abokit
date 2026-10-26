@@ -3,11 +3,12 @@
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   DEFAULT_PORTS_UI,
   DEMO_URLS,
-  SCHEME_HINTS,
+  SCHEME_HINT_KEYS,
   buildUrl,
   distinctKeys,
   duplicateKeys,
@@ -34,6 +35,7 @@ defineOptions({ name: "utility-url-parser" });
 
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const { t, locale } = useI18n()
 
 const input = ref('')
 const parsed = computed(() => parseUrl(input.value))
@@ -103,16 +105,23 @@ const rawBuilt = computed(() =>
 )
 
 const hasInput = computed(() => input.value.trim().length > 0)
-const schemeHint = computed(() => SCHEME_HINTS[scheme.value] ?? '')
+const schemeHint = computed(() => {
+  const key = SCHEME_HINT_KEYS[scheme.value]
+  return key ? t(key) : ''
+})
 const dupKeys = computed(() => duplicateKeys(pairs.value))
 const keys = computed(() => distinctKeys(pairs.value))
 const defaultPort = computed(() => DEFAULT_PORTS_UI[scheme.value] ?? '')
+/** 列表分隔符：中文用「、」，英文用 ", " */
+const listSeparator = computed(() => (locale.value === 'en-US' ? ', ' : '、'))
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
-async function copyText(text: string, label = '内容'): Promise<void> {
+/** 复制文本。 */
+async function copyText(text: string, label?: string): Promise<void> {
   if (!text) {
     return
   }
@@ -122,9 +131,9 @@ async function copyText(text: string, label = '内容'): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`${label}已复制`)
+    ElMessage.success(t('pages.urlParser.copied', { label: label ?? t('pages.urlParser.contentLabel') }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.urlParser.copyFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -134,9 +143,10 @@ async function copyText(text: string, label = '内容'): Promise<void> {
 
 function loadDemo(value: string): void {
   input.value = value
-  ElMessage.success('已载入示例')
+  ElMessage.success(t('pages.urlParser.demoLoaded'))
 }
 
+/** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
     let text = ''
@@ -147,20 +157,21 @@ async function pasteInput(): Promise<void> {
       text = await navigator.clipboard.readText()
     }
     if (!text.trim()) {
-      ElMessage.info('剪贴板里没有文本')
+      ElMessage.info(t('pages.urlParser.clipboardEmpty'))
       return
     }
     input.value = text.trim().split(/\r?\n/)[0]
   } catch (cause: unknown) {
-    ElMessage.error(`读取剪贴板失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.urlParser.readClipboardFailed', { msg: toMessage(cause) }))
   }
 }
 
+/** 打开文件。 */
 async function openFile(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
-      title: '选择含 URL 的文件',
-      filter: '文本文件 (*.txt;*.log;*.json;*.csv;*.md)|*.txt;*.log;*.json;*.csv;*.md|所有文件 (*.*)|*.*',
+      title: t('pages.urlParser.pickTitle'),
+      filter: pickFilter.value,
     })
     if (picked.canceled || picked.paths.length === 0) {
       return
@@ -172,17 +183,33 @@ async function openFile(): Promise<void> {
       .map((line) => line.trim())
       .find((line) => line.length > 0)
     input.value = first ?? ''
-    ElMessage.success(first ? '已载入文件中的第一条 URL' : '文件里没有可用内容')
+    ElMessage.success(first ? t('pages.urlParser.loadedFromFile') : t('pages.urlParser.fileEmpty'))
   } catch (cause: unknown) {
-    ElMessage.error(`打开文件失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.urlParser.openFailed', { msg: toMessage(cause) }))
   }
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   input.value = ''
 }
 
-const dropLoad: DropLoadOptions = {
+/**
+ * 原生「打开文件」对话框的过滤器。
+ *
+ * 🔴 `|` 是 vue-i18n 的复数分隔符 —— 词条里不能出现裸竖线，
+ *    所以拆成「描述 / 通配符」四条词条，这里用 `join('|')` 拼回去。
+ */
+const pickFilter = computed(() =>
+  [
+    t('pages.urlParser.pickFilterText'),
+    t('pages.urlParser.pickFilterTextPattern'),
+    t('pages.urlParser.pickFilterAll'),
+    t('pages.urlParser.pickFilterAllPattern'),
+  ].join('|'),
+)
+
+const dropLoad = computed<DropLoadOptions>(() => ({
   exts: ['.txt', '.log', '.json', '.csv', '.md', '.http'],
   onLoad: (content) => {
     const first = content
@@ -193,8 +220,8 @@ const dropLoad: DropLoadOptions = {
       input.value = first
     }
   },
-  hint: '松开载入文件中的 URL',
-}
+  hintKey: 'pages.urlParser.dropHint',
+}))
 
 /* -------------------------------------------------------------------------- */
 /* 参数表操作                                                                   */
@@ -204,14 +231,17 @@ function addPair(): void {
   pairs.value.push({ key: '', value: '', enabled: true })
 }
 
+/** 移除键值对。 */
 function removePair(index: number): void {
   pairs.value.splice(index, 1)
 }
 
+/** 清空键值对。 */
 function clearPairs(): void {
   pairs.value = []
 }
 
+/** 切换全部。 */
 function toggleAll(enabled: boolean): void {
   for (const pair of pairs.value) {
     pair.enabled = enabled
@@ -232,6 +262,7 @@ function switchScheme(target: string): void {
 }
 
 const quickHosts = ['localhost', '127.0.0.1']
+/** 设置主机。 */
 function setHost(value: string): void {
   host.value = value
 }
@@ -241,11 +272,13 @@ function setHost(value: string): void {
   <div class="url-parser" v-drop-load="dropLoad">
     <el-card shadow="never" class="block">
       <div class="block-header">
-        <span class="block-title">原始 URL</span>
+        <span class="block-title">{{ t('pages.urlParser.rawUrl') }}</span>
         <span class="block-actions">
-          <el-button size="small" text @click="pasteInput">粘贴</el-button>
-          <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">打开文件</el-button>
-          <el-button size="small" text :disabled="!hasInput" @click="clearAll">清空</el-button>
+          <el-button size="small" text @click="pasteInput">{{ t('pages.urlParser.paste') }}</el-button>
+          <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">{{
+            t('pages.urlParser.openFile')
+          }}</el-button>
+          <el-button size="small" text :disabled="!hasInput" @click="clearAll">{{ t('pages.urlParser.clear') }}</el-button>
         </span>
       </div>
 
@@ -254,14 +287,14 @@ function setHost(value: string): void {
         type="textarea"
         :rows="2"
         resize="none"
-        placeholder="粘贴任意形态的 URL：带中文、缺协议、含账号密码都可以"
+        :placeholder="t('pages.urlParser.inputPlaceholder')"
         class="url-input"
       />
 
       <div class="row">
-        <span class="row-label">示例</span>
-        <el-button v-for="demo in DEMO_URLS" :key="demo.label" size="small" @click="loadDemo(demo.value)">
-          {{ demo.label }}
+        <span class="row-label">{{ t('pages.urlParser.demo') }}</span>
+        <el-button v-for="demo in DEMO_URLS" :key="demo.labelKey" size="small" @click="loadDemo(demo.value)">
+          {{ t(demo.labelKey) }}
         </el-button>
       </div>
     </el-card>
@@ -270,16 +303,18 @@ function setHost(value: string): void {
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">结构</span>
+            <span class="pane-title">{{ t('pages.urlParser.structure') }}</span>
             <span class="pane-actions">
-              <el-tag v-if="parsed.relative" size="small" type="warning" effect="plain">相对路径</el-tag>
+              <el-tag v-if="parsed.relative" size="small" type="warning" effect="plain">{{
+                t('pages.urlParser.relativePath')
+              }}</el-tag>
               <el-tag v-if="schemeHint" size="small" effect="plain">{{ schemeHint }}</el-tag>
             </span>
           </div>
         </template>
 
         <el-descriptions :column="1" border size="small" class="struct">
-          <el-descriptions-item label="协议">
+          <el-descriptions-item :label="t('pages.urlParser.scheme')">
             <div class="field-row">
               <el-input v-model="scheme" size="small" class="w-120" placeholder="https" />
               <el-button size="small" text @click="switchScheme('http')">http</el-button>
@@ -289,14 +324,25 @@ function setHost(value: string): void {
             </div>
           </el-descriptions-item>
 
-          <el-descriptions-item label="账号">
+          <el-descriptions-item :label="t('pages.urlParser.account')">
             <div class="field-row">
-              <el-input v-model="username" size="small" class="w-140" placeholder="用户名（可空）" />
-              <el-input v-model="password" size="small" class="w-140" placeholder="密码（可空）" show-password />
+              <el-input
+                v-model="username"
+                size="small"
+                class="w-140"
+                :placeholder="t('pages.urlParser.usernamePlaceholder')"
+              />
+              <el-input
+                v-model="password"
+                size="small"
+                class="w-140"
+                :placeholder="t('pages.urlParser.passwordPlaceholder')"
+                show-password
+              />
             </div>
           </el-descriptions-item>
 
-          <el-descriptions-item label="主机">
+          <el-descriptions-item :label="t('pages.urlParser.host')">
             <div class="field-row">
               <el-input v-model="host" size="small" class="flex-1" placeholder="example.com" />
               <el-button v-for="item in quickHosts" :key="item" size="small" text @click="setHost(item)">
@@ -305,26 +351,37 @@ function setHost(value: string): void {
             </div>
           </el-descriptions-item>
 
-          <el-descriptions-item label="端口">
+          <el-descriptions-item :label="t('pages.urlParser.port')">
             <div class="field-row">
-              <el-input v-model="port" size="small" class="w-120" :placeholder="defaultPort ? `默认 ${defaultPort}` : '可空'" />
-              <el-tag v-if="port && defaultPort === port" size="small" type="info" effect="plain">默认端口，可省略</el-tag>
+              <el-input
+                v-model="port"
+                size="small"
+                class="w-120"
+                :placeholder="
+                  defaultPort
+                    ? t('pages.urlParser.defaultPortPlaceholder', { port: defaultPort })
+                    : t('pages.urlParser.portOptional')
+                "
+              />
+              <el-tag v-if="port && defaultPort === port" size="small" type="info" effect="plain">{{
+                t('pages.urlParser.defaultPortTag')
+              }}</el-tag>
             </div>
           </el-descriptions-item>
 
-          <el-descriptions-item label="路径">
+          <el-descriptions-item :label="t('pages.urlParser.path')">
             <el-input v-model="path" size="small" placeholder="/api/v1/users" />
           </el-descriptions-item>
 
-          <el-descriptions-item label="锚点">
-            <el-input v-model="hash" size="small" placeholder="（# 之后的部分）" />
+          <el-descriptions-item :label="t('pages.urlParser.hash')">
+            <el-input v-model="hash" size="small" :placeholder="t('pages.urlParser.hashPlaceholder')" />
           </el-descriptions-item>
         </el-descriptions>
 
         <el-alert
           v-for="(note, index) in parsed.notes"
           :key="index"
-          :title="note"
+          :title="t(note.key, note.params ?? {})"
           type="info"
           :closable="false"
           show-icon
@@ -335,68 +392,97 @@ function setHost(value: string): void {
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="pane-header">
-            <span class="pane-title">查询参数（{{ pairs.filter((p) => p.enabled).length }} / {{ pairs.length }} 启用）</span>
+            <span class="pane-title">{{
+              t('pages.urlParser.queryTitle', {
+                enabled: pairs.filter((p) => p.enabled).length,
+                total: pairs.length,
+              })
+            }}</span>
             <span class="pane-actions">
-              <el-button size="small" text @click="addPair">添加</el-button>
-              <el-button size="small" text :disabled="pairs.length === 0" @click="sortPairs">按名排序</el-button>
-              <el-button size="small" text :disabled="pairs.length === 0" @click="clearPairs">清空</el-button>
+              <el-button size="small" text @click="addPair">{{ t('pages.urlParser.add') }}</el-button>
+              <el-button size="small" text :disabled="pairs.length === 0" @click="sortPairs">{{
+                t('pages.urlParser.sortByName')
+              }}</el-button>
+              <el-button size="small" text :disabled="pairs.length === 0" @click="clearPairs">{{
+                t('pages.urlParser.clear')
+              }}</el-button>
             </span>
           </div>
         </template>
 
         <div class="tool-row">
-          <el-checkbox :model-value="true" @change="toggleAll(true)">全启用</el-checkbox>
-          <el-checkbox :model-value="false" @change="toggleAll(false)">全禁用</el-checkbox>
-          <el-tag v-if="keys.length" size="small" effect="plain">{{ keys.length }} 个不同键</el-tag>
+          <el-checkbox :model-value="true" @change="toggleAll(true)">{{ t('pages.urlParser.enableAll') }}</el-checkbox>
+          <el-checkbox :model-value="false" @change="toggleAll(false)">{{
+            t('pages.urlParser.disableAll')
+          }}</el-checkbox>
+          <el-tag v-if="keys.length" size="small" effect="plain">{{
+            t('pages.urlParser.distinctKeys', { count: keys.length })
+          }}</el-tag>
           <el-tag v-if="dupKeys.length" size="small" type="warning" effect="plain">
-            重复键：{{ dupKeys.join('、') }}
+            {{ t('pages.urlParser.duplicateKeys', { keys: dupKeys.join(listSeparator) }) }}
           </el-tag>
           <span class="spacer" />
-          <el-checkbox v-model="options.encodeQuery" size="small">编码</el-checkbox>
-          <el-checkbox v-model="options.bareEmptyValue" size="small">空值输出裸键</el-checkbox>
+          <el-checkbox v-model="options.encodeQuery" size="small">{{ t('pages.urlParser.encode') }}</el-checkbox>
+          <el-checkbox v-model="options.bareEmptyValue" size="small">{{
+            t('pages.urlParser.bareEmptyValue')
+          }}</el-checkbox>
         </div>
 
-        <el-empty v-if="pairs.length === 0" description="没有查询参数" :image-size="70" />
+        <el-empty v-if="pairs.length === 0" :description="t('pages.urlParser.noQueryParams')" :image-size="70" />
         <div v-else class="pair-list">
           <div v-for="(pair, index) in pairs" :key="index" class="pair-row">
             <el-checkbox v-model="pair.enabled" class="pair-enabled" />
-            <el-input v-model="pair.key" size="small" class="pair-key" placeholder="键" />
+            <el-input v-model="pair.key" size="small" class="pair-key" :placeholder="t('pages.urlParser.keyPlaceholder')" />
             <span class="pair-eq">=</span>
-            <el-input v-model="pair.value" size="small" class="pair-value" placeholder="值" />
-            <el-button size="small" text @click="copyText(pair.value, '值')">复制值</el-button>
-            <el-button size="small" text type="danger" @click="removePair(index)">删除</el-button>
+            <el-input
+              v-model="pair.value"
+              size="small"
+              class="pair-value"
+              :placeholder="t('pages.urlParser.valuePlaceholder')"
+            />
+            <el-button size="small" text @click="copyText(pair.value, t('pages.urlParser.valuePlaceholder'))">{{
+              t('pages.urlParser.copyValue')
+            }}</el-button>
+            <el-button size="small" text type="danger" @click="removePair(index)">{{
+              t('pages.urlParser.remove')
+            }}</el-button>
           </div>
         </div>
 
         <div class="query-preview">
-          <span class="query-label">query 串</span>
-          <code class="query-text">{{ pairsToQueryString(pairs) || '（空）' }}</code>
+          <span class="query-label">{{ t('pages.urlParser.queryLabel') }}</span>
+          <code class="query-text">{{ pairsToQueryString(pairs) || t('pages.urlParser.emptyParen') }}</code>
         </div>
       </el-card>
     </div>
 
     <el-card shadow="never" class="block">
       <div class="block-header">
-        <span class="block-title">重拼结果</span>
+        <span class="block-title">{{ t('pages.urlParser.rebuildTitle') }}</span>
         <span class="block-actions">
-          <el-checkbox v-model="options.encodePath" size="small">编码路径</el-checkbox>
-          <el-button size="small" text :disabled="!built" @click="copyText(built, 'URL')">复制 URL</el-button>
+          <el-checkbox v-model="options.encodePath" size="small">{{ t('pages.urlParser.encodePath') }}</el-checkbox>
+          <el-button size="small" text :disabled="!built" @click="copyText(built, 'URL')">{{
+            t('pages.urlParser.copyUrl')
+          }}</el-button>
         </span>
       </div>
 
       <div class="result-box">
-        <code class="result-text">{{ built || '（无内容）' }}</code>
+        <code class="result-text">{{ built || t('pages.urlParser.noContent') }}</code>
       </div>
 
       <div v-if="rawBuilt !== built" class="compare">
-        <span class="compare-label">未编码对比</span>
+        <span class="compare-label">{{ t('pages.urlParser.unencodedCompare') }}</span>
         <code class="compare-text">{{ rawBuilt }}</code>
       </div>
 
       <div class="hint">
-        解析用宽松正则（缺协议自动补 http、中文原样展示），结构由原生 <code>URL</code> 复核。
-        query 按<strong>有序键值对</strong>保存，重复键（如 <code>tag=a&amp;tag=b</code>）不会被合并 —— 它们在服务端是两条独立记录。
-        取消勾选某行的「启用」可以临时去掉参数试效果，不用删。
+        {{ t('pages.urlParser.hintIntro') }} <code>URL</code> {{ t('pages.urlParser.hintIntroAfter') }}
+        {{ t('pages.urlParser.hintQueryBefore') }}<strong>{{ t('pages.urlParser.hintQueryStrong') }}</strong>{{
+          t('pages.urlParser.hintQueryAfter')
+        }}
+        <code>tag=a&amp;tag=b</code>{{ t('pages.urlParser.hintQueryEnd') }}
+        {{ t('pages.urlParser.hintToggle') }}
       </div>
     </el-card>
   </div>
@@ -432,7 +518,7 @@ function setHost(value: string): void {
 }
 
 .block-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
 }
 
@@ -445,7 +531,7 @@ function setHost(value: string): void {
 .url-input {
   :deep(textarea) {
     font-family: 'Cascadia Mono', Consolas, monospace;
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     line-height: 1.6;
   }
 }
@@ -462,7 +548,7 @@ function setHost(value: string): void {
 }
 
 .row-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -496,7 +582,7 @@ function setHost(value: string): void {
 }
 
 .pane-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
 }
 
@@ -540,7 +626,7 @@ function setHost(value: string): void {
   padding: 4px 10px;
 
   :deep(.el-alert__title) {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
   }
 }
 
@@ -599,7 +685,7 @@ function setHost(value: string): void {
 
 .query-label {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -607,7 +693,7 @@ function setHost(value: string): void {
   flex: 1;
   min-width: 0;
   font-family: 'Cascadia Mono', Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   word-break: break-all;
 }
 
@@ -619,7 +705,7 @@ function setHost(value: string): void {
 
 .result-text {
   font-family: 'Cascadia Mono', Consolas, monospace;
-  font-size: 14px;
+  font-size: var(--yd-font-base);
   word-break: break-all;
   user-select: text;
 }
@@ -632,7 +718,7 @@ function setHost(value: string): void {
 
 .compare-label {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -640,13 +726,13 @@ function setHost(value: string): void {
   flex: 1;
   min-width: 0;
   font-family: 'Cascadia Mono', Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   word-break: break-all;
   color: var(--el-text-color-regular);
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 

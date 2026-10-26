@@ -20,6 +20,7 @@ const filtered = computed(() => {
   return MIME_TYPES.filter((item) => item.ext.toLowerCase().includes(q) || item.mime.toLowerCase().includes(q))
 })
 
+/** 复制文本。 */
 function copyText(text: string): void {
   if (!text) return
   navigator.clipboard
@@ -28,11 +29,13 @@ function copyText(text: string): void {
     .catch((cause: unknown) => ElMessage.error(t('pages.mimeType.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) })))
 }
 
+/** 响应行点击事件。 */
 function onRowClick(item: { ext: string; mime: string; desc: string }): void {
   const content = `${item.ext} - ${item.mime}${item.desc ? ` (${item.desc})` : ''}`
   copyText(content)
 }
 
+/** 响应清空事件。 */
 function onClear(): void {
   searchText.value = ''
 }
@@ -64,7 +67,7 @@ function onClear(): void {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .mime-type {
   display: flex;
   flex-direction: column;
@@ -85,7 +88,7 @@ function onClear(): void {
 }
 
 .toolbar-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   white-space: nowrap;
 }
@@ -99,6 +102,6 @@ function onClear(): void {
 .count {
   flex-shrink: 0;
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 </style>

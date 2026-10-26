@@ -38,6 +38,7 @@ const trailDash = computed(() => `${(C * pct.value) / 100} ${C}`)
 /** 能量头角度：-90°（正上方）起顺时针一整圈 */
 const headDeg = computed(() => -90 + pct.value * 3.6)
 
+/** 返回 pos。 */
 function pos(deg: number): { x: number; y: number } {
   const rad = (deg * Math.PI) / 180
   return { x: 100 + R * Math.cos(rad), y: 100 + R * Math.sin(rad) }
@@ -89,6 +90,7 @@ let spawnTimer: number | undefined
 let loopRaf = 0
 let lastTs = 0
 
+/** 循环。 */
 function loop(ts: number): void {
   const dt = Math.min(50, ts - (lastTs || ts)) / 1000
   lastTs = ts
@@ -100,6 +102,7 @@ function loop(ts: number): void {
   loopRaf = requestAnimationFrame(loop)
 }
 
+/** 启动循环。 */
 function startLoop(): void {
   if (spawnTimer !== undefined) return
   lastTs = 0
@@ -119,6 +122,7 @@ function startLoop(): void {
   }, 110)
 }
 
+/** 停止循环。 */
 function stopLoop(): void {
   if (spawnTimer !== undefined) {
     window.clearInterval(spawnTimer)
@@ -141,6 +145,7 @@ watch(
 const shocks = ref<number[]>([])
 let sid = 0
 
+/** 处理闪屏。 */
 function flash(): void {
   const id = ++sid
   shocks.value.push(id)
@@ -250,7 +255,7 @@ defineExpose({ flash })
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .energy-ring {
   position: relative;
   display: inline-flex;

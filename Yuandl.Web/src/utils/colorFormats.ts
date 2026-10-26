@@ -186,6 +186,7 @@ function min255(r: number, g: number, b: number): number {
   return Math.min(r, g, b) / 255
 }
 
+/** 返回 max255。 */
 function max255(r: number, g: number, b: number): number {
   return Math.max(r, g, b) / 255
 }
@@ -385,6 +386,7 @@ export function colorVariations(c: Rgb): [Rgb, Rgb, Rgb, Rgb] {
   const hueCoefficient = 1 - value < 0.15 ? 1 : 0
   const hueCoefficient2 = value - 0.3 < 0 ? 1 : 0
 
+  /** 转换为 RGB。 */
   const toRgb = (rgb: [number, number, number]): Rgb => ({ a: 255, r: rgb[0], g: rgb[1], b: rgb[2] })
 
   return [
@@ -571,11 +573,13 @@ function colorByteFormatted(value: number, paramFormat: string): string {
   }
 }
 
+/** 格式化十六进制。 */
 function formatHex1(v: number, upper: boolean): string {
   const s = v.toString(16)
   return upper ? s.toUpperCase() : s
 }
 
+/** 格式化十六进制。 */
 function formatHex2(v: number, upper: boolean): string {
   const s = v.toString(16).padStart(2, '0')
   return upper ? s.toUpperCase() : s
@@ -873,6 +877,7 @@ export function colorToHexKeepingHash(c: Rgb, existingText: string): string {
   return ((existingText ?? '').startsWith('#') ? '#' : '') + colorToHex(c)
 }
 
+/** 转换为十六进制。 */
 function toHex2(v: number): string {
   return v.toString(16).padStart(2, '0')
 }

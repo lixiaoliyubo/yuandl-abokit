@@ -63,6 +63,7 @@ export function prettyJsonLossless(text: string, indentWidth = 2): string {
   return serializeJson(root, 0, indentWidth)
 }
 
+/** 序列化 JSON。 */
 function serializeJson(node: JsonNode, depth: number, width: number): string {
   const pad = ' '.repeat(depth * width)
   const padInner = ' '.repeat((depth + 1) * width)
@@ -127,6 +128,7 @@ export function prettyXml(text: string, indentWidth = 2): string {
 /** 响应正文的语言判定（决定要不要格式化、用哪套格式、代码高亮走哪条路） */
 export type BodyLanguage = 'json' | 'xml' | 'html' | 'text' | 'binary'
 
+/** 检测语言。 */
 export function detectLanguage(contentType: string | null | undefined, body: string): BodyLanguage {
   const type = (contentType ?? '').toLowerCase()
 
@@ -180,12 +182,25 @@ export function prettyBody(body: string, language: BodyLanguage): PrettyResult {
   return { text: body, applied: false }
 }
 
-/** 响应状态行的展示文本，如 `200 OK` */
+/** 响应状态行的语义分类（「未发送 / 已取消」这两类固定文案由视图层翻译） */
+export type StatusLineKind = 'notSent' | 'canceled' | 'error' | 'ok'
+
+/**
+ * 状态行的语义分类。
+ *
+ * 🔴 「未发送 / 已取消」是**界面文案**，工具层不碰语言 —— 由视图按 kind
+ *    取对应词条（`pages.apiClientResponse.statusNotSent` / `statusCanceled`）。
+ */
+export function statusLineKind(response: ApiHttpResponse | null): StatusLineKind {
+  if (!response) return 'notSent'
+  if (!response.ok) return response.errorCode === 'Canceled' ? 'canceled' : 'error'
+  return 'ok'
+}
+
+/** 响应状态行的展示文本，如 `200 OK`（仅在有实际响应时有值） */
 export function statusLine(response: ApiHttpResponse | null): string {
-  if (!response) return '未发送'
-  if (!response.ok) {
-    return response.errorCode === 'Canceled' ? '已取消' : (response.errorCode ?? 'Error')
-  }
+  if (!response) return ''
+  if (!response.ok) return response.errorCode ?? 'Error'
 
   const text = response.statusText?.trim()
   return text ? `${response.statusCode} ${text}` : String(response.statusCode)

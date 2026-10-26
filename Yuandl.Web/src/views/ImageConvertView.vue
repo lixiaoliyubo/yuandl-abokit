@@ -8,11 +8,14 @@
  * 这页只回答"换成另一种格式"，不回答"换小一点"。
  */
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { FolderOpened, Download, Delete, Refresh } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable, isHostAvailable } from '@/api/host'
-import { processBatch, outputName, formatBytes, savingText, type ProcessedImage } from '@/utils/imageCompress'
+import { processBatch, outputName, formatBytes, type ProcessedImage } from '@/utils/imageCompress'
 defineOptions({ name: "mediaing-image-convert" });
+
+const { t } = useI18n()
 
 type TargetFormat = 'png' | 'jpeg' | 'webp'
 
@@ -25,13 +28,14 @@ interface FormatMeta {
   alpha: boolean
   /** 是否有损（需要质量参数） */
   lossy: boolean
-  hint: string
+  /** 格式说明的词条 key */
+  hintKey: string
 }
 
 const FORMATS: FormatMeta[] = [
-  { value: 'png', label: 'PNG', mime: 'image/png', ext: 'png', alpha: true, lossy: false, hint: '无损、支持透明，体积最大' },
-  { value: 'jpeg', label: 'JPEG', mime: 'image/jpeg', ext: 'jpg', alpha: false, lossy: true, hint: '有损、不支持透明，照片首选' },
-  { value: 'webp', label: 'WebP', mime: 'image/webp', ext: 'webp', alpha: true, lossy: true, hint: '同体积更清晰，现代浏览器全支持' },
+  { value: 'png', label: 'PNG', mime: 'image/png', ext: 'png', alpha: true, lossy: false, hintKey: 'pages.imageConvert.hints.png' },
+  { value: 'jpeg', label: 'JPEG', mime: 'image/jpeg', ext: 'jpg', alpha: false, lossy: true, hintKey: 'pages.imageConvert.hints.jpeg' },
+  { value: 'webp', label: 'WebP', mime: 'image/webp', ext: 'webp', alpha: true, lossy: true, hintKey: 'pages.imageConvert.hints.webp' },
 ]
 
 const results = ref<ProcessedImage[]>([])
@@ -57,6 +61,20 @@ const stats = computed(() => {
   return { count: ok.length, failed: results.value.length - ok.length, totalOriginal, totalOutput }
 })
 
+/**
+ * 压缩率描述（正数 = 变小了多少百分比）。
+ * 🔴 `utils/imageCompress.ts` 的同名函数写死了中文，而它还被**未迁移**的
+ *    图片压缩页共用 —— 按迁移规范「共享常量若被未迁移页面使用则不动」，
+ *    这里在本页自己定义一份走词条的。
+ */
+function savingText(original: number, output: number): string {
+  if (original <= 0) return '—'
+  const ratio = (1 - output / original) * 100
+  return ratio >= 0
+    ? t('pages.imageConvert.savingLess', { ratio: ratio.toFixed(0) })
+    : t('pages.imageConvert.savingMore', { ratio: Math.abs(ratio).toFixed(0) })
+}
+
 /** 构造 options：关闭所有缩放与水印，只保留格式与质量 */
 function buildOptions(meta: FormatMeta) {
   return {
@@ -73,20 +91,26 @@ function buildOptions(meta: FormatMeta) {
   }
 }
 
+/** 选取文件。 */
 async function pickFiles(): Promise<void> {
   if (!hostReady) {
-    ElMessage.warning('宿主桥接不可用，无法选择文件')
+    ElMessage.warning(t('pages.imageConvert.errHostUnavailable'))
     return
   }
   try {
     const r = await hostApi.file.pickOpen({
-      filter: '图片 (*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif;*.avif)|*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif;*.avif|所有文件 (*.*)|*.*',
+      filter: [
+        t('pages.imageConvert.filterImagesDesc'),
+        t('pages.imageConvert.filterImagesPattern'),
+        t('pages.imageConvert.filterAllDesc'),
+        t('pages.imageConvert.filterAllPattern'),
+      ].join('|'),
       multiselect: true,
     })
     if (r.canceled || r.paths.length === 0) return
     await convertPaths(r.paths)
   } catch (e) {
-    ElMessage.error(`选择文件失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.imageConvert.errPick', { msg: (e as Error).message }))
   }
 }
 
@@ -108,16 +132,16 @@ async function convertPaths(paths: string[]): Promise<void> {
         // 用宿主猜出的 MIME，便于后续判断"格式是否真的变了"
         files.push(new File([bytes], name, { type: r.mimeType.startsWith('image/') ? r.mimeType : '' }))
       } catch (e) {
-        ElMessage.warning(`读取失败：${p}（${(e as Error).message}）`)
+        ElMessage.warning(t('pages.imageConvert.errRead', { path: p, msg: (e as Error).message }))
       }
     }
     if (files.length === 0) return
 
     const converted = await processBatch(files, buildOptions(meta), (done, total, item) => {
-      progressText.value = `${done}/${total}${item.error ? ` · ${item.file.name} 失败` : ''}`
+      progressText.value = `${done}/${total}${item.error ? ` · ${t('pages.imageConvert.progressItemFailed', { name: item.file.name })}` : ''}`
     })
     results.value = [...converted, ...results.value]
-    ElMessage.success(`已转换 ${converted.filter((c) => !c.error).length} 张`)
+    ElMessage.success(t('pages.imageConvert.converted', { count: converted.filter((c) => !c.error).length }))
   } finally {
     busy.value = false
     progressText.value = ''
@@ -129,14 +153,14 @@ async function onDrop(event: DragEvent): Promise<void> {
   event.preventDefault()
   const dropped = Array.from(event.dataTransfer?.files ?? []).filter((f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|bmp|gif|avif)$/i.test(f.name))
   if (dropped.length === 0) {
-    ElMessage.warning('没有可处理的图片文件')
+    ElMessage.warning(t('pages.imageConvert.warnNoImages'))
     return
   }
   busy.value = true
   try {
     const converted = await processBatch(dropped, buildOptions(targetMeta.value))
     results.value = [...converted, ...results.value]
-    ElMessage.success(`已转换 ${converted.filter((c) => !c.error).length} 张`)
+    ElMessage.success(t('pages.imageConvert.converted', { count: converted.filter((c) => !c.error).length }))
   } finally {
     busy.value = false
   }
@@ -154,18 +178,20 @@ async function reconvert(): Promise<void> {
       if (old.url) URL.revokeObjectURL(old.url)
     }
     results.value = converted
-    ElMessage.success('已按新参数重新转换')
+    ElMessage.success(t('pages.imageConvert.reconverted'))
   } finally {
     busy.value = false
   }
 }
 
+/** 移除 One。 */
 function removeOne(index: number): void {
   const item = results.value[index]
   if (item?.url) URL.revokeObjectURL(item.url)
   results.value.splice(index, 1)
 }
 
+/** 清空全部。 */
 function clearAll(): void {
   for (const r of results.value) {
     if (r.url) URL.revokeObjectURL(r.url)
@@ -178,11 +204,11 @@ async function exportAll(): Promise<void> {
   const ok = results.value.filter((r) => !r.error)
   if (ok.length === 0) return
   if (!hostReady) {
-    ElMessage.warning('宿主桥接不可用')
+    ElMessage.warning(t('pages.imageConvert.warnHostUnavailable'))
     return
   }
   try {
-    const picked = await hostApi.file.pickFolder({ title: '选择输出目录' })
+    const picked = await hostApi.file.pickFolder({ title: t('pages.imageConvert.pickFolderTitle') })
     if (picked.canceled || !picked.path) return
     let saved = 0
     for (const item of ok) {
@@ -191,12 +217,13 @@ async function exportAll(): Promise<void> {
       await hostApi.file.writeBase64(path, base64)
       saved++
     }
-    ElMessage.success(`已导出 ${saved} 张到 ${picked.path}`)
+    ElMessage.success(t('pages.imageConvert.exported', { count: saved, path: picked.path }))
   } catch (e) {
-    ElMessage.error(`导出失败：${(e as Error).message}`)
+    ElMessage.error(t('pages.imageConvert.errExport', { msg: (e as Error).message }))
   }
 }
 
+/** 将 blob 转换为 Base64。 */
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -204,7 +231,7 @@ function blobToBase64(blob: Blob): Promise<string> {
       const text = String(reader.result)
       resolve(text.includes(',') ? text.slice(text.indexOf(',') + 1) : text)
     }
-    reader.onerror = () => reject(new Error('读取图片数据失败'))
+    reader.onerror = () => reject(new Error(t('pages.imageConvert.errReadBlob')))
     reader.readAsDataURL(blob)
   })
 }
@@ -217,6 +244,7 @@ function downloadOne(item: ProcessedImage): void {
   a.click()
 }
 
+/** 返回源码类型。 */
 function sameSourceType(item: ProcessedImage): boolean {
   const t = item.file.type || ''
   return t === targetMeta.value.mime
@@ -231,83 +259,86 @@ const visibleResults = computed(() =>
   <div class="ic-page" @dragover.prevent @drop="onDrop">
     <el-card shadow="never">
       <div class="toolbar">
-        <span class="label">目标格式</span>
+        <span class="label">{{ t('pages.imageConvert.targetFormat') }}</span>
         <el-radio-group v-model="target" size="small">
           <el-radio-button v-for="f in FORMATS" :key="f.value" :value="f.value">{{ f.label }}</el-radio-button>
         </el-radio-group>
 
         <template v-if="targetMeta.lossy">
-          <span class="label">质量</span>
+          <span class="label">{{ t('pages.imageConvert.quality') }}</span>
           <el-slider v-model="quality" :min="0.5" :max="1" :step="0.01" :format-tooltip="(v: number) => v.toFixed(2)" style="width: 130px" />
           <span class="dim">{{ quality.toFixed(2) }}</span>
         </template>
 
         <template v-if="alphaWarning">
-          <span class="label">透明底色</span>
+          <span class="label">{{ t('pages.imageConvert.alphaBackground') }}</span>
           <el-color-picker v-model="background" size="small" />
         </template>
 
-        <el-button type="primary" :icon="FolderOpened" :loading="busy" @click="pickFiles">选择图片</el-button>
-        <el-button :icon="Refresh" :disabled="results.length === 0 || busy" @click="reconvert">按当前参数重转</el-button>
-        <el-button :icon="Download" :disabled="stats.count === 0" @click="exportAll">导出全部</el-button>
-        <el-button :icon="Delete" :disabled="results.length === 0" @click="clearAll">清空</el-button>
+        <el-button type="primary" :icon="FolderOpened" :loading="busy" @click="pickFiles">{{ t('pages.imageConvert.pickImages') }}</el-button>
+        <el-button :icon="Refresh" :disabled="results.length === 0 || busy" @click="reconvert">{{ t('pages.imageConvert.reconvert') }}</el-button>
+        <el-button :icon="Download" :disabled="stats.count === 0" @click="exportAll">{{ t('pages.imageConvert.exportAll') }}</el-button>
+        <el-button :icon="Delete" :disabled="results.length === 0" @click="clearAll">{{ t('pages.imageConvert.clear') }}</el-button>
       </div>
       <div class="hint">
-        <span>{{ targetMeta.hint }}</span>
-        <span v-if="alphaWarning" class="warn">目标格式不支持透明，透明区域会填充所选底色</span>
-        <span v-if="progressText" class="dim">处理中 {{ progressText }}</span>
-        <span class="dim right">等尺寸转换，不缩放、不加水印；需要缩小体积请用「图片压缩」页</span>
+        <span>{{ t(targetMeta.hintKey) }}</span>
+        <span v-if="alphaWarning" class="warn">{{ t('pages.imageConvert.alphaWarn') }}</span>
+        <span v-if="progressText" class="dim">{{ t('pages.imageConvert.processing', { progress: progressText }) }}</span>
+        <span class="dim right">{{ t('pages.imageConvert.sameSizeNote') }}</span>
       </div>
-      <el-alert v-if="!bridgeReady" type="warning" :closable="false" class="mt" title="宿主桥接不可用：拖入图片仍可转换，但无法从磁盘选择或导出到目录" />
+      <el-alert v-if="!bridgeReady" type="warning" :closable="false" class="mt" :title="t('pages.imageConvert.bridgeUnavailable')" />
     </el-card>
 
     <el-card v-if="results.length > 0" shadow="never">
       <template #header>
         <div class="hdr">
           <span>
-            共 {{ results.length }} 项 · 成功 {{ stats.count }} · 失败 {{ stats.failed }}
+            {{ t('pages.imageConvert.headerSummary', { total: results.length, ok: stats.count, failed: stats.failed }) }}
             <template v-if="stats.count > 0">
-              · 合计 {{ formatBytes(stats.totalOriginal) }} → {{ formatBytes(stats.totalOutput) }}
-              （{{ savingText(stats.totalOriginal, stats.totalOutput) }}）
+              {{ t('pages.imageConvert.headerTotal', {
+                original: formatBytes(stats.totalOriginal),
+                output: formatBytes(stats.totalOutput),
+                saving: savingText(stats.totalOriginal, stats.totalOutput),
+              }) }}
             </template>
           </span>
-          <el-checkbox v-model="skipSameFormat" size="small">隐藏格式未变的项</el-checkbox>
+          <el-checkbox v-model="skipSameFormat" size="small">{{ t('pages.imageConvert.hideSameFormat') }}</el-checkbox>
         </div>
       </template>
 
       <el-table :data="visibleResults" size="small" max-height="520">
-        <el-table-column label="预览" width="76">
+        <el-table-column :label="t('pages.imageConvert.colPreview')" width="76">
           <template #default="{ row }">
             <img v-if="row.url" :src="row.url" class="thumb" alt="" />
             <span v-else class="dim">—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="file.name" label="文件名" min-width="180" show-overflow-tooltip />
-        <el-table-column label="尺寸" width="130">
+        <el-table-column prop="file.name" :label="t('pages.imageConvert.colFileName')" min-width="180" show-overflow-tooltip />
+        <el-table-column :label="t('pages.imageConvert.colSize')" width="130">
           <template #default="{ row }">
             <span class="mono">{{ row.originalWidth }}×{{ row.originalHeight }}</span>
-            <el-tag v-if="row.width !== row.originalWidth || row.height !== row.originalHeight" size="small" type="warning" effect="plain" class="ml">已缩放</el-tag>
+            <el-tag v-if="row.width !== row.originalWidth || row.height !== row.originalHeight" size="small" type="warning" effect="plain" class="ml">{{ t('pages.imageConvert.scaled') }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="格式" width="120">
+        <el-table-column :label="t('pages.imageConvert.colFormat')" width="120">
           <template #default="{ row }">
             <span v-if="row.error" class="err">{{ row.error }}</span>
-            <span v-else class="mono">{{ (row.file.type || '未知').replace('image/', '').toUpperCase() }} → {{ row.extension.toUpperCase() }}</span>
+            <span v-else class="mono">{{ (row.file.type || t('pages.imageConvert.unknownFormat')).replace('image/', '').toUpperCase() }} → {{ row.extension.toUpperCase() }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="体积" width="170">
+        <el-table-column :label="t('pages.imageConvert.colVolume')" width="170">
           <template #default="{ row }">
             <template v-if="!row.error">
               <span class="mono">{{ formatBytes(row.originalSize) }} → {{ formatBytes(row.outputSize) }}</span>
-              <span class="dim">（{{ savingText(row.originalSize, row.outputSize) }}）</span>
+              <span class="dim">({{ savingText(row.originalSize, row.outputSize) }})</span>
             </template>
             <span v-else class="dim">—</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="130" align="right">
+        <el-table-column :label="t('pages.imageConvert.colActions')" width="130" align="right">
           <template #default="{ row, $index }">
-            <el-button size="small" text :disabled="!!row.error" @click="downloadOne(row)">下载</el-button>
-            <el-button size="small" text type="danger" @click="removeOne($index)">移除</el-button>
+            <el-button size="small" text :disabled="!!row.error" @click="downloadOne(row)">{{ t('pages.imageConvert.download') }}</el-button>
+            <el-button size="small" text type="danger" @click="removeOne($index)">{{ t('pages.imageConvert.remove') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -315,13 +346,13 @@ const visibleResults = computed(() =>
 
     <el-card v-else shadow="never">
       <div class="tips">
-        <p><b>用法</b>：把图片拖进本页，或点「选择图片」从磁盘批量选取。</p>
+        <p><b>{{ t('pages.imageConvert.usageTitle') }}</b>{{ t('pages.imageConvert.usageSeparator') }}{{ t('pages.imageConvert.usageIntro') }}</p>
         <ul>
-          <li>这页只做<b>换格式</b>：保持原尺寸，不缩放、不加水印</li>
-          <li>PNG / WebP 支持透明；转 JPEG / BMP 时透明区域会填充所选底色（默认白）</li>
-          <li>手机照片的 EXIF 方向会自动修正，导出的图不会躺倒</li>
-          <li>GIF 只取首帧（Canvas 无法保留动画），需要完整动图转换请用 FFConverter</li>
-          <li>全部在本机完成，图片不上传任何服务器</li>
+          <li>{{ t('pages.imageConvert.tipConvertOnly') }}</li>
+          <li>{{ t('pages.imageConvert.tipAlpha') }}</li>
+          <li>{{ t('pages.imageConvert.tipExif') }}</li>
+          <li>{{ t('pages.imageConvert.tipGif') }}</li>
+          <li>{{ t('pages.imageConvert.tipLocal') }}</li>
         </ul>
       </div>
     </el-card>
@@ -343,12 +374,12 @@ const visibleResults = computed(() =>
   flex-wrap: wrap;
 
   .label {
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-regular);
   }
 
   .dim {
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
@@ -359,7 +390,7 @@ const visibleResults = computed(() =>
   gap: 14px;
   flex-wrap: wrap;
   margin-top: 10px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 
   .warn {
@@ -376,7 +407,7 @@ const visibleResults = computed(() =>
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .thumb {
@@ -389,16 +420,16 @@ const visibleResults = computed(() =>
 
 .mono {
   font-family: Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .err {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-color-danger);
 }
 
 .dim {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -411,7 +442,7 @@ const visibleResults = computed(() =>
 }
 
 .tips {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   line-height: 1.9;
   color: var(--el-text-color-secondary);
 

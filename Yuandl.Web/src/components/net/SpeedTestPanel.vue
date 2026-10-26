@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { SpeedTester, formatMbps, latencyGrade, type SpeedPhase, type SpeedTestResult } from '@/utils/speedTest'
 
 /**
@@ -11,7 +12,11 @@ import { SpeedTester, formatMbps, latencyGrade, type SpeedPhase, type SpeedTestR
  * 点击圆盘开始/停止。历史记录 localStorage 持久化（最多 20 条）。
  */
 
+const { t, locale } = useI18n()
+
 const HISTORY_KEY = 'yd-speedtest-history'
+/** 历史记录最多保留多少条（写入 / 读取 / 标题三处共用同一个值） */
+const HISTORY_MAX = 20
 
 const phase = ref<SpeedPhase>('latency')
 const stageProgress = ref(0)
@@ -31,6 +36,7 @@ interface HistoryRow {
 }
 const history = ref<HistoryRow[]>(loadHistory())
 
+/** 加载历史。 */
 function loadHistory(): HistoryRow[] {
   try {
     return JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]') as HistoryRow[]
@@ -39,8 +45,9 @@ function loadHistory(): HistoryRow[] {
   }
 }
 
+/** 保存历史。 */
 function saveHistory(): void {
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(history.value.slice(0, 20)))
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history.value.slice(0, HISTORY_MAX)))
 }
 
 /** 阶段权重：延迟 0–15%，下载 15–70%，上传 70–100%。 */
@@ -99,6 +106,7 @@ const R_TICK = 66 // 内层刻度点（原 92 × 0.724）
 const ARC_SPAN = 270
 const ARC_START = 135
 
+/** 返回 polar。 */
 function polar(angleDeg: number, radius: number): { x: number; y: number } {
   const rad = ((angleDeg - 90) * Math.PI) / 180
   return { x: CENTER + radius * Math.cos(rad), y: CENTER + radius * Math.sin(rad) }
@@ -186,21 +194,23 @@ async function onToggle(): Promise<void> {
     instantMbps.value = r.downloadMbps
     history.value = [
       {
-        time: new Date(r.finishedAt).toLocaleString('zh-CN', { hour12: false }),
+        // 🔴 跟随界面语言 —— 写死 'zh-CN' 的话，切到英文后时间还是中文格式
+        time: new Date(r.finishedAt).toLocaleString(locale.value, { hour12: false }),
         latency: r.latencyMs,
         download: r.downloadMbps,
         upload: r.uploadMbps,
       },
       ...history.value,
-    ].slice(0, 20)
+    ].slice(0, HISTORY_MAX)
     saveHistory()
   } catch (cause: unknown) {
-    ElMessage.error(`测速失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(t('pages.speedTest.failed', { msg: cause instanceof Error ? cause.message : String(cause) }))
   } finally {
     isRunning.value = false
   }
 }
 
+/** 清空历史。 */
 function clearHistory(): void {
   history.value = []
   saveHistory()
@@ -327,18 +337,18 @@ const METRIC_CARDS = computed(() => [
     <el-card shadow="never" class="history-card">
       <template #header>
         <div class="history-header">
-          <span class="history-title">历史记录（最多 20 条）</span>
-          <el-button size="small" text :disabled="!history.length" @click="clearHistory">清空</el-button>
+          <span class="history-title">{{ t('pages.speedTest.historyTitle', { max: HISTORY_MAX }) }}</span>
+          <el-button size="small" text :disabled="!history.length" @click="clearHistory">{{ t('pages.speedTest.clear') }}</el-button>
         </div>
       </template>
-      <el-empty v-if="!history.length" description="暂无测速记录" :image-size="64" />
+      <el-empty v-if="!history.length" :description="t('pages.speedTest.empty')" :image-size="64" />
       <table v-else class="history-table">
         <thead>
           <tr>
-            <th>时间</th>
-            <th>延迟</th>
-            <th>下载</th>
-            <th>上传</th>
+            <th>{{ t('pages.speedTest.colTime') }}</th>
+            <th>{{ t('pages.speedTest.colLatency') }}</th>
+            <th>{{ t('pages.speedTest.colDownload') }}</th>
+            <th>{{ t('pages.speedTest.colUpload') }}</th>
           </tr>
         </thead>
         <tbody class="yd-zebra">
@@ -516,7 +526,7 @@ const METRIC_CARDS = computed(() => [
    压在白色圆盘上直接看不见（这是「圆内数字消失」这类 bug 的成因）。 */
 .dial-value {
   /* 圆盘缩到 202px 后字号同比收：38 → 27，否则数字会把弧线挤满 */
-  font-size: 27px;
+  font-size: calc(var(--yd-font-base) + 13px);
   font-weight: 700;
   line-height: 1.1;
   color: #1f2733;
@@ -524,13 +534,13 @@ const METRIC_CARDS = computed(() => [
 }
 
 .dial-unit {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: #7a8699;
 }
 
 .dial-phase {
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: var(--yd-font-xs);
   color: #94a1b2;
 }
 
@@ -558,12 +568,12 @@ const METRIC_CARDS = computed(() => [
 }
 
 .metric-label {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .metric-value {
-  font-size: 18px;
+  font-size: var(--yd-font-md);
   font-weight: 600;
 }
 
@@ -584,7 +594,7 @@ const METRIC_CARDS = computed(() => [
 .history-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 
   th,
   td {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import TotpPanel from '@/components/crypto/TotpPanel.vue'
@@ -21,6 +22,8 @@ defineOptions({ name: "utility-hash" });
  * Tab 1 哈希计算：输入即计算 + 对比表 + 校验（原有能力）。
  * Tab 2 TOTP 动态码：RFC 6238 动态验证码，见 TotpPanel。
  */
+
+const { t } = useI18n()
 
 const activeTab = ref('hash')
 
@@ -46,12 +49,33 @@ const ALGORITHMS: { key: keyof HashResult; label: string }[] = [
   { key: 'sha512', label: 'SHA512' },
 ]
 
-/** 文件过滤器。 */
-const FILE_FILTER =
-  '所有文件 (*.*)|*.*|文本文件 (*.txt)|*.txt|JavaScript 文件 (*.js)|*.js|TypeScript 文件 (*.ts)|*.ts|C# 文件 (*.cs)|*.cs|Java 文件 (*.java)|*.java|XML 文件 (*.xml)|*.xml|JSON 文件 (*.json)|*.json|Markdown 文件 (*.md)|*.md|SQL 文件 (*.sql)|*.sql'
+/**
+ * 文件过滤器。
+ * 🔴 `|` 是 vue-i18n 的复数分隔符 —— 词条里存整条 filter 会被静默截断，
+ *    所以这里只存**描述**（走词条），通配符是纯数据，直接内联。
+ */
+const FILE_FILTER_PARTS: { descKey: string; pattern: string }[] = [
+  { descKey: 'pages.hashGenerator.filterAll', pattern: '*.*' },
+  { descKey: 'pages.hashGenerator.filterText', pattern: '*.txt' },
+  { descKey: 'pages.hashGenerator.filterJs', pattern: '*.js' },
+  { descKey: 'pages.hashGenerator.filterTs', pattern: '*.ts' },
+  { descKey: 'pages.hashGenerator.filterCs', pattern: '*.cs' },
+  { descKey: 'pages.hashGenerator.filterJava', pattern: '*.java' },
+  { descKey: 'pages.hashGenerator.filterXml', pattern: '*.xml' },
+  { descKey: 'pages.hashGenerator.filterJson', pattern: '*.json' },
+  { descKey: 'pages.hashGenerator.filterMd', pattern: '*.md' },
+  { descKey: 'pages.hashGenerator.filterSql', pattern: '*.sql' },
+]
+const fileFilter = computed(() =>
+  FILE_FILTER_PARTS.map((p) => `${t(p.descKey)}|${p.pattern}`).join('|'),
+)
+const allFilesFilter = computed(() =>
+  [t('pages.hashGenerator.filterAll'), '*.*'].join('|'),
+)
 
 let timer: ReturnType<typeof setTimeout> | null = null
 
+/** 调度计算。 */
 function scheduleCompute(): void {
   if (timer) clearTimeout(timer)
   timer = setTimeout(() => {
@@ -59,12 +83,14 @@ function scheduleCompute(): void {
   }, 200)
 }
 
+/** 计算。 */
 async function compute(): Promise<void> {
   result.value = await computeAllHashes(input.value, secretKey.value, isHmac.value, outputType.value, isUppercase.value)
 }
 
 watch([input, secretKey, isHmac, outputType, isUppercase], scheduleCompute, { immediate: true })
 
+/** 设置字段。 */
 function setField(field: TargetField, value: string): void {
   if (field === 'secretKey') {
     secretKey.value = value
@@ -73,11 +99,12 @@ function setField(field: TargetField, value: string): void {
   }
 }
 
+/** 返回字段标签。 */
 function fieldLabel(field: TargetField): string {
-  return field === 'secretKey' ? '密钥' : '输入'
+  return field === 'secretKey' ? t('pages.hashGenerator.fieldSecretKey') : t('pages.hashGenerator.fieldInput')
 }
 
-/** 粘贴：转录旧 `OnPasteButton`（读剪贴板并写回对应字段）。 */
+/** 粘贴到目标位置。 */
 async function pasteTo(field: TargetField): Promise<void> {
   try {
     if (nativeBridgeAvailable) {
@@ -87,7 +114,12 @@ async function pasteTo(field: TargetField): Promise<void> {
       setField(field, await navigator.clipboard.readText())
     }
   } catch (cause: unknown) {
-    ElMessage.error(`粘贴到${fieldLabel(field)}失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(
+      t('pages.hashGenerator.pasteFailed', {
+        field: fieldLabel(field),
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    )
   }
 }
 
@@ -97,24 +129,34 @@ async function pasteTo(field: TargetField): Promise<void> {
  */
 async function openFileTo(field: TargetField): Promise<void> {
   if (!fileBridgeAvailable) {
-    ElMessage.warning('当前不在宿主中，无法调用原生文件对话框')
+    ElMessage.warning(t('pages.hashGenerator.notInHost'))
     return
   }
 
   try {
-    const picked = await hostApi.file.pickOpen({ title: '选择文件', filter: FILE_FILTER })
+    const picked = await hostApi.file.pickOpen({
+      title: t('pages.hashGenerator.pickFileTitle'),
+      filter: fileFilter.value,
+    })
     if (picked.canceled || picked.paths.length === 0) {
       return
     }
 
     const file = await hostApi.file.readText(picked.paths[0])
     setField(field, file.text)
-    ElMessage.success(`已读取到${fieldLabel(field)}：${file.path}`)
+    ElMessage.success(
+      t('pages.hashGenerator.readDone', { field: fieldLabel(field), path: file.path }),
+    )
   } catch (cause: unknown) {
-    ElMessage.error(`读取文件失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(
+      t('pages.hashGenerator.readFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    )
   }
 }
 
+/** 复制内容。 */
 async function copy(text: string): Promise<void> {
   if (!text) return
   try {
@@ -124,9 +166,13 @@ async function copy(text: string): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success('复制成功')
+    ElMessage.success(t('pages.hashGenerator.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(
+      t('pages.hashGenerator.copyFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    )
   }
 }
 
@@ -153,12 +199,12 @@ const byteRows = computed(() => {
     return []
   }
   return [
-    { key: 'md5', label: 'MD5', bits: '128 位', value: r.md5 },
-    { key: 'sha1', label: 'SHA-1', bits: '160 位', value: r.sha1 },
-    { key: 'sha256', label: 'SHA-256', bits: '256 位', value: r.sha256 },
-    { key: 'sha384', label: 'SHA-384', bits: '384 位', value: r.sha384 },
-    { key: 'sha512', label: 'SHA-512', bits: '512 位', value: r.sha512 },
-    { key: 'crc32', label: 'CRC32', bits: '32 位校验和', value: r.crc32 },
+    { key: 'md5', label: 'MD5', bits: t('pages.hashGenerator.bits128'), value: r.md5 },
+    { key: 'sha1', label: 'SHA-1', bits: t('pages.hashGenerator.bits160'), value: r.sha1 },
+    { key: 'sha256', label: 'SHA-256', bits: t('pages.hashGenerator.bits256'), value: r.sha256 },
+    { key: 'sha384', label: 'SHA-384', bits: t('pages.hashGenerator.bits384'), value: r.sha384 },
+    { key: 'sha512', label: 'SHA-512', bits: t('pages.hashGenerator.bits512'), value: r.sha512 },
+    { key: 'crc32', label: 'CRC32', bits: t('pages.hashGenerator.bitsCrc32'), value: r.crc32 },
   ]
 })
 
@@ -179,9 +225,13 @@ watch(
       }
       try {
         byteResult.value = await computeTextByteHashes(input.value)
-        hashSource.value = `文本（UTF-8 ${byteResult.value.size} 字节）`
+        hashSource.value = t('pages.hashGenerator.sourceText', { size: byteResult.value.size })
       } catch (cause: unknown) {
-        ElMessage.error(`计算失败：${cause instanceof Error ? cause.message : String(cause)}`)
+        ElMessage.error(
+          t('pages.hashGenerator.calcFailed', {
+            msg: cause instanceof Error ? cause.message : String(cause),
+          }),
+        )
       }
     }, 200)
   },
@@ -191,11 +241,14 @@ watch(
 /** 打开文件按字节算（走 readBase64 保证二进制不被文本解码损坏） */
 async function openFileForBytes(): Promise<void> {
   if (!fileBridgeAvailable) {
-    ElMessage.warning('当前不在宿主中，无法调用原生文件对话框')
+    ElMessage.warning(t('pages.hashGenerator.notInHost'))
     return
   }
   try {
-    const picked = await hostApi.file.pickOpen({ title: '选择文件（按原始字节计算）', filter: '所有文件 (*.*)|*.*' })
+    const picked = await hostApi.file.pickOpen({
+      title: t('pages.hashGenerator.pickFileBytesTitle'),
+      filter: allFilesFilter.value,
+    })
     if (picked.canceled || picked.paths.length === 0) {
       return
     }
@@ -206,10 +259,18 @@ async function openFileForBytes(): Promise<void> {
       bytes[i] = binary.charCodeAt(i)
     }
     byteResult.value = await computeByteHashes(bytes)
-    hashSource.value = `${picked.paths[0]}（${formatSize(bytes.length)}，${bytes.length} 字节）`
-    ElMessage.success(`已按字节计算：${picked.paths[0]}`)
+    hashSource.value = t('pages.hashGenerator.sourceFile', {
+      path: picked.paths[0],
+      size: formatSize(bytes.length),
+      bytes: bytes.length,
+    })
+    ElMessage.success(t('pages.hashGenerator.byteCalcDone', { path: picked.paths[0] }))
   } catch (cause: unknown) {
-    ElMessage.error(`计算文件哈希失败：${cause instanceof Error ? cause.message : String(cause)}`)
+    ElMessage.error(
+      t('pages.hashGenerator.fileHashFailed', {
+        msg: cause instanceof Error ? cause.message : String(cause),
+      }),
+    )
   }
 }
 
@@ -220,6 +281,7 @@ const allMatched = computed(
   () => checkRows.value.length > 0 && checkRows.value.every((row) => row.matched),
 )
 
+/** 格式化尺寸。 */
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
@@ -230,32 +292,32 @@ function formatSize(bytes: number): string {
 <template>
   <div class="hash-generator">
     <el-tabs v-model="activeTab">
-      <el-tab-pane label="哈希计算" name="hash">
+      <el-tab-pane :label="t('pages.hashGenerator.tabHash')" name="hash">
         <div class="tab-body">
         <el-card shadow="never">
       <div class="options">
         <el-radio-group v-model="compareMode">
-          <el-radio-button :value="false">快速模式</el-radio-button>
-          <el-radio-button :value="true">哈希对比表</el-radio-button>
+          <el-radio-button :value="false">{{ t('pages.hashGenerator.quickMode') }}</el-radio-button>
+          <el-radio-button :value="true">{{ t('pages.hashGenerator.compareTable') }}</el-radio-button>
         </el-radio-group>
         <template v-if="!compareMode">
-          <el-checkbox v-model="isHmac">HMAC 模式</el-checkbox>
+          <el-checkbox v-model="isHmac">{{ t('pages.hashGenerator.hmacMode') }}</el-checkbox>
           <el-radio-group v-model="outputType">
             <el-radio-button value="Hex">Hex</el-radio-button>
             <el-radio-button value="Base64">Base64</el-radio-button>
           </el-radio-group>
-          <el-checkbox v-model="isUppercase">大写</el-checkbox>
+          <el-checkbox v-model="isUppercase">{{ t('pages.hashGenerator.uppercase') }}</el-checkbox>
         </template>
         <el-tag v-else size="small" effect="plain">
-          标准值（小写 hex，含 CRC32，不颠倒 SHA384/512）
+          {{ t('pages.hashGenerator.standardNote') }}
         </el-tag>
       </div>
       <div class="io">
         <div class="field">
           <div class="field-header">
-            <span class="field-title">输入</span>
+            <span class="field-title">{{ t('pages.hashGenerator.fieldInput') }}</span>
             <span class="field-actions">
-              <el-button size="small" text @click="pasteTo('input')">粘贴</el-button>
+              <el-button size="small" text @click="pasteTo('input')">{{ t('pages.hashGenerator.paste') }}</el-button>
               <el-button
                 v-if="compareMode"
                 size="small"
@@ -263,7 +325,7 @@ function formatSize(bytes: number): string {
                 :disabled="!fileBridgeAvailable"
                 @click="openFileForBytes"
               >
-                打开文件（按字节）
+                {{ t('pages.hashGenerator.openFileBytes') }}
               </el-button>
               <el-button
                 v-else
@@ -272,7 +334,7 @@ function formatSize(bytes: number): string {
                 :disabled="!fileBridgeAvailable"
                 @click="openFileTo('input')"
               >
-                打开文件
+                {{ t('pages.hashGenerator.openFile') }}
               </el-button>
             </span>
           </div>
@@ -282,21 +344,22 @@ function formatSize(bytes: number): string {
             :rows="6"
             :placeholder="
               compareMode
-                ? '输入文本（实时算全套哈希），或点「打开文件（按字节）」对二进制文件计算'
-                : '输入要计算哈希的文本'"
+                ? t('pages.hashGenerator.placeholderCompare')
+                : t('pages.hashGenerator.placeholderInput')
+            "
           />
         </div>
         <div v-if="isHmac && !compareMode" class="field">
           <div class="field-header">
-            <span class="field-title">HMAC 密钥</span>
+            <span class="field-title">{{ t('pages.hashGenerator.hmacSecretKey') }}</span>
             <span class="field-actions">
-              <el-button size="small" text @click="pasteTo('secretKey')">粘贴</el-button>
+              <el-button size="small" text @click="pasteTo('secretKey')">{{ t('pages.hashGenerator.paste') }}</el-button>
               <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFileTo('secretKey')">
-                打开文件
+                {{ t('pages.hashGenerator.openFile') }}
               </el-button>
             </span>
           </div>
-          <el-input v-model="secretKey" type="textarea" :rows="6" placeholder="HMAC 密钥" />
+          <el-input v-model="secretKey" type="textarea" :rows="6" :placeholder="t('pages.hashGenerator.hmacSecretKey')" />
         </div>
       </div>
     </el-card>
@@ -306,7 +369,7 @@ function formatSize(bytes: number): string {
       <div v-for="alg in ALGORITHMS" :key="alg.key" class="result-row">
         <span class="alg-label">{{ alg.label }}</span>
         <el-input :model-value="result[alg.key]" readonly class="alg-value" />
-        <el-button size="small" @click="copy(result[alg.key])">复制</el-button>
+        <el-button size="small" @click="copy(result[alg.key])">{{ t('pages.hashGenerator.copy') }}</el-button>
       </div>
     </el-card>
 
@@ -315,11 +378,11 @@ function formatSize(bytes: number): string {
       <el-card shadow="never" class="compare-card">
         <template #header>
           <div class="card-header">
-            <span class="card-title">哈希对比表</span>
+            <span class="card-title">{{ t('pages.hashGenerator.compareTable') }}</span>
             <span class="card-actions">
               <el-tag v-if="hashSource" size="small" effect="plain">{{ hashSource }}</el-tag>
               <el-tag v-if="byteResult" size="small" effect="plain">
-                {{ formatSize(byteResult.size) }} · 耗时 {{ byteResult.elapsed }} ms
+                {{ formatSize(byteResult.size) }} · {{ t('pages.hashGenerator.elapsed', { ms: byteResult.elapsed }) }}
               </el-tag>
               <el-button
                 size="small"
@@ -327,13 +390,13 @@ function formatSize(bytes: number): string {
                 :disabled="!byteRows.length"
                 @click="copy(byteRows.map((r) => `${r.label}: ${r.value}`).join('\n'))"
               >
-                复制全部
+                {{ t('pages.hashGenerator.copyAll') }}
               </el-button>
             </span>
           </div>
         </template>
 
-        <el-empty v-if="!byteRows.length" description="输入文本或打开文件后显示结果" :image-size="72" />
+        <el-empty v-if="!byteRows.length" :description="t('pages.hashGenerator.emptyCompare')" :image-size="72" />
         <div v-else class="rows yd-zebra">
           <div v-for="row in byteRows" :key="row.key" class="row" @click="copy(row.value)">
             <span class="row-label">{{ row.label }}</span>
@@ -347,18 +410,18 @@ function formatSize(bytes: number): string {
       <el-card shadow="never" class="compare-card">
         <template #header>
           <div class="card-header">
-            <span class="card-title">校验</span>
+            <span class="card-title">{{ t('pages.hashGenerator.verify') }}</span>
             <span class="card-actions">
-              <el-tag v-if="allMatched" type="success" effect="plain" size="small">全部匹配</el-tag>
+              <el-tag v-if="allMatched" type="success" effect="plain" size="small">{{ t('pages.hashGenerator.allMatched') }}</el-tag>
               <el-tag
                 v-else-if="checkRows.length"
                 type="danger"
                 effect="plain"
                 size="small"
               >
-                {{ checkRows.filter((r) => !r.matched).length }} 条不匹配
+                {{ t('pages.hashGenerator.mismatchCount', { count: checkRows.filter((r) => !r.matched).length }) }}
               </el-tag>
-              <el-button size="small" text @click="expectedHashes = ''">清空</el-button>
+              <el-button size="small" text @click="expectedHashes = ''">{{ t('pages.hashGenerator.clear') }}</el-button>
             </span>
           </div>
         </template>
@@ -368,33 +431,33 @@ function formatSize(bytes: number): string {
           class="mono"
           :rows="4"
           resize="none"
-          placeholder="粘贴期望的哈希值，每行一条（支持 sha256sum 的「hash  filename」格式）。按长度自动识别算法。"
+          :placeholder="t('pages.hashGenerator.verifyPlaceholder')"
         />
         <div v-if="checkRows.length" class="check-list">
           <div v-for="(row, index) in checkRows" :key="index" class="check-row">
             <el-tag size="small" :type="row.matched ? 'success' : 'danger'" effect="plain">
-              {{ row.matched ? '匹配' : '不符' }}
+              {{ row.matched ? t('pages.hashGenerator.matched') : t('pages.hashGenerator.notMatched') }}
             </el-tag>
             <span class="check-alg mono">{{ row.algorithm.toUpperCase() }}</span>
             <span class="check-value mono">{{ row.expected }}</span>
           </div>
         </div>
         <div class="hint">
-          校验依赖上方已算出的结果；若粘贴的是文件哈希，请先用「打开文件（按字节）」载入该文件。
+          {{ t('pages.hashGenerator.verifyHint') }}
         </div>
       </el-card>
     </template>
         </div>
       </el-tab-pane>
 
-      <el-tab-pane label="TOTP 动态码" name="totp" lazy>
+      <el-tab-pane :label="t('pages.hashGenerator.tabTotp')" name="totp" lazy>
         <TotpPanel />
       </el-tab-pane>
     </el-tabs>
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .hash-generator {
   display: flex;
   flex-direction: column;
@@ -433,7 +496,7 @@ function formatSize(bytes: number): string {
 }
 
 .field-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -456,7 +519,7 @@ function formatSize(bytes: number): string {
 .alg-label {
   width: 70px;
   flex: none;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -466,7 +529,7 @@ function formatSize(bytes: number): string {
 
 .alg-value :deep(input) {
   font-family: Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 /* -------- 对比表模式 -------- */
@@ -515,7 +578,7 @@ function formatSize(bytes: number): string {
   gap: 10px;
   align-items: center;
   padding: 7px 12px;
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
   cursor: pointer;
 }
 
@@ -529,13 +592,13 @@ function formatSize(bytes: number): string {
 }
 
 .row-value {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   word-break: break-all;
 }
 
 .row-len {
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   text-align: right;
 }
@@ -551,7 +614,7 @@ function formatSize(bytes: number): string {
   grid-template-columns: 56px 76px minmax(0, 1fr);
   gap: 10px;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 
 .check-alg {
@@ -564,7 +627,7 @@ function formatSize(bytes: number): string {
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }

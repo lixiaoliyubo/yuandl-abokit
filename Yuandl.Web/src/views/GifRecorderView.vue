@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 
 import { HostCallError, hostApi, isDomainAvailable } from '@/api/host'
@@ -28,6 +29,8 @@ defineOptions({ name: "mediaing-gif" });
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
+
+const { t } = useI18n()
 
 /** 输出目录（空串 = 让宿主取桌面） */
 const outputDirectory = ref('')
@@ -59,12 +62,12 @@ const beginPending = ref(false)
 const AUTO_PREVIEW_LIMIT = 24 * 1024 * 1024
 
 const fpsOptions = [
-  { label: '5 fps（文件最小）', value: 5 },
-  { label: '10 fps', value: 10 },
-  { label: '15 fps', value: 15 },
-  { label: '20 fps（与旧版一致）', value: 20 },
-  { label: '25 fps', value: 25 },
-  { label: '30 fps（最流畅、文件最大）', value: 30 },
+  { labelKey: 'pages.gifRecorder.fps.fps5', value: 5 },
+  { labelKey: 'pages.gifRecorder.fps.fps10', value: 10 },
+  { labelKey: 'pages.gifRecorder.fps.fps15', value: 15 },
+  { labelKey: 'pages.gifRecorder.fps.fps20', value: 20 },
+  { labelKey: 'pages.gifRecorder.fps.fps25', value: 25 },
+  { labelKey: 'pages.gifRecorder.fps.fps30', value: 30 },
 ]
 
 /** 会话是否还没收尾 */
@@ -78,17 +81,17 @@ const recording = computed(() => phase.value === 'Recording' || phase.value === 
 const phaseText = computed(() => {
   switch (phase.value) {
     case 'Selecting':
-      return '等待框选区域'
+      return t('pages.gifRecorder.phases.selecting')
     case 'Recording':
-      return '录制中'
+      return t('pages.gifRecorder.phases.recording')
     case 'Paused':
-      return '已暂停'
+      return t('pages.gifRecorder.phases.paused')
     case 'Finished':
-      return '已完成'
+      return t('pages.gifRecorder.phases.finished')
     case 'Canceled':
-      return '已取消'
+      return t('pages.gifRecorder.phases.canceled')
     default:
-      return '空闲'
+      return t('pages.gifRecorder.phases.idle')
   }
 })
 
@@ -118,7 +121,7 @@ const regionText = computed(() =>
   regionWidth.value > 0 ? `${regionWidth.value} × ${regionHeight.value}` : '—',
 )
 
-const outputDirectoryText = computed(() => outputDirectory.value || '桌面（默认）')
+const outputDirectoryText = computed(() => outputDirectory.value || t('pages.gifRecorder.defaultDirectory'))
 
 /** 成品体积的可读文本 */
 function formatBytes(bytes: number): string {
@@ -138,10 +141,13 @@ function formatGifDuration(ms: number): string {
   if (!ms || ms <= 0) return '—'
   const total = ms / 1000
   const minutes = Math.floor(total / 60)
-  const seconds = total - minutes * 60
-  return minutes > 0 ? `${minutes} 分 ${seconds.toFixed(1)} 秒` : `${seconds.toFixed(1)} 秒`
+  const seconds = (total - minutes * 60).toFixed(1)
+  return minutes > 0
+    ? t('pages.gifRecorder.durationMinutes', { minutes, seconds })
+    : t('pages.gifRecorder.durationSeconds', { seconds })
 }
 
+/** 描述错误。 */
 function describeError(cause: unknown): string {
   if (cause instanceof HostCallError) return cause.message
   return cause instanceof Error ? cause.message : String(cause)
@@ -159,10 +165,12 @@ function applyState(payload: GifStatePayload): void {
   regionHeight.value = payload.regionHeight
 }
 
+/** 响应状态事件。 */
 function onState(payload: GifStatePayload): void {
   applyState(payload)
 }
 
+/** 响应 Done 事件。 */
 async function onDone(payload: GifDonePayload): Promise<void> {
   phase.value = payload.canceled ? 'Canceled' : 'Finished'
   frameCount.value = payload.frameCount
@@ -172,17 +180,21 @@ async function onDone(payload: GifDonePayload): Promise<void> {
   previewSkipped.value = false
 
   if (payload.error) {
-    ElMessage.error(`录制失败：${payload.error}`)
+    ElMessage.error(t('pages.gifRecorder.recordFailed', { msg: payload.error }))
     return
   }
 
   if (payload.canceled || !payload.filePath) {
-    ElMessage.info('已取消录制，未生成文件')
+    ElMessage.info(t('pages.gifRecorder.canceledNoFile'))
     return
   }
 
   ElMessage.success(
-    `录制完成：${payload.fileName}（${payload.frameCount} 帧 · ${formatBytes(payload.sizeBytes)}）`,
+    t('pages.gifRecorder.recordDone', {
+      name: payload.fileName,
+      frames: payload.frameCount,
+      size: formatBytes(payload.sizeBytes),
+    }),
   )
 
   if (payload.sizeBytes > AUTO_PREVIEW_LIMIT) {
@@ -199,7 +211,7 @@ async function onDone(payload: GifDonePayload): Promise<void> {
 
 async function onBegin(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning('当前环境没有宿主桥接，GIF 录制不可用')
+    ElMessage.warning(t('pages.gifRecorder.bridgeUnavailable'))
     return
   }
 
@@ -225,6 +237,7 @@ async function onBegin(): Promise<void> {
   }
 }
 
+/** 响应取消事件。 */
 async function onCancel(): Promise<void> {
   try {
     await hostApi.gif.cancel()
@@ -233,9 +246,10 @@ async function onCancel(): Promise<void> {
   }
 }
 
+/** 响应选取目录事件。 */
 async function onPickDirectory(): Promise<void> {
   try {
-    const picked = await hostApi.file.pickFolder({ title: '选择 GIF 保存目录' })
+    const picked = await hostApi.file.pickFolder({ title: t('pages.gifRecorder.pickFolderTitle') })
     if (!picked.canceled && picked.path) {
       outputDirectory.value = picked.path
     }
@@ -244,10 +258,12 @@ async function onPickDirectory(): Promise<void> {
   }
 }
 
+/** 响应重置目录事件。 */
 function onResetDirectory(): void {
   outputDirectory.value = ''
 }
 
+/** 加载预览。 */
 async function loadPreview(): Promise<void> {
   const path = result.value?.filePath
   if (!path) return
@@ -258,12 +274,13 @@ async function loadPreview(): Promise<void> {
     previewUrl.value = `data:${data.mimeType || 'image/gif'};base64,${data.base64}`
     previewSkipped.value = false
   } catch (cause) {
-    ElMessage.error(`读取成品失败：${describeError(cause)}`)
+    ElMessage.error(t('pages.gifRecorder.loadFailed', { msg: describeError(cause) }))
   } finally {
     previewLoading.value = false
   }
 }
 
+/** 响应打开位置事件。 */
 async function onOpenLocation(): Promise<void> {
   if (!result.value?.filePath) return
   try {
@@ -273,6 +290,7 @@ async function onOpenLocation(): Promise<void> {
   }
 }
 
+/** 响应打开文件事件。 */
 async function onOpenFile(): Promise<void> {
   if (!result.value?.filePath) return
   try {
@@ -282,14 +300,22 @@ async function onOpenFile(): Promise<void> {
   }
 }
 
+/** 响应保存 As 事件。 */
 async function onSaveAs(): Promise<void> {
   const source = result.value
   if (!source?.filePath) return
 
   try {
     const picked = await hostApi.file.pickSave({
-      title: '另存为 GIF',
-      filter: 'GIF 动图 (*.gif)|*.gif|所有文件 (*.*)|*.*',
+      title: t('pages.gifRecorder.saveAsTitle'),
+      // 🔴 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
+      //    → 词条里拆成四条不含 `|` 的短句，这里再拼回去。
+      filter: [
+        t('pages.gifRecorder.filterGifDesc'),
+        t('pages.gifRecorder.filterGifPattern'),
+        t('pages.gifRecorder.filterAllDesc'),
+        t('pages.gifRecorder.filterAllPattern'),
+      ].join('|'),
       fileName: source.fileName || 'recording.gif',
     })
 
@@ -300,7 +326,7 @@ async function onSaveAs(): Promise<void> {
     const data = await hostApi.file.readBase64(source.filePath)
     await hostApi.file.writeBase64(target, data.base64)
 
-    ElMessage.success(`已另存为 ${target}`)
+    ElMessage.success(t('pages.gifRecorder.savedAs', { path: target }))
   } catch (cause) {
     ElMessage.error(describeError(cause))
   }
@@ -341,111 +367,109 @@ onUnmounted(() => {
     <el-card shadow="never" class="settings">
       <template #header>
         <div class="card-header">
-          <span>录制设置</span>
+          <span>{{ t('pages.gifRecorder.settingsTitle') }}</span>
           <el-tag :type="phaseTagType" size="small" effect="dark">{{ phaseText }}</el-tag>
         </div>
       </template>
 
       <div class="field">
-        <div class="field-label">录制鼠标</div>
+        <div class="field-label">{{ t('pages.gifRecorder.labelRecordCursor') }}</div>
         <el-checkbox v-model="includeCursor" :disabled="sessionActive">
-          把鼠标指针画进每一帧
+          {{ t('pages.gifRecorder.optRecordCursor') }}
         </el-checkbox>
       </div>
 
       <div class="field">
-        <div class="field-label">帧率</div>
+        <div class="field-label">{{ t('pages.gifRecorder.labelFps') }}</div>
         <el-select v-model="fps" :disabled="sessionActive" class="fill">
-          <el-option v-for="item in fpsOptions" :key="item.value" :label="item.label" :value="item.value" />
+          <el-option v-for="item in fpsOptions" :key="item.value" :label="t(item.labelKey)" :value="item.value" />
         </el-select>
       </div>
 
       <div class="field">
-        <div class="field-label">保存目录</div>
+        <div class="field-label">{{ t('pages.gifRecorder.labelSaveDirectory') }}</div>
         <el-input :model-value="outputDirectoryText" readonly>
           <template #append>
-            <el-button :disabled="sessionActive" @click="onPickDirectory">选择</el-button>
+            <el-button :disabled="sessionActive" @click="onPickDirectory">{{ t('pages.gifRecorder.btnChoose') }}</el-button>
           </template>
         </el-input>
         <el-button v-if="outputDirectory" link type="primary" :disabled="sessionActive" @click="onResetDirectory">
-          恢复为桌面
+          {{ t('pages.gifRecorder.btnResetDirectory') }}
         </el-button>
       </div>
 
       <div class="actions">
         <el-button type="primary" :loading="beginPending" :disabled="sessionActive" @click="onBegin">
-          开始录制
+          {{ t('pages.gifRecorder.btnStart') }}
         </el-button>
-        <el-button v-if="sessionActive" @click="onCancel">取消录制</el-button>
+        <el-button v-if="sessionActive" @click="onCancel">{{ t('pages.gifRecorder.btnCancel') }}</el-button>
       </div>
 
       <el-descriptions :column="2" border size="small" class="stats">
-        <el-descriptions-item label="计时">{{ timerText }}</el-descriptions-item>
-        <el-descriptions-item label="已录帧数">{{ frameCount }}</el-descriptions-item>
-        <el-descriptions-item label="录制区域" :span="2">{{ regionText }}</el-descriptions-item>
+        <el-descriptions-item :label="t('pages.gifRecorder.labelTimer')">{{ timerText }}</el-descriptions-item>
+        <el-descriptions-item :label="t('pages.gifRecorder.labelFrameCount')">{{ frameCount }}</el-descriptions-item>
+        <el-descriptions-item :label="t('pages.gifRecorder.labelRegion')" :span="2">{{ regionText }}</el-descriptions-item>
       </el-descriptions>
 
       <el-alert v-if="phase === 'Selecting'" type="primary" :closable="false" show-icon class="hint">
-        <template #title>请在屏幕上的覆盖层里框选录制区域</template>
-        把光标停在某个窗口上可直接框住它；框好后点控制条上的「开始录制」。按 Esc 或点右键取消。
+        <template #title>{{ t('pages.gifRecorder.hintSelectTitle') }}</template>
+        {{ t('pages.gifRecorder.hintSelectBody') }}
       </el-alert>
 
       <el-alert v-else-if="recording" type="warning" :closable="false" show-icon class="hint">
-        <template #title>录制进行中</template>
-        控制条上可暂停 / 继续；点「完成」结束并保存 GIF。录制期间你可以正常操作其他窗口，
-        覆盖层与控制条都不会被录进画面。
+        <template #title>{{ t('pages.gifRecorder.hintRecordingTitle') }}</template>
+        {{ t('pages.gifRecorder.hintRecordingBody') }}
       </el-alert>
 
       <el-alert v-else type="info" :closable="false" show-icon class="hint">
-        <template #title>关于 GIF 录制</template>
-        开始后宿主会先把本窗口最小化，再弹出全屏选区覆盖层。成品默认保存到桌面，
-        文件名形如 <code>2026-01-01-09-30-00.gif</code>。
+        <template #title>{{ t('pages.gifRecorder.hintAboutTitle') }}</template>
+        {{ t('pages.gifRecorder.hintAboutBody') }}
       </el-alert>
     </el-card>
 
     <el-card shadow="never" class="preview">
       <template #header>
         <div class="card-header">
-          <span>成品预览</span>
+          <span>{{ t('pages.gifRecorder.previewTitle') }}</span>
           <div v-if="result && !result.canceled && result.filePath" class="header-actions">
-            <el-button link type="primary" @click="onOpenFile">打开</el-button>
-            <el-button link type="primary" @click="onOpenLocation">所在文件夹</el-button>
-            <el-button link type="primary" @click="onSaveAs">另存为…</el-button>
+            <el-button link type="primary" @click="onOpenFile">{{ t('pages.gifRecorder.btnOpen') }}</el-button>
+            <el-button link type="primary" @click="onOpenLocation">{{ t('pages.gifRecorder.btnOpenFolder') }}</el-button>
+            <el-button link type="primary" @click="onSaveAs">{{ t('pages.gifRecorder.btnSaveAs') }}</el-button>
           </div>
         </div>
       </template>
 
       <div class="preview-body">
-        <el-empty v-if="!result" description="还没有录制成品">
+        <el-empty v-if="!result" :description="t('pages.gifRecorder.emptyTitle')">
           <template #description>
-            <p>还没有录制成品</p>
-            <p class="muted">左侧选好参数后点「开始录制」，框选一块区域即可。</p>
+            <p>{{ t('pages.gifRecorder.emptyTitle') }}</p>
+            <p class="muted">{{ t('pages.gifRecorder.emptyHint') }}</p>
           </template>
         </el-empty>
 
-        <el-empty v-else-if="result.canceled" :description="result.error || '本次录制已取消'" />
+        <el-empty v-else-if="result.canceled" :description="result.error || t('pages.gifRecorder.canceledTitle')" />
 
         <template v-else>
           <div v-if="previewUrl" class="preview-stage">
-            <img :src="previewUrl" alt="录制的 GIF" />
+            <img :src="previewUrl" :alt="t('pages.gifRecorder.imgAlt')" />
           </div>
 
           <div v-else-if="previewSkipped" class="preview-stage skipped">
-            <p>成品体积较大（{{ formatBytes(result.sizeBytes) }}），已跳过自动预览以免占满内存。</p>
-            <el-button :loading="previewLoading" @click="loadPreview">仍然加载预览</el-button>
+            <p>{{ t('pages.gifRecorder.previewSkipped', { size: formatBytes(result.sizeBytes) }) }}</p>
+            <el-button :loading="previewLoading" @click="loadPreview">{{ t('pages.gifRecorder.btnLoadPreviewAnyway') }}</el-button>
           </div>
 
           <div v-else class="preview-stage skipped">
-            <el-button :loading="previewLoading" @click="loadPreview">加载预览</el-button>
+            <el-button :loading="previewLoading" @click="loadPreview">{{ t('pages.gifRecorder.btnLoadPreview') }}</el-button>
           </div>
 
           <el-descriptions :column="3" border size="small" class="result-meta">
-            <el-descriptions-item label="文件名">{{ result.fileName }}</el-descriptions-item>
-            <el-descriptions-item label="体积">{{ formatBytes(result.sizeBytes) }}</el-descriptions-item>
-            <el-descriptions-item label="帧数">{{ result.frameCount }}</el-descriptions-item>
-            <el-descriptions-item label="动画时长">{{ formatGifDuration(result.durationMs) }}</el-descriptions-item>
-            <el-descriptions-item label="画面尺寸">{{ result.width }} × {{ result.height }}</el-descriptions-item>
-            <el-descriptions-item label="保存位置">
+            <el-descriptions-item :label="t('pages.gifRecorder.labelFileName')">{{ result.fileName }}</el-descriptions-item>
+            <el-descriptions-item :label="t('pages.gifRecorder.labelSize')">{{ formatBytes(result.sizeBytes) }}</el-descriptions-item>
+            <el-descriptions-item :label="t('pages.gifRecorder.labelFrames')">{{ result.frameCount }}</el-descriptions-item>
+            <el-descriptions-item :label="t('pages.gifRecorder.labelDuration')">{{ formatGifDuration(result.durationMs) }}</el-descriptions-item>
+            <el-descriptions-item :label="t('pages.gifRecorder.labelDimensions')">{{ result.width }} × {{ result.height }}</el-descriptions-item>
+            <el-descriptions-item :label="t('pages.gifRecorder.labelLocation')">
               <span class="path" :title="result.filePath">{{ result.filePath }}</span>
             </el-descriptions-item>
           </el-descriptions>
@@ -455,7 +479,7 @@ onUnmounted(() => {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .gif-recorder {
   display: flex;
   gap: 12px;
@@ -501,7 +525,7 @@ onUnmounted(() => {
 
 .field-label {
   margin-bottom: 6px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -555,7 +579,7 @@ onUnmounted(() => {
   gap: 10px;
   text-align: center;
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .result-meta {
@@ -568,6 +592,6 @@ onUnmounted(() => {
 
 .muted {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 </style>

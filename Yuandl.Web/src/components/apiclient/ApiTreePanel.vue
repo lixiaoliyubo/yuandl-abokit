@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   NodeTypeCode,
   methodColor,
   methodName,
-  nodeTypeLabel,
+  nodeTypeLabelKey,
   protocolOfCode,
   type ApiNodeModel,
   type ApiRequestModel,
@@ -20,7 +21,12 @@ import type { TreeModel } from '@/utils/apiClient/mapper'
  *
  * 数据来源：`RequestGroup_info`（节点，自引用树）+ `Request_info`（请求），
  * 两者在 `mapper.buildTree` 里装配 —— 本组件只负责渲染与交互，不碰持久化。
+ *
+ * 🔴 词条在 `pages.apiClientTree.*`（本面板专属）；节点类型名在
+ *    `pages.apiClient.*`（主视图的「已新建 XX」也要用同一组）。
  */
+
+const { t } = useI18n()
 
 const props = defineProps<{
   tree: TreeModel
@@ -80,11 +86,12 @@ const renameValue = ref('')
 const renameVisible = ref(false)
 const renameTarget = ref<ApiNodeModel | null>(null)
 
+/** 转换为行。 */
 function toRows(nodes: ApiNodeModel[]): TreeRow[] {
   return nodes.map((node) => ({
     key: `n:${node.id}`,
     kind: 'node' as const,
-    label: node.name || '(未命名)',
+    label: node.name || t('pages.apiClientTree.nodeUnnamed'),
     nodeType: node.nodeType,
     method: -1,
     protocol: -1,
@@ -94,7 +101,7 @@ function toRows(nodes: ApiNodeModel[]): TreeRow[] {
       ...node.requests.map<TreeRow>((request) => ({
         key: `r:${request.id}:${request.name}`,
         kind: 'request' as const,
-        label: request.name || '(未命名请求)',
+        label: request.name || t('pages.apiClientTree.requestUnnamed'),
         nodeType: -1,
         method: request.method,
         protocol: request.protocol,
@@ -116,6 +123,7 @@ const treeProps = {
   children: 'children',
 }
 
+/** 过滤节点。 */
 function filterNode(value: string, data: TreeRow): boolean {
   if (!value) return true
   return data.label.toLowerCase().includes(value.toLowerCase())
@@ -131,6 +139,7 @@ function requestKindLabel(row: TreeRow): string {
   return methodName(row.method)
 }
 
+/** 请求种类颜色。 */
 function requestKindColor(row: TreeRow): string {
   const protocol = protocolOfCode(row.protocol)
   if (protocol === 'websocket') return 'var(--yd-proto-websocket)'
@@ -140,14 +149,17 @@ function requestKindColor(row: TreeRow): string {
   return methodColor(row.method)
 }
 
+/** 判断是否请求选中的。 */
 function isRequestSelected(row: TreeRow): boolean {
   return row.kind === 'request' && row.request?.id === props.selectedRequestId
 }
 
+/** 判断是否节点选中的。 */
 function isNodeSelected(row: TreeRow): boolean {
   return row.kind === 'node' && row.node?.id === props.selectedNodeId
 }
 
+/** 处理处理器行 Click。 */
 function handleRowClick(row: TreeRow): void {
   if (row.kind === 'request' && row.request) {
     emit('select-request', row.request)
@@ -165,6 +177,7 @@ function openMenu(event: MouseEvent, row: TreeRow): void {
   menuVisible.value = true
 }
 
+/** 关闭菜单。 */
 function closeMenu(): void {
   menuVisible.value = false
   menuTarget.value = null
@@ -181,6 +194,7 @@ function menuAddRequest(): void {
   if (owner) emit('add-request', owner)
 }
 
+/** 返回菜单 Add 示例请求。 */
 function menuAddSampleRequest(): void {
   const target = menuTarget.value
   closeMenu()
@@ -189,17 +203,22 @@ function menuAddSampleRequest(): void {
   if (owner) emit('add-sample-request', owner)
 }
 
+/** 返回属主节点请求。 */
 function ownerNodeOfRequest(request: ApiRequestModel): ApiNodeModel | null {
   return props.tree.all.find((node) => node.id === request.groupId) ?? null
 }
 
+/** 处理菜单 Add Child。 */
 function menuAddChild(nodeType: number): void {
   const target = menuTarget.value
   closeMenu()
   const owner = target?.kind === 'node' ? target.node : null
   const parentId = owner ? owner.id : 0
-  const label = nodeTypeLabel(nodeType)
-  emit('add-node', { nodeType, parentId, name: `新建${label}` })
+  emit('add-node', {
+    nodeType,
+    parentId,
+    name: t('pages.apiClientTree.newNodePrefix', { type: t(nodeTypeLabelKey(nodeType)) }),
+  })
 }
 
 /**
@@ -212,10 +231,13 @@ function toolbarAddWorkspace(): void {
   emit('add-node', {
     nodeType: NodeTypeCode.Workspace,
     parentId: 0,
-    name: `新建${nodeTypeLabel(NodeTypeCode.Workspace)}`,
+    name: t('pages.apiClientTree.newNodePrefix', {
+      type: t(nodeTypeLabelKey(NodeTypeCode.Workspace)),
+    }),
   })
 }
 
+/** 返回菜单 Rename。 */
 function menuRename(): void {
   const target = menuTarget.value
   closeMenu()
@@ -225,6 +247,7 @@ function menuRename(): void {
   renameVisible.value = true
 }
 
+/** 确认重命名。 */
 async function confirmRename(): Promise<void> {
   const node = renameTarget.value
   const name = renameValue.value.trim()
@@ -233,6 +256,7 @@ async function confirmRename(): Promise<void> {
   emit('rename-node', { node, name })
 }
 
+/** 处理菜单重复项。 */
 function menuDuplicate(): void {
   const target = menuTarget.value
   closeMenu()
@@ -241,6 +265,7 @@ function menuDuplicate(): void {
   }
 }
 
+/** 返回菜单 Delete。 */
 async function menuDelete(): Promise<void> {
   const target = menuTarget.value
   closeMenu()
@@ -249,11 +274,15 @@ async function menuDelete(): Promise<void> {
   if (target.kind === 'request' && target.request) {
     // 删除请求的确认文案
     try {
-      await ElMessageBox.confirm('您确定删除吗？', '友情提示', {
-        confirmButtonText: '确定删除',
-        cancelButtonText: '取消删除',
-        type: 'warning',
-      })
+      await ElMessageBox.confirm(
+        t('pages.apiClientTree.confirmDeleteNode'),
+        t('pages.apiClientTree.confirmTitle'),
+        {
+          confirmButtonText: t('pages.apiClientTree.confirmOk'),
+          cancelButtonText: t('pages.apiClientTree.confirmCancel'),
+          type: 'warning',
+        },
+      )
     } catch {
       return
     }
@@ -266,9 +295,15 @@ async function menuDelete(): Promise<void> {
     const hasChildren = target.node.children.length > 0 || target.node.requests.length > 0
     try {
       await ElMessageBox.confirm(
-        hasChildren ? '您确定删除吗？包括所有请求' : '您确定删除吗？',
-        '友情提示',
-        { confirmButtonText: '确定删除', cancelButtonText: '取消删除', type: 'warning' },
+        hasChildren
+          ? t('pages.apiClientTree.confirmDeleteNodeWithChildren')
+          : t('pages.apiClientTree.confirmDeleteNode'),
+        t('pages.apiClientTree.confirmTitle'),
+        {
+          confirmButtonText: t('pages.apiClientTree.confirmOk'),
+          cancelButtonText: t('pages.apiClientTree.confirmCancel'),
+          type: 'warning',
+        },
       )
     } catch {
       return
@@ -290,6 +325,7 @@ function toggleMultiSelect(): void {
   })
 }
 
+/** 响应检查事件。 */
 function onCheck(): void {
   const checked: TreeRow[] = treeRef.value?.getCheckedNodes(false) ?? []
   checkedKeys.value = checked.map((row) => row.key)
@@ -302,6 +338,7 @@ const checkedSummary = computed(() => {
   return { nodes, requests, total: nodes + requests }
 })
 
+/** 收集勾选。 */
 function collectChecked(): TreeRow[] {
   const checked: TreeRow[] = treeRef.value?.getCheckedNodes(false) ?? []
   return checked
@@ -317,7 +354,7 @@ function collectChecked(): TreeRow[] {
 function batchDelete(): void {
   const rows = collectChecked()
   if (rows.length === 0) {
-    ElMessage.warning('请先勾选要删除的节点或请求')
+    ElMessage.warning(t('pages.apiClientTree.warnSelectNothing'))
     return
   }
 
@@ -359,12 +396,14 @@ function allowDrop(
   return dragged.kind === target.kind
 }
 
+/** 返回允许拖拽。 */
 function allowDrag(draggingNode: { data: TreeRow }): boolean {
   // 多选模式下禁用拖拽，避免"勾选 + 拖动"两套语义冲突
   if (multiSelect.value) return false
   return draggingNode.data.kind === 'request' || !!draggingNode.data.node
 }
 
+/** 响应丢弃事件。 */
 function onDrop(
   draggingNode: { data: TreeRow },
   dropNode: { data: TreeRow },
@@ -397,20 +436,36 @@ function onDrop(
 <template>
   <div class="tree-panel">
     <div class="tree-toolbar">
-      <el-input v-model="filterText" placeholder="筛选名称" clearable size="small" />
+      <el-input
+        v-model="filterText"
+        :placeholder="t('pages.apiClientTree.placeholderFilter')"
+        clearable
+        size="small"
+      />
       <div class="tree-actions">
         <!-- 空库时右键菜单无对象可点，必须有一个显式入口，否则新建不出第一个工作区 -->
-        <el-button size="small" type="primary" plain @click="toolbarAddWorkspace">新建</el-button>
-        <el-button size="small" @click="emit('refresh')">刷新</el-button>
+        <el-button size="small" type="primary" plain @click="toolbarAddWorkspace">{{
+          t('pages.apiClientTree.btnCreate')
+        }}</el-button>
+        <el-button size="small" @click="emit('refresh')">{{
+          t('pages.apiClientTree.btnRefresh')
+        }}</el-button>
         <el-button size="small" :type="multiSelect ? 'primary' : 'default'" @click="toggleMultiSelect">
-          多选
+          {{ t('pages.apiClientTree.btnMultiSelect') }}
         </el-button>
       </div>
     </div>
 
     <div v-if="multiSelect" class="batch-bar">
-      <span>已选 {{ checkedSummary.nodes }} 节点 / {{ checkedSummary.requests }} 请求</span>
-      <el-button size="small" type="danger" plain @click="batchDelete">删除所选</el-button>
+      <span>{{
+        t('pages.apiClientTree.batchSummary', {
+          nodes: checkedSummary.nodes,
+          requests: checkedSummary.requests,
+        })
+      }}</span>
+      <el-button size="small" type="danger" plain @click="batchDelete">{{
+        t('pages.apiClientTree.btnDeleteSelected')
+      }}</el-button>
     </div>
 
     <el-alert
@@ -419,7 +474,12 @@ function onDrop(
       type="info"
       :closable="false"
       show-icon
-      :title="`全局变量 ${globalVarCount} 项 · 全局环境 ${tree.globalNode?.environments.length ?? 0} 套`"
+      :title="
+        t('pages.apiClientTree.globalHint', {
+          vars: globalVarCount,
+          envs: tree.globalNode?.environments.length ?? 0,
+        })
+      "
     />
 
     <div class="tree-body" v-loading="loading" @click="closeMenu">
@@ -452,7 +512,7 @@ function onDrop(
             <span v-if="data.kind === 'request'" class="method-chip" :style="{ background: requestKindColor(data) }">
               {{ requestKindLabel(data) }}
             </span>
-            <span v-else class="node-kind">{{ nodeTypeLabel(data.nodeType) }}</span>
+            <span v-else class="node-kind">{{ t(nodeTypeLabelKey(data.nodeType)) }}</span>
 
             <span class="row-label" :title="data.label">{{ data.label }}</span>
 
@@ -470,7 +530,7 @@ function onDrop(
               class="row-action"
               link
               size="small"
-              title="复制为新请求"
+              :title="t('pages.apiClientTree.menuDuplicate')"
               @click.stop="data.request && emit('clone-request', data.request)"
             >
               ⧉
@@ -479,9 +539,25 @@ function onDrop(
         </template>
       </el-tree>
 
-      <el-empty v-if="rows.length === 0 && !loading" description="还没有任何工作区/集合" :image-size="70">
-        <el-button type="primary" size="small" @click="emit('add-node', { nodeType: NodeTypeCode.Workspace, parentId: 0, name: '新建工作区' })">
-          新建工作区
+      <el-empty
+        v-if="rows.length === 0 && !loading"
+        :description="t('pages.apiClientTree.emptyTree')"
+        :image-size="70"
+      >
+        <el-button
+          type="primary"
+          size="small"
+          @click="
+            emit('add-node', {
+              nodeType: NodeTypeCode.Workspace,
+              parentId: 0,
+              name: t('pages.apiClientTree.newNodePrefix', {
+                type: t(nodeTypeLabelKey(NodeTypeCode.Workspace)),
+              }),
+            })
+          "
+        >
+          {{ t('pages.apiClientTree.btnNewWorkspace') }}
         </el-button>
       </el-empty>
     </div>
@@ -494,29 +570,58 @@ function onDrop(
       @click.stop
     >
       <template v-if="menuTarget.kind === 'node'">
-        <button type="button" class="row-menu__item" @click="menuAddRequest">新建请求</button>
-        <button type="button" class="row-menu__item" @click="menuAddSampleRequest">新建示例请求（旧版默认头）</button>
+        <button type="button" class="row-menu__item" @click="menuAddRequest">
+          {{ t('pages.apiClientTree.menuNewRequest') }}
+        </button>
+        <button type="button" class="row-menu__item" @click="menuAddSampleRequest">
+          {{ t('pages.apiClientTree.menuNewSampleRequest') }}
+        </button>
         <div class="row-menu__sep" />
-        <button type="button" class="row-menu__item" @click="menuAddChild(NodeTypeCode.Workspace)">新建工作区</button>
-        <button type="button" class="row-menu__item" @click="menuAddChild(NodeTypeCode.Collection)">新建集合</button>
-        <button type="button" class="row-menu__item" @click="menuAddChild(NodeTypeCode.Folder)">新建文件夹</button>
+        <button type="button" class="row-menu__item" @click="menuAddChild(NodeTypeCode.Workspace)">
+          {{ t('pages.apiClientTree.btnNewWorkspace') }}
+        </button>
+        <button type="button" class="row-menu__item" @click="menuAddChild(NodeTypeCode.Collection)">
+          {{ t('pages.apiClientTree.menuNewCollection') }}
+        </button>
+        <button type="button" class="row-menu__item" @click="menuAddChild(NodeTypeCode.Folder)">
+          {{ t('pages.apiClientTree.menuNewFolder') }}
+        </button>
         <div class="row-menu__sep" />
-        <button type="button" class="row-menu__item" @click="menuRename">重命名</button>
-        <button type="button" class="row-menu__item is-danger" @click="menuDelete">删除</button>
+        <button type="button" class="row-menu__item" @click="menuRename">
+          {{ t('pages.apiClientTree.dialogRenameTitle') }}
+        </button>
+        <button type="button" class="row-menu__item is-danger" @click="menuDelete">
+          {{ t('pages.apiClientTree.menuDelete') }}
+        </button>
       </template>
       <template v-else>
-        <button type="button" class="row-menu__item" @click="menuAddRequest">在同节点新建请求</button>
-        <button type="button" class="row-menu__item" @click="menuDuplicate">复制为新请求</button>
+        <button type="button" class="row-menu__item" @click="menuAddRequest">
+          {{ t('pages.apiClientTree.menuNewRequestSameNode') }}
+        </button>
+        <button type="button" class="row-menu__item" @click="menuDuplicate">
+          {{ t('pages.apiClientTree.menuDuplicate') }}
+        </button>
         <div class="row-menu__sep" />
-        <button type="button" class="row-menu__item is-danger" @click="menuDelete">删除</button>
+        <button type="button" class="row-menu__item is-danger" @click="menuDelete">
+          {{ t('pages.apiClientTree.menuDelete') }}
+        </button>
       </template>
     </div>
 
-    <el-dialog v-model="renameVisible" title="重命名" width="360px" append-to-body>
+    <el-dialog
+      v-model="renameVisible"
+      :title="t('pages.apiClientTree.dialogRenameTitle')"
+      width="360px"
+      append-to-body
+    >
       <el-input v-model="renameValue" maxlength="120" show-word-limit @keyup.enter="confirmRename" />
       <template #footer>
-        <el-button @click="renameVisible = false">取消</el-button>
-        <el-button type="primary" @click="confirmRename">确定</el-button>
+        <el-button @click="renameVisible = false">{{
+          t('pages.apiClientTree.btnCancel')
+        }}</el-button>
+        <el-button type="primary" @click="confirmRename">{{
+          t('pages.apiClientTree.btnOk')
+        }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -554,7 +659,7 @@ function onDrop(
   gap: 8px;
   margin: 0 10px 6px;
   padding: 6px 10px;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   background: var(--el-fill-color-light);
   border-radius: var(--yd-radius);
 }
@@ -585,7 +690,7 @@ function onDrop(
   flex: none;
   min-width: 38px;
   padding: 0 5px;
-  font-size: 10px;
+  font-size: var(--yd-font-xs);
   font-weight: 700;
   line-height: 16px;
   color: var(--yd-method-label);
@@ -596,7 +701,7 @@ function onDrop(
 .node-kind {
   flex: none;
   padding: 0 5px;
-  font-size: 10px;
+  font-size: var(--yd-font-xs);
   line-height: 16px;
   color: var(--el-text-color-secondary);
   background: var(--el-fill-color);
@@ -637,7 +742,7 @@ function onDrop(
   width: 100%;
   padding: 6px 10px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-primary);
   text-align: left;
   cursor: pointer;

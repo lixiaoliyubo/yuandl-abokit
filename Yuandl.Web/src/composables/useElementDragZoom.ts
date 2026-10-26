@@ -136,6 +136,7 @@ export function useElementDragZoom(
     }
   }
 
+  /** 响应滚动事件。 */
   function onWheel(event: WheelEvent): void {
     const element = target.value
     if (!element) return
@@ -172,6 +173,7 @@ export function useElementDragZoom(
     checkBounds()
   }
 
+  /** 响应指针 Down 事件。 */
   function onPointerDown(event: PointerEvent): void {
     const element = target.value
     if (!element || event.button !== 0) return
@@ -184,6 +186,7 @@ export function useElementDragZoom(
     element.setPointerCapture(event.pointerId)
   }
 
+  /** 响应指针移动事件。 */
   function onPointerMove(event: PointerEvent): void {
     const element = target.value
     if (!element) return
@@ -198,6 +201,7 @@ export function useElementDragZoom(
     lastY = event.clientY
   }
 
+  /** 响应指针 Up 事件。 */
   function onPointerUp(event: PointerEvent): void {
     const element = target.value
     if (!element) return
@@ -210,6 +214,7 @@ export function useElementDragZoom(
     }
   }
 
+  /** 重置状态。 */
   function reset(): void {
     scale.value = 1
     translateX.value = 0

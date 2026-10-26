@@ -168,6 +168,7 @@ const EN_CULTURE: CronCulture = {
   hour12: (d) => d.getHours() % 12 || 12,
 }
 
+/** 返回 culture。 */
 function cultureOf(locale: CronLocale): CronCulture {
   return locale === 'en-US' ? EN_CULTURE : ZH_CULTURE
 }
@@ -246,6 +247,7 @@ function tokenizeFormat(format: string): FormatToken[] {
 /** 缓存：同一格式串会被反复用到（每次输入都重算） */
 const formatCache = new Map<string, FormatToken[]>()
 
+/** 返回令牌。 */
 function tokensFor(format: string): FormatToken[] {
   let cached = formatCache.get(format)
   if (!cached) {
@@ -374,6 +376,7 @@ function formatCustom(date: Date, format: string, culture: CronCulture): string 
 const WEEKDAY_ABBR_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTH_ABBR_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
+/** 格式化 Standard。 */
 function formatStandard(date: Date, spec: string, culture: CronCulture): string {
   switch (spec) {
     case 'd':

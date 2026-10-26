@@ -80,6 +80,7 @@ const favoriteModels = computed(() =>
     .filter((c): c is DataColor => !!c),
 )
 
+/** 判断是否 Followed。 */
 function isFollowed(hex: string): boolean {
   return followedSet.value.has(hex)
 }
@@ -138,6 +139,7 @@ async function toggleFollow(hex: string): Promise<void> {
   }
 }
 
+/** 选择颜色。 */
 function selectColor(model: DataColor): void {
   curColor.value = model
   hexInput.value = model.colorValue
@@ -161,6 +163,7 @@ function onNativePick(e: Event): void {
   }
 }
 
+/** 复制文本。 */
 function copyText(text: string, label = text): void {
   if (!text) return
   navigator.clipboard
@@ -171,10 +174,12 @@ function copyText(text: string, label = text): void {
     )
 }
 
+/** 移除收藏。 */
 function removeFavorite(hex: string): void {
   void toggleFollow(hex)
 }
 
+/** 下载文件。 */
 function download(content: string, filename: string, mime: string): void {
   const blob = new Blob([content], { type: mime })
   const url = URL.createObjectURL(blob)
@@ -331,7 +336,7 @@ onMounted(() => {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .color-page {
   display: flex;
   flex-direction: column;
@@ -380,7 +385,7 @@ onMounted(() => {
 }
 
 .fav-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
 }
 
@@ -446,7 +451,7 @@ onMounted(() => {
 
 .count {
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
 }
 
 .grid {
@@ -478,7 +483,7 @@ onMounted(() => {
 }
 
 .color-swatch-label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
   /* 英文态显示 WPF 名（如 LightGoldenrodYellow）比中文名长，截断而不是撑破色块 */

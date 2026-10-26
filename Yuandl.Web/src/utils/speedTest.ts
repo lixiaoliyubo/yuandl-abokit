@@ -42,7 +42,7 @@ export interface SpeedTestHooks {
   onProgress(progress: SpeedTestProgress): void
 }
 
-/** 速率格式化：自动切 Kbps / Mbps / Gbps。 */
+/** 格式化 Mbps。 */
 export function formatMbps(mbps: number): { value: string; unit: string } {
   if (!Number.isFinite(mbps) || mbps <= 0) return { value: '0.00', unit: 'Mbps' }
   if (mbps >= 1000) return { value: (mbps / 1000).toFixed(2), unit: 'Gbps' }
@@ -52,7 +52,7 @@ export function formatMbps(mbps: number): { value: string; unit: string } {
 
 export type LatencyGradeType = 'success' | 'primary' | 'warning' | 'danger' | 'info'
 
-/** 延迟评级。 */
+/** 返回延迟 Grade。 */
 export function latencyGrade(ms: number): { label: string; type: LatencyGradeType } {
   if (ms <= 0) return { label: '—', type: 'info' }
   if (ms < 30) return { label: '极佳', type: 'success' }
@@ -61,7 +61,7 @@ export function latencyGrade(ms: number): { label: string; type: LatencyGradeTyp
   return { label: '较高', type: 'danger' }
 }
 
-/** 生成上传用的随机填充（避免压缩/去重优化，用少量重复块拼接即可，不必真随机到 GB 级）。 */
+/** 构造载荷。 */
 function makePayload(bytes: number): Blob {
   const chunk = new Uint8Array(64 * 1024)
   // 填充伪随机字节：全零会被部分中间设备识别为 keepalive 而优化
@@ -80,16 +80,18 @@ export class SpeedTester {
   private controller: AbortController | null = null
   private uploadXhr: XMLHttpRequest | null = null
 
+  /** 返回运行中。 */
   get running(): boolean {
     return this.controller !== null || this.uploadXhr !== null
   }
 
-  /** 中途取消：中止进行中的请求，run() 会以已测得的部分数据正常返回。 */
+  /** 取消。 */
   cancel(): void {
     this.controller?.abort()
     this.uploadXhr?.abort()
   }
 
+  /** 运行目标。 */
   async run(hooks: SpeedTestHooks): Promise<SpeedTestResult> {
     this.cancel()
     const controller = (this.controller = new AbortController())
@@ -105,7 +107,7 @@ export class SpeedTester {
     }
   }
 
-  /** 延迟 + 抖动：6 次 bytes=0 请求，取中位延迟；抖动为相邻样本差绝对值的均值。 */
+  /** 测量延迟。 */
   private async measureLatency(hooks: SpeedTestHooks, signal: AbortSignal): Promise<{ latencyMs: number; jitterMs: number }> {
     const samples: number[] = []
     for (let i = 0; i < 6; i++) {
@@ -174,7 +176,7 @@ export class SpeedTester {
     return Math.round(mbps * 100) / 100
   }
 
-  /** 上传：XHR + upload.onprogress，阶梯加压到 PHASE_SECONDS 秒。 */
+  /** 测量上传。 */
   private async measureUpload(hooks: SpeedTestHooks, signal: AbortSignal): Promise<number> {
     const start = performance.now()
     let bytes = 0

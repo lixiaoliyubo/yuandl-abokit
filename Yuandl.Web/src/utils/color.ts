@@ -121,6 +121,7 @@ const COLOR_NAMES_DARK = [
   'TEXT_COLOR_PLUM', 'TEXT_COLOR_BROWN', 'TEXT_COLOR_DARKRED',
 ]
 
+/** 获取颜色名称标识符。 */
 export function getColorNameIdentifier(r: number, g: number, b: number): string {
   const [hue0, sat0, lum0] = convertToHSL(r, g, b)
   const hue = (hue0 === 0 ? 0 : hue0 / 360) * 255
@@ -192,6 +193,7 @@ const COLOR_NAME_ZH: Record<string, string> = {
   FloralWhite: '花卉白', YellowGreen: '黄绿色',
 }
 
+/** 获取名称。 */
 export function getName(colorName: string): string {
   return COLOR_NAME_ZH[colorName] ?? ''
 }
@@ -213,6 +215,7 @@ const COLOR_IDENTIFIER_ZH: Record<string, string> = {
   TEXT_COLOR_PLUM: '紫红色',
 }
 
+/** 由标识符得到获取颜色名称。 */
 export function getColorNameFromIdentifier(identifier: string): string {
   return COLOR_IDENTIFIER_ZH[identifier] ?? '未知颜色'
 }
@@ -301,10 +304,12 @@ export function parseHexColor(input: string): Rgba | null {
   return null
 }
 
+/** 转换为十六进制。 */
 function toHex2(n: number): string {
   return n.toString(16).toUpperCase().padStart(2, '0')
 }
 
+/** 转换为 ARGB 十六进制。 */
 export function toArgbHex(a: number, r: number, g: number, b: number): string {
   return `#${toHex2(a)}${toHex2(r)}${toHex2(g)}${toHex2(b)}`
 }

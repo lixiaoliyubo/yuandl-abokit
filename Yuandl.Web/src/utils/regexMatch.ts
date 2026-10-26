@@ -57,6 +57,7 @@ export const REGEX_TREE_KINDS = [
 
 export type RegexTreeKind = (typeof REGEX_TREE_KINDS)[number]
 
+/** 返回节点。 */
 function node(kind: RegexTreeKind, text = '', startIndex = 0, endIndex = 0, isExpanded = true): RegexTreeNode {
   return { Text: text, Kind: kind, StartIndex: startIndex, EndIndex: endIndex, IsExpanded: isExpanded, Children: [] }
 }
@@ -74,6 +75,7 @@ const ESCAPE_CHAR_RE = /^\\(d|D|w|W|s|S|t|n|r|t|v|b|B)/
 /** `new string(new char[]{ pattern[i], pattern[i-1] })` 的 JS 等价（顺序是 i 在前、i-1 在后） */
 const twoChars = (s: string, i: number): string => s[i] + s[i - 1]
 
+/** 解析正则模式。 */
 export function parseRegexPattern(pattern: string): RegexTreeNode {
   const root = node('expression')
   parseInto(root, pattern, 0)
@@ -320,6 +322,7 @@ function toStringRN(obj: string): string {
   return ''
 }
 
+/** 生成代码。 */
 export function generateCode(pattern: string, text: string, lang: string): string {
   let p = pattern
   if (lang === 'go' || lang === 'java' || lang === 'csharp' || lang === 'vbnet') {

@@ -103,6 +103,7 @@ interface IpApiResponse {
 const IP_API_FIELDS =
   'status,message,query,country,countryCode,regionName,city,isp,org,as,timezone,lat,lon'
 
+/** 由 IP 接口。 */
 function fromIpApi(json: IpApiResponse): IpLocation {
   if (json.status === 'fail') {
     // 接口没给说明时留空 —— 由页面补「未知原因」
@@ -137,6 +138,7 @@ interface IpWhoResponse {
   longitude?: number
 }
 
+/** 由 IP Who。 */
 function fromIpWho(json: IpWhoResponse): IpLocation {
   if (!json.success) {
     throw new Error(json.message ?? '')
@@ -171,6 +173,7 @@ interface IpApiCoResponse {
   reason?: string
 }
 
+/** 由 IP 接口 Co。 */
 function fromIpApiCo(json: IpApiCoResponse): IpLocation {
   if (json.error) {
     throw new Error(json.reason ?? '')

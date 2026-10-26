@@ -109,6 +109,7 @@ const NON_TEXT_INPUT_TYPES = new Set([
 /** 原生文本输入控件 */
 type TextField = HTMLInputElement | HTMLTextAreaElement
 
+/** 返回文本字段。 */
 function asTextField(node: Element | null): TextField | null {
   if (node instanceof HTMLTextAreaElement) {
     return node
@@ -182,6 +183,7 @@ async function writeClipboard(text: string): Promise<boolean> {
   }
 }
 
+/** 读取剪贴板。 */
 async function readClipboard(): Promise<string | null> {
   try {
     if (isDomainAvailable('native')) {

@@ -2295,6 +2295,24 @@ export interface HomeShortcutDescription {
   accessible: boolean
   /** 是否按下了主键（只有「有主键」才改保存按钮与错误态） */
   hasMainKey: boolean
+  /**
+   * 是否是 **Windows / 系统级保留组合**（如 Ctrl+Shift+Esc、Alt+Tab、Win+E）。
+   *
+   * 🔴 需求：快捷键不能占用电脑自己的快捷键 —— 这类组合一律判为无效、禁止保存。
+   */
+  systemReserved: boolean
+  /**
+   * 被系统占用的**原因标识**（如 `taskManager`）—— 前端据此查 i18n 词条。
+   *
+   * 宿主只回传稳定标识，不回传成品文案：界面文案归 i18n 词条管。
+   */
+  reservedKey?: string | null
+  /**
+   * 本次上报是否被**忽略**（键鼠录制进行中 → 全局钩子那条通道的按键不参与快捷键设置）。
+   */
+  ignored?: boolean
+  /** 被忽略的原因标识（如 `globalHook`） */
+  ignoredReason?: string | null
 }
 
 /** `native.HomeSetShortcut` 的结果 */

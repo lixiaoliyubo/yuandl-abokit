@@ -11,7 +11,6 @@
  *   - 自带排序状态时     → 在自己的 computed 里调 `compareZhName`
  */
 
-/** 中文名称比较：按 `zh-CN` 语言环境（拼音）比较；空值按空串处理。 */
 export function compareZhName(a: string | null | undefined, b: string | null | undefined): number {
   return (a || '').localeCompare(b || '', 'zh-CN')
 }

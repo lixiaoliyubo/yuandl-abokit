@@ -59,6 +59,7 @@ export function displayWidth(text: string): number {
   return width
 }
 
+/** 判断是否宽。 */
 function isWide(code: number): boolean {
   return (
     // CJK 统一表意文字
@@ -90,8 +91,21 @@ export interface ParsedTable {
   rows: string[][]
   /** 列数（取最宽行） */
   columns: number
-  /** 各行列数不一致的提示 */
-  notes: string[]
+  /** 各行列数不一致的提示（词条 key + 插值参数，由页面翻译） */
+  notes: MdTableNote[]
+}
+
+/**
+ * 解析提示。
+ *
+ * 🔴 只存**词条 key**与插值参数，不存文案 —— 文案在 `locales/pages/mdTable.ts`
+ *    里成对维护（中/英），页面用 `t(note.key, note.params)` 渲染。
+ */
+export interface MdTableNote {
+  /** 词条 key，如 `pages.mdTable.notesUnevenColumns` */
+  key: string
+  /** 插值参数 */
+  params?: Record<string, unknown>
 }
 
 /**
@@ -101,7 +115,7 @@ export interface ParsedTable {
  * 不做类型推断 —— 表格生成只要字符串。
  */
 export function parseDelimited(text: string, delimiter: string): ParsedTable {
-  const notes: string[] = []
+  const notes: MdTableNote[] = []
   const source = text.replace(/\r\n?/g, '\n')
   if (!source.trim()) {
     return { rows: [], columns: 0, notes }
@@ -113,10 +127,12 @@ export function parseDelimited(text: string, delimiter: string): ParsedTable {
   let inQuotes = false
   let index = 0
 
+  /** 处理推送字段。 */
   const pushField = (): void => {
     row.push(field)
     field = ''
   }
+  /** 处理推送行。 */
   const pushRow = (): void => {
     pushField()
     rows.push(row)
@@ -171,7 +187,10 @@ export function parseDelimited(text: string, delimiter: string): ParsedTable {
 
   const uneven = cleaned.filter((item) => item.length !== columns).length
   if (uneven > 0) {
-    notes.push(`${uneven} 行的列数与最宽行（${columns} 列）不一致，已按空单元格补齐`)
+    notes.push({
+      key: 'pages.mdTable.notesUnevenColumns',
+      params: { uneven, columns },
+    })
   }
 
   return { rows: cleaned.map((item) => [...item, ...Array(Math.max(0, columns - item.length)).fill('')]), columns, notes }
@@ -274,6 +293,7 @@ export function buildMarkdownTable(
     return Math.max(max, 3)
   })
 
+  /** 渲染行。 */
   const renderRow = (cells: string[]): string => {
     const padded = cells.map((cell, index) => (options.pad ? padCell(cell, widths[index], resolvedAlign[index]) : cell))
     if (!options.pad) {
@@ -334,6 +354,7 @@ export function parseMarkdownTable(text: string): ParsedTable {
     return { rows: [], columns: 0, notes: [] }
   }
 
+  /** 拆分行。 */
   const splitRow = (line: string): string[] => {
     let body = line
     if (body.startsWith('|')) {
@@ -363,10 +384,11 @@ export function parseMarkdownTable(text: string): ParsedTable {
     return cells
   }
 
+  /** 判断是否 Divider。 */
   const isDivider = (line: string): boolean => /^\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?$/.test(line)
 
   const rows: string[][] = []
-  const notes: string[] = []
+  const notes: MdTableNote[] = []
   for (const line of lines) {
     if (isDivider(line)) {
       continue
@@ -375,7 +397,7 @@ export function parseMarkdownTable(text: string): ParsedTable {
   }
   const columns = rows.reduce((max, row) => Math.max(max, row.length), 0)
   if (rows.some((row) => row.length !== columns)) {
-    notes.push('原表格各行列数不一致，已按空单元格补齐')
+    notes.push({ key: 'pages.mdTable.notesUnevenRows' })
   }
   return {
     rows: rows.map((row) => [...row, ...Array(Math.max(0, columns - row.length)).fill('')]),

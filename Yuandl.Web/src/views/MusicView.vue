@@ -7,7 +7,7 @@
           <div class="now-title">
             <el-icon class="note-icon"><Headset /></el-icon>
             <span class="name">{{
-              state.active ? state.songName : "未在播放"
+              state.active ? state.songName : t("pages.music.nowNone")
             }}</span>
             <span v-if="state.active && state.author" class="author"
               >— {{ state.author }}</span
@@ -18,31 +18,31 @@
               state.hasLyric
                 ? state.lyricLine
                 : state.active
-                  ? "暂无歌词"
-                  : "从下方列表选一首开始播放"
+                  ? t("pages.music.nowNoLyric")
+                  : t("pages.music.nowPickHint")
             }}
           </div>
         </div>
         <div class="now-actions">
-          <el-tooltip content="桌面歌词"
+          <el-tooltip :content="t('pages.music.tipDesktopLyric')"
             ><el-button
               :type="state.lyricVisible ? 'primary' : 'default'"
               circle
               @click="onToggleLyric"
               ><el-icon><ChatLineSquare /></el-icon></el-button
           ></el-tooltip>
-          <el-tooltip content="小窗口播放"
+          <el-tooltip :content="t('pages.music.tipMiniPlayer')"
             ><el-button
               :type="state.miniVisible ? 'primary' : 'default'"
               circle
               @click="onToggleMini"
               ><el-icon><Monitor /></el-icon></el-button
           ></el-tooltip>
-          <el-tooltip content="导入本地音乐"
+          <el-tooltip :content="t('pages.music.tipImportLocal')"
             ><el-button circle @click="onImport"
               ><el-icon><FolderOpened /></el-icon></el-button
           ></el-tooltip>
-          <el-tooltip content="添加歌曲地址"
+          <el-tooltip :content="t('pages.music.dialogAddUrl')"
             ><el-button circle @click="cloudVisible = true"
               ><el-icon><Link /></el-icon></el-button
           ></el-tooltip>
@@ -68,7 +68,7 @@
           <div class="list-header">
             <span
               >{{ activeMenuName
-              }}<span class="list-sub">{{ items.length }} 首</span></span
+              }}<span class="list-sub">{{ t('pages.music.listCount', { count: items.length }) }}</span></span
             >
             <el-button
               type="primary"
@@ -76,7 +76,7 @@
               :icon="VideoPlay"
               :disabled="items.length === 0"
               @click="onPlayAll"
-              >播放全部</el-button
+              >{{ t('pages.music.playAll') }}</el-button
             >
           </div>
         </template>
@@ -84,7 +84,7 @@
           :data="items"
           height="100%"
           highlight-current-row
-          empty-text="列表为空（右上角可导入本地音乐 / 添加歌曲地址）"
+          :empty-text="t('pages.music.listEmpty')"
           @row-dblclick="onRowDblClick"
         >
           <el-table-column label="#" width="52" align="center">
@@ -97,7 +97,7 @@
           </el-table-column>
           <el-table-column
             prop="songName"
-            label="歌曲"
+            :label="t('pages.music.colSong')"
             min-width="180"
             show-overflow-tooltip
           >
@@ -109,54 +109,66 @@
           </el-table-column>
           <el-table-column
             prop="author"
-            label="歌手"
+            :label="t('pages.music.colAuthor')"
             min-width="120"
             show-overflow-tooltip
           />
           <el-table-column
             prop="formatSongTime"
-            label="时长"
+            :label="t('pages.music.colDuration')"
             width="80"
             align="center"
           />
           <el-table-column
-            label="操作"
+            :label="t('pages.music.colActions')"
             width="110"
             align="center"
             fixed="right"
           >
             <template #default="{ row }">
               <RowActionMenu
+                :label="t('pages.music.colActions')"
                 :items="[
                   {
                     command: 'play',
-                    label: isCurrent(row.id) && state.playing ? '停止' : '播放',
+                    label:
+                      isCurrent(row.id) && state.playing
+                        ? t('pages.music.menuStop')
+                        : t('pages.music.menuPlay'),
                     icon:
                       isCurrent(row.id) && state.playing
                         ? VideoPause
                         : VideoPlay,
                   },
-                  { command: 'enqueue', label: '加入待播', icon: Plus },
+                  {
+                    command: 'enqueue',
+                    label: t('pages.music.menuEnqueue'),
+                    icon: Plus,
+                  },
                   {
                     command: 'like',
-                    label: row.isLike ? '取消喜欢' : '喜欢',
+                    label: row.isLike
+                      ? t('pages.music.menuUnlike')
+                      : t('pages.music.rowLike'),
                     icon: Star,
                     danger: row.isLike,
                   },
                   {
                     command: 'lyric',
-                    label: row.lyric ? '编辑歌词' : '添加歌词',
+                    label: row.lyric
+                      ? t('pages.music.menuEditLyric')
+                      : t('pages.music.menuAddLyric'),
                     icon: Document,
                   },
                   {
                     command: 'folder',
-                    label: '打开所在文件夹',
+                    label: t('pages.music.menuOpenFolder'),
                     icon: Folder,
                     disabled: !row.localSongUrl,
                   },
                   {
                     command: 'delete',
-                    label: '删除',
+                    label: t('pages.music.confirmDeleteOk'),
                     icon: Delete,
                     danger: true,
                     divided: true,
@@ -181,7 +193,7 @@
         <template #header>
           <div class="cloud-header">
             <span>
-              云音乐
+              {{ t('pages.music.cloudTitle') }}
               <span class="list-sub">{{ cloudSubtitle }}</span>
             </span>
             <div class="cloud-header__actions">
@@ -199,14 +211,14 @@
                 :disabled="cloudAllDisabled"
                 @click="onCloudPlayAll"
               >
-                播放全部
+                {{ t('pages.music.playAll') }}
               </el-button>
               <el-button
                 v-if="cloudConfigured"
                 size="small"
                 text
                 @click="goCloudSettings"
-                >接口设置</el-button
+                >{{ t('pages.music.cloudSettings') }}</el-button
               >
             </div>
           </div>
@@ -217,15 +229,15 @@
           v-if="!cloudConfigured"
           class="cloud-guide"
           :image-size="100"
-          description="还没有配置云音乐 API 接口地址"
+          :description="t('pages.music.cloudNotConfigured')"
         >
           <div class="cloud-guide-tip">
-            云音乐需要一个提供
-            <code>/api/search?keyword=&amp;page=</code>
-            的搜索服务，接口地址在「设置 → 云音乐」里填写。
+            {{ t('pages.music.cloudGuideTip1') }}
+            <code>{{ t('pages.music.cloudGuideTipCode') }}</code>
+            {{ t('pages.music.cloudGuideTip2') }}
           </div>
           <el-button type="primary" @click="goCloudSettings"
-            >前往设置</el-button
+            >{{ t('pages.music.cloudGoSettings') }}</el-button
           >
         </el-empty>
 
@@ -234,7 +246,7 @@
             <div class="cloud-search">
               <el-input
                 v-model="cloudKeyword"
-                placeholder="搜索歌曲 / 歌手 / 专辑，回车开始"
+                :placeholder="t('pages.music.cloudSearchPlaceholder')"
                 clearable
                 :prefix-icon="Search"
                 :disabled="cloudLoading"
@@ -245,7 +257,7 @@
                 :icon="Search"
                 :loading="cloudLoading"
                 @click="onCloudSearch(1)"
-                >搜索</el-button
+                >{{ t('pages.music.cloudSearch') }}</el-button
               >
             </div>
 
@@ -256,7 +268,7 @@
                 :disabled="cloudLoading || cloudPage <= 1"
                 @click="onCloudSearch(cloudPage - 1)"
               >
-                上一页
+                {{ t('pages.music.cloudPrev') }}
               </el-button>
               <span class="cloud-pager__text"
                 >{{ cloudPage }} / {{ cloudTotalPages }}</span
@@ -266,19 +278,20 @@
                 :disabled="cloudLoading || cloudPage >= cloudTotalPages"
                 @click="onCloudSearch(cloudPage + 1)"
               >
-                下一页
+                {{ t('pages.music.cloudNext') }}
               </el-button>
             </div>
 
             <span class="cloud-spacer" />
             <span v-if="cloudSearchedKeyword" class="cloud-hint">
-              本页 {{ cloudSongs.length }} 首<template
+              {{ t('pages.music.cloudPageCount', { count: cloudSongs.length }) }}<template
                 v-if="cloudPlayableCount < cloudSongs.length"
               >
-                （{{
-                  cloudSongs.length - cloudPlayableCount
-                }}
-                首无直链）</template
+                {{
+                  t('pages.music.cloudNoDirect', {
+                    count: cloudSongs.length - cloudPlayableCount,
+                  })
+                }}</template
               >
             </span>
           </div>
@@ -291,9 +304,7 @@
             show-icon
           >
             <template #title>{{ cloudSearchError }}</template>
-            <template #default
-              >检查「设置 → 云音乐」里的接口地址是否可用，或稍后重试。</template
-            >
+            <template #default>{{ t('pages.music.cloudErrorHint') }}</template>
           </el-alert>
 
           <el-table
@@ -314,7 +325,7 @@
                 <span v-else class="row-index">{{ $index + 1 }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="歌曲" min-width="200" show-overflow-tooltip>
+            <el-table-column :label="t('pages.music.colSong')" min-width="200" show-overflow-tooltip>
               <template #default="{ row, $index }">
                 <div class="cloud-song">
                   <el-image
@@ -339,14 +350,14 @@
                     size="small"
                     type="warning"
                     effect="plain"
-                    >无直链</el-tag
+                    >{{ t('pages.music.tagNoDirect') }}</el-tag
                   >
                   <el-tag
                     v-if="cloudInLibrary(row)"
                     size="small"
                     type="success"
                     effect="plain"
-                    >已下载</el-tag
+                    >{{ t('pages.music.tagDownloaded') }}</el-tag
                   >
                   <!-- 缓存/下载一首要几十秒，期间给出可见的进度（操作列收进下拉后没有按钮 loading 了） -->
                   <el-icon
@@ -359,13 +370,13 @@
             </el-table-column>
             <el-table-column
               prop="artist"
-              label="歌手"
+              :label="t('pages.music.colAuthor')"
               min-width="120"
               show-overflow-tooltip
             />
             <el-table-column
               prop="album"
-              label="专辑"
+              :label="t('pages.music.colAlbum')"
               min-width="130"
               show-overflow-tooltip
             />
@@ -375,7 +386,7 @@
               列宽 110 与本地音乐一致：单个「操作」按钮足够。
             -->
             <el-table-column
-              label="操作"
+              :label="t('pages.music.colActions')"
               width="110"
               align="center"
               fixed="right"
@@ -456,10 +467,10 @@
     </el-card>
 
     <!-- 待播列表抽屉 -->
-    <el-drawer v-model="queueVisible" title="待播放列表" size="360px">
+    <el-drawer v-model="queueVisible" :title="t('pages.music.queueTitle')" size="360px">
       <el-empty
         v-if="queue.length === 0"
-        description="队列是空的：在列表里点 + 加入歌曲，或直接「播放全部」"
+        :description="t('pages.music.queueEmpty')"
       />
       <div v-for="(song, i) in queue" :key="song.id" class="queue-row">
         <span class="queue-index">{{ i + 1 }}</span>
@@ -482,31 +493,35 @@
     </el-drawer>
 
     <!-- 添加歌曲地址（云音乐）对话框 -->
-    <el-dialog v-model="cloudVisible" title="添加歌曲地址" width="520px">
+    <el-dialog v-model="cloudVisible" :title="t('pages.music.dialogAddUrl')" width="520px">
       <div class="cloud-row">
         <el-input
           v-model="cloudUrl"
-          placeholder="音频直链，如 http://www.example.com/song.mp3"
+          :placeholder="t('pages.music.placeholderUrl')"
           clearable
           @keyup.enter="onAddByUrl"
         >
-          <template #prepend>地址</template>
+          <template #prepend>{{ t('pages.music.labelUrl') }}</template>
         </el-input>
       </div>
       <div class="cloud-row">
         <el-input
           v-model="cloudName"
-          placeholder="歌名（可选，缺省取地址中的文件名）"
+          :placeholder="t('pages.music.placeholderName')"
           clearable
         />
       </div>
       <div class="cloud-row">
-        <el-input v-model="cloudAuthor" placeholder="歌手（可选）" clearable />
+        <el-input
+          v-model="cloudAuthor"
+          :placeholder="t('pages.music.placeholderAuthor')"
+          clearable
+        />
       </div>
       <div class="cloud-row">
         <el-input
           v-model="cloudLyricUrl"
-          placeholder="歌词地址（可选，添加时自动下载，如 http://…/song.lrc）"
+          :placeholder="t('pages.music.placeholderLyricUrl')"
           clearable
         />
       </div>
@@ -519,16 +534,16 @@
         class="cloud-alert"
       />
       <template #footer>
-        <el-button @click="cloudVisible = false">取消</el-button>
+        <el-button @click="cloudVisible = false">{{ t('pages.music.btnCancel') }}</el-button>
         <el-button type="primary" :loading="cloudAdding" @click="onAddByUrl"
-          >添加</el-button
+          >{{ t('pages.music.btnAdd') }}</el-button
         >
       </template>
     </el-dialog>
     <!-- 歌词编辑对话框 -->
     <el-dialog
       v-model="lyricVisible"
-      :title="`歌词 — ${lyricSong?.songName ?? ''}`"
+      :title="t('pages.music.dialogLyric', { name: lyricSong?.songName ?? '' })"
       width="640px"
     >
       <el-alert
@@ -536,19 +551,19 @@
         :closable="false"
         show-icon
         class="cloud-alert"
-        title="支持带时间戳的 LRC（[01:23.45]歌词），保存后桌面歌词立即生效；本地歌也可在音频同目录放同名 .lrc 自动关联"
+        :title="t('pages.music.lyricAlert')"
       />
       <el-input
         v-model="lyricText"
         type="textarea"
         :rows="14"
-        placeholder="粘贴 LRC 歌词…"
+        :placeholder="t('pages.music.placeholderLyric')"
         class="lyric-textarea"
       />
       <template #footer>
-        <el-button @click="lyricVisible = false">取消</el-button>
+        <el-button @click="lyricVisible = false">{{ t('pages.music.btnCancel') }}</el-button>
         <el-button type="primary" :loading="lyricSaving" @click="onSaveLyric"
-          >保存</el-button
+          >{{ t('pages.music.btnSave') }}</el-button
         >
       </template>
     </el-dialog>
@@ -569,6 +584,7 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { useI18n } from "vue-i18n";
 import {
   ArrowLeft,
   ArrowRight,
@@ -612,6 +628,7 @@ import { useMusicStore } from "@/stores/music";
 defineOptions({ name: "mediaing-music" });
 
 const router = useRouter();
+const { t } = useI18n();
 
 /**
  * 跨路由存活的**页面级视图状态**（左侧选中项 + 云搜索面板）。
@@ -650,13 +667,14 @@ interface MusicMenu {
 /** 云音乐菜单项 Id（模板里要按它切换右侧面板，抽常量避免魔法数字）。 */
 const CLOUD_MENU_ID = 5;
 
-const menus: MusicMenu[] = [
-  { id: 1, name: "全部歌曲", panel: "All", icon: Headset },
-  { id: 2, name: "我喜欢", panel: "Like", icon: Star },
-  { id: 3, name: "本地音乐", panel: "Local", icon: FolderOpened },
-  { id: 4, name: "下载列表", panel: "Down", icon: UploadFilled },
-  { id: CLOUD_MENU_ID, name: "云音乐", panel: "Cloud", icon: Cloudy },
-];
+/** 🔴 菜单名要走词条 → 用 `computed`，切语言时刷新 */
+const menus = computed<MusicMenu[]>(() => [
+  { id: 1, name: t("pages.music.menuAll"), panel: "All", icon: Headset },
+  { id: 2, name: t("pages.music.menuLike"), panel: "Like", icon: Star },
+  { id: 3, name: t("pages.music.menuLocal"), panel: "Local", icon: FolderOpened },
+  { id: 4, name: t("pages.music.menuDown"), panel: "Down", icon: UploadFilled },
+  { id: CLOUD_MENU_ID, name: t("pages.music.cloudTitle"), panel: "Cloud", icon: Cloudy },
+]);
 
 /* ---- 状态 ---- */
 const state = ref<MusicStatePayload>({
@@ -679,7 +697,7 @@ const library = ref<MusicSongPayload[]>([]);
 const queueVisible = ref(false);
 
 /* ---- 派生 ---- */
-const activePanel = computed(() => menus[activeMenu.value - 1].panel);
+const activePanel = computed(() => menus.value[activeMenu.value - 1].panel);
 
 /**
  * 是否停在「云音乐」：右侧换成在线搜索面板，而不是本地歌单表格。
@@ -705,11 +723,12 @@ const items = computed(() => {
       return library.value;
   }
 });
-const activeMenuName = computed(() => menus[activeMenu.value - 1].name);
+const activeMenuName = computed(() => menus.value[activeMenu.value - 1].name);
 
 /** 待播列表（打开抽屉 / 状态变化时向宿主拉取，顺序以宿主队列为准） */
 const queue = ref<MusicSongPayload[]>([]);
 
+/** 刷新队列。 */
 async function refreshQueue() {
   try {
     const { songs } = await hostApi.music.queue();
@@ -719,6 +738,7 @@ async function refreshQueue() {
   }
 }
 
+/** 返回菜单数量。 */
 function menuCount(panel: MusicMenu["panel"]): number {
   switch (panel) {
     case "Like":
@@ -739,6 +759,7 @@ function menuCount(panel: MusicMenu["panel"]): number {
   }
 }
 
+/** 判断是否当前。 */
 function isCurrent(id: number): boolean {
   return state.value.active && state.value.songId === id;
 }
@@ -751,6 +772,7 @@ const sliderMax = computed(() =>
 );
 const volumeSlider = ref(1);
 
+/** 由状态得到同步。 */
 function syncFromState(s: MusicStatePayload) {
   const prevQueueCount = state.value.queueCount;
   state.value = s;
@@ -777,10 +799,10 @@ const modeIcon = computed(() =>
 const modeText = computed(
   () =>
     ({
-      ListLoop: "列表循环",
-      SimpleLoop: "单曲循环",
-      RandomPlay: "随机循环",
-      OrderPlay: "顺序循环",
+      ListLoop: t("pages.music.modeListLoop"),
+      SimpleLoop: t("pages.music.modeSingleLoop"),
+      RandomPlay: t("pages.music.modeRandom"),
+      OrderPlay: t("pages.music.modeOrder"),
     })[state.value.mode] ?? state.value.mode,
 );
 
@@ -793,15 +815,21 @@ function onMenuSelect(index: string) {
   }
 }
 
+/** 响应行 Dbl 点击事件。 */
 async function onRowDblClick(row: MusicSongPayload) {
   // 🔴 文件缺失（本地文件被移动/删除、缓存被清）时宿主会抛错，必须提示而不是静默失败
   try {
     await hostApi.music.playOrStop(row.id);
   } catch (err) {
-    ElMessage.error(`播放失败：${err instanceof Error ? err.message : String(err)}`);
+    ElMessage.error(
+      t("pages.music.errPlay", {
+        msg: err instanceof Error ? err.message : String(err),
+      }),
+    );
   }
 }
 
+/** 响应切换 Like 事件。 */
 async function onToggleLike(row: MusicSongPayload) {
   const { isLike } = await hostApi.music.toggleLike(row.id);
   row.isLike = isLike;
@@ -814,7 +842,11 @@ async function onRowCommand(command: string, row: MusicSongPayload) {
       try {
         await hostApi.music.playOrStop(row.id);
       } catch (err) {
-        ElMessage.error(`播放失败：${err instanceof Error ? err.message : String(err)}`);
+        ElMessage.error(
+          t("pages.music.errPlay", {
+            msg: err instanceof Error ? err.message : String(err),
+          }),
+        );
       }
       break;
     case "enqueue":
@@ -831,11 +863,15 @@ async function onRowCommand(command: string, row: MusicSongPayload) {
       break;
     case "delete": {
       try {
-        await ElMessageBox.confirm("确定从歌库删除这首歌曲？", "删除", {
-          confirmButtonText: "删除",
-          cancelButtonText: "取消",
-          type: "warning",
-        });
+        await ElMessageBox.confirm(
+          t("pages.music.confirmDeleteBody"),
+          t("pages.music.confirmDeleteOk"),
+          {
+            confirmButtonText: t("pages.music.confirmDeleteOk"),
+            cancelButtonText: t("pages.music.btnCancel"),
+            type: "warning",
+          },
+        );
       } catch {
         return;
       }
@@ -845,28 +881,34 @@ async function onRowCommand(command: string, row: MusicSongPayload) {
   }
 }
 
+/** 响应播放全部事件。 */
 async function onPlayAll() {
   await hostApi.music.playAll(items.value.map((a) => a.id));
 }
 
+/** 响应定位事件。 */
 function onSeek(value: number) {
   dragging.value = false;
   void hostApi.music.seek(value);
 }
 
+/** 响应切换静音事件。 */
 function onToggleMute() {
   void hostApi.music.toggleMute();
 }
 
+/** 响应打开队列事件。 */
 function onOpenQueue() {
   queueVisible.value = true;
   void refreshQueue();
 }
 
+/** 响应切换小程序事件。 */
 async function onToggleMini() {
   await hostApi.music.toggleMini();
 }
 
+/** 响应切换 Lyric 事件。 */
 async function onToggleLyric() {
   await hostApi.music.toggleLyric();
 }
@@ -880,7 +922,7 @@ async function onOpenFolder(row: MusicSongPayload) {
   try {
     await hostApi.native.revealInExplorer(row.localSongUrl);
   } catch {
-    ElMessage.error("打开文件夹失败");
+    ElMessage.error(t("pages.music.errOpenFolder"));
   }
 }
 
@@ -888,9 +930,13 @@ async function onOpenFolder(row: MusicSongPayload) {
 async function onImport() {
   try {
     const picked = await hostApi.file.pickOpen({
-      title: "选择音频文件",
-      filter:
-        "音频文件 (*.mp3;*.wav;*.flac;*.m4a;*.aiff;*.wma)|*.mp3;*.wav;*.flac;*.m4a;*.aiff;*.wma|所有文件 (*.*)|*.*",
+      title: t("pages.music.pickAudioTitle"),
+      filter: [
+        t("pages.music.filterAudioDesc"),
+        t("pages.music.filterAudioPattern"),
+        t("pages.music.filterAllDesc"),
+        t("pages.music.filterAllPattern"),
+      ].join("|"),
       multiselect: true,
     });
     if (picked.canceled || picked.paths.length === 0) {
@@ -899,7 +945,7 @@ async function onImport() {
 
     const { added, errors } = await hostApi.music.importLocal(picked.paths);
     if (added.length > 0) {
-      ElMessage.success(`已导入 ${added.length} 首`);
+      ElMessage.success(t("pages.music.msgImported", { count: added.length }));
     }
 
     for (const err of errors) {
@@ -919,10 +965,11 @@ const cloudLyricUrl = ref("");
 const cloudAdding = ref(false);
 const cloudError = ref("");
 
+/** 响应添加按照地址事件。 */
 async function onAddByUrl() {
   const url = cloudUrl.value.trim();
   if (!url) {
-    cloudError.value = "请填写音频地址";
+    cloudError.value = t("pages.music.errUrlRequired");
     return;
   }
 
@@ -935,7 +982,7 @@ async function onAddByUrl() {
       author: cloudAuthor.value.trim() || undefined,
       lyricUrl: cloudLyricUrl.value.trim() || undefined,
     });
-    ElMessage.success(`已添加：${song.songName}`);
+    ElMessage.success(t("pages.music.msgAdded", { name: song.songName }));
     if (lyricWarning) {
       ElMessage.warning({ message: lyricWarning, duration: 6000 });
     }
@@ -997,19 +1044,22 @@ const cloudAllDisabled = computed(
 );
 
 const cloudSubtitle = computed(() => {
-  if (!cloudConfigured.value) return "未配置接口地址";
+  if (!cloudConfigured.value) return t("pages.music.cloudSubtitleNotConfigured");
   // 常驻说明"播放只缓存"这条规则：不然用户播完在本地音乐里找不到这首歌会以为坏了
   if (cloudSearchedKeyword.value.length === 0)
-    return "按关键字搜索在线歌曲 · 播放只缓存，下载才进本地音乐";
-  return `「${cloudSearchedKeyword.value}」共 ${cloudTotalPages.value} 页 · 播放只缓存，下载才进本地音乐`;
+    return t("pages.music.cloudSubtitleIdle");
+  return t("pages.music.cloudSubtitleSearched", {
+    keyword: cloudSearchedKeyword.value,
+    pages: cloudTotalPages.value,
+  });
 });
 
 const cloudEmptyText = computed(() => {
-  if (cloudLoading.value) return "搜索中…";
+  if (cloudLoading.value) return t("pages.music.cloudEmptySearching");
   if (cloudSearchedKeyword.value.length > 0) {
-    return `没有找到与「${cloudSearchedKeyword.value}」匹配的歌曲，换个关键字或翻页试试`;
+    return t("pages.music.cloudEmptyNoMatch", { keyword: cloudSearchedKeyword.value });
   }
-  return "输入歌名 / 歌手 / 专辑关键字后回车，或点右侧「搜索」";
+  return t("pages.music.cloudEmptyNoKeyword");
 });
 
 /** 本页里有多少条带直链（不带直链的行无法播放，界面上禁用按钮并标出来）。 */
@@ -1017,11 +1067,12 @@ const cloudPlayableCount = computed(
   () => cloudSongs.value.filter((a) => a.playable).length,
 );
 
+/** 处理云端设置。 */
 function goCloudSettings(): void {
   void router.push("/settings");
 }
 
-/** 问一次宿主配置状态（挂载时、切回本菜单时各问一次——用户可能刚去设置页改过地址）。 */
+/** 刷新云端状态。 */
 async function refreshCloudStatus(): Promise<void> {
   try {
     const status = await hostApi.music.cloudStatus();
@@ -1054,6 +1105,7 @@ function isCloudCurrent(row: MusicCloudSongPayload): boolean {
   );
 }
 
+/** 返回云端行 Playing。 */
 function cloudRowPlaying(row: MusicCloudSongPayload): boolean {
   return isCloudCurrent(row) && state.value.playing;
 }
@@ -1100,14 +1152,19 @@ function cloudRowActions(
   return [
     {
       command: "play",
-      label: playing ? "停止" : "播放",
+      label: playing ? t("pages.music.menuStop") : t("pages.music.menuPlay"),
       icon: playing ? VideoPause : VideoPlay,
       disabled: blocked,
     },
-    { command: "enqueue", label: "加入待播", icon: Plus, disabled: blocked },
+    {
+      command: "enqueue",
+      label: t("pages.music.menuEnqueue"),
+      icon: Plus,
+      disabled: blocked,
+    },
     {
       command: "download",
-      label: inLibrary ? "已在本地" : "下载",
+      label: inLibrary ? t("pages.music.menuInLibrary") : t("pages.music.menuDownload"),
       icon: Download,
       disabled: blocked || inLibrary,
       divided: true,
@@ -1115,7 +1172,7 @@ function cloudRowActions(
   ];
 }
 
-/** RowActionMenu 的命令分发（菜单项本身不认业务，由页面路由）。 */
+/** 响应云端行命令事件。 */
 function onCloudRowCommand(
   command: string,
   row: MusicCloudSongPayload,
@@ -1139,7 +1196,7 @@ function onCloudRowCommand(
 async function onCloudSearch(page = 1): Promise<void> {
   const keywords = cloudKeyword.value.trim();
   if (keywords.length === 0) {
-    ElMessage.warning("请先填写搜索关键字");
+    ElMessage.warning(t("pages.music.warnKeywordRequired"));
     return;
   }
   if (cloudLoading.value) return;
@@ -1151,7 +1208,7 @@ async function onCloudSearch(page = 1): Promise<void> {
   const lastPage = Math.max(1, cloudTotalPages.value);
   const target = Math.min(Math.max(1, page), lastPage);
   if (target !== page) {
-    ElMessage.info("已经是最后一页了");
+    ElMessage.info(t("pages.music.infoLastPage"));
     return;
   }
 
@@ -1180,6 +1237,7 @@ async function onCloudSearch(page = 1): Promise<void> {
   }
 }
 
+/** 响应云端行 Dbl 点击事件。 */
 function onCloudRowDblClick(row: MusicCloudSongPayload): void {
   void onCloudPlay(row, false, cloudSongs.value.indexOf(row));
 }
@@ -1201,7 +1259,7 @@ async function onCloudPlay(
   if (cloudBusy.value) return;
 
   if (!row.playable) {
-    ElMessage.warning("这条结果没有可用的播放地址");
+    ElMessage.warning(t("pages.music.warnNoPlayableUrl"));
     return;
   }
 
@@ -1228,23 +1286,23 @@ async function onCloudPlay(
     if (queueVisible.value) void refreshQueue();
 
     if (enqueue) {
-      ElMessage.success(`已加入待播：${result.song.songName}`);
+      ElMessage.success(t("pages.music.msgEnqueued", { name: result.song.songName }));
     } else if (result.inLibrary) {
       // 之前下载过 → 播的是本地那行，不重复提示"仅缓存"
-      ElMessage.success(`正在播放：${result.song.songName}`);
+      ElMessage.success(t("pages.music.msgNowPlaying", { name: result.song.songName }));
     } else {
       // 首次点播会先下到缓存：把"缓存 ≠ 入库"说清楚，否则用户会去本地音乐里找不到
       ElMessage.success({
         message: result.fetched
-          ? `已缓存并开始播放：${result.song.songName}（仅缓存，点「下载」才会加入本地音乐）`
-          : `正在播放：${result.song.songName}（仅缓存，点「下载」才会加入本地音乐）`,
+          ? t("pages.music.msgCachedPlaying", { name: result.song.songName })
+          : t("pages.music.msgPlayingCacheOnly", { name: result.song.songName }),
         duration: 5000,
       });
     }
 
     // 歌词取不到不挡播放（个别结果没有 lrcText），只轻提示一声
     if (!enqueue && !result.lyricLoaded) {
-      ElMessage.info({ message: "这首歌没取到歌词", duration: 4000 });
+      ElMessage.info({ message: t("pages.music.infoNoLyric"), duration: 4000 });
     }
   } catch (err) {
     ElMessage.error(describeError(err));
@@ -1266,12 +1324,12 @@ async function onCloudDownload(
   if (cloudBusy.value) return;
 
   if (!row.playable) {
-    ElMessage.warning("这条结果没有可用的播放地址");
+    ElMessage.warning(t("pages.music.warnNoPlayableUrl"));
     return;
   }
 
   if (cloudInLibrary(row)) {
-    ElMessage.info(`「${row.title}」已经在本地音乐里了`);
+    ElMessage.info(t("pages.music.infoAlreadyInLibrary", { title: row.title }));
     return;
   }
 
@@ -1290,17 +1348,19 @@ async function onCloudDownload(
     if (result.added) {
       ElMessage.success({
         message: result.downloaded
-          ? `已下载并加入本地音乐：${result.song.songName}`
-          : `已加入本地音乐：${result.song.songName}（复用了缓存文件，未重复下载）`,
+          ? t("pages.music.msgDownloaded", { name: result.song.songName })
+          : t("pages.music.msgAddedReuse", { name: result.song.songName }),
         duration: 5000,
       });
     } else {
-      ElMessage.info(`「${result.song.songName}」已经在本地音乐里了`);
+      ElMessage.info(
+        t("pages.music.infoAlreadyInLibrary", { title: result.song.songName }),
+      );
     }
 
     if (!result.lyricLoaded) {
       ElMessage.info({
-        message: "这首歌没取到歌词，可到本地音乐里手动添加",
+        message: t("pages.music.infoNoLyricManual"),
         duration: 4000,
       });
     }
@@ -1327,7 +1387,7 @@ async function onCloudPlayAll(): Promise<void> {
 
   const playable = cloudSongs.value.filter((a) => a.playable);
   if (playable.length === 0) {
-    ElMessage.warning("当前页没有可播放的歌曲");
+    ElMessage.warning(t("pages.music.warnNoPlayableOnPage"));
     return;
   }
 
@@ -1346,12 +1406,18 @@ async function onCloudPlayAll(): Promise<void> {
 
     // 如实报出被跳过的：无直链 + 下载失败，别让用户以为"整页都进队列了"
     const missed: string[] = [];
-    if (result.skipped > 0) missed.push(`${result.skipped} 首无直链`);
-    if (result.failed > 0) missed.push(`${result.failed} 首下载失败`);
+    if (result.skipped > 0)
+      missed.push(t("pages.music.missedNoDirect", { count: result.skipped }));
+    if (result.failed > 0)
+      missed.push(t("pages.music.missedFailed", { count: result.failed }));
     ElMessage.success({
       message:
-        `已加入播放列表：${result.queuedCount} 首（仅缓存，点「下载」才会进本地音乐）` +
-        (missed.length > 0 ? `；已跳过 ${missed.join("、")}` : ""),
+        t("pages.music.msgQueuedAll", { count: result.queuedCount }) +
+        (missed.length > 0
+          ? t("pages.music.msgQueuedAllSkipped", {
+              items: missed.join(t("pages.music.listSeparator")),
+            })
+          : ""),
       duration: 5000,
     });
   } catch (err) {
@@ -1382,12 +1448,14 @@ const lyricSong = ref<MusicSongPayload | null>(null);
 const lyricText = ref("");
 const lyricSaving = ref(false);
 
+/** 响应编辑 Lyric 事件。 */
 function onEditLyric(row: MusicSongPayload) {
   lyricSong.value = row;
   lyricText.value = row.lyric ?? "";
   lyricVisible.value = true;
 }
 
+/** 响应保存 Lyric 事件。 */
 async function onSaveLyric() {
   if (!lyricSong.value) {
     return;
@@ -1400,7 +1468,7 @@ async function onSaveLyric() {
       lyric: lyricText.value,
     });
     lyricVisible.value = false;
-    ElMessage.success("歌词已保存");
+    ElMessage.success(t("pages.music.msgLyricSaved"));
   } catch (err) {
     ElMessage.error(describeError(err));
   } finally {
@@ -1416,6 +1484,7 @@ function formatTime(seconds: number): string {
   return `${mm}:${ss}`;
 }
 
+/** 描述错误。 */
 function describeError(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
@@ -1483,11 +1552,11 @@ onUnmounted(async () => {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 18px;
+    font-size: var(--yd-font-md);
     font-weight: 600;
 
     .author {
-      font-size: 13px;
+      font-size: var(--yd-font-xs);
       font-weight: 400;
       color: var(--el-text-color-secondary);
     }
@@ -1499,7 +1568,7 @@ onUnmounted(async () => {
 
   .now-lyric {
     margin-top: 4px;
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
   }
 
@@ -1537,7 +1606,7 @@ onUnmounted(async () => {
 
     .menu-count {
       margin-left: auto;
-      font-size: 12px;
+      font-size: var(--yd-font-xs);
       color: var(--el-text-color-secondary);
     }
   }
@@ -1561,7 +1630,7 @@ onUnmounted(async () => {
 
       .list-sub {
         margin-left: 8px;
-        font-size: 12px;
+        font-size: var(--yd-font-xs);
         color: var(--el-text-color-secondary);
       }
     }
@@ -1607,7 +1676,7 @@ onUnmounted(async () => {
 
       .list-sub {
         margin-left: 8px;
-        font-size: 12px;
+        font-size: var(--yd-font-xs);
         color: var(--el-text-color-secondary);
       }
 
@@ -1642,7 +1711,7 @@ onUnmounted(async () => {
 
       &__text {
         min-width: 58px;
-        font-size: 12px;
+        font-size: var(--yd-font-xs);
         color: var(--el-text-color-secondary);
         text-align: center;
         font-variant-numeric: tabular-nums;
@@ -1655,7 +1724,7 @@ onUnmounted(async () => {
 
     .cloud-hint {
       flex-shrink: 0;
-      font-size: 12px;
+      font-size: var(--yd-font-xs);
       color: var(--el-text-color-secondary);
     }
 
@@ -1673,7 +1742,7 @@ onUnmounted(async () => {
     .cloud-guide-tip {
       max-width: 460px;
       margin-bottom: 14px;
-      font-size: 12px;
+      font-size: var(--yd-font-xs);
       line-height: 1.7;
       color: var(--el-text-color-secondary);
       text-align: center;
@@ -1762,7 +1831,7 @@ onUnmounted(async () => {
 
   .time-text {
     width: 42px;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
     text-align: center;
     font-variant-numeric: tabular-nums;
@@ -1789,7 +1858,7 @@ onUnmounted(async () => {
 
   .queue-index {
     width: 24px;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     color: var(--el-text-color-secondary);
     text-align: center;
   }
@@ -1797,7 +1866,7 @@ onUnmounted(async () => {
   .queue-name {
     flex: 1;
     overflow: hidden;
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     text-overflow: ellipsis;
     white-space: nowrap;
 
@@ -1820,7 +1889,7 @@ onUnmounted(async () => {
 .lyric-textarea {
   :deep(textarea) {
     font-family: Consolas, "Courier New", monospace;
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     line-height: 1.7;
   }
 }

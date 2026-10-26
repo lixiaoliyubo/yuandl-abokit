@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { DropLoadOptions } from '@/directives/dropLoad'
@@ -22,7 +23,11 @@ defineOptions({ name: "dataformat-http-headers" });
  *
  * 所有规则在 `utils/httpHeaders.ts`；本页只负责输入、筛选与展示。
  * 判定的口径尽量"能落到修法"——不写"建议配置恰当"，只写"改成什么"。
+ *
+ * 🔴 诊断的标题/详述由 util 用 `translate()` 产出（那里拿不到组件的 `useI18n()`）。
  */
+
+const { t } = useI18n()
 
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 
@@ -34,11 +39,11 @@ const result = computed(() => diagnose(input.value, requestOrigin.value, credent
 
 /** 分组筛选 */
 const GROUP_TABS = [
-  { value: 'all', label: '全部' },
-  { value: 'cors', label: 'CORS' },
-  { value: 'cache', label: '缓存' },
-  { value: 'security', label: '安全' },
-  { value: 'general', label: '通用' },
+  { value: 'all', labelKey: 'pages.httpHeaders.ui.groupAll' },
+  { value: 'cors', labelKey: 'pages.httpHeaders.ui.groupCors' },
+  { value: 'cache', labelKey: 'pages.httpHeaders.ui.groupCache' },
+  { value: 'security', labelKey: 'pages.httpHeaders.ui.groupSecurity' },
+  { value: 'general', labelKey: 'pages.httpHeaders.ui.groupGeneral' },
 ] as const
 
 const activeGroup = ref<'all' | 'cors' | 'cache' | 'security' | 'general'>('all')
@@ -61,24 +66,26 @@ const groupCounts = computed(() => {
   return counts
 })
 
-const SEVERITY_META: Record<Severity, { label: string; type: 'danger' | 'warning' | 'info' | 'success' }> = {
-  error: { label: '阻断', type: 'danger' },
-  warn: { label: '建议', type: 'warning' },
-  info: { label: '提示', type: 'info' },
-  ok: { label: '正常', type: 'success' },
+const SEVERITY_META: Record<Severity, { labelKey: string; type: 'danger' | 'warning' | 'info' | 'success' }> = {
+  error: { labelKey: 'pages.httpHeaders.ui.severityError', type: 'danger' },
+  warn: { labelKey: 'pages.httpHeaders.ui.severityWarn', type: 'warning' },
+  info: { labelKey: 'pages.httpHeaders.ui.severityInfo', type: 'info' },
+  ok: { labelKey: 'pages.httpHeaders.ui.severityOk', type: 'success' },
 }
 
 const GROUP_LABEL: Record<Diagnosis['group'], string> = {
-  cors: 'CORS',
-  cache: '缓存',
-  security: '安全',
-  general: '通用',
+  cors: 'pages.httpHeaders.ui.groupCors',
+  cache: 'pages.httpHeaders.ui.groupCache',
+  security: 'pages.httpHeaders.ui.groupSecurity',
+  general: 'pages.httpHeaders.ui.groupGeneral',
 }
 
+/** 转换为消息。 */
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
+/** 复制文本。 */
 async function copyText(text: string, label: string): Promise<void> {
   if (!text) {
     return
@@ -89,12 +96,13 @@ async function copyText(text: string, label: string): Promise<void> {
     } else {
       await navigator.clipboard.writeText(text)
     }
-    ElMessage.success(`${label}已复制`)
+    ElMessage.success(t('pages.httpHeaders.ui.copied', { label }))
   } catch (cause: unknown) {
-    ElMessage.error(`复制失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.httpHeaders.ui.copyFailed', { msg: toMessage(cause) }))
   }
 }
 
+/** 由剪贴板得到粘贴。 */
 async function pasteFromClipboard(): Promise<void> {
   try {
     let text = ''
@@ -105,13 +113,13 @@ async function pasteFromClipboard(): Promise<void> {
       text = await navigator.clipboard.readText()
     }
     if (!text.trim()) {
-      ElMessage.info('剪贴板里没有文本')
+      ElMessage.info(t('pages.httpHeaders.ui.clipboardEmpty'))
       return
     }
     input.value = text
-    ElMessage.success('已粘贴')
+    ElMessage.success(t('pages.httpHeaders.ui.pasted'))
   } catch (cause: unknown) {
-    ElMessage.error(`读取剪贴板失败：${toMessage(cause)}`)
+    ElMessage.error(t('pages.httpHeaders.ui.readClipboardFailed', { msg: toMessage(cause) }))
   }
 }
 
@@ -120,19 +128,30 @@ const dropLoad: DropLoadOptions = {
   onLoad: (content) => {
     input.value = content
   },
-  hint: '松开载入响应头',
+  hintKey: 'pages.httpHeaders.ui.dropHint',
 }
 
 /** 导出为 Markdown 报告 */
 async function copyReport(): Promise<void> {
-  const lines: string[] = ['# HTTP 头诊断报告', '']
+  const lines: string[] = [t('pages.httpHeaders.ui.reportTitle'), '']
   if (result.value.parsed.statusLine) {
-    lines.push(`状态行：\`${result.value.parsed.statusLine}\``, '')
+    lines.push(t('pages.httpHeaders.ui.reportStatusLine', { status: result.value.parsed.statusLine }), '')
   }
   lines.push(
-    `请求来源：${requestOrigin.value || '（未填）'}　携带凭据：${credentials.value ? '是' : '否'}`,
+    t('pages.httpHeaders.ui.reportOrigin', {
+      origin: requestOrigin.value || t('pages.httpHeaders.ui.reportEmptyOrigin'),
+      credentials: credentials.value
+        ? t('pages.httpHeaders.ui.reportCredentialsYes')
+        : t('pages.httpHeaders.ui.reportCredentialsNo'),
+    }),
     '',
-    `合计 ${result.value.diagnoses.length} 条结论：阻断 ${result.value.counts.error} / 建议 ${result.value.counts.warn} / 提示 ${result.value.counts.info} / 正常 ${result.value.counts.ok}`,
+    t('pages.httpHeaders.ui.reportSummary', {
+      total: result.value.diagnoses.length,
+      error: result.value.counts.error,
+      warn: result.value.counts.warn,
+      info: result.value.counts.info,
+      ok: result.value.counts.ok,
+    }),
     '',
   )
   for (const group of ['cors', 'cache', 'security', 'general'] as const) {
@@ -140,12 +159,12 @@ async function copyReport(): Promise<void> {
     if (list.length === 0) {
       continue
     }
-    lines.push(`## ${GROUP_LABEL[group]}`, '')
+    lines.push(`## ${t(GROUP_LABEL[group])}`, '')
     for (const item of list) {
-      lines.push(`- **${SEVERITY_META[item.severity].label}** ${item.title}`, `  ${item.detail.replace(/\n/g, ' ')}`, '')
+      lines.push(`- **${t(SEVERITY_META[item.severity].labelKey)}** ${item.title}`, `  ${item.detail.replace(/\n/g, ' ')}`, '')
     }
   }
-  await copyText(lines.join('\n'), '报告')
+  await copyText(lines.join('\n'), t('pages.httpHeaders.ui.reportLabel'))
 }
 
 const headerCount = computed(() => result.value.parsed.entries.length)
@@ -155,57 +174,57 @@ const headerCount = computed(() => result.value.parsed.entries.length)
   <div class="http-headers">
     <el-card shadow="never" class="input-card">
       <div class="input-row">
-        <span class="field-label">响应头</span>
+        <span class="field-label">{{ t('pages.httpHeaders.ui.labelResponse') }}</span>
         <div class="input-main">
           <CodeEditor
             v-model="input"
             v-drop-load="dropLoad"
             class="header-editor"
             :language="null"
-            placeholder="粘贴 curl -I 的输出，或浏览器 Network 面板里复制的响应头（可含 HTTP/1.1 200 状态行）"
+            :placeholder="t('pages.httpHeaders.ui.placeholder')"
           />
           <div class="input-actions">
-            <el-button size="small" text @click="pasteFromClipboard">粘贴</el-button>
-            <el-button size="small" text @click="input = DEMO_HEADERS_CORS_FAIL">示例（CORS 不通）</el-button>
-            <el-button size="small" text @click="input = DEMO_HEADERS_GOOD">示例（配置良好）</el-button>
-            <el-button size="small" text @click="input = ''">清空</el-button>
+            <el-button size="small" text @click="pasteFromClipboard">{{ t('pages.httpHeaders.ui.btnPaste') }}</el-button>
+            <el-button size="small" text @click="input = DEMO_HEADERS_CORS_FAIL">{{ t('pages.httpHeaders.ui.demoCorsFail') }}</el-button>
+            <el-button size="small" text @click="input = DEMO_HEADERS_GOOD">{{ t('pages.httpHeaders.ui.demoGood') }}</el-button>
+            <el-button size="small" text @click="input = ''">{{ t('pages.httpHeaders.ui.btnClear') }}</el-button>
           </div>
         </div>
       </div>
 
       <div class="option-row">
-        <span class="field-label">请求来源</span>
-        <el-input v-model="requestOrigin" class="w-280" placeholder="https://app.example.com（用于比对 Allow-Origin）" clearable />
-        <el-checkbox v-model="credentials">请求携带凭据（cookie / Authorization）</el-checkbox>
-        <span class="field-hint">带凭据时 Allow-Origin 不能是 `*`，这是最常见的踩坑点</span>
+        <span class="field-label">{{ t('pages.httpHeaders.ui.labelOrigin') }}</span>
+        <el-input v-model="requestOrigin" class="w-280" :placeholder="t('pages.httpHeaders.ui.placeholderOrigin')" clearable />
+        <el-checkbox v-model="credentials">{{ t('pages.httpHeaders.ui.optCredentials') }}</el-checkbox>
+        <span class="field-hint">{{ t('pages.httpHeaders.ui.hintCredentials') }}</span>
       </div>
     </el-card>
 
     <el-card shadow="never" class="summary-card">
       <div class="summary-row">
         <div class="summary-cell">
-          <span class="summary-label">解析到</span>
-          <span class="summary-value">{{ headerCount }} 条头</span>
+          <span class="summary-label">{{ t('pages.httpHeaders.ui.parsedLabel') }}</span>
+          <span class="summary-value">{{ t('pages.httpHeaders.ui.parsedCount', { count: headerCount }) }}</span>
         </div>
         <el-divider direction="vertical" />
         <div class="summary-cell">
-          <span class="summary-label">阻断</span>
+          <span class="summary-label">{{ t('pages.httpHeaders.ui.severityError') }}</span>
           <span class="summary-value c-error">{{ result.counts.error }}</span>
         </div>
         <div class="summary-cell">
-          <span class="summary-label">建议</span>
+          <span class="summary-label">{{ t('pages.httpHeaders.ui.severityWarn') }}</span>
           <span class="summary-value c-warn">{{ result.counts.warn }}</span>
         </div>
         <div class="summary-cell">
-          <span class="summary-label">提示</span>
+          <span class="summary-label">{{ t('pages.httpHeaders.ui.severityInfo') }}</span>
           <span class="summary-value">{{ result.counts.info }}</span>
         </div>
         <div class="summary-cell">
-          <span class="summary-label">正常</span>
+          <span class="summary-label">{{ t('pages.httpHeaders.ui.severityOk') }}</span>
           <span class="summary-value c-ok">{{ result.counts.ok }}</span>
         </div>
         <div class="summary-actions">
-          <el-button size="small" text @click="copyReport">复制报告</el-button>
+          <el-button size="small" text @click="copyReport">{{ t('pages.httpHeaders.ui.btnCopyReport') }}</el-button>
         </div>
       </div>
 
@@ -218,11 +237,11 @@ const headerCount = computed(() => result.value.parsed.entries.length)
     <el-card shadow="never" class="result-card">
       <template #header>
         <div class="pane-header">
-          <span class="pane-title">诊断结论</span>
+          <span class="pane-title">{{ t('pages.httpHeaders.ui.resultTitle') }}</span>
           <el-radio-group v-model="activeGroup" size="small">
             <el-radio-button v-for="tab in GROUP_TABS" :key="tab.value" :value="tab.value">
-              {{ tab.label }}
-              <template v-if="tab.value !== 'all' && groupCounts[tab.value] > 0">（{{ groupCounts[tab.value] }}）</template>
+              {{ t(tab.labelKey) }}
+              <template v-if="tab.value !== 'all' && groupCounts[tab.value] > 0">{{ t('pages.httpHeaders.ui.groupCountSuffix', { count: groupCounts[tab.value] }) }}</template>
             </el-radio-button>
           </el-radio-group>
         </div>
@@ -231,9 +250,9 @@ const headerCount = computed(() => result.value.parsed.entries.length)
       <div class="diagnosis-list yd-zebra">
         <div v-for="(item, index) in filtered" :key="index" class="diagnosis-item" :class="`sev-${item.severity}`">
           <el-tag :type="SEVERITY_META[item.severity].type" size="small" effect="plain" class="diag-tag">
-            {{ SEVERITY_META[item.severity].label }}
+            {{ t(SEVERITY_META[item.severity].labelKey) }}
           </el-tag>
-          <el-tag size="small" effect="plain" class="diag-group">{{ GROUP_LABEL[item.group] }}</el-tag>
+          <el-tag size="small" effect="plain" class="diag-group">{{ t(GROUP_LABEL[item.group]) }}</el-tag>
           <div class="diag-body">
             <div class="diag-title">{{ item.title }}</div>
             <div class="diag-detail">{{ item.detail }}</div>
@@ -242,25 +261,25 @@ const headerCount = computed(() => result.value.parsed.entries.length)
             </div>
           </div>
         </div>
-        <div v-if="filtered.length === 0" class="diag-empty">这个分组下没有结论</div>
+        <div v-if="filtered.length === 0" class="diag-empty">{{ t('pages.httpHeaders.ui.emptyGroup') }}</div>
       </div>
     </el-card>
 
     <el-card shadow="never" class="table-card">
       <template #header>
         <div class="pane-header">
-          <span class="pane-title">原始头（{{ headerCount }}）</span>
-          <span class="pane-note">同名多条会分行显示（如 Set-Cookie）</span>
+          <span class="pane-title">{{ t('pages.httpHeaders.ui.rawTitle', { count: headerCount }) }}</span>
+          <span class="pane-note">{{ t('pages.httpHeaders.ui.rawNote') }}</span>
         </div>
       </template>
       <el-table :data="result.parsed.entries" class="yd-zebra" size="small" height="220" stripe>
-        <el-table-column prop="name" label="名称" width="280" show-overflow-tooltip>
+        <el-table-column prop="name" :label="t('pages.httpHeaders.ui.colName')" width="280" show-overflow-tooltip>
           <template #default="{ row }"><code class="header-name">{{ row.name }}</code></template>
         </el-table-column>
-        <el-table-column prop="value" label="值" min-width="360" show-overflow-tooltip />
+        <el-table-column prop="value" :label="t('pages.httpHeaders.ui.colValue')" min-width="360" show-overflow-tooltip />
         <el-table-column label="" width="70" align="center">
           <template #default="{ row }">
-            <el-button size="small" text @click="copyText(`${row.name}: ${row.value}`, '该行')">复制</el-button>
+            <el-button size="small" text @click="copyText(`${row.name}: ${row.value}`, t('pages.httpHeaders.ui.rowLabel'))">{{ t('pages.httpHeaders.ui.btnCopyRow') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -316,13 +335,13 @@ const headerCount = computed(() => result.value.parsed.entries.length)
   flex-shrink: 0;
   width: 70px;
   padding-top: 4px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .field-hint {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -362,12 +381,12 @@ const headerCount = computed(() => result.value.parsed.entries.length)
 }
 
 .summary-label {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .summary-value {
-  font-size: 15px;
+  font-size: var(--yd-font-base);
   font-weight: 600;
 }
 
@@ -389,12 +408,12 @@ const headerCount = computed(() => result.value.parsed.entries.length)
 
 .status-line {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .problems {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: var(--el-color-warning);
 }
@@ -424,12 +443,12 @@ const headerCount = computed(() => result.value.parsed.entries.length)
 }
 
 .pane-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
 }
 
 .pane-note {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -478,13 +497,13 @@ const headerCount = computed(() => result.value.parsed.entries.length)
 }
 
 .diag-title {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .diag-detail {
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.65;
   color: var(--el-text-color-secondary);
 }
@@ -498,7 +517,7 @@ const headerCount = computed(() => result.value.parsed.entries.length)
 .header-chip {
   padding: 1px 5px;
   font-family: var(--el-font-family-mono, monospace);
-  font-size: 11px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-regular);
   background: var(--el-fill-color-light);
   border-radius: 3px;
@@ -506,7 +525,7 @@ const headerCount = computed(() => result.value.parsed.entries.length)
 
 .diag-empty {
   padding: 24px 0;
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-placeholder);
   text-align: center;
 }
@@ -521,6 +540,6 @@ const headerCount = computed(() => result.value.parsed.entries.length)
 
 .header-name {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
 }
 </style>

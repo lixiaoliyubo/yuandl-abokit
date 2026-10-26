@@ -5,16 +5,19 @@
  * 纯前端计时；WebView2 无系统通知 API，用提示音 + 弹层提醒
  */
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElNotification } from 'element-plus'
 import { VideoPlay, VideoPause, RefreshRight, Trophy } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-pomodoro" });
 
+const { t } = useI18n()
+
 type Phase = 'work' | 'short' | 'long'
 
-const PHASES: Record<Phase, { label: string; minutes: number; color: string }> = {
-  work: { label: '专注', minutes: 25, color: 'var(--el-color-warning)' },
-  short: { label: '短休', minutes: 5, color: 'var(--el-color-success)' },
-  long: { label: '长休', minutes: 15, color: 'var(--el-color-primary)' },
+const PHASES: Record<Phase, { labelKey: string; minutes: number; color: string }> = {
+  work: { labelKey: 'pages.pomodoro.phases.work', minutes: 25, color: 'var(--el-color-warning)' },
+  short: { labelKey: 'pages.pomodoro.phases.short', minutes: 5, color: 'var(--el-color-success)' },
+  long: { labelKey: 'pages.pomodoro.phases.long', minutes: 15, color: 'var(--el-color-primary)' },
 }
 
 const workMin = ref(25)
@@ -36,6 +39,7 @@ const todayCount = computed(() => dailyDone.value[today.value] ?? 0)
 
 let timer: ReturnType<typeof setInterval> | null = null
 
+/** 返回阶段分钟。 */
 function phaseMinutes(p: Phase): number {
   return p === 'work' ? workMin.value : p === 'short' ? shortMin.value : longMin.value
 }
@@ -48,6 +52,7 @@ const display = computed(() => {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 })
 
+/** 加载 Stats。 */
 function loadStats(): void {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
@@ -57,6 +62,7 @@ function loadStats(): void {
   }
 }
 
+/** 递增今天。 */
 function bumpToday(): void {
   dailyDone.value[today.value] = (dailyDone.value[today.value] ?? 0) + 1
   try {
@@ -66,6 +72,7 @@ function bumpToday(): void {
   }
 }
 
+/** 返回 beep。 */
 function beep(times = 2): void {
   if (!soundOn.value) return
   try {
@@ -90,6 +97,7 @@ function beep(times = 2): void {
   }
 }
 
+/** 处理下一个阶段。 */
 function nextPhase(): void {
   if (phase.value === 'work') {
     completedRounds.value++
@@ -97,30 +105,41 @@ function nextPhase(): void {
     const longDue = completedRounds.value % roundsBeforeLong.value === 0
     phase.value = longDue ? 'long' : 'short'
     ElNotification({
-      title: longDue ? '该长休了 🌿' : '该休息了 ☕',
-      message: `完成 ${completedRounds.value} 个专注！休息 ${phaseMinutes(phase.value)} 分钟`,
+      title: t(longDue ? 'pages.pomodoro.notifyLongBreak' : 'pages.pomodoro.notifyShortBreak'),
+      message: t('pages.pomodoro.notifyFocusDone', {
+        count: completedRounds.value,
+        minutes: phaseMinutes(phase.value),
+      }),
       type: 'success',
       duration: 10000,
     })
   } else {
     phase.value = 'work'
-    ElNotification({ title: '开始专注 🎯', message: `${phaseMinutes('work')} 分钟专注开始`, type: 'info', duration: 8000 })
+    ElNotification({
+      title: t('pages.pomodoro.notifyFocusStart'),
+      message: t('pages.pomodoro.notifyFocusStartMsg', { minutes: phaseMinutes('work') }),
+      type: 'info',
+      duration: 8000,
+    })
   }
   remaining.value = phaseMinutes(phase.value) * 60
   if (running.value) lastTick = Date.now()
 }
 
+/** 切换状态。 */
 function toggle(): void {
   // 启停统一走 watch(running) → tickAccurate()
   running.value = !running.value
 }
 
+/** 重置状态。 */
 function reset(): void {
   running.value = false
   if (timer) clearInterval(timer)
   remaining.value = phaseMinutes(phase.value) * 60
 }
 
+/** 切换阶段。 */
 function switchPhase(p: Phase): void {
   running.value = false
   if (timer) clearInterval(timer)
@@ -135,11 +154,14 @@ watch([workMin, shortMin, longMin], () => {
 // 页面标题跟随倒计时（切到别的页也能看到）
 const baseTitle = document.title
 watch(display, (d) => {
-  document.title = running.value ? `(${d}) ${PHASES[phase.value].label} · 番茄计时器` : baseTitle
+  document.title = running.value
+    ? t('pages.pomodoro.documentTitle', { time: d, phase: t(PHASES[phase.value].labelKey) })
+    : baseTitle
 })
 
 // 计时漂移修正：以时间戳为准
 let lastTick = 0
+/** 滴答计时 Accurate。 */
 function tickAccurate(): void {
   if (timer) clearInterval(timer)
   lastTick = Date.now()
@@ -196,9 +218,9 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
         <div class="timer-col">
           <div class="phase-tabs">
             <el-radio-group v-model="phase" size="small" @change="(p: Phase) => switchPhase(p)">
-              <el-radio-button value="work">专注</el-radio-button>
-              <el-radio-button value="short">短休</el-radio-button>
-              <el-radio-button value="long">长休</el-radio-button>
+              <el-radio-button value="work">{{ t('pages.pomodoro.phases.work') }}</el-radio-button>
+              <el-radio-button value="short">{{ t('pages.pomodoro.phases.short') }}</el-radio-button>
+              <el-radio-button value="long">{{ t('pages.pomodoro.phases.long') }}</el-radio-button>
             </el-radio-group>
           </div>
           <div class="ring-wrap" :class="[`is-${phase}`, { 'is-running': isRunning, 'is-urgent': isUrgent }]">
@@ -241,15 +263,15 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
             </svg>
             <div class="ring-center">
               <div class="time mono">{{ display }}</div>
-              <div class="phase-label">{{ PHASES[phase].label }}</div>
-              <div class="rounds">{{ completedRounds }} 轮已完成</div>
+              <div class="phase-label">{{ t(PHASES[phase].labelKey) }}</div>
+              <div class="rounds">{{ t('pages.pomodoro.roundsDone', { count: completedRounds }) }}</div>
             </div>
           </div>
           <div class="btn-row">
             <el-button type="primary" size="large" :icon="running ? VideoPause : VideoPlay" @click="toggle">
-              {{ running ? '暂停' : '开始' }}
+              {{ running ? t('pages.pomodoro.pause') : t('pages.pomodoro.start') }}
             </el-button>
-            <el-button size="large" :icon="RefreshRight" @click="reset">重置</el-button>
+            <el-button size="large" :icon="RefreshRight" @click="reset">{{ t('pages.pomodoro.reset') }}</el-button>
           </div>
         </div>
 
@@ -259,33 +281,33 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
               <el-icon><Trophy /></el-icon>
               <div>
                 <div class="stat-num">{{ completedRounds }}</div>
-                <div class="stat-label">本次会话专注</div>
+                <div class="stat-label">{{ t('pages.pomodoro.statSession') }}</div>
               </div>
             </div>
             <div class="stat-card">
               <el-icon><Trophy /></el-icon>
               <div>
                 <div class="stat-num">{{ todayCount }}</div>
-                <div class="stat-label">今日完成</div>
+                <div class="stat-label">{{ t('pages.pomodoro.statToday') }}</div>
               </div>
             </div>
           </div>
 
-          <el-divider>设置</el-divider>
+          <el-divider>{{ t('pages.pomodoro.settingsTitle') }}</el-divider>
           <div class="set-row">
-            <span>专注</span><el-input-number v-model="workMin" :min="1" :max="120" size="small" /> 分钟
+            <span>{{ t('pages.pomodoro.labelWork') }}</span><el-input-number v-model="workMin" :min="1" :max="120" size="small" /> {{ t('pages.pomodoro.unitMinutes') }}
           </div>
           <div class="set-row">
-            <span>短休</span><el-input-number v-model="shortMin" :min="1" :max="30" size="small" /> 分钟
+            <span>{{ t('pages.pomodoro.labelShort') }}</span><el-input-number v-model="shortMin" :min="1" :max="30" size="small" /> {{ t('pages.pomodoro.unitMinutes') }}
           </div>
           <div class="set-row">
-            <span>长休</span><el-input-number v-model="longMin" :min="1" :max="60" size="small" /> 分钟
+            <span>{{ t('pages.pomodoro.labelLong') }}</span><el-input-number v-model="longMin" :min="1" :max="60" size="small" /> {{ t('pages.pomodoro.unitMinutes') }}
           </div>
           <div class="set-row">
-            <span>长休间隔</span><el-input-number v-model="roundsBeforeLong" :min="2" :max="10" size="small" /> 个专注
+            <span>{{ t('pages.pomodoro.labelLongInterval') }}</span><el-input-number v-model="roundsBeforeLong" :min="2" :max="10" size="small" /> {{ t('pages.pomodoro.unitFocusRounds') }}
           </div>
-          <el-checkbox v-model="soundOn">结束提示音</el-checkbox>
-          <div class="tip">窗口最小化到别的页面时，标题栏会显示 (MM:SS) 倒计时；完成时响铃 + 弹出提醒。计时基于时间戳防休眠漂移</div>
+          <el-checkbox v-model="soundOn">{{ t('pages.pomodoro.optSound') }}</el-checkbox>
+          <div class="tip">{{ t('pages.pomodoro.tip') }}</div>
         </div>
       </div>
     </el-card>
@@ -293,9 +315,16 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
 </template>
 
 <style scoped lang="scss">
+// 🔴 英文文案比中文长（如 "Long break interval"），flex 容器的子项默认
+//    `min-width:auto`（= min-content），长文案会把子项的最小宽度顶高，
+//    容器随之变宽 —— 在 en 语言下表现为整页被"无限拉宽"、出现横向滚动条。
+//    `min-width:0` 允许子项收缩到容器宽度以内；`max-width:100%` 兜住极端情况。
 .pomodoro-page {
   display: flex;
   justify-content: center;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .main-grid {
@@ -304,6 +333,9 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
   align-items: flex-start;
   flex-wrap: wrap;
   justify-content: center;
+  // 允许内部换行收缩，不被长文案顶开
+  min-width: 0;
+  max-width: 100%;
 }
 
 .timer-col {
@@ -359,7 +391,7 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
     pointer-events: none;
 
     .time {
-      font-size: 48px;
+      font-size: var(--yd-font-timer);
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       letter-spacing: 2px;
@@ -367,7 +399,7 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
     }
 
     .phase-label {
-      font-size: 13px;
+      font-size: var(--yd-font-xs);
       font-weight: 600;
       letter-spacing: 1px;
       color: var(--el-text-color-secondary);
@@ -376,7 +408,7 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
 
     .rounds {
       margin-top: 4px;
-      font-size: 11.5px;
+      font-size: var(--yd-font-xs);
       color: var(--el-text-color-placeholder);
     }
   }
@@ -474,9 +506,14 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
 
 .side-col {
   min-width: 260px;
+  // 🔴 允许收缩到 min-width 以下：英文标签更长时由内部换行消化，
+  //    而不是把整页撑宽（需求：元素不能超出 el-main 布局宽高）。
+  flex: 1 1 260px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .stat-cards {
@@ -502,19 +539,19 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
     }
 
     .el-icon {
-      font-size: 26px;
+      font-size: var(--yd-font-stat);
       color: var(--el-color-warning);
     }
 
     .stat-num {
-      font-size: 22px;
+      font-size: calc(var(--yd-font-base) + 8px);
       font-weight: 700;
       line-height: 1.1;
       font-variant-numeric: tabular-nums;
     }
 
     .stat-label {
-      font-size: 12px;
+      font-size: var(--yd-font-xs);
       color: var(--el-text-color-secondary);
     }
   }
@@ -524,17 +561,24 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
 
+  /* 🔴 标签宽度用 min-width 而不是固定 width —— 英文标签更长（如 "Long break interval"），
+     固定宽度会被挤到下一行。
+     🔴 但 `flex-shrink:0` 必须去掉：它让标签**不许收缩**，英文长标签的宽度
+     会直接进容器的 min-content，把整页撑出 el-main（en 语言下的经典 bug）。
+     改成 flex-shrink:1 + 允许换行：窄屏时标签文字折行，而不是撑宽布局。 */
   span {
-    width: 56px;
+    min-width: 56px;
+    flex: 0 1 auto;
+    overflow-wrap: anywhere;
   }
 }
 
 .tip {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: var(--yd-font-xs);
   line-height: 1.7;
 }
 </style>

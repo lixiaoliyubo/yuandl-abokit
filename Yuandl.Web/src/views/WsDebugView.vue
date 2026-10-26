@@ -40,10 +40,12 @@ let ws: WebSocket | null = null
 let msgId = 0
 let manualClose = false
 
+/** 返回当前时间。 */
 function now() {
   return new Date().toLocaleTimeString(locale.value, { hour12: false }) + '.' + String(Date.now() % 1000).padStart(3, '0')
 }
 
+/** 处理推送。 */
 function push(dir: WsMessage['dir'], text: string, binary = false, size?: number) {
   messages.value.push({ id: ++msgId, dir, text, time: now(), binary, size })
   if (autoScroll.value) void nextTick(() => {
@@ -52,6 +54,7 @@ function push(dir: WsMessage['dir'], text: string, binary = false, size?: number
   })
 }
 
+/** 连接连接。 */
 function connect() {
   if (connected.value || connecting.value) return
   const target = url.value.trim()
@@ -74,7 +77,7 @@ function connect() {
   ws.onopen = () => {
     connecting.value = false
     connected.value = true
-    push('sys', t('pages.wsDebug.sysConnected'))
+    push('sys', t('pages.wsDebug.stateConnected'))
     if (!history.value.includes(target)) history.value.unshift(target)
     history.value = history.value.slice(0, 8)
     restartHeartbeat()
@@ -98,11 +101,13 @@ function connect() {
   }
 }
 
+/** 断开连接。 */
 function disconnect() {
   manualClose = true
   ws?.close()
 }
 
+/** 发送数据。 */
 function send() {
   if (!connected.value || !ws) return
   const text = sendText.value
@@ -114,6 +119,7 @@ function send() {
   push('out', text, false, text.length)
 }
 
+/** 发送文件 As 文本。 */
 function sendFileAsText(ev: Event) {
   const input = ev.target as HTMLInputElement
   const file = input.files?.[0]
@@ -128,6 +134,7 @@ function sendFileAsText(ev: Event) {
   input.value = ''
 }
 
+/** 将字节转换为十六进制。 */
 function bytesToHex(bytes: Uint8Array): string {
   return (
     Array.from(bytes.slice(0, 512))
@@ -137,6 +144,7 @@ function bytesToHex(bytes: Uint8Array): string {
   )
 }
 
+/** 重启心跳。 */
 function restartHeartbeat() {
   stopHeartbeat()
   if (!heartbeatEnabled.value || !connected.value) return
@@ -148,6 +156,7 @@ function restartHeartbeat() {
   }, Math.max(1, heartbeatIntervalSec.value) * 1000)
 }
 
+/** 停止心跳。 */
 function stopHeartbeat() {
   if (heartbeatTimer !== null) {
     clearInterval(heartbeatTimer)
@@ -155,10 +164,12 @@ function stopHeartbeat() {
   }
 }
 
+/** 清空消息。 */
 function clearMessages() {
   messages.value = []
 }
 
+/** 处理美化 Send。 */
 function prettySend() {
   try {
     sendText.value = JSON.stringify(JSON.parse(sendText.value), null, 2)
@@ -313,7 +324,7 @@ onBeforeUnmount(() => {
     display: flex;
     gap: 10px;
     padding: 4px 0;
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
     line-height: 1.55;
     border-bottom: 1px dashed var(--el-border-color-lighter);
 
@@ -354,7 +365,7 @@ onBeforeUnmount(() => {
 
   .tip {
     color: var(--el-text-color-secondary);
-    font-size: 12px;
+    font-size: var(--yd-font-xs);
     margin-left: auto;
   }
 }
@@ -367,7 +378,7 @@ onBeforeUnmount(() => {
 
   .history-label {
     color: var(--el-text-color-secondary);
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
   }
 
   .history-tag {

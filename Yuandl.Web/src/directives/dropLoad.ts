@@ -2,7 +2,7 @@ import type { Directive, DirectiveBinding } from 'vue'
 import { ElMessage } from 'element-plus'
 import { extractDropFiles, hasDropFiles, resolveDroppedFilePaths } from '@/api/drop'
 import { hostApi } from '@/api/host'
-import { getLocale, onLocaleChange } from '@/locales'
+import { getLocale, onLocaleChange, translate } from '@/locales'
 import './dropLoad.scss'
 
 /**
@@ -26,8 +26,16 @@ export interface DropLoadOptions {
   exts?: string[]
   /** 载入回调：文件内容 + 文件名 */
   onLoad: (content: string, fileName: string) => void
-  /** 悬停提示文案。默认「松开载入文件」 */
+  /**
+   * 悬停提示文案。
+   *
+   * 🔴 **优先用 `hintKey`** —— `hint` 是**求值快照**（调用方写 `hint: t(...)`
+   *    时只求值一次），切语言后遮罩会留在旧语言。
+   *    `hintKey` 由指令自己按当前语言查词条，并订阅语言变更重写。
+   */
   hint?: string
+  /** 悬停提示的**词条 key**（推荐）—— 指令按当前语言解析，随语言切换更新 */
+  hintKey?: string
 }
 
 /** 未指定 exts 时的兜底白名单：常见文本 / 配置 / 源码类型 */
@@ -74,6 +82,7 @@ async function readDroppedTextFile(file: File): Promise<string> {
   return file.text()
 }
 
+/** 隐藏叠加层。 */
 function hideOverlay(state: DropLoadState): void {
   state.depth = 0
   state.overlay.classList.remove('is-active')
@@ -89,7 +98,24 @@ function msg(zh: string, en: string): string {
   return getLocale() === 'en-US' ? en : zh
 }
 
+/**
+ * 取遮罩提示文案。
+ *
+ * 🔴 优先用 `hintKey`（按当前语言查词条），
+ *    其次用 `hint`（调用方给的快照文案），最后用默认文案。
+ */
+function hintText(options: DropLoadOptions): string {
+  if (options.hintKey) {
+    return translate(options.hintKey)
+  }
+  if (options.hint) {
+    return options.hint
+  }
+  return msg('松开载入文件', 'Release to load the file')
+}
+
 export const vDropLoad: Directive<HTMLElement, DropLoadOptions> = {
+  /** 返回已挂载。 */
   mounted(el: HTMLElement, binding: DirectiveBinding<DropLoadOptions>) {
     if (!binding.value?.onLoad) {
       console.warn('[v-drop-load] 缺少 onLoad 回调，指令未生效')
@@ -110,7 +136,7 @@ export const vDropLoad: Directive<HTMLElement, DropLoadOptions> = {
      *    2. 订阅语言变更，切换时重写（遮罩是长驻 DOM，不更新就会留旧语言）。
      */
     const applyHint = (): void => {
-      overlay.textContent = binding.value.hint ?? msg('松开载入文件', 'Release to load the file')
+      overlay.textContent = hintText(binding.value)
     }
     applyHint()
     el.appendChild(overlay)
@@ -120,12 +146,14 @@ export const vDropLoad: Directive<HTMLElement, DropLoadOptions> = {
     const state: DropLoadState = { depth: 0, overlay, options: binding.value }
     states.set(el, state)
 
+    /** 响应拖拽回车事件。 */
     const onDragEnter = (event: DragEvent): void => {
       if (!hasDropFiles(event)) return
       state.depth += 1
       overlay.classList.add('is-active')
     }
 
+    /** 响应拖拽超出事件。 */
     const onDragOver = (event: DragEvent): void => {
       if (!hasDropFiles(event)) return
       // 持续 preventDefault 才允许 drop 落地
@@ -133,12 +161,14 @@ export const vDropLoad: Directive<HTMLElement, DropLoadOptions> = {
       overlay.classList.add('is-active')
     }
 
+    /** 响应拖拽离开事件。 */
     const onDragLeave = (event: DragEvent): void => {
       if (!hasDropFiles(event)) return
       state.depth = Math.max(0, state.depth - 1)
       if (state.depth === 0) overlay.classList.remove('is-active')
     }
 
+    /** 响应丢弃事件。 */
     const onDrop = (event: DragEvent): void => {
       hideOverlay(state)
       if (!hasDropFiles(event)) return
@@ -207,21 +237,23 @@ export const vDropLoad: Directive<HTMLElement, DropLoadOptions> = {
     const state = states.get(el)
     if (state && binding.value) {
       state.options = binding.value
-      overlayHint(state, binding.value.hint)
+      overlayHint(state, binding.value)
     }
   },
 
+  /** 处理已卸载。 */
   unmounted(el: HTMLElement) {
     const state = states.get(el) as (DropLoadState & { cleanup?: () => void }) | undefined
     state?.cleanup?.()
   },
 }
 
-function overlayHint(state: DropLoadState, hint?: string): void {
+/** 处理叠加层提示。 */
+function overlayHint(state: DropLoadState, options: DropLoadOptions): void {
   // 🔴 必须与 `applyHint` 用同一套文案 —— 否则组件每次重渲染（updated 钩子）
   //    都会把英文遮罩打回中文。指令不是组件，拿不到响应式 locale，
   //    所以这里按**当前**语言取一次即可（语言变更时 `applyHint` 会重写）。
-  const text = hint ?? msg('松开载入文件', 'Release to load the file')
+  const text = hintText(options)
   if (state.overlay.textContent !== text) {
     state.overlay.textContent = text
   }

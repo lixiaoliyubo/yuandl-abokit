@@ -79,7 +79,7 @@ function onPreviewClick(e: MouseEvent): void {
   }
 }
 
-/** 焦点离开预览区时清除行选中。 */
+/** 响应文档鼠标 Down 事件。 */
 function onDocMouseDown(e: MouseEvent): void {
   const scope = shotCodeRef.value
   if (!scope) return
@@ -91,11 +91,12 @@ function onDocMouseDown(e: MouseEvent): void {
 onMounted(() => document.addEventListener('mousedown', onDocMouseDown))
 onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMouseDown))
 
-/** 导出前清除行选中，保证截图干净。 */
+/** 清空预览高亮。 */
 function clearPreviewHighlight(): void {
   shotCodeRef.value?.querySelectorAll('.shot-line-active').forEach((el) => el.classList.remove('shot-line-active'))
 }
 
+/** 导出图片。 */
 async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
   if (!cardRef.value) return
   if (!code.value.trim()) {
@@ -213,7 +214,7 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
 }
 
 .label {
-  font-size: 13px;
+  font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
@@ -351,7 +352,7 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
 
 .shot-title {
   margin-left: 8px;
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
   color: #c9d1d9;
   font-family: Consolas, monospace;
 }
@@ -369,7 +370,7 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
 }
 
 .shot-line-no {
-  font-size: 12.5px;
+  font-size: var(--yd-font-xs);
   line-height: 1.6;
   color: #6a737d;
   font-family: Consolas, monospace;
@@ -382,7 +383,7 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
   // 编辑器在截图卡内固定深色（One Dark 系），与 .shot-card 背景一致
   :deep(.cm-editor) {
     background: transparent;
-    font-size: 13px;
+    font-size: var(--yd-font-xs);
   }
 
   :deep(.cm-scroller) {

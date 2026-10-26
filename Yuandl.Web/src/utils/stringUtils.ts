@@ -137,6 +137,7 @@ function sentenceCase(text: string): string {
   return chars.join('')
 }
 
+/** 返回标题大小写。 */
 function titleCase(text: string): string {
   const chars = text.split('')
   for (let i = 0; i < chars.length; i += 1) {
@@ -149,6 +150,7 @@ function titleCase(text: string): string {
   return chars.join('')
 }
 
+/** 返回 camel 大小写。 */
 function camelCase(text: string): string {
   let out = ''
   let nextLetterOrDigitShouldBeUppercase = false
@@ -171,6 +173,7 @@ function camelCase(text: string): string {
   return out
 }
 
+/** 返回 Pascal 大小写。 */
 function pascalCase(text: string): string {
   let out = ''
   let nextLetterOrDigitShouldBeUppercase = true
@@ -193,6 +196,7 @@ function pascalCase(text: string): string {
   return out
 }
 
+/** 返回蛇形命名常量 Kebab Cobol 大小写转换器。 */
 function snakeConstantKebabCobolCaseConverter(text: string, spaceReplacement: string, isUpperCase: boolean): string {
   let out = ''
   let nextNonLetterOrDigitShouldBeIgnored = true
@@ -214,6 +218,7 @@ function snakeConstantKebabCobolCaseConverter(text: string, spaceReplacement: st
   return out
 }
 
+/** 返回训练大小写。 */
 function trainCase(text: string): string {
   let out = ''
   let nextNonLetterOrDigitShouldBeIgnored = true
@@ -235,6 +240,7 @@ function trainCase(text: string): string {
   return out
 }
 
+/** 返回 alternating 大小写。 */
 function alternatingCase(text: string): string {
   const chars = text.split('')
   let lowerCase = true
@@ -245,6 +251,7 @@ function alternatingCase(text: string): string {
   return chars.join('')
 }
 
+/** 返回逆运算大小写。 */
 function inverseCase(text: string): string {
   const chars = text.split('')
   for (let i = 0; i < chars.length; i += 1) {
@@ -265,10 +272,12 @@ function splitLines(text: string): string[] {
   return text.split('\r')
 }
 
+/** 拼接行。 */
 function joinLines(lines: string[]): string {
   return lines.join('\r')
 }
 
+/** 返回稳定 Sort。 */
 function stableSort(lines: string[], compare: (a: string, b: string) => number): string[] {
   return lines.map((l, i) => ({ l, i })).sort((a, b) => {
     const c = compare(a.l, b.l)
@@ -276,10 +285,12 @@ function stableSort(lines: string[], compare: (a: string, b: string) => number):
   }).map((x) => x.l)
 }
 
+/** 按字母序排列。 */
 function alphabetize(text: string): string {
   return joinLines(stableSort(splitLines(text), (a, b) => collator.compare(a, b)))
 }
 
+/** 反转按字母序排列。 */
 function reverseAlphabetize(text: string): string {
   return joinLines(stableSort(splitLines(text), (a, b) => collator.compare(b, a)))
 }
@@ -293,14 +304,17 @@ function lastWord(line: string): string {
   return line.slice(end)
 }
 
+/** 按字母序排列末尾项。 */
 function alphabetizeLast(text: string): string {
   return joinLines(stableSort(splitLines(text), (a, b) => collator.compare(lastWord(a), lastWord(b))))
 }
 
+/** 反转按字母序排列末尾项。 */
 function reverseAlphabetizeLast(text: string): string {
   return joinLines(stableSort(splitLines(text), (a, b) => collator.compare(lastWord(b), lastWord(a))))
 }
 
+/** 反转行。 */
 function reverseLines(text: string): string {
   return joinLines(splitLines(text).reverse())
 }
@@ -328,6 +342,7 @@ function isSpanEmptyOrNotLetterAndDigit(text: string, start: number, end: number
   return true
 }
 
+/** 计算 Statistics。 */
 function computeStatistics(crlfText: string): TextStatistics {
   let characters = 0
   let words = 0
@@ -397,6 +412,7 @@ function computeStatistics(crlfText: string): TextStatistics {
   return { characters, words, lines, sentences, paragraphs, bytes, wordDistribution, characterDistribution }
 }
 
+/** 统计行。 */
 function countLines(text: string, length: number): number {
   let lineCount = 1
   if (text.length === 0) {
@@ -413,6 +429,7 @@ function countLines(text: string, length: number): number {
   return lineCount
 }
 
+/** 计算选中项。 */
 function computeSelection(crlfText: string, selectionStart: number): { line: number; column: number } {
   let column: number
   const line = countLines(crlfText, selectionStart)
@@ -475,6 +492,7 @@ export function applyTransform(lfText: string, op: TransformOp): string {
   }
 }
 
+/** 由 LF 得到计算 Statistics。 */
 export function computeStatisticsFromLf(lfText: string): TextStatistics {
   return computeStatistics(toCrlf(lfText))
 }
@@ -484,6 +502,7 @@ export function computeSelectionCrlf(crlfText: string, crlfSelectionStart: numbe
   return computeSelection(crlfText, crlfSelectionStart)
 }
 
+/** 由 LF 得到计算选中项。 */
 export function computeSelectionFromLf(lfText: string, lfSelectionStart: number): { line: number; column: number } {
   const text = toCrlf(lfText)
   return computeSelection(text, lfPosToCrlf(lfText, lfSelectionStart))

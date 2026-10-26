@@ -127,7 +127,7 @@ function lineNumberExtensions(show: boolean): Extension {
   return show ? [lineNumbers(), highlightActiveLineGutter()] : []
 }
 
-/** 切换语言（异步加载语言包后 reconfigure）。 */
+/** 应用语言。 */
 async function applyLanguage(language: CodeLanguage | null): Promise<void> {
   languageToken += 1
   const token = languageToken
@@ -263,7 +263,7 @@ watch(
   },
 )
 
-/** 聚焦编辑器。 */
+/** 聚焦元素。 */
 function focus(): void {
   view?.focus()
 }
@@ -283,7 +283,7 @@ function gotoLine(line: number, column = 1): void {
   view.focus()
 }
 
-/** 读取当前文档内容（宿主快捷键等外部场景用）。 */
+/** 获取值。 */
 function getValue(): string {
   return view?.state.doc.toString() ?? props.modelValue
 }
@@ -292,5 +292,16 @@ defineExpose({ focus, gotoLine, getValue })
 </script>
 
 <template>
-  <div ref="host" class="code-editor" :class="{ 'is-readonly': readonly }"></div>
+  <!--
+    🔴 `data-i18n-allow-zh` —— 标记「此处允许出现中文」。
+    代码编辑器里装的是**用户数据 / 工具数据**（要解析的 JSON、要转换的代码、
+    演示用的 spec…），不是界面文案 —— 翻译它们反而会破坏数据本身。
+    自动化验证脚本据此把编辑器内的中文排除在「残留文案」之外。
+  -->
+  <div
+    ref="host"
+    class="code-editor"
+    :class="{ 'is-readonly': readonly }"
+    data-i18n-allow-zh
+  ></div>
 </template>

@@ -21,6 +21,7 @@ const PROPERTY_PATTERN = /([\s{};])([a-z-]+)(\s*):/gi
 /** 移除块注释 */
 const BLOCK_COMMENT = /\/\*(.|\n)*?\*\//g
 
+/** 返回小写大小写属性名称。 */
 function lowerCasePropertyNames(css: string): string {
   return css.replace(PROPERTY_PATTERN, (match) => match.toLowerCase())
 }
