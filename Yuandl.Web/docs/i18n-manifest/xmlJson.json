@@ -1,0 +1,471 @@
+{
+  "page": "XmlJsonView.vue",
+  "ns": "xmlJson",
+  "view": "src/views/XmlJsonView.vue",
+  "catalog": "src/locales/pages/xmlJson.ts",
+  "entries": [
+    {
+      "id": "s1",
+      "zh": "转换",
+      "kind": "text",
+      "line": 217,
+      "ctx": "<span class=\"option-label\">转换</span>",
+      "count": 1,
+      "key": "conversion",
+      "en": "Conversion",
+      "skip": false
+    },
+    {
+      "id": "s2",
+      "zh": "缩进",
+      "kind": "text",
+      "line": 223,
+      "ctx": "<span class=\"option-label\">缩进</span>",
+      "count": 1,
+      "key": "indent",
+      "en": "Indent",
+      "skip": false
+    },
+    {
+      "id": "s3",
+      "zh": "2 空格",
+      "kind": "text",
+      "line": 225,
+      "ctx": "<el-radio-button :value=\"2\">2 空格</el-radio-button>",
+      "count": 1,
+      "key": "indent2",
+      "en": "2 spaces",
+      "skip": false
+    },
+    {
+      "id": "s4",
+      "zh": "4 空格",
+      "kind": "text",
+      "line": 226,
+      "ctx": "<el-radio-button :value=\"4\">4 空格</el-radio-button>",
+      "count": 1,
+      "key": "indent4",
+      "en": "4 spaces",
+      "skip": false
+    },
+    {
+      "id": "s5",
+      "zh": "属性",
+      "kind": "text",
+      "line": 230,
+      "ctx": "<span class=\"option-label\">属性</span>",
+      "count": 1,
+      "key": "attributes",
+      "en": "Attributes",
+      "skip": false
+    },
+    {
+      "id": "s6",
+      "zh": "忽略属性",
+      "kind": "text",
+      "line": 231,
+      "ctx": "<el-checkbox v-model=\"xmlOptions.ignoreAttributes\">忽略属性</el-checkbox>",
+      "count": 1,
+      "key": "ignoreAttributes",
+      "en": "Ignore attributes",
+      "skip": false
+    },
+    {
+      "id": "s7",
+      "zh": "数字/布尔保持原生类型",
+      "kind": "text",
+      "line": 237,
+      "ctx": "<el-checkbox v-model=\"xmlOptions.preserveTypes\">数字/布尔保持原生类型</el-checkbox>",
+      "count": 1,
+      "key": "preserveTypes",
+      "en": "Keep native number/boolean types",
+      "skip": false
+    },
+    {
+      "id": "s8",
+      "zh": "输出 XML 声明",
+      "kind": "text",
+      "line": 241,
+      "ctx": "<el-checkbox v-model=\"jsonOptions.declaration\">输出 XML 声明</el-checkbox>",
+      "count": 1,
+      "key": "outputDeclaration",
+      "en": "Output XML declaration",
+      "skip": false
+    },
+    {
+      "id": "s9",
+      "zh": "根元素",
+      "kind": "text",
+      "line": 242,
+      "ctx": "<span class=\"option-label\">根元素</span>",
+      "count": 1,
+      "key": "rootElement",
+      "en": "Root element",
+      "skip": false
+    },
+    {
+      "id": "s10",
+      "zh": "示例",
+      "kind": "text",
+      "line": 247,
+      "ctx": "<el-button :disabled=\"!hasInput\" @click=\"loadDemo\">示例</el-button>",
+      "count": 1,
+      "key": "demo",
+      "en": "Demo",
+      "skip": false
+    },
+    {
+      "id": "s11",
+      "zh": "复制",
+      "kind": "text",
+      "line": 248,
+      "ctx": "<el-button :disabled=\"!hasOutput\" @click=\"copyOutput\">复制</el-button>",
+      "count": 1,
+      "key": "copy",
+      "en": "Copy",
+      "skip": false
+    },
+    {
+      "id": "s12",
+      "zh": "清空",
+      "kind": "text",
+      "line": 249,
+      "ctx": "<el-button :disabled=\"!input && !output\" @click=\"clearAll\">清空</el-button>",
+      "count": 1,
+      "key": "clear",
+      "en": "Clear",
+      "skip": false
+    },
+    {
+      "id": "s13",
+      "zh": "属性会变成",
+      "kind": "text",
+      "line": 254,
+      "ctx": "<template v-if=\"direction === 'xml-to-json'\">",
+      "count": 1,
+      "key": "attrBecomes",
+      "en": "Attributes become ",
+      "skip": false
+    },
+    {
+      "id": "s14",
+      "zh": "@属性名",
+      "kind": "text",
+      "line": 255,
+      "ctx": "属性会变成 <code>@属性名</code> 键，文本节点变成 <code>#text</code>；单个同名子元素是对象、多个才是数组 ——",
+      "count": 1,
+      "key": "atAttrName",
+      "en": "@attributeName",
+      "skip": false
+    },
+    {
+      "id": "s15",
+      "zh": "键，文本节点变成",
+      "kind": "text",
+      "line": 255,
+      "ctx": "属性会变成 <code>@属性名</code> 键，文本节点变成 <code>#text</code>；单个同名子元素是对象、多个才是数组 ——",
+      "count": 1,
+      "key": "textNodeBecomes",
+      "en": " keys, text nodes become ",
+      "skip": false
+    },
+    {
+      "id": "s16",
+      "zh": "；单个同名子元素是对象、多个才是数组 —— 这条差异在 JSON 侧无法区分，属 XML→JSON 的固有限制。",
+      "kind": "text",
+      "line": 255,
+      "ctx": "属性会变成 <code>@属性名</code> 键，文本节点变成 <code>#text</code>；单个同名子元素是对象、多个才是数组 ——",
+      "count": 1,
+      "key": "sameNameLimit",
+      "en": "; a single child element with the same name becomes an object, several become an array — JSON cannot tell the difference, which is an inherent XML→JSON limitation.",
+      "skip": false
+    },
+    {
+      "id": "s17",
+      "zh": "以",
+      "kind": "text",
+      "line": 258,
+      "ctx": "<template v-else>",
+      "count": 1,
+      "key": "startsWith",
+      "en": "Keys starting with ",
+      "skip": false
+    },
+    {
+      "id": "s18",
+      "zh": "开头的键写成属性，其余写成子元素；数组展开成同名重复元素；非法标签名会自动改写成合法形式。",
+      "kind": "text",
+      "line": 259,
+      "ctx": "以 <code>@</code> 开头的键写成属性，其余写成子元素；数组展开成同名重复元素；非法标签名会自动改写成合法形式。",
+      "count": 1,
+      "key": "atPrefixRule",
+      "en": " are written as attributes, the rest as child elements; arrays expand into repeated elements with the same name; invalid tag names are rewritten into a valid form.",
+      "skip": false
+    },
+    {
+      "id": "s19",
+      "zh": "字符",
+      "kind": "text",
+      "line": 290,
+      "ctx": "<el-tag v-if=\"hasInput\" size=\"small\" effect=\"plain\">{{ input.length }} 字符</el-tag>",
+      "count": 2,
+      "key": "charCount",
+      "en": " chars",
+      "skip": false
+    },
+    {
+      "id": "s20",
+      "zh": "粘贴",
+      "kind": "text",
+      "line": 291,
+      "ctx": "<el-button size=\"small\" text @click=\"pasteInput\">粘贴</el-button>",
+      "count": 1,
+      "key": "paste",
+      "en": "Paste",
+      "skip": false
+    },
+    {
+      "id": "s21",
+      "zh": "打开文件",
+      "kind": "text",
+      "line": 292,
+      "ctx": "<el-button size=\"small\" text :disabled=\"!fileBridgeAvailable\" @click=\"openFile\">",
+      "count": 1,
+      "key": "openFile",
+      "en": "Open file",
+      "skip": false
+    },
+    {
+      "id": "s22",
+      "zh": "前缀 @",
+      "kind": "attr",
+      "line": 233,
+      "ctx": "<el-option label=\"前缀 @\" value=\"@\" />",
+      "count": 1,
+      "attr": "label",
+      "key": "prefixAt",
+      "en": "Prefix @",
+      "skip": false
+    },
+    {
+      "id": "s23",
+      "zh": "前缀 _",
+      "kind": "attr",
+      "line": 234,
+      "ctx": "<el-option label=\"前缀 _\" value=\"_\" />",
+      "count": 1,
+      "attr": "label",
+      "key": "prefixUnderscore",
+      "en": "Prefix _",
+      "skip": false
+    },
+    {
+      "id": "s24",
+      "zh": "不加前缀",
+      "kind": "attr",
+      "line": 235,
+      "ctx": "<el-option label=\"不加前缀\" value=\"\" />",
+      "count": 1,
+      "attr": "label",
+      "key": "noPrefix",
+      "en": "No prefix",
+      "skip": false
+    },
+    {
+      "id": "s25",
+      "zh": "转换失败",
+      "kind": "attr",
+      "line": 270,
+      "ctx": "title=\"转换失败\"",
+      "count": 1,
+      "attr": "title",
+      "key": "convertFailed",
+      "en": "Conversion failed",
+      "skip": false
+    },
+    {
+      "id": "s26",
+      "zh": "提示",
+      "kind": "attr",
+      "line": 280,
+      "ctx": "title=\"提示\"",
+      "count": 1,
+      "attr": "title",
+      "key": "hint",
+      "en": "Hint",
+      "skip": false
+    },
+    {
+      "id": "s27",
+      "zh": "输入内容，自动转换",
+      "kind": "attr",
+      "line": 298,
+      "ctx": "<CodeEditor v-model=\"input\" class=\"editor\" :language=\"inputLanguage\" placeholder=\"输入内容，自动转换\" />",
+      "count": 1,
+      "attr": "placeholder",
+      "key": "inputAutoConvert",
+      "en": "Enter content, it converts automatically",
+      "skip": false
+    },
+    {
+      "id": "s28",
+      "zh": "转换结果显示在这里",
+      "kind": "attr",
+      "line": 314,
+      "ctx": "placeholder=\"转换结果显示在这里\"",
+      "count": 1,
+      "attr": "placeholder",
+      "key": "outputPlaceholder",
+      "en": "The conversion result shows up here",
+      "skip": false
+    },
+    {
+      "id": "s29",
+      "zh": "输入 XML",
+      "kind": "script",
+      "line": 57,
+      "ctx": "const inputTitle = computed(() => (direction.value === 'xml-to-json' ? '输入 XML' : '输入 JSON'))",
+      "count": 1,
+      "key": "inputXml",
+      "en": "Input XML",
+      "skip": false
+    },
+    {
+      "id": "s30",
+      "zh": "输入 JSON",
+      "kind": "script",
+      "line": 57,
+      "ctx": "const inputTitle = computed(() => (direction.value === 'xml-to-json' ? '输入 XML' : '输入 JSON'))",
+      "count": 1,
+      "key": "inputJson",
+      "en": "Input JSON",
+      "skip": false
+    },
+    {
+      "id": "s31",
+      "zh": "输出 JSON",
+      "kind": "script",
+      "line": 58,
+      "ctx": "const outputTitle = computed(() => (direction.value === 'xml-to-json' ? '输出 JSON' : '输出 XML'))",
+      "count": 1,
+      "key": "outputJson",
+      "en": "Output JSON",
+      "skip": false
+    },
+    {
+      "id": "s32",
+      "zh": "输出 XML",
+      "kind": "script",
+      "line": 58,
+      "ctx": "const outputTitle = computed(() => (direction.value === 'xml-to-json' ? '输出 JSON' : '输出 XML'))",
+      "count": 1,
+      "key": "outputXml",
+      "en": "Output XML",
+      "skip": false
+    },
+    {
+      "id": "s33",
+      "zh": "已复制",
+      "kind": "script",
+      "line": 142,
+      "ctx": "ElMessage.success('已复制')",
+      "count": 1,
+      "key": "copied",
+      "en": "Copied",
+      "skip": false
+    },
+    {
+      "id": "s34",
+      "zh": "当前不在宿主中，无法调用原生文件对话框",
+      "kind": "script",
+      "line": 160,
+      "ctx": "ElMessage.warning('当前不在宿主中，无法调用原生文件对话框')",
+      "count": 1,
+      "key": "notInHost",
+      "en": "Not running in the host, the native file dialog cannot be called",
+      "skip": false
+    },
+    {
+      "id": "s35",
+      "zh": "选择文件",
+      "kind": "script",
+      "line": 165,
+      "ctx": "title: '选择文件',",
+      "count": 1,
+      "key": "selectFile",
+      "en": "Select file",
+      "skip": false
+    },
+    {
+      "id": "s36",
+      "zh": "XML / JSON 文件 (*.xml;*.json)|*.xml;*.json|所有文件 (*.*)|*.*",
+      "kind": "script",
+      "line": 166,
+      "ctx": "filter: 'XML / JSON 文件 (*.xml;*.json)|*.xml;*.json|所有文件 (*.*)|*.*',",
+      "count": 1,
+      "key": "fileFilter",
+      "en": "XML / JSON files (*.xml;*.json)\\|*.xml;*.json\\|All files (*.*)|*.*",
+      "skip": false
+    },
+    {
+      "id": "s37",
+      "zh": "复制失败：{X}",
+      "kind": "script-tpl",
+      "line": 144,
+      "ctx": "ElMessage.error(`复制失败：${toMessage(cause)}`)",
+      "count": 1,
+      "interp": [
+        "toMessage(cause)"
+      ],
+      "rawTpl": "复制失败：${toMessage(cause)}",
+      "key": "copyFailed",
+      "en": "Copy failed: {X}",
+      "skip": false
+    },
+    {
+      "id": "s38",
+      "zh": "粘贴失败：{X}",
+      "kind": "script-tpl",
+      "line": 154,
+      "ctx": "ElMessage.error(`粘贴失败：${toMessage(cause)}`)",
+      "count": 1,
+      "interp": [
+        "toMessage(cause)"
+      ],
+      "rawTpl": "粘贴失败：${toMessage(cause)}",
+      "key": "pasteFailed",
+      "en": "Paste failed: {X}",
+      "skip": false
+    },
+    {
+      "id": "s39",
+      "zh": "已读取 {X}",
+      "kind": "script-tpl",
+      "line": 173,
+      "ctx": "ElMessage.success(`已读取 ${file.path}`)",
+      "count": 1,
+      "interp": [
+        "file.path"
+      ],
+      "rawTpl": "已读取 ${file.path}",
+      "key": "readOk",
+      "en": "{X} loaded",
+      "skip": false
+    },
+    {
+      "id": "s40",
+      "zh": "读取失败：{X}",
+      "kind": "script-tpl",
+      "line": 175,
+      "ctx": "ElMessage.error(`读取失败：${toMessage(cause)}`)",
+      "count": 1,
+      "interp": [
+        "toMessage(cause)"
+      ],
+      "rawTpl": "读取失败：${toMessage(cause)}",
+      "key": "readFailed",
+      "en": "Read failed: {X}",
+      "skip": false
+    }
+  ]
+}

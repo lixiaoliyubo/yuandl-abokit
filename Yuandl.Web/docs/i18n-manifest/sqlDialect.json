@@ -1,0 +1,488 @@
+{
+  "page": "SqlDialectView.vue",
+  "ns": "sqlDialect",
+  "view": "src/views/SqlDialectView.vue",
+  "catalog": "src/locales/pages/sqlDialect.ts",
+  "entries": [
+    {
+      "id": "s1",
+      "zh": "方言互转",
+      "kind": "text",
+      "line": 122,
+      "ctx": "<el-radio-button value=\"dialect\">方言互转</el-radio-button>",
+      "count": 1,
+      "key": "dialectConvert",
+      "en": "Dialect conversion",
+      "skip": false
+    },
+    {
+      "id": "s2",
+      "zh": "源",
+      "kind": "text",
+      "line": 127,
+      "ctx": "<span class=\"field-label\">源</span>",
+      "count": 1,
+      "key": "source",
+      "en": "Source",
+      "skip": false
+    },
+    {
+      "id": "s3",
+      "zh": "目标",
+      "kind": "text",
+      "line": 132,
+      "ctx": "<span class=\"field-label\">目标</span>",
+      "count": 1,
+      "key": "target",
+      "en": "Target",
+      "skip": false
+    },
+    {
+      "id": "s4",
+      "zh": "示例",
+      "kind": "text",
+      "line": 139,
+      "ctx": "<el-button size=\"small\" text @click=\"sql = DEMO_SQL; whereSql = DEMO_WHERE\">示例</el-button>",
+      "count": 2,
+      "key": "demo",
+      "en": "Demo",
+      "skip": false
+    },
+    {
+      "id": "s5",
+      "zh": "打开文件",
+      "kind": "text",
+      "line": 140,
+      "ctx": "<el-button size=\"small\" text :disabled=\"!fileBridgeAvailable\" @click=\"openSqlFile\">打开文件</el-button>",
+      "count": 1,
+      "key": "openFile",
+      "en": "Open file",
+      "skip": false
+    },
+    {
+      "id": "s6",
+      "zh": "恢复默认",
+      "kind": "text",
+      "line": 141,
+      "ctx": "<el-button size=\"small\" text @click=\"resetOptions\">恢复默认</el-button>",
+      "count": 1,
+      "key": "resetDefaults",
+      "en": "Reset to defaults",
+      "skip": false
+    },
+    {
+      "id": "s7",
+      "zh": "改写分页",
+      "kind": "text",
+      "line": 146,
+      "ctx": "<el-checkbox v-model=\"options.convertPagination\">改写分页</el-checkbox>",
+      "count": 1,
+      "key": "convertPagination",
+      "en": "Rewrite pagination",
+      "skip": false
+    },
+    {
+      "id": "s8",
+      "zh": "改写函数（NOW / CONCAT / IFNULL…）",
+      "kind": "text",
+      "line": 147,
+      "ctx": "<el-checkbox v-model=\"options.convertFunctions\">改写函数（NOW / CONCAT / IFNULL…）</el-checkbox>",
+      "count": 1,
+      "key": "convertFunctions",
+      "en": "Rewrite functions (NOW / CONCAT / IFNULL…)",
+      "skip": false
+    },
+    {
+      "id": "s9",
+      "zh": "关键字大写",
+      "kind": "text",
+      "line": 148,
+      "ctx": "<el-checkbox v-model=\"options.uppercaseKeywords\">关键字大写</el-checkbox>",
+      "count": 1,
+      "key": "uppercaseKeywords",
+      "en": "Uppercase keywords",
+      "skip": false
+    },
+    {
+      "id": "s10",
+      "zh": "补结尾分号",
+      "kind": "text",
+      "line": 149,
+      "ctx": "<el-checkbox v-model=\"options.addSemicolon\">补结尾分号</el-checkbox>",
+      "count": 1,
+      "key": "addSemicolon",
+      "en": "Append a trailing semicolon",
+      "skip": false
+    },
+    {
+      "id": "s11",
+      "zh": "标识符大小写",
+      "kind": "text",
+      "line": 150,
+      "ctx": "<span class=\"field-label\">标识符大小写</span>",
+      "count": 1,
+      "key": "identifierCase",
+      "en": "Identifier case",
+      "skip": false
+    },
+    {
+      "id": "s12",
+      "zh": "保留",
+      "kind": "text",
+      "line": 152,
+      "ctx": "<el-radio-button value=\"keep\">保留</el-radio-button>",
+      "count": 1,
+      "key": "caseKeep",
+      "en": "Keep",
+      "skip": false
+    },
+    {
+      "id": "s13",
+      "zh": "大写",
+      "kind": "text",
+      "line": 153,
+      "ctx": "<el-radio-button value=\"upper\">大写</el-radio-button>",
+      "count": 1,
+      "key": "caseUpper",
+      "en": "Uppercase",
+      "skip": false
+    },
+    {
+      "id": "s14",
+      "zh": "小写",
+      "kind": "text",
+      "line": 154,
+      "ctx": "<el-radio-button value=\"lower\">小写</el-radio-button>",
+      "count": 1,
+      "key": "caseLower",
+      "en": "Lowercase",
+      "skip": false
+    },
+    {
+      "id": "s15",
+      "zh": "改不动的部分（建表里的自增、方言独有的窗口函数等）会原样保留，并在下方「警告」里点名 —— 请务必看一眼再贴进生产脚本。",
+      "kind": "text",
+      "line": 159,
+      "ctx": "<template v-if=\"mode === 'dialect'\">",
+      "count": 1,
+      "key": "unsupportedNote",
+      "en": "Parts that cannot be rewritten (auto-increment in CREATE TABLE, dialect-specific window functions, etc.) are kept as-is and named in the \"Warnings\" section below — always review them before pasting into a production script.",
+      "skip": false
+    },
+    {
+      "id": "s16",
+      "zh": "只直译同级的 AND / OR 简单条件；LIKE 的",
+      "kind": "text",
+      "line": 162,
+      "ctx": "<template v-else>",
+      "count": 1,
+      "key": "simpleConditionNote",
+      "en": "Only sibling AND / OR conditions are translated literally; LIKE ",
+      "skip": false
+    },
+    {
+      "id": "s17",
+      "zh": "转正则、IN 转",
+      "kind": "text",
+      "line": 163,
+      "ctx": "只直译同级的 AND / OR 简单条件；LIKE 的 <code>%</code> 转正则、IN 转 <code>$in</code>。复杂嵌套会提示人工核对。",
+      "count": 1,
+      "key": "likeToRegex",
+      "en": "becomes a regex, IN becomes ",
+      "skip": false
+    },
+    {
+      "id": "s18",
+      "zh": "。复杂嵌套会提示人工核对。",
+      "kind": "text",
+      "line": 163,
+      "ctx": "只直译同级的 AND / OR 简单条件；LIKE 的 <code>%</code> 转正则、IN 转 <code>$in</code>。复杂嵌套会提示人工核对。",
+      "count": 1,
+      "key": "complexNote",
+      "en": ". Complex nesting is flagged for manual review.",
+      "skip": false
+    },
+    {
+      "id": "s19",
+      "zh": "输入（",
+      "kind": "text",
+      "line": 172,
+      "ctx": "<span class=\"pane-title\">输入（{{ DIALECT_LABELS[from] }}）</span>",
+      "count": 1,
+      "key": "inputPane",
+      "en": "Input (",
+      "skip": false
+    },
+    {
+      "id": "s20",
+      "zh": "清空",
+      "kind": "text",
+      "line": 173,
+      "ctx": "<el-button size=\"small\" text @click=\"sql = ''\">清空</el-button>",
+      "count": 1,
+      "key": "clear",
+      "en": "Clear",
+      "skip": false
+    },
+    {
+      "id": "s21",
+      "zh": "输出（",
+      "kind": "text",
+      "line": 182,
+      "ctx": "<span class=\"pane-title\">输出（{{ DIALECT_LABELS[options.target] }}）</span>",
+      "count": 1,
+      "key": "outputPane",
+      "en": "Output (",
+      "skip": false
+    },
+    {
+      "id": "s22",
+      "zh": "设为输入",
+      "kind": "text",
+      "line": 184,
+      "ctx": "<el-button size=\"small\" text :disabled=\"!result.output\" @click=\"applyResult\">设为输入</el-button>",
+      "count": 1,
+      "key": "useAsInput",
+      "en": "Use as input",
+      "skip": false
+    },
+    {
+      "id": "s23",
+      "zh": "复制",
+      "kind": "text",
+      "line": 185,
+      "ctx": "<el-button size=\"small\" text :disabled=\"!result.output\" @click=\"copyText(result.output, '结果')\">复制</el-button>",
+      "count": 2,
+      "key": "copy",
+      "en": "Copy",
+      "skip": false
+    },
+    {
+      "id": "s24",
+      "zh": "已改动（",
+      "kind": "text",
+      "line": 196,
+      "ctx": "<div class=\"note-title\">已改动（{{ result.changes.length }}）</div>",
+      "count": 1,
+      "key": "changesCount",
+      "en": "Changes (",
+      "skip": false
+    },
+    {
+      "id": "s25",
+      "zh": "没有需要改动的地方",
+      "kind": "text",
+      "line": 198,
+      "ctx": "<div v-if=\"result.changes.length === 0\" class=\"note-empty\">没有需要改动的地方</div>",
+      "count": 1,
+      "key": "noChanges",
+      "en": "Nothing to change",
+      "skip": false
+    },
+    {
+      "id": "s26",
+      "zh": "警告（",
+      "kind": "text",
+      "line": 201,
+      "ctx": "<div class=\"note-title\">警告（{{ result.warnings.length }}）</div>",
+      "count": 1,
+      "key": "warningsCount",
+      "en": "Warnings (",
+      "skip": false
+    },
+    {
+      "id": "s27",
+      "zh": "没有需要人工确认的地方",
+      "kind": "text",
+      "line": 203,
+      "ctx": "<div v-if=\"result.warnings.length === 0\" class=\"note-empty\">没有需要人工确认的地方</div>",
+      "count": 1,
+      "key": "noWarnings",
+      "en": "Nothing to confirm manually",
+      "skip": false
+    },
+    {
+      "id": "s28",
+      "zh": "SQL（含 WHERE）",
+      "kind": "text",
+      "line": 212,
+      "ctx": "<span class=\"pane-title\">SQL（含 WHERE）</span>",
+      "count": 1,
+      "key": "sqlWithWhere",
+      "en": "SQL (with WHERE)",
+      "skip": false
+    },
+    {
+      "id": "s29",
+      "zh": "Mongo 查询",
+      "kind": "text",
+      "line": 225,
+      "ctx": "<span class=\"pane-title\">Mongo 查询</span>",
+      "count": 1,
+      "key": "mongoQuery",
+      "en": "Mongo query",
+      "skip": false
+    },
+    {
+      "id": "s30",
+      "zh": "可用于",
+      "kind": "text",
+      "line": 230,
+      "ctx": "<div class=\"mongo-hint\">",
+      "count": 1,
+      "key": "usableFor",
+      "en": "Usable for ",
+      "skip": false
+    },
+    {
+      "id": "s31",
+      "zh": "或 .NET 里的",
+      "kind": "text",
+      "line": 231,
+      "ctx": "可用于 <code>db.users.find({...})</code>、<code>countDocuments({...})</code> 或 .NET 里的",
+      "count": 1,
+      "key": "orDotNet",
+      "en": " or the .NET ",
+      "skip": false
+    },
+    {
+      "id": "s32",
+      "zh": "对照。",
+      "kind": "text",
+      "line": 232,
+      "ctx": "<code>Builders&lt;T&gt;.Filter</code> 对照。",
+      "count": 1,
+      "key": "forComparison",
+      "en": " for comparison.",
+      "skip": false
+    },
+    {
+      "id": "s33",
+      "zh": "粘贴 SQL，或把 .sql 文件拖进来",
+      "kind": "attr",
+      "line": 176,
+      "ctx": "<CodeEditor v-model=\"sql\" v-drop-load=\"dropsql\" class=\"editor\" :language=\"'sql'\" placeholder=\"粘贴 SQL，或把 .sql 文件拖进来\" />",
+      "count": 1,
+      "attr": "placeholder",
+      "key": "sqlPlaceholder",
+      "en": "Paste SQL, or drop a .sql file here",
+      "skip": false
+    },
+    {
+      "id": "s34",
+      "zh": "粘贴带 WHERE 的查询",
+      "kind": "attr",
+      "line": 216,
+      "ctx": "<CodeEditor v-model=\"whereSql\" class=\"editor\" :language=\"'sql'\" placeholder=\"粘贴带 WHERE 的查询\" />",
+      "count": 1,
+      "attr": "placeholder",
+      "key": "wherePlaceholder",
+      "en": "Paste a query with a WHERE clause",
+      "skip": false
+    },
+    {
+      "id": "s35",
+      "zh": "松开载入 SQL",
+      "kind": "script",
+      "line": 82,
+      "ctx": "",
+      "count": 1,
+      "key": "dropSql",
+      "en": "Release to load the SQL",
+      "skip": false
+    },
+    {
+      "id": "s36",
+      "zh": "选择 SQL 文件",
+      "kind": "script",
+      "line": 90,
+      "ctx": "const picked = await hostApi.file.pickOpen({",
+      "count": 1,
+      "key": "selectSqlFile",
+      "en": "Select SQL file",
+      "skip": false
+    },
+    {
+      "id": "s37",
+      "zh": "SQL 文件 (*.sql)|*.sql|所有文件 (*.*)|*.*",
+      "kind": "script",
+      "line": 90,
+      "ctx": "const picked = await hostApi.file.pickOpen({",
+      "count": 1,
+      "key": "sqlFileFilter",
+      "en": "SQL files (*.sql)|*.sql\\\\|All files (*.*)|*.*",
+      "skip": false
+    },
+    {
+      "id": "s38",
+      "zh": "已把结果设为新的输入",
+      "kind": "script",
+      "line": 112,
+      "ctx": "from.value = options.value.target",
+      "count": 1,
+      "key": "resultAsInput",
+      "en": "The result is now the new input",
+      "skip": false
+    },
+    {
+      "id": "s39",
+      "zh": "{X}已复制",
+      "kind": "script-tpl",
+      "line": 71,
+      "ctx": "await navigator.clipboard.writeText(text)",
+      "count": 1,
+      "interp": [
+        "label"
+      ],
+      "rawTpl": "${label}已复制",
+      "key": "copiedSuffix",
+      "en": "{X}copied",
+      "skip": false
+    },
+    {
+      "id": "s40",
+      "zh": "复制失败：{X}",
+      "kind": "script-tpl",
+      "line": 74,
+      "ctx": "} catch (cause: unknown) {",
+      "count": 1,
+      "interp": [
+        "toMessage(cause)"
+      ],
+      "rawTpl": "复制失败：${toMessage(cause)}",
+      "key": "copyFailed",
+      "en": "Copy failed: {X}",
+      "skip": false
+    },
+    {
+      "id": "s41",
+      "zh": "已载入 {X}",
+      "kind": "script-tpl",
+      "line": 98,
+      "ctx": "sql.value = read.text",
+      "count": 1,
+      "interp": [
+        "picked.paths[0]"
+      ],
+      "rawTpl": "已载入 ${picked.paths[0]}",
+      "key": "loaded",
+      "en": "{X} loaded",
+      "skip": false
+    },
+    {
+      "id": "s42",
+      "zh": "打开失败：{X}",
+      "kind": "script-tpl",
+      "line": 100,
+      "ctx": "} catch (cause: unknown) {",
+      "count": 1,
+      "interp": [
+        "toMessage(cause)"
+      ],
+      "rawTpl": "打开失败：${toMessage(cause)}",
+      "key": "openFailed",
+      "en": "Open failed: {X}",
+      "skip": false
+    }
+  ]
+}

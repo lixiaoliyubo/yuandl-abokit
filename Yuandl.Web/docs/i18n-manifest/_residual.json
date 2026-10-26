@@ -1,0 +1,143 @@
+{
+  "entries": [
+    {
+      "id": "r1",
+      "zh": "[chat] 发送消息失败",
+      "kind": "script",
+      "view": "ChatView.vue",
+      "line": 414,
+      "ctx": "console.error(\"[chat] 发送消息失败\", cause);",
+      "count": 1,
+      "key": "",
+      "en": "",
+      "skip": false
+    },
+    {
+      "id": "r2",
+      "zh": "/* 卡片样式 */\n.card, .panel { MARGIN: 0; }\n.card { COLOR: #333; padding: 12px 16px; border-radius: 6px; }\n.card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.12); }\n@media (max-width: 600px) {\n  .card { padding: 8px; }\n}",
+      "kind": "script-tpl",
+      "view": "CssFormatView.vue",
+      "line": 41,
+      "ctx": "const SAMPLE_CSS = `/* 卡片样式 */",
+      "count": 1,
+      "key": "",
+      "en": "",
+      "skip": false,
+      "rawTpl": "/* 卡片样式 */\n.card, .panel { MARGIN: 0; }\n.card { COLOR: #333; padding: 12px 16px; border-radius: 6px; }\n.card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.12); }\n@media (max-width: 600px) {\n  .card { padding: 8px; }\n}"
+    },
+    {
+      "id": "r3",
+      "zh": "query Q($v: Boolean!) {\n  user { name email @include(if: $v) }\n  # @include / @skip / 自定义 @deprecated\n}",
+      "kind": "script-tpl",
+      "view": "GraphqlFormatView.vue",
+      "line": 412,
+      "ctx": "code: `query Q($v: Boolean!) {",
+      "count": 1,
+      "key": "",
+      "en": "",
+      "skip": false,
+      "rawTpl": "query Q($v: Boolean!) {\n  user { name email @include(if: $v) }\n  # @include / @skip / 自定义 @deprecated\n}"
+    },
+    {
+      "id": "r4",
+      "zh": "<div onclick=\"steal()\">\n  <h2 style=\"color:red\">标题 <a href=\"javascript:alert(1)\">坏链接</a></h2>\n  <p>正文 <strong>加粗</strong> <em>斜体</em> <span class=\"x\">span</span></p>\n  <script>alert('xss')<\\/script>\n  <img src=\"x\" onerror=\"alert(2)\">\n  <iframe src=\"https://evil.example\"></iframe>\n  <a href=\"https://example.com\" target=\"_blank\">正常链接</a>\n</div>",
+      "kind": "script-tpl",
+      "view": "HtmlSanitizeView.vue",
+      "line": 15,
+      "ctx": "const input = ref(`<div onclick=\"steal()\">",
+      "count": 1,
+      "key": "",
+      "en": "",
+      "skip": false,
+      "rawTpl": "<div onclick=\"steal()\">\n  <h2 style=\"color:red\">标题 <a href=\"javascript:alert(1)\">坏链接</a></h2>\n  <p>正文 <strong>加粗</strong> <em>斜体</em> <span class=\"x\">span</span></p>\n  <script>alert('xss')<\\/script>\n  <img src=\"x\" onerror=\"alert(2)\">\n  <iframe src=\"https://evil.example\"></iframe>\n  <a href=\"https://example.com\" target=\"_blank\">正常链接</a>\n</div>"
+    },
+    {
+      "id": "r5",
+      "zh": "})\n    results.value = [...converted, ...results.value]\n    ElMessage.success(t('pages.imageConvert.converted', { count: converted.filter((c) => !c.error).length }))\n  } finally {\n    busy.value = false\n    progressText.value = ''\n  }\n}\n\n/** 拖入文件（DOM File 对象，无需宿主读取） */\nasync function onDrop(event: DragEvent): Promise<void> {\n  event.preventDefault()\n  const dropped = Array.from(event.dataTransfer?.files ?? []).filter((f) => f.type.startsWith('image/') || /\\.(png|jpe?g|webp|bmp|gif|avif)$/i.test(f.name))\n  if (dropped.length === 0) {\n    ElMessage.warning(t('pages.imageConvert.warnNoImages'))\n    return\n  }\n  busy.value = true\n  try {\n    const converted = await processBatch(dropped, buildOptions(targetMeta.value))\n    results.value = [...converted, ...results.value]\n    ElMessage.success(t('pages.imageConvert.converted', { count: converted.filter((c) => !c.error).length }))\n  } finally {\n    busy.value = false\n  }\n}\n\n/** 重新用当前格式与质量处理已选中的文件（改参数后不用重新拖） */\nasync function reconvert(): Promise<void> {\n  const sourceFiles = results.value.map((r) => r.file)\n  if (sourceFiles.length === 0) return\n  busy.value = true\n  try {\n    const converted = await processBatch(sourceFiles, buildOptions(targetMeta.value))\n    // 释放旧 objectURL，避免内存泄漏\n    for (const old of results.value) {\n      if (old.url) URL.revokeObjectURL(old.url)\n    }\n    results.value = converted\n    ElMessage.success(t('pages.imageConvert.reconverted'))\n  } finally {\n    busy.value = false\n  }\n}\n\nfunction removeOne(index: number): void {\n  const item = results.value[index]\n  if (item?.url) URL.revokeObjectURL(item.url)\n  results.value.splice(index, 1)\n}\n\nfunction clearAll(): void {\n  for (const r of results.value) {\n    if (r.url) URL.revokeObjectURL(r.url)\n  }\n  results.value = []\n}\n\n/** 导出到宿主所选目录 */\nasync function exportAll(): Promise<void> {\n  const ok = results.value.filter((r) => !r.error)\n  if (ok.length === 0) return\n  if (!hostReady) {\n    ElMessage.warning(t('pages.imageConvert.warnHostUnavailable'))\n    return\n  }\n  try {\n    const picked = await hostApi.file.pickFolder({ title: t('pages.imageConvert.pickFolderTitle') })\n    if (picked.canceled || !picked.path) return\n    let saved = 0\n    for (const item of ok) {\n      const base64 = await blobToBase64(item.blob)\n      const path =",
+      "kind": "script-tpl",
+      "view": "ImageConvertView.vue",
+      "line": 140,
+      "ctx": "progressText.value = `${done}/${total}${item.error ? ` · ${t('pages.imageConvert.progressItemFailed', { name: item.file.name })}` : ''}`",
+      "count": 1,
+      "key": "",
+      "en": "",
+      "skip": false,
+      "rawTpl": "\n    })\n    results.value = [...converted, ...results.value]\n    ElMessage.success(t('pages.imageConvert.converted', { count: converted.filter((c) => !c.error).length }))\n  } finally {\n    busy.value = false\n    progressText.value = ''\n  }\n}\n\n/** 拖入文件（DOM File 对象，无需宿主读取） */\nasync function onDrop(event: DragEvent): Promise<void> {\n  event.preventDefault()\n  const dropped = Array.from(event.dataTransfer?.files ?? []).filter((f) => f.type.startsWith('image/') || /\\.(png|jpe?g|webp|bmp|gif|avif)$/i.test(f.name))\n  if (dropped.length === 0) {\n    ElMessage.warning(t('pages.imageConvert.warnNoImages'))\n    return\n  }\n  busy.value = true\n  try {\n    const converted = await processBatch(dropped, buildOptions(targetMeta.value))\n    results.value = [...converted, ...results.value]\n    ElMessage.success(t('pages.imageConvert.converted', { count: converted.filter((c) => !c.error).length }))\n  } finally {\n    busy.value = false\n  }\n}\n\n/** 重新用当前格式与质量处理已选中的文件（改参数后不用重新拖） */\nasync function reconvert(): Promise<void> {\n  const sourceFiles = results.value.map((r) => r.file)\n  if (sourceFiles.length === 0) return\n  busy.value = true\n  try {\n    const converted = await processBatch(sourceFiles, buildOptions(targetMeta.value))\n    // 释放旧 objectURL，避免内存泄漏\n    for (const old of results.value) {\n      if (old.url) URL.revokeObjectURL(old.url)\n    }\n    results.value = converted\n    ElMessage.success(t('pages.imageConvert.reconverted'))\n  } finally {\n    busy.value = false\n  }\n}\n\nfunction removeOne(index: number): void {\n  const item = results.value[index]\n  if (item?.url) URL.revokeObjectURL(item.url)\n  results.value.splice(index, 1)\n}\n\nfunction clearAll(): void {\n  for (const r of results.value) {\n    if (r.url) URL.revokeObjectURL(r.url)\n  }\n  results.value = []\n}\n\n/** 导出到宿主所选目录 */\nasync function exportAll(): Promise<void> {\n  const ok = results.value.filter((r) => !r.error)\n  if (ok.length === 0) return\n  if (!hostReady) {\n    ElMessage.warning(t('pages.imageConvert.warnHostUnavailable'))\n    return\n  }\n  try {\n    const picked = await hostApi.file.pickFolder({ title: t('pages.imageConvert.pickFolderTitle') })\n    if (picked.canceled || !picked.path) return\n    let saved = 0\n    for (const item of ok) {\n      const base64 = await blobToBase64(item.blob)\n      const path = "
+    },
+    {
+      "id": "r6",
+      "zh": "{\"data\":{\"items\":[{\"name\":\"张三\",\"price\":120}]}}",
+      "kind": "script",
+      "view": "JsonPathView.vue",
+      "line": 39,
+      "ctx": "const JSONPATH_PLACEHOLDER_EXAMPLE = '{\"data\":{\"items\":[{\"name\":\"张三\",\"price\":120}]}}'",
+      "count": 1,
+      "key": "",
+      "en": "",
+      "skip": false
+    },
+    {
+      "id": "r7",
+      "zh": "{\n  \"id\": 1,\n  \"name\": \"张三\",\n  \"age\": 25,\n  \"isActive\": true,\n  \"address\": { \"city\": \"北京\", \"zipCode\": \"100000\" },\n  \"hobbies\": [\"读书\", \"游泳\"]\n}",
+      "kind": "script-tpl",
+      "view": "JsonYamlView.vue",
+      "line": 70,
+      "ctx": "const SAMPLE_JSON = `{",
+      "count": 1,
+      "key": "",
+      "en": "",
+      "skip": false,
+      "rawTpl": "{\n  \"id\": 1,\n  \"name\": \"张三\",\n  \"age\": 25,\n  \"isActive\": true,\n  \"address\": { \"city\": \"北京\", \"zipCode\": \"100000\" },\n  \"hobbies\": [\"读书\", \"游泳\"]\n}"
+    },
+    {
+      "id": "r8",
+      "zh": "[MarkdownEditor] Vditor 初始化失败：",
+      "kind": "script",
+      "view": "MarkdownEditorView.vue",
+      "line": 707,
+      "ctx": "console.error('[MarkdownEditor] Vditor 初始化失败：', message, error)",
+      "count": 1,
+      "key": "",
+      "en": "",
+      "skip": false
+    },
+    {
+      "id": "r9",
+      "zh": "[MarkdownEditor] 销毁未完成的 Vditor 实例时出错（可忽略）：",
+      "kind": "script",
+      "view": "MarkdownEditorView.vue",
+      "line": 742,
+      "ctx": "console.warn('[MarkdownEditor] 销毁未完成的 Vditor 实例时出错（可忽略）：', error)",
+      "count": 1,
+      "key": "",
+      "en": "",
+      "skip": false
+    },
+    {
+      "id": "r10",
+      "zh": "{X}已复制",
+      "kind": "script-tpl",
+      "view": "SqlDialectView.vue",
+      "line": 76,
+      "ctx": "ElMessage.success(`${label}已复制`)",
+      "count": 1,
+      "key": "",
+      "en": "",
+      "skip": false,
+      "rawTpl": "${label}已复制"
+    },
+    {
+      "id": "r11",
+      "zh": "复制失败：{X}",
+      "kind": "script-tpl",
+      "view": "SqlDialectView.vue",
+      "line": 78,
+      "ctx": "ElMessage.error(`复制失败：${toMessage(cause)}`)",
+      "count": 2,
+      "key": "",
+      "en": "",
+      "skip": false,
+      "rawTpl": "复制失败：${toMessage(cause)}"
+    }
+  ]
+}

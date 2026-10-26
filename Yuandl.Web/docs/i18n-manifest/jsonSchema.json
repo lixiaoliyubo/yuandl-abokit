@@ -1,0 +1,646 @@
+{
+  "page": "JsonSchemaView.vue",
+  "ns": "jsonSchema",
+  "view": "src/views/JsonSchemaView.vue",
+  "catalog": "src/locales/pages/jsonSchema.ts",
+  "entries": [
+    {
+      "id": "s1",
+      "zh": "由数据生成 schema",
+      "kind": "text",
+      "line": 233,
+      "ctx": "<el-radio-button value=\"generate\">由数据生成 schema</el-radio-button>",
+      "count": 1,
+      "key": "genFromData",
+      "en": "Generate schema from data",
+      "skip": false
+    },
+    {
+      "id": "s2",
+      "zh": "按 schema 校验",
+      "kind": "text",
+      "line": 234,
+      "ctx": "<el-radio-button value=\"validate\">按 schema 校验</el-radio-button>",
+      "count": 1,
+      "key": "validateBySchema",
+      "en": "Validate by schema",
+      "skip": false
+    },
+    {
+      "id": "s3",
+      "zh": "全部必填",
+      "kind": "text",
+      "line": 238,
+      "ctx": "<el-checkbox v-model=\"options.allRequired\" size=\"small\">全部必填</el-checkbox>",
+      "count": 1,
+      "key": "allRequired",
+      "en": "All required",
+      "skip": false
+    },
+    {
+      "id": "s4",
+      "zh": "推断枚举",
+      "kind": "text",
+      "line": 239,
+      "ctx": "<el-checkbox v-model=\"options.inferEnum\" size=\"small\">推断枚举</el-checkbox>",
+      "count": 1,
+      "key": "inferEnum",
+      "en": "Infer enum",
+      "skip": false
+    },
+    {
+      "id": "s5",
+      "zh": "数组扫描",
+      "kind": "text",
+      "line": 249,
+      "ctx": "<span class=\"bar-label\">数组扫描</span>",
+      "count": 1,
+      "key": "arrayScan",
+      "en": "Array scan",
+      "skip": false
+    },
+    {
+      "id": "s6",
+      "zh": "示例",
+      "kind": "text",
+      "line": 254,
+      "ctx": "<el-button size=\"small\" @click=\"loadDemo\">示例</el-button>",
+      "count": 1,
+      "key": "example",
+      "en": "Example",
+      "skip": false
+    },
+    {
+      "id": "s7",
+      "zh": "生成并校验",
+      "kind": "text",
+      "line": 255,
+      "ctx": "",
+      "count": 1,
+      "key": "genAndValidate",
+      "en": "Generate and validate",
+      "skip": false
+    },
+    {
+      "id": "s8",
+      "zh": "数组会把",
+      "kind": "text",
+      "line": 262,
+      "ctx": "",
+      "count": 1,
+      "key": "arrayMerges",
+      "en": "Arrays merge",
+      "skip": false
+    },
+    {
+      "id": "s9",
+      "zh": "所有元素",
+      "kind": "text",
+      "line": 263,
+      "ctx": "数组会把<strong>所有元素</strong>合并推导（默认扫描前 200 项）：对象属性取并集，",
+      "count": 1,
+      "key": "allElements",
+      "en": "all elements",
+      "skip": false
+    },
+    {
+      "id": "s10",
+      "zh": "合并推导（默认扫描前 200 项）：对象属性取并集，",
+      "kind": "text",
+      "line": 263,
+      "ctx": "数组会把<strong>所有元素</strong>合并推导（默认扫描前 200 项）：对象属性取并集，",
+      "count": 1,
+      "key": "mergedInference",
+      "en": "for inference (scan the first 200 items by default): object properties are unioned,",
+      "skip": false
+    },
+    {
+      "id": "s11",
+      "zh": "取交集 —— 只有每项都有的字段才算必填。",
+      "kind": "text",
+      "line": 264,
+      "ctx": "<code>required</code> 取交集 —— 只有每项都有的字段才算必填。",
+      "count": 1,
+      "key": "intersectRequired",
+      "en": "and `required` is intersected — only fields present in every item are required.",
+      "skip": false
+    },
+    {
+      "id": "s12",
+      "zh": "支持 draft-07 子集：type / enum / const / required / properties / additionalProperties / items / 长度与范围 / pattern / uniqueItems / allOf·anyOf·oneOf·not /",
+      "kind": "text",
+      "line": 266,
+      "ctx": "",
+      "count": 1,
+      "key": "draftSubset",
+      "en": "Supported draft-07 subset: type / enum / const / required / properties / additionalProperties / items / length & range / pattern / uniqueItems / allOf·anyOf·oneOf·not /",
+      "skip": false
+    },
+    {
+      "id": "s13",
+      "zh": "（仅",
+      "kind": "text",
+      "line": 268,
+      "ctx": "items / 长度与范围 / pattern / uniqueItems / allOf·anyOf·oneOf·not / <code>$ref</code>（仅",
+      "count": 1,
+      "key": "onlyIn",
+      "en": "(only",
+      "skip": false
+    },
+    {
+      "id": "s14",
+      "zh": "）。schema 里出现但未生效的关键字会在下方",
+      "kind": "text",
+      "line": 269,
+      "ctx": "<code>#/definitions</code>）。schema 里出现但未生效的关键字会在下方<strong>明确列出</strong>，不静默跳过。",
+      "count": 1,
+      "key": "unsupportedNote",
+      "en": "). Keywords present in the schema but not applied are listed below",
+      "skip": false
+    },
+    {
+      "id": "s15",
+      "zh": "明确列出",
+      "kind": "text",
+      "line": 269,
+      "ctx": "<code>#/definitions</code>）。schema 里出现但未生效的关键字会在下方<strong>明确列出</strong>，不静默跳过。",
+      "count": 1,
+      "key": "listedExplicitly",
+      "en": "explicitly",
+      "skip": false
+    },
+    {
+      "id": "s16",
+      "zh": "，不静默跳过。",
+      "kind": "text",
+      "line": 269,
+      "ctx": "<code>#/definitions</code>）。schema 里出现但未生效的关键字会在下方<strong>明确列出</strong>，不静默跳过。",
+      "count": 1,
+      "key": "notSilentlySkipped",
+      "en": ", and never silently skipped.",
+      "skip": false
+    },
+    {
+      "id": "s17",
+      "zh": "JSON 数据",
+      "kind": "text",
+      "line": 279,
+      "ctx": "<span class=\"pane-title\">JSON 数据</span>",
+      "count": 1,
+      "key": "jsonData",
+      "en": "JSON data",
+      "skip": false
+    },
+    {
+      "id": "s18",
+      "zh": "字符",
+      "kind": "text",
+      "line": 281,
+      "ctx": "<el-tag v-if=\"dataText\" size=\"small\" effect=\"plain\">{{ dataText.length }} 字符</el-tag>",
+      "count": 1,
+      "key": "chars",
+      "en": "chars",
+      "skip": false
+    },
+    {
+      "id": "s19",
+      "zh": "粘贴",
+      "kind": "text",
+      "line": 282,
+      "ctx": "<el-button size=\"small\" text @click=\"pasteInto('data')\">粘贴</el-button>",
+      "count": 2,
+      "key": "paste",
+      "en": "Paste",
+      "skip": false
+    },
+    {
+      "id": "s20",
+      "zh": "格式化",
+      "kind": "text",
+      "line": 283,
+      "ctx": "<el-button size=\"small\" text @click=\"formatJson('data')\">格式化</el-button>",
+      "count": 3,
+      "key": "format",
+      "en": "Format",
+      "skip": false
+    },
+    {
+      "id": "s21",
+      "zh": "生成",
+      "kind": "text",
+      "line": 284,
+      "ctx": "<el-button size=\"small\" text :disabled=\"!parsedData.ok\" @click=\"runGenerate\">生成</el-button>",
+      "count": 1,
+      "key": "generate",
+      "en": "Generate",
+      "skip": false
+    },
+    {
+      "id": "s22",
+      "zh": "生成的 Schema",
+      "kind": "text",
+      "line": 295,
+      "ctx": "<span class=\"pane-title\">生成的 Schema</span>",
+      "count": 1,
+      "key": "generatedSchema",
+      "en": "Generated schema",
+      "skip": false
+    },
+    {
+      "id": "s23",
+      "zh": "复制",
+      "kind": "text",
+      "line": 297,
+      "ctx": "<el-button size=\"small\" text :disabled=\"!schemaText\" @click=\"copyText(schemaText, 'schema')\">复制</el-button>",
+      "count": 2,
+      "key": "copy",
+      "en": "Copy",
+      "skip": false
+    },
+    {
+      "id": "s24",
+      "zh": "待校验数据",
+      "kind": "text",
+      "line": 324,
+      "ctx": "<span class=\"pane-title\">待校验数据</span>",
+      "count": 1,
+      "key": "dataToValidate",
+      "en": "Data to validate",
+      "skip": false
+    },
+    {
+      "id": "s25",
+      "zh": "校验结果",
+      "kind": "text",
+      "line": 338,
+      "ctx": "<span class=\"pane-title\">校验结果</span>",
+      "count": 1,
+      "key": "validationResult",
+      "en": "Validation result",
+      "skip": false
+    },
+    {
+      "id": "s26",
+      "zh": "复制错误",
+      "kind": "text",
+      "line": 344,
+      "ctx": "",
+      "count": 1,
+      "key": "copyErrors",
+      "en": "Copy errors",
+      "skip": false
+    },
+    {
+      "id": "s27",
+      "zh": "JSON 语法错误",
+      "kind": "attr",
+      "line": 288,
+      "ctx": "<el-alert v-if=\"generateError\" type=\"error\" :closable=\"false\" show-icon title=\"JSON 语法错误\" :description=\"generateError\" />",
+      "count": 1,
+      "attr": "title",
+      "key": "jsonSyntaxError",
+      "en": "JSON syntax error",
+      "skip": false
+    },
+    {
+      "id": "s28",
+      "zh": "粘贴一段 JSON，用来反推 schema",
+      "kind": "attr",
+      "line": 289,
+      "ctx": "<CodeEditor v-model=\"dataText\" class=\"editor\" language=\"json\" placeholder=\"粘贴一段 JSON，用来反推 schema\" />",
+      "count": 1,
+      "attr": "placeholder",
+      "key": "pasteJsonHint",
+      "en": "Paste a JSON document to infer the schema from",
+      "skip": false
+    },
+    {
+      "id": "s29",
+      "zh": "点「生成」后 schema 出现在这里",
+      "kind": "attr",
+      "line": 301,
+      "ctx": "<CodeEditor :model-value=\"schemaText\" class=\"editor\" language=\"json\" placeholder=\"点「生成」后 schema 出现在这里\" readonly />",
+      "count": 1,
+      "attr": "placeholder",
+      "key": "generatedSchemaHint",
+      "en": "The schema appears here after clicking \"Generate\"",
+      "skip": false
+    },
+    {
+      "id": "s30",
+      "zh": "粘贴 JSON Schema（draft-07）",
+      "kind": "attr",
+      "line": 318,
+      "ctx": "<CodeEditor v-model=\"validateSchemaText\" class=\"editor\" language=\"json\" placeholder=\"粘贴 JSON Schema（draft-07）\" />",
+      "count": 1,
+      "attr": "placeholder",
+      "key": "pasteSchemaPlaceholder",
+      "en": "Paste JSON Schema (draft-07)",
+      "skip": false
+    },
+    {
+      "id": "s31",
+      "zh": "粘贴要校验的 JSON",
+      "kind": "attr",
+      "line": 331,
+      "ctx": "<CodeEditor v-model=\"validateDataText\" class=\"editor\" language=\"json\" placeholder=\"粘贴要校验的 JSON\" />",
+      "count": 1,
+      "attr": "placeholder",
+      "key": "pasteDataPlaceholder",
+      "en": "Paste the JSON to validate",
+      "skip": false
+    },
+    {
+      "id": "s32",
+      "zh": "左右两侧都填上 JSON 后自动开始校验",
+      "kind": "attr",
+      "line": 352,
+      "ctx": "<el-empty v-else-if=\"!validateResult\" description=\"左右两侧都填上 JSON 后自动开始校验\" :image-size=\"70\" />",
+      "count": 1,
+      "attr": "description",
+      "key": "autoValidateHint",
+      "en": "Validation starts automatically once JSON is provided on both sides",
+      "skip": false
+    },
+    {
+      "id": "s33",
+      "zh": "数据符合 schema",
+      "kind": "attr",
+      "line": 355,
+      "ctx": "<el-alert v-if=\"isPass\" type=\"success\" :closable=\"false\" show-icon title=\"数据符合 schema\" />",
+      "count": 1,
+      "attr": "title",
+      "key": "dataMatches",
+      "en": "Data matches the schema",
+      "skip": false
+    },
+    {
+      "id": "s34",
+      "zh": "schema 中未生效的关键字",
+      "kind": "attr",
+      "line": 362,
+      "ctx": "title=\"schema 中未生效的关键字\"",
+      "count": 1,
+      "attr": "title",
+      "key": "inactiveKeywords",
+      "en": "Keywords not applied in the schema",
+      "skip": false
+    },
+    {
+      "id": "s35",
+      "zh": "位置",
+      "kind": "attr",
+      "line": 367,
+      "ctx": "<el-table-column prop=\"path\" label=\"位置\" min-width=\"180\" show-overflow-tooltip>",
+      "count": 1,
+      "attr": "label",
+      "key": "location",
+      "en": "Location",
+      "skip": false
+    },
+    {
+      "id": "s36",
+      "zh": "关键字",
+      "kind": "attr",
+      "line": 372,
+      "ctx": "<el-table-column prop=\"keyword\" label=\"关键字\" width=\"140\">",
+      "count": 1,
+      "attr": "label",
+      "key": "keyword",
+      "en": "Keyword",
+      "skip": false
+    },
+    {
+      "id": "s37",
+      "zh": "说明",
+      "kind": "attr",
+      "line": 377,
+      "ctx": "<el-table-column prop=\"message\" label=\"说明\" min-width=\"220\" show-overflow-tooltip />",
+      "count": 1,
+      "attr": "label",
+      "key": "description",
+      "en": "Description",
+      "skip": false
+    },
+    {
+      "id": "s38",
+      "zh": "期望 / 实际",
+      "kind": "attr",
+      "line": 378,
+      "ctx": "<el-table-column label=\"期望 / 实际\" min-width=\"180\" show-overflow-tooltip>",
+      "count": 1,
+      "attr": "label",
+      "key": "expectedActual",
+      "en": "Expected / Actual",
+      "skip": false
+    },
+    {
+      "id": "s39",
+      "zh": "通过",
+      "kind": "interp",
+      "line": 341,
+      "ctx": "{{ isPass ? '通过' : `${errorCount} 处不通过` }}",
+      "count": 1,
+      "key": "passed",
+      "en": "passed",
+      "skip": false
+    },
+    {
+      "id": "s40",
+      "zh": "{X} 处不通过",
+      "kind": "tpl-tpl",
+      "line": 341,
+      "ctx": "{{ isPass ? '通过' : `${errorCount} 处不通过` }}",
+      "count": 1,
+      "interp": [
+        "errorCount"
+      ],
+      "rawTpl": "${errorCount} 处不通过",
+      "key": "failedCount",
+      "en": "{X} failed",
+      "skip": false
+    },
+    {
+      "id": "s41",
+      "zh": "{X}（本实现未支持，结果未包含这些约束）",
+      "kind": "tpl-tpl",
+      "line": 363,
+      "ctx": ":description=\"`${validateResult.unsupported.join('、')}（本实现未支持，结果未包含这些约束）`\"",
+      "count": 1,
+      "interp": [
+        "validateResult.unsupported.join('、')"
+      ],
+      "rawTpl": "${validateResult.unsupported.join('、')}（本实现未支持，结果未包含这些约束）",
+      "key": "unsupportedCount",
+      "en": "{X} (not supported by this implementation; the result does not include these constraints)",
+      "skip": false
+    },
+    {
+      "id": "s42",
+      "zh": "schema 已生成",
+      "kind": "script",
+      "line": 80,
+      "ctx": "schemaText.value = JSON.stringify(output, null, 2)",
+      "count": 1,
+      "key": "schemaGenerated",
+      "en": "Schema generated",
+      "skip": false
+    },
+    {
+      "id": "s43",
+      "zh": "内容",
+      "kind": "script",
+      "line": 124,
+      "ctx": "async function copyText(text: string, label = '内容'): Promise<void> {",
+      "count": 1,
+      "key": "content",
+      "en": "content",
+      "skip": false
+    },
+    {
+      "id": "s44",
+      "zh": "已格式化",
+      "kind": "script",
+      "line": 149,
+      "ctx": "holder.value = JSON.stringify(JSON.parse(holder.value), null, 2)",
+      "count": 1,
+      "key": "formatted",
+      "en": "Formatted",
+      "skip": false
+    },
+    {
+      "id": "s45",
+      "zh": "剪贴板里没有文本",
+      "kind": "script",
+      "line": 165,
+      "ctx": "if (!text.trim()) {",
+      "count": 1,
+      "key": "clipboardEmpty",
+      "en": "No text in the clipboard",
+      "skip": false
+    },
+    {
+      "id": "s46",
+      "zh": "已载入示例数据与 schema",
+      "kind": "script",
+      "line": 182,
+      "ctx": "validateDataText.value = DEMO_DATA",
+      "count": 1,
+      "key": "demoLoaded",
+      "en": "Sample data and schema loaded",
+      "skip": false
+    },
+    {
+      "id": "s47",
+      "zh": "已载入 JSON 文件",
+      "kind": "script",
+      "line": 206,
+      "ctx": "validateDataText.value = content",
+      "count": 1,
+      "key": "jsonFileLoaded",
+      "en": "JSON file loaded",
+      "skip": false
+    },
+    {
+      "id": "s48",
+      "zh": "松开载入 .json",
+      "kind": "script",
+      "line": 206,
+      "ctx": "validateDataText.value = content",
+      "count": 1,
+      "key": "dropJsonHint",
+      "en": "Drop to load .json",
+      "skip": false
+    },
+    {
+      "id": "s49",
+      "zh": "schema 不是合法 JSON：{X}",
+      "kind": "script-tpl",
+      "line": 104,
+      "ctx": "validateErrorText.value = `schema 不是合法 JSON：${cause instanceof Error ? cause.message : String(cause)}`",
+      "count": 1,
+      "interp": [
+        "cause instanceof Error ? cause.message : String(cause)"
+      ],
+      "rawTpl": "schema 不是合法 JSON：${cause instanceof Error ? cause.message : String(cause)}",
+      "key": "schemaNotJson",
+      "en": "The schema is not valid JSON: {X}",
+      "skip": false
+    },
+    {
+      "id": "s50",
+      "zh": "数据不是合法 JSON：{X}",
+      "kind": "script-tpl",
+      "line": 110,
+      "ctx": "validateErrorText.value = `数据不是合法 JSON：${cause instanceof Error ? cause.message : String(cause)}`",
+      "count": 1,
+      "interp": [
+        "cause instanceof Error ? cause.message : String(cause)"
+      ],
+      "rawTpl": "数据不是合法 JSON：${cause instanceof Error ? cause.message : String(cause)}",
+      "key": "dataNotJson",
+      "en": "The data is not valid JSON: {X}",
+      "skip": false
+    },
+    {
+      "id": "s51",
+      "zh": "{X}已复制",
+      "kind": "script-tpl",
+      "line": 133,
+      "ctx": "}",
+      "count": 1,
+      "interp": [
+        "label"
+      ],
+      "rawTpl": "${label}已复制",
+      "key": "copiedSuffix",
+      "en": "{X}copied",
+      "skip": false
+    },
+    {
+      "id": "s52",
+      "zh": "复制失败：{X}",
+      "kind": "script-tpl",
+      "line": 135,
+      "ctx": "} catch (cause: unknown) {",
+      "count": 1,
+      "interp": [
+        "toMessage(cause)"
+      ],
+      "rawTpl": "复制失败：${toMessage(cause)}",
+      "key": "copyFailed",
+      "en": "Copy failed: {X}",
+      "skip": false
+    },
+    {
+      "id": "s53",
+      "zh": "不是合法 JSON：{X}",
+      "kind": "script-tpl",
+      "line": 151,
+      "ctx": "} catch (cause: unknown) {",
+      "count": 1,
+      "interp": [
+        "toMessage(cause)"
+      ],
+      "rawTpl": "不是合法 JSON：${toMessage(cause)}",
+      "key": "notValidJson",
+      "en": "Not valid JSON: {X}",
+      "skip": false
+    },
+    {
+      "id": "s54",
+      "zh": "读取剪贴板失败：{X}",
+      "kind": "script-tpl",
+      "line": 174,
+      "ctx": "} catch (cause: unknown) {",
+      "count": 1,
+      "interp": [
+        "toMessage(cause)"
+      ],
+      "rawTpl": "读取剪贴板失败：${toMessage(cause)}",
+      "key": "readClipboardFailed",
+      "en": "Failed to read the clipboard: {X}",
+      "skip": false
+    }
+  ]
+}

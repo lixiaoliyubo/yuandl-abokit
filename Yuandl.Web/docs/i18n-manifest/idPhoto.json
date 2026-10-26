@@ -1,0 +1,477 @@
+{
+  "page": "IdPhotoView.vue",
+  "ns": "idPhoto",
+  "view": "src/views/IdPhotoView.vue",
+  "catalog": "src/locales/pages/idPhoto.ts",
+  "entries": [
+    {
+      "id": "s1",
+      "zh": "① 载入照片（拖入或点选；全部在本机处理，不上传）",
+      "kind": "text",
+      "line": 454,
+      "ctx": "<template #header><span>① 载入照片（拖入或点选；全部在本机处理，不上传）</span></template>",
+      "count": 1,
+      "key": "step1",
+      "en": "① Load a photo (drag it in or pick it; everything is processed locally, nothing is uploaded)",
+      "skip": false
+    },
+    {
+      "id": "s2",
+      "zh": "选择照片",
+      "kind": "text",
+      "line": 457,
+      "ctx": "<el-button type=\"primary\">选择照片</el-button>",
+      "count": 1,
+      "key": "selectPhoto",
+      "en": "Select photo",
+      "skip": false
+    },
+    {
+      "id": "s3",
+      "zh": "拖入照片后：拖拽移动、滚轮缩放对齐到框内",
+      "kind": "text",
+      "line": 460,
+      "ctx": "<span class=\"dim\">拖入照片后：拖拽移动、滚轮缩放对齐到框内</span>",
+      "count": 1,
+      "key": "dragHint",
+      "en": "After dragging a photo in: drag to move, scroll to zoom and align it inside the frame",
+      "skip": false
+    },
+    {
+      "id": "s4",
+      "zh": "② 对齐与换底",
+      "kind": "text",
+      "line": 465,
+      "ctx": "<template #header><span>② 对齐与换底</span></template>",
+      "count": 1,
+      "key": "step2",
+      "en": "② Align and change the background",
+      "skip": false
+    },
+    {
+      "id": "s5",
+      "zh": "重置位置",
+      "kind": "text",
+      "line": 483,
+      "ctx": "<el-button size=\"small\" @click=\"resetPos\">重置位置</el-button>",
+      "count": 1,
+      "key": "resetPos",
+      "en": "Reset position",
+      "skip": false
+    },
+    {
+      "id": "s6",
+      "zh": "滚轮缩放 · 拖拽移动",
+      "kind": "text",
+      "line": 484,
+      "ctx": "<span class=\"mono dim\">滚轮缩放 · 拖拽移动</span>",
+      "count": 1,
+      "key": "scrollDragHint",
+      "en": "Scroll to zoom · drag to move",
+      "skip": false
+    },
+    {
+      "id": "s7",
+      "zh": "规格",
+      "kind": "text",
+      "line": 489,
+      "ctx": "<span class=\"ctrl-label\">规格</span>",
+      "count": 1,
+      "key": "spec",
+      "en": "Specification",
+      "skip": false
+    },
+    {
+      "id": "s8",
+      "zh": "底色",
+      "kind": "text",
+      "line": 495,
+      "ctx": "<span class=\"ctrl-label\">底色</span>",
+      "count": 1,
+      "key": "bgColor",
+      "en": "Background color",
+      "skip": false
+    },
+    {
+      "id": "s9",
+      "zh": "自定义",
+      "kind": "text",
+      "line": 506,
+      "ctx": "<span class=\"dim\" :class=\"{ active: useCustom }\">自定义</span>",
+      "count": 1,
+      "key": "custom",
+      "en": "Custom",
+      "skip": false
+    },
+    {
+      "id": "s10",
+      "zh": "简易换底（替换接近底色的像素，适合纯色背景）",
+      "kind": "text",
+      "line": 510,
+      "ctx": "<el-checkbox v-model=\"replaceEnabled\" :disabled=\"matteEnabled\">简易换底（替换接近底色的像素，适合纯色背景）</el-checkbox>",
+      "count": 1,
+      "key": "simpleReplace",
+      "en": "Simple background replacement (replaces pixels close to the background color, good for solid backgrounds)",
+      "skip": false
+    },
+    {
+      "id": "s11",
+      "zh": "被替换的原底色",
+      "kind": "text",
+      "line": 514,
+      "ctx": "<span class=\"ctrl-label\">被替换的原底色</span>",
+      "count": 1,
+      "key": "targetBgColor",
+      "en": "Background color to replace",
+      "skip": false
+    },
+    {
+      "id": "s12",
+      "zh": "设为白色",
+      "kind": "text",
+      "line": 516,
+      "ctx": "<el-button size=\"small\" text @click=\"keyColor = '#FFFFFF'\">设为白色</el-button>",
+      "count": 1,
+      "key": "setWhite",
+      "en": "Set to white",
+      "skip": false
+    },
+    {
+      "id": "s13",
+      "zh": "容差",
+      "kind": "text",
+      "line": 519,
+      "ctx": "<span class=\"ctrl-label\">容差 {{ tolerance }}</span>",
+      "count": 1,
+      "key": "tolerance",
+      "en": "Tolerance",
+      "skip": false
+    },
+    {
+      "id": "s14",
+      "zh": "先调「被替换的原底色」为照片背景色，再加大容差至边缘干净；头发丝边缘可能有杂色，属简易算法正常现象",
+      "kind": "text",
+      "line": 522,
+      "ctx": "<div class=\"tip\">先调「被替换的原底色」为照片背景色，再加大容差至边缘干净；头发丝边缘可能有杂色，属简易算法正常现象</div>",
+      "count": 1,
+      "key": "toleranceTip",
+      "en": "First set the \"background color to replace\" to the photo background, then raise the tolerance until the edges are clean; stray colors along hair strands are normal for this simple algorithm",
+      "skip": false
+    },
+    {
+      "id": "s15",
+      "zh": "一键抠除背景（从画面边缘扩散，纯前端）",
+      "kind": "text",
+      "line": 532,
+      "ctx": ">一键抠除背景（从画面边缘扩散，纯前端）</el-checkbox>",
+      "count": 1,
+      "key": "oneClickMatte",
+      "en": "One-click background removal (spreads inward from the frame edges, pure front-end)",
+      "skip": false
+    },
+    {
+      "id": "s16",
+      "zh": "抠图容差",
+      "kind": "text",
+      "line": 536,
+      "ctx": "<span class=\"ctrl-label\">抠图容差 {{ matteTolerance }}</span>",
+      "count": 1,
+      "key": "matteTolerance",
+      "en": "Matting tolerance",
+      "skip": false
+    },
+    {
+      "id": "s17",
+      "zh": "从四条边向内的连通域判定：只抠「与背景连成一片」的像素， 不会误伤衣服上颜色接近背景的区域。边缘不干净就加大容差； 人物某块被误抠说明它和背景颜色太接近，可换一张对比更强的照片。",
+      "kind": "text",
+      "line": 539,
+      "ctx": "<div class=\"tip\">",
+      "count": 1,
+      "key": "matteTip",
+      "en": "Connectivity is judged inward from the four edges: only pixels \"connected to the background\" are removed,  so areas on the clothing that are close in color to the background are not harmed. If the edge is not clean, raise the tolerance; if part of the subject was removed, its color is too close to the background — try a photo with stronger contrast.",
+      "skip": false
+    },
+    {
+      "id": "s18",
+      "zh": "③ 导出",
+      "kind": "text",
+      "line": 550,
+      "ctx": "<template #header><span>③ 导出</span></template>",
+      "count": 1,
+      "key": "step3",
+      "en": "③ Export",
+      "skip": false
+    },
+    {
+      "id": "s19",
+      "zh": "下载单张（",
+      "kind": "text",
+      "line": 552,
+      "ctx": "<el-button type=\"primary\" :icon=\"Download\" :disabled=\"!imgLoaded\" @click=\"downloadSingle\">下载单张（{{ spec.label }}）</el-button>",
+      "count": 1,
+      "key": "downloadSingle",
+      "en": "Download one (",
+      "skip": false
+    },
+    {
+      "id": "s20",
+      "zh": "复制到剪贴板",
+      "kind": "text",
+      "line": 553,
+      "ctx": "<el-button :icon=\"CopyDocument\" :disabled=\"!imgLoaded\" @click=\"copySingle\">复制到剪贴板</el-button>",
+      "count": 1,
+      "key": "copyToClipboard",
+      "en": "Copy to clipboard",
+      "skip": false
+    },
+    {
+      "id": "s21",
+      "zh": "下载六寸排版（一行四张含裁切线）",
+      "kind": "text",
+      "line": 554,
+      "ctx": "<el-button :icon=\"Download\" :disabled=\"!imgLoaded\" @click=\"downloadSheet\">下载六寸排版（一行四张含裁切线）</el-button>",
+      "count": 1,
+      "key": "downloadSixInch",
+      "en": "Download the 6-inch layout (4 per row with cut lines)",
+      "skip": false
+    },
+    {
+      "id": "s22",
+      "zh": "照片将显示在这里",
+      "kind": "attr",
+      "line": 479,
+      "ctx": "<el-empty description=\"照片将显示在这里\" :image-size=\"72\" />",
+      "count": 1,
+      "attr": "description",
+      "key": "photoPlaceholder",
+      "en": "The photo shows up here",
+      "skip": false
+    },
+    {
+      "id": "s23",
+      "zh": "一寸 295×413",
+      "kind": "script",
+      "line": 15,
+      "ctx": "{ id: '1in', label: '一寸 295×413', w: 295, h: 413 },",
+      "count": 1,
+      "key": "size1in",
+      "en": "1 inch 295×413",
+      "skip": false
+    },
+    {
+      "id": "s24",
+      "zh": "二寸 413×579",
+      "kind": "script",
+      "line": 16,
+      "ctx": "{ id: '2in', label: '二寸 413×579', w: 413, h: 579 },",
+      "count": 1,
+      "key": "size2in",
+      "en": "2 inch 413×579",
+      "skip": false
+    },
+    {
+      "id": "s25",
+      "zh": "小二寸 413×531",
+      "kind": "script",
+      "line": 17,
+      "ctx": "{ id: 'small2', label: '小二寸 413×531', w: 413, h: 531 },",
+      "count": 1,
+      "key": "sizeSmall2in",
+      "en": "Small 2 inch 413×531",
+      "skip": false
+    },
+    {
+      "id": "s26",
+      "zh": "签证 35×45mm (413×531)",
+      "kind": "script",
+      "line": 18,
+      "ctx": "{ id: 'visa', label: '签证 35×45mm (413×531)', w: 413, h: 531 },",
+      "count": 1,
+      "key": "sizeVisa",
+      "en": "Visa 35×45mm (413×531)",
+      "skip": false
+    },
+    {
+      "id": "s27",
+      "zh": "大一寸 390×567",
+      "kind": "script",
+      "line": 19,
+      "ctx": "{ id: 'big1', label: '大一寸 390×567', w: 390, h: 567 },",
+      "count": 1,
+      "key": "sizeBig1in",
+      "en": "Big 1 inch 390×567",
+      "skip": false
+    },
+    {
+      "id": "s28",
+      "zh": "白底",
+      "kind": "script",
+      "line": 23,
+      "ctx": "{ id: 'white', label: '白底', color: '#FFFFFF' },",
+      "count": 1,
+      "key": "bgWhite",
+      "en": "White background",
+      "skip": false
+    },
+    {
+      "id": "s29",
+      "zh": "蓝底",
+      "kind": "script",
+      "line": 24,
+      "ctx": "{ id: 'blue', label: '蓝底', color: '#438EDB' },",
+      "count": 1,
+      "key": "bgBlue",
+      "en": "Blue background",
+      "skip": false
+    },
+    {
+      "id": "s30",
+      "zh": "红底",
+      "kind": "script",
+      "line": 25,
+      "ctx": "{ id: 'red', label: '红底', color: '#D9001B' },",
+      "count": 1,
+      "key": "bgRed",
+      "en": "Red background",
+      "skip": false
+    },
+    {
+      "id": "s31",
+      "zh": "渐变蓝",
+      "kind": "script",
+      "line": 26,
+      "ctx": "{ id: 'grad', label: '渐变蓝', color: '#linear' },",
+      "count": 1,
+      "key": "bgGradient",
+      "en": "Gradient blue",
+      "skip": false
+    },
+    {
+      "id": "s32",
+      "zh": "无法读取图像像素，抠图不可用",
+      "kind": "script",
+      "line": 154,
+      "ctx": "const src = octx.getImageData(0, 0, mw, mh).data",
+      "count": 1,
+      "key": "cannotReadPixels",
+      "en": "Cannot read the image pixels, background removal is unavailable",
+      "skip": false
+    },
+    {
+      "id": "s33",
+      "zh": "请选择图片文件",
+      "kind": "script",
+      "line": 167,
+      "ctx": "const cropBox = computed(() => {",
+      "count": 1,
+      "key": "selectImageFile",
+      "en": "Please select an image file",
+      "skip": false
+    },
+    {
+      "id": "s34",
+      "zh": "图片加载失败",
+      "kind": "script",
+      "line": 180,
+      "ctx": "imgNatural.value = { w: imgEl.naturalWidth, h: imgEl.naturalHeight }",
+      "count": 1,
+      "key": "imageLoadFailed",
+      "en": "Image failed to load",
+      "skip": false
+    },
+    {
+      "id": "s35",
+      "zh": "导出失败",
+      "kind": "script",
+      "line": 413,
+      "ctx": "ctx.strokeStyle = '#BBBBBB'",
+      "count": 1,
+      "key": "exportFailed",
+      "en": "Export failed",
+      "skip": false
+    },
+    {
+      "id": "s36",
+      "zh": "已复制到剪贴板",
+      "kind": "script",
+      "line": 415,
+      "ctx": "ctx.strokeRect(x + 0.5, y + 0.5, cellW - 1, cellH - 1)",
+      "count": 1,
+      "key": "copiedToClipboard",
+      "en": "Copied to the clipboard",
+      "skip": false
+    },
+    {
+      "id": "s37",
+      "zh": "复制失败（可改用下载）",
+      "kind": "script",
+      "line": 417,
+      "ctx": "n++",
+      "count": 1,
+      "key": "copyFailedUseDownload",
+      "en": "Copy failed (use download instead)",
+      "skip": false
+    },
+    {
+      "id": "s38",
+      "zh": "已抠除背景（{X}% 像素，{X} ms）",
+      "kind": "script-tpl",
+      "line": 339,
+      "ctx": "drawPhoto(ctx, cv.width, cv.height)",
+      "count": 1,
+      "interp": [
+        "ratio.toFixed(0)",
+        "(performance.now() - started).toFixed(0)"
+      ],
+      "rawTpl": "已抠除背景（${ratio.toFixed(0)}% 像素，${(performance.now() - started).toFixed(0)} ms）",
+      "key": "matteDone",
+      "en": "Background removed ({X}% of pixels, {X} ms)",
+      "skip": false
+    },
+    {
+      "id": "s39",
+      "zh": "证件照_{X}.png",
+      "kind": "script-tpl",
+      "line": 358,
+      "ctx": "const started = performance.now()",
+      "count": 1,
+      "interp": [
+        "spec.value.label.replace(/[^0-9a-zA-Z×]/g, '')"
+      ],
+      "rawTpl": "证件照_${spec.value.label.replace(/[^0-9a-zA-Z×]/g, '')}.png",
+      "key": "fileNameSingle",
+      "en": "ID photo_{X}.png",
+      "skip": false
+    },
+    {
+      "id": "s40",
+      "zh": "六寸排版_{X}张.png",
+      "kind": "script-tpl",
+      "line": 400,
+      "ctx": "const rows = Math.floor((cv.height - margin * 2) / (cellH + 20))",
+      "count": 1,
+      "interp": [
+        "n"
+      ],
+      "rawTpl": "六寸排版_${n}张.png",
+      "key": "fileNameLayout",
+      "en": "6-inch layout_{X} photos.png",
+      "skip": false
+    },
+    {
+      "id": "s41",
+      "zh": "已生成六寸排版 {X} 张（含裁切虚线）",
+      "kind": "script-tpl",
+      "line": 402,
+      "ctx": "for (let r = 0; r < rows; r++) {",
+      "count": 1,
+      "interp": [
+        "n"
+      ],
+      "rawTpl": "已生成六寸排版 ${n} 张（含裁切虚线）",
+      "key": "layoutGenerated",
+      "en": "{X} 6-inch layouts generated (with cut lines)",
+      "skip": false
+    }
+  ]
+}

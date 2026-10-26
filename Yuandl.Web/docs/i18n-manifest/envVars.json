@@ -1,0 +1,1004 @@
+{
+  "page": "EnvVarsView.vue",
+  "ns": "envVars",
+  "view": "src/views/EnvVarsView.vue",
+  "catalog": "src/locales/pages/envVars.ts",
+  "entries": [
+    {
+      "id": "s1",
+      "zh": "PATH 体检",
+      "kind": "text",
+      "line": 424,
+      "ctx": "<span>PATH 体检</span>",
+      "count": 1,
+      "key": "pathCheck",
+      "en": "PATH check",
+      "skip": false
+    },
+    {
+      "id": "s2",
+      "zh": "全部变量",
+      "kind": "text",
+      "line": 430,
+      "ctx": "<span>全部变量</span>",
+      "count": 1,
+      "key": "allVars",
+      "en": "All variables",
+      "skip": false
+    },
+    {
+      "id": "s3",
+      "zh": "同名命令",
+      "kind": "text",
+      "line": 436,
+      "ctx": "<span>同名命令</span>",
+      "count": 1,
+      "key": "sameName",
+      "en": "Same-name commands",
+      "skip": false
+    },
+    {
+      "id": "s4",
+      "zh": "一键处理问题（",
+      "kind": "text",
+      "line": 450,
+      "ctx": ">一键处理问题（{{ cleanableCount }}）</el-button>",
+      "count": 1,
+      "key": "fixAll",
+      "en": "Fix all issues (",
+      "skip": false
+    },
+    {
+      "id": "s5",
+      "zh": "重新读取",
+      "kind": "text",
+      "line": 451,
+      "ctx": "<el-button text size=\"small\" :loading=\"loading\" @click=\"load\">重新读取</el-button>",
+      "count": 1,
+      "key": "reload",
+      "en": "Reload",
+      "skip": false
+    },
+    {
+      "id": "s6",
+      "zh": "复制报告",
+      "kind": "text",
+      "line": 452,
+      "ctx": "<el-button text size=\"small\" @click=\"copyReport\">复制报告</el-button>",
+      "count": 1,
+      "key": "copyReport",
+      "en": "Copy report",
+      "skip": false
+    },
+    {
+      "id": "s7",
+      "zh": "进程变量",
+      "kind": "text",
+      "line": 459,
+      "ctx": "<span class=\"summary-label\">进程变量</span>",
+      "count": 1,
+      "key": "processVars",
+      "en": "Process variables",
+      "skip": false
+    },
+    {
+      "id": "s8",
+      "zh": "用户变量",
+      "kind": "text",
+      "line": 463,
+      "ctx": "<span class=\"summary-label\">用户变量</span>",
+      "count": 1,
+      "key": "userVars",
+      "en": "User variables",
+      "skip": false
+    },
+    {
+      "id": "s9",
+      "zh": "系统变量",
+      "kind": "text",
+      "line": 467,
+      "ctx": "<span class=\"summary-label\">系统变量</span>",
+      "count": 1,
+      "key": "systemVars",
+      "en": "System variables",
+      "skip": false
+    },
+    {
+      "id": "s10",
+      "zh": "多层值不同",
+      "kind": "text",
+      "line": 471,
+      "ctx": "<span class=\"summary-label\">多层值不同</span>",
+      "count": 1,
+      "key": "shadowedVars",
+      "en": "Differing across layers",
+      "skip": false
+    },
+    {
+      "id": "s11",
+      "zh": "PATH 条目",
+      "kind": "text",
+      "line": 475,
+      "ctx": "<span class=\"summary-label\">PATH 条目</span>",
+      "count": 1,
+      "key": "pathEntries",
+      "en": "PATH entries",
+      "skip": false
+    },
+    {
+      "id": "s12",
+      "zh": "有问题",
+      "kind": "text",
+      "line": 479,
+      "ctx": "<span class=\"summary-label\">有问题</span>",
+      "count": 1,
+      "key": "withIssues",
+      "en": "With issues",
+      "skip": false
+    },
+    {
+      "id": "s13",
+      "zh": "耗时",
+      "kind": "text",
+      "line": 483,
+      "ctx": "<span class=\"summary-label\">耗时</span>",
+      "count": 1,
+      "key": "elapsed",
+      "en": "Elapsed",
+      "skip": false
+    },
+    {
+      "id": "s14",
+      "zh": "目录",
+      "kind": "text",
+      "line": 497,
+      "ctx": "<span class=\"col-path\">目录</span>",
+      "count": 1,
+      "key": "colDir",
+      "en": "Directory",
+      "skip": false
+    },
+    {
+      "id": "s15",
+      "zh": "可执行",
+      "kind": "text",
+      "line": 498,
+      "ctx": "<span class=\"col-exe\">可执行</span>",
+      "count": 1,
+      "key": "colExecutable",
+      "en": "Executable",
+      "skip": false
+    },
+    {
+      "id": "s16",
+      "zh": "问题",
+      "kind": "text",
+      "line": 499,
+      "ctx": "<span class=\"col-issues\">问题</span>",
+      "count": 1,
+      "key": "colIssues",
+      "en": "Issues",
+      "skip": false
+    },
+    {
+      "id": "s17",
+      "zh": "原始：",
+      "kind": "text",
+      "line": 511,
+      "ctx": "<span v-if=\"item.raw !== item.expanded && item.raw\" class=\"path-raw\">原始：{{ item.raw }}</span>",
+      "count": 2,
+      "key": "rawPrefix",
+      "en": "Raw:",
+      "skip": false
+    },
+    {
+      "id": "s18",
+      "zh": "正常",
+      "kind": "text",
+      "line": 523,
+      "ctx": "<span v-if=\"item.issues.length === 0\" class=\"ok-mark\">正常</span>",
+      "count": 1,
+      "key": "okMark",
+      "en": "OK",
+      "skip": false
+    },
+    {
+      "id": "s19",
+      "zh": "只看多层值不同的",
+      "kind": "text",
+      "line": 532,
+      "ctx": "<el-checkbox v-model=\"showShadowedOnly\" size=\"small\">只看多层值不同的</el-checkbox>",
+      "count": 1,
+      "key": "onlyShadowed",
+      "en": "Only the ones differing across layers",
+      "skip": false
+    },
+    {
+      "id": "s20",
+      "zh": "共",
+      "kind": "text",
+      "line": 533,
+      "ctx": "<span class=\"count-text\">共 {{ variables.length }} 项</span>",
+      "count": 1,
+      "key": "totalLabel",
+      "en": "Total ",
+      "skip": false
+    },
+    {
+      "id": "s21",
+      "zh": "项",
+      "kind": "text",
+      "line": 533,
+      "ctx": "<span class=\"count-text\">共 {{ variables.length }} 项</span>",
+      "count": 1,
+      "key": "itemSuffix",
+      "en": " items",
+      "skip": false
+    },
+    {
+      "id": "s22",
+      "zh": "可展开",
+      "kind": "text",
+      "line": 553,
+      "ctx": "<el-tag v-if=\"item.kind === 'ExpandString'\" type=\"success\" size=\"small\" effect=\"plain\" class=\"scope-tag\">可展开</el-tag>",
+      "count": 1,
+      "key": "expandable",
+      "en": "Expandable",
+      "skip": false
+    },
+    {
+      "id": "s23",
+      "zh": "值被上层覆盖",
+      "kind": "text",
+      "line": 554,
+      "ctx": "<span v-if=\"shadowedSet.has(item.name)\" class=\"shadow-hint\">值被上层覆盖</span>",
+      "count": 1,
+      "key": "shadowedHint",
+      "en": "Value overridden by an upper layer",
+      "skip": false
+    },
+    {
+      "id": "s24",
+      "zh": "复制",
+      "kind": "text",
+      "line": 555,
+      "ctx": "<el-button text size=\"small\" class=\"copy-btn\" @click=\"copyValue(item.effective, ` ${item.name} 的值`)\">复制</el-button>",
+      "count": 1,
+      "key": "copy",
+      "en": "Copy",
+      "skip": false
+    },
+    {
+      "id": "s25",
+      "zh": "PATH 里同名命令有多份时，",
+      "kind": "text",
+      "line": 565,
+      "ctx": "<el-alert type=\"info\" :closable=\"false\" class=\"conflict-tip\">",
+      "count": 1,
+      "key": "shadowedLead",
+      "en": "When several PATH entries share a name, ",
+      "skip": false
+    },
+    {
+      "id": "s26",
+      "zh": "只有排在前面的那个会生效",
+      "kind": "text",
+      "line": 566,
+      "ctx": "PATH 里同名命令有多份时，<b>只有排在前面的那个会生效</b>。这一页列出所有\"一个名字落在多个目录\"的情况，",
+      "count": 1,
+      "key": "shadowedHighlight",
+      "en": "only the first one takes effect",
+      "skip": false
+    },
+    {
+      "id": "s27",
+      "zh": "。这一页列出所有\"一个名字落在多个目录\"的情况， 第一个就是实际会被执行到的。",
+      "kind": "text",
+      "line": 566,
+      "ctx": "PATH 里同名命令有多份时，<b>只有排在前面的那个会生效</b>。这一页列出所有\"一个名字落在多个目录\"的情况，",
+      "count": 1,
+      "key": "shadowedTail",
+      "en": ". This page lists every case where one name appears in several directories; the first one is the one that actually runs.",
+      "skip": false
+    },
+    {
+      "id": "s28",
+      "zh": "生效",
+      "kind": "text",
+      "line": 576,
+      "ctx": "<span v-if=\"index === 0\" class=\"dir-badge\">生效</span>",
+      "count": 1,
+      "key": "effective",
+      "en": "Effective",
+      "skip": false
+    },
+    {
+      "id": "s29",
+      "zh": "过滤",
+      "kind": "attr",
+      "line": 442,
+      "ctx": "<el-input v-model=\"keyword\" size=\"small\" placeholder=\"过滤\" clearable class=\"w-180\" />",
+      "count": 1,
+      "attr": "placeholder",
+      "key": "filter",
+      "en": "Filter",
+      "skip": false
+    },
+    {
+      "id": "s30",
+      "zh": "没有同名命令冲突",
+      "kind": "attr",
+      "line": 581,
+      "ctx": "<el-empty v-if=\"outcome.conflicts.length === 0\" description=\"没有同名命令冲突\" :image-size=\"70\" />",
+      "count": 1,
+      "attr": "description",
+      "key": "noConflicts",
+      "en": "No same-name command conflicts",
+      "skip": false
+    },
+    {
+      "id": "s31",
+      "zh": "（空）",
+      "kind": "interp",
+      "line": 510,
+      "ctx": "<span class=\"path-expanded\">{{ item.expanded || '（空）' }}</span>",
+      "count": 3,
+      "key": "emptyValue",
+      "en": "(empty)",
+      "skip": false
+    },
+    {
+      "id": "s32",
+      "zh": "{X} 的值",
+      "kind": "tpl-tpl",
+      "line": 555,
+      "ctx": "<el-button text size=\"small\" class=\"copy-btn\" @click=\"copyValue(item.effective, ` ${item.name} 的值`)\">复制</el-button>",
+      "count": 1,
+      "interp": [
+        "item.name"
+      ],
+      "rawTpl": " ${item.name} 的值",
+      "key": "valueOf",
+      "en": "{X} value",
+      "skip": false
+    },
+    {
+      "id": "s33",
+      "zh": "当前不在宿主中运行，无法读取系统环境变量",
+      "kind": "script",
+      "line": 40,
+      "ctx": "ElMessage.warning('当前不在宿主中运行，无法读取系统环境变量')",
+      "count": 1,
+      "key": "notInHost",
+      "en": "Not running in the host, so system environment variables cannot be read",
+      "skip": false
+    },
+    {
+      "id": "s34",
+      "zh": "进程",
+      "kind": "script",
+      "line": 100,
+      "ctx": "if (scope === 'process') return '进程'",
+      "count": 1,
+      "key": "scopeProcess",
+      "en": "process",
+      "skip": false
+    },
+    {
+      "id": "s35",
+      "zh": "用户",
+      "kind": "script",
+      "line": 101,
+      "ctx": "if (scope === 'user') return '用户'",
+      "count": 5,
+      "key": "scopeUser",
+      "en": "user",
+      "skip": false
+    },
+    {
+      "id": "s36",
+      "zh": "系统",
+      "kind": "script",
+      "line": 102,
+      "ctx": "return '系统'",
+      "count": 5,
+      "key": "scopeSystem",
+      "en": "system",
+      "skip": false
+    },
+    {
+      "id": "s37",
+      "zh": "空条目",
+      "kind": "script",
+      "line": 114,
+      "ctx": "return '空条目'",
+      "count": 1,
+      "key": "issueEmpty",
+      "en": "empty entry",
+      "skip": false
+    },
+    {
+      "id": "s38",
+      "zh": "目录不存在",
+      "kind": "script",
+      "line": 116,
+      "ctx": "return '目录不存在'",
+      "count": 1,
+      "key": "issueDirMissing",
+      "en": "directory does not exist",
+      "skip": false
+    },
+    {
+      "id": "s39",
+      "zh": "重复",
+      "kind": "script",
+      "line": 118,
+      "ctx": "return '重复'",
+      "count": 1,
+      "key": "issueDuplicate",
+      "en": "duplicate",
+      "skip": false
+    },
+    {
+      "id": "s40",
+      "zh": "含空格未加引号",
+      "kind": "script",
+      "line": 120,
+      "ctx": "return '含空格未加引号'",
+      "count": 1,
+      "key": "issueUnquotedSpace",
+      "en": "contains spaces and is not quoted",
+      "skip": false
+    },
+    {
+      "id": "s41",
+      "zh": "含非 ASCII 字符",
+      "kind": "script",
+      "line": 122,
+      "ctx": "return '含非 ASCII 字符'",
+      "count": 1,
+      "key": "issueNonAscii",
+      "en": "contains non-ASCII characters",
+      "skip": false
+    },
+    {
+      "id": "s42",
+      "zh": "相对路径",
+      "kind": "script",
+      "line": 124,
+      "ctx": "return '相对路径'",
+      "count": 1,
+      "key": "issueRelative",
+      "en": "relative path",
+      "skip": false
+    },
+    {
+      "id": "s43",
+      "zh": "复制失败",
+      "kind": "script",
+      "line": 149,
+      "ctx": ".catch(() => ElMessage.error('复制失败'))",
+      "count": 1,
+      "key": "copyFailed",
+      "en": "Copy failed",
+      "skip": false
+    },
+    {
+      "id": "s44",
+      "zh": "## PATH 条目",
+      "kind": "script",
+      "line": 163,
+      "ctx": "'## PATH 条目',",
+      "count": 1,
+      "key": "reportSectionPath",
+      "en": "## PATH entries",
+      "skip": false
+    },
+    {
+      "id": "s45",
+      "zh": "## 同名可执行文件冲突",
+      "kind": "script",
+      "line": 170,
+      "ctx": "lines.push('', '## 同名可执行文件冲突')",
+      "count": 1,
+      "key": "reportSectionConflicts",
+      "en": "## Conflicting executables with the same name",
+      "skip": false
+    },
+    {
+      "id": "s46",
+      "zh": "体检报告",
+      "kind": "script",
+      "line": 179,
+      "ctx": "copyValue(text, '体检报告')",
+      "count": 1,
+      "key": "reportLabel",
+      "en": "health report",
+      "skip": false
+    },
+    {
+      "id": "s47",
+      "zh": "复制值",
+      "kind": "script",
+      "line": 218,
+      "ctx": "{ key: 'copy', label: '复制值' },",
+      "count": 1,
+      "key": "actionCopyValue",
+      "en": "Copy value",
+      "skip": false
+    },
+    {
+      "id": "s48",
+      "zh": "修改值（仅存在于进程层，不可修改）",
+      "kind": "script",
+      "line": 224,
+      "ctx": "items.push({ key: 'edit', label: '修改值（仅存在于进程层，不可修改）', disabled: true })",
+      "count": 1,
+      "key": "actionEditValue",
+      "en": "Edit value (process layer only, cannot be modified)",
+      "skip": false
+    },
+    {
+      "id": "s49",
+      "zh": "打开目录",
+      "kind": "script",
+      "line": 231,
+      "ctx": "{ key: 'open', label: '打开目录' },",
+      "count": 1,
+      "key": "actionOpenDir",
+      "en": "Open directory",
+      "skip": false
+    },
+    {
+      "id": "s50",
+      "zh": "复制路径",
+      "kind": "script",
+      "line": 232,
+      "ctx": "{ key: 'copy', label: '复制路径' },",
+      "count": 1,
+      "key": "actionCopyPath",
+      "en": "Copy path",
+      "skip": false
+    },
+    {
+      "id": "s51",
+      "zh": "从用户 PATH 删除该条目",
+      "kind": "script",
+      "line": 236,
+      "ctx": "if (target.item.raw && userRaw.includes(target.item.raw)) {",
+      "count": 1,
+      "key": "actionRemoveFromUserPath",
+      "en": "Remove this entry from the user PATH",
+      "skip": false
+    },
+    {
+      "id": "s52",
+      "zh": "值",
+      "kind": "script",
+      "line": 277,
+      "ctx": "const text = target.kind === 'var' ? target.item.effective : target.item.expanded",
+      "count": 1,
+      "key": "labelValue",
+      "en": "value",
+      "skip": false
+    },
+    {
+      "id": "s53",
+      "zh": "路径",
+      "kind": "script",
+      "line": 277,
+      "ctx": "const text = target.kind === 'var' ? target.item.effective : target.item.expanded",
+      "count": 1,
+      "key": "labelPath",
+      "en": "path",
+      "skip": false
+    },
+    {
+      "id": "s54",
+      "zh": "修改环境变量",
+      "kind": "script",
+      "line": 314,
+      "ctx": "const result = await ElMessageBox.prompt(`修改${scope === 'user' ? '用户' : '系统'}层变量 ${item.name}`, '修改环境变量', {",
+      "count": 1,
+      "key": "editEnvVar",
+      "en": "Edit environment variable",
+      "skip": false
+    },
+    {
+      "id": "s55",
+      "zh": "保存",
+      "kind": "script",
+      "line": 315,
+      "ctx": "inputValue: item.value,",
+      "count": 1,
+      "key": "btnSave",
+      "en": "Save",
+      "skip": false
+    },
+    {
+      "id": "s56",
+      "zh": "取消",
+      "kind": "script",
+      "line": 316,
+      "ctx": "inputType: 'textarea',",
+      "count": 4,
+      "key": "btnCancel",
+      "en": "Cancel",
+      "skip": false
+    },
+    {
+      "id": "s57",
+      "zh": "修改",
+      "kind": "script",
+      "line": 325,
+      "ctx": "await hostApi.native.envSetValue(scope, item.name, value)",
+      "count": 1,
+      "key": "btnModify",
+      "en": "Modify",
+      "skip": false
+    },
+    {
+      "id": "s58",
+      "zh": "删除环境变量",
+      "kind": "script",
+      "line": 335,
+      "ctx": "`确定删除${scope === 'user' ? '用户' : '系统'}层变量 ${item.name}？被依赖它的程序（如 PATH 里的 %VAR%）会失效。`,",
+      "count": 1,
+      "key": "deleteEnvVar",
+      "en": "Delete environment variable",
+      "skip": false
+    },
+    {
+      "id": "s59",
+      "zh": "删除",
+      "kind": "script",
+      "line": 335,
+      "ctx": "`确定删除${scope === 'user' ? '用户' : '系统'}层变量 ${item.name}？被依赖它的程序（如 PATH 里的 %VAR%）会失效。`,",
+      "count": 3,
+      "key": "btnDelete",
+      "en": "Delete",
+      "skip": false
+    },
+    {
+      "id": "s60",
+      "zh": "该条目不是来自用户层 PATH（可能来自系统层或进程继承），请通过系统设置修改",
+      "kind": "script",
+      "line": 351,
+      "ctx": "async function removePathEntry(item: EnvPathVariable): Promise<void> {",
+      "count": 1,
+      "key": "notFromUserPath",
+      "en": "This entry does not come from the user PATH layer (it may come from the system layer or be inherited); change it through system settings",
+      "skip": false
+    },
+    {
+      "id": "s61",
+      "zh": "删除 PATH 条目",
+      "kind": "script",
+      "line": 357,
+      "ctx": "await ElMessageBox.confirm(",
+      "count": 2,
+      "key": "deletePathEntry",
+      "en": "Delete PATH entry",
+      "skip": false
+    },
+    {
+      "id": "s62",
+      "zh": "未在用户 PATH 中找到该条目，可能已被删除或来自系统层",
+      "kind": "script",
+      "line": 369,
+      "ctx": "const kept = parts.filter((part) => part.trim() !== item.raw.trim())",
+      "count": 1,
+      "key": "entryNotInUserPath",
+      "en": "The entry was not found in the user PATH; it may already be deleted or come from the system layer",
+      "skip": false
+    },
+    {
+      "id": "s63",
+      "zh": "PATH 没有需要处理的问题条目",
+      "kind": "script",
+      "line": 386,
+      "ctx": "const issues = pathIssues.value.filter((p) => p.issues.some((i) => i === 'missing' || i === 'empty' || i === 'duplicate'))",
+      "count": 1,
+      "key": "noPathIssues",
+      "en": "PATH has no entries with issues",
+      "skip": false
+    },
+    {
+      "id": "s64",
+      "zh": "一键处理问题条目",
+      "kind": "script",
+      "line": 395,
+      "ctx": ".map((p) => p.expanded || '（空）')",
+      "count": 1,
+      "key": "fixAllIssues",
+      "en": "Fix all issue entries",
+      "skip": false
+    },
+    {
+      "id": "s65",
+      "zh": "处理",
+      "kind": "script",
+      "line": 396,
+      "ctx": ".join('\\n')}${issues.length > 8 ? '\\n…' : ''}`,",
+      "count": 1,
+      "key": "actionProcess",
+      "en": "Process",
+      "skip": false
+    },
+    {
+      "id": "s66",
+      "zh": "清理",
+      "kind": "script",
+      "line": 404,
+      "ctx": "try {",
+      "count": 1,
+      "key": "actionClean",
+      "en": "Clean up",
+      "skip": false
+    },
+    {
+      "id": "s67",
+      "zh": "读取环境变量失败：{X}",
+      "kind": "script-tpl",
+      "line": 47,
+      "ctx": "ElMessage.error(`读取环境变量失败：${cause instanceof Error ? cause.message : String(cause)}`)",
+      "count": 1,
+      "interp": [
+        "cause instanceof Error ? cause.message : String(cause)"
+      ],
+      "rawTpl": "读取环境变量失败：${cause instanceof Error ? cause.message : String(cause)}",
+      "key": "readFailed",
+      "en": "Failed to read the environment variables: {X}",
+      "skip": false
+    },
+    {
+      "id": "s68",
+      "zh": "已复制{X}",
+      "kind": "script-tpl",
+      "line": 148,
+      "ctx": ".then(() => ElMessage.success(`已复制${label}`))",
+      "count": 1,
+      "interp": [
+        "label"
+      ],
+      "rawTpl": "已复制${label}",
+      "key": "copiedSuffix",
+      "en": "{X}copied",
+      "skip": false
+    },
+    {
+      "id": "s69",
+      "zh": "# 环境变量体检报告  {X}",
+      "kind": "script-tpl",
+      "line": 158,
+      "ctx": "`# 环境变量体检报告  ${new Date().toLocaleString()}`,",
+      "count": 1,
+      "interp": [
+        "new Date().toLocaleString()"
+      ],
+      "rawTpl": "# 环境变量体检报告  ${new Date().toLocaleString()}",
+      "key": "reportTitle",
+      "en": "# Environment variable health report  {X}",
+      "skip": false
+    },
+    {
+      "id": "s70",
+      "zh": "变量总数：进程 {X} / 用户 {X} / 系统 {X}",
+      "kind": "script-tpl",
+      "line": 160,
+      "ctx": "`变量总数：进程 ${data.processCount} / 用户 ${data.userCount} / 系统 ${data.machineCount}`,",
+      "count": 1,
+      "interp": [
+        "data.processCount",
+        "data.userCount",
+        "data.machineCount"
+      ],
+      "rawTpl": "变量总数：进程 ${data.processCount} / 用户 ${data.userCount} / 系统 ${data.machineCount}",
+      "key": "reportTotals",
+      "en": "Total variables: process {X} / user {X} / system {X}",
+      "skip": false
+    },
+    {
+      "id": "s71",
+      "zh": "PATH 条目：{X}，正常 {X}，目录不存在 {X}，重复 {X}",
+      "kind": "script-tpl",
+      "line": 161,
+      "ctx": "`PATH 条目：${pathStats.value.total}，正常 ${pathStats.value.healthy}，目录不存在 ${pathStats.value.missing}，重复 ${pathStats.value.duplicate}`,",
+      "count": 1,
+      "interp": [
+        "pathStats.value.total",
+        "pathStats.value.healthy",
+        "pathStats.value.missing",
+        "pathStats.value.duplicate"
+      ],
+      "rawTpl": "PATH 条目：${pathStats.value.total}，正常 ${pathStats.value.healthy}，目录不存在 ${pathStats.value.missing}，重复 ${pathStats.value.duplicate}",
+      "key": "reportPathStats",
+      "en": "PATH entries: {X}, healthy {X}, missing directory {X}, duplicate {X}",
+      "skip": false
+    },
+    {
+      "id": "s72",
+      "zh": "{X}成功；已运行的程序不会自动更新，新开的终端/程序会拿到新值",
+      "kind": "script-tpl",
+      "line": 193,
+      "ctx": "ElMessage.success(`${action}成功；已运行的程序不会自动更新，新开的终端/程序会拿到新值`)",
+      "count": 1,
+      "interp": [
+        "action"
+      ],
+      "rawTpl": "${action}成功；已运行的程序不会自动更新，新开的终端/程序会拿到新值",
+      "key": "actionOk",
+      "en": "{X} succeeded; already running programs will not pick it up automatically, new terminals or programs will get the new value",
+      "skip": false
+    },
+    {
+      "id": "s73",
+      "zh": "修改值（{X}层）",
+      "kind": "script-tpl",
+      "line": 221,
+      "ctx": "items.push({ key: 'edit', label: `修改值（${scope === 'user' ? '用户' : '系统'}层）` })",
+      "count": 1,
+      "interp": [
+        "scope === 'user' ? '用户' : '系统'"
+      ],
+      "rawTpl": "修改值（${scope === 'user' ? '用户' : '系统'}层）",
+      "key": "editValueLabel",
+      "en": "Edit value ({X} layer)",
+      "skip": false
+    },
+    {
+      "id": "s74",
+      "zh": "删除变量（{X}层）",
+      "kind": "script-tpl",
+      "line": 222,
+      "ctx": "items.push({ key: 'delete', label: `删除变量（${scope === 'user' ? '用户' : '系统'}层）`, danger: true })",
+      "count": 1,
+      "interp": [
+        "scope === 'user' ? '用户' : '系统'"
+      ],
+      "rawTpl": "删除变量（${scope === 'user' ? '用户' : '系统'}层）",
+      "key": "deleteValueLabel",
+      "en": "Delete variable ({X} layer)",
+      "skip": false
+    },
+    {
+      "id": "s75",
+      "zh": "打开失败：{X}",
+      "kind": "script-tpl",
+      "line": 297,
+      "ctx": "await hostApi.native.openPath(target.item.expanded)",
+      "count": 1,
+      "interp": [
+        "toMessage(cause)"
+      ],
+      "rawTpl": "打开失败：${toMessage(cause)}",
+      "key": "openFailed",
+      "en": "Open failed: {X}",
+      "skip": false
+    },
+    {
+      "id": "s76",
+      "zh": "修改{X}层变量 {X}",
+      "kind": "script-tpl",
+      "line": 311,
+      "ctx": "async function editVariable(item: EnvVariableEntry, scope: 'user' | 'machine'): Promise<void> {",
+      "count": 1,
+      "interp": [
+        "scope === 'user' ? '用户' : '系统'",
+        "item.name"
+      ],
+      "rawTpl": "修改${scope === 'user' ? '用户' : '系统'}层变量 ${item.name}",
+      "key": "editValueTitle",
+      "en": "Edit {X}-layer variable {X}",
+      "skip": false
+    },
+    {
+      "id": "s77",
+      "zh": "修改失败：{X}",
+      "kind": "script-tpl",
+      "line": 325,
+      "ctx": "await hostApi.native.envSetValue(scope, item.name, value)",
+      "count": 1,
+      "interp": [
+        "toMessage(cause)"
+      ],
+      "rawTpl": "修改失败：${toMessage(cause)}",
+      "key": "editFailed",
+      "en": "Edit failed: {X}",
+      "skip": false
+    },
+    {
+      "id": "s78",
+      "zh": "确定删除{X}层变量 {X}？被依赖它的程序（如 PATH 里的 %VAR%）会失效。",
+      "kind": "script-tpl",
+      "line": 332,
+      "ctx": "async function deleteVariable(item: EnvVariableEntry, scope: 'user' | 'machine'): Promise<void> {",
+      "count": 1,
+      "interp": [
+        "scope === 'user' ? '用户' : '系统'",
+        "item.name"
+      ],
+      "rawTpl": "确定删除${scope === 'user' ? '用户' : '系统'}层变量 ${item.name}？被依赖它的程序（如 PATH 里的 %VAR%）会失效。",
+      "key": "deleteConfirm",
+      "en": "Delete the {X}-layer variable {X}? Programs that depend on it (such as %VAR% in PATH) will stop working.",
+      "skip": false
+    },
+    {
+      "id": "s79",
+      "zh": "删除失败：{X}",
+      "kind": "script-tpl",
+      "line": 343,
+      "ctx": "await hostApi.native.envDeleteValue(scope, item.name)",
+      "count": 2,
+      "interp": [
+        "toMessage(cause)"
+      ],
+      "rawTpl": "删除失败：${toMessage(cause)}",
+      "key": "deleteFailed",
+      "en": "Delete failed: {X}",
+      "skip": false
+    },
+    {
+      "id": "s80",
+      "zh": "从用户 PATH 删除条目：{X}",
+      "kind": "script-tpl",
+      "line": 353,
+      "ctx": "ElMessage.warning('该条目不是来自用户层 PATH（可能来自系统层或进程继承），请通过系统设置修改')",
+      "count": 1,
+      "interp": [
+        "item.expanded || item.raw"
+      ],
+      "rawTpl": "从用户 PATH 删除条目：${item.expanded || item.raw}",
+      "key": "removeFromUserPath",
+      "en": "Removing an entry from the user PATH: {X}",
+      "skip": false
+    },
+    {
+      "id": "s81",
+      "zh": "将从用户 PATH 删除 {X} 个问题条目（不存在 / 空 / 重复）：\\n{X}{X}",
+      "kind": "script-tpl",
+      "line": 388,
+      "ctx": "ElMessage.success('PATH 没有需要处理的问题条目')",
+      "count": 1,
+      "interp": [
+        "issues.length",
+        "issues\r\n        .slice(0, 8)\r\n        .map((p) => p.expanded || '（空）')\r\n        .join('\\n')",
+        "issues.length > 8 ? '\\n…' : ''"
+      ],
+      "rawTpl": "将从用户 PATH 删除 ${issues.length} 个问题条目（不存在 / 空 / 重复）：\\n${issues\r\n        .slice(0, 8)\r\n        .map((p) => p.expanded || '（空）')\r\n        .join('\\n')}${issues.length > 8 ? '\\n…' : ''}",
+      "key": "cleanSummary",
+      "en": "Removing {X} problem entries from the user PATH (missing / empty / duplicate):\\n{X}{X}",
+      "skip": false
+    },
+    {
+      "id": "s82",
+      "zh": "清理明细：{X}",
+      "kind": "script-tpl",
+      "line": 406,
+      "ctx": "await reloadAfter('清理')",
+      "count": 1,
+      "interp": [
+        "result.notes.join('；')"
+      ],
+      "rawTpl": "清理明细：${result.notes.join('；')}",
+      "key": "cleanDetails",
+      "en": "Cleanup details: {X}",
+      "skip": false
+    },
+    {
+      "id": "s83",
+      "zh": "清理失败：{X}",
+      "kind": "script-tpl",
+      "line": 408,
+      "ctx": "ElMessage.info(`清理明细：${result.notes.join('；')}`)",
+      "count": 1,
+      "interp": [
+        "toMessage(cause)"
+      ],
+      "rawTpl": "清理失败：${toMessage(cause)}",
+      "key": "cleanFailed",
+      "en": "Cleanup failed: {X}",
+      "skip": false
+    }
+  ]
+}

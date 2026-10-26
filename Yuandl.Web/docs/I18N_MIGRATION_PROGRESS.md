@@ -1,15 +1,15 @@
 # i18n 迁移进度
 
-> 最后更新：2026-10-25 22:17　|　由 `node tools/gen-progress.mjs` 生成，勿手工编辑
+> 最后更新：2026-10-26 23:12　|　由 `node tools/gen-progress.mjs` 生成，勿手工编辑
 
 ## 总览
 
 | 指标 | 数值 |
 | --- | --- |
 | 页面总数 | 138 |
-| 已迁移 | 72（52.2%）|
-| 待迁移 | 66 |
-| 已建词条命名空间 | 75 |
+| 已迁移 | 138（100.0%）|
+| 待迁移 | 0 |
+| 已建词条命名空间 | 150 |
 
 ## 剩余页面清单
 
@@ -18,76 +18,10 @@
 
 | # | 页面 | 路由 | 残留处数 |
 | --- | --- | --- | --- |
-| 1 | `AdbView.vue` | `/utility/adb` | — |
-| 2 | `ApiClientView.vue` | `/debugging/api-client` | — |
-| 3 | `BookmarkView.vue` | `/management/bookmark` | — |
-| 4 | `CryptoToolboxView.vue` | `/utility/crypto-toolbox` | — |
-| 5 | `CsvJsonView.vue` | `/converters/csv-json` | — |
-| 6 | `DatabaseSyncView.vue` | `/debugging/database-sync` | — |
-| 7 | `DateCalcView.vue` | `/utility/date-calc` | — |
-| 8 | `DbBrowseView.vue` | `/debugging/db-browse` | — |
-| 9 | `DirectoryDiffView.vue` | `/management/directory-diff` | — |
-| 10 | `DiskUsageView.vue` | `/management/disk-usage` | — |
-| 11 | `DuplicateFilesView.vue` | `/management/duplicate-files` | — |
-| 12 | `EnvVarsView.vue` | `/management/env-vars` | — |
-| 13 | `ExifView.vue` | `/mediaing/exif` | — |
-| 14 | `FFConverterView.vue` | `/converters/ffmpeg` | — |
-| 15 | `FileSearchView.vue` | `/management/file-search` | — |
-| 16 | `FontZoomView.vue` | `/utility/font-zoom` | — |
-| 17 | `GifRecorderView.vue` | `/mediaing/gif` | — |
-| 18 | `HashGeneratorView.vue` | `/utility/hash` | — |
-| 19 | `HostBridgeView.vue` | `/bridge` | — |
-| 20 | `HttpHeadersView.vue` | `/dataformat/http-headers` | — |
-| 21 | `HttpMessageView.vue` | `/debugging/http-message` | — |
-| 22 | `IdPhotoView.vue` | `/mediaing/id-photo` | — |
-| 23 | `ImageCompressView.vue` | `/mediaing/image-compress` | — |
-| 24 | `ImageConvertView.vue` | `/mediaing/image-convert` | — |
-| 25 | `ImageMaskView.vue` | `/mediaing/image-mask` | — |
-| 26 | `JsonFormatView.vue` | `/dataformat/json` | — |
-| 27 | `JsonSchemaView.vue` | `/converters/json-schema` | — |
-| 28 | `JunkCleanerView.vue` | `/management/junk-cleaner` | — |
-| 29 | `MarkdownEditorView.vue` | `/dataformat/markdown` | — |
-| 30 | `MdTableView.vue` | `/dataformat/md-table` | — |
-| 31 | `MouseKeyView.vue` | `/management/mouse-key` | — |
-| 32 | `MqttDebugView.vue` | `/debugging/mqtt` | — |
-| 33 | `MusicView.vue` | `/mediaing/music` | — |
-| 34 | `NumberBaseView.vue` | `/converters/number-base` | — |
-| 35 | `OpenApiView.vue` | `/dataformat/openapi` | — |
-| 36 | `PomodoroView.vue` | `/utility/pomodoro` | — |
-| 37 | `PortManagerView.vue` | `/debugging/port-manager` | — |
-| 38 | `PortScanView.vue` | `/debugging/port-scan` | — |
-| 39 | `PostalCodeView.vue` | `/utility/postal-code` | — |
-| 40 | `ProcessView.vue` | `/management/process` | — |
-| 41 | `RecorderView.vue` | `/mediaing/recorder` | — |
-| 42 | `RemoteDesktopView.vue` | `/management/remote-desktop` | — |
-| 43 | `SerialPortDebugView.vue` | `/debugging/serial` | — |
-| 44 | `SettingsView.vue` | `/settings` | — |
-| 45 | `SocketDebugView.vue` | `/debugging/socket` | — |
-| 46 | `SoftManageView.vue` | `/management/soft-manage` | — |
-| 47 | `SqlDialectView.vue` | `/dataformat/sql-dialect` | — |
-| 48 | `SshView.vue` | `/debugging/ssh` | — |
-| 49 | `StressTestView.vue` | `/debugging/stress-test` | — |
-| 50 | `SvgToolView.vue` | `/mediaing/svg-tool` | — |
-| 51 | `TextSortView.vue` | `/utility/text-sort` | — |
-| 52 | `UrlParserView.vue` | `/utility/url-parser` | — |
-| 53 | `WakeOnLanView.vue` | `/debugging/wake-on-lan` | — |
-| 54 | `WhoisView.vue` | `/debugging/whois` | — |
-| 55 | `WinsOptimizerView.vue` | `/management/wins-optimizer` | — |
-| 56 | `WinStartupView.vue` | `/management/win-startup` | — |
-| 57 | `XmlJsonView.vue` | `/converters/xml-json` | — |
-| 58 | `YamlFormatView.vue` | `/converters/yaml-format` | — |
-| 59 | `TextStatsView.vue` | `/string/text-stats` | 5 |
-| 60 | `EncodingFixView.vue` | `/encoding/fix` | 13 |
-| 61 | `EncodingDetectView.vue` | `/encoding/detect` | 17 |
-| 62 | `UnifiedDiffView.vue` | `/string/patch` | 18 |
-| 63 | `QRCodeView.vue` | `/encoding/qrcode` | 23 |
-| 64 | `TextToSpeechView.vue` | `/string/texttospeech` | 23 |
-| 65 | `JwtVerifyView.vue` | `/encoding/jwt` | 31 |
-| 66 | `CharCodeView.vue` | `/encoding/char-code` | 60 |
 
 ## 已迁移页面
 
-1. `AndroidKeytoolView.vue`　2. `Base64ImageView.vue`　3. `Base64View.vue`　4. `BaseFamilyView.vue`　5. `CalendarView.vue`　6. `CertificateView.vue`　7. `ChatView.vue`　8. `CheatSheetView.vue`　9. `ClipboardManagerView.vue`　10. `CodeShotView.vue`　11. `ColorPickerView.vue`　12. `ColorView.vue`　13. `ConnStringView.vue`　14. `CronParserView.vue`　15. `CssAnimView.vue`　16. `CssFormatView.vue`　17. `CssGradientView.vue`　18. `CssVarsView.vue`　19. `DnsQueryView.vue`　20. `FancyTextView.vue`　21. `FloatView.vue`　22. `FrontEnvDevView.vue`　23. `GitCheatView.vue`　24. `GraphqlFormatView.vue`　25. `GzipCodecView.vue`　26. `HashListView.vue`　27. `HomeView.vue`　28. `HostsEditorView.vue`　29. `HtmlCodecView.vue`　30. `HtmlSanitizeView.vue`　31. `IcoConverterView.vue`　32. `ImageSpliceView.vue`　33. `IpCalcView.vue`　34. `IpLookupView.vue`　35. `JsFormatView.vue`　36. `JsonDiffView.vue`　37. `JsonPathView.vue`　38. `JsonToCodeView.vue`　39. `JsonYamlView.vue`　40. `LinuxCheatView.vue`　41. `MimeTypeView.vue`　42. `MockServerView.vue`　43. `NineSliceView.vue`　44. `NotFoundView.vue`　45. `PasswordGeneratorView.vue`　46. `PdfToolboxView.vue`　47. `PermissionCalcView.vue`　48. `PingView.vue`　49. `PinyinConvertView.vue`　50. `PortProxyView.vue`　51. `QrBatchView.vue`　52. `RegexCodegenView.vue`　53. `RegexMatchView.vue`　54. `RegexVizView.vue`　55. `RegistryScanView.vue`　56. `ScaffoldView.vue`　57. `ScreenCutView.vue`　58. `ShortcutView.vue`　59. `SqlFormatView.vue`　60. `StringEscapeView.vue`　61. `StringUtilitiesToolView.vue`　62. `SystemToolView.vue`　63. `TextDiffView.vue`　64. `TextReplaceView.vue`　65. `TimestampToolView.vue`　66. `UnitConvertView.vue`　67. `UrlCodecView.vue`　68. `UuidGeneratorView.vue`　69. `WinServicesView.vue`　70. `WorldClockView.vue`　71. `WsDebugView.vue`　72. `XmlFormatView.vue`
+1. `AdbView.vue`　2. `AndroidKeytoolView.vue`　3. `ApiClientView.vue`　4. `Base64ImageView.vue`　5. `Base64View.vue`　6. `BaseFamilyView.vue`　7. `BookmarkView.vue`　8. `CalendarView.vue`　9. `CertificateView.vue`　10. `CharCodeView.vue`　11. `ChatView.vue`　12. `CheatSheetView.vue`　13. `ClipboardManagerView.vue`　14. `CodeShotView.vue`　15. `ColorPickerView.vue`　16. `ColorView.vue`　17. `ConnStringView.vue`　18. `CronParserView.vue`　19. `CryptoToolboxView.vue`　20. `CssAnimView.vue`　21. `CssFormatView.vue`　22. `CssGradientView.vue`　23. `CssVarsView.vue`　24. `CsvJsonView.vue`　25. `DatabaseSyncView.vue`　26. `DateCalcView.vue`　27. `DbBrowseView.vue`　28. `DirectoryDiffView.vue`　29. `DiskUsageView.vue`　30. `DnsQueryView.vue`　31. `DuplicateFilesView.vue`　32. `EncodingDetectView.vue`　33. `EncodingFixView.vue`　34. `EnvVarsView.vue`　35. `ExifView.vue`　36. `FancyTextView.vue`　37. `FFConverterView.vue`　38. `FileSearchView.vue`　39. `FloatView.vue`　40. `FontZoomView.vue`　41. `FrontEnvDevView.vue`　42. `GifRecorderView.vue`　43. `GitCheatView.vue`　44. `GraphqlFormatView.vue`　45. `GzipCodecView.vue`　46. `HashGeneratorView.vue`　47. `HashListView.vue`　48. `HomeView.vue`　49. `HostBridgeView.vue`　50. `HostsEditorView.vue`　51. `HtmlCodecView.vue`　52. `HtmlSanitizeView.vue`　53. `HttpHeadersView.vue`　54. `HttpMessageView.vue`　55. `IcoConverterView.vue`　56. `IdPhotoView.vue`　57. `ImageCompressView.vue`　58. `ImageConvertView.vue`　59. `ImageMaskView.vue`　60. `ImageSpliceView.vue`　61. `IpCalcView.vue`　62. `IpLookupView.vue`　63. `JsFormatView.vue`　64. `JsonDiffView.vue`　65. `JsonFormatView.vue`　66. `JsonPathView.vue`　67. `JsonSchemaView.vue`　68. `JsonToCodeView.vue`　69. `JsonYamlView.vue`　70. `JunkCleanerView.vue`　71. `JwtVerifyView.vue`　72. `LinuxCheatView.vue`　73. `MarkdownEditorView.vue`　74. `MdTableView.vue`　75. `MimeTypeView.vue`　76. `MockServerView.vue`　77. `MouseKeyView.vue`　78. `MqttDebugView.vue`　79. `MusicView.vue`　80. `NineSliceView.vue`　81. `NotFoundView.vue`　82. `NumberBaseView.vue`　83. `OpenApiView.vue`　84. `PasswordGeneratorView.vue`　85. `PdfToolboxView.vue`　86. `PermissionCalcView.vue`　87. `PingView.vue`　88. `PinyinConvertView.vue`　89. `PomodoroView.vue`　90. `PortManagerView.vue`　91. `PortProxyView.vue`　92. `PortScanView.vue`　93. `PostalCodeView.vue`　94. `ProcessView.vue`　95. `QrBatchView.vue`　96. `QRCodeView.vue`　97. `RecorderView.vue`　98. `RegexCodegenView.vue`　99. `RegexMatchView.vue`　100. `RegexVizView.vue`　101. `RegistryScanView.vue`　102. `RemoteDesktopView.vue`　103. `ScaffoldView.vue`　104. `ScreenCutView.vue`　105. `SerialPortDebugView.vue`　106. `SettingsView.vue`　107. `ShortcutView.vue`　108. `SocketDebugView.vue`　109. `SoftManageView.vue`　110. `SqlDialectView.vue`　111. `SqlFormatView.vue`　112. `SshView.vue`　113. `StressTestView.vue`　114. `StringEscapeView.vue`　115. `StringUtilitiesToolView.vue`　116. `SvgToolView.vue`　117. `SystemToolView.vue`　118. `TextDiffView.vue`　119. `TextReplaceView.vue`　120. `TextSortView.vue`　121. `TextStatsView.vue`　122. `TextToSpeechView.vue`　123. `TimestampToolView.vue`　124. `UnifiedDiffView.vue`　125. `UnitConvertView.vue`　126. `UrlCodecView.vue`　127. `UrlParserView.vue`　128. `UuidGeneratorView.vue`　129. `WakeOnLanView.vue`　130. `WhoisView.vue`　131. `WinServicesView.vue`　132. `WinsOptimizerView.vue`　133. `WinStartupView.vue`　134. `WorldClockView.vue`　135. `WsDebugView.vue`　136. `XmlFormatView.vue`　137. `XmlJsonView.vue`　138. `YamlFormatView.vue`
 
 
 ---
@@ -95,18 +29,47 @@
 ## 常用命令
 
 ```bash
-# 全量验证（141 路由，约 3 分钟）
-node tools/verify-i18n-migration.mjs dist-mig
+# 全量验证（141 路由，约 3 分钟）—— 默认读 dist/
+node tools/verify-i18n-migration.mjs
 
 # 定向验证（只查指定路由，约 8 秒）
-node tools/verify-i18n-migration.mjs dist-mig --only=/encoding,/string
+node tools/verify-i18n-migration.mjs --only=/encoding,/string
 
 # 只跑静态校验（不启动浏览器，约 1 秒）
-node tools/verify-i18n-migration.mjs dist-mig --static-only
+node tools/verify-i18n-migration.mjs --static-only
 
 # 其它门禁
+node tools/check-migrated-pages.cjs
 node tools/check-i18n-refs.cjs
 node tools/check-i18n-special-chars.cjs
+node tools/check-catalog-integrity.mjs
+node tools/check-dup-render.cjs
 node tools/check-route-titles.cjs
 node tools/check-lunar-coverage.cjs
+
+# 🔴 全量词条编译验证（必须走真实 import，不能只静态查字符）
+npx vite-node tools/check-catalog-compile.mjs
+
+# 🔴 热切换巡检（中文加载 → 运行时切 en-US → 查残留）
+#    冷加载查不出「快照」问题 —— 必须配它
+node tools/verify-i18n-hot-switch.mjs
+
+# 🔴 模板层硬编码中文（文本节点 / 属性值 / props 默认值）
+node tools/scan-template-cn.cjs
+
+# 🔴 组件里的硬编码中文兜底默认值（?? '中文' / || '中文'）
+node tools/check-cn-defaults.cjs
+
+# 🔴 表格操作列下拉按钮文案（RowActionMenu）
+node tools/verify-row-actions.mjs
+
+# 🔴 中英标点风格一致性（zh 全角 / en 半角）
+node tools/check-punctuation-mix.cjs
+
+# 全 src 残留中文扫描
+node tools/scan-hardcoded-cn-all.mjs
+
+# 浏览器实测（需先 vite preview 起服务）+ 中英对照截图
+node tools/verify-i18n-browser.cjs
+node tools/shoot-i18n.cjs
 ```

@@ -1,0 +1,244 @@
+{
+  "page": "WakeOnLanView.vue",
+  "ns": "wakeOnLan",
+  "view": "src/views/WakeOnLanView.vue",
+  "catalog": "src/locales/pages/wakeOnLan.ts",
+  "entries": [
+    {
+      "id": "s1",
+      "zh": "发送魔术包",
+      "kind": "text",
+      "line": 117,
+      "ctx": "<template #header><span>发送魔术包</span></template>",
+      "count": 1,
+      "key": "sendMagicPacket",
+      "en": "Send magic packet",
+      "skip": false
+    },
+    {
+      "id": "s2",
+      "zh": "唤醒",
+      "kind": "text",
+      "line": 125,
+      "ctx": "<el-button type=\"primary\" :icon=\"VideoPlay\" :loading=\"sending\" :disabled=\"!nativeBridgeAvailable\" @click=\"wake(mac, port)\">唤醒</el-button>",
+      "count": 2,
+      "key": "wake",
+      "en": "Wake",
+      "skip": false
+    },
+    {
+      "id": "s3",
+      "zh": "规范化：",
+      "kind": "text",
+      "line": 127,
+      "ctx": "<div v-if=\"previewMac\" class=\"preview mono\">规范化：{{ previewMac }}</div>",
+      "count": 1,
+      "key": "normalized",
+      "en": "Normalized: ",
+      "skip": false
+    },
+    {
+      "id": "s4",
+      "zh": "已连发",
+      "kind": "text",
+      "line": 128,
+      "ctx": "<div v-if=\"lastResult\" class=\"result mono\">",
+      "count": 1,
+      "key": "sentPackets",
+      "en": "Sent ",
+      "skip": false
+    },
+    {
+      "id": "s5",
+      "zh": "包到：",
+      "kind": "text",
+      "line": 129,
+      "ctx": "已连发 {{ lastResult.sent }} 包到：{{ lastResult.broadcast.join('、') }}",
+      "count": 1,
+      "key": "toAddresses",
+      "en": " packets to: ",
+      "skip": false
+    },
+    {
+      "id": "s6",
+      "zh": "目标机需满足：主板/网卡开启 Wake-on-LAN（BIOS 里常叫「网络唤醒 / PCI-E 唤醒」）、系统里网卡属性勾选「魔术封包唤醒」、关机后保持待机供电。 魔术包发出 ≠ 一定唤醒成功（UDP 广播不可靠，宿主已自动连发 3 包并向各网卡定向广播），以目标机是否开机为准； 跨网段需路由器支持定向广播转发。",
+      "kind": "text",
+      "line": 131,
+      "ctx": "<div class=\"tip\">",
+      "count": 1,
+      "key": "requirements",
+      "en": "The target machine must meet: Wake-on-LAN enabled in the motherboard / NIC firmware (often called \"Network Wake / PCI-E Wake\" in the BIOS), \"Wake on Magic Packet\" ticked in the NIC properties, and standby power kept after shutdown.  A sent magic packet does not guarantee a successful wake (UDP broadcast is unreliable; the host already sends 3 packets and also broadcasts to each NIC directly) — the target machine actually powering on is what counts; crossing subnets requires a router that forwards directed broadcasts.",
+      "skip": false
+    },
+    {
+      "id": "s7",
+      "zh": "常用机器（本地保存，最多 20 台）",
+      "kind": "text",
+      "line": 141,
+      "ctx": "<span>常用机器（本地保存，最多 20 台）</span>",
+      "count": 1,
+      "key": "frequentMachines",
+      "en": "Frequent machines (saved locally, up to 20)",
+      "skip": false
+    },
+    {
+      "id": "s8",
+      "zh": "保存当前 MAC",
+      "kind": "text",
+      "line": 144,
+      "ctx": "<el-button size=\"small\" :icon=\"Plus\" @click=\"addMachine\">保存当前 MAC</el-button>",
+      "count": 1,
+      "key": "saveCurrentMac",
+      "en": "Save the current MAC",
+      "skip": false
+    },
+    {
+      "id": "s9",
+      "zh": "填入",
+      "kind": "text",
+      "line": 156,
+      "ctx": "<el-button size=\"small\" text @click=\"useMachine(row)\">填入</el-button>",
+      "count": 1,
+      "key": "useIt",
+      "en": "Use it",
+      "skip": false
+    },
+    {
+      "id": "s10",
+      "zh": "MAC 地址：AA-BB-CC-DD-EE-FF / AA:BB:.. / 无分隔均可",
+      "kind": "attr",
+      "line": 119,
+      "ctx": "<el-input v-model=\"mac\" placeholder=\"MAC 地址：AA-BB-CC-DD-EE-FF / AA:BB:.. / 无分隔均可\" clearable class=\"mac-input mono\" @input=\"showPreview\" @keyup.enter=\"wake(mac, port)\">",
+      "count": 1,
+      "attr": "placeholder",
+      "key": "macPlaceholder",
+      "en": "MAC address: AA-BB-CC-DD-EE-FF / AA:BB:.. / no separator",
+      "skip": false
+    },
+    {
+      "id": "s11",
+      "zh": "端口",
+      "kind": "attr",
+      "line": 122,
+      "ctx": "<el-input v-model=\"port\" placeholder=\"端口\" class=\"port-input mono\">",
+      "count": 2,
+      "attr": "placeholder",
+      "key": "port",
+      "en": "Port",
+      "skip": false
+    },
+    {
+      "id": "s12",
+      "zh": "机器名（可空，默认 MAC）",
+      "kind": "attr",
+      "line": 143,
+      "ctx": "<el-input v-model=\"newName\" placeholder=\"机器名（可空，默认 MAC）\" clearable size=\"small\" class=\"name-input\" @keyup.enter=\"addMachine\" />",
+      "count": 1,
+      "attr": "placeholder",
+      "key": "machineNamePlaceholder",
+      "en": "Machine name (optional, defaults to the MAC)",
+      "skip": false
+    },
+    {
+      "id": "s13",
+      "zh": "机器名",
+      "kind": "attr",
+      "line": 149,
+      "ctx": "<el-table-column prop=\"name\" label=\"机器名\" min-width=\"140\" />",
+      "count": 1,
+      "attr": "label",
+      "key": "colName",
+      "en": "Machine name",
+      "skip": false
+    },
+    {
+      "id": "s14",
+      "zh": "输入 MAC 后点「保存当前 MAC」建立常用列表",
+      "kind": "attr",
+      "line": 162,
+      "ctx": "<el-empty v-else description=\"输入 MAC 后点「保存当前 MAC」建立常用列表\" :image-size=\"64\" />",
+      "count": 1,
+      "attr": "description",
+      "key": "saveMacHint",
+      "en": "Enter a MAC then click \"Save the current MAC\" to build the list",
+      "skip": false
+    },
+    {
+      "id": "s15",
+      "zh": "MAC 地址不合法（需 12 位十六进制，支持 - / : / 无分隔）",
+      "kind": "script",
+      "line": 63,
+      "ctx": "ElMessage.warning('MAC 地址不合法（需 12 位十六进制，支持 - / : / 无分隔）')",
+      "count": 1,
+      "key": "invalidMac",
+      "en": "Invalid MAC address (12 hex digits required; - / : or no separator)",
+      "skip": false
+    },
+    {
+      "id": "s16",
+      "zh": "先输入合法 MAC 再保存",
+      "kind": "script",
+      "line": 82,
+      "ctx": "ElMessage.warning('先输入合法 MAC 再保存')",
+      "count": 1,
+      "key": "needValidMac",
+      "en": "Enter a valid MAC before saving",
+      "skip": false
+    },
+    {
+      "id": "s17",
+      "zh": "最多保存 20 台",
+      "kind": "script",
+      "line": 86,
+      "ctx": "ElMessage.warning('最多保存 20 台')",
+      "count": 1,
+      "key": "maxMachines",
+      "en": "At most 20 machines can be saved",
+      "skip": false
+    },
+    {
+      "id": "s18",
+      "zh": "已保存",
+      "kind": "script",
+      "line": 97,
+      "ctx": "ElMessage.success('已保存')",
+      "count": 1,
+      "key": "saved",
+      "en": "Saved",
+      "skip": false
+    },
+    {
+      "id": "s19",
+      "zh": "魔术包已发出：{X} → {X} 端口 {X}，共 {X} 包",
+      "kind": "script-tpl",
+      "line": 71,
+      "ctx": "ElMessage.success(`魔术包已发出：${norm} → ${r.broadcast.join(' / ')} 端口 ${r.port}，共 ${r.sent} 包`)",
+      "count": 1,
+      "interp": [
+        "norm",
+        "r.broadcast.join(' / ')",
+        "r.port",
+        "r.sent"
+      ],
+      "rawTpl": "魔术包已发出：${norm} → ${r.broadcast.join(' / ')} 端口 ${r.port}，共 ${r.sent} 包",
+      "key": "packetSent",
+      "en": "Magic packet sent: {X} → {X} port {X}, {X} packets in total",
+      "skip": false
+    },
+    {
+      "id": "s20",
+      "zh": "发送失败：{X}",
+      "kind": "script-tpl",
+      "line": 73,
+      "ctx": "ElMessage.error(`发送失败：${(e as Error).message}`)",
+      "count": 1,
+      "interp": [
+        "(e as Error).message"
+      ],
+      "rawTpl": "发送失败：${(e as Error).message}",
+      "key": "sendFailed",
+      "en": "Send failed: {X}",
+      "skip": false
+    }
+  ]
+}

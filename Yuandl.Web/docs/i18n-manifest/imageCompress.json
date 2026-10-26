@@ -1,0 +1,660 @@
+{
+  "page": "ImageCompressView.vue",
+  "ns": "imageCompress",
+  "view": "src/views/ImageCompressView.vue",
+  "catalog": "src/locales/pages/imageCompress.ts",
+  "entries": [
+    {
+      "id": "s1",
+      "zh": "输出格式",
+      "kind": "text",
+      "line": 378,
+      "ctx": "<span class=\"field-label\">输出格式</span>",
+      "count": 1,
+      "key": "outputFormat",
+      "en": "Output format",
+      "skip": false
+    },
+    {
+      "id": "s2",
+      "zh": "当前 WebView 不支持 WebP 导出，会退回 PNG",
+      "kind": "text",
+      "line": 382,
+      "ctx": "<span v-if=\"!supportsWebp\" class=\"field-hint warn\">当前 WebView 不支持 WebP 导出，会退回 PNG</span>",
+      "count": 1,
+      "key": "webpUnsupported",
+      "en": "The current WebView cannot export WebP, it falls back to PNG",
+      "skip": false
+    },
+    {
+      "id": "s3",
+      "zh": "质量",
+      "kind": "text",
+      "line": 384,
+      "ctx": "<span class=\"field-label\">质量</span>",
+      "count": 1,
+      "key": "quality",
+      "en": "Quality",
+      "skip": false
+    },
+    {
+      "id": "s4",
+      "zh": "最大尺寸",
+      "kind": "text",
+      "line": 388,
+      "ctx": "<span class=\"field-label\">最大尺寸</span>",
+      "count": 1,
+      "key": "maxSize",
+      "en": "Max size",
+      "skip": false
+    },
+    {
+      "id": "s5",
+      "zh": "像素（0 = 不限制）",
+      "kind": "text",
+      "line": 392,
+      "ctx": "<span class=\"field-hint\">像素（0 = 不限制）</span>",
+      "count": 1,
+      "key": "pixelLimit",
+      "en": "pixels (0 = no limit)",
+      "skip": false
+    },
+    {
+      "id": "s6",
+      "zh": "水印",
+      "kind": "text",
+      "line": 396,
+      "ctx": "<span class=\"field-label\">水印</span>",
+      "count": 1,
+      "key": "watermark",
+      "en": "Watermark",
+      "skip": false
+    },
+    {
+      "id": "s7",
+      "zh": "不透明度",
+      "kind": "text",
+      "line": 401,
+      "ctx": "<span class=\"field-label\">不透明度</span>",
+      "count": 1,
+      "key": "opacity",
+      "en": "Opacity",
+      "skip": false
+    },
+    {
+      "id": "s8",
+      "zh": "字号",
+      "kind": "text",
+      "line": 403,
+      "ctx": "<span class=\"field-label\">字号</span>",
+      "count": 1,
+      "key": "fontSize",
+      "en": "Font size",
+      "skip": false
+    },
+    {
+      "id": "s9",
+      "zh": "透明区域填底色",
+      "kind": "text",
+      "line": 408,
+      "ctx": "<el-checkbox v-model=\"options.flattenAlpha\">透明区域填底色</el-checkbox>",
+      "count": 1,
+      "key": "flattenAlpha",
+      "en": "Fill transparent areas with the background color",
+      "skip": false
+    },
+    {
+      "id": "s10",
+      "zh": "预设",
+      "kind": "text",
+      "line": 411,
+      "ctx": "<span class=\"preset-label\">预设</span>",
+      "count": 1,
+      "key": "presets",
+      "en": "Presets",
+      "skip": false
+    },
+    {
+      "id": "s11",
+      "zh": "网页图 1920px",
+      "kind": "text",
+      "line": 412,
+      "ctx": "<el-button size=\"small\" text @click=\"applyPreset('web')\">网页图 1920px</el-button>",
+      "count": 1,
+      "key": "presetWeb",
+      "en": "Web 1920px",
+      "skip": false
+    },
+    {
+      "id": "s12",
+      "zh": "缩略图 400px",
+      "kind": "text",
+      "line": 413,
+      "ctx": "<el-button size=\"small\" text @click=\"applyPreset('thumb')\">缩略图 400px</el-button>",
+      "count": 1,
+      "key": "presetThumb",
+      "en": "Thumbnail 400px",
+      "skip": false
+    },
+    {
+      "id": "s13",
+      "zh": "聊天图 1280 / JPEG",
+      "kind": "text",
+      "line": 414,
+      "ctx": "<el-button size=\"small\" text @click=\"applyPreset('chat')\">聊天图 1280 / JPEG</el-button>",
+      "count": 1,
+      "key": "presetChat",
+      "en": "Chat 1280 / JPEG",
+      "skip": false
+    },
+    {
+      "id": "s14",
+      "zh": "恢复默认",
+      "kind": "text",
+      "line": 417,
+      "ctx": "<el-button size=\"small\" text @click=\"resetOptions\">恢复默认</el-button>",
+      "count": 1,
+      "key": "resetDefaults",
+      "en": "Reset to defaults",
+      "skip": false
+    },
+    {
+      "id": "s15",
+      "zh": "清空",
+      "kind": "text",
+      "line": 418,
+      "ctx": "<el-button size=\"small\" text :disabled=\"results.length === 0\" @click=\"clearAll\">清空</el-button>",
+      "count": 1,
+      "key": "clear",
+      "en": "Clear",
+      "skip": false
+    },
+    {
+      "id": "s16",
+      "zh": "重新处理",
+      "kind": "text",
+      "line": 419,
+      "ctx": "<el-button size=\"small\" type=\"primary\" :loading=\"busy\" :disabled=\"files.length === 0\" @click=\"run\">重新处理</el-button>",
+      "count": 1,
+      "key": "reprocess",
+      "en": "Process again",
+      "skip": false
+    },
+    {
+      "id": "s17",
+      "zh": "全部在本机 Canvas 完成，**不上传任何文件**。手机竖拍的 JPEG 会按 EXIF 自动摆正； 转 JPEG 时透明区域会被填上上面的底色（否则会变成黑块）。",
+      "kind": "text",
+      "line": 423,
+      "ctx": "<div class=\"hint\">",
+      "count": 1,
+      "key": "localOnlyHint",
+      "en": "Everything runs in the local Canvas — no file is ever uploaded. Photos taken in portrait are auto-rotated by EXIF; when converting to JPEG, transparent areas are filled with the background color above (otherwise they turn black).",
+      "skip": false
+    },
+    {
+      "id": "s18",
+      "zh": "选择图片",
+      "kind": "text",
+      "line": 432,
+      "ctx": "<label class=\"pick-button\">",
+      "count": 2,
+      "key": "selectImages",
+      "en": "Select images",
+      "skip": false
+    },
+    {
+      "id": "s19",
+      "zh": "从系统选…",
+      "kind": "text",
+      "line": 436,
+      "ctx": "<el-button :disabled=\"!fileBridgeAvailable\" @click=\"pickFromSystem\">从系统选…</el-button>",
+      "count": 1,
+      "key": "pickFromSystem",
+      "en": "Pick from system…",
+      "skip": false
+    },
+    {
+      "id": "s20",
+      "zh": "支持 PNG / JPEG / WebP / GIF / BMP / AVIF，可一次拖入多张",
+      "kind": "text",
+      "line": 438,
+      "ctx": "<div class=\"drop-hint\">支持 PNG / JPEG / WebP / GIF / BMP / AVIF，可一次拖入多张</div>",
+      "count": 1,
+      "key": "dropHint",
+      "en": "PNG / JPEG / WebP / GIF / BMP / AVIF are supported, and you can drop in several at once",
+      "skip": false
+    },
+    {
+      "id": "s21",
+      "zh": "张数",
+      "kind": "text",
+      "line": 446,
+      "ctx": "<span class=\"summary-label\">张数</span>",
+      "count": 1,
+      "key": "countLabel",
+      "en": "Count",
+      "skip": false
+    },
+    {
+      "id": "s22",
+      "zh": "原大小",
+      "kind": "text",
+      "line": 450,
+      "ctx": "<span class=\"summary-label\">原大小</span>",
+      "count": 1,
+      "key": "originalSize",
+      "en": "Original size",
+      "skip": false
+    },
+    {
+      "id": "s23",
+      "zh": "处理后",
+      "kind": "text",
+      "line": 454,
+      "ctx": "<span class=\"summary-label\">处理后</span>",
+      "count": 1,
+      "key": "processedSize",
+      "en": "After processing",
+      "skip": false
+    },
+    {
+      "id": "s24",
+      "zh": "总变化",
+      "kind": "text",
+      "line": 458,
+      "ctx": "<span class=\"summary-label\">总变化</span>",
+      "count": 1,
+      "key": "totalChange",
+      "en": "Total change",
+      "skip": false
+    },
+    {
+      "id": "s25",
+      "zh": "张失败",
+      "kind": "text",
+      "line": 461,
+      "ctx": "<el-tag v-if=\"summary.failed > 0\" size=\"small\" type=\"danger\" effect=\"plain\">{{ summary.failed }} 张失败</el-tag>",
+      "count": 1,
+      "key": "failedCount",
+      "en": "failed",
+      "skip": false
+    },
+    {
+      "id": "s26",
+      "zh": "处理中",
+      "kind": "text",
+      "line": 462,
+      "ctx": "<el-tag v-if=\"busy\" size=\"small\" effect=\"plain\">处理中 {{ progress.done }} / {{ progress.total }}</el-tag>",
+      "count": 1,
+      "key": "processing",
+      "en": "Processing",
+      "skip": false
+    },
+    {
+      "id": "s27",
+      "zh": "保存当前",
+      "kind": "text",
+      "line": 465,
+      "ctx": "<el-button size=\"small\" text :disabled=\"!active || !!active.error\" @click=\"saveActive\">保存当前</el-button>",
+      "count": 1,
+      "key": "saveCurrent",
+      "en": "Save current",
+      "skip": false
+    },
+    {
+      "id": "s28",
+      "zh": "全部打包下载",
+      "kind": "text",
+      "line": 466,
+      "ctx": "<el-button size=\"small\" type=\"primary\" :disabled=\"summary.count === 0\" @click=\"saveAll\">全部打包下载</el-button>",
+      "count": 1,
+      "key": "downloadAll",
+      "en": "Download all as a zip",
+      "skip": false
+    },
+    {
+      "id": "s29",
+      "zh": "预览",
+      "kind": "text",
+      "line": 498,
+      "ctx": "<span class=\"pane-title\">预览</span>",
+      "count": 1,
+      "key": "preview",
+      "en": "Preview",
+      "skip": false
+    },
+    {
+      "id": "s30",
+      "zh": "实时重算中…",
+      "kind": "text",
+      "line": 500,
+      "ctx": "<el-tag v-if=\"previewing\" size=\"small\" type=\"warning\" effect=\"plain\">实时重算中…</el-tag>",
+      "count": 1,
+      "key": "recalculating",
+      "en": "Recomputing…",
+      "skip": false
+    },
+    {
+      "id": "s31",
+      "zh": "实时预览",
+      "kind": "text",
+      "line": 501,
+      "ctx": "<el-tag v-else size=\"small\" type=\"success\" effect=\"plain\">实时预览</el-tag>",
+      "count": 1,
+      "key": "livePreview",
+      "en": "Live preview",
+      "skip": false
+    },
+    {
+      "id": "s32",
+      "zh": "按当前选项重算",
+      "kind": "text",
+      "line": 513,
+      "ctx": "<el-button size=\"small\" text @click=\"rerunActive\">按当前选项重算</el-button>",
+      "count": 1,
+      "key": "rerunActive",
+      "en": "Recompute with the current options",
+      "skip": false
+    },
+    {
+      "id": "s33",
+      "zh": "保存",
+      "kind": "text",
+      "line": 514,
+      "ctx": "<el-button size=\"small\" @click=\"saveActive\">保存</el-button>",
+      "count": 1,
+      "key": "save",
+      "en": "Save",
+      "skip": false
+    },
+    {
+      "id": "s34",
+      "zh": "继续拖入图片可替换当前批次",
+      "kind": "text",
+      "line": 519,
+      "ctx": "<div class=\"drop-strip\" :class=\"{ dragging }\" @dragover.prevent=\"dragging = true\" @dragleave.prevent=\"dragging = false\" @drop.prevent=\"onDrop\">",
+      "count": 1,
+      "key": "dropMoreHint",
+      "en": "Dropping more images replaces the current batch",
+      "skip": false
+    },
+    {
+      "id": "s35",
+      "zh": "留空则不加",
+      "kind": "attr",
+      "line": 397,
+      "ctx": "<el-input v-model=\"options.watermark\" class=\"w-220\" placeholder=\"留空则不加\" clearable />",
+      "count": 1,
+      "attr": "placeholder",
+      "key": "watermarkPlaceholder",
+      "en": "Leave empty for none",
+      "skip": false
+    },
+    {
+      "id": "s36",
+      "zh": "把图片拖到这里，或点下面的按钮",
+      "kind": "attr",
+      "line": 430,
+      "ctx": "<el-empty description=\"把图片拖到这里，或点下面的按钮\">",
+      "count": 1,
+      "attr": "description",
+      "key": "dropHereHint",
+      "en": "Drag the images here, or use the button below",
+      "skip": false
+    },
+    {
+      "id": "s37",
+      "zh": "选一张看预览",
+      "kind": "bind-attr",
+      "line": 509,
+      "ctx": "<el-empty v-else :description=\"active?.error || '选一张看预览'\" :image-size=\"60\" />",
+      "count": 1,
+      "key": "pickOneToPreview",
+      "en": "Pick one to preview",
+      "skip": false
+    },
+    {
+      "id": "s38",
+      "zh": "右下角",
+      "kind": "script",
+      "line": 68,
+      "ctx": "{ value: 'bottom-right', label: '右下角' },",
+      "count": 1,
+      "key": "posBottomRight",
+      "en": "bottom-right",
+      "skip": false
+    },
+    {
+      "id": "s39",
+      "zh": "左下角",
+      "kind": "script",
+      "line": 69,
+      "ctx": "{ value: 'bottom-left', label: '左下角' },",
+      "count": 1,
+      "key": "posBottomLeft",
+      "en": "bottom-left",
+      "skip": false
+    },
+    {
+      "id": "s40",
+      "zh": "右上角",
+      "kind": "script",
+      "line": 70,
+      "ctx": "{ value: 'top-right', label: '右上角' },",
+      "count": 1,
+      "key": "posTopRight",
+      "en": "top-right",
+      "skip": false
+    },
+    {
+      "id": "s41",
+      "zh": "左上角",
+      "kind": "script",
+      "line": 71,
+      "ctx": "{ value: 'top-left', label: '左上角' },",
+      "count": 1,
+      "key": "posTopLeft",
+      "en": "top-left",
+      "skip": false
+    },
+    {
+      "id": "s42",
+      "zh": "居中",
+      "kind": "script",
+      "line": 72,
+      "ctx": "{ value: 'center', label: '居中' },",
+      "count": 1,
+      "key": "posCenter",
+      "en": "center",
+      "skip": false
+    },
+    {
+      "id": "s43",
+      "zh": "平铺",
+      "kind": "script",
+      "line": 73,
+      "ctx": "{ value: 'tile', label: '平铺' },",
+      "count": 1,
+      "key": "posTile",
+      "en": "tile",
+      "skip": false
+    },
+    {
+      "id": "s44",
+      "zh": "没有可处理的图片（支持 PNG / JPEG / WebP / GIF / BMP / AVIF）",
+      "kind": "script",
+      "line": 83,
+      "ctx": "ElMessage.warning('没有可处理的图片（支持 PNG / JPEG / WebP / GIF / BMP / AVIF）')",
+      "count": 1,
+      "key": "noImages",
+      "en": "No images to process (PNG / JPEG / WebP / GIF / BMP / AVIF are supported)",
+      "skip": false
+    },
+    {
+      "id": "s45",
+      "zh": "当前环境不支持系统文件对话框，请直接拖入或用「选择图片」",
+      "kind": "script",
+      "line": 107,
+      "ctx": "ElMessage.warning('当前环境不支持系统文件对话框，请直接拖入或用「选择图片」')",
+      "count": 1,
+      "key": "noFileDialog",
+      "en": "The current environment does not support the system file dialog; drag the images in or use \"Select images\"",
+      "skip": false
+    },
+    {
+      "id": "s46",
+      "zh": "图片 (*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.avif)|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.avif|所有文件 (*.*)|*.*",
+      "kind": "script",
+      "line": 113,
+      "ctx": "filter: '图片 (*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.avif)|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.avif|所有文件 (*.*)|*.*',",
+      "count": 1,
+      "key": "fileFilter",
+      "en": "Image (*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.avif)\\\\|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.avif\\\\|All files (*.*)\\\\|*.*",
+      "skip": false
+    },
+    {
+      "id": "s47",
+      "zh": "保存图片",
+      "kind": "script",
+      "line": 272,
+      "ctx": "const target = await hostApi.file.pickSave({",
+      "count": 1,
+      "key": "saveImage",
+      "en": "Save image",
+      "skip": false
+    },
+    {
+      "id": "s48",
+      "zh": "保存压缩包",
+      "kind": "script",
+      "line": 313,
+      "ctx": "const target = await hostApi.file.pickSave({",
+      "count": 1,
+      "key": "saveZip",
+      "en": "Save the archive",
+      "skip": false
+    },
+    {
+      "id": "s49",
+      "zh": "读取文件失败：{X}",
+      "kind": "script-tpl",
+      "line": 133,
+      "ctx": "ElMessage.error(`读取文件失败：${cause instanceof Error ? cause.message : String(cause)}`)",
+      "count": 1,
+      "interp": [
+        "cause instanceof Error ? cause.message : String(cause)"
+      ],
+      "rawTpl": "读取文件失败：${cause instanceof Error ? cause.message : String(cause)}",
+      "key": "readFailed",
+      "en": "Failed to read the file: {X}",
+      "skip": false
+    },
+    {
+      "id": "s50",
+      "zh": "已处理 {X} 张",
+      "kind": "script-tpl",
+      "line": 165,
+      "ctx": "ElMessage.success(`已处理 ${results.value.length} 张`)",
+      "count": 1,
+      "interp": [
+        "results.value.length"
+      ],
+      "rawTpl": "已处理 ${results.value.length} 张",
+      "key": "processedCount",
+      "en": "{X} processed",
+      "skip": false
+    },
+    {
+      "id": "s51",
+      "zh": "{X} 张成功，{X} 张失败",
+      "kind": "script-tpl",
+      "line": 167,
+      "ctx": "ElMessage.warning(`${results.value.length - failed} 张成功，${failed} 张失败`)",
+      "count": 1,
+      "interp": [
+        "results.value.length - failed",
+        "failed"
+      ],
+      "rawTpl": "${results.value.length - failed} 张成功，${failed} 张失败",
+      "key": "mixedResult",
+      "en": "{X} succeeded, {X} failed",
+      "skip": false
+    },
+    {
+      "id": "s52",
+      "zh": "处理失败：{X}",
+      "kind": "script-tpl",
+      "line": 170,
+      "ctx": "ElMessage.error(`处理失败：${cause instanceof Error ? cause.message : String(cause)}`)",
+      "count": 1,
+      "interp": [
+        "cause instanceof Error ? cause.message : String(cause)"
+      ],
+      "rawTpl": "处理失败：${cause instanceof Error ? cause.message : String(cause)}",
+      "key": "processFailed",
+      "en": "Processing failed: {X}",
+      "skip": false
+    },
+    {
+      "id": "s53",
+      "zh": "已保存到 {X}",
+      "kind": "script-tpl",
+      "line": 282,
+      "ctx": "await hostApi.file.writeBase64(target.path, base64)",
+      "count": 1,
+      "interp": [
+        "target.path"
+      ],
+      "rawTpl": "已保存到 ${target.path}",
+      "key": "savedTo",
+      "en": "Saved to {X}",
+      "skip": false
+    },
+    {
+      "id": "s54",
+      "zh": "保存失败：{X}",
+      "kind": "script-tpl",
+      "line": 285,
+      "ctx": "} catch (cause: unknown) {",
+      "count": 1,
+      "interp": [
+        "toMessage(cause)"
+      ],
+      "rawTpl": "保存失败：${toMessage(cause)}",
+      "key": "saveFailed",
+      "en": "Save failed: {X}",
+      "skip": false
+    },
+    {
+      "id": "s55",
+      "zh": "已保存 {X} 张到 {X}",
+      "kind": "script-tpl",
+      "line": 323,
+      "ctx": "await hostApi.file.writeBase64(target.path, base64)",
+      "count": 1,
+      "interp": [
+        "valid.length",
+        "target.path"
+      ],
+      "rawTpl": "已保存 ${valid.length} 张到 ${target.path}",
+      "key": "savedCount",
+      "en": "{X} images saved to {X}",
+      "skip": false
+    },
+    {
+      "id": "s56",
+      "zh": "打包失败：{X}",
+      "kind": "script-tpl",
+      "line": 334,
+      "ctx": "} catch (cause: unknown) {",
+      "count": 1,
+      "interp": [
+        "toMessage(cause)"
+      ],
+      "rawTpl": "打包失败：${toMessage(cause)}",
+      "key": "zipFailed",
+      "en": "Packaging failed: {X}",
+      "skip": false
+    }
+  ]
+}
