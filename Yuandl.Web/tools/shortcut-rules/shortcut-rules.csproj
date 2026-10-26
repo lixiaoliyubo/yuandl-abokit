@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    快捷键「系统保留组合」规则的行为验证器。
+    ===========================================================================
+    🔴 为什么单独起一个工程：判定逻辑住在宿主（`HotkeyCode.cs`），
+       而宿主是个 WPF 应用（`net8.0-windows` + `UseWPF`），
+       把规则单独抄一份到 JS 里测 = 两份实现必然漂移。
+       这里直接编译宿主那一份源文件（见下面的 Compile Include），
+       测的就是线上跑的那份代码。
+
+    ⚠️ 本工程不在 `源动力官网.sln` 里，不会被主解决方案构建带上；
+       只由 `tools/verify-shortcut-rules.mjs` 调用。
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>SkCheck</RootNamespace>
+    <AssemblyName>shortcut-rules-check</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- 输出目录固定在工程下，避免污染 %TEMP% -->
+    <BaseOutputPath>bin\</BaseOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="..\..\..\Yuandl.DevTools\Models\HotkeyCode.cs" Link="HotkeyCode.cs" />
+  </ItemGroup>
+
+</Project>

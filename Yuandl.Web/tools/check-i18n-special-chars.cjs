@@ -42,17 +42,28 @@ function collectFiles(dir, out = []) {
 
 const problems = [];
 
-for (const file of collectFiles(LOCALES_DIR)) {
-  const rel = path.relative(process.cwd(), file);
-  // 跳过非词条文件（实例、类型基建）
-  if (rel.includes('index.ts') || rel.includes('catalog-types')) continue;
-
-  const src = fs.readFileSync(file, 'utf8');
-  src.split('\n').forEach((line, i) => {
-    // 只看词条值：`: "..."` / `: '...'`（行尾可有逗号）
-    const m = line.match(/:\s*(["'])((?:\\.|(?!\1)[^\\])*)\1\s*,?\s*$/);
-    if (!m) return;
+/**
+ * 🔴 取值方式：扫**整个文件**的 `key: "值"` / `key: '值'`（不按行）。
+ *
+ * 之前是逐行正则 `:\s*(["'])...\1\s*,?\s*$`，只能匹配**值在同一行**的情况。
+ * 但 prettier 会把长文案折行：
+ *
+ *     orderByRequired:
+ *       '目标方言的 OFFSET/FETCH 要求先有 ORDER BY —— ...',
+ *
+ * 这种多行格式的词条**整条被跳过** → 检查器漏报。
+ * 实际踩过的坑：`sqlDialect.notes.sqlServerConcat` 里的裸 `||`，
+ * 正是多行格式，检查器放过了它，浏览器实测才报 `SyntaxError: 2`。
+ */
+function scanValues(src, rel) {
+  // 注释块整体跳过（词条文件头部的说明文字里有大量示例）
+  const body = src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+  // `key: "值"` / `key: '值'`（值可跨行；用非贪婪匹配到配对的引号）
+  const re = /:\s*(["'])((?:\\.|(?!\1)[^\\])*)\1/g;
+  let m;
+  while ((m = re.exec(body))) {
     const raw = m[2];
+    const line = body.slice(0, m.index).split('\n').length;
 
     // 🔴 判定分两层解析来算：
     //    ① TS/JS 字符串字面量：n 个反斜杠 + 竖线 → 运行时剩 floor(n/2) 个反斜杠
@@ -70,18 +81,32 @@ for (const file of collectFiles(LOCALES_DIR)) {
     //    其余花括号（如 CSS 的 `body { }`、JSON 的 `{`）需要转义成 `\\{`。
     const rest = raw.replace(/\{[A-Za-z][A-Za-z0-9_]*\}/g, '');
     const bareBrace = hasBareBrace(rest);
-    if (barePipe || bareBrace) {
+    // 🔴 `@` 是 vue-i18n 的 **linked message** 起始符（`@:some.key`）。
+    //    裸 @ 会让整条词条**编译抛错**（Invalid linked format），
+    //    页面整块渲染失败（App.vue 显示「页面渲染失败」，控制台 SyntaxError）。
+    //    与竖线/花括号同理，源码需写 2 个反斜杠 `\\@`。
+    const bareAt = hasBareAt(raw);
+    if (barePipe || bareBrace || bareAt) {
       problems.push({
         file: rel,
-        line: i + 1,
+        line,
         issues: [
           barePipe ? '竖线转义层数不对（源码需写 \\\\| ，运行时才是 \\|）' : null,
           bareBrace ? '花括号转义层数不对（源码需写 \\\\{ ）' : null,
+          bareAt ? '@ 未转义（源码需写 \\\\@ ，否则 linked message 语法直接编译失败）' : null,
         ].filter(Boolean),
         value: raw.slice(0, 100),
       });
     }
-  });
+  }
+}
+
+for (const file of collectFiles(LOCALES_DIR)) {
+  const rel = path.relative(process.cwd(), file);
+  // 跳过非词条文件（实例、类型基建）
+  if (rel.includes('index.ts') || rel.includes('catalog-types')) continue;
+
+  scanValues(fs.readFileSync(file, 'utf8'), rel);
 }
 
 /**
@@ -107,8 +132,22 @@ function hasBareBrace(raw) {
   return false;
 }
 
+/**
+ * `@` 同理：vue-i18n 把 `@` 当 linked message 起始符（`@:some.key`）。
+ * 裸 @ → 编译直接抛 "Invalid linked format" → 页面整块渲染失败。
+ * 源码里 n 个反斜杠 → 运行时 floor(n/2) 个 → **奇数**才当成已转义。
+ */
+function hasBareAt(raw) {
+  const re = /(\*)@/g;
+  let m;
+  while ((m = re.exec(raw))) {
+    if (Math.floor(m[1].length / 2) % 2 === 0) return true;
+  }
+  return false;
+}
+
 if (!problems.length) {
-  console.log('✅ 所有词条值均无未转义的竖线 / 花括号');
+  console.log('✅ 所有词条值均无未转义的竖线 / 花括号 / @');
   process.exit(0);
 }
 
@@ -119,5 +158,6 @@ for (const p of problems) {
 }
 console.log('');
 console.log('修复方式：源码里竖线写成 \\\\| （两个反斜杠），花括号写成 \\\\{ \\\\}');
-console.log('  —— 单个反斜杠会被 TS 字符串解析层吃掉，运行时仍是裸竖线');
+console.log('  —— 单个反斜杠会被 TS 字符串解析层吃掉，运行时仍是裸字符');
+console.log('  自动修复：node tools/fix-catalog-at.mjs');
 process.exit(1);
