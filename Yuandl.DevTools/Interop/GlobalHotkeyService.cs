@@ -68,7 +68,7 @@ internal sealed class GlobalHotkeyService : IDisposable
     private const int WmHotkey = 0x0312;
 
     /// <summary>Win32: ERROR_HOTKEY_ALREADY_REGISTERED</summary>
-    private const int ErrorHotkeyAlreadyRegistered = 1409;
+    public const int ErrorHotkeyAlreadyRegistered = 1409;
 
     // RegisterHotKey 的修饰键位标志
     private const uint ModAlt = 0x0001;
@@ -132,6 +132,58 @@ internal sealed class GlobalHotkeyService : IDisposable
         _registered[id] = hotkey;
         _nextId++;
         return true;
+    }
+
+    /// <summary>
+    /// 探测某个组合**能不能注册**（只探测，不留下占用）。
+    /// </summary>
+    /// <param name="hotkey">候选组合。</param>
+    /// <param name="error">探测失败时的原因说明（可能被占用，也可能是别的 Win32 错误）。</param>
+    /// <returns>
+    /// Win32 错误码：<c>0</c> = 可以注册（探测用的临时注册已注销）；
+    /// <c>1409</c>（<see cref="ErrorHotkeyAlreadyRegistered"/>）= 已被别的程序占用；
+    /// 其它码 = 探测本身失败（调用方通常**不阻断**用户操作）。
+    /// </returns>
+    /// <remarks>
+    /// <para>
+    /// 实现方式：<b>真注册一次再立刻注销</b>。Win32 没有「只查询不占用」的 API ——
+    /// <c>RegisterHotKey</c> 返回 <see langword="false"/> 就是唯一的答案。
+    /// 成功时立刻 <c>UnregisterHotKey</c>，不留下任何副作用。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>必须在拥有窗口句柄的线程（UI 线程）上调用</b> ——
+    /// <c>WM_HOTKEY</c> 投递到注册线程的消息队列（与 <see cref="TryRegister"/> 同一约束）。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>为什么需要它</b>：静态的「系统保留组合名单」只能覆盖 Windows 自己占的键；
+    /// 第三方 App 抢占的组合（某个播放器抢了 <c>Ctrl+Alt+K</c>）静态查不出来。
+    /// 用户在这类组合上看到的就是「设了却永远没反应」—— 探测一次就能当场拦下。
+    /// </para>
+    /// </remarks>
+    public int ProbeAvailability(GlobalHotkey hotkey, out string? error)
+    {
+        error = null;
+
+        int id = _nextId;
+        bool ok = NativeMethods.RegisterHotKey(
+            _source.Handle,
+            id,
+            ToWin32Modifiers(hotkey.Modifiers),
+            (uint)KeyInterop.VirtualKeyFromKey(hotkey.Key));
+
+        if (ok)
+        {
+            // 探测用的临时注册：立刻放回去，别占着名额影响随后的正式注册
+            NativeMethods.UnregisterHotKey(_source.Handle, id);
+            _nextId++;
+            return 0;
+        }
+
+        int code = Marshal.GetLastWin32Error();
+        error = code == ErrorHotkeyAlreadyRegistered
+            ? $"热键 {hotkey.DisplayText} 已被其他程序占用"
+            : $"注册热键 {hotkey.DisplayText} 失败（Win32 错误 {code}）";
+        return code;
     }
 
     /// <summary>

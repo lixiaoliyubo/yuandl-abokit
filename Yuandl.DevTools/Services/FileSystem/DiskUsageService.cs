@@ -110,9 +110,17 @@ public sealed class DiskUsageService
     /// 避免大目录扫描时把事件总线刷爆 —— 一条消息要序列化 + 过一次 WebView 桥，
     /// 逐文件推等于自杀。回调异常一律吞掉，不能让用户的目录因为 UI 挂了而扫不完。
     /// </param>
-    public Task<UsageOutcome> ScanAsync(string path, int maxChildren, Action<ScanProgress>? onProgress = null)
+    /// <param name="cancellationToken">
+    /// 取消令牌（可选）。用户点「停止」时置位，扫描在下一个检查点抛出
+    /// <see cref="OperationCanceledException"/>，由调用方转成「已取消」的结果。
+    /// </param>
+    public Task<UsageOutcome> ScanAsync(
+        string path,
+        int maxChildren,
+        Action<ScanProgress>? onProgress = null,
+        CancellationToken cancellationToken = default)
     {
-        return Task.Run(() => Scan(path, maxChildren, onProgress));
+        return Task.Run(() => Scan(path, maxChildren, onProgress, cancellationToken), cancellationToken);
     }
 
     /// <summary>列出全部驱动器容量（顶部条形图）。</summary>
@@ -143,7 +151,11 @@ public sealed class DiskUsageService
         return list;
     }
 
-    private static UsageOutcome Scan(string path, int maxChildren, Action<ScanProgress>? onProgress)
+    private static UsageOutcome Scan(
+        string path,
+        int maxChildren,
+        Action<ScanProgress>? onProgress,
+        CancellationToken cancellationToken)
     {
         long startedAt = Environment.TickCount64;
         maxChildren = Math.Clamp(maxChildren <= 0 ? MaxChildrenPerLevel : maxChildren, 10, 2000);
@@ -234,6 +246,13 @@ public sealed class DiskUsageService
         // 本层直接文件各自成项
         foreach (string file in files)
         {
+            // 🔴 取消检查点：每处理一个文件查一次令牌。
+            //    大目录（几十万文件）扫描要几十秒，没有检查点用户点「停止」会毫无反应。
+            //    令牌检查是纳秒级，放在热循环里完全可接受。
+            if (cancellationToken.IsCancellationRequested)
+            {
+                throw new OperationCanceledException(cancellationToken);
+            }
             if (budget-- <= 0)
             {
                 truncated = true;
@@ -268,13 +287,17 @@ public sealed class DiskUsageService
 
         foreach (string dir in subDirs)
         {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                throw new OperationCanceledException(cancellationToken);
+            }
             if (budget <= 0)
             {
                 truncated = true;
                 break;
             }
             Report(dir);
-            (long size, int fileCount, int dirCount) = Measure(dir, ref budget, warnings, (bytes, f, d, cur) =>
+            (long size, int fileCount, int dirCount) = Measure(dir, ref budget, warnings, cancellationToken, (bytes, f, d, cur) =>
             {
                 liveBytes = totalSize + bytes;
                 liveFiles = totalFiles + f;
@@ -348,6 +371,7 @@ public sealed class DiskUsageService
     /// <param name="dir">待统计目录</param>
     /// <param name="budget">剩余条目预算（引用传递，跨调用共享）</param>
     /// <param name="warnings">告警收集</param>
+    /// <param name="cancellationToken">取消令牌：在每个目录与每个文件处检查</param>
     /// <param name="onTick">
     /// 每处理一个文件回调一次（已累计字节 / 文件数 / 目录数 / 当前目录）。
     /// 由调用方决定要不要节流上报 —— Measure 自己不做任何频率控制。
@@ -356,6 +380,7 @@ public sealed class DiskUsageService
         string dir,
         ref int budget,
         List<string> warnings,
+        CancellationToken cancellationToken,
         Action<long, int, int, string>? onTick = null)
     {
         long size = 0;
@@ -366,6 +391,12 @@ public sealed class DiskUsageService
 
         while (stack.Count > 0)
         {
+            // 🔴 取消检查点：每个目录一次（目录级粒度足够，
+            //    因为单个目录内的文件枚举通常在毫秒级完成）。
+            if (cancellationToken.IsCancellationRequested)
+            {
+                throw new OperationCanceledException(cancellationToken);
+            }
             string current = stack.Pop();
             if (budget <= 0)
             {
@@ -375,6 +406,12 @@ public sealed class DiskUsageService
             {
                 foreach (string file in Directory.EnumerateFiles(current))
                 {
+                    // 🔴 取消检查点：文件级。目录里可能有几十万文件，
+                    //    只在目录级检查会让「停止」延迟数秒才生效。
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        throw new OperationCanceledException(cancellationToken);
+                    }
                     if (budget-- <= 0)
                     {
                         break;

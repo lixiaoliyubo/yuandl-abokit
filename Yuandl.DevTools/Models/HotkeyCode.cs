@@ -26,6 +26,60 @@ public sealed class HotkeyCode
     /// <summary>VK_TAB —— 辅助功能快捷键判定用。</summary>
     private const int VkTab = 0x09;
 
+    /// <summary>VK_ESCAPE —— Esc。</summary>
+    private const int VkEsc = 0x1B;
+
+    /// <summary>VK_SPACE —— 空格。</summary>
+    private const int VkSpace = 0x20;
+
+    /// <summary>VK_LEFT —— 方向键左。</summary>
+    private const int VkLeft = 0x25;
+
+    /// <summary>VK_UP —— 方向键上。</summary>
+    private const int VkUp = 0x26;
+
+    /// <summary>VK_RIGHT —— 方向键右。</summary>
+    private const int VkRight = 0x27;
+
+    /// <summary>VK_DOWN —— 方向键下。</summary>
+    private const int VkDown = 0x28;
+
+    /// <summary>VK_SNAPSHOT —— Print Screen。</summary>
+    private const int VkPrintScreen = 0x2C;
+
+    /// <summary>VK_DELETE —— Delete。</summary>
+    private const int VkDel = 0x2E;
+
+    /// <summary>VK_E —— 字母 E。</summary>
+    private const int VkE = 0x45;
+
+    /// <summary>VK_B —— 字母 B。</summary>
+    private const int VkB = 0x42;
+
+    /// <summary>VK_D —— 字母 D。</summary>
+    private const int VkD = 0x44;
+
+    /// <summary>VK_N —— 字母 N。</summary>
+    private const int VkN = 0x4E;
+
+    /// <summary>VK_P —— 字母 P。</summary>
+    private const int VkP = 0x50;
+
+    /// <summary>VK_S —— 字母 S。</summary>
+    private const int VkS = 0x53;
+
+    /// <summary>VK_T —— 字母 T。</summary>
+    private const int VkT = 0x54;
+
+    /// <summary>VK_W —— 字母 W。</summary>
+    private const int VkW = 0x57;
+
+    /// <summary>VK_F1 —— F1。</summary>
+    private const int VkF1 = 0x70;
+
+    /// <summary>VK_F4 —— F4。</summary>
+    private const int VkF4 = 0x73;
+
     /// <summary>Win 键在键列表里的占位值（92 = Windows 键）。</summary>
     public const int WinKeyPlaceholder = 92;
 
@@ -183,10 +237,19 @@ public sealed class HotkeyCode
         return shortcutList;
     }
 
-    /// <summary>组合是否有效：含至少一个修饰键、有主键、且不是辅助功能键。</summary>
+    /// <summary>组合是否有效：含至少一个修饰键、有主键、不是辅助功能键、且不占用系统保留快捷键。</summary>
+    /// <remarks>
+    /// 🔴 需求（用户明确要求）：「快捷键必须以 Windows 键、Ctrl、Alt 或 Shift 开头才有效，
+    ///    而且不能占用电脑快捷键」——系统保留组合由 <see cref="IsSystemReservedShortcut"/> 判定。
+    /// </remarks>
     public bool IsValid()
     {
         if (IsAccessibleShortcut())
+        {
+            return false;
+        }
+
+        if (IsSystemReservedShortcut())
         {
             return false;
         }
@@ -206,6 +269,246 @@ public sealed class HotkeyCode
         return (!Alt && !Ctrl && !Win && Shift && Code == VkTab)
             || (!Alt && !Ctrl && !Win && !Shift && Code == VkTab);
     }
+
+    /// <summary>
+    /// 是否占用了 Windows / 系统级保留快捷键。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 需求（用户明确要求）：「不能占用电脑快捷键」。
+    /// 见 <see cref="GetSystemReservedReason"/> 的完整说明。
+    /// </remarks>
+    public bool IsSystemReservedShortcut() => GetSystemReservedReason() is not null;
+
+    /// <summary>
+    /// 取该组合被系统占用的**原因标识**（<see langword="null"/> = 没被占用）。
+    /// </summary>
+    /// <returns>
+    /// 一个稳定的英文标识（如 <c>taskManager</c>）—— 前端据此查词条渲染，
+    /// 宿主**不回传成品文案**（与「键名换算只有宿主一份实现」同一原则：
+    /// 可枚举的原因标识放宿主，界面文案放 i18n 词条）。
+    /// </returns>
+    /// <remarks>
+    /// <para>
+    /// 🔴 需求（用户明确要求）：「不能占用电脑快捷键」。
+    /// 注册全局热键时若目标组合已被系统占用，<c>RegisterHotKey</c> 会返回
+    /// <c>ERROR_HOTKEY_ALREADY_REGISTERED (1409)</c>，热键**静默失效** ——
+    /// 用户设了却没反应，且没有任何提示。这里就是那道「设之前先拦一道」的闸。
+    /// </para>
+    /// <para>
+    /// 🔴 这里列的是**Windows 自身的系统级保留组合**（Win 键系列、Ctrl+Shift+Esc、
+    /// Alt+Tab、Ctrl+Alt+Del 等），不是应用内部快捷键 ——
+    /// 应用内部重复由「快捷键重复」判定（见 <c>HomeSetShortcut</c>）负责。
+    /// </para>
+    /// <para>
+    /// ⚠️ 名单是**保守**的：只列「一定会被系统占用」的组合。
+    /// 少列一个的后果是热键注册失败（用户能在保存时看到提示）；
+    /// 多列一个的后果是用户设不了某个本来能用的组合（更糟）——
+    /// 所以宁可漏，不可多。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>不是所有「别的程序占用」都能静态判定</b>：某个第三方 App 抢先注册了
+    /// <c>Ctrl+Alt+K</c>，静态名单无从得知。那一类由**注册期真值探测**兜底
+    /// （见 <c>NativeBridge.Home</c> 的试注册逻辑）—— 两层互补，缺一不可。
+    /// </para>
+    /// </remarks>
+    public string? GetSystemReservedReason()
+    {
+        if (Code <= 0)
+        {
+            // 还没按主键，谈不上占用
+            return null;
+        }
+
+        // ---- 规则一：精确匹配表（修饰键集合 + 主键都必须完全一致）----
+        //    🔴 顺序很重要：**先查表再查通则**。
+        //    通则（Win + 单键）会把 Win+Esc / Win+Tab / Win+Space 一并吞掉，
+        //    原因就退化成了「Windows 系统功能」—— 表里更精确的说法会变成死条目。
+        if (SystemReservedCombos.TryGetValue(Signature(ModifierBits(), Code), out string? reason))
+        {
+            return reason;
+        }
+
+        // ---- 规则二：Win + 方向键（带任何修饰键）——窗口贴靠 / 虚拟桌面切换 ----
+        //   Win+← / Win+→ / Win+↑ / Win+↓ / Win+Ctrl+← …
+        if (Win && Code is >= VkLeft and <= VkDown)
+        {
+            return ReasonSnapLayout;
+        }
+
+        // ---- 规则三：Win + 单个主键（没有第二个修饰键）——Windows shell 全占 ----
+        //   Win+E 资源管理器 / Win+R 运行 / Win+D 桌面 / Win+L 锁屏 / Win+I 设置 /
+        //   Win+S 搜索 / Win+X 关机菜单 / Win+1..9 任务栏切换 …
+        if (Win && !Ctrl && !Alt && !Shift)
+        {
+            return ReasonWinShell;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 取当前修饰键的位标志（组合签名用；与 Win32 <c>MOD_*</c> 无关，只是内部编码）。
+    /// </summary>
+    private int ModifierBits()
+    {
+        int bits = 0;
+
+        if (Ctrl)
+        {
+            bits |= ModCtrl;
+        }
+
+        if (Alt)
+        {
+            bits |= ModAlt;
+        }
+
+        if (Shift)
+        {
+            bits |= ModShift;
+        }
+
+        if (Win)
+        {
+            bits |= ModWin;
+        }
+
+        return bits;
+    }
+
+    /// <summary>
+    /// 把「修饰键位标志 + 主键码」拼成一个可放进字典的签名。
+    /// </summary>
+    /// <remarks>
+    /// 高 32 位放修饰键、低 32 位放主键 —— 两者都不可能相互干扰，
+    /// 因此一个 <see cref="long"/> 就能唯一表示一个组合。
+    /// </remarks>
+    private static long Signature(int modifiers, int virtualKey) => ((long)modifiers << 32) | (uint)virtualKey;
+
+    // ---------------------------------------------------------------------------
+    // 系统保留组合的原因标识（前端据此查 i18n 词条）
+    // ---------------------------------------------------------------------------
+
+    /// <summary>原因标识：Windows 安全序列（Ctrl+Alt+Del）。</summary>
+    public const string ReasonSafeSequence = "safeSequence";
+
+    /// <summary>原因标识：系统任务管理器（Ctrl+Shift+Esc）。</summary>
+    public const string ReasonTaskManager = "taskManager";
+
+    /// <summary>原因标识：开始菜单（Ctrl+Esc）。</summary>
+    public const string ReasonStartMenu = "startMenu";
+
+    /// <summary>原因标识：窗口 / 任务切换（Alt+Tab）。</summary>
+    public const string ReasonSwitchWindow = "switchWindow";
+
+    /// <summary>原因标识：取消当前菜单（Alt+Esc）。</summary>
+    public const string ReasonCancelMenu = "cancelMenu";
+
+    /// <summary>原因标识：关闭窗口（Alt+F4 / Win+Esc）。</summary>
+    public const string ReasonCloseWindow = "closeWindow";
+
+    /// <summary>原因标识：任务视图（Win+Tab）。</summary>
+    public const string ReasonTaskView = "taskView";
+
+    /// <summary>原因标识：输入法切换（Win+Space）。</summary>
+    public const string ReasonInputMethod = "inputMethod";
+
+    /// <summary>原因标识：关闭标签页（Ctrl+W / Ctrl+F4）。</summary>
+    public const string ReasonCloseTab = "closeTab";
+
+    /// <summary>原因标识：浏览器重开最近标签页（Ctrl+Shift+T）。</summary>
+    public const string ReasonBrowserReopenTab = "browserReopenTab";
+
+    /// <summary>原因标识：浏览器隐身窗口（Ctrl+Shift+N）。</summary>
+    public const string ReasonBrowserIncognito = "browserIncognito";
+
+    /// <summary>原因标识：浏览器搜索栏（Ctrl+Shift+E）。</summary>
+    public const string ReasonBrowserSearch = "browserSearch";
+
+    /// <summary>原因标识：系统截图（Win+Shift+S / Win+Alt+PrintScreen）。</summary>
+    public const string ReasonScreenshot = "screenshot";
+
+    /// <summary>原因标识：打开文件资源管理器（Win+Shift+E）。</summary>
+    public const string ReasonOpenExplorer = "openExplorer";
+
+    /// <summary>原因标识：新建虚拟桌面（Win+Ctrl+D）。</summary>
+    public const string ReasonVirtualDesktop = "virtualDesktop";
+
+    /// <summary>原因标识：新建通知（Win+Ctrl+N）。</summary>
+    public const string ReasonNotification = "notification";
+
+    /// <summary>原因标识：重置显卡驱动（Win+Ctrl+Shift+B）。</summary>
+    public const string ReasonGraphicsReset = "graphicsReset";
+
+    /// <summary>原因标识：投影模式（Win+Alt+P）。</summary>
+    public const string ReasonProjectMode = "projectMode";
+
+    /// <summary>原因标识：Windows 保留组合（Win + 单键）。</summary>
+    public const string ReasonWinShell = "winShell";
+
+    /// <summary>原因标识：窗口贴靠布局（Win + 方向键）。</summary>
+    public const string ReasonSnapLayout = "snapLayout";
+
+    /// <summary>原因标识：帮助键（F1，系统级）。</summary>
+    public const string ReasonHelp = "help";
+
+    // ---------------------------------------------------------------------------
+    // 组合签名用的修饰键位标志（仅内部编码，与 Win32 MOD_* 无关）
+    // ---------------------------------------------------------------------------
+
+    private const int ModCtrl = 0x01;
+    private const int ModAlt = 0x02;
+    private const int ModShift = 0x04;
+    private const int ModWin = 0x08;
+
+    /// <summary>
+    /// 系统级保留组合的精确匹配表：签名 → 原因标识。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 「修饰键集合必须完全一致」：<c>Ctrl+Shift+Esc</c> 被占用，
+    /// 但 <c>Ctrl+Alt+Shift+Esc</c>（多按一个 Alt）系统并不拦 —— 所以不能用
+    /// 「包含关系」判定，只能用精确签名。
+    /// </remarks>
+    private static readonly Dictionary<long, string> SystemReservedCombos = new()
+    {
+        // ---- 安全序列与任务管理器（系统级，拦不住）----
+        [Signature(ModCtrl | ModAlt, VkDel)] = ReasonSafeSequence,
+        [Signature(ModCtrl | ModShift, VkEsc)] = ReasonTaskManager,
+        [Signature(ModCtrl | ModShift | ModWin, VkEsc)] = ReasonTaskManager,
+
+        // ---- 开始菜单 / 窗口与任务切换 ----
+        [Signature(ModCtrl, VkEsc)] = ReasonStartMenu,
+        [Signature(ModAlt, VkTab)] = ReasonSwitchWindow,
+        [Signature(ModAlt | ModWin, VkTab)] = ReasonSwitchWindow,
+        [Signature(ModAlt, VkEsc)] = ReasonCancelMenu,
+        [Signature(ModAlt, VkF4)] = ReasonCloseWindow,
+        [Signature(ModWin, VkEsc)] = ReasonCloseWindow,
+        [Signature(ModWin, VkTab)] = ReasonTaskView,
+        [Signature(ModWin, VkSpace)] = ReasonInputMethod,
+
+        // ---- 关闭标签页 / 文档（几乎所有应用都占）----
+        [Signature(ModCtrl, VkF4)] = ReasonCloseTab,
+        [Signature(ModCtrl, VkW)] = ReasonCloseTab,
+        [Signature(ModCtrl | ModShift, VkW)] = ReasonCloseWindow,
+
+        // ---- 浏览器通用组合 ----
+        [Signature(ModCtrl | ModShift, VkT)] = ReasonBrowserReopenTab,
+        [Signature(ModCtrl | ModShift, VkN)] = ReasonBrowserIncognito,
+        [Signature(ModCtrl | ModShift, VkE)] = ReasonBrowserSearch,
+
+        // ---- 单键帮助（F1 本身就是系统级帮助键）----
+        [Signature(0, VkF1)] = ReasonHelp,
+
+        // ---- Win 键 + 其他修饰键（Windows 10/11 保留）----
+        [Signature(ModShift | ModWin, VkS)] = ReasonScreenshot,
+        [Signature(ModShift | ModWin, VkE)] = ReasonOpenExplorer,
+        [Signature(ModCtrl | ModWin, VkD)] = ReasonVirtualDesktop,
+        [Signature(ModCtrl | ModWin, VkN)] = ReasonNotification,
+        [Signature(ModCtrl | ModShift | ModWin, VkB)] = ReasonGraphicsReset,
+        [Signature(ModAlt | ModWin, VkD)] = ReasonSnapLayout,
+        [Signature(ModAlt | ModWin, VkP)] = ReasonProjectMode,
+        [Signature(ModAlt | ModWin, VkPrintScreen)] = ReasonScreenshot,
+    };
 
     /// <summary>
     /// 是否应提示「Alt Gr 可能干扰」。

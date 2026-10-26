@@ -25,6 +25,23 @@ public sealed partial class NativeBridge
     private static readonly DiskUsageService DiskUsageServiceInstance = new();
 
     /// <summary>
+    /// 当前正在进行的扫描的取消源（用于「停止」按钮）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 用 <see cref="CancellationTokenSource"/> 而不是直接取消 Task：
+    /// 扫描跑在 <c>Task.Run</c> 的线程池线程上，网页侧的「停止」调用
+    /// 必须能**从另一个线程**打断它 —— CTS 正是为此设计的。
+    /// </para>
+    /// <para>
+    /// 🔴 为什么用 <see cref="Interlocked.Exchange(ref _diskUsageScanCts, ...)"/>：
+    /// 「开始扫描」与「停止扫描」可能并发（用户连点），必须保证
+    /// 换入新 CTS 与取消旧 CTS 之间没有窗口 —— 交换是原子的。
+    /// </para>
+    /// </remarks>
+    private static CancellationTokenSource? _diskUsageScanCts;
+
+    /// <summary>
     /// 扫描一个目录的占用（递归统计体积，返回其直接子项）。
     /// </summary>
     /// <param name="path">目录绝对路径；传空串则返回驱动器清单</param>
@@ -32,6 +49,17 @@ public sealed partial class NativeBridge
     public async Task<string> DiskUsageScan(string path, string maxChildren)
     {
         _ = int.TryParse(maxChildren, out int max);
+
+        // 🔴 取消上一次未完成的扫描，再开新的。
+        //    否则用户快速切换目录时，会有多个扫描同时跑、互相抢 CPU。
+        var cts = new CancellationTokenSource();
+        CancellationTokenSource? previous = Interlocked.Exchange(ref _diskUsageScanCts, cts);
+        if (previous is not null)
+        {
+            try { previous.Cancel(); } catch (ObjectDisposedException) { /* 已释放，忽略 */ }
+            previous.Dispose();
+        }
+
         try
         {
             // 进度回推：扫 C:\ 这种大目录要几十秒，没有进度用户会以为卡死。
@@ -50,7 +78,7 @@ public sealed partial class NativeBridge
                         percent = progress.Percent,
                         elapsedMs = progress.ElapsedMs,
                     });
-                })
+                }, cts.Token)
                 .ConfigureAwait(false);
 
             if (!string.IsNullOrEmpty(outcome.Error))
@@ -59,9 +87,51 @@ public sealed partial class NativeBridge
             }
             return BridgeResult.OkJson(outcome);
         }
+        catch (OperationCanceledException)
+        {
+            // 🔴 取消不是错误：返回专门的错误码，前端据此保留已有结果、不弹错误提示。
+            return BridgeResult.FailJson("ScanCancelled", "扫描已取消");
+        }
         catch (Exception ex)
         {
             return BridgeResult.FailJson("ScanFailed", ex.Message);
+        }
+        finally
+        {
+            // 🔴 只有当 CTS 仍是当前那一个时才清理 —— 期间可能已经开始了新扫描。
+            if (Interlocked.CompareExchange(ref _diskUsageScanCts, null, cts) == cts)
+            {
+                cts.Dispose();
+            }
+        }
+    }
+
+    /// <summary>
+    /// 停止当前正在进行的磁盘扫描（前端「停止」按钮）。
+    /// </summary>
+    /// <remarks>
+    /// 没有正在进行的扫描时也返回成功 —— 用户点停止不该看到报错。
+    /// </remarks>
+    public string DiskUsageCancel()
+    {
+        CancellationTokenSource? cts = Interlocked.Exchange(ref _diskUsageScanCts, null);
+        if (cts is null)
+        {
+            return BridgeResult.OkJson(new { cancelled = false });
+        }
+        try
+        {
+            cts.Cancel();
+            return BridgeResult.OkJson(new { cancelled = true });
+        }
+        catch (ObjectDisposedException)
+        {
+            // 扫描刚好自己结束了 —— 视为已取消，无所谓
+            return BridgeResult.OkJson(new { cancelled = true });
+        }
+        finally
+        {
+            cts.Dispose();
         }
     }
 

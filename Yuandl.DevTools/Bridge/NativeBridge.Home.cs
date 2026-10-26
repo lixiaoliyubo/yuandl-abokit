@@ -1,7 +1,9 @@
+using System.Windows.Input;
 using Yuandl.DevTools.Interop;
 using Yuandl.DevTools.Models;
 using Yuandl.DevTools.Services.Data;
 using Yuandl.DevTools.Services.Home;
+using Yuandl.DevTools.Web;
 using Yuandl.Entity.Enums;
 using Yuandl.Entity.Models;
 
@@ -33,6 +35,20 @@ public sealed partial class NativeBridge
 {
     /// <summary>导航卡片库与热键注册表的共用锁（两者总是成对读写）。</summary>
     private readonly object _homeGate = new();
+
+    /// <summary>
+    /// 全局键盘钩子是否处于激活状态（键鼠录制期间）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 需求（用户明确要求）：「如果有全局钩子应该忽略不处理」。
+    /// 钩子那条通道捕获的按键**只归录制流** —— 不允许流进快捷键设置，
+    /// 否则"在别的程序里打的字"会被误当成用户想设置的组合键。
+    /// <para>
+    /// 这里只读**已存在**的会话（<c>_mouseKeySession?</c>），不触发懒创建 ——
+    /// 没人用过键鼠录制就不该为它凭空造一个会话。
+    /// </para>
+    /// </remarks>
+    private bool GlobalHookActive => _mouseKeySession?.IsRecording == true;
 
     private NavigationCardStore? _navCardStore;
     private NavigationCardHotkeys? _navCardHotkeys;
@@ -77,8 +93,32 @@ public sealed partial class NativeBridge
     /// </remarks>
     public Task<string> HomeDescribeShortcut(string json)
     {
+        // 🔴 需求（用户明确要求）：「如果有全局钩子应该忽略不处理」。
+        //    键鼠录制期间宿主挂着 WH_KEYBOARD_LL 全局钩子，那条通道捕获的按键
+        //    归「录制流」所有 —— 一律不进快捷键设置。
+        if (GlobalHookActive)
+        {
+            return Task.FromResult(BridgeResult.OkJson(new
+            {
+                keys = Array.Empty<object>(),
+                text = string.Empty,
+                valid = false,
+                isEmpty = true,
+                savable = false,
+                singleNonModifier = false,
+                altGr = false,
+                accessible = false,
+                hasMainKey = false,
+                systemReserved = false,
+                reservedKey = (string?)null,
+                ignored = true,
+                ignoredReason = "globalHook",
+            }));
+        }
+
         HotkeyCode shortcut = HotkeyCode.Parse(json);
         List<object> keys = shortcut.GetKeysList();
+        string? reservedKey = shortcut.GetSystemReservedReason();
 
         return Task.FromResult(BridgeResult.OkJson(new
         {
@@ -95,6 +135,13 @@ public sealed partial class NativeBridge
             accessible = shortcut.IsAccessibleShortcut(),
             // 是否按下了主键 —— 有主键时才动保存按钮与错误态
             hasMainKey = shortcut.Code > 0,
+            // 🔴 系统级保留组合（如 Ctrl+Shift+Esc / Alt+Tab / Win+E）：
+            //    前端据此显示「该组合被系统占用」并禁用保存。
+            //    回传的是**稳定标识**而不是成品文案 —— 界面文案走 i18n 词条。
+            systemReserved = reservedKey is not null,
+            reservedKey,
+            ignored = false,
+            ignoredReason = (string?)null,
         }));
     }
 
@@ -119,12 +166,31 @@ public sealed partial class NativeBridge
 
         HotkeyCode shortcut = HotKeyCodeOrEmpty(json);
 
+        // 🔴 需求（用户明确要求）：「如果有全局钩子应该忽略不处理」。
+        //    录制期间全局钩子那条通道的按键归录制流所有，不允许拿来设快捷键。
+        if (GlobalHookActive)
+        {
+            return Task.FromResult(BridgeResult.FailJson(
+                "GlobalHookActive",
+                "键鼠录制进行中，全局钩子捕获的按键不参与快捷键设置"));
+        }
+
         lock (_homeGate)
         {
             (NavigationCardStore? store, string? dbError) = ResolveNavCardStoreLocked();
             if (store is null)
             {
                 return Task.FromResult(FailDbNotConfigured(dbError));
+            }
+
+            // 🔴 系统级保留组合（Ctrl+Shift+Esc / Alt+Tab / Win+E …）：
+            //    单独给一个错误码，前端据此显示「该组合被系统占用」而不是笼统的「无效快捷键」。
+            //    需求（用户明确要求）：「不能占用电脑快捷键」。
+            if (!shortcut.IsEmpty() && shortcut.GetSystemReservedReason() is not null)
+            {
+                return Task.FromResult(BridgeResult.FailJson(
+                    "SystemReservedShortcut",
+                    $"该快捷键被系统占用：{shortcut.ToString()}"));
             }
 
             // 与旧 ComboIsValid 同一条规则：有效组合，或干脆清空
@@ -141,6 +207,16 @@ public sealed partial class NativeBridge
             {
                 // 提示文案逐字对齐旧 Notification.Error("友情提示", "快捷键设置重复")
                 return Task.FromResult(BridgeResult.FailJson("HotkeyDuplicate", "快捷键设置重复"));
+            }
+
+            // 🔴 真值探测：这个组合是不是**已经被别的程序**抢占了？
+            //    静态名单只覆盖 Windows 自己的保留键；第三方 App 抢占的组合静态查不出来。
+            //    不探的后果：用户保存成功、热键却注册不上 → "按了永远没反应"，且没有任何提示。
+            if (!string.IsNullOrEmpty(keyboardValue) && ProbeHotkeyOccupied(shortcut, out string? occupyError))
+            {
+                return Task.FromResult(BridgeResult.FailJson(
+                    "HotkeyOccupied",
+                    occupyError ?? $"该快捷键已被其他程序占用：{keyboardValue}"));
             }
 
             if (!store.UpdateShortcut(cardId, shortcut.ToJson(), keyboardValue))
@@ -417,6 +493,67 @@ public sealed partial class NativeBridge
         }
 
         return HotkeyCode.Parse(json);
+    }
+
+    /// <summary>
+    /// 探测候选组合是否**已被别的程序占用**（真值，不靠静态名单猜）。
+    /// </summary>
+    /// <param name="shortcut">候选组合。</param>
+    /// <param name="error">被占用时的原因说明。</param>
+    /// <returns>被别的程序占用返回 <see langword="true"/>。</returns>
+    /// <remarks>
+    /// <para>
+    /// 🔴 <b>为什么必须有这一层</b>：<see cref="HotkeyCode.GetSystemReservedReason"/>
+    /// 只认 Windows 自己的保留键；某个播放器抢占了 <c>Ctrl+Alt+K</c> 时静态名单无从得知。
+    /// 用户在这类组合上看到的现象是「保存成功、按了永远没反应」——
+    /// 因为 <c>RegisterHotKey</c> 失败只写进诊断日志，不告诉任何人。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>探测必须在 UI 线程做</b>：<c>WM_HOTKEY</c> 投递到注册线程的消息队列，
+    /// 与 <see cref="Interop.GlobalHotkeyService.TryRegister"/> 同一约束。
+    /// </para>
+    /// <para>
+    /// ⚠️ <b>探测失败不阻断保存</b>：宿主热键服务还没起来、或 Win32 报了个别的错，
+    /// 都按「不占用」处理 —— 真正的注册结果在随后的全量重建里还会再验一次，
+    /// 那时失败会写进诊断摘要。宁可放过，不可误杀。
+    /// </para>
+    /// </remarks>
+    private bool ProbeHotkeyOccupied(HotkeyCode shortcut, out string? error)
+    {
+        error = null;
+
+        GlobalHotkeyService? service = _hotkeys;
+        if (service is null)
+        {
+            // 热键服务未初始化（宿主刚起来的极早期）—— 探测不了就不阻断
+            return false;
+        }
+
+        var probe = new GlobalHotkey(
+            "probe:home-set-shortcut",
+            shortcut.ToModifierKeys(),
+            KeyInterop.KeyFromVirtualKey(shortcut.Code));
+
+        try
+        {
+            // 🔴 局部元组承载结果：lambda 内部的 out 变量在 lambda 外不可见
+            (int Code, string? Message) probeResult = _dispatcher.Invoke(() =>
+            {
+                int code = service.ProbeAvailability(probe, out string? probeMessage);
+                return (Code: code, Message: probeMessage);
+            });
+
+            error = probeResult.Message;
+
+            // 只有 1409（已被别的程序注册）才算「占用」；其它 Win32 错误是探测本身失败
+            return probeResult.Code == GlobalHotkeyService.ErrorHotkeyAlreadyRegistered;
+        }
+        catch (Exception ex)
+        {
+            StartupDiagnostics.Write($"[导航卡片] 快捷键占用探测失败：{ex.Message}");
+            error = null;
+            return false;
+        }
     }
 
     /// <summary>取（或建）卡片库。调用方须持 <see cref="_homeGate"/>。</summary>
