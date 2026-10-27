@@ -142,8 +142,8 @@ dotnet publish Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 ^
 ## Contributing
 
 1. Fork and create a branch
-2. Before committing, run `vue-tsc --noEmit` and `check-hardcoded-colors.mjs`
-3. New pages must update `NavItems.cs`, `router/index.ts`, and the matching e2e script
+2. Before committing, run `vue-tsc --noEmit` and `npm run gate:menu`
+3. New pages must update `router/index.ts`, `src/navigation/menu.ts`, and `src/locales/pages/routeTitles.ts` (the gate script cross-checks their route / titleKey / groupKey)
 4. Open a Pull Request
 
 ## Support / Sponsor

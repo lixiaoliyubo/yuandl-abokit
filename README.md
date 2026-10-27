@@ -199,8 +199,8 @@ dotnet publish Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 ^
 ## 参与贡献
 
 1. Fork 本仓库并新建分支
-2. 提交前运行 `vue-tsc --noEmit` 与 `check-hardcoded-colors.mjs`
-3. 新增页面请同步更新 `NavItems.cs`、`router/index.ts` 与对应 e2e 脚本
+2. 提交前运行 `vue-tsc --noEmit` 与 `npm run gate:menu`
+3. 新增页面请同步更新 `router/index.ts`、`src/navigation/menu.ts` 与 `src/locales/pages/routeTitles.ts`（三者的 route / titleKey / groupKey 由门禁脚本交叉校验）
 4. 发起 Pull Request
 
 ## 赞助支持
