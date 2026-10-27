@@ -30,7 +30,7 @@ export type { PageMessages } from '../catalog-types/types'
 //    将来若在本目录放进任何非词条文件（如工具函数），
 //    它的 `mod.default` 会是 undefined，直接炸
 //    `Cannot read properties of undefined (reading 'zh')`。
-const modules = import.meta.glob<{ default?: PageCatalog }>('./*.ts', {
+const modules = import.meta.glob<{ default?: PageCatalog }>(['./*.ts', './*/*.ts'], {
   eager: true,
 })
 
@@ -40,7 +40,8 @@ for (const [path, mod] of Object.entries(modules)) {
   const pair = mod.default
   // 非词条文件没有 `{ zh, en }` default 导出 → 直接跳过
   if (!pair || !pair.zh || !pair.en) continue
-  const ns = path.replace(/^\.\//, '').replace(/\.ts$/, '')
+  // 命名空间 = 文件名（去掉分类目录）：'./encoding/base64.ts' → 'base64'
+  const ns = path.replace(/^\.\//, '').replace(/\.ts$/, '').split('/').pop() ?? ''
   catalogs[ns] = pair
 }
 

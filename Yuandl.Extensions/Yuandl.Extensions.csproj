@@ -27,6 +27,15 @@
 
   <ItemGroup>
     <!--
+      宿主桥接契约已下沉到 Yuandl.Common.Bridge（方案第 19 条 19.2）：
+      BridgeResult / BridgeJson / HostMessageException 是纯 POCO，零 WPF 依赖，
+      服务层（清理 / 网络 / 文件系统…）迁进来后仍然要用它们构造失败信封。
+    -->
+    <Using Include="Yuandl.Common.Bridge" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
       音色清单内嵌资源：EdgeTTSService.GetVoiceInfos 按程序集资源名
       "Yuandl.Extensions.Speech.voices_list.json" 读取。
     -->

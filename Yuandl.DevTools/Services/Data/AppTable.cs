@@ -110,14 +110,14 @@ internal sealed class AppTable<T> : IAppTable
     /// </remarks>
     public int Insert(string json)
     {
-        T? entity = Bridge.BridgeJson.Deserialize<T>(json);
+        T? entity = BridgeJson.Deserialize<T>(json);
         return entity is null ? 0 : _db.Insertable(entity).ExecuteReturnIdentity();
     }
 
     /// <inheritdoc />
     public int InsertMany(string json)
     {
-        List<T>? list = Bridge.BridgeJson.Deserialize<List<T>>(json);
+        List<T>? list = BridgeJson.Deserialize<List<T>>(json);
         return list is null or { Count: 0 } ? 0 : _db.Insertable(list).ExecuteCommand();
     }
 
@@ -140,7 +140,7 @@ internal sealed class AppTable<T> : IAppTable
     /// </remarks>
     public int Update(string json)
     {
-        T? incoming = Bridge.BridgeJson.Deserialize<T>(json);
+        T? incoming = BridgeJson.Deserialize<T>(json);
         if (incoming is null) return 0;
 
         EntityInfo entity = _db.EntityMaintenance.GetEntityInfo<T>();

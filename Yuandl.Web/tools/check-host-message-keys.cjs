@@ -101,14 +101,32 @@ function collectKeyPaths(blockText, basePrefix) {
 }
 
 /** 读所有词条文件，构建「完整路径」集合 */
+/**
+ * 递归列出词条文件（分类子目录只改位置，命名空间仍是文件名）。
+ * @param {string} dir 目录
+ * @param {string[]} out 结果
+ * @returns {string[]} 文件绝对路径
+ */
+function listLocaleFiles(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      listLocaleFiles(full, out);
+    } else if (
+      entry.name.endsWith(".ts") &&
+      entry.name !== "index.ts" &&
+      entry.name !== "routeTitles.ts"
+    ) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
 function loadLocaleKeys() {
   const keys = new Set();
   const pagesDir = path.join(LOCALES_DIR, "pages");
-  const files = [];
-  for (const f of fs.readdirSync(pagesDir)) {
-    if (f.endsWith(".ts") && f !== "index.ts" && f !== "routeTitles.ts")
-      files.push(path.join(pagesDir, f));
-  }
+  const files = listLocaleFiles(pagesDir);
   for (const f of ["common.ts"]) files.push(path.join(LOCALES_DIR, f));
 
   for (const f of files) {
@@ -327,12 +345,7 @@ function collectPlaceholders() {
   const set = new Set();
   const pagesDir = path.join(LOCALES_DIR, "pages");
   const files = [
-    ...fs
-      .readdirSync(pagesDir)
-      .filter(
-        (f) => f.endsWith(".ts") && f !== "index.ts" && f !== "routeTitles.ts",
-      )
-      .map((f) => path.join(pagesDir, f)),
+    ...listLocaleFiles(pagesDir),
     path.join(LOCALES_DIR, "common.ts"),
   ];
   for (const f of files) {
@@ -400,11 +413,33 @@ for (const c of f3) {
 //
 // 有些模块不再回文案，而是回 `pages.<domain>.<section>.<id>`，id 来自 C# 常量类
 // （如 `AdbWarnings.DeviceRequired`）。这类拼接无法靠正则静态求值，
+/**
+ * 按文件名查找词条文件（支持分类子目录）。
+ * @param {string} fileName 词条文件名（含 .ts）
+ * @returns {string} 绝对路径；找不到时返回 pages 根目录下的默认路径
+ */
+function resolveLocaleFile(fileName) {
+  const root = path.join(ROOT, "src", "locales", "pages");
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        const hit = walk(full);
+        if (hit) return hit;
+      } else if (entry.name === fileName) {
+        return full;
+      }
+    }
+    return null;
+  };
+  return walk(root) ?? path.join(root, fileName);
+}
+
 // 故按「常量类 ↔ 词条文件 + 段名」显式登记 —— 新增模块只需加一行。
 const KEYED_WARNING_SOURCES = [
   {
     cs: path.join(CS_DIR, "Services", "Adb", "AdbWarnings.cs"),
-    locale: path.join(ROOT, "src", "locales", "pages", "adb.ts"),
+    locale: resolveLocaleFile("adb.ts"),
     section: "warn",
   },
 ];
@@ -485,7 +520,7 @@ for (const src of KEYED_WARNING_SOURCES) {
 const OPTIMIZE_SETTING_SOURCES = [
   {
     cs: path.join(CS_DIR, "Services", "Optimize", "WinsOptimizerService.cs"),
-    locale: path.join(ROOT, "src", "locales", "pages", "winsOptimizer.ts"),
+    locale: resolveLocaleFile("winsOptimizer.ts"),
     page: "winsOptimizer",
     section: "setting",
   },

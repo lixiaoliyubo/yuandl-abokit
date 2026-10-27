@@ -110,6 +110,8 @@
   -->
   <ItemGroup>
     <Using Include="Yuandl.DevTools.Logging" />
+    <!-- 桥接契约已下沉到 Common（方案 19.2）：全局 using 避免 30+ 个 Bridge partial 逐个加 -->
+    <Using Include="Yuandl.Common.Bridge" />
   </ItemGroup>
 
   <!-- 应用图标：exe 图标 + 供 WPF pack URI 引用（标题栏 / 托盘共用同一份） -->

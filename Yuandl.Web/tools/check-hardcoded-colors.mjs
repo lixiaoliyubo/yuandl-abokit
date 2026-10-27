@@ -147,9 +147,27 @@ function stripComments(line) {
 }
 
 const violations = []
+
+/**
+ * 判断文件是否在白名单里。
+ *
+ * 🔴 白名单键按「分类目录无关」的形式登记（`views/Xxx.vue` / `locales/pages/xxx.ts`），
+ * 因为页面与词条已按 A-I 分类放进子目录（`views/encoding/Xxx.vue`）。
+ * 这里在比较时去掉分类这一层，避免每次移动文件都要改一遍白名单。
+ * @param {string} rel 相对 src 的 posix 路径
+ * @returns {boolean} 是否豁免
+ */
+function isAllowed(rel) {
+  if (ALLOW.has(rel)) return true
+  const normalized = rel
+    .replace(/^views\/(?:common|encoding|string|dataformat|converters|utility|debugging|management|mediaing)\//, 'views/')
+    .replace(/^locales\/pages\/(?:common|encoding|string|dataformat|converters|utility|debugging|management|mediaing)\//, 'locales/pages/')
+  return normalized !== rel && ALLOW.has(normalized)
+}
+
 for (const file of walk(SRC)) {
   const rel = relative(SRC, file).replaceAll('\\', '/')
-  if (ALLOW.has(rel)) continue
+  if (isAllowed(rel)) continue
 
   const text = readFileSync(file, 'utf8')
   text.split(/\r?\n/).forEach((line, i) => {
