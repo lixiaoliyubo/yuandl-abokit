@@ -109,9 +109,11 @@
     日志门面全局可用（AppLog）：60+ 个调用点，逐个文件加 using 只会制造噪音。
   -->
   <ItemGroup>
-    <Using Include="Yuandl.DevTools.Logging" />
+    <Using Include="Yuandl.Common.Logging" />
     <!-- 桥接契约已下沉到 Common（方案 19.2）：全局 using 避免 30+ 个 Bridge partial 逐个加 -->
     <Using Include="Yuandl.Common.Bridge" />
+    <!-- 批 1 迁走的 P/Invoke 常量类在 Extensions.Interop：全局 using 避免逐个文件补 -->
+    <Using Include="Yuandl.Extensions.Interop" />
   </ItemGroup>
 
   <!-- 应用图标：exe 图标 + 供 WPF pack URI 引用（标题栏 / 托盘共用同一份） -->

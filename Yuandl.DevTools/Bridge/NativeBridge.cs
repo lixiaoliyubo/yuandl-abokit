@@ -10,8 +10,9 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Yuandl.DevTools.Interop;
+using Yuandl.Extensions.Interop;
 using Yuandl.DevTools.Services.Data;
-using Yuandl.DevTools.Services.Icons;
+using Yuandl.Extensions.Services.Icons;
 using Yuandl.DevTools.Services.Network;
 
 namespace Yuandl.DevTools.Bridge;

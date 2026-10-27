@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using Yuandl.DevTools.Interop;
+using Yuandl.Extensions.Interop;
 
 namespace Yuandl.DevTools.Services.Network;
 

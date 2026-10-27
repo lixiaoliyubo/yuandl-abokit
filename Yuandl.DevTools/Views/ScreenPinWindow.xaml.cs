@@ -3,7 +3,8 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using Yuandl.DevTools.Interop;
-using Yuandl.DevTools.Services.Shell;
+using Yuandl.Extensions.Interop;
+using Yuandl.Extensions.Services.Shell;
 
 namespace Yuandl.DevTools.Views;
 

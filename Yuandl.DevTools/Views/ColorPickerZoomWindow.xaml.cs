@@ -3,6 +3,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using Yuandl.DevTools.Interop;
+using Yuandl.Extensions.Interop;
 
 namespace Yuandl.DevTools.Views;
 

@@ -3,9 +3,10 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using Yuandl.DevTools.Bridge;
 using Yuandl.DevTools.Interop;
+using Yuandl.Extensions.Interop;
 using Yuandl.DevTools.Services.Data;
 using Yuandl.DevTools.Services.DatabaseSync;
-using Yuandl.DevTools.Services.Shell;
+using Yuandl.Extensions.Services.Shell;
 using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools;
@@ -82,7 +83,7 @@ public partial class App : Application
         base.OnStartup(e);
 
         // 🔴 日志必须最先初始化：启动期的异常（配置 / 数据库 / WebView2）只有落盘才能排障
-        Logging.AppLog.Initialize();
+        AppLog.Initialize();
 
         // 🔴 CodePages 编码（GBK/936 等）在 .NET Core 后被移出核心，必须注册提供程序才能用。
         // 以前只在个别服务类里惰性注册（FrontEnvDev / ApiHttpEngine / LyricSource），
@@ -208,7 +209,7 @@ public partial class App : Application
             }
 
             // ---- 托盘 ----
-            _tray = new TrayIcon(_messageWindow.Source, Services.Shell.NativeShellText.Current.AppTitle);
+            _tray = new TrayIcon(_messageWindow.Source, Yuandl.Extensions.Services.Shell.NativeShellText.Current.AppTitle);
             _tray.Activated += (_, _) => _windows?.EnsureVisible();
             _tray.ShowRequested += (_, _) => _windows?.EnsureVisible();
             _tray.HideRequested += (_, _) => _windows?.HideAll();
@@ -374,7 +375,7 @@ public partial class App : Application
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         // 崩溃兜底对话框：文案同样走前端推送的快照（前端未起来时用内置默认值）
-        NativeShellText text = Services.Shell.NativeShellText.Current;
+        NativeShellText text = Yuandl.Extensions.Services.Shell.NativeShellText.Current;
         MessageBox.Show(
             text.ErrorUnhandled.Replace("{detail}", $"{e.Exception.Message}\n\n{e.Exception}"),
             text.AppTitle,

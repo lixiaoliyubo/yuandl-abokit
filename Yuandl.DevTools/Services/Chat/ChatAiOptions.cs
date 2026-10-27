@@ -1,6 +1,8 @@
 using Yuandl.DevTools.Services.Config;
 using Yuandl.Entity.Enums;
 
+using Yuandl.DevTools.Services.Chat;
+
 namespace Yuandl.DevTools.Services.Chat;
 
 /// <summary>

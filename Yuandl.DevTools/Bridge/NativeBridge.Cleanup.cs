@@ -1,5 +1,5 @@
 using System.IO;
-using Yuandl.DevTools.Services.Cleanup;
+using Yuandl.Extensions.Services.Cleanup;
 
 namespace Yuandl.DevTools.Bridge;
 

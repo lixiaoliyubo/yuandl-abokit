@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 using Yuandl.DevTools.Interop;
+using Yuandl.Extensions.Interop;
 
 namespace Yuandl.DevTools.Bridge;
 

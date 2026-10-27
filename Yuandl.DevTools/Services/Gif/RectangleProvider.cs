@@ -2,7 +2,7 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows;
 using static Yuandl.DevTools.Interop.GdiCaptureInterop;
-using static Yuandl.DevTools.Interop.NativeMethods;
+using static Yuandl.Extensions.Interop.NativeMethods;
 using Point = System.Drawing.Point;
 
 #nullable disable

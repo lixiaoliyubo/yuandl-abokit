@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using Yuandl.DevTools.Services.Music;
-using Yuandl.DevTools.Services.Shell;
+using Yuandl.Extensions.Services.Shell;
 using Yuandl.Entity.Enums;
 
 namespace Yuandl.DevTools.Views;

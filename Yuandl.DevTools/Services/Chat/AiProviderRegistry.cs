@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Yuandl.Entity.Enums;
 
+using Yuandl.DevTools.Services.Chat;
+
 namespace Yuandl.DevTools.Services.Chat;
 
 /// <summary>
