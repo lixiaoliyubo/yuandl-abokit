@@ -63,6 +63,21 @@ for (const match of routerText.matchAll(/@\/views\/([A-Za-z0-9_-]+)\/([A-Za-z0-9
   }
 }
 
+// ④ 宿主 Bridge partial 也按同一套分类存放（namespace 不变，仅目录归类）
+const BRIDGE = path.resolve(__dirname, "../../Yuandl.DevTools/Bridge");
+if (fs.existsSync(BRIDGE)) {
+  for (const name of listDirs(BRIDGE)) {
+    if (!CATEGORIES.includes(name)) {
+      errors.push(`DevTools/Bridge 下出现未知分类目录：${name}`);
+    }
+  }
+  for (const name of fs.readdirSync(BRIDGE)) {
+    if (name.endsWith(".cs")) {
+      errors.push(`DevTools/Bridge/${name} 直接放在根目录，应移入对应分类子目录`);
+    }
+  }
+}
+
 if (errors.length === 0) {
   console.log("[check-taxonomy] OK：views / locales 分类目录与 router 引用一致");
 } else {

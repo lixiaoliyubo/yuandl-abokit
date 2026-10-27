@@ -1884,6 +1884,11 @@ Yuandl.DevTools/Bridge/
 
 > 宿主 Bridge **只移动文件、不改 namespace**（C# 的 namespace 与文件夹不强制绑定），避免大面积 `using` 变更。
 
+> ✅ **宿主 Bridge 已按同一套分类归档**：`Yuandl.DevTools/Bridge` 的 52 个 partial 移入
+> `common/`、`encoding/`、`string/`、`files/`、`network/`、`database/`、`media/`、`system/`、`utility/` 子目录；
+> **namespace 保持 `Yuandl.DevTools.Bridge` 不变**，零 `using` 变更。没有对应 partial 的分类
+> （dataformat / converters / time）不建空目录。门禁 `check-taxonomy.cjs` 已覆盖 Bridge 目录。
+
 ### 18.2 分类映射表（先评审再动手）
 
 新建 `docs/MENU_TAXONOMY.md`，逐行列出：
