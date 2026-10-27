@@ -23,7 +23,7 @@
 - ~~[15. `cm-editor` 高度不要产生页面级滚动](#15-cm-editor-高度不要产生页面级滚动)~~ ✅
 - ~~[16. 加密工具箱页 `el-tabs` 增加内边距](#16-加密工具箱页-el-tabs-增加内边距)~~ ✅
 - ~~[17. 日志全部统一使用 NLog](#17-日志全部统一使用-nlog)~~ ✅
-- [18. 菜单重新分类，并让宿主 Bridge / 前端 locales / views 按分类存放](#18-菜单重新分类并让宿主-bridge--前端-locales--views-按分类存放)
+- ~~[18. 菜单重新分类，并让宿主 Bridge / 前端 locales / views 按分类存放](#18-菜单重新分类并让宿主-bridge--前端-locales--views-按分类存放)~~ ✅
 - [19. 将 Yuandl.DevTools 的 Interop、Services 迁移到 Yuandl.Extensions](#19-将-yuandldevtools-的-interopservices-迁移到-yuandlextensions)
 - ~~[20. 高度自适应补漏：JSON 差异对比、加密工具箱及其它页面](#20-高度自适应补漏json-差异对比加密工具箱及其它页面)~~ ✅
 - ~~[21. 设置页新增「scrcpy 路径」，用于 ADB 投屏](#21-设置页新增scrcpy-路径用于-adb-投屏)~~ ✅
@@ -1844,7 +1844,7 @@ LogManager.ReconfigExistingLoggers();
 
 ---
 
-## 18. 菜单重新分类，并让宿主 Bridge / 前端 locales / views 按分类存放
+## <span style="color:#9ca3af">✅ ~~18. 菜单重新分类，并让宿主 Bridge / 前端 locales / views 按分类存放~~</span>
 
 ### 目标
 
@@ -2192,6 +2192,28 @@ Yuandl.Extensions/
 - 功能回归：ADB、串口、SSH、文件搜索/拆分、垃圾清理、端口转发/扫描/Socket、GIF 编码、API 客户端、FFmpeg、条码、取色/快捷键录制。
 - `check-extension-boundary.cjs` 通过。
 - 回滚方案：每一批单独 commit；出问题 `git revert` 该批即可，不牵连其它批。
+
+
+### 19.10 当前进度（分批执行中）
+
+**已完成**
+
+- 19.2 契约下沉：`BridgeResult` / `BridgeJson` / `HostMessageException` → `Yuandl.Common.Bridge`；
+  日志门面 `AppLog` → `Yuandl.Common.Logging`（宿主与 Extensions 共用同一套 NLog 配置）。
+- 批 1：`Services/Cleanup`、`FileSystem`、`Icons`、`Optimize`、`Registry`、`Remote`、`Serial`、
+  `Shell`、`Speech` 共 22 个文件，以及 `Interop/ElevationHelper`、`NativeMethods`、`PortInterop`
+  共 3 个文件迁入 `Yuandl.Extensions`；`Extensions` 增加 SSH.NET / System.IO.Ports 依赖与
+  `InternalsVisibleTo(Yuandl.DevTools)`。
+
+**未完成（留待批 2 / 批 3）**
+
+- 批 2：`Services/Camera` 与 6 个依赖 `StartupDiagnostics` 的 Interop（`ClipboardInterop`、
+  `GlobalKeyboardHook`、`GlobalMouseHook`、`InputSynthesizer`、`SystemCursors`、`PickerPerf`）。
+- 批 3：`Services/Config`、`DataBrowse`、`FFConverter`、`FrontEnvDev`、`Http`、`Network`、
+  `Barcode`、`Gif`；`Services/Adb` 与 `Services/Chat` 因依赖 `DevTools.Config` 一并留在此批。
+- 批 4（可选）：`Services/Data`、`DatabaseSync`（SqlSugar 依赖）。
+
+> 判断口径未变：文件里出现 `System.Windows` / `Window` / `Dispatcher` / `xaml.cs` 一律不迁。
 
 ---
 
