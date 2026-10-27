@@ -16,16 +16,24 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 internal sealed class BridgeResult
 {
-    /// <summary>业务是否成功。</summary>
+    /// <summary>
+    /// 业务是否成功。
+    /// </summary>
     public bool Ok { get; init; }
 
-    /// <summary>成功时的数据（任意可序列化对象；无返回值时为 <c>null</c>）。</summary>
+    /// <summary>
+    /// 成功时的数据（任意可序列化对象；无返回值时为 <c>null</c>）。
+    /// </summary>
     public object? Data { get; init; }
 
-    /// <summary>失败时机器可读错误码（如 <c>NotFound</c> / <c>Denied</c> / <c>InvalidPath</c>）。</summary>
+    /// <summary>
+    /// 失败时机器可读错误码（如 <c>NotFound</c> / <c>Denied</c> / <c>InvalidPath</c>）。
+    /// </summary>
     public string? Code { get; init; }
 
-    /// <summary>失败时面向用户的说明。</summary>
+    /// <summary>
+    /// 失败时面向用户的说明。
+    /// </summary>
     /// <remarks>
     /// 🔴 <b>这是兜底文本，不是界面文案的正式来源</b>：界面文案一律由前端按
     /// <see cref="MessageKey"/> 渲染。这里保留英文短句是为了「前端词条缺键」时
@@ -42,7 +50,9 @@ internal sealed class BridgeResult
     /// </remarks>
     public string? MessageKey { get; init; }
 
-    /// <summary>词条占位符参数（键名与前端词条里的 <c>{xxx}</c> 一致）。</summary>
+    /// <summary>
+    /// 词条占位符参数（键名与前端词条里的 <c>{xxx}</c> 一致）。
+    /// </summary>
     public object? MessageParams { get; init; }
 
     public static BridgeResult Success(object? data = null) => new() { Ok = true, Data = data };
@@ -50,7 +60,9 @@ internal sealed class BridgeResult
     public static BridgeResult Failure(string code, string message) =>
         new() { Ok = false, Code = code, Message = message };
 
-    /// <summary>失败 + 词条键（推荐：界面文案由前端按语言渲染）。</summary>
+    /// <summary>
+    /// 失败 + 词条键（推荐：界面文案由前端按语言渲染）。
+    /// </summary>
     public static BridgeResult Failure(
         string code,
         string message,
@@ -65,14 +77,20 @@ internal sealed class BridgeResult
             MessageParams = messageParams,
         };
 
-    /// <summary>直接产出成功回复的 JSON —— 即宿主对象方法的返回形态。</summary>
+    /// <summary>
+    /// 直接产出成功回复的 JSON —— 即宿主对象方法的返回形态。
+    /// </summary>
     public static string OkJson(object? data = null) => BridgeJson.Serialize(Success(data));
 
-    /// <summary>直接产出失败回复的 JSON —— 即宿主对象方法的返回形态。</summary>
+    /// <summary>
+    /// 直接产出失败回复的 JSON —— 即宿主对象方法的返回形态。
+    /// </summary>
     public static string FailJson(string code, string message) =>
         BridgeJson.Serialize(Failure(code, message));
 
-    /// <summary>直接产出「失败 + 词条键」回复的 JSON。</summary>
+    /// <summary>
+    /// 直接产出「失败 + 词条键」回复的 JSON。
+    /// </summary>
     public static string FailJson(
         string code,
         string message,
@@ -83,8 +101,12 @@ internal sealed class BridgeResult
     /// <summary>
     /// 把异常映射成失败回复：已知失败走它自带的词条键，其余异常按 <c>{detail}</c> 透出原文。
     /// </summary>
-    /// <param name="code">机器可读错误码。</param>
-    /// <param name="exception">捕获到的异常。</param>
+    /// <param name="code">
+    /// 机器可读错误码。
+    /// </param>
+    /// <param name="exception">
+    /// 捕获到的异常。
+    /// </param>
     public static string FailJsonFromException(string code, Exception exception)
     {
         // 服务层自撰失败：文案完全由前端词条渲染

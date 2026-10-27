@@ -151,7 +151,9 @@ internal static class LyricSource
         }
     }
 
-    /// <summary>导入/添加时的聚合入口：同名文件优先，内嵌兜底。</summary>
+    /// <summary>
+    /// 导入/添加时的聚合入口：同名文件优先，内嵌兜底。
+    /// </summary>
     public static string? CollectFor(string audioPath)
     {
         string? sibling = FindSiblingFile(audioPath);

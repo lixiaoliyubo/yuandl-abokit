@@ -61,7 +61,9 @@ public class OracleBackupProvider : IDatabaseBackup
     #endregion
 
 
-    /// <summary>expdp 工具常见安装路径（备份与还原共用）</summary>
+    /// <summary>
+    /// expdp 工具常见安装路径（备份与还原共用）
+    /// </summary>
     private static readonly string[] OracleToolPaths =
     {
         @"C:\app\Administrator\product\19.0.0\dbhome_1\bin\expdp.exe",
@@ -71,10 +73,14 @@ public class OracleBackupProvider : IDatabaseBackup
         @"C:\Oracle\product\18.0.0\dbhome_1\bin\expdp.exe"
     };
 
-    /// <summary>expdp/impdp 输出错误关键字（备份与还原共用）</summary>
+    /// <summary>
+    /// expdp/impdp 输出错误关键字（备份与还原共用）
+    /// </summary>
     private static readonly string[] OracleErrorMarkers = { "ORA-", "错误" };
 
-    /// <summary>Oracle 标准连接字符串键（不区分大小写）</summary>
+    /// <summary>
+    /// Oracle 标准连接字符串键（不区分大小写）
+    /// </summary>
     private static readonly HashSet<string> OracleStandardKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "data source", "server", "user id", "uid",

@@ -397,18 +397,22 @@ watch(selected, () => {
 .detail-card .kv {
   display: flex;
   gap: 12px;
-  padding: 6px 0;
+  padding: 2px 0;
   border-bottom: 1px dashed var(--el-border-color-lighter);
   font-size: var(--yd-font-xs);
+  line-height: 1.4;
+  align-items: flex-start;
 
   .k {
-    width: 80px;
+    width: 96px;
     flex-shrink: 0;
     color: var(--el-text-color-secondary);
   }
 
   .v {
-    word-break: break-all;
+    flex: 1;
+    min-width: 0;
+    word-break: break-word;
   }
 }
 

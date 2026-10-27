@@ -112,7 +112,6 @@ async function onStart(): Promise<void> {
         <el-input
           v-model="output"
           type="textarea"
-          :rows="18"
           readonly
           class="output"
           :placeholder="$t('pages.ping.outputPlaceholder')"
@@ -133,16 +132,22 @@ async function onStart(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+/* 高度链：页面根 → tabs → tab-pane → 输出框（吃掉剩余高度）。
+   网速盘（202px + 投影）高于一屏时允许滚动，否则底部被裁掉。 */
 .ping-page {
   display: flex;
   flex-direction: column;
   gap: 12px;
   height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .ping-tabs {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 /* 🔴 :deep 规则必须写成**扁平顶层选择器**，不能嵌套进 .ping-tabs 里。
@@ -151,11 +156,18 @@ async function onStart(): Promise<void> {
    现在全站样式统一为 SCSS，嵌套会被 sass 拍平成顶层 —— 但仍保持扁平写法：
    一来与历史结论一致，二来改回纯 CSS 时不会又踩一次。 */
 .ping-tabs :deep(.el-tabs__content) {
-  /* 网速盘（202px + 投影）高于一屏时允许滚动，否则底部被裁掉 */
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
   overflow: auto;
 }
 
 .ping-tabs :deep(.el-tab-pane) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
   padding-bottom: 16px;
 }
 
@@ -180,11 +192,20 @@ async function onStart(): Promise<void> {
   width: 100px;
 }
 
+/* 输出框：吃掉 tab 剩余高度（模板里已去掉 :rows） */
 .output {
   margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
 }
 
 .output :deep(textarea) {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  resize: none;
   font-family: Consolas, monospace;
 }
 </style>

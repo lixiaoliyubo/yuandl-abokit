@@ -8,12 +8,20 @@ namespace Yuandl.DevTools.Interop;
 /// <summary>
 /// 一条全局热键的定义。
 /// </summary>
-/// <param name="Name">用途标识（如 <c>activate-window</c>），用于前端展示与后续可配置化。</param>
-/// <param name="Modifiers">修饰键组合。</param>
-/// <param name="Key">主键。</param>
+/// <param name="Name">
+/// 用途标识（如 <c>activate-window</c>），用于前端展示与后续可配置化。
+/// </param>
+/// <param name="Modifiers">
+/// 修饰键组合。
+/// </param>
+/// <param name="Key">
+/// 主键。
+/// </param>
 public sealed record GlobalHotkey(string Name, ModifierKeys Modifiers, Key Key)
 {
-    /// <summary>面向用户的文本表示，如 <c>Ctrl + Alt + Y</c>。</summary>
+    /// <summary>
+    /// 面向用户的文本表示，如 <c>Ctrl + Alt + Y</c>。
+    /// </summary>
     public string DisplayText { get; } = BuildDisplayText(Modifiers, Key);
 
     private static string BuildDisplayText(ModifierKeys modifiers, Key key)
@@ -67,7 +75,9 @@ internal sealed class GlobalHotkeyService : IDisposable
 {
     private const int WmHotkey = 0x0312;
 
-    /// <summary>Win32: ERROR_HOTKEY_ALREADY_REGISTERED</summary>
+    /// <summary>
+    /// Win32: ERROR_HOTKEY_ALREADY_REGISTERED
+    /// </summary>
     public const int ErrorHotkeyAlreadyRegistered = 1409;
 
     // RegisterHotKey 的修饰键位标志
@@ -76,7 +86,9 @@ internal sealed class GlobalHotkeyService : IDisposable
     private const uint ModShift = 0x0004;
     private const uint ModWin = 0x0008;
 
-    /// <summary>长按不重复触发（工具集的热键都是幂等动作，重复触发只会添乱）。</summary>
+    /// <summary>
+    /// 长按不重复触发（工具集的热键都是幂等动作，重复触发只会添乱）。
+    /// </summary>
     private const uint ModNoRepeat = 0x4000;
 
     private readonly HwndSource _source;
@@ -98,16 +110,22 @@ internal sealed class GlobalHotkeyService : IDisposable
         _source.AddHook(WndProc);
     }
 
-    /// <summary>热键被按下（在 UI 线程上触发）。</summary>
+    /// <summary>
+    /// 热键被按下（在 UI 线程上触发）。
+    /// </summary>
     public event EventHandler<GlobalHotkey>? Pressed;
 
-    /// <summary>已成功注册的热键（只读快照）。</summary>
+    /// <summary>
+    /// 已成功注册的热键（只读快照）。
+    /// </summary>
     public IReadOnlyList<GlobalHotkey> Registered => _registered.Values.ToList();
 
     /// <summary>
     /// 尝试注册一条热键。
     /// </summary>
-    /// <returns>成功返回 <see langword="true"/>；失败时 <paramref name="error"/> 给出可展示的原因。</returns>
+    /// <returns>
+    /// 成功返回 <see langword="true"/>；失败时 <paramref name="error"/> 给出可展示的原因。
+    /// </returns>
     public bool TryRegister(GlobalHotkey hotkey, out string? error)
     {
         error = null;
@@ -137,8 +155,12 @@ internal sealed class GlobalHotkeyService : IDisposable
     /// <summary>
     /// 探测某个组合**能不能注册**（只探测，不留下占用）。
     /// </summary>
-    /// <param name="hotkey">候选组合。</param>
-    /// <param name="error">探测失败时的原因说明（可能被占用，也可能是别的 Win32 错误）。</param>
+    /// <param name="hotkey">
+    /// 候选组合。
+    /// </param>
+    /// <param name="error">
+    /// 探测失败时的原因说明（可能被占用，也可能是别的 Win32 错误）。
+    /// </param>
     /// <returns>
     /// Win32 错误码：<c>0</c> = 可以注册（探测用的临时注册已注销）；
     /// <c>1409</c>（<see cref="ErrorHotkeyAlreadyRegistered"/>）= 已被别的程序占用；
@@ -194,7 +216,9 @@ internal sealed class GlobalHotkeyService : IDisposable
     /// 先按名注销旧组合、再注册新组合。没有本方法就得把整个服务释放重建，
     /// 连「激活窗口」那条固定热键也会一起丢。
     /// </remarks>
-    /// <returns>确实注销了一条返回 <see langword="true"/>；名字不存在返回 <see langword="false"/>。</returns>
+    /// <returns>
+    /// 确实注销了一条返回 <see langword="true"/>；名字不存在返回 <see langword="false"/>。
+    /// </returns>
     public bool TryUnregister(string name)
     {
         int id = 0;

@@ -20,10 +20,14 @@ namespace Yuandl.DevTools.Interop;
 /// </remarks>
 internal static class OverlayCaptureExclusion
 {
-    /// <summary><c>WDA_EXCLUDEFROMCAPTURE</c></summary>
+    /// <summary>
+    /// <c>WDA_EXCLUDEFROMCAPTURE</c>
+    /// </summary>
     private const uint ExcludeFromCapture = 0x11;
 
-    /// <summary>对窗口生效（幂等；窗口句柄尚未创建时返回 <see langword="false"/>）。</summary>
+    /// <summary>
+    /// 对窗口生效（幂等；窗口句柄尚未创建时返回 <see langword="false"/>）。
+    /// </summary>
     public static bool Apply(Window window)
     {
         IntPtr handle = new WindowInteropHelper(window).Handle;

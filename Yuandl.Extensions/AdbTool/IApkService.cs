@@ -11,9 +11,15 @@ public interface IApkService
     /// <summary>
     /// 获取APK文件的详细信息
     /// </summary>
-    /// <param name="packageName">应用包名</param>
-    /// <param name="deviceId">设备ID</param>
-    /// <returns>APK信息对象，如果解析失败则返回null</returns>
+    /// <param name="packageName">
+    /// 应用包名
+    /// </param>
+    /// <param name="deviceId">
+    /// 设备ID
+    /// </param>
+    /// <returns>
+    /// APK信息对象，如果解析失败则返回null
+    /// </returns>
     Task<ApkInfo?> GetApkInfo(string deviceId, string packageName);
 
     /// <summary>

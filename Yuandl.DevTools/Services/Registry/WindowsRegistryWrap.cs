@@ -5,19 +5,29 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Yuandl.DevTools.Services.RegistryWrap;
 
-/// <summary>注册表根键类型枚举。</summary>
+/// <summary>
+/// 注册表根键类型枚举。
+/// </summary>
 public enum RegistryTypeEnum
 {
-    /// <summary>HKEY_CURRENT_USER</summary>
+    /// <summary>
+    /// HKEY_CURRENT_USER
+    /// </summary>
     CurrentUser,
 
-    /// <summary>HKEY_LOCAL_MACHINE</summary>
+    /// <summary>
+    /// HKEY_LOCAL_MACHINE
+    /// </summary>
     LocalMachine,
 
-    /// <summary>HKEY_CLASSES_ROOT</summary>
+    /// <summary>
+    /// HKEY_CLASSES_ROOT
+    /// </summary>
     ClassesRoot,
 
-    /// <summary>HKEY_USERS</summary>
+    /// <summary>
+    /// HKEY_USERS
+    /// </summary>
     Users,
 }
 
@@ -31,96 +41,152 @@ public enum RegistryTypeEnum
 [SupportedOSPlatform("windows")]
 public interface IRegistryKey : IDisposable
 {
-    /// <summary>获取注册表键的名称</summary>
+    /// <summary>
+    /// 获取注册表键的名称
+    /// </summary>
     string Name { get; }
 
-    /// <summary>获取子键的数量</summary>
+    /// <summary>
+    /// 获取子键的数量
+    /// </summary>
     int SubKeyCount { get; }
 
-    /// <summary>获取值的数量</summary>
+    /// <summary>
+    /// 获取值的数量
+    /// </summary>
     int ValueCount { get; }
 
-    /// <summary>获取注册表键的安全句柄</summary>
+    /// <summary>
+    /// 获取注册表键的安全句柄
+    /// </summary>
     SafeRegistryHandle Handle { get; }
 
-    /// <summary>获取所有子键名称的数组</summary>
+    /// <summary>
+    /// 获取所有子键名称的数组
+    /// </summary>
     string[] GetSubKeyNames();
 
-    /// <summary>以只读方式打开指定的子键</summary>
+    /// <summary>
+    /// 以只读方式打开指定的子键
+    /// </summary>
     IRegistryKey? OpenSubKey(string name);
 
-    /// <summary>打开指定的子键，可指定是否可写</summary>
+    /// <summary>
+    /// 打开指定的子键，可指定是否可写
+    /// </summary>
     IRegistryKey? OpenSubKey(string name, bool writable);
 
-    /// <summary>创建新的子键</summary>
+    /// <summary>
+    /// 创建新的子键
+    /// </summary>
     IRegistryKey? CreateSubKey(string subkey);
 
-    /// <summary>创建新的子键，可指定是否可写</summary>
+    /// <summary>
+    /// 创建新的子键，可指定是否可写
+    /// </summary>
     IRegistryKey? CreateSubKey(string subkey, bool writable);
 
-    /// <summary>获取所有值名称的数组</summary>
+    /// <summary>
+    /// 获取所有值名称的数组
+    /// </summary>
     string[] GetValueNames();
 
-    /// <summary>获取指定名称的字符串值</summary>
+    /// <summary>
+    /// 获取指定名称的字符串值
+    /// </summary>
     string GetStringValue(string name);
 
-    /// <summary>获取指定名称的值</summary>
+    /// <summary>
+    /// 获取指定名称的值
+    /// </summary>
     object? GetValue(string name);
 
-    /// <summary>获取指定名称的值，如果不存在则返回默认值</summary>
+    /// <summary>
+    /// 获取指定名称的值，如果不存在则返回默认值
+    /// </summary>
     object GetValue(string name, object defaultValue);
 
-    /// <summary>获取指定名称的值</summary>
+    /// <summary>
+    /// 获取指定名称的值
+    /// </summary>
     T GetValue<T>(string name, object defaultValue);
 
-    /// <summary>按路径与键名读取注册表值</summary>
+    /// <summary>
+    /// 按路径与键名读取注册表值
+    /// </summary>
     T GetValue<T>(string registryPath, string keyName, bool isCreate = false, object? defaultValue = null);
 
-    /// <summary>设置指定名称的值，并指定值类型</summary>
+    /// <summary>
+    /// 设置指定名称的值，并指定值类型
+    /// </summary>
     void SetValue(string name, object value, RegistryValueKind valueKind);
 
-    /// <summary>设置指定名称的值</summary>
+    /// <summary>
+    /// 设置指定名称的值
+    /// </summary>
     void SetValue(string name, object value);
 
-    /// <summary>按路径与键名写入注册表值</summary>
+    /// <summary>
+    /// 按路径与键名写入注册表值
+    /// </summary>
     bool SetValue(string keyPath, string? keyName = null, object? defaultValue = null);
 
-    /// <summary>删除指定名称的值</summary>
+    /// <summary>
+    /// 删除指定名称的值
+    /// </summary>
     void DeleteValue(string name, bool throwOnMissingValue = false);
 
-    /// <summary>按路径删除注册表值或子键</summary>
+    /// <summary>
+    /// 按路径删除注册表值或子键
+    /// </summary>
     bool DeleteValue(string keyPath, string? valueName = null);
 
-    /// <summary>删除指定的子键</summary>
+    /// <summary>
+    /// 删除指定的子键
+    /// </summary>
     void DeleteSubKey(string subkey);
 
-    /// <summary>删除指定的子键树（包括所有子项和数据）</summary>
+    /// <summary>
+    /// 删除指定的子键树（包括所有子项和数据）
+    /// </summary>
     void DeleteSubKeyTree(string subkey, bool throwOnMissingSubKey);
 }
 
 /// <summary>
 /// 注册表根键的默认实现（包装 <see cref="RegistryKey"/>）。
 /// </summary>
-/// <remarks>包装 <see cref="RegistryKey"/> 的根键默认实现。</remarks>
+/// <remarks>
+/// 包装 <see cref="RegistryKey"/> 的根键默认实现。
+/// </remarks>
 [SupportedOSPlatform("windows")]
 public sealed class WindowsRegistryKey : IRegistryKey, IDisposable
 {
-    /// <summary>HKEY_LOCAL_MACHINE 根键</summary>
+    /// <summary>
+    /// HKEY_LOCAL_MACHINE 根键
+    /// </summary>
     public static readonly IRegistryKey WindowsLocalMachine = new WindowsRegistryKey(Registry.LocalMachine);
 
-    /// <summary>HKEY_CURRENT_USER 根键</summary>
+    /// <summary>
+    /// HKEY_CURRENT_USER 根键
+    /// </summary>
     public static readonly IRegistryKey WindowsCurrentUser = new WindowsRegistryKey(Registry.CurrentUser);
 
-    /// <summary>HKEY_CLASSES_ROOT 根键</summary>
+    /// <summary>
+    /// HKEY_CLASSES_ROOT 根键
+    /// </summary>
     public static readonly IRegistryKey WindowsClassesRoot = new WindowsRegistryKey(Registry.ClassesRoot);
 
-    /// <summary>HKEY_USERS 根键</summary>
+    /// <summary>
+    /// HKEY_USERS 根键
+    /// </summary>
     public static readonly IRegistryKey WindowsUsers = new WindowsRegistryKey(Registry.Users);
 
     private bool _disposedValue;
     private readonly RegistryKey _registryKey;
 
-    /// <summary>用给定的 <see cref="RegistryKey"/> 初始化实例。</summary>
+    /// <summary>
+    /// 用给定的 <see cref="RegistryKey"/> 初始化实例。
+    /// </summary>
     public WindowsRegistryKey(RegistryKey registryKey)
     {
         _registryKey = registryKey ?? throw new ArgumentNullException(nameof(registryKey));
@@ -415,7 +481,9 @@ public sealed class WindowsRegistryKey : IRegistryKey, IDisposable
         }
     }
 
-    /// <summary>按目标类型转换默认值；转换失败返回类型默认值。</summary>
+    /// <summary>
+    /// 按目标类型转换默认值；转换失败返回类型默认值。
+    /// </summary>
     private static T GetDefaultValue<T>(object? defaultValue)
     {
         if (defaultValue == null)
@@ -450,7 +518,9 @@ public sealed class WindowsRegistryKey : IRegistryKey, IDisposable
         }
     }
 
-    /// <summary>析构函数，释放非托管资源。</summary>
+    /// <summary>
+    /// 析构函数，释放非托管资源。
+    /// </summary>
     ~WindowsRegistryKey() => Dispose(disposing: false);
 
     /// <inheritdoc />
@@ -464,31 +534,45 @@ public sealed class WindowsRegistryKey : IRegistryKey, IDisposable
 /// <summary>
 /// Windows 注册表访问入口（提供四个根键），支持替换根键实现以便测试。
 /// </summary>
-/// <remarks>提供四个根键的静态入口。</remarks>
+/// <remarks>
+/// 提供四个根键的静态入口。
+/// </remarks>
 public static class WindowsRegistry
 {
     private static readonly Dictionary<RegistryHive, IRegistryKey> s_baseKeys = new();
 
-    /// <summary>HKEY_CURRENT_USER 根键</summary>
+    /// <summary>
+    /// HKEY_CURRENT_USER 根键
+    /// </summary>
     public static IRegistryKey CurrentUser => GetValueOrDefault(RegistryHive.CurrentUser, WindowsRegistryKey.WindowsCurrentUser);
 
-    /// <summary>HKEY_LOCAL_MACHINE 根键</summary>
+    /// <summary>
+    /// HKEY_LOCAL_MACHINE 根键
+    /// </summary>
     public static IRegistryKey LocalMachine => GetValueOrDefault(RegistryHive.LocalMachine, WindowsRegistryKey.WindowsLocalMachine);
 
-    /// <summary>HKEY_CLASSES_ROOT 根键</summary>
+    /// <summary>
+    /// HKEY_CLASSES_ROOT 根键
+    /// </summary>
     public static IRegistryKey ClassesRoot => GetValueOrDefault(RegistryHive.ClassesRoot, WindowsRegistryKey.WindowsClassesRoot);
 
-    /// <summary>HKEY_USERS 根键</summary>
+    /// <summary>
+    /// HKEY_USERS 根键
+    /// </summary>
     public static IRegistryKey Users => GetValueOrDefault(RegistryHive.Users, WindowsRegistryKey.WindowsUsers);
 
-    /// <summary>更改指定注册表根键的实现（测试/模拟场景）。</summary>
+    /// <summary>
+    /// 更改指定注册表根键的实现（测试/模拟场景）。
+    /// </summary>
     public static void ChangeBaseKey(RegistryHive hive, IRegistryKey registryKey)
     {
         s_baseKeys.Remove(hive);
         s_baseKeys.Add(hive, registryKey ?? throw new ArgumentNullException(nameof(registryKey)));
     }
 
-    /// <summary>重置所有自定义注册表根键。</summary>
+    /// <summary>
+    /// 重置所有自定义注册表根键。
+    /// </summary>
     internal static void ResetBaseKey() => s_baseKeys.Clear();
 
     private static IRegistryKey GetValueOrDefault(RegistryHive key, IRegistryKey defaultValue)
@@ -519,10 +603,18 @@ public sealed class RegistryKeyCacheScope : IDisposable
     private readonly Dictionary<string, IRegistryKey> _keys = new(StringComparer.OrdinalIgnoreCase);
     private bool _disposed;
 
-    /// <summary>按 (根键, 路径) 取子键；命中缓存则直接复用。</summary>
-    /// <param name="root">根键。</param>
-    /// <param name="path">子键路径。</param>
-    /// <returns>子键；打开失败（不存在/无权限）返回 <see langword="null"/>。</returns>
+    /// <summary>
+    /// 按 (根键, 路径) 取子键；命中缓存则直接复用。
+    /// </summary>
+    /// <param name="root">
+    /// 根键。
+    /// </param>
+    /// <param name="path">
+    /// 子键路径。
+    /// </param>
+    /// <returns>
+    /// 子键；打开失败（不存在/无权限）返回 <see langword="null"/>。
+    /// </returns>
     public IRegistryKey? Open(IRegistryKey root, string path)
     {
         if (_disposed)
@@ -552,7 +644,9 @@ public sealed class RegistryKeyCacheScope : IDisposable
         return opened;
     }
 
-    /// <summary>关闭并清空所有缓存的键句柄。</summary>
+    /// <summary>
+    /// 关闭并清空所有缓存的键句柄。
+    /// </summary>
     public void Dispose()
     {
         if (_disposed)
@@ -580,10 +674,14 @@ public sealed class RegistryKeyCacheScope : IDisposable
 /// <summary>
 /// 注册表路径解析工厂。
 /// </summary>
-/// <remarks>按根键枚举解析注册表路径。</remarks>
+/// <remarks>
+/// 按根键枚举解析注册表路径。
+/// </remarks>
 public static class RegistryBaseKeyFactory
 {
-    /// <summary>由根键枚举取根键实例。</summary>
+    /// <summary>
+    /// 由根键枚举取根键实例。
+    /// </summary>
     public static IRegistryKey GetRegistryBaseKey(this RegistryTypeEnum baseKey)
     {
         return baseKey switch
@@ -596,7 +694,9 @@ public static class RegistryBaseKeyFactory
         };
     }
 
-    /// <summary>由根键枚举取根键路径字符串。</summary>
+    /// <summary>
+    /// 由根键枚举取根键路径字符串。
+    /// </summary>
     public static string GetRegistryKey(this RegistryTypeEnum baseKey)
     {
         return baseKey switch
@@ -609,7 +709,9 @@ public static class RegistryBaseKeyFactory
         };
     }
 
-    /// <summary>由完整路径取根键实例。</summary>
+    /// <summary>
+    /// 由完整路径取根键实例。
+    /// </summary>
     public static IRegistryKey GetRegistryKey(this string registryPath)
     {
         if (registryPath.StartsWith("HKEY_LOCAL_MACHINE", StringComparison.OrdinalIgnoreCase))
@@ -635,7 +737,9 @@ public static class RegistryBaseKeyFactory
         throw new ArgumentException("Invalid registry path.");
     }
 
-    /// <summary>由完整路径取根键枚举。</summary>
+    /// <summary>
+    /// 由完整路径取根键枚举。
+    /// </summary>
     public static RegistryTypeEnum GetRegistryTypeEnum(this string registryPath)
     {
         if (registryPath.StartsWith("HKEY_LOCAL_MACHINE", StringComparison.OrdinalIgnoreCase))

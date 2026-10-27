@@ -9,7 +9,9 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 internal static class HostMessageNames
 {
-    /// <summary>前端上报：前端路由已变化。payload: <c>{ path }</c></summary>
+    /// <summary>
+    /// 前端上报：前端路由已变化。payload: <c>{ path }</c>
+    /// </summary>
     public const string RouteChanged = "route.changed";
 
     /// <summary>
@@ -24,9 +26,13 @@ internal static class HostMessageNames
     /// </summary>
     public const string DropPathsResolved = "drop.paths";
 
-    /// <summary>宿主回推：全局热键被按下。payload: <c>{ name, display }</c></summary>
+    /// <summary>
+    /// 宿主回推：全局热键被按下。payload: <c>{ name, display }</c>
+    /// </summary>
     public const string HotkeyPressed = "hotkey.pressed";
-    /// <summary>前端请求：打开 WebView2 开发者工具（F11/F12/Ctrl+Shift+I）。仅 Debug 构建响应。</summary>
+    /// <summary>
+    /// 前端请求：打开 WebView2 开发者工具（F11/F12/Ctrl+Shift+I）。仅 Debug 构建响应。
+    /// </summary>
     public const string DevToolsRequest = "devtools.request";
 
     /// <summary>
@@ -40,34 +46,54 @@ internal static class HostMessageNames
     /// </remarks>
     public const string ReloadRequest = "app.reload";
 
-    /// <summary>宿主回推：路由已同步到原生导航。payload: <c>{ path, matched }</c></summary>
+    /// <summary>
+    /// 宿主回推：路由已同步到原生导航。payload: <c>{ path, matched }</c>
+    /// </summary>
     public const string RouteSynced = "route.synced";
 
-    /// <summary>宿主回推：批量替换进度。payload: <c>{ taskId, progress, currentPath }</c></summary>
+    /// <summary>
+    /// 宿主回推：批量替换进度。payload: <c>{ taskId, progress, currentPath }</c>
+    /// </summary>
     public const string TextReplaceProgress = "textreplace.progress";
 
-    /// <summary>宿主回推：批量替换完成。payload: <c>{ taskId, files, count, elapsedMs, canceled }</c></summary>
+    /// <summary>
+    /// 宿主回推：批量替换完成。payload: <c>{ taskId, files, count, elapsedMs, canceled }</c>
+    /// </summary>
     public const string TextReplaceDone = "textreplace.done";
 
-    /// <summary>宿主回推：ping 输出一行。payload: <c>{ taskId, line }</c></summary>
+    /// <summary>
+    /// 宿主回推：ping 输出一行。payload: <c>{ taskId, line }</c>
+    /// </summary>
     public const string PingOutput = "ping.output";
 
-    /// <summary>宿主回推：ping 完成。payload: <c>{ taskId, exitCode }</c></summary>
+    /// <summary>
+    /// 宿主回推：ping 完成。payload: <c>{ taskId, exitCode }</c>
+    /// </summary>
     public const string PingDone = "ping.done";
 
-    /// <summary>宿主回推：注册表扫描到一个匹配。payload: <c>{ taskId, address, valueName, valueData }</c></summary>
+    /// <summary>
+    /// 宿主回推：注册表扫描到一个匹配。payload: <c>{ taskId, address, valueName, valueData }</c>
+    /// </summary>
     public const string RegistryScanResult = "registryscan.result";
 
-    /// <summary>宿主回推：注册表扫描完成。payload: <c>{ taskId, count }</c></summary>
+    /// <summary>
+    /// 宿主回推：注册表扫描完成。payload: <c>{ taskId, count }</c>
+    /// </summary>
     public const string RegistryScanDone = "registryscan.done";
 
-    /// <summary>宿主回推：文件搜索到一个匹配。payload: <c>{ taskId, isDirectory, fileName, filePath, fileSize, lastModified }</c></summary>
+    /// <summary>
+    /// 宿主回推：文件搜索到一个匹配。payload: <c>{ taskId, isDirectory, fileName, filePath, fileSize, lastModified }</c>
+    /// </summary>
     public const string FileSearchResult = "filesearch.result";
 
-    /// <summary>宿主回推：文件搜索完成。payload: <c>{ taskId, count }</c></summary>
+    /// <summary>
+    /// 宿主回推：文件搜索完成。payload: <c>{ taskId, count }</c>
+    /// </summary>
     public const string FileSearchDone = "filesearch.done";
 
-    /// <summary>宿主回推：垃圾清理进度。payload: <c>{ taskId, phase, status, message, currentName, currentIndex, total, percentage }</c></summary>
+    /// <summary>
+    /// 宿主回推：垃圾清理进度。payload: <c>{ taskId, phase, status, message, currentName, currentIndex, total, percentage }</c>
+    /// </summary>
     public const string JunkCleanerProgress = "junkcleaner.progress";
 
     /// <summary>
@@ -92,49 +118,79 @@ internal static class HostMessageNames
     /// </remarks>
     public const string DiskUsageProgress = "diskusage.progress";
 
-    /// <summary>宿主回推：垃圾清理扫描到一个有结果的类别。payload: <c>{ taskId, index, name, size, details[] }</c></summary>
+    /// <summary>
+    /// 宿主回推：垃圾清理扫描到一个有结果的类别。payload: <c>{ taskId, index, name, size, details[] }</c>
+    /// </summary>
     public const string JunkCleanerItem = "junkcleaner.item";
 
-    /// <summary>宿主回推：垃圾清理扫描/清理完成。payload: <c>{ taskId, phase, canceled, totalSize, successItems, failedItems, cancelledItems }</c></summary>
+    /// <summary>
+    /// 宿主回推：垃圾清理扫描/清理完成。payload: <c>{ taskId, phase, canceled, totalSize, successItems, failedItems, cancelledItems }</c>
+    /// </summary>
     public const string JunkCleanerDone = "junkcleaner.done";
 
-    /// <summary>宿主回推：Socket 调试日志一行。payload: <c>{ source, level, message, time }</c></summary>
+    /// <summary>
+    /// 宿主回推：Socket 调试日志一行。payload: <c>{ source, level, message, time }</c>
+    /// </summary>
     public const string SocketLog = "socket.log";
 
-    /// <summary>宿主回推：Socket 服务端开关状态。payload: <c>{ running, text }</c></summary>
+    /// <summary>
+    /// 宿主回推：Socket 服务端开关状态。payload: <c>{ running, text }</c>
+    /// </summary>
     public const string SocketServerState = "socket.server.state";
 
-    /// <summary>宿主回推：Socket 服务端客户端列表变化。payload: <c>{ clients: [{ connId, ip, port }] }</c></summary>
+    /// <summary>
+    /// 宿主回推：Socket 服务端客户端列表变化。payload: <c>{ clients: [{ connId, ip, port }] }</c>
+    /// </summary>
     public const string SocketServerClients = "socket.server.clients";
 
-    /// <summary>宿主回推：Socket 客户端状态。payload: <c>{ on, text, connected, connId }</c></summary>
+    /// <summary>
+    /// 宿主回推：Socket 客户端状态。payload: <c>{ on, text, connected, connId }</c>
+    /// </summary>
     public const string SocketClientState = "socket.client.state";
 
-    /// <summary>宿主回推：MQTT 调试日志一行。payload: <c>{ source, level, message, time }</c></summary>
+    /// <summary>
+    /// 宿主回推：MQTT 调试日志一行。payload: <c>{ source, level, message, time }</c>
+    /// </summary>
     public const string MqttLog = "mqtt.log";
 
-    /// <summary>宿主回推：MQTT broker 开关状态。payload: <c>{ running, text }</c></summary>
+    /// <summary>
+    /// 宿主回推：MQTT broker 开关状态。payload: <c>{ running, text }</c>
+    /// </summary>
     public const string MqttServerState = "mqtt.server.state";
 
-    /// <summary>宿主回推：MQTT broker 已连接客户端列表。payload: <c>{ clients: [{ clientId, endpoint }] }</c></summary>
+    /// <summary>
+    /// 宿主回推：MQTT broker 已连接客户端列表。payload: <c>{ clients: [{ clientId, endpoint }] }</c>
+    /// </summary>
     public const string MqttServerClients = "mqtt.server.clients";
 
-    /// <summary>宿主回推：MQTT 客户端状态。payload: <c>{ running, text }</c></summary>
+    /// <summary>
+    /// 宿主回推：MQTT 客户端状态。payload: <c>{ running, text }</c>
+    /// </summary>
     public const string MqttClientState = "mqtt.client.state";
 
-    /// <summary>宿主回推：串口状态（开关 / 计数 / 状态文本 / 可用串口）。payload: <c>{ open, buttonText, portText, ports[], rxCount, txCount, paused }</c></summary>
+    /// <summary>
+    /// 宿主回推：串口状态（开关 / 计数 / 状态文本 / 可用串口）。payload: <c>{ open, buttonText, portText, ports[], rxCount, txCount, paused }</c>
+    /// </summary>
     public const string SerialState = "serial.state";
 
-    /// <summary>宿主回推：串口接收区文本。payload: <c>{ text, append }</c>（append=false 表示整体替换）</summary>
+    /// <summary>
+    /// 宿主回推：串口接收区文本。payload: <c>{ text, append }</c>（append=false 表示整体替换）
+    /// </summary>
     public const string SerialRx = "serial.rx";
 
-    /// <summary>宿主回推：数据库同步进度。payload: <c>{ taskId, taskName, totalTables, completedTables, overallProgress, status, currentTableName, elapsedSeconds, estimatedRemainingSeconds, message, totalRows, syncedRows }</c></summary>
+    /// <summary>
+    /// 宿主回推：数据库同步进度。payload: <c>{ taskId, taskName, totalTables, completedTables, overallProgress, status, currentTableName, elapsedSeconds, estimatedRemainingSeconds, message, totalRows, syncedRows }</c>
+    /// </summary>
     public const string DbSyncProgress = "dbsync.progress";
 
-    /// <summary>宿主回推：数据库同步任务结束。payload: <c>{ taskId, taskName, status, message, isComple }</c></summary>
+    /// <summary>
+    /// 宿主回推：数据库同步任务结束。payload: <c>{ taskId, taskName, status, message, isComple }</c>
+    /// </summary>
     public const string DbSyncCompleted = "dbsync.completed";
 
-    /// <summary>宿主回推：端口转发日志一行。payload: <c>{ id, message }</c>（时间戳前缀由页面拼）</summary>
+    /// <summary>
+    /// 宿主回推：端口转发日志一行。payload: <c>{ id, message }</c>（时间戳前缀由页面拼）
+    /// </summary>
     public const string PortProxyLog = "portproxy.log";
 
     /// <summary>
@@ -378,7 +434,9 @@ internal static class HostMessageNames
     /// </remarks>
     public const string RecorderDone = "recorder.done";
 
-    /// <summary>宿主回推：键鼠回放进度。payload: <c>{ remainSeconds, loop }</c></summary>
+    /// <summary>
+    /// 宿主回推：键鼠回放进度。payload: <c>{ remainSeconds, loop }</c>
+    /// </summary>
     /// <remarks>
     /// 倒计时阶段每秒一条（<c>loop=0</c>），正式回放阶段每轮开头一条（<c>remainSeconds=0</c>）。
     /// 页面据此刷新"剩余 N 秒"与"第 N 轮"。与 <see cref="MouseKeyDone"/> 的区别：
@@ -426,23 +484,35 @@ internal static class HostMessageNames
     public const string ThemeChanged = "theme.changed";
 }
 
-/// <summary><see cref="HostMessageNames.RouteChanged"/> 的负载。</summary>
+/// <summary>
+/// <see cref="HostMessageNames.RouteChanged"/> 的负载。
+/// </summary>
 internal sealed class RouteChangedPayload
 {
-    /// <summary>前端路由 path，如 <c>/bridge</c>。</summary>
+    /// <summary>
+    /// 前端路由 path，如 <c>/bridge</c>。
+    /// </summary>
     public string? Path { get; init; }
 }
 
-/// <summary><see cref="HostMessageNames.DropPathsRequest"/> 的负载。</summary>
+/// <summary>
+/// <see cref="HostMessageNames.DropPathsRequest"/> 的负载。
+/// </summary>
 internal sealed class DropPathsRequestPayload
 {
-    /// <summary>前端生成的请求 ID，宿主原样回填，用于把应答与请求配对。</summary>
+    /// <summary>
+    /// 前端生成的请求 ID，宿主原样回填，用于把应答与请求配对。
+    /// </summary>
     public string? RequestId { get; init; }
 }
 
-/// <summary><see cref="HostMessageNames.ThemeChanged"/> 的负载。</summary>
+/// <summary>
+/// <see cref="HostMessageNames.ThemeChanged"/> 的负载。
+/// </summary>
 internal sealed class ThemeChangedPayload
 {
-    /// <summary>生效主题名：<c>light</c> / <c>dark</c> / <c>custom</c>。</summary>
+    /// <summary>
+    /// 生效主题名：<c>light</c> / <c>dark</c> / <c>custom</c>。
+    /// </summary>
     public string? Theme { get; init; }
 }

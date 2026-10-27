@@ -37,7 +37,9 @@ public sealed partial class NativeBridge
     // 规则清单（CRUD）
     // ---------------------------------------------------------------------
 
-    /// <summary>取全部转发规则，并附上"当前是否正在转发"。</summary>
+    /// <summary>
+    /// 取全部转发规则，并附上"当前是否正在转发"。
+    /// </summary>
     public Task<string> PortProxyList()
     {
         lock (_portProxyGate)
@@ -66,7 +68,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>当前正在转发的规则 ID（页面挂载时对齐按钮状态）。</summary>
+    /// <summary>
+    /// 当前正在转发的规则 ID（页面挂载时对齐按钮状态）。
+    /// </summary>
     public Task<string> PortProxyRunningIds()
     {
         lock (_portProxyGate)
@@ -75,12 +79,24 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>新增一条转发规则（校验通过后落库）。</summary>
-    /// <param name="localPort">本地端口。</param>
-    /// <param name="remoteHost">远程主机。</param>
-    /// <param name="remotePort">远程端口。</param>
-    /// <param name="remark">备注（可为空）。</param>
-    /// <param name="isEnabled">是否启用。</param>
+    /// <summary>
+    /// 新增一条转发规则（校验通过后落库）。
+    /// </summary>
+    /// <param name="localPort">
+    /// 本地端口。
+    /// </param>
+    /// <param name="remoteHost">
+    /// 远程主机。
+    /// </param>
+    /// <param name="remotePort">
+    /// 远程端口。
+    /// </param>
+    /// <param name="remark">
+    /// 备注（可为空）。
+    /// </param>
+    /// <param name="isEnabled">
+    /// 是否启用。
+    /// </param>
     public Task<string> PortProxyAdd(
         string localPort, string remoteHost, string remotePort, string remark, string isEnabled)
     {
@@ -115,13 +131,27 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>保存（更新）一条转发规则。</summary>
-    /// <param name="id">规则主键。</param>
-    /// <param name="localPort">本地端口。</param>
-    /// <param name="remoteHost">远程主机。</param>
-    /// <param name="remotePort">远程端口。</param>
-    /// <param name="remark">备注（可为空）。</param>
-    /// <param name="isEnabled">是否启用。</param>
+    /// <summary>
+    /// 保存（更新）一条转发规则。
+    /// </summary>
+    /// <param name="id">
+    /// 规则主键。
+    /// </param>
+    /// <param name="localPort">
+    /// 本地端口。
+    /// </param>
+    /// <param name="remoteHost">
+    /// 远程主机。
+    /// </param>
+    /// <param name="remotePort">
+    /// 远程端口。
+    /// </param>
+    /// <param name="remark">
+    /// 备注（可为空）。
+    /// </param>
+    /// <param name="isEnabled">
+    /// 是否启用。
+    /// </param>
     public Task<string> PortProxySave(
         string id, string localPort, string remoteHost, string remotePort, string remark, string isEnabled)
     {
@@ -162,8 +192,12 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>删除一条转发规则；若它正在转发则先停掉。</summary>
-    /// <param name="id">规则主键。</param>
+    /// <summary>
+    /// 删除一条转发规则；若它正在转发则先停掉。
+    /// </summary>
+    /// <param name="id">
+    /// 规则主键。
+    /// </param>
     public Task<string> PortProxyDelete(string id)
     {
         if (!TryReadId(id, out int ruleId))
@@ -190,8 +224,12 @@ public sealed partial class NativeBridge
     // 转发启停
     // ---------------------------------------------------------------------
 
-    /// <summary>开始转发指定规则（规则参数从库里读，避免信任页面快照）。</summary>
-    /// <param name="id">规则主键。</param>
+    /// <summary>
+    /// 开始转发指定规则（规则参数从库里读，避免信任页面快照）。
+    /// </summary>
+    /// <param name="id">
+    /// 规则主键。
+    /// </param>
     public Task<string> PortProxyStart(string id)
     {
         if (!TryReadId(id, out int ruleId))
@@ -219,8 +257,12 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>停止转发指定规则。</summary>
-    /// <param name="id">规则主键。</param>
+    /// <summary>
+    /// 停止转发指定规则。
+    /// </summary>
+    /// <param name="id">
+    /// 规则主键。
+    /// </param>
     public Task<string> PortProxyStop(string id)
     {
         if (!TryReadId(id, out int ruleId))
@@ -279,7 +321,9 @@ public sealed partial class NativeBridge
         return (store, problem);
     }
 
-    /// <summary>取转发服务实例，无则创建并挂上日志事件（调用方须持锁）。</summary>
+    /// <summary>
+    /// 取转发服务实例，无则创建并挂上日志事件（调用方须持锁）。
+    /// </summary>
     private PortForwardingService GetOrCreateForwardingLocked()
     {
         if (_portForwarding is null)
@@ -291,7 +335,9 @@ public sealed partial class NativeBridge
         return _portForwarding;
     }
 
-    /// <summary>把转发日志转成 <c>portproxy.log</c> 消息（时间戳前缀由页面拼）。</summary>
+    /// <summary>
+    /// 把转发日志转成 <c>portproxy.log</c> 消息（时间戳前缀由页面拼）。
+    /// </summary>
     private void OnPortProxyLog(PortForwardLogEntry entry) =>
         _eventHub.Publish(HostMessageNames.PortProxyLog, new
         {
@@ -309,11 +355,21 @@ public sealed partial class NativeBridge
     /// 四类校验的<b>顺序</b>保持不变（本地端口 → 远程端口 → 远程主机 → 重复 → 被占用），
     /// 这样"同时填错两处"时报的是同一条。错误码与话术一一对应，由 Vue 复述。
     /// </remarks>
-    /// <param name="store">规则库（查重与占用检查用）。</param>
-    /// <param name="selfId">当前规则主键（新增传 0，用于排除自身）。</param>
-    /// <param name="localPort">本地端口。</param>
-    /// <param name="remoteHost">远程主机。</param>
-    /// <param name="remotePort">远程端口。</param>
+    /// <param name="store">
+    /// 规则库（查重与占用检查用）。
+    /// </param>
+    /// <param name="selfId">
+    /// 当前规则主键（新增传 0，用于排除自身）。
+    /// </param>
+    /// <param name="localPort">
+    /// 本地端口。
+    /// </param>
+    /// <param name="remoteHost">
+    /// 远程主机。
+    /// </param>
+    /// <param name="remotePort">
+    /// 远程端口。
+    /// </param>
     private static (string Code, string Message)? ValidateRule(
         PortProxyStore store, int selfId, string localPort, string remoteHost, string remotePort)
     {
@@ -348,7 +404,9 @@ public sealed partial class NativeBridge
         return null;
     }
 
-    /// <summary>解析布尔参数（桥接参数只支持字符串）。</summary>
+    /// <summary>
+    /// 解析布尔参数（桥接参数只支持字符串）。
+    /// </summary>
     private static bool ParseFlag(string value) =>
         string.Equals(value, "true", StringComparison.OrdinalIgnoreCase) || value == "1";
 }

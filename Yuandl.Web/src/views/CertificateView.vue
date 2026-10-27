@@ -244,13 +244,12 @@ async function paste(): Promise<void> {
         <el-input
           v-model="inputValue"
           type="textarea"
-          :rows="8"
+          :autosize="{ minRows: 3, maxRows: 6 }"
           :placeholder="$t('pages.certificate.inputPlaceholder')"
         />
         <el-input
           v-model="passwordValue"
           type="password"
-          :rows="8"
           :placeholder="$t('pages.certificate.passwordPlaceholder')"
         />
       </div>
@@ -276,7 +275,6 @@ async function paste(): Promise<void> {
       <el-input
         v-model="outputValue"
         type="textarea"
-        :rows="16"
         readonly
         class="output"
         :placeholder="$t('pages.certificate.outputPlaceholder')"
@@ -286,10 +284,35 @@ async function paste(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+/* 高度链：页面根 → 输出卡 → 输出 textarea。
+   输入区按内容自然高度，输出区吃掉剩余高度；页面本身不滚。 */
 .certificate {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+
+  /* 输入卡：按内容自然高度，不参与剩余高度分配 */
+  > :deep(.el-card:first-child) {
+    flex-shrink: 0;
+  }
+
+  /* 输出卡：吃掉剩余高度 */
+  > :deep(.el-card:last-child) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  > :deep(.el-card:last-child .el-card__body) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
 }
 
 .drop-zone {
@@ -298,7 +321,9 @@ async function paste(): Promise<void> {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 140px;
+  /* 🔴 不能太高：输入区是「按内容自然高度」的固定块，占多了会把输出区压扁。
+     140px 会让输出区在 800px 高的窗口里只剩 ~160px。 */
+  min-height: 96px;
   margin-bottom: 10px;
   border: 2px dashed var(--el-border-color);
   border-radius: 6px;
@@ -354,7 +379,19 @@ async function paste(): Promise<void> {
   justify-content: space-between;
 }
 
+/* 输出 textarea：撑满输出卡剩余高度（模板里已去掉 :rows） */
+.output {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 .output :deep(textarea) {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  resize: none;
   font-family: Consolas, monospace;
   font-size: var(--yd-font-xs);
 }

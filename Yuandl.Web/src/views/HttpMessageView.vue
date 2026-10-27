@@ -243,7 +243,7 @@ watch(rawInput, () => {
         </div>
       </el-card>
 
-      <el-card shadow="never" class="panel">
+      <el-card shadow="never" class="panel headers-panel">
         <template #header>
           <div class="card-header">
             <span class="card-title">{{ t('pages.httpMessage.headersTitle', { count: filteredHeaders.length }) }}</span>
@@ -276,7 +276,7 @@ watch(rawInput, () => {
         </div>
       </el-card>
 
-      <el-card v-if="parsed.body" shadow="never" class="panel">
+      <el-card v-if="parsed.body" shadow="never" class="panel body-panel">
         <template #header>
           <div class="card-header">
             <span class="card-title">{{ t('pages.httpMessage.body') }}</span>
@@ -295,6 +295,7 @@ watch(rawInput, () => {
           </div>
         </template>
         <CodeEditor
+          class="body-editor"
           :model-value="prettyBody"
           :language="bodyLanguage"
           readonly
@@ -321,6 +322,9 @@ watch(rawInput, () => {
 </template>
 
 <style scoped lang="scss">
+/* 高度链：页面根 → body 面板（吃掉剩余高度）→ CodeEditor。
+   🔴 根容器保留 overflow:auto —— 本页是「输入 + 起始行 + 头列表 + body + curl」
+   多面板纵向堆叠，视口矮时装不下；宁可页面整体滚动，也不要把 body 面板挤成 2px。 */
 .http-message {
   display: flex;
   flex-direction: column;
@@ -358,6 +362,31 @@ watch(rawInput, () => {
     flex-direction: column;
     gap: 10px;
   }
+}
+
+/* 头部列表面板：内容多时内部滚动，不把 body 面板挤没 */
+.headers-panel {
+  :deep(.el-card__body) {
+    min-height: 0;
+    overflow: auto;
+  }
+}
+
+/* body 面板：吃掉剩余高度，CodeEditor 撑满其内部 */
+.body-panel {
+  flex: 1 1 auto;
+  /* 矮视口兜底：body 编辑器至少 200px 高，否则内容几乎不可见 */
+  min-height: 220px;
+
+  :deep(.el-card__body) {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
+.body-editor {
+  flex: 1;
+  min-height: 0;
 }
 
 .card-header {

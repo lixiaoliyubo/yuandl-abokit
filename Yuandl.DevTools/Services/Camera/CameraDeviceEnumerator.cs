@@ -28,7 +28,9 @@ internal static class CameraDeviceEnumerator
     /// <summary>
     /// 顺序探测可用的摄像头下标，返回后端名列表（下标即列表序号）。
     /// </summary>
-    /// <returns>后端名列表；没有可用设备时为空列表。</returns>
+    /// <returns>
+    /// 后端名列表；没有可用设备时为空列表。
+    /// </returns>
     public static List<string> Enumerate()
     {
         var devices = new List<string>();

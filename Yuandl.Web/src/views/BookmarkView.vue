@@ -18,7 +18,7 @@
 import { formatHostError } from '@/api/bridge'
 import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { CopyDocument, Download, FolderOpened, Refresh } from '@element-plus/icons-vue'
+import { CopyDocument, Delete, Download, Edit, FolderOpened, Refresh } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
 import type { BookmarkCategoryDto, BookmarkDto } from '@/types/host'
@@ -633,11 +633,11 @@ onMounted(loadData)
                 <template #default="{ row }">{{ categoryName(row.categoryId) }}</template>
               </el-table-column>
               <el-table-column :label="t('pages.bookmark.colRemark')" prop="remark" width="160" show-overflow-tooltip />
-              <el-table-column :label="t('pages.bookmark.colActions')" width="140" fixed="right">
+              <el-table-column :label="t('pages.bookmark.colActions')" width="110" align="center" fixed="right">
                 <template #default="{ row }">
                   <el-button-group>
-                    <el-button size="small" @click="openEditBookmark(row)">{{ t('pages.bookmark.edit') }}</el-button>
-                    <el-button size="small" type="danger" @click="deleteBookmark(row)">{{ t('pages.bookmark.delete') }}</el-button>
+                    <el-button :icon="Edit" link type="primary" @click="openEditBookmark(row)">{{ t('pages.bookmark.edit') }}</el-button>
+                    <el-button :icon="Delete" link type="danger" @click="deleteBookmark(row)">{{ t('pages.bookmark.delete') }}</el-button>
                   </el-button-group>
                 </template>
               </el-table-column>
@@ -809,9 +809,9 @@ onMounted(loadData)
         <el-table-column :label="t('pages.bookmark.orderPlaceholder')" width="100">
           <template #default="{ row }"><el-input-number v-model="row.sort" size="small" :min="0" :controls="false" /></template>
         </el-table-column>
-        <el-table-column :label="t('pages.bookmark.colActions')" width="80">
+        <el-table-column :label="t('pages.bookmark.colActions')" width="110" align="center">
           <template #default="{ row }">
-            <el-button size="small" type="danger" @click="deleteCategoryRow(row.id)">{{ t('pages.bookmark.delete') }}</el-button>
+            <el-button :icon="Delete" link type="danger" @click="deleteCategoryRow(row.id)">{{ t('pages.bookmark.delete') }}</el-button>
           </template>
         </el-table-column>
       </el-table>

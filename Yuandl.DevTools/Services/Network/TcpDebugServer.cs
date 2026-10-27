@@ -30,7 +30,9 @@ namespace Yuandl.DevTools.Services.Network;
 /// </remarks>
 public sealed class TcpDebugServer : IDisposable
 {
-    /// <summary>读缓冲大小。</summary>
+    /// <summary>
+    /// 读缓冲大小。
+    /// </summary>
     private const int ReadBufferSize = 40960;
 
     /// <summary>
@@ -42,14 +44,18 @@ public sealed class TcpDebugServer : IDisposable
     /// </remarks>
     private const int MaxPendingBytes = 8 * 1024 * 1024;
 
-    /// <summary>包终止符 <c>\r\n</c>（UTF-8）。</summary>
+    /// <summary>
+    /// 包终止符 <c>\r\n</c>（UTF-8）。
+    /// </summary>
     private static readonly byte[] Terminator = { 0x0D, 0x0A };
 
     private readonly Action<TcpLogEntry> _log;
     private readonly Action<IReadOnlyList<TcpConnectionInfo>> _clientsChanged;
     private readonly bool _appendTerminatorToEcho;
 
-    /// <summary>当前连接（connId → 连接）。键为字符串以对齐前端契约。</summary>
+    /// <summary>
+    /// 当前连接（connId → 连接）。键为字符串以对齐前端契约。
+    /// </summary>
     private readonly ConcurrentDictionary<string, Connection> _connections = new(StringComparer.Ordinal);
 
     private readonly object _gate = new();
@@ -65,8 +71,12 @@ public sealed class TcpDebugServer : IDisposable
     /// <summary>
     /// 构造服务端。
     /// </summary>
-    /// <param name="log">日志回调（后台线程触发）。</param>
-    /// <param name="clientsChanged">客户端列表变化回调（后台线程触发）。</param>
+    /// <param name="log">
+    /// 日志回调（后台线程触发）。
+    /// </param>
+    /// <param name="clientsChanged">
+    /// 客户端列表变化回调（后台线程触发）。
+    /// </param>
     /// <param name="appendTerminatorToEcho">
     /// 回显时是否补 <c>\r\n</c>。<see langword="true"/>（默认）= 补发终止符，
     /// 保证同款终止符适配器的对端能收到；<see langword="false"/> = 原样回显（不带终止符）。
@@ -81,7 +91,9 @@ public sealed class TcpDebugServer : IDisposable
         _appendTerminatorToEcho = appendTerminatorToEcho;
     }
 
-    /// <summary>是否正在监听。</summary>
+    /// <summary>
+    /// 是否正在监听。
+    /// </summary>
     public bool IsRunning
     {
         get
@@ -93,7 +105,9 @@ public sealed class TcpDebugServer : IDisposable
         }
     }
 
-    /// <summary>实际监听的 IP 文本（未启动时为空串）。</summary>
+    /// <summary>
+    /// 实际监听的 IP 文本（未启动时为空串）。
+    /// </summary>
     public string Address
     {
         get
@@ -105,7 +119,9 @@ public sealed class TcpDebugServer : IDisposable
         }
     }
 
-    /// <summary>实际监听的端口（未启动时为 0）。</summary>
+    /// <summary>
+    /// 实际监听的端口（未启动时为 0）。
+    /// </summary>
     public int Port
     {
         get
@@ -120,8 +136,12 @@ public sealed class TcpDebugServer : IDisposable
     /// <summary>
     /// 开始监听。
     /// </summary>
-    /// <param name="ip">监听 IP（默认 127.0.0.1）。</param>
-    /// <param name="port">端口；<c>0</c> 会被替换为 <c>902</c>（硬编码兜底）。</param>
+    /// <param name="ip">
+    /// 监听 IP（默认 127.0.0.1）。
+    /// </param>
+    /// <param name="port">
+    /// 端口；<c>0</c> 会被替换为 <c>902</c>（硬编码兜底）。
+    /// </param>
     public TcpOperationResult Start(string ip, int port)
     {
         string address = string.IsNullOrWhiteSpace(ip) ? "127.0.0.1" : ip.Trim();
@@ -233,7 +253,9 @@ public sealed class TcpDebugServer : IDisposable
         return TcpOperationResult.Success;
     }
 
-    /// <summary>取当前全部连接。</summary>
+    /// <summary>
+    /// 取当前全部连接。
+    /// </summary>
     public IReadOnlyList<TcpConnectionInfo> GetClients() =>
         _connections.Values
             .OrderBy(c => c.Sequence)
@@ -243,7 +265,9 @@ public sealed class TcpDebugServer : IDisposable
     /// <summary>
     /// 向全部连接广播一条文本（日志正文内嵌换行、只带一个时间戳前缀）。
     /// </summary>
-    /// <param name="message">要广播的文本；空串报错。</param>
+    /// <param name="message">
+    /// 要广播的文本；空串报错。
+    /// </param>
     public TcpOperationResult Broadcast(string message)
     {
         if (string.IsNullOrEmpty(message))
@@ -283,7 +307,9 @@ public sealed class TcpDebugServer : IDisposable
         return TcpOperationResult.Success;
     }
 
-    /// <summary>释放（停止监听并断开全部连接）。</summary>
+    /// <summary>
+    /// 释放（停止监听并断开全部连接）。
+    /// </summary>
     public void Dispose()
     {
         try
@@ -300,7 +326,9 @@ public sealed class TcpDebugServer : IDisposable
     // 接入 / 收包
     // ---------------------------------------------------------------------
 
-    /// <summary>接受连接循环。</summary>
+    /// <summary>
+    /// 接受连接循环。
+    /// </summary>
     private async Task AcceptLoopAsync(TcpListener listener, CancellationToken token)
     {
         while (!token.IsCancellationRequested)
@@ -352,7 +380,9 @@ public sealed class TcpDebugServer : IDisposable
         }
     }
 
-    /// <summary>单连接读取循环：按 <c>\r\n</c> 切包 → 记日志 → 回显。</summary>
+    /// <summary>
+    /// 单连接读取循环：按 <c>\r\n</c> 切包 → 记日志 → 回显。
+    /// </summary>
     private async Task ReadLoopAsync(Connection conn, CancellationToken token)
     {
         try
@@ -447,7 +477,9 @@ public sealed class TcpDebugServer : IDisposable
         }
     }
 
-    /// <summary>在挂起缓冲中查找终止符位置（未找到返回 -1）。</summary>
+    /// <summary>
+    /// 在挂起缓冲中查找终止符位置（未找到返回 -1）。
+    /// </summary>
     private static int IndexOfTerminator(List<byte> pending)
     {
         for (int i = 0; i + 1 < pending.Count; i++)
@@ -464,9 +496,15 @@ public sealed class TcpDebugServer : IDisposable
     /// <summary>
     /// 发送字节并记录发送日志。
     /// </summary>
-    /// <param name="conn">目标连接。</param>
-    /// <param name="data">实际发送的字节（含可能的终止符）。</param>
-    /// <param name="loggedText">日志中「数据内容」显示文本；缺省为按发送字节解码。</param>
+    /// <param name="conn">
+    /// 目标连接。
+    /// </param>
+    /// <param name="data">
+    /// 实际发送的字节（含可能的终止符）。
+    /// </param>
+    /// <param name="loggedText">
+    /// 日志中「数据内容」显示文本；缺省为按发送字节解码。
+    /// </param>
     /// <remarks>
     /// 日志中写的 <c>_address</c>/<c>_port</c> 是**服务端自身**的监听地址（不是对端），照原样保留。
     /// 回显补了终止符时，日志只显示正文（不含补的 <c>\r\n</c>），避免日志出现莫名空行。
@@ -487,8 +525,12 @@ public sealed class TcpDebugServer : IDisposable
     /// <summary>
     /// 断开一条连接并记录断开日志。
     /// </summary>
-    /// <param name="conn">连接。</param>
-    /// <param name="errorCode">Winsock 错误码（0=主动断开，10054=异常断开）。</param>
+    /// <param name="conn">
+    /// 连接。
+    /// </param>
+    /// <param name="errorCode">
+    /// Winsock 错误码（0=主动断开，10054=异常断开）。
+    /// </param>
     private void CloseConnection(Connection conn, int errorCode)
     {
         if (!conn.MarkClosed())
@@ -524,7 +566,9 @@ public sealed class TcpDebugServer : IDisposable
         RaiseClientsChanged();
     }
 
-    /// <summary>回推客户端列表（失败吞掉，回调方不得反向抛异常打断收发循环）。</summary>
+    /// <summary>
+    /// 回推客户端列表（失败吞掉，回调方不得反向抛异常打断收发循环）。
+    /// </summary>
     private void RaiseClientsChanged()
     {
         try
@@ -536,7 +580,9 @@ public sealed class TcpDebugServer : IDisposable
         }
     }
 
-    /// <summary>单条连接的收发状态。</summary>
+    /// <summary>
+    /// 单条连接的收发状态。
+    /// </summary>
     private sealed class Connection
     {
         private int _closed;
@@ -559,26 +605,38 @@ public sealed class TcpDebugServer : IDisposable
 
         public int Port { get; }
 
-        /// <summary>稳定排序序号（列表展示顺序用）。</summary>
+        /// <summary>
+        /// 稳定排序序号（列表展示顺序用）。
+        /// </summary>
         public long Sequence { get; }
 
         public TcpClient Client { get; }
 
         public NetworkStream Stream { get; }
 
-        /// <summary>读缓冲（复用，40960 字节）。</summary>
+        /// <summary>
+        /// 读缓冲（复用，40960 字节）。
+        /// </summary>
         public byte[] Buffer { get; } = new byte[ReadBufferSize];
 
-        /// <summary>尚未成包的挂起字节。</summary>
+        /// <summary>
+        /// 尚未成包的挂起字节。
+        /// </summary>
         public List<byte> Pending { get; } = new();
 
-        /// <summary>连接是否仍然可用（未断开）。</summary>
+        /// <summary>
+        /// 连接是否仍然可用（未断开）。
+        /// </summary>
         public bool IsAlive => Volatile.Read(ref _closed) == 0;
 
-        /// <summary>标记为已关闭；首次调用返回 <see langword="true"/>，重复调用返回 <see langword="false"/>。</summary>
+        /// <summary>
+        /// 标记为已关闭；首次调用返回 <see langword="true"/>，重复调用返回 <see langword="false"/>。
+        /// </summary>
         public bool MarkClosed() => Interlocked.Exchange(ref _closed, 1) == 0;
 
-        /// <summary>释放底层 socket。</summary>
+        /// <summary>
+        /// 释放底层 socket。
+        /// </summary>
         public void Dispose()
         {
             try

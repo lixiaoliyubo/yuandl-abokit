@@ -37,10 +37,14 @@ namespace Yuandl.DevTools.Services.Data;
 /// </remarks>
 internal sealed class AppDatabase : IDisposable
 {
-    /// <summary>覆盖连接串的环境变量名。</summary>
+    /// <summary>
+    /// 覆盖连接串的环境变量名。
+    /// </summary>
     public const string ConnectionEnvVar = "YUANDL_DB_CONNECTION";
 
-    /// <summary>覆盖 provider 的环境变量名（<c>MySql</c> / <c>Sqlite</c> / <c>SqlServer</c> / <c>Oracle</c> / <c>PostgreSQL</c>）。</summary>
+    /// <summary>
+    /// 覆盖 provider 的环境变量名（<c>MySql</c> / <c>Sqlite</c> / <c>SqlServer</c> / <c>Oracle</c> / <c>PostgreSQL</c>）。
+    /// </summary>
     public const string ProviderEnvVar = "YUANDL_DB_TYPE";
 
     /// <summary>
@@ -52,10 +56,14 @@ internal sealed class AppDatabase : IDisposable
     /// </remarks>
     public const string ConfigFileName = Services.Config.AppSettingsFile.FileName;
 
-    /// <summary>缺少配置时的错误码（桥接层直接透传给前端）。</summary>
+    /// <summary>
+    /// 缺少配置时的错误码（桥接层直接透传给前端）。
+    /// </summary>
     public const string NotConfiguredCode = "DbNotConfigured";
 
-    /// <summary>连接标识（便于多库场景扩展）。</summary>
+    /// <summary>
+    /// 连接标识（便于多库场景扩展）。
+    /// </summary>
     public const string DefaultConfigId = "MainDb";
 
     private static readonly Lazy<AppDatabase> LazyShared = new(() => new AppDatabase());
@@ -80,7 +88,9 @@ internal sealed class AppDatabase : IDisposable
         Source = problem is null ? DescribeSource() : "";
     }
 
-    /// <summary>进程内共享实例（<see cref="SqlSugarScope"/> 本身即设计为单例使用）。</summary>
+    /// <summary>
+    /// 进程内共享实例（<see cref="SqlSugarScope"/> 本身即设计为单例使用）。
+    /// </summary>
     public static AppDatabase Shared => LazyShared.Value;
 
     /// <summary>
@@ -96,19 +106,29 @@ internal sealed class AppDatabase : IDisposable
     /// </remarks>
     public static Action<SqlSugarClient>? AopConfigurator { get; set; }
 
-    /// <summary>解析出的连接串；未配置时为 <see langword="null"/>。</summary>
+    /// <summary>
+    /// 解析出的连接串；未配置时为 <see langword="null"/>。
+    /// </summary>
     public string? ConnectionString { get; }
 
-    /// <summary>数据库类型。</summary>
+    /// <summary>
+    /// 数据库类型。
+    /// </summary>
     public DbType Provider { get; }
 
-    /// <summary>未配置/解析失败时的原因原文（仅写启动诊断日志，不上屏）。</summary>
+    /// <summary>
+    /// 未配置/解析失败时的原因原文（仅写启动诊断日志，不上屏）。
+    /// </summary>
     public string? Problem { get; }
 
-    /// <summary>未配置/解析失败时给用户看的词条键（界面文案由前端渲染）。</summary>
+    /// <summary>
+    /// 未配置/解析失败时给用户看的词条键（界面文案由前端渲染）。
+    /// </summary>
     public string? ProblemKey { get; }
 
-    /// <summary>未配置词条的占位符参数。</summary>
+    /// <summary>
+    /// 未配置词条的占位符参数。
+    /// </summary>
     public Dictionary<string, string>? ProblemParams { get; }
 
     /// <summary>
@@ -121,10 +141,14 @@ internal sealed class AppDatabase : IDisposable
     /// </remarks>
     public string? Warning { get; }
 
-    /// <summary>配置来源（排障用，不含口令）。</summary>
+    /// <summary>
+    /// 配置来源（排障用，不含口令）。
+    /// </summary>
     public string Source { get; }
 
-    /// <summary>是否已完成配置（<see cref="Problem"/> 为 null）。</summary>
+    /// <summary>
+    /// 是否已完成配置（<see cref="Problem"/> 为 null）。
+    /// </summary>
     public bool IsConfigured => Problem is null && !string.IsNullOrWhiteSpace(ConnectionString);
 
     /// <summary>
@@ -132,7 +156,9 @@ internal sealed class AppDatabase : IDisposable
     /// </summary>
     public bool AllowsSchemaInit => Provider == DbType.Sqlite;
 
-    /// <summary>脱敏后的目标描述（去掉口令段），用于日志与界面提示。</summary>
+    /// <summary>
+    /// 脱敏后的目标描述（去掉口令段），用于日志与界面提示。
+    /// </summary>
     public string Description { get; }
 
     /// <summary>
@@ -178,8 +204,12 @@ internal sealed class AppDatabase : IDisposable
     /// e2e 用环境变量把库落到临时目录，避免往用户的远程生产库写数据；
     /// 本地文件库允许建表（<see cref="AllowsSchemaInit"/> 为真）。
     /// </remarks>
-    /// <param name="file">库文件路径（相对路径按当前工作目录解析）。</param>
-    /// <param name="aop">可选的 AOP 配置回调。</param>
+    /// <param name="file">
+    /// 库文件路径（相对路径按当前工作目录解析）。
+    /// </param>
+    /// <param name="aop">
+    /// 可选的 AOP 配置回调。
+    /// </param>
     public static SqlSugarScope OpenLocalSqlite(string file, Action<SqlSugarClient>? aop = null)
     {
         string fullPath = Path.GetFullPath(file);
@@ -215,8 +245,12 @@ internal sealed class AppDatabase : IDisposable
     /// provider / 脱敏目标 / 常见病因补在前面，原始异常照旧挂在 <c>InnerException</c> 上。
     /// </para>
     /// </remarks>
-    /// <param name="client">目标客户端。</param>
-    /// <param name="entityTypes">要确保存在的实体类型。</param>
+    /// <param name="client">
+    /// 目标客户端。
+    /// </param>
+    /// <param name="entityTypes">
+    /// 要确保存在的实体类型。
+    /// </param>
     /// <exception cref="InvalidOperationException">建表失败（附 provider、脱敏目标与常见病因）。</exception>
     public void InitTablesIfLocal(SqlSugarScope client, params Type[] entityTypes)
     {
@@ -386,7 +420,9 @@ internal sealed class AppDatabase : IDisposable
         return ConfigFileName;
     }
 
-    /// <summary>构造脱敏描述：只保留 provider 与 host/database，**丢弃一切口令字段**。</summary>
+    /// <summary>
+    /// 构造脱敏描述：只保留 provider 与 host/database，**丢弃一切口令字段**。
+    /// </summary>
     private static string BuildDescription(DbType provider, string? connection)
     {
         if (string.IsNullOrWhiteSpace(connection))

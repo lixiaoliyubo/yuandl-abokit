@@ -27,8 +27,12 @@ public static class ConnectionStringParserFactory
     /// <summary>
     /// 根据数据库类型获取对应的连接字符串解析器
     /// </summary>
-    /// <param name="databaseType">数据库类型</param>
-    /// <returns>连接字符串解析器实例</returns>
+    /// <param name="databaseType">
+    /// 数据库类型
+    /// </param>
+    /// <returns>
+    /// 连接字符串解析器实例
+    /// </returns>
     public static IDatabaseBackup GetParser(DatabaseTypeEnum databaseType)
     {
         if (Parsers.TryGetValue(databaseType, out var parser))
@@ -45,8 +49,12 @@ public static class ConnectionStringParserFactory
     /// 自动识别连接字符串的数据库类型并解析
     /// 按各数据库特征关键字依次匹配（按特异性从高到低排序，避免误判）
     /// </summary>
-    /// <param name="connectionString">连接字符串</param>
-    /// <returns>数据库类型和解析后的连接配置</returns>
+    /// <param name="connectionString">
+    /// 连接字符串
+    /// </param>
+    /// <returns>
+    /// 数据库类型和解析后的连接配置
+    /// </returns>
     public static (DatabaseTypeEnum dbType, DatabaseConnectionConfig config) ParseAuto(string connectionString)
     {
         // PostgreSQL URL 格式

@@ -219,6 +219,10 @@ function clearAll(): void {
   flex-direction: column;
   gap: 12px;
   height: 100%;
+  /* 🔴 缺 min-height: 0 时，flex 子项默认 `min-height: auto`，
+     里面的 CodeEditor 会按内容撑高，把整个页面顶出滚动条。
+     页面自身的滚动应该只发生在 .cm-scroller 内部。 */
+  min-height: 0;
 }
 
 .toolbar {

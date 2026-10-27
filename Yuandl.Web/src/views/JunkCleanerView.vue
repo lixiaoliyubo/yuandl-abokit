@@ -16,6 +16,7 @@ import {
   Compass,
   Document,
   Files,
+  FolderOpened,
   Monitor,
   RefreshRight,
   Back,
@@ -26,6 +27,8 @@ import {
 } from "@element-plus/icons-vue";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { formatHostError, onHostEvent } from "@/api/bridge";
+import PageSkeleton from "@/components/PageSkeleton.vue";
+import { useFirstLoad } from "@/composables/useFirstLoad";
 import EnergyRing from "@/components/EnergyRing.vue";
 import { hasMessage } from "@/locales";
 import {
@@ -55,6 +58,9 @@ const { t } = useI18n();
  */
 
 const nativeBridgeAvailable = isDomainAvailable("native");
+
+/** 首屏加载态：初次拉取清理类别清单期间显示骨架屏。 */
+const { firstLoad, markLoaded } = useFirstLoad();
 
 /** 单类别明细的最大渲染条数（超出部分仅计数展示，勾选状态不受影响） */
 const MAX_RENDER_DETAILS = 500;
@@ -298,7 +304,26 @@ function progressLine(p: JunkCleanerProgressPayload): string {
     count: p.itemCount ?? 0,
     size: formatSize(p.sizeBytes ?? 0),
     detail: p.detail ?? "",
+    // 部分完成的模板需要成功/失败数（其余模板用不到，多传不影响）
+    deleted: p.deletedCount ?? 0,
+    failed: p.failedCount ?? 0,
   });
+}
+
+/**
+ * 注册表清理的 .reg 备份目录（宿主回推；文件清理为空串）。
+ * 注册表删除不可撤销，界面据此给「打开备份目录」入口。
+ */
+const lastBackupPath = ref("");
+
+/** 打开注册表清理的备份目录（清理前导出的 .reg 都在这里）。 */
+async function revealBackupDir(): Promise<void> {
+  if (!lastBackupPath.value) return;
+  try {
+    await hostApi.native.revealInExplorer(lastBackupPath.value);
+  } catch (cause: unknown) {
+    ElMessage.error(formatHostError(cause));
+  }
 }
 
 const filterKeyword = ref("");
@@ -398,7 +423,11 @@ function appendLog(message: string): void {
 // ---------------------------------------------------------------------------
 
 async function loadCommands(): Promise<void> {
-  if (!nativeBridgeAvailable) return;
+  // 🔴 宿主不可用时直接返回 —— 但必须结束首屏骨架，否则页面永远停在骨架屏
+  if (!nativeBridgeAvailable) {
+    markLoaded();
+    return;
+  }
   try {
     const r = await hostApi.cleanup.listCommands(tab.value);
     commands.value = r.commands;
@@ -411,6 +440,8 @@ async function loadCommands(): Promise<void> {
         msg: formatHostError(cause),
       }),
     );
+  } finally {
+    markLoaded();
   }
 }
 
@@ -684,6 +715,10 @@ onMounted(async () => {
       if (payload.percentage > 0) {
         progressValue.value = payload.percentage;
       }
+      // 注册表清理会带回备份目录（文件清理为空），供「打开备份目录」使用
+      if (payload.backupPath) {
+        lastBackupPath.value = payload.backupPath;
+      }
       appendLog(progressLine(payload));
     },
   );
@@ -763,6 +798,10 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="junk-cleaner">
+    <!-- 🔴 首屏拉取清理类别清单期间显示骨架屏（扫描/清理阶段仍用原进度条） -->
+    <PageSkeleton v-if="firstLoad" variant="list" :rows="8" />
+
+    <template v-else>
     <!-- 顶栏：页签 + 说明 -->
     <div class="head">
       <el-radio-group
@@ -943,6 +982,14 @@ onBeforeUnmount(() => {
           </div>
           <div class="run-info">
             <p class="run-current">{{ statusText }}</p>
+            <el-button
+              v-if="lastBackupPath"
+              type="primary"
+              plain
+              :icon="FolderOpened"
+              @click="revealBackupDir"
+              >{{ t("pages.junkCleaner.btnOpenBackup") }}</el-button
+            >
             <el-button
               type="danger"
               plain
@@ -1298,6 +1345,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </div>
+    </template>
   </div>
 </template>
 

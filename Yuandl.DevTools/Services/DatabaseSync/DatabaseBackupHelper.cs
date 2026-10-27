@@ -16,7 +16,9 @@ public static class DatabaseBackupHelper
 {
     #region 备份文件与命令执行
 
-    /// <summary>缓存的文件名非法字符集合（避免在循环内重复调用 Path.GetInvalidFileNameChars 分配数组）</summary>
+    /// <summary>
+    /// 缓存的文件名非法字符集合（避免在循环内重复调用 Path.GetInvalidFileNameChars 分配数组）
+    /// </summary>
     private static readonly HashSet<char> InvalidFileNameChars = new(Path.GetInvalidFileNameChars());
 
     /// <summary>
@@ -282,7 +284,9 @@ public static class DatabaseBackupHelper
 
     #region 连接字符串解析
 
-    /// <summary>键值对连接字符串的标准分隔符（分号）</summary>
+    /// <summary>
+    /// 键值对连接字符串的标准分隔符（分号）
+    /// </summary>
     private static readonly char[] KeyValueSeparators = { ';' };
 
     /// <summary>
@@ -409,7 +413,9 @@ public static class DatabaseBackupHelper
     /// <summary>
     /// 生成主键信息 SQL 片段（通用格式，MySQL/SQL Server/SQLite 使用）
     /// </summary>
-    /// <remarks>返回 <c>null</c> 表示"无主键片段"，调用方按字符串拼接。</remarks>
+    /// <remarks>
+    /// 返回 <c>null</c> 表示"无主键片段"，调用方按字符串拼接。
+    /// </remarks>
     public static string? GeneratePrimaryKeyInfo(List<DbColumnInfo> columns, bool isCreatePrimaryKey, string primaryKeyFormat = ", Primary key({0})")
     {
         if (columns.Any(it => it.IsPrimarykey) && isCreatePrimaryKey)

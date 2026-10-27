@@ -4,7 +4,9 @@ using System.Windows.Media.Imaging;
 
 namespace Yuandl.DevTools.Interop;
 
-/// <summary>屏幕像素（32 位，<c>Argb</c> 排列）。</summary>
+/// <summary>
+/// 屏幕像素（32 位，<c>Argb</c> 排列）。
+/// </summary>
 /// <remarks>
 /// 屏幕 DC 上的 <c>GetPixel</c> 没有 alpha 概念，A 恒为 255；
 /// **越界取不到时**（<c>CopyFromScreen</c> 落在屏幕外）会得到 A=0，
@@ -39,10 +41,14 @@ internal readonly record struct Rgba32(byte A, byte R, byte G, byte B);
 /// </remarks>
 internal static class DesktopSampler
 {
-    /// <summary><c>CLR_INVALID</c> —— <c>GetPixel</c> 失败时的返回值。</summary>
+    /// <summary>
+    /// <c>CLR_INVALID</c> —— <c>GetPixel</c> 失败时的返回值。
+    /// </summary>
     private const uint ClrInvalid = 0xFFFFFFFF;
 
-    /// <summary>桌面窗口句柄（<c>GetDC(NULL)</c>）。</summary>
+    /// <summary>
+    /// 桌面窗口句柄（<c>GetDC(NULL)</c>）。
+    /// </summary>
     private static readonly IntPtr HwndDesktop = IntPtr.Zero;
 
     /// <summary>
@@ -72,7 +78,9 @@ internal static class DesktopSampler
         }
     }
 
-    /// <summary><c>COLORREF</c>(0x00BBGGRR) → <see cref="Rgba32"/>（不透明）。</summary>
+    /// <summary>
+    /// <c>COLORREF</c>(0x00BBGGRR) → <see cref="Rgba32"/>（不透明）。
+    /// </summary>
     private static Rgba32 FromColorRef(uint colorRef) => new(
         255,
         (byte)(colorRef & 0xFF),
@@ -104,12 +112,16 @@ internal static class DesktopSampler
 /// </remarks>
 internal sealed class ScreenSampleSurface : IDisposable
 {
-    /// <summary><c>SRCCOPY</c></summary>
+    /// <summary>
+    /// <c>SRCCOPY</c>
+    /// </summary>
     private const uint Srccopy = 0x00CC0020;
 
     private const uint DibRgbColors = 0;
 
-    /// <summary><c>BI_RGB</c></summary>
+    /// <summary>
+    /// <c>BI_RGB</c>
+    /// </summary>
     private const uint BiRgb = 0;
 
     private IntPtr _screenDc;
@@ -128,19 +140,29 @@ internal sealed class ScreenSampleSurface : IDisposable
         Pixels = pixels;
     }
 
-    /// <summary>采样面宽（物理像素）。</summary>
+    /// <summary>
+    /// 采样面宽（物理像素）。
+    /// </summary>
     public int Width { get; }
 
-    /// <summary>采样面高（物理像素）。</summary>
+    /// <summary>
+    /// 采样面高（物理像素）。
+    /// </summary>
     public int Height { get; }
 
-    /// <summary>行字节数（32bpp，故 = 宽 × 4；DIB 段按 4 字节对齐，无需补位）。</summary>
+    /// <summary>
+    /// 行字节数（32bpp，故 = 宽 × 4；DIB 段按 4 字节对齐，无需补位）。
+    /// </summary>
     public int Stride => Width * 4;
 
-    /// <summary>像素缓冲区首地址（本进程内存，<c>BGRA</c> 字节序）。</summary>
+    /// <summary>
+    /// 像素缓冲区首地址（本进程内存，<c>BGRA</c> 字节序）。
+    /// </summary>
     public IntPtr Pixels { get; }
 
-    /// <summary>创建成功则返回采样面；DC/位图拿不到时返回 <see langword="null"/>（调用方自行降级）。</summary>
+    /// <summary>
+    /// 创建成功则返回采样面；DC/位图拿不到时返回 <see langword="null"/>（调用方自行降级）。
+    /// </summary>
     public static ScreenSampleSurface? TryCreate(int width, int height)
     {
         if (width <= 0 || height <= 0)
@@ -204,16 +226,24 @@ internal sealed class ScreenSampleSurface : IDisposable
         }
     }
 
-    /// <summary>把屏幕上以 (<paramref name="left"/>, <paramref name="top"/>) 为左上角的 <c>Width×Height</c> 区域拷进采样面。</summary>
-    /// <returns>区域整体在屏幕外时返回 <see langword="false"/>（调用方改用 <see cref="CapturePixel"/> 兜底）。</returns>
+    /// <summary>
+    /// 把屏幕上以 (<paramref name="left"/>, <paramref name="top"/>) 为左上角的 <c>Width×Height</c> 区域拷进采样面。
+    /// </summary>
+    /// <returns>
+    /// 区域整体在屏幕外时返回 <see langword="false"/>（调用方改用 <see cref="CapturePixel"/> 兜底）。
+    /// </returns>
     public bool Capture(int left, int top) =>
         NativeMethods.BitBlt(_memoryDc, 0, 0, Width, Height, _screenDc, left, top, Srccopy);
 
-    /// <summary>只拷屏幕上的**一个**像素到采样面 (0,0)（贴屏幕边时区域拷不了，用这个兜底）。</summary>
+    /// <summary>
+    /// 只拷屏幕上的**一个**像素到采样面 (0,0)（贴屏幕边时区域拷不了，用这个兜底）。
+    /// </summary>
     public bool CapturePixel(int x, int y) =>
         NativeMethods.BitBlt(_memoryDc, 0, 0, 1, 1, _screenDc, x, y, Srccopy);
 
-    /// <summary>读采样面内的某个像素（纯内存读，不再触碰系统边界）。</summary>
+    /// <summary>
+    /// 读采样面内的某个像素（纯内存读，不再触碰系统边界）。
+    /// </summary>
     public Rgba32 ReadPixel(int x, int y)
     {
         if (Pixels == IntPtr.Zero || x < 0 || y < 0 || x >= Width || y >= Height)
@@ -231,7 +261,9 @@ internal sealed class ScreenSampleSurface : IDisposable
             (byte)(value & 0xFF));
     }
 
-    /// <summary>把采样面当前内容拷成一张已冻结的位图（可安全跨线程交给 UI）。</summary>
+    /// <summary>
+    /// 把采样面当前内容拷成一张已冻结的位图（可安全跨线程交给 UI）。
+    /// </summary>
     /// <remarks>
     /// <para>
     /// 用 <see cref="PixelFormats.Bgr32"/> 而不是 <c>Bgra32</c>。实测（<c>tools/oracle-gdi-speed</c>）：

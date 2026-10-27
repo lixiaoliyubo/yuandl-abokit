@@ -37,16 +37,24 @@ namespace Yuandl.DevTools.Interop;
 /// </remarks>
 internal static class WindowEffects
 {
-    /// <summary>框架延伸宽度（物理像素）。1px 足够让 DWM 认定"本窗有框架"。</summary>
+    /// <summary>
+    /// 框架延伸宽度（物理像素）。1px 足够让 DWM 认定"本窗有框架"。
+    /// </summary>
     private const int FrameExtensionPixels = 1;
 
-    /// <summary>Windows 11 首个正式版的 build 号。</summary>
+    /// <summary>
+    /// Windows 11 首个正式版的 build 号。
+    /// </summary>
     private const int Windows11Build = 22000;
 
-    /// <summary>「不支持圆角」只提醒一次，避免最大化/主题切换时刷屏。</summary>
+    /// <summary>
+    /// 「不支持圆角」只提醒一次，避免最大化/主题切换时刷屏。
+    /// </summary>
     private static bool _reportedNoRoundedCorners;
 
-    /// <summary>本机是否支持 DWM 圆角（Windows 11 及以上）。</summary>
+    /// <summary>
+    /// 本机是否支持 DWM 圆角（Windows 11 及以上）。
+    /// </summary>
     /// <remarks>
     /// 用 <see cref="Environment.OSVersion"/> 而非 <c>GetVersionEx</c>：
     /// .NET Core 起它走 <c>RtlGetVersion</c>，不受应用清单里 <c>supportedOS</c>
@@ -58,10 +66,18 @@ internal static class WindowEffects
     /// <summary>
     /// 应用全部外观设置。
     /// </summary>
-    /// <param name="window">目标窗口。</param>
-    /// <param name="maximized">是否最大化（最大化要直角）。</param>
-    /// <param name="dark">是否暗色主题。</param>
-    /// <returns>窗口句柄尚未创建时返回 <see langword="false"/>（此时 DWM 无从下手）。</returns>
+    /// <param name="window">
+    /// 目标窗口。
+    /// </param>
+    /// <param name="maximized">
+    /// 是否最大化（最大化要直角）。
+    /// </param>
+    /// <param name="dark">
+    /// 是否暗色主题。
+    /// </param>
+    /// <returns>
+    /// 窗口句柄尚未创建时返回 <see langword="false"/>（此时 DWM 无从下手）。
+    /// </returns>
     public static bool Apply(Window window, bool maximized, bool dark)
     {
         IntPtr handle = new WindowInteropHelper(window).Handle;
@@ -78,7 +94,9 @@ internal static class WindowEffects
         return true;
     }
 
-    /// <summary>系统画的边框线 / 圆角随主题明暗 —— 不设的话暗色窗体边缘会有一圈浅色描边。</summary>
+    /// <summary>
+    /// 系统画的边框线 / 圆角随主题明暗 —— 不设的话暗色窗体边缘会有一圈浅色描边。
+    /// </summary>
     private static void ApplyDarkMode(IntPtr handle, bool dark)
     {
         int value = dark ? 1 : 0;
@@ -86,7 +104,9 @@ internal static class WindowEffects
             handle, NativeMethods.DwmwaUseImmersiveDarkMode, ref value, sizeof(int));
     }
 
-    /// <summary>恢复 DWM 投影。</summary>
+    /// <summary>
+    /// 恢复 DWM 投影。
+    /// </summary>
     private static void ApplyShadow(IntPtr handle)
     {
         // ① 显式要求 DWM 渲染非客户区。对本组合（无系统标题栏）严格说不是必需，
@@ -111,7 +131,9 @@ internal static class WindowEffects
         }
     }
 
-    /// <summary>圆角 / 直角切换（Windows 10 上为无操作）。</summary>
+    /// <summary>
+    /// 圆角 / 直角切换（Windows 10 上为无操作）。
+    /// </summary>
     private static void ApplyRoundedCorners(IntPtr handle, bool round)
     {
         if (!SupportsRoundedCorners)

@@ -26,7 +26,9 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>放大镜默认取样边长（像素）。前端可要 8–48，这里钳制防止恶意大图刷流量。</summary>
+    /// <summary>
+    /// 放大镜默认取样边长（像素）。前端可要 8–48，这里钳制防止恶意大图刷流量。
+    /// </summary>
     private const int ZoomSizeMin = 8;
     private const int ZoomSizeMax = 48;
 
@@ -52,7 +54,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 抓取当前光标附近 <paramref name="size"/>×<paramref name="size"/> 物理像素并返回放大数据。
     /// </summary>
-    /// <param name="size">取样边长（8–48，默认 16）</param>
+    /// <param name="size">
+    /// 取样边长（8–48，默认 16）
+    /// </param>
     /// <remarks>
     /// 返回：<c>imageBase64</c>（PNG）、<c>cursorX/cursorY</c>（光标物理坐标）、
     /// <c>pixels</c>（行优先数组，<c>{x, y, hex}</c>）、<c>ok</c>。
@@ -146,7 +150,9 @@ public sealed partial class NativeBridge
     private const int SmCxVirtualScreen = 78;
     private const int SmCyVirtualScreen = 79;
 
-    /// <summary>虚拟屏幕边界（多显示器并排时涵盖全部）</summary>
+    /// <summary>
+    /// 虚拟屏幕边界（多显示器并排时涵盖全部）
+    /// </summary>
     private static (int Left, int Top, int Right, int Bottom) GetVirtualScreenBounds()
     {
         int x = NativeMethods.GetSystemMetrics(SmXVirtualScreen);
@@ -156,7 +162,9 @@ public sealed partial class NativeBridge
         return (x, y, x + width, y + height);
     }
 
-    /// <summary>把 <see cref="BitmapSource"/>（Bgr32）编码为 PNG Base64</summary>
+    /// <summary>
+    /// 把 <see cref="BitmapSource"/>（Bgr32）编码为 PNG Base64
+    /// </summary>
     private static string ToPngBase64(System.Windows.Media.Imaging.BitmapSource frame, int edge)
     {
         // BitmapSource 是 WPF 类型，转 System.Drawing.Bitmap 再编码最省事：

@@ -35,10 +35,14 @@ namespace Yuandl.DevTools.Services.DataBrowse;
 /// </remarks>
 public sealed class DatabaseBrowseService
 {
-    /// <summary>单次查询返回行数硬上限（防止桥序列化卡死渲染进程）。</summary>
+    /// <summary>
+    /// 单次查询返回行数硬上限（防止桥序列化卡死渲染进程）。
+    /// </summary>
     public const int HardRowLimit = 5000;
 
-    /// <summary>允许作为查询首关键字的白名单（全部只读）。</summary>
+    /// <summary>
+    /// 允许作为查询首关键字的白名单（全部只读）。
+    /// </summary>
     private static readonly HashSet<string> ReadOnlyLeaders = new(StringComparer.OrdinalIgnoreCase)
     {
         "SELECT", "WITH", "SHOW", "DESCRIBE", "DESC", "EXPLAIN",
@@ -84,9 +88,15 @@ public sealed class DatabaseBrowseService
     /// <summary>
     /// SQL 被拒绝时的原因（只给词条键 + 参数，界面文案由前端渲染）。
     /// </summary>
-    /// <param name="MessageKey">前端词条键</param>
-    /// <param name="MessageParams">词条占位符参数</param>
-    /// <param name="Detail">诊断原文（仅作数据透出）</param>
+    /// <param name="MessageKey">
+    /// 前端词条键
+    /// </param>
+    /// <param name="MessageParams">
+    /// 词条占位符参数
+    /// </param>
+    /// <param name="Detail">
+    /// 诊断原文（仅作数据透出）
+    /// </param>
     public sealed record SqlReject(
         string MessageKey,
         Dictionary<string, string>? MessageParams = null,
@@ -95,7 +105,9 @@ public sealed class DatabaseBrowseService
     /// <summary>
     /// 校验 SQL 是否允许执行；允许返回 <see langword="null"/>。
     /// </summary>
-    /// <param name="sql">待执行 SQL</param>
+    /// <param name="sql">
+    /// 待执行 SQL
+    /// </param>
     /// <param name="allowWrite">
     /// 是否允许写语句（页面「读写模式」开关）；默认只读。
     /// INSERT / UPDATE / DELETE / CREATE / ALTER 等由该开关显式打开。
@@ -265,7 +277,9 @@ public sealed class DatabaseBrowseService
         return config;
     }
 
-    /// <summary>按 <see cref="DatabaseConnectionConfig"/> 建 SqlSugar 客户端（只读用途）。</summary>
+    /// <summary>
+    /// 按 <see cref="DatabaseConnectionConfig"/> 建 SqlSugar 客户端（只读用途）。
+    /// </summary>
     public static ISqlSugarClient CreateClient(DatabaseConnectionConfig config)
     {
         return new SqlSugarScope(new ConnectionConfig
@@ -282,7 +296,9 @@ public sealed class DatabaseBrowseService
         });
     }
 
-    /// <summary>取最终连接串：优先用户原样粘贴的那条，其次按字段拼。</summary>
+    /// <summary>
+    /// 取最终连接串：优先用户原样粘贴的那条，其次按字段拼。
+    /// </summary>
     private static string ResolveRawConnectionString(DatabaseConnectionConfig config)
     {
         if (!string.IsNullOrWhiteSpace(config.OriginalConnectionString))
@@ -432,7 +448,9 @@ public sealed class DatabaseBrowseService
         }
     }
 
-    /// <summary>列某张表的字段。</summary>
+    /// <summary>
+    /// 列某张表的字段。
+    /// </summary>
     public List<ColumnBrief> ListColumns(ISqlSugarClient db, string table)
     {
         var list = new List<ColumnBrief>();
@@ -453,7 +471,9 @@ public sealed class DatabaseBrowseService
         return list;
     }
 
-    /// <summary>用方言查询补齐字段注释（同样尽力而为）。</summary>
+    /// <summary>
+    /// 用方言查询补齐字段注释（同样尽力而为）。
+    /// </summary>
     private static void TryFillColumnDescriptions(ISqlSugarClient db, string table, List<ColumnBrief> columns)
     {
         if (columns.Count == 0 || string.IsNullOrWhiteSpace(table))
@@ -519,10 +539,18 @@ public sealed class DatabaseBrowseService
     /// <summary>
     /// 执行只读查询，返回列名 + 行数据（全部按字符串化后的二维数组传，前端不做类型推断）。
     /// </summary>
-    /// <param name="db">连接</param>
-    /// <param name="sql">SQL（必须通过 <see cref="CheckReadOnly"/>）</param>
-    /// <param name="maxRows">最大返回行数（超过 <see cref="HardRowLimit"/> 时钳制）</param>
-    /// <param name="allowWrite">是否允许写语句（页面「读写模式」开关）；默认只读。</param>
+    /// <param name="db">
+    /// 连接
+    /// </param>
+    /// <param name="sql">
+    /// SQL（必须通过 <see cref="CheckReadOnly"/>）
+    /// </param>
+    /// <param name="maxRows">
+    /// 最大返回行数（超过 <see cref="HardRowLimit"/> 时钳制）
+    /// </param>
+    /// <param name="allowWrite">
+    /// 是否允许写语句（页面「读写模式」开关）；默认只读。
+    /// </param>
     public QueryResult RunQuery(ISqlSugarClient db, string sql, int maxRows, bool allowWrite = false)
     {
         SqlReject? reject = CheckReadOnly(sql, allowWrite);
@@ -634,7 +662,9 @@ public sealed class DatabaseBrowseService
     }
 }
 
-/// <summary>表/视图摘要</summary>
+/// <summary>
+/// 表/视图摘要
+/// </summary>
 public sealed class TableBrief
 {
     public string Name { get; set; } = string.Empty;
@@ -642,7 +672,9 @@ public sealed class TableBrief
     public bool IsView { get; set; }
 }
 
-/// <summary>字段摘要</summary>
+/// <summary>
+/// 字段摘要
+/// </summary>
 public sealed class ColumnBrief
 {
     public string Name { get; set; } = string.Empty;
@@ -653,7 +685,9 @@ public sealed class ColumnBrief
     public string Description { get; set; } = string.Empty;
 }
 
-/// <summary>查询结果</summary>
+/// <summary>
+/// 查询结果
+/// </summary>
 public sealed class QueryResult
 {
     public List<string> Columns { get; set; } = new();
@@ -661,7 +695,9 @@ public sealed class QueryResult
     public int TotalRows { get; set; }
     public int ReturnedRows { get; set; }
     public bool Truncated { get; set; }
-    /// <summary>写语句的受影响行数（查询语句为 0）。</summary>
+    /// <summary>
+    /// 写语句的受影响行数（查询语句为 0）。
+    /// </summary>
     public int AffectedRows { get; set; }
     public long ElapsedMs { get; set; }
 }

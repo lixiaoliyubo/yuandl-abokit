@@ -26,10 +26,14 @@ namespace Yuandl.DevTools.Services.Chat;
 /// </remarks>
 internal static class AiProviderRegistry
 {
-    /// <summary>自定义供应商所在的配置段名。</summary>
+    /// <summary>
+    /// 自定义供应商所在的配置段名。
+    /// </summary>
     public const string ProvidersSection = "AiProviders";
 
-    /// <summary>内置供应商（键 = 枚举成员名，基地址 = 代码常量，不可改不可删）。</summary>
+    /// <summary>
+    /// 内置供应商（键 = 枚举成员名，基地址 = 代码常量，不可改不可删）。
+    /// </summary>
     private static readonly string[] BuiltInKeys =
     [
         nameof(AIPlatformType.DeepSeek),
@@ -38,15 +42,23 @@ internal static class AiProviderRegistry
         nameof(AIPlatformType.Siliconflow),
     ];
 
-    /// <summary>是否是内置供应商（内置项不允许在设置页删除）。</summary>
+    /// <summary>
+    /// 是否是内置供应商（内置项不允许在设置页删除）。
+    /// </summary>
     public static bool IsBuiltIn(string key) =>
         BuiltInKeys.Contains(key, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>内置供应商键（供设置页列出"可添加的预置项"）。</summary>
+    /// <summary>
+    /// 内置供应商键（供设置页列出"可添加的预置项"）。
+    /// </summary>
     public static IReadOnlyList<string> BuiltIn => BuiltInKeys;
 
-    /// <summary>读一条自定义供应商（不存在时回 null）。</summary>
-    /// <param name="key">供应商键。</param>
+    /// <summary>
+    /// 读一条自定义供应商（不存在时回 null）。
+    /// </summary>
+    /// <param name="key">
+    /// 供应商键。
+    /// </param>
     public static AiProviderEntry? Find(string key)
     {
         if (string.IsNullOrWhiteSpace(key))
@@ -73,7 +85,9 @@ internal static class AiProviderRegistry
         return null;
     }
 
-    /// <summary>列出全部自定义供应商（按配置里的先后顺序）。</summary>
+    /// <summary>
+    /// 列出全部自定义供应商（按配置里的先后顺序）。
+    /// </summary>
     public static IReadOnlyList<AiProviderEntry> ListCustom()
     {
         List<AiProviderEntry> result = [];
@@ -102,7 +116,9 @@ internal static class AiProviderRegistry
     /// 内置项走 <see cref="ChatAiOptions.ResolveBaseUrl"/>（环境变量优先 + 代码常量）；
     /// 自定义项走配置里的 <c>BaseUrl</c>，Key 仍按 <c>AiApiKeys:&lt;键&gt;</c> 取。
     /// </remarks>
-    /// <param name="key">供应商键。</param>
+    /// <param name="key">
+    /// 供应商键。
+    /// </param>
     public static ChatAiTarget Resolve(string key)
     {
         if (ChatAiOptions.TryParsePlatform(key, out AIPlatformType platform))
@@ -123,15 +139,21 @@ internal static class AiProviderRegistry
         return new ChatAiTarget(baseUrl, apiKey);
     }
 
-    /// <summary>取自定义供应商的 API Key（<c>AiApiKeys:&lt;键&gt;</c>，与内置同一段）。</summary>
+    /// <summary>
+    /// 取自定义供应商的 API Key（<c>AiApiKeys:&lt;键&gt;</c>，与内置同一段）。
+    /// </summary>
     public static string ResolveApiKey(string key) =>
         Config.AppSettingsFile.ReadString(ChatAiOptions.ApiKeysSection, key)?.Trim() ?? string.Empty;
 
-    /// <summary>某个键是否可用（内置，或有 BaseUrl 的自定义项）。</summary>
+    /// <summary>
+    /// 某个键是否可用（内置，或有 BaseUrl 的自定义项）。
+    /// </summary>
     public static bool IsKnown(string key) =>
         ChatAiOptions.TryParsePlatform(key, out _) || Find(key) is not null;
 
-    /// <summary>把注册表（内置 + 自定义）导出成设置页要的 JSON 结构。</summary>
+    /// <summary>
+    /// 把注册表（内置 + 自定义）导出成设置页要的 JSON 结构。
+    /// </summary>
     public static object DescribeForSettings()
     {
         List<object> providers = [];
@@ -174,13 +196,23 @@ internal static class AiProviderRegistry
         return platform;
     }
 
-    /// <summary>读取 <c>AiProviders</c> 段的原始 JSON（供桥接层按键合并用）。</summary>
+    /// <summary>
+    /// 读取 <c>AiProviders</c> 段的原始 JSON（供桥接层按键合并用）。
+    /// </summary>
     public static JsonObject ReadRawSection() =>
         Config.AppSettingsStore.ReadSection(ProvidersSection) as JsonObject ?? new JsonObject();
 }
 
-/// <summary>一条 AI 供应商配置（自定义项）。</summary>
-/// <param name="Name">供应商键（用户起名，同时是 <c>AiApiKeys</c> 里的键）。</param>
-/// <param name="BaseUrl">OpenAI 兼容基地址（如 <c>https://open.bigmodel.cn/api/paas/v4/</c>）。</param>
-/// <param name="Model">默认模型名（如 <c>glm-4-plus</c>）。</param>
+/// <summary>
+/// 一条 AI 供应商配置（自定义项）。
+/// </summary>
+/// <param name="Name">
+/// 供应商键（用户起名，同时是 <c>AiApiKeys</c> 里的键）。
+/// </param>
+/// <param name="BaseUrl">
+/// OpenAI 兼容基地址（如 <c>https://open.bigmodel.cn/api/paas/v4/</c>）。
+/// </param>
+/// <param name="Model">
+/// 默认模型名（如 <c>glm-4-plus</c>）。
+/// </param>
 internal sealed record AiProviderEntry(string Name, string BaseUrl, string Model);

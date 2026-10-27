@@ -58,7 +58,9 @@ internal sealed class RecorderSession : IDisposable
     internal RecorderSession(Action<RecorderPhase, string>? onPhaseChanged = null)
         => _onPhaseChanged = onPhaseChanged;
 
-    /// <summary>当前阶段。</summary>
+    /// <summary>
+    /// 当前阶段。
+    /// </summary>
     public RecorderPhase Phase
     {
         get
@@ -70,7 +72,9 @@ internal sealed class RecorderSession : IDisposable
         }
     }
 
-    /// <summary>最近一次失败原因（成功/取消后清空）。</summary>
+    /// <summary>
+    /// 最近一次失败原因（成功/取消后清空）。
+    /// </summary>
     public string? LastError
     {
         get
@@ -82,7 +86,9 @@ internal sealed class RecorderSession : IDisposable
         }
     }
 
-    /// <summary>会话是否还没收尾。</summary>
+    /// <summary>
+    /// 会话是否还没收尾。
+    /// </summary>
     public bool IsActive
     {
         get
@@ -97,10 +103,18 @@ internal sealed class RecorderSession : IDisposable
     /// <summary>
     /// 开始录制到指定区域。
     /// </summary>
-    /// <param name="options">25 项配置。</param>
-    /// <param name="region">录制区域（**物理像素**，虚拟桌面坐标系）。</param>
-    /// <param name="displayIndex">目标显示器序号（<see cref="Recorder.GetDisplays"/> 的下标）。</param>
-    /// <param name="hasCameras">摄像头设备名（<c>null</c> = 不叠加）。</param>
+    /// <param name="options">
+    /// 25 项配置。
+    /// </param>
+    /// <param name="region">
+    /// 录制区域（**物理像素**，虚拟桌面坐标系）。
+    /// </param>
+    /// <param name="displayIndex">
+    /// 目标显示器序号（<see cref="Recorder.GetDisplays"/> 的下标）。
+    /// </param>
+    /// <param name="hasCameras">
+    /// 摄像头设备名（<c>null</c> = 不叠加）。
+    /// </param>
     /// <exception cref="InvalidOperationException">已有会话在跑。</exception>
     /// <exception cref="IOException">输出文件已存在。</exception>
     public void Start(RecorderOptions options, Rect region, int displayIndex, string? cameraDeviceName)
@@ -154,8 +168,12 @@ internal sealed class RecorderSession : IDisposable
         }
     }
 
-    /// <summary>暂停。</summary>
-    /// <returns>确实执行了暂停返回 <see langword="true"/>。</returns>
+    /// <summary>
+    /// 暂停。
+    /// </summary>
+    /// <returns>
+    /// 确实执行了暂停返回 <see langword="true"/>。
+    /// </returns>
     public bool Pause()
     {
         lock (_sync)
@@ -171,8 +189,12 @@ internal sealed class RecorderSession : IDisposable
         }
     }
 
-    /// <summary>恢复。</summary>
-    /// <returns>确实执行了恢复返回 <see langword="true"/>。</returns>
+    /// <summary>
+    /// 恢复。
+    /// </summary>
+    /// <returns>
+    /// 确实执行了恢复返回 <see langword="true"/>。
+    /// </returns>
     public bool Resume()
     {
         lock (_sync)
@@ -196,7 +218,9 @@ internal sealed class RecorderSession : IDisposable
     /// <c>OnRecordingComplete</c> 回调。所以这里只发停止指令，
     /// 「成品可用了」由那个回调宣告（<see cref="Completed"/>）。
     /// </remarks>
-    /// <returns>确实发出了停止指令返回 <see langword="true"/>。</returns>
+    /// <returns>
+    /// 确实发出了停止指令返回 <see langword="true"/>。
+    /// </returns>
     public bool Stop()
     {
         lock (_sync)
@@ -212,7 +236,9 @@ internal sealed class RecorderSession : IDisposable
         }
     }
 
-    /// <summary>录制正常完成（文件已写好）。</summary>
+    /// <summary>
+    /// 录制正常完成（文件已写好）。
+    /// </summary>
     public event Action<RecorderResult>? Completed;
 
     private void Rec_OnRecordingComplete(object? sender, RecordingCompleteEventArgs e)
@@ -244,7 +270,9 @@ internal sealed class RecorderSession : IDisposable
         Failed?.Invoke(result);
     }
 
-    /// <summary>录制失败。</summary>
+    /// <summary>
+    /// 录制失败。
+    /// </summary>
     public event Action<RecorderResult>? Failed;
 
     private void Rec_OnStatusChanged(object? sender, RecordingStatusEventArgs e)
@@ -253,8 +281,12 @@ internal sealed class RecorderSession : IDisposable
         StartupDiagnostics.Write($"[录屏] 状态：{e.Status}");
     }
 
-    /// <summary>放弃当前会话（用户取消 / 宿主退出）。</summary>
-    /// <remarks>会尝试删掉半成品文件 —— 取消的录制不该留下一个打不开的 mp4。</remarks>
+    /// <summary>
+    /// 放弃当前会话（用户取消 / 宿主退出）。
+    /// </summary>
+    /// <remarks>
+    /// 会尝试删掉半成品文件 —— 取消的录制不该留下一个打不开的 mp4。
+    /// </remarks>
     public void Cancel()
     {
         string? path;
@@ -319,11 +351,21 @@ internal sealed class RecorderSession : IDisposable
     ///   （等于不开快照）。</item>
     /// </list>
     /// </remarks>
-    /// <param name="options">界面传来的 25 项配置（<c>Services.Recorder.RecorderOptions</c>）。</param>
-    /// <param name="region">录制区域（物理像素，虚拟桌面坐标系）。</param>
-    /// <param name="displayIndex">目标显示器序号。</param>
-    /// <param name="cameraDeviceName">摄像头设备名；空 = 不叠加。</param>
-    /// <returns>引擎的完整选项树（<c>ScreenRecorderLib.RecorderOptions</c>）。</returns>
+    /// <param name="options">
+    /// 界面传来的 25 项配置（<c>Services.Recorder.RecorderOptions</c>）。
+    /// </param>
+    /// <param name="region">
+    /// 录制区域（物理像素，虚拟桌面坐标系）。
+    /// </param>
+    /// <param name="displayIndex">
+    /// 目标显示器序号。
+    /// </param>
+    /// <param name="cameraDeviceName">
+    /// 摄像头设备名；空 = 不叠加。
+    /// </param>
+    /// <returns>
+    /// 引擎的完整选项树（<c>ScreenRecorderLib.RecorderOptions</c>）。
+    /// </returns>
     private static SRRecorderOptions BuildOptions(
         RecorderOptions options,
         Rect region,

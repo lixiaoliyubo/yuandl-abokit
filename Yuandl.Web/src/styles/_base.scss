@@ -45,8 +45,8 @@ body,
     transition: none;
   }
 
-  .fade-enter-active,
-  .fade-leave-active {
+  .page-in-enter-active,
+  .page-in-leave-active {
     transition: none;
   }
 }
@@ -164,16 +164,23 @@ body {
 }
 
 // ===========================================================================
-// 路由切换过渡（配合 App.vue 的 <transition name="fade">）
+// 路由切换过渡（配合 App.vue 的 <transition name="page-in">）
 // ===========================================================================
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.18s ease;
+// 🔴 2026-10-27 按 UI/UX 优化方案：原来的 fade 是「新旧页面同时存在」的
+//    双向过渡（0.18s），首帧会透出宿主窗口底色、产生叠影 —— 视觉上「闪一下」。
+//    现在只做入场、且压到 80ms：离场不参与、不会被下游等待，
+//    既消除闪屏，也不触碰 Vditor 的离场销毁链（那会让路由队列永久卡死）。
+.page-in-enter-active {
+  transition: opacity 80ms ease-out;
 }
 
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
+.page-in-enter-from {
+  opacity: 0.85;
+}
+
+// 明确禁用离场动画：旧页立即卸载，不产生等待窗口
+.page-in-leave-active {
+  transition: none;
 }
 
 // ===========================================================================

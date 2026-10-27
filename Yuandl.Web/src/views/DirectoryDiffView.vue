@@ -3,6 +3,7 @@ import { formatHostError } from "@/api/bridge";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
+import { Document, FolderOpened } from "@element-plus/icons-vue";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import type { DirDiffItem, DirDiffOutcome, HostWarning } from "@/types/host";
 defineOptions({ name: "management-directory-diff" });
@@ -385,22 +386,26 @@ async function copyReport(): Promise<void> {
         <span class="option-label">{{ t("pages.directoryDiff.colLeft") }}</span>
         <el-input
           v-model="leftPath"
+          class="path-input"
           :placeholder="t('pages.directoryDiff.placeholderLeft')"
           clearable
-        >
-          <template #append>
-            <el-button
-              :disabled="!fileBridgeAvailable"
-              @click="pickFolder('left')"
-              >{{ t("pages.directoryDiff.btnFolder") }}</el-button
-            >
-            <el-button
-              :disabled="!fileBridgeAvailable"
-              @click="pickFile('left')"
-              >{{ t("pages.directoryDiff.btnFile") }}</el-button
-            >
-          </template>
-        </el-input>
+        />
+        <el-button-group class="path-actions">
+          <el-button
+            :icon="FolderOpened"
+            :disabled="!fileBridgeAvailable"
+            @click="pickFolder('left')"
+          >
+            {{ t("pages.directoryDiff.btnFolder") }}
+          </el-button>
+          <el-button
+            :icon="Document"
+            :disabled="!fileBridgeAvailable"
+            @click="pickFile('left')"
+          >
+            {{ t("pages.directoryDiff.btnFile") }}
+          </el-button>
+        </el-button-group>
       </div>
 
       <div class="path-row">
@@ -409,22 +414,26 @@ async function copyReport(): Promise<void> {
         }}</span>
         <el-input
           v-model="rightPath"
+          class="path-input"
           :placeholder="t('pages.directoryDiff.placeholderRight')"
           clearable
-        >
-          <template #append>
-            <el-button
-              :disabled="!fileBridgeAvailable"
-              @click="pickFolder('right')"
-              >{{ t("pages.directoryDiff.btnFolder") }}</el-button
-            >
-            <el-button
-              :disabled="!fileBridgeAvailable"
-              @click="pickFile('right')"
-              >{{ t("pages.directoryDiff.btnFile") }}</el-button
-            >
-          </template>
-        </el-input>
+        />
+        <el-button-group class="path-actions">
+          <el-button
+            :icon="FolderOpened"
+            :disabled="!fileBridgeAvailable"
+            @click="pickFolder('right')"
+          >
+            {{ t("pages.directoryDiff.btnFolder") }}
+          </el-button>
+          <el-button
+            :icon="Document"
+            :disabled="!fileBridgeAvailable"
+            @click="pickFile('right')"
+          >
+            {{ t("pages.directoryDiff.btnFile") }}
+          </el-button>
+        </el-button-group>
       </div>
 
       <div class="option-row">
@@ -745,7 +754,18 @@ async function copyReport(): Promise<void> {
 .path-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+
+/* 输入框吃掉剩余宽度；英文界面下也不被按钮组挤没 */
+.path-input {
+  flex: 1;
+  min-width: 240px;
+}
+
+/* 按钮组不参与压缩，避免窄屏下按钮文字换行 */
+.path-actions {
+  flex-shrink: 0;
 }
 
 .option-row {

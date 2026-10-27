@@ -27,6 +27,8 @@ internal sealed class HostInfoDto
 
     public required bool IsElevated { get; init; }
 
-    /// <summary>宿主启动时间（ISO 8601，往返格式）。</summary>
+    /// <summary>
+    /// 宿主启动时间（ISO 8601，往返格式）。
+    /// </summary>
     public required string StartedAt { get; init; }
 }

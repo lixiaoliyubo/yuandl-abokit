@@ -33,22 +33,34 @@ internal static class PortInterop
     // TCP 连接表（iphlpapi）
     // ------------------------------------------------------------------
 
-    /// <summary>地址族：IPv4。</summary>
+    /// <summary>
+    /// 地址族：IPv4。
+    /// </summary>
     public const int AF_INET = 2;
 
-    /// <summary>地址族：IPv6。</summary>
+    /// <summary>
+    /// 地址族：IPv6。
+    /// </summary>
     public const int AF_INET6 = 23;
 
-    /// <summary><c>TCP_TABLE_CLASS</c>：列出所有 TCP 端点并带拥有者 PID。</summary>
+    /// <summary>
+    /// <c>TCP_TABLE_CLASS</c>：列出所有 TCP 端点并带拥有者 PID。
+    /// </summary>
     public const int TCP_TABLE_OWNER_PID_ALL = 5;
 
-    /// <summary>MIB_TCP_STATE：监听。</summary>
+    /// <summary>
+    /// MIB_TCP_STATE：监听。
+    /// </summary>
     public const int MIB_TCP_STATE_LISTEN = 2;
 
-    /// <summary>查询成功。</summary>
+    /// <summary>
+    /// 查询成功。
+    /// </summary>
     public const int NO_ERROR = 0;
 
-    /// <summary>缓冲区不足（表示还需要 <paramref name="size"/> 字节）。</summary>
+    /// <summary>
+    /// 缓冲区不足（表示还需要 <paramref name="size"/> 字节）。
+    /// </summary>
     public const int ERROR_INSUFFICIENT_BUFFER = 122;
 
     [DllImport("iphlpapi.dll", SetLastError = true)]
@@ -67,10 +79,14 @@ internal static class PortInterop
     public const int PROCESS_QUERY_INFORMATION = 0x0400;
     public const int PROCESS_VM_READ = 0x0010;
 
-    /// <summary><c>PROCESSINFOCLASS</c>：进程基本信息（含 PEB 地址）。</summary>
+    /// <summary>
+    /// <c>PROCESSINFOCLASS</c>：进程基本信息（含 PEB 地址）。
+    /// </summary>
     public const int ProcessBasicInformation = 0;
 
-    /// <summary><c>PROCESSINFOCLASS</c>：32 位（WOW64）进程的 PEB 地址。</summary>
+    /// <summary>
+    /// <c>PROCESSINFOCLASS</c>：32 位（WOW64）进程的 PEB 地址。
+    /// </summary>
     public const int ProcessWow64Information = 26;
 
     [DllImport("kernel32.dll", SetLastError = true)]
@@ -108,7 +124,9 @@ internal static class PortInterop
         int processInformationLength,
         out int returnLength);
 
-    /// <summary>查询 <c>ProcessWow64Information</c>：只回一个指针宽度值。</summary>
+    /// <summary>
+    /// 查询 <c>ProcessWow64Information</c>：只回一个指针宽度值。
+    /// </summary>
     [DllImport("ntdll.dll")]
     public static extern int NtQueryInformationProcessPtr(
         IntPtr processHandle,
@@ -117,7 +135,9 @@ internal static class PortInterop
         int processInformationLength,
         out int returnLength);
 
-    /// <summary>当前宿主是否为 64 位进程（决定读 PEB 时用哪套偏移）。</summary>
+    /// <summary>
+    /// 当前宿主是否为 64 位进程（决定读 PEB 时用哪套偏移）。
+    /// </summary>
     public static bool Is64BitHost => IntPtr.Size == 8;
 
     /// <summary>
@@ -132,22 +152,34 @@ internal static class PortInterop
     [StructLayout(LayoutKind.Sequential)]
     public struct PROCESS_BASIC_INFORMATION
     {
-        /// <summary>占位：NTSTATUS + 对齐填充。</summary>
+        /// <summary>
+        /// 占位：NTSTATUS + 对齐填充。
+        /// </summary>
         public IntPtr ExitStatus;
 
-        /// <summary>目标进程的 PEB 地址（原生位宽）。</summary>
+        /// <summary>
+        /// 目标进程的 PEB 地址（原生位宽）。
+        /// </summary>
         public IntPtr PebBaseAddress;
 
-        /// <summary>亲和性掩码。</summary>
+        /// <summary>
+        /// 亲和性掩码。
+        /// </summary>
         public IntPtr AffinityMask;
 
-        /// <summary>基础优先级。</summary>
+        /// <summary>
+        /// 基础优先级。
+        /// </summary>
         public IntPtr BasePriority;
 
-        /// <summary>唯一进程 ID。</summary>
+        /// <summary>
+        /// 唯一进程 ID。
+        /// </summary>
         public IntPtr UniqueProcessId;
 
-        /// <summary>父进程 ID。</summary>
+        /// <summary>
+        /// 父进程 ID。
+        /// </summary>
         public IntPtr InheritedFromUniqueProcessId;
     }
 }

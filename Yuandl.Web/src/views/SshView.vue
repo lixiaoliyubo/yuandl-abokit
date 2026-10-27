@@ -15,12 +15,14 @@ import {
   watch,
 } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { Delete, Download, FolderOpened } from "@element-plus/icons-vue";
 import { useI18n } from "vue-i18n";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import { ssh, hostApi } from "@/api/host";
 import { HostCallError, formatHostError } from "@/api/bridge";
+import RowActionMenu from "@/components/RowActionMenu.vue";
 import type { SshConnectResult, SshRemoteEntry } from "@/types/host";
 defineOptions({ name: "debugging-ssh" });
 
@@ -287,6 +289,21 @@ async function loadDir(p: string) {
 /** 处理回车。 */
 function enter(entry: SshRemoteEntry) {
   if (entry.isDirectory) void loadDir(entry.fullPath);
+}
+
+/**
+ * 操作列下拉的命令分发。
+ *
+ * 🔴 下拉项的命令是字符串（`el-dropdown` 原生行为），这里统一转回页面内的动作函数。
+ */
+function onRowCommand(command: string, entry: SshRemoteEntry): void {
+  if (command === "open") {
+    enter(entry);
+  } else if (command === "download") {
+    void downloadFile(entry);
+  } else if (command === "delete") {
+    void removeEntry(entry);
+  }
 }
 
 /** 返回上一级目录。 */
@@ -762,33 +779,20 @@ onBeforeUnmount(async () => {
               />
               <el-table-column
                 :label="t('pages.ssh.colActions')"
-                width="170"
-                align="right"
+                width="110"
+                align="center"
+                fixed="right"
               >
                 <template #default="{ row }">
-                  <el-button
-                    v-if="row.isDirectory"
-                    size="small"
-                    link
-                    type="primary"
-                    @click="enter(row)"
-                    >{{ t("pages.ssh.btnOpen") }}</el-button
-                  >
-                  <el-button
-                    v-else
-                    size="small"
-                    link
-                    type="primary"
-                    @click="downloadFile(row)"
-                    >{{ t("pages.ssh.btnDownload") }}</el-button
-                  >
-                  <el-button
-                    size="small"
-                    link
-                    type="danger"
-                    @click="removeEntry(row)"
-                    >{{ t("pages.ssh.btnDelete") }}</el-button
-                  >
+                  <RowActionMenu
+                    :items="[
+                      row.isDirectory
+                        ? { command: 'open', label: t('pages.ssh.btnOpen'), icon: FolderOpened }
+                        : { command: 'download', label: t('pages.ssh.btnDownload'), icon: Download },
+                      { command: 'delete', label: t('pages.ssh.btnDelete'), icon: Delete, danger: true, divided: true },
+                    ]"
+                    @command="(c: string) => onRowCommand(c, row)"
+                  />
                 </template>
               </el-table-column>
               <template #empty>

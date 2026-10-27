@@ -63,10 +63,18 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// 5. 释放数据库连接
     /// 6. 发送同步完成事件
     /// </summary>
-    /// <param name="config">同步配置，包含源数据库、目标数据库、同步内容类型等</param>
-    /// <param name="progress">进度报告回调，用于实时更新同步进度</param>
-    /// <param name="cancellationToken">取消令牌，用于取消正在进行的同步任务</param>
-    /// <returns>同步结果，包含成功状态、同步的表数量、同步的总行数等信息</returns>
+    /// <param name="config">
+    /// 同步配置，包含源数据库、目标数据库、同步内容类型等
+    /// </param>
+    /// <param name="progress">
+    /// 进度报告回调，用于实时更新同步进度
+    /// </param>
+    /// <param name="cancellationToken">
+    /// 取消令牌，用于取消正在进行的同步任务
+    /// </param>
+    /// <returns>
+    /// 同步结果，包含成功状态、同步的表数量、同步的总行数等信息
+    /// </returns>
     private async Task ExecuteSyncAsync(DatabaseSyncConfig config, IProgress<SyncTaskProgress>? progress = null, CancellationToken cancellationToken = default)
     {
 
@@ -205,8 +213,12 @@ public class DatabaseSyncService : IDatabaseSyncService
     ///    d. 等待配置的时间间隔后继续下一次同步
     /// 3. 任务取消或完成后，清理资源
     /// </summary>
-    /// <param name="config">同步配置，包含同步模式、时间间隔、时间段等</param>
-    /// <returns>任务 ID，用于后续停止任务或查询进度</returns>
+    /// <param name="config">
+    /// 同步配置，包含同步模式、时间间隔、时间段等
+    /// </param>
+    /// <returns>
+    /// 任务 ID，用于后续停止任务或查询进度
+    /// </returns>
     public async Task<int> StartAsync(DatabaseSyncConfig config, IProgress<SyncTaskProgress>? progress = null)
     {
         // 分配新的任务ID
@@ -223,54 +235,98 @@ public class DatabaseSyncService : IDatabaseSyncService
         // 在后台线程中执行定时同步任务
         _ = Task.Run(async () =>
         {
-            // 循环执行，直到收到取消请求
-            while (true)
+            // 最终状态：完成 / 取消 / 失败，finally 里按它上报事件
+            SyncStatusEnum finalStatus = SyncStatusEnum.Completed;
+            string failureDetail = string.Empty;
+
+            try
             {
-                // 检查当前时间是否在计划的时间范围内
-                if (!IsWithinScheduledTime(config))
+                // 循环执行，直到收到取消请求
+                while (true)
                 {
-                    // 如果不在时间范围内，等待1分钟后继续检查
-                    await Task.Delay(TimeSpan.FromMinutes(1), cts.Token).ConfigureAwait(false);
-                    continue;
+                    // 检查当前时间是否在计划的时间范围内
+                    if (!IsWithinScheduledTime(config))
+                    {
+                        // 如果不在时间范围内，等待1分钟后继续检查
+                        await Task.Delay(TimeSpan.FromMinutes(1), cts.Token).ConfigureAwait(false);
+                        continue;
+                    }
+
+                    // 创建组合进度回调，同时更新任务进度字典和调用传入的进度回调
+                    var combinedProgress = new Progress<SyncTaskProgress>(p =>
+                    {
+                        // 更新任务进度字典
+                        _taskProgress[taskId] = p;
+                        // 调用传入的进度回调（如果存在）
+                        progress?.Report(p);
+                    });
+                    // 执行同步任务
+                    await ExecuteSyncAsync(config, combinedProgress, cts.Token).ConfigureAwait(false);
+
+                    // 更新最后同步时间
+                    config.LastSyncTime = DateTime.Now;
+
+                    // 如果是单次同步模式，退出循环
+                    if (config.SyncMode == SyncModeEnum.Once || cts.Token.IsCancellationRequested)
+                    {
+                        break;
+                    }
+
+                    // 等待配置的时间间隔后继续下一次同步
+                    await Task.Delay(TimeSpan.FromMinutes(config.IntervalMinutes), cts.Token).ConfigureAwait(false);
                 }
-
-                // 创建组合进度回调，同时更新任务进度字典和调用传入的进度回调
-                var combinedProgress = new Progress<SyncTaskProgress>(p =>
-                {
-                    // 更新任务进度字典
-                    _taskProgress[taskId] = p;
-                    // 调用传入的进度回调（如果存在）
-                    progress?.Report(p);
-                });
-                // 执行同步任务
-                await ExecuteSyncAsync(config, combinedProgress, cts.Token).ConfigureAwait(false);
-
-                // 更新最后同步时间
-                config.LastSyncTime = DateTime.Now;
-
-                // 如果是单次同步模式，退出循环
-                if (config.SyncMode == SyncModeEnum.Once || cts.Token.IsCancellationRequested)
-                {
-                    break;
-                }
-
-                // 等待配置的时间间隔后继续下一次同步
-                await Task.Delay(TimeSpan.FromMinutes(config.IntervalMinutes), cts.Token).ConfigureAwait(false);
             }
-            // 任务完成后，从运行任务和取消令牌字典中移除
-            _runningTasks.TryRemove(taskId, out _);
-            _cancellationTokenSources.TryRemove(taskId, out _);
-
-
-            // 发送同步完成事件
-            SyncCompleted?.Invoke(this, new SyncEventArgs
+            catch (OperationCanceledException)
             {
-                IsComple = true,
-                TaskId = config.Id,
-                TaskName = config.Name,
-                Status = SyncStatusEnum.Completed,
-                MessageKey = "pages.databaseSync.progress.taskDone",
-            });
+                // 用户取消：状态要如实上报为"已取消"，不能伪装成完成
+                finalStatus = SyncStatusEnum.Cancelled;
+            }
+            catch (Exception ex)
+            {
+                // 🔴 异常必须在这里兜住：否则 Task 静默结束，
+                //    任务会永久留在"运行中"，取消令牌也不会释放。
+                DbSyncLog.Error(ex, $"同步任务 {taskId} 执行失败");
+                finalStatus = SyncStatusEnum.Failed;
+                failureDetail = ex.Message;
+                _taskProgress[taskId] = new SyncTaskProgress
+                {
+                    TaskId = taskId,
+                    TaskName = config.Name,
+                    Status = SyncStatusEnum.Failed,
+                    Message = ex.Message,
+                    MessageKey = "pages.databaseSync.progress.taskFailed",
+                    MessageParams = new Dictionary<string, string> { ["detail"] = ex.Message },
+                    EndTime = DateTime.Now,
+                };
+            }
+            finally
+            {
+                // 无论成功 / 取消 / 异常都要清理：运行任务表与 CTS 都不能泄漏
+                _runningTasks.TryRemove(taskId, out _);
+                if (_cancellationTokenSources.TryRemove(taskId, out var removed))
+                {
+                    removed.Dispose();
+                }
+
+                // 发送同步完成事件（状态按实际结果，不一律 Completed）
+                SyncCompleted?.Invoke(this, new SyncEventArgs
+                {
+                    IsComple = true,
+                    TaskId = config.Id,
+                    TaskName = config.Name,
+                    Status = finalStatus,
+                    Message = failureDetail,
+                    MessageKey = finalStatus switch
+                    {
+                        SyncStatusEnum.Cancelled => "pages.databaseSync.progress.taskCanceled",
+                        SyncStatusEnum.Failed => "pages.databaseSync.progress.taskFailed",
+                        _ => "pages.databaseSync.progress.taskDone",
+                    },
+                    MessageParams = finalStatus == SyncStatusEnum.Failed
+                        ? new Dictionary<string, string> { ["detail"] = failureDetail }
+                        : null,
+                });
+            }
         }, cts.Token);
 
         // 返回任务ID
@@ -288,7 +344,9 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// 4. 释放取消令牌源资源
     /// 5. 从运行任务列表中移除该任务
     /// </summary>
-    /// <param name="taskId">任务 ID，由 StartAsync 方法返回</param>
+    /// <param name="taskId">
+    /// 任务 ID，由 StartAsync 方法返回
+    /// </param>
     public async Task StopAsync(int taskId)
     {
         // 从取消令牌字典中获取并移除指定任务的取消令牌源
@@ -310,7 +368,9 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// 获取所有运行中的任务
     /// 返回当前正在执行的定时同步任务列表
     /// </summary>
-    /// <returns>运行中的任务列表，包含任务的完整配置信息</returns>
+    /// <returns>
+    /// 运行中的任务列表，包含任务的完整配置信息
+    /// </returns>
     public List<DatabaseSyncConfig> GetRunningTasks()
     {
         // 从运行任务字典中获取所有任务配置，转换为列表返回
@@ -321,8 +381,12 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// 获取任务进度
     /// 根据任务 ID 查询任务的实时进度信息
     /// </summary>
-    /// <param name="taskId">任务 ID，由 StartScheduledSyncAsync 方法返回</param>
-    /// <returns>任务进度信息，如果任务不存在则返回 null</returns>
+    /// <param name="taskId">
+    /// 任务 ID，由 StartScheduledSyncAsync 方法返回
+    /// </param>
+    /// <returns>
+    /// 任务进度信息，如果任务不存在则返回 null
+    /// </returns>
     public SyncTaskProgress? GetTaskProgress(int taskId)
     {
         // 从任务进度字典中尝试获取指定任务的进度信息
@@ -334,8 +398,12 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// <summary>
     /// 备份数据库（备份到当前工作目录）
     /// </summary>
-    /// <param name="database">数据库连接配置</param>
-    /// <returns>备份是否成功</returns>
+    /// <param name="database">
+    /// 数据库连接配置
+    /// </param>
+    /// <returns>
+    /// 备份是否成功
+    /// </returns>
     public async Task BackupDatabaseAsync(DatabaseConnectionConfig database)
     {
         // 不指定目录时落到当前工作目录
@@ -347,9 +415,15 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// 通过 DatabaseBackupFactory 创建对应类型的 provider 并委托执行
     /// 备份策略（SqlSugar 优先 + 命令行回落）由各 provider 内部实现
     /// </summary>
-    /// <param name="database">数据库连接配置</param>
-    /// <param name="targetDirectory">备份文件保存目录（不存在则自动创建）</param>
-    /// <returns>生成的备份文件完整路径</returns>
+    /// <param name="database">
+    /// 数据库连接配置
+    /// </param>
+    /// <param name="targetDirectory">
+    /// 备份文件保存目录（不存在则自动创建）
+    /// </param>
+    /// <returns>
+    /// 生成的备份文件完整路径
+    /// </returns>
     public async Task<string> BackupDatabaseAsync(DatabaseConnectionConfig database, string targetDirectory)
     {
         DbSyncLog.Info($"开始备份数据库：{database.DatabaseType} {database.Server}:{database.Port}/{database.Database} -> {targetDirectory}");
@@ -363,9 +437,15 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// 从备份文件还原数据库
     /// 通过 DatabaseBackupFactory 创建对应类型的 provider 并委托执行
     /// </summary>
-    /// <param name="database">数据库连接配置</param>
-    /// <param name="backupFilePath">备份文件完整路径</param>
-    /// <returns>异步任务</returns>
+    /// <param name="database">
+    /// 数据库连接配置
+    /// </param>
+    /// <param name="backupFilePath">
+    /// 备份文件完整路径
+    /// </param>
+    /// <returns>
+    /// 异步任务
+    /// </returns>
     public async Task RestoreDatabaseAsync(DatabaseConnectionConfig database, string backupFilePath)
     {
         DbSyncLog.Info($"开始还原数据库：{database.DatabaseType} {database.Server}:{database.Port}/{database.Database}  <- {backupFilePath}");
@@ -386,8 +466,12 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// 4. 如果连接失败，记录错误日志并返回 false
     /// 5. 无论成功或失败，都会释放数据库连接资源
     /// </summary>
-    /// <param name="config">数据库连接配置，包含数据库类型、服务器地址、端口、用户名、密码等</param>
-    /// <returns>连接是否成功，true 表示连接成功，false 表示连接失败</returns>
+    /// <param name="config">
+    /// 数据库连接配置，包含数据库类型、服务器地址、端口、用户名、密码等
+    /// </param>
+    /// <returns>
+    /// 连接是否成功，true 表示连接成功，false 表示连接失败
+    /// </returns>
     public bool TestConnection(DatabaseConnectionConfig config)
     {
         // 声明数据库客户端变量
@@ -438,8 +522,12 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// - 使用 NOLOCK 查询：IsWithNoLockQuery = true
     /// - 使用自定义缓存服务：SugarCache
     /// </summary>
-    /// <param name="config">数据库连接配置</param>
-    /// <returns>SqlSugar 客户端实例</returns>
+    /// <param name="config">
+    /// 数据库连接配置
+    /// </param>
+    /// <returns>
+    /// SqlSugar 客户端实例
+    /// </returns>
     private ISqlSugarClient CreateSqlSugarClient(DatabaseConnectionConfig config)
     {
         // 根据数据库类型枚举值映射到对应的 SqlSugar DbType
@@ -491,8 +579,12 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// - MySQL 连接字符串包含 AllowLoadLocalInfile=true 参数，用于支持 BulkCopy 功能
     /// - 如果 MySQL BulkCopy 仍然失败，需要在 MySQL 数据库中执行：SET GLOBAL local_infile=1
     /// </summary>
-    /// <param name="config">数据库连接配置</param>
-    /// <returns>数据库连接字符串</returns>
+    /// <param name="config">
+    /// 数据库连接配置
+    /// </param>
+    /// <returns>
+    /// 数据库连接字符串
+    /// </returns>
     /// <exception cref="NotSupportedException">当数据库类型不支持时抛出异常</exception>
     private string BuildConnectionString(DatabaseConnectionConfig config)
     {
@@ -529,9 +621,15 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// 3. 如果没有配置包含表列表，则同步所有表
     /// 4. 如果配置了排除表列表（ExcludeTables），则从结果中排除这些表
     /// </summary>
-    /// <param name="config">同步配置，包含包含/排除表列表</param>
-    /// <param name="db">SqlSugar 数据库客户端</param>
-    /// <returns>需要同步的表名称列表</returns>
+    /// <param name="config">
+    /// 同步配置，包含包含/排除表列表
+    /// </param>
+    /// <param name="db">
+    /// SqlSugar 数据库客户端
+    /// </param>
+    /// <returns>
+    /// 需要同步的表名称列表
+    /// </returns>
     private List<DbTableInfo> GetTablesToSync(DatabaseSyncConfig config, ISqlSugarClient db)
     {
         // 获取源数据库中的所有表
@@ -559,12 +657,24 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// 3. 数据同步采用分页批量处理，避免内存溢出
     /// 4. 实时更新同步进度信息
     /// </summary>
-    /// <param name="config">同步配置</param>
-    /// <param name="sourceDb">源数据库客户端</param>
-    /// <param name="targetDb">目标数据库客户端</param>
-    /// <param name="dbTableInfo">sourceDb表信息</param>
-    /// <param name="taskProgress">任务进度信息</param>
-    /// <param name="cancellationToken">取消令牌</param>
+    /// <param name="config">
+    /// 同步配置
+    /// </param>
+    /// <param name="sourceDb">
+    /// 源数据库客户端
+    /// </param>
+    /// <param name="targetDb">
+    /// 目标数据库客户端
+    /// </param>
+    /// <param name="dbTableInfo">
+    /// sourceDb表信息
+    /// </param>
+    /// <param name="taskProgress">
+    /// 任务进度信息
+    /// </param>
+    /// <param name="cancellationToken">
+    /// 取消令牌
+    /// </param>
     private async Task SyncTableAsync(DatabaseSyncConfig config, ISqlSugarClient sourceDb, ISqlSugarClient targetDb, DbTableInfo dbTableInfo, SyncTaskProgress taskProgress, CancellationToken cancellationToken)
     {
 
@@ -589,16 +699,25 @@ public class DatabaseSyncService : IDatabaseSyncService
         {
             DbSyncLog.Debug($"同步表 {dbTableInfo.Name} 数据");
 
-            // 同步数据前先清空目标表，避免主键冲突导致数据重复
+            // 🔴 分页必须带稳定排序：没有 ORDER BY 时数据库返回顺序不保证，
+            //    跨页可能重复或漏行。优先按主键排，取不到主键就交给数据库默认顺序（并记日志）。
+            string? orderBy = null;
             try
             {
-                // 使用 TruncateTable 快速清空表数据，重置自增主键
-                targetDb.DbMaintenance.TruncateTable(dbTableInfo.Name);
+                var primaryKeys = targetDb.DbMaintenance
+                    .GetColumnInfosByTableName(dbTableInfo.Name, false)
+                    .Where(c => c.IsPrimarykey)
+                    .Select(c => c.DbColumnName)
+                    .ToList();
+
+                if (primaryKeys.Count > 0)
+                {
+                    orderBy = string.Join(", ", primaryKeys);
+                }
             }
-            catch
+            catch (Exception ex)
             {
-                // TruncateTable 在有外键约束时可能失败，改用 DELETE 兜底
-                await targetDb.Deleteable<object>().AS(dbTableInfo.Name).ExecuteCommandAsync().ConfigureAwait(false);
+                DbSyncLog.Warn(ex, $"读取表 {dbTableInfo.Name} 主键失败，分页顺序不保证");
             }
 
             // 获取源表的总行数
@@ -609,45 +728,75 @@ public class DatabaseSyncService : IDatabaseSyncService
             var pageNo = 1;
             long syncedRows = 0;
 
-            // 循环分页同步数据
-            while (true)
+            // 🔴 整表一个事务：中途断网/异常/取消时回滚，目标表保持同步前的状态。
+            //    注意不能用 TruncateTable —— MySQL/TiDB 的 TRUNCATE 是 DDL，会隐式提交，
+            //    事务包不住它（"清空了但没插进去"正是这么来的）。
+            try
             {
-                // 检查是否收到取消请求
-                cancellationToken.ThrowIfCancellationRequested();
+                targetDb.Ado.BeginTran();
 
-                // 计算偏移量
-                var offset = (pageNo - 1) * pageSize;
-                // 从源数据库分页查询数据
-                var data = await sourceDb.Queryable<object>()
+                // 同步数据前先清空目标表（事务内可回滚）
+                await targetDb.Deleteable<object>()
                     .AS(dbTableInfo.Name)
-                    .Skip(offset)
-                    .Take(pageSize)
-                    .ToDataTableAsync().ConfigureAwait(false);
+                    .ExecuteCommandAsync()
+                    .ConfigureAwait(false);
 
-                // 如果没有数据，退出循环
-                if (data.Rows.Count == 0)
+                // 循环分页同步数据
+                while (true)
                 {
-                    break;
+                    // 检查是否收到取消请求
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    // 计算偏移量
+                    var offset = (pageNo - 1) * pageSize;
+                    // 从源数据库分页查询数据（有主键时按主键稳定排序）
+                    var query = sourceDb.Queryable<object>().AS(dbTableInfo.Name);
+                    if (!string.IsNullOrEmpty(orderBy))
+                    {
+                        query = query.OrderBy(orderBy);
+                    }
+
+                    var data = await query
+                        .Skip(offset)
+                        .Take(pageSize)
+                        .ToDataTableAsync().ConfigureAwait(false);
+
+                    // 如果没有数据，退出循环
+                    if (data.Rows.Count == 0)
+                    {
+                        break;
+                    }
+
+                    // 批量插入数据到目标表（参数化 SQL + 显式 DbType）
+                    await InsertDataAsync(targetDb, dbTableInfo.Name, data).ConfigureAwait(false);
+                    // 累加已同步的行数
+                    syncedRows += data.Rows.Count;
+
+                    taskProgress.SyncedRows = syncedRows;
+                    taskProgress.TotalRows = totalRows;
+                    // 总行数为 0 时不能做除法（NaN）；同步过程中源表继续写入也不能超过 100
+                    taskProgress.OverallProgress = totalRows <= 0
+                        ? 0
+                        : Math.Min(100, (double)syncedRows / totalRows * 100);
+                    taskProgress.MessageKey = "pages.databaseSync.progress.syncingTableWithRows";
+                    taskProgress.MessageParams = new Dictionary<string, string>
+                    {
+                        ["table"] = dbTableInfo.Name,
+                        ["synced"] = syncedRows.ToString(),
+                        ["total"] = totalRows.ToString(),
+                    };
+
+                    // 下一页
+                    pageNo++;
                 }
 
-                // 批量插入数据到目标表（参数化 SQL + 显式 DbType）
-                await InsertDataAsync(targetDb, dbTableInfo.Name, data).ConfigureAwait(false);
-                // 累加已同步的行数
-                syncedRows += data.Rows.Count;
-
-                taskProgress.SyncedRows = syncedRows;
-                taskProgress.TotalRows = totalRows;
-                taskProgress.OverallProgress = (double)syncedRows / totalRows * 100;
-                taskProgress.MessageKey = "pages.databaseSync.progress.syncingTableWithRows";
-                taskProgress.MessageParams = new Dictionary<string, string>
-                {
-                    ["table"] = dbTableInfo.Name,
-                    ["synced"] = syncedRows.ToString(),
-                    ["total"] = totalRows.ToString(),
-                };
-
-                // 下一页
-                pageNo++;
+                targetDb.Ado.CommitTran();
+            }
+            catch
+            {
+                // 回滚后把异常继续抛给上层（由任务状态机记录 Failed / Canceled）
+                targetDb.Ado.RollbackTran();
+                throw;
             }
         }
     }
@@ -658,9 +807,15 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// 避免 SqlSugar 的 InsertableByObject 在遇到可空类型（Nullable&lt;T&gt;）时无法识别 DbType、
     /// 导致 bool 列被当作字符串发送而触发 "Data too long" 错误
     /// </summary>
-    /// <param name="targetDb">目标数据库客户端</param>
-    /// <param name="tableName">表名</param>
-    /// <param name="data">待插入的数据</param>
+    /// <param name="targetDb">
+    /// 目标数据库客户端
+    /// </param>
+    /// <param name="tableName">
+    /// 表名
+    /// </param>
+    /// <param name="data">
+    /// 待插入的数据
+    /// </param>
     private async Task InsertDataAsync(ISqlSugarClient targetDb, string tableName, DataTable data)
     {
         // 获取列定义列表
@@ -709,9 +864,15 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// 规范化列值，并返回该值对应的数据库参数类型
     /// 处理 bool、字符串布尔值、日期空字符串等特殊情况，确保插入不报错
     /// </summary>
-    /// <param name="column">列定义</param>
-    /// <param name="val">原始值</param>
-    /// <returns>规范化后的值与对应的 DbType</returns>
+    /// <param name="column">
+    /// 列定义
+    /// </param>
+    /// <param name="val">
+    /// 原始值
+    /// </param>
+    /// <returns>
+    /// 规范化后的值与对应的 DbType
+    /// </returns>
     private (object value, AdoDbType dbType) NormalizeColumnValue(DataColumn column, object val)
     {
         var type = column.DataType;
@@ -750,7 +911,9 @@ public class DatabaseSyncService : IDatabaseSyncService
         return (val, GetDbType(type));
     }
 
-    /// <summary>.NET 类型到 System.Data.DbType 的映射表（预构建，O(1) 查找，替代逐类型 if 比较）</summary>
+    /// <summary>
+    /// .NET 类型到 System.Data.DbType 的映射表（预构建，O(1) 查找，替代逐类型 if 比较）
+    /// </summary>
     private static readonly Dictionary<Type, AdoDbType> TypeToDbTypeMap = new()
     {
         [typeof(bool)] = AdoDbType.Int16,
@@ -776,8 +939,12 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// <summary>
     /// 根据 .NET 类型映射到 System.Data.DbType
     /// </summary>
-    /// <param name="type">.NET 类型</param>
-    /// <returns>对应的 DbType</returns>
+    /// <param name="type">
+    /// .NET 类型
+    /// </param>
+    /// <returns>
+    /// 对应的 DbType
+    /// </returns>
     private static AdoDbType GetDbType(Type type)
     {
         // 未知类型兜底使用 Object
@@ -787,8 +954,12 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// <summary>
     /// 判断字符串是否为布尔值表示（true/false，不区分大小写）
     /// </summary>
-    /// <param name="value">字符串值</param>
-    /// <returns>是否为布尔值字符串</returns>
+    /// <param name="value">
+    /// 字符串值
+    /// </param>
+    /// <returns>
+    /// 是否为布尔值字符串
+    /// </returns>
     private bool IsBooleanString(string value)
     {
         // 仅当字符串精确等于 true/false 时才视为布尔值，避免误判普通字符串
@@ -799,8 +970,12 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// <summary>
     /// 判断列是否为日期时间类型（含列名推断）
     /// </summary>
-    /// <param name="column">列定义</param>
-    /// <returns>是否为日期时间列</returns>
+    /// <param name="column">
+    /// 列定义
+    /// </param>
+    /// <returns>
+    /// 是否为日期时间列
+    /// </returns>
     private bool IsDateColumn(DataColumn column)
     {
         // 根据数据类型或列名中的 time/date 关键字判断
@@ -812,9 +987,15 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// <summary>
     /// 根据数据库类型转义标识符（表名、列名）
     /// </summary>
-    /// <param name="db">数据库客户端</param>
-    /// <param name="name">标识符名称</param>
-    /// <returns>转义后的标识符</returns>
+    /// <param name="db">
+    /// 数据库客户端
+    /// </param>
+    /// <param name="name">
+    /// 标识符名称
+    /// </param>
+    /// <returns>
+    /// 转义后的标识符
+    /// </returns>
     private string GetEscapedIdentifier(ISqlSugarClient db, string name)
     {
         // 根据数据库类型使用不同的转义符号
@@ -844,10 +1025,18 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// - 不修改目标表中已存在列的定义，避免数据类型冲突
     /// - 支持列的所有属性：是否可为空、是否主键、是否自增、长度、小数位数、默认值等
     /// </summary>
-    /// <param name="sourceDb">源数据库客户端</param>
-    /// <param name="targetDb">目标数据库客户端</param>
-    /// <param name="dbTableInfo">sourceDb表信息</param>
-    /// <param name="cancellationToken">取消令牌</param>
+    /// <param name="sourceDb">
+    /// 源数据库客户端
+    /// </param>
+    /// <param name="targetDb">
+    /// 目标数据库客户端
+    /// </param>
+    /// <param name="dbTableInfo">
+    /// sourceDb表信息
+    /// </param>
+    /// <param name="cancellationToken">
+    /// 取消令牌
+    /// </param>
     private void SyncTableSchema(ISqlSugarClient sourceDb, ISqlSugarClient targetDb, DbTableInfo dbTableInfo, CancellationToken cancellationToken)
     {
         // 获取源表的列信息
@@ -890,10 +1079,18 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// - 如果源列有默认值，则设置默认值
     /// - 保留列的描述信息（ColumnDescription）
     /// </summary>
-    /// <param name="targetDb">目标数据库客户端</param>
-    /// <param name="dbTableInfo">sourceDb表信息</param>
-    /// <param name="sourceColumns">源表的列信息列表</param>
-    /// <param name="cancellationToken">取消令牌</param>
+    /// <param name="targetDb">
+    /// 目标数据库客户端
+    /// </param>
+    /// <param name="dbTableInfo">
+    /// sourceDb表信息
+    /// </param>
+    /// <param name="sourceColumns">
+    /// 源表的列信息列表
+    /// </param>
+    /// <param name="cancellationToken">
+    /// 取消令牌
+    /// </param>
     private void CreateTable(ISqlSugarClient targetDb, DbTableInfo dbTableInfo, List<DbColumnInfo> sourceColumns, CancellationToken cancellationToken)
     {
         // 创建动态构建器
@@ -960,10 +1157,18 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// - 删除列会导致目标表对应列数据丢失，请确保源表结构是最终标准
     /// - 主键列不参与修改，避免主键约束冲突
     /// </summary>
-    /// <param name="targetDb">目标数据库客户端</param>
-    /// <param name="dbTableInfo">sourceDb表信息</param>
-    /// <param name="sourceColumns">源表的列信息列表</param>
-    /// <param name="cancellationToken">取消令牌</param>
+    /// <param name="targetDb">
+    /// 目标数据库客户端
+    /// </param>
+    /// <param name="dbTableInfo">
+    /// sourceDb表信息
+    /// </param>
+    /// <param name="sourceColumns">
+    /// 源表的列信息列表
+    /// </param>
+    /// <param name="cancellationToken">
+    /// 取消令牌
+    /// </param>
     private void UpdateTableSchema(ISqlSugarClient targetDb, DbTableInfo dbTableInfo, List<DbColumnInfo> sourceColumns, CancellationToken cancellationToken)
     {
         // 获取目标表的列信息
@@ -1013,9 +1218,15 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// 比较数据类型、长度、小数位数、是否可空、是否自增
     /// 注意：列注释（ColumnDescription）单独在 SyncColumnDescription 中同步，不在此比较
     /// </summary>
-    /// <param name="source">源列信息</param>
-    /// <param name="target">目标列信息</param>
-    /// <returns>结构一致返回 true，否则返回 false</returns>
+    /// <param name="source">
+    /// 源列信息
+    /// </param>
+    /// <param name="target">
+    /// 目标列信息
+    /// </param>
+    /// <returns>
+    /// 结构一致返回 true，否则返回 false
+    /// </returns>
     private bool IsColumnStructureEqual(DbColumnInfo source, DbColumnInfo target)
     {
         // 比较数据类型（忽略大小写）
@@ -1038,8 +1249,12 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// 判断列类型是否为 MySQL 整数类型（int/tinyint/smallint/mediumint/bigint）
     /// 整数类型的“长度”本质是显示宽度，MySQL 8.0+ 已移除，同步时无需比较
     /// </summary>
-    /// <param name="dataType">列数据类型</param>
-    /// <returns>整数类型返回 true</returns>
+    /// <param name="dataType">
+    /// 列数据类型
+    /// </param>
+    /// <returns>
+    /// 整数类型返回 true
+    /// </returns>
     private static bool IsIntegerType(string? dataType)
     {
         // 空类型直接返回 false
@@ -1060,9 +1275,15 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// <summary>
     /// 添加新列
     /// </summary>
-    /// <param name="targetDb">目标数据库客户端</param>
-    /// <param name="tableName">表名</param>
-    /// <param name="sourceColumn">源列信息</param>
+    /// <param name="targetDb">
+    /// 目标数据库客户端
+    /// </param>
+    /// <param name="tableName">
+    /// 表名
+    /// </param>
+    /// <param name="sourceColumn">
+    /// 源列信息
+    /// </param>
     private void AddColumn(ISqlSugarClient targetDb, string tableName, DbColumnInfo sourceColumn)
     {
         // 使用 DbMaintenance.AddColumn 添加列
@@ -1074,9 +1295,15 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// <summary>
     /// 修改已存在列的定义（类型、长度等）
     /// </summary>
-    /// <param name="targetDb">目标数据库客户端</param>
-    /// <param name="tableName">表名</param>
-    /// <param name="sourceColumn">源列信息</param>
+    /// <param name="targetDb">
+    /// 目标数据库客户端
+    /// </param>
+    /// <param name="tableName">
+    /// 表名
+    /// </param>
+    /// <param name="sourceColumn">
+    /// 源列信息
+    /// </param>
     private void UpdateColumn(ISqlSugarClient targetDb, string tableName, DbColumnInfo sourceColumn)
     {
         // 使用 DbMaintenance.UpdateColumn 修改列定义
@@ -1090,9 +1317,15 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// 由于 DbMaintenance.AddColumn / UpdateColumn 生成的 SQL 均不含 COMMENT，
     /// 因此列注释需要通过 DbMaintenance.AddColumnRemark 单独维护
     /// </summary>
-    /// <param name="targetDb">目标数据库客户端</param>
-    /// <param name="tableName">表名</param>
-    /// <param name="sourceColumn">源列信息</param>
+    /// <param name="targetDb">
+    /// 目标数据库客户端
+    /// </param>
+    /// <param name="tableName">
+    /// 表名
+    /// </param>
+    /// <param name="sourceColumn">
+    /// 源列信息
+    /// </param>
     private void SyncColumnDescription(ISqlSugarClient targetDb, string tableName, DbColumnInfo sourceColumn)
     {
         // 源列无注释时跳过（AddColumnRemark 要求描述非空）
@@ -1109,9 +1342,15 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// <summary>
     /// 删除目标表存在但源表不存在的多余列
     /// </summary>
-    /// <param name="targetDb">目标数据库客户端</param>
-    /// <param name="tableName">表名</param>
-    /// <param name="columnName">列名</param>
+    /// <param name="targetDb">
+    /// 目标数据库客户端
+    /// </param>
+    /// <param name="tableName">
+    /// 表名
+    /// </param>
+    /// <param name="columnName">
+    /// 列名
+    /// </param>
     private void DropColumn(ISqlSugarClient targetDb, string tableName, string columnName)
     {
         // 使用 DbMaintenance.DropColumn 删除列
@@ -1125,8 +1364,12 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// 获取 BIT 类型的默认值
     /// 将 MySQL 的 BIT 类型默认值格式（b'0'、b'1'）转换为 SqlSugar 可识别的格式（0、1）
     /// </summary>
-    /// <param name="column">列信息</param>
-    /// <returns>转换后的默认值</returns>
+    /// <param name="column">
+    /// 列信息
+    /// </param>
+    /// <returns>
+    /// 转换后的默认值
+    /// </returns>
     private string GetBitDefaultValue(DbColumnInfo column)
     {
         // 检查数据类型或默认值是否为空
@@ -1162,8 +1405,12 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// - 开始时间 09:00，结束时间 18:00：只在 09:00-18:00 之间执行
     /// - 开始时间 22:00，结束时间 06:00：在 22:00-23:59 和 00:00-06:00 之间执行
     /// </summary>
-    /// <param name="config">同步配置，包含开始时间和结束时间</param>
-    /// <returns>如果当前时间在计划的时间范围内返回 true，否则返回 false</returns>
+    /// <param name="config">
+    /// 同步配置，包含开始时间和结束时间
+    /// </param>
+    /// <returns>
+    /// 如果当前时间在计划的时间范围内返回 true，否则返回 false
+    /// </returns>
     private bool IsWithinScheduledTime(DatabaseSyncConfig config)
     {
         // 如果没有配置开始时间和结束时间，则始终返回 true
@@ -1195,9 +1442,15 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// <summary>
     /// 对比两个数据库的差异
     /// </summary>
-    /// <param name="sourceDatabase">源数据库配置</param>
-    /// <param name="targetDatabase">目标数据库配置</param>
-    /// <returns>差异对比结果</returns>
+    /// <param name="sourceDatabase">
+    /// 源数据库配置
+    /// </param>
+    /// <param name="targetDatabase">
+    /// 目标数据库配置
+    /// </param>
+    /// <returns>
+    /// 差异对比结果
+    /// </returns>
     public ComparisonResult CompareDatabases(DatabaseConnectionConfig sourceDatabase, DatabaseConnectionConfig targetDatabase)
     {
         var result = new ComparisonResult();
@@ -1243,11 +1496,21 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// <summary>
     /// 对比表差异（包含字段差异）
     /// </summary>
-    /// <param name="sourceDb">源数据库连接</param>
-    /// <param name="targetDb">目标数据库连接</param>
-    /// <param name="sourceTables">源数据库表信息列表</param>
-    /// <param name="targetTables">目标数据库表信息列表</param>
-    /// <param name="tableDifferences">表差异列表</param>
+    /// <param name="sourceDb">
+    /// 源数据库连接
+    /// </param>
+    /// <param name="targetDb">
+    /// 目标数据库连接
+    /// </param>
+    /// <param name="sourceTables">
+    /// 源数据库表信息列表
+    /// </param>
+    /// <param name="targetTables">
+    /// 目标数据库表信息列表
+    /// </param>
+    /// <param name="tableDifferences">
+    /// 表差异列表
+    /// </param>
     private void CompareTableDifferences(ISqlSugarClient sourceDb, ISqlSugarClient targetDb, List<DbTableInfo> sourceTables, List<DbTableInfo> targetTables, List<TableDifference> tableDifferences)
     {
         // 预构建目标表字典与源表名集合，将公共表遍历中的 First()/Except()/Intersect() 线性查找优化为 O(1)
@@ -1333,10 +1596,18 @@ public class DatabaseSyncService : IDatabaseSyncService
     /// <summary>
     /// 对比字段差异
     /// </summary>
-    /// <param name="sourceDb">源数据库连接</param>
-    /// <param name="targetDb">目标数据库连接</param>
-    /// <param name="tableName">表名</param>
-    /// <param name="columnDifferences">字段差异列表</param>
+    /// <param name="sourceDb">
+    /// 源数据库连接
+    /// </param>
+    /// <param name="targetDb">
+    /// 目标数据库连接
+    /// </param>
+    /// <param name="tableName">
+    /// 表名
+    /// </param>
+    /// <param name="columnDifferences">
+    /// 字段差异列表
+    /// </param>
     private void CompareColumnDifferences(ISqlSugarClient sourceDb, ISqlSugarClient targetDb, string tableName, List<ColumnDifference> columnDifferences)
     {
         // 获取源数据库表的字段信息

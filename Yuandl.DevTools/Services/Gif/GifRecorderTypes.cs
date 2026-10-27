@@ -11,39 +11,73 @@ namespace Yuandl.DevTools.Services.Gif;
 /// </remarks>
 public enum GifRecorderPhase
 {
-    /// <summary>空闲：没有会话。</summary>
+    /// <summary>
+    /// 空闲：没有会话。
+    /// </summary>
     Idle,
 
-    /// <summary>已弹出选区覆盖层，等用户框选。</summary>
+    /// <summary>
+    /// 已弹出选区覆盖层，等用户框选。
+    /// </summary>
     Selecting,
 
-    /// <summary>正在录制。</summary>
+    /// <summary>
+    /// 正在录制。
+    /// </summary>
     Recording,
 
-    /// <summary>录制中但已暂停（闸门关闭，帧循环阻塞）。</summary>
+    /// <summary>
+    /// 录制中但已暂停（闸门关闭，帧循环阻塞）。
+    /// </summary>
     Paused,
 
-    /// <summary>已收尾：GIF 已落盘。</summary>
+    /// <summary>
+    /// 已收尾：GIF 已落盘。
+    /// </summary>
     Finished,
 
-    /// <summary>已取消：临时文件已删除。</summary>
+    /// <summary>
+    /// 已取消：临时文件已删除。
+    /// </summary>
     Canceled,
 }
 
 /// <summary>
 /// 一次录制会话的收尾结果（推给前端）。
 /// </summary>
-/// <param name="Canceled">是否用户主动取消（此时 <paramref name="FilePath"/> 为空）。</param>
-/// <param name="FilePath">成品 GIF 的绝对路径。</param>
-/// <param name="FileName">文件名（含扩展名）。</param>
-/// <param name="FrameCount">写入的帧数。</param>
-/// <param name="SizeBytes">文件大小（字节）。</param>
-/// <param name="Width">录制区域宽度（物理像素）。</param>
-/// <param name="Height">录制区域高度（物理像素）。</param>
-/// <param name="DurationMs">录制时长（不含暂停）。</param>
-/// <param name="Error">失败原文（异常 / 工具输出；为空表示成功）。</param>
-/// <param name="ErrorKey">失败原因词条键（宿主自撰失败时使用，界面文案由前端渲染）。</param>
-/// <param name="ErrorParams">失败原因词条参数。</param>
+/// <param name="Canceled">
+/// 是否用户主动取消（此时 <paramref name="FilePath"/> 为空）。
+/// </param>
+/// <param name="FilePath">
+/// 成品 GIF 的绝对路径。
+/// </param>
+/// <param name="FileName">
+/// 文件名（含扩展名）。
+/// </param>
+/// <param name="FrameCount">
+/// 写入的帧数。
+/// </param>
+/// <param name="SizeBytes">
+/// 文件大小（字节）。
+/// </param>
+/// <param name="Width">
+/// 录制区域宽度（物理像素）。
+/// </param>
+/// <param name="Height">
+/// 录制区域高度（物理像素）。
+/// </param>
+/// <param name="DurationMs">
+/// 录制时长（不含暂停）。
+/// </param>
+/// <param name="Error">
+/// 失败原文（异常 / 工具输出；为空表示成功）。
+/// </param>
+/// <param name="ErrorKey">
+/// 失败原因词条键（宿主自撰失败时使用，界面文案由前端渲染）。
+/// </param>
+/// <param name="ErrorParams">
+/// 失败原因词条参数。
+/// </param>
 internal readonly record struct GifRecorderResult(
     bool Canceled,
     string? FilePath,
@@ -60,7 +94,9 @@ internal readonly record struct GifRecorderResult(
     public static GifRecorderResult CanceledResult(string? error = null) =>
         new(true, null, null, 0, 0, 0, 0, 0, error);
 
-    /// <summary>宿主自撰失败：只回词条键与参数，界面文案由前端渲染。</summary>
+    /// <summary>
+    /// 宿主自撰失败：只回词条键与参数，界面文案由前端渲染。
+    /// </summary>
     public static GifRecorderResult FailureResult(
         string errorKey,
         Dictionary<string, string>? errorParams = null,

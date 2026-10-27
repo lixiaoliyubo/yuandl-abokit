@@ -85,7 +85,9 @@ public class MySqlBackupProvider : IDatabaseBackup
         "You have an error in your SQL syntax"
     };
 
-    /// <summary>mysqldump 工具常见安装路径（备份与还原共用）</summary>
+    /// <summary>
+    /// mysqldump 工具常见安装路径（备份与还原共用）
+    /// </summary>
     private static readonly string[] MySqlToolPaths =
     {
         @"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqldump.exe",
@@ -94,7 +96,9 @@ public class MySqlBackupProvider : IDatabaseBackup
         @"C:\xampp\mysql\bin\mysqldump.exe"
     };
 
-    /// <summary>MySQL 标准连接字符串键（不区分大小写）</summary>
+    /// <summary>
+    /// MySQL 标准连接字符串键（不区分大小写）
+    /// </summary>
     private static readonly HashSet<string> MySqlStandardKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "server", "host", "port", "database", "uid", "user id",

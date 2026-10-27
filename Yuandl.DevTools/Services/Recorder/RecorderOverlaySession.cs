@@ -47,33 +47,51 @@ internal sealed class RecorderOverlaySession
 
     private RecorderOptions? _options;
 
-    /// <summary>是否已经走过收尾（避免重复关窗 / 重复回推）。</summary>
+    /// <summary>
+    /// 是否已经走过收尾（避免重复关窗 / 重复回推）。
+    /// </summary>
     private bool _finished;
 
-    /// <summary>当前是否有活跃会话。</summary>
+    /// <summary>
+    /// 当前是否有活跃会话。
+    /// </summary>
     public bool IsActive { get; private set; }
 
-    /// <summary>当前阶段（透传引擎；选区阶段是引擎尚未介入的 <c>Selecting</c>）。</summary>
+    /// <summary>
+    /// 当前阶段（透传引擎；选区阶段是引擎尚未介入的 <c>Selecting</c>）。
+    /// </summary>
     public RecorderPhase Phase { get; private set; } = RecorderPhase.Idle;
 
-    /// <summary>选区阶段的实际显示器序号（引擎启动前就要能报出来）。</summary>
+    /// <summary>
+    /// 选区阶段的实际显示器序号（引擎启动前就要能报出来）。
+    /// </summary>
     private int _displayIndex = -1;
 
     private Rect _region = Rect.Empty;
 
-    /// <summary>已进行秒数（含暂停）—— 供 <c>RecorderStatePull</c> 读。</summary>
+    /// <summary>
+    /// 已进行秒数（含暂停）—— 供 <c>RecorderStatePull</c> 读。
+    /// </summary>
     public long ElapsedSeconds => _elapsed.ElapsedMilliseconds / 1000;
 
-    /// <summary>当前选区宽（物理像素）。</summary>
+    /// <summary>
+    /// 当前选区宽（物理像素）。
+    /// </summary>
     public int RegionWidth => (int)Math.Round(_region.Width);
 
-    /// <summary>当前选区高（物理像素）。</summary>
+    /// <summary>
+    /// 当前选区高（物理像素）。
+    /// </summary>
     public int RegionHeight => (int)Math.Round(_region.Height);
 
-    /// <summary>目标显示器序号；未选定为 -1。</summary>
+    /// <summary>
+    /// 目标显示器序号；未选定为 -1。
+    /// </summary>
     public int DisplayIndex => _displayIndex;
 
-    /// <summary>输出文件路径（就是用户配的保存路径）。</summary>
+    /// <summary>
+    /// 输出文件路径（就是用户配的保存路径）。
+    /// </summary>
     public string? OutputPath => _options?.SaveFilePath;
 
     internal RecorderOverlaySession(Dispatcher dispatcher)
@@ -87,20 +105,28 @@ internal sealed class RecorderOverlaySession
         _engine.Failed += result => Finish(result);
     }
 
-    /// <summary>过程状态变化（供桥接层转成 <c>recorder.state</c> 回推）。</summary>
+    /// <summary>
+    /// 过程状态变化（供桥接层转成 <c>recorder.state</c> 回推）。
+    /// </summary>
     public event Action<RecorderStateSnapshot>? StateChanged;
 
-    /// <summary>会话终态（完成 / 取消 / 失败）。</summary>
+    /// <summary>
+    /// 会话终态（完成 / 取消 / 失败）。
+    /// </summary>
     public event Action<RecorderResult>? Finished;
 
     /// <summary>
     /// 开始一次会话：最小化宿主 → 等 200ms → 每屏弹覆盖层。
     /// </summary>
-    /// <param name="options">25 项录制配置。</param>
+    /// <param name="options">
+    /// 25 项录制配置。
+    /// </param>
     /// <param name="setHostWindowMinimized">
     /// 最小化 / 还原**发起本次会话**的宿主窗口（应用级单例没法自己知道是哪个窗口）。
     /// </param>
-    /// <remarks>必须在 UI 线程调用。</remarks>
+    /// <remarks>
+    /// 必须在 UI 线程调用。
+    /// </remarks>
     public async Task BeginAsync(RecorderOptions options, Action<bool> setHostWindowMinimized)
     {
         if (IsActive)
@@ -248,7 +274,9 @@ internal sealed class RecorderOverlaySession
         RaiseState();
     }
 
-    /// <summary>把当前状态快照广播出去。</summary>
+    /// <summary>
+    /// 把当前状态快照广播出去。
+    /// </summary>
     public void RaiseState()
     {
         StateChanged?.Invoke(new RecorderStateSnapshot(
@@ -285,13 +313,19 @@ internal sealed class RecorderOverlaySession
     // 会话控制（桥接层按 action 分派到这里；全部须在 UI 线程调用）
     // ---------------------------------------------------------------------
 
-    /// <summary>暂停录制（选区阶段调用无效果）。</summary>
+    /// <summary>
+    /// 暂停录制（选区阶段调用无效果）。
+    /// </summary>
     public void Pause() => _engine.Pause();
 
-    /// <summary>恢复录制。</summary>
+    /// <summary>
+    /// 恢复录制。
+    /// </summary>
     public void Resume() => _engine.Resume();
 
-    /// <summary>结束录制并落盘（引擎收尾完成后经 <c>Completed</c> → <see cref="Finish"/>）。</summary>
+    /// <summary>
+    /// 结束录制并落盘（引擎收尾完成后经 <c>Completed</c> → <see cref="Finish"/>）。
+    /// </summary>
     public void Stop() => _engine.Stop();
 
     /// <summary>
@@ -316,7 +350,9 @@ internal sealed class RecorderOverlaySession
         Finish(RecorderResult.CanceledResult(_region, _displayIndex));
     }
 
-    /// <summary>会话收尾回调（由桥接层挂上引擎事件后转到这里）。</summary>
+    /// <summary>
+    /// 会话收尾回调（由桥接层挂上引擎事件后转到这里）。
+    /// </summary>
     internal void NotifyEngineFinished(RecorderResult result) => Finish(result);
 
     private void Finish(RecorderResult result)
@@ -344,14 +380,30 @@ internal sealed class RecorderOverlaySession
     }
 }
 
-/// <summary>回推给前端的录屏状态快照。</summary>
-/// <param name="Active">是否有活跃会话。</param>
-/// <param name="Phase">阶段。</param>
-/// <param name="ElapsedSeconds">已进行秒数。</param>
-/// <param name="RegionWidth">录制区域宽（物理像素）。</param>
-/// <param name="RegionHeight">录制区域高（物理像素）。</param>
-/// <param name="DisplayIndex">目标显示器序号；未选定为 -1。</param>
-/// <param name="OutputPath">输出文件路径。</param>
+/// <summary>
+/// 回推给前端的录屏状态快照。
+/// </summary>
+/// <param name="Active">
+/// 是否有活跃会话。
+/// </param>
+/// <param name="Phase">
+/// 阶段。
+/// </param>
+/// <param name="ElapsedSeconds">
+/// 已进行秒数。
+/// </param>
+/// <param name="RegionWidth">
+/// 录制区域宽（物理像素）。
+/// </param>
+/// <param name="RegionHeight">
+/// 录制区域高（物理像素）。
+/// </param>
+/// <param name="DisplayIndex">
+/// 目标显示器序号；未选定为 -1。
+/// </param>
+/// <param name="OutputPath">
+/// 输出文件路径。
+/// </param>
 internal sealed record RecorderStateSnapshot(
     bool Active,
     RecorderPhase Phase,

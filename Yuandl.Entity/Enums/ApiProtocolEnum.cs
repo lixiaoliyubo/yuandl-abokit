@@ -19,18 +19,28 @@ namespace Yuandl.Entity.Enums;
 /// </remarks>
 public enum ApiProtocolEnum
 {
-    /// <summary>REST / HTTP 任意方法。</summary>
+    /// <summary>
+    /// REST / HTTP 任意方法。
+    /// </summary>
     Rest = 0,
 
-    /// <summary>GraphQL：HTTP POST，body 为 <c>{query, variables, operationName}</c>。</summary>
+    /// <summary>
+    /// GraphQL：HTTP POST，body 为 <c>{query, variables, operationName}</c>。
+    /// </summary>
     GraphQl = 1,
 
-    /// <summary>SOAP：HTTP POST，body 为 XML 信封，<c>SOAPAction</c> 走请求头。</summary>
+    /// <summary>
+    /// SOAP：HTTP POST，body 为 XML 信封，<c>SOAPAction</c> 走请求头。
+    /// </summary>
     Soap = 2,
 
-    /// <summary>WebSocket：宿主侧 <c>ClientWebSocket</c> 长连接。</summary>
+    /// <summary>
+    /// WebSocket：宿主侧 <c>ClientWebSocket</c> 长连接。
+    /// </summary>
     WebSocket = 3,
 
-    /// <summary>gRPC：HTTP/2 + protobuf，unary 调用。</summary>
+    /// <summary>
+    /// gRPC：HTTP/2 + protobuf，unary 调用。
+    /// </summary>
     Grpc = 4,
 }

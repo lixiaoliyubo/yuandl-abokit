@@ -60,14 +60,18 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>探测当前是否管理员（页面在发起前/挂载时刷新用）。</summary>
+    /// <summary>
+    /// 探测当前是否管理员（页面在发起前/挂载时刷新用）。
+    /// </summary>
     public Task<string> FrontEnvDevIsAdmin() =>
         Task.FromResult(BridgeResult.OkJson(new { isAdmin = FrontEnvDevSession.IsRunAsAdmin() }));
 
     /// <summary>
     /// 启动一次部署。
     /// </summary>
-    /// <param name="inputJson">入参 JSON：<c>{ rootDir, steps:[stepId…] }</c>。</param>
+    /// <param name="inputJson">
+    /// 入参 JSON：<c>{ rootDir, steps:[stepId…] }</c>。
+    /// </param>
     public Task<string> FrontEnvDevStart(string inputJson)
     {
         try
@@ -103,7 +107,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>取消进行中的部署（「取消」按钮）。</summary>
+    /// <summary>
+    /// 取消进行中的部署（「取消」按钮）。
+    /// </summary>
     public Task<string> FrontEnvDevCancel()
     {
         try
@@ -117,7 +123,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>页面卸载时释放（等同取消）。</summary>
+    /// <summary>
+    /// 页面卸载时释放（等同取消）。
+    /// </summary>
     public Task<string> FrontEnvDevReset()
     {
         try
@@ -131,7 +139,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary><c>FrontEnvDevStart</c> 的入参。</summary>
+    /// <summary>
+    /// <c>FrontEnvDevStart</c> 的入参。
+    /// </summary>
     private sealed class StartInput
     {
         public string? RootDir { get; set; }

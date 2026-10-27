@@ -39,10 +39,14 @@ public class SqliteBackupProvider : IDatabaseBackup
     #endregion
 
 
-    /// <summary>copy 命令类备份/还原共用的错误关键字</summary>
+    /// <summary>
+    /// copy 命令类备份/还原共用的错误关键字
+    /// </summary>
     private static readonly string[] CopyCommandErrorMarkers = { "错误", "Error" };
 
-    /// <summary>SQLite 标准连接字符串键（不区分大小写）</summary>
+    /// <summary>
+    /// SQLite 标准连接字符串键（不区分大小写）
+    /// </summary>
     private static readonly HashSet<string> SqliteStandardKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "data source", "password", "timeout", "version"

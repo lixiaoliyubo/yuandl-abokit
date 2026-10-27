@@ -36,8 +36,12 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 开启 TCP 监听。
     /// </summary>
-    /// <param name="ip">监听 IP；空则 127.0.0.1。</param>
-    /// <param name="port">端口（十进制字符串）；<c>0</c> 或无法解析时回落 <c>902</c>。</param>
+    /// <param name="ip">
+    /// 监听 IP；空则 127.0.0.1。
+    /// </param>
+    /// <param name="port">
+    /// 端口（十进制字符串）；<c>0</c> 或无法解析时回落 <c>902</c>。
+    /// </param>
     /// <param name="echoAppendTerminator">
     /// 回显是否补 <c>\r\n</c>。<c>"false"</c> = 不补（兼容既有对端收不到回显的行为）；
     /// 其余任何值（含空串）= 默认修正为补终止符。
@@ -84,7 +88,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>停止监听并断开全部连接。</summary>
+    /// <summary>
+    /// 停止监听并断开全部连接。
+    /// </summary>
     public async Task<string> SocketServerStop()
     {
         TcpDebugServer? server;
@@ -107,7 +113,9 @@ public sealed partial class NativeBridge
             : BridgeResult.FailJson(result.Code, string.Empty);
     }
 
-    /// <summary>取当前监听状态（供页面挂载时对齐）。</summary>
+    /// <summary>
+    /// 取当前监听状态（供页面挂载时对齐）。
+    /// </summary>
     public Task<string> SocketServerState()
     {
         lock (_socketGate)
@@ -122,7 +130,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>取当前已连接客户端列表。</summary>
+    /// <summary>
+    /// 取当前已连接客户端列表。
+    /// </summary>
     public Task<string> SocketServerClients()
     {
         lock (_socketGate)
@@ -137,8 +147,12 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>向全部已连接客户端广播一条文本。</summary>
-    /// <param name="message">要广播的文本；空串报错。</param>
+    /// <summary>
+    /// 向全部已连接客户端广播一条文本。
+    /// </summary>
+    /// <param name="message">
+    /// 要广播的文本；空串报错。
+    /// </param>
     public Task<string> SocketServerSend(string message)
     {
         TcpDebugServer? server;
@@ -165,9 +179,15 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 开始连接。
     /// </summary>
-    /// <param name="ip">服务端 IP。</param>
-    /// <param name="port">服务端端口（十进制字符串）；<c>0</c> 或无法解析时回落 <c>902</c>。</param>
-    /// <param name="heartbeat">心跳包内容（空 = 不发心跳）。</param>
+    /// <param name="ip">
+    /// 服务端 IP。
+    /// </param>
+    /// <param name="port">
+    /// 服务端端口（十进制字符串）；<c>0</c> 或无法解析时回落 <c>902</c>。
+    /// </param>
+    /// <param name="heartbeat">
+    /// 心跳包内容（空 = 不发心跳）。
+    /// </param>
     /// <param name="legacyQuotedSend">
     /// 是否沿用「发送内容加 JSON 引号」怪癖；<c>"true"</c> 才启用。
     /// </param>
@@ -211,7 +231,9 @@ public sealed partial class NativeBridge
             : BridgeResult.FailJson(result.Code, string.Empty);
     }
 
-    /// <summary>断开连接（主动断开不自动重连）。</summary>
+    /// <summary>
+    /// 断开连接（主动断开不自动重连）。
+    /// </summary>
     public async Task<string> SocketClientStop()
     {
         TcpDebugClient? client;
@@ -228,7 +250,9 @@ public sealed partial class NativeBridge
         return BridgeResult.OkJson(new { on = false, connected = false });
     }
 
-    /// <summary>取客户端当前状态（供页面挂载时对齐）。</summary>
+    /// <summary>
+    /// 取客户端当前状态（供页面挂载时对齐）。
+    /// </summary>
     public Task<string> SocketClientState()
     {
         lock (_socketGate)
@@ -242,8 +266,12 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>客户端发送一条文本。</summary>
-    /// <param name="message">要发送的文本。</param>
+    /// <summary>
+    /// 客户端发送一条文本。
+    /// </summary>
+    /// <param name="message">
+    /// 要发送的文本。
+    /// </param>
     /// <param name="legacyQuoted">
     /// 本次发送是否沿用「加 JSON 引号」怪癖。<c>"true"</c> 才加引号。
     /// </param>
@@ -268,7 +296,9 @@ public sealed partial class NativeBridge
             : BridgeResult.FailJson(result.Code, string.Empty));
     }
 
-    /// <summary>更新心跳包内容（对应页面上的心跳输入框）。</summary>
+    /// <summary>
+    /// 更新心跳包内容（对应页面上的心跳输入框）。
+    /// </summary>
     public Task<string> SocketClientSetHeartbeat(string heartbeat)
     {
         lock (_socketGate)
@@ -315,11 +345,15 @@ public sealed partial class NativeBridge
     // 内部辅助
     // ---------------------------------------------------------------------
 
-    /// <summary>回推服务端开关状态。</summary>
+    /// <summary>
+    /// 回推服务端开关状态。
+    /// </summary>
     private void PublishSocketServerState(bool running) =>
         _eventHub.Publish(HostMessageNames.SocketServerState, new { running });
 
-    /// <summary>回推一行 Socket 调试日志（<paramref name="source"/> 为 <c>server</c> 或 <c>client</c>）。</summary>
+    /// <summary>
+    /// 回推一行 Socket 调试日志（<paramref name="source"/> 为 <c>server</c> 或 <c>client</c>）。
+    /// </summary>
     private void PublishSocketLog(string source, TcpLogEntry entry) =>
         _eventHub.Publish(HostMessageNames.SocketLog, new
         {

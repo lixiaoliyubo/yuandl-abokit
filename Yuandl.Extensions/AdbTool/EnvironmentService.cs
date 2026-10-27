@@ -22,7 +22,9 @@ public class EnvironmentService : IEnvironmentService
     /// <summary>
     /// 初始化环境服务
     /// </summary>
-    /// <param name="logger">日志记录器</param>
+    /// <param name="logger">
+    /// 日志记录器
+    /// </param>
     public EnvironmentService(
         ILogger<EnvironmentService> logger,
         AvdCommandService avdCommandService,
@@ -41,8 +43,12 @@ public class EnvironmentService : IEnvironmentService
     /// <summary>
     /// 记录一条模板日志（宿主只给词条键 + 参数）。
     /// </summary>
-    /// <param name="messageKey">前端词条键（<c>pages.adb.install.*</c>）</param>
-    /// <param name="parameters">词条占位符参数（可为空数组）</param>
+    /// <param name="messageKey">
+    /// 前端词条键（<c>pages.adb.install.*</c>）
+    /// </param>
+    /// <param name="parameters">
+    /// 词条占位符参数（可为空数组）
+    /// </param>
     private void LogEvent(string messageKey, (string Key, object? Value)[] parameters)
     {
         var messageParams = new Dictionary<string, string>(parameters.Length);
@@ -58,7 +64,9 @@ public class EnvironmentService : IEnvironmentService
     /// <summary>
     /// 安装所需的开发环境
     /// </summary>
-    /// <returns>返回安装结果和消息的元组</returns>
+    /// <returns>
+    /// 返回安装结果和消息的元组
+    /// </returns>
     public async Task<(bool success, string message)> InstallEnvironment(CancellationToken cancellationToken = default)
     {
         return await _installService.InstallEnvironment(cancellationToken);
@@ -67,9 +75,15 @@ public class EnvironmentService : IEnvironmentService
     /// <summary>
     /// 启动指定的模拟器
     /// </summary>
-    /// <param name="device">设备信息</param>
-    /// <param name="isTablet">是否以平板模式启动</param>
-    /// <returns>启动成功返回true，否则返回false</returns>
+    /// <param name="device">
+    /// 设备信息
+    /// </param>
+    /// <param name="isTablet">
+    /// 是否以平板模式启动
+    /// </param>
+    /// <returns>
+    /// 启动成功返回true，否则返回false
+    /// </returns>
     public async Task<bool> StartSimulator(DeviceInfo device, bool isTablet = false)
         {
             try
@@ -125,8 +139,12 @@ public class EnvironmentService : IEnvironmentService
     /// <summary>
     /// 停止指定的模拟器
     /// </summary>
-    /// <param name="avdName">模拟器名称</param>
-    /// <returns>停止成功返回true，否则返回false</returns>
+    /// <param name="avdName">
+    /// 模拟器名称
+    /// </param>
+    /// <returns>
+    /// 停止成功返回true，否则返回false
+    /// </returns>
     public async Task<bool> StopSimulator(string deviceId)
         {
             try
@@ -154,7 +172,9 @@ public class EnvironmentService : IEnvironmentService
     /// <summary>
     /// 检查环境配置
     /// </summary>
-    /// <returns>返回环境检查结果，包含各项环境检查的状态</returns>
+    /// <returns>
+    /// 返回环境检查结果，包含各项环境检查的状态
+    /// </returns>
     public async Task<EnvironmentCheckResult> CheckEnvironment()
     {
         return await _installService.CheckEnvironment();

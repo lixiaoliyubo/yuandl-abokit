@@ -24,17 +24,23 @@ namespace Yuandl.DevTools.Services;
 /// </remarks>
 internal static class ShellThemePreference
 {
-    /// <summary>与前端 <c>stores/theme.ts</c> 的合法主题名保持一致（auto 在前端已被解析成具体值才上报）。</summary>
+    /// <summary>
+    /// 与前端 <c>stores/theme.ts</c> 的合法主题名保持一致（auto 在前端已被解析成具体值才上报）。
+    /// </summary>
     private static readonly HashSet<string> KnownThemes = new(StringComparer.OrdinalIgnoreCase)
     {
         "light", "dark", "custom", "jinqiu",
     };
 
-    /// <summary>配置键（<c>App.Theme</c>）。App 段在 <see cref="AppSettingsStore"/> 的可写白名单里。</summary>
+    /// <summary>
+    /// 配置键（<c>App.Theme</c>）。App 段在 <see cref="AppSettingsStore"/> 的可写白名单里。
+    /// </summary>
     private const string Section = "App";
     private const string Key = "Theme";
 
-    /// <summary>未持久化任何主题时的默认值（与前端 <c>index.html</c> 的 DEFAULT_THEME 一致）。</summary>
+    /// <summary>
+    /// 未持久化任何主题时的默认值（与前端 <c>index.html</c> 的 DEFAULT_THEME 一致）。
+    /// </summary>
     public const string DefaultTheme = "dark";
 
     /// <summary>

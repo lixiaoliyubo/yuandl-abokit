@@ -55,7 +55,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 「友情提示」类拦截 → 统一失败码（前端按 <c>AdbWarning</c> 弹 warning）。
     /// </summary>
-    /// <param name="warningId">稳定标识（见 <see cref="AdbWarnings"/>），**不是文案**。</param>
+    /// <param name="warningId">
+    /// 稳定标识（见 <see cref="AdbWarnings"/>），**不是文案**。
+    /// </param>
     /// <remarks>
     /// 🔴 拼出 <c>pages.adb.warn.&lt;id&gt;</c> 交给前端渲染：
     /// 宿主只说"发生了什么"，用哪种语言说由前端决定。
@@ -64,10 +66,14 @@ public sealed partial class NativeBridge
     private static string Warn(string warningId) =>
         BridgeResult.FailJson("AdbWarning", warningId, "pages.adb.warn." + warningId);
 
-    /// <summary>页面初始快照（状态 + 设备 + 已装应用 + 输出日志 + logcat）。构造时即定位 ADB 路径并开始预热。</summary>
+    /// <summary>
+    /// 页面初始快照（状态 + 设备 + 已装应用 + 输出日志 + logcat）。构造时即定位 ADB 路径并开始预热。
+    /// </summary>
     public Task<string> AdbGetSnapshot() => Task.FromResult(BridgeResult.OkJson(GetOrCreateAdbSession().SnapshotJson()));
 
-    /// <summary>刷新设备列表（慢，adb devices + 逐设备详情）。</summary>
+    /// <summary>
+    /// 刷新设备列表（慢，adb devices + 逐设备详情）。
+    /// </summary>
     public async Task<string> AdbRefreshDevices()
     {
         try
@@ -81,7 +87,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>检查环境（Java/PlatformTools/Emulator/镜像/AVD 目录/模拟器）。</summary>
+    /// <summary>
+    /// 检查环境（Java/PlatformTools/Emulator/镜像/AVD 目录/模拟器）。
+    /// </summary>
     public async Task<string> AdbCheckEnvironment()
     {
         try
@@ -95,7 +103,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>安装环境开关：首次启动安装（installing），再次点击取消（canceled）。进度经 adb.output 推送。</summary>
+    /// <summary>
+    /// 安装环境开关：首次启动安装（installing），再次点击取消（canceled）。进度经 adb.output 推送。
+    /// </summary>
     public async Task<string> AdbInstallEnvironment()
     {
         try
@@ -109,7 +119,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>启动设备（模拟器）。参数：<c>{ deviceId, isTablet }</c>（平板启动 = 页面级复选框）。</summary>
+    /// <summary>
+    /// 启动设备（模拟器）。参数：<c>{ deviceId, isTablet }</c>（平板启动 = 页面级复选框）。
+    /// </summary>
     public async Task<string> AdbStartDevice(string optionsJson)
     {
         AdbDeviceOptions? options = BridgeJson.Deserialize<AdbDeviceOptions>(optionsJson);
@@ -130,7 +142,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>停止设备。参数：<c>{ deviceId }</c>。</summary>
+    /// <summary>
+    /// 停止设备。参数：<c>{ deviceId }</c>。
+    /// </summary>
     public async Task<string> AdbStopDevice(string optionsJson)
     {
         string? deviceId = BridgeJson.Deserialize<AdbDeviceOptions>(optionsJson)?.DeviceId;
@@ -145,7 +159,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>启动 Scrcpy 投屏。参数：<c>{ deviceId }</c>。</summary>
+    /// <summary>
+    /// 启动 Scrcpy 投屏。参数：<c>{ deviceId }</c>。
+    /// </summary>
     public async Task<string> AdbScrcpy(string optionsJson)
     {
         string? deviceId = BridgeJson.Deserialize<AdbDeviceOptions>(optionsJson)?.DeviceId;
@@ -160,7 +176,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>重启设备。参数：<c>{ deviceId }</c>。</summary>
+    /// <summary>
+    /// 重启设备。参数：<c>{ deviceId }</c>。
+    /// </summary>
     public async Task<string> AdbReboot(string optionsJson)
     {
         string? deviceId = BridgeJson.Deserialize<AdbDeviceOptions>(optionsJson)?.DeviceId;
@@ -175,7 +193,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>重启到 Recovery 模式（不检查在线状态）。参数：<c>{ deviceId }</c>。</summary>
+    /// <summary>
+    /// 重启到 Recovery 模式（不检查在线状态）。参数：<c>{ deviceId }</c>。
+    /// </summary>
     public async Task<string> AdbRebootRecovery(string optionsJson)
     {
         string? deviceId = BridgeJson.Deserialize<AdbDeviceOptions>(optionsJson)?.DeviceId;
@@ -190,7 +210,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>点亮/熄灭屏幕。参数：<c>{ deviceId, on }</c>（on=true KEYCODE_POWER / on=false keyevent 26）。</summary>
+    /// <summary>
+    /// 点亮/熄灭屏幕。参数：<c>{ deviceId, on }</c>（on=true KEYCODE_POWER / on=false keyevent 26）。
+    /// </summary>
     public async Task<string> AdbInputKeyguard(string optionsJson)
     {
         AdbDeviceOptions? options = BridgeJson.Deserialize<AdbDeviceOptions>(optionsJson);
@@ -205,7 +227,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>连接或断开设备（按当前状态翻转；完成后自动刷新设备列表）。参数：<c>{ deviceId }</c>。</summary>
+    /// <summary>
+    /// 连接或断开设备（按当前状态翻转；完成后自动刷新设备列表）。参数：<c>{ deviceId }</c>。
+    /// </summary>
     public async Task<string> AdbConnect(string optionsJson)
     {
         string? deviceId = BridgeJson.Deserialize<AdbDeviceOptions>(optionsJson)?.DeviceId;
@@ -220,7 +244,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>查看/停止查看日志（开关式；内容经 adb.logcat 推送）。参数：<c>{ deviceId }</c>。</summary>
+    /// <summary>
+    /// 查看/停止查看日志（开关式；内容经 adb.logcat 推送）。参数：<c>{ deviceId }</c>。
+    /// </summary>
     public async Task<string> AdbToggleLog(string optionsJson)
     {
         string? deviceId = BridgeJson.Deserialize<AdbDeviceOptions>(optionsJson)?.DeviceId;
@@ -235,7 +261,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>截取设备屏幕。参数：<c>{ deviceId }</c>；成功返回 <c>{ base64 }</c>。</summary>
+    /// <summary>
+    /// 截取设备屏幕。参数：<c>{ deviceId }</c>；成功返回 <c>{ base64 }</c>。
+    /// </summary>
     public async Task<string> AdbCaptureScreen(string optionsJson)
     {
         string? deviceId = BridgeJson.Deserialize<AdbDeviceOptions>(optionsJson)?.DeviceId;
@@ -252,7 +280,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>执行 Shell 命令。参数：<c>{ deviceId, command }</c>。</summary>
+    /// <summary>
+    /// 执行 Shell 命令。参数：<c>{ deviceId, command }</c>。
+    /// </summary>
     public async Task<string> AdbExecuteShell(string optionsJson)
     {
         AdbShellOptions? options = BridgeJson.Deserialize<AdbShellOptions>(optionsJson);
@@ -267,7 +297,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>推送文件到设备。参数：<c>{ deviceId, pcPath, phonePath }</c>。</summary>
+    /// <summary>
+    /// 推送文件到设备。参数：<c>{ deviceId, pcPath, phonePath }</c>。
+    /// </summary>
     public async Task<string> AdbPush(string optionsJson)
     {
         AdbTransferOptions? options = BridgeJson.Deserialize<AdbTransferOptions>(optionsJson);
@@ -282,7 +314,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>从设备拉取文件。参数：<c>{ deviceId, pcPath, phonePath }</c>。</summary>
+    /// <summary>
+    /// 从设备拉取文件。参数：<c>{ deviceId, pcPath, phonePath }</c>。
+    /// </summary>
     public async Task<string> AdbPull(string optionsJson)
     {
         AdbTransferOptions? options = BridgeJson.Deserialize<AdbTransferOptions>(optionsJson);
@@ -297,7 +331,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>刷新应用列表（逐包 aapt 解析，很慢）。参数：<c>{ deviceId, showSystemApps }</c>。</summary>
+    /// <summary>
+    /// 刷新应用列表（逐包 aapt 解析，很慢）。参数：<c>{ deviceId, showSystemApps }</c>。
+    /// </summary>
     public async Task<string> AdbRefreshApps(string optionsJson)
     {
         AdbAppsOptions? options = BridgeJson.Deserialize<AdbAppsOptions>(optionsJson);
@@ -313,7 +349,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>安装 APK（先 kill-server）。参数：<c>{ deviceId, apkPath, reinstall }</c>。</summary>
+    /// <summary>
+    /// 安装 APK（先 kill-server）。参数：<c>{ deviceId, apkPath, reinstall }</c>。
+    /// </summary>
     public async Task<string> AdbInstallApk(string optionsJson)
     {
         AdbInstallApkOptions? options = BridgeJson.Deserialize<AdbInstallApkOptions>(optionsJson);
@@ -328,7 +366,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>卸载应用。参数：<c>{ deviceId, packageName, apkFileNameForLog }</c>。</summary>
+    /// <summary>
+    /// 卸载应用。参数：<c>{ deviceId, packageName, apkFileNameForLog }</c>。
+    /// </summary>
     public async Task<string> AdbUninstallApk(string optionsJson)
     {
         AdbUninstallOptions? options = BridgeJson.Deserialize<AdbUninstallOptions>(optionsJson);
@@ -343,7 +383,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>应用操作：start / stop / clear。参数：<c>{ deviceId, packageName, action }</c>。</summary>
+    /// <summary>
+    /// 应用操作：start / stop / clear。参数：<c>{ deviceId, packageName, action }</c>。
+    /// </summary>
     public async Task<string> AdbAppAction(string optionsJson)
     {
         AdbAppActionOptions? options = BridgeJson.Deserialize<AdbAppActionOptions>(optionsJson);
@@ -372,7 +414,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>获取 ADB 版本信息（结果进输出日志）。</summary>
+    /// <summary>
+    /// 获取 ADB 版本信息（结果进输出日志）。
+    /// </summary>
     public async Task<string> AdbGetVersion()
     {
         try
@@ -386,7 +430,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>启动 ADB 服务（完成后自动刷新设备列表）。</summary>
+    /// <summary>
+    /// 启动 ADB 服务（完成后自动刷新设备列表）。
+    /// </summary>
     public async Task<string> AdbStartServer()
     {
         try
@@ -400,7 +446,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>关闭 ADB 服务。</summary>
+    /// <summary>
+    /// 关闭 ADB 服务。
+    /// </summary>
     public async Task<string> AdbKillServer()
     {
         try
@@ -415,23 +463,31 @@ public sealed partial class NativeBridge
     }
 }
 
-/// <summary>设备类操作的公共参数。</summary>
+/// <summary>
+/// 设备类操作的公共参数。
+/// </summary>
 internal sealed class AdbDeviceOptions
 {
     public string DeviceId { get; set; } = string.Empty;
     public bool On { get; set; } = true;
-    /// <summary>平板启动（仅 AdbStartDevice 使用；旧 VM 的页面级 IsTablet 复选框）。</summary>
+    /// <summary>
+    /// 平板启动（仅 AdbStartDevice 使用；旧 VM 的页面级 IsTablet 复选框）。
+    /// </summary>
     public bool IsTablet { get; set; }
 }
 
-/// <summary><see cref="NativeBridge.AdbExecuteShell"/> 的参数。</summary>
+/// <summary>
+/// <see cref="NativeBridge.AdbExecuteShell"/> 的参数。
+/// </summary>
 internal sealed class AdbShellOptions
 {
     public string DeviceId { get; set; } = string.Empty;
     public string Command { get; set; } = string.Empty;
 }
 
-/// <summary><see cref="NativeBridge.AdbPush"/> / <see cref="NativeBridge.AdbPull"/> 的参数。</summary>
+/// <summary>
+/// <see cref="NativeBridge.AdbPush"/> / <see cref="NativeBridge.AdbPull"/> 的参数。
+/// </summary>
 internal sealed class AdbTransferOptions
 {
     public string DeviceId { get; set; } = string.Empty;
@@ -439,14 +495,18 @@ internal sealed class AdbTransferOptions
     public string PhonePath { get; set; } = string.Empty;
 }
 
-/// <summary><see cref="NativeBridge.AdbRefreshApps"/> 的参数。</summary>
+/// <summary>
+/// <see cref="NativeBridge.AdbRefreshApps"/> 的参数。
+/// </summary>
 internal sealed class AdbAppsOptions
 {
     public string DeviceId { get; set; } = string.Empty;
     public bool ShowSystemApps { get; set; }
 }
 
-/// <summary><see cref="NativeBridge.AdbInstallApk"/> 的参数。</summary>
+/// <summary>
+/// <see cref="NativeBridge.AdbInstallApk"/> 的参数。
+/// </summary>
 internal sealed class AdbInstallApkOptions
 {
     public string DeviceId { get; set; } = string.Empty;
@@ -454,16 +514,22 @@ internal sealed class AdbInstallApkOptions
     public bool Reinstall { get; set; }
 }
 
-/// <summary><see cref="NativeBridge.AdbUninstallApk"/> 的参数。</summary>
+/// <summary>
+/// <see cref="NativeBridge.AdbUninstallApk"/> 的参数。
+/// </summary>
 internal sealed class AdbUninstallOptions
 {
     public string DeviceId { get; set; } = string.Empty;
     public string PackageName { get; set; } = string.Empty;
-    /// <summary>前端回传所选 APK 路径文件名，用作卸载日志。</summary>
+    /// <summary>
+    /// 前端回传所选 APK 路径文件名，用作卸载日志。
+    /// </summary>
     public string ApkFileNameForLog { get; set; } = string.Empty;
 }
 
-/// <summary><see cref="NativeBridge.AdbAppAction"/> 的参数。</summary>
+/// <summary>
+/// <see cref="NativeBridge.AdbAppAction"/> 的参数。
+/// </summary>
 internal sealed class AdbAppActionOptions
 {
     public string DeviceId { get; set; } = string.Empty;

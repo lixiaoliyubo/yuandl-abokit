@@ -4,6 +4,8 @@ import { ElMessage } from "element-plus";
 import { useI18n } from "vue-i18n";
 import { HostCallError, hostApi, isDomainAvailable } from "@/api/host";
 import { onHostEvent, formatHostError } from "@/api/bridge";
+import PageSkeleton from "@/components/PageSkeleton.vue";
+import { useFirstLoad } from "@/composables/useFirstLoad";
 import {
   HostMessageNames,
   type DbSyncCompletedPayload,
@@ -43,6 +45,9 @@ const { t, te } = useI18n();
  */
 
 const nativeBridgeAvailable = isDomainAvailable("native");
+
+/** 首屏加载态：初次拉取同步任务列表期间显示骨架屏。 */
+const { firstLoad, markLoaded } = useFirstLoad();
 const fileBridgeAvailable = isDomainAvailable("file");
 
 /** 数据库类型（数值与 C# `DatabaseTypeEnum` 严格对应） */
@@ -270,7 +275,9 @@ function selectTask(task: DatabaseSyncConfigDto): void {
  * 避免「保存 / 删除」后选中项丢失导致右侧整块变空。
  */
 async function loadTasks(preferredId?: number): Promise<void> {
+  // 🔴 宿主不可用时直接返回 —— 但必须结束首屏骨架，否则页面永远停在骨架屏
   if (!nativeBridgeAvailable) {
+    markLoaded();
     return;
   }
 
@@ -293,6 +300,8 @@ async function loadTasks(preferredId?: number): Promise<void> {
     ElMessage.error(
       t("pages.databaseSync.msgLoadFail", { msg: errorText(cause) }),
     );
+  } finally {
+    markLoaded();
   }
 }
 
@@ -732,7 +741,9 @@ function onSyncButton(): void {
  * **不区分任务**：任何在跑的任务的进度都直接刷到界面上。
  */
 function onProgress(payload: DbSyncProgressPayload): void {
-  state.overallProgress = payload.overallProgress;
+  // 宿主已做 0/100 夹取，这里再兜一层：NaN / Infinity / 负数都不能进进度条
+  const raw = Number(payload.overallProgress);
+  state.overallProgress = Number.isFinite(raw) ? Math.min(100, Math.max(0, raw)) : 0;
   state.totalTables = payload.totalTables;
   state.completedTables = payload.completedTables;
   state.totalRows = payload.totalRows;
@@ -846,6 +857,10 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="dbsync-page">
+    <!-- 🔴 首屏拉取同步任务列表期间显示骨架屏 -->
+    <PageSkeleton v-if="firstLoad" variant="list" :rows="8" />
+
+    <template v-else>
     <el-alert
       v-if="!nativeBridgeAvailable"
       class="bridge-warning"
@@ -1243,6 +1258,7 @@ onBeforeUnmount(() => {
         </el-button>
       </template>
     </el-dialog>
+    </template>
   </div>
 </template>
 

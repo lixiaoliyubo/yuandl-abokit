@@ -66,7 +66,9 @@ internal static class TopLevelWindows
         return result;
     }
 
-    /// <summary>找出包含指定**物理**屏幕点的最上层窗口矩形；命中不到返回 <see langword="null"/>。</summary>
+    /// <summary>
+    /// 找出包含指定**物理**屏幕点的最上层窗口矩形；命中不到返回 <see langword="null"/>。
+    /// </summary>
     /// <remarks>
     /// <c>EnumWindows</c> 的枚举顺序是 Z 序（自上而下），因此第一个命中的就是视觉上的最上层窗口。
     /// </remarks>

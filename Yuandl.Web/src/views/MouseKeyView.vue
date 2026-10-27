@@ -720,6 +720,14 @@ function onShortcutKeyDown(event: KeyboardEvent): void {
         : code,
   };
 
+  // 🔴 只按修饰键或只按主键都不构成有效组合：
+  //    没有「至少一个修饰键 + 有主键」时不写入，交给界面提示"无效快捷键"
+  const hasModifier = press.ctrl || press.alt || press.shift || press.win;
+  if (!hasModifier || !press.code) {
+    shortcutPress.value = null;
+    return;
+  }
+
   shortcutPress.value = press;
   void describeShortcut(press);
 }

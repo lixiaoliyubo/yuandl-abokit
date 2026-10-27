@@ -34,16 +34,22 @@ namespace Yuandl.DevTools.Services.Remote;
 /// </remarks>
 public sealed class SshSessionService : IDisposable
 {
-    /// <summary>known_hosts 文件（Base64 指纹，每行 <c>host:port sha256</c>）</summary>
+    /// <summary>
+    /// known_hosts 文件（Base64 指纹，每行 <c>host:port sha256</c>）
+    /// </summary>
     private static readonly string KnownHostsPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Yuandl.DevTools",
         "ssh_known_hosts.txt");
 
-    /// <summary>活动会话表（sessionId → 会话）</summary>
+    /// <summary>
+    /// 活动会话表（sessionId → 会话）
+    /// </summary>
     private readonly ConcurrentDictionary<string, Session> _sessions = new();
 
-    /// <summary>连接参数</summary>
+    /// <summary>
+    /// 连接参数
+    /// </summary>
     public sealed record ConnectOptions(
         string Host,
         int Port,
@@ -60,11 +66,17 @@ public sealed class SshSessionService : IDisposable
     /// 🔴 失败文案 100% 归前端词条（`pages.ssh.errors.*`），宿主只说"发生了什么"；
     /// <paramref name="Detail"/> 只在底层抛异常时带原文，属数据、原样透出。
     /// </remarks>
-    /// <param name="Code">稳定标识（桥接层拼成错误码与词条键）。</param>
-    /// <param name="Detail">底层异常原文（可为空）。</param>
+    /// <param name="Code">
+    /// 稳定标识（桥接层拼成错误码与词条键）。
+    /// </param>
+    /// <param name="Detail">
+    /// 底层异常原文（可为空）。
+    /// </param>
     public sealed record SshIssue(string Code, string Detail = "");
 
-    /// <summary>连接结果</summary>
+    /// <summary>
+    /// 连接结果
+    /// </summary>
     public sealed record ConnectResult(
         string SessionId,
         string Host,
@@ -75,7 +87,9 @@ public sealed class SshSessionService : IDisposable
         bool HostKnown,
         SshIssue? Issue = null);
 
-    /// <summary>一个远端目录项</summary>
+    /// <summary>
+    /// 一个远端目录项
+    /// </summary>
     public sealed record RemoteEntry(
         string Name,
         string FullPath,
@@ -86,10 +100,14 @@ public sealed class SshSessionService : IDisposable
         string Modified,
         string Permissions);
 
-    /// <summary>目录列表结果</summary>
+    /// <summary>
+    /// 目录列表结果
+    /// </summary>
     public sealed record ListResult(string Path, List<RemoteEntry> Entries, SshIssue? Issue = null);
 
-    /// <summary>传输结果</summary>
+    /// <summary>
+    /// 传输结果
+    /// </summary>
     public sealed record TransferResult(
         string LocalPath,
         string RemotePath,
@@ -98,7 +116,9 @@ public sealed class SshSessionService : IDisposable
         long ElapsedMs,
         SshIssue? Issue = null);
 
-    /// <summary>单个会话</summary>
+    /// <summary>
+    /// 单个会话
+    /// </summary>
     private sealed class Session : IDisposable
     {
         public SshClient Client { get; init; } = null!;
@@ -119,14 +139,20 @@ public sealed class SshSessionService : IDisposable
         }
     }
 
-    /// <summary>活动会话数（供页面判断是否需要清理）。</summary>
+    /// <summary>
+    /// 活动会话数（供页面判断是否需要清理）。
+    /// </summary>
     public int ActiveCount => _sessions.Count;
 
     /// <summary>
     /// 建立连接。
     /// </summary>
-    /// <param name="options">连接参数（私有密钥优先于密码）</param>
-    /// <param name="forceTrust">true 时忽略指纹变化（用户在弹窗里点了"仍然连接"）</param>
+    /// <param name="options">
+    /// 连接参数（私有密钥优先于密码）
+    /// </param>
+    /// <param name="forceTrust">
+    /// true 时忽略指纹变化（用户在弹窗里点了"仍然连接"）
+    /// </param>
     public ConnectResult Connect(ConnectOptions options, bool forceTrust)
     {
         ConnectResult fail = new("", options.Host, options.Port, options.User, "", "", false);
@@ -330,7 +356,9 @@ public sealed class SshSessionService : IDisposable
         }
     }
 
-    /// <summary>向 shell 写入按键数据（原样字节，由前端把 xterm 输入转成字符串）。</summary>
+    /// <summary>
+    /// 向 shell 写入按键数据（原样字节，由前端把 xterm 输入转成字符串）。
+    /// </summary>
     public SshIssue? WriteShell(string sessionId, string data)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session) || session.Shell is null)
@@ -367,7 +395,9 @@ public sealed class SshSessionService : IDisposable
         return new SshIssue("ResizeUnsupported");
     }
 
-    /// <summary>确保 SFTP 通道已打开（懒加载，避免只用终端时多占一条连接）。</summary>
+    /// <summary>
+    /// 确保 SFTP 通道已打开（懒加载，避免只用终端时多占一条连接）。
+    /// </summary>
     private static SshIssue? EnsureSftp(Session session)
     {
         if (session.Sftp is not null)
@@ -388,7 +418,9 @@ public sealed class SshSessionService : IDisposable
         }
     }
 
-    /// <summary>列目录。</summary>
+    /// <summary>
+    /// 列目录。
+    /// </summary>
     public ListResult List(string sessionId, string path)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
@@ -438,7 +470,9 @@ public sealed class SshSessionService : IDisposable
         }
     }
 
-    /// <summary>把远端文件下载到本地路径。</summary>
+    /// <summary>
+    /// 把远端文件下载到本地路径。
+    /// </summary>
     public TransferResult Download(string sessionId, string remotePath, string localPath)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
@@ -469,7 +503,9 @@ public sealed class SshSessionService : IDisposable
         }
     }
 
-    /// <summary>把本地文件上传到远端路径。</summary>
+    /// <summary>
+    /// 把本地文件上传到远端路径。
+    /// </summary>
     public TransferResult Upload(string sessionId, string localPath, string remotePath)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
@@ -494,7 +530,9 @@ public sealed class SshSessionService : IDisposable
         }
     }
 
-    /// <summary>删除远端文件或空目录（拒绝递归删目录，避免误操作）。</summary>
+    /// <summary>
+    /// 删除远端文件或空目录（拒绝递归删目录，避免误操作）。
+    /// </summary>
     public SshIssue? Delete(string sessionId, string remotePath, bool isDirectory)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
@@ -529,7 +567,9 @@ public sealed class SshSessionService : IDisposable
         }
     }
 
-    /// <summary>新建远端目录。</summary>
+    /// <summary>
+    /// 新建远端目录。
+    /// </summary>
     public SshIssue? CreateDirectory(string sessionId, string remotePath)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
@@ -555,7 +595,9 @@ public sealed class SshSessionService : IDisposable
         }
     }
 
-    /// <summary>关闭会话。</summary>
+    /// <summary>
+    /// 关闭会话。
+    /// </summary>
     public string Disconnect(string sessionId)
     {
         if (_sessions.TryRemove(sessionId, out Session? session))
@@ -565,7 +607,9 @@ public sealed class SshSessionService : IDisposable
         return "";
     }
 
-    /// <summary>关闭全部会话（应用退出 / 页面卸载时调用）。</summary>
+    /// <summary>
+    /// 关闭全部会话（应用退出 / 页面卸载时调用）。
+    /// </summary>
     public void DisconnectAll()
     {
         foreach (string key in _sessions.Keys)
@@ -577,7 +621,9 @@ public sealed class SshSessionService : IDisposable
         }
     }
 
-    /// <summary>会话摘要（供 UI 显示当前连接）。</summary>
+    /// <summary>
+    /// 会话摘要（供 UI 显示当前连接）。
+    /// </summary>
     public List<object> Describe()
     {
         return _sessions.Select(pair => (object)new

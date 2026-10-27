@@ -30,8 +30,12 @@ public class AvdCommandService
     /// <summary>
     /// 执行SDK管理器命令
     /// </summary>
-    /// <param name="arguments">命令参数</param>
-    /// <returns>返回执行结果和消息的元组</returns>
+    /// <param name="arguments">
+    /// 命令参数
+    /// </param>
+    /// <returns>
+    /// 返回执行结果和消息的元组
+    /// </returns>
     public async Task<(bool success, string message)> ExecuteSdkManagerCommand(string arguments, Action<string> action, CancellationToken cancellationToken = default)
     {
         try
@@ -116,8 +120,12 @@ public class AvdCommandService
     /// <summary>
     /// 执行AVD管理器命令
     /// </summary>
-    /// <param name="arguments">命令行参数</param>
-    /// <returns>返回命令执行结果和输出消息的元组</returns>
+    /// <param name="arguments">
+    /// 命令行参数
+    /// </param>
+    /// <returns>
+    /// 返回命令执行结果和输出消息的元组
+    /// </returns>
     /// <remarks>
     /// 此方法会：
     /// 1. 验证AVD管理器路径
@@ -171,8 +179,12 @@ public class AvdCommandService
     /// <summary>
     /// 执行ADB命令
     /// </summary>
-    /// <param name="arguments">命令行参数</param>
-    /// <returns>返回命令执行的输出结果</returns>
+    /// <param name="arguments">
+    /// 命令行参数
+    /// </param>
+    /// <returns>
+    /// 返回命令执行的输出结果
+    /// </returns>
     /// <remarks>
     /// 此方法会：
     /// 1. 检查ADB工具是否可用
@@ -232,8 +244,12 @@ public class AvdCommandService
     /// <summary>
     /// 异步执行ADB命令
     /// </summary>
-    /// <param name="arguments">命令行参数</param>
-    /// <returns>包含执行结果和错误信息的元组</returns>
+    /// <param name="arguments">
+    /// 命令行参数
+    /// </param>
+    /// <returns>
+    /// 包含执行结果和错误信息的元组
+    /// </returns>
     public async Task<(bool success, string result)> ExecuteAdbCommandAsync(string arguments)
     {
         try
@@ -250,7 +266,9 @@ public class AvdCommandService
     /// <summary>
     /// 执行SDK管理器的--list_installed命令，获取已安装组件列表
     /// </summary>
-    /// <returns>返回已安装组件列表和执行结果的元组</returns>
+    /// <returns>
+    /// 返回已安装组件列表和执行结果的元组
+    /// </returns>
     public async Task<(bool success, List<string> installedComponents)> ExecuteSdkManagerListInstalledCommand()
     {
         try
@@ -295,8 +313,12 @@ public class AvdCommandService
     /// <summary>
     /// 解析SDK Manager --list_installed命令的输出，提取已安装组件列表
     /// </summary>
-    /// <param name="output">命令输出文本</param>
-    /// <returns>已安装组件列表</returns>
+    /// <param name="output">
+    /// 命令输出文本
+    /// </param>
+    /// <returns>
+    /// 已安装组件列表
+    /// </returns>
     private List<string> ParseInstalledComponents(string output)
     {
         var components = new List<string>();

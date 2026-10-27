@@ -20,26 +20,38 @@ internal sealed class MusicPlayerEngine : IDisposable
     private WaveOutEvent? _output;
     private AudioFileReader? _reader;
 
-    /// <summary>主动 Stop 时置位，用于把 <c>PlaybackStopped</c> 区分为"人为停止"而非"自然播完"。</summary>
+    /// <summary>
+    /// 主动 Stop 时置位，用于把 <c>PlaybackStopped</c> 区分为"人为停止"而非"自然播完"。
+    /// </summary>
     /// <remarks>
     /// 🔴 只在 <see cref="Open"/> 里复位，<b>不在</b> <see cref="StopInternal"/> 里复位 —— 原因见
     /// <see cref="StopInternal"/> 的注释（迟到的 <c>PlaybackStopped</c> 会把「停止」变成「播下一首」）。
     /// </remarks>
     private bool _stopping;
 
-    /// <summary>当前打开的文件路径；空表示空闲。</summary>
+    /// <summary>
+    /// 当前打开的文件路径；空表示空闲。
+    /// </summary>
     public string? CurrentFile { get; private set; }
 
-    /// <summary>是否正在播放（暂停时为 false）。</summary>
+    /// <summary>
+    /// 是否正在播放（暂停时为 false）。
+    /// </summary>
     public bool IsPlaying => _output?.PlaybackState == PlaybackState.Playing;
 
-    /// <summary>播放位置（秒）。</summary>
+    /// <summary>
+    /// 播放位置（秒）。
+    /// </summary>
     public double PositionSeconds => _reader?.CurrentTime.TotalSeconds ?? 0;
 
-    /// <summary>总时长（秒）。</summary>
+    /// <summary>
+    /// 总时长（秒）。
+    /// </summary>
     public double TotalSeconds => _reader?.TotalTime.TotalSeconds ?? 0;
 
-    /// <summary>音量（0.0 ~ 1.0，与旧 MediaElement.Volume 同口径）。</summary>
+    /// <summary>
+    /// 音量（0.0 ~ 1.0，与旧 MediaElement.Volume 同口径）。
+    /// </summary>
     public double Volume
     {
         get => _output?.Volume ?? 1f;
@@ -52,13 +64,17 @@ internal sealed class MusicPlayerEngine : IDisposable
         }
     }
 
-    /// <summary>自然播完时触发（人为 <see cref="Stop"/> 不触发）。</summary>
+    /// <summary>
+    /// 自然播完时触发（人为 <see cref="Stop"/> 不触发）。
+    /// </summary>
     public event Action? PlaybackEnded;
 
     /// <summary>
     /// 打开文件并停在起点（不自动播放）。
     /// </summary>
-    /// <returns>总时长（秒）。文件损坏 / 格式不支持时抛异常，由会话层转为错误提示。</returns>
+    /// <returns>
+    /// 总时长（秒）。文件损坏 / 格式不支持时抛异常，由会话层转为错误提示。
+    /// </returns>
     public double Open(string path)
     {
         StopInternal();
@@ -75,10 +91,14 @@ internal sealed class MusicPlayerEngine : IDisposable
 
     public void Pause() => _output?.Pause();
 
-    /// <summary>停止并释放解码器（下次播放需重新 <see cref="Open"/>，与旧 MediaElement.Stop + 重设 Source 的口径一致）。</summary>
+    /// <summary>
+    /// 停止并释放解码器（下次播放需重新 <see cref="Open"/>，与旧 MediaElement.Stop + 重设 Source 的口径一致）。
+    /// </summary>
     public void Stop() => StopInternal();
 
-    /// <summary>跳转到指定秒数。</summary>
+    /// <summary>
+    /// 跳转到指定秒数。
+    /// </summary>
     public void Seek(double seconds)
     {
         if (_reader is null)

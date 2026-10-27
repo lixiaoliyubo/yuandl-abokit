@@ -36,18 +36,26 @@ public class EdgeTTSService : IEdgeTTSService
     /// </remarks>
     private const string ChromiumFullVersion = "143.0.3650.75";
 
-    /// <summary>Edge「朗读」扩展使用的一次性客户端令牌（公开常量，非机密）。</summary>
+    /// <summary>
+    /// Edge「朗读」扩展使用的一次性客户端令牌（公开常量，非机密）。
+    /// </summary>
     private const string TrustedClientToken = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
 
-    /// <summary>Chromium 大版本（<see cref="UserAgent"/> 用）。</summary>
+    /// <summary>
+    /// Chromium 大版本（<see cref="UserAgent"/> 用）。
+    /// </summary>
     private static readonly string ChromiumMajorVersion = ChromiumFullVersion[..ChromiumFullVersion.IndexOf('.')];
 
-    /// <summary>握手身份：伪装成 Edge 的「朗读」扩展发起的连接（服务端按此校验）。</summary>
+    /// <summary>
+    /// 握手身份：伪装成 Edge 的「朗读」扩展发起的连接（服务端按此校验）。
+    /// </summary>
     private static readonly string UserAgent =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
         $"Chrome/{ChromiumMajorVersion}.0.0.0 Safari/537.36 Edg/{ChromiumMajorVersion}.0.0.0";
 
-    /// <summary>合成端点地址模板（<c>{0}</c> 由 <see cref="GenerateSecMsGecToken"/> 填充）。</summary>
+    /// <summary>
+    /// 合成端点地址模板（<c>{0}</c> 由 <see cref="GenerateSecMsGecToken"/> 填充）。
+    /// </summary>
     private static readonly string WebSocketUrlFormat =
         $"wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken={TrustedClientToken}&Sec-MS-GEC={{0}}&Sec-MS-GEC-Version=1-{ChromiumFullVersion}";
 
@@ -65,22 +73,32 @@ public class EdgeTTSService : IEdgeTTSService
     /// <summary>
     /// 最近一次合成实际拿到的音频字节数（0 表示一个音频帧都没收到）。
     /// </summary>
-    /// <remarks>补入：提供可查询的成败信号，上层可判断「没声音」是取消了还是失败了。</remarks>
+    /// <remarks>
+    /// 补入：提供可查询的成败信号，上层可判断「没声音」是取消了还是失败了。
+    /// </remarks>
     public int LastAudioLength => binarys.Count;
 
-    /// <summary>最近一次失败原因的**词条键**；<see langword="null"/> 表示走原始异常文本兜底。</summary>
+    /// <summary>
+    /// 最近一次失败原因的**词条键**；<see langword="null"/> 表示走原始异常文本兜底。
+    /// </summary>
     public string? LastErrorKey { get; private set; }
 
-    /// <summary>失败词条的占位符参数。</summary>
+    /// <summary>
+    /// 失败词条的占位符参数。
+    /// </summary>
     public Dictionary<string, string>? LastErrorParams { get; private set; }
 
-    /// <summary>最近一次失败原因的原始文本（系统/服务端诊断数据，不直接上屏）。</summary>
+    /// <summary>
+    /// 最近一次失败原因的原始文本（系统/服务端诊断数据，不直接上屏）。
+    /// </summary>
     public string? LastError { get; private set; }
 
     /// <summary>
     /// 直接下载音频文件
     /// </summary>
-    /// <returns>语音信息列表</returns>
+    /// <returns>
+    /// 语音信息列表
+    /// </returns>
     public bool DownloadAudio(string savePath) {
         if (binarys.Count > 0) {
             if (!savePath.IsNullOrEmpty())
@@ -94,9 +112,15 @@ public class EdgeTTSService : IEdgeTTSService
     /// <summary>
     /// 连接到服务器，发送音频配置和 SSML 数据，接收并处理语音数据 <see cref="SpeechSettings"/>"/>
     /// </summary>
-    /// <param name="settings">设置</param>
-    /// <param name="cancellationToken">取消</param>
-    /// <returns>异步任务</returns>
+    /// <param name="settings">
+    /// 设置
+    /// </param>
+    /// <param name="cancellationToken">
+    /// 取消
+    /// </param>
+    /// <returns>
+    /// 异步任务
+    /// </returns>
     /// <exception cref="OperationCanceledException">调用方主动取消。</exception>
     /// <exception cref="SpeechSynthesisUnavailableException">服务端未返回任何音频数据（含握手被拒，如 403）。</exception>
     public async Task PalyAudioAsync(SpeechSettings settings, CancellationToken cancellationToken)
@@ -197,8 +221,12 @@ public class EdgeTTSService : IEdgeTTSService
     /// <summary>
     /// 发送音频配置信息到服务器
     /// </summary>
-    /// <param name="audioOutputFormat">音频输出格式</param>
-    /// <returns>异步任务</returns>
+    /// <param name="audioOutputFormat">
+    /// 音频输出格式
+    /// </param>
+    /// <returns>
+    /// 异步任务
+    /// </returns>
     private async Task SendAudioConfigAsync(string audioOutputFormat)
     {
         // 生成音频配置字符串
@@ -212,12 +240,24 @@ public class EdgeTTSService : IEdgeTTSService
     /// <summary>
     /// 发送 SSML 数据到服务器
     /// </summary>
-    /// <param name="language">语言代码</param>
-    /// <param name="voice">语音名称</param>
-    /// <param name="rate">速率</param>
-    /// <param name="volume">音量</param>
-    /// <param name="text">要转换为语音的文本内容</param>
-    /// <returns>异步任务</returns>
+    /// <param name="language">
+    /// 语言代码
+    /// </param>
+    /// <param name="voice">
+    /// 语音名称
+    /// </param>
+    /// <param name="rate">
+    /// 速率
+    /// </param>
+    /// <param name="volume">
+    /// 音量
+    /// </param>
+    /// <param name="text">
+    /// 要转换为语音的文本内容
+    /// </param>
+    /// <returns>
+    /// 异步任务
+    /// </returns>
     private async Task SendSsmlDataAsync(string language, string voice, float rate, float volume, string text)
     {
         // 生成唯一的请求 ID
@@ -233,7 +273,9 @@ public class EdgeTTSService : IEdgeTTSService
     /// <summary>
     /// 接收并处理服务器返回的语音数据
     /// </summary>
-    /// <returns>异步任务</returns>
+    /// <returns>
+    /// 异步任务
+    /// </returns>
     private async Task<List<byte>> ReceiveAndProcessAudioDataAsync(CancellationToken cancellationToken)
     {
         var binary = new List<byte>();
@@ -284,8 +326,12 @@ public class EdgeTTSService : IEdgeTTSService
     /// <summary>
     /// 处理二进制语音数据
     /// </summary>
-    /// <param name="data">接收到的二进制数据</param>
-    /// <param name="binary">用于存储有效音频数据的列表</param>
+    /// <param name="data">
+    /// 接收到的二进制数据
+    /// </param>
+    /// <param name="binary">
+    /// 用于存储有效音频数据的列表
+    /// </param>
     private Task ProcessBinaryData(byte[] data, List<byte> binary)
     {
         if (data.Length >= 3 && data[0] == 0x00 && data[1] == 0x67 && data[2] == 0x58)
@@ -305,8 +351,12 @@ public class EdgeTTSService : IEdgeTTSService
     /// <summary>
     /// 处理文本消息数据
     /// </summary>
-    /// <param name="receivedData">接收到的文本数据</param>
-    /// <returns>异步任务</returns>
+    /// <param name="receivedData">
+    /// 接收到的文本数据
+    /// </param>
+    /// <returns>
+    /// 异步任务
+    /// </returns>
     private async Task ProcessTextDataAsync(byte[] receivedData)
     {
         var data = Encoding.UTF8.GetString(receivedData);
@@ -336,8 +386,12 @@ public class EdgeTTSService : IEdgeTTSService
     /// <summary>
     /// 处理异常并显示错误消息
     /// </summary>
-    /// <param name="ex">异常对象</param>
-    /// <param name="prefix">错误消息前缀</param>
+    /// <param name="ex">
+    /// 异常对象
+    /// </param>
+    /// <param name="prefix">
+    /// 错误消息前缀
+    /// </param>
     private void HandleException(Exception ex, string prefix = "Error")
     {
         // 补入：把失败原因留下来，供上层（桥接 → 前端）转成可见提示，
@@ -350,8 +404,12 @@ public class EdgeTTSService : IEdgeTTSService
     /// <summary>
     /// 把底层异常归成**词条键 + 参数**（界面文案归前端，宿主不拼句子）。
     /// </summary>
-    /// <param name="ex">底层异常。</param>
-    /// <returns>词条键与参数；无法归类时键为 <see langword="null"/>，由原始文本兜底。</returns>
+    /// <param name="ex">
+    /// 底层异常。
+    /// </param>
+    /// <returns>
+    /// 词条键与参数；无法归类时键为 <see langword="null"/>，由原始文本兜底。
+    /// </returns>
     private static (string? Key, Dictionary<string, string>? Params) DescribeFailure(Exception ex)
     {
         if (ex is OperationCanceledException)
@@ -381,8 +439,12 @@ public class EdgeTTSService : IEdgeTTSService
     /// <summary>
     /// 生成音频配置的 WebSocket 字符串
     /// </summary>
-    /// <param name="outputformat">音频输出格式</param>
-    /// <returns>音频配置的 WebSocket 字符串</returns>
+    /// <param name="outputformat">
+    /// 音频输出格式
+    /// </param>
+    /// <returns>
+    /// 音频配置的 WebSocket 字符串
+    /// </returns>
     private string ConvertToAudioFormatWebSocketString(string outputformat)
     {
         return $"Content-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n{{\"context\":{{\"synthesis\":{{\"audio\":{{\"metadataoptions\":{{\"sentenceBoundaryEnabled\":\"false\",\"wordBoundaryEnabled\":\"false\"}},\"outputFormat\":\"{outputformat}\"}}}}}}}}";
@@ -403,12 +465,24 @@ public class EdgeTTSService : IEdgeTTSService
     /// <summary>
     /// 生成 SSML 文本
     /// </summary>
-    /// <param name="lang">语言代码</param>
-    /// <param name="voice">语音名称</param>
-    /// <param name="rate">速率</param>
-    /// <param name="volume">音量</param>
-    /// <param name="text">要转换为语音的文本内容</param>
-    /// <returns>SSML 文本</returns>
+    /// <param name="lang">
+    /// 语言代码
+    /// </param>
+    /// <param name="voice">
+    /// 语音名称
+    /// </param>
+    /// <param name="rate">
+    /// 速率
+    /// </param>
+    /// <param name="volume">
+    /// 音量
+    /// </param>
+    /// <param name="text">
+    /// 要转换为语音的文本内容
+    /// </param>
+    /// <returns>
+    /// SSML 文本
+    /// </returns>
     private string ConvertToSsmlText(string lang, string voice, float rate, float volume, string text)
     {
         return $"<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xmlns:mstts='https://www.w3.org/2001/mstts' xml:lang='{lang}'><voice name='{voice}'><prosody pitch='+0Hz' rate='{FromatPercentage(rate)}' volume='{volume}'>{text}</prosody></voice></speak>";
@@ -417,13 +491,27 @@ public class EdgeTTSService : IEdgeTTSService
     /// <summary>
     /// 生成 SSML 的 WebSocket 字符串
     /// </summary>
-    /// <param name="requestId">请求 ID</param>
-    /// <param name="lang">语言代码</param>
-    /// <param name="voice">语音名称</param>
-    /// <param name="rate">速率</param>
-    /// <param name="volume">音量</param>
-    /// <param name="msg">要转换为语音的文本内容</param>
-    /// <returns>SSML 的 WebSocket 字符串</returns>
+    /// <param name="requestId">
+    /// 请求 ID
+    /// </param>
+    /// <param name="lang">
+    /// 语言代码
+    /// </param>
+    /// <param name="voice">
+    /// 语音名称
+    /// </param>
+    /// <param name="rate">
+    /// 速率
+    /// </param>
+    /// <param name="volume">
+    /// 音量
+    /// </param>
+    /// <param name="msg">
+    /// 要转换为语音的文本内容
+    /// </param>
+    /// <returns>
+    /// SSML 的 WebSocket 字符串
+    /// </returns>
     private string ConvertToSsmlWebSocketString(string requestId, string lang, string voice, float rate, float volume, string msg)
     {
         return $"X-RequestId:{requestId}\r\nContent-Type:application/ssml+xml\r\nPath:ssml\r\n\r\n{ConvertToSsmlText(lang, voice, rate, volume, msg)}";
@@ -432,7 +520,9 @@ public class EdgeTTSService : IEdgeTTSService
     /// <summary>
     /// 生成安全令牌
     /// </summary>
-    /// <returns>安全令牌字符串</returns>
+    /// <returns>
+    /// 安全令牌字符串
+    /// </returns>
     private string GenerateSecMsGecToken()
     {
         var ticks = DateTime.Now.ToFileTimeUtc();
@@ -454,8 +544,12 @@ public class EdgeTTSService : IEdgeTTSService
     /// <summary>
     /// 对字节数组进行哈希处理
     /// </summary>
-    /// <param name="data">要哈希的字节数组</param>
-    /// <returns>哈希后的字节数组</returns>
+    /// <param name="data">
+    /// 要哈希的字节数组
+    /// </param>
+    /// <returns>
+    /// 哈希后的字节数组
+    /// </returns>
     private byte[] HashData(byte[] data)
     {
         using (SHA256 sha256 = SHA256.Create())

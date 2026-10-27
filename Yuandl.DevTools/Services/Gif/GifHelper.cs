@@ -49,7 +49,7 @@ public class GifHelper
         }
         catch (Exception e)
         {
-            Console.WriteLine(e.Message);
+            AppLog.Warn(e.Message);
         }
 
         return null;
@@ -70,7 +70,7 @@ public class GifHelper
             }
             catch (Exception e)
             {
-                Console.WriteLine(e.Message);
+                AppLog.Warn(e.Message);
             }
     }
 }

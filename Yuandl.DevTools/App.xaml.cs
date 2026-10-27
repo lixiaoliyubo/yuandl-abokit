@@ -29,7 +29,9 @@ namespace Yuandl.DevTools;
 /// </remarks>
 public partial class App : Application
 {
-    /// <summary>默认全局热键：唤出工具箱。</summary>
+    /// <summary>
+    /// 默认全局热键：唤出工具箱。
+    /// </summary>
     private static readonly GlobalHotkey ActivateHotkey =
         new("activate-window", ModifierKeys.Control | ModifierKeys.Alt, Key.Y);
 
@@ -43,7 +45,9 @@ public partial class App : Application
     private bool _trayHintShown;
     private bool _exiting;
 
-    /// <summary>应用级全局热键服务 —— 供 <c>native</c> 域查询已注册热键。</summary>
+    /// <summary>
+    /// 应用级全局热键服务 —— 供 <c>native</c> 域查询已注册热键。
+    /// </summary>
     internal GlobalHotkeyService? Hotkeys => _hotkeys;
 
     /// <summary>
@@ -76,6 +80,9 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // 🔴 日志必须最先初始化：启动期的异常（配置 / 数据库 / WebView2）只有落盘才能排障
+        Logging.AppLog.Initialize();
 
         // 🔴 CodePages 编码（GBK/936 等）在 .NET Core 后被移出核心，必须注册提供程序才能用。
         // 以前只在个别服务类里惰性注册（FrontEnvDev / ApiHttpEngine / LyricSource），
@@ -226,7 +233,9 @@ public partial class App : Application
         }
     }
 
-    /// <summary>热键命中：把工具箱带到用户面前，并把事件回推给**所有**窗口的前端。</summary>
+    /// <summary>
+    /// 热键命中：把工具箱带到用户面前，并把事件回推给**所有**窗口的前端。
+    /// </summary>
     /// <remarks>
     /// 🔴 两类热键走**两条消息**：
     /// <list type="bullet">
@@ -277,7 +286,9 @@ public partial class App : Application
         StartupDiagnostics.Write($"[热键] {hotkey.DisplayText} 命中，已回推事件");
     }
 
-    /// <summary>首次隐藏到托盘时弹一次气泡 —— 避免用户以为"点了关闭程序却还在跑"。</summary>
+    /// <summary>
+    /// 首次隐藏到托盘时弹一次气泡 —— 避免用户以为"点了关闭程序却还在跑"。
+    /// </summary>
     private void ShowTrayHintOnce()
     {
         if (_trayHintShown)
@@ -292,7 +303,9 @@ public partial class App : Application
         _tray?.ShowBalloon(text.TrayBalloonTitle, text.TrayBalloonBody);
     }
 
-    /// <summary>前端推送了新文案：切回 UI 线程后刷新托盘菜单。</summary>
+    /// <summary>
+    /// 前端推送了新文案：切回 UI 线程后刷新托盘菜单。
+    /// </summary>
     private void OnNativeShellTextChanged(NativeShellText text)
     {
         if (Dispatcher.CheckAccess())
@@ -304,7 +317,9 @@ public partial class App : Application
         _ = Dispatcher.BeginInvoke(() => ApplyTrayText(text));
     }
 
-    /// <summary>把文案应用到托盘右键菜单（菜单每次右键现建，改字段即生效）。</summary>
+    /// <summary>
+    /// 把文案应用到托盘右键菜单（菜单每次右键现建，改字段即生效）。
+    /// </summary>
     private void ApplyTrayText(NativeShellText text)
     {
         if (_tray is null)
@@ -318,7 +333,9 @@ public partial class App : Application
         _tray.MenuExitText = text.TrayExit;
     }
 
-    /// <summary>退出应用（由托盘菜单触发）—— 常驻应用唯一的正常退出路径。</summary>
+    /// <summary>
+    /// 退出应用（由托盘菜单触发）—— 常驻应用唯一的正常退出路径。
+    /// </summary>
     private void ExitApplication()
     {
         if (_exiting)

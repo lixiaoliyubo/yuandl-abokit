@@ -14,28 +14,44 @@ namespace Yuandl.DevTools.Services.Http;
 /// </summary>
 internal sealed class ApiWebSocketState
 {
-    /// <summary>会话 Id。</summary>
+    /// <summary>
+    /// 会话 Id。
+    /// </summary>
     public string SessionId { get; init; } = string.Empty;
 
-    /// <summary>是否已连接。</summary>
+    /// <summary>
+    /// 是否已连接。
+    /// </summary>
     public bool Connected { get; init; }
 
-    /// <summary>状态文案词条键（🔴 文案归前端，宿主只给 key）。</summary>
+    /// <summary>
+    /// 状态文案词条键（🔴 文案归前端，宿主只给 key）。
+    /// </summary>
     public string MessageKey { get; init; } = string.Empty;
 
-    /// <summary>词条命名参数（无参数时为 null，序列化时忽略）。</summary>
+    /// <summary>
+    /// 词条命名参数（无参数时为 null，序列化时忽略）。
+    /// </summary>
     public object? MessageParams { get; init; }
 
-    /// <summary>连接中的目标地址。</summary>
+    /// <summary>
+    /// 连接中的目标地址。
+    /// </summary>
     public string Url { get; init; } = string.Empty;
 
-    /// <summary>已发送消息条数。</summary>
+    /// <summary>
+    /// 已发送消息条数。
+    /// </summary>
     public int Sent { get; init; }
 
-    /// <summary>已接收消息条数。</summary>
+    /// <summary>
+    /// 已接收消息条数。
+    /// </summary>
     public int Received { get; init; }
 
-    /// <summary>协商出的子协议。</summary>
+    /// <summary>
+    /// 协商出的子协议。
+    /// </summary>
     public string? SubProtocol { get; init; }
 }
 
@@ -68,14 +84,26 @@ internal sealed class ApiWebSocketManager
     /// 进程级资源，天然该共享；而会话是**某个窗口的页面**开的，多窗口下单例会
     /// 让两个窗口共用一份会话表。故由 <c>NativeBridge</c> 按窗口各持一份。
     /// </remarks>
-    /// <param name="eventHub">事件回推通道。</param>
+    /// <param name="eventHub">
+    /// 事件回推通道。
+    /// </param>
     internal ApiWebSocketManager(HostEventHub eventHub) => _eventHub = eventHub;
 
-    /// <summary>打开一个会话；立即返回，接通与否看 <c>apiclient.ws</c> 消息。</summary>
-    /// <param name="url">目标地址（<c>ws://</c> / <c>wss://</c>）。</param>
-    /// <param name="headers">握手请求头（多行 <c>名:值</c>，空行忽略）。</param>
-    /// <param name="ignoreSslErrors">是否关闭证书校验。</param>
-    /// <param name="proxyUrl">可选代理。</param>
+    /// <summary>
+    /// 打开一个会话；立即返回，接通与否看 <c>apiclient.ws</c> 消息。
+    /// </summary>
+    /// <param name="url">
+    /// 目标地址（<c>ws://</c> / <c>wss://</c>）。
+    /// </param>
+    /// <param name="headers">
+    /// 握手请求头（多行 <c>名:值</c>，空行忽略）。
+    /// </param>
+    /// <param name="ignoreSslErrors">
+    /// 是否关闭证书校验。
+    /// </param>
+    /// <param name="proxyUrl">
+    /// 可选代理。
+    /// </param>
     public ApiWebSocketState Open(string url, IEnumerable<string> headers, bool ignoreSslErrors, string? proxyUrl)
     {
         string sessionId = Guid.NewGuid().ToString("N");
@@ -85,10 +113,18 @@ internal sealed class ApiWebSocketManager
         return session.Snapshot("pages.apiClient.ws.connecting");
     }
 
-    /// <summary>发一条消息。</summary>
-    /// <param name="sessionId">会话 Id。</param>
-    /// <param name="payload">文本内容，或 Base64（<paramref name="isBinary"/> 为真时）。</param>
-    /// <param name="isBinary">是否二进制帧。</param>
+    /// <summary>
+    /// 发一条消息。
+    /// </summary>
+    /// <param name="sessionId">
+    /// 会话 Id。
+    /// </param>
+    /// <param name="payload">
+    /// 文本内容，或 Base64（<paramref name="isBinary"/> 为真时）。
+    /// </param>
+    /// <param name="isBinary">
+    /// 是否二进制帧。
+    /// </param>
     public async Task<bool> SendAsync(string sessionId, string payload, bool isBinary)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
@@ -99,8 +135,12 @@ internal sealed class ApiWebSocketManager
         return await session.SendAsync(payload, isBinary).ConfigureAwait(false);
     }
 
-    /// <summary>主动关闭会话。</summary>
-    /// <param name="sessionId">会话 Id。</param>
+    /// <summary>
+    /// 主动关闭会话。
+    /// </summary>
+    /// <param name="sessionId">
+    /// 会话 Id。
+    /// </param>
     public async Task<bool> CloseAsync(string sessionId)
     {
         if (!_sessions.TryRemove(sessionId, out Session? session))
@@ -112,8 +152,12 @@ internal sealed class ApiWebSocketManager
         return true;
     }
 
-    /// <summary>取会话快照；不存在时返回未连接的占位。</summary>
-    /// <param name="sessionId">会话 Id。</param>
+    /// <summary>
+    /// 取会话快照；不存在时返回未连接的占位。
+    /// </summary>
+    /// <param name="sessionId">
+    /// 会话 Id。
+    /// </param>
     public ApiWebSocketState State(string sessionId) =>
         _sessions.TryGetValue(sessionId, out Session? session)
             ? session.Snapshot(session.Connected
@@ -125,7 +169,9 @@ internal sealed class ApiWebSocketManager
                 MessageKey = "pages.apiClient.ws.sessionNotFound",
             };
 
-    /// <summary>释放全部会话（页面卸载 / 应用退出）。</summary>
+    /// <summary>
+    /// 释放全部会话（页面卸载 / 应用退出）。
+    /// </summary>
     public async Task ResetAsync()
     {
         foreach (string key in _sessions.Keys.ToArray())
@@ -137,7 +183,9 @@ internal sealed class ApiWebSocketManager
         }
     }
 
-    /// <summary>单个 WebSocket 会话。</summary>
+    /// <summary>
+    /// 单个 WebSocket 会话。
+    /// </summary>
     private sealed class Session
     {
         private readonly string _id;
@@ -356,12 +404,24 @@ internal sealed class ApiWebSocketManager
             SubProtocol = _subProtocol,
         };
 
-        /// <summary>回推一条会话事件。</summary>
-        /// <param name="kind">事件类型（open / message / close / error）。</param>
-        /// <param name="text">数据文本（消息正文 / 异常原文）；界面文案走 messageKey。</param>
-        /// <param name="extra">附加数据。</param>
-        /// <param name="messageKey">界面文案词条键（文案归前端）。</param>
-        /// <param name="messageParams">词条命名参数。</param>
+        /// <summary>
+        /// 回推一条会话事件。
+        /// </summary>
+        /// <param name="kind">
+        /// 事件类型（open / message / close / error）。
+        /// </param>
+        /// <param name="text">
+        /// 数据文本（消息正文 / 异常原文）；界面文案走 messageKey。
+        /// </param>
+        /// <param name="extra">
+        /// 附加数据。
+        /// </param>
+        /// <param name="messageKey">
+        /// 界面文案词条键（文案归前端）。
+        /// </param>
+        /// <param name="messageParams">
+        /// 词条命名参数。
+        /// </param>
         private void Publish(
             string kind,
             string? text,

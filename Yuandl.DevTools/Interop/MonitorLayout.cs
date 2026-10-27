@@ -5,14 +5,18 @@ using System.Windows.Media;
 
 namespace Yuandl.DevTools.Interop;
 
-/// <summary>显示器矩形（**物理**像素，多屏拼成的虚拟桌面坐标系）。</summary>
+/// <summary>
+/// 显示器矩形（**物理**像素，多屏拼成的虚拟桌面坐标系）。
+/// </summary>
 internal readonly record struct ScreenRect(int Left, int Top, int Right, int Bottom)
 {
     public int Width => Right - Left;
 
     public int Height => Bottom - Top;
 
-    /// <summary>点是否落在本显示器内（右下开区间，与 <c>MonitorFromPoint</c> 左闭右开一致）。</summary>
+    /// <summary>
+    /// 点是否落在本显示器内（右下开区间，与 <c>MonitorFromPoint</c> 左闭右开一致）。
+    /// </summary>
     public bool Contains(int x, int y) => x >= Left && x < Right && y >= Top && y < Bottom;
 }
 
@@ -33,7 +37,9 @@ internal readonly record struct ScreenRect(int Left, int Top, int Right, int Bot
 /// </remarks>
 internal static class MonitorLayout
 {
-    /// <summary>显示器布局缓存的有效期（毫秒）。</summary>
+    /// <summary>
+    /// 显示器布局缓存的有效期（毫秒）。
+    /// </summary>
     /// <remarks>
     /// 显示器插拔是低频事件，而取色时**每一帧**都要问一次"光标在哪个显示器上"。
     /// 不缓存的话每帧都要 <c>EnumDisplayMonitors</c> + 每个显示器一次 <c>GetMonitorInfo</c>
@@ -44,7 +50,9 @@ internal static class MonitorLayout
 
     private static readonly object Gate = new();
 
-    /// <summary>缓存条目：同一显示器的整屏矩形与工作区矩形（索引一一对应）。</summary>
+    /// <summary>
+    /// 缓存条目：同一显示器的整屏矩形与工作区矩形（索引一一对应）。
+    /// </summary>
     private sealed class MonitorCache
     {
         public required ScreenRect[] Monitors { get; init; }
@@ -55,7 +63,9 @@ internal static class MonitorLayout
     private static MonitorCache? _cached;
     private static long _cachedAtMs;
 
-    /// <summary>枚举全部显示器整屏矩形（物理像素）。枚举失败时返回空列表，调用方需容忍。</summary>
+    /// <summary>
+    /// 枚举全部显示器整屏矩形（物理像素）。枚举失败时返回空列表，调用方需容忍。
+    /// </summary>
     public static IReadOnlyList<ScreenRect> GetAll()
     {
         lock (Gate)
@@ -64,7 +74,9 @@ internal static class MonitorLayout
         }
     }
 
-    /// <summary>丢掉缓存并立刻重枚举（命不中任何显示器时用）。</summary>
+    /// <summary>
+    /// 丢掉缓存并立刻重枚举（命不中任何显示器时用）。
+    /// </summary>
     private static MonitorCache Refresh()
     {
         lock (Gate)
@@ -160,14 +172,18 @@ internal static class MonitorLayout
         return false;
     }
 
-    /// <summary>命中不到任何显示器时的回退矩形（主屏默认尺寸）。</summary>
+    /// <summary>
+    /// 命中不到任何显示器时的回退矩形（主屏默认尺寸）。
+    /// </summary>
     private static readonly ScreenRect FallbackMonitor = new(0, 0, 1920, 1080);
 
     /// <summary>
     /// 找出包含指定物理像素点的显示器<b>工作区</b>（<c>rcWork</c>，排除任务栏等停靠区域）。
     /// 命中不到时回退到整屏矩形（与 <see cref="FindContaining"/> 的回退一致）。
     /// </summary>
-    /// <remarks>钉图窗（§6.61）"最大化"用：最大化应贴工作区而不是整屏，否则盖住任务栏。</remarks>
+    /// <remarks>
+    /// 钉图窗（§6.61）"最大化"用：最大化应贴工作区而不是整屏，否则盖住任务栏。
+    /// </remarks>
     public static ScreenRect GetWorkArea(int x, int y)
     {
         lock (Gate)
@@ -198,7 +214,9 @@ internal static class MonitorLayout
         return -1;
     }
 
-    /// <summary>取某个窗口当前的 DPI 缩放比例（取不到时按 1.0 处理）。</summary>
+    /// <summary>
+    /// 取某个窗口当前的 DPI 缩放比例（取不到时按 1.0 处理）。
+    /// </summary>
     public static double GetDpiScale(Visual? visual)
     {
         if (visual is null)
@@ -217,6 +235,8 @@ internal static class MonitorLayout
         }
     }
 
-    /// <summary>把物理像素坐标换算成窗口所用的 DIP 坐标。</summary>
+    /// <summary>
+    /// 把物理像素坐标换算成窗口所用的 DIP 坐标。
+    /// </summary>
     public static Point ToDips(int x, int y, double dpiScale) => new(x / dpiScale, y / dpiScale);
 }

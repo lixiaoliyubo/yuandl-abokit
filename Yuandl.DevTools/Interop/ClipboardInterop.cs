@@ -36,18 +36,28 @@ namespace Yuandl.DevTools.Interop;
 /// </remarks>
 internal static class ClipboardInterop
 {
-    /// <summary><c>CF_TEXT</c>：ANSI 文本格式。</summary>
+    /// <summary>
+    /// <c>CF_TEXT</c>：ANSI 文本格式。
+    /// </summary>
     public const uint CF_TEXT = 1;
 
-    /// <summary><c>CF_UNICODETEXT</c>：Unicode 文本格式。</summary>
+    /// <summary>
+    /// <c>CF_UNICODETEXT</c>：Unicode 文本格式。
+    /// </summary>
     public const uint CF_UNICODETEXT = 13;
 
     /// <summary>
     /// 把文本写入剪贴板（裸 Win32 路径，绕过 WPF/OLE）。
     /// </summary>
-    /// <param name="text">要写入的文本（不得为空串）。</param>
-    /// <param name="error">失败原因（成功时为空串）。</param>
-    /// <returns>是否写入成功。</returns>
+    /// <param name="text">
+    /// 要写入的文本（不得为空串）。
+    /// </param>
+    /// <param name="error">
+    /// 失败原因（成功时为空串）。
+    /// </param>
+    /// <returns>
+    /// 是否写入成功。
+    /// </returns>
     /// <remarks>
     /// 成功时内存所有权交给系统，<b>不能</b>再 <c>FreeHGlobal</c>；失败时由本方法自行释放。
     /// </remarks>
@@ -89,7 +99,9 @@ internal static class ClipboardInterop
     /// <summary>
     /// 剪贴板当前是否**立刻可打开**（0ms 级探测，用于决定要不要去碰 WPF 接口）。
     /// </summary>
-    /// <returns>可打开返回 <c>true</c>。</returns>
+    /// <returns>
+    /// 可打开返回 <c>true</c>。
+    /// </returns>
     /// <remarks>
     /// 这层探测不是多余：WPF 的 <c>Clipboard.SetText</c> 在"打不开"时的**失败路径固定要 ~1 秒**
     /// （实测 5 次独立样本 969 / 980 / 1008 / 1024 / 1024 ms —— 它内部有一圈带 sleep 的重试）。
@@ -106,9 +118,15 @@ internal static class ClipboardInterop
         return true;
     }
 
-    /// <summary>清空剪贴板（裸 Win32 路径）。</summary>
-    /// <param name="error">失败原因（成功时为空串）。</param>
-    /// <returns>是否成功。</returns>
+    /// <summary>
+    /// 清空剪贴板（裸 Win32 路径）。
+    /// </summary>
+    /// <param name="error">
+    /// 失败原因（成功时为空串）。
+    /// </param>
+    /// <returns>
+    /// 是否成功。
+    /// </returns>
     public static bool TryClear(out string error)
     {
         error = string.Empty;
@@ -138,9 +156,15 @@ internal static class ClipboardInterop
     /// <summary>
     /// 读取剪贴板文本（裸 Win32 路径）。
     /// </summary>
-    /// <param name="text">读到的文本（失败时为空串）。</param>
-    /// <param name="error">失败原因（成功时为空串；剪贴板里没有文本不算失败）。</param>
-    /// <returns>是否成功打开了剪贴板并取到数据（"没有文本"返回 <c>true</c> + 空串）。</returns>
+    /// <param name="text">
+    /// 读到的文本（失败时为空串）。
+    /// </param>
+    /// <param name="error">
+    /// 失败原因（成功时为空串；剪贴板里没有文本不算失败）。
+    /// </param>
+    /// <returns>
+    /// 是否成功打开了剪贴板并取到数据（"没有文本"返回 <c>true</c> + 空串）。
+    /// </returns>
     public static bool TryGetText(out string text, out string error)
     {
         text = string.Empty;
@@ -244,7 +268,9 @@ internal static class ClipboardInterop
     [DllImport("user32.dll", SetLastError = true)]
     private static extern IntPtr GetClipboardData(uint uFormat);
 
-    /// <summary>返回当前打开剪贴板的窗口句柄；无人打开时返回 <see cref="IntPtr.Zero"/>。</summary>
+    /// <summary>
+    /// 返回当前打开剪贴板的窗口句柄；无人打开时返回 <see cref="IntPtr.Zero"/>。
+    /// </summary>
     [DllImport("user32.dll", SetLastError = true)]
     private static extern IntPtr GetOpenClipboardWindow();
 

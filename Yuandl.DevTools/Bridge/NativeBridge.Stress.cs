@@ -23,28 +23,50 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>压测服务（单例，宿主同一时刻只允许一轮）</summary>
+    /// <summary>
+    /// 压测服务（单例，宿主同一时刻只允许一轮）
+    /// </summary>
     private static readonly StressTestService StressTestServiceInstance = new();
 
-    /// <summary>上次完成的报告（按任务 ID 缓存，供页面轮询取终态）</summary>
+    /// <summary>
+    /// 上次完成的报告（按任务 ID 缓存，供页面轮询取终态）
+    /// </summary>
     private static StressTestService.StressReport? _lastStressReport;
 
-    /// <summary>压测开始时间戳（算 elapsed）</summary>
+    /// <summary>
+    /// 压测开始时间戳（算 elapsed）
+    /// </summary>
     private static long _stressStartedAt;
 
-    /// <summary>当前任务 ID</summary>
+    /// <summary>
+    /// 当前任务 ID
+    /// </summary>
     private static string _stressTaskId = "";
 
     /// <summary>
     /// 启动一轮压测（立即返回任务 ID，不等待完成）。
     /// </summary>
-    /// <param name="url">目标 URL（须为 http/https 绝对地址）</param>
-    /// <param name="method">HTTP 方法（GET/POST/PUT/PATCH/DELETE/HEAD）</param>
-    /// <param name="concurrency">并发数，钳制 1–500</param>
-    /// <param name="durationSeconds">持续秒数，钳制 1–600</param>
-    /// <param name="timeoutMs">单请求超时毫秒</param>
-    /// <param name="headers">自定义请求头，每行 <c>Key: Value</c></param>
-    /// <param name="body">请求体（POST/PUT/PATCH/DELETE 生效）</param>
+    /// <param name="url">
+    /// 目标 URL（须为 http/https 绝对地址）
+    /// </param>
+    /// <param name="method">
+    /// HTTP 方法（GET/POST/PUT/PATCH/DELETE/HEAD）
+    /// </param>
+    /// <param name="concurrency">
+    /// 并发数，钳制 1–500
+    /// </param>
+    /// <param name="durationSeconds">
+    /// 持续秒数，钳制 1–600
+    /// </param>
+    /// <param name="timeoutMs">
+    /// 单请求超时毫秒
+    /// </param>
+    /// <param name="headers">
+    /// 自定义请求头，每行 <c>Key: Value</c>
+    /// </param>
+    /// <param name="body">
+    /// 请求体（POST/PUT/PATCH/DELETE 生效）
+    /// </param>
     public string StressStart(
         string url,
         string method,
@@ -103,7 +125,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 查询压测状态：运行中返回快照，已结束返回完整报告。
     /// </summary>
-    /// <param name="taskId">Start 返回的任务 ID</param>
+    /// <param name="taskId">
+    /// Start 返回的任务 ID
+    /// </param>
     public string StressStatus(string taskId)
     {
         try
@@ -132,7 +156,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>停止当前压测（已发出的请求会随 token 取消）。</summary>
+    /// <summary>
+    /// 停止当前压测（已发出的请求会随 token 取消）。
+    /// </summary>
     public string StressStop(string taskId)
     {
         try

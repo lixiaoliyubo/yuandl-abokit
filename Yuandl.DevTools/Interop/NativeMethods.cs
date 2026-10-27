@@ -13,13 +13,19 @@ namespace Yuandl.DevTools.Interop;
 /// </remarks>
 internal static class NativeMethods
 {
-    /// <summary><c>WH_KEYBOARD_LL</c> —— 低层键盘钩子 id。</summary>
+    /// <summary>
+    /// <c>WH_KEYBOARD_LL</c> —— 低层键盘钩子 id。
+    /// </summary>
     internal const int WhKeyboardLl = 13;
 
-    /// <summary><c>WH_MOUSE_LL</c> —— 低层鼠标钩子 id。</summary>
+    /// <summary>
+    /// <c>WH_MOUSE_LL</c> —— 低层鼠标钩子 id。
+    /// </summary>
     internal const int WhMouseLl = 14;
 
-    /// <summary><c>SM_CXSCREEN</c> / <c>SM_CYSCREEN</c> —— 主显示器宽高（回放坐标归一化用）。</summary>
+    /// <summary>
+    /// <c>SM_CXSCREEN</c> / <c>SM_CYSCREEN</c> —— 主显示器宽高（回放坐标归一化用）。
+    /// </summary>
     internal const int SmCxScreen = 0;
     internal const int SmCyScreen = 1;
 
@@ -79,7 +85,9 @@ internal static class NativeMethods
         uint cbFileInfo,
         uint uFlags);
 
-    /// <summary><c>SHGetFileInfo</c> 的出参结构（字段顺序不可改）。</summary>
+    /// <summary>
+    /// <c>SHGetFileInfo</c> 的出参结构（字段顺序不可改）。
+    /// </summary>
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     public struct SHFILEINFO
     {
@@ -94,10 +102,14 @@ internal static class NativeMethods
         public string szTypeName;
     }
 
-    /// <summary>让 <c>psfi.hIcon</c> 返回大图标（16px 会糊，此处只要 32px 档）。</summary>
+    /// <summary>
+    /// 让 <c>psfi.hIcon</c> 返回大图标（16px 会糊，此处只要 32px 档）。
+    /// </summary>
     public const uint SHGFI_ICON = 0x000000100;
 
-    /// <summary>配合 <see cref="SHGFI_ICON"/> 取 32×32 图标。</summary>
+    /// <summary>
+    /// 配合 <see cref="SHGFI_ICON"/> 取 32×32 图标。
+    /// </summary>
     public const uint SHGFI_LARGEICON = 0x000000000;
 
     /// <summary>
@@ -150,7 +162,9 @@ internal static class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool GetCursorPos(out POINT lpPoint);
 
-    /// <summary>用于在菜单关闭后发一条空消息，确保前台窗口状态复位（MSDN 对 TrackPopupMenu 的推荐做法）。</summary>
+    /// <summary>
+    /// 用于在菜单关闭后发一条空消息，确保前台窗口状态复位（MSDN 对 TrackPopupMenu 的推荐做法）。
+    /// </summary>
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 
@@ -183,11 +197,15 @@ internal static class NativeMethods
     /// <summary>
     /// 合成键鼠输入（回放用）。
     /// </summary>
-    /// <returns>成功注入的事件数；与 <paramref name="cbSize"/> 不符时说明被 UIPI 拦截（目标进程权限更高）。</returns>
+    /// <returns>
+    /// 成功注入的事件数；与 <paramref name="cbSize"/> 不符时说明被 UIPI 拦截（目标进程权限更高）。
+    /// </returns>
     [DllImport("user32.dll", SetLastError = true)]
     public static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
-    /// <summary>设置光标位置（物理屏幕像素）。</summary>
+    /// <summary>
+    /// 设置光标位置（物理屏幕像素）。
+    /// </summary>
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool SetCursorPos(int x, int y);
@@ -198,7 +216,9 @@ internal static class NativeMethods
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     public static extern IntPtr GetModuleHandle(string? lpModuleName);
 
-    /// <summary>取主显示器屏幕尺寸（回放时把绝对坐标换算成归一化值）。</summary>
+    /// <summary>
+    /// 取主显示器屏幕尺寸（回放时把绝对坐标换算成归一化值）。
+    /// </summary>
     [DllImport("user32.dll")]
     public static extern int GetSystemMetrics(int nIndex);
 
@@ -213,7 +233,9 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     public static extern int ReleaseDC(IntPtr hWnd, IntPtr hDC);
 
-    /// <summary>取设备上下文上一点的 <c>COLORREF</c>；失败返回 <c>CLR_INVALID</c>(0xFFFFFFFF)。</summary>
+    /// <summary>
+    /// 取设备上下文上一点的 <c>COLORREF</c>；失败返回 <c>CLR_INVALID</c>(0xFFFFFFFF)。
+    /// </summary>
     [DllImport("gdi32.dll")]
     public static extern uint GetPixel(IntPtr hdc, int nXPos, int nYPos);
 
@@ -237,7 +259,9 @@ internal static class NativeMethods
         IntPtr hdcDest, int xDest, int yDest, int wDest, int hDest,
         IntPtr hdcSrc, int xSrc, int ySrc, uint dwRop);
 
-    /// <summary>可缩放版本的 <c>BitBlt</c>。最后一参是光栅操作码（<c>SRCCOPY</c> = 0x00CC0020）。</summary>
+    /// <summary>
+    /// 可缩放版本的 <c>BitBlt</c>。最后一参是光栅操作码（<c>SRCCOPY</c> = 0x00CC0020）。
+    /// </summary>
     /// <remarks>
     /// 🔴 <b>GIF 录制用它而不是 <c>BitBlt</c></b>：本实现的源/目标矩形同尺寸，
     /// 两者结果一致，沿用 <c>StretchBlt</c> 作为区域缩放抓屏的入口。
@@ -248,7 +272,9 @@ internal static class NativeMethods
         IntPtr hdcDest, int xDest, int yDest, int wDest, int hDest,
         IntPtr hdcSrc, int xSrc, int ySrc, int wSrc, int hSrc, int rop);
 
-    /// <summary>创建与源 DC 兼容的位图（DDB）。</summary>
+    /// <summary>
+    /// 创建与源 DC 兼容的位图（DDB）。
+    /// </summary>
     /// <remarks>
     /// ⚠️ 与 <c>CreateDIBSection</c> 的区别：DDB 的像素**不可直接内存读**，
     /// 只能靠 <c>Image.FromHbitmap</c> 拷一次。取色引擎因此走 DIB 段；
@@ -346,7 +372,9 @@ internal static class NativeMethods
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
     public static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
 
-    /// <summary>按关系取窗口（本工程用 <c>GW_OWNER</c> 过滤掉对话框/属主窗口）。</summary>
+    /// <summary>
+    /// 按关系取窗口（本工程用 <c>GW_OWNER</c> 过滤掉对话框/属主窗口）。
+    /// </summary>
     [DllImport("user32.dll")]
     public static extern IntPtr GetWindow(IntPtr hWnd, int uCmd);
 
@@ -360,7 +388,9 @@ internal static class NativeMethods
     // DWM：窗口的"扩展框架边界"与悬挂状态
     // ------------------------------------------------------------------
 
-    /// <summary>DWM 窗口属性读取（重载 <c>RECT</c> 与标量两种取值）。</summary>
+    /// <summary>
+    /// DWM 窗口属性读取（重载 <c>RECT</c> 与标量两种取值）。
+    /// </summary>
     /// <remarks>
     /// 属性号见 <c>DWMWA_*</c>：<c>9</c> = <c>EXTENDED_FRAME_BOUNDS</c>、<c>14</c> = <c>CLOAKED</c>。
     /// </remarks>
@@ -375,10 +405,14 @@ internal static class NativeMethods
     // DWM：窗口外观（圆角 / 投影）—— 见 WindowEffects
     // ------------------------------------------------------------------
 
-    /// <summary><c>DWMWA_WINDOW_CORNER_PREFERENCE</c>（Windows 11 build 22000+）。</summary>
+    /// <summary>
+    /// <c>DWMWA_WINDOW_CORNER_PREFERENCE</c>（Windows 11 build 22000+）。
+    /// </summary>
     internal const int DwmwaWindowCornerPreference = 33;
 
-    /// <summary><c>DWMWA_NCRENDERING_POLICY</c>。</summary>
+    /// <summary>
+    /// <c>DWMWA_NCRENDERING_POLICY</c>。
+    /// </summary>
     internal const int DwmwaNcRenderingPolicy = 2;
 
     /// <summary>
@@ -391,16 +425,24 @@ internal static class NativeMethods
     /// </remarks>
     internal const int DwmwaUseImmersiveDarkMode = 20;
 
-    /// <summary><c>DWMNCRP_ENABLED</c> —— 让 DWM 渲染非客户区。</summary>
+    /// <summary>
+    /// <c>DWMNCRP_ENABLED</c> —— 让 DWM 渲染非客户区。
+    /// </summary>
     internal const int DwmNcrpEnabled = 1;
 
-    /// <summary><c>DWMWCP_DONOTROUND</c> —— 强制直角（最大化时必须用）。</summary>
+    /// <summary>
+    /// <c>DWMWCP_DONOTROUND</c> —— 强制直角（最大化时必须用）。
+    /// </summary>
     internal const int DwmWindowCornerDoNotRound = 1;
 
-    /// <summary><c>DWMWCP_ROUND</c> —— 系统标准圆角。</summary>
+    /// <summary>
+    /// <c>DWMWCP_ROUND</c> —— 系统标准圆角。
+    /// </summary>
     internal const int DwmWindowCornerRound = 2;
 
-    /// <summary>写一个整型值的 DWM 窗口属性。</summary>
+    /// <summary>
+    /// 写一个整型值的 DWM 窗口属性。
+    /// </summary>
     /// <remarks>
     /// ⚠️ <c>PreserveSig</c> 保留原始 <c>HRESULT</c>：DWM 属性"系统不认识"时返回
     /// <c>E_INVALIDARG</c> 而非抛异常，调用方必须自行判 0 —— 这正是 Windows 10 上
@@ -435,12 +477,16 @@ internal static class NativeMethods
     [DllImport("user32.dll", SetLastError = true)]
     public static extern IntPtr GetForegroundWindow();
 
-    /// <summary>取当前线程 ID（<c>AttachThreadInput</c> 的实参）。</summary>
+    /// <summary>
+    /// 取当前线程 ID（<c>AttachThreadInput</c> 的实参）。
+    /// </summary>
     [DllImport("kernel32.dll")]
     public static extern uint GetCurrentThreadId();
 }
 
-/// <summary>屏幕坐标点。</summary>
+/// <summary>
+/// 屏幕坐标点。
+/// </summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct POINT
 {
@@ -495,7 +541,9 @@ internal struct NOTIFYICONDATA
     [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
     public string szInfo;
 
-    /// <summary>与 <c>uTimeout</c> 共用一段存储（union）。</summary>
+    /// <summary>
+    /// 与 <c>uTimeout</c> 共用一段存储（union）。
+    /// </summary>
     public int uVersion;
 
     [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
@@ -506,7 +554,9 @@ internal struct NOTIFYICONDATA
     public IntPtr hBalloonIcon;
 }
 
-/// <summary>低层鼠标钩子过程（<c>WH_MOUSE_LL</c>）。</summary>
+/// <summary>
+/// 低层鼠标钩子过程（<c>WH_MOUSE_LL</c>）。
+/// </summary>
 /// <remarks>
 /// ⚠️ 委托实例**必须**由调用方持有引用直到 <c>UnhookWindowsHookEx</c>：
 /// 系统只保存函数指针，委托被 GC 回收后再回调就是访问已释放的跳板（进程直接崩）。
@@ -514,10 +564,14 @@ internal struct NOTIFYICONDATA
 /// </remarks>
 internal delegate IntPtr LowLevelMouseProc(int nCode, IntPtr wParam, IntPtr lParam);
 
-/// <summary>显示器枚举回调。</summary>
+/// <summary>
+/// 显示器枚举回调。
+/// </summary>
 internal delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdcMonitor, IntPtr lprcMonitor, IntPtr dwData);
 
-/// <summary>顶层窗口枚举回调（<c>EnumWindows</c>）。返回 <see langword="false"/> 可提前终止枚举。</summary>
+/// <summary>
+/// 顶层窗口枚举回调（<c>EnumWindows</c>）。返回 <see langword="false"/> 可提前终止枚举。
+/// </summary>
 /// <remarks>
 /// 与 <see cref="LowLevelMouseProc"/> 同理：委托实例必须由调用方持有到枚举结束，
 /// 否则 GC 可能在回调进行中回收跳板。
@@ -536,7 +590,9 @@ internal struct MSLLHOOKSTRUCT
 {
     public POINT pt;
 
-    /// <summary>滚轮增量在高 16 位；X 键在 <c>HIWORD</c>。</summary>
+    /// <summary>
+    /// 滚轮增量在高 16 位；X 键在 <c>HIWORD</c>。
+    /// </summary>
     public uint mouseData;
 
     public uint flags;
@@ -544,7 +600,9 @@ internal struct MSLLHOOKSTRUCT
     public IntPtr dwExtraInfo;
 }
 
-/// <summary>屏幕矩形（物理像素）。</summary>
+/// <summary>
+/// 屏幕矩形（物理像素）。
+/// </summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct RECT
 {
@@ -576,7 +634,9 @@ internal struct KEYBDINPUT
     public UIntPtr dwExtraInfo;
 }
 
-/// <summary><c>MOUSEINPUT</c> —— 鼠标注入参数（坐标是**绝对归一化** 0..65535，见 <c>MOUSEEVENTF_ABSOLUTE</c>）。</summary>
+/// <summary>
+/// <c>MOUSEINPUT</c> —— 鼠标注入参数（坐标是**绝对归一化** 0..65535，见 <c>MOUSEEVENTF_ABSOLUTE</c>）。
+/// </summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct MOUSEINPUT
 {
@@ -599,7 +659,9 @@ internal struct MOUSEINPUT
 [StructLayout(LayoutKind.Explicit)]
 internal struct INPUT
 {
-    /// <summary>输入类型：0 = 鼠标，1 = 键盘。</summary>
+    /// <summary>
+    /// 输入类型：0 = 鼠标，1 = 键盘。
+    /// </summary>
     [FieldOffset(0)]
     public uint type;
 
@@ -610,14 +672,20 @@ internal struct INPUT
     public KEYBDINPUT ki;
 }
 
-/// <summary><c>KBDLLHOOKSTRUCT</c> —— 低层键盘钩子的 <c>lParam</c> 指向的结构。</summary>
+/// <summary>
+/// <c>KBDLLHOOKSTRUCT</c> —— 低层键盘钩子的 <c>lParam</c> 指向的结构。
+/// </summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct KBDLLHOOKSTRUCT
 {
-    /// <summary>虚拟键码（<c>VK_*</c>）。</summary>
+    /// <summary>
+    /// 虚拟键码（<c>VK_*</c>）。
+    /// </summary>
     public uint vkCode;
 
-    /// <summary>硬件扫描码。</summary>
+    /// <summary>
+    /// 硬件扫描码。
+    /// </summary>
     public uint scanCode;
 
     public uint flags;
@@ -625,10 +693,14 @@ internal struct KBDLLHOOKSTRUCT
     public IntPtr dwExtraInfo;
 }
 
-/// <summary>低层键盘钩子回调。委托实例必须被调用方持有，否则 GC 回收后系统回调即崩溃。</summary>
+/// <summary>
+/// 低层键盘钩子回调。委托实例必须被调用方持有，否则 GC 回收后系统回调即崩溃。
+/// </summary>
 internal delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
 
-/// <summary><c>MONITORINFO</c>（<c>cbSize</c> 必须先赋值）。</summary>
+/// <summary>
+/// <c>MONITORINFO</c>（<c>cbSize</c> 必须先赋值）。
+/// </summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct MONITORINFO
 {
@@ -661,12 +733,16 @@ internal struct BITMAPINFOHEADER
     public uint biClrImportant;
 }
 
-/// <summary><c>BITMAPINFO</c>（单色板项；32bpp 不用调色板，但结构体必须带这一项）。</summary>
+/// <summary>
+/// <c>BITMAPINFO</c>（单色板项；32bpp 不用调色板，但结构体必须带这一项）。
+/// </summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct BITMAPINFO
 {
     public BITMAPINFOHEADER bmiHeader;
 
-    /// <summary>调色板首项（<c>RGBQUAD</c>）；<c>BI_RGB</c> 32bpp 下不使用，但占位不能省。</summary>
+    /// <summary>
+    /// 调色板首项（<c>RGBQUAD</c>）；<c>BI_RGB</c> 32bpp 下不使用，但占位不能省。
+    /// </summary>
     public uint bmiColors;
 }

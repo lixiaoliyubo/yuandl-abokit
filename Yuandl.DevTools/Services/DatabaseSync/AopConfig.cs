@@ -18,7 +18,9 @@ public class AopConfig
     /// <summary>
     /// 为 SqlSugar 客户端挂上 AOP 处理链。
     /// </summary>
-    /// <param name="db">要配置的 SqlSugar 客户端。</param>
+    /// <param name="db">
+    /// 要配置的 SqlSugar 客户端。
+    /// </param>
     public static void SetDbAop(SqlSugarClient db)
     {
         db.Aop.OnLogExecuted = (sql, pars) =>//SQL执行完

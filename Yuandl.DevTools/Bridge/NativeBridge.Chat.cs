@@ -30,7 +30,9 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>在飞的流式对话（任务 Id → 取消源）。</summary>
+    /// <summary>
+    /// 在飞的流式对话（任务 Id → 取消源）。
+    /// </summary>
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _chatSends = new(StringComparer.Ordinal);
 
     /// <summary>
@@ -41,7 +43,9 @@ public sealed partial class NativeBridge
     /// <c>友情提示 / 获取模型列表失败：{message}</c>。这条路径必须做异常处理，
     /// 否则异常从 <c>async void</c> 逃出去、界面毫无反应。
     /// </remarks>
-    /// <param name="platform">平台名（<c>AIPlatformType</c> 成员名）。</param>
+    /// <param name="platform">
+    /// 平台名（<c>AIPlatformType</c> 成员名）。
+    /// </param>
     public async Task<string> ChatListModels(string platform)
     {
         if (!ChatAiOptions.TryParsePlatform(platform, out AIPlatformType parsed))
@@ -81,7 +85,9 @@ public sealed partial class NativeBridge
     /// 立即返回 <c>{ taskId }</c>；增量经 <see cref="HostMessageNames.ChatDelta"/>、
     /// 结束经 <see cref="HostMessageNames.ChatDone"/> 回推。
     /// </remarks>
-    /// <param name="json">请求包 JSON（见 <see cref="ChatSendInput"/>）。</param>
+    /// <param name="json">
+    /// 请求包 JSON（见 <see cref="ChatSendInput"/>）。
+    /// </param>
     public Task<string> ChatSendStart(string json)
     {
         ChatSendInput? input = BridgeJson.Deserialize<ChatSendInput>(json);
@@ -106,7 +112,9 @@ public sealed partial class NativeBridge
     /// 页面据此把这条（已流出部分正文的）消息落库。
     /// 幂等：未知/已结束的 taskId 回 <c>ok:true, canceled:false</c>。
     /// </remarks>
-    /// <param name="taskId">任务 Id。</param>
+    /// <param name="taskId">
+    /// 任务 Id。
+    /// </param>
     public Task<string> ChatSendCancel(string taskId)
     {
         if (string.IsNullOrWhiteSpace(taskId) || !_chatSends.TryGetValue(taskId, out CancellationTokenSource? cts))
@@ -156,11 +164,21 @@ public sealed partial class NativeBridge
         return Task.FromResult(BridgeResult.OkJson(new { canceled }));
     }
 
-    /// <summary>执行一次流式对话，并把增量与结束结果经消息通道回推。</summary>
-    /// <param name="taskId">任务 Id。</param>
-    /// <param name="platform">平台。</param>
-    /// <param name="input">请求包。</param>
-    /// <param name="cts">取消源（本方法负责释放）。</param>
+    /// <summary>
+    /// 执行一次流式对话，并把增量与结束结果经消息通道回推。
+    /// </summary>
+    /// <param name="taskId">
+    /// 任务 Id。
+    /// </param>
+    /// <param name="platform">
+    /// 平台。
+    /// </param>
+    /// <param name="input">
+    /// 请求包。
+    /// </param>
+    /// <param name="cts">
+    /// 取消源（本方法负责释放）。
+    /// </param>
     private async Task RunChatStreamAsync(
         string taskId,
         AIPlatformType platform,

@@ -248,9 +248,15 @@ public class ApkService : IApkService
     /// <summary>
     /// 获取APK文件的详细信息
     /// </summary>
-    /// <param name="packageName">应用包名</param>
-    /// <param name="deviceId">设备ID</param>
-    /// <returns>APK信息对象，如果解析失败则返回null</returns>
+    /// <param name="packageName">
+    /// 应用包名
+    /// </param>
+    /// <param name="deviceId">
+    /// 设备ID
+    /// </param>
+    /// <returns>
+    /// APK信息对象，如果解析失败则返回null
+    /// </returns>
     public async Task<ApkInfo?> GetApkInfo(string deviceId, string packageName)
     {
         var apkInfo = new ApkInfo
@@ -418,8 +424,12 @@ public class ApkService : IApkService
     /// <summary>
     /// 格式化文件大小。
     /// </summary>
-    /// <param name="bytes">字节数</param>
-    /// <returns>如 "1.5 MB"</returns>
+    /// <param name="bytes">
+    /// 字节数
+    /// </param>
+    /// <returns>
+    /// 如 "1.5 MB"
+    /// </returns>
     private static string FormatSize(long bytes)
     {
         string[] sizes = { "B", "KB", "MB", "GB" };

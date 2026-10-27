@@ -54,7 +54,9 @@ internal static class ScreenCutCapture
         return bitmap;
     }
 
-    /// <summary>抓取整块虚拟桌面（覆盖层弹出**之前**的冻结快照）。</summary>
+    /// <summary>
+    /// 抓取整块虚拟桌面（覆盖层弹出**之前**的冻结快照）。
+    /// </summary>
     public static BitmapSource Snapshot(Rect physical)
     {
         using Bitmap bitmap = GrabRegion(
@@ -66,7 +68,9 @@ internal static class ScreenCutCapture
         return ToBitmapSource(bitmap);
     }
 
-    /// <summary>把 GDI+ 位图转成可跨线程使用的 WPF 位图源。</summary>
+    /// <summary>
+    /// 把 GDI+ 位图转成可跨线程使用的 WPF 位图源。
+    /// </summary>
     /// <remarks>
     /// 走 <c>Imaging.CreateBitmapSourceFromHBitmap</c> 时**必须**释放
     /// <c>GetHbitmap</c> 返回的 HBITMAP（<c>DeleteObject</c>），
@@ -92,22 +96,42 @@ internal static class ScreenCutCapture
         }
     }
 
-    /// <summary>把位图编码为 PNG 的 Base64（复用 §6.54 的位图编解码，无损）。</summary>
+    /// <summary>
+    /// 把位图编码为 PNG 的 Base64（复用 §6.54 的位图编解码，无损）。
+    /// </summary>
     public static string ToPngBase64(Bitmap bitmap) => Barcode.BarcodeImageCodec.ToPngBase64(bitmap);
 
     [System.Runtime.InteropServices.DllImport("gdi32.dll")]
     private static extern bool DeleteObject(IntPtr hObject);
 }
 
-/// <summary>一次截图会话的终态。</summary>
-/// <param name="Canceled">用户取消（Esc / 右键 / 工具条「退出」）。</param>
-/// <param name="SavedPath">走「保存」按钮时的落盘路径（此时不回填页面图片、不复制剪贴板）。</param>
-/// <param name="PngBase64">完成时的成品（PNG Base64）；取消为 <c>null</c>。</param>
-/// <param name="Width">成品宽（物理像素）。</param>
-/// <param name="Height">成品高（物理像素）。</param>
-/// <param name="ClipboardCopied">是否已写入系统剪贴板。</param>
-/// <param name="NoticeKey">提示文案词条键后缀（前端拼 `pages.screenCut.*`；宿主只回标识）。</param>
-/// <param name="NoticeParams">词条占位符参数（如异常原文、保存路径）。</param>
+/// <summary>
+/// 一次截图会话的终态。
+/// </summary>
+/// <param name="Canceled">
+/// 用户取消（Esc / 右键 / 工具条「退出」）。
+/// </param>
+/// <param name="SavedPath">
+/// 走「保存」按钮时的落盘路径（此时不回填页面图片、不复制剪贴板）。
+/// </param>
+/// <param name="PngBase64">
+/// 完成时的成品（PNG Base64）；取消为 <c>null</c>。
+/// </param>
+/// <param name="Width">
+/// 成品宽（物理像素）。
+/// </param>
+/// <param name="Height">
+/// 成品高（物理像素）。
+/// </param>
+/// <param name="ClipboardCopied">
+/// 是否已写入系统剪贴板。
+/// </param>
+/// <param name="NoticeKey">
+/// 提示文案词条键后缀（前端拼 `pages.screenCut.*`；宿主只回标识）。
+/// </param>
+/// <param name="NoticeParams">
+/// 词条占位符参数（如异常原文、保存路径）。
+/// </param>
 internal sealed record ScreenCutResult(
     bool Canceled,
     string? SavedPath,

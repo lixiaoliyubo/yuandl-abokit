@@ -23,8 +23,12 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 初始化设备信息服务
     /// </summary>
-    /// <param name="logger">日志记录器</param>
-    /// <param name="environmentService">环境服务</param>
+    /// <param name="logger">
+    /// 日志记录器
+    /// </param>
+    /// <param name="environmentService">
+    /// 环境服务
+    /// </param>
     public DeviceInfoService(ILogger<DeviceInfoService> logger, AvdCommandService avdCommandService)
     {
         _logger = logger;
@@ -48,7 +52,9 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 管理设备的运行状态检测任务
     /// </summary>
-    /// <param name="device">设备信息</param>
+    /// <param name="device">
+    /// 设备信息
+    /// </param>
     private async Task ManageDeviceMonitoringTask(DeviceInfo device)
     {
         // 如果设备已经存在监控任务，取消之前的任务
@@ -76,7 +82,9 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 获取所有可用的模拟器列表
     /// </summary>
-    /// <returns>返回模拟器名称列表</returns>
+    /// <returns>
+    /// 返回模拟器名称列表
+    /// </returns>
     public async Task<List<string>> GetAvailableSimulators()
     {
         try
@@ -161,7 +169,9 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 获取所有可用设备
     /// </summary>
-    /// <returns>返回设备信息列表，包括已连接的设备和可用的模拟器</returns>
+    /// <returns>
+    /// 返回设备信息列表，包括已连接的设备和可用的模拟器
+    /// </returns>
     public async Task<List<DeviceInfo>> GetAllDevices()
     {
         var devices = new List<DeviceInfo>();
@@ -229,8 +239,12 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 检查模拟器是否正在运行
     /// </summary>
-    /// <param name="deviceId">模拟器名称</param>
-    /// <returns>如果模拟器正在运行返回true，否则返回false</returns>
+    /// <param name="deviceId">
+    /// 模拟器名称
+    /// </param>
+    /// <returns>
+    /// 如果模拟器正在运行返回true，否则返回false
+    /// </returns>
     public async Task<bool> IsSimulatorRunning(string deviceId)
     {
         try
@@ -261,8 +275,12 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 从AVD配置文件加载设备信息
     /// </summary>
-    /// <param name="deviceInfo">要更新的设备信息对象</param>
-    /// <param name="configPath">配置文件路径</param>
+    /// <param name="deviceInfo">
+    /// 要更新的设备信息对象
+    /// </param>
+    /// <param name="configPath">
+    /// 配置文件路径
+    /// </param>
     public async Task LoadAvdConfig(DeviceInfo deviceInfo, string configPath)
     {
         var configLines = await File.ReadAllLinesAsync(configPath);
@@ -361,8 +379,12 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 轮询检测设备并匹配 AVD 名称是否启动成功
     /// </summary>
-    /// <param name="device">emulator-xxxx</param>
-    /// <param name="timeoutSeconds">120</param>
+    /// <param name="device">
+    /// emulator-xxxx
+    /// </param>
+    /// <param name="timeoutSeconds">
+    /// 120
+    /// </param>
     /// <returns></returns>
     /// <exception cref="TimeoutException"></exception>
     public async Task<bool> IsAvdBootAsync(DeviceInfo device, int timeoutSeconds = 120)
@@ -516,7 +538,9 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 通过设备序列号获取 AVD 名称
     /// </summary>
-    /// <param name="deviceSerial">emulator-xxxx</param>
+    /// <param name="deviceSerial">
+    /// emulator-xxxx
+    /// </param>
     /// <returns></returns>
     public string GetAvdNameFromDevice(string deviceSerial)
     {
@@ -542,7 +566,9 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 验证设备是否完全就绪
     /// </summary>
-    /// <param name="deviceSerial">emulator-xxxx</param>
+    /// <param name="deviceSerial">
+    /// emulator-xxxx
+    /// </param>
     /// <returns></returns>
     public bool IsDeviceReady(string deviceSerial)
     {
@@ -568,8 +594,12 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 获取设备详细信息
     /// </summary>
-    /// <param name="deviceInfo">设备ID</param>
-    /// <returns>返回包含设备详细信息的DeviceInfo对象，如果未找到设备返回null</returns>
+    /// <param name="deviceInfo">
+    /// 设备ID
+    /// </param>
+    /// <returns>
+    /// 返回包含设备详细信息的DeviceInfo对象，如果未找到设备返回null
+    /// </returns>
     public async Task<DeviceInfo> GetDetails(DeviceInfo deviceInfo)
     {
         var deviceId = deviceInfo.Id;
@@ -637,8 +667,12 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 获取设备IP地址
     /// </summary>
-    /// <param name="deviceId">设备ID</param>
-    /// <returns>返回设备的IP地址</returns>
+    /// <param name="deviceId">
+    /// 设备ID
+    /// </param>
+    /// <returns>
+    /// 返回设备的IP地址
+    /// </returns>
     private async Task<IPAddress?> GetIpAddress(string deviceId)
     {
         try
@@ -678,8 +712,12 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 根据ID获取设备信息
     /// </summary>
-    /// <param name="deviceId">设备ID</param>
-    /// <returns>返回设备信息，如果未找到返回null</returns>
+    /// <param name="deviceId">
+    /// 设备ID
+    /// </param>
+    /// <returns>
+    /// 返回设备信息，如果未找到返回null
+    /// </returns>
     private async Task<DeviceInfo?> GetDeviceById(string deviceId)
     {
         try
@@ -702,8 +740,12 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 获取设备属性
     /// </summary>
-    /// <param name="deviceId">设备ID</param>
-    /// <returns>返回设备属性字典</returns>
+    /// <param name="deviceId">
+    /// 设备ID
+    /// </param>
+    /// <returns>
+    /// 返回设备属性字典
+    /// </returns>
     private async Task<Dictionary<string, string>> GetProperties(string deviceId)
     {
         var properties = new Dictionary<string, string>();
@@ -755,8 +797,12 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 获取设备MAC地址
     /// </summary>
-    /// <param name="deviceId">设备ID</param>
-    /// <returns>返回设备的MAC地址</returns>
+    /// <param name="deviceId">
+    /// 设备ID
+    /// </param>
+    /// <returns>
+    /// 返回设备的MAC地址
+    /// </returns>
     private async Task<string> GetMacAddress(string deviceId)
     {
         string result = string.Empty;
@@ -847,8 +893,12 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 获取设备分辨率
     /// </summary>
-    /// <param name="deviceId">设备ID</param>
-    /// <returns>返回格式为"宽x高"的分辨率字符串</returns>
+    /// <param name="deviceId">
+    /// 设备ID
+    /// </param>
+    /// <returns>
+    /// 返回格式为"宽x高"的分辨率字符串
+    /// </returns>
     private async Task<string> GetResolution(string deviceId)
     {
         try
@@ -887,8 +937,12 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 获取设备屏幕密度
     /// </summary>
-    /// <param name="deviceId">设备ID</param>
-    /// <returns>返回设备的DPI值</returns>
+    /// <param name="deviceId">
+    /// 设备ID
+    /// </param>
+    /// <returns>
+    /// 返回设备的DPI值
+    /// </returns>
     private async Task<int> GetDensity(string deviceId)
     {
         try
@@ -926,8 +980,12 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 获取设备内存信息
     /// </summary>
-    /// <param name="deviceId">设备ID</param>
-    /// <returns>返回包含总内存和可用内存的元组（单位：字节）</returns>
+    /// <param name="deviceId">
+    /// 设备ID
+    /// </param>
+    /// <returns>
+    /// 返回包含总内存和可用内存的元组（单位：字节）
+    /// </returns>
     private async Task<(long total, long available)> GetMemoryInfo(string deviceId)
     {
         try
@@ -967,8 +1025,12 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 获取设备CPU信息
     /// </summary>
-    /// <param name="deviceId">设备ID</param>
-    /// <returns>返回包含CPU核心数和型号的元组</returns>
+    /// <param name="deviceId">
+    /// 设备ID
+    /// </param>
+    /// <returns>
+    /// 返回包含CPU核心数和型号的元组
+    /// </returns>
     private async Task<(int cores, string model)> GetCpuInfo(string deviceId)
     {
         try
@@ -1082,8 +1144,12 @@ public class DeviceInfoService : IDeviceInfoService
     /// <summary>
     /// 获取设备存储信息
     /// </summary>
-    /// <param name="deviceId">设备ID</param>
-    /// <returns>返回包含总存储空间、已用空间和可用空间的元组（单位：字节）</returns>
+    /// <param name="deviceId">
+    /// 设备ID
+    /// </param>
+    /// <returns>
+    /// 返回包含总存储空间、已用空间和可用空间的元组（单位：字节）
+    /// </returns>
     private async Task<(long total, long used, long available)> GetStorageInfo(string deviceId)
     {
         try

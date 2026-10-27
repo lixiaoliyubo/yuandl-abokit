@@ -380,6 +380,7 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
 .shot-code {
   flex: 1;
   min-width: 0;
+  min-height: 0;
 
   // 编辑器在截图卡内固定深色（One Dark 系），与 .shot-card 背景一致
   :deep(.cm-editor) {

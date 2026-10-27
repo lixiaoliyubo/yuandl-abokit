@@ -13,7 +13,9 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 internal static class BridgeJson
 {
-    /// <summary>对前端可见的序列化设置（camelCase + 忽略 null）。</summary>
+    /// <summary>
+    /// 对前端可见的序列化设置（camelCase + 忽略 null）。
+    /// </summary>
     public static readonly JsonSerializerOptions Api = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,

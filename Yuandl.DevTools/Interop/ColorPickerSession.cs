@@ -45,10 +45,14 @@ namespace Yuandl.DevTools.Interop;
 /// </remarks>
 internal sealed class ColorPickerSession : IDisposable
 {
-    /// <summary>放大镜抓图边长（与 <see cref="ColorPickerZoomWindow"/> 一致）。</summary>
+    /// <summary>
+    /// 放大镜抓图边长（与 <see cref="ColorPickerZoomWindow"/> 一致）。
+    /// </summary>
     private const int SourceSize = 50;
 
-    /// <summary>两次采样之间的最小间隔（毫秒）。60Hz —— 与显示器刷新率对齐。</summary>
+    /// <summary>
+    /// 两次采样之间的最小间隔（毫秒）。60Hz —— 与显示器刷新率对齐。
+    /// </summary>
     /// <remarks>
     /// 本机读屏一次就要 16.7ms，这个下限等于不起作用；它的意义在**高刷屏**上：
     /// 240Hz 显示器读屏只要 ~4ms，没有下限就会 240 次/秒地挪窗口、推消息，纯属浪费。
@@ -61,19 +65,29 @@ internal sealed class ColorPickerSession : IDisposable
     private readonly ColorPickerHudWindow _hud = new();
     private readonly ColorPickerZoomWindow _magnifier = new();
 
-    /// <summary>唤醒采样线程的自动复位事件（<c>Set</c> 幂等，可以从钩子回调里安全调用）。</summary>
+    /// <summary>
+    /// 唤醒采样线程的自动复位事件（<c>Set</c> 幂等，可以从钩子回调里安全调用）。
+    /// </summary>
     private readonly AutoResetEvent _sampleSignal = new(false);
 
-    /// <summary>采样线程。</summary>
+    /// <summary>
+    /// 采样线程。
+    /// </summary>
     private Thread? _samplerThread;
 
-    /// <summary>采样循环开关（跨线程读写）。</summary>
+    /// <summary>
+    /// 采样循环开关（跨线程读写）。
+    /// </summary>
     private volatile bool _sampling;
 
-    /// <summary>要求采样线程忽略"位置没变"直接采一次（滚轮进入放大镜时用）。</summary>
+    /// <summary>
+    /// 要求采样线程忽略"位置没变"直接采一次（滚轮进入放大镜时用）。
+    /// </summary>
     private volatile bool _forceSample;
 
-    /// <summary>放大镜是否处于展开状态（决定采样线程要不要做图像；跨线程读写）。</summary>
+    /// <summary>
+    /// 放大镜是否处于展开状态（决定采样线程要不要做图像；跨线程读写）。
+    /// </summary>
     private volatile bool _magnifierOpen;
 
     /// <summary>
@@ -87,7 +101,9 @@ internal sealed class ColorPickerSession : IDisposable
     /// </remarks>
     private long _latestPoint;
 
-    /// <summary>最近一帧采样图像（UI 线程读写；只增不减地替换引用）。</summary>
+    /// <summary>
+    /// 最近一帧采样图像（UI 线程读写；只增不减地替换引用）。
+    /// </summary>
     private BitmapSource? _lastFrame;
 
     private Rgba32 _lastColor;
@@ -100,18 +116,26 @@ internal sealed class ColorPickerSession : IDisposable
         _hook.MouseEvent += OnMouseEvent;
     }
 
-    /// <summary>会话是否进行中。</summary>
+    /// <summary>
+    /// 会话是否进行中。
+    /// </summary>
     public bool IsActive { get; private set; }
 
-    /// <summary>自带取色光标的路径（随 exe 复制到输出目录）。</summary>
+    /// <summary>
+    /// 自带取色光标的路径（随 exe 复制到输出目录）。
+    /// </summary>
     private static string CursorFilePath => Path.Combine(
         AppContext.BaseDirectory, "Resources", "ColorPicker", "colorPicker.cur");
 
     /// <summary>
     /// 开始取色：装钩子、换光标、显示浮窗、启动采样线程，并**立即采一次当前光标下的颜色**。
     /// </summary>
-    /// <returns>是否成功进入取色状态。</returns>
-    /// <remarks>必须在 UI 线程调用（窗口 + 钩子都归 UI 线程）。</remarks>
+    /// <returns>
+    /// 是否成功进入取色状态。
+    /// </returns>
+    /// <remarks>
+    /// 必须在 UI 线程调用（窗口 + 钩子都归 UI 线程）。
+    /// </remarks>
     public bool Start()
     {
         if (IsActive)
@@ -155,9 +179,15 @@ internal sealed class ColorPickerSession : IDisposable
         return true;
     }
 
-    /// <summary>左键点选：把当前像素作为结果回推，然后收尾。</summary>
-    /// <returns>是否确实结束了一次会话。</returns>
-    /// <remarks>必须在 UI 线程调用。</remarks>
+    /// <summary>
+    /// 左键点选：把当前像素作为结果回推，然后收尾。
+    /// </summary>
+    /// <returns>
+    /// 是否确实结束了一次会话。
+    /// </returns>
+    /// <remarks>
+    /// 必须在 UI 线程调用。
+    /// </remarks>
     public bool Finish()
     {
         if (!IsActive)
@@ -173,9 +203,15 @@ internal sealed class ColorPickerSession : IDisposable
         return true;
     }
 
-    /// <summary>取消取色（右键等）：不产生结果，只收尾。</summary>
-    /// <returns>是否确实结束了一次会话。</returns>
-    /// <remarks>必须在 UI 线程调用。</remarks>
+    /// <summary>
+    /// 取消取色（右键等）：不产生结果，只收尾。
+    /// </summary>
+    /// <returns>
+    /// 是否确实结束了一次会话。
+    /// </returns>
+    /// <remarks>
+    /// 必须在 UI 线程调用。
+    /// </remarks>
     public bool Cancel()
     {
         if (!IsActive)
@@ -188,8 +224,12 @@ internal sealed class ColorPickerSession : IDisposable
         return true;
     }
 
-    /// <summary>前端算好浮窗文案后回填（十六进制 + 中文色名）。</summary>
-    /// <remarks>必须在 UI 线程调用。</remarks>
+    /// <summary>
+    /// 前端算好浮窗文案后回填（十六进制 + 中文色名）。
+    /// </summary>
+    /// <remarks>
+    /// 必须在 UI 线程调用。
+    /// </remarks>
     public void ApplyOverlayText(string? hex, string? name)
     {
         if (!IsActive)
@@ -242,7 +282,9 @@ internal sealed class ColorPickerSession : IDisposable
         PickerPerf.Hook(ElapsedUs(hookStart, Stopwatch.GetTimestamp()));
     }
 
-    /// <summary>滚轮：进入/退出放大镜（在 UI 线程上跑 —— 它会挪分层窗口）。</summary>
+    /// <summary>
+    /// 滚轮：进入/退出放大镜（在 UI 线程上跑 —— 它会挪分层窗口）。
+    /// </summary>
     private void OnWheel(int delta, int x, int y)
     {
         if (!IsActive)
@@ -372,7 +414,9 @@ internal sealed class ColorPickerSession : IDisposable
         }
     }
 
-    /// <summary>把采样结果丢回 UI 线程应用（不等待 —— 采样节奏不该被 UI 拖慢）。</summary>
+    /// <summary>
+    /// 把采样结果丢回 UI 线程应用（不等待 —— 采样节奏不该被 UI 拖慢）。
+    /// </summary>
     private void PostToUi(SampleSnapshot snapshot)
     {
         try
@@ -385,7 +429,9 @@ internal sealed class ColorPickerSession : IDisposable
         }
     }
 
-    /// <summary>把两次采样之间的间隔补到 <see cref="MinSampleIntervalMs"/>（只对高刷屏有意义）。</summary>
+    /// <summary>
+    /// 把两次采样之间的间隔补到 <see cref="MinSampleIntervalMs"/>（只对高刷屏有意义）。
+    /// </summary>
     private static void PauseToMinInterval(long started)
     {
         long spentMs = ElapsedUs(started, Stopwatch.GetTimestamp()) / 1000;
@@ -462,7 +508,9 @@ internal sealed class ColorPickerSession : IDisposable
     // 收尾
     // ------------------------------------------------------------------
 
-    /// <summary>停钩子、还原光标、收浮窗（UI 线程）。</summary>
+    /// <summary>
+    /// 停钩子、还原光标、收浮窗（UI 线程）。
+    /// </summary>
     private void TearDown()
     {
         IsActive = false;
@@ -520,10 +568,14 @@ internal sealed class ColorPickerSession : IDisposable
     private static POINT GetCursor() =>
         NativeMethods.GetCursorPos(out POINT point) ? point : default;
 
-    /// <summary>把 x/y 打包进一个 <c>long</c>（见 <see cref="_latestPoint"/> 的注释）。</summary>
+    /// <summary>
+    /// 把 x/y 打包进一个 <c>long</c>（见 <see cref="_latestPoint"/> 的注释）。
+    /// </summary>
     private static long PackPoint(int x, int y) => ((long)x << 32) | (uint)y;
 
-    /// <summary>两个时间戳之间的微秒数（<c>Stopwatch.Frequency</c> 换算，无分配）。</summary>
+    /// <summary>
+    /// 两个时间戳之间的微秒数（<c>Stopwatch.Frequency</c> 换算，无分配）。
+    /// </summary>
     private static long ElapsedUs(long from, long to) =>
         (to - from) * 1_000_000L / Stopwatch.Frequency;
 
@@ -535,6 +587,8 @@ internal sealed class ColorPickerSession : IDisposable
         _sampleSignal.Dispose();
     }
 
-    /// <summary>一帧采样结果（不可变，可安全跨线程传递）。</summary>
+    /// <summary>
+    /// 一帧采样结果（不可变，可安全跨线程传递）。
+    /// </summary>
     private readonly record struct SampleSnapshot(int X, int Y, Rgba32 Color, BitmapSource? Frame);
 }

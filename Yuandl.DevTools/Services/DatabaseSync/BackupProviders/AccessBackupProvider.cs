@@ -52,10 +52,14 @@ public class AccessBackupProvider : IDatabaseBackup
     #endregion
 
 
-    /// <summary>copy 命令类备份/还原共用的错误关键字</summary>
+    /// <summary>
+    /// copy 命令类备份/还原共用的错误关键字
+    /// </summary>
     private static readonly string[] CopyCommandErrorMarkers = { "错误", "Error" };
 
-    /// <summary>Access 标准连接字符串键（不区分大小写）</summary>
+    /// <summary>
+    /// Access 标准连接字符串键（不区分大小写）
+    /// </summary>
     private static readonly HashSet<string> AccessStandardKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "provider", "data source", "user id", "uid",

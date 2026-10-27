@@ -8,13 +8,27 @@ using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools.Interop;
 
-/// <summary>会话快照（推给前端 / 供页面挂载时对齐）。</summary>
-/// <param name="Active">会话是否还没收尾（选区内 / 录制中 / 暂停中）。</param>
-/// <param name="Phase">阶段名（<see cref="GifRecorderPhase"/> 的字符串形态）。</param>
-/// <param name="FrameCount">已写入帧数。</param>
-/// <param name="ElapsedSeconds">会话已进行时长（含暂停）。</param>
-/// <param name="RegionWidth">录制区域宽度（物理像素）。</param>
-/// <param name="RegionHeight">录制区域高度（物理像素）。</param>
+/// <summary>
+/// 会话快照（推给前端 / 供页面挂载时对齐）。
+/// </summary>
+/// <param name="Active">
+/// 会话是否还没收尾（选区内 / 录制中 / 暂停中）。
+/// </param>
+/// <param name="Phase">
+/// 阶段名（<see cref="GifRecorderPhase"/> 的字符串形态）。
+/// </param>
+/// <param name="FrameCount">
+/// 已写入帧数。
+/// </param>
+/// <param name="ElapsedSeconds">
+/// 会话已进行时长（含暂停）。
+/// </param>
+/// <param name="RegionWidth">
+/// 录制区域宽度（物理像素）。
+/// </param>
+/// <param name="RegionHeight">
+/// 录制区域高度（物理像素）。
+/// </param>
 internal readonly record struct GifRecorderSnapshot(
     bool Active,
     string Phase,
@@ -45,7 +59,9 @@ internal sealed class GifRecorderSession : IDisposable
 {
     private readonly Dispatcher _dispatcher;
 
-    /// <summary>把宿主主窗口最小化/还原（录制期间不能让宿主窗口挡住录制区域）。</summary>
+    /// <summary>
+    /// 把宿主主窗口最小化/还原（录制期间不能让宿主窗口挡住录制区域）。
+    /// </summary>
     private Action<bool>? _setHostWindowMinimized;
 
     private GifCaptureWindow? _overlay;
@@ -53,29 +69,43 @@ internal sealed class GifRecorderSession : IDisposable
     private GifRecorderService? _service;
     private DispatcherTimer? _ticker;
 
-    /// <summary>本次会话的参数（框选之后才真正用得上）。</summary>
+    /// <summary>
+    /// 本次会话的参数（框选之后才真正用得上）。
+    /// </summary>
     private bool _includeCursor;
     private int _fps;
     private string _outputDirectory = string.Empty;
 
-    /// <summary>会话完成信号（正常收尾 / 取消 / 失败）。</summary>
+    /// <summary>
+    /// 会话完成信号（正常收尾 / 取消 / 失败）。
+    /// </summary>
     private TaskCompletionSource<GifRecorderResult>? _completion;
 
-    /// <summary>是否已经走过"收尾"流程（避免重复关窗）。</summary>
+    /// <summary>
+    /// 是否已经走过"收尾"流程（避免重复关窗）。
+    /// </summary>
     private bool _finished;
 
     internal GifRecorderSession(Dispatcher dispatcher) => _dispatcher = dispatcher;
 
-    /// <summary>阶段或计时变化（推给前端刷新界面）。</summary>
+    /// <summary>
+    /// 阶段或计时变化（推给前端刷新界面）。
+    /// </summary>
     public event Action<GifRecorderSnapshot>? StateChanged;
 
-    /// <summary>会话收尾（完成 / 取消 / 失败）。</summary>
+    /// <summary>
+    /// 会话收尾（完成 / 取消 / 失败）。
+    /// </summary>
     public event Action<GifRecorderResult>? Completed;
 
-    /// <summary>当前是否有会话在跑（选区内也算）。</summary>
+    /// <summary>
+    /// 当前是否有会话在跑（选区内也算）。
+    /// </summary>
     public bool IsActive => _completion is { Task.IsCompleted: false };
 
-    /// <summary>当前快照。</summary>
+    /// <summary>
+    /// 当前快照。
+    /// </summary>
     public GifRecorderSnapshot Snapshot()
     {
         if (_service is { } service)
@@ -112,9 +142,15 @@ internal sealed class GifRecorderSession : IDisposable
     /// 开始一次会话：最小化宿主窗口 → 弹出全屏选区覆盖层，等用户框选。
     /// 返回的 Task 在整个会话收尾后完成。
     /// </summary>
-    /// <param name="includeCursor">是否录制鼠标指针。</param>
-    /// <param name="fps">目标帧率。</param>
-    /// <param name="outputDirectory">输出目录；为空取桌面。</param>
+    /// <param name="includeCursor">
+    /// 是否录制鼠标指针。
+    /// </param>
+    /// <param name="fps">
+    /// 目标帧率。
+    /// </param>
+    /// <param name="outputDirectory">
+    /// 输出目录；为空取桌面。
+    /// </param>
     /// <param name="setHostWindowMinimized">
     /// 最小化 / 还原发起本次会话的宿主窗口。会话是应用级的（同一时刻只允许一个），
     /// 而"该最小化哪个窗口"取决于谁发起的，所以这个动作由调用方传进来。
@@ -282,7 +318,9 @@ internal sealed class GifRecorderSession : IDisposable
         StateChanged?.Invoke(Snapshot());
     }
 
-    /// <summary>把控制条摆到选区右下方（放不下就贴着选区内侧底部）。</summary>
+    /// <summary>
+    /// 把控制条摆到选区右下方（放不下就贴着选区内侧底部）。
+    /// </summary>
     private void PositionToolbar(Rect physical)
     {
         if (_toolbar is null || _overlay is null)
@@ -374,7 +412,9 @@ internal sealed class GifRecorderSession : IDisposable
         StateChanged?.Invoke(Snapshot());
     }
 
-    /// <summary>等待服务收尾，然后切回 UI 线程走统一的收尾流程。</summary>
+    /// <summary>
+    /// 等待服务收尾，然后切回 UI 线程走统一的收尾流程。
+    /// </summary>
     private async Task ObserveCompletion(Task<GifRecorderResult> completion)
     {
         GifRecorderResult result = await completion.ConfigureAwait(false);
@@ -394,10 +434,14 @@ internal sealed class GifRecorderSession : IDisposable
         OnCancelRequested();
     }
 
-    /// <summary>结束录制并保存（桥接入口 <c>GifStop</c>）。</summary>
+    /// <summary>
+    /// 结束录制并保存（桥接入口 <c>GifStop</c>）。
+    /// </summary>
     public void Finish() => OnFinishRequested();
 
-    /// <summary>取消并丢弃（桥接入口 <c>GifCancel</c>）。</summary>
+    /// <summary>
+    /// 取消并丢弃（桥接入口 <c>GifCancel</c>）。
+    /// </summary>
     public void Cancel() => OnCancelRequested();
 
     private void OnCancelRequested()
@@ -515,7 +559,9 @@ internal sealed class GifRecorderSession : IDisposable
         StateChanged?.Invoke(Snapshot());
     }
 
-    /// <summary>外部（页面卸载 / 主窗口关闭）要求立刻收尾。</summary>
+    /// <summary>
+    /// 外部（页面卸载 / 主窗口关闭）要求立刻收尾。
+    /// </summary>
     public void Abort()
     {
         if (!_finished)

@@ -53,7 +53,9 @@ public partial class MusicMiniWindow : Window
         };
     }
 
-    /// <summary>会话每帧推送的状态（含播放位置）。</summary>
+    /// <summary>
+    /// 会话每帧推送的状态（含播放位置）。
+    /// </summary>
     public void UpdateState(MusicSnapshot s)
     {
         SongNameText.Text = s.Active ? s.SongName : NativeShellText.Current.MusicNotPlaying;

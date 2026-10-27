@@ -29,20 +29,28 @@ namespace Yuandl.DevTools.Services.FileSystem;
 /// </remarks>
 public sealed class StressTestService
 {
-    /// <summary>当前运行中的任务（宿主同一时间只允许一个压测，避免误开两轮打满带宽）</summary>
+    /// <summary>
+    /// 当前运行中的任务（宿主同一时间只允许一个压测，避免误开两轮打满带宽）
+    /// </summary>
     private static CancellationTokenSource? _runningCts;
 
-    /// <summary>当前任务 ID（空 = 未运行）</summary>
+    /// <summary>
+    /// 当前任务 ID（空 = 未运行）
+    /// </summary>
     private static string _runningId = "";
 
-    /// <summary>实时计数器（供快照读取；压测开始时归零）</summary>
+    /// <summary>
+    /// 实时计数器（供快照读取；压测开始时归零）
+    /// </summary>
     private static long _liveTotal;
     private static long _liveSuccess;
     private static long _liveFail;
     private static long _liveBytes;
     private static long _liveLatencySumMicros;
 
-    /// <summary>读取实时快照（未运行也返回上次归零后的累计值）。</summary>
+    /// <summary>
+    /// 读取实时快照（未运行也返回上次归零后的累计值）。
+    /// </summary>
     public static StressSnapshot ReadSnapshot(string taskId, long startedAtTimestamp)
     {
         long elapsedMs = startedAtTimestamp == 0
@@ -69,7 +77,9 @@ public sealed class StressTestService
             bytes);
     }
 
-    /// <summary>归零实时计数器。</summary>
+    /// <summary>
+    /// 归零实时计数器。
+    /// </summary>
     private static void ResetLive()
     {
         Interlocked.Exchange(ref _liveTotal, 0);
@@ -79,7 +89,9 @@ public sealed class StressTestService
         Interlocked.Exchange(ref _liveLatencySumMicros, 0);
     }
 
-    /// <summary>压测启动参数</summary>
+    /// <summary>
+    /// 压测启动参数
+    /// </summary>
     public sealed record StressOptions(
         string Url,
         string Method,
@@ -89,10 +101,14 @@ public sealed class StressTestService
         string Headers,
         string Body);
 
-    /// <summary>延迟直方图分桶结果（<c>ToMs</c> 为 -1 表示无上界）</summary>
+    /// <summary>
+    /// 延迟直方图分桶结果（<c>ToMs</c> 为 -1 表示无上界）
+    /// </summary>
     public sealed record LatencyBucket(int FromMs, int ToMs, int Count);
 
-    /// <summary>压测结果摘要</summary>
+    /// <summary>
+    /// 压测结果摘要
+    /// </summary>
     public sealed record StressReport(
         string TaskId,
         string Url,
@@ -116,7 +132,9 @@ public sealed class StressTestService
         bool Canceled,
         string Error = "");
 
-    /// <summary>实时快照（压测进行中每 500ms 拉一次，供页面画曲线）</summary>
+    /// <summary>
+    /// 实时快照（压测进行中每 500ms 拉一次，供页面画曲线）
+    /// </summary>
     public sealed record StressSnapshot(
         string TaskId,
         bool Running,
@@ -131,10 +149,14 @@ public sealed class StressTestService
         string Phase,
         long TotalBytes);
 
-    /// <summary>正在运行的任务 ID（空 = 空闲）</summary>
+    /// <summary>
+    /// 正在运行的任务 ID（空 = 空闲）
+    /// </summary>
     public static string RunningId => _runningId;
 
-    /// <summary>取消当前压测。</summary>
+    /// <summary>
+    /// 取消当前压测。
+    /// </summary>
     public static void CancelRunning()
     {
         try
@@ -430,7 +452,9 @@ public sealed class StressTestService
             cts.IsCancellationRequested);
     }
 
-    /// <summary>解析 "Key: Value" 多行请求头；格式错误返回错误文案。</summary>
+    /// <summary>
+    /// 解析 "Key: Value" 多行请求头；格式错误返回错误文案。
+    /// </summary>
     private static Dictionary<string, string> ParseHeaders(string raw, out string error)
     {
         Dictionary<string, string> map = new(StringComparer.OrdinalIgnoreCase);

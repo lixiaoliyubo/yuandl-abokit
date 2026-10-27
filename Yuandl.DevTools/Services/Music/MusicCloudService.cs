@@ -24,14 +24,20 @@ internal sealed class MusicCloudService : IDisposable
         Timeout = TimeSpan.FromMinutes(5), // 直链可能是几十 MB 的完整曲目，30s 不够
     };
 
-    /// <summary>下载缓存目录（<c>cache/songs</c>）。</summary>
+    /// <summary>
+    /// 下载缓存目录（<c>cache/songs</c>）。
+    /// </summary>
     public static string CacheDirectory => Path.Combine(AppContext.BaseDirectory, "cache", "songs");
 
     /// <summary>
     /// 下载音频到缓存目录，返回本地路径；响应为空返回 null。
     /// </summary>
-    /// <param name="songUrl">http/https 音频直链。</param>
-    /// <param name="fileKey">文件名主体（用歌曲 Id，避免重名与路径注入）。</param>
+    /// <param name="songUrl">
+    /// http/https 音频直链。
+    /// </param>
+    /// <param name="fileKey">
+    /// 文件名主体（用歌曲 Id，避免重名与路径注入）。
+    /// </param>
     public async Task<string?> DownloadAsync(string songUrl, int fileKey)
     {
         byte[] bytes = await _http.GetByteArrayAsync(songUrl);
@@ -48,7 +54,9 @@ internal sealed class MusicCloudService : IDisposable
 
     public void Dispose() => _http.Dispose();
 
-    /// <summary>从 URL 猜扩展名（取不到就按 mp3；<c>AudioFileReader</c> 按内容嗅探，不挑扩展名）。</summary>
+    /// <summary>
+    /// 从 URL 猜扩展名（取不到就按 mp3；<c>AudioFileReader</c> 按内容嗅探，不挑扩展名）。
+    /// </summary>
     private static string GuessExtension(string url)
     {
         string clean = url.Split('?')[0].Split('#')[0];

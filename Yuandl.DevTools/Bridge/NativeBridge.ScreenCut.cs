@@ -24,7 +24,9 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>应用级会话单例（覆盖层独占屏幕，多窗口下也只能有一个）。</summary>
+    /// <summary>
+    /// 应用级会话单例（覆盖层独占屏幕，多窗口下也只能有一个）。
+    /// </summary>
     private static ScreenCutSession? _screenCutSession;
 
     private static readonly object ScreenCutSessionGate = new();
@@ -86,17 +88,23 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>最小化 / 还原发起本次会话的宿主窗口（在 UI 线程上执行）。</summary>
+    /// <summary>
+    /// 最小化 / 还原发起本次会话的宿主窗口（在 UI 线程上执行）。
+    /// </summary>
     private void MinimizeScreenCutHostWindow(bool minimized) => _window.SetMinimized(minimized);
 
-    /// <summary>取消本次截图（等同覆盖层上的 Esc / 右键 / 「退出」）。</summary>
+    /// <summary>
+    /// 取消本次截图（等同覆盖层上的 Esc / 右键 / 「退出」）。
+    /// </summary>
     public Task<string> ScreenCutCancel() => InvokeScreenCutSessionAsync(session =>
     {
         session.Abort();
         return BridgeResult.OkJson(new { canceled = true });
     });
 
-    /// <summary>取当前会话状态（页面挂载时对齐界面用）。</summary>
+    /// <summary>
+    /// 取当前会话状态（页面挂载时对齐界面用）。
+    /// </summary>
     public Task<string> ScreenCutState()
     {
         lock (ScreenCutSessionGate)

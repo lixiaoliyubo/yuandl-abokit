@@ -35,18 +35,26 @@ namespace Yuandl.DevTools.Views;
 /// </remarks>
 public partial class GifCaptureWindow : Window
 {
-    /// <summary>选区最小边长（DIP）。</summary>
+    /// <summary>
+    /// 选区最小边长（DIP）。
+    /// </summary>
     private const double MinSelectionSize = 4;
 
-    /// <summary>缩放手柄边长（DIP）。</summary>
+    /// <summary>
+    /// 缩放手柄边长（DIP）。
+    /// </summary>
     private const double HandleSize = 10;
 
     private const double HandleHalf = HandleSize / 2;
 
-    /// <summary>当前选区（窗口内 DIP）。<see cref="Rect.Empty"/> 表示没有选区。</summary>
+    /// <summary>
+    /// 当前选区（窗口内 DIP）。<see cref="Rect.Empty"/> 表示没有选区。
+    /// </summary>
     private Rect _selection = Rect.Empty;
 
-    /// <summary>可见顶层窗口的矩形（**物理**像素），用于"光标停在窗口上直接框住它"。</summary>
+    /// <summary>
+    /// 可见顶层窗口的矩形（**物理**像素），用于"光标停在窗口上直接框住它"。
+    /// </summary>
     private List<Rect> _windowRects = [];
 
     private DragMode _dragMode = DragMode.None;
@@ -54,7 +62,9 @@ public partial class GifCaptureWindow : Window
     private Point _dragStart;
     private Rect _dragOrigin;
 
-    /// <summary>是否已经处理过一次框选 —— 决定还要不要做窗口吸附。</summary>
+    /// <summary>
+    /// 是否已经处理过一次框选 —— 决定还要不要做窗口吸附。
+    /// </summary>
     private bool _hasSelection;
 
     /// <summary>
@@ -67,13 +77,19 @@ public partial class GifCaptureWindow : Window
     /// </remarks>
     private bool _snapEnabled = true;
 
-    /// <summary>是否处于录制态（此时遮罩/提示/手柄全部隐藏）。</summary>
+    /// <summary>
+    /// 是否处于录制态（此时遮罩/提示/手柄全部隐藏）。
+    /// </summary>
     private bool _recording;
 
-    /// <summary>选区变化（物理像素）。</summary>
+    /// <summary>
+    /// 选区变化（物理像素）。
+    /// </summary>
     public event Action<Rect>? RegionChanged;
 
-    /// <summary>用户在选区外按下右键 / 按 Esc —— 请求取消整个会话。</summary>
+    /// <summary>
+    /// 用户在选区外按下右键 / 按 Esc —— 请求取消整个会话。
+    /// </summary>
     public event Action? CancelRequested;
 
     public GifCaptureWindow()
@@ -94,10 +110,14 @@ public partial class GifCaptureWindow : Window
         MouseLeave += OnMouseLeave;
     }
 
-    /// <summary>当前选区（物理像素）；没有选区时返回 <see cref="Rect.Empty"/>。</summary>
+    /// <summary>
+    /// 当前选区（物理像素）；没有选区时返回 <see cref="Rect.Empty"/>。
+    /// </summary>
     public Rect RegionPhysical => _selection.IsEmpty ? Rect.Empty : ToPhysical(_selection);
 
-    /// <summary>当前选区（窗口内 DIP），供工具条定位。</summary>
+    /// <summary>
+    /// 当前选区（窗口内 DIP），供工具条定位。
+    /// </summary>
     public Rect SelectionDips => _selection;
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -106,7 +126,9 @@ public partial class GifCaptureWindow : Window
         Focus();
     }
 
-    /// <summary>把画布尺寸对齐到窗口，并重建遮罩。</summary>
+    /// <summary>
+    /// 把画布尺寸对齐到窗口，并重建遮罩。
+    /// </summary>
     private void SyncCanvasSize()
     {
         Root.Width = Math.Max(1, ActualWidth);
@@ -178,7 +200,9 @@ public partial class GifCaptureWindow : Window
         }
     }
 
-    /// <summary>清空选区并复位视觉。</summary>
+    /// <summary>
+    /// 清空选区并复位视觉。
+    /// </summary>
     private void ClearSelection()
     {
         _selection = Rect.Empty;
@@ -200,7 +224,9 @@ public partial class GifCaptureWindow : Window
         RebuildMask();
     }
 
-    /// <summary>按当前选区摆放红框、手柄与尺寸提示。</summary>
+    /// <summary>
+    /// 按当前选区摆放红框、手柄与尺寸提示。
+    /// </summary>
     private void RenderSelection()
     {
         Rect r = _selection;
@@ -507,7 +533,9 @@ public partial class GifCaptureWindow : Window
         WindowHitTest.SetClickThrough(this, true);
     }
 
-    /// <summary>退出录制态：恢复遮罩与手柄，并关掉鼠标穿透。</summary>
+    /// <summary>
+    /// 退出录制态：恢复遮罩与手柄，并关掉鼠标穿透。
+    /// </summary>
     public void ExitRecordingVisual()
     {
         _recording = false;
@@ -525,7 +553,9 @@ public partial class GifCaptureWindow : Window
         }
     }
 
-    /// <summary>刷新窗口吸附用的顶层窗口清单（每次开始一次会话时调）。</summary>
+    /// <summary>
+    /// 刷新窗口吸附用的顶层窗口清单（每次开始一次会话时调）。
+    /// </summary>
     public void RefreshWindowRects() => _windowRects = TopLevelWindows.VisibleRects();
 
     // ------------------------------------------------------------------
@@ -546,7 +576,9 @@ public partial class GifCaptureWindow : Window
         return new Rect(tl.X, tl.Y, Math.Max(0, br.X - tl.X), Math.Max(0, br.Y - tl.Y));
     }
 
-    /// <summary>尺寸变化（多屏热插拔）时重新对齐画布与遮罩。</summary>
+    /// <summary>
+    /// 尺寸变化（多屏热插拔）时重新对齐画布与遮罩。
+    /// </summary>
     protected override void OnRenderSizeChanged(SizeChangedInfo info)
     {
         base.OnRenderSizeChanged(info);
@@ -558,7 +590,9 @@ public partial class GifCaptureWindow : Window
         }
     }
 
-    /// <summary>拖拽模式。</summary>
+    /// <summary>
+    /// 拖拽模式。
+    /// </summary>
     private enum DragMode
     {
         None,
@@ -567,7 +601,9 @@ public partial class GifCaptureWindow : Window
         Resize,
     }
 
-    /// <summary>缩放手柄方位（同时用作 <c>Tag</c>）。</summary>
+    /// <summary>
+    /// 缩放手柄方位（同时用作 <c>Tag</c>）。
+    /// </summary>
     private enum HandleKind
     {
         None,

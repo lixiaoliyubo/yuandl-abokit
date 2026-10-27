@@ -204,7 +204,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
 
 <template>
   <div class="json-to-code">
-    <el-tabs v-model="activeTab">
+    <el-tabs v-model="activeTab" class="page-tabs">
       <el-tab-pane :label="t('pages.jsonToCode.tabJson')" name="json">
         <div class="json-tab" v-drop-load="dropLoad">
     <el-card shadow="never" class="options">
@@ -319,6 +319,30 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
   flex-direction: column;
   gap: 12px;
   height: 100%;
+  min-height: 0;
+}
+
+/* 🔴 el-tabs 本身要成为纵向 flex 容器，content 才能吃到剩余高度。
+   少了这层高度链，.json-tab / SqlToEntityPanel 的 height:100% 找不到参照，
+   会塌陷成内容高度（SQL→实体页编辑器撑不满、底部留白）。 */
+.json-to-code :deep(.el-tabs) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.json-to-code :deep(.el-tabs__content) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.json-to-code :deep(.el-tab-pane) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   min-height: 0;
 }
 

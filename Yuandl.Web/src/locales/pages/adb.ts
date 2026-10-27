@@ -31,6 +31,8 @@ const zh = {
     deviceAndApkRequired: "请选择设备并指定 APK 文件",
     scrcpyAdbMissing:
       "scrcpy 需要 adb：请确保 adb.exe 位于 scrcpy 目录，或已正确配置 ADB 环境变量",
+    scrcpyMissing:
+      "找不到 scrcpy.exe：请在「设置 → 工具路径 → scrcpy 路径」里填写完整路径",
     startFailed: "启动未成功",
   },
   bridgeTitle:
@@ -351,6 +353,8 @@ const en: PageMessages<typeof zh> = {
     deviceAndApkRequired: "Select a device and specify an APK file",
     scrcpyAdbMissing:
       "scrcpy needs adb: make sure adb.exe is in the scrcpy folder, or that the ADB environment variable is configured correctly",
+    scrcpyMissing:
+      "scrcpy.exe was not found: set the full path under “Settings → Tool paths → scrcpy path”",
     startFailed: "The device did not start",
   },
   bridgeTitle:

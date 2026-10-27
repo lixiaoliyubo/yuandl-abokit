@@ -33,8 +33,12 @@ internal static class LegacyInput
     /// <summary>
     /// 转整数：空值或无法解析时返回默认值 <paramref name="fallback"/>。
     /// </summary>
-    /// <param name="text">待转换文本。</param>
-    /// <param name="fallback">解析失败时的回落值（默认 0）。</param>
+    /// <param name="text">
+    /// 待转换文本。
+    /// </param>
+    /// <param name="fallback">
+    /// 解析失败时的回落值（默认 0）。
+    /// </param>
     public static int ToInt32(string? text, int fallback = 0)
     {
         if (IsNullOrEmpty(text))

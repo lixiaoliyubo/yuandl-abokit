@@ -43,21 +43,31 @@ namespace Yuandl.DevTools.Views;
 /// </remarks>
 public partial class ScreenCutOverlayWindow : Window
 {
-    /// <summary>选区最小边长（DIP）。</summary>
+    /// <summary>
+    /// 选区最小边长（DIP）。
+    /// </summary>
     private const double MinSelectionSize = 4;
 
-    /// <summary>缩放手柄边长（DIP）。</summary>
+    /// <summary>
+    /// 缩放手柄边长（DIP）。
+    /// </summary>
     private const double HandleSize = 10;
 
     private const double HandleHalf = HandleSize / 2;
 
-    /// <summary>手柄允许的最小选区边长。</summary>
+    /// <summary>
+    /// 手柄允许的最小选区边长。
+    /// </summary>
     private const double MinResizeSize = 20;
 
-    /// <summary>当前选区（窗口内 DIP）。<see cref="Rect.Empty"/> 表示没有选区。</summary>
+    /// <summary>
+    /// 当前选区（窗口内 DIP）。<see cref="Rect.Empty"/> 表示没有选区。
+    /// </summary>
     private Rect _selection = Rect.Empty;
 
-    /// <summary>可见顶层窗口的矩形（物理像素），用于"光标停在窗口上直接框住它"。</summary>
+    /// <summary>
+    /// 可见顶层窗口的矩形（物理像素），用于"光标停在窗口上直接框住它"。
+    /// </summary>
     private List<Rect> _windowRects = [];
 
     private DragMode _dragMode = DragMode.None;
@@ -74,7 +84,9 @@ public partial class ScreenCutOverlayWindow : Window
     /// 若据此判"已有选区"，首次按下会被误判成移动窗口矩形而不是画框。</remarks>
     private bool _hasDrawn;
 
-    /// <summary>本次画框拖拽期间鼠标是否真的动过。</summary>
+    /// <summary>
+    /// 本次画框拖拽期间鼠标是否真的动过。
+    /// </summary>
     private bool _drawHadMotion;
 
     /// <summary>
@@ -83,10 +95,14 @@ public partial class ScreenCutOverlayWindow : Window
     /// </summary>
     private bool _snapEnabled = true;
 
-    /// <summary>当前标注工具（<see cref="CutTool"/>）。</summary>
+    /// <summary>
+    /// 当前标注工具（<see cref="CutTool"/>）。
+    /// </summary>
     private CutTool _tool = CutTool.Default;
 
-    /// <summary>选中的标注元素（Delete 键删除的就是它）。</summary>
+    /// <summary>
+    /// 选中的标注元素（Delete 键删除的就是它）。
+    /// </summary>
     private FrameworkElement? _selectedElement;
 
     // 当前正在绘制的元素（松开鼠标后置空；
@@ -97,7 +113,9 @@ public partial class ScreenCutOverlayWindow : Window
     private Control? _controlArrow;
     private Image? _mosaicImage;
 
-    /// <summary>文本标注的锚点 Y（SizeChanged 时把文本框拉回选区内）。</summary>
+    /// <summary>
+    /// 文本标注的锚点 Y（SizeChanged 时把文本框拉回选区内）。
+    /// </summary>
     private double _textAnchorY;
 
     // 工具条状态
@@ -125,13 +143,19 @@ public partial class ScreenCutOverlayWindow : Window
 
     private static readonly int[] FontSizes = { 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28 };
 
-    /// <summary>截图完成（把成品位图交给会话层）。</summary>
+    /// <summary>
+    /// 截图完成（把成品位图交给会话层）。
+    /// </summary>
     public event Action<System.Drawing.Bitmap>? Completed;
 
-    /// <summary>用户取消（Esc / 右键 / 工具条「退出」）。</summary>
+    /// <summary>
+    /// 用户取消（Esc / 右键 / 工具条「退出」）。
+    /// </summary>
     public event Action? Canceled;
 
-    /// <summary>标注图已保存到文件（存完即收尾，不走完成回调）。</summary>
+    /// <summary>
+    /// 标注图已保存到文件（存完即收尾，不走完成回调）。
+    /// </summary>
     public event Action<string>? Saved;
 
     public ScreenCutOverlayWindow()
@@ -156,10 +180,14 @@ public partial class ScreenCutOverlayWindow : Window
         MouseLeave += OnMouseLeave;
     }
 
-    /// <summary>当前选区（物理像素）；没有选区时返回 <see cref="Rect.Empty"/>。</summary>
+    /// <summary>
+    /// 当前选区（物理像素）；没有选区时返回 <see cref="Rect.Empty"/>。
+    /// </summary>
     public Rect RegionPhysical => _selection.IsEmpty ? Rect.Empty : ToPhysical(_selection);
 
-    /// <summary>把整屏冻结快照铺到窗口上（会话层在 Show 之前抓好）。</summary>
+    /// <summary>
+    /// 把整屏冻结快照铺到窗口上（会话层在 Show 之前抓好）。
+    /// </summary>
     public void SetSnapshot(ImageSource snapshot) => BackgroundImage.Source = snapshot;
 
     /// <summary>
@@ -192,7 +220,9 @@ public partial class ScreenCutOverlayWindow : Window
         }
     }
 
-    /// <summary>刷新窗口吸附用的顶层窗口清单。</summary>
+    /// <summary>
+    /// 刷新窗口吸附用的顶层窗口清单。
+    /// </summary>
     public void RefreshWindowRects() => _windowRects = TopLevelWindows.VisibleRects();
 
     // ------------------------------------------------------------------
@@ -216,7 +246,9 @@ public partial class ScreenCutOverlayWindow : Window
 
     private void OnUnloaded(object sender, RoutedEventArgs e) => BackgroundImage.Source = null;
 
-    /// <summary>尺寸变化（多屏热插拔）时重新对齐画布、快照与遮罩。</summary>
+    /// <summary>
+    /// 尺寸变化（多屏热插拔）时重新对齐画布、快照与遮罩。
+    /// </summary>
     protected override void OnRenderSizeChanged(SizeChangedInfo info)
     {
         base.OnRenderSizeChanged(info);
@@ -555,7 +587,9 @@ public partial class ScreenCutOverlayWindow : Window
         CaptureMouse();
     }
 
-    /// <summary>点是否落在工具条 / 取色 Popup 这些"chrome"上。</summary>
+    /// <summary>
+    /// 点是否落在工具条 / 取色 Popup 这些"chrome"上。
+    /// </summary>
     private bool IsOverChrome(DependencyObject? source)
     {
         for (DependencyObject? node = source; node is not null; node = GetVisualOrLogicalParent(node))
@@ -569,7 +603,9 @@ public partial class ScreenCutOverlayWindow : Window
         return false;
     }
 
-    /// <summary>点是否落在某个标注元素（Tag = "Draw"）或其子树上。</summary>
+    /// <summary>
+    /// 点是否落在某个标注元素（Tag = "Draw"）或其子树上。
+    /// </summary>
     private bool IsOverDrawnElement(DependencyObject? source)
     {
         for (DependencyObject? node = source; node is not null; node = GetVisualOrLogicalParent(node))
@@ -619,7 +655,9 @@ public partial class ScreenCutOverlayWindow : Window
         ReleaseMouseCapture();
     }
 
-    /// <summary>捕获被外力夺走时强制结束拖拽（与 GIF 覆盖层同一兜底）。</summary>
+    /// <summary>
+    /// 捕获被外力夺走时强制结束拖拽（与 GIF 覆盖层同一兜底）。
+    /// </summary>
     protected override void OnLostMouseCapture(MouseEventArgs e)
     {
         base.OnLostMouseCapture(e);
@@ -803,7 +841,9 @@ public partial class ScreenCutOverlayWindow : Window
         }
     }
 
-    /// <summary>矩形 / 椭圆（含 0 尺寸怪癖）。</summary>
+    /// <summary>
+    /// 矩形 / 椭圆（含 0 尺寸怪癖）。
+    /// </summary>
     private void DrawMultipleControl(Point current)
     {
         Rect drawRect = new(_dragStart, current);
@@ -897,7 +937,9 @@ public partial class ScreenCutOverlayWindow : Window
         }
     }
 
-    /// <summary>箭头（含把终点裁剪回选区的四分支几何）。</summary>
+    /// <summary>
+    /// 箭头（含把终点裁剪回选区的四分支几何）。
+    /// </summary>
     private void DrawArrowControl(Point current)
     {
         if (_tool != CutTool.Arrow)
@@ -945,7 +987,9 @@ public partial class ScreenCutOverlayWindow : Window
         _controlArrow.Width = width;
     }
 
-    /// <summary>四分支"终点裁剪回选区"几何（直线与选区边求交）。</summary>
+    /// <summary>
+    /// 四分支"终点裁剪回选区"几何（直线与选区边求交）。
+    /// </summary>
     private Point ClipArrowToSelection(Point vPoint, Point current)
     {
         double a1 = (current.Y - vPoint.Y) / (current.X - vPoint.X);
@@ -1019,7 +1063,9 @@ public partial class ScreenCutOverlayWindow : Window
         return current;
     }
 
-    /// <summary>自由手绘直线。</summary>
+    /// <summary>
+    /// 自由手绘直线。
+    /// </summary>
     private void DrawInkControl(Point current)
     {
         if (current.X < _selection.Left
@@ -1053,13 +1099,19 @@ public partial class ScreenCutOverlayWindow : Window
     // 马赛克（微信截图语义：把冻结快照里的对应区域降采样后 NN 放大成像素块）
     // ------------------------------------------------------------------
 
-    /// <summary>马赛克块大小（物理像素）。</summary>
+    /// <summary>
+    /// 马赛克块大小（物理像素）。
+    /// </summary>
     private const double MosaicBlockSize = 12;
 
-    /// <summary>选区对应的像素化位图缓存（选区变化时失效，见 <see cref="ApplySelection"/>）。</summary>
+    /// <summary>
+    /// 选区对应的像素化位图缓存（选区变化时失效，见 <see cref="ApplySelection"/>）。
+    /// </summary>
     private BitmapSource? _mosaicSource;
 
-    /// <summary>把当前选区的冻结快照降采样成"小图"缓存 —— 元素用 NN 拉伸回原尺寸即成马赛克。</summary>
+    /// <summary>
+    /// 把当前选区的冻结快照降采样成"小图"缓存 —— 元素用 NN 拉伸回原尺寸即成马赛克。
+    /// </summary>
     private BitmapSource? BuildMosaicSource()
     {
         if (BackgroundImage.Source is not BitmapSource snapshot)
@@ -1087,7 +1139,9 @@ public partial class ScreenCutOverlayWindow : Window
         return small;
     }
 
-    /// <summary>拖拽期间持续用当前矩形从像素化缓存里裁一块铺上去（NN 拉伸 = 马赛克块）。</summary>
+    /// <summary>
+    /// 拖拽期间持续用当前矩形从像素化缓存里裁一块铺上去（NN 拉伸 = 马赛克块）。
+    /// </summary>
     private void DrawMosaic(Point current)
     {
         Rect r = Rect.Intersect(new Rect(_dragStart, current), _selection);
@@ -1132,10 +1186,14 @@ public partial class ScreenCutOverlayWindow : Window
         Canvas.SetTop(_mosaicImage, r.Top);
     }
 
-    /// <summary>文本标注编辑器（微信语义，见 <see cref="OpenTextEditor"/> 与 <see cref="CommitTextEditor"/>）。</summary>
+    /// <summary>
+    /// 文本标注编辑器（微信语义，见 <see cref="OpenTextEditor"/> 与 <see cref="CommitTextEditor"/>）。
+    /// </summary>
     private Border? _textEditor;
 
-    /// <summary>是否正在编辑一段文本 —— 编辑期间点击任何非 chrome 位置都只提交、绝不新开输入框。</summary>
+    /// <summary>
+    /// 是否正在编辑一段文本 —— 编辑期间点击任何非 chrome 位置都只提交、绝不新开输入框。
+    /// </summary>
     private bool _textEditing;
 
     /// <summary>
@@ -1278,7 +1336,9 @@ public partial class ScreenCutOverlayWindow : Window
         Root.Cursor = Cursors.Cross;
     }
 
-    /// <summary>点中标注元素 → 选中它（其余恢复不透明，自己降到 0.7）。</summary>
+    /// <summary>
+    /// 点中标注元素 → 选中它（其余恢复不透明，自己降到 0.7）。
+    /// </summary>
     private void AttachSelectionHandler(FrameworkElement element, CutTool tool)
     {
         element.MouseLeftButtonDown += (s, _) =>
@@ -1304,10 +1364,14 @@ public partial class ScreenCutOverlayWindow : Window
     // 完成 / 保存 / 钉图 / 取消
     // ------------------------------------------------------------------
 
-    /// <summary>钉图（微信语义）：把当前选区成品做成一张**置顶悬浮图**钉在屏幕上。</summary>
+    /// <summary>
+    /// 钉图（微信语义）：把当前选区成品做成一张**置顶悬浮图**钉在屏幕上。
+    /// </summary>
     public event Action<System.Drawing.Bitmap>? Pinned;
 
-    /// <summary>动作入口共用的"收 chrome"步骤（抓屏前必须藏干净，且先把文本提交掉）。</summary>
+    /// <summary>
+    /// 动作入口共用的"收 chrome"步骤（抓屏前必须藏干净，且先把文本提交掉）。
+    /// </summary>
     private void HideChrome()
     {
         CommitTextEditor();
@@ -1318,7 +1382,9 @@ public partial class ScreenCutOverlayWindow : Window
         Handles.Visibility = Visibility.Collapsed;
     }
 
-    /// <summary>完成：藏掉 chrome → 50ms → 抓屏 → 回调。</summary>
+    /// <summary>
+    /// 完成：藏掉 chrome → 50ms → 抓屏 → 回调。
+    /// </summary>
     private async void Complete()
     {
         HideChrome();
@@ -1328,7 +1394,9 @@ public partial class ScreenCutOverlayWindow : Window
         Completed?.Invoke(bitmap);
     }
 
-    /// <summary>钉图：同完成的抓取路径，成品交给会话生成置顶悬浮窗（不复制剪贴板）。</summary>
+    /// <summary>
+    /// 钉图：同完成的抓取路径，成品交给会话生成置顶悬浮窗（不复制剪贴板）。
+    /// </summary>
     private async void Pin()
     {
         HideChrome();
@@ -1338,8 +1406,12 @@ public partial class ScreenCutOverlayWindow : Window
         Pinned?.Invoke(bitmap);
     }
 
-    /// <summary>保存：另存为对话框（默认名 yyyyMMddHHmmss.jpg）。</summary>
-    /// <remarks>存完即关覆盖层、**不走**完成回调（不复制剪贴板、不回填页面图片）。</remarks>
+    /// <summary>
+    /// 保存：另存为对话框（默认名 yyyyMMddHHmmss.jpg）。
+    /// </summary>
+    /// <remarks>
+    /// 存完即关覆盖层、**不走**完成回调（不复制剪贴板、不回填页面图片）。
+    /// </remarks>
     private void Save()
     {
         Microsoft.Win32.SaveFileDialog dialog = new()
@@ -1358,7 +1430,9 @@ public partial class ScreenCutOverlayWindow : Window
         }
     }
 
-    /// <summary>按当前选区抓屏（坐标走 PointToScreen）。</summary>
+    /// <summary>
+    /// 按当前选区抓屏（坐标走 PointToScreen）。
+    /// </summary>
     private System.Drawing.Bitmap GrabRegion()
     {
         Rect region = ToPhysical(_selection);
@@ -1410,7 +1484,9 @@ public partial class ScreenCutOverlayWindow : Window
         ("done", "\uE70D", CutTool.Default, false),
     };
 
-    /// <summary>取工具按钮的显示文案（前端推来的快照；宿主只存标识不存句子）。</summary>
+    /// <summary>
+    /// 取工具按钮的显示文案（前端推来的快照；宿主只存标识不存句子）。
+    /// </summary>
     private static string ToolLabel(string id)
     {
         NativeShellText text = NativeShellText.Current;
@@ -1431,7 +1507,9 @@ public partial class ScreenCutOverlayWindow : Window
         };
     }
 
-    /// <summary>工具按钮实例表 —— 文本提交后要把 T 按钮弹起（工具自动归位）。</summary>
+    /// <summary>
+    /// 工具按钮实例表 —— 文本提交后要把 T 按钮弹起（工具自动归位）。
+    /// </summary>
     private readonly Dictionary<CutTool, RadioButton> _toolButtons = new();
 
     /// <summary>
@@ -1732,7 +1810,9 @@ public partial class ScreenCutOverlayWindow : Window
         return new Rect(tl.X, tl.Y, Math.Max(0, br.X - tl.X), Math.Max(0, br.Y - tl.Y));
     }
 
-    /// <summary>拖拽模式。</summary>
+    /// <summary>
+    /// 拖拽模式。
+    /// </summary>
     private enum DragMode
     {
         None,
@@ -1742,7 +1822,9 @@ public partial class ScreenCutOverlayWindow : Window
         Annotate,
     }
 
-    /// <summary>缩放手柄方位（同时用作 <c>Tag</c>）。</summary>
+    /// <summary>
+    /// 缩放手柄方位（同时用作 <c>Tag</c>）。
+    /// </summary>
     private enum HandleKind
     {
         None,

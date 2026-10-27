@@ -1322,10 +1322,11 @@ function exportQueryResult(f: ExportFormat) {
   flex-direction: column;
   gap: 8px;
 }
+/* SQL 编辑器：吃掉 query-pane 的剩余高度（不再固定 150px） */
 .sql-wrap {
   position: relative;
-  flex-shrink: 0;
-  height: 150px;
+  flex: 1;
+  min-height: 0;
   border: 1px solid var(--el-border-color);
   border-radius: 4px;
   overflow: hidden;

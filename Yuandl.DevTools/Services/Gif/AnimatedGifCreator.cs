@@ -20,9 +20,15 @@ public class AnimatedGifCreator : IDisposable
     /// <summary>
     /// 构造函数，接受流作为参数，并设置延迟和重复次数。
     /// </summary>
-    /// <param name="stream">输出流。</param>
-    /// <param name="delay">帧之间的延迟时间（毫秒），默认为 33。</param>
-    /// <param name="repeat">重复次数，默认为 0。</param>
+    /// <param name="stream">
+    /// 输出流。
+    /// </param>
+    /// <param name="delay">
+    /// 帧之间的延迟时间（毫秒），默认为 33。
+    /// </param>
+    /// <param name="repeat">
+    /// 重复次数，默认为 0。
+    /// </param>
     public AnimatedGifCreator(Stream stream, int delay = 33, int repeat = 0)
     {
         Delay = delay;
@@ -34,9 +40,15 @@ public class AnimatedGifCreator : IDisposable
     /// <summary>
     /// 构造函数，接受文件路径作为参数，并设置延迟和重复次数。
     /// </summary>
-    /// <param name="filePath">文件路径。</param>
-    /// <param name="delay">帧之间的延迟时间（毫秒），默认为 33。</param>
-    /// <param name="repeat">重复次数，默认为 0。</param>
+    /// <param name="filePath">
+    /// 文件路径。
+    /// </param>
+    /// <param name="delay">
+    /// 帧之间的延迟时间（毫秒），默认为 33。
+    /// </param>
+    /// <param name="repeat">
+    /// 重复次数，默认为 0。
+    /// </param>
     public AnimatedGifCreator(string filePath, int delay = 33, int repeat = 0)
     {
         FilePath = filePath;
@@ -62,9 +74,15 @@ public class AnimatedGifCreator : IDisposable
     /// <summary>
     /// 向 GIF 添加一帧图像。
     /// </summary>
-    /// <param name="image">要添加到 GIF 中的图像。</param>
-    /// <param name="delay">此帧的延迟时间（毫秒），-1 表示使用类属性中的延迟时间。</param>
-    /// <param name="quality">GIF 的质量。</param>
+    /// <param name="image">
+    /// 要添加到 GIF 中的图像。
+    /// </param>
+    /// <param name="delay">
+    /// 此帧的延迟时间（毫秒），-1 表示使用类属性中的延迟时间。
+    /// </param>
+    /// <param name="quality">
+    /// GIF 的质量。
+    /// </param>
     public void AddFrame(Image image, int delay = -1, GifQuality quality = GifQuality.Default)
     {
         var gif = new GifClass();
@@ -89,9 +107,15 @@ public class AnimatedGifCreator : IDisposable
     /// <summary>
     /// 从指定路径加载图像并添加为 GIF 的一帧。
     /// </summary>
-    /// <param name="path">图像文件路径。</param>
-    /// <param name="delay">此帧的延迟时间（毫秒），-1 表示使用类属性中的延迟时间。</param>
-    /// <param name="quality">GIF 的质量。</param>
+    /// <param name="path">
+    /// 图像文件路径。
+    /// </param>
+    /// <param name="delay">
+    /// 此帧的延迟时间（毫秒），-1 表示使用类属性中的延迟时间。
+    /// </param>
+    /// <param name="quality">
+    /// GIF 的质量。
+    /// </param>
     public void AddFrame(string path, int delay = -1, GifQuality quality = GifQuality.Default)
     {
         using (var img = GifHelper.LoadImage(path))
@@ -108,10 +132,18 @@ public class AnimatedGifCreator : IDisposable
     /// <summary>
     /// 异步向 GIF 添加一帧图像。
     /// </summary>
-    /// <param name="image">要添加到 GIF 中的图像。</param>
-    /// <param name="delay">此帧的延迟时间（毫秒），-1 表示使用类属性中的延迟时间。</param>
-    /// <param name="quality">GIF 的质量。</param>
-    /// <param name="cancellationToken">取消令牌。</param>
+    /// <param name="image">
+    /// 要添加到 GIF 中的图像。
+    /// </param>
+    /// <param name="delay">
+    /// 此帧的延迟时间（毫秒），-1 表示使用类属性中的延迟时间。
+    /// </param>
+    /// <param name="quality">
+    /// GIF 的质量。
+    /// </param>
+    /// <param name="cancellationToken">
+    /// 取消令牌。
+    /// </param>
     public async Task AddFrameAsync(Image image, int delay = -1, GifQuality quality = GifQuality.Default,
         CancellationToken cancellationToken = default(CancellationToken))
     {
@@ -137,10 +169,18 @@ public class AnimatedGifCreator : IDisposable
     /// <summary>
     /// 从指定路径异步加载图像并添加为 GIF 的一帧。
     /// </summary>
-    /// <param name="path">图像文件路径。</param>
-    /// <param name="delay">此帧的延迟时间（毫秒），-1 表示使用类属性中的延迟时间。</param>
-    /// <param name="quality">GIF 的质量。</param>
-    /// <param name="cancellationToken">取消令牌。</param>
+    /// <param name="path">
+    /// 图像文件路径。
+    /// </param>
+    /// <param name="delay">
+    /// 此帧的延迟时间（毫秒），-1 表示使用类属性中的延迟时间。
+    /// </param>
+    /// <param name="quality">
+    /// GIF 的质量。
+    /// </param>
+    /// <param name="cancellationToken">
+    /// 取消令牌。
+    /// </param>
     public async Task AddFrameAsync(string path, int delay = -1, GifQuality quality = GifQuality.Default,
         CancellationToken cancellationToken = default(CancellationToken))
     {
@@ -167,7 +207,9 @@ public class AnimatedGifCreator : IDisposable
             _stream.Dispose();
     }
 
-    /// <summary>创建 GIF 文件头部块（GIF89a）。</summary>
+    /// <summary>
+    /// 创建 GIF 文件头部块（GIF89a）。
+    /// </summary>
     private static byte[] CreateHeaderBlock()
     {
         return new[] { (byte)'G', (byte)'I', (byte)'F', (byte)'8', (byte)'9', (byte)'a' };
@@ -176,7 +218,9 @@ public class AnimatedGifCreator : IDisposable
     /// <summary>
     /// 创建应用程序扩展块。
     /// </summary>
-    /// <param name="repeat">重复次数。</param>
+    /// <param name="repeat">
+    /// 重复次数。
+    /// </param>
     private static byte[] CreateApplicationExtensionBlock(int repeat)
     {
         byte[] buffer = new byte[19];
@@ -205,7 +249,9 @@ public class AnimatedGifCreator : IDisposable
     /// <summary>
     /// 创建图形控制扩展块。
     /// </summary>
-    /// <param name="delay">延迟时间（毫秒）。</param>
+    /// <param name="delay">
+    /// 延迟时间（毫秒）。
+    /// </param>
     private static byte[] CreateGraphicsControlExtensionBlock(int delay)
     {
         byte[] buffer = new byte[8];

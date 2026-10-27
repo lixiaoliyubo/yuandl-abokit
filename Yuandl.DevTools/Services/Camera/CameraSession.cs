@@ -27,19 +27,29 @@ namespace Yuandl.DevTools.Services.Camera;
 /// </remarks>
 internal sealed class CameraSession : IDisposable
 {
-    /// <summary>预览帧宽（400）。</summary>
+    /// <summary>
+    /// 预览帧宽（400）。
+    /// </summary>
     private const int PreviewWidth = 400;
 
-    /// <summary>预览帧高（400）。</summary>
+    /// <summary>
+    /// 预览帧高（400）。
+    /// </summary>
     private const int PreviewHeight = 400;
 
-    /// <summary>帧间隔（约 5 fps）。</summary>
+    /// <summary>
+    /// 帧间隔（约 5 fps）。
+    /// </summary>
     private const int FrameIntervalMs = 200;
 
-    /// <summary>停止时等待循环自行退出的时长。</summary>
+    /// <summary>
+    /// 停止时等待循环自行退出的时长。
+    /// </summary>
     private static readonly TimeSpan StopGrace = TimeSpan.FromSeconds(2);
 
-    /// <summary>Release 顶出阻塞 Read 之后再等的时长。</summary>
+    /// <summary>
+    /// Release 顶出阻塞 Read 之后再等的时长。
+    /// </summary>
     private static readonly TimeSpan StopAfterRelease = TimeSpan.FromSeconds(1);
 
     private readonly Action<CameraFrame> _onFrame;
@@ -49,15 +59,23 @@ internal sealed class CameraSession : IDisposable
     private CancellationTokenSource? _cts;
     private Task? _loop;
 
-    /// <param name="onFrame">每读到一帧就回调一次（在采集线程上执行，实现方不得阻塞、不得碰 UI）。</param>
+    /// <param name="onFrame">
+    /// 每读到一帧就回调一次（在采集线程上执行，实现方不得阻塞、不得碰 UI）。
+    /// </param>
     public CameraSession(Action<CameraFrame> onFrame) => _onFrame = onFrame;
 
     /// <summary>
     /// 打开摄像头并开始采集（阻塞到"打开成功/失败"为止，采集本身在后台）。
     /// </summary>
-    /// <param name="deviceIndex">设备下标（即设备列表中的序号）。</param>
-    /// <param name="failureKey">失败时的词条键（🔴 文案归前端，宿主只回 key）。</param>
-    /// <returns>成功开始采集为 <see langword="true"/>。</returns>
+    /// <param name="deviceIndex">
+    /// 设备下标（即设备列表中的序号）。
+    /// </param>
+    /// <param name="failureKey">
+    /// 失败时的词条键（🔴 文案归前端，宿主只回 key）。
+    /// </param>
+    /// <returns>
+    /// 成功开始采集为 <see langword="true"/>。
+    /// </returns>
     /// <remarks>
     /// 已在采集时先停掉旧会话，因此本方法是幂等的"重启"语义。
     /// 打开失败统一归到 <c>pages.qrCode.err.cameraFault</c>
@@ -101,11 +119,17 @@ internal sealed class CameraSession : IDisposable
         return true;
     }
 
-    /// <summary>摄像头打开失败的词条键（前端 <c>pages.qrCode.err.cameraFault</c>）。</summary>
+    /// <summary>
+    /// 摄像头打开失败的词条键（前端 <c>pages.qrCode.err.cameraFault</c>）。
+    /// </summary>
     private const string CameraFaultKey = "pages.qrCode.err.cameraFault";
 
-    /// <summary>停止采集并释放设备（幂等；没有会话时返回 <see langword="false"/>）。</summary>
-    /// <returns>本次调用确实停掉了一个正在运行的会话。</returns>
+    /// <summary>
+    /// 停止采集并释放设备（幂等；没有会话时返回 <see langword="false"/>）。
+    /// </summary>
+    /// <returns>
+    /// 本次调用确实停掉了一个正在运行的会话。
+    /// </returns>
     public bool Stop()
     {
         VideoCapture? capture;
@@ -147,9 +171,15 @@ internal sealed class CameraSession : IDisposable
     /// <inheritdoc />
     public void Dispose() => Stop();
 
-    /// <summary>采集循环（采集线程）。</summary>
-    /// <param name="capture">已打开的设备。</param>
-    /// <param name="token">取消令牌。</param>
+    /// <summary>
+    /// 采集循环（采集线程）。
+    /// </summary>
+    /// <param name="capture">
+    /// 已打开的设备。
+    /// </param>
+    /// <param name="token">
+    /// 取消令牌。
+    /// </param>
     private void RunLoop(VideoCapture capture, CancellationToken token)
     {
         using Mat mat = new();

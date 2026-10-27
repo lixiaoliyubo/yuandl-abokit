@@ -6,6 +6,7 @@ import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { HostMessageNames } from '@/api/messages'
 import { HostCallError, onHostEvent, formatHostError } from '@/api/bridge'
+import PageSkeleton from '@/components/PageSkeleton.vue'
 import type { DiskUsageDrive, DiskUsageNode, DiskUsageOutcome } from '@/types/host'
 import { rectCanLabel, squarify, type TreemapRect } from '@/utils/treemap'
 defineOptions({ name: "management-disk-usage" });
@@ -475,6 +476,9 @@ onBeforeUnmount(() => {
         </template>
 
         <div ref="canvasBox" class="map-canvas">
+          <!-- 🔴 首次扫描（尚无任何结果）时用骨架屏占位，避免一大片空白 -->
+          <PageSkeleton v-if="loading && !outcome" variant="editor" class="map-skeleton" />
+          <template v-else>
           <div
             v-for="rect in rects"
             :key="rect.index"
@@ -495,6 +499,7 @@ onBeforeUnmount(() => {
           </div>
 
           <el-empty v-if="!loading && rects.length === 0" :description="t('pages.diskUsage.emptyLevel')" class="map-empty" />
+          </template>
         </div>
 
         <div v-if="othersCount > 0" class="others-hint">

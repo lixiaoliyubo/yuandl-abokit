@@ -26,10 +26,14 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>端口扫描服务（无状态）</summary>
+    /// <summary>
+    /// 端口扫描服务（无状态）
+    /// </summary>
     private static readonly PortScanService PortScanServiceInstance = new();
 
-    /// <summary>当前扫描任务的运行时状态</summary>
+    /// <summary>
+    /// 当前扫描任务的运行时状态
+    /// </summary>
     private sealed class PortScanTask
     {
         public string TaskId { get; init; } = "";
@@ -38,37 +42,61 @@ public sealed partial class NativeBridge
         public int StartPort { get; init; }
         public int EndPort { get; init; }
 
-        /// <summary>已完成端口数</summary>
+        /// <summary>
+        /// 已完成端口数
+        /// </summary>
         public int Done;
 
-        /// <summary>已发现开放端口（增量追加，前端轮询取全量）</summary>
+        /// <summary>
+        /// 已发现开放端口（增量追加，前端轮询取全量）
+        /// </summary>
         public ConcurrentQueue<PortScanService.PortScanHit> Hits { get; } = new();
 
-        /// <summary>running / done / canceled / failed</summary>
+        /// <summary>
+        /// running / done / canceled / failed
+        /// </summary>
         public string Phase { get; set; } = "running";
 
-        /// <summary>失败词条键（宿主不产出界面文案）</summary>
+        /// <summary>
+        /// 失败词条键（宿主不产出界面文案）
+        /// </summary>
         public string? ErrorKey { get; set; }
 
-        /// <summary>失败词条的占位符参数</summary>
+        /// <summary>
+        /// 失败词条的占位符参数
+        /// </summary>
         public Dictionary<string, string>? ErrorParams { get; set; }
         public string ResolvedAddress { get; set; } = "";
         public long ElapsedMs { get; set; }
     }
 
-    /// <summary>当前扫描任务（null = 没有任务或已清理）</summary>
+    /// <summary>
+    /// 当前扫描任务（null = 没有任务或已清理）
+    /// </summary>
     private static PortScanTask? _portScanTask;
     private static readonly object PortScanGate = new();
 
     /// <summary>
     /// 启动一段端口的后台扫描，**立即返回** taskId。
     /// </summary>
-    /// <param name="host">域名或 IP</param>
-    /// <param name="startPort">起始端口</param>
-    /// <param name="endPort">结束端口</param>
-    /// <param name="timeoutMs">单端口超时（毫秒），钳制在 100–5000</param>
-    /// <param name="concurrency">并发度，钳制在 1–512</param>
-    /// <param name="readBanner">是否尝试读取服务 banner</param>
+    /// <param name="host">
+    /// 域名或 IP
+    /// </param>
+    /// <param name="startPort">
+    /// 起始端口
+    /// </param>
+    /// <param name="endPort">
+    /// 结束端口
+    /// </param>
+    /// <param name="timeoutMs">
+    /// 单端口超时（毫秒），钳制在 100–5000
+    /// </param>
+    /// <param name="concurrency">
+    /// 并发度，钳制在 1–512
+    /// </param>
+    /// <param name="readBanner">
+    /// 是否尝试读取服务 banner
+    /// </param>
     public Task<string> PortScanStart(
         string host,
         string startPort,
@@ -124,7 +152,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 查询扫描进度与已发现的开放端口。
     /// </summary>
-    /// <param name="taskId">启动时返回的 taskId；为空则取当前任务</param>
+    /// <param name="taskId">
+    /// 启动时返回的 taskId；为空则取当前任务
+    /// </param>
     public Task<string> PortScanStatus(string taskId)
     {
         PortScanTask? task;
@@ -175,7 +205,9 @@ public sealed partial class NativeBridge
         }));
     }
 
-    /// <summary>取消当前扫描（没有任务时静默成功）。</summary>
+    /// <summary>
+    /// 取消当前扫描（没有任务时静默成功）。
+    /// </summary>
     public Task<string> PortScanStop()
     {
         lock (PortScanGate)
@@ -185,7 +217,9 @@ public sealed partial class NativeBridge
         return Task.FromResult(BridgeResult.OkJson(new { stopped = true }));
     }
 
-    /// <summary>后台扫描主体：跑完把结果写回任务状态，供轮询读取。</summary>
+    /// <summary>
+    /// 后台扫描主体：跑完把结果写回任务状态，供轮询读取。
+    /// </summary>
     private static async Task RunPortScanAsync(PortScanTask task, int timeout, int workers, bool banner)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();

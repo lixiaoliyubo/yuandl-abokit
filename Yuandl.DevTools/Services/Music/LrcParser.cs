@@ -1,6 +1,8 @@
 namespace Yuandl.DevTools.Services.Music;
 
-/// <summary>一行歌词：<c>[mm:ss.xx]文本</c> 解析结果，<see cref="TimeSeconds"/> 升序使用。</summary>
+/// <summary>
+/// 一行歌词：<c>[mm:ss.xx]文本</c> 解析结果，<see cref="TimeSeconds"/> 升序使用。
+/// </summary>
 internal readonly record struct LrcLine(double TimeSeconds, string Text);
 
 /// <summary>
@@ -18,7 +20,9 @@ internal readonly record struct LrcLine(double TimeSeconds, string Text);
 /// </remarks>
 internal static class LrcParser
 {
-    /// <summary>解析 LRC 文本；<see cref="IsTimestamped"/> 为 false 时 <see cref="Lines"/> 为空。</summary>
+    /// <summary>
+    /// 解析 LRC 文本；<see cref="IsTimestamped"/> 为 false 时 <see cref="Lines"/> 为空。
+    /// </summary>
     public readonly record struct Result(bool IsTimestamped, List<LrcLine> Lines);
 
     public static Result Parse(string? lyric)
@@ -62,7 +66,9 @@ internal static class LrcParser
         return new Result(true, lines);
     }
 
-    /// <summary>取播放位置应显示的歌词行；无命中（前奏）返回"…"。</summary>
+    /// <summary>
+    /// 取播放位置应显示的歌词行；无命中（前奏）返回"…"。
+    /// </summary>
     public static string CurrentLine(List<LrcLine> lines, double positionSeconds)
     {
         string current = "…";

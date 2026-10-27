@@ -25,29 +25,51 @@ namespace Yuandl.DevTools.Services.Network;
 /// </remarks>
 public sealed class PortScanService
 {
-    /// <summary>单端口探测结果</summary>
+    /// <summary>
+    /// 单端口探测结果
+    /// </summary>
     public sealed class PortScanHit
     {
-        /// <summary>端口号</summary>
+        /// <summary>
+        /// 端口号
+        /// </summary>
         public int Port { get; init; }
 
-        /// <summary>连接耗时（毫秒）</summary>
+        /// <summary>
+        /// 连接耗时（毫秒）
+        /// </summary>
         public long ElapsedMs { get; init; }
 
-        /// <summary>从 socket 读到的服务 banner（前 120 字节，可能为空）</summary>
+        /// <summary>
+        /// 从 socket 读到的服务 banner（前 120 字节，可能为空）
+        /// </summary>
         public string Banner { get; init; } = "";
     }
 
     /// <summary>
     /// 扫描一段端口。
     /// </summary>
-    /// <param name="host">目标主机（域名或 IP）</param>
-    /// <param name="startPort">起始端口（含）</param>
-    /// <param name="endPort">结束端口（含）</param>
-    /// <param name="timeoutMs">单端口超时毫秒</param>
-    /// <param name="concurrency">并发度</param>
-    /// <param name="readBanner">是否尝试读 banner（会多花一点时间）</param>
-    /// <param name="cancellationToken">取消令牌</param>
+    /// <param name="host">
+    /// 目标主机（域名或 IP）
+    /// </param>
+    /// <param name="startPort">
+    /// 起始端口（含）
+    /// </param>
+    /// <param name="endPort">
+    /// 结束端口（含）
+    /// </param>
+    /// <param name="timeoutMs">
+    /// 单端口超时毫秒
+    /// </param>
+    /// <param name="concurrency">
+    /// 并发度
+    /// </param>
+    /// <param name="readBanner">
+    /// 是否尝试读 banner（会多花一点时间）
+    /// </param>
+    /// <param name="cancellationToken">
+    /// 取消令牌
+    /// </param>
     public async Task<PortScanOutcome> ScanAsync(
         string host,
         int startPort,
@@ -167,7 +189,9 @@ public sealed class PortScanService
         return entry.AddressList;
     }
 
-    /// <summary>探测单个端口：连上即算开放。</summary>
+    /// <summary>
+    /// 探测单个端口：连上即算开放。
+    /// </summary>
     private static async Task<PortScanHit?> ProbeAsync(
         IPAddress target,
         int port,
@@ -238,7 +262,9 @@ public sealed class PortScanService
     }
 }
 
-/// <summary>端口扫描的完整结果</summary>
+/// <summary>
+/// 端口扫描的完整结果
+/// </summary>
 public sealed class PortScanOutcome
 {
     public string Host { get; set; } = "";
@@ -250,10 +276,14 @@ public sealed class PortScanOutcome
     public int ClosedCount { get; set; }
     public long ElapsedMs { get; set; }
 
-    /// <summary>失败时的词条键（宿主只回 key，文案由前端渲染）</summary>
+    /// <summary>
+    /// 失败时的词条键（宿主只回 key，文案由前端渲染）
+    /// </summary>
     public string? ErrorKey { get; set; }
 
-    /// <summary>失败词条的占位符参数</summary>
+    /// <summary>
+    /// 失败词条的占位符参数
+    /// </summary>
     public Dictionary<string, string>? ErrorParams { get; set; }
     public List<PortScanService.PortScanHit> OpenPorts { get; set; } = [];
 }

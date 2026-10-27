@@ -67,8 +67,12 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 保存 hosts 内容；无管理员权限时自动走「临时文件 + UAC copy」路径。
     /// </summary>
-    /// <param name="content">完整 hosts 文本（前端负责序列化条目）</param>
-    /// <param name="flushDns">保存后是否自动执行 ipconfig /flushdns</param>
+    /// <param name="content">
+    /// 完整 hosts 文本（前端负责序列化条目）
+    /// </param>
+    /// <param name="flushDns">
+    /// 保存后是否自动执行 ipconfig /flushdns
+    /// </param>
     public async Task<string> HostsWrite(string content, string flushDns = "true")
     {
         bool flush = ParseBool(flushDns, true);

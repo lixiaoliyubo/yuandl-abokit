@@ -29,10 +29,14 @@ namespace Yuandl.DevTools.Services.Config;
 /// </remarks>
 internal static class AppSettingsStore
 {
-    /// <summary>配置文件加锁：多窗口同时保存时串行化，避免互相覆盖。</summary>
+    /// <summary>
+    /// 配置文件加锁：多窗口同时保存时串行化，避免互相覆盖。
+    /// </summary>
     private static readonly object Gate = new();
 
-    /// <summary>落盘用的序列化选项：缩进 + **不转义非 ASCII**。</summary>
+    /// <summary>
+    /// 落盘用的序列化选项：缩进 + **不转义非 ASCII**。
+    /// </summary>
     /// <remarks>
     /// 🔴 默认编码器会把中文写成 <c>\u5E94\u7528</c> —— 而这份文件是**给人看、给人手改**的
     /// （它的 <c>"//"</c> 注释键就是给用户读的说明），一存就全变天书。
@@ -66,6 +70,8 @@ internal static class AppSettingsStore
         "Features",
         "Ffmpeg",
         "Adb",
+        // scrcpy 投屏工具的完整路径（设置页「工具路径」第三项），ADB 页投屏时读取
+        "Scrcpy",
         // 云音乐 API 基地址（设置页「云音乐」卡片写 CloudApiBaseUrl）。非敏感，整段可读可写。
         "Music",
         "Database",
@@ -75,7 +81,9 @@ internal static class AppSettingsStore
         "AiProviders",
     };
 
-    /// <summary>读取整棵配置树（文件不存在时回空对象）。</summary>
+    /// <summary>
+    /// 读取整棵配置树（文件不存在时回空对象）。
+    /// </summary>
     public static JsonObject ReadTree()
     {
         // 首次运行：把 exe 目录的默认配置迁到用户目录，保证"读到的"和"后续写入的"是同一份
@@ -116,7 +124,9 @@ internal static class AppSettingsStore
     /// <summary>
     /// 可写配置还不存在时，把"随包分发的默认配置"（exe 目录那份）复制过去当种子。
     /// </summary>
-    /// <returns>真正发生了复制返回 <see langword="true"/>；已有配置或找不到种子返回 <see langword="false"/>。</returns>
+    /// <returns>
+    /// 真正发生了复制返回 <see langword="true"/>；已有配置或找不到种子返回 <see langword="false"/>。
+    /// </returns>
     /// <remarks>
     /// 只做一次性补齐：可写配置已存在就**绝不覆盖**（这正是"重启丢配置"的反面）。
     /// 找不到种子也正常 —— 说明本来就是从零开始，设置页保存时会新建。
@@ -158,7 +168,9 @@ internal static class AppSettingsStore
     /// JSON 对象，键是根段名、值是新的节点（可为对象/数组/字符串/数字）。
     /// 非白名单键会被忽略。
     /// </param>
-    /// <returns>实际写入的段名；失败时抛异常由桥接层转成业务失败。</returns>
+    /// <returns>
+    /// 实际写入的段名；失败时抛异常由桥接层转成业务失败。
+    /// </returns>
     public static IReadOnlyList<string> Merge(string patchJson)
     {
         JsonObject patch = JsonNode.Parse(patchJson) as JsonObject
@@ -220,7 +232,9 @@ internal static class AppSettingsStore
         }
     }
 
-    /// <summary>取某个根段（不存在时回空对象）—— 供设置页读初始值。</summary>
+    /// <summary>
+    /// 取某个根段（不存在时回空对象）—— 供设置页读初始值。
+    /// </summary>
     public static JsonNode? ReadSection(string name) => ReadTree()[name]?.DeepClone();
 
     /// <summary>
@@ -249,7 +263,9 @@ internal static class AppSettingsStore
     /// </summary>
     public static bool Exists() => ResolveExistingFile() is not null;
 
-    /// <summary>原子落盘：先写临时文件，再替换目标。</summary>
+    /// <summary>
+    /// 原子落盘：先写临时文件，再替换目标。
+    /// </summary>
     private static void WriteAtomically(string file, JsonObject root)
     {
         string? dir = Path.GetDirectoryName(file);
@@ -266,7 +282,9 @@ internal static class AppSettingsStore
         File.Move(temp, file, overwrite: true);
     }
 
-    /// <summary>在候选目录里找第一个真实存在的配置文件。</summary>
+    /// <summary>
+    /// 在候选目录里找第一个真实存在的配置文件。
+    /// </summary>
     private static string? ResolveExistingFile()
     {
         foreach (string dir in AppSettingsFile.CandidateDirectories())

@@ -6,7 +6,9 @@ namespace Yuandl.DevTools.Services.Cleanup;
 /// </summary>
 internal static class CleanupFileHelper
 {
-    /// <summary>把字节数格式化为人类可读大小（B/KB/MB/GB，最多两位小数）。</summary>
+    /// <summary>
+    /// 把字节数格式化为人类可读大小（B/KB/MB/GB，最多两位小数）。
+    /// </summary>
     public static string FormatSize(long bytes)
     {
         string[] sizes = { "B", "KB", "MB", "GB" };
@@ -21,7 +23,9 @@ internal static class CleanupFileHelper
         return $"{len:0.##} {sizes[order]}";
     }
 
-    /// <summary>删除文件；失败返回 false（不抛异常）。</summary>
+    /// <summary>
+    /// 删除文件；失败返回 false（不抛异常）。
+    /// </summary>
     public static bool DeleteFile(string filePath)
     {
         try
@@ -35,7 +39,9 @@ internal static class CleanupFileHelper
         }
     }
 
-    /// <summary>递归删除目录；失败返回 false（不抛异常）。</summary>
+    /// <summary>
+    /// 递归删除目录；失败返回 false（不抛异常）。
+    /// </summary>
     public static bool DeleteDirectory(string dirPath)
     {
         try
@@ -49,7 +55,9 @@ internal static class CleanupFileHelper
         }
     }
 
-    /// <summary>递归计算目录总大小；目录不存在或不可访问时返回 0（或已累计值）。</summary>
+    /// <summary>
+    /// 递归计算目录总大小；目录不存在或不可访问时返回 0（或已累计值）。
+    /// </summary>
     public static long GetDirectorySize(string path)
     {
         if (!Directory.Exists(path))

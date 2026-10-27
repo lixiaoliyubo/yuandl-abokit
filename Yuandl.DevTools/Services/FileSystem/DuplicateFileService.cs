@@ -33,13 +33,19 @@ namespace Yuandl.DevTools.Services.FileSystem;
 /// </remarks>
 public sealed class DuplicateFileService
 {
-    /// <summary>首尾块大小：64 KB（覆盖常见文件头尾，代价可控）。</summary>
+    /// <summary>
+    /// 首尾块大小：64 KB（覆盖常见文件头尾，代价可控）。
+    /// </summary>
     private const int ChunkBytes = 64 * 1024;
 
-    /// <summary>遍历条目上限，防止误点 C:\ 卡死几分钟。</summary>
+    /// <summary>
+    /// 遍历条目上限，防止误点 C:\ 卡死几分钟。
+    /// </summary>
     private const int MaxWalkEntries = 500_000;
 
-    /// <summary>默认跳过的目录名（按名字比较，不区分大小写）。</summary>
+    /// <summary>
+    /// 默认跳过的目录名（按名字比较，不区分大小写）。
+    /// </summary>
     private static readonly HashSet<string> DefaultSkipDirs = new(StringComparer.OrdinalIgnoreCase)
     {
         "Windows", "WinSxS", "$Recycle.Bin", "System Volume Information",
@@ -47,77 +53,133 @@ public sealed class DuplicateFileService
         "AppData", "ProgramData",
     };
 
-    /// <summary>一个重复组（内容完全相同的一组文件）。</summary>
+    /// <summary>
+    /// 一个重复组（内容完全相同的一组文件）。
+    /// </summary>
     public sealed class DuplicateGroup
     {
-        /// <summary>文件字节数（组内一致）</summary>
+        /// <summary>
+        /// 文件字节数（组内一致）
+        /// </summary>
         public long Size { get; init; }
-        /// <summary>全文件 SHA-256（十六进制小写）</summary>
+        /// <summary>
+        /// 全文件 SHA-256（十六进制小写）
+        /// </summary>
         public string Hash { get; init; } = "";
-        /// <summary>组内文件路径（含一个"保留项"）</summary>
+        /// <summary>
+        /// 组内文件路径（含一个"保留项"）
+        /// </summary>
         public List<string> Paths { get; init; } = [];
-        /// <summary>最后修改时间（取组内最新，ISO 串）</summary>
+        /// <summary>
+        /// 最后修改时间（取组内最新，ISO 串）
+        /// </summary>
         public string Modified { get; init; } = "";
-        /// <summary>建议保留的那一个（见 <see cref="PickKeeper"/> 的规则）</summary>
+        /// <summary>
+        /// 建议保留的那一个（见 <see cref="PickKeeper"/> 的规则）
+        /// </summary>
         public string Keep { get; init; } = "";
-        /// <summary>可回收字节 = Size × (Paths.Count - 1)</summary>
+        /// <summary>
+        /// 可回收字节 = Size × (Paths.Count - 1)
+        /// </summary>
         public long Reclaimable { get; init; }
     }
 
-    /// <summary>扫描结果。</summary>
+    /// <summary>
+    /// 扫描结果。
+    /// </summary>
     public sealed class DuplicateOutcome
     {
-        /// <summary>失败信息（词条键 + 参数）；为 null 表示扫描成功</summary>
+        /// <summary>
+        /// 失败信息（词条键 + 参数）；为 null 表示扫描成功
+        /// </summary>
         public OutcomeFailure? Failure { get; init; }
         public string Path { get; init; } = "";
         public long ElapsedMs { get; init; }
-        /// <summary>遍历到的文件总数</summary>
+        /// <summary>
+        /// 遍历到的文件总数
+        /// </summary>
         public int ScannedFiles { get; init; }
-        /// <summary>按大小分组后进入比对的候选文件数</summary>
+        /// <summary>
+        /// 按大小分组后进入比对的候选文件数
+        /// </summary>
         public int Candidates { get; init; }
-        /// <summary>通过首尾块比对的数量</summary>
+        /// <summary>
+        /// 通过首尾块比对的数量
+        /// </summary>
         public int BlockMatched { get; init; }
-        /// <summary>是否因条目上限提前收手</summary>
+        /// <summary>
+        /// 是否因条目上限提前收手
+        /// </summary>
         public bool Truncated { get; init; }
-        /// <summary>重复组（按可回收字节降序）</summary>
+        /// <summary>
+        /// 重复组（按可回收字节降序）
+        /// </summary>
         public List<DuplicateGroup> Groups { get; init; } = [];
-        /// <summary>重复文件总数（各组 Paths.Count 之和）</summary>
+        /// <summary>
+        /// 重复文件总数（各组 Paths.Count 之和）
+        /// </summary>
         public int DuplicateFileCount { get; init; }
-        /// <summary>可回收总字节</summary>
+        /// <summary>
+        /// 可回收总字节
+        /// </summary>
         public long ReclaimableBytes { get; init; }
         public List<OutcomeWarning> Warnings { get; init; } = [];
     }
 
-    /// <summary>扫描进度快照（供 UI 实时显示）。</summary>
+    /// <summary>
+    /// 扫描进度快照（供 UI 实时显示）。
+    /// </summary>
     public sealed class DuplicateProgress
     {
-        /// <summary>walk=遍历元数据 / block=首尾块哈希 / full=全量哈希。</summary>
+        /// <summary>
+        /// walk=遍历元数据 / block=首尾块哈希 / full=全量哈希。
+        /// </summary>
         public string Phase { get; init; } = "walk";
 
-        /// <summary>当前正在处理的目录（walk 阶段）或文件（哈希阶段）。</summary>
+        /// <summary>
+        /// 当前正在处理的目录（walk 阶段）或文件（哈希阶段）。
+        /// </summary>
         public string CurrentDir { get; init; } = "";
 
-        /// <summary>已扫描文件数。</summary>
+        /// <summary>
+        /// 已扫描文件数。
+        /// </summary>
         public int ScannedFiles { get; init; }
 
-        /// <summary>已确认内容重复的文件数（累计）。</summary>
+        /// <summary>
+        /// 已确认内容重复的文件数（累计）。
+        /// </summary>
         public int DuplicateFiles { get; init; }
 
-        /// <summary>已完成的阶段内进度 0–100（walk 阶段无总数，用文件数估算见前端）。</summary>
+        /// <summary>
+        /// 已完成的阶段内进度 0–100（walk 阶段无总数，用文件数估算见前端）。
+        /// </summary>
         public int Percent { get; init; }
 
-        /// <summary>已耗时（毫秒）。</summary>
+        /// <summary>
+        /// 已耗时（毫秒）。
+        /// </summary>
         public long ElapsedMs { get; init; }
     }
 
     /// <summary>
     /// 扫描一个目录，找出内容重复的文件。
     /// </summary>
-    /// <param name="path">根目录</param>
-    /// <param name="minSize">最小文件字节数（默认 1 KB，太小的重复不值钱）</param>
-    /// <param name="includeEmpty">是否把 0 字节文件也算重复</param>
-    /// <param name="skipSystemDirs">是否跳过系统/缓存目录</param>
-    /// <param name="maxGroups">最多返回多少组（按可回收字节降序）</param>
+    /// <param name="path">
+    /// 根目录
+    /// </param>
+    /// <param name="minSize">
+    /// 最小文件字节数（默认 1 KB，太小的重复不值钱）
+    /// </param>
+    /// <param name="includeEmpty">
+    /// 是否把 0 字节文件也算重复
+    /// </param>
+    /// <param name="skipSystemDirs">
+    /// 是否跳过系统/缓存目录
+    /// </param>
+    /// <param name="maxGroups">
+    /// 最多返回多少组（按可回收字节降序）
+    /// </param>
     /// <param name="onProgress">
     /// 进度回调（可空）。扫描在后台线程执行，回调也在该线程上触发；
     /// 调用方需自行保证线程安全（桥层只往事件总线投递，天然安全）。
@@ -429,7 +491,9 @@ public sealed class DuplicateFileService
             .First();
     }
 
-    /// <summary>首尾块哈希（大小 + 前 64K + 后 64K），读不到返回 null。</summary>
+    /// <summary>
+    /// 首尾块哈希（大小 + 前 64K + 后 64K），读不到返回 null。
+    /// </summary>
     private static string? TryBlockHash(string file, long length, byte[] buffer)
     {
         try
@@ -459,7 +523,9 @@ public sealed class DuplicateFileService
         }
     }
 
-    /// <summary>全文件 SHA-256，读不到返回 null。</summary>
+    /// <summary>
+    /// 全文件 SHA-256，读不到返回 null。
+    /// </summary>
     private static string? TryFileHash(string file)
     {
         try

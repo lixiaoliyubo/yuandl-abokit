@@ -23,16 +23,36 @@ internal static class BarcodeHelper
     /// <summary>
     /// 用 ZXing 生成二维码或条形码，返回 <b>PNG 的 Base64</b>；内容为空时返回空串。
     /// </summary>
-    /// <param name="content">二维码或条形码内容。</param>
-    /// <param name="format">条码格式（QR_CODE / CODE_128 / EAN_13 …）。</param>
-    /// <param name="foreground">前景色。</param>
-    /// <param name="background">背景色。</param>
-    /// <param name="width">图片宽度，默认 240 像素。</param>
-    /// <param name="height">图片高度，默认 240 像素。</param>
-    /// <param name="margin">静区边距，默认 0。</param>
-    /// <param name="level">纠错级别；<see langword="null"/> 时不写该 Hint。</param>
-    /// <param name="logoPath">Logo 图片路径；空则不带 Logo。</param>
-    /// <returns>PNG 的 Base64 字符串；内容为空时为空串。</returns>
+    /// <param name="content">
+    /// 二维码或条形码内容。
+    /// </param>
+    /// <param name="format">
+    /// 条码格式（QR_CODE / CODE_128 / EAN_13 …）。
+    /// </param>
+    /// <param name="foreground">
+    /// 前景色。
+    /// </param>
+    /// <param name="background">
+    /// 背景色。
+    /// </param>
+    /// <param name="width">
+    /// 图片宽度，默认 240 像素。
+    /// </param>
+    /// <param name="height">
+    /// 图片高度，默认 240 像素。
+    /// </param>
+    /// <param name="margin">
+    /// 静区边距，默认 0。
+    /// </param>
+    /// <param name="level">
+    /// 纠错级别；<see langword="null"/> 时不写该 Hint。
+    /// </param>
+    /// <param name="logoPath">
+    /// Logo 图片路径；空则不带 Logo。
+    /// </param>
+    /// <returns>
+    /// PNG 的 Base64 字符串；内容为空时为空串。
+    /// </returns>
     public static string GenerateQRCode(
         string content,
         BarcodeFormat format,
@@ -51,16 +71,36 @@ internal static class BarcodeHelper
     /// <summary>
     /// 生成位图本体（<see cref="GenerateQRCode"/> 的核心）；内容为空时返回 <see langword="null"/>。
     /// </summary>
-    /// <param name="content">二维码或条形码内容。</param>
-    /// <param name="format">条码格式。</param>
-    /// <param name="foreground">前景色。</param>
-    /// <param name="background">背景色。</param>
-    /// <param name="width">图片宽度。</param>
-    /// <param name="height">图片高度。</param>
-    /// <param name="margin">静区边距。</param>
-    /// <param name="level">纠错级别；<see langword="null"/> 时不写该 Hint。</param>
-    /// <param name="logoPath">Logo 图片路径。</param>
-    /// <returns>新位图（调用方负责释放）；内容为空时为 <see langword="null"/>。</returns>
+    /// <param name="content">
+    /// 二维码或条形码内容。
+    /// </param>
+    /// <param name="format">
+    /// 条码格式。
+    /// </param>
+    /// <param name="foreground">
+    /// 前景色。
+    /// </param>
+    /// <param name="background">
+    /// 背景色。
+    /// </param>
+    /// <param name="width">
+    /// 图片宽度。
+    /// </param>
+    /// <param name="height">
+    /// 图片高度。
+    /// </param>
+    /// <param name="margin">
+    /// 静区边距。
+    /// </param>
+    /// <param name="level">
+    /// 纠错级别；<see langword="null"/> 时不写该 Hint。
+    /// </param>
+    /// <param name="logoPath">
+    /// Logo 图片路径。
+    /// </param>
+    /// <returns>
+    /// 新位图（调用方负责释放）；内容为空时为 <see langword="null"/>。
+    /// </returns>
     /// <remarks>
     /// <b>为什么拆出这一层</b>：宿主既要把图编码成 Base64 回给页面，又要拿到<b>实际像素尺寸</b>
     /// （ZXing 的 PLESSEY 等格式会无视请求宽度自行加宽）。若只暴露 Base64 版，
@@ -132,8 +172,12 @@ internal static class BarcodeHelper
     /// <summary>
     /// 解析二维码 / 条形码图片，识别不出时返回 <see langword="null"/>。
     /// </summary>
-    /// <param name="image">要解析的图像（调用方拥有所有权，本方法不释放）。</param>
-    /// <returns>识别结果；失败为 <see langword="null"/>。</returns>
+    /// <param name="image">
+    /// 要解析的图像（调用方拥有所有权，本方法不释放）。
+    /// </param>
+    /// <returns>
+    /// 识别结果；失败为 <see langword="null"/>。
+    /// </returns>
     /// <remarks>
     /// 用 <c>BitmapLuminanceSource</c> 构造 <c>BarcodeReader</c>，
     /// 不加任何 <c>Options</c>（例如 <c>TryHarder</c>）。

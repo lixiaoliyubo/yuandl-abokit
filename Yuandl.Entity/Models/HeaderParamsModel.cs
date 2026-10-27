@@ -23,18 +23,28 @@ namespace Yuandl.Entity.Models;
 /// </remarks>
 public class HeaderParamsModel
 {
-    /// <summary>键名。</summary>
+    /// <summary>
+    /// 键名。
+    /// </summary>
     public string Key { get; set; } = string.Empty;
 
-    /// <summary>该行是否参与本次请求（界面上是行首复选框）。</summary>
+    /// <summary>
+    /// 该行是否参与本次请求（界面上是行首复选框）。
+    /// </summary>
     public bool IsCheck { get; set; } = true;
 
-    /// <summary>值；<see cref="ValueType"/> 为 File 时是文件绝对路径。</summary>
+    /// <summary>
+    /// 值；<see cref="ValueType"/> 为 File 时是文件绝对路径。
+    /// </summary>
     public string Value { get; set; } = string.Empty;
 
-    /// <summary>取值形态（仅 form-data 表格可改）。</summary>
+    /// <summary>
+    /// 取值形态（仅 form-data 表格可改）。
+    /// </summary>
     public ValueTypeEnum ValueType { get; set; } = ValueTypeEnum.Text;
 
-    /// <summary>备注，不参与请求组装。</summary>
+    /// <summary>
+    /// 备注，不参与请求组装。
+    /// </summary>
     public string Description { get; set; } = string.Empty;
 }

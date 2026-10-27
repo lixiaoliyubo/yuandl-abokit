@@ -18,39 +18,57 @@ namespace Yuandl.Entity.Models;
 /// </remarks>
 public class RdpConnection_Info : DateEntityTkey<int>
 {
-    /// <summary>连接名称，用于标识和描述连接。</summary>
+    /// <summary>
+    /// 连接名称，用于标识和描述连接。
+    /// </summary>
     [SugarColumn(IsNullable = false, ColumnDataType = "nvarchar", Length = 200, ColumnDescription = "名称")]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>所属分组 ID。</summary>
+    /// <summary>
+    /// 所属分组 ID。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public int GroupId { get; set; }
 
-    /// <summary>备注信息。</summary>
+    /// <summary>
+    /// 备注信息。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false)]
     public string Remark { get; set; } = string.Empty;
 
-    /// <summary>远程计算机的主机名或 IP 地址。</summary>
+    /// <summary>
+    /// 远程计算机的主机名或 IP 地址。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false)]
     public string Host { get; set; } = string.Empty;
 
-    /// <summary>远程桌面服务端口号，默认为 3389。</summary>
+    /// <summary>
+    /// 远程桌面服务端口号，默认为 3389。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public int Port { get; set; } = 3389;
 
-    /// <summary>远程计算机的域名，用于域环境下的身份验证。</summary>
+    /// <summary>
+    /// 远程计算机的域名，用于域环境下的身份验证。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false)]
     public string Domain { get; set; } = string.Empty;
 
-    /// <summary>登录远程计算机的用户名。</summary>
+    /// <summary>
+    /// 登录远程计算机的用户名。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false)]
     public string UserName { get; set; } = string.Empty;
 
-    /// <summary>登录远程计算机的密码。</summary>
+    /// <summary>
+    /// 登录远程计算机的密码。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false)]
     public string PassWord { get; set; } = string.Empty;
 
-    /// <summary>分组名称（非数据库字段，用于显示）。</summary>
+    /// <summary>
+    /// 分组名称（非数据库字段，用于显示）。
+    /// </summary>
     [SugarColumn(IsIgnore = true)]
     public string? GroupName { get; set; }
 }
@@ -64,15 +82,21 @@ public class RdpConnection_Info : DateEntityTkey<int>
 /// </remarks>
 public class RdpConnectionGroup_Info : DateEntityTkey<int>
 {
-    /// <summary>分组名称。</summary>
+    /// <summary>
+    /// 分组名称。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false)]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>分组排序序号，用于控制显示顺序。</summary>
+    /// <summary>
+    /// 分组排序序号，用于控制显示顺序。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public int Rank { get; set; }
 
-    /// <summary>是否处于编辑状态（非数据库字段）。</summary>
+    /// <summary>
+    /// 是否处于编辑状态（非数据库字段）。
+    /// </summary>
     [SugarColumn(IsIgnore = true)]
     public bool IsEditing { get; set; }
 }

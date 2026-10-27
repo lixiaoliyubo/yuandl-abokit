@@ -29,12 +29,16 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>应用级会话单例（覆盖层独占屏幕，多窗口下也只能有一个）。</summary>
+    /// <summary>
+    /// 应用级会话单例（覆盖层独占屏幕，多窗口下也只能有一个）。
+    /// </summary>
     private static GifRecorderSession? _gifSession;
 
     private static readonly object GifSessionGate = new();
 
-    /// <summary>取（必要时创建）当前会话。</summary>
+    /// <summary>
+    /// 取（必要时创建）当前会话。
+    /// </summary>
     private static GifRecorderSession GetOrCreateGifSession(Dispatcher dispatcher)
     {
         lock (GifSessionGate)
@@ -119,24 +123,32 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>最小化 / 还原发起本次会话的宿主窗口（在 UI 线程上执行）。</summary>
+    /// <summary>
+    /// 最小化 / 还原发起本次会话的宿主窗口（在 UI 线程上执行）。
+    /// </summary>
     private void MinimizeGifHostWindow(bool minimized) => _window.SetMinimized(minimized);
 
-    /// <summary>结束录制并保存（等同覆盖层上的"完成"按钮）。</summary>
+    /// <summary>
+    /// 结束录制并保存（等同覆盖层上的"完成"按钮）。
+    /// </summary>
     public Task<string> GifStop() => InvokeGifSessionAsync(session =>
     {
         session.Finish();
         return BridgeResult.OkJson(new { stopping = true });
     });
 
-    /// <summary>取消本次录制并删除半成品文件（等同"取消"按钮 / Esc）。</summary>
+    /// <summary>
+    /// 取消本次录制并删除半成品文件（等同"取消"按钮 / Esc）。
+    /// </summary>
     public Task<string> GifCancel() => InvokeGifSessionAsync(session =>
     {
         session.Abort();
         return BridgeResult.OkJson(new { canceled = true });
     });
 
-    /// <summary>取当前会话快照（页面挂载时对齐界面用）。</summary>
+    /// <summary>
+    /// 取当前会话快照（页面挂载时对齐界面用）。
+    /// </summary>
     public async Task<string> GifState()
     {
         try
@@ -230,15 +242,23 @@ public sealed partial class NativeBridge
         });
 }
 
-/// <summary><see cref="NativeBridge.GifBegin"/> 的参数（前端 JSON 反序列化目标）。</summary>
+/// <summary>
+/// <see cref="NativeBridge.GifBegin"/> 的参数（前端 JSON 反序列化目标）。
+/// </summary>
 internal sealed class GifBeginOptions
 {
-    /// <summary>是否把鼠标指针画进每一帧。</summary>
+    /// <summary>
+    /// 是否把鼠标指针画进每一帧。
+    /// </summary>
     public bool IncludeCursor { get; set; } = true;
 
-    /// <summary>目标帧率。</summary>
+    /// <summary>
+    /// 目标帧率。
+    /// </summary>
     public int Fps { get; set; } = 20;
 
-    /// <summary>输出目录；空串取桌面。</summary>
+    /// <summary>
+    /// 输出目录；空串取桌面。
+    /// </summary>
     public string? OutputDirectory { get; set; }
 }

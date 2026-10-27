@@ -17,15 +17,23 @@ namespace Yuandl.DevTools.Services.Gif;
 /// </remarks>
 public enum GifQuality
 {
-    /// <summary>交给 GDI+ 自己的 GIF 编码器（不量化，质量最差、最快）。</summary>
+    /// <summary>
+    /// 交给 GDI+ 自己的 GIF 编码器（不量化，质量最差、最快）。
+    /// </summary>
     Default,
 
-    /// <summary>八位色（255 色 + 1 透明）八叉树量化 —— **录制时默认使用它**。</summary>
+    /// <summary>
+    /// 八位色（255 色 + 1 透明）八叉树量化 —— **录制时默认使用它**。
+    /// </summary>
     Bit8,
 
-    /// <summary>四位色（15 色 + 1 透明）八叉树量化。</summary>
+    /// <summary>
+    /// 四位色（15 色 + 1 透明）八叉树量化。
+    /// </summary>
     Bit4,
 
-    /// <summary>256 级灰度。</summary>
+    /// <summary>
+    /// 256 级灰度。
+    /// </summary>
     Grayscale,
 }

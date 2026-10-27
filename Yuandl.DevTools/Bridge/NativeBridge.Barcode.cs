@@ -43,7 +43,9 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>纠错级别清单（顺序与前端下拉框一致：M → L → H → Q）。</summary>
+    /// <summary>
+    /// 纠错级别清单（顺序与前端下拉框一致：M → L → H → Q）。
+    /// </summary>
     private static readonly string[] ErrorLevelNames = ["M", "L", "H", "Q"];
 
     /// <summary>
@@ -71,7 +73,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 生成二维码 / 条形码，返回 PNG 的 Base64 与实际像素尺寸。
     /// </summary>
-    /// <param name="inputJson"><see cref="BarcodeGenerateInput"/> 的 JSON。</param>
+    /// <param name="inputJson">
+    /// <see cref="BarcodeGenerateInput"/> 的 JSON。
+    /// </param>
     public Task<string> BarcodeGenerate(string inputJson)
     {
         if (!TryDeserialize(inputJson, out BarcodeGenerateInput? input) || input is null)
@@ -135,7 +139,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 识别图片中的二维码 / 条形码。
     /// </summary>
-    /// <param name="inputJson"><see cref="BarcodeDecodeInput"/> 的 JSON。</param>
+    /// <param name="inputJson">
+    /// <see cref="BarcodeDecodeInput"/> 的 JSON。
+    /// </param>
     /// <remarks>
     /// 🔴 识别不出<b>不是</b>调用失败：返回 <c>ok:true</c> + <c>found:false</c>，
     /// 并把源图的 Base64 一并回传（页面照旧刷新预览）。
@@ -184,7 +190,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把生成/识别出的图落进本地图片仓库，返回**入库用的相对路径**。
     /// </summary>
-    /// <param name="imageBase64">PNG 的 Base64。</param>
+    /// <param name="imageBase64">
+    /// PNG 的 Base64。
+    /// </param>
     /// <remarks>
     /// 需要两处都写：<c>BarCode_Info.ImgSource</c> 列存这个相对路径（<c>BarCode\xxx.png</c>），
     /// 历史行的缩略图再由 <see cref="BarcodeReadImage"/> 按路径读回。
@@ -199,8 +207,12 @@ public sealed partial class NativeBridge
         return RunJob(() => BridgeResult.OkJson(new { path = BarcodeImageStore.Save(imageBase64) }));
     }
 
-    /// <summary>按入库的相对路径读回 PNG 的 Base64（历史行缩略图用）。</summary>
-    /// <param name="storedPath">入库值（<c>BarCode\xxx.png</c>）。</param>
+    /// <summary>
+    /// 按入库的相对路径读回 PNG 的 Base64（历史行缩略图用）。
+    /// </summary>
+    /// <param name="storedPath">
+    /// 入库值（<c>BarCode\xxx.png</c>）。
+    /// </param>
     /// <remarks>
     /// 文件不存在**不是**错误：库里是共享的，别台机器写的行在本机就没有文件。
     /// 此时回 <c>ok:true</c> + 空 Base64，由前端回退到"按参数重新生成缩略图"。
@@ -219,8 +231,12 @@ public sealed partial class NativeBridge
         });
     }
 
-    /// <summary>删除本地图片仓库里的一张图（历史行被删时顺手清理）。</summary>
-    /// <param name="storedPath">入库值（<c>BarCode\xxx.png</c>）。</param>
+    /// <summary>
+    /// 删除本地图片仓库里的一张图（历史行被删时顺手清理）。
+    /// </summary>
+    /// <param name="storedPath">
+    /// 入库值（<c>BarCode\xxx.png</c>）。
+    /// </param>
     public Task<string> BarcodeDeleteImage(string storedPath)
     {
         if (string.IsNullOrWhiteSpace(storedPath))
@@ -234,8 +250,12 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把 Base64 图另存到用户选定的路径。
     /// </summary>
-    /// <param name="imageBase64">PNG 的 Base64。</param>
-    /// <param name="filePath">目标路径（来自 <c>file.PickSave</c>）。</param>
+    /// <param name="imageBase64">
+    /// PNG 的 Base64。
+    /// </param>
+    /// <param name="filePath">
+    /// 目标路径（来自 <c>file.PickSave</c>）。
+    /// </param>
     /// <remarks>
     /// 🔴 <b>编码器怪癖</b>：只有 <c>.png</c> 落成 PNG，其余扩展名（含对话框默认的
     /// <c>.bmp</c>）都会落成 <b>JPEG</b> 字节。保持既有行为而非修正 —— 详见
@@ -267,7 +287,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 在线程池上执行生成/识别作业，并把意外异常收敛成统一失败结果。
     /// </summary>
-    /// <param name="job">作业（内部已把可预期的失败表达成 <c>ok:false</c>）。</param>
+    /// <param name="job">
+    /// 作业（内部已把可预期的失败表达成 <c>ok:false</c>）。
+    /// </param>
     /// <remarks>
     /// 这里只兜"意外"（GDI+ 的 <c>OutOfMemoryException</c>、损坏图片的 <c>ArgumentException</c> 等）：
     /// 跨 COM 边界抛异常会被包成无法辨识的 HRESULT，前端拿不到可读原因。
@@ -284,7 +306,9 @@ public sealed partial class NativeBridge
         }
     });
 
-    /// <summary>反序列化入参（失败时统一回 <c>InvalidParams</c>）。</summary>
+    /// <summary>
+    /// 反序列化入参（失败时统一回 <c>InvalidParams</c>）。
+    /// </summary>
     private static bool TryDeserialize<T>(string json, out T? value)
     {
         try
@@ -302,10 +326,18 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 解析 <c>#AARRGGBB</c> / <c>#RRGGBB</c> / 色名，并转成 GDI+ 颜色。
     /// </summary>
-    /// <param name="text">颜色文本（入库格式就是 WPF <c>Color.ToString()</c> 的 <c>#AARRGGBB</c>）。</param>
-    /// <param name="label">用于错误文案的字段名（Foreground / Background）。</param>
-    /// <param name="color">解析结果。</param>
-    /// <param name="problem">失败原因。</param>
+    /// <param name="text">
+    /// 颜色文本（入库格式就是 WPF <c>Color.ToString()</c> 的 <c>#AARRGGBB</c>）。
+    /// </param>
+    /// <param name="label">
+    /// 用于错误文案的字段名（Foreground / Background）。
+    /// </param>
+    /// <param name="color">
+    /// 解析结果。
+    /// </param>
+    /// <param name="problem">
+    /// 失败原因。
+    /// </param>
     /// <remarks>
     /// 用 WPF 的 <c>ColorConverter</c> 而不是自己切字符串：它接受 6 位/8 位十六进制与色名，
     /// 与旧 <c>BarCodeModelConverter</c> 回填历史行时的解析器<b>是同一个</b>，
@@ -342,8 +374,12 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 纠错级别名 → ZXing 枚举。
     /// </summary>
-    /// <param name="level">级别名（大小写不敏感）。</param>
-    /// <returns>对应枚举；空值或无法识别时为 <see langword="null"/>。</returns>
+    /// <param name="level">
+    /// 级别名（大小写不敏感）。
+    /// </param>
+    /// <returns>
+    /// 对应枚举；空值或无法识别时为 <see langword="null"/>。
+    /// </returns>
     /// <remarks>
     /// 🔴 <b>宽松</b>语义：<b>认不出就当没有</b>（返回 null → 不写 Hint），
     /// 而不是报错；空输入直接返回 null，不进入枚举匹配。
@@ -360,7 +396,9 @@ public sealed partial class NativeBridge
                 _ => null,
             };
 
-    /// <summary>从文件路径加载位图；路径不存在或不是图片时返回 <see langword="null"/>。</summary>
+    /// <summary>
+    /// 从文件路径加载位图；路径不存在或不是图片时返回 <see langword="null"/>。
+    /// </summary>
     private static Bitmap? LoadBitmap(string path)
     {
         if (!File.Exists(path))
@@ -379,7 +417,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>从 Base64 加载位图；数据非法时返回 <see langword="null"/>。</summary>
+    /// <summary>
+    /// 从 Base64 加载位图；数据非法时返回 <see langword="null"/>。
+    /// </summary>
     private static Bitmap? LoadBitmapFromBase64(string base64)
     {
         try

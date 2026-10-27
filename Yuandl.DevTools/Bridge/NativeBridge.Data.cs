@@ -30,8 +30,12 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>取某张表的全部行。</summary>
-    /// <param name="table">表名（须在白名单内）。</param>
+    /// <summary>
+    /// 取某张表的全部行。
+    /// </summary>
+    /// <param name="table">
+    /// 表名（须在白名单内）。
+    /// </param>
     public Task<string> DataList(string table)
     {
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
@@ -43,9 +47,15 @@ public sealed partial class NativeBridge
         return Guard(() => BridgeResult.OkJson(new { rows = lookup.Table!.ListAll() }));
     }
 
-    /// <summary>向某张表插入一行，返回自增主键。</summary>
-    /// <param name="table">表名（须在白名单内）。</param>
-    /// <param name="json">实体 JSON。</param>
+    /// <summary>
+    /// 向某张表插入一行，返回自增主键。
+    /// </summary>
+    /// <param name="table">
+    /// 表名（须在白名单内）。
+    /// </param>
+    /// <param name="json">
+    /// 实体 JSON。
+    /// </param>
     public Task<string> DataInsert(string table, string json)
     {
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
@@ -63,9 +73,15 @@ public sealed partial class NativeBridge
         });
     }
 
-    /// <summary>向某张表批量插入（导入场景），返回受影响行数。</summary>
-    /// <param name="table">表名（须在白名单内）。</param>
-    /// <param name="jsonArray">实体 JSON 数组。</param>
+    /// <summary>
+    /// 向某张表批量插入（导入场景），返回受影响行数。
+    /// </summary>
+    /// <param name="table">
+    /// 表名（须在白名单内）。
+    /// </param>
+    /// <param name="jsonArray">
+    /// 实体 JSON 数组。
+    /// </param>
     public Task<string> DataInsertMany(string table, string jsonArray)
     {
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
@@ -77,9 +93,15 @@ public sealed partial class NativeBridge
         return Guard(() => BridgeResult.OkJson(new { inserted = lookup.Table!.InsertMany(jsonArray) }));
     }
 
-    /// <summary>更新一行（主键取自 JSON 里的 <c>id</c>）。</summary>
-    /// <param name="table">表名（须在白名单内）。</param>
-    /// <param name="json">实体 JSON。</param>
+    /// <summary>
+    /// 更新一行（主键取自 JSON 里的 <c>id</c>）。
+    /// </summary>
+    /// <param name="table">
+    /// 表名（须在白名单内）。
+    /// </param>
+    /// <param name="json">
+    /// 实体 JSON。
+    /// </param>
     public Task<string> DataUpdate(string table, string json)
     {
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
@@ -91,9 +113,15 @@ public sealed partial class NativeBridge
         return Guard(() => BridgeResult.OkJson(new { affected = lookup.Table!.Update(json) }));
     }
 
-    /// <summary>按主键删除一行。</summary>
-    /// <param name="table">表名（须在白名单内）。</param>
-    /// <param name="id">主键（字符串形态，桥接参数只支持字符串）。</param>
+    /// <summary>
+    /// 按主键删除一行。
+    /// </summary>
+    /// <param name="table">
+    /// 表名（须在白名单内）。
+    /// </param>
+    /// <param name="id">
+    /// 主键（字符串形态，桥接参数只支持字符串）。
+    /// </param>
     public Task<string> DataDelete(string table, string id)
     {
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
@@ -110,9 +138,15 @@ public sealed partial class NativeBridge
         return Guard(() => BridgeResult.OkJson(new { removed = lookup.Table!.Delete(key) }));
     }
 
-    /// <summary>按主键批量删除（多选删除场景）。</summary>
-    /// <param name="table">表名（须在白名单内）。</param>
-    /// <param name="idList">逗号分隔的主键列表。</param>
+    /// <summary>
+    /// 按主键批量删除（多选删除场景）。
+    /// </summary>
+    /// <param name="table">
+    /// 表名（须在白名单内）。
+    /// </param>
+    /// <param name="idList">
+    /// 逗号分隔的主键列表。
+    /// </param>
     public Task<string> DataDeleteMany(string table, string idList)
     {
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
@@ -129,8 +163,12 @@ public sealed partial class NativeBridge
         return Guard(() => BridgeResult.OkJson(new { removed = lookup.Table!.DeleteMany(keys) }));
     }
 
-    /// <summary>批量 DES 加密（字符串数组进、字符串数组出；一次往返处理一整列）。</summary>
-    /// <param name="jsonArray">明文 JSON 数组，如 <c>["a","b"]</c>。</param>
+    /// <summary>
+    /// 批量 DES 加密（字符串数组进、字符串数组出；一次往返处理一整列）。
+    /// </summary>
+    /// <param name="jsonArray">
+    /// 明文 JSON 数组，如 <c>["a","b"]</c>。
+    /// </param>
     /// <remarks>
     /// 远程桌面连接的 <c>Host</c> / <c>UserName</c> / <c>PassWord</c> 三列在库里是
     /// <c>EncodeHelper.DESEncrypt</c> 的密文（旧 <c>RemoteDesktopPageViewModel</c> 写入前加密、
@@ -140,14 +178,24 @@ public sealed partial class NativeBridge
     public Task<string> DesEncryptMany(string jsonArray) =>
         Guard(() => TransformCipher(jsonArray, EncodeHelper.DESEncrypt));
 
-    /// <summary>批量 DES 解密（对应 <see cref="DesEncryptMany"/>）。</summary>
-    /// <param name="jsonArray">密文 JSON 数组。</param>
+    /// <summary>
+    /// 批量 DES 解密（对应 <see cref="DesEncryptMany"/>）。
+    /// </summary>
+    /// <param name="jsonArray">
+    /// 密文 JSON 数组。
+    /// </param>
     public Task<string> DesDecryptMany(string jsonArray) =>
         Guard(() => TransformCipher(jsonArray, EncodeHelper.DESDecrypt));
 
-    /// <summary>把批量加/解密映射到统一的桥接返回结构。</summary>
-    /// <param name="jsonArray">输入字符串数组的 JSON。</param>
-    /// <param name="transform">单值转换（加或解）。</param>
+    /// <summary>
+    /// 把批量加/解密映射到统一的桥接返回结构。
+    /// </summary>
+    /// <param name="jsonArray">
+    /// 输入字符串数组的 JSON。
+    /// </param>
+    /// <param name="transform">
+    /// 单值转换（加或解）。
+    /// </param>
     private static string TransformCipher(string jsonArray, Func<string, string> transform)
     {
         List<string>? values = BridgeJson.Deserialize<List<string>>(jsonArray);
@@ -159,8 +207,12 @@ public sealed partial class NativeBridge
         return BridgeResult.OkJson(new { values = values.Select(v => transform(v ?? string.Empty)).ToList() });
     }
 
-    /// <summary>把数据访问异常收敛成统一失败结果（与其它桥接方法同一约定）。</summary>
-    /// <param name="action">实际动作。</param>
+    /// <summary>
+    /// 把数据访问异常收敛成统一失败结果（与其它桥接方法同一约定）。
+    /// </summary>
+    /// <param name="action">
+    /// 实际动作。
+    /// </param>
     private static Task<string> Guard(Func<string> action)
     {
         try
@@ -174,9 +226,15 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>解析逗号分隔的主键列表。</summary>
-    /// <param name="value">形如 <c>1,2,3</c> 的字符串。</param>
-    /// <param name="ids">解析结果。</param>
+    /// <summary>
+    /// 解析逗号分隔的主键列表。
+    /// </summary>
+    /// <param name="value">
+    /// 形如 <c>1,2,3</c> 的字符串。
+    /// </param>
+    /// <param name="ids">
+    /// 解析结果。
+    /// </param>
     private static bool TryParseIdList(string value, out int[] ids)
     {
         ids = [];

@@ -25,7 +25,9 @@ namespace Yuandl.DevTools.Interop;
 /// </remarks>
 internal sealed class TrayIcon : IDisposable
 {
-    /// <summary>托盘回调消息（<c>WM_APP + 1</c>，避免与系统消息冲突）。</summary>
+    /// <summary>
+    /// 托盘回调消息（<c>WM_APP + 1</c>，避免与系统消息冲突）。
+    /// </summary>
     private const int CallbackMessage = 0x0400 + 1;
 
     // Shell_NotifyIcon 的 dwMessage
@@ -73,7 +75,9 @@ internal sealed class TrayIcon : IDisposable
     /// 承载托盘回调消息的窗口消息源。**传应用级的 message-only 窗口**（见 <see cref="MessageWindow"/>），
     /// 而不是某个可见窗口 —— 否则所有窗口关闭后托盘就收不到消息了。
     /// </param>
-    /// <param name="tooltip">鼠标悬停时的提示文本。</param>
+    /// <param name="tooltip">
+    /// 鼠标悬停时的提示文本。
+    /// </param>
     public TrayIcon(HwndSource source, string tooltip)
     {
         _source = source;
@@ -102,7 +106,9 @@ internal sealed class TrayIcon : IDisposable
         };
     }
 
-    /// <summary>左键单击（含双击）。</summary>
+    /// <summary>
+    /// 左键单击（含双击）。
+    /// </summary>
     public event EventHandler? Activated;
 
     /// <summary>
@@ -121,16 +127,24 @@ internal sealed class TrayIcon : IDisposable
     /// <inheritdoc cref="MenuShowText"/>
     public string MenuExitText { get; set; } = "Exit";
 
-    /// <summary>菜单：显示主窗口。</summary>
+    /// <summary>
+    /// 菜单：显示主窗口。
+    /// </summary>
     public event EventHandler? ShowRequested;
 
-    /// <summary>菜单：隐藏到托盘。</summary>
+    /// <summary>
+    /// 菜单：隐藏到托盘。
+    /// </summary>
     public event EventHandler? HideRequested;
 
-    /// <summary>菜单：退出应用。</summary>
+    /// <summary>
+    /// 菜单：退出应用。
+    /// </summary>
     public event EventHandler? ExitRequested;
 
-    /// <summary>托盘图标当前是否显示。</summary>
+    /// <summary>
+    /// 托盘图标当前是否显示。
+    /// </summary>
     public bool IsVisible => _visible;
 
     /// <summary>
@@ -152,8 +166,12 @@ internal sealed class TrayIcon : IDisposable
         }
     }
 
-    /// <summary>添加 / 移除托盘图标。</summary>
-    /// <returns>操作是否成功；失败时 <paramref name="error"/> 给出 Win32 错误。</returns>
+    /// <summary>
+    /// 添加 / 移除托盘图标。
+    /// </summary>
+    /// <returns>
+    /// 操作是否成功；失败时 <paramref name="error"/> 给出 Win32 错误。
+    /// </returns>
     public bool SetVisible(bool visible, out string? error)
     {
         error = null;
@@ -184,7 +202,9 @@ internal sealed class TrayIcon : IDisposable
         return true;
     }
 
-    /// <summary>弹出一条气泡提示（Windows 通知区域）。</summary>
+    /// <summary>
+    /// 弹出一条气泡提示（Windows 通知区域）。
+    /// </summary>
     public void ShowBalloon(string title, string text)
     {
         if (_disposed || !_visible)
@@ -229,7 +249,9 @@ internal sealed class TrayIcon : IDisposable
         }
     }
 
-    /// <summary>从本进程 exe 提取**小图标**（16×16，托盘用）。</summary>
+    /// <summary>
+    /// 从本进程 exe 提取**小图标**（16×16，托盘用）。
+    /// </summary>
     private static IntPtr LoadAppIconHandle()
     {
         string? exePath = Environment.ProcessPath;

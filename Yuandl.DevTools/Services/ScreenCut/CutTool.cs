@@ -16,27 +16,43 @@ namespace Yuandl.DevTools.Services.ScreenCut;
 /// </remarks>
 internal enum CutTool
 {
-    /// <summary>框选 / 移动选区。</summary>
+    /// <summary>
+    /// 框选 / 移动选区。
+    /// </summary>
     Default,
 
-    /// <summary>拖动选区（占位成员：本枚举内实际未使用）。</summary>
+    /// <summary>
+    /// 拖动选区（占位成员：本枚举内实际未使用）。
+    /// </summary>
     DrawMouse,
 
-    /// <summary>添加矩形。</summary>
+    /// <summary>
+    /// 添加矩形。
+    /// </summary>
     Rectangle,
 
-    /// <summary>添加椭圆。</summary>
+    /// <summary>
+    /// 添加椭圆。
+    /// </summary>
     Ellipse,
 
-    /// <summary>添加箭头。</summary>
+    /// <summary>
+    /// 添加箭头。
+    /// </summary>
     Arrow,
 
-    /// <summary>画笔（自由手绘；按微信截图语义命名）。</summary>
+    /// <summary>
+    /// 画笔（自由手绘；按微信截图语义命名）。
+    /// </summary>
     Line,
 
-    /// <summary>马赛克（微信截图语义；把选区内冻结快照按块放大成像素块，新增于微信化重构）。</summary>
+    /// <summary>
+    /// 马赛克（微信截图语义；把选区内冻结快照按块放大成像素块，新增于微信化重构）。
+    /// </summary>
     Mosaic,
 
-    /// <summary>添加文本。</summary>
+    /// <summary>
+    /// 添加文本。
+    /// </summary>
     Text,
 }

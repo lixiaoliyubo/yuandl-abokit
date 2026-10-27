@@ -312,7 +312,6 @@ async function doHash() {
               v-if="aesDecPlain"
               v-model="aesDecPlain"
               type="textarea"
-              :rows="3"
               readonly
               class="mono result"
             />
@@ -380,7 +379,6 @@ async function doHash() {
               v-if="rsaCipher"
               v-model="rsaCipher"
               type="textarea"
-              :rows="3"
               class="mono result"
             />
             <el-button
@@ -420,7 +418,6 @@ async function doHash() {
               v-if="rsaDecPlain"
               v-model="rsaDecPlain"
               type="textarea"
-              :rows="2"
               readonly
               class="mono result"
             />
@@ -458,15 +455,52 @@ async function doHash() {
 </template>
 
 <style scoped lang="scss">
+/* 高度链：页面根 → el-tabs → el-tabs__content → el-tab-pane → .grid2 → .pane
+   页面本身不滚；内容超出时由 .pane 内部滚动，输出区吃掉剩余高度。 */
 .crypt-page {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
   background-color: var(--el-fill-color-blank);
   border: 1px solid var(--el-border-color-lighter);
   .safe-tip {
     border-radius: 8px;
+    flex-shrink: 0;
   }
+}
+
+/* 🔴 el-tabs 内容区默认无内边距，卡片/表单会贴住 tab 下划线。
+   :deep() 写扁平顶层选择器 —— 嵌套写法会让作用域属性落在中间导致规则失配。 */
+.crypt-page :deep(.el-tabs) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* tab 头（标签栏）不参与高度分配 */
+.crypt-page :deep(.el-tabs__header) {
+  flex-shrink: 0;
+}
+
+.crypt-page :deep(.el-tabs__content) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 12px 4px 0;
+  overflow: hidden;
+}
+
+.crypt-page :deep(.el-tab-pane) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 4px;
 }
 
 .grid2 {
@@ -474,6 +508,8 @@ async function doHash() {
   grid-template-columns: 1fr 1fr;
   gap: 18px;
   margin-top: 14px;
+  flex: 1;
+  min-height: 0;
 }
 
 .pane {
@@ -483,6 +519,9 @@ async function doHash() {
   padding: 14px;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 8px;
+  min-height: 0;
+  /* 内容超出时由 pane 内部滚动，页面本身不产生纵向滚动条 */
+  overflow-y: auto;
 }
 
 .field-row {
@@ -490,6 +529,7 @@ async function doHash() {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  flex-shrink: 0;
 
   .fl {
     color: var(--el-text-color-secondary);
@@ -518,6 +558,7 @@ async function doHash() {
   font-size: var(--yd-font-xs);
 }
 
+/* 输出区：吃掉剩余高度，不再按固定行数排布 */
 .out-block {
   display: flex;
   flex-direction: column;
@@ -525,6 +566,9 @@ async function doHash() {
   padding: 12px;
   background: var(--el-fill-color-light);
   border-radius: 6px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 
   .out-line {
     display: flex;
@@ -538,7 +582,19 @@ async function doHash() {
   }
 }
 
+/* 结果 textarea：撑满 pane 剩余高度（模板里已去掉 :rows） */
+.result {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 .result :deep(textarea) {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  resize: none;
   color: var(--el-color-success);
 }
 </style>

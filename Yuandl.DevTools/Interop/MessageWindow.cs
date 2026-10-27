@@ -21,7 +21,9 @@ namespace Yuandl.DevTools.Interop;
 /// </remarks>
 internal sealed class MessageWindow : IDisposable
 {
-    /// <summary>HWND_MESSAGE —— 消息专用窗口的固定父句柄。</summary>
+    /// <summary>
+    /// HWND_MESSAGE —— 消息专用窗口的固定父句柄。
+    /// </summary>
     private static readonly IntPtr HwndMessage = new(-3);
 
     private readonly HwndSource _source;
@@ -44,10 +46,14 @@ internal sealed class MessageWindow : IDisposable
         _source = new HwndSource(parameters);
     }
 
-    /// <summary>供 Win32 API（<c>RegisterHotKey</c> / <c>Shell_NotifyIcon</c>）使用的窗口句柄。</summary>
+    /// <summary>
+    /// 供 Win32 API（<c>RegisterHotKey</c> / <c>Shell_NotifyIcon</c>）使用的窗口句柄。
+    /// </summary>
     public IntPtr Handle => _source.Handle;
 
-    /// <summary>WPF 消息源，交给热键 / 托盘服务挂消息钩子。</summary>
+    /// <summary>
+    /// WPF 消息源，交给热键 / 托盘服务挂消息钩子。
+    /// </summary>
     public HwndSource Source => _source;
 
     public void Dispose() => _source.Dispose();

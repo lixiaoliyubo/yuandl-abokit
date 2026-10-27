@@ -6,12 +6,20 @@ namespace Yuandl.DevTools.Services.Data;
 /// <summary>
 /// 表查找结果。
 /// </summary>
-/// <param name="Table">解析出的表包装；失败时为 <see langword="null"/>。</param>
-/// <param name="Code">失败时的机器可读错误码（直接回给前端）。</param>
-/// <param name="Problem">失败时面向用户的说明。</param>
+/// <param name="Table">
+/// 解析出的表包装；失败时为 <see langword="null"/>。
+/// </param>
+/// <param name="Code">
+/// 失败时的机器可读错误码（直接回给前端）。
+/// </param>
+/// <param name="Problem">
+/// 失败时面向用户的说明。
+/// </param>
 internal readonly record struct AppTableLookup(IAppTable? Table, string? Code, string? Problem)
 {
-    /// <summary>是否解析成功。</summary>
+    /// <summary>
+    /// 是否解析成功。
+    /// </summary>
     public bool Ok => Table is not null;
 }
 
@@ -46,7 +54,9 @@ internal readonly record struct AppTableLookup(IAppTable? Table, string? Code, s
 /// </remarks>
 internal static class AppTableRegistry
 {
-    /// <summary>表名 → 实体类型（**白名单**，顺序即诊断输出顺序）。</summary>
+    /// <summary>
+    /// 表名 → 实体类型（**白名单**，顺序即诊断输出顺序）。
+    /// </summary>
     private static readonly Dictionary<string, Type> TableTypes = new(StringComparer.Ordinal)
     {
         ["Bookmark_Info"] = typeof(BookmarkInfo),
@@ -80,13 +90,17 @@ internal static class AppTableRegistry
     private static readonly Dictionary<string, IAppTable> Cache = new(StringComparer.Ordinal);
     private static SqlSugarScope? _cachedClient;
 
-    /// <summary>已登记的表名（诊断与前端提示用）。</summary>
+    /// <summary>
+    /// 已登记的表名（诊断与前端提示用）。
+    /// </summary>
     public static IReadOnlyCollection<string> KnownTables => TableTypes.Keys;
 
     /// <summary>
     /// 解析表名并返回可用的 CRUD 包装。
     /// </summary>
-    /// <param name="table">表名（必须命中白名单）。</param>
+    /// <param name="table">
+    /// 表名（必须命中白名单）。
+    /// </param>
     public static AppTableLookup Resolve(string? table)
     {
         if (string.IsNullOrWhiteSpace(table) || !TableTypes.TryGetValue(table.Trim(), out Type? entityType))

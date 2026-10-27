@@ -273,22 +273,28 @@ const headerCount = computed(() => result.value.parsed.entries.length)
           <span class="pane-note">{{ t('pages.httpHeaders.ui.rawNote') }}</span>
         </div>
       </template>
-      <el-table :data="result.parsed.entries" class="yd-zebra" size="small" height="220" stripe>
-        <el-table-column prop="name" :label="t('pages.httpHeaders.ui.colName')" width="280" show-overflow-tooltip>
-          <template #default="{ row }"><code class="header-name">{{ row.name }}</code></template>
-        </el-table-column>
-        <el-table-column prop="value" :label="t('pages.httpHeaders.ui.colValue')" min-width="360" show-overflow-tooltip />
-        <el-table-column label="" width="70" align="center">
-          <template #default="{ row }">
-            <el-button size="small" text @click="copyText(`${row.name}: ${row.value}`, t('pages.httpHeaders.ui.rowLabel'))">{{ t('pages.httpHeaders.ui.btnCopyRow') }}</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+      <div class="table-fill">
+        <el-table :data="result.parsed.entries" class="yd-zebra" size="small" height="100%" stripe>
+          <el-table-column prop="name" :label="t('pages.httpHeaders.ui.colName')" width="280" show-overflow-tooltip>
+            <template #default="{ row }"><code class="header-name">{{ row.name }}</code></template>
+          </el-table-column>
+          <el-table-column prop="value" :label="t('pages.httpHeaders.ui.colValue')" min-width="360" show-overflow-tooltip />
+          <el-table-column label="" width="70" align="center">
+            <template #default="{ row }">
+              <el-button size="small" text @click="copyText(`${row.name}: ${row.value}`, t('pages.httpHeaders.ui.rowLabel'))">{{ t('pages.httpHeaders.ui.btnCopyRow') }}</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
     </el-card>
   </div>
 </template>
 
 <style scoped lang="scss">
+/* 高度链：页面根 → 诊断卡 + 原始表卡（两者按比例吃掉剩余高度，内部各自滚动）。
+   输入区 / 摘要卡按内容自然高度。
+   🔴 根容器保留 overflow:auto —— 视口太矮时让页面整体滚动，
+      而不是把 flex:1 的卡片挤成 2px（不可见）。 */
 .http-headers {
   display: flex;
   flex-direction: column;
@@ -306,6 +312,18 @@ const headerCount = computed(() => result.value.parsed.entries.length)
     flex-direction: column;
     gap: 8px;
     padding: 12px 16px;
+  }
+}
+
+/* 摘要卡：按内容自然高度 */
+.summary-card {
+  flex-shrink: 0;
+
+  :deep(.el-card__body) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 16px;
   }
 }
 
@@ -423,10 +441,13 @@ const headerCount = computed(() => result.value.parsed.entries.length)
   content: '· ';
 }
 
+/* 诊断卡：吃掉剩余高度，内部列表滚动 */
 .result-card {
   display: flex;
   flex-direction: column;
-  min-height: 260px;
+  flex: 1 1 auto;
+  /* 矮视口兜底：不低于 180px，宁可让页面整体滚动，也不要把诊断列表压成一条缝 */
+  min-height: 180px;
 
   :deep(.el-card__body) {
     flex: 1;
@@ -531,12 +552,18 @@ const headerCount = computed(() => result.value.parsed.entries.length)
   text-align: center;
 }
 
+/* 原始表卡：固定高度（表格内部滚动），不参与剩余高度分配 */
 .table-card {
   flex-shrink: 0;
 
   :deep(.el-card__body) {
     padding: 8px 12px;
   }
+}
+
+/* 表格填充容器：给 el-table height="100%" 一个确定高度的父级 */
+.table-fill {
+  height: 220px;
 }
 
 .header-name {

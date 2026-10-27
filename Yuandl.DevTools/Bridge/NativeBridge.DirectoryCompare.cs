@@ -19,19 +19,35 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>目录对比服务（无状态）</summary>
+    /// <summary>
+    /// 目录对比服务（无状态）
+    /// </summary>
     private static readonly DirectoryCompareService DirectoryCompareServiceInstance = new();
 
     /// <summary>
     /// 比对两个文件或两个目录。
     /// </summary>
-    /// <param name="leftPath">左侧路径（文件或目录）</param>
-    /// <param name="rightPath">右侧路径（文件或目录）</param>
-    /// <param name="compareContent">是否按 SHA-256 比内容（false 时大小相同即视为相同）</param>
-    /// <param name="ignoreCase">路径名是否忽略大小写（Windows 习惯为 true）</param>
-    /// <param name="includeSame">结果里是否带上"相同"的条目</param>
-    /// <param name="excludeGlobs">排除的目录/文件名，逗号分隔（支持 * 与 ?）</param>
-    /// <param name="maxEntries">最多扫描条目数，钳制在 100–500000</param>
+    /// <param name="leftPath">
+    /// 左侧路径（文件或目录）
+    /// </param>
+    /// <param name="rightPath">
+    /// 右侧路径（文件或目录）
+    /// </param>
+    /// <param name="compareContent">
+    /// 是否按 SHA-256 比内容（false 时大小相同即视为相同）
+    /// </param>
+    /// <param name="ignoreCase">
+    /// 路径名是否忽略大小写（Windows 习惯为 true）
+    /// </param>
+    /// <param name="includeSame">
+    /// 结果里是否带上"相同"的条目
+    /// </param>
+    /// <param name="excludeGlobs">
+    /// 排除的目录/文件名，逗号分隔（支持 * 与 ?）
+    /// </param>
+    /// <param name="maxEntries">
+    /// 最多扫描条目数，钳制在 100–500000
+    /// </param>
     public async Task<string> DirCompare(
         string leftPath,
         string rightPath,

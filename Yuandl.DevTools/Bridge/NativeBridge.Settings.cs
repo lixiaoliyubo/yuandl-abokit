@@ -58,7 +58,7 @@ public sealed partial class NativeBridge
     /// 清单/基地址/模型名由 <c>ListAiProviders</c> 从注册表给，页面不直接消费原始段。
     /// </remarks>
     private static readonly string[] ReadableRoots =
-        ["App", "Features", "Ffmpeg", "Adb", "Music", "Database", "AiApiKeys"];
+        ["App", "Features", "Ffmpeg", "Adb", "Scrcpy", "Music", "Database", "AiApiKeys"];
 
     /// <summary>
     /// 读取设置页需要的全部配置（**含敏感段原值**）。
@@ -169,7 +169,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>数据库当前生效状态（脱敏）—— 与只读入口同源，不额外解析。</summary>
+    /// <summary>
+    /// 数据库当前生效状态（脱敏）—— 与只读入口同源，不额外解析。
+    /// </summary>
     private static object BuildDatabaseSnapshot()
     {
         AppDatabase db = AppDatabase.Shared;
@@ -436,7 +438,9 @@ public sealed partial class NativeBridge
     /* 关于                                                                     */
     /* ---------------------------------------------------------------------- */
 
-    /// <summary>设置页「关于」卡片的信息（一次往返给齐，避免多个只读小桥接）。</summary>
+    /// <summary>
+    /// 设置页「关于」卡片的信息（一次往返给齐，避免多个只读小桥接）。
+    /// </summary>
     public Task<string> GetAboutInfo()
     {
         try
@@ -476,14 +480,19 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 校验工具路径（FFmpeg / ADB 的 exe 路径是否真实存在）。
     /// </summary>
-    /// <param name="kind">工具类型：<c>ffmpeg</c> 或 <c>adb</c>（大小写不敏感）。</param>
-    /// <param name="path">用户填写的路径。</param>
+    /// <param name="kind">
+    /// 工具类型：<c>ffmpeg</c> / <c>adb</c> / <c>scrcpy</c>（大小写不敏感）。
+    /// </param>
+    /// <param name="path">
+    /// 用户填写的路径。
+    /// </param>
     public Task<string> CheckToolPath(string kind, string path)
     {
         string expected = kind?.Trim().ToLowerInvariant() switch
         {
             "ffmpeg" => "ffmpeg.exe",
             "adb" => "adb.exe",
+            "scrcpy" => "scrcpy.exe",
             _ => string.Empty,
         };
 
@@ -530,8 +539,12 @@ public sealed partial class NativeBridge
     /* AI 供应商清单（内置 + 自定义）                                            */
     /* ---------------------------------------------------------------------- */
 
-    /// <summary>列出全部 AI 供应商（内置 4 家 + 用户在设置页添加的自定义项）。</summary>
-    /// <remarks>只回"键 / 显示名 / 基地址 / 模型名 / 是否已配置 Key"，**绝不回 Key 明文**。</remarks>
+    /// <summary>
+    /// 列出全部 AI 供应商（内置 4 家 + 用户在设置页添加的自定义项）。
+    /// </summary>
+    /// <remarks>
+    /// 只回"键 / 显示名 / 基地址 / 模型名 / 是否已配置 Key"，**绝不回 Key 明文**。
+    /// </remarks>
     public Task<string> ListAiProviders()
     {
         try
@@ -616,7 +629,9 @@ public sealed partial class NativeBridge
     /// <remarks>
     /// 内置项拒绝删除 —— 删了会让旧数据里的平台名解析不到。
     /// </remarks>
-    /// <param name="name">供应商键。</param>
+    /// <param name="name">
+    /// 供应商键。
+    /// </param>
     public Task<string> DeleteAiProvider(string name)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -690,8 +705,16 @@ public sealed partial class NativeBridge
     }
 }
 
-/// <summary>新增/更新 AI 供应商的入参。</summary>
-/// <param name="Name">供应商键（用户起名；同时是 <c>AiApiKeys</c> 里的键）。</param>
-/// <param name="BaseUrl">OpenAI 兼容基地址。</param>
-/// <param name="Model">默认模型名。</param>
+/// <summary>
+/// 新增/更新 AI 供应商的入参。
+/// </summary>
+/// <param name="Name">
+/// 供应商键（用户起名；同时是 <c>AiApiKeys</c> 里的键）。
+/// </param>
+/// <param name="BaseUrl">
+/// OpenAI 兼容基地址。
+/// </param>
+/// <param name="Model">
+/// 默认模型名。
+/// </param>
 internal sealed record AiProviderPatch(string? Name, string? BaseUrl, string? Model);

@@ -34,7 +34,9 @@ public sealed partial class NativeBridge
 {
     private MouseKeySession? _mouseKeySession;
 
-    /// <summary>键鼠会话（懒建；钩子随会话复用，不做反复创建销毁）。</summary>
+    /// <summary>
+    /// 键鼠会话（懒建；钩子随会话复用，不做反复创建销毁）。
+    /// </summary>
     private MouseKeySession MouseKey =>
         _mouseKeySession ??= new MouseKeySession(_dispatcher, _eventHub);
 
@@ -45,9 +47,15 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 开始录制。
     /// </summary>
-    /// <param name="recordKeyboard"><c>"true"</c> / <c>"false"</c>（桥接参数只收字符串）。</param>
-    /// <param name="recordMouse">同上。</param>
-    /// <param name="hideWindow">同上；为真时把宿主窗口最小化，避免录到自己的界面。</param>
+    /// <param name="recordKeyboard">
+    /// <c>"true"</c> / <c>"false"</c>（桥接参数只收字符串）。
+    /// </param>
+    /// <param name="recordMouse">
+    /// 同上。
+    /// </param>
+    /// <param name="hideWindow">
+    /// 同上；为真时把宿主窗口最小化，避免录到自己的界面。
+    /// </param>
     /// <remarks>
     /// 失败（装不上钩子，通常被安全软件拦截）时回 <c>ok:false</c>，由页面提示。
     /// 此时**不会**置"录制中"状态，页面据此把按钮复原。
@@ -80,7 +88,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 停止录制并把累积的脚本文本回给前端。
     /// </summary>
-    /// <param name="restoreWindow">是否把窗口从最小化恢复（与开始时的"隐藏当前窗口"配对）。</param>
+    /// <param name="restoreWindow">
+    /// 是否把窗口从最小化恢复（与开始时的"隐藏当前窗口"配对）。
+    /// </param>
     /// <remarks>
     /// 幂等：未在录制时回空串，不报错 —— 页面卸载 / 关窗等清理路径不该产生错误分支。
     /// </remarks>
@@ -105,9 +115,15 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 回放脚本。
     /// </summary>
-    /// <param name="script">脚本文本（逐行，格式见 <see cref="MockScriptFormat"/>）。</param>
-    /// <param name="count">循环次数（<c>&lt;1</c> 视为 1）。</param>
-    /// <param name="startSeconds">开始前倒计时秒数（<c>&lt;0</c> 视为 0）。</param>
+    /// <param name="script">
+    /// 脚本文本（逐行，格式见 <see cref="MockScriptFormat"/>）。
+    /// </param>
+    /// <param name="count">
+    /// 循环次数（<c>&lt;1</c> 视为 1）。
+    /// </param>
+    /// <param name="startSeconds">
+    /// 开始前倒计时秒数（<c>&lt;0</c> 视为 0）。
+    /// </param>
     /// <remarks>
     /// 🔴 回放体整段丢到**后台线程**：<see cref="MouseKeySession.PlayAsync"/> 里是同步节流
     /// （每条 200ms + 每次按键 100ms），放 UI 线程会把界面冻住。

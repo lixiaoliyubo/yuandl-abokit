@@ -31,13 +31,19 @@ namespace Yuandl.DevTools.Services.Serial;
 /// </remarks>
 public sealed class SerialPortService : IDisposable
 {
-    /// <summary>可选的波特率（固定项，顺序固定）。</summary>
+    /// <summary>
+    /// 可选的波特率（固定项，顺序固定）。
+    /// </summary>
     public static readonly string[] BaudRates = { "9600", "19200", "38400", "57600", "115200" };
 
-    /// <summary>可选的校验位（按索引 0~4 映射，名称顺序固定）。</summary>
+    /// <summary>
+    /// 可选的校验位（按索引 0~4 映射，名称顺序固定）。
+    /// </summary>
     public static readonly string[] Parities = { "NONE", "ODD", "EVEN", "MARK", "SPACE" };
 
-    /// <summary>可选的数据位（默认选中索引 3 = 8）。</summary>
+    /// <summary>
+    /// 可选的数据位（默认选中索引 3 = 8）。
+    /// </summary>
     public static readonly string[] DataBitsOptions = { "5", "6", "7", "8" };
 
     /// <summary>
@@ -45,7 +51,9 @@ public sealed class SerialPortService : IDisposable
     /// </summary>
     public static readonly string[] StopBitsOptions = { "1", "2" };
 
-    /// <summary>接收区时间戳格式（<c>ToString("【yyyy-MM-dd HH:mm:ss:ffff】")</c>）。</summary>
+    /// <summary>
+    /// 接收区时间戳格式（<c>ToString("【yyyy-MM-dd HH:mm:ss:ffff】")</c>）。
+    /// </summary>
     private const string TimeFormat = "【yyyy-MM-dd HH:mm:ss:ffff】";
 
     private readonly Action<SerialState> _onState;
@@ -54,7 +62,9 @@ public sealed class SerialPortService : IDisposable
 
     private readonly SerialPort _port = new();
 
-    /// <summary>显示缓冲（接收区文本镜像；十六进制切换时就地重编码）。</summary>
+    /// <summary>
+    /// 显示缓冲（接收区文本镜像；十六进制切换时就地重编码）。
+    /// </summary>
     private string _rxText = string.Empty;
 
     private int _rxCount;
@@ -65,8 +75,12 @@ public sealed class SerialPortService : IDisposable
     private string _portText = string.Empty;
     private bool _disposed;
 
-    /// <summary>构造服务。</summary>
-    /// <param name="onState">状态回推（开关/计数/状态文本变化时调用）。</param>
+    /// <summary>
+    /// 构造服务。
+    /// </summary>
+    /// <param name="onState">
+    /// 状态回推（开关/计数/状态文本变化时调用）。
+    /// </param>
     /// <param name="onRx">
     /// 接收区文本回推。第二参数 <c>append</c>：<see langword="true"/> 表示追加一段，
     /// <see langword="false"/> 表示**整体替换**（十六进制切换、取消暂停时使用）。
@@ -91,7 +105,9 @@ public sealed class SerialPortService : IDisposable
         return ports;
     }
 
-    /// <summary>取当前状态快照。</summary>
+    /// <summary>
+    /// 取当前状态快照。
+    /// </summary>
     public SerialState GetState()
     {
         lock (_gate)
@@ -103,11 +119,21 @@ public sealed class SerialPortService : IDisposable
     /// <summary>
     /// 打开串口。
     /// </summary>
-    /// <param name="portName">串口号。</param>
-    /// <param name="baudRate">波特率文本。</param>
-    /// <param name="parity">校验位名称（<c>NONE</c>/<c>ODD</c>/<c>EVEN</c>/<c>MARK</c>/<c>SPACE</c>）。</param>
-    /// <param name="dataBits">数据位文本。</param>
-    /// <param name="stopBits">停止位文本（<c>1</c>/<c>2</c>）。</param>
+    /// <param name="portName">
+    /// 串口号。
+    /// </param>
+    /// <param name="baudRate">
+    /// 波特率文本。
+    /// </param>
+    /// <param name="parity">
+    /// 校验位名称（<c>NONE</c>/<c>ODD</c>/<c>EVEN</c>/<c>MARK</c>/<c>SPACE</c>）。
+    /// </param>
+    /// <param name="dataBits">
+    /// 数据位文本。
+    /// </param>
+    /// <param name="stopBits">
+    /// 停止位文本（<c>1</c>/<c>2</c>）。
+    /// </param>
     /// <remarks>
     /// 「打开/关闭」拆成 <see cref="Open"/> / <see cref="Close"/> 两个显式方法，
     /// 由前端按当前状态选择。
@@ -163,7 +189,9 @@ public sealed class SerialPortService : IDisposable
         }
     }
 
-    /// <summary>关闭串口并刷新串口列表。</summary>
+    /// <summary>
+    /// 关闭串口并刷新串口列表。
+    /// </summary>
     public SerialResult Close()
     {
         try
@@ -188,8 +216,12 @@ public sealed class SerialPortService : IDisposable
     /// <summary>
     /// 手动发送当前发送区内容。
     /// </summary>
-    /// <param name="text">发送区文本（十六进制模式下为十六进制串）。</param>
-    /// <param name="txHex">是否处于"十六进制发送"模式。</param>
+    /// <param name="text">
+    /// 发送区文本（十六进制模式下为十六进制串）。
+    /// </param>
+    /// <param name="txHex">
+    /// 是否处于"十六进制发送"模式。
+    /// </param>
     /// <remarks>
     /// 不检查串口是否打开，未打开时靠 <c>Write</c> 抛异常 → 统一提示（固定行为）。
     /// </remarks>
@@ -232,8 +264,12 @@ public sealed class SerialPortService : IDisposable
         }
     }
 
-    /// <summary>发送文件内容。</summary>
-    /// <param name="filePath">文件路径（前端经 <c>file.pickOpen</c> 选择）。</param>
+    /// <summary>
+    /// 发送文件内容。
+    /// </summary>
+    /// <param name="filePath">
+    /// 文件路径（前端经 <c>file.pickOpen</c> 选择）。
+    /// </param>
     /// <remarks>
     /// 注意：<c>SerialPort.Encoding</c> 默认 ASCII 且写的是 <c>string</c>，
     /// 中文会收到「？」—— 固定行为。
@@ -259,8 +295,12 @@ public sealed class SerialPortService : IDisposable
         }
     }
 
-    /// <summary>切换"十六进制显示"。</summary>
-    /// <param name="hex">是否启用十六进制显示。</param>
+    /// <summary>
+    /// 切换"十六进制显示"。
+    /// </summary>
+    /// <param name="hex">
+    /// 是否启用十六进制显示。
+    /// </param>
     /// <remarks>
     /// 对**已有显示文本**就地重编码：开启时用 <c>Encoding.Default.GetBytes</c> 转十六进制，
     /// 关闭时把十六进制解回字节再解码。空文本时不做任何处理。
@@ -280,8 +320,12 @@ public sealed class SerialPortService : IDisposable
         return SerialResult.Success;
     }
 
-    /// <summary>切换"显示接收时间"（仅影响后续接收行的前缀）。</summary>
-    /// <param name="show">是否显示时间。</param>
+    /// <summary>
+    /// 切换"显示接收时间"（仅影响后续接收行的前缀）。
+    /// </summary>
+    /// <param name="show">
+    /// 是否显示时间。
+    /// </param>
     public SerialResult SetRxShowTime(bool show)
     {
         lock (_gate)
@@ -299,7 +343,9 @@ public sealed class SerialPortService : IDisposable
     /// 暂停期间不再追加显示，但**计数照常**，
     /// 恢复时一次性回推完整缓冲，不丢数据。
     /// </remarks>
-    /// <param name="paused">是否暂停显示。</param>
+    /// <param name="paused">
+    /// 是否暂停显示。
+    /// </param>
     public SerialResult SetPaused(bool paused)
     {
         string full;
@@ -318,7 +364,9 @@ public sealed class SerialPortService : IDisposable
         return SerialResult.Success;
     }
 
-    /// <summary>清空接收区。</summary>
+    /// <summary>
+    /// 清空接收区。
+    /// </summary>
     public SerialResult ClearRx()
     {
         lock (_gate)
@@ -333,8 +381,12 @@ public sealed class SerialPortService : IDisposable
     /// <summary>
     /// 保存接收区内容到文件。
     /// </summary>
-    /// <param name="filePath">保存路径（前端经 <c>file.pickSave</c> 选择）。</param>
-    /// <remarks>写失败按结果模式回报，不抛出。</remarks>
+    /// <param name="filePath">
+    /// 保存路径（前端经 <c>file.pickSave</c> 选择）。
+    /// </param>
+    /// <remarks>
+    /// 写失败按结果模式回报，不抛出。
+    /// </remarks>
     public SerialResult SaveRx(string filePath)
     {
         try
@@ -356,7 +408,9 @@ public sealed class SerialPortService : IDisposable
         }
     }
 
-    /// <summary>清空收发计数。</summary>
+    /// <summary>
+    /// 清空收发计数。
+    /// </summary>
     public SerialResult ClearCounters()
     {
         lock (_gate)
@@ -372,9 +426,15 @@ public sealed class SerialPortService : IDisposable
     /// <summary>
     /// 文本 ↔ 十六进制互转（供发送框就地转换复用）。
     /// </summary>
-    /// <param name="text">待转换文本。</param>
-    /// <param name="toHex"><see langword="true"/> = 转十六进制；<see langword="false"/> = 十六进制转文本。</param>
-    /// <returns>转换结果；空串原样返回。</returns>
+    /// <param name="text">
+    /// 待转换文本。
+    /// </param>
+    /// <param name="toHex">
+    /// <see langword="true"/> = 转十六进制；<see langword="false"/> = 十六进制转文本。
+    /// </param>
+    /// <returns>
+    /// 转换结果；空串原样返回。
+    /// </returns>
     public static string ConvertText(string text, bool toHex)
     {
         if (string.IsNullOrEmpty(text))
@@ -398,7 +458,9 @@ public sealed class SerialPortService : IDisposable
         return Encoding.Default.GetString(parsed);
     }
 
-    /// <summary>释放（关闭串口；页面卸载时调用）。</summary>
+    /// <summary>
+    /// 释放（关闭串口；页面卸载时调用）。
+    /// </summary>
     public void Dispose()
     {
         if (_disposed)
@@ -497,7 +559,9 @@ public sealed class SerialPortService : IDisposable
         PushState();
     }
 
-    /// <summary>把十六进制串解析为字节。</summary>
+    /// <summary>
+    /// 把十六进制串解析为字节。
+    /// </summary>
     /// <remarks>
     /// <b>已知怪癖</b>：奇数长度时把 0 插在**倒数第二位**（<c>Insert(Length - 1, "0")</c>），
     /// 而不是补在末尾。例：<c>"ABC" → "AB0C"</c>（0xAB, 0x0C），而非直觉的 <c>"ABC0"</c>。
@@ -518,7 +582,9 @@ public sealed class SerialPortService : IDisposable
         return bytesHex;
     }
 
-    /// <summary>回推状态（须在锁外调用）。</summary>
+    /// <summary>
+    /// 回推状态（须在锁外调用）。
+    /// </summary>
     private void PushState()
     {
         SerialState state;
@@ -530,7 +596,9 @@ public sealed class SerialPortService : IDisposable
         _onState(state);
     }
 
-    /// <summary>组装状态快照（调用方须已持锁）。</summary>
+    /// <summary>
+    /// 组装状态快照（调用方须已持锁）。
+    /// </summary>
     private SerialState SnapshotLocked() => new(
         _port.IsOpen,
         _portText,

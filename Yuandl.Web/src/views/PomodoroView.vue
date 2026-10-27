@@ -37,7 +37,59 @@ const dailyDone = ref<Record<string, number>>({})
 const today = computed(() => new Date().toISOString().slice(0, 10))
 const todayCount = computed(() => dailyDone.value[today.value] ?? 0)
 
+/** 闹铃设置的持久化键（与每日统计分开存，互不影响）。 */
+const ALARM_KEY = 'yd-pomodoro-alarm'
+
+/** 阶段结束是否闹铃。 */
+const alarmEnabled = ref(true)
+/** 响铃时长（秒）。 */
+const alarmDuration = ref(5)
+/** 响铃次数。 */
+const alarmRepeat = ref(3)
+/** 定时提醒时刻（null = 不启用）。 */
+const alarmAt = ref<Date | null>(null)
+
 let timer: ReturnType<typeof setInterval> | null = null
+
+/**
+ * 读取闹铃设置。
+ *
+ * 🔴 损坏数据一律忽略（保持默认值），不让一条坏记录把整页弄崩。
+ */
+function loadAlarmSettings(): void {
+  try {
+    const raw = localStorage.getItem(ALARM_KEY)
+    if (!raw) return
+    const saved = JSON.parse(raw) as {
+      enabled?: boolean
+      duration?: number
+      repeat?: number
+    }
+    alarmEnabled.value = saved.enabled ?? true
+    alarmDuration.value = saved.duration ?? 5
+    alarmRepeat.value = saved.repeat ?? 3
+  } catch {
+    /* 忽略损坏数据 */
+  }
+}
+
+/** 保存闹铃设置（任一字段变化时调用）。 */
+function saveAlarmSettings(): void {
+  try {
+    localStorage.setItem(
+      ALARM_KEY,
+      JSON.stringify({
+        enabled: alarmEnabled.value,
+        duration: alarmDuration.value,
+        repeat: alarmRepeat.value,
+      }),
+    )
+  } catch {
+    /* 忽略 */
+  }
+}
+
+watch([alarmEnabled, alarmDuration, alarmRepeat], saveAlarmSettings)
 
 /** 返回阶段分钟。 */
 function phaseMinutes(p: Phase): number {
@@ -72,26 +124,38 @@ function bumpToday(): void {
   }
 }
 
-/** 返回 beep。 */
-function beep(times = 2): void {
-  if (!soundOn.value) return
+/**
+ * 播放闹铃。
+ *
+ * 🔴 2026-10-27 按 UI/UX 优化方案参数化：原先固定 3 声、不可配置。
+ *    现在「响铃时长」决定整段闹铃的期望时长，「响铃次数」决定蜂鸣几声；
+ *    次数不足时以次数为准（不为了凑时长而多响）。
+ *    `soundOn` 是总开关，`alarmEnabled` 是「阶段结束闹铃」开关，两者都开才响。
+ */
+function beep(): void {
+  if (!soundOn.value || !alarmEnabled.value) return
   try {
     const ctx = new AudioContext()
-    for (let i = 0; i < times; i++) {
+    const repeat = Math.max(1, alarmRepeat.value)
+    const period = 0.6
+    const tone = 0.45
+    for (let i = 0; i < repeat; i++) {
       const osc = ctx.createOscillator()
       const gain = ctx.createGain()
       osc.connect(gain)
       gain.connect(ctx.destination)
       osc.type = 'sine'
       osc.frequency.value = 880
-      const t = ctx.currentTime + i * 0.6
+      const t = ctx.currentTime + i * period
       gain.gain.setValueAtTime(0.001, t)
       gain.gain.exponentialRampToValueAtTime(0.3, t + 0.05)
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45)
+      gain.gain.exponentialRampToValueAtTime(0.001, t + tone)
       osc.start(t)
-      osc.stop(t + 0.5)
+      osc.stop(t + tone)
     }
-    setTimeout(() => void ctx.close(), times * 600 + 500)
+    // 期望时长与实际次数取小者，再留 500ms 收尾余量
+    const totalMs = Math.min(alarmDuration.value * 1000, repeat * period * 1000) + 500
+    setTimeout(() => void ctx.close(), totalMs)
   } catch {
     /* 音频不可用静默 */
   }
@@ -172,7 +236,7 @@ function tickAccurate(): void {
       lastTick = now
       if (remaining.value <= 0) {
         remaining.value = 0
-        beep(3)
+        beep()
         nextPhase()
       }
     }
@@ -183,9 +247,50 @@ watch(running, (v) => {
   else if (timer) clearInterval(timer)
 })
 
-onMounted(loadStats)
+/** 定时提醒的检查定时器。 */
+let alarmTimer: ReturnType<typeof setInterval> | null = null
+/** 已触发过的「日期+时分」键 —— 保证当天同一时刻只响一次。 */
+let alarmFiredFor = ''
+
+/**
+ * 每 30 秒检查一次「定时提醒」。
+ *
+ * 🔴 用 `alarmFiredFor` 记忆已触发的「日期+时:分」，
+ *    否则 30 秒一次的轮询会在同一分钟内重复触发。
+ */
+function startAlarmClock(): void {
+  alarmTimer = setInterval(() => {
+    if (!alarmEnabled.value || !alarmAt.value) return
+
+    const now = new Date()
+    const target = alarmAt.value
+    const key = `${now.toDateString()}-${target.getHours()}:${target.getMinutes()}`
+
+    if (
+      now.getHours() === target.getHours() &&
+      now.getMinutes() === target.getMinutes() &&
+      alarmFiredFor !== key
+    ) {
+      alarmFiredFor = key
+      beep()
+      ElNotification({
+        title: t('pages.pomodoro.notifyAlarm'),
+        message: t('pages.pomodoro.notifyAlarmMsg'),
+        type: 'warning',
+        duration: 10000,
+      })
+    }
+  }, 30_000)
+}
+
+onMounted(() => {
+  loadStats()
+  loadAlarmSettings()
+  startAlarmClock()
+})
 onBeforeUnmount(() => {
   if (timer) clearInterval(timer)
+  if (alarmTimer) clearInterval(alarmTimer)
   document.title = baseTitle
 })
 
@@ -307,6 +412,27 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
             <span>{{ t('pages.pomodoro.labelLongInterval') }}</span><el-input-number v-model="roundsBeforeLong" :min="2" :max="10" size="small" /> {{ t('pages.pomodoro.unitFocusRounds') }}
           </div>
           <el-checkbox v-model="soundOn">{{ t('pages.pomodoro.optSound') }}</el-checkbox>
+
+          <!-- 🔴 2026-10-27 按 UI/UX 优化方案新增闹铃设置 -->
+          <div class="set-row">
+            <span>{{ t('pages.pomodoro.labelAlarm') }}</span>
+            <el-switch v-model="alarmEnabled" />
+          </div>
+          <div class="set-row">
+            <span>{{ t('pages.pomodoro.labelAlarmDuration') }}</span>
+            <el-input-number v-model="alarmDuration" :min="1" :max="30" size="small" />
+            {{ t('pages.pomodoro.unitSeconds') }}
+          </div>
+          <div class="set-row">
+            <span>{{ t('pages.pomodoro.labelAlarmRepeat') }}</span>
+            <el-input-number v-model="alarmRepeat" :min="1" :max="10" size="small" />
+            {{ t('pages.pomodoro.unitTimes') }}
+          </div>
+          <div class="set-row">
+            <span>{{ t('pages.pomodoro.labelAlarmAt') }}</span>
+            <el-time-picker v-model="alarmAt" format="HH:mm" placeholder="--:--" clearable />
+          </div>
+
           <div class="tip">{{ t('pages.pomodoro.tip') }}</div>
         </div>
       </div>

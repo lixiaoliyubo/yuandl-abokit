@@ -25,7 +25,9 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>已登记的连接（sessionId → 配置）。仅存配置，不存 client。</summary>
+    /// <summary>
+    /// 已登记的连接（sessionId → 配置）。仅存配置，不存 client。
+    /// </summary>
     private static readonly Dictionary<string, DatabaseConnectionConfig> DbBrowseSessions = new(StringComparer.Ordinal);
 
     private static readonly object DbBrowseGate = new();
@@ -33,8 +35,12 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 登记一条连接并立即测试连通性。
     /// </summary>
-    /// <param name="connectionString">完整连接串（服务端自动识别类型）</param>
-    /// <returns>sessionId + 类型 + 服务端版本</returns>
+    /// <param name="connectionString">
+    /// 完整连接串（服务端自动识别类型）
+    /// </param>
+    /// <returns>
+    /// sessionId + 类型 + 服务端版本
+    /// </returns>
     public Task<string> DbBrowseConnect(string connectionString)
     {
         return Task.Run(() =>
@@ -66,7 +72,9 @@ public sealed partial class NativeBridge
         });
     }
 
-    /// <summary>释放一条连接登记。</summary>
+    /// <summary>
+    /// 释放一条连接登记。
+    /// </summary>
     public Task<string> DbBrowseDisconnect(string sessionId)
     {
         lock (DbBrowseGate)
@@ -76,7 +84,9 @@ public sealed partial class NativeBridge
         return Task.FromResult(BridgeResult.OkJson(new { ok = true }));
     }
 
-    /// <summary>列出全部表与视图。</summary>
+    /// <summary>
+    /// 列出全部表与视图。
+    /// </summary>
     public Task<string> DbBrowseTables(string sessionId)
     {
         return Task.Run(() =>
@@ -100,7 +110,9 @@ public sealed partial class NativeBridge
         });
     }
 
-    /// <summary>列出某表的字段。</summary>
+    /// <summary>
+    /// 列出某表的字段。
+    /// </summary>
     public Task<string> DbBrowseColumns(string sessionId, string table)
     {
         return Task.Run(() =>
@@ -127,9 +139,15 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 执行 SQL。桥接层只做转发 + 闸门，SQL 本体由服务校验。
     /// </summary>
-    /// <param name="sessionId">连接会话</param>
-    /// <param name="sql">待执行 SQL</param>
-    /// <param name="maxRows">查询语句的最大返回行数</param>
+    /// <param name="sessionId">
+    /// 连接会话
+    /// </param>
+    /// <param name="sql">
+    /// 待执行 SQL
+    /// </param>
+    /// <param name="maxRows">
+    /// 查询语句的最大返回行数
+    /// </param>
     /// <param name="allowWrite">
     /// 是否读写模式。由前端「读写模式」开关显式打开（带二次确认弹窗）。
     /// <c>"1"</c>/<c>"true"</c> 为开，其余为只读。即使开启，<c>DROP</c>/<c>TRUNCATE</c>/
@@ -201,7 +219,9 @@ public sealed partial class NativeBridge
         });
     }
 
-    /// <summary>取会话配置；不存在时给统一错误文案。</summary>
+    /// <summary>
+    /// 取会话配置；不存在时给统一错误文案。
+    /// </summary>
     private static bool TryGetDbSession(string sessionId, out DatabaseConnectionConfig? cfg, out string? error)
     {
         lock (DbBrowseGate)

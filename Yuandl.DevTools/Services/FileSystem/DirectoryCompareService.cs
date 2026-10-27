@@ -25,13 +25,19 @@ namespace Yuandl.DevTools.Services.FileSystem;
 /// </remarks>
 public sealed class DirectoryCompareService
 {
-    /// <summary>默认最多比对的条目数（超出截断，防误选 <c>C:\</c> 把界面撑死）。</summary>
+    /// <summary>
+    /// 默认最多比对的条目数（超出截断，防误选 <c>C:\</c> 把界面撑死）。
+    /// </summary>
     public const int DefaultMaxEntries = 60_000;
 
-    /// <summary>单个文件超过该大小且开启了内容比对时，退化为只比大小（读 2GB 不现实）。</summary>
+    /// <summary>
+    /// 单个文件超过该大小且开启了内容比对时，退化为只比大小（读 2GB 不现实）。
+    /// </summary>
     private const long ContentCompareSizeLimit = 512L * 1024 * 1024;
 
-    /// <summary>目录树条目（仅内部用，输出前会被铺平）。</summary>
+    /// <summary>
+    /// 目录树条目（仅内部用，输出前会被铺平）。
+    /// </summary>
     private sealed class TreeEntry
     {
         public required string RelativePath { get; init; }
@@ -41,10 +47,14 @@ public sealed class DirectoryCompareService
         public string? Hash { get; set; }
     }
 
-    /// <summary>单个差异项（对前端可见）。</summary>
+    /// <summary>
+    /// 单个差异项（对前端可见）。
+    /// </summary>
     public sealed class DiffItem
     {
-        /// <summary>相对路径（用 <c>/</c> 归一，便于跨平台对照）。</summary>
+        /// <summary>
+        /// 相对路径（用 <c>/</c> 归一，便于跨平台对照）。
+        /// </summary>
         public required string Path { get; init; }
 
         /// <summary>
@@ -53,23 +63,35 @@ public sealed class DirectoryCompareService
         /// </summary>
         public required string Kind { get; init; }
 
-        /// <summary>左侧大小（不存在时为 0）</summary>
+        /// <summary>
+        /// 左侧大小（不存在时为 0）
+        /// </summary>
         public long LeftSize { get; init; }
 
-        /// <summary>右侧大小（不存在时为 0）</summary>
+        /// <summary>
+        /// 右侧大小（不存在时为 0）
+        /// </summary>
         public long RightSize { get; init; }
 
-        /// <summary>左侧修改时间（ISO 8601 本地时间串；不存在时为空）</summary>
+        /// <summary>
+        /// 左侧修改时间（ISO 8601 本地时间串；不存在时为空）
+        /// </summary>
         public string LeftModified { get; init; } = "";
 
-        /// <summary>右侧修改时间（ISO 8601 本地时间串；不存在时为空）</summary>
+        /// <summary>
+        /// 右侧修改时间（ISO 8601 本地时间串；不存在时为空）
+        /// </summary>
         public string RightModified { get; init; } = "";
 
-        /// <summary>判定为 modified 的**原因**（`size` / `content` / `time-only`）</summary>
+        /// <summary>
+        /// 判定为 modified 的**原因**（`size` / `content` / `time-only`）
+        /// </summary>
         public string Reason { get; init; } = "";
     }
 
-    /// <summary>对比统计（对前端可见）。</summary>
+    /// <summary>
+    /// 对比统计（对前端可见）。
+    /// </summary>
     public sealed class DiffSummary
     {
         public int Added { get; init; }
@@ -81,14 +103,20 @@ public sealed class DirectoryCompareService
         public bool Truncated { get; init; }
         public long ElapsedMs { get; init; }
 
-        /// <summary>读不了 / 被占用的路径（不算失败，只如实列出）</summary>
+        /// <summary>
+        /// 读不了 / 被占用的路径（不算失败，只如实列出）
+        /// </summary>
         public List<OutcomeWarning> Warnings { get; init; } = [];
     }
 
-    /// <summary>对比结果（对前端可见）。</summary>
+    /// <summary>
+    /// 对比结果（对前端可见）。
+    /// </summary>
     public sealed class DiffOutcome
     {
-        /// <summary>失败信息（词条键 + 参数）；为 null 表示对比成功</summary>
+        /// <summary>
+        /// 失败信息（词条键 + 参数）；为 null 表示对比成功
+        /// </summary>
         public OutcomeFailure? Failure { get; init; }
         public DiffSummary Summary { get; init; } = new();
         public List<DiffItem> Items { get; init; } = [];
@@ -97,13 +125,27 @@ public sealed class DirectoryCompareService
     /// <summary>
     /// 比对两个路径。
     /// </summary>
-    /// <param name="leftPath">左侧文件或目录</param>
-    /// <param name="rightPath">右侧文件或目录</param>
-    /// <param name="compareContent">是否按 SHA-256 比内容（否则大小相同即视为相同）</param>
-    /// <param name="ignoreCase">路径名是否忽略大小写（Windows 默认 true）</param>
-    /// <param name="includeSame">结果里是否带上"相同"的条目</param>
-    /// <param name="excludeGlobs">排除的目录/文件名（逗号分隔，通配 <c>*</c> <c>?</c>）</param>
-    /// <param name="maxEntries">最多比对条目数</param>
+    /// <param name="leftPath">
+    /// 左侧文件或目录
+    /// </param>
+    /// <param name="rightPath">
+    /// 右侧文件或目录
+    /// </param>
+    /// <param name="compareContent">
+    /// 是否按 SHA-256 比内容（否则大小相同即视为相同）
+    /// </param>
+    /// <param name="ignoreCase">
+    /// 路径名是否忽略大小写（Windows 默认 true）
+    /// </param>
+    /// <param name="includeSame">
+    /// 结果里是否带上"相同"的条目
+    /// </param>
+    /// <param name="excludeGlobs">
+    /// 排除的目录/文件名（逗号分隔，通配 <c>*</c> <c>?</c>）
+    /// </param>
+    /// <param name="maxEntries">
+    /// 最多比对条目数
+    /// </param>
     public Task<DiffOutcome> CompareAsync(
         string leftPath,
         string rightPath,
@@ -316,7 +358,9 @@ public sealed class DirectoryCompareService
         };
     }
 
-    /// <summary>判断一个同名条目算不算"已改"，返回原因（空串 = 相同）。</summary>
+    /// <summary>
+    /// 判断一个同名条目算不算"已改"，返回原因（空串 = 相同）。
+    /// </summary>
     private static string ClassifyReason(TreeEntry left, TreeEntry right, bool compareContent, List<OutcomeWarning> warnings)
     {
         if (left.Size != right.Size)
@@ -343,7 +387,9 @@ public sealed class DirectoryCompareService
         return string.Equals(left.Hash, right.Hash, StringComparison.OrdinalIgnoreCase) ? "" : "content";
     }
 
-    /// <summary>算 SHA-256；读不了就记 warning 并回空串（后面的判定会退化为"按大小相同"）。</summary>
+    /// <summary>
+    /// 算 SHA-256；读不了就记 warning 并回空串（后面的判定会退化为"按大小相同"）。
+    /// </summary>
     private static string SafeHash(string absolutePath, List<OutcomeWarning> warnings)
     {
         try
@@ -360,7 +406,9 @@ public sealed class DirectoryCompareService
         }
     }
 
-    /// <summary>递归扫描目录，返回"相对路径 → 条目"（相对路径用 <c>/</c> 归一）。</summary>
+    /// <summary>
+    /// 递归扫描目录，返回"相对路径 → 条目"（相对路径用 <c>/</c> 归一）。
+    /// </summary>
     private static Dictionary<string, TreeEntry> Walk(
         string root,
         string[] excludePatterns,
@@ -437,7 +485,9 @@ public sealed class DirectoryCompareService
         return map;
     }
 
-    /// <summary>单文件模式：把文件本身当成一个固定 key 的条目。</summary>
+    /// <summary>
+    /// 单文件模式：把文件本身当成一个固定 key 的条目。
+    /// </summary>
     private static Dictionary<string, TreeEntry> SingleFile(string path, string side, List<OutcomeWarning> warnings)
     {
         var map = new Dictionary<string, TreeEntry>(StringComparer.Ordinal);
@@ -470,7 +520,9 @@ public sealed class DirectoryCompareService
         }
     }
 
-    /// <summary>通配匹配（<c>*</c> / <c>?</c>），大小写不敏感 —— 按 Windows 习惯。</summary>
+    /// <summary>
+    /// 通配匹配（<c>*</c> / <c>?</c>），大小写不敏感 —— 按 Windows 习惯。
+    /// </summary>
     private static bool IsExcluded(string name, string prefix, string[] patterns)
     {
         if (patterns.Length == 0)
@@ -487,7 +539,9 @@ public sealed class DirectoryCompareService
         return false;
     }
 
-    /// <summary>轻量通配（只支持 <c>*</c> 与 <c>?</c>，够用且无正则编译开销）。</summary>
+    /// <summary>
+    /// 轻量通配（只支持 <c>*</c> 与 <c>?</c>，够用且无正则编译开销）。
+    /// </summary>
     private static bool WildcardMatch(string text, string pattern)
     {
         int t = 0, p = 0, star = -1, mark = 0;

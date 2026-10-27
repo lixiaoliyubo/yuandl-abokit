@@ -46,7 +46,9 @@ public partial class MusicLyricWindow : Window
         };
     }
 
-    /// <summary>会话每帧推送的歌词行。</summary>
+    /// <summary>
+    /// 会话每帧推送的歌词行。
+    /// </summary>
     public void UpdateState(MusicSnapshot s) => LyricText.Text = s.LyricLine;
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => _session.ToggleLyric();

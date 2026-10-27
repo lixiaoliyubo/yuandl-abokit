@@ -31,10 +31,14 @@ internal static class SystemCursors
 
     private const string IBeamValueName = "IBeam";
 
-    /// <summary><c>SPI_SETCURSORS</c></summary>
+    /// <summary>
+    /// <c>SPI_SETCURSORS</c>
+    /// </summary>
     private const uint SpiSetCursors = 0x0057;
 
-    /// <summary><c>SPIF_SENDCHANGE</c> —— 不带它的话变更不会立即生效。</summary>
+    /// <summary>
+    /// <c>SPIF_SENDCHANGE</c> —— 不带它的话变更不会立即生效。
+    /// </summary>
     private const uint SpifSendChange = 0x02;
 
     private static readonly object Gate = new();
@@ -42,7 +46,9 @@ internal static class SystemCursors
     private static string? _originalArrow;
     private static string? _originalIBeam;
 
-    /// <summary>是否处于"已替换"状态（用于幂等与安全还原）。</summary>
+    /// <summary>
+    /// 是否处于"已替换"状态（用于幂等与安全还原）。
+    /// </summary>
     public static bool IsApplied { get; private set; }
 
     /// <summary>
@@ -80,7 +86,9 @@ internal static class SystemCursors
         }
     }
 
-    /// <summary>还原系统光标（幂等；未替换过时是空操作）。</summary>
+    /// <summary>
+    /// 还原系统光标（幂等；未替换过时是空操作）。
+    /// </summary>
     public static void Restore()
     {
         lock (Gate)
@@ -107,7 +115,9 @@ internal static class SystemCursors
         }
     }
 
-    /// <summary>首次替换前记录原值（只在为空时读取，避免把"我们写的值"当成原值）。</summary>
+    /// <summary>
+    /// 首次替换前记录原值（只在为空时读取，避免把"我们写的值"当成原值）。
+    /// </summary>
     private static void Backup()
     {
         if (_originalArrow is null)
@@ -121,7 +131,9 @@ internal static class SystemCursors
         }
     }
 
-    /// <summary>原值缺失时退回系统默认光标路径；再取不到就返回原值（<c>Write</c> 会跳过空串）。</summary>
+    /// <summary>
+    /// 原值缺失时退回系统默认光标路径；再取不到就返回原值（<c>Write</c> 会跳过空串）。
+    /// </summary>
     private static string ResolveFallback(string? original, string defaultFileName)
     {
         if (!string.IsNullOrWhiteSpace(original))

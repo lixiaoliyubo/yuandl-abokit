@@ -48,8 +48,12 @@ public sealed partial class NativeBridge
         public Dictionary<string, string> Headers { get; init; } = new();
     }
 
-    /// <summary>启动 Mock 服务（已在运行则先停旧的，单实例替换语义）。</summary>
-    /// <param name="rulesJson">[{ method, path, statusCode, delayMs, body, headers:{} }]</param>
+    /// <summary>
+    /// 启动 Mock 服务（已在运行则先停旧的，单实例替换语义）。
+    /// </summary>
+    /// <param name="rulesJson">
+    /// [{ method, path, statusCode, delayMs, body, headers:{} }]
+    /// </param>
     public Task<string> MockServerStart(string rulesJson)
     {
         MockRule[] rules;
@@ -117,17 +121,23 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>前端传入的期望端口（Start 前设置；0 = 随机）。</summary>
+    /// <summary>
+    /// 前端传入的期望端口（Start 前设置；0 = 随机）。
+    /// </summary>
     private string _mockPortHint = "0";
 
-    /// <summary>带端口号的启动（供前端指定固定端口）。</summary>
+    /// <summary>
+    /// 带端口号的启动（供前端指定固定端口）。
+    /// </summary>
     public Task<string> MockServerStart2(string rulesJson, string port)
     {
         _mockPortHint = port ?? "0";
         return MockServerStart(rulesJson);
     }
 
-    /// <summary>停止 Mock 服务。</summary>
+    /// <summary>
+    /// 停止 Mock 服务。
+    /// </summary>
     public Task<string> MockServerStop()
     {
         lock (MockGate)
@@ -153,7 +163,9 @@ public sealed partial class NativeBridge
         _mock = null;
     }
 
-    /// <summary>查询状态（前端进入页面时恢复用）。</summary>
+    /// <summary>
+    /// 查询状态（前端进入页面时恢复用）。
+    /// </summary>
     public Task<string> MockServerStatus()
     {
         lock (MockGate)
@@ -167,7 +179,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>拉取最近日志（前端轮询）。</summary>
+    /// <summary>
+    /// 拉取最近日志（前端轮询）。
+    /// </summary>
     public Task<string> MockServerLogs()
     {
         lock (MockGate)

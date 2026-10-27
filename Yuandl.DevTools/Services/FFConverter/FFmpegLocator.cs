@@ -19,7 +19,9 @@ namespace Yuandl.DevTools.Services.FFConverter;
 /// </remarks>
 internal static class FFmpegLocator
 {
-    /// <summary>解析到的 ffmpeg.exe 绝对路径；找不到时为 <see langword="null"/>。</summary>
+    /// <summary>
+    /// 解析到的 ffmpeg.exe 绝对路径；找不到时为 <see langword="null"/>。
+    /// </summary>
     public static string? Resolve()
     {
         // 1) 环境变量显式指定

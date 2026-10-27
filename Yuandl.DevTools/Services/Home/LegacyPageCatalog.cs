@@ -5,9 +5,15 @@ namespace Yuandl.DevTools.Services.Home;
 /// <summary>
 /// 旧页面的**元数据**（图标 / 所属组）—— 页头「加入收藏」写库时要用。
 /// </summary>
-/// <param name="Name">旧页面类名（<c>NavigationCard.Name</c>，也是收藏键）。</param>
-/// <param name="Icon">旧 <c>[GalleryPage]</c> 的图标名（Fluent，如 <c>Bug24</c>）。</param>
-/// <param name="ToolType">所属工具组。</param>
+/// <param name="Name">
+/// 旧页面类名（<c>NavigationCard.Name</c>，也是收藏键）。
+/// </param>
+/// <param name="Icon">
+/// 旧 <c>[GalleryPage]</c> 的图标名（Fluent，如 <c>Bug24</c>）。
+/// </param>
+/// <param name="ToolType">
+/// 所属工具组。
+/// </param>
 /// <remarks>
 /// 🔴 <b>标题与描述已移出本表</b>：界面文案 100% 归前端词条
 /// （标题 <c>pages.routeTitles.&lt;key&gt;</c>、描述 <c>pages.homeCardDesc.&lt;key&gt;</c>），
@@ -19,7 +25,9 @@ public sealed record LegacyPageMeta(
     string Icon,
     PageToolEnum ToolType)
 {
-    /// <summary>是否系统页（<see cref="PageToolEnum.Node"/>）—— 这类页**不显示**收藏按钮。</summary>
+    /// <summary>
+    /// 是否系统页（<see cref="PageToolEnum.Node"/>）—— 这类页**不显示**收藏按钮。
+    /// </summary>
     public bool IsSystem => ToolType == PageToolEnum.Node;
 }
 
@@ -39,7 +47,9 @@ public sealed record LegacyPageMeta(
 /// </remarks>
 internal static class LegacyPageCatalog
 {
-    /// <summary>旧页面类名 → 元数据。</summary>
+    /// <summary>
+    /// 旧页面类名 → 元数据。
+    /// </summary>
     private static readonly Dictionary<string, LegacyPageMeta> Pages = new(StringComparer.Ordinal)
     {
         // ---- Encoding（8）----
@@ -123,7 +133,9 @@ internal static class LegacyPageCatalog
         ["SettingsPage"] = new("SettingsPage", "Settings24", PageToolEnum.Node),
     };
 
-    /// <summary>按旧页面类名取元数据。</summary>
+    /// <summary>
+    /// 按旧页面类名取元数据。
+    /// </summary>
     public static LegacyPageMeta? Find(string? legacyPageName)
     {
         if (string.IsNullOrWhiteSpace(legacyPageName))
@@ -134,6 +146,8 @@ internal static class LegacyPageCatalog
         return Pages.TryGetValue(legacyPageName.Trim(), out LegacyPageMeta? meta) ? meta : null;
     }
 
-    /// <summary>全部条目（e2e 交叉校验用：应与 <see cref="LegacyPageRoutes.All"/> 的键集一致）。</summary>
+    /// <summary>
+    /// 全部条目（e2e 交叉校验用：应与 <see cref="LegacyPageRoutes.All"/> 的键集一致）。
+    /// </summary>
     public static IReadOnlyDictionary<string, LegacyPageMeta> All => Pages;
 }

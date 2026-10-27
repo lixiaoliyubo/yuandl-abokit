@@ -14,12 +14,14 @@ namespace Yuandl.DevTools.Services.Cleanup;
 /// 清理阶段只删除用户在扫描结果中勾选的项。
 /// </para>
 /// <para>
-/// 日志走 <see cref="Debug.WriteLine(string)"/>。
+/// 日志走 <see cref="AppLog.Debug(string)"/>。
 /// </para>
 /// </remarks>
 public sealed class RegistryCleanupService : ICleanupService
 {
-    /// <summary>初始化注册表清理命令。</summary>
+    /// <summary>
+    /// 初始化注册表清理命令。
+    /// </summary>
     public List<CleanupCommand> InitializeCommands()
     {
         var commands = new List<CleanupCommand>
@@ -116,11 +118,13 @@ public sealed class RegistryCleanupService : ICleanupService
             },
         };
 
-        Debug.WriteLine($"[Cleanup] 初始化了 {commands.Count} 个注册表清理命令");
+        AppLog.Debug($"[Cleanup] 初始化了 {commands.Count} 个注册表清理命令");
         return commands;
     }
 
-    /// <summary>扫描注册表，找出指向不存在文件/目录的无效项。</summary>
+    /// <summary>
+    /// 扫描注册表，找出指向不存在文件/目录的无效项。
+    /// </summary>
     public List<CleanupCommand> Scan(
         List<CleanupCommand> commands,
         CancellationToken cancellationToken,
@@ -198,7 +202,7 @@ public sealed class RegistryCleanupService : ICleanupService
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[Cleanup] 扫描注册表失败: {command.Key} - {ex.Message}");
+                AppLog.Debug($"[Cleanup] 扫描注册表失败: {command.Key} - {ex.Message}");
             }
 
             progressCallback?.Invoke(new CleanupProgress
@@ -214,7 +218,9 @@ public sealed class RegistryCleanupService : ICleanupService
         return results;
     }
 
-    /// <summary>清理扫描结果中勾选的无效注册表项。</summary>
+    /// <summary>
+    /// 清理扫描结果中勾选的无效注册表项。
+    /// </summary>
     public async Task<CleanupSummary> CleanAsync(
         List<CleanupCommand> commands,
         CancellationToken cancellationToken,
@@ -254,18 +260,50 @@ public sealed class RegistryCleanupService : ICleanupService
                 continue;
             }
 
+            // 备份目录由本次执行结果带回（注册表删除不可撤销 → 清理前先导出 .reg）
+            string backupPath = string.Empty;
+
             try
             {
-                await Task.Run(() => ExecuteRegistryCleanup(command, cancellationToken), cancellationToken);
+                CleanupExecutionResult result = await Task.Run(
+                    () =>
+                    {
+                        CleanupExecutionResult r = ExecuteRegistryCleanup(command, cancellationToken, out string dir);
+                        backupPath = dir;
+                        return r;
+                    },
+                    cancellationToken);
 
-                command.Details = command.Details.Where(d => !d.IsSelected).ToList();
+                // 🔴 只移除真正删掉的明细：失败项留在列表里（前端标红并给出原因）
+                HashSet<string> failedPaths = result.Failures
+                    .Select(f => f.FullPath)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                command.Details = command.Details
+                    .Where(d => !d.IsSelected || failedPaths.Contains(d.FullPath))
+                    .ToList();
                 command.Size = command.Details.Sum(d => d.Size);
-                summary.SuccessItems++;
+
+                if (result.Failed > 0 && result.Deleted == 0)
+                {
+                    summary.FailedItems++;
+                }
+                else
+                {
+                    summary.SuccessItems++;
+                }
 
                 progressCallback?.Invoke(new CleanupProgress
                 {
-                    Status = CleanupStatus.Completed,
-                    MessageKey = "pages.junkCleaner.log.cleanDone",
+                    Status = result.Failed > 0
+                        ? CleanupStatus.PartiallyCompleted
+                        : CleanupStatus.Completed,
+                    MessageKey = result.Failed > 0
+                        ? "pages.junkCleaner.log.cleanPartial"
+                        : "pages.junkCleaner.log.cleanDone",
+                    DeletedCount = result.Deleted,
+                    FailedCount = result.Failed,
+                    Failures = result.Failures.ToList(),
+                    BackupPath = backupPath,
                     CurrentItem = command,
                     CommandIndex = i + 1,
                     TotalItems = commands.Count,
@@ -279,7 +317,7 @@ public sealed class RegistryCleanupService : ICleanupService
             catch (Exception ex)
             {
                 summary.FailedItems++;
-                Debug.WriteLine($"[Cleanup] 清理注册表失败: {command.Key} - {ex.Message}");
+                AppLog.Debug($"[Cleanup] 清理注册表失败: {command.Key} - {ex.Message}");
                 progressCallback?.Invoke(new CleanupProgress
                 {
                     Status = CleanupStatus.Failed,
@@ -295,7 +333,9 @@ public sealed class RegistryCleanupService : ICleanupService
         return summary;
     }
 
-    /// <summary>扫描无效的软件卸载条目（InstallLocation/UninstallString/DisplayIcon 均不存在）。</summary>
+    /// <summary>
+    /// 扫描无效的软件卸载条目（InstallLocation/UninstallString/DisplayIcon 均不存在）。
+    /// </summary>
     private static void ScanInvalidUninstallEntries(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -347,17 +387,19 @@ public sealed class RegistryCleanupService : ICleanupService
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
+                    AppLog.Debug($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
                 }
             }
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Cleanup] 扫描无效卸载条目失败 - {ex.Message}");
+            AppLog.Debug($"[Cleanup] 扫描无效卸载条目失败 - {ex.Message}");
         }
     }
 
-    /// <summary>扫描无效的文件关联（扩展名指向不存在的 ProgId）。</summary>
+    /// <summary>
+    /// 扫描无效的文件关联（扩展名指向不存在的 ProgId）。
+    /// </summary>
     private static void ScanInvalidFileAssociations(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -391,17 +433,19 @@ public sealed class RegistryCleanupService : ICleanupService
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
+                    AppLog.Debug($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
                 }
             }
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Cleanup] 扫描无效文件关联失败 - {ex.Message}");
+            AppLog.Debug($"[Cleanup] 扫描无效文件关联失败 - {ex.Message}");
         }
     }
 
-    /// <summary>扫描文件关联的辅助方法。</summary>
+    /// <summary>
+    /// 扫描文件关联的辅助方法。
+    /// </summary>
     private static void ScanFileAssociations(IRegistryKey classesRoot, string basePath, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         var subKeyNames = classesRoot.GetSubKeyNames();
@@ -454,7 +498,9 @@ public sealed class RegistryCleanupService : ICleanupService
         }
     }
 
-    /// <summary>扫描无效的 COM 组件（组件文件不存在）。</summary>
+    /// <summary>
+    /// 扫描无效的 COM 组件（组件文件不存在）。
+    /// </summary>
     private static void ScanInvalidCOMEntries(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -507,7 +553,7 @@ public sealed class RegistryCleanupService : ICleanupService
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
+                    AppLog.Debug($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
                 }
             }
 
@@ -533,11 +579,13 @@ public sealed class RegistryCleanupService : ICleanupService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Cleanup] 扫描无效COM组件失败 - {ex.Message}");
+            AppLog.Debug($"[Cleanup] 扫描无效COM组件失败 - {ex.Message}");
         }
     }
 
-    /// <summary>扫描无效的启动项（启动程序不存在）。</summary>
+    /// <summary>
+    /// 扫描无效的启动项（启动程序不存在）。
+    /// </summary>
     private static void ScanInvalidStartupEntries(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -583,7 +631,7 @@ public sealed class RegistryCleanupService : ICleanupService
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
+                    AppLog.Debug($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
                 }
             }
 
@@ -608,11 +656,13 @@ public sealed class RegistryCleanupService : ICleanupService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Cleanup] 扫描无效启动项失败 - {ex.Message}");
+            AppLog.Debug($"[Cleanup] 扫描无效启动项失败 - {ex.Message}");
         }
     }
 
-    /// <summary>扫描无效的类注册（类关联的可执行文件不存在）。</summary>
+    /// <summary>
+    /// 扫描无效的类注册（类关联的可执行文件不存在）。
+    /// </summary>
     private static void ScanInvalidClassEntries(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -646,17 +696,19 @@ public sealed class RegistryCleanupService : ICleanupService
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
+                    AppLog.Debug($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
                 }
             }
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Cleanup] 扫描无效类注册失败 - {ex.Message}");
+            AppLog.Debug($"[Cleanup] 扫描无效类注册失败 - {ex.Message}");
         }
     }
 
-    /// <summary>扫描类注册的辅助方法。</summary>
+    /// <summary>
+    /// 扫描类注册的辅助方法。
+    /// </summary>
     private static void ScanClassEntries(IRegistryKey classesRoot, string basePath, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         var subKeyNames = classesRoot.GetSubKeyNames();
@@ -717,7 +769,9 @@ public sealed class RegistryCleanupService : ICleanupService
         }
     }
 
-    /// <summary>创建注册表明细项。</summary>
+    /// <summary>
+    /// 创建注册表明细项。
+    /// </summary>
     private static ScanResultDetailItem CreateRegistryDetail(string name, string fullPath)
     {
         return new ScanResultDetailItem
@@ -731,7 +785,9 @@ public sealed class RegistryCleanupService : ICleanupService
         };
     }
 
-    /// <summary>扫描无效的共享DLL残留（值名指向不存在的DLL文件）。</summary>
+    /// <summary>
+    /// 扫描无效的共享DLL残留（值名指向不存在的DLL文件）。
+    /// </summary>
     private static void ScanInvalidSharedDlls(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -767,17 +823,19 @@ public sealed class RegistryCleanupService : ICleanupService
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
+                    AppLog.Debug($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
                 }
             }
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Cleanup] 扫描无效共享DLL失败 - {ex.Message}");
+            AppLog.Debug($"[Cleanup] 扫描无效共享DLL失败 - {ex.Message}");
         }
     }
 
-    /// <summary>扫描无效的应用程序路径（App Paths 默认值指向不存在的程序）。</summary>
+    /// <summary>
+    /// 扫描无效的应用程序路径（App Paths 默认值指向不存在的程序）。
+    /// </summary>
     private static void ScanInvalidAppPaths(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -815,17 +873,19 @@ public sealed class RegistryCleanupService : ICleanupService
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
+                    AppLog.Debug($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
                 }
             }
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Cleanup] 扫描无效应用程序路径失败 - {ex.Message}");
+            AppLog.Debug($"[Cleanup] 扫描无效应用程序路径失败 - {ex.Message}");
         }
     }
 
-    /// <summary>扫描无效的MUI缓存（值名指向不存在的文件）。</summary>
+    /// <summary>
+    /// 扫描无效的MUI缓存（值名指向不存在的文件）。
+    /// </summary>
     private static void ScanInvalidMuiCache(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -866,17 +926,19 @@ public sealed class RegistryCleanupService : ICleanupService
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
+                    AppLog.Debug($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
                 }
             }
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Cleanup] 扫描无效MUI缓存失败 - {ex.Message}");
+            AppLog.Debug($"[Cleanup] 扫描无效MUI缓存失败 - {ex.Message}");
         }
     }
 
-    /// <summary>扫描无效的帮助文件（值指向不存在的 .hlp/.chm 文件）。</summary>
+    /// <summary>
+    /// 扫描无效的帮助文件（值指向不存在的 .hlp/.chm 文件）。
+    /// </summary>
     private static void ScanInvalidHelpFiles(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -916,17 +978,19 @@ public sealed class RegistryCleanupService : ICleanupService
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
+                    AppLog.Debug($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
                 }
             }
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Cleanup] 扫描无效帮助文件失败 - {ex.Message}");
+            AppLog.Debug($"[Cleanup] 扫描无效帮助文件失败 - {ex.Message}");
         }
     }
 
-    /// <summary>扫描无效的字体注册（字体文件不存在）。</summary>
+    /// <summary>
+    /// 扫描无效的字体注册（字体文件不存在）。
+    /// </summary>
     private static void ScanInvalidFonts(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -970,17 +1034,19 @@ public sealed class RegistryCleanupService : ICleanupService
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
+                    AppLog.Debug($"[Cleanup] 处理注册表路径失败: {fullPath} - {ex.Message}");
                 }
             }
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Cleanup] 扫描无效字体注册失败 - {ex.Message}");
+            AppLog.Debug($"[Cleanup] 扫描无效字体注册失败 - {ex.Message}");
         }
     }
 
-    /// <summary>去掉 MUI 缓存值名的属性后缀，还原文件路径。</summary>
+    /// <summary>
+    /// 去掉 MUI 缓存值名的属性后缀，还原文件路径。
+    /// </summary>
     private static string StripMuiCacheSuffix(string valueName)
     {
         if (string.IsNullOrEmpty(valueName))
@@ -1005,7 +1071,9 @@ public sealed class RegistryCleanupService : ICleanupService
         return Environment.ExpandEnvironmentVariables(valueName);
     }
 
-    /// <summary>提取帮助文件路径（优先取值为路径，其次取值名）。</summary>
+    /// <summary>
+    /// 提取帮助文件路径（优先取值为路径，其次取值名）。
+    /// </summary>
     private static string ExtractHelpFilePath(string valueName, string value)
     {
         string candidate = value;
@@ -1022,17 +1090,64 @@ public sealed class RegistryCleanupService : ICleanupService
         return Environment.ExpandEnvironmentVariables(candidate.Trim().Trim('"'));
     }
 
-    /// <summary>判断路径是否为帮助文件（.hlp/.chm）。</summary>
+    /// <summary>
+    /// 判断路径是否为帮助文件（.hlp/.chm）。
+    /// </summary>
     private static bool IsHelpFile(string path)
     {
         return path.EndsWith(".hlp", StringComparison.OrdinalIgnoreCase) ||
                path.EndsWith(".chm", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>执行注册表清理（删除勾选的子键或键值）。</summary>
-    private static void ExecuteRegistryCleanup(CleanupCommand command, CancellationToken cancellationToken)
+    /// <summary>
+    /// 执行注册表清理（删除勾选的子键或键值）。
+    /// </summary>
+    /// <param name="command">
+    /// 清理命令。
+    /// </param>
+    /// <param name="cancellationToken">
+    /// 取消令牌。
+    /// </param>
+    /// <param name="backupPath">
+    /// 清理前导出的 .reg 备份目录（失败时为空串）。
+    /// </param>
+    /// <returns>
+    /// 执行结果（成功 / 失败数量与失败明细）。
+    /// </returns>
+    /// <remarks>
+    /// 注册表删除不可撤销，因此**先导出备份再删**：备份失败不阻塞删除（否则清理功能直接不可用），
+    /// 但删除失败的项必须如实统计并留在列表里。
+    /// </remarks>
+    private static CleanupExecutionResult ExecuteRegistryCleanup(
+        CleanupCommand command,
+        CancellationToken cancellationToken,
+        out string backupPath)
     {
         var selectedDetails = command.Details.Where(d => d.IsSelected && d.ItemType == ItemType.Registry).ToList();
+
+        // 备份目录：%TEMP%\Yuandl\junkcleaner\yyyyMMdd-HHmmss
+        backupPath = string.Empty;
+        string backupDir = Path.Combine(
+            Path.GetTempPath(),
+            "Yuandl",
+            "junkcleaner",
+            DateTime.Now.ToString("yyyyMMdd-HHmmss"));
+        try
+        {
+            Directory.CreateDirectory(backupDir);
+            backupPath = backupDir;
+        }
+        catch (Exception ex)
+        {
+            // 备份失败只记日志：不因此阻止清理，但要能从日志看出"这次没有备份"
+            AppLog.Debug($"[Cleanup] 创建注册表备份目录失败: {backupDir} - {ex.Message}");
+            backupDir = string.Empty;
+        }
+
+        int deleted = 0;
+        int failed = 0;
+        var failures = new List<CleanupFailure>();
+        int exportIndex = 0;
 
         foreach (var detail in selectedDetails)
         {
@@ -1042,8 +1157,17 @@ public sealed class RegistryCleanupService : ICleanupService
             {
                 if (!TrySplitRegistryPath(detail.FullPath, out var baseKey, out var subKeyPath) || baseKey == null)
                 {
-                    Debug.WriteLine($"[Cleanup] 无效的注册表路径: {detail.FullPath}");
+                    failed++;
+                    failures.Add(new CleanupFailure(detail.FullPath, "invalidRegistryPath"));
+                    AppLog.Debug($"[Cleanup] 无效的注册表路径: {detail.FullPath}");
                     continue;
+                }
+
+                // 清理前导出（值类型导出所在键即可，整键导出能覆盖单个值）
+                if (backupDir.Length > 0)
+                {
+                    exportIndex++;
+                    TryExportRegistryKey(detail.FullPath, backupDir, exportIndex);
                 }
 
                 // 部分类型是"键"下的"值"，其余类型是"子键"
@@ -1052,6 +1176,8 @@ public sealed class RegistryCleanupService : ICleanupService
                     using var key = baseKey.OpenSubKey(subKeyPath, true);
                     if (key == null)
                     {
+                        // 扫描与清理之间键已消失：不算失败（目标已不存在）
+                        deleted++;
                         continue;
                     }
 
@@ -1063,16 +1189,67 @@ public sealed class RegistryCleanupService : ICleanupService
                     baseKey.DeleteSubKeyTree(subKeyPath, false);
                 }
 
-                Debug.WriteLine($"[Cleanup] 已删除注册表项: {detail.FullPath}");
+                deleted++;
+                AppLog.Debug($"[Cleanup] 已删除注册表项: {detail.FullPath}");
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[Cleanup] 删除注册表项失败: {detail.FullPath} - {ex.Message}");
+                // 异常原文属于数据，透传给前端填入 {detail}
+                failed++;
+                failures.Add(new CleanupFailure(detail.FullPath, ex.Message));
+                AppLog.Debug($"[Cleanup] 删除注册表项失败: {detail.FullPath} - {ex.Message}");
             }
+        }
+
+        return new CleanupExecutionResult(deleted, failed, 0, failures);
+    }
+
+    /// <summary>
+    /// 用 reg.exe 导出注册表项到备份目录（失败只记日志，不阻塞删除）。
+    /// </summary>
+    /// <param name="fullPath">
+    /// 注册表完整路径（<c>HKCU\Software\...</c>）。
+    /// </param>
+    /// <param name="backupDir">
+    /// 备份目录。
+    /// </param>
+    /// <param name="index">
+    /// 本次清理内的序号（用于生成不重名的文件名）。
+    /// </param>
+    private static void TryExportRegistryKey(string fullPath, string backupDir, int index)
+    {
+        try
+        {
+            // 文件名：序号 + 路径去掉反斜杠（避免非法字符），过长时截断
+            string safeName = fullPath.Replace('\\', '_').Replace(':', '_');
+            if (safeName.Length > 80)
+            {
+                safeName = safeName.Substring(0, 80);
+            }
+
+            string file = Path.Combine(backupDir, $"{index:D3}_{safeName}.reg");
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = Path.Combine(Environment.SystemDirectory, "reg.exe"),
+                Arguments = $"export \"{fullPath}\" \"{file}\" /y",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+
+            using var process = Process.Start(startInfo);
+            process?.WaitForExit(5000);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Debug($"[Cleanup] 导出注册表备份失败: {fullPath} - {ex.Message}");
         }
     }
 
-    /// <summary>判断该清理类型是删除"值"还是删除"子键"。</summary>
+    /// <summary>
+    /// 判断该清理类型是删除"值"还是删除"子键"。
+    /// </summary>
     private static bool IsValueCleanupType(CleanupCommandType type)
     {
         return type is CleanupCommandType.CleanInvalidStartupEntries
@@ -1082,7 +1259,9 @@ public sealed class RegistryCleanupService : ICleanupService
             or CleanupCommandType.CleanInvalidFonts;
     }
 
-    /// <summary>拆分注册表完整路径为根键与子键路径。</summary>
+    /// <summary>
+    /// 拆分注册表完整路径为根键与子键路径。
+    /// </summary>
     private static bool TrySplitRegistryPath(string fullPath, out IRegistryKey? baseKey, out string subKeyPath)
     {
         baseKey = null;
@@ -1112,7 +1291,9 @@ public sealed class RegistryCleanupService : ICleanupService
         return true;
     }
 
-    /// <summary>检查指定的扩展名是否为系统关键扩展名。</summary>
+    /// <summary>
+    /// 检查指定的扩展名是否为系统关键扩展名。
+    /// </summary>
     private static bool IsSystemExtension(string extension)
     {
         // 系统关键扩展名不应被清理
@@ -1125,7 +1306,9 @@ public sealed class RegistryCleanupService : ICleanupService
         return Array.Exists(systemExtensions, ext => ext.Equals(extension, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>检查类键名是否为系统关键类键（删除会导致程序/快捷方式无法打开）。</summary>
+    /// <summary>
+    /// 检查类键名是否为系统关键类键（删除会导致程序/快捷方式无法打开）。
+    /// </summary>
     private static bool IsSystemClassKey(string subKeyName)
     {
         var systemClassKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -1139,7 +1322,9 @@ public sealed class RegistryCleanupService : ICleanupService
         return systemClassKeys.Contains(subKeyName);
     }
 
-    /// <summary>检查指定的程序标识符（ProgId）是否有效。</summary>
+    /// <summary>
+    /// 检查指定的程序标识符（ProgId）是否有效。
+    /// </summary>
     private static bool IsValidFileAssociation(string progId)
     {
         try
@@ -1153,7 +1338,9 @@ public sealed class RegistryCleanupService : ICleanupService
         }
     }
 
-    /// <summary>从命令行字符串中提取可执行文件路径。</summary>
+    /// <summary>
+    /// 从命令行字符串中提取可执行文件路径。
+    /// </summary>
     private static string ExtractExecutablePath(string commandLine)
     {
         try
@@ -1194,7 +1381,9 @@ public sealed class RegistryCleanupService : ICleanupService
         }
     }
 
-    /// <summary>从 DisplayIcon 值中提取图标/可执行文件路径（去掉引号与图标索引）。</summary>
+    /// <summary>
+    /// 从 DisplayIcon 值中提取图标/可执行文件路径（去掉引号与图标索引）。
+    /// </summary>
     private static string ExtractIconPath(string displayIcon)
     {
         try

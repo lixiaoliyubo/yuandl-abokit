@@ -32,13 +32,27 @@ namespace Yuandl.DevTools.Services.Optimize;
 /// </remarks>
 internal static class OptimizeSnapshotStore
 {
-    /// <summary>快照里记录的一个注册表值。</summary>
-    /// <param name="Hive">根键名（<c>HKEY_CURRENT_USER</c> / <c>HKEY_LOCAL_MACHINE</c>）。</param>
-    /// <param name="Path">键路径。</param>
-    /// <param name="Name">值名（空串表示默认值）。</param>
-    /// <param name="Existed">写入前该值是否已存在。</param>
-    /// <param name="Kind">值类型（<see cref="RegistryTypeKind"/>）。</param>
-    /// <param name="Value">原值的序列化文本（<paramref name="Existed"/> 为 false 时为空）。</param>
+    /// <summary>
+    /// 快照里记录的一个注册表值。
+    /// </summary>
+    /// <param name="Hive">
+    /// 根键名（<c>HKEY_CURRENT_USER</c> / <c>HKEY_LOCAL_MACHINE</c>）。
+    /// </param>
+    /// <param name="Path">
+    /// 键路径。
+    /// </param>
+    /// <param name="Name">
+    /// 值名（空串表示默认值）。
+    /// </param>
+    /// <param name="Existed">
+    /// 写入前该值是否已存在。
+    /// </param>
+    /// <param name="Kind">
+    /// 值类型（<see cref="RegistryTypeKind"/>）。
+    /// </param>
+    /// <param name="Value">
+    /// 原值的序列化文本（<paramref name="Existed"/> 为 false 时为空）。
+    /// </param>
     internal sealed record SnapshotValue(
         [property: JsonPropertyName("hive")] string Hive,
         [property: JsonPropertyName("path")] string Path,
@@ -47,23 +61,35 @@ internal static class OptimizeSnapshotStore
         [property: JsonPropertyName("kind")] RegistryTypeKind Kind,
         [property: JsonPropertyName("value")] string? Value);
 
-    /// <summary>快照文件里的值类型分档（与注册表值类型对应，只覆盖本页用到的几种）。</summary>
+    /// <summary>
+    /// 快照文件里的值类型分档（与注册表值类型对应，只覆盖本页用到的几种）。
+    /// </summary>
     internal enum RegistryTypeKind
     {
-        /// <summary>不存在 / 未知</summary>
+        /// <summary>
+        /// 不存在 / 未知
+        /// </summary>
         None = 0,
 
-        /// <summary>DWORD（int）</summary>
+        /// <summary>
+        /// DWORD（int）
+        /// </summary>
         Dword = 1,
 
-        /// <summary>字符串</summary>
+        /// <summary>
+        /// 字符串
+        /// </summary>
         String = 2,
 
-        /// <summary>二进制</summary>
+        /// <summary>
+        /// 二进制
+        /// </summary>
         Binary = 3,
     }
 
-    /// <summary>快照文件整体结构。</summary>
+    /// <summary>
+    /// 快照文件整体结构。
+    /// </summary>
     private sealed record SnapshotFile(
         [property: JsonPropertyName("createdAt")] DateTimeOffset CreatedAt,
         [property: JsonPropertyName("values")] List<SnapshotValue> Values);
@@ -74,7 +100,9 @@ internal static class OptimizeSnapshotStore
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    /// <summary>快照文件路径（用户级，不需要管理员权限）。</summary>
+    /// <summary>
+    /// 快照文件路径（用户级，不需要管理员权限）。
+    /// </summary>
     private static string SnapshotPath
     {
         get
@@ -91,10 +119,18 @@ internal static class OptimizeSnapshotStore
     /// <summary>
     /// 记录一个值"写入前的状态"。同一 (hive, path, name) 已存在记录时**不覆盖**（保留最早的那份）。
     /// </summary>
-    /// <param name="root">根键。</param>
-    /// <param name="path">键路径。</param>
-    /// <param name="name">值名（空串为默认值）。</param>
-    /// <returns>记录成功返回 <see langword="true"/>。</returns>
+    /// <param name="root">
+    /// 根键。
+    /// </param>
+    /// <param name="path">
+    /// 键路径。
+    /// </param>
+    /// <param name="name">
+    /// 值名（空串为默认值）。
+    /// </param>
+    /// <returns>
+    /// 记录成功返回 <see langword="true"/>。
+    /// </returns>
     /// <remarks>
     /// 🔴 <b>失败不能阻断主流程</b>：快照是"附加保障"，写不进快照文件不应该导致用户改设置失败。
     /// 但失败要在 <see cref="Debug"/> 留痕，便于排查。
@@ -124,12 +160,14 @@ internal static class OptimizeSnapshotStore
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Optimize] 记录快照失败（{path}\\{name}）：{ex.Message}");
+            AppLog.Debug($"[Optimize] 记录快照失败（{path}\\{name}）：{ex.Message}");
             return false;
         }
     }
 
-    /// <summary>是否已有可用快照。</summary>
+    /// <summary>
+    /// 是否已有可用快照。
+    /// </summary>
     public static bool HasSnapshot()
     {
         try
@@ -145,7 +183,9 @@ internal static class OptimizeSnapshotStore
         }
     }
 
-    /// <summary>快照创建时间（无快照返回 <see langword="null"/>）。</summary>
+    /// <summary>
+    /// 快照创建时间（无快照返回 <see langword="null"/>）。
+    /// </summary>
     public static DateTimeOffset? SnapshotCreatedAt()
     {
         try
@@ -165,7 +205,9 @@ internal static class OptimizeSnapshotStore
     /// <summary>
     /// 用快照还原注册表，然后清空快照。
     /// </summary>
-    /// <returns>结构化结果（成功 / 失败条数、是否无记录、异常原文）；摘要文案由前端渲染。</returns>
+    /// <returns>
+    /// 结构化结果（成功 / 失败条数、是否无记录、异常原文）；摘要文案由前端渲染。
+    /// </returns>
     /// <remarks>
     /// 🔴 <b>逐条独立还原</b>：一条失败（例如该键已被系统策略接管、无写权限）不影响其余条目。
     /// 结果里同时给出成功与失败数，让用户知道"还原了几项、还有几项没还原"。
@@ -207,27 +249,41 @@ internal static class OptimizeSnapshotStore
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Optimize] 还原快照失败：{ex.Message}");
+            AppLog.Debug($"[Optimize] 还原快照失败：{ex.Message}");
             return new SnapshotRestoreResult(0, 0, NoRecord: false, ErrorDetail: ex.Message);
         }
     }
 
-    /// <summary>快照还原结果（🔴 只给结构化数据，文案归前端）。</summary>
-    /// <param name="Restored">成功还原的条目数。</param>
-    /// <param name="Failed">还原失败的条目数。</param>
-    /// <param name="NoRecord">快照里没有可还原记录。</param>
-    /// <param name="ErrorDetail">还原过程异常原文（无异常时为 null，属数据不翻译）。</param>
+    /// <summary>
+    /// 快照还原结果（🔴 只给结构化数据，文案归前端）。
+    /// </summary>
+    /// <param name="Restored">
+    /// 成功还原的条目数。
+    /// </param>
+    /// <param name="Failed">
+    /// 还原失败的条目数。
+    /// </param>
+    /// <param name="NoRecord">
+    /// 快照里没有可还原记录。
+    /// </param>
+    /// <param name="ErrorDetail">
+    /// 还原过程异常原文（无异常时为 null，属数据不翻译）。
+    /// </param>
     public readonly record struct SnapshotRestoreResult(
         int Restored,
         int Failed,
         bool NoRecord,
         string? ErrorDetail)
     {
-        /// <summary>是否全部还原成功。</summary>
+        /// <summary>
+        /// 是否全部还原成功。
+        /// </summary>
         public bool Success => !NoRecord && Failed == 0 && ErrorDetail is null;
     }
 
-    /// <summary>丢弃快照（不还原）。</summary>
+    /// <summary>
+    /// 丢弃快照（不还原）。
+    /// </summary>
     public static void Clear()
     {
         try
@@ -239,7 +295,7 @@ internal static class OptimizeSnapshotStore
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Optimize] 清空快照失败：{ex.Message}");
+            AppLog.Debug($"[Optimize] 清空快照失败：{ex.Message}");
         }
     }
 
@@ -301,7 +357,7 @@ internal static class OptimizeSnapshotStore
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Optimize] 还原 {entry.Path}\\{entry.Name} 失败：{ex.Message}");
+            AppLog.Debug($"[Optimize] 还原 {entry.Path}\\{entry.Name} 失败：{ex.Message}");
             return false;
         }
     }
@@ -335,7 +391,7 @@ internal static class OptimizeSnapshotStore
         catch (Exception ex)
         {
             // 文件坏了就当没有（不能让坏文件阻断主流程），但要留痕
-            Debug.WriteLine($"[Optimize] 快照文件损坏，已忽略：{ex.Message}");
+            AppLog.Debug($"[Optimize] 快照文件损坏，已忽略：{ex.Message}");
             return new SnapshotFile(DateTimeOffset.Now, []);
         }
     }

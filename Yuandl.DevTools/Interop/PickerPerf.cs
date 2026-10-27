@@ -34,11 +34,15 @@ namespace Yuandl.DevTools.Interop;
 /// </remarks>
 internal static class PickerPerf
 {
-    /// <summary>是否启用（读一次环境变量，避免热路径上反复查）。</summary>
+    /// <summary>
+    /// 是否启用（读一次环境变量，避免热路径上反复查）。
+    /// </summary>
     private static readonly bool Active =
         Environment.GetEnvironmentVariable("YUANDL_PICKER_PERF") == "1";
 
-    /// <summary>原始采样行。</summary>
+    /// <summary>
+    /// 原始采样行。
+    /// </summary>
     /// <remarks>
     /// 写入端跨线程（钩子 / 采样线程 / UI 线程都有），但**同一时刻只有一个写入者**：
     /// 采样线程产出时 UI 线程只在等它，反之亦然。为稳妥再加一道锁 —— 采样频率是 60Hz，
@@ -64,7 +68,9 @@ internal static class PickerPerf
     private static int _monitorCount;
     private static long _monitorUs;
 
-    /// <summary>本轮 <c>Publish</c> 发出的序号 → 发出时刻（TickCount64），用于量前端往返时延。</summary>
+    /// <summary>
+    /// 本轮 <c>Publish</c> 发出的序号 → 发出时刻（TickCount64），用于量前端往返时延。
+    /// </summary>
     private static long _lastPublishTick;
     private static int _lastPublishId;
 
@@ -101,7 +107,9 @@ internal static class PickerPerf
         _lastPublishId = 0;
     }
 
-    /// <summary>一次全局钩子回调的总耗时（微秒）。🔴 这段时间整个系统的鼠标输入被挂起。</summary>
+    /// <summary>
+    /// 一次全局钩子回调的总耗时（微秒）。🔴 这段时间整个系统的鼠标输入被挂起。
+    /// </summary>
     internal static void Hook(long elapsedUs)
     {
         if (!Active)
@@ -114,8 +122,12 @@ internal static class PickerPerf
         Add($"hook,{_hookCount},{elapsedUs}");
     }
 
-    /// <summary>采样线程一次"读屏 + 出帧"的耗时（微秒）。</summary>
-    /// <param name="forced">是否由滚轮/进入放大镜触发的补采（位置没变也采）。</param>
+    /// <summary>
+    /// 采样线程一次"读屏 + 出帧"的耗时（微秒）。
+    /// </summary>
+    /// <param name="forced">
+    /// 是否由滚轮/进入放大镜触发的补采（位置没变也采）。
+    /// </param>
     internal static void Sample(long elapsedUs, bool forced)
     {
         if (!Active)
@@ -133,7 +145,9 @@ internal static class PickerPerf
         Add(FormattableString.Invariant($"sample,{_sampleCount},{elapsedUs},{(forced ? 1 : 0)}"));
     }
 
-    /// <summary>UI 线程应用一帧的分段耗时（微秒）。</summary>
+    /// <summary>
+    /// UI 线程应用一帧的分段耗时（微秒）。
+    /// </summary>
     internal static void Apply(long totalUs, long hudUs, long magnifierUs, long publishUs, bool positionChanged, bool colorChanged)
     {
         if (!Active)
@@ -150,7 +164,9 @@ internal static class PickerPerf
             $"apply,{_applyCount},{totalUs},{hudUs},{magnifierUs},{publishUs},{(positionChanged ? 1 : 0)},{(colorChanged ? 1 : 0)}"));
     }
 
-    /// <summary>一次「点在哪个显示器上」的查询耗时（微秒）。</summary>
+    /// <summary>
+    /// 一次「点在哪个显示器上」的查询耗时（微秒）。
+    /// </summary>
     internal static void MonitorLookup(long elapsedUs)
     {
         if (!Active)
@@ -163,7 +179,9 @@ internal static class PickerPerf
         Add(FormattableString.Invariant($"monitor,{_monitorCount},{elapsedUs}"));
     }
 
-    /// <summary>一次颜色发布（宿主 → 前端）。</summary>
+    /// <summary>
+    /// 一次颜色发布（宿主 → 前端）。
+    /// </summary>
     internal static void Publish(long elapsedUs)
     {
         if (!Active)
@@ -177,7 +195,9 @@ internal static class PickerPerf
         _lastPublishId = _publishCount;
     }
 
-    /// <summary>前端回填浮窗文案（前端 → 宿主）；记录它与最近一次发布的时延。</summary>
+    /// <summary>
+    /// 前端回填浮窗文案（前端 → 宿主）；记录它与最近一次发布的时延。
+    /// </summary>
     internal static void OverlayBack(long elapsedUs)
     {
         if (!Active)
@@ -192,7 +212,9 @@ internal static class PickerPerf
         Add(FormattableString.Invariant($"overlay,{_lastPublishId},{roundTripMs},{elapsedUs}"));
     }
 
-    /// <summary>会话结束：把原始采样落盘。</summary>
+    /// <summary>
+    /// 会话结束：把原始采样落盘。
+    /// </summary>
     internal static void Flush()
     {
         if (!Active)

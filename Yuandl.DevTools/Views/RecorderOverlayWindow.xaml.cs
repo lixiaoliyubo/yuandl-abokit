@@ -37,13 +37,19 @@ namespace Yuandl.DevTools.Views;
 /// </remarks>
 public partial class RecorderOverlayWindow : Window
 {
-    /// <summary>选区最小边长（DIP）。</summary>
+    /// <summary>
+    /// 选区最小边长（DIP）。
+    /// </summary>
     private const double MinSelectionSize = 8;
 
-    /// <summary>本窗口覆盖的显示器序号。</summary>
+    /// <summary>
+    /// 本窗口覆盖的显示器序号。
+    /// </summary>
     private int _screenIndex;
 
-    /// <summary>当前选区（窗口内 DIP）。<see cref="Rect.Empty"/> 表示没有选区。</summary>
+    /// <summary>
+    /// 当前选区（窗口内 DIP）。<see cref="Rect.Empty"/> 表示没有选区。
+    /// </summary>
     private Rect _selection = Rect.Empty;
 
     /// <summary>
@@ -56,36 +62,54 @@ public partial class RecorderOverlayWindow : Window
     /// </remarks>
     private bool _hasDrawn;
 
-    /// <summary>本次画框拖拽期间鼠标是否真的动过。</summary>
+    /// <summary>
+    /// 本次画框拖拽期间鼠标是否真的动过。
+    /// </summary>
     private bool _drawHadMotion;
 
     private bool _dragging;
     private Point _dragStart;
 
-    /// <summary>可见顶层窗口的矩形（物理像素），用于"光标停在窗口上直接框住它"。</summary>
+    /// <summary>
+    /// 可见顶层窗口的矩形（物理像素），用于"光标停在窗口上直接框住它"。
+    /// </summary>
     private List<Rect> _windowRects = [];
 
-    /// <summary>悬停吸附开关（第一次按下后关闭）。</summary>
+    /// <summary>
+    /// 悬停吸附开关（第一次按下后关闭）。
+    /// </summary>
     private bool _snapEnabled = true;
 
-    /// <summary>本窗口是否已"赢下"这次选区（其余窗口据此隐藏工具条）。</summary>
+    /// <summary>
+    /// 本窗口是否已"赢下"这次选区（其余窗口据此隐藏工具条）。
+    /// </summary>
     private bool _isOwner;
 
-    /// <summary>会话层注入的**全局**状态：谁赢了、工具条该显示什么。</summary>
+    /// <summary>
+    /// 会话层注入的**全局**状态：谁赢了、工具条该显示什么。
+    /// </summary>
     public event Action<int>? OwnershipTaken;
 
-    /// <summary>用户确认区域并要开始录制（参数：显示器序号 + 物理区域）。</summary>
+    /// <summary>
+    /// 用户确认区域并要开始录制（参数：显示器序号 + 物理区域）。
+    /// </summary>
     public event Action<int, Rect>? StartRequested;
 
-    /// <summary>取消整个会话。</summary>
+    /// <summary>
+    /// 取消整个会话。
+    /// </summary>
     public event Action? Canceled;
 
-    /// <summary>暂停 / 恢复 / 完成（录制中才会发）。</summary>
+    /// <summary>
+    /// 暂停 / 恢复 / 完成（录制中才会发）。
+    /// </summary>
     public event Action? PauseRequested;
     public event Action? ResumeRequested;
     public event Action? FinishRequested;
 
-    /// <summary>录制阶段的镜像，由会话层同步进来（决定工具条上哪些按钮可用）。</summary>
+    /// <summary>
+    /// 录制阶段的镜像，由会话层同步进来（决定工具条上哪些按钮可用）。
+    /// </summary>
     private RecorderPhase _phase = RecorderPhase.Selecting;
 
     public RecorderOverlayWindow()
@@ -107,10 +131,14 @@ public partial class RecorderOverlayWindow : Window
         PreviewMouseMove += OnPreviewMouseMove;
     }
 
-    /// <summary>本窗口对应的显示器序号。</summary>
+    /// <summary>
+    /// 本窗口对应的显示器序号。
+    /// </summary>
     public int ScreenIndex => _screenIndex;
 
-    /// <summary>当前选区（物理像素）；没有选区时返回 <see cref="Rect.Empty"/>。</summary>
+    /// <summary>
+    /// 当前选区（物理像素）；没有选区时返回 <see cref="Rect.Empty"/>。
+    /// </summary>
     public Rect RegionPhysical => _selection.IsEmpty ? Rect.Empty : ToPhysical(_selection);
 
     /// <summary>
@@ -122,7 +150,9 @@ public partial class RecorderOverlayWindow : Window
     /// </remarks>
     public Rect TargetPhysicalRect { get; set; }
 
-    /// <summary>初始化显示器序号（须在 <c>Show()</c> 之前调用）。</summary>
+    /// <summary>
+    /// 初始化显示器序号（须在 <c>Show()</c> 之前调用）。
+    /// </summary>
     public void SetScreenIndex(int index) => _screenIndex = index;
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -143,7 +173,9 @@ public partial class RecorderOverlayWindow : Window
         }
     }
 
-    /// <summary>刷新吸附用的顶层窗口清单。</summary>
+    /// <summary>
+    /// 刷新吸附用的顶层窗口清单。
+    /// </summary>
     public void RefreshWindowRects() => _windowRects = TopLevelWindows.VisibleRects();
 
     /// <summary>
@@ -329,7 +361,9 @@ public partial class RecorderOverlayWindow : Window
         }
     }
 
-    /// <summary>光标停在某个顶层窗口上时，直接把选区吸附成那个窗口。</summary>
+    /// <summary>
+    /// 光标停在某个顶层窗口上时，直接把选区吸附成那个窗口。
+    /// </summary>
     /// <remarks>
     /// 判定一律在**物理像素**里做（<c>_windowRects</c> 就是物理矩形），
     /// 命中后再把物理矩形转回窗口内 DIP —— 与截图覆盖层同一口径。
@@ -512,7 +546,9 @@ public partial class RecorderOverlayWindow : Window
     private Button? _resumeButton;
     private Button? _finishButton;
 
-    /// <summary>是否已经开录（开录后工具条只剩暂停/恢复/完成/取消）。</summary>
+    /// <summary>
+    /// 是否已经开录（开录后工具条只剩暂停/恢复/完成/取消）。
+    /// </summary>
     private bool _hasStarted;
 
     private void BuildToolbar()
@@ -576,7 +612,9 @@ public partial class RecorderOverlayWindow : Window
         Background = new SolidColorBrush(Color.FromRgb(0xD0, 0xD0, 0xD0)),
     };
 
-    /// <summary>按当前阶段刷新工具条按钮的可见性与可用性。</summary>
+    /// <summary>
+    /// 按当前阶段刷新工具条按钮的可见性与可用性。
+    /// </summary>
     private void UpdateToolbar()
     {
         bool selecting = _phase is RecorderPhase.Selecting;

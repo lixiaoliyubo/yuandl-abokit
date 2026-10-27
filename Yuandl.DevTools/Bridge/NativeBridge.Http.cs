@@ -29,7 +29,9 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>在飞的 HTTP 请求（任务 Id → 取消源）。</summary>
+    /// <summary>
+    /// 在飞的 HTTP 请求（任务 Id → 取消源）。
+    /// </summary>
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _apiRequests = new(StringComparer.Ordinal);
 
     private ApiWebSocketManager? _apiWebSockets;
@@ -46,7 +48,9 @@ public sealed partial class NativeBridge
     /// 立即返回 <c>{ taskId }</c>；结果（含网络层失败）经
     /// <see cref="HostMessageNames.ApiClientResponse"/> 回推。
     /// </remarks>
-    /// <param name="json">请求包 JSON（见 <see cref="ApiSendRequest"/>）。</param>
+    /// <param name="json">
+    /// 请求包 JSON（见 <see cref="ApiSendRequest"/>）。
+    /// </param>
     public Task<string> ApiHttpSend(string json)
     {
         ApiSendRequest? request = BridgeJson.Deserialize<ApiSendRequest>(json);
@@ -69,7 +73,9 @@ public sealed partial class NativeBridge
     /// 取消后**仍会**回推一条 <c>apiclient.response</c>（<c>errorCode = Canceled</c>），
     /// 前端无须自己造"已取消"状态 —— 否则"取消"和"网络断了"两条路会在界面上分叉。
     /// </remarks>
-    /// <param name="taskId">请求任务 Id。</param>
+    /// <param name="taskId">
+    /// 请求任务 Id。
+    /// </param>
     public Task<string> ApiHttpCancel(string taskId)
     {
         if (string.IsNullOrWhiteSpace(taskId) || !_apiRequests.TryGetValue(taskId, out CancellationTokenSource? cts))
@@ -92,10 +98,18 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 打开一个 WebSocket 会话。
     /// </summary>
-    /// <param name="url">目标地址（<c>ws://</c> / <c>wss://</c>）。</param>
-    /// <param name="headersJson">握手请求头 JSON 字符串数组，每项形如 <c>名:值</c>。</param>
-    /// <param name="ignoreSslErrors">是否关闭证书校验（传 <c>"true"</c> / <c>"false"</c>）。</param>
-    /// <param name="proxyUrl">可选代理地址。</param>
+    /// <param name="url">
+    /// 目标地址（<c>ws://</c> / <c>wss://</c>）。
+    /// </param>
+    /// <param name="headersJson">
+    /// 握手请求头 JSON 字符串数组，每项形如 <c>名:值</c>。
+    /// </param>
+    /// <param name="ignoreSslErrors">
+    /// 是否关闭证书校验（传 <c>"true"</c> / <c>"false"</c>）。
+    /// </param>
+    /// <param name="proxyUrl">
+    /// 可选代理地址。
+    /// </param>
     public Task<string> ApiWsOpen(string url, string headersJson, string ignoreSslErrors, string proxyUrl)
     {
         if (string.IsNullOrWhiteSpace(url))
@@ -108,26 +122,42 @@ public sealed partial class NativeBridge
             ApiWebSockets.Open(url, headers, ParseBool(ignoreSslErrors), proxyUrl)));
     }
 
-    /// <summary>发送一条 WebSocket 消息。</summary>
-    /// <param name="sessionId">会话 Id。</param>
-    /// <param name="payload">文本内容；<paramref name="isBinary"/> 为 <c>"true"</c> 时是 Base64。</param>
-    /// <param name="isBinary">是否二进制帧（传 <c>"true"</c> / <c>"false"</c>）。</param>
+    /// <summary>
+    /// 发送一条 WebSocket 消息。
+    /// </summary>
+    /// <param name="sessionId">
+    /// 会话 Id。
+    /// </param>
+    /// <param name="payload">
+    /// 文本内容；<paramref name="isBinary"/> 为 <c>"true"</c> 时是 Base64。
+    /// </param>
+    /// <param name="isBinary">
+    /// 是否二进制帧（传 <c>"true"</c> / <c>"false"</c>）。
+    /// </param>
     public async Task<string> ApiWsSend(string sessionId, string payload, string isBinary)
     {
         bool sent = await ApiWebSockets.SendAsync(sessionId, payload, ParseBool(isBinary)).ConfigureAwait(false);
         return BridgeResult.OkJson(new { sent });
     }
 
-    /// <summary>主动关闭一个 WebSocket 会话。</summary>
-    /// <param name="sessionId">会话 Id。</param>
+    /// <summary>
+    /// 主动关闭一个 WebSocket 会话。
+    /// </summary>
+    /// <param name="sessionId">
+    /// 会话 Id。
+    /// </param>
     public async Task<string> ApiWsClose(string sessionId)
     {
         bool closed = await ApiWebSockets.CloseAsync(sessionId).ConfigureAwait(false);
         return BridgeResult.OkJson(new { closed });
     }
 
-    /// <summary>取一个 WebSocket 会话的状态快照（重挂页面时对齐界面）。</summary>
-    /// <param name="sessionId">会话 Id。</param>
+    /// <summary>
+    /// 取一个 WebSocket 会话的状态快照（重挂页面时对齐界面）。
+    /// </summary>
+    /// <param name="sessionId">
+    /// 会话 Id。
+    /// </param>
     public Task<string> ApiWsState(string sessionId) =>
         Guard(() => BridgeResult.OkJson(ApiWebSockets.State(sessionId)));
 
@@ -165,10 +195,18 @@ public sealed partial class NativeBridge
         return BridgeResult.OkJson(new { canceled });
     }
 
-    /// <summary>执行请求并在结束时经消息通道回推结果（含网络层失败与取消）。</summary>
-    /// <param name="taskId">任务 Id。</param>
-    /// <param name="request">请求包。</param>
-    /// <param name="cts">取消源（本方法负责释放）。</param>
+    /// <summary>
+    /// 执行请求并在结束时经消息通道回推结果（含网络层失败与取消）。
+    /// </summary>
+    /// <param name="taskId">
+    /// 任务 Id。
+    /// </param>
+    /// <param name="request">
+    /// 请求包。
+    /// </param>
+    /// <param name="cts">
+    /// 取消源（本方法负责释放）。
+    /// </param>
     private async Task RunApiHttpAsync(string taskId, ApiSendRequest request, CancellationTokenSource cts)
     {
         ApiHttpResult result;
@@ -203,8 +241,12 @@ public sealed partial class NativeBridge
         });
     }
 
-    /// <summary>解析前端传来的布尔字符串（桥接参数只支持字符串）。</summary>
-    /// <param name="value"><c>"true"</c> / <c>"false"</c>。</param>
+    /// <summary>
+    /// 解析前端传来的布尔字符串（桥接参数只支持字符串）。
+    /// </summary>
+    /// <param name="value">
+    /// <c>"true"</c> / <c>"false"</c>。
+    /// </param>
     private static bool ParseBool(string? value) =>
         string.Equals(value?.Trim(), "true", StringComparison.OrdinalIgnoreCase);
 }

@@ -11,8 +11,12 @@ namespace Yuandl.DevTools.Services.MouseKey;
 /// <summary>
 /// 一条已解析、可被全局热键触发的键鼠录制快捷键。
 /// </summary>
-/// <param name="Action">动作标识（<c>start</c> / <c>stop</c>）。</param>
-/// <param name="DisplayText">组合键文本，如 <c>Win + Alt + F2</c>。</param>
+/// <param name="Action">
+/// 动作标识（<c>start</c> / <c>stop</c>）。
+/// </param>
+/// <param name="DisplayText">
+/// 组合键文本，如 <c>Win + Alt + F2</c>。
+/// </param>
 internal sealed record MouseKeyHotkey(string Action, string DisplayText);
 
 /// <summary>
@@ -40,13 +44,19 @@ internal sealed record MouseKeyHotkey(string Action, string DisplayText);
 /// </remarks>
 internal sealed class MouseKeyHotkeys : IDisposable
 {
-    /// <summary>注册名前缀。<see cref="GlobalHotkey.Name"/> 形如 <c>mousekey:start</c>。</summary>
+    /// <summary>
+    /// 注册名前缀。<see cref="GlobalHotkey.Name"/> 形如 <c>mousekey:start</c>。
+    /// </summary>
     public const string NamePrefix = "mousekey:";
 
-    /// <summary>本页在 <c>Keyboard_Info</c> 里的页面标识（<c>nameof(MouseKeyPage)</c>）。</summary>
+    /// <summary>
+    /// 本页在 <c>Keyboard_Info</c> 里的页面标识（<c>nameof(MouseKeyPage)</c>）。
+    /// </summary>
     private const string PageType = "MouseKeyPage";
 
-    /// <summary>快捷键归属类型：<c>0 = Page</c>（<c>ShortcutKeyTypeEnum.Page</c>）。</summary>
+    /// <summary>
+    /// 快捷键归属类型：<c>0 = Page</c>（<c>ShortcutKeyTypeEnum.Page</c>）。
+    /// </summary>
     private const int KeyTypePage = 0;
 
     private readonly GlobalHotkeyService _hotkeys;
@@ -70,16 +80,24 @@ internal sealed class MouseKeyHotkeys : IDisposable
         _hotkeys = hotkeys;
     }
 
-    /// <summary>最近一次 <see cref="RefreshOnUi"/> 的诊断摘要（中文，仅日志/排障用，不上屏）。</summary>
+    /// <summary>
+    /// 最近一次 <see cref="RefreshOnUi"/> 的诊断摘要（中文，仅日志/排障用，不上屏）。
+    /// </summary>
     public string LastRefreshSummary { get; private set; } = "尚未刷新";
 
-    /// <summary>最近一次刷新的提示词条键（界面文案由前端渲染）。</summary>
+    /// <summary>
+    /// 最近一次刷新的提示词条键（界面文案由前端渲染）。
+    /// </summary>
     public string LastRefreshKey { get; private set; } = "pages.mouseKey.hotkeys.notRefreshed";
 
-    /// <summary>最近一次刷新提示的词条参数。</summary>
+    /// <summary>
+    /// 最近一次刷新提示的词条参数。
+    /// </summary>
     public Dictionary<string, string>? LastRefreshParams { get; private set; }
 
-    /// <summary>当前已注册的录制快捷键快照。</summary>
+    /// <summary>
+    /// 当前已注册的录制快捷键快照。
+    /// </summary>
     public IReadOnlyList<MouseKeyHotkey> Registered
     {
         get
@@ -206,9 +224,15 @@ internal sealed class MouseKeyHotkeys : IDisposable
         }
     }
 
-    /// <summary>按注册名查动作（热键命中时用）。</summary>
-    /// <param name="hotkeyName">形如 <c>mousekey:start</c>。</param>
-    /// <returns>命中的动作标识；不是本服务的注册名时返回 <see langword="null"/>。</returns>
+    /// <summary>
+    /// 按注册名查动作（热键命中时用）。
+    /// </summary>
+    /// <param name="hotkeyName">
+    /// 形如 <c>mousekey:start</c>。
+    /// </param>
+    /// <returns>
+    /// 命中的动作标识；不是本服务的注册名时返回 <see langword="null"/>。
+    /// </returns>
     public string? FindAction(string? hotkeyName)
     {
         if (string.IsNullOrEmpty(hotkeyName) || !hotkeyName.StartsWith(NamePrefix, StringComparison.Ordinal))

@@ -7,10 +7,18 @@ namespace Yuandl.DevTools.Services.Network;
 /// <summary>
 /// 一个 TCP 端点（监听器或已建立的连接）。
 /// </summary>
-/// <param name="Port">本地端口。</param>
-/// <param name="Address">本地地址（<c>IPAddress.ToString()</c> 的文本）。</param>
-/// <param name="ProcessId">拥有该端点的进程 ID。</param>
-/// <param name="IsListener">是否为监听状态（否则是已建立的连接）。</param>
+/// <param name="Port">
+/// 本地端口。
+/// </param>
+/// <param name="Address">
+/// 本地地址（<c>IPAddress.ToString()</c> 的文本）。
+/// </param>
+/// <param name="ProcessId">
+/// 拥有该端点的进程 ID。
+/// </param>
+/// <param name="IsListener">
+/// 是否为监听状态（否则是已建立的连接）。
+/// </param>
 internal readonly record struct TcpEndpoint(int Port, string Address, int ProcessId, bool IsListener);
 
 /// <summary>
@@ -28,10 +36,14 @@ internal readonly record struct TcpEndpoint(int Port, string Address, int Proces
 /// </remarks>
 internal static class TcpEndpointTable
 {
-    /// <summary>MIB_TCPROW_OWNER_PID 的字节数（6 个 DWORD）。</summary>
+    /// <summary>
+    /// MIB_TCPROW_OWNER_PID 的字节数（6 个 DWORD）。
+    /// </summary>
     private const int RowSizeV4 = 24;
 
-    /// <summary>MIB_TCP6ROW_OWNER_PID 的字节数。</summary>
+    /// <summary>
+    /// MIB_TCP6ROW_OWNER_PID 的字节数。
+    /// </summary>
     private const int RowSizeV6 = 56;
 
     /// <summary>
@@ -64,7 +76,9 @@ internal static class TcpEndpointTable
         return listeners;
     }
 
-    /// <summary>调用 <c>GetExtendedTcpTable</c>，返回非托管缓冲区（调用方负责 <c>FreeHGlobal</c>）。</summary>
+    /// <summary>
+    /// 调用 <c>GetExtendedTcpTable</c>，返回非托管缓冲区（调用方负责 <c>FreeHGlobal</c>）。
+    /// </summary>
     private static IntPtr Query(int addressFamily)
     {
         int size = 0;
@@ -87,7 +101,9 @@ internal static class TcpEndpointTable
         return buffer;
     }
 
-    /// <summary>解析表体（前 4 字节为行数，随后是紧凑排列的定长行）。</summary>
+    /// <summary>
+    /// 解析表体（前 4 字节为行数，随后是紧凑排列的定长行）。
+    /// </summary>
     private static void Parse(IntPtr buffer, bool ipv6, List<TcpEndpoint> listeners, List<TcpEndpoint> connections)
     {
         int count = Marshal.ReadInt32(buffer, 0);

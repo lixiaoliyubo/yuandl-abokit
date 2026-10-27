@@ -26,7 +26,9 @@ namespace Yuandl.DevTools.Services.Home;
 /// </remarks>
 internal sealed class NavigationCardStore : IDisposable
 {
-    /// <summary>覆盖库文件路径的环境变量名（测试 / 离线模式）。</summary>
+    /// <summary>
+    /// 覆盖库文件路径的环境变量名（测试 / 离线模式）。
+    /// </summary>
     public const string DatabaseFileEnvVar = "YUANDL_NAVCARD_DB";
 
     private readonly SqlSugarScope _db;
@@ -40,10 +42,14 @@ internal sealed class NavigationCardStore : IDisposable
         _ownsClient = ownsClient;
     }
 
-    /// <summary>本地覆盖模式下的库文件绝对路径；远程模式下为 <see langword="null"/>。</summary>
+    /// <summary>
+    /// 本地覆盖模式下的库文件绝对路径；远程模式下为 <see langword="null"/>。
+    /// </summary>
     public string? DatabaseFile { get; private init; }
 
-    /// <summary>目标描述（脱敏，排障与 e2e 断言用）。</summary>
+    /// <summary>
+    /// 目标描述（脱敏，排障与 e2e 断言用）。
+    /// </summary>
     public string Target { get; }
 
     /// <summary>
@@ -104,7 +110,9 @@ internal sealed class NavigationCardStore : IDisposable
         }
     }
 
-    /// <summary>建表（仅本地覆盖模式调用；SqlSugar 的 <c>InitTables</c> 幂等）。</summary>
+    /// <summary>
+    /// 建表（仅本地覆盖模式调用；SqlSugar 的 <c>InitTables</c> 幂等）。
+    /// </summary>
     private void InitTable()
     {
         lock (_gate)
@@ -127,8 +135,12 @@ internal sealed class NavigationCardStore : IDisposable
         }
     }
 
-    /// <summary>按快捷键文本反查卡片。</summary>
-    /// <param name="keyboardValue">如 <c>Ctrl + D</c>。</param>
+    /// <summary>
+    /// 按快捷键文本反查卡片。
+    /// </summary>
+    /// <param name="keyboardValue">
+    /// 如 <c>Ctrl + D</c>。
+    /// </param>
     public NavigationCard? FindByKeyboardValue(string keyboardValue)
     {
         lock (_gate)
@@ -179,7 +191,9 @@ internal sealed class NavigationCardStore : IDisposable
         }
     }
 
-    /// <summary>页面类名是否已被收藏（卡片存在即已收藏）。</summary>
+    /// <summary>
+    /// 页面类名是否已被收藏（卡片存在即已收藏）。
+    /// </summary>
     /// <remarks>
     /// <b>判据是 <c>Any()</c> —— 卡片存在即已收藏</b>：
     /// 库里那 16 行存量卡片全部是收藏出来的（<c>ToolType</c> 非 <c>Node</c> 的都算收藏项），
@@ -204,12 +218,24 @@ internal sealed class NavigationCardStore : IDisposable
     /// 收藏是"确保它为 true"，而不是"只插新行"。
     /// </para>
     /// </remarks>
-    /// <param name="name">页面类名（<c>NavigationCard.Name</c>，也是收藏键）。</param>
-    /// <param name="title">卡片标题（当前页导航项标题）。</param>
-    /// <param name="description">卡片描述；无该字段时传空串。</param>
-    /// <param name="icon">Fluent 图标名（如 <c>Bug24</c>）；未知传空串走兜底字形。</param>
-    /// <param name="toolType">该页所属工具组。</param>
-    /// <param name="isSystem">是否为系统（Node 组）页 —— Node 组页不显示收藏按钮，但接口仍照收。</param>
+    /// <param name="name">
+    /// 页面类名（<c>NavigationCard.Name</c>，也是收藏键）。
+    /// </param>
+    /// <param name="title">
+    /// 卡片标题（当前页导航项标题）。
+    /// </param>
+    /// <param name="description">
+    /// 卡片描述；无该字段时传空串。
+    /// </param>
+    /// <param name="icon">
+    /// Fluent 图标名（如 <c>Bug24</c>）；未知传空串走兜底字形。
+    /// </param>
+    /// <param name="toolType">
+    /// 该页所属工具组。
+    /// </param>
+    /// <param name="isSystem">
+    /// 是否为系统（Node 组）页 —— Node 组页不显示收藏按钮，但接口仍照收。
+    /// </param>
     public int AddFavorite(
         string name,
         string title,
@@ -305,7 +331,9 @@ internal sealed class NavigationCardStore : IDisposable
         }
     }
 
-    /// <summary>释放客户端（共享客户端不在此处释放，它随应用存活）。</summary>
+    /// <summary>
+    /// 释放客户端（共享客户端不在此处释放，它随应用存活）。
+    /// </summary>
     public void Dispose()
     {
         if (_ownsClient)

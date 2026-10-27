@@ -19,27 +19,39 @@ namespace Yuandl.Entity.Models;
 [SugarTable("Bookmark_Info")]
 public class BookmarkInfo : DateEntityTkey<int>
 {
-    /// <summary>书签名称。</summary>
+    /// <summary>
+    /// 书签名称。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 500, IsNullable = false)]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>书签 URL 地址。</summary>
+    /// <summary>
+    /// 书签 URL 地址。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 500, IsNullable = false)]
     public string Url { get; set; } = string.Empty;
 
-    /// <summary>书签分类 ID，关联 <see cref="BookmarkCategoryInfo"/>。</summary>
+    /// <summary>
+    /// 书签分类 ID，关联 <see cref="BookmarkCategoryInfo"/>。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public int CategoryId { get; set; }
 
-    /// <summary>排序序号，用于控制书签显示顺序。</summary>
+    /// <summary>
+    /// 排序序号，用于控制书签显示顺序。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public int Sort { get; set; }
 
-    /// <summary>备注信息。</summary>
+    /// <summary>
+    /// 备注信息。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 500, IsNullable = true)]
     public string? Remark { get; set; }
 
-    /// <summary>分类名称（非数据库字段，用于显示）。</summary>
+    /// <summary>
+    /// 分类名称（非数据库字段，用于显示）。
+    /// </summary>
     [SugarColumn(IsIgnore = true)]
     public string? CategoryName { get; set; }
 }
@@ -56,27 +68,39 @@ public class BookmarkInfo : DateEntityTkey<int>
 [SugarTable("BookmarkCategory_Info")]
 public class BookmarkCategoryInfo
 {
-    /// <summary>分类 ID，主键，自增。</summary>
+    /// <summary>
+    /// 分类 ID，主键，自增。
+    /// </summary>
     [SugarColumn(IsNullable = false, IsPrimaryKey = true, IsIdentity = true)]
     public int Id { get; set; }
 
-    /// <summary>分类名称。</summary>
+    /// <summary>
+    /// 分类名称。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 50, IsNullable = false)]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>排序序号，用于控制分类显示顺序。</summary>
+    /// <summary>
+    /// 排序序号，用于控制分类显示顺序。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public int Sort { get; set; }
 
-    /// <summary>父分类 ID，用于构建层级分类结构，0 表示顶级分类。</summary>
+    /// <summary>
+    /// 父分类 ID，用于构建层级分类结构，0 表示顶级分类。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public int ParentId { get; set; }
 
-    /// <summary>创建时间。</summary>
+    /// <summary>
+    /// 创建时间。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public DateTime CreateTime { get; set; } = DateTime.Now;
 
-    /// <summary>子分类列表（非数据库字段，用于构建树形结构）。</summary>
+    /// <summary>
+    /// 子分类列表（非数据库字段，用于构建树形结构）。
+    /// </summary>
     [SugarColumn(IsIgnore = true)]
     public List<BookmarkCategoryInfo> Children { get; set; } = [];
 }

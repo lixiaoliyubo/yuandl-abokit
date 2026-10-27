@@ -4,10 +4,14 @@ using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools.Interop;
 
-/// <summary>低层全局鼠标钩子捕获到的事件类型。</summary>
+/// <summary>
+/// 低层全局鼠标钩子捕获到的事件类型。
+/// </summary>
 internal enum GlobalMouseButton
 {
-    /// <summary>本工程不关心（中键双击 / X 键双击等）。</summary>
+    /// <summary>
+    /// 本工程不关心（中键双击 / X 键双击等）。
+    /// </summary>
     None,
 
     Move,
@@ -26,16 +30,24 @@ internal enum GlobalMouseButton
     HWheel,
 }
 
-/// <summary><see cref="GlobalMouseHook.MouseEvent"/> 的负载。</summary>
+/// <summary>
+/// <see cref="GlobalMouseHook.MouseEvent"/> 的负载。
+/// </summary>
 internal sealed class GlobalMouseHookEventArgs : EventArgs
 {
-    /// <summary>事件类型。</summary>
+    /// <summary>
+    /// 事件类型。
+    /// </summary>
     public GlobalMouseButton Button { get; init; }
 
-    /// <summary>光标位置（**物理**屏幕像素）。</summary>
+    /// <summary>
+    /// 光标位置（**物理**屏幕像素）。
+    /// </summary>
     public POINT Position { get; init; }
 
-    /// <summary>滚轮增量（仅 <see cref="GlobalMouseButton.Wheel"/> / <see cref="GlobalMouseButton.HWheel"/> 有效）。</summary>
+    /// <summary>
+    /// 滚轮增量（仅 <see cref="GlobalMouseButton.Wheel"/> / <see cref="GlobalMouseButton.HWheel"/> 有效）。
+    /// </summary>
     public int WheelDelta { get; init; }
 }
 
@@ -61,7 +73,9 @@ internal sealed class GlobalMouseHookEventArgs : EventArgs
 /// </remarks>
 internal sealed class GlobalMouseHook : IDisposable
 {
-    /// <summary><c>WH_MOUSE_LL</c></summary>
+    /// <summary>
+    /// <c>WH_MOUSE_LL</c>
+    /// </summary>
     private const int WhMouseLl = 14;
 
     private const int WmMouseMove = 0x0200;
@@ -84,13 +98,19 @@ internal sealed class GlobalMouseHook : IDisposable
 
     public GlobalMouseHook() => _proc = HookProc;
 
-    /// <summary>钩子是否已安装。</summary>
+    /// <summary>
+    /// 钩子是否已安装。
+    /// </summary>
     public bool IsActive => _handle != IntPtr.Zero;
 
-    /// <summary>鼠标事件（在安装线程即 UI 线程上触发）。</summary>
+    /// <summary>
+    /// 鼠标事件（在安装线程即 UI 线程上触发）。
+    /// </summary>
     public event EventHandler<GlobalMouseHookEventArgs>? MouseEvent;
 
-    /// <summary>安装钩子；已安装时是空操作。失败抛 <see cref="Win32Exception"/>。</summary>
+    /// <summary>
+    /// 安装钩子；已安装时是空操作。失败抛 <see cref="Win32Exception"/>。
+    /// </summary>
     public void Start()
     {
         if (_handle != IntPtr.Zero)
@@ -107,7 +127,9 @@ internal sealed class GlobalMouseHook : IDisposable
         }
     }
 
-    /// <summary>卸载钩子；未安装时是空操作。</summary>
+    /// <summary>
+    /// 卸载钩子；未安装时是空操作。
+    /// </summary>
     public void Stop()
     {
         if (_handle == IntPtr.Zero)

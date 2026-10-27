@@ -6,11 +6,21 @@ using Yuandl.DevTools.Bridge;
 
 namespace Yuandl.DevTools.Services.Gif;
 
-/// <summary>一次录制会话的参数。</summary>
-/// <param name="Region">录制区域（**物理**像素，虚拟桌面坐标系）。</param>
-/// <param name="Fps">目标帧率（1–60，超出会被夹紧）。</param>
-/// <param name="IncludeCursor">是否把鼠标指针画进每一帧。</param>
-/// <param name="OutputPath">成品 GIF 的绝对路径。</param>
+/// <summary>
+/// 一次录制会话的参数。
+/// </summary>
+/// <param name="Region">
+/// 录制区域（**物理**像素，虚拟桌面坐标系）。
+/// </param>
+/// <param name="Fps">
+/// 目标帧率（1–60，超出会被夹紧）。
+/// </param>
+/// <param name="IncludeCursor">
+/// 是否把鼠标指针画进每一帧。
+/// </param>
+/// <param name="OutputPath">
+/// 成品 GIF 的绝对路径。
+/// </param>
 internal readonly record struct GifRecorderOptions(Rect Region, int Fps, bool IncludeCursor, string OutputPath);
 
 /// <summary>
@@ -35,7 +45,9 @@ internal readonly record struct GifRecorderOptions(Rect Region, int Fps, bool In
 /// </remarks>
 internal sealed class GifRecorderService
 {
-    /// <summary>目标帧率的合法区间（与前端滑块一致）。</summary>
+    /// <summary>
+    /// 目标帧率的合法区间（与前端滑块一致）。
+    /// </summary>
     public const int MinFps = 5;
     public const int MaxFps = 30;
 
@@ -44,10 +56,14 @@ internal sealed class GifRecorderService
     private readonly object _sync = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
 
-    /// <summary>暂停恢复后需要重设节流基准（<see cref="Resume"/> 置位，工作线程消费）。</summary>
+    /// <summary>
+    /// 暂停恢复后需要重设节流基准（<see cref="Resume"/> 置位，工作线程消费）。
+    /// </summary>
     private int _resetBaseline;
 
-    /// <summary>取消时是否删除半成品文件。</summary>
+    /// <summary>
+    /// 取消时是否删除半成品文件。
+    /// </summary>
     private int _discardFile;
 
     private int _frameCount;
@@ -56,7 +72,9 @@ internal sealed class GifRecorderService
     private int _height;
     private GifRecorderPhase _phase = GifRecorderPhase.Idle;
 
-    /// <summary>当前阶段。</summary>
+    /// <summary>
+    /// 当前阶段。
+    /// </summary>
     public GifRecorderPhase Phase
     {
         get
@@ -68,16 +86,24 @@ internal sealed class GifRecorderService
         }
     }
 
-    /// <summary>已写入的帧数。</summary>
+    /// <summary>
+    /// 已写入的帧数。
+    /// </summary>
     public int FrameCount => Volatile.Read(ref _frameCount);
 
-    /// <summary>录制区域宽度（物理像素）。</summary>
+    /// <summary>
+    /// 录制区域宽度（物理像素）。
+    /// </summary>
     public int RegionWidth => Volatile.Read(ref _width);
 
-    /// <summary>录制区域高度（物理像素）。</summary>
+    /// <summary>
+    /// 录制区域高度（物理像素）。
+    /// </summary>
     public int RegionHeight => Volatile.Read(ref _height);
 
-    /// <summary>会话是否还没收尾（录制中或暂停中）。</summary>
+    /// <summary>
+    /// 会话是否还没收尾（录制中或暂停中）。
+    /// </summary>
     public bool IsActive
     {
         get
@@ -89,10 +115,14 @@ internal sealed class GifRecorderService
         }
     }
 
-    /// <summary>会话已进行的时长（含暂停，秒）。</summary>
+    /// <summary>
+    /// 会话已进行的时长（含暂停，秒）。
+    /// </summary>
     public long ElapsedSeconds => _clock.ElapsedMilliseconds / 1000;
 
-    /// <summary>GIF 自身的总时长（各帧延迟之和，毫秒）——**不含暂停**。</summary>
+    /// <summary>
+    /// GIF 自身的总时长（各帧延迟之和，毫秒）——**不含暂停**。
+    /// </summary>
     public int GifDurationMs => Volatile.Read(ref _gifDurationMs);
 
     /// <summary>
@@ -133,7 +163,9 @@ internal sealed class GifRecorderService
     private readonly TaskCompletionSource<GifRecorderResult> _completion =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    /// <summary>暂停（幂等）。</summary>
+    /// <summary>
+    /// 暂停（幂等）。
+    /// </summary>
     public void Pause()
     {
         lock (_sync)
@@ -148,7 +180,9 @@ internal sealed class GifRecorderService
         }
     }
 
-    /// <summary>继续（幂等）。</summary>
+    /// <summary>
+    /// 继续（幂等）。
+    /// </summary>
     public void Resume()
     {
         lock (_sync)
@@ -165,7 +199,9 @@ internal sealed class GifRecorderService
         }
     }
 
-    /// <summary>切换暂停/继续，返回切换后的新阶段。</summary>
+    /// <summary>
+    /// 切换暂停/继续，返回切换后的新阶段。
+    /// </summary>
     public GifRecorderPhase TogglePause()
     {
         if (Phase == GifRecorderPhase.Paused)
@@ -180,14 +216,18 @@ internal sealed class GifRecorderService
         return Phase;
     }
 
-    /// <summary>正常收尾：循环退出后保留 GIF 文件。</summary>
+    /// <summary>
+    /// 正常收尾：循环退出后保留 GIF 文件。
+    /// </summary>
     public void RequestFinish()
     {
         Interlocked.Exchange(ref _discardFile, 0);
         ReleaseAndCancel();
     }
 
-    /// <summary>取消：循环退出后删除半成品文件。</summary>
+    /// <summary>
+    /// 取消：循环退出后删除半成品文件。
+    /// </summary>
     public void RequestCancel()
     {
         Interlocked.Exchange(ref _discardFile, 1);
@@ -211,7 +251,9 @@ internal sealed class GifRecorderService
         }
     }
 
-    /// <summary>录制主循环（专用线程）。</summary>
+    /// <summary>
+    /// 录制主循环（专用线程）。
+    /// </summary>
     private void RunCore(GifRecorderOptions options)
     {
         string file = options.OutputPath;

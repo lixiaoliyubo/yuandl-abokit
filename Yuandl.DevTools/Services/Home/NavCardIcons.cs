@@ -30,10 +30,14 @@ namespace Yuandl.DevTools.Services.Home;
 /// </remarks>
 internal static class NavCardIcons
 {
-    /// <summary>未命中时的兜底字形（卡片 <c>E8A9</c>，经 cmap 核实存在）。</summary>
+    /// <summary>
+    /// 未命中时的兜底字形（卡片 <c>E8A9</c>，经 cmap 核实存在）。
+    /// </summary>
     public const int FallbackGlyph = 0xE8A9;
 
-    /// <summary>Fluent 图标名 → Segoe MDL2 Assets 码位。</summary>
+    /// <summary>
+    /// Fluent 图标名 → Segoe MDL2 Assets 码位。
+    /// </summary>
     private static readonly Dictionary<string, int> Map = new(StringComparer.OrdinalIgnoreCase)
     {
         // ---- 沿用同功能侧边导航项的码位（NavItem.cs 里已 cmap 核过）----
@@ -60,8 +64,12 @@ internal static class NavCardIcons
     /// <summary>
     /// 换算成码位（只按 Fluent 名）。
     /// </summary>
-    /// <param name="fluentIcon">DB 里的 Fluent 图标名。</param>
-    /// <returns>MDL2 码位；未命中返回 <see cref="FallbackGlyph"/>。</returns>
+    /// <param name="fluentIcon">
+    /// DB 里的 Fluent 图标名。
+    /// </param>
+    /// <returns>
+    /// MDL2 码位；未命中返回 <see cref="FallbackGlyph"/>。
+    /// </returns>
     public static int Resolve(string? fluentIcon)
     {
         if (string.IsNullOrWhiteSpace(fluentIcon))
@@ -79,8 +87,12 @@ internal static class NavCardIcons
     /// 该页路由。**仅为兼容既有调用签名保留** —— 路由级图标已改由前端菜单常量解析
     /// （见本类 remarks），本方法不再使用它。
     /// </param>
-    /// <param name="fluentIcon">DB 里的 Fluent 图标名。</param>
-    /// <returns>MDL2 码位。</returns>
+    /// <param name="fluentIcon">
+    /// DB 里的 Fluent 图标名。
+    /// </param>
+    /// <returns>
+    /// MDL2 码位。
+    /// </returns>
     public static int Resolve(string? route, string? fluentIcon)
         => Resolve(fluentIcon);
 
@@ -94,7 +106,9 @@ internal static class NavCardIcons
     public static bool IsFallback(string? route, string? fluentIcon)
         => string.IsNullOrWhiteSpace(fluentIcon) || !Map.ContainsKey(fluentIcon.Trim());
 
-    /// <summary>该 Fluent 名是否命中了换算表（未命中即走了兜底，供诊断与 e2e 断言）。</summary>
+    /// <summary>
+    /// 该 Fluent 名是否命中了换算表（未命中即走了兜底，供诊断与 e2e 断言）。
+    /// </summary>
     public static bool IsKnown(string? fluentIcon)
         => !string.IsNullOrWhiteSpace(fluentIcon) && Map.ContainsKey(fluentIcon.Trim());
 }

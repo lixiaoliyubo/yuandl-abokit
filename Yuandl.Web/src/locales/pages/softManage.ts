@@ -43,8 +43,8 @@ const zh = {
   cancel: "取消",
   uninstallStarted: "已启动卸载程序：{name}",
   uninstallFailed: "卸载启动失败：{msg}",
-  folderMissing: "所在文件夹不存在",
-  openFailed: "打开失败：{msg}",
+  folderMissing: "未记录安装位置",
+  openFailed: "定位失败：{msg}",
 } as const
 
 const en: PageMessages<typeof zh> = {
@@ -77,8 +77,8 @@ const en: PageMessages<typeof zh> = {
   cancel: "Cancel",
   uninstallStarted: "Uninstaller started for: {name}",
   uninstallFailed: "Failed to start the uninstaller: {msg}",
-  folderMissing: "The containing folder does not exist",
-  openFailed: "Failed to open: {msg}",
+  folderMissing: "No install location recorded",
+  openFailed: "Failed to locate: {msg}",
 }
 
 export default { zh, en }

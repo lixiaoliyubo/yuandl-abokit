@@ -27,10 +27,14 @@ internal sealed class HostEventHub
 
     public HostEventHub(Dispatcher dispatcher) => _dispatcher = dispatcher;
 
-    /// <summary>收到前端上报的消息。触发线程即 WebView2 的回调线程（通常为 UI 线程）。</summary>
+    /// <summary>
+    /// 收到前端上报的消息。触发线程即 WebView2 的回调线程（通常为 UI 线程）。
+    /// </summary>
     public event EventHandler<HostMessage>? MessageReceived;
 
-    /// <summary>绑定 WebView2 实例，开始接收前端消息。</summary>
+    /// <summary>
+    /// 绑定 WebView2 实例，开始接收前端消息。
+    /// </summary>
     public void Attach(CoreWebView2 core)
     {
         Detach();
@@ -38,7 +42,9 @@ internal sealed class HostEventHub
         _core.WebMessageReceived += OnWebMessageReceived;
     }
 
-    /// <summary>解绑（重试导航等场景下会重新初始化 WebView2）。</summary>
+    /// <summary>
+    /// 解绑（重试导航等场景下会重新初始化 WebView2）。
+    /// </summary>
     public void Detach()
     {
         if (_core is null)
@@ -50,11 +56,15 @@ internal sealed class HostEventHub
         _core = null;
     }
 
-    /// <summary>向前端广播一条消息（可在任意线程调用）。</summary>
+    /// <summary>
+    /// 向前端广播一条消息（可在任意线程调用）。
+    /// </summary>
     public void Publish(string name, object? payload = null) =>
         Publish(new HostMessage { Name = name, Payload = payload });
 
-    /// <summary>向前端广播一条消息（可在任意线程调用）。</summary>
+    /// <summary>
+    /// 向前端广播一条消息（可在任意线程调用）。
+    /// </summary>
     public void Publish(HostMessage message)
     {
         CoreWebView2? core = _core;

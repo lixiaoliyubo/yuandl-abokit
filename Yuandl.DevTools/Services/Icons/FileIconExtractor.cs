@@ -37,10 +37,14 @@ namespace Yuandl.DevTools.Services.Icons;
 /// </remarks>
 internal static class FileIconExtractor
 {
-    /// <summary>图片类扩展名——这些直接读原文件，不做重编码。</summary>
+    /// <summary>
+    /// 图片类扩展名——这些直接读原文件，不做重编码。
+    /// </summary>
     private static readonly string[] ImageExtensions = [".png", ".jpg", ".jpeg", ".bmp", ".gif"];
 
-    /// <summary>单张图标的字节上限。32×32 PNG 正常 1–4KB，超过说明源是张大图，不值得塞进桥接。</summary>
+    /// <summary>
+    /// 单张图标的字节上限。32×32 PNG 正常 1–4KB，超过说明源是张大图，不值得塞进桥接。
+    /// </summary>
     private const int MaxIconBytes = 256 * 1024;
 
     /// <summary>
@@ -63,7 +67,9 @@ internal static class FileIconExtractor
     /// </remarks>
     internal static readonly string DefaultDataUri = DrawPlaceholderDataUri();
 
-    /// <summary>最后的兜底：浅底 + 描边的空方格，与前端 CSS 占位块同一套观感。</summary>
+    /// <summary>
+    /// 最后的兜底：浅底 + 描边的空方格，与前端 CSS 占位块同一套观感。
+    /// </summary>
     private static string DrawPlaceholderDataUri()
     {
         const int size = 32;
@@ -134,7 +140,9 @@ internal static class FileIconExtractor
         return path;
     }
 
-    /// <summary>取图标的 data URI；任何失败都回退到 <see cref="DefaultDataUri"/>（不抛异常）。</summary>
+    /// <summary>
+    /// 取图标的 data URI；任何失败都回退到 <see cref="DefaultDataUri"/>（不抛异常）。
+    /// </summary>
     internal static string ToDataUri(string? source)
     {
         string path = Resolve(source);
@@ -208,7 +216,9 @@ internal static class FileIconExtractor
         }
     }
 
-    /// <summary>三级提取：关联图标 → 嵌入图标 → shell 关联图标。</summary>
+    /// <summary>
+    /// 三级提取：关联图标 → 嵌入图标 → shell 关联图标。
+    /// </summary>
     private static Bitmap? ExtractBitmap(string path)
     {
         // 一级：ExtractAssociatedIcon —— 拿的是 shell 认可的主图标
@@ -302,7 +312,9 @@ internal static class FileIconExtractor
         }
     }
 
-    /// <summary>位图 → PNG data URI；编码失败或体积超限时返回 <c>null</c>（由调用方决定兜底）。</summary>
+    /// <summary>
+    /// 位图 → PNG data URI；编码失败或体积超限时返回 <c>null</c>（由调用方决定兜底）。
+    /// </summary>
     /// <remarks>
     /// 🔴 故意返回可空而不是"失败时给 <see cref="DefaultDataUri"/>"：
     /// <see cref="DefaultDataUri"/> 自己也走这条编码（见 <see cref="LoadDefaultDataUri"/>），

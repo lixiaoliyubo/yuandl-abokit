@@ -10,12 +10,18 @@ namespace Yuandl.Entity.Enums;
 /// </remarks>
 public enum ValueTypeEnum
 {
-    /// <summary>未指定（历史遗留，界面上不存在此选项）。</summary>
+    /// <summary>
+    /// 未指定（历史遗留，界面上不存在此选项）。
+    /// </summary>
     None = 0,
 
-    /// <summary>文本值。</summary>
+    /// <summary>
+    /// 文本值。
+    /// </summary>
     Text = 1,
 
-    /// <summary>文件值（<c>Value</c> 存绝对路径）。</summary>
+    /// <summary>
+    /// 文件值（<c>Value</c> 存绝对路径）。
+    /// </summary>
     File = 2,
 }

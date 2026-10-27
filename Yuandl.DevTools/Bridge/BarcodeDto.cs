@@ -9,25 +9,39 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 internal sealed class BarcodeGenerateInput
 {
-    /// <summary>条码内容。</summary>
+    /// <summary>
+    /// 条码内容。
+    /// </summary>
     public string Content { get; init; } = string.Empty;
 
-    /// <summary>条码格式名（如 <c>QR_CODE</c> / <c>CODE_128</c>）。</summary>
+    /// <summary>
+    /// 条码格式名（如 <c>QR_CODE</c> / <c>CODE_128</c>）。
+    /// </summary>
     public string Format { get; init; } = string.Empty;
 
-    /// <summary>前景色（<c>#AARRGGBB</c>）。</summary>
+    /// <summary>
+    /// 前景色（<c>#AARRGGBB</c>）。
+    /// </summary>
     public string Foreground { get; init; } = string.Empty;
 
-    /// <summary>背景色（<c>#AARRGGBB</c>）。</summary>
+    /// <summary>
+    /// 背景色（<c>#AARRGGBB</c>）。
+    /// </summary>
     public string Background { get; init; } = string.Empty;
 
-    /// <summary>图片宽度（像素）。</summary>
+    /// <summary>
+    /// 图片宽度（像素）。
+    /// </summary>
     public int Width { get; init; } = 240;
 
-    /// <summary>图片高度（像素）。</summary>
+    /// <summary>
+    /// 图片高度（像素）。
+    /// </summary>
     public int Height { get; init; } = 240;
 
-    /// <summary>静区边距。</summary>
+    /// <summary>
+    /// 静区边距。
+    /// </summary>
     public int Margin { get; init; }
 
     /// <summary>
@@ -40,7 +54,9 @@ internal sealed class BarcodeGenerateInput
     /// </remarks>
     public string? ErrorLevel { get; init; }
 
-    /// <summary>Logo 图片路径；空表示不带 Logo。</summary>
+    /// <summary>
+    /// Logo 图片路径；空表示不带 Logo。
+    /// </summary>
     public string? LogoPath { get; init; }
 }
 
@@ -54,10 +70,14 @@ internal sealed class BarcodeGenerateInput
 /// </remarks>
 internal sealed class BarcodeDecodeInput
 {
-    /// <summary>待识别图片的绝对路径。</summary>
+    /// <summary>
+    /// 待识别图片的绝对路径。
+    /// </summary>
     public string? Path { get; init; }
 
-    /// <summary>待识别图片的 Base64（PNG/JPG 均可）。</summary>
+    /// <summary>
+    /// 待识别图片的 Base64（PNG/JPG 均可）。
+    /// </summary>
     public string? Base64 { get; init; }
 }
 
@@ -70,13 +90,19 @@ internal sealed class BarcodeDecodeInput
 /// </remarks>
 internal sealed class BarcodeImageResult
 {
-    /// <summary>PNG 的 Base64。</summary>
+    /// <summary>
+    /// PNG 的 Base64。
+    /// </summary>
     public string Base64 { get; init; } = string.Empty;
 
-    /// <summary>实际出图宽度（像素）。</summary>
+    /// <summary>
+    /// 实际出图宽度（像素）。
+    /// </summary>
     public int Width { get; init; }
 
-    /// <summary>实际出图高度（像素）。</summary>
+    /// <summary>
+    /// 实际出图高度（像素）。
+    /// </summary>
     public int Height { get; init; }
 }
 
@@ -90,22 +116,34 @@ internal sealed class BarcodeImageResult
 /// </remarks>
 internal sealed class BarcodeDecodeResult
 {
-    /// <summary>是否识别成功。</summary>
+    /// <summary>
+    /// 是否识别成功。
+    /// </summary>
     public bool Found { get; init; }
 
-    /// <summary>识别出的条码格式名；未识别出时为空串（不用 null，免得被序列化设置忽略掉）。</summary>
+    /// <summary>
+    /// 识别出的条码格式名；未识别出时为空串（不用 null，免得被序列化设置忽略掉）。
+    /// </summary>
     public string Format { get; init; } = string.Empty;
 
-    /// <summary>识别出的文本；未识别出时为空串。</summary>
+    /// <summary>
+    /// 识别出的文本；未识别出时为空串。
+    /// </summary>
     public string Text { get; init; } = string.Empty;
 
-    /// <summary>源图的 PNG Base64（无论识别成功与否都回，页面用它刷新左侧预览）。</summary>
+    /// <summary>
+    /// 源图的 PNG Base64（无论识别成功与否都回，页面用它刷新左侧预览）。
+    /// </summary>
     public string Base64 { get; init; } = string.Empty;
 
-    /// <summary>源图宽度（像素）。</summary>
+    /// <summary>
+    /// 源图宽度（像素）。
+    /// </summary>
     public int Width { get; init; }
 
-    /// <summary>源图高度（像素）。</summary>
+    /// <summary>
+    /// 源图高度（像素）。
+    /// </summary>
     public int Height { get; init; }
 }
 
@@ -119,12 +157,16 @@ internal sealed class BarcodeDecodeResult
 /// </remarks>
 internal sealed class BarcodeFormatCatalog
 {
-    /// <summary>可选条码格式名（已排除 <c>QR_CODE</c> —— 它由二维码页签独占）。</summary>
+    /// <summary>
+    /// 可选条码格式名（已排除 <c>QR_CODE</c> —— 它由二维码页签独占）。
+    /// </summary>
     public IReadOnlyList<string> Formats { get; init; } = [];
 
     /// <summary>
     /// 可选纠错级别名，顺序为 <c>M → L → H → Q</c>（不是 L→M→Q→H 的自然序）。
     /// </summary>
-    /// <remarks>顺序与前端下拉框的填充顺序一致 —— 用户看到的默认选项与列表次序都不能变。</remarks>
+    /// <remarks>
+    /// 顺序与前端下拉框的填充顺序一致 —— 用户看到的默认选项与列表次序都不能变。
+    /// </remarks>
     public IReadOnlyList<string> ErrorLevels { get; init; } = [];
 }

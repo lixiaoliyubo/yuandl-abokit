@@ -19,8 +19,12 @@ public static class DbTypeMapper
     /// <summary>
     /// 注册指定数据库类型的映射字典（各 Provider 静态构造调用）
     /// </summary>
-    /// <param name="dbType">数据库类型</param>
-    /// <param name="map">该数据库类型 → C# 类型映射字典</param>
+    /// <param name="dbType">
+    /// 数据库类型
+    /// </param>
+    /// <param name="map">
+    /// 该数据库类型 → C# 类型映射字典
+    /// </param>
     public static void Register(DatabaseTypeEnum dbType, Dictionary<string, Func<string, Type>> map)
     {
         DbTypeMaps[dbType] = map;
@@ -29,9 +33,15 @@ public static class DbTypeMapper
     /// <summary>
     /// 根据数据库类型和数据类型获取对应的 C# 类型（全局静态 API）
     /// </summary>
-    /// <param name="dbType">SqlSugar 数据库类型</param>
-    /// <param name="dbDataType">数据库数据类型名（可能带精度，如 varchar(255)）</param>
-    /// <returns>对应的 C# 类型，未注册时返回 object</returns>
+    /// <param name="dbType">
+    /// SqlSugar 数据库类型
+    /// </param>
+    /// <param name="dbDataType">
+    /// 数据库数据类型名（可能带精度，如 varchar(255)）
+    /// </param>
+    /// <returns>
+    /// 对应的 C# 类型，未注册时返回 object
+    /// </returns>
     public static Type GetCSharpType(DbType dbType, string dbDataType)
     {
         if (dbDataType.IsNullOrEmpty())

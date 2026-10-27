@@ -10,7 +10,7 @@
   "scripts": {
     "vditor:assets": "node tools/sync-vditor-assets.mjs",
     "dev": "npm run vditor:assets && vite",
-    "build": "npm run vditor:assets && node tools/check-hardcoded-colors.mjs && node tools/check-host-message-keys.cjs && node tools/check-route-titles.cjs && node tools/check-menu-consistency.cjs && vue-tsc --noEmit && vite build",
+    "build": "npm run vditor:assets && node tools/check-hardcoded-colors.mjs && node tools/check-host-message-keys.cjs && node tools/check-route-titles.cjs && node tools/check-menu-consistency.cjs && node tools/check-editor-height.cjs && vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "type-check": "vue-tsc --noEmit",
     "lint:colors": "node tools/check-hardcoded-colors.mjs",
@@ -70,4 +70,3 @@
     "vue-tsc": "^3.3.12"
   }
 }
-

@@ -24,35 +24,51 @@ namespace Yuandl.DevTools.Interop;
 /// </remarks>
 internal static class GdiCaptureInterop
 {
-    /// <summary><c>GetStockObject</c> 的预定义对象编号（只列本工程用得到的两个）。</summary>
+    /// <summary>
+    /// <c>GetStockObject</c> 的预定义对象编号（只列本工程用得到的两个）。
+    /// </summary>
     internal enum StockObjects
     {
-        /// <summary>空心画刷 —— 用它画椭圆只描边不填充。</summary>
+        /// <summary>
+        /// 空心画刷 —— 用它画椭圆只描边不填充。
+        /// </summary>
         NULL_BRUSH = 5,
 
-        /// <summary>DC 画笔 —— 颜色可由 <c>SetDCPenColor</c> 逐次改写。</summary>
+        /// <summary>
+        /// DC 画笔 —— 颜色可由 <c>SetDCPenColor</c> 逐次改写。
+        /// </summary>
         DC_PEN = 19,
     }
 
-    /// <summary><c>DrawIconEx</c> 的绘制标志。</summary>
+    /// <summary>
+    /// <c>DrawIconEx</c> 的绘制标志。
+    /// </summary>
     internal enum DrawIconExFlags
     {
-        /// <summary>用图标自身的掩码绘制（<c>Image | Mask</c>）。</summary>
+        /// <summary>
+        /// 用图标自身的掩码绘制（<c>Image | Mask</c>）。
+        /// </summary>
         Normal = 0x0002 | 0x0001,
     }
 
-    /// <summary><c>CURSORINFO</c> —— 系统光标快照。</summary>
+    /// <summary>
+    /// <c>CURSORINFO</c> —— 系统光标快照。
+    /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     internal struct CursorInfo
     {
         public int cbSize;
 
-        /// <summary><c>CURSOR_SHOWING</c>(1) 表示光标正在显示。</summary>
+        /// <summary>
+        /// <c>CURSOR_SHOWING</c>(1) 表示光标正在显示。
+        /// </summary>
         public int flags;
 
         public IntPtr hCursor;
 
-        /// <summary>光标的**物理**屏幕坐标（左上角，未减去热点）。</summary>
+        /// <summary>
+        /// 光标的**物理**屏幕坐标（左上角，未减去热点）。
+        /// </summary>
         /// <remarks>
         /// 显式写 <c>System.Drawing.Point</c>：本文件同时 <c>using System.Windows</c>
         /// （为 <see cref="Rect"/>），裸写 <c>Point</c> 会变成二义引用。
@@ -60,7 +76,9 @@ internal static class GdiCaptureInterop
         public System.Drawing.Point ptScreenPos;
     }
 
-    /// <summary><c>ICONINFO</c> —— 图标的热点与掩码位图句柄。</summary>
+    /// <summary>
+    /// <c>ICONINFO</c> —— 图标的热点与掩码位图句柄。
+    /// </summary>
     /// <remarks>
     /// 🔴 <c>hbmMask</c> / <c>hbmColor</c> 由系统分配，**调用方必须 <c>DeleteObject</c>**，
     /// 否则每录一帧漏两个 GDI 对象 —— 按 20 fps 录 1 分钟就是 2400 个句柄，
@@ -83,7 +101,9 @@ internal static class GdiCaptureInterop
     [DllImport("gdi32.dll")]
     internal static extern IntPtr GetStockObject(StockObjects fnObject);
 
-    /// <summary>改写「DC 画笔」的颜色（<c>0x00bbggrr</c> 顺序，注意与 <c>COLORREF</c> 的字节序一致）。</summary>
+    /// <summary>
+    /// 改写「DC 画笔」的颜色（<c>0x00bbggrr</c> 顺序，注意与 <c>COLORREF</c> 的字节序一致）。
+    /// </summary>
     [DllImport("gdi32.dll")]
     internal static extern uint SetDCPenColor(IntPtr hDc, uint color);
 
@@ -99,7 +119,9 @@ internal static class GdiCaptureInterop
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool GetCursorInfo(ref CursorInfo pci);
 
-    /// <summary>复制一份图标句柄（<b>必须</b> <c>DestroyIcon</c> 释放）。</summary>
+    /// <summary>
+    /// 复制一份图标句柄（<b>必须</b> <c>DestroyIcon</c> 释放）。
+    /// </summary>
     [DllImport("user32.dll", SetLastError = true)]
     internal static extern IntPtr CopyIcon(IntPtr hIcon);
 

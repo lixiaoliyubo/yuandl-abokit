@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { diffJson, countDiffs, type DiffKind, type DiffNode } from '@/utils/jsonDiff'
+import CodeEditor from '@/components/CodeEditor.vue'
 defineOptions({ name: "dataformat-json-diff" });
 
 /**
@@ -115,13 +116,11 @@ function clearAll(): void {
               {{ t('pages.jsonDiff.invalidJson') }}
             </el-tag>
           </div>
-          <el-input
+          <CodeEditor
             v-model="oldText"
-            type="textarea"
-            :rows="12"
-            class="mono"
+            class="editor"
+            language="json"
             :placeholder="t('pages.jsonDiff.pasteOldPlaceholder')"
-            spellcheck="false"
           />
         </div>
         <div class="editor-col">
@@ -131,13 +130,11 @@ function clearAll(): void {
               {{ t('pages.jsonDiff.invalidJson') }}
             </el-tag>
           </div>
-          <el-input
+          <CodeEditor
             v-model="newText"
-            type="textarea"
-            :rows="12"
-            class="mono"
+            class="editor"
+            language="json"
             :placeholder="t('pages.jsonDiff.pasteNewPlaceholder')"
-            spellcheck="false"
           />
         </div>
       </div>
@@ -212,22 +209,52 @@ function clearAll(): void {
 </template>
 
 <style scoped lang="scss">
+/* 高度链：页面根 → 编辑器卡片 → 双栏网格 → 单栏 → CodeEditor
+   滚动只发生在 .diff-card（差异表）内部，页面本身不滚。 */
 .json-diff {
   display: flex;
   flex-direction: column;
   gap: 12px;
   height: 100%;
   min-height: 0;
+  overflow: hidden;
 }
 
+/* 编辑器卡片：占据剩余高度，卡片 body 也要参与 flex 分配 */
 .editors {
-  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+
+  :deep(.el-card__body) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
 }
 
 .editor-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+.editor-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* CodeEditor 撑满单栏剩余高度 */
+.editor {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
 }
 
 .editor-header {
@@ -235,6 +262,7 @@ function clearAll(): void {
   align-items: center;
   gap: 8px;
   margin-bottom: 6px;
+  flex-shrink: 0;
 }
 
 .editor-title {
@@ -246,14 +274,10 @@ function clearAll(): void {
   display: flex;
   justify-content: flex-end;
   margin-top: 8px;
+  flex-shrink: 0;
 }
 
-.mono {
-  :deep(textarea),
-  :deep(.mono-text) {
-    font-family: Consolas, monospace;
-  }
-}
+/* 等宽字体由全局 `.mono`（styles/_base.scss）提供，此处不重复定义 */
 
 .diff-card {
   flex: 1;

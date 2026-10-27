@@ -29,10 +29,14 @@ namespace Yuandl.DevTools.Services.Network;
 /// </remarks>
 internal sealed class PortProxyStore : IDisposable
 {
-    /// <summary>覆盖库文件路径的环境变量名（测试 / 离线模式）。</summary>
+    /// <summary>
+    /// 覆盖库文件路径的环境变量名（测试 / 离线模式）。
+    /// </summary>
     public const string DatabaseFileEnvVar = "YUANDL_PORTPROXY_DB";
 
-    /// <summary>默认库文件名（与旧 <c>DbContext</c> 的连接串一致，仅本地覆盖模式兜底用）。</summary>
+    /// <summary>
+    /// 默认库文件名（与旧 <c>DbContext</c> 的连接串一致，仅本地覆盖模式兜底用）。
+    /// </summary>
     public const string DefaultDatabaseFile = "mydatabase.db";
 
     private readonly SqlSugarScope _db;
@@ -46,10 +50,14 @@ internal sealed class PortProxyStore : IDisposable
         _ownsClient = ownsClient;
     }
 
-    /// <summary>本地覆盖模式下的库文件绝对路径；远程模式下为 <see langword="null"/>。</summary>
+    /// <summary>
+    /// 本地覆盖模式下的库文件绝对路径；远程模式下为 <see langword="null"/>。
+    /// </summary>
     public string? DatabaseFile { get; private init; }
 
-    /// <summary>目标描述（脱敏，排障与 e2e 断言用）。</summary>
+    /// <summary>
+    /// 目标描述（脱敏，排障与 e2e 断言用）。
+    /// </summary>
     public string Target { get; }
 
     /// <summary>
@@ -85,7 +93,9 @@ internal sealed class PortProxyStore : IDisposable
         return (new PortProxyStore(client!, AppDatabase.Shared.Description, ownsClient: false), null);
     }
 
-    /// <summary>建表（仅本地覆盖模式调用；SqlSugar 的 <c>InitTables</c> 幂等）。</summary>
+    /// <summary>
+    /// 建表（仅本地覆盖模式调用；SqlSugar 的 <c>InitTables</c> 幂等）。
+    /// </summary>
     private void InitTable()
     {
         lock (_gate)
@@ -94,7 +104,9 @@ internal sealed class PortProxyStore : IDisposable
         }
     }
 
-    /// <summary>取全部规则（与旧 VM <c>OnReload</c> 一致：默认按主键序）。</summary>
+    /// <summary>
+    /// 取全部规则（与旧 VM <c>OnReload</c> 一致：默认按主键序）。
+    /// </summary>
     public List<PortProxyEntity> QueryAll()
     {
         lock (_gate)
@@ -103,9 +115,15 @@ internal sealed class PortProxyStore : IDisposable
         }
     }
 
-    /// <summary>插入规则并回填自增主键（对应旧 VM 的 <c>ExecuteReturnIdentityAsync</c>）。</summary>
-    /// <param name="entity">规则实体。</param>
-    /// <returns>新主键；失败返回 0。</returns>
+    /// <summary>
+    /// 插入规则并回填自增主键（对应旧 VM 的 <c>ExecuteReturnIdentityAsync</c>）。
+    /// </summary>
+    /// <param name="entity">
+    /// 规则实体。
+    /// </param>
+    /// <returns>
+    /// 新主键；失败返回 0。
+    /// </returns>
     public int Insert(PortProxyEntity entity)
     {
         lock (_gate)
@@ -114,9 +132,15 @@ internal sealed class PortProxyStore : IDisposable
         }
     }
 
-    /// <summary>按主键更新规则（对应旧 VM 的 <c>Updateable(entity).ExecuteCommandAsync</c>）。</summary>
-    /// <param name="entity">规则实体。</param>
-    /// <returns>受影响行数。</returns>
+    /// <summary>
+    /// 按主键更新规则（对应旧 VM 的 <c>Updateable(entity).ExecuteCommandAsync</c>）。
+    /// </summary>
+    /// <param name="entity">
+    /// 规则实体。
+    /// </param>
+    /// <returns>
+    /// 受影响行数。
+    /// </returns>
     public int Update(PortProxyEntity entity)
     {
         lock (_gate)
@@ -125,9 +149,15 @@ internal sealed class PortProxyStore : IDisposable
         }
     }
 
-    /// <summary>按主键删除规则（对应旧 VM 的 <c>Deleteable&lt;PortProxyEntity&gt;()</c>）。</summary>
-    /// <param name="id">规则主键。</param>
-    /// <returns>受影响行数。</returns>
+    /// <summary>
+    /// 按主键删除规则（对应旧 VM 的 <c>Deleteable&lt;PortProxyEntity&gt;()</c>）。
+    /// </summary>
+    /// <param name="id">
+    /// 规则主键。
+    /// </param>
+    /// <returns>
+    /// 受影响行数。
+    /// </returns>
     public int Delete(int id)
     {
         lock (_gate)
@@ -136,7 +166,9 @@ internal sealed class PortProxyStore : IDisposable
         }
     }
 
-    /// <summary>释放客户端（共享客户端不在此处释放，它随应用存活）。</summary>
+    /// <summary>
+    /// 释放客户端（共享客户端不在此处释放，它随应用存活）。
+    /// </summary>
     public void Dispose()
     {
         if (_ownsClient)

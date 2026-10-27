@@ -21,13 +21,19 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 internal sealed class HostMessage
 {
-    /// <summary>消息名。约定为 <c>域.动作</c> 的点分小写形式，如 <c>route.changed</c>。</summary>
+    /// <summary>
+    /// 消息名。约定为 <c>域.动作</c> 的点分小写形式，如 <c>route.changed</c>。
+    /// </summary>
     public string Name { get; init; } = "";
 
-    /// <summary>消息负载（任意可序列化对象；前端发来时为 <c>JsonElement</c>）。</summary>
+    /// <summary>
+    /// 消息负载（任意可序列化对象；前端发来时为 <c>JsonElement</c>）。
+    /// </summary>
     public object? Payload { get; init; }
 
-    /// <summary>UTC 毫秒时间戳，便于前端排查时序问题。</summary>
+    /// <summary>
+    /// UTC 毫秒时间戳，便于前端排查时序问题。
+    /// </summary>
     public long Timestamp { get; init; } = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
     /// <summary>

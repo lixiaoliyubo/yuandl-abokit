@@ -30,7 +30,9 @@ public partial class ColorPickerHudWindow : Window
 
     private readonly SolidColorBrush _swatchBrush = new(Colors.White);
 
-    /// <summary>上次实际写进窗口的位置（DIP）。用于跳过多余的整窗重合成。</summary>
+    /// <summary>
+    /// 上次实际写进窗口的位置（DIP）。用于跳过多余的整窗重合成。
+    /// </summary>
     /// <remarks>
     /// 分层窗口（<c>AllowsTransparency</c>）走软件渲染，每次赋 <c>Left</c>/<c>Top</c>
     /// 都会触发一次整窗重合成（实测 ~0.9ms）。而 DPI 缩放 > 1 时，
@@ -49,18 +51,24 @@ public partial class ColorPickerHudWindow : Window
         SourceInitialized += (_, _) => OverlayCaptureExclusion.Apply(this);
     }
 
-    /// <summary>更新色块（物理采样值，立即生效）。</summary>
+    /// <summary>
+    /// 更新色块（物理采样值，立即生效）。
+    /// </summary>
     internal void SetColor(Rgba32 color) =>
         _swatchBrush.Color = Color.FromArgb(color.A, color.R, color.G, color.B);
 
-    /// <summary>更新文本（由前端回填；未回填前只是空字符串，色块照常可用）。</summary>
+    /// <summary>
+    /// 更新文本（由前端回填；未回填前只是空字符串，色块照常可用）。
+    /// </summary>
     internal void SetText(string hex, string name)
     {
         HexText.Text = hex;
         NameText.Text = name;
     }
 
-    /// <summary>显示并贴到光标右下（物理像素坐标）。</summary>
+    /// <summary>
+    /// 显示并贴到光标右下（物理像素坐标）。
+    /// </summary>
     internal void ShowNear(int cursorX, int cursorY)
     {
         // 先 Show 再定位：DPI 缩放要等窗口有了 PresentationSource 才取得准
@@ -72,7 +80,9 @@ public partial class ColorPickerHudWindow : Window
         PlaceNear(cursorX, cursorY);
     }
 
-    /// <summary>只更新位置（会话进行中每次鼠标移动调用）。</summary>
+    /// <summary>
+    /// 只更新位置（会话进行中每次鼠标移动调用）。
+    /// </summary>
     internal void PlaceNear(int cursorX, int cursorY)
     {
         double dpiScale = MonitorLayout.GetDpiScale(this);
@@ -105,7 +115,9 @@ public partial class ColorPickerHudWindow : Window
         Top = top;
     }
 
-    /// <summary>取色结束后收起浮窗（不关闭，下次直接复用）。</summary>
+    /// <summary>
+    /// 取色结束后收起浮窗（不关闭，下次直接复用）。
+    /// </summary>
     internal void HideOverlay()
     {
         // 收起后下次显形要重新定位（位置缓存作废，否则会跳过第一次定位）

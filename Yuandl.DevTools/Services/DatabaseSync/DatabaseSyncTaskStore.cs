@@ -25,10 +25,14 @@ namespace Yuandl.DevTools.Services.DatabaseSync;
 /// </remarks>
 public sealed class DatabaseSyncTaskStore : IDisposable
 {
-    /// <summary>覆盖库文件路径的环境变量名（测试 / 离线模式）。</summary>
+    /// <summary>
+    /// 覆盖库文件路径的环境变量名（测试 / 离线模式）。
+    /// </summary>
     public const string DatabaseFileEnvVar = "YUANDL_DBSYNC_DB";
 
-    /// <summary>默认库文件名（本地覆盖模式的兜底）。</summary>
+    /// <summary>
+    /// 默认库文件名（本地覆盖模式的兜底）。
+    /// </summary>
     public const string DefaultDatabaseFile = "mydatabase.db";
 
     private readonly SqlSugarScope _db;
@@ -42,10 +46,14 @@ public sealed class DatabaseSyncTaskStore : IDisposable
         _ownsClient = ownsClient;
     }
 
-    /// <summary>本地覆盖模式下的库文件绝对路径；远程模式下为 <see langword="null"/>。</summary>
+    /// <summary>
+    /// 本地覆盖模式下的库文件绝对路径；远程模式下为 <see langword="null"/>。
+    /// </summary>
     public string? DatabaseFile { get; private init; }
 
-    /// <summary>目标描述（脱敏，排障用）。</summary>
+    /// <summary>
+    /// 目标描述（脱敏，排障用）。
+    /// </summary>
     public string Target { get; }
 
     /// <summary>
@@ -80,7 +88,9 @@ public sealed class DatabaseSyncTaskStore : IDisposable
         return (new DatabaseSyncTaskStore(client!, AppDatabase.Shared.Description, ownsClient: false), null);
     }
 
-    /// <summary>建表（仅本地覆盖模式调用；SqlSugar 的 <c>InitTables</c> 幂等：已存在则只做结构比对）。</summary>
+    /// <summary>
+    /// 建表（仅本地覆盖模式调用；SqlSugar 的 <c>InitTables</c> 幂等：已存在则只做结构比对）。
+    /// </summary>
     private void InitTable()
     {
         lock (_gate)
@@ -89,7 +99,9 @@ public sealed class DatabaseSyncTaskStore : IDisposable
         }
     }
 
-    /// <summary>按创建时间升序取全部任务（与旧 VM <c>LoadSyncTasks</c> 同序）。</summary>
+    /// <summary>
+    /// 按创建时间升序取全部任务（与旧 VM <c>LoadSyncTasks</c> 同序）。
+    /// </summary>
     public List<DatabaseSyncInfo> QueryAll()
     {
         lock (_gate)
@@ -98,9 +110,15 @@ public sealed class DatabaseSyncTaskStore : IDisposable
         }
     }
 
-    /// <summary>插入任务并回填自增主键（对应旧 VM 的 <c>ExecuteReturnIdentityAsync</c>）。</summary>
-    /// <param name="info">任务实体。</param>
-    /// <returns>新主键；失败返回 0。</returns>
+    /// <summary>
+    /// 插入任务并回填自增主键（对应旧 VM 的 <c>ExecuteReturnIdentityAsync</c>）。
+    /// </summary>
+    /// <param name="info">
+    /// 任务实体。
+    /// </param>
+    /// <returns>
+    /// 新主键；失败返回 0。
+    /// </returns>
     public int Insert(DatabaseSyncInfo info)
     {
         lock (_gate)
@@ -109,9 +127,15 @@ public sealed class DatabaseSyncTaskStore : IDisposable
         }
     }
 
-    /// <summary>按主键更新任务（对应旧 VM 的 <c>Updateable(info).Where(a =&gt; a.Id == …)</c>）。</summary>
-    /// <param name="info">任务实体。</param>
-    /// <returns>受影响行数。</returns>
+    /// <summary>
+    /// 按主键更新任务（对应旧 VM 的 <c>Updateable(info).Where(a =&gt; a.Id == …)</c>）。
+    /// </summary>
+    /// <param name="info">
+    /// 任务实体。
+    /// </param>
+    /// <returns>
+    /// 受影响行数。
+    /// </returns>
     public int Update(DatabaseSyncInfo info)
     {
         lock (_gate)
@@ -120,9 +144,15 @@ public sealed class DatabaseSyncTaskStore : IDisposable
         }
     }
 
-    /// <summary>按主键删除任务（对应旧 VM 的 <c>Deleteable&lt;DatabaseSyncInfo&gt;()</c>）。</summary>
-    /// <param name="id">任务主键。</param>
-    /// <returns>受影响行数。</returns>
+    /// <summary>
+    /// 按主键删除任务（对应旧 VM 的 <c>Deleteable&lt;DatabaseSyncInfo&gt;()</c>）。
+    /// </summary>
+    /// <param name="id">
+    /// 任务主键。
+    /// </param>
+    /// <returns>
+    /// 受影响行数。
+    /// </returns>
     public int Delete(int id)
     {
         lock (_gate)
@@ -131,7 +161,9 @@ public sealed class DatabaseSyncTaskStore : IDisposable
         }
     }
 
-    /// <summary>释放客户端（共享客户端不在此处释放，它随应用存活）。</summary>
+    /// <summary>
+    /// 释放客户端（共享客户端不在此处释放，它随应用存活）。
+    /// </summary>
     public void Dispose()
     {
         if (_ownsClient)

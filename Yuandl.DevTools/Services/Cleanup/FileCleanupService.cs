@@ -4,6 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
+using Yuandl.DevTools.Bridge;
 
 namespace Yuandl.DevTools.Services.Cleanup;
 
@@ -12,19 +13,25 @@ namespace Yuandl.DevTools.Services.Cleanup;
 /// </summary>
 public interface ICleanupService
 {
-    /// <summary>扫描清理项，返回有结果的类别。</summary>
+    /// <summary>
+    /// 扫描清理项，返回有结果的类别。
+    /// </summary>
     List<CleanupCommand> Scan(
         List<CleanupCommand> commands,
         CancellationToken cancellationToken,
         Action<CleanupProgress>? progressCallback = null);
 
-    /// <summary>执行清理操作。</summary>
+    /// <summary>
+    /// 执行清理操作。
+    /// </summary>
     Task<CleanupSummary> CleanAsync(
         List<CleanupCommand> commands,
         CancellationToken cancellationToken,
         Action<CleanupProgress>? progressCallback = null);
 
-    /// <summary>初始化清理命令（仅登记规则，不查文件系统）。</summary>
+    /// <summary>
+    /// 初始化清理命令（仅登记规则，不查文件系统）。
+    /// </summary>
     List<CleanupCommand> InitializeCommands();
 }
 
@@ -37,7 +44,7 @@ public interface ICleanupService
 /// 扫描时才展开规则、枚举文件/文件夹并填充明细；清理阶段只删除勾选项。
 /// </para>
 /// <para>
-/// 日志走 <see cref="Debug.WriteLine(string)"/>。
+/// 日志走 <see cref="AppLog.Debug(string)"/>。
 /// </para>
 /// </remarks>
 public sealed class FileCleanupService : ICleanupService
@@ -45,35 +52,65 @@ public sealed class FileCleanupService : ICleanupService
     // 本次扫描过程中已归类的路径，用于"其他缓存"兜底扫描时排除
     private readonly HashSet<string> _classifiedPaths = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>文件扫描规则类型。</summary>
+    /// <summary>
+    /// 统一的目录枚举选项：跳过不可访问项（权限不足的系统目录），且不跳过隐藏/系统文件
+    /// （缓存目录本身常带 Hidden 属性，跳过它们等于漏扫）。
+    /// </summary>
+    private static readonly EnumerationOptions SafeEnumeration = new()
+    {
+        IgnoreInaccessible = true,
+        AttributesToSkip = FileAttributes.None,
+    };
+
+    /// <summary>
+    /// 文件扫描规则类型。
+    /// </summary>
     private enum FileScanKind
     {
-        /// <summary>Root 为目录，枚举其内容（保留目录本身）</summary>
+        /// <summary>
+        /// Root 为目录，枚举其内容（保留目录本身）
+        /// </summary>
         Directories,
 
-        /// <summary>Root 为文件，直接作为明细</summary>
+        /// <summary>
+        /// Root 为文件，直接作为明细
+        /// </summary>
         Files,
 
-        /// <summary>Root 为目录，Pattern 为文件名模式</summary>
+        /// <summary>
+        /// Root 为目录，Pattern 为文件名模式
+        /// </summary>
         FilePattern,
 
-        /// <summary>Root 为目录，Pattern 为子目录名模式</summary>
+        /// <summary>
+        /// Root 为目录，Pattern 为子目录名模式
+        /// </summary>
         DirectoryPattern,
 
-        /// <summary>Root 为浏览器 User Data，枚举 Default/Profile* 下的 Cache/Code Cache</summary>
+        /// <summary>
+        /// Root 为浏览器 User Data，枚举 Default/Profile* 下的 Cache/Code Cache
+        /// </summary>
         BrowserProfiles,
 
-        /// <summary>Root 直接下的 SubDirs（相对路径，可含多层）</summary>
+        /// <summary>
+        /// Root 直接下的 SubDirs（相对路径，可含多层）
+        /// </summary>
         SubDirectories,
 
-        /// <summary>Root 下每个子目录里的 SubDirs（相对路径，可含多层）</summary>
+        /// <summary>
+        /// Root 下每个子目录里的 SubDirs（相对路径，可含多层）
+        /// </summary>
         ChildSubDirectories,
 
-        /// <summary>Root 为 AppData 子目录，递归枚举含 Cache 的项（排除已归类）</summary>
+        /// <summary>
+        /// Root 为 AppData 子目录，递归枚举含 Cache 的项（排除已归类）
+        /// </summary>
         AppDataCache,
     }
 
-    /// <summary>单个扫描来源。</summary>
+    /// <summary>
+    /// 单个扫描来源。
+    /// </summary>
     private sealed class ScanSource
     {
         public FileScanKind Kind;
@@ -82,13 +119,17 @@ public sealed class FileCleanupService : ICleanupService
         public string[] SubDirs = Array.Empty<string>();
     }
 
-    /// <summary>文件清理扫描规则（初始化时仅登记，扫描时才展开）。</summary>
+    /// <summary>
+    /// 文件清理扫描规则（初始化时仅登记，扫描时才展开）。
+    /// </summary>
     private sealed class FileScanRule
     {
         public List<ScanSource> Sources = new();
     }
 
-    /// <summary>初始化文件清理命令（仅登记类别，不查找文件）。</summary>
+    /// <summary>
+    /// 初始化文件清理命令（仅登记类别，不查找文件）。
+    /// </summary>
     public List<CleanupCommand> InitializeCommands()
     {
         var commands = new List<CleanupCommand>();
@@ -209,11 +250,13 @@ public sealed class FileCleanupService : ICleanupService
         // ========== 需确认清理项（不可逆或影响系统功能，默认不选中） ==========
         AddConfirmableCommands(commands);
 
-        Debug.WriteLine($"[Cleanup] 初始化了 {commands.Count} 个文件清理类别");
+        AppLog.Debug($"[Cleanup] 初始化了 {commands.Count} 个文件清理类别");
         return commands;
     }
 
-    /// <summary>扫描文件/文件夹垃圾，填充每个命令的明细列表。</summary>
+    /// <summary>
+    /// 扫描文件/文件夹垃圾，填充每个命令的明细列表。
+    /// </summary>
     public List<CleanupCommand> Scan(
         List<CleanupCommand> commands,
         CancellationToken cancellationToken,
@@ -260,7 +303,7 @@ public sealed class FileCleanupService : ICleanupService
                         catch (Exception ex)
                         {
                             // 单个来源扫描失败（如无权限）不中断整体扫描
-                            Debug.WriteLine($"[Cleanup] 扫描来源失败（可能无权限）: {source.Root} - {ex.Message}");
+                            AppLog.Debug($"[Cleanup] 扫描来源失败（可能无权限）: {source.Root} - {ex.Message}");
                         }
                     }
                 }
@@ -293,7 +336,9 @@ public sealed class FileCleanupService : ICleanupService
         return results;
     }
 
-    /// <summary>删除扫描结果中勾选的文件/文件夹或执行特殊清理。</summary>
+    /// <summary>
+    /// 删除扫描结果中勾选的文件/文件夹或执行特殊清理。
+    /// </summary>
     public async Task<CleanupSummary> CleanAsync(
         List<CleanupCommand> commands,
         CancellationToken cancellationToken,
@@ -339,17 +384,44 @@ public sealed class FileCleanupService : ICleanupService
 
             try
             {
-                await Task.Run(() => ExecuteCleanup(command, cancellationToken), cancellationToken);
+                CleanupExecutionResult result = await Task.Run(
+                    () => ExecuteCleanup(command, cancellationToken), cancellationToken);
 
-                command.Details = command.Details.Where(d => !d.IsSelected).ToList();
+                // 🔴 只移除真正删掉的明细：失败项留在列表里（前端标红并给出原因），
+                //    不能再"没删掉却从列表消失、还计入成功"。
+                HashSet<string> failedPaths = result.Failures
+                    .Select(f => f.FullPath)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                command.Details = command.Details
+                    .Where(d => !d.IsSelected || failedPaths.Contains(d.FullPath))
+                    .ToList();
                 command.Size = command.Details.Sum(d => d.Size);
-                summary.SuccessItems++;
+
+                // 全军覆没算失败项；只要有成功就计成功项（失败通过 PartiallyCompleted 表达）
+                if (result.Failed > 0 && result.Deleted == 0)
+                {
+                    summary.FailedItems++;
+                }
+                else
+                {
+                    summary.SuccessItems++;
+                }
 
                 progressCallback?.Invoke(new CleanupProgress
                 {
-                    Status = CleanupStatus.Completed,
-                    MessageKey = "pages.junkCleaner.log.cleanDoneSize",
-                    SizeBytes = estimatedSize,
+                    // 有失败 → 部分完成，进度条不能宣称全部成功
+                    Status = result.Failed > 0
+                        ? CleanupStatus.PartiallyCompleted
+                        : CleanupStatus.Completed,
+                    MessageKey = result.Failed > 0
+                        ? "pages.junkCleaner.log.cleanPartial"
+                        : result.FreedBytes > 0
+                            ? "pages.junkCleaner.log.cleanDoneSize"
+                            : "pages.junkCleaner.log.cleanDone",
+                    SizeBytes = result.FreedBytes,
+                    DeletedCount = result.Deleted,
+                    FailedCount = result.Failed,
+                    Failures = result.Failures.ToList(),
                     CurrentItem = command,
                     CommandIndex = i + 1,
                     TotalItems = commands.Count,
@@ -363,7 +435,7 @@ public sealed class FileCleanupService : ICleanupService
             catch (Exception ex)
             {
                 summary.FailedItems++;
-                Debug.WriteLine($"[Cleanup] 清理文件失败: {command.Key} - {ex.Message}");
+                AppLog.Debug($"[Cleanup] 清理文件失败: {command.Key} - {ex.Message}");
                 progressCallback?.Invoke(new CleanupProgress
                 {
                     Status = CleanupStatus.Failed,
@@ -379,42 +451,74 @@ public sealed class FileCleanupService : ICleanupService
         return summary;
     }
 
-    /// <summary>执行清理动作（普通文件删除或特殊清理）。</summary>
-    private void ExecuteCleanup(CleanupCommand command, CancellationToken cancellationToken)
+    /// <summary>
+    /// 执行清理动作（普通文件删除或特殊清理）。
+    /// </summary>
+    /// <param name="command">
+    /// 要执行的清理命令。
+    /// </param>
+    /// <param name="cancellationToken">
+    /// 取消令牌。
+    /// </param>
+    /// <returns>
+    /// 本次执行的统计结果：成功数 / 失败数 / 实际释放字节 / 失败明细。
+    /// </returns>
+    private CleanupExecutionResult ExecuteCleanup(CleanupCommand command, CancellationToken cancellationToken)
     {
         if (command.Type == CleanupCommandType.CleanupFileCache)
         {
+            int deleted = 0;
+            int failed = 0;
+            long freedBytes = 0;
+            var failures = new List<CleanupFailure>();
+
             foreach (var detail in command.Details.Where(d => d.IsSelected))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
                 try
                 {
-                    bool deleted = detail.FileType switch
+                    // 🔴 必须看返回值：被占用 / 无权限时 DeleteFile 返回 false，
+                    //    以前这里只写 Debug 日志、上层照样算成功，用户以为空间已释放。
+                    bool ok = detail.FileType switch
                     {
                         FileSystemItemType.File => CleanupFileHelper.DeleteFile(detail.FullPath),
                         FileSystemItemType.Folder => CleanupFileHelper.DeleteDirectory(detail.FullPath),
                         _ => false,
                     };
 
-                    if (!deleted)
+                    if (ok)
                     {
-                        Debug.WriteLine($"[Cleanup] 删除失败（可能被占用或无权限）: {detail.FullPath}");
+                        // 只有真正删掉的才计成功与释放量
+                        deleted++;
+                        freedBytes += detail.Size;
+                    }
+                    else
+                    {
+                        // Detail 留空：界面按通用词条渲染"被占用或无权限"
+                        failed++;
+                        failures.Add(new CleanupFailure(detail.FullPath, string.Empty));
+                        AppLog.Debug($"[Cleanup] 删除失败（可能被占用或无权限）: {detail.FullPath}");
                     }
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"[Cleanup] 删除文件/文件夹失败: {detail.FullPath} - {ex.Message}");
+                    // 异常原文属于数据，透传给前端填入占位符
+                    failed++;
+                    failures.Add(new CleanupFailure(detail.FullPath, ex.Message));
+                    AppLog.Debug($"[Cleanup] 删除文件/文件夹失败: {detail.FullPath} - {ex.Message}");
                 }
             }
+
+            return new CleanupExecutionResult(deleted, failed, freedBytes, failures);
         }
-        else
-        {
-            CleanSpecialItem(command, cancellationToken);
-        }
+
+        return CleanSpecialItem(command, cancellationToken);
     }
 
-    /// <summary>展开单个扫描来源。</summary>
+    /// <summary>
+    /// 展开单个扫描来源。
+    /// </summary>
     private void ScanOneSource(ScanSource source, CleanupCommand command, CancellationToken cancellationToken)
     {
         switch (source.Kind)
@@ -446,7 +550,9 @@ public sealed class FileCleanupService : ICleanupService
         }
     }
 
-    /// <summary>扫描单个路径：文件直接入明细，目录则枚举其直接子项。</summary>
+    /// <summary>
+    /// 扫描单个路径：文件直接入明细，目录则枚举其直接子项。
+    /// </summary>
     private void ScanPath(string path, CleanupCommand command, CancellationToken cancellationToken)
     {
         if (File.Exists(path))
@@ -464,7 +570,7 @@ public sealed class FileCleanupService : ICleanupService
 
         try
         {
-            foreach (var entry in Directory.EnumerateFileSystemEntries(path))
+            foreach (var entry in Directory.EnumerateFileSystemEntries(path, "*", SafeEnumeration))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -480,11 +586,13 @@ public sealed class FileCleanupService : ICleanupService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Cleanup] 无法访问目录: {path} - {ex.Message}");
+            AppLog.Debug($"[Cleanup] 无法访问目录: {path} - {ex.Message}");
         }
     }
 
-    /// <summary>按文件名模式枚举文件。</summary>
+    /// <summary>
+    /// 按文件名模式枚举文件。
+    /// </summary>
     private void ScanFilePattern(string root, string? pattern, CleanupCommand command, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(pattern) || !Directory.Exists(root))
@@ -492,15 +600,16 @@ public sealed class FileCleanupService : ICleanupService
             return;
         }
 
-        var options = new EnumerationOptions { AttributesToSkip = FileAttributes.None };
-        foreach (var file in Directory.EnumerateFiles(root, pattern, options))
+        foreach (var file in Directory.EnumerateFiles(root, pattern, SafeEnumeration))
         {
             cancellationToken.ThrowIfCancellationRequested();
             AddFileDetail(file, command);
         }
     }
 
-    /// <summary>按子目录名模式枚举目录。</summary>
+    /// <summary>
+    /// 按子目录名模式枚举目录。
+    /// </summary>
     private void ScanDirectoryPattern(string root, string? pattern, CleanupCommand command, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(pattern) || !Directory.Exists(root))
@@ -508,15 +617,16 @@ public sealed class FileCleanupService : ICleanupService
             return;
         }
 
-        var options = new EnumerationOptions { AttributesToSkip = FileAttributes.None };
-        foreach (var dir in Directory.EnumerateDirectories(root, pattern, options))
+        foreach (var dir in Directory.EnumerateDirectories(root, pattern, SafeEnumeration))
         {
             cancellationToken.ThrowIfCancellationRequested();
             AddFolderDetail(dir, command);
         }
     }
 
-    /// <summary>枚举浏览器 User Data 下 Default/Profile* 的 Cache/Code Cache。</summary>
+    /// <summary>
+    /// 枚举浏览器 User Data 下 Default/Profile* 的 Cache/Code Cache。
+    /// </summary>
     private void ScanBrowserProfiles(string userDataDir, CleanupCommand command, CancellationToken cancellationToken)
     {
         if (!Directory.Exists(userDataDir))
@@ -524,7 +634,19 @@ public sealed class FileCleanupService : ICleanupService
             return;
         }
 
-        foreach (var profile in Directory.EnumerateDirectories(userDataDir))
+        IEnumerable<string> profiles;
+        try
+        {
+            profiles = Directory.EnumerateDirectories(userDataDir, "*", SafeEnumeration);
+        }
+        catch (Exception ex)
+        {
+            // 目录本身不可访问：跳过整项，不影响其它类别扫描
+            AppLog.Debug($"[Cleanup] 无法访问浏览器数据目录: {userDataDir} - {ex.Message}");
+            return;
+        }
+
+        foreach (var profile in profiles)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -545,7 +667,9 @@ public sealed class FileCleanupService : ICleanupService
         }
     }
 
-    /// <summary>枚举 Root 直接下的 SubDirs。</summary>
+    /// <summary>
+    /// 枚举 Root 直接下的 SubDirs。
+    /// </summary>
     private void ScanSubDirectories(string root, string[] subDirs, CleanupCommand command, CancellationToken cancellationToken)
     {
         if (!Directory.Exists(root))
@@ -565,7 +689,9 @@ public sealed class FileCleanupService : ICleanupService
         }
     }
 
-    /// <summary>枚举 Root 下每个子目录里的 SubDirs。</summary>
+    /// <summary>
+    /// 枚举 Root 下每个子目录里的 SubDirs。
+    /// </summary>
     private void ScanChildSubDirectories(string root, string[] subDirs, CleanupCommand command, CancellationToken cancellationToken)
     {
         if (!Directory.Exists(root))
@@ -573,7 +699,18 @@ public sealed class FileCleanupService : ICleanupService
             return;
         }
 
-        foreach (var child in Directory.EnumerateDirectories(root))
+        IEnumerable<string> children;
+        try
+        {
+            children = Directory.EnumerateDirectories(root, "*", SafeEnumeration);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Debug($"[Cleanup] 无法访问目录: {root} - {ex.Message}");
+            return;
+        }
+
+        foreach (var child in children)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -588,7 +725,9 @@ public sealed class FileCleanupService : ICleanupService
         }
     }
 
-    /// <summary>递归枚举 AppData 下含 Cache 的项（排除已归类项）。</summary>
+    /// <summary>
+    /// 递归枚举 AppData 下含 Cache 的项（排除已归类项）。
+    /// </summary>
     private void ScanAppDataCache(string root, CleanupCommand command, CancellationToken cancellationToken)
     {
         if (!Directory.Exists(root))
@@ -622,7 +761,9 @@ public sealed class FileCleanupService : ICleanupService
         }
     }
 
-    /// <summary>判断路径（或其任意祖先目录）是否已被归类。</summary>
+    /// <summary>
+    /// 判断路径（或其任意祖先目录）是否已被归类。
+    /// </summary>
     private bool IsClassified(string path)
     {
         string current = path;
@@ -645,7 +786,9 @@ public sealed class FileCleanupService : ICleanupService
         return false;
     }
 
-    /// <summary>添加文件明细。</summary>
+    /// <summary>
+    /// 添加文件明细。
+    /// </summary>
     private void AddFileDetail(string path, CleanupCommand command)
     {
         try
@@ -670,11 +813,13 @@ public sealed class FileCleanupService : ICleanupService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Cleanup] 无法访问文件: {path} - {ex.Message}");
+            AppLog.Debug($"[Cleanup] 无法访问文件: {path} - {ex.Message}");
         }
     }
 
-    /// <summary>添加文件夹明细。</summary>
+    /// <summary>
+    /// 添加文件夹明细。
+    /// </summary>
     private void AddFolderDetail(string path, CleanupCommand command)
     {
         try
@@ -699,11 +844,13 @@ public sealed class FileCleanupService : ICleanupService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Cleanup] 无法访问文件夹: {path} - {ex.Message}");
+            AppLog.Debug($"[Cleanup] 无法访问文件夹: {path} - {ex.Message}");
         }
     }
 
-    /// <summary>添加需确认的清理项（不可逆或影响系统功能，默认不选中）。</summary>
+    /// <summary>
+    /// 添加需确认的清理项（不可逆或影响系统功能，默认不选中）。
+    /// </summary>
     private static void AddConfirmableCommands(List<CleanupCommand> commands)
     {
         string systemDrive = Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
@@ -755,7 +902,9 @@ public sealed class FileCleanupService : ICleanupService
         }
     }
 
-    /// <summary>扫描特殊清理项（回收站/系统还原点/Windows.old/休眠文件）。</summary>
+    /// <summary>
+    /// 扫描特殊清理项（回收站/系统还原点/Windows.old/休眠文件）。
+    /// </summary>
     private void ScanSpecialItem(CleanupCommand command, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -805,8 +954,19 @@ public sealed class FileCleanupService : ICleanupService
         }
     }
 
-    /// <summary>执行特殊清理动作。</summary>
-    private void CleanSpecialItem(CleanupCommand command, CancellationToken cancellationToken)
+    /// <summary>
+    /// 执行特殊清理动作。
+    /// </summary>
+    /// <param name="command">
+    /// 特殊清理命令。
+    /// </param>
+    /// <param name="cancellationToken">
+    /// 取消令牌。
+    /// </param>
+    /// <returns>
+    /// 执行结果（特殊项没有明细，成功记 1 项；失败抛 <see cref="HostMessageException"/>）。
+    /// </returns>
+    private CleanupExecutionResult CleanSpecialItem(CleanupCommand command, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -816,21 +976,67 @@ public sealed class FileCleanupService : ICleanupService
                 EmptyRecycleBin();
                 break;
             case CleanupCommandType.DeleteRestorePoints:
-                RunElevated("vssadmin.exe", "delete shadows /for=C: /all /quiet");
+                RunSystemCommandOrThrow(
+                    "vssadmin.exe",
+                    "delete shadows /for=C: /all /quiet",
+                    "pages.junkCleaner.log.restorePointsFailed");
                 break;
             case CleanupCommandType.DisableHibernation:
-                RunElevated("powercfg.exe", "-h off");
+                RunSystemCommandOrThrow(
+                    "powercfg.exe",
+                    "-h off",
+                    "pages.junkCleaner.log.hibernateFailed");
                 break;
             case CleanupCommandType.DeleteWindowsOld:
                 if (command.Paths is { Length: > 0 })
                 {
-                    CleanupFileHelper.DeleteDirectory(command.Paths[0]);
+                    // 🔴 返回值必须看：Windows.old 常因占用/权限删不掉，
+                    //    以前忽略返回值会直接报"已完成"。
+                    if (!CleanupFileHelper.DeleteDirectory(command.Paths[0]))
+                    {
+                        throw new HostMessageException(
+                            "pages.junkCleaner.log.windowsOldFailed",
+                            null,
+                            command.Paths[0]);
+                    }
                 }
                 break;
         }
+
+        // 特殊项没有明细，成功即记 1 项（无"释放字节"概念）
+        return new CleanupExecutionResult(1, 0, 0, Array.Empty<CleanupFailure>());
     }
 
-    /// <summary>获取回收站已使用空间大小（不枚举具体文件）。</summary>
+    /// <summary>
+    /// 执行系统命令，非 0 退出码视为失败。
+    /// </summary>
+    /// <param name="fileName">
+    /// 系统目录下的可执行文件名。
+    /// </param>
+    /// <param name="arguments">
+    /// 命令行参数。
+    /// </param>
+    /// <param name="failureKey">
+    /// 失败时抛出的词条键。
+    /// </param>
+    /// <remarks>
+    /// 输出原文（stdout / stderr）只作为 <c>{detail}</c> 数据，界面文案由前端词条渲染。
+    /// </remarks>
+    private static void RunSystemCommandOrThrow(string fileName, string arguments, string failureKey)
+    {
+        (int exitCode, string stdOut, string stdErr) = RunElevated(fileName, arguments);
+        if (exitCode == 0)
+        {
+            return;
+        }
+
+        string detail = string.IsNullOrWhiteSpace(stdErr) ? stdOut : stdErr;
+        throw new HostMessageException(failureKey, null, detail.Trim());
+    }
+
+    /// <summary>
+    /// 获取回收站已使用空间大小（不枚举具体文件）。
+    /// </summary>
     private static long GetRecycleBinSize()
     {
         try
@@ -851,7 +1057,13 @@ public sealed class FileCleanupService : ICleanupService
         }
     }
 
-    /// <summary>清空回收站（静默，不显示确认与进度）。</summary>
+    /// <summary>
+    /// 清空回收站（静默，不显示确认与进度）。
+    /// </summary>
+    /// <remarks>
+    /// 失败时抛 <see cref="HostMessageException"/>（HRESULT 作为数据），不再静默吞掉 ——
+    /// 否则界面会显示"已完成"而回收站其实没清。
+    /// </remarks>
     private static void EmptyRecycleBin()
     {
         const uint SHERB_NOCONFIRMATION = 0x1;
@@ -861,11 +1073,16 @@ public sealed class FileCleanupService : ICleanupService
         int result = SHEmptyRecycleBin(IntPtr.Zero, null, SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND);
         if (result != 0)
         {
-            Debug.WriteLine($"[Cleanup] 清空回收站失败，HRESULT: 0x{result:X}");
+            throw new HostMessageException(
+                "pages.junkCleaner.log.recycleBinFailed",
+                null,
+                $"0x{result:X8}");
         }
     }
 
-    /// <summary>获取系统还原点已使用空间大小。</summary>
+    /// <summary>
+    /// 获取系统还原点已使用空间大小。
+    /// </summary>
     private static long GetRestorePointsSize()
     {
         try
@@ -880,7 +1097,9 @@ public sealed class FileCleanupService : ICleanupService
         }
     }
 
-    /// <summary>解析 vssadmin list shadowstorage 输出中的"已使用"空间。</summary>
+    /// <summary>
+    /// 解析 vssadmin list shadowstorage 输出中的"已使用"空间。
+    /// </summary>
     private static long ParseVssadminUsedBytes(string output)
     {
         if (string.IsNullOrWhiteSpace(output))
@@ -907,7 +1126,9 @@ public sealed class FileCleanupService : ICleanupService
         };
     }
 
-    /// <summary>同步执行命令并返回标准输出（不提权）。</summary>
+    /// <summary>
+    /// 同步执行命令并返回标准输出（不提权）。
+    /// </summary>
     private static string RunAndGetOutput(string fileName, string arguments)
     {
         try
@@ -939,8 +1160,24 @@ public sealed class FileCleanupService : ICleanupService
         }
     }
 
-    /// <summary>以管理员权限执行系统命令。</summary>
-    private static bool RunElevated(string fileName, string arguments)
+    /// <summary>
+    /// 执行系统命令并返回退出码与输出（进程已是管理员，无需再提权）。
+    /// </summary>
+    /// <param name="fileName">
+    /// 系统目录下的可执行文件名（如 <c>vssadmin.exe</c>）。
+    /// </param>
+    /// <param name="arguments">
+    /// 命令行参数。
+    /// </param>
+    /// <returns>
+    /// 退出码与标准输出 / 标准错误；进程无法启动时退出码为 <c>-1</c>，错误原文放在 <c>StdErr</c>。
+    /// </returns>
+    /// <remarks>
+    /// 🔴 这里不能再用 <c>UseShellExecute = true + Verb = "runas"</c>：那种组合拿不到退出码
+    /// （`ExitCode` 恒为 0），正是"失败也报成功"的来源。应用清单本身是 <c>requireAdministrator</c>，
+    /// 进程已经是管理员，直接重定向输出即可。
+    /// </remarks>
+    private static (int ExitCode, string StdOut, string StdErr) RunElevated(string fileName, string arguments)
     {
         try
         {
@@ -948,19 +1185,30 @@ public sealed class FileCleanupService : ICleanupService
             {
                 FileName = Path.Combine(Environment.SystemDirectory, fileName),
                 Arguments = arguments,
-                UseShellExecute = true,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
                 CreateNoWindow = true,
-                Verb = "runas",
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8,
             };
 
             using var process = Process.Start(startInfo);
-            process?.WaitForExit();
-            return process != null && process.ExitCode == 0;
+            if (process == null)
+            {
+                return (-1, string.Empty, "process not started");
+            }
+
+            // 先读完两路输出再等退出，避免缓冲区写满导致进程阻塞
+            string stdOut = process.StandardOutput.ReadToEnd();
+            string stdErr = process.StandardError.ReadToEnd();
+            process.WaitForExit();
+            return (process.ExitCode, stdOut, stdErr);
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Cleanup] 执行系统命令失败: {fileName} {arguments} - {ex.Message}");
-            return false;
+            AppLog.Debug($"[Cleanup] 执行系统命令失败: {fileName} {arguments} - {ex.Message}");
+            return (-1, string.Empty, ex.Message);
         }
     }
 
@@ -975,11 +1223,21 @@ public sealed class FileCleanupService : ICleanupService
     private static ScanSource ChildSubDirSource(string root, params string[] subDirs) => new() { Kind = FileScanKind.ChildSubDirectories, Root = root, SubDirs = subDirs };
     private static ScanSource AppDataCacheSource(string root) => new() { Kind = FileScanKind.AppDataCache, Root = root };
 
-    /// <summary>添加文件清理类别命令（仅登记规则，扫描时才展开）。</summary>
-    /// <param name="commands">清理命令列表。</param>
-    /// <param name="key">稳定标识（英文 camelCase，前端按它查词条，不可随意改名）。</param>
-    /// <param name="group">分组标识（browser/dev/app/report/cache/misc/registry）。</param>
-    /// <param name="sources">扫描来源规则。</param>
+    /// <summary>
+    /// 添加文件清理类别命令（仅登记规则，扫描时才展开）。
+    /// </summary>
+    /// <param name="commands">
+    /// 清理命令列表。
+    /// </param>
+    /// <param name="key">
+    /// 稳定标识（英文 camelCase，前端按它查词条，不可随意改名）。
+    /// </param>
+    /// <param name="group">
+    /// 分组标识（browser/dev/app/report/cache/misc/registry）。
+    /// </param>
+    /// <param name="sources">
+    /// 扫描来源规则。
+    /// </param>
     private static void AddCommand(List<CleanupCommand> commands, string key, string group, params ScanSource[] sources)
     {
         var rule = new FileScanRule();

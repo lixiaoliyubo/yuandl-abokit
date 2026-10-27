@@ -47,7 +47,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 打开指定下标的摄像头并开始推帧。
     /// </summary>
-    /// <param name="deviceIndex">设备下标（字符串形态，桥接参数只支持字符串）。</param>
+    /// <param name="deviceIndex">
+    /// 设备下标（字符串形态，桥接参数只支持字符串）。
+    /// </param>
     /// <remarks>
     /// 失败文案：未选设备时 <c>"请选选择一个摄像头设备"</c>
     /// （⚠️ "选选择"是既有用户可见文案的笔误，保持原样不改）；

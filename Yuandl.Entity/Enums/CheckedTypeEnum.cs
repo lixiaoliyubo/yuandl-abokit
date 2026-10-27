@@ -8,9 +8,13 @@ namespace Yuandl.Entity.Enums;
 /// </remarks>
 public enum CheckedTypeEnum
 {
-    /// <summary>无特定用途。</summary>
+    /// <summary>
+    /// 无特定用途。
+    /// </summary>
     None,
 
-    /// <summary>文件搜索的「过滤目录」。</summary>
+    /// <summary>
+    /// 文件搜索的「过滤目录」。
+    /// </summary>
     FilterDir,
 }

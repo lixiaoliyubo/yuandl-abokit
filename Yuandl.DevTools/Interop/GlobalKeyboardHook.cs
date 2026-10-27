@@ -43,7 +43,9 @@ internal sealed class GlobalKeyboardHook : IDisposable
 
     public GlobalKeyboardHook() => _proc = HookProc;
 
-    /// <summary>钩子是否已安装。</summary>
+    /// <summary>
+    /// 钩子是否已安装。
+    /// </summary>
     public bool IsActive => _handle != IntPtr.Zero;
 
     /// <summary>
@@ -54,7 +56,9 @@ internal sealed class GlobalKeyboardHook : IDisposable
     /// </remarks>
     public event Action<uint, bool, bool>? KeyEvent;
 
-    /// <summary>安装钩子；已安装时是空操作。失败抛 <see cref="Win32Exception"/>。</summary>
+    /// <summary>
+    /// 安装钩子；已安装时是空操作。失败抛 <see cref="Win32Exception"/>。
+    /// </summary>
     public void Start()
     {
         if (_handle != IntPtr.Zero)
@@ -70,7 +74,9 @@ internal sealed class GlobalKeyboardHook : IDisposable
         }
     }
 
-    /// <summary>卸载钩子；未安装时是空操作。</summary>
+    /// <summary>
+    /// 卸载钩子；未安装时是空操作。
+    /// </summary>
     public void Stop()
     {
         if (_handle == IntPtr.Zero)

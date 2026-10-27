@@ -23,15 +23,23 @@ namespace Yuandl.Entity.Enums;
 /// </remarks>
 public enum ApiNodeTypeEnum
 {
-    /// <summary>文件夹（可含子文件夹与请求）。旧数据的默认归属。</summary>
+    /// <summary>
+    /// 文件夹（可含子文件夹与请求）。旧数据的默认归属。
+    /// </summary>
     Folder = 0,
 
-    /// <summary>集合（一个 API 项目单元，承载环境 / Cookie / 历史 / 文档）。</summary>
+    /// <summary>
+    /// 集合（一个 API 项目单元，承载环境 / Cookie / 历史 / 文档）。
+    /// </summary>
     Collection = 1,
 
-    /// <summary>工作区（集合的容器，四层树的顶层）。</summary>
+    /// <summary>
+    /// 工作区（集合的容器，四层树的顶层）。
+    /// </summary>
     Workspace = 2,
 
-    /// <summary>全局配置单例行（全局变量 / 全局环境 / 全局 Cookie）。</summary>
+    /// <summary>
+    /// 全局配置单例行（全局变量 / 全局环境 / 全局 Cookie）。
+    /// </summary>
     Global = 3,
 }

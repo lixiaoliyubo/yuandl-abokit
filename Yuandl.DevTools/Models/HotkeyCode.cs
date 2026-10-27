@@ -23,64 +23,104 @@ namespace Yuandl.DevTools.Models;
 /// </remarks>
 public sealed class HotkeyCode
 {
-    /// <summary>VK_TAB —— 辅助功能快捷键判定用。</summary>
+    /// <summary>
+    /// VK_TAB —— 辅助功能快捷键判定用。
+    /// </summary>
     private const int VkTab = 0x09;
 
-    /// <summary>VK_ESCAPE —— Esc。</summary>
+    /// <summary>
+    /// VK_ESCAPE —— Esc。
+    /// </summary>
     private const int VkEsc = 0x1B;
 
-    /// <summary>VK_SPACE —— 空格。</summary>
+    /// <summary>
+    /// VK_SPACE —— 空格。
+    /// </summary>
     private const int VkSpace = 0x20;
 
-    /// <summary>VK_LEFT —— 方向键左。</summary>
+    /// <summary>
+    /// VK_LEFT —— 方向键左。
+    /// </summary>
     private const int VkLeft = 0x25;
 
-    /// <summary>VK_UP —— 方向键上。</summary>
+    /// <summary>
+    /// VK_UP —— 方向键上。
+    /// </summary>
     private const int VkUp = 0x26;
 
-    /// <summary>VK_RIGHT —— 方向键右。</summary>
+    /// <summary>
+    /// VK_RIGHT —— 方向键右。
+    /// </summary>
     private const int VkRight = 0x27;
 
-    /// <summary>VK_DOWN —— 方向键下。</summary>
+    /// <summary>
+    /// VK_DOWN —— 方向键下。
+    /// </summary>
     private const int VkDown = 0x28;
 
-    /// <summary>VK_SNAPSHOT —— Print Screen。</summary>
+    /// <summary>
+    /// VK_SNAPSHOT —— Print Screen。
+    /// </summary>
     private const int VkPrintScreen = 0x2C;
 
-    /// <summary>VK_DELETE —— Delete。</summary>
+    /// <summary>
+    /// VK_DELETE —— Delete。
+    /// </summary>
     private const int VkDel = 0x2E;
 
-    /// <summary>VK_E —— 字母 E。</summary>
+    /// <summary>
+    /// VK_E —— 字母 E。
+    /// </summary>
     private const int VkE = 0x45;
 
-    /// <summary>VK_B —— 字母 B。</summary>
+    /// <summary>
+    /// VK_B —— 字母 B。
+    /// </summary>
     private const int VkB = 0x42;
 
-    /// <summary>VK_D —— 字母 D。</summary>
+    /// <summary>
+    /// VK_D —— 字母 D。
+    /// </summary>
     private const int VkD = 0x44;
 
-    /// <summary>VK_N —— 字母 N。</summary>
+    /// <summary>
+    /// VK_N —— 字母 N。
+    /// </summary>
     private const int VkN = 0x4E;
 
-    /// <summary>VK_P —— 字母 P。</summary>
+    /// <summary>
+    /// VK_P —— 字母 P。
+    /// </summary>
     private const int VkP = 0x50;
 
-    /// <summary>VK_S —— 字母 S。</summary>
+    /// <summary>
+    /// VK_S —— 字母 S。
+    /// </summary>
     private const int VkS = 0x53;
 
-    /// <summary>VK_T —— 字母 T。</summary>
+    /// <summary>
+    /// VK_T —— 字母 T。
+    /// </summary>
     private const int VkT = 0x54;
 
-    /// <summary>VK_W —— 字母 W。</summary>
+    /// <summary>
+    /// VK_W —— 字母 W。
+    /// </summary>
     private const int VkW = 0x57;
 
-    /// <summary>VK_F1 —— F1。</summary>
+    /// <summary>
+    /// VK_F1 —— F1。
+    /// </summary>
     private const int VkF1 = 0x70;
 
-    /// <summary>VK_F4 —— F4。</summary>
+    /// <summary>
+    /// VK_F4 —— F4。
+    /// </summary>
     private const int VkF4 = 0x73;
 
-    /// <summary>Win 键在键列表里的占位值（92 = Windows 键）。</summary>
+    /// <summary>
+    /// Win 键在键列表里的占位值（92 = Windows 键）。
+    /// </summary>
     public const int WinKeyPlaceholder = 92;
 
     private static readonly JsonSerializerOptions WriteOptions = new()
@@ -94,22 +134,34 @@ public sealed class HotkeyCode
         PropertyNameCaseInsensitive = true,
     };
 
-    /// <summary>是否使用 Windows 键。</summary>
+    /// <summary>
+    /// 是否使用 Windows 键。
+    /// </summary>
     public bool Win { get; set; }
 
-    /// <summary>是否使用 Ctrl 键。</summary>
+    /// <summary>
+    /// 是否使用 Ctrl 键。
+    /// </summary>
     public bool Ctrl { get; set; }
 
-    /// <summary>是否使用 Alt 键。</summary>
+    /// <summary>
+    /// 是否使用 Alt 键。
+    /// </summary>
     public bool Alt { get; set; }
 
-    /// <summary>是否使用 Shift 键。</summary>
+    /// <summary>
+    /// 是否使用 Shift 键。
+    /// </summary>
     public bool Shift { get; set; }
 
-    /// <summary>虚拟键码（<c>0</c> 表示只按了修饰键）。</summary>
+    /// <summary>
+    /// 虚拟键码（<c>0</c> 表示只按了修饰键）。
+    /// </summary>
     public int Code { get; set; }
 
-    /// <summary>JSON 往返用的键名字段，恒为空串。</summary>
+    /// <summary>
+    /// JSON 往返用的键名字段，恒为空串。
+    /// </summary>
     /// <remarks>
     /// 键名是**算出来的**，不是存下来的。
     /// 保留只为让 JSON 往返形态稳定，业务上不使用。
@@ -119,8 +171,12 @@ public sealed class HotkeyCode
     /// <summary>
     /// 从 <c>NavigationCard.Shortcut</c> 列的原始 JSON 文本解析。
     /// </summary>
-    /// <param name="json">列文本；<c>null</c>/空串/<c>{}</c> 均视为空快捷键。</param>
-    /// <returns>解析结果；文本不是合法 JSON 对象时返回全空的实例（**不抛异常**）。</returns>
+    /// <param name="json">
+    /// 列文本；<c>null</c>/空串/<c>{}</c> 均视为空快捷键。
+    /// </param>
+    /// <returns>
+    /// 解析结果；文本不是合法 JSON 对象时返回全空的实例（**不抛异常**）。
+    /// </returns>
     /// <remarks>
     /// 🔴 不抛异常是有意的：这一列是用户数据，
     /// 某一行坏掉不该让整个卡片墙打不开。
@@ -143,10 +199,14 @@ public sealed class HotkeyCode
         }
     }
 
-    /// <summary>写回 <c>Shortcut</c> 列的 JSON 文本（PascalCase，与存量行同形）。</summary>
+    /// <summary>
+    /// 写回 <c>Shortcut</c> 列的 JSON 文本（PascalCase，与存量行同形）。
+    /// </summary>
     public string ToJson() => JsonSerializer.Serialize(this, WriteOptions);
 
-    /// <summary>生成快捷键文本，如 <c>Ctrl + Alt + NumPad3</c>。空组合返回空串。</summary>
+    /// <summary>
+    /// 生成快捷键文本，如 <c>Ctrl + Alt + NumPad3</c>。空组合返回空串。
+    /// </summary>
     public override string ToString()
     {
         StringBuilder output = new();
@@ -237,7 +297,9 @@ public sealed class HotkeyCode
         return shortcutList;
     }
 
-    /// <summary>组合是否有效：含至少一个修饰键、有主键、不是辅助功能键、且不占用系统保留快捷键。</summary>
+    /// <summary>
+    /// 组合是否有效：含至少一个修饰键、有主键、不是辅助功能键、且不占用系统保留快捷键。
+    /// </summary>
     /// <remarks>
     /// 🔴 需求（用户明确要求）：「快捷键必须以 Windows 键、Ctrl、Alt 或 Shift 开头才有效，
     ///    而且不能占用电脑快捷键」——系统保留组合由 <see cref="IsSystemReservedShortcut"/> 判定。
@@ -257,13 +319,17 @@ public sealed class HotkeyCode
         return (Alt || Ctrl || Win || Shift) && Code != 0;
     }
 
-    /// <summary>是否为空组合（无修饰键、无主键）。</summary>
+    /// <summary>
+    /// 是否为空组合（无修饰键、无主键）。
+    /// </summary>
     public bool IsEmpty() => !Alt && !Ctrl && !Win && !Shift && Code == 0;
 
     /// <summary>
     /// 是否为辅助功能快捷键（单独 Tab 或 Shift+Tab）。
     /// </summary>
-    /// <remarks>这类组合被系统用于焦点切换，不能占用为全局热键。</remarks>
+    /// <remarks>
+    /// 这类组合被系统用于焦点切换，不能占用为全局热键。
+    /// </remarks>
     public bool IsAccessibleShortcut()
     {
         return (!Alt && !Ctrl && !Win && Shift && Code == VkTab)
@@ -389,67 +455,109 @@ public sealed class HotkeyCode
     // 系统保留组合的原因标识（前端据此查 i18n 词条）
     // ---------------------------------------------------------------------------
 
-    /// <summary>原因标识：Windows 安全序列（Ctrl+Alt+Del）。</summary>
+    /// <summary>
+    /// 原因标识：Windows 安全序列（Ctrl+Alt+Del）。
+    /// </summary>
     public const string ReasonSafeSequence = "safeSequence";
 
-    /// <summary>原因标识：系统任务管理器（Ctrl+Shift+Esc）。</summary>
+    /// <summary>
+    /// 原因标识：系统任务管理器（Ctrl+Shift+Esc）。
+    /// </summary>
     public const string ReasonTaskManager = "taskManager";
 
-    /// <summary>原因标识：开始菜单（Ctrl+Esc）。</summary>
+    /// <summary>
+    /// 原因标识：开始菜单（Ctrl+Esc）。
+    /// </summary>
     public const string ReasonStartMenu = "startMenu";
 
-    /// <summary>原因标识：窗口 / 任务切换（Alt+Tab）。</summary>
+    /// <summary>
+    /// 原因标识：窗口 / 任务切换（Alt+Tab）。
+    /// </summary>
     public const string ReasonSwitchWindow = "switchWindow";
 
-    /// <summary>原因标识：取消当前菜单（Alt+Esc）。</summary>
+    /// <summary>
+    /// 原因标识：取消当前菜单（Alt+Esc）。
+    /// </summary>
     public const string ReasonCancelMenu = "cancelMenu";
 
-    /// <summary>原因标识：关闭窗口（Alt+F4 / Win+Esc）。</summary>
+    /// <summary>
+    /// 原因标识：关闭窗口（Alt+F4 / Win+Esc）。
+    /// </summary>
     public const string ReasonCloseWindow = "closeWindow";
 
-    /// <summary>原因标识：任务视图（Win+Tab）。</summary>
+    /// <summary>
+    /// 原因标识：任务视图（Win+Tab）。
+    /// </summary>
     public const string ReasonTaskView = "taskView";
 
-    /// <summary>原因标识：输入法切换（Win+Space）。</summary>
+    /// <summary>
+    /// 原因标识：输入法切换（Win+Space）。
+    /// </summary>
     public const string ReasonInputMethod = "inputMethod";
 
-    /// <summary>原因标识：关闭标签页（Ctrl+W / Ctrl+F4）。</summary>
+    /// <summary>
+    /// 原因标识：关闭标签页（Ctrl+W / Ctrl+F4）。
+    /// </summary>
     public const string ReasonCloseTab = "closeTab";
 
-    /// <summary>原因标识：浏览器重开最近标签页（Ctrl+Shift+T）。</summary>
+    /// <summary>
+    /// 原因标识：浏览器重开最近标签页（Ctrl+Shift+T）。
+    /// </summary>
     public const string ReasonBrowserReopenTab = "browserReopenTab";
 
-    /// <summary>原因标识：浏览器隐身窗口（Ctrl+Shift+N）。</summary>
+    /// <summary>
+    /// 原因标识：浏览器隐身窗口（Ctrl+Shift+N）。
+    /// </summary>
     public const string ReasonBrowserIncognito = "browserIncognito";
 
-    /// <summary>原因标识：浏览器搜索栏（Ctrl+Shift+E）。</summary>
+    /// <summary>
+    /// 原因标识：浏览器搜索栏（Ctrl+Shift+E）。
+    /// </summary>
     public const string ReasonBrowserSearch = "browserSearch";
 
-    /// <summary>原因标识：系统截图（Win+Shift+S / Win+Alt+PrintScreen）。</summary>
+    /// <summary>
+    /// 原因标识：系统截图（Win+Shift+S / Win+Alt+PrintScreen）。
+    /// </summary>
     public const string ReasonScreenshot = "screenshot";
 
-    /// <summary>原因标识：打开文件资源管理器（Win+Shift+E）。</summary>
+    /// <summary>
+    /// 原因标识：打开文件资源管理器（Win+Shift+E）。
+    /// </summary>
     public const string ReasonOpenExplorer = "openExplorer";
 
-    /// <summary>原因标识：新建虚拟桌面（Win+Ctrl+D）。</summary>
+    /// <summary>
+    /// 原因标识：新建虚拟桌面（Win+Ctrl+D）。
+    /// </summary>
     public const string ReasonVirtualDesktop = "virtualDesktop";
 
-    /// <summary>原因标识：新建通知（Win+Ctrl+N）。</summary>
+    /// <summary>
+    /// 原因标识：新建通知（Win+Ctrl+N）。
+    /// </summary>
     public const string ReasonNotification = "notification";
 
-    /// <summary>原因标识：重置显卡驱动（Win+Ctrl+Shift+B）。</summary>
+    /// <summary>
+    /// 原因标识：重置显卡驱动（Win+Ctrl+Shift+B）。
+    /// </summary>
     public const string ReasonGraphicsReset = "graphicsReset";
 
-    /// <summary>原因标识：投影模式（Win+Alt+P）。</summary>
+    /// <summary>
+    /// 原因标识：投影模式（Win+Alt+P）。
+    /// </summary>
     public const string ReasonProjectMode = "projectMode";
 
-    /// <summary>原因标识：Windows 保留组合（Win + 单键）。</summary>
+    /// <summary>
+    /// 原因标识：Windows 保留组合（Win + 单键）。
+    /// </summary>
     public const string ReasonWinShell = "winShell";
 
-    /// <summary>原因标识：窗口贴靠布局（Win + 方向键）。</summary>
+    /// <summary>
+    /// 原因标识：窗口贴靠布局（Win + 方向键）。
+    /// </summary>
     public const string ReasonSnapLayout = "snapLayout";
 
-    /// <summary>原因标识：帮助键（F1，系统级）。</summary>
+    /// <summary>
+    /// 原因标识：帮助键（F1，系统级）。
+    /// </summary>
     public const string ReasonHelp = "help";
 
     // ---------------------------------------------------------------------------
@@ -519,7 +627,9 @@ public sealed class HotkeyCode
     /// </remarks>
     public bool ShouldWarnAltGr() => Ctrl && Alt && !Win && Code > 0;
 
-    /// <summary>转成 Win32 热键注册用的修饰键标志；无修饰键时返回 <see cref="ModifierKeys.None"/>。</summary>
+    /// <summary>
+    /// 转成 Win32 热键注册用的修饰键标志；无修饰键时返回 <see cref="ModifierKeys.None"/>。
+    /// </summary>
     public ModifierKeys ToModifierKeys()
     {
         ModifierKeys result = ModifierKeys.None;
@@ -550,12 +660,24 @@ public sealed class HotkeyCode
     /// <summary>
     /// 从浏览器上报的按键构造组合。
     /// </summary>
-    /// <param name="win">Win 键按下。</param>
-    /// <param name="ctrl">Ctrl 键按下。</param>
-    /// <param name="alt">Alt 键按下。</param>
-    /// <param name="shift">Shift 键按下。</param>
-    /// <param name="code">虚拟键码（来自 <c>KeyboardEvent.keyCode</c>）。</param>
-    /// <returns>新建的组合；<paramref name="code"/> 越界时钳到 0。</returns>
+    /// <param name="win">
+    /// Win 键按下。
+    /// </param>
+    /// <param name="ctrl">
+    /// Ctrl 键按下。
+    /// </param>
+    /// <param name="alt">
+    /// Alt 键按下。
+    /// </param>
+    /// <param name="shift">
+    /// Shift 键按下。
+    /// </param>
+    /// <param name="code">
+    /// 虚拟键码（来自 <c>KeyboardEvent.keyCode</c>）。
+    /// </param>
+    /// <returns>
+    /// 新建的组合；<paramref name="code"/> 越界时钳到 0。
+    /// </returns>
     /// <remarks>
     /// 前端只负责把「按了哪些修饰键 + 主键码」原样报上来，**键名与文本一律在宿主算**
     /// —— 这样 <see cref="ToString"/> 与 <see cref="GetKeysList"/> 不存在第二份实现，
@@ -574,8 +696,12 @@ public sealed class HotkeyCode
         };
     }
 
-    /// <summary>把虚拟键码翻成键名（供前端「当前按键」逐键展示兜底）。</summary>
-    /// <param name="code">虚拟键码。</param>
+    /// <summary>
+    /// 把虚拟键码翻成键名（供前端「当前按键」逐键展示兜底）。
+    /// </summary>
+    /// <param name="code">
+    /// 虚拟键码。
+    /// </param>
     public static string DescribeKey(int code)
     {
         if (code <= 0)
@@ -586,7 +712,9 @@ public sealed class HotkeyCode
         return KeyInterop.KeyFromVirtualKey(code).ToString();
     }
 
-    /// <summary>格式化成两位数以内的 16 进制文本，排障用。</summary>
+    /// <summary>
+    /// 格式化成两位数以内的 16 进制文本，排障用。
+    /// </summary>
     public string ToDebugString()
         => string.Create(CultureInfo.InvariantCulture, $"Win={Win} Ctrl={Ctrl} Alt={Alt} Shift={Shift} Code={Code}(0x{Code:X2})");
 }

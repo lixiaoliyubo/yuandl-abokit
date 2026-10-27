@@ -28,53 +28,87 @@ namespace Yuandl.DevTools.Services;
 /// </remarks>
 public sealed class EnvironmentVariableService
 {
-    /// <summary>一条环境变量（对前端可见）。</summary>
+    /// <summary>
+    /// 一条环境变量（对前端可见）。
+    /// </summary>
     public sealed class EnvEntry
     {
         public string Name { get; init; } = "";
-        /// <summary>原始值（未展开 <c>%VAR%</c>）</summary>
+        /// <summary>
+        /// 原始值（未展开 <c>%VAR%</c>）
+        /// </summary>
         public string Value { get; init; } = "";
-        /// <summary>展开后的值（与 Value 不同时前端可对照显示）</summary>
+        /// <summary>
+        /// 展开后的值（与 Value 不同时前端可对照显示）
+        /// </summary>
         public string Expanded { get; init; } = "";
-        /// <summary>值类型：String / ExpandString</summary>
+        /// <summary>
+        /// 值类型：String / ExpandString
+        /// </summary>
         public string Kind { get; init; } = "String";
-        /// <summary>出现在哪几层：process / user / machine</summary>
+        /// <summary>
+        /// 出现在哪几层：process / user / machine
+        /// </summary>
         public List<string> Scopes { get; init; } = [];
-        /// <summary>实际生效的那一层的值（按 进程 &gt; 用户 &gt; 系统）</summary>
+        /// <summary>
+        /// 实际生效的那一层的值（按 进程 &gt; 用户 &gt; 系统）
+        /// </summary>
         public string Effective { get; init; } = "";
-        /// <summary>生效层</summary>
+        /// <summary>
+        /// 生效层
+        /// </summary>
         public string EffectiveScope { get; init; } = "";
     }
 
-    /// <summary>PATH 里的一条。</summary>
+    /// <summary>
+    /// PATH 里的一条。
+    /// </summary>
     public sealed class PathEntry
     {
         public int Index { get; init; }
-        /// <summary>原始片段（可能是 %VAR% 形式）</summary>
+        /// <summary>
+        /// 原始片段（可能是 %VAR% 形式）
+        /// </summary>
         public string Raw { get; init; } = "";
-        /// <summary>展开后的绝对路径</summary>
+        /// <summary>
+        /// 展开后的绝对路径
+        /// </summary>
         public string Expanded { get; init; } = "";
-        /// <summary>来源层</summary>
+        /// <summary>
+        /// 来源层
+        /// </summary>
         public string Scope { get; init; } = "";
         public bool Exists { get; init; }
-        /// <summary>问题标签：empty / missing / duplicate / spaces / nonAscii / relative</summary>
+        /// <summary>
+        /// 问题标签：empty / missing / duplicate / spaces / nonAscii / relative
+        /// </summary>
         public List<string> Issues { get; init; } = [];
-        /// <summary>目录里的 .exe / .cmd / .bat 数量（存在时才有意义）</summary>
+        /// <summary>
+        /// 目录里的 .exe / .cmd / .bat 数量（存在时才有意义）
+        /// </summary>
         public int ExecutableCount { get; init; }
     }
 
-    /// <summary>同名可执行文件冲突。</summary>
+    /// <summary>
+    /// 同名可执行文件冲突。
+    /// </summary>
     public sealed class ExecutableConflict
     {
         public string Name { get; init; } = "";
-        /// <summary>命中的目录（按 PATH 顺序，第一条生效）</summary>
+        /// <summary>
+        /// 命中的目录（按 PATH 顺序，第一条生效）
+        /// </summary>
         public List<string> Directories { get; init; } = [];
     }
 
-    /// <summary>扫描 / 清理过程中的提示项（只给词条键 + 参数，文案由前端渲染）。</summary>
+    /// <summary>
+    /// 扫描 / 清理过程中的提示项（只给词条键 + 参数，文案由前端渲染）。
+    /// </summary>
     public sealed record EnvNote(string MessageKey, Dictionary<string, string>? MessageParams = null);
 
-    /// <summary>完整结果。</summary>
+    /// <summary>
+    /// 完整结果。
+    /// </summary>
     public sealed class EnvOutcome
     {
         public List<EnvEntry> Variables { get; init; } = [];
@@ -84,7 +118,9 @@ public sealed class EnvironmentVariableService
         public int ProcessCount { get; init; }
         public int UserCount { get; init; }
         public int MachineCount { get; init; }
-        /// <summary>仅在多层出现且值不同的变量名</summary>
+        /// <summary>
+        /// 仅在多层出现且值不同的变量名
+        /// </summary>
         public List<string> Shadowed { get; init; } = [];
         public List<EnvNote> Warnings { get; init; } = [];
         public long ElapsedMs { get; init; }
@@ -394,7 +430,9 @@ public sealed class EnvironmentVariableService
         return result;
     }
 
-    /// <summary>展开 <c>%VAR%</c>；展开失败时返回原值。</summary>
+    /// <summary>
+    /// 展开 <c>%VAR%</c>；展开失败时返回原值。
+    /// </summary>
     private static string SafeExpand(string value)
     {
         if (string.IsNullOrEmpty(value) || !value.Contains('%'))
@@ -417,13 +455,17 @@ public sealed class EnvironmentVariableService
     // 新开的进程立即拿到新值（已在运行的进程不受影响，这是 Windows 的机制）。
     // ────────────────────────────────────────────────────────────────────
 
-    /// <summary>写入结果（条数供 UI 提示）。</summary>
+    /// <summary>
+    /// 写入结果（条数供 UI 提示）。
+    /// </summary>
     public sealed class WriteResult
     {
         public string Scope { get; init; } = "";
         public string Name { get; init; } = "";
         public string Action { get; init; } = "";
-        /// <summary>清理动作的附加说明（删除了哪些条目）。</summary>
+        /// <summary>
+        /// 清理动作的附加说明（删除了哪些条目）。
+        /// </summary>
         public List<EnvNote> Notes { get; init; } = [];
     }
 
@@ -440,7 +482,9 @@ public sealed class EnvironmentVariableService
         throw new HostMessageException("pages.envVars.errors.processScopeReadOnly");
     }
 
-    /// <summary>写入一个用户/系统层变量（value 为空串 = 删除）。</summary>
+    /// <summary>
+    /// 写入一个用户/系统层变量（value 为空串 = 删除）。
+    /// </summary>
     public Task<WriteResult> SetValueAsync(string scope, string name, string value)
     {
         return Task.Run(() =>
@@ -471,13 +515,17 @@ public sealed class EnvironmentVariableService
         });
     }
 
-    /// <summary>删除一个用户/系统层变量。</summary>
+    /// <summary>
+    /// 删除一个用户/系统层变量。
+    /// </summary>
     public Task<WriteResult> DeleteValueAsync(string scope, string name)
     {
         return SetValueAsync(scope, name, "");
     }
 
-    /// <summary>读取用户层 PATH 的原始值（未展开 %VAR%，直接来自注册表），不存在返回空串。</summary>
+    /// <summary>
+    /// 读取用户层 PATH 的原始值（未展开 %VAR%，直接来自注册表），不存在返回空串。
+    /// </summary>
     public Task<string> GetUserRawPathAsync()
     {
         return Task.Run(() =>

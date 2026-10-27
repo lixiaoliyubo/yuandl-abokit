@@ -18,33 +18,59 @@ namespace Yuandl.DevTools.Services.Data;
 /// </remarks>
 internal interface IAppTable
 {
-    /// <summary>表名（用于诊断输出）。</summary>
+    /// <summary>
+    /// 表名（用于诊断输出）。
+    /// </summary>
     string Table { get; }
 
-    /// <summary>实体类型（用于建表与诊断）。</summary>
+    /// <summary>
+    /// 实体类型（用于建表与诊断）。
+    /// </summary>
     Type EntityType { get; }
 
-    /// <summary>取全表（返回 <c>List&lt;T&gt;</c>；数据量都很小，整表取回后由前端筛选）。</summary>
+    /// <summary>
+    /// 取全表（返回 <c>List&lt;T&gt;</c>；数据量都很小，整表取回后由前端筛选）。
+    /// </summary>
     object ListAll();
 
-    /// <summary>按 JSON 插入一行，返回自增主键（失败 0）。</summary>
-    /// <param name="json">实体 JSON（camelCase）。</param>
+    /// <summary>
+    /// 按 JSON 插入一行，返回自增主键（失败 0）。
+    /// </summary>
+    /// <param name="json">
+    /// 实体 JSON（camelCase）。
+    /// </param>
     int Insert(string json);
 
-    /// <summary>按 JSON 数组批量插入，返回受影响行数。</summary>
-    /// <param name="json">实体 JSON 数组。</param>
+    /// <summary>
+    /// 按 JSON 数组批量插入，返回受影响行数。
+    /// </summary>
+    /// <param name="json">
+    /// 实体 JSON 数组。
+    /// </param>
     int InsertMany(string json);
 
-    /// <summary>按 JSON 更新一行（主键取自实体本身，SqlSugar 依 <c>IsPrimaryKey</c> 生成 WHERE）。</summary>
-    /// <param name="json">实体 JSON。</param>
+    /// <summary>
+    /// 按 JSON 更新一行（主键取自实体本身，SqlSugar 依 <c>IsPrimaryKey</c> 生成 WHERE）。
+    /// </summary>
+    /// <param name="json">
+    /// 实体 JSON。
+    /// </param>
     int Update(string json);
 
-    /// <summary>按主键删除。</summary>
-    /// <param name="id">主键。</param>
+    /// <summary>
+    /// 按主键删除。
+    /// </summary>
+    /// <param name="id">
+    /// 主键。
+    /// </param>
     int Delete(int id);
 
-    /// <summary>按主键批量删除。</summary>
-    /// <param name="ids">主键集合。</param>
+    /// <summary>
+    /// 按主键批量删除。
+    /// </summary>
+    /// <param name="ids">
+    /// 主键集合。
+    /// </param>
     int DeleteMany(int[] ids);
 }
 
@@ -139,8 +165,12 @@ internal sealed class AppTable<T> : IAppTable
         return _db.Updateable(existing).ExecuteCommand();
     }
 
-    /// <summary>读出 JSON 对象里出现过的属性名（大小写不敏感，用于界定「要改哪些列」）。</summary>
-    /// <param name="json">实体 JSON（camelCase）。</param>
+    /// <summary>
+    /// 读出 JSON 对象里出现过的属性名（大小写不敏感，用于界定「要改哪些列」）。
+    /// </summary>
+    /// <param name="json">
+    /// 实体 JSON（camelCase）。
+    /// </param>
     private static HashSet<string> ReadProvidedKeys(string json)
     {
         HashSet<string> keys = new(StringComparer.OrdinalIgnoreCase);

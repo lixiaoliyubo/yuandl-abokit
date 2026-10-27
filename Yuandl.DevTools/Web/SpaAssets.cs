@@ -25,10 +25,14 @@ namespace Yuandl.DevTools.Web;
 /// </remarks>
 internal static class SpaAssets
 {
-    /// <summary>虚拟主机名，对应 URL <c>https://app.yuandl/</c></summary>
+    /// <summary>
+    /// 虚拟主机名，对应 URL <c>https://app.yuandl/</c>
+    /// </summary>
     public const string VirtualHost = "app.yuandl";
 
-    /// <summary>产物在输出目录中的文件夹名（与 Yuandl.Web.targets 的 $(WebOutDir) 保持一致）</summary>
+    /// <summary>
+    /// 产物在输出目录中的文件夹名（与 Yuandl.Web.targets 的 $(WebOutDir) 保持一致）
+    /// </summary>
     private const string DistFolderName = "web";
 
     private const string EntryFileName = "index.html";
@@ -43,8 +47,12 @@ internal static class SpaAssets
     /// <summary>
     /// 计算入口 URL 并完成必要的宿主端配置。
     /// </summary>
-    /// <param name="core">已就绪的 <see cref="CoreWebView2"/>。</param>
-    /// <returns>应当导航到的入口地址。</returns>
+    /// <param name="core">
+    /// 已就绪的 <see cref="CoreWebView2"/>。
+    /// </param>
+    /// <returns>
+    /// 应当导航到的入口地址。
+    /// </returns>
     /// <exception cref="FileNotFoundException">dev server 不可达，且输出目录中也找不到前端产物。</exception>
     public static async Task<string> ResolveEntryUriAsync(CoreWebView2 core)
     {

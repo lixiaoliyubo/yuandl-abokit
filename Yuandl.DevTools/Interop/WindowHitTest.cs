@@ -33,7 +33,9 @@ internal static class WindowHitTest
     /// <summary>
     /// 打开/关闭鼠标穿透。<paramref name="on"/> 为 <see langword="true"/> 时事件穿透到下层窗口。
     /// </summary>
-    /// <returns>是否成功（句柄未就绪 / 非分层窗口时返回 <see langword="false"/>）。</returns>
+    /// <returns>
+    /// 是否成功（句柄未就绪 / 非分层窗口时返回 <see langword="false"/>）。
+    /// </returns>
     public static bool SetClickThrough(Window window, bool on)
     {
         IntPtr handle = new WindowInteropHelper(window).Handle;

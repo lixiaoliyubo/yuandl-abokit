@@ -20,17 +20,29 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>重复文件扫描服务（无状态）</summary>
+    /// <summary>
+    /// 重复文件扫描服务（无状态）
+    /// </summary>
     private static readonly DuplicateFileService DuplicateFileServiceInstance = new();
 
     /// <summary>
     /// 扫描一个目录下的重复文件。
     /// </summary>
-    /// <param name="path">根目录绝对路径</param>
-    /// <param name="minSize">最小文件字节数（默认 1024）</param>
-    /// <param name="includeEmpty">是否把 0 字节文件也算重复（"1" 为是）</param>
-    /// <param name="skipSystemDirs">是否跳过 Windows / node_modules 等目录（"1" 为是）</param>
-    /// <param name="maxGroups">最多返回多少组，钳制在 10–5000</param>
+    /// <param name="path">
+    /// 根目录绝对路径
+    /// </param>
+    /// <param name="minSize">
+    /// 最小文件字节数（默认 1024）
+    /// </param>
+    /// <param name="includeEmpty">
+    /// 是否把 0 字节文件也算重复（"1" 为是）
+    /// </param>
+    /// <param name="skipSystemDirs">
+    /// 是否跳过 Windows / node_modules 等目录（"1" 为是）
+    /// </param>
+    /// <param name="maxGroups">
+    /// 最多返回多少组，钳制在 10–5000
+    /// </param>
     public async Task<string> DuplicateScan(string path, string minSize, string includeEmpty, string skipSystemDirs, string maxGroups)
     {
         _ = long.TryParse(minSize, out long min);
@@ -86,7 +98,9 @@ public sealed partial class NativeBridge
     /// 这是这个 API 最经典的坑。
     /// </para>
     /// </remarks>
-    /// <param name="pathsJson">JSON 字符串数组，如 <c>["D:\\a.txt","D:\\b.txt"]</c></param>
+    /// <param name="pathsJson">
+    /// JSON 字符串数组，如 <c>["D:\\a.txt","D:\\b.txt"]</c>
+    /// </param>
     public string DuplicateRecycle(string pathsJson)
     {
         try
@@ -136,7 +150,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>把单个文件送进回收站；成功返回 null，失败返回原因。</summary>
+    /// <summary>
+    /// 把单个文件送进回收站；成功返回 null，失败返回原因。
+    /// </summary>
     private static string? TryRecycle(string path)
     {
         // pFrom 是以 \0 分隔、以两个 \0 结尾的路径列表

@@ -37,16 +37,24 @@ namespace Yuandl.Extensions.Helpers;
 /// </remarks>
 public static class ProcessCommandLine
 {
-    /// <summary>x64：<c>PEB.ProcessParameters</c> 偏移。</summary>
+    /// <summary>
+    /// x64：<c>PEB.ProcessParameters</c> 偏移。
+    /// </summary>
     private const int PebParametersOffset64 = 0x20;
 
-    /// <summary>x64：<c>RTL_USER_PROCESS_PARAMETERS.CommandLine</c> 偏移。</summary>
+    /// <summary>
+    /// x64：<c>RTL_USER_PROCESS_PARAMETERS.CommandLine</c> 偏移。
+    /// </summary>
     private const int CommandLineOffset64 = 0x70;
 
-    /// <summary>x86：<c>PEB.ProcessParameters</c> 偏移。</summary>
+    /// <summary>
+    /// x86：<c>PEB.ProcessParameters</c> 偏移。
+    /// </summary>
     private const int PebParametersOffset32 = 0x10;
 
-    /// <summary>x86：<c>RTL_USER_PROCESS_PARAMETERS.CommandLine</c> 偏移。</summary>
+    /// <summary>
+    /// x86：<c>RTL_USER_PROCESS_PARAMETERS.CommandLine</c> 偏移。
+    /// </summary>
     private const int CommandLineOffset32 = 0x40;
 
     private const int ProcessBasicInformation = 0;
@@ -93,8 +101,12 @@ public static class ProcessCommandLine
     /// <summary>
     /// 读取进程命令行。
     /// </summary>
-    /// <param name="processId">目标进程 ID。</param>
-    /// <returns>命令行全文；读不到时返回空串。</returns>
+    /// <param name="processId">
+    /// 目标进程 ID。
+    /// </param>
+    /// <returns>
+    /// 命令行全文；读不到时返回空串。
+    /// </returns>
     public static string Read(int processId)
     {
         if (processId <= 0 || IntPtr.Size != 8)
@@ -144,7 +156,9 @@ public static class ProcessCommandLine
         }
     }
 
-    /// <summary>按宿主位宽读取（64 位宿主读 64 位进程）。</summary>
+    /// <summary>
+    /// 按宿主位宽读取（64 位宿主读 64 位进程）。
+    /// </summary>
     private static string ReadNative(IntPtr handle)
     {
         var info = default(PROCESS_BASIC_INFORMATION);
@@ -164,7 +178,9 @@ public static class ProcessCommandLine
         return ReadUnicodeString(handle, IntPtr.Add(parameters, CommandLineOffset64), 8, 16);
     }
 
-    /// <summary>读 32 位（WOW64）进程：先取 32 位 PEB，再按 x86 偏移。</summary>
+    /// <summary>
+    /// 读 32 位（WOW64）进程：先取 32 位 PEB，再按 x86 偏移。
+    /// </summary>
     private static string ReadWow64(IntPtr handle)
     {
         int status = NtQueryInformationProcess(handle, ProcessWow64Information, out IntPtr peb32, IntPtr.Size, out _);
@@ -182,7 +198,9 @@ public static class ProcessCommandLine
         return ReadUnicodeString(handle, IntPtr.Add(parameters, CommandLineOffset32), 4, 8);
     }
 
-    /// <summary>读一个指针（<paramref name="width"/> 为 4 或 8 字节）。</summary>
+    /// <summary>
+    /// 读一个指针（<paramref name="width"/> 为 4 或 8 字节）。
+    /// </summary>
     private static IntPtr ReadPointer(IntPtr handle, IntPtr address, int width)
     {
         byte[] buffer = new byte[width];
@@ -199,10 +217,18 @@ public static class ProcessCommandLine
     /// <summary>
     /// 读一个 <c>UNICODE_STRING</c> 指向的字符串。
     /// </summary>
-    /// <param name="handle">进程句柄。</param>
-    /// <param name="address">结构体地址。</param>
-    /// <param name="bufferOffset">结构体内 <c>Buffer</c> 字段偏移。</param>
-    /// <param name="structSize">结构体大小。</param>
+    /// <param name="handle">
+    /// 进程句柄。
+    /// </param>
+    /// <param name="address">
+    /// 结构体地址。
+    /// </param>
+    /// <param name="bufferOffset">
+    /// 结构体内 <c>Buffer</c> 字段偏移。
+    /// </param>
+    /// <param name="structSize">
+    /// 结构体大小。
+    /// </param>
     private static string ReadUnicodeString(IntPtr handle, IntPtr address, int bufferOffset, int structSize)
     {
         byte[] header = new byte[structSize];

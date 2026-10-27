@@ -29,12 +29,16 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>应用级会话单例（覆盖层独占屏幕，同一时刻只能有一个）。</summary>
+    /// <summary>
+    /// 应用级会话单例（覆盖层独占屏幕，同一时刻只能有一个）。
+    /// </summary>
     private static RecorderOverlaySession? _recorderSession;
 
     private static readonly object RecorderSessionGate = new();
 
-    /// <summary>会话是否已挂事件（单例复用，避免重复推送）。</summary>
+    /// <summary>
+    /// 会话是否已挂事件（单例复用，避免重复推送）。
+    /// </summary>
     private static bool _recorderSessionWired;
 
     private static RecorderOverlaySession GetOrCreateRecorderSession(Dispatcher dispatcher)
@@ -50,7 +54,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>最小化 / 还原**发起本次会话**的宿主窗口（在 UI 线程上执行）。</summary>
+    /// <summary>
+    /// 最小化 / 还原**发起本次会话**的宿主窗口（在 UI 线程上执行）。
+    /// </summary>
     /// <remarks>
     /// 🔴 会话是静态单例，但窗口是每窗口一份 —— 故"最小化谁"不能构造时定死，
     /// 而要像 GIF / 截图那样在 <see cref="RecorderStart"/> 里**当次传进去**
@@ -115,7 +121,9 @@ public sealed partial class NativeBridge
         }));
     }
 
-    /// <summary>把阶段枚举转成前端用的 camelCase 字符串（成对契约，勿单改）。</summary>
+    /// <summary>
+    /// 把阶段枚举转成前端用的 camelCase 字符串（成对契约，勿单改）。
+    /// </summary>
     private static string RecorderPhaseName(RecorderPhase phase) => phase switch
     {
         RecorderPhase.Idle => "idle",
@@ -211,8 +219,12 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>暂停 / 恢复 / 停止（三合一，按 <paramref name="action"/> 分派）。</summary>
-    /// <param name="action">取 <c>pause</c> / <c>resume</c> / <c>stop</c>。</param>
+    /// <summary>
+    /// 暂停 / 恢复 / 停止（三合一，按 <paramref name="action"/> 分派）。
+    /// </summary>
+    /// <param name="action">
+    /// 取 <c>pause</c> / <c>resume</c> / <c>stop</c>。
+    /// </param>
     /// <remarks>
     /// 合并成一个方法是因为三者都是"对当前会话发指令"，语义同类；
     /// 分开三个方法只会让前端多三处错字机会。
@@ -246,7 +258,9 @@ public sealed partial class NativeBridge
         return Task.FromResult(BridgeResult.OkJson(new { action, ok = true }));
     }
 
-    /// <summary>取消当前会话（并删除半成品文件）。</summary>
+    /// <summary>
+    /// 取消当前会话（并删除半成品文件）。
+    /// </summary>
     public Task<string> RecorderCancel()
     {
         RecorderOverlaySession? session = _recorderSession;
@@ -328,12 +342,16 @@ public sealed partial class NativeBridge
             displayIndex = result.DisplayIndex,
         });
 
-    /// <summary>把消息推给前端（可在任意线程调用）。</summary>
+    /// <summary>
+    /// 把消息推给前端（可在任意线程调用）。
+    /// </summary>
     private void PublishRecorder(string message, object payload)
         => _eventHub.Publish(message, payload);
 }
 
-/// <summary><c>RecorderStart</c> 的入参（25 项，camelCase）。</summary>
+/// <summary>
+/// <c>RecorderStart</c> 的入参（25 项，camelCase）。
+/// </summary>
 /// <remarks>
 /// 单独一个 DTO 而不是直接复用 <see cref="RecorderOptions"/>：
 /// 桥接收的是**字符串 JSON**，字段名要与前端契约严格对上，

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -96,6 +96,20 @@
     -->
     <PackageReference Include="NAudio" Version="2.2.1" />
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
+    <!--
+      日志（方案第 17 条）：全仓日志统一走 NLog —— 文件按天滚动、异常带堆栈。
+      以前散落的 Debug.WriteLine 只在挂调试器时可见，用户机器上等于没有日志。
+      NLog.Extensions.Logging 提供 AddNLog()，为后续接入 ILogger<T> 留出口。
+    -->
+    <PackageReference Include="NLog" Version="5.3.4" />
+    <PackageReference Include="NLog.Extensions.Logging" Version="5.3.4" />
+  </ItemGroup>
+
+  <!--
+    日志门面全局可用（AppLog）：60+ 个调用点，逐个文件加 using 只会制造噪音。
+  -->
+  <ItemGroup>
+    <Using Include="Yuandl.DevTools.Logging" />
   </ItemGroup>
 
   <!-- 应用图标：exe 图标 + 供 WPF pack URI 引用（标题栏 / 托盘共用同一份） -->
@@ -109,6 +123,12 @@
   -->
   <ItemGroup>
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 日志配置：必须随 exe 复制到输出目录（App 启动时按 AppContext.BaseDirectory 找它） -->
+    <None Update="nlog.config" CopyToOutputDirectory="PreserveNewest" />
+    <!--
+      日志配置：必须随 exe 复制到输出目录 —— App 启动时按 AppContext.BaseDirectory 找它。
+    -->
+    <None Update="nlog.config" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!--

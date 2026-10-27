@@ -22,7 +22,9 @@ public sealed partial class NativeBridge
 {
     private ColorPickerSession? _colorPickerSession;
 
-    /// <summary>取色会话（懒建；窗口与钩子随会话复用，不做反复创建销毁）。</summary>
+    /// <summary>
+    /// 取色会话（懒建；窗口与钩子随会话复用，不做反复创建销毁）。
+    /// </summary>
     private ColorPickerSession ColorPicker =>
         _colorPickerSession ??= new ColorPickerSession(_dispatcher, _eventHub);
 

@@ -9,11 +9,21 @@ namespace Yuandl.DevTools.Services.DatabaseSync;
 /// </remarks>
 public sealed class DbSyncException : Exception
 {
-    /// <summary>初始化业务失败。</summary>
-    /// <param name="messageKey">前端词条键（<c>pages.databaseSync.errors.*</c>）。</param>
-    /// <param name="messageParams">词条占位符参数。</param>
-    /// <param name="detail">诊断原文（可空），不会直接上屏。</param>
-    /// <param name="inner">内部异常。</param>
+    /// <summary>
+    /// 初始化业务失败。
+    /// </summary>
+    /// <param name="messageKey">
+    /// 前端词条键（<c>pages.databaseSync.errors.*</c>）。
+    /// </param>
+    /// <param name="messageParams">
+    /// 词条占位符参数。
+    /// </param>
+    /// <param name="detail">
+    /// 诊断原文（可空），不会直接上屏。
+    /// </param>
+    /// <param name="inner">
+    /// 内部异常。
+    /// </param>
     public DbSyncException(
         string messageKey,
         Dictionary<string, string>? messageParams = null,
@@ -26,12 +36,18 @@ public sealed class DbSyncException : Exception
         Detail = detail;
     }
 
-    /// <summary>前端词条键。</summary>
+    /// <summary>
+    /// 前端词条键。
+    /// </summary>
     public string MessageKey { get; }
 
-    /// <summary>词条占位符参数。</summary>
+    /// <summary>
+    /// 词条占位符参数。
+    /// </summary>
     public Dictionary<string, string>? MessageParams { get; }
 
-    /// <summary>诊断原文（外部工具输出 / 异常信息等）。</summary>
+    /// <summary>
+    /// 诊断原文（外部工具输出 / 异常信息等）。
+    /// </summary>
     public string? Detail { get; }
 }

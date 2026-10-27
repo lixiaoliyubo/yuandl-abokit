@@ -1,27 +1,41 @@
 namespace Yuandl.DevTools.Bridge;
 
-/// <summary><c>chat.delta</c> 的负载：一段增量正文。</summary>
-/// <remarks>经 <see cref="BridgeJson.Api"/> 序列化，故字段名到前端就是 camelCase。</remarks>
+/// <summary>
+/// <c>chat.delta</c> 的负载：一段增量正文。
+/// </summary>
+/// <remarks>
+/// 经 <see cref="BridgeJson.Api"/> 序列化，故字段名到前端就是 camelCase。
+/// </remarks>
 internal sealed class ChatDeltaPayload
 {
-    /// <summary>任务 Id（与 <c>chat.done</c> 配对，用于丢弃迟到的增量）。</summary>
+    /// <summary>
+    /// 任务 Id（与 <c>chat.done</c> 配对，用于丢弃迟到的增量）。
+    /// </summary>
     public string TaskId { get; init; } = string.Empty;
 
-    /// <summary>本次增量正文（非空，宿主已过滤空帧）。</summary>
+    /// <summary>
+    /// 本次增量正文（非空，宿主已过滤空帧）。
+    /// </summary>
     public string Content { get; init; } = string.Empty;
 }
 
-/// <summary><c>chat.done</c> 的负载：一次流式对话的收尾结果。</summary>
+/// <summary>
+/// <c>chat.done</c> 的负载：一次流式对话的收尾结果。
+/// </summary>
 /// <remarks>
 /// 三个标志位各自对应一种收尾情形，页面按它们决定"正文要不要被覆盖"与"角色要不要改成 system"。
 /// 详细对应关系见 <see cref="HostMessageNames.ChatDone"/> 的注释。
 /// </remarks>
 internal sealed class ChatDonePayload
 {
-    /// <summary>任务 Id。</summary>
+    /// <summary>
+    /// 任务 Id。
+    /// </summary>
     public string TaskId { get; init; } = string.Empty;
 
-    /// <summary>是否被用户取消（「停止」按钮）。仅用于界面提示，不改变落库内容。</summary>
+    /// <summary>
+    /// 是否被用户取消（「停止」按钮）。仅用于界面提示，不改变落库内容。
+    /// </summary>
     public bool Canceled { get; init; }
 
     /// <summary>

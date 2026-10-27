@@ -10,18 +10,28 @@ namespace Yuandl.Entity.Enums;
 /// </remarks>
 public enum DataFormatEnum
 {
-    /// <summary>无请求体。</summary>
+    /// <summary>
+    /// 无请求体。
+    /// </summary>
     None = 0,
 
-    /// <summary><c>multipart/form-data</c>（支持文件项）。</summary>
+    /// <summary>
+    /// <c>multipart/form-data</c>（支持文件项）。
+    /// </summary>
     FormData = 1,
 
-    /// <summary><c>application/x-www-form-urlencoded</c>。</summary>
+    /// <summary>
+    /// <c>application/x-www-form-urlencoded</c>。
+    /// </summary>
     XWwwFormUrlencoded = 2,
 
-    /// <summary>原始文本体（<c>Raw</c> 列）。</summary>
+    /// <summary>
+    /// 原始文本体（<c>Raw</c> 列）。
+    /// </summary>
     Raw = 3,
 
-    /// <summary>二进制文件体（<c>BinaryFile</c> 列存绝对路径）。</summary>
+    /// <summary>
+    /// 二进制文件体（<c>BinaryFile</c> 列存绝对路径）。
+    /// </summary>
     Binary = 4,
 }

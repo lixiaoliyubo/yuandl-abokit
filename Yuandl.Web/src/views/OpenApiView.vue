@@ -542,17 +542,20 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 </template>
 
 <style scoped lang="scss">
+/* 高度链：页面根 → 源卡 → 源码编辑器（吃掉源卡剩余高度）。
+   .result 内的 .detail-card / .detail-body 已有 flex 链，滚动发生在 detail-body。 */
 .openapi {
   display: flex;
   flex-direction: column;
   gap: 12px;
   height: 100%;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden;
 }
 
 .source-card {
-  flex-shrink: 0;
+  flex: 1;
+  min-height: 0;
 
   :deep(.el-card__body) {
     display: flex;
@@ -562,8 +565,10 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
   }
 }
 
+/* 源码编辑器：撑满源卡剩余高度（不再固定 200px） */
 .source-editor {
-  height: 200px;
+  flex: 1;
+  min-height: 0;
 }
 
 .pane-header {
@@ -592,6 +597,9 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
 
 .overview {

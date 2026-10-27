@@ -31,16 +31,24 @@ namespace Yuandl.DevTools.Views;
 /// </remarks>
 public partial class ColorPickerZoomWindow : Window
 {
-    /// <summary>抓图边长。</summary>
+    /// <summary>
+    /// 抓图边长。
+    /// </summary>
     private const int SourceSize = 50;
 
-    /// <summary>最低级别 0 = 隐藏。</summary>
+    /// <summary>
+    /// 最低级别 0 = 隐藏。
+    /// </summary>
     internal const int MinZoomLevel = 0;
 
-    /// <summary>最高级别 4 = 8 倍。</summary>
+    /// <summary>
+    /// 最高级别 4 = 8 倍。
+    /// </summary>
     internal const int MaxZoomLevel = 4;
 
-    /// <summary>每级翻倍。</summary>
+    /// <summary>
+    /// 每级翻倍。
+    /// </summary>
     private const double ZoomBase = 2;
 
     /// <summary>
@@ -52,7 +60,9 @@ public partial class ColorPickerZoomWindow : Window
     private static readonly IEasingFunction GrowEase = new SineEase { EasingMode = EasingMode.EaseOut };
     private static readonly IEasingFunction ShrinkEase = new QuadraticEase { EasingMode = EasingMode.EaseIn };
 
-    /// <summary>当前缩放级别（0 = 隐藏）。</summary>
+    /// <summary>
+    /// 当前缩放级别（0 = 隐藏）。
+    /// </summary>
     internal int Level { get; private set; }
 
     public ColorPickerZoomWindow()
@@ -61,11 +71,17 @@ public partial class ColorPickerZoomWindow : Window
         SourceInitialized += (_, _) => OverlayCaptureExclusion.Apply(this);
     }
 
-    /// <summary>档位对应的显示倍率。</summary>
+    /// <summary>
+    /// 档位对应的显示倍率。
+    /// </summary>
     private double ZoomFactor => Math.Pow(ZoomBase, Level - 1);
 
-    /// <summary>向上滚一格；已在最高级则不动作。</summary>
-    /// <param name="frame">最近一帧采样图像（可能为 <see langword="null"/>，此时只是短暂空窗）。</param>
+    /// <summary>
+    /// 向上滚一格；已在最高级则不动作。
+    /// </summary>
+    /// <param name="frame">
+    /// 最近一帧采样图像（可能为 <see langword="null"/>，此时只是短暂空窗）。
+    /// </param>
     internal void ZoomIn(int cursorX, int cursorY, BitmapSource? frame)
     {
         if (Level >= MaxZoomLevel)
@@ -78,8 +94,12 @@ public partial class ColorPickerZoomWindow : Window
         Apply(cursorX, cursorY, animate: !firstEntry, firstEntry: firstEntry, frame);
     }
 
-    /// <summary>向下滚一格；退到 <see cref="MinZoomLevel"/> 时隐藏。</summary>
-    /// <param name="frame">最近一帧采样图像（可能为 <see langword="null"/>）。</param>
+    /// <summary>
+    /// 向下滚一格；退到 <see cref="MinZoomLevel"/> 时隐藏。
+    /// </summary>
+    /// <param name="frame">
+    /// 最近一帧采样图像（可能为 <see langword="null"/>）。
+    /// </param>
     internal void ZoomOut(int cursorX, int cursorY, BitmapSource? frame)
     {
         if (Level <= MinZoomLevel)
@@ -97,8 +117,12 @@ public partial class ColorPickerZoomWindow : Window
         Apply(cursorX, cursorY, animate: true, firstEntry: false, frame);
     }
 
-    /// <summary>跟随光标：换上以光标为中心的新采样图像并重新居中。</summary>
-    /// <param name="frame">由 <c>ColorPickerSession</c> 的采样线程产出的图像（已冻结，可跨线程）。</param>
+    /// <summary>
+    /// 跟随光标：换上以光标为中心的新采样图像并重新居中。
+    /// </summary>
+    /// <param name="frame">
+    /// 由 <c>ColorPickerSession</c> 的采样线程产出的图像（已冻结，可跨线程）。
+    /// </param>
     /// <remarks>
     /// <para>
     /// 未进入放大状态时是空操作。
@@ -120,7 +144,9 @@ public partial class ColorPickerZoomWindow : Window
         CenterOnCursor(cursorX, cursorY);
     }
 
-    /// <summary>只换图像不动窗口（位置没变、但采样线程又采了一帧时用）。</summary>
+    /// <summary>
+    /// 只换图像不动窗口（位置没变、但采样线程又采了一帧时用）。
+    /// </summary>
     internal void SetFrame(BitmapSource? frame)
     {
         // 抓不到时保留上一帧，不清空 —— 清空会闪一下黑
@@ -130,7 +156,9 @@ public partial class ColorPickerZoomWindow : Window
         }
     }
 
-    /// <summary>回到 0 级并隐藏。</summary>
+    /// <summary>
+    /// 回到 0 级并隐藏。
+    /// </summary>
     internal void Reset()
     {
         Level = MinZoomLevel;
@@ -173,7 +201,9 @@ public partial class ColorPickerZoomWindow : Window
         CenterOnCursor(cursorX, cursorY);
     }
 
-    /// <summary>按当前倍率刷新网格与"当前像素"高亮框。</summary>
+    /// <summary>
+    /// 按当前倍率刷新网格与"当前像素"高亮框。
+    /// </summary>
     private void UpdateDecorations()
     {
         double factor = ZoomFactor;
@@ -218,7 +248,9 @@ public partial class ColorPickerZoomWindow : Window
             HandoffBehavior.SnapshotAndReplace);
     }
 
-    /// <summary>把窗口移到"光标正好落在窗口中心"的位置（迭代法）。</summary>
+    /// <summary>
+    /// 把窗口移到"光标正好落在窗口中心"的位置（迭代法）。
+    /// </summary>
     private void CenterOnCursor(int cursorX, int cursorY)
     {
         bool firstShow = !IsVisible;

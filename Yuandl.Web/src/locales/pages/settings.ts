@@ -69,6 +69,9 @@ const zh = {
     adbPath: "ADB 路径",
     adbHint: "留空 = 按 ANDROID_HOME / 常见安装目录自动探测",
     adbPlaceholder: "例如 D:\\Android\\platform-tools\\adb.exe",
+    scrcpyPath: "scrcpy 路径",
+    scrcpyHint: "留空 = 先找 ADB 同目录，再走 PATH；投屏时使用",
+    scrcpyPlaceholder: "例如 D:\\Android\\scrcpy\\scrcpy.exe",
     /** 路径检查：用户还没填就点了检查 */
     pathRequired: "请先填写路径",
     /** 路径检查结果（宿主只回 code/词条键） */
@@ -180,6 +183,7 @@ const zh = {
     apiKeyPlaceholder: "可留空，之后再填",
     pickFfmpeg: "选择 ffmpeg.exe",
     pickAdb: "选择 adb.exe",
+    pickScrcpy: "选择 scrcpy.exe",
   },
   status: {
     configured: "已配置",
@@ -306,6 +310,10 @@ const en: PageMessages<typeof zh> = {
     adbHint:
       "Leave empty to auto-detect via ANDROID_HOME / common install folders",
     adbPlaceholder: "e.g. D:\\Android\\platform-tools\\adb.exe",
+    scrcpyPath: "scrcpy path",
+    scrcpyHint:
+      "Leave empty to look next to ADB first, then PATH; used when casting",
+    scrcpyPlaceholder: "e.g. D:\\Android\\scrcpy\\scrcpy.exe",
     pathRequired: "Enter a path first",
     pathValid: "The path is valid",
     pathWrongFile: "The file exists, but it is not {expected} (calls may fail)",
@@ -420,6 +428,7 @@ const en: PageMessages<typeof zh> = {
     apiKeyPlaceholder: "May be left empty and filled in later",
     pickFfmpeg: "Choose ffmpeg.exe",
     pickAdb: "Choose adb.exe",
+    pickScrcpy: "Choose scrcpy.exe",
   },
   status: {
     configured: "Configured",

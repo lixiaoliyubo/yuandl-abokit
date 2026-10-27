@@ -23,11 +23,15 @@ namespace Yuandl.Entity.Models;
 /// </remarks>
 public class CheckedItem : DateEntityTkey<int>
 {
-    /// <summary>选项显示内容。</summary>
+    /// <summary>
+    /// 选项显示内容。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false)]
     public string Content { get; set; } = string.Empty;
 
-    /// <summary>是否被选中。</summary>
+    /// <summary>
+    /// 是否被选中。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public bool IsChecked { get; set; } = true;
 
@@ -40,7 +44,9 @@ public class CheckedItem : DateEntityTkey<int>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 500, IsNullable = false)]
     public string Value { get; set; } = string.Empty;
 
-    /// <summary>过滤类型，用于分类和筛选选项。</summary>
+    /// <summary>
+    /// 过滤类型，用于分类和筛选选项。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public CheckedTypeEnum FilterType { get; set; } = CheckedTypeEnum.None;
 }

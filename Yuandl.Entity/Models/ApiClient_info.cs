@@ -33,42 +33,60 @@ namespace Yuandl.Entity.Models;
 /// </remarks>
 public class Request_info : DateEntityTkey<int>
 {
-    /// <summary>所属节点 Id（指向 <see cref="RequestGroup_info.Id"/>，可为任意层级节点）。</summary>
+    /// <summary>
+    /// 所属节点 Id（指向 <see cref="RequestGroup_info.Id"/>，可为任意层级节点）。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public int GroupId { get; set; } = 0;
 
-    /// <summary>请求名称。</summary>
+    /// <summary>
+    /// 请求名称。
+    /// </summary>
     [SugarColumn(IsNullable = false, ColumnDataType = "nvarchar", Length = 255)]
     public string Name { get; set; } = string.Empty;
 
     /// <summary>
     /// 请求地址（<b>含</b> <c>{{变量}}</c> 占位符原文，发送前由前端插值后再交给宿主）。
     /// </summary>
-    /// <remarks>本次由 <c>varchar(255)</c> 放宽为 <c>text</c>。</remarks>
+    /// <remarks>
+    /// 本次由 <c>varchar(255)</c> 放宽为 <c>text</c>。
+    /// </remarks>
     [SugarColumn(IsNullable = false, ColumnDataType = "text")]
     public string Url { get; set; } = string.Empty;
 
-    /// <summary>HTTP 方法；数值见 <see cref="HttpMethodEnum"/>。</summary>
+    /// <summary>
+    /// HTTP 方法；数值见 <see cref="HttpMethodEnum"/>。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public HttpMethodEnum Method { get; set; } = HttpMethodEnum.GET;
 
-    /// <summary>请求体形态；数值见 <see cref="DataFormatEnum"/>。</summary>
+    /// <summary>
+    /// 请求体形态；数值见 <see cref="DataFormatEnum"/>。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public DataFormatEnum DataFormat { get; set; } = DataFormatEnum.None;
 
-    /// <summary>请求头表格（JSON 列）。</summary>
+    /// <summary>
+    /// 请求头表格（JSON 列）。
+    /// </summary>
     [SugarColumn(IsJson = true, IsNullable = false, Length = 4000)]
     public List<HeaderParamsModel> Headers { get; set; } = [];
 
-    /// <summary>查询参数表格（JSON 列）。</summary>
+    /// <summary>
+    /// 查询参数表格（JSON 列）。
+    /// </summary>
     [SugarColumn(IsJson = true, IsNullable = false, Length = 4000)]
     public List<HeaderParamsModel> Params { get; set; } = [];
 
-    /// <summary><c>multipart/form-data</c> 表格（JSON 列）。</summary>
+    /// <summary>
+    /// <c>multipart/form-data</c> 表格（JSON 列）。
+    /// </summary>
     [SugarColumn(IsJson = true, IsNullable = false, Length = 4000)]
     public List<HeaderParamsModel> FormData { get; set; } = [];
 
-    /// <summary><c>x-www-form-urlencoded</c> 表格（JSON 列）。</summary>
+    /// <summary>
+    /// <c>x-www-form-urlencoded</c> 表格（JSON 列）。
+    /// </summary>
     [SugarColumn(IsJson = true, IsNullable = false, Length = 4000)]
     public List<HeaderParamsModel> XFormData { get; set; } = [];
 
@@ -83,7 +101,9 @@ public class Request_info : DateEntityTkey<int>
     [SugarColumn(IsNullable = false, ColumnDataType = "text")]
     public string Raw { get; set; } = string.Empty;
 
-    /// <summary>二进制请求体文件绝对路径（<see cref="DataFormatEnum.Binary"/> 时使用）。</summary>
+    /// <summary>
+    /// 二进制请求体文件绝对路径（<see cref="DataFormatEnum.Binary"/> 时使用）。
+    /// </summary>
     [SugarColumn(IsNullable = false, ColumnDataType = "nvarchar", Length = 255)]
     public string BinaryFile { get; set; } = string.Empty;
 
@@ -91,31 +111,45 @@ public class Request_info : DateEntityTkey<int>
     // 以下为新增的列
     // ------------------------------------------------------------------
 
-    /// <summary>请求协议；数值见 <see cref="ApiProtocolEnum"/>。</summary>
+    /// <summary>
+    /// 请求协议；数值见 <see cref="ApiProtocolEnum"/>。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public ApiProtocolEnum Protocol { get; set; } = ApiProtocolEnum.Rest;
 
-    /// <summary>同组内排序，越小越靠前。</summary>
+    /// <summary>
+    /// 同组内排序，越小越靠前。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public int Sort { get; set; } = 0;
 
-    /// <summary>请求级认证配置 JSON（作用域最高，覆盖上层的认证）。</summary>
+    /// <summary>
+    /// 请求级认证配置 JSON（作用域最高，覆盖上层的认证）。
+    /// </summary>
     [SugarColumn(IsNullable = true, ColumnDataType = "text")]
     public string? AuthJson { get; set; }
 
-    /// <summary>引擎选项 JSON：超时 / 是否跟随重定向 / 代理 / SSL 校验 / 客户端证书。</summary>
+    /// <summary>
+    /// 引擎选项 JSON：超时 / 是否跟随重定向 / 代理 / SSL 校验 / 客户端证书。
+    /// </summary>
     [SugarColumn(IsNullable = true, ColumnDataType = "text")]
     public string? OptionsJson { get; set; }
 
-    /// <summary>请求级变量 JSON（作用域最高）。</summary>
+    /// <summary>
+    /// 请求级变量 JSON（作用域最高）。
+    /// </summary>
     [SugarColumn(IsNullable = true, ColumnDataType = "text")]
     public string? VarsJson { get; set; }
 
-    /// <summary>请求级 Markdown 文档。</summary>
+    /// <summary>
+    /// 请求级 Markdown 文档。
+    /// </summary>
     [SugarColumn(IsNullable = true, ColumnDataType = "text")]
     public string? Doc { get; set; }
 
-    /// <summary>Mock 响应配置 JSON。</summary>
+    /// <summary>
+    /// Mock 响应配置 JSON。
+    /// </summary>
     [SugarColumn(IsNullable = true, ColumnDataType = "text")]
     public string? MockJson { get; set; }
 }
@@ -136,7 +170,9 @@ public class Request_info : DateEntityTkey<int>
 /// </remarks>
 public class RequestGroup_info : DateEntityTkey<int>
 {
-    /// <summary>节点名称。</summary>
+    /// <summary>
+    /// 节点名称。
+    /// </summary>
     [SugarColumn(IsNullable = false, ColumnDataType = "nvarchar", Length = 255)]
     public string Name { get; set; } = string.Empty;
 
@@ -162,39 +198,57 @@ public class RequestGroup_info : DateEntityTkey<int>
     // 以下为新增的列
     // ------------------------------------------------------------------
 
-    /// <summary>父节点 Id；0 表示顶层。</summary>
+    /// <summary>
+    /// 父节点 Id；0 表示顶层。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public int ParentId { get; set; } = 0;
 
-    /// <summary>节点类型；数值见 <see cref="ApiNodeTypeEnum"/>。</summary>
+    /// <summary>
+    /// 节点类型；数值见 <see cref="ApiNodeTypeEnum"/>。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public ApiNodeTypeEnum NodeType { get; set; } = ApiNodeTypeEnum.Folder;
 
-    /// <summary>同级排序，越小越靠前。</summary>
+    /// <summary>
+    /// 同级排序，越小越靠前。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public int Sort { get; set; } = 0;
 
-    /// <summary>节点级变量 JSON（Typed：string / number / boolean）。</summary>
+    /// <summary>
+    /// 节点级变量 JSON（Typed：string / number / boolean）。
+    /// </summary>
     [SugarColumn(IsNullable = true, ColumnDataType = "text")]
     public string? VarsJson { get; set; }
 
-    /// <summary>节点级认证配置 JSON，子节点可继承。</summary>
+    /// <summary>
+    /// 节点级认证配置 JSON，子节点可继承。
+    /// </summary>
     [SugarColumn(IsNullable = true, ColumnDataType = "text")]
     public string? AuthJson { get; set; }
 
-    /// <summary>节点级环境集合 JSON（多套环境，支持 <c>inherits</c> 指向父环境）。</summary>
+    /// <summary>
+    /// 节点级环境集合 JSON（多套环境，支持 <c>inherits</c> 指向父环境）。
+    /// </summary>
     [SugarColumn(IsNullable = true, ColumnDataType = "text")]
     public string? EnvJson { get; set; }
 
-    /// <summary>集合级 Cookie 存储 JSON。</summary>
+    /// <summary>
+    /// 集合级 Cookie 存储 JSON。
+    /// </summary>
     [SugarColumn(IsNullable = true, ColumnDataType = "text")]
     public string? CookieJson { get; set; }
 
-    /// <summary>集合级请求历史 JSON。</summary>
+    /// <summary>
+    /// 集合级请求历史 JSON。
+    /// </summary>
     [SugarColumn(IsNullable = true, ColumnDataType = "mediumtext")]
     public string? HistoryJson { get; set; }
 
-    /// <summary>节点级 Markdown 文档。</summary>
+    /// <summary>
+    /// 节点级 Markdown 文档。
+    /// </summary>
     [SugarColumn(IsNullable = true, ColumnDataType = "text")]
     public string? Doc { get; set; }
 }

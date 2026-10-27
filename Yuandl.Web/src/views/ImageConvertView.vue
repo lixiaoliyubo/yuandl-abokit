@@ -335,10 +335,12 @@ const visibleResults = computed(() =>
             <span v-else class="dim">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('pages.imageConvert.colActions')" width="130" align="right">
+        <el-table-column :label="t('pages.imageConvert.colActions')" width="130" align="center">
           <template #default="{ row, $index }">
-            <el-button size="small" text :disabled="!!row.error" @click="downloadOne(row)">{{ t('pages.imageConvert.download') }}</el-button>
-            <el-button size="small" text type="danger" @click="removeOne($index)">{{ t('pages.imageConvert.remove') }}</el-button>
+            <el-button-group>
+              <el-button :icon="Download" link type="primary" :disabled="!!row.error" @click="downloadOne(row)">{{ t('pages.imageConvert.download') }}</el-button>
+              <el-button :icon="Delete" link type="danger" @click="removeOne($index)">{{ t('pages.imageConvert.remove') }}</el-button>
+            </el-button-group>
           </template>
         </el-table-column>
       </el-table>

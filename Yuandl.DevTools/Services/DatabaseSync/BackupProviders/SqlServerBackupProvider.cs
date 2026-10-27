@@ -66,7 +66,9 @@ public class SqlServerBackupProvider : IDatabaseBackup
     #endregion
 
 
-    /// <summary>sqlcmd 工具常见安装路径（备份与还原共用）</summary>
+    /// <summary>
+    /// sqlcmd 工具常见安装路径（备份与还原共用）
+    /// </summary>
     private static readonly string[] SqlServerToolPaths =
     {
         @"C:\Program Files\Microsoft SQL Server\150\Tools\Binn\sqlcmd.exe",
@@ -77,10 +79,14 @@ public class SqlServerBackupProvider : IDatabaseBackup
         @"C:\Program Files (x86)\Microsoft SQL Server\130\Tools\Binn\sqlcmd.exe"
     };
 
-    /// <summary>sqlcmd 输出错误关键字（备份与还原共用）</summary>
+    /// <summary>
+    /// sqlcmd 输出错误关键字（备份与还原共用）
+    /// </summary>
     private static readonly string[] SqlServerErrorMarkers = { "Msg ", "错误", "Error:" };
 
-    /// <summary>SQL Server 标准连接字符串键（不区分大小写）</summary>
+    /// <summary>
+    /// SQL Server 标准连接字符串键（不区分大小写）
+    /// </summary>
     private static readonly HashSet<string> SqlServerStandardKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "server", "data source", "database", "initial catalog",

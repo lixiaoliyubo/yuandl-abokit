@@ -26,10 +26,14 @@ namespace Yuandl.DevTools.Services.MouseKey;
 /// </remarks>
 internal sealed class MouseKeySession
 {
-    /// <summary>回放时每条动作之间的间隔（毫秒，硬编码节流）。</summary>
+    /// <summary>
+    /// 回放时每条动作之间的间隔（毫秒，硬编码节流）。
+    /// </summary>
     private const int StepDelayMs = 200;
 
-    /// <summary>键盘按下与抬起之间的间隔（毫秒，硬编码）。</summary>
+    /// <summary>
+    /// 键盘按下与抬起之间的间隔（毫秒，硬编码）。
+    /// </summary>
     private const int KeyHoldMs = 100;
 
     private readonly Dispatcher _dispatcher;
@@ -37,7 +41,9 @@ internal sealed class MouseKeySession
     private readonly GlobalMouseHook _mouseHook = new();
     private readonly GlobalKeyboardHook _keyboardHook = new();
 
-    /// <summary>录制累积的脚本（只在 UI 线程访问）。</summary>
+    /// <summary>
+    /// 录制累积的脚本（只在 UI 线程访问）。
+    /// </summary>
     private readonly StringBuilder _script = new();
 
     private CancellationTokenSource? _playbackCts;
@@ -48,13 +54,19 @@ internal sealed class MouseKeySession
         _eventHub = eventHub;
     }
 
-    /// <summary>是否正在录制。</summary>
+    /// <summary>
+    /// 是否正在录制。
+    /// </summary>
     public bool IsRecording { get; private set; }
 
-    /// <summary>是否正在回放。</summary>
+    /// <summary>
+    /// 是否正在回放。
+    /// </summary>
     public bool IsPlaying { get; private set; }
 
-    /// <summary>录制开关：键盘 / 鼠标（由前端下发的选项决定）。</summary>
+    /// <summary>
+    /// 录制开关：键盘 / 鼠标（由前端下发的选项决定）。
+    /// </summary>
     public bool RecordKeyboard { get; private set; } = true;
 
     public bool RecordMouse { get; private set; } = true;
@@ -62,9 +74,15 @@ internal sealed class MouseKeySession
     /// <summary>
     /// 开始录制。
     /// </summary>
-    /// <param name="recordKeyboard">是否录制键盘。</param>
-    /// <param name="recordMouse">是否录制鼠标。</param>
-    /// <returns>成功与否及说明。</returns>
+    /// <param name="recordKeyboard">
+    /// 是否录制键盘。
+    /// </param>
+    /// <param name="recordMouse">
+    /// 是否录制鼠标。
+    /// </param>
+    /// <returns>
+    /// 成功与否及说明。
+    /// </returns>
     public (bool Ok, string? Problem) StartRecording(bool recordKeyboard, bool recordMouse)
     {
         if (IsRecording)
@@ -106,7 +124,9 @@ internal sealed class MouseKeySession
     /// <summary>
     /// 停止录制并返回累积的脚本文本。
     /// </summary>
-    /// <remarks>幂等：未录制时返回空串。</remarks>
+    /// <remarks>
+    /// 幂等：未录制时返回空串。
+    /// </remarks>
     public string StopRecording()
     {
         if (_mouseHook.IsActive)
@@ -168,9 +188,15 @@ internal sealed class MouseKeySession
     /// <summary>
     /// 回放脚本。
     /// </summary>
-    /// <param name="script">脚本文本（逐行）。</param>
-    /// <param name="count">循环次数（&lt;1 视为 1）。</param>
-    /// <param name="startSeconds">开始前倒计时秒数。</param>
+    /// <param name="script">
+    /// 脚本文本（逐行）。
+    /// </param>
+    /// <param name="count">
+    /// 循环次数（&lt;1 视为 1）。
+    /// </param>
+    /// <param name="startSeconds">
+    /// 开始前倒计时秒数。
+    /// </param>
     /// <remarks>
     /// 🔴 本方法**在后台线程上跑**（调用方负责 <c>Task.Run</c>）：
     /// 脚本节流是同步等待，放 UI 线程会冻结界面。进度经
@@ -244,7 +270,9 @@ internal sealed class MouseKeySession
         }
     }
 
-    /// <summary>执行一条动作。</summary>
+    /// <summary>
+    /// 执行一条动作。
+    /// </summary>
     private static void Execute(MockActionLine action)
     {
         if (action.Kind == "Mouse")
@@ -276,7 +304,9 @@ internal sealed class MouseKeySession
         }
     }
 
-    /// <summary>鼠标事件 → 脚本行。忽略 <c>Move</c>（不录轨迹）。</summary>
+    /// <summary>
+    /// 鼠标事件 → 脚本行。忽略 <c>Move</c>（不录轨迹）。
+    /// </summary>
     private void OnMouseEvent(object? sender, GlobalMouseHookEventArgs e)
     {
         if (!IsRecording || !RecordMouse)
@@ -312,7 +342,9 @@ internal sealed class MouseKeySession
         _script.Append($"Mouse,{button},{delta},{e.Position.X},{e.Position.Y}\n");
     }
 
-    /// <summary>键盘事件 → 脚本行。</summary>
+    /// <summary>
+    /// 键盘事件 → 脚本行。
+    /// </summary>
     private void OnKeyEvent(uint virtualKey, bool isDown, bool extended)
     {
         if (!IsRecording || !RecordKeyboard || !isDown)
@@ -334,17 +366,23 @@ internal sealed class MouseKeySession
         _script.Append($"Keyboard,{MockScriptFormat.KeyNameOf(vk)}\n");
     }
 
-    /// <summary>回推进度（从后台线程切回 UI 线程再发事件）。</summary>
+    /// <summary>
+    /// 回推进度（从后台线程切回 UI 线程再发事件）。
+    /// </summary>
     private void PushProgress(int remainSeconds, int loop) =>
         _dispatcher.InvokeAsync(() =>
             _eventHub.Publish("mousekey.progress", new { remainSeconds, loop }));
 
-    /// <summary>回推结束。</summary>
+    /// <summary>
+    /// 回推结束。
+    /// </summary>
     private void PushDone(bool ok, string? message) =>
         _dispatcher.InvokeAsync(() =>
             _eventHub.Publish("mousekey.done", new { ok, message }));
 
-    /// <summary>页面卸载 / 应用退出时的兜底清理。</summary>
+    /// <summary>
+    /// 页面卸载 / 应用退出时的兜底清理。
+    /// </summary>
     public void Dispose()
     {
         CancelPlayback();

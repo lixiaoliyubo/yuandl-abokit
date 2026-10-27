@@ -41,9 +41,20 @@ const railroadLabels = computed<RailroadLabels>(() => ({
   defaultFlags: t('pages.regexViz.railroad.defaultFlags'),
 }))
 
+/**
+ * 可视化布局宽度：短表达式用舒适宽度，长表达式线性放宽（上限 8000）。
+ *
+ * 🔴 2026-10-27 按 UI/UX 优化方案：原先固定 980，长表达式会被压缩排布
+ *    （节点变窄、文字被挤）。现在按长度放宽 → 容器横向滚动，文字保持 12px。
+ */
+const layoutWidth = computed(() => {
+  const len = pattern.value.length
+  return Math.min(8000, Math.max(980, len * 26))
+})
+
 const layout = computed(() => {
   try {
-    const result = renderRailroad(pattern.value, 980, railroadLabels.value)
+    const result = renderRailroad(pattern.value, layoutWidth.value, railroadLabels.value)
     errorMsg.value = ''
     return result
   } catch (cause: unknown) {
@@ -54,6 +65,9 @@ const layout = computed(() => {
     return null
   }
 })
+
+/** 显示缩放（不改变布局，只改显示比例）。 */
+const zoom = ref(1)
 
 /** 应用示例。 */
 function applyExample(p: { label: string; pattern: string }): void {
@@ -154,8 +168,21 @@ async function copyPattern(): Promise<void> {
     />
 
     <el-card v-else-if="layout" shadow="never" class="diagram-card">
+      <div class="diagram-toolbar">
+        <span class="label">{{ t('pages.regexViz.zoom') }}</span>
+        <el-radio-group v-model="zoom" size="small">
+          <el-radio-button :value="0.75">75%</el-radio-button>
+          <el-radio-button :value="1">100%</el-radio-button>
+          <el-radio-button :value="1.25">125%</el-radio-button>
+          <el-radio-button :value="1.5">150%</el-radio-button>
+        </el-radio-group>
+      </div>
       <div class="diagram-scroll">
-        <svg :width="layout.width" :height="layout.height" :viewBox="`0 0 ${layout.width} ${layout.height}`">
+        <svg
+          :width="Math.round(layout.width * zoom)"
+          :height="Math.round(layout.height * zoom)"
+          :viewBox="`0 0 ${layout.width} ${layout.height}`"
+        >
           <!-- eslint-disable-next-line vue/no-v-html -->
           <g v-html="layout.svg" />
         </svg>
@@ -259,6 +286,15 @@ async function copyPattern(): Promise<void> {
     min-height: 0;
     overflow: auto;
   }
+}
+
+/* 缩放控件条：固定在图上方，不随图的横向滚动走 */
+.diagram-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding-bottom: 8px;
 }
 
 .diagram-scroll {

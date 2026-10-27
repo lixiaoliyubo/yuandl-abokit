@@ -20,7 +20,9 @@ public sealed partial class NativeBridge
 {
     private static readonly EnvironmentVariableService EnvVariableServiceInstance = new();
 
-    /// <summary>收集三层环境变量 + PATH 体检结果（通常 &lt; 1s）。</summary>
+    /// <summary>
+    /// 收集三层环境变量 + PATH 体检结果（通常 &lt; 1s）。
+    /// </summary>
     public async Task<string> EnvCollect()
     {
         try
@@ -36,7 +38,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>写入一个用户/系统层变量（value 空串 = 删除）。进程层不接受写入。</summary>
+    /// <summary>
+    /// 写入一个用户/系统层变量（value 空串 = 删除）。进程层不接受写入。
+    /// </summary>
     public async Task<string> EnvSetValue(string scope, string name, string value)
     {
         try
@@ -52,10 +56,14 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>删除一个用户/系统层变量。</summary>
+    /// <summary>
+    /// 删除一个用户/系统层变量。
+    /// </summary>
     public Task<string> EnvDeleteValue(string scope, string name) => EnvSetValue(scope, name, "");
 
-    /// <summary>一键清理用户层 PATH（删掉不存在/空/重复条目），返回删除明细。</summary>
+    /// <summary>
+    /// 一键清理用户层 PATH（删掉不存在/空/重复条目），返回删除明细。
+    /// </summary>
     public async Task<string> EnvCleanPath()
     {
         try
@@ -71,7 +79,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>读取用户层 PATH 的原始值（未展开 %VAR%），供前端做单条目删除。</summary>
+    /// <summary>
+    /// 读取用户层 PATH 的原始值（未展开 %VAR%），供前端做单条目删除。
+    /// </summary>
     public async Task<string> EnvGetUserPath()
     {
         try
@@ -84,7 +94,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>整体写回用户层 PATH（REG_EXPAND_SZ，保留 %VAR% 引用）。</summary>
+    /// <summary>
+    /// 整体写回用户层 PATH（REG_EXPAND_SZ，保留 %VAR% 引用）。
+    /// </summary>
     public async Task<string> EnvSetUserPath(string raw)
     {
         try

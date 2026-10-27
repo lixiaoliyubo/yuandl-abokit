@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
+import { ref } from 'vue'
 
 /**
  * 路由表 —— 取代原 WPF 端的 `[GalleryPage]` 反射发现机制（方案 §6.2）。
@@ -956,6 +957,29 @@ export const router = createRouter({
 })
 
 /**
+ * 路由 chunk 加载中（供 App.vue 显示骨架屏）。
+ * ---------------------------------------------------------------------------
+ * 页面组件全部是 `() => import('@/views/Xxx.vue')` 懒加载，首次进入有 chunk
+ * 下载空窗 —— 表现为「空白 → 内容突然出现」。App.vue 消费这个 ref 显示
+ * 骨架屏，把这段空窗填上。
+ *
+ * 🔴 必须是**这一个** ref（从本模块导出），不要在别处再声明一份 ——
+ *    两份不同步会导致骨架屏永远不消失或永不出现。
+ */
+export const routeLoading = ref(false)
+
+/** 骨架屏最小展示时长：太短的切换会闪一下骨架屏，反而更晃。 */
+const ROUTE_LOADING_MIN_MS = 120
+
+/** 记录进入时刻，用于保证最短展示时长。 */
+let routeLoadingStartedAt = 0
+
+router.beforeEach(() => {
+  routeLoading.value = true
+  routeLoadingStartedAt = Date.now()
+})
+
+/**
  * 动态 import 失败整页刷新，让新的模块图重新建立。
  * ---------------------------------------------------------------------------
  * 这是 Vite 开发期最经典的坑：改了某个页面之后，旧的页面 chunk 已经被销毁，
@@ -992,9 +1016,21 @@ router.onError((error, to) => {
   window.location.reload()
 })
 
+// 🔴 模块加载失败时必须关掉骨架屏 —— 否则整页永远停在骨架状态
+router.onError(() => {
+  routeLoading.value = false
+})
+
 // 正常导航成功后清掉标记，下次再出问题仍可自动恢复
 router.afterEach(() => {
   sessionStorage.removeItem(CHUNK_RELOAD_KEY)
+
+  // 骨架屏最短展示时长：120ms 内的快速切换直接跳过，不闪骨架屏
+  const elapsed = Date.now() - routeLoadingStartedAt
+  const remain = Math.max(0, ROUTE_LOADING_MIN_MS - elapsed)
+  window.setTimeout(() => {
+    routeLoading.value = false
+  }, remain)
 })
 
 /**

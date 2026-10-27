@@ -38,14 +38,20 @@ namespace Yuandl.DevTools.Services.FrontEnvDev;
 /// </remarks>
 internal sealed class FrontEnvDevSession
 {
-    /// <summary>机器级环境变量的注册表位置（仅用于文档说明；实际经 <c>Environment</c> API 写入）。</summary>
+    /// <summary>
+    /// 机器级环境变量的注册表位置（仅用于文档说明；实际经 <c>Environment</c> API 写入）。
+    /// </summary>
     public const string MachineEnvRegistryPath =
         @"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment";
 
-    /// <summary>npm/pnpm 镜像源（http 明文、旧域名）。</summary>
+    /// <summary>
+    /// npm/pnpm 镜像源（http 明文、旧域名）。
+    /// </summary>
     public const string NpmRegistry = "http://registry.npm.taobao.org";
 
-    /// <summary>每个步骤执行后给用户的"呼吸"延迟（让用户看清步骤切换）。</summary>
+    /// <summary>
+    /// 每个步骤执行后给用户的"呼吸"延迟（让用户看清步骤切换）。
+    /// </summary>
     private const int StepBreatheMs = 300;
 
     private readonly HostEventHub _eventHub;
@@ -60,7 +66,9 @@ internal sealed class FrontEnvDevSession
         _eventHub = eventHub;
     }
 
-    /// <summary>是否正在执行部署。</summary>
+    /// <summary>
+    /// 是否正在执行部署。
+    /// </summary>
     public bool IsRunning
     {
         get
@@ -72,7 +80,9 @@ internal sealed class FrontEnvDevSession
         }
     }
 
-    /// <summary>当前进程是否以管理员身份运行（写系统环境变量/Path 的前提）。</summary>
+    /// <summary>
+    /// 当前进程是否以管理员身份运行（写系统环境变量/Path 的前提）。
+    /// </summary>
     public static bool IsRunAsAdmin()
     {
         try
@@ -87,7 +97,9 @@ internal sealed class FrontEnvDevSession
         }
     }
 
-    /// <summary>枚举可用固定盘（<c>C:\</c> 形式，带尾分隔符）。失败退化为 <c>C:\</c>、<c>D:\</c>。</summary>
+    /// <summary>
+    /// 枚举可用固定盘（<c>C:\</c> 形式，带尾分隔符）。失败退化为 <c>C:\</c>、<c>D:\</c>。
+    /// </summary>
     public static List<string> ListFixedDrives()
     {
         var drives = new List<string>();
@@ -132,9 +144,15 @@ internal sealed class FrontEnvDevSession
         new DeploymentStepInfo { Id = "sys-path", Weight = 5 },
     };
 
-    /// <summary>启动一次部署（不阻塞）。</summary>
-    /// <param name="rootDir">部署根目录（如 <c>D:\</c>）。</param>
-    /// <param name="selectedStepIds">勾选的步骤 Id；为空视为全不选（直接报错，避免"什么都没做却说完成"）。</param>
+    /// <summary>
+    /// 启动一次部署（不阻塞）。
+    /// </summary>
+    /// <param name="rootDir">
+    /// 部署根目录（如 <c>D:\</c>）。
+    /// </param>
+    /// <param name="selectedStepIds">
+    /// 勾选的步骤 Id；为空视为全不选（直接报错，避免"什么都没做却说完成"）。
+    /// </param>
     public void Start(string rootDir, IReadOnlyCollection<string> selectedStepIds)
     {
         lock (_gate)
@@ -152,7 +170,9 @@ internal sealed class FrontEnvDevSession
         _ = RunAsync(rootDir, selectedStepIds, _cts.Token);
     }
 
-    /// <summary>取消部署（杀当前子进程 + 触发取消令牌）。</summary>
+    /// <summary>
+    /// 取消部署（杀当前子进程 + 触发取消令牌）。
+    /// </summary>
     public bool Cancel()
     {
         lock (_gate)
@@ -188,7 +208,9 @@ internal sealed class FrontEnvDevSession
         }
     }
 
-    /// <summary>页面卸载时释放（等同取消）。</summary>
+    /// <summary>
+    /// 页面卸载时释放（等同取消）。
+    /// </summary>
     public bool Reset() => Cancel();
 
     private async Task RunAsync(string rootDir, IReadOnlyCollection<string> selectedStepIds, CancellationToken token)
@@ -373,7 +395,9 @@ internal sealed class FrontEnvDevSession
         _ => true,
     };
 
-    /// <summary>步骤1：建 pnpm / npm 目录树。</summary>
+    /// <summary>
+    /// 步骤1：建 pnpm / npm 目录树。
+    /// </summary>
     private bool CreateDirectories(string rootDir)
     {
         bool success = true;
@@ -392,7 +416,9 @@ internal sealed class FrontEnvDevSession
         return success;
     }
 
-    /// <summary>步骤3：设置 npm/pnpm 淘宝源。</summary>
+    /// <summary>
+    /// 步骤3：设置 npm/pnpm 淘宝源。
+    /// </summary>
     private async Task<bool> SetRegistryAsync(CancellationToken token)
     {
         bool pnpm = await ExecuteCommandAsync("cmd.exe", $"/c pnpm config set registry {NpmRegistry}", token).ConfigureAwait(false);
@@ -400,7 +426,9 @@ internal sealed class FrontEnvDevSession
         return pnpm && npm;
     }
 
-    /// <summary>步骤4：配置 npm/pnpm 全局目录。</summary>
+    /// <summary>
+    /// 步骤4：配置 npm/pnpm 全局目录。
+    /// </summary>
     private async Task<bool> ConfigureGlobalDirsAsync(string rootDir, CancellationToken token)
     {
         string pnpm = Path.Combine(rootDir, "pnpm");
@@ -416,7 +444,9 @@ internal sealed class FrontEnvDevSession
         return success;
     }
 
-    /// <summary>步骤6：设置 Android 相关环境变量。</summary>
+    /// <summary>
+    /// 步骤6：设置 Android 相关环境变量。
+    /// </summary>
     private bool SetAndroidEnv(string rootDir)
     {
         string androidRoot = Path.Combine(rootDir, "Android");
@@ -429,7 +459,9 @@ internal sealed class FrontEnvDevSession
         return success;
     }
 
-    /// <summary>步骤7：追加系统 Path（去重）。</summary>
+    /// <summary>
+    /// 步骤7：追加系统 Path（去重）。
+    /// </summary>
     private bool SetSystemPath(string rootDir)
     {
         string androidSdk = Path.Combine(rootDir, "Android", "android-sdk");
@@ -538,7 +570,9 @@ internal sealed class FrontEnvDevSession
         }
     }
 
-    /// <summary>非管理员时提示一次（<paramref name="action"/> 为受控标识符：<c>env</c> / <c>path</c>）。</summary>
+    /// <summary>
+    /// 非管理员时提示一次（<paramref name="action"/> 为受控标识符：<c>env</c> / <c>path</c>）。
+    /// </summary>
     private void WarnIfNotAdmin(string action)
     {
         if (IsRunAsAdmin())
@@ -640,7 +674,9 @@ internal sealed class FrontEnvDevSession
     // 消息回推
     // ---------------------------------------------------------------------
 
-    /// <summary>回推一行"模板日志"：只给词条键与参数。</summary>
+    /// <summary>
+    /// 回推一行"模板日志"：只给词条键与参数。
+    /// </summary>
     private void PublishLog(string messageKey, params (string Key, object? Value)[] parameters) =>
         _eventHub.Publish(HostMessageNames.FrontEnvDevLog, new
         {
@@ -648,11 +684,15 @@ internal sealed class FrontEnvDevSession
             messageParams = Param(parameters),
         });
 
-    /// <summary>回推一行"原文日志"（工具输出 / 系统原文）。</summary>
+    /// <summary>
+    /// 回推一行"原文日志"（工具输出 / 系统原文）。
+    /// </summary>
     private void PublishDetail(string detail) =>
         _eventHub.Publish(HostMessageNames.FrontEnvDevLog, new { detail });
 
-    /// <summary>回推进度：只给百分比与步骤标识，文案由前端渲染。</summary>
+    /// <summary>
+    /// 回推进度：只给百分比与步骤标识，文案由前端渲染。
+    /// </summary>
     private void PublishProgress(int percent, string stepId, int stepIndex, int stepTotal) =>
         _eventHub.Publish(HostMessageNames.FrontEnvDevProgress, new
         {
@@ -662,7 +702,9 @@ internal sealed class FrontEnvDevSession
             stepTotal,
         });
 
-    /// <summary>回推终态：失败原因走词条键 + 参数。</summary>
+    /// <summary>
+    /// 回推终态：失败原因走词条键 + 参数。
+    /// </summary>
     private void PublishDone(
         bool success,
         bool canceled,
@@ -676,7 +718,9 @@ internal sealed class FrontEnvDevSession
             messageParams,
         });
 
-    /// <summary>把「键值对」压成词条参数表（值统一转字符串）。</summary>
+    /// <summary>
+    /// 把「键值对」压成词条参数表（值统一转字符串）。
+    /// </summary>
     private static Dictionary<string, string> Param(params (string Key, object? Value)[] parameters)
     {
         var result = new Dictionary<string, string>(parameters.Length);
@@ -689,12 +733,18 @@ internal sealed class FrontEnvDevSession
     }
 }
 
-/// <summary>部署步骤的静态描述（前端勾选框据此渲染）。</summary>
+/// <summary>
+/// 部署步骤的静态描述（前端勾选框据此渲染）。
+/// </summary>
 internal sealed class DeploymentStepInfo
 {
-    /// <summary>步骤 Id（宿主的执行分派键，前端据它取词条）。</summary>
+    /// <summary>
+    /// 步骤 Id（宿主的执行分派键，前端据它取词条）。
+    /// </summary>
     public string Id { get; init; } = string.Empty;
 
-    /// <summary>进度权重（进度按权重加权）。</summary>
+    /// <summary>
+    /// 进度权重（进度按权重加权）。
+    /// </summary>
     public int Weight { get; init; } = 1;
 }

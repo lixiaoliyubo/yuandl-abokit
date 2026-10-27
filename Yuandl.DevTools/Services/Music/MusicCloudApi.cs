@@ -14,13 +14,27 @@ namespace Yuandl.DevTools.Services.Music;
 /// （<see cref="Lyric"/>）都在搜索结果里一次给全。因此前端点播时是把
 /// <b>直链本身</b>交给宿主下载，而不是像 NeteaseCloudMusicApi 那样回传 Id 让宿主再换一次。
 /// </remarks>
-/// <param name="Title">歌名。</param>
-/// <param name="Artist">歌手。</param>
-/// <param name="Album">专辑名（可能为空串）。</param>
-/// <param name="CoverUrl">封面地址（可能为空串）。</param>
-/// <param name="Mp3Url">音频直链；为空表示该条结果不可播。</param>
-/// <param name="Lyric">LRC 歌词全文（可能为空串）。</param>
-/// <param name="PageUrl">来源页地址（歌曲详情页，非音频；目前只作记录）。</param>
+/// <param name="Title">
+/// 歌名。
+/// </param>
+/// <param name="Artist">
+/// 歌手。
+/// </param>
+/// <param name="Album">
+/// 专辑名（可能为空串）。
+/// </param>
+/// <param name="CoverUrl">
+/// 封面地址（可能为空串）。
+/// </param>
+/// <param name="Mp3Url">
+/// 音频直链；为空表示该条结果不可播。
+/// </param>
+/// <param name="Lyric">
+/// LRC 歌词全文（可能为空串）。
+/// </param>
+/// <param name="PageUrl">
+/// 来源页地址（歌曲详情页，非音频；目前只作记录）。
+/// </param>
 internal sealed record CloudSong(
     string Title,
     string Artist,
@@ -30,18 +44,30 @@ internal sealed record CloudSong(
     string Lyric,
     string PageUrl)
 {
-    /// <summary>有没有直链 —— 没有的话界面要把「播放」按钮禁用掉，而不是点了才报错。</summary>
+    /// <summary>
+    /// 有没有直链 —— 没有的话界面要把「播放」按钮禁用掉，而不是点了才报错。
+    /// </summary>
     public bool Playable => !string.IsNullOrWhiteSpace(Mp3Url);
 }
 
 /// <summary>
 /// 一页搜索结果。
 /// </summary>
-/// <param name="Songs">本页歌曲。</param>
-/// <param name="Page">本页页码（服务端回显，可能与请求值不同）。</param>
-/// <param name="TotalPages">总页数（**导航范围以它为准**：越界页服务端会回空列表并把 totalPages 置 1）。</param>
-/// <param name="PerPage">每页条数（服务端固定 10，不可配）。</param>
-/// <param name="Count">本页实际条数。</param>
+/// <param name="Songs">
+/// 本页歌曲。
+/// </param>
+/// <param name="Page">
+/// 本页页码（服务端回显，可能与请求值不同）。
+/// </param>
+/// <param name="TotalPages">
+/// 总页数（**导航范围以它为准**：越界页服务端会回空列表并把 totalPages 置 1）。
+/// </param>
+/// <param name="PerPage">
+/// 每页条数（服务端固定 10，不可配）。
+/// </param>
+/// <param name="Count">
+/// 本页实际条数。
+/// </param>
 internal sealed record CloudSearchPage(
     IReadOnlyList<CloudSong> Songs,
     int Page,
@@ -49,12 +75,24 @@ internal sealed record CloudSearchPage(
     int PerPage,
     int Count);
 
-/// <summary>云音乐 API 连通性探测结果（设置页「测试连接」）。</summary>
-/// <param name="Ok">地址是否可用且协议对得上。</param>
-/// <param name="LatencyMs">往返耗时（毫秒）。</param>
-/// <param name="SongCount">探测搜索命中的条数（0 也代表接口可用）。</param>
-/// <param name="MessageKey">失败原因的**前端词条键**（成功时为空 —— 界面用 <c>cloud.okResult</c> 自渲染）。</param>
-/// <param name="MessageParams">词条占位符参数。</param>
+/// <summary>
+/// 云音乐 API 连通性探测结果（设置页「测试连接」）。
+/// </summary>
+/// <param name="Ok">
+/// 地址是否可用且协议对得上。
+/// </param>
+/// <param name="LatencyMs">
+/// 往返耗时（毫秒）。
+/// </param>
+/// <param name="SongCount">
+/// 探测搜索命中的条数（0 也代表接口可用）。
+/// </param>
+/// <param name="MessageKey">
+/// 失败原因的**前端词条键**（成功时为空 —— 界面用 <c>cloud.okResult</c> 自渲染）。
+/// </param>
+/// <param name="MessageParams">
+/// 词条占位符参数。
+/// </param>
 internal sealed record CloudProbe(
     bool Ok,
     int LatencyMs,
@@ -99,16 +137,24 @@ internal sealed record CloudProbe(
 /// </remarks>
 internal sealed class MusicCloudApi : IDisposable
 {
-    /// <summary>配置根段名（<c>appsettings.json</c> 的 <c>Music</c> 段）。</summary>
+    /// <summary>
+    /// 配置根段名（<c>appsettings.json</c> 的 <c>Music</c> 段）。
+    /// </summary>
     public const string Section = "Music";
 
-    /// <summary>基地址键名（<c>Music:CloudApiBaseUrl</c>）。</summary>
+    /// <summary>
+    /// 基地址键名（<c>Music:CloudApiBaseUrl</c>）。
+    /// </summary>
     public const string BaseUrlKey = "CloudApiBaseUrl";
 
-    /// <summary>搜索路径（服务端固定）。</summary>
+    /// <summary>
+    /// 搜索路径（服务端固定）。
+    /// </summary>
     private const string SearchPath = "/api/search";
 
-    /// <summary>探测连通性时用的关键字 —— 实测有结果，能顺带验出"接口对不对"。</summary>
+    /// <summary>
+    /// 探测连通性时用的关键字 —— 实测有结果，能顺带验出"接口对不对"。
+    /// </summary>
     private const string ProbeKeyword = "test";
 
     private readonly HttpClient _http = new()
@@ -119,7 +165,9 @@ internal sealed class MusicCloudApi : IDisposable
         Timeout = TimeSpan.FromSeconds(45),
     };
 
-    /// <summary>取生效的 API 基地址（已归一化）；未配置或格式非法返回 <see langword="null"/>。</summary>
+    /// <summary>
+    /// 取生效的 API 基地址（已归一化）；未配置或格式非法返回 <see langword="null"/>。
+    /// </summary>
     public static string? ResolveBaseUrl() => Normalize(AppSettingsFile.ReadString(Section, BaseUrlKey));
 
     /// <summary>
@@ -166,9 +214,15 @@ internal sealed class MusicCloudApi : IDisposable
     /// <summary>
     /// 按关键字搜索（分页）。
     /// </summary>
-    /// <param name="baseUrl">已归一化的 API 基地址。</param>
-    /// <param name="keywords">关键字（歌名 / 歌手 / 专辑均可）。</param>
-    /// <param name="page">页码，从 1 起（服务端要求必传）。</param>
+    /// <param name="baseUrl">
+    /// 已归一化的 API 基地址。
+    /// </param>
+    /// <param name="keywords">
+    /// 关键字（歌名 / 歌手 / 专辑均可）。
+    /// </param>
+    /// <param name="page">
+    /// 页码，从 1 起（服务端要求必传）。
+    /// </param>
     /// <exception cref="InvalidOperationException">地址不可达 / 非 JSON / 结构不认识。</exception>
     public async Task<CloudSearchPage> SearchAsync(string baseUrl, string keywords, int page)
     {
@@ -182,7 +236,9 @@ internal sealed class MusicCloudApi : IDisposable
     /// <summary>
     /// 连通性探测（设置页「测试连接」）—— 用一次真实搜索验证"地址可达 + 协议对得上"。
     /// </summary>
-    /// <param name="baseUrlOverride">设置页里**尚未保存**的地址；为空则用已保存的配置。</param>
+    /// <param name="baseUrlOverride">
+    /// 设置页里**尚未保存**的地址；为空则用已保存的配置。
+    /// </param>
     /// <remarks>
     /// 🔴 传了 override 但格式不合法（如 <c>ftp://…</c>）时**不能回落到已保存的配置**：
     /// 那样「测试连接」会对一个非法地址报"连通"（实际测的是旧地址），是彻头彻尾的误导。
@@ -310,7 +366,9 @@ internal sealed class MusicCloudApi : IDisposable
         };
     }
 
-    /// <summary>GET 一个 JSON 端点，把所有网络/解析故障换成可读错误。</summary>
+    /// <summary>
+    /// GET 一个 JSON 端点，把所有网络/解析故障换成可读错误。
+    /// </summary>
     private async Task<JsonDocument> GetJsonAsync(string url)
     {
         HttpResponseMessage response;
@@ -374,7 +432,9 @@ internal sealed class MusicCloudApi : IDisposable
         }
     }
 
-    /// <summary>从错误 body 里挖出 <c>error</c> / <c>message</c> / <c>msg</c> 字段（找不到返回 <see langword="null"/>）。</summary>
+    /// <summary>
+    /// 从错误 body 里挖出 <c>error</c> / <c>message</c> / <c>msg</c> 字段（找不到返回 <see langword="null"/>）。
+    /// </summary>
     private static string? TryReadError(string text)
     {
         if (string.IsNullOrWhiteSpace(text))

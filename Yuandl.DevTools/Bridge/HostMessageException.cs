@@ -18,13 +18,19 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 internal sealed class HostMessageException : Exception
 {
-    /// <summary>前端词条键（如 <c>pages.host.errors.FFmpegFormatMissing</c>）。</summary>
+    /// <summary>
+    /// 前端词条键（如 <c>pages.host.errors.FFmpegFormatMissing</c>）。
+    /// </summary>
     public string MessageKey { get; }
 
-    /// <summary>词条占位符参数。</summary>
+    /// <summary>
+    /// 词条占位符参数。
+    /// </summary>
     public Dictionary<string, string>? MessageParams { get; }
 
-    /// <summary>可选的诊断原文（异常原文 / 文件路径等，仅作数据，界面不直接展示）。</summary>
+    /// <summary>
+    /// 可选的诊断原文（异常原文 / 文件路径等，仅作数据，界面不直接展示）。
+    /// </summary>
     public string? Detail { get; }
 
     public HostMessageException(
@@ -39,11 +45,21 @@ internal sealed class HostMessageException : Exception
         Detail = detail;
     }
 
-    /// <summary>单参数便捷构造。</summary>
-    /// <param name="messageKey">前端词条键。</param>
-    /// <param name="paramKey">词条占位符名（不含花括号）。</param>
-    /// <param name="paramValue">占位符取值（路径 / 格式名等数据）。</param>
-    /// <param name="detail">可选诊断原文。</param>
+    /// <summary>
+    /// 单参数便捷构造。
+    /// </summary>
+    /// <param name="messageKey">
+    /// 前端词条键。
+    /// </param>
+    /// <param name="paramKey">
+    /// 词条占位符名（不含花括号）。
+    /// </param>
+    /// <param name="paramValue">
+    /// 占位符取值（路径 / 格式名等数据）。
+    /// </param>
+    /// <param name="detail">
+    /// 可选诊断原文。
+    /// </param>
     public static HostMessageException With(
         string messageKey,
         string paramKey,

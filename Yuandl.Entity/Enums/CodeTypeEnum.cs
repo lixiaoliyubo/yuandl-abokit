@@ -13,12 +13,18 @@ namespace Yuandl.Entity.Enums;
 /// </remarks>
 public enum CodeTypeEnum
 {
-    /// <summary>无 —— 识别（解析）得到的记录用这个值。</summary>
+    /// <summary>
+    /// 无 —— 识别（解析）得到的记录用这个值。
+    /// </summary>
     None,
 
-    /// <summary>条形码。</summary>
+    /// <summary>
+    /// 条形码。
+    /// </summary>
     BarCode,
 
-    /// <summary>二维码。</summary>
+    /// <summary>
+    /// 二维码。
+    /// </summary>
     QrCode,
 }

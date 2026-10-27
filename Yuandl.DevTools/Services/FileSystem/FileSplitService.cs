@@ -15,19 +15,29 @@ namespace Yuandl.DevTools.Services.FileSystem;
 /// </remarks>
 public sealed class FileSplitService
 {
-    /// <summary>分片命名后缀（3 位起，超过 999 自动扩位）</summary>
+    /// <summary>
+    /// 分片命名后缀（3 位起，超过 999 自动扩位）
+    /// </summary>
     private const string PartSuffix = ".part";
 
-    /// <summary>清单文件后缀</summary>
+    /// <summary>
+    /// 清单文件后缀
+    /// </summary>
     private const string ManifestSuffix = ".splitinfo.json";
 
-    /// <summary>单次读写缓冲（1 MB，兼顾吞吐与内存）</summary>
+    /// <summary>
+    /// 单次读写缓冲（1 MB，兼顾吞吐与内存）
+    /// </summary>
     private const int BufferSize = 1024 * 1024;
 
-    /// <summary>分片上限（防止把 1 GB 按 1 MB 切成 1000+ 片后才提示）</summary>
+    /// <summary>
+    /// 分片上限（防止把 1 GB 按 1 MB 切成 1000+ 片后才提示）
+    /// </summary>
     private const int MaxParts = 4096;
 
-    /// <summary>探测结果</summary>
+    /// <summary>
+    /// 探测结果
+    /// </summary>
     public sealed record ProbeResult(
         string Path,
         string FileName,
@@ -37,10 +47,14 @@ public sealed class FileSplitService
         long SuggestedPartBytes,
         bool Exists);
 
-    /// <summary>单个分片信息</summary>
+    /// <summary>
+    /// 单个分片信息
+    /// </summary>
     public sealed record PartInfo(int Index, string Path, string FileName, long Size, string SizeText);
 
-    /// <summary>切分结果</summary>
+    /// <summary>
+    /// 切分结果
+    /// </summary>
     public sealed record SplitResult(
         string SourcePath,
         string SourceHash,
@@ -51,7 +65,9 @@ public sealed class FileSplitService
         long ElapsedMs,
         OutcomeFailure? Failure = null);
 
-    /// <summary>合并结果</summary>
+    /// <summary>
+    /// 合并结果
+    /// </summary>
     public sealed record MergeResult(
         string OutputPath,
         long Size,
@@ -62,7 +78,9 @@ public sealed class FileSplitService
         long ElapsedMs,
         OutcomeFailure? Failure = null);
 
-    /// <summary>一个可合并的分片组</summary>
+    /// <summary>
+    /// 一个可合并的分片组
+    /// </summary>
     public sealed record PartGroup(
         string Directory,
         string ManifestPath,
@@ -85,7 +103,9 @@ public sealed class FileSplitService
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
-    /// <summary>清单 JSON 结构（与前端共享字段名）</summary>
+    /// <summary>
+    /// 清单 JSON 结构（与前端共享字段名）
+    /// </summary>
     private sealed class Manifest
     {
         public string fileName { get; set; } = "";
@@ -95,7 +115,9 @@ public sealed class FileSplitService
         public List<string> parts { get; set; } = new();
     }
 
-    /// <summary>探测文件大小并给出建议切分方案（默认切成 1 GB 左右一份）。</summary>
+    /// <summary>
+    /// 探测文件大小并给出建议切分方案（默认切成 1 GB 左右一份）。
+    /// </summary>
     public ProbeResult Probe(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -123,7 +145,9 @@ public sealed class FileSplitService
             true);
     }
 
-    /// <summary>执行切分。</summary>
+    /// <summary>
+    /// 执行切分。
+    /// </summary>
     public async Task<SplitResult> SplitAsync(
         string path,
         string mode,
@@ -263,7 +287,9 @@ public sealed class FileSplitService
             Environment.TickCount64 - started);
     }
 
-    /// <summary>合并分片。</summary>
+    /// <summary>
+    /// 合并分片。
+    /// </summary>
     public async Task<MergeResult> MergeAsync(string firstPartPath, string outputPath, CancellationToken cancellation = default)
     {
         MergeResult fail = new("", 0, "", false, "", 0, 0);
@@ -392,7 +418,9 @@ public sealed class FileSplitService
             Environment.TickCount64 - started);
     }
 
-    /// <summary>扫描目录，列出所有带清单的分片组。</summary>
+    /// <summary>
+    /// 扫描目录，列出所有带清单的分片组。
+    /// </summary>
     public List<PartGroup> ListGroups(string directory)
     {
         List<PartGroup> groups = new();
@@ -430,18 +458,24 @@ public sealed class FileSplitService
         return groups.OrderByDescending(g => g.CreatedTime, StringComparer.Ordinal).ToList();
     }
 
-    /// <summary>分片名：<c>file.zip.part001</c>（3 位补零，便于字典序排序）。</summary>
+    /// <summary>
+    /// 分片名：<c>file.zip.part001</c>（3 位补零，便于字典序排序）。
+    /// </summary>
     private static string BuildPartName(string sourceName, int index) =>
         sourceName + PartSuffix + index.ToString("D3", CultureInfo.InvariantCulture);
 
-    /// <summary>去掉路径末尾的 <c>.partN</c>。</summary>
+    /// <summary>
+    /// 去掉路径末尾的 <c>.partN</c>。
+    /// </summary>
     private static string StripPartNumber(string path)
     {
         int at = path.LastIndexOf(PartSuffix, StringComparison.OrdinalIgnoreCase);
         return at > 0 ? path[..at] : path;
     }
 
-    /// <summary>取分片序号；解析失败返回 int.MaxValue（排到最后）。</summary>
+    /// <summary>
+    /// 取分片序号；解析失败返回 int.MaxValue（排到最后）。
+    /// </summary>
     private static int PartNumber(string path)
     {
         int at = path.LastIndexOf(PartSuffix, StringComparison.OrdinalIgnoreCase);
@@ -453,7 +487,9 @@ public sealed class FileSplitService
         return int.TryParse(tail, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) ? n : int.MaxValue;
     }
 
-    /// <summary>流式计算 SHA-256。</summary>
+    /// <summary>
+    /// 流式计算 SHA-256。
+    /// </summary>
     private static async Task<string> ComputeSha256Async(string path, CancellationToken cancellation)
     {
         await using FileStream stream = new(
@@ -468,7 +504,9 @@ public sealed class FileSplitService
         return Convert.ToHexString(hasher.GetHashAndReset()).ToLowerInvariant();
     }
 
-    /// <summary>字节 → 人类可读。</summary>
+    /// <summary>
+    /// 字节 → 人类可读。
+    /// </summary>
     private static string FormatSize(long bytes)
     {
         string[] units = { "B", "KB", "MB", "GB", "TB" };

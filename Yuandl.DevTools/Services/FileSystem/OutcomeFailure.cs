@@ -8,9 +8,15 @@ namespace Yuandl.DevTools.Services.FileSystem;
 /// 词条参数（<paramref name="MessageParams"/>）与可选的诊断原文
 /// （<paramref name="Detail"/>，仅作数据透出，不直接上屏）。
 /// </remarks>
-/// <param name="MessageKey">前端词条键，如 <c>pages.diskUsage.errors.pathNotAccessible</c></param>
-/// <param name="MessageParams">词条占位符参数</param>
-/// <param name="Detail">诊断原文（路径 / 异常信息），由前端决定是否附加展示</param>
+/// <param name="MessageKey">
+/// 前端词条键，如 <c>pages.diskUsage.errors.pathNotAccessible</c>
+/// </param>
+/// <param name="MessageParams">
+/// 词条占位符参数
+/// </param>
+/// <param name="Detail">
+/// 诊断原文（路径 / 异常信息），由前端决定是否附加展示
+/// </param>
 public sealed record OutcomeFailure(
     string MessageKey,
     Dictionary<string, string>? MessageParams = null,
@@ -23,8 +29,12 @@ public sealed record OutcomeFailure(
 /// 与 <see cref="OutcomeFailure"/> 一样只携带词条键与参数，
 /// 由前端用 <c>t(key, params)</c> 渲染，宿主不产出任何界面文案。
 /// </remarks>
-/// <param name="MessageKey">前端词条键，如 <c>pages.directoryDiff.warnings.readFailed</c></param>
-/// <param name="MessageParams">词条占位符参数</param>
+/// <param name="MessageKey">
+/// 前端词条键，如 <c>pages.directoryDiff.warnings.readFailed</c>
+/// </param>
+/// <param name="MessageParams">
+/// 词条占位符参数
+/// </param>
 public sealed record OutcomeWarning(
     string MessageKey,
     Dictionary<string, string>? MessageParams = null);

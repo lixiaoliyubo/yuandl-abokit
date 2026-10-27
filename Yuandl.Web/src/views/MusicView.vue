@@ -1,5 +1,9 @@
 <template>
   <div class="music-page">
+    <!-- 🔴 首屏拉取播放状态与本地曲库期间显示骨架屏 -->
+    <PageSkeleton v-if="firstLoad" variant="list" :rows="8" />
+
+    <template v-else>
     <!-- 顶部：当前播放 -->
     <el-card shadow="never" class="now-playing">
       <div class="now-playing-row">
@@ -589,6 +593,7 @@
         }}</el-button>
       </template>
     </el-dialog>
+    </template>
   </div>
 </template>
 
@@ -636,6 +641,8 @@ import {
 } from "@element-plus/icons-vue";
 import { hostApi } from "@/api/host";
 import { HostCallError, onHostEvent, formatHostError } from "@/api/bridge";
+import PageSkeleton from "@/components/PageSkeleton.vue";
+import { useFirstLoad } from "@/composables/useFirstLoad";
 import {
   HostMessageNames,
   type MusicCloudSongPayload,
@@ -725,6 +732,9 @@ const state = ref<MusicStatePayload>({
   miniVisible: false,
 });
 const library = ref<MusicSongPayload[]>([]);
+
+/** 首屏加载态：初次拉取播放状态与曲库期间显示骨架屏。 */
+const { firstLoad, markLoaded } = useFirstLoad();
 const queueVisible = ref(false);
 
 /* ---- 派生 ---- */
@@ -1561,6 +1571,9 @@ onMounted(async () => {
     await hostApi.music.pageMounted();
   } catch (err) {
     ElMessage.error(describeError(err));
+  } finally {
+    // 🔴 失败也要结束首屏骨架，否则页面永远停在骨架屏
+    markLoaded();
   }
 
   void refreshCloudStatus();
@@ -1634,7 +1647,10 @@ onUnmounted(async () => {
   min-height: 0;
 
   .menu-card {
-    width: 140px;
+    /* 原 140px：中英文菜单项 + 计数标签挤在一行，英文下换行更明显。
+       2026-10-27 按 UI/UX 优化方案放宽到 190px（此前是 2026-10-12 主动收窄的结果）。 */
+    width: 190px;
+    min-width: 190px;
     flex-shrink: 0;
 
     :deep(.el-card__body) {
@@ -1644,17 +1660,23 @@ onUnmounted(async () => {
     /* 🔴 用户 2026-10-12 晚：「左侧菜单没有向左对齐」—— 推翻白天那条"居中"：
        五个菜单项文字长短不一，居中后图标竖着错开、参差不齐。改回 EP 默认的
        左对齐（图标 + 文字统一贴左），计数用 margin-left:auto 靠右成一列，
-       这才是常规侧栏的样子。收窄（180→140）与去掉多余右竖线继续保留。 */
+       这才是常规侧栏的样子。 */
     :deep(.el-menu) {
       border-right: none;
     }
 
+    /* 菜单项内部：图标 + 标题 + 计数三者一行，不换行不重叠 */
     :deep(.el-menu-item) {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
       padding: 0 8px !important;
     }
 
     .menu-count {
       margin-left: auto;
+      flex-shrink: 0;
       font-size: var(--yd-font-xs);
       color: var(--el-text-color-secondary);
     }

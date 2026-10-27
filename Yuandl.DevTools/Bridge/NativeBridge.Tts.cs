@@ -35,7 +35,9 @@ public sealed partial class NativeBridge
     private void OnTtsStateChanged(TtsSnapshot snapshot) =>
         _eventHub.Publish(HostMessageNames.TtsState, snapshot);
 
-    /// <summary>音色清单（内嵌 voices_list.json；前端做 性别→语言→人物 三级联动）。</summary>
+    /// <summary>
+    /// 音色清单（内嵌 voices_list.json；前端做 性别→语言→人物 三级联动）。
+    /// </summary>
     public Task<string> TtsGetVoices() => Task.FromResult(BridgeResult.OkJson(
         new { voices = GetOrCreateTtsSession().GetVoiceInfos() }));
 
@@ -92,10 +94,14 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>停止合成/播放/批量（共用令牌，幂等）。</summary>
+    /// <summary>
+    /// 停止合成/播放/批量（共用令牌，幂等）。
+    /// </summary>
     public Task<string> TtsStop() => Task.FromResult(BridgeResult.OkJson(GetOrCreateTtsSession().Stop()));
 
-    /// <summary>把上一次合成的音频写到指定路径（依赖已试听/已合成）。参数：<c>{ path }</c>。</summary>
+    /// <summary>
+    /// 把上一次合成的音频写到指定路径（依赖已试听/已合成）。参数：<c>{ path }</c>。
+    /// </summary>
     public Task<string> TtsDownloadAudio(string optionsJson)
     {
         string? path = BridgeJson.Deserialize<TtsDownloadOptions>(optionsJson)?.Path;
@@ -153,11 +159,15 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>停止批量执行。</summary>
+    /// <summary>
+    /// 停止批量执行。
+    /// </summary>
     public Task<string> TtsBatchStop() => TtsStop();
 }
 
-/// <summary><see cref="NativeBridge.TtsPlay"/> 的参数。</summary>
+/// <summary>
+/// <see cref="NativeBridge.TtsPlay"/> 的参数。
+/// </summary>
 internal sealed class TtsPlayOptions
 {
     public string Text { get; set; } = string.Empty;
@@ -167,13 +177,17 @@ internal sealed class TtsPlayOptions
     public string? SavePath { get; set; }
 }
 
-/// <summary><see cref="NativeBridge.TtsDownloadAudio"/> 的参数。</summary>
+/// <summary>
+/// <see cref="NativeBridge.TtsDownloadAudio"/> 的参数。
+/// </summary>
 internal sealed class TtsDownloadOptions
 {
     public string Path { get; set; } = string.Empty;
 }
 
-/// <summary><see cref="NativeBridge.TtsBatchStart"/> 的参数。</summary>
+/// <summary>
+/// <see cref="NativeBridge.TtsBatchStart"/> 的参数。
+/// </summary>
 internal sealed class TtsBatchOptions
 {
     public string Dir { get; set; } = string.Empty;

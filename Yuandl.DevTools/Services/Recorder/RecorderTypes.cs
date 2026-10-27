@@ -2,29 +2,47 @@ using System.Windows;
 
 namespace Yuandl.DevTools.Services.Recorder;
 
-/// <summary>录制会话的阶段。</summary>
-/// <remarks>取值与前端 `RecorderPhase` 字符串一一对应（成对维护，勿单改）。</remarks>
+/// <summary>
+/// 录制会话的阶段。
+/// </summary>
+/// <remarks>
+/// 取值与前端 `RecorderPhase` 字符串一一对应（成对维护，勿单改）。
+/// </remarks>
 internal enum RecorderPhase
 {
-    /// <summary>空闲。</summary>
+    /// <summary>
+    /// 空闲。
+    /// </summary>
     Idle,
 
-    /// <summary>覆盖层已弹出，用户正在拖框选区（尚未开始录）。</summary>
+    /// <summary>
+    /// 覆盖层已弹出，用户正在拖框选区（尚未开始录）。
+    /// </summary>
     Selecting,
 
-    /// <summary>选区已确认，正在启动采集引擎（建 <c>Recorder</c> + <c>Record()</c>）。</summary>
+    /// <summary>
+    /// 选区已确认，正在启动采集引擎（建 <c>Recorder</c> + <c>Record()</c>）。
+    /// </summary>
     Starting,
 
-    /// <summary>正在录制。</summary>
+    /// <summary>
+    /// 正在录制。
+    /// </summary>
     Recording,
 
-    /// <summary>已暂停。</summary>
+    /// <summary>
+    /// 已暂停。
+    /// </summary>
     Paused,
 
-    /// <summary>已发停止指令，等引擎写完 moov box（异步收尾中）。</summary>
+    /// <summary>
+    /// 已发停止指令，等引擎写完 moov box（异步收尾中）。
+    /// </summary>
     Stopping,
 
-    /// <summary>已停止（正常收尾 / 取消 / 失败）。</summary>
+    /// <summary>
+    /// 已停止（正常收尾 / 取消 / 失败）。
+    /// </summary>
     Stopped,
 }
 
@@ -47,26 +65,66 @@ internal enum RecorderPhase
 /// 基本设置（路径/日志/设备）→ 输出（帧率/比特率/格式）→ 音频 → 鼠标 → 摄像头。
 /// </para>
 /// </remarks>
-/// <param name="SaveFilePath">成品 mp4 的绝对路径。</param>
-/// <param name="LogFilePath">启用日志时的日志文件路径。</param>
-/// <param name="AudioInputDevice">音频输入设备（麦克风）设备名；空 = 不启用。</param>
-/// <param name="AudioOutputDevice">音频输出设备（扬声器）设备名；空 = 不启用。</param>
-/// <param name="IsFragmentedMp4Enabled">是否启用分段 MP4（提高大文件兼容性）。</param>
-/// <param name="Framerate">帧率。</param>
-/// <param name="IsFixedFramerate">是否固定帧率。</param>
-/// <param name="IsOutScreen1080P">输出是否强制 1920×1080。</param>
-/// <param name="Bitrate">视频比特率（kbps，写进引擎时 ×1024）。</param>
-/// <param name="IsAudioEnabled">是否录制音频。</param>
-/// <param name="IsInputDeviceEnabled">是否启用音频输入设备。</param>
-/// <param name="IsOutputDeviceEnabled">是否启用音频输出设备。</param>
-/// <param name="IsMouseClicksDetected">是否检测并高亮鼠标点击。</param>
-/// <param name="IsLogEnabled">是否启用日志。</param>
-/// <param name="IsCaptureCam">是否叠加摄像头画中画。</param>
-/// <param name="AnchorPoint">摄像头叠加层的锚点（旧 `Anchor` 枚举的整数值）。</param>
-/// <param name="MouseLeftClickDetectionColor">左键点击高亮色（`#AARRGGBB`）。</param>
-/// <param name="MouseRightClickDetectionColor">右键点击高亮色（`#AARRGGBB`）。</param>
-/// <param name="InputVolume">麦克风音量（0–1）。</param>
-/// <param name="OutputVolume">系统声音音量（0–1）。</param>
+/// <param name="SaveFilePath">
+/// 成品 mp4 的绝对路径。
+/// </param>
+/// <param name="LogFilePath">
+/// 启用日志时的日志文件路径。
+/// </param>
+/// <param name="AudioInputDevice">
+/// 音频输入设备（麦克风）设备名；空 = 不启用。
+/// </param>
+/// <param name="AudioOutputDevice">
+/// 音频输出设备（扬声器）设备名；空 = 不启用。
+/// </param>
+/// <param name="IsFragmentedMp4Enabled">
+/// 是否启用分段 MP4（提高大文件兼容性）。
+/// </param>
+/// <param name="Framerate">
+/// 帧率。
+/// </param>
+/// <param name="IsFixedFramerate">
+/// 是否固定帧率。
+/// </param>
+/// <param name="IsOutScreen1080P">
+/// 输出是否强制 1920×1080。
+/// </param>
+/// <param name="Bitrate">
+/// 视频比特率（kbps，写进引擎时 ×1024）。
+/// </param>
+/// <param name="IsAudioEnabled">
+/// 是否录制音频。
+/// </param>
+/// <param name="IsInputDeviceEnabled">
+/// 是否启用音频输入设备。
+/// </param>
+/// <param name="IsOutputDeviceEnabled">
+/// 是否启用音频输出设备。
+/// </param>
+/// <param name="IsMouseClicksDetected">
+/// 是否检测并高亮鼠标点击。
+/// </param>
+/// <param name="IsLogEnabled">
+/// 是否启用日志。
+/// </param>
+/// <param name="IsCaptureCam">
+/// 是否叠加摄像头画中画。
+/// </param>
+/// <param name="AnchorPoint">
+/// 摄像头叠加层的锚点（旧 `Anchor` 枚举的整数值）。
+/// </param>
+/// <param name="MouseLeftClickDetectionColor">
+/// 左键点击高亮色（`#AARRGGBB`）。
+/// </param>
+/// <param name="MouseRightClickDetectionColor">
+/// 右键点击高亮色（`#AARRGGBB`）。
+/// </param>
+/// <param name="InputVolume">
+/// 麦克风音量（0–1）。
+/// </param>
+/// <param name="OutputVolume">
+/// 系统声音音量（0–1）。
+/// </param>
 internal sealed record RecorderOptions(
     string SaveFilePath,
     string LogFilePath,
@@ -120,7 +178,9 @@ internal sealed record RecorderOptions(
         InputVolume: 1.0f,
         OutputVolume: 1.0f);
 
-    /// <summary>旧默认保存路径：<c>%TEMP%\ScreenRecorder\yyyyMMddHHmmss.mp4</c>。</summary>
+    /// <summary>
+    /// 旧默认保存路径：<c>%TEMP%\ScreenRecorder\yyyyMMddHHmmss.mp4</c>。
+    /// </summary>
     public static string DefaultSavePath()
         => System.IO.Path.Combine(
             System.IO.Path.GetTempPath(),
@@ -128,12 +188,24 @@ internal sealed record RecorderOptions(
             DateTime.Now.ToString("yyyyMMddHHmmss") + ".mp4");
 }
 
-/// <summary>录制结果。</summary>
-/// <param name="SavedPath">成品路径；取消或失败时为 <see langword="null"/>。</param>
-/// <param name="Canceled">是否用户主动取消。</param>
-/// <param name="Error">失败原因；成功时为 <see langword="null"/>。</param>
-/// <param name="Region">实际录制区域（物理像素，虚拟桌面坐标）。</param>
-/// <param name="DisplayIndex">被录制的显示器序号。</param>
+/// <summary>
+/// 录制结果。
+/// </summary>
+/// <param name="SavedPath">
+/// 成品路径；取消或失败时为 <see langword="null"/>。
+/// </param>
+/// <param name="Canceled">
+/// 是否用户主动取消。
+/// </param>
+/// <param name="Error">
+/// 失败原因；成功时为 <see langword="null"/>。
+/// </param>
+/// <param name="Region">
+/// 实际录制区域（物理像素，虚拟桌面坐标）。
+/// </param>
+/// <param name="DisplayIndex">
+/// 被录制的显示器序号。
+/// </param>
 internal sealed record RecorderResult(
     string? SavedPath,
     bool Canceled,

@@ -2,6 +2,7 @@
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { FolderOpened } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { HostCallError, onHostEvent, formatHostError } from '@/api/bridge'
@@ -384,9 +385,9 @@ onBeforeUnmount(() => {
       <el-table-column :label="t('pages.fileSearch.colPath')" prop="filePath" show-overflow-tooltip />
       <el-table-column :label="t('pages.fileSearch.colSize')" prop="fileSize" width="100" />
       <el-table-column :label="t('pages.fileSearch.colModified')" prop="lastModified" width="170" />
-      <el-table-column :label="t('pages.fileSearch.colActions')" width="100" fixed="right">
+      <el-table-column :label="t('pages.fileSearch.colActions')" width="110" align="center" fixed="right">
         <template #default="{ row }">
-          <el-button size="small" @click="openLocation(row)">{{ t('pages.fileSearch.openLocation') }}</el-button>
+          <el-button :icon="FolderOpened" link type="primary" @click="openLocation(row)">{{ t('pages.fileSearch.openLocation') }}</el-button>
         </template>
       </el-table-column>
     </el-table>

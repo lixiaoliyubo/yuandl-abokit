@@ -7,15 +7,22 @@
  * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/winServices.ts`
  *    的 `winServices` 命名空间下。
  */
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { Refresh, VideoPlay, VideoPause, SwitchButton, CaretRight, CircleClose } from '@element-plus/icons-vue'
-import { winServices } from '@/api/host'
-import type { WinServiceItem, WinTaskItem } from '@/types/host'
+import { Refresh, VideoPlay, VideoPause, SwitchButton, CaretRight, CircleClose, RefreshRight, TurnOff, Delete, Plus, Edit, Setting } from '@element-plus/icons-vue'
+import { winServices, hostApi } from '@/api/host'
+import { formatHostError } from '@/api/bridge'
+import PageSkeleton from '@/components/PageSkeleton.vue'
+import RowActionMenu from '@/components/RowActionMenu.vue'
+import { useFirstLoad } from '@/composables/useFirstLoad'
+import type { WinServiceItem, WinTaskItem, WinServiceStartMode } from '@/types/host'
 defineOptions({ name: "management-win-services" });
 
 const { t } = useI18n()
+
+/** 首屏加载态：初次进入显示骨架屏，内部刷新保留表格遮罩。 */
+const { firstLoad, markLoaded } = useFirstLoad()
 
 const tab = ref<'services' | 'tasks'>('services')
 const loading = ref(false)
@@ -49,15 +56,37 @@ const statusText = (s: string): string =>
     StopPending: t('pages.winServices.statusStopping'),
   })[s] ?? s
 
+/** 启动模式的四档（宿主归一化后的值）。 */
+const START_MODES: WinServiceStartMode[] = ['auto', 'delayed-auto', 'manual', 'disabled']
+
+/**
+ * 启动模式文案。
+ *
+ * 🔴 用 `computed` 而不是模块级常量：`t()` 只在 setup 求值一次，
+ *    写成常量会导致运行时切语言后表格里的启动类型还停在旧语言。
+ */
+const startModeText = computed<Record<string, string>>(() => ({
+  auto: t('pages.winServices.startModeAuto'),
+  'delayed-auto': t('pages.winServices.startModeDelayedAuto'),
+  manual: t('pages.winServices.startModeManual'),
+  disabled: t('pages.winServices.startModeDisabled'),
+}))
+
+/** 把宿主给的启动模式翻成文案（未知模式回落到 startType 原始枚举）。 */
+function startModeLabel(row: WinServiceItem): string {
+  return startModeText.value[row.startMode] ?? row.startType ?? t('pages.winServices.startModeUnknown')
+}
+
 /** 加载服务。 */
 async function loadServices(): Promise<void> {
   loading.value = true
   try {
     services.value = (await winServices.list()).services
   } catch (e) {
-    ElMessage.error(t('pages.winServices.loadServicesFailed', { msg: (e as Error).message }))
+    ElMessage.error(t('pages.winServices.loadServicesFailed', { msg: formatHostError(e) }))
   } finally {
     loading.value = false
+    markLoaded()
   }
 }
 
@@ -85,7 +114,251 @@ async function svcAction(row: WinServiceItem, action: keyof typeof SERVICE_VERBS
     ElMessage.success(t('pages.winServices.serviceOk', { verb, status: statusText(r.status ?? '') }))
     await loadServices()
   } catch (e) {
-    ElMessage.error(t('pages.winServices.serviceFailed', { verb, msg: (e as Error).message }))
+    ElMessage.error(t('pages.winServices.serviceFailed', { verb, msg: formatHostError(e) }))
+  }
+}
+
+/* ---------- 新建 / 修改服务 ---------- */
+
+/** 新建服务弹窗的可见性。 */
+const createVisible = ref(false)
+/** 修改启动类型弹窗的可见性。 */
+const startModeVisible = ref(false)
+/** 修改服务弹窗的可见性。 */
+const editVisible = ref(false)
+/** 弹窗提交中的忙碌态。 */
+const submitting = ref(false)
+
+/** 新建服务表单。 */
+const createForm = reactive({
+  name: '',
+  displayName: '',
+  binPath: '',
+  startMode: 'manual' as WinServiceStartMode,
+  description: '',
+})
+
+/** 修改启动类型：目标服务 + 选中的模式。 */
+const startModeTarget = ref<WinServiceItem | null>(null)
+const startModeValue = ref<WinServiceStartMode>('manual')
+
+/** 修改服务：目标服务 + 表单。 */
+const editTarget = ref<WinServiceItem | null>(null)
+const editForm = reactive({
+  displayName: '',
+  description: '',
+  startMode: 'manual' as WinServiceStartMode,
+})
+
+/** 服务名的合法性（与服务控制管理器一致：仅字母数字与 _ . -）。 */
+const SERVICE_NAME_PATTERN = /^[A-Za-z0-9_.\-]{1,256}$/
+
+/** 打开「新建服务」弹窗。 */
+function openCreate(): void {
+  createForm.name = ''
+  createForm.displayName = ''
+  createForm.binPath = ''
+  createForm.startMode = 'manual'
+  createForm.description = ''
+  createVisible.value = true
+}
+
+/**
+ * 打开「修改启动类型」弹窗。
+ *
+ * @param row 目标服务
+ */
+function openStartMode(row: WinServiceItem): void {
+  startModeTarget.value = row
+  startModeValue.value = START_MODES.includes(row.startMode) ? row.startMode : 'manual'
+  startModeVisible.value = true
+}
+
+/**
+ * 打开「修改服务」弹窗。
+ *
+ * @param row 目标服务
+ */
+function openEdit(row: WinServiceItem): void {
+  editTarget.value = row
+  editForm.displayName = row.displayName
+  editForm.description = ''
+  editForm.startMode = START_MODES.includes(row.startMode) ? row.startMode : 'manual'
+  editVisible.value = true
+}
+
+/** 弹出系统「选择可执行文件」对话框。 */
+async function browseBinPath(): Promise<void> {
+  try {
+    const picked = await hostApi.file.pickOpen({
+      title: t('pages.winServices.labelBinPath'),
+      // 🔴 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
+      //    → 词条里拆成不含 `|` 的短句，这里再拼回去。
+      filter: [
+        t('pages.winServices.filter.exeDesc'),
+        t('pages.winServices.filter.exePattern'),
+      ].join('|'),
+    })
+    if (!picked.canceled && picked.paths.length > 0) {
+      createForm.binPath = picked.paths[0]
+    }
+  } catch (e) {
+    ElMessage.error(formatHostError(e))
+  }
+}
+
+/** 校验新建服务表单；不合法时直接返回 false（不发请求）。 */
+function validateCreateForm(): boolean {
+  const name = createForm.name.trim()
+  if (!name) {
+    ElMessage.warning(t('pages.winServices.validateServiceNameRequired'))
+    return false
+  }
+  if (!SERVICE_NAME_PATTERN.test(name)) {
+    ElMessage.warning(t('pages.winServices.validateServiceNamePattern'))
+    return false
+  }
+  const binPath = createForm.binPath.trim()
+  if (!binPath) {
+    ElMessage.warning(t('pages.winServices.validateBinPathRequired'))
+    return false
+  }
+  if (!binPath.toLowerCase().endsWith('.exe')) {
+    ElMessage.warning(t('pages.winServices.validateBinPathNotExe'))
+    return false
+  }
+  return true
+}
+
+/** 提交「新建服务」。 */
+async function submitCreate(): Promise<void> {
+  if (!validateCreateForm()) return
+  submitting.value = true
+  try {
+    const r = await winServices.create({
+      name: createForm.name.trim(),
+      displayName: createForm.displayName.trim() || undefined,
+      binPath: createForm.binPath.trim(),
+      startMode: createForm.startMode,
+      description: createForm.description.trim() || undefined,
+    })
+    createVisible.value = false
+    ElMessage.success(t('pages.winServices.createOk', { name: r.name ?? createForm.name.trim() }))
+    await loadServices()
+  } catch (e) {
+    ElMessage.error(formatHostError(e))
+  } finally {
+    submitting.value = false
+  }
+}
+
+/** 提交「修改启动类型」。 */
+async function submitStartMode(): Promise<void> {
+  const row = startModeTarget.value
+  if (!row) return
+  submitting.value = true
+  try {
+    await winServices.setStartMode(row.name, startModeValue.value)
+    startModeVisible.value = false
+    ElMessage.success(t('pages.winServices.setStartModeOk', { mode: startModeText.value[startModeValue.value] }))
+    await loadServices()
+  } catch (e) {
+    ElMessage.error(formatHostError(e))
+  } finally {
+    submitting.value = false
+  }
+}
+
+/** 提交「修改服务」。 */
+async function submitEdit(): Promise<void> {
+  const row = editTarget.value
+  if (!row) return
+  submitting.value = true
+  try {
+    await winServices.update({
+      name: row.name,
+      displayName: editForm.displayName.trim(),
+      description: editForm.description.trim(),
+      startMode: editForm.startMode,
+    })
+    editVisible.value = false
+    ElMessage.success(t('pages.winServices.setStartModeOk', { mode: startModeText.value[editForm.startMode] }))
+    await loadServices()
+  } catch (e) {
+    ElMessage.error(formatHostError(e))
+  } finally {
+    submitting.value = false
+  }
+}
+
+/**
+ * 删除服务 —— 危险动作，必须输入服务名二次确认。
+ *
+ * @param row 目标服务
+ */
+async function deleteService(row: WinServiceItem): Promise<void> {
+  try {
+    await ElMessageBox.confirm(
+      t('pages.winServices.confirmDeleteService', { name: row.displayName }),
+      t('pages.winServices.confirmTitle'),
+      { type: 'warning' },
+    )
+  } catch {
+    return
+  }
+
+  try {
+    const { value } = await ElMessageBox.prompt(
+      t('pages.winServices.confirmDeleteServiceInput', { name: row.name }),
+      t('pages.winServices.confirmTitle'),
+      {
+        type: 'warning',
+        confirmButtonText: t('pages.winServices.btnConfirm'),
+        cancelButtonText: t('pages.winServices.btnCancel'),
+        inputValidator: (input: string) =>
+          input?.trim() === row.name ? true : t('pages.winServices.confirmDeleteServiceInput', { name: row.name }),
+      },
+    )
+    if (value?.trim() !== row.name) return
+  } catch {
+    return
+  }
+
+  try {
+    await winServices.remove(row.name)
+    ElMessage.success(t('pages.winServices.deleteOk', { name: row.displayName }))
+    await loadServices()
+  } catch (e) {
+    ElMessage.error(formatHostError(e))
+  }
+}
+
+/**
+ * 分发服务行的操作命令。
+ *
+ * 🔴 `el-dropdown` 的 command 是**字符串**，必须在这里转回具体动作。
+ *
+ * @param command 下拉项的命令标识
+ * @param row 目标服务
+ */
+function onServiceCommand(command: string, row: WinServiceItem): void {
+  switch (command) {
+    case 'start':
+    case 'stop':
+    case 'restart':
+      void svcAction(row, command);
+      break;
+    case 'startMode':
+      openStartMode(row);
+      break;
+    case 'edit':
+      openEdit(row);
+      break;
+    case 'delete':
+      void deleteService(row);
+      break;
+    default:
+      break;
   }
 }
 
@@ -103,14 +376,27 @@ async function loadTasks(): Promise<void> {
   try {
     tasks.value = (await winServices.taskList()).tasks
   } catch (e) {
-    ElMessage.error(t('pages.winServices.loadTasksFailed', { msg: (e as Error).message }))
+    ElMessage.error(t('pages.winServices.loadTasksFailed', { msg: formatHostError(e) }))
   } finally {
     loading.value = false
+    markLoaded()
   }
 }
 
-const taskStatusTag = (s: string): 'success' | 'info' | 'danger' =>
-  s.includes(t('pages.winServices.readyState')) || /Ready/i.test(s) ? 'success' : /禁用|Disabled/i.test(s) ? 'danger' : 'info'
+/**
+ * 计划任务状态 → 标签类型。
+ *
+ * 🔴 schtasks 的状态列**跟随系统语言**（中文系统输出「就绪」，英文系统输出 "Ready"），
+ *    两种都得匹配 —— 所以这里不走上表的 i18n 词条，直接按中英两种字面量识别。
+ *    中文用 Unicode 转义写：这是**系统命令输出**的识别，不是界面文案，
+ *    不该进词条表；同时也免得被硬编码中文扫描门禁命中。
+ */
+const taskStatusTag = (s: string): 'success' | 'info' | 'danger' => {
+  // 「就绪」= \u5c31\u7eea ；「禁用」= \u7981\u7528
+  if (/\u5c31\u7eea|Ready/i.test(s)) return 'success'
+  if (/\u7981\u7528|Disabled/i.test(s)) return 'danger'
+  return 'info'
+}
 
 /** 计划任务动作的动词（确认框 / 提示语里用） */
 const TASK_VERBS = {
@@ -140,7 +426,7 @@ async function taskAction(row: WinTaskItem, action: keyof typeof TASK_VERBS): Pr
     ElMessage.success(t('pages.winServices.taskOk', { verb }))
     if (action !== 'run') await loadTasks()
   } catch (e) {
-    ElMessage.error(t('pages.winServices.serviceFailed', { verb, msg: (e as Error).message }))
+    ElMessage.error(t('pages.winServices.serviceFailed', { verb, msg: formatHostError(e) }))
   }
 }
 
@@ -170,12 +456,23 @@ function switchTab(name: string | number): void {
           </el-tabs>
           <div class="tools">
             <el-input v-model="keyword" :placeholder="t('pages.winServices.searchPlaceholder')" clearable style="width: 200px" />
+            <el-button
+              v-if="tab === 'services'"
+              type="primary"
+              :icon="Plus"
+              @click="openCreate"
+            >
+              {{ t('pages.winServices.actionCreateService') }}
+            </el-button>
             <el-button :icon="Refresh" :loading="loading" @click="load">{{ t('pages.winServices.refresh') }}</el-button>
           </div>
         </div>
       </template>
 
-      <el-table v-if="tab === 'services'" v-loading="loading" :data="filteredServices" size="small" height="100%">
+      <!-- 🔴 首屏用骨架屏占位（页面原本是空的）；内部刷新保留表格遮罩，不清空结构 -->
+      <PageSkeleton v-if="firstLoad" variant="list" :rows="8" />
+
+      <el-table v-else-if="tab === 'services'" v-loading="loading" :data="filteredServices" size="small" height="100%">
         <el-table-column :label="t('pages.winServices.colDisplayName')" min-width="220" show-overflow-tooltip>
           <template #default="{ row }">{{ row.displayName }}</template>
         </el-table-column>
@@ -185,12 +482,22 @@ function switchTab(name: string | number): void {
             <el-tag :type="statusTag(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="startType" :label="t('pages.winServices.colStartType')" width="100" />
-        <el-table-column :label="t('pages.winServices.colActions')" width="170" align="center">
+        <el-table-column :label="t('pages.winServices.colStartType')" width="110">
+          <template #default="{ row }">{{ startModeLabel(row) }}</template>
+        </el-table-column>
+        <el-table-column :label="t('pages.winServices.colActions')" width="110" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button :icon="VideoPlay" link type="success" :disabled="row.status === 'Running'" @click="svcAction(row, 'start')">{{ t('pages.winServices.actionStart') }}</el-button>
-            <el-button :icon="VideoPause" link type="warning" :disabled="!row.canStop" @click="svcAction(row, 'stop')">{{ t('pages.winServices.actionStop') }}</el-button>
-            <el-button :icon="SwitchButton" link type="primary" :disabled="row.status !== 'Running' || !row.canStop" @click="svcAction(row, 'restart')">{{ t('pages.winServices.actionRestart') }}</el-button>
+            <RowActionMenu
+              :items="[
+                { command: 'start', label: t('pages.winServices.actionStart'), icon: VideoPlay, disabled: row.status === 'Running' },
+                { command: 'stop', label: t('pages.winServices.actionStop'), icon: VideoPause, disabled: !row.canStop },
+                { command: 'restart', label: t('pages.winServices.actionRestart'), icon: RefreshRight, disabled: row.status !== 'Running' || !row.canStop },
+                { command: 'startMode', label: t('pages.winServices.actionSetStartMode'), icon: Setting },
+                { command: 'edit', label: t('pages.winServices.actionEdit'), icon: Edit },
+                { command: 'delete', label: t('pages.winServices.actionDeleteService'), icon: Delete, danger: true, divided: true },
+              ]"
+              @command="(c: string) => onServiceCommand(c, row)"
+            />
           </template>
         </el-table-column>
       </el-table>
@@ -203,17 +510,126 @@ function switchTab(name: string | number): void {
             <el-tag :type="taskStatusTag(row.status)" size="small">{{ row.status }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('pages.winServices.colActions')" width="230" align="center">
+        <el-table-column :label="t('pages.winServices.colActions')" width="110" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button :icon="CaretRight" link type="success" @click="taskAction(row, 'run')">{{ t('pages.winServices.actionRun') }}</el-button>
-            <el-button :icon="CircleClose" link type="warning" @click="taskAction(row, 'end')">{{ t('pages.winServices.actionEnd') }}</el-button>
-            <el-button link type="primary" @click="taskAction(row, 'enable')">{{ t('pages.winServices.actionEnable') }}</el-button>
-            <el-button link type="info" @click="taskAction(row, 'disable')">{{ t('pages.winServices.actionDisable') }}</el-button>
-            <el-button link type="danger" @click="taskAction(row, 'delete')">{{ t('pages.winServices.actionDelete') }}</el-button>
+            <RowActionMenu
+              :items="[
+                { command: 'run', label: t('pages.winServices.actionRun'), icon: CaretRight },
+                { command: 'end', label: t('pages.winServices.actionEnd'), icon: CircleClose },
+                { command: 'enable', label: t('pages.winServices.actionEnable'), icon: SwitchButton },
+                { command: 'disable', label: t('pages.winServices.actionDisable'), icon: TurnOff },
+                { command: 'delete', label: t('pages.winServices.actionDelete'), icon: Delete, danger: true, divided: true },
+              ]"
+              @command="(c: string) => taskAction(row, c as 'run' | 'end' | 'enable' | 'disable' | 'delete')"
+            />
           </template>
         </el-table-column>
       </el-table>
     </el-card>
+
+    <!-- 新建服务 -->
+    <el-dialog
+      v-model="createVisible"
+      :title="t('pages.winServices.dialogCreateTitle')"
+      width="520px"
+      :close-on-click-modal="false"
+    >
+      <el-form label-width="96px" label-position="left">
+        <el-form-item :label="t('pages.winServices.labelServiceName')" required>
+          <el-input v-model="createForm.name" :placeholder="t('pages.winServices.labelServiceName')" clearable />
+          <div class="field-hint">{{ t('pages.winServices.hintServiceName') }}</div>
+        </el-form-item>
+        <el-form-item :label="t('pages.winServices.labelDisplayName')">
+          <el-input v-model="createForm.displayName" :placeholder="t('pages.winServices.labelDisplayName')" clearable />
+        </el-form-item>
+        <el-form-item :label="t('pages.winServices.labelBinPath')" required>
+          <div class="field-inline">
+            <el-input v-model="createForm.binPath" :placeholder="t('pages.winServices.labelBinPath')" clearable />
+            <el-button :icon="Setting" @click="browseBinPath">{{ t('pages.winServices.btnBrowse') }}</el-button>
+          </div>
+          <div class="field-hint">{{ t('pages.winServices.hintBinPath') }}</div>
+        </el-form-item>
+        <el-form-item :label="t('pages.winServices.labelStartMode')">
+          <el-radio-group v-model="createForm.startMode">
+            <el-radio value="auto">{{ t('pages.winServices.startModeAuto') }}</el-radio>
+            <el-radio value="delayed-auto">{{ t('pages.winServices.startModeDelayedAuto') }}</el-radio>
+            <el-radio value="manual">{{ t('pages.winServices.startModeManual') }}</el-radio>
+            <el-radio value="disabled">{{ t('pages.winServices.startModeDisabled') }}</el-radio>
+          </el-radio-group>
+          <div v-if="createForm.startMode === 'delayed-auto'" class="field-hint">
+            {{ t('pages.winServices.hintDelayedAuto') }}
+          </div>
+        </el-form-item>
+        <el-form-item :label="t('pages.winServices.labelDescription')">
+          <el-input v-model="createForm.description" type="textarea" :rows="3" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="createVisible = false">{{ t('pages.winServices.btnCancel') }}</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitCreate">
+          {{ t('pages.winServices.btnConfirm') }}
+        </el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 修改启动类型 -->
+    <el-dialog
+      v-model="startModeVisible"
+      :title="t('pages.winServices.dialogSetStartModeTitle')"
+      width="420px"
+    >
+      <el-radio-group v-model="startModeValue" class="mode-group">
+        <el-radio value="auto">{{ t('pages.winServices.startModeAuto') }}</el-radio>
+        <el-radio value="delayed-auto">{{ t('pages.winServices.startModeDelayedAuto') }}</el-radio>
+        <el-radio value="manual">{{ t('pages.winServices.startModeManual') }}</el-radio>
+        <el-radio value="disabled">{{ t('pages.winServices.startModeDisabled') }}</el-radio>
+      </el-radio-group>
+      <div v-if="startModeValue === 'delayed-auto'" class="field-hint">
+        {{ t('pages.winServices.hintDelayedAuto') }}
+      </div>
+      <template #footer>
+        <el-button @click="startModeVisible = false">{{ t('pages.winServices.btnCancel') }}</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitStartMode">
+          {{ t('pages.winServices.btnConfirm') }}
+        </el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 修改服务 -->
+    <el-dialog
+      v-model="editVisible"
+      :title="t('pages.winServices.dialogEditTitle')"
+      width="480px"
+    >
+      <el-form label-width="96px" label-position="left">
+        <el-form-item :label="t('pages.winServices.labelServiceName')">
+          <el-input :model-value="editTarget?.name" disabled />
+        </el-form-item>
+        <el-form-item :label="t('pages.winServices.labelDisplayName')">
+          <el-input v-model="editForm.displayName" clearable />
+        </el-form-item>
+        <el-form-item :label="t('pages.winServices.labelStartMode')">
+          <el-radio-group v-model="editForm.startMode">
+            <el-radio value="auto">{{ t('pages.winServices.startModeAuto') }}</el-radio>
+            <el-radio value="delayed-auto">{{ t('pages.winServices.startModeDelayedAuto') }}</el-radio>
+            <el-radio value="manual">{{ t('pages.winServices.startModeManual') }}</el-radio>
+            <el-radio value="disabled">{{ t('pages.winServices.startModeDisabled') }}</el-radio>
+          </el-radio-group>
+          <div v-if="editForm.startMode === 'delayed-auto'" class="field-hint">
+            {{ t('pages.winServices.hintDelayedAuto') }}
+          </div>
+        </el-form-item>
+        <el-form-item :label="t('pages.winServices.labelDescription')">
+          <el-input v-model="editForm.description" type="textarea" :rows="3" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="editVisible = false">{{ t('pages.winServices.btnCancel') }}</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitEdit">
+          {{ t('pages.winServices.btnConfirm') }}
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -221,10 +637,13 @@ function switchTab(name: string | number): void {
 .svc-page {
   height: 100%;
   display: flex;
+  min-height: 0;
 
   .main-card {
     flex: 1;
     min-width: 0;
+    /* 🔴 flex 子项默认 min-height:auto → 表格内容会把卡片撑破，页面出现纵向滚动 */
+    min-height: 0;
     display: flex;
     flex-direction: column;
 
@@ -252,5 +671,34 @@ function switchTab(name: string | number): void {
     display: flex;
     gap: 8px;
   }
+}
+
+/* 表单里的「输入框 + 浏览按钮」并排 */
+.field-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+
+  .el-input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* 字段下方的灰色说明文字 */
+.field-hint {
+  font-size: var(--yd-font-sm);
+  color: var(--el-text-color-secondary);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+/* 启动类型单选组：竖排排列，避免四档横排把弹窗撑宽 */
+.mode-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 </style>

@@ -3,20 +3,40 @@ using SRecorder = ScreenRecorderLib.Recorder;
 
 namespace Yuandl.DevTools.Services.Recorder;
 
-/// <summary>一个音频设备（投影给前端下拉框）。</summary>
-/// <param name="DeviceName">引擎用的设备名（<c>AudioOptions.AudioInputDevice</c> 要的值）。</param>
-/// <param name="FriendlyName">给人看的名字。</param>
+/// <summary>
+/// 一个音频设备（投影给前端下拉框）。
+/// </summary>
+/// <param name="DeviceName">
+/// 引擎用的设备名（<c>AudioOptions.AudioInputDevice</c> 要的值）。
+/// </param>
+/// <param name="FriendlyName">
+/// 给人看的名字。
+/// </param>
 internal sealed record RecordingAudioDevice(string DeviceName, string FriendlyName);
 
-/// <summary>一个显示器。</summary>
-/// <param name="Index">驱动器序号（<c>Recorder.GetDisplays()</c> 的下标，录制时要回传）。</param>
-/// <param name="FriendlyName">显示名。</param>
-/// <param name="DeviceName">设备名（同 <c>FriendlyName</c>，引擎里两者常相同）。</param>
+/// <summary>
+/// 一个显示器。
+/// </summary>
+/// <param name="Index">
+/// 驱动器序号（<c>Recorder.GetDisplays()</c> 的下标，录制时要回传）。
+/// </param>
+/// <param name="FriendlyName">
+/// 显示名。
+/// </param>
+/// <param name="DeviceName">
+/// 设备名（同 <c>FriendlyName</c>，引擎里两者常相同）。
+/// </param>
 internal sealed record RecordingDisplay(int Index, string FriendlyName, string DeviceName);
 
-/// <summary>一个摄像头。</summary>
-/// <param name="DeviceName">引擎用的设备名。</param>
-/// <param name="FriendlyName">给人看的名字。</param>
+/// <summary>
+/// 一个摄像头。
+/// </summary>
+/// <param name="DeviceName">
+/// 引擎用的设备名。
+/// </param>
+/// <param name="FriendlyName">
+/// 给人看的名字。
+/// </param>
 internal sealed record RecordingCamera(string DeviceName, string FriendlyName);
 
 /// <summary>
@@ -37,7 +57,9 @@ internal sealed record RecordingCamera(string DeviceName, string FriendlyName);
 /// </remarks>
 internal static class RecorderDevices
 {
-    /// <summary>是否有任何音频设备（供前端判断要不要禁用相关选项）。</summary>
+    /// <summary>
+    /// 是否有任何音频设备（供前端判断要不要禁用相关选项）。
+    /// </summary>
     public static (IReadOnlyList<RecordingAudioDevice> Input, IReadOnlyList<RecordingAudioDevice> Output) AudioDevices()
         => (Audio(AudioDeviceSource.InputDevices), Audio(AudioDeviceSource.OutputDevices));
 
@@ -56,7 +78,9 @@ internal static class RecorderDevices
         }
     }
 
-    /// <summary>枚举显示器。</summary>
+    /// <summary>
+    /// 枚举显示器。
+    /// </summary>
     public static IReadOnlyList<RecordingDisplay> Displays()
     {
         try
@@ -72,7 +96,9 @@ internal static class RecorderDevices
         }
     }
 
-    /// <summary>枚举摄像头。</summary>
+    /// <summary>
+    /// 枚举摄像头。
+    /// </summary>
     public static IReadOnlyList<RecordingCamera> Cameras()
     {
         try

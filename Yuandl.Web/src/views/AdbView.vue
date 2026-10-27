@@ -10,7 +10,6 @@ import {
 import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import {
-  ArrowDown,
   Delete,
   Document,
   Link,
@@ -26,6 +25,9 @@ import {
 } from "@element-plus/icons-vue";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { onHostEvent, formatHostError } from "@/api/bridge";
+import PageSkeleton from "@/components/PageSkeleton.vue";
+import RowActionMenu, { type RowActionItem } from "@/components/RowActionMenu.vue";
+import { useFirstLoad } from "@/composables/useFirstLoad";
 import type {
   AdbApkPayload,
   AdbDevicePayload,
@@ -86,6 +88,9 @@ const form = reactive({
 
 /** 输出日志（宿主只回词条键/参数或原始输出，句子由前端按当前语言渲染） */
 const logEntries = ref<AdbLogEntryPayload[]>([]);
+
+/** 首屏加载态：初次拉取设备快照期间显示骨架屏。 */
+const { firstLoad, markLoaded } = useFirstLoad();
 
 /**
  * 渲染后的输出日志整段文本。
@@ -287,7 +292,11 @@ function onAdbLogcat(payload: unknown): void {
 
 // ---------------------------------------------------------------- 初始化
 onMounted(async () => {
-  if (!nativeBridgeAvailable) return;
+  // 🔴 宿主不可用时直接返回 —— 但必须结束首屏骨架，否则页面永远停在骨架屏
+  if (!nativeBridgeAvailable) {
+    markLoaded();
+    return;
+  }
   onHostEvent("adb.state", onAdbState);
   onHostEvent("adb.output", onAdbOutput);
   onHostEvent("adb.logcat", onAdbLogcat);
@@ -305,6 +314,8 @@ onMounted(async () => {
     void scrollOutputToEnd();
   } catch (cause) {
     showError(cause);
+  } finally {
+    markLoaded();
   }
 
   // 🔴 进入页面自动刷一次设备（否则用户插着手机进来看到的是空表格，误以为"设备没显示"）
@@ -479,6 +490,142 @@ async function onInputKeyguard(
     await hostApi.adb.inputKeyguard(device.id, on);
   } catch (cause) {
     showError(cause);
+  }
+}
+
+/**
+ * 设备行操作列的下拉项清单。
+ *
+ * 🔴 原来这些项直接写在模板里（`v-if="row.isConnectDev"` 逐项判断），
+ *    改成 RowActionMenu 后必须由脚本组装 —— 条件可见性靠「不放入清单」实现。
+ *    顺序即显示顺序；危险动作（重启 / 恢复模式）加分隔线。
+ */
+function deviceActions(device: AdbDevicePayload): RowActionItem[] {
+  const items: RowActionItem[] = [];
+
+  if (!device.isConnectDev) {
+    items.push(
+      { command: "start", label: t("pages.adb.menuStart"), icon: VideoPlay },
+      { command: "stop", label: t("pages.adb.menuStop"), icon: VideoPause },
+    );
+  }
+
+  items.push({
+    command: "viewApps",
+    label: t("pages.adb.menuViewApps"),
+    icon: List,
+  });
+
+  if (device.isConnectDev) {
+    items.push(
+      {
+        command: "rebootRecovery",
+        label: t("pages.adb.menuRebootRecovery"),
+        icon: RefreshRight,
+      },
+      {
+        command: "reboot",
+        label: t("pages.adb.menuRebootDevice"),
+        icon: Refresh,
+        divided: true,
+      },
+      {
+        command: "connect",
+        label: connectButtonText(device),
+        icon: Link,
+      },
+      {
+        command: "capture",
+        label: t("pages.adb.menuCaptureScreen"),
+        icon: Picture,
+      },
+      {
+        command: "toggleLog",
+        label: device.isOpenLog
+          ? t("pages.adb.menuStopLog")
+          : t("pages.adb.menuViewLog"),
+        icon: Document,
+      },
+      {
+        command: "scrcpy",
+        label: t("pages.adb.menuScrcpy"),
+        icon: Monitor,
+      },
+      {
+        command: "screenOn",
+        label: t("pages.adb.menuScreenOn"),
+        icon: Sunny,
+      },
+      {
+        command: "screenOff",
+        label: t("pages.adb.menuScreenOff"),
+        icon: Moon,
+      },
+    );
+  }
+
+  return items;
+}
+
+/**
+ * 设备行操作列的命令分发。
+ *
+ * 🔴 下拉项的命令是字符串（`el-dropdown` 原生行为），这里统一转回页面内的动作函数。
+ */
+function onDeviceCommand(command: string, device: AdbDevicePayload): void {
+  switch (command) {
+    case "start":
+      void onStartDevice(device);
+      break;
+    case "stop":
+      void onStopDevice(device);
+      break;
+    case "viewApps":
+      void onRefreshApps(device);
+      break;
+    case "rebootRecovery":
+      void onRebootToRecovery(device);
+      break;
+    case "reboot":
+      void onRebootDevice(device);
+      break;
+    case "connect":
+      void onConnectDevice(device);
+      break;
+    case "capture":
+      void onCaptureScreen(device);
+      break;
+    case "toggleLog":
+      void onToggleLog(device);
+      break;
+    case "scrcpy":
+      void onScrcpy(device);
+      break;
+    case "screenOn":
+      void onInputKeyguard(device, true);
+      break;
+    case "screenOff":
+      void onInputKeyguard(device, false);
+      break;
+    default:
+      break;
+  }
+}
+
+/**
+ * 应用行操作列的命令分发。
+ *
+ * 🔴 下拉项的命令是字符串（`el-dropdown` 原生行为），这里统一转回页面内的动作函数。
+ */
+function onAppCommand(command: string, app: AdbApkPayload): void {
+  if (command === "start") {
+    void onAppAction(app, "start");
+  } else if (command === "stop") {
+    void onAppAction(app, "stop");
+  } else if (command === "clear") {
+    void onAppAction(app, "clear");
+  } else if (command === "uninstall") {
+    void onUninstallApk(app);
   }
 }
 
@@ -676,6 +823,10 @@ async function onAppAction(
       :title="t('pages.adb.bridgeTitle')"
     />
 
+    <!-- 🔴 首屏拉取设备快照期间显示骨架屏，避免「空表格 → 数据」的突兀跳变 -->
+    <PageSkeleton v-if="firstLoad" variant="list" :rows="8" />
+
+    <template v-else>
     <!-- 顶部工具栏 -->
     <div class="toolbar">
       <el-button type="success" :loading="false" @click="onCheckEnvironment">{{
@@ -831,83 +982,11 @@ async function onAppAction(
           <el-table-column
             :label="t('pages.adb.colActions')"
             min-width="110"
+            align="center"
             fixed="right"
           >
             <template #default="{ row }">
-              <el-dropdown trigger="click">
-                <el-button size="small" type="primary">
-                  {{ t("pages.adb.btnManage")
-                  }}<el-icon class="el-icon--right"><ArrowDown /></el-icon>
-                </el-button>
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item
-                      v-if="!row.isConnectDev"
-                      @click="onStartDevice(row)"
-                      ><el-icon><VideoPlay /></el-icon
-                      >{{ t("pages.adb.menuStart") }}</el-dropdown-item
-                    >
-                    <el-dropdown-item
-                      v-if="!row.isConnectDev"
-                      @click="onStopDevice(row)"
-                      ><el-icon><VideoPause /></el-icon
-                      >{{ t("pages.adb.menuStop") }}</el-dropdown-item
-                    >
-                    <el-dropdown-item @click="onRefreshApps(row)"
-                      ><el-icon><List /></el-icon
-                      >{{ t("pages.adb.menuViewApps") }}</el-dropdown-item
-                    >
-                    <el-dropdown-item
-                      v-if="row.isConnectDev"
-                      @click="onRebootToRecovery(row)"
-                      ><el-icon><RefreshRight /></el-icon
-                      >{{ t("pages.adb.menuRebootRecovery") }}</el-dropdown-item
-                    >
-                    <el-dropdown-item @click="onRebootDevice(row)"
-                      ><el-icon><Refresh /></el-icon
-                      >{{ t("pages.adb.menuRebootDevice") }}</el-dropdown-item
-                    >
-                    <el-dropdown-item
-                      v-if="row.isConnectDev"
-                      @click="onConnectDevice(row)"
-                      ><el-icon><Link /></el-icon
-                      >{{ connectButtonText(row) }}</el-dropdown-item
-                    >
-                    <el-dropdown-item
-                      v-if="row.isConnectDev"
-                      @click="onCaptureScreen(row)"
-                      ><el-icon><Picture /></el-icon
-                      >{{ t("pages.adb.menuCaptureScreen") }}</el-dropdown-item
-                    >
-                    <el-dropdown-item @click="onToggleLog(row)"
-                      ><el-icon><Document /></el-icon
-                      >{{
-                        row.isOpenLog
-                          ? t("pages.adb.menuStopLog")
-                          : t("pages.adb.menuViewLog")
-                      }}</el-dropdown-item
-                    >
-                    <el-dropdown-item
-                      v-if="row.isConnectDev"
-                      @click="onScrcpy(row)"
-                      ><el-icon><Monitor /></el-icon
-                      >{{ t("pages.adb.menuScrcpy") }}</el-dropdown-item
-                    >
-                    <el-dropdown-item
-                      v-if="row.isConnectDev"
-                      @click="onInputKeyguard(row, true)"
-                      ><el-icon><Sunny /></el-icon
-                      >{{ t("pages.adb.menuScreenOn") }}</el-dropdown-item
-                    >
-                    <el-dropdown-item
-                      v-if="row.isConnectDev"
-                      @click="onInputKeyguard(row, false)"
-                      ><el-icon><Moon /></el-icon
-                      >{{ t("pages.adb.menuScreenOff") }}</el-dropdown-item
-                    >
-                  </el-dropdown-menu>
-                </template>
-              </el-dropdown>
+              <RowActionMenu :items="deviceActions(row)" @command="(c: string) => onDeviceCommand(c, row)" />
             </template>
           </el-table-column>
         </el-table>
@@ -968,35 +1047,19 @@ async function onAppAction(
             <el-table-column
               :label="t('pages.adb.colActions')"
               width="110"
+              align="center"
               fixed="right"
             >
               <template #default="{ row }">
-                <el-dropdown trigger="click">
-                  <el-button size="small" type="primary">
-                    {{ t("pages.adb.btnManage")
-                    }}<el-icon class="el-icon--right"><ArrowDown /></el-icon>
-                  </el-button>
-                  <template #dropdown>
-                    <el-dropdown-menu>
-                      <el-dropdown-item @click="onAppAction(row, 'start')"
-                        ><el-icon><VideoPlay /></el-icon
-                        >{{ t("pages.adb.menuStart") }}</el-dropdown-item
-                      >
-                      <el-dropdown-item @click="onAppAction(row, 'stop')"
-                        ><el-icon><VideoPause /></el-icon
-                        >{{ t("pages.adb.menuStop") }}</el-dropdown-item
-                      >
-                      <el-dropdown-item @click="onAppAction(row, 'clear')"
-                        ><el-icon><Delete /></el-icon
-                        >{{ t("pages.adb.menuClearData") }}</el-dropdown-item
-                      >
-                      <el-dropdown-item @click="onUninstallApk(row)" divided
-                        ><el-icon><Delete /></el-icon
-                        >{{ t("pages.adb.menuUninstall") }}</el-dropdown-item
-                      >
-                    </el-dropdown-menu>
-                  </template>
-                </el-dropdown>
+                <RowActionMenu
+                  :items="[
+                    { command: 'start', label: t('pages.adb.menuStart'), icon: VideoPlay },
+                    { command: 'stop', label: t('pages.adb.menuStop'), icon: VideoPause },
+                    { command: 'clear', label: t('pages.adb.menuClearData'), icon: Delete },
+                    { command: 'uninstall', label: t('pages.adb.menuUninstall'), icon: Delete, danger: true, divided: true },
+                  ]"
+                  @command="(c: string) => onAppCommand(c, row)"
+                />
               </template>
             </el-table-column>
           </el-table>
@@ -1184,6 +1247,7 @@ async function onAppAction(
         </div>
       </template>
     </el-dialog>
+    </template>
   </div>
 </template>
 

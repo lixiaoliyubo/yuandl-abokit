@@ -17,7 +17,9 @@ namespace Yuandl.Entity.Models;
 /// </remarks>
 public class Color_Info : DateEntityTkey<int>
 {
-    /// <summary>颜色代码（十六进制格式，如 <c>#FF0000</c>）。</summary>
+    /// <summary>
+    /// 颜色代码（十六进制格式，如 <c>#FF0000</c>）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false)]
     public string ColorCode { get; set; } = string.Empty;
 }

@@ -16,24 +16,43 @@ namespace Yuandl.DevTools.Services.Adb;
 /// </remarks>
 internal static class AdbWarnings
 {
-    /// <summary>未选择设备。</summary>
+    /// <summary>
+    /// 未选择设备。
+    /// </summary>
     public const string DeviceRequired = "deviceRequired";
 
-    /// <summary>选中的设备不在线。</summary>
+    /// <summary>
+    /// 选中的设备不在线。
+    /// </summary>
     public const string DeviceOffline = "deviceOffline";
 
-    /// <summary>未选择设备或文件路径。</summary>
+    /// <summary>
+    /// 未选择设备或文件路径。
+    /// </summary>
     public const string DeviceAndFileRequired = "deviceAndFileRequired";
 
-    /// <summary>未选择设备或未填写 shell 命令。</summary>
+    /// <summary>
+    /// 未选择设备或未填写 shell 命令。
+    /// </summary>
     public const string DeviceAndCommandRequired = "deviceAndCommandRequired";
 
-    /// <summary>未选择设备或 APK 文件。</summary>
+    /// <summary>
+    /// 未选择设备或 APK 文件。
+    /// </summary>
     public const string DeviceAndApkRequired = "deviceAndApkRequired";
 
-    /// <summary>找不到 adb.exe（模拟器投屏依赖它）。</summary>
+    /// <summary>
+    /// 找不到 adb.exe（模拟器投屏依赖它）。
+    /// </summary>
     public const string ScrcpyAdbMissing = "scrcpyAdbMissing";
 
-    /// <summary>启动未成功（设备启动 / 模拟器拉起失败）。</summary>
+    /// <summary>
+    /// 配置的 scrcpy.exe 不存在。
+    /// </summary>
+    public const string ScrcpyMissing = "scrcpyMissing";
+
+    /// <summary>
+    /// 启动未成功（设备启动 / 模拟器拉起失败）。
+    /// </summary>
     public const string StartFailed = "startFailed";
 }

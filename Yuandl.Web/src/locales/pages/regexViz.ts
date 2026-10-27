@@ -19,6 +19,7 @@ const zh = {
   copied: "已复制",
   copyFailed: "复制失败：{msg}",
   presetsLabel: "常用：",
+  zoom: "缩放",
   parseFailed: "无法解析该正则",
   legend: {
     connector: "连接线",
@@ -83,6 +84,7 @@ const en: PageMessages<typeof zh> = {
   copied: "Copied",
   copyFailed: "Copy failed: {msg}",
   presetsLabel: "Common:",
+  zoom: "Zoom",
   parseFailed: "Unable to parse this regex",
   legend: {
     connector: "Connector",

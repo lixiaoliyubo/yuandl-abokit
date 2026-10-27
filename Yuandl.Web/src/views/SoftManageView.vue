@@ -3,8 +3,11 @@
 import { formatHostError } from '@/api/bridge'
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Delete, FolderOpened } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import FileIcon from '@/components/FileIcon.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
+import { useFirstLoad } from '@/composables/useFirstLoad'
 import { preloadFileIcons, retryFileIcons } from '@/composables/useFileIcons'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { compareZhName } from '@/utils/sort'
@@ -26,6 +29,9 @@ const { t } = useI18n()
 
 const apps = ref<InstalledApp[]>([])
 const loading = ref(false)
+
+/** 首屏加载态：初次进入显示骨架屏，内部刷新保留表格遮罩。 */
+const { firstLoad, markLoaded } = useFirstLoad()
 const searchText = ref('')
 const showSystem = ref(false)
 const sortBy = ref<'name' | 'date' | 'size'>('name')
@@ -60,7 +66,11 @@ function iconSourceOf(app: InstalledApp): string {
 
 /** 刷新数据。 */
 async function refresh(): Promise<void> {
-  if (!nativeBridgeAvailable) return
+  // 🔴 宿主不可用时直接返回 —— 但必须结束首屏骨架，否则页面永远停在骨架屏
+  if (!nativeBridgeAvailable) {
+    markLoaded()
+    return
+  }
   loading.value = true
   try {
     const list = await hostApi.native.listInstalledApps()
@@ -72,6 +82,7 @@ async function refresh(): Promise<void> {
     ElMessage.error(t('pages.softManage.refreshFailed', { msg: formatHostError(cause) }))
   } finally {
     loading.value = false
+    markLoaded()
   }
 }
 
@@ -142,13 +153,20 @@ function onUninstall(app: InstalledApp): void {
 }
 
 /** 打开位置。 */
+/**
+ * 在资源管理器中定位安装位置（文件则选中，目录则打开）。
+ *
+ * 🔴 之前调的是 `native.openPath`（语义是「用系统默认程序打开」）：
+ *    路径是 exe 时会**直接启动那个程序** —— 这就是「打开位置却打开了程序」的成因。
+ *    改用 `revealInExplorer` 后：目录 → 进入该目录；exe → 打开所在目录并选中它。
+ */
 async function openLocation(app: InstalledApp): Promise<void> {
   if (!app.installLocation) {
     ElMessage.error(t('pages.softManage.folderMissing'))
     return
   }
   try {
-    await hostApi.native.openPath(app.installLocation)
+    await hostApi.native.revealInExplorer(app.installLocation)
   } catch (cause: unknown) {
     ElMessage.error(t('pages.softManage.openFailed', { msg: formatHostError(cause) }))
   }
@@ -171,8 +189,11 @@ async function openLocation(app: InstalledApp): Promise<void> {
       </div>
     </el-card>
 
+    <!-- 🔴 首屏用骨架屏占位；内部刷新保留表格遮罩，不清空结构 -->
+    <PageSkeleton v-if="firstLoad" variant="list" :rows="10" />
+
     <el-table
-      v-if="nativeBridgeAvailable"
+      v-else-if="nativeBridgeAvailable"
       :data="filtered"
       :default-sort="{ prop: 'displayName', order: 'descending' }"
       size="small"
@@ -218,11 +239,11 @@ async function openLocation(app: InstalledApp): Promise<void> {
       >
         <template #default="{ row }">{{ row.size }}</template>
       </el-table-column>
-      <el-table-column :label="t('pages.softManage.colActions')" width="160" fixed="right">
+      <el-table-column :label="t('pages.softManage.colActions')" width="110" align="center" fixed="right">
         <template #default="{ row }">
           <el-button-group>
-            <el-button size="small" type="danger" @click="onUninstall(row)">{{ t('pages.softManage.uninstall') }}</el-button>
-            <el-button size="small" @click="openLocation(row)">{{ t('pages.softManage.openLocation') }}</el-button>
+            <el-button :icon="FolderOpened" link type="primary" @click="openLocation(row)">{{ t('pages.softManage.openLocation') }}</el-button>
+            <el-button :icon="Delete" link type="danger" @click="onUninstall(row)">{{ t('pages.softManage.uninstall') }}</el-button>
           </el-button-group>
         </template>
       </el-table-column>

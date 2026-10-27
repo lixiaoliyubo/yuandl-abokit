@@ -23,12 +23,16 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>应用级会话单例（引擎/队列/两个原生窗口都归它管）。</summary>
+    /// <summary>
+    /// 应用级会话单例（引擎/队列/两个原生窗口都归它管）。
+    /// </summary>
     private static MusicPlayerSession? _musicSession;
 
     private static readonly object MusicSessionGate = new();
 
-    /// <summary>取（必要时创建）当前会话；首次创建时挂好事件与退出保存钩子。</summary>
+    /// <summary>
+    /// 取（必要时创建）当前会话；首次创建时挂好事件与退出保存钩子。
+    /// </summary>
     private MusicPlayerSession GetOrCreateMusicSession()
     {
         lock (MusicSessionGate)
@@ -61,7 +65,9 @@ public sealed partial class NativeBridge
     // 状态与歌库
     // ---------------------------------------------------------------------
 
-    /// <summary>当前播放快照（页面挂载时对齐界面）。</summary>
+    /// <summary>
+    /// 当前播放快照（页面挂载时对齐界面）。
+    /// </summary>
     public async Task<string> MusicState()
     {
         try
@@ -75,7 +81,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>整库查询（页面挂载 / 收到 music.library 后重拉）。</summary>
+    /// <summary>
+    /// 整库查询（页面挂载 / 收到 music.library 后重拉）。
+    /// </summary>
     public async Task<string> MusicLibrary()
     {
         try
@@ -93,51 +101,75 @@ public sealed partial class NativeBridge
     // 播放控制
     // ---------------------------------------------------------------------
 
-    /// <summary>双击行/行内播放：在播就停，否则开播。</summary>
+    /// <summary>
+    /// 双击行/行内播放：在播就停，否则开播。
+    /// </summary>
     public Task<string> MusicPlayOrStop(string songIdJson) => InvokeMusicAsync(
         session => session.PlayOrStopAsync(BridgeJson.Deserialize<int>(songIdJson)));
 
-    /// <summary>继续/暂停。</summary>
+    /// <summary>
+    /// 继续/暂停。
+    /// </summary>
     public Task<string> MusicTogglePlay() => InvokeMusicAsync(session => session.TogglePlayAsync());
 
-    /// <summary>上一首。</summary>
+    /// <summary>
+    /// 上一首。
+    /// </summary>
     public Task<string> MusicPrevious() => InvokeMusicAsync(session => session.PreviousAsync());
 
-    /// <summary>下一首。</summary>
+    /// <summary>
+    /// 下一首。
+    /// </summary>
     public Task<string> MusicNext() => InvokeMusicAsync(session => session.NextAsync());
 
-    /// <summary>跳转进度（秒）。</summary>
+    /// <summary>
+    /// 跳转进度（秒）。
+    /// </summary>
     public Task<string> MusicSeek(string secondsJson) => InvokeMusic(_session =>
         _session.Seek(BridgeJson.Deserialize<double>(secondsJson)));
 
-    /// <summary>设置音量（0~1）。</summary>
+    /// <summary>
+    /// 设置音量（0~1）。
+    /// </summary>
     public Task<string> MusicSetVolume(string volumeJson) => InvokeMusic(_session =>
         _session.SetVolume(BridgeJson.Deserialize<double>(volumeJson)));
 
-    /// <summary>静音/还原。</summary>
+    /// <summary>
+    /// 静音/还原。
+    /// </summary>
     public Task<string> MusicToggleMute() => InvokeMusic(_session => _session.ToggleMute());
 
-    /// <summary>播放模式循环切换。</summary>
+    /// <summary>
+    /// 播放模式循环切换。
+    /// </summary>
     public Task<string> MusicCycleMode() => InvokeMusic(_session => _session.CycleMode());
 
     // ---------------------------------------------------------------------
     // 队列
     // ---------------------------------------------------------------------
 
-    /// <summary>播放全部：按传入 Id 序列重建队列并从第一首开播。</summary>
+    /// <summary>
+    /// 播放全部：按传入 Id 序列重建队列并从第一首开播。
+    /// </summary>
     public Task<string> MusicPlayAll(string songIdsJson) => InvokeMusicAsync(_session =>
         _session.PlayAllAsync(
             BridgeJson.Deserialize<int[]>(songIdsJson) ?? []));
 
-    /// <summary>把一首歌加入待播放列表。</summary>
+    /// <summary>
+    /// 把一首歌加入待播放列表。
+    /// </summary>
     public Task<string> MusicEnqueue(string songIdJson) => InvokeMusicAsync(
         _session => _session.EnqueueAsync(BridgeJson.Deserialize<int>(songIdJson)));
 
-    /// <summary>从待播放列表移除。</summary>
+    /// <summary>
+    /// 从待播放列表移除。
+    /// </summary>
     public Task<string> MusicRemoveFromQueue(string songIdJson) => InvokeMusic(
         _session => _session.RemoveFromQueue(BridgeJson.Deserialize<int>(songIdJson)));
 
-    /// <summary>队列内容（"待播放列表"抽屉用）。</summary>
+    /// <summary>
+    /// 队列内容（"待播放列表"抽屉用）。
+    /// </summary>
     public async Task<string> MusicQueue()
     {
         try
@@ -155,7 +187,9 @@ public sealed partial class NativeBridge
     // 歌库维护
     // ---------------------------------------------------------------------
 
-    /// <summary>切换收藏，返回新的 IsLike。</summary>
+    /// <summary>
+    /// 切换收藏，返回新的 IsLike。
+    /// </summary>
     public async Task<string> MusicToggleLike(string songIdJson)
     {
         try
@@ -170,11 +204,15 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>从歌库删除（若删的是当前歌会先停播）。</summary>
+    /// <summary>
+    /// 从歌库删除（若删的是当前歌会先停播）。
+    /// </summary>
     public Task<string> MusicDeleteSong(string songIdJson) => InvokeMusicAsync(
         _session => _session.DeleteSongAsync(BridgeJson.Deserialize<int>(songIdJson)));
 
-    /// <summary>导入本地音频文件（多选），返回新增歌曲与逐文件错误。</summary>
+    /// <summary>
+    /// 导入本地音频文件（多选），返回新增歌曲与逐文件错误。
+    /// </summary>
     public async Task<string> MusicImportLocal(string pathsJson)
     {
         try
@@ -195,7 +233,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>保存歌词（页面手动粘贴 LRC；保存当前歌时桌面歌词立即生效）。参数：<c>{ songId, lyric }</c>。</summary>
+    /// <summary>
+    /// 保存歌词（页面手动粘贴 LRC；保存当前歌时桌面歌词立即生效）。参数：<c>{ songId, lyric }</c>。
+    /// </summary>
     public Task<string> MusicSetLyric(string optionsJson) => InvokeMusicAsync(session =>
     {
         MusicSetLyricOptions? options = BridgeJson.Deserialize<MusicSetLyricOptions>(optionsJson);
@@ -211,7 +251,9 @@ public sealed partial class NativeBridge
     // 云音乐（添加歌曲地址）
     // ---------------------------------------------------------------------
 
-    /// <summary>添加一个音频地址到歌库（下载后入库）。参数：<c>{ url, name?, author? }</c>。</summary>
+    /// <summary>
+    /// 添加一个音频地址到歌库（下载后入库）。参数：<c>{ url, name?, author? }</c>。
+    /// </summary>
     public async Task<string> MusicAddByUrl(string optionsJson)
     {
         try
@@ -242,11 +284,15 @@ public sealed partial class NativeBridge
     // 云音乐（配置的搜索服务 → 搜索 → 下载直链入库 → 播放）
     // ---------------------------------------------------------------------
 
-    /// <summary>未配置云音乐接口时的统一提示（页面「去设置」引导与测试按钮共用同一句话）。</summary>
+    /// <summary>
+    /// 未配置云音乐接口时的统一提示（页面「去设置」引导与测试按钮共用同一句话）。
+    /// </summary>
     private const string CloudNotConfiguredMessage =
         "Cloud music API is not configured yet. Go to Settings > Cloud Music to set it up and retry";
 
-    /// <summary>云音乐配置状态（页面据此决定显示搜索区还是"去设置"引导）。</summary>
+    /// <summary>
+    /// 云音乐配置状态（页面据此决定显示搜索区还是"去设置"引导）。
+    /// </summary>
     public Task<string> MusicCloudStatus()
     {
         try
@@ -453,7 +499,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>探测云音乐接口连通性（设置页「测试连接」）。参数：<c>{ baseUrl? }</c>。</summary>
+    /// <summary>
+    /// 探测云音乐接口连通性（设置页「测试连接」）。参数：<c>{ baseUrl? }</c>。
+    /// </summary>
     public async Task<string> MusicCloudTest(string optionsJson)
     {
         try
@@ -475,16 +523,24 @@ public sealed partial class NativeBridge
     // 窗口与生命周期
     // ---------------------------------------------------------------------
 
-    /// <summary>显示/隐藏小窗口（页面上的"小窗口"按钮）。</summary>
+    /// <summary>
+    /// 显示/隐藏小窗口（页面上的"小窗口"按钮）。
+    /// </summary>
     public Task<string> MusicToggleMini() => InvokeMusic(_session => _session.ToggleMini());
 
-    /// <summary>显示/隐藏桌面歌词。</summary>
+    /// <summary>
+    /// 显示/隐藏桌面歌词。
+    /// </summary>
     public Task<string> MusicToggleLyric() => InvokeMusic(_session => _session.ToggleLyric());
 
-    /// <summary>页面挂载：只同步状态，不动小窗（用户反馈 #3：切页回来小窗不能被关掉）。</summary>
+    /// <summary>
+    /// 页面挂载：只同步状态，不动小窗（用户反馈 #3：切页回来小窗不能被关掉）。
+    /// </summary>
     public Task<string> MusicPageMounted() => InvokeMusic(_session => _session.NotifyPageMounted());
 
-    /// <summary>页面卸载：播放中且小窗未显式收起时弹出小窗 + 保存播放状态（旧 MusicPage_Unloaded + Destroy 的合并）。</summary>
+    /// <summary>
+    /// 页面卸载：播放中且小窗未显式收起时弹出小窗 + 保存播放状态（旧 MusicPage_Unloaded + Destroy 的合并）。
+    /// </summary>
     public async Task<string> MusicPageUnmounted()
     {
         try
@@ -504,7 +560,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>显式保存播放状态（页面在切歌/调音量后可节流调用）。</summary>
+    /// <summary>
+    /// 显式保存播放状态（页面在切歌/调音量后可节流调用）。
+    /// </summary>
     public Task<string> MusicSaveState() => InvokeMusicAsync(_session => _session.SaveStateSnapshotAsync());
 
     // ---------------------------------------------------------------------
@@ -546,7 +604,9 @@ public sealed partial class NativeBridge
         _dispatcher.InvokeAsync(func).Task.Unwrap();
 
 
-    /// <summary>把会话快照任务转成 BridgeResult；故障（如"找不到本地音频文件"）转失败契约。</summary>
+    /// <summary>
+    /// 把会话快照任务转成 BridgeResult；故障（如"找不到本地音频文件"）转失败契约。
+    /// </summary>
     private static async Task<string> AwaitSnapshot(Task<MusicSnapshot> task, string errorCode = "MusicActionFailed")
     {
         try
@@ -566,26 +626,40 @@ public sealed partial class NativeBridge
         _eventHub.Publish(HostMessageNames.MusicLibrary, new { changed = true });
 }
 
-/// <summary><see cref="NativeBridge.MusicSetLyric"/> 的参数。</summary>
+/// <summary>
+/// <see cref="NativeBridge.MusicSetLyric"/> 的参数。
+/// </summary>
 internal sealed class MusicSetLyricOptions
 {
-    /// <summary>歌曲 Id。</summary>
+    /// <summary>
+    /// 歌曲 Id。
+    /// </summary>
     public int SongId { get; set; }
 
-    /// <summary>歌词全文（LRC 或纯文本）。</summary>
+    /// <summary>
+    /// 歌词全文（LRC 或纯文本）。
+    /// </summary>
     public string? Lyric { get; set; }
 }
 
-/// <summary><see cref="NativeBridge.MusicAddByUrl"/> 的参数。</summary>
+/// <summary>
+/// <see cref="NativeBridge.MusicAddByUrl"/> 的参数。
+/// </summary>
 internal sealed class MusicAddByUrlOptions
 {
-    /// <summary>http/https 音频直链。</summary>
+    /// <summary>
+    /// http/https 音频直链。
+    /// </summary>
     public string? Url { get; set; }
 
-    /// <summary>歌名（可选，缺省取 URL 文件名）。</summary>
+    /// <summary>
+    /// 歌名（可选，缺省取 URL 文件名）。
+    /// </summary>
     public string? Name { get; set; }
 
-    /// <summary>歌手（可选）。</summary>
+    /// <summary>
+    /// 歌手（可选）。
+    /// </summary>
     public string? Author { get; set; }
 
     /// <summary>
@@ -595,13 +669,19 @@ internal sealed class MusicAddByUrlOptions
     public string? LyricUrl { get; set; }
 }
 
-/// <summary><see cref="NativeBridge.MusicCloudSearch"/> 的参数。</summary>
+/// <summary>
+/// <see cref="NativeBridge.MusicCloudSearch"/> 的参数。
+/// </summary>
 internal sealed class MusicCloudSearchOptions
 {
-    /// <summary>搜索关键字（歌名 / 歌手 / 专辑均可）。</summary>
+    /// <summary>
+    /// 搜索关键字（歌名 / 歌手 / 专辑均可）。
+    /// </summary>
     public string? Keywords { get; set; }
 
-    /// <summary>页码（服务端从 1 起，且**必传**：漏了会回空响应）。缺省 1。</summary>
+    /// <summary>
+    /// 页码（服务端从 1 起，且**必传**：漏了会回空响应）。缺省 1。
+    /// </summary>
     public int? Page { get; set; }
 }
 
@@ -610,7 +690,9 @@ internal sealed class MusicCloudSearchOptions
 /// <see cref="NativeBridge.MusicCloudDownload"/> **共用一份**（两个方法要的字段完全一样，
 /// 拆成两个只有名字不同的类纯属重复）。
 /// </summary>
-/// <remarks><see cref="Enqueue"/> 只有播放用得到，下载会忽略它。</remarks>
+/// <remarks>
+/// <see cref="Enqueue"/> 只有播放用得到，下载会忽略它。
+/// </remarks>
 internal sealed class MusicCloudSongOptions
 {
     /// <summary>
@@ -619,22 +701,34 @@ internal sealed class MusicCloudSongOptions
     /// </summary>
     public string? Url { get; set; }
 
-    /// <summary>歌曲名（缓存复用与去重的身份键之一，也是「本地音乐」里显示的歌名）。</summary>
+    /// <summary>
+    /// 歌曲名（缓存复用与去重的身份键之一，也是「本地音乐」里显示的歌名）。
+    /// </summary>
     public string? Name { get; set; }
 
-    /// <summary>歌手（身份键之二）。</summary>
+    /// <summary>
+    /// 歌手（身份键之二）。
+    /// </summary>
     public string? Artist { get; set; }
 
-    /// <summary>歌词全文（LRC，来自搜索结果的 <c>lrcText</c>）；为空则不写歌词。</summary>
+    /// <summary>
+    /// 歌词全文（LRC，来自搜索结果的 <c>lrcText</c>）；为空则不写歌词。
+    /// </summary>
     public string? Lyric { get; set; }
 
-    /// <summary>只加入待播列表（true）还是直接开播（false，默认）。</summary>
+    /// <summary>
+    /// 只加入待播列表（true）还是直接开播（false，默认）。
+    /// </summary>
     public bool Enqueue { get; set; }
 }
 
-/// <summary><see cref="NativeBridge.MusicCloudTest"/> 的参数。</summary>
+/// <summary>
+/// <see cref="NativeBridge.MusicCloudTest"/> 的参数。
+/// </summary>
 internal sealed class MusicCloudTestOptions
 {
-    /// <summary>设置页里**尚未保存**的地址；为空则测已保存的配置。</summary>
+    /// <summary>
+    /// 设置页里**尚未保存**的地址；为空则测已保存的配置。
+    /// </summary>
     public string? BaseUrl { get; set; }
 }

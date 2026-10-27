@@ -34,18 +34,42 @@ namespace Yuandl.DevTools.Services;
 /// </remarks>
 internal static class ShellThemePalette
 {
-    /// <summary>一套主题的完整画笔色值。键与 <c>App.xaml</c> 的 <c>x:Key</c> 一一对应。</summary>
-    /// <param name="ShellBackground">窗口底 / 标题栏底（<c>ShellBackgroundBrush</c>）</param>
-    /// <param name="SidebarBackground">侧边栏底（<c>SidebarBackgroundBrush</c>）</param>
-    /// <param name="PanelBackground">内容区兜底底（<c>PanelBackgroundBrush</c>）</param>
-    /// <param name="BorderSoft">容器级分隔线（<c>BorderSoftBrush</c>）</param>
-    /// <param name="Accent">强调色（<c>AccentBrush</c>）</param>
-    /// <param name="TextPrimary">主文本（<c>TextPrimaryBrush</c>）</param>
-    /// <param name="TextRegular">常规文本（<c>TextRegularBrush</c>）</param>
-    /// <param name="TextSecondary">次要文本（<c>TextSecondaryBrush</c>）</param>
-    /// <param name="SkeletonBlock">骨架屏色块（<c>SkeletonBlockBrush</c>）</param>
-    /// <param name="CaptionHover">标题栏窗口按钮悬停底（<c>CaptionHoverBrush</c>）</param>
-    /// <param name="CaptionPressed">标题栏窗口按钮按下底（<c>CaptionPressedBrush</c>）</param>
+    /// <summary>
+    /// 一套主题的完整画笔色值。键与 <c>App.xaml</c> 的 <c>x:Key</c> 一一对应。
+    /// </summary>
+    /// <param name="ShellBackground">
+    /// 窗口底 / 标题栏底（<c>ShellBackgroundBrush</c>）
+    /// </param>
+    /// <param name="SidebarBackground">
+    /// 侧边栏底（<c>SidebarBackgroundBrush</c>）
+    /// </param>
+    /// <param name="PanelBackground">
+    /// 内容区兜底底（<c>PanelBackgroundBrush</c>）
+    /// </param>
+    /// <param name="BorderSoft">
+    /// 容器级分隔线（<c>BorderSoftBrush</c>）
+    /// </param>
+    /// <param name="Accent">
+    /// 强调色（<c>AccentBrush</c>）
+    /// </param>
+    /// <param name="TextPrimary">
+    /// 主文本（<c>TextPrimaryBrush</c>）
+    /// </param>
+    /// <param name="TextRegular">
+    /// 常规文本（<c>TextRegularBrush</c>）
+    /// </param>
+    /// <param name="TextSecondary">
+    /// 次要文本（<c>TextSecondaryBrush</c>）
+    /// </param>
+    /// <param name="SkeletonBlock">
+    /// 骨架屏色块（<c>SkeletonBlockBrush</c>）
+    /// </param>
+    /// <param name="CaptionHover">
+    /// 标题栏窗口按钮悬停底（<c>CaptionHoverBrush</c>）
+    /// </param>
+    /// <param name="CaptionPressed">
+    /// 标题栏窗口按钮按下底（<c>CaptionPressedBrush</c>）
+    /// </param>
     private sealed record Palette(
         string ShellBackground,
         string SidebarBackground,
@@ -59,7 +83,9 @@ internal static class ShellThemePalette
         string CaptionHover,
         string CaptionPressed);
 
-    /// <summary>暗色（默认，与前端 <c>html.dark</c> 段一致）。</summary>
+    /// <summary>
+    /// 暗色（默认，与前端 <c>html.dark</c> 段一致）。
+    /// </summary>
     private static readonly Palette Dark = new(
         ShellBackground: "#0A0B0C",
         SidebarBackground: "#1D1E1F",
@@ -73,7 +99,9 @@ internal static class ShellThemePalette
         CaptionHover: "#2B2C2F",
         CaptionPressed: "#3A3B3F");
 
-    /// <summary>浅色（与前端 <c>:root</c> 段一致）。</summary>
+    /// <summary>
+    /// 浅色（与前端 <c>:root</c> 段一致）。
+    /// </summary>
     private static readonly Palette Light = new(
         ShellBackground: "#F4F6F8",
         SidebarBackground: "#FFFFFF",
@@ -87,7 +115,9 @@ internal static class ShellThemePalette
         CaptionHover: "#E4E8EC",
         CaptionPressed: "#D8DDE3");
 
-    /// <summary>青灰夜景（与前端 <c>html[data-yd-theme='custom']</c> 段一致）。</summary>
+    /// <summary>
+    /// 青灰夜景（与前端 <c>html[data-yd-theme='custom']</c> 段一致）。
+    /// </summary>
     private static readonly Palette Custom = new(
         ShellBackground: "#12161A",
         SidebarBackground: "#1C2329",
@@ -101,7 +131,9 @@ internal static class ShellThemePalette
         CaptionHover: "#262F36",
         CaptionPressed: "#303B43");
 
-    /// <summary>金秋龙狮（与前端 <c>html[data-yd-theme='jinqiu']</c> 段一致；浅色系）。</summary>
+    /// <summary>
+    /// 金秋龙狮（与前端 <c>html[data-yd-theme='jinqiu']</c> 段一致；浅色系）。
+    /// </summary>
     /// <remarks>
     /// 取色锚点见前端 <c>_themes.scss</c> 的 Jinqiu 段（源：WorkBuddy 皮肤「激战金秋·龙狮城 v10」）。
     /// 🔴 这是本项目第一套<b>非默认的浅色</b>配色 ——
@@ -133,8 +165,12 @@ internal static class ShellThemePalette
     /// <summary>
     /// 按主题名应用配色。未知主题名回退到暗色（与前端默认值一致）。
     /// </summary>
-    /// <param name="theme">主题名：<c>light</c> / <c>dark</c> / <c>custom</c> / <c>jinqiu</c>。</param>
-    /// <returns>是否识别了主题名（<see langword="false"/> 表示走了回退分支）。</returns>
+    /// <param name="theme">
+    /// 主题名：<c>light</c> / <c>dark</c> / <c>custom</c> / <c>jinqiu</c>。
+    /// </param>
+    /// <returns>
+    /// 是否识别了主题名（<see langword="false"/> 表示走了回退分支）。
+    /// </returns>
     /// <remarks>
     /// 🔴 必须在 UI 线程调用（改 <see cref="Application.Resources"/> 是 UI 线程占有的）。
     /// </remarks>

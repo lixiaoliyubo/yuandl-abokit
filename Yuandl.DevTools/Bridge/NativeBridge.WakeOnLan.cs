@@ -27,9 +27,15 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 向目标 MAC 发送 Wake-on-LAN 魔术包（UDP 广播，连发 3 包）。
     /// </summary>
-    /// <param name="mac">MAC 地址，支持 <c>-</c> / <c>:</c> 分隔或无分隔</param>
-    /// <param name="port">目标 UDP 端口，默认 9；空串 / 0 用默认值</param>
-    /// <returns>BridgeResult JSON：<c>{ sent, packets, mac, broadcast }</c></returns>
+    /// <param name="mac">
+    /// MAC 地址，支持 <c>-</c> / <c>:</c> 分隔或无分隔
+    /// </param>
+    /// <param name="port">
+    /// 目标 UDP 端口，默认 9；空串 / 0 用默认值
+    /// </param>
+    /// <returns>
+    /// BridgeResult JSON：<c>{ sent, packets, mac, broadcast }</c>
+    /// </returns>
     public Task<string> WakeOnLan(string mac, string port)
     {
         // 解析 MAC：剥离分隔符后必须恰好 12 位十六进制

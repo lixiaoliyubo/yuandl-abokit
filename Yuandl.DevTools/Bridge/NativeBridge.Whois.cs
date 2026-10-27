@@ -20,7 +20,9 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>ICANN 标准顶级后缀 → 权威 Whois 服务器的少量兜底映射（IANA 查询失败时用）。</summary>
+    /// <summary>
+    /// ICANN 标准顶级后缀 → 权威 Whois 服务器的少量兜底映射（IANA 查询失败时用）。
+    /// </summary>
     private static readonly Dictionary<string, string> WhoisFallbackServers = new(StringComparer.OrdinalIgnoreCase)
     {
         ["com"] = "whois.verisign-grs.com",
@@ -42,8 +44,12 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 查询域名 / IP 的 Whois 原文。
     /// </summary>
-    /// <param name="query">域名（example.com）或 IP（8.8.8.8）</param>
-    /// <returns>BridgeResult JSON：<c>{ query, server, text, elapsedMs }</c></returns>
+    /// <param name="query">
+    /// 域名（example.com）或 IP（8.8.8.8）
+    /// </param>
+    /// <returns>
+    /// BridgeResult JSON：<c>{ query, server, text, elapsedMs }</c>
+    /// </returns>
     public async Task<string> WhoisQuery(string query)
     {
         string q = (query ?? "").Trim().ToLowerInvariant();
@@ -88,7 +94,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>连一次 Whois 服务器并把全部响应读成字符串；失败返回 null（不抛）。</summary>
+    /// <summary>
+    /// 连一次 Whois 服务器并把全部响应读成字符串；失败返回 null（不抛）。
+    /// </summary>
     private static async Task<string?> RawWhois(string server, string query, TimeSpan timeout)
     {
         try
@@ -125,7 +133,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>从 IANA 响应里抽 <c>refer:</c> 行。</summary>
+    /// <summary>
+    /// 从 IANA 响应里抽 <c>refer:</c> 行。
+    /// </summary>
     private static string? ExtractRefer(string? ianaText)
     {
         if (ianaText is null) return null;

@@ -63,7 +63,9 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
     #endregion
 
 
-    /// <summary>pg_dump 工具常见安装路径（备份与还原共用）</summary>
+    /// <summary>
+    /// pg_dump 工具常见安装路径（备份与还原共用）
+    /// </summary>
     private static readonly string[] PostgreSqlToolPaths =
     {
         @"C:\Program Files\PostgreSQL\16\bin\pg_dump.exe",
@@ -72,19 +74,27 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
         @"C:\Program Files\PostgreSQL\13\bin\pg_dump.exe"
     };
 
-    /// <summary>pg_dump 备份输出错误关键字</summary>
+    /// <summary>
+    /// pg_dump 备份输出错误关键字
+    /// </summary>
     private static readonly string[] PgDumpErrorMarkers = { "pg_dump: error:", "错误" };
 
-    /// <summary>psql 还原输出错误关键字</summary>
+    /// <summary>
+    /// psql 还原输出错误关键字
+    /// </summary>
     private static readonly string[] PsqlErrorMarkers = { "ERROR:", "psql: error:", "错误" };
 
-    /// <summary>PostgreSQL 中无需显式长度的数据类型集合（不区分大小写）</summary>
+    /// <summary>
+    /// PostgreSQL 中无需显式长度的数据类型集合（不区分大小写）
+    /// </summary>
     private static readonly HashSet<string> NoLengthDataTypes = new(StringComparer.OrdinalIgnoreCase)
     {
         "uuid", "int4", "text", "int2", "int8", "date", "bit", "timestamp"
     };
 
-    /// <summary>PostgreSQL 标准连接字符串键（不区分大小写）</summary>
+    /// <summary>
+    /// PostgreSQL 标准连接字符串键（不区分大小写）
+    /// </summary>
     private static readonly HashSet<string> PostgreSqlStandardKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "host", "server", "port", "database", "db", "username",

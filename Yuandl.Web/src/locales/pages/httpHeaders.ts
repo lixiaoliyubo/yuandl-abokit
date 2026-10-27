@@ -5,7 +5,7 @@
  *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
- * - `diag.*` 是**诊断结论**的标题与详��（由 `utils/httpHeaders.ts` 产出，
+ * - `diag.*` 是**诊断结论**的标题与详情（由 `utils/httpHeaders.ts` 产出，
  *   那里用 `translate()` 非组件翻译入口取词条）；
  * - `security.*` 是安全头规则表（标题 / 推荐值 / 为什么要加 / 逐条校验的报错）；
  * - `ui.*` 是页面自身的界面文案；

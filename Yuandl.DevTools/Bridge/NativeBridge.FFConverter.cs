@@ -55,7 +55,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>取支持的目标格式列表（页面下拉用）。</summary>
+    /// <summary>
+    /// 取支持的目标格式列表（页面下拉用）。
+    /// </summary>
     public Task<string> FFConverterFormats() =>
         Task.FromResult(BridgeResult.OkJson(new { formats = FFmpegConvertSession.OutFormats }));
 
@@ -67,7 +69,9 @@ public sealed partial class NativeBridge
     /// 校验失败（格式为空 / 不支持的格式 / 输出目录不存在 / 无有效源文件）回 <c>ok:false</c>，
     /// 只带 <c>code + messageKey + messageParams</c>，界面文案由前端按当前语言渲染。
     /// </remarks>
-    /// <param name="batchJson">批次参数 JSON。</param>
+    /// <param name="batchJson">
+    /// 批次参数 JSON。
+    /// </param>
     public Task<string> FFConverterStart(string batchJson)
     {
         try
@@ -131,7 +135,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>页面卸载时释放：掐掉所有在跑的进程并丢弃会话。</summary>
+    /// <summary>
+    /// 页面卸载时释放：掐掉所有在跑的进程并丢弃会话。
+    /// </summary>
     public Task<string> FFConverterReset()
     {
         try

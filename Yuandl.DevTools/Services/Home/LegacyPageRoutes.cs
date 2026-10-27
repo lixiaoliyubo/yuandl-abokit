@@ -30,7 +30,9 @@ namespace Yuandl.DevTools.Services.Home;
 /// </remarks>
 internal static class LegacyPageRoutes
 {
-    /// <summary>页面类名 → 前端路由路径。</summary>
+    /// <summary>
+    /// 页面类名 → 前端路由路径。
+    /// </summary>
     /// <remarks>
     /// 键 = 页面类名（不含命名空间）；
     /// 值 = 前端 <c>Yuandl.Web/src/router/index.ts</c> 里的 <c>path</c>。
@@ -118,8 +120,12 @@ internal static class LegacyPageRoutes
     /// <summary>
     /// 尝试把页面类名解析成路由。
     /// </summary>
-    /// <param name="legacyPageName"><c>NavigationCard.Name</c> 的值。</param>
-    /// <returns>命中返回路由；无映射 / 空值返回 <see langword="null"/>。</returns>
+    /// <param name="legacyPageName">
+    /// <c>NavigationCard.Name</c> 的值。
+    /// </param>
+    /// <returns>
+    /// 命中返回路由；无映射 / 空值返回 <see langword="null"/>。
+    /// </returns>
     public static string? TryResolve(string? legacyPageName)
     {
         if (string.IsNullOrWhiteSpace(legacyPageName))
@@ -130,7 +136,9 @@ internal static class LegacyPageRoutes
         return Routes.TryGetValue(legacyPageName.Trim(), out string? route) ? route : null;
     }
 
-    /// <summary>该页面是否已有路由落点（无落点的卡片仍渲染、但不可导航）。</summary>
+    /// <summary>
+    /// 该页面是否已有路由落点（无落点的卡片仍渲染、但不可导航）。
+    /// </summary>
     public static bool IsMigrated(string? legacyPageName) => TryResolve(legacyPageName) is not null;
 
     /// <summary>
@@ -148,8 +156,12 @@ internal static class LegacyPageRoutes
     /// 但 <c>/</c> 与 <c>HomePage</c> 这类若有分歧，取登记在前的那条（字典顺序稳定）。
     /// </para>
     /// </remarks>
-    /// <param name="route">前端路由 path，如 <c>/utility/adb</c>。</param>
-    /// <returns>命中返回旧页面类名；未知路由返回 <see langword="null"/>。</returns>
+    /// <param name="route">
+    /// 前端路由 path，如 <c>/utility/adb</c>。
+    /// </param>
+    /// <returns>
+    /// 命中返回旧页面类名；未知路由返回 <see langword="null"/>。
+    /// </returns>
     public static string? TryResolveName(string? route)
     {
         if (string.IsNullOrWhiteSpace(route))
@@ -206,6 +218,8 @@ internal static class LegacyPageRoutes
         return value.Length == 0 ? "/" : value;
     }
 
-    /// <summary>全部映射（e2e 交叉校验用：每条 Route 都必须真实存在于前端路由表与导航注册表）。</summary>
+    /// <summary>
+    /// 全部映射（e2e 交叉校验用：每条 Route 都必须真实存在于前端路由表与导航注册表）。
+    /// </summary>
     public static IReadOnlyDictionary<string, string> All => Routes;
 }

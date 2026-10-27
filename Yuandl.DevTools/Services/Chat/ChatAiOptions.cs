@@ -33,16 +33,24 @@ namespace Yuandl.DevTools.Services.Chat;
 /// </remarks>
 internal static class ChatAiOptions
 {
-    /// <summary>覆盖 API Key 的环境变量前缀（后接平台名大写，如 <c>YUANDL_AI_KEY_GITEEAI</c>）。</summary>
+    /// <summary>
+    /// 覆盖 API Key 的环境变量前缀（后接平台名大写，如 <c>YUANDL_AI_KEY_GITEEAI</c>）。
+    /// </summary>
     public const string ApiKeyEnvPrefix = "YUANDL_AI_KEY_";
 
-    /// <summary>覆盖基地址的环境变量前缀（后接平台名大写）。</summary>
+    /// <summary>
+    /// 覆盖基地址的环境变量前缀（后接平台名大写）。
+    /// </summary>
     public const string BaseUrlEnvPrefix = "YUANDL_AI_BASE_";
 
-    /// <summary>配置文件中存放密钥的段名。</summary>
+    /// <summary>
+    /// 配置文件中存放密钥的段名。
+    /// </summary>
     public const string ApiKeysSection = "AiApiKeys";
 
-    /// <summary>各平台默认基地址（含结尾的 <c>/</c>）。</summary>
+    /// <summary>
+    /// 各平台默认基地址（含结尾的 <c>/</c>）。
+    /// </summary>
     private static readonly Dictionary<AIPlatformType, string> DefaultBaseUrls = new()
     {
         [AIPlatformType.DeepSeek] = "https://api.deepseek.com/v1/",
@@ -51,29 +59,47 @@ internal static class ChatAiOptions
         [AIPlatformType.Siliconflow] = "https://api.siliconflow.cn/v1/",
     };
 
-    /// <summary>平台枚举的解析缓存（避免每次请求都 <c>Enum.TryParse</c>）。</summary>
+    /// <summary>
+    /// 平台枚举的解析缓存（避免每次请求都 <c>Enum.TryParse</c>）。
+    /// </summary>
     private static readonly Dictionary<string, AIPlatformType> Platforms = BuildPlatformMap();
 
-    /// <summary>平台下拉框的候选（顺序 = <see cref="AIPlatformType"/> 的 int 值升序）。</summary>
+    /// <summary>
+    /// 平台下拉框的候选（顺序 = <see cref="AIPlatformType"/> 的 int 值升序）。
+    /// </summary>
     public static IReadOnlyList<AIPlatformType> AllPlatforms { get; } =
         [.. Enum.GetValues<AIPlatformType>().OrderBy(value => (int)value)];
 
-    /// <summary>解析平台名（前端传来的是字符串）。</summary>
-    /// <param name="name">平台名，如 <c>GiteeAI</c>；大小写不敏感。</param>
-    /// <param name="platform">解析结果。</param>
+    /// <summary>
+    /// 解析平台名（前端传来的是字符串）。
+    /// </summary>
+    /// <param name="name">
+    /// 平台名，如 <c>GiteeAI</c>；大小写不敏感。
+    /// </param>
+    /// <param name="platform">
+    /// 解析结果。
+    /// </param>
     public static bool TryParsePlatform(string? name, out AIPlatformType platform)
     {
         platform = default;
         return !string.IsNullOrWhiteSpace(name) && Platforms.TryGetValue(name.Trim(), out platform);
     }
 
-    /// <summary>取某平台的接入点。</summary>
-    /// <param name="platform">平台。</param>
+    /// <summary>
+    /// 取某平台的接入点。
+    /// </summary>
+    /// <param name="platform">
+    /// 平台。
+    /// </param>
     public static ChatAiTarget Resolve(AIPlatformType platform) =>
         new(ResolveBaseUrl(platform), ResolveApiKey(platform));
 
-    /// <summary>取某平台的基地址（环境变量优先，否则代码常量）。</summary>
-    /// <param name="platform">平台。</param>
+    /// <summary>
+    /// 取某平台的基地址（环境变量优先，否则代码常量）。
+    /// </summary>
+    /// <param name="platform">
+    /// 平台。
+    /// </param>
     public static string ResolveBaseUrl(AIPlatformType platform)
     {
         string? overridden = TrimToNull(Environment.GetEnvironmentVariable(BaseUrlEnvPrefix + EnvSuffix(platform)));
@@ -99,7 +125,9 @@ internal static class ChatAiOptions
     ///         把大写的名字拿去查配置会静默查不到（表现为"请求少了 Authorization 头"）。</item>
     /// </list>
     /// </remarks>
-    /// <param name="platform">平台。</param>
+    /// <param name="platform">
+    /// 平台。
+    /// </param>
     public static string ResolveApiKey(AIPlatformType platform) =>
         TrimToNull(Environment.GetEnvironmentVariable(ApiKeyEnvPrefix + EnvSuffix(platform)))
         ?? TrimToNull(AppSettingsFile.ReadString(ApiKeysSection, platform.ToString()))
@@ -108,8 +136,12 @@ internal static class ChatAiOptions
     /// <summary>
     /// 平台名的大写形态 —— **仅用于环境变量后缀**（如 <c>YUANDL_AI_KEY_GITEEAI</c>）。
     /// </summary>
-    /// <remarks>⚠️ 不要拿它去查 <c>appsettings.json</c>：那是大小写敏感的，键名是枚举成员名原样。</remarks>
-    /// <param name="platform">平台。</param>
+    /// <remarks>
+    /// ⚠️ 不要拿它去查 <c>appsettings.json</c>：那是大小写敏感的，键名是枚举成员名原样。
+    /// </remarks>
+    /// <param name="platform">
+    /// 平台。
+    /// </param>
     private static string EnvSuffix(AIPlatformType platform) => platform.ToString().ToUpperInvariant();
 
     private static Dictionary<string, AIPlatformType> BuildPlatformMap()

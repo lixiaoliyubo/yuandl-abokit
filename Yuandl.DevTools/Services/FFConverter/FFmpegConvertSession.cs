@@ -13,49 +13,79 @@ namespace Yuandl.DevTools.Services.FFConverter;
 /// </summary>
 internal sealed class FFmpegJob
 {
-    /// <summary>任务 Id（前端据此把进度/结束消息对回具体行）。</summary>
+    /// <summary>
+    /// 任务 Id（前端据此把进度/结束消息对回具体行）。
+    /// </summary>
     public string TaskId { get; init; } = string.Empty;
 
-    /// <summary>文件名（去扩展名）。</summary>
+    /// <summary>
+    /// 文件名（去扩展名）。
+    /// </summary>
     public string FileName { get; init; } = string.Empty;
 
-    /// <summary>输入绝对路径。</summary>
+    /// <summary>
+    /// 输入绝对路径。
+    /// </summary>
     public string InputPath { get; init; } = string.Empty;
 
-    /// <summary>输出绝对路径。</summary>
+    /// <summary>
+    /// 输出绝对路径。
+    /// </summary>
     public string OutputPath { get; init; } = string.Empty;
 
-    /// <summary>目标扩展名（含点，小写），如 <c>.mp4</c>。</summary>
+    /// <summary>
+    /// 目标扩展名（含点，小写），如 <c>.mp4</c>。
+    /// </summary>
     public string FileType { get; init; } = string.Empty;
 
-    /// <summary>源文件字节数（前端格式化成 B/KB/MB）。</summary>
+    /// <summary>
+    /// 源文件字节数（前端格式化成 B/KB/MB）。
+    /// </summary>
     public long SizeBytes { get; init; }
 
-    /// <summary>源媒体总时长（秒）；未解析出时为 0。</summary>
+    /// <summary>
+    /// 源媒体总时长（秒）；未解析出时为 0。
+    /// </summary>
     public double TotalDurationSeconds { get; set; }
 
-    /// <summary>FFmpeg 报告的总时长文本（<c>hh:mm:ss</c>）。</summary>
+    /// <summary>
+    /// FFmpeg 报告的总时长文本（<c>hh:mm:ss</c>）。
+    /// </summary>
     public string TotalDuration { get; set; } = string.Empty;
 
-    /// <summary>转换进度百分比（0~100）。</summary>
+    /// <summary>
+    /// 转换进度百分比（0~100）。
+    /// </summary>
     public double Progress { get; set; }
 
-    /// <summary>当前帧率。</summary>
+    /// <summary>
+    /// 当前帧率。
+    /// </summary>
     public string Fps { get; set; } = string.Empty;
 
-    /// <summary>当前帧号。</summary>
+    /// <summary>
+    /// 当前帧号。
+    /// </summary>
     public string Frame { get; set; } = string.Empty;
 
-    /// <summary>已产出字节数（前端格式化成 B/KB/MB）。</summary>
+    /// <summary>
+    /// 已产出字节数（前端格式化成 B/KB/MB）。
+    /// </summary>
     public long OutputSizeBytes { get; set; }
 
-    /// <summary>码率（如 <c>1500.0kbits/s</c>）。</summary>
+    /// <summary>
+    /// 码率（如 <c>1500.0kbits/s</c>）。
+    /// </summary>
     public string Bitrate { get; set; } = string.Empty;
 
-    /// <summary>状态：<c>Pending</c> / <c>Running</c> / <c>Completed</c> / <c>Canceled</c> / <c>Failed</c>。</summary>
+    /// <summary>
+    /// 状态：<c>Pending</c> / <c>Running</c> / <c>Completed</c> / <c>Canceled</c> / <c>Failed</c>。
+    /// </summary>
     public string Status { get; set; } = "Pending";
 
-    /// <summary>失败时的错误说明（空串表示无错误）。</summary>
+    /// <summary>
+    /// 失败时的错误说明（空串表示无错误）。
+    /// </summary>
     public string Error { get; set; } = string.Empty;
 }
 
@@ -86,7 +116,9 @@ internal sealed class FFmpegJob
 /// </remarks>
 internal sealed class FFmpegConvertSession
 {
-    /// <summary>支持的目标格式（顺序与前端下拉一致，共 25 项）。</summary>
+    /// <summary>
+    /// 支持的目标格式（顺序与前端下拉一致，共 25 项）。
+    /// </summary>
     public static readonly string[] OutFormats =
     {
         // 视频（13）
@@ -95,7 +127,9 @@ internal sealed class FFmpegConvertSession
         "MP3", "WAV", "M4A", "AAC", "FLAC", "OGG", "WMA", "ALAC", "AIFF", "PCM", "AC3", "DSD",
     };
 
-    /// <summary>纯音频容器（不写视频轨）。</summary>
+    /// <summary>
+    /// 纯音频容器（不写视频轨）。
+    /// </summary>
     private static readonly HashSet<string> AudioOnlyFormats = new(StringComparer.OrdinalIgnoreCase)
     {
         "MP3", "WAV", "M4A", "AAC", "FLAC", "OGG", "WMA", "ALAC", "AIFF", "PCM", "AC3", "DSD",
@@ -104,7 +138,9 @@ internal sealed class FFmpegConvertSession
     private readonly ConcurrentDictionary<string, JobRunner> _jobs = new(StringComparer.Ordinal);
     private readonly string _ffmpegPath;
 
-    /// <summary>整体取消令牌（"停止转换"按钮触发）。</summary>
+    /// <summary>
+    /// 整体取消令牌（"停止转换"按钮触发）。
+    /// </summary>
     private CancellationTokenSource _session = new();
 
     public FFmpegConvertSession(string ffmpegPath)
@@ -112,14 +148,20 @@ internal sealed class FFmpegConvertSession
         _ffmpegPath = ffmpegPath;
     }
 
-    /// <summary>当前会话是否正在转换（有未结束的任务）。</summary>
+    /// <summary>
+    /// 当前会话是否正在转换（有未结束的任务）。
+    /// </summary>
     public bool IsRunning => _jobs.Values.Any(r => !r.Finished);
 
     /// <summary>
     /// 解析一批文件并启动转换。返回每个文件对应的任务描述（前端据此建表格行）。
     /// </summary>
-    /// <param name="batchJson">入参 JSON：<c>{ inputs:[...], outputFolder, format, maxParallel }</c>。</param>
-    /// <param name="eventHub">消息通道（进度/日志/结束回推）。</param>
+    /// <param name="batchJson">
+    /// 入参 JSON：<c>{ inputs:[...], outputFolder, format, maxParallel }</c>。
+    /// </param>
+    /// <param name="eventHub">
+    /// 消息通道（进度/日志/结束回推）。
+    /// </param>
     public StartBatchResult StartBatch(string batchJson, HostEventHub eventHub)
     {
         BatchInput? input = BridgeJson.Deserialize<BatchInput>(batchJson);
@@ -248,7 +290,9 @@ internal sealed class FFmpegConvertSession
         };
     }
 
-    /// <summary>取消全部在跑的转换（"停止转换"按钮）。</summary>
+    /// <summary>
+    /// 取消全部在跑的转换（"停止转换"按钮）。
+    /// </summary>
     public int CancelAll()
     {
         int killed = 0;
@@ -269,7 +313,9 @@ internal sealed class FFmpegConvertSession
         return killed;
     }
 
-    /// <summary>页面卸载时释放：停掉所有进程并回收。</summary>
+    /// <summary>
+    /// 页面卸载时释放：停掉所有进程并回收。
+    /// </summary>
     public int Reset()
     {
         int killed = CancelAll();
@@ -277,7 +323,9 @@ internal sealed class FFmpegConvertSession
         return killed;
     }
 
-    /// <summary>探测媒体总时长（秒）。解析 ffmpeg 的 <c>Duration: hh:mm:ss.xx</c> 行。</summary>
+    /// <summary>
+    /// 探测媒体总时长（秒）。解析 ffmpeg 的 <c>Duration: hh:mm:ss.xx</c> 行。
+    /// </summary>
     internal static double ProbeDuration(Process process)
     {
         // 由 RunAsync 在解析 -i 输出时回填，见 JobRunner。
@@ -285,7 +333,9 @@ internal sealed class FFmpegConvertSession
         return 0;
     }
 
-    /// <summary><c>StartBatch</c> 的入参。</summary>
+    /// <summary>
+    /// <c>StartBatch</c> 的入参。
+    /// </summary>
     internal sealed class BatchInput
     {
         public List<string>? Inputs { get; set; }
@@ -294,14 +344,18 @@ internal sealed class FFmpegConvertSession
         public int MaxParallel { get; set; }
     }
 
-    /// <summary><c>StartBatch</c> 的结果。</summary>
+    /// <summary>
+    /// <c>StartBatch</c> 的结果。
+    /// </summary>
     internal sealed class StartBatchResult
     {
         public List<FFmpegJob> Jobs { get; init; } = new();
         public int MaxParallel { get; init; }
     }
 
-    /// <summary>单任务的执行器（持有自己的进程，可被独立 kill）。</summary>
+    /// <summary>
+    /// 单任务的执行器（持有自己的进程，可被独立 kill）。
+    /// </summary>
     private sealed class JobRunner
     {
         private readonly FFmpegJob _job;
@@ -323,7 +377,9 @@ internal sealed class FFmpegConvertSession
             _token = token;
         }
 
-        /// <summary>强制结束本任务对应的 ffmpeg 进程。</summary>
+        /// <summary>
+        /// 强制结束本任务对应的 ffmpeg 进程。
+        /// </summary>
         public bool Kill()
         {
             try
@@ -565,7 +621,9 @@ internal sealed class FFmpegConvertSession
             }
         }
 
-        /// <summary>解析 stderr：区分 <c>-progress</c> 的 key=value 行与 ffmpeg 的人类可读日志行。</summary>
+        /// <summary>
+        /// 解析 stderr：区分 <c>-progress</c> 的 key=value 行与 ffmpeg 的人类可读日志行。
+        /// </summary>
         private async Task ReadProgressAsync(StreamReader reader)
         {
             string? line;

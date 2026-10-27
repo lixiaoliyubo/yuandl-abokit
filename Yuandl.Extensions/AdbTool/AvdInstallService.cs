@@ -69,7 +69,9 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 释放资源（受保护的虚方法）
     /// </summary>
-    /// <param name="disposing">是否释放托管资源</param>
+    /// <param name="disposing">
+    /// 是否释放托管资源
+    /// </param>
     protected virtual void Dispose(bool disposing)
     {
         if (!_disposed)
@@ -97,9 +99,15 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 记录一条模板日志（宿主只给词条键 + 参数，文案由前端渲染）。
     /// </summary>
-    /// <param name="messageKey">前端词条键（<c>pages.adb.install.*</c>）。</param>
-    /// <param name="parameters">词条占位符参数（可为空数组）。</param>
-    /// <param name="detail">可选诊断原文（不上屏）。</param>
+    /// <param name="messageKey">
+    /// 前端词条键（<c>pages.adb.install.*</c>）。
+    /// </param>
+    /// <param name="parameters">
+    /// 词条占位符参数（可为空数组）。
+    /// </param>
+    /// <param name="detail">
+    /// 可选诊断原文（不上屏）。
+    /// </param>
     private void LogEvent(string messageKey, (string Key, object? Value)[] parameters, string? detail = null)
     {
         var messageParams = new Dictionary<string, string>(parameters.Length);
@@ -117,7 +125,9 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 检查环境配置
     /// </summary>
-    /// <returns>返回环境检查结果，包含各项环境检查的状态</returns>
+    /// <returns>
+    /// 返回环境检查结果，包含各项环境检查的状态
+    /// </returns>
     public async Task<EnvironmentCheckResult> CheckEnvironment()
     {
         var needsInstallation = false;
@@ -263,10 +273,18 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 检查组件是否已安装
     /// </summary>
-    /// <param name="installedComponents">已安装组件列表</param>
-    /// <param name="componentName">组件名称</param>
-    /// <param name="fallbackDir">备选目录检查路径</param>
-    /// <returns>如果组件已安装返回true，否则返回false</returns>
+    /// <param name="installedComponents">
+    /// 已安装组件列表
+    /// </param>
+    /// <param name="componentName">
+    /// 组件名称
+    /// </param>
+    /// <param name="fallbackDir">
+    /// 备选目录检查路径
+    /// </param>
+    /// <returns>
+    /// 如果组件已安装返回true，否则返回false
+    /// </returns>
     private bool CheckComponentInstalled(List<string> installedComponents, string componentName, string fallbackDir)
     {
         // 首先检查已安装组件列表
@@ -300,7 +318,9 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 检查ADB工具是否可用
     /// </summary>
-    /// <returns>如果ADB可用返回true，否则返回false</returns>
+    /// <returns>
+    /// 如果ADB可用返回true，否则返回false
+    /// </returns>
     private async Task<bool> CheckAdbAvailable()
     {
         try
@@ -334,7 +354,9 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 检查Java环境是否正确配置
     /// </summary>
-    /// <returns>如果Java环境正确配置返回true，否则返回false</returns>
+    /// <returns>
+    /// 如果Java环境正确配置返回true，否则返回false
+    /// </returns>
     private async Task<bool> CheckJavaEnvironment()
     {
         try
@@ -413,7 +435,9 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 确保目录存在，不存在则创建
     /// </summary>
-    /// <param name="directoryPath">目录路径</param>
+    /// <param name="directoryPath">
+    /// 目录路径
+    /// </param>
     /// <exception cref="InstallationException">创建目录失败时抛出</exception>
     private void EnsureDirectoryExists(string directoryPath)
     {
@@ -442,7 +466,9 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 删除目录（如果存在）
     /// </summary>
-    /// <param name="directoryPath">目录路径</param>
+    /// <param name="directoryPath">
+    /// 目录路径
+    /// </param>
     /// <exception cref="InstallationException">删除目录失败时抛出</exception>
     private void DeleteDirectoryIfExists(string directoryPath)
     {
@@ -471,7 +497,9 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 删除文件（如果存在）
     /// </summary>
-    /// <param name="filePath">文件路径</param>
+    /// <param name="filePath">
+    /// 文件路径
+    /// </param>
     private void DeleteFileIfExists(string filePath)
     {
         if (File.Exists(filePath))
@@ -492,8 +520,12 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 解压缩zip文件
     /// </summary>
-    /// <param name="zipFilePath">zip文件路径</param>
-    /// <param name="extractPath">解压路径</param>
+    /// <param name="zipFilePath">
+    /// zip文件路径
+    /// </param>
+    /// <param name="extractPath">
+    /// 解压路径
+    /// </param>
     /// <exception cref="InstallationException">解压失败时抛出</exception>
     private void ExtractZipFile(string zipFilePath, string extractPath)
     {
@@ -563,8 +595,12 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 移动目录
     /// </summary>
-    /// <param name="sourcePath">源路径</param>
-    /// <param name="destinationPath">目标路径</param>
+    /// <param name="sourcePath">
+    /// 源路径
+    /// </param>
+    /// <param name="destinationPath">
+    /// 目标路径
+    /// </param>
     /// <exception cref="InstallationException">移动目录失败时抛出</exception>
     private void MoveDirectory(string sourcePath, string destinationPath)
     {
@@ -597,7 +633,9 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 安装所需的开发环境
     /// </summary>
-    /// <returns>返回安装结果和消息的元组</returns>
+    /// <returns>
+    /// 返回安装结果和消息的元组
+    /// </returns>
     public async Task<(bool success, string message)> InstallEnvironment(CancellationToken cancellationToken = default)
     {
         try
@@ -717,7 +755,9 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 安装Java Development Kit (JDK) 环境
     /// </summary>
-    /// <param name="cancellationToken">用于取消安装过程的令牌</param>
+    /// <param name="cancellationToken">
+    /// 用于取消安装过程的令牌
+    /// </param>
     /// <returns>
     /// 返回一个元组，包含：
     /// <para><c>success</c>: 安装是否成功</para>
@@ -813,7 +853,9 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 安装Android SDK命令行工具（cmdline-tools）
     /// </summary>
-    /// <param name="cancellationToken">用于取消安装过程的令牌</param>
+    /// <param name="cancellationToken">
+    /// 用于取消安装过程的令牌
+    /// </param>
     /// <returns>
     /// 返回一个元组，包含：
     /// <para><c>success</c>: 安装是否成功</para>
@@ -897,7 +939,9 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 安装Android Debug Bridge (ADB) 工具
     /// </summary>
-    /// <param name="cancellationToken">用于取消安装过程的令牌</param>
+    /// <param name="cancellationToken">
+    /// 用于取消安装过程的令牌
+    /// </param>
     /// <returns>
     /// 返回一个元组，包含：
     /// <para><c>success</c>: 安装是否成功</para>
@@ -988,8 +1032,12 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 安装Android模拟器
     /// </summary>
-    /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>返回安装结果和消息的元组</returns>
+    /// <param name="cancellationToken">
+    /// 取消令牌
+    /// </param>
+    /// <returns>
+    /// 返回安装结果和消息的元组
+    /// </returns>
     private async Task<(bool success, string message)> InstallEmulator(CancellationToken cancellationToken = default)
     {
         try
@@ -1113,7 +1161,9 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 安装Android虚拟设备
     /// </summary>
-    /// <returns>返回安装结果和消息的元组</returns>
+    /// <returns>
+    /// 返回安装结果和消息的元组
+    /// </returns>
     private async Task<(bool success, string message)> InstallAvd(CancellationToken cancellationToken = default)
     {
         try
@@ -1151,9 +1201,15 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 下载文件，带进度报告
     /// </summary>
-    /// <param name="url">下载URL</param>
-    /// <param name="destinationPath">目标文件路径</param>
-    /// <param name="cancellationToken">取消令牌</param>
+    /// <param name="url">
+    /// 下载URL
+    /// </param>
+    /// <param name="destinationPath">
+    /// 目标文件路径
+    /// </param>
+    /// <param name="cancellationToken">
+    /// 取消令牌
+    /// </param>
     private async Task DownloadFileWithProgressAsync(string url, string destinationPath, CancellationToken cancellationToken = default)
     {
         try
@@ -1245,10 +1301,18 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 尝试从多个镜像源下载文件
     /// </summary>
-    /// <param name="urls">原始URL</param>
-    /// <param name="destinationPath">目标文件路径</param>
-    /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>下载成功返回true，否则返回false</returns>
+    /// <param name="urls">
+    /// 原始URL
+    /// </param>
+    /// <param name="destinationPath">
+    /// 目标文件路径
+    /// </param>
+    /// <param name="cancellationToken">
+    /// 取消令牌
+    /// </param>
+    /// <returns>
+    /// 下载成功返回true，否则返回false
+    /// </returns>
     private async Task<bool> TryDownloadWithMirrors(string[] urls, string destinationPath, CancellationToken cancellationToken = default)
     {
         foreach (var url in urls)
@@ -1273,10 +1337,18 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 尝试下载文件
     /// </summary>
-    /// <param name="url">下载URL</param>
-    /// <param name="destinationPath">目标文件路径</param>
-    /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>下载成功返回true，否则返回false</returns>
+    /// <param name="url">
+    /// 下载URL
+    /// </param>
+    /// <param name="destinationPath">
+    /// 目标文件路径
+    /// </param>
+    /// <param name="cancellationToken">
+    /// 取消令牌
+    /// </param>
+    /// <returns>
+    /// 下载成功返回true，否则返回false
+    /// </returns>
     private async Task<bool> TryDownload(string url, string destinationPath, CancellationToken cancellationToken = default)
     {
         try
@@ -1365,9 +1437,15 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// <summary>
     /// 配置Android虚拟设备
     /// </summary>
-    /// <param name="avdName">模拟器名称</param>
-    /// <param name="isTablet">是否为平板模式</param>
-    /// <returns>返回配置结果和消息的元组</returns>
+    /// <param name="avdName">
+    /// 模拟器名称
+    /// </param>
+    /// <param name="isTablet">
+    /// 是否为平板模式
+    /// </param>
+    /// <returns>
+    /// 返回配置结果和消息的元组
+    /// </returns>
     /// <remarks>
     /// 此方法会：
     /// 1. 检查并创建AVD配置目录

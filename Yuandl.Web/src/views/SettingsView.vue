@@ -288,26 +288,46 @@ const newFeatureKey = ref("");
 /** 工具路径段的写法：标准对象形态 `{ Path }`，或手写常用的一行字符串。 */
 type ToolPathShape = "object" | "flat";
 
-const toolPaths = ref({ ffmpeg: "", adb: "" });
-const toolChecks = ref<Record<string, ToolPathCheckResult | null>>({
+/** 工具类型 —— 设置页「工具路径」支持的三项（校验接口的 kind 入参）。 */
+type ToolKind = "ffmpeg" | "adb" | "scrcpy";
+
+const toolPaths = ref<Record<ToolKind, string>>({
+  ffmpeg: "",
+  adb: "",
+  scrcpy: "",
+});
+const toolChecks = ref<Record<ToolKind, ToolPathCheckResult | null>>({
   ffmpeg: null,
   adb: null,
+  scrcpy: null,
 });
 
 /**
  * 工具类型 → 配置段名。
  *
- * 🔴 名字两边不同：段名是 `Ffmpeg` / `Adb`（配置文件里的键），而值 / 校验用的是
+ * 🔴 名字两边不同：段名是 `Ffmpeg` / `Adb` / `Scrcpy`（配置文件里的键），而值 / 校验用
  * 小写 kind（`CheckToolPath` 的入参）。混用是踩过的坑 —— 拿 `Ffmpeg` 去索引
  * 以小写为键的形状表会取到 `undefined`，于是"简写形态"判定永远不成立。
  */
-const TOOL_SECTIONS = { ffmpeg: "Ffmpeg", adb: "Adb" } as const;
+const TOOL_SECTIONS = {
+  ffmpeg: "Ffmpeg",
+  adb: "Adb",
+  scrcpy: "Scrcpy",
+} as const;
 
-/** 两个工具段各自在文件里的写法 —— 保存时按它回写，免得把用户的简写改成对象形态。 */
-const toolShapes = ref<Record<"ffmpeg" | "adb", ToolPathShape>>({
+/** 三个工具段各自在文件里的写法 —— 保存时按它回写，免得把用户的简写改成对象形态。 */
+const toolShapes = ref<Record<ToolKind, ToolPathShape>>({
   ffmpeg: "object",
   adb: "object",
+  scrcpy: "object",
 });
+
+/** 浏览对话框标题：按工具类型取词条，避免三元表达式越写越长。 */
+const TOOL_DIALOG_KEYS: Record<ToolKind, string> = {
+  ffmpeg: "pages.settings.dialog.pickFfmpeg",
+  adb: "pages.settings.dialog.pickAdb",
+  scrcpy: "pages.settings.dialog.pickScrcpy",
+};
 
 /**
  * 从配置里取出一个工具路径段的**值与写法**。
@@ -367,7 +387,7 @@ function sectionString(name: string, key: string): string {
  * · 其余（简写字符串 / 段缺失 / 脏值）：整值写回 —— 有值写字符串、清空写 `null`（= 删段）。
  *   脏值也走这一支：数字 / 数组被一个正常路径覆盖掉，而不是被展开成垃圾对象。
  */
-function buildToolPathPatch(kind: "ffmpeg" | "adb", path: string): unknown {
+function buildToolPathPatch(kind: ToolKind, path: string): unknown {
   const section = TOOL_SECTIONS[kind];
   const trimmed = path.trim() || null;
 
@@ -627,10 +647,13 @@ async function loadSettings(): Promise<void> {
 
     const ffmpeg = readToolPath(result.sections.Ffmpeg);
     const adb = readToolPath(result.sections.Adb);
+    const scrcpy = readToolPath(result.sections.Scrcpy);
     toolPaths.value.ffmpeg = ffmpeg.value;
     toolPaths.value.adb = adb.value;
+    toolPaths.value.scrcpy = scrcpy.value;
     toolShapes.value.ffmpeg = ffmpeg.shape;
     toolShapes.value.adb = adb.shape;
+    toolShapes.value.scrcpy = scrcpy.shape;
 
     const music = (result.sections.Music ?? {}) as Record<string, unknown>;
     musicForm.value.baseUrl =
@@ -709,6 +732,7 @@ async function save(): Promise<void> {
     // 工具路径：按文件里原来的写法回写（简写 → 字符串，对象 → { Path }）
     patch.Ffmpeg = buildToolPathPatch("ffmpeg", toolPaths.value.ffmpeg);
     patch.Adb = buildToolPathPatch("adb", toolPaths.value.adb);
+    patch.Scrcpy = buildToolPathPatch("scrcpy", toolPaths.value.scrcpy);
 
     // 云音乐：只有一个接口地址，空串写成 null（清空配置）
     patch.Music = {
@@ -783,7 +807,7 @@ async function save(): Promise<void> {
 /* 工具路径                                                                     */
 /* -------------------------------------------------------------------------- */
 
-async function browseTool(kind: "ffmpeg" | "adb"): Promise<void> {
+async function browseTool(kind: ToolKind): Promise<void> {
   if (!fileBridgeAvailable) {
     ElMessage.warning(t("pages.settings.msg.fileDialogUnavailable"));
     return;
@@ -791,10 +815,7 @@ async function browseTool(kind: "ffmpeg" | "adb"): Promise<void> {
 
   try {
     const result = await hostApi.file.pickOpen({
-      title:
-        kind === "ffmpeg"
-          ? t("pages.settings.dialog.pickFfmpeg")
-          : t("pages.settings.dialog.pickAdb"),
+      title: t(TOOL_DIALOG_KEYS[kind]),
       // 🔴 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
       //    → 词条里拆开存，这里拼回去。
       filter: [
@@ -815,7 +836,7 @@ async function browseTool(kind: "ffmpeg" | "adb"): Promise<void> {
 }
 
 /** 检查工具。 */
-async function checkTool(kind: "ffmpeg" | "adb"): Promise<void> {
+async function checkTool(kind: ToolKind): Promise<void> {
   if (!nativeBridgeAvailable) return;
   try {
     toolChecks.value[kind] = await hostApi.native.checkToolPath(
@@ -1361,6 +1382,44 @@ function messageOf(cause: unknown): string {
               <el-button
                 :disabled="!fileBridgeAvailable"
                 @click="browseTool('adb')"
+              >
+                {{ t("pages.settings.btn.browse") }}
+              </el-button>
+            </div>
+          </div>
+
+          <div class="settings__field-block">
+            <div class="settings__field-head">
+              <span class="settings__row-label">{{
+                t("pages.settings.tools.scrcpyPath")
+              }}</span>
+              <el-tag
+                v-if="toolChecks.scrcpy"
+                size="small"
+                :type="
+                  toolChecks.scrcpy.exists &&
+                  toolChecks.scrcpy.looksRight !== false
+                    ? 'success'
+                    : 'danger'
+                "
+                effect="plain"
+              >
+                {{ resultText(toolChecks.scrcpy) }}
+              </el-tag>
+              <span v-else class="settings__row-desc">{{
+                t("pages.settings.tools.scrcpyHint")
+              }}</span>
+            </div>
+            <div class="settings__inline">
+              <el-input
+                v-model="toolPaths.scrcpy"
+                :placeholder="t('pages.settings.tools.scrcpyPlaceholder')"
+                clearable
+                @blur="toolPaths.scrcpy.trim() && checkTool('scrcpy')"
+              />
+              <el-button
+                :disabled="!fileBridgeAvailable"
+                @click="browseTool('scrcpy')"
               >
                 {{ t("pages.settings.btn.browse") }}
               </el-button>

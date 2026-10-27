@@ -137,6 +137,8 @@ const zh = {
     completed: "同步完成",
     cancelled: "用户取消了同步",
     taskDone: "任务完成",
+    taskFailed: "任务失败：{detail}",
+    taskCanceled: "任务已取消",
   },
   /** 宿主失败回推的模板文案（宿主只回 messageKey + 参数） */
   errors: {
@@ -286,6 +288,8 @@ const en: PageMessages<typeof zh> = {
     completed: "Sync completed",
     cancelled: "Sync cancelled by the user",
     taskDone: "Task finished",
+    taskFailed: "Task failed: {detail}",
+    taskCanceled: "Task cancelled",
   },
   /** 宿主失败回推的模板文案（宿主只回 messageKey + 参数） */
   errors: {

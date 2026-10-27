@@ -24,10 +24,18 @@ public class MQTTHelper
     /// 构造带词条键的结果对象（界面文案走 <c>ResultMessageKey</c>，前端按语言渲染；
     /// <c>ResultMsg</c> 保留英文兜底）。
     /// </summary>
-    /// <param name="key">词条键（对应前端 <c>pages.mqttDebug.log.*</c>）。</param>
-    /// <param name="code">结果码（1 成功，-1 异常）。</param>
-    /// <param name="msg">英文兜底文案。</param>
-    /// <param name="ps">词条插值参数（键 == 词条占位符名）。</param>
+    /// <param name="key">
+    /// 词条键（对应前端 <c>pages.mqttDebug.log.*</c>）。
+    /// </param>
+    /// <param name="code">
+    /// 结果码（1 成功，-1 异常）。
+    /// </param>
+    /// <param name="msg">
+    /// 英文兜底文案。
+    /// </param>
+    /// <param name="ps">
+    /// 词条插值参数（键 == 词条占位符名）。
+    /// </param>
     private static ResultData_MQTT Tpl(string key, int code, string msg, params (string Key, object? Value)[] ps)
     {
         ResultData_MQTT data = new()
@@ -99,10 +107,18 @@ public class MQTTHelper
     /// <summary>
     /// 简易创建MQTTServer并运行-不使用加密
     /// </summary>
-    /// <param name="ip">IP</param>
-    /// <param name="port">端口</param>
-    /// <param name="withPersistentSessions">是否保持会话</param>
-    /// <param name="callback">处理方法</param>
+    /// <param name="ip">
+    /// IP
+    /// </param>
+    /// <param name="port">
+    /// 端口
+    /// </param>
+    /// <param name="withPersistentSessions">
+    /// 是否保持会话
+    /// </param>
+    /// <param name="callback">
+    /// 处理方法
+    /// </param>
     /// <returns></returns>
     public async Task<ResultData_MQTT> CreateMQTTServerAndStart(string ip, int port, bool withPersistentSessions, Action<ResultData_MQTT>? callback)
     {
@@ -203,8 +219,12 @@ public class MQTTHelper
     /// <summary>
     /// 发送消息-未写
     /// </summary>
-    /// <param name="Topic">主题</param>
-    /// <param name="msg">消息</param>
+    /// <param name="Topic">
+    /// 主题
+    /// </param>
+    /// <param name="msg">
+    /// 消息
+    /// </param>
     /// <returns></returns>
     public Task SedMessage(string Topic, string msg)
     {
@@ -337,8 +357,12 @@ public class MQTTHelper
     /// <summary>
     /// 创建MQTTClient并运行
     /// </summary>
-    /// <param name="mqttClientOptionsBuilder">MQTTClient连接配置</param>
-    /// <param name="callback">信息处理逻辑</param>
+    /// <param name="mqttClientOptionsBuilder">
+    /// MQTTClient连接配置
+    /// </param>
+    /// <param name="callback">
+    /// 信息处理逻辑
+    /// </param>
     /// <returns></returns>
     public async Task<ResultData_MQTT> CreateMQTTClientAndStart(MqttClientOptionsBuilder mqttClientOptionsBuilder, Action<ResultData_MQTT>? callback)
     {
@@ -376,11 +400,21 @@ public class MQTTHelper
     /// <summary>
     /// 简易创建MQTTClient并运行
     /// </summary>
-    /// <param name="mqttServerUrl">mqttServer的Url</param>
-    /// <param name="port">mqttServer的端口</param>
-    /// <param name="userName">认证用用户名</param>
-    /// <param name="userPassword">认证用密码</param>
-    /// <param name="callback">信息处理逻辑</param>
+    /// <param name="mqttServerUrl">
+    /// mqttServer的Url
+    /// </param>
+    /// <param name="port">
+    /// mqttServer的端口
+    /// </param>
+    /// <param name="userName">
+    /// 认证用用户名
+    /// </param>
+    /// <param name="userPassword">
+    /// 认证用密码
+    /// </param>
+    /// <param name="callback">
+    /// 信息处理逻辑
+    /// </param>
     /// <returns></returns>
     public async Task<ResultData_MQTT> CreateMQTTClientAndStart(string mqttServerUrl, int port, string userName, string userPassword, Action<ResultData_MQTT>? callback)
     {
@@ -478,7 +512,9 @@ public class MQTTHelper
     /// <summary>
     /// 订阅
     /// </summary>
-    /// <param name="topic">主题</param>
+    /// <param name="topic">
+    /// 主题
+    /// </param>
     public async void SubscribeAsync_Client(string topic)
     {
         ResultData_MQTT resultData_MQTT = new ResultData_MQTT();
@@ -500,7 +536,9 @@ public class MQTTHelper
     /// <summary>
     /// 退订阅
     /// </summary>
-    /// <param name="topic">主题</param>
+    /// <param name="topic">
+    /// 主题
+    /// </param>
     public async void UnsubscribeAsync_Client(string topic)
     {
         ResultData_MQTT resultData_MQTT = new ResultData_MQTT();
@@ -521,9 +559,15 @@ public class MQTTHelper
     /// <summary>
     /// 发布消息( 必须在成功连接以后才生效 )
     /// </summary>
-    /// <param name="topic">主题</param>
-    /// <param name="msg">信息</param>
-    /// <param name="retained">是否保留</param>
+    /// <param name="topic">
+    /// 主题
+    /// </param>
+    /// <param name="msg">
+    /// 信息
+    /// </param>
+    /// <param name="retained">
+    /// 是否保留
+    /// </param>
     /// <returns></returns>
     public async Task PublishAsync_Client(string topic, string msg, bool retained)
     {

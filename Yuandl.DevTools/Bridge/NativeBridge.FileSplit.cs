@@ -27,13 +27,17 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>切分服务（无状态）</summary>
+    /// <summary>
+    /// 切分服务（无状态）
+    /// </summary>
     private static readonly FileSplitService FileSplitServiceInstance = new();
 
     /// <summary>
     /// 探测文件信息（大小、可切分份数预估）。
     /// </summary>
-    /// <param name="path">源文件绝对路径</param>
+    /// <param name="path">
+    /// 源文件绝对路径
+    /// </param>
     public string FileSplitProbe(string path)
     {
         try
@@ -50,11 +54,21 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 切分文件。
     /// </summary>
-    /// <param name="path">源文件绝对路径</param>
-    /// <param name="mode">切分模式：<c>size</c>（按块大小）或 <c>count</c>（按份数均分）</param>
-    /// <param name="value">size 模式为每块 MB；count 模式为份数</param>
-    /// <param name="outDir">输出目录；空串则与源文件同目录</param>
-    /// <param name="computeHash">是否计算并记录 SHA-256（合并校验用，大文件较慢）</param>
+    /// <param name="path">
+    /// 源文件绝对路径
+    /// </param>
+    /// <param name="mode">
+    /// 切分模式：<c>size</c>（按块大小）或 <c>count</c>（按份数均分）
+    /// </param>
+    /// <param name="value">
+    /// size 模式为每块 MB；count 模式为份数
+    /// </param>
+    /// <param name="outDir">
+    /// 输出目录；空串则与源文件同目录
+    /// </param>
+    /// <param name="computeHash">
+    /// 是否计算并记录 SHA-256（合并校验用，大文件较慢）
+    /// </param>
     public async Task<string> FileSplitStart(string path, string mode, string value, string outDir, string computeHash)
     {
         _ = double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double numeric);
@@ -84,8 +98,12 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 合并分片。
     /// </summary>
-    /// <param name="firstPartPath">任一已存在的分片路径（据此定位同目录下的清单与全部分片）</param>
-    /// <param name="outputPath">合并后的输出路径；空串则以清单记录的原始文件名落到同目录</param>
+    /// <param name="firstPartPath">
+    /// 任一已存在的分片路径（据此定位同目录下的清单与全部分片）
+    /// </param>
+    /// <param name="outputPath">
+    /// 合并后的输出路径；空串则以清单记录的原始文件名落到同目录
+    /// </param>
     public async Task<string> FileSplitMerge(string firstPartPath, string outputPath)
     {
         try
@@ -114,7 +132,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 读取清单，列出可合并的分片组（供页面展示"待合成分片"）。
     /// </summary>
-    /// <param name="directory">要扫描的目录</param>
+    /// <param name="directory">
+    /// 要扫描的目录
+    /// </param>
     public string FileSplitList(string directory)
     {
         try

@@ -35,13 +35,19 @@ namespace Yuandl.DevTools.Services.Config;
 /// </remarks>
 internal static class AppSettingsFile
 {
-    /// <summary>配置文件名。</summary>
+    /// <summary>
+    /// 配置文件名。
+    /// </summary>
     public const string FileName = "appsettings.json";
 
-    /// <summary>项目标记文件 —— 用它认"这是 Yuandl.DevTools 的项目根目录"。</summary>
+    /// <summary>
+    /// 项目标记文件 —— 用它认"这是 Yuandl.DevTools 的项目根目录"。
+    /// </summary>
     private const string ProjectMarker = "Yuandl.DevTools.csproj";
 
-    /// <summary>向上查找项目根的最大层数（<c>bin/x64/Debug/net8.0-windows</c> 是 4 层，留足余量）。</summary>
+    /// <summary>
+    /// 向上查找项目根的最大层数（<c>bin/x64/Debug/net8.0-windows</c> 是 4 层，留足余量）。
+    /// </summary>
     private const int MaxUpLevels = 8;
 
     /// <summary>
@@ -108,10 +114,14 @@ internal static class AppSettingsFile
         return ProjectDirectory ?? AppContext.BaseDirectory;
     }
 
-    /// <summary>配置文件路径 —— <b>唯一的可写落点</b>（设置页读写的就是它）。</summary>
+    /// <summary>
+    /// 配置文件路径 —— <b>唯一的可写落点</b>（设置页读写的就是它）。
+    /// </summary>
     public static string LiveFilePath { get; } = Path.Combine(LiveDirectory, FileName);
 
-    /// <summary>依次给出可能存放配置的目录（可写落点优先，exe 目录/工作目录兜底且去重）。</summary>
+    /// <summary>
+    /// 依次给出可能存放配置的目录（可写落点优先，exe 目录/工作目录兜底且去重）。
+    /// </summary>
     public static IEnumerable<string> CandidateDirectories()
     {
         // 🔴 可写落点排第一：读写同源，读到它说明这就是用户正在改的那份
@@ -153,7 +163,9 @@ internal static class AppSettingsFile
         }
     }
 
-    /// <summary>可写落点之外、第一个已存在的配置文件 —— 即"随包分发的默认值/种子"。</summary>
+    /// <summary>
+    /// 可写落点之外、第一个已存在的配置文件 —— 即"随包分发的默认值/种子"。
+    /// </summary>
     public static string? FindSeedFile()
     {
         foreach (string dir in CandidateDirectories())
@@ -188,8 +200,12 @@ internal static class AppSettingsFile
     /// 却另外挂了个同名标量"的怪配置被简写分支抢走。
     /// </para>
     /// </remarks>
-    /// <param name="sectionName">根段名（如 <c>Ffmpeg</c> / <c>Adb</c>）。</param>
-    /// <param name="key">对象形态里的属性名，默认 <c>Path</c>。</param>
+    /// <param name="sectionName">
+    /// 根段名（如 <c>Ffmpeg</c> / <c>Adb</c>）。
+    /// </param>
+    /// <param name="key">
+    /// 对象形态里的属性名，默认 <c>Path</c>。
+    /// </param>
     public static string? ReadPathValue(string sectionName, string key = "Path")
     {
         // ① 标准形态：{ "Ffmpeg": { "Path": "…" } }
@@ -213,7 +229,9 @@ internal static class AppSettingsFile
     /// 配置缺失**不是异常**：调用方据此降级（数据库回 <c>DbNotConfigured</c>，
     /// AI 平台回"未配置密钥"），应用照常启动。
     /// </remarks>
-    /// <param name="path">属性路径，至少一段。</param>
+    /// <param name="path">
+    /// 属性路径，至少一段。
+    /// </param>
     public static string? ReadString(params string[] path)
     {
         if (path.Length == 0)

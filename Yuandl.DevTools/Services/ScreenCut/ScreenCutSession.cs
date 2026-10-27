@@ -29,20 +29,28 @@ internal sealed class ScreenCutSession
 {
     private readonly Dispatcher _dispatcher;
 
-    /// <summary>把宿主主窗口最小化 / 还原（截图前先最小化主窗）。</summary>
+    /// <summary>
+    /// 把宿主主窗口最小化 / 还原（截图前先最小化主窗）。
+    /// </summary>
     private Action<bool>? _setHostWindowMinimized;
 
     private ScreenCutOverlayWindow? _overlay;
 
-    /// <summary>是否已经走过收尾（避免重复关窗 / 重复回推）。</summary>
+    /// <summary>
+    /// 是否已经走过收尾（避免重复关窗 / 重复回推）。
+    /// </summary>
     private bool _finished;
 
     internal ScreenCutSession(Dispatcher dispatcher) => _dispatcher = dispatcher;
 
-    /// <summary>会话收尾（完成 / 落盘 / 取消）。</summary>
+    /// <summary>
+    /// 会话收尾（完成 / 落盘 / 取消）。
+    /// </summary>
     public event Action<ScreenCutResult>? Finished;
 
-    /// <summary>覆盖层是否活着（选区内也算）。</summary>
+    /// <summary>
+    /// 覆盖层是否活着（选区内也算）。
+    /// </summary>
     public bool IsActive => _overlay is not null;
 
     /// <summary>
@@ -136,7 +144,9 @@ internal sealed class ScreenCutSession
         return new Rect(left, top, right - left, bottom - top);
     }
 
-    /// <summary>把指定窗口抢到前台（AttachThreadInput 方案）。</summary>
+    /// <summary>
+    /// 把指定窗口抢到前台（AttachThreadInput 方案）。
+    /// </summary>
     private static void BringToFront(Window window)
     {
         IntPtr handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
@@ -164,7 +174,9 @@ internal sealed class ScreenCutSession
     // 覆盖层回调
     // ------------------------------------------------------------------
 
-    /// <summary>完成：复制剪贴板 → 回推成品 → 收尾。</summary>
+    /// <summary>
+    /// 完成：复制剪贴板 → 回推成品 → 收尾。
+    /// </summary>
     private void OnOverlayCompleted(System.Drawing.Bitmap bitmap)
     {
         if (_finished)
@@ -205,7 +217,9 @@ internal sealed class ScreenCutSession
         Finish(new ScreenCutResult(false, null, base64, width, height, copied, noticeKey));
     }
 
-    /// <summary>保存到文件：存完即收尾（不回填图片、不复制剪贴板）。</summary>
+    /// <summary>
+    /// 保存到文件：存完即收尾（不回填图片、不复制剪贴板）。
+    /// </summary>
     private void OnOverlaySaved(string path) =>
         Finish(new ScreenCutResult(false, path, null, 0, 0, false, "savedTo", new { path }));
 
@@ -243,7 +257,9 @@ internal sealed class ScreenCutSession
     private void OnOverlayCanceled() =>
         Finish(new ScreenCutResult(true, null, null, 0, 0, false));
 
-    /// <summary>用户 Alt+F4 / 窗口被外力关掉 —— 不能把会话留在半途。</summary>
+    /// <summary>
+    /// 用户 Alt+F4 / 窗口被外力关掉 —— 不能把会话留在半途。
+    /// </summary>
     private void OnOverlayClosed(object? sender, EventArgs e)
     {
         if (!_finished)
@@ -289,7 +305,9 @@ internal sealed class ScreenCutSession
         Finished?.Invoke(result);
     }
 
-    /// <summary>外部（页面卸载 / 主窗口关闭）要求立刻收尾。</summary>
+    /// <summary>
+    /// 外部（页面卸载 / 主窗口关闭）要求立刻收尾。
+    /// </summary>
     public void Abort()
     {
         if (!_finished)

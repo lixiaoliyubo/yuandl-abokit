@@ -1,6 +1,9 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
+import { CircleClose } from '@element-plus/icons-vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
+import { useFirstLoad } from '@/composables/useFirstLoad'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
@@ -26,6 +29,9 @@ const nativeBridgeAvailable = isDomainAvailable('native')
 
 const processes = ref<ProcessInfo[]>([])
 const loading = ref(false)
+
+/** 首屏加载态：初次进入显示骨架屏，内部刷新保留表格遮罩。 */
+const { firstLoad, markLoaded } = useFirstLoad()
 
 /**
  * 可排序列的循环状态：只留升 / 降两态。
@@ -53,7 +59,11 @@ function sortByName(a: ProcessInfo, b: ProcessInfo): number {
 
 /** 刷新数据。 */
 async function refresh(): Promise<void> {
-  if (!nativeBridgeAvailable) return
+  // 🔴 宿主不可用时直接返回 —— 但必须结束首屏骨架，否则页面永远停在骨架屏
+  if (!nativeBridgeAvailable) {
+    markLoaded()
+    return
+  }
   loading.value = true
   try {
     const list = await hostApi.native.listProcesses()
@@ -66,6 +76,7 @@ async function refresh(): Promise<void> {
     ElMessage.error(t('pages.process.errRefresh', { msg: formatHostError(cause) }))
   } finally {
     loading.value = false
+    markLoaded()
   }
 }
 
@@ -92,8 +103,12 @@ async function onKill(process: ProcessInfo): Promise<void> {
       </div>
     </el-card>
 
+    <!-- 🔴 首屏用骨架屏占位；内部刷新保留表格遮罩，不清空结构 -->
+    <PageSkeleton v-if="firstLoad" variant="list" :rows="10" />
+
     <!-- 列表默认由宿主按内存降序返回，故 default-sort 指向内存列（箭头与数据一致） -->
     <el-table
+      v-else
       :data="processes"
       size="small"
       border
@@ -133,9 +148,9 @@ async function onKill(process: ProcessInfo): Promise<void> {
           </span>
         </template>
       </el-table-column>
-      <el-table-column :label="t('pages.process.colActions')" width="90" fixed="right">
+      <el-table-column :label="t('pages.process.colActions')" width="110" align="center" fixed="right">
         <template #default="{ row }">
-          <el-button size="small" type="danger" @click="onKill(row)">{{ t('pages.process.kill') }}</el-button>
+          <el-button :icon="CircleClose" link type="danger" @click="onKill(row)">{{ t('pages.process.kill') }}</el-button>
         </template>
       </el-table-column>
     </el-table>

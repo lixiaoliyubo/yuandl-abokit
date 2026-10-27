@@ -21,7 +21,9 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>磁盘占用服务（无状态）</summary>
+    /// <summary>
+    /// 磁盘占用服务（无状态）
+    /// </summary>
     private static readonly DiskUsageService DiskUsageServiceInstance = new();
 
     /// <summary>
@@ -44,8 +46,12 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 扫描一个目录的占用（递归统计体积，返回其直接子项）。
     /// </summary>
-    /// <param name="path">目录绝对路径；传空串则返回驱动器清单</param>
-    /// <param name="maxChildren">本层最多返回多少子项（超出合并为"其它"），钳制在 10–2000</param>
+    /// <param name="path">
+    /// 目录绝对路径；传空串则返回驱动器清单
+    /// </param>
+    /// <param name="maxChildren">
+    /// 本层最多返回多少子项（超出合并为"其它"），钳制在 10–2000
+    /// </param>
     public async Task<string> DiskUsageScan(string path, string maxChildren)
     {
         _ = int.TryParse(maxChildren, out int max);
@@ -140,7 +146,9 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>列举驱动器容量（顶部条形图；不递归，很快）。</summary>
+    /// <summary>
+    /// 列举驱动器容量（顶部条形图；不递归，很快）。
+    /// </summary>
     public string DiskUsageDrives()
     {
         try

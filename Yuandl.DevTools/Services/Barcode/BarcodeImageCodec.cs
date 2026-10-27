@@ -18,9 +18,15 @@ namespace Yuandl.DevTools.Services.Barcode;
 /// </remarks>
 internal static class BarcodeImageCodec
 {
-    /// <summary>把位图编码为 <b>PNG</b> 的 Base64。</summary>
-    /// <param name="bitmap">源位图（本方法不释放它）。</param>
-    /// <returns>PNG 的 Base64 字符串。</returns>
+    /// <summary>
+    /// 把位图编码为 <b>PNG</b> 的 Base64。
+    /// </summary>
+    /// <param name="bitmap">
+    /// 源位图（本方法不释放它）。
+    /// </param>
+    /// <returns>
+    /// PNG 的 Base64 字符串。
+    /// </returns>
     /// <remarks>
     /// PNG 是**无损**的：这是端到端「出图 SHA256 逐字节比对」能成立的前提。
     /// 若这里改成 JPEG，同一张二维码每次编码都会因量化表而略有差异，基准就失效了。
@@ -35,8 +41,12 @@ internal static class BarcodeImageCodec
     /// <summary>
     /// 把位图编码为 <b>JPEG</b> 的 Base64（摄像头实时预览帧专用）。
     /// </summary>
-    /// <param name="bitmap">源位图（本方法不释放它）。</param>
-    /// <returns>JPEG 的 Base64 字符串。</returns>
+    /// <param name="bitmap">
+    /// 源位图（本方法不释放它）。
+    /// </param>
+    /// <returns>
+    /// JPEG 的 Base64 字符串。
+    /// </returns>
     /// <remarks>
     /// <para>
     /// 🔴 <b>预览帧用 JPEG 是故意偏离"无损"的地方，理由是可量化的</b>：
@@ -61,8 +71,12 @@ internal static class BarcodeImageCodec
     /// <summary>
     /// 把 PNG 的 Base64 解码回位图（识别路径用）。
     /// </summary>
-    /// <param name="base64">Base64（容许带 <c>data:image/...;base64,</c> 前缀，前端页面常这么传）。</param>
-    /// <returns>解码出的位图；调用方负责释放。</returns>
+    /// <param name="base64">
+    /// Base64（容许带 <c>data:image/...;base64,</c> 前缀，前端页面常这么传）。
+    /// </param>
+    /// <returns>
+    /// 解码出的位图；调用方负责释放。
+    /// </returns>
     /// <remarks>
     /// 与 <see cref="Base64ToBitmapSource"/> 的区别：这里产出 <see cref="Bitmap"/>（GDI+），
     /// ZXing 的解码器只吃这一种；WPF 那侧属于显示层，不进识别链路。
@@ -78,8 +92,12 @@ internal static class BarcodeImageCodec
         return new Bitmap(decoded);
     }
 
-    /// <summary>把 Base64 转为 WPF 位图源。</summary>
-    /// <param name="base64">Base64 图像数据。</param>
+    /// <summary>
+    /// 把 Base64 转为 WPF 位图源。
+    /// </summary>
+    /// <param name="base64">
+    /// Base64 图像数据。
+    /// </param>
     /// <remarks>
     /// <c>CacheOption = OnLoad</c> + <c>Freeze()</c> 两处都不能去掉：前者保证流可被释放，
     /// 后者让这个对象能跨线程用（宿主方法在线程池线程上被调用）。
@@ -99,9 +117,15 @@ internal static class BarcodeImageCodec
         return bitmapImage;
     }
 
-    /// <summary>把位图存成 PNG 文件（本地图片仓库用；目录须已存在）。</summary>
-    /// <param name="bitmap">源位图。</param>
-    /// <param name="filePath">目标文件路径（调用方保证以 <c>.png</c> 结尾）。</param>
+    /// <summary>
+    /// 把位图存成 PNG 文件（本地图片仓库用；目录须已存在）。
+    /// </summary>
+    /// <param name="bitmap">
+    /// 源位图。
+    /// </param>
+    /// <param name="filePath">
+    /// 目标文件路径（调用方保证以 <c>.png</c> 结尾）。
+    /// </param>
     /// <remarks>
     /// 直接走 <see cref="Bitmap.Save(string, ImageFormat)"/>，**不经过** WPF 编码器 ——
     /// 因为这里的目标格式已经由调用方确定是 PNG，没必要承担
@@ -121,8 +145,12 @@ internal static class BarcodeImageCodec
     /// <summary>
     /// 把 WPF 位图源保存到文件。
     /// </summary>
-    /// <param name="image">WPF 位图源。</param>
-    /// <param name="filePath">目标路径（**扩展名决定编码格式**）。</param>
+    /// <param name="image">
+    /// WPF 位图源。
+    /// </param>
+    /// <param name="filePath">
+    /// 目标路径（**扩展名决定编码格式**）。
+    /// </param>
     /// <remarks>
     /// 🔴 <b>编码器怪癖</b>：只有 <c>.png</c> 走 PNG，<b>其余一切扩展名（含 <c>.bmp</c>）都落成 JPEG</b>。
     /// 已验证的后果：另存为 <c>a.bmp</c> 得到的其实是 JPEG 字节（magic <c>ffd8ffe0</c>），
@@ -140,7 +168,9 @@ internal static class BarcodeImageCodec
     /// <summary>
     /// 按扩展名挑编码器（<b>怪癖见调用方备注</b>）。
     /// </summary>
-    /// <param name="filePath">文件路径。</param>
+    /// <param name="filePath">
+    /// 文件路径。
+    /// </param>
     private static BitmapEncoder GetBitmapEncoder(string filePath)
     {
         string extName = Path.GetExtension(filePath).ToLowerInvariant();
@@ -149,8 +179,12 @@ internal static class BarcodeImageCodec
             : new JpegBitmapEncoder();
     }
 
-    /// <summary>去掉 <c>data:image/png;base64,</c> 这类前缀（没有前缀时原样返回）。</summary>
-    /// <param name="value">可能是 Data URI 的字符串。</param>
+    /// <summary>
+    /// 去掉 <c>data:image/png;base64,</c> 这类前缀（没有前缀时原样返回）。
+    /// </summary>
+    /// <param name="value">
+    /// 可能是 Data URI 的字符串。
+    /// </param>
     /// <remarks>
     /// 前端页面常把裸 Base64 交给宿主，但**不排除**有页面顺手带上前缀，
     /// 故在入口处统一容错 —— 成本是一次 <c>IndexOf</c>，收益是不会因为一个前缀整页报错。

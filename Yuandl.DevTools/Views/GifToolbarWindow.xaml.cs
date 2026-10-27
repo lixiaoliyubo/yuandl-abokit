@@ -23,13 +23,19 @@ namespace Yuandl.DevTools.Views;
 /// </remarks>
 public partial class GifToolbarWindow : Window
 {
-    /// <summary>点"开始录制"/"暂停"/"继续"。</summary>
+    /// <summary>
+    /// 点"开始录制"/"暂停"/"继续"。
+    /// </summary>
     public event Action? ToggleRequested;
 
-    /// <summary>点"取消"。</summary>
+    /// <summary>
+    /// 点"取消"。
+    /// </summary>
     public event Action? CancelRequested;
 
-    /// <summary>点"完成"。</summary>
+    /// <summary>
+    /// 点"完成"。
+    /// </summary>
     public event Action? FinishRequested;
 
     public GifToolbarWindow()
@@ -61,9 +67,15 @@ public partial class GifToolbarWindow : Window
     /// <summary>
     /// 按会话阶段刷新按钮文案与可用性。
     /// </summary>
-    /// <param name="phase">当前阶段。</param>
-    /// <param name="timerText">计时文本（<c>mm:ss</c>）。</param>
-    /// <param name="infoText">右侧信息（区域尺寸 / 帧数）。</param>
+    /// <param name="phase">
+    /// 当前阶段。
+    /// </param>
+    /// <param name="timerText">
+    /// 计时文本（<c>mm:ss</c>）。
+    /// </param>
+    /// <param name="infoText">
+    /// 右侧信息（区域尺寸 / 帧数）。
+    /// </param>
     public void UpdateState(GifRecorderPhase phase, string timerText, string infoText)
     {
         TimerText.Text = timerText;

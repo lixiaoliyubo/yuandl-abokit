@@ -6,11 +6,21 @@ using Yuandl.Extensions.Speech;
 
 namespace Yuandl.DevTools.Services.Speech;
 
-/// <summary>合成/批量状态快照（经 <c>tts.state</c> 推送前端）。</summary>
-/// <param name="Playing">正在合成/播放。</param>
-/// <param name="BatchRunning">批量任务执行中。</param>
-/// <param name="ProgressKey">批量进度词条键后缀（前端拼 `pages.textToSpeech.batchProgress.*`）。</param>
-/// <param name="ProgressParams">词条占位符参数（当前序号 / 总数 / 文件名等）。</param>
+/// <summary>
+/// 合成/批量状态快照（经 <c>tts.state</c> 推送前端）。
+/// </summary>
+/// <param name="Playing">
+/// 正在合成/播放。
+/// </param>
+/// <param name="BatchRunning">
+/// 批量任务执行中。
+/// </param>
+/// <param name="ProgressKey">
+/// 批量进度词条键后缀（前端拼 `pages.textToSpeech.batchProgress.*`）。
+/// </param>
+/// <param name="ProgressParams">
+/// 词条占位符参数（当前序号 / 总数 / 文件名等）。
+/// </param>
 public sealed record TtsSnapshot(
     bool Playing,
     bool BatchRunning,
@@ -38,13 +48,19 @@ internal sealed class TextToSpeechSession
     private string? _progressKey;
     private object? _progressParams;
 
-    /// <summary>状态变化（合成开始/结束、批量进度/收尾）。</summary>
+    /// <summary>
+    /// 状态变化（合成开始/结束、批量进度/收尾）。
+    /// </summary>
     public event Action<TtsSnapshot>? StateChanged;
 
-    /// <summary>音色清单（内嵌 voices_list.json，322 条；懒加载一次）。</summary>
+    /// <summary>
+    /// 音色清单（内嵌 voices_list.json，322 条；懒加载一次）。
+    /// </summary>
     public List<VoiceInfo> GetVoiceInfos() => _voices ??= _tts.GetVoiceInfos();
 
-    /// <summary>取指定简名的音色；找不到返回 null（调用方转"请先选择语言、人物"）。</summary>
+    /// <summary>
+    /// 取指定简名的音色；找不到返回 null（调用方转"请先选择语言、人物"）。
+    /// </summary>
     public VoiceInfo? FindVoice(string shortName) =>
         GetVoiceInfos().FirstOrDefault(a => a.ShortName == shortName);
 
@@ -68,14 +84,18 @@ internal sealed class TextToSpeechSession
         return Snapshot();
     }
 
-    /// <summary>停止合成/播放/批量（取消共用令牌）。幂等。</summary>
+    /// <summary>
+    /// 停止合成/播放/批量（取消共用令牌）。幂等。
+    /// </summary>
     public TtsSnapshot Stop()
     {
         _token?.Cancel();
         return Snapshot();
     }
 
-    /// <summary>把上一次合成留在内存里的音频字节写到指定路径。</summary>
+    /// <summary>
+    /// 把上一次合成留在内存里的音频字节写到指定路径。
+    /// </summary>
     public bool DownloadAudio(string savePath) => _tts.DownloadAudio(savePath);
 
     /// <summary>

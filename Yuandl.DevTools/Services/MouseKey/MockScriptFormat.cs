@@ -3,12 +3,24 @@ namespace Yuandl.DevTools.Services.MouseKey;
 /// <summary>
 /// 录制脚本的一行 —— 解析结果。
 /// </summary>
-/// <param name="Kind"><c>Mouse</c> / <c>Keyboard</c>。</param>
-/// <param name="Button">鼠标键名（Mouse 行有效）。</param>
-/// <param name="Delta">滚轮增量（Mouse+Wheel 有效）。</param>
-/// <param name="X">物理像素 X（Mouse 行有效）。</param>
-/// <param name="Y">物理像素 Y（Mouse 行有效）。</param>
-/// <param name="Keys">虚拟键码集合（Keyboard 行有效）。</param>
+/// <param name="Kind">
+/// <c>Mouse</c> / <c>Keyboard</c>。
+/// </param>
+/// <param name="Button">
+/// 鼠标键名（Mouse 行有效）。
+/// </param>
+/// <param name="Delta">
+/// 滚轮增量（Mouse+Wheel 有效）。
+/// </param>
+/// <param name="X">
+/// 物理像素 X（Mouse 行有效）。
+/// </param>
+/// <param name="Y">
+/// 物理像素 Y（Mouse 行有效）。
+/// </param>
+/// <param name="Keys">
+/// 虚拟键码集合（Keyboard 行有效）。
+/// </param>
 internal readonly record struct MockActionLine(
     string Kind,
     string Button,
@@ -41,7 +53,9 @@ internal readonly record struct MockActionLine(
 /// </remarks>
 internal static class MockScriptFormat
 {
-    /// <summary>键名 → 虚拟键码（仅收录录制端会产出的键）。</summary>
+    /// <summary>
+    /// 键名 → 虚拟键码（仅收录录制端会产出的键）。
+    /// </summary>
     /// <remarks>
     /// 键名用 .NET <c>Keys</c> 枚举名的大写形式（如 <c>A</c> / <c>CONTROL</c> / <c>F5</c>）。
     /// </remarks>
@@ -74,7 +88,9 @@ internal static class MockScriptFormat
         ["OEM_4"] = 0xDB, ["OEM_5"] = 0xDC, ["OEM_6"] = 0xDD, ["OEM_7"] = 0xDE,
     };
 
-    /// <summary>虚拟键码 → 录制时写入脚本的键名（录制端用）。</summary>
+    /// <summary>
+    /// 虚拟键码 → 录制时写入脚本的键名（录制端用）。
+    /// </summary>
     /// <remarks>
     /// 反向表由 <see cref="KeyNames"/> 派生。归一名（<c>CONTROL</c> 优先于 <c>LCONTROL</c>）
     /// 靠**先注册者胜**保证 —— 字典插入顺序里 <c>CONTROL</c> 在 <c>LCONTROL</c> 之前。
@@ -93,11 +109,15 @@ internal static class MockScriptFormat
         return map;
     }
 
-    /// <summary>把虚拟键码转成脚本里的键名；未收录时回退为 <c>VK_XX</c> 并在解析端跳过。</summary>
+    /// <summary>
+    /// 把虚拟键码转成脚本里的键名；未收录时回退为 <c>VK_XX</c> 并在解析端跳过。
+    /// </summary>
     public static string KeyNameOf(ushort virtualKey) =>
         ReverseKeyNames.TryGetValue(virtualKey, out string? name) ? name : $"VK_{virtualKey:X2}";
 
-    /// <summary>解析键名；未知返回 <see langword="false"/>。</summary>
+    /// <summary>
+    /// 解析键名；未知返回 <see langword="false"/>。
+    /// </summary>
     public static bool TryParseKey(string name, out ushort virtualKey) =>
         KeyNames.TryGetValue(name.Trim(), out virtualKey);
 

@@ -8,28 +8,48 @@ using Yuandl.DevTools.Services.RegistryWrap;
 
 namespace Yuandl.DevTools.Services.Optimize;
 
-/// <summary>系统优化设置项的分组。</summary>
+/// <summary>
+/// 系统优化设置项的分组。
+/// </summary>
 internal static class OptimizeGroups
 {
-    /// <summary>开关设置</summary>
+    /// <summary>
+    /// 开关设置
+    /// </summary>
     public const string Switch = "switch";
 
-    /// <summary>行为设置</summary>
+    /// <summary>
+    /// 行为设置
+    /// </summary>
     public const string Behavior = "behavior";
 
-    /// <summary>WIN11 专有</summary>
+    /// <summary>
+    /// WIN11 专有
+    /// </summary>
     public const string Win11 = "win11";
 }
 
 /// <summary>
 /// 系统优化设置项定义（读/写各一条委托，表驱动）。
 /// </summary>
-/// <param name="Tag">标识（同时是前端词条 <c>pages.winsOptimizer.setting.&lt;tag&gt;</c> 的键）。</param>
-/// <param name="Group">所属分组。</param>
-/// <param name="Kind">取值类型：<c>bool</c> 或 <c>int</c>。</param>
-/// <param name="Read">读取当前值。</param>
-/// <param name="Write">写入值（下拉传 int，开关传 bool），返回是否成功。</param>
-/// <param name="Snapshot">写入前要留底的注册表位置（可为空：该项不参与快照/撤销）。</param>
+/// <param name="Tag">
+/// 标识（同时是前端词条 <c>pages.winsOptimizer.setting.&lt;tag&gt;</c> 的键）。
+/// </param>
+/// <param name="Group">
+/// 所属分组。
+/// </param>
+/// <param name="Kind">
+/// 取值类型：<c>bool</c> 或 <c>int</c>。
+/// </param>
+/// <param name="Read">
+/// 读取当前值。
+/// </param>
+/// <param name="Write">
+/// 写入值（下拉传 int，开关传 bool），返回是否成功。
+/// </param>
+/// <param name="Snapshot">
+/// 写入前要留底的注册表位置（可为空：该项不参与快照/撤销）。
+/// </param>
 /// <remarks>
 /// 🔴 <b>不携带界面文案</b>：复选框名称与悬停说明由前端按 <see cref="Tag"/> 取词条，
 /// 宿主只回标签标识 —— 避免中英词条在宿主侧分叉。
@@ -42,19 +62,35 @@ internal sealed record SettingDefinition(
     Func<object, bool> Write,
     SettingSnapshotTarget? Snapshot = null);
 
-/// <summary>设置写入失败的原因（🔴 文案归前端：只给词条键 + 参数）。</summary>
-/// <param name="MessageKey">词条键（<c>pages.winsOptimizer.fail.*</c>）。</param>
-/// <param name="MessageParams">词条命名参数（如 <c>{ nameKey }</c> 指向设置项名称词条）。</param>
-/// <param name="Detail">自由文本详情（异常原文等，属数据，可为空）。</param>
+/// <summary>
+/// 设置写入失败的原因（🔴 文案归前端：只给词条键 + 参数）。
+/// </summary>
+/// <param name="MessageKey">
+/// 词条键（<c>pages.winsOptimizer.fail.*</c>）。
+/// </param>
+/// <param name="MessageParams">
+/// 词条命名参数（如 <c>{ nameKey }</c> 指向设置项名称词条）。
+/// </param>
+/// <param name="Detail">
+/// 自由文本详情（异常原文等，属数据，可为空）。
+/// </param>
 public sealed record SettingFailure(
     string MessageKey,
     Dictionary<string, string>? MessageParams = null,
     string? Detail = null);
 
-/// <summary>设置项写入前要留底的注册表位置。</summary>
-/// <param name="Hive">根键（<c>cu</c> = HKCU，<c>lm</c> = HKLM）。</param>
-/// <param name="Path">键路径。</param>
-/// <param name="Names">该次写入会改动的值名（可能多个，如「关闭默认共享」同时写两个值）。</param>
+/// <summary>
+/// 设置项写入前要留底的注册表位置。
+/// </summary>
+/// <param name="Hive">
+/// 根键（<c>cu</c> = HKCU，<c>lm</c> = HKLM）。
+/// </param>
+/// <param name="Path">
+/// 键路径。
+/// </param>
+/// <param name="Names">
+/// 该次写入会改动的值名（可能多个，如「关闭默认共享」同时写两个值）。
+/// </param>
 internal sealed record SettingSnapshotTarget(string Hive, string Path, params string[] Names);
 
 /// <summary>
@@ -89,16 +125,24 @@ internal static class WinsOptimizerService
     /// </remarks>
     private const string CuShellExtensionsBlocked = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked";
 
-    /// <summary>「恢复经典资源管理器」要屏蔽的 shell 扩展 CLSID。</summary>
+    /// <summary>
+    /// 「恢复经典资源管理器」要屏蔽的 shell 扩展 CLSID。
+    /// </summary>
     private const string ExplorerClassicClsid = "{e2bf9676-5f8f-435c-97eb-11607a5bedf7}";
 
-    /// <summary>「恢复经典右键菜单」的父键（CLSID 分支）—— 关闭时整分支删除。</summary>
+    /// <summary>
+    /// 「恢复经典右键菜单」的父键（CLSID 分支）—— 关闭时整分支删除。
+    /// </summary>
     private const string ClassicContextMenuClsid = @"SOFTWARE\CLASSES\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
 
-    /// <summary>「恢复经典右键菜单」的 <c>InprocServer32</c> 子键（默认值置空即启用）。</summary>
+    /// <summary>
+    /// 「恢复经典右键菜单」的 <c>InprocServer32</c> 子键（默认值置空即启用）。
+    /// </summary>
     private const string ClassicContextMenuInproc = ClassicContextMenuClsid + @"\InprocServer32";
 
-    /// <summary>「隐藏快捷方式小箭头」的设置标识（需要在 <see cref="ApplySetting"/> 里单独做前置校验）。</summary>
+    /// <summary>
+    /// 「隐藏快捷方式小箭头」的设置标识（需要在 <see cref="ApplySetting"/> 里单独做前置校验）。
+    /// </summary>
     private const string ShellIconsTag = "ShellIcons";
     private const string LmImmersive = @"Software\Microsoft\Windows\CurrentVersion\ImmersiveShell";
     private const string LmLanman = @"SYSTEM\CurrentControlSet\Services\lanmanserver\parameters";
@@ -108,7 +152,9 @@ internal static class WinsOptimizerService
 
     private static IRegistryKey Lm => WindowsRegistry.LocalMachine;
 
-    /// <summary>全部设置项。</summary>
+    /// <summary>
+    /// 全部设置项。
+    /// </summary>
     private static readonly IReadOnlyList<SettingDefinition> s_settings = BuildSettings();
 
     private static bool SetInt(IRegistryKey root, string path, string name, int value) => root.SetValue(path, name, value);
@@ -120,9 +166,15 @@ internal static class WinsOptimizerService
     /// <summary>
     /// 删除**整个子键（含其下全部子键与值）** —— 对应旧代码的 <c>DeleteValue(path, null)</c>。
     /// </summary>
-    /// <param name="root">根键。</param>
-    /// <param name="path">要删除的键路径。</param>
-    /// <returns>键已不存在返回 <see langword="true"/>（删除成功或本来就没有）。</returns>
+    /// <param name="root">
+    /// 根键。
+    /// </param>
+    /// <param name="path">
+    /// 要删除的键路径。
+    /// </param>
+    /// <returns>
+    /// 键已不存在返回 <see langword="true"/>（删除成功或本来就没有）。
+    /// </returns>
     /// <remarks>
     /// 🔴 <b>调用前必须确认该键是"本工具独占"的</b>：<c>Shell Extensions\Blocked</c> 这类
     /// **系统/第三方共享键**绝不能用它 —— 里面有别的软件登记的项，整键删除会连带清掉它们。
@@ -154,10 +206,18 @@ internal static class WinsOptimizerService
     /// <summary>
     /// 删除**本工具写入的单个值**，并且只在"该键已空"时顺带清理空键。
     /// </summary>
-    /// <param name="root">根键。</param>
-    /// <param name="path">键路径（不受影响，只可能在其变空后被删除）。</param>
-    /// <param name="name">要删除的值名。</param>
-    /// <returns>值已不存在（删除成功或本来就没有）返回 <see langword="true"/>。</returns>
+    /// <param name="root">
+    /// 根键。
+    /// </param>
+    /// <param name="path">
+    /// 键路径（不受影响，只可能在其变空后被删除）。
+    /// </param>
+    /// <param name="name">
+    /// 要删除的值名。
+    /// </param>
+    /// <returns>
+    /// 值已不存在（删除成功或本来就没有）返回 <see langword="true"/>。
+    /// </returns>
     /// <remarks>
     /// 🔴 <b>为什么不能用 <see cref="DelSubKey"/></b>：<c>Shell Extensions\Blocked</c> 是
     /// **全系统共享**的注册表键 —— 其他 shell 扩展、其他优化工具都会往里面登记 CLSID。
@@ -186,7 +246,9 @@ internal static class WinsOptimizerService
         return true;
     }
 
-    /// <summary>键已无任何值与子键时，删除该空键（只删这一层，不动父级）。</summary>
+    /// <summary>
+    /// 键已无任何值与子键时，删除该空键（只删这一层，不动父级）。
+    /// </summary>
     private static void PruneIfEmpty(IRegistryKey root, string path)
     {
         try
@@ -234,11 +296,21 @@ internal static class WinsOptimizerService
     [ThreadStatic]
     private static RegistryKeyCacheScope? t_readScope;
 
-    /// <summary>读一个值：优先走当前作用域的键缓存，无缓存时退化为直接打开。</summary>
-    /// <param name="root">根键。</param>
-    /// <param name="path">子键路径。</param>
-    /// <param name="name">值名。</param>
-    /// <param name="defaultValue">缺省值（键/值不存在时返回）。</param>
+    /// <summary>
+    /// 读一个值：优先走当前作用域的键缓存，无缓存时退化为直接打开。
+    /// </summary>
+    /// <param name="root">
+    /// 根键。
+    /// </param>
+    /// <param name="path">
+    /// 子键路径。
+    /// </param>
+    /// <param name="name">
+    /// 值名。
+    /// </param>
+    /// <param name="defaultValue">
+    /// 缺省值（键/值不存在时返回）。
+    /// </param>
     private static T ReadValue<T>(IRegistryKey root, string path, string name, object? defaultValue = null)
     {
         RegistryKeyCacheScope? scope = t_readScope;
@@ -267,10 +339,18 @@ internal static class WinsOptimizerService
     private static T ReadValue<T>(IRegistryKey root, string path, string name, bool isCreate, object? defaultValue = null)
         => ReadValue<T>(root, path, name, defaultValue);
 
-    /// <summary>判断子键是否存在（不存在或读不到都算 <see langword="false"/>）。</summary>
-    /// <param name="root">根键。</param>
-    /// <param name="path">子键路径。</param>
-    /// <remarks>句柄随用随关，不泄漏。</remarks>
+    /// <summary>
+    /// 判断子键是否存在（不存在或读不到都算 <see langword="false"/>）。
+    /// </summary>
+    /// <param name="root">
+    /// 根键。
+    /// </param>
+    /// <param name="path">
+    /// 子键路径。
+    /// </param>
+    /// <remarks>
+    /// 句柄随用随关，不泄漏。
+    /// </remarks>
     private static bool SubKeyExists(IRegistryKey root, string path)
     {
         try
@@ -284,7 +364,9 @@ internal static class WinsOptimizerService
         }
     }
 
-    /// <summary>把 <paramref name="defaultValue"/> 转成 <typeparamref name="T"/>；无法转换时给出类型默认值。</summary>
+    /// <summary>
+    /// 把 <paramref name="defaultValue"/> 转成 <typeparamref name="T"/>；无法转换时给出类型默认值。
+    /// </summary>
     private static T Coerce<T>(object? defaultValue)
     {
         if (defaultValue is null)
@@ -425,7 +507,7 @@ internal static class WinsOptimizerService
                 ProcessResult service = ToggleService("wuauserv", !v);
                 if (service.ExitCode != 0)
                 {
-                    Debug.WriteLine($"[Optimize] {DescribeServiceResult("wuauserv", !v, service)}");
+                    AppLog.Debug($"[Optimize] {DescribeServiceResult("wuauserv", !v, service)}");
                 }
 
                 // 注册表写入是主结果；服务状态作为尽力而为的附加动作，不因它失败而回退注册表
@@ -614,7 +696,9 @@ internal static class WinsOptimizerService
     // 快捷方式箭头（Shell Icons\29）—— 带前置校验的写入
     // ---------------------------------------------------------------------
 
-    /// <summary>「隐藏快捷方式小箭头」写入的图标源：<c>imageres.dll</c> 里的空白图标。</summary>
+    /// <summary>
+    /// 「隐藏快捷方式小箭头」写入的图标源：<c>imageres.dll</c> 里的空白图标。
+    /// </summary>
     /// <remarks>
     /// 🔴 索引 <b>不是所有 Windows 版本都指同一个图标</b>（21H2/22H2/23H2/24H2 上
     /// <c>imageres.dll</c> 的图标表布局有差异，本机实测索引 197 指向的是**有图案**的图标）；
@@ -624,7 +708,9 @@ internal static class WinsOptimizerService
     /// </remarks>
     private const string ShortcutArrowFallbackSource = @"C:\WINDOWS\system32\imageres.dll,0";
 
-    /// <summary>图标源 dll 的路径（去掉 <c>,索引</c> 后缀）。</summary>
+    /// <summary>
+    /// 图标源 dll 的路径（去掉 <c>,索引</c> 后缀）。
+    /// </summary>
     private static readonly string ShortcutArrowDll =
         Path.Combine(Environment.SystemDirectory, "imageres.dll");
 
@@ -644,10 +730,14 @@ internal static class WinsOptimizerService
     /// </remarks>
     private static readonly int[] BlankIconCandidates = [0, 1, 10, 113, 115, 195, 222, 223, 224, 197, 172, 175, 60];
 
-    /// <summary>探测失败时的兜底索引（本机实测为空白，且在多个版本上稳定）。</summary>
+    /// <summary>
+    /// 探测失败时的兜底索引（本机实测为空白，且在多个版本上稳定）。
+    /// </summary>
     private const int BlankIconFallbackIndex = 0;
 
-    /// <summary>探测结果缓存（进程级）—— 只在首次用到"隐藏快捷方式小箭头"时算一次。</summary>
+    /// <summary>
+    /// 探测结果缓存（进程级）—— 只在首次用到"隐藏快捷方式小箭头"时算一次。
+    /// </summary>
     private static string? s_blankIconSource;
     private static bool s_blankIconResolved;
 
@@ -690,7 +780,9 @@ internal static class WinsOptimizerService
     /// <summary>
     /// 校验 <c>imageres.dll</c> 是否可用作图标源。
     /// </summary>
-    /// <returns>可用返回 <see langword="null"/>；不可用返回给前端渲染的失败原因（词条键 + 参数）。</returns>
+    /// <returns>
+    /// 可用返回 <see langword="null"/>；不可用返回给前端渲染的失败原因（词条键 + 参数）。
+    /// </returns>
     /// <remarks>
     /// 🔴 <b>为什么必须校验</b>（用户 2026-10-12 实际事故）：原实现直接把
     /// <c>Shell Icons\29</c> 写成 <c>imageres.dll,197</c>。当该 dll 已被损坏/替换
@@ -758,7 +850,9 @@ internal static class WinsOptimizerService
     /// <summary>
     /// 探测可用的「空白图标」源（形如 <c>C:\WINDOWS\system32\imageres.dll,0</c>）。
     /// </summary>
-    /// <returns>找到返回可直接写进注册表的字符串；找不到返回 <see langword="null"/>。</returns>
+    /// <returns>
+    /// 找到返回可直接写进注册表的字符串；找不到返回 <see langword="null"/>。
+    /// </returns>
     /// <remarks>
     /// 判定标准：用 <c>ExtractIconEx</c> 抽出该索引的图标，再用
     /// <c>GetDIBits</c> 取回位图，<b>所有像素的 alpha 全为 0</b>（或整幅单色且为全透明黑）
@@ -798,7 +892,9 @@ internal static class WinsOptimizerService
         return found;
     }
 
-    /// <summary>抽出 <paramref name="dllPath"/> 里第 <paramref name="index"/> 号图标，判断它是否为"全透明空白图"。</summary>
+    /// <summary>
+    /// 抽出 <paramref name="dllPath"/> 里第 <paramref name="index"/> 号图标，判断它是否为"全透明空白图"。
+    /// </summary>
     private static bool IsIconBlank(string dllPath, int index)
     {
         nint[] handles = new nint[1];
@@ -827,7 +923,9 @@ internal static class WinsOptimizerService
         }
     }
 
-    /// <summary>把 <paramref name="hIcon"/> 的像素取回内存，判断是否"每一像素都不可见"。</summary>
+    /// <summary>
+    /// 把 <paramref name="hIcon"/> 的像素取回内存，判断是否"每一像素都不可见"。
+    /// </summary>
     /// <remarks>
     /// 32 位图标按 alpha 通道判定；老式 1/4/8 位图标没有 alpha，
     /// 走 AND 掩码路线（掩码全 1 = 全透明）。
@@ -914,7 +1012,9 @@ internal static class WinsOptimizerService
         }
     }
 
-    /// <summary>用 <c>GetDIBits</c> 把 HBITMAP 的像素读成 <paramref name="bpp"/> 位格式的字节数组。</summary>
+    /// <summary>
+    /// 用 <c>GetDIBits</c> 把 HBITMAP 的像素读成 <paramref name="bpp"/> 位格式的字节数组。
+    /// </summary>
     private static byte[] ReadBitmapPixels(nint hBitmap, int width, int height, int bpp)
     {
         nint hdc = CreateCompatibleDC(nint.Zero);
@@ -1024,10 +1124,14 @@ internal static class WinsOptimizerService
     // 对外读写
     // ---------------------------------------------------------------------
 
-    /// <summary>当前系统是否为 Windows 11 或更新（用于 WIN11 分组是否可用）。</summary>
+    /// <summary>
+    /// 当前系统是否为 Windows 11 或更新（用于 WIN11 分组是否可用）。
+    /// </summary>
     public static bool IsWindows11OrNewer => CurrentRelease >= WindowsRelease.Windows11_21H2;
 
-    /// <summary>当前 Windows 版本分档（缓存）。</summary>
+    /// <summary>
+    /// 当前 Windows 版本分档（缓存）。
+    /// </summary>
     private static WindowsRelease? s_releaseCache;
 
     /// <summary>
@@ -1054,7 +1158,9 @@ internal static class WinsOptimizerService
         }
     }
 
-    /// <summary>按 build 号判定 Windows 版本分档。</summary>
+    /// <summary>
+    /// 按 build 号判定 Windows 版本分档。
+    /// </summary>
     private static WindowsRelease DetectRelease()
     {
         try
@@ -1084,8 +1190,12 @@ internal static class WinsOptimizerService
     /// <summary>
     /// 判断某个设置项在**当前系统版本**上是否被本工具支持。
     /// </summary>
-    /// <param name="tag">设置标识。</param>
-    /// <returns>不支持时返回失败原因（词条键，由前端渲染）；支持返回 <see langword="null"/>。</returns>
+    /// <param name="tag">
+    /// 设置标识。
+    /// </param>
+    /// <returns>
+    /// 不支持时返回失败原因（词条键，由前端渲染）；支持返回 <see langword="null"/>。
+    /// </returns>
     /// <remarks>
     /// 🔴 <b>服务层也必须校验</b>，不能只靠前端禁用：桥接方法是公开的 IPC 入口，
     /// 前端可以被绕过（改 JS、直接调用），也便于后续被其它入口复用。
@@ -1132,29 +1242,45 @@ internal static class WinsOptimizerService
         }
     }
 
-    /// <summary>当前系统 Windows 版本分档。</summary>
+    /// <summary>
+    /// 当前系统 Windows 版本分档。
+    /// </summary>
     public enum WindowsRelease
     {
-        /// <summary>无法判定（注册表读不到 build 号）。</summary>
+        /// <summary>
+        /// 无法判定（注册表读不到 build 号）。
+        /// </summary>
         Unknown = 0,
 
-        /// <summary>Windows 10（含 1507 ~ 22H2）。</summary>
+        /// <summary>
+        /// Windows 10（含 1507 ~ 22H2）。
+        /// </summary>
         Windows10 = 1,
 
-        /// <summary>Windows 11 21H2（build 22000）。</summary>
+        /// <summary>
+        /// Windows 11 21H2（build 22000）。
+        /// </summary>
         Windows11_21H2 = 2,
 
-        /// <summary>Windows 11 22H2（build 22621）。</summary>
+        /// <summary>
+        /// Windows 11 22H2（build 22621）。
+        /// </summary>
         Windows11_22H2 = 3,
 
-        /// <summary>Windows 11 23H2（build 22631）。</summary>
+        /// <summary>
+        /// Windows 11 23H2（build 22631）。
+        /// </summary>
         Windows11_23H2 = 4,
 
-        /// <summary>Windows 11 24H2 及更新（build 26100+）。</summary>
+        /// <summary>
+        /// Windows 11 24H2 及更新（build 26100+）。
+        /// </summary>
         Windows11_24H2 = 5,
     }
 
-    /// <summary>读取全部设置项的当前值。</summary>
+    /// <summary>
+    /// 读取全部设置项的当前值。
+    /// </summary>
     /// <remarks>
     /// 🔴 <b>性能</b>：30+ 个设置项集中在少数几个注册表键下（<c>Explorer\Advanced</c>
     /// 一个键就占 10 项以上）。整页刷新时用 <see cref="RegistryKeyCacheScope"/> 复用句柄，
@@ -1200,11 +1326,21 @@ internal static class WinsOptimizerService
         return result;
     }
 
-    /// <summary>写入一个设置项；返回是否成功。</summary>
-    /// <param name="tag">设置标识。</param>
-    /// <param name="boolValue">开关类型的新值。</param>
-    /// <param name="intValue">下拉类型的新值。</param>
-    /// <param name="failure">失败原因（成功时为 <see langword="null"/>）；文案由前端按词条渲染。</param>
+    /// <summary>
+    /// 写入一个设置项；返回是否成功。
+    /// </summary>
+    /// <param name="tag">
+    /// 设置标识。
+    /// </param>
+    /// <param name="boolValue">
+    /// 开关类型的新值。
+    /// </param>
+    /// <param name="intValue">
+    /// 下拉类型的新值。
+    /// </param>
+    /// <param name="failure">
+    /// 失败原因（成功时为 <see langword="null"/>）；文案由前端按词条渲染。
+    /// </param>
     public static bool ApplySetting(string tag, bool boolValue, int intValue, out SettingFailure? failure)
     {
         failure = null;
@@ -1277,7 +1413,7 @@ internal static class WinsOptimizerService
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[Optimize] 写入设置 {tag} 失败：{ex.Message}");
+                AppLog.Debug($"[Optimize] 写入设置 {tag} 失败：{ex.Message}");
                 failure = new SettingFailure(
                     "pages.winsOptimizer.fail.exception",
                     new Dictionary<string, string> { ["detail"] = ex.Message },
@@ -1287,13 +1423,19 @@ internal static class WinsOptimizerService
         }
     }
 
-    /// <summary>每个设置项各自的写入锁（首次访问时创建）。</summary>
+    /// <summary>
+    /// 每个设置项各自的写入锁（首次访问时创建）。
+    /// </summary>
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, object> s_settingLocks = new();
 
-    /// <summary>取某 tag 的写入锁对象。</summary>
+    /// <summary>
+    /// 取某 tag 的写入锁对象。
+    /// </summary>
     private static object GetSettingLock(string tag) => s_settingLocks.GetOrAdd(tag, _ => new object());
 
-    /// <summary>把设置项将要改动的注册表值记录下来（供撤销还原）。</summary>
+    /// <summary>
+    /// 把设置项将要改动的注册表值记录下来（供撤销还原）。
+    /// </summary>
     /// <remarks>
     /// 未声明 <see cref="SettingDefinition.Snapshot"/> 的项（复合写入/位置不固定的项）跳过 ——
     /// 宁可不备份，也不能记错位置导致撤销时改坏别的值。
@@ -1313,18 +1455,28 @@ internal static class WinsOptimizerService
         }
     }
 
-    /// <summary>是否已有可撤销的快照。</summary>
+    /// <summary>
+    /// 是否已有可撤销的快照。
+    /// </summary>
     public static bool HasOptimizeSnapshot() => OptimizeSnapshotStore.HasSnapshot();
 
-    /// <summary>快照创建时间。</summary>
+    /// <summary>
+    /// 快照创建时间。
+    /// </summary>
     public static DateTimeOffset? GetOptimizeSnapshotTime() => OptimizeSnapshotStore.SnapshotCreatedAt();
 
-    /// <summary>撤销上一次优化（用写前快照还原注册表）。</summary>
-    /// <returns>结构化结果；摘要文案由前端按词条渲染。</returns>
+    /// <summary>
+    /// 撤销上一次优化（用写前快照还原注册表）。
+    /// </summary>
+    /// <returns>
+    /// 结构化结果；摘要文案由前端按词条渲染。
+    /// </returns>
     public static OptimizeSnapshotStore.SnapshotRestoreResult UndoLastOptimize()
         => OptimizeSnapshotStore.Restore();
 
-    /// <summary>写后回读，确认设置项的实际状态与提交值一致。</summary>
+    /// <summary>
+    /// 写后回读，确认设置项的实际状态与提交值一致。
+    /// </summary>
     /// <remarks>
     /// 只做"宽松校验"：读回来的值与写入值一致即通过。
     /// 对某些项（如 <c>NoLockScreen</c>）写入分支本就是删除值，读回的语义与写入值不同，
@@ -1352,7 +1504,9 @@ internal static class WinsOptimizerService
         }
     }
 
-    /// <summary>写入一个设置项（不关心失败原因的重载）。</summary>
+    /// <summary>
+    /// 写入一个设置项（不关心失败原因的重载）。
+    /// </summary>
     public static bool ApplySetting(string tag, bool boolValue, int intValue)
         => ApplySetting(tag, boolValue, intValue, out _);
 
@@ -1401,12 +1555,14 @@ internal static class WinsOptimizerService
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[Optimize] 重建图标缓存失败：{ex.Message}");
+                AppLog.Debug($"[Optimize] 重建图标缓存失败：{ex.Message}");
             }
         });
     }
 
-    /// <summary>尽力删除单个文件；被占用的缓存文件跳过即可（explorer 重启后会自行重建）。</summary>
+    /// <summary>
+    /// 尽力删除单个文件；被占用的缓存文件跳过即可（explorer 重启后会自行重建）。
+    /// </summary>
     private static void TryDeleteFile(string path)
     {
         try
@@ -1415,11 +1571,13 @@ internal static class WinsOptimizerService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Optimize] 删除图标缓存失败（忽略）：{path}，{ex.Message}");
+            AppLog.Debug($"[Optimize] 删除图标缓存失败（忽略）：{path}，{ex.Message}");
         }
     }
 
-    /// <summary>重启 Windows 资源管理器（杀进程后重新拉起）。</summary>
+    /// <summary>
+    /// 重启 Windows 资源管理器（杀进程后重新拉起）。
+    /// </summary>
     public static bool RestartExplorer()
     {
         try
@@ -1435,12 +1593,14 @@ internal static class WinsOptimizerService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Optimize] 重启资源管理器失败：{ex.Message}");
+            AppLog.Debug($"[Optimize] 重启资源管理器失败：{ex.Message}");
             return false;
         }
     }
 
-    /// <summary>立即重启计算机。</summary>
+    /// <summary>
+    /// 立即重启计算机。
+    /// </summary>
     public static bool RestartComputer()
     {
         try
@@ -1450,12 +1610,14 @@ internal static class WinsOptimizerService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Optimize] 重启计算机失败：{ex.Message}");
+            AppLog.Debug($"[Optimize] 重启计算机失败：{ex.Message}");
             return false;
         }
     }
 
-    /// <summary>打开设备管理器 / 服务 / 控制面板（<paramref name="target"/> 取 <c>devmgmt</c>/<c>services</c>/<c>control</c>）。</summary>
+    /// <summary>
+    /// 打开设备管理器 / 服务 / 控制面板（<paramref name="target"/> 取 <c>devmgmt</c>/<c>services</c>/<c>control</c>）。
+    /// </summary>
     public static bool OpenSystemTool(string target)
     {
         string command = target switch
@@ -1530,23 +1692,39 @@ internal static class WinsOptimizerService
         return new CleanJunkResult(done, failed);
     }
 
-    /// <summary>清理系统垃圾的结果（🔴 只给结构化数据，摘要文案由前端渲染）。</summary>
-    /// <param name="DoneKeys">清理成功的步骤标识。</param>
-    /// <param name="FailedSteps">失败 / 跳过的步骤（标识 + 退出码）。</param>
+    /// <summary>
+    /// 清理系统垃圾的结果（🔴 只给结构化数据，摘要文案由前端渲染）。
+    /// </summary>
+    /// <param name="DoneKeys">
+    /// 清理成功的步骤标识。
+    /// </param>
+    /// <param name="FailedSteps">
+    /// 失败 / 跳过的步骤（标识 + 退出码）。
+    /// </param>
     public readonly record struct CleanJunkResult(
         IReadOnlyList<string> DoneKeys,
         IReadOnlyList<JunkStepFailure> FailedSteps)
     {
-        /// <summary>是否全部步骤成功。</summary>
+        /// <summary>
+        /// 是否全部步骤成功。
+        /// </summary>
         public bool Success => FailedSteps.Count == 0;
     }
 
-    /// <summary>清理失败的单个步骤。</summary>
-    /// <param name="Key">步骤标识（前端按词条渲染名称）。</param>
-    /// <param name="ExitCode">命令退出码。</param>
+    /// <summary>
+    /// 清理失败的单个步骤。
+    /// </summary>
+    /// <param name="Key">
+    /// 步骤标识（前端按词条渲染名称）。
+    /// </param>
+    /// <param name="ExitCode">
+    /// 命令退出码。
+    /// </param>
     public readonly record struct JunkStepFailure(string Key, int ExitCode);
 
-    /// <summary>设置文件夹共享（net share /grant:everyone,full）。</summary>
+    /// <summary>
+    /// 设置文件夹共享（net share /grant:everyone,full）。
+    /// </summary>
     /// <remarks>
     /// 🔴 成败只看**退出码**：<c>net.exe</c> 的输出是本地化文案（中文系统"错误"、英文系统
     /// "System error"），按输出关键字判定会在别的语言系统上把失败误报成成功。
@@ -1557,18 +1735,24 @@ internal static class WinsOptimizerService
         return RunProcessWithExitCode("net.exe", $"share {shareName}=\"{folderPath}\" /grant:everyone,full");
     }
 
-    /// <summary>取消文件夹共享（退出码判定，理由同 <see cref="SetFolderSharing"/>）。</summary>
+    /// <summary>
+    /// 取消文件夹共享（退出码判定，理由同 <see cref="SetFolderSharing"/>）。
+    /// </summary>
     public static ProcessResult CancelFolderSharing(string folderPath)
     {
         string shareName = Path.GetFileName(folderPath.TrimEnd('\\', '/')) + "_Share";
         return RunProcessWithExitCode("net.exe", $"share {shareName} /delete");
     }
 
-    /// <summary>读取计算机名（来自注册表）。</summary>
+    /// <summary>
+    /// 读取计算机名（来自注册表）。
+    /// </summary>
     public static string GetComputerName()
         => Lm.GetValue<string>(@"SYSTEM\CurrentControlSet\Control\ComputerName\ComputerName", "ComputerName") ?? string.Empty;
 
-    /// <summary>写入计算机名（需重启生效）。</summary>
+    /// <summary>
+    /// 写入计算机名（需重启生效）。
+    /// </summary>
     public static bool SetComputerName(string name)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -1582,7 +1766,9 @@ internal static class WinsOptimizerService
         return ok;
     }
 
-    /// <summary>启停服务（用 sc.exe）—— 返回退出码与合并输出。</summary>
+    /// <summary>
+    /// 启停服务（用 sc.exe）—— 返回退出码与合并输出。
+    /// </summary>
     /// <remarks>
     /// 🔴 原实现靠输出里是否含 <c>"FAILED"</c> 或 <c>"失败"</c> 判定成败 ——
     /// 那是 <c>sc.exe</c> 的**本地化文案**，在非中文/非英文的 Windows 上会直接判错。
@@ -1598,7 +1784,9 @@ internal static class WinsOptimizerService
         return RunProcessWithExitCode("sc.exe", $"{(start ? "start" : "stop")} {serviceName}");
     }
 
-    /// <summary>由 <see cref="ProcessResult"/> 生成给用户看的中文结果描述。</summary>
+    /// <summary>
+    /// 由 <see cref="ProcessResult"/> 生成给用户看的中文结果描述。
+    /// </summary>
     private static string DescribeServiceResult(string serviceName, bool start, ProcessResult result)
     {
         if (result.ExitCode == 0)
@@ -1674,61 +1862,95 @@ internal static class WinsOptimizerService
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "EnumDisplayDevicesW")]
     private static extern bool EnumDisplayDevices(string? lpDevice, uint iDevNum, ref DisplayDevice lpDisplayDevice, uint dwFlags);
 
-    /// <summary>系统信息 DTO。</summary>
+    /// <summary>
+    /// 系统信息 DTO。
+    /// </summary>
     /// <remarks>
     /// 🔴 宿主只回**结构化数据**，不拼界面文案（<c>「处理器数量: …」</c> 之类由前端词条渲染）。
     /// </remarks>
     public sealed class SystemInfoDto
     {
-        /// <summary>处理器摘要（数量 / 架构 / 型号分开给）</summary>
+        /// <summary>
+        /// 处理器摘要（数量 / 架构 / 型号分开给）
+        /// </summary>
         public ProcessorInfoDto Processor { get; set; } = new();
 
-        /// <summary>内存信息（人类可读）</summary>
+        /// <summary>
+        /// 内存信息（人类可读）
+        /// </summary>
         public string Memory { get; set; } = string.Empty;
 
-        /// <summary>显卡列表（为空表示未识别到）</summary>
+        /// <summary>
+        /// 显卡列表（为空表示未识别到）
+        /// </summary>
         public List<string> GraphicsCards { get; set; } = new();
 
-        /// <summary>操作系统信息</summary>
+        /// <summary>
+        /// 操作系统信息
+        /// </summary>
         public string OperatingSystem { get; set; } = string.Empty;
 
-        /// <summary>硬盘信息（结构化：盘符 / 文件系统 / 容量）</summary>
+        /// <summary>
+        /// 硬盘信息（结构化：盘符 / 文件系统 / 容量）
+        /// </summary>
         public List<DiskInfoDto> HardDisks { get; set; } = new();
 
-        /// <summary>网卡信息</summary>
+        /// <summary>
+        /// 网卡信息
+        /// </summary>
         public List<string> NetworkAdapters { get; set; } = new();
     }
 
-    /// <summary>处理器摘要（与界面文案解耦）。</summary>
+    /// <summary>
+    /// 处理器摘要（与界面文案解耦）。
+    /// </summary>
     public sealed class ProcessorInfoDto
     {
-        /// <summary>逻辑处理器数量（读取失败时为 0）</summary>
+        /// <summary>
+        /// 逻辑处理器数量（读取失败时为 0）
+        /// </summary>
         public int Count { get; set; }
 
-        /// <summary>架构标识（x86 / ARM / IA-64 / x64 / ARM64；未知时为空串）</summary>
+        /// <summary>
+        /// 架构标识（x86 / ARM / IA-64 / x64 / ARM64；未知时为空串）
+        /// </summary>
         public string Architecture { get; set; } = string.Empty;
 
-        /// <summary>处理器型号（读不到时为空串）</summary>
+        /// <summary>
+        /// 处理器型号（读不到时为空串）
+        /// </summary>
         public string Name { get; set; } = string.Empty;
     }
 
-    /// <summary>单块硬盘信息（容量文本只含单位，不含界面文案）。</summary>
+    /// <summary>
+    /// 单块硬盘信息（容量文本只含单位，不含界面文案）。
+    /// </summary>
     public sealed class DiskInfoDto
     {
-        /// <summary>盘符（如 <c>C:</c>）</summary>
+        /// <summary>
+        /// 盘符（如 <c>C:</c>）
+        /// </summary>
         public string Name { get; set; } = string.Empty;
 
-        /// <summary>文件系统（如 <c>NTFS</c>）</summary>
+        /// <summary>
+        /// 文件系统（如 <c>NTFS</c>）
+        /// </summary>
         public string Format { get; set; } = string.Empty;
 
-        /// <summary>总容量（人类可读）</summary>
+        /// <summary>
+        /// 总容量（人类可读）
+        /// </summary>
         public string Total { get; set; } = string.Empty;
 
-        /// <summary>可用容量（人类可读）</summary>
+        /// <summary>
+        /// 可用容量（人类可读）
+        /// </summary>
         public string Available { get; set; } = string.Empty;
     }
 
-    /// <summary>取系统信息（处理器/内存/显卡/系统/硬盘/网卡）。</summary>
+    /// <summary>
+    /// 取系统信息（处理器/内存/显卡/系统/硬盘/网卡）。
+    /// </summary>
     public static SystemInfoDto GetSystemInfo()
     {
         var info = new SystemInfoDto
@@ -1744,7 +1966,9 @@ internal static class WinsOptimizerService
         return info;
     }
 
-    /// <summary>把 Win32 架构编号转成通用架构标识；未知返回空串（界面自行兜底）。</summary>
+    /// <summary>
+    /// 把 Win32 架构编号转成通用架构标识；未知返回空串（界面自行兜底）。
+    /// </summary>
     private static string GetProcessorArchitecture(ushort architecture) => architecture switch
     {
         0 => "x86",
@@ -1755,7 +1979,9 @@ internal static class WinsOptimizerService
         _ => string.Empty,
     };
 
-    /// <summary>读取处理器摘要（数量 / 架构 / 型号分开返回，文案由前端拼装）。</summary>
+    /// <summary>
+    /// 读取处理器摘要（数量 / 架构 / 型号分开返回，文案由前端拼装）。
+    /// </summary>
     private static ProcessorInfoDto GetProcessorInfo()
     {
         try
@@ -1772,7 +1998,7 @@ internal static class WinsOptimizerService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Optimize] 读取处理器信息失败：{ex.Message}");
+            AppLog.Debug($"[Optimize] 读取处理器信息失败：{ex.Message}");
             return new ProcessorInfoDto();
         }
     }
@@ -1790,7 +2016,9 @@ internal static class WinsOptimizerService
         }
     }
 
-    /// <summary>读取显卡名称列表；读不到时返回空列表（界面自行兜底「未知」）。</summary>
+    /// <summary>
+    /// 读取显卡名称列表；读不到时返回空列表（界面自行兜底「未知」）。
+    /// </summary>
     private static List<string> GetGraphicsCardInfo()
     {
         try
@@ -1821,7 +2049,7 @@ internal static class WinsOptimizerService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Optimize] 读取显卡信息失败：{ex.Message}");
+            AppLog.Debug($"[Optimize] 读取显卡信息失败：{ex.Message}");
             return new List<string>();
         }
     }
@@ -1864,7 +2092,9 @@ internal static class WinsOptimizerService
         return suffix.Length > 0 ? $"{product}; {suffix}" : product;
     }
 
-    /// <summary>读取硬盘列表（结构化返回；读不到时为空列表，界面自行兜底「未知」）。</summary>
+    /// <summary>
+    /// 读取硬盘列表（结构化返回；读不到时为空列表，界面自行兜底「未知」）。
+    /// </summary>
     private static List<DiskInfoDto> GetHardDiskInfo()
     {
         try
@@ -1897,12 +2127,14 @@ internal static class WinsOptimizerService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Optimize] 读取硬盘信息失败：{ex.Message}");
+            AppLog.Debug($"[Optimize] 读取硬盘信息失败：{ex.Message}");
             return new List<DiskInfoDto>();
         }
     }
 
-    /// <summary>读取网卡名称列表；读不到时返回空列表（界面自行兜底「未知」）。</summary>
+    /// <summary>
+    /// 读取网卡名称列表；读不到时返回空列表（界面自行兜底「未知」）。
+    /// </summary>
     private static List<string> GetNetworkAdapterNames()
     {
         try
@@ -1927,7 +2159,7 @@ internal static class WinsOptimizerService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Optimize] 读取网卡信息失败：{ex.Message}");
+            AppLog.Debug($"[Optimize] 读取网卡信息失败：{ex.Message}");
             return new List<string>();
         }
     }
@@ -1936,31 +2168,49 @@ internal static class WinsOptimizerService
     // 网络适配器（枚举与原实现同源；配置改用 netsh）
     // ---------------------------------------------------------------------
 
-    /// <summary>一条网络适配器信息。</summary>
+    /// <summary>
+    /// 一条网络适配器信息。
+    /// </summary>
     public sealed class AdapterDto
     {
-        /// <summary>适配器名（netsh 用）</summary>
+        /// <summary>
+        /// 适配器名（netsh 用）
+        /// </summary>
         public string Name { get; set; } = string.Empty;
 
-        /// <summary>适配器描述</summary>
+        /// <summary>
+        /// 适配器描述
+        /// </summary>
         public string Description { get; set; } = string.Empty;
 
-        /// <summary>适配器 Id</summary>
+        /// <summary>
+        /// 适配器 Id
+        /// </summary>
         public string Id { get; set; } = string.Empty;
 
-        /// <summary>MAC 地址</summary>
+        /// <summary>
+        /// MAC 地址
+        /// </summary>
         public string MacAddress { get; set; } = string.Empty;
 
-        /// <summary>IPv4 地址</summary>
+        /// <summary>
+        /// IPv4 地址
+        /// </summary>
         public List<string> IpAddresses { get; set; } = new();
 
-        /// <summary>子网掩码</summary>
+        /// <summary>
+        /// 子网掩码
+        /// </summary>
         public List<string> SubnetMasks { get; set; } = new();
 
-        /// <summary>网关</summary>
+        /// <summary>
+        /// 网关
+        /// </summary>
         public List<string> GatewayAddresses { get; set; } = new();
 
-        /// <summary>DNS 服务器</summary>
+        /// <summary>
+        /// DNS 服务器
+        /// </summary>
         public List<string> DnsServers { get; set; } = new();
     }
 
@@ -1990,7 +2240,7 @@ internal static class WinsOptimizerService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Optimize] 枚举网卡失败：{ex.Message}");
+            AppLog.Debug($"[Optimize] 枚举网卡失败：{ex.Message}");
             return active;
         }
 
@@ -2047,7 +2297,7 @@ internal static class WinsOptimizerService
             catch (Exception ex)
             {
                 // 单张网卡读取失败不应影响其它网卡
-                Debug.WriteLine($"[Optimize] 跳过网卡 {adapter?.Name}：{ex.Message}");
+                AppLog.Debug($"[Optimize] 跳过网卡 {adapter?.Name}：{ex.Message}");
             }
         }
 
@@ -2055,13 +2305,17 @@ internal static class WinsOptimizerService
         return active;
     }
 
-    /// <summary>校验 IPv4 地址。</summary>
+    /// <summary>
+    /// 校验 IPv4 地址。
+    /// </summary>
     public static bool IsValidIpv4(string value)
         => Regex.IsMatch(
             value ?? string.Empty,
             @"^(25[0-5]|2[0-4][0-9]|[0-1]{1}[0-9]{2}|[1-9]{1}[0-9]{1}|[1-9])\.(25[0-5]|2[0-4][0-9]|[0-1]{1}[0-9]{2}|[1-9]{1}[0-9]{1}|[1-9]|0)\.(25[0-5]|2[0-4][0-9]|[0-1]{1}[0-9]{2}|[1-9]{1}[0-9]{1}|[1-9]|0)\.(25[0-5]|2[0-4][0-9]|[0-1]{1}[0-9]{2}|[1-9]{1}[0-9]{1}|[0-9])$");
 
-    /// <summary>校验子网掩码。</summary>
+    /// <summary>
+    /// 校验子网掩码。
+    /// </summary>
     public static bool IsValidSubnetMask(string value)
         => Regex.IsMatch(value ?? string.Empty, @"^((128|192)|2(24|4[08]|5[245]))(\.(0|(128|192)|2((24)|(4[08])|(5[245])))){3}$");
 
@@ -2091,7 +2345,9 @@ internal static class WinsOptimizerService
         return RunProcessWithExitCode("netsh.exe", arguments);
     }
 
-    /// <summary>设置静态 DNS（netsh）—— 返回退出码与合并输出。</summary>
+    /// <summary>
+    /// 设置静态 DNS（netsh）—— 返回退出码与合并输出。
+    /// </summary>
     public static ProcessResult SetStaticDns(string adapterName, string dns)
     {
         if (!IsSafeCommandArgument(adapterName) || !IsSafeCommandArgument(dns))
@@ -2104,7 +2360,9 @@ internal static class WinsOptimizerService
         return RunProcessWithExitCode("netsh.exe", arguments);
     }
 
-    /// <summary>改为自动获取 IP 与 DNS（netsh）—— 返回退出码与合并输出。</summary>
+    /// <summary>
+    /// 改为自动获取 IP 与 DNS（netsh）—— 返回退出码与合并输出。
+    /// </summary>
     public static ProcessResult SetAdapterDhcp(string adapterName)
     {
         if (!IsSafeCommandArgument(adapterName))
@@ -2126,19 +2384,33 @@ internal static class WinsOptimizerService
     // 进程调用辅助
     // ---------------------------------------------------------------------
 
-    /// <summary>进程执行结果：退出码 + 合并后的输出。</summary>
-    /// <param name="ExitCode">进程退出码；启动失败时为 <c>-1</c>，超时被杀时为 <c>-2</c>。</param>
-    /// <param name="Output">标准输出与标准错误合并后的文本（已 Trim）。</param>
-    /// <param name="TimedOut">是否因超时被强制结束。</param>
+    /// <summary>
+    /// 进程执行结果：退出码 + 合并后的输出。
+    /// </summary>
+    /// <param name="ExitCode">
+    /// 进程退出码；启动失败时为 <c>-1</c>，超时被杀时为 <c>-2</c>。
+    /// </param>
+    /// <param name="Output">
+    /// 标准输出与标准错误合并后的文本（已 Trim）。
+    /// </param>
+    /// <param name="TimedOut">
+    /// 是否因超时被强制结束。
+    /// </param>
     public readonly record struct ProcessResult(int ExitCode, string Output, bool TimedOut);
 
-    /// <summary>绝大多数系统命令都在毫秒级；给 60 秒足以覆盖"首次枚举/网络查询"等慢路径。</summary>
+    /// <summary>
+    /// 绝大多数系统命令都在毫秒级；给 60 秒足以覆盖"首次枚举/网络查询"等慢路径。
+    /// </summary>
     private const int ProcessTimeoutMs = 60_000;
 
-    /// <summary>执行 cmd 命令并返回输出（不提权）。</summary>
+    /// <summary>
+    /// 执行 cmd 命令并返回输出（不提权）。
+    /// </summary>
     private static string RunCommand(string command) => RunProcess("cmd.exe", $"/c {command}");
 
-    /// <summary>启动进程并读取标准输出/错误。</summary>
+    /// <summary>
+    /// 启动进程并读取标准输出/错误。
+    /// </summary>
     private static string RunProcess(string fileName, string arguments)
         => RunProcessWithExitCode(fileName, arguments).Output;
 
@@ -2227,6 +2499,8 @@ internal static class WinsOptimizerService
         => !string.IsNullOrWhiteSpace(value)
            && value.IndexOfAny(['"', '\r', '\n', '&', '|', '<', '>', '^', '%']) < 0;
 
-    /// <summary>把参数包成带引号的安全形式（调用前须先过 <see cref="IsSafeCommandArgument"/>）。</summary>
+    /// <summary>
+    /// 把参数包成带引号的安全形式（调用前须先过 <see cref="IsSafeCommandArgument"/>）。
+    /// </summary>
     private static string QuoteArgument(string value) => $"\"{value}\"";
 }

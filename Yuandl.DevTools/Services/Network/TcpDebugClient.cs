@@ -27,16 +27,24 @@ namespace Yuandl.DevTools.Services.Network;
 /// </remarks>
 public sealed class TcpDebugClient : IDisposable
 {
-    /// <summary>重连间隔。</summary>
+    /// <summary>
+    /// 重连间隔。
+    /// </summary>
     private const int ReconnectInterval = 5000;
 
-    /// <summary>心跳间隔。</summary>
+    /// <summary>
+    /// 心跳间隔。
+    /// </summary>
     private const int HeartbeatInterval = 3000;
 
-    /// <summary>读缓冲大小。</summary>
+    /// <summary>
+    /// 读缓冲大小。
+    /// </summary>
     private const int ReadBufferSize = 40960;
 
-    /// <summary>包终止符 <c>\r\n</c>。</summary>
+    /// <summary>
+    /// 包终止符 <c>\r\n</c>。
+    /// </summary>
     private static readonly byte[] Terminator = { 0x0D, 0x0A };
 
     private readonly Action<TcpLogEntry> _log;
@@ -60,21 +68,33 @@ public sealed class TcpDebugClient : IDisposable
     private string _ip = string.Empty;
     private int _port;
 
-    /// <summary>本次会话是否已打开（用于闭合去重）。</summary>
+    /// <summary>
+    /// 本次会话是否已打开（用于闭合去重）。
+    /// </summary>
     private volatile bool _sessionOpen;
 
-    /// <summary>是否由用户主动断开（主动断开不自动重连）。</summary>
+    /// <summary>
+    /// 是否由用户主动断开（主动断开不自动重连）。
+    /// </summary>
     private volatile bool _manualStop;
 
-    /// <summary>是否已连接。</summary>
+    /// <summary>
+    /// 是否已连接。
+    /// </summary>
     private volatile bool _connected;
 
     /// <summary>
     /// 构造客户端。
     /// </summary>
-    /// <param name="log">日志回调（后台线程触发）。</param>
-    /// <param name="stateChanged">状态回调（后台线程触发）。</param>
-    /// <param name="legacyQuotedSend">是否启用「发送内容加 JSON 引号」的兼容模式。</param>
+    /// <param name="log">
+    /// 日志回调（后台线程触发）。
+    /// </param>
+    /// <param name="stateChanged">
+    /// 状态回调（后台线程触发）。
+    /// </param>
+    /// <param name="legacyQuotedSend">
+    /// 是否启用「发送内容加 JSON 引号」的兼容模式。
+    /// </param>
     public TcpDebugClient(
         Action<TcpLogEntry> log,
         Action<TcpClientState> stateChanged,
@@ -88,18 +108,28 @@ public sealed class TcpDebugClient : IDisposable
         _heartbeatTimer = new Timer(OnHeartbeatTimer, null, Timeout.Infinite, Timeout.Infinite);
     }
 
-    /// <summary>是否已连接。</summary>
+    /// <summary>
+    /// 是否已连接。
+    /// </summary>
     public bool IsConnected => _connected;
 
-    /// <summary>设置心跳包内容（默认空表示不发心跳）。</summary>
-    /// <param name="heartbeat">心跳文本。</param>
+    /// <summary>
+    /// 设置心跳包内容（默认空表示不发心跳）。
+    /// </summary>
+    /// <param name="heartbeat">
+    /// 心跳文本。
+    /// </param>
     public void SetHeartbeat(string heartbeat) => _heartbeat = heartbeat ?? string.Empty;
 
     /// <summary>
     /// 开始连接。
     /// </summary>
-    /// <param name="ip">服务端 IP。</param>
-    /// <param name="port">服务端端口；<c>0</c> 替换为 <c>902</c>。</param>
+    /// <param name="ip">
+    /// 服务端 IP。
+    /// </param>
+    /// <param name="port">
+    /// 服务端端口；<c>0</c> 替换为 <c>902</c>。
+    /// </param>
     /// <remarks>
     /// **不等待**连接完成：按钮先翻到「断开连接」，
     /// 连接结果稍后经状态回调与日志体现。
@@ -133,8 +163,12 @@ public sealed class TcpDebugClient : IDisposable
         return Task.FromResult(TcpOperationResult.Success);
     }
 
-    /// <summary>手动断开。</summary>
-    /// <remarks>手动断开不自动重连（见类注释）。</remarks>
+    /// <summary>
+    /// 手动断开。
+    /// </summary>
+    /// <remarks>
+    /// 手动断开不自动重连（见类注释）。
+    /// </remarks>
     public Task<TcpOperationResult> StopAsync()
     {
         lock (_gate)
@@ -164,7 +198,9 @@ public sealed class TcpDebugClient : IDisposable
     /// <summary>
     /// 发送一条文本：按需加引号 + 追加 <c>\r\n</c> + 未连接即视为失败。
     /// </summary>
-    /// <param name="message">要发送的文本。</param>
+    /// <param name="message">
+    /// 要发送的文本。
+    /// </param>
     /// <param name="legacyQuotedSend">
     /// 本次发送是否加 JSON 引号；<see langword="null"/> = 用会话级设置
     /// （会话级设置同时决定心跳包的发送格式）。
@@ -182,7 +218,9 @@ public sealed class TcpDebugClient : IDisposable
             : TcpOperationResult.FromOk();
     }
 
-    /// <summary>释放（停心跳/重连定时器并断开连接）。</summary>
+    /// <summary>
+    /// 释放（停心跳/重连定时器并断开连接）。
+    /// </summary>
     public void Dispose()
     {
         lock (_gate)
@@ -212,7 +250,9 @@ public sealed class TcpDebugClient : IDisposable
     // 连接
     // ---------------------------------------------------------------------
 
-    /// <summary>执行一次连接尝试（首次连接与自动重连共用）。</summary>
+    /// <summary>
+    /// 执行一次连接尝试（首次连接与自动重连共用）。
+    /// </summary>
     private async Task ConnectCoreAsync(bool isReconnect)
     {
         // 连接前先记录实现版本（socket handle 之类的 HPSocket 专有项不存在，
@@ -269,7 +309,9 @@ public sealed class TcpDebugClient : IDisposable
         }
     }
 
-    /// <summary>读取循环：按 <c>\r\n</c> 切包并逐条记录。</summary>
+    /// <summary>
+    /// 读取循环：按 <c>\r\n</c> 切包并逐条记录。
+    /// </summary>
     private async Task ReadLoopAsync(string connId, NetworkStream stream, CancellationToken token)
     {
         try
@@ -311,7 +353,9 @@ public sealed class TcpDebugClient : IDisposable
         }
     }
 
-    /// <summary>把新到的字节并入挂起缓冲并按终止符切包。</summary>
+    /// <summary>
+    /// 把新到的字节并入挂起缓冲并按终止符切包。
+    /// </summary>
     private void DeliverMessages(string connId, byte[] data, int count)
     {
         List<byte> pending;
@@ -337,7 +381,9 @@ public sealed class TcpDebugClient : IDisposable
         }
     }
 
-    /// <summary>在挂起缓冲中查找终止符位置（未找到返回 -1）。</summary>
+    /// <summary>
+    /// 在挂起缓冲中查找终止符位置（未找到返回 -1）。
+    /// </summary>
     private static int IndexOfTerminator(List<byte> pending)
     {
         for (int i = 0; i + 1 < pending.Count; i++)
@@ -358,8 +404,12 @@ public sealed class TcpDebugClient : IDisposable
     /// <summary>
     /// 序列化（可选加引号）→ 追加 <c>\r\n</c> → 未连接/发送失败返回 <see langword="false"/>。
     /// </summary>
-    /// <param name="message">要发送的文本。</param>
-    /// <param name="legacyQuotedSend">本次是否加 JSON 引号；<see langword="null"/> = 用会话级设置。</param>
+    /// <param name="message">
+    /// 要发送的文本。
+    /// </param>
+    /// <param name="legacyQuotedSend">
+    /// 本次是否加 JSON 引号；<see langword="null"/> = 用会话级设置。
+    /// </param>
     private bool WriteMessage(string message, bool? legacyQuotedSend = null)
     {
         bool quoted = legacyQuotedSend ?? _legacyQuotedSend;
@@ -391,7 +441,9 @@ public sealed class TcpDebugClient : IDisposable
         }
     }
 
-    /// <summary>心跳定时器回调。</summary>
+    /// <summary>
+    /// 心跳定时器回调。
+    /// </summary>
     private void OnHeartbeatTimer(object? state)
     {
         string heartbeat = _heartbeat;
@@ -404,7 +456,9 @@ public sealed class TcpDebugClient : IDisposable
         WriteMessage(heartbeat);
     }
 
-    /// <summary>重连定时器回调。</summary>
+    /// <summary>
+    /// 重连定时器回调。
+    /// </summary>
     private void OnReconnectTimer(object? state)
     {
         if (_manualStop)
@@ -471,7 +525,9 @@ public sealed class TcpDebugClient : IDisposable
             ("connId", _connId), ("code", errorCode), ("reason", reasonKey)));
     }
 
-    /// <summary>取异常对应的 Winsock 错误码（无则按异常断开 10054）。</summary>
+    /// <summary>
+    /// 取异常对应的 Winsock 错误码（无则按异常断开 10054）。
+    /// </summary>
     private static int ResolveErrorCode(Exception ex) => ex switch
     {
         SocketException socket => socket.ErrorCode,
@@ -479,7 +535,9 @@ public sealed class TcpDebugClient : IDisposable
         _ => 10054,
     };
 
-    /// <summary>回推状态（回调方异常不得打断收发循环）。</summary>
+    /// <summary>
+    /// 回推状态（回调方异常不得打断收发循环）。
+    /// </summary>
     private void RaiseState(bool on)
     {
         try

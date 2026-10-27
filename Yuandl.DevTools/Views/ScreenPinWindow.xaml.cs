@@ -32,29 +32,43 @@ namespace Yuandl.DevTools.Views;
 /// </remarks>
 public partial class ScreenPinWindow : Window
 {
-    /// <summary>控制条高度（按钮 26 + 上下 Padding 3×2；XAML 侧尺寸与此常量必须一致）。</summary>
+    /// <summary>
+    /// 控制条高度（按钮 26 + 上下 Padding 3×2；XAML 侧尺寸与此常量必须一致）。
+    /// </summary>
     private const double BarHeight = 32;
 
-    /// <summary>控制条与图片边缘的间隙。</summary>
+    /// <summary>
+    /// 控制条与图片边缘的间隙。
+    /// </summary>
     private const double BarGap = 4;
 
-    /// <summary>控制条 + 间隙在布局里占据的总高度。</summary>
+    /// <summary>
+    /// 控制条 + 间隙在布局里占据的总高度。
+    /// </summary>
     private const double BarStripHeight = BarHeight + BarGap;
 
-    /// <summary>控制条当前是否排在图片上方（图片贴近屏幕下缘时自动翻转）。</summary>
+    /// <summary>
+    /// 控制条当前是否排在图片上方（图片贴近屏幕下缘时自动翻转）。
+    /// </summary>
     private bool _barAbove;
 
-    /// <summary>图片左上角（DIP，屏幕坐标）。布局与拖动的锚点 —— 见类注释的跳动问题。</summary>
+    /// <summary>
+    /// 图片左上角（DIP，屏幕坐标）。布局与拖动的锚点 —— 见类注释的跳动问题。
+    /// </summary>
     private double _imageLeftDip;
     private double _imageTopDip;
 
-    /// <summary>最大化前的图片尺寸与位置（还原用）。</summary>
+    /// <summary>
+    /// 最大化前的图片尺寸与位置（还原用）。
+    /// </summary>
     private Size _naturalSize;
     private Point _naturalTopLeft;
 
     private bool _maximized;
 
-    /// <summary>DragMove 是模态移动循环，期间 MouseLeave 可能穿过窗口边缘 —— 拖动期间不许控制条翻面。</summary>
+    /// <summary>
+    /// DragMove 是模态移动循环，期间 MouseLeave 可能穿过窗口边缘 —— 拖动期间不许控制条翻面。
+    /// </summary>
     private bool _dragging;
 
     public ScreenPinWindow(BitmapSource image, Rect physicalRect)
@@ -163,7 +177,9 @@ public partial class ScreenPinWindow : Window
         Top = _imageTopDip;
     }
 
-    /// <summary>决定控制条排在图片下方还是上方，并按图片锚点回算窗口位置。</summary>
+    /// <summary>
+    /// 决定控制条排在图片下方还是上方，并按图片锚点回算窗口位置。
+    /// </summary>
     private void PlaceBar()
     {
         if (!IsBarShown)
@@ -197,7 +213,9 @@ public partial class ScreenPinWindow : Window
         }
     }
 
-    /// <summary>图片左上角（DIP）所在的显示器工作区（物理像素矩形）。</summary>
+    /// <summary>
+    /// 图片左上角（DIP）所在的显示器工作区（物理像素矩形）。
+    /// </summary>
     private ScreenRect WorkAreaOf()
     {
         double scale = MonitorLayout.GetDpiScale(this);

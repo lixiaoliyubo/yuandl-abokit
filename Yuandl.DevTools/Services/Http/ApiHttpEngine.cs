@@ -44,13 +44,19 @@ namespace Yuandl.DevTools.Services.Http;
 /// </remarks>
 internal sealed class ApiHttpEngine
 {
-    /// <summary>进程内共享实例（连接池必须跨请求复用才有意义）。</summary>
+    /// <summary>
+    /// 进程内共享实例（连接池必须跨请求复用才有意义）。
+    /// </summary>
     public static ApiHttpEngine Shared { get; } = new();
 
-    /// <summary>二进制正文超过此长度就不再尝试按文本解码，直接回 Base64。</summary>
+    /// <summary>
+    /// 二进制正文超过此长度就不再尝试按文本解码，直接回 Base64。
+    /// </summary>
     private const int MaxTextBytes = 8 * 1024 * 1024;
 
-    /// <summary>二进制请求体力保不炸内存的上限。</summary>
+    /// <summary>
+    /// 二进制请求体力保不炸内存的上限。
+    /// </summary>
     private const long MaxUploadBytes = 256L * 1024 * 1024;
 
     /// <summary>
@@ -100,8 +106,12 @@ internal sealed class ApiHttpEngine
     /// <summary>
     /// 发一次请求。**不抛异常**：网络层失败也走 <see cref="ApiHttpResult.Ok"/> = false 的正常返回。
     /// </summary>
-    /// <param name="request">请求包。</param>
-    /// <param name="token">取消令牌（前端「停止」按钮）。</param>
+    /// <param name="request">
+    /// 请求包。
+    /// </param>
+    /// <param name="token">
+    /// 取消令牌（前端「停止」按钮）。
+    /// </param>
     public async Task<ApiHttpResult> SendAsync(ApiSendRequest request, CancellationToken token)
     {
         Stopwatch total = Stopwatch.StartNew();
@@ -385,8 +395,12 @@ internal sealed class ApiHttpEngine
             : new X509Certificate2(path, password);
     }
 
-    /// <summary>判断文件是否为 PEM 文本（看前 32 字节里有没有 <c>-----BEGIN</c>）。</summary>
-    /// <param name="path">文件路径。</param>
+    /// <summary>
+    /// 判断文件是否为 PEM 文本（看前 32 字节里有没有 <c>-----BEGIN</c>）。
+    /// </summary>
+    /// <param name="path">
+    /// 文件路径。
+    /// </param>
     private static bool IsPemFile(string path)
     {
         try
@@ -980,7 +994,9 @@ internal sealed class ApiHttpEngine
             new { detail = Tail(ex) }, total, redirects);
     }
 
-    /// <summary>取最内层异常的消息（最内层才带真实原因）。</summary>
+    /// <summary>
+    /// 取最内层异常的消息（最内层才带真实原因）。
+    /// </summary>
     private static string Tail(Exception ex)
     {
         Exception cursor = ex;
