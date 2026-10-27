@@ -19,17 +19,7 @@ const PAGES = path.join(SRC, "locales", "pages");
 const ROUTER = path.join(SRC, "router", "index.ts");
 
 /** A-I 九类（与 navigation/menu.ts 的 groupKey 一一对应）。 */
-const CATEGORIES = [
-  "common",
-  "encoding",
-  "string",
-  "dataformat",
-  "converters",
-  "utility",
-  "debugging",
-  "management",
-  "mediaing",
-];
+const CATEGORIES = ["common","encoding","string","dataformat","converters","time","files","network","database","media","system","utility"];
 
 const errors = [];
 

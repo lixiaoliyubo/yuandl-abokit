@@ -160,8 +160,8 @@ const violations = []
 function isAllowed(rel) {
   if (ALLOW.has(rel)) return true
   const normalized = rel
-    .replace(/^views\/(?:common|encoding|string|dataformat|converters|utility|debugging|management|mediaing)\//, 'views/')
-    .replace(/^locales\/pages\/(?:common|encoding|string|dataformat|converters|utility|debugging|management|mediaing)\//, 'locales/pages/')
+    .replace(/^views\/(?:common|encoding|string|dataformat|converters|time|files|network|database|media|system|utility)\//, 'views/')
+    .replace(/^locales\/pages\/(?:common|encoding|string|dataformat|converters|time|files|network|database|media|system|utility)\//, 'locales/pages/')
   return normalized !== rel && ALLOW.has(normalized)
 }
 

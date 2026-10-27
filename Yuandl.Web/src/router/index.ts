@@ -56,7 +56,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/encoding/cron',
     name: 'encoding-cron',
-    component: () => import('@/views/encoding/CronParserView.vue'),
+    component: () => import('@/views/time/CronParserView.vue'),
     meta: { titleKey: 'encodingCron', icon: 'Timer' },
   },
   {
@@ -215,7 +215,7 @@ const routes: RouteRecordRaw[] = [
     // HTTP 头诊断：CORS / 缓存 / 安全头 / 通用问题，按级别汇总
     path: '/dataformat/http-headers',
     name: 'dataformat-http-headers',
-    component: () => import('@/views/dataformat/HttpHeadersView.vue'),
+    component: () => import('@/views/network/HttpHeadersView.vue'),
     meta: { titleKey: 'dataformatHttpHeaders', icon: 'Aim' },
   },
   {
@@ -229,14 +229,14 @@ const routes: RouteRecordRaw[] = [
     // Unix 权限计算器：数字 ↔ rwx 双向换算 + chmod 命令输出，纯前端
     path: '/utility/permission-calc',
     name: 'utility-permission-calc',
-    component: () => import('@/views/utility/PermissionCalcView.vue'),
+    component: () => import('@/views/files/PermissionCalcView.vue'),
     meta: { titleKey: 'utilityPermissionCalc', icon: 'Key' },
   },
   {
     // 连接串解析器：URL 式 / 键值式两类格式，密码打码 + 反向拼装
     path: '/utility/conn-string',
     name: 'utility-conn-string',
-    component: () => import('@/views/utility/ConnStringView.vue'),
+    component: () => import('@/views/database/ConnStringView.vue'),
     meta: { titleKey: 'utilityConnString', icon: 'Coin' },
   },
   {
@@ -264,41 +264,41 @@ const routes: RouteRecordRaw[] = [
     // 两 Tab：JSON 转代码（7 种语言）/ SQL 转实体（四种方言 CREATE TABLE → 五种语言）
     path: '/converters/json-to-code',
     name: 'converters-json-to-code',
-    component: () => import('@/views/converters/JsonToCodeView.vue'),
+    component: () => import('@/views/dataformat/JsonToCodeView.vue'),
     meta: { titleKey: 'convertersJsonToCode', icon: 'Cpu' },
   },
   {
     path: '/converters/json-yaml',
     name: 'converters-json-yaml',
-    component: () => import('@/views/converters/JsonYamlView.vue'),
+    component: () => import('@/views/dataformat/JsonYamlView.vue'),
     meta: { titleKey: 'convertersJsonYaml', icon: 'SwitchFilled' },
   },
   {
     // 以样例数据反推 JSON Schema（draft-07 子集），并对数据做校验
     path: '/converters/json-schema',
     name: 'converters-json-schema',
-    component: () => import('@/views/converters/JsonSchemaView.vue'),
+    component: () => import('@/views/dataformat/JsonSchemaView.vue'),
     meta: { titleKey: 'convertersJsonSchema', icon: 'Files' },
   },
   {
     // 保注释式规整（原地压缩缩进）+ 错误定位到行列
     path: '/converters/yaml-format',
     name: 'converters-yaml-format',
-    component: () => import('@/views/converters/YamlFormatView.vue'),
+    component: () => import('@/views/dataformat/YamlFormatView.vue'),
     meta: { titleKey: 'convertersYamlFormat', icon: 'Document' },
   },
   {
     // XML ↔ JSON（fast-xml-parser）：属性前缀 / 文本键 / 类型保持 / 标签名净化
     path: '/converters/xml-json',
     name: 'converters-xml-json',
-    component: () => import('@/views/converters/XmlJsonView.vue'),
+    component: () => import('@/views/dataformat/XmlJsonView.vue'),
     meta: { titleKey: 'convertersXmlJson', icon: 'Tickets' },
   },
   {
     // CSV ↔ JSON（手写 RFC 4180 状态机，支持引号内分隔符/换行、CRLF、类型推断）
     path: '/converters/csv-json',
     name: 'converters-csv-json',
-    component: () => import('@/views/converters/CsvJsonView.vue'),
+    component: () => import('@/views/dataformat/CsvJsonView.vue'),
     meta: { titleKey: 'convertersCsvJson', icon: 'Grid' },
   },
   {
@@ -312,46 +312,46 @@ const routes: RouteRecordRaw[] = [
     // 不截断前 30 秒、按目标格式类别分流参数、可配并发度
     path: '/converters/ffmpeg',
     name: 'converters-ffmpeg',
-    component: () => import('@/views/mediaing/FFConverterView.vue'),
+    component: () => import('@/views/media/FFConverterView.vue'),
     meta: { titleKey: 'convertersFfmpeg', icon: 'Film' },
   },
   {
     path: '/utility/uuid',
     name: 'utility-uuid',
-    component: () => import('@/views/utility/UuidGeneratorView.vue'),
+    component: () => import('@/views/encoding/UuidGeneratorView.vue'),
     meta: { titleKey: 'utilityUuid', icon: 'Tickets' },
   },
   {
     path: '/utility/password',
     name: 'utility-password',
-    component: () => import('@/views/utility/PasswordGeneratorView.vue'),
+    component: () => import('@/views/encoding/PasswordGeneratorView.vue'),
     meta: { titleKey: 'utilityPassword', icon: 'Lock' },
   },
   {
     // 加解密工具箱：WebCrypto（AES-GCM/CBC + PBKDF2、RSA-OAEP、SHA），纯前端不出网
     path: '/utility/crypto-toolbox',
     name: 'utility-crypto-toolbox',
-    component: () => import('@/views/utility/CryptoToolboxView.vue'),
+    component: () => import('@/views/encoding/CryptoToolboxView.vue'),
     meta: { titleKey: 'utilityCryptoToolbox', icon: 'Lock' },
   },
   {
     path: '/utility/hash',
     name: 'utility-hash',
-    component: () => import('@/views/utility/HashGeneratorView.vue'),
+    component: () => import('@/views/encoding/HashGeneratorView.vue'),
     meta: { titleKey: 'utilityHash', icon: 'Document' },
   },
   {
     // 图片 ↔ Base64 双向：拖入/粘贴/读剪贴板取图，输出 data URL / 裸 Base64 / CSS
     path: '/utility/base64-image',
     name: 'utility-base64-image',
-    component: () => import('@/views/utility/Base64ImageView.vue'),
+    component: () => import('@/views/converters/Base64ImageView.vue'),
     meta: { titleKey: 'utilityBase64Image', icon: 'Picture' },
   },
   {
     // 文本行处理：排序 / 去重 / 统计 / 词频 / 正则分组
     path: '/utility/text-sort',
     name: 'utility-text-sort',
-    component: () => import('@/views/utility/TextSortView.vue'),
+    component: () => import('@/views/string/TextSortView.vue'),
     meta: { titleKey: 'utilityTextSort', icon: 'Sort' },
   },
   {
@@ -377,14 +377,14 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/utility/timestamp',
     name: 'utility-timestamp',
-    component: () => import('@/views/utility/TimestampToolView.vue'),
+    component: () => import('@/views/time/TimestampToolView.vue'),
     meta: { titleKey: 'utilityTimestamp', icon: 'Clock' },
   },
   {
     // 区间 / 工作日 / 推算 / 年龄，纯函数在 utils/dateRange.ts
     path: '/utility/date-calc',
     name: 'utility-date-calc',
-    component: () => import('@/views/utility/DateCalcView.vue'),
+    component: () => import('@/views/time/DateCalcView.vue'),
     meta: { titleKey: 'utilityDateCalc', icon: 'Calendar' },
   },
   {
@@ -423,21 +423,21 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/debugging/ping',
     name: 'debugging-ping',
-    component: () => import('@/views/debugging/PingView.vue'),
+    component: () => import('@/views/network/PingView.vue'),
     meta: { titleKey: 'debuggingPing', icon: 'Connection' },
   },
   {
     // TCP Connect 端口探测，扫描逻辑在宿主（原生 Socket，浏览器 fetch 探不到非 HTTP 端口）
     path: '/debugging/port-scan',
     name: 'debugging-port-scan',
-    component: () => import('@/views/debugging/PortScanView.vue'),
+    component: () => import('@/views/network/PortScanView.vue'),
     meta: { titleKey: 'debuggingPortScan', icon: 'Connection' },
   },
   {
     // HTTP 报文解析：请求/响应双向，头部表格 + body 高亮 + 转 cURL
     path: '/debugging/http-message',
     name: 'debugging-http-message',
-    component: () => import('@/views/debugging/HttpMessageView.vue'),
+    component: () => import('@/views/network/HttpMessageView.vue'),
     meta: { titleKey: 'debuggingHttpMessage', icon: 'Promotion' },
   },
   {
@@ -445,13 +445,13 @@ const routes: RouteRecordRaw[] = [
     // 数据落远程库 `RequestGroup_info` / `Request_info`。
     path: '/debugging/api-client',
     name: 'debugging-api-client',
-    component: () => import('@/views/debugging/ApiClientView.vue'),
+    component: () => import('@/views/network/ApiClientView.vue'),
     meta: { titleKey: 'debuggingApiClient', icon: 'Promotion' },
   },
   {
     path: '/management/system-tool',
     name: 'management-system-tool',
-    component: () => import('@/views/management/SystemToolView.vue'),
+    component: () => import('@/views/system/SystemToolView.vue'),
     meta: { titleKey: 'managementSystemTool', icon: 'Setting' },
   },
   {
@@ -459,32 +459,32 @@ const routes: RouteRecordRaw[] = [
     // 数据落远程库 `ChatSession_Info` / `ChatMessage_Info`。
     path: '/management/chat',
     name: 'management-chat',
-    component: () => import('@/views/management/ChatView.vue'),
+    component: () => import('@/views/utility/ChatView.vue'),
     meta: { titleKey: 'managementChat', icon: 'ChatDotRound' },
   },
   {
     path: '/management/win-startup',
     name: 'management-win-startup',
-    component: () => import('@/views/management/WinStartupView.vue'),
+    component: () => import('@/views/system/WinStartupView.vue'),
     meta: { titleKey: 'managementWinStartup', icon: 'CaretTop' },
   },
   {
     path: '/management/registry-scan',
     name: 'management-registry-scan',
-    component: () => import('@/views/management/RegistryScanView.vue'),
+    component: () => import('@/views/system/RegistryScanView.vue'),
     meta: { titleKey: 'managementRegistryScan', icon: 'Search' },
   },
   {
     path: '/management/process',
     name: 'management-process',
-    component: () => import('@/views/management/ProcessView.vue'),
+    component: () => import('@/views/system/ProcessView.vue'),
     meta: { titleKey: 'managementProcess', icon: 'Cpu' },
   },
   {
     // 录制/回放全在宿主（全局低层钩子 + SendInput），前端只管脚本的增删改查。
     path: '/management/mouse-key',
     name: 'management-mouse-key',
-    component: () => import('@/views/management/MouseKeyView.vue'),
+    component: () => import('@/views/system/MouseKeyView.vue'),
     meta: { titleKey: 'managementMouseKey', icon: 'Pointer' },
   },
   {
@@ -497,80 +497,80 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/management/remote-desktop',
     name: 'management-remote-desktop',
-    component: () => import('@/views/management/RemoteDesktopView.vue'),
+    component: () => import('@/views/network/RemoteDesktopView.vue'),
     meta: { titleKey: 'managementRemoteDesktop', icon: 'Monitor' },
   },
   {
     path: '/debugging/color',
     name: 'debugging-color',
-    component: () => import('@/views/debugging/ColorView.vue'),
+    component: () => import('@/views/utility/ColorView.vue'),
     meta: { titleKey: 'debuggingColor', icon: 'Brush' },
   },
   {
     path: '/debugging/color-picker',
     name: 'debugging-color-picker',
-    component: () => import('@/views/debugging/ColorPickerView.vue'),
+    component: () => import('@/views/utility/ColorPickerView.vue'),
     meta: { titleKey: 'debuggingColorPicker', icon: 'Eyedropper' },
   },
   {
     path: '/debugging/socket',
     name: 'debugging-socket',
-    component: () => import('@/views/debugging/SocketDebugView.vue'),
+    component: () => import('@/views/network/SocketDebugView.vue'),
     meta: { titleKey: 'debuggingSocket', icon: 'PhoneFilled' },
   },
   {
     path: '/debugging/mqtt',
     name: 'debugging-mqtt',
-    component: () => import('@/views/debugging/MqttDebugView.vue'),
+    component: () => import('@/views/network/MqttDebugView.vue'),
     meta: { titleKey: 'debuggingMqtt', icon: 'Link' },
   },
   {
     // SVG 工具三合一：查看/属性编辑/简单绘制，代码净化防注入，纯前端
     path: '/mediaing/svg-tool',
     name: 'mediaing-svg-tool',
-    component: () => import('@/views/mediaing/SvgToolView.vue'),
+    component: () => import('@/views/media/SvgToolView.vue'),
     meta: { titleKey: 'mediaingSvgTool', icon: 'Picture' },
   },
   {
     // 证件照制作：Canvas 裁切对齐 + 简易换底 + 规格导出与六寸排版，纯前端
     path: '/mediaing/id-photo',
     name: 'mediaing-id-photo',
-    component: () => import('@/views/mediaing/IdPhotoView.vue'),
+    component: () => import('@/views/media/IdPhotoView.vue'),
     meta: { titleKey: 'mediaingIdPhoto', icon: 'Avatar' },
   },
   {
     // IP 归属地查询：ipapi.co 免费无密钥 CORS，纯前端
     path: '/debugging/ip-lookup',
     name: 'debugging-ip-lookup',
-    component: () => import('@/views/debugging/IpLookupView.vue'),
+    component: () => import('@/views/network/IpLookupView.vue'),
     meta: { titleKey: 'debuggingIpLookup', icon: 'Connection' },
   },
   {
     // 世界时钟：IANA 时区实时卡片 + 夏令时感知的时差换算，纯前端
     path: '/utility/world-clock',
     name: 'utility-world-clock',
-    component: () => import('@/views/utility/WorldClockView.vue'),
+    component: () => import('@/views/time/WorldClockView.vue'),
     meta: { titleKey: 'utilityWorldClock', icon: 'Clock' },
   },
   {
     // 番茄计时器：纯前端计时（时间戳防漂移）+ WebAudio 提示音 + 标题栏倒计时，无需宿主
     path: '/utility/pomodoro',
     name: 'utility-pomodoro',
-    component: () => import('@/views/utility/PomodoroView.vue'),
+    component: () => import('@/views/time/PomodoroView.vue'),
     meta: { titleKey: 'utilityPomodoro', icon: 'Timer' },
   },
   {
     // 日历信息：lunar-typescript 月历 + 农历/干支/节气/宜忌/调休详情，纯前端
     path: '/utility/calendar',
     name: 'utility-calendar',
-    component: () => import('@/views/utility/CalendarView.vue'),
+    component: () => import('@/views/time/CalendarView.vue'),
     meta: { titleKey: 'utilityCalendar', icon: 'Calendar' },
   },
   {
     // 快捷键速查：纯前端静态数据（Windows/编辑/VS Code/浏览器/终端/Office），单击复制
     path: '/utility/shortcuts',
     name: 'utility-shortcuts',
-    component: () => import('@/views/utility/ShortcutView.vue'),
+    component: () => import('@/views/system/ShortcutView.vue'),
     meta: { titleKey: 'utilityShortcuts', icon: 'Operation' },
   },
   {
@@ -598,42 +598,42 @@ const routes: RouteRecordRaw[] = [
     // 图片格式转换：等尺寸不缩放不加水印，批量 PNG/JPEG/WebP/BMP 互转，复用压缩页 Canvas 链路
     path: '/mediaing/image-convert',
     name: 'mediaing-image-convert',
-    component: () => import('@/views/utility/ImageConvertView.vue'),
+    component: () => import('@/views/converters/ImageConvertView.vue'),
     meta: { titleKey: 'mediaingImageConvert', icon: 'Switch' },
   },
   {
     // 网站压力测试：宿主 HttpClient 并发池，QPS/延迟分位/错误率实时报告（仅自有服务）
     path: '/debugging/stress-test',
     name: 'debugging-stress-test',
-    component: () => import('@/views/utility/StressTestView.vue'),
+    component: () => import('@/views/network/StressTestView.vue'),
     meta: { titleKey: 'debuggingStressTest', icon: 'TrendCharts' },
   },
   {
     // 图片打码/局部遮挡：Canvas 框选 + 马赛克/模糊/纯色，纯前端
     path: '/mediaing/image-mask',
     name: 'mediaing-image-mask',
-    component: () => import('@/views/mediaing/ImageMaskView.vue'),
+    component: () => import('@/views/media/ImageMaskView.vue'),
     meta: { titleKey: 'mediaingImageMask', icon: 'PictureRounded' },
   },
   {
     // 九宫格切图：Canvas 四边切割线 + 3×3 网格预览，导出 zip 或宿主目录，纯前端
     path: '/mediaing/nine-slice',
     name: 'mediaing-nine-slice',
-    component: () => import('@/views/mediaing/NineSliceView.vue'),
+    component: () => import('@/views/media/NineSliceView.vue'),
     meta: { titleKey: 'mediaingNineSlice', icon: 'Grid' },
   },
   {
     // EXIF 查看/隐私清除：自写 JPEG EXIF 解析（utils/exif.ts），清除=重写字节流删 APPn/COM，无损
     path: '/mediaing/exif',
     name: 'mediaing-exif',
-    component: () => import('@/views/mediaing/ExifView.vue'),
+    component: () => import('@/views/media/ExifView.vue'),
     meta: { titleKey: 'mediaingExif', icon: 'Camera' },
   },
   {
     // 图片拼接（长图合成）：Canvas 纵向/横向/九宫格排版，预览 + 导出 PNG，纯前端
     path: '/mediaing/image-splice',
     name: 'mediaing-image-splice',
-    component: () => import('@/views/mediaing/ImageSpliceView.vue'),
+    component: () => import('@/views/media/ImageSpliceView.vue'),
     meta: { titleKey: 'mediaingImageSplice', icon: 'Films' },
   },
   {
@@ -661,73 +661,73 @@ const routes: RouteRecordRaw[] = [
     // Wake-on-LAN：宿主 UDP 广播魔术包（native.WakeOnLan），纯前端无法发原始 UDP
     path: '/debugging/wake-on-lan',
     name: 'debugging-wake-on-lan',
-    component: () => import('@/views/debugging/WakeOnLanView.vue'),
+    component: () => import('@/views/network/WakeOnLanView.vue'),
     meta: { titleKey: 'debuggingWakeOnLan', icon: 'SwitchButton' },
   },
   {
     // Hosts 编辑器：读写在宿主 native.HostsRead/HostsWrite（非管理员经 cmd copy + runas 弹 UAC）
     path: '/debugging/hosts-editor',
     name: 'debugging-hosts-editor',
-    component: () => import('@/views/debugging/HostsEditorView.vue'),
+    component: () => import('@/views/network/HostsEditorView.vue'),
     meta: { titleKey: 'debuggingHostsEditor', icon: 'Notebook' },
   },
   {
     // HTTP Mock Server：宿主 TcpListener 手写 HTTP（HttpListener 需 urlacl 授权故不用），仅绑回环
     path: '/debugging/mock-server',
     name: 'debugging-mock-server',
-    component: () => import('@/views/debugging/MockServerView.vue'),
+    component: () => import('@/views/network/MockServerView.vue'),
     meta: { titleKey: 'debuggingMockServer', icon: 'Monitor' },
   },
   {
     // DNS over HTTPS JSON API（Cloudflare/Google），CORS 开放，纯前端
     path: '/debugging/dns-query',
     name: 'debugging-dns-query',
-    component: () => import('@/views/debugging/DnsQueryView.vue'),
+    component: () => import('@/views/network/DnsQueryView.vue'),
     meta: { titleKey: 'debuggingDnsQuery', icon: 'Connection' },
   },
   {
     // Whois 查询：宿主 TCP 43 直连（native.WhoisQuery，先问 IANA 拿权威服务器），结果结构化解析
     path: '/debugging/whois',
     name: 'debugging-whois',
-    component: () => import('@/views/encoding/WhoisView.vue'),
+    component: () => import('@/views/network/WhoisView.vue'),
     meta: { titleKey: 'debuggingWhois', icon: 'Search' },
   },
   {
     // IPv4/CIDR 子网计算，纯前端（utils/ipCalc.ts）
     path: '/debugging/ip-calc',
     name: 'debugging-ip-calc',
-    component: () => import('@/views/debugging/IpCalcView.vue'),
+    component: () => import('@/views/network/IpCalcView.vue'),
     meta: { titleKey: 'debuggingIpCalc', icon: 'Connection' },
   },
   {
     // WebSocket 调试客户端：浏览器原生 WebSocket，无需宿主
     path: '/debugging/ws-debug',
     name: 'debugging-ws-debug',
-    component: () => import('@/views/debugging/WsDebugView.vue'),
+    component: () => import('@/views/network/WsDebugView.vue'),
     meta: { titleKey: 'debuggingWsDebug', icon: 'Link' },
   },
   {
     path: '/debugging/serial',
     name: 'debugging-serial',
-    component: () => import('@/views/debugging/SerialPortDebugView.vue'),
+    component: () => import('@/views/network/SerialPortDebugView.vue'),
     meta: { titleKey: 'debuggingSerial', icon: 'Connection' },
   },
   {
     path: '/debugging/database-sync',
     name: 'debugging-database-sync',
-    component: () => import('@/views/debugging/DatabaseSyncView.vue'),
+    component: () => import('@/views/database/DatabaseSyncView.vue'),
     meta: { titleKey: 'debuggingDatabaseSync', icon: 'Coin' },
   },
   {
     path: '/debugging/port-manager',
     name: 'debugging-port-manager',
-    component: () => import('@/views/debugging/PortManagerView.vue'),
+    component: () => import('@/views/network/PortManagerView.vue'),
     meta: { titleKey: 'debuggingPortManager', icon: 'Share' },
   },
   {
     path: '/debugging/port-proxy',
     name: 'debugging-port-proxy',
-    component: () => import('@/views/debugging/PortProxyView.vue'),
+    component: () => import('@/views/network/PortProxyView.vue'),
     meta: { titleKey: 'debuggingPortProxy', icon: 'Connection' },
   },
   {
@@ -735,40 +735,40 @@ const routes: RouteRecordRaw[] = [
     // 需管理员权限，页面在发起前弹确认（宿主不再弹 WPF 对话框）
     path: '/debugging/front-env',
     name: 'debugging-front-env',
-    component: () => import('@/views/debugging/FrontEnvDevView.vue'),
+    component: () => import('@/views/network/FrontEnvDevView.vue'),
     meta: { titleKey: 'debuggingFrontEnv', icon: 'SetUp' },
   },
   {
     path: '/management/soft-manage',
     name: 'management-soft-manage',
-    component: () => import('@/views/management/SoftManageView.vue'),
+    component: () => import('@/views/system/SoftManageView.vue'),
     meta: { titleKey: 'managementSoftManage', icon: 'Box' },
   },
   {
     // Windows 服务 / 计划任务：服务走宿主 ServiceController（native.ServiceList/ServiceAction），任务走 schtasks CSV
     path: '/management/win-services',
     name: 'management-win-services',
-    component: () => import('@/views/management/WinServicesView.vue'),
+    component: () => import('@/views/system/WinServicesView.vue'),
     meta: { titleKey: 'managementWinServices', icon: 'Setting' },
   },
   {
     path: '/management/file-search',
     name: 'management-file-search',
-    component: () => import('@/views/management/FileSearchView.vue'),
+    component: () => import('@/views/files/FileSearchView.vue'),
     meta: { titleKey: 'managementFileSearch', icon: 'Search' },
   },
   {
     // 两棵目录树逐文件比对（遍历与 SHA-256 在宿主 native.DirCompare）
     path: '/management/directory-diff',
     name: 'management-directory-diff',
-    component: () => import('@/views/management/DirectoryDiffView.vue'),
+    component: () => import('@/views/files/DirectoryDiffView.vue'),
     meta: { titleKey: 'managementDirectoryDiff', icon: 'Files' },
   },
   {
     // 磁盘占用 treemap + 逐层下钻（递归统计算在宿主 native.DiskUsageScan）
     path: '/management/disk-usage',
     name: 'management-disk-usage',
-    component: () => import('@/views/management/DiskUsageView.vue'),
+    component: () => import('@/views/files/DiskUsageView.vue'),
     meta: { titleKey: 'managementDiskUsage', icon: 'PieChart' },
   },
   {
@@ -776,39 +776,39 @@ const routes: RouteRecordRaw[] = [
     // 删除走回收站（native.DuplicateRecycle，SHFileOperation + FOF_ALLOWUNDO）
     path: '/management/duplicate-files',
     name: 'management-duplicate-files',
-    component: () => import('@/views/management/DuplicateFilesView.vue'),
+    component: () => import('@/views/files/DuplicateFilesView.vue'),
     meta: { titleKey: 'managementDuplicateFiles', icon: 'CopyDocument' },
   },
   {
     // 文件校验批量生成：宿主流式哈希（file.HashDirectory），选目录 → 清单表格 → CSV
     path: '/management/hash-list',
     name: 'management-hash-list',
-    component: () => import('@/views/management/HashListView.vue'),
+    component: () => import('@/views/encoding/HashListView.vue'),
     meta: { titleKey: 'managementHashList', icon: 'Finished' },
   },
   {
     // 环境变量可视化：进程/用户/系统三层 + PATH 体检 + 同名命令冲突（宿主 native.EnvCollect）
     path: '/management/env-vars',
     name: 'management-env-vars',
-    component: () => import('@/views/management/EnvVarsView.vue'),
+    component: () => import('@/views/system/EnvVarsView.vue'),
     meta: { titleKey: 'managementEnvVars', icon: 'Operation' },
   },
   {
     path: '/management/bookmark',
     name: 'management-bookmark',
-    component: () => import('@/views/management/BookmarkView.vue'),
+    component: () => import('@/views/utility/BookmarkView.vue'),
     meta: { titleKey: 'managementBookmark', icon: 'Collection' },
   },
   {
     path: '/management/junk-cleaner',
     name: 'management-junk-cleaner',
-    component: () => import('@/views/management/JunkCleanerView.vue'),
+    component: () => import('@/views/files/JunkCleanerView.vue'),
     meta: { titleKey: 'managementJunkCleaner', icon: 'Delete' },
   },
   {
     path: '/management/wins-optimizer',
     name: 'management-wins-optimizer',
-    component: () => import('@/views/management/WinsOptimizerView.vue'),
+    component: () => import('@/views/system/WinsOptimizerView.vue'),
     meta: { titleKey: 'managementWinsOptimizer', icon: 'MagicStick' },
   },
   {
@@ -849,21 +849,21 @@ const routes: RouteRecordRaw[] = [
     // 屏幕捕获 / 选区覆盖层 / GIF LZW 编码全在宿主（Services/Gif），前端只做配置与成品预览
     path: '/mediaing/gif',
     name: 'mediaing-gif',
-    component: () => import('@/views/mediaing/GifRecorderView.vue'),
+    component: () => import('@/views/media/GifRecorderView.vue'),
     meta: { titleKey: 'mediaingGif', icon: 'VideoPlay' },
   },
   {
     // 图片压缩/格式转换/水印（Canvas 全本机，不上传），多张打包为 zip
     path: '/mediaing/image-compress',
     name: 'mediaing-image-compress',
-    component: () => import('@/views/mediaing/ImageCompressView.vue'),
+    component: () => import('@/views/media/ImageCompressView.vue'),
     meta: { titleKey: 'mediaingImageCompress', icon: 'PictureFilled' },
   },
   {
     // 播放引擎（NAudio）/队列/小窗口/桌面歌词全在宿主（Services/Music），页面只是视图之一
     path: '/mediaing/music',
     name: 'mediaing-music',
-    component: () => import('@/views/mediaing/MusicView.vue'),
+    component: () => import('@/views/media/MusicView.vue'),
     meta: { titleKey: 'mediaingMusic', icon: 'Headset' },
   },
   {
@@ -871,7 +871,7 @@ const routes: RouteRecordRaw[] = [
     // OCR（PaddleOCRSharp）整段裁掉（用户明确授权），故没有「OCR 识别」按钮
     path: '/mediaing/screencut',
     name: 'mediaing-screencut',
-    component: () => import('@/views/mediaing/ScreenCutView.vue'),
+    component: () => import('@/views/media/ScreenCutView.vue'),
     meta: { titleKey: 'mediaingScreencut', icon: 'Camera' },
   },
   {
@@ -879,35 +879,35 @@ const routes: RouteRecordRaw[] = [
     // （Services/Recorder）；前端只做 25 项配置 + 发起 + 收结果
     path: '/mediaing/recorder',
     name: 'mediaing-recorder',
-    component: () => import('@/views/mediaing/RecorderView.vue'),
+    component: () => import('@/views/media/RecorderView.vue'),
     meta: { titleKey: 'mediaingRecorder', icon: 'VideoCamera' },
   },
   {
     // JSON 按键路径深比较（对象按键、数组按索引），四色差异树
     path: '/dataformat/json-diff',
     name: 'dataformat-json-diff',
-    component: () => import('@/views/utility/JsonDiffView.vue'),
+    component: () => import('@/views/dataformat/JsonDiffView.vue'),
     meta: { titleKey: 'dataformatJsonDiff', icon: 'DocumentCopy' },
   },
   {
     // 代码截图（CodeShot）：CodeMirror 预览 + html2canvas 导出 PNG（固定深色窗口卡）
     path: '/mediaing/code-shot',
     name: 'mediaing-code-shot',
-    component: () => import('@/views/mediaing/CodeShotView.vue'),
+    component: () => import('@/views/media/CodeShotView.vue'),
     meta: { titleKey: 'mediaingCodeShot', icon: 'Camera' },
   },
   {
     // SSH/SFTP 客户端：宿主 SSH.NET 会话 + xterm.js 终端轮询
     path: '/debugging/ssh',
     name: 'debugging-ssh',
-    component: () => import('@/views/debugging/SshView.vue'),
+    component: () => import('@/views/network/SshView.vue'),
     meta: { titleKey: 'debuggingSsh', icon: 'Monitor' },
   },
   {
     // 数据库管理：连接串即用 + 表数据/结构/SQL 三标签 + 多格式导出（写操作有宿主闸门）
     path: '/debugging/db-browse',
     name: 'debugging-db-browse',
-    component: () => import('@/views/debugging/DbBrowseView.vue'),
+    component: () => import('@/views/database/DbBrowseView.vue'),
     meta: { titleKey: 'debuggingDbBrowse', icon: 'Coin' },
   },
   {
