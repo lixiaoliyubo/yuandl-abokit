@@ -144,30 +144,6 @@ public class DeviceInfo
     public bool IsEmulator => Type == DeviceType.Emulator;
     public bool IsConnected => State == DeviceState.Online;
 
-    // 便利属性
-    public string MemoryInfo => $"{FormatSize(TotalMemory)} ({FormatSize(AvailableMemory)} 可用)";
-    public string StorageInfo => $"{FormatSize(TotalStorage)} ({FormatSize(AvailableStorage)} 可用)";
-    public string CpuInfo => $"{CpuModel} ({CpuCores}核)";
-
     // 显示名称
     public string DisplayName => string.IsNullOrEmpty(Model) ? Name : $"{Manufacturer} {Model}";
-
-
-    /// <summary>
-    /// 格式化文件大小
-    /// </summary>
-    /// <param name="bytes">字节数</param>
-    /// <returns>返回格式化后的大小字符串</returns>
-    private string FormatSize(long bytes)
-    {
-        string[] sizes = { "B", "KB", "MB", "GB", "TB" };
-        int order = 0;
-        double size = bytes;
-        while (size >= 1024 && order < sizes.Length - 1)
-        {
-            order++;
-            size = size / 1024;
-        }
-        return $"{size:0.##} {sizes[order]}";
-    }
 }

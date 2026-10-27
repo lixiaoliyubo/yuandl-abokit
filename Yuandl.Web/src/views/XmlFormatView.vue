@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -60,7 +61,7 @@ function runFormat(): void {
     error.value = ''
   } catch (cause: unknown) {
     output.value = ''
-    error.value = cause instanceof Error ? cause.message : String(cause)
+    error.value = formatHostError(cause)
   }
 }
 
@@ -78,7 +79,7 @@ async function copyOutput(): Promise<void> {
     }
     ElMessage.success(t('pages.xmlFormat.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.xmlFormat.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.xmlFormat.copyFailed', { msg: formatHostError(cause) }))
   }
 }
 
@@ -92,7 +93,7 @@ async function pasteInput(): Promise<void> {
       input.value = await navigator.clipboard.readText()
     }
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.xmlFormat.pasteFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.xmlFormat.pasteFailed', { msg: formatHostError(cause) }))
   }
 }
 
@@ -124,7 +125,7 @@ async function openFile(): Promise<void> {
     input.value = file.text
     ElMessage.success(t('pages.xmlFormat.readOk', { path: file.path }))
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.xmlFormat.readFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.xmlFormat.readFailed', { msg: formatHostError(cause) }))
   }
 }
 

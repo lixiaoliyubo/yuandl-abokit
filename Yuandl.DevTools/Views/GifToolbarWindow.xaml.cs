@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using Yuandl.DevTools.Services.Gif;
+using Yuandl.DevTools.Services.Shell;
 
 namespace Yuandl.DevTools.Views;
 
@@ -35,6 +36,14 @@ public partial class GifToolbarWindow : Window
     {
         InitializeComponent();
 
+        // 原生窗口文案一律取前端推来的快照（宿主不维护 i18n 资源）
+        NativeShellText text = NativeShellText.Current;
+        CancelButton.Content = text.GifCancel;
+        CancelButton.ToolTip = text.GifCancelTip;
+        FinishButton.Content = text.GifFinish;
+        FinishButton.ToolTip = text.GifFinishTip;
+        ToggleButton.Content = text.GifStart;
+
         TimerText.MouseLeftButtonDown += OnTimerDrag;
         // Esc 取消不依赖覆盖层的键盘焦点：用户点过本条上的按钮后，焦点会留在
         // 控制条上，覆盖层的 PreviewKeyDown 从此收不到 Esc（用户反馈"Esc 取消不了"）——
@@ -64,9 +73,9 @@ public partial class GifToolbarWindow : Window
 
         ToggleButton.Content = phase switch
         {
-            GifRecorderPhase.Paused => "继续",
-            GifRecorderPhase.Recording => "暂停",
-            _ => "开始录制",
+            GifRecorderPhase.Paused => NativeShellText.Current.GifResume,
+            GifRecorderPhase.Recording => NativeShellText.Current.GifPause,
+            _ => NativeShellText.Current.GifStart,
         };
 
         // 还没开始录时"完成"没有意义（没有帧可写）

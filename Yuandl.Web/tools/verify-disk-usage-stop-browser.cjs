@@ -127,15 +127,6 @@ const FAKE_HOST = () => {
               isDebug: false,
             }))
           },
-          GetNavigation() {
-            return Promise.resolve(ok({
-              groups: [{
-                title: '管理',
-                icon: 'E943',
-                items: [{ title: '磁盘空间分析', route: '/management/disk-usage', icon: 'EB05' }],
-              }],
-            }))
-          },
         },
       },
       addEventListener(type, fn) {

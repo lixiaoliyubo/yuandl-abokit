@@ -22,7 +22,7 @@ export default {
     searchAriaLabel: "Search the tool menu",
     /** 页面渲染失败时的兜底文案（错误消息为空时） */
     unknownError: "Unknown error",
-    searchEmpty: "No tool matches \"{keyword}\"",
+    searchEmpty: 'No tool matches "{keyword}"',
     hostConnected: "Host connected",
     hostDisconnected: "Host not connected",
     retryConnect: "Retry connection",
@@ -30,8 +30,8 @@ export default {
       add: "Add to favorites",
       remove: "Remove favorite",
       dbUnavailable: "Favorites unavailable: database not configured",
-      added: "Favorited \"{title}\"",
-      removed: "Removed \"{title}\" from favorites",
+      added: 'Favorited "{title}"',
+      removed: 'Removed "{title}" from favorites',
     },
     theme: {
       title: "Theme",
@@ -55,14 +55,108 @@ export default {
       home: "Back to overview",
     },
     nav: {
-      /** 菜单加载中 */
-      loading: "Loading menu…",
-      /** 菜单加载失败（el-alert 的 title） */
-      loadFailed: "Failed to load menu",
-      /** 宿主没返回任何导航项 */
-      empty: "Menu is empty — the host returned no navigation items.",
-      /** 搜索无结果时清空输入 */
+      /** Menu is empty (structure comes from frontend constants; kept as a safety net) */
+      empty: "The menu is empty.",
+      /** Clears the search keyword */
       clearSearch: "Clear search",
+      /** Sidebar toggle label (tooltip + aria-label) */
+      expand: "Expand the sidebar menu",
+      collapse: "Collapse the sidebar menu",
+    },
+    /** Desktop context menu (custom, replaces the WebView2 browser menu) */
+    contextMenu: {
+      cut: "Cut",
+      copy: "Copy",
+      paste: "Paste",
+      selectAll: "Select all",
+      reload: "Reload page",
+      devtools: "Developer tools",
+    },
+    /**
+     * Native shell text (WPF title-bar buttons / tray menu / status bar).
+     *
+     * 🔴 Pushed to the host by the frontend (`shell.SetNativeText`) — the host
+     *    only keeps a snapshot and owns no i18n resources of its own.
+     */
+    native: {
+      maximize: "Maximize",
+      restore: "Restore down",
+      minimize: "Minimize",
+      close: "Close",
+      /** Status bar; the host replaces {time} */
+      connected: "Connected to host · {time}",
+      waitingHost: "Waiting for the frontend…",
+      loading: "Loading the interface…",
+      errorUiTitle: "Failed to load the interface",
+      errorUiHint:
+        "The interface (including the navigation menu) is rendered by WebView2 and needs it available. If it cannot be repaired, restart from the tray menu or contact the maintainer.",
+      /** {seconds} is replaced by the host */
+      errorUiTimeout:
+        'WebView2 initialization timed out (over {seconds} seconds).\n\nA common cause is a restricted graphics environment (remote desktop / virtual machine / no GPU).\nTry running on a physical machine, or enable "Use hardware graphics adapters for all Remote Desktop Services sessions".',
+      errorRetry: "Retry",
+      errorRuntimeButton: "Get the WebView2 Runtime",
+      errorNavigationTitle: "Failed to load the page",
+      /** {status} is replaced by the host */
+      errorNavigationDetail: "WebView2 navigation failed: {status}",
+      errorBrowserTitle: "Browser process error",
+      /** {kind} / {reason} are replaced by the host */
+      errorBrowserDetail: "WebView2 process failure: {kind}\n{reason}",
+      errorUnhandled: "An unhandled exception occurred:\n\n{detail}",
+      trayShow: "Show main window",
+      trayHide: "Hide to tray",
+      trayExit: "Exit",
+      trayBalloonTitle: "Still running in the background",
+      trayBalloonBody:
+        "Double-click the tray icon to restore the window; right-click to exit.",
+      /** 原生框选层提示 */
+      appTitle: "Yuandl Developer Toolbox",
+      appBrand: "Yuandl Toolbox",
+      captureSelectHint: "Drag to select the screen area to record",
+      recorderCaptureHint:
+        "Hover a window to snap to it　·　double-click the red frame or click “Start” to begin　·　Esc / right-click to cancel",
+      gifCaptureHint:
+        "Hover a window to snap to it　·　Esc / right-click to cancel",
+      screenCutSelectHint: "Drag to select the screen area to capture",
+      screenCutCaptureHint:
+        "Hover a window to snap to it　·　double-click the red frame or click “Done” on the toolbar　·　Esc / right-click to cancel",
+      /** 截图工具条的按钮（带 tooltip） */
+      screenCutToolRect: "Rectangle",
+      screenCutToolEllipse: "Ellipse",
+      screenCutToolArrow: "Arrow",
+      screenCutToolPen: "Pen",
+      screenCutToolMosaic: "Mosaic",
+      screenCutToolText: "Text",
+      screenCutToolUndo: "Undo",
+      screenCutToolSave: "Save",
+      screenCutToolPin: "Pin",
+      screenCutToolExit: "Exit",
+      screenCutToolDone: "Done",
+      /** 原生工具条按钮 */
+      recordStart: "Start recording",
+      recordPause: "Pause",
+      recordResume: "Resume",
+      recordFinish: "Finish",
+      recordCancel: "Cancel",
+      gifStart: "Start recording",
+      gifPause: "Pause",
+      gifResume: "Resume",
+      gifCancel: "Cancel",
+      gifCancelTip:
+        "Cancel and discard this recording (Esc / right-click works too)",
+      gifFinish: "Finish",
+      gifFinishTip: "Stop recording and save the GIF",
+      gifSelectRegion: "Drag to select an area first",
+      gifInfo: "{width} × {height} · {frames} frames",
+      pinTopmost: "Always on top",
+      pinUntopmost: "Cancel always on top",
+      /** 音乐迷你窗 / 歌词窗 */
+      musicNotPlaying: "Not playing",
+      musicModeListLoop: "Repeat list",
+      musicModeSingleLoop: "Repeat one",
+      musicModeRandom: "Shuffle",
+      musicModeSequential: "Play in order",
+      lyricEmpty: "No lyrics",
+      musicLyricToggle: "L",
     },
   },
   lang: {
@@ -76,3 +170,4 @@ export default {
     ...pageMessages.en,
   },
 };
+

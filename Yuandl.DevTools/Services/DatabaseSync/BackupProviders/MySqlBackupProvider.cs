@@ -155,7 +155,10 @@ public class MySqlBackupProvider : IDatabaseBackup
             // 成功判断：无错误关键字且备份文件存在
             if (DatabaseBackupHelper.ContainsErrorMarkers(result, MySqlErrorMarkers) || !DatabaseBackupHelper.BackupFileExists(backupFilePath, toolDir))
             {
-                throw new Exception($"MySQL 备份失败：{result}");
+                throw new DbSyncException(
+                    "pages.databaseSync.errors.backupToolFailed",
+                    new Dictionary<string, string> { ["detail"] = result },
+                    result);
             }
             return backupFilePath;
         }
@@ -174,7 +177,10 @@ public class MySqlBackupProvider : IDatabaseBackup
     {
         // 验证备份文件存在
         if (!File.Exists(backupFilePath))
-            throw new FileNotFoundException($"找不到备份文件：{backupFilePath}");
+            throw new DbSyncException(
+                "pages.databaseSync.errors.backupFileNotFound",
+                new Dictionary<string, string> { ["path"] = backupFilePath },
+                $"Backup file not found: {backupFilePath}");
 
         // 查找 mysql 工具路径（与 mysqldump 同目录）
         var toolPath = DatabaseBackupHelper.GetToolPath("mysqldump", MySqlToolPaths);
@@ -191,7 +197,10 @@ public class MySqlBackupProvider : IDatabaseBackup
             // 成功判断：无错误关键字（Warning 不计入失败）
             if (DatabaseBackupHelper.ContainsErrorMarkers(result, MySqlErrorMarkers) || DatabaseBackupHelper.ContainsErrorMarkers(result, MySqlClientErrorMarkers))
             {
-                throw new Exception($"MySQL 还原失败：{result}");
+                throw new DbSyncException(
+                    "pages.databaseSync.errors.restoreToolFailed",
+                    new Dictionary<string, string> { ["detail"] = result },
+                    result);
             }
         }
         finally
@@ -268,35 +277,6 @@ public class MySqlBackupProvider : IDatabaseBackup
 
         // 附加额外参数并拼接为连接字符串
         return DatabaseBackupHelper.BuildConnectionStringParts(parts, config);
-    }
-
-    /// <summary>
-    /// 验证 MySQL 连接字符串是否有效
-    /// </summary>
-    public bool Validate(string connectionString, out string? errorMessage)
-    {
-        var dict = DatabaseBackupHelper.TryParseKeyValuePairs(connectionString, out errorMessage);
-        if (dict == null) return false;
-
-        // 必须包含服务器
-        if (!dict.Keys.Any(k => k.Equals("Server", StringComparison.OrdinalIgnoreCase) || k.Equals("Host", StringComparison.OrdinalIgnoreCase) || k.Equals("Data Source", StringComparison.OrdinalIgnoreCase)))
-        {
-            errorMessage = "MySQL连接字符串必须包含Server/Host/Data Source";
-            return false;
-        }
-
-        // 检查认证方式
-        var hasIntegrated = DatabaseBackupHelper.GetBoolValue(dict, "Integrated Security") ?? false;
-        var hasUser = dict.Keys.Any(k => k.Equals("Uid", StringComparison.OrdinalIgnoreCase) ||
-                                            k.Equals("User Id", StringComparison.OrdinalIgnoreCase));
-
-        if (!hasIntegrated && !hasUser)
-        {
-            errorMessage = "MySQL连接字符串必须指定用户名或启用集成安全";
-            return false;
-        }
-
-        return true;
     }
 
     // 创建表 SQL 生成方法（合并自 SqlSugarCreateTableSqlExtractor）

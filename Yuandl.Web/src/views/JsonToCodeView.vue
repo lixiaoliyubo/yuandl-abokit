@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -70,7 +71,7 @@ const outputLanguage = computed<CodeLanguage>(() => OUTPUT_LANGUAGE[language.val
 
 /** 转换为消息。 */
 function toMessage(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
+  return formatHostError(cause)
 }
 
 /** 执行转换。 */

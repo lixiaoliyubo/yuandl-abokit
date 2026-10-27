@@ -21,23 +21,23 @@
 /** 宿主信息（对应 C# 的 `HostInfoDto`，JSON 字段名为 camelCase） */
 export interface HostInfo {
   /** 应用名 */
-  appName: string
+  appName: string;
   /** 应用版本 */
-  version: string
+  version: string;
   /** 机器名 */
-  machineName: string
+  machineName: string;
   /** 操作系统版本 */
-  osVersion: string
+  osVersion: string;
   /** .NET 运行时版本 */
-  dotnetVersion: string
+  dotnetVersion: string;
   /** WebView2 固定的 UserDataFolder */
-  userDataFolder: string
+  userDataFolder: string;
   /** WebView2 运行时版本 */
-  webView2Version: string
+  webView2Version: string;
   /** 当前是否以管理员身份运行 */
-  isElevated: boolean
+  isElevated: boolean;
   /** 宿主启动时间（ISO 8601） */
-  startedAt: string
+  startedAt: string;
 }
 
 /**
@@ -48,13 +48,17 @@ export interface HostInfo {
  * 与"方法名写错"。只有"桥接本身不可用"才由 Promise reject 表达（见 `@/api/bridge`）。
  */
 export interface BridgeResult<T = unknown> {
-  ok: boolean
+  ok: boolean;
   /** 成功时的数据 */
-  data?: T
+  data?: T;
   /** 失败时的机器可读错误码 */
-  code?: string
-  /** 失败时的用户可读说明 */
-  message?: string
+  code?: string;
+  /** 失败时的用户可读说明（仅中文兜底；新代码不再填，改用 messageKey） */
+  message?: string;
+  /** 失败时的消息词条键（如 `pages.host.errors.Busy`），优先于 message */
+  messageKey?: string;
+  /** 消息词条的命名参数（如 `{ path: 'C:\\Temp' }`） */
+  messageParams?: Record<string, unknown>;
 }
 
 /**
@@ -65,10 +69,10 @@ export interface BridgeResult<T = unknown> {
  */
 export interface HostMessageEnvelope<P = unknown> {
   /** 消息名，形如 `route.changed` */
-  name: string
-  payload?: P
+  name: string;
+  payload?: P;
   /** UTC 毫秒时间戳 */
-  timestamp?: number
+  timestamp?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -78,11 +82,11 @@ export interface HostMessageEnvelope<P = unknown> {
 /** `shell.Ping` 的结果 */
 export interface PingResult {
   /** 原样回显的入参 */
-  echo: string
+  echo: string;
   /** 形如 `pong: hello @ 16:20:31.123` */
-  reply: string
+  reply: string;
   /** 宿主侧时间（ISO 8601） */
-  serverTime: string
+  serverTime: string;
 }
 
 /**
@@ -96,9 +100,9 @@ export interface PingResult {
  */
 export interface RawShellApi {
   /** 对应 C# `Task<string> Ping(string message)` —— 返回 `BridgeResult<PingResult>` */
-  Ping(message: string): Promise<string>
+  Ping(message: string): Promise<string>;
   /** 对应 C# `Task<string> GetHostInfo()` —— 返回 `BridgeResult<HostInfo>` */
-  GetHostInfo(): Promise<string>
+  GetHostInfo(): Promise<string>;
 }
 
 // ---------------------------------------------------------------------------
@@ -107,262 +111,266 @@ export interface RawShellApi {
 
 /** 目录项 / 文件信息（对应 C# `FileEntryDto`） */
 export interface FileEntry {
-  name: string
-  fullPath: string
-  isDirectory: boolean
+  name: string;
+  fullPath: string;
+  isDirectory: boolean;
   /** 字节数；目录恒为 0 */
-  size: number
+  size: number;
   /** ISO 8601 */
-  lastWriteTime: string
+  lastWriteTime: string;
   /** 含点号的扩展名；目录为空串 */
-  extension: string
+  extension: string;
 }
 
 /** `file.Exists` 的结果 */
 export interface FileExistsResult {
-  path: string
-  exists: boolean
-  isDirectory: boolean
+  path: string;
+  exists: boolean;
+  isDirectory: boolean;
 }
 
 /** `file.ReadText` 的结果 */
 export interface FileReadResult {
-  path: string
-  text: string
-  length: number
+  path: string;
+  text: string;
+  length: number;
   /** 实际使用的编码名，如 `utf-8` */
-  encoding: string
+  encoding: string;
 }
 
 /** `file.ReadBase64` 的结果 */
 export interface FileReadBase64Result {
-  path: string
+  path: string;
   /** 文件内容的 Base64（不含 `data:` 前缀） */
-  base64: string
+  base64: string;
   /** 文件字节数 */
-  length: number
+  length: number;
   /** 按扩展名猜测的 MIME；猜不出为 `application/octet-stream` */
-  mimeType: string
+  mimeType: string;
 }
 
 /** `file.WriteText` 的结果 */
 export interface FileWriteResult {
-  path: string
-  length: number
+  path: string;
+  length: number;
 }
 
 /** `file.List` 的结果 */
 export interface FileListResult {
-  path: string
-  count: number
-  entries: FileEntry[]
+  path: string;
+  count: number;
+  entries: FileEntry[];
 }
 
 /** `file.PickOpen` 的结果 */
 export interface FilePickResult {
-  canceled: boolean
+  canceled: boolean;
   /** 用户选中的绝对路径；取消时为空数组 */
-  paths: string[]
+  paths: string[];
 }
 
 /** `file.PickFolder` / `file.PickSave` 的结果 */
 export interface SinglePathPickResult {
-  canceled: boolean
+  canceled: boolean;
   /** 取消时为 `null` */
-  path: string | null
+  path: string | null;
 }
 
 /** `file.GetSpecialFolder` 的结果 */
 export interface SpecialFolderResult {
-  name: string
-  path: string
+  name: string;
+  path: string;
 }
 
 /** 文件对话框选项（`file.Pick*` 的入参，序列化为 JSON 字符串后传入） */
 export interface FileDialogOptions {
-  title?: string
+  title?: string;
   /** Win32 过滤器语法，如 `文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*` */
-  filter?: string
-  multiselect?: boolean
-  initialDirectory?: string
+  filter?: string;
+  multiselect?: boolean;
+  initialDirectory?: string;
   /** 仅 `PickSave` 使用 */
-  fileName?: string
+  fileName?: string;
 }
 
 /** 系统编码项（`file.GetEncodings` 返回的元素） */
 export interface EncodingInfo {
-  name: string
-  displayName: string
-  codePage: number
+  name: string;
+  displayName: string;
+  codePage: number;
 }
 
 /** 文本批量查找/替换参数（`file.TextReplace` 的入参） */
 export interface TextReplaceParams {
-  folderPath: string
-  childCheck?: boolean
-  fileTypes?: string
-  beforeText?: string
-  afterText?: string
-  regularCheck?: boolean
-  ignoreCase?: boolean
-  singleline?: boolean
-  multiline?: boolean
-  compiled?: boolean
-  explicitCapture?: boolean
+  folderPath: string;
+  childCheck?: boolean;
+  fileTypes?: string;
+  beforeText?: string;
+  afterText?: string;
+  regularCheck?: boolean;
+  ignoreCase?: boolean;
+  singleline?: boolean;
+  multiline?: boolean;
+  compiled?: boolean;
+  explicitCapture?: boolean;
   /** 目标编码名；空串 = 自动检测（保留原编码） */
-  coding?: string
-  beforeBackup?: boolean
-  mode?: 'search' | 'replace' | 'restore'
+  coding?: string;
+  beforeBackup?: boolean;
+  mode?: "search" | "replace" | "restore";
 }
 
 /** `file.TextReplace` 的结果 */
 export interface TextReplaceResult {
   /** 匹配到的文件绝对路径列表 */
-  files: string[]
-  count: number
-  elapsedMs: number
+  files: string[];
+  count: number;
+  elapsedMs: number;
 }
 
 /** `file.DecodeCertificate` / `file.ParseCertificateFile` 的结果 */
 export interface CertificateResult {
-  ok: boolean
-  /** 解码后的证书详情；失败时为错误说明 */
-  decoded: string
+  ok: boolean;
+  /** 解码后的证书详情；失败或提示态为空串 */
+  decoded: string;
+  /** 提示词条键（不支持 CSR / 密码错误）；有它时按当前语言渲染 */
+  messageKey?: string | null;
   /** 仅 ParseCertificateFile：证书原始字符串（PEM 原样 / 否则 Base64） */
-  raw?: string
+  raw?: string;
 }
 
 /** 启动项信息（`native.ListStartupItems` 返回的元素） */
 export interface StartupItem {
-  name: string
-  command: string
+  name: string;
+  command: string;
   /** 从命令行解析出的可执行文件路径（解析不出的条目不列出） */
-  path: string
+  path: string;
   /** 该条目所在注册表路径（可能是 Policies\Explorer\Run 或 WOW6432Node 下的一条） */
-  registryPath: string
-  allUsers: boolean
-  enabled: boolean
+  registryPath: string;
+  allUsers: boolean;
+  enabled: boolean;
 }
 
 /** 文件详细信息（`native.GetFileDetails` 返回；字段对照旧 `FileDetailInfo`） */
 export interface FileDetails {
-  fileType: string
-  fileVersion: string
-  productName: string
-  productVersion: string
-  legalCopyright: string
-  language: string
-  originalFilename: string
-  description: string
-  location: string
+  /** 文件类型受控标识：exe / dll / lnk / bat / 扩展名 / unknown（文案由前端词条渲染） */
+  fileType: string;
+  fileVersion: string;
+  productName: string;
+  productVersion: string;
+  legalCopyright: string;
+  language: string;
+  originalFilename: string;
+  description: string;
+  location: string;
   /** 已格式化的大小，如 `1.23 MB` */
-  size: string
-  creationTime: string
-  lastWriteTime: string
-  lastAccessTime: string
-  isReadOnly: boolean
+  size: string;
+  creationTime: string;
+  lastWriteTime: string;
+  lastAccessTime: string;
+  isReadOnly: boolean;
 }
 
 /** 进程信息（`native.ListProcesses` 返回的元素） */
 export interface ProcessInfo {
-  id: number
-  name: string
-  path: string
+  id: number;
+  name: string;
+  path: string;
   /** 内存字节数 */
-  memory: number
+  memory: number;
   /** 命令行全文；读不到（权限不足的系统 / 他人进程）时为空串 */
-  commandLine: string
+  commandLine: string;
 }
 
 /** 时区信息（`native.ListTimeZones` 返回的元素） */
 export interface TimeZoneItem {
-  displayName: string
-  id: string
+  displayName: string;
+  id: string;
 }
 
 /** `native.ListTimeZones` 的结果 */
 export interface TimeZoneListResult {
-  timezones: TimeZoneItem[]
-  localDisplayName: string
-  utcDisplayName: string
+  timezones: TimeZoneItem[];
+  localDisplayName: string;
+  utcDisplayName: string;
 }
 
 /** `native.ConvertTimestamp` 的结果（时间戳 → 日期时间全量状态） */
 export interface TimestampConvertResult {
-  timestamp: number
-  isInputInvalid: boolean
-  year: number
-  month: number
-  day: number
-  hour: number
-  minute: number
-  second: number
-  dstMessage: string
-  dstOffsetValue: string
-  dstLocalDateTime: string
-  dstUtcDateTime: string
-  dstUtcTicks: string
-  minTimestamp: number
-  maxTimestamp: number
+  timestamp: number;
+  isInputInvalid: boolean;
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+  /** 夏令时状态受控标识：ambiguous / daylight / supported / none（文案由前端词条渲染） */
+  dstState: string;
+  dstOffsetValue: string;
+  dstLocalDateTime: string;
+  dstUtcDateTime: string;
+  dstUtcTicks: string;
+  minTimestamp: number;
+  maxTimestamp: number;
 }
 
 /** 已安装软件信息（`native.ListInstalledApps` 返回的元素） */
 export interface InstalledApp {
-  id: string
-  displayName: string
-  displayVersion: string
-  publisher: string
-  installLocation: string
-  installDate: string
-  sizeBytes: number
-  size: string
-  isSystem: boolean
-  uninstallString: string
+  id: string;
+  displayName: string;
+  displayVersion: string;
+  publisher: string;
+  installLocation: string;
+  installDate: string;
+  sizeBytes: number;
+  size: string;
+  isSystem: boolean;
+  uninstallString: string;
   /**
    * 图标来源路径（注册表 `DisplayIcon`，MSI 包回退 `ProductIcon`），已由宿主
    * 去引号 / 去图标索引 / 展开环境变量。可能为空 —— 为空时前端用程序目录兜底。
    */
-  iconPath: string
+  iconPath: string;
 }
 
 /** `native.GetFileIcons` 返回的元素：一个「来源路径 → 图标 data URI」映射 */
 export interface FileIconItem {
   /** 前端原样回传的来源路径（宿主不改写，供前端查表） */
-  path: string
+  path: string;
   /** `data:image/png;base64,…`；提取失败时是宿主兜底图标，不会是空串 */
-  dataUri: string
+  dataUri: string;
 }
 
 /** `file` 域宿主对象契约（对应 C# `FileBridge`） */
 export interface RawFileApi {
   /** 判断路径是否存在，并区分文件 / 目录 */
-  Exists(path: string): Promise<string>
+  Exists(path: string): Promise<string>;
   /** 读取文本文件（自动识别 BOM，无 BOM 按 UTF-8） */
-  ReadText(path: string): Promise<string>
+  ReadText(path: string): Promise<string>;
   /** 读取文件并返回 Base64（供图片等二进制内容使用） */
-  ReadBase64(path: string): Promise<string>
+  ReadBase64(path: string): Promise<string>;
   /** 写入文本文件（UTF-8 无 BOM，自动创建上级目录） */
-  WriteText(path: string, content: string): Promise<string>
+  WriteText(path: string, content: string): Promise<string>;
   /** 列出目录内容 */
-  List(path: string): Promise<string>
+  List(path: string): Promise<string>;
   /** 取路径详细信息 */
-  GetInfo(path: string): Promise<string>
+  GetInfo(path: string): Promise<string>;
   /** 取系统特殊目录绝对路径：desktop / documents / downloads / pictures / appdata / localappdata / temp */
-  GetSpecialFolder(name: string): Promise<string>
+  GetSpecialFolder(name: string): Promise<string>;
   /** 弹出系统"打开文件"对话框 */
-  PickOpen(optionsJson: string): Promise<string>
+  PickOpen(optionsJson: string): Promise<string>;
   /** 弹出系统"选择文件夹"对话框 */
-  PickFolder(optionsJson: string): Promise<string>
+  PickFolder(optionsJson: string): Promise<string>;
   /** 弹出系统"另存为"对话框 */
-  PickSave(optionsJson: string): Promise<string>
+  PickSave(optionsJson: string): Promise<string>;
   /** 返回系统可用编码列表 */
-  GetEncodings(): Promise<string>
+  GetEncodings(): Promise<string>;
   /** 批量文本查找/替换/还原备份（参数为 TextReplaceParams 的 JSON 字符串） */
-  TextReplace(paramsJson: string): Promise<string>
+  TextReplace(paramsJson: string): Promise<string>;
   /** 解码证书字符串（Base64/PEM/PFX），返回详情 */
-  DecodeCertificate(data: string, password: string): Promise<string>
+  DecodeCertificate(data: string, password: string): Promise<string>;
   /** 读取证书文件并解码 */
-  ParseCertificateFile(path: string): Promise<string>
+  ParseCertificateFile(path: string): Promise<string>;
 }
 
 // ---------------------------------------------------------------------------
@@ -371,51 +379,51 @@ export interface RawFileApi {
 
 /** `native.OpenExternal` 的结果 */
 export interface OpenExternalResult {
-  url: string
+  url: string;
 }
 
 /** `native.CopyText` 的结果 */
 export interface CopyTextResult {
-  length: number
+  length: number;
 }
 
 /** `native.ReadClipboardText` 的结果 */
 export interface ClipboardTextResult {
-  text: string
+  text: string;
 }
 
 /** `native.ListInstalledFonts` 的结果 */
 export interface InstalledFontDto {
-  name: string
+  name: string;
 }
 
 export interface InstalledFontsResult {
-  fonts: InstalledFontDto[]
+  fonts: InstalledFontDto[];
 }
 
 /** `native.ReadScreenZoom` 的单个像素 */
 export interface ZoomPixelDto {
-  x: number
-  y: number
-  hex: string
+  x: number;
+  y: number;
+  hex: string;
 }
 
 /** `native.ReadScreenZoom` 的结果 */
 export interface ScreenZoomResult {
-  ok: boolean
-  size: number
-  imageBase64: string
-  cursorX: number
-  cursorY: number
-  clamped: boolean
-  pixels: ZoomPixelDto[]
-  error?: string
+  ok: boolean;
+  size: number;
+  imageBase64: string;
+  cursorX: number;
+  cursorY: number;
+  clamped: boolean;
+  pixels: ZoomPixelDto[];
+  error?: string;
 }
 
 /** `native.ReadClipboardImage` 的结果 */
 export interface ClipboardImageResult {
   /** PNG 的 Base64；无图片时为空串 */
-  base64: string
+  base64: string;
 }
 
 /**
@@ -426,99 +434,102 @@ export interface ClipboardImageResult {
  */
 export interface ColorPickerStateResult {
   /** 取色会话是否进行中 */
-  active: boolean
+  active: boolean;
   /** 本次调用是否真的结束了一个会话（仅取消路径有） */
-  ended?: boolean
+  ended?: boolean;
 }
 
 /** `native.UpdatePickerOverlay` 的结果 */
 export interface PickerOverlayResult {
   /** 文案是否被采纳（取色会话已结束时为 `false` —— 属正常情况，不是错误） */
-  applied: boolean
+  applied: boolean;
 }
 
 /** `native.FindKeytoolPath` 的结果 */
 export interface KeytoolPathResult {
-  path: string
+  path: string;
 }
 
 /** `native.GenerateKeystore` 的结果 */
 export interface KeystoreGenerateResult {
-  exitCode: number
-  output: string
-  error: string
+  exitCode: number;
+  output: string;
+  error: string;
 }
 
 /** `native.GenerateKeystore` 的入参 */
 export interface KeystoreGenerateInput {
-  alias: string
-  keyPassword: string
-  storePassword: string
-  validityYears: string
-  commonName: string
-  organizationalUnit: string
-  organization: string
-  city: string
-  state: string
-  country: string
-  outputPath: string
-  keytoolPath: string
+  alias: string;
+  keyPassword: string;
+  storePassword: string;
+  validityYears: string;
+  commonName: string;
+  organizationalUnit: string;
+  organization: string;
+  city: string;
+  state: string;
+  country: string;
+  outputPath: string;
+  keytoolPath: string;
 }
 
 /** `native.WindowAction` 的结果 */
 export interface WindowActionResult {
-  action: string
-  isMaximized: boolean
+  action: string;
+  isMaximized: boolean;
 }
 
 /** 窗口动作取值（大小写不敏感） */
-export type WindowAction = 'minimize' | 'toggleMaximize' | 'hideToTray' | 'close'
+export type WindowAction =
+  "minimize" | "toggleMaximize" | "hideToTray" | "close";
 
 /** `native.StartMouseKeyRecord` 的结果 */
 export interface MouseKeyRecordResult {
   /** 是否已进入录制态（钩子装好且窗口已按需隐藏） */
-  recording: boolean
+  recording: boolean;
 }
 
 /** `native.StopMouseKeyRecord` 的结果 */
 export interface MouseKeyStopResult {
-  recording: boolean
+  recording: boolean;
   /** 本次录制累积的脚本文本（逐行，格式见 `MockScriptFormat`） */
-  script: string
+  script: string;
   /** 停止前是否真的在录制（幂等调用时为 `false`） */
-  wasRecording: boolean
+  wasRecording: boolean;
 }
 
 /** `native.PlayMouseKeyScript` 的结果 */
 export interface MouseKeyPlayResult {
   /** 是否已开始回放（结果经消息回推） */
-  playing: boolean
+  playing: boolean;
 }
 
 /** `native.MouseKeyState` 的结果 —— 页面挂载时对齐界面用 */
 export interface MouseKeyStateResult {
-  recording: boolean
-  playing: boolean
+  recording: boolean;
+  playing: boolean;
 }
 
 /** 数据库当前生效状态（脱敏）。 */
 export interface DatabaseSnapshot {
-  configured: boolean
-  provider: string
+  configured: boolean;
+  provider: string;
   /** 脱敏后的目标描述（不含口令） */
-  description: string
+  description: string;
   /** 配置来源（`环境变量` / `appsettings.json` 路径 / `未配置`） */
-  source: string
-  /** 未配置时的原因 */
-  problem?: string | null
+  source: string;
+  /** 未配置时的原因词条键（宿主只回 key，文案由前端渲染） */
+  problemKey?: string | null;
+  /** 未配置词条的占位符参数 */
+  problemParams?: Record<string, string> | null;
 }
 
 /** `native.GetAppSettings` 的结果。 */
 export interface AppSettingsResult {
   /** 配置文件绝对路径 */
-  path: string
+  path: string;
   /** 文件当前是否存在（不存在时保存会新建） */
-  exists: boolean
+  exists: boolean;
   /**
    * **设置页管理的全部段**的整树：
    * `App` / `Features` / `Ffmpeg` / `Adb` / `Music` / `Database` / `AiApiKeys`。
@@ -527,262 +538,326 @@ export interface AppSettingsResult {
    * 设置页是 `appsettings.json` 的**唯一视图**，值必须原样回显才能编辑 ——
    * 详见 `NativeBridge.Settings.cs` 的能力边界说明（v2 的 `sensitive` 脱敏快照已撤销）。
    */
-  sections: Record<string, unknown>
+  sections: Record<string, unknown>;
   /** 数据库状态 */
-  database: DatabaseSnapshot
+  database: DatabaseSnapshot;
 }
 
 /** `native.SaveAppSettings` 的结果。 */
 export interface SaveAppSettingsResult {
-  saved: boolean
+  saved: boolean;
   /** 实际写入的段名（非白名单键会被宿主忽略） */
-  applied: string[]
-  path: string
+  applied: string[];
+  path: string;
 }
 
 /** `native.TestAiConnect` 的结果。 */
 export interface AiConnectTestResult {
-  ok: boolean
-  latencyMs: number
+  ok: boolean;
+  latencyMs: number;
   /** 测通时返回的模型 ID（最多 12 个） */
-  models?: string[]
-  message: string
+  models?: string[];
+  /**
+   * 兜底文本：外部 API 的真实错误（属数据，不翻译）或英文短句。
+   * 🔴 有 `messageKey` 时**优先按词条渲染**，不要直接显示本字段。
+   */
+  message: string;
+  /** 结果文案的词条键（如 `pages.settings.ai.connected`） */
+  messageKey?: string | null;
+  /** 词条占位符参数 */
+  messageParams?: Record<string, string | number>;
 }
 
 /** `native.TestDatabaseConnection` 的结果。 */
 export interface DatabaseTestResult {
-  ok: boolean
-  latencyMs: number
-  message: string
+  ok: boolean;
+  latencyMs: number;
+  /** 兜底文本（异常原文属数据）；有 `messageKey` 时优先按词条渲染 */
+  message: string;
+  /** 结果文案的词条键 */
+  messageKey?: string | null;
+  /** 词条占位符参数 */
+  messageParams?: Record<string, string | number>;
 }
 
 /** `native.GetAboutInfo` 的结果。 */
 export interface AboutInfo {
   /** 应用版本（Major.Minor.Patch） */
-  version: string
-  dotnet: string
-  os: string
-  webview2: string
-  site: string
-  license: string
+  version: string;
+  dotnet: string;
+  os: string;
+  /** WebView2 运行时版本；取不到时为空串，并给出 `webview2Key` */
+  webview2: string;
+  /** 非空时表示 `webview2` 应改按此词条渲染（如 `pages.settings.about.unknown`） */
+  webview2Key?: string | null;
+  site: string;
+  license: string;
 }
 
 /** `native.CheckToolPath` 的结果。 */
 export interface ToolPathCheckResult {
-  exists: boolean
+  exists: boolean;
   /** 路径虽存在但文件名不是预期 exe 时为 false */
-  looksRight?: boolean
-  message: string
+  looksRight?: boolean;
+  /** 兜底文本；有 `messageKey` 时优先按词条渲染 */
+  message: string;
+  /** 结果文案的词条键（如 `pages.settings.tools.pathRequired`） */
+  messageKey?: string | null;
+  /** 词条占位符参数（如 `{ expected }`） */
+  messageParams?: Record<string, string | number> | null;
 }
 
 /** 一条 AI 供应商（内置或自定义）。 */
 export interface AiProviderEntry {
   /** 供应商键（用户起名；同时是 `AiApiKeys` 里的键） */
-  name: string
+  name: string;
   /** 显示名（内置项是中文名） */
-  label: string
+  label: string;
   /** 内置供应商不可改基地址、不可删除 */
-  builtIn: boolean
-  baseUrl: string
+  builtIn: boolean;
+  baseUrl: string;
   /** 内置项基地址来自代码常量（界面只读展示生效值） */
-  editableBaseUrl: boolean
+  editableBaseUrl: boolean;
   /** 自定义项的默认模型名 */
-  model?: string
+  model?: string;
   /** 是否已配置 API Key（只回布尔，不回明文） */
-  configured: boolean
+  configured: boolean;
 }
 
 /** `native.ListAiProviders` 的结果。 */
 export interface AiProviderListResult {
-  providers: AiProviderEntry[]
+  providers: AiProviderEntry[];
 }
 
 /** 供应商预置模板（一键填充基地址用）。 */
 export interface AiProviderTemplate {
-  name: string
+  /** 显示名对应的词条键（前端按当前语言渲染） */
+  labelKey: string;
   /** 预置键（空串 = 让用户自己起名） */
-  key: string
-  baseUrl: string
-  model: string
+  key: string;
+  baseUrl: string;
+  model: string;
   /** 该模板对应的键已在注册表里（避免重复添加） */
-  builtIn: boolean
+  builtIn: boolean;
 }
 
 /** `native.ListAiProviderTemplates` 的结果。 */
 export interface AiProviderTemplateResult {
-  templates: AiProviderTemplate[]
+  templates: AiProviderTemplate[];
 }
 
 /** `native.SaveAiProvider` 的结果。 */
 export interface SaveAiProviderResult {
-  saved: boolean
-  applied: string[]
-  name: string
+  saved: boolean;
+  applied: string[];
+  name: string;
 }
 
 /** 一条已注册的全局热键（对应 C# 的 `GlobalHotkey`） */
 export interface GlobalHotkeyInfo {
   /** 用途标识，如 `activate-window` */
-  name: string
+  name: string;
   /** 展示文本，如 `Ctrl + Alt + Y` */
-  display: string
+  display: string;
   /** 主键名，如 `Y` */
-  key: string
+  key: string;
   /** 修饰键，如 `Control, Alt` */
-  modifiers: string
+  modifiers: string;
 }
 
 /** `native.GetHotkeys` 的结果 */
 export interface HotkeyListResult {
-  hotkeys: GlobalHotkeyInfo[]
+  hotkeys: GlobalHotkeyInfo[];
 }
 
 /** `native.NewWindow` 的结果 */
 export interface NewWindowResult {
   /** 新窗口的初始路由 */
-  route: string
+  route: string;
   /** 打开后应用内的窗口总数 */
-  windowCount: number
+  windowCount: number;
 }
 
 /** 清理页签：`file` 文件清理 / `registry` 注册表清理 */
-export type CleanupTab = 'file' | 'registry'
+export type CleanupTab = "file" | "registry";
 
 /** 一条清理类别（对应 C# `CleanupCommand`，仅暴露前端需要的字段） */
 export interface CleanupCommandItem {
   /** 在完整列表中的下标（后续扫描/清理均按此下标回指） */
-  index: number
-  name: string
-  description: string
+  index: number;
+  /** 稳定标识（英文 camelCase，如 `userTemp`）——前端按它查词条 */
+  key?: string;
+  /** 分组标识（`browser`/`dev`/`app`/`report`/`cache`/`misc`/`registry`） */
+  group?: string;
   /** 初始是否勾选（不可逆项如"回收站"默认不勾选） */
-  selected: boolean
+  selected: boolean;
 }
 
 /** `native.CleanupListCommands` 的结果 */
 export interface CleanupCommandListResult {
-  commands: CleanupCommandItem[]
+  commands: CleanupCommandItem[];
 }
 
 /** `native.CleanupToggleSelectAll` 的结果 */
 export interface CleanupSelectAllResult {
   /** 切换后的勾选下标 */
-  selected: number[]
+  selected: number[];
 }
 
 /** 扫描结果明细（对应 C# `ScanResultDetailItem`） */
 export interface CleanupDetailItem {
-  name: string
-  fullPath: string
-  size: number
+  name: string;
+  /** 名称词条键（特殊项如回收站/系统还原点；有它时前端优先渲染词条） */
+  nameKey?: string | null;
+  fullPath: string;
+  size: number;
   /** `File` 或 `Registry` */
-  itemType: string
+  itemType: string;
   /** `File` / `Folder` / `Registry` */
-  fileType: string
+  fileType: string;
 }
 
 /** 清理类别及其勾选的明细下标（`native.CleanupCleanStart` 的入参元素） */
 export interface CleanupSelection {
-  index: number
-  details: number[]
+  index: number;
+  details: number[];
 }
 
 /** `native.CleanupOpenLocation` 的结果 */
 export interface CleanupOpenResult {
-  opened: boolean
+  opened: boolean;
 }
 
 /** `native` 域宿主对象契约（对应 C# `NativeBridge`） */
 /** 优化设置分组：`switch` 开关设置 / `behavior` 行为设置 / `win11` WIN11 专有 */
-export type OptimizeGroup = 'switch' | 'behavior' | 'win11'
+export type OptimizeGroup = "switch" | "behavior" | "win11";
 
 /** 优化设置的取值类型 */
-export type OptimizeSettingKind = 'bool' | 'int'
+export type OptimizeSettingKind = "bool" | "int";
 
 /** 一条优化设置（对应 C# `SettingDefinition` + 当前值） */
 export interface OptimizeSetting {
-  /** 标识（与旧 VM 的 `Tag` 一致，写入时回传） */
-  tag: string
-  /** 显示文本 */
-  content: string
-  /** 悬停说明（可为空串） */
-  tooltip: string
-  group: OptimizeGroup
-  kind: OptimizeSettingKind
+  /** 标识（与旧 VM 的 `Tag` 一致，写入时回传；文案取 `pages.winsOptimizer.setting.<tag>`） */
+  tag: string;
+  group: OptimizeGroup;
+  kind: OptimizeSettingKind;
   /** 当前值：开关为 boolean，下拉为 number（读取失败为 false / -1） */
-  value: boolean | number
+  value: boolean | number;
 }
 
 /** `native.OptimizeReadSettings` 的结果 */
 export interface OptimizeSettingsResult {
-  settings: OptimizeSetting[]
+  settings: OptimizeSetting[];
   /** 当前系统是否 Windows 11 或更新（决定 WIN11 分组是否可用） */
-  isWin11: boolean
-  computerName: string
+  isWin11: boolean;
+  computerName: string;
   /** 是否存在可撤销的写入前快照 */
-  hasSnapshot: boolean
+  hasSnapshot: boolean;
   /** 快照生成时间（无快照时为 null） */
-  snapshotAt: string | null
+  snapshotAt: string | null;
 }
 
 /** `native.OptimizeApplySetting` 的结果 */
 export interface OptimizeApplyResult {
-  success: boolean
-  /** 设置项显示文本（用于提示） */
-  content: string
+  success: boolean;
+  /** 设置项标识（成功时回传，提示文案由前端按词条渲染） */
+  tag: string;
+  /** 是否已自动重启资源管理器使其生效（仅「隐藏快捷方式小箭头」） */
+  restartedExplorer: boolean;
+}
+
+/** `native.OptimizeCleanSystemJunk` 的结果 */
+export interface CleanJunkResult {
+  /** 是否全部步骤成功 */
+  success: boolean;
+  /** 清理成功的步骤标识（文案取 `pages.winsOptimizer.junkStep.<key>`） */
+  doneKeys: string[];
+  /** 失败 / 跳过的步骤 */
+  failedSteps: { key: string; exitCode: number }[];
+}
+
+/** `native.OptimizeUndoLast` 的结果 */
+export interface OptimizeUndoResult {
+  success: boolean;
+  /** 成功还原的注册表条目数 */
+  restored: number;
+  /** 还原失败的条目数 */
+  failed: number;
+}
+
+/** 处理器摘要（对应 C# `ProcessorInfoDto`；文案由前端词条拼装） */
+export interface ProcessorInfo {
+  /** 逻辑处理器数量（读取失败时为 0） */
+  count: number;
+  /** 架构标识（x86 / ARM / IA-64 / x64 / ARM64；未知时为空串） */
+  architecture: string;
+  /** 处理器型号（读不到时为空串） */
+  name: string;
+}
+
+/** 单块硬盘信息（对应 C# `DiskInfoDto`） */
+export interface DiskInfo {
+  name: string;
+  format: string;
+  total: string;
+  available: string;
 }
 
 /** 系统信息（对应 C# `SystemInfoDto`） */
 export interface SystemInfo {
-  processor: string
-  memory: string
-  graphicsCard: string
-  operatingSystem: string
-  hardDisk: string[]
-  networkAdapters: string[]
+  processor: ProcessorInfo;
+  memory: string;
+  /** 显卡列表（为空表示未识别到） */
+  graphicsCards: string[];
+  operatingSystem: string;
+  /** 硬盘列表（为空表示未识别到） */
+  hardDisks: DiskInfo[];
+  /** 网卡列表（为空表示未识别到） */
+  networkAdapters: string[];
 }
 
 /** `native.OptimizeGetSystemInfo` 的结果 */
 export interface SystemInfoResult {
-  info: SystemInfo
+  info: SystemInfo;
 }
 
 /** 网络适配器信息（对应 C# `AdapterDto`） */
 export interface NetworkAdapter {
-  name: string
-  description: string
-  id: string
-  macAddress: string
-  ipAddresses: string[]
-  subnetMasks: string[]
-  gatewayAddresses: string[]
-  dnsServers: string[]
+  name: string;
+  description: string;
+  id: string;
+  macAddress: string;
+  ipAddresses: string[];
+  subnetMasks: string[];
+  gatewayAddresses: string[];
+  dnsServers: string[];
 }
 
 /** `native.OptimizeListNetworkAdapters` 的结果 */
 export interface NetworkAdapterListResult {
-  adapters: NetworkAdapter[]
+  adapters: NetworkAdapter[];
 }
 
 /** `native.OptimizeApplyNetwork` 的结果 */
 export interface NetworkApplyResult {
-  success: boolean
-  message: string
+  success: boolean;
+  message: string;
   /** 命令原始输出（net.exe / netsh.exe） */
-  output: string
+  output: string;
 }
 
 /** 文件夹共享操作结果 */
 export interface ShareResult {
-  success: boolean
-  message: string
-  shareName: string
+  success: boolean;
+  message: string;
+  shareName: string;
 }
 
 /** 系统优化可打开的原生工具 */
-export type OptimizeSystemTool = 'devmgmt' | 'services' | 'control'
+export type OptimizeSystemTool = "devmgmt" | "services" | "control";
 
 /** 网络配置模式：`static` 自定义 IP / `dhcp` 自动获取 */
-export type NetworkMode = 'static' | 'dhcp'
+export type NetworkMode = "static" | "dhcp";
 
 // ---------------------------------------------------------------------------
 // 网络调试（TCP Socket / MQTT）
@@ -790,91 +865,82 @@ export type NetworkMode = 'static' | 'dhcp'
 
 /** Socket 服务端状态（`native.SocketServerStart` / `SocketServerState` 的结果） */
 export interface SocketServerStateResult {
-  running: boolean
-  /** 按钮文案：`停止监听` / `开始监听` */
-  text: string
+  running: boolean;
   /** 实际监听地址（未启动时为空串） */
-  address?: string
+  address?: string;
   /** 实际监听端口（未启动时为 0；传 0 时宿主回落为 902） */
-  port?: number
+  port?: number;
 }
 
 /** Socket 客户端状态（`native.SocketClientStart` / `SocketClientState` 的结果） */
 export interface SocketClientStateResult {
-  on: boolean
-  text: string
-  connected: boolean
-  connId?: string
+  on: boolean;
+  connected: boolean;
+  connId?: string;
 }
 
 /** Socket 服务端的一个已连接客户端 */
 export interface SocketConnectionItem {
   /** 连接标识（自增计数；仅作不透明标识） */
-  connId: string
-  ip: string
-  port: number
+  connId: string;
+  ip: string;
+  port: number;
 }
 
 /** `native.SocketServerClients` 的结果 */
 export interface SocketServerClientsResult {
-  clients: SocketConnectionItem[]
+  clients: SocketConnectionItem[];
 }
 
 /** MQTT broker 状态 */
 export interface MqttServerStateResult {
-  running: boolean
-  /** `停止监听` / `开始监听` */
-  text: string
+  running: boolean;
   /** 实际监听端口（传 0 时宿主回落为 902） */
-  port?: number
+  port?: number;
 }
 
 /** MQTT 客户端状态 */
 export interface MqttClientStateResult {
-  running: boolean
-  /** 客户端窗口按钮恒为 `启动/停止` */
-  text: string
+  running: boolean;
   /** 实际连接端口（传 0 时宿主回落为 902） */
-  port?: number
+  port?: number;
 }
 
 /** MQTT broker 的一个已连接客户端 */
 export interface MqttConnectionItem {
-  clientId: string
-  endpoint: string
+  clientId: string;
+  endpoint: string;
 }
 
 /** `native.MqttServerClients` 的结果 */
 export interface MqttServerClientsResult {
-  clients: MqttConnectionItem[]
+  clients: MqttConnectionItem[];
 }
 
 /** `native.SerialGetState` / `serial.state` 回推的状态 */
 export interface SerialStateResult {
-  open: boolean
-  /** 按钮文案：`打开串口` / `关闭串口` */
-  buttonText: string
+  open: boolean;
   /** `{PortName},{BaudRate},{Parity},{DataBits},{StopBits}`；未打开时为空串 */
-  portText: string
+  portText: string;
   /** 可用串口名（宿主侧已按字典序排序） */
-  ports: string[]
-  rxCount: number
-  txCount: number
-  paused: boolean
+  ports: string[];
+  rxCount: number;
+  txCount: number;
+  paused: boolean;
 }
 
 /** `native.SerialOptions` 的结果（下拉候选，由宿主给出以保证与解析分支同源） */
 export interface SerialOptionsResult {
-  ports: string[]
-  baudRates: string[]
-  parities: string[]
-  dataBitsOptions: string[]
-  stopBitsOptions: string[]
+  ports: string[];
+  baudRates: string[];
+  parities: string[];
+  dataBitsOptions: string[];
+  stopBitsOptions: string[];
 }
 
 /** `native.SerialConvertText` 的结果 */
 export interface SerialConvertTextResult {
-  text: string
+  text: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -887,16 +953,16 @@ export interface SerialConvertTextResult {
  * 数值与 C# `Yuandl.Entity.Enums.DatabaseSync.DatabaseTypeEnum` 严格对应
  * （宿主用 `System.Text.Json` 默认策略把枚举写成数字），改动必须成对。
  */
-export type DatabaseTypeValue = 0 | 1 | 2 | 3 | 4 | 5
+export type DatabaseTypeValue = 0 | 1 | 2 | 3 | 4 | 5;
 
 /** 同步模式（C# `SyncModeEnum`）：0 只执行一次 / 1 定时同步 */
-export type SyncModeValue = 0 | 1
+export type SyncModeValue = 0 | 1;
 
 /** 同步内容（C# `SyncContentTypeEnum`）：0 仅表结构 / 1 仅数据 / 2 表结构和数据 */
-export type SyncContentValue = 0 | 1 | 2
+export type SyncContentValue = 0 | 1 | 2;
 
 /** 同步状态（C# `SyncStatusEnum`）：0 等待 / 1 同步中 / 2 完成 / 3 失败 / 4 已取消 */
-export type SyncStatusValue = 0 | 1 | 2 | 3 | 4
+export type SyncStatusValue = 0 | 1 | 2 | 3 | 4;
 
 /**
  * 数据库连接配置（C# `DatabaseConnectionConfig`）。
@@ -905,111 +971,136 @@ export type SyncStatusValue = 0 | 1 | 2 | 3 | 4
  * 因此可空字段在 JSON 里**可能整个缺失**，故这里一律标成可选。
  */
 export interface DatabaseConnectionConfigDto {
-  name: string
-  databaseType: DatabaseTypeValue
-  connectionString: string
-  server: string
-  port: number
-  database: string
-  username: string
-  password: string
+  name: string;
+  databaseType: DatabaseTypeValue;
+  connectionString: string;
+  server: string;
+  port: number;
+  database: string;
+  username: string;
+  password: string;
   /** 额外连接参数 */
-  options: Record<string, string>
+  options: Record<string, string>;
   /** 宿主 `DateTime` → ISO 串 */
-  createTime: string
-  modifyTime?: string | null
-  isEnabled: boolean
+  createTime: string;
+  modifyTime?: string | null;
+  isEnabled: boolean;
   /** 是否集成安全（Windows 认证） */
-  integratedSecurity?: boolean | null
-  originalConnectionString?: string | null
-  useSSL?: boolean | null
+  integratedSecurity?: boolean | null;
+  originalConnectionString?: string | null;
+  useSSL?: boolean | null;
   /** 连接超时（秒）；未配置时宿主测试连接兜底 15 秒 */
-  connectionTimeout?: number | null
-  charset?: string | null
+  connectionTimeout?: number | null;
+  charset?: string | null;
 }
 
 /** 数据库同步任务配置（C# `DatabaseSyncConfig`） */
 export interface DatabaseSyncConfigDto {
   /** 0 表示尚未落库（新建未保存） */
-  id: number
-  name: string
-  description?: string | null
-  sourceDatabase: DatabaseConnectionConfigDto
-  targetDatabase: DatabaseConnectionConfigDto
-  syncMode: SyncModeValue
-  syncContent: SyncContentValue
+  id: number;
+  name: string;
+  description?: string | null;
+  sourceDatabase: DatabaseConnectionConfigDto;
+  targetDatabase: DatabaseConnectionConfigDto;
+  syncMode: SyncModeValue;
+  syncContent: SyncContentValue;
   /** 勾选后先删除目标表再重建 */
-  forceRebuild: boolean
+  forceRebuild: boolean;
   /** 定时同步间隔（分钟） */
-  intervalMinutes: number
+  intervalMinutes: number;
   /** 计划开始时间，`TimeSpan` → `"HH:mm:ss"` */
-  startTime?: string | null
+  startTime?: string | null;
   /** 计划结束时间 */
-  endTime?: string | null
-  tables: string[]
-  excludeTables: string[]
-  handlePrimaryKeyConflict: boolean
-  conflictResolutionStrategy: number
-  useTransaction: boolean
-  batchSize: number
-  isEnabled: boolean
-  createTime: string
-  modifyTime?: string | null
-  lastSyncTime?: string | null
-  nextSyncTime?: string | null
-  status: SyncStatusValue
+  endTime?: string | null;
+  tables: string[];
+  excludeTables: string[];
+  handlePrimaryKeyConflict: boolean;
+  conflictResolutionStrategy: number;
+  useTransaction: boolean;
+  batchSize: number;
+  isEnabled: boolean;
+  createTime: string;
+  modifyTime?: string | null;
+  lastSyncTime?: string | null;
+  nextSyncTime?: string | null;
+  status: SyncStatusValue;
   /** 派生属性：`status === 1` */
-  isSyncing: boolean
+  isSyncing: boolean;
+}
+
+/** 单个属性差异（C# `DifferenceField`） */
+export interface DifferenceFieldDto {
+  /** type / nullable / primaryKey / length / scale / defaultValue / description */
+  key: string;
+  /** 源库中的值（数据，不翻译） */
+  source?: string | null;
+  /** 目标库中的值（数据，不翻译） */
+  target?: string | null;
 }
 
 /** 表差异（C# `TableDifference`） */
 export interface TableDifferenceDto {
-  tableName: string
-  /** 新增 / 删除 / 修改 / 相同 */
-  status: string
-  differenceDetails: string
-  columnDifferences: ColumnDifferenceDto[]
+  tableName: string;
+  /** added / removed / modified / same */
+  status: string;
+  /** 差异原因标识：targetMissing / sourceMissing / changed；空串表示无 */
+  detailKind: string;
+  detailFields: DifferenceFieldDto[];
+  columnDifferences: ColumnDifferenceDto[];
 }
 
 /** 列差异（C# `ColumnDifference`） */
 export interface ColumnDifferenceDto {
-  tableName: string
-  columnName: string
-  sourceType: string
-  targetType: string
-  status: string
-  differenceDetails: string
+  tableName: string;
+  columnName: string;
+  sourceType: string;
+  targetType: string;
+  /** added / removed / modified / same */
+  status: string;
+  /** 差异原因标识：targetMissing / sourceMissing / changed；空串表示无 */
+  detailKind: string;
+  detailFields: DifferenceFieldDto[];
+}
+
+/** 差异统计（C# `DifferenceSummary`，只回计数，句子由前端拼） */
+export interface DifferenceSummaryDto {
+  addedTables: number;
+  removedTables: number;
+  modifiedTables: number;
+  addedColumns: number;
+  removedColumns: number;
+  modifiedColumns: number;
 }
 
 /** 差异对比结果（C# `ComparisonResult`） */
 export interface ComparisonResultDto {
-  sourceDatabaseInfo: string
-  targetDatabaseInfo: string
-  differenceSummary: string
-  tableDifferences: TableDifferenceDto[]
+  sourceDatabaseInfo: string;
+  targetDatabaseInfo: string;
+  differenceSummary: DifferenceSummaryDto;
+  tableDifferences: TableDifferenceDto[];
 }
 
 /** `native.DbSyncListTasks` 的结果 */
 export interface DbSyncTaskListResult {
-  tasks: DatabaseSyncConfigDto[]
+  tasks: DatabaseSyncConfigDto[];
 }
 
 /** `native.DbSyncAddTask` 的结果 */
 export interface DbSyncAddTaskResult {
-  task: DatabaseSyncConfigDto
-  id: number
+  task: DatabaseSyncConfigDto;
+  id: number;
 }
 
 /** `native.DbSyncSaveTask` 的结果 */
 export interface DbSyncSaveTaskResult {
-  id: number
+  id: number;
   /** 受影响行数 */
-  affected: number
+  affected: number;
 }
 
 /** `native.DbSyncDeleteTask` 的结果 */
 export interface DbSyncDeleteTaskResult {
-  removed: number
+  removed: number;
 }
 
 /**
@@ -1018,36 +1109,36 @@ export interface DbSyncDeleteTaskResult {
  * 宿主只回**事实**（成功 / 超时 / 超时阈值），话术由页面拼。
  */
 export interface DbSyncTestConnectionResult {
-  ok: boolean
-  timedOut: boolean
-  timeoutSeconds: number
+  ok: boolean;
+  timedOut: boolean;
+  timeoutSeconds: number;
 }
 
 /** `native.DbSyncParseConnectionString` 的结果 */
 export interface DbSyncParseResult {
   /** 自动识别出的数据库类型 */
-  databaseType: DatabaseTypeValue
-  config: DatabaseConnectionConfigDto
+  databaseType: DatabaseTypeValue;
+  config: DatabaseConnectionConfigDto;
 }
 
 /** `native.DbSyncBackup` 的结果 */
 export interface DbSyncBackupResult {
-  filePath: string
+  filePath: string;
 }
 
 /** `native.DbSyncRestore` 的结果 */
 export interface DbSyncRestoreResult {
-  ok: boolean
+  ok: boolean;
 }
 
 /** `native.DbSyncStartSync` 的结果 */
 export interface DbSyncStartSyncResult {
-  taskId: number
+  taskId: number;
 }
 
 /** `native.DbSyncStopSync` 的结果 */
 export interface DbSyncStopSyncResult {
-  ok: boolean
+  ok: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -1062,99 +1153,99 @@ export interface DbSyncStopSyncResult {
  * 宿主只回原始字节数 `memoryUsage`。
  */
 export interface PortInfoDto {
-  port: number
+  port: number;
   /** `0.0.0.0` / `127.0.0.1` / `::` 等（取自 `IPAddress.ToString()`） */
-  address: string
+  address: string;
   /** 恒为 `TCP` */
-  protocol: string
-  processId: number
-  processName: string
+  protocol: string;
+  processId: number;
+  processName: string;
   /** 权限不足时为空串 */
-  processPath: string
+  processPath: string;
   /** 语义：可执行文件所在目录（非真实 CWD） */
-  workingDirectory: string
+  workingDirectory: string;
   /** 读不到时为空串 */
-  commandLine: string
+  commandLine: string;
   /** `yyyy-MM-dd HH:mm:ss`；取不到时为空串 */
-  startTime: string
+  startTime: string;
   /** 字节 */
-  memoryUsage: number
-  serviceType: string
-  isSystemProcess: boolean
-  description: string
+  memoryUsage: number;
+  serviceType: string;
+  isSystemProcess: boolean;
+  description: string;
 }
 
 /** `native.PortManagerListPorts` 的结果 */
 export interface PortManagerListResult {
-  ports: PortInfoDto[]
+  ports: PortInfoDto[];
 }
 
 /** 端口扫描命中的单个端口（对应 C# `PortScanService.PortScanHit`） */
 export interface PortScanHitDto {
-  port: number
+  port: number;
   /** 连接建立耗时（毫秒） */
-  elapsedMs: number
-  /** 按端口号猜的服务名，可能为退空串 */
-  guess: string
+  elapsedMs: number;
   /** 从 socket 读到的 banner，可能为空 */
-  banner: string
+  banner: string;
 }
 
 /** `native.PortScanStart` 的结果（对应 C# `PortScanOutcome`） */
 export interface PortScanOutcome {
-  host: string
-  resolvedAddress: string
-  startPort: number
-  endPort: number
-  totalPorts: number
-  openCount: number
-  closedCount: number
-  elapsedMs: number
+  host: string;
+  resolvedAddress: string;
+  startPort: number;
+  endPort: number;
+  totalPorts: number;
+  openCount: number;
+  closedCount: number;
+  elapsedMs: number;
   /** 非空表示扫描失败（域名解析失败等） */
-  error: string
-  openPorts: PortScanHitDto[]
+  error: string;
+  openPorts: PortScanHitDto[];
 }
 
 /** `native.PortScanStatus` 的轮询快照（对应 C# `NativeBridge.PortScanStatus`） */
 export interface PortScanProgress {
   /** false 表示没有正在进行的任务（taskId 对不上或已清理） */
-  found: boolean
-  taskId?: string
+  found: boolean;
+  taskId?: string;
   /** running / done / canceled / failed / none */
-  phase: string
-  host?: string
-  resolvedAddress?: string
-  startPort?: number
-  endPort?: number
+  phase: string;
+  host?: string;
+  resolvedAddress?: string;
+  startPort?: number;
+  endPort?: number;
   /** 本次要扫的端口总数 */
-  totalPorts?: number
+  totalPorts?: number;
   /** 已完成的端口数 */
-  donePorts?: number
+  donePorts?: number;
   /** 当前正在探测的端口号（取"已完成 + 起点"的估计值） */
-  currentPort?: number
-  openCount?: number
+  currentPort?: number;
+  openCount?: number;
   /** 完成百分比 0–100 */
-  percent?: number
-  elapsedMs?: number
-  error?: string
-  message?: string
+  percent?: number;
+  elapsedMs?: number;
+  /** 失败时的词条键（宿主只回 key，文案由前端渲染） */
+  errorKey?: string;
+  errorParams?: Record<string, string> | null;
+  message?: string;
   /** 截至当前已发现的开放端口（全量增量，直接渲染） */
-  openPorts?: PortScanHitDto[]
+  openPorts?: PortScanHitDto[];
 }
 
 /** `native.PortManagerStopProcess` 的结果 */
 export interface PortManagerStopResult {
-  stopped: boolean
+  stopped: boolean;
 }
 
 /** `native.PortManagerRestartProcess` 的结果 */
 export interface PortManagerRestartResult {
-  restarted: boolean
+  restarted: boolean;
 }
 
 /** `native.PortManagerKillPort` 的结果 */
 export interface PortManagerKillResult {
-  killed: boolean
+  killed: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -1163,50 +1254,50 @@ export interface PortManagerKillResult {
 
 /** 一条转发规则（对应 C# `PortProxyEntity` + 运行态） */
 export interface PortProxyRuleDto {
-  id: number
-  localPort: string
-  remoteHost: string
-  remotePort: string
+  id: number;
+  localPort: string;
+  remoteHost: string;
+  remotePort: string;
   /** 可空（宿主 `IgnoreNullCondition` 下可能整个字段缺失） */
-  remark?: string | null
-  isEnabled: boolean
+  remark?: string | null;
+  isEnabled: boolean;
   /** 宿主侧真实运行态（页面挂载时据此对齐按钮） */
-  running: boolean
+  running: boolean;
 }
 
 /** `native.PortProxyList` 的结果 */
 export interface PortProxyListResult {
-  rules: PortProxyRuleDto[]
+  rules: PortProxyRuleDto[];
 }
 
 /** `native.PortProxyRunningIds` 的结果 */
 export interface PortProxyRunningIdsResult {
-  ids: number[]
+  ids: number[];
 }
 
 /** `native.PortProxyAdd` 的结果 */
 export interface PortProxyAddResult {
-  id: number
+  id: number;
 }
 
 /** `native.PortProxySave` 的结果 */
 export interface PortProxySaveResult {
-  affected: number
+  affected: number;
 }
 
 /** `native.PortProxyDelete` 的结果 */
 export interface PortProxyDeleteResult {
-  removed: number
+  removed: number;
 }
 
 /** `native.PortProxyStart` 的结果 */
 export interface PortProxyStartResult {
-  started: boolean
+  started: boolean;
 }
 
 /** `native.PortProxyStop` 的结果 */
 export interface PortProxyStopResult {
-  stopped: boolean
+  stopped: boolean;
 }
 
 /**
@@ -1221,119 +1312,144 @@ export interface PortProxyStopResult {
  * | `LocalPortInUse` | 本地端口 {x} 已被其他程序占用 |
  */
 export type PortProxyValidateCode =
-  | 'InvalidLocalPort'
-  | 'InvalidRemotePort'
-  | 'EmptyRemoteHost'
-  | 'DuplicateLocalPort'
-  | 'LocalPortInUse'
-
+  | "InvalidLocalPort"
+  | "InvalidRemotePort"
+  | "EmptyRemoteHost"
+  | "DuplicateLocalPort"
+  | "LocalPortInUse";
 
 export interface RawNativeApi {
   /** 用系统默认浏览器打开外部链接（仅限 http/https） */
-  OpenExternal(url: string): Promise<string>
+  OpenExternal(url: string): Promise<string>;
   /** 用系统默认程序打开本地文件或目录 */
-  OpenPath(path: string): Promise<string>
+  OpenPath(path: string): Promise<string>;
   /** 执行 ping 测试（输出经 ping.output / ping.done 回推），返回 taskId */
-  Ping(host: string, packetSize: string, timeout: string, tryTimes: string): Promise<string>
+  Ping(
+    host: string,
+    packetSize: string,
+    timeout: string,
+    tryTimes: string,
+  ): Promise<string>;
   /** 以 Shell 方式启动外部程序（系统工具快捷启动） */
-  ShellRun(filename: string, arguments: string, workingDirectory: string): Promise<string>
+  ShellRun(
+    filename: string,
+    arguments: string,
+    workingDirectory: string,
+  ): Promise<string>;
   /** 列出启动项（HKCU + HKLM Run 键） */
-  ListStartupItems(): Promise<string>
+  ListStartupItems(): Promise<string>;
   /** 添加启动项 */
-  AddStartupItem(name: string, command: string, allUsers: string): Promise<string>
+  AddStartupItem(
+    name: string,
+    command: string,
+    allUsers: string,
+  ): Promise<string>;
   /** 删除启动项 */
-  DeleteStartupItem(name: string, allUsers: string): Promise<string>
+  DeleteStartupItem(name: string, allUsers: string): Promise<string>;
   /** 启用/禁用启动项 */
-  SetStartupEnabled(name: string, allUsers: string, enabled: string): Promise<string>
+  SetStartupEnabled(
+    name: string,
+    allUsers: string,
+    enabled: string,
+  ): Promise<string>;
   /** 异步扫描注册表（结果经 registryscan.result/done 回推） */
-  ScanRegistryStart(keyword: string, rootsJson: string): Promise<string>
+  ScanRegistryStart(keyword: string, rootsJson: string): Promise<string>;
   /** 删除注册表值 */
-  DeleteRegistryValue(address: string, valueName: string): Promise<string>
+  DeleteRegistryValue(address: string, valueName: string): Promise<string>;
   /** 列出系统进程 */
-  ListProcesses(): Promise<string>
+  ListProcesses(): Promise<string>;
   /** 结束进程 */
-  KillProcess(pid: string): Promise<string>
+  KillProcess(pid: string): Promise<string>;
   /** 用 cmdkey 保存凭据 + mstsc 连接远程桌面 */
-  ConnectRdp(host: string, username: string, password: string): Promise<string>
+  ConnectRdp(host: string, username: string, password: string): Promise<string>;
   /** 列出已安装软件（HKLM/HKCU Uninstall 键） */
-  ListInstalledApps(): Promise<string>
+  ListInstalledApps(): Promise<string>;
   /** 启动卸载程序（cmd /c 运行 UninstallString） */
-  UninstallApp(uninstallString: string): Promise<string>
+  UninstallApp(uninstallString: string): Promise<string>;
   /** 批量取文件图标（入参为路径数组的 JSON），返回 [{ path, dataUri }] */
-  GetFileIcons(pathsJson: string): Promise<string>
+  GetFileIcons(pathsJson: string): Promise<string>;
   /** 列出系统时区（displayName + Windows ID） */
-  ListTimeZones(): Promise<string>
+  ListTimeZones(): Promise<string>;
   /** 时间戳 ↔ 日期时间转换（参数为 { timestamp, timezoneId, changeField?, changeValue? } 的 JSON） */
-  ConvertTimestamp(inputJson: string): Promise<string>
+  ConvertTimestamp(inputJson: string): Promise<string>;
   /** 列出可用驱动器 */
-  ListDrives(): Promise<string>
+  ListDrives(): Promise<string>;
   /** 异步递归搜索文件/目录名（结果经 filesearch.result/done 回推） */
-  SearchFilesStart(pattern: string, pathsJson: string, filterDirsJson: string, isExact: string): Promise<string>
+  SearchFilesStart(
+    pattern: string,
+    pathsJson: string,
+    filterDirsJson: string,
+    isExact: string,
+  ): Promise<string>;
   /** 取消文件搜索 */
-  SearchFilesCancel(taskId: string): Promise<string>
+  SearchFilesCancel(taskId: string): Promise<string>;
   /** 写入系统剪贴板（空串表示清空） */
-  CopyText(text: string): Promise<string>
+  CopyText(text: string): Promise<string>;
   /** 读取系统剪贴板文本 */
-  ReadClipboardText(): Promise<string>
+  ReadClipboardText(): Promise<string>;
   /** 读取系统剪贴板图片（Base64 PNG；无图片为空串） */
-  ReadClipboardImage(): Promise<string>
+  ReadClipboardImage(): Promise<string>;
   /** 把 Base64 图片写入系统剪贴板 */
-  WriteClipboardImage(base64: string): Promise<string>
+  WriteClipboardImage(base64: string): Promise<string>;
   /** 查找 keytool.exe 路径 */
-  FindKeytoolPath(): Promise<string>
+  FindKeytoolPath(): Promise<string>;
   /** 用 keytool 生成 Android keystore（参数为 KeystoreGenerateInput 的 JSON） */
-  GenerateKeystore(inputJson: string): Promise<string>
+  GenerateKeystore(inputJson: string): Promise<string>;
   /** 控制宿主窗口 */
-  WindowAction(action: string): Promise<string>
+  WindowAction(action: string): Promise<string>;
   /**
    * 取已注册的全局热键。
    *
    * 只读：热键由宿主启动时注册（前端不能注册 —— 系统级资源，随意注册会与其它程序冲突且难撤回）。
    */
-  GetHotkeys(): Promise<string>
+  GetHotkeys(): Promise<string>;
   /**
    * 打开一个新窗口（多窗口），可指定初始路由。
    *
    * 窗口归宿主**应用级**管理 —— 网页的 `window.open` 只能开浏览器窗口，
    * 开不出"带同样桥接能力"的原生窗口。
    */
-  NewWindow(optionsJson: string): Promise<string>
+  NewWindow(optionsJson: string): Promise<string>;
   /** 取指定页签的清理类别清单（同时重置宿主侧会话） */
-  CleanupListCommands(tab: string): Promise<string>
+  CleanupListCommands(tab: string): Promise<string>;
   /** 全选/反选（返回切换后的勾选下标） */
-  CleanupToggleSelectAll(tab: string, selectedJson: string): Promise<string>
+  CleanupToggleSelectAll(tab: string, selectedJson: string): Promise<string>;
   /** 开始扫描垃圾（进度经 junkcleaner.progress/item/done 回推），返回 taskId */
-  CleanupScanStart(tab: string, selectedJson: string): Promise<string>
+  CleanupScanStart(tab: string, selectedJson: string): Promise<string>;
   /** 开始清理（入参为 `CleanupSelection[]` 的 JSON），返回 taskId */
-  CleanupCleanStart(tab: string, selectionJson: string): Promise<string>
+  CleanupCleanStart(tab: string, selectionJson: string): Promise<string>;
   /** 取消扫描/清理任务 */
-  CleanupCancel(taskId: string): Promise<string>
+  CleanupCancel(taskId: string): Promise<string>;
   /** 打开扫描项位置（文件/文件夹 → 资源管理器，注册表 → regedit） */
-  CleanupOpenLocation(itemType: string, path: string): Promise<string>
+  CleanupOpenLocation(itemType: string, path: string): Promise<string>;
   /** 读取全部系统优化设置项 + 环境信息（Win11 判定、计算机名） */
-  OptimizeReadSettings(): Promise<string>
+  OptimizeReadSettings(): Promise<string>;
   /** 写入一个设置项（布尔/整数均以字符串传递） */
-  OptimizeApplySetting(tag: string, boolValue: string, intValue: string): Promise<string>
+  OptimizeApplySetting(
+    tag: string,
+    boolValue: string,
+    intValue: string,
+  ): Promise<string>;
   /** 重启 Windows 资源管理器 */
-  OptimizeRestartExplorer(): Promise<string>
+  OptimizeRestartExplorer(): Promise<string>;
   /** 立即重启计算机 */
-  OptimizeRestartComputer(): Promise<string>
+  OptimizeRestartComputer(): Promise<string>;
   /** 打开设备管理器 / 服务 / 控制面板 */
-  OptimizeOpenSystemTool(target: string): Promise<string>
+  OptimizeOpenSystemTool(target: string): Promise<string>;
   /** 清理系统垃圾 */
-  OptimizeCleanSystemJunk(): Promise<string>
+  OptimizeCleanSystemJunk(): Promise<string>;
   /** 读取当前计算机名 */
-  OptimizeGetComputerName(): Promise<string>
+  OptimizeGetComputerName(): Promise<string>;
   /** 修改计算机名（需重启生效） */
-  OptimizeSetComputerName(name: string): Promise<string>
+  OptimizeSetComputerName(name: string): Promise<string>;
   /** 读取系统信息 */
-  OptimizeGetSystemInfo(): Promise<string>
+  OptimizeGetSystemInfo(): Promise<string>;
   /** 设置文件夹共享 */
-  OptimizeSetFolderSharing(folderPath: string): Promise<string>
+  OptimizeSetFolderSharing(folderPath: string): Promise<string>;
   /** 取消文件夹共享 */
-  OptimizeCancelFolderSharing(folderPath: string): Promise<string>
+  OptimizeCancelFolderSharing(folderPath: string): Promise<string>;
   /** 枚举全部网络适配器 */
-  OptimizeListNetworkAdapters(): Promise<string>
+  OptimizeListNetworkAdapters(): Promise<string>;
   /** 应用网络配置（`mode` 为 `static` 或 `dhcp`） */
   OptimizeApplyNetwork(
     adapterName: string,
@@ -1342,7 +1458,7 @@ export interface RawNativeApi {
     mask: string,
     gateway: string,
     dns: string,
-  ): Promise<string>
+  ): Promise<string>;
 
   // ----- TCP Socket 调试（日志经 socket.log 回推） -----
 
@@ -1351,15 +1467,19 @@ export interface RawNativeApi {
    *
    * @param echoAppendTerminator `'false'` = 回显不带 \r\n（兼容模式）；其余值 = 修正（默认）
    */
-  SocketServerStart(ip: string, port: string, echoAppendTerminator: string): Promise<string>
+  SocketServerStart(
+    ip: string,
+    port: string,
+    echoAppendTerminator: string,
+  ): Promise<string>;
   /** 停止监听并断开全部连接 */
-  SocketServerStop(): Promise<string>
+  SocketServerStop(): Promise<string>;
   /** 取监听状态（页面挂载时对齐用） */
-  SocketServerState(): Promise<string>
+  SocketServerState(): Promise<string>;
   /** 取已连接客户端列表 */
-  SocketServerClients(): Promise<string>
+  SocketServerClients(): Promise<string>;
   /** 向全部客户端广播（固定追加 `\r\n`；空串报错） */
-  SocketServerSend(message: string): Promise<string>
+  SocketServerSend(message: string): Promise<string>;
   /**
    * 客户端开始连接（异步，不等待连接结果，结果经 socket.client.state 回推）。
    *
@@ -1371,28 +1491,32 @@ export interface RawNativeApi {
     port: string,
     heartbeat: string,
     legacyQuotedSend: string,
-  ): Promise<string>
+  ): Promise<string>;
   /** 客户端断开（差异：主动断开不自动重连） */
-  SocketClientStop(): Promise<string>
+  SocketClientStop(): Promise<string>;
   /** 取客户端状态 */
-  SocketClientState(): Promise<string>
+  SocketClientState(): Promise<string>;
   /** 客户端发送文本（固定追加 `\r\n`；`legacyQuoted` 为 `'true'` 时加 JSON 引号） */
-  SocketClientSend(message: string, legacyQuoted: string): Promise<string>
+  SocketClientSend(message: string, legacyQuoted: string): Promise<string>;
   /** 更新心跳内容（不重连） */
-  SocketClientSetHeartbeat(heartbeat: string): Promise<string>
+  SocketClientSetHeartbeat(heartbeat: string): Promise<string>;
   /** 释放 Socket 会话（页面卸载时调用） */
-  SocketReset(): Promise<string>
+  SocketReset(): Promise<string>;
 
   // ----- MQTT 调试（日志经 mqtt.log 回推） -----
 
   /** 启动内置 MQTT broker（`persistentSessions` 非 `'false'` 即为持久会话） */
-  MqttServerStart(ip: string, port: string, persistentSessions: string): Promise<string>
+  MqttServerStart(
+    ip: string,
+    port: string,
+    persistentSessions: string,
+  ): Promise<string>;
   /** 停止 broker */
-  MqttServerStop(): Promise<string>
+  MqttServerStop(): Promise<string>;
   /** 取 broker 状态 */
-  MqttServerState(): Promise<string>
+  MqttServerState(): Promise<string>;
   /** 取 broker 已连接客户端 */
-  MqttServerClients(): Promise<string>
+  MqttServerClients(): Promise<string>;
   /** 启动 MQTT 客户端（`isValidator` 为 `'true'` 时才校验用户名/密码） */
   MqttClientStart(
     ip: string,
@@ -1400,28 +1524,32 @@ export interface RawNativeApi {
     userName: string,
     password: string,
     isValidator: string,
-  ): Promise<string>
+  ): Promise<string>;
   /** 断开 MQTT 客户端 */
-  MqttClientStop(): Promise<string>
+  MqttClientStop(): Promise<string>;
   /** 取 MQTT 客户端状态 */
-  MqttClientState(): Promise<string>
+  MqttClientState(): Promise<string>;
   /** 重连（结果只经 mqtt.log 反映） */
-  MqttClientReconnect(): Promise<string>
+  MqttClientReconnect(): Promise<string>;
   /** 订阅主题（结果只经 mqtt.log 反映） */
-  MqttClientSubscribe(topic: string): Promise<string>
+  MqttClientSubscribe(topic: string): Promise<string>;
   /** 退订主题 */
-  MqttClientUnsubscribe(topic: string): Promise<string>
+  MqttClientUnsubscribe(topic: string): Promise<string>;
   /** 发布消息 */
-  MqttClientPublish(topic: string, message: string, retained: string): Promise<string>
+  MqttClientPublish(
+    topic: string,
+    message: string,
+    retained: string,
+  ): Promise<string>;
   /** 释放 MQTT 会话（页面卸载时调用） */
-  MqttReset(): Promise<string>
+  MqttReset(): Promise<string>;
 
   // --- 串口调试（§6.44）---
 
   /** 取串口状态（页面挂载时对齐；首次调用会惰性创建服务实例） */
-  SerialGetState(): Promise<string>
+  SerialGetState(): Promise<string>;
   /** 取下拉候选（串口列表 + 波特率 / 校验位 / 数据位 / 停止位） */
-  SerialOptions(): Promise<string>
+  SerialOptions(): Promise<string>;
   /** 打开串口（参数不合法或占用时返回 ok:false） */
   SerialOpen(
     portName: string,
@@ -1429,76 +1557,80 @@ export interface RawNativeApi {
     parity: string,
     dataBits: string,
     stopBits: string,
-  ): Promise<string>
+  ): Promise<string>;
   /** 关闭串口 */
-  SerialClose(): Promise<string>
+  SerialClose(): Promise<string>;
   /** 发送发送区内容；`txHex` 为 `"true"` 时按十六进制解析 */
-  SerialSend(text: string, txHex: string): Promise<string>
+  SerialSend(text: string, txHex: string): Promise<string>;
   /** 发送文件内容（路径经 `file.PickOpen` 获得） */
-  SerialSendFile(filePath: string): Promise<string>
+  SerialSendFile(filePath: string): Promise<string>;
   /** 保存接收区内容（路径经 `file.PickSave` 获得） */
-  SerialSaveRx(filePath: string): Promise<string>
+  SerialSaveRx(filePath: string): Promise<string>;
   /** 切换十六进制显示（会对已有显示文本就地重编码） */
-  SerialSetRxHex(on: string): Promise<string>
+  SerialSetRxHex(on: string): Promise<string>;
   /** 切换是否显示接收时间 */
-  SerialSetRxShowTime(on: string): Promise<string>
+  SerialSetRxShowTime(on: string): Promise<string>;
   /** 暂停 / 恢复显示 */
-  SerialSetPaused(on: string): Promise<string>
+  SerialSetPaused(on: string): Promise<string>;
   /** 文本 ↔ 十六进制互转（发送框切换时使用） */
-  SerialConvertText(text: string, toHex: string): Promise<string>
+  SerialConvertText(text: string, toHex: string): Promise<string>;
   /** 清空接收区 */
-  SerialClearRx(): Promise<string>
+  SerialClearRx(): Promise<string>;
   /** 清空收发计数 */
-  SerialClearCounters(): Promise<string>
+  SerialClearCounters(): Promise<string>;
   /** 释放串口会话（页面卸载时调用） */
-  SerialReset(): Promise<string>
+  SerialReset(): Promise<string>;
 
   // --- 数据库同步（§6.45）---
 
   /** 取全部同步任务（按创建时间升序，连接配置已解密） */
-  DbSyncListTasks(): Promise<string>
+  DbSyncListTasks(): Promise<string>;
   /** 新建默认任务并落库（返回新建的配置与主键） */
-  DbSyncAddTask(): Promise<string>
+  DbSyncAddTask(): Promise<string>;
   /** 保存任务（有主键则更新，否则插入）；入参为 `JSON.stringify(DatabaseSyncConfigDto)` */
-  DbSyncSaveTask(configJson: string): Promise<string>
+  DbSyncSaveTask(configJson: string): Promise<string>;
   /** 按主键删除任务 */
-  DbSyncDeleteTask(taskId: string): Promise<string>
+  DbSyncDeleteTask(taskId: string): Promise<string>;
   /** 测试数据库连接（内部限时，超时不抛异常而是回 `timedOut:true`） */
-  DbSyncTestConnection(configJson: string): Promise<string>
+  DbSyncTestConnection(configJson: string): Promise<string>;
   /** 解析连接字符串并自动识别数据库类型（文本由前端读剪贴板后传入） */
-  DbSyncParseConnectionString(connectionString: string): Promise<string>
+  DbSyncParseConnectionString(connectionString: string): Promise<string>;
   /** 备份数据库到指定目录（目录经 `file.PickFolder` 选定） */
-  DbSyncBackup(configJson: string, targetDirectory: string): Promise<string>
+  DbSyncBackup(configJson: string, targetDirectory: string): Promise<string>;
   /** 从备份文件还原数据库（文件经 `file.PickOpen` 选定） */
-  DbSyncRestore(configJson: string, backupFilePath: string): Promise<string>
+  DbSyncRestore(configJson: string, backupFilePath: string): Promise<string>;
   /** 对比源/目标库差异（失败码区分 `SourceUnreachable` / `TargetUnreachable`） */
-  DbSyncCompare(sourceJson: string, targetJson: string): Promise<string>
+  DbSyncCompare(sourceJson: string, targetJson: string): Promise<string>;
   /** 启动同步（进度经 `dbsync.progress`、结束经 `dbsync.completed` 回推） */
-  DbSyncStartSync(configJson: string): Promise<string>
+  DbSyncStartSync(configJson: string): Promise<string>;
   /** 停止指定任务的定时同步 */
-  DbSyncStopSync(taskId: string): Promise<string>
+  DbSyncStopSync(taskId: string): Promise<string>;
   /** 释放数据库同步会话（页面卸载时调用） */
-  DbSyncReset(): Promise<string>
+  DbSyncReset(): Promise<string>;
 
   // --- 端口管理（§6.46）---
 
   /** 枚举全部活动端口（含占用进程画像） */
-  PortManagerListPorts(): Promise<string>
+  PortManagerListPorts(): Promise<string>;
   /** 停止指定进程（对应"停止"菜单项） */
-  PortManagerStopProcess(pid: string): Promise<string>
+  PortManagerStopProcess(pid: string): Promise<string>;
   /** 重启指定进程（杀掉后用原可执行文件路径重新拉起） */
-  PortManagerRestartProcess(pid: string, commandLine: string, workingDirectory: string): Promise<string>
+  PortManagerRestartProcess(
+    pid: string,
+    commandLine: string,
+    workingDirectory: string,
+  ): Promise<string>;
   /** 强制释放端口（结束占用它的进程） */
-  PortManagerKillPort(port: string): Promise<string>
+  PortManagerKillPort(port: string): Promise<string>;
   /** 在资源管理器中选中并显示指定文件（对应"查看位置"菜单项） */
-  PortManagerRevealInExplorer(path: string): Promise<string>
+  PortManagerRevealInExplorer(path: string): Promise<string>;
 
   // --- 端口转发（§6.46）---
 
   /** 取全部转发规则（含宿主侧真实运行态 `running`） */
-  PortProxyList(): Promise<string>
+  PortProxyList(): Promise<string>;
   /** 取正在转发的规则 ID */
-  PortProxyRunningIds(): Promise<string>
+  PortProxyRunningIds(): Promise<string>;
   /** 新增规则（校验由宿主做，失败码见 `PortProxyValidateCode`） */
   PortProxyAdd(
     localPort: string,
@@ -1506,7 +1638,7 @@ export interface RawNativeApi {
     remotePort: string,
     remark: string,
     isEnabled: string,
-  ): Promise<string>
+  ): Promise<string>;
   /** 保存（更新）规则（校验同新增） */
   PortProxySave(
     id: string,
@@ -1515,15 +1647,15 @@ export interface RawNativeApi {
     remotePort: string,
     remark: string,
     isEnabled: string,
-  ): Promise<string>
+  ): Promise<string>;
   /** 删除规则（若正在转发则先停掉） */
-  PortProxyDelete(id: string): Promise<string>
+  PortProxyDelete(id: string): Promise<string>;
   /** 开始转发（规则参数由宿主从库里读） */
-  PortProxyStart(id: string): Promise<string>
+  PortProxyStart(id: string): Promise<string>;
   /** 停止转发 */
-  PortProxyStop(id: string): Promise<string>
+  PortProxyStop(id: string): Promise<string>;
   /** 回收规则库句柄（页面卸载时调用；**不停转发**） */
-  PortProxyReset(): Promise<string>
+  PortProxyReset(): Promise<string>;
 }
 
 // ---------------------------------------------------------------------------
@@ -1537,17 +1669,17 @@ export interface RawNativeApi {
  * 业务代码应通过 `@/api/host` 的 `hostApi` 访问，由它负责可用性检查与错误包装。
  */
 export interface HostBridge {
-  shell?: RawShellApi
-  file?: RawFileApi
-  native?: RawNativeApi
+  shell?: RawShellApi;
+  file?: RawFileApi;
+  native?: RawNativeApi;
 }
 
 /** WebView2 注入到页面的 `chrome.webview` 对象（仅存在于宿主内） */
 export interface WebView2ChromeWebView {
   /** 宿主对象代理集合，键为 `AddHostObjectToScript` 的名称 */
-  hostObjects: HostBridge & Record<string, unknown>
+  hostObjects: HostBridge & Record<string, unknown>;
   /** 向宿主发送消息（事件回推通道的前端 → 宿主方向） */
-  postMessage(message: unknown): void
+  postMessage(message: unknown): void;
   /**
    * 向宿主发送消息，并**附带 DOM 对象**（侧信道）。
    * ----------------------------------------------------------------------------
@@ -1560,9 +1692,18 @@ export interface WebView2ChromeWebView {
    *
    * 封装见 `@/api/drop` 的 `resolveDroppedFilePaths`。
    */
-  postMessageWithAdditionalObjects?(message: unknown, additionalObjects: unknown[]): void
-  addEventListener(type: 'message', listener: (event: { data: unknown }) => void): void
-  removeEventListener(type: 'message', listener: (event: { data: unknown }) => void): void
+  postMessageWithAdditionalObjects?(
+    message: unknown,
+    additionalObjects: unknown[],
+  ): void;
+  addEventListener(
+    type: "message",
+    listener: (event: { data: unknown }) => void,
+  ): void;
+  removeEventListener(
+    type: "message",
+    listener: (event: { data: unknown }) => void,
+  ): void;
 }
 
 declare global {
@@ -1573,11 +1714,11 @@ declare global {
      * ⚠️ 这是**兜底与调试**用途：`@/api/bridge` 优先走官方路径
      * `chrome.webview.hostObjects.*`，因为官方提示宿主对象代理不宜长期缓存。
      */
-    host?: HostBridge
+    host?: HostBridge;
     /** WebView2 注入；浏览器直开时不存在 */
     chrome?: {
-      webview?: WebView2ChromeWebView
-    }
+      webview?: WebView2ChromeWebView;
+    };
   }
 }
 
@@ -1590,114 +1731,114 @@ declare global {
 
 /** `native.DataList` 的结果 */
 export interface DataListResult<T> {
-  rows: T[]
+  rows: T[];
 }
 
 /** `native.DataInsert` 的结果 */
 export interface DataInsertResult {
-  id: number
+  id: number;
 }
 
 /** `native.DataInsertMany` 的结果 */
 export interface DataInsertManyResult {
-  inserted: number
+  inserted: number;
 }
 
 /** `native.DataUpdate` 的结果 */
 export interface DataUpdateResult {
-  affected: number
+  affected: number;
 }
 
 /** `native.DataDelete` / `native.DataDeleteMany` 的结果 */
 export interface DataDeleteResult {
-  removed: number
+  removed: number;
 }
 
 /** 审计列（`DateEntityTkey`；`BookmarkCategory_Info` 只有 `createTime`） */
 export interface AuditDto {
-  createBy?: string | null
-  createTime: string
-  modifyBy?: string | null
-  modifyTime?: string | null
+  createBy?: string | null;
+  createTime: string;
+  modifyBy?: string | null;
+  modifyTime?: string | null;
 }
 
 /** 表名常量（须与宿主 `AppTableRegistry` 白名单逐字一致） */
 export type AppTableName =
-  | 'Bookmark_Info'
-  | 'BookmarkCategory_Info'
-  | 'ClipboardHistory_Info'
-  | 'Color_Info'
-  | 'CheckedItem'
-  | 'RdpConnection_Info'
-  | 'RdpConnectionGroup_Info'
-  | 'ChatSession_Info'
-  | 'ChatMessage_Info'
-  | 'RequestGroup_info'
-  | 'Request_info'
-  | 'BarCode_Info'
+  | "Bookmark_Info"
+  | "BookmarkCategory_Info"
+  | "ClipboardHistory_Info"
+  | "Color_Info"
+  | "CheckedItem"
+  | "RdpConnection_Info"
+  | "RdpConnectionGroup_Info"
+  | "ChatSession_Info"
+  | "ChatMessage_Info"
+  | "RequestGroup_info"
+  | "Request_info"
+  | "BarCode_Info";
 
 /** 书签（`Bookmark_Info`） */
 export interface BookmarkDto extends AuditDto {
-  id: number
-  name: string
-  url: string
-  categoryId: number
-  sort: number
-  remark?: string | null
+  id: number;
+  name: string;
+  url: string;
+  categoryId: number;
+  sort: number;
+  remark?: string | null;
 }
 
 /** 书签分类（`BookmarkCategory_Info`，无 `CreateBy`/`ModifyBy`/`ModifyTime`） */
 export interface BookmarkCategoryDto {
-  id: number
-  name: string
-  sort: number
-  parentId: number
-  createTime: string
+  id: number;
+  name: string;
+  sort: number;
+  parentId: number;
+  createTime: string;
 }
 
 /** 剪贴板历史（`ClipboardHistory_Info`） */
 export interface ClipboardHistoryDto extends AuditDto {
-  id: number
+  id: number;
   /** `Text` / `Image` */
-  contentType: string
-  content?: string | null
-  imageData?: string | null
+  contentType: string;
+  content?: string | null;
+  imageData?: string | null;
 }
 
 /** 收藏的颜色（`Color_Info`） */
 export interface ColorInfoDto extends AuditDto {
-  id: number
-  colorCode: string
+  id: number;
+  colorCode: string;
 }
 
 /** 复选项（`CheckedItem`；文件搜索的过滤目录 `filterType === 1`） */
 export interface CheckedItemDto extends AuditDto {
-  id: number
-  content: string
-  isChecked: boolean
-  value: string
+  id: number;
+  content: string;
+  isChecked: boolean;
+  value: string;
   /** 0 = None，1 = FilterDir */
-  filterType: number
+  filterType: number;
 }
 
 /** 远程桌面连接（`RdpConnection_Info`；`host`/`userName`/`passWord` 由宿主 DES 解密后回传） */
 export interface RdpConnectionDto extends AuditDto {
-  id: number
-  name: string
-  groupId: number
-  remark: string
-  host: string
-  port: number
-  domain: string
-  userName: string
-  passWord: string
+  id: number;
+  name: string;
+  groupId: number;
+  remark: string;
+  host: string;
+  port: number;
+  domain: string;
+  userName: string;
+  passWord: string;
 }
 
 /** 远程桌面分组（`RdpConnectionGroup_Info`） */
 export interface RdpConnectionGroupDto extends AuditDto {
-  id: number
-  name: string
-  rank: number
+  id: number;
+  name: string;
+  rank: number;
 }
 
 /**
@@ -1709,14 +1850,14 @@ export interface RdpConnectionGroupDto extends AuditDto {
  * 更长的命名会撞 1406。
  */
 export interface ChatSessionDto extends AuditDto {
-  id: number
-  name: string
+  id: number;
+  name: string;
   /** 32 位无连字符 GUID，用于关联消息 */
-  sessionId: string
-  provider: string
-  model: string
+  sessionId: string;
+  provider: string;
+  model: string;
   /** 会话摘要（本页写入的是「最后一次用户输入」，展示为列表第二行） */
-  content: string
+  content: string;
 }
 
 /**
@@ -1729,12 +1870,12 @@ export interface ChatSessionDto extends AuditDto {
  * 两次都读 `Messages.Count`）；读取端只按 `sort` 排序、靠自增主键兜底。
  */
 export interface ChatMessageDto extends AuditDto {
-  id: number
-  sessionId: string
+  id: number;
+  sessionId: string;
   /** `user` / `assistant` / `system` */
-  role: string
-  content: string
-  sort: number
+  role: string;
+  content: string;
+  sort: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -1750,15 +1891,15 @@ export interface ChatMessageDto extends AuditDto {
  * 改了会让宿主读不出历史数据。
  */
 export interface HeaderParamsDto {
-  key: string
+  key: string;
   /** 该行是否参与本次请求 */
-  isCheck: boolean
+  isCheck: boolean;
   /** 值；`valueType === 2`（File）时是文件绝对路径 */
-  value: string
+  value: string;
   /** 与 C# `ValueTypeEnum` 数值一致：0 None / 1 Text / 2 File */
-  valueType: number
+  valueType: number;
   /** 备注，不参与请求组装 */
-  description: string
+  description: string;
 }
 
 /**
@@ -1767,143 +1908,143 @@ export interface HeaderParamsDto {
  * 三层树（工作区 / 集合 / 文件夹）共用这张表，外加一条 `nodeType === 3` 的全局配置行。
  */
 export interface RequestGroupDto extends AuditDto {
-  id: number
-  name: string
+  id: number;
+  name: string;
   /**
    * 「子请求快照」列（`varchar(4000) NOT NULL`），只写不读。
    *
    * 本工程**不解释它** —— 原样取值、原样回传，
    * 这样既有快照既不会丢也不会因为模型不一致而反序列化失败。
    */
-  children: string
+  children: string;
   /** 父节点 Id；0 为顶层 */
-  parentId: number
+  parentId: number;
   /** 与 C# `ApiNodeTypeEnum` 数值一致：0 Folder / 1 Collection / 2 Workspace / 3 Global */
-  nodeType: number
-  sort: number
+  nodeType: number;
+  sort: number;
   /** 节点级变量 JSON */
-  varsJson?: string | null
+  varsJson?: string | null;
   /** 节点级认证配置 JSON */
-  authJson?: string | null
+  authJson?: string | null;
   /** 节点级环境集合 JSON */
-  envJson?: string | null
+  envJson?: string | null;
   /** 集合级 Cookie 存储 JSON */
-  cookieJson?: string | null
+  cookieJson?: string | null;
   /** 集合级请求历史 JSON */
-  historyJson?: string | null
+  historyJson?: string | null;
   /** 节点级 Markdown 文档 */
-  doc?: string | null
+  doc?: string | null;
 }
 
 /** 请求（`Request_info`） */
 export interface RequestInfoDto extends AuditDto {
-  id: number
+  id: number;
   /** 所属节点 Id（可为任意层级的树节点） */
-  groupId: number
-  name: string
+  groupId: number;
+  name: string;
   /** 含 `{{变量}}` 占位符原文 */
-  url: string
+  url: string;
   /** 与 C# `HttpMethodEnum` 数值一致（注意枚举里有占位成员 `HHEAD = 6`） */
-  method: number
+  method: number;
   /** 与 C# `DataFormatEnum` 数值一致：0 None / 1 FormData / 2 XWwwFormUrlencoded / 3 Raw / 4 Binary */
-  dataFormat: number
-  headers: HeaderParamsDto[]
-  params: HeaderParamsDto[]
-  formData: HeaderParamsDto[]
-  xFormData: HeaderParamsDto[]
-  raw: string
-  binaryFile: string
+  dataFormat: number;
+  headers: HeaderParamsDto[];
+  params: HeaderParamsDto[];
+  formData: HeaderParamsDto[];
+  xFormData: HeaderParamsDto[];
+  raw: string;
+  binaryFile: string;
   /** 与 C# `ApiProtocolEnum` 数值一致：0 Rest / 1 GraphQl / 2 Soap / 3 WebSocket / 4 Grpc */
-  protocol: number
-  sort: number
-  authJson?: string | null
-  optionsJson?: string | null
-  varsJson?: string | null
-  doc?: string | null
-  mockJson?: string | null
+  protocol: number;
+  sort: number;
+  authJson?: string | null;
+  optionsJson?: string | null;
+  varsJson?: string | null;
+  doc?: string | null;
+  mockJson?: string | null;
 }
 
 /** HTTP 头 / 响应头一行 */
 export interface ApiHeaderPair {
-  key: string
-  value: string
+  key: string;
+  value: string;
   /** 是否为传输层自动添加（响应区灰显，用来解释「我没发这个头」） */
-  auto?: boolean
+  auto?: boolean;
 }
 
 /** 响应 Cookie（属性已解析） */
 export interface ApiCookieInfo {
-  name: string
-  value: string
-  domain: string
-  path: string
+  name: string;
+  value: string;
+  domain: string;
+  path: string;
   /** UTC ISO8601；会话 Cookie 为空 */
-  expires?: string | null
-  secure: boolean
-  httpOnly: boolean
-  sameSite?: string | null
+  expires?: string | null;
+  secure: boolean;
+  httpOnly: boolean;
+  sameSite?: string | null;
 }
 
 /** 引擎选项（清单 ①.8） */
 export interface ApiEngineOptions {
   /** 总超时（毫秒），含建连与读体 */
-  timeoutMs?: number
+  timeoutMs?: number;
   /** 是否跟随 3xx */
-  followRedirects?: boolean
+  followRedirects?: boolean;
   /** 最大跳数 */
-  maxRedirects?: number
+  maxRedirects?: number;
   /** 支持 `http(s)://` 与 `socks4/5://` */
-  proxyUrl?: string
-  proxyUserName?: string
-  proxyPassword?: string
+  proxyUrl?: string;
+  proxyUserName?: string;
+  proxyPassword?: string;
   /** 关闭证书校验 */
-  ignoreSslErrors?: boolean
+  ignoreSslErrors?: boolean;
   /** 自定义根 CA 文件（PEM / PFX） */
-  caCertificatePath?: string
+  caCertificatePath?: string;
   /** 客户端证书（PFX / PEM） */
-  clientCertificatePath?: string
-  clientCertificatePassword?: string
+  clientCertificatePath?: string;
+  clientCertificatePassword?: string;
   /** 是否自动解压 */
-  decompress?: boolean
+  decompress?: boolean;
   /** 只取响应头 */
-  headOnly?: boolean
+  headOnly?: boolean;
 }
 
 /** 请求体一行（`urlencoded` / `formdata`） */
 export interface ApiFormRow {
-  key: string
-  value: string
-  isFile?: boolean
-  enabled?: boolean
+  key: string;
+  value: string;
+  isFile?: boolean;
+  enabled?: boolean;
 }
 
 /** 请求体 */
 export interface ApiRequestBody {
-  kind: 'none' | 'raw' | 'urlencoded' | 'formdata' | 'binary'
-  text?: string
-  contentType?: string
-  rows?: ApiFormRow[]
-  filePath?: string
-  fileContentType?: string
+  kind: "none" | "raw" | "urlencoded" | "formdata" | "binary";
+  text?: string;
+  contentType?: string;
+  rows?: ApiFormRow[];
+  filePath?: string;
+  fileContentType?: string;
 }
 
 /** 一次请求的发送包 */
 export interface ApiSendRequest {
-  protocol?: 'rest' | 'graphql' | 'soap'
-  method?: string
-  url?: string
-  headers?: Array<{ key: string; value: string; enabled?: boolean }>
-  cookies?: ApiRequestCookie[]
-  body?: ApiRequestBody
-  options?: ApiEngineOptions
+  protocol?: "rest" | "graphql" | "soap";
+  method?: string;
+  url?: string;
+  headers?: Array<{ key: string; value: string; enabled?: boolean }>;
+  cookies?: ApiRequestCookie[];
+  body?: ApiRequestBody;
+  options?: ApiEngineOptions;
 }
 
 /** Cookie 管理器里的一项 */
 export interface ApiRequestCookie {
-  name: string
-  value: string
-  domain?: string
-  path?: string
+  name: string;
+  value: string;
+  domain?: string;
+  path?: string;
 }
 
 /**
@@ -1914,48 +2055,56 @@ export interface ApiRequestCookie {
  * 时间线面板据此把失败过程画出来。桥接本身不可用会走 Promise reject。
  */
 export interface ApiHttpResponse {
-  ok: boolean
+  ok: boolean;
   /** `Timeout` / `TlsError` / `NetworkError` / `Canceled` / `InvalidUrl` / `FileMissing` / `BadOptions` / `EngineError` */
-  errorCode?: string | null
-  errorMessage?: string | null
+  errorCode?: string | null;
+  /** 宿主兜底原文（通常为空；异常原文按约定不翻译） */
+  errorMessage?: string | null;
+  /** 失败原因词条键（如 `pages.apiClientResponse.err.timeout`） */
+  errorMessageKey?: string | null;
+  /** 失败原因词条参数 */
+  errorMessageParams?: Record<string, string | number> | null;
   /** 未拿到响应时为 0 */
-  statusCode: number
-  statusText?: string | null
-  httpVersion?: string | null
-  method?: string | null
-  finalUrl?: string | null
+  statusCode: number;
+  statusText?: string | null;
+  httpVersion?: string | null;
+  method?: string | null;
+  finalUrl?: string | null;
   /** 从发起到收到响应头（ms） */
-  ttfbMs: number
+  ttfbMs: number;
   /** 从发起到读完正文（ms） */
-  totalMs: number
+  totalMs: number;
   /** 正文字节数（自动解压**后**） */
-  sizeBytes: number
+  sizeBytes: number;
   /** 响应头里的 Content-Length 原文（解压前） */
-  contentLengthHeader?: string | null
-  contentType?: string | null
-  charset?: string | null
-  headers: ApiHeaderPair[]
+  contentLengthHeader?: string | null;
+  contentType?: string | null;
+  charset?: string | null;
+  headers: ApiHeaderPair[];
   /** 实际发出的请求头（含传输层自动添加的） */
-  requestHeaders: ApiHeaderPair[]
-  cookies: ApiCookieInfo[]
+  requestHeaders: ApiHeaderPair[];
+  cookies: ApiCookieInfo[];
   /** `Set-Cookie` 原始行 */
-  setCookieRaw: string[]
+  setCookieRaw: string[];
   /** 重定向链 */
-  redirects: string[]
-  bodyText?: string | null
-  bodyBase64?: string | null
-  bodyIsBinary: boolean
+  redirects: string[];
+  bodyText?: string | null;
+  bodyBase64?: string | null;
+  bodyIsBinary: boolean;
 }
 
 /** WebSocket 会话状态 */
 export interface ApiWebSocketState {
-  sessionId: string
-  connected: boolean
-  text: string
-  url: string
-  sent: number
-  received: number
-  subProtocol?: string | null
+  sessionId: string;
+  connected: boolean;
+  /** 状态文案词条键（宿主只回 key，文案归前端） */
+  messageKey: string;
+  /** 词条命名参数 */
+  messageParams?: Record<string, unknown> | null;
+  url: string;
+  sent: number;
+  received: number;
+  subProtocol?: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -1973,28 +2122,28 @@ export interface ApiWebSocketState {
  *    不能往 `varchar(255)` 里塞 Base64，会在 `STRICT_TRANS_TABLES` 下抛 1406。
  */
 export interface BarcodeInfoDto extends AuditDto {
-  id: number
+  id: number;
   /** 条码内容（列类型已放宽为 `text`，长文本/长 URL 不再撞 1406） */
-  content: string
+  content: string;
   /** 「识别」页签选中的待识别图片的**绝对路径** */
-  picUrl?: string | null
+  picUrl?: string | null;
   /** 与 C# `CodeTypeEnum` 数值一致：0 None（识别结果）/ 1 BarCode / 2 QrCode */
-  codeType: number
-  width: number
-  height: number
-  margin: number
+  codeType: number;
+  width: number;
+  height: number;
+  margin: number;
   /** WPF `Color.ToString()` 的 `#AARRGGBB`（大写） */
-  foreground: string
+  foreground: string;
   /** WPF `Color.ToString()` 的 `#AARRGGBB`（大写） */
-  background: string
+  background: string;
   /** `L` / `M` / `Q` / `H`；识别得到的记录为 null */
-  errorLevel?: string | null
+  errorLevel?: string | null;
   /** 「上传Logo」选中的原图**绝对路径** */
-  logoSource?: string | null
+  logoSource?: string | null;
   /** 本地图片仓库的**相对路径**；null / 空表示没有本地图，前端按参数重生成缩略图 */
-  imgSource?: string | null
+  imgSource?: string | null;
   /** `BarcodeFormat` 的名称（`QR_CODE` / `CODE_128` / …） */
-  barcodeType: string
+  barcodeType: string;
 }
 
 /**
@@ -2004,38 +2153,38 @@ export interface BarcodeInfoDto extends AuditDto {
  */
 export interface BarcodeFormatCatalogDto {
   /** 可选条码格式名（已排除 `QR_CODE`，它由二维码页签独占） */
-  formats: string[]
+  formats: string[];
   /** 纠错级别名，顺序为 `M → L → H → Q`（不是自然序） */
-  errorLevels: string[]
+  errorLevels: string[];
 }
 
 /** `native.BarcodeGenerate` 的入参 */
 export interface BarcodeGenerateInput {
-  content: string
-  format: string
+  content: string;
+  format: string;
   /** `#AARRGGBB` */
-  foreground: string
+  foreground: string;
   /** `#AARRGGBB` */
-  background: string
-  width: number
-  height: number
-  margin: number
+  background: string;
+  width: number;
+  height: number;
+  margin: number;
   /** 空表示不写 ERROR_CORRECTION 提示（条形码**必须**传空，否则 AZTEC 会抛 InvalidCastException） */
-  errorLevel?: string | null
-  logoPath?: string | null
+  errorLevel?: string | null;
+  logoPath?: string | null;
 }
 
 /** `native.BarcodeGenerate` 的结果（含**实际**像素尺寸 —— ZXing 某些格式会无视请求宽度） */
 export interface BarcodeImageResultDto {
-  base64: string
-  width: number
-  height: number
+  base64: string;
+  width: number;
+  height: number;
 }
 
 /** `native.BarcodeDecode` 的入参（`path` 与 `base64` 二选一，`path` 优先） */
 export interface BarcodeDecodeInput {
-  path?: string | null
-  base64?: string | null
+  path?: string | null;
+  base64?: string | null;
 }
 
 /**
@@ -2045,22 +2194,22 @@ export interface BarcodeDecodeInput {
  * 并照旧回传源图的 Base64（页面据此刷新预览）。
  */
 export interface BarcodeDecodeResultDto {
-  found: boolean
+  found: boolean;
   /** 未识别出时为空串 */
-  format: string
+  format: string;
   /** 未识别出时为空串 */
-  text: string
+  text: string;
   /** 源图的 PNG Base64 */
-  base64: string
-  width: number
-  height: number
+  base64: string;
+  width: number;
+  height: number;
 }
 
 /** `barcode.camera.frame` 的负载（预览帧，JPEG） */
 export interface BarcodeCameraFramePayload {
-  base64: string
-  width: number
-  height: number
+  base64: string;
+  width: number;
+  height: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -2076,16 +2225,16 @@ export interface BarcodeCameraFramePayload {
  */
 export interface ChatSendRequest {
   /** 平台成员名，如 `GiteeAI`（`CHAT_PLATFORMS` 之一） */
-  platform: string
-  model: string
+  platform: string;
+  model: string;
   /** 上下文消息（前端已筛选 `sessionId`、倒序取 100 条、再按 `createTime` 升序） */
-  messages: Array<{ role: string; content: string }>
+  messages: Array<{ role: string; content: string }>;
 }
 
 /** `native.ChatListModels` 的结果 */
 export interface ChatListModelsResult {
   /** 模型 Id 列表（宿主按平台返回顺序原样给出，不排序） */
-  models: string[]
+  models: string[];
 }
 
 /**
@@ -2095,17 +2244,12 @@ export interface ChatListModelsResult {
  * `Selecting` = 覆盖层已弹出在等用户框选；`Paused` 时帧循环阻塞在暂停闸门上。
  */
 export type GifRecorderPhaseName =
-  | 'Idle'
-  | 'Selecting'
-  | 'Recording'
-  | 'Paused'
-  | 'Finished'
-  | 'Canceled'
+  "Idle" | "Selecting" | "Recording" | "Paused" | "Finished" | "Canceled";
 
 /** `native.GifBegin` 的结果 */
 export interface GifBeginResult {
   /** 覆盖层是否已弹出（失败时宿主回 `ok:false`，不会走到这里） */
-  started: boolean
+  started: boolean;
 }
 
 /**
@@ -2123,13 +2267,13 @@ export interface GifBeginResult {
  * - `stopped` —— 引擎已终止（随后会话立即回到 `idle`）
  */
 export type RecorderPhaseName =
-  | 'idle'
-  | 'selecting'
-  | 'starting'
-  | 'recording'
-  | 'paused'
-  | 'stopping'
-  | 'stopped'
+  | "idle"
+  | "selecting"
+  | "starting"
+  | "recording"
+  | "paused"
+  | "stopping"
+  | "stopped";
 
 /**
  * `native.RecorderStart` 的入参（25 项，camelCase）。
@@ -2138,34 +2282,34 @@ export type RecorderPhaseName =
  */
 export interface RecorderStartOptions {
   /** 保存路径（.mp4）；必填，为空宿主回 `NoSavePath` */
-  saveFilePath: string
-  logFilePath?: string
+  saveFilePath: string;
+  logFilePath?: string;
   /** 麦克风设备 ID；空则不用输入设备 */
-  audioInputDevice?: string
+  audioInputDevice?: string;
   /** 扬声器设备 ID；空则不用输出设备 */
-  audioOutputDevice?: string
-  isFragmentedMp4Enabled?: boolean
+  audioOutputDevice?: string;
+  isFragmentedMp4Enabled?: boolean;
   /** 帧率 1–240（越界宿主回 `InvalidFramerate`） */
-  framerate?: number
-  isFixedFramerate?: boolean
+  framerate?: number;
+  isFixedFramerate?: boolean;
   /** 是否按 1920×1080 缩放输出 */
-  isOutScreen1080P?: boolean
+  isOutScreen1080P?: boolean;
   /** 比特率 100–200000 kbps（越界宿主回 `InvalidBitrate`） */
-  bitrate?: number
-  isAudioEnabled?: boolean
-  isInputDeviceEnabled?: boolean
-  isOutputDeviceEnabled?: boolean
-  isMouseClicksDetected?: boolean
-  isLogEnabled?: boolean
-  isCaptureCam?: boolean
+  bitrate?: number;
+  isAudioEnabled?: boolean;
+  isInputDeviceEnabled?: boolean;
+  isOutputDeviceEnabled?: boolean;
+  isMouseClicksDetected?: boolean;
+  isLogEnabled?: boolean;
+  isCaptureCam?: boolean;
   /** 鼠标点击特效锚点（C# `RecorderModel.AnchorPoint`） */
-  anchorPoint?: number
+  anchorPoint?: number;
   /** 左键点击高亮色（`#AARRGGBB`） */
-  mouseLeftClickDetectionColor?: string
+  mouseLeftClickDetectionColor?: string;
   /** 右键点击高亮色（`#AARRGGBB`） */
-  mouseRightClickDetectionColor?: string
-  inputVolume?: number
-  outputVolume?: number
+  mouseRightClickDetectionColor?: string;
+  inputVolume?: number;
+  outputVolume?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -2180,12 +2324,12 @@ export interface RecorderStartOptions {
  * 的值同源，避免两处实现漂移）。
  */
 export interface ShortcutKeyPress {
-  win: boolean
-  ctrl: boolean
-  alt: boolean
-  shift: boolean
+  win: boolean;
+  ctrl: boolean;
+  alt: boolean;
+  shift: boolean;
   /** `KeyboardEvent.keyCode`（虚拟键码）；0 表示只按了修饰键 */
-  code: number
+  code: number;
 }
 
 /**
@@ -2195,30 +2339,33 @@ export interface ShortcutKeyPress {
  */
 export interface NavCardDto {
   /** `NavigationCard.Id` */
-  id: number
+  id: number;
   /** 页面类名，如 `AdbToolPage`（对账信息，不直接展示） */
-  name: string
-  /** 卡片标题 */
-  title: string
-  /** 卡片描述 */
-  description: string
+  name: string;
+  /**
+   * 标题**词条 key**，如 `pages.routeTitles.encodingBase64`。
+   *
+   * 🔴 宿主不再下发文案：前端用 `t(card.titleKey)` 按当前语言渲染。
+   * 缺省表示该页没有可解析的标题条目，模板需回落到 `name`。
+   */
+  titleKey?: string | null;
   /** 库里的 Fluent 图标名，如 `Bug24` */
-  iconFluent: string
+  iconFluent: string;
   /** 换算后的 Segoe MDL2 Assets 码位（十进制），前端用 `String.fromCharCode` 还原 */
-  iconGlyph: number
+  iconGlyph: number;
   /** 是否命中已知映射（false 时前端显示兜底字形） */
-  iconKnown: boolean
+  iconKnown: boolean;
   /**
    * 解析出的前端路由；**键可能缺失**（宿主桥接统一 `WhenWritingNull`，null 不写出）
    * = 该页**尚无落点**。
    */
-  route?: string | null
+  route?: string | null;
   /** 是否已有新页面落点（等价 `route != null`，冗余给出便于模板直接判） */
-  migrated: boolean
+  migrated: boolean;
   /** 逐键展示用的列表：修饰键名（`Ctrl`/`Alt`/`Shift`）或虚拟键码（Win=92、方向键 37-40） */
-  keys: (string | number)[]
+  keys: (string | number)[];
   /** 组合键整串文本，如 `Ctrl + D`；无快捷键时为空串 */
-  keysText: string
+  keysText: string;
   /**
    * 库里存的 `KeyboardValue`。
    *
@@ -2226,49 +2373,26 @@ export interface NavCardDto {
    * 部分行 `Shortcut` 有值而它为 NULL，按它匹配 → 本来就不生效。
    * 照留这个不一致（卡片上仍会画出 `Shortcut` 的键，但热键不注册）。
    */
-  keyboardValue?: string | null
+  keyboardValue?: string | null;
   /** `Shortcut` 列的原始 JSON 文本，编辑对话框回填用 */
-  shortcutJson: string
+  shortcutJson: string;
   /** 该卡片的全局热键是否**真的**注册成功（无落点 / 被别的程序占用时为 false） */
-  hotkeyRegistered: boolean
-}
-
-/** `shell.GetNavigation` 的一个分组 */
-export interface NavGroupDto {
-  /** 分组标题，如「编码」 */
-  title: string
-  /**
-   * 分组图标：Segoe MDL2 Assets 的**十六进制码位串**（如 `"E943"`）。
-   *
-   * 用 `String.fromCharCode(parseInt(icon, 16))` 还原成字形 ——
-   * 宿主侧只有这一份映射（`Models/NavItem.cs`），前端不保留第二张表。
-   */
-  icon: string
-  items: NavItemDto[]
-}
-
-/** `shell.GetNavigation` 的一个叶子导航项 */
-export interface NavItemDto {
-  /** 菜单显示文本，如「Base64 加密/解密」 */
-  title: string
-  /** 前端路由 path（hash 路由），如 `/encoding/base64` */
-  route: string
-  /** 图标十六进制码位串，语义同 `NavGroupDto.icon` */
-  icon: string
-}
-
-/** `shell.GetNavigation` 的结果 —— 侧边菜单的唯一数据源 */
-export interface NavigationResult {
-  groups: NavGroupDto[]
+  hotkeyRegistered: boolean;
 }
 
 /** `native.HomeCards` 的结果 */
 export interface HomeCardsResult {
   /** 目标库的**脱敏**描述（排障用，不展示口令） */
-  db: string
-  /** 卡片热键重建摘要，如 `卡片热键：注册 3，未迁移 2，无有效组合 4，被占用 0` */
-  hotkeys: string
-  cards: NavCardDto[]
+  db: string;
+  /**
+   * 卡片热键重建摘要的**词条 key**（如 `pages.home.hotkeysSummary`）。
+   *
+   * 🔴 宿主只回 key + 参数，文案由前端 `t(key, params)` 按当前语言渲染。
+   */
+  hotkeysKey: string;
+  /** 摘要词条的占位符参数（如 `{ registered, notSet, notMigrated, badCombo, blocked }`） */
+  hotkeysParams: Record<string, string | number>;
+  cards: NavCardDto[];
 }
 
 /**
@@ -2278,49 +2402,51 @@ export interface HomeCardsResult {
  */
 export interface HomeShortcutDescription {
   /** 逐键展示列表，语义同 `NavCardDto.keys` */
-  keys: (string | number)[]
+  keys: (string | number)[];
   /** 组合键整串文本，如 `Ctrl + Alt + NumPad3` */
-  text: string
+  text: string;
   /** 是否是有效组合（含修饰键 + 主键 + 非辅助功能键） */
-  valid: boolean
+  valid: boolean;
   /** 是否为空组合（一个键都没按） */
-  isEmpty: boolean
+  isEmpty: boolean;
   /** 是否允许保存：空（=清空快捷键）与有效都允许，无效不允许 */
-  savable: boolean
+  savable: boolean;
   /** 只按了一个非修饰键（「无效快捷键」提示条件） */
-  singleNonModifier: boolean
+  singleNonModifier: boolean;
   /** 是否提示「Alt Gr 可能干扰快捷键」 */
-  altGr: boolean
+  altGr: boolean;
   /** 是否为辅助功能键（Tab / Shift+Tab）。这类组合**不报错**，只是不占用 */
-  accessible: boolean
+  accessible: boolean;
   /** 是否按下了主键（只有「有主键」才改保存按钮与错误态） */
-  hasMainKey: boolean
+  hasMainKey: boolean;
   /**
    * 是否是 **Windows / 系统级保留组合**（如 Ctrl+Shift+Esc、Alt+Tab、Win+E）。
    *
    * 🔴 需求：快捷键不能占用电脑自己的快捷键 —— 这类组合一律判为无效、禁止保存。
    */
-  systemReserved: boolean
+  systemReserved: boolean;
   /**
    * 被系统占用的**原因标识**（如 `taskManager`）—— 前端据此查 i18n 词条。
    *
    * 宿主只回传稳定标识，不回传成品文案：界面文案归 i18n 词条管。
    */
-  reservedKey?: string | null
+  reservedKey?: string | null;
   /**
    * 本次上报是否被**忽略**（键鼠录制进行中 → 全局钩子那条通道的按键不参与快捷键设置）。
    */
-  ignored?: boolean
+  ignored?: boolean;
   /** 被忽略的原因标识（如 `globalHook`） */
-  ignoredReason?: string | null
+  ignoredReason?: string | null;
 }
 
 /** `native.HomeSetShortcut` 的结果 */
 export interface HomeSetShortcutResult {
   /** 保存后的卡片投影（找不到时为 null —— 但此时宿主已回 `ok:false`，走不到这里） */
-  card?: NavCardDto | null
-  /** 重建后的热键摘要 */
-  hotkeys: string
+  card?: NavCardDto | null;
+  /** 重建后的热键摘要词条 key */
+  hotkeysKey: string;
+  /** 摘要词条的占位符参数 */
+  hotkeysParams: Record<string, string | number>;
 }
 
 /**
@@ -2335,55 +2461,60 @@ export interface HomeSetShortcutResult {
  */
 export interface HomePageStateResult {
   /** 是否是可收藏的页面（有旧页面类名且已登记元数据） */
-  known: boolean
+  known: boolean;
   /** 回显的路由 */
-  route: string
+  route: string;
   /** 旧页面类名（收藏键）；`known:false` 时为 null */
-  name?: string | null
-  /** 旧页面标题（与写库值同源） */
-  title: string
-  /** 旧页面描述（与写库值同源；`known:false` 时不返回） */
-  description?: string
+  name?: string | null;
+  /**
+   * 标题**词条 key**（如 `pages.routeTitles.utilityAdb`）。
+   *
+   * 🔴 宿主只回 key，文案由前端 `t(titleKey)` 按当前语言渲染。
+   */
+  titleKey?: string | null;
   /** 旧页面 Fluent 图标名 */
-  iconFluent?: string
+  iconFluent?: string;
   /** 换算后的 MDL2 码位（decimal） */
-  iconGlyph?: number
+  iconGlyph?: number;
   /** 工具组名（与 `PageToolEnum` 成员同名，如 `Utility`） */
-  toolType?: string
+  toolType?: string;
   /** 是否系统页（`Node` 组）—— 这类页不显示收藏按钮 */
-  isSystem: boolean
+  isSystem: boolean;
   /** 是否已收藏（= 库里存在同名卡片行） */
-  favorited: boolean
+  favorited: boolean;
   /** 卡片主键；未收藏时可能缺失 */
-  cardId?: number | null
+  cardId?: number | null;
   /** 数据库是否可用（不可用时点击会得到 `DbNotConfigured`） */
-  dbAvailable: boolean
+  dbAvailable: boolean;
   /** 数据库不可用的脱敏原因（`dbAvailable:false` 时有值） */
-  dbError?: string | null
+  dbError?: string | null;
   /** 该卡片当前的全局热键展示文本（无则缺失） */
-  hotkey?: string | null
+  hotkey?: string | null;
   /** 该卡片的全局热键是否真的注册成功 */
-  hotkeyRegistered?: boolean
+  hotkeyRegistered?: boolean;
 }
 
 /** `native.HomeToggleFavorite` 的结果 */
 export interface HomeToggleFavoriteResult {
-  route: string
+  route: string;
   /** 旧页面类名（收藏键） */
-  name: string
-  title: string
+  name: string;
+  /** 标题**词条 key**（宿主只回 key，文案由前端渲染） */
+  titleKey?: string | null;
   /** 切换后的收藏状态 */
-  favorited: boolean
+  favorited: boolean;
   /** 收藏成功后的卡片投影（取消收藏时为 null）—— 前端可直接并进卡片墙 */
-  card?: NavCardDto | null
-  /** 重建后的热键摘要 */
-  hotkeys: string
+  card?: NavCardDto | null;
+  /** 重建后的热键摘要词条 key */
+  hotkeysKey: string;
+  /** 摘要词条的占位符参数 */
+  hotkeysParams: Record<string, string | number>;
 }
 
 /** `native.ScreenCutState` 的结果 */
 export interface ScreenCutStateResult {
   /** 覆盖层是否活着（框选中 / 标注中） */
-  active: boolean
+  active: boolean;
 }
 
 /**
@@ -2394,124 +2525,121 @@ export interface ScreenCutStateResult {
  */
 export interface ScreenCutDonePayload {
   /** 用户取消（Esc / 右键 / 工具条「退出」/ Alt+F4） */
-  canceled: boolean
+  canceled: boolean;
   /** 走「保存」按钮时的落盘路径（此时 base64 为空串，旧 ButtonSave 不回填页面图片） */
-  savedPath: string
+  savedPath: string;
   /** 完成时的成品 PNG Base64（无损；取消 / 落盘时为空串） */
-  base64: string
+  base64: string;
   /** 成品宽（物理像素） */
-  width: number
+  width: number;
   /** 成品高（物理像素） */
-  height: number
+  height: number;
   /** 是否已写入系统剪贴板 */
-  clipboardCopied: boolean
+  clipboardCopied: boolean;
   /** 宿主回传的提示文案（逐字，本页负责展示） */
-  notice: string
+  notice: string;
 }
 
 /** `native.FFConverterProbe` 的结果 */
 export interface FFConverterProbeResult {
   /** 是否探测到可用的 `ffmpeg.exe` */
-  available: boolean
+  available: boolean;
   /** 解析到的绝对路径（未探测到为空串） */
-  ffmpegPath: string
+  ffmpegPath: string;
 }
 
 /** `native.FFConverterFormats` 的结果 */
 export interface FFConverterFormatsResult {
   /** 支持的目标格式（如 `MP4` / `MP3`，25 项） */
-  formats: string[]
+  formats: string[];
 }
 
 /** FFmpeg 单任务状态 */
-export type FFmpegJobStatus = 'Pending' | 'Running' | 'Completed' | 'Canceled' | 'Failed'
+export type FFmpegJobStatus =
+  "Pending" | "Running" | "Completed" | "Canceled" | "Failed";
 
 /** `native.FFConverterStart` 的入参 */
 export interface FFConverterStartInput {
   /** 输入文件绝对路径列表（由前端选文件夹后展开） */
-  inputs: string[]
+  inputs: string[];
   /** 输出文件夹绝对路径 */
-  outputFolder: string
+  outputFolder: string;
   /** 目标格式（大写，如 `MP4`） */
-  format: string
+  format: string;
   /** 并发度；<=0 表示由宿主按 CPU 核数取默认（核数/2） */
-  maxParallel?: number
+  maxParallel?: number;
 }
 
 /** `native.FFConverterStart` 的结果 */
 export interface FFConverterStartResult {
   /** 本批次的任务（前端据此建表格行） */
-  jobs: FFmpegJobDto[]
+  jobs: FFmpegJobDto[];
   /** 宿主实际采用的并发度 */
-  maxParallel: number
+  maxParallel: number;
 }
 
 /** 单个转换任务（表格一行的初始快照） */
 export interface FFmpegJobDto {
   /** 任务 Id（进度/结束消息据此对行） */
-  taskId: string
+  taskId: string;
   /** 文件名（去扩展名） */
-  fileName: string
+  fileName: string;
   /** 输入绝对路径 */
-  inputPath: string
+  inputPath: string;
   /** 输出绝对路径 */
-  outputPath: string
+  outputPath: string;
   /** 目标扩展名（含点，小写） */
-  fileType: string
+  fileType: string;
   /** 源文件字节数 */
-  sizeBytes: number
+  sizeBytes: number;
   /** 源媒体总时长（秒） */
-  totalDurationSeconds: number
+  totalDurationSeconds: number;
   /** 源媒体总时长文本 */
-  totalDuration: string
-  progress: number
-  fps: string
-  frame: string
-  outputSizeBytes: number
-  bitrate: string
-  status: FFmpegJobStatus
-  error: string
+  totalDuration: string;
+  progress: number;
+  fps: string;
+  frame: string;
+  outputSizeBytes: number;
+  bitrate: string;
+  status: FFmpegJobStatus;
+  error: string;
 }
 
 /** `native.FrontEnvDevState` 的结果 */
 export interface FrontEnvDevStateResult {
   /** 可用固定盘（`C:\` 形式） */
-  drives: string[]
+  drives: string[];
   /** 默认根目录（第一个固定盘） */
-  defaultRootDir: string
+  defaultRootDir: string;
   /** 无盘时的兜底根目录 */
-  fallbackRootDir: string
+  fallbackRootDir: string;
   /** 当前是否管理员 */
-  isAdmin: boolean
+  isAdmin: boolean;
   /** 部署步骤列表（前端勾选框据此渲染） */
-  steps: FrontEnvDevStepDto[]
+  steps: FrontEnvDevStepDto[];
   /** 使用的 npm/pnpm 镜像源 */
-  registry: string
+  registry: string;
 }
 
 /** 部署步骤描述 */
 export interface FrontEnvDevStepDto {
-  /** 步骤 Id（宿主执行分派键） */
-  id: string
-  /** 步骤名 */
-  name: string
+  /** 步骤 Id（宿主执行分派键，也是词条键后缀） */
+  id: string;
   /** 进度权重 */
-  weight: number
-  /** 操作/命令行简述（ToolTip 用） */
-  arguments: string
+  weight: number;
 }
 
 /** `native.FrontEnvDevIsAdmin` 的结果 */
 export interface FrontEnvDevIsAdminResult {
-  isAdmin: boolean
+  isAdmin: boolean;
 }
 
 /** `native.FrontEnvDevStart` 的入参 */
 export interface FrontEnvDevStartInput {
   /** 部署根目录（如 `D:\`） */
-  rootDir: string
+  rootDir: string;
   /** 勾选的步骤 Id 列表 */
-  steps: string[]
+  steps: string[];
 }
 
 /**
@@ -2522,476 +2650,487 @@ export interface FrontEnvDevStartInput {
  */
 export interface DirDiffItem {
   /** 相对路径（宿主已把分隔符归一为 `/`） */
-  path: string
+  path: string;
   /** 差异类型 */
-  kind: 'added' | 'removed' | 'modified' | 'same'
-  leftSize: number
-  rightSize: number
+  kind: "added" | "removed" | "modified" | "same";
+  leftSize: number;
+  rightSize: number;
   /** `yyyy-MM-dd HH:mm:ss`；不存在时为空串 */
-  leftModified: string
-  rightModified: string
-  reason?: 'size' | 'content' | 'time-only'
+  leftModified: string;
+  rightModified: string;
+  reason?: "size" | "content" | "time-only";
+}
+
+/** 宿主返回的提示项（只给词条键 + 参数，文案由前端词条渲染） */
+export interface HostWarning {
+  messageKey: string;
+  messageParams?: Record<string, string> | null;
 }
 
 /** `native.DirCompare` 的统计摘要 */
 export interface DirDiffSummary {
-  added: number
-  removed: number
-  modified: number
-  same: number
-  totalLeftBytes: number
-  totalRightBytes: number
+  added: number;
+  removed: number;
+  modified: number;
+  same: number;
+  totalLeftBytes: number;
+  totalRightBytes: number;
   /** 是否有条目被上限截断（结果不完整，需缩小范围或调高上限） */
-  truncated: boolean
-  elapsedMs: number
+  truncated: boolean;
+  elapsedMs: number;
   /** 读不了 / 被占用的路径（不算失败） */
-  warnings: string[]
+  warnings: HostWarning[];
 }
 
 /** `native.DirCompare` 的结果 */
 export interface DirDiffOutcome {
-  summary: DirDiffSummary
-  items: DirDiffItem[]
+  summary: DirDiffSummary;
+  items: DirDiffItem[];
 }
 
 /** `native.DiskUsageScan` 的单层子项 */
 export interface DiskUsageNode {
-  name: string
-  path: string
-  isDirectory: boolean
+  name: string;
+  path: string;
+  isDirectory: boolean;
   /** 字节数（目录为递归累加值） */
-  size: number
+  size: number;
   /** 目录内的文件数（文件恒为 1） */
-  fileCount: number
-  modified: string
+  fileCount: number;
+  modified: string;
 }
 
 /** `native.DiskUsageScan` / `native.DiskUsageDrives` 的驱动器容量 */
 export interface DiskUsageDrive {
   /** 形如 `C:` */
-  name: string
-  totalBytes: number
-  freeBytes: number
-  label: string
+  name: string;
+  totalBytes: number;
+  freeBytes: number;
+  label: string;
 }
 
 /** `native.DiskUsageScan` 的结果（只含**一层**子项，页面按需下钻） */
 export interface DiskUsageOutcome {
   /** 空串表示「此电脑」虚拟根 */
-  path: string
-  name: string
-  totalSize: number
-  totalFiles: number
-  totalDirectories: number
-  elapsedMs: number
+  path: string;
+  name: string;
+  totalSize: number;
+  totalFiles: number;
+  totalDirectories: number;
+  elapsedMs: number;
   /** 是否因条目上限提前收手（此时 totalSize 是「至少这么大」） */
-  truncated: boolean
-  children: DiskUsageNode[]
+  truncated: boolean;
+  children: DiskUsageNode[];
   /** 被合并进「其它」的项数与字节数 */
-  othersCount: number
-  othersSize: number
-  warnings: string[]
+  othersCount: number;
+  othersSize: number;
+  warnings: string[];
   /** 只在虚拟根节点出现 */
-  drives?: DiskUsageDrive[]
+  drives?: DiskUsageDrive[];
 }
 
 /** `native.DuplicateScan` 返回的一个重复组 */
 export interface DuplicateGroup {
   /** 文件字节数（组内一致） */
-  size: number
+  size: number;
   /** 全文件 SHA-256（十六进制小写） */
-  hash: string
+  hash: string;
   /** 组内文件路径 */
-  paths: string[]
+  paths: string[];
   /** 最后修改时间（取组内最新） */
-  modified: string
+  modified: string;
   /** 建议保留的那一个（层级最浅 + 路径最短 + 字典序） */
-  keep: string
+  keep: string;
   /** 可回收字节 = size × (paths.length - 1) */
-  reclaimable: number
+  reclaimable: number;
 }
 
 /** `native.DuplicateScan` 的结果 */
 export interface DuplicateOutcome {
-  path: string
-  elapsedMs: number
+  path: string;
+  elapsedMs: number;
   /** 遍历到的文件总数 */
-  scannedFiles: number
+  scannedFiles: number;
   /** 按大小分组后进入比对的候选数 */
-  candidates: number
+  candidates: number;
   /** 通过首尾块比对的数量 */
-  blockMatched: number
+  blockMatched: number;
   /** 是否因条目上限提前收手 */
-  truncated: boolean
-  groups: DuplicateGroup[]
-  duplicateFileCount: number
-  reclaimableBytes: number
-  warnings: string[]
+  truncated: boolean;
+  groups: DuplicateGroup[];
+  duplicateFileCount: number;
+  reclaimableBytes: number;
+  warnings: HostWarning[];
 }
 
 /** `native.DuplicateRecycle` 的结果 */
 export interface DuplicateRecycleResult {
-  removed: string[]
-  failed: Array<{ path: string; message: string }>
-  removedCount: number
-  failedCount: number
+  removed: string[];
+  failed: Array<{ path: string; message: string }>;
+  removedCount: number;
+  failedCount: number;
 }
 
 /** `native.EnvCollect` 返回的一条环境变量 */
 export interface EnvVariableEntry {
-  name: string
+  name: string;
   /** 原始值（未展开 %VAR%） */
-  value: string
+  value: string;
   /** 展开后的值 */
-  expanded: string
+  expanded: string;
   /** `String` / `ExpandString` */
-  kind: string
+  kind: string;
   /** 出现过的层：process / user / machine */
-  scopes: string[]
+  scopes: string[];
   /** 实际生效的值 */
-  effective: string
+  effective: string;
   /** 生效层 */
-  effectiveScope: string
+  effectiveScope: string;
 }
 
 /** PATH 里的一条 */
 export interface EnvPathVariable {
-  index: number
-  raw: string
-  expanded: string
-  scope: string
-  exists: boolean
+  index: number;
+  raw: string;
+  expanded: string;
+  scope: string;
+  exists: boolean;
   /** empty / missing / duplicate / spaces / nonAscii / relative */
-  issues: string[]
-  executableCount: number
+  issues: string[];
+  executableCount: number;
 }
 
 /** 同名可执行文件落在多个 PATH 目录 */
 export interface EnvPathConflict {
-  name: string
-  directories: string[]
+  name: string;
+  directories: string[];
 }
 
 /** `native.EnvCollect` 的结果 */
 export interface EnvOutcome {
-  variables: EnvVariableEntry[]
-  pathEntries: string[]
-  pathDetails: EnvPathVariable[]
-  conflicts: EnvPathConflict[]
-  processCount: number
-  userCount: number
-  machineCount: number
+  variables: EnvVariableEntry[];
+  pathEntries: string[];
+  pathDetails: EnvPathVariable[];
+  conflicts: EnvPathConflict[];
+  processCount: number;
+  userCount: number;
+  machineCount: number;
   /** 多层都存在但值不同的变量名 */
-  shadowed: string[]
-  warnings: string[]
-  elapsedMs: number
+  shadowed: string[];
+  warnings: HostWarning[];
+  elapsedMs: number;
 }
 
 /** `native.EnvSetValue` / `EnvDeleteValue` / `EnvCleanPath` 的结果 */
 export interface EnvWriteResult {
-  scope: string
-  name: string
+  scope: string;
+  name: string;
   /** set / delete / clean */
-  action: string
+  action: string;
   /** 清理动作的删除明细 */
-  notes?: string[]
+  notes?: HostWarning[];
 }
-
 
 /** `file.HashDirectory` 参数 */
 export interface HashDirectoryParams {
   /** 目录绝对路径 */
-  path: string
+  path: string;
   /** 是否递归子目录 */
-  recursive: boolean
+  recursive: boolean;
   /** 哈希算法，如 ["MD5","SHA256"] */
-  algorithms: string[]
+  algorithms: string[];
   /** 可选文件名通配符，如 *.zip */
-  pattern?: string
+  pattern?: string;
   /** 单文件大小上限（字节），超过跳过 */
-  maxBytes?: number
+  maxBytes?: number;
 }
 
 /** `file.HashDirectory` 结果行 */
 export interface HashDirectoryRow {
-  path: string
-  name: string
-  size: number
+  path: string;
+  name: string;
+  size: number;
   /** 算法名 → 大写十六进制哈希 */
-  hashes: Record<string, string>
+  hashes: Record<string, string>;
+}
+
+/** `file.HashDirectory` 的跳过 / 失败条目（宿主只回词条键与参数） */
+export interface HashDirectoryError {
+  /** 出问题的文件绝对路径 */
+  path: string;
+  /** 前端词条键（`pages.hashList.errors.*`） */
+  messageKey: string;
+  /** 词条参数（path / maxBytes / detail） */
+  messageParams?: Record<string, string> | null;
 }
 
 /** `file.HashDirectory` 结果 */
 export interface HashDirectoryResult {
-  directory: string
-  recursive: boolean
-  fileCount: number
-  totalBytes: number
-  elapsedMs: number
-  files: HashDirectoryRow[]
-  errors: string[]
+  directory: string;
+  recursive: boolean;
+  fileCount: number;
+  totalBytes: number;
+  elapsedMs: number;
+  files: HashDirectoryRow[];
+  errors: HashDirectoryError[];
 }
 
 /** `native.WakeOnLan` 结果 */
 export interface WakeOnLanResult {
   /** 实际发出的魔术包总数（目标广播地址数 × 3 次重发） */
-  sent: number
-  mac: string
-  port: number
+  sent: number;
+  mac: string;
+  port: number;
   /** 实际广播到的地址列表（全网广播 + 各网卡定向广播） */
-  broadcast: string[]
+  broadcast: string[];
 }
 
 /** `native.HostsRead` 结果 */
 export interface HostsReadResult {
-  content: string
-  path: string
-  isElevated: boolean
+  content: string;
+  path: string;
+  isElevated: boolean;
   /** 宿主进程能否直接写 hosts（决定是否要走 UAC） */
-  writable: boolean
+  writable: boolean;
 }
 
 /** `native.HostsWrite` 结果 */
 export interface HostsWriteResult {
-  saved: boolean
-  flushed: boolean
+  saved: boolean;
+  flushed: boolean;
   /** flushdns 输出异常时的提示（null = 刷新成功） */
-  flushError?: string | null
+  flushError?: string | null;
 }
 
-declare module 'vue-router'
-
- {
+declare module "vue-router" {
   interface RouteMeta {
     /**
      * 页面标题的**词条 key** —— 指向 `pages.routeTitles.<titleKey>`。
      * 🔴 存 key 而不是文案本身：标签页标题 / 收藏卡片标题都要随语言切换。
      */
-    titleKey?: string
+    titleKey?: string;
     /** 侧边菜单图标名（Element Plus 图标组件名） */
-    icon?: string
+    icon?: string;
   }
 }
 
 /** Windows 服务条目（native.ServiceList） */
 export interface WinServiceItem {
-  name: string
-  displayName: string
-  status: string
-  startType: string
-  canStop: boolean
+  name: string;
+  displayName: string;
+  status: string;
+  startType: string;
+  canStop: boolean;
 }
 
 /** 计划任务条目（native.TaskList） */
 export interface WinTaskItem {
-  name: string
-  nextRun: string
-  status: string
+  name: string;
+  nextRun: string;
+  status: string;
 }
 
 /** native.ServiceAction / TaskAction 的结果 */
 export interface WinActionOkResult {
-  ok: boolean
-  status?: string
-  output?: string
+  ok: boolean;
+  status?: string;
+  output?: string;
 }
 
 /** native.WhoisQuery 的结果 */
 export interface WhoisResult {
-  query: string
-  server: string
-  text: string
-  elapsedMs: number
+  query: string;
+  server: string;
+  text: string;
+  elapsedMs: number;
 }
 
 /* ============ 大文件切分 / 合并（NativeBridge.FileSplit.cs） ============ */
 
 /** native.FileSplitProbe 的结果 */
 export interface FileSplitProbeResult {
-  path: string
-  fileName: string
-  size: number
-  sizeText: string
-  suggestedParts: number
-  suggestedPartBytes: number
-  exists: boolean
-  error: string
+  path: string;
+  fileName: string;
+  size: number;
+  sizeText: string;
+  suggestedParts: number;
+  suggestedPartBytes: number;
+  exists: boolean;
 }
 
 /** 单个分片 */
 export interface FileSplitPart {
-  index: number
-  path: string
-  fileName: string
-  size: number
-  sizeText: string
+  index: number;
+  path: string;
+  fileName: string;
+  size: number;
+  sizeText: string;
 }
 
 /** native.FileSplitStart 的结果 */
 export interface FileSplitResult {
-  sourcePath: string
-  sourceHash: string
-  sourceSize: number
-  manifestPath: string
-  partCount: number
-  parts: FileSplitPart[]
-  elapsedMs: number
-  error: string
+  sourcePath: string;
+  sourceHash: string;
+  sourceSize: number;
+  manifestPath: string;
+  partCount: number;
+  parts: FileSplitPart[];
+  elapsedMs: number;
 }
 
 /** native.FileSplitMerge 的结果 */
 export interface FileSplitMergeResult {
-  outputPath: string
-  size: number
-  hash: string
-  hashMatched: boolean
-  originalHash: string
-  partCount: number
-  elapsedMs: number
-  error: string
+  outputPath: string;
+  size: number;
+  hash: string;
+  hashMatched: boolean;
+  originalHash: string;
+  partCount: number;
+  elapsedMs: number;
 }
 
 /** 一个可合并的分片组（native.FileSplitList） */
 export interface FileSplitGroup {
-  directory: string
-  manifestPath: string
-  fileName: string
-  size: number
-  sizeText: string
-  partCount: number
-  presentCount: number
-  sourceHash: string
-  createdTime: string
-  complete: boolean
+  directory: string;
+  manifestPath: string;
+  fileName: string;
+  size: number;
+  sizeText: string;
+  partCount: number;
+  presentCount: number;
+  sourceHash: string;
+  createdTime: string;
+  complete: boolean;
 }
 
 /* ============ 网站压力测试（NativeBridge.Stress.cs） ============ */
 
 /** 延迟直方图分桶（toMs 为 -1 表示无上界） */
 export interface StressLatencyBucket {
-  fromMs: number
-  toMs: number
-  count: number
+  fromMs: number;
+  toMs: number;
+  count: number;
 }
 
 /** native.StressStatus 的最终报告 */
 export interface StressReport {
-  taskId: string
-  url: string
-  method: string
-  concurrency: number
-  durationSeconds: number
-  totalRequests: number
-  successCount: number
-  failCount: number
-  qps: number
-  avgMs: number
-  p50Ms: number
-  p90Ms: number
-  p99Ms: number
-  minMs: number
-  maxMs: number
-  histogram: StressLatencyBucket[]
-  statusCodes: Record<string, number>
-  errorKinds: Record<string, number>
-  totalBytes: number
-  canceled: boolean
-  error: string
+  taskId: string;
+  url: string;
+  method: string;
+  concurrency: number;
+  durationSeconds: number;
+  totalRequests: number;
+  successCount: number;
+  failCount: number;
+  qps: number;
+  avgMs: number;
+  p50Ms: number;
+  p90Ms: number;
+  p99Ms: number;
+  minMs: number;
+  maxMs: number;
+  histogram: StressLatencyBucket[];
+  statusCodes: Record<string, number>;
+  errorKinds: Record<string, number>;
+  totalBytes: number;
+  canceled: boolean;
+  error: string;
 }
 
 /** 压测实时快照 */
 export interface StressSnapshot {
-  taskId: string
-  running: boolean
-  totalRequests: number
-  successCount: number
-  failCount: number
-  qps: number
-  avgMs: number
-  p90Ms: number
-  p99Ms: number
-  elapsedMs: number
-  phase: string
-  totalBytes: number
+  taskId: string;
+  running: boolean;
+  totalRequests: number;
+  successCount: number;
+  failCount: number;
+  qps: number;
+  avgMs: number;
+  p90Ms: number;
+  p99Ms: number;
+  elapsedMs: number;
+  phase: string;
+  totalBytes: number;
 }
 
 /* ============ SSH / SFTP（NativeBridge.Ssh.cs） ============ */
 
 /** native.SshConnect 的结果 */
 export interface SshConnectResult {
-  sessionId: string
-  host: string
-  port: number
-  user: string
-  serverVersion: string
-  fingerprint: string
-  hostKnown: boolean
+  sessionId: string;
+  host: string;
+  port: number;
+  user: string;
+  serverVersion: string;
+  fingerprint: string;
+  hostKnown: boolean;
 }
 
 /** 远端目录项 */
 export interface SshRemoteEntry {
-  name: string
-  fullPath: string
-  isDirectory: boolean
-  isSymlink: boolean
-  size: number
-  sizeText: string
-  modified: string
-  permissions: string
+  name: string;
+  fullPath: string;
+  isDirectory: boolean;
+  isSymlink: boolean;
+  size: number;
+  sizeText: string;
+  modified: string;
+  permissions: string;
 }
 
 /** native.SshList 的结果 */
 export interface SshListResult {
-  path: string
-  entries: SshRemoteEntry[]
+  path: string;
+  entries: SshRemoteEntry[];
 }
 
 /** 传输结果 */
 export interface SshTransferResult {
-  localPath: string
-  remotePath: string
-  bytes: number
-  upload: boolean
-  elapsedMs: number
+  localPath: string;
+  remotePath: string;
+  bytes: number;
+  upload: boolean;
+  elapsedMs: number;
 }
 
 /** 会话摘要 */
 export interface SshSessionInfo {
-  sessionId: string
-  host: string
-  port: number
-  user: string
-  shellOpen: boolean
-  sftpOpen: boolean
+  sessionId: string;
+  host: string;
+  port: number;
+  user: string;
+  shellOpen: boolean;
+  sftpOpen: boolean;
 }
 
 /* ============================ 数据库只读浏览 ============================ */
 
 /** 表/视图摘要（native.DbBrowseTables） */
 export interface TableBrief {
-  name: string
-  description: string
-  isView: boolean
+  name: string;
+  description: string;
+  isView: boolean;
 }
 
 /** 字段摘要（native.DbBrowseColumns） */
 export interface ColumnBrief {
-  name: string
-  dataType: string
-  length: number
-  isPrimaryKey: boolean
-  isNullable: boolean
-  description: string
+  name: string;
+  dataType: string;
+  length: number;
+  isPrimaryKey: boolean;
+  isNullable: boolean;
+  description: string;
 }
 
 /** 查询结果（native.DbBrowseQuery / DbBrowsePreview 内嵌 result） */
 export interface DbQueryResult {
-  columns: string[]
-  rows: string[][]
-  totalRows: number
-  returnedRows: number
-  truncated: boolean
+  columns: string[];
+  rows: string[][];
+  totalRows: number;
+  returnedRows: number;
+  truncated: boolean;
   /** 写语句的受影响行数（查询语句为 0） */
-  affectedRows?: number
-  elapsedMs: number
+  affectedRows?: number;
+  elapsedMs: number;
 }
+

@@ -12,10 +12,11 @@
  *   `nodeTypeLabelKey()` **产出 key**，由调用方 `t()` 取值；
  * - 不用共享层 `describeDataError`（那里面写死了中文）—— 本页走自己的词条，
  *   与 Chat 页同一范式；
- * - 宿主回推的 `payload.text` 是**宿主侧产生的数据**，不翻译（与 Socket 页一致）。
+ * - 宿主回推的界面文案走 `payload.messageKey`（如 `ws.*` 连接状态）；`payload.text`
+ *   是数据（消息正文 / 异常原文），按约定不翻译。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
   alertNoHost: "当前不在桌面宿主中，请求无法真正发出（浏览器有同源策略限制）",
@@ -26,7 +27,8 @@ const zh = {
   warnNoWorkspace: "请先在左侧新建一个工作区",
   warnSelectRequest: "请先选择或新建一个请求",
   warnNoUrl: "请填写请求地址",
-  warnGrpcUnsupported: "gRPC 协议已取消（见 README §6.50），请改用 REST / GraphQL / SOAP / WebSocket",
+  warnGrpcUnsupported:
+    "gRPC 协议已取消（见 README §6.50），请改用 REST / GraphQL / SOAP / WebSocket",
   warnMoveIntoSelf: "不能把节点移动到它自己的子节点下",
   warnWsScheme: "WebSocket 地址需以 ws:// 或 wss:// 开头",
   warnHistoryNeedsRequest: "请先选中一个请求，再把历史载入",
@@ -42,6 +44,16 @@ const zh = {
   msgWsConnected: "已连接",
   msgWsClosed: "连接已关闭",
   msgWsError: "错误：{text}",
+  ws: {
+    connecting: "连接中…",
+    connected: "已连接",
+    disconnected: "未连接",
+    sessionNotFound: "会话不存在",
+    connectTimeout: "连接超时（30 秒）",
+    peerClosed: "对端关闭：{detail}",
+    interrupted: "连接中断：{detail}",
+    closed: "已断开",
+  },
   globalNodeName: "全局配置",
   sampleRequestName: "示例请求",
   defaultRequestName: "新请求",
@@ -54,12 +66,16 @@ const zh = {
   confirmTitle: "友情提示",
   confirmOk: "确定删除",
   confirmCancel: "取消删除",
-  confirmBatchDeleteBody: "确定删除所选 {nodes} 个节点与 {requests} 个请求？节点下的全部子节点与请求会一并删除。",
-  confirmMissingVarsBody: "以下变量没有定义，将以 \\{\\{名称\\}\\} 原样发出：{names}",
+  confirmBatchDeleteBody:
+    "确定删除所选 {nodes} 个节点与 {requests} 个请求？节点下的全部子节点与请求会一并删除。",
+  confirmMissingVarsBody:
+    "以下变量没有定义，将以 \\{\\{名称\\}\\} 原样发出：{names}",
   confirmMissingVarsOk: "仍然发送",
   confirmMissingVarsCancel: "返回修改",
-  codegenHintGrpc: "gRPC 协议已取消（见 README §6.50），无法生成可运行片段 —— 请改用 REST / GraphQL / SOAP / WebSocket",
-  codegenHintWs: "WebSocket 是长连接，curl / fetch 只能表达握手 —— 下方片段仅覆盖握手与首帧发送",
+  codegenHintGrpc:
+    "gRPC 协议已取消（见 README §6.50），无法生成可运行片段 —— 请改用 REST / GraphQL / SOAP / WebSocket",
+  codegenHintWs:
+    "WebSocket 是长连接，curl / fetch 只能表达握手 —— 下方片段仅覆盖握手与首帧发送",
   errSendFailed: "发起请求失败：{msg}",
   errCancelFailed: "取消失败：{msg}",
   errWsDisconnectFailed: "断开失败：{msg}",
@@ -105,10 +121,11 @@ const zh = {
   statusVariables: "变量 {count}",
   statusHistory: "历史 {count}",
   statusTabs: "页签 {count}",
-} as const
+} as const;
 
 const en: PageMessages<typeof zh> = {
-  alertNoHost: "Not running in the desktop host, so requests cannot actually be sent (browsers enforce the same-origin policy)",
+  alertNoHost:
+    "Not running in the desktop host, so requests cannot actually be sent (browsers enforce the same-origin policy)",
   drawerTitleCode: "Generate request code",
   drawerTitleHistory: "Request history",
   drawerTitleVars: "Variables / Environments / Cookies",
@@ -116,7 +133,8 @@ const en: PageMessages<typeof zh> = {
   warnNoWorkspace: "Create a workspace on the left first",
   warnSelectRequest: "Select or create a request first",
   warnNoUrl: "Enter the request URL",
-  warnGrpcUnsupported: "The gRPC protocol was dropped (see README §6.50); use REST / GraphQL / SOAP / WebSocket instead",
+  warnGrpcUnsupported:
+    "The gRPC protocol was dropped (see README §6.50); use REST / GraphQL / SOAP / WebSocket instead",
   warnMoveIntoSelf: "A node cannot be moved into one of its own children",
   warnWsScheme: "The WebSocket URL must start with ws:// or wss://",
   warnHistoryNeedsRequest: "Select a request first, then load a history entry",
@@ -127,11 +145,22 @@ const en: PageMessages<typeof zh> = {
   msgNodeCreated: "{type} created",
   msgBatchDeleted: "Deleted {nodes} node(s) / {requests} request(s)",
   msgHistoryCleared: "The history of this collection was cleared",
-  msgHistoryLoaded: "The URL and method of the history entry were loaded into the current request (not saved yet)",
+  msgHistoryLoaded:
+    "The URL and method of the history entry were loaded into the current request (not saved yet)",
   msgRequestCanceled: "The request was canceled",
   msgWsConnected: "Connected",
   msgWsClosed: "Connection closed",
   msgWsError: "Error: {text}",
+  ws: {
+    connecting: "Connecting…",
+    connected: "Connected",
+    disconnected: "Not connected",
+    sessionNotFound: "Session not found",
+    connectTimeout: "Connection timed out (30 s)",
+    peerClosed: "Closed by the peer: {detail}",
+    interrupted: "Connection dropped: {detail}",
+    closed: "Disconnected",
+  },
   globalNodeName: "Global configuration",
   sampleRequestName: "Sample request",
   defaultRequestName: "New Request",
@@ -144,12 +173,16 @@ const en: PageMessages<typeof zh> = {
   confirmTitle: "Friendly reminder",
   confirmOk: "Delete",
   confirmCancel: "Cancel",
-  confirmBatchDeleteBody: "Delete the selected {nodes} node(s) and {requests} request(s)? All child nodes and requests under them will be deleted as well.",
-  confirmMissingVarsBody: "The following variables are not defined and will be sent as-is: {names}",
+  confirmBatchDeleteBody:
+    "Delete the selected {nodes} node(s) and {requests} request(s)? All child nodes and requests under them will be deleted as well.",
+  confirmMissingVarsBody:
+    "The following variables are not defined and will be sent as-is: {names}",
   confirmMissingVarsOk: "Send anyway",
   confirmMissingVarsCancel: "Go back and edit",
-  codegenHintGrpc: "The gRPC protocol was dropped (see README §6.50), so no runnable snippet can be generated — use REST / GraphQL / SOAP / WebSocket instead",
-  codegenHintWs: "WebSocket is a long-lived connection; curl / fetch can only express the handshake — the snippet below covers the handshake and the first frame",
+  codegenHintGrpc:
+    "The gRPC protocol was dropped (see README §6.50), so no runnable snippet can be generated — use REST / GraphQL / SOAP / WebSocket instead",
+  codegenHintWs:
+    "WebSocket is a long-lived connection; curl / fetch can only express the handshake — the snippet below covers the handshake and the first frame",
   errSendFailed: "Failed to send the request: {msg}",
   errCancelFailed: "Failed to cancel: {msg}",
   errWsDisconnectFailed: "Failed to disconnect: {msg}",
@@ -195,6 +228,7 @@ const en: PageMessages<typeof zh> = {
   statusVariables: "Variables {count}",
   statusHistory: "History {count}",
   statusTabs: "Tabs {count}",
-}
+};
 
-export default { zh, en }
+export default { zh, en };
+

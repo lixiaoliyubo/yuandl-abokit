@@ -53,15 +53,20 @@ public sealed partial class NativeBridge
                 })
                 .ConfigureAwait(false);
 
-            if (!string.IsNullOrEmpty(outcome.Error))
+            if (outcome.Failure is not null)
             {
-                return BridgeResult.FailJson("ScanFailed", outcome.Error);
+                // 服务层只给词条键与参数，宿主不再拼中文文案
+                return BridgeResult.FailJson(
+                    "ScanFailed",
+                    outcome.Failure.Detail ?? string.Empty,
+                    outcome.Failure.MessageKey,
+                    outcome.Failure.MessageParams);
             }
             return BridgeResult.OkJson(outcome);
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("ScanFailed", ex.Message);
+            return BridgeResult.FailJson("ScanFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -89,7 +94,7 @@ public sealed partial class NativeBridge
             List<string>? paths = BridgeJson.Deserialize<List<string>>(pathsJson);
             if (paths is null || paths.Count == 0)
             {
-                return BridgeResult.FailJson("NothingToDo", "没有要删除的文件");
+                return BridgeResult.FailJson("NothingToDo", string.Empty, "pages.host.errors.NothingToDo");
             }
 
             var removed = new List<string>();
@@ -103,7 +108,7 @@ public sealed partial class NativeBridge
                 }
                 if (!File.Exists(path))
                 {
-                    failed.Add(new { path, message = "文件不存在" });
+                    failed.Add(new { path, message = "The file does not exist" });
                     continue;
                 }
                 string? error = TryRecycle(path);
@@ -127,7 +132,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("DeleteFailed", ex.Message);
+            return BridgeResult.FailJson("DeleteFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -150,11 +155,11 @@ public sealed partial class NativeBridge
             int result = SHFileOperation(ref op);
             if (result != 0)
             {
-                return $"移入回收站失败（0x{result:X}）";
+                return $"Failed to move to recycle bin (0x{result:X})";
             }
             if (op.fAnyOperationsAborted)
             {
-                return "操作被中止";
+                return "The operation was aborted";
             }
             return null;
         }

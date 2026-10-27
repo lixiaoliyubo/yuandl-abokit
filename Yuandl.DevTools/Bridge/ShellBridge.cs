@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Yuandl.DevTools.Interop;
+using Yuandl.DevTools.Services.Shell;
 using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools.Bridge;
@@ -68,13 +69,40 @@ public sealed class ShellBridge
     }
 
     /// <summary>
+    /// 接收前端推送的**原生壳文案**（标题栏按钮 tooltip / 托盘菜单 / 状态栏）。
+    /// </summary>
+    /// <param name="json">camelCase 键的 JSON 对象，见 <see cref="NativeShellText"/>。</param>
+    /// <remarks>
+    /// <para>
+    /// 🔴 为什么要由前端推：界面语言由前端切换，而 WPF 控件画不出 vue-i18n 词条。
+    /// 让宿主自己维护一套中英文案会立刻产生第二份词条，两边迟早漂移 ——
+    /// 所以改成「前端出文案、宿主只照用」。
+    /// </para>
+    /// <para>
+    /// 调用时机：前端挂载时一次 + 每次切换语言一次。宿主不可用时前端静默忽略。
+    /// </para>
+    /// </remarks>
+    public Task<string> SetNativeText(string json)
+    {
+        NativeShellText? text = NativeShellText.FromJson(json);
+        if (text is null)
+        {
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.errors.InvalidParams"));
+        }
+
+        NativeShellText.Apply(text);
+        return Task.FromResult(BridgeResult.OkJson(new { applied = true }));
+    }
+
+    /// <summary>
     /// 获取宿主与运行环境信息（JSON 字符串）。
     /// </summary>
     public Task<string> GetHostInfo()
     {
         HostInfoDto info = new()
         {
-            AppName = "Yuandl 开发者工具箱",
+            // 应用名取前端推送的壳文案（与标题栏/托盘同一来源），不在宿主里写死
+            AppName = NativeShellText.Current.AppTitle,
             Version = typeof(ShellBridge).Assembly.GetName().Version?.ToString(3) ?? "0.0.0",
             MachineName = Environment.MachineName,
             OsVersion = Environment.OSVersion.VersionString,
@@ -86,32 +114,5 @@ public sealed class ShellBridge
         };
 
         return Task.FromResult(BridgeResult.OkJson(info));
-    }
-
-    /// <summary>
-    /// 获取侧边导航树（分组 → 子项），供前端 <c>el-menu</c> 渲染。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么菜单数据由宿主下发、而不是前端自己维护一份</b>：
-    /// 菜单的「唯一权威」是宿主侧 <see cref="Models.NavItems"/> —— 它同时被全局热键注册、
-    /// <c>LegacyPageRoutes</c> 对账与 e2e 断言消费。前端再抄一份就会回到
-    /// "两边手工同步、漏改表现为菜单点不到新页"的老问题。
-    /// </para>
-    /// <para>
-    /// 返回形状：<c>{ groups: [{ title, icon, items: [{ title, route, icon }] }] }</c>。
-    /// <c>icon</c> 是 Segoe MDL2 Assets 的**十六进制串**（如 <c>"E714"</c>），
-    /// 前端用 <c>String.fromCharCode(parseInt(hex, 16))</c> 还原成字形。
-    /// </para>
-    /// </remarks>
-    public Task<string> GetNavigation()
-    {
-        // 🔴 groups 必须是**对象图**（NavigationTree.GroupsObject），
-        // 不能传"已序列化的 JSON 字符串"——外层会再序列化一次，前端拿到的是
-        // 二次编码的字符串，v-for 遍历字符渲染出一堆空行（已实测踩坑）。
-        return Task.FromResult(BridgeResult.OkJson(new
-        {
-            groups = Services.NavigationTree.GroupsObject(),
-        }));
     }
 }

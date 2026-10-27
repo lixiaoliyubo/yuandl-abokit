@@ -9,7 +9,7 @@
  * - 扫描进度、树图、详情面板的界面文案在本文件。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
   up: "上一级",
@@ -28,7 +28,8 @@ const zh = {
   elapsed: "{ms} ms",
   truncated: "已达扫描上限",
   emptyLevel: "这一层没有可统计的项",
-  othersHint: "另有 {count} 项被合并（合计 {size}）—— 本层只展示最大的 {shown} 项，双击大目录下钻可看细节。",
+  othersHint:
+    "另有 {count} 项被合并（合计 {size}）—— 本层只展示最大的 {shown} 项，双击大目录下钻可看细节。",
   childRanking: "子项排行",
   locate: "定位",
   size: "大小",
@@ -47,7 +48,11 @@ const zh = {
   pickDirTitle: "选择要分析的目录",
   pickDirFailed: "选择目录失败：{msg}",
   locateFailed: "定位失败：{msg}",
-} as const
+  errors: {
+    pathNotAccessible: "目录不存在或不可访问：{path}",
+    readFailed: "无法读取目录（{reason}）：{path}",
+  },
+} as const;
 
 const en: PageMessages<typeof zh> = {
   up: "Up one level",
@@ -60,13 +65,15 @@ const en: PageMessages<typeof zh> = {
   stopping: "Stopping…",
   scanCancelled: "Scan stopped",
   stopFailed: "Failed to request stop: {msg}",
-  scanned: "Scanned {bytes} · {files} files · {dirs} subdirectories · {elapsed}s",
+  scanned:
+    "Scanned {bytes} · {files} files · {dirs} subdirectories · {elapsed}s",
   totalFiles: "{count} files",
   totalDirs: "{count} subdirectories",
   elapsed: "{ms} ms",
   truncated: "Scan limit reached",
   emptyLevel: "There is nothing to measure at this level",
-  othersHint: "{count} more entries were merged ({size} in total) — only the largest {shown} entries are shown here; double-click a folder to drill down.",
+  othersHint:
+    "{count} more entries were merged ({size} in total) — only the largest {shown} entries are shown here; double-click a folder to drill down.",
   childRanking: "Children ranking",
   locate: "Locate",
   size: "Size",
@@ -81,10 +88,17 @@ const en: PageMessages<typeof zh> = {
   drivesFailed: "Failed to read the drives: {msg}",
   needHost: "Disk analysis requires the host environment",
   scanFailed: "Scan failed: {msg}",
-  noFolderDialog: "The system folder dialog is not available in this environment",
+  noFolderDialog:
+    "The system folder dialog is not available in this environment",
   pickDirTitle: "Pick the folder to analyze",
   pickDirFailed: "Failed to pick the folder: {msg}",
   locateFailed: "Failed to locate it: {msg}",
-}
+  errors: {
+    pathNotAccessible:
+      "The folder does not exist or cannot be accessed: {path}",
+    readFailed: "Failed to read the folder ({reason}): {path}",
+  },
+};
 
-export default { zh, en }
+export default { zh, en };
+

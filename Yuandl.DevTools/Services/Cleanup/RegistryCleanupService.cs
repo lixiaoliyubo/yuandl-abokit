@@ -26,8 +26,8 @@ public sealed class RegistryCleanupService : ICleanupService
         {
             new()
             {
-                Name = "无效的软件卸载条目",
-                Description = "扫描无效的软件卸载条目",
+                Key = "invalidUninstallEntries",
+                Group = "registry",
                 Command = new[]
                 {
                     @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
@@ -38,24 +38,24 @@ public sealed class RegistryCleanupService : ICleanupService
             },
             new()
             {
-                Name = "无效的文件关联",
-                Description = "扫描无效的文件关联",
+                Key = "invalidFileAssociations",
+                Group = "registry",
                 Command = new[] { "HKEY_CLASSES_ROOT" },
                 Type = CleanupCommandType.CleanInvalidFileAssociations,
                 ItemType = ItemType.Registry,
             },
             new()
             {
-                Name = "无效的COM组件",
-                Description = "扫描无效的COM组件",
+                Key = "invalidComEntries",
+                Group = "registry",
                 Command = new[] { @"HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CLSID" },
                 Type = CleanupCommandType.CleanInvalidCOMEntries,
                 ItemType = ItemType.Registry,
             },
             new()
             {
-                Name = "无效的启动项",
-                Description = "扫描无效的启动项",
+                Key = "invalidStartupEntries",
+                Group = "registry",
                 Command = new[]
                 {
                     @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Run",
@@ -68,48 +68,48 @@ public sealed class RegistryCleanupService : ICleanupService
             },
             new()
             {
-                Name = "无效的类注册",
-                Description = "扫描无效的类注册",
+                Key = "invalidClassEntries",
+                Group = "registry",
                 Command = new[] { "HKEY_CLASSES_ROOT" },
                 Type = CleanupCommandType.CleanInvalidClassEntries,
                 ItemType = ItemType.Registry,
             },
             new()
             {
-                Name = "共享DLL残留",
-                Description = "扫描无效的共享DLL残留",
+                Key = "invalidSharedDlls",
+                Group = "registry",
                 Command = new[] { @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\SharedDLLs" },
                 Type = CleanupCommandType.CleanInvalidSharedDlls,
                 ItemType = ItemType.Registry,
             },
             new()
             {
-                Name = "无效的应用程序路径",
-                Description = "扫描无效的应用程序路径",
+                Key = "invalidAppPaths",
+                Group = "registry",
                 Command = new[] { @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths" },
                 Type = CleanupCommandType.CleanInvalidAppPaths,
                 ItemType = ItemType.Registry,
             },
             new()
             {
-                Name = "无效的MUI缓存",
-                Description = "扫描无效的MUI缓存",
+                Key = "invalidMuiCache",
+                Group = "registry",
                 Command = new[] { @"HKEY_CURRENT_USER\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache" },
                 Type = CleanupCommandType.CleanInvalidMuiCache,
                 ItemType = ItemType.Registry,
             },
             new()
             {
-                Name = "无效的帮助文件",
-                Description = "扫描无效的帮助文件",
+                Key = "invalidHelpFiles",
+                Group = "registry",
                 Command = new[] { @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\Help" },
                 Type = CleanupCommandType.CleanInvalidHelpFiles,
                 ItemType = ItemType.Registry,
             },
             new()
             {
-                Name = "无效的字体注册",
-                Description = "扫描无效的字体注册",
+                Key = "invalidFonts",
+                Group = "registry",
                 Command = new[] { @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts" },
                 Type = CleanupCommandType.CleanInvalidFonts,
                 ItemType = ItemType.Registry,
@@ -145,7 +145,8 @@ public sealed class RegistryCleanupService : ICleanupService
             progressCallback?.Invoke(new CleanupProgress
             {
                 Status = CleanupStatus.Scanning,
-                Message = $"开始扫描: {command.Description}",
+                // 🔴 宿主不产生界面文案：只回完整词条路径，类别名/数量由前端渲染
+                MessageKey = "pages.junkCleaner.log.scanStart",
                 CurrentItem = command,
                 CommandIndex = i,
                 TotalItems = totalCommands,
@@ -197,13 +198,13 @@ public sealed class RegistryCleanupService : ICleanupService
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[Cleanup] 扫描注册表失败: {command.Description} - {ex.Message}");
+                Debug.WriteLine($"[Cleanup] 扫描注册表失败: {command.Key} - {ex.Message}");
             }
 
             progressCallback?.Invoke(new CleanupProgress
             {
                 Status = CleanupStatus.Completed,
-                Message = $"完成扫描: {command.Description}（{command.Details.Count} 项）",
+                MessageKey = "pages.junkCleaner.log.scanDone",
                 CurrentItem = command,
                 CommandIndex = i + 1,
                 TotalItems = totalCommands,
@@ -233,7 +234,7 @@ public sealed class RegistryCleanupService : ICleanupService
             progressCallback?.Invoke(new CleanupProgress
             {
                 Status = CleanupStatus.Cleaning,
-                Message = $"开始清理: {command.Description}",
+                MessageKey = "pages.junkCleaner.log.cleanStart",
                 CurrentItem = command,
                 CommandIndex = i,
                 TotalItems = commands.Count,
@@ -245,7 +246,7 @@ public sealed class RegistryCleanupService : ICleanupService
                 progressCallback?.Invoke(new CleanupProgress
                 {
                     Status = CleanupStatus.Completed,
-                    Message = $"无选中项可清理: {command.Description}",
+                    MessageKey = "pages.junkCleaner.log.cleanNoSelection",
                     CurrentItem = command,
                     CommandIndex = i + 1,
                     TotalItems = commands.Count,
@@ -264,7 +265,7 @@ public sealed class RegistryCleanupService : ICleanupService
                 progressCallback?.Invoke(new CleanupProgress
                 {
                     Status = CleanupStatus.Completed,
-                    Message = $"完成清理: {command.Description}",
+                    MessageKey = "pages.junkCleaner.log.cleanDone",
                     CurrentItem = command,
                     CommandIndex = i + 1,
                     TotalItems = commands.Count,
@@ -278,11 +279,12 @@ public sealed class RegistryCleanupService : ICleanupService
             catch (Exception ex)
             {
                 summary.FailedItems++;
-                Debug.WriteLine($"[Cleanup] 清理注册表失败: {command.Description} - {ex.Message}");
+                Debug.WriteLine($"[Cleanup] 清理注册表失败: {command.Key} - {ex.Message}");
                 progressCallback?.Invoke(new CleanupProgress
                 {
                     Status = CleanupStatus.Failed,
-                    Message = $"清理失败: {command.Description} - {ex.Message}",
+                    MessageKey = "pages.junkCleaner.log.cleanFailed",
+                    Detail = ex.Message,
                     CurrentItem = command,
                     CommandIndex = i + 1,
                     TotalItems = commands.Count,

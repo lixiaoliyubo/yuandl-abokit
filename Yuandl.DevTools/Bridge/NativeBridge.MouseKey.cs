@@ -63,9 +63,7 @@ public sealed partial class NativeBridge
             (bool ok, string? problem) = MouseKey.StartRecording(keyboard, mouse);
             if (!ok)
             {
-                return BridgeResult.FailJson(
-                    "MouseKeyHookUnavailable",
-                    $"无法安装全局键鼠钩子，录制不可用：{problem}");
+                return BridgeResult.FailJson("MouseKeyHookUnavailable", string.Empty, "pages.host.errors.MouseKeyHookUnavailable");
             }
 
             // "隐藏当前窗口"语义：这里是宿主自己的窗口，按最小化实现。
@@ -119,7 +117,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(script))
         {
-            return Task.FromResult(BridgeResult.FailJson("EmptyScript", "没有可执行的脚本"));
+            return Task.FromResult(BridgeResult.FailJson("EmptyScript", string.Empty, "pages.host.errors.EmptyScript"));
         }
 
         if (!int.TryParse(count, out int loops))
@@ -135,7 +133,7 @@ public sealed partial class NativeBridge
         MouseKeySession session = MouseKey;
         if (session.IsPlaying)
         {
-            return Task.FromResult(BridgeResult.FailJson("Busy", "已有正在执行的脚本"));
+            return Task.FromResult(BridgeResult.FailJson("Busy", string.Empty, "pages.host.errors.Busy"));
         }
 
         _ = Task.Run(() => session.PlayAsync(script, loops, countdown, session.PlaybackToken));
@@ -264,8 +262,7 @@ public sealed partial class NativeBridge
         Services.MouseKey.MouseKeyHotkeys? hotkeys = (Application.Current as App)?.MouseKeyHotkeys;
         if (hotkeys is null)
         {
-            return Task.FromResult(BridgeResult.FailJson(
-                "HotkeysUnavailable", "全局热键服务未初始化，录制快捷键未注册"));
+            return Task.FromResult(BridgeResult.FailJson("HotkeysUnavailable", string.Empty, "pages.host.errors.HotkeysUnavailable"));
         }
 
         return _dispatcher.InvokeAsync(() =>
@@ -276,10 +273,15 @@ public sealed partial class NativeBridge
             }
             catch (Exception ex)
             {
-                return BridgeResult.FailJson("HotkeysRefreshFailed", ex.Message);
+                return BridgeResult.FailJson("HotkeysRefreshFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
             }
 
-            return BridgeResult.OkJson(new { summary = hotkeys.LastRefreshSummary });
+            // 只回词条键 + 参数（诊断原文不上屏）
+            return BridgeResult.OkJson(new
+            {
+                summaryKey = hotkeys.LastRefreshKey,
+                summaryParams = hotkeys.LastRefreshParams,
+            });
         }).Task;
     }
 }

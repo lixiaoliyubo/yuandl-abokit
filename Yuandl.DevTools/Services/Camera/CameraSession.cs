@@ -56,14 +56,14 @@ internal sealed class CameraSession : IDisposable
     /// 打开摄像头并开始采集（阻塞到"打开成功/失败"为止，采集本身在后台）。
     /// </summary>
     /// <param name="deviceIndex">设备下标（即设备列表中的序号）。</param>
-    /// <param name="problem">失败时的原因文案。</param>
+    /// <param name="failureKey">失败时的词条键（🔴 文案归前端，宿主只回 key）。</param>
     /// <returns>成功开始采集为 <see langword="true"/>。</returns>
     /// <remarks>
     /// 已在采集时先停掉旧会话，因此本方法是幂等的"重启"语义。
-    /// 打开失败统一归到 <c>"摄像头故障"</c>
+    /// 打开失败统一归到 <c>pages.qrCode.err.cameraFault</c>
     /// （不区分设备被占用/被拔掉/驱动异常）。
     /// </remarks>
-    public bool Start(int deviceIndex, out string? problem)
+    public bool Start(int deviceIndex, out string? failureKey)
     {
         Stop();
 
@@ -75,14 +75,14 @@ internal sealed class CameraSession : IDisposable
         catch (Exception ex) when (ex is OpenCVException or DllNotFoundException or TypeInitializationException or ArgumentException)
         {
             // 原生库缺失 / 驱动层直接抛：同样归到"摄像头故障"，避免把 HRESULT 甩到页面上
-            problem = "摄像头故障";
+            failureKey = CameraFaultKey;
             return false;
         }
 
         if (!capture.IsOpened())
         {
             capture.Dispose();
-            problem = "摄像头故障";
+            failureKey = CameraFaultKey;
             return false;
         }
 
@@ -97,9 +97,12 @@ internal sealed class CameraSession : IDisposable
             _loop = Task.Run(() => RunLoop(capture, cts.Token));
         }
 
-        problem = null;
+        failureKey = null;
         return true;
     }
+
+    /// <summary>摄像头打开失败的词条键（前端 <c>pages.qrCode.err.cameraFault</c>）。</summary>
+    private const string CameraFaultKey = "pages.qrCode.err.cameraFault";
 
     /// <summary>停止采集并释放设备（幂等；没有会话时返回 <see langword="false"/>）。</summary>
     /// <returns>本次调用确实停掉了一个正在运行的会话。</returns>

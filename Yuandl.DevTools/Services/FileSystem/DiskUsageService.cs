@@ -50,7 +50,8 @@ public sealed class DiskUsageService
     /// <summary>扫描结果（对前端可见）。</summary>
     public sealed class UsageOutcome
     {
-        public string? Error { get; init; }
+        /// <summary>失败信息（词条键 + 参数）；为 null 表示扫描成功</summary>
+        public OutcomeFailure? Failure { get; init; }
         public string Path { get; init; } = "";
         public string Name { get; init; } = "";
         public long TotalSize { get; init; }
@@ -212,7 +213,8 @@ public sealed class DiskUsageService
             var driveOutcome = new UsageOutcome
             {
                 Path = "",
-                Name = "此电脑",
+                // 根节点名称由前端词条渲染（"此电脑"），宿主只给空串
+                Name = "",
                 Drives = ListDrives(),
                 ElapsedMs = Environment.TickCount64 - startedAt,
             };
@@ -221,7 +223,14 @@ public sealed class DiskUsageService
 
         if (!Directory.Exists(path))
         {
-            return new UsageOutcome { Error = $"目录不存在或不可访问：{path}" };
+            // 路径不存在 / 不可访问：只回词条键与参数，界面文案由前端渲染
+            return new UsageOutcome
+            {
+                Failure = new OutcomeFailure(
+                    "pages.diskUsage.errors.pathNotAccessible",
+                    new Dictionary<string, string> { ["path"] = path },
+                    $"Directory not accessible: {path}"),
+            };
         }
 
         int budget = MaxWalkEntries;
@@ -240,7 +249,14 @@ public sealed class DiskUsageService
         }
         catch (Exception ex)
         {
-            return new UsageOutcome { Error = $"无法读取目录（{ex.Message}）：{path}" };
+            // 读取失败：异常原文只作为 {reason} 参数与诊断 detail 透出
+            return new UsageOutcome
+            {
+                Failure = new OutcomeFailure(
+                    "pages.diskUsage.errors.readFailed",
+                    new Dictionary<string, string> { ["path"] = path, ["reason"] = ex.Message },
+                    $"Failed to read directory: {path} ({ex.Message})"),
+            };
         }
 
         // 本层直接文件各自成项

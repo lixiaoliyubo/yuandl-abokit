@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using Yuandl.DevTools.Interop;
+using Yuandl.DevTools.Services.Shell;
 
 namespace Yuandl.DevTools.Views;
 
@@ -78,6 +79,11 @@ public partial class GifCaptureWindow : Window
     public GifCaptureWindow()
     {
         InitializeComponent();
+
+        // 原生窗口文案一律取前端推来的快照（宿主不维护 i18n 资源）
+        NativeShellText text = NativeShellText.Current;
+        CaptureSelectHintText.Text = text.CaptureSelectHint;
+        CaptureDetailHintText.Text = text.GifCaptureHint;
 
         Loaded += OnLoaded;
         PreviewKeyDown += OnPreviewKeyDown;

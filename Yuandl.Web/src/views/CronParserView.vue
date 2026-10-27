@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -129,7 +130,7 @@ async function copyText(text: string): Promise<void> {
   } catch (cause: unknown) {
     ElMessage.error(
       t('pages.cronParser.copyFailed', {
-        msg: cause instanceof Error ? cause.message : String(cause),
+        msg: formatHostError(cause),
       }),
     )
   }
@@ -144,7 +145,7 @@ async function pasteExpression(): Promise<void> {
   } catch (cause: unknown) {
     ElMessage.error(
       t('pages.cronParser.pasteFailed', {
-        msg: cause instanceof Error ? cause.message : String(cause),
+        msg: formatHostError(cause),
       }),
     )
   }

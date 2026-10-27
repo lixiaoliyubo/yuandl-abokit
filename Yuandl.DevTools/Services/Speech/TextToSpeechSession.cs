@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using Microsoft.Extensions.Logging.Abstractions;
 using Yuandl.Entity.ExtModels;
 using Yuandl.Entity.VMModel;
@@ -9,8 +9,13 @@ namespace Yuandl.DevTools.Services.Speech;
 /// <summary>合成/批量状态快照（经 <c>tts.state</c> 推送前端）。</summary>
 /// <param name="Playing">正在合成/播放。</param>
 /// <param name="BatchRunning">批量任务执行中。</param>
-/// <param name="Progress">批量进度文案。</param>
-public sealed record TtsSnapshot(bool Playing, bool BatchRunning, string Progress);
+/// <param name="ProgressKey">批量进度词条键后缀（前端拼 `pages.textToSpeech.batchProgress.*`）。</param>
+/// <param name="ProgressParams">词条占位符参数（当前序号 / 总数 / 文件名等）。</param>
+public sealed record TtsSnapshot(
+    bool Playing,
+    bool BatchRunning,
+    string? ProgressKey = null,
+    object? ProgressParams = null);
 
 /// <summary>
 /// 文本转语音会话（编排部分；合成与播放本体在
@@ -30,7 +35,8 @@ internal sealed class TextToSpeechSession
     private CancellationTokenSource? _token;
     private bool _playing;
     private bool _batchRunning;
-    private string _progress = string.Empty;
+    private string? _progressKey;
+    private object? _progressParams;
 
     /// <summary>状态变化（合成开始/结束、批量进度/收尾）。</summary>
     public event Action<TtsSnapshot>? StateChanged;
@@ -86,7 +92,7 @@ internal sealed class TextToSpeechSession
             int compCount = 0;
             for (int i = 0; i < textFiles.Length; i++)
             {
-                SetProgress($"正在处理：({i + 1}/{textFiles.Length})");
+                SetProgress("processing", new { current = i + 1, total = textFiles.Length });
                 try
                 {
                     string fileName = Path.GetFileName(textFiles[i]).Replace(Path.GetExtension(textFiles[i]), string.Empty);
@@ -104,11 +110,11 @@ internal sealed class TextToSpeechSession
                 catch (Exception)
                 {
                     // 单条失败容忍：只写进度，继续下一条
-                    SetProgress($"处理{textFiles[i]}发生错误");
+                    SetProgress("itemFailed", new { file = textFiles[i] });
                 }
             }
 
-            SetProgress($"全部处理完成，完成{compCount}个");
+            SetProgress("done", new { count = compCount });
         }
         finally
         {
@@ -118,7 +124,7 @@ internal sealed class TextToSpeechSession
         return Snapshot();
     }
 
-    private TtsSnapshot Snapshot() => new(_playing, _batchRunning, _progress);
+    private TtsSnapshot Snapshot() => new(_playing, _batchRunning, _progressKey, _progressParams);
 
     private void SetState(bool? playing = null, bool? batchRunning = null)
     {
@@ -127,9 +133,10 @@ internal sealed class TextToSpeechSession
         StateChanged?.Invoke(Snapshot());
     }
 
-    private void SetProgress(string text)
+    private void SetProgress(string key, object? parameters = null)
     {
-        _progress = text;
+        _progressKey = key;
+        _progressParams = parameters;
         StateChanged?.Invoke(Snapshot());
     }
 }

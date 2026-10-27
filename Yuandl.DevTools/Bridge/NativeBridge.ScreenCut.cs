@@ -59,7 +59,7 @@ public sealed partial class NativeBridge
 
             if (session.IsActive)
             {
-                return Task.FromResult(BridgeResult.FailJson("Busy", "已有一个进行中的截图会话"));
+                return Task.FromResult(BridgeResult.FailJson("Busy", string.Empty, "pages.host.errors.Busy"));
             }
 
             // 🔴 BeginAsync 在调用线程上同步走到第一个 await 之前（含建窗口/抓快照），
@@ -70,7 +70,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("BeginFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("BeginFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message }));
         }
     }
 
@@ -130,7 +130,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("ScreenCutActionFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("ScreenCutActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message }));
         }
     }
 
@@ -147,6 +147,7 @@ public sealed partial class NativeBridge
             width = result.Width,
             height = result.Height,
             clipboardCopied = result.ClipboardCopied,
-            notice = result.Notice,
+            noticeKey = result.NoticeKey,
+            noticeParams = result.NoticeParams,
         });
 }

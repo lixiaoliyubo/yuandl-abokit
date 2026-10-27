@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Windows;
+using Yuandl.DevTools.Bridge;
 
 namespace Yuandl.DevTools.Services.Gif;
 
@@ -104,7 +105,7 @@ internal sealed class GifRecorderService
         {
             if (_phase is GifRecorderPhase.Recording or GifRecorderPhase.Paused or GifRecorderPhase.Selecting)
             {
-                throw new InvalidOperationException($"录制会话已在进行中（{_phase}）");
+                throw new HostMessageException("pages.gifRecorder.errors.sessionBusy");
             }
 
             _phase = GifRecorderPhase.Recording;

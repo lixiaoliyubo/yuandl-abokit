@@ -79,13 +79,4 @@ public interface IDatabaseSyncService
     /// <param name="targetDatabase">目标数据库配置</param>
     /// <returns>差异对比结果</returns>
     ComparisonResult CompareDatabases(DatabaseConnectionConfig sourceDatabase, DatabaseConnectionConfig targetDatabase);
-
-    /// <summary>
-    /// 生成创建表SQL语句并标记差异颜色
-    /// </summary>
-    /// <param name="sourceDatabase">源数据库配置</param>
-    /// <param name="targetDatabase">目标数据库配置</param>
-    /// <param name="tableName">表名</param>
-    /// <returns>包含RichTextBox Run标记的HTML字符串</returns>
-    string GenerateCreateTableSqlWithDiffHighlight(DatabaseConnectionConfig sourceDatabase, DatabaseConnectionConfig targetDatabase, string tableName);
 }

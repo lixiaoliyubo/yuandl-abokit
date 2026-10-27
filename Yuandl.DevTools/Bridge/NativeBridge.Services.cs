@@ -51,7 +51,7 @@ public sealed partial class NativeBridge
             }
             catch (Exception ex)
             {
-                return BridgeResult.FailJson("ServiceListFailed", ex.Message);
+                return BridgeResult.FailJson("ServiceListFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
             }
         });
     }
@@ -64,7 +64,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            return BridgeResult.FailJson("InvalidParams", "服务名不能为空");
+            return BridgeResult.FailJson("InvalidParams", string.Empty, "pages.winServices.errors.serviceNameRequired");
         }
 
         try
@@ -77,7 +77,7 @@ public sealed partial class NativeBridge
                     break;
                 case "stop":
                     if (sc.CanStop) sc.Stop();
-                    else return BridgeResult.FailJson("NotStoppable", "该服务当前不可停止");
+                    else return BridgeResult.FailJson("NotStoppable", string.Empty, "pages.host.errors.NotStoppable");
                     break;
                 case "restart":
                     if (sc.CanStop)
@@ -88,7 +88,7 @@ public sealed partial class NativeBridge
                     sc.Start();
                     break;
                 default:
-                    return BridgeResult.FailJson("UnknownAction", $"未知操作：{action}（支持 start/stop/restart）");
+                    return BridgeResult.FailJson("UnknownAction", string.Empty, "pages.host.errors.UnknownAction");
             }
 
             // 等状态落地再回（上限 30s，避免前端拿到中间态）
@@ -102,7 +102,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("ServiceActionFailed", ex.Message);
+            return BridgeResult.FailJson("ServiceActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -115,7 +115,7 @@ public sealed partial class NativeBridge
             (int code, string stdout, string err) = await RunSchtasks("/query /fo csv");
             if (code != 0)
             {
-                return BridgeResult.FailJson("TaskListFailed", err);
+                return BridgeResult.FailJson("TaskListFailed", err!, "pages.host.detail.failed", new { detail = err });
             }
 
             var tasks = ParseCsvLines(stdout)
@@ -132,7 +132,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("TaskListFailed", ex.Message);
+            return BridgeResult.FailJson("TaskListFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -144,7 +144,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            return BridgeResult.FailJson("InvalidParams", "任务名不能为空");
+            return BridgeResult.FailJson("InvalidParams", string.Empty, "pages.winServices.errors.taskNameRequired");
         }
 
         string args = (action ?? "").ToLowerInvariant() switch
@@ -159,7 +159,7 @@ public sealed partial class NativeBridge
 
         if (args.Length == 0)
         {
-            return BridgeResult.FailJson("UnknownAction", $"未知操作：{action}（支持 run/end/enable/disable/delete）");
+            return BridgeResult.FailJson("UnknownAction", string.Empty, "pages.host.errors.UnknownAction");
         }
 
         try
@@ -167,11 +167,15 @@ public sealed partial class NativeBridge
             (int code, string stdout, string err) = await RunSchtasks(args);
             return code == 0
                 ? BridgeResult.OkJson(new { ok = true, output = stdout.Trim() })
-                : BridgeResult.FailJson("TaskActionFailed", string.IsNullOrWhiteSpace(err) ? stdout.Trim() : err.Trim());
+                : BridgeResult.FailJson(
+                    "TaskActionFailed",
+                    string.IsNullOrWhiteSpace(err) ? stdout.Trim() : err.Trim(),
+                    "pages.host.detail.failed",
+                    new { detail = string.IsNullOrWhiteSpace(err) ? stdout.Trim() : err.Trim() });
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("TaskActionFailed", ex.Message);
+            return BridgeResult.FailJson("TaskActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 

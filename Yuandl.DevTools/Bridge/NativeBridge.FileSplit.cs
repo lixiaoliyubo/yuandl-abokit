@@ -39,15 +39,11 @@ public sealed partial class NativeBridge
         try
         {
             FileSplitService.ProbeResult outcome = FileSplitServiceInstance.Probe(path ?? "");
-            if (!string.IsNullOrEmpty(outcome.Error))
-            {
-                return BridgeResult.FailJson("ProbeFailed", outcome.Error);
-            }
             return BridgeResult.OkJson(outcome);
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("ProbeFailed", ex.Message);
+            return BridgeResult.FailJson("ProbeFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -68,15 +64,20 @@ public sealed partial class NativeBridge
                 .SplitAsync(path ?? "", mode ?? "size", numeric, outDir ?? "", ParseBool(computeHash))
                 .ConfigureAwait(false);
 
-            if (!string.IsNullOrEmpty(outcome.Error))
+            if (outcome.Failure is not null)
             {
-                return BridgeResult.FailJson("SplitFailed", outcome.Error);
+                // 服务层只给词条键与参数，宿主不再拼界面文案
+                return BridgeResult.FailJson(
+                    "SplitFailed",
+                    outcome.Failure.Detail ?? string.Empty,
+                    outcome.Failure.MessageKey,
+                    outcome.Failure.MessageParams);
             }
             return BridgeResult.OkJson(outcome);
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("SplitFailed", ex.Message);
+            return BridgeResult.FailJson("SplitFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -93,15 +94,20 @@ public sealed partial class NativeBridge
                 .MergeAsync(firstPartPath ?? "", outputPath ?? "")
                 .ConfigureAwait(false);
 
-            if (!string.IsNullOrEmpty(outcome.Error))
+            if (outcome.Failure is not null)
             {
-                return BridgeResult.FailJson("MergeFailed", outcome.Error);
+                // 服务层只给词条键与参数，宿主不再拼界面文案
+                return BridgeResult.FailJson(
+                    "MergeFailed",
+                    outcome.Failure.Detail ?? string.Empty,
+                    outcome.Failure.MessageKey,
+                    outcome.Failure.MessageParams);
             }
             return BridgeResult.OkJson(outcome);
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("MergeFailed", ex.Message);
+            return BridgeResult.FailJson("MergeFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -117,7 +123,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("ListFailed", ex.Message);
+            return BridgeResult.FailJson("ListFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 }

@@ -150,8 +150,9 @@ internal sealed class ChatAiClient
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            // 降级成一条可展示的错误（而不是让 TaskCanceledException 逃出去）
-            ErrorMsg = "请求超时";
+            // 降级成一条可展示的失败（而不是让 TaskCanceledException 逃出去）。
+            // 🔴 宿主不给文案：留空 ErrorMsg，由调用方按词条键渲染「超时」。
+            ErrorMsg = string.Empty;
             return null;
         }
     }

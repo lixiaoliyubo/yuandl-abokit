@@ -1,10 +1,11 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Yuandl.DevTools.Bridge;
 using Yuandl.DevTools.Interop;
 using Yuandl.DevTools.Services.Data;
 using Yuandl.DevTools.Services.DatabaseSync;
+using Yuandl.DevTools.Services.Shell;
 using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools;
@@ -200,11 +201,15 @@ public partial class App : Application
             }
 
             // ---- 托盘 ----
-            _tray = new TrayIcon(_messageWindow.Source, "Yuandl 开发者工具箱");
+            _tray = new TrayIcon(_messageWindow.Source, Services.Shell.NativeShellText.Current.AppTitle);
             _tray.Activated += (_, _) => _windows?.EnsureVisible();
             _tray.ShowRequested += (_, _) => _windows?.EnsureVisible();
             _tray.HideRequested += (_, _) => _windows?.HideAll();
             _tray.ExitRequested += (_, _) => ExitApplication();
+
+            // 托盘菜单文案跟随界面语言（文案由前端推送，见 NativeShellText）
+            ApplyTrayText(NativeShellText.Current);
+            NativeShellText.Changed += OnNativeShellTextChanged;
 
             if (_tray.SetVisible(true, out string? trayError))
             {
@@ -244,11 +249,12 @@ public partial class App : Application
                 {
                     id = card.Id,
                     name = card.LegacyPageName,
-                    title = card.Title,
+                    // 🔴 只回词条 key，界面文案由前端按当前语言渲染
+                    titleKey = card.TitleKey,
                     route = card.Route,
                     display = hotkey.DisplayText,
                 });
-            StartupDiagnostics.Write($"[导航卡片热键] {hotkey.DisplayText} → {card.Title}（{card.Route ?? "未迁移"}）");
+            StartupDiagnostics.Write($"[导航卡片热键] {hotkey.DisplayText} → {card.TitleKey}（{card.Route ?? "未迁移"}）");
             return;
         }
 
@@ -280,7 +286,36 @@ public partial class App : Application
         }
 
         _trayHintShown = true;
-        _tray?.ShowBalloon("仍在后台运行", "双击托盘图标可恢复窗口，右键可选择退出。");
+
+        // 文案来自前端词条快照（见 NativeShellText），不在宿主里写死
+        NativeShellText text = NativeShellText.Current;
+        _tray?.ShowBalloon(text.TrayBalloonTitle, text.TrayBalloonBody);
+    }
+
+    /// <summary>前端推送了新文案：切回 UI 线程后刷新托盘菜单。</summary>
+    private void OnNativeShellTextChanged(NativeShellText text)
+    {
+        if (Dispatcher.CheckAccess())
+        {
+            ApplyTrayText(text);
+            return;
+        }
+
+        _ = Dispatcher.BeginInvoke(() => ApplyTrayText(text));
+    }
+
+    /// <summary>把文案应用到托盘右键菜单（菜单每次右键现建，改字段即生效）。</summary>
+    private void ApplyTrayText(NativeShellText text)
+    {
+        if (_tray is null)
+        {
+            return;
+        }
+
+        _tray.Tooltip = text.AppTitle;
+        _tray.MenuShowText = text.TrayShow;
+        _tray.MenuHideText = text.TrayHide;
+        _tray.MenuExitText = text.TrayExit;
     }
 
     /// <summary>退出应用（由托盘菜单触发）—— 常驻应用唯一的正常退出路径。</summary>
@@ -321,9 +356,11 @@ public partial class App : Application
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
+        // 崩溃兜底对话框：文案同样走前端推送的快照（前端未起来时用内置默认值）
+        NativeShellText text = Services.Shell.NativeShellText.Current;
         MessageBox.Show(
-            $"发生未处理的异常：\n\n{e.Exception.Message}\n\n{e.Exception}",
-            "Yuandl 开发者工具箱",
+            text.ErrorUnhandled.Replace("{detail}", $"{e.Exception.Message}\n\n{e.Exception}"),
+            text.AppTitle,
             MessageBoxButton.OK,
             MessageBoxImage.Error);
 

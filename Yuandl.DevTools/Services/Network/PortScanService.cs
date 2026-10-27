@@ -34,45 +34,9 @@ public sealed class PortScanService
         /// <summary>连接耗时（毫秒）</summary>
         public long ElapsedMs { get; init; }
 
-        /// <summary>常见服务名（按端口号猜，仅作提示）</summary>
-        public string Guess { get; init; } = "";
-
         /// <summary>从 socket 读到的服务 banner（前 120 字节，可能为空）</summary>
         public string Banner { get; init; } = "";
     }
-
-    /// <summary>常见端口 → 服务名。用于结果标注，不是权威映射。</summary>
-    private static readonly Dictionary<int, string> CommonPorts = new()
-    {
-        [21] = "FTP",
-        [22] = "SSH",
-        [23] = "Telnet",
-        [25] = "SMTP",
-        [53] = "DNS",
-        [80] = "HTTP",
-        [110] = "POP3",
-        [135] = "RPC",
-        [139] = "NetBIOS",
-        [143] = "IMAP",
-        [443] = "HTTPS",
-        [445] = "SMB",
-        [993] = "IMAPS",
-        [995] = "POP3S",
-        [1433] = "SQL Server",
-        [1521] = "Oracle",
-        [3306] = "MySQL",
-        [3389] = "远程桌面",
-        [5432] = "PostgreSQL",
-        [5672] = "RabbitMQ",
-        [6379] = "Redis",
-        [8080] = "HTTP 备用",
-        [8443] = "HTTPS 备用",
-        [8888] = "HTTP 备用",
-        [9000] = "PHP-FPM",
-        [9200] = "Elasticsearch",
-        [11211] = "Memcached",
-        [27017] = "MongoDB",
-    };
 
     /// <summary>
     /// 扫描一段端口。
@@ -104,13 +68,15 @@ public sealed class PortScanService
         }
         catch (Exception ex)
         {
-            outcome.Error = $"无法解析主机 {host}：{ex.Message}";
+            outcome.ErrorKey = "pages.portScan.errors.resolveFailed";
+            outcome.ErrorParams = new Dictionary<string, string> { ["host"] = host, ["reason"] = ex.Message };
             return outcome;
         }
 
         if (addresses.Length == 0)
         {
-            outcome.Error = $"主机 {host} 没有可用地址";
+            outcome.ErrorKey = "pages.portScan.errors.noAddress";
+            outcome.ErrorParams = new Dictionary<string, string> { ["host"] = host };
             return outcome;
         }
 
@@ -120,7 +86,7 @@ public sealed class PortScanService
         int totalPorts = endPort - startPort + 1;
         if (totalPorts <= 0)
         {
-            outcome.Error = "端口范围无效";
+            outcome.ErrorKey = "pages.portScan.errors.portRange";
             return outcome;
         }
 
@@ -237,7 +203,6 @@ public sealed class PortScanService
             {
                 Port = port,
                 ElapsedMs = sw.ElapsedMilliseconds,
-                Guess = CommonPorts.TryGetValue(port, out string? name) ? name : "",
                 Banner = banner,
             };
         }
@@ -284,6 +249,11 @@ public sealed class PortScanOutcome
     public int OpenCount { get; set; }
     public int ClosedCount { get; set; }
     public long ElapsedMs { get; set; }
-    public string Error { get; set; } = "";
+
+    /// <summary>失败时的词条键（宿主只回 key，文案由前端渲染）</summary>
+    public string? ErrorKey { get; set; }
+
+    /// <summary>失败词条的占位符参数</summary>
+    public Dictionary<string, string>? ErrorParams { get; set; }
     public List<PortScanService.PortScanHit> OpenPorts { get; set; } = [];
 }

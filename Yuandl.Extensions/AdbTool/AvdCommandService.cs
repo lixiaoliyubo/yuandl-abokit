@@ -57,7 +57,7 @@ public class AvdCommandService
             using var process = Process.Start(startInfo);
             if (process == null)
             {
-                throw new Exception("无法启动 SDK Manager 进程");
+                throw new Exception("Failed to start the SDK Manager process");
             }
 
             var output = new StringBuilder();
@@ -80,7 +80,7 @@ public class AvdCommandService
                 if (!e.Data.IsNullOrEmpty())
                 {
                     error.AppendLine(e.Data);
-                    action.Invoke($"[错误] {e.Data}");
+                    action.Invoke($"[error] {e.Data}");
                 }
             };
 
@@ -102,14 +102,14 @@ public class AvdCommandService
 
             if (!success)
             {
-                throw new Exception($"SDK Manager 命令执行失败: {message}");
+                throw new Exception($"SDK Manager command failed: {message}");
             }
 
             return (true, message);
         }
         catch (Exception ex)
         {
-            return (false, $"SDK Manager 命令执行失败: {ex.Message}");
+            return (false, $"SDK Manager command failed: {ex.Message}");
         }
     }
 
@@ -142,7 +142,7 @@ public class AvdCommandService
 
             if (!success)
             {
-                throw new Exception($"AVD Manager 命令执行失败: {output}");
+                throw new Exception($"AVD Manager command failed: {output}");
             }
 
             // 检查是否需要接受创建 AVD 的提示
@@ -164,7 +164,7 @@ public class AvdCommandService
         }
         catch (Exception ex)
         {
-            return (false, $"AVD Manager 命令执行失败: {ex.Message}");
+            return (false, $"AVD Manager command failed: {ex.Message}");
         }
     }
 
@@ -190,7 +190,7 @@ public class AvdCommandService
         var adbPath = ResolveAdbPath();
         if (adbPath.IsNullOrEmpty() || (!File.Exists(adbPath) && adbPath != "adb"))
         {
-            throw new Exception("ADB工具不可用或路径配置错误");
+            throw new Exception("ADB is unavailable or its path is misconfigured");
         }
 
         try
@@ -210,7 +210,7 @@ public class AvdCommandService
 
             using var process = Process.Start(startInfo);
             if (process == null)
-                throw new Exception("无法启动ADB进程");
+                throw new Exception("Failed to start the ADB process");
 
             var output = await process.StandardOutput.ReadToEndAsync();
             var error = await process.StandardError.ReadToEndAsync();
@@ -218,14 +218,14 @@ public class AvdCommandService
 
             if (process.ExitCode != 0)
             {
-                throw new Exception($"ADB命令执行失败(退出码:{process.ExitCode}): {error}");
+                throw new Exception($"ADB command failed (exit code {process.ExitCode}): {error}");
             }
 
             return output;
         }
         catch (Exception ex)
         {
-            throw new Exception($"ADB命令执行异常: {ex.Message}", ex);
+            throw new Exception($"ADB command error: {ex.Message}", ex);
         }
     }
 
@@ -279,7 +279,7 @@ public class AvdCommandService
 
             if (!success)
             {
-                throw new Exception($"SDK Manager 命令执行失败: {output}");
+                throw new Exception($"SDK Manager command failed: {output}");
             }
 
             // 解析已安装组件

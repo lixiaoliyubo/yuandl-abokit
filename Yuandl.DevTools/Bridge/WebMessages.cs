@@ -272,8 +272,8 @@ internal static class HostMessageNames
     public const string AdbState = "adb.state";
 
     /// <summary>
-    /// 宿主回推：ADB 输出日志**整段**（旧 VM 每次赋值 OutputLog，非增量）。
-    /// payload: <c>{ output }</c> —— 含时间戳 [HH:mm:ss.fff] 前缀与 300 行截断。
+    /// 宿主回推：ADB 输出日志**整段**（非增量）。
+    /// payload: <c>{ entries }</c> —— 每条含时间戳与词条键/参数（或外部原文），由前端渲染。
     /// </summary>
     public const string AdbOutput = "adb.output";
 

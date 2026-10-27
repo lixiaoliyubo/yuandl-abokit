@@ -116,8 +116,11 @@ public enum FileSystemItemType
 /// </summary>
 public sealed class ScanResultDetailItem
 {
-    /// <summary>项目名称</summary>
+    /// <summary>项目名称（🔴 宿主不产生界面文案：特殊项用 <see cref="NameKey"/>，其余为真实文件名/注册表路径）</summary>
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>项目名称的词条键（特殊清理项如回收站/系统还原点使用；有它时前端优先渲染词条）</summary>
+    public string? NameKey { get; set; }
 
     /// <summary>完整路径</summary>
     public string FullPath { get; set; } = string.Empty;
@@ -143,11 +146,11 @@ public sealed class ScanResultDetailItem
 /// </summary>
 public sealed class CleanupCommand
 {
-    /// <summary>分组名称</summary>
-    public string Name { get; set; } = string.Empty;
+    /// <summary>稳定标识（英文 camelCase，前端按它查词条；不可随意改名）</summary>
+    public string Key { get; set; } = string.Empty;
 
-    /// <summary>命令描述</summary>
-    public string Description { get; set; } = string.Empty;
+    /// <summary>分组标识（browser/dev/app/report/cache/misc/registry）</summary>
+    public string Group { get; set; } = string.Empty;
 
     /// <summary>执行的命令或注册表路径数组</summary>
     public string[] Command { get; set; } = Array.Empty<string>();
@@ -182,8 +185,21 @@ public sealed class CleanupProgress
     /// <summary>当前状态</summary>
     public CleanupStatus Status { get; set; }
 
-    /// <summary>进度消息</summary>
+    /// <summary>兜底文案（🔴 宿主不再产生界面文案，保持空串；界面由前端词条渲染）</summary>
     public string Message { get; set; } = string.Empty;
+
+    /// <summary>日志词条完整路径（如 <c>pages.junkCleaner.log.scanStart</c>）</summary>
+    public string MessageKey { get; set; } = string.Empty;
+
+    /// <summary>模板的原始细节（如异常信息 ex.Message），前端原样填入 {detail}</summary>
+    public string Detail { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 日志模板用的字节数（前端自己格式化）。
+    /// 🔴 不能直接取 CurrentItem.Size：清理完成后它已被更新为剩余体积，
+    ///    这里由调用点显式给出「扫描总量 / 本次释放量」。
+    /// </summary>
+    public long SizeBytes { get; set; }
 
     /// <summary>当前处理项</summary>
     public CleanupCommand? CurrentItem { get; set; }

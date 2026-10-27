@@ -165,12 +165,12 @@ internal static class OptimizeSnapshotStore
     /// <summary>
     /// 用快照还原注册表，然后清空快照。
     /// </summary>
-    /// <returns>(成功还原条数, 失败条数, 人类可读摘要)。</returns>
+    /// <returns>结构化结果（成功 / 失败条数、是否无记录、异常原文）；摘要文案由前端渲染。</returns>
     /// <remarks>
     /// 🔴 <b>逐条独立还原</b>：一条失败（例如该键已被系统策略接管、无写权限）不影响其余条目。
-    /// 摘要里同时给出成功与失败数，让用户知道"还原了几项、还有几项没还原"。
+    /// 结果里同时给出成功与失败数，让用户知道"还原了几项、还有几项没还原"。
     /// </remarks>
-    public static (int Restored, int Failed, string Message) Restore()
+    public static SnapshotRestoreResult Restore()
     {
         try
         {
@@ -180,7 +180,7 @@ internal static class OptimizeSnapshotStore
                 file = LoadUnsafe();
                 if (file.Values.Count == 0)
                 {
-                    return (0, 0, "没有可还原的记录。");
+                    return new SnapshotRestoreResult(0, 0, NoRecord: true, ErrorDetail: null);
                 }
 
                 // 先还原（用文件里的数据），成功后再清空文件 —— 顺序反了会丢数据
@@ -202,17 +202,29 @@ internal static class OptimizeSnapshotStore
                 // 全部或部分还原后清空：再点一次"撤销"不会重复还原（注册表已是原始状态）
                 SaveUnsafe(new SnapshotFile(DateTimeOffset.Now, []));
 
-                string message = failed == 0
-                    ? $"已还原 {restored} 项注册表设置。"
-                    : $"已还原 {restored} 项，{failed} 项还原失败（可能无权限或已被系统策略接管）。";
-                return (restored, failed, message);
+                return new SnapshotRestoreResult(restored, failed, NoRecord: false, ErrorDetail: null);
             }
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"[Optimize] 还原快照失败：{ex.Message}");
-            return (0, 0, $"还原失败：{ex.Message}");
+            return new SnapshotRestoreResult(0, 0, NoRecord: false, ErrorDetail: ex.Message);
         }
+    }
+
+    /// <summary>快照还原结果（🔴 只给结构化数据，文案归前端）。</summary>
+    /// <param name="Restored">成功还原的条目数。</param>
+    /// <param name="Failed">还原失败的条目数。</param>
+    /// <param name="NoRecord">快照里没有可还原记录。</param>
+    /// <param name="ErrorDetail">还原过程异常原文（无异常时为 null，属数据不翻译）。</param>
+    public readonly record struct SnapshotRestoreResult(
+        int Restored,
+        int Failed,
+        bool NoRecord,
+        string? ErrorDetail)
+    {
+        /// <summary>是否全部还原成功。</summary>
+        public bool Success => !NoRecord && Failed == 0 && ErrorDetail is null;
     }
 
     /// <summary>丢弃快照（不还原）。</summary>

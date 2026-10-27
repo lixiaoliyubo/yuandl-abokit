@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { HostMessageNames } from '@/api/messages'
-import { HostCallError, onHostEvent } from '@/api/bridge'
+import { HostCallError, onHostEvent, formatHostError } from '@/api/bridge'
 import type { DiskUsageDrive, DiskUsageNode, DiskUsageOutcome } from '@/types/host'
 import { rectCanLabel, squarify, type TreemapRect } from '@/utils/treemap'
 defineOptions({ name: "management-disk-usage" });
@@ -76,7 +76,7 @@ const totalSize = computed(() => outcome.value?.totalSize ?? 0)
 /* -------------------------------------------------------------------------- */
 
 function toMessage(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
+  return formatHostError(cause)
 }
 
 /** 加载磁盘。 */

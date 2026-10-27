@@ -9,7 +9,7 @@ namespace Yuandl.DevTools.Bridge;
 /// <para>
 /// 业务编排全部在 <see cref="AdbSession"/>（转录旧 AdbToolPageViewModel）；
 /// 桥接层只做参数反序列化、"友情提示"类拦截 → <c>AdbWarning</c> 失败码（前端弹 warning）
-/// 与结果包装。日志经 <c>adb.output</c>（整段 OutputLog）、logcat 经 <c>adb.logcat</c>、
+/// 与结果包装。日志经 <c>adb.output</c>（整段日志条目）、logcat 经 <c>adb.logcat</c>、
 /// 按钮态经 <c>adb.state</c> 推送。
 /// </para>
 /// <para>
@@ -46,14 +46,23 @@ public sealed partial class NativeBridge
         _eventHub.Publish(HostMessageNames.AdbState, session?.StateJson() ?? (object)snapshot);
     }
 
-    private void OnAdbOutputChanged(string output) =>
-        _eventHub.Publish(HostMessageNames.AdbOutput, new { output });
+    private void OnAdbOutputChanged(IReadOnlyList<AdbLogEntry> entries) =>
+        _eventHub.Publish(HostMessageNames.AdbOutput, new { entries });
 
     private void OnAdbLogcatChanged(string content) =>
         _eventHub.Publish(HostMessageNames.AdbLogcat, new { content });
 
-    /// <summary>"友情提示"类拦截 → 统一失败码（前端 ElMessage.warning）。</summary>
-    private static string Warn(string message) => BridgeResult.FailJson("AdbWarning", message);
+    /// <summary>
+    /// 「友情提示」类拦截 → 统一失败码（前端按 <c>AdbWarning</c> 弹 warning）。
+    /// </summary>
+    /// <param name="warningId">稳定标识（见 <see cref="AdbWarnings"/>），**不是文案**。</param>
+    /// <remarks>
+    /// 🔴 拼出 <c>pages.adb.warn.&lt;id&gt;</c> 交给前端渲染：
+    /// 宿主只说"发生了什么"，用哪种语言说由前端决定。
+    /// <c>message</c> 只带标识本身，作为「前端缺词条」时的兜底与日志线索。
+    /// </remarks>
+    private static string Warn(string warningId) =>
+        BridgeResult.FailJson("AdbWarning", warningId, "pages.adb.warn." + warningId);
 
     /// <summary>页面初始快照（状态 + 设备 + 已装应用 + 输出日志 + logcat）。构造时即定位 ADB 路径并开始预热。</summary>
     public Task<string> AdbGetSnapshot() => Task.FromResult(BridgeResult.OkJson(GetOrCreateAdbSession().SnapshotJson()));
@@ -68,7 +77,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -82,7 +91,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -96,7 +105,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -110,14 +119,14 @@ public sealed partial class NativeBridge
             var device = await session.StartDeviceAsync(options?.DeviceId ?? string.Empty, options?.IsTablet ?? false);
             if (device is null)
             {
-                // 旧提示逐字："没有启动成功"
-                return Warn("没有启动成功");
+                // 旧提示逐字："没有启动成功" —— 文案在前端 `${pages.adb.warn.startFailed}`
+                return Warn(AdbWarnings.StartFailed);
             }
             return BridgeResult.OkJson(new { device = session.ToDeviceJson(device) });
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -132,7 +141,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -147,7 +156,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -162,7 +171,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -177,7 +186,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -192,7 +201,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -207,7 +216,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -222,7 +231,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -234,12 +243,12 @@ public sealed partial class NativeBridge
         {
             AdbSession.CaptureResult result = await GetOrCreateAdbSession().CaptureScreenAsync(deviceId ?? string.Empty);
             if (result.Warning is not null) return Warn(result.Warning);
-            if (result.Failed) return BridgeResult.FailJson("CaptureFailed", "截图失败，详见输出日志");
+            if (result.Failed) return BridgeResult.FailJson("CaptureFailed", string.Empty, "pages.host.errors.CaptureFailed");
             return BridgeResult.OkJson(new { base64 = result.Base64 });
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -254,7 +263,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -269,7 +278,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -284,7 +293,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -300,7 +309,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -315,7 +324,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -330,7 +339,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -353,13 +362,13 @@ public sealed partial class NativeBridge
                     await session.ClearAppDataAsync(options.DeviceId, options.PackageName);
                     break;
                 default:
-                    return BridgeResult.FailJson("InvalidOptions", "未知的操作类型");
+                    return BridgeResult.FailJson("InvalidOptions", string.Empty, "pages.adb.errors.unknownAction");
             }
             return BridgeResult.OkJson();
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -373,7 +382,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -387,7 +396,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -401,7 +410,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AdbActionFailed", ex.Message);
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 }

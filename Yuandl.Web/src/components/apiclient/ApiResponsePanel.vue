@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
-import { hostApi, isDomainAvailable } from '@/api/host'
-import type { ApiHttpResponse, ApiHeaderPair } from '@/types/host'
-import { statusTone } from '@/utils/apiClient/model'
+import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { ElMessage } from "element-plus";
+import { hostApi, isDomainAvailable } from "@/api/host";
+import type { ApiHttpResponse, ApiHeaderPair } from "@/types/host";
+import { statusTone } from "@/utils/apiClient/model";
 import {
   charsetLabel,
   detectLanguage,
@@ -14,7 +14,7 @@ import {
   statusLine,
   statusLineKind,
   type BodyLanguage,
-} from '@/utils/apiClient/response'
+} from "@/utils/apiClient/response";
 
 /**
  * 响应面板
@@ -32,30 +32,41 @@ import {
  *
  * 🔴 词条在 `pages.apiClientResponse.*`（本面板专属）。
  */
-const { t } = useI18n()
+const { t, te } = useI18n();
+
+/** 渲染宿主失败原因：优先词条键（含参数），缺词条时回落到错误码。 */
+function apiErrorText(res: ApiHttpResponse | null | undefined): string {
+  if (!res) return "";
+  if (res.errorMessageKey) {
+    return te(res.errorMessageKey)
+      ? t(res.errorMessageKey, res.errorMessageParams ?? {})
+      : (res.errorCode ?? "");
+  }
+  return res.errorMessage ?? "";
+}
 
 const props = defineProps<{
-  response: ApiHttpResponse | null
+  response: ApiHttpResponse | null;
   /** 请求是否在飞（此期间保留上一次结果，只叠加加载态） */
-  sending: boolean
-}>()
+  sending: boolean;
+}>();
 
-type ViewKey = 'body' | 'preview' | 'headers' | 'cookies' | 'timeline'
+type ViewKey = "body" | "preview" | "headers" | "cookies" | "timeline";
 
-const view = ref<ViewKey>('body')
+const view = ref<ViewKey>("body");
 /** 正文是否格式化（JSON / XML 才有效果） */
-const pretty = ref(true)
+const pretty = ref(true);
 /** 正文是否自动换行 */
-const wrap = ref(true)
+const wrap = ref(true);
 /** 正文搜索词 */
-const search = ref('')
+const search = ref("");
 /** 是否只让搜索高亮而不滚动（无滚动容器时的简化实现） */
-const clipboardAvailable = isDomainAvailable('native')
+const clipboardAvailable = isDomainAvailable("native");
 
 // ---------------------------------------------------------------------------
 // 概览（状态 / 耗时 / 大小 + 若干补充）
 // ---------------------------------------------------------------------------
-const tone = computed(() => statusTone(props.response))
+const tone = computed(() => statusTone(props.response));
 /**
  * 状态行文本。
  *
@@ -64,16 +75,16 @@ const tone = computed(() => statusTone(props.response))
  */
 const statusText = computed(() => {
   switch (statusLineKind(props.response)) {
-    case 'notSent':
-      return t('pages.apiClientResponse.statusNotSent')
-    case 'canceled':
-      return t('pages.apiClientResponse.statusCanceled')
+    case "notSent":
+      return t("pages.apiClientResponse.statusNotSent");
+    case "canceled":
+      return t("pages.apiClientResponse.statusCanceled");
     default:
-      return statusLine(props.response)
+      return statusLine(props.response);
   }
-})
-const hasResult = computed(() => !!props.response)
-const failed = computed(() => !!props.response && !props.response.ok)
+});
+const hasResult = computed(() => !!props.response);
+const failed = computed(() => !!props.response && !props.response.ok);
 
 /**
  * 状态语义色。
@@ -85,61 +96,63 @@ const failed = computed(() => !!props.response && !props.response.ok)
  */
 const toneColor = computed(() => {
   switch (tone.value) {
-    case 'ok':
-      return 'var(--yd-status-ok)'
-    case 'warn':
-      return 'var(--yd-status-warn)'
-    case 'fail':
-      return 'var(--yd-status-error)'
+    case "ok":
+      return "var(--yd-status-ok)";
+    case "warn":
+      return "var(--yd-status-warn)";
+    case "fail":
+      return "var(--yd-status-error)";
     default:
-      return 'var(--yd-status-idle)'
+      return "var(--yd-status-idle)";
   }
-})
+});
 
 /** 正文语言 */
 const language = computed<BodyLanguage>(() =>
-  detectLanguage(props.response?.contentType, props.response?.bodyText ?? ''),
-)
+  detectLanguage(props.response?.contentType, props.response?.bodyText ?? ""),
+);
 
 /** 正文原文（二进制时为空串） */
-const rawBody = computed(() => props.response?.bodyText ?? '')
+const rawBody = computed(() => props.response?.bodyText ?? "");
 
 /** 美化结果（失败回原文 + 原因，不抛异常） */
-const prettyResult = computed(() => prettyBody(rawBody.value, language.value))
+const prettyResult = computed(() => prettyBody(rawBody.value, language.value));
 
 /** 实际展示的正文 */
-const displayBody = computed(() => (pretty.value ? prettyResult.value.text : rawBody.value))
+const displayBody = computed(() =>
+  pretty.value ? prettyResult.value.text : rawBody.value,
+);
 
 const languageLabel = computed(() => {
   switch (language.value) {
-    case 'json':
-      return 'JSON'
-    case 'xml':
-      return 'XML'
-    case 'html':
-      return 'HTML'
-    case 'binary':
-      return t('pages.apiClientResponse.langBinary')
+    case "json":
+      return "JSON";
+    case "xml":
+      return "XML";
+    case "html":
+      return "HTML";
+    case "binary":
+      return t("pages.apiClientResponse.langBinary");
     default:
-      return t('pages.apiClientResponse.langText')
+      return t("pages.apiClientResponse.langText");
   }
-})
+});
 
 /** 图片型二进制正文（可预览） */
 const imagePreviewUrl = computed(() => {
-  const res = props.response
-  if (!res?.bodyIsBinary || !res.bodyBase64) return ''
-  const type = (res.contentType ?? '').toLowerCase()
-  if (!type.startsWith('image/')) return ''
-  return `data:${type.split(';')[0]};base64,${res.bodyBase64}`
-})
+  const res = props.response;
+  if (!res?.bodyIsBinary || !res.bodyBase64) return "";
+  const type = (res.contentType ?? "").toLowerCase();
+  if (!type.startsWith("image/")) return "";
+  return `data:${type.split(";")[0]};base64,${res.bodyBase64}`;
+});
 
 /** HTML 预览 */
 const htmlPreview = computed(() => {
-  const res = props.response
-  if (!res) return ''
-  return res.bodyText ?? ''
-})
+  const res = props.response;
+  if (!res) return "";
+  return res.bodyText ?? "";
+});
 
 // ---------------------------------------------------------------------------
 // 搜索高亮
@@ -147,30 +160,33 @@ const htmlPreview = computed(() => {
 /** HTML 转义（高亮走 v-html，必须先转义正文里的尖括号） */
 function escapeHtml(text: string): string {
   return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 /** 正则元字符转义（用户输入当字面量匹配，不当正则） */
 function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 const matchCount = computed(() => {
-  const needle = search.value.trim()
-  if (!needle) return 0
-  return displayBody.value.split(needle).length - 1
-})
+  const needle = search.value.trim();
+  if (!needle) return 0;
+  return displayBody.value.split(needle).length - 1;
+});
 
 /** 带高亮的正文 HTML；无搜索词时不走 v-html（避免无谓的转义开销） */
 const highlightedBody = computed(() => {
-  const needle = search.value.trim()
-  if (!needle) return ''
-  const pattern = new RegExp(escapeRegExp(needle), 'gi')
-  return escapeHtml(displayBody.value).replace(pattern, (m) => `<mark>${m}</mark>`)
-})
+  const needle = search.value.trim();
+  if (!needle) return "";
+  const pattern = new RegExp(escapeRegExp(needle), "gi");
+  return escapeHtml(displayBody.value).replace(
+    pattern,
+    (m) => `<mark>${m}</mark>`,
+  );
+});
 
 // ---------------------------------------------------------------------------
 // 代码视图（Bruno 的正文形态）：行号槽 + JSON 语法着色
@@ -178,7 +194,7 @@ const highlightedBody = computed(() => {
 
 /** 🔴 着色上限：正则逐字符扫描在大正文上是 O(n) 但会造一个同等大小的 HTML 串，
  * 超过这条线就退回纯文本 —— 2MB 的响应不至于把渲染线程卡死。 */
-const HIGHLIGHT_MAX_CHARS = 512 * 1024
+const HIGHLIGHT_MAX_CHARS = 512 * 1024;
 
 /**
  * JSON 语法着色（浅色主题下的 One Light 色板）。
@@ -191,71 +207,81 @@ const HIGHLIGHT_MAX_CHARS = 512 * 1024
  * 先 escape 再切分是错的 —— 引号已被换成 `&quot;`，字符串词法就再也匹配不上了。
  */
 const jsonHighlighted = computed(() => {
-  if (language.value !== 'json') return ''
-  const text = displayBody.value
-  if (!text || text.length > HIGHLIGHT_MAX_CHARS) return ''
+  if (language.value !== "json") return "";
+  const text = displayBody.value;
+  if (!text || text.length > HIGHLIGHT_MAX_CHARS) return "";
 
   const pattern =
-    /("(?:\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g
-  const parts: string[] = []
-  let last = 0
+    /("(?:\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+  const parts: string[] = [];
+  let last = 0;
   for (const match of text.matchAll(pattern)) {
-    const start = match.index ?? 0
-    parts.push(escapeHtml(text.slice(last, start)))
-    const token = match[0]
-    let cls = 'tok-num'
-    if (token.startsWith('"')) cls = /:\s*$/.test(token) ? 'tok-key' : 'tok-str'
-    else if (token === 'true' || token === 'false' || token === 'null') cls = 'tok-atom'
-    parts.push(`<span class="${cls}">${escapeHtml(token)}</span>`)
-    last = start + token.length
+    const start = match.index ?? 0;
+    parts.push(escapeHtml(text.slice(last, start)));
+    const token = match[0];
+    let cls = "tok-num";
+    if (token.startsWith('"'))
+      cls = /:\s*$/.test(token) ? "tok-key" : "tok-str";
+    else if (token === "true" || token === "false" || token === "null")
+      cls = "tok-atom";
+    parts.push(`<span class="${cls}">${escapeHtml(token)}</span>`);
+    last = start + token.length;
   }
-  parts.push(escapeHtml(text.slice(last)))
-  return parts.join('')
-})
+  parts.push(escapeHtml(text.slice(last)));
+  return parts.join("");
+});
 
 /** 正文行数（状态栏 + 行号槽共用） */
 const bodyLineCount = computed(() => {
-  const text = displayBody.value
-  if (!text) return 0
-  let count = 1
+  const text = displayBody.value;
+  if (!text) return 0;
+  let count = 1;
   for (let i = 0; i < text.length; i++) {
-    if (text.charCodeAt(i) === 10) count += 1
+    if (text.charCodeAt(i) === 10) count += 1;
   }
-  return count
-})
+  return count;
+});
 
 /** 行号槽文本（1..n 竖排） */
 const gutterText = computed(() => {
-  const lines: number[] = []
-  for (let i = 1; i <= bodyLineCount.value; i++) lines.push(i)
-  return lines.join('\n')
-})
+  const lines: number[] = [];
+  for (let i = 1; i <= bodyLineCount.value; i++) lines.push(i);
+  return lines.join("\n");
+});
 
 /** 是否走"代码视图"（行号 + 着色）；纯文本 / 二进制 / 预览都不走 */
-const showCodeView = computed(() => !props.response?.bodyIsBinary && bodyLineCount.value <= 20000)
+const showCodeView = computed(
+  () => !props.response?.bodyIsBinary && bodyLineCount.value <= 20000,
+);
 
 /** 格式化是否真的生效（没生效时给一行小字提示，不弹错误） */
 const prettyNote = computed(() => {
-  if (!pretty.value || language.value === 'binary' || !rawBody.value) return ''
+  if (!pretty.value || language.value === "binary" || !rawBody.value) return "";
   if (prettyResult.value.error) {
-    return t('pages.apiClientResponse.prettyFailed', { msg: prettyResult.value.error })
+    return t("pages.apiClientResponse.prettyFailed", {
+      msg: prettyResult.value.error,
+    });
   }
-  if (!prettyResult.value.applied) return ''
-  return ''
-})
+  if (!prettyResult.value.applied) return "";
+  return "";
+});
 
 // ---------------------------------------------------------------------------
 // 头 / Cookie
 // ---------------------------------------------------------------------------
 /** 响应头文本（`Key: Value` 逐行拼接） */
 const headerText = computed(() =>
-  (props.response?.headers ?? []).map((h: ApiHeaderPair) => `${h.key}: ${h.value}`).join('\n'),
-)
+  (props.response?.headers ?? [])
+    .map((h: ApiHeaderPair) => `${h.key}: ${h.value}`)
+    .join("\n"),
+);
 
 /** 实际发出的请求头（含传输层自动添加的） */
 const requestHeaderText = computed(() =>
-  (props.response?.requestHeaders ?? []).map((h: ApiHeaderPair) => `${h.key}: ${h.value}`).join('\n'),
-)
+  (props.response?.requestHeaders ?? [])
+    .map((h: ApiHeaderPair) => `${h.key}: ${h.value}`)
+    .join("\n"),
+);
 
 /**
  * Cookie 视图的两种呈现：
@@ -263,16 +289,16 @@ const requestHeaderText = computed(() =>
  * ② `Set-Cookie` 原始行（用 `"; "` 拼成一串）。
  * 两者都给 —— 原始行是**兜底**：解析漏字段时用户仍能看见服务端原话。
  */
-const parsedCookies = computed(() => props.response?.cookies ?? [])
-const setCookieRaw = computed(() => props.response?.setCookieRaw ?? [])
+const parsedCookies = computed(() => props.response?.cookies ?? []);
+const setCookieRaw = computed(() => props.response?.setCookieRaw ?? []);
 
 /** `Set-Cookie` 原始串（保持原样，便于对照） */
-const legacyCookieString = computed(() => setCookieRaw.value.join('; '))
+const legacyCookieString = computed(() => setCookieRaw.value.join("; "));
 
 // ---------------------------------------------------------------------------
 // 时间线
 // ---------------------------------------------------------------------------
-const redirects = computed(() => props.response?.redirects ?? [])
+const redirects = computed(() => props.response?.redirects ?? []);
 
 // ---------------------------------------------------------------------------
 // 动作
@@ -283,76 +309,80 @@ const redirects = computed(() => props.response?.redirects ?? [])
  * @param what 被复制对象的**词条 key**（如 `pages.apiClientResponse.targetHeaders`）
  */
 async function copy(text: string, whatKey: string): Promise<void> {
-  const what = t(whatKey)
+  const what = t(whatKey);
   if (!text) {
-    ElMessage.warning(t('pages.apiClientResponse.copyNothing', { what }))
-    return
+    ElMessage.warning(t("pages.apiClientResponse.copyNothing", { what }));
+    return;
   }
 
   try {
     if (clipboardAvailable) {
-      await hostApi.native.copyText(text)
+      await hostApi.native.copyText(text);
     } else {
-      await navigator.clipboard.writeText(text)
+      await navigator.clipboard.writeText(text);
     }
-    ElMessage.success(t('pages.apiClientResponse.copyDone', { what }))
+    ElMessage.success(t("pages.apiClientResponse.copyDone", { what }));
   } catch (cause: unknown) {
     // 剪贴板是全局独占资源，被别的进程占用时会失败（CLIPBRD_E_CANT_OPEN）
     ElMessage.error(
-      t('pages.apiClientResponse.copyFailed', {
+      t("pages.apiClientResponse.copyFailed", {
         msg: cause instanceof Error ? cause.message : String(cause),
       }),
-    )
+    );
   }
 }
 
 /** 当前视图的纯文本（供「复制」按钮用） */
 function currentText(): string {
   switch (view.value) {
-    case 'body':
-      return displayBody.value
-    case 'headers':
-      return headerText.value
-    case 'cookies':
-      return legacyCookieString.value
-    case 'timeline':
-      return timelineText.value
+    case "body":
+      return displayBody.value;
+    case "headers":
+      return headerText.value;
+    case "cookies":
+      return legacyCookieString.value;
+    case "timeline":
+      return timelineText.value;
     default:
-      return htmlPreview.value
+      return htmlPreview.value;
   }
 }
 
 const timelineText = computed(() => {
-  const res = props.response
-  if (!res) return ''
+  const res = props.response;
+  if (!res) return "";
   const lines = [
-    t('pages.apiClientResponse.tlStatus', { v: statusText.value }),
-    t('pages.apiClientResponse.tlHttpVersion', { v: res.httpVersion ?? '-' }),
-    t('pages.apiClientResponse.tlMethod', { v: res.method ?? '-' }),
-    t('pages.apiClientResponse.tlFinalUrl', { v: res.finalUrl ?? '-' }),
-    t('pages.apiClientResponse.tlTtfb', { v: formatDuration(res.ttfbMs) }),
-    t('pages.apiClientResponse.tlTotal', { v: formatDuration(res.totalMs) }),
-    t('pages.apiClientResponse.tlSize', { v: formatBytes(res.sizeBytes) }),
-    t('pages.apiClientResponse.tlContentLength', { v: res.contentLengthHeader ?? '-' }),
-    t('pages.apiClientResponse.tlCharset', { v: charsetLabel(res) || '-' }),
-    t('pages.apiClientResponse.tlRedirects', { n: redirects.value.length }),
-  ]
+    t("pages.apiClientResponse.tlStatus", { v: statusText.value }),
+    t("pages.apiClientResponse.tlHttpVersion", { v: res.httpVersion ?? "-" }),
+    t("pages.apiClientResponse.tlMethod", { v: res.method ?? "-" }),
+    t("pages.apiClientResponse.tlFinalUrl", { v: res.finalUrl ?? "-" }),
+    t("pages.apiClientResponse.tlTtfb", { v: formatDuration(res.ttfbMs) }),
+    t("pages.apiClientResponse.tlTotal", { v: formatDuration(res.totalMs) }),
+    t("pages.apiClientResponse.tlSize", { v: formatBytes(res.sizeBytes) }),
+    t("pages.apiClientResponse.tlContentLength", {
+      v: res.contentLengthHeader ?? "-",
+    }),
+    t("pages.apiClientResponse.tlCharset", { v: charsetLabel(res) || "-" }),
+    t("pages.apiClientResponse.tlRedirects", { n: redirects.value.length }),
+  ];
   if (redirects.value.length > 0) {
     lines.push(
-      '',
-      t('pages.apiClientResponse.tlRedirectChain'),
+      "",
+      t("pages.apiClientResponse.tlRedirectChain"),
       ...redirects.value.map((url, i) => `  ${i + 1}. ${url}`),
-    )
+    );
   }
   if (res.errorCode) {
     lines.push(
-      '',
-      t('pages.apiClientResponse.tlErrorCode', { v: res.errorCode }),
-      t('pages.apiClientResponse.tlErrorMessage', { v: res.errorMessage ?? '-' }),
-    )
+      "",
+      t("pages.apiClientResponse.tlErrorCode", { v: res.errorCode }),
+      t("pages.apiClientResponse.tlErrorMessage", {
+        v: res.errorMessage ?? "-",
+      }),
+    );
   }
-  return lines.join('\n')
-})
+  return lines.join("\n");
+});
 </script>
 
 <template>
@@ -360,25 +390,43 @@ const timelineText = computed(() => {
     <!-- 概览条：状态 / 耗时 / 大小 + 版本与最终 URL -->
     <div class="resp__bar">
       <span class="resp__dot" :style="{ background: toneColor }" />
-      <span class="resp__status" :style="{ color: toneColor }">{{ statusText }}</span>
+      <span class="resp__status" :style="{ color: toneColor }">{{
+        statusText
+      }}</span>
 
       <template v-if="response?.ok">
         <el-divider direction="vertical" />
-        <span class="resp__metric" :title="t('pages.apiClientResponse.titleTtfb')">
+        <span
+          class="resp__metric"
+          :title="t('pages.apiClientResponse.titleTtfb')"
+        >
           TTFB <b>{{ formatDuration(response.ttfbMs) }}</b>
         </span>
-        <span class="resp__metric" :title="t('pages.apiClientResponse.titleTotal')">
-          {{ t('pages.apiClientResponse.metricTotal') }}
+        <span
+          class="resp__metric"
+          :title="t('pages.apiClientResponse.titleTotal')"
+        >
+          {{ t("pages.apiClientResponse.metricTotal") }}
           <b>{{ formatDuration(response.totalMs) }}</b>
         </span>
         <span class="resp__metric">
-          {{ t('pages.apiClientResponse.metricSize') }} <b>{{ formatBytes(response.sizeBytes) }}</b>
+          {{ t("pages.apiClientResponse.metricSize") }}
+          <b>{{ formatBytes(response.sizeBytes) }}</b>
         </span>
-        <span v-if="bodyLineCount > 1" class="resp__metric" :title="t('pages.apiClientResponse.metricLines')">
-          {{ t('pages.apiClientResponse.metricLines') }} <b>{{ bodyLineCount }}</b>
+        <span
+          v-if="bodyLineCount > 1"
+          class="resp__metric"
+          :title="t('pages.apiClientResponse.metricLines')"
+        >
+          {{ t("pages.apiClientResponse.metricLines") }}
+          <b>{{ bodyLineCount }}</b>
         </span>
-        <span v-if="response.httpVersion" class="resp__metric">{{ response.httpVersion }}</span>
-        <span v-if="charsetLabel(response)" class="resp__metric">{{ charsetLabel(response) }}</span>
+        <span v-if="response.httpVersion" class="resp__metric">{{
+          response.httpVersion
+        }}</span>
+        <span v-if="charsetLabel(response)" class="resp__metric">{{
+          charsetLabel(response)
+        }}</span>
       </template>
 
       <span class="resp__spacer" />
@@ -390,7 +438,7 @@ const timelineText = computed(() => {
         :disabled="!currentText()"
         @click="copy(currentText(), 'pages.apiClientResponse.targetView')"
       >
-        {{ t('pages.apiClientResponse.btnCopy') }}
+        {{ t("pages.apiClientResponse.btnCopy") }}
       </el-button>
     </div>
 
@@ -402,7 +450,9 @@ const timelineText = computed(() => {
       :closable="false"
       show-icon
       :title="`${response?.errorCode ?? 'Error'} —— ${statusText}`"
-      :description="response?.errorMessage ?? t('pages.apiClientResponse.errNotCompleted')"
+      :description="
+        response?.errorMessage ?? t('pages.apiClientResponse.errNotCompleted')
+      "
     />
 
     <!-- 未发送 -->
@@ -418,12 +468,21 @@ const timelineText = computed(() => {
         <!-- ── 正文 ────────────────────────────────────────────── -->
         <el-tab-pane name="body">
           <template #label>
-            <span>{{ t('pages.apiClientResponse.tabBody') }}<i v-if="languageLabel" class="resp__lang">{{ languageLabel }}</i></span>
+            <span
+              >{{ t("pages.apiClientResponse.tabBody")
+              }}<i v-if="languageLabel" class="resp__lang">{{
+                languageLabel
+              }}</i></span
+            >
           </template>
 
           <div class="resp__tools">
-            <el-checkbox v-model="pretty" size="small">{{ t('pages.apiClientResponse.chkPretty') }}</el-checkbox>
-            <el-checkbox v-model="wrap" size="small">{{ t('pages.apiClientResponse.chkWrap') }}</el-checkbox>
+            <el-checkbox v-model="pretty" size="small">{{
+              t("pages.apiClientResponse.chkPretty")
+            }}</el-checkbox>
+            <el-checkbox v-model="wrap" size="small">{{
+              t("pages.apiClientResponse.chkWrap")
+            }}</el-checkbox>
             <el-input
               v-model="search"
               size="small"
@@ -432,7 +491,9 @@ const timelineText = computed(() => {
               class="resp__search"
             >
               <template #append>
-                <span class="resp__count">{{ search.trim() ? matchCount : '—' }}</span>
+                <span class="resp__count">{{
+                  search.trim() ? matchCount : "—"
+                }}</span>
               </template>
             </el-input>
           </div>
@@ -441,13 +502,20 @@ const timelineText = computed(() => {
 
           <!-- 二进制：图片可预览，其余给字节提示 -->
           <div v-if="response?.bodyIsBinary" class="resp__binary">
-            <img v-if="imagePreviewUrl" :src="imagePreviewUrl" class="resp__image" :alt="t('pages.apiClientResponse.altImage')" />
+            <img
+              v-if="imagePreviewUrl"
+              :src="imagePreviewUrl"
+              class="resp__image"
+              :alt="t('pages.apiClientResponse.altImage')"
+            />
             <div v-else class="resp__binary-hint">
               <el-icon><Document /></el-icon>
               <span>
                 {{
-                  t('pages.apiClientResponse.binaryBody', {
-                    type: response.contentType || t('pages.apiClientResponse.unknownType'),
+                  t("pages.apiClientResponse.binaryBody", {
+                    type:
+                      response.contentType ||
+                      t("pages.apiClientResponse.unknownType"),
                     size: formatBytes(response.sizeBytes),
                   })
                 }}
@@ -460,7 +528,11 @@ const timelineText = computed(() => {
                与其给一个"对不上号"的行号，不如收起来。
                🔴 JSON 着色与搜索高亮**互斥**：两层 v-html 叠在一起会把 <mark> 标签
                一起着色/转义，先到先得 —— 搜索时优先高亮（那是用户此刻要找的）。 -->
-          <div v-else-if="showCodeView" class="resp__code" :class="{ 'is-wrap': wrap }">
+          <div
+            v-else-if="showCodeView"
+            class="resp__code"
+            :class="{ 'is-wrap': wrap }"
+          >
             <div v-if="!wrap" class="resp__gutter mono">{{ gutterText }}</div>
             <pre
               v-if="search.trim()"
@@ -474,17 +546,26 @@ const timelineText = computed(() => {
               :class="{ 'is-wrap': wrap }"
               v-html="jsonHighlighted"
             />
-            <pre v-else class="resp__code-text mono" :class="{ 'is-wrap': wrap }">{{ displayBody }}</pre>
+            <pre
+              v-else
+              class="resp__code-text mono"
+              :class="{ 'is-wrap': wrap }"
+              >{{ displayBody }}</pre>
           </div>
 
-          <pre v-else class="resp__body mono" :class="{ 'is-wrap': wrap }">{{ displayBody }}</pre>
+          <pre v-else class="resp__body mono" :class="{ 'is-wrap': wrap }">{{
+            displayBody
+          }}</pre>
         </el-tab-pane>
 
         <!-- ── 预览 ───────────────────────────────────────────── -->
-        <el-tab-pane :label="t('pages.apiClientResponse.tabPreview')" name="preview">
+        <el-tab-pane
+          :label="t('pages.apiClientResponse.tabPreview')"
+          name="preview"
+        >
           <div class="resp__tools">
             <span class="resp__hint">
-              {{ t('pages.apiClientResponse.previewHint') }}
+              {{ t("pages.apiClientResponse.previewHint") }}
             </span>
           </div>
           <!--
@@ -508,7 +589,12 @@ const timelineText = computed(() => {
         <!-- ── 响应头 ─────────────────────────────────────────── -->
         <el-tab-pane name="headers">
           <template #label>
-            <span>{{ t('pages.apiClientResponse.targetHeaders') }}<i class="resp__lang">{{ response?.headers.length ?? 0 }}</i></span>
+            <span
+              >{{ t("pages.apiClientResponse.targetHeaders")
+              }}<i class="resp__lang">{{
+                response?.headers.length ?? 0
+              }}</i></span
+            >
           </template>
 
           <div class="resp__tools">
@@ -517,41 +603,82 @@ const timelineText = computed(() => {
               size="small"
               @click="copy(headerText, 'pages.apiClientResponse.targetHeaders')"
             >
-              {{ t('pages.apiClientResponse.btnCopyHeaders') }}
+              {{ t("pages.apiClientResponse.btnCopyHeaders") }}
             </el-button>
             <el-button
               link
               size="small"
-              @click="copy(requestHeaderText, 'pages.apiClientResponse.targetRequestHeaders')"
+              @click="
+                copy(
+                  requestHeaderText,
+                  'pages.apiClientResponse.targetRequestHeaders',
+                )
+              "
             >
-              {{ t('pages.apiClientResponse.btnCopyRequestHeaders') }}
+              {{ t("pages.apiClientResponse.btnCopyRequestHeaders") }}
             </el-button>
           </div>
 
-          <el-table :data="response?.headers ?? []" size="small" class="resp__table" stripe>
-            <el-table-column prop="key" :label="t('pages.apiClientResponse.colName')" width="220" />
-            <el-table-column prop="value" :label="t('pages.apiClientResponse.colValue')" show-overflow-tooltip />
+          <el-table
+            :data="response?.headers ?? []"
+            size="small"
+            class="resp__table"
+            stripe
+          >
+            <el-table-column
+              prop="key"
+              :label="t('pages.apiClientResponse.colName')"
+              width="220"
+            />
+            <el-table-column
+              prop="value"
+              :label="t('pages.apiClientResponse.colValue')"
+              show-overflow-tooltip
+            />
             <el-table-column label="" width="70" align="center">
               <template #default="{ row }">
-                <el-tag v-if="row.auto" size="small" type="info" effect="plain">{{
-                  t('pages.apiClientResponse.colAuto')
-                }}</el-tag>
+                <el-tag
+                  v-if="row.auto"
+                  size="small"
+                  type="info"
+                  effect="plain"
+                  >{{ t("pages.apiClientResponse.colAuto") }}</el-tag
+                >
               </template>
             </el-table-column>
           </el-table>
 
           <div class="resp__subtitle">
-            {{ t('pages.apiClientResponse.subRequestHeaders') }}
-            <span class="resp__subhint">{{ t('pages.apiClientResponse.subhintRequestHeaders') }}</span>
+            {{ t("pages.apiClientResponse.subRequestHeaders") }}
+            <span class="resp__subhint">{{
+              t("pages.apiClientResponse.subhintRequestHeaders")
+            }}</span>
           </div>
-          <el-table :data="response?.requestHeaders ?? []" size="small" class="resp__table" stripe>
-            <el-table-column prop="key" :label="t('pages.apiClientResponse.colName')" width="220" />
-            <el-table-column prop="value" :label="t('pages.apiClientResponse.colValue')" show-overflow-tooltip />
+          <el-table
+            :data="response?.requestHeaders ?? []"
+            size="small"
+            class="resp__table"
+            stripe
+          >
+            <el-table-column
+              prop="key"
+              :label="t('pages.apiClientResponse.colName')"
+              width="220"
+            />
+            <el-table-column
+              prop="value"
+              :label="t('pages.apiClientResponse.colValue')"
+              show-overflow-tooltip
+            />
             <el-table-column label="" width="70" align="center">
               <template #default="{ row }">
-                <el-tag v-if="row.auto" size="small" type="info" effect="plain">{{
-                  t('pages.apiClientResponse.colAuto')
-                }}</el-tag>
+                <el-tag
+                  v-if="row.auto"
+                  size="small"
+                  type="info"
+                  effect="plain"
+                  >{{ t("pages.apiClientResponse.colAuto") }}</el-tag
+                >
               </template>
             </el-table-column>
           </el-table>
@@ -560,7 +687,10 @@ const timelineText = computed(() => {
         <!-- ── Cookie ─────────────────────────────────────────── -->
         <el-tab-pane name="cookies">
           <template #label>
-            <span>{{ t('pages.apiClientResponse.tabCookies') }}<i class="resp__lang">{{ parsedCookies.length }}</i></span>
+            <span
+              >{{ t("pages.apiClientResponse.tabCookies")
+              }}<i class="resp__lang">{{ parsedCookies.length }}</i></span
+            >
           </template>
 
           <el-table
@@ -570,23 +700,59 @@ const timelineText = computed(() => {
             class="resp__table"
             stripe
           >
-            <el-table-column prop="name" :label="t('pages.apiClientResponse.colName')" width="180" />
-            <el-table-column prop="value" :label="t('pages.apiClientResponse.colValue')" show-overflow-tooltip />
-            <el-table-column prop="domain" :label="t('pages.apiClientResponse.colDomain')" width="180" show-overflow-tooltip />
-            <el-table-column prop="path" :label="t('pages.apiClientResponse.colPath')" width="90" />
-            <el-table-column :label="t('pages.apiClientResponse.colProps')" width="130">
+            <el-table-column
+              prop="name"
+              :label="t('pages.apiClientResponse.colName')"
+              width="180"
+            />
+            <el-table-column
+              prop="value"
+              :label="t('pages.apiClientResponse.colValue')"
+              show-overflow-tooltip
+            />
+            <el-table-column
+              prop="domain"
+              :label="t('pages.apiClientResponse.colDomain')"
+              width="180"
+              show-overflow-tooltip
+            />
+            <el-table-column
+              prop="path"
+              :label="t('pages.apiClientResponse.colPath')"
+              width="90"
+            />
+            <el-table-column
+              :label="t('pages.apiClientResponse.colProps')"
+              width="130"
+            >
               <template #default="{ row }">
-                <el-tag v-if="row.secure" size="small" effect="plain">Secure</el-tag>
-                <el-tag v-if="row.httpOnly" size="small" effect="plain" type="warning">HttpOnly</el-tag>
-                <el-tag v-if="row.sameSite" size="small" effect="plain" type="info">
+                <el-tag v-if="row.secure" size="small" effect="plain"
+                  >Secure</el-tag
+                >
+                <el-tag
+                  v-if="row.httpOnly"
+                  size="small"
+                  effect="plain"
+                  type="warning"
+                  >HttpOnly</el-tag
+                >
+                <el-tag
+                  v-if="row.sameSite"
+                  size="small"
+                  effect="plain"
+                  type="info"
+                >
                   {{ row.sameSite }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column :label="t('pages.apiClientResponse.colExpires')" width="170">
+            <el-table-column
+              :label="t('pages.apiClientResponse.colExpires')"
+              width="170"
+            >
               <template #default="{ row }">
                 <span class="resp__cell-muted">{{
-                  row.expires || t('pages.apiClientResponse.sessionCookie')
+                  row.expires || t("pages.apiClientResponse.sessionCookie")
                 }}</span>
               </template>
             </el-table-column>
@@ -598,71 +764,119 @@ const timelineText = computed(() => {
           />
 
           <div class="resp__subtitle">
-            {{ t('pages.apiClientResponse.subSetCookie') }}
-            <span class="resp__subhint">{{ t('pages.apiClientResponse.subhintSetCookie') }}</span>
+            {{ t("pages.apiClientResponse.subSetCookie") }}
+            <span class="resp__subhint">{{
+              t("pages.apiClientResponse.subhintSetCookie")
+            }}</span>
             <el-button
               link
               size="small"
-              @click="copy(setCookieRaw.join('\n'), 'pages.apiClientResponse.targetSetCookie')"
+              @click="
+                copy(
+                  setCookieRaw.join('\n'),
+                  'pages.apiClientResponse.targetSetCookie',
+                )
+              "
             >
-              {{ t('pages.apiClientResponse.btnCopy') }}
+              {{ t("pages.apiClientResponse.btnCopy") }}
             </el-button>
           </div>
           <pre class="resp__body mono is-wrap resp__body--sm">{{
-            setCookieRaw.join('\n') || t('pages.apiClientResponse.noneText')
+            setCookieRaw.join("\n") || t("pages.apiClientResponse.noneText")
           }}</pre>
         </el-tab-pane>
 
         <!-- ── 时间线（本版新增）──────────────────────────────── -->
-        <el-tab-pane :label="t('pages.apiClientResponse.tabTimeline')" name="timeline">
+        <el-tab-pane
+          :label="t('pages.apiClientResponse.tabTimeline')"
+          name="timeline"
+        >
           <div class="resp__grid">
             <div class="resp__stat">
-              <span class="resp__stat-label">{{ t('pages.apiClientResponse.statTtfb') }}</span>
-              <span class="resp__stat-value">{{ formatDuration(response?.ttfbMs ?? 0) }}</span>
-              <span class="resp__stat-hint">{{ t('pages.apiClientResponse.hintTtfb') }}</span>
+              <span class="resp__stat-label">{{
+                t("pages.apiClientResponse.statTtfb")
+              }}</span>
+              <span class="resp__stat-value">{{
+                formatDuration(response?.ttfbMs ?? 0)
+              }}</span>
+              <span class="resp__stat-hint">{{
+                t("pages.apiClientResponse.hintTtfb")
+              }}</span>
             </div>
             <div class="resp__stat">
-              <span class="resp__stat-label">{{ t('pages.apiClientResponse.statTotal') }}</span>
-              <span class="resp__stat-value">{{ formatDuration(response?.totalMs ?? 0) }}</span>
-              <span class="resp__stat-hint">{{ t('pages.apiClientResponse.hintTotal') }}</span>
+              <span class="resp__stat-label">{{
+                t("pages.apiClientResponse.statTotal")
+              }}</span>
+              <span class="resp__stat-value">{{
+                formatDuration(response?.totalMs ?? 0)
+              }}</span>
+              <span class="resp__stat-hint">{{
+                t("pages.apiClientResponse.hintTotal")
+              }}</span>
             </div>
             <div class="resp__stat">
-              <span class="resp__stat-label">{{ t('pages.apiClientResponse.statSize') }}</span>
-              <span class="resp__stat-value">{{ formatBytes(response?.sizeBytes ?? 0) }}</span>
+              <span class="resp__stat-label">{{
+                t("pages.apiClientResponse.statSize")
+              }}</span>
+              <span class="resp__stat-value">{{
+                formatBytes(response?.sizeBytes ?? 0)
+              }}</span>
               <span class="resp__stat-hint">
                 {{
-                  t('pages.apiClientResponse.hintSize', {
-                    v: response?.contentLengthHeader || '-',
+                  t("pages.apiClientResponse.hintSize", {
+                    v: response?.contentLengthHeader || "-",
                   })
                 }}
               </span>
             </div>
             <div class="resp__stat">
-              <span class="resp__stat-label">{{ t('pages.apiClientResponse.statRedirects') }}</span>
-              <span class="resp__stat-value">{{
-                t('pages.apiClientResponse.statRedirectsValue', { n: redirects.length })
+              <span class="resp__stat-label">{{
+                t("pages.apiClientResponse.statRedirects")
               }}</span>
-              <span class="resp__stat-hint">{{ t('pages.apiClientResponse.hintRedirects') }}</span>
+              <span class="resp__stat-value">{{
+                t("pages.apiClientResponse.statRedirectsValue", {
+                  n: redirects.length,
+                })
+              }}</span>
+              <span class="resp__stat-hint">{{
+                t("pages.apiClientResponse.hintRedirects")
+              }}</span>
             </div>
           </div>
 
           <div class="resp__kv">
-            <div><span>{{ t('pages.apiClientResponse.kvHttpVersion') }}</span><b>{{ response?.httpVersion || '-' }}</b></div>
-            <div><span>{{ t('pages.apiClientResponse.kvMethod') }}</span><b>{{ response?.method || '-' }}</b></div>
-            <div class="resp__kv-wide">
-              <span>{{ t('pages.apiClientResponse.kvFinalUrl') }}</span><b class="mono">{{ response?.finalUrl || '-' }}</b>
+            <div>
+              <span>{{ t("pages.apiClientResponse.kvHttpVersion") }}</span
+              ><b>{{ response?.httpVersion || "-" }}</b>
             </div>
-            <div><span>{{ t('pages.apiClientResponse.kvCharset') }}</span><b>{{ charsetLabel(response) || '-' }}</b></div>
+            <div>
+              <span>{{ t("pages.apiClientResponse.kvMethod") }}</span
+              ><b>{{ response?.method || "-" }}</b>
+            </div>
+            <div class="resp__kv-wide">
+              <span>{{ t("pages.apiClientResponse.kvFinalUrl") }}</span
+              ><b class="mono">{{ response?.finalUrl || "-" }}</b>
+            </div>
+            <div>
+              <span>{{ t("pages.apiClientResponse.kvCharset") }}</span
+              ><b>{{ charsetLabel(response) || "-" }}</b>
+            </div>
           </div>
 
-          <div v-if="redirects.length" class="resp__subtitle">{{ t('pages.apiClientResponse.subChain') }}</div>
+          <div v-if="redirects.length" class="resp__subtitle">
+            {{ t("pages.apiClientResponse.subChain") }}
+          </div>
           <ol v-if="redirects.length" class="resp__chain">
-            <li v-for="(url, index) in redirects" :key="index" class="mono">{{ url }}</li>
+            <li v-for="(url, index) in redirects" :key="index" class="mono">
+              {{ url }}
+            </li>
           </ol>
 
-          <div v-if="response?.errorCode" class="resp__subtitle">{{ t('pages.apiClientResponse.subError') }}</div>
+          <div v-if="response?.errorCode" class="resp__subtitle">
+            {{ t("pages.apiClientResponse.subError") }}
+          </div>
           <div v-if="response?.errorCode" class="resp__note resp__note--error">
-            {{ response.errorCode }} —— {{ response.errorMessage }}
+            {{ response.errorCode }} —— {{ apiErrorText(response) }}
           </div>
         </el-tab-pane>
       </el-tabs>
@@ -890,8 +1104,11 @@ const timelineText = computed(() => {
     max-height: 420px;
     border-radius: 6px;
     // 透明像素的棋盘格：用 token 保证三主题下都可辨
-    background:
-      repeating-conic-gradient(var(--yd-code-bg) 0% 25%, transparent 0% 50%) 50% / 16px 16px;
+    background: repeating-conic-gradient(
+        var(--yd-code-bg) 0% 25%,
+        transparent 0% 50%
+      )
+      50% / 16px 16px;
   }
 
   &__binary-hint {

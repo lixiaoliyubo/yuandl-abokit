@@ -127,8 +127,8 @@ internal sealed class RecorderOverlaySession
 
         if (displays.Count == 0)
         {
-            // 拿不到显示器列表（几乎不可能）：退化成"整屏"一个覆盖层
-            CreateOverlay(new RecordingDisplay(0, "主显示器", string.Empty), new Rect(
+            // 拿不到显示器列表（几乎不可能）：退化成"整屏"一个覆盖层；名称是数据，前端只按索引显示
+            CreateOverlay(new RecordingDisplay(0, string.Empty, string.Empty), new Rect(
                 0, 0, SystemParameters.PrimaryScreenWidth, SystemParameters.PrimaryScreenHeight));
         }
         else

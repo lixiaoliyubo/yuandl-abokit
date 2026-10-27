@@ -43,7 +43,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(leftPath) || string.IsNullOrWhiteSpace(rightPath))
         {
-            return BridgeResult.FailJson("InvalidPath", "请填写左右两侧的路径");
+            return BridgeResult.FailJson("InvalidPath", string.Empty, "pages.directoryDiff.errors.pathsRequired");
         }
         _ = int.TryParse(maxEntries, out int max);
 
@@ -60,15 +60,20 @@ public sealed partial class NativeBridge
                     max <= 0 ? DirectoryCompareService.DefaultMaxEntries : max)
                 .ConfigureAwait(false);
 
-            if (!string.IsNullOrEmpty(outcome.Error))
+            if (outcome.Failure is not null)
             {
-                return BridgeResult.FailJson("CompareFailed", outcome.Error);
+                // 服务层只给词条键与参数，宿主不再拼中文文案
+                return BridgeResult.FailJson(
+                    "CompareFailed",
+                    outcome.Failure.Detail ?? string.Empty,
+                    outcome.Failure.MessageKey,
+                    outcome.Failure.MessageParams);
             }
             return BridgeResult.OkJson(outcome);
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("CompareFailed", ex.Message);
+            return BridgeResult.FailJson("CompareFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -62,7 +63,7 @@ const { t } = useI18n()
 
 /** 转换为消息。 */
 function toMessage(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
+  return formatHostError(cause)
 }
 
 /* ------------------------------ 基础模式 ------------------------------ */

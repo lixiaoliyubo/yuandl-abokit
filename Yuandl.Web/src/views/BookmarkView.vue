@@ -15,6 +15,7 @@
  * Firefox 需读 `places.sqlite`（SQLite），宿主侧暂未提供解析，故不支持。
  */
 
+import { formatHostError } from '@/api/bridge'
 import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { CopyDocument, Download, FolderOpened, Refresh } from '@element-plus/icons-vue'
@@ -211,7 +212,7 @@ function openBookmark(b: BookmarkItem): void {
   if (!nativeBridgeAvailable) return
   hostApi.native
     .openExternal(b.url)
-    .catch((cause: unknown) => ElMessage.error(t('pages.bookmark.openFailed', { p0: cause instanceof Error ? cause.message : String(cause) })))
+    .catch((cause: unknown) => ElMessage.error(t('pages.bookmark.openFailed', { p0: formatHostError(cause) })))
 }
 
 /* -------------------- 分类管理 -------------------- */
@@ -433,7 +434,7 @@ async function loadBrowserBookmarks(): Promise<void> {
     openFolders.value = Array.from(new Set(result.items.map((i) => i.folder)))
     ElMessage.success(t('pages.bookmark.readCount', { p0: result.items.length }))
   } catch (cause: unknown) {
-    const msg = cause instanceof Error ? cause.message : String(cause)
+    const msg = formatHostError(cause)
     browserError.value = /not found|不存在|ENOENT|路径|NotFound/i.test(msg)
       ? t('pages.bookmark.bookmarkFileNotFound', { p0: currentBrowser.value.label })
       : msg
@@ -554,7 +555,7 @@ async function importToLibrary(): Promise<void> {
     await loadData()
     ElMessage.success(t('pages.bookmark.importDone', { p0: keyToId.size, p1: rows.length }))
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.bookmark.importFailed', { p0: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.bookmark.importFailed', { p0: formatHostError(cause) }))
   } finally {
     importing.value = false
   }

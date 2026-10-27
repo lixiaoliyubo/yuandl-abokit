@@ -11,7 +11,7 @@
  * - 宿主回推的 `payload.message` 是**宿主侧产生的数据**，不翻译（与 Socket 页一致）。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
   alertNoHost: "宿主桥接不可用：数据库同步需在桌面宿主中运行",
@@ -25,6 +25,8 @@ const zh = {
   sectionBasic: "基本信息",
   labelTaskName: "任务名称:",
   labelTaskDesc: "任务描述:",
+  defaultTaskName: "新同步任务",
+  defaultTaskDesc: "请配置同步任务",
   labelSyncMode: "同步模式:",
   labelSyncContent: "同步内容:",
   unitMinutes: "分钟",
@@ -66,14 +68,38 @@ const zh = {
   compareSubtitle: "数据库差异",
   treeStatus: "状态:",
   treeDiff: "差异:",
-  treeTableLabel: "{name} 状态: {status} 差异: {diff}",
-  treeColumnLabel: "{name} {status} {source} → {target} {diff}",
+  diffSummaryText:
+    "新增表 {addedTables}，删除表 {removedTables}，修改表 {modifiedTables}，新增字段 {addedColumns}，删除字段 {removedColumns}，修改字段 {modifiedColumns}",
+  compareStatus: {
+    added: "新增",
+    removed: "删除",
+    modified: "修改",
+    same: "相同",
+  },
+  compareDetail: {
+    targetMissing: "在目标数据库中不存在",
+    sourceMissing: "在源数据库中不存在",
+  },
+  compareField: {
+    type: "类型: {source} → {target}",
+    nullable: "可空: {source} → {target}",
+    primaryKey: "主键: {source} → {target}",
+    length: "长度: {source} → {target}",
+    scale: "小数位数: {source} → {target}",
+    defaultValue: "默认值: {source} → {target}",
+    description: "描述: {source} → {target}",
+  },
   btnClose: "关闭",
   msgSaveOk: "保存成功",
   msgSaveFail: "保存失败：{msg}",
+  msgLoadFail: "读取同步任务失败：{msg}",
+  msgAddFail: "添加同步任务失败：{msg}",
+  msgDeleteFail: "删除同步任务失败：{msg}",
+  msgStopFail: "停止同步失败：{msg}",
   msgTesting: "正在测试{db}连接...",
   msgConnectOk: "{db} 连接成功",
-  msgConnectTimeout: "{db} 连接超时（超过 {seconds} 秒），请检查地址、端口与网络",
+  msgConnectTimeout:
+    "{db} 连接超时（超过 {seconds} 秒），请检查地址、端口与网络",
   msgConnectFail: "{db} 连接失败",
   msgConnectFailDetail: "{db} 连接失败：{msg}",
   msgParseOk: "已成功解析数据库连接字符串",
@@ -104,10 +130,39 @@ const zh = {
   msgSyncStopped: "同步已停止",
   msgCompleted: "同步完成：{name},时间：{time}",
   msgFailed: "同步失败：{msg},时间：{time}",
-} as const
+  /** 宿主进度回推的模板文案（宿主只回 messageKey + 参数） */
+  progress: {
+    syncingTable: "正在同步表：{table}",
+    syncingTableWithRows: "正在同步表：{table}（{synced}/{total}）",
+    completed: "同步完成",
+    cancelled: "用户取消了同步",
+    taskDone: "任务完成",
+  },
+  /** 宿主失败回推的模板文案（宿主只回 messageKey + 参数） */
+  errors: {
+    /** 异常原文（属数据，原样透出，由页面套动作话术） */
+    detail: "{detail}",
+    invalidId: "任务 ID 不合法：{id}",
+    configEmpty: "配置内容为空",
+    configUnparsable: "配置无法解析：{detail}",
+    sourceUnreachable: "源数据库不可用",
+    targetUnreachable: "目标数据库不可用",
+    unsupportedDatabaseType: "不支持的数据库类型：{type}",
+    backupFileNotFound: "找不到备份文件：{path}",
+    backupToolFailed: "备份失败：{detail}",
+    restoreToolFailed: "还原失败：{detail}",
+    backupDirNotWritable: "所选目录没有写入权限：{path}",
+    backupDirWriteError: "所选目录无法写入：{path}（{reason}）",
+    toolNotFound: "找不到 {name}，请确认对应数据库客户端工具是否安装",
+    processStartFailed: "无法启动数据库备份进程",
+    processStartError: "启动数据库备份进程失败：{reason}",
+    invalidConnectionUrl: "PostgreSQL 连接地址格式不正确",
+  },
+} as const;
 
 const en: PageMessages<typeof zh> = {
-  alertNoHost: "Host bridge unavailable: database sync must run inside the desktop host",
+  alertNoHost:
+    "Host bridge unavailable: database sync must run inside the desktop host",
   msgBridgeUnavailable: "Host bridge unavailable",
   statusReady: "Ready",
   btnAddTask: "Add task",
@@ -118,6 +173,8 @@ const en: PageMessages<typeof zh> = {
   sectionBasic: "Basic information",
   labelTaskName: "Task name:",
   labelTaskDesc: "Task description:",
+  defaultTaskName: "New sync task",
+  defaultTaskDesc: "Configure the sync task",
   labelSyncMode: "Sync mode:",
   labelSyncContent: "Sync content:",
   unitMinutes: "minutes",
@@ -159,21 +216,46 @@ const en: PageMessages<typeof zh> = {
   compareSubtitle: "Database differences",
   treeStatus: "Status:",
   treeDiff: "Difference:",
-  treeTableLabel: "{name} Status: {status} Difference: {diff}",
-  treeColumnLabel: "{name} {status} {source} → {target} {diff}",
+  diffSummaryText:
+    "Tables added {addedTables}, removed {removedTables}, modified {modifiedTables}; columns added {addedColumns}, removed {removedColumns}, modified {modifiedColumns}",
+  compareStatus: {
+    added: "Added",
+    removed: "Removed",
+    modified: "Modified",
+    same: "Identical",
+  },
+  compareDetail: {
+    targetMissing: "Does not exist in the target database",
+    sourceMissing: "Does not exist in the source database",
+  },
+  compareField: {
+    type: "Type: {source} → {target}",
+    nullable: "Nullable: {source} → {target}",
+    primaryKey: "Primary key: {source} → {target}",
+    length: "Length: {source} → {target}",
+    scale: "Scale: {source} → {target}",
+    defaultValue: "Default value: {source} → {target}",
+    description: "Description: {source} → {target}",
+  },
   btnClose: "Close",
   msgSaveOk: "Saved",
   msgSaveFail: "Failed to save: {msg}",
+  msgLoadFail: "Failed to load the sync tasks: {msg}",
+  msgAddFail: "Failed to add the sync task: {msg}",
+  msgDeleteFail: "Failed to delete the sync task: {msg}",
+  msgStopFail: "Failed to stop the sync: {msg}",
   msgTesting: "Testing the {db} connection...",
   msgConnectOk: "{db} connected successfully",
-  msgConnectTimeout: "{db} connection timed out (over {seconds} seconds); check the address, port and network",
+  msgConnectTimeout:
+    "{db} connection timed out (over {seconds} seconds); check the address, port and network",
   msgConnectFail: "{db} connection failed",
   msgConnectFailDetail: "{db} connection failed: {msg}",
   msgParseOk: "The database connection string was parsed successfully",
   msgParseFail: "Failed to parse the connection string: {msg}",
   pickBackupDirTitle: "Select the folder to save the backup file",
   pickBackupFileTitle: "Select a database backup file",
-  filterDbBackupDesc: "Database backup files (*.sql;*.bak;*.dump;*.db;*.mdb;*.accdb)",
+  filterDbBackupDesc:
+    "Database backup files (*.sql;*.bak;*.dump;*.db;*.mdb;*.accdb)",
   filterDbBackupPattern: "*.sql;*.bak;*.dump;*.db;*.mdb;*.accdb",
   filterAllDesc: "All files (*.*)",
   filterAllPattern: "*.*",
@@ -197,6 +279,37 @@ const en: PageMessages<typeof zh> = {
   msgSyncStopped: "Sync stopped",
   msgCompleted: "Sync completed: {name}, time: {time}",
   msgFailed: "Sync failed: {msg}, time: {time}",
-}
+  /** 宿主进度回推的模板文案（宿主只回 messageKey + 参数） */
+  progress: {
+    syncingTable: "Syncing table: {table}",
+    syncingTableWithRows: "Syncing table: {table} ({synced}/{total})",
+    completed: "Sync completed",
+    cancelled: "Sync cancelled by the user",
+    taskDone: "Task finished",
+  },
+  /** 宿主失败回推的模板文案（宿主只回 messageKey + 参数） */
+  errors: {
+    /** 异常原文（属数据，原样透出，由页面套动作话术） */
+    detail: "{detail}",
+    invalidId: "Invalid task ID: {id}",
+    configEmpty: "The configuration content is empty",
+    configUnparsable: "The configuration could not be parsed: {detail}",
+    sourceUnreachable: "The source database is unavailable",
+    targetUnreachable: "The target database is unavailable",
+    unsupportedDatabaseType: "Unsupported database type: {type}",
+    backupFileNotFound: "Backup file not found: {path}",
+    backupToolFailed: "Backup failed: {detail}",
+    restoreToolFailed: "Restore failed: {detail}",
+    backupDirNotWritable: "The selected folder is not writable: {path}",
+    backupDirWriteError:
+      "The selected folder cannot be written: {path} ({reason})",
+    toolNotFound:
+      "The command line tool {name} was not found; make sure the corresponding database client is installed",
+    processStartFailed: "The database backup process could not be started",
+    processStartError: "Failed to start the database backup process: {reason}",
+    invalidConnectionUrl: "The PostgreSQL connection URL is malformed",
+  },
+};
 
-export default { zh, en }
+export default { zh, en };
+

@@ -68,26 +68,22 @@
                     x:Name="PinTopmostButton"
                     Click="OnTopmostClick"
                     Content="&#xE718;"
-                    Style="{StaticResource PinToolButton}"
-                    ToolTip="置顶" />
+                    Style="{StaticResource PinToolButton}" />
                 <Button
                     x:Name="PinMaximizeButton"
                     Click="OnMaximizeClick"
                     Content="&#xE922;"
-                    Style="{StaticResource PinToolButton}"
-                    ToolTip="最大化" />
+                    Style="{StaticResource PinToolButton}" />
                 <Button
                     x:Name="PinMinimizeButton"
                     Click="OnMinimizeClick"
                     Content="&#xE921;"
-                    Style="{StaticResource PinToolButton}"
-                    ToolTip="最小化" />
+                    Style="{StaticResource PinToolButton}" />
                 <Button
                     x:Name="PinCloseButton"
                     Click="OnCloseClick"
                     Content="&#xE8BB;"
-                    Style="{StaticResource PinToolButton}"
-                    ToolTip="关闭" />
+                    Style="{StaticResource PinToolButton}" />
             </StackPanel>
         </Border>
         <Border

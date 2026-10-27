@@ -45,7 +45,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception exception)
         {
-            return BridgeResult.FailJson("FontListFailed", exception.Message);
+            return BridgeResult.FailJson("FontListFailed", exception.Message, "pages.host.detail.failed", new { detail = exception.Message });
         }
     });
 
@@ -68,7 +68,7 @@ public sealed partial class NativeBridge
 
         if (!NativeMethods.GetCursorPos(out POINT cursor))
         {
-            return BridgeResult.FailJson("CursorUnavailable", "无法获取光标位置");
+            return BridgeResult.FailJson("CursorUnavailable", string.Empty, "pages.host.errors.CursorUnavailable");
         }
 
         var bounds = GetVirtualScreenBounds();
@@ -87,7 +87,7 @@ public sealed partial class NativeBridge
         using var surface = ScreenSampleSurface.TryCreate(edge, edge);
         if (surface is null)
         {
-            return BridgeResult.FailJson("ScreenUnavailable", "无法创建屏幕采样面");
+            return BridgeResult.FailJson("ScreenUnavailable", string.Empty, "pages.host.errors.ScreenUnavailable");
         }
 
         // 区域贴屏幕外时 BitBlt 会失败/部分失败；先整幅拷一次，失败再逐像素兜底
@@ -125,7 +125,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception exception)
         {
-            return BridgeResult.FailJson("EncodeFailed", exception.Message);
+            return BridgeResult.FailJson("EncodeFailed", exception.Message, "pages.host.detail.failed", new { detail = exception.Message });
         }
 
         return BridgeResult.OkJson(new

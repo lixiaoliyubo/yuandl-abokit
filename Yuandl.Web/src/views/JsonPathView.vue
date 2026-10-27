@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -68,7 +69,7 @@ function runQuery(): void {
     data = JSON.parse(input.value)
   } catch (cause: unknown) {
     error.value = t('pages.jsonPath.errors.jsonParse', {
-      msg: cause instanceof Error ? cause.message : String(cause),
+      msg: formatHostError(cause),
     })
     return
   }
@@ -80,7 +81,7 @@ function runQuery(): void {
   } catch (cause: unknown) {
     // 表达式写一半必然报错，这里不清空结果，否则每敲一个字符就闪一下
     error.value = t('pages.jsonPath.errors.expression', {
-      msg: cause instanceof Error ? cause.message : String(cause),
+      msg: formatHostError(cause),
     })
   }
 }
@@ -117,7 +118,7 @@ async function copyText(text: string, label: string): Promise<void> {
     ElMessage.success(t('pages.jsonPath.copyDone', { label }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.jsonPath.copyFailed', {
-      msg: cause instanceof Error ? cause.message : String(cause),
+      msg: formatHostError(cause),
     }))
   }
 }
@@ -130,7 +131,7 @@ async function pasteJson(): Promise<void> {
       : await navigator.clipboard.readText()
   } catch (cause: unknown) {
     ElMessage.error(t('pages.jsonPath.pasteFailed', {
-      msg: cause instanceof Error ? cause.message : String(cause),
+      msg: formatHostError(cause),
     }))
   }
 }
@@ -159,7 +160,7 @@ async function openFile(): Promise<void> {
     ElMessage.success(t('pages.jsonPath.readOk', { path: file.path }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.jsonPath.readFailed', {
-      msg: cause instanceof Error ? cause.message : String(cause),
+      msg: formatHostError(cause),
     }))
   }
 }

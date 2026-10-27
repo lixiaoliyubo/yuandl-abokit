@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -40,7 +41,7 @@ async function onCopy(): Promise<void> {
     await navigator.clipboard.writeText(output.value)
     ElMessage.success(t('pages.uuidGenerator.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.uuidGenerator.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.uuidGenerator.copyFailed', { msg: formatHostError(cause) }))
   }
 }
 </script>

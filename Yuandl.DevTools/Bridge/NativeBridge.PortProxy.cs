@@ -95,7 +95,7 @@ public sealed partial class NativeBridge
             (string Code, string Message)? invalid = ValidateRule(store, 0, localPort, remoteHost, remotePort);
             if (invalid is not null)
             {
-                return Task.FromResult(BridgeResult.FailJson(invalid.Value.Code, invalid.Value.Message));
+                return Task.FromResult(BridgeResult.FailJson(invalid.Value.Code, string.Empty));
             }
 
             var entity = new PortProxyEntity
@@ -111,7 +111,7 @@ public sealed partial class NativeBridge
             int id = store.Insert(entity);
             return Task.FromResult(id > 0
                 ? BridgeResult.OkJson(new { id })
-                : BridgeResult.FailJson("InsertFailed", "新增失败"));
+                : BridgeResult.FailJson("InsertFailed", string.Empty, "pages.host.errors.InsertFailed"));
         }
     }
 
@@ -127,7 +127,7 @@ public sealed partial class NativeBridge
     {
         if (!TryReadId(id, out int ruleId))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidId", $"规则 ID 不合法：{id}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidId", string.Empty, "pages.host.errors.InvalidId"));
         }
 
         lock (_portProxyGate)
@@ -141,13 +141,13 @@ public sealed partial class NativeBridge
             (string Code, string Message)? invalid = ValidateRule(store, ruleId, localPort, remoteHost, remotePort);
             if (invalid is not null)
             {
-                return Task.FromResult(BridgeResult.FailJson(invalid.Value.Code, invalid.Value.Message));
+                return Task.FromResult(BridgeResult.FailJson(invalid.Value.Code, string.Empty));
             }
 
             PortProxyEntity? entity = store.QueryAll().FirstOrDefault(a => a.Id == ruleId);
             if (entity is null)
             {
-                return Task.FromResult(BridgeResult.FailJson("NotFound", $"找不到规则 {ruleId}"));
+                return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.errors.NotFound"));
             }
 
             entity.LocalPort = localPort.Trim();
@@ -168,7 +168,7 @@ public sealed partial class NativeBridge
     {
         if (!TryReadId(id, out int ruleId))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidId", $"规则 ID 不合法：{id}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidId", string.Empty, "pages.host.errors.InvalidId"));
         }
 
         lock (_portProxyGate)
@@ -196,7 +196,7 @@ public sealed partial class NativeBridge
     {
         if (!TryReadId(id, out int ruleId))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidId", $"规则 ID 不合法：{id}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidId", string.Empty, "pages.host.errors.InvalidId"));
         }
 
         lock (_portProxyGate)
@@ -210,7 +210,7 @@ public sealed partial class NativeBridge
             PortProxyEntity? rule = store.QueryAll().FirstOrDefault(a => a.Id == ruleId);
             if (rule is null)
             {
-                return Task.FromResult(BridgeResult.FailJson("NotFound", $"找不到规则 {ruleId}"));
+                return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.errors.NotFound"));
             }
 
             bool started = GetOrCreateForwardingLocked()
@@ -225,7 +225,7 @@ public sealed partial class NativeBridge
     {
         if (!TryReadId(id, out int ruleId))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidId", $"规则 ID 不合法：{id}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidId", string.Empty, "pages.host.errors.InvalidId"));
         }
 
         lock (_portProxyGate)
@@ -292,8 +292,15 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>把转发日志转成 <c>portproxy.log</c> 消息（时间戳前缀由页面拼）。</summary>
-    private void OnPortProxyLog(int id, string message) =>
-        _eventHub.Publish(HostMessageNames.PortProxyLog, new { id, message });
+    private void OnPortProxyLog(PortForwardLogEntry entry) =>
+        _eventHub.Publish(HostMessageNames.PortProxyLog, new
+        {
+            id = entry.Id,
+            message = entry.Detail ?? string.Empty,
+            // 有限模板只回词条键 + 参数，界面文案由前端渲染
+            messageKey = entry.MessageKey,
+            messageParams = entry.MessageParams,
+        });
 
     /// <summary>
     /// 校验一条规则；通过返回 <c>null</c>，否则返回 (错误码, 原始说明)。
@@ -312,17 +319,17 @@ public sealed partial class NativeBridge
     {
         if (!int.TryParse(localPort?.Trim(), out int local) || !PortForwardingService.ValidatePort(local))
         {
-            return ("InvalidLocalPort", "本地端口必须是 1-65535 之间的数字");
+            return ("InvalidLocalPort", "Local port must be a number between 1 and 65535");
         }
 
         if (!int.TryParse(remotePort?.Trim(), out int remote) || !PortForwardingService.ValidatePort(remote))
         {
-            return ("InvalidRemotePort", "远程端口必须是 1-65535 之间的数字");
+            return ("InvalidRemotePort", "Remote port must be a number between 1 and 65535");
         }
 
         if (string.IsNullOrWhiteSpace(remoteHost))
         {
-            return ("EmptyRemoteHost", "远程主机不能为空");
+            return ("EmptyRemoteHost", "Remote host cannot be empty");
         }
 
         // 比端口数值而不是字符串（'080' 与 '80' 视为同一个端口）
@@ -330,12 +337,12 @@ public sealed partial class NativeBridge
             .Any(a => a.Id != selfId && int.TryParse(a.LocalPort, out int exist) && exist == local);
         if (duplicated)
         {
-            return ("DuplicateLocalPort", $"本地端口 {local} 已被使用");
+            return ("DuplicateLocalPort", $"Local port {local} is already in use");
         }
 
         if (PortForwardingService.IsPortInUse(local))
         {
-            return ("LocalPortInUse", $"本地端口 {local} 已被其他程序占用");
+            return ("LocalPortInUse", $"Local port {local} is taken by another program");
         }
 
         return null;

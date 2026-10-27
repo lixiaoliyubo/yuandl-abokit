@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -27,7 +28,7 @@ async function launch(tool: SystemTool): Promise<void> {
     await hostApi.native.shellRun(tool.exe, tool.args, tool.workingDirectory ?? '')
   } catch (cause: unknown) {
     ElMessage.error(t('pages.systemTool.messages.launchFailed', {
-      msg: cause instanceof Error ? cause.message : String(cause),
+      msg: formatHostError(cause),
     }))
   }
 }

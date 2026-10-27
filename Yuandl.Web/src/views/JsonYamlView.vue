@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -78,7 +79,7 @@ const SAMPLE_JSON = `{
 
 /** 转换为消息。 */
 function toMessage(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
+  return formatHostError(cause)
 }
 
 /** 设置错误描述（词条 key + 参数） */

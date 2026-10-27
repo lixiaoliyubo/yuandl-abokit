@@ -151,28 +151,28 @@ public sealed partial class NativeBridge
         }
         catch (JsonException ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidOptions", $"参数解析失败：{ex.Message}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidOptions", string.Empty, "pages.host.errors.InvalidOptions"));
         }
 
         if (request is null)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidOptions", "参数为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidOptions", string.Empty, "pages.host.errors.InvalidOptions"));
         }
 
         // 保存路径校验：路径必填
         if (string.IsNullOrWhiteSpace(request.SaveFilePath))
         {
-            return Task.FromResult(BridgeResult.FailJson("NoSavePath", "请先选择保存文件路径"));
+            return Task.FromResult(BridgeResult.FailJson("NoSavePath", string.Empty, "pages.host.errors.NoSavePath"));
         }
 
         if (request.Framerate is < 1 or > 240)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidFramerate", "帧率需在 1–240 之间"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidFramerate", string.Empty, "pages.host.errors.InvalidFramerate"));
         }
 
         if (request.Bitrate is < 100 or > 200000)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidBitrate", "比特率需在 100–200000 kbps 之间"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidBitrate", string.Empty, "pages.host.errors.InvalidBitrate"));
         }
 
         RecorderOverlaySession session = GetOrCreateRecorderSession(_dispatcher);
@@ -187,7 +187,7 @@ public sealed partial class NativeBridge
 
         if (session.IsActive)
         {
-            return Task.FromResult(BridgeResult.FailJson("Busy", "已有一个进行中的录制会话"));
+            return Task.FromResult(BridgeResult.FailJson("Busy", string.Empty, "pages.host.errors.Busy"));
         }
 
         RecorderOptions options = request.ToOptions();
@@ -222,7 +222,7 @@ public sealed partial class NativeBridge
         RecorderOverlaySession? session = _recorderSession;
         if (session is null || !session.IsActive)
         {
-            return Task.FromResult(BridgeResult.FailJson("NoSession", "当前没有进行中的录制会话"));
+            return Task.FromResult(BridgeResult.FailJson("NoSession", string.Empty, "pages.host.errors.NoSession"));
         }
 
         _dispatcher.Invoke(() =>
@@ -252,7 +252,7 @@ public sealed partial class NativeBridge
         RecorderOverlaySession? session = _recorderSession;
         if (session is null || !session.IsActive)
         {
-            return Task.FromResult(BridgeResult.FailJson("NoSession", "当前没有进行中的录制会话"));
+            return Task.FromResult(BridgeResult.FailJson("NoSession", string.Empty, "pages.host.errors.NoSession"));
         }
 
         _dispatcher.Invoke(() => session.Cancel());

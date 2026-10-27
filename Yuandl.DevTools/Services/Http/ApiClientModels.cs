@@ -223,8 +223,14 @@ internal sealed class ApiHttpResult
     /// <summary>失败时的机器可读错误码（<c>Timeout</c> / <c>TlsError</c> / <c>NetworkError</c> / <c>Canceled</c> / <c>InvalidUrl</c> / <c>FileMissing</c>）。</summary>
     public string? ErrorCode { get; init; }
 
-    /// <summary>失败时的面向用户说明。</summary>
+    /// <summary>失败时的面向用户说明（🔴 宿主自撰文案已迁空，改由 <see cref="ErrorMessageKey"/> 渲染；此处仅异常原文）</summary>
     public string? ErrorMessage { get; init; }
+
+    /// <summary>失败原因的**词条键**（前端按当前语言渲染，如 <c>pages.apiClientResponse.err.timeout</c>）。</summary>
+    public string? ErrorMessageKey { get; init; }
+
+    /// <summary>失败原因的词条参数。</summary>
+    public object? ErrorMessageParams { get; init; }
 
     /// <summary>状态码；未拿到响应时为 0。</summary>
     public int StatusCode { get; init; }

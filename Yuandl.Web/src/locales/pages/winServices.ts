@@ -5,10 +5,9 @@
  *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
-
   tabServices: "Windows 服务",
   tabTasks: "计划任务",
   searchPlaceholder: "搜索名称…",
@@ -41,11 +40,14 @@ const zh = {
   taskOk: "{verb}成功",
   loadServicesFailed: "读取服务失败：{msg}",
   loadTasksFailed: "读取计划任务失败：{msg}",
-  readyState: '准备就绪',
-} as const
+  readyState: "准备就绪",
+  errors: {
+    serviceNameRequired: "服务名不能为空",
+    taskNameRequired: "任务名不能为空",
+  },
+} as const;
 
 const en: PageMessages<typeof zh> = {
-
   tabServices: "Windows services",
   tabTasks: "Scheduled tasks",
   searchPlaceholder: "Search by name…",
@@ -71,14 +73,19 @@ const en: PageMessages<typeof zh> = {
   statusStarting: "Starting",
   statusStopping: "Stopping",
   confirmTitle: "Confirm",
-  confirmService: "{verb} the service \"{name}\" ({id})?",
-  confirmTask: "{verb} the task \"{name}\"?",
+  confirmService: '{verb} the service "{name}" ({id})?',
+  confirmTask: '{verb} the task "{name}"?',
   serviceOk: "{verb} succeeded, current status: {status}",
   serviceFailed: "{verb} failed: {msg}",
   taskOk: "{verb} succeeded",
   loadServicesFailed: "Failed to load services: {msg}",
   loadTasksFailed: "Failed to load scheduled tasks: {msg}",
-  readyState: 'Ready',
-}
+  readyState: "Ready",
+  errors: {
+    serviceNameRequired: "The service name cannot be empty",
+    taskNameRequired: "The task name cannot be empty",
+  },
+};
 
-export default { zh, en }
+export default { zh, en };
+

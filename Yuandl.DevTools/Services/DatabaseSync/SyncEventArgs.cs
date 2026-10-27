@@ -30,9 +30,19 @@ public class SyncEventArgs : EventArgs
     public SyncStatusEnum Status { get; set; } = SyncStatusEnum.Waiting;
 
     /// <summary>
-    /// 消息
+    /// 消息（仅异常原文；模板化文案走 <see cref="MessageKey"/>）
     /// </summary>
     public string Message { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 界面文案词条 key（宿主只回标识，文案在前端词条里）
+    /// </summary>
+    public string? MessageKey { get; set; }
+
+    /// <summary>
+    /// 词条占位符参数
+    /// </summary>
+    public Dictionary<string, string>? MessageParams { get; set; }
 
     /// <summary>
     /// 是否完成（字段名拼写原样保留，前端按此对接）

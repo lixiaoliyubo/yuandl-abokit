@@ -1,5 +1,4 @@
 <script setup lang="ts">
-
 /**
  * 应用设置。
  * ----------------------------------------------------------------------------
@@ -64,13 +63,14 @@
  * 不给保存时自动探测：连通性由用户点「测试连接」显式触发（探测本身要真实搜一次）。
  */
 
-import { computed, onMounted, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowRight, Check } from '@element-plus/icons-vue'
-import { useI18n } from 'vue-i18n'
+import { computed, onMounted, ref } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { ArrowRight, Check } from "@element-plus/icons-vue";
+import { useI18n } from "vue-i18n";
 
-import { hostApi, isDomainAvailable } from '@/api/host'
-import { useFontStore, FONT_SCALES } from '@/stores/font'
+import { hostApi, isDomainAvailable } from "@/api/host";
+import { formatHostError } from "@/api/bridge";
+import { useFontStore, FONT_SCALES } from "@/stores/font";
 import type {
   AboutInfo,
   AiConnectTestResult,
@@ -79,16 +79,43 @@ import type {
   AppSettingsResult,
   DatabaseTestResult,
   ToolPathCheckResult,
-} from '@/types/host'
+} from "@/types/host";
 defineOptions({ name: "settings" });
 
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n();
 
-const nativeBridgeAvailable = isDomainAvailable('native')
-const fileBridgeAvailable = isDomainAvailable('file')
+const nativeBridgeAvailable = isDomainAvailable("native");
+const fileBridgeAvailable = isDomainAvailable("file");
 
 /* ---- 全局字号（原「全局字号设置」独立页并入；localStorage 持久化，与 appsettings 无关） ---- */
-const font = useFontStore()
+const font = useFontStore();
+
+/**
+ * 把宿主返回的「结果文本」渲染成当前语言。
+ *
+ * 🔴 宿主优先给 `messageKey`（界面文案归前端）；只给 `message` 时那是
+ *    外部 API 的错误或异常原文 —— 属数据，原样显示，不翻译。
+ */
+function resultText(
+  result:
+    | {
+        message?: string | null;
+        messageKey?: string | null;
+        messageParams?: Record<string, string | number> | null;
+      }
+    | null
+    | undefined,
+): string {
+  if (!result) {
+    return "";
+  }
+
+  if (result.messageKey && te(result.messageKey)) {
+    return t(result.messageKey, result.messageParams ?? {});
+  }
+
+  return result.message ?? "";
+}
 
 /**
  * 字号档位 → 显示名（走词条，切语言自动重算）。
@@ -98,12 +125,12 @@ const font = useFontStore()
  *    在本页自建一份「档位 → 词条」的显示名映射。
  */
 const fontScaleLabels = computed<Record<string, string>>(() => ({
-  md: t('pages.settings.appearance.scale.md'),
-  lg: t('pages.settings.appearance.scale.lg'),
-  xl: t('pages.settings.appearance.scale.xl'),
-  xxl: t('pages.settings.appearance.scale.xxl'),
-  xxxl: t('pages.settings.appearance.scale.xxxl'),
-}))
+  md: t("pages.settings.appearance.scale.md"),
+  lg: t("pages.settings.appearance.scale.lg"),
+  xl: t("pages.settings.appearance.scale.xl"),
+  xxl: t("pages.settings.appearance.scale.xxl"),
+  xxxl: t("pages.settings.appearance.scale.xxxl"),
+}));
 
 /**
  * 列表连接符 —— 中文用「、」，英文用「, 」。
@@ -111,7 +138,7 @@ const fontScaleLabels = computed<Record<string, string>>(() => ({
  * 🔴 只用于**分隔展示项**（保存的段名、模型清单），项本身是数据。
  */
 function joinList(items: string[]): string {
-  return items.join(locale.value === 'en-US' ? ', ' : '、')
+  return items.join(locale.value === "en-US" ? ", " : "、");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -120,12 +147,29 @@ function joinList(items: string[]): string {
 /* -------------------------------------------------------------------------- */
 
 /** 历史遗留的 localStorage 折叠状态键 —— 启动时清理残留用。 */
-const LEGACY_COLLAPSE_KEY = 'yd-settings-collapsed'
+const LEGACY_COLLAPSE_KEY = "yd-settings-collapsed";
 
 /** `App:SettingsCollapsed` 的键 —— 与模板里的卡片一一对应。 */
-type CardKey = 'app' | 'appearance' | 'features' | 'tools' | 'ai' | 'cloud' | 'database' | 'about'
+type CardKey =
+  | "app"
+  | "appearance"
+  | "features"
+  | "tools"
+  | "ai"
+  | "cloud"
+  | "database"
+  | "about";
 
-const CARD_KEYS: readonly CardKey[] = ['app', 'appearance', 'features', 'tools', 'ai', 'cloud', 'database', 'about']
+const CARD_KEYS: readonly CardKey[] = [
+  "app",
+  "appearance",
+  "features",
+  "tools",
+  "ai",
+  "cloud",
+  "database",
+  "about",
+];
 
 /** 出厂默认：只展开第一张（进页面就有东西看），其余收起；新卡片默认展开，免得用户找不到入口。 */
 const COLLAPSE_DEFAULT: Record<CardKey, boolean> = {
@@ -137,7 +181,7 @@ const COLLAPSE_DEFAULT: Record<CardKey, boolean> = {
   cloud: false,
   database: true,
   about: true,
-}
+};
 
 /**
  * 把配置里读到的原始值收成一份合法状态。
@@ -146,21 +190,21 @@ const COLLAPSE_DEFAULT: Record<CardKey, boolean> = {
  * 直接 `{...default, ...raw}` 会把 `"tools": "true"`（字符串）这种脏值带进界面。
  */
 function parseCollapsed(raw: unknown): Record<CardKey, boolean> {
-  const result = { ...COLLAPSE_DEFAULT }
-  if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) {
-    return result
+  const result = { ...COLLAPSE_DEFAULT };
+  if (raw == null || typeof raw !== "object" || Array.isArray(raw)) {
+    return result;
   }
 
-  const source = raw as Record<string, unknown>
+  const source = raw as Record<string, unknown>;
   for (const key of CARD_KEYS) {
-    if (typeof source[key] === 'boolean') {
-      result[key] = source[key]
+    if (typeof source[key] === "boolean") {
+      result[key] = source[key];
     }
   }
-  return result
+  return result;
 }
 
-const collapsed = ref<Record<CardKey, boolean>>({ ...COLLAPSE_DEFAULT })
+const collapsed = ref<Record<CardKey, boolean>>({ ...COLLAPSE_DEFAULT });
 
 /**
  * 把当前折叠状态写回 `appsettings.json`。
@@ -171,47 +215,51 @@ const collapsed = ref<Record<CardKey, boolean>>({ ...COLLAPSE_DEFAULT })
  */
 async function persistCollapsed(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    return
+    return;
   }
 
   try {
-    await hostApi.native.saveAppSettings({ App: { SettingsCollapsed: { ...collapsed.value } } })
+    await hostApi.native.saveAppSettings({
+      App: { SettingsCollapsed: { ...collapsed.value } },
+    });
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.settings.msg.saveCollapseFailed', { msg: messageOf(cause) }))
+    ElMessage.error(
+      t("pages.settings.msg.saveCollapseFailed", { msg: messageOf(cause) }),
+    );
   }
 }
 
 /** 切换卡片。 */
 function toggleCard(key: CardKey): void {
-  collapsed.value[key] = !collapsed.value[key]
-  void persistCollapsed()
+  collapsed.value[key] = !collapsed.value[key];
+  void persistCollapsed();
 }
 
 /** 切换全部。 */
 function toggleAll(expand: boolean): void {
   for (const key of CARD_KEYS) {
-    collapsed.value[key] = !expand
+    collapsed.value[key] = !expand;
   }
-  void persistCollapsed()
+  void persistCollapsed();
 }
 
 /** 读取旧版折叠的。 */
 function readLegacyCollapsed(): Record<CardKey, boolean> | null {
   try {
-    const raw = localStorage.getItem(LEGACY_COLLAPSE_KEY)
+    const raw = localStorage.getItem(LEGACY_COLLAPSE_KEY);
     if (!raw) {
-      return null
+      return null;
     }
-    return parseCollapsed(JSON.parse(raw))
+    return parseCollapsed(JSON.parse(raw));
   } catch {
-    return null
+    return null;
   }
 }
 
 /** 清空旧版折叠的。 */
 function clearLegacyCollapsed(): void {
   try {
-    localStorage.removeItem(LEGACY_COLLAPSE_KEY)
+    localStorage.removeItem(LEGACY_COLLAPSE_KEY);
   } catch {
     /* localStorage 不可用（沙箱/隐私模式）—— 本来也没有旧值可迁 */
   }
@@ -221,27 +269,30 @@ function clearLegacyCollapsed(): void {
 /* 状态                                                                         */
 /* -------------------------------------------------------------------------- */
 
-const loading = ref(false)
-const saving = ref(false)
+const loading = ref(false);
+const saving = ref(false);
 
-const settings = ref<AppSettingsResult | null>(null)
+const settings = ref<AppSettingsResult | null>(null);
 
 const appSettings = ref({
   restoreLastRoute: true,
   minimizeToTrayOnClose: true,
   enableDiagnostics: true,
-})
+});
 
-const featureFlags = ref<Array<{ key: string; value: boolean }>>([])
-const newFeatureKey = ref('')
+const featureFlags = ref<Array<{ key: string; value: boolean }>>([]);
+const newFeatureKey = ref("");
 
 /* ---- 工具路径 ---- */
 
 /** 工具路径段的写法：标准对象形态 `{ Path }`，或手写常用的一行字符串。 */
-type ToolPathShape = 'object' | 'flat'
+type ToolPathShape = "object" | "flat";
 
-const toolPaths = ref({ ffmpeg: '', adb: '' })
-const toolChecks = ref<Record<string, ToolPathCheckResult | null>>({ ffmpeg: null, adb: null })
+const toolPaths = ref({ ffmpeg: "", adb: "" });
+const toolChecks = ref<Record<string, ToolPathCheckResult | null>>({
+  ffmpeg: null,
+  adb: null,
+});
 
 /**
  * 工具类型 → 配置段名。
@@ -250,10 +301,13 @@ const toolChecks = ref<Record<string, ToolPathCheckResult | null>>({ ffmpeg: nul
  * 小写 kind（`CheckToolPath` 的入参）。混用是踩过的坑 —— 拿 `Ffmpeg` 去索引
  * 以小写为键的形状表会取到 `undefined`，于是"简写形态"判定永远不成立。
  */
-const TOOL_SECTIONS = { ffmpeg: 'Ffmpeg', adb: 'Adb' } as const
+const TOOL_SECTIONS = { ffmpeg: "Ffmpeg", adb: "Adb" } as const;
 
 /** 两个工具段各自在文件里的写法 —— 保存时按它回写，免得把用户的简写改成对象形态。 */
-const toolShapes = ref<Record<'ffmpeg' | 'adb', ToolPathShape>>({ ffmpeg: 'object', adb: 'object' })
+const toolShapes = ref<Record<"ffmpeg" | "adb", ToolPathShape>>({
+  ffmpeg: "object",
+  adb: "object",
+});
 
 /**
  * 从配置里取出一个工具路径段的**值与写法**。
@@ -262,14 +316,14 @@ const toolShapes = ref<Record<'ffmpeg' | 'adb', ToolPathShape>>({ ffmpeg: 'objec
  * 只认 `{ Path }` 会让输入框恒为空（"设置页没加载配置"的假象）。
  */
 function readToolPath(raw: unknown): { value: string; shape: ToolPathShape } {
-  if (typeof raw === 'string') {
-    return { value: raw, shape: 'flat' }
+  if (typeof raw === "string") {
+    return { value: raw, shape: "flat" };
   }
-  if (raw != null && typeof raw === 'object' && !Array.isArray(raw)) {
-    const path = (raw as Record<string, unknown>).Path
-    return { value: typeof path === 'string' ? path : '', shape: 'object' }
+  if (raw != null && typeof raw === "object" && !Array.isArray(raw)) {
+    const path = (raw as Record<string, unknown>).Path;
+    return { value: typeof path === "string" ? path : "", shape: "object" };
   }
-  return { value: '', shape: 'object' }
+  return { value: "", shape: "object" };
 }
 
 /**
@@ -279,16 +333,20 @@ function readToolPath(raw: unknown): { value: string; shape: ToolPathShape } {
  * `{"0":"D","1":":",…}` 这种把路径拆成字符的垃圾对象，而合并是"整段替换"，原文一并丢。
  */
 function sectionObject(name: string): Record<string, unknown> {
-  const raw = (settings.value?.sections as Record<string, unknown> | undefined)?.[name]
-  return raw != null && typeof raw === 'object' && !Array.isArray(raw)
+  const raw = (
+    settings.value?.sections as Record<string, unknown> | undefined
+  )?.[name];
+  return raw != null && typeof raw === "object" && !Array.isArray(raw)
     ? { ...(raw as Record<string, unknown>) }
-    : {}
+    : {};
 }
 
 /** 该段当前是否为**对象形态**（`{ Path: … }`）—— 决定保存时是"合并写回"还是"整值写回"。 */
 function isSectionObject(name: string): boolean {
-  const raw = (settings.value?.sections as Record<string, unknown> | undefined)?.[name]
-  return raw != null && typeof raw === 'object' && !Array.isArray(raw)
+  const raw = (
+    settings.value?.sections as Record<string, unknown> | undefined
+  )?.[name];
+  return raw != null && typeof raw === "object" && !Array.isArray(raw);
 }
 
 /**
@@ -298,8 +356,8 @@ function isSectionObject(name: string): boolean {
  * 什么"只有一处实现；同时统一挡住脏值（数字/数组/对象）不至于把非字符串塞进输入框。
  */
 function sectionString(name: string, key: string): string {
-  const value = sectionObject(name)[key]
-  return typeof value === 'string' ? value : ''
+  const value = sectionObject(name)[key];
+  return typeof value === "string" ? value : "";
 }
 
 /**
@@ -309,40 +367,55 @@ function sectionString(name: string, key: string): string {
  * · 其余（简写字符串 / 段缺失 / 脏值）：整值写回 —— 有值写字符串、清空写 `null`（= 删段）。
  *   脏值也走这一支：数字 / 数组被一个正常路径覆盖掉，而不是被展开成垃圾对象。
  */
-function buildToolPathPatch(kind: 'ffmpeg' | 'adb', path: string): unknown {
-  const section = TOOL_SECTIONS[kind]
-  const trimmed = path.trim() || null
+function buildToolPathPatch(kind: "ffmpeg" | "adb", path: string): unknown {
+  const section = TOOL_SECTIONS[kind];
+  const trimmed = path.trim() || null;
 
-  if (toolShapes.value[kind] === 'flat' || !isSectionObject(section)) {
-    return trimmed
+  if (toolShapes.value[kind] === "flat" || !isSectionObject(section)) {
+    return trimmed;
   }
 
-  return { ...sectionObject(section), Path: trimmed }
+  return { ...sectionObject(section), Path: trimmed };
 }
 
 /* ---- AI 供应商 ---- */
 
 /** 注册表里的供应商（内置 + 自定义）。 */
-const providers = ref<AiProviderEntry[]>([])
+const providers = ref<AiProviderEntry[]>([]);
 /** 预置模板（一键填充）。 */
-const templates = ref<AiProviderTemplate[]>([])
+const templates = ref<AiProviderTemplate[]>([]);
 
 /** 每个供应商的表单态（Key 只写不读；模型名与基地址可改）。 */
 const providerForms = ref<
-  Record<string, { key: string; model: string; baseUrl: string; testing: boolean; result: AiConnectTestResult | null }>
->({})
+  Record<
+    string,
+    {
+      key: string;
+      model: string;
+      baseUrl: string;
+      testing: boolean;
+      result: AiConnectTestResult | null;
+    }
+  >
+>({});
 
 /**
  * 基地址输入框的占位文案。
  * 🔴 走常量而不是直接写在模板属性里：模板静态属性值含 `//` 会被 Volar 误当注释，
  * 导致该行之后 `v-for` 作用域丢失（TS2304）。改成绑定表达式即可规避。
  */
-const BASE_URL_PLACEHOLDER = 'https://api.example.com/v1/'
+const BASE_URL_PLACEHOLDER = "https://api.example.com/v1/";
 
 /** 新增供应商对话框。 */
-const providerDialogVisible = ref(false)
-const providerDraft = ref({ templateKey: '', name: '', baseUrl: '', model: '', apiKey: '' })
-const providerSaving = ref(false)
+const providerDialogVisible = ref(false);
+const providerDraft = ref({
+  templateKey: "",
+  name: "",
+  baseUrl: "",
+  model: "",
+  apiKey: "",
+});
+const providerSaving = ref(false);
 
 /* ---- 云音乐 ---- */
 
@@ -351,29 +424,34 @@ const providerSaving = ref(false)
  * 🔴 走常量而不是直接写在模板属性里：模板静态属性值含 `//` 会被 Volar 误当注释，
  * 导致该行之后的作用域丢失（TS2304）。所有含 `//` 的文案都必须绑定。
  */
-const CLOUD_API_PLACEHOLDER = 'http://localhost:5050'
+const CLOUD_API_PLACEHOLDER = "http://localhost:5050";
 
 /**
  * 云音乐接口说明文案（走词条）。
  * 🔴 词条里的字面花括号 `{地址}` 必须转义成 `\{地址\}` ——
  * 否则 vue-i18n 把它当具名占位符解析，非 ASCII 标识符直接抛编译错误。
  */
-const cloudApiHint = computed(() => t('pages.settings.cloud.hint'))
+const cloudApiHint = computed(() => t("pages.settings.cloud.hint"));
 
 /** 云音乐接口连通性探测结果（宿主 `CloudProbe` 的 camelCase 投影）。 */
 interface CloudProbeResult {
-  ok: boolean
-  message: string
-  latencyMs: number
-  songCount: number
+  ok: boolean;
+  latencyMs: number;
+  songCount: number;
+  /** 失败原因的**词条键**（宿主只回 code / key / 参数）。 */
+  messageKey?: string | null;
+  /** 词条占位符参数。 */
+  messageParams?: Record<string, string> | null;
+  /** 桥接层异常的兜底原文（属数据，原样显示）。 */
+  message?: string | null;
 }
 
 const musicForm = ref({
   /** 接口基地址（`Music:CloudApiBaseUrl`）；空串 = 未配置。 */
-  baseUrl: '',
+  baseUrl: "",
   testing: false,
   result: null as CloudProbeResult | null,
-})
+});
 
 /* ---- 数据库 ---- */
 
@@ -382,140 +460,210 @@ const musicForm = ref({
  * 🔴 `label` 是中文常量 → 改存 `labelKey`，显示时用 `t()` 取。
  */
 const DB_PROVIDERS = [
-  { value: 'Sqlite', labelKey: 'pages.settings.db.provider.sqlite' },
-  { value: 'MySql', labelKey: 'pages.settings.db.provider.mysql' },
-  { value: 'SqlServer', labelKey: 'pages.settings.db.provider.sqlServer' },
-  { value: 'PostgreSQL', labelKey: 'pages.settings.db.provider.postgreSql' },
-] as const
+  { value: "Sqlite", labelKey: "pages.settings.db.provider.sqlite" },
+  { value: "MySql", labelKey: "pages.settings.db.provider.mysql" },
+  { value: "SqlServer", labelKey: "pages.settings.db.provider.sqlServer" },
+  { value: "PostgreSQL", labelKey: "pages.settings.db.provider.postgreSql" },
+] as const;
 
 const dbForm = ref({
-  provider: 'Sqlite',
-  connectionString: '',
+  provider: "Sqlite",
+  connectionString: "",
   testing: false,
   result: null as DatabaseTestResult | null,
-})
+});
 
 /* ---- 关于 ---- */
 
-const about = ref<AboutInfo | null>(null)
+const about = ref<AboutInfo | null>(null);
+
+/** WebView2 版本显示：宿主取不到版本时只回 webview2Key，由前端按当前语言渲染。 */
+const webview2Text = computed(() => {
+  const info = about.value;
+  if (!info) return "—";
+  if (info.webview2Key && te(info.webview2Key)) return t(info.webview2Key);
+  return info.webview2 || "—";
+});
 
 /* -------------------------------------------------------------------------- */
 /* 派生                                                                         */
 /* -------------------------------------------------------------------------- */
 
-const database = computed(() => settings.value?.database ?? null)
-const configPath = computed(() => settings.value?.path ?? '')
+const database = computed(() => settings.value?.database ?? null);
+const configPath = computed(() => settings.value?.path ?? "");
 
 const dbProviderLabel = computed(() => {
-  const db = database.value
-  if (!db) return '—'
+  const db = database.value;
+  if (!db) return "—";
   // 已配置时显示的是**宿主返回的 provider 标识**（数据，不翻译）
-  return db.configured ? db.provider : t('pages.settings.status.notConfigured')
-})
+  return db.configured ? db.provider : t("pages.settings.status.notConfigured");
+});
+
+/**
+ * 数据库未配置原因：宿主只回词条键 + 参数，文案由前端词条决定。
+ * 词条缺失时退回通用的「未配置」文案，避免界面出现裸 key。
+ */
+const databaseProblemText = computed(() => {
+  const db = database.value;
+  const key = db?.problemKey;
+  if (key && te(key)) {
+    return t(key, db?.problemParams ?? {});
+  }
+  return t("pages.settings.status.notConfigured");
+});
+
+/**
+ * 内置供应商显示名：宿主只回键名（如 DeepSeek），显示名走前端词条。
+ * 自定义供应商的 label 是用户输入（数据），原样显示。
+ */
+function providerLabel(provider: {
+  name: string;
+  label: string;
+  builtIn?: boolean;
+}): string {
+  if (!provider.builtIn) {
+    return provider.label;
+  }
+  const key = `pages.settings.aiProvider.${provider.name}`;
+  return te(key) ? t(key) : provider.name;
+}
 
 /** 内置供应商（不可删除）。 */
-const builtInProviders = computed(() => providers.value.filter((p) => p.builtIn))
-const customProviders = computed(() => providers.value.filter((p) => !p.builtIn))
+const builtInProviders = computed(() =>
+  providers.value.filter((p) => p.builtIn),
+);
+const customProviders = computed(() =>
+  providers.value.filter((p) => !p.builtIn),
+);
 
 /** 已存在的供应商键（用于模板去重）。 */
-const existingKeys = computed(() => new Set(providers.value.map((p) => p.name.toLowerCase())))
+const existingKeys = computed(
+  () => new Set(providers.value.map((p) => p.name.toLowerCase())),
+);
+
+/** 模板显示名：宿主只回 labelKey，文案走前端词条（缺词条时回落到 key）。 */
+function templateLabel(template: { labelKey: string; key: string }): string {
+  return te(template.labelKey)
+    ? t(template.labelKey)
+    : template.key || template.labelKey;
+}
 
 /** 可添加的模板（把已存在的排后面并标注）。 */
 const usableTemplates = computed(() =>
-  templates.value.map((t) => ({ ...t, exists: t.key.length > 0 && existingKeys.value.has(t.key.toLowerCase()) })),
-)
+  templates.value.map((t) => ({
+    ...t,
+    exists: t.key.length > 0 && existingKeys.value.has(t.key.toLowerCase()),
+  })),
+);
 
 /* -------------------------------------------------------------------------- */
 /* 载入                                                                         */
 /* -------------------------------------------------------------------------- */
 
 async function loadSettings(): Promise<void> {
-  if (!nativeBridgeAvailable) return
+  if (!nativeBridgeAvailable) return;
 
-  loading.value = true
+  loading.value = true;
   try {
-    const [result, aboutResult, providerResult, templateResult] = await Promise.all([
-      hostApi.native.getAppSettings(),
-      hostApi.native.getAboutInfo().catch(() => null),
-      hostApi.native.listAiProviders().catch(() => null),
-      hostApi.native.listAiProviderTemplates().catch(() => null),
-    ])
+    const [result, aboutResult, providerResult, templateResult] =
+      await Promise.all([
+        hostApi.native.getAppSettings(),
+        hostApi.native.getAboutInfo().catch(() => null),
+        hostApi.native.listAiProviders().catch(() => null),
+        hostApi.native.listAiProviderTemplates().catch(() => null),
+      ]);
 
-    settings.value = result
-    about.value = aboutResult
-    if (providerResult) providers.value = providerResult.providers
-    if (templateResult) templates.value = templateResult.templates
+    settings.value = result;
+    about.value = aboutResult;
+    if (providerResult) providers.value = providerResult.providers;
+    if (templateResult) templates.value = templateResult.templates;
 
     // 供应商表单：模型名/基地址来自注册表，**Key 回填 appsettings.json 里的原值**
     // （v3 起不再只写不读 —— 打开页面就要看到文件里真正存的是什么）
-    const forms: typeof providerForms.value = {}
+    const forms: typeof providerForms.value = {};
     for (const provider of providers.value) {
-      const previous = providerForms.value[provider.name]
+      const previous = providerForms.value[provider.name];
       forms[provider.name] = {
-        key: sectionString('AiApiKeys', provider.name),
-        model: previous?.model ?? provider.model ?? '',
+        key: sectionString("AiApiKeys", provider.name),
+        model: previous?.model ?? provider.model ?? "",
         baseUrl: provider.baseUrl,
         testing: false,
         result: previous?.result ?? null,
-      }
+      };
     }
-    providerForms.value = forms
+    providerForms.value = forms;
 
-    const app = (result.sections.App ?? {}) as Record<string, unknown>
-    if (typeof app.restoreLastRoute === 'boolean') appSettings.value.restoreLastRoute = app.restoreLastRoute
-    if (typeof app.minimizeToTrayOnClose === 'boolean') appSettings.value.minimizeToTrayOnClose = app.minimizeToTrayOnClose
-    if (typeof app.enableDiagnostics === 'boolean') appSettings.value.enableDiagnostics = app.enableDiagnostics
+    const app = (result.sections.App ?? {}) as Record<string, unknown>;
+    if (typeof app.restoreLastRoute === "boolean")
+      appSettings.value.restoreLastRoute = app.restoreLastRoute;
+    if (typeof app.minimizeToTrayOnClose === "boolean")
+      appSettings.value.minimizeToTrayOnClose = app.minimizeToTrayOnClose;
+    if (typeof app.enableDiagnostics === "boolean")
+      appSettings.value.enableDiagnostics = app.enableDiagnostics;
 
     // 折叠状态：以 appsettings.json 的 App:SettingsCollapsed 为唯一来源。
     // 🔴 localStorage 折叠状态已废弃，但必须清理残留：
     //    只在"配置里没值"时才取 localStorage 的值兜底（否则拿陈旧值覆盖用户当前设置），
     //    无论迁不迁都要把那个键删掉，不然它会永久躺在盘上当第二份真相（踩过）。
-    const storedCollapsed = app.SettingsCollapsed
-    collapsed.value = parseCollapsed(storedCollapsed)
+    const storedCollapsed = app.SettingsCollapsed;
+    collapsed.value = parseCollapsed(storedCollapsed);
 
-    const legacy = readLegacyCollapsed()
+    const legacy = readLegacyCollapsed();
     if (legacy !== null) {
       if (storedCollapsed == null) {
-        collapsed.value = legacy
-        void persistCollapsed()
+        collapsed.value = legacy;
+        void persistCollapsed();
       }
-      clearLegacyCollapsed()
+      clearLegacyCollapsed();
     }
 
-    const features = (result.sections.Features ?? {}) as Record<string, unknown>
+    const features = (result.sections.Features ?? {}) as Record<
+      string,
+      unknown
+    >;
     featureFlags.value = Object.entries(features)
-      .filter(([, value]) => typeof value === 'boolean')
-      .map(([key, value]) => ({ key, value: value as boolean }))
+      .filter(([, value]) => typeof value === "boolean")
+      .map(([key, value]) => ({ key, value: value as boolean }));
 
-    const ffmpeg = readToolPath(result.sections.Ffmpeg)
-    const adb = readToolPath(result.sections.Adb)
-    toolPaths.value.ffmpeg = ffmpeg.value
-    toolPaths.value.adb = adb.value
-    toolShapes.value.ffmpeg = ffmpeg.shape
-    toolShapes.value.adb = adb.shape
+    const ffmpeg = readToolPath(result.sections.Ffmpeg);
+    const adb = readToolPath(result.sections.Adb);
+    toolPaths.value.ffmpeg = ffmpeg.value;
+    toolPaths.value.adb = adb.value;
+    toolShapes.value.ffmpeg = ffmpeg.shape;
+    toolShapes.value.adb = adb.shape;
 
-    const music = (result.sections.Music ?? {}) as Record<string, unknown>
-    musicForm.value.baseUrl = typeof music.CloudApiBaseUrl === 'string' ? music.CloudApiBaseUrl : ''
+    const music = (result.sections.Music ?? {}) as Record<string, unknown>;
+    musicForm.value.baseUrl =
+      typeof music.CloudApiBaseUrl === "string" ? music.CloudApiBaseUrl : "";
 
     // 数据库：类型与连接串都以配置段为准（没有 Provider 键时退回宿主推断出的生效类型）。
     // 🔴 连接串回显**原值**（v3）—— 否则用户面对一个空文本框，根本不知道文件里存着什么。
-    const configuredProvider = sectionString('Database', 'Provider')
-    const effectiveProvider = database.value?.configured ? (database.value.provider ?? '') : ''
-    const providerText = configuredProvider || effectiveProvider
+    const configuredProvider = sectionString("Database", "Provider");
+    const effectiveProvider = database.value?.configured
+      ? (database.value.provider ?? "")
+      : "";
+    const providerText = configuredProvider || effectiveProvider;
     if (providerText.length > 0) {
-      const match = DB_PROVIDERS.find((p) => p.value.toLowerCase() === providerText.toLowerCase())
-      if (match) dbForm.value.provider = match.value
+      const match = DB_PROVIDERS.find(
+        (p) => p.value.toLowerCase() === providerText.toLowerCase(),
+      );
+      if (match) dbForm.value.provider = match.value;
     }
-    dbForm.value.connectionString = sectionString('Database', 'ConnectionString')
-    dbForm.value.result = null
+    dbForm.value.connectionString = sectionString(
+      "Database",
+      "ConnectionString",
+    );
+    dbForm.value.result = null;
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.settings.msg.loadFailed', { msg: messageOf(cause) }))
+    ElMessage.error(
+      t("pages.settings.msg.loadFailed", { msg: messageOf(cause) }),
+    );
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
-onMounted(loadSettings)
+onMounted(loadSettings);
 
 /* -------------------------------------------------------------------------- */
 /* 保存                                                                         */
@@ -523,13 +671,16 @@ onMounted(loadSettings)
 
 async function save(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning(t('pages.settings.msg.hostUnavailable'))
-    return
+    ElMessage.warning(t("pages.settings.msg.hostUnavailable"));
+    return;
   }
 
-  saving.value = true
+  saving.value = true;
   try {
-    const existingApp = (settings.value?.sections.App ?? {}) as Record<string, unknown>
+    const existingApp = (settings.value?.sections.App ?? {}) as Record<
+      string,
+      unknown
+    >;
     const mergedApp = {
       ...existingApp,
       restoreLastRoute: appSettings.value.restoreLastRoute,
@@ -540,78 +691,91 @@ async function save(): Promise<void> {
       // 传什么就写什么）。同段其余键照旧沿用快照，别的段不受影响。
       // 负向测试：删掉这一行 → `tools/_probe-settings-collapse-save.mjs` 必红。
       SettingsCollapsed: { ...collapsed.value },
-    }
+    };
 
-    const existingFeatures = (settings.value?.sections.Features ?? {}) as Record<string, unknown>
-    const mergedFeatures: Record<string, unknown> = { ...existingFeatures }
+    const existingFeatures = (settings.value?.sections.Features ??
+      {}) as Record<string, unknown>;
+    const mergedFeatures: Record<string, unknown> = { ...existingFeatures };
     for (const flag of featureFlags.value) {
-      const key = flag.key.trim()
-      if (key.length > 0) mergedFeatures[key] = flag.value
+      const key = flag.key.trim();
+      if (key.length > 0) mergedFeatures[key] = flag.value;
     }
 
-    const patch: Record<string, unknown> = { App: mergedApp, Features: mergedFeatures }
+    const patch: Record<string, unknown> = {
+      App: mergedApp,
+      Features: mergedFeatures,
+    };
 
     // 工具路径：按文件里原来的写法回写（简写 → 字符串，对象 → { Path }）
-    patch.Ffmpeg = buildToolPathPatch('ffmpeg', toolPaths.value.ffmpeg)
-    patch.Adb = buildToolPathPatch('adb', toolPaths.value.adb)
+    patch.Ffmpeg = buildToolPathPatch("ffmpeg", toolPaths.value.ffmpeg);
+    patch.Adb = buildToolPathPatch("adb", toolPaths.value.adb);
 
     // 云音乐：只有一个接口地址，空串写成 null（清空配置）
     patch.Music = {
       ...(settings.value?.sections.Music ?? {}),
       CloudApiBaseUrl: musicForm.value.baseUrl.trim() || null,
-    }
+    };
 
     // AI：Key 与模型名都**按差异写回** —— 与快照相同的键不提交（对象段是按键合并，
     // "没动"就等于"不碰"）；清空输入框才是显式删除（写 null）。这样即使某个供应商没读到
     // 原值，也不会把文件里的 Key 误清掉。
-    const aiKeys: Record<string, unknown> = {}
-    const aiProviderPatch: Record<string, unknown> = {}
-    let hasAiKey = false
+    const aiKeys: Record<string, unknown> = {};
+    const aiProviderPatch: Record<string, unknown> = {};
+    let hasAiKey = false;
 
     for (const provider of providers.value) {
-      const form = providerForms.value[provider.name]
-      if (!form) continue
+      const form = providerForms.value[provider.name];
+      if (!form) continue;
 
-      const key = form.key.trim()
-      if (key !== sectionString('AiApiKeys', provider.name)) {
-        aiKeys[provider.name] = key.length > 0 ? key : null
-        hasAiKey = true
+      const key = form.key.trim();
+      if (key !== sectionString("AiApiKeys", provider.name)) {
+        aiKeys[provider.name] = key.length > 0 ? key : null;
+        hasAiKey = true;
       }
 
       if (!provider.builtIn) {
-        const model = form.model.trim()
-        const baseUrl = form.baseUrl.trim()
-        if (model !== (provider.model ?? '') || baseUrl !== provider.baseUrl) {
-          aiProviderPatch[provider.name] = { BaseUrl: baseUrl, Model: model }
+        const model = form.model.trim();
+        const baseUrl = form.baseUrl.trim();
+        if (model !== (provider.model ?? "") || baseUrl !== provider.baseUrl) {
+          aiProviderPatch[provider.name] = { BaseUrl: baseUrl, Model: model };
         }
       }
     }
 
-    if (hasAiKey) patch.AiApiKeys = aiKeys
-    if (Object.keys(aiProviderPatch).length > 0) patch.AiProviders = aiProviderPatch
+    if (hasAiKey) patch.AiApiKeys = aiKeys;
+    if (Object.keys(aiProviderPatch).length > 0)
+      patch.AiProviders = aiProviderPatch;
 
     // 数据库：连接串同样按差异写回（清空 = 写 null，即删掉该键 → 宿主视为未配置）
-    const dbPatch: Record<string, unknown> = { ...sectionObject('Database'), Provider: dbForm.value.provider }
-    const connectionString = dbForm.value.connectionString.trim()
-    if (connectionString !== sectionString('Database', 'ConnectionString')) {
-      dbPatch.ConnectionString = connectionString.length > 0 ? connectionString : null
+    const dbPatch: Record<string, unknown> = {
+      ...sectionObject("Database"),
+      Provider: dbForm.value.provider,
+    };
+    const connectionString = dbForm.value.connectionString.trim();
+    if (connectionString !== sectionString("Database", "ConnectionString")) {
+      dbPatch.ConnectionString =
+        connectionString.length > 0 ? connectionString : null;
     }
-    patch.Database = dbPatch
+    patch.Database = dbPatch;
 
-    const result = await hostApi.native.saveAppSettings(patch)
+    const result = await hostApi.native.saveAppSettings(patch);
     if (result.applied.length === 0) {
-      ElMessage.warning(t('pages.settings.msg.noWritableSection'))
-      return
+      ElMessage.warning(t("pages.settings.msg.noWritableSection"));
+      return;
     }
 
-    ElMessage.success(t('pages.settings.msg.saved', { sections: joinList(result.applied) }))
+    ElMessage.success(
+      t("pages.settings.msg.saved", { sections: joinList(result.applied) }),
+    );
 
     // 保存后重新读盘：界面永远显示"文件里现在是什么"，而不是"我以为写了什么"
-    await loadSettings()
+    await loadSettings();
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.settings.msg.saveFailed', { msg: messageOf(cause) }))
+    ElMessage.error(
+      t("pages.settings.msg.saveFailed", { msg: messageOf(cause) }),
+    );
   } finally {
-    saving.value = false
+    saving.value = false;
   }
 }
 
@@ -619,39 +783,49 @@ async function save(): Promise<void> {
 /* 工具路径                                                                     */
 /* -------------------------------------------------------------------------- */
 
-async function browseTool(kind: 'ffmpeg' | 'adb'): Promise<void> {
+async function browseTool(kind: "ffmpeg" | "adb"): Promise<void> {
   if (!fileBridgeAvailable) {
-    ElMessage.warning(t('pages.settings.msg.fileDialogUnavailable'))
-    return
+    ElMessage.warning(t("pages.settings.msg.fileDialogUnavailable"));
+    return;
   }
 
   try {
     const result = await hostApi.file.pickOpen({
-      title: kind === 'ffmpeg' ? t('pages.settings.dialog.pickFfmpeg') : t('pages.settings.dialog.pickAdb'),
+      title:
+        kind === "ffmpeg"
+          ? t("pages.settings.dialog.pickFfmpeg")
+          : t("pages.settings.dialog.pickAdb"),
       // 🔴 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
       //    → 词条里拆开存，这里拼回去。
       filter: [
-        t('pages.settings.filter.progDesc', { kind: kind.toUpperCase() }),
+        t("pages.settings.filter.progDesc", { kind: kind.toUpperCase() }),
         `${kind}.exe`,
-        t('pages.settings.filter.allDesc'),
-        '*.*',
-      ].join('|'),
-    })
-    if (result.canceled || result.paths.length === 0) return
-    toolPaths.value[kind] = result.paths[0]
-    await checkTool(kind)
+        t("pages.settings.filter.allDesc"),
+        "*.*",
+      ].join("|"),
+    });
+    if (result.canceled || result.paths.length === 0) return;
+    toolPaths.value[kind] = result.paths[0];
+    await checkTool(kind);
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.settings.msg.pickFailed', { msg: messageOf(cause) }))
+    ElMessage.error(
+      t("pages.settings.msg.pickFailed", { msg: messageOf(cause) }),
+    );
   }
 }
 
 /** 检查工具。 */
-async function checkTool(kind: 'ffmpeg' | 'adb'): Promise<void> {
-  if (!nativeBridgeAvailable) return
+async function checkTool(kind: "ffmpeg" | "adb"): Promise<void> {
+  if (!nativeBridgeAvailable) return;
   try {
-    toolChecks.value[kind] = await hostApi.native.checkToolPath(kind, toolPaths.value[kind])
+    toolChecks.value[kind] = await hostApi.native.checkToolPath(
+      kind,
+      toolPaths.value[kind],
+    );
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.settings.msg.checkFailed', { msg: messageOf(cause) }))
+    ElMessage.error(
+      t("pages.settings.msg.checkFailed", { msg: messageOf(cause) }),
+    );
   }
 }
 
@@ -666,20 +840,25 @@ async function checkTool(kind: 'ffmpeg' | 'adb'): Promise<void> {
  * 一个"能连上但接口不对"的地址也会显示成功，反而更难排障。
  */
 async function testCloudApi(): Promise<void> {
-  const baseUrl = musicForm.value.baseUrl.trim()
+  const baseUrl = musicForm.value.baseUrl.trim();
   if (baseUrl.length === 0) {
-    ElMessage.info(t('pages.settings.msg.cloudBaseUrlRequired'))
-    return
+    ElMessage.info(t("pages.settings.msg.cloudBaseUrlRequired"));
+    return;
   }
 
-  musicForm.value.testing = true
-  musicForm.value.result = null
+  musicForm.value.testing = true;
+  musicForm.value.result = null;
   try {
-    musicForm.value.result = await hostApi.native.musicCloudTest(baseUrl)
+    musicForm.value.result = await hostApi.native.musicCloudTest(baseUrl);
   } catch (cause: unknown) {
-    musicForm.value.result = { ok: false, message: messageOf(cause), latencyMs: 0, songCount: 0 }
+    musicForm.value.result = {
+      ok: false,
+      message: messageOf(cause),
+      latencyMs: 0,
+      songCount: 0,
+    };
   } finally {
-    musicForm.value.testing = false
+    musicForm.value.testing = false;
   }
 }
 
@@ -688,74 +867,82 @@ async function testCloudApi(): Promise<void> {
 /* -------------------------------------------------------------------------- */
 
 async function testProvider(name: string): Promise<void> {
-  const form = providerForms.value[name]
-  if (!form) return
+  const form = providerForms.value[name];
+  if (!form) return;
 
-  form.testing = true
-  form.result = null
+  form.testing = true;
+  form.result = null;
   try {
-    form.result = await hostApi.native.testAiConnect(name, form.key.trim())
+    form.result = await hostApi.native.testAiConnect(name, form.key.trim());
   } catch (cause: unknown) {
-    form.result = { ok: false, latencyMs: 0, message: messageOf(cause) }
+    form.result = { ok: false, latencyMs: 0, message: messageOf(cause) };
   } finally {
-    form.testing = false
+    form.testing = false;
   }
 }
 
 /** 打开提供方对话框。 */
 function openProviderDialog(template?: AiProviderTemplate): void {
   providerDraft.value = {
-    templateKey: template?.key ?? '',
-    name: template?.key ?? '',
-    baseUrl: template?.baseUrl ?? '',
-    model: template?.model ?? '',
-    apiKey: '',
-  }
-  providerDialogVisible.value = true
+    templateKey: template?.key ?? "",
+    name: template?.key ?? "",
+    baseUrl: template?.baseUrl ?? "",
+    model: template?.model ?? "",
+    apiKey: "",
+  };
+  providerDialogVisible.value = true;
 }
 
 /** 应用模板。 */
 function applyTemplate(templateKey: string): void {
-  const template = templates.value.find((t) => t.key === templateKey || t.name === templateKey)
-  if (!template) return
-  providerDraft.value.name = template.key || providerDraft.value.name
-  providerDraft.value.baseUrl = template.baseUrl
-  providerDraft.value.model = template.model
+  const template = templates.value.find(
+    (t) => t.key === templateKey || t.labelKey === templateKey,
+  );
+  if (!template) return;
+  providerDraft.value.name = template.key || providerDraft.value.name;
+  providerDraft.value.baseUrl = template.baseUrl;
+  providerDraft.value.model = template.model;
 }
 
 /** 保存 New 提供方。 */
 async function saveNewProvider(): Promise<void> {
-  const draft = providerDraft.value
-  const name = draft.name.trim()
+  const draft = providerDraft.value;
+  const name = draft.name.trim();
 
   if (name.length === 0) {
-    ElMessage.warning(t('pages.settings.msg.providerNameRequired'))
-    return
+    ElMessage.warning(t("pages.settings.msg.providerNameRequired"));
+    return;
   }
   if (draft.baseUrl.trim().length === 0) {
-    ElMessage.warning(t('pages.settings.msg.providerBaseUrlRequired'))
-    return
+    ElMessage.warning(t("pages.settings.msg.providerBaseUrlRequired"));
+    return;
   }
 
-  providerSaving.value = true
+  providerSaving.value = true;
   try {
     const saved = await hostApi.native.saveAiProvider({
       name,
       baseUrl: draft.baseUrl.trim(),
       model: draft.model.trim(),
-    })
+    });
 
     if (draft.apiKey.trim().length > 0) {
-      await hostApi.native.saveAppSettings({ AiApiKeys: { [saved.name]: draft.apiKey.trim() } })
+      await hostApi.native.saveAppSettings({
+        AiApiKeys: { [saved.name]: draft.apiKey.trim() },
+      });
     }
 
-    ElMessage.success(t('pages.settings.msg.providerSaved', { name: saved.name }))
-    providerDialogVisible.value = false
-    await loadSettings()
+    ElMessage.success(
+      t("pages.settings.msg.providerSaved", { name: saved.name }),
+    );
+    providerDialogVisible.value = false;
+    await loadSettings();
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.settings.msg.providerSaveFailed', { msg: messageOf(cause) }))
+    ElMessage.error(
+      t("pages.settings.msg.providerSaveFailed", { msg: messageOf(cause) }),
+    );
   } finally {
-    providerSaving.value = false
+    providerSaving.value = false;
   }
 }
 
@@ -763,24 +950,28 @@ async function saveNewProvider(): Promise<void> {
 async function removeProvider(provider: AiProviderEntry): Promise<void> {
   try {
     await ElMessageBox.confirm(
-      t('pages.settings.msg.removeProviderConfirm', { label: provider.label }),
-      t('pages.settings.msg.removeProviderTitle'),
+      t("pages.settings.msg.removeProviderConfirm", { label: provider.label }),
+      t("pages.settings.msg.removeProviderTitle"),
       {
-        type: 'warning',
-        confirmButtonText: t('pages.settings.btn.delete'),
-        cancelButtonText: t('pages.settings.btn.cancel'),
+        type: "warning",
+        confirmButtonText: t("pages.settings.btn.delete"),
+        cancelButtonText: t("pages.settings.btn.cancel"),
       },
-    )
+    );
   } catch {
-    return
+    return;
   }
 
   try {
-    await hostApi.native.deleteAiProvider(provider.name)
-    ElMessage.success(t('pages.settings.msg.providerRemoved', { name: provider.name }))
-    await loadSettings()
+    await hostApi.native.deleteAiProvider(provider.name);
+    ElMessage.success(
+      t("pages.settings.msg.providerRemoved", { name: provider.name }),
+    );
+    await loadSettings();
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.settings.msg.removeFailed', { msg: messageOf(cause) }))
+    ElMessage.error(
+      t("pages.settings.msg.removeFailed", { msg: messageOf(cause) }),
+    );
   }
 }
 
@@ -789,20 +980,27 @@ async function removeProvider(provider: AiProviderEntry): Promise<void> {
 /* -------------------------------------------------------------------------- */
 
 async function testDatabase(): Promise<void> {
-  const cs = dbForm.value.connectionString.trim()
+  const cs = dbForm.value.connectionString.trim();
   if (cs.length === 0) {
-    ElMessage.info(t('pages.settings.msg.connStringRequired'))
-    return
+    ElMessage.info(t("pages.settings.msg.connStringRequired"));
+    return;
   }
 
-  dbForm.value.testing = true
-  dbForm.value.result = null
+  dbForm.value.testing = true;
+  dbForm.value.result = null;
   try {
-    dbForm.value.result = await hostApi.native.testDatabaseConnection(dbForm.value.provider, cs)
+    dbForm.value.result = await hostApi.native.testDatabaseConnection(
+      dbForm.value.provider,
+      cs,
+    );
   } catch (cause: unknown) {
-    dbForm.value.result = { ok: false, latencyMs: 0, message: messageOf(cause) }
+    dbForm.value.result = {
+      ok: false,
+      latencyMs: 0,
+      message: messageOf(cause),
+    };
   } finally {
-    dbForm.value.testing = false
+    dbForm.value.testing = false;
   }
 }
 
@@ -811,48 +1009,50 @@ async function testDatabase(): Promise<void> {
 /* -------------------------------------------------------------------------- */
 
 function addFeatureFlag(): void {
-  const key = newFeatureKey.value.trim()
+  const key = newFeatureKey.value.trim();
   if (key.length === 0) {
-    ElMessage.warning(t('pages.settings.msg.flagNameRequired'))
-    return
+    ElMessage.warning(t("pages.settings.msg.flagNameRequired"));
+    return;
   }
   if (featureFlags.value.some((flag) => flag.key === key)) {
-    ElMessage.warning(t('pages.settings.msg.flagExists'))
-    return
+    ElMessage.warning(t("pages.settings.msg.flagExists"));
+    return;
   }
-  featureFlags.value.push({ key, value: false })
-  newFeatureKey.value = ''
+  featureFlags.value.push({ key, value: false });
+  newFeatureKey.value = "";
 }
 
 /** 移除 Feature 标记。 */
 function removeFeatureFlag(key: string): void {
-  featureFlags.value = featureFlags.value.filter((flag) => flag.key !== key)
+  featureFlags.value = featureFlags.value.filter((flag) => flag.key !== key);
 }
 
 /** 打开配置文件。 */
 async function openConfigFile(): Promise<void> {
-  if (!nativeBridgeAvailable) return
+  if (!nativeBridgeAvailable) return;
   try {
-    await hostApi.native.openAppSettingsFile()
+    await hostApi.native.openAppSettingsFile();
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.settings.msg.openFailed', { msg: messageOf(cause) }))
+    ElMessage.error(
+      t("pages.settings.msg.openFailed", { msg: messageOf(cause) }),
+    );
   }
 }
 
 /** 复制路径。 */
 async function copyPath(): Promise<void> {
-  if (configPath.value.length === 0) return
+  if (configPath.value.length === 0) return;
   try {
-    await hostApi.native.copyText(configPath.value)
-    ElMessage.success(t('pages.settings.msg.pathCopied'))
+    await hostApi.native.copyText(configPath.value);
+    ElMessage.success(t("pages.settings.msg.pathCopied"));
   } catch {
-    ElMessage.warning(t('pages.settings.msg.copyFailed'))
+    ElMessage.warning(t("pages.settings.msg.copyFailed"));
   }
 }
 
-/** 返回消息。 */
+/** 返回错误文本：宿主错误走三级降级（messageKey → code 词条 → 兜底），随语言切换。 */
 function messageOf(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
+  return formatHostError(cause);
 }
 </script>
 
@@ -860,17 +1060,30 @@ function messageOf(cause: unknown): string {
   <div class="settings">
     <el-card shadow="never" class="settings__bar">
       <div class="settings__bar-inner">
-        <span class="settings__title">{{ t('pages.settings.title') }}</span>
+        <span class="settings__title">{{ t("pages.settings.title") }}</span>
         <span class="settings__hint">
-          {{ t('pages.settings.bar.configFile') }}<code class="mono">{{ configPath || t('pages.settings.bar.notGenerated') }}</code>
+          {{ t("pages.settings.bar.configFile")
+          }}<code class="mono">{{
+            configPath || t("pages.settings.bar.notGenerated")
+          }}</code>
         </span>
         <span class="settings__spacer" />
         <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
-        <el-button text @click="toggleAll(true)">{{ t('pages.settings.btn.expandAll') }}</el-button>
-        <el-button text @click="toggleAll(false)">{{ t('pages.settings.btn.collapseAll') }}</el-button>
-        <el-button :disabled="!configPath" @click="copyPath">{{ t('pages.settings.btn.copyPath') }}</el-button>
-        <el-button @click="openConfigFile">{{ t('pages.settings.btn.openFolder') }}</el-button>
-        <el-button :loading="loading" @click="loadSettings">{{ t('pages.settings.btn.refresh') }}</el-button>
+        <el-button text @click="toggleAll(true)">{{
+          t("pages.settings.btn.expandAll")
+        }}</el-button>
+        <el-button text @click="toggleAll(false)">{{
+          t("pages.settings.btn.collapseAll")
+        }}</el-button>
+        <el-button :disabled="!configPath" @click="copyPath">{{
+          t("pages.settings.btn.copyPath")
+        }}</el-button>
+        <el-button @click="openConfigFile">{{
+          t("pages.settings.btn.openFolder")
+        }}</el-button>
+        <el-button :loading="loading" @click="loadSettings">{{
+          t("pages.settings.btn.refresh")
+        }}</el-button>
       </div>
     </el-card>
 
@@ -879,10 +1092,15 @@ function messageOf(cause: unknown): string {
       <el-card shadow="never" class="settings__card">
         <template #header>
           <div class="settings__head" @click="toggleCard('app')">
-            <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.app }">
+            <el-icon
+              class="settings__caret"
+              :class="{ 'is-open': !collapsed.app }"
+            >
               <ArrowRight />
             </el-icon>
-            <span class="settings__card-title">{{ t('pages.settings.card.app') }}</span>
+            <span class="settings__card-title">{{
+              t("pages.settings.card.app")
+            }}</span>
             <el-tag size="small" type="info" effect="plain">App</el-tag>
           </div>
         </template>
@@ -890,24 +1108,36 @@ function messageOf(cause: unknown): string {
         <div v-show="!collapsed.app" class="settings__rows">
           <div class="settings__row">
             <div class="settings__row-main">
-              <span class="settings__row-label">{{ t('pages.settings.app.restoreLastRoute') }}</span>
-              <span class="settings__row-desc">{{ t('pages.settings.app.restoreLastRouteDesc') }}</span>
+              <span class="settings__row-label">{{
+                t("pages.settings.app.restoreLastRoute")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.app.restoreLastRouteDesc")
+              }}</span>
             </div>
             <el-switch v-model="appSettings.restoreLastRoute" />
           </div>
 
           <div class="settings__row">
             <div class="settings__row-main">
-              <span class="settings__row-label">{{ t('pages.settings.app.minimizeToTray') }}</span>
-              <span class="settings__row-desc">{{ t('pages.settings.app.minimizeToTrayDesc') }}</span>
+              <span class="settings__row-label">{{
+                t("pages.settings.app.minimizeToTray")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.app.minimizeToTrayDesc")
+              }}</span>
             </div>
             <el-switch v-model="appSettings.minimizeToTrayOnClose" />
           </div>
 
           <div class="settings__row">
             <div class="settings__row-main">
-              <span class="settings__row-label">{{ t('pages.settings.app.enableDiagnostics') }}</span>
-              <span class="settings__row-desc">{{ t('pages.settings.app.enableDiagnosticsDesc') }}</span>
+              <span class="settings__row-label">{{
+                t("pages.settings.app.enableDiagnostics")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.app.enableDiagnosticsDesc")
+              }}</span>
             </div>
             <el-switch v-model="appSettings.enableDiagnostics" />
           </div>
@@ -918,12 +1148,25 @@ function messageOf(cause: unknown): string {
       <el-card shadow="never" class="settings__card">
         <template #header>
           <div class="settings__head" @click="toggleCard('appearance')">
-            <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.appearance }">
+            <el-icon
+              class="settings__caret"
+              :class="{ 'is-open': !collapsed.appearance }"
+            >
               <ArrowRight />
             </el-icon>
-            <span class="settings__card-title">{{ t('pages.settings.card.appearance') }}</span>
-            <el-tag size="small" :type="font.scale === 'md' ? 'info' : 'primary'" effect="plain">
-              {{ t('pages.settings.appearance.fontSize', { size: font.current.base }) }}
+            <span class="settings__card-title">{{
+              t("pages.settings.card.appearance")
+            }}</span>
+            <el-tag
+              size="small"
+              :type="font.scale === 'md' ? 'info' : 'primary'"
+              effect="plain"
+            >
+              {{
+                t("pages.settings.appearance.fontSize", {
+                  size: font.current.base,
+                })
+              }}
             </el-tag>
           </div>
         </template>
@@ -931,8 +1174,12 @@ function messageOf(cause: unknown): string {
         <div v-show="!collapsed.appearance" class="settings__rows">
           <div class="settings__row">
             <div class="settings__row-main">
-              <span class="settings__row-label">{{ t('pages.settings.appearance.fontScale') }}</span>
-              <span class="settings__row-desc">{{ t('pages.settings.appearance.fontScaleDesc') }}</span>
+              <span class="settings__row-label">{{
+                t("pages.settings.appearance.fontScale")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.appearance.fontScaleDesc")
+              }}</span>
             </div>
           </div>
           <div class="settings__font-scales">
@@ -943,9 +1190,15 @@ function messageOf(cause: unknown): string {
               :class="{ active: font.scale === s.value }"
               @click="font.setScale(s.value)"
             >
-              <el-icon v-if="font.scale === s.value" class="settings__font-check"><Check /></el-icon>
+              <el-icon
+                v-if="font.scale === s.value"
+                class="settings__font-check"
+                ><Check
+              /></el-icon>
               <span class="settings__font-base">{{ s.base }}px</span>
-              <span class="settings__font-label">{{ fontScaleLabels[s.value] }}</span>
+              <span class="settings__font-label">{{
+                fontScaleLabels[s.value]
+              }}</span>
             </div>
           </div>
         </div>
@@ -955,13 +1208,25 @@ function messageOf(cause: unknown): string {
       <el-card shadow="never" class="settings__card">
         <template #header>
           <div class="settings__head" @click="toggleCard('features')">
-            <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.features }">
+            <el-icon
+              class="settings__caret"
+              :class="{ 'is-open': !collapsed.features }"
+            >
               <ArrowRight />
             </el-icon>
-            <span class="settings__card-title">{{ t('pages.settings.card.features') }}</span>
+            <span class="settings__card-title">{{
+              t("pages.settings.card.features")
+            }}</span>
             <el-tag size="small" type="info" effect="plain">Features</el-tag>
-            <span v-if="collapsed.features && featureFlags.length > 0" class="settings__badge">
-              {{ t('pages.settings.features.count', { count: featureFlags.length }) }}
+            <span
+              v-if="collapsed.features && featureFlags.length > 0"
+              class="settings__badge"
+            >
+              {{
+                t("pages.settings.features.count", {
+                  count: featureFlags.length,
+                })
+              }}
             </span>
           </div>
         </template>
@@ -973,13 +1238,22 @@ function messageOf(cause: unknown): string {
             :image-size="56"
           />
 
-          <div v-for="flag in featureFlags" :key="flag.key" class="settings__row">
+          <div
+            v-for="flag in featureFlags"
+            :key="flag.key"
+            class="settings__row"
+          >
             <div class="settings__row-main">
               <span class="settings__row-label mono">{{ flag.key }}</span>
             </div>
             <el-switch v-model="flag.value" />
-            <el-button size="small" text type="danger" @click="removeFeatureFlag(flag.key)">
-              {{ t('pages.settings.btn.remove') }}
+            <el-button
+              size="small"
+              text
+              type="danger"
+              @click="removeFeatureFlag(flag.key)"
+            >
+              {{ t("pages.settings.btn.remove") }}
             </el-button>
           </div>
 
@@ -991,7 +1265,9 @@ function messageOf(cause: unknown): string {
               class="settings__add-input"
               @keyup.enter="addFeatureFlag"
             />
-            <el-button size="small" @click="addFeatureFlag">{{ t('pages.settings.btn.add') }}</el-button>
+            <el-button size="small" @click="addFeatureFlag">{{
+              t("pages.settings.btn.add")
+            }}</el-button>
           </div>
         </div>
       </el-card>
@@ -1000,27 +1276,43 @@ function messageOf(cause: unknown): string {
       <el-card shadow="never" class="settings__card">
         <template #header>
           <div class="settings__head" @click="toggleCard('tools')">
-            <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.tools }">
+            <el-icon
+              class="settings__caret"
+              :class="{ 'is-open': !collapsed.tools }"
+            >
               <ArrowRight />
             </el-icon>
-            <span class="settings__card-title">{{ t('pages.settings.card.tools') }}</span>
-            <el-tag size="small" type="info" effect="plain">Ffmpeg / Adb</el-tag>
+            <span class="settings__card-title">{{
+              t("pages.settings.card.tools")
+            }}</span>
+            <el-tag size="small" type="info" effect="plain"
+              >Ffmpeg / Adb</el-tag
+            >
           </div>
         </template>
 
         <div v-show="!collapsed.tools" class="settings__rows">
           <div class="settings__field-block">
             <div class="settings__field-head">
-              <span class="settings__row-label">{{ t('pages.settings.tools.ffmpegPath') }}</span>
+              <span class="settings__row-label">{{
+                t("pages.settings.tools.ffmpegPath")
+              }}</span>
               <el-tag
                 v-if="toolChecks.ffmpeg"
                 size="small"
-                :type="toolChecks.ffmpeg.exists && toolChecks.ffmpeg.looksRight !== false ? 'success' : 'danger'"
+                :type="
+                  toolChecks.ffmpeg.exists &&
+                  toolChecks.ffmpeg.looksRight !== false
+                    ? 'success'
+                    : 'danger'
+                "
                 effect="plain"
               >
-                {{ toolChecks.ffmpeg.message }}
+                {{ resultText(toolChecks.ffmpeg) }}
               </el-tag>
-              <span v-else class="settings__row-desc">{{ t('pages.settings.tools.ffmpegHint') }}</span>
+              <span v-else class="settings__row-desc">{{
+                t("pages.settings.tools.ffmpegHint")
+              }}</span>
             </div>
             <div class="settings__inline">
               <el-input
@@ -1029,24 +1321,35 @@ function messageOf(cause: unknown): string {
                 clearable
                 @blur="toolPaths.ffmpeg.trim() && checkTool('ffmpeg')"
               />
-              <el-button :disabled="!fileBridgeAvailable" @click="browseTool('ffmpeg')">
-                {{ t('pages.settings.btn.browse') }}
+              <el-button
+                :disabled="!fileBridgeAvailable"
+                @click="browseTool('ffmpeg')"
+              >
+                {{ t("pages.settings.btn.browse") }}
               </el-button>
             </div>
           </div>
 
           <div class="settings__field-block">
             <div class="settings__field-head">
-              <span class="settings__row-label">{{ t('pages.settings.tools.adbPath') }}</span>
+              <span class="settings__row-label">{{
+                t("pages.settings.tools.adbPath")
+              }}</span>
               <el-tag
                 v-if="toolChecks.adb"
                 size="small"
-                :type="toolChecks.adb.exists && toolChecks.adb.looksRight !== false ? 'success' : 'danger'"
+                :type="
+                  toolChecks.adb.exists && toolChecks.adb.looksRight !== false
+                    ? 'success'
+                    : 'danger'
+                "
                 effect="plain"
               >
-                {{ toolChecks.adb.message }}
+                {{ resultText(toolChecks.adb) }}
               </el-tag>
-              <span v-else class="settings__row-desc">{{ t('pages.settings.tools.adbHint') }}</span>
+              <span v-else class="settings__row-desc">{{
+                t("pages.settings.tools.adbHint")
+              }}</span>
             </div>
             <div class="settings__inline">
               <el-input
@@ -1055,8 +1358,11 @@ function messageOf(cause: unknown): string {
                 clearable
                 @blur="toolPaths.adb.trim() && checkTool('adb')"
               />
-              <el-button :disabled="!fileBridgeAvailable" @click="browseTool('adb')">
-                {{ t('pages.settings.btn.browse') }}
+              <el-button
+                :disabled="!fileBridgeAvailable"
+                @click="browseTool('adb')"
+              >
+                {{ t("pages.settings.btn.browse") }}
               </el-button>
             </div>
           </div>
@@ -1067,17 +1373,33 @@ function messageOf(cause: unknown): string {
       <el-card shadow="never" class="settings__card">
         <template #header>
           <div class="settings__head" @click="toggleCard('ai')">
-            <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.ai }">
+            <el-icon
+              class="settings__caret"
+              :class="{ 'is-open': !collapsed.ai }"
+            >
               <ArrowRight />
             </el-icon>
-            <span class="settings__card-title">{{ t('pages.settings.card.ai') }}</span>
-            <el-tag size="small" type="info" effect="plain">{{ t('pages.settings.ai.keyEchoTag') }}</el-tag>
+            <span class="settings__card-title">{{
+              t("pages.settings.card.ai")
+            }}</span>
+            <el-tag size="small" type="info" effect="plain">{{
+              t("pages.settings.ai.keyEchoTag")
+            }}</el-tag>
             <span v-if="collapsed.ai" class="settings__badge">
-              {{ t('pages.settings.ai.providerCount', { count: providers.length }) }}
+              {{
+                t("pages.settings.ai.providerCount", {
+                  count: providers.length,
+                })
+              }}
             </span>
             <span class="settings__spacer" />
-            <el-button size="small" type="primary" text @click.stop="openProviderDialog()">
-              {{ t('pages.settings.ai.addProvider') }}
+            <el-button
+              size="small"
+              type="primary"
+              text
+              @click.stop="openProviderDialog()"
+            >
+              {{ t("pages.settings.ai.addProvider") }}
             </el-button>
           </div>
         </template>
@@ -1093,17 +1415,31 @@ function messageOf(cause: unknown): string {
           />
 
           <!-- 内置供应商 -->
-          <div class="settings__group-title">{{ t('pages.settings.ai.builtInGroup') }}</div>
-          <div v-for="provider in builtInProviders" :key="provider.name" class="settings__provider">
+          <div class="settings__group-title">
+            {{ t("pages.settings.ai.builtInGroup") }}
+          </div>
+          <div
+            v-for="provider in builtInProviders"
+            :key="provider.name"
+            class="settings__provider"
+          >
             <div class="settings__provider-head">
-              <span class="settings__provider-name">{{ provider.label }}</span>
-              <el-tag size="small" effect="plain" type="info">{{ provider.name }}</el-tag>
+              <span class="settings__provider-name">{{
+                providerLabel(provider)
+              }}</span>
+              <el-tag size="small" effect="plain" type="info">{{
+                provider.name
+              }}</el-tag>
               <el-tag
                 size="small"
                 :type="provider.configured ? 'success' : 'danger'"
                 effect="plain"
               >
-                {{ provider.configured ? t('pages.settings.status.configured') : t('pages.settings.status.notConfigured') }}
+                {{
+                  provider.configured
+                    ? t("pages.settings.status.configured")
+                    : t("pages.settings.status.notConfigured")
+                }}
               </el-tag>
             </div>
             <div class="settings__inline">
@@ -1116,35 +1452,59 @@ function messageOf(cause: unknown): string {
                 clearable
                 class="settings__key-input"
               />
-              <el-button :loading="providerForms[provider.name]!.testing" @click="testProvider(provider.name)">
-                {{ t('pages.settings.btn.testConnect') }}
+              <el-button
+                :loading="providerForms[provider.name]!.testing"
+                @click="testProvider(provider.name)"
+              >
+                {{ t("pages.settings.btn.testConnect") }}
               </el-button>
             </div>
             <div class="settings__field-head">
-              <span class="settings__row-desc mono">{{ provider.baseUrl || t('pages.settings.ai.baseUrlFromCode') }}</span>
+              <span class="settings__row-desc mono">{{
+                provider.baseUrl || t("pages.settings.ai.baseUrlFromCode")
+              }}</span>
             </div>
-            <div v-if="providerForms[provider.name]!.result" class="settings__test-result">
+            <div
+              v-if="providerForms[provider.name]!.result"
+              class="settings__test-result"
+            >
               <el-tag
                 size="small"
-                :type="providerForms[provider.name]!.result!.ok ? 'success' : 'danger'"
+                :type="
+                  providerForms[provider.name]!.result!.ok
+                    ? 'success'
+                    : 'danger'
+                "
                 effect="plain"
               >
-                {{ providerForms[provider.name]!.result!.ok ? t('pages.settings.status.connected') : t('pages.settings.status.failed') }}
+                {{
+                  providerForms[provider.name]!.result!.ok
+                    ? t("pages.settings.status.connected")
+                    : t("pages.settings.status.failed")
+                }}
               </el-tag>
-              <span class="settings__row-desc">{{ providerForms[provider.name]!.result!.message }}</span>
+              <span class="settings__row-desc">{{
+                resultText(providerForms[provider.name]!.result)
+              }}</span>
               <span
                 v-if="providerForms[provider.name]!.result!.models?.length"
                 class="settings__row-desc mono"
               >
-                {{ joinList(providerForms[provider.name]!.result!.models!.slice(0, 6)) }}
+                {{
+                  joinList(
+                    providerForms[provider.name]!.result!.models!.slice(0, 6),
+                  )
+                }}
               </span>
             </div>
           </div>
 
           <!-- 自定义供应商 -->
           <div class="settings__group-title">
-            {{ t('pages.settings.ai.customGroup') }}
-            <span class="settings__group-hint">{{ t('pages.settings.ai.customGroupHint') }}</span>
+            {{ t("pages.settings.ai.customGroup") }}
+            <span class="settings__group-hint">{{
+              t("pages.settings.ai.customGroupHint")
+            }}</span>
           </div>
 
           <el-empty
@@ -1153,7 +1513,11 @@ function messageOf(cause: unknown): string {
             :image-size="56"
           />
 
-          <div v-for="item in customProviders" :key="item.name" class="settings__provider">
+          <div
+            v-for="item in customProviders"
+            :key="item.name"
+            class="settings__provider"
+          >
             <div class="settings__provider-head">
               <span class="settings__provider-name">{{ item.label }}</span>
               <el-tag
@@ -1161,11 +1525,20 @@ function messageOf(cause: unknown): string {
                 :type="item.configured ? 'success' : 'danger'"
                 effect="plain"
               >
-                {{ item.configured ? t('pages.settings.status.configured') : t('pages.settings.status.notConfigured') }}
+                {{
+                  item.configured
+                    ? t("pages.settings.status.configured")
+                    : t("pages.settings.status.notConfigured")
+                }}
               </el-tag>
               <span class="settings__spacer" />
-              <el-button size="small" text type="danger" @click="removeProvider(item)">
-                {{ t('pages.settings.btn.delete') }}
+              <el-button
+                size="small"
+                text
+                type="danger"
+                @click="removeProvider(item)"
+              >
+                {{ t("pages.settings.btn.delete") }}
               </el-button>
             </div>
 
@@ -1179,42 +1552,67 @@ function messageOf(cause: unknown): string {
                 clearable
                 class="settings__key-input"
               />
-              <el-button :loading="providerForms[item.name]!.testing" @click="testProvider(item.name)">
-                {{ t('pages.settings.btn.testConnect') }}
+              <el-button
+                :loading="providerForms[item.name]!.testing"
+                @click="testProvider(item.name)"
+              >
+                {{ t("pages.settings.btn.testConnect") }}
               </el-button>
             </div>
 
             <div class="settings__inline settings__inline--sub">
-              <span class="settings__sub-label">{{ t('pages.settings.ai.baseUrlLabel') }}</span>
+              <span class="settings__sub-label">{{
+                t("pages.settings.ai.baseUrlLabel")
+              }}</span>
               <!--
                 🔴 占位符必须写成**绑定表达式**，不能是裸静态属性。
                 Volar 扫描静态属性值时会把字符串里的 `//` 当成行注释，
                 截断后丢掉 `v-for` 作用域，于是本行之后所有 `item` 全部报 TS2304。
               -->
-              <el-input v-model="providerForms[item.name]!.baseUrl" :placeholder="BASE_URL_PLACEHOLDER" />
+              <el-input
+                v-model="providerForms[item.name]!.baseUrl"
+                :placeholder="BASE_URL_PLACEHOLDER"
+              />
             </div>
             <div class="settings__inline settings__inline--sub">
-              <span class="settings__sub-label">{{ t('pages.settings.ai.modelLabel') }}</span>
+              <span class="settings__sub-label">{{
+                t("pages.settings.ai.modelLabel")
+              }}</span>
               <el-input
                 v-model="providerForms[item.name]!.model"
                 :placeholder="t('pages.settings.ai.modelPlaceholder')"
               />
             </div>
 
-            <div v-if="providerForms[item.name]!.result" class="settings__test-result">
+            <div
+              v-if="providerForms[item.name]!.result"
+              class="settings__test-result"
+            >
               <el-tag
                 size="small"
-                :type="providerForms[item.name]!.result!.ok ? 'success' : 'danger'"
+                :type="
+                  providerForms[item.name]!.result!.ok ? 'success' : 'danger'
+                "
                 effect="plain"
               >
-                {{ providerForms[item.name]!.result!.ok ? t('pages.settings.status.connected') : t('pages.settings.status.failed') }}
+                {{
+                  providerForms[item.name]!.result!.ok
+                    ? t("pages.settings.status.connected")
+                    : t("pages.settings.status.failed")
+                }}
               </el-tag>
-              <span class="settings__row-desc">{{ providerForms[item.name]!.result!.message }}</span>
+              <span class="settings__row-desc">{{
+                resultText(providerForms[item.name]!.result)
+              }}</span>
               <span
                 v-if="providerForms[item.name]!.result!.models?.length"
                 class="settings__row-desc mono"
               >
-                {{ joinList(providerForms[item.name]!.result!.models!.slice(0, 6)) }}
+                {{
+                  joinList(
+                    providerForms[item.name]!.result!.models!.slice(0, 6),
+                  )
+                }}
               </span>
             </div>
           </div>
@@ -1225,12 +1623,25 @@ function messageOf(cause: unknown): string {
       <el-card shadow="never" class="settings__card">
         <template #header>
           <div class="settings__head" @click="toggleCard('cloud')">
-            <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.cloud }">
+            <el-icon
+              class="settings__caret"
+              :class="{ 'is-open': !collapsed.cloud }"
+            >
               <ArrowRight />
             </el-icon>
-            <span class="settings__card-title">{{ t('pages.settings.card.cloud') }}</span>
-            <el-tag size="small" :type="musicForm.baseUrl.trim() ? 'success' : 'warning'" effect="plain">
-              {{ musicForm.baseUrl.trim() ? t('pages.settings.status.configured') : t('pages.settings.status.notConfigured') }}
+            <span class="settings__card-title">{{
+              t("pages.settings.card.cloud")
+            }}</span>
+            <el-tag
+              size="small"
+              :type="musicForm.baseUrl.trim() ? 'success' : 'warning'"
+              effect="plain"
+            >
+              {{
+                musicForm.baseUrl.trim()
+                  ? t("pages.settings.status.configured")
+                  : t("pages.settings.status.notConfigured")
+              }}
             </el-tag>
           </div>
         </template>
@@ -1238,40 +1649,57 @@ function messageOf(cause: unknown): string {
         <div v-show="!collapsed.cloud" class="settings__rows">
           <div class="settings__field-block">
             <div class="settings__field-head">
-              <span class="settings__row-label">{{ t('pages.settings.cloud.apiLabel') }}</span>
+              <span class="settings__row-label">{{
+                t("pages.settings.cloud.apiLabel")
+              }}</span>
               <el-tag
                 v-if="musicForm.result"
                 size="small"
                 :type="musicForm.result.ok ? 'success' : 'danger'"
                 effect="plain"
               >
-                {{ musicForm.result.ok ? t('pages.settings.status.connected') : t('pages.settings.status.failed') }}
+                {{
+                  musicForm.result.ok
+                    ? t("pages.settings.status.connected")
+                    : t("pages.settings.status.failed")
+                }}
               </el-tag>
-              <span v-else class="settings__row-desc">{{ t('pages.settings.cloud.apiHint') }}</span>
+              <span v-else class="settings__row-desc">{{
+                t("pages.settings.cloud.apiHint")
+              }}</span>
             </div>
             <div class="settings__inline">
-              <el-input v-model="musicForm.baseUrl" :placeholder="CLOUD_API_PLACEHOLDER" clearable />
+              <el-input
+                v-model="musicForm.baseUrl"
+                :placeholder="CLOUD_API_PLACEHOLDER"
+                clearable
+              />
               <el-button
                 :loading="musicForm.testing"
                 :disabled="musicForm.baseUrl.trim().length === 0"
                 @click="testCloudApi"
               >
-                {{ t('pages.settings.btn.testConnect') }}
+                {{ t("pages.settings.btn.testConnect") }}
               </el-button>
             </div>
             <span v-if="musicForm.result" class="settings__row-desc">
               {{
                 musicForm.result.ok
-                  ? t('pages.settings.cloud.okResult', {
+                  ? t("pages.settings.cloud.okResult", {
                       latency: musicForm.result.latencyMs,
                       count: musicForm.result.songCount,
                     })
-                  : musicForm.result.message
+                  : resultText(musicForm.result)
               }}
             </span>
           </div>
 
-          <el-alert type="info" :closable="false" show-icon :title="cloudApiHint" />
+          <el-alert
+            type="info"
+            :closable="false"
+            show-icon
+            :title="cloudApiHint"
+          />
         </div>
       </el-card>
 
@@ -1279,15 +1707,26 @@ function messageOf(cause: unknown): string {
       <el-card shadow="never" class="settings__card">
         <template #header>
           <div class="settings__head" @click="toggleCard('database')">
-            <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.database }">
+            <el-icon
+              class="settings__caret"
+              :class="{ 'is-open': !collapsed.database }"
+            >
               <ArrowRight />
             </el-icon>
-            <span class="settings__card-title">{{ t('pages.settings.card.database') }}</span>
-            <el-tag size="small" :type="database?.configured ? 'success' : 'danger'" effect="plain">
+            <span class="settings__card-title">{{
+              t("pages.settings.card.database")
+            }}</span>
+            <el-tag
+              size="small"
+              :type="database?.configured ? 'success' : 'danger'"
+              effect="plain"
+            >
               {{
                 database?.configured
-                  ? t('pages.settings.db.currentProvider', { provider: dbProviderLabel })
-                  : t('pages.settings.status.notConfigured')
+                  ? t("pages.settings.db.currentProvider", {
+                      provider: dbProviderLabel,
+                    })
+                  : t("pages.settings.status.notConfigured")
               }}
             </el-tag>
           </div>
@@ -1305,7 +1744,9 @@ function messageOf(cause: unknown): string {
 
           <div class="settings__field-block">
             <div class="settings__field-head">
-              <span class="settings__row-label">{{ t('pages.settings.db.providerLabel') }}</span>
+              <span class="settings__row-label">{{
+                t("pages.settings.db.providerLabel")
+              }}</span>
             </div>
             <el-select v-model="dbForm.provider" class="settings__db-select">
               <el-option
@@ -1319,7 +1760,9 @@ function messageOf(cause: unknown): string {
 
           <div class="settings__field-block">
             <div class="settings__field-head">
-              <span class="settings__row-label">{{ t('pages.settings.db.connStringLabel') }}</span>
+              <span class="settings__row-label">{{
+                t("pages.settings.db.connStringLabel")
+              }}</span>
             </div>
             <el-input
               v-model="dbForm.connectionString"
@@ -1335,22 +1778,32 @@ function messageOf(cause: unknown): string {
               :disabled="dbForm.connectionString.trim().length === 0"
               @click="testDatabase"
             >
-              {{ t('pages.settings.btn.testConnect') }}
+              {{ t("pages.settings.btn.testConnect") }}
             </el-button>
             <template v-if="dbForm.result">
-              <el-tag size="small" :type="dbForm.result.ok ? 'success' : 'danger'" effect="plain">
-                {{ dbForm.result.ok ? t('pages.settings.status.connected') : t('pages.settings.status.failed') }}
+              <el-tag
+                size="small"
+                :type="dbForm.result.ok ? 'success' : 'danger'"
+                effect="plain"
+              >
+                {{
+                  dbForm.result.ok
+                    ? t("pages.settings.status.connected")
+                    : t("pages.settings.status.failed")
+                }}
               </el-tag>
-              <span class="settings__row-desc">{{ dbForm.result.message }}</span>
+              <span class="settings__row-desc">{{
+                resultText(dbForm.result)
+              }}</span>
             </template>
           </div>
 
           <el-alert
-            v-if="database && !database.configured && database.problem"
+            v-if="database && !database.configured && database.problemKey"
             type="warning"
             :closable="false"
             show-icon
-            :title="database.problem"
+            :title="databaseProblemText"
           />
         </div>
       </el-card>
@@ -1359,42 +1812,74 @@ function messageOf(cause: unknown): string {
       <el-card shadow="never" class="settings__card">
         <template #header>
           <div class="settings__head" @click="toggleCard('about')">
-            <el-icon class="settings__caret" :class="{ 'is-open': !collapsed.about }">
+            <el-icon
+              class="settings__caret"
+              :class="{ 'is-open': !collapsed.about }"
+            >
               <ArrowRight />
             </el-icon>
-            <span class="settings__card-title">{{ t('pages.settings.card.about') }}</span>
-            <el-tag size="small" type="success" effect="plain">{{ about?.license || 'MIT' }}</el-tag>
+            <span class="settings__card-title">{{
+              t("pages.settings.card.about")
+            }}</span>
+            <el-tag size="small" type="success" effect="plain">{{
+              about?.license || "MIT"
+            }}</el-tag>
           </div>
         </template>
 
         <div v-show="!collapsed.about" class="settings__rows">
           <div class="settings__row">
-            <span class="settings__row-label">{{ t('pages.settings.about.version') }}</span>
-            <span class="settings__row-value mono">v{{ about?.version || '—' }}</span>
+            <span class="settings__row-label">{{
+              t("pages.settings.about.version")
+            }}</span>
+            <span class="settings__row-value mono"
+              >v{{ about?.version || "—" }}</span
+            >
           </div>
           <div class="settings__row">
-            <span class="settings__row-label">{{ t('pages.settings.about.runtime') }}</span>
-            <span class="settings__row-value mono">.NET {{ about?.dotnet || '—' }}</span>
+            <span class="settings__row-label">{{
+              t("pages.settings.about.runtime")
+            }}</span>
+            <span class="settings__row-value mono"
+              >.NET {{ about?.dotnet || "—" }}</span
+            >
           </div>
           <div class="settings__row">
             <span class="settings__row-label">WebView2</span>
-            <span class="settings__row-value mono">{{ about?.webview2 || '—' }}</span>
+            <span class="settings__row-value mono">{{ webview2Text }}</span>
           </div>
           <div class="settings__row">
-            <span class="settings__row-label">{{ t('pages.settings.about.os') }}</span>
-            <span class="settings__row-value">{{ about?.os || '—' }}</span>
+            <span class="settings__row-label">{{
+              t("pages.settings.about.os")
+            }}</span>
+            <span class="settings__row-value">{{ about?.os || "—" }}</span>
           </div>
           <div class="settings__row">
-            <span class="settings__row-label">{{ t('pages.settings.about.site') }}</span>
-            <a class="settings__row-value settings__link" href="https://yuandl.cn" target="_blank" rel="noopener">
-              {{ t('pages.settings.about.siteLink') }}
+            <span class="settings__row-label">{{
+              t("pages.settings.about.site")
+            }}</span>
+            <a
+              class="settings__row-value settings__link"
+              href="https://yuandl.cn"
+              target="_blank"
+              rel="noopener"
+            >
+              {{ t("pages.settings.about.siteLink") }}
             </a>
           </div>
           <div class="settings__sponsor">
-            <span class="settings__row-desc">{{ t('pages.settings.about.sponsor') }}</span>
+            <span class="settings__row-desc">{{
+              t("pages.settings.about.sponsor")
+            }}</span>
             <div class="settings__sponsor-qr">
-              <img src="@/assets/sponsor-wechat.jpg" :alt="t('pages.settings.about.sponsorWechatAlt')" />
-              <img src="@/assets/sponsor-alipay.jpg" :alt="t('pages.settings.about.sponsorAlipayAlt')" />
+              <img
+                src="@/assets/sponsor-wechat.jpg"
+                :alt="t('pages.settings.about.sponsorWechatAlt')"
+              />
+              <img
+                src="@/assets/sponsor-alipay.jpg"
+                :alt="t('pages.settings.about.sponsorAlipayAlt')"
+              />
             </div>
           </div>
         </div>
@@ -1403,11 +1888,19 @@ function messageOf(cause: unknown): string {
 
     <div class="settings__footer">
       <span class="settings__footer-hint">
-        {{ settings?.exists ? t('pages.settings.footer.mergeHint') : t('pages.settings.footer.createHint') }}
+        {{
+          settings?.exists
+            ? t("pages.settings.footer.mergeHint")
+            : t("pages.settings.footer.createHint")
+        }}
       </span>
       <span class="settings__spacer" />
-      <el-button :disabled="saving" @click="loadSettings">{{ t('pages.settings.btn.discard') }}</el-button>
-      <el-button type="primary" :loading="saving" @click="save">{{ t('pages.settings.btn.save') }}</el-button>
+      <el-button :disabled="saving" @click="loadSettings">{{
+        t("pages.settings.btn.discard")
+      }}</el-button>
+      <el-button type="primary" :loading="saving" @click="save">{{
+        t("pages.settings.btn.save")
+      }}</el-button>
     </div>
 
     <!-- ============ 添加供应商对话框 ============ -->
@@ -1419,7 +1912,9 @@ function messageOf(cause: unknown): string {
     >
       <div class="settings__dialog">
         <div class="settings__dialog-field">
-          <span class="settings__sub-label">{{ t('pages.settings.dialog.templateLabel') }}</span>
+          <span class="settings__sub-label">{{
+            t("pages.settings.dialog.templateLabel")
+          }}</span>
           <el-select
             v-model="providerDraft.templateKey"
             :placeholder="t('pages.settings.dialog.templatePlaceholder')"
@@ -1428,15 +1923,23 @@ function messageOf(cause: unknown): string {
           >
             <el-option
               v-for="template in usableTemplates"
-              :key="template.name"
-              :value="template.key || template.name"
-              :label="template.exists ? t('pages.settings.dialog.templateExists', { name: template.name }) : template.name"
+              :key="template.labelKey"
+              :value="template.key || template.labelKey"
+              :label="
+                template.exists
+                  ? t('pages.settings.dialog.templateExists', {
+                      name: templateLabel(template),
+                    })
+                  : templateLabel(template)
+              "
             />
           </el-select>
         </div>
 
         <div class="settings__dialog-field">
-          <span class="settings__sub-label">{{ t('pages.settings.dialog.providerNameLabel') }}</span>
+          <span class="settings__sub-label">{{
+            t("pages.settings.dialog.providerNameLabel")
+          }}</span>
           <el-input
             v-model="providerDraft.name"
             :placeholder="t('pages.settings.dialog.providerNamePlaceholder')"
@@ -1444,7 +1947,9 @@ function messageOf(cause: unknown): string {
         </div>
 
         <div class="settings__dialog-field">
-          <span class="settings__sub-label">{{ t('pages.settings.dialog.baseUrlLabel') }}</span>
+          <span class="settings__sub-label">{{
+            t("pages.settings.dialog.baseUrlLabel")
+          }}</span>
           <!--
             🔴 占位符必须写成**绑定表达式**，不能是裸静态属性。
             Volar 扫描静态属性值时会把字符串里的 `//` 当成行注释，
@@ -1457,8 +1962,13 @@ function messageOf(cause: unknown): string {
         </div>
 
         <div class="settings__dialog-field">
-          <span class="settings__sub-label">{{ t('pages.settings.dialog.modelLabel') }}</span>
-          <el-input v-model="providerDraft.model" :placeholder="t('pages.settings.dialog.modelPlaceholder')" />
+          <span class="settings__sub-label">{{
+            t("pages.settings.dialog.modelLabel")
+          }}</span>
+          <el-input
+            v-model="providerDraft.model"
+            :placeholder="t('pages.settings.dialog.modelPlaceholder')"
+          />
         </div>
 
         <div class="settings__dialog-field">
@@ -1473,9 +1983,15 @@ function messageOf(cause: unknown): string {
       </div>
 
       <template #footer>
-        <el-button @click="providerDialogVisible = false">{{ t('pages.settings.btn.cancel') }}</el-button>
-        <el-button type="primary" :loading="providerSaving" @click="saveNewProvider">
-          {{ t('pages.settings.btn.save') }}
+        <el-button @click="providerDialogVisible = false">{{
+          t("pages.settings.btn.cancel")
+        }}</el-button>
+        <el-button
+          type="primary"
+          :loading="providerSaving"
+          @click="saveNewProvider"
+        >
+          {{ t("pages.settings.btn.save") }}
         </el-button>
       </template>
     </el-dialog>
@@ -1669,7 +2185,9 @@ function messageOf(cause: unknown): string {
   border-radius: 6px;
   cursor: pointer;
   user-select: none;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
 
   &:hover {
     border-color: var(--el-color-primary-light-5);
@@ -1873,3 +2391,4 @@ function messageOf(cause: unknown): string {
   font-family: var(--yd-font-mono, monospace);
 }
 </style>
+

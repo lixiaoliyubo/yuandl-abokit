@@ -1,7 +1,8 @@
-﻿using SqlSugar;
+using SqlSugar;
 using System.Data;
 using System.Text;
 using System.Text.RegularExpressions;
+using Yuandl.DevTools.Bridge;
 using Yuandl.DevTools.Services.DatabaseSync;
 using Yuandl.Entity.Enums.DatabaseSync;
 using Yuandl.Entity.Models.DatabaseSync;
@@ -81,12 +82,23 @@ public sealed class DatabaseBrowseService
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>
-    /// 校验一条 SQL 是否允许执行；返回 null 表示放行，否则返回拒绝理由。
+    /// SQL 被拒绝时的原因（只给词条键 + 参数，界面文案由前端渲染）。
     /// </summary>
-    /// <param name="sql">待校验 SQL</param>
+    /// <param name="MessageKey">前端词条键</param>
+    /// <param name="MessageParams">词条占位符参数</param>
+    /// <param name="Detail">诊断原文（仅作数据透出）</param>
+    public sealed record SqlReject(
+        string MessageKey,
+        Dictionary<string, string>? MessageParams = null,
+        string? Detail = null);
+
+    /// <summary>
+    /// 校验 SQL 是否允许执行；允许返回 <see langword="null"/>。
+    /// </summary>
+    /// <param name="sql">待执行 SQL</param>
     /// <param name="allowWrite">
-    /// 是否允许写操作（INSERT / UPDATE / DELETE / CREATE / ALTER 等）。
-    /// 由页面顶部「读写模式」开关显式打开，默认 false（只读）。
+    /// 是否允许写语句（页面「读写模式」开关）；默认只读。
+    /// INSERT / UPDATE / DELETE / CREATE / ALTER 等由该开关显式打开。
     /// </param>
     /// <remarks>
     /// 🔴 为什么不再"一刀切只读"：用户明确要求「需要支持 sql 执行（添加删除修改都可以）」。
@@ -95,11 +107,11 @@ public sealed class DatabaseBrowseService
     /// <c>GRANT</c> / <c>REVOKE</c> / 多语句。也就是说读写模式放开的是"行级增删改 +
     /// 表结构微调"，而不是"删库"。
     /// </remarks>
-    public static string? CheckReadOnly(string sql, bool allowWrite = false)
+    public static SqlReject? CheckReadOnly(string sql, bool allowWrite = false)
     {
         if (string.IsNullOrWhiteSpace(sql))
         {
-            return "SQL 不能为空";
+            return new SqlReject("pages.dbBrowse.errors.sqlRequired", null, "SQL is empty");
         }
 
         string clean = StripSqlNoise(sql).Trim();
@@ -110,13 +122,13 @@ public sealed class DatabaseBrowseService
 
         if (clean.Length == 0)
         {
-            return "SQL 不能为空";
+            return new SqlReject("pages.dbBrowse.errors.sqlRequired", null, "SQL is empty after stripping comments");
         }
 
         // 多语句：剥离字符串与注释后仍出现分号即视为多条
         if (clean.Contains(';'))
         {
-            return "不支持一次执行多条语句（请分开执行，便于定位出错的那一条）";
+            return new SqlReject("pages.dbBrowse.errors.multiStatement", null, "Multiple statements are not supported");
         }
 
         string leader = clean.Split(new[] { ' ', '\t', '\r', '\n', '(' }, 2, StringSplitOptions.RemoveEmptyEntries)[0];
@@ -127,25 +139,41 @@ public sealed class DatabaseBrowseService
             Match danger = AlwaysForbiddenPattern.Match(clean);
             if (danger.Success)
             {
-                return $"出于安全考虑，{danger.Value.ToUpperInvariant()} 一律禁止执行（即使已开启读写模式）";
+                string keyword = danger.Value.ToUpperInvariant();
+                return new SqlReject(
+                    "pages.dbBrowse.errors.dangerousStatement",
+                    new Dictionary<string, string> { ["keyword"] = keyword },
+                    $"Forbidden statement: {keyword}");
             }
             if (!WriteLeaders.Contains(leader))
             {
-                return $"无法识别的语句（{leader.ToUpperInvariant()}）；支持 SELECT / INSERT / UPDATE / DELETE / REPLACE / CREATE / ALTER / SHOW 等";
+                string upper = leader.ToUpperInvariant();
+                return new SqlReject(
+                    "pages.dbBrowse.errors.unknownStatement",
+                    new Dictionary<string, string> { ["leader"] = upper },
+                    $"Unrecognized statement: {upper}");
             }
             return null;
         }
 
         if (!ReadOnlyLeaders.Contains(leader))
         {
-            return $"只允许只读查询（{string.Join(" / ", ReadOnlyLeaders)}），当前以 {leader.ToUpperInvariant()} 开头。"
-                + "需要增删改请先在页面顶部开启「读写模式」";
+            string upper = leader.ToUpperInvariant();
+            string leaders = string.Join(" / ", ReadOnlyLeaders);
+            return new SqlReject(
+                "pages.dbBrowse.errors.readOnlyOnly",
+                new Dictionary<string, string> { ["leaders"] = leaders, ["leader"] = upper },
+                $"Read-only query expected, got: {upper}");
         }
 
         Match m = ForbiddenPattern.Match(clean);
         if (m.Success)
         {
-            return $"只读模式下禁止 {m.Value.ToUpperInvariant()} 语句。需要增删改请先在页面顶部开启「读写模式」";
+            string keyword = m.Value.ToUpperInvariant();
+            return new SqlReject(
+                "pages.dbBrowse.errors.writeModeRequired",
+                new Dictionary<string, string> { ["keyword"] = keyword },
+                $"Write statement in read-only mode: {keyword}");
         }
 
         return null;
@@ -224,7 +252,7 @@ public sealed class DatabaseBrowseService
     {
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            throw new NotSupportedException("连接字符串不能为空");
+            throw new HostMessageException("pages.dbBrowse.errors.connectionRequired");
         }
 
         (DatabaseTypeEnum dbType, DatabaseConnectionConfig config) = ConnectionStringParserFactory.ParseAuto(connectionString.Trim());
@@ -497,10 +525,10 @@ public sealed class DatabaseBrowseService
     /// <param name="allowWrite">是否允许写语句（页面「读写模式」开关）；默认只读。</param>
     public QueryResult RunQuery(ISqlSugarClient db, string sql, int maxRows, bool allowWrite = false)
     {
-        string? reject = CheckReadOnly(sql, allowWrite);
+        SqlReject? reject = CheckReadOnly(sql, allowWrite);
         if (reject is not null)
         {
-            throw new InvalidOperationException(reject);
+            throw new InvalidOperationException(reject.Detail ?? reject.MessageKey);
         }
 
         int limit = maxRows <= 0 ? 500 : Math.Min(maxRows, HardRowLimit);
@@ -581,7 +609,7 @@ public sealed class DatabaseBrowseService
     {
         if (table.IndexOfAny(new[] { '\'', '"', '`', '[', ']', ';' }) >= 0)
         {
-            throw new InvalidOperationException("表名包含非法字符");
+            throw new HostMessageException("pages.dbBrowse.errors.invalidTableName");
         }
 
         int offset = Math.Max(0, skip);

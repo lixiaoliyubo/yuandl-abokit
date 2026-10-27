@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -37,7 +38,7 @@ async function copyText(text: string): Promise<void> {
     }
     ElMessage.success(t('pages.fancyText.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.fancyText.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.fancyText.copyFailed', { msg: formatHostError(cause) }))
   }
 }
 </script>

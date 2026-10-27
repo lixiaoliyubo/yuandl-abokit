@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -59,7 +60,7 @@ const parsedData = computed(() => {
   try {
     return { ok: true as const, error: '', value: JSON.parse(text) as unknown }
   } catch (cause: unknown) {
-    return { ok: false as const, error: cause instanceof Error ? cause.message : String(cause), value: undefined }
+    return { ok: false as const, error: formatHostError(cause), value: undefined }
   }
 })
 
@@ -105,13 +106,13 @@ const validateResult = computed(() => {
   try {
     schema = JSON.parse(schemaRaw) as JsonSchema
   } catch (cause: unknown) {
-    validateErrorText.value = t('pages.jsonSchema.schemaNotJson', { p0: cause instanceof Error ? cause.message : String(cause) })
+    validateErrorText.value = t('pages.jsonSchema.schemaNotJson', { p0: formatHostError(cause) })
     return null
   }
   try {
     data = JSON.parse(dataRaw)
   } catch (cause: unknown) {
-    validateErrorText.value = t('pages.jsonSchema.dataNotJson', { p0: cause instanceof Error ? cause.message : String(cause) })
+    validateErrorText.value = t('pages.jsonSchema.dataNotJson', { p0: formatHostError(cause) })
     return null
   }
   return validate(data, schema)
@@ -122,7 +123,7 @@ const validateResult = computed(() => {
 /* -------------------------------------------------------------------------- */
 
 function toMessage(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
+  return formatHostError(cause)
 }
 
 /** 复制文本。 */

@@ -20,6 +20,35 @@ public class MQTTHelper
     private Action<ResultData_MQTT>? _Callback = null;
     #endregion 变量
 
+    /// <summary>
+    /// 构造带词条键的结果对象（界面文案走 <c>ResultMessageKey</c>，前端按语言渲染；
+    /// <c>ResultMsg</c> 保留英文兜底）。
+    /// </summary>
+    /// <param name="key">词条键（对应前端 <c>pages.mqttDebug.log.*</c>）。</param>
+    /// <param name="code">结果码（1 成功，-1 异常）。</param>
+    /// <param name="msg">英文兜底文案。</param>
+    /// <param name="ps">词条插值参数（键 == 词条占位符名）。</param>
+    private static ResultData_MQTT Tpl(string key, int code, string msg, params (string Key, object? Value)[] ps)
+    {
+        ResultData_MQTT data = new()
+        {
+            ResultMessageKey = key,
+            ResultCode = code,
+            ResultMsg = msg,
+        };
+
+        if (ps.Length > 0)
+        {
+            data.ResultParams = new Dictionary<string, object?>();
+            foreach ((string k, object? v) in ps)
+            {
+                data.ResultParams[k] = v;
+            }
+        }
+
+        return data;
+    }
+
     #region Server
     /// <summary>
     /// MQTT服务
@@ -51,28 +80,16 @@ public class MQTTHelper
 
             if (_MqttServer.IsStarted)
             {
-                resultData_MQTT = new ResultData_MQTT()
-                {
-                    ResultCode = 1,
-                    ResultMsg = "执行了开启MQTTServer_成功！"
-                };
+                resultData_MQTT = Tpl("serverStartDone", 1, "MQTT server start executed successfully");
             }
             else
             {
-                resultData_MQTT = new ResultData_MQTT()
-                {
-                    ResultCode = -1,
-                    ResultMsg = "执行了开启MQTTServer_失败！"
-                };
+                resultData_MQTT = Tpl("serverStartFailed", -1, "MQTT server start executed but failed");
             }
         }
         catch (Exception ex)
         {
-            resultData_MQTT = new ResultData_MQTT()
-            {
-                ResultCode = -1,
-                ResultMsg = "执行了开启MQTTServer_失败！错误信息：" + ex.Message
-            };
+            resultData_MQTT = Tpl("serverStartFailedDetail", -1, "MQTT server start failed: {detail}", ("detail", ex.Message));
         }
 
         _Callback?.Invoke(resultData_MQTT);
@@ -125,28 +142,16 @@ public class MQTTHelper
 
             if (_MqttServer.IsStarted)
             {
-                resultData_MQTT = new ResultData_MQTT()
-                {
-                    ResultCode = 1,
-                    ResultMsg = "执行了开启MQTTServer_成功！"
-                };
+                resultData_MQTT = Tpl("serverStartDone", 1, "MQTT server start executed successfully");
             }
             else
             {
-                resultData_MQTT = new ResultData_MQTT()
-                {
-                    ResultCode = -1,
-                    ResultMsg = "执行了开启MQTTServer_失败！"
-                };
+                resultData_MQTT = Tpl("serverStartFailed", -1, "MQTT server start executed but failed");
             }
         }
         catch (Exception ex)
         {
-            resultData_MQTT = new ResultData_MQTT()
-            {
-                ResultCode = -1,
-                ResultMsg = "执行了开启MQTTServer_失败！错误信息：" + ex.Message
-            };
+            resultData_MQTT = Tpl("serverStartFailedDetail", -1, "MQTT server start failed: {detail}", ("detail", ex.Message));
         }
 
         _Callback?.Invoke(resultData_MQTT);
@@ -164,11 +169,7 @@ public class MQTTHelper
         {
             if (_MqttServer == null)
             {
-                resultData_MQTT = new ResultData_MQTT()
-                {
-                    ResultCode = -1,
-                    ResultMsg = "执行了关闭MQTTServer_出错！MQTTServer未在运行。"
-                };
+                resultData_MQTT = Tpl("serverStopNotRunning", -1, "MQTT server stop failed: server is not running");
             }
             else
             {
@@ -179,20 +180,12 @@ public class MQTTHelper
                 await _MqttServer.StopAsync();
                 _MqttServer = null;
 
-                resultData_MQTT = new ResultData_MQTT()
-                {
-                    ResultCode = 1,
-                    ResultMsg = "执行了关闭MQTTServer_成功！"
-                };
+                resultData_MQTT = Tpl("serverStopDone", 1, "MQTT server stop executed successfully");
             }
         }
         catch (Exception ex)
         {
-            resultData_MQTT = new ResultData_MQTT()
-            {
-                ResultCode = -1,
-                ResultMsg = "执行了关闭MQTTServer_失败！错误信息：" + ex.Message
-            };
+            resultData_MQTT = Tpl("serverStopFailedDetail", -1, "MQTT server stop failed: {detail}", ("detail", ex.Message));
         }
 
         _Callback?.Invoke(resultData_MQTT);
@@ -233,11 +226,7 @@ public class MQTTHelper
     /// </summary>
     private Task StartedHandle(EventArgs arg)
     {
-        _Callback?.Invoke(new()
-        {
-            ResultCode = 1,
-            ResultMsg = "MQTTServer已开启！"
-        });
+        _Callback?.Invoke(Tpl("serverStarted", 1, "MQTT server is running"));
         return Task.CompletedTask;
     }
 
@@ -246,11 +235,7 @@ public class MQTTHelper
     /// </summary>
     private Task StoppedHandle(EventArgs arg)
     {
-        _Callback?.Invoke(new()
-        {
-            ResultCode = 1,
-            ResultMsg = "MQTTServer已关闭！"
-        });
+        _Callback?.Invoke(Tpl("serverStopped", 1, "MQTT server has stopped"));
         return Task.CompletedTask;
     }
 
@@ -261,11 +246,9 @@ public class MQTTHelper
     {
         var clients = _MqttServer?.GetClientsAsync().Result;
 
-        _Callback?.Invoke(new()
-        {
-            ResultCode = 1,
-            ResultMsg = $"客户端'{arg.ClientId}'已成功连接！当前客户端连接数：{clients?.Count}个。"
-        });
+        _Callback?.Invoke(Tpl("clientConnected", 1,
+            "Client '{clientId}' connected. Current client count: {count}",
+            ("clientId", arg.ClientId), ("count", clients?.Count)));
         return Task.CompletedTask;
     }
 
@@ -275,11 +258,9 @@ public class MQTTHelper
     private Task ClientDisconnectedHandle(ClientDisconnectedEventArgs arg)
     {
         var clients = _MqttServer.GetClientsAsync().Result;
-        _Callback?.Invoke(new ResultData_MQTT()
-        {
-            ResultCode = 1,
-            ResultMsg = $"客户端'{arg.ClientId}'已断开连接！当前客户端连接数：{clients?.Count}个。"
-        });
+        _Callback?.Invoke(Tpl("clientDisconnected", 1,
+            "Client '{clientId}' disconnected. Current client count: {count}",
+            ("clientId", arg.ClientId), ("count", clients?.Count)));
 
         return Task.CompletedTask;
     }
@@ -297,11 +278,9 @@ public class MQTTHelper
         //    return Task.CompletedTask;
         //}
 
-        _Callback?.Invoke(new ResultData_MQTT()
-        {
-            ResultCode = 1,
-            ResultMsg = $"客户端'{arg.ClientId}'订阅了主题'{arg.TopicFilter.Topic}'，主题服务质量：'{arg.TopicFilter.QualityOfServiceLevel}'！"
-        });
+        _Callback?.Invoke(Tpl("clientSubscribed", 1,
+            "Client '{clientId}' subscribed to topic '{topic}' with QoS '{qos}'",
+            ("clientId", arg.ClientId), ("topic", arg.TopicFilter.Topic), ("qos", arg.TopicFilter.QualityOfServiceLevel)));
 
         return Task.CompletedTask;
     }
@@ -311,11 +290,9 @@ public class MQTTHelper
     /// </summary>
     private Task ClientUnsubscribedTopicHandle(ClientUnsubscribedTopicEventArgs arg)
     {
-        _Callback?.Invoke(new ResultData_MQTT()
-        {
-            ResultCode = 1,
-            ResultMsg = $"客户端{arg.ClientId}退订了主题{arg.TopicFilter}！"
-        });
+        _Callback?.Invoke(Tpl("clientUnsubscribed", 1,
+            "Client {clientId} unsubscribed from topic {topic}",
+            ("clientId", arg.ClientId), ("topic", arg.TopicFilter)));
 
         return Task.CompletedTask;
     }
@@ -338,11 +315,13 @@ public class MQTTHelper
     /// </summary>
     private Task ApplicationMessageNotConsumedHandle(ApplicationMessageNotConsumedEventArgs arg)
     {
-        _Callback?.Invoke(new ResultData_MQTT()
-        {
-            ResultCode = -1,
-            ResultMsg = $"客户端：'{arg.SenderId}'发布了消息：主题：'{arg.ApplicationMessage.Topic}'！内容：'{Encoding.UTF8.GetString(arg.ApplicationMessage.PayloadSegment)}'；服务质量：{arg.ApplicationMessage.QualityOfServiceLevel}；保留：{arg.ApplicationMessage.Retain}"
-        });
+        _Callback?.Invoke(Tpl("messagePublished", -1,
+            "Client '{senderId}' published: topic '{topic}', payload '{payload}', QoS {qos}, retain {retain}",
+            ("senderId", arg.SenderId),
+            ("topic", arg.ApplicationMessage.Topic),
+            ("payload", Encoding.UTF8.GetString(arg.ApplicationMessage.PayloadSegment)),
+            ("qos", arg.ApplicationMessage.QualityOfServiceLevel),
+            ("retain", arg.ApplicationMessage.Retain)));
 
         return Task.CompletedTask;
     }
@@ -378,28 +357,16 @@ public class MQTTHelper
 
             if (_MqttClient.IsConnected)
             {
-                resultData_MQTT = new ResultData_MQTT()
-                {
-                    ResultCode = 1,
-                    ResultMsg = "执行了开启MQTTClient_成功！"
-                };
+                resultData_MQTT = Tpl("clientStartDone", 1, "MQTT client start executed successfully");
             }
             else
             {
-                resultData_MQTT = new ResultData_MQTT()
-                {
-                    ResultCode = -1,
-                    ResultMsg = "执行了开启MQTTClient_失败！"
-                };
+                resultData_MQTT = Tpl("clientStartFailed", -1, "MQTT client start executed but failed");
             }
         }
         catch (Exception ex)
         {
-            resultData_MQTT = new ResultData_MQTT()
-            {
-                ResultCode = -1,
-                ResultMsg = "执行了开启MQTTClient_失败！错误信息：" + ex.Message
-            };
+            resultData_MQTT = Tpl("clientStartFailedDetail", -1, "MQTT client start failed: {detail}", ("detail", ex.Message));
         }
 
         _Callback?.Invoke(resultData_MQTT);
@@ -439,28 +406,16 @@ public class MQTTHelper
 
             if (_MqttClient.IsConnected)
             {
-                resultData_MQTT = new ResultData_MQTT()
-                {
-                    ResultCode = 1,
-                    ResultMsg = "执行了开启MQTTClient_成功！"
-                };
+                resultData_MQTT = Tpl("clientStartDone", 1, "MQTT client start executed successfully");
             }
             else
             {
-                resultData_MQTT = new ResultData_MQTT()
-                {
-                    ResultCode = -1,
-                    ResultMsg = "执行了开启MQTTClient_失败！"
-                };
+                resultData_MQTT = Tpl("clientStartFailed", -1, "MQTT client start executed but failed");
             }
         }
         catch (Exception ex)
         {
-            resultData_MQTT = new ResultData_MQTT()
-            {
-                ResultCode = -1,
-                ResultMsg = "执行了开启MQTTClient_失败！错误信息：" + ex.Message
-            };
+            resultData_MQTT = Tpl("clientStartFailedDetail", -1, "MQTT client start failed: {detail}", ("detail", ex.Message));
         }
         _Callback?.Invoke(resultData_MQTT);
         return resultData_MQTT;
@@ -480,28 +435,16 @@ public class MQTTHelper
                 _MqttClient.Dispose();
                 _MqttClient = null;
 
-                resultData_MQTT = new ResultData_MQTT()
-                {
-                    ResultCode = 1,
-                    ResultMsg = "执行了关闭MQTTClient_成功！"
-                };
+                resultData_MQTT = Tpl("clientStopDone", 1, "MQTT client stop executed successfully");
             }
             else
             {
-                resultData_MQTT = new ResultData_MQTT()
-                {
-                    ResultCode = -1,
-                    ResultMsg = "执行了关闭MQTTClient_失败！MQTTClient未开启连接！"
-                };
+                resultData_MQTT = Tpl("clientStopNotStarted", -1, "MQTT client stop failed: client is not connected");
             }
         }
         catch (Exception ex)
         {
-            resultData_MQTT = new ResultData_MQTT()
-            {
-                ResultCode = -1,
-                ResultMsg = "执行了关闭MQTTClient_失败！错误信息：" + ex.Message
-            };
+            resultData_MQTT = Tpl("clientStopFailedDetail", -1, "MQTT client stop failed: {detail}", ("detail", ex.Message));
         }
         _Callback?.Invoke(resultData_MQTT);
     }
@@ -518,28 +461,16 @@ public class MQTTHelper
             if (_MqttClient != null)
             {
                 await _MqttClient.ReconnectAsync();
-                resultData_MQTT = new ResultData_MQTT()
-                {
-                    ResultCode = 1,
-                    ResultMsg = "执行了MQTTClient重连_成功！"
-                };
+                resultData_MQTT = Tpl("clientReconnectDone", 1, "MQTT client reconnect executed successfully");
             }
             else
             {
-                resultData_MQTT = new ResultData_MQTT()
-                {
-                    ResultCode = -1,
-                    ResultMsg = "执行了MQTTClient重连_失败！未设置MQTTClient连接！"
-                };
+                resultData_MQTT = Tpl("clientReconnectNotStarted", -1, "MQTT client reconnect failed: client is not set");
             }
         }
         catch (Exception ex)
         {
-            resultData_MQTT = new ResultData_MQTT()
-            {
-                ResultCode = -1,
-                ResultMsg = "执行了MQTTClient重连_失败！错误信息：" + ex.Message
-            };
+            resultData_MQTT = Tpl("clientReconnectFailedDetail", -1, "MQTT client reconnect failed: {detail}", ("detail", ex.Message));
         }
         _Callback?.Invoke(resultData_MQTT);
     }
@@ -556,19 +487,13 @@ public class MQTTHelper
             MqttTopicFilter topicFilter = new MqttTopicFilterBuilder().WithTopic(topic).Build();
             await _MqttClient.SubscribeAsync(topicFilter, CancellationToken.None);
 
-            resultData_MQTT = new ResultData_MQTT()
-            {
-                ResultCode = 1,
-                ResultMsg = $"MQTTClient执行了订阅'{topic}'_成功！"
-            };
+            resultData_MQTT = Tpl("subscribeDone", 1, "MQTT client subscribed to '{topic}' successfully", ("topic", topic));
         }
         catch (Exception ex)
         {
-            resultData_MQTT = new ResultData_MQTT()
-            {
-                ResultCode = -1,
-                ResultMsg = $"MQTTClient执行了订阅'{topic}'_失败！错误信息：" + ex.Message
-            };
+            resultData_MQTT = Tpl("subscribeFailedDetail", -1,
+                "MQTT client failed to subscribe to '{topic}': {detail}",
+                ("topic", topic), ("detail", ex.Message));
         }
         _Callback?.Invoke(resultData_MQTT);
     }
@@ -582,19 +507,13 @@ public class MQTTHelper
         try
         {
             await MqttClientExtensions.UnsubscribeAsync(_MqttClient, topic, CancellationToken.None);
-            resultData_MQTT = new ResultData_MQTT()
-            {
-                ResultCode = 1,
-                ResultMsg = $"MQTTClient执行了退订'{topic}'_成功！"
-            };
+            resultData_MQTT = Tpl("unsubscribeDone", 1, "MQTT client unsubscribed from '{topic}' successfully", ("topic", topic));
         }
         catch (Exception ex)
         {
-            resultData_MQTT = new ResultData_MQTT()
-            {
-                ResultCode = -1,
-                ResultMsg = $"MQTTClient执行退订'{topic}'_失败！错误信息：" + ex.Message
-            };
+            resultData_MQTT = Tpl("unsubscribeFailedDetail", -1,
+                "MQTT client failed to unsubscribe from '{topic}': {detail}",
+                ("topic", topic), ("detail", ex.Message));
         }
         _Callback?.Invoke(resultData_MQTT);
     }
@@ -623,29 +542,19 @@ public class MQTTHelper
             {
                 await _MqttClient.PublishAsync(messageObj, CancellationToken.None);
 
-                resultData_MQTT = new ResultData_MQTT()
-                {
-                    ResultCode = 1,
-                    ResultMsg = $"执行了发布信息_成功！主题:'{topic}'，信息:'{msg}'，是否保留:'{retained}'"
-                };
+                resultData_MQTT = Tpl("publishDone", 1,
+                    "Publish executed successfully. Topic: '{topic}', payload: '{msg}', retained: '{retained}'",
+                    ("topic", topic), ("msg", msg), ("retained", retained));
             }
             else
             {
                 // 未连接
-                resultData_MQTT = new ResultData_MQTT()
-                {
-                    ResultCode = -1,
-                    ResultMsg = "执行了发布信息_失败！MQTTClient未开启连接！"
-                };
+                resultData_MQTT = Tpl("publishNotStarted", -1, "Publish failed: the MQTT client is not connected");
             }
         }
         catch (Exception ex)
         {
-            resultData_MQTT = new ResultData_MQTT()
-            {
-                ResultCode = -1,
-                ResultMsg = "执行了发布信息_失败！错误信息：" + ex.Message
-            };
+            resultData_MQTT = Tpl("publishFailedDetail", -1, "Publish failed: {detail}", ("detail", ex.Message));
         }
 
         _Callback?.Invoke(resultData_MQTT);
@@ -657,11 +566,7 @@ public class MQTTHelper
     /// </summary>
     private Task ConnectedHandle(MqttClientConnectedEventArgs arg)
     {
-        _Callback?.Invoke(new ResultData_MQTT()
-        {
-            ResultCode = 1,
-            ResultMsg = "已连接到MQTT服务器！"
-        });
+        _Callback?.Invoke(Tpl("connected", 1, "Connected to the MQTT server"));
         return Task.CompletedTask;
     }
 
@@ -670,11 +575,7 @@ public class MQTTHelper
     /// </summary>
     private Task DisconnectedHandle(MqttClientDisconnectedEventArgs arg)
     {
-        _Callback?.Invoke(new ResultData_MQTT()
-        {
-            ResultCode = 1,
-            ResultMsg = $"已断开与MQTT服务器连接！"
-        });
+        _Callback?.Invoke(Tpl("disconnected", 1, "Disconnected from the MQTT server"));
         return Task.CompletedTask;
     }
 
@@ -683,13 +584,16 @@ public class MQTTHelper
     /// </summary>
     private Task ApplicationMessageReceivedHandle(MqttApplicationMessageReceivedEventArgs arg)
     {
-        _Callback?.Invoke(new ResultData_MQTT()
-        {
-            ResultCode = 1,
-            ResultMsg = $"MQTTClient'{arg.ClientId}'内容：'{Encoding.UTF8.GetString(arg.ApplicationMessage.PayloadSegment)}'；主题：'{arg.ApplicationMessage.Topic}'，消息等级Qos：[{arg.ApplicationMessage.QualityOfServiceLevel}]，是否保留：[{arg.ApplicationMessage.Retain}]",
-            ResultObject1 = arg.ApplicationMessage.Topic,
-            ResultObject2 = Encoding.UTF8.GetString(arg.ApplicationMessage.PayloadSegment)
-        });
+        ResultData_MQTT received = Tpl("messageReceived", 1,
+            "MQTT client '{clientId}': payload '{payload}'; topic '{topic}', QoS [{qos}], retained [{retain}]",
+            ("clientId", arg.ClientId),
+            ("payload", Encoding.UTF8.GetString(arg.ApplicationMessage.PayloadSegment)),
+            ("topic", arg.ApplicationMessage.Topic),
+            ("qos", arg.ApplicationMessage.QualityOfServiceLevel),
+            ("retain", arg.ApplicationMessage.Retain));
+        received.ResultObject1 = arg.ApplicationMessage.Topic;
+        received.ResultObject2 = Encoding.UTF8.GetString(arg.ApplicationMessage.PayloadSegment);
+        _Callback?.Invoke(received);
         return Task.CompletedTask;
     }
     #endregion 事件
@@ -708,9 +612,19 @@ public class ResultData_MQTT
     public int ResultCode { get; set; } = 0;
 
     /// <summary>
-    /// 结果信息
+    /// 结果信息（英文兜底；界面文案一律走 <see cref="ResultMessageKey"/>，前端按语言渲染词条）
     /// </summary>
     public string ResultMsg { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 消息词条键（对应前端 <c>pages.mqttDebug.log.*</c>；约定为受控英文标识，供前端按当前语言渲染）
+    /// </summary>
+    public string ResultMessageKey { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 词条插值参数（与词条占位符一一对应，如 <c>{clientId}</c>）
+    /// </summary>
+    public Dictionary<string, object?>? ResultParams { get; set; }
 
     /// <summary>
     /// 扩展1

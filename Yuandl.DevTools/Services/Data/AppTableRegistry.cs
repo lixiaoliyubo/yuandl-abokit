@@ -94,8 +94,8 @@ internal static class AppTableRegistry
             return new AppTableLookup(
                 null,
                 "UnknownTable",
-                $"未登记的数据表：{(string.IsNullOrWhiteSpace(table) ? "(空)" : table)}；" +
-                $"可用表：{string.Join('、', TableTypes.Keys)}");
+                $"Unregistered table: {(string.IsNullOrWhiteSpace(table) ? "(empty)" : table)}; " +
+                $"available tables: {string.Join(", ", TableTypes.Keys)}");
         }
 
         if (!AppDatabase.Shared.TryGetClient(out SqlSugarScope? client, out string? problem) || client is null)

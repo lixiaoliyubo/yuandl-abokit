@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Yuandl.DevTools.Bridge;
 
 namespace Yuandl.DevTools.Services.Config;
 
@@ -161,7 +162,7 @@ internal static class AppSettingsStore
     public static IReadOnlyList<string> Merge(string patchJson)
     {
         JsonObject patch = JsonNode.Parse(patchJson) as JsonObject
-            ?? throw new InvalidDataException("配置补丁必须是 JSON 对象");
+            ?? throw new HostMessageException("pages.settings.errors.patchNotObject");
 
         lock (Gate)
         {

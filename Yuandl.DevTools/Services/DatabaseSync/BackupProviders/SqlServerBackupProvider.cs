@@ -137,7 +137,10 @@ public class SqlServerBackupProvider : IDatabaseBackup
         // 成功判断：无错误关键字
         if (DatabaseBackupHelper.ContainsErrorMarkers(result, SqlServerErrorMarkers))
         {
-            throw new Exception($"SQL Server 备份失败：{result}");
+            throw new DbSyncException(
+                "pages.databaseSync.errors.backupToolFailed",
+                new Dictionary<string, string> { ["detail"] = result },
+                result);
         }
         return backupFilePath;
     }
@@ -150,7 +153,10 @@ public class SqlServerBackupProvider : IDatabaseBackup
     {
         // 验证备份文件存在
         if (!File.Exists(backupFilePath))
-            throw new FileNotFoundException($"找不到备份文件：{backupFilePath}");
+            throw new DbSyncException(
+                "pages.databaseSync.errors.backupFileNotFound",
+                new Dictionary<string, string> { ["path"] = backupFilePath },
+                $"Backup file not found: {backupFilePath}");
 
         // 查找 sqlcmd 工具路径
         var toolPath = DatabaseBackupHelper.GetToolPath("sqlcmd", SqlServerToolPaths);
@@ -163,7 +169,10 @@ public class SqlServerBackupProvider : IDatabaseBackup
         // 成功判断：无错误关键字
         if (DatabaseBackupHelper.ContainsErrorMarkers(result, SqlServerErrorMarkers))
         {
-            throw new Exception($"SQL Server 还原失败：{result}");
+            throw new DbSyncException(
+                "pages.databaseSync.errors.restoreToolFailed",
+                new Dictionary<string, string> { ["detail"] = result },
+                result);
         }
     }
 
@@ -236,24 +245,6 @@ public class SqlServerBackupProvider : IDatabaseBackup
 
         // 附加额外参数并拼接为连接字符串
         return DatabaseBackupHelper.BuildConnectionStringParts(parts, config);
-    }
-
-    /// <summary>
-    /// 验证 SQL Server 连接字符串是否有效
-    /// </summary>
-    public bool Validate(string connectionString, out string? errorMessage)
-    {
-        var dict = DatabaseBackupHelper.TryParseKeyValuePairs(connectionString, out errorMessage);
-        if (dict == null) return false;
-
-        // 必须包含服务器
-        if (!dict.Keys.Any(k => k.Equals("Server", StringComparison.OrdinalIgnoreCase) || k.Equals("Data Source", StringComparison.OrdinalIgnoreCase)))
-        {
-            errorMessage = "SQL Server连接字符串必须包含Server/Data Source";
-            return false;
-        }
-
-        return true;
     }
 
     // 创建表 SQL 生成方法（合并自 SqlSugarCreateTableSqlExtractor）

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -504,7 +505,7 @@ async function doSave(): Promise<void> {
     const written = await hostApi.file.writeText(picked.path, text)
     flash({ key: 'pages.jsonFormat.saved', params: { path: written.path } })
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.jsonFormat.saveFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.jsonFormat.saveFailed', { msg: formatHostError(cause) }))
   }
 }
 

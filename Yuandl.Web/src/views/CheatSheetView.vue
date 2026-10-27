@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -123,7 +124,7 @@ async function copyText(text: string, label: string): Promise<void> {
     ElMessage.success(t('pages.cheatSheet.copied', { label }))
   } catch (cause: unknown) {
     ElMessage.error(
-      t('pages.cheatSheet.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }),
+      t('pages.cheatSheet.copyFailed', { msg: formatHostError(cause) }),
     )
   }
 }

@@ -134,7 +134,10 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
         // 成功判断：无 pg_dump: error 关键字且备份文件存在
         if (DatabaseBackupHelper.ContainsErrorMarkers(result, PgDumpErrorMarkers) || !DatabaseBackupHelper.BackupFileExists(backupFilePath, toolDir))
         {
-            throw new Exception($"PostgreSQL 备份失败：{result}");
+            throw new DbSyncException(
+                "pages.databaseSync.errors.backupToolFailed",
+                new Dictionary<string, string> { ["detail"] = result },
+                result);
         }
         return backupFilePath;
     }
@@ -147,7 +150,10 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
     {
         // 验证备份文件存在
         if (!File.Exists(backupFilePath))
-            throw new FileNotFoundException($"找不到备份文件：{backupFilePath}");
+            throw new DbSyncException(
+                "pages.databaseSync.errors.backupFileNotFound",
+                new Dictionary<string, string> { ["path"] = backupFilePath },
+                $"Backup file not found: {backupFilePath}");
 
         // 查找 pg_dump 工具路径（psql 同目录）
         var toolPath = DatabaseBackupHelper.GetToolPath("pg_dump", PostgreSqlToolPaths);
@@ -160,7 +166,10 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
         // 成功判断：无错误关键字
         if (DatabaseBackupHelper.ContainsErrorMarkers(result, PsqlErrorMarkers))
         {
-            throw new Exception($"PostgreSQL 还原失败：{result}");
+            throw new DbSyncException(
+                "pages.databaseSync.errors.restoreToolFailed",
+                new Dictionary<string, string> { ["detail"] = result },
+                result);
         }
     }
 
@@ -210,48 +219,6 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
 
         // 附加额外参数并拼接为连接字符串
         return DatabaseBackupHelper.BuildConnectionStringParts(parts, config);
-    }
-
-    /// <summary>
-    /// 验证 PostgreSQL 连接字符串是否有效
-    /// </summary>
-    public bool Validate(string connectionString, out string? errorMessage)
-    {
-        errorMessage = null;
-
-        // URL 格式：校验主机名
-        if (connectionString.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase) ||
-            connectionString.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase))
-        {
-            try
-            {
-                var uri = new Uri(connectionString);
-                if (uri.Host.IsNullOrEmpty())
-                {
-                    errorMessage = "PostgreSQL URL格式必须包含主机名";
-                    return false;
-                }
-                return true;
-            }
-            catch (Exception ex)
-            {
-                errorMessage = $"解析失败: {ex.Message}";
-                return false;
-            }
-        }
-
-        // 键值对格式：校验 Host/Server
-        var dict = DatabaseBackupHelper.TryParseKeyValuePairs(connectionString, out errorMessage);
-        if (dict == null) return false;
-
-        if (!dict.Keys.Any(k => k.Equals("Host", StringComparison.OrdinalIgnoreCase) ||
-                                k.Equals("Server", StringComparison.OrdinalIgnoreCase)))
-        {
-            errorMessage = "PostgreSQL连接字符串必须包含Host/Server";
-            return false;
-        }
-
-        return true;
     }
 
     // 创建表 SQL 生成方法（合并自 SqlSugarCreateTableSqlExtractor）
@@ -419,7 +386,11 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
         }
         catch
         {
-            throw new FormatException($"无效的URL格式连接字符串: {connectionString}");
+            // 连接串可能含口令，诊断原文里不回传原文
+            throw new DbSyncException(
+                "pages.databaseSync.errors.invalidConnectionUrl",
+                null,
+                "Invalid URL connection string");
         }
     }
 

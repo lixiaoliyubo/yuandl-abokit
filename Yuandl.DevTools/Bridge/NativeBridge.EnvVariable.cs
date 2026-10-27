@@ -32,7 +32,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("CollectFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("CollectFailed", ex);
         }
     }
 
@@ -48,7 +48,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("SetFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("SetFailed", ex);
         }
     }
 
@@ -67,7 +67,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("CleanFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("CleanFailed", ex);
         }
     }
 
@@ -80,7 +80,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("GetUserPathFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("GetUserPathFailed", ex);
         }
     }
 
@@ -96,7 +96,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("SetUserPathFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("SetUserPathFailed", ex);
         }
     }
 }

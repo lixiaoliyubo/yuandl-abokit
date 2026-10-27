@@ -25,6 +25,16 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
+    /// <summary>清理页签解析失败原因（🔴 文案归前端：词条键 + 参数）。</summary>
+    private sealed record CleanupTabFailure(
+        string MessageKey,
+        Dictionary<string, string>? MessageParams = null,
+        string? Detail = null);
+
+    /// <summary>按「错误码 + 词条键 + 参数」产出失败回复。</summary>
+    private static string FailWith(string code, CleanupTabFailure failure) =>
+        BridgeResult.FailJson(code, failure.Detail ?? string.Empty, failure.MessageKey, failure.MessageParams);
+
     /// <summary>清理会话状态（tab → 命令列表）。0=文件清理，1=注册表清理。</summary>
     private readonly Dictionary<int, List<CleanupCommand>> _cleanupCommands = new();
 
@@ -53,9 +63,9 @@ public sealed partial class NativeBridge
     /// <param name="tab">页签：<c>file</c> 或 <c>registry</c>。</param>
     public Task<string> CleanupListCommands(string tab)
     {
-        if (!TryParseCleanupTab(tab, out int tabIndex, out string? error))
+        if (!TryParseCleanupTab(tab, out int tabIndex, out CleanupTabFailure? error))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", error!));
+            return Task.FromResult(FailWith("InvalidParams", error!));
         }
 
         List<CleanupCommand> commands;
@@ -69,8 +79,8 @@ public sealed partial class NativeBridge
             .Select((c, i) => new
             {
                 index = i,
-                name = c.Name,
-                description = c.Description,
+                key = c.Key,
+                group = c.Group,
                 selected = c.IsSelected,
             })
             .ToList();
@@ -85,9 +95,9 @@ public sealed partial class NativeBridge
     /// <param name="selectedJson">当前勾选的下标数组。</param>
     public Task<string> CleanupToggleSelectAll(string tab, string selectedJson)
     {
-        if (!TryParseCleanupTab(tab, out int tabIndex, out string? error))
+        if (!TryParseCleanupTab(tab, out int tabIndex, out CleanupTabFailure? error))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", error!));
+            return Task.FromResult(FailWith("InvalidParams", error!));
         }
 
         int[] current;
@@ -97,7 +107,7 @@ public sealed partial class NativeBridge
         }
         catch (System.Text.Json.JsonException)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "参数解析失败"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.errors.InvalidParams"));
         }
 
         int count;
@@ -130,9 +140,9 @@ public sealed partial class NativeBridge
     /// <param name="selectedJson">勾选的类别下标数组，如 <c>[0,1,3]</c>。</param>
     public Task<string> CleanupScanStart(string tab, string selectedJson)
     {
-        if (!TryParseCleanupTab(tab, out int tabIndex, out string? error))
+        if (!TryParseCleanupTab(tab, out int tabIndex, out CleanupTabFailure? error))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", error!));
+            return Task.FromResult(FailWith("InvalidParams", error!));
         }
 
         int[] indexes;
@@ -142,7 +152,7 @@ public sealed partial class NativeBridge
         }
         catch (System.Text.Json.JsonException)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "参数解析失败"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.errors.InvalidParams"));
         }
 
         List<CleanupCommand> all;
@@ -154,7 +164,7 @@ public sealed partial class NativeBridge
         {
             if (_cleanupCts is not null)
             {
-                return Task.FromResult(BridgeResult.FailJson("Busy", "已有扫描或清理任务在进行中"));
+                return Task.FromResult(BridgeResult.FailJson("Busy", string.Empty, "pages.host.errors.Busy"));
             }
 
             if (!_cleanupCommands.TryGetValue(tabIndex, out List<CleanupCommand>? cached))
@@ -175,7 +185,7 @@ public sealed partial class NativeBridge
             // 文件清理必须先勾选类别；注册表清理无此限制
             if (tabIndex == 0 && selected.Count == 0)
             {
-                return Task.FromResult(BridgeResult.FailJson("NothingSelected", "请先选择要扫描的清理选项"));
+                return Task.FromResult(BridgeResult.FailJson("NothingSelected", string.Empty, "pages.host.errors.NothingSelected"));
             }
 
             foreach (CleanupCommand command in selected)
@@ -212,7 +222,11 @@ public sealed partial class NativeBridge
                     phase = "scan",
                     status = progress.Status.ToString(),
                     message = progress.Message,
-                    currentName = progress.CurrentItem?.Name ?? string.Empty,
+                    messageKey = progress.MessageKey,
+                    detail = progress.Detail,
+                    currentKey = progress.CurrentItem?.Key ?? string.Empty,
+                    itemCount = progress.CurrentItem?.Details.Count ?? 0,
+                    sizeBytes = progress.SizeBytes,
                     currentIndex = progress.CommandIndex,
                     total = progress.TotalItems,
                     percentage = progress.Percentage,
@@ -233,7 +247,8 @@ public sealed partial class NativeBridge
                         {
                             taskId,
                             index,
-                            name = item.Name,
+                            key = item.Key,
+                            group = item.Group,
                             size = item.Size,
                             details = item.Details.Select(MapDetail),
                         });
@@ -252,8 +267,13 @@ public sealed partial class NativeBridge
                 taskId,
                 phase = "scan",
                 status = "Failed",
-                message = $"扫描错误：{ex.Message}",
+                message = string.Empty,
+                messageKey = "pages.junkCleaner.log.scanError",
+                detail = ex.Message,
                 currentName = string.Empty,
+                currentKey = string.Empty,
+                itemCount = 0,
+                sizeBytes = 0,
                 currentIndex = 0,
                 total = commands.Count,
                 percentage = 0,
@@ -287,9 +307,9 @@ public sealed partial class NativeBridge
     /// <param name="selectionJson">选择 JSON。</param>
     public Task<string> CleanupCleanStart(string tab, string selectionJson)
     {
-        if (!TryParseCleanupTab(tab, out int tabIndex, out string? error))
+        if (!TryParseCleanupTab(tab, out int tabIndex, out CleanupTabFailure? error))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", error!));
+            return Task.FromResult(FailWith("InvalidParams", error!));
         }
 
         List<CleanupSelectionDto>? selections;
@@ -299,7 +319,7 @@ public sealed partial class NativeBridge
         }
         catch (System.Text.Json.JsonException)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "参数解析失败"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.errors.InvalidParams"));
         }
 
         List<CleanupCommand> picked = new();
@@ -310,12 +330,12 @@ public sealed partial class NativeBridge
         {
             if (_cleanupCts is not null)
             {
-                return Task.FromResult(BridgeResult.FailJson("Busy", "已有扫描或清理任务在进行中"));
+                return Task.FromResult(BridgeResult.FailJson("Busy", string.Empty, "pages.host.errors.Busy"));
             }
 
             if (!_cleanupCommands.TryGetValue(tabIndex, out List<CleanupCommand>? all))
             {
-                return Task.FromResult(BridgeResult.FailJson("NotScanned", "请先扫描后再执行清理"));
+                return Task.FromResult(BridgeResult.FailJson("NotScanned", string.Empty, "pages.host.errors.NotScanned"));
             }
 
             foreach (CleanupSelectionDto selection in selections.OrderBy(s => s.Index))
@@ -344,7 +364,7 @@ public sealed partial class NativeBridge
 
             if (picked.Count == 0)
             {
-                return Task.FromResult(BridgeResult.FailJson("NothingSelected", "请先选择要执行的清理选项"));
+                return Task.FromResult(BridgeResult.FailJson("NothingSelected", string.Empty, "pages.host.errors.NothingSelected"));
             }
 
             taskId = Guid.NewGuid().ToString("N");
@@ -375,7 +395,11 @@ public sealed partial class NativeBridge
                     phase = "clean",
                     status = progress.Status.ToString(),
                     message = progress.Message,
-                    currentName = progress.CurrentItem?.Name ?? string.Empty,
+                    messageKey = progress.MessageKey,
+                    detail = progress.Detail,
+                    currentKey = progress.CurrentItem?.Key ?? string.Empty,
+                    itemCount = progress.CurrentItem?.Details.Count ?? 0,
+                    sizeBytes = progress.SizeBytes,
                     currentIndex = progress.CommandIndex,
                     total = progress.TotalItems,
                     percentage = progress.Percentage,
@@ -393,8 +417,13 @@ public sealed partial class NativeBridge
                 taskId,
                 phase = "clean",
                 status = "Failed",
-                message = $"清理错误：{ex.Message}",
+                message = string.Empty,
+                messageKey = "pages.junkCleaner.log.cleanError",
+                detail = ex.Message,
                 currentName = string.Empty,
+                currentKey = string.Empty,
+                itemCount = 0,
+                sizeBytes = 0,
                 currentIndex = 0,
                 total = commands.Count,
                 percentage = 0,
@@ -415,7 +444,8 @@ public sealed partial class NativeBridge
                     {
                         taskId,
                         index,
-                        name = command.Name,
+                        key = command.Key,
+                        group = command.Group,
                         size = command.Size,
                         details = command.Details.Select(MapDetail),
                     });
@@ -467,7 +497,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPath", "路径不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidPath", string.Empty, "pages.host.errors.InvalidPath"));
         }
 
         if (string.Equals(itemType, "Registry", StringComparison.OrdinalIgnoreCase))
@@ -481,7 +511,7 @@ public sealed partial class NativeBridge
             }
             catch (Exception ex)
             {
-                return Task.FromResult(BridgeResult.FailJson("OpenFailed", $"定位失败: {ex.Message}"));
+                return Task.FromResult(BridgeResult.FailJson("OpenFailed", string.Empty, "pages.host.errors.OpenFailed"));
             }
         }
 
@@ -492,7 +522,7 @@ public sealed partial class NativeBridge
                 string? directory = Path.GetDirectoryName(path);
                 if (directory is null || !Directory.Exists(directory))
                 {
-                    return Task.FromResult(BridgeResult.FailJson("NotFound", "所在文件夹不存在"));
+                    return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.errors.NotFound"));
                 }
 
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
@@ -516,11 +546,11 @@ public sealed partial class NativeBridge
                 return Task.FromResult(BridgeResult.OkJson(new { opened = true }));
             }
 
-            return Task.FromResult(BridgeResult.FailJson("NotFound", "文件或文件夹不存在"));
+            return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.errors.NotFound"));
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("OpenFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("OpenFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message }));
         }
     }
 
@@ -532,6 +562,7 @@ public sealed partial class NativeBridge
     private static object MapDetail(ScanResultDetailItem detail) => new
     {
         name = detail.Name,
+        nameKey = detail.NameKey,
         fullPath = detail.FullPath,
         size = detail.Size,
         itemType = detail.ItemType.ToString(),
@@ -539,7 +570,7 @@ public sealed partial class NativeBridge
     };
 
     /// <summary>解析页签参数。</summary>
-    private static bool TryParseCleanupTab(string tab, out int tabIndex, out string? error)
+    private static bool TryParseCleanupTab(string tab, out int tabIndex, out CleanupTabFailure? error)
     {
         error = null;
         if (string.Equals(tab, "file", StringComparison.OrdinalIgnoreCase) || tab == "0")
@@ -555,7 +586,10 @@ public sealed partial class NativeBridge
         }
 
         tabIndex = -1;
-        error = $"未知的清理页签：{tab}";
+        error = new CleanupTabFailure(
+            "pages.junkCleaner.errors.unknownTab",
+            new Dictionary<string, string> { ["tab"] = tab ?? string.Empty },
+            $"Unknown cleanup tab: {tab}");
         return false;
     }
 

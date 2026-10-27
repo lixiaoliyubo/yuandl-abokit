@@ -13,7 +13,7 @@
  * - 文件名、路径、尺寸、帧数是**数据**，不入词条。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
   phases: {
@@ -46,11 +46,14 @@ const zh = {
   labelFrameCount: "已录帧数",
   labelRegion: "录制区域",
   hintSelectTitle: "请在屏幕上的覆盖层里框选录制区域",
-  hintSelectBody: "把光标停在某个窗口上可直接框住它；框好后点控制条上的「开始录制」。按 Esc 或点右键取消。",
+  hintSelectBody:
+    "把光标停在某个窗口上可直接框住它；框好后点控制条上的「开始录制」。按 Esc 或点右键取消。",
   hintRecordingTitle: "录制进行中",
-  hintRecordingBody: "控制条上可暂停 / 继续；点「完成」结束并保存 GIF。录制期间你可以正常操作其他窗口，覆盖层与控制条都不会被录进画面。",
+  hintRecordingBody:
+    "控制条上可暂停 / 继续；点「完成」结束并保存 GIF。录制期间你可以正常操作其他窗口，覆盖层与控制条都不会被录进画面。",
   hintAboutTitle: "关于 GIF 录制",
-  hintAboutBody: "开始后宿主会先把本窗口最小化，再弹出全屏选区覆盖层。成品默认保存到桌面，文件名形如 2026-01-01-09-30-00.gif。",
+  hintAboutBody:
+    "开始后宿主会先把本窗口最小化，再弹出全屏选区覆盖层。成品默认保存到桌面，文件名形如 2026-01-01-09-30-00.gif。",
   previewTitle: "成品预览",
   btnOpen: "打开",
   btnOpenFolder: "所在文件夹",
@@ -86,7 +89,11 @@ const zh = {
   /** 文件对话框 filter：所有文件 */
   filterAllDesc: "所有文件 (*.*)",
   filterAllPattern: "*.*",
-} as const
+  /** 宿主失败原因（按 code/词条键渲染） */
+  errors: {
+    sessionBusy: "已有一个进行中的录制会话",
+  },
+} as const;
 
 const en: PageMessages<typeof zh> = {
   phases: {
@@ -119,20 +126,25 @@ const en: PageMessages<typeof zh> = {
   labelFrameCount: "Frames recorded",
   labelRegion: "Recording region",
   hintSelectTitle: "Select the recording region in the overlay on screen",
-  hintSelectBody: "Hover the cursor over a window to capture it directly; once the region is set, click \"Start recording\" on the control bar. Press Esc or right-click to cancel.",
+  hintSelectBody:
+    'Hover the cursor over a window to capture it directly; once the region is set, click "Start recording" on the control bar. Press Esc or right-click to cancel.',
   hintRecordingTitle: "Recording in progress",
-  hintRecordingBody: "The control bar can pause / resume; click \"Finish\" to stop and save the GIF. You can keep using other windows while recording — the overlay and the control bar are never captured.",
+  hintRecordingBody:
+    'The control bar can pause / resume; click "Finish" to stop and save the GIF. You can keep using other windows while recording — the overlay and the control bar are never captured.',
   hintAboutTitle: "About GIF recording",
-  hintAboutBody: "When you start, the host minimizes this window and then pops up a full-screen selection overlay. The result is saved to the desktop by default, with a file name such as 2026-01-01-09-30-00.gif.",
+  hintAboutBody:
+    "When you start, the host minimizes this window and then pops up a full-screen selection overlay. The result is saved to the desktop by default, with a file name such as 2026-01-01-09-30-00.gif.",
   previewTitle: "Result preview",
   btnOpen: "Open",
   btnOpenFolder: "Show in folder",
   btnSaveAs: "Save as…",
   emptyTitle: "No recording yet",
-  emptyHint: "Set the options on the left, click \"Start recording\" and then select a region.",
+  emptyHint:
+    'Set the options on the left, click "Start recording" and then select a region.',
   canceledTitle: "This recording was canceled",
   imgAlt: "The recorded GIF",
-  previewSkipped: "The result is large ({size}), so the automatic preview was skipped to avoid filling up memory.",
+  previewSkipped:
+    "The result is large ({size}), so the automatic preview was skipped to avoid filling up memory.",
   btnLoadPreviewAnyway: "Load the preview anyway",
   btnLoadPreview: "Load preview",
   labelFileName: "File name",
@@ -143,7 +155,8 @@ const en: PageMessages<typeof zh> = {
   labelLocation: "Location",
   durationMinutes: "{minutes} min {seconds} s",
   durationSeconds: "{seconds} s",
-  bridgeUnavailable: "There is no host bridge in this environment, GIF recording is unavailable",
+  bridgeUnavailable:
+    "There is no host bridge in this environment, GIF recording is unavailable",
   recordFailed: "Recording failed: {msg}",
   canceledNoFile: "Recording canceled, no file was produced",
   recordDone: "Recording finished: {name} ({frames} frames · {size})",
@@ -155,6 +168,10 @@ const en: PageMessages<typeof zh> = {
   filterGifPattern: "*.gif",
   filterAllDesc: "All files (*.*)",
   filterAllPattern: "*.*",
-}
+  errors: {
+    sessionBusy: "A recording session is already in progress",
+  },
+};
 
-export default { zh, en }
+export default { zh, en };
+

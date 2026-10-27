@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net.Http;
 using System.Text.Json;
+using Yuandl.DevTools.Bridge;
 using Yuandl.DevTools.Services.Config;
 
 namespace Yuandl.DevTools.Services.Music;
@@ -50,10 +51,16 @@ internal sealed record CloudSearchPage(
 
 /// <summary>云音乐 API 连通性探测结果（设置页「测试连接」）。</summary>
 /// <param name="Ok">地址是否可用且协议对得上。</param>
-/// <param name="Message">给人看的一句话（成功/失败都填）。</param>
 /// <param name="LatencyMs">往返耗时（毫秒）。</param>
 /// <param name="SongCount">探测搜索命中的条数（0 也代表接口可用）。</param>
-internal sealed record CloudProbe(bool Ok, string Message, int LatencyMs, int SongCount);
+/// <param name="MessageKey">失败原因的**前端词条键**（成功时为空 —— 界面用 <c>cloud.okResult</c> 自渲染）。</param>
+/// <param name="MessageParams">词条占位符参数。</param>
+internal sealed record CloudProbe(
+    bool Ok,
+    int LatencyMs,
+    int SongCount,
+    string? MessageKey = null,
+    Dictionary<string, string>? MessageParams = null);
 
 /// <summary>
 /// 云音乐搜索客户端 —— 对接用户自建的搜索服务（基地址如 <c>http://localhost:5050</c>）。
@@ -190,11 +197,11 @@ internal sealed class MusicCloudApi : IDisposable
         {
             return new CloudProbe(
                 false,
-                hasOverride
-                    ? "地址格式不对 —— 请填 http:// 或 https:// 开头的地址，如 http://localhost:5050"
-                    : "请先填写合法地址，如 http://localhost:5050",
                 0,
-                0);
+                0,
+                hasOverride
+                    ? "pages.settings.cloud.err.badUrl"
+                    : "pages.settings.cloud.err.emptyUrl");
         }
 
         Stopwatch watch = Stopwatch.StartNew();
@@ -204,14 +211,13 @@ internal sealed class MusicCloudApi : IDisposable
             watch.Stop();
             int ms = (int)watch.ElapsedMilliseconds;
 
-            return page.Songs.Count > 0
-                ? new CloudProbe(true, $"连接成功（{ms} ms）", ms, page.Songs.Count)
-                : new CloudProbe(true, $"连接成功（{ms} ms），但搜索没返回结果 —— 接口可用，可能是服务端抓取异常", ms, 0);
+            // 成功时界面用 cloud.okResult 自渲染（含耗时 / 命中数），宿主不再拼句子
+            return new CloudProbe(true, ms, page.Songs.Count);
         }
-        catch (InvalidOperationException ex)
+        catch (HostMessageException ex)
         {
             watch.Stop();
-            return new CloudProbe(false, ex.Message, (int)watch.ElapsedMilliseconds, 0);
+            return new CloudProbe(false, (int)watch.ElapsedMilliseconds, 0, ex.MessageKey, ex.MessageParams);
         }
     }
 
@@ -227,16 +233,23 @@ internal sealed class MusicCloudApi : IDisposable
 
         if (!root.TryGetProperty("songs", out JsonElement songs))
         {
-            throw new InvalidOperationException(
-                $"云音乐搜索接口返回的结构不认识（期望顶层 songs 数组）—— 地址可能填错了：{url}");
+            throw HostMessageException.With(
+                "pages.music.cloudErr.shape", "url", url,
+                $"Response has no top-level songs array: {url}");
         }
 
         // 正常契约下 songs 恒为数组；真回成 null / 别的类型说明结构变了，
         // 报"解析不了"比静默当成空列表好（否则界面会显示"没有结果"，把接口故障伪装成搜索无果）
         if (songs.ValueKind != JsonValueKind.Array)
         {
-            throw new InvalidOperationException(
-                $"云音乐搜索接口的 songs 字段不是数组（实际 {songs.ValueKind}）—— 服务端返回结构可能变了：{url}");
+            throw new HostMessageException(
+                "pages.music.cloudErr.songs",
+                new Dictionary<string, string>
+                {
+                    ["kind"] = songs.ValueKind.ToString(),
+                    ["url"] = url,
+                },
+                $"songs is {songs.ValueKind}, expected array: {url}");
         }
 
         List<CloudSong> list = [];
@@ -256,7 +269,8 @@ internal sealed class MusicCloudApi : IDisposable
 
             list.Add(new CloudSong(
                 title,
-                ReadString(song, "artist") is { Length: > 0 } artist ? artist : "未知歌手",
+                // 歌手缺省为空串 —— 界面按词条渲染「未知歌手」，宿主不写界面文案
+                ReadString(song, "artist") ?? string.Empty,
                 ReadString(song, "album") ?? string.Empty,
                 ReadString(song, "coverUrl") ?? string.Empty,
                 ReadString(song, "mp3Url") ?? string.Empty,
@@ -306,11 +320,12 @@ internal sealed class MusicCloudApi : IDisposable
         }
         catch (HttpRequestException ex)
         {
-            throw new InvalidOperationException($"无法连接云音乐接口（{ex.Message}）");
+            throw HostMessageException.With(
+                "pages.music.cloudErr.connect", "detail", ex.Message, ex.ToString());
         }
         catch (TaskCanceledException)
         {
-            throw new InvalidOperationException("云音乐接口请求超时");
+            throw new HostMessageException("pages.music.cloudErr.timeout");
         }
 
         using (response)
@@ -322,16 +337,29 @@ internal sealed class MusicCloudApi : IDisposable
                 // 🔴 服务端的报错**在 body 里**（如 400 + `{"error":"keyword 不能为空"}`），
                 // 只看状态码会把最有用的一句话丢掉。
                 string? reason = TryReadError(text);
-                throw new InvalidOperationException(reason is not null
-                    ? $"云音乐接口报错：{reason}"
-                    : $"云音乐接口返回 HTTP {(int)response.StatusCode}（{url}）");
+                if (reason is not null)
+                {
+                    // 服务端原文属外部数据，按 {detail} 透出
+                    throw HostMessageException.With(
+                        "pages.music.cloudErr.server", "detail", reason,
+                        $"HTTP {(int)response.StatusCode} {url}: {reason}");
+                }
+
+                throw new HostMessageException(
+                    "pages.music.cloudErr.httpStatus",
+                    new Dictionary<string, string>
+                    {
+                        ["status"] = ((int)response.StatusCode).ToString(),
+                        ["url"] = url,
+                    },
+                    text);
             }
 
             // 漏传 page 时服务端回 400 + 空 body；真出现空 200 时也给同一句提示
             if (string.IsNullOrWhiteSpace(text))
             {
-                throw new InvalidOperationException(
-                    $"云音乐接口返回了空响应 —— 地址或参数可能不对（{url}）");
+                throw HostMessageException.With(
+                    "pages.music.cloudErr.empty", "url", url, url);
             }
 
             try
@@ -340,8 +368,8 @@ internal sealed class MusicCloudApi : IDisposable
             }
             catch (JsonException)
             {
-                throw new InvalidOperationException(
-                    $"云音乐接口返回的不是 JSON —— 接口地址可能填错了（应指向搜索服务根地址，如 http://localhost:5050）：{url}");
+                throw HostMessageException.With(
+                    "pages.music.cloudErr.notJson", "url", url, url);
             }
         }
     }

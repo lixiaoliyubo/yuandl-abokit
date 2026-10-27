@@ -10,7 +10,7 @@
  * - 时间线视图是纯文本多行输出，标签统一走 `tl*` 词条 + `{v}` 参数。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
   statusNotSent: "未发送",
@@ -89,7 +89,22 @@ const zh = {
   kvCharset: "字符集",
   subChain: "重定向链",
   subError: "错误",
-} as const
+  err: {
+    invalidUrl: "请求地址无效：{url}",
+    schemeUnsupported: "不支持的协议：{scheme}（仅支持 http / https）",
+    fileMissing: "无法读取请求体文件：{detail}",
+    badOptions: "连接选项无效：{detail}",
+    badRedirect: "重定向目标无效：{target}",
+    canceled: "请求已取消",
+    timeout: "请求超时（{ms} 毫秒）",
+    tls: "TLS 握手失败：{detail}",
+    network: "网络错误：{detail}",
+    engine: "传输引擎内部错误：{detail}",
+    uploadFileMissing: "要上传的文件不存在：{path}",
+    uploadFileRequired: "请选择要上传的文件",
+    uploadTooLarge: "文件超过 {limit} MB 上限（当前 {actual} MB）",
+  },
+} as const;
 
 const en: PageMessages<typeof zh> = {
   statusNotSent: "Not sent",
@@ -130,10 +145,12 @@ const en: PageMessages<typeof zh> = {
   chkWrap: "Word wrap",
   phSearch: "Find in the body",
   altImage: "Response image",
-  binaryBody: "Binary body ({type}), {size}. The original bytes are kept as Base64.",
+  binaryBody:
+    "Binary body ({type}), {size}. The original bytes are kept as Base64.",
   unknownType: "Unknown type",
   tabPreview: "Preview",
-  previewHint: "Renders the response body as HTML, like the old WebBrowser.NavigateToString did.",
+  previewHint:
+    "Renders the response body as HTML, like the old WebBrowser.NavigateToString did.",
   emptyBody: "The body is empty",
   btnCopyHeaders: "Copy response headers",
   btnCopyRequestHeaders: "Copy actual request headers",
@@ -141,9 +158,11 @@ const en: PageMessages<typeof zh> = {
   colValue: "Value",
   colAuto: "Auto",
   subRequestHeaders: "Actually sent request headers",
-  subhintRequestHeaders: "(including the ones added by the transport layer, to explain \"I did not send this header\")",
+  subhintRequestHeaders:
+    '(including the ones added by the transport layer, to explain "I did not send this header")',
   subSetCookie: "Raw Set-Cookie lines",
-  subhintSetCookie: "(the old version just concatenated them; rely on this when a field is missing)",
+  subhintSetCookie:
+    "(the old version just concatenated them; rely on this when a field is missing)",
   tabCookies: "Cookie",
   colDomain: "Domain",
   colPath: "Path",
@@ -161,13 +180,32 @@ const en: PageMessages<typeof zh> = {
   hintTtfb: "Connect + send + wait for the first byte",
   hintTotal: "Including reading the whole body",
   hintSize: "After auto-decompression; Content-Length: {v}",
-  hintRedirects: "The engine follows them itself (auto redirect is off, so the chain stays visible)",
+  hintRedirects:
+    "The engine follows them itself (auto redirect is off, so the chain stays visible)",
   kvHttpVersion: "HTTP version",
   kvMethod: "Request method",
   kvFinalUrl: "Final URL",
   kvCharset: "Charset",
   subChain: "Redirect chain",
   subError: "Error",
-}
+  err: {
+    invalidUrl: "Invalid request URL: {url}",
+    schemeUnsupported:
+      "Unsupported scheme: {scheme} (only http / https are supported)",
+    fileMissing: "Unable to read the request body file: {detail}",
+    badOptions: "Invalid connection options: {detail}",
+    badRedirect: "Invalid redirect target: {target}",
+    canceled: "The request was canceled",
+    timeout: "The request timed out ({ms} ms)",
+    tls: "TLS handshake failed: {detail}",
+    network: "Network error: {detail}",
+    engine: "Internal transport engine error: {detail}",
+    uploadFileMissing: "The file to upload does not exist: {path}",
+    uploadFileRequired: "Choose a file to upload",
+    uploadTooLarge:
+      "The file exceeds the {limit} MB limit (currently {actual} MB)",
+  },
+};
 
-export default { zh, en }
+export default { zh, en };
+

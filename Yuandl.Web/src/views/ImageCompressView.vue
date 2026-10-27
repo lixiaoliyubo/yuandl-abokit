@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -145,7 +146,7 @@ async function pickFromSystem(): Promise<void> {
     }
     acceptFiles(loaded)
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.imageCompress.readFailed', { p0: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.imageCompress.readFailed', { p0: formatHostError(cause) }))
   }
 }
 
@@ -183,7 +184,7 @@ async function run(): Promise<void> {
       ElMessage.warning(t('pages.imageCompress.okFailed', { p0: results.value.length - failed, p1: failed }))
     }
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.imageCompress.processFailed', { p0: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.imageCompress.processFailed', { p0: formatHostError(cause) }))
   } finally {
     busy.value = false
   }
@@ -273,7 +274,7 @@ onBeforeUnmount(() => {
 /* -------------------------------------------------------------------------- */
 
 function toMessage(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
+  return formatHostError(cause)
 }
 
 /** 单张保存（走宿主保存对话框，能直接落盘到用户指定位置） */

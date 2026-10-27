@@ -5,7 +5,7 @@
  *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
   bridgeUnavailable: "宿主桥接不可用：端口转发需在桌面宿主中运行",
@@ -49,10 +49,33 @@ const zh = {
   logStopped: "{id}已停止",
   logStarted: "{id}已启动",
   logStartFailed: "{id}启动失败",
-} as const
+  log: {
+    invalidPort: "端口格式无效",
+    alreadyRunning: "规则 {id} 已在运行",
+    startFailed: "启动转发失败：{detail}",
+    listening: "开始监听端口 {port}",
+    stopped: "已停止端口转发（ID {id}）",
+    stopFailed: "停止转发失败：{detail}",
+    clientAccepted: "接受新的客户端连接",
+    remoteConnecting: "连接到远程主机 {host}:{port}",
+    connectFailed: "连接错误：{detail}",
+    handleFailed: "连接处理错误：{detail}",
+    readInterrupted: "数据读取中断（{direction}）",
+    closed: "连接关闭（{direction}）",
+    transferred: "{direction} 传输 {bytes} 字节",
+    writeInterrupted: "数据写入中断（{direction}）",
+    canceled: "传输已取消（{direction}）",
+    transferFailed: "数据传输错误：{detail}",
+  },
+  direction: {
+    clientToServer: "客户端 → 服务器",
+    serverToClient: "服务器 → 客户端",
+  },
+} as const;
 
 const en: PageMessages<typeof zh> = {
-  bridgeUnavailable: "Host bridge unavailable: port forwarding only runs inside the desktop host",
+  bridgeUnavailable:
+    "Host bridge unavailable: port forwarding only runs inside the desktop host",
   add: "Add",
   refresh: "Refresh",
   colLocalPort: "Local port",
@@ -93,6 +116,29 @@ const en: PageMessages<typeof zh> = {
   logStopped: "{id} stopped",
   logStarted: "{id} started",
   logStartFailed: "{id} failed to start",
-}
+  log: {
+    invalidPort: "The port format is invalid",
+    alreadyRunning: "Rule {id} is already running",
+    startFailed: "Failed to start forwarding: {detail}",
+    listening: "Listening on port {port}",
+    stopped: "Port forwarding stopped (ID {id})",
+    stopFailed: "Failed to stop forwarding: {detail}",
+    clientAccepted: "Accepted a new client connection",
+    remoteConnecting: "Connecting to the remote host {host}:{port}",
+    connectFailed: "Connection error: {detail}",
+    handleFailed: "Failed to handle the connection: {detail}",
+    readInterrupted: "Read interrupted ({direction})",
+    closed: "Connection closed ({direction})",
+    transferred: "{direction}: transferred {bytes} bytes",
+    writeInterrupted: "Write interrupted ({direction})",
+    canceled: "Transfer canceled ({direction})",
+    transferFailed: "Data transfer error: {detail}",
+  },
+  direction: {
+    clientToServer: "client → server",
+    serverToClient: "server → client",
+  },
+};
 
-export default { zh, en }
+export default { zh, en };
+

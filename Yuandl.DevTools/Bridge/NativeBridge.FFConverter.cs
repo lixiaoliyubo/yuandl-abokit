@@ -51,7 +51,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("FFConverterProbeFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("FFConverterProbeFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message }));
         }
     }
 
@@ -65,7 +65,7 @@ public sealed partial class NativeBridge
     /// <remarks>
     /// 入参 JSON：<c>{ inputs:[...], outputFolder, format, maxParallel }</c>。
     /// 校验失败（格式为空 / 不支持的格式 / 输出目录不存在 / 无有效源文件）回 <c>ok:false</c>，
-    /// <c>message</c> 用既有提示文案（"要转换的格式不能为空."等），页面直接展示。
+    /// 只带 <c>code + messageKey + messageParams</c>，界面文案由前端按当前语言渲染。
     /// </remarks>
     /// <param name="batchJson">批次参数 JSON。</param>
     public Task<string> FFConverterStart(string batchJson)
@@ -75,16 +75,14 @@ public sealed partial class NativeBridge
             string? ffmpegPath = FFmpegLocator.Resolve();
             if (ffmpegPath is null)
             {
-                return Task.FromResult(BridgeResult.FailJson(
-                    "FFConverterNoFfmpeg",
-                    "未检测到 ffmpeg.exe，请把它放到程序目录或配置 Ffmpeg:Path"));
+                return Task.FromResult(BridgeResult.FailJson("FFConverterNoFfmpeg", string.Empty, "pages.host.errors.FFConverterNoFfmpeg"));
             }
 
             lock (_ffConverterGate)
             {
                 if (_ffConverterSession is { IsRunning: true })
                 {
-                    return Task.FromResult(BridgeResult.FailJson("FFConverterBusy", "已有正在进行的转换任务"));
+                    return Task.FromResult(BridgeResult.FailJson("FFConverterBusy", string.Empty, "pages.host.errors.FFConverterBusy"));
                 }
 
                 _ffConverterSession = new FFmpegConvertSession(ffmpegPath);
@@ -99,12 +97,12 @@ public sealed partial class NativeBridge
         }
         catch (ArgumentException ex)
         {
-            // 参数/校验类失败：message 就是给用户看的原文
-            return Task.FromResult(BridgeResult.FailJson("FFConverterInvalid", ex.Message));
+            // 入参校验失败：服务层已给词条键，界面文案由前端渲染
+            return Task.FromResult(BridgeResult.FailJsonFromException("FFConverterInvalid", ex));
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("FFConverterStartFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJsonFromException("FFConverterStartFailed", ex));
         }
     }
 
@@ -129,7 +127,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("FFConverterCancelFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("FFConverterCancelFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message }));
         }
     }
 
@@ -149,7 +147,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("FFConverterResetFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("FFConverterResetFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message }));
         }
     }
 }

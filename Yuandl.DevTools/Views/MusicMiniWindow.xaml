@@ -1,4 +1,4 @@
-﻿<Window
+<Window
     x:Class="Yuandl.DevTools.Views.MusicMiniWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -70,7 +70,6 @@
                         x:Name="SongNameText"
                         FontSize="13"
                         Foreground="White"
-                        Text="未在播放"
                         TextTrimming="CharacterEllipsis" />
                     <TextBlock
                         x:Name="AuthorText"
@@ -97,7 +96,7 @@
                     <Button x:Name="ModeButton" Click="ModeButton_Click" Style="{StaticResource MiniButton}">
                         <TextBlock x:Name="ModeIcon" Style="{StaticResource Glyph}" Text="&#xE8EE;" />
                         <Button.ToolTip>
-                            <ToolTip x:Name="ModeToolTip" Content="列表循环" />
+                            <ToolTip x:Name="ModeToolTip" />
                         </Button.ToolTip>
                     </Button>
                     <Button Margin="4,0,0,0" Click="PrevButton_Click" Style="{StaticResource MiniButton}">
@@ -114,13 +113,13 @@
                     <Button Margin="4,0,0,0" Click="NextButton_Click" Style="{StaticResource MiniButton}">
                         <TextBlock Style="{StaticResource Glyph}" Text="&#xE893;" />
                     </Button>
-                    <!-- 词：桌面歌词开关 -->
+                    <!-- 桌面歌词开关（按钮文字由前端词条下发） -->
                     <Button
                         x:Name="LyricButton"
                         Margin="4,0,0,0"
                         Click="LyricButton_Click"
                         Style="{StaticResource MiniButton}">
-                        <TextBlock FontSize="12" Foreground="White" Text="词" />
+                        <TextBlock x:Name="LyricToggleText" FontSize="12" Foreground="White" />
                     </Button>
                 </StackPanel>
             </Grid>

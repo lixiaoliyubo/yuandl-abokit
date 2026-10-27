@@ -41,7 +41,9 @@ public enum GifRecorderPhase
 /// <param name="Width">录制区域宽度（物理像素）。</param>
 /// <param name="Height">录制区域高度（物理像素）。</param>
 /// <param name="DurationMs">录制时长（不含暂停）。</param>
-/// <param name="Error">失败原因；为空表示成功。</param>
+/// <param name="Error">失败原文（异常 / 工具输出；为空表示成功）。</param>
+/// <param name="ErrorKey">失败原因词条键（宿主自撰失败时使用，界面文案由前端渲染）。</param>
+/// <param name="ErrorParams">失败原因词条参数。</param>
 internal readonly record struct GifRecorderResult(
     bool Canceled,
     string? FilePath,
@@ -51,8 +53,17 @@ internal readonly record struct GifRecorderResult(
     int Width,
     int Height,
     long DurationMs,
-    string? Error)
+    string? Error,
+    string? ErrorKey = null,
+    Dictionary<string, string>? ErrorParams = null)
 {
     public static GifRecorderResult CanceledResult(string? error = null) =>
         new(true, null, null, 0, 0, 0, 0, 0, error);
+
+    /// <summary>宿主自撰失败：只回词条键与参数，界面文案由前端渲染。</summary>
+    public static GifRecorderResult FailureResult(
+        string errorKey,
+        Dictionary<string, string>? errorParams = null,
+        string? detail = null) =>
+        new(true, null, null, 0, 0, 0, 0, 0, detail, errorKey, errorParams);
 }

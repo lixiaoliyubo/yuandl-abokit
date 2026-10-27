@@ -100,7 +100,10 @@ public class AccessBackupProvider : IDatabaseBackup
         // 成功判断：无错误关键字且备份文件存在
         if (DatabaseBackupHelper.ContainsErrorMarkers(result, CopyCommandErrorMarkers) || !DatabaseBackupHelper.BackupFileExists(backupFilePath, string.Empty))
         {
-            throw new Exception($"Access 备份失败：{result}");
+            throw new DbSyncException(
+                "pages.databaseSync.errors.backupToolFailed",
+                new Dictionary<string, string> { ["detail"] = result },
+                result);
         }
         return backupFilePath;
     }
@@ -113,7 +116,10 @@ public class AccessBackupProvider : IDatabaseBackup
     {
         // 验证备份文件存在
         if (!File.Exists(backupFilePath))
-            throw new FileNotFoundException($"找不到备份文件：{backupFilePath}");
+            throw new DbSyncException(
+                "pages.databaseSync.errors.backupFileNotFound",
+                new Dictionary<string, string> { ["path"] = backupFilePath },
+                $"Backup file not found: {backupFilePath}");
 
         // 构造还原命令：copy /y 备份文件 数据库文件路径
         var command = $"copy /y \"{backupFilePath}\" \"{database.Database}\"";
@@ -122,7 +128,10 @@ public class AccessBackupProvider : IDatabaseBackup
         // 成功判断：无错误关键字且目标数据库文件存在
         if (DatabaseBackupHelper.ContainsErrorMarkers(result, CopyCommandErrorMarkers) || !File.Exists(database.Database))
         {
-            throw new Exception($"Access 还原失败：{result}");
+            throw new DbSyncException(
+                "pages.databaseSync.errors.restoreToolFailed",
+                new Dictionary<string, string> { ["detail"] = result },
+                result);
         }
     }
 
@@ -183,31 +192,6 @@ public class AccessBackupProvider : IDatabaseBackup
 
         // 附加额外参数并拼接为连接字符串
         return DatabaseBackupHelper.BuildConnectionStringParts(parts, config);
-    }
-
-    /// <summary>
-    /// 验证 Access 连接字符串是否有效
-    /// </summary>
-    public bool Validate(string connectionString, out string? errorMessage)
-    {
-        var dict = DatabaseBackupHelper.TryParseKeyValuePairs(connectionString, out errorMessage);
-        if (dict == null) return false;
-
-        // 必须包含 Provider
-        if (!dict.Keys.Any(k => k.Equals("Provider", StringComparison.OrdinalIgnoreCase)))
-        {
-            errorMessage = "Access连接字符串必须包含Provider";
-            return false;
-        }
-
-        // 必须包含 Data Source
-        if (!dict.Keys.Any(k => k.Equals("Data Source", StringComparison.OrdinalIgnoreCase)))
-        {
-            errorMessage = "Access连接字符串必须包含Data Source";
-            return false;
-        }
-
-        return true;
     }
 
     /// <summary>

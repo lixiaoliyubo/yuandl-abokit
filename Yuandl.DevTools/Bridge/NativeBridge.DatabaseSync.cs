@@ -54,6 +54,8 @@ public sealed partial class NativeBridge
             {
                 var config = new DatabaseSyncConfig();
                 config.Read(info);
+                // 旧版本把界面占位文案写进了库，读出时归一成空串（由前端按语言渲染）
+                NormalizeLegacyDefaults(config);
                 tasks.Add(config);
             }
 
@@ -72,13 +74,15 @@ public sealed partial class NativeBridge
                 return Task.FromResult(FailDbNotConfigured(dbError));
             }
 
+            // 🔴 名称 / 描述 / 连接名一律留空：它们是**界面占位文案**，由前端按当前语言渲染。
+            //    写进库会把创建时的语言固化成数据，切换语言后无法跟着变。
             var newTask = new DatabaseSyncConfig
             {
-                Name = "新同步任务",
-                Description = "请配置同步任务",
+                Name = string.Empty,
+                Description = null,
                 SourceDatabase = new DatabaseConnectionConfig
                 {
-                    Name = "源数据库",
+                    Name = string.Empty,
                     DatabaseType = DatabaseTypeEnum.MySQL,
                     Server = "localhost",
                     Port = 3306,
@@ -88,7 +92,7 @@ public sealed partial class NativeBridge
                 },
                 TargetDatabase = new DatabaseConnectionConfig
                 {
-                    Name = "目标数据库",
+                    Name = string.Empty,
                     DatabaseType = DatabaseTypeEnum.MySQL,
                     Server = "localhost",
                     Port = 3306,
@@ -119,9 +123,9 @@ public sealed partial class NativeBridge
     /// <param name="configJson">任务的 JSON（<see cref="DatabaseSyncConfig"/>，camelCase）。</param>
     public Task<string> DbSyncSaveTask(string configJson)
     {
-        if (!TryReadConfig(configJson, out DatabaseSyncConfig? config, out string? error))
+        if (!TryReadConfig(configJson, out DatabaseSyncConfig? config, out DbSyncFailure? failure))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidConfig", error!));
+            return Task.FromResult(FailWith("InvalidConfig", failure!));
         }
 
         lock (_dbSyncGate)
@@ -150,13 +154,39 @@ public sealed partial class NativeBridge
         }
     }
 
+    /// <summary>桥接失败原因：词条键 + 参数（🔴 宿主只回标识，文案由前端按语言渲染）。</summary>
+    /// <param name="MessageKey">词条键（<c>pages.databaseSync.errors.*</c>）。</param>
+    /// <param name="MessageParams">词条命名参数。</param>
+    /// <param name="Detail">自由文本详情（异常原文等，属数据，可为空）。</param>
+    private sealed record DbSyncFailure(
+        string MessageKey,
+        Dictionary<string, string>? MessageParams = null,
+        string? Detail = null);
+
+    /// <summary>按「错误码 + 词条键 + 参数」产出失败回复（不留界面文案）。</summary>
+    private static string FailWith(string code, DbSyncFailure failure) =>
+        BridgeResult.FailJson(code, failure.Detail ?? string.Empty, failure.MessageKey, failure.MessageParams);
+
+    /// <summary>异常类失败的统一原因：业务异常直接用其词条键，其他异常原文作为参数透给前端套模板。</summary>
+    private static DbSyncFailure Unexpected(Exception ex) =>
+        ex is DbSyncException known
+            ? new DbSyncFailure(known.MessageKey, known.MessageParams, known.Detail)
+            : new DbSyncFailure(
+                "pages.databaseSync.errors.detail",
+                new Dictionary<string, string> { ["detail"] = ex.Message },
+                ex.Message);
+
     /// <summary>按主键删除同步任务。</summary>
     /// <param name="taskId">任务主键（字符串形态，桥接参数只支持字符串）。</param>
     public Task<string> DbSyncDeleteTask(string taskId)
     {
         if (!TryReadId(taskId, out int id))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidId", $"任务 ID 不合法：{taskId}"));
+            return Task.FromResult(BridgeResult.FailJson(
+                "InvalidId",
+                string.Empty,
+                "pages.databaseSync.errors.invalidId",
+                new { id = taskId }));
         }
 
         lock (_dbSyncGate)
@@ -194,9 +224,9 @@ public sealed partial class NativeBridge
     /// <param name="configJson">数据库连接配置的 JSON。</param>
     public async Task<string> DbSyncTestConnection(string configJson)
     {
-        if (!TryReadConfig(configJson, out DatabaseConnectionConfig? config, out string? error))
+        if (!TryReadConfig(configJson, out DatabaseConnectionConfig? config, out DbSyncFailure? failure))
         {
-            return BridgeResult.FailJson("InvalidConfig", error!);
+            return FailWith("InvalidConfig", failure!);
         }
 
         int timeoutSeconds = config!.ConnectionTimeout > 0 ? config.ConnectionTimeout!.Value : 15;
@@ -215,7 +245,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("TestFailed", ex.Message);
+            return FailWith("TestFailed", Unexpected(ex));
         }
     }
 
@@ -235,7 +265,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("ParseFailed", ex.Message));
+            return Task.FromResult(FailWith("ParseFailed", Unexpected(ex)));
         }
     }
 
@@ -248,9 +278,9 @@ public sealed partial class NativeBridge
     /// <param name="targetDirectory">备份文件保存目录（不存在会自动创建）。</param>
     public async Task<string> DbSyncBackup(string configJson, string targetDirectory)
     {
-        if (!TryReadConfig(configJson, out DatabaseConnectionConfig? config, out string? error))
+        if (!TryReadConfig(configJson, out DatabaseConnectionConfig? config, out DbSyncFailure? failure))
         {
-            return BridgeResult.FailJson("InvalidConfig", error!);
+            return FailWith("InvalidConfig", failure!);
         }
 
         try
@@ -262,7 +292,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("BackupFailed", ex.Message);
+            return FailWith("BackupFailed", Unexpected(ex));
         }
     }
 
@@ -271,9 +301,9 @@ public sealed partial class NativeBridge
     /// <param name="backupFilePath">备份文件完整路径。</param>
     public async Task<string> DbSyncRestore(string configJson, string backupFilePath)
     {
-        if (!TryReadConfig(configJson, out DatabaseConnectionConfig? config, out string? error))
+        if (!TryReadConfig(configJson, out DatabaseConnectionConfig? config, out DbSyncFailure? failure))
         {
-            return BridgeResult.FailJson("InvalidConfig", error!);
+            return FailWith("InvalidConfig", failure!);
         }
 
         try
@@ -283,7 +313,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("RestoreFailed", ex.Message);
+            return FailWith("RestoreFailed", Unexpected(ex));
         }
     }
 
@@ -304,14 +334,14 @@ public sealed partial class NativeBridge
     /// <param name="targetJson">目标数据库连接配置的 JSON。</param>
     public async Task<string> DbSyncCompare(string sourceJson, string targetJson)
     {
-        if (!TryReadConfig(sourceJson, out DatabaseConnectionConfig? source, out string? sourceError))
+        if (!TryReadConfig(sourceJson, out DatabaseConnectionConfig? source, out DbSyncFailure? sourceFailure))
         {
-            return BridgeResult.FailJson("InvalidConfig", $"源数据库配置不合法：{sourceError}");
+            return FailWith("InvalidConfig", sourceFailure!);
         }
 
-        if (!TryReadConfig(targetJson, out DatabaseConnectionConfig? target, out string? targetError))
+        if (!TryReadConfig(targetJson, out DatabaseConnectionConfig? target, out DbSyncFailure? targetFailure))
         {
-            return BridgeResult.FailJson("InvalidConfig", $"目标数据库配置不合法：{targetError}");
+            return FailWith("InvalidConfig", targetFailure!);
         }
 
         try
@@ -321,13 +351,19 @@ public sealed partial class NativeBridge
             bool sourceOk = await Task.Run(() => service.TestConnection(source!)).ConfigureAwait(false);
             if (!sourceOk)
             {
-                return BridgeResult.FailJson("SourceUnreachable", "源数据库连接失败");
+                return BridgeResult.FailJson(
+                    "SourceUnreachable",
+                    string.Empty,
+                    "pages.databaseSync.errors.sourceUnreachable");
             }
 
             bool targetOk = await Task.Run(() => service.TestConnection(target!)).ConfigureAwait(false);
             if (!targetOk)
             {
-                return BridgeResult.FailJson("TargetUnreachable", "目标数据库连接失败");
+                return BridgeResult.FailJson(
+                    "TargetUnreachable",
+                    string.Empty,
+                    "pages.databaseSync.errors.targetUnreachable");
             }
 
             ComparisonResult result = await Task.Run(() => service.CompareDatabases(source!, target!))
@@ -336,7 +372,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("CompareFailed", ex.Message);
+            return FailWith("CompareFailed", Unexpected(ex));
         }
     }
 
@@ -352,9 +388,9 @@ public sealed partial class NativeBridge
     /// <returns>宿主分配的任务 ID。</returns>
     public async Task<string> DbSyncStartSync(string configJson)
     {
-        if (!TryReadConfig(configJson, out DatabaseSyncConfig? config, out string? error))
+        if (!TryReadConfig(configJson, out DatabaseSyncConfig? config, out DbSyncFailure? failure))
         {
-            return BridgeResult.FailJson("InvalidConfig", error!);
+            return FailWith("InvalidConfig", failure!);
         }
 
         try
@@ -373,6 +409,8 @@ public sealed partial class NativeBridge
                     elapsedSeconds = p.ElapsedSeconds,
                     estimatedRemainingSeconds = p.EstimatedRemainingSeconds,
                     message = p.Message,
+                    messageKey = p.MessageKey,
+                    messageParams = p.MessageParams,
                     totalRows = p.TotalRows,
                     syncedRows = p.SyncedRows,
                 }));
@@ -382,7 +420,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("StartFailed", ex.Message);
+            return FailWith("StartFailed", Unexpected(ex));
         }
     }
 
@@ -392,7 +430,11 @@ public sealed partial class NativeBridge
     {
         if (!TryReadId(taskId, out int id))
         {
-            return BridgeResult.FailJson("InvalidId", $"任务 ID 不合法：{taskId}");
+            return BridgeResult.FailJson(
+                "InvalidId",
+                string.Empty,
+                "pages.databaseSync.errors.invalidId",
+                new { id = taskId });
         }
 
         try
@@ -402,7 +444,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("StopFailed", ex.Message);
+            return FailWith("StopFailed", Unexpected(ex));
         }
     }
 
@@ -498,20 +540,22 @@ public sealed partial class NativeBridge
             taskName = e.TaskName,
             status = (int)e.Status,
             message = e.Message,
+            messageKey = e.MessageKey,
+            messageParams = e.MessageParams,
             isComple = e.IsComple,
         });
 
-    /// <summary>反序列化一段配置 JSON；失败时给出 <paramref name="error"/>。</summary>
+    /// <summary>反序列化一段配置 JSON；失败时给出失败原因（词条键 + 参数）。</summary>
     /// <returns>成功为 <c>true</c>。</returns>
-    private static bool TryReadConfig<T>(string json, out T? config, out string? error)
+    private static bool TryReadConfig<T>(string json, out T? config, out DbSyncFailure? failure)
         where T : class
     {
-        error = null;
+        failure = null;
         config = null;
 
         if (string.IsNullOrWhiteSpace(json))
         {
-            error = "配置内容为空";
+            failure = new DbSyncFailure("pages.databaseSync.errors.configEmpty");
             return false;
         }
 
@@ -521,13 +565,16 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            error = ex.Message;
+            failure = new DbSyncFailure(
+                "pages.databaseSync.errors.configUnparsable",
+                new Dictionary<string, string> { ["detail"] = ex.Message },
+                ex.Message);
             return false;
         }
 
         if (config is null)
         {
-            error = "配置内容无法解析";
+            failure = new DbSyncFailure("pages.databaseSync.errors.configUnparsable");
             return false;
         }
 
@@ -537,4 +584,34 @@ public sealed partial class NativeBridge
     /// <summary>按桥接约定解析字符串参数里的整型 ID。</summary>
     private static bool TryReadId(string value, out int id) =>
         int.TryParse(value, out id) && id > 0;
+
+    /// <summary>
+    /// 把旧版本写进库的**默认占位文案**归一成空串。
+    /// </summary>
+    /// <remarks>
+    /// 这几个字符串历史上只由 <c>DbSyncAddTask</c> 自动生成、用户不会手填；
+    /// 现在占位文案改由前端按语言渲染，读出时清掉即可（用户下次保存就会落库为空）。
+    /// </remarks>
+    private static void NormalizeLegacyDefaults(DatabaseSyncConfig config)
+    {
+        if (config.Name == "新同步任务")
+        {
+            config.Name = string.Empty;
+        }
+
+        if (config.Description == "请配置同步任务")
+        {
+            config.Description = null;
+        }
+
+        if (config.SourceDatabase.Name == "源数据库")
+        {
+            config.SourceDatabase.Name = string.Empty;
+        }
+
+        if (config.TargetDatabase.Name == "目标数据库")
+        {
+            config.TargetDatabase.Name = string.Empty;
+        }
+    }
 }

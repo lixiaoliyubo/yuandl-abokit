@@ -46,7 +46,7 @@ public sealed partial class NativeBridge
     {
         if (!ChatAiOptions.TryParsePlatform(platform, out AIPlatformType parsed))
         {
-            return BridgeResult.FailJson("ChatUnknownPlatform", $"未知的 AI 平台：{platform}");
+            return BridgeResult.FailJson("ChatUnknownPlatform", string.Empty, "pages.host.errors.ChatUnknownPlatform");
         }
 
         try
@@ -55,7 +55,11 @@ public sealed partial class NativeBridge
             ModelResponse? response = await client.ListModelsAsync(parsed).ConfigureAwait(false);
             if (response is null)
             {
-                return BridgeResult.FailJson("ChatModelsFailed", client.ErrorMsg ?? string.Empty);
+                // 宿主自产的失败（如超时）不给文案，只回词条键；外部 API 的真实错误属数据，原样透出
+                string detail = client.ErrorMsg ?? string.Empty;
+                return string.IsNullOrWhiteSpace(detail)
+                    ? BridgeResult.FailJson("ChatModelsFailed", string.Empty, "pages.chat.modelsTimeout")
+                    : BridgeResult.FailJson("ChatModelsFailed", detail, "pages.host.detail.failed", new { detail });
             }
 
             // `model.Id` 直接作为下拉框项；Id 在协议上是必填，为空时退化成空串
@@ -66,7 +70,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("ChatModelsFailed", ex.Message);
+            return BridgeResult.FailJson("ChatModelsFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -84,7 +88,7 @@ public sealed partial class NativeBridge
         if (input is null || !ChatAiOptions.TryParsePlatform(input.Platform, out AIPlatformType platform))
         {
             return Task.FromResult(
-                BridgeResult.FailJson("ChatInvalidPayload", $"请求参数解析失败：{input?.Platform ?? json}"));
+                BridgeResult.FailJson("ChatInvalidPayload", string.Empty, "pages.host.errors.ChatInvalidPayload"));
         }
 
         string taskId = Guid.NewGuid().ToString("N");

@@ -1,19 +1,18 @@
 <script setup lang="ts">
+import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { useI18n } from "vue-i18n";
 
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { useI18n } from 'vue-i18n'
-
-import { hostApi, isDomainAvailable } from '@/api/host'
+import { hostApi, isDomainAvailable } from "@/api/host";
 import {
   HostMessageNames,
   type FFConverterDonePayload,
   type FFConverterLogPayload,
   type FFConverterProgressPayload,
-} from '@/api/messages'
-import { onHostEvent } from '@/api/bridge'
-import { HostCallError } from '@/api/bridge'
-import type { FFmpegJobDto, FFmpegJobStatus } from '@/types/host'
+} from "@/api/messages";
+import { onHostEvent, formatHostError } from "@/api/bridge";
+import { HostCallError } from "@/api/bridge";
+import type { FFmpegJobDto, FFmpegJobStatus } from "@/types/host";
 defineOptions({ name: "converters-ffmpeg" });
 
 /**
@@ -33,59 +32,86 @@ defineOptions({ name: "converters-ffmpeg" });
  * 校验文案：「要转换的格式不能为空.」「媒体文件夹不能为空.」「输出文件夹不能为空.」
  */
 
-const nativeBridgeAvailable = isDomainAvailable('native')
+const nativeBridgeAvailable = isDomainAvailable("native");
 
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n();
 
 /** 输入文件夹里展开出的媒体文件绝对路径 */
-const inputFiles = ref<string[]>([])
+const inputFiles = ref<string[]>([]);
 /** 输出文件夹（写盘目录） */
-const outputFolder = ref('')
+const outputFolder = ref("");
 /** 选中的目标格式（大写） */
-const format = ref('MP4')
+const format = ref("MP4");
 /** 可选格式（宿主返回；未连接时给一份与宿主一致的兜底） */
 const formats = ref<string[]>([
-  'MP4', 'AVI', 'MKV', 'MOV', 'WMV', 'FLV', 'WEBM', 'MPEG', 'M4V', 'TS', '3GP', 'F4V', 'RMVB',
-  'MP3', 'WAV', 'M4A', 'AAC', 'FLAC', 'OGG', 'WMA', 'ALAC', 'AIFF', 'PCM', 'AC3', 'DSD',
-])
+  "MP4",
+  "AVI",
+  "MKV",
+  "MOV",
+  "WMV",
+  "FLV",
+  "WEBM",
+  "MPEG",
+  "M4V",
+  "TS",
+  "3GP",
+  "F4V",
+  "RMVB",
+  "MP3",
+  "WAV",
+  "M4A",
+  "AAC",
+  "FLAC",
+  "OGG",
+  "WMA",
+  "ALAC",
+  "AIFF",
+  "PCM",
+  "AC3",
+  "DSD",
+]);
 
 /** 并发度；0 = 自动（宿主按 CPU 核数/2） */
-const maxParallel = ref(0)
+const maxParallel = ref(0);
 
 /** ffmpeg 可用性 */
-const ffmpegPath = ref('')
-const ffmpegAvailable = ref(true)
-const probing = ref(false)
+const ffmpegPath = ref("");
+const ffmpegAvailable = ref(true);
+const probing = ref(false);
 
 /** 会话是否在跑（决定按钮文案「开始转换」/「停止转换」） */
-const running = ref(false)
+const running = ref(false);
 /** 每个 taskId 一个任务行 */
-const jobs = reactive(new Map<string, FFmpegJobDto>())
+const jobs = reactive(new Map<string, FFmpegJobDto>());
 /** 表格行（数组视图，保持插入顺序） */
-const jobRows = ref<FFmpegJobDto[]>([])
+const jobRows = ref<FFmpegJobDto[]>([]);
 
 /** 会话日志（追加；上限 500 行） */
-const logLines = ref<string[]>([])
-const LOG_MAX_LINES = 500
+const logLines = ref<string[]>([]);
+const LOG_MAX_LINES = 500;
 
-const logBox = ref<HTMLDivElement | null>(null)
+const logBox = ref<HTMLDivElement | null>(null);
 
 const startDisabled = computed(
-  () => running.value || !ffmpegAvailable.value || inputFiles.value.length === 0 || !outputFolder.value,
-)
+  () =>
+    running.value ||
+    !ffmpegAvailable.value ||
+    inputFiles.value.length === 0 ||
+    !outputFolder.value,
+);
 
 const summary = computed(() => {
-  const total = jobRows.value.length
-  const done = jobRows.value.filter((j) => j.status === 'Completed').length
-  const failed = jobRows.value.filter((j) => j.status === 'Failed').length
-  const canceled = jobRows.value.filter((j) => j.status === 'Canceled').length
-  return { total, done, failed, canceled }
-})
+  const total = jobRows.value.length;
+  const done = jobRows.value.filter((j) => j.status === "Completed").length;
+  const failed = jobRows.value.filter((j) => j.status === "Failed").length;
+  const canceled = jobRows.value.filter((j) => j.status === "Canceled").length;
+  return { total, done, failed, canceled };
+});
 
 /** 描述错误。 */
 function describeError(cause: unknown): string {
-  if (cause instanceof HostCallError) return cause.message
-  return cause instanceof Error ? cause.message : String(cause)
+  if (cause instanceof HostCallError) return cause.message;
+  return formatHostError(cause);
 }
 
 // ----------------------------------------------------------------------------
@@ -93,33 +119,36 @@ function describeError(cause: unknown): string {
 // ----------------------------------------------------------------------------
 
 function formatSize(bytes: number): string {
-  if (!bytes || bytes < 0) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  let value = bytes
-  let unit = 0
+  if (!bytes || bytes < 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let value = bytes;
+  let unit = 0;
   while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024
-    unit++
+    value /= 1024;
+    unit++;
   }
-  const rounded = Math.round(value * 100) / 100
-  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')} ${units[unit]}`
+  const rounded = Math.round(value * 100) / 100;
+  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")} ${units[unit]}`;
 }
 
 const statusText = computed<Record<FFmpegJobStatus, string>>(() => ({
-  Pending: t('pages.fFConverter.status.pending'),
-  Running: t('pages.fFConverter.status.running'),
-  Completed: t('pages.fFConverter.status.completed'),
-  Canceled: t('pages.fFConverter.status.canceled'),
-  Failed: t('pages.fFConverter.status.failed'),
-}))
+  Pending: t("pages.fFConverter.status.pending"),
+  Running: t("pages.fFConverter.status.running"),
+  Completed: t("pages.fFConverter.status.completed"),
+  Canceled: t("pages.fFConverter.status.canceled"),
+  Failed: t("pages.fFConverter.status.failed"),
+}));
 
-const statusType: Record<FFmpegJobStatus, 'info' | 'primary' | 'success' | 'warning' | 'danger'> = {
-  Pending: 'info',
-  Running: 'primary',
-  Completed: 'success',
-  Canceled: 'warning',
-  Failed: 'danger',
-}
+const statusType: Record<
+  FFmpegJobStatus,
+  "info" | "primary" | "success" | "warning" | "danger"
+> = {
+  Pending: "info",
+  Running: "primary",
+  Completed: "success",
+  Canceled: "warning",
+  Failed: "danger",
+};
 
 /**
  * 状态标签的图标 —— **不只靠颜色传达状态**（WCAG 1.4.1：不能仅用颜色作为唯一信息载体）。
@@ -127,16 +156,16 @@ const statusType: Record<FFmpegJobStatus, 'info' | 'primary' | 'success' | 'warn
  */
 function statusIcon(status: FFmpegJobStatus): string {
   switch (status) {
-    case 'Completed':
-      return 'CircleCheck'
-    case 'Failed':
-      return 'CircleClose'
-    case 'Canceled':
-      return 'Remove'
-    case 'Running':
-      return 'Loading'
+    case "Completed":
+      return "CircleCheck";
+    case "Failed":
+      return "CircleClose";
+    case "Canceled":
+      return "Remove";
+    case "Running":
+      return "Loading";
     default:
-      return 'Clock'
+      return "Clock";
   }
 }
 
@@ -146,25 +175,33 @@ function statusIcon(status: FFmpegJobStatus): string {
 
 async function onPickInputFolder(): Promise<void> {
   try {
-    const picked = await hostApi.file.pickFolder({ title: t('pages.fFConverter.pickInputFolderTitle') })
-    if (picked.canceled || !picked.path) return
+    const picked = await hostApi.file.pickFolder({
+      title: t("pages.fFConverter.pickInputFolderTitle"),
+    });
+    if (picked.canceled || !picked.path) return;
 
-    const listing = await hostApi.file.list(picked.path)
-    inputFiles.value = listing.entries.filter((e) => !e.isDirectory).map((e) => e.fullPath)
-    ElMessage.success(t('pages.fFConverter.loadedFiles', { count: inputFiles.value.length }))
+    const listing = await hostApi.file.list(picked.path);
+    inputFiles.value = listing.entries
+      .filter((e) => !e.isDirectory)
+      .map((e) => e.fullPath);
+    ElMessage.success(
+      t("pages.fFConverter.loadedFiles", { count: inputFiles.value.length }),
+    );
   } catch (cause) {
-    ElMessage.error(describeError(cause))
+    ElMessage.error(describeError(cause));
   }
 }
 
 /** 响应选取输出文件夹事件。 */
 async function onPickOutputFolder(): Promise<void> {
   try {
-    const picked = await hostApi.file.pickFolder({ title: t('pages.fFConverter.pickOutputFolderTitle') })
-    if (picked.canceled || !picked.path) return
-    outputFolder.value = picked.path
+    const picked = await hostApi.file.pickFolder({
+      title: t("pages.fFConverter.pickOutputFolderTitle"),
+    });
+    if (picked.canceled || !picked.path) return;
+    outputFolder.value = picked.path;
   } catch (cause) {
-    ElMessage.error(describeError(cause))
+    ElMessage.error(describeError(cause));
   }
 }
 
@@ -173,19 +210,19 @@ async function onPickOutputFolder(): Promise<void> {
 // ----------------------------------------------------------------------------
 
 function pushLog(line: string): void {
-  const stamp = new Date().toLocaleTimeString(locale.value, { hour12: false })
-  logLines.value.push(`${stamp} > ${line}`)
+  const stamp = new Date().toLocaleTimeString(locale.value, { hour12: false });
+  logLines.value.push(`${stamp} > ${line}`);
   if (logLines.value.length > LOG_MAX_LINES) {
-    logLines.value.splice(0, logLines.value.length - LOG_MAX_LINES)
+    logLines.value.splice(0, logLines.value.length - LOG_MAX_LINES);
   }
-  void scrollLogToBottom()
+  void scrollLogToBottom();
 }
 
 /** 将滚动记录转换为 Bottom。 */
 async function scrollLogToBottom(): Promise<void> {
-  await Promise.resolve()
-  const box = logBox.value
-  if (box) box.scrollTop = box.scrollHeight
+  await Promise.resolve();
+  const box = logBox.value;
+  if (box) box.scrollTop = box.scrollHeight;
 }
 
 // ----------------------------------------------------------------------------
@@ -194,39 +231,39 @@ async function scrollLogToBottom(): Promise<void> {
 
 async function onStartOrStop(): Promise<void> {
   if (running.value) {
-    await onStop()
-    return
+    await onStop();
+    return;
   }
-  await onStart()
+  await onStart();
 }
 
 /** 响应启动事件。 */
 async function onStart(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning(t('pages.fFConverter.msgBridgeUnavailable'))
-    return
+    ElMessage.warning(t("pages.fFConverter.msgBridgeUnavailable"));
+    return;
   }
   if (!ffmpegAvailable.value) {
-    ElMessage.error(t('pages.fFConverter.msgFfmpegMissing'))
-    return
+    ElMessage.error(t("pages.fFConverter.msgFfmpegMissing"));
+    return;
   }
   // 校验顺序：格式 → 媒体文件夹 → 输出文件夹
   if (!format.value) {
-    ElMessage.error(t('pages.fFConverter.errFormatRequired'))
-    return
+    ElMessage.error(t("pages.fFConverter.errFormatRequired"));
+    return;
   }
   if (inputFiles.value.length === 0) {
-    ElMessage.error(t('pages.fFConverter.errInputRequired'))
-    return
+    ElMessage.error(t("pages.fFConverter.errInputRequired"));
+    return;
   }
   if (!outputFolder.value) {
-    ElMessage.error(t('pages.fFConverter.errOutputRequired'))
-    return
+    ElMessage.error(t("pages.fFConverter.errOutputRequired"));
+    return;
   }
 
-  jobs.clear()
-  jobRows.value = []
-  logLines.value = []
+  jobs.clear();
+  jobRows.value = [];
+  logLines.value = [];
 
   try {
     const result = await hostApi.ffConverter.start({
@@ -234,18 +271,21 @@ async function onStart(): Promise<void> {
       outputFolder: outputFolder.value,
       format: format.value,
       maxParallel: maxParallel.value,
-    })
+    });
 
     for (const job of result.jobs) {
-      jobs.set(job.taskId, { ...job })
-      jobRows.value.push(jobs.get(job.taskId)!)
+      jobs.set(job.taskId, { ...job });
+      jobRows.value.push(jobs.get(job.taskId)!);
     }
-    running.value = true
+    running.value = true;
     ElMessage.success(
-      t('pages.fFConverter.msgStarted', { count: result.jobs.length, maxParallel: result.maxParallel }),
-    )
+      t("pages.fFConverter.msgStarted", {
+        count: result.jobs.length,
+        maxParallel: result.maxParallel,
+      }),
+    );
   } catch (cause) {
-    ElMessage.error(describeError(cause))
+    ElMessage.error(describeError(cause));
   }
 }
 
@@ -253,32 +293,32 @@ async function onStart(): Promise<void> {
 async function onStop(): Promise<void> {
   try {
     const confirmed = await ElMessageBox.confirm(
-      t('pages.fFConverter.confirmStopBody'),
-      t('pages.fFConverter.btnStop'),
+      t("pages.fFConverter.confirmStopBody"),
+      t("pages.fFConverter.btnStop"),
       {
-        type: 'warning',
-        confirmButtonText: t('pages.fFConverter.confirmStopOk'),
-        cancelButtonText: t('pages.fFConverter.confirmStopCancel'),
+        type: "warning",
+        confirmButtonText: t("pages.fFConverter.confirmStopOk"),
+        cancelButtonText: t("pages.fFConverter.confirmStopCancel"),
       },
     ).then(
       () => true,
       () => false,
-    )
-    if (!confirmed) return
+    );
+    if (!confirmed) return;
 
-    await hostApi.ffConverter.cancel()
-    ElMessage.warning(t('pages.fFConverter.msgStopRequested'))
+    await hostApi.ffConverter.cancel();
+    ElMessage.warning(t("pages.fFConverter.msgStopRequested"));
   } catch (cause) {
-    ElMessage.error(describeError(cause))
+    ElMessage.error(describeError(cause));
   }
 }
 
 /** 响应打开输出文件夹事件。 */
 function onOpenOutputFolder(): void {
-  if (!outputFolder.value) return
+  if (!outputFolder.value) return;
   void hostApi.native.openPath(outputFolder.value).catch((cause) => {
-    ElMessage.error(describeError(cause))
-  })
+    ElMessage.error(describeError(cause));
+  });
 }
 
 // ----------------------------------------------------------------------------
@@ -286,96 +326,121 @@ function onOpenOutputFolder(): void {
 // ----------------------------------------------------------------------------
 
 function onProgress(payload: FFConverterProgressPayload): void {
-  const job = jobs.get(payload.taskId)
-  if (!job) return
-  job.status = payload.status
-  job.progress = payload.progress
-  job.totalDuration = payload.totalDuration
-  job.fps = payload.fps
-  job.frame = payload.frame
-  job.bitrate = payload.bitrate
-  job.outputSizeBytes = payload.outputSizeBytes
-  job.error = payload.error
+  const job = jobs.get(payload.taskId);
+  if (!job) return;
+  job.status = payload.status;
+  job.progress = payload.progress;
+  job.totalDuration = payload.totalDuration;
+  job.fps = payload.fps;
+  job.frame = payload.frame;
+  job.bitrate = payload.bitrate;
+  job.outputSizeBytes = payload.outputSizeBytes;
+  job.error = payload.error;
 }
 
 /** 响应 Done 事件。 */
 function onDone(payload: FFConverterDonePayload): void {
-  const job = jobs.get(payload.taskId)
-  if (!job) return
-  job.status = payload.status
-  job.progress = payload.progress
-  job.outputSizeBytes = payload.outputSizeBytes
-  job.error = payload.error
-  job.outputPath = payload.outputPath
+  const job = jobs.get(payload.taskId);
+  if (!job) return;
+  job.status = payload.status;
+  job.progress = payload.progress;
+  job.outputSizeBytes = payload.outputSizeBytes;
+  job.error = payload.error;
+  job.outputPath = payload.outputPath;
 
   // 全部结束 → 放开按钮
-  if (!jobRows.value.some((j) => j.status === 'Pending' || j.status === 'Running')) {
-    running.value = false
-    const { total, done, failed, canceled } = summary.value
+  if (
+    !jobRows.value.some((j) => j.status === "Pending" || j.status === "Running")
+  ) {
+    running.value = false;
+    const { total, done, failed, canceled } = summary.value;
     const parts = [
-      t('pages.fFConverter.partTotal', { total }),
-      t('pages.fFConverter.partDone', { done }),
-    ]
-    if (failed) parts.push(t('pages.fFConverter.partFailed', { failed }))
-    if (canceled) parts.push(t('pages.fFConverter.partCanceled', { canceled }))
-    const text = t('pages.fFConverter.msgFinished', {
-      parts: parts.join(t('pages.fFConverter.listSeparator')),
-    })
+      t("pages.fFConverter.partTotal", { total }),
+      t("pages.fFConverter.partDone", { done }),
+    ];
+    if (failed) parts.push(t("pages.fFConverter.partFailed", { failed }));
+    if (canceled) parts.push(t("pages.fFConverter.partCanceled", { canceled }));
+    const text = t("pages.fFConverter.msgFinished", {
+      parts: parts.join(t("pages.fFConverter.listSeparator")),
+    });
     if (failed) {
-      ElMessage.error(text)
+      ElMessage.error(text);
     } else if (canceled) {
-      ElMessage.warning(text)
+      ElMessage.warning(text);
     } else {
-      ElMessage.success(text)
+      ElMessage.success(text);
     }
   }
 }
 
 /** 响应记录事件。 */
 function onLog(payload: FFConverterLogPayload): void {
-  pushLog(payload.line)
+  // 宿主只给词条键 + 参数（或原始工具输出），句子由前端词条渲染
+  if (payload.messageKey) {
+    pushLog(
+      te(payload.messageKey)
+        ? t(payload.messageKey, payload.messageParams ?? {})
+        : payload.messageKey,
+    );
+    return;
+  }
+  pushLog(payload.detail ?? "");
 }
 
 // ----------------------------------------------------------------------------
 // 生命周期
 // ----------------------------------------------------------------------------
 
-const disposers: Array<() => void> = []
+const disposers: Array<() => void> = [];
 
 onMounted(async () => {
-  disposers.push(onHostEvent<FFConverterProgressPayload>(HostMessageNames.FFConverterProgress, onProgress))
-  disposers.push(onHostEvent<FFConverterDonePayload>(HostMessageNames.FFConverterDone, onDone))
-  disposers.push(onHostEvent<FFConverterLogPayload>(HostMessageNames.FFConverterLog, onLog))
+  disposers.push(
+    onHostEvent<FFConverterProgressPayload>(
+      HostMessageNames.FFConverterProgress,
+      onProgress,
+    ),
+  );
+  disposers.push(
+    onHostEvent<FFConverterDonePayload>(
+      HostMessageNames.FFConverterDone,
+      onDone,
+    ),
+  );
+  disposers.push(
+    onHostEvent<FFConverterLogPayload>(HostMessageNames.FFConverterLog, onLog),
+  );
 
   if (!nativeBridgeAvailable) {
-    ffmpegAvailable.value = false
-    return
+    ffmpegAvailable.value = false;
+    return;
   }
 
-  probing.value = true
+  probing.value = true;
   try {
-    const probe = await hostApi.ffConverter.probe()
-    ffmpegAvailable.value = probe.available
-    ffmpegPath.value = probe.ffmpegPath
+    const probe = await hostApi.ffConverter.probe();
+    ffmpegAvailable.value = probe.available;
+    ffmpegPath.value = probe.ffmpegPath;
     if (!probe.available) {
-      pushLog(t('pages.fFConverter.logFfmpegMissing'))
+      pushLog(t("pages.fFConverter.logFfmpegMissing"));
     }
 
-    const catalog = await hostApi.ffConverter.formats()
-    if (catalog.formats.length > 0) formats.value = catalog.formats
+    const catalog = await hostApi.ffConverter.formats();
+    if (catalog.formats.length > 0) formats.value = catalog.formats;
   } catch (cause) {
-    pushLog(t('pages.fFConverter.logProbeFailed', { msg: describeError(cause) }))
+    pushLog(
+      t("pages.fFConverter.logProbeFailed", { msg: describeError(cause) }),
+    );
   } finally {
-    probing.value = false
+    probing.value = false;
   }
-})
+});
 
 onUnmounted(() => {
-  for (const dispose of disposers) dispose()
+  for (const dispose of disposers) dispose();
   if (nativeBridgeAvailable) {
-    void hostApi.ffConverter.reset().catch(() => {})
+    void hostApi.ffConverter.reset().catch(() => {});
   }
-})
+});
 </script>
 
 <template>
@@ -383,20 +448,33 @@ onUnmounted(() => {
     <!-- 顶部：路径 + 格式 + 操作 -->
     <section class="toolbar">
       <div class="field">
-        <label id="yd-input-folder-label" class="label" for="yd-input-folder">{{ t('pages.fFConverter.labelInputFolder') }}</label>
+        <label id="yd-input-folder-label" class="label" for="yd-input-folder">{{
+          t("pages.fFConverter.labelInputFolder")
+        }}</label>
         <el-input
           id="yd-input-folder"
-          :model-value="inputFiles.length ? t('pages.fFConverter.fileCount', { count: inputFiles.length }) : ''"
+          :model-value="
+            inputFiles.length
+              ? t('pages.fFConverter.fileCount', { count: inputFiles.length })
+              : ''
+          "
           :placeholder="t('pages.fFConverter.placeholderInputFolder')"
           readonly
           class="path-input"
           aria-labelledby="yd-input-folder-label"
         />
-        <el-button @click="onPickInputFolder">{{ t('pages.fFConverter.btnPickFolder') }}</el-button>
+        <el-button @click="onPickInputFolder">{{
+          t("pages.fFConverter.btnPickFolder")
+        }}</el-button>
       </div>
 
       <div class="field">
-        <label id="yd-output-folder-label" class="label" for="yd-output-folder">{{ t('pages.fFConverter.labelOutputFolder') }}</label>
+        <label
+          id="yd-output-folder-label"
+          class="label"
+          for="yd-output-folder"
+          >{{ t("pages.fFConverter.labelOutputFolder") }}</label
+        >
         <el-input
           id="yd-output-folder"
           v-model="outputFolder"
@@ -405,11 +483,15 @@ onUnmounted(() => {
           class="path-input"
           aria-labelledby="yd-output-folder-label"
         />
-        <el-button @click="onPickOutputFolder">{{ t('pages.fFConverter.btnPickFolder') }}</el-button>
+        <el-button @click="onPickOutputFolder">{{
+          t("pages.fFConverter.btnPickFolder")
+        }}</el-button>
       </div>
 
       <div class="field">
-        <label id="yd-format-label" class="label" for="yd-format">{{ t('pages.fFConverter.colFormat') }}</label>
+        <label id="yd-format-label" class="label" for="yd-format">{{
+          t("pages.fFConverter.colFormat")
+        }}</label>
         <el-select
           id="yd-format"
           v-model="format"
@@ -417,10 +499,17 @@ onUnmounted(() => {
           filterable
           aria-labelledby="yd-format-label"
         >
-          <el-option v-for="item in formats" :key="item" :label="item" :value="item" />
+          <el-option
+            v-for="item in formats"
+            :key="item"
+            :label="item"
+            :value="item"
+          />
         </el-select>
 
-        <label id="yd-parallel-label" class="label" for="yd-parallel">{{ t('pages.fFConverter.labelParallel') }}</label>
+        <label id="yd-parallel-label" class="label" for="yd-parallel">{{
+          t("pages.fFConverter.labelParallel")
+        }}</label>
         <el-select
           id="yd-parallel"
           v-model="maxParallel"
@@ -438,7 +527,11 @@ onUnmounted(() => {
           class="start-button"
           @click="onStartOrStop"
         >
-          {{ running ? t('pages.fFConverter.btnStop') : t('pages.fFConverter.btnStart') }}
+          {{
+            running
+              ? t("pages.fFConverter.btnStop")
+              : t("pages.fFConverter.btnStart")
+          }}
         </el-button>
       </div>
 
@@ -473,52 +566,104 @@ onUnmounted(() => {
     <section class="pane-table">
       <div class="table-head">
         <span class="summary">
-          {{ t('pages.fFConverter.summary', { total: summary.total, done: summary.done, failed: summary.failed, canceled: summary.canceled }) }}
+          {{
+            t("pages.fFConverter.summary", {
+              total: summary.total,
+              done: summary.done,
+              failed: summary.failed,
+              canceled: summary.canceled,
+            })
+          }}
         </span>
-        <el-button link :disabled="!outputFolder" @click="onOpenOutputFolder">{{ t('pages.fFConverter.btnOpenOutput') }}</el-button>
+        <el-button link :disabled="!outputFolder" @click="onOpenOutputFolder">{{
+          t("pages.fFConverter.btnOpenOutput")
+        }}</el-button>
       </div>
 
       <el-table :data="jobRows" height="100%" size="small" class="jobs-table">
-        <el-table-column prop="fileName" :label="t('pages.fFConverter.colFileName')" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="fileType" :label="t('pages.fFConverter.colFormat')" width="90" />
+        <el-table-column
+          prop="fileName"
+          :label="t('pages.fFConverter.colFileName')"
+          min-width="180"
+          show-overflow-tooltip
+        />
+        <el-table-column
+          prop="fileType"
+          :label="t('pages.fFConverter.colFormat')"
+          width="90"
+        />
         <el-table-column :label="t('pages.fFConverter.colSize')" width="100">
-          <template #default="{ row }">{{ formatSize(row.sizeBytes) }}</template>
+          <template #default="{ row }">{{
+            formatSize(row.sizeBytes)
+          }}</template>
         </el-table-column>
         <el-table-column :label="t('pages.fFConverter.colDuration')" width="90">
-          <template #default="{ row }">{{ row.totalDuration || '—' }}</template>
+          <template #default="{ row }">{{ row.totalDuration || "—" }}</template>
         </el-table-column>
-        <el-table-column :label="t('pages.fFConverter.colProgress')" min-width="200">
+        <el-table-column
+          :label="t('pages.fFConverter.colProgress')"
+          min-width="200"
+        >
           <template #default="{ row }">
             <el-progress
               :percentage="Math.round(row.progress)"
-              :status="row.status === 'Failed' ? 'exception' : row.status === 'Completed' ? 'success' : undefined"
+              :status="
+                row.status === 'Failed'
+                  ? 'exception'
+                  : row.status === 'Completed'
+                    ? 'success'
+                    : undefined
+              "
               :stroke-width="12"
             />
           </template>
         </el-table-column>
         <el-table-column :label="t('pages.fFConverter.colFps')" width="80">
-          <template #default="{ row }">{{ row.fps || '—' }}</template>
+          <template #default="{ row }">{{ row.fps || "—" }}</template>
         </el-table-column>
-        <el-table-column :label="t('pages.fFConverter.colOutputSize')" width="110">
-          <template #default="{ row }">{{ formatSize(row.outputSizeBytes) }}</template>
+        <el-table-column
+          :label="t('pages.fFConverter.colOutputSize')"
+          width="110"
+        >
+          <template #default="{ row }">{{
+            formatSize(row.outputSizeBytes)
+          }}</template>
         </el-table-column>
         <el-table-column :label="t('pages.fFConverter.colStatus')" width="108">
           <template #default="{ row }">
             <el-tooltip v-if="row.error" :content="row.error" placement="top">
-              <el-tag :type="statusType[row.status as FFmpegJobStatus]" size="small">
-                <el-icon><component :is="statusIcon(row.status as FFmpegJobStatus)" /></el-icon>
-                <span class="tag-text">{{ statusText[row.status as FFmpegJobStatus] }}</span>
+              <el-tag
+                :type="statusType[row.status as FFmpegJobStatus]"
+                size="small"
+              >
+                <el-icon
+                  ><component :is="statusIcon(row.status as FFmpegJobStatus)"
+                /></el-icon>
+                <span class="tag-text">{{
+                  statusText[row.status as FFmpegJobStatus]
+                }}</span>
               </el-tag>
             </el-tooltip>
-            <el-tag v-else :type="statusType[row.status as FFmpegJobStatus]" size="small">
-              <el-icon><component :is="statusIcon(row.status as FFmpegJobStatus)" /></el-icon>
-              <span class="tag-text">{{ statusText[row.status as FFmpegJobStatus] }}</span>
+            <el-tag
+              v-else
+              :type="statusType[row.status as FFmpegJobStatus]"
+              size="small"
+            >
+              <el-icon
+                ><component :is="statusIcon(row.status as FFmpegJobStatus)"
+              /></el-icon>
+              <span class="tag-text">{{
+                statusText[row.status as FFmpegJobStatus]
+              }}</span>
             </el-tag>
           </template>
         </el-table-column>
 
         <template #empty>
-          <el-empty :description="t('pages.fFConverter.emptyJobs')" :image-size="80" />
+          <el-empty
+            :description="t('pages.fFConverter.emptyJobs')"
+            :image-size="80"
+          />
         </template>
       </el-table>
     </section>
@@ -526,8 +671,12 @@ onUnmounted(() => {
     <!-- 日志 -->
     <section class="pane-log">
       <div ref="logBox" class="log-box">
-        <p v-for="(line, index) in logLines" :key="index" class="log-line">{{ line }}</p>
-        <p v-if="logLines.length === 0" class="muted">{{ t('pages.fFConverter.logEmpty') }}</p>
+        <p v-for="(line, index) in logLines" :key="index" class="log-line">
+          {{ line }}
+        </p>
+        <p v-if="logLines.length === 0" class="muted">
+          {{ t("pages.fFConverter.logEmpty") }}
+        </p>
       </div>
     </section>
   </div>
@@ -633,7 +782,7 @@ onUnmounted(() => {
   overflow: auto;
   padding: 8px var(--yd-pad);
   background: var(--yd-surface-sunken);
-  font-family: 'Cascadia Mono', Consolas, 'Courier New', monospace;
+  font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
   font-size: var(--yd-font-xs);
   line-height: 1.5;
 }

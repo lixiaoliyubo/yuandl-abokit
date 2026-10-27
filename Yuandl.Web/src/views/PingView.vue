@@ -4,7 +4,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
-import { onHostEvent } from '@/api/bridge'
+import { onHostEvent, formatHostError } from '@/api/bridge'
 import { HostMessageNames, type PingDonePayload, type PingOutputPayload } from '@/api/messages'
 import PingMonitorPanel from '@/components/net/PingMonitorPanel.vue'
 import SpeedTestPanel from '@/components/net/SpeedTestPanel.vue'
@@ -77,7 +77,7 @@ async function onStart(): Promise<void> {
     currentTaskId = result.taskId
   } catch (cause: unknown) {
     isRunning.value = false
-    ElMessage.error(t('pages.ping.pingFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.ping.pingFailed', { msg: formatHostError(cause) }))
   }
 }
 </script>

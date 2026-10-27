@@ -13,18 +13,18 @@
  *
  * 第 3 项是门禁的核心：每迁完一批页面就跑一次，残留不为 0 就不算迁完。
  */
-const { createRequire } = await import('node:module');
+const { createRequire } = await import("node:module");
 const require = createRequire(import.meta.url);
-const { chromium } = require(
-  'C:/Users/Administrator/.workbuddy/binaries/node/workspace/node_modules/playwright-core/index.js'
-);
-import { createServer } from 'node:http';
-import { readFile, stat, writeFile, readdir } from 'node:fs/promises';
-import { extname, join, resolve } from 'node:path';
-import { readdirSync } from 'node:fs';
+const {
+  chromium,
+} = require("C:/Users/Administrator/.workbuddy/binaries/node/workspace/node_modules/playwright-core/index.js");
+import { createServer } from "node:http";
+import { readFile, stat, writeFile, readdir } from "node:fs/promises";
+import { extname, join, resolve } from "node:path";
+import { readdirSync } from "node:fs";
 
-const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const DIST = resolve(process.argv[2] ?? 'dist');
+const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
+const DIST = resolve(process.argv[2] ?? "dist");
 const PORT = 5296;
 
 /**
@@ -37,9 +37,13 @@ const PORT = 5296;
  * 定向模式把单页巡检压到秒级，**主进程统一跑一次全量**兜底即可。
  */
 const ONLY = (() => {
-  const arg = process.argv.find((a) => a.startsWith('--only='));
+  const arg = process.argv.find((a) => a.startsWith("--only="));
   if (!arg) return null;
-  const parts = arg.slice('--only='.length).split(',').map((s) => s.trim()).filter(Boolean);
+  const parts = arg
+    .slice("--only=".length)
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
   if (!parts.length) return null;
   // 🔴 Git Bash 会把 `/utility/scaffold` 这类参数**转成 Windows 路径**
   //    （`C:/Program Files/Git/utility/scaffold`）—— 过滤子串就废了。
@@ -52,33 +56,39 @@ const ONLY = (() => {
     //
     //    策略：从路径里**反查**出真正的路由片段 ——
     //    反复剥掉「盘符 + 若干目录段」，直到剩下的部分以 `/` 开头且短。
-    if (p === '/') return '/';
-    const norm = p.replace(/\\/g, '/');
-    const parts2 = norm.split('/').filter(Boolean);
+    if (p === "/") return "/";
+    const norm = p.replace(/\\/g, "/");
+    const parts2 = norm.split("/").filter(Boolean);
     // Git Bash 把 `/` 转成了 `.../PortableGit/` —— 末段是大写混合的目录名，
     // 显然不是路由（路由段都是小写/连字符）。识别为「根路径」意图。
-    if (parts2.length && /PortableGit$/i.test(parts2[parts2.length - 1])) return '/';
+    if (parts2.length && /PortableGit$/i.test(parts2[parts2.length - 1]))
+      return "/";
     // 从后往前找第一段，看它与前面拼起来是否像路由
     for (let i = parts2.length - 1; i >= 0; i--) {
-      const tail = parts2.slice(i).join('/');
+      const tail = parts2.slice(i).join("/");
       // 路由片段通常 ≤ 3 段（/utility/scaffold）
       if (parts2.length - i <= 3 && /^[a-z0-9-]+$/i.test(parts2[i])) {
-        return '/' + tail;
+        return "/" + tail;
       }
     }
     return p;
   });
 })();
 /** 是否跳过「全量残留巡检」（只跑静态校验） */
-const SKIP_RUNTIME = process.argv.includes('--static-only');
+const SKIP_RUNTIME = process.argv.includes("--static-only");
 /** 定向模式下把每页等待从 1.2s 降到 0.6s（页面已缓存，少等点） */
 const PAGE_WAIT = ONLY ? 600 : 1200;
 
 const MIME = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf', '.map': 'application/json',
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".map": "application/json",
 };
 
 const HOST_MOCK = `
@@ -92,14 +102,11 @@ window.chrome.webview = {
         osVersion: 'Windows 11', dotnetVersion: '8.0.0', userDataFolder: 'C:/mock',
         webView2Version: '120.0', isElevated: false, isDesigner: false, isDebug: false
       } }),
-      GetNavigation: async () => JSON.stringify({ ok: true, data: { groups: [
-        { title: '常用', icon: 'E80F', items: [{ title: '概览', route: '/', icon: 'E80F' }] }
-      ] } }),
     },
     native: {
       GetAppSettings: async () => JSON.stringify({ ok: true, data: { sections: { App: { restoreLastRoute: false } } } }),
-      HomeCards: async () => JSON.stringify({ ok: true, data: { db: 'mock', hotkeys: 'mock', cards: [] } }),
-      HomePageState: async () => JSON.stringify({ ok: true, data: { known: false, route: '/', title: '', name: null } }),
+      HomeCards: async () => JSON.stringify({ ok: true, data: { db: 'mock', hotkeysKey: 'pages.home.hotkeysSummary', hotkeysParams: { registered: 0, notSet: 0, notMigrated: 0, badCombo: 0, blocked: 0 }, cards: [] } }),
+      HomePageState: async () => JSON.stringify({ ok: true, data: { known: false, route: '/', titleKey: null, name: null } }),
       HomeToggleFavorite: async () => JSON.stringify({ ok: true, data: { favorited: false } }),
     },
   },
@@ -117,7 +124,8 @@ window.chrome.webview = {
  *   · 浏览器产品名 ——「360 极速浏览器」「QQ 浏览器」是官方中文名
  *   · 语言选择器里的「中文」—— 每种语言用母语名自称
  */
-const KEEP_CJK_RE = /浣犲ソ|重庆|锛|銆|浣|源动力|微软雅黑|MySQL|TiDB|SQL Server|PostgreSQL|SQLite|内存|軟體|記憶體|鼠标|软件|北京市|天津市|河北省|山西省|内蒙古自治区|辽宁省|吉林省|黑龙江省|上海市|江苏省|浙江省|安徽省|福建省|江西省|山东省|河南省|湖北省|湖南省|广东省|广西壮族自治区|海南省|重庆市|四川省|贵州省|云南省|西藏自治区|陕西省|甘肃省|青海省|宁夏回族自治区|新疆维吾尔自治区|香港特别行政区|澳门特别行政区|台湾省|360 极速浏览器|QQ 浏览器/;
+const KEEP_CJK_RE =
+  /浣犲ソ|重庆|锛|銆|浣|源动力|微软雅黑|MySQL|TiDB|SQL Server|PostgreSQL|SQLite|内存|軟體|記憶體|鼠标|软件|北京市|天津市|河北省|山西省|内蒙古自治区|辽宁省|吉林省|黑龙江省|上海市|江苏省|浙江省|安徽省|福建省|江西省|山东省|河南省|湖北省|湖南省|广东省|广西壮族自治区|海南省|重庆市|四川省|贵州省|云南省|西藏自治区|陕西省|甘肃省|青海省|宁夏回族自治区|新疆维吾尔自治区|香港特别行政区|澳门特别行政区|台湾省|360 极速浏览器|QQ 浏览器/;
 
 /**
  * 「被展示的数据」所在的选择器 —— 这些容器里是**工具要处理的内容本身**，
@@ -125,7 +133,7 @@ const KEEP_CJK_RE = /浣犲ソ|重庆|锛|銆|浣|源动力|微软雅黑|MySQL|T
  *   · `.cell--char` —— 字符码表里被查询的字符
  *   · `.row-value` —— 花样字的转换结果
  */
-const DATA_SELECTORS = ['.cell--char', '.row-value'];
+const DATA_SELECTORS = [".cell--char", ".row-value"];
 
 const COLLECT_CJK = `(() => {
   const root = document.querySelector('.shell__main');
@@ -159,24 +167,28 @@ const COLLECT_CJK = `(() => {
 async function serve(dir, port) {
   const server = createServer(async (req, res) => {
     try {
-      const url = new URL(req.url, 'http://x');
+      const url = new URL(req.url, "http://x");
       let p = join(dir, decodeURIComponent(url.pathname));
       try {
         const s = await stat(p);
-        if (s.isDirectory()) p = join(p, 'index.html');
-      } catch { p = join(dir, 'index.html'); }
-      res.writeHead(200, { 'Content-Type': MIME[extname(p)] ?? 'application/octet-stream' });
+        if (s.isDirectory()) p = join(p, "index.html");
+      } catch {
+        p = join(dir, "index.html");
+      }
+      res.writeHead(200, {
+        "Content-Type": MIME[extname(p)] ?? "application/octet-stream",
+      });
       res.end(await readFile(p));
     } catch (e) {
       res.writeHead(404).end(String(e));
     }
   });
-  await new Promise((r) => server.listen(port, '127.0.0.1', r));
+  await new Promise((r) => server.listen(port, "127.0.0.1", r));
   return server;
 }
 
 async function extractRoutes() {
-  const src = await readFile(resolve('src/router/index.ts'), 'utf8');
+  const src = await readFile(resolve("src/router/index.ts"), "utf8");
   return [...src.matchAll(/path:\s*'([^']+)'/g)].map((m) => m[1]);
 }
 
@@ -190,38 +202,40 @@ async function extractRoutes() {
  *    `index.ts` 用 `import.meta.glob` 自动发现，所以「有文件」= 「已登记」。
  */
 async function readCatalog() {
-  const dir = resolve('src/locales/pages');
+  const dir = resolve("src/locales/pages");
   const files = await readdir(dir);
   return files
-    .filter((f) => f.endsWith('.ts') && f !== 'index.ts')
-    .map((f) => f.replace(/\.ts$/, ''));
+    .filter((f) => f.endsWith(".ts") && f !== "index.ts")
+    .map((f) => f.replace(/\.ts$/, ""));
 }
 
 /** 收集源码里所有 t('...') / $t('...') 引用的键 */
 async function collectUsedKeys() {
   const used = new Map(); // key -> [file:line]
-  const roots = ['src/views', 'src/components', 'src/App.vue'];
+  const roots = ["src/views", "src/components", "src/App.vue"];
   const files = [];
   for (const r of roots) {
     try {
       const s = await stat(resolve(r));
       if (s.isDirectory()) {
         for (const f of readdirSync(resolve(r))) {
-          if (f.endsWith('.vue') || f.endsWith('.ts')) files.push(join(r, f));
+          if (f.endsWith(".vue") || f.endsWith(".ts")) files.push(join(r, f));
         }
       } else {
         files.push(r);
       }
-    } catch { /* 目录不存在则跳过 */ }
+    } catch {
+      /* 目录不存在则跳过 */
+    }
   }
   for (const f of files) {
-    const src = await readFile(resolve(f), 'utf8');
+    const src = await readFile(resolve(f), "utf8");
     const re = /\$?t\(\s*['"]([^'"]+)['"]/g;
     let m;
     while ((m = re.exec(src))) {
       const k = m[1];
       if (!used.has(k)) used.set(k, []);
-      const line = src.slice(0, m.index).split('\n').length;
+      const line = src.slice(0, m.index).split("\n").length;
       used.get(k).push(`${f}:${line}`);
     }
   }
@@ -232,22 +246,24 @@ async function collectUsedKeys() {
 
 const namespaces = await readCatalog();
 const usedKeys = await collectUsedKeys();
-const pageKeys = [...usedKeys.keys()].filter((k) => k.startsWith('pages.'));
+const pageKeys = [...usedKeys.keys()].filter((k) => k.startsWith("pages."));
 
-console.log('='.repeat(60));
-console.log('【校验 1】已登记的页面命名空间');
-console.log(`  ${namespaces.length} 个：${namespaces.join(', ')}`);
+console.log("=".repeat(60));
+console.log("【校验 1】已登记的页面命名空间");
+console.log(`  ${namespaces.length} 个：${namespaces.join(", ")}`);
 
-console.log('\n【校验 2】源码引用的 pages.* 键');
+console.log("\n【校验 2】源码引用的 pages.* 键");
 if (pageKeys.length === 0) {
-  console.log('  （无）');
+  console.log("  （无）");
 } else {
   const nsSet = new Set(namespaces);
   let bad = 0;
   for (const k of pageKeys) {
-    const ns = k.split('.')[1];
+    const ns = k.split(".")[1];
     if (!nsSet.has(ns)) {
-      console.log(`  ❌ ${k}  → 命名空间 "${ns}" 未登记  (${usedKeys.get(k)[0]})`);
+      console.log(
+        `  ❌ ${k}  → 命名空间 "${ns}" 未登记  (${usedKeys.get(k)[0]})`,
+      );
       bad++;
     }
   }
@@ -266,63 +282,85 @@ const routes = ONLY
         // 🔴 `/` 是所有路径的子串 —— 直接 includes 会命中全部 141 条路由
         //    （子代理实测踩过：想只查首页，结果跑了全量 3 分钟）。
         //    根路径 `/` 单独按**精确匹配**处理。
-        if (k === '/') return r === '/';
+        if (k === "/") return r === "/";
         return r.includes(k);
       }),
     )
   : allRoutes;
 if (ONLY) {
-  console.log(`【定向模式】只巡检 ${routes.length} / ${allRoutes.length} 个路由（过滤：${ONLY.join(', ')}）`);
+  console.log(
+    `【定向模式】只巡检 ${routes.length} / ${allRoutes.length} 个路由（过滤：${ONLY.join(", ")}）`,
+  );
 }
 /** 🔴 声明在 `if` 之外 —— `--static-only` 时收尾也要读它 */
 let totalResidual = 0;
 let residualPages = 0;
 if (!SKIP_RUNTIME) {
-const server = await serve(DIST, PORT);
-const browser = await chromium.launch({ executablePath: EDGE, headless: true });
-const report = [];
+  const server = await serve(DIST, PORT);
+  const browser = await chromium.launch({
+    executablePath: EDGE,
+    headless: true,
+  });
+  const report = [];
 
-try {
-  const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
-  await ctx.addInitScript(HOST_MOCK);
-  await ctx.addInitScript(`window.__KEEP_CJK_RE = new RegExp(${JSON.stringify(KEEP_CJK_RE.source)});`);
-  const page = await ctx.newPage();
+  try {
+    const ctx = await browser.newContext({
+      viewport: { width: 1600, height: 1000 },
+    });
+    await ctx.addInitScript(HOST_MOCK);
+    await ctx.addInitScript(
+      `window.__KEEP_CJK_RE = new RegExp(${JSON.stringify(KEEP_CJK_RE.source)});`,
+    );
+    const page = await ctx.newPage();
 
-  await page.goto(`http://127.0.0.1:${PORT}/#/`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(2500);
+    await page.goto(`http://127.0.0.1:${PORT}/#/`, {
+      waitUntil: "domcontentloaded",
+    });
+    await page.waitForTimeout(2500);
 
-  // 切到 en-US
-  await page.click('.shell__lang-btn');
-  await page.waitForTimeout(400);
-  await page.locator('.el-dropdown-menu:visible').last().getByText(/^English$/).first().click();
-  await page.waitForTimeout(1500);
+    // 切到 en-US
+    await page.click(".shell__lang-btn");
+    await page.waitForTimeout(400);
+    await page
+      .locator(".el-dropdown-menu:visible")
+      .last()
+      .getByText(/^English$/)
+      .first()
+      .click();
+    await page.waitForTimeout(1500);
 
-  for (const r of routes) {
-    await page.evaluate((p) => {
-      document.querySelectorAll('.el-notification, .el-message').forEach((el) => el.remove());
-      location.hash = '#' + p;
-    }, r);
-    await page.waitForTimeout(PAGE_WAIT);
-    const items = await page.evaluate(COLLECT_CJK);
-    if (!items.length) continue;
-    residualPages++;
-    totalResidual += items.length;
-    report.push(`\n### ${r}  （${items.length} 处）`);
-    for (const it of items) {
-      report.push(`  ${JSON.stringify(it.text)}`);
-      report.push(`      ${it.path}`);
+    for (const r of routes) {
+      await page.evaluate((p) => {
+        document
+          .querySelectorAll(".el-notification, .el-message")
+          .forEach((el) => el.remove());
+        location.hash = "#" + p;
+      }, r);
+      await page.waitForTimeout(PAGE_WAIT);
+      const items = await page.evaluate(COLLECT_CJK);
+      if (!items.length) continue;
+      residualPages++;
+      totalResidual += items.length;
+      report.push(`\n### ${r}  （${items.length} 处）`);
+      for (const it of items) {
+        report.push(`  ${JSON.stringify(it.text)}`);
+        report.push(`      ${it.path}`);
+      }
     }
-  }
 
-  console.log('\n【校验 3】en-US 态运行时中文残留');
-  console.log(`  巡检 ${routes.length} 个路由`);
-  console.log(`  残留 ${totalResidual} 处 / ${residualPages} 个页面`);
-  await writeFile('tools/verify-i18n-migration.txt', report.join('\n'), 'utf8');
-  console.log('  明细已写入 tools/verify-i18n-migration.txt');
-} finally {
-  await browser.close();
-  server.close();
-}
+    console.log("\n【校验 3】en-US 态运行时中文残留");
+    console.log(`  巡检 ${routes.length} 个路由`);
+    console.log(`  残留 ${totalResidual} 处 / ${residualPages} 个页面`);
+    await writeFile(
+      "tools/verify-i18n-migration.txt",
+      report.join("\n"),
+      "utf8",
+    );
+    console.log("  明细已写入 tools/verify-i18n-migration.txt");
+  } finally {
+    await browser.close();
+    server.close();
+  }
 } // ← 关闭 `if (!SKIP_RUNTIME) {`
 
 // ---------------------------------------------------------------------------
@@ -335,39 +373,45 @@ try {
 // 🔴 但**动态拼接的 key 扫不到** —— 如日历页的农历术语：
 //    `t(`${LUNAR_NS}.lunarMonth.${term}`)`，静态正则只看到常量片段。
 //    所以先按「命名空间前缀出现」粗筛，再排除掉纯动态的情况。
-console.log('\n【校验 4】已登记但无人引用的命名空间');
+console.log("\n【校验 4】已登记但无人引用的命名空间");
 {
-  const usedNamespaces = new Set(pageKeys.map((k) => k.split('.')[1]));
+  const usedNamespaces = new Set(pageKeys.map((k) => k.split(".")[1]));
   const orphans = [];
   for (const ns of namespaces) {
     if (usedNamespaces.has(ns)) continue;
     // 动态拼接：源码里出现该命名空间名（或其片段）即视为已用
     let referenced = false;
     for (const [f, keys] of usedKeys) {
-      if (keys.length && keys.some((k) => k.includes(ns))) { referenced = true; break; }
+      if (keys.length && keys.some((k) => k.includes(ns))) {
+        referenced = true;
+        break;
+      }
     }
     if (!referenced) {
       // 再退一步：源码文本里直接出现过这个命名空间名（动态拼接的常量片段）
-      const { readFileSync, readdirSync: rds } = await import('node:fs');
+      const { readFileSync, readdirSync: rds } = await import("node:fs");
       const scan = (dir) => {
         for (const e of rds(dir, { withFileTypes: true })) {
           const p = join(dir, e.name);
-          if (e.isDirectory()) { if (scan(p)) return true; }
-          else if (/\.(vue|ts)$/.test(e.name)) {
-            const s = readFileSync(p, 'utf8');
+          if (e.isDirectory()) {
+            if (scan(p)) return true;
+          } else if (/\.(vue|ts)$/.test(e.name)) {
+            const s = readFileSync(p, "utf8");
             if (s.includes(ns)) return true;
           }
         }
         return false;
       };
-      if (scan('src/views') || scan('src/components') || scan('src/utils')) referenced = true;
+      if (scan("src/views") || scan("src/components") || scan("src/utils"))
+        referenced = true;
     }
     if (!referenced) orphans.push(ns);
   }
   if (!orphans.length) {
-    console.log('  （无）');
+    console.log("  （无）");
   } else {
-    for (const ns of orphans) console.log(`  ⚠️ ${ns} —— 词条已建但无任何页面引用`);
+    for (const ns of orphans)
+      console.log(`  ⚠️ ${ns} —— 词条已建但无任何页面引用`);
     console.log(`  ${orphans.length} 个孤儿命名空间`);
   }
 }
@@ -378,10 +422,14 @@ console.log('\n【校验 4】已登记但无人引用的命名空间');
 // 竖线 `|` 是复数分隔符、花括号 `{}` 是占位符语法 ——
 // 两者都会**静默吃掉内容**（不报错）。竖线出在文件对话框过滤器上
 // 会让过滤器被截断 → 用户选不到正确文件类型，属于**功能损坏**。
-console.log('\n【校验 5】词条值里的 vue-i18n 特殊字符');
+console.log("\n【校验 5】词条值里的 vue-i18n 特殊字符");
 {
-  const special = await runCheck('tools/check-i18n-special-chars.cjs');
-  console.log(special.ok ? '  ✅ 无未转义的竖线 / 花括号' : `  ❌ ${special.output.split('\n').filter((l) => l.includes('未转义')).length} 处未转义`);
+  const special = await runCheck("tools/check-i18n-special-chars.cjs");
+  console.log(
+    special.ok
+      ? "  ✅ 无未转义的竖线 / 花括号"
+      : `  ❌ ${special.output.split("\n").filter((l) => l.includes("未转义")).length} 处未转义`,
+  );
 }
 
 /**
@@ -389,22 +437,28 @@ console.log('\n【校验 5】词条值里的 vue-i18n 特殊字符');
  * 用子进程跑而非 import —— 这些脚本是独立的 CLI，退出码即判定。
  */
 async function runCheck(scriptPath) {
-  const { execFile } = await import('node:child_process');
-  const { promisify } = await import('node:util');
+  const { execFile } = await import("node:child_process");
+  const { promisify } = await import("node:util");
   const exec = promisify(execFile);
   try {
-    const { stdout } = await exec(process.execPath, [resolve(scriptPath)], { cwd: process.cwd() });
+    const { stdout } = await exec(process.execPath, [resolve(scriptPath)], {
+      cwd: process.cwd(),
+    });
     return { ok: true, output: stdout };
   } catch (e) {
-    return { ok: false, output: `${e.stdout ?? ''}${e.stderr ?? ''}` };
+    return { ok: false, output: `${e.stdout ?? ""}${e.stderr ?? ""}` };
   }
 }
 
-console.log('\n' + '='.repeat(60));
+console.log("\n" + "=".repeat(60));
 if (SKIP_RUNTIME) {
-  console.log('ℹ️ 静态校验模式（--static-only），未巡检运行时残留');
+  console.log("ℹ️ 静态校验模式（--static-only），未巡检运行时残留");
 } else {
   const ok = totalResidual === 0;
-  console.log(ok ? '✅ 英文模式无中文残留' : `⚠️ 仍有 ${totalResidual} 处中文残留（未迁移的页面属正常）`);
+  console.log(
+    ok
+      ? "✅ 英文模式无中文残留"
+      : `⚠️ 仍有 ${totalResidual} 处中文残留（未迁移的页面属正常）`,
+  );
 }
 process.exit(0);

@@ -1,5 +1,4 @@
-<script setup lang="ts">
-
+﻿<script setup lang="ts">
 /**
  * SSH / SFTP 客户端
  * - 终端：SSH.NET ShellStream + xterm.js，500ms 轮询宿主拉取增量输出
@@ -21,6 +20,7 @@ import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import { ssh, hostApi } from "@/api/host";
+import { HostCallError, formatHostError } from "@/api/bridge";
 import type { SshConnectResult, SshRemoteEntry } from "@/types/host";
 defineOptions({ name: "debugging-ssh" });
 
@@ -198,16 +198,17 @@ async function doConnect(forceTrust = false) {
     remotePath.value = ".";
     await loadDir(".");
   } catch (e) {
-    const msg = String(e instanceof Error ? e.message : e);
-    // 宿主在指纹未知/变化时会抛带标记的错误，交给用户确认
-    const m = /HOSTKEY:(unknown|changed)\|([0-9a-fA-F:]+)/.exec(msg);
-    if (m) {
+    // 宿主在指纹未知/变化时回稳定错误码 + `fingerprint` 参数，交给用户确认
+    if (
+      e instanceof HostCallError &&
+      (e.code === "SshHostKeyUnknown" || e.code === "SshHostKeyChanged")
+    ) {
       fingerprintPrompt.value = {
-        fingerprint: m[2],
-        known: m[1] === "changed",
+        fingerprint: String(e.messageParams?.fingerprint ?? ""),
+        known: e.code === "SshHostKeyChanged",
       };
     } else {
-      ElMessage.error(msg.replace(/^Error:\s*/, ""));
+      ElMessage.error(formatHostError(e));
     }
   } finally {
     connecting.value = false;
@@ -277,7 +278,7 @@ async function loadDir(p: string) {
     pathInput.value = r.path;
     entries.value = r.entries;
   } catch (e) {
-    dirError.value = String(e instanceof Error ? e.message : e);
+    dirError.value = formatHostError(e);
   } finally {
     dirLoading.value = false;
   }
@@ -329,7 +330,7 @@ async function downloadFile(entry: SshRemoteEntry) {
     done.close();
     ElMessage.error(
       t("pages.ssh.msg.downloadFailed", {
-        msg: String(e instanceof Error ? e.message : e),
+        msg: formatHostError(e),
       }),
     );
   }
@@ -371,7 +372,7 @@ async function uploadFile() {
     done.close();
     ElMessage.error(
       t("pages.ssh.msg.uploadFailed", {
-        msg: String(e instanceof Error ? e.message : e),
+        msg: formatHostError(e),
       }),
     );
   }
@@ -403,7 +404,7 @@ async function makeDir() {
     if (e === "cancel" || e === "close") return;
     ElMessage.error(
       t("pages.ssh.msg.createFailed", {
-        msg: String(e instanceof Error ? e.message : e),
+        msg: formatHostError(e),
       }),
     );
   }
@@ -436,7 +437,7 @@ async function removeEntry(entry: SshRemoteEntry) {
   } catch (e) {
     ElMessage.error(
       t("pages.ssh.msg.deleteFailed", {
-        msg: String(e instanceof Error ? e.message : e),
+        msg: formatHostError(e),
       }),
     );
   }
@@ -673,9 +674,13 @@ onBeforeUnmount(async () => {
               <el-button size="small" @click="loadDir(remotePath)">{{
                 t("pages.ssh.btnRefresh")
               }}</el-button>
-              <el-button size="small" type="primary" plain @click="uploadFile">{{
-                t("pages.ssh.btnUpload")
-              }}</el-button>
+              <el-button
+                size="small"
+                type="primary"
+                plain
+                @click="uploadFile"
+                >{{ t("pages.ssh.btnUpload") }}</el-button
+              >
               <el-button size="small" @click="makeDir">{{
                 t("pages.ssh.btnMkdir")
               }}</el-button>
@@ -731,14 +736,21 @@ onBeforeUnmount(async () => {
                   </span>
                 </template>
               </el-table-column>
-              <el-table-column :label="t('pages.ssh.colSize')" width="96" align="right">
+              <el-table-column
+                :label="t('pages.ssh.colSize')"
+                width="96"
+                align="right"
+              >
                 <template #default="{ row }">
                   <span class="mono dim-text">{{
                     row.isDirectory ? "—" : row.sizeText
                   }}</span>
                 </template>
               </el-table-column>
-              <el-table-column :label="t('pages.ssh.colPermissions')" width="104">
+              <el-table-column
+                :label="t('pages.ssh.colPermissions')"
+                width="104"
+              >
                 <template #default="{ row }">
                   <span class="mono dim-text">{{ row.permissions }}</span>
                 </template>
@@ -748,7 +760,11 @@ onBeforeUnmount(async () => {
                 :label="t('pages.ssh.colModified')"
                 width="150"
               />
-              <el-table-column :label="t('pages.ssh.colActions')" width="170" align="right">
+              <el-table-column
+                :label="t('pages.ssh.colActions')"
+                width="170"
+                align="right"
+              >
                 <template #default="{ row }">
                   <el-button
                     v-if="row.isDirectory"
@@ -991,3 +1007,4 @@ onBeforeUnmount(async () => {
   color: var(--el-text-color-secondary);
 }
 </style>
+

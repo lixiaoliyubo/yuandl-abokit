@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -68,7 +69,7 @@ async function refresh(): Promise<void> {
     retryFileIcons()
     preloadFileIcons(list.map(iconSourceOf))
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.softManage.refreshFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.softManage.refreshFailed', { msg: formatHostError(cause) }))
   } finally {
     loading.value = false
   }
@@ -132,7 +133,7 @@ function onUninstall(app: InstalledApp): void {
         await hostApi.native.uninstallApp(app.uninstallString)
         ElMessage.success(t('pages.softManage.uninstallStarted', { name: app.displayName }))
       } catch (cause: unknown) {
-        ElMessage.error(t('pages.softManage.uninstallFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+        ElMessage.error(t('pages.softManage.uninstallFailed', { msg: formatHostError(cause) }))
       }
     })
     .catch(() => {
@@ -149,7 +150,7 @@ async function openLocation(app: InstalledApp): Promise<void> {
   try {
     await hostApi.native.openPath(app.installLocation)
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.softManage.openFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.softManage.openFailed', { msg: formatHostError(cause) }))
   }
 }
 </script>

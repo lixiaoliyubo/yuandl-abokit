@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
@@ -12,6 +12,7 @@ using Microsoft.Web.WebView2.Core;
 using Yuandl.DevTools.Bridge;
 using Yuandl.DevTools.Interop;
 using Yuandl.DevTools.Models;
+using Yuandl.DevTools.Services.Shell;
 using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools;
@@ -126,7 +127,53 @@ public partial class MainWindow : Window, IShellWindowActions
         _shellBridge.PingReceived += OnShellPingReceived;
         _eventHub.MessageReceived += OnMessageFromWeb;
 
+        // 原生壳文案由前端推送（切换语言后重发），这里订阅并即时应用到控件
+        NativeShellText.Changed += OnNativeShellTextChanged;
+
         Loaded += OnWindowLoaded;
+    }
+
+    /// <summary>最近一次前端 ping 的时间 —— 切换语言后据此重算状态栏文本。</summary>
+    private DateTime? _lastPingAt;
+
+    /// <summary>前端推送了新的原生壳文案：切回 UI 线程后应用。</summary>
+    private void OnNativeShellTextChanged(NativeShellText text)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            _ = Dispatcher.BeginInvoke(() => ApplyNativeShellText(text));
+            return;
+        }
+
+        ApplyNativeShellText(text);
+    }
+
+    /// <summary>把文案应用到标题栏按钮、状态栏、骨架屏与兜底错误面板。</summary>
+    private void ApplyNativeShellText(NativeShellText text)
+    {
+        bool maximized = WindowState == WindowState.Maximized;
+        Title = text.AppTitle;
+        AppBrandText.Text = text.AppBrand;
+        MaximizeRestoreButton.ToolTip = maximized ? text.Restore : text.Maximize;
+        MinimizeButton.ToolTip = text.Minimize;
+        CloseButton.ToolTip = text.Close;
+
+        SkeletonLoadingText.Text = text.Loading;
+
+        ErrorHintText.Text = text.ErrorUiHint;
+        RetryButton.Content = text.ErrorRetry;
+        OpenRuntimePageButton.Content = text.ErrorRuntimeButton;
+
+        // 状态栏：已连接时显示时间，否则显示等待文案
+        if (_lastPingAt is { } at)
+        {
+            BridgeStatusText.Text = text.Connected.Replace("{time}", at.ToString("HH:mm:ss"));
+        }
+        else
+        {
+            BridgeStatusText.Text = text.WaitingHost;
+            BridgeStatusText.Foreground = (Brush)FindResource("TextSecondaryBrush");
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -306,7 +353,10 @@ public partial class MainWindow : Window, IShellWindowActions
         bool maximized = WindowState == WindowState.Maximized;
 
         MaximizeRestoreButton.Content = maximized ? "\uE923" : "\uE922";
-        MaximizeRestoreButton.ToolTip = maximized ? "向下还原" : "最大化";
+        // 🔴 tooltip 走前端推来的文案，不能写死中文 —— 英文界面下必须是 Restore / Maximize
+        MaximizeRestoreButton.ToolTip = maximized
+            ? NativeShellText.Current.Restore
+            : NativeShellText.Current.Maximize;
 
         // 🔴 最大化必须是直角：Windows 只在"贴屏幕边"时才自动去掉圆角，而本窗
         //    最大化时四周仍留 1px 框架（投影用），系统会照旧画圆角 → 四角露出桌面。
@@ -358,6 +408,11 @@ public partial class MainWindow : Window, IShellWindowActions
     {
         // async void 仅用于事件处理器；异常统一在 InitializeWebViewAsync 内捕获，不外抛。
         Loaded -= OnWindowLoaded;
+
+        // 若前端在本窗口创建前就已推送过文案（多窗口 / 重连），先把当前快照铺上，
+        // 避免 XAML 里的中文默认值一直显示到下一次语言切换。
+        ApplyNativeShellText(NativeShellText.Current);
+
         StartSkeletonPulse();
         await InitializeWebViewAsync();
     }
@@ -405,12 +460,11 @@ public partial class MainWindow : Window, IShellWindowActions
             StartupDiagnostics.Write(ex.ToString());
 
             string detail = ex is TimeoutException
-                ? $"WebView2 控件初始化超时（超过 {CoreWebView2InitTimeoutSeconds} 秒）。\n\n" +
-                  "常见原因是图形环境受限（远程桌面 / 虚拟机 / 无 GPU）。\n" +
-                  "可尝试：在物理机上运行，或在远程桌面会话中启用「将硬件图形适配器应用于所有远程桌面服务会话」。"
+                ? NativeShellText.Current.ErrorUiTimeout.Replace(
+                    "{seconds}", CoreWebView2InitTimeoutSeconds.ToString())
                 : BuildFriendlyMessage(ex);
 
-            ShowError("界面加载失败", detail, IsWebView2RuntimeMissing(ex));
+            ShowError(NativeShellText.Current.ErrorUiTitle, detail, IsWebView2RuntimeMissing(ex));
         }
     }
 
@@ -576,7 +630,10 @@ public partial class MainWindow : Window, IShellWindowActions
         if (!e.IsSuccess)
         {
             StartupDiagnostics.Write($"【导航失败】WebErrorStatus = {e.WebErrorStatus}");
-            ShowError("页面加载失败", $"WebView2 导航失败：{e.WebErrorStatus}");
+            ShowError(
+                NativeShellText.Current.ErrorNavigationTitle,
+                NativeShellText.Current.ErrorNavigationDetail
+                    .Replace("{status}", e.WebErrorStatus.ToString()));
             return;
         }
 
@@ -788,13 +845,11 @@ public partial class MainWindow : Window, IShellWindowActions
             return;
         }
 
-        // 路由是否指向一个**已知**导航项：菜单数据仍以 NavItems 为权威，
-        // 故这里用同一份数据判定，回执里的 matched 语义保持不变。
-        bool matched = NavItems.AllItems.Any(candidate =>
-            string.Equals(candidate.Route, route, StringComparison.OrdinalIgnoreCase));
-
-        _eventHub.Publish(HostMessageNames.RouteSynced, new { path = route, matched });
-        StartupDiagnostics.Write($"[路由] 前端 → {route}（已知菜单项：{matched}）");
+        // 🔴 菜单结构已归前端（`src/navigation/menu.ts` + `router/index.ts`），
+        //    宿主不再保留一份路由清单，因此**无法也不应**再判定"是否为已知菜单项"。
+        //    这里只做「路由留痕 + 回推信号」，`matched` 已在协议中移除。
+        _eventHub.Publish(HostMessageNames.RouteSynced, new { path = route });
+        StartupDiagnostics.Write($"[路由] 前端 → {route}");
     }
 
     /// <summary>
@@ -828,8 +883,10 @@ public partial class MainWindow : Window, IShellWindowActions
     private void OnProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)
     {
         ShowError(
-            "浏览器进程异常",
-            $"WebView2 进程失败：{e.ProcessFailedKind}\n{e.Reason}",
+            NativeShellText.Current.ErrorBrowserTitle,
+            NativeShellText.Current.ErrorBrowserDetail
+                .Replace("{kind}", e.ProcessFailedKind.ToString())
+                .Replace("{reason}", e.Reason.ToString()),
             showRuntimeButton: e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited);
     }
 
@@ -841,8 +898,11 @@ public partial class MainWindow : Window, IShellWindowActions
     {
         Dispatcher.Invoke(() =>
         {
+            _lastPingAt = DateTime.Now;
             BridgeStatusDot.Fill = (Brush)FindResource("AccentBrush");
-            BridgeStatusText.Text = $"已连接前端 · {DateTime.Now:HH:mm:ss}";
+            // 文案由前端提供（`shell.native.connected`），{time} 由宿主替换
+            BridgeStatusText.Text = NativeShellText.Current.Connected
+                .Replace("{time}", _lastPingAt.Value.ToString("HH:mm:ss"));
             BridgeStatusText.Foreground = (Brush)FindResource("TextSecondaryBrush");
         });
     }
@@ -923,6 +983,9 @@ public partial class MainWindow : Window, IShellWindowActions
     {
         // 解绑消息通道，避免窗口关闭后 WebView2 仍在回调
         _eventHub.Detach();
+
+        // 静态事件不解绑会让已关闭的窗口被事件源长期持有
+        NativeShellText.Changed -= OnNativeShellTextChanged;
 
         _hwndSource?.RemoveHook(OnWindowMessage);
         _hwndSource = null;

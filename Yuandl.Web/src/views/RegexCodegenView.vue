@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -81,13 +82,13 @@ const localCheck = computed(() => {
     const matches = [...(options.value.sampleText || '').matchAll(regex)].map((item) => item[0])
     return { ok: true, error: '', count: matches.length, matches }
   } catch (cause: unknown) {
-    return { ok: false, error: cause instanceof Error ? cause.message : String(cause), count: 0, matches: [] }
+    return { ok: false, error: formatHostError(cause), count: 0, matches: [] }
   }
 })
 
 /** 转换为消息。 */
 function toMessage(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
+  return formatHostError(cause)
 }
 
 /** `labelKey` 指向「复制的是什么」的词条（如「代码」/「全部语言代码」） */

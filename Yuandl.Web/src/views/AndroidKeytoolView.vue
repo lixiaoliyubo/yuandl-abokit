@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -71,7 +72,7 @@ async function selectOutputPath(): Promise<void> {
       form.value.outputPath = r.path
     }
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.androidKeytool.pickFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.androidKeytool.pickFailed', { msg: formatHostError(cause) }))
   }
 }
 
@@ -86,7 +87,7 @@ async function selectKeytoolPath(): Promise<void> {
       form.value.keytoolPath = r.paths[0]
     }
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.androidKeytool.pickFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.androidKeytool.pickFailed', { msg: formatHostError(cause) }))
   }
 }
 
@@ -108,7 +109,7 @@ async function onGenerate(): Promise<void> {
       ElMessage.error(t('pages.androidKeytool.generateFailed'))
     }
   } catch (cause: unknown) {
-    resultMessage.value = t('pages.androidKeytool.resultError', { msg: cause instanceof Error ? cause.message : String(cause) })
+    resultMessage.value = t('pages.androidKeytool.resultError', { msg: formatHostError(cause) })
     ElMessage.error(t('pages.androidKeytool.generateError'))
   } finally {
     generating.value = false
@@ -123,7 +124,7 @@ onMounted(async () => {
     const r = await hostApi.native.findKeytoolPath()
     form.value.keytoolPath = r.path
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.androidKeytool.initFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.androidKeytool.initFailed', { msg: formatHostError(cause) }))
   }
 })
 </script>

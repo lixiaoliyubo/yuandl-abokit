@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
+using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools.Interop;
 
@@ -56,7 +57,7 @@ internal static class ClipboardInterop
 
         if (!OpenClipboard(IntPtr.Zero))
         {
-            error = $"OpenClipboard 失败 ({DescribeHolder()})";
+            error = $"OpenClipboard: {Marshal.GetLastWin32Error()} / holder={DescribeHolder()}";
             return false;
         }
 
@@ -64,14 +65,14 @@ internal static class ClipboardInterop
         {
             if (!EmptyClipboard())
             {
-                error = $"EmptyClipboard 失败 GetLastError={Marshal.GetLastWin32Error()}";
+                error = $"EmptyClipboard: {Marshal.GetLastWin32Error()}";
                 return false;
             }
 
             IntPtr handle = Marshal.StringToHGlobalUni(text);
             if (SetClipboardData(CF_UNICODETEXT, handle) == IntPtr.Zero)
             {
-                error = $"SetClipboardData 失败 GetLastError={Marshal.GetLastWin32Error()}";
+                error = $"SetClipboardData: {Marshal.GetLastWin32Error()}";
                 Marshal.FreeHGlobal(handle);
                 return false;
             }
@@ -114,7 +115,7 @@ internal static class ClipboardInterop
 
         if (!OpenClipboard(IntPtr.Zero))
         {
-            error = $"OpenClipboard 失败 ({DescribeHolder()})";
+            error = $"OpenClipboard: {Marshal.GetLastWin32Error()} / holder={DescribeHolder()}";
             return false;
         }
 
@@ -122,7 +123,7 @@ internal static class ClipboardInterop
         {
             if (!EmptyClipboard())
             {
-                error = $"EmptyClipboard 失败 GetLastError={Marshal.GetLastWin32Error()}";
+                error = $"EmptyClipboard: {Marshal.GetLastWin32Error()}";
                 return false;
             }
 
@@ -147,7 +148,7 @@ internal static class ClipboardInterop
 
         if (!OpenClipboard(IntPtr.Zero))
         {
-            error = $"OpenClipboard 失败 ({DescribeHolder()})";
+            error = $"OpenClipboard: {Marshal.GetLastWin32Error()} / holder={DescribeHolder()}";
             return false;
         }
 
@@ -173,26 +174,28 @@ internal static class ClipboardInterop
     /// 描述当前占用剪贴板的窗口所属进程，用于把故障归因写清楚。
     /// </summary>
     /// <returns>
-    /// 剪贴板当前可用时返回 <c>"无（当前可打开）"</c>；否则返回
-    /// <c>"进程名(pid=N, 窗口标题)"</c> 之类的可读描述。
+    /// 剪贴板当前可用时返回空串；否则返回 <c>进程名 (PID=N, "窗口标题")</c>
+    /// 形式的中性技术描述（不含任何界面文案 —— 文案由前端词条渲染）。
     /// </returns>
     /// <remarks>
-    /// 把占用者结论直接放进返回给前端的错误消息 —— 否则用户只会看到
+    /// 把占用者结论作为**数据**放进错误参数 —— 否则用户只会看到
     /// 一个 HRESULT，完全无从判断是自己程序坏了还是被别的软件挡了。
+    /// 「占用者是本进程自身」这种开发期问题只写诊断日志，不上屏。
     /// </remarks>
     public static string DescribeHolder()
     {
         if (OpenClipboard(IntPtr.Zero))
         {
             CloseClipboard();
-            return "无（当前可打开）";
+            return string.Empty;
         }
 
         int lastError = Marshal.GetLastWin32Error();
         IntPtr holder = GetOpenClipboardWindow();
         if (holder == IntPtr.Zero)
         {
-            return $"GetLastError={lastError}，但拿不到持有者窗口";
+            // 只有错误码可给：前端词条会把它包进"拿不到持有者窗口"的句子里
+            return $"GetLastError={lastError}";
         }
 
         _ = GetWindowThreadProcessId(holder, out uint pid);
@@ -206,12 +209,17 @@ internal static class ClipboardInterop
         }
         catch
         {
-            name = "未知进程";
+            // 进程已退出 / 无权限：只留 PID，不编造语言文案
+            name = $"PID={pid}";
         }
 
-        string self = pid == (uint)Environment.ProcessId ? "，⚠️ 是本进程自身（有代码 OpenClipboard 后未 CloseClipboard）" : string.Empty;
-        string windowTitle = title.Length > 0 ? $"，窗口标题=\"{title}\"" : string.Empty;
-        return $"被 {name}(PID={pid}) 占用{windowTitle}{self}";
+        if (pid == (uint)Environment.ProcessId)
+        {
+            StartupDiagnostics.Write("[剪贴板] 占用者为当前进程自身：有代码 OpenClipboard 后未 CloseClipboard");
+        }
+
+        string windowTitle = title.Length > 0 ? $", \"{title}\"" : string.Empty;
+        return $"{name} (PID={pid}{windowTitle})";
     }
 
     // ------------------------------------------------------------------

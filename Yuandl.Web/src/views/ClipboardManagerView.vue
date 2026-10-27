@@ -5,7 +5,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, nowLocalIso } from '@/api/appData'
-import { HostCallError } from '@/api/bridge'
+import { HostCallError, formatHostError } from '@/api/bridge'
 import type { ClipboardHistoryDto } from '@/types/host'
 defineOptions({ name: "utility-clipboard" });
 
@@ -22,7 +22,7 @@ const { t } = useI18n()
  *    文案写死在共享层（含中文），本页改走自己的词条。
  */
 function dataError(cause: unknown, messageKey: string): string {
-  const detail = cause instanceof Error ? cause.message : String(cause)
+  const detail = formatHostError(cause)
   if (cause instanceof HostCallError) {
     if (cause.code === 'DbNotConfigured') {
       return t('pages.clipboardManager.dbNotConfigured', { msg: detail })
@@ -115,7 +115,7 @@ const loading = ref(false)
 
 /** 异常转可读文本（宿主错误常带英文原文，原样透出给用户排查） */
 function errorText(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
+  return formatHostError(cause)
 }
 
 let lastText = ''

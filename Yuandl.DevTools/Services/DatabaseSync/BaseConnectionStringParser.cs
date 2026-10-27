@@ -34,7 +34,11 @@ public static class ConnectionStringParserFactory
         if (Parsers.TryGetValue(databaseType, out var parser))
             return parser;
 
-        throw new NotSupportedException($"不支持的数据库类型：{databaseType}");
+        // 不支持的数据库类型：只回词条键与参数
+        throw new DbSyncException(
+            "pages.databaseSync.errors.unsupportedDatabaseType",
+            new Dictionary<string, string> { ["type"] = databaseType.ToString() },
+            $"Unsupported database type: {databaseType}");
     }
 
     /// <summary>

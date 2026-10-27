@@ -94,7 +94,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("SettingsReadFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("SettingsReadFailed", ex.Message, "pages.host.detail.readFailed", new { detail = ex.Message }));
         }
     }
 
@@ -112,19 +112,19 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(patchJson))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "配置内容不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.settings.errors.contentEmpty"));
         }
 
         try
         {
             if (JsonNode.Parse(patchJson) is not JsonObject)
             {
-                return Task.FromResult(BridgeResult.FailJson("InvalidParams", "配置补丁必须是 JSON 对象"));
+                return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.settings.errors.patchNotObject"));
             }
         }
         catch (JsonException ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", $"参数解析失败：{ex.Message}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.paramParseFailed", new { detail = ex.Message }));
         }
 
         try
@@ -137,9 +137,9 @@ public sealed partial class NativeBridge
                 path = AppSettingsStore.ResolveWritableFilePath(),
             }));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or HostMessageException)
         {
-            return Task.FromResult(BridgeResult.FailJson("SettingsWriteFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJsonFromException("SettingsWriteFailed", ex));
         }
     }
 
@@ -165,7 +165,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("OpenFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("OpenFailed", ex.Message, "pages.settings.errors.openFailed", new { detail = ex.Message }));
         }
     }
 
@@ -179,7 +179,9 @@ public sealed partial class NativeBridge
             provider = db.Provider.ToString(),
             description = db.Description,
             source = db.Source,
-            problem = db.Problem,
+            // 未配置原因只回词条键与参数（原文仅进日志），文案由前端渲染
+            problemKey = db.ProblemKey,
+            problemParams = db.ProblemParams,
         };
     }
 
@@ -204,7 +206,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(provider))
         {
-            return BridgeResult.FailJson("InvalidParams", "供应商名称不能为空");
+            return BridgeResult.FailJson("InvalidParams", string.Empty, "pages.settings.errors.providerNameRequired");
         }
 
         string key = provider.Trim();
@@ -215,12 +217,12 @@ public sealed partial class NativeBridge
             AiProviderEntry? custom = AiProviderRegistry.Find(key);
             if (custom is null)
             {
-                return BridgeResult.FailJson("InvalidParams", $"未知供应商：{provider}");
+                return BridgeResult.FailJson("InvalidParams", string.Empty, "pages.settings.errors.unknownProvider", new { provider });
             }
 
             if (string.IsNullOrWhiteSpace(custom.BaseUrl))
             {
-                return BridgeResult.FailJson("InvalidParams", $"供应商「{key}」还没有配置基地址");
+                return BridgeResult.FailJson("InvalidParams", string.Empty, "pages.settings.errors.noBaseAddress", new { provider = key });
             }
 
             return await TestCustomProviderAsync(custom, key, apiKey).ConfigureAwait(false);
@@ -232,7 +234,7 @@ public sealed partial class NativeBridge
 
         if (resolvedKey.Length == 0)
         {
-            return BridgeResult.FailJson("NoApiKey", "该平台还没有配置 API Key");
+            return BridgeResult.FailJson("NoApiKey", string.Empty, "pages.host.errors.NoApiKey");
         }
 
         ChatAiClient client = new(p => new ChatAiTarget(ChatAiOptions.ResolveBaseUrl(p), resolvedKey));
@@ -250,17 +252,36 @@ public sealed partial class NativeBridge
                 {
                     ok = false,
                     latencyMs = latency,
-                    message = string.IsNullOrWhiteSpace(client.ErrorMsg) ? "请求失败" : client.ErrorMsg,
+                    // 外部 API 的真实错误属「数据」，原样回传；空值时由前端词条兜底
+                    message = client.ErrorMsg ?? string.Empty,
+                    messageKey = string.IsNullOrWhiteSpace(client.ErrorMsg)
+                        ? "pages.settings.ai.requestFailed"
+                        : null,
                 });
             }
 
             // ModelResponse.Data 是数组（OpenAI 兼容）；只取名字，绝不回传任何敏感信息
             string[] names = [.. models.Data.Select(m => m.Id).Where(id => !string.IsNullOrEmpty(id)).Take(12)];
-            return BridgeResult.OkJson(new { ok = true, latencyMs = latency, models = names, message = $"连通正常（{models.Data.Count} 个模型）" });
+            return BridgeResult.OkJson(new
+            {
+                ok = true,
+                latencyMs = latency,
+                models = names,
+                message = $"Connected ({models.Data.Count} model(s))",
+                messageKey = "pages.settings.ai.connected",
+                messageParams = new { count = models.Data.Count },
+            });
         }
         catch (OperationCanceledException)
         {
-            return BridgeResult.OkJson(new { ok = false, latencyMs = Environment.TickCount64 - start, message = "连接超时（15 秒）" });
+            return BridgeResult.OkJson(new
+            {
+                ok = false,
+                latencyMs = Environment.TickCount64 - start,
+                message = "Connection timed out (15 seconds)",
+                messageKey = "pages.settings.ai.timeout",
+                messageParams = new { seconds = 15 },
+            });
         }
         catch (Exception ex)
         {
@@ -281,7 +302,7 @@ public sealed partial class NativeBridge
         string resolvedKey = string.IsNullOrWhiteSpace(apiKey) ? AiProviderRegistry.ResolveApiKey(name) : apiKey.Trim();
         if (resolvedKey.Length == 0)
         {
-            return BridgeResult.FailJson("NoApiKey", $"供应商「{name}」还没有配置 API Key");
+            return BridgeResult.FailJson("NoApiKey", string.Empty, "pages.settings.errors.noApiKeyForProvider", new { provider = name });
         }
 
         string baseUrl = custom.BaseUrl.EndsWith('/') ? custom.BaseUrl : custom.BaseUrl + "/";
@@ -300,7 +321,16 @@ public sealed partial class NativeBridge
 
             if (!response.IsSuccessStatusCode)
             {
-                return BridgeResult.OkJson(new { ok = false, latencyMs = latency, message = $"{(int)response.StatusCode} {body}".Trim() });
+                // 外部 API 的真实错误属「数据」，作为参数填进前端词条
+                string detail = $"{(int)response.StatusCode} {body}".Trim();
+                return BridgeResult.OkJson(new
+                {
+                    ok = false,
+                    latencyMs = latency,
+                    message = detail,
+                    messageKey = "pages.settings.ai.requestFailedDetail",
+                    messageParams = new { msg = detail },
+                });
             }
 
             // 回应体只取模型 id：不管各家多给什么字段，都不回传给前端
@@ -321,12 +351,23 @@ public sealed partial class NativeBridge
                 ok = true,
                 latencyMs = latency,
                 models = ids.Take(12).ToList(),
-                message = ids.Count > 0 ? $"连通正常（{ids.Count} 个模型）" : "连通正常（未返回模型列表）",
+                message = ids.Count > 0 ? $"Connected ({ids.Count} model(s))" : "Connected (no model list returned)",
+                messageKey = ids.Count > 0
+                    ? "pages.settings.ai.connected"
+                    : "pages.settings.ai.connectedNoModels",
+                messageParams = new { count = ids.Count },
             });
         }
         catch (TaskCanceledException)
         {
-            return BridgeResult.OkJson(new { ok = false, latencyMs = Environment.TickCount64 - start, message = "连接超时（15 秒）" });
+            return BridgeResult.OkJson(new
+            {
+                ok = false,
+                latencyMs = Environment.TickCount64 - start,
+                message = "Connection timed out (15 seconds)",
+                messageKey = "pages.settings.ai.timeout",
+                messageParams = new { seconds = 15 },
+            });
         }
         catch (Exception ex)
         {
@@ -350,12 +391,12 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "连接串不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.settings.errors.connectionStringRequired"));
         }
 
         if (!Enum.TryParse(provider, ignoreCase: true, out DbType dbType))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", $"不支持的数据库类型：{provider}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.settings.errors.unsupportedDb", new { provider }));
         }
 
         return Task.Run(async () =>
@@ -375,7 +416,8 @@ public sealed partial class NativeBridge
                 {
                     ok = true,
                     latencyMs = Environment.TickCount64 - start,
-                    message = "连接成功",
+                    message = "Connection succeeded",
+                    messageKey = "pages.settings.db.testSucceeded",
                 });
             }
             catch (Exception ex)
@@ -399,11 +441,14 @@ public sealed partial class NativeBridge
     {
         try
         {
-            string webview2 = "未知";
+            // 兜底为空串：前端按 webview2Key 渲染「未知」，宿主不留文案
+            string webview2 = string.Empty;
+            string webview2Key = "pages.settings.about.unknown";
             try
             {
                 // 运行时版本（非 SDK 版本）：显示的是用户机器上实际加载的 WebView2 Runtime
                 webview2 = Microsoft.Web.WebView2.Core.CoreWebView2Environment.GetAvailableBrowserVersionString();
+                webview2Key = string.Empty;
             }
             catch (InvalidOperationException)
             {
@@ -416,13 +461,15 @@ public sealed partial class NativeBridge
                 dotnet = Environment.Version.ToString(),
                 os = $"{Environment.OSVersion.VersionString} ({(Environment.Is64BitOperatingSystem ? "x64" : "x86")})",
                 webview2,
+                // 空串 = 有真实版本号；非空 = 前端按此词条显示「未知」
+                webview2Key,
                 site = "https://yuandl.cn",
                 license = "MIT",
             }));
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("AboutFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("AboutFailed", ex.Message, "pages.settings.errors.aboutFailed", new { detail = ex.Message }));
         }
     }
 
@@ -442,12 +489,17 @@ public sealed partial class NativeBridge
 
         if (expected.Length == 0)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", $"未知工具类型：{kind}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.settings.errors.unknownTool", new { kind }));
         }
 
         if (string.IsNullOrWhiteSpace(path))
         {
-            return Task.FromResult(BridgeResult.OkJson(new { exists = false, message = "未填写路径" }));
+            return Task.FromResult(BridgeResult.OkJson(new
+            {
+                exists = false,
+                message = string.Empty,
+                messageKey = "pages.settings.tools.pathRequired",
+            }));
         }
 
         string trimmed = path.Trim();
@@ -455,15 +507,23 @@ public sealed partial class NativeBridge
         bool exists = File.Exists(trimmed);
         bool looksRight = Path.GetFileName(trimmed).Equals(expected, StringComparison.OrdinalIgnoreCase);
 
-        string message = exists switch
+        // 🔴 只回词条键 + 参数，结果文案由前端按当前语言渲染
+        string resultKey = exists switch
         {
-            true when looksRight => "路径有效",
-            true => $"文件存在，但不是 {expected}（功能调用时可能失败）",
-            false when isExe => "文件不存在，请确认路径",
-            _ => $"文件不存在（应为 {expected} 的完整路径）",
+            true when looksRight => "pages.settings.tools.pathValid",
+            true => "pages.settings.tools.pathWrongFile",
+            false when isExe => "pages.settings.tools.pathMissing",
+            _ => "pages.settings.tools.pathMissingExpected",
         };
 
-        return Task.FromResult(BridgeResult.OkJson(new { exists, looksRight, message }));
+        return Task.FromResult(BridgeResult.OkJson(new
+        {
+            exists,
+            looksRight,
+            message = string.Empty,
+            messageKey = resultKey,
+            messageParams = new { expected },
+        }));
     }
 
     /* ---------------------------------------------------------------------- */
@@ -483,7 +543,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("SettingsReadFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("SettingsReadFailed", ex.Message, "pages.host.detail.readFailed", new { detail = ex.Message }));
         }
     }
 
@@ -499,20 +559,18 @@ public sealed partial class NativeBridge
         AiProviderPatch? patch = BridgeJson.Deserialize<AiProviderPatch>(json);
         if (patch is null || string.IsNullOrWhiteSpace(patch.Name))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "供应商名称不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.settings.errors.providerNameRequired"));
         }
 
         string name = patch.Name.Trim();
         if (string.IsNullOrWhiteSpace(patch.BaseUrl))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "基地址不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.settings.errors.baseAddressRequired"));
         }
 
         if (AiProviderRegistry.IsBuiltIn(name))
         {
-            return Task.FromResult(BridgeResult.FailJson(
-                "BuiltInProvider",
-                $"「{name}」是内置供应商，基地址不可修改；如需自定义请另起名称"));
+            return Task.FromResult(BridgeResult.FailJson("BuiltInProvider", string.Empty, "pages.host.errors.BuiltInProvider"));
         }
 
         try
@@ -536,9 +594,7 @@ public sealed partial class NativeBridge
             //    否则会"回 ok=true 但列表里查不到"（假成功）。
             if (!applied.Contains(AiProviderRegistry.ProvidersSection, StringComparer.OrdinalIgnoreCase))
             {
-                return Task.FromResult(BridgeResult.FailJson(
-                    "SettingsWriteRejected",
-                    $"配置段「{AiProviderRegistry.ProvidersSection}」不在可写白名单内，供应商未保存"));
+                return Task.FromResult(BridgeResult.FailJson("SettingsWriteRejected", string.Empty, "pages.host.errors.SettingsWriteRejected"));
             }
 
             return Task.FromResult(BridgeResult.OkJson(new
@@ -548,9 +604,9 @@ public sealed partial class NativeBridge
                 name,
             }));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or HostMessageException)
         {
-            return Task.FromResult(BridgeResult.FailJson("SettingsWriteFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJsonFromException("SettingsWriteFailed", ex));
         }
     }
 
@@ -565,18 +621,18 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "供应商名称不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.settings.errors.providerNameRequired"));
         }
 
         string key = name.Trim();
         if (AiProviderRegistry.IsBuiltIn(key))
         {
-            return Task.FromResult(BridgeResult.FailJson("BuiltInProvider", $"「{key}」是内置供应商，不能删除"));
+            return Task.FromResult(BridgeResult.FailJson("BuiltInProvider", string.Empty, "pages.host.errors.BuiltInProvider"));
         }
 
         if (AiProviderRegistry.Find(key) is null)
         {
-            return Task.FromResult(BridgeResult.FailJson("ProviderNotFound", $"没有找到供应商「{key}」"));
+            return Task.FromResult(BridgeResult.FailJson("ProviderNotFound", string.Empty, "pages.host.errors.ProviderNotFound"));
         }
 
         try
@@ -593,16 +649,14 @@ public sealed partial class NativeBridge
             // 同上：删除也要确认真的写进去了
             if (!applied.Contains(AiProviderRegistry.ProvidersSection, StringComparer.OrdinalIgnoreCase))
             {
-                return Task.FromResult(BridgeResult.FailJson(
-                    "SettingsWriteRejected",
-                    $"配置段「{AiProviderRegistry.ProvidersSection}」不在可写白名单内，供应商未删除"));
+                return Task.FromResult(BridgeResult.FailJson("SettingsWriteRejected", string.Empty, "pages.host.errors.SettingsWriteRejected"));
             }
 
             return Task.FromResult(BridgeResult.OkJson(new { removed = true, applied, name = key }));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or HostMessageException)
         {
-            return Task.FromResult(BridgeResult.FailJson("SettingsWriteFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJsonFromException("SettingsWriteFailed", ex));
         }
     }
 
@@ -620,17 +674,17 @@ public sealed partial class NativeBridge
         {
             templates = new object[]
             {
-                new { name = "深度求索 DeepSeek", key = "DeepSeek", baseUrl = "https://api.deepseek.com/v1/", model = "deepseek-chat", builtIn = true },
-                new { name = "智谱 GLM", key = "ZhipuGLM", baseUrl = "https://open.bigmodel.cn/api/paas/v4/", model = "glm-4-plus", builtIn = false },
-                new { name = "月之暗面 Kimi", key = "MoonshotKimi", baseUrl = "https://api.moonshot.cn/v1/", model = "moonshot-v1-8k", builtIn = false },
-                new { name = "MiniMax", key = "MiniMax", baseUrl = "https://api.minimax.chat/v1/", model = "abab6.5s-chat", builtIn = false },
-                new { name = "阿里云百炼（千问）", key = "AliyunAI", baseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1/", model = "qwen-plus", builtIn = true },
-                new { name = "字节豆包 Seed", key = "VolcDoubao", baseUrl = "https://ark.cn-beijing.volces.com/api/v3/", model = "doubao-pro-32k", builtIn = false },
-                new { name = "硅基流动 Siliconflow", key = "Siliconflow", baseUrl = "https://api.siliconflow.cn/v1/", model = "Qwen/Qwen2.5-72B-Instruct", builtIn = true },
-                new { name = "Gitee AI", key = "GiteeAI", baseUrl = "https://ai.gitee.com/api/v1/", model = "Qwen2.5-72B-Instruct", builtIn = true },
-                new { name = "腾讯云 Token Plan", key = "TencentTokenPlan", baseUrl = "https://api.lkeap.cloud.tencent.com/v1/", model = "auto", builtIn = false },
-                new { name = "OpenAI", key = "OpenAI", baseUrl = "https://api.openai.com/v1/", model = "gpt-4o-mini", builtIn = false },
-                new { name = "自定义（OpenAI 兼容）", key = "", baseUrl = "", model = "", builtIn = false },
+                new { labelKey = "pages.settings.aiProvider.DeepSeek", key = "DeepSeek", baseUrl = "https://api.deepseek.com/v1/", model = "deepseek-chat", builtIn = true },
+                new { labelKey = "pages.settings.aiProvider.ZhipuGLM", key = "ZhipuGLM", baseUrl = "https://open.bigmodel.cn/api/paas/v4/", model = "glm-4-plus", builtIn = false },
+                new { labelKey = "pages.settings.aiProvider.MoonshotKimi", key = "MoonshotKimi", baseUrl = "https://api.moonshot.cn/v1/", model = "moonshot-v1-8k", builtIn = false },
+                new { labelKey = "pages.settings.aiProvider.MiniMax", key = "MiniMax", baseUrl = "https://api.minimax.chat/v1/", model = "abab6.5s-chat", builtIn = false },
+                new { labelKey = "pages.settings.aiProvider.AliyunAI", key = "AliyunAI", baseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1/", model = "qwen-plus", builtIn = true },
+                new { labelKey = "pages.settings.aiProvider.VolcDoubao", key = "VolcDoubao", baseUrl = "https://ark.cn-beijing.volces.com/api/v3/", model = "doubao-pro-32k", builtIn = false },
+                new { labelKey = "pages.settings.aiProvider.Siliconflow", key = "Siliconflow", baseUrl = "https://api.siliconflow.cn/v1/", model = "Qwen/Qwen2.5-72B-Instruct", builtIn = true },
+                new { labelKey = "pages.settings.aiProvider.GiteeAI", key = "GiteeAI", baseUrl = "https://ai.gitee.com/api/v1/", model = "Qwen2.5-72B-Instruct", builtIn = true },
+                new { labelKey = "pages.settings.aiProvider.TencentTokenPlan", key = "TencentTokenPlan", baseUrl = "https://api.lkeap.cloud.tencent.com/v1/", model = "auto", builtIn = false },
+                new { labelKey = "pages.settings.aiProvider.OpenAI", key = "OpenAI", baseUrl = "https://api.openai.com/v1/", model = "gpt-4o-mini", builtIn = false },
+                new { labelKey = "pages.settings.aiProvider.custom", key = "", baseUrl = "", model = "", builtIn = false },
             },
         }));
     }

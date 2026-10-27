@@ -156,7 +156,7 @@ public class ProcessHelper
 
             if (process == null)
             {
-                return "无法启动进程";
+                return "Failed to start the process";
             }
 
             // 读取标准输出和标准错误流
@@ -169,13 +169,13 @@ public class ProcessHelper
             // 如果有错误信息，添加到输出中
             if (!error.IsNullOrEmpty())
             {
-                output += "\n错误信息:\n" + error;
+                output += "\nstderr:\n" + error;
             }
 
         }
         catch (Exception ex)
         {
-            output = $"启动 Process 时出错: {ex.ToString()}";
+            output = $"Failed to start the process: {ex.ToString()}";
         }
 
         return output;
@@ -270,7 +270,7 @@ public class ProcessHelper
             // 检查命令文件是否存在
             if (!File.Exists(command))
             {
-                return (false, $"命令文件不存在: {command}");
+                return (false, $"Command file not found: {command}");
             }
 
             var startInfo = new ProcessStartInfo
@@ -308,7 +308,7 @@ public class ProcessHelper
 
             using var process = Process.Start(startInfo);
             if (process == null)
-                throw new Exception("无法启动进程");
+                throw new Exception("Failed to start the process");
 
             process.OutputDataReceived += (s, e) =>
             {

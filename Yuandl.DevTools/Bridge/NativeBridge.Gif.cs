@@ -72,7 +72,7 @@ public sealed partial class NativeBridge
         }
         catch (JsonException ex)
         {
-            return BridgeResult.FailJson("InvalidOptions", $"参数解析失败：{ex.Message}");
+            return BridgeResult.FailJson("InvalidOptions", string.Empty, "pages.host.errors.InvalidOptions");
         }
 
         GifRecorderSession session = GetOrCreateGifSession(_dispatcher);
@@ -85,7 +85,7 @@ public sealed partial class NativeBridge
 
         if (session.IsActive)
         {
-            return BridgeResult.FailJson("Busy", "已有一个进行中的录制会话");
+            return BridgeResult.FailJson("Busy", string.Empty, "pages.host.errors.Busy");
         }
 
         try
@@ -99,7 +99,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("BeginFailed", ex.Message);
+            return BridgeResult.FailJson("BeginFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -148,7 +148,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("StateFailed", ex.Message);
+            return BridgeResult.FailJson("StateFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -181,7 +181,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("ResetFailed", ex.Message);
+            return BridgeResult.FailJson("ResetFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -194,7 +194,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("GifActionFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("GifActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message }));
         }
     }
 
@@ -225,6 +225,8 @@ public sealed partial class NativeBridge
             height = result.Height,
             durationMs = result.DurationMs,
             error = result.Error ?? string.Empty,
+            errorKey = result.ErrorKey ?? string.Empty,
+            errorParams = result.ErrorParams,
         });
 }
 

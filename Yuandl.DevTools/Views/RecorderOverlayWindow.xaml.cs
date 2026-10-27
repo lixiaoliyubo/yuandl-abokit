@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using Yuandl.DevTools.Interop;
 using Yuandl.DevTools.Services.Recorder;
+using Yuandl.DevTools.Services.Shell;
 
 namespace Yuandl.DevTools.Views;
 
@@ -92,6 +93,11 @@ public partial class RecorderOverlayWindow : Window
         InitializeComponent();
 
         BuildToolbar();
+
+        // 原生窗口文案一律取前端推来的快照（宿主不维护 i18n 资源）
+        NativeShellText text = NativeShellText.Current;
+        CaptureSelectHintText.Text = text.CaptureSelectHint;
+        CaptureDetailHintText.Text = text.RecorderCaptureHint;
 
         Loaded += OnLoaded;
         PreviewKeyDown += OnPreviewKeyDown;
@@ -512,8 +518,9 @@ public partial class RecorderOverlayWindow : Window
     private void BuildToolbar()
     {
         var panel = new StackPanel { Orientation = Orientation.Horizontal };
+        NativeShellText text = NativeShellText.Current;
 
-        _startButton = MakeButton("\uE768", "开始录制", () =>
+        _startButton = MakeButton("\uE768", text.RecordStart, () =>
         {
             if (_selection.IsEmpty)
             {
@@ -522,10 +529,10 @@ public partial class RecorderOverlayWindow : Window
 
             StartRequested?.Invoke(_screenIndex, RegionPhysical);
         });
-        _pauseButton = MakeButton("\uE769", "暂停", () => PauseRequested?.Invoke());
-        _resumeButton = MakeButton("\uE768", "继续", () => ResumeRequested?.Invoke());
-        _finishButton = MakeButton("\uE71A", "完成", () => FinishRequested?.Invoke());
-        Button cancelButton = MakeButton("\uE711", "取消", () => Canceled?.Invoke());
+        _pauseButton = MakeButton("\uE769", text.RecordPause, () => PauseRequested?.Invoke());
+        _resumeButton = MakeButton("\uE768", text.RecordResume, () => ResumeRequested?.Invoke());
+        _finishButton = MakeButton("\uE71A", text.RecordFinish, () => FinishRequested?.Invoke());
+        Button cancelButton = MakeButton("\uE711", text.RecordCancel, () => Canceled?.Invoke());
 
         panel.Children.Add(_startButton);
         panel.Children.Add(MakeSeparator());

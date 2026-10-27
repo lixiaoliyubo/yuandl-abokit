@@ -81,14 +81,15 @@ public sealed class DirectoryCompareService
         public bool Truncated { get; init; }
         public long ElapsedMs { get; init; }
 
-        /// <summary>读不了 / 被占用的路径（不算失败，只如实列出）。</summary>
-        public List<string> Warnings { get; init; } = [];
+        /// <summary>读不了 / 被占用的路径（不算失败，只如实列出）</summary>
+        public List<OutcomeWarning> Warnings { get; init; } = [];
     }
 
     /// <summary>对比结果（对前端可见）。</summary>
     public sealed class DiffOutcome
     {
-        public string? Error { get; init; }
+        /// <summary>失败信息（词条键 + 参数）；为 null 表示对比成功</summary>
+        public OutcomeFailure? Failure { get; init; }
         public DiffSummary Summary { get; init; } = new();
         public List<DiffItem> Items { get; init; } = [];
     }
@@ -126,25 +127,43 @@ public sealed class DirectoryCompareService
     {
         if (string.IsNullOrWhiteSpace(leftPath) || string.IsNullOrWhiteSpace(rightPath))
         {
-            return new DiffOutcome { Error = "请填写左右两侧的路径" };
+            return new DiffOutcome
+            {
+                Failure = new OutcomeFailure("pages.directoryDiff.errors.pathsRequired", null, "Both paths are required"),
+            };
         }
         if (!Exists(leftPath))
         {
-            return new DiffOutcome { Error = $"左侧路径不存在：{leftPath}" };
+            return new DiffOutcome
+            {
+                Failure = new OutcomeFailure(
+                    "pages.directoryDiff.errors.leftNotExist",
+                    new Dictionary<string, string> { ["path"] = leftPath },
+                    $"Left path does not exist: {leftPath}"),
+            };
         }
         if (!Exists(rightPath))
         {
-            return new DiffOutcome { Error = $"右侧路径不存在：{rightPath}" };
+            return new DiffOutcome
+            {
+                Failure = new OutcomeFailure(
+                    "pages.directoryDiff.errors.rightNotExist",
+                    new Dictionary<string, string> { ["path"] = rightPath },
+                    $"Right path does not exist: {rightPath}"),
+            };
         }
         bool leftIsDir = Directory.Exists(leftPath);
         bool rightIsDir = Directory.Exists(rightPath);
         if (leftIsDir != rightIsDir)
         {
-            return new DiffOutcome { Error = "两侧类型不一致：一侧是目录、另一侧是文件" };
+            return new DiffOutcome
+            {
+                Failure = new OutcomeFailure("pages.directoryDiff.errors.typeMismatch", null, "Left and right types differ"),
+            };
         }
 
         long startedAt = Environment.TickCount64;
-        List<string> warnings = [];
+        List<OutcomeWarning> warnings = [];
         maxEntries = Math.Clamp(maxEntries <= 0 ? DefaultMaxEntries : maxEntries, 100, 500_000);
 
         var comparer = ignoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
@@ -298,7 +317,7 @@ public sealed class DirectoryCompareService
     }
 
     /// <summary>判断一个同名条目算不算"已改"，返回原因（空串 = 相同）。</summary>
-    private static string ClassifyReason(TreeEntry left, TreeEntry right, bool compareContent, List<string> warnings)
+    private static string ClassifyReason(TreeEntry left, TreeEntry right, bool compareContent, List<OutcomeWarning> warnings)
     {
         if (left.Size != right.Size)
         {
@@ -310,7 +329,9 @@ public sealed class DirectoryCompareService
         }
         if (left.Size > ContentCompareSizeLimit)
         {
-            warnings.Add($"{left.AbsolutePath}：超过 512MB，跳过了内容比对（按大小判定相同）");
+            warnings.Add(new OutcomeWarning(
+                "pages.directoryDiff.warnings.contentSkippedTooLarge",
+                new Dictionary<string, string> { ["path"] = left.AbsolutePath }));
             return "";
         }
         left.Hash ??= SafeHash(left.AbsolutePath, warnings);
@@ -323,7 +344,7 @@ public sealed class DirectoryCompareService
     }
 
     /// <summary>算 SHA-256；读不了就记 warning 并回空串（后面的判定会退化为"按大小相同"）。</summary>
-    private static string SafeHash(string absolutePath, List<string> warnings)
+    private static string SafeHash(string absolutePath, List<OutcomeWarning> warnings)
     {
         try
         {
@@ -332,7 +353,9 @@ public sealed class DirectoryCompareService
         }
         catch (Exception ex)
         {
-            warnings.Add($"{absolutePath}：内容比对失败（{ex.Message}），按大小判定");
+            warnings.Add(new OutcomeWarning(
+                "pages.directoryDiff.warnings.contentCompareFailed",
+                new Dictionary<string, string> { ["path"] = absolutePath, ["reason"] = ex.Message }));
             return "";
         }
     }
@@ -342,7 +365,7 @@ public sealed class DirectoryCompareService
         string root,
         string[] excludePatterns,
         int maxEntries,
-        List<string> warnings,
+        List<OutcomeWarning> warnings,
         out bool truncated)
     {
         var map = new Dictionary<string, TreeEntry>(StringComparer.Ordinal);
@@ -362,7 +385,9 @@ public sealed class DirectoryCompareService
             }
             catch (Exception ex)
             {
-                warnings.Add($"{dir}：无法读取（{ex.Message}）");
+                warnings.Add(new OutcomeWarning(
+                    "pages.directoryDiff.warnings.readFailed",
+                    new Dictionary<string, string> { ["path"] = dir, ["reason"] = ex.Message }));
                 continue;
             }
 
@@ -391,7 +416,9 @@ public sealed class DirectoryCompareService
                 }
                 catch (Exception ex)
                 {
-                    warnings.Add($"{file}：无法读取（{ex.Message}）");
+                    warnings.Add(new OutcomeWarning(
+                        "pages.directoryDiff.warnings.readFailed",
+                        new Dictionary<string, string> { ["path"] = file, ["reason"] = ex.Message }));
                 }
             }
 
@@ -411,7 +438,7 @@ public sealed class DirectoryCompareService
     }
 
     /// <summary>单文件模式：把文件本身当成一个固定 key 的条目。</summary>
-    private static Dictionary<string, TreeEntry> SingleFile(string path, string side, List<string> warnings)
+    private static Dictionary<string, TreeEntry> SingleFile(string path, string side, List<OutcomeWarning> warnings)
     {
         var map = new Dictionary<string, TreeEntry>(StringComparer.Ordinal);
         try
@@ -427,7 +454,9 @@ public sealed class DirectoryCompareService
         }
         catch (Exception ex)
         {
-            warnings.Add($"{path}：无法读取（{ex.Message}）");
+            warnings.Add(new OutcomeWarning(
+                "pages.directoryDiff.warnings.readFailed",
+                new Dictionary<string, string> { ["path"] = path, ["reason"] = ex.Message }));
         }
         return map;
     }

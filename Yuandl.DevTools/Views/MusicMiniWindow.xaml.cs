@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using Yuandl.DevTools.Services.Music;
+using Yuandl.DevTools.Services.Shell;
 using Yuandl.Entity.Enums;
 
 namespace Yuandl.DevTools.Views;
@@ -30,6 +31,10 @@ public partial class MusicMiniWindow : Window
     {
         InitializeComponent();
         _session = session;
+        // 原生窗口文案一律取前端推来的快照（宿主不维护 i18n 资源）
+        LyricToggleText.Text = NativeShellText.Current.MusicLyricToggle;
+        SongNameText.Text = NativeShellText.Current.MusicNotPlaying;
+        ModeToolTip.Content = NativeShellText.Current.MusicModeListLoop;
         MouseLeftButtonDown += (_, e) =>
         {
             if (e.ButtonState == MouseButtonState.Pressed)
@@ -51,7 +56,7 @@ public partial class MusicMiniWindow : Window
     /// <summary>会话每帧推送的状态（含播放位置）。</summary>
     public void UpdateState(MusicSnapshot s)
     {
-        SongNameText.Text = s.Active ? s.SongName : "未在播放";
+        SongNameText.Text = s.Active ? s.SongName : NativeShellText.Current.MusicNotPlaying;
         AuthorText.Text = s.Author;
         TimeText.Text = FormatTime(s.PositionSeconds);
         PlayIcon.Text = s.Playing ? "\uE769" : "\uE768"; // Pause / Play
@@ -61,16 +66,17 @@ public partial class MusicMiniWindow : Window
         LyricText.Text = showLyric ? s.LyricLine : string.Empty;
         LyricText.Visibility = showLyric ? Visibility.Visible : Visibility.Collapsed;
 
-        // 播放模式的图标与文案映射
-        (string glyph, string text) = s.Mode switch
+        // 播放模式的图标与文案映射（文案一律取前端推来的快照）
+        NativeShellText text = NativeShellText.Current;
+        (string glyph, string tip) = s.Mode switch
         {
-            nameof(PlayModelEnum.ListLoop) => ("\uE8EE", "列表循环"),
-            nameof(PlayModelEnum.SimpleLoop) => ("\uEC57", "单曲循环"),
-            nameof(PlayModelEnum.RandomPlay) => ("\uE8B1", "随机循环"),
-            _ => ("\uE90B", "顺序循环"),
+            nameof(PlayModelEnum.ListLoop) => ("\uE8EE", text.MusicModeListLoop),
+            nameof(PlayModelEnum.SimpleLoop) => ("\uEC57", text.MusicModeSingleLoop),
+            nameof(PlayModelEnum.RandomPlay) => ("\uE8B1", text.MusicModeRandom),
+            _ => ("\uE90B", text.MusicModeSequential),
         };
         ModeIcon.Text = glyph;
-        ModeToolTip.Content = text;
+        ModeToolTip.Content = tip;
 
         UpdateArc(s.TotalSeconds > 0 ? Math.Clamp(s.PositionSeconds / s.TotalSeconds, 0, 1) : 0);
     }

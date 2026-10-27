@@ -81,7 +81,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", $"规则解析失败：{ex.Message}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.errors.InvalidParams"));
         }
 
         lock (MockGate)
@@ -100,7 +100,7 @@ public sealed partial class NativeBridge
             }
             catch (Exception ex)
             {
-                return Task.FromResult(BridgeResult.FailJson("PortInUse", $"端口绑定失败：{ex.Message}（可能被占用，换一个端口）"));
+                return Task.FromResult(BridgeResult.FailJson("PortInUse", string.Empty, "pages.host.errors.PortInUse"));
             }
 
             int bound = ((IPEndPoint)listener.LocalEndpoint).Port;
@@ -229,7 +229,7 @@ public sealed partial class NativeBridge
                 .FirstOrDefault();
 
             string log = $"{DateTime.Now:HH:mm:ss.fff} {method} {rawPath} → " +
-                         (rule is null ? "404 (未匹配)" : $"{rule.StatusCode} ({rule.DelayMs}ms)");
+                         (rule is null ? "404 (no match)" : $"{rule.StatusCode} ({rule.DelayMs}ms)");
             lock (state.Logs)
             {
                 state.Logs.Insert(0, log);

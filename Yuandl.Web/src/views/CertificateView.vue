@@ -1,17 +1,22 @@
 <script setup lang="ts">
-
-import { computed, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
-import { useI18n } from 'vue-i18n'
-import { hostApi, isDomainAvailable } from '@/api/host'
-import { extractDropFiles, hasDropFiles, resolveDroppedFilePaths } from '@/api/drop'
+import { formatHostError } from "@/api/bridge";
+import { computed, ref, watch } from "vue";
+import { ElMessage } from "element-plus";
+import { useI18n } from "vue-i18n";
+import { hostApi, isDomainAvailable } from "@/api/host";
+import {
+  extractDropFiles,
+  hasDropFiles,
+  resolveDroppedFilePaths,
+} from "@/api/drop";
+import { hasMessage } from "@/locales";
 defineOptions({ name: "encoding-certificate" });
 
 /**
  * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
  *    词条在 `locales/pages/certificate.ts` 的 `certificate` 命名空间下。
  */
-const { t } = useI18n()
+const { t } = useI18n();
 
 /**
  * 证书解析
@@ -22,80 +27,100 @@ const { t } = useI18n()
  * 两个入口（「打开证书文件」按钮 / 拖拽投放）走同一条 C# 路径。
  */
 
-const fileBridgeAvailable = isDomainAvailable('file')
+const fileBridgeAvailable = isDomainAvailable("file");
 
 /** 旧 `CertificatePageViewModel.AllowedFileExtensions`：`.cer;.crt;.pfx;.pem` */
-const ALLOWED_EXTENSIONS = ['.cer', '.crt', '.pfx', '.pem']
+const ALLOWED_EXTENSIONS = [".cer", ".crt", ".pfx", ".pem"];
 
-const inputValue = ref('')
-const passwordValue = ref('')
-const outputValue = ref('')
-const certificateFile = ref('')
+const inputValue = ref("");
+const passwordValue = ref("");
+const outputValue = ref("");
+const certificateFile = ref("");
 
 /** 拖拽进入的嵌套层数（dragenter/dragleave 在子元素间穿梭会成对增减，须计数而非布尔） */
-const dragDepth = ref(0)
-const dragActive = computed(() => dragDepth.value > 0)
+const dragDepth = ref(0);
+const dragActive = computed(() => dragDepth.value > 0);
 
-let timer: ReturnType<typeof setTimeout> | null = null
+let timer: ReturnType<typeof setTimeout> | null = null;
 
 /** 返回错误文本。 */
 function errorText(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
+  return formatHostError(cause);
 }
 
 /** 返回扩展名。 */
 function extensionOf(fileName: string): string {
-  const dot = fileName.lastIndexOf('.')
-  return dot < 0 ? '' : fileName.slice(dot).toLowerCase()
+  const dot = fileName.lastIndexOf(".");
+  return dot < 0 ? "" : fileName.slice(dot).toLowerCase();
 }
 
 /** 调度解码。 */
 function scheduleDecode(): void {
-  if (timer) clearTimeout(timer)
+  if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
-    void decode()
-  }, 200)
+    void decode();
+  }, 200);
+}
+
+/** 渲染宿主提示：优先词条键，否则用解码文本。 */
+function decodedText(result: {
+  decoded: string;
+  messageKey?: string | null;
+}): string {
+  if (result.messageKey) {
+    return hasMessage(result.messageKey)
+      ? t(result.messageKey)
+      : result.messageKey;
+  }
+  return result.decoded;
 }
 
 /** 解码。 */
 async function decode(): Promise<void> {
   if (!inputValue.value) {
-    outputValue.value = ''
-    return
+    outputValue.value = "";
+    return;
   }
   try {
-    const result = await hostApi.file.decodeCertificate(inputValue.value, passwordValue.value)
-    outputValue.value = result.decoded
+    const result = await hostApi.file.decodeCertificate(
+      inputValue.value,
+      passwordValue.value,
+    );
+    outputValue.value = decodedText(result);
   } catch (cause: unknown) {
-    outputValue.value = t('pages.certificate.decodeFailed', { msg: errorText(cause) })
+    outputValue.value = t("pages.certificate.decodeFailed", {
+      msg: errorText(cause),
+    });
   }
 }
 
-watch([inputValue, passwordValue], scheduleDecode)
+watch([inputValue, passwordValue], scheduleDecode);
 
 /** 读取并解码指定路径的证书（两个入口共用） */
 async function loadCertificateFile(path: string): Promise<void> {
-  certificateFile.value = path
-  const result = await hostApi.file.parseCertificateFile(path)
-  inputValue.value = result.raw ?? ''
-  outputValue.value = result.decoded
+  certificateFile.value = path;
+  const result = await hostApi.file.parseCertificateFile(path);
+  inputValue.value = result.raw ?? "";
+  outputValue.value = decodedText(result);
 }
 
 /** 响应打开文件事件。 */
 async function onOpenFile(): Promise<void> {
   if (!fileBridgeAvailable) {
-    ElMessage.warning(t('pages.certificate.bridgeUnavailable'))
-    return
+    ElMessage.warning(t("pages.certificate.bridgeUnavailable"));
+    return;
   }
   try {
     const picked = await hostApi.file.pickOpen({
-      title: t('pages.certificate.pickTitle'),
-      filter: t('pages.certificate.pickFilter'),
-    })
-    if (picked.canceled || !picked.paths.length) return
-    await loadCertificateFile(picked.paths[0])
+      title: t("pages.certificate.pickTitle"),
+      filter: t("pages.certificate.pickFilter"),
+    });
+    if (picked.canceled || !picked.paths.length) return;
+    await loadCertificateFile(picked.paths[0]);
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.certificate.openFailed', { msg: errorText(cause) }))
+    ElMessage.error(
+      t("pages.certificate.openFailed", { msg: errorText(cause) }),
+    );
   }
 }
 
@@ -104,79 +129,85 @@ async function onOpenFile(): Promise<void> {
 // ---------------------------------------------------------------------------
 
 function onDragEnter(event: DragEvent): void {
-  if (!hasDropFiles(event)) return
-  dragDepth.value += 1
+  if (!hasDropFiles(event)) return;
+  dragDepth.value += 1;
 }
 
 /** 响应拖拽超出事件。 */
 function onDragOver(event: DragEvent): void {
-  if (!hasDropFiles(event)) return
+  if (!hasDropFiles(event)) return;
   if (event.dataTransfer) {
-    event.dataTransfer.dropEffect = 'copy'
+    event.dataTransfer.dropEffect = "copy";
   }
-  dragDepth.value = Math.max(dragDepth.value, 1)
+  dragDepth.value = Math.max(dragDepth.value, 1);
 }
 
 /** 响应拖拽离开事件。 */
 function onDragLeave(): void {
   // 不判 hasDropFiles：离开时 types 未必还在，判了会让计数卡住、高亮不灭
-  dragDepth.value = Math.max(0, dragDepth.value - 1)
+  dragDepth.value = Math.max(0, dragDepth.value - 1);
 }
 
 /** 响应丢弃事件。 */
 async function onDrop(event: DragEvent): Promise<void> {
-  dragDepth.value = 0
+  dragDepth.value = 0;
 
-  const files = extractDropFiles(event)
-  if (!files.length) return
+  const files = extractDropFiles(event);
+  if (!files.length) return;
 
-  const file = files[0]
-  const extension = extensionOf(file.name)
+  const file = files[0];
+  const extension = extensionOf(file.name);
   if (!ALLOWED_EXTENSIONS.includes(extension)) {
     ElMessage.error(
-      t('pages.certificate.unsupportedType', {
+      t("pages.certificate.unsupportedType", {
         ext: extension || file.name,
-        supported: ALLOWED_EXTENSIONS.join(' / '),
+        supported: ALLOWED_EXTENSIONS.join(" / "),
       }),
-    )
-    return
+    );
+    return;
   }
 
   if (!fileBridgeAvailable) {
-    ElMessage.warning(t('pages.certificate.bridgeUnavailable'))
-    return
+    ElMessage.warning(t("pages.certificate.bridgeUnavailable"));
+    return;
   }
 
-  const paths = await resolveDroppedFilePaths([file])
+  const paths = await resolveDroppedFilePaths([file]);
   if (!paths.length) {
-    ElMessage.error(t('pages.certificate.dropPathFailed'))
-    return
+    ElMessage.error(t("pages.certificate.dropPathFailed"));
+    return;
   }
 
   try {
-    await loadCertificateFile(paths[0])
+    await loadCertificateFile(paths[0]);
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.certificate.loadFailed', { msg: errorText(cause) }))
+    ElMessage.error(
+      t("pages.certificate.loadFailed", { msg: errorText(cause) }),
+    );
   }
 }
 
 /** 复制内容。 */
 async function copy(text: string): Promise<void> {
-  if (!text) return
+  if (!text) return;
   try {
-    await hostApi.native.copyText(text)
-    ElMessage.success(t('pages.certificate.copyOk'))
+    await hostApi.native.copyText(text);
+    ElMessage.success(t("pages.certificate.copyOk"));
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.certificate.copyFailed', { msg: errorText(cause) }))
+    ElMessage.error(
+      t("pages.certificate.copyFailed", { msg: errorText(cause) }),
+    );
   }
 }
 
 /** 粘贴内容。 */
 async function paste(): Promise<void> {
   try {
-    inputValue.value = (await hostApi.native.readClipboardText()).text
+    inputValue.value = (await hostApi.native.readClipboardText()).text;
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.certificate.pasteFailed', { msg: errorText(cause) }))
+    ElMessage.error(
+      t("pages.certificate.pasteFailed", { msg: errorText(cause) }),
+    );
   }
 }
 </script>
@@ -193,9 +224,15 @@ async function paste(): Promise<void> {
         @dragleave="onDragLeave"
         @drop.prevent="onDrop"
       >
-        <el-button class="drop-button" @click="onOpenFile">{{ $t('pages.certificate.pickFile') }}</el-button>
+        <el-button class="drop-button" @click="onOpenFile">{{
+          $t("pages.certificate.pickFile")
+        }}</el-button>
         <span class="drop-hint">
-          {{ $t('pages.certificate.dropHint', { exts: ALLOWED_EXTENSIONS.join(' / ') }) }}
+          {{
+            $t("pages.certificate.dropHint", {
+              exts: ALLOWED_EXTENSIONS.join(" / "),
+            })
+          }}
         </span>
       </div>
 
@@ -218,16 +255,22 @@ async function paste(): Promise<void> {
         />
       </div>
       <div class="actions">
-        <el-button size="small" @click="paste">{{ $t('pages.certificate.paste') }}</el-button>
-        <el-button size="small" @click="copy(inputValue)">{{ $t('pages.certificate.copyInput') }}</el-button>
+        <el-button size="small" @click="paste">{{
+          $t("pages.certificate.paste")
+        }}</el-button>
+        <el-button size="small" @click="copy(inputValue)">{{
+          $t("pages.certificate.copyInput")
+        }}</el-button>
       </div>
     </el-card>
 
     <el-card shadow="never">
       <template #header>
         <div class="output-header">
-          <span>{{ $t('pages.certificate.detailTitle') }}</span>
-          <el-button size="small" @click="copy(outputValue)">{{ $t('pages.certificate.copy') }}</el-button>
+          <span>{{ $t("pages.certificate.detailTitle") }}</span>
+          <el-button size="small" @click="copy(outputValue)">{{
+            $t("pages.certificate.copy")
+          }}</el-button>
         </div>
       </template>
       <el-input
@@ -260,7 +303,9 @@ async function paste(): Promise<void> {
   border: 2px dashed var(--el-border-color);
   border-radius: 6px;
   background: var(--el-fill-color-lighter);
-  transition: border-color 0.2s, background-color 0.2s;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
 }
 
 .drop-zone.is-active {

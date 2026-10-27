@@ -106,7 +106,8 @@ internal static class ScreenCutCapture
 /// <param name="Width">成品宽（物理像素）。</param>
 /// <param name="Height">成品高（物理像素）。</param>
 /// <param name="ClipboardCopied">是否已写入系统剪贴板。</param>
-/// <param name="Notice">给用户的提示文案（前端负责展示）。</param>
+/// <param name="NoticeKey">提示文案词条键后缀（前端拼 `pages.screenCut.*`；宿主只回标识）。</param>
+/// <param name="NoticeParams">词条占位符参数（如异常原文、保存路径）。</param>
 internal sealed record ScreenCutResult(
     bool Canceled,
     string? SavedPath,
@@ -114,4 +115,5 @@ internal sealed record ScreenCutResult(
     int Width,
     int Height,
     bool ClipboardCopied,
-    string Notice);
+    string? NoticeKey = null,
+    object? NoticeParams = null);

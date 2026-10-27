@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using System.Diagnostics;
 using System.IO;
 using System.Net.WebSockets;
@@ -68,7 +68,13 @@ public class EdgeTTSService : IEdgeTTSService
     /// <remarks>补入：提供可查询的成败信号，上层可判断「没声音」是取消了还是失败了。</remarks>
     public int LastAudioLength => binarys.Count;
 
-    /// <summary>最近一次失败原因的「人话」描述；<see langword="null"/> 表示最近一次调用未发生失败。</summary>
+    /// <summary>最近一次失败原因的**词条键**；<see langword="null"/> 表示走原始异常文本兜底。</summary>
+    public string? LastErrorKey { get; private set; }
+
+    /// <summary>失败词条的占位符参数。</summary>
+    public Dictionary<string, string>? LastErrorParams { get; private set; }
+
+    /// <summary>最近一次失败原因的原始文本（系统/服务端诊断数据，不直接上屏）。</summary>
     public string? LastError { get; private set; }
 
     /// <summary>
@@ -97,6 +103,8 @@ public class EdgeTTSService : IEdgeTTSService
     {
         binarys.Clear();
         LastError = null;
+        LastErrorKey = null;
+        LastErrorParams = null;
         var binary = new List<byte>();
         try
         {
@@ -139,8 +147,23 @@ public class EdgeTTSService : IEdgeTTSService
         // 🔴 binary 为空属于显式失败：把「没拿到音频」这个事实交给上层转成可见提示。
         if (binary.Count == 0)
         {
-            throw new SpeechSynthesisUnavailableException(
-                LastError ?? "语音合成未返回音频数据（服务端未返回任何音频帧）。");
+            // 已归类 → 用归类词条；仅有原始异常文本 → 用通用失败词条并把原文当参数透出
+            string? key = LastErrorKey;
+            Dictionary<string, string>? parameters = LastErrorParams;
+            if (key is null)
+            {
+                if (LastError is null)
+                {
+                    key = "pages.textToSpeech.errors.noAudio";
+                }
+                else
+                {
+                    key = "pages.textToSpeech.errors.failed";
+                    parameters = new Dictionary<string, string> { ["detail"] = LastError };
+                }
+            }
+
+            throw new SpeechSynthesisUnavailableException(key, parameters, LastError);
         }
 
         if (settings.IsPlay) {
@@ -319,38 +342,40 @@ public class EdgeTTSService : IEdgeTTSService
     {
         // 补入：把失败原因留下来，供上层（桥接 → 前端）转成可见提示，
         // 不再让「合成失败」表现为「点了没反应」
-        LastError = DescribeFailure(ex);
+        (LastErrorKey, LastErrorParams) = DescribeFailure(ex);
+        LastError = ex.GetBaseException().Message;
         _logger.LogError(ex, $"{prefix}: {ex.Message}");
     }
 
     /// <summary>
-    /// 把底层异常翻译成可直接展示的「人话」。
+    /// 把底层异常归成**词条键 + 参数**（界面文案归前端，宿主不拼句子）。
     /// </summary>
     /// <param name="ex">底层异常。</param>
-    /// <returns>可展示文案。</returns>
-    private static string DescribeFailure(Exception ex)
+    /// <returns>词条键与参数；无法归类时键为 <see langword="null"/>，由原始文本兜底。</returns>
+    private static (string? Key, Dictionary<string, string>? Params) DescribeFailure(Exception ex)
     {
         if (ex is OperationCanceledException)
         {
-            return "已取消";
+            return ("pages.textToSpeech.errors.canceled", null);
         }
 
         // .NET 的 ClientWebSocket 对非 101 响应抛 WebSocketException，消息内含状态码
         string message = ex.GetBaseException().Message;
         Match status = Regex.Match(message, @"status code '(?<code>\d{3})'");
-        if (status.Success)
+        if (!status.Success)
         {
-            return status.Groups["code"].Value switch
-            {
-                "401" => "语音服务拒绝访问（HTTP 401：客户端令牌已失效）。请更新程序版本。",
-                "403" => "语音服务拒绝访问（HTTP 403：来源校验未通过）。该服务会按 User-Agent 的浏览器大版本校验，"
-                         + "请更新程序版本；若刚更新仍报此错，说明微软再次调整了校验规则。",
-                "429" => "语音服务限流（HTTP 429），请稍后再试。",
-                _ => $"语音服务返回 HTTP {status.Groups["code"].Value}。",
-            };
+            return (null, null);
         }
 
-        return message;
+        string code = status.Groups["code"].Value;
+        return code switch
+        {
+            "401" => ("pages.textToSpeech.errors.http401", null),
+            "403" => ("pages.textToSpeech.errors.http403", null),
+            "429" => ("pages.textToSpeech.errors.http429", null),
+            _ => ("pages.textToSpeech.errors.httpStatus",
+                new Dictionary<string, string> { ["code"] = code }),
+        };
     }
 
     /// <summary>

@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
-import { HostCallError, onHostEvent } from '@/api/bridge'
+import { HostCallError, onHostEvent, formatHostError } from '@/api/bridge'
 import { APP_TABLES, nowLocalIso } from '@/api/appData'
 import type { CheckedItemDto } from '@/types/host'
 import { HostMessageNames, type FileSearchDonePayload, type FileSearchResultPayload } from '@/api/messages'
@@ -38,7 +38,7 @@ const { t } = useI18n()
  *    文案写死在共享层（含中文），本页改走自己的词条。
  */
 function dataError(cause: unknown, messageKey: string): string {
-  const detail = cause instanceof Error ? cause.message : String(cause)
+  const detail = formatHostError(cause)
   if (cause instanceof HostCallError) {
     if (cause.code === 'DbNotConfigured') {
       return t('pages.fileSearch.dbNotConfigured', { msg: detail })
@@ -199,7 +199,7 @@ async function browseFolder(): Promise<void> {
       customPath.value = r.path
     }
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.fileSearch.pickFolderFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.fileSearch.pickFolderFailed', { msg: formatHostError(cause) }))
   }
 }
 
@@ -241,7 +241,7 @@ async function onSearch(): Promise<void> {
     currentTaskId = r.taskId
   } catch (cause: unknown) {
     isRunning.value = false
-    ElMessage.error(t('pages.fileSearch.searchFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.fileSearch.searchFailed', { msg: formatHostError(cause) }))
   }
 }
 
@@ -262,7 +262,7 @@ async function onStop(): Promise<void> {
 function openLocation(entry: SearchEntry): void {
   hostApi.native
     .shellRun('explorer.exe', `/select,"${entry.filePath}"`)
-    .catch((cause: unknown) => ElMessage.error(t('pages.fileSearch.openFailed', { msg: cause instanceof Error ? cause.message : String(cause) })))
+    .catch((cause: unknown) => ElMessage.error(t('pages.fileSearch.openFailed', { msg: formatHostError(cause) })))
 }
 
 onMounted(async () => {
@@ -291,7 +291,7 @@ onMounted(async () => {
     try {
       drives.value = await hostApi.native.listDrives()
     } catch (cause: unknown) {
-      ElMessage.error(t('pages.fileSearch.loadDrivesFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+      ElMessage.error(t('pages.fileSearch.loadDrivesFailed', { msg: formatHostError(cause) }))
     }
   }
 })

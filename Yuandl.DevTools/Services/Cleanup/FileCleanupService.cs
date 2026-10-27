@@ -101,131 +101,110 @@ public sealed class FileCleanupService : ICleanupService
         string localLow = Path.Combine(userProfile, "AppData", "LocalLow");
 
         // ========== 系统标准可再生成缓存 (L1) ==========
-        AddCommand(commands, "用户临时文件", "清理当前用户临时目录", DirSource(Path.GetTempPath().TrimEnd('\\', '/')));
-        AddCommand(commands, "系统临时文件", "清理系统临时目录", DirSource(Path.Combine(windows, "Temp")));
-        AddCommand(commands, "Windows 更新缓存", "清理 Windows 更新下载缓存", DirSource(Path.Combine(windows, "SoftwareDistribution", "Download")));
-        AddCommand(commands, "交付优化缓存", "清理 Windows 交付优化缓存",
-            DirSource(Path.Combine(programData, "Microsoft", "Windows", "DeliveryOptimization", "Cache")),
+        AddCommand(commands, "userTemp", "misc", DirSource(Path.GetTempPath().TrimEnd('\\', '/')));
+        AddCommand(commands, "systemTemp", "misc", DirSource(Path.Combine(windows, "Temp")));
+        AddCommand(commands, "windowsUpdateCache", "cache", DirSource(Path.Combine(windows, "SoftwareDistribution", "Download")));
+        AddCommand(commands, "deliveryOptimizationCache", "cache", DirSource(Path.Combine(programData, "Microsoft", "Windows", "DeliveryOptimization", "Cache")),
             DirSource(Path.Combine(windows, "SoftwareDistribution", "DeliveryOptimization")));
-        AddCommand(commands, "DirectX 着色器缓存", "清理 DirectX 着色器缓存", DirSource(Path.Combine(localAppData, "D3DSCache")));
-        AddCommand(commands, "NVIDIA 着色器缓存", "清理 NVIDIA DX 着色器缓存", DirSource(Path.Combine(localAppData, "NVIDIA", "DXCache")));
-        AddCommand(commands, "NVIDIA GL 着色器缓存", "清理 NVIDIA GL 着色器缓存", DirSource(Path.Combine(localAppData, "NVIDIA", "GLCache")));
-        AddCommand(commands, "系统日志", "清理 Windows 日志文件", DirSource(Path.Combine(windows, "Logs")));
-        AddCommand(commands, "错误报告", "清理 Windows 错误报告", DirSource(Path.Combine(programData, "Microsoft", "Windows", "WER")));
-        AddCommand(commands, "蓝屏小转储", "清理蓝屏转储文件", DirSource(Path.Combine(windows, "Minidump")));
-        AddCommand(commands, "应用崩溃转储", "清理应用崩溃转储文件", DirSource(Path.Combine(localAppData, "CrashDumps")));
-        AddCommand(commands, "Defender 扫描历史", "清理 Windows Defender 扫描历史", DirSource(Path.Combine(programData, "Microsoft", "Windows Defender", "Scans")));
-        AddCommand(commands, "内存转储", "清理内存转储文件", FileSource(Path.Combine(windows, "MEMORY.DMP")));
-        AddCommand(commands, "缩略图缓存", "清理 Windows 缩略图缓存文件",
-            FilePatternSource(Path.Combine(localAppData, "Microsoft", "Windows", "Explorer"), "thumbcache_*"));
-        AddCommand(commands, "图标缓存", "清理图标缓存文件（删除后需重启资源管理器生效）",
-            FilePatternSource(Path.Combine(localAppData, "Microsoft", "Windows", "Explorer"), "iconcache_*"),
+        AddCommand(commands, "directxShaderCache", "cache", DirSource(Path.Combine(localAppData, "D3DSCache")));
+        AddCommand(commands, "nvidiaShaderCache", "cache", DirSource(Path.Combine(localAppData, "NVIDIA", "DXCache")));
+        AddCommand(commands, "nvidiaGlShaderCache", "cache", DirSource(Path.Combine(localAppData, "NVIDIA", "GLCache")));
+        AddCommand(commands, "systemLogs", "report", DirSource(Path.Combine(windows, "Logs")));
+        AddCommand(commands, "errorReports", "report", DirSource(Path.Combine(programData, "Microsoft", "Windows", "WER")));
+        AddCommand(commands, "bsodMinidump", "report", DirSource(Path.Combine(windows, "Minidump")));
+        AddCommand(commands, "appCrashDumps", "report", DirSource(Path.Combine(localAppData, "CrashDumps")));
+        AddCommand(commands, "defenderScanHistory", "report", DirSource(Path.Combine(programData, "Microsoft", "Windows Defender", "Scans")));
+        AddCommand(commands, "memoryDump", "report", FileSource(Path.Combine(windows, "MEMORY.DMP")));
+        AddCommand(commands, "thumbnailCache", "cache", FilePatternSource(Path.Combine(localAppData, "Microsoft", "Windows", "Explorer"), "thumbcache_*"));
+        AddCommand(commands, "iconCache", "cache", FilePatternSource(Path.Combine(localAppData, "Microsoft", "Windows", "Explorer"), "iconcache_*"),
             FilePatternSource(localAppData, "iconcache_*"),
             FileSource(Path.Combine(localAppData, "IconCache.db")));
-        AddCommand(commands, "字体缓存", "清理字体缓存（需停 FontCache 服务）",
-            DirSource(Path.Combine(localAppData, "Microsoft", "Windows", "FontCache")),
+        AddCommand(commands, "fontCache", "cache", DirSource(Path.Combine(localAppData, "Microsoft", "Windows", "FontCache")),
             DirSource(Path.Combine(windows, "ServiceProfiles", "LocalService", "AppData", "Local", "FontCache")));
 
         // ========== 浏览器缓存 ==========
-        AddCommand(commands, "Chrome 缓存", "清理 Chrome 缓存", BrowserSource(Path.Combine(localAppData, "Google", "Chrome", "User Data")));
-        AddCommand(commands, "Edge 缓存", "清理 Edge 缓存", BrowserSource(Path.Combine(localAppData, "Microsoft", "Edge", "User Data")));
-        AddCommand(commands, "Firefox 缓存", "清理 Firefox 缓存", ChildSubDirSource(Path.Combine(localAppData, "Mozilla", "Firefox", "Profiles"), "cache2"));
-        AddCommand(commands, "Opera 缓存", "清理 Opera 缓存",
-            DirSource(Path.Combine(localAppData, "Opera Software", "Opera Stable", "Cache")),
+        AddCommand(commands, "chromeCache", "browser", BrowserSource(Path.Combine(localAppData, "Google", "Chrome", "User Data")));
+        AddCommand(commands, "edgeCache", "browser", BrowserSource(Path.Combine(localAppData, "Microsoft", "Edge", "User Data")));
+        AddCommand(commands, "firefoxCache", "browser", ChildSubDirSource(Path.Combine(localAppData, "Mozilla", "Firefox", "Profiles"), "cache2"));
+        AddCommand(commands, "operaCache", "browser", DirSource(Path.Combine(localAppData, "Opera Software", "Opera Stable", "Cache")),
             DirSource(Path.Combine(localAppData, "Opera Software", "Opera Stable", "Code Cache")));
-        AddCommand(commands, "Brave 缓存", "清理 Brave 缓存", BrowserSource(Path.Combine(localAppData, "BraveSoftware", "Brave-Browser", "User Data")));
-        AddCommand(commands, "Vivaldi 缓存", "清理 Vivaldi 缓存", BrowserSource(Path.Combine(localAppData, "Vivaldi", "User Data")));
+        AddCommand(commands, "braveCache", "browser", BrowserSource(Path.Combine(localAppData, "BraveSoftware", "Brave-Browser", "User Data")));
+        AddCommand(commands, "vivaldiCache", "browser", BrowserSource(Path.Combine(localAppData, "Vivaldi", "User Data")));
 
         // ========== 飞书(Lark)浏览器内核缓存 (L2) ==========
-        AddCommand(commands, "飞书缓存", "清理飞书浏览器内核缓存",
-            ChildSubDirSource(Path.Combine(appData, "LarkShell", "aha", "users"),
+        AddCommand(commands, "feishuCache", "app", ChildSubDirSource(Path.Combine(appData, "LarkShell", "aha", "users"),
                 @"profile_explorer\Service Worker", @"profile_explorer\Cache", @"profile_explorer\Code Cache"));
 
         // ========== 开发工具缓存 (L3, 可再生成) ==========
-        AddCommand(commands, "NuGet 包缓存", "清理 NuGet 包缓存", DirSource(Path.Combine(localAppData, "NuGet", "v3-cache")));
-        AddCommand(commands, "Gradle 构建缓存", "清理 Gradle 构建缓存", DirSource(Path.Combine(userProfile, ".gradle", "caches")));
-        AddCommand(commands, "npm 包缓存", "清理 npm 缓存",
-            DirSource(Path.Combine(localAppData, "npm-cache")), DirSource(Path.Combine(appData, "npm-cache")));
-        AddCommand(commands, "yarn 缓存", "清理 yarn 缓存", DirSource(Path.Combine(localAppData, "Yarn", "Cache")));
-        AddCommand(commands, "pip 缓存", "清理 pip 缓存",
-            DirSource(Path.Combine(localAppData, "pip", "Cache")), DirSource(Path.Combine(appData, "pip", "Cache")));
-        AddCommand(commands, "pnpm 包缓存", "清理 pnpm 包缓存", DirSource(Path.Combine(localAppData, "pnpm-cache")));
-        AddCommand(commands, "app_shell 缓存", "清理 app_shell 缓存", DirSource(Path.Combine(localAppData, "app_shell_cache_6383")));
-        AddCommand(commands, "Azure Functions 工具", "清理 Azure Functions 工具缓存", DirSource(Path.Combine(localAppData, "AzureFunctionsTools")));
-        AddCommand(commands, "JetBrains 缓存", "清理 JetBrains 各产品的索引与缓存",
-            ChildSubDirSource(Path.Combine(localAppData, "JetBrains"),
+        AddCommand(commands, "nugetCache", "dev", DirSource(Path.Combine(localAppData, "NuGet", "v3-cache")));
+        AddCommand(commands, "gradleCache", "dev", DirSource(Path.Combine(userProfile, ".gradle", "caches")));
+        AddCommand(commands, "npmCache", "dev", DirSource(Path.Combine(localAppData, "npm-cache")), DirSource(Path.Combine(appData, "npm-cache")));
+        AddCommand(commands, "yarnCache", "dev", DirSource(Path.Combine(localAppData, "Yarn", "Cache")));
+        AddCommand(commands, "pipCache", "dev", DirSource(Path.Combine(localAppData, "pip", "Cache")), DirSource(Path.Combine(appData, "pip", "Cache")));
+        AddCommand(commands, "pnpmCache", "dev", DirSource(Path.Combine(localAppData, "pnpm-cache")));
+        AddCommand(commands, "appShellCache", "dev", DirSource(Path.Combine(localAppData, "app_shell_cache_6383")));
+        AddCommand(commands, "azureFunctionsTools", "dev", DirSource(Path.Combine(localAppData, "AzureFunctionsTools")));
+        AddCommand(commands, "jetbrainsCache", "dev", ChildSubDirSource(Path.Combine(localAppData, "JetBrains"),
                 "caches", "index", "log", "tmp", "sdk_index", "vcs-log", "fileHistory",
                 "LocalHistory", "event-log-data", "database-log", "compile-server",
                 "external_build_system", "gmaven.index", "grazie", "lint"));
-        AddCommand(commands, "Trae CN 缓存", "清理 Trae CN 缓存",
-            SubDirSource(Path.Combine(appData, "Trae CN"),
+        AddCommand(commands, "traeCnCache", "dev", SubDirSource(Path.Combine(appData, "Trae CN"),
                 "Cache", "Code Cache", "GPUCache", "Service Worker", "Crashpad", "DawnGraphiteCache", "DawnWebGPUCache", "logs", "VideoDecodeStats", "Dictionaries", "Shared Dictionary"));
-        AddCommand(commands, "Trae 缓存", "清理 Trae 缓存",
-            SubDirSource(Path.Combine(appData, "Trae"), "Cache", "Code Cache", "GPUCache", "Service Worker", "Crashpad", "logs"));
-        AddCommand(commands, "VS Code 缓存", "清理 VS Code 缓存",
-            SubDirSource(Path.Combine(appData, "Code"), "Cache", "Code Cache", "GPUCache", "Crashpad", "logs", "CachedData", "Service Worker", "DawnGraphiteCache", "DawnWebGPUCache"));
+        AddCommand(commands, "traeCache", "dev", SubDirSource(Path.Combine(appData, "Trae"), "Cache", "Code Cache", "GPUCache", "Service Worker", "Crashpad", "logs"));
+        AddCommand(commands, "vscodeCache", "dev", SubDirSource(Path.Combine(appData, "Code"), "Cache", "Code Cache", "GPUCache", "Crashpad", "logs", "CachedData", "Service Worker", "DawnGraphiteCache", "DawnWebGPUCache"));
 
         // ========== Electron 应用缓存 ==========
-        AddCommand(commands, "Discord 缓存", "清理 Discord 缓存",
-            SubDirSource(Path.Combine(appData, "discord"), "Cache", "Code Cache", "GPUCache", "Crashpad", "Service Worker", "DawnGraphiteCache", "DawnWebGPUCache"));
-        AddCommand(commands, "Slack 缓存", "清理 Slack 缓存",
-            SubDirSource(Path.Combine(appData, "Slack"), "Cache", "Code Cache", "GPUCache", "Crashpad", "Service Worker"));
-        AddCommand(commands, "Obsidian 缓存", "清理 Obsidian 缓存",
-            SubDirSource(Path.Combine(appData, "obsidian"), "Cache", "Code Cache", "GPUCache", "Crashpad", "Service Worker"));
+        AddCommand(commands, "discordCache", "app", SubDirSource(Path.Combine(appData, "discord"), "Cache", "Code Cache", "GPUCache", "Crashpad", "Service Worker", "DawnGraphiteCache", "DawnWebGPUCache"));
+        AddCommand(commands, "slackCache", "app", SubDirSource(Path.Combine(appData, "Slack"), "Cache", "Code Cache", "GPUCache", "Crashpad", "Service Worker"));
+        AddCommand(commands, "obsidianCache", "app", SubDirSource(Path.Combine(appData, "obsidian"), "Cache", "Code Cache", "GPUCache", "Crashpad", "Service Worker"));
 
         // ========== 补充系统缓存（安全，可再生成） ==========
-        AddCommand(commands, "旧 IE 缓存", "清理 IE/Edge 旧缓存", DirSource(Path.Combine(localAppData, "Microsoft", "Windows", "INetCache")));
-        AddCommand(commands, "远程桌面缓存", "清理远程桌面缓存", DirSource(Path.Combine(localAppData, "Microsoft", "Terminal Server Client", "Cache")));
-        AddCommand(commands, "系统日志", "清理系统日志文件", DirSource(Path.Combine(windows, "System32", "LogFiles")));
-        AddCommand(commands, "WER 报告队列", "清理错误报告队列",
-            DirSource(Path.Combine(programData, "Microsoft", "Windows", "WER", "ReportQueue")),
+        AddCommand(commands, "legacyIeCache", "browser", DirSource(Path.Combine(localAppData, "Microsoft", "Windows", "INetCache")));
+        AddCommand(commands, "rdpCache", "app", DirSource(Path.Combine(localAppData, "Microsoft", "Terminal Server Client", "Cache")));
+        AddCommand(commands, "systemLogFiles", "report", DirSource(Path.Combine(windows, "System32", "LogFiles")));
+        AddCommand(commands, "werQueue", "report", DirSource(Path.Combine(programData, "Microsoft", "Windows", "WER", "ReportQueue")),
             DirSource(Path.Combine(programData, "Microsoft", "Windows", "WER", "ReportArchive")));
-        AddCommand(commands, "Go 模块缓存", "清理 Go 模块缓存", DirSource(Path.Combine(userProfile, "go", "pkg", "mod")));
-        AddCommand(commands, "Cargo 缓存", "清理 Rust Cargo 缓存", DirSource(Path.Combine(userProfile, ".cargo", "registry")));
-        AddCommand(commands, "Conda 包缓存", "清理 Conda 包缓存",
-            DirSource(Path.Combine(userProfile, "miniconda3", "pkgs")),
+        AddCommand(commands, "goModuleCache", "dev", DirSource(Path.Combine(userProfile, "go", "pkg", "mod")));
+        AddCommand(commands, "cargoCache", "dev", DirSource(Path.Combine(userProfile, ".cargo", "registry")));
+        AddCommand(commands, "condaCache", "dev", DirSource(Path.Combine(userProfile, "miniconda3", "pkgs")),
             DirSource(Path.Combine(userProfile, "anaconda3", "pkgs")),
             DirSource(Path.Combine(userProfile, ".conda", "pkgs")));
-        AddCommand(commands, "ASP.NET 临时文件", "清理 .NET Framework 的 ASP.NET 临时文件",
-            ChildSubDirSource(Path.Combine(windows, "Microsoft.NET", "Framework"), "Temporary ASP.NET Files"),
+        AddCommand(commands, "aspnetTempFiles", "dev", ChildSubDirSource(Path.Combine(windows, "Microsoft.NET", "Framework"), "Temporary ASP.NET Files"),
             ChildSubDirSource(Path.Combine(windows, "Microsoft.NET", "Framework64"), "Temporary ASP.NET Files"));
-        AddCommand(commands, "证书缓存", "清理证书吊销列表缓存", DirSource(Path.Combine(localLow, "Microsoft", "CryptnetUrlCache")));
-        AddCommand(commands, "Windows 根目录日志", "清理 Windows 根目录日志文件", FilePatternSource(windows, "*.log"));
+        AddCommand(commands, "certificateCache", "cache", DirSource(Path.Combine(localLow, "Microsoft", "CryptnetUrlCache")));
+        AddCommand(commands, "windowsRootLogs", "report", FilePatternSource(windows, "*.log"));
 
         // ========== 更多 Windows 日志文件（安全，可再生成） ==========
-        AddCommand(commands, "Windows 调试日志", "清理 Windows 调试日志", DirSource(Path.Combine(windows, "Debug")));
-        AddCommand(commands, "内核实时报告", "清理内核实时报告", DirSource(Path.Combine(windows, "LiveKernelReports")));
-        AddCommand(commands, "CBS 组件日志", "清理组件服务日志", DirSource(Path.Combine(windows, "Logs", "CBS")));
-        AddCommand(commands, "更新数据日志", "清理 Windows 更新数据日志", DirSource(Path.Combine(windows, "SoftwareDistribution", "DataStore", "Logs")));
-        AddCommand(commands, "设备安装日志", "清理设备安装日志", FilePatternSource(Path.Combine(windows, "INF"), "setupapi*.log"));
+        AddCommand(commands, "windowsDebugLogs", "report", DirSource(Path.Combine(windows, "Debug")));
+        AddCommand(commands, "liveKernelReports", "report", DirSource(Path.Combine(windows, "LiveKernelReports")));
+        AddCommand(commands, "cbsLogs", "report", DirSource(Path.Combine(windows, "Logs", "CBS")));
+        AddCommand(commands, "updateDataLogs", "report", DirSource(Path.Combine(windows, "SoftwareDistribution", "DataStore", "Logs")));
+        AddCommand(commands, "deviceSetupLogs", "report", FilePatternSource(Path.Combine(windows, "INF"), "setupapi*.log"));
 
         // ========== 系统账户临时目录 ==========
-        AddCommand(commands, "系统账户临时文件", "清理系统账户临时目录",
-            DirSource(Path.Combine(windows, "System32", "config", "systemprofile", "AppData", "Local", "Temp")),
+        AddCommand(commands, "systemAccountTemp", "misc", DirSource(Path.Combine(windows, "System32", "config", "systemprofile", "AppData", "Local", "Temp")),
             DirSource(Path.Combine(windows, "ServiceProfiles", "NetworkService", "AppData", "Local", "Temp")),
             DirSource(Path.Combine(windows, "ServiceProfiles", "LocalService", "AppData", "Local", "Temp")));
 
         // ========== 谨慎清理项（需提权/影响系统功能） ==========
-        AddCommand(commands, "预取文件", "清理 Windows 预取文件（清理后首次启动略慢）", DirSource(Path.Combine(windows, "Prefetch")));
-        AddCommand(commands, "补丁缓存", "清理 Windows Installer 补丁缓存（可能影响卸载修复）", DirSource(Path.Combine(windows, "Installer", "$PatchCache$")));
-        AddCommand(commands, "事件日志", "清理 Windows 事件日志（系统占用，可能部分失败）", DirSource(Path.Combine(windows, "System32", "winevt", "Logs")));
+        AddCommand(commands, "prefetchFiles", "cache", DirSource(Path.Combine(windows, "Prefetch")));
+        AddCommand(commands, "patchCache", "cache", DirSource(Path.Combine(windows, "Installer", "$PatchCache$")));
+        AddCommand(commands, "eventLogs", "report", DirSource(Path.Combine(windows, "System32", "winevt", "Logs")));
 
         // ========== 其他系统缓存与隐私数据 ==========
-        AddCommand(commands, "Chkdsk 文件碎片", "清理磁盘检查产生的文件碎片",
-            DirPatternSource(Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\", "found.*"),
+        AddCommand(commands, "chkdskFragments", "report", DirPatternSource(Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\", "found.*"),
             FilePatternSource(Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\", "*.chk"));
-        AddCommand(commands, "应用商店缓存", "清理 Windows 应用商店应用缓存",
-            ChildSubDirSource(Path.Combine(localAppData, "Packages"), @"AC\INetCache", @"AC\Temp", "LocalCache", "TempState"));
-        AddCommand(commands, "最近打开文档", "清理最近使用的文档记录", DirSource(Path.Combine(appData, "Microsoft", "Windows", "Recent")));
-        AddCommand(commands, "剪贴板数据", "清理剪贴板历史数据", DirSource(Path.Combine(localAppData, "Microsoft", "Windows", "Clipboard")));
+        AddCommand(commands, "storeAppCache", "app", ChildSubDirSource(Path.Combine(localAppData, "Packages"), @"AC\INetCache", @"AC\Temp", "LocalCache", "TempState"));
+        AddCommand(commands, "recentDocuments", "misc", DirSource(Path.Combine(appData, "Microsoft", "Windows", "Recent")));
+        AddCommand(commands, "clipboardData", "misc", DirSource(Path.Combine(localAppData, "Microsoft", "Windows", "Clipboard")));
 
         // ========== 应用缓存（需谨慎，避免误删用户数据） ==========
-        AddCommand(commands, "Maven 依赖缓存", "清理 Maven 本地依赖仓库（删除后需重新下载）", DirSource(Path.Combine(userProfile, ".m2", "repository")));
-        AddCommand(commands, "微信缓存", "清理微信缓存（不含聊天记录）", ChildSubDirSource(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "WeChat Files"), @"FileStorage\Cache"));
-        AddCommand(commands, "QQ 缓存", "清理 QQ 缓存", SubDirSource(Path.Combine(appData, "QQ"), "Cache", "Code Cache", "GPUCache", "Crashpad", "Service Worker"));
+        AddCommand(commands, "mavenCache", "dev", DirSource(Path.Combine(userProfile, ".m2", "repository")));
+        AddCommand(commands, "wechatCache", "cache", ChildSubDirSource(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "WeChat Files"), @"FileStorage\Cache"));
+        AddCommand(commands, "qqCache", "cache", SubDirSource(Path.Combine(appData, "QQ"), "Cache", "Code Cache", "GPUCache", "Crashpad", "Service Worker"));
 
         // ========== 其他未归类缓存（AppData 下含 Cache 的项） ==========
-        AddCommand(commands, "其他缓存", "清理 AppData 下未归类的缓存", AppDataCacheSource(appData), AppDataCacheSource(localAppData), AppDataCacheSource(localLow));
+        AddCommand(commands, "otherCache", "cache", AppDataCacheSource(appData), AppDataCacheSource(localAppData), AppDataCacheSource(localLow));
 
         // ========== 需确认清理项（不可逆或影响系统功能，默认不选中） ==========
         AddConfirmableCommands(commands);
@@ -255,7 +234,8 @@ public sealed class FileCleanupService : ICleanupService
             progressCallback?.Invoke(new CleanupProgress
             {
                 Status = CleanupStatus.Scanning,
-                Message = $"开始扫描: {command.Description}",
+                // 🔴 宿主不产生界面文案：只回完整词条路径，类别名/数量/大小由前端渲染
+                MessageKey = "pages.junkCleaner.log.scanStart",
                 CurrentItem = command,
                 CommandIndex = i,
                 TotalItems = totalCommands,
@@ -302,7 +282,8 @@ public sealed class FileCleanupService : ICleanupService
             progressCallback?.Invoke(new CleanupProgress
             {
                 Status = CleanupStatus.Completed,
-                Message = $"完成扫描: {command.Description}（{command.Details.Count} 项，共 {CleanupFileHelper.FormatSize(command.Size)}）",
+                MessageKey = "pages.junkCleaner.log.scanDoneSize",
+                SizeBytes = command.Size,
                 CurrentItem = command,
                 CommandIndex = i + 1,
                 TotalItems = totalCommands,
@@ -332,7 +313,7 @@ public sealed class FileCleanupService : ICleanupService
             progressCallback?.Invoke(new CleanupProgress
             {
                 Status = CleanupStatus.Cleaning,
-                Message = $"开始清理: {command.Description}",
+                MessageKey = "pages.junkCleaner.log.cleanStart",
                 CurrentItem = command,
                 CommandIndex = i,
                 TotalItems = commands.Count,
@@ -346,7 +327,7 @@ public sealed class FileCleanupService : ICleanupService
                 progressCallback?.Invoke(new CleanupProgress
                 {
                     Status = CleanupStatus.Completed,
-                    Message = $"无选中项可清理: {command.Description}",
+                    MessageKey = "pages.junkCleaner.log.cleanNoSelection",
                     CurrentItem = command,
                     CommandIndex = i + 1,
                     TotalItems = commands.Count,
@@ -367,7 +348,8 @@ public sealed class FileCleanupService : ICleanupService
                 progressCallback?.Invoke(new CleanupProgress
                 {
                     Status = CleanupStatus.Completed,
-                    Message = $"完成清理: {command.Description}（释放 {CleanupFileHelper.FormatSize(estimatedSize)}）",
+                    MessageKey = "pages.junkCleaner.log.cleanDoneSize",
+                    SizeBytes = estimatedSize,
                     CurrentItem = command,
                     CommandIndex = i + 1,
                     TotalItems = commands.Count,
@@ -381,11 +363,12 @@ public sealed class FileCleanupService : ICleanupService
             catch (Exception ex)
             {
                 summary.FailedItems++;
-                Debug.WriteLine($"[Cleanup] 清理文件失败: {command.Description} - {ex.Message}");
+                Debug.WriteLine($"[Cleanup] 清理文件失败: {command.Key} - {ex.Message}");
                 progressCallback?.Invoke(new CleanupProgress
                 {
                     Status = CleanupStatus.Failed,
-                    Message = $"清理失败: {command.Description} - {ex.Message}",
+                    MessageKey = "pages.junkCleaner.log.cleanFailed",
+                    Detail = ex.Message,
                     CurrentItem = command,
                     CommandIndex = i + 1,
                     TotalItems = commands.Count,
@@ -727,8 +710,8 @@ public sealed class FileCleanupService : ICleanupService
 
         commands.Add(new CleanupCommand
         {
-            Name = "回收站",
-            Description = "清空回收站（不可恢复）",
+            Key = "recycleBin",
+            Group = "misc",
             Type = CleanupCommandType.EmptyRecycleBin,
             ItemType = ItemType.File,
             IsSelected = false,
@@ -736,8 +719,8 @@ public sealed class FileCleanupService : ICleanupService
 
         commands.Add(new CleanupCommand
         {
-            Name = "系统还原点",
-            Description = "删除全部系统还原点（不可恢复）",
+            Key = "restorePoints",
+            Group = "misc",
             Type = CleanupCommandType.DeleteRestorePoints,
             ItemType = ItemType.File,
             IsSelected = false,
@@ -748,8 +731,8 @@ public sealed class FileCleanupService : ICleanupService
         {
             commands.Add(new CleanupCommand
             {
-                Name = "Windows.old",
-                Description = "清理旧的 Windows 安装文件（不可恢复）",
+                Key = "windowsOld",
+                Group = "misc",
                 Type = CleanupCommandType.DeleteWindowsOld,
                 Paths = new[] { windowsOld },
                 ItemType = ItemType.File,
@@ -762,8 +745,8 @@ public sealed class FileCleanupService : ICleanupService
         {
             commands.Add(new CleanupCommand
             {
-                Name = "休眠文件",
-                Description = "关闭休眠并删除 hiberfil.sys",
+                Key = "hibernation",
+                Group = "misc",
                 Type = CleanupCommandType.DisableHibernation,
                 Paths = new[] { hiberfil },
                 ItemType = ItemType.File,
@@ -782,8 +765,9 @@ public sealed class FileCleanupService : ICleanupService
             case CleanupCommandType.EmptyRecycleBin:
                 command.Details.Add(new ScanResultDetailItem
                 {
-                    Name = "回收站",
-                    FullPath = "回收站",
+                    // 特殊项没有真实文件名/路径：只给词条键，文案由前端按语言渲染
+                    NameKey = "pages.junkCleaner.commands.recycleBin.name",
+                    FullPath = string.Empty,
                     Size = GetRecycleBinSize(),
                     IsSelected = true,
                     ItemType = ItemType.File,
@@ -795,8 +779,8 @@ public sealed class FileCleanupService : ICleanupService
             case CleanupCommandType.DeleteRestorePoints:
                 command.Details.Add(new ScanResultDetailItem
                 {
-                    Name = "全部系统还原点",
-                    FullPath = "系统还原点",
+                    NameKey = "pages.junkCleaner.commands.restorePoints.name",
+                    FullPath = string.Empty,
                     Size = GetRestorePointsSize(),
                     IsSelected = true,
                     ItemType = ItemType.File,
@@ -992,15 +976,19 @@ public sealed class FileCleanupService : ICleanupService
     private static ScanSource AppDataCacheSource(string root) => new() { Kind = FileScanKind.AppDataCache, Root = root };
 
     /// <summary>添加文件清理类别命令（仅登记规则，扫描时才展开）。</summary>
-    private static void AddCommand(List<CleanupCommand> commands, string name, string description, params ScanSource[] sources)
+    /// <param name="commands">清理命令列表。</param>
+    /// <param name="key">稳定标识（英文 camelCase，前端按它查词条，不可随意改名）。</param>
+    /// <param name="group">分组标识（browser/dev/app/report/cache/misc/registry）。</param>
+    /// <param name="sources">扫描来源规则。</param>
+    private static void AddCommand(List<CleanupCommand> commands, string key, string group, params ScanSource[] sources)
     {
         var rule = new FileScanRule();
         rule.Sources.AddRange(sources);
 
         commands.Add(new CleanupCommand
         {
-            Name = name,
-            Description = description,
+            Key = key,
+            Group = group,
             Type = CleanupCommandType.CleanupFileCache,
             ItemType = ItemType.File,
             Tag = rule,

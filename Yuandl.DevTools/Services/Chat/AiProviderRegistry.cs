@@ -38,19 +38,6 @@ internal static class AiProviderRegistry
         nameof(AIPlatformType.Siliconflow),
     ];
 
-    /// <summary>内置供应商的中文显示名（仅用于界面，不参与协议）。</summary>
-    private static readonly Dictionary<string, string> BuiltInLabels = new(StringComparer.OrdinalIgnoreCase)
-    {
-        [nameof(AIPlatformType.DeepSeek)] = "深度求索 DeepSeek",
-        [nameof(AIPlatformType.GiteeAI)] = "Gitee AI",
-        [nameof(AIPlatformType.AliyunAI)] = "阿里云百炼（千问）",
-        [nameof(AIPlatformType.Siliconflow)] = "硅基流动 Siliconflow",
-    };
-
-    /// <summary>内置项的中文名（找不到时回键名）。</summary>
-    public static string LabelOf(string key) =>
-        BuiltInLabels.TryGetValue(key, out string? label) ? label : key;
-
     /// <summary>是否是内置供应商（内置项不允许在设置页删除）。</summary>
     public static bool IsBuiltIn(string key) =>
         BuiltInKeys.Contains(key, StringComparer.OrdinalIgnoreCase);
@@ -154,7 +141,8 @@ internal static class AiProviderRegistry
             providers.Add(new
             {
                 name = key,
-                label = LabelOf(key),
+                // 内置项只回标识符，显示名由前端词条（pages.settings.aiProvider.<key>）渲染
+                label = key,
                 builtIn = true,
                 baseUrl = ChatAiOptions.ResolveBaseUrl(ToPlatform(key)),
                 // 内置项基地址是代码常量（可被环境变量覆盖）——界面只读展示生效值

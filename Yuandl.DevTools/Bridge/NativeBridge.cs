@@ -93,11 +93,15 @@ public sealed partial class NativeBridge
     /// 数据库未配置时的统一失败结果（错误码 <see cref="AppDatabase.NotConfiguredCode"/>）。
     /// </summary>
     /// <remarks>
-    /// 各数据页面共用：配置缺失**不应让应用启动失败**，只在真正用到数据时回 <c>ok:false</c>，
-    /// 由前端把 <paramref name="problem"/> 的原话提示出来（含"该去哪儿配"）。
+    /// 各数据页面共用：配置缺失**不应让应用启动失败**，只在真正用到数据时回 <c>ok:false</c>。
+    /// 🔴 文案归前端（<c>pages.host.errors.DbNotConfigured</c>）；<paramref name="problem"/>
+    /// 只作为数据放进 <c>message</c> 供排查，不参与界面渲染。
     /// </remarks>
     private static string FailDbNotConfigured(string? problem) =>
-        BridgeResult.FailJson(AppDatabase.NotConfiguredCode, problem ?? "数据库连接未配置");
+        BridgeResult.FailJson(
+            AppDatabase.NotConfiguredCode,
+            problem ?? string.Empty,
+            "pages.host.errors.DbNotConfigured");
 
     /// <summary>用系统默认浏览器打开外部链接（仅限 http/https）。</summary>
     /// <param name="url">绝对 URL。</param>
@@ -105,13 +109,13 @@ public sealed partial class NativeBridge
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidUrl", $"不是合法的绝对 URL：{url}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidUrl", string.Empty, "pages.host.detail.urlNotAbsolute", new { url }));
         }
 
         if (uri.Scheme is not ("http" or "https"))
         {
             return Task.FromResult(
-                BridgeResult.FailJson("UnsupportedScheme", $"仅允许 http/https，收到 {uri.Scheme}"));
+                BridgeResult.FailJson("UnsupportedScheme", string.Empty, "pages.host.detail.schemeNotSupported", new { scheme = uri.Scheme }));
         }
 
         try
@@ -120,7 +124,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("LaunchFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("LaunchFailed", ex.Message, "pages.host.detail.launchFailed", new { detail = ex.Message }));
         }
 
         return Task.FromResult(BridgeResult.OkJson(new { url = uri.AbsoluteUri }));
@@ -131,7 +135,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPath", "路径不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidPath", string.Empty, "pages.host.detail.pathEmpty"));
         }
 
         string full;
@@ -141,12 +145,12 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPath", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("InvalidPath", ex.Message, "pages.host.detail.pathFailed", new { detail = ex.Message }));
         }
 
         if (!File.Exists(full) && !Directory.Exists(full))
         {
-            return Task.FromResult(BridgeResult.FailJson("NotFound", $"路径不存在：{full}"));
+            return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.detail.pathNotExist", new { path = full }));
         }
 
         try
@@ -155,7 +159,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("LaunchFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("LaunchFailed", ex.Message, "pages.host.detail.launchFailed", new { detail = ex.Message }));
         }
 
         return Task.FromResult(BridgeResult.OkJson(new { path = full }));
@@ -179,11 +183,11 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(host))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidHost", "请输入主机地址"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidHost", string.Empty, "pages.host.errors.InvalidHost"));
         }
         if (!int.TryParse(packetSize, out int size) || !int.TryParse(timeout, out int to) || !int.TryParse(tryTimes, out int times))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "参数必须是整数"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.integerRequired"));
         }
 
         string taskId = Guid.NewGuid().ToString("N");
@@ -252,7 +256,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(filename))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidFile", "文件名不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidFile", string.Empty, "pages.host.errors.InvalidFile"));
         }
 
         try
@@ -279,7 +283,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("LaunchFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("LaunchFailed", ex.Message, "pages.host.detail.launchFailed", new { detail = ex.Message }));
         }
     }
 
@@ -324,7 +328,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(command))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "名称和命令不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.nameCommandRequired"));
         }
         try
         {
@@ -335,7 +339,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("RegistryFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("RegistryFailed", ex.Message, "pages.host.detail.registryFailed", new { detail = ex.Message }));
         }
     }
 
@@ -373,15 +377,15 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(oldName) || string.IsNullOrWhiteSpace(newName))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "名称不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.nameRequired"));
         }
         if (string.IsNullOrWhiteSpace(newPath))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "程序路径不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.programPathRequired"));
         }
         if (!File.Exists(newPath))
         {
-            return Task.FromResult(BridgeResult.FailJson("StartupFileNotFound", $"文件不存在：{newPath}"));
+            return Task.FromResult(BridgeResult.FailJson("StartupFileNotFound", string.Empty, "pages.host.detail.startupFileNotExist", new { path = newPath }));
         }
 
         bool oldAll = ParseAllUsers(oldAllUsers);
@@ -426,7 +430,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("RegistryFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("RegistryFailed", ex.Message, "pages.host.detail.registryFailed", new { detail = ex.Message }));
         }
     }
 
@@ -452,13 +456,13 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(address))
         {
-            return Task.FromResult(BridgeResult.FailJson("NoRegistryPath", "没有可定位的注册表路径"));
+            return Task.FromResult(BridgeResult.FailJson("NoRegistryPath", string.Empty, "pages.host.errors.NoRegistryPath"));
         }
 
         string normalized = NormalizeRegistryAddress(address);
         if (normalized.Length == 0)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidAddress", $"无法解析注册表地址：{address}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidAddress", string.Empty, "pages.host.detail.registryAddress", new { address }));
         }
 
         try
@@ -472,7 +476,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("RegistryFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("RegistryFailed", ex.Message, "pages.host.detail.registryFailed", new { detail = ex.Message }));
         }
     }
 
@@ -513,7 +517,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
         {
-            return Task.FromResult(BridgeResult.FailJson("FileNotFound", "文件不存在或路径无效"));
+            return Task.FromResult(BridgeResult.FailJson("FileNotFound", string.Empty, "pages.host.errors.FileNotFound"));
         }
 
         string? comError = null;
@@ -524,7 +528,7 @@ public sealed partial class NativeBridge
                 Type? shellType = Type.GetTypeFromProgID("Shell.Application");
                 if (shellType is null)
                 {
-                    throw new InvalidOperationException("无法创建 Shell.Application");
+                    throw new InvalidOperationException("Shell.Application ProgID unavailable");
                 }
 
                 dynamic shell = Activator.CreateInstance(shellType)!;
@@ -534,7 +538,7 @@ public sealed partial class NativeBridge
                 dynamic? item = ns?.ParseName(file);
                 if (item is null)
                 {
-                    throw new InvalidOperationException("Shell.Application 未找到该文件项");
+                    throw new InvalidOperationException("Shell.Application ParseName returned null");
                 }
                 item.InvokeVerb("Properties");
             }
@@ -561,7 +565,7 @@ public sealed partial class NativeBridge
             }
             catch (Exception ex)
             {
-                return Task.FromResult(BridgeResult.FailJson("ShellFailed", $"COM 打开属性失败：{comError}；降级也失败：{ex.Message}"));
+                return Task.FromResult(BridgeResult.FailJson("ShellFailed", string.Empty, "pages.host.detail.shellFailed", new { com = comError, detail = ex.Message }));
             }
         }
         return Task.FromResult(BridgeResult.OkJson(new { opened = true, dialogOpen = !finished }));
@@ -572,7 +576,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "路径不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.pathEmpty"));
         }
         try
         {
@@ -580,7 +584,7 @@ public sealed partial class NativeBridge
             FileVersionInfo vi = FileVersionInfo.GetVersionInfo(path);
             var details = new FileDetailsDto
             {
-                FileType = GetFileTypeDescription(path),
+                FileType = GetFileTypeCode(path),
                 FileVersion = vi.FileVersion ?? string.Empty,
                 ProductName = vi.ProductName ?? string.Empty,
                 ProductVersion = vi.ProductVersion ?? string.Empty,
@@ -599,21 +603,21 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("FileDetailsFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("FileDetailsFailed", ex.Message, "pages.host.detail.fileDetailsFailed", new { detail = ex.Message }));
         }
     }
 
-    /// <summary>获取文件类型的展示描述（无扩展名时回落到「未知文件类型」）。</summary>
-    private static string GetFileTypeDescription(string filePath)
+    /// <summary>取文件类型的**受控标识**（exe/dll/lnk/bat/扩展名/unknown）——文案由前端词条渲染。</summary>
+    private static string GetFileTypeCode(string filePath)
     {
         string extension = Path.GetExtension(filePath).ToLowerInvariant();
         return extension switch
         {
-            ".exe" => "应用程序(.exe)",
-            ".dll" => "动态链接库(.dll)",
-            ".lnk" => "快捷方式(.lnk)",
-            ".bat" or ".cmd" => "批处理文件",
-            _ => extension.Length > 1 ? $"{extension[1..].ToUpperInvariant()}文件" : "未知文件类型",
+            ".exe" => "exe",
+            ".dll" => "dll",
+            ".lnk" => "lnk",
+            ".bat" or ".cmd" => "bat",
+            _ => extension.Length > 1 ? extension[1..] : "unknown",
         };
     }
 
@@ -622,7 +626,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "名称不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.nameRequired"));
         }
         try
         {
@@ -637,7 +641,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("RegistryFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("RegistryFailed", ex.Message, "pages.host.detail.registryFailed", new { detail = ex.Message }));
         }
     }
 
@@ -646,7 +650,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "名称不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.nameRequired"));
         }
         try
         {
@@ -659,7 +663,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("RegistryFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("RegistryFailed", ex.Message, "pages.host.detail.registryFailed", new { detail = ex.Message }));
         }
     }
 
@@ -845,7 +849,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(keyword))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidKeyword", "请输入要搜索的关键字"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidKeyword", string.Empty, "pages.host.errors.InvalidKeyword"));
         }
 
         RegistryKey[] roots;
@@ -869,12 +873,12 @@ public sealed partial class NativeBridge
         }
         catch (System.Text.Json.JsonException)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "参数解析失败"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.paramInvalid"));
         }
 
         if (roots.Length == 0)
         {
-            return Task.FromResult(BridgeResult.FailJson("NoRoot", "至少选中一个根键"));
+            return Task.FromResult(BridgeResult.FailJson("NoRoot", string.Empty, "pages.host.errors.NoRoot"));
         }
 
         string taskId = Guid.NewGuid().ToString("N");
@@ -943,7 +947,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(address) || string.IsNullOrWhiteSpace(valueName))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "地址和值名不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.registryKeyRequired"));
         }
 
         try
@@ -963,7 +967,7 @@ public sealed partial class NativeBridge
 
             if (root is null || string.IsNullOrEmpty(keyPath))
             {
-                return Task.FromResult(BridgeResult.FailJson("InvalidAddress", $"无法解析注册表地址：{address}"));
+                return Task.FromResult(BridgeResult.FailJson("InvalidAddress", string.Empty, "pages.host.detail.registryAddress", new { address }));
             }
 
             using RegistryKey? key = root.OpenSubKey(keyPath, writable: true);
@@ -976,7 +980,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("RegistryFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("RegistryFailed", ex.Message, "pages.host.detail.registryFailed", new { detail = ex.Message }));
         }
     }
 
@@ -1023,7 +1027,7 @@ public sealed partial class NativeBridge
             }
             catch (Exception ex)
             {
-                return BridgeResult.FailJson("ListFailed", ex.Message);
+                return BridgeResult.FailJson("ListFailed", ex.Message, "pages.host.detail.listFailed", new { detail = ex.Message });
             }
         });
     }
@@ -1033,21 +1037,21 @@ public sealed partial class NativeBridge
     {
         if (!int.TryParse(pid, out int processId))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPid", "进程 ID 无效"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidPid", string.Empty, "pages.host.errors.InvalidPid"));
         }
         try
         {
             using Process? process = Process.GetProcessById(processId);
             if (process is null)
             {
-                return Task.FromResult(BridgeResult.FailJson("NotFound", $"找不到进程 ID 为 {processId} 的进程"));
+                return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.detail.processNotFound", new { pid = processId }));
             }
             process.Kill();
             return Task.FromResult(BridgeResult.OkJson(new { killed = true }));
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("KillFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("KillFailed", ex.Message, "pages.host.detail.killFailed", new { detail = ex.Message }));
         }
     }
 
@@ -1062,7 +1066,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(host))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidHost", "主机地址不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidHost", string.Empty, "pages.host.errors.InvalidHost"));
         }
 
         try
@@ -1087,7 +1091,7 @@ public sealed partial class NativeBridge
                 if (cmdkeyProcess.ExitCode != 0)
                 {
                     string error = cmdkeyProcess.StandardError.ReadToEnd();
-                    return Task.FromResult(BridgeResult.FailJson("CredentialFailed", $"凭据保存失败: {error}"));
+                    return Task.FromResult(BridgeResult.FailJson("CredentialFailed", string.Empty, "pages.host.detail.credentialFailed", new { detail = error }));
                 }
             }
 
@@ -1104,7 +1108,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("ConnectFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("ConnectFailed", ex.Message, "pages.host.detail.connectFailed", new { detail = ex.Message }));
         }
     }
 
@@ -1142,7 +1146,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(uninstallString))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "卸载命令不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.uninstallCommandRequired"));
         }
 
         try
@@ -1158,7 +1162,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("LaunchFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("LaunchFailed", ex.Message, "pages.host.detail.launchFailed", new { detail = ex.Message }));
         }
     }
 
@@ -1367,11 +1371,11 @@ public sealed partial class NativeBridge
         }
         catch (JsonException)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "参数解析失败"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.paramInvalid"));
         }
         if (input is null)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "参数不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.paramInvalid"));
         }
 
         TimeZoneInfo tz;
@@ -1381,7 +1385,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidTimeZone", $"无法识别的时区：{input.TimezoneId}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidTimeZone", string.Empty, "pages.host.detail.timeZoneUnknown", new { zone = input.TimezoneId }));
         }
 
         long minTs = SafeMinValue(tz).ToUnixTimeSeconds();
@@ -1450,11 +1454,11 @@ public sealed partial class NativeBridge
         DateTimeOffset utc = DateTimeOffset.FromUnixTimeSeconds((long)timestamp);
         DateTimeOffset zone = TimeZoneInfo.ConvertTime(utc, tz);
 
-        // 3. DSTInfo（转录 DSTInfo）
-        string dstMessage = tz.IsAmbiguousTime(zone) ? "夏令时模糊时间"
-            : tz.IsDaylightSavingTime(zone) ? "夏令时"
-            : tz.SupportsDaylightSavingTime ? "实行夏令时"
-            : "未实行夏令时";
+        // 3. DSTInfo：只回受控状态标识，文案由前端 pages.timestampTool.dst* 词条渲染
+        string dstState = tz.IsAmbiguousTime(zone) ? "ambiguous"
+            : tz.IsDaylightSavingTime(zone) ? "daylight"
+            : tz.SupportsDaylightSavingTime ? "supported"
+            : "none";
 
         var data = new
         {
@@ -1466,7 +1470,7 @@ public sealed partial class NativeBridge
             hour = zone.Hour,
             minute = zone.Minute,
             second = zone.Second,
-            dstMessage,
+            dstState,
             dstOffsetValue = zone.ToString("zzz"),
             dstLocalDateTime = zone.LocalDateTime.ToString("yyyy/MM/dd HH:mm:ss"),
             dstUtcDateTime = zone.UtcDateTime.ToString("yyyy/MM/dd HH:mm:ss"),
@@ -1588,7 +1592,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("ListFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("ListFailed", ex.Message, "pages.host.detail.listFailed", new { detail = ex.Message }));
         }
     }
 
@@ -1597,7 +1601,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(pattern))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPattern", "请输入搜索关键字"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidPattern", string.Empty, "pages.host.errors.InvalidPattern"));
         }
 
         string[] paths;
@@ -1609,11 +1613,11 @@ public sealed partial class NativeBridge
         }
         catch (JsonException)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "参数解析失败"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.paramInvalid"));
         }
         if (paths.Length == 0)
         {
-            return Task.FromResult(BridgeResult.FailJson("NoPath", "请选择至少一个搜索位置"));
+            return Task.FromResult(BridgeResult.FailJson("NoPath", string.Empty, "pages.host.errors.NoPath"));
         }
 
         bool exact = bool.TryParse(isExact, out bool e) && e;
@@ -1638,7 +1642,7 @@ public sealed partial class NativeBridge
             }
             return Task.FromResult(BridgeResult.OkJson(new { canceled = true }));
         }
-        return Task.FromResult(BridgeResult.FailJson("NotFound", "任务不存在或已结束"));
+        return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.detail.taskNotFound"));
     }
 
     private void SearchFilesCore(string taskId, string pattern, string[] paths, string[] filterDirs, bool exact, CancellationToken token)
@@ -1808,7 +1812,9 @@ public sealed partial class NativeBridge
 
         return BridgeResult.FailJson(
             "ClipboardFailed",
-            $"写入系统剪贴板失败：{ClipboardInterop.DescribeHolder()}");
+            string.Empty,
+            "pages.host.detail.clipboardWriteFailed",
+            new { holder = ClipboardInterop.DescribeHolder() });
     }
 
     /// <summary>WPF 写入剪贴板，**只试一次**（它的失败路径要 ~1 秒，重试代价极高）。</summary>
@@ -1912,7 +1918,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("ClipboardFailed", ex.Message);
+            return BridgeResult.FailJson("ClipboardFailed", ex.Message, "pages.host.detail.clipboardFailed", new { detail = ex.Message });
         }
 
         if (ClipboardInterop.TryGetText(out string text, out string error))
@@ -1920,7 +1926,7 @@ public sealed partial class NativeBridge
             return BridgeResult.OkJson(new { text, degraded = true });
         }
 
-        return BridgeResult.FailJson("ClipboardFailed", $"读取系统剪贴板失败：{error}");
+        return BridgeResult.FailJson("ClipboardFailed", string.Empty, "pages.host.detail.clipboardReadFailed", new { detail = error });
     }
 
     /// <summary>读取系统剪贴板中的图片（Base64 PNG；无图片时返回空串）。</summary>
@@ -1950,7 +1956,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("ClipboardFailed", $"读取剪贴板图片失败：{ex.Message}；{ClipboardInterop.DescribeHolder()}");
+            return BridgeResult.FailJson("ClipboardFailed", string.Empty, "pages.host.detail.clipboardImageFailed", new { detail = ex.Message, holder = ClipboardInterop.DescribeHolder() });
         }
     }
 
@@ -1959,7 +1965,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(base64))
         {
-            return BridgeResult.FailJson("InvalidParams", "图片数据不能为空");
+            return BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.errors.EmptyImage");
         }
         try
         {
@@ -1984,14 +1990,16 @@ public sealed partial class NativeBridge
                 // CF_DIB 组装是另一套活；这里给出占用者让用户能自行判断。
                 return BridgeResult.FailJson(
                     "ClipboardFailed",
-                    $"写入剪贴板图片失败：{ClipboardInterop.DescribeHolder()}");
+                    string.Empty,
+                    "pages.host.detail.clipboardImageWriteFailed",
+                    new { holder = ClipboardInterop.DescribeHolder() });
             }
 
             return BridgeResult.OkJson(new { written = true });
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("ClipboardFailed", ex.Message);
+            return BridgeResult.FailJson("ClipboardFailed", ex.Message, "pages.host.detail.clipboardFailed", new { detail = ex.Message });
         }
     }
 
@@ -2061,11 +2069,11 @@ public sealed partial class NativeBridge
         }
         catch (JsonException)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "参数解析失败"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.paramInvalid"));
         }
         if (input is null)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "参数不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.paramInvalid"));
         }
 
         if (string.IsNullOrWhiteSpace(input.Alias) ||
@@ -2073,7 +2081,7 @@ public sealed partial class NativeBridge
             string.IsNullOrWhiteSpace(input.StorePassword) ||
             string.IsNullOrWhiteSpace(input.OutputPath))
         {
-            return Task.FromResult(BridgeResult.FailJson("MissingFields", "请填写必要信息（别名、密钥密码、存储密码、输出路径）"));
+            return Task.FromResult(BridgeResult.FailJson("MissingFields", string.Empty, "pages.host.errors.MissingFields"));
         }
 
         string keytool = string.IsNullOrWhiteSpace(input.KeytoolPath) ? "keytool" : input.KeytoolPath;
@@ -2120,7 +2128,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("GenerateFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("GenerateFailed", ex.Message, "pages.host.detail.generateFailed", new { detail = ex.Message }));
         }
     }
 
@@ -2156,7 +2164,7 @@ public sealed partial class NativeBridge
 
         if (normalized is not ("minimize" or "togglemaximize" or "close" or "hidetotray"))
         {
-            return BridgeResult.FailJson("UnknownAction", $"未知的窗口动作：{action}");
+            return BridgeResult.FailJson("UnknownAction", string.Empty, "pages.host.detail.unknownWindowAction", new { action });
         }
 
         return BridgeResult.OkJson(new { action = normalized, isMaximized = _window.IsMaximized });
@@ -2206,7 +2214,7 @@ public sealed partial class NativeBridge
 
         if (manager is null)
         {
-            return BridgeResult.FailJson("Unavailable", "窗口管理器尚未就绪");
+            return BridgeResult.FailJson("Unavailable", string.Empty, "pages.host.errors.Unavailable");
         }
 
         await _dispatcher.InvokeAsync(() => manager.Open(route));
@@ -2268,7 +2276,7 @@ internal sealed class StartupItemDto
 /// <summary>文件详细信息（<c>native.GetFileDetails</c> 返回；字段对照旧 <c>FileDetailInfo</c>）。</summary>
 internal sealed class FileDetailsDto
 {
-    /// <summary>文件类型描述（如「应用程序(.exe)」）。</summary>
+    /// <summary>文件类型受控标识（exe/dll/lnk/bat/扩展名/unknown；文案由前端词条渲染）。</summary>
     public string FileType { get; init; } = "";
 
     public string FileVersion { get; init; } = "";

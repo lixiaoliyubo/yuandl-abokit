@@ -11,7 +11,7 @@
  * - 哈希值 / 文件路径 / 算法名是**数据**，不翻译。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
   pickDir: "选择目录",
@@ -30,10 +30,12 @@ const zh = {
   moreErrors: "…等 {count} 条",
   colName: "文件名",
   colSize: "大小",
-  emptyHint: "选择目录后开始生成哈希清单；发布安装包核对场景建议导出全部算法列的 CSV 随包发布",
+  emptyHint:
+    "选择目录后开始生成哈希清单；发布安装包核对场景建议导出全部算法列的 CSV 随包发布",
   pickDirTitle: "选择要生成哈希清单的目录",
   pickDirFailed: "打开目录对话框失败：{msg}",
-  dropNotSupported: "浏览器安全模型拿不到拖入项的完整路径，请用「选择目录」按钮（系统对话框）",
+  dropNotSupported:
+    "浏览器安全模型拿不到拖入项的完整路径，请用「选择目录」按钮（系统对话框）",
   needDir: "请先选择目录",
   needAlgorithm: "至少选择一种算法",
   noFiles: "目录中没有可处理的文件",
@@ -45,7 +47,12 @@ const zh = {
   csvHeaderPath: "相对路径",
   csvHeaderSize: "大小(字节)",
   csvFileName: "哈希清单_{alg}_{date}.csv",
-} as const
+  /** 宿主回推的跳过 / 失败原因（按词条键渲染） */
+  errors: {
+    fileTooLarge: "{path}：超过单文件上限 {maxBytes} 字节，跳过",
+    fileFailed: "{path}：{detail}",
+  },
+} as const;
 
 const en: PageMessages<typeof zh> = {
   pickDir: "Pick folder",
@@ -64,10 +71,12 @@ const en: PageMessages<typeof zh> = {
   moreErrors: "…and {count} more",
   colName: "File name",
   colSize: "Size",
-  emptyHint: "Pick a folder to generate a hash manifest; for release checks, export the CSV with every algorithm column and ship it alongside the package",
+  emptyHint:
+    "Pick a folder to generate a hash manifest; for release checks, export the CSV with every algorithm column and ship it alongside the package",
   pickDirTitle: "Pick the folder to build the hash manifest for",
   pickDirFailed: "Could not open the folder dialog: {msg}",
-  dropNotSupported: "The browser security model cannot read the full path of a dropped item; use the Pick folder button (system dialog)",
+  dropNotSupported:
+    "The browser security model cannot read the full path of a dropped item; use the Pick folder button (system dialog)",
   needDir: "Pick a folder first",
   needAlgorithm: "Pick at least one algorithm",
   noFiles: "No processable files in the folder",
@@ -79,6 +88,11 @@ const en: PageMessages<typeof zh> = {
   csvHeaderPath: "Relative path",
   csvHeaderSize: "Size (bytes)",
   csvFileName: "HashManifest_{alg}_{date}.csv",
-}
+  errors: {
+    fileTooLarge: "{path}: exceeds the {maxBytes}-byte per-file limit, skipped",
+    fileFailed: "{path}: {detail}",
+  },
+};
 
-export default { zh, en }
+export default { zh, en };
+

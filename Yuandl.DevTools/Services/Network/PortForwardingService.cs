@@ -6,6 +6,19 @@ using System.Net.Sockets;
 namespace Yuandl.DevTools.Services.Network;
 
 /// <summary>
+/// 一条端口转发日志（🔴 界面文案由前端按词条键渲染，宿主只给键与参数）。
+/// </summary>
+/// <param name="Id">规则主键。</param>
+/// <param name="MessageKey">词条键（完整路径，如 <c>pages.portProxy.log.listening</c>）。</param>
+/// <param name="MessageParams">词条占位符参数。</param>
+/// <param name="Detail">原始诊断文本（异常原文等数据，不直接上屏）。</param>
+internal sealed record PortForwardLogEntry(
+    int Id,
+    string? MessageKey = null,
+    Dictionary<string, string>? MessageParams = null,
+    string? Detail = null);
+
+/// <summary>
 /// 端口转发服务：把「本地端口」的 TCP 流量双向转发到「远程主机:端口」。
 /// </summary>
 /// <remarks>
@@ -43,12 +56,12 @@ internal sealed class PortForwardingService : IDisposable
     private readonly ConcurrentDictionary<int, Forwarder> _forwarders = new();
 
     /// <summary>
-    /// 转发日志（每行一次）。参数为「规则 ID」与「日志正文」。
+    /// 转发日志（每行一次）。
     /// </summary>
     /// <remarks>
     /// 可能在<b>任意线程</b>触发（接收/转发循环都在线程池上），订阅方需自行编组。
     /// </remarks>
-    public event Action<int, string>? Message;
+    public event Action<PortForwardLogEntry>? Message;
 
     /// <summary>端口号是否合法（1-65535）。</summary>
     /// <param name="port">端口号。</param>
@@ -93,7 +106,7 @@ internal sealed class PortForwardingService : IDisposable
     {
         if (!int.TryParse(localPort, out int localPortNumber) || !int.TryParse(remotePort, out int remotePortNumber))
         {
-            Log(id, "端口格式无效");
+            LogKey(id, "pages.portProxy.log.invalidPort");
             return false;
         }
 
@@ -104,7 +117,7 @@ internal sealed class PortForwardingService : IDisposable
         {
             // 已在跑：不要重复监听
             cancellation.Dispose();
-            Log(id, $"端口转发错误: 规则 {id} 已在运行");
+            LogKey(id, "pages.portProxy.log.alreadyRunning", ("id", id));
             return false;
         }
 
@@ -117,11 +130,11 @@ internal sealed class PortForwardingService : IDisposable
             // 差异 2：启动失败要把登记撤掉，否则状态永远"在跑"
             _forwarders.TryRemove(id, out _);
             cancellation.Dispose();
-            Log(id, $"端口转发错误: {ex.Message}");
+            LogKey(id, "pages.portProxy.log.startFailed", ("detail", ex.Message));
             return false;
         }
 
-        Log(id, $"开始监听端口 {localPortNumber}");
+        LogKey(id, "pages.portProxy.log.listening", ("port", localPortNumber));
         _ = AcceptLoopAsync(id, listener, cancellation.Token, remoteHost, remotePortNumber);
         return true;
     }
@@ -139,11 +152,11 @@ internal sealed class PortForwardingService : IDisposable
         {
             forwarder.Cancellation.Cancel();
             forwarder.Listener.Stop();
-            Log(id, $"已停止端口转发 ID:{id}");
+            LogKey(id, "pages.portProxy.log.stopped", ("id", id));
         }
         catch (Exception ex)
         {
-            Log(id, $"停止转发时出错: {ex.Message}");
+            LogKey(id, "pages.portProxy.log.stopFailed", ("detail", ex.Message));
         }
         finally
         {
@@ -178,11 +191,12 @@ internal sealed class PortForwardingService : IDisposable
             try
             {
                 clientSocket = await listener.AcceptTcpClientAsync(token).ConfigureAwait(false);
-                Log(id, "接受新的客户端连接");
+                LogKey(id, "pages.portProxy.log.clientAccepted");
 
                 forwardSocket = new TcpClient();
                 await forwardSocket.ConnectAsync(remoteHost, remotePort, token).ConfigureAwait(false);
-                Log(id, $"连接到远程主机 {remoteHost}:{remotePort}");
+                LogKey(id, "pages.portProxy.log.remoteConnecting",
+                    ("host", remoteHost), ("port", remotePort));
 
                 ConfigureSocket(clientSocket);
                 ConfigureSocket(forwardSocket);
@@ -198,7 +212,7 @@ internal sealed class PortForwardingService : IDisposable
             }
             catch (Exception ex)
             {
-                Log(id, $"连接错误: {ex.Message}");
+                LogKey(id, "pages.portProxy.log.connectFailed", ("detail", ex.Message));
                 clientSocket?.Close();
                 forwardSocket?.Close();
             }
@@ -213,8 +227,8 @@ internal sealed class PortForwardingService : IDisposable
             using NetworkStream clientStream = clientSocket.GetStream();
             using NetworkStream forwardStream = forwardSocket.GetStream();
 
-            Task clientToForward = ForwardDataAsync(clientStream, forwardStream, "客户端 -> 服务器", id, token);
-            Task forwardToClient = ForwardDataAsync(forwardStream, clientStream, "服务器 -> 客户端", id, token);
+            Task clientToForward = ForwardDataAsync(clientStream, forwardStream, "clientToServer", id, token);
+            Task forwardToClient = ForwardDataAsync(forwardStream, clientStream, "serverToClient", id, token);
 
             await Task.WhenAny(clientToForward, forwardToClient).ConfigureAwait(false);
 
@@ -225,7 +239,7 @@ internal sealed class PortForwardingService : IDisposable
         }
         catch (Exception ex)
         {
-            Log(id, $"连接处理错误: {ex.Message}");
+            LogKey(id, "pages.portProxy.log.handleFailed", ("detail", ex.Message));
         }
     }
 
@@ -244,13 +258,15 @@ internal sealed class PortForwardingService : IDisposable
                 }
                 catch (IOException ex) when (ex.InnerException is SocketException)
                 {
-                    Log(id, $"数据读取中断: {direction}");
+                    LogKey(id, "pages.portProxy.log.readInterrupted",
+                        ("direction", $"pages.portProxy.direction.{direction}"));
                     break;
                 }
 
                 if (bytesRead == 0)
                 {
-                    Log(id, $"连接关闭: {direction}");
+                    LogKey(id, "pages.portProxy.log.closed",
+                        ("direction", $"pages.portProxy.direction.{direction}"));
                     break;
                 }
 
@@ -258,22 +274,26 @@ internal sealed class PortForwardingService : IDisposable
                 {
                     await destination.WriteAsync(buffer.AsMemory(0, bytesRead), token).ConfigureAwait(false);
                     await destination.FlushAsync(token).ConfigureAwait(false);
-                    Log(id, $"{direction} 传输: {bytesRead} 字节");
+                    LogKey(id, "pages.portProxy.log.transferred",
+                        ("direction", $"pages.portProxy.direction.{direction}"),
+                        ("bytes", bytesRead));
                 }
                 catch (IOException ex) when (ex.InnerException is SocketException)
                 {
-                    Log(id, $"数据写入中断: {direction}");
+                    LogKey(id, "pages.portProxy.log.writeInterrupted",
+                        ("direction", $"pages.portProxy.direction.{direction}"));
                     break;
                 }
             }
         }
         catch (OperationCanceledException)
         {
-            Log(id, $"传输已取消: {direction}");
+            LogKey(id, "pages.portProxy.log.canceled",
+                ("direction", $"pages.portProxy.direction.{direction}"));
         }
         catch (Exception ex)
         {
-            Log(id, $"数据传输错误: {ex.Message}");
+            LogKey(id, "pages.portProxy.log.transferFailed", ("detail", ex.Message));
         }
     }
 
@@ -288,15 +308,27 @@ internal sealed class PortForwardingService : IDisposable
     }
 
     /// <summary>派发一条日志（订阅方负责编组）。</summary>
-    private void Log(int id, string message)
+    private void Log(int id, PortForwardLogEntry entry)
     {
         try
         {
-            Message?.Invoke(id, message);
+            Message?.Invoke(entry with { Id = id });
         }
         catch
         {
             // 订阅方自己的异常不应影响转发循环
         }
+    }
+
+    /// <summary>派发一条**模板**日志（词条键 + 参数）。</summary>
+    private void LogKey(int id, string messageKey, params (string Key, object? Value)[] parameters)
+    {
+        var messageParams = new Dictionary<string, string>(parameters.Length);
+        foreach ((string key, object? value) in parameters)
+        {
+            messageParams[key] = value?.ToString() ?? string.Empty;
+        }
+
+        Log(id, new PortForwardLogEntry(id, messageKey, messageParams));
     }
 }

@@ -243,7 +243,6 @@ public sealed partial class NativeBridge
             state => _eventHub.Publish(HostMessageNames.SerialState, new
             {
                 open = state.Open,
-                buttonText = state.ButtonText,
                 portText = state.PortText,
                 ports = state.Ports,
                 rxCount = state.RxCount,
@@ -255,11 +254,18 @@ public sealed partial class NativeBridge
         return _serial;
     }
 
-    /// <summary>把服务层结果转成桥接 JSON；失败时按"标题：正文"拼好提示。</summary>
-    private static string ToSerialJson(SerialResult result) =>
-        result.Ok
-            ? BridgeResult.OkJson(new { ok = true })
-            : BridgeResult.FailJson(result.Code, $"{result.Title}：{result.Message}");
+    /// <summary>把服务层结果转成桥接 JSON；失败时回失败码 + 词条键（文案归前端）。</summary>
+    private static string ToSerialJson(SerialResult result)
+    {
+        if (result.Ok)
+        {
+            return BridgeResult.OkJson(new { ok = true });
+        }
+
+        // code → 词条键：`NoPort` → `pages.serialPortDebug.errors.noPort`
+        string key = $"pages.serialPortDebug.errors.{char.ToLowerInvariant(result.Code[0])}{result.Code[1..]}";
+        return BridgeResult.FailJson(result.Code, result.Message, key, new { msg = result.Message });
+    }
 
     /// <summary>按桥接约定把字符串参数当布尔解析（<c>"true"</c> 才算真）。</summary>
     private static bool IsTrue(string value) =>

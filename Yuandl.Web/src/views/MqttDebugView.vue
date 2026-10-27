@@ -1,18 +1,18 @@
 <script setup lang="ts">
-
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
-import { hostApi, isDomainAvailable } from '@/api/host'
-import { onHostEvent } from '@/api/bridge'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { ElMessage } from "element-plus";
+import { hostApi, isDomainAvailable } from "@/api/host";
+import { formatHostError, onHostEvent } from "@/api/bridge";
 import {
   HostMessageNames,
   type DebugLogPayload,
   type MqttClientStatePayload,
   type MqttServerClientsPayload,
   type MqttServerStatePayload,
-} from '@/api/messages'
-import DebugConsole from '@/components/DebugConsole.vue'
+} from "@/api/messages";
+import DebugConsole from "@/components/DebugConsole.vue";
+import { hasMessage } from "@/locales";
 defineOptions({ name: "debugging-mqtt" });
 
 /**
@@ -31,35 +31,35 @@ defineOptions({ name: "debugging-mqtt" });
  */
 
 interface ConsoleLine {
-  time: string
-  level: 'info' | 'error'
-  message: string
+  time: string;
+  level: "info" | "error";
+  message: string;
 }
 
 /** 控制台保留的行数上限 */
-const MAX_LINES = 500
+const MAX_LINES = 500;
 
-const nativeBridgeAvailable = isDomainAvailable('native')
+const nativeBridgeAvailable = isDomainAvailable("native");
 
-const { t } = useI18n()
+const { t } = useI18n();
 
-const activeTab = ref<'server' | 'client'>('server')
+const activeTab = ref<"server" | "client">("server");
 
 /** 共享连接配置 */
 const config = reactive({
-  ip: '127.0.0.1',
-  port: '1605',
-  userName: 'admin',
-  password: 'admin888',
+  ip: "127.0.0.1",
+  port: "1605",
+  userName: "admin",
+  password: "admin888",
   /** 是否校验用户名/密码 */
   isValidator: false,
   /** 订阅/发布共用的主题 */
-  topic: 'TestTopic',
+  topic: "TestTopic",
   /** 发布内容 */
-  message: 'client sends message',
+  message: "client sends message",
   /** 是否保留消息 */
   retained: true,
-})
+});
 
 /** Broker 面板 */
 const broker = reactive({
@@ -67,125 +67,154 @@ const broker = reactive({
   persistentSessions: true,
   running: false,
   clients: [] as Array<{ clientId: string; endpoint: string }>,
-})
+});
 
 /** 客户端面板 */
 const client = reactive({
   running: false,
-})
+});
 
 /**
- * 按钮文案按**运行状态**派生，不直接用宿主下发的 `payload.text` ——
- * 那是宿主写死的中文（「停止监听」/「开始监听」/「启动/停止」），
- * 直接用会在英文态下留中文。
+ * 按钮文案按**运行状态**派生 —— 宿主只回 `running`，文案 100% 归前端词条，
+ * 语言切换只在前端生效。
  */
 const brokerButtonText = computed(() =>
-  broker.running ? t('pages.mqttDebug.btnStopListening') : t('pages.mqttDebug.btnStartListening'),
-)
+  broker.running
+    ? t("pages.mqttDebug.btnStopListening")
+    : t("pages.mqttDebug.btnStartListening"),
+);
 
 /** 客户端按钮恒为「启动/停止」（宿主从不改它的文案） */
-const clientButtonText = computed(() => t('pages.mqttDebug.btnStartStop'))
+const clientButtonText = computed(() => t("pages.mqttDebug.btnStartStop"));
 
-const serverLines = ref<ConsoleLine[]>([])
-const clientLines = ref<ConsoleLine[]>([])
+const serverLines = ref<ConsoleLine[]>([]);
+const clientLines = ref<ConsoleLine[]>([]);
 
-let unsubscribers: Array<() => void> = []
+let unsubscribers: Array<() => void> = [];
 
 /** 返回当前时间时间。 */
 function nowTime(): string {
-  const date = new Date()
-  const pad = (value: number): string => String(value).padStart(2, '0')
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+  const date = new Date();
+  const pad = (value: number): string => String(value).padStart(2, "0");
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
 /** 追加行。 */
-function appendLine(target: typeof serverLines, level: 'info' | 'error', message: string): void {
-  const next = [...target.value, { time: nowTime(), level, message }]
-  target.value = next.length > MAX_LINES ? next.slice(next.length - MAX_LINES) : next
+function appendLine(
+  target: typeof serverLines,
+  level: "info" | "error",
+  message: string,
+): void {
+  const next = [...target.value, { time: nowTime(), level, message }];
+  target.value =
+    next.length > MAX_LINES ? next.slice(next.length - MAX_LINES) : next;
 }
 
 onMounted(async () => {
   unsubscribers = [
     onHostEvent<DebugLogPayload>(HostMessageNames.MqttLog, (payload) => {
       if (!payload) {
-        return
+        return;
       }
-      appendLine(payload.source === 'client' ? clientLines : serverLines, payload.level, payload.message)
+      appendLine(
+        payload.source === "client" ? clientLines : serverLines,
+        payload.level,
+        renderLogLine(payload),
+      );
     }),
-    onHostEvent<MqttServerStatePayload>(HostMessageNames.MqttServerState, (payload) => {
-      if (payload) {
-        broker.running = payload.running
-      }
-    }),
-    onHostEvent<MqttServerClientsPayload>(HostMessageNames.MqttServerClients, (payload) => {
-      broker.clients = payload?.clients ?? []
-    }),
-    onHostEvent<MqttClientStatePayload>(HostMessageNames.MqttClientState, (payload) => {
-      if (payload) {
-        client.running = payload.running
-      }
-    }),
-  ]
+    onHostEvent<MqttServerStatePayload>(
+      HostMessageNames.MqttServerState,
+      (payload) => {
+        if (payload) {
+          broker.running = payload.running;
+        }
+      },
+    ),
+    onHostEvent<MqttServerClientsPayload>(
+      HostMessageNames.MqttServerClients,
+      (payload) => {
+        broker.clients = payload?.clients ?? [];
+      },
+    ),
+    onHostEvent<MqttClientStatePayload>(
+      HostMessageNames.MqttClientState,
+      (payload) => {
+        if (payload) {
+          client.running = payload.running;
+        }
+      },
+    ),
+  ];
 
   if (!nativeBridgeAvailable) {
-    return
+    return;
   }
 
   try {
     const [serverState, clientState] = await Promise.all([
       hostApi.mqtt.serverState(),
       hostApi.mqtt.clientState(),
-    ])
+    ]);
     // 只在确实处于开启态时改写状态，避免首屏把按钮文案覆写掉
     if (serverState.running) {
-      broker.running = true
+      broker.running = true;
     }
-    client.running = clientState.running
+    client.running = clientState.running;
   } catch {
     // 对齐失败不阻塞页面
   }
-})
+});
 
 onBeforeUnmount(() => {
   for (const unsubscribe of unsubscribers) {
-    unsubscribe()
+    unsubscribe();
   }
-  unsubscribers = []
+  unsubscribers = [];
 
   // 卸载时：重置 broker 并断开所有客户端
   if (nativeBridgeAvailable) {
-    void hostApi.mqtt.reset().catch(() => undefined)
+    void hostApi.mqtt.reset().catch(() => undefined);
   }
-})
+});
 
-/** 异常转可读文本 */
-function describeCause(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
+/**
+ * 把宿主日志转成一行。
+ * 有 messageKey 且词条存在 → 按当前语言渲染（参数来自宿主 messageParams）；
+ * 否则原样输出宿主 message —— 自由文本（异常原文/路径等）按约定不翻译。
+ */
+function renderLogLine(payload: DebugLogPayload): string {
+  const key = payload.messageKey
+    ? `pages.mqttDebug.log.${payload.messageKey}`
+    : "";
+  if (!key || !hasMessage(key)) return payload.message;
+  return t(key, (payload.messageParams ?? {}) as Record<string, unknown>);
 }
 
 /** 错误提示 */
 function notify(message: string): void {
-  ElMessage.error(t('pages.mqttDebug.friendlyTip', { msg: message }))
+  ElMessage.error(t("pages.mqttDebug.friendlyTip", { msg: message }));
 }
 
 /** Broker：开启 / 停止监听 */
 async function onToggleBroker(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning(t('pages.mqttDebug.bridgeUnavailable'))
-    return
+    ElMessage.warning(t("pages.mqttDebug.bridgeUnavailable"));
+    return;
   }
 
-  serverLines.value = []
+  serverLines.value = [];
 
   if (broker.running) {
     try {
-      const result = await hostApi.mqtt.stopServer()
-      broker.running = result.running
-      broker.clients = []
+      const result = await hostApi.mqtt.stopServer();
+      broker.running = result.running;
+      broker.clients = [];
     } catch (cause: unknown) {
-      ElMessage.error(t('pages.mqttDebug.stopServerFailed', { msg: describeCause(cause) }))
+      ElMessage.error(
+        t("pages.mqttDebug.stopServerFailed", { msg: formatHostError(cause) }),
+      );
     }
-    return
+    return;
   }
 
   try {
@@ -193,23 +222,25 @@ async function onToggleBroker(): Promise<void> {
       config.ip,
       config.port,
       broker.persistentSessions,
-    )
-    broker.running = result.running
+    );
+    broker.running = result.running;
   } catch (cause: unknown) {
     // 失败时回退到「开始监听」
-    broker.running = false
-    ElMessage.error(t('pages.mqttDebug.startServerFailed', { msg: describeCause(cause) }))
+    broker.running = false;
+    ElMessage.error(
+      t("pages.mqttDebug.startServerFailed", { msg: formatHostError(cause) }),
+    );
   }
 }
 
 /** Broker：刷新已连接客户端列表 */
 async function onRefreshClients(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    return
+    return;
   }
   try {
-    const result = await hostApi.mqtt.serverClients()
-    broker.clients = result.clients
+    const result = await hostApi.mqtt.serverClients();
+    broker.clients = result.clients;
   } catch {
     // 忽略
   }
@@ -218,20 +249,22 @@ async function onRefreshClients(): Promise<void> {
 /** 客户端：启动 / 停止 */
 async function onToggleClient(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning(t('pages.mqttDebug.bridgeUnavailable'))
-    return
+    ElMessage.warning(t("pages.mqttDebug.bridgeUnavailable"));
+    return;
   }
 
-  clientLines.value = []
+  clientLines.value = [];
 
   if (client.running) {
     try {
-      const result = await hostApi.mqtt.stopClient()
-      client.running = result.running
+      const result = await hostApi.mqtt.stopClient();
+      client.running = result.running;
     } catch (cause: unknown) {
-      ElMessage.error(t('pages.mqttDebug.stopClientFailed', { msg: describeCause(cause) }))
+      ElMessage.error(
+        t("pages.mqttDebug.stopClientFailed", { msg: formatHostError(cause) }),
+      );
     }
-    return
+    return;
   }
 
   try {
@@ -241,67 +274,69 @@ async function onToggleClient(): Promise<void> {
       config.userName,
       config.password,
       config.isValidator,
-    )
-    client.running = result.running
+    );
+    client.running = result.running;
   } catch (cause: unknown) {
     // 用户名/密码校验失败与连接失败都经同一出口回来
-    notify(describeCause(cause))
+    notify(formatHostError(cause));
   }
 }
 
 /** 客户端：重连（成败看日志） */
 async function onReconnect(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    return
+    return;
   }
   try {
-    const result = await hostApi.mqtt.reconnect()
-    client.running = result.running
+    const result = await hostApi.mqtt.reconnect();
+    client.running = result.running;
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.mqttDebug.reconnectFailed', { msg: describeCause(cause) }))
+    ElMessage.error(
+      t("pages.mqttDebug.reconnectFailed", { msg: formatHostError(cause) }),
+    );
   }
 }
 
 /** 客户端：订阅主题 */
 async function onSubscribe(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    return
+    return;
   }
   try {
-    await hostApi.mqtt.subscribe(config.topic)
+    await hostApi.mqtt.subscribe(config.topic);
   } catch (cause: unknown) {
-    notify(describeCause(cause))
+    notify(formatHostError(cause));
   }
 }
 
 /** 客户端：退订主题 */
 async function onUnsubscribe(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    return
+    return;
   }
   try {
-    await hostApi.mqtt.unsubscribe(config.topic)
+    await hostApi.mqtt.unsubscribe(config.topic);
   } catch (cause: unknown) {
-    notify(describeCause(cause))
+    notify(formatHostError(cause));
   }
 }
 
 /** 客户端：发布消息 */
 async function onPublish(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning(t('pages.mqttDebug.bridgeUnavailable'))
-    return
+    ElMessage.warning(t("pages.mqttDebug.bridgeUnavailable"));
+    return;
   }
   if (!config.message) {
     // 此处只写一行红色日志
-    appendLine(clientLines, 'error', t('pages.mqttDebug.publishEmpty'))
-    return
+    appendLine(clientLines, "error", t("pages.mqttDebug.publishEmpty"));
+    return;
   }
 
   try {
-    await hostApi.mqtt.publish(config.topic, config.message, config.retained)
+    await hostApi.mqtt.publish(config.topic, config.message, config.retained);
   } catch (cause: unknown) {
-    notify(describeCause(cause))
+    notify(formatHostError(cause));
   }
 }
 </script>
@@ -319,33 +354,54 @@ async function onPublish(): Promise<void> {
     <el-tabs v-model="activeTab" class="tabs">
       <el-tab-pane name="server">
         <template #label>
-          <span class="tab-label">{{ t('pages.mqttDebug.tabServer') }}</span>
+          <span class="tab-label">{{ t("pages.mqttDebug.tabServer") }}</span>
         </template>
 
         <div class="pane">
           <el-card shadow="never" class="config">
             <div class="row">
-              <span class="label">{{ t('pages.mqttDebug.labelIpColon') }}</span>
-              <el-input v-model="config.ip" class="ip" :disabled="broker.running" />
-              <span class="label">{{ t('pages.mqttDebug.labelPortColon') }}</span>
-              <el-input v-model="config.port" class="port" :disabled="broker.running" />
-              <el-button type="primary" @click="onToggleBroker">{{ brokerButtonText }}</el-button>
-              <el-button @click="activeTab = 'client'">{{ t('pages.mqttDebug.btnStartClient') }}</el-button>
+              <span class="label">{{ t("pages.mqttDebug.labelIpColon") }}</span>
+              <el-input
+                v-model="config.ip"
+                class="ip"
+                :disabled="broker.running"
+              />
+              <span class="label">{{
+                t("pages.mqttDebug.labelPortColon")
+              }}</span>
+              <el-input
+                v-model="config.port"
+                class="port"
+                :disabled="broker.running"
+              />
+              <el-button type="primary" @click="onToggleBroker">{{
+                brokerButtonText
+              }}</el-button>
+              <el-button @click="activeTab = 'client'">{{
+                t("pages.mqttDebug.btnStartClient")
+              }}</el-button>
               <span class="state">
                 <i class="dot" :class="{ on: broker.running }" />
                 {{
                   broker.running
-                    ? t('pages.mqttDebug.runningWithClients', { count: broker.clients.length })
-                    : t('pages.mqttDebug.notRunning')
+                    ? t("pages.mqttDebug.runningWithClients", {
+                        count: broker.clients.length,
+                      })
+                    : t("pages.mqttDebug.notRunning")
                 }}
               </span>
             </div>
             <div class="row hint">
-              <el-checkbox v-model="broker.persistentSessions" :disabled="broker.running">
-                {{ t('pages.mqttDebug.keepSession') }}
+              <el-checkbox
+                v-model="broker.persistentSessions"
+                :disabled="broker.running"
+              >
+                {{ t("pages.mqttDebug.keepSession") }}
               </el-checkbox>
-              <el-button link type="primary" @click="onRefreshClients">{{ t('pages.mqttDebug.btnRefreshClients') }}</el-button>
-              <span class="tip">{{ t('pages.mqttDebug.tipSession') }}</span>
+              <el-button link type="primary" @click="onRefreshClients">{{
+                t("pages.mqttDebug.btnRefreshClients")
+              }}</el-button>
+              <span class="tip">{{ t("pages.mqttDebug.tipSession") }}</span>
             </div>
           </el-card>
 
@@ -353,13 +409,19 @@ async function onPublish(): Promise<void> {
             <el-card shadow="never" class="clients">
               <template #header>
                 <div class="card-title">
-                  <span>{{ t('pages.mqttDebug.connectedClientsTitle') }}</span>
+                  <span>{{ t("pages.mqttDebug.connectedClientsTitle") }}</span>
                   <span class="count">{{ broker.clients.length }}</span>
                 </div>
               </template>
-              <div v-if="broker.clients.length === 0" class="empty">{{ t('pages.mqttDebug.noClients') }}</div>
+              <div v-if="broker.clients.length === 0" class="empty">
+                {{ t("pages.mqttDebug.noClients") }}
+              </div>
               <ul v-else class="client-list">
-                <li v-for="item in broker.clients" :key="item.clientId" class="client-row">
+                <li
+                  v-for="item in broker.clients"
+                  :key="item.clientId"
+                  class="client-row"
+                >
                   <span class="conn-id">{{ item.clientId }}</span>
                   <span class="addr">{{ item.endpoint }}</span>
                 </li>
@@ -367,7 +429,10 @@ async function onPublish(): Promise<void> {
             </el-card>
 
             <el-card shadow="never" class="console-card">
-              <DebugConsole :lines="serverLines" :placeholder="t('pages.mqttDebug.placeholderServer')" />
+              <DebugConsole
+                :lines="serverLines"
+                :placeholder="t('pages.mqttDebug.placeholderServer')"
+              />
             </el-card>
           </div>
         </div>
@@ -375,7 +440,7 @@ async function onPublish(): Promise<void> {
 
       <el-tab-pane name="client">
         <template #label>
-          <span class="tab-label">{{ t('pages.mqttDebug.tabClient') }}</span>
+          <span class="tab-label">{{ t("pages.mqttDebug.tabClient") }}</span>
         </template>
 
         <div class="mqttx">
@@ -383,28 +448,48 @@ async function onPublish(): Promise<void> {
             <el-card shadow="never" class="side-card">
               <template #header>
                 <div class="card-title">
-                  <span>{{ t('pages.mqttDebug.cardConnection') }}</span>
+                  <span>{{ t("pages.mqttDebug.cardConnection") }}</span>
                   <span class="state">
                     <i class="dot" :class="{ on: client.running }" />
-                    {{ client.running ? t('pages.mqttDebug.connected') : t('pages.mqttDebug.notConnected') }}
+                    {{
+                      client.running
+                        ? t("pages.mqttDebug.connected")
+                        : t("pages.mqttDebug.notConnected")
+                    }}
                   </span>
                 </div>
               </template>
 
               <div class="field">
-                <span class="label">{{ t('pages.mqttDebug.labelIp') }}</span>
-                <el-input v-model="config.ip" class="ip" :disabled="client.running" />
+                <span class="label">{{ t("pages.mqttDebug.labelIp") }}</span>
+                <el-input
+                  v-model="config.ip"
+                  class="ip"
+                  :disabled="client.running"
+                />
               </div>
               <div class="field">
-                <span class="label">{{ t('pages.mqttDebug.labelPort') }}</span>
-                <el-input v-model="config.port" class="port" :disabled="client.running" />
+                <span class="label">{{ t("pages.mqttDebug.labelPort") }}</span>
+                <el-input
+                  v-model="config.port"
+                  class="port"
+                  :disabled="client.running"
+                />
               </div>
               <div class="field">
-                <span class="label">{{ t('pages.mqttDebug.labelUserName') }}</span>
-                <el-input v-model="config.userName" class="username" :disabled="client.running" />
+                <span class="label">{{
+                  t("pages.mqttDebug.labelUserName")
+                }}</span>
+                <el-input
+                  v-model="config.userName"
+                  class="username"
+                  :disabled="client.running"
+                />
               </div>
               <div class="field">
-                <span class="label">{{ t('pages.mqttDebug.labelPassword') }}</span>
+                <span class="label">{{
+                  t("pages.mqttDebug.labelPassword")
+                }}</span>
                 <el-input
                   v-model="config.password"
                   class="password"
@@ -414,40 +499,57 @@ async function onPublish(): Promise<void> {
                 />
               </div>
               <el-checkbox v-model="config.isValidator" class="validator">
-                {{ t('pages.mqttDebug.optValidator') }}
+                {{ t("pages.mqttDebug.optValidator") }}
               </el-checkbox>
 
               <div class="actions">
-                <el-button type="primary" @click="onToggleClient">{{ clientButtonText }}</el-button>
-                <el-button :disabled="!client.running" @click="onReconnect">{{ t('pages.mqttDebug.btnReconnect') }}</el-button>
+                <el-button type="primary" @click="onToggleClient">{{
+                  clientButtonText
+                }}</el-button>
+                <el-button :disabled="!client.running" @click="onReconnect">{{
+                  t("pages.mqttDebug.btnReconnect")
+                }}</el-button>
               </div>
             </el-card>
 
             <el-card shadow="never" class="side-card">
               <template #header>
-                <span>{{ t('pages.mqttDebug.cardTopic') }}</span>
+                <span>{{ t("pages.mqttDebug.cardTopic") }}</span>
               </template>
 
               <el-input v-model="config.topic" placeholder="TestTopic" />
               <div class="actions">
-                <el-button type="warning" @click="onSubscribe">{{ t('pages.mqttDebug.btnSubscribe') }}</el-button>
-                <el-button type="danger" @click="onUnsubscribe">{{ t('pages.mqttDebug.btnUnsubscribe') }}</el-button>
+                <el-button type="warning" @click="onSubscribe">{{
+                  t("pages.mqttDebug.btnSubscribe")
+                }}</el-button>
+                <el-button type="danger" @click="onUnsubscribe">{{
+                  t("pages.mqttDebug.btnUnsubscribe")
+                }}</el-button>
               </div>
-              <p class="tip">{{ t('pages.mqttDebug.tipSubscribe') }}</p>
+              <p class="tip">{{ t("pages.mqttDebug.tipSubscribe") }}</p>
             </el-card>
           </div>
 
           <div class="main">
             <el-card shadow="never" class="console-card">
-              <DebugConsole :lines="clientLines" :placeholder="t('pages.mqttDebug.placeholderClient')" />
+              <DebugConsole
+                :lines="clientLines"
+                :placeholder="t('pages.mqttDebug.placeholderClient')"
+              />
             </el-card>
 
             <el-card shadow="never" class="publish">
               <div class="row">
-                <span class="label">{{ t('pages.mqttDebug.labelTopicColon') }}</span>
+                <span class="label">{{
+                  t("pages.mqttDebug.labelTopicColon")
+                }}</span>
                 <el-input v-model="config.topic" class="topic" />
-                <el-checkbox v-model="config.retained">{{ t('pages.mqttDebug.optRetained') }}</el-checkbox>
-                <el-button type="primary" @click="onPublish">{{ t('pages.mqttDebug.btnPublish') }}</el-button>
+                <el-checkbox v-model="config.retained">{{
+                  t("pages.mqttDebug.optRetained")
+                }}</el-checkbox>
+                <el-button type="primary" @click="onPublish">{{
+                  t("pages.mqttDebug.btnPublish")
+                }}</el-button>
               </div>
               <el-input
                 v-model="config.message"
@@ -694,6 +796,7 @@ async function onPublish(): Promise<void> {
 }
 
 .payload :deep(textarea) {
-  font-family: Consolas, 'Courier New', monospace;
+  font-family: Consolas, "Courier New", monospace;
 }
 </style>
+

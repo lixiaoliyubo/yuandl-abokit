@@ -130,15 +130,15 @@ public sealed class TcpDebugServer : IDisposable
         if (!IPAddress.TryParse(address, out IPAddress? parsed))
         {
             // IP 解析失败时明确报错并记日志（不静默失败）
-            _log(TcpLogEntry.Error($"无法解析监听 IP 地址：{address}"));
-            return TcpOperationResult.Fail("InvalidIp", $"无法解析监听 IP 地址：{address}");
+            _log(TcpLogEntry.ErrorKey("pages.socketDebug.log.invalidListenIp", ("address", address)));
+            return TcpOperationResult.Fail("InvalidIp", string.Empty);
         }
 
         lock (_gate)
         {
             if (_listener is not null)
             {
-                return TcpOperationResult.Fail("AlreadyRunning", "服务已在监听中");
+                return TcpOperationResult.Fail("AlreadyRunning", string.Empty);
             }
 
             try
@@ -154,13 +154,14 @@ public sealed class TcpDebugServer : IDisposable
             }
             catch (Exception ex)
             {
-                _log(TcpLogEntry.Error($"Socket服务启动失败，错误信息：{ex.Message}"));
+                _log(TcpLogEntry.ErrorKey("pages.socketDebug.log.serverStartFailed", ("detail", ex.Message)));
                 return TcpOperationResult.Fail("StartFailed", ex.Message);
             }
         }
 
         // Start 成功后再打印监听内容
-        _log(TcpLogEntry.Info($"Socket服务端已开启并监听，IP：{_address} 端口：{_port}"));
+        _log(TcpLogEntry.InfoKey("pages.socketDebug.log.serverListening",
+            ("ip", _address), ("port", _port)));
         return TcpOperationResult.Success;
     }
 
@@ -189,7 +190,7 @@ public sealed class TcpDebugServer : IDisposable
 
         if (listener is null)
         {
-            return TcpOperationResult.Fail("NotRunning", "服务未在监听中");
+            return TcpOperationResult.Fail("NotRunning", string.Empty);
         }
 
         try
@@ -227,7 +228,7 @@ public sealed class TcpDebugServer : IDisposable
         }
 
         cts?.Dispose();
-        _log(TcpLogEntry.Info("Socket服务关闭"));
+        _log(TcpLogEntry.InfoKey("pages.socketDebug.log.serverClosed"));
         RaiseClientsChanged();
         return TcpOperationResult.Success;
     }
@@ -247,25 +248,24 @@ public sealed class TcpDebugServer : IDisposable
     {
         if (string.IsNullOrEmpty(message))
         {
-            _log(TcpLogEntry.Error("发送信息不可为空！"));
-            return TcpOperationResult.Fail("EmptyMessage", "发送信息不可为空！");
+            _log(TcpLogEntry.ErrorKey("pages.socketDebug.log.sendEmpty"));
+            return TcpOperationResult.Fail("EmptyMessage", string.Empty);
         }
 
         // 广播内容带终止符
         byte[] bytes = Encoding.UTF8.GetBytes(message + "\r\n");
 
-        var builder = new StringBuilder();
-        builder.AppendLine(string.Concat("TCPServer服务器广播了内容：“", message, "”"));
+        _log(TcpLogEntry.InfoKey("pages.socketDebug.log.broadcastStart", ("message", message)));
 
         Connection[] snapshot = _connections.Values.OrderBy(c => c.Sequence).ToArray();
-        builder.AppendLine($"  客户端个数为{snapshot.Length}；客户端接收结果如下：");
+        _log(TcpLogEntry.InfoKey("pages.socketDebug.log.broadcastClients", ("count", snapshot.Length)));
 
         foreach (Connection conn in snapshot)
         {
             if (!conn.IsAlive || !_connections.ContainsKey(conn.Id))
             {
                 // 连接已断开
-                builder.AppendLine(string.Concat($"    客户端[{conn.Id}]", ",接收结果：失败！连接已断开！"));
+                _log(TcpLogEntry.InfoKey("pages.socketDebug.log.broadcastClientClosed", ("connId", conn.Id)));
                 continue;
             }
 
@@ -275,12 +275,11 @@ public sealed class TcpDebugServer : IDisposable
             }
             catch (Exception ex)
             {
-                builder.AppendLine(string.Concat($"    客户端[{conn.Id}]", ",接收结果：失败！ 错误信息：", ex.Message));
+                _log(TcpLogEntry.ErrorKey("pages.socketDebug.log.broadcastClientFailed",
+                    ("connId", conn.Id), ("detail", ex.Message)));
             }
         }
 
-        // 整块日志正文内嵌换行、只带一个时间戳前缀
-        _log(TcpLogEntry.Info(builder.ToString()));
         return TcpOperationResult.Success;
     }
 
@@ -325,7 +324,7 @@ public sealed class TcpDebugServer : IDisposable
             }
             catch (SocketException ex)
             {
-                _log(TcpLogEntry.Error($"接受连接失败，错误信息：{ex.Message}"));
+                _log(TcpLogEntry.ErrorKey("pages.socketDebug.log.acceptFailed", ("detail", ex.Message)));
                 continue;
             }
 
@@ -346,7 +345,8 @@ public sealed class TcpDebugServer : IDisposable
 
             // 加入列表并打印
             RaiseClientsChanged();
-            _log(TcpLogEntry.Info($"新的Socket Client IP：{ip} 端口：{port} connId：{connId}"));
+            _log(TcpLogEntry.InfoKey("pages.socketDebug.log.clientConnected",
+                ("ip", ip), ("port", port), ("connId", connId)));
 
             _ = Task.Run(() => ReadLoopAsync(conn, token), CancellationToken.None);
         }
@@ -392,7 +392,7 @@ public sealed class TcpDebugServer : IDisposable
         }
         catch (Exception ex)
         {
-            _log(TcpLogEntry.Error(ex.Message));
+            _log(TcpLogEntry.ErrorKey("pages.socketDebug.log.serverError", ("detail", ex.Message)));
             CloseConnection(conn, errorCode: 10054);
         }
     }
@@ -410,7 +410,7 @@ public sealed class TcpDebugServer : IDisposable
 
         if (conn.Pending.Count > MaxPendingBytes)
         {
-            _log(TcpLogEntry.Error($"接收缓冲超过 {MaxPendingBytes} 字节仍未收到包终止符，连接被关闭。"));
+            _log(TcpLogEntry.ErrorKey("pages.socketDebug.log.payloadTooLarge", ("limit", MaxPendingBytes)));
             CloseConnection(conn, errorCode: 10054);
             return;
         }
@@ -427,7 +427,7 @@ public sealed class TcpDebugServer : IDisposable
             conn.Pending.RemoveRange(0, index + Terminator.Length);
 
             // 收到一条完整消息
-            _log(TcpLogEntry.Info($"接收的数据：{payload}"));
+            _log(TcpLogEntry.InfoKey("pages.socketDebug.log.received", ("payload", payload)));
 
             try
             {
@@ -441,7 +441,7 @@ public sealed class TcpDebugServer : IDisposable
             }
             catch (Exception ex)
             {
-                _log(TcpLogEntry.Error(ex.Message));
+                _log(TcpLogEntry.ErrorKey("pages.socketDebug.log.serverError", ("detail", ex.Message)));
                 return;
             }
         }
@@ -476,13 +476,12 @@ public sealed class TcpDebugServer : IDisposable
         conn.Stream.Write(data, 0, data.Length);
         conn.Stream.Flush();
 
-        _log(TcpLogEntry.Info(string.Format(
-            "TCP服务器发送数据到客户端[{0}]{1}:{2};数据内容[长度{3}]：{4}",
-            conn.Id,
-            _address,
-            _port,
-            data.Length,
-            loggedText ?? Encoding.UTF8.GetString(data))));
+        _log(TcpLogEntry.InfoKey("pages.socketDebug.log.sent",
+            ("connId", conn.Id),
+            ("ip", _address),
+            ("port", _port),
+            ("length", data.Length),
+            ("payload", loggedText ?? Encoding.UTF8.GetString(data))));
     }
 
     /// <summary>
@@ -503,23 +502,23 @@ public sealed class TcpDebugServer : IDisposable
         if (existed)
         {
             _log(removed
-                ? TcpLogEntry.Info($"SocketClientList成功移除connId：{conn.Id}")
-                : TcpLogEntry.Info($"SocketClientList移除失败connId：{conn.Id}"));
+                ? TcpLogEntry.InfoKey("pages.socketDebug.log.clientRemoved", ("connId", conn.Id))
+                : TcpLogEntry.InfoKey("pages.socketDebug.log.clientRemoveMissing", ("connId", conn.Id)));
         }
         else
         {
-            // 原文即为 SocketClientListr（多一个 r 的笔误），照原样保留
-            _log(TcpLogEntry.Info($"SocketClientListr找不到connId：{conn.Id}"));
+            _log(TcpLogEntry.InfoKey("pages.socketDebug.log.clientNotFound", ("connId", conn.Id)));
         }
 
-        string errorMsg = errorCode switch
+        string reasonKey = errorCode switch
         {
-            0 => "客户端主动断开",
-            10054 => "客户端异常断开",
+            0 => "pages.socketDebug.reason.clientClosed",
+            10054 => "pages.socketDebug.reason.abnormal",
             _ => string.Empty,
         };
 
-        _log(TcpLogEntry.Info($"Socket Client连接断开 connId：{conn.Id} errorCode：{errorCode} {errorMsg}"));
+        _log(TcpLogEntry.InfoKey("pages.socketDebug.log.closed",
+            ("connId", conn.Id), ("code", errorCode), ("reason", reasonKey)));
 
         conn.Dispose();
         RaiseClientsChanged();

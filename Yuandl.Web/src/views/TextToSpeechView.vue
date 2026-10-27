@@ -1,12 +1,15 @@
 <script setup lang="ts">
-
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
-import { hostApi } from '@/api/host'
-import { HostMessageNames, type TtsStatePayload, type TtsVoicePayload } from '@/api/messages'
-import { HostCallError, onHostEvent } from '@/api/bridge'
-import { useLocalSpeech } from '@/composables/useLocalSpeech'
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { ElMessage } from "element-plus";
+import { hostApi } from "@/api/host";
+import {
+  HostMessageNames,
+  type TtsStatePayload,
+  type TtsVoicePayload,
+} from "@/api/messages";
+import { HostCallError, onHostEvent, formatHostError } from "@/api/bridge";
+import { useLocalSpeech } from "@/composables/useLocalSpeech";
 defineOptions({ name: "string-texttospeech" });
 
 /**
@@ -27,119 +30,138 @@ defineOptions({ name: "string-texttospeech" });
  */
 
 /* ---- 数据 ---- */
-const { t, locale } = useI18n()
+const { t, locale } = useI18n();
 
 /** 示例文本：英文态给英文样例（否则朗读的是另一种语言） */
 const sampleText = computed(() =>
-  locale.value === 'en-US' ? t('pages.textToSpeech.sampleTextEn') : t('pages.textToSpeech.sampleText'),
-)
+  locale.value === "en-US"
+    ? t("pages.textToSpeech.sampleTextEn")
+    : t("pages.textToSpeech.sampleText"),
+);
 
-const inputValue = ref(sampleText.value)
-const gender = ref<'Female' | 'Male'>('Female')
-const voiceLocale = ref('')
-const shortName = ref('')
-const volume = ref(80)
-const rate = ref(0)
-const savePath = ref('')
-const batchDirPath = ref('')
+const inputValue = ref(sampleText.value);
+const gender = ref<"Female" | "Male">("Female");
+const voiceLocale = ref("");
+const shortName = ref("");
+const volume = ref(80);
+const rate = ref(0);
+const savePath = ref("");
+const batchDirPath = ref("");
 
-const voices = ref<TtsVoicePayload[]>([])
-const state = ref<TtsStatePayload>({ playing: false, batchRunning: false, progress: '' })
+const voices = ref<TtsVoicePayload[]>([]);
+const state = ref<TtsStatePayload>({
+  playing: false,
+  batchRunning: false,
+});
+
+/** 批量进度文案：宿主只回 messageKey 后缀 + 参数，文案归前端词条。 */
+const progressText = computed(() =>
+  state.value.progressKey
+    ? t(
+        `pages.textToSpeech.batchProgress.${state.value.progressKey}`,
+        state.value.progressParams ?? {},
+      )
+    : "",
+);
 
 /* ---- 本机语音兜底（仅「试听」；下载/批量不降级） ---- */
-const localSpeech = useLocalSpeech()
-const localSpeaking = ref(false)
+const localSpeech = useLocalSpeech();
+const localSpeaking = ref(false);
 
 /** 播放按钮的「是否正在出声」：在线合成与本机兜底共用一个状态（用户不必知道走的是哪条路）。 */
-const playing = computed(() => state.value.playing || localSpeaking.value)
+const playing = computed(() => state.value.playing || localSpeaking.value);
 
 /* ---- 三级联动（旧 Gender/Locale setter 的等价物） ---- */
 /** 音色所在地的括号：中文用全角，英文用半角 */
-const countryParen = computed(() => (locale.value === 'en-US' ? ' (' : '（'))
-const countryParenEnd = computed(() => (locale.value === 'en-US' ? ')' : '）'))
+const countryParen = computed(() => (locale.value === "en-US" ? " (" : "（"));
+const countryParenEnd = computed(() => (locale.value === "en-US" ? ")" : "）"));
 
 const localeOptions = computed(() => {
-  const seen = new Set<string>()
+  const seen = new Set<string>();
   return voices.value
     .filter((v) => v.gender === gender.value)
     .filter((v) => {
-      if (seen.has(v.locale)) return false
-      seen.add(v.locale)
-      return true
+      if (seen.has(v.locale)) return false;
+      seen.add(v.locale);
+      return true;
     })
-    .map((v) => ({ value: v.locale, text: `${v.country}${countryParen.value}${v.locale}${countryParenEnd.value}` }))
-})
+    .map((v) => ({
+      value: v.locale,
+      text: `${v.country}${countryParen.value}${v.locale}${countryParenEnd.value}`,
+    }));
+});
 
 const voiceOptions = computed(() => {
-  const seen = new Set<string>()
+  const seen = new Set<string>();
   return voices.value
     .filter((v) => v.gender === gender.value && v.locale === voiceLocale.value)
     .filter((v) => {
-      if (seen.has(v.shortName)) return false
-      seen.add(v.shortName)
-      return true
+      if (seen.has(v.shortName)) return false;
+      seen.add(v.shortName);
+      return true;
     })
-    .map((v) => ({ value: v.shortName, text: v.shortName }))
-})
+    .map((v) => ({ value: v.shortName, text: v.shortName }));
+});
 
 /** 响应性别改变事件。 */
 function onGenderChange(): void {
   // 旧 Gender setter：Locales.Clear() 并重建（不重置 locale/voice，交给用户重选）
   if (!localeOptions.value.some((o) => o.value === voiceLocale.value)) {
-    voiceLocale.value = ''
-    shortName.value = ''
+    voiceLocale.value = "";
+    shortName.value = "";
   }
 }
 
 /** 响应语言改变事件。 */
 function onLocaleChange(): void {
   // 旧 Locale setter：重建 VoiceComboBox 并自动选中第一项
-  voiceOptions.value // 触发重算
-  shortName.value = voiceOptions.value[0]?.value ?? ''
+  voiceOptions.value; // 触发重算
+  shortName.value = voiceOptions.value[0]?.value ?? "";
 }
 
 /* ---- 文件对话框过滤器（`|` 由页面拼，词条里不存竖线） ---- */
-const openFileFilter = computed(() =>  [
-    t('pages.textToSpeech.pickFilterText'),
-    t('pages.textToSpeech.pickFilterTextPattern'),
-    t('pages.textToSpeech.pickFilterAll'),
-    t('pages.textToSpeech.pickFilterAllPattern'),
-  ].join('|'),
-)
+const openFileFilter = computed(() =>
+  [
+    t("pages.textToSpeech.pickFilterText"),
+    t("pages.textToSpeech.pickFilterTextPattern"),
+    t("pages.textToSpeech.pickFilterAll"),
+    t("pages.textToSpeech.pickFilterAllPattern"),
+  ].join("|"),
+);
 
 const saveAudioFilter = computed(() =>
   [
-    t('pages.textToSpeech.pickFilterAudioAll'),
-    t('pages.textToSpeech.pickFilterAudioAllPattern'),
-    t('pages.textToSpeech.pickFilterMp3'),
-    t('pages.textToSpeech.pickFilterMp3Pattern'),
-    t('pages.textToSpeech.pickFilterWav'),
-    t('pages.textToSpeech.pickFilterWavPattern'),
-    t('pages.textToSpeech.pickFilterFlac'),
-    t('pages.textToSpeech.pickFilterFlacPattern'),
-    t('pages.textToSpeech.pickFilterAac'),
-    t('pages.textToSpeech.pickFilterAacPattern'),
-    t('pages.textToSpeech.pickFilterOgg'),
-    t('pages.textToSpeech.pickFilterOggPattern'),
-  ].join('|'),
-)
+    t("pages.textToSpeech.pickFilterAudioAll"),
+    t("pages.textToSpeech.pickFilterAudioAllPattern"),
+    t("pages.textToSpeech.pickFilterMp3"),
+    t("pages.textToSpeech.pickFilterMp3Pattern"),
+    t("pages.textToSpeech.pickFilterWav"),
+    t("pages.textToSpeech.pickFilterWavPattern"),
+    t("pages.textToSpeech.pickFilterFlac"),
+    t("pages.textToSpeech.pickFilterFlacPattern"),
+    t("pages.textToSpeech.pickFilterAac"),
+    t("pages.textToSpeech.pickFilterAacPattern"),
+    t("pages.textToSpeech.pickFilterOgg"),
+    t("pages.textToSpeech.pickFilterOggPattern"),
+  ].join("|"),
+);
 
 /** 🔴 标签列宽随语言变（英文标签更长） */
-const labelWidth = computed(() => (locale.value === 'en-US' ? '96px' : '70px'))
+const labelWidth = computed(() => (locale.value === "en-US" ? "96px" : "70px"));
 
 /* ---- 命令 ---- */
 async function onPlay(): Promise<void> {
   if (playing.value) {
     // 在线与兜底共用同一个「停止」入口；用户按停止时两条路都打断（各自幂等）
-    localSpeech.stop()
-    localSpeaking.value = false
-    if (state.value.playing) state.value = await hostApi.tts.stop()
-    return
+    localSpeech.stop();
+    localSpeaking.value = false;
+    if (state.value.playing) state.value = await hostApi.tts.stop();
+    return;
   }
   if (!voiceLocale.value || !shortName.value) {
     // 旧提示逐字
-    ElMessage.warning(t('pages.textToSpeech.selectVoiceFirst'))
-    return
+    ElMessage.warning(t("pages.textToSpeech.selectVoiceFirst"));
+    return;
   }
   try {
     state.value = await hostApi.tts.play({
@@ -148,10 +170,10 @@ async function onPlay(): Promise<void> {
       rate: rate.value,
       volume: volume.value,
       savePath: savePath.value.trim() || undefined,
-    })
+    });
   } catch (err) {
     // 在线合成不可用 → 本机语音兜底；兜底也接不下就原样报错（不再「点了没反应」）
-    if (!(await tryLocalFallback(err))) ElMessage.error(describeError(err))
+    if (!(await tryLocalFallback(err))) ElMessage.error(describeError(err));
   }
 }
 
@@ -162,43 +184,52 @@ async function onPlay(): Promise<void> {
  */
 async function tryLocalFallback(err: unknown): Promise<boolean> {
   // 只有「服务不可用」这一类才降级；参数非法、磁盘写失败等应让用户看到真实原因
-  if (!(err instanceof HostCallError) || err.code !== 'TtsSynthesisUnavailable') return false
-  if (!localSpeech.supported) return false
+  if (!(err instanceof HostCallError) || err.code !== "TtsSynthesisUnavailable")
+    return false;
+  if (!localSpeech.supported) return false;
 
   // 桥接回传的 gender 是宽松 string，这里收窄成联合类型（取不到就当未指定，交由 pickVoice 择优）
-  const raw = voices.value.find((v) => v.shortName === shortName.value)?.gender
-  const gender = raw === 'Female' || raw === 'Male' ? raw : undefined
-  const voice = await localSpeech.pickVoice(voiceLocale.value, gender)
-  if (!voice) return false
+  const raw = voices.value.find((v) => v.shortName === shortName.value)?.gender;
+  const gender = raw === "Female" || raw === "Male" ? raw : undefined;
+  const voice = await localSpeech.pickVoice(voiceLocale.value, gender);
+  if (!voice) return false;
 
-  ElMessage.warning(t('pages.textToSpeech.localFallbackWarn', { voice: voice.name }))
-  localSpeaking.value = true
+  ElMessage.warning(
+    t("pages.textToSpeech.localFallbackWarn", { voice: voice.name }),
+  );
+  localSpeaking.value = true;
   try {
     const result = await localSpeech.speak(
       inputValue.value,
-      { locale: voiceLocale.value, gender, rate: rate.value, volume: volume.value },
+      {
+        locale: voiceLocale.value,
+        gender,
+        rate: rate.value,
+        volume: volume.value,
+      },
       voice,
-    )
-    if (result === 'error') ElMessage.error(t('pages.textToSpeech.localSpeakFailed'))
+    );
+    if (result === "error")
+      ElMessage.error(t("pages.textToSpeech.localSpeakFailed"));
   } finally {
-    localSpeaking.value = false
+    localSpeaking.value = false;
   }
-  return true
+  return true;
 }
 
 /** 响应批量事件。 */
 async function onBatch(): Promise<void> {
   if (state.value.batchRunning) {
-    state.value = await hostApi.tts.batchStop()
-    return
+    state.value = await hostApi.tts.batchStop();
+    return;
   }
   if (!voiceLocale.value || !shortName.value) {
-    ElMessage.warning(t('pages.textToSpeech.selectVoiceFirst'))
-    return
+    ElMessage.warning(t("pages.textToSpeech.selectVoiceFirst"));
+    return;
   }
   if (!batchDirPath.value.trim()) {
-    ElMessage.warning(t('pages.textToSpeech.selectBatchDir'))
-    return
+    ElMessage.warning(t("pages.textToSpeech.selectBatchDir"));
+    return;
   }
   try {
     state.value = await hostApi.tts.batchStart({
@@ -206,19 +237,19 @@ async function onBatch(): Promise<void> {
       shortName: shortName.value,
       rate: rate.value,
       volume: volume.value,
-    })
+    });
   } catch (err) {
-    ElMessage.error(describeError(err))
+    ElMessage.error(describeError(err));
   }
 }
 
 /** 响应粘贴事件。 */
 async function onPaste(): Promise<void> {
   try {
-    const r = await hostApi.native.readClipboardText()
-    if (r.text) inputValue.value = r.text
+    const r = await hostApi.native.readClipboardText();
+    if (r.text) inputValue.value = r.text;
   } catch (err) {
-    ElMessage.error(describeError(err))
+    ElMessage.error(describeError(err));
   }
 }
 
@@ -226,14 +257,16 @@ async function onPaste(): Promise<void> {
 async function onOpenFile(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
-      title: t('pages.textToSpeech.openFileTitle'),
+      title: t("pages.textToSpeech.openFileTitle"),
       filter: openFileFilter.value,
-    })
-    if (picked.canceled || picked.paths.length === 0) return
-    const content = await hostApi.file.readText(picked.paths[0])
-    inputValue.value = content.text
+    });
+    if (picked.canceled || picked.paths.length === 0) return;
+    const content = await hostApi.file.readText(picked.paths[0]);
+    inputValue.value = content.text;
   } catch (err) {
-    ElMessage.error(t('pages.textToSpeech.readFileError', { msg: describeError(err) }))
+    ElMessage.error(
+      t("pages.textToSpeech.readFileError", { msg: describeError(err) }),
+    );
   }
 }
 
@@ -241,111 +274,168 @@ async function onOpenFile(): Promise<void> {
 async function onDownload(): Promise<void> {
   try {
     const picked = await hostApi.file.pickSave({
-      title: t('pages.textToSpeech.saveAudioTitle'),
+      title: t("pages.textToSpeech.saveAudioTitle"),
       filter: saveAudioFilter.value,
-    })
-    if (picked.canceled || !picked.path) return
-    await hostApi.tts.downloadAudio(picked.path)
-    ElMessage.success(t('pages.textToSpeech.saved'))
+    });
+    if (picked.canceled || !picked.path) return;
+    await hostApi.tts.downloadAudio(picked.path);
+    ElMessage.success(t("pages.textToSpeech.saved"));
   } catch (err) {
-    ElMessage.warning(describeError(err))
+    ElMessage.warning(describeError(err));
   }
 }
 
 /** 响应选择目录事件。 */
-async function onSelectDir(which: 'save' | 'batch'): Promise<void> {
+async function onSelectDir(which: "save" | "batch"): Promise<void> {
   try {
     const picked = await hostApi.file.pickFolder({
       title:
-        which === 'save'
-          ? t('pages.textToSpeech.pickSaveDirTitle')
-          : t('pages.textToSpeech.pickBatchDirTitle'),
-    })
-    if (picked.canceled || !picked.path) return
-    if (which === 'save') savePath.value = picked.path
-    else batchDirPath.value = picked.path
+        which === "save"
+          ? t("pages.textToSpeech.pickSaveDirTitle")
+          : t("pages.textToSpeech.pickBatchDirTitle"),
+    });
+    if (picked.canceled || !picked.path) return;
+    if (which === "save") savePath.value = picked.path;
+    else batchDirPath.value = picked.path;
   } catch (err) {
-    ElMessage.error(describeError(err))
+    ElMessage.error(describeError(err));
   }
 }
 
 /** 描述错误。 */
 function describeError(err: unknown): string {
-  return err instanceof Error ? err.message : String(err)
+  return formatHostError(err);
 }
 
 /* ---- 生命周期 ---- */
-const disposers: Array<() => void> = []
+const disposers: Array<() => void> = [];
 
 onMounted(async () => {
-  disposers.push(onHostEvent<TtsStatePayload>(HostMessageNames.TtsState, (s) => (state.value = s)))
+  disposers.push(
+    onHostEvent<TtsStatePayload>(
+      HostMessageNames.TtsState,
+      (s) => (state.value = s),
+    ),
+  );
   try {
-    voices.value = await hostApi.tts.getVoices()
-    voiceLocale.value = 'zh-CN'
-    onLocaleChange()
+    voices.value = await hostApi.tts.getVoices();
+    voiceLocale.value = "zh-CN";
+    onLocaleChange();
   } catch (err) {
-    ElMessage.error(describeError(err))
+    ElMessage.error(describeError(err));
   }
-})
+});
 
 onUnmounted(() => {
-  for (const dispose of disposers) dispose()
+  for (const dispose of disposers) dispose();
   // 离开页面时打断本机兜底朗读，避免声音跟着用户跑到别的页
-  localSpeech.stop()
-})
+  localSpeech.stop();
+});
 </script>
 
 <template>
   <div class="tts-page">
     <div class="tts-columns" :style="{ '--tts-label-w': labelWidth }">
       <!-- 左栏：基本设置 + 批量操作 -->
-      <div class="tts-left">        <el-card shadow="never" class="tts-card">
-          <template #header>{{ t('pages.textToSpeech.basicSettings') }}</template>
+      <div class="tts-left">
+        <el-card shadow="never" class="tts-card">
+          <template #header>{{
+            t("pages.textToSpeech.basicSettings")
+          }}</template>
           <div class="form-row">
-            <span class="form-label">{{ t('pages.textToSpeech.gender') }}</span>
+            <span class="form-label">{{ t("pages.textToSpeech.gender") }}</span>
             <el-radio-group v-model="gender" @change="onGenderChange">
-              <el-radio-button value="Female">{{ t('pages.textToSpeech.female') }}</el-radio-button>
-              <el-radio-button value="Male">{{ t('pages.textToSpeech.male') }}</el-radio-button>
+              <el-radio-button value="Female">{{
+                t("pages.textToSpeech.female")
+              }}</el-radio-button>
+              <el-radio-button value="Male">{{
+                t("pages.textToSpeech.male")
+              }}</el-radio-button>
             </el-radio-group>
           </div>
           <div class="form-row">
-            <span class="form-label">{{ t('pages.textToSpeech.language') }}</span>
-            <el-select v-model="voiceLocale" filterable :placeholder="t('pages.textToSpeech.voiceTypePlaceholder')" class="form-control" @change="onLocaleChange">
-              <el-option v-for="o in localeOptions" :key="o.value" :value="o.value" :label="o.text" />
+            <span class="form-label">{{
+              t("pages.textToSpeech.language")
+            }}</span>
+            <el-select
+              v-model="voiceLocale"
+              filterable
+              :placeholder="t('pages.textToSpeech.voiceTypePlaceholder')"
+              class="form-control"
+              @change="onLocaleChange"
+            >
+              <el-option
+                v-for="o in localeOptions"
+                :key="o.value"
+                :value="o.value"
+                :label="o.text"
+              />
             </el-select>
           </div>
           <div class="form-row">
-            <span class="form-label">{{ t('pages.textToSpeech.character') }}</span>
-            <el-select v-model="shortName" filterable :placeholder="t('pages.textToSpeech.voiceTypePlaceholder')" class="form-control">
-              <el-option v-for="o in voiceOptions" :key="o.value" :value="o.value" :label="o.text" />
+            <span class="form-label">{{
+              t("pages.textToSpeech.character")
+            }}</span>
+            <el-select
+              v-model="shortName"
+              filterable
+              :placeholder="t('pages.textToSpeech.voiceTypePlaceholder')"
+              class="form-control"
+            >
+              <el-option
+                v-for="o in voiceOptions"
+                :key="o.value"
+                :value="o.value"
+                :label="o.text"
+              />
             </el-select>
           </div>
           <div class="form-row">
-            <span class="form-label">{{ t('pages.textToSpeech.volume') }}</span>
-            <el-slider v-model="volume" :min="1" :max="100" class="form-slider" />
+            <span class="form-label">{{ t("pages.textToSpeech.volume") }}</span>
+            <el-slider
+              v-model="volume"
+              :min="1"
+              :max="100"
+              class="form-slider"
+            />
             <span class="slider-value">{{ volume }}</span>
           </div>
           <div class="form-row">
-            <span class="form-label">{{ t('pages.textToSpeech.speed') }}</span>
-            <el-slider v-model="rate" :min="-50" :max="50" class="form-slider" />
+            <span class="form-label">{{ t("pages.textToSpeech.speed") }}</span>
+            <el-slider
+              v-model="rate"
+              :min="-50"
+              :max="50"
+              class="form-slider"
+            />
             <span class="slider-value">{{ rate }}</span>
           </div>
           <div class="form-row form-row-top">
-            <span class="form-label">{{ t('pages.textToSpeech.saveLocation') }}</span>
+            <span class="form-label">{{
+              t("pages.textToSpeech.saveLocation")
+            }}</span>
             <div class="path-row">
-              <el-input v-model="savePath" clearable :placeholder="t('pages.textToSpeech.saveLocationPlaceholder')" />
-              <el-button @click="onSelectDir('save')">{{ t('pages.textToSpeech.select') }}</el-button>
+              <el-input
+                v-model="savePath"
+                clearable
+                :placeholder="t('pages.textToSpeech.saveLocationPlaceholder')"
+              />
+              <el-button @click="onSelectDir('save')">{{
+                t("pages.textToSpeech.select")
+              }}</el-button>
             </div>
           </div>
         </el-card>
 
         <el-card shadow="never" class="tts-card">
-          <template #header>{{ t('pages.textToSpeech.batch') }}</template>
+          <template #header>{{ t("pages.textToSpeech.batch") }}</template>
           <div class="form-row form-row-top">
-            <span class="form-label">{{ t('pages.textToSpeech.folder') }}</span>
+            <span class="form-label">{{ t("pages.textToSpeech.folder") }}</span>
             <div class="path-row">
               <el-input v-model="batchDirPath" clearable />
-              <el-button type="warning" plain @click="onSelectDir('batch')">{{ t('pages.textToSpeech.select') }}</el-button>
+              <el-button type="warning" plain @click="onSelectDir('batch')">{{
+                t("pages.textToSpeech.select")
+              }}</el-button>
             </div>
           </div>
           <el-button
@@ -353,14 +443,20 @@ onUnmounted(() => {
             :type="state.batchRunning ? 'danger' : 'primary'"
             @click="onBatch"
           >
-            {{ state.batchRunning ? t('pages.textToSpeech.stopRun') : t('pages.textToSpeech.startRun') }}
+            {{
+              state.batchRunning
+                ? t("pages.textToSpeech.stopRun")
+                : t("pages.textToSpeech.startRun")
+            }}
           </el-button>
           <div class="form-row">
-            <span class="form-label">{{ t('pages.textToSpeech.progress') }}</span>
-            <span class="progress-text">{{ state.progress }}</span>
+            <span class="form-label">{{
+              t("pages.textToSpeech.progress")
+            }}</span>
+            <span class="progress-text">{{ progressText }}</span>
           </div>
           <div class="batch-tip">
-            {{ t('pages.textToSpeech.batchTip') }}
+            {{ t("pages.textToSpeech.batchTip") }}
           </div>
         </el-card>
       </div>
@@ -368,14 +464,24 @@ onUnmounted(() => {
       <!-- 右栏：输入 -->
       <el-card shadow="never" class="tts-right">
         <div class="input-header">
-          <span class="input-title">{{ t('pages.textToSpeech.input') }}</span>
+          <span class="input-title">{{ t("pages.textToSpeech.input") }}</span>
           <span class="input-actions">
             <el-button :type="playing ? 'danger' : 'primary'" @click="onPlay">
-              {{ playing ? t('pages.textToSpeech.stop') : t('pages.textToSpeech.play') }}
+              {{
+                playing
+                  ? t("pages.textToSpeech.stop")
+                  : t("pages.textToSpeech.play")
+              }}
             </el-button>
-            <el-button @click="onPaste">{{ t('pages.textToSpeech.paste') }}</el-button>
-            <el-button @click="onOpenFile">{{ t('pages.textToSpeech.openFile') }}</el-button>
-            <el-button @click="onDownload">{{ t('pages.textToSpeech.download') }}</el-button>
+            <el-button @click="onPaste">{{
+              t("pages.textToSpeech.paste")
+            }}</el-button>
+            <el-button @click="onOpenFile">{{
+              t("pages.textToSpeech.openFile")
+            }}</el-button>
+            <el-button @click="onDownload">{{
+              t("pages.textToSpeech.download")
+            }}</el-button>
           </span>
         </div>
         <el-input
@@ -496,3 +602,4 @@ onUnmounted(() => {
   }
 }
 </style>
+

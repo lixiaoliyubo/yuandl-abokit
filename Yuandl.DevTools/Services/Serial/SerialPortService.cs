@@ -118,7 +118,7 @@ public sealed class SerialPortService : IDisposable
         if (string.IsNullOrWhiteSpace(portName))
         {
             // 未选择串口
-            return SerialResult.Fail("NoPort", "友情提示", "请先选择串口");
+            return SerialResult.Fail("NoPort", string.Empty);
         }
 
         try
@@ -159,7 +159,7 @@ public sealed class SerialPortService : IDisposable
         {
             // 打开失败时不回显参数（保持空串），避免"显示着参数却没打开"的误导。
             PushState();
-            return SerialResult.Fail("OpenFailed", "错误提示", ex.Message);
+            return SerialResult.Fail("OpenFailed", ex.Message);
         }
     }
 
@@ -181,7 +181,7 @@ public sealed class SerialPortService : IDisposable
         catch (Exception ex)
         {
             PushState();
-            return SerialResult.Fail("CloseFailed", "错误提示", ex.Message);
+            return SerialResult.Fail("CloseFailed", ex.Message);
         }
     }
 
@@ -198,7 +198,7 @@ public sealed class SerialPortService : IDisposable
         if (text.Length <= 0)
         {
             // 内容为空
-            return SerialResult.Fail("EmptyMessage", "错误提示", "发送内容不能为空");
+            return SerialResult.Fail("EmptyMessage", string.Empty);
         }
 
         try
@@ -228,7 +228,7 @@ public sealed class SerialPortService : IDisposable
         }
         catch (Exception ex)
         {
-            return SerialResult.Fail("SendFailed", "错误提示", ex.Message);
+            return SerialResult.Fail("SendFailed", ex.Message);
         }
     }
 
@@ -243,7 +243,7 @@ public sealed class SerialPortService : IDisposable
         if (!_port.IsOpen)
         {
             // 端口未打开
-            return SerialResult.Fail("NotOpen", "错误提示", "端口未打开");
+            return SerialResult.Fail("NotOpen", string.Empty);
         }
 
         try
@@ -255,7 +255,7 @@ public sealed class SerialPortService : IDisposable
         }
         catch (Exception ex)
         {
-            return SerialResult.Fail("SendFileFailed", "错误提示", ex.Message);
+            return SerialResult.Fail("SendFileFailed", ex.Message);
         }
     }
 
@@ -352,7 +352,7 @@ public sealed class SerialPortService : IDisposable
         }
         catch (Exception ex)
         {
-            return SerialResult.Fail("SaveRxFailed", "错误提示", ex.Message);
+            return SerialResult.Fail("SaveRxFailed", ex.Message);
         }
     }
 
@@ -533,7 +533,6 @@ public sealed class SerialPortService : IDisposable
     /// <summary>组装状态快照（调用方须已持锁）。</summary>
     private SerialState SnapshotLocked() => new(
         _port.IsOpen,
-        _port.IsOpen ? "关闭串口" : "打开串口",
         _portText,
         GetPortNames(),
         _rxCount,

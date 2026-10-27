@@ -50,7 +50,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("ListFailed", ex.Message);
+            return BridgeResult.FailJson("ListFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -64,7 +64,7 @@ public sealed partial class NativeBridge
     {
         if (!int.TryParse(pid, out int processId) || processId <= 0)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPid", $"进程 ID 不合法：{pid}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidPid", string.Empty, "pages.host.errors.InvalidPid"));
         }
 
         try
@@ -74,7 +74,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("StopFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("StopFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message }));
         }
     }
 
@@ -86,7 +86,7 @@ public sealed partial class NativeBridge
     {
         if (!int.TryParse(pid, out int processId) || processId <= 0)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPid", $"进程 ID 不合法：{pid}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidPid", string.Empty, "pages.host.errors.InvalidPid"));
         }
 
         try
@@ -96,7 +96,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("RestartFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("RestartFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message }));
         }
     }
 
@@ -106,7 +106,7 @@ public sealed partial class NativeBridge
     {
         if (!int.TryParse(port, out int portNumber) || portNumber <= 0)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPort", $"端口号不合法：{port}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidPort", string.Empty, "pages.host.errors.InvalidPort"));
         }
 
         try
@@ -116,7 +116,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("KillFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("KillFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message }));
         }
     }
 
@@ -141,12 +141,12 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            return BridgeResult.FailJson("InvalidPath", "路径不能为空");
+            return BridgeResult.FailJson("InvalidPath", string.Empty, "pages.host.errors.InvalidPath");
         }
 
         if (!File.Exists(path))
         {
-            return BridgeResult.FailJson("NotFound", $"文件不存在：{path}");
+            return BridgeResult.FailJson("NotFound", string.Empty, "pages.host.errors.NotFound");
         }
 
         try
@@ -162,7 +162,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("LaunchFailed", ex.Message);
+            return BridgeResult.FailJson("LaunchFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 }

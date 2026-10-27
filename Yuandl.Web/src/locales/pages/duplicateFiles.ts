@@ -4,7 +4,7 @@
  * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
   // ---- 扫描选项 ----
@@ -38,7 +38,8 @@ const zh = {
   statDuplicateFiles: "重复文件",
   statReclaimable: "可回收",
   statElapsed: "耗时",
-  truncatedTip: "目录条目超过上限，已提前结束遍历（统计结果是最小值）。建议缩小扫描范围。",
+  truncatedTip:
+    "目录条目超过上限，已提前结束遍历（统计结果是最小值）。建议缩小扫描范围。",
   moreWarnings: "另有 {count} 条…",
 
   // ---- 列表工具栏 ----
@@ -64,7 +65,8 @@ const zh = {
   // ---- 空状态 ----
   emptyNoDuplicates: "没有发现重复文件",
   emptyPickFolder: "选择目录后开始扫描",
-  emptyHintLine1: "扫描分三层：按大小分组 → 读首尾 64KB 比对 → 只对仍然相同的文件算完整 SHA-256。",
+  emptyHintLine1:
+    "扫描分三层：按大小分组 → 读首尾 64KB 比对 → 只对仍然相同的文件算完整 SHA-256。",
   emptyHintLine2: "所以 10 万文件通常几秒内完成，不会把整个目录读一遍。",
 
   // ---- 提示消息 ----
@@ -87,7 +89,14 @@ const zh = {
   recycleFailed: "清理失败：{msg}",
   pathsCopied: "已复制选中文件的路径",
   copyFailed: "复制失败",
-} as const
+  warnings: {
+    readFailed: "无法读取（{reason}）：{path}",
+    groupsTruncated: "重复组超过上限 {max}，仅返回可回收空间最大的前 {max} 组",
+  },
+  errors: {
+    dirNotAccessible: "目录不存在或不可访问：{path}",
+  },
+} as const;
 
 const en: PageMessages<typeof zh> = {
   pathPlaceholder: "The folder to scan, e.g. D:\\Downloads",
@@ -118,7 +127,8 @@ const en: PageMessages<typeof zh> = {
   statDuplicateFiles: "Duplicate files",
   statReclaimable: "Reclaimable",
   statElapsed: "Elapsed",
-  truncatedTip: "The folder has more entries than the limit, so the walk ended early (the numbers are a lower bound). Try scanning a smaller folder.",
+  truncatedTip:
+    "The folder has more entries than the limit, so the walk ended early (the numbers are a lower bound). Try scanning a smaller folder.",
   moreWarnings: "and {count} more…",
 
   filterPlaceholder: "Filter by path",
@@ -141,15 +151,20 @@ const en: PageMessages<typeof zh> = {
 
   emptyNoDuplicates: "No duplicate files found",
   emptyPickFolder: "Pick a folder to start scanning",
-  emptyHintLine1: "The scan has three layers: group by size → compare the first and last 64KB → compute the full SHA-256 only for the files that still match.",
-  emptyHintLine2: "So 100k files usually finish within seconds — the whole folder is never read end to end.",
+  emptyHintLine1:
+    "The scan has three layers: group by size → compare the first and last 64KB → compute the full SHA-256 only for the files that still match.",
+  emptyHintLine2:
+    "So 100k files usually finish within seconds — the whole folder is never read end to end.",
 
-  notInHostFolder: "Not running inside the host, so the folder cannot be picked",
+  notInHostFolder:
+    "Not running inside the host, so the folder cannot be picked",
   notInHostScan: "Not running inside the host, so the disk cannot be scanned",
   needFolder: "Pick the folder to scan first",
   pickFolderFailed: "Failed to pick the folder: {msg}",
-  scanDoneEmpty: "Scan finished, no duplicate files found ({count} files scanned)",
-  scanDoneFound: "Scan finished, {count} duplicate groups found, {size} can be reclaimed",
+  scanDoneEmpty:
+    "Scan finished, no duplicate files found ({count} files scanned)",
+  scanDoneFound:
+    "Scan finished, {count} duplicate groups found, {size} can be reclaimed",
   scanFailed: "The scan failed: {msg}",
   selectedSuggested: "{count} files suggested for cleanup are selected",
   nothingSelectedWarn: "No file is selected",
@@ -157,12 +172,22 @@ const en: PageMessages<typeof zh> = {
   confirmButton: "Move to the recycle bin",
   cancelButton: "Cancel",
   confirmBody: "{count} files ({size}) will be moved to the recycle bin.",
-  confirmWarn: "You can restore them from the recycle bin, but please make sure these paths really are the copies.",
+  confirmWarn:
+    "You can restore them from the recycle bin, but please make sure these paths really are the copies.",
   recyclePartial: "{removed} moved to the recycle bin, {failed} failed",
   recycleDone: "{count} files moved to the recycle bin",
   recycleFailed: "The cleanup failed: {msg}",
   pathsCopied: "The paths of the selected files were copied",
   copyFailed: "Copy failed",
-}
+  warnings: {
+    readFailed: "Failed to read ({reason}): {path}",
+    groupsTruncated:
+      "There are more duplicate groups than the limit of {max}; only the {max} groups with the most reclaimable space are returned",
+  },
+  errors: {
+    dirNotAccessible: "The folder does not exist or cannot be accessed: {path}",
+  },
+};
 
-export default { zh, en }
+export default { zh, en };
+

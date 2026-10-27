@@ -51,7 +51,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("ReadFailed", $"读取优化设置失败：{ex.Message}"));
+            return Task.FromResult(BridgeResult.FailJson("ReadFailed", string.Empty, "pages.host.errors.ReadFailed"));
         }
     }
 
@@ -67,14 +67,35 @@ public sealed partial class NativeBridge
     {
         try
         {
-            (bool success, string message) = WinsOptimizerService.UndoLastOptimize();
-            return Task.FromResult(success
-                ? BridgeResult.OkJson(new { success = true, message })
-                : BridgeResult.FailJson("UndoFailed", message));
+            OptimizeSnapshotStore.SnapshotRestoreResult result = WinsOptimizerService.UndoLastOptimize();
+
+            // 无快照：属可预期的业务失败，文案由前端词条渲染
+            if (result.NoRecord)
+            {
+                return Task.FromResult(BridgeResult.FailJson(
+                    "UndoFailed", "Nothing to restore", "pages.winsOptimizer.undoNoRecord"));
+            }
+
+            // 还原过程异常：异常原文属数据，套进前端错误模板
+            if (result.ErrorDetail is not null)
+            {
+                return Task.FromResult(BridgeResult.FailJson(
+                    "UndoFailed",
+                    "Undo failed",
+                    "pages.winsOptimizer.undoFailed",
+                    new { detail = result.ErrorDetail }));
+            }
+
+            return Task.FromResult(BridgeResult.OkJson(new
+            {
+                success = result.Success,
+                restored = result.Restored,
+                failed = result.Failed,
+            }));
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("UndoFailed", $"撤销失败：{ex.Message}"));
+            return Task.FromResult(BridgeResult.FailJson("UndoFailed", string.Empty, "pages.host.errors.UndoFailed"));
         }
     }
 
@@ -88,22 +109,36 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(tag))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "设置标识不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.winsOptimizer.fail.settingKeyRequired"));
         }
 
         bool flag = string.Equals(boolValue, "true", StringComparison.OrdinalIgnoreCase);
         int number = int.TryParse(intValue, out int parsed) ? parsed : 0;
 
-        bool success = WinsOptimizerService.ApplySetting(tag, flag, number, out string failureReason);
-        string content = WinsOptimizerService.GetSettingContent(tag);
+        bool success = WinsOptimizerService.ApplySetting(
+            tag, flag, number, out SettingFailure? failure);
 
-        // 🔴 校验类失败（如「隐藏快捷方式小箭头」的图标源已损坏）必须把**具体原因**透给前端：
-        //    那句"请先运行 sfc /scannow"才是用户唯一的出路，退化成"XX 设置修改失败"等于没说。
-        // 「隐藏快捷方式小箭头」成功时附注"会重启资源管理器"，避免桌面突然刷新让用户以为出问题了。
-        string successContent = tag == "ShellIcons" ? $"{content}（已自动重启资源管理器使其生效）" : content;
-        return Task.FromResult(success
-            ? BridgeResult.OkJson(new { success = true, content = successContent })
-            : BridgeResult.FailJson("ApplyFailed", failureReason.Length > 0 ? failureReason : $"{content} 设置修改失败"));
+        if (!success)
+        {
+            // 🔴 校验类失败（如「隐藏快捷方式小箭头」的图标源已损坏 / 版本不支持）必须把
+            //    **具体原因**透给前端：那句"请先运行 sfc /scannow"才是用户唯一的出路，
+            //    退化成"XX 设置修改失败"等于没说。文案由前端按 messageKey 渲染。
+            return Task.FromResult(failure is null
+                ? BridgeResult.FailJson("ApplyFailed", string.Empty, "pages.host.errors.ApplyFailed")
+                : BridgeResult.FailJson(
+                    "ApplyFailed",
+                    failure.Detail ?? string.Empty,
+                    failure.MessageKey,
+                    failure.MessageParams));
+        }
+
+        // 成功时只回 tag 与"是否已重启资源管理器"；提示文案由前端按 tag 取词条拼装
+        return Task.FromResult(BridgeResult.OkJson(new
+        {
+            success = true,
+            tag,
+            restartedExplorer = tag == "ShellIcons",
+        }));
     }
 
     // ---------------------------------------------------------------------
@@ -115,21 +150,21 @@ public sealed partial class NativeBridge
     public Task<string> OptimizeRestartExplorer()
         => Task.Run(() => WinsOptimizerService.RestartExplorer()
             ? BridgeResult.OkJson(new { success = true })
-            : BridgeResult.FailJson("RestartFailed", "重启资源管理器失败"));
+            : BridgeResult.FailJson("RestartFailed", string.Empty, "pages.host.errors.RestartFailed"));
 
     /// <summary>立即重启计算机。</summary>
     /// <remarks><c>shutdown /r</c> 是外部进程调用，同样丢线程池。</remarks>
     public Task<string> OptimizeRestartComputer()
         => Task.Run(() => WinsOptimizerService.RestartComputer()
             ? BridgeResult.OkJson(new { success = true })
-            : BridgeResult.FailJson("RestartFailed", "重启计算机失败"));
+            : BridgeResult.FailJson("RestartFailed", string.Empty, "pages.host.errors.RestartFailed"));
 
     /// <summary>打开设备管理器 / 服务 / 控制面板。</summary>
     /// <param name="target">目标：<c>devmgmt</c> / <c>services</c> / <c>control</c>。</param>
     public Task<string> OptimizeOpenSystemTool(string target)
         => Task.FromResult(WinsOptimizerService.OpenSystemTool(target ?? string.Empty)
             ? BridgeResult.OkJson(new { success = true })
-            : BridgeResult.FailJson("InvalidParams", $"未知的系统工具：{target}"));
+            : BridgeResult.FailJson("InvalidParams", string.Empty, "pages.winsOptimizer.fail.toolUnknown", new { tool = target }));
 
     /// <summary>清理系统垃圾（收窄到临时/日志目录，返回逐项结果）。</summary>
     /// <remarks>
@@ -145,10 +180,13 @@ public sealed partial class NativeBridge
         return Task.Run(() =>
         {
             WinsOptimizerService.CleanJunkResult result = WinsOptimizerService.CleanSystemJunk();
+
+            // 只回结构化数据（步骤标识 + 退出码），摘要文案由前端按词条渲染
             return BridgeResult.OkJson(new
             {
                 success = result.Success,
-                message = result.Message,
+                doneKeys = result.DoneKeys,
+                failedSteps = result.FailedSteps,
             });
         });
     }
@@ -166,7 +204,7 @@ public sealed partial class NativeBridge
     public Task<string> OptimizeSetComputerName(string name)
         => Task.FromResult(WinsOptimizerService.SetComputerName(name)
             ? BridgeResult.OkJson(new { success = true })
-            : BridgeResult.FailJson("InvalidParams", "计算机名不能为空"));
+            : BridgeResult.FailJson("InvalidParams", string.Empty, "pages.winsOptimizer.fail.computerNameEmpty"));
 
     // ---------------------------------------------------------------------
     // 系统信息
@@ -188,7 +226,7 @@ public sealed partial class NativeBridge
             }
             catch (Exception ex)
             {
-                return BridgeResult.FailJson("ReadFailed", $"读取系统信息失败：{ex.Message}");
+                return BridgeResult.FailJson("ReadFailed", string.Empty, "pages.host.errors.ReadFailed");
             }
         });
     }
@@ -203,12 +241,12 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(folderPath))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "请先选择要共享的文件夹！"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.winsOptimizer.fail.shareFolderRequired"));
         }
 
         if (!Directory.Exists(folderPath))
         {
-            return Task.FromResult(BridgeResult.FailJson("NotFound", "选择的文件夹不存在！"));
+            return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.winsOptimizer.fail.shareFolderNotExist"));
         }
 
         string shareName = Path.GetFileName(folderPath.TrimEnd('\\', '/')) + "_Share";
@@ -216,12 +254,12 @@ public sealed partial class NativeBridge
         // 丢线程池：net.exe 调用是阻塞的，别占着宿主线程
         return Task.Run(() =>
         {
-            string output = WinsOptimizerService.SetFolderSharing(folderPath);
+            // 🔴 按**退出码**判定成败：net.exe 的输出是本地化文案，关键字匹配会随系统语言失效
+            WinsOptimizerService.ProcessResult result = WinsOptimizerService.SetFolderSharing(folderPath);
 
-            // 按输出中是否含"错误"判定（net.exe 的中文输出）
-            return output.Contains("错误", StringComparison.Ordinal)
-                ? BridgeResult.FailJson("ShareFailed", $"设置共享失败: {output.Trim()}")
-                : BridgeResult.OkJson(new { success = true, message = $"文件夹 {folderPath} 已成功共享为 {shareName}", shareName });
+            return result.ExitCode == 0
+                ? BridgeResult.OkJson(new { success = true, shareName })
+                : BridgeResult.FailJson("ShareFailed", string.Empty, "pages.host.errors.ShareFailed");
         });
     }
 
@@ -231,18 +269,19 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(folderPath))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "请先选择共享文件夹！"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.winsOptimizer.fail.shareTargetRequired"));
         }
 
         string shareName = Path.GetFileName(folderPath.TrimEnd('\\', '/')) + "_Share";
 
         return Task.Run(() =>
         {
-            string output = WinsOptimizerService.CancelFolderSharing(folderPath);
+            // 🔴 按退出码判定成败（理由同 OptimizeSetFolderSharing）
+            WinsOptimizerService.ProcessResult result = WinsOptimizerService.CancelFolderSharing(folderPath);
 
-            return output.Contains("错误", StringComparison.Ordinal)
-                ? BridgeResult.FailJson("ShareFailed", $"取消共享失败: {output.Trim()}")
-                : BridgeResult.OkJson(new { success = true, message = $"共享 {shareName} 已成功取消", shareName });
+            return result.ExitCode == 0
+                ? BridgeResult.OkJson(new { success = true, shareName })
+                : BridgeResult.FailJson("ShareFailed", string.Empty, "pages.host.errors.ShareFailed");
         });
     }
 
@@ -266,7 +305,7 @@ public sealed partial class NativeBridge
             }
             catch (Exception ex)
             {
-                return BridgeResult.FailJson("ReadFailed", $"枚举网卡失败：{ex.Message}");
+                return BridgeResult.FailJson("ReadFailed", string.Empty, "pages.host.errors.ReadFailed");
             }
         });
     }
@@ -289,7 +328,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(adapterName))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "请先选择网卡！"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.winsOptimizer.fail.adapterRequired"));
         }
 
         if (string.Equals(mode, "dhcp", StringComparison.OrdinalIgnoreCase))
@@ -300,25 +339,25 @@ public sealed partial class NativeBridge
 
                 // 🔴 按 netsh 的**退出码**判定，失败时把原始输出作为错误详情透出。
                 return dhcp.ExitCode == 0
-                    ? BridgeResult.OkJson(new { success = true, message = "自动获得IP地址 设置完成。" })
-                    : BridgeResult.FailJson("NetworkFailed", $"自动获取 IP 失败：{dhcp.Output}");
+                    ? BridgeResult.OkJson(new { success = true })
+                    : BridgeResult.FailJson("NetworkFailed", string.Empty, "pages.host.errors.NetworkFailed");
             });
         }
 
         // 校验顺序（IP → 掩码 → DNS）—— 纯计算，留在宿主线程
         if (!WinsOptimizerService.IsValidIpv4(ip))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "IP地址输入错误，请重新输入！"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.winsOptimizer.fail.ipInvalid"));
         }
 
         if (!WinsOptimizerService.IsValidSubnetMask(mask))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "子网掩码输入错误，请重新输入！"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.winsOptimizer.fail.maskInvalid"));
         }
 
         if (!WinsOptimizerService.IsValidIpv4(dns))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "DNS服务器地址输入错误，请重新输入！"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.winsOptimizer.fail.dnsInvalid"));
         }
 
         return Task.Run(() =>
@@ -328,21 +367,17 @@ public sealed partial class NativeBridge
             WinsOptimizerService.ProcessResult address = WinsOptimizerService.SetStaticIp(adapterName, ip, mask, gateway ?? string.Empty);
             if (address.ExitCode != 0)
             {
-                return BridgeResult.FailJson("NetworkFailed", $"设置 IP 地址失败：{address.Output}");
+                return BridgeResult.FailJson("NetworkFailed", string.Empty, "pages.host.errors.NetworkFailed");
             }
 
             WinsOptimizerService.ProcessResult dnsResult = WinsOptimizerService.SetStaticDns(adapterName, dns);
             if (dnsResult.ExitCode != 0)
             {
                 // IP 已改成功、DNS 失败：如实告知（不回滚 IP，否则用户更难判断当前状态）
-                return BridgeResult.FailJson("NetworkFailed", $"IP 地址已设置，但 DNS 设置失败：{dnsResult.Output}");
+                return BridgeResult.FailJson("NetworkFailed", string.Empty, "pages.host.errors.NetworkFailed");
             }
 
-            return BridgeResult.OkJson(new
-            {
-                success = true,
-                message = "自定义IP地址设置完成。",
-            });
+            return BridgeResult.OkJson(new { success = true });
         });
     }
 }

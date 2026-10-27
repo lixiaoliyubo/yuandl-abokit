@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -88,7 +89,7 @@ async function copyOutput(): Promise<void> {
     }
     ElMessage.success(t('pages.gzipCodec.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.gzipCodec.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.gzipCodec.copyFailed', { msg: formatHostError(cause) }))
   }
 }
 
@@ -99,7 +100,7 @@ async function pasteInput(): Promise<void> {
       ? (await hostApi.native.readClipboardText()).text
       : await navigator.clipboard.readText()
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.gzipCodec.pasteFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.gzipCodec.pasteFailed', { msg: formatHostError(cause) }))
   }
 }
 
@@ -122,7 +123,7 @@ async function openFile(): Promise<void> {
     input.value = file.text
     ElMessage.success(t('pages.gzipCodec.readOk', { path: file.path }))
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.gzipCodec.readFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.gzipCodec.readFailed', { msg: formatHostError(cause) }))
   }
 }
 

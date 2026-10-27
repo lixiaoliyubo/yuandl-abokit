@@ -1,12 +1,18 @@
 <script setup lang="ts">
-
-import { computed, onBeforeUnmount, onMounted, reactive } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { CopyDocument, Delete, Position, RefreshRight, VideoPause } from '@element-plus/icons-vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
-import type { PortInfoDto } from '@/types/host'
-import RowActionMenu from '@/components/RowActionMenu.vue'
+import { computed, onBeforeUnmount, onMounted, reactive } from "vue";
+import { useI18n } from "vue-i18n";
+import { ElMessage, ElMessageBox } from "element-plus";
+import {
+  CopyDocument,
+  Delete,
+  Position,
+  RefreshRight,
+  VideoPause,
+} from "@element-plus/icons-vue";
+import { hostApi, isDomainAvailable } from "@/api/host";
+import { formatHostError } from "@/api/bridge";
+import type { PortInfoDto } from "@/types/host";
+import RowActionMenu from "@/components/RowActionMenu.vue";
 defineOptions({ name: "debugging-port-manager" });
 
 /**
@@ -29,55 +35,55 @@ defineOptions({ name: "debugging-port-manager" });
  *  5. `停止`/`重启`/`释放端口` 的结果由宿主按真实状态返回，本页按真实结果提示。
  */
 
-const { t } = useI18n()
+const { t } = useI18n();
 
-const nativeBridgeAvailable = isDomainAvailable('native')
+const nativeBridgeAvailable = isDomainAvailable("native");
 
 /** 服务类型下拉项（含 `All`） */
 const SERVICE_TYPES = [
-  'All',
-  'Node.js',
-  'Python',
-  '.NET',
-  'Java',
-  'Docker',
-  'Nginx',
-  'Apache',
-  'IIS',
-  'MySQL',
-  'PostgreSQL',
-  'Redis',
-  'MongoDB',
-  'SQL Server',
-  'Browser',
-  'IDE',
-  'Application',
-]
+  "All",
+  "Node.js",
+  "Python",
+  ".NET",
+  "Java",
+  "Docker",
+  "Nginx",
+  "Apache",
+  "IIS",
+  "MySQL",
+  "PostgreSQL",
+  "Redis",
+  "MongoDB",
+  "SQL Server",
+  "Browser",
+  "IDE",
+  "Application",
+];
 
 /** 下拉项的显示文案：只有「全部」是 UI 概念，其余是产品名（不翻译） */
 function serviceTypeLabel(value: string): string {
-  return value === 'All' ? t('pages.portManager.serviceTypeAll') : value
+  return value === "All" ? t("pages.portManager.serviceTypeAll") : value;
 }
 
 /** 自动刷新间隔 */
-const AUTO_REFRESH_MS = 5000
+const AUTO_REFRESH_MS = 5000;
 
 const state = reactive({
   /** 全部端口（未过滤） */
   ports: [] as PortInfoDto[],
-  searchText: '',
-  filterServiceType: 'All',
+  searchText: "",
+  filterServiceType: "All",
   /** 状态栏状态（取值见 `STATUS_KINDS`） */
-  statusKind: 'ready' as 'ready' | 'refreshing' | 'done' | 'failed',
+  statusKind: "ready" as "ready" | "refreshing" | "done" | "failed",
   /** 失败时的原始消息 */
-  statusError: '',
+  statusError: "",
   /** 刷新中（用于防重入并禁按钮） */
   isRefreshing: false,
   autoRefresh: false,
   /** 详情对话框 */
   detailVisible: false,
   detail: null as PortInfoDto | null,
-})
+});
 
 /**
  * 过滤后的列表。
@@ -85,9 +91,9 @@ const state = reactive({
  * 匹配字段：端口号 / 进程名称 / 进程路径 / 服务类型 / 命令行。
  */
 const filteredPorts = computed(() => {
-  let list = state.ports
+  let list = state.ports;
 
-  const keyword = state.searchText.trim().toLowerCase()
+  const keyword = state.searchText.trim().toLowerCase();
   if (keyword.length > 0) {
     list = list.filter(
       (item) =>
@@ -96,32 +102,32 @@ const filteredPorts = computed(() => {
         item.processPath.toLowerCase().includes(keyword) ||
         item.serviceType.toLowerCase().includes(keyword) ||
         item.commandLine.toLowerCase().includes(keyword),
-    )
+    );
   }
 
-  if (state.filterServiceType !== 'All') {
-    list = list.filter((item) => item.serviceType === state.filterServiceType)
+  if (state.filterServiceType !== "All") {
+    list = list.filter((item) => item.serviceType === state.filterServiceType);
   }
 
-  return list
-})
+  return list;
+});
 
 /** 状态栏右侧的「总计」（过滤后的条数） */
-const totalPorts = computed(() => filteredPorts.value.length)
+const totalPorts = computed(() => filteredPorts.value.length);
 
 /** 状态栏文案（走词条，随语言切换） */
 const statusMessage = computed(() => {
   switch (state.statusKind) {
-    case 'refreshing':
-      return t('pages.portManager.statusRefreshing')
-    case 'done':
-      return t('pages.portManager.statusDone', { count: totalPorts.value })
-    case 'failed':
-      return t('pages.portManager.statusFailed', { msg: state.statusError })
+    case "refreshing":
+      return t("pages.portManager.statusRefreshing");
+    case "done":
+      return t("pages.portManager.statusDone", { count: totalPorts.value });
+    case "failed":
+      return t("pages.portManager.statusFailed", { msg: state.statusError });
     default:
-      return t('pages.portManager.statusReady')
+      return t("pages.portManager.statusReady");
   }
-})
+});
 
 /**
  * 内存格式化 —— 1024 进制、单位 B/KB/MB/GB、
@@ -130,62 +136,62 @@ const statusMessage = computed(() => {
  * 宿主只回原始字节数，格式化按项目判据留在前端。
  */
 function formatSize(bytes: number): string {
-  const units = ['B', 'KB', 'MB', 'GB']
-  let order = 0
-  let len = bytes
+  const units = ["B", "KB", "MB", "GB"];
+  let order = 0;
+  let len = bytes;
   while (len >= 1024 && order < units.length - 1) {
-    order++
-    len /= 1024
+    order++;
+    len /= 1024;
   }
-  return `${len.toFixed(2).replace(/\.?0+$/, '')} ${units[order]}`
+  return `${len.toFixed(2).replace(/\.?0+$/, "")} ${units[order]}`;
 }
 
-let timer: number | null = null
+let timer: number | null = null;
 
 /** 停止自动刷新。 */
 function stopAutoRefresh(): void {
   if (timer !== null) {
-    window.clearInterval(timer)
-    timer = null
+    window.clearInterval(timer);
+    timer = null;
   }
 }
 
 /** 自动刷新开关 */
 function toggleAutoRefresh(value: boolean): void {
-  state.autoRefresh = value
-  stopAutoRefresh()
+  state.autoRefresh = value;
+  stopAutoRefresh();
   if (value) {
     timer = window.setInterval(() => {
-      void refreshPorts()
-    }, AUTO_REFRESH_MS)
+      void refreshPorts();
+    }, AUTO_REFRESH_MS);
   }
 }
 
 /** 刷新端口列表 */
 async function refreshPorts(): Promise<void> {
-  if (!nativeBridgeAvailable || state.isRefreshing) return
+  if (!nativeBridgeAvailable || state.isRefreshing) return;
 
-  state.isRefreshing = true
-  state.statusKind = 'refreshing'
+  state.isRefreshing = true;
+  state.statusKind = "refreshing";
   try {
-    const result = await hostApi.portManager.listPorts()
-    state.ports = result.ports ?? []
-    state.statusKind = 'done'
+    const result = await hostApi.portManager.listPorts();
+    state.ports = result.ports ?? [];
+    state.statusKind = "done";
   } catch (cause: unknown) {
-    state.statusError = cause instanceof Error ? cause.message : String(cause)
-    state.statusKind = 'failed'
+    state.statusError = formatHostError(cause);
+    state.statusKind = "failed";
   } finally {
-    state.isRefreshing = false
+    state.isRefreshing = false;
   }
 }
 
 onMounted(() => {
-  void refreshPorts()
-})
+  void refreshPorts();
+});
 
 onBeforeUnmount(() => {
-  stopAutoRefresh()
-})
+  stopAutoRefresh();
+});
 
 // ---------------------------------------------------------------------------
 // 行操作
@@ -193,24 +199,24 @@ onBeforeUnmount(() => {
 
 /** 查看详情（双击行） */
 function openDetail(row: PortInfoDto): void {
-  state.detail = row
-  state.detailVisible = true
+  state.detail = row;
+  state.detailVisible = true;
 }
 
 /**
  * 命令行为空时**静默返回**。
  */
 async function copyCommandLine(row: PortInfoDto): Promise<void> {
-  if (!row.commandLine) return
+  if (!row.commandLine) return;
   try {
-    await navigator.clipboard.writeText(row.commandLine)
-    ElMessage.success(t('pages.portManager.copiedCommand'))
+    await navigator.clipboard.writeText(row.commandLine);
+    ElMessage.success(t("pages.portManager.copiedCommand"));
   } catch (cause: unknown) {
     ElMessage.error(
-      t('pages.portManager.copyFailed', {
-        msg: cause instanceof Error ? cause.message : String(cause),
+      t("pages.portManager.copyFailed", {
+        msg: formatHostError(cause),
       }),
-    )
+    );
   }
 }
 
@@ -219,149 +225,158 @@ async function copyCommandLine(row: PortInfoDto): Promise<void> {
  * 成功则**无提示**。
  */
 async function revealInExplorer(row: PortInfoDto): Promise<void> {
-  if (!row.processPath) return
+  if (!row.processPath) return;
   try {
-    await hostApi.portManager.revealInExplorer(row.processPath)
+    await hostApi.portManager.revealInExplorer(row.processPath);
   } catch (cause: unknown) {
     // 宿主回 NotFound，文案在此复述
     ElMessage.warning(
-      t('pages.portManager.fileNotFound', {
+      t("pages.portManager.fileNotFound", {
         path: row.processPath,
         cause: describeCause(cause),
       }),
-    )
+    );
   }
 }
 
 /** 停止进程（含确认框文案） */
 async function stopProcess(row: PortInfoDto): Promise<void> {
   const confirmed = await confirm(
-    t('pages.portManager.confirmTitle'),
-    t('pages.portManager.confirmStop', {
+    t("pages.portManager.confirmTitle"),
+    t("pages.portManager.confirmStop", {
       port: row.port,
       name: row.processName,
       pid: row.processId,
     }),
-    t('pages.portManager.confirmStopOk'),
-  )
-  if (!confirmed) return
+    t("pages.portManager.confirmStopOk"),
+  );
+  if (!confirmed) return;
 
   try {
-    const result = await hostApi.portManager.stopProcess(row.processId)
+    const result = await hostApi.portManager.stopProcess(row.processId);
     if (result.stopped) {
-      ElMessage.success(t('pages.portManager.stopped', { name: row.processName }))
-      await refreshPorts()
+      ElMessage.success(
+        t("pages.portManager.stopped", { name: row.processName }),
+      );
+      await refreshPorts();
     } else {
-      ElMessage.error(t('pages.portManager.stopFailed'))
+      ElMessage.error(t("pages.portManager.stopFailed"));
     }
   } catch (cause: unknown) {
     ElMessage.error(
-      t('pages.portManager.stopFailedMsg', {
-        msg: cause instanceof Error ? cause.message : String(cause),
+      t("pages.portManager.stopFailedMsg", {
+        msg: formatHostError(cause),
       }),
-    )
+    );
   }
 }
 
 /** 重启进程（含确认框文案） */
 async function restartProcess(row: PortInfoDto): Promise<void> {
   const confirmed = await confirm(
-    t('pages.portManager.confirmTitle'),
-    t('pages.portManager.confirmRestart', {
+    t("pages.portManager.confirmTitle"),
+    t("pages.portManager.confirmRestart", {
       name: row.processName,
       pid: row.processId,
     }),
-    t('pages.portManager.confirmKillOk'),
-  )
-  if (!confirmed) return
+    t("pages.portManager.confirmKillOk"),
+  );
+  if (!confirmed) return;
 
   try {
     const result = await hostApi.portManager.restartProcess(
       row.processId,
       row.commandLine,
       row.workingDirectory,
-    )
+    );
     if (result.restarted) {
-      ElMessage.success(t('pages.portManager.restarted', { name: row.processName }))
-      await refreshPorts()
+      ElMessage.success(
+        t("pages.portManager.restarted", { name: row.processName }),
+      );
+      await refreshPorts();
     } else {
-      ElMessage.error(t('pages.portManager.restartFailed'))
+      ElMessage.error(t("pages.portManager.restartFailed"));
     }
   } catch (cause: unknown) {
     ElMessage.error(
-      t('pages.portManager.restartFailedMsg', {
-        msg: cause instanceof Error ? cause.message : String(cause),
+      t("pages.portManager.restartFailedMsg", {
+        msg: formatHostError(cause),
       }),
-    )
+    );
   }
 }
 
 /** 释放端口（含确认框文案） */
 async function killPort(row: PortInfoDto): Promise<void> {
   const confirmed = await confirm(
-    t('pages.portManager.confirmTitle'),
-    t('pages.portManager.confirmKill', { port: row.port }),
-    t('pages.portManager.confirmKillOk'),
-  )
-  if (!confirmed) return
+    t("pages.portManager.confirmTitle"),
+    t("pages.portManager.confirmKill", { port: row.port }),
+    t("pages.portManager.confirmKillOk"),
+  );
+  if (!confirmed) return;
 
   try {
-    const result = await hostApi.portManager.killPort(row.port)
+    const result = await hostApi.portManager.killPort(row.port);
     if (result.killed) {
-      ElMessage.success(t('pages.portManager.killed', { port: row.port }))
-      await refreshPorts()
+      ElMessage.success(t("pages.portManager.killed", { port: row.port }));
+      await refreshPorts();
     } else {
-      ElMessage.error(t('pages.portManager.killFailed'))
+      ElMessage.error(t("pages.portManager.killFailed"));
     }
   } catch (cause: unknown) {
     ElMessage.error(
-      t('pages.portManager.killFailedMsg', {
-        msg: cause instanceof Error ? cause.message : String(cause),
+      t("pages.portManager.killFailedMsg", {
+        msg: formatHostError(cause),
       }),
-    )
+    );
   }
 }
 
 /** 「管理」下拉的菜单点击分发 */
 async function onMenu(command: string, row: PortInfoDto): Promise<void> {
   switch (command) {
-    case 'stop':
-      await stopProcess(row)
-      break
-    case 'restart':
-      await restartProcess(row)
-      break
-    case 'reveal':
-      await revealInExplorer(row)
-      break
-    case 'copy':
-      await copyCommandLine(row)
-      break
-    case 'kill':
-      await killPort(row)
-      break
+    case "stop":
+      await stopProcess(row);
+      break;
+    case "restart":
+      await restartProcess(row);
+      break;
+    case "reveal":
+      await revealInExplorer(row);
+      break;
+    case "copy":
+      await copyCommandLine(row);
+      break;
+    case "kill":
+      await killPort(row);
+      break;
     default:
-      break
+      break;
   }
 }
 
 /** 确认框 */
-async function confirm(title: string, message: string, confirmText: string): Promise<boolean> {
+async function confirm(
+  title: string,
+  message: string,
+  confirmText: string,
+): Promise<boolean> {
   try {
     await ElMessageBox.confirm(message, title, {
       confirmButtonText: confirmText,
-      cancelButtonText: t('pages.portManager.cancel'),
-      type: 'warning',
-    })
-    return true
+      cancelButtonText: t("pages.portManager.cancel"),
+      type: "warning",
+    });
+    return true;
   } catch {
-    return false
+    return false;
   }
 }
 
 /** 把宿主抛出的原始消息拼到提示尾部（失败原因对排障有用） */
 function describeCause(cause: unknown): string {
-  return cause instanceof Error && cause.message ? `（${cause.message}）` : ''
+  const text = formatHostError(cause);
+  return text ? `（${text}）` : "";
 }
 </script>
 
@@ -377,12 +392,20 @@ function describeCause(cause: unknown): string {
 
     <!-- 第 1 行：工具栏 -->
     <div class="toolbar">
-      <el-button type="primary" :loading="state.isRefreshing" @click="refreshPorts">{{ t('pages.portManager.refresh') }}</el-button>
+      <el-button
+        type="primary"
+        :loading="state.isRefreshing"
+        @click="refreshPorts"
+        >{{ t("pages.portManager.refresh") }}</el-button
+      >
       <el-checkbox
         :model-value="state.autoRefresh"
-        @update:model-value="(value: string | number | boolean) => toggleAutoRefresh(Boolean(value))"
+        @update:model-value="
+          (value: string | number | boolean) =>
+            toggleAutoRefresh(Boolean(value))
+        "
       >
-        {{ t('pages.portManager.autoRefresh') }}
+        {{ t("pages.portManager.autoRefresh") }}
       </el-checkbox>
     </div>
 
@@ -398,8 +421,17 @@ function describeCause(cause: unknown): string {
           <el-icon><Search /></el-icon>
         </template>
       </el-input>
-      <el-select v-model="state.filterServiceType" class="type-select" style="width: 150px">
-        <el-option v-for="item in SERVICE_TYPES" :key="item" :label="serviceTypeLabel(item)" :value="item" />
+      <el-select
+        v-model="state.filterServiceType"
+        class="type-select"
+        style="width: 150px"
+      >
+        <el-option
+          v-for="item in SERVICE_TYPES"
+          :key="item"
+          :label="serviceTypeLabel(item)"
+          :value="item"
+        />
       </el-select>
     </div>
 
@@ -412,25 +444,80 @@ function describeCause(cause: unknown): string {
       height="100%"
       @row-dblclick="openDetail"
     >
-      <el-table-column :label="t('pages.portManager.colPort')" prop="port" width="80" />
-      <el-table-column :label="t('pages.portManager.colProtocol')" prop="protocol" width="70" />
-      <el-table-column :label="t('pages.portManager.colServiceType')" prop="serviceType" width="120" show-overflow-tooltip />
-      <el-table-column :label="t('pages.portManager.colProcessName')" prop="processName" width="120" show-overflow-tooltip />
-      <el-table-column :label="t('pages.portManager.colProcessId')" prop="processId" width="80" />
-      <el-table-column :label="t('pages.portManager.colWorkingDir')" prop="workingDirectory" min-width="180" show-overflow-tooltip />
+      <el-table-column
+        :label="t('pages.portManager.colPort')"
+        prop="port"
+        width="80"
+      />
+      <el-table-column
+        :label="t('pages.portManager.colProtocol')"
+        prop="protocol"
+        width="70"
+      />
+      <el-table-column
+        :label="t('pages.portManager.colServiceType')"
+        prop="serviceType"
+        width="120"
+        show-overflow-tooltip
+      />
+      <el-table-column
+        :label="t('pages.portManager.colProcessName')"
+        prop="processName"
+        width="120"
+        show-overflow-tooltip
+      />
+      <el-table-column
+        :label="t('pages.portManager.colProcessId')"
+        prop="processId"
+        width="80"
+      />
+      <el-table-column
+        :label="t('pages.portManager.colWorkingDir')"
+        prop="workingDirectory"
+        min-width="180"
+        show-overflow-tooltip
+      />
       <el-table-column :label="t('pages.portManager.colMemory')" width="100">
-        <template #default="{ row }">{{ formatSize(row.memoryUsage) }}</template>
+        <template #default="{ row }">{{
+          formatSize(row.memoryUsage)
+        }}</template>
       </el-table-column>
-      <el-table-column :label="t('pages.portManager.colActions')" width="110" fixed="right">
+      <el-table-column
+        :label="t('pages.portManager.colActions')"
+        width="110"
+        fixed="right"
+      >
         <template #default="{ row }">
           <RowActionMenu
             :label="t('pages.portManager.colActions')"
             :items="[
-              { command: 'stop', label: t('pages.portManager.menuStop'), icon: VideoPause },
-              { command: 'restart', label: t('pages.portManager.menuRestart'), icon: RefreshRight },
-              { command: 'reveal', label: t('pages.portManager.menuReveal'), icon: Position },
-              { command: 'copy', label: t('pages.portManager.menuCopy'), icon: CopyDocument },
-              { command: 'kill', label: t('pages.portManager.menuKill'), icon: Delete, danger: true, divided: true },
+              {
+                command: 'stop',
+                label: t('pages.portManager.menuStop'),
+                icon: VideoPause,
+              },
+              {
+                command: 'restart',
+                label: t('pages.portManager.menuRestart'),
+                icon: RefreshRight,
+              },
+              {
+                command: 'reveal',
+                label: t('pages.portManager.menuReveal'),
+                icon: Position,
+              },
+              {
+                command: 'copy',
+                label: t('pages.portManager.menuCopy'),
+                icon: CopyDocument,
+              },
+              {
+                command: 'kill',
+                label: t('pages.portManager.menuKill'),
+                icon: Delete,
+                danger: true,
+                divided: true,
+              },
             ]"
             @command="(c: string) => onMenu(c, row)"
           />
@@ -440,17 +527,35 @@ function describeCause(cause: unknown): string {
 
     <!-- 第 4 行：状态栏 -->
     <div class="status-bar">
-      <span class="status-message">{{ t('pages.portManager.statusLabel') }} <b>{{ statusMessage }}</b></span>
-      <span class="status-total">{{ t('pages.portManager.totalLabel', { count: totalPorts }) }}</span>
+      <span class="status-message"
+        >{{ t("pages.portManager.statusLabel") }}
+        <b>{{ statusMessage }}</b></span
+      >
+      <span class="status-total">{{
+        t("pages.portManager.totalLabel", { count: totalPorts })
+      }}</span>
     </div>
 
     <!-- 双击行：详情 -->
-    <el-dialog v-model="state.detailVisible" :title="t('pages.portManager.detailTitle')" width="560px">
+    <el-dialog
+      v-model="state.detailVisible"
+      :title="t('pages.portManager.detailTitle')"
+      width="560px"
+    >
       <el-descriptions v-if="state.detail" :column="1" border size="small">
-        <el-descriptions-item :label="t('pages.portManager.detailPort')">{{ state.detail.port }}</el-descriptions-item>
-        <el-descriptions-item :label="t('pages.portManager.detailProtocol')">{{ state.detail.protocol }}</el-descriptions-item>
-        <el-descriptions-item :label="t('pages.portManager.detailProcessId')">{{ state.detail.processId }}</el-descriptions-item>
-        <el-descriptions-item :label="t('pages.portManager.detailProcessName')">{{ state.detail.processName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('pages.portManager.detailPort')">{{
+          state.detail.port
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('pages.portManager.detailProtocol')">{{
+          state.detail.protocol
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('pages.portManager.detailProcessId')">{{
+          state.detail.processId
+        }}</el-descriptions-item>
+        <el-descriptions-item
+          :label="t('pages.portManager.detailProcessName')"
+          >{{ state.detail.processName }}</el-descriptions-item
+        >
         <el-descriptions-item :label="t('pages.portManager.detailProcessPath')">
           <span class="wrap-text">{{ state.detail.processPath }}</span>
         </el-descriptions-item>
@@ -460,15 +565,27 @@ function describeCause(cause: unknown): string {
         <el-descriptions-item :label="t('pages.portManager.detailCommandLine')">
           <span class="wrap-text">{{ state.detail.commandLine }}</span>
         </el-descriptions-item>
-        <el-descriptions-item :label="t('pages.portManager.detailStartTime')">{{ state.detail.startTime }}</el-descriptions-item>
+        <el-descriptions-item :label="t('pages.portManager.detailStartTime')">{{
+          state.detail.startTime
+        }}</el-descriptions-item>
         <el-descriptions-item :label="t('pages.portManager.detailMemory')">
           {{ formatSize(state.detail.memoryUsage) }}
         </el-descriptions-item>
-        <el-descriptions-item :label="t('pages.portManager.detailServiceType')">{{ state.detail.serviceType }}</el-descriptions-item>
+        <el-descriptions-item
+          :label="t('pages.portManager.detailServiceType')"
+          >{{ state.detail.serviceType }}</el-descriptions-item
+        >
         <el-descriptions-item :label="t('pages.portManager.detailIsSystem')">
-          {{ state.detail.isSystemProcess ? t('pages.portManager.yes') : t('pages.portManager.no') }}
+          {{
+            state.detail.isSystemProcess
+              ? t("pages.portManager.yes")
+              : t("pages.portManager.no")
+          }}
         </el-descriptions-item>
-        <el-descriptions-item :label="t('pages.portManager.detailDescription')">{{ state.detail.description }}</el-descriptions-item>
+        <el-descriptions-item
+          :label="t('pages.portManager.detailDescription')"
+          >{{ state.detail.description }}</el-descriptions-item
+        >
       </el-descriptions>
     </el-dialog>
   </div>
@@ -530,3 +647,4 @@ function describeCause(cause: unknown): string {
   white-space: pre-wrap;
 }
 </style>
+

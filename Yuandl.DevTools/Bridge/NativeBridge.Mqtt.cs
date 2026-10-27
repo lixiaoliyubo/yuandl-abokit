@@ -1,4 +1,4 @@
-using MQTTnet.Server;
+﻿using MQTTnet.Server;
 using Yuandl.DevTools.Services.Network;
 using Yuandl.Extensions.Helpers;
 
@@ -72,11 +72,11 @@ public sealed partial class NativeBridge
             _mqttServerRunning = running;
         }
 
-        PublishMqttServerState(running, running ? "停止监听" : "开始监听");
+        PublishMqttServerState(running);
 
         return running
-            ? BridgeResult.OkJson(new { running = true, text = "停止监听", port = actualPort })
-            : BridgeResult.FailJson("StartFailed", result.ResultMsg);
+            ? BridgeResult.OkJson(new { running = true, port = actualPort })
+            : BridgeResult.FailJson("StartFailed", result.ResultMsg, "pages.host.detail.failed", new { detail = result.ResultMsg });
     }
 
     /// <summary>停止 broker。</summary>
@@ -98,10 +98,10 @@ public sealed partial class NativeBridge
             _mqttServerRunning = false;
         }
 
-        PublishMqttServerState(false, "开始监听");
+        PublishMqttServerState(false);
         await PublishMqttServerClientsAsync().ConfigureAwait(false);
 
-        return BridgeResult.OkJson(new { running = false, text = "开始监听" });
+        return BridgeResult.OkJson(new { running = false });
     }
 
     /// <summary>取 broker 开关状态（供页面挂载时对齐）。</summary>
@@ -116,7 +116,7 @@ public sealed partial class NativeBridge
         return Task.FromResult(BridgeResult.OkJson(new
         {
             running,
-            text = running ? "停止监听" : "开始监听",
+            
         }));
     }
 
@@ -149,12 +149,12 @@ public sealed partial class NativeBridge
             // 失败提示走 Notification 风格文案，文案与判定语义照原样保留
             if (LegacyInput.IsNullOrEmpty(userName))
             {
-                return BridgeResult.FailJson("EmptyUserName", "用户名不可为空");
+                return BridgeResult.FailJson("EmptyUserName", string.Empty, "pages.host.errors.EmptyUserName");
             }
 
             if (LegacyInput.IsNullOrEmpty(password))
             {
-                return BridgeResult.FailJson("EmptyPassword", "密码不可为空");
+                return BridgeResult.FailJson("EmptyPassword", string.Empty, "pages.host.errors.EmptyPassword");
             }
         }
 
@@ -180,8 +180,8 @@ public sealed partial class NativeBridge
         PublishMqttClientState(running);
 
         return running
-            ? BridgeResult.OkJson(new { running = true, text = "启动/停止", port = actualPort })
-            : BridgeResult.FailJson("ConnectFailed", result.ResultMsg);
+            ? BridgeResult.OkJson(new { running = true, port = actualPort })
+            : BridgeResult.FailJson("ConnectFailed", result.ResultMsg, "pages.host.detail.failed", new { detail = result.ResultMsg });
     }
 
     /// <summary>断开 MQTT 客户端。</summary>
@@ -204,7 +204,7 @@ public sealed partial class NativeBridge
         }
 
         PublishMqttClientState(false);
-        return BridgeResult.OkJson(new { running = false, text = "启动/停止" });
+        return BridgeResult.OkJson(new { running = false });
     }
 
     /// <summary>MQTT 客户端重连。</summary>
@@ -218,7 +218,7 @@ public sealed partial class NativeBridge
 
         if (helper is null)
         {
-            return BridgeResult.FailJson("NotStarted", "请先启动客户端");
+            return BridgeResult.FailJson("NotStarted", string.Empty, "pages.host.errors.NotStarted");
         }
 
         // 重连的结果只经回调日志回来，不据返回值改状态：
@@ -231,7 +231,7 @@ public sealed partial class NativeBridge
             running = _mqttClientRunning;
         }
 
-        return BridgeResult.OkJson(new { running, text = "启动/停止" });
+        return BridgeResult.OkJson(new { running });
     }
 
     /// <summary>取客户端开关状态（供页面挂载时对齐）。</summary>
@@ -243,11 +243,7 @@ public sealed partial class NativeBridge
             running = _mqttClientRunning;
         }
 
-        return Task.FromResult(BridgeResult.OkJson(new
-        {
-            running,
-            text = "启动/停止",
-        }));
+        return Task.FromResult(BridgeResult.OkJson(new { running }));
     }
 
     /// <summary>订阅主题（结果只经日志回来）。</summary>
@@ -257,7 +253,7 @@ public sealed partial class NativeBridge
         string trimmed = (topic ?? string.Empty).Trim();
         if (LegacyInput.IsNullOrEmpty(trimmed))
         {
-            return Task.FromResult(BridgeResult.FailJson("EmptyTopic", "订阅主题不能为空！"));
+            return Task.FromResult(BridgeResult.FailJson("EmptyTopic", string.Empty, "pages.host.errors.EmptyTopic"));
         }
 
         MQTTHelper? helper;
@@ -268,7 +264,7 @@ public sealed partial class NativeBridge
 
         if (helper is null)
         {
-            return Task.FromResult(BridgeResult.FailJson("NotStarted", "请先启动客户端"));
+            return Task.FromResult(BridgeResult.FailJson("NotStarted", string.Empty, "pages.host.errors.NotStarted"));
         }
 
         // 订阅结果只能经回调日志返回
@@ -282,7 +278,7 @@ public sealed partial class NativeBridge
         string trimmed = (topic ?? string.Empty).Trim();
         if (LegacyInput.IsNullOrEmpty(trimmed))
         {
-            return Task.FromResult(BridgeResult.FailJson("EmptyTopic", "退订主题不能为空！"));
+            return Task.FromResult(BridgeResult.FailJson("EmptyTopic", string.Empty, "pages.host.errors.EmptyTopic"));
         }
 
         MQTTHelper? helper;
@@ -293,7 +289,7 @@ public sealed partial class NativeBridge
 
         if (helper is null)
         {
-            return Task.FromResult(BridgeResult.FailJson("NotStarted", "请先启动客户端"));
+            return Task.FromResult(BridgeResult.FailJson("NotStarted", string.Empty, "pages.host.errors.NotStarted"));
         }
 
         helper.UnsubscribeAsync_Client(trimmed);
@@ -308,14 +304,19 @@ public sealed partial class NativeBridge
     {
         if (LegacyInput.IsNullOrEmpty(message))
         {
-            PublishMqttLog("client", new ResultData_MQTT { ResultCode = -1, ResultMsg = "发送信息不可为空！" });
-            return BridgeResult.FailJson("EmptyMessage", "发送信息不可为空！");
+            PublishMqttLog("client", new ResultData_MQTT
+            {
+                ResultCode = -1,
+                ResultMsg = "The message to send cannot be empty",
+                ResultMessageKey = "publishEmpty",
+            });
+            return BridgeResult.FailJson("EmptyMessage", string.Empty, "pages.host.errors.EmptyMessage");
         }
 
         // "未订阅主题" 是哨兵值（TopicName 的初始值之一）
         if (LegacyInput.IsNullOrEmpty(topic) || topic == "未订阅主题")
         {
-            return BridgeResult.FailJson("NoTopic", "请先指定主题!");
+            return BridgeResult.FailJson("NoTopic", string.Empty, "pages.host.errors.NoTopic");
         }
 
         bool retain = bool.TryParse(retained, out bool parsed) && parsed;
@@ -328,7 +329,7 @@ public sealed partial class NativeBridge
 
         if (helper is null)
         {
-            return BridgeResult.FailJson("NotStarted", "请先启动客户端");
+            return BridgeResult.FailJson("NotStarted", string.Empty, "pages.host.errors.NotStarted");
         }
 
         try
@@ -337,14 +338,16 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            // 此处沿用了 TCP 的文案（MQTT 侧怪癖），照原样保留
+            // 发布异常按错误日志回推（带词条键，前端按语言渲染；detail 为异常原文，按约定不翻译）
             PublishMqttLog("client", new ResultData_MQTT
             {
                 ResultCode = -1,
-                ResultMsg = "TCPServer服务器广播内容中止！错误信息：" + ex.Message,
+                ResultMsg = "TCP server broadcast aborted: " + ex.Message,
+                ResultMessageKey = "publishAbortedDetail",
+                ResultParams = new Dictionary<string, object?> { ["detail"] = ex.Message },
             });
 
-            return BridgeResult.FailJson("PublishFailed", ex.Message);
+            return BridgeResult.FailJson("PublishFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
 
         return BridgeResult.OkJson(new { published = true });
@@ -376,7 +379,7 @@ public sealed partial class NativeBridge
             await server.StopMQTTServer().ConfigureAwait(false);
         }
 
-        PublishMqttServerState(false, "开始监听");
+        PublishMqttServerState(false);
         PublishMqttClientState(false);
         return BridgeResult.OkJson(new { reset = true });
     }
@@ -386,31 +389,44 @@ public sealed partial class NativeBridge
     // ---------------------------------------------------------------------
 
     /// <summary>回推 broker 开关状态。</summary>
-    private void PublishMqttServerState(bool running, string text) =>
-        _eventHub.Publish(HostMessageNames.MqttServerState, new { running, text });
+    private void PublishMqttServerState(bool running) =>
+        _eventHub.Publish(HostMessageNames.MqttServerState, new { running });
 
     /// <summary>回推客户端开关状态。</summary>
     private void PublishMqttClientState(bool running) =>
-        _eventHub.Publish(HostMessageNames.MqttClientState, new { running, text = "启动/停止" });
+        _eventHub.Publish(HostMessageNames.MqttClientState, new { running });
 
     /// <summary>
-    /// 回推一行 MQTT 调试日志。
+    /// 回推一行 MQTT 调试日志（带词条键，前端按当前语言渲染；级别判定见类注释）。
     /// </summary>
-    /// <remarks>级别判定见类注释（不能用 <c>ResultCode</c>）。</remarks>
+    /// <param name="source">来源：<c>server</c> 或 <c>client</c>。</param>
+    /// <param name="data">宿主结果对象（含词条键与插值参数）。</param>
     private void PublishMqttLog(string source, ResultData_MQTT data) =>
         _eventHub.Publish(HostMessageNames.MqttLog, new
         {
             source,
-            level = IsMqttFailureText(data.ResultMsg) ? "error" : "info",
+            level = IsMqttFailureText(data) ? "error" : "info",
             message = data.ResultMsg,
+            messageKey = string.IsNullOrEmpty(data.ResultMessageKey) ? null : data.ResultMessageKey,
+            messageParams = data.ResultParams,
             time = DateTime.Now.ToString("HH:mm:ss"),
         });
 
-    /// <summary>「友好提示」的等价判定：文案含失败/出错字样即视为错误输出。</summary>
-    private static bool IsMqttFailureText(string message) =>
-        message.Contains("失败", StringComparison.Ordinal)
-        || message.Contains("出错", StringComparison.Ordinal)
-        || message.Contains("错误信息", StringComparison.Ordinal);
+    /// <summary>「友好提示」的等价判定：优先按词条键（含 Failed/Error/NotStarted 等字样）判定，无键时按文案关键字兜底。</summary>
+    private static bool IsMqttFailureText(ResultData_MQTT data)
+    {
+        string key = data.ResultMessageKey ?? string.Empty;
+        if (key.Length > 0)
+        {
+            return key.Contains("Failed", StringComparison.OrdinalIgnoreCase)
+                || key.Contains("Error", StringComparison.OrdinalIgnoreCase)
+                || key.Contains("NotRunning", StringComparison.OrdinalIgnoreCase)
+                || key.Contains("NotStarted", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return data.ResultMsg.Contains("fail", StringComparison.OrdinalIgnoreCase)
+            || data.ResultMsg.Contains("error", StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>读取 broker 已连接客户端（放入线程池，避免 <c>GetClientsAsync().Result</c> 阻塞 UI 线程）。</summary>
     private async Task<IReadOnlyList<object>> ReadMqttClientsAsync()

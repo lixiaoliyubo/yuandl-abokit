@@ -47,7 +47,11 @@ public sealed partial class NativeBridge
         /// <summary>running / done / canceled / failed</summary>
         public string Phase { get; set; } = "running";
 
-        public string Error { get; set; } = "";
+        /// <summary>失败词条键（宿主不产出界面文案）</summary>
+        public string? ErrorKey { get; set; }
+
+        /// <summary>失败词条的占位符参数</summary>
+        public Dictionary<string, string>? ErrorParams { get; set; }
         public string ResolvedAddress { get; set; } = "";
         public long ElapsedMs { get; set; }
     }
@@ -75,15 +79,15 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(host))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidHost", "请输入目标主机"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidHost", string.Empty, "pages.portScan.errors.hostRequired"));
         }
         if (!int.TryParse(startPort, out int start) || !int.TryParse(endPort, out int end))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "端口必须是整数"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.portScan.errors.portInteger"));
         }
         if (start is < 1 or > 65535 || end is < 1 or > 65535 || start > end)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "端口范围必须在 1–65535 之内，且起始不大于结束"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.portScan.errors.portRange"));
         }
 
         _ = int.TryParse(timeoutMs, out int timeout);
@@ -134,7 +138,6 @@ public sealed partial class NativeBridge
             {
                 found = false,
                 phase = "none",
-                message = "没有正在进行的扫描任务",
             }));
         }
 
@@ -147,7 +150,6 @@ public sealed partial class NativeBridge
             {
                 port = hit.Port,
                 elapsedMs = hit.ElapsedMs,
-                guess = hit.Guess,
                 banner = hit.Banner,
             });
         }
@@ -167,7 +169,8 @@ public sealed partial class NativeBridge
             openCount = hits.Count,
             percent = total <= 0 ? 0 : done * 100 / total,
             elapsedMs = task.ElapsedMs,
-            error = task.Error,
+            errorKey = task.ErrorKey,
+            errorParams = task.ErrorParams,
             openPorts = hits,
         }));
     }
@@ -203,10 +206,11 @@ public sealed partial class NativeBridge
                     task.ResolvedAddress = snapshot.ResolvedAddress;
                 }).ConfigureAwait(false);
 
-            if (!string.IsNullOrEmpty(outcome.Error))
+            if (!string.IsNullOrEmpty(outcome.ErrorKey))
             {
                 task.Phase = "failed";
-                task.Error = outcome.Error;
+                task.ErrorKey = outcome.ErrorKey;
+                task.ErrorParams = outcome.ErrorParams;
             }
             else
             {
@@ -226,7 +230,9 @@ public sealed partial class NativeBridge
         catch (Exception ex)
         {
             task.Phase = "failed";
-            task.Error = ex.Message;
+            // 未预料的异常：走通用失败词条，异常原文只作为参数透出
+            task.ErrorKey = "pages.host.detail.failed";
+            task.ErrorParams = new Dictionary<string, string> { ["detail"] = ex.Message };
         }
         finally
         {

@@ -33,7 +33,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(pathsJson))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "路径列表不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.errors.InvalidParams"));
         }
 
         string[]? requested;
@@ -43,7 +43,7 @@ public sealed partial class NativeBridge
         }
         catch (JsonException ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", ex.Message, "pages.host.detail.failed", new { detail = ex.Message }));
         }
 
         if (requested is null || requested.Length == 0)
@@ -88,7 +88,7 @@ public sealed partial class NativeBridge
             }
             catch (Exception ex)
             {
-                return BridgeResult.FailJson("IconFailed", ex.Message);
+                return BridgeResult.FailJson("IconFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
             }
         });
     }

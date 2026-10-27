@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import yaml from 'js-yaml'
@@ -61,7 +62,7 @@ function runParse(text = source.value): void {
     doc.value = parseOpenApi(parsed)
     ElMessage.success(t('pages.openApi.parsed', { p0: doc.value.stats.operations }))
   } catch (cause: unknown) {
-    errorText.value = cause instanceof Error ? cause.message : String(cause)
+    errorText.value = formatHostError(cause)
   }
 }
 
@@ -171,7 +172,7 @@ const expandedDetail = computed(() => {
 /* -------------------------------------------------------------------------- */
 
 function toMessage(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
+  return formatHostError(cause)
 }
 
 /** 复制文本。 */

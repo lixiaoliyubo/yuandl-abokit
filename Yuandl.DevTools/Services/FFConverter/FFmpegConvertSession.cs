@@ -125,25 +125,30 @@ internal sealed class FFmpegConvertSession
         BatchInput? input = BridgeJson.Deserialize<BatchInput>(batchJson);
         if (input is null)
         {
-            throw new ArgumentException("参数解析失败");
+            throw new HostMessageException("pages.fFConverter.errors.invalidParams");
         }
 
         string format = (input.Format ?? string.Empty).Trim();
         if (format.Length == 0)
         {
-            throw new ArgumentException("要转换的格式不能为空");
+            throw new HostMessageException("pages.fFConverter.errFormatRequired");
         }
         if (!OutFormats.Contains(format, StringComparer.OrdinalIgnoreCase))
         {
-            throw new ArgumentException($"不支持的输出格式：{format}");
+            throw HostMessageException.With(
+                "pages.fFConverter.errors.formatUnsupported", "format", format);
         }
         if (string.IsNullOrWhiteSpace(input.OutputFolder))
         {
-            throw new ArgumentException("输出文件夹不能为空");
+            throw new HostMessageException("pages.fFConverter.errOutputRequired");
         }
         if (!Directory.Exists(input.OutputFolder))
         {
-            throw new ArgumentException($"输出文件夹不存在：{input.OutputFolder}");
+            throw HostMessageException.With(
+                "pages.fFConverter.errors.outputNotFound",
+                "folder",
+                input.OutputFolder,
+                input.OutputFolder);
         }
 
         // 过滤：扩展名 ∈ OutFormats 且 ≠ 目标格式（转大写比对）
@@ -169,7 +174,7 @@ internal sealed class FFmpegConvertSession
 
         if (sources.Count == 0)
         {
-            throw new ArgumentException("媒体文件夹不能为空");
+            throw new HostMessageException("pages.fFConverter.errors.noMediaFiles");
         }
 
         // 重置会话令牌（上一次可能已被取消）
@@ -205,8 +210,14 @@ internal sealed class FFmpegConvertSession
             _jobs[job.TaskId] = new JobRunner(job, _ffmpegPath, lowerFormat, eventHub, _session.Token);
         }
 
+        // 日志只回词条键 + 参数（句子与 emoji 由前端词条渲染）
         eventHub.Publish(HostMessageNames.FFConverterLog,
-            new { taskId = (string?)null, line = $"🚀 开始转换，共 {started.Count} 个文件，并发度 {maxParallel}" });
+            new
+            {
+                taskId = (string?)null,
+                messageKey = "pages.fFConverter.log.batchStart",
+                messageParams = new { count = started.Count, parallel = maxParallel },
+            });
 
         // 用信号量限制并发（"多线程"要求的落点）
         var semaphore = new SemaphoreSlim(maxParallel);
@@ -342,7 +353,12 @@ internal sealed class FFmpegConvertSession
             _job.Status = "Running";
             PublishJob();
             _eventHub.Publish(HostMessageNames.FFConverterLog,
-                new { taskId = _job.TaskId, line = $"🔄 开始转换：{_job.FileName}{_job.FileType}" });
+                new
+                {
+                    taskId = _job.TaskId,
+                    messageKey = "pages.fFConverter.log.fileStart",
+                    messageParams = new { file = $"{_job.FileName}{_job.FileType}" },
+                });
 
             try
             {
@@ -384,13 +400,28 @@ internal sealed class FFmpegConvertSession
                     _job.OutputSizeBytes = File.Exists(_job.OutputPath) ? new FileInfo(_job.OutputPath).Length : _job.OutputSizeBytes;
                     Finish("Completed", string.Empty);
                     _eventHub.Publish(HostMessageNames.FFConverterLog,
-                        new { taskId = _job.TaskId, line = $"✅ 转换完成：{_job.FileName}{_job.FileType}" });
+                        new
+                        {
+                            taskId = _job.TaskId,
+                            messageKey = "pages.fFConverter.log.fileDone",
+                            messageParams = new { file = $"{_job.FileName}{_job.FileType}" },
+                        });
                 }
                 else
                 {
-                    Finish("Failed", $"ffmpeg 退出码 {_process.ExitCode}");
+                    // 诊断字段用中性的键值形态（不含界面文案）
+                    Finish("Failed", $"exitCode={_process.ExitCode}");
                     _eventHub.Publish(HostMessageNames.FFConverterLog,
-                        new { taskId = _job.TaskId, line = $"❌ 转换失败：{_job.FileName}{_job.FileType}（退出码 {_process.ExitCode}）" });
+                        new
+                        {
+                            taskId = _job.TaskId,
+                            messageKey = "pages.fFConverter.log.fileFailed",
+                            messageParams = new
+                            {
+                                file = $"{_job.FileName}{_job.FileType}",
+                                code = _process.ExitCode,
+                            },
+                        });
                 }
             }
             catch (OperationCanceledException)
@@ -402,7 +433,16 @@ internal sealed class FFmpegConvertSession
             {
                 Finish("Failed", ex.Message);
                 _eventHub.Publish(HostMessageNames.FFConverterLog,
-                    new { taskId = _job.TaskId, line = $"❌ 转换异常：{_job.FileName}{_job.FileType} — {ex.Message}" });
+                    new
+                    {
+                        taskId = _job.TaskId,
+                        messageKey = "pages.fFConverter.log.fileError",
+                        messageParams = new
+                        {
+                            file = $"{_job.FileName}{_job.FileType}",
+                            reason = ex.Message,
+                        },
+                    });
             }
             finally
             {
@@ -544,7 +584,7 @@ internal sealed class FFmpegConvertSession
                 }
                 else if (!string.IsNullOrWhiteSpace(line))
                 {
-                    _eventHub.Publish(HostMessageNames.FFConverterLog, new { taskId = _job.TaskId, line = line });
+                    _eventHub.Publish(HostMessageNames.FFConverterLog, new { taskId = _job.TaskId, detail = line });
                 }
             }
         }

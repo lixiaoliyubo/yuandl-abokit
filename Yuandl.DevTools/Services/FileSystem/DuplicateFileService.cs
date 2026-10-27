@@ -67,7 +67,8 @@ public sealed class DuplicateFileService
     /// <summary>扫描结果。</summary>
     public sealed class DuplicateOutcome
     {
-        public string? Error { get; init; }
+        /// <summary>失败信息（词条键 + 参数）；为 null 表示扫描成功</summary>
+        public OutcomeFailure? Failure { get; init; }
         public string Path { get; init; } = "";
         public long ElapsedMs { get; init; }
         /// <summary>遍历到的文件总数</summary>
@@ -84,7 +85,7 @@ public sealed class DuplicateFileService
         public int DuplicateFileCount { get; init; }
         /// <summary>可回收总字节</summary>
         public long ReclaimableBytes { get; init; }
-        public List<string> Warnings { get; init; } = [];
+        public List<OutcomeWarning> Warnings { get; init; } = [];
     }
 
     /// <summary>扫描进度快照（供 UI 实时显示）。</summary>
@@ -177,17 +178,27 @@ public sealed class DuplicateFileService
 
         if (string.IsNullOrWhiteSpace(path))
         {
-            return new DuplicateOutcome { Error = "请先选择要扫描的目录" };
+            // 未选目录：复用页面上已有的提示词条，避免同一句话维护两份
+            return new DuplicateOutcome
+            {
+                Failure = new OutcomeFailure("pages.duplicateFiles.needFolder", null, "No scan directory"),
+            };
         }
         if (!Directory.Exists(path))
         {
-            return new DuplicateOutcome { Error = $"目录不存在或不可访问：{path}" };
+            return new DuplicateOutcome
+            {
+                Failure = new OutcomeFailure(
+                    "pages.duplicateFiles.errors.dirNotAccessible",
+                    new Dictionary<string, string> { ["path"] = path },
+                    $"Directory not accessible: {path}"),
+            };
         }
 
         maxGroups = Math.Clamp(maxGroups <= 0 ? 500 : maxGroups, 10, 5000);
         long threshold = includeEmpty ? 0 : Math.Max(1, minSize);
 
-        var warnings = new List<string>();
+        var warnings = new List<OutcomeWarning>();
         var bySize = new Dictionary<long, List<string>>();
         int scanned = 0;
         bool truncated = false;
@@ -250,7 +261,9 @@ public sealed class DuplicateFileService
             }
             catch (Exception ex)
             {
-                warnings.Add($"{current}：{ex.Message}");
+                warnings.Add(new OutcomeWarning(
+                    "pages.duplicateFiles.warnings.readFailed",
+                    new Dictionary<string, string> { ["path"] = current, ["reason"] = ex.Message }));
             }
         }
 
@@ -368,7 +381,9 @@ public sealed class DuplicateFileService
         if (groups.Count > maxGroups)
         {
             groups = groups.GetRange(0, maxGroups);
-            warnings.Add($"重复组超过上限 {maxGroups}，仅返回可回收空间最大的前 {maxGroups} 组");
+            warnings.Add(new OutcomeWarning(
+                "pages.duplicateFiles.warnings.groupsTruncated",
+                new Dictionary<string, string> { ["max"] = maxGroups.ToString() }));
         }
 
         int duplicateCount = 0;

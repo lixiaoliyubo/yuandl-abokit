@@ -58,7 +58,7 @@ public sealed partial class NativeBridge
         {
             if (!string.IsNullOrEmpty(StressTestService.RunningId))
             {
-                return BridgeResult.FailJson("AlreadyRunning", "已有一轮压测在运行，请先停止");
+                return BridgeResult.FailJson("AlreadyRunning", string.Empty, "pages.host.errors.AlreadyRunning");
             }
 
             _ = int.TryParse(concurrency, out int conc);
@@ -96,7 +96,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("StartFailed", ex.Message);
+            return BridgeResult.FailJson("StartFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -128,7 +128,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("StatusFailed", ex.Message);
+            return BridgeResult.FailJson("StatusFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 
@@ -142,7 +142,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("StopFailed", ex.Message);
+            return BridgeResult.FailJson("StopFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 }

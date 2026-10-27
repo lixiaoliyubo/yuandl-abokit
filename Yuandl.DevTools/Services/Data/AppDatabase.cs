@@ -66,16 +66,18 @@ internal sealed class AppDatabase : IDisposable
 
     private AppDatabase()
     {
-        (string? connection, string? providerName, string? problem) = ResolveConfiguration();
+        (string? connection, string? providerName, string? problem, string? problemKey, Dictionary<string, string>? problemParams) = ResolveConfiguration();
 
         (DbType provider, string? warning) = ParseProvider(providerName, connection);
 
         ConnectionString = connection;
         Problem = problem;
+        ProblemKey = problemKey;
+        ProblemParams = problemParams;
         Provider = provider;
         Warning = warning;
         Description = BuildDescription(provider, connection);
-        Source = problem is null ? DescribeSource() : "未配置";
+        Source = problem is null ? DescribeSource() : "";
     }
 
     /// <summary>进程内共享实例（<see cref="SqlSugarScope"/> 本身即设计为单例使用）。</summary>
@@ -100,8 +102,14 @@ internal sealed class AppDatabase : IDisposable
     /// <summary>数据库类型。</summary>
     public DbType Provider { get; }
 
-    /// <summary>未配置/解析失败时的原因；配置正常时为 <see langword="null"/>。</summary>
+    /// <summary>未配置/解析失败时的原因原文（仅写启动诊断日志，不上屏）。</summary>
     public string? Problem { get; }
+
+    /// <summary>未配置/解析失败时给用户看的词条键（界面文案由前端渲染）。</summary>
+    public string? ProblemKey { get; }
+
+    /// <summary>未配置词条的占位符参数。</summary>
+    public Dictionary<string, string>? ProblemParams { get; }
 
     /// <summary>
     /// 配置**能用但可疑**时的说明（当前只有一种：声明值与连接串形状矛盾，已被纠正）。
@@ -135,7 +143,7 @@ internal sealed class AppDatabase : IDisposable
         if (!IsConfigured)
         {
             client = null;
-            problem = Problem ?? "数据库连接未配置";
+            problem = Problem ?? string.Empty;
             return false;
         }
 
@@ -252,13 +260,13 @@ internal sealed class AppDatabase : IDisposable
     // 配置解析
     // ---------------------------------------------------------------------
 
-    private static (string? Connection, string? Provider, string? Problem) ResolveConfiguration()
+    private static (string? Connection, string? Provider, string? Problem, string? ProblemKey, Dictionary<string, string>? ProblemParams) ResolveConfiguration()
     {
         string? envConnection = TrimToNull(Environment.GetEnvironmentVariable(ConnectionEnvVar));
         string? envProvider = TrimToNull(Environment.GetEnvironmentVariable(ProviderEnvVar));
         if (envConnection is not null)
         {
-            return (envConnection, envProvider, null);
+            return (envConnection, envProvider, null, null, null);
         }
 
         foreach (string dir in Services.Config.AppSettingsFile.CandidateDirectories())
@@ -291,17 +299,22 @@ internal sealed class AppDatabase : IDisposable
                     ? TrimToNull(p.GetString())
                     : null;
 
-                return (connection, envProvider ?? provider, null);
+                return (connection, envProvider ?? provider, null, null, null);
             }
             catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
             {
-                return (null, envProvider, $"读取 {path} 失败：{ex.Message}");
+                return (null, envProvider,
+                    $"读取 {path} 失败：{ex.Message}",
+                    "pages.settings.db.problem.readConfigFailed",
+                    new Dictionary<string, string> { ["file"] = path, ["reason"] = ex.Message });
             }
         }
 
         return (null, envProvider,
             $"未找到数据库配置。请在 exe 同目录的 {ConfigFileName} 里填写 Database:ConnectionString，" +
-            $"或设置环境变量 {ConnectionEnvVar}。");
+            $"或设置环境变量 {ConnectionEnvVar}。",
+            "pages.settings.db.problem.notFound",
+            new Dictionary<string, string> { ["file"] = ConfigFileName, ["env"] = ConnectionEnvVar });
     }
 
     /// <summary>
@@ -366,7 +379,8 @@ internal sealed class AppDatabase : IDisposable
     {
         if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ConnectionEnvVar)))
         {
-            return $"环境变量 {ConnectionEnvVar}";
+            // 只回标识符（环境变量名），"环境变量"这类说明由前端词条渲染
+            return ConnectionEnvVar;
         }
 
         return ConfigFileName;
@@ -377,7 +391,8 @@ internal sealed class AppDatabase : IDisposable
     {
         if (string.IsNullOrWhiteSpace(connection))
         {
-            return $"{provider}（未配置）";
+            // 未配置时只回 provider 标识，"未配置"由前端词条补充
+            return provider.ToString();
         }
 
         var parts = new List<string>();

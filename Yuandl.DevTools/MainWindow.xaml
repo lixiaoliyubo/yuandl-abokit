@@ -1,4 +1,4 @@
-﻿<Window x:Class="Yuandl.DevTools.MainWindow"
+<Window x:Class="Yuandl.DevTools.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -66,7 +66,7 @@
                         <TextBlock Text="YD" Foreground="White" FontSize="10" FontWeight="Bold"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
-                    <TextBlock Text="Yuandl 工具箱" Margin="10,0,0,0" VerticalAlignment="Center"
+                    <TextBlock x:Name="AppBrandText" Margin="10,0,0,0" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextPrimaryBrush}"
                                FontSize="13" FontWeight="SemiBold" />
                 </StackPanel>
@@ -84,13 +84,13 @@
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
                             WindowChrome.IsHitTestVisibleInChrome="True">
-                    <Button Content="&#xE921;" ToolTip="最小化"
+                    <Button x:Name="MinimizeButton" Content="&#xE921;" ToolTip="最小化"
                             Style="{StaticResource WindowButtonStyle}"
                             Click="OnMinimizeClick" />
                     <Button x:Name="MaximizeRestoreButton" Content="&#xE922;" ToolTip="最大化"
                             Style="{StaticResource WindowButtonStyle}"
                             Click="OnMaximizeRestoreClick" />
-                    <Button Content="&#xE8BB;" ToolTip="关闭"
+                    <Button x:Name="CloseButton" Content="&#xE8BB;" ToolTip="关闭"
                             Style="{StaticResource WindowCloseButtonStyle}"
                             Click="OnCloseClick" />
                 </StackPanel>
@@ -192,7 +192,7 @@
                     </Border>
 
                     <StackPanel Grid.Column="1" Margin="24" VerticalAlignment="Top">
-                        <TextBlock Text="正在加载界面…" FontSize="13"
+                        <TextBlock x:Name="SkeletonLoadingText" Text="正在加载界面…" FontSize="13"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                         <StackPanel x:Name="SkeletonPulse" Margin="0,18,0,0" Opacity="0.75">
                             <Border Height="52" CornerRadius="8"
@@ -248,11 +248,11 @@
                                Foreground="{DynamicResource TextPrimaryBrush}" />
                     <TextBlock x:Name="ErrorDetail" Margin="0,12,0,0" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" />
-                    <TextBlock Margin="0,12,0,0" TextWrapping="Wrap"
+                    <TextBlock x:Name="ErrorHintText" Margin="0,12,0,0" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"
                                Text="界面（含导航菜单）由 WebView2 承载，需要它可用。若无法修复，可尝试用托盘菜单重启或联系维护者。" />
                     <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
-                        <Button Content="重试" Style="{StaticResource GhostButtonStyle}"
+                        <Button x:Name="RetryButton" Content="重试" Style="{StaticResource GhostButtonStyle}"
                                 Click="OnRetryClick" />
                         <Button x:Name="OpenRuntimePageButton" Content="获取 WebView2 运行时"
                                 Margin="10,0,0,0" Style="{StaticResource GhostButtonStyle}"

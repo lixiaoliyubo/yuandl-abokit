@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -111,7 +112,7 @@ async function copyText(): Promise<void> {
   } catch (cause: unknown) {
     ElMessage.error(
       t('pages.stringUtilitiesTool.copyFailed', {
-        msg: cause instanceof Error ? cause.message : String(cause),
+        msg: formatHostError(cause),
       }),
     )
   }
@@ -128,7 +129,7 @@ async function pasteText(): Promise<void> {
   } catch (cause: unknown) {
     ElMessage.error(
       t('pages.stringUtilitiesTool.pasteFailed', {
-        msg: cause instanceof Error ? cause.message : String(cause),
+        msg: formatHostError(cause),
       }),
     )
   }

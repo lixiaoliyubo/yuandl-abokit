@@ -9,9 +9,9 @@ namespace Yuandl.Extensions.AdbTool;
 public interface IAvdInstallService
 {
     /// <summary>
-    /// 日志消息事件
+    /// 日志消息事件（只回词条键/参数或原始文本，文案由前端渲染）
     /// </summary>
-    event Action<string> OnLogMessage;
+    event Action<InstallLogEntry> OnLogMessage;
 
     /// <summary>
     /// 安装所需的开发环境

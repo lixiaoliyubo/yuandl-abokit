@@ -8,6 +8,7 @@ using System.Net.Security;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using Yuandl.DevTools.Bridge;
 using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools.Services.Http;
@@ -107,12 +108,14 @@ internal sealed class ApiHttpEngine
 
         if (string.IsNullOrWhiteSpace(request.Url) || !Uri.TryCreate(request.Url.Trim(), UriKind.Absolute, out Uri? uri))
         {
-            return Failure("InvalidUrl", $"请求地址无效：{request.Url}", total);
+            return FailureWithKey("InvalidUrl", "pages.apiClientResponse.err.invalidUrl",
+                new { url = request.Url }, total);
         }
 
         if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
         {
-            return Failure("InvalidUrl", $"只支持 http/https，收到 {uri.Scheme}://", total);
+            return FailureWithKey("InvalidUrl", "pages.apiClientResponse.err.schemeUnsupported",
+                new { scheme = uri.Scheme }, total);
         }
 
         ApiEngineOptionsDto options = request.Options ?? new ApiEngineOptionsDto();
@@ -122,9 +125,14 @@ internal sealed class ApiHttpEngine
         {
             bodyFactory = BuildBodyFactory(request);
         }
+        catch (HostMessageException ex)
+        {
+            return FailureWithKey("FileMissing", ex.MessageKey, ex.MessageParams, total);
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            return Failure("FileMissing", ex.Message, total);
+            return FailureWithKey("FileMissing", "pages.apiClientResponse.err.fileMissing",
+                new { detail = ex.Message }, total);
         }
 
         HttpClient client;
@@ -134,7 +142,8 @@ internal sealed class ApiHttpEngine
         }
         catch (Exception ex)
         {
-            return Failure("BadOptions", $"网络选项无效：{ex.Message}", total);
+            return FailureWithKey("BadOptions", "pages.apiClientResponse.err.badOptions",
+                new { detail = ex.Message }, total);
         }
 
         using CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -214,8 +223,9 @@ internal sealed class ApiHttpEngine
                 Uri? next = ResolveRedirect(current, response.Headers.Location);
                 if (next is null)
                 {
-                    return Failure("BadRedirect",
-                        $"重定向目标无法解析：{response.Headers.Location}", total, redirects, ttfb);
+                    return FailureWithKey("BadRedirect", "pages.apiClientResponse.err.badRedirect",
+                        new { target = response.Headers.Location?.ToString() ?? string.Empty },
+                        total, redirects, ttfb);
                 }
 
                 redirects.Add(next.ToString());
@@ -236,10 +246,12 @@ internal sealed class ApiHttpEngine
             total.Stop();
             if (token.IsCancellationRequested)
             {
-                return Failure("Canceled", "请求已取消", total, redirects, 0);
+                return FailureWithKey("Canceled", "pages.apiClientResponse.err.canceled", null,
+                    total, redirects, 0);
             }
 
-            return Failure("Timeout", $"请求超时（{options.TimeoutMs} ms）", total, redirects, 0);
+            return FailureWithKey("Timeout", "pages.apiClientResponse.err.timeout",
+                new { ms = options.TimeoutMs }, total, redirects, 0);
         }
         catch (Exception ex)
         {
@@ -484,7 +496,9 @@ internal sealed class ApiHttpEngine
                         string path = row.Value ?? string.Empty;
                         if (!File.Exists(path))
                         {
-                            throw new IOException($"form-data 文件不存在：{path}");
+                            // 词条键由上层渲染；这里只带路径数据
+                            throw HostMessageException.With(
+                                "pages.apiClientResponse.err.uploadFileMissing", "path", path, path);
                         }
 
                         var fileContent = new ByteArrayContent(File.ReadAllBytes(path));
@@ -504,13 +518,20 @@ internal sealed class ApiHttpEngine
                 string path = body.FilePath ?? string.Empty;
                 if (!File.Exists(path))
                 {
-                    throw new IOException("请选择要上传的文件");
+                    throw new HostMessageException("pages.apiClientResponse.err.uploadFileRequired");
                 }
 
                 var info = new FileInfo(path);
                 if (info.Length > MaxUploadBytes)
                 {
-                    throw new IOException($"文件超过 {MaxUploadBytes / 1024 / 1024} MB 上限：{info.Length / 1024 / 1024} MB");
+                    throw new HostMessageException(
+                        "pages.apiClientResponse.err.uploadTooLarge",
+                        new Dictionary<string, string>
+                        {
+                            ["limit"] = (MaxUploadBytes / 1024 / 1024).ToString(CultureInfo.InvariantCulture),
+                            ["actual"] = (info.Length / 1024 / 1024).ToString(CultureInfo.InvariantCulture),
+                        },
+                        $"{info.Length} bytes > {MaxUploadBytes} bytes: {path}");
                 }
 
                 var content = new ByteArrayContent(File.ReadAllBytes(path));
@@ -908,16 +929,22 @@ internal sealed class ApiHttpEngine
     // 错误归类
     // ---------------------------------------------------------------------
 
-    private static ApiHttpResult Failure(
+    /// <summary>
+    /// 失败 + 前端词条键：宿主不再写界面文案，参数里只放受控数据。
+    /// </summary>
+    private static ApiHttpResult FailureWithKey(
         string code,
-        string message,
+        string messageKey,
+        object? messageParams,
         Stopwatch total,
         IReadOnlyList<string>? redirects = null,
         int ttfb = 0) => new()
         {
             Ok = false,
             ErrorCode = code,
-            ErrorMessage = message,
+            ErrorMessage = string.Empty,
+            ErrorMessageKey = messageKey,
+            ErrorMessageParams = messageParams,
             TtfbMs = ttfb,
             TotalMs = (int)total.ElapsedMilliseconds,
             Redirects = redirects ?? [],
@@ -938,16 +965,19 @@ internal sealed class ApiHttpEngine
         {
             if (cursor is AuthenticationException)
             {
-                return Failure("TlsError", $"TLS 握手失败：{Tail(ex)}", total, redirects);
+                return FailureWithKey("TlsError", "pages.apiClientResponse.err.tls",
+                    new { detail = Tail(ex) }, total, redirects);
             }
 
             if (cursor is System.Net.Sockets.SocketException socket)
             {
-                return Failure("NetworkError", $"网络不可达：{socket.Message}", total, redirects);
+                return FailureWithKey("NetworkError", "pages.apiClientResponse.err.network",
+                    new { detail = socket.Message }, total, redirects);
             }
         }
 
-        return Failure("NetworkError", Tail(ex), total, redirects);
+        return FailureWithKey("NetworkError", "pages.apiClientResponse.err.network",
+            new { detail = Tail(ex) }, total, redirects);
     }
 
     /// <summary>取最内层异常的消息（最内层才带真实原因）。</summary>

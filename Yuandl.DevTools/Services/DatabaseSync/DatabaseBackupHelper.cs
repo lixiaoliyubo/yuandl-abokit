@@ -63,11 +63,18 @@ public static class DatabaseBackupHelper
         }
         catch (UnauthorizedAccessException)
         {
-            throw new UnauthorizedAccessException($"所选目录没有写入权限：{targetDirectory}");
+            throw new DbSyncException(
+                "pages.databaseSync.errors.backupDirNotWritable",
+                new Dictionary<string, string> { ["path"] = targetDirectory },
+                $"Directory is not writable: {targetDirectory}");
         }
         catch (IOException ex)
         {
-            throw new IOException($"所选目录无法写入：{targetDirectory}（{ex.Message}）");
+            throw new DbSyncException(
+                "pages.databaseSync.errors.backupDirWriteError",
+                new Dictionary<string, string> { ["path"] = targetDirectory, ["reason"] = ex.Message },
+                $"Failed to write to directory: {targetDirectory} ({ex.Message})",
+                ex);
         }
         finally
         {
@@ -137,7 +144,10 @@ public static class DatabaseBackupHelper
             }
         }
 
-        throw new FileNotFoundException($"找不到 {toolName}，请确认对应数据库客户端工具是否安装");
+        throw new DbSyncException(
+            "pages.databaseSync.errors.toolNotFound",
+            new Dictionary<string, string> { ["name"] = toolName },
+            $"Command line tool not found: {toolName}");
     }
 
     /// <summary>
@@ -208,7 +218,10 @@ public static class DatabaseBackupHelper
 
             if (process == null)
             {
-                return "无法启动进程";
+                throw new DbSyncException(
+                    "pages.databaseSync.errors.processStartFailed",
+                    null,
+                    $"Process could not be started: {exePath}");
             }
 
             // 读取标准输出和标准错误流
@@ -217,15 +230,23 @@ public static class DatabaseBackupHelper
 
             // 先等待进程退出
             await process.WaitForExitAsync().ConfigureAwait(false);
-            // 如果有错误信息，添加到输出中
+            // 如果有错误信息，追加到输出尾部（标记用中性标识，便于定位 stderr）
             if (!error.IsNullOrEmpty())
             {
-                output += "\n错误信息:\n" + error;
+                output += "\n[stderr]\n" + error;
             }
+        }
+        catch (DbSyncException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
-            output = $"启动 Process 时出错: {ex.ToString()}";
+            throw new DbSyncException(
+                "pages.databaseSync.errors.processStartError",
+                new Dictionary<string, string> { ["reason"] = ex.Message },
+                $"Failed to start process: {exePath} ({ex.Message})",
+                ex);
         }
 
         return output;
@@ -290,23 +311,6 @@ public static class DatabaseBackupHelper
             }
         }
         return dict;
-    }
-
-    /// <summary>
-    /// 安全解析键值对连接字符串，异常时通过 errorMessage 输出错误并返回 null
-    /// </summary>
-    public static Dictionary<string, string>? TryParseKeyValuePairs(string connectionString, out string? errorMessage)
-    {
-        try
-        {
-            errorMessage = null;
-            return ParseKeyValuePairs(connectionString);
-        }
-        catch (Exception ex)
-        {
-            errorMessage = $"解析失败: {ex.Message}";
-            return null;
-        }
     }
 
     /// <summary>

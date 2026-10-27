@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using Yuandl.DevTools.Services.Music;
+using Yuandl.DevTools.Services.Shell;
 
 namespace Yuandl.DevTools.Views;
 
@@ -25,6 +26,8 @@ public partial class MusicLyricWindow : Window
     {
         InitializeComponent();
         _session = session;
+        // 原生窗口文案一律取前端推来的快照（宿主不维护 i18n 资源）
+        LyricText.Text = NativeShellText.Current.LyricEmpty;
         MouseLeftButtonDown += (_, e) =>
         {
             if (e.ButtonState == MouseButtonState.Pressed)

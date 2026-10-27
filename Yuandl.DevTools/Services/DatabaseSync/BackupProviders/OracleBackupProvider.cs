@@ -126,7 +126,10 @@ public class OracleBackupProvider : IDatabaseBackup
         // 成功判断：无 ORA-/错误 关键字
         if (DatabaseBackupHelper.ContainsErrorMarkers(result, OracleErrorMarkers))
         {
-            throw new Exception($"Oracle 备份失败：{result}");
+            throw new DbSyncException(
+                "pages.databaseSync.errors.backupToolFailed",
+                new Dictionary<string, string> { ["detail"] = result },
+                result);
         }
         // 返回服务器端路径提示（实际文件在 DATA_PUMP_DIR 目录下）
         return $"DATA_PUMP_DIR/{dumpFile}";
@@ -151,7 +154,10 @@ public class OracleBackupProvider : IDatabaseBackup
         // 成功判断：无 ORA-/错误 关键字
         if (DatabaseBackupHelper.ContainsErrorMarkers(result, OracleErrorMarkers))
         {
-            throw new Exception($"Oracle 还原失败：{result}");
+            throw new DbSyncException(
+                "pages.databaseSync.errors.restoreToolFailed",
+                new Dictionary<string, string> { ["detail"] = result },
+                result);
         }
     }
 
@@ -253,35 +259,6 @@ public class OracleBackupProvider : IDatabaseBackup
 
         // 附加额外参数并拼接为连接字符串
         return DatabaseBackupHelper.BuildConnectionStringParts(parts, config);
-    }
-
-    /// <summary>
-    /// 验证 Oracle 连接字符串是否有效
-    /// </summary>
-    public bool Validate(string connectionString, out string? errorMessage)
-    {
-        var dict = DatabaseBackupHelper.TryParseKeyValuePairs(connectionString, out errorMessage);
-        if (dict == null) return false;
-
-        // 必须包含 Data Source
-        if (!dict.Keys.Any(k => k.Equals("Data Source", StringComparison.OrdinalIgnoreCase)))
-        {
-            errorMessage = "Oracle连接字符串必须包含Data Source";
-            return false;
-        }
-
-        // 检查认证方式
-        var hasIntegrated = DatabaseBackupHelper.GetBoolValue(dict, "Integrated Security") ?? false;
-        var hasUser = dict.Keys.Any(k => k.Equals("User Id", StringComparison.OrdinalIgnoreCase) ||
-                                            k.Equals("UID", StringComparison.OrdinalIgnoreCase));
-
-        if (!hasIntegrated && !hasUser)
-        {
-            errorMessage = "Oracle连接字符串必须指定用户名或启用集成安全";
-            return false;
-        }
-
-        return true;
     }
 
     // 创建表 SQL 生成方法（合并自 SqlSugarCreateTableSqlExtractor）

@@ -10,7 +10,7 @@
  *   本页不用共享层 `describeDataError`（那里面写死了中文）。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
   newSession: "新建会话",
@@ -39,7 +39,8 @@ const zh = {
   saveAiMessageFailed: "保存 AI 回复失败：{msg}",
   dbNotConfigured: "数据库未配置 —— {msg}",
   unknownTable: "数据表未登记 —— {msg}",
-} as const
+  modelsTimeout: "请求超时",
+} as const;
 
 const en: PageMessages<typeof zh> = {
   newSession: "New session",
@@ -47,7 +48,8 @@ const en: PageMessages<typeof zh> = {
   emptySessions: "No sessions yet",
   emptyHint: "Pick or create a session to start the conversation",
   modelPlaceholder: "Model",
-  inputPlaceholder: "Type a message — Enter to send, Shift + Enter for a new line",
+  inputPlaceholder:
+    "Type a message — Enter to send, Shift + Enter for a new line",
   send: "Send",
   stop: "Stop",
   copy: "Copy",
@@ -68,6 +70,8 @@ const en: PageMessages<typeof zh> = {
   saveAiMessageFailed: "Failed to save the AI reply: {msg}",
   dbNotConfigured: "Database is not configured — {msg}",
   unknownTable: "Data table is not registered — {msg}",
-}
+  modelsTimeout: "The request timed out",
+};
 
-export default { zh, en }
+export default { zh, en };
+

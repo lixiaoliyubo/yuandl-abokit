@@ -81,20 +81,25 @@ public sealed partial class NativeBridge
                 }, cts.Token)
                 .ConfigureAwait(false);
 
-            if (!string.IsNullOrEmpty(outcome.Error))
+            if (outcome.Failure is not null)
             {
-                return BridgeResult.FailJson("ScanFailed", outcome.Error);
+                // 服务层只给词条键与参数，宿主不再拼中文文案
+                return BridgeResult.FailJson(
+                    "ScanFailed",
+                    outcome.Failure.Detail ?? string.Empty,
+                    outcome.Failure.MessageKey,
+                    outcome.Failure.MessageParams);
             }
             return BridgeResult.OkJson(outcome);
         }
         catch (OperationCanceledException)
         {
             // 🔴 取消不是错误：返回专门的错误码，前端据此保留已有结果、不弹错误提示。
-            return BridgeResult.FailJson("ScanCancelled", "扫描已取消");
+            return BridgeResult.FailJson("ScanCancelled", string.Empty, "pages.host.errors.ScanCancelled");
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("ScanFailed", ex.Message);
+            return BridgeResult.FailJson("ScanFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
         finally
         {
@@ -144,7 +149,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("ListDrivesFailed", ex.Message);
+            return BridgeResult.FailJson("ListDrivesFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
 }

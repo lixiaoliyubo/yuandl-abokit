@@ -37,7 +37,7 @@ public sealed partial class NativeBridge
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
         if (!lookup.Ok)
         {
-            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, lookup.Problem!));
+            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, string.Empty));
         }
 
         return Guard(() => BridgeResult.OkJson(new { rows = lookup.Table!.ListAll() }));
@@ -51,7 +51,7 @@ public sealed partial class NativeBridge
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
         if (!lookup.Ok)
         {
-            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, lookup.Problem!));
+            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, string.Empty));
         }
 
         return Guard(() =>
@@ -59,7 +59,7 @@ public sealed partial class NativeBridge
             int id = lookup.Table!.Insert(json);
             return id > 0
                 ? BridgeResult.OkJson(new { id })
-                : BridgeResult.FailJson("InsertFailed", "新增失败");
+                : BridgeResult.FailJson("InsertFailed", string.Empty, "pages.host.errors.InsertFailed");
         });
     }
 
@@ -71,7 +71,7 @@ public sealed partial class NativeBridge
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
         if (!lookup.Ok)
         {
-            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, lookup.Problem!));
+            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, string.Empty));
         }
 
         return Guard(() => BridgeResult.OkJson(new { inserted = lookup.Table!.InsertMany(jsonArray) }));
@@ -85,7 +85,7 @@ public sealed partial class NativeBridge
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
         if (!lookup.Ok)
         {
-            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, lookup.Problem!));
+            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, string.Empty));
         }
 
         return Guard(() => BridgeResult.OkJson(new { affected = lookup.Table!.Update(json) }));
@@ -99,12 +99,12 @@ public sealed partial class NativeBridge
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
         if (!lookup.Ok)
         {
-            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, lookup.Problem!));
+            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, string.Empty));
         }
 
         if (!int.TryParse(id, out int key))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidId", $"主键不合法：{id}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidId", string.Empty, "pages.host.errors.InvalidId"));
         }
 
         return Guard(() => BridgeResult.OkJson(new { removed = lookup.Table!.Delete(key) }));
@@ -118,12 +118,12 @@ public sealed partial class NativeBridge
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
         if (!lookup.Ok)
         {
-            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, lookup.Problem!));
+            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, string.Empty));
         }
 
         if (!TryParseIdList(idList, out int[] keys))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidId", $"主键列表不合法：{idList}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidId", string.Empty, "pages.host.errors.InvalidId"));
         }
 
         return Guard(() => BridgeResult.OkJson(new { removed = lookup.Table!.DeleteMany(keys) }));
@@ -153,7 +153,7 @@ public sealed partial class NativeBridge
         List<string>? values = BridgeJson.Deserialize<List<string>>(jsonArray);
         if (values is null)
         {
-            return BridgeResult.FailJson("InvalidPayload", "期望字符串数组");
+            return BridgeResult.FailJson("InvalidPayload", string.Empty, "pages.host.errors.InvalidPayload");
         }
 
         return BridgeResult.OkJson(new { values = values.Select(v => transform(v ?? string.Empty)).ToList() });
@@ -170,7 +170,7 @@ public sealed partial class NativeBridge
         catch (Exception ex)
         {
             // 业务失败不回异常（跨 COM 会被包成 E_INVALIDARG，前端无法辨识）
-            return Task.FromResult(BridgeResult.FailJson("DataError", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("DataError", ex.Message, "pages.host.detail.failed", new { detail = ex.Message }));
         }
     }
 

@@ -49,7 +49,7 @@ public sealed partial class NativeBridge
         string q = (query ?? "").Trim().ToLowerInvariant();
         if (q.Length == 0)
         {
-            return BridgeResult.FailJson("InvalidParams", "查询内容不能为空");
+            return BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.errors.InvalidParams");
         }
 
         // 去掉协议与路径，容忍直接粘贴 URL
@@ -72,19 +72,19 @@ public sealed partial class NativeBridge
                     ?? (WhoisFallbackServers.TryGetValue(tld, out string? fb) ? fb : "");
                 if (server.Length == 0)
                 {
-                    return BridgeResult.FailJson("NoServer", $"无法确定 \"{q}\" 的 Whois 服务器（后缀 .{tld} 未在 IANA 登记）");
+                    return BridgeResult.FailJson("NoServer", string.Empty, "pages.host.errors.NoServer");
                 }
             }
 
             string text = await RawWhois(server, q, TimeSpan.FromSeconds(20))
-                ?? throw new IOException($"连接 {server}:43 超时或无响应");
+                ?? throw new IOException($"WHOIS query timed out or got no response: {server}:43");
 
             sw.Stop();
             return BridgeResult.OkJson(new { query = q, server, text, elapsedMs = sw.ElapsedMilliseconds });
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("WhoisFailed", $"{ex.Message}（Whois 走 TCP 43，可能被公司网络/防火墙拦截）");
+            return BridgeResult.FailJson("WhoisFailed", string.Empty, "pages.host.errors.WhoisFailed");
         }
     }
 

@@ -32,7 +32,11 @@ public static class DatabaseBackupFactory
             DatabaseTypeEnum.SQLite => new SqliteBackupProvider(createSqlSugarClient),
             DatabaseTypeEnum.Oracle => new OracleBackupProvider(createSqlSugarClient),
             DatabaseTypeEnum.Access => new AccessBackupProvider(createSqlSugarClient),
-            _ => throw new NotSupportedException($"不支持的数据库类型：{databaseType}")
+            // 不支持的数据库类型：只回词条键与参数
+            _ => throw new DbSyncException(
+                "pages.databaseSync.errors.unsupportedDatabaseType",
+                new Dictionary<string, string> { ["type"] = databaseType.ToString() },
+                $"Unsupported database type: {databaseType}")
         };
     }
 

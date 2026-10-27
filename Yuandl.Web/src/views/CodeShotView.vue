@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import html2canvas from 'html2canvas'
@@ -128,7 +129,7 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
       ElMessage.success(t('pages.codeShot.copiedToClipboard'))
     }
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.codeShot.exportFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.codeShot.exportFailed', { msg: formatHostError(cause) }))
   } finally {
     exporting.value = false
   }

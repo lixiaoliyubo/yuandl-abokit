@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -17,15 +17,24 @@ namespace Yuandl.DevTools.Services.Adb;
 /// <param name="IsOpenLog">是否有设备正在查看日志。</param>
 /// <param name="InstallRunning">环境安装是否进行中（按钮显示"取消安装"）。</param>
 /// <param name="AdbPath">ADB 工具路径。</param>
-/// <param name="ConnectButtonText">连接按钮文本（连接设备/断开设备）。</param>
 /// <param name="ConnectButtonAppearance">连接按钮外观（Primary/Warning）。</param>
 public record AdbStateSnapshot(
     bool IsOperationInProgress,
     bool IsOpenLog,
     bool InstallRunning,
     string AdbPath,
-    string ConnectButtonText,
     string ConnectButtonAppearance);
+
+/// <summary>输出日志的一条记录（界面文案由前端按 <paramref name="MessageKey"/> 渲染）。</summary>
+/// <param name="Time">时间戳（HH:mm:ss.fff）。</param>
+/// <param name="MessageKey">词条键；为 null 表示这是外部工具原文（见 <paramref name="Detail"/>）。</param>
+/// <param name="MessageParams">词条占位符参数。</param>
+/// <param name="Detail">原始文本（adb / 环境服务的自由输出，属数据）。</param>
+public sealed record AdbLogEntry(
+    string Time,
+    string? MessageKey = null,
+    Dictionary<string, string>? MessageParams = null,
+    string? Detail = null);
 
 /// <summary>ADB 工具页会话。</summary>
 public class AdbSession
@@ -36,12 +45,18 @@ public class AdbSession
     /// <summary>logcat 只保留最后 100 行。</summary>
     private const int MaxLogcatLines = 100;
 
+    /// <summary>日志被截断时的提示词条键。</summary>
+    private const string EarlyLogsClearedKey = "pages.adb.log.earlyLogsCleared";
+
     private readonly AvdCommandService _avdCommandService = new();    private readonly DeviceInfoService _deviceInfoService;
     private readonly ApkService _apkService;
     private readonly EnvironmentService _environmentService;
 
-    /// <summary>日志缓冲。</summary>
-    private readonly StringBuilder _logBuilder = new();
+    /// <summary>输出日志缓冲（最多 <see cref="MaxLogLines"/> 条）。</summary>
+    private readonly List<AdbLogEntry> _logEntries = [];
+
+    /// <summary>日志列表的并发保护（环境服务会从后台线程回调）。</summary>
+    private readonly object _logGate = new();
 
     /// <summary>设备集合。</summary>
     public List<DeviceInfo> Devices { get; } = new();
@@ -60,16 +75,26 @@ public class AdbSession
     public bool IsOperationInProgress { get; private set; }
     public bool IsTablet { get; set; }
     public bool ShowSystemApps { get; private set; }
-    public string ConnectButtonText { get; private set; } = "连接设备";
     public string ConnectButtonAppearance { get; private set; } = "Primary";
     public string LogContent { get; private set; } = string.Empty;
-    public string OutputLog => _logBuilder.ToString();
+
+    /// <summary>输出日志快照（按时间升序，最多 <see cref="MaxLogLines"/> 条）。</summary>
+    public IReadOnlyList<AdbLogEntry> OutputEntries
+    {
+        get
+        {
+            lock (_logGate)
+            {
+                return _logEntries.ToList();
+            }
+        }
+    }
 
     /// <summary>页面状态变更（按钮/进度）。</summary>
     public event Action<AdbStateSnapshot>? StateChanged;
 
     /// <summary>输出日志整段变更。</summary>
-    public event Action<string>? OutputChanged;
+    public event Action<IReadOnlyList<AdbLogEntry>>? OutputChanged;
 
     /// <summary>logcat 内容变更。</summary>
     public event Action<string>? LogcatChanged;
@@ -90,8 +115,8 @@ public class AdbSession
                 _deviceInfoService));
 
         LogContent = string.Empty;
-        // 订阅环境服务的日志事件
-        _environmentService.OnLogMessage += message => AppendLog(message);
+        // 订阅环境服务的日志事件（结构化条目：词条键/参数或原始文本）
+        _environmentService.OnLogMessage += AppendInstallLog;
         // 查找ADB路径
         AdbPath = EnvironmentConfig.Paths.FindAdbPath();
 
@@ -139,9 +164,6 @@ public class AdbSession
         isConnected = d.IsConnected,
         isConnectDev = d.IsConnectDev,
         displayName = d.DisplayName,
-        memoryInfo = d.MemoryInfo,
-        storageInfo = d.StorageInfo,
-        cpuInfo = d.CpuInfo,
     };
 
     internal object ToApkJson(ApkInfo a) => new
@@ -166,11 +188,11 @@ public class AdbSession
         isOperationInProgress = IsOperationInProgress,
         isOpenLog = IsOpenLog,
         installRunning = _cancellationToken != null,
-        connectButtonText = ConnectButtonText,
         connectButtonAppearance = ConnectButtonAppearance,
         devices = Devices.Select(ToDeviceJson).ToList(),
         installedApps = InstalledApps.Select(ToApkJson).ToList(),
-        outputLog = OutputLog,
+        // 输出日志只回词条键/参数与原文，句子由前端按当前语言渲染
+        logEntries = OutputEntries,
         logContent = LogContent,
     };
 
@@ -185,7 +207,6 @@ public class AdbSession
         isOpenLog = IsOpenLog,
         installRunning = _cancellationToken != null,
         adbPath = AdbPath,
-        connectButtonText = ConnectButtonText,
         connectButtonAppearance = ConnectButtonAppearance,
         devices = Devices.Select(ToDeviceJson).ToList(),
     };
@@ -194,43 +215,88 @@ public class AdbSession
     {
         StateChanged?.Invoke(new AdbStateSnapshot(
             IsOperationInProgress, IsOpenLog, _cancellationToken != null,
-            AdbPath, ConnectButtonText, ConnectButtonAppearance));
+            AdbPath, ConnectButtonAppearance));
     }
 
     // ------------------------------------------------------------------
     // 日志（清洗规则与 300 行截断）
     // ------------------------------------------------------------------
-    private void AppendLog(string message)
+
+    /// <summary>追加一条外部原文日志（adb / 环境服务的自由输出，属数据）。</summary>
+    private void AppendLog(string detail) =>
+        AppendEntry(new AdbLogEntry(
+            DateTime.Now.ToString("HH:mm:ss.fff"),
+            Detail: CleanLogText(detail)));
+
+    /// <summary>追加一条模板日志（宿主只给词条键 + 参数）。</summary>
+    private void AppendLog(string messageKey, Dictionary<string, string>? parameters, string? detail = null) =>
+        AppendEntry(new AdbLogEntry(
+            DateTime.Now.ToString("HH:mm:ss.fff"),
+            messageKey,
+            parameters,
+            detail));
+
+    /// <summary>构造日志词条参数（简写，避免每个调用点写冗长的泛型）。</summary>
+    private static Dictionary<string, string> LogParams(params (string Key, object? Value)[] pairs)
     {
-        if (string.IsNullOrWhiteSpace(message)) return;
-
-        // 处理特殊字符和控制字符
-        message = message.Replace("\r", "")
-                        .Replace("\u001b", "")  // 移除 ANSI 转义序列
-                        .Replace("[0m", "")
-                        .Replace("[1m", "")
-                        .Replace("[32m", "")
-                        .Replace("[31m", "");
-
-        // 过滤掉不可打印字符
-        message = new string(message.Where(c => !char.IsControl(c) || c == '\n').ToArray());
-
-        // 添加时间戳和格式化
-        var timestamp = DateTime.Now.ToString("HH:mm:ss.fff");
-        var formattedMessage = $"[{timestamp}] {message}";
-
-        _logBuilder.AppendLine(formattedMessage);
-
-        // 限制日志行数
-        var lines = _logBuilder.ToString().Split('\n');
-        if (lines.Length > MaxLogLines)
+        var parameters = new Dictionary<string, string>(pairs.Length);
+        foreach ((string key, object? value) in pairs)
         {
-            _logBuilder.Clear();
-            _logBuilder.AppendLine("... 早期日志已清除 ...");
-            _logBuilder.AppendJoin('\n', lines.Skip(lines.Length - MaxLogLines));
+            parameters[key] = value?.ToString() ?? string.Empty;
+        }
+        return parameters;
+    }
+
+    /// <summary>写入一条日志：超出上限时丢弃最早的行，并推送整段快照。</summary>
+    private void AppendEntry(AdbLogEntry entry)
+    {
+        // 既没有词条也没有原文的空行直接丢掉
+        if (entry.MessageKey is null && string.IsNullOrWhiteSpace(entry.Detail)) return;
+
+        lock (_logGate)
+        {
+            _logEntries.Add(entry);
+            if (_logEntries.Count > MaxLogLines)
+            {
+                _logEntries.RemoveRange(0, _logEntries.Count - MaxLogLines);
+                // 明确告知"早期日志已清除"，避免用户以为日志丢了
+                if (_logEntries.Count == 0 || _logEntries[0].MessageKey != EarlyLogsClearedKey)
+                {
+                    _logEntries.Insert(0, new AdbLogEntry(
+                        DateTime.Now.ToString("HH:mm:ss.fff"),
+                        EarlyLogsClearedKey));
+                }
+            }
         }
 
-        OutputChanged?.Invoke(_logBuilder.ToString());
+        OutputChanged?.Invoke(OutputEntries);
+    }
+
+    /// <summary>把扩展层的安装日志条目追加到输出面板（词条键与原始文本分别处理）。</summary>
+    private void AppendInstallLog(InstallLogEntry entry)
+    {
+        if (!string.IsNullOrWhiteSpace(entry.MessageKey))
+        {
+            AppendLog(entry.MessageKey, entry.MessageParams, entry.Detail);
+        }
+        else if (!string.IsNullOrWhiteSpace(entry.Detail))
+        {
+            AppendLog(entry.Detail!);
+        }
+    }
+
+    /// <summary>清洗外部输出的控制字符与 ANSI 转义（只对原文做，词条不处理）。</summary>
+    private static string CleanLogText(string text)
+    {
+        string message = text.Replace("\r", "")
+            .Replace("\u001b", "")  // 移除 ANSI 转义序列
+            .Replace("[0m", "")
+            .Replace("[1m", "")
+            .Replace("[32m", "")
+            .Replace("[31m", "");
+
+        // 过滤掉不可打印字符
+        return new string(message.Where(c => !char.IsControl(c) || c == '\n').ToArray());
     }
 
     // ------------------------------------------------------------------
@@ -242,7 +308,7 @@ public class AdbSession
     {
         IsOperationInProgress = true;
         PushState();
-        AppendLog("正在刷新设备列表...");
+        AppendLog("pages.adb.log.refreshDevicesStart", null);
         var result = new List<object>();
         try
         {
@@ -254,13 +320,13 @@ public class AdbSession
                 Devices.Add(device);
             }
 
-            AppendLog($"已找到 {Devices.Count} 个设备");
+            AppendLog("pages.adb.log.devicesFound", LogParams(("count", Devices.Count)));
         }
         catch (Exception ex)
         {
-            AppendLog($"刷新失败: {ex.Message}");
+            AppendLog("pages.adb.log.refreshDevicesFailed", LogParams(("reason", ex.Message)));
         }
-        AppendLog("设备列表刷新完成...");
+        AppendLog("pages.adb.log.refreshDevicesDone", null);
         IsOperationInProgress = false;
         PushState();
         result.AddRange(Devices.Select(ToDeviceJson));
@@ -272,17 +338,19 @@ public class AdbSession
     {
         try
         {
-            AppendLog("开始检查环境...");
+            AppendLog("pages.adb.log.envCheckStart", null);
             var result = await _environmentService.CheckEnvironment();
-            AppendLog($"环境检查{(result.HasJava && result.HasPlatformTools && result.HasEmulator && result.HasSystemImages && result.HasAvdHome && result.HasSimulator ? "通过" : "未通过")}");
+            bool passed = result.HasJava && result.HasPlatformTools && result.HasEmulator
+                && result.HasSystemImages && result.HasAvdHome && result.HasSimulator;
+            AppendLog(passed ? "pages.adb.log.envCheckPassed" : "pages.adb.log.envCheckRejected", null);
             return result;
         }
         catch (Exception ex)
         {
-            AppendLog($"环境检查失败: {ex.Message}");
+            AppendLog("pages.adb.log.envCheckFailed", LogParams(("reason", ex.Message)));
             if (ex.InnerException != null)
             {
-                AppendLog($"内部错误: {ex.InnerException.Message}");
+                AppendLog("pages.adb.log.innerError", LogParams(("reason", ex.InnerException.Message)));
             }
             throw;
         }
@@ -303,7 +371,7 @@ public class AdbSession
 
         _cancellationToken = new CancellationTokenSource();
         PushState();
-        AppendLog("开始安装环境...");
+        AppendLog("pages.adb.log.envInstallStart", null);
         _ = Task.Run(async () =>
         {
             var token = _cancellationToken;
@@ -312,12 +380,17 @@ public class AdbSession
             // 收尾：成功 → 刷新设备；失败 → 记日志；随后复位安装开关。
             if (success)
             {
-                AppendLog("环境安装完成，正在刷新...");
+                AppendLog("pages.adb.log.envInstallDone", null);
                 await RefreshDevicesAsync();
             }
             else
             {
-                AppendLog($"环境安装失败: {message}");
+                // 失败标题走词条；安装器给出的诊断原文（异常/工具输出）单独一行，属数据
+                AppendLog("pages.adb.log.envInstallFailed", null);
+                if (!string.IsNullOrWhiteSpace(message))
+                {
+                    AppendLog(message);
+                }
             }
             if (_cancellationToken != null)
             {
@@ -361,11 +434,11 @@ public class AdbSession
         var device = FindDevice(deviceId);
         if (device == null || device.Id.IsNullOrEmpty())
         {
-            return "请选择设备";
+            return AdbWarnings.DeviceRequired;
         }
         if (device.State != DeviceState.Online)
         {
-            return "您选择设备不在线...";
+            return AdbWarnings.DeviceOffline;
         }
         var result = await _environmentService.StopSimulator(device.Id);
         if (result)
@@ -379,16 +452,16 @@ public class AdbSession
     public async Task<string?> ScrcpyStartAsync(string deviceId)
     {
         var device = FindDevice(deviceId);
-        if (device == null) return "请选择设备和文件路径";
+        if (device == null) return AdbWarnings.DeviceAndFileRequired;
         if (device.Id.IsNullOrEmpty())
         {
-            return "请选择设备和文件路径";
+            return AdbWarnings.DeviceAndFileRequired;
         }
         // 用户指出adb和scrcpy在同一目录下且环境变量Path已设置
         var adb = AdbPath;
         if (!File.Exists(adb))
         {
-            return "scrcpy 依赖adb，请确保adb.exe在scrcpy目录下或已正确配置ADB环境变量";
+            return AdbWarnings.ScrcpyAdbMissing;
         }
         _ = Task.Run(async () =>
         {
@@ -398,10 +471,13 @@ public class AdbSession
             {
                 result = await ProcessHelper.StartExE("scrcpy.exe", $"-s {device.Id}", Path.GetDirectoryName(AdbPath));
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                // 兜底路径是 fire-and-forget（拿不到退出码），不能据此宣称"成功"，
+                // 只记录一次兜底启动与原失败原因
                 ProcessHelper.ShellRun("scrcpy.exe", $"-s {device.Id}", Environment.CurrentDirectory);
-                result = "执行成功";
+                AppendLog("pages.adb.log.scrcpyFallback", LogParams(("detail", ex.Message)));
+                return;
             }
             AppendLog(result);
         });
@@ -414,15 +490,17 @@ public class AdbSession
         var device = FindDevice(deviceId);
         if (device == null || device.Id.IsNullOrEmpty())
         {
-            return "请选择设备";
+            return AdbWarnings.DeviceRequired;
         }
         if (device.State != DeviceState.Online)
         {
-            return "您选择设备不在线...";
+            return AdbWarnings.DeviceOffline;
         }
 
         var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync($"-s {device.Id} reboot");
-        AppendLog(success ? "设备正在重启" : $"重启设备失败：{result}");
+        AppendLog(
+            success ? "pages.adb.log.deviceRebooting" : "pages.adb.log.deviceRebootFailed",
+            success ? null : LogParams(("detail", result)));
         return null;
     }
 
@@ -432,10 +510,12 @@ public class AdbSession
         var device = FindDevice(deviceId);
         if (device == null || device.Id.IsNullOrEmpty())
         {
-            return "请选择设备";
+            return AdbWarnings.DeviceRequired;
         }
         var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync($"-s {device.Id} reboot recovery");
-        AppendLog(success ? "设备正在重启到Recovery模式" : $"重启失败：{result}");
+        AppendLog(
+            success ? "pages.adb.log.deviceRebootingRecovery" : "pages.adb.log.deviceRebootRecoveryFailed",
+            success ? null : LogParams(("detail", result)));
         return null;
     }
 
@@ -445,17 +525,25 @@ public class AdbSession
         var device = FindDevice(deviceId);
         if (device == null || device.Id.IsNullOrEmpty())
         {
-            return "请选择设备";
+            return AdbWarnings.DeviceRequired;
         }
         if (on)
         {
             var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync($"-s {device.Id} shell input keyevent KEYCODE_POWER");
-            AppendLog(success ? $"设备{device.Id}点亮屏幕成功" : $"设备{device.Id}点亮屏幕失败：{result}");
+            AppendLog(
+                success ? "pages.adb.log.screenOn" : "pages.adb.log.screenOnFailed",
+                success
+                    ? LogParams(("device", device.Id))
+                    : LogParams(("device", device.Id), ("detail", result)));
         }
         else
         {
             var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync($"-s {device.Id} shell input keyevent 26");
-            AppendLog(success ? $"设备{device.Id}熄屏成功" : $"设备{device.Id}熄屏失败：{result}");
+            AppendLog(
+                success ? "pages.adb.log.screenOff" : "pages.adb.log.screenOffFailed",
+                success
+                    ? LogParams(("device", device.Id))
+                    : LogParams(("device", device.Id), ("detail", result)));
         }
         return null;
     }
@@ -466,7 +554,7 @@ public class AdbSession
         var device = FindDevice(deviceId);
         if (device == null || device.Id.IsNullOrEmpty())
         {
-            return "请选择设备";
+            return AdbWarnings.DeviceRequired;
         }
         if (device.State == DeviceState.Online)
         {
@@ -475,13 +563,12 @@ public class AdbSession
             if (success && result.Contains("disconnected"))
             {
                 device.State = DeviceState.Offline;
-                ConnectButtonText = "连接设备";
                 ConnectButtonAppearance = "Primary";
-                AppendLog("设备已断开连接");
+                AppendLog("pages.adb.log.deviceDisconnected", null);
             }
             else
             {
-                AppendLog($"断开设备失败：{result}");
+                AppendLog("pages.adb.log.disconnectFailed", LogParams(("detail", result)));
             }
         }
         else
@@ -489,7 +576,7 @@ public class AdbSession
             // 连接设备
             if (device.IpAddress == null || device.IpAddress.ToString().IsNullOrEmpty())
             {
-                AppendLog("请输入设备地址");
+                AppendLog("pages.adb.log.deviceAddressRequired", null);
                 return null;
             }
 
@@ -497,13 +584,12 @@ public class AdbSession
             if (success && result.Contains("connected"))
             {
                 device.State = DeviceState.Online;
-                ConnectButtonText = "断开设备";
                 ConnectButtonAppearance = "Warning";
-                AppendLog("设备连接成功");
+                AppendLog("pages.adb.log.deviceConnected", null);
             }
             else
             {
-                AppendLog($"设备连接失败：{result}");
+                AppendLog("pages.adb.log.connectFailed", LogParams(("detail", result)));
             }
         }
         await RefreshDevicesAsync();
@@ -516,11 +602,11 @@ public class AdbSession
         var device = FindDevice(deviceId);
         if (device == null)
         {
-            return "您选择设备不在线...";
+            return AdbWarnings.DeviceOffline;
         }
         if (device.State != DeviceState.Online)
         {
-            return "您选择设备不在线...";
+            return AdbWarnings.DeviceOffline;
         }
         if (device.IsOpenLog)
         {
@@ -539,11 +625,11 @@ public class AdbSession
                 {
                     IsOpenLog = false;
                 }
-                AppendLog($"已停止查看{device.Id}日志");
+                AppendLog("pages.adb.log.logcatStopped", LogParams(("device", device.Id)));
             }
             catch (Exception ex)
             {
-                AppendLog($"停止{device.Id}日志失败：{ex.Message}");
+                AppendLog("pages.adb.log.logcatStopFailed", LogParams(("device", device.Id), ("reason", ex.Message)));
             }
         }
         else
@@ -551,7 +637,7 @@ public class AdbSession
             // 开始查看日志
             if (device.Id.IsNullOrEmpty())
             {
-                AppendLog("请选择设备");
+                AppendLog("pages.adb.log.deviceRequired", null);
                 return null;
             }
 
@@ -562,7 +648,7 @@ public class AdbSession
                     StringBuilder builder = new StringBuilder();
                     IsOpenLog = device.IsOpenLog = true;
                     PushState();
-                    AppendLog($"正在查看{device.Id}日志...");
+                    AppendLog("pages.adb.log.logcatStarted", LogParams(("device", device.Id)));
                     var startInfo = new ProcessStartInfo
                     {
                         FileName = AdbPath,
@@ -597,7 +683,7 @@ public class AdbSession
             }
             catch (Exception ex)
             {
-                AppendLog($"启动{device.Id}日志查看失败：{ex.Message}");
+                AppendLog("pages.adb.log.logcatStartFailed", LogParams(("device", device.Id), ("reason", ex.Message)));
             }
         }
         return null;
@@ -611,18 +697,18 @@ public class AdbSession
         var device = FindDevice(deviceId);
         if (device == null || device.Id.IsNullOrEmpty())
         {
-            return new CaptureResult("请选择设备", null, false);
+            return new CaptureResult(AdbWarnings.DeviceRequired, null, false);
         }
         if (device.State != DeviceState.Online)
         {
-            return new CaptureResult("您选择设备不在线...", null, false);
+            return new CaptureResult(AdbWarnings.DeviceOffline, null, false);
         }
 
         var tempFile = Path.GetTempFileName();
         var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync($"-s {device.Id} shell screencap -p /sdcard/screen.png");
         if (!success)
         {
-            AppendLog($"截图失败：{result}");
+            AppendLog("pages.adb.log.screenshotFailed", LogParams(("detail", result)));
             return new CaptureResult(null, null, true);
         }
 
@@ -636,7 +722,7 @@ public class AdbSession
         }
         catch (Exception ex)
         {
-            AppendLog($"加载截图失败：{ex.Message}");
+            AppendLog("pages.adb.log.screenshotLoadFailed", LogParams(("reason", ex.Message)));
             return new CaptureResult(null, null, true);
         }
         finally
@@ -654,16 +740,16 @@ public class AdbSession
         var device = FindDevice(deviceId);
         if (device == null || device.Id.IsNullOrEmpty())
         {
-            return "请选择设备";
+            return AdbWarnings.DeviceRequired;
         }
 
         if (shellCommand.IsNullOrEmpty())
         {
-            return "请选择设备并输入Shell命令";
+            return AdbWarnings.DeviceAndCommandRequired;
         }
         if (device.State != DeviceState.Online)
         {
-            return "您选择设备不在线...";
+            return AdbWarnings.DeviceOffline;
         }
 
         var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync($"-s {device.Id} shell {shellCommand}");
@@ -676,20 +762,22 @@ public class AdbSession
         var device = FindDevice(deviceId);
         if (device == null || device.Id.IsNullOrEmpty())
         {
-            return "请选择设备";
+            return AdbWarnings.DeviceRequired;
         }
 
         if (pcFilePath.IsNullOrEmpty() || phoneFilePath.IsNullOrEmpty())
         {
-            return "请选择设备和文件路径";
+            return AdbWarnings.DeviceAndFileRequired;
         }
         if (device.State != DeviceState.Online)
         {
-            return "您选择设备不在线...";
+            return AdbWarnings.DeviceOffline;
         }
 
         var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync($"-s {device.Id} push \"{pcFilePath}\" \"{phoneFilePath}\"");
-        AppendLog(success ? "文件推送成功" : $"文件推送失败：{result}");
+        AppendLog(
+            success ? "pages.adb.log.filePushOk" : "pages.adb.log.filePushFailed",
+            success ? null : LogParams(("detail", result)));
         return null;
     }
 
@@ -698,20 +786,22 @@ public class AdbSession
         var device = FindDevice(deviceId);
         if (device == null || device.Id.IsNullOrEmpty())
         {
-            return "请选择设备";
+            return AdbWarnings.DeviceRequired;
         }
 
         if (pcFilePath.IsNullOrEmpty() || phoneFilePath.IsNullOrEmpty())
         {
-            return "请选择设备和文件路径";
+            return AdbWarnings.DeviceAndFileRequired;
         }
         if (device.State != DeviceState.Online)
         {
-            return "您选择设备不在线...";
+            return AdbWarnings.DeviceOffline;
         }
 
         var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync($"-s {device.Id} pull \"{phoneFilePath}\" \"{pcFilePath}\"");
-        AppendLog(success ? "文件拉取成功" : $"文件拉取失败：{result}");
+        AppendLog(
+            success ? "pages.adb.log.filePullOk" : "pages.adb.log.filePullFailed",
+            success ? null : LogParams(("detail", result)));
         return null;
     }
 
@@ -727,19 +817,19 @@ public class AdbSession
         var device = FindDevice(deviceId);
         if (device == null || device.Id.IsNullOrEmpty())
         {
-            return new RefreshAppsResult("请选择设备", null);
+            return new RefreshAppsResult(AdbWarnings.DeviceRequired, null);
         }
         if (device.State != DeviceState.Online)
         {
-            return new RefreshAppsResult("您选择设备不在线...", null);
+            return new RefreshAppsResult(AdbWarnings.DeviceOffline, null);
         }
-        AppendLog("正在刷新应用列表...");
+        AppendLog("pages.adb.log.refreshAppsStart", null);
         InstalledApps.Clear();
         ShowSystemApps = showSystemApps;
         var buffer = new ObservableCollection<ApkInfo>();
         await _apkService.GetInstalledApps(buffer, device?.Id ?? "", showSystemApps, CancellationToken.None);
         InstalledApps.AddRange(buffer);
-        AppendLog("刷新应用列表完成...");
+        AppendLog("pages.adb.log.refreshAppsDone", null);
         return new RefreshAppsResult(null, InstalledApps.Select(ToApkJson).ToList());
     }
 
@@ -749,18 +839,20 @@ public class AdbSession
         var device = FindDevice(deviceId);
         if (device == null || apkFile.IsNullOrEmpty())
         {
-            return "请选择设备和APK文件...";
+            return AdbWarnings.DeviceAndApkRequired;
         }
         if (device.State != DeviceState.Online)
         {
-            return "您选择设备不在线...";
+            return AdbWarnings.DeviceOffline;
         }
-        AppendLog($"开始安装{Path.GetFileName(apkFile)}...");
+        AppendLog("pages.adb.log.apkInstalling", LogParams(("file", Path.GetFileName(apkFile))));
         try
         {
             await _avdCommandService.ExecuteAdbCommandAsync("kill-server");
             var (output, error) = await _apkService.InstallApk(device.Id, apkFile, isReinstall);
-            AppendLog(output ? "APK安装成功" : $"APK安装失败：{error}");
+            AppendLog(
+                output ? "pages.adb.log.apkInstalled" : "pages.adb.log.apkInstallFailed",
+                output ? null : LogParams(("detail", error)));
             if (output)
             {
                 // 成功后用当前 ShowSystemApps 重列应用
@@ -778,9 +870,11 @@ public class AdbSession
     {
         var device = FindDevice(deviceId);
         if (device == null) return null;
-        AppendLog($"开始卸载{Path.GetFileName(apkFileNameForLog)}...");
+        AppendLog("pages.adb.log.apkUninstalling", LogParams(("file", Path.GetFileName(apkFileNameForLog))));
         var (output, error) = await _apkService.UninstallApp(device.Id, packageName);
-        AppendLog(output ? "APK卸载成功" : $"APK卸载失败：{error}");
+        AppendLog(
+            output ? "pages.adb.log.apkUninstalled" : "pages.adb.log.apkUninstallFailed",
+            output ? null : LogParams(("detail", error)));
         if (output)
         {
             var app = InstalledApps.FirstOrDefault(a => a.PackageName == packageName);
@@ -820,19 +914,31 @@ public class AdbSession
     public async Task GetAdbVersionAsync()
     {
         var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync("version");
-        AppendLog(success ? result.Trim() : $"获取版本信息失败：{result}");
+        if (success)
+        {
+            // adb version 原文属数据，原样展示
+            AppendLog(result.Trim());
+        }
+        else
+        {
+            AppendLog("pages.adb.log.adbVersionFailed", LogParams(("detail", result)));
+        }
     }
 
     public async Task StartServerAsync()
     {
         var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync("start-server");
-        AppendLog(success ? "ADB服务已启动" : $"启动ADB服务失败：{result}");
+        AppendLog(
+            success ? "pages.adb.log.adbServiceStarted" : "pages.adb.log.adbServiceStartFailed",
+            success ? null : LogParams(("detail", result)));
         await RefreshDevicesAsync();
     }
 
     public async Task KillServerAsync()
     {
         var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync("kill-server");
-        AppendLog(success ? "ADB服务已关闭" : $"关闭ADB服务失败：{result}");
+        AppendLog(
+            success ? "pages.adb.log.adbServiceStopped" : "pages.adb.log.adbServiceStopFailed",
+            success ? null : LogParams(("detail", result)));
     }
 }

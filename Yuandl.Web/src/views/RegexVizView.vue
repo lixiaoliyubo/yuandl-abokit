@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -49,9 +50,7 @@ const layout = computed(() => {
     errorMsg.value =
       cause instanceof RailroadParseError
         ? t(`pages.regexViz.errors.${cause.key}`, cause.params)
-        : cause instanceof Error
-          ? cause.message
-          : String(cause)
+        : formatHostError(cause)
     return null
   }
 })
@@ -104,7 +103,7 @@ async function copyPattern(): Promise<void> {
     await navigator.clipboard.writeText(pattern.value)
     ElMessage.success(t('pages.regexViz.copied'))
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.regexViz.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.regexViz.copyFailed', { msg: formatHostError(cause) }))
   }
 }
 </script>

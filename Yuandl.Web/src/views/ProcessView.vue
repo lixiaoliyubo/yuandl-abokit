@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
@@ -62,7 +63,7 @@ async function refresh(): Promise<void> {
     retryFileIcons()
     preloadFileIcons(list.map((item) => item.path))
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.process.errRefresh', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.process.errRefresh', { msg: formatHostError(cause) }))
   } finally {
     loading.value = false
   }
@@ -77,7 +78,7 @@ async function onKill(process: ProcessInfo): Promise<void> {
     ElMessage.success(t('pages.process.killed', { name: process.name, id: process.id }))
     await refresh()
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.process.errKill', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.process.errKill', { msg: formatHostError(cause) }))
   }
 }
 </script>

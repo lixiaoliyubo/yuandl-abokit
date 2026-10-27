@@ -8,6 +8,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using Yuandl.DevTools.Interop;
 using Yuandl.DevTools.Services.ScreenCut;
+using Yuandl.DevTools.Services.Shell;
 using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools.Views;
@@ -136,6 +137,11 @@ public partial class ScreenCutOverlayWindow : Window
     public ScreenCutOverlayWindow()
     {
         InitializeComponent();
+
+        // 原生窗口文案一律取前端推来的快照（宿主不维护 i18n 资源）
+        NativeShellText text = NativeShellText.Current;
+        CaptureSelectHintText.Text = text.ScreenCutSelectHint;
+        CaptureDetailHintText.Text = text.ScreenCutCaptureHint;
 
         BuildToolbar();
         BuildPopupContent();
@@ -1381,26 +1387,49 @@ public partial class ScreenCutOverlayWindow : Window
 
     private RadioButton? _currentColorSwatch;
 
-    /// <summary>工具条按钮的定义（微信截图式工具集：矩形/椭圆/箭头/画笔/马赛克/文本 + 撤销/保存/钉图/退出/完成）。</summary>
+    /// <summary>
+    /// 工具条按钮的定义（微信截图式工具集：矩形/椭圆/箭头/画笔/马赛克/文本 + 撤销/保存/钉图/退出/完成）。
+    /// </summary>
     /// <remarks>
-    /// 🔴 工具集为微信截图式：矩形/椭圆/箭头/画笔/马赛克/文本 + 撤销/保存/钉图/退出/完成；
-    /// 不含 OCR / 翻译 / 分享 / 滚动截屏（分享无微信宿主可挂，滚动截屏另行立项）。
+    /// 🔴 第一列是**稳定 id**（点击分派按它判断），显示文案取 <see cref="ToolLabel"/>；
+    /// 不要把中文当分派键 —— 那样切换语言后逻辑会跟着文案一起变。
     /// </remarks>
-    private static readonly (string Name, string Glyph, CutTool Tool, bool ShowColorPopup)[] ToolButtons =
+    private static readonly (string Id, string Glyph, CutTool Tool, bool ShowColorPopup)[] ToolButtons =
     {
-        ("矩形", "\uE739", CutTool.Rectangle, true),
-        ("椭圆", "\uEA3A", CutTool.Ellipse, true),
-        ("箭头", "\uE8AD", CutTool.Arrow, true),
-        ("画笔", "\uE70F", CutTool.Line, true),
-        ("马赛克", "\uF0E2", CutTool.Mosaic, false),
-        ("文本", "\uE8D2", CutTool.Text, true),
-        ("分割线", "\uE9D9", CutTool.Default, false),
-        ("撤销", "\uE7A7", CutTool.Default, false),
-        ("保存", "\uE74E", CutTool.Default, false),
-        ("钉图", "\uE718", CutTool.Default, false),
-        ("退出", "\uE711", CutTool.Default, false),
-        ("完成", "\uE70D", CutTool.Default, false),
+        ("rect", "\uE739", CutTool.Rectangle, true),
+        ("ellipse", "\uEA3A", CutTool.Ellipse, true),
+        ("arrow", "\uE8AD", CutTool.Arrow, true),
+        ("pen", "\uE70F", CutTool.Line, true),
+        ("mosaic", "\uF0E2", CutTool.Mosaic, false),
+        ("text", "\uE8D2", CutTool.Text, true),
+        ("separator", "\uE9D9", CutTool.Default, false),
+        ("undo", "\uE7A7", CutTool.Default, false),
+        ("save", "\uE74E", CutTool.Default, false),
+        ("pin", "\uE718", CutTool.Default, false),
+        ("exit", "\uE711", CutTool.Default, false),
+        ("done", "\uE70D", CutTool.Default, false),
     };
+
+    /// <summary>取工具按钮的显示文案（前端推来的快照；宿主只存标识不存句子）。</summary>
+    private static string ToolLabel(string id)
+    {
+        NativeShellText text = NativeShellText.Current;
+        return id switch
+        {
+            "rect" => text.ScreenCutToolRect,
+            "ellipse" => text.ScreenCutToolEllipse,
+            "arrow" => text.ScreenCutToolArrow,
+            "pen" => text.ScreenCutToolPen,
+            "mosaic" => text.ScreenCutToolMosaic,
+            "text" => text.ScreenCutToolText,
+            "undo" => text.ScreenCutToolUndo,
+            "save" => text.ScreenCutToolSave,
+            "pin" => text.ScreenCutToolPin,
+            "exit" => text.ScreenCutToolExit,
+            "done" => text.ScreenCutToolDone,
+            _ => string.Empty,
+        };
+    }
 
     /// <summary>工具按钮实例表 —— 文本提交后要把 T 按钮弹起（工具自动归位）。</summary>
     private readonly Dictionary<CutTool, RadioButton> _toolButtons = new();
@@ -1483,9 +1512,9 @@ public partial class ScreenCutOverlayWindow : Window
         StackPanel panel = new() { Orientation = Orientation.Horizontal };
         ControlTemplate buttonTemplate = CreateToolButtonTemplate();
 
-        foreach ((string name, string glyph, CutTool tool, bool showPopup) in ToolButtons)
+        foreach ((string id, string glyph, CutTool tool, bool showPopup) in ToolButtons)
         {
-            if (name == "分割线")
+            if (id == "separator")
             {
                 panel.Children.Add(new Border
                 {
@@ -1497,7 +1526,7 @@ public partial class ScreenCutOverlayWindow : Window
             }
 
             CutTool captured = tool;
-            string capturedName = name;
+            string capturedId = id;
             bool capturedPopup = showPopup;
 
             RadioButton button = new()
@@ -1505,7 +1534,7 @@ public partial class ScreenCutOverlayWindow : Window
                 GroupName = "CutToolGroup",
                 Margin = new Thickness(2),
                 Cursor = Cursors.Hand,
-                ToolTip = name,
+                ToolTip = ToolLabel(id),
                 Template = buttonTemplate,
                 Content = new TextBlock
                 {
@@ -1516,7 +1545,7 @@ public partial class ScreenCutOverlayWindow : Window
                 },
             };
 
-            button.Checked += (_, _) => OnToolButtonChecked(captured, capturedName, capturedPopup, button);
+            button.Checked += (_, _) => OnToolButtonChecked(captured, capturedId, capturedPopup, button);
             panel.Children.Add(button);
 
             if (captured != CutTool.Default)
@@ -1528,7 +1557,7 @@ public partial class ScreenCutOverlayWindow : Window
         ToolBar.Child = panel;
     }
 
-    private void OnToolButtonChecked(CutTool tool, string name, bool showPopup, RadioButton button)
+    private void OnToolButtonChecked(CutTool tool, string id, bool showPopup, RadioButton button)
     {
         // 切工具 / 点动作前先把手上的文本提交掉（微信语义：文本一交就是固定元素）
         CommitTextEditor();
@@ -1554,21 +1583,21 @@ public partial class ScreenCutOverlayWindow : Window
             // 动作类按钮（撤销/保存/钉图/退出/完成）执行完就弹起，不改当前工具
             button.IsChecked = false;
 
-            switch (name)
+            switch (id)
             {
-                case "撤销":
+                case "undo":
                     UndoLast();
                     break;
-                case "保存":
+                case "save":
                     Save();
                     break;
-                case "钉图":
+                case "pin":
                     Pin();
                     break;
-                case "退出":
+                case "exit":
                     Canceled?.Invoke();
                     break;
-                case "完成":
+                case "done":
                     Complete();
                     break;
             }

@@ -115,7 +115,7 @@ public sealed class TcpDebugClient : IDisposable
 
             if (_sessionOpen)
             {
-                return Task.FromResult(TcpOperationResult.Fail("Busy", "正在连接中"));
+                return Task.FromResult(TcpOperationResult.Fail("Busy", string.Empty));
             }
 
             _manualStop = false;
@@ -127,7 +127,7 @@ public sealed class TcpDebugClient : IDisposable
             _cts = new CancellationTokenSource();
         }
 
-        RaiseState(on: true, text: "断开连接");
+        RaiseState(on: true);
         _ = Task.Run(() => ConnectCoreAsync(isReconnect: false), CancellationToken.None);
 
         return Task.FromResult(TcpOperationResult.Success);
@@ -155,7 +155,7 @@ public sealed class TcpDebugClient : IDisposable
         }
         else
         {
-            RaiseState(on: false, text: "开始连接");
+            RaiseState(on: false);
         }
 
         return Task.FromResult(TcpOperationResult.Success);
@@ -173,13 +173,13 @@ public sealed class TcpDebugClient : IDisposable
     {
         if (string.IsNullOrEmpty(message))
         {
-            _log(TcpLogEntry.Error("发送信息不可为空！"));
-            return TcpOperationResult.Fail("EmptyMessage", "发送信息不可为空！");
+            _log(TcpLogEntry.ErrorKey("pages.socketDebug.log.sendEmpty"));
+            return TcpOperationResult.Fail("EmptyMessage", string.Empty);
         }
 
         return WriteMessage(message, legacyQuotedSend)
             ? TcpOperationResult.Success
-            : TcpOperationResult.FromOk("连接未建立，消息未发送");
+            : TcpOperationResult.FromOk();
     }
 
     /// <summary>释放（停心跳/重连定时器并断开连接）。</summary>
@@ -217,8 +217,8 @@ public sealed class TcpDebugClient : IDisposable
     {
         // 连接前先记录实现版本（socket handle 之类的 HPSocket 专有项不存在，
         // 用 .NET 运行时描述替代）。
-        _log(TcpLogEntry.Info(
-            $"准备连接 ({_ip}:{_port}), 实现版本: {RuntimeInformation.FrameworkDescription}"));
+        _log(TcpLogEntry.InfoKey("pages.socketDebug.log.prepareConnect",
+            ("ip", _ip), ("port", _port), ("runtime", RuntimeInformation.FrameworkDescription)));
 
         try
         {
@@ -238,13 +238,14 @@ public sealed class TcpDebugClient : IDisposable
             }
 
             // 连接成功
-            RaiseState(on: true, text: "断开连接");
-            _log(TcpLogEntry.Info("连接成功时重置重连定时器"));
+            RaiseState(on: true);
+            _log(TcpLogEntry.InfoKey("pages.socketDebug.log.reconnectTimerReset"));
             _reconnectTimer?.Change(Timeout.Infinite, Timeout.Infinite);
             _heartbeatTimer?.Change(HeartbeatInterval, HeartbeatInterval);
 
             int localPort = (client.Client.LocalEndPoint as IPEndPoint)?.Port ?? 0;
-            _log(TcpLogEntry.Info($"新的Socket Client IP：{_ip} 端口：{localPort} connId：{connId}"));
+            _log(TcpLogEntry.InfoKey("pages.socketDebug.log.clientConnected",
+                ("ip", _ip), ("port", localPort), ("connId", connId)));
 
             CancellationToken token = _cts?.Token ?? CancellationToken.None;
             await ReadLoopAsync(connId, stream, token).ConfigureAwait(false);
@@ -254,12 +255,13 @@ public sealed class TcpDebugClient : IDisposable
             int errorCode = ResolveErrorCode(ex);
 
             // 连接失败分支
-            _log(TcpLogEntry.Error($"error code: {MapSocketError(errorCode)}, error message: {ex.Message}"));
+            _log(TcpLogEntry.ErrorKey("pages.socketDebug.log.connectFailed",
+                ("code", errorCode), ("detail", ex.Message)));
 
             if (isReconnect)
             {
-                RaiseState(on: false, text: "开始连接");
-                _log(TcpLogEntry.Error("重连失败，继续等待下一次重连"));
+                RaiseState(on: false);
+                _log(TcpLogEntry.ErrorKey("pages.socketDebug.log.reconnectFailed"));
                 _reconnectTimer?.Change(ReconnectInterval, Timeout.Infinite);
             }
 
@@ -304,7 +306,7 @@ public sealed class TcpDebugClient : IDisposable
         }
         catch (Exception ex)
         {
-            _log(TcpLogEntry.Error(ex.Message));
+            _log(TcpLogEntry.ErrorKey("pages.socketDebug.log.clientError", ("detail", ex.Message)));
             CloseSession(errorCode: 10054);
         }
     }
@@ -331,7 +333,7 @@ public sealed class TcpDebugClient : IDisposable
             pending.RemoveRange(0, index + Terminator.Length);
 
             // 收到一条完整消息
-            _log(TcpLogEntry.Info($"接收到的数据={payload}"));
+            _log(TcpLogEntry.InfoKey("pages.socketDebug.log.received", ("payload", payload)));
         }
     }
 
@@ -398,7 +400,7 @@ public sealed class TcpDebugClient : IDisposable
             return;
         }
 
-        _log(TcpLogEntry.Info("发送心跳数据包"));
+        _log(TcpLogEntry.InfoKey("pages.socketDebug.log.heartbeatSent"));
         WriteMessage(heartbeat);
     }
 
@@ -455,17 +457,18 @@ public sealed class TcpDebugClient : IDisposable
 
         _heartbeatTimer?.Change(Timeout.Infinite, Timeout.Infinite);
 
-        string errorMsg = errorCode switch
+        string reasonKey = errorCode switch
         {
-            0 => "客户端主动断开",
-            10054 => "客户端异常断开",
-            10061 => "连接被对方拒绝",
-            10053 => "服务已关闭",
+            0 => "pages.socketDebug.reason.clientClosed",
+            10054 => "pages.socketDebug.reason.abnormal",
+            10061 => "pages.socketDebug.reason.refused",
+            10053 => "pages.socketDebug.reason.serverClosed",
             _ => string.Empty,
         };
 
-        RaiseState(on: false, text: "开始连接");
-        _log(TcpLogEntry.Info($"Socket Client连接断开 connId：{_connId} errorCode：{errorCode} {errorMsg}"));
+        RaiseState(on: false);
+        _log(TcpLogEntry.InfoKey("pages.socketDebug.log.closed",
+            ("connId", _connId), ("code", errorCode), ("reason", reasonKey)));
     }
 
     /// <summary>取异常对应的 Winsock 错误码（无则按异常断开 10054）。</summary>
@@ -476,25 +479,12 @@ public sealed class TcpDebugClient : IDisposable
         _ => 10054,
     };
 
-    /// <summary>Winsock 错误码 → <c>SocketError</c> 枚举名。</summary>
-    private static string MapSocketError(int errorCode)
-    {
-        try
-        {
-            return ((SocketError)errorCode).ToString();
-        }
-        catch (Exception)
-        {
-            return errorCode.ToString();
-        }
-    }
-
     /// <summary>回推状态（回调方异常不得打断收发循环）。</summary>
-    private void RaiseState(bool on, string text)
+    private void RaiseState(bool on)
     {
         try
         {
-            _stateChanged(new TcpClientState(on, text, _connected, _connId));
+            _stateChanged(new TcpClientState(on, _connected, _connId));
         }
         catch (Exception)
         {

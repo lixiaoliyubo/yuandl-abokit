@@ -1,5 +1,4 @@
 <script setup lang="ts">
-
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ElMessage, ElMessageBox } from "element-plus";
@@ -12,7 +11,7 @@ import {
   Promotion,
 } from "@element-plus/icons-vue";
 import { hostApi, isDomainAvailable } from "@/api/host";
-import { onHostEvent, HostCallError } from "@/api/bridge";
+import { onHostEvent, HostCallError, formatHostError } from "@/api/bridge";
 import { APP_TABLES, nowLocalIso } from "@/api/appData";
 import {
   HostMessageNames,
@@ -109,7 +108,7 @@ const nativeBridgeAvailable = isDomainAvailable("native");
 /** 单集合历史条数上限（超出裁掉最旧的；历史列是 mediumtext，不宜无限增长） */
 const HISTORY_LIMIT = 100;
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 
 /**
  * 远程库操作失败的话术。
@@ -118,7 +117,7 @@ const { t } = useI18n();
  *    话术写死在共享层（含中文），本页改走自己的词条（与 Chat 页同一范式）。
  */
 function dataError(cause: unknown, messageKey: string): string {
-  const detail = cause instanceof Error ? cause.message : String(cause);
+  const detail = formatHostError(cause);
   if (cause instanceof HostCallError) {
     if (cause.code === "DbNotConfigured") {
       return t("pages.apiClient.dbNotConfigured", { msg: detail });
@@ -1197,7 +1196,9 @@ async function send(): Promise<void> {
     try {
       await ElMessageBox.confirm(
         t("pages.apiClient.confirmMissingVarsBody", {
-          names: missingVariables.value.join(t("pages.apiClient.listSeparator")),
+          names: missingVariables.value.join(
+            t("pages.apiClient.listSeparator"),
+          ),
         }),
         t("pages.apiClient.confirmTitle"),
         {
@@ -1224,7 +1225,7 @@ async function send(): Promise<void> {
     sending.value = false;
     ElMessage.error(
       t("pages.apiClient.errSendFailed", {
-        msg: cause instanceof Error ? cause.message : String(cause),
+        msg: formatHostError(cause),
       }),
     );
   }
@@ -1238,7 +1239,7 @@ async function cancel(): Promise<void> {
   } catch (cause: unknown) {
     ElMessage.error(
       t("pages.apiClient.errCancelFailed", {
-        msg: cause instanceof Error ? cause.message : String(cause),
+        msg: formatHostError(cause),
       }),
     );
   }
@@ -1262,6 +1263,23 @@ function appendWs(
   });
 }
 
+/**
+ * 渲染宿主回推的 WebSocket 事件文案。
+ *
+ * 宿主只回 `messageKey + 参数`（文案归前端）；没有 key 时用本地兜底词条，
+ * `text` 恒为数据（消息正文 / 异常原文），不翻译。
+ */
+function renderWsText(
+  messageKey: string | null | undefined,
+  params: Record<string, unknown> | null | undefined,
+  fallback: string,
+): string {
+  if (messageKey && te(messageKey)) {
+    return t(messageKey, params ?? {});
+  }
+  return fallback;
+}
+
 /** 切换 Web Socket。 */
 async function toggleWebSocket(): Promise<void> {
   const request = selectedRequest.value;
@@ -1273,7 +1291,7 @@ async function toggleWebSocket(): Promise<void> {
     } catch (cause: unknown) {
       ElMessage.error(
         t("pages.apiClient.errWsDisconnectFailed", {
-          msg: cause instanceof Error ? cause.message : String(cause),
+          msg: formatHostError(cause),
         }),
       );
     }
@@ -1305,7 +1323,7 @@ async function toggleWebSocket(): Promise<void> {
   } catch (cause: unknown) {
     ElMessage.error(
       t("pages.apiClient.errWsConnectFailed", {
-        msg: cause instanceof Error ? cause.message : String(cause),
+        msg: formatHostError(cause),
       }),
     );
   }
@@ -1323,7 +1341,7 @@ async function sendWsMessage(): Promise<void> {
   } catch (cause: unknown) {
     ElMessage.error(
       t("pages.apiClient.errWsSendFailed", {
-        msg: cause instanceof Error ? cause.message : String(cause),
+        msg: formatHostError(cause),
       }),
     );
   }
@@ -1468,21 +1486,42 @@ onMounted(async () => {
       switch (payload.kind) {
         case "open":
           wsConnected.value = true;
-          appendWs("system", payload.text || t("pages.apiClient.msgWsConnected"));
+          appendWs(
+            "system",
+            renderWsText(
+              payload.messageKey,
+              payload.messageParams,
+              payload.text || t("pages.apiClient.msgWsConnected"),
+            ),
+          );
           break;
         case "message":
-          appendWs("in", payload.text, payload.extra?.binary === true);
+          appendWs("in", payload.text ?? "", payload.extra?.binary === true);
           break;
         case "close":
           wsConnected.value = false;
           wsSessionId.value = "";
-          appendWs("system", payload.text || t("pages.apiClient.msgWsClosed"));
+          appendWs(
+            "system",
+            renderWsText(
+              payload.messageKey,
+              payload.messageParams,
+              payload.text || t("pages.apiClient.msgWsClosed"),
+            ),
+          );
           break;
-        case "error":
+        case "error": {
           wsConnected.value = false;
-          appendWs("system", t("pages.apiClient.msgWsError", { text: payload.text }));
-          ElMessage.error(t("pages.apiClient.errWsFailed", { text: payload.text }));
+          // 无 key 时 text 是宿主异常原文（数据），套进错误模板显示
+          const detail = renderWsText(
+            payload.messageKey,
+            payload.messageParams,
+            payload.text ?? "",
+          );
+          appendWs("system", t("pages.apiClient.msgWsError", { text: detail }));
+          ElMessage.error(t("pages.apiClient.errWsFailed", { text: detail }));
           break;
+        }
       }
     }),
   );
@@ -1624,7 +1663,9 @@ async function flushSidePanelSave(): Promise<void> {
             >
               {{ methodName(tab.method) }}
             </span>
-            <span class="apiclient__tab-name">{{ tab.name || t('pages.apiClient.tabUnnamed') }}</span>
+            <span class="apiclient__tab-name">{{
+              tab.name || t("pages.apiClient.tabUnnamed")
+            }}</span>
             <span
               v-if="tab.id === selectedRequest?.id && dirty"
               class="apiclient__tab-dirty"
@@ -1634,20 +1675,26 @@ async function flushSidePanelSave(): Promise<void> {
               ><Close
             /></el-icon>
           </div>
-          <el-tooltip :content="t('pages.apiClient.tipAddInCollection')" placement="bottom">
+          <el-tooltip
+            :content="t('pages.apiClient.tipAddInCollection')"
+            placement="bottom"
+          >
             <el-icon class="apiclient__tab-add" @click="addTabRequest"
               ><Plus
             /></el-icon>
           </el-tooltip>
           <span v-if="openTabs.length === 0" class="apiclient__tabs-empty">{{
-            t('pages.apiClient.emptySelectRequest')
+            t("pages.apiClient.emptySelectRequest")
           }}</span>
         </div>
 
         <span class="apiclient__spacer" />
 
         <div class="apiclient__tabtools">
-          <el-tooltip :content="t('pages.apiClient.tipSave')" placement="bottom">
+          <el-tooltip
+            :content="t('pages.apiClient.tipSave')"
+            placement="bottom"
+          >
             <el-icon
               class="apiclient__tool"
               :class="{ 'is-disabled': !dirty }"
@@ -1656,17 +1703,26 @@ async function flushSidePanelSave(): Promise<void> {
               <Finished />
             </el-icon>
           </el-tooltip>
-          <el-tooltip :content="t('pages.apiClient.drawerTitleVars')" placement="bottom">
+          <el-tooltip
+            :content="t('pages.apiClient.drawerTitleVars')"
+            placement="bottom"
+          >
             <el-icon class="apiclient__tool" @click="openDrawer('vars')"
               ><Coin
             /></el-icon>
           </el-tooltip>
-          <el-tooltip :content="t('pages.apiClient.drawerTitleCode')" placement="bottom">
+          <el-tooltip
+            :content="t('pages.apiClient.drawerTitleCode')"
+            placement="bottom"
+          >
             <el-icon class="apiclient__tool" @click="openDrawer('code')"
               ><Promotion
             /></el-icon>
           </el-tooltip>
-          <el-tooltip :content="t('pages.apiClient.drawerTitleHistory')" placement="bottom">
+          <el-tooltip
+            :content="t('pages.apiClient.drawerTitleHistory')"
+            placement="bottom"
+          >
             <el-icon class="apiclient__tool" @click="openDrawer('history')"
               ><Clock
             /></el-icon>
@@ -1687,9 +1743,12 @@ async function flushSidePanelSave(): Promise<void> {
           @cancel="cancel"
           @ws-toggle="toggleWebSocket"
         />
-        <el-empty v-else :description="t('pages.apiClient.emptySelectOrCreate')">
+        <el-empty
+          v-else
+          :description="t('pages.apiClient.emptySelectOrCreate')"
+        >
           <el-button type="primary" @click="createFirstRequest">{{
-            t('pages.apiClient.btnCreateRequest')
+            t("pages.apiClient.btnCreateRequest")
           }}</el-button>
         </el-empty>
       </div>
@@ -1714,18 +1773,18 @@ async function flushSidePanelSave(): Promise<void> {
               <span class="wsconsole__dot" :class="{ 'is-on': wsConnected }" />
               <span>{{
                 wsConnected
-                  ? t('pages.apiClient.msgWsConnected')
-                  : t('pages.apiClient.wsDisconnected')
+                  ? t("pages.apiClient.msgWsConnected")
+                  : t("pages.apiClient.wsDisconnected")
               }}</span>
               <span class="wsconsole__meta">
-                {{ t('pages.apiClient.wsSent') }}
+                {{ t("pages.apiClient.wsSent") }}
                 {{ wsMessages.filter((m) => m.direction === "out").length }} ·
-                {{ t('pages.apiClient.wsReceived') }}
+                {{ t("pages.apiClient.wsReceived") }}
                 {{ wsMessages.filter((m) => m.direction === "in").length }}
               </span>
               <span class="apiclient__spacer" />
               <el-button link size="small" @click="wsMessages = []">{{
-                t('pages.apiClient.wsClear')
+                t("pages.apiClient.wsClear")
               }}</el-button>
             </div>
 
@@ -1739,10 +1798,10 @@ async function flushSidePanelSave(): Promise<void> {
                 <span class="wsconsole__dir">
                   {{
                     message.direction === "out"
-                      ? t('pages.apiClient.wsDirOut')
+                      ? t("pages.apiClient.wsDirOut")
                       : message.direction === "in"
-                        ? t('pages.apiClient.wsDirIn')
-                        : t('pages.apiClient.wsDirSystem')
+                        ? t("pages.apiClient.wsDirIn")
+                        : t("pages.apiClient.wsDirSystem")
                   }}
                 </span>
                 <span class="wsconsole__text mono">{{ message.text }}</span>
@@ -1768,7 +1827,7 @@ async function flushSidePanelSave(): Promise<void> {
                 :disabled="!wsConnected || !wsInput"
                 @click="sendWsMessage"
               >
-                {{ t('pages.apiClient.wsSend') }}
+                {{ t("pages.apiClient.wsSend") }}
               </el-button>
             </div>
           </div>
@@ -1786,28 +1845,30 @@ async function flushSidePanelSave(): Promise<void> {
             {{ methodName(selectedRequest.method) }}
           </span>
           <span class="apiclient__status-url mono">{{
-            selectedRequest.url || t('pages.apiClient.statusNoUrl')
+            selectedRequest.url || t("pages.apiClient.statusNoUrl")
           }}</span>
           <span v-if="dirty" class="apiclient__status-dirty">{{
-            t('pages.apiClient.statusUnsaved')
+            t("pages.apiClient.statusUnsaved")
           }}</span>
         </template>
         <span v-else class="apiclient__status-url">{{
-          t('pages.apiClient.statusTitle')
+          t("pages.apiClient.statusTitle")
         }}</span>
 
         <span class="apiclient__spacer" />
 
         <span class="apiclient__status-meta">{{
-          t('pages.apiClient.statusVariables', { count: mergedVariables.length })
+          t("pages.apiClient.statusVariables", {
+            count: mergedVariables.length,
+          })
         }}</span>
         <span class="apiclient__status-meta">{{
-          t('pages.apiClient.statusHistory', {
+          t("pages.apiClient.statusHistory", {
             count: ownerNode?.history.length ?? 0,
           })
         }}</span>
         <span class="apiclient__status-meta">{{
-          t('pages.apiClient.statusTabs', { count: openTabs.length })
+          t("pages.apiClient.statusTabs", { count: openTabs.length })
         }}</span>
       </div>
     </div>

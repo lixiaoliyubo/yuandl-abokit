@@ -13,7 +13,7 @@
  * - 格式名（QR_CODE / CODE_128 …）、纠错级别（L/M/Q/H）、颜色串是**数据**，不翻译。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
   tab: {
@@ -22,7 +22,8 @@ const zh = {
     az: "识别(条形码/二维码)",
   },
   bridgeTitle: "宿主桥接不可用",
-  bridgeDescNative: "出图 / 识别 / 摄像头需要 native 域桥接，请在桌面端打开本页。",
+  bridgeDescNative:
+    "出图 / 识别 / 摄像头需要 native 域桥接，请在桌面端打开本页。",
   bridgeDescFile: "选择图片 / 另存为需要 file 域桥接，请在桌面端打开本页。",
   paramsTitleBar: "条码参数设置",
   paramsTitleQr: "参数设置",
@@ -120,8 +121,13 @@ const zh = {
     actionFailed: "{action}失败：{msg}",
     dbNotConfigured: "数据库未配置 —— {msg}",
     unknownTable: "数据表未登记 —— {msg}",
+    contentRequired: "条码内容不能为空",
+    imageSourceRequired: "请提供图片路径或 Base64 图片数据",
+    imagePathRequired: "图片路径不能为空",
+    savePathRequired: "请选择保存路径",
+    cameraFault: "摄像头故障",
   },
-} as const
+} as const;
 
 const en: PageMessages<typeof zh> = {
   tab: {
@@ -130,8 +136,10 @@ const en: PageMessages<typeof zh> = {
     az: "Recognize (barcode / QR code)",
   },
   bridgeTitle: "The host bridge is unavailable",
-  bridgeDescNative: "Rendering, recognizing and the camera all need the native bridge — please open this page in the desktop app.",
-  bridgeDescFile: "Picking an image and saving need the file bridge — please open this page in the desktop app.",
+  bridgeDescNative:
+    "Rendering, recognizing and the camera all need the native bridge — please open this page in the desktop app.",
+  bridgeDescFile:
+    "Picking an image and saving need the file bridge — please open this page in the desktop app.",
   paramsTitleBar: "Barcode parameters",
   paramsTitleQr: "Parameters",
   labelFormat: "Format",
@@ -196,21 +204,25 @@ const en: PageMessages<typeof zh> = {
     need12: "The input must be 12 digits, no letters.",
     need7: "The input must be 7 digits, no letters.",
     need11: "The input must be 11 digits, no letters.",
-    upcENeed7: " The input must be 7 digits, no letters, and the first digit may only be 0 or 1.",
+    upcENeed7:
+      " The input must be 7 digits, no letters, and the first digit may only be 0 or 1.",
     encodeFailed: "An exception occurred while generating the QR code: {msg}",
     emptyImageSource: "ImageSource must be a bitmap source.",
     saveSuccess: "Save successful! File saved to {path}.",
     saveFailed: "Failed to save the image",
     needSelectRow: "Please select a row first.",
     needSelectImage: "Please select an image first.",
-    decodeNotFound: "No barcode content could be recognized — please try a sharper or higher-contrast image.",
-    noCameraFound: "The selected camera does not exist, please reload the camera list!",
+    decodeNotFound:
+      "No barcode content could be recognized — please try a sharper or higher-contrast image.",
+    noCameraFound:
+      "The selected camera does not exist, please reload the camera list!",
     noCameraSelected: "Please select a camera device",
     cameraOpenFailedTitle: "The camera cannot be opened",
     cameraOpenFailed: "Camera failure",
     badColor: "Unrecognized colour value: {value}",
     badColorEmpty: "Unrecognized colour value: (empty)",
-    emptyFormat: "The barcode format in the record is empty and cannot be loaded back.",
+    emptyFormat:
+      "The barcode format in the record is empty and cannot be loaded back.",
   },
   action: {
     loadHistory: "Loading the history",
@@ -228,7 +240,13 @@ const en: PageMessages<typeof zh> = {
     actionFailed: "{action} failed: {msg}",
     dbNotConfigured: "The database is not configured — {msg}",
     unknownTable: "The table is not registered — {msg}",
+    contentRequired: "The barcode content cannot be empty",
+    imageSourceRequired: "Provide an image path or Base64 image data",
+    imagePathRequired: "The image path cannot be empty",
+    savePathRequired: "Choose a save path",
+    cameraFault: "Camera failure",
   },
-}
+};
 
-export default { zh, en }
+export default { zh, en };
+

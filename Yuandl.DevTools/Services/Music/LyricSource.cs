@@ -1,6 +1,7 @@
 using System.IO;
 using System.Net.Http;
 using System.Text;
+using Yuandl.DevTools.Bridge;
 
 namespace Yuandl.DevTools.Services.Music;
 
@@ -115,18 +116,20 @@ internal static class LyricSource
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) || uri.Scheme is not ("http" or "https"))
         {
-            throw new InvalidOperationException("歌词地址必须是有效的 http/https 链接");
+            throw new HostMessageException("pages.music.lyricErr.badUrl");
         }
 
         using HttpClient http = new() { Timeout = TimeSpan.FromSeconds(timeoutSeconds) };
         using HttpResponseMessage response = await http.GetAsync(uri);
         if (!response.IsSuccessStatusCode)
         {
-            throw new InvalidOperationException($"歌词地址返回了 {(int)response.StatusCode}");
+            throw HostMessageException.With(
+                "pages.music.lyricErr.httpStatus", "status", (int)response.StatusCode,
+                $"HTTP {(int)response.StatusCode} {url}");
         }
 
         byte[] bytes = await response.Content.ReadAsByteArrayAsync();
-        return DecodeBytes(bytes) ?? throw new InvalidOperationException("歌词地址没有返回内容");
+        return DecodeBytes(bytes) ?? throw new HostMessageException("pages.music.lyricErr.empty");
     }
 
     /// <summary>

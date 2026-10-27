@@ -1,11 +1,10 @@
 <script setup lang="ts">
+import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
+import { ElMessage } from "element-plus";
+import { VideoCamera } from "@element-plus/icons-vue";
+import { useI18n } from "vue-i18n";
 
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
-import { VideoCamera } from '@element-plus/icons-vue'
-import { useI18n } from 'vue-i18n'
-
-import { HostCallError, hostApi, isDomainAvailable } from '@/api/host'
+import { hostApi, isDomainAvailable } from "@/api/host";
 import {
   HostMessageNames,
   type RecorderAudioDevicePayload,
@@ -14,9 +13,9 @@ import {
   type RecorderDevicesPayload,
   type RecorderDonePayload,
   type RecorderStatePayload,
-} from '@/api/messages'
-import { onHostEvent } from '@/api/bridge'
-import type { RecorderPhaseName } from '@/types/host'
+} from "@/api/messages";
+import { onHostEvent, formatHostError } from "@/api/bridge";
+import type { RecorderPhaseName } from "@/types/host";
 defineOptions({ name: "mediaing-recorder" });
 
 /**
@@ -37,9 +36,23 @@ defineOptions({ name: "mediaing-recorder" });
  *   · 工具条做了贴边翻转。
  */
 
-const nativeBridgeAvailable = isDomainAvailable('native')
+const nativeBridgeAvailable = isDomainAvailable("native");
 
-const { t } = useI18n()
+const { t, te } = useI18n();
+
+/**
+ * 把宿主回的错误转成当前语言。
+ *
+ * 🔴 宿主对**受控失败**只回标识符（如 `fileExists` / `sessionBusy`），
+ *    由这里查 `pages.recorder.errCodes.*` 渲染；系统异常原文属数据，原样显示。
+ */
+function recorderErrorText(code: string | null | undefined): string {
+  if (!code) {
+    return "";
+  }
+  const key = `pages.recorder.errCodes.${code}`;
+  return te(key) ? t(key) : code;
+}
 
 /**
  * 表单模型。
@@ -49,32 +62,32 @@ const { t } = useI18n()
  * 不用到处写 `?? 0`（也避免 `possibly undefined` 的连锁告警）。
  */
 interface RecorderForm {
-  saveFilePath: string
-  logFilePath: string
-  audioInputDevice: string | undefined
-  audioOutputDevice: string | undefined
-  isFragmentedMp4Enabled: boolean
-  framerate: number
-  isFixedFramerate: boolean
-  isOutScreen1080P: boolean
-  bitrate: number
-  isAudioEnabled: boolean
-  isInputDeviceEnabled: boolean
-  isOutputDeviceEnabled: boolean
-  isMouseClicksDetected: boolean
-  isLogEnabled: boolean
-  isCaptureCam: boolean
-  anchorPoint: number
-  mouseLeftClickDetectionColor: string
-  mouseRightClickDetectionColor: string
-  inputVolume: number
-  outputVolume: number
+  saveFilePath: string;
+  logFilePath: string;
+  audioInputDevice: string | undefined;
+  audioOutputDevice: string | undefined;
+  isFragmentedMp4Enabled: boolean;
+  framerate: number;
+  isFixedFramerate: boolean;
+  isOutScreen1080P: boolean;
+  bitrate: number;
+  isAudioEnabled: boolean;
+  isInputDeviceEnabled: boolean;
+  isOutputDeviceEnabled: boolean;
+  isMouseClicksDetected: boolean;
+  isLogEnabled: boolean;
+  isCaptureCam: boolean;
+  anchorPoint: number;
+  mouseLeftClickDetectionColor: string;
+  mouseRightClickDetectionColor: string;
+  inputVolume: number;
+  outputVolume: number;
 }
 
 /** 25 项配置 —— 初值在 `onMounted` 由宿主下发的 `defaults` 覆盖。 */
 const config = reactive<RecorderForm>({
-  saveFilePath: '',
-  logFilePath: './data/log/recorder.log',
+  saveFilePath: "",
+  logFilePath: "./data/log/recorder.log",
   audioInputDevice: undefined,
   audioOutputDevice: undefined,
   isFragmentedMp4Enabled: false,
@@ -89,130 +102,128 @@ const config = reactive<RecorderForm>({
   isLogEnabled: false,
   isCaptureCam: false,
   anchorPoint: 0,
-  mouseLeftClickDetectionColor: '#FFFFFF00',
-  mouseRightClickDetectionColor: '#FFFFFF00',
+  mouseLeftClickDetectionColor: "#FFFFFF00",
+  mouseRightClickDetectionColor: "#FFFFFF00",
   inputVolume: 1,
   outputVolume: 1,
-})
+});
 
 /** 设备清单（宿主下发） */
-const audioInputDevices = ref<RecorderAudioDevicePayload[]>([])
-const audioOutputDevices = ref<RecorderAudioDevicePayload[]>([])
-const cameras = ref<RecorderCameraPayload[]>([])
+const audioInputDevices = ref<RecorderAudioDevicePayload[]>([]);
+const audioOutputDevices = ref<RecorderAudioDevicePayload[]>([]);
+const cameras = ref<RecorderCameraPayload[]>([]);
 
 /** 初始是否已经在录（页面重挂时对齐） */
-const devicesLoaded = ref(false)
+const devicesLoaded = ref(false);
 
 /** 宿主下发的会话状态 */
-const phase = ref<RecorderPhaseName>('idle')
-const elapsedSeconds = ref(0)
-const regionWidth = ref(0)
-const regionHeight = ref(0)
-const displayIndex = ref(-1)
+const phase = ref<RecorderPhaseName>("idle");
+const elapsedSeconds = ref(0);
+const regionWidth = ref(0);
+const regionHeight = ref(0);
+const displayIndex = ref(-1);
 
 /** 最近一次的收尾结果 */
-const result = ref<RecorderDonePayload | null>(null)
+const result = ref<RecorderDonePayload | null>(null);
 
 /** 单次发起请求在飞（防连点） */
-const startPending = ref(false)
+const startPending = ref(false);
 
 /** 帧率 / 比特率的可调范围（与宿主侧校验一致，见 NativeBridge.Recorder.cs） */
-const FRAMERATE_MIN = 1
-const FRAMERATE_MAX = 240
-const BITRATE_MIN = 100
-const BITRATE_MAX = 200000
+const FRAMERATE_MIN = 1;
+const FRAMERATE_MAX = 240;
+const BITRATE_MIN = 100;
+const BITRATE_MAX = 200000;
 
 /** 会话是否还没收尾 */
 const sessionActive = computed(() =>
-  ['selecting', 'starting', 'recording', 'paused', 'stopping'].includes(phase.value),
-)
+  ["selecting", "starting", "recording", "paused", "stopping"].includes(
+    phase.value,
+  ),
+);
 
 /** 是否正在录（暂停/恢复/完成才有意义） */
-const recording = computed(() => phase.value === 'recording')
-const paused = computed(() => phase.value === 'paused')
+const recording = computed(() => phase.value === "recording");
+const paused = computed(() => phase.value === "paused");
 
 /** 是否已开录（工具条上的"完成"是否可用） */
-const started = computed(() => recording.value || paused.value)
+const started = computed(() => recording.value || paused.value);
 
 const phaseText = computed(() => {
   switch (phase.value) {
-    case 'selecting':
-      return t('pages.recorder.phase.selecting')
-    case 'starting':
-      return t('pages.recorder.phase.starting')
-    case 'recording':
-      return t('pages.recorder.phase.recording')
-    case 'paused':
-      return t('pages.recorder.phase.paused')
-    case 'stopping':
-      return t('pages.recorder.phase.stopping')
-    case 'stopped':
-      return t('pages.recorder.phase.stopped')
+    case "selecting":
+      return t("pages.recorder.phase.selecting");
+    case "starting":
+      return t("pages.recorder.phase.starting");
+    case "recording":
+      return t("pages.recorder.phase.recording");
+    case "paused":
+      return t("pages.recorder.phase.paused");
+    case "stopping":
+      return t("pages.recorder.phase.stopping");
+    case "stopped":
+      return t("pages.recorder.phase.stopped");
     default:
-      return t('pages.recorder.phase.idle')
+      return t("pages.recorder.phase.idle");
   }
-})
+});
 
 const phaseTagType = computed(() => {
   switch (phase.value) {
-    case 'recording':
-      return 'danger'
-    case 'paused':
-      return 'warning'
-    case 'selecting':
-    case 'starting':
-      return 'primary'
-    case 'stopping':
-      return 'info'
+    case "recording":
+      return "danger";
+    case "paused":
+      return "warning";
+    case "selecting":
+    case "starting":
+      return "primary";
+    case "stopping":
+      return "info";
     default:
-      return 'info'
+      return "info";
   }
-})
+});
 
 const timerText = computed(() => {
-  const total = Math.max(0, Math.floor(elapsedSeconds.value))
-  const minutes = String(Math.floor(total / 60)).padStart(2, '0')
-  const seconds = String(total % 60).padStart(2, '0')
-  return `${minutes}:${seconds}`
-})
+  const total = Math.max(0, Math.floor(elapsedSeconds.value));
+  const minutes = String(Math.floor(total / 60)).padStart(2, "0");
+  const seconds = String(total % 60).padStart(2, "0");
+  return `${minutes}:${seconds}`;
+});
 
 const regionText = computed(() =>
-  regionWidth.value > 0 ? `${regionWidth.value} × ${regionHeight.value}` : '—',
-)
+  regionWidth.value > 0 ? `${regionWidth.value} × ${regionHeight.value}` : "—",
+);
 
 const displayText = computed(() =>
-  displayIndex.value >= 0 ? t('pages.recorder.displayText', { index: displayIndex.value + 1 }) : '—',
-)
+  displayIndex.value >= 0
+    ? t("pages.recorder.displayText", { index: displayIndex.value + 1 })
+    : "—",
+);
 
 const saveFileName = computed(() => {
-  const path = config.saveFilePath || ''
-  const idx = Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'))
-  return idx >= 0 ? path.slice(idx + 1) : path
-})
+  const path = config.saveFilePath || "";
+  const idx = Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"));
+  return idx >= 0 ? path.slice(idx + 1) : path;
+});
 
 const saveDirectory = computed(() => {
-  const path = config.saveFilePath || ''
-  const idx = Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'))
-  return idx > 0 ? path.slice(0, idx) : path
-})
+  const path = config.saveFilePath || "";
+  const idx = Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"));
+  return idx > 0 ? path.slice(0, idx) : path;
+});
 
 /** `#AARRGGBB` 转 CSS 的 `#RRGGBB`（Element Plus 的 ColorPicker 不支持 alpha） */
 function toCssColor(argb: string | undefined): string {
-  if (!argb) return '#ffff00'
-  const value = argb.replace('#', '')
-  return value.length === 8 ? `#${value.slice(2)}` : `#${value}`
+  if (!argb) return "#ffff00";
+  const value = argb.replace("#", "");
+  return value.length === 8 ? `#${value.slice(2)}` : `#${value}`;
 }
 
 /** CSS 的 `#RRGGBB` 转回 `#AARRGGBB`（alpha 补 FF） */
 function fromCssColor(css: string): string {
-  const value = (css || '').replace('#', '')
-  return value.length === 6 ? `#FF${value.toUpperCase()}` : `#FFFFFF00`
-}
-
-/** 描述错误。 */
-function describeError(cause: unknown): string {
-  if (cause instanceof HostCallError) return cause.message
-  return cause instanceof Error ? cause.message : String(cause)
+  const value = (css || "").replace("#", "");
+  return value.length === 6 ? `#FF${value.toUpperCase()}` : `#FFFFFF00`;
 }
 
 /**
@@ -222,35 +233,37 @@ function describeError(cause: unknown): string {
  * 的初值兜住，避免宿主某天少回一个键就把表单刷成 undefined。
  */
 function applyDefaults(defaults: RecorderDefaultsPayload): void {
-  config.saveFilePath = defaults.saveFilePath ?? ''
-  config.logFilePath = defaults.logFilePath ?? config.logFilePath
-  config.framerate = defaults.framerate ?? config.framerate
-  config.bitrate = defaults.bitrate ?? config.bitrate
-  config.isFragmentedMp4Enabled = defaults.isFragmentedMp4Enabled
-  config.isFixedFramerate = defaults.isFixedFramerate
-  config.isOutScreen1080P = defaults.isOutScreen1080P
-  config.isAudioEnabled = defaults.isAudioEnabled
-  config.isInputDeviceEnabled = defaults.isInputDeviceEnabled
-  config.isOutputDeviceEnabled = defaults.isOutputDeviceEnabled
-  config.isMouseClicksDetected = defaults.isMouseClicksDetected
-  config.isLogEnabled = defaults.isLogEnabled
-  config.isCaptureCam = defaults.isCaptureCam
-  config.anchorPoint = defaults.anchorPoint ?? 0
-  config.mouseLeftClickDetectionColor = defaults.mouseLeftClickDetectionColor ?? '#FFFFFF00'
-  config.mouseRightClickDetectionColor = defaults.mouseRightClickDetectionColor ?? '#FFFFFF00'
-  config.inputVolume = defaults.inputVolume ?? 1
-  config.outputVolume = defaults.outputVolume ?? 1
+  config.saveFilePath = defaults.saveFilePath ?? "";
+  config.logFilePath = defaults.logFilePath ?? config.logFilePath;
+  config.framerate = defaults.framerate ?? config.framerate;
+  config.bitrate = defaults.bitrate ?? config.bitrate;
+  config.isFragmentedMp4Enabled = defaults.isFragmentedMp4Enabled;
+  config.isFixedFramerate = defaults.isFixedFramerate;
+  config.isOutScreen1080P = defaults.isOutScreen1080P;
+  config.isAudioEnabled = defaults.isAudioEnabled;
+  config.isInputDeviceEnabled = defaults.isInputDeviceEnabled;
+  config.isOutputDeviceEnabled = defaults.isOutputDeviceEnabled;
+  config.isMouseClicksDetected = defaults.isMouseClicksDetected;
+  config.isLogEnabled = defaults.isLogEnabled;
+  config.isCaptureCam = defaults.isCaptureCam;
+  config.anchorPoint = defaults.anchorPoint ?? 0;
+  config.mouseLeftClickDetectionColor =
+    defaults.mouseLeftClickDetectionColor ?? "#FFFFFF00";
+  config.mouseRightClickDetectionColor =
+    defaults.mouseRightClickDetectionColor ?? "#FFFFFF00";
+  config.inputVolume = defaults.inputVolume ?? 1;
+  config.outputVolume = defaults.outputVolume ?? 1;
 }
 
 /** 应用设备。 */
 function applyDevices(payload: RecorderDevicesPayload): void {
-  applyDefaults(payload.defaults)
-  audioInputDevices.value = payload.audioInputDevices ?? []
-  audioOutputDevices.value = payload.audioOutputDevices ?? []
-  cameras.value = payload.cameras ?? []
-  config.audioInputDevice = payload.defaultAudioInputDevice ?? undefined
-  config.audioOutputDevice = payload.defaultAudioOutputDevice ?? undefined
-  devicesLoaded.value = true
+  applyDefaults(payload.defaults);
+  audioInputDevices.value = payload.audioInputDevices ?? [];
+  audioOutputDevices.value = payload.audioOutputDevices ?? [];
+  cameras.value = payload.cameras ?? [];
+  config.audioInputDevice = payload.defaultAudioInputDevice ?? undefined;
+  config.audioOutputDevice = payload.defaultAudioOutputDevice ?? undefined;
+  devicesLoaded.value = true;
 }
 
 // ----------------------------------------------------------------------------
@@ -258,29 +271,35 @@ function applyDevices(payload: RecorderDevicesPayload): void {
 // ----------------------------------------------------------------------------
 
 function applyState(payload: RecorderStatePayload): void {
-  phase.value = payload.phase
-  elapsedSeconds.value = payload.elapsedSeconds
-  regionWidth.value = payload.regionWidth
-  regionHeight.value = payload.regionHeight
-  displayIndex.value = payload.displayIndex
+  phase.value = payload.phase;
+  elapsedSeconds.value = payload.elapsedSeconds;
+  regionWidth.value = payload.regionWidth;
+  regionHeight.value = payload.regionHeight;
+  displayIndex.value = payload.displayIndex;
 }
 
 /** 响应 Done 事件。 */
 function onDone(payload: RecorderDonePayload): void {
-  result.value = payload
-  phase.value = 'stopped'
+  result.value = payload;
+  phase.value = "stopped";
 
   if (payload.error) {
-    ElMessage.error(t('pages.recorder.errRecordFailed', { msg: payload.error }))
-    return
+    ElMessage.error(
+      t("pages.recorder.errRecordFailed", {
+        msg: recorderErrorText(payload.error),
+      }),
+    );
+    return;
   }
 
   if (payload.canceled || !payload.savedPath) {
-    ElMessage.info(t('pages.recorder.infoCanceled'))
-    return
+    ElMessage.info(t("pages.recorder.infoCanceled"));
+    return;
   }
 
-  ElMessage.success(t('pages.recorder.msgRecordDone', { path: payload.savedPath }))
+  ElMessage.success(
+    t("pages.recorder.msgRecordDone", { path: payload.savedPath }),
+  );
 }
 
 // ----------------------------------------------------------------------------
@@ -289,112 +308,124 @@ function onDone(payload: RecorderDonePayload): void {
 
 async function onStart(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning(t('pages.recorder.msgNoBridge'))
-    return
+    ElMessage.warning(t("pages.recorder.msgNoBridge"));
+    return;
   }
 
   if (!config.saveFilePath) {
-    ElMessage.warning(t('pages.recorder.msgNoSavePath'))
-    return
+    ElMessage.warning(t("pages.recorder.msgNoSavePath"));
+    return;
   }
 
   if (config.framerate < FRAMERATE_MIN || config.framerate > FRAMERATE_MAX) {
-    ElMessage.warning(t('pages.recorder.msgFramerateRange', { min: FRAMERATE_MIN, max: FRAMERATE_MAX }))
-    return
+    ElMessage.warning(
+      t("pages.recorder.msgFramerateRange", {
+        min: FRAMERATE_MIN,
+        max: FRAMERATE_MAX,
+      }),
+    );
+    return;
   }
 
   if (config.bitrate < BITRATE_MIN || config.bitrate > BITRATE_MAX) {
-    ElMessage.warning(t('pages.recorder.msgBitrateRange', { min: BITRATE_MIN, max: BITRATE_MAX }))
-    return
+    ElMessage.warning(
+      t("pages.recorder.msgBitrateRange", {
+        min: BITRATE_MIN,
+        max: BITRATE_MAX,
+      }),
+    );
+    return;
   }
 
-  startPending.value = true
-  result.value = null
-  elapsedSeconds.value = 0
-  regionWidth.value = 0
-  regionHeight.value = 0
-  displayIndex.value = -1
+  startPending.value = true;
+  result.value = null;
+  elapsedSeconds.value = 0;
+  regionWidth.value = 0;
+  regionHeight.value = 0;
+  displayIndex.value = -1;
 
   try {
-    await hostApi.recorder.start({ ...config })
-    phase.value = 'selecting'
+    await hostApi.recorder.start({ ...config });
+    phase.value = "selecting";
   } catch (cause) {
-    ElMessage.error(describeError(cause))
+    ElMessage.error(formatHostError(cause));
   } finally {
-    startPending.value = false
+    startPending.value = false;
   }
 }
 
 /** 响应控件事件。 */
-async function onControl(action: 'pause' | 'resume' | 'stop'): Promise<void> {
+async function onControl(action: "pause" | "resume" | "stop"): Promise<void> {
   try {
-    await hostApi.recorder.control(action)
+    await hostApi.recorder.control(action);
   } catch (cause) {
-    ElMessage.error(describeError(cause))
+    ElMessage.error(formatHostError(cause));
   }
 }
 
 /** 响应取消事件。 */
 async function onCancel(): Promise<void> {
   try {
-    await hostApi.recorder.cancel()
+    await hostApi.recorder.cancel();
   } catch (cause) {
-    ElMessage.error(describeError(cause))
+    ElMessage.error(formatHostError(cause));
   }
 }
 
 /** 响应选取目录事件。 */
 async function onPickDirectory(): Promise<void> {
   try {
-    const picked = await hostApi.file.pickFolder({ title: t('pages.recorder.pickDirTitle') })
-    if (picked.canceled || !picked.path) return
+    const picked = await hostApi.file.pickFolder({
+      title: t("pages.recorder.pickDirTitle"),
+    });
+    if (picked.canceled || !picked.path) return;
 
     // 只换目录、保留文件名
-    const fileName = saveFileName.value || `${timestampName()}.mp4`
-    config.saveFilePath = `${picked.path}\\${fileName}`
+    const fileName = saveFileName.value || `${timestampName()}.mp4`;
+    config.saveFilePath = `${picked.path}\\${fileName}`;
   } catch (cause) {
-    ElMessage.error(describeError(cause))
+    ElMessage.error(formatHostError(cause));
   }
 }
 
 /** 返回时间戳名称。 */
 function timestampName(): string {
-  const now = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
   return (
     `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}` +
     `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
-  )
+  );
 }
 
 /** 响应打开文件事件。 */
 async function onOpenFile(): Promise<void> {
-  if (!result.value?.savedPath) return
+  if (!result.value?.savedPath) return;
   try {
-    await hostApi.native.openPath(result.value.savedPath)
+    await hostApi.native.openPath(result.value.savedPath);
   } catch (cause) {
-    ElMessage.error(describeError(cause))
+    ElMessage.error(formatHostError(cause));
   }
 }
 
 /** 响应打开位置事件。 */
 async function onOpenLocation(): Promise<void> {
-  if (!result.value?.savedPath) return
+  if (!result.value?.savedPath) return;
   try {
-    await hostApi.native.revealInExplorer(result.value.savedPath)
+    await hostApi.native.revealInExplorer(result.value.savedPath);
   } catch (cause) {
-    ElMessage.error(describeError(cause))
+    ElMessage.error(formatHostError(cause));
   }
 }
 
 /** 响应复制路径事件。 */
 async function onCopyPath(): Promise<void> {
-  if (!result.value?.savedPath) return
+  if (!result.value?.savedPath) return;
   try {
-    await hostApi.native.copyText(result.value.savedPath)
-    ElMessage.success(t('pages.recorder.msgPathCopied'))
+    await hostApi.native.copyText(result.value.savedPath);
+    ElMessage.success(t("pages.recorder.msgPathCopied"));
   } catch (cause) {
-    ElMessage.error(describeError(cause))
+    ElMessage.error(formatHostError(cause));
   }
 }
 
@@ -402,39 +433,44 @@ async function onCopyPath(): Promise<void> {
 // 生命周期
 // ----------------------------------------------------------------------------
 
-const disposers: Array<() => void> = []
+const disposers: Array<() => void> = [];
 
 onMounted(async () => {
   disposers.push(
-    onHostEvent<RecorderStatePayload>(HostMessageNames.RecorderState, applyState),
-  )
+    onHostEvent<RecorderStatePayload>(
+      HostMessageNames.RecorderState,
+      applyState,
+    ),
+  );
   disposers.push(
     onHostEvent<RecorderDonePayload>(HostMessageNames.RecorderDone, onDone),
-  )
+  );
 
-  if (!nativeBridgeAvailable) return
+  if (!nativeBridgeAvailable) return;
 
   try {
-    applyDevices(await hostApi.recorder.devices())
+    applyDevices(await hostApi.recorder.devices());
   } catch (cause) {
-    ElMessage.error(t('pages.recorder.errReadDevices', { msg: describeError(cause) }))
+    ElMessage.error(
+      t("pages.recorder.errReadDevices", { msg: formatHostError(cause) }),
+    );
   }
 
   try {
     // 页面重挂时对齐：过程通知是"尽力而为"的，挂载前的推送已经丢了
-    applyState(await hostApi.recorder.state())
+    applyState(await hostApi.recorder.state());
   } catch {
     // 会话查询失败不影响本页可用性，静默按 idle 处理
   }
-})
+});
 
 onUnmounted(() => {
-  for (const dispose of disposers) dispose()
+  for (const dispose of disposers) dispose();
 
   // ⚠️ 与 GIF 不同：这里**不**在卸载时取消会话 —— 录屏可能正在进行（用户去别的窗口制造画面），
   //    取消会白白丢掉已录内容。终态照样经 `recorder.done` 推给（可能已重挂的）页面。
   //    要取消请显式点「取消录制」或在覆盖层上按 Esc。
-})
+});
 </script>
 
 <template>
@@ -442,25 +478,41 @@ onUnmounted(() => {
     <el-card shadow="never" class="settings">
       <template #header>
         <div class="card-header">
-          <span>{{ t('pages.recorder.cardSettings') }}</span>
-          <el-tag :type="phaseTagType" size="small" effect="dark">{{ phaseText }}</el-tag>
+          <span>{{ t("pages.recorder.cardSettings") }}</span>
+          <el-tag :type="phaseTagType" size="small" effect="dark">{{
+            phaseText
+          }}</el-tag>
         </div>
       </template>
 
       <el-scrollbar class="settings-body">
         <div class="field">
-          <div class="field-label">{{ t('pages.recorder.labelSaveFile') }}</div>
-          <el-input :model-value="saveDirectory || t('pages.recorder.tempDir')" readonly>
+          <div class="field-label">{{ t("pages.recorder.labelSaveFile") }}</div>
+          <el-input
+            :model-value="saveDirectory || t('pages.recorder.tempDir')"
+            readonly
+          >
             <template #append>
-              <el-button :disabled="sessionActive" @click="onPickDirectory">{{ t('pages.recorder.btnPick') }}</el-button>
+              <el-button :disabled="sessionActive" @click="onPickDirectory">{{
+                t("pages.recorder.btnPick")
+              }}</el-button>
             </template>
           </el-input>
-          <div class="muted">{{ t('pages.recorder.fileNameLabel') }}{{ saveFileName || '—' }}</div>
+          <div class="muted">
+            {{ t("pages.recorder.fileNameLabel") }}{{ saveFileName || "—" }}
+          </div>
         </div>
 
         <div class="field-row">
           <div class="field grow">
-            <div class="field-label">{{ t('pages.recorder.labelFramerate', { min: FRAMERATE_MIN, max: FRAMERATE_MAX }) }}</div>
+            <div class="field-label">
+              {{
+                t("pages.recorder.labelFramerate", {
+                  min: FRAMERATE_MIN,
+                  max: FRAMERATE_MAX,
+                })
+              }}
+            </div>
             <el-input-number
               v-model="config.framerate"
               :min="FRAMERATE_MIN"
@@ -472,7 +524,9 @@ onUnmounted(() => {
             />
           </div>
           <div class="field grow">
-            <div class="field-label">{{ t('pages.recorder.labelBitrate') }}</div>
+            <div class="field-label">
+              {{ t("pages.recorder.labelBitrate") }}
+            </div>
             <el-input-number
               v-model="config.bitrate"
               :min="BITRATE_MIN"
@@ -486,7 +540,9 @@ onUnmounted(() => {
         </div>
 
         <div class="field">
-          <div class="field-label">{{ t('pages.recorder.labelAudioInput') }}</div>
+          <div class="field-label">
+            {{ t("pages.recorder.labelAudioInput") }}
+          </div>
           <el-select
             v-model="config.audioInputDevice"
             :disabled="sessionActive"
@@ -504,7 +560,9 @@ onUnmounted(() => {
         </div>
 
         <div class="field">
-          <div class="field-label">{{ t('pages.recorder.labelAudioOutput') }}</div>
+          <div class="field-label">
+            {{ t("pages.recorder.labelAudioOutput") }}
+          </div>
           <el-select
             v-model="config.audioOutputDevice"
             :disabled="sessionActive"
@@ -521,21 +579,35 @@ onUnmounted(() => {
           </el-select>
         </div>
 
-        <el-divider content-position="left">{{ t('pages.recorder.dividerAudio') }}</el-divider>
+        <el-divider content-position="left">{{
+          t("pages.recorder.dividerAudio")
+        }}</el-divider>
 
         <div class="check-grid">
-          <el-checkbox v-model="config.isAudioEnabled" :disabled="sessionActive">{{ t('pages.recorder.chkRecordAudio') }}</el-checkbox>
-          <el-checkbox v-model="config.isInputDeviceEnabled" :disabled="sessionActive">
-            {{ t('pages.recorder.chkEnableInput') }}
+          <el-checkbox
+            v-model="config.isAudioEnabled"
+            :disabled="sessionActive"
+            >{{ t("pages.recorder.chkRecordAudio") }}</el-checkbox
+          >
+          <el-checkbox
+            v-model="config.isInputDeviceEnabled"
+            :disabled="sessionActive"
+          >
+            {{ t("pages.recorder.chkEnableInput") }}
           </el-checkbox>
-          <el-checkbox v-model="config.isOutputDeviceEnabled" :disabled="sessionActive">
-            {{ t('pages.recorder.chkEnableOutput') }}
+          <el-checkbox
+            v-model="config.isOutputDeviceEnabled"
+            :disabled="sessionActive"
+          >
+            {{ t("pages.recorder.chkEnableOutput") }}
           </el-checkbox>
         </div>
 
         <div class="field-row">
           <div class="field grow">
-            <div class="field-label">{{ t('pages.recorder.labelInputVolume') }}</div>
+            <div class="field-label">
+              {{ t("pages.recorder.labelInputVolume") }}
+            </div>
             <el-slider
               v-model="config.inputVolume"
               :min="0"
@@ -545,7 +617,9 @@ onUnmounted(() => {
             />
           </div>
           <div class="field grow">
-            <div class="field-label">{{ t('pages.recorder.labelOutputVolume') }}</div>
+            <div class="field-label">
+              {{ t("pages.recorder.labelOutputVolume") }}
+            </div>
             <el-slider
               v-model="config.outputVolume"
               :min="0"
@@ -556,23 +630,45 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <el-divider content-position="left">{{ t('pages.recorder.dividerVideo') }}</el-divider>
+        <el-divider content-position="left">{{
+          t("pages.recorder.dividerVideo")
+        }}</el-divider>
 
         <div class="check-grid">
-          <el-checkbox v-model="config.isFragmentedMp4Enabled" :disabled="sessionActive">
-            {{ t('pages.recorder.chkFragmentedMp4') }}
+          <el-checkbox
+            v-model="config.isFragmentedMp4Enabled"
+            :disabled="sessionActive"
+          >
+            {{ t("pages.recorder.chkFragmentedMp4") }}
           </el-checkbox>
-          <el-checkbox v-model="config.isFixedFramerate" :disabled="sessionActive">{{ t('pages.recorder.chkFixedFramerate') }}</el-checkbox>
-          <el-checkbox v-model="config.isOutScreen1080P" :disabled="sessionActive">
-            {{ t('pages.recorder.chk1080P') }}
+          <el-checkbox
+            v-model="config.isFixedFramerate"
+            :disabled="sessionActive"
+            >{{ t("pages.recorder.chkFixedFramerate") }}</el-checkbox
+          >
+          <el-checkbox
+            v-model="config.isOutScreen1080P"
+            :disabled="sessionActive"
+          >
+            {{ t("pages.recorder.chk1080P") }}
           </el-checkbox>
-          <el-checkbox v-model="config.isCaptureCam" :disabled="sessionActive || cameras.length === 0">
-            {{ t('pages.recorder.chkCaptureCam') }}
+          <el-checkbox
+            v-model="config.isCaptureCam"
+            :disabled="sessionActive || cameras.length === 0"
+          >
+            {{ t("pages.recorder.chkCaptureCam") }}
           </el-checkbox>
-          <el-checkbox v-model="config.isMouseClicksDetected" :disabled="sessionActive">
-            {{ t('pages.recorder.chkMouseClicks') }}
+          <el-checkbox
+            v-model="config.isMouseClicksDetected"
+            :disabled="sessionActive"
+          >
+            {{ t("pages.recorder.chkMouseClicks") }}
           </el-checkbox>
-          <el-checkbox v-model="config.isLogEnabled" :disabled="sessionActive">{{ t('pages.recorder.chkLog') }}</el-checkbox>
+          <el-checkbox
+            v-model="config.isLogEnabled"
+            :disabled="sessionActive"
+            >{{ t("pages.recorder.chkLog") }}</el-checkbox
+          >
         </div>
 
         <template v-if="config.isCaptureCam">
@@ -585,36 +681,50 @@ onUnmounted(() => {
             :title="t('pages.recorder.alertNoCamera')"
           />
           <div v-else class="muted inline-alert">
-            {{ t('pages.recorder.camFirst', { name: cameras[0]?.friendlyName ?? '' }) }}
+            {{
+              t("pages.recorder.camFirst", {
+                name: cameras[0]?.friendlyName ?? "",
+              })
+            }}
           </div>
         </template>
 
         <template v-if="config.isMouseClicksDetected">
           <div class="field-row">
             <div class="field grow">
-              <div class="field-label">{{ t('pages.recorder.labelLeftClickColor') }}</div>
+              <div class="field-label">
+                {{ t("pages.recorder.labelLeftClickColor") }}
+              </div>
               <el-color-picker
                 :model-value="toCssColor(config.mouseLeftClickDetectionColor)"
                 :disabled="sessionActive"
                 @update:model-value="
                   (value: string | null) =>
-                    (config.mouseLeftClickDetectionColor = fromCssColor(value ?? '#ffff00'))
+                    (config.mouseLeftClickDetectionColor = fromCssColor(
+                      value ?? '#ffff00',
+                    ))
                 "
               />
             </div>
             <div class="field grow">
-              <div class="field-label">{{ t('pages.recorder.labelRightClickColor') }}</div>
+              <div class="field-label">
+                {{ t("pages.recorder.labelRightClickColor") }}
+              </div>
               <el-color-picker
                 :model-value="toCssColor(config.mouseRightClickDetectionColor)"
                 :disabled="sessionActive"
                 @update:model-value="
                   (value: string | null) =>
-                    (config.mouseRightClickDetectionColor = fromCssColor(value ?? '#ffff00'))
+                    (config.mouseRightClickDetectionColor = fromCssColor(
+                      value ?? '#ffff00',
+                    ))
                 "
               />
             </div>
             <div class="field grow">
-              <div class="field-label">{{ t('pages.recorder.labelAnchorPoint') }}</div>
+              <div class="field-label">
+                {{ t("pages.recorder.labelAnchorPoint") }}
+              </div>
               <el-input-number
                 v-model="config.anchorPoint"
                 :min="0"
@@ -634,39 +744,84 @@ onUnmounted(() => {
             :disabled="sessionActive || !nativeBridgeAvailable"
             @click="onStart"
           >
-            {{ t('pages.recorder.btnStart') }}
+            {{ t("pages.recorder.btnStart") }}
           </el-button>
-          <el-button v-if="recording" @click="onControl('pause')">{{ t('pages.recorder.btnPause') }}</el-button>
-          <el-button v-if="paused" @click="onControl('resume')">{{ t('pages.recorder.btnResume') }}</el-button>
-          <el-button v-if="started" type="success" @click="onControl('stop')">{{ t('pages.recorder.btnFinish') }}</el-button>
-          <el-button v-if="sessionActive" type="danger" plain @click="onCancel">{{ t('pages.recorder.btnCancel') }}</el-button>
+          <el-button v-if="recording" @click="onControl('pause')">{{
+            t("pages.recorder.btnPause")
+          }}</el-button>
+          <el-button v-if="paused" @click="onControl('resume')">{{
+            t("pages.recorder.btnResume")
+          }}</el-button>
+          <el-button v-if="started" type="success" @click="onControl('stop')">{{
+            t("pages.recorder.btnFinish")
+          }}</el-button>
+          <el-button
+            v-if="sessionActive"
+            type="danger"
+            plain
+            @click="onCancel"
+            >{{ t("pages.recorder.btnCancel") }}</el-button
+          >
         </div>
 
         <el-descriptions :column="2" border size="small" class="stats">
-          <el-descriptions-item :label="t('pages.recorder.statTimer')">{{ timerText }}</el-descriptions-item>
-          <el-descriptions-item :label="t('pages.recorder.statPhase')">{{ phaseText }}</el-descriptions-item>
-          <el-descriptions-item :label="t('pages.recorder.labelResultRegion')">{{ regionText }}</el-descriptions-item>
-          <el-descriptions-item :label="t('pages.recorder.statDisplay')">{{ displayText }}</el-descriptions-item>
+          <el-descriptions-item :label="t('pages.recorder.statTimer')">{{
+            timerText
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="t('pages.recorder.statPhase')">{{
+            phaseText
+          }}</el-descriptions-item>
+          <el-descriptions-item
+            :label="t('pages.recorder.labelResultRegion')"
+            >{{ regionText }}</el-descriptions-item
+          >
+          <el-descriptions-item :label="t('pages.recorder.statDisplay')">{{
+            displayText
+          }}</el-descriptions-item>
         </el-descriptions>
 
-        <el-alert v-if="phase === 'selecting'" type="primary" :closable="false" show-icon class="hint">
-          <template #title>{{ t('pages.recorder.hintSelectingTitle') }}</template>
-          {{ t('pages.recorder.hintSelectingBody') }}
+        <el-alert
+          v-if="phase === 'selecting'"
+          type="primary"
+          :closable="false"
+          show-icon
+          class="hint"
+        >
+          <template #title>{{
+            t("pages.recorder.hintSelectingTitle")
+          }}</template>
+          {{ t("pages.recorder.hintSelectingBody") }}
         </el-alert>
 
-        <el-alert v-else-if="recording || paused" type="warning" :closable="false" show-icon class="hint">
-          <template #title>{{ t('pages.recorder.hintRecordingTitle') }}</template>
-          {{ t('pages.recorder.hintRecordingBody') }}
+        <el-alert
+          v-else-if="recording || paused"
+          type="warning"
+          :closable="false"
+          show-icon
+          class="hint"
+        >
+          <template #title>{{
+            t("pages.recorder.hintRecordingTitle")
+          }}</template>
+          {{ t("pages.recorder.hintRecordingBody") }}
         </el-alert>
 
-        <el-alert v-else-if="phase === 'stopping'" type="info" :closable="false" show-icon class="hint">
-          <template #title>{{ t('pages.recorder.hintStoppingTitle') }}</template>
-          {{ t('pages.recorder.hintStoppingBody') }}
+        <el-alert
+          v-else-if="phase === 'stopping'"
+          type="info"
+          :closable="false"
+          show-icon
+          class="hint"
+        >
+          <template #title>{{
+            t("pages.recorder.hintStoppingTitle")
+          }}</template>
+          {{ t("pages.recorder.hintStoppingBody") }}
         </el-alert>
 
         <el-alert v-else type="info" :closable="false" show-icon class="hint">
-          <template #title>{{ t('pages.recorder.hintAboutTitle') }}</template>
-          {{ t('pages.recorder.hintAboutBody') }}
+          <template #title>{{ t("pages.recorder.hintAboutTitle") }}</template>
+          {{ t("pages.recorder.hintAboutBody") }}
         </el-alert>
       </el-scrollbar>
     </el-card>
@@ -674,11 +829,20 @@ onUnmounted(() => {
     <el-card shadow="never" class="preview">
       <template #header>
         <div class="card-header">
-          <span>{{ t('pages.recorder.cardResult') }}</span>
-          <div v-if="result && !result.canceled && result.savedPath" class="header-actions">
-            <el-button link type="primary" @click="onOpenFile">{{ t('pages.recorder.btnPlay') }}</el-button>
-            <el-button link type="primary" @click="onOpenLocation">{{ t('pages.recorder.btnOpenFolder') }}</el-button>
-            <el-button link type="primary" @click="onCopyPath">{{ t('pages.recorder.btnCopyPath') }}</el-button>
+          <span>{{ t("pages.recorder.cardResult") }}</span>
+          <div
+            v-if="result && !result.canceled && result.savedPath"
+            class="header-actions"
+          >
+            <el-button link type="primary" @click="onOpenFile">{{
+              t("pages.recorder.btnPlay")
+            }}</el-button>
+            <el-button link type="primary" @click="onOpenLocation">{{
+              t("pages.recorder.btnOpenFolder")
+            }}</el-button>
+            <el-button link type="primary" @click="onCopyPath">{{
+              t("pages.recorder.btnCopyPath")
+            }}</el-button>
           </div>
         </div>
       </template>
@@ -686,31 +850,53 @@ onUnmounted(() => {
       <div class="preview-body">
         <el-empty v-if="!result" :description="t('pages.recorder.emptyResult')">
           <template #description>
-            <p>{{ t('pages.recorder.emptyResult') }}</p>
-            <p class="muted">{{ t('pages.recorder.emptyResultHint') }}</p>
+            <p>{{ t("pages.recorder.emptyResult") }}</p>
+            <p class="muted">{{ t("pages.recorder.emptyResultHint") }}</p>
           </template>
         </el-empty>
 
-        <el-empty v-else-if="result.canceled" :description="result.error || t('pages.recorder.emptyCanceled')" />
+        <el-empty
+          v-else-if="result.canceled"
+          :description="
+            recorderErrorText(result.error) || t('pages.recorder.emptyCanceled')
+          "
+        />
 
-        <el-result v-else-if="result.error" icon="error" :title="t('pages.recorder.resultFailedTitle')" :sub-title="result.error" />
+        <el-result
+          v-else-if="result.error"
+          icon="error"
+          :title="t('pages.recorder.resultFailedTitle')"
+          :sub-title="recorderErrorText(result.error)"
+        />
 
         <template v-else>
           <div class="video-stage">
             <el-icon class="done-icon" :size="56"><VideoCamera /></el-icon>
-            <p class="done-title">{{ t('pages.recorder.resultSavedTitle') }}</p>
+            <p class="done-title">{{ t("pages.recorder.resultSavedTitle") }}</p>
             <p class="muted">
-              {{ t('pages.recorder.resultSavedBody') }}
+              {{ t("pages.recorder.resultSavedBody") }}
             </p>
-            <el-button type="primary" @click="onOpenFile">{{ t('pages.recorder.btnOpenWithPlayer') }}</el-button>
+            <el-button type="primary" @click="onOpenFile">{{
+              t("pages.recorder.btnOpenWithPlayer")
+            }}</el-button>
           </div>
 
           <el-descriptions :column="1" border size="small" class="result-meta">
             <el-descriptions-item :label="t('pages.recorder.labelSavedPath')">
-              <span class="path" :title="result.savedPath">{{ result.savedPath }}</span>
+              <span class="path" :title="result.savedPath">{{
+                result.savedPath
+              }}</span>
             </el-descriptions-item>
-            <el-descriptions-item :label="t('pages.recorder.labelResultRegion')">
-              {{ t('pages.recorder.regionWithDisplay', { width: result.region.width, height: result.region.height, display: result.displayIndex + 1 }) }}
+            <el-descriptions-item
+              :label="t('pages.recorder.labelResultRegion')"
+            >
+              {{
+                t("pages.recorder.regionWithDisplay", {
+                  width: result.region.width,
+                  height: result.region.height,
+                  display: result.displayIndex + 1,
+                })
+              }}
             </el-descriptions-item>
           </el-descriptions>
         </template>
@@ -867,3 +1053,4 @@ onUnmounted(() => {
   font-size: var(--yd-font-xs);
 }
 </style>
+

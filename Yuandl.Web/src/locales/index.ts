@@ -52,10 +52,25 @@ export function onLocaleChange(fn: (locale: LocaleName) => void): () => void {
   };
 }
 
+/**
+ * 同步 `<html lang>` —— 读屏软件、浏览器翻译提示与「是否中文环境」的判断都读它。
+ *
+ * 🔴 不随语言切换的话，英文界面下 `<html lang="zh-CN">` 会让辅助技术按中文朗读。
+ */
+function syncDocumentLang(locale: LocaleName): void {
+  if (typeof document !== "undefined") {
+    document.documentElement.lang = locale;
+  }
+}
+
+// 初始渲染就对齐，避免首帧的 lang 与界面语言不一致
+syncDocumentLang(initialLocale());
+
 watch(
   () => i18n.global.locale.value,
   (loc) => {
     const locale = loc as LocaleName;
+    syncDocumentLang(locale);
     for (const fn of localeListeners) {
       try {
         fn(locale);
@@ -93,6 +108,16 @@ export function getLocale(): LocaleName {
  */
 export function translate(key: string, named?: Record<string, unknown>): string {
   return i18n.global.t(key, named ?? {});
+}
+
+/**
+ * 判断某个词条键是否存在（含回退链）。
+ *
+ * 🔴 用途：宿主只回错误码时，前端要判断「这个码有没有通用词条」，
+ *    没有就退到兜底文案，而不是把词条键原样打到界面上。
+ */
+export function hasMessage(key: string): boolean {
+  return i18n.global.te(key);
 }
 
 export default i18n;

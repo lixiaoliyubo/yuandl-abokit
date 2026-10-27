@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -100,7 +101,7 @@ async function copyText(text: string, label: string): Promise<void> {
     }
     ElMessage.success(t('pages.textDiff.copied', { label }))
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.textDiff.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.textDiff.copyFailed', { msg: formatHostError(cause) }))
   }
 }
 
@@ -116,7 +117,7 @@ async function pasteInto(side: 'left' | 'right'): Promise<void> {
       rightText.value = text
     }
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.textDiff.pasteFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.textDiff.pasteFailed', { msg: formatHostError(cause) }))
   }
 }
 
@@ -142,7 +143,7 @@ async function openInto(side: 'left' | 'right'): Promise<void> {
     }
     ElMessage.success(t('pages.textDiff.readOk', { path: file.path }))
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.textDiff.readFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.textDiff.readFailed', { msg: formatHostError(cause) }))
   }
 }
 

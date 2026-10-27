@@ -3,20 +3,27 @@
  * ---------------------------------------------------------------------------
  * 命名空间：`home`
  *
- * 🔴 **数据 vs 文案**：卡片墙的标题 / 描述 / 图标名 / 热键摘要都来自宿主
- *    （`NavCardDto` 与 `hostApi.home.cards()`）—— 属「被展示的数据」，不翻译；
- *    本词条表只覆盖 UI 文案：工具条、分类标签、空状态、快捷键对话框与提示消息。
+ * 🔴 **卡片文案已全部归前端**：宿主只回 `titleKey`（`pages.routeTitles.<key>`）
+ *    与热键摘要的 `key + 参数`，卡片标题 / 描述 / 热键摘要都由前端按当前语言渲染
+ *    （描述词条见 `pages.homeCardDesc`）。本表覆盖首页自己的 UI 文案：
+ *    工具条、分类标签、空状态、快捷键对话框与提示消息。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
   // ---- 工具条 ----
   /** 卡片统计（占位符拼接，英文态不会被拆散） */
   cardStats: "共 {cards} 张卡片 · 已设快捷键 {shortcuts}",
-  cardStatsUnmigrated: "共 {cards} 张卡片 · 已设快捷键 {shortcuts} · 未迁移 {unmigrated}",
-  /** 热键摘要的入口（摘要内容来自宿主，不翻译） */
+  cardStatsUnmigrated:
+    "共 {cards} 张卡片 · 已设快捷键 {shortcuts} · 未迁移 {unmigrated}",
+  /** 热键摘要的入口（摘要内容由 key + 参数拼出，见 hotkeysSummary） */
   globalHotkeys: "全局热键",
+  /** 卡片热键重建摘要（占位符名与宿主 `NavCardHotkeyStats.Params` 一致） */
+  hotkeysSummary:
+    "卡片热键：注册 {registered}，未设快捷键 {notSet}，页面未迁移 {notMigrated}，组合无效 {badCombo}，被占用 {blocked}",
+  /** 卡片库不可用时的热键摘要 */
+  hotkeysUnavailable: "卡片库不可用，卡片热键未注册（{error}）",
   refresh: "刷新",
 
   // ---- 分类筛选 chips ----
@@ -70,12 +77,17 @@ const zh = {
   shortcutSaved: "快捷键设置已保存",
   shortcutDuplicate: "快捷键设置重复",
   saveFailed: "保存失败：{msg}",
-} as const
+} as const;
 
 const en: PageMessages<typeof zh> = {
   cardStats: "{cards} cards in total · {shortcuts} with a shortcut",
-  cardStatsUnmigrated: "{cards} cards in total · {shortcuts} with a shortcut · {unmigrated} not migrated yet",
+  cardStatsUnmigrated:
+    "{cards} cards in total · {shortcuts} with a shortcut · {unmigrated} not migrated yet",
   globalHotkeys: "Global hotkeys",
+  hotkeysSummary:
+    "Card hotkeys: {registered} registered, {notSet} without a shortcut, {notMigrated} on unmigrated pages, {badCombo} invalid, {blocked} taken",
+  hotkeysUnavailable:
+    "The card database is unavailable, so card hotkeys are not registered ({error})",
   refresh: "Refresh",
 
   categoryAll: "All",
@@ -96,7 +108,8 @@ const en: PageMessages<typeof zh> = {
   waitingKeys: "Waiting for a key…",
   invalidShortcut: "Invalid shortcut",
   altGrWarning: "Alt Gr may interfere with shortcuts",
-  dialogTip: "Only shortcuts starting with the Windows key, Ctrl, Alt or Shift are valid.",
+  dialogTip:
+    "Only shortcuts starting with the Windows key, Ctrl, Alt or Shift are valid.",
   dialogTarget: "Target: {title}",
   dialogTargetDetail: "({text})",
   reset: "Reset",
@@ -105,15 +118,18 @@ const en: PageMessages<typeof zh> = {
 
   systemReserved: "This shortcut is reserved by the system",
   shortcutOccupied: "This shortcut is already taken by another program",
-  globalHookActive: "Key and mouse recording is running — keys captured by the global hook are not used for shortcuts",
+  globalHookActive:
+    "Key and mouse recording is running — keys captured by the global hook are not used for shortcuts",
 
-  loadErrorHost: "The host bridge is unavailable (open this page from inside the app)",
+  loadErrorHost:
+    "The host bridge is unavailable (open this page from inside the app)",
   cardNotMigrated: "{title} has not been migrated to the new project yet",
   hostUnavailable: "The host bridge is unavailable",
   parseFailed: "Failed to parse the key press: {msg}",
   shortcutSaved: "Shortcut saved",
   shortcutDuplicate: "This shortcut is already in use",
   saveFailed: "Failed to save: {msg}",
-}
+};
 
-export default { zh, en }
+export default { zh, en };
+

@@ -33,9 +33,7 @@ public sealed partial class NativeBridge
         _dispatcher.InvokeAsync(() =>
             ColorPicker.Start()
                 ? BridgeResult.OkJson(new { active = true })
-                : BridgeResult.FailJson(
-                    "ColorPickerUnavailable",
-                    "无法安装全局鼠标钩子，屏幕取色不可用（可能被安全软件拦截）")).Task;
+                : BridgeResult.FailJson("ColorPickerUnavailable", string.Empty, "pages.host.errors.ColorPickerUnavailable")).Task;
 
     /// <summary>
     /// 取消屏幕取色（页面卸载、用户导航离开等）。

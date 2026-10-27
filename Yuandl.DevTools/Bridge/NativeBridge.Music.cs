@@ -71,7 +71,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("MusicStateFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("MusicStateFailed", ex);
         }
     }
 
@@ -85,7 +85,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("MusicLibraryFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("MusicLibraryFailed", ex);
         }
     }
 
@@ -147,7 +147,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("MusicQueueFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("MusicQueueFailed", ex);
         }
     }
 
@@ -166,7 +166,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("MusicLikeFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("MusicLikeFailed", ex);
         }
     }
 
@@ -182,7 +182,7 @@ public sealed partial class NativeBridge
             string[]? paths = BridgeJson.Deserialize<string[]>(pathsJson);
             if (paths is null || paths.Length == 0)
             {
-                return BridgeResult.FailJson("InvalidOptions", "没有可导入的文件");
+                return BridgeResult.FailJson("InvalidOptions", string.Empty, "pages.music.errors.noImportableFiles");
             }
 
             (List<Music_Info> added, List<string> errors) = await UiAsync(
@@ -191,7 +191,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("ImportFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("ImportFailed", ex);
         }
     }
 
@@ -201,7 +201,7 @@ public sealed partial class NativeBridge
         MusicSetLyricOptions? options = BridgeJson.Deserialize<MusicSetLyricOptions>(optionsJson);
         if (options is null || options.SongId <= 0)
         {
-            throw new InvalidOperationException("参数不完整");
+            throw new HostMessageException("pages.music.errors.invalidParams");
         }
 
         return session.SetLyricAsync(options.SongId, options.Lyric ?? string.Empty);
@@ -219,16 +219,22 @@ public sealed partial class NativeBridge
             MusicAddByUrlOptions? options = BridgeJson.Deserialize<MusicAddByUrlOptions>(optionsJson);
             if (options is null || string.IsNullOrWhiteSpace(options.Url))
             {
-                return BridgeResult.FailJson("InvalidOptions", "请填写音频地址");
+                return BridgeResult.FailJson("InvalidOptions", string.Empty, "pages.music.errors.audioUrlRequired");
             }
 
-            (Music_Info song, string? lyricWarning) = await UiAsync(() =>
+            (Music_Info song, MusicWarning? lyricWarning) = await UiAsync(() =>
                 GetOrCreateMusicSession().AddByUrlAsync(options.Url.Trim(), options.Name, options.Author, options.LyricUrl));
-            return BridgeResult.OkJson(new { song, lyricWarning });
+            return BridgeResult.OkJson(new
+            {
+                song,
+                lyricWarningKey = lyricWarning?.MessageKey,
+                lyricWarningParams = lyricWarning?.MessageParams,
+                lyricWarning = lyricWarning?.Detail,
+            });
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("AddByUrlFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("AddByUrlFailed", ex);
         }
     }
 
@@ -238,7 +244,7 @@ public sealed partial class NativeBridge
 
     /// <summary>未配置云音乐接口时的统一提示（页面「去设置」引导与测试按钮共用同一句话）。</summary>
     private const string CloudNotConfiguredMessage =
-        "还没有配置云音乐接口地址 —— 请到「设置 → 云音乐」填写后重试";
+        "Cloud music API is not configured yet. Go to Settings > Cloud Music to set it up and retry";
 
     /// <summary>云音乐配置状态（页面据此决定显示搜索区还是"去设置"引导）。</summary>
     public Task<string> MusicCloudStatus()
@@ -254,7 +260,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("CloudStatusFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJsonFromException("CloudStatusFailed", ex));
         }
     }
 
@@ -273,12 +279,12 @@ public sealed partial class NativeBridge
             string keywords = options?.Keywords?.Trim() ?? string.Empty;
             if (keywords.Length == 0)
             {
-                return BridgeResult.FailJson("InvalidParams", "请先填写搜索关键字");
+                return BridgeResult.FailJson("InvalidParams", string.Empty, "pages.music.errors.keywordRequired");
             }
 
             if (MusicCloudApi.ResolveBaseUrl() is not { } baseUrl)
             {
-                return BridgeResult.FailJson("CloudNotConfigured", CloudNotConfiguredMessage);
+                return BridgeResult.FailJson("CloudNotConfigured", string.Empty, "pages.host.errors.CloudNotConfigured");
             }
 
             using var api = new MusicCloudApi();
@@ -296,7 +302,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("CloudSearchFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("CloudSearchFailed", ex);
         }
     }
 
@@ -332,7 +338,7 @@ public sealed partial class NativeBridge
                 || string.IsNullOrWhiteSpace(options.Url)
                 || string.IsNullOrWhiteSpace(options.Name))
             {
-                return BridgeResult.FailJson("InvalidParams", "缺少歌曲信息（url / name）");
+                return BridgeResult.FailJson("InvalidParams", string.Empty, "pages.music.errors.songInfoRequired");
             }
 
             string name = options.Name.Trim();
@@ -354,7 +360,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("CloudPlayFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("CloudPlayFailed", ex);
         }
     }
 
@@ -380,7 +386,7 @@ public sealed partial class NativeBridge
                 || string.IsNullOrWhiteSpace(options.Url)
                 || string.IsNullOrWhiteSpace(options.Name))
             {
-                return BridgeResult.FailJson("InvalidParams", "缺少歌曲信息（url / name）");
+                return BridgeResult.FailJson("InvalidParams", string.Empty, "pages.music.errors.songInfoRequired");
             }
 
             string name = options.Name.Trim();
@@ -400,7 +406,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("CloudDownloadFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("CloudDownloadFailed", ex);
         }
     }
 
@@ -426,7 +432,7 @@ public sealed partial class NativeBridge
             List<CloudSongRequest> songs = BridgeJson.Deserialize<List<CloudSongRequest>>(songsJson) ?? [];
             if (songs.Count == 0)
             {
-                return BridgeResult.FailJson("InvalidParams", "缺少歌曲列表");
+                return BridgeResult.FailJson("InvalidParams", string.Empty, "pages.music.errors.songListRequired");
             }
 
             CloudPlayAllOutcome outcome = await UiAsync(() =>
@@ -443,7 +449,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("CloudPlayFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("CloudPlayFailed", ex);
         }
     }
 
@@ -461,7 +467,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("CloudTestFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("CloudTestFailed", ex);
         }
     }
 
@@ -494,7 +500,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("MusicUnmountFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("MusicUnmountFailed", ex);
         }
     }
 
@@ -514,7 +520,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("MusicActionFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJsonFromException("MusicActionFailed", ex));
         }
     }
 
@@ -527,7 +533,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson(errorCode, ex.Message);
+            return BridgeResult.FailJsonFromException(errorCode, ex);
         }
     }
 
@@ -549,7 +555,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson(errorCode, ex.Message);
+            return BridgeResult.FailJsonFromException(errorCode, ex);
         }
     }
 

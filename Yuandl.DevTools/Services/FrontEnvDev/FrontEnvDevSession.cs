@@ -15,6 +15,10 @@ namespace Yuandl.DevTools.Services.FrontEnvDev;
 /// 也不该做（环境变量是进程级隐私边界）。
 /// </para>
 /// <para>
+/// 🔴 <b>不含界面文案</b>：日志/进度/终态一律回 <c>messageKey + messageParams</c>，
+/// 工具原样输出才走 <c>detail</c>；渲染由前端 <c>pages.frontEnvDev.*</c> 词条完成。
+/// </para>
+/// <para>
 /// 🔴 <b>实现要点</b>：
 /// <list type="number">
 ///   <item>「可取消」严格绑定在"正在执行"上，部署结束后取消按钮自动禁用。</item>
@@ -27,7 +31,7 @@ namespace Yuandl.DevTools.Services.FrontEnvDev;
 /// </list>
 /// </para>
 /// <para>
-/// <b>交互形态：一次发起 + 消息回推</b>。<see cref="StartAsync"/> 立刻返回，
+/// <b>交互形态：一次发起 + 消息回推</b>。<see cref="Start"/> 立刻返回，
 /// 日志走 <see cref="HostMessageNames.FrontEnvDevLog"/>、进度走
 /// <see cref="HostMessageNames.FrontEnvDevProgress"/>、终态走 <see cref="HostMessageNames.FrontEnvDevDone"/>。
 /// </para>
@@ -110,16 +114,22 @@ internal sealed class FrontEnvDevSession
         return drives;
     }
 
-    /// <summary>步骤描述（前端勾选框据此渲染；<c>id</c> 与宿主的执行分派一一对应）。</summary>
+    /// <summary>
+    /// 步骤描述（前端据此渲染勾选框）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 只回受控标识符（<c>Id</c>）与权重：步骤名 / 提示文案由前端
+    /// <c>pages.frontEnvDev.steps.&lt;id&gt;</c> 词条渲染，宿主不留任何界面文案。
+    /// </remarks>
     public static List<DeploymentStepInfo> ListSteps() => new()
     {
-        new DeploymentStepInfo { Id = "create-dirs", Name = "创建目录结构", Weight = 2 },
-        new DeploymentStepInfo { Id = "install-pnpm", Name = "全局安装pnpm", Weight = 15, Arguments = "cmd.exe /c npm i -g pnpm" },
-        new DeploymentStepInfo { Id = "set-registry", Name = "设置npm/pnpm淘宝源", Weight = 5, Arguments = $"pnpm/npm config set registry {NpmRegistry}" },
-        new DeploymentStepInfo { Id = "config-dirs", Name = "配置npm/pnpm全局目录", Weight = 10, Arguments = "pnpm store-dir / global-dir …；npm prefix / cache" },
-        new DeploymentStepInfo { Id = "java-home", Name = "设置JAVA_HOME环境变量", Weight = 5, Arguments = "JAVA_HOME = {Root}Android\\Java\\jdk-17" },
-        new DeploymentStepInfo { Id = "android-env", Name = "设置Android相关环境变量", Weight = 5, Arguments = "ANDROID_HOME / ANDROID_SDK_ROOT / ANDROID_SDK_HOME / ANDROID_AVD_HOME" },
-        new DeploymentStepInfo { Id = "sys-path", Name = "配置系统Path环境变量", Weight = 5, Arguments = "%JAVA_HOME%\\bin；platform-tools；emulator；scrcpy；pnpm\\globalBinDir" },
+        new DeploymentStepInfo { Id = "create-dirs", Weight = 2 },
+        new DeploymentStepInfo { Id = "install-pnpm", Weight = 15 },
+        new DeploymentStepInfo { Id = "set-registry", Weight = 5 },
+        new DeploymentStepInfo { Id = "config-dirs", Weight = 10 },
+        new DeploymentStepInfo { Id = "java-home", Weight = 5 },
+        new DeploymentStepInfo { Id = "android-env", Weight = 5 },
+        new DeploymentStepInfo { Id = "sys-path", Weight = 5 },
     };
 
     /// <summary>启动一次部署（不阻塞）。</summary>
@@ -131,7 +141,7 @@ internal sealed class FrontEnvDevSession
         {
             if (_running)
             {
-                throw new InvalidOperationException("已有正在进行的部署任务");
+                throw new HostMessageException("pages.frontEnvDev.errors.busy");
             }
 
             _cts?.Dispose();
@@ -173,7 +183,7 @@ internal sealed class FrontEnvDevSession
             {
             }
 
-            PublishLog("🔴 正在取消部署操作...\n");
+            PublishLog("pages.frontEnvDev.log.cancelRequested");
             return true;
         }
     }
@@ -194,37 +204,40 @@ internal sealed class FrontEnvDevSession
 
         int doneWeight = 0;
         bool failed = false;
-        string failureMessage = string.Empty;
+        string? failureKey = null;
+        Dictionary<string, string>? failureParams = null;
 
         try
         {
             // ---- 前置：管理员检查（前端已弹过确认，这里只落日志） ----
             if (!IsRunAsAdmin())
             {
-                PublishLog("⚠️ 警告：程序当前未以管理员权限运行！\n");
-                PublishLog("部分操作（如设置系统环境变量）需要管理员权限才能成功执行。\n");
-                PublishLog("建议：关闭程序，右键点击程序图标，选择'以管理员身份运行'。\n\n");
+                PublishLog("pages.frontEnvDev.log.adminWarn");
+                PublishLog("pages.frontEnvDev.log.adminNeed");
+                PublishLog("pages.frontEnvDev.log.adminAdvice");
             }
 
             if (!Path.IsPathRooted(rootDir))
             {
                 failed = true;
-                failureMessage = $"根目录不合法：{rootDir}";
-                PublishLog($"❌ 错误：根目录 '{rootDir}' 不合法！\n");
+                failureKey = "pages.frontEnvDev.log.rootDirInvalid";
+                failureParams = Param(("rootDir", rootDir));
+                PublishLog(failureKey, ("rootDir", rootDir));
                 return;
             }
 
             if (!Directory.Exists(rootDir))
             {
                 failed = true;
-                failureMessage = $"根目录不存在：{rootDir}";
-                PublishLog($"❌ 错误：根目录 '{rootDir}' 不存在！\n");
-                PublishLog("请确保指定的磁盘已存在并且程序有权限访问。\n");
+                failureKey = "pages.frontEnvDev.log.rootDirMissing";
+                failureParams = Param(("rootDir", rootDir));
+                PublishLog(failureKey, ("rootDir", rootDir));
+                PublishLog("pages.frontEnvDev.log.rootDirMissingHint");
                 return;
             }
 
-            PublishLog("🚀 开始环境部署...\n");
-            PublishLog($"📁 部署根目录: {rootDir}\n\n");
+            PublishLog("pages.frontEnvDev.log.start");
+            PublishLog("pages.frontEnvDev.log.rootDir", ("rootDir", rootDir));
 
             for (int i = 0; i < steps.Count; i++)
             {
@@ -232,22 +245,23 @@ internal sealed class FrontEnvDevSession
 
                 if (token.IsCancellationRequested)
                 {
-                    PublishLog("⏹️ 部署操作已被用户取消。\n");
+                    PublishLog("pages.frontEnvDev.log.canceled");
                     break;
                 }
 
                 if (!selected.Contains(step.Id))
                 {
-                    PublishLog($"⏭️ 跳过: {step.Name}\n\n");
+                    PublishLog("pages.frontEnvDev.log.stepSkipped", ("stepId", step.Id));
                     continue;
                 }
 
                 PublishProgress(
                     percent: (int)(doneWeight * 100.0 / totalWeight),
-                    text: $"正在执行: {step.Name} ({i + 1}/{steps.Count})",
-                    currentStep: step.Name);
+                    stepId: step.Id,
+                    stepIndex: i + 1,
+                    stepTotal: steps.Count);
 
-                PublishLog($"\n🔄 正在执行: {step.Name}...\n");
+                PublishLog("pages.frontEnvDev.log.stepRunning", ("stepId", step.Id));
 
                 bool stepSuccess;
                 try
@@ -260,35 +274,40 @@ internal sealed class FrontEnvDevSession
                 }
                 catch (Exception ex)
                 {
-                    PublishLog($"❌ 步骤 '{step.Name}' 发生异常: {ex.Message}\n");
+                    PublishLog(
+                        "pages.frontEnvDev.log.stepException",
+                        ("stepId", step.Id),
+                        ("detail", ex.Message));
                     stepSuccess = false;
                 }
 
                 doneWeight += step.Weight;
                 PublishProgress(
                     percent: (int)(doneWeight * 100.0 / totalWeight),
-                    text: $"正在执行: {step.Name} ({i + 1}/{steps.Count})",
-                    currentStep: step.Name);
+                    stepId: step.Id,
+                    stepIndex: i + 1,
+                    stepTotal: steps.Count);
 
                 if (!stepSuccess)
                 {
-                    PublishLog($"❌ 步骤 '{step.Name}' 执行失败。\n");
+                    PublishLog("pages.frontEnvDev.log.stepFailed", ("stepId", step.Id));
                     if (!token.IsCancellationRequested)
                     {
-                        PublishLog("⚠️ 部署过程中出现错误，已停止执行后续步骤。\n");
+                        PublishLog("pages.frontEnvDev.log.abortAfterError");
                         failed = true;
-                        failureMessage = $"步骤 '{step.Name}' 执行失败";
+                        failureKey = "pages.frontEnvDev.log.stepFailed";
+                        failureParams = Param(("stepId", step.Id));
                         break;
                     }
                 }
                 else
                 {
-                    PublishLog($"✅ 步骤 '{step.Name}' 执行成功。\n");
+                    PublishLog("pages.frontEnvDev.log.stepSuccess", ("stepId", step.Id));
                 }
 
                 if (token.IsCancellationRequested)
                 {
-                    PublishLog("⏹️ 部署操作已被用户取消。\n");
+                    PublishLog("pages.frontEnvDev.log.canceled");
                     break;
                 }
 
@@ -298,7 +317,7 @@ internal sealed class FrontEnvDevSession
                 }
                 catch (OperationCanceledException)
                 {
-                    PublishLog("⏹️ 部署操作已被用户取消。\n");
+                    PublishLog("pages.frontEnvDev.log.canceled");
                     break;
                 }
             }
@@ -306,26 +325,26 @@ internal sealed class FrontEnvDevSession
             bool canceled = token.IsCancellationRequested;
             if (!failed && !canceled)
             {
-                PublishLog("\n🎉 环境部署完成！\n");
-                PublishLog("📋 部署结果总结：\n");
-                PublishLog($"- 根目录: {rootDir}\n");
-                PublishLog("- 已创建pnpm和npm的相关目录\n");
-                PublishLog("- 已全局安装pnpm\n");
-                PublishLog("- 已配置淘宝源和目录路径\n");
-                PublishLog("- 已设置JAVA_HOME和相关Path环境变量\n");
-                PublishLog("- 已设置Android相关环境变量：ANDROID_HOME, ANDROID_SDK_ROOT, ANDROID_SDK_HOME, ANDROID_AVD_HOME\n\n");
-                PublishLog("💡 提示：环境变量设置需要重新启动命令行窗口才能生效。\n");
+                PublishLog("pages.frontEnvDev.log.doneTitle");
+                PublishLog("pages.frontEnvDev.log.doneSummaryTitle");
+                PublishLog("pages.frontEnvDev.log.doneRoot", ("rootDir", rootDir));
+                PublishLog("pages.frontEnvDev.log.donePnpmDirs");
+                PublishLog("pages.frontEnvDev.log.donePnpm");
+                PublishLog("pages.frontEnvDev.log.doneRegistry");
+                PublishLog("pages.frontEnvDev.log.doneJava");
+                PublishLog("pages.frontEnvDev.log.doneAndroidEnv");
+                PublishLog("pages.frontEnvDev.log.doneHint");
             }
             else if (canceled)
             {
-                PublishLog("\n⏹️ 部署已取消。\n");
+                PublishLog("pages.frontEnvDev.log.canceledEnd");
             }
             else
             {
-                PublishLog($"\n❌ 部署失败：{failureMessage}\n");
+                PublishLog("pages.frontEnvDev.log.failedEnd");
             }
 
-            PublishDone(!failed && !canceled, canceled, failureMessage);
+            PublishDone(!failed && !canceled, canceled, failureKey, failureParams);
         }
         finally
         {
@@ -434,24 +453,23 @@ internal sealed class FrontEnvDevSession
             if (!Directory.Exists(directoryPath))
             {
                 Directory.CreateDirectory(directoryPath);
-                PublishLog($"✅ 已创建目录: {directoryPath}\n");
+                PublishLog("pages.frontEnvDev.log.dirCreated", ("path", directoryPath));
             }
             else
             {
-                PublishLog($"ℹ️ 目录已存在: {directoryPath}\n");
+                PublishLog("pages.frontEnvDev.log.dirExists", ("path", directoryPath));
             }
 
             return true;
         }
-        catch (UnauthorizedAccessException ex)
+        catch (UnauthorizedAccessException)
         {
-            PublishLog($"❌ 创建目录错误(权限不足): {directoryPath}\n请确保程序有足够权限访问该目录。\n");
-            _ = ex;
+            PublishLog("pages.frontEnvDev.log.dirPermissionDenied", ("path", directoryPath));
             return false;
         }
         catch (Exception ex)
         {
-            PublishLog($"❌ 创建目录错误: {ex.Message}\n");
+            PublishLog("pages.frontEnvDev.log.dirError", ("detail", ex.Message));
             return false;
         }
     }
@@ -460,20 +478,26 @@ internal sealed class FrontEnvDevSession
     {
         try
         {
-            WarnIfNotAdmin($"设置系统环境变量 '{name}'");
+            WarnIfNotAdmin("env");
 
             Environment.SetEnvironmentVariable(name, value, EnvironmentVariableTarget.Machine);
             string? setValue = Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.Machine);
             bool success = setValue == value;
 
-            PublishLog(success
-                ? $"✅ 环境变量 '{name}' 已成功设置为 '{value}'\n"
-                : $"❌ 环境变量 '{name}' 设置失败\n");
+            if (success)
+            {
+                PublishLog("pages.frontEnvDev.log.envSet", ("name", name), ("value", value));
+            }
+            else
+            {
+                PublishLog("pages.frontEnvDev.log.envSetFailed", ("name", name));
+            }
+
             return success;
         }
         catch (Exception ex)
         {
-            PublishLog($"❌ 设置环境变量错误: {ex.Message}\n");
+            PublishLog("pages.frontEnvDev.log.envError", ("detail", ex.Message));
             return false;
         }
     }
@@ -482,12 +506,12 @@ internal sealed class FrontEnvDevSession
     {
         try
         {
-            WarnIfNotAdmin("修改系统Path环境变量");
+            WarnIfNotAdmin("path");
 
             string currentPath = Environment.GetEnvironmentVariable("Path", EnvironmentVariableTarget.Machine) ?? string.Empty;
             if (currentPath.Contains(pathToAdd, StringComparison.OrdinalIgnoreCase))
             {
-                PublishLog($"✅ 路径 '{pathToAdd}' 已存在于系统Path环境变量中\n");
+                PublishLog("pages.frontEnvDev.log.pathExists", ("path", pathToAdd));
                 return true;
             }
 
@@ -496,25 +520,36 @@ internal sealed class FrontEnvDevSession
             string? updated = Environment.GetEnvironmentVariable("Path", EnvironmentVariableTarget.Machine);
             bool success = updated is not null && updated.Contains(pathToAdd, StringComparison.OrdinalIgnoreCase);
 
-            PublishLog(success
-                ? $"✅ 路径 '{pathToAdd}' 已成功添加到系统Path环境变量\n"
-                : $"❌ 路径 '{pathToAdd}' 添加失败\n");
+            if (success)
+            {
+                PublishLog("pages.frontEnvDev.log.pathAdded", ("path", pathToAdd));
+            }
+            else
+            {
+                PublishLog("pages.frontEnvDev.log.pathAddFailed", ("path", pathToAdd));
+            }
+
             return success;
         }
         catch (Exception ex)
         {
-            PublishLog($"❌ 添加到Path错误: {ex.Message}\n");
+            PublishLog("pages.frontEnvDev.log.pathError", ("detail", ex.Message));
             return false;
         }
     }
 
+    /// <summary>非管理员时提示一次（<paramref name="action"/> 为受控标识符：<c>env</c> / <c>path</c>）。</summary>
     private void WarnIfNotAdmin(string action)
     {
-        if (!IsRunAsAdmin())
+        if (IsRunAsAdmin())
         {
-            PublishLog($"⚠️ 警告: {action} 需要管理员权限！\n");
-            PublishLog("请以管理员身份重新运行程序以完成设置。\n");
+            return;
         }
+
+        PublishLog(action == "path"
+            ? "pages.frontEnvDev.log.warnNeedAdminPath"
+            : "pages.frontEnvDev.log.warnNeedAdminEnv");
+        PublishLog("pages.frontEnvDev.log.warnNeedAdminHint");
     }
 
     /// <summary>
@@ -567,14 +602,15 @@ internal sealed class FrontEnvDevSession
                 }
                 else
                 {
-                    PublishLog($"{e.Data}\n");
+                    // 工具原始输出：按约定豁免翻译，原样作为 detail 上屏
+                    PublishDetail(e.Data);
                 }
             };
             process.ErrorDataReceived += (_, e) =>
             {
                 if (e.Data is not null)
                 {
-                    PublishLog($"错误: {e.Data}\n");
+                    PublishLog("pages.frontEnvDev.log.commandErrorLine", ("detail", e.Data));
                 }
             };
 
@@ -595,7 +631,7 @@ internal sealed class FrontEnvDevSession
         }
         catch (Exception ex)
         {
-            PublishLog($"执行命令错误: {ex.Message}\n");
+            PublishLog("pages.frontEnvDev.log.commandError", ("detail", ex.Message));
             return false;
         }
     }
@@ -604,33 +640,61 @@ internal sealed class FrontEnvDevSession
     // 消息回推
     // ---------------------------------------------------------------------
 
-    private void PublishLog(string text) =>
-        _eventHub.Publish(HostMessageNames.FrontEnvDevLog, new { text });
+    /// <summary>回推一行"模板日志"：只给词条键与参数。</summary>
+    private void PublishLog(string messageKey, params (string Key, object? Value)[] parameters) =>
+        _eventHub.Publish(HostMessageNames.FrontEnvDevLog, new
+        {
+            messageKey,
+            messageParams = Param(parameters),
+        });
 
-    private void PublishProgress(int percent, string text, string currentStep) =>
+    /// <summary>回推一行"原文日志"（工具输出 / 系统原文）。</summary>
+    private void PublishDetail(string detail) =>
+        _eventHub.Publish(HostMessageNames.FrontEnvDevLog, new { detail });
+
+    /// <summary>回推进度：只给百分比与步骤标识，文案由前端渲染。</summary>
+    private void PublishProgress(int percent, string stepId, int stepIndex, int stepTotal) =>
         _eventHub.Publish(HostMessageNames.FrontEnvDevProgress, new
         {
             percent = Math.Clamp(percent, 0, 100),
-            text,
-            currentStep,
+            stepId,
+            stepIndex,
+            stepTotal,
         });
 
-    private void PublishDone(bool success, bool canceled, string message) =>
-        _eventHub.Publish(HostMessageNames.FrontEnvDevDone, new { success, canceled, message });
+    /// <summary>回推终态：失败原因走词条键 + 参数。</summary>
+    private void PublishDone(
+        bool success,
+        bool canceled,
+        string? messageKey,
+        Dictionary<string, string>? messageParams) =>
+        _eventHub.Publish(HostMessageNames.FrontEnvDevDone, new
+        {
+            success,
+            canceled,
+            messageKey,
+            messageParams,
+        });
+
+    /// <summary>把「键值对」压成词条参数表（值统一转字符串）。</summary>
+    private static Dictionary<string, string> Param(params (string Key, object? Value)[] parameters)
+    {
+        var result = new Dictionary<string, string>(parameters.Length);
+        foreach ((string key, object? value) in parameters)
+        {
+            result[key] = value?.ToString() ?? string.Empty;
+        }
+
+        return result;
+    }
 }
 
 /// <summary>部署步骤的静态描述（前端勾选框据此渲染）。</summary>
 internal sealed class DeploymentStepInfo
 {
-    /// <summary>步骤 Id（宿主的执行分派键）。</summary>
+    /// <summary>步骤 Id（宿主的执行分派键，前端据它取词条）。</summary>
     public string Id { get; init; } = string.Empty;
-
-    /// <summary>步骤名。</summary>
-    public string Name { get; init; } = string.Empty;
 
     /// <summary>进度权重（进度按权重加权）。</summary>
     public int Weight { get; init; } = 1;
-
-    /// <summary>命令行/操作简述（前端 ToolTip 用）。</summary>
-    public string Arguments { get; init; } = string.Empty;
 }

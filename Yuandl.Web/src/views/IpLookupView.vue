@@ -9,6 +9,7 @@
  * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/ipLookup.ts`
  *    的 `ipLookup` 命名空间下。
  */
+import { formatHostError } from '@/api/bridge'
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -70,7 +71,7 @@ function errorParts(cause: unknown): { key: string; params: Record<string, strin
   }
   return {
     key: 'pages.ipLookup.errors.unknown',
-    params: { msg: cause instanceof Error ? cause.message : String(cause) },
+    params: { msg: formatHostError(cause) },
   }
 }
 

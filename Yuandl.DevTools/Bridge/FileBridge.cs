@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+﻿﻿using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -40,6 +40,16 @@ public sealed class FileBridge
     /// <summary>进行中的批量替换任务（taskId → 取消令牌）。</summary>
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _tasks = new();
 
+    /// <summary>桥接失败原因：词条键 + 参数（🔴 宿主只回标识，文案由前端渲染）。</summary>
+    private sealed record FileFailure(
+        string MessageKey,
+        Dictionary<string, string>? MessageParams = null,
+        string? Detail = null);
+
+    /// <summary>按「错误码 + 词条键 + 参数」产出失败回复（不留界面文案）。</summary>
+    private static string FailWith(string code, FileFailure failure) =>
+        BridgeResult.FailJson(code, failure.Detail ?? string.Empty, failure.MessageKey, failure.MessageParams);
+
     internal FileBridge(Dispatcher dispatcher, HostEventHub eventHub)
     {
         _dispatcher = dispatcher;
@@ -49,9 +59,9 @@ public sealed class FileBridge
     /// <summary>判断路径是否存在，并区分文件 / 目录。</summary>
     public Task<string> Exists(string path)
     {
-        if (!TryNormalizePath(path, out string full, out string error))
+        if (!TryNormalizePath(path, out string full, out FileFailure? error))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPath", error));
+            return Task.FromResult(FailWith("InvalidPath", error));
         }
 
         bool isDirectory = Directory.Exists(full);
@@ -67,14 +77,14 @@ public sealed class FileBridge
     /// <summary>读取文本文件（自动识别 BOM，无 BOM 按 UTF-8）。</summary>
     public Task<string> ReadText(string path)
     {
-        if (!TryNormalizePath(path, out string full, out string error))
+        if (!TryNormalizePath(path, out string full, out FileFailure? error))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPath", error));
+            return Task.FromResult(FailWith("InvalidPath", error));
         }
 
         if (!File.Exists(full))
         {
-            return Task.FromResult(BridgeResult.FailJson("NotFound", $"文件不存在：{full}"));
+            return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.detail.fileNotExist", new { path = full }));
         }
 
         try
@@ -92,7 +102,7 @@ public sealed class FileBridge
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Task.FromResult(BridgeResult.FailJson("ReadFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("ReadFailed", ex.Message, "pages.host.detail.readFailed", new { detail = ex.Message }));
         }
     }
 
@@ -105,14 +115,14 @@ public sealed class FileBridge
     /// </remarks>
     public Task<string> ReadBase64(string path)
     {
-        if (!TryNormalizePath(path, out string full, out string error))
+        if (!TryNormalizePath(path, out string full, out FileFailure? error))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPath", error));
+            return Task.FromResult(FailWith("InvalidPath", error));
         }
 
         if (!File.Exists(full))
         {
-            return Task.FromResult(BridgeResult.FailJson("NotFound", $"文件不存在：{full}"));
+            return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.detail.fileNotExist", new { path = full }));
         }
 
         try
@@ -129,16 +139,16 @@ public sealed class FileBridge
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Task.FromResult(BridgeResult.FailJson("ReadFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("ReadFailed", ex.Message, "pages.host.detail.readFailed", new { detail = ex.Message }));
         }
     }
 
     /// <summary>写入文本文件（UTF-8 无 BOM，自动创建上级目录）。</summary>
     public Task<string> WriteText(string path, string content)
     {
-        if (!TryNormalizePath(path, out string full, out string error))
+        if (!TryNormalizePath(path, out string full, out FileFailure? error))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPath", error));
+            return Task.FromResult(FailWith("InvalidPath", error));
         }
 
         string value = content ?? string.Empty;
@@ -157,7 +167,7 @@ public sealed class FileBridge
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Task.FromResult(BridgeResult.FailJson("WriteFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("WriteFailed", ex.Message, "pages.host.detail.writeFailed", new { detail = ex.Message }));
         }
     }
 
@@ -171,9 +181,9 @@ public sealed class FileBridge
     /// </remarks>
     public Task<string> WriteBase64(string path, string base64)
     {
-        if (!TryNormalizePath(path, out string full, out string error))
+        if (!TryNormalizePath(path, out string full, out FileFailure? error))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPath", error));
+            return Task.FromResult(FailWith("InvalidPath", error));
         }
 
         byte[] bytes;
@@ -183,7 +193,7 @@ public sealed class FileBridge
         }
         catch (FormatException)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidBase64", "base64 内容无法解析"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidBase64", string.Empty, "pages.host.errors.InvalidBase64"));
         }
 
         try
@@ -200,21 +210,21 @@ public sealed class FileBridge
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Task.FromResult(BridgeResult.FailJson("WriteFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("WriteFailed", ex.Message, "pages.host.detail.writeFailed", new { detail = ex.Message }));
         }
     }
 
     /// <summary>列出目录内容（目录优先，其次按名称不区分大小写排序）。</summary>
     public Task<string> List(string path)
     {
-        if (!TryNormalizePath(path, out string full, out string error))
+        if (!TryNormalizePath(path, out string full, out FileFailure? error))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPath", error));
+            return Task.FromResult(FailWith("InvalidPath", error));
         }
 
         if (!Directory.Exists(full))
         {
-            return Task.FromResult(BridgeResult.FailJson("NotFound", $"目录不存在：{full}"));
+            return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.detail.directoryNotExist", new { path = full }));
         }
 
         try
@@ -235,21 +245,21 @@ public sealed class FileBridge
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Task.FromResult(BridgeResult.FailJson("ListFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("ListFailed", ex.Message, "pages.host.detail.listFailed", new { detail = ex.Message }));
         }
     }
 
     /// <summary>取路径的详细信息（大小 / 时间 / 属性）。</summary>
     public Task<string> GetInfo(string path)
     {
-        if (!TryNormalizePath(path, out string full, out string error))
+        if (!TryNormalizePath(path, out string full, out FileFailure? error))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPath", error));
+            return Task.FromResult(FailWith("InvalidPath", error));
         }
 
         if (!File.Exists(full) && !Directory.Exists(full))
         {
-            return Task.FromResult(BridgeResult.FailJson("NotFound", $"路径不存在：{full}"));
+            return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.detail.pathNotExist", new { path = full }));
         }
 
         try
@@ -261,7 +271,7 @@ public sealed class FileBridge
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Task.FromResult(BridgeResult.FailJson("StatFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("StatFailed", ex.Message, "pages.host.detail.statFailed", new { detail = ex.Message }));
         }
     }
 
@@ -290,7 +300,7 @@ public sealed class FileBridge
         };
 
         return Task.FromResult(string.IsNullOrEmpty(resolved)
-            ? BridgeResult.FailJson("UnknownFolder", $"未知的特殊目录：{name}")
+            ? BridgeResult.FailJson("UnknownFolder", string.Empty, "pages.host.detail.unknownFolder", new { name })
             : BridgeResult.OkJson(new { name = key, path = resolved }));
     }
 
@@ -304,8 +314,10 @@ public sealed class FileBridge
         {
             OpenFileDialog dialog = new()
             {
-                Title = options.Title ?? "选择文件",
-                Filter = options.Filter ?? AllFilesFilter,
+                // 🔴 默认不写死界面文案：标题/过滤器由前端按当前语言传入；
+                //    未传时交给系统默认（系统自己的本地化，宿主不掺和）。
+                Title = options.Title ?? string.Empty,
+                Filter = options.Filter ?? string.Empty,
                 Multiselect = options.Multiselect,
             };
 
@@ -328,7 +340,7 @@ public sealed class FileBridge
         {
             OpenFolderDialog dialog = new()
             {
-                Title = options.Title ?? "选择文件夹",
+                Title = options.Title ?? string.Empty,
                 Multiselect = false,
             };
 
@@ -351,8 +363,8 @@ public sealed class FileBridge
         {
             SaveFileDialog dialog = new()
             {
-                Title = options.Title ?? "保存到",
-                Filter = options.Filter ?? AllFilesFilter,
+                Title = options.Title ?? string.Empty,
+                Filter = options.Filter ?? string.Empty,
                 FileName = options.FileName ?? string.Empty,
             };
 
@@ -369,17 +381,15 @@ public sealed class FileBridge
     // 内部辅助
     // ---------------------------------------------------------------------
 
-    private const string AllFilesFilter = "所有文件 (*.*)|*.*";
-
     /// <summary>规范化路径；失败时给出可直接展示的原因。</summary>
-    private static bool TryNormalizePath(string? path, out string full, out string error)
+    private static bool TryNormalizePath(string? path, out string full, out FileFailure? failure)
     {
         full = string.Empty;
-        error = string.Empty;
+        failure = null;
 
         if (string.IsNullOrWhiteSpace(path))
         {
-            error = "路径不能为空";
+            failure = new FileFailure("pages.host.detail.pathEmpty");
             return false;
         }
 
@@ -390,7 +400,10 @@ public sealed class FileBridge
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            error = ex.Message;
+            failure = new FileFailure(
+                "pages.host.detail.pathFailed",
+                new Dictionary<string, string> { ["detail"] = ex.Message },
+                ex.Message);
             return false;
         }
     }
@@ -516,9 +529,9 @@ public sealed class FileBridge
     /// <returns>匹配到的文件路径列表 + 统计 + 耗时。</returns>
     public Task<string> TextReplace(string paramsJson)
     {
-        if (!TryParseParams(paramsJson, out TextReplaceParams? p, out string? error))
+        if (!TryParseParams(paramsJson, out TextReplaceParams? p, out FileFailure? error))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", error!));
+            return Task.FromResult(FailWith("InvalidParams", error!));
         }
 
         // 耗时操作放后台线程，避免阻塞宿主对象调用方
@@ -531,9 +544,9 @@ public sealed class FileBridge
     /// </summary>
     public Task<string> TextReplaceStart(string paramsJson)
     {
-        if (!TryParseParams(paramsJson, out TextReplaceParams? p, out string? error))
+        if (!TryParseParams(paramsJson, out TextReplaceParams? p, out FileFailure? error))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", error!));
+            return Task.FromResult(FailWith("InvalidParams", error!));
         }
 
         string taskId = Guid.NewGuid().ToString("N");
@@ -570,7 +583,7 @@ public sealed class FileBridge
     {
         if (string.IsNullOrWhiteSpace(taskId))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "缺少任务 ID"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.taskIdMissing"));
         }
 
         if (_tasks.TryGetValue(taskId, out CancellationTokenSource? cts))
@@ -579,45 +592,50 @@ public sealed class FileBridge
             return Task.FromResult(BridgeResult.OkJson(new { canceled = true }));
         }
 
-        return Task.FromResult(BridgeResult.FailJson("NotFound", "任务不存在或已结束"));
+        return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.detail.taskNotFound"));
     }
 
     /// <summary>解析并校验参数；失败时返回错误说明。</summary>
-    private static bool TryParseParams(string paramsJson, out TextReplaceParams? parsed, out string? error)
+    private static bool TryParseParams(string paramsJson, out TextReplaceParams? parsed, out FileFailure? failure)
     {
         parsed = null;
-        error = null;
+        failure = null;
 
         try
         {
             parsed = BridgeJson.Deserialize<TextReplaceParams>(paramsJson);
         }
-        catch (System.Text.Json.JsonException)
+        catch (System.Text.Json.JsonException ex)
         {
-            error = "参数解析失败";
+            failure = new FileFailure(
+                "pages.host.detail.paramParseFailed",
+                new Dictionary<string, string> { ["detail"] = ex.Message },
+                ex.Message);
             return false;
         }
 
         if (parsed is null)
         {
-            error = "参数不能为空";
+            failure = new FileFailure("pages.host.detail.paramEmpty");
             return false;
         }
 
         string folder = parsed.FolderPath ?? string.Empty;
         if (string.IsNullOrWhiteSpace(folder))
         {
-            error = "请先选择文件夹";
+            failure = new FileFailure("pages.textReplace.errors.folderRequired");
             return false;
         }
         if (!Directory.Exists(folder))
         {
-            error = $"文件夹不存在：{folder}";
+            failure = new FileFailure(
+                "pages.textReplace.errors.folderNotExist",
+                new Dictionary<string, string> { ["path"] = folder });
             return false;
         }
         if (!string.Equals(parsed.Mode, "restore", StringComparison.OrdinalIgnoreCase) && string.IsNullOrEmpty(parsed.BeforeText))
         {
-            error = "请输入要查找或要替换的内容";
+            failure = new FileFailure("pages.textReplace.errors.textRequired");
             return false;
         }
 
@@ -863,32 +881,32 @@ public sealed class FileBridge
             return Task.FromResult(BridgeResult.OkJson(new { decoded = "" }));
         }
 
-        bool ok = TryDecodeCertificate(data, password, out string? decoded);
-        return Task.FromResult(BridgeResult.OkJson(new { ok, decoded = decoded ?? "" }));
+        bool ok = TryDecodeCertificate(data, password, out string? decoded, out string? messageKey);
+        return Task.FromResult(BridgeResult.OkJson(new { ok, decoded = decoded ?? "", messageKey }));
     }
 
     /// <summary>读取证书文件并解码（返回原始字符串 + 详情）。</summary>
     public Task<string> ParseCertificateFile(string path)
     {
-        if (!TryNormalizePath(path, out string full, out string error))
+        if (!TryNormalizePath(path, out string full, out FileFailure? error))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPath", error));
+            return Task.FromResult(FailWith("InvalidPath", error));
         }
         if (!File.Exists(full))
         {
-            return Task.FromResult(BridgeResult.FailJson("NotFound", $"文件不存在：{full}"));
+            return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.detail.fileNotExist", new { path = full }));
         }
 
         try
         {
             byte[] bytes = File.ReadAllBytes(full);
             string raw = GetRawCertificateString(bytes);
-            TryDecodeCertificate(raw, string.Empty, out string? decoded);
-            return Task.FromResult(BridgeResult.OkJson(new { raw, decoded = decoded ?? "" }));
+            TryDecodeCertificate(raw, string.Empty, out string? decoded, out string? messageKey);
+            return Task.FromResult(BridgeResult.OkJson(new { raw, decoded = decoded ?? "", messageKey }));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Task.FromResult(BridgeResult.FailJson("ReadFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("ReadFailed", ex.Message, "pages.host.detail.readFailed", new { detail = ex.Message }));
         }
     }
 
@@ -907,10 +925,17 @@ public sealed class FileBridge
         return Convert.ToBase64String(data);
     }
 
-    /// <summary>解码证书。</summary>
-    private static bool TryDecodeCertificate(string input, string? password, out string? decoded)
+    /// <summary>
+    /// 解码证书。
+    /// </summary>
+    /// <param name="input">证书原文（Base64 / PEM / PFX）。</param>
+    /// <param name="password">PFX 密码。</param>
+    /// <param name="decoded">解码后的证书文本；失败或提示态为 <see langword="null"/>。</param>
+    /// <param name="messageKey">提示词条键（不支持 CSR / 密码错误）；界面文案由前端渲染。</param>
+    private static bool TryDecodeCertificate(string input, string? password, out string? decoded, out string? messageKey)
     {
         decoded = null;
+        messageKey = null;
         string publicCert = input;
         if (publicCert.Contains('-'))
         {
@@ -924,7 +949,7 @@ public sealed class FileBridge
                 }
                 else if (string.Equals(splitCert[i], BeginCertificateRequest, StringComparison.OrdinalIgnoreCase))
                 {
-                    decoded = "目前尚不支持请求的证书格式。";
+                    messageKey = "pages.certificate.errors.csrUnsupported";
                     return true;
                 }
             }
@@ -940,7 +965,7 @@ public sealed class FileBridge
         {
             if (wce.HResult == ErrorInvalidPasswordHResult)
             {
-                decoded = "无效的密码。";
+                messageKey = "pages.certificate.errors.invalidPassword";
                 return true;
             }
             return false;
@@ -997,7 +1022,7 @@ public sealed class FileBridge
     {
         if (string.IsNullOrWhiteSpace(paramsJson))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "参数不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.errors.InvalidParams"));
         }
 
         string path;
@@ -1019,16 +1044,16 @@ public sealed class FileBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", $"参数解析失败：{ex.Message}"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.paramParseFailed", new { detail = ex.Message }));
         }
 
         if (path.Length == 0 || !Directory.Exists(path))
         {
-            return Task.FromResult(BridgeResult.FailJson("NotFound", $"目录不存在：{path}"));
+            return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.detail.directoryNotExist", new { path }));
         }
         if (algorithms.Length == 0)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "至少选择一种哈希算法"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.detail.hashAlgorithmRequired"));
         }
 
         string dir = Path.GetFullPath(path);
@@ -1047,18 +1072,19 @@ public sealed class FileBridge
                     files.Add(f);
                     if (files.Count >= 20000)
                     {
-                        return BridgeResult.FailJson("TooManyFiles", $"文件数超过 20000 上限（已停止），请缩小范围或关闭递归");
+                        return BridgeResult.FailJson("TooManyFiles", string.Empty, "pages.host.errors.TooManyFiles");
                     }
                 }
             }
             catch (Exception ex)
             {
-                return BridgeResult.FailJson("ScanFailed", $"枚举目录失败：{ex.Message}");
+                return BridgeResult.FailJson("ScanFailed", string.Empty, "pages.host.detail.scanFailed", new { detail = ex.Message });
             }
 
             var rows = new List<object>(files.Count);
             long totalBytes = 0;
-            var errors = new List<string>();
+            // 🔴 跳过 / 失败原因只回词条键与参数，文案由前端 pages.hashList.errors.* 渲染
+            var errors = new List<object>();
             foreach (string f in files)
             {
                 FileInfo fi;
@@ -1072,7 +1098,16 @@ public sealed class FileBridge
                 }
                 if (fi.Length > maxBytes)
                 {
-                    errors.Add($"{f}：超过单文件上限 {maxBytes} 字节，跳过");
+                    errors.Add(new
+                    {
+                        path = f,
+                        messageKey = "pages.hashList.errors.fileTooLarge",
+                        messageParams = new Dictionary<string, string>
+                        {
+                            ["path"] = f,
+                            ["maxBytes"] = maxBytes.ToString(),
+                        },
+                    });
                     continue;
                 }
                 var hashes = new Dictionary<string, string>();
@@ -1112,7 +1147,16 @@ public sealed class FileBridge
                 }
                 catch (Exception ex)
                 {
-                    errors.Add($"{f}：{ex.Message}");
+                    errors.Add(new
+                    {
+                        path = f,
+                        messageKey = "pages.hashList.errors.fileFailed",
+                        messageParams = new Dictionary<string, string>
+                        {
+                            ["path"] = f,
+                            ["detail"] = ex.Message,
+                        },
+                    });
                 }
             }
 

@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using Yuandl.DevTools.Services.Gif;
+using Yuandl.DevTools.Services.Shell;
 using Yuandl.DevTools.Views;
 using Yuandl.DevTools.Web;
 
@@ -126,7 +127,7 @@ internal sealed class GifRecorderSession : IDisposable
     {
         if (IsActive)
         {
-            return GifRecorderResult.CanceledResult("已有一个进行中的录制会话");
+            return GifRecorderResult.FailureResult("pages.gifRecorder.errors.sessionBusy");
         }
 
         _setHostWindowMinimized = setHostWindowMinimized;
@@ -325,7 +326,7 @@ internal sealed class GifRecorderSession : IDisposable
             Rect region = _overlay.RegionPhysical;
             if (region.IsEmpty || region.Width < 4 || region.Height < 4)
             {
-                _toolbar.UpdateState(GifRecorderPhase.Selecting, "00:00", "请先框选区域");
+                _toolbar.UpdateState(GifRecorderPhase.Selecting, "00:00", NativeShellText.Current.GifSelectRegion);
                 return;
             }
 
@@ -450,7 +451,10 @@ internal sealed class GifRecorderSession : IDisposable
         string timer = $"{seconds / 60:D2}:{seconds % 60:D2}";
 
         string info = _service.IsActive
-            ? $"{_service.RegionWidth} × {_service.RegionHeight} · {_service.FrameCount} 帧"
+            ? NativeShellText.Current.GifInfo
+                .Replace("{width}", _service.RegionWidth.ToString())
+                .Replace("{height}", _service.RegionHeight.ToString())
+                .Replace("{frames}", _service.FrameCount.ToString())
             : string.Empty;
 
         _toolbar.UpdateState(_service.Phase, timer, info);

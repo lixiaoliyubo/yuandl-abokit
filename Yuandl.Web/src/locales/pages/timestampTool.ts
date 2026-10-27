@@ -5,7 +5,7 @@
  *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
   invalidValue: "无效值",
@@ -32,7 +32,14 @@ const zh = {
   copyFailed: "复制失败：{msg}",
   pasteFailed: "粘贴失败：{msg}",
   tzLoadFailed: "加载时区失败：{msg}",
-} as const
+  /** 夏令时状态（宿主只回受控标识 ambiguous / daylight / supported / none） */
+  dst: {
+    ambiguous: "夏令时模糊时间",
+    daylight: "夏令时",
+    supported: "实行夏令时",
+    none: "未实行夏令时",
+  },
+} as const;
 
 const en: PageMessages<typeof zh> = {
   invalidValue: "Invalid value",
@@ -46,7 +53,8 @@ const en: PageMessages<typeof zh> = {
   paste: "Paste",
   copy: "Copy",
   unixPlaceholder: "Unix timestamp (seconds)",
-  bridgeUnavailable: "The native bridge is unavailable (must run inside the host)",
+  bridgeUnavailable:
+    "The native bridge is unavailable (must run inside the host)",
   year: "Year",
   month: "Month",
   day: "Day",
@@ -59,6 +67,13 @@ const en: PageMessages<typeof zh> = {
   copyFailed: "Copy failed: {msg}",
   pasteFailed: "Paste failed: {msg}",
   tzLoadFailed: "Failed to load the time zone: {msg}",
-}
+  dst: {
+    ambiguous: "Ambiguous daylight-saving time",
+    daylight: "Daylight saving time",
+    supported: "Observes daylight saving time",
+    none: "Does not observe daylight saving time",
+  },
+};
 
-export default { zh, en }
+export default { zh, en };
+

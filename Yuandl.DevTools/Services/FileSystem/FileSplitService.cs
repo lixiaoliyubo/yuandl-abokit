@@ -35,8 +35,7 @@ public sealed class FileSplitService
         string SizeText,
         int SuggestedParts,
         long SuggestedPartBytes,
-        bool Exists,
-        string Error = "");
+        bool Exists);
 
     /// <summary>单个分片信息</summary>
     public sealed record PartInfo(int Index, string Path, string FileName, long Size, string SizeText);
@@ -50,7 +49,7 @@ public sealed class FileSplitService
         int PartCount,
         List<PartInfo> Parts,
         long ElapsedMs,
-        string Error = "");
+        OutcomeFailure? Failure = null);
 
     /// <summary>合并结果</summary>
     public sealed record MergeResult(
@@ -61,7 +60,7 @@ public sealed class FileSplitService
         string OriginalHash,
         int PartCount,
         long ElapsedMs,
-        string Error = "");
+        OutcomeFailure? Failure = null);
 
     /// <summary>一个可合并的分片组</summary>
     public sealed record PartGroup(
@@ -134,14 +133,19 @@ public sealed class FileSplitService
         CancellationToken cancellation = default)
     {
         SplitResult fail = new(path, "", 0, "", 0, new List<PartInfo>(), 0);
+        // 空路径直接给出提示：FileInfo("") 会抛异常，落到桥接侧就是一句晦涩的系统错误
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return fail with { Failure = new OutcomeFailure("pages.fileSplit.errors.sourceRequired", null, "No source file") };
+        }
         FileInfo source = new(path);
         if (!source.Exists)
         {
-            return fail with { Error = "请先选择要切分的源文件" };
+            return fail with { Failure = new OutcomeFailure("pages.fileSplit.errors.sourceNotExist", null, $"Source not found: {path}") };
         }
         if (source.Length == 0)
         {
-            return fail with { Error = "源文件不存在或已被移动" };
+            return fail with { Failure = new OutcomeFailure("pages.fileSplit.errors.sourceEmpty", null, "Source file is empty") };
         }
 
         // 计算每个分片的字节数
@@ -151,7 +155,13 @@ public sealed class FileSplitService
             int count = (int)Math.Round(value);
             if (count < 2 || count > MaxParts)
             {
-                return fail with { Error = "源文件为空，无需切分" };
+                return fail with
+                {
+                    Failure = new OutcomeFailure(
+                        "pages.fileSplit.errors.countOutOfRange",
+                        new Dictionary<string, string> { ["min"] = "2", ["max"] = MaxParts.ToString() },
+                        $"Part count out of range: {count}"),
+                };
             }
             partBytes = (long)Math.Ceiling(source.Length / (double)count);
         }
@@ -173,7 +183,13 @@ public sealed class FileSplitService
         int total = (int)Math.Ceiling(source.Length / (double)partBytes);
         if (total > MaxParts)
         {
-            return fail with { Error = $"份数需在 2–{MaxParts} 之间" };
+            return fail with
+            {
+                Failure = new OutcomeFailure(
+                    "pages.fileSplit.errors.countOutOfRange",
+                    new Dictionary<string, string> { ["min"] = "2", ["max"] = MaxParts.ToString() },
+                    $"Computed part count out of range: {total}"),
+            };
         }
 
         string targetDir = string.IsNullOrWhiteSpace(outDir)
@@ -253,14 +269,14 @@ public sealed class FileSplitService
         MergeResult fail = new("", 0, "", false, "", 0, 0);
         if (string.IsNullOrWhiteSpace(firstPartPath))
         {
-            return fail with { Error = "请先选择任一分片文件" };
+            return fail with { Failure = new OutcomeFailure("pages.fileSplit.errors.partRequired", null, "No part file") };
         }
 
         string fullPart = Path.GetFullPath(firstPartPath);
         string dir = Path.GetDirectoryName(fullPart) ?? ".";
         if (!Directory.Exists(dir))
         {
-            return fail with { Error = "分片所在目录不存在" };
+            return fail with { Failure = new OutcomeFailure("pages.fileSplit.errors.partDirMissing", null, $"Directory not found: {dir}") };
         }
 
         // 优先用清单里记录的分片顺序；找不到清单时退化到按目录内 *.partN 排序
@@ -303,7 +319,7 @@ public sealed class FileSplitService
                 .ToList();
             if (partFiles.Count == 0)
             {
-                return fail with { Error = "该文件不属于任何分片组（找不到 .partN 或清单）" };
+                return fail with { Failure = new OutcomeFailure("pages.fileSplit.errors.notPartGroup", null, $"No .partN files for: {fullPart}") };
             }
             sourceFileName = Path.GetFileName(prefix);
         }
@@ -312,7 +328,14 @@ public sealed class FileSplitService
         {
             if (!File.Exists(part))
             {
-                return fail with { Error = $"缺少分片：{Path.GetFileName(part)}" };
+                string missing = Path.GetFileName(part);
+                return fail with
+                {
+                    Failure = new OutcomeFailure(
+                        "pages.fileSplit.errors.partMissing",
+                        new Dictionary<string, string> { ["name"] = missing },
+                        $"Missing part: {part}"),
+                };
             }
         }
 
@@ -322,7 +345,7 @@ public sealed class FileSplitService
         // 输出与某个分片同名会边读边写把自己覆盖，必须拦
         if (partFiles.Any(p => string.Equals(Path.GetFullPath(p), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase)))
         {
-            return fail with { Error = "输出路径与某个分片同名，请换一个输出文件名" };
+            return fail with { Failure = new OutcomeFailure("pages.fileSplit.errors.outputConflict", null, $"Output conflicts with a part: {target}") };
         }
 
         long started = Environment.TickCount64;

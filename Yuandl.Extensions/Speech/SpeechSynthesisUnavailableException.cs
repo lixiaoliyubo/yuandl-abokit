@@ -11,9 +11,27 @@ namespace Yuandl.Extensions.Speech;
 /// </remarks>
 public sealed class SpeechSynthesisUnavailableException : Exception
 {
+    /// <summary>失败原因的前端词条键。</summary>
+    public string MessageKey { get; }
+
+    /// <summary>词条占位符参数。</summary>
+    public Dictionary<string, string>? MessageParams { get; }
+
+    /// <summary>诊断原文（系统/服务端数据，不直接上屏）。</summary>
+    public string? Detail { get; }
+
     /// <summary>构造。</summary>
-    /// <param name="message">可直接展示的「人话」原因。</param>
-    public SpeechSynthesisUnavailableException(string message) : base(message)
+    /// <param name="messageKey">失败原因的**前端词条键**（界面文案由前端渲染）。</param>
+    /// <param name="messageParams">词条占位符参数。</param>
+    /// <param name="detail">诊断原文。</param>
+    public SpeechSynthesisUnavailableException(
+        string messageKey,
+        Dictionary<string, string>? messageParams = null,
+        string? detail = null)
+        : base(detail ?? messageKey)
     {
+        MessageKey = messageKey;
+        MessageParams = messageParams;
+        Detail = detail;
     }
 }

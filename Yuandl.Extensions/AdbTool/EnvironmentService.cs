@@ -16,8 +16,8 @@ public class EnvironmentService : IEnvironmentService
     private readonly IDeviceInfoService _deviceInfo;
     private readonly IAvdInstallService _installService;
 
-    // 添加日志事件
-    public event Action<string> OnLogMessage;
+    // 添加日志事件（只回词条键/参数或原始文本，文案由前端渲染）
+    public event Action<InstallLogEntry> OnLogMessage;
 
     /// <summary>
     /// 初始化环境服务
@@ -39,13 +39,20 @@ public class EnvironmentService : IEnvironmentService
     }
 
     /// <summary>
-    /// 记录日志消息
+    /// 记录一条模板日志（宿主只给词条键 + 参数）。
     /// </summary>
-    /// <param name="message">日志消息</param>
-    private void LogMessage(string message)
+    /// <param name="messageKey">前端词条键（<c>pages.adb.install.*</c>）</param>
+    /// <param name="parameters">词条占位符参数（可为空数组）</param>
+    private void LogEvent(string messageKey, (string Key, object? Value)[] parameters)
     {
-        OnLogMessage?.Invoke(message);
-        _logger.LogInformation(message);
+        var messageParams = new Dictionary<string, string>(parameters.Length);
+        foreach ((string key, object? value) in parameters)
+        {
+            messageParams[key] = value?.ToString() ?? string.Empty;
+        }
+
+        OnLogMessage?.Invoke(new InstallLogEntry(messageKey, messageParams));
+        _logger.LogInformation("{MessageKey}", messageKey);
     }
 
     /// <summary>
@@ -70,10 +77,10 @@ public class EnvironmentService : IEnvironmentService
                 var isRunning = await _deviceInfo.IsSimulatorRunning(device.Name);
                 if (isRunning)
                 {
-                    LogMessage($"模拟器{device.Name}已经运行");
+                    LogEvent("pages.adb.install.simulatorRunning", [("device", device.Name)]);
                     return true;
                 }
-                LogMessage($"正在启动模拟器 {device.Name}...");
+                LogEvent("pages.adb.install.simulatorStarting", [("device", device.Name)]);
                 // 确保 AVD 配置正确
                 await _installService.ConfigureAvd(device.Name, isTablet);
 
@@ -111,7 +118,7 @@ public class EnvironmentService : IEnvironmentService
         }
         catch (Exception ex)
         {
-            LogMessage($"启动模拟器失败: {ex.Message}");
+            LogEvent("pages.adb.install.simulatorStartFailed", [("reason", ex.Message)]);
         }
         return false;
     }
@@ -128,16 +135,16 @@ public class EnvironmentService : IEnvironmentService
                 if (isRunning)
                 {
                     await _avdCommandService.ExecuteAdbCommand($"-s {deviceId} emu kill");
-                    LogMessage($"已停止模拟器 {deviceId}");
+                    LogEvent("pages.adb.install.simulatorStopped", [("device", deviceId)]);
                     return true;
                 }
 
-                LogMessage($"未找到运行中的模拟器 {deviceId}");
+                LogEvent("pages.adb.install.simulatorNotRunning", [("device", deviceId)]);
                 return false;
         }
         catch (Exception ex)
         {
-            LogMessage($"停止模拟器失败: {ex.Message}");
+            LogEvent("pages.adb.install.simulatorStopFailed", [("reason", ex.Message)]);
             return false;
         }
     }

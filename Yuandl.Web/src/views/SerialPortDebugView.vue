@@ -9,7 +9,7 @@ import {
 } from "vue";
 import { ElMessage } from "element-plus";
 import { hostApi, isDomainAvailable } from "@/api/host";
-import { onHostEvent } from "@/api/bridge";
+import { onHostEvent, formatHostError } from "@/api/bridge"
 import {
   HostMessageNames,
   type SerialRxPayload,
@@ -114,7 +114,7 @@ let unsubscribers: Array<() => void> = [];
 
 /** 统一把宿主失败（`HostCallError`，文案为「标题：正文」）展示出来 */
 function showError(cause: unknown): void {
-  ElMessage.error(cause instanceof Error ? cause.message : String(cause));
+  ElMessage.error(formatHostError(cause));
 }
 
 /**

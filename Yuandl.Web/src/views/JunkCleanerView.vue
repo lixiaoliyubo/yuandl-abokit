@@ -1,8 +1,14 @@
 <script setup lang="ts">
-
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { useI18n } from 'vue-i18n'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { useI18n } from "vue-i18n";
 import {
   Box,
   ChatDotRound,
@@ -17,20 +23,25 @@ import {
   Suitcase,
   VideoPlay,
   WarningFilled,
-} from '@element-plus/icons-vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
-import { onHostEvent } from '@/api/bridge'
-import EnergyRing from '@/components/EnergyRing.vue'
+} from "@element-plus/icons-vue";
+import { hostApi, isDomainAvailable } from "@/api/host";
+import { formatHostError, onHostEvent } from "@/api/bridge";
+import EnergyRing from "@/components/EnergyRing.vue";
+import { hasMessage } from "@/locales";
 import {
   HostMessageNames,
   type JunkCleanerDonePayload,
   type JunkCleanerItemPayload,
   type JunkCleanerProgressPayload,
-} from '@/api/messages'
-import type { CleanupCommandItem, CleanupSelection, CleanupTab } from '@/types/host'
+} from "@/api/messages";
+import type {
+  CleanupCommandItem,
+  CleanupSelection,
+  CleanupTab,
+} from "@/types/host";
 defineOptions({ name: "management-junk-cleaner" });
 
-const { t } = useI18n()
+const { t } = useI18n();
 
 /**
  * 垃圾清理（JunkCleaner）—— 专业清理软件式四态交互：
@@ -43,242 +54,343 @@ const { t } = useI18n()
  * 勾选状态仍作用于全部明细。
  */
 
-const nativeBridgeAvailable = isDomainAvailable('native')
+const nativeBridgeAvailable = isDomainAvailable("native");
 
 /** 单类别明细的最大渲染条数（超出部分仅计数展示，勾选状态不受影响） */
-const MAX_RENDER_DETAILS = 500
+const MAX_RENDER_DETAILS = 500;
 
-type Phase = 'idle' | 'scanning' | 'cleaning' | 'scanned' | 'done'
+type Phase = "idle" | "scanning" | "cleaning" | "scanned" | "done";
 
-const tab = ref<CleanupTab>('file')
+const tab = ref<CleanupTab>("file");
 /** 页面状态机：驱动四种完全不同的布局 */
-const phase = ref<Phase>('idle')
-const commands = ref<CleanupCommandItem[]>([])
-const checkedIndexes = ref<number[]>([])
+const phase = ref<Phase>("idle");
+const commands = ref<CleanupCommandItem[]>([]);
+const checkedIndexes = ref<number[]>([]);
 
 interface DetailRow {
-  name: string
-  fullPath: string
-  size: number
-  itemType: string
-  fileType: string
+  name: string;
+  /** 名称词条键（特殊项如回收站/系统还原点；有它时优先渲染词条） */
+  nameKey?: string | null;
+  fullPath: string;
+  size: number;
+  itemType: string;
+  fileType: string;
 }
 
 interface CategoryResult {
-  index: number
-  name: string
-  size: number
-  details: DetailRow[]
+  index: number;
+  /** 稳定标识（宿主下发，用于查词条） */
+  key?: string;
+  /** 分组标识（宿主下发，直接用于分组，不再靠名称猜） */
+  group?: string;
+  size: number;
+  details: DetailRow[];
   /** 与 details 平行的勾选状态 */
-  checked: boolean[]
-  expanded: boolean
+  checked: boolean[];
+  expanded: boolean;
 }
 
-const results = ref<CategoryResult[]>([])
-const progressValue = ref(0)
+/** 明细显示名：特殊项走词条键，其余为真实文件名（数据不翻译）。 */
+function detailName(detail: DetailRow): string {
+  if (detail.nameKey) {
+    return hasMessage(detail.nameKey) ? t(detail.nameKey) : detail.name;
+  }
+  return detail.name;
+}
+
+const results = ref<CategoryResult[]>([]);
+const progressValue = ref(0);
 /**
  * 状态栏文案。
  * 🔴 用「词条 key + 参数」而不是直接存字符串 —— 这样切换语言时
  *    状态栏会跟着重算，而不是停留在旧语言。
  */
-const statusKey = ref('pages.junkCleaner.status.ready')
-const statusParams = ref<Record<string, unknown>>({})
-/** 宿主下发的原始文本（当前类别名），属于**数据**，不翻译 */
-const statusRaw = ref('')
+const statusKey = ref("pages.junkCleaner.status.ready");
+const statusParams = ref<Record<string, unknown>>({});
+/** 宿主下发的当前类别（只有受控 key，文案由词条渲染） */
+const statusCommand = ref<{ key?: string } | null>(null);
 const statusText = computed(() => {
-  if (statusRaw.value) return statusRaw.value
-  if (!statusKey.value) return ''
-  return t(statusKey.value, statusParams.value)
-})
+  // ① 有类别（进度阶段）→ 按 key 查词条，缺词条回落宿主文案
+  if (statusCommand.value) return commandName(statusCommand.value);
+  if (!statusKey.value) return "";
+  return t(statusKey.value, statusParams.value);
+});
 /** 设置状态栏文案（走词条） */
 function setStatus(key: string, params: Record<string, unknown> = {}): void {
-  statusKey.value = key
-  statusParams.value = params
-  statusRaw.value = ''
+  statusKey.value = key;
+  statusParams.value = params;
+  statusCommand.value = null;
 }
 /** 扫描/清理实时动态（原执行日志，改造成滚动动态流） */
-const logLines = ref<string[]>([])
-const logBox = ref<HTMLElement | null>(null)
+const logLines = ref<string[]>([]);
+const logBox = ref<HTMLElement | null>(null);
 
 /** 清理完成报告（done 阶段渲染） */
 interface CleanReport {
-  totalSize: number
-  successItems: number
-  failedItems: number
-  canceled: boolean
-  cleanedBytes: number
+  totalSize: number;
+  successItems: number;
+  failedItems: number;
+  canceled: boolean;
+  cleanedBytes: number;
 }
-const report = ref<CleanReport | null>(null)
+const report = ref<CleanReport | null>(null);
 
-let currentTaskId: string | null = null
+let currentTaskId: string | null = null;
 /** 完成爆闪播放窗口：done 事件后延迟切页，让 EnergyRing 的爆闪播完 */
-let phaseTimer: number | undefined
-let unsubscribeProgress: (() => void) | null = null
-let unsubscribeItem: (() => void) | null = null
-let unsubscribeDone: (() => void) | null = null
+let phaseTimer: number | undefined;
+let unsubscribeProgress: (() => void) | null = null;
+let unsubscribeItem: (() => void) | null = null;
+let unsubscribeDone: (() => void) | null = null;
 
-const isProcessing = computed(() => phase.value === 'scanning' || phase.value === 'cleaning')
+const isProcessing = computed(
+  () => phase.value === "scanning" || phase.value === "cleaning",
+);
 
 // ---------------------------------------------------------------------------
 // 环形进度的缓动显示（progressValue 是宿主跳变的，显示层做补间）
 // ---------------------------------------------------------------------------
 
-const displayedPct = ref(0)
-let pctRaf = 0
+const displayedPct = ref(0);
+let pctRaf = 0;
 
 watch(progressValue, (target) => {
-  cancelAnimationFrame(pctRaf)
-  const from = displayedPct.value
-  const delta = target - from
+  cancelAnimationFrame(pctRaf);
+  const from = displayedPct.value;
+  const delta = target - from;
   if (Math.abs(delta) < 0.5) {
-    displayedPct.value = target
-    return
+    displayedPct.value = target;
+    return;
   }
-  const start = performance.now()
-  const duration = Math.min(600, 120 + Math.abs(delta) * 8)
+  const start = performance.now();
+  const duration = Math.min(600, 120 + Math.abs(delta) * 8);
   /** 处理步骤。 */
   const step = (now: number) => {
-    const t = Math.min(1, (now - start) / duration)
-    const eased = 1 - Math.pow(1 - t, 3)
-    displayedPct.value = from + delta * eased
-    if (t < 1) pctRaf = requestAnimationFrame(step)
-  }
-  pctRaf = requestAnimationFrame(step)
-})
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    displayedPct.value = from + delta * eased;
+    if (t < 1) pctRaf = requestAnimationFrame(step);
+  };
+  pctRaf = requestAnimationFrame(step);
+});
 
-onBeforeUnmount(() => cancelAnimationFrame(pctRaf))
+onBeforeUnmount(() => cancelAnimationFrame(pctRaf));
 
 /** 可清理总量（扫描结果中各类别大小之和） */
-const totalSize = computed(() => results.value.reduce((sum, r) => sum + r.size, 0))
+const totalSize = computed(() =>
+  results.value.reduce((sum, r) => sum + r.size, 0),
+);
 
-const totalItemCount = computed(() => results.value.reduce((sum, r) => sum + r.details.length, 0))
+const totalItemCount = computed(() =>
+  results.value.reduce((sum, r) => sum + r.details.length, 0),
+);
 
 /** 清理范围：勾选的类别 ∩ 有扫描结果的类别 */
-const cleanableResults = computed(() => results.value.filter((r) => checkedIndexes.value.includes(r.index)))
+const cleanableResults = computed(() =>
+  results.value.filter((r) => checkedIndexes.value.includes(r.index)),
+);
 
 /** 已勾选明细总数 */
 const selectedDetailCount = computed(() =>
-  cleanableResults.value.reduce((sum, r) => sum + r.checked.filter(Boolean).length, 0),
-)
+  cleanableResults.value.reduce(
+    (sum, r) => sum + r.checked.filter(Boolean).length,
+    0,
+  ),
+);
 
 /** 已勾选明细总大小（主按钮显示"已选 x.x GB"用） */
 const selectedSize = computed(() =>
   cleanableResults.value.reduce(
-    (sum, r) => sum + r.details.reduce((s, d, i) => (r.checked[i] ? s + d.size : s), 0),
+    (sum, r) =>
+      sum + r.details.reduce((s, d, i) => (r.checked[i] ? s + d.size : s), 0),
     0,
   ),
-)
+);
 
 // ---------------------------------------------------------------------------
-// 类别分组（66 个命令平铺难找，按名称关键词归组 + 搜索过滤）
+// 类别分组（类别按宿主下发的 group 归组 + 搜索过滤）
 // ---------------------------------------------------------------------------
 
 interface CommandGroup {
-  key: string
-  labelKey: string
-  icon: typeof Monitor
-  collapsed: boolean
+  key: string;
+  labelKey: string;
+  icon: typeof Monitor;
+  collapsed: boolean;
 }
 
-/** 固定分组顺序与图标；classify 按名称关键词把命令归入组 */
+/** 固定分组顺序与图标；分组归属由宿主下发的 group 决定 */
 const GROUP_DEFS: CommandGroup[] = [
-  { key: 'browser', labelKey: 'pages.junkCleaner.groups.browser', icon: Compass, collapsed: false },
-  { key: 'dev', labelKey: 'pages.junkCleaner.groups.dev', icon: Suitcase, collapsed: false },
-  { key: 'app', labelKey: 'pages.junkCleaner.groups.app', icon: ChatDotRound, collapsed: false },
-  { key: 'report', labelKey: 'pages.junkCleaner.groups.report', icon: Document, collapsed: true },
-  { key: 'cache', labelKey: 'pages.junkCleaner.groups.cache', icon: Monitor, collapsed: false },
-  { key: 'misc', labelKey: 'pages.junkCleaner.groups.misc', icon: Box, collapsed: false },
-  { key: 'registry', labelKey: 'pages.junkCleaner.groups.registry', icon: Files, collapsed: false },
-]
+  {
+    key: "browser",
+    labelKey: "pages.junkCleaner.groups.browser",
+    icon: Compass,
+    collapsed: false,
+  },
+  {
+    key: "dev",
+    labelKey: "pages.junkCleaner.groups.dev",
+    icon: Suitcase,
+    collapsed: false,
+  },
+  {
+    key: "app",
+    labelKey: "pages.junkCleaner.groups.app",
+    icon: ChatDotRound,
+    collapsed: false,
+  },
+  {
+    key: "report",
+    labelKey: "pages.junkCleaner.groups.report",
+    icon: Document,
+    collapsed: true,
+  },
+  {
+    key: "cache",
+    labelKey: "pages.junkCleaner.groups.cache",
+    icon: Monitor,
+    collapsed: false,
+  },
+  {
+    key: "misc",
+    labelKey: "pages.junkCleaner.groups.misc",
+    icon: Box,
+    collapsed: false,
+  },
+  {
+    key: "registry",
+    labelKey: "pages.junkCleaner.groups.registry",
+    icon: Files,
+    collapsed: false,
+  },
+];
 
-/** 分类命令。 */
-function classifyCommand(name: string, tab0: CleanupTab): string {
-  if (tab0 === 'registry') return 'registry'
-  if (/Chrome|Edge|Firefox|Opera|Brave|Vivaldi|IE/i.test(name)) return 'browser'
-  if (/NuGet|Gradle|npm|yarn|pnpm|pip|Go 模块|Cargo|Conda|JetBrains|VS Code|Trae|ASP\.NET|Azure|app_shell/i.test(name)) return 'dev'
-  if (/飞书|Discord|Slack|Obsidian|远程桌面|应用商店/.test(name)) return 'app'
-  if (/日志|报告|转储|WER|Chkdsk|Defender|错误/.test(name)) return 'report'
-  if (/缓存|预取|补丁/.test(name)) return 'cache'
-  return 'misc'
+/** 稳定标识 → 词条路径（`userTemp` → `pages.junkCleaner.commands.userTemp.name`）。 */
+function commandKey(key: string, field: "name" | "desc"): string {
+  return `pages.junkCleaner.commands.${key}.${field}`;
 }
 
-const filterKeyword = ref('')
+/** 取类别的显示名：词条按 key 渲染，缺词条时回落到 key（宿主已不再下发文案）。 */
+function commandName(c: { key?: string }): string {
+  const key = c.key ? commandKey(c.key, "name") : "";
+  return key && hasMessage(key) ? t(key) : (c.key ?? "");
+}
+
+/** 取类别的显示描述：词条按 key 渲染，缺词条时回落到 key。 */
+function commandDesc(c: { key?: string }): string {
+  const key = c.key ? commandKey(c.key, "desc") : "";
+  return key && hasMessage(key) ? t(key) : (c.key ?? "");
+}
+
+/**
+ * 把宿主进度转成一行日志。
+ * - 完整路径（`pages.` 开头）直接用；历史裸 key 仍兼容拼 `pages.junkCleaner.log.` 前缀；
+ * - 词条缺失时回退 `message`（宿主已不再产生文案，通常为空）。
+ */
+function progressLine(p: JunkCleanerProgressPayload): string {
+  const key = !p.messageKey
+    ? ""
+    : p.messageKey.startsWith("pages.")
+      ? p.messageKey
+      : `pages.junkCleaner.log.${p.messageKey}`;
+  // 无模板或词条缺失时回退宿主文案
+  if (!key || !hasMessage(key)) return p.message;
+  return t(key, {
+    name: commandName({ key: p.currentKey }),
+    count: p.itemCount ?? 0,
+    size: formatSize(p.sizeBytes ?? 0),
+    detail: p.detail ?? "",
+  });
+}
+
+const filterKeyword = ref("");
 
 const commandGroups = computed(() => {
-  const kw = filterKeyword.value.trim().toLowerCase()
+  const kw = filterKeyword.value.trim().toLowerCase();
   return GROUP_DEFS.map((g) => ({
     ...g,
     items: commands.value.filter(
-      (c) => classifyCommand(c.name, tab.value) === g.key
-        && (!kw || c.name.toLowerCase().includes(kw) || (c.description ?? '').toLowerCase().includes(kw)),
+      (c) =>
+        (c.group ?? "misc") === g.key &&
+        (!kw ||
+          commandName(c).toLowerCase().includes(kw) ||
+          commandDesc(c).toLowerCase().includes(kw)),
     ),
-  })).filter((g) => g.items.length > 0)
-})
+  })).filter((g) => g.items.length > 0);
+});
 
 /** 分组勾选。 */
 function groupChecked(g: { items: CleanupCommandItem[] }): boolean {
-  return g.items.length > 0 && g.items.every((c) => checkedIndexes.value.includes(c.index))
+  return (
+    g.items.length > 0 &&
+    g.items.every((c) => checkedIndexes.value.includes(c.index))
+  );
 }
 
 /** 分组 Indeterminate。 */
 function groupIndeterminate(g: { items: CleanupCommandItem[] }): boolean {
-  const some = g.items.some((c) => checkedIndexes.value.includes(c.index))
-  return some && !groupChecked(g)
+  const some = g.items.some((c) => checkedIndexes.value.includes(c.index));
+  return some && !groupChecked(g);
 }
 
 /** 切换分组。 */
 function toggleGroup(g: { items: CleanupCommandItem[] }): void {
-  const all = groupChecked(g)
+  const all = groupChecked(g);
   for (const c of g.items) {
-    const at = checkedIndexes.value.indexOf(c.index)
-    if (all && at >= 0) checkedIndexes.value.splice(at, 1)
-    if (!all && at < 0) checkedIndexes.value.push(c.index)
+    const at = checkedIndexes.value.indexOf(c.index);
+    if (all && at >= 0) checkedIndexes.value.splice(at, 1);
+    if (!all && at < 0) checkedIndexes.value.push(c.index);
   }
 }
 
-/** 扫描结果按同样规则分组聚合 */
+/** 扫描结果按宿主下发的 group 分组聚合 */
 const resultGroups = computed(() => {
   return GROUP_DEFS.map((g) => ({
     ...g,
-    results: results.value.filter((r) => classifyCommand(r.name, tab.value) === g.key),
-  })).filter((g) => g.results.length > 0)
-})
+    results: results.value.filter((r) => (r.group ?? "misc") === g.key),
+  })).filter((g) => g.results.length > 0);
+});
+
+/** 敏感类别 key（清理前给醒目提示），按宿主下发的稳定 key 判断 */
+const SENSITIVE_KEYS = new Set([
+  "recycleBin",
+  "defenderScanHistory",
+  "recentDocuments",
+]);
 
 /** 敏感类别（清理前给醒目提示） */
 const sensitiveResults = computed(() =>
-  results.value.filter((r) => /回收站|Defender|最近打开/.test(r.name)),
-)
+  results.value.filter((r) => SENSITIVE_KEYS.has(r.key ?? "")),
+);
 
 /** 与 C# `CleanupFileHelper.FormatSize`（`{len:0.##}`）对齐的格式化 */
 function formatSize(bytes: number): string {
-  const sizes = ['B', 'KB', 'MB', 'GB']
-  let order = 0
-  let len = bytes
+  const sizes = ["B", "KB", "MB", "GB"];
+  let order = 0;
+  let len = bytes;
   while (len >= 1024 && order < sizes.length - 1) {
-    order++
-    len /= 1024
+    order++;
+    len /= 1024;
   }
-  const fixed = len.toFixed(2)
-  const trimmed = fixed.replace(/\.00$/, '').replace(/(\.\d)0$/, '$1')
-  return `${trimmed} ${sizes[order]}`
+  const fixed = len.toFixed(2);
+  const trimmed = fixed.replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
+  return `${trimmed} ${sizes[order]}`;
 }
 
 /** 追加记录。 */
 function appendLog(message: string): void {
-  if (!message) return
-  const now = new Date()
-  const hh = String(now.getHours()).padStart(2, '0')
-  const mm = String(now.getMinutes()).padStart(2, '0')
-  const ss = String(now.getSeconds()).padStart(2, '0')
-  logLines.value.push(`[${hh}:${mm}:${ss}] ${message}`)
+  if (!message) return;
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  const ss = String(now.getSeconds()).padStart(2, "0");
+  logLines.value.push(`[${hh}:${mm}:${ss}] ${message}`);
   if (logLines.value.length > 2000) {
-    logLines.value.splice(0, logLines.value.length - 2000)
+    logLines.value.splice(0, logLines.value.length - 2000);
   }
   void nextTick(() => {
     if (logBox.value) {
-      logBox.value.scrollTop = logBox.value.scrollHeight
+      logBox.value.scrollTop = logBox.value.scrollHeight;
     }
-  })
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -286,107 +398,125 @@ function appendLog(message: string): void {
 // ---------------------------------------------------------------------------
 
 async function loadCommands(): Promise<void> {
-  if (!nativeBridgeAvailable) return
+  if (!nativeBridgeAvailable) return;
   try {
-    const r = await hostApi.cleanup.listCommands(tab.value)
-    commands.value = r.commands
-    checkedIndexes.value = r.commands.filter((c) => c.selected).map((c) => c.index)
+    const r = await hostApi.cleanup.listCommands(tab.value);
+    commands.value = r.commands;
+    checkedIndexes.value = r.commands
+      .filter((c) => c.selected)
+      .map((c) => c.index);
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.junkCleaner.msg.loadFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(
+      t("pages.junkCleaner.msg.loadFailed", {
+        msg: formatHostError(cause),
+      }),
+    );
   }
 }
 
 /** 响应标签页改变事件。 */
-async function onTabChange(value: string | number | boolean | undefined): Promise<void> {
+async function onTabChange(
+  value: string | number | boolean | undefined,
+): Promise<void> {
   if (isProcessing.value) {
-    ElMessage.warning(t('pages.junkCleaner.msg.waitTaskEnd'))
-    return
+    ElMessage.warning(t("pages.junkCleaner.msg.waitTaskEnd"));
+    return;
   }
-  tab.value = value as CleanupTab
-  results.value = []
-  logLines.value = []
-  progressValue.value = 0
-  report.value = null
-  setStatus('pages.junkCleaner.status.ready')
-  filterKeyword.value = ''
-  phase.value = 'idle'
-  await loadCommands()
+  tab.value = value as CleanupTab;
+  results.value = [];
+  logLines.value = [];
+  progressValue.value = 0;
+  report.value = null;
+  setStatus("pages.junkCleaner.status.ready");
+  filterKeyword.value = "";
+  phase.value = "idle";
+  await loadCommands();
 }
 
 /** 响应扫描事件。 */
 async function onScan(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    ElMessage.warning(t('pages.junkCleaner.msg.bridgeUnavailable'))
-    return
+    ElMessage.warning(t("pages.junkCleaner.msg.bridgeUnavailable"));
+    return;
   }
-  if (isProcessing.value) return
-  window.clearTimeout(phaseTimer)
+  if (isProcessing.value) return;
+  window.clearTimeout(phaseTimer);
 
-  if (tab.value === 'file' && checkedIndexes.value.length === 0) {
-    ElMessage.warning(t('pages.junkCleaner.msg.selectScanOptions'))
-    return
+  if (tab.value === "file" && checkedIndexes.value.length === 0) {
+    ElMessage.warning(t("pages.junkCleaner.msg.selectScanOptions"));
+    return;
   }
 
-  results.value = []
-  logLines.value = []
-  progressValue.value = 0
-  report.value = null
-  setStatus('pages.junkCleaner.status.scanning')
-  phase.value = 'scanning'
+  results.value = [];
+  logLines.value = [];
+  progressValue.value = 0;
+  report.value = null;
+  setStatus("pages.junkCleaner.status.scanning");
+  phase.value = "scanning";
 
   try {
-    const r = await hostApi.cleanup.scanStart(tab.value, checkedIndexes.value)
-    currentTaskId = r.taskId
+    const r = await hostApi.cleanup.scanStart(tab.value, checkedIndexes.value);
+    currentTaskId = r.taskId;
   } catch (cause: unknown) {
-    phase.value = 'idle'
-    ElMessage.error(t('pages.junkCleaner.msg.scanFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    phase.value = "idle";
+    ElMessage.error(
+      t("pages.junkCleaner.msg.scanFailed", {
+        msg: formatHostError(cause),
+      }),
+    );
   }
 }
 
 /** 响应干净的事件。 */
 async function onClean(): Promise<void> {
-  if (!nativeBridgeAvailable || isProcessing.value) return
+  if (!nativeBridgeAvailable || isProcessing.value) return;
 
   const selections: CleanupSelection[] = cleanableResults.value
     .map((r) => ({
       index: r.index,
-      details: r.checked.map((checked, i) => (checked ? i : -1)).filter((i) => i >= 0),
+      details: r.checked
+        .map((checked, i) => (checked ? i : -1))
+        .filter((i) => i >= 0),
     }))
-    .filter((s) => s.details.length > 0)
+    .filter((s) => s.details.length > 0);
 
   if (selections.length === 0) {
-    ElMessage.warning(t('pages.junkCleaner.msg.selectCleanOptions'))
-    return
+    ElMessage.warning(t("pages.junkCleaner.msg.selectCleanOptions"));
+    return;
   }
 
   try {
     await ElMessageBox.confirm(
-      t('pages.junkCleaner.cleanConfirmBody', {
+      t("pages.junkCleaner.cleanConfirmBody", {
         categories: selections.length,
         items: selectedDetailCount.value,
         size: formatSize(selectedSize.value),
       }),
-      t('pages.junkCleaner.cleanConfirmTitle'),
+      t("pages.junkCleaner.cleanConfirmTitle"),
       {
-        type: 'warning',
-        confirmButtonText: t('pages.junkCleaner.btnStartClean'),
-        cancelButtonText: t('pages.junkCleaner.btnCancel'),
+        type: "warning",
+        confirmButtonText: t("pages.junkCleaner.btnStartClean"),
+        cancelButtonText: t("pages.junkCleaner.btnCancel"),
       },
-    )
+    );
   } catch {
-    return
+    return;
   }
 
-  progressValue.value = 0
-  setStatus('pages.junkCleaner.status.cleaning')
-  phase.value = 'cleaning'
+  progressValue.value = 0;
+  setStatus("pages.junkCleaner.status.cleaning");
+  phase.value = "cleaning";
 
   try {
-    const r = await hostApi.cleanup.cleanStart(tab.value, selections)
-    currentTaskId = r.taskId
+    const r = await hostApi.cleanup.cleanStart(tab.value, selections);
+    currentTaskId = r.taskId;
   } catch (cause: unknown) {
-    phase.value = 'scanned'
-    ElMessage.error(t('pages.junkCleaner.msg.cleanFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    phase.value = "scanned";
+    ElMessage.error(
+      t("pages.junkCleaner.msg.cleanFailed", {
+        msg: formatHostError(cause),
+      }),
+    );
   }
 }
 
@@ -394,220 +524,264 @@ async function onClean(): Promise<void> {
 async function onStop(): Promise<void> {
   if (currentTaskId) {
     try {
-      await hostApi.cleanup.cancel(currentTaskId)
+      await hostApi.cleanup.cancel(currentTaskId);
     } catch {
       /* 忽略 */
     }
   }
-  setStatus('pages.junkCleaner.status.stopping')
+  setStatus("pages.junkCleaner.status.stopping");
 }
 
 /** 打开位置。 */
 async function openLocation(detail: DetailRow): Promise<void> {
   try {
-    await hostApi.cleanup.openLocation(detail.itemType, detail.fullPath)
+    await hostApi.cleanup.openLocation(detail.itemType, detail.fullPath);
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.junkCleaner.msg.locateFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(
+      t("pages.junkCleaner.msg.locateFailed", {
+        msg: formatHostError(cause),
+      }),
+    );
   }
 }
 
 /** 切换详情。 */
 function toggleDetail(category: CategoryResult, detailIndex: number): void {
-  category.checked[detailIndex] = !category.checked[detailIndex]
+  category.checked[detailIndex] = !category.checked[detailIndex];
 }
 
 /** 切换分类全部。 */
 function toggleCategoryAll(category: CategoryResult): void {
-  const allChecked = category.checked.every(Boolean)
-  category.checked = category.checked.map(() => !allChecked)
+  const allChecked = category.checked.every(Boolean);
+  category.checked = category.checked.map(() => !allChecked);
 }
 
 /** 切换结果分组。 */
 function toggleResultGroup(g: { results: CategoryResult[] }): void {
-  const all = g.results.every((r) => r.checked.every(Boolean))
-  for (const r of g.results) r.checked = r.checked.map(() => !all)
+  const all = g.results.every((r) => r.checked.every(Boolean));
+  for (const r of g.results) r.checked = r.checked.map(() => !all);
 }
 
 /** 返回结果 Group 勾选。 */
 function resultGroupChecked(g: { results: CategoryResult[] }): boolean {
-  return g.results.length > 0 && g.results.every((r) => r.checked.every(Boolean))
+  return (
+    g.results.length > 0 && g.results.every((r) => r.checked.every(Boolean))
+  );
 }
 
 /** 返回结果 Group Indeterminate。 */
 function resultGroupIndeterminate(g: { results: CategoryResult[] }): boolean {
-  const some = g.results.some((r) => r.checked.some(Boolean))
-  return some && !resultGroupChecked(g)
+  const some = g.results.some((r) => r.checked.some(Boolean));
+  return some && !resultGroupChecked(g);
 }
 
 /** 响应切换选择全部事件。 */
 async function onToggleSelectAll(): Promise<void> {
-  if (!nativeBridgeAvailable) return
+  if (!nativeBridgeAvailable) return;
   try {
-    const r = await hostApi.cleanup.toggleSelectAll(tab.value, checkedIndexes.value)
-    checkedIndexes.value = [...r.selected]
+    const r = await hostApi.cleanup.toggleSelectAll(
+      tab.value,
+      checkedIndexes.value,
+    );
+    checkedIndexes.value = [...r.selected];
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.junkCleaner.msg.operationFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(
+      t("pages.junkCleaner.msg.operationFailed", {
+        msg: formatHostError(cause),
+      }),
+    );
   }
 }
 
 /** 切换全部结果。 */
 function toggleAllResults(): void {
-  const all = results.value.every((r) => r.checked.every(Boolean))
-  for (const r of results.value) r.checked = r.checked.map(() => !all)
+  const all = results.value.every((r) => r.checked.every(Boolean));
+  for (const r of results.value) r.checked = r.checked.map(() => !all);
 }
 
 /** 导出清理报告（txt 下载，纯前端） */
 function exportReport(): void {
-  if (!report.value) return
-  const r = report.value
+  if (!report.value) return;
+  const r = report.value;
   const lines = [
-    t('pages.junkCleaner.report.title', { date: new Date().toLocaleString() }),
-    t('pages.junkCleaner.report.tab', {
-      tab: tab.value === 'file' ? t('pages.junkCleaner.tabFile') : t('pages.junkCleaner.tabRegistry'),
+    t("pages.junkCleaner.report.title", { date: new Date().toLocaleString() }),
+    t("pages.junkCleaner.report.tab", {
+      tab:
+        tab.value === "file"
+          ? t("pages.junkCleaner.tabFile")
+          : t("pages.junkCleaner.tabRegistry"),
     }),
-    t('pages.junkCleaner.report.cleanedSize', { size: formatSize(r.cleanedBytes) }),
-    t('pages.junkCleaner.report.summary', { success: r.successItems, failed: r.failedItems }),
-    '',
-    t('pages.junkCleaner.report.detailsTitle'),
+    t("pages.junkCleaner.report.cleanedSize", {
+      size: formatSize(r.cleanedBytes),
+    }),
+    t("pages.junkCleaner.report.summary", {
+      success: r.successItems,
+      failed: r.failedItems,
+    }),
+    "",
+    t("pages.junkCleaner.report.detailsTitle"),
     ...results.value.map((c) =>
-      t('pages.junkCleaner.report.categoryLine', {
-        name: c.name,
+      t("pages.junkCleaner.report.categoryLine", {
+        name: commandName(c),
         count: c.details.length,
         size: formatSize(c.size),
       }),
     ),
-  ]
-  const blob = new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8' })
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = t('pages.junkCleaner.report.fileName', { timestamp: Date.now() })
-  a.click()
-  URL.revokeObjectURL(a.href)
+  ];
+  const blob = new Blob([lines.join("\r\n")], {
+    type: "text/plain;charset=utf-8",
+  });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = t("pages.junkCleaner.report.fileName", {
+    timestamp: Date.now(),
+  });
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 /** 确保结果。 */
 function ensureResult(payload: JunkCleanerItemPayload): CategoryResult | null {
-  if (payload.index < 0) return null
-  let item = results.value.find((r) => r.index === payload.index)
+  if (payload.index < 0) return null;
+  let item = results.value.find((r) => r.index === payload.index);
   if (!item) {
     item = {
       index: payload.index,
-      name: payload.name,
+      key: payload.key,
+      group: payload.group,
       size: payload.size,
       details: [],
       checked: [],
       expanded: false,
-    }
-    results.value.push(item)
+    };
+    results.value.push(item);
   }
-  item.name = payload.name
-  item.size = payload.size
+  item.key = payload.key;
+  item.group = payload.group;
+  item.size = payload.size;
   item.details = payload.details.map((d) => ({
     name: d.name,
+    nameKey: d.nameKey,
     fullPath: d.fullPath,
     size: d.size,
     itemType: d.itemType,
     fileType: d.fileType,
-  }))
+  }));
   // 明细勾选默认全选
-  item.checked = item.details.map(() => true)
-  return item
+  item.checked = item.details.map(() => true);
+  return item;
 }
 
 onMounted(async () => {
   unsubscribeProgress = onHostEvent<JunkCleanerProgressPayload>(
     HostMessageNames.JunkCleanerProgress,
     (payload) => {
-      if (!payload || payload.taskId !== currentTaskId) return
-      if (payload.currentName) {
-        // 宿主下发的当前类别名属于**数据**，原样展示
-        statusRaw.value = payload.currentName
+      if (!payload || payload.taskId !== currentTaskId) return;
+      if (payload.currentKey) {
+        // 当前类别：只带 key，由 commandName 按当前语言渲染
+        statusCommand.value = { key: payload.currentKey };
       }
       if (payload.percentage > 0) {
-        progressValue.value = payload.percentage
+        progressValue.value = payload.percentage;
       }
-      appendLog(payload.message)
+      appendLog(progressLine(payload));
     },
-  )
+  );
 
-  unsubscribeItem = onHostEvent<JunkCleanerItemPayload>(HostMessageNames.JunkCleanerItem, (payload) => {
-    if (!payload || payload.taskId !== currentTaskId) return
-    const item = ensureResult(payload)
-    if (item && payload.details.length === 0) {
-      // 清理后该类别已无剩余明细 → 从结果树移除
-      results.value = results.value.filter((r) => r.index !== payload.index)
-    }
-  })
+  unsubscribeItem = onHostEvent<JunkCleanerItemPayload>(
+    HostMessageNames.JunkCleanerItem,
+    (payload) => {
+      if (!payload || payload.taskId !== currentTaskId) return;
+      const item = ensureResult(payload);
+      if (item && payload.details.length === 0) {
+        // 清理后该类别已无剩余明细 → 从结果树移除
+        results.value = results.value.filter((r) => r.index !== payload.index);
+      }
+    },
+  );
 
-  unsubscribeDone = onHostEvent<JunkCleanerDonePayload>(HostMessageNames.JunkCleanerDone, (payload) => {
-    if (!payload || payload.taskId !== currentTaskId) return
-    currentTaskId = null
-    window.clearTimeout(phaseTimer)
-    const wasScan = payload.phase === 'scan'
-    progressValue.value = 100
+  unsubscribeDone = onHostEvent<JunkCleanerDonePayload>(
+    HostMessageNames.JunkCleanerDone,
+    (payload) => {
+      if (!payload || payload.taskId !== currentTaskId) return;
+      currentTaskId = null;
+      window.clearTimeout(phaseTimer);
+      const wasScan = payload.phase === "scan";
+      progressValue.value = 100;
 
-    if (wasScan) {
-      if (payload.canceled) {
-        setStatus('pages.junkCleaner.status.scanStopped')
-        appendLog(statusText.value)
-        phase.value = results.value.length > 0 ? 'scanned' : 'idle'
+      if (wasScan) {
+        if (payload.canceled) {
+          setStatus("pages.junkCleaner.status.scanStopped");
+          appendLog(statusText.value);
+          phase.value = results.value.length > 0 ? "scanned" : "idle";
+        } else {
+          setStatus("pages.junkCleaner.status.scanDone", {
+            size: formatSize(payload.totalSize),
+          });
+          appendLog(statusText.value);
+          // 停留一小段让圆环播放完成爆闪，再切结果页
+          phaseTimer = window.setTimeout(() => {
+            phase.value = "scanned";
+            ElMessage.success(statusText.value);
+          }, 950);
+        }
+      } else if (payload.canceled) {
+        setStatus("pages.junkCleaner.status.cleanStopped");
+        appendLog(statusText.value);
+        phase.value = "scanned";
       } else {
-        setStatus('pages.junkCleaner.status.scanDone', { size: formatSize(payload.totalSize) })
-        appendLog(statusText.value)
-        // 停留一小段让圆环播放完成爆闪，再切结果页
+        report.value = {
+          totalSize: payload.totalSize,
+          successItems: payload.successItems,
+          failedItems: payload.failedItems,
+          canceled: false,
+          cleanedBytes: payload.totalSize,
+        };
+        setStatus("pages.junkCleaner.status.cleanDone", {
+          success: payload.successItems,
+          failed: payload.failedItems,
+        });
+        appendLog(statusText.value);
         phaseTimer = window.setTimeout(() => {
-          phase.value = 'scanned'
-          ElMessage.success(statusText.value)
-        }, 950)
+          phase.value = "done";
+          ElMessage.success(t("pages.junkCleaner.doneTitle"));
+        }, 950);
       }
-    } else if (payload.canceled) {
-      setStatus('pages.junkCleaner.status.cleanStopped')
-      appendLog(statusText.value)
-      phase.value = 'scanned'
-    } else {
-      report.value = {
-        totalSize: payload.totalSize,
-        successItems: payload.successItems,
-        failedItems: payload.failedItems,
-        canceled: false,
-        cleanedBytes: payload.totalSize,
-      }
-      setStatus('pages.junkCleaner.status.cleanDone', {
-        success: payload.successItems,
-        failed: payload.failedItems,
-      })
-      appendLog(statusText.value)
-      phaseTimer = window.setTimeout(() => {
-        phase.value = 'done'
-        ElMessage.success(t('pages.junkCleaner.doneTitle'))
-      }, 950)
-    }
-  })
+    },
+  );
 
-  await loadCommands()
-})
+  await loadCommands();
+});
 
 onBeforeUnmount(() => {
-  window.clearTimeout(phaseTimer)
-  unsubscribeProgress?.()
-  unsubscribeItem?.()
-  unsubscribeDone?.()
-})
+  window.clearTimeout(phaseTimer);
+  unsubscribeProgress?.();
+  unsubscribeItem?.();
+  unsubscribeDone?.();
+});
 </script>
 
 <template>
   <div class="junk-cleaner">
     <!-- 顶栏：页签 + 说明 -->
     <div class="head">
-      <el-radio-group :model-value="tab" :disabled="isProcessing" @change="onTabChange">
-        <el-radio-button :value="'file'">{{ t('pages.junkCleaner.tabFile') }}</el-radio-button>
-        <el-radio-button :value="'registry'">{{ t('pages.junkCleaner.tabRegistry') }}</el-radio-button>
+      <el-radio-group
+        :model-value="tab"
+        :disabled="isProcessing"
+        @change="onTabChange"
+      >
+        <el-radio-button :value="'file'">{{
+          t("pages.junkCleaner.tabFile")
+        }}</el-radio-button>
+        <el-radio-button :value="'registry'">{{
+          t("pages.junkCleaner.tabRegistry")
+        }}</el-radio-button>
       </el-radio-group>
       <span class="hint">
         {{
-          tab === 'file'
-            ? t('pages.junkCleaner.hintFile')
-            : t('pages.junkCleaner.hintRegistry')
+          tab === "file"
+            ? t("pages.junkCleaner.hintFile")
+            : t("pages.junkCleaner.hintRegistry")
         }}
       </span>
     </div>
@@ -618,17 +792,36 @@ onBeforeUnmount(() => {
         <el-card class="categories" shadow="never" body-class="category-body">
           <template #header>
             <div class="card-head">
-              <span class="card-title">{{ t('pages.junkCleaner.categoriesTitle', { selected: checkedIndexes.length, total: commands.length }) }}</span>
-              <el-link type="primary" :underline="false" @click="onToggleSelectAll">{{ t('pages.junkCleaner.toggleAll') }}</el-link>
+              <span class="card-title">{{
+                t("pages.junkCleaner.categoriesTitle", {
+                  selected: checkedIndexes.length,
+                  total: commands.length,
+                })
+              }}</span>
+              <el-link
+                type="primary"
+                :underline="false"
+                @click="onToggleSelectAll"
+                >{{ t("pages.junkCleaner.toggleAll") }}</el-link
+              >
             </div>
           </template>
-          <el-input v-model="filterKeyword" :placeholder="t('pages.junkCleaner.searchPlaceholder')" clearable class="cat-search">
-            <template #prefix><el-icon><Search /></el-icon></template>
+          <el-input
+            v-model="filterKeyword"
+            :placeholder="t('pages.junkCleaner.searchPlaceholder')"
+            clearable
+            class="cat-search"
+          >
+            <template #prefix
+              ><el-icon><Search /></el-icon
+            ></template>
           </el-input>
           <div class="category-groups">
             <div v-for="g in commandGroups" :key="g.key" class="cat-group">
               <div class="cat-group-head" @click="g.collapsed = !g.collapsed">
-                <el-icon class="cat-group-icon" :size="15"><component :is="g.icon" /></el-icon>
+                <el-icon class="cat-group-icon" :size="15"
+                  ><component :is="g.icon"
+                /></el-icon>
                 <el-checkbox
                   :model-value="groupChecked(g)"
                   :indeterminate="groupIndeterminate(g)"
@@ -637,8 +830,13 @@ onBeforeUnmount(() => {
                   @change="() => toggleGroup(g)"
                 />
                 <span class="cat-group-label">{{ t(g.labelKey) }}</span>
-                <span class="cat-group-count">{{ g.items.filter((c) => checkedIndexes.includes(c.index)).length }}/{{ g.items.length }}</span>
-                <span class="cat-arrow">{{ g.collapsed ? '▸' : '▾' }}</span>
+                <span class="cat-group-count"
+                  >{{
+                    g.items.filter((c) => checkedIndexes.includes(c.index))
+                      .length
+                  }}/{{ g.items.length }}</span
+                >
+                <span class="cat-arrow">{{ g.collapsed ? "▸" : "▾" }}</span>
               </div>
               <div v-show="!g.collapsed" class="cat-items">
                 <el-checkbox
@@ -646,11 +844,18 @@ onBeforeUnmount(() => {
                   :key="item.index"
                   :model-value="checkedIndexes.includes(item.index)"
                   :disabled="isProcessing"
-                  :title="item.description"
+                  :title="commandDesc(item)"
                   class="cat-item"
-                  @change="() => { const at = checkedIndexes.indexOf(item.index); at >= 0 ? checkedIndexes.splice(at, 1) : checkedIndexes.push(item.index) }"
+                  @change="
+                    () => {
+                      const at = checkedIndexes.indexOf(item.index);
+                      at >= 0
+                        ? checkedIndexes.splice(at, 1)
+                        : checkedIndexes.push(item.index);
+                    }
+                  "
                 >
-                  {{ item.name }}
+                  {{ commandName(item) }}
                 </el-checkbox>
               </div>
             </div>
@@ -660,30 +865,50 @@ onBeforeUnmount(() => {
         <div class="hero">
           <div class="hero-ring" @click="onScan">
             <EnergyRing :percentage="0" tone="blue" :size="200">
-              <span class="hero-ring-text">{{ t('pages.junkCleaner.btnOneClickScan') }}</span>
+              <span class="hero-ring-text">{{
+                t("pages.junkCleaner.btnOneClickScan")
+              }}</span>
             </EnergyRing>
           </div>
           <div class="hero-summary">
             <div class="hero-stat">
               <span class="hero-stat-num">{{ checkedIndexes.length }}</span>
-              <span class="hero-stat-label">{{ t('pages.junkCleaner.statSelected') }}</span>
+              <span class="hero-stat-label">{{
+                t("pages.junkCleaner.statSelected")
+              }}</span>
             </div>
             <div class="hero-divider" />
             <div class="hero-stat">
               <span class="hero-stat-num">{{ commands.length }}</span>
-              <span class="hero-stat-label">{{ t('pages.junkCleaner.statAll') }}</span>
+              <span class="hero-stat-label">{{
+                t("pages.junkCleaner.statAll")
+              }}</span>
             </div>
             <div class="hero-divider" />
             <div class="hero-stat">
-              <span class="hero-stat-num">{{ tab === 'file' ? commands.length : '—' }}</span>
-              <span class="hero-stat-label">{{ t('pages.junkCleaner.statCoverage') }}</span>
+              <span class="hero-stat-num">{{
+                tab === "file" ? commands.length : "—"
+              }}</span>
+              <span class="hero-stat-label">{{
+                t("pages.junkCleaner.statCoverage")
+              }}</span>
             </div>
           </div>
           <p class="hero-tip">
-            {{ t('pages.junkCleaner.heroTip') }}
+            {{ t("pages.junkCleaner.heroTip") }}
           </p>
-          <el-button v-if="results.length > 0" text type="primary" @click="phase = 'scanned'">
-            {{ t('pages.junkCleaner.viewLastScan', { count: results.length, size: formatSize(totalSize) }) }}
+          <el-button
+            v-if="results.length > 0"
+            text
+            type="primary"
+            @click="phase = 'scanned'"
+          >
+            {{
+              t("pages.junkCleaner.viewLastScan", {
+                count: results.length,
+                size: formatSize(totalSize),
+              })
+            }}
           </el-button>
         </div>
       </div>
@@ -693,45 +918,83 @@ onBeforeUnmount(() => {
     <template v-else-if="isProcessing">
       <div class="run-grid">
         <el-card class="run-hero" shadow="never">
-          <div class="run-ring" :class="phase === 'cleaning' ? 'is-clean' : 'is-scan'">
+          <div
+            class="run-ring"
+            :class="phase === 'cleaning' ? 'is-clean' : 'is-scan'"
+          >
             <EnergyRing
               :percentage="displayedPct"
               :active="true"
               :tone="phase === 'cleaning' ? 'green' : 'blue'"
               :size="200"
             >
-              <span class="run-ring-pct">{{ Math.min(Math.round(displayedPct), 100) }}<span class="run-ring-pct-sign">%</span></span>
+              <span class="run-ring-pct"
+                >{{ Math.min(Math.round(displayedPct), 100)
+                }}<span class="run-ring-pct-sign">%</span></span
+              >
               <span class="run-ring-label">
-                {{ phase === 'cleaning' ? t('pages.junkCleaner.runCleaning') : t('pages.junkCleaner.runScanning') }}<span class="run-dots"><i /><i /><i /></span>
+                {{
+                  phase === "cleaning"
+                    ? t("pages.junkCleaner.runCleaning")
+                    : t("pages.junkCleaner.runScanning")
+                }}<span class="run-dots"><i /><i /><i /></span>
               </span>
             </EnergyRing>
           </div>
           <div class="run-info">
             <p class="run-current">{{ statusText }}</p>
-            <el-button type="danger" plain :icon="RefreshRight" @click="onStop">{{ t('pages.junkCleaner.btnStop') }}</el-button>
+            <el-button
+              type="danger"
+              plain
+              :icon="RefreshRight"
+              @click="onStop"
+              >{{ t("pages.junkCleaner.btnStop") }}</el-button
+            >
           </div>
         </el-card>
 
         <el-card class="run-side" shadow="never" body-class="run-side-body">
           <template #header>
             <div class="card-head">
-              <span class="card-title">{{ phase === 'cleaning' ? t('pages.junkCleaner.cardCleanLog') : t('pages.junkCleaner.cardScanLog') }}</span>
-              <span class="dim">{{ t('pages.junkCleaner.foundSummary', { count: results.length, size: formatSize(totalSize) }) }}</span>
+              <span class="card-title">{{
+                phase === "cleaning"
+                  ? t("pages.junkCleaner.cardCleanLog")
+                  : t("pages.junkCleaner.cardScanLog")
+              }}</span>
+              <span class="dim">{{
+                t("pages.junkCleaner.foundSummary", {
+                  count: results.length,
+                  size: formatSize(totalSize),
+                })
+              }}</span>
             </div>
           </template>
-          <div ref="logBox" class="log-box">
-            <div v-if="logLines.length === 0" class="log-empty">{{ t('pages.junkCleaner.logWaiting') }}</div>
-            <div v-for="(line, i) in logLines" :key="i" class="log-line">{{ line }}</div>
+          <!-- 🔴 data-i18n-allow-zh：这里是宿主运行日志（执行环境语言），
+               按约定不参与界面 i18n 验收 -->
+          <div ref="logBox" class="log-box" data-i18n-allow-zh>
+            <div v-if="logLines.length === 0" class="log-empty">
+              {{ t("pages.junkCleaner.logWaiting") }}
+            </div>
+            <div v-for="(line, i) in logLines" :key="i" class="log-line">
+              {{ line }}
+            </div>
           </div>
         </el-card>
       </div>
 
-      <el-card v-if="results.length > 0" class="run-found" shadow="never" body-class="run-found-body">
+      <el-card
+        v-if="results.length > 0"
+        class="run-found"
+        shadow="never"
+        body-class="run-found-body"
+      >
         <div v-for="r in results" :key="r.index" class="found-row">
           <el-icon class="found-done" :size="14"><CircleCheckFilled /></el-icon>
-          <span class="found-name">{{ r.name }}</span>
+          <span class="found-name">{{ commandName(r) }}</span>
           <span class="found-size">{{ formatSize(r.size) }}</span>
-          <span class="found-count">{{ t('pages.junkCleaner.itemCount', { count: r.details.length }) }}</span>
+          <span class="found-count">{{
+            t("pages.junkCleaner.itemCount", { count: r.details.length })
+          }}</span>
         </div>
       </el-card>
     </template>
@@ -742,19 +1005,38 @@ onBeforeUnmount(() => {
         <el-card class="result-tree" shadow="never" body-class="tree-body">
           <template #header>
             <div class="card-head">
-              <span class="card-title">{{ t('pages.junkCleaner.scanResultTitle', { count: results.length, items: totalItemCount }) }}</span>
+              <span class="card-title">{{
+                t("pages.junkCleaner.scanResultTitle", {
+                  count: results.length,
+                  items: totalItemCount,
+                })
+              }}</span>
               <div class="head-links">
-                <el-link type="primary" :underline="false" @click="toggleAllResults">{{ t('pages.junkCleaner.toggleAll') }}</el-link>
-                <el-link type="primary" :underline="false" @click="onScan">{{ t('pages.junkCleaner.btnRescan') }}</el-link>
+                <el-link
+                  type="primary"
+                  :underline="false"
+                  @click="toggleAllResults"
+                  >{{ t("pages.junkCleaner.toggleAll") }}</el-link
+                >
+                <el-link type="primary" :underline="false" @click="onScan">{{
+                  t("pages.junkCleaner.btnRescan")
+                }}</el-link>
               </div>
             </div>
           </template>
           <div v-for="g in resultGroups" :key="g.key" class="res-group">
             <div class="res-group-head" @click="g.collapsed = !g.collapsed">
-              <el-icon class="cat-group-icon" :size="15"><component :is="g.icon" /></el-icon>
+              <el-icon class="cat-group-icon" :size="15"
+                ><component :is="g.icon"
+              /></el-icon>
               <span class="res-group-label">{{ t(g.labelKey) }}</span>
               <span class="res-group-meta">
-                {{ t('pages.junkCleaner.groupMeta', { size: formatSize(g.results.reduce((s, r) => s + r.size, 0)), count: g.results.length }) }}
+                {{
+                  t("pages.junkCleaner.groupMeta", {
+                    size: formatSize(g.results.reduce((s, r) => s + r.size, 0)),
+                    count: g.results.length,
+                  })
+                }}
               </span>
               <el-checkbox
                 :model-value="resultGroupChecked(g)"
@@ -762,25 +1044,45 @@ onBeforeUnmount(() => {
                 @click.stop
                 @change="() => toggleResultGroup(g)"
               />
-              <span class="cat-arrow">{{ g.collapsed ? '▸' : '▾' }}</span>
+              <span class="cat-arrow">{{ g.collapsed ? "▸" : "▾" }}</span>
             </div>
             <div v-show="!g.collapsed" class="res-cats">
-              <div v-for="category in g.results" :key="category.index" class="res-cat">
+              <div
+                v-for="category in g.results"
+                :key="category.index"
+                class="res-cat"
+              >
                 <div class="group-head">
                   <el-checkbox
                     :model-value="category.checked.every(Boolean)"
-                    :indeterminate="category.checked.some(Boolean) && !category.checked.every(Boolean)"
+                    :indeterminate="
+                      category.checked.some(Boolean) &&
+                      !category.checked.every(Boolean)
+                    "
                     @change="toggleCategoryAll(category)"
                   />
-                  <span class="group-name" @click="category.expanded = !category.expanded">
-                    {{ category.expanded ? '▾' : '▸' }} {{ category.name }}
+                  <span
+                    class="group-name"
+                    @click="category.expanded = !category.expanded"
+                  >
+                    {{ category.expanded ? "▾" : "▸" }}
+                    {{ commandName(category) }}
                   </span>
-                  <span class="group-size">{{ formatSize(category.size) }}</span>
-                  <span class="group-count">{{ t('pages.junkCleaner.itemCount', { count: category.details.length }) }}</span>
+                  <span class="group-size">{{
+                    formatSize(category.size)
+                  }}</span>
+                  <span class="group-count">{{
+                    t("pages.junkCleaner.itemCount", {
+                      count: category.details.length,
+                    })
+                  }}</span>
                 </div>
                 <div v-show="category.expanded" class="detail-list yd-zebra">
                   <div
-                    v-for="(detail, di) in category.details.slice(0, MAX_RENDER_DETAILS)"
+                    v-for="(detail, di) in category.details.slice(
+                      0,
+                      MAX_RENDER_DETAILS,
+                    )"
                     :key="di"
                     class="detail-row"
                   >
@@ -788,9 +1090,14 @@ onBeforeUnmount(() => {
                       :model-value="category.checked[di]"
                       @change="toggleDetail(category, di)"
                     />
-                    <span class="detail-name" :title="detail.name">{{ detail.name }}</span>
-                    <span class="detail-size">{{ formatSize(detail.size) }}</span>
+                    <span class="detail-name" :title="detailName(detail)">{{
+                      detailName(detail)
+                    }}</span>
+                    <span class="detail-size">{{
+                      formatSize(detail.size)
+                    }}</span>
                     <el-link
+                      v-if="detail.fullPath"
                       class="detail-path"
                       type="primary"
                       :title="detail.fullPath"
@@ -798,9 +1105,18 @@ onBeforeUnmount(() => {
                     >
                       {{ detail.fullPath }}
                     </el-link>
+                    <span v-else class="detail-path">—</span>
                   </div>
-                  <div v-if="category.details.length > MAX_RENDER_DETAILS" class="detail-more">
-                    {{ t('pages.junkCleaner.detailMore', { shown: MAX_RENDER_DETAILS, total: category.details.length }) }}
+                  <div
+                    v-if="category.details.length > MAX_RENDER_DETAILS"
+                    class="detail-more"
+                  >
+                    {{
+                      t("pages.junkCleaner.detailMore", {
+                        shown: MAX_RENDER_DETAILS,
+                        total: category.details.length,
+                      })
+                    }}
                   </div>
                 </div>
               </div>
@@ -811,13 +1127,20 @@ onBeforeUnmount(() => {
         <div class="summary-rail">
           <el-card shadow="never" class="sum-card">
             <div class="sum-big">{{ formatSize(totalSize) }}</div>
-            <div class="sum-label">{{ t('pages.junkCleaner.totalLabel', { items: totalItemCount }) }}</div>
+            <div class="sum-label">
+              {{ t("pages.junkCleaner.totalLabel", { items: totalItemCount }) }}
+            </div>
             <div class="sum-bars">
               <div
                 v-for="g in resultGroups"
                 :key="g.key"
                 class="sum-bar-row"
-                :title="t('pages.junkCleaner.barTitle', { label: t(g.labelKey), size: formatSize(g.results.reduce((s, r) => s + r.size, 0)) })"
+                :title="
+                  t('pages.junkCleaner.barTitle', {
+                    label: t(g.labelKey),
+                    size: formatSize(g.results.reduce((s, r) => s + r.size, 0)),
+                  })
+                "
               >
                 <span class="sum-bar-label">{{ t(g.labelKey) }}</span>
                 <div class="sum-bar-track">
@@ -834,7 +1157,12 @@ onBeforeUnmount(() => {
           <el-alert
             v-for="r in sensitiveResults"
             :key="r.index"
-            :title="t('pages.junkCleaner.sensitiveAlert', { name: r.name, size: formatSize(r.size) })"
+            :title="
+              t('pages.junkCleaner.sensitiveAlert', {
+                name: commandName(r),
+                size: formatSize(r.size),
+              })
+            "
             type="warning"
             :closable="false"
             class="sum-alert"
@@ -847,32 +1175,61 @@ onBeforeUnmount(() => {
     <template v-else-if="phase === 'done' && report">
       <div class="done-grid">
         <el-card class="done-hero" shadow="never">
-          <el-icon class="done-icon" :size="52" color="#67c23a"><CircleCheckFilled /></el-icon>
-          <h2 class="done-title">{{ t('pages.junkCleaner.doneTitle') }}</h2>
+          <el-icon class="done-icon" :size="52" color="#67c23a"
+            ><CircleCheckFilled
+          /></el-icon>
+          <h2 class="done-title">{{ t("pages.junkCleaner.doneTitle") }}</h2>
           <p class="done-sub">
-            {{ t('pages.junkCleaner.doneSub', { size: formatSize(report.cleanedBytes), success: report.successItems }) }}
-            <template v-if="report.failedItems > 0">{{ t('pages.junkCleaner.doneSubFailed', { failed: report.failedItems }) }}</template>
+            {{
+              t("pages.junkCleaner.doneSub", {
+                size: formatSize(report.cleanedBytes),
+                success: report.successItems,
+              })
+            }}
+            <template v-if="report.failedItems > 0">{{
+              t("pages.junkCleaner.doneSubFailed", {
+                failed: report.failedItems,
+              })
+            }}</template>
           </p>
           <div class="done-actions">
-            <el-button type="primary" :icon="VideoPlay" @click="onScan">{{ t('pages.junkCleaner.btnScanAgain') }}</el-button>
-            <el-button v-if="results.length > 0" @click="phase = 'scanned'">{{ t('pages.junkCleaner.btnViewKept', { count: results.length }) }}</el-button>
-            <el-button text @click="exportReport">{{ t('pages.junkCleaner.btnExportReport') }}</el-button>
+            <el-button type="primary" :icon="VideoPlay" @click="onScan">{{
+              t("pages.junkCleaner.btnScanAgain")
+            }}</el-button>
+            <el-button v-if="results.length > 0" @click="phase = 'scanned'">{{
+              t("pages.junkCleaner.btnViewKept", { count: results.length })
+            }}</el-button>
+            <el-button text @click="exportReport">{{
+              t("pages.junkCleaner.btnExportReport")
+            }}</el-button>
           </div>
         </el-card>
 
-        <el-card v-if="results.length > 0" class="done-rest" shadow="never" body-class="run-found-body">
+        <el-card
+          v-if="results.length > 0"
+          class="done-rest"
+          shadow="never"
+          body-class="run-found-body"
+        >
           <template #header>
-            <span class="card-title">{{ t('pages.junkCleaner.remainingTitle', { count: results.length }) }}</span>
+            <span class="card-title">{{
+              t("pages.junkCleaner.remainingTitle", { count: results.length })
+            }}</span>
           </template>
           <div v-for="r in results" :key="r.index" class="found-row">
             <el-icon class="found-warn" :size="14"><WarningFilled /></el-icon>
-            <span class="found-name">{{ r.name }}</span>
+            <span class="found-name">{{ commandName(r) }}</span>
             <span class="found-size">{{ formatSize(r.size) }}</span>
-            <span class="found-count">{{ t('pages.junkCleaner.itemCount', { count: r.details.length }) }}</span>
+            <span class="found-count">{{
+              t("pages.junkCleaner.itemCount", { count: r.details.length })
+            }}</span>
           </div>
         </el-card>
         <el-card v-else shadow="never" class="done-rest">
-          <el-empty :description="t('pages.junkCleaner.emptyAllClean')" :image-size="90" />
+          <el-empty
+            :description="t('pages.junkCleaner.emptyAllClean')"
+            :image-size="90"
+          />
         </el-card>
       </div>
     </template>
@@ -880,7 +1237,11 @@ onBeforeUnmount(() => {
     <!-- ======================== 固定底部操作条 ======================== -->
     <div class="action-bar">
       <div v-if="isProcessing" class="bar-progress">
-        <el-progress :percentage="Math.min(progressValue, 100)" :show-text="false" :stroke-width="6" />
+        <el-progress
+          :percentage="Math.min(progressValue, 100)"
+          :show-text="false"
+          :stroke-width="6"
+        />
       </div>
       <div class="bar-row">
         <span class="bar-status">{{ statusText }}</span>
@@ -893,13 +1254,21 @@ onBeforeUnmount(() => {
               :disabled="tab === 'file' && checkedIndexes.length === 0"
               @click="onScan"
             >
-              {{ t('pages.junkCleaner.btnScanJunk') }}
+              {{ t("pages.junkCleaner.btnScanJunk") }}
             </el-button>
           </template>
           <template v-else-if="phase === 'scanned'">
-            <el-button :icon="Back" @click="phase = 'idle'">{{ t('pages.junkCleaner.btnBack') }}</el-button>
-            <el-button :disabled="results.length === 0" @click="toggleAllResults">{{ t('pages.junkCleaner.toggleAll') }}</el-button>
-            <el-button :disabled="results.length === 0" @click="onScan">{{ t('pages.junkCleaner.btnRescan') }}</el-button>
+            <el-button :icon="Back" @click="phase = 'idle'">{{
+              t("pages.junkCleaner.btnBack")
+            }}</el-button>
+            <el-button
+              :disabled="results.length === 0"
+              @click="toggleAllResults"
+              >{{ t("pages.junkCleaner.toggleAll") }}</el-button
+            >
+            <el-button :disabled="results.length === 0" @click="onScan">{{
+              t("pages.junkCleaner.btnRescan")
+            }}</el-button>
             <el-button
               type="primary"
               size="large"
@@ -907,13 +1276,24 @@ onBeforeUnmount(() => {
               :disabled="selectedDetailCount === 0"
               @click="onClean"
             >
-              {{ t('pages.junkCleaner.btnStartCleanWith', { size: formatSize(selectedSize), items: selectedDetailCount }) }}
+              {{
+                t("pages.junkCleaner.btnStartCleanWith", {
+                  size: formatSize(selectedSize),
+                  items: selectedDetailCount,
+                })
+              }}
             </el-button>
           </template>
           <template v-else-if="phase === 'done'">
-            <el-button :icon="Back" @click="phase = 'idle'">{{ t('pages.junkCleaner.btnBack') }}</el-button>
-            <el-button @click="onScan">{{ t('pages.junkCleaner.btnScanAgain') }}</el-button>
-            <el-button text @click="exportReport">{{ t('pages.junkCleaner.btnExportReport') }}</el-button>
+            <el-button :icon="Back" @click="phase = 'idle'">{{
+              t("pages.junkCleaner.btnBack")
+            }}</el-button>
+            <el-button @click="onScan">{{
+              t("pages.junkCleaner.btnScanAgain")
+            }}</el-button>
+            <el-button text @click="exportReport">{{
+              t("pages.junkCleaner.btnExportReport")
+            }}</el-button>
           </template>
         </div>
       </div>
@@ -1087,7 +1467,11 @@ onBeforeUnmount(() => {
   font-size: var(--yd-font-md);
   font-weight: 600;
   /* 白色盘面上的深色渐变文字，明暗主题都可读 */
-  background: linear-gradient(180deg, var(--el-color-primary), var(--el-color-primary-dark-2));
+  background: linear-gradient(
+    180deg,
+    var(--el-color-primary),
+    var(--el-color-primary-dark-2)
+  );
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
@@ -1170,7 +1554,11 @@ onBeforeUnmount(() => {
   line-height: 1;
   font-variant-numeric: tabular-nums;
   /* 渐变文字（能量感），明暗主题都保证可读 */
-  background: linear-gradient(180deg, var(--el-color-primary-light-3), var(--el-color-primary-dark-2));
+  background: linear-gradient(
+    180deg,
+    var(--el-color-primary-light-3),
+    var(--el-color-primary-dark-2)
+  );
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
@@ -1611,7 +1999,7 @@ onBeforeUnmount(() => {
 
 /* 主按钮扫流光 */
 .shimmer-btn::after {
-  content: '';
+  content: "";
   position: absolute;
   top: -20%;
   bottom: -20%;
@@ -1674,7 +2062,7 @@ onBeforeUnmount(() => {
 .log-box {
   height: 100%;
   overflow: auto;
-  font-family: Consolas, 'Courier New', monospace;
+  font-family: Consolas, "Courier New", monospace;
   font-size: var(--yd-font-xs);
   line-height: 1.6;
 }

@@ -61,7 +61,7 @@ public sealed partial class NativeBridge
             }
             catch (Exception ex)
             {
-                return BridgeResult.FailJson("QueryFailed", ex.Message);
+                return BridgeResult.FailJsonFromException("QueryFailed", ex);
             }
         });
     }
@@ -83,7 +83,7 @@ public sealed partial class NativeBridge
         {
             if (!TryGetDbSession(sessionId, out DatabaseConnectionConfig? cfg, out string? err))
             {
-                return BridgeResult.FailJson("NoSession", err!);
+                return BridgeResult.FailJson("NoSession", err!, "pages.dbBrowse.errors.noSession", new { detail = err });
             }
 
             try
@@ -95,7 +95,7 @@ public sealed partial class NativeBridge
             }
             catch (Exception ex)
             {
-                return BridgeResult.FailJson("QueryFailed", ex.Message);
+                return BridgeResult.FailJsonFromException("QueryFailed", ex);
             }
         });
     }
@@ -107,7 +107,7 @@ public sealed partial class NativeBridge
         {
             if (!TryGetDbSession(sessionId, out DatabaseConnectionConfig? cfg, out string? err))
             {
-                return BridgeResult.FailJson("NoSession", err!);
+                return BridgeResult.FailJson("NoSession", err!, "pages.dbBrowse.errors.noSession", new { detail = err });
             }
 
             try
@@ -119,7 +119,7 @@ public sealed partial class NativeBridge
             }
             catch (Exception ex)
             {
-                return BridgeResult.FailJson("QueryFailed", ex.Message);
+                return BridgeResult.FailJsonFromException("QueryFailed", ex);
             }
         });
     }
@@ -141,15 +141,20 @@ public sealed partial class NativeBridge
         {
             if (!TryGetDbSession(sessionId, out DatabaseConnectionConfig? cfg, out string? err))
             {
-                return BridgeResult.FailJson("NoSession", err!);
+                return BridgeResult.FailJson("NoSession", err!, "pages.dbBrowse.errors.noSession", new { detail = err });
             }
 
             bool write = allowWrite is "1" || string.Equals(allowWrite, "true", StringComparison.OrdinalIgnoreCase);
 
-            string? reject = DatabaseBrowseService.CheckReadOnly(sql, write);
+            DatabaseBrowseService.SqlReject? reject = DatabaseBrowseService.CheckReadOnly(sql, write);
             if (reject is not null)
             {
-                return BridgeResult.FailJson("QueryFailed", reject);
+                // 只读边界的拒绝理由也只回词条键与参数
+                return BridgeResult.FailJson(
+                    "QueryFailed",
+                    reject.Detail ?? string.Empty,
+                    reject.MessageKey,
+                    reject.MessageParams);
             }
 
             try
@@ -162,7 +167,7 @@ public sealed partial class NativeBridge
             }
             catch (Exception ex)
             {
-                return BridgeResult.FailJson("QueryFailed", ex.Message);
+                return BridgeResult.FailJsonFromException("QueryFailed", ex);
             }
         });
     }
@@ -176,7 +181,7 @@ public sealed partial class NativeBridge
         {
             if (!TryGetDbSession(sessionId, out DatabaseConnectionConfig? cfg, out string? err))
             {
-                return BridgeResult.FailJson("NoSession", err!);
+                return BridgeResult.FailJson("NoSession", err!, "pages.dbBrowse.errors.noSession", new { detail = err });
             }
 
             try
@@ -191,7 +196,7 @@ public sealed partial class NativeBridge
             }
             catch (Exception ex)
             {
-                return BridgeResult.FailJson("QueryFailed", ex.Message);
+                return BridgeResult.FailJsonFromException("QueryFailed", ex);
             }
         });
     }
@@ -208,7 +213,7 @@ public sealed partial class NativeBridge
             }
         }
 
-        error = "连接已失效，请重新建立连接";
+        error = "The connection has expired, please reconnect";
         return false;
     }
 

@@ -1,14 +1,13 @@
 <script setup lang="ts">
-
-import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { useI18n } from 'vue-i18n'
-import { Delete, Edit, VideoPause, VideoPlay } from '@element-plus/icons-vue'
-import { HostCallError, hostApi, isDomainAvailable } from '@/api/host'
-import { onHostEvent } from '@/api/bridge'
-import { HostMessageNames, type PortProxyLogPayload } from '@/api/messages'
-import type { PortProxyRuleDto, PortProxyValidateCode } from '@/types/host'
-import RowActionMenu from '@/components/RowActionMenu.vue'
+import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { useI18n } from "vue-i18n";
+import { Delete, Edit, VideoPause, VideoPlay } from "@element-plus/icons-vue";
+import { HostCallError, hostApi, isDomainAvailable } from "@/api/host";
+import { onHostEvent, formatHostError } from "@/api/bridge";
+import { HostMessageNames, type PortProxyLogPayload } from "@/api/messages";
+import type { PortProxyRuleDto, PortProxyValidateCode } from "@/types/host";
+import RowActionMenu from "@/components/RowActionMenu.vue";
 defineOptions({ name: "debugging-port-proxy" });
 
 /**
@@ -31,98 +30,132 @@ defineOptions({ name: "debugging-port-proxy" });
  *  5. 对 `IsEnabled=false` 的规则**直接 return**（按钮在 UI 上也是禁用的）。
  */
 
-const nativeBridgeAvailable = isDomainAvailable('native')
+const nativeBridgeAvailable = isDomainAvailable("native");
 
-const { t } = useI18n()
+const { t, te } = useI18n();
 
 /** 对话框模式 */
-type DialogMode = 'add' | 'edit'
+type DialogMode = "add" | "edit";
 
 const state = reactive({
   rules: [] as PortProxyRuleDto[],
   dialogVisible: false,
-  dialogMode: 'add' as DialogMode,
+  dialogMode: "add" as DialogMode,
   /** 对话框里的表单 */
   form: {
     id: 0,
-    localPort: '',
-    remoteHost: '',
-    remotePort: '',
-    remark: '',
+    localPort: "",
+    remoteHost: "",
+    remotePort: "",
+    remark: "",
     isEnabled: true,
   },
   /** 日志框内容（可编辑） */
-  logContent: '',
+  logContent: "",
   /** 正在启停的规则 ID（防重复点击） */
   togglingId: null as number | null,
-})
+});
 
 /**
  * 日志的内部缓冲。
  *
  * 每次追加都用缓冲覆写显示文本，因此用户的手工编辑会被下一行日志冲掉。
  */
-let logBuffer = ''
+let logBuffer = "";
 
 /** 日志框 DOM 引用（`el-input` 的 textarea 需要经组件的 `textarea` 拿） */
-const logBox = ref<{ textarea?: HTMLTextAreaElement } | null>(null)
+const logBox = ref<{ textarea?: HTMLTextAreaElement } | null>(null);
 
 /** 消息订阅的解绑函数（不解绑会导致重进页面时同一条消息被投递多次） */
-let unsubscribeLog: (() => void) | null = null
+let unsubscribeLog: (() => void) | null = null;
 
 /** 追加日志：`[HH:mm:ss.fff] [{id}] {message}` + 换行 */
 function appendLog(id: number, message: string): void {
-  logBuffer += `[${timestamp()}] [${id}] ${message}\n`
-  state.logContent = logBuffer
+  logBuffer += `[${timestamp()}] [${id}] ${message}\n`;
+  state.logContent = logBuffer;
   void nextTick(() => {
     // 追加后滚动到底部
-    const box = logBox.value?.textarea
-    if (box) box.scrollTop = box.scrollHeight
-  })
+    const box = logBox.value?.textarea;
+    if (box) box.scrollTop = box.scrollHeight;
+  });
 }
 
 /** `HH:mm:ss.fff` */
 function timestamp(): string {
-  const now = new Date()
-  const pad = (value: number, width = 2): string => String(value).padStart(width, '0')
+  const now = new Date();
+  const pad = (value: number, width = 2): string =>
+    String(value).padStart(width, "0");
   return (
     `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}` +
     `.${pad(now.getMilliseconds(), 3)}`
-  )
+  );
 }
 
 /** 取全部规则（运行态由宿主给出） */
 async function reload(): Promise<void> {
-  if (!nativeBridgeAvailable) return
+  if (!nativeBridgeAvailable) return;
   try {
-    const result = await hostApi.portProxy.list()
-    state.rules = result.rules ?? []
+    const result = await hostApi.portProxy.list();
+    state.rules = result.rules ?? [];
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.portProxy.loadFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(
+      t("pages.portProxy.loadFailed", { msg: formatHostError(cause) }),
+    );
   }
 }
 
 /** 清空日志 */
 function clearLogs(): void {
-  logBuffer = ''
-  state.logContent = ''
+  logBuffer = "";
+  state.logContent = "";
+}
+
+/**
+ * 把宿主日志渲染成当前语言。
+ *
+ * 🔴 有限模板走 `messageKey + messageParams`（宿主只回键与参数）；
+ *    参数值若本身是词条键（传输方向等受控标识），一并翻译；
+ *    没有词条时原样显示 `message`（异常原文属数据，不翻译）。
+ */
+function formatLog(payload: PortProxyLogPayload): string {
+  const rawKey = payload.messageKey ?? "";
+  const key = !rawKey
+    ? ""
+    : rawKey.startsWith("pages.")
+      ? rawKey
+      : `pages.portProxy.log.${rawKey}`;
+  if (!key || !te(key)) {
+    return payload.message;
+  }
+
+  const params: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(payload.messageParams ?? {})) {
+    params[name] =
+      typeof value === "string" && value.startsWith("pages.") && te(value)
+        ? t(value)
+        : value;
+  }
+  return t(key, params);
 }
 
 onMounted(async () => {
-  unsubscribeLog = onHostEvent<PortProxyLogPayload>(HostMessageNames.PortProxyLog, (payload) => {
-    if (payload) {
-      appendLog(payload.id, payload.message)
-    }
-  })
-  await reload()
-})
+  unsubscribeLog = onHostEvent<PortProxyLogPayload>(
+    HostMessageNames.PortProxyLog,
+    (payload) => {
+      if (payload) {
+        appendLog(payload.id, formatLog(payload));
+      }
+    },
+  );
+  await reload();
+});
 
 onBeforeUnmount(() => {
-  unsubscribeLog?.()
-  unsubscribeLog = null
+  unsubscribeLog?.();
+  unsubscribeLog = null;
   // 只回收规则库句柄；**不停转发**
-  if (nativeBridgeAvailable) void hostApi.portProxy.reset()
-})
+  if (nativeBridgeAvailable) void hostApi.portProxy.reset();
+});
 
 // ---------------------------------------------------------------------------
 // 状态与按钮文案
@@ -130,20 +163,22 @@ onBeforeUnmount(() => {
 
 /** 状态列文案：已禁用 / 运行中 / 已停止 */
 function statusText(row: PortProxyRuleDto): string {
-  if (!row.isEnabled) return t('pages.portProxy.statusDisabled')
-  return row.running ? t('pages.portProxy.statusRunning') : t('pages.portProxy.statusStopped')
+  if (!row.isEnabled) return t("pages.portProxy.statusDisabled");
+  return row.running
+    ? t("pages.portProxy.statusRunning")
+    : t("pages.portProxy.statusStopped");
 }
 
 /** 状态列颜色 */
 function statusClass(row: PortProxyRuleDto): string {
-  if (!row.isEnabled) return 'status-disabled'
-  return row.running ? 'status-running' : 'status-stopped'
+  if (!row.isEnabled) return "status-disabled";
+  return row.running ? "status-running" : "status-stopped";
 }
 
 /** 启停按钮文案 */
 function toggleText(row: PortProxyRuleDto): string {
-  if (!row.isEnabled) return t('pages.portProxy.statusDisabled')
-  return row.running ? t('pages.portProxy.stop') : t('pages.portProxy.start')
+  if (!row.isEnabled) return t("pages.portProxy.statusDisabled");
+  return row.running ? t("pages.portProxy.stop") : t("pages.portProxy.start");
 }
 
 // ---------------------------------------------------------------------------
@@ -152,23 +187,30 @@ function toggleText(row: PortProxyRuleDto): string {
 
 /** 添加：重置表单再弹框 */
 function openAdd(): void {
-  state.dialogMode = 'add'
-  state.form = { id: 0, localPort: '', remoteHost: '', remotePort: '', remark: '', isEnabled: true }
-  state.dialogVisible = true
+  state.dialogMode = "add";
+  state.form = {
+    id: 0,
+    localPort: "",
+    remoteHost: "",
+    remotePort: "",
+    remark: "",
+    isEnabled: true,
+  };
+  state.dialogVisible = true;
 }
 
 /** 编辑 */
 function openEdit(row: PortProxyRuleDto): void {
-  state.dialogMode = 'edit'
+  state.dialogMode = "edit";
   state.form = {
     id: row.id,
     localPort: row.localPort,
     remoteHost: row.remoteHost,
     remotePort: row.remotePort,
-    remark: row.remark ?? '',
+    remark: row.remark ?? "",
     isEnabled: row.isEnabled,
-  }
-  state.dialogVisible = true
+  };
+  state.dialogVisible = true;
 }
 
 /**
@@ -179,17 +221,17 @@ function openEdit(row: PortProxyRuleDto): void {
  * 便于就地修改。
  */
 async function submitDialog(): Promise<void> {
-  const { form } = state
+  const { form } = state;
   try {
-    if (state.dialogMode === 'add') {
+    if (state.dialogMode === "add") {
       await hostApi.portProxy.add(
         form.localPort,
         form.remoteHost,
         form.remotePort,
         form.remark,
         form.isEnabled,
-      )
-      ElMessage.success(t('pages.portProxy.addSuccess'))
+      );
+      ElMessage.success(t("pages.portProxy.addSuccess"));
     } else {
       await hostApi.portProxy.save(
         form.id,
@@ -198,105 +240,112 @@ async function submitDialog(): Promise<void> {
         form.remotePort,
         form.remark,
         form.isEnabled,
-      )
-      ElMessage.success(t('pages.portProxy.editSuccess'))
+      );
+      ElMessage.success(t("pages.portProxy.editSuccess"));
     }
 
-    state.dialogVisible = false
-    await reload()
+    state.dialogVisible = false;
+    await reload();
   } catch (cause: unknown) {
-    ElMessage.warning(validateMessage(cause, form.localPort))
+    ElMessage.warning(validateMessage(cause, form.localPort));
   }
 }
 
 /** 校验失败的四种提示 + 兜底 */
 function validateMessage(cause: unknown, localPort: string): string {
   if (cause instanceof HostCallError) {
-    const text = (cause as HostCallError).message
     switch (cause.code as PortProxyValidateCode) {
-      case 'InvalidLocalPort':
-        return t('pages.portProxy.invalidLocalPort')
-      case 'InvalidRemotePort':
-        return t('pages.portProxy.invalidRemotePort')
-      case 'EmptyRemoteHost':
-        return t('pages.portProxy.emptyRemoteHost')
-      case 'DuplicateLocalPort':
-        return t('pages.portProxy.duplicateLocalPort', { port: localPort })
-      case 'LocalPortInUse':
-        return t('pages.portProxy.localPortInUse', { port: localPort })
+      case "InvalidLocalPort":
+        return t("pages.portProxy.invalidLocalPort");
+      case "InvalidRemotePort":
+        return t("pages.portProxy.invalidRemotePort");
+      case "EmptyRemoteHost":
+        return t("pages.portProxy.emptyRemoteHost");
+      case "DuplicateLocalPort":
+        return t("pages.portProxy.duplicateLocalPort", { port: localPort });
+      case "LocalPortInUse":
+        return t("pages.portProxy.localPortInUse", { port: localPort });
       default:
-        return text || t('pages.portProxy.saveFailed')
+        return formatHostError(cause);
     }
   }
-  return cause instanceof Error ? cause.message : String(cause)
+  return formatHostError(cause);
 }
 
 /** 删除规则 */
 async function removeRule(row: PortProxyRuleDto): Promise<void> {
   try {
     await ElMessageBox.confirm(
-      t('pages.portProxy.deleteConfirm'),
-      t('pages.portProxy.deleteTitle'),
+      t("pages.portProxy.deleteConfirm"),
+      t("pages.portProxy.deleteTitle"),
       {
-        confirmButtonText: t('pages.portProxy.confirm'),
-        cancelButtonText: t('pages.portProxy.cancel'),
-        type: 'warning',
+        confirmButtonText: t("pages.portProxy.confirm"),
+        cancelButtonText: t("pages.portProxy.cancel"),
+        type: "warning",
       },
-    )
+    );
   } catch {
-    return
+    return;
   }
 
   try {
-    await hostApi.portProxy.remove(row.id)
-    await reload()
-    ElMessage.success(t('pages.portProxy.deleteSuccess'))
+    await hostApi.portProxy.remove(row.id);
+    await reload();
+    ElMessage.success(t("pages.portProxy.deleteSuccess"));
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.portProxy.deleteFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(
+      t("pages.portProxy.deleteFailed", {
+        msg: formatHostError(cause),
+      }),
+    );
   }
 }
 
 /** 启停：`IsEnabled=false` 直接返回；否则按当前运行态启停 */
 async function toggle(row: PortProxyRuleDto): Promise<void> {
-  if (!row.isEnabled) return
-  if (state.togglingId === row.id) return
+  if (!row.isEnabled) return;
+  if (state.togglingId === row.id) return;
 
-  state.togglingId = row.id
+  state.togglingId = row.id;
   try {
     if (row.running) {
-      await hostApi.portProxy.stop(row.id)
-      row.running = false
-      appendLog(row.id, t('pages.portProxy.logStopped', { id: row.id }))
+      await hostApi.portProxy.stop(row.id);
+      row.running = false;
+      appendLog(row.id, t("pages.portProxy.logStopped", { id: row.id }));
     } else {
-      const result = await hostApi.portProxy.start(row.id)
+      const result = await hostApi.portProxy.start(row.id);
       // 按宿主的真实结果定状态（失败原因已由宿主写进日志）。
-      row.running = result.started
+      row.running = result.started;
       appendLog(
         row.id,
         result.started
-          ? t('pages.portProxy.logStarted', { id: row.id })
-          : t('pages.portProxy.logStartFailed', { id: row.id }),
-      )
+          ? t("pages.portProxy.logStarted", { id: row.id })
+          : t("pages.portProxy.logStartFailed", { id: row.id }),
+      );
     }
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.portProxy.toggleFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(
+      t("pages.portProxy.toggleFailed", {
+        msg: formatHostError(cause),
+      }),
+    );
   } finally {
-    state.togglingId = null
+    state.togglingId = null;
   }
 }
 
 /** 操作列下拉：把 3 个按钮（启停/编辑/删除）收进一个「操作」菜单 */
 function onRowCommand(command: string, row: PortProxyRuleDto): void {
   switch (command) {
-    case 'toggle':
-      void toggle(row)
-      break
-    case 'edit':
-      openEdit(row)
-      break
-    case 'delete':
-      void removeRule(row)
-      break
+    case "toggle":
+      void toggle(row);
+      break;
+    case "edit":
+      openEdit(row);
+      break;
+    case "delete":
+      void removeRule(row);
+      break;
   }
 }
 </script>
@@ -313,28 +362,73 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
 
     <!-- 第 1 行：工具栏 -->
     <div class="toolbar">
-      <el-button type="primary" @click="openAdd">{{ t('pages.portProxy.add') }}</el-button>
-      <el-button type="warning" @click="reload">{{ t('pages.portProxy.refresh') }}</el-button>
+      <el-button type="primary" @click="openAdd">{{
+        t("pages.portProxy.add")
+      }}</el-button>
+      <el-button type="warning" @click="reload">{{
+        t("pages.portProxy.refresh")
+      }}</el-button>
     </div>
 
     <!-- 第 2 行：规则表格 -->
-    <el-table class="rule-table" :data="state.rules" size="small" border height="100%">
-      <el-table-column :label="t('pages.portProxy.colLocalPort')" prop="localPort" width="110" />
-      <el-table-column :label="t('pages.portProxy.colRemoteHost')" prop="remoteHost" min-width="180" show-overflow-tooltip />
-      <el-table-column :label="t('pages.portProxy.colRemotePort')" prop="remotePort" width="120" />
-      <el-table-column :label="t('pages.portProxy.colRemark')" prop="remark" min-width="160" show-overflow-tooltip />
+    <el-table
+      class="rule-table"
+      :data="state.rules"
+      size="small"
+      border
+      height="100%"
+    >
+      <el-table-column
+        :label="t('pages.portProxy.colLocalPort')"
+        prop="localPort"
+        width="110"
+      />
+      <el-table-column
+        :label="t('pages.portProxy.colRemoteHost')"
+        prop="remoteHost"
+        min-width="180"
+        show-overflow-tooltip
+      />
+      <el-table-column
+        :label="t('pages.portProxy.colRemotePort')"
+        prop="remotePort"
+        width="120"
+      />
+      <el-table-column
+        :label="t('pages.portProxy.colRemark')"
+        prop="remark"
+        min-width="160"
+        show-overflow-tooltip
+      />
       <el-table-column :label="t('pages.portProxy.colStatus')" width="100">
         <template #default="{ row }">
-          <span :class="['status-text', statusClass(row)]">{{ statusText(row) }}</span>
+          <span :class="['status-text', statusClass(row)]">{{
+            statusText(row)
+          }}</span>
         </template>
       </el-table-column>
-      <el-table-column :label="t('pages.portProxy.colActions')" width="110" fixed="right">
+      <el-table-column
+        :label="t('pages.portProxy.colActions')"
+        width="110"
+        fixed="right"
+      >
         <template #default="{ row }">
           <RowActionMenu
             :items="[
-              { command: 'toggle', label: toggleText(row), icon: row.running ? VideoPause : VideoPlay, disabled: !row.isEnabled },
+              {
+                command: 'toggle',
+                label: toggleText(row),
+                icon: row.running ? VideoPause : VideoPlay,
+                disabled: !row.isEnabled,
+              },
               { command: 'edit', label: t('pages.portProxy.edit'), icon: Edit },
-              { command: 'delete', label: t('pages.portProxy.delete'), icon: Delete, danger: true, divided: true },
+              {
+                command: 'delete',
+                label: t('pages.portProxy.delete'),
+                icon: Delete,
+                danger: true,
+                divided: true,
+              },
             ]"
             @command="(c: string) => onRowCommand(c, row)"
           />
@@ -346,8 +440,10 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
     <el-card class="log-card" shadow="never">
       <template #header>
         <div class="log-header">
-          <span>{{ t('pages.portProxy.logTitle') }}</span>
-          <el-button type="warning" size="small" @click="clearLogs">{{ t('pages.portProxy.clearLog') }}</el-button>
+          <span>{{ t("pages.portProxy.logTitle") }}</span>
+          <el-button type="warning" size="small" @click="clearLogs">{{
+            t("pages.portProxy.clearLog")
+          }}</el-button>
         </div>
       </template>
       <el-input
@@ -364,7 +460,11 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
     <!-- 添加 / 编辑对话框 -->
     <el-dialog
       v-model="state.dialogVisible"
-      :title="state.dialogMode === 'add' ? t('pages.portProxy.dialogAddTitle') : t('pages.portProxy.dialogEditTitle')"
+      :title="
+        state.dialogMode === 'add'
+          ? t('pages.portProxy.dialogAddTitle')
+          : t('pages.portProxy.dialogEditTitle')
+      "
       width="460px"
     >
       <el-form label-width="100px" label-position="left">
@@ -391,8 +491,12 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="state.dialogVisible = false">{{ t('pages.portProxy.cancel') }}</el-button>
-        <el-button type="primary" @click="submitDialog">{{ t('pages.portProxy.save') }}</el-button>
+        <el-button @click="state.dialogVisible = false">{{
+          t("pages.portProxy.cancel")
+        }}</el-button>
+        <el-button type="primary" @click="submitDialog">{{
+          t("pages.portProxy.save")
+        }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -467,12 +571,13 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
 }
 
 .log-box :deep(textarea) {
-  font-family: Consolas, 'Courier New', monospace;
+  font-family: Consolas, "Courier New", monospace;
   font-size: var(--yd-font-xs);
   line-height: 1.5;
 }
 
 .remark-box :deep(textarea) {
-  font-family: Consolas, 'Courier New', monospace;
+  font-family: Consolas, "Courier New", monospace;
 }
 </style>
+

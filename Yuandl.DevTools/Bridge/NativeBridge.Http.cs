@@ -52,7 +52,7 @@ public sealed partial class NativeBridge
         ApiSendRequest? request = BridgeJson.Deserialize<ApiSendRequest>(json);
         if (request is null)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPayload", "请求配置解析失败"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidPayload", string.Empty, "pages.host.errors.InvalidPayload"));
         }
 
         string taskId = Guid.NewGuid().ToString("N");
@@ -100,7 +100,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(url))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidUrl", "请填写 WebSocket 地址"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidUrl", string.Empty, "pages.host.errors.InvalidUrl"));
         }
 
         List<string> headers = BridgeJson.Deserialize<List<string>>(headersJson) ?? [];
@@ -184,7 +184,9 @@ public sealed partial class NativeBridge
             {
                 Ok = false,
                 ErrorCode = "EngineError",
-                ErrorMessage = $"引擎内部错误：{ex.Message}",
+                ErrorMessage = string.Empty,
+                ErrorMessageKey = "pages.apiClientResponse.err.engine",
+                ErrorMessageParams = new { detail = ex.Message },
             };
             StartupDiagnostics.Write($"[HTTP] {taskId} 引擎异常：{ex}");
         }

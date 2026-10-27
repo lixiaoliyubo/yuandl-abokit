@@ -57,12 +57,12 @@ public sealed partial class NativeBridge
     {
         if (!int.TryParse(deviceIndex, out int index) || index < 0)
         {
-            return Task.FromResult(BridgeResult.FailJson("NoDeviceSelected", "请选选择一个摄像头设备"));
+            return Task.FromResult(BridgeResult.FailJson("NoDeviceSelected", string.Empty, "pages.host.errors.NoDeviceSelected"));
         }
 
-        return RunJob(() => Camera.Start(index, out string? problem)
+        return RunJob(() => Camera.Start(index, out string? failureKey)
             ? BridgeResult.OkJson(new { started = true })
-            : BridgeResult.FailJson("CameraUnavailable", problem!));
+            : BridgeResult.FailJson("CameraUnavailable", string.Empty, failureKey ?? "pages.qrCode.err.cameraFault"));
     }
 
     /// <summary>

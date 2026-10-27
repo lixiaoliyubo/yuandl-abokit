@@ -76,29 +76,29 @@ public sealed partial class NativeBridge
     {
         if (!TryDeserialize(inputJson, out BarcodeGenerateInput? input) || input is null)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "参数解析失败"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.errors.InvalidParams"));
         }
 
         // 旧 GenerateQRCode 对空内容是"返回空串"，而旧页面在调用前已挡掉空内容，
         // 所以这里给一个明确的失败码：万一前端的守卫将来失效，用户会看到原因而不是一张空白图。
         if (input.Content.IsNullOrEmpty())
         {
-            return Task.FromResult(BridgeResult.FailJson("EmptyContent", "条码内容不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("EmptyContent", string.Empty, "pages.qrCode.err.contentRequired"));
         }
 
         if (!Enum.TryParse(input.Format, ignoreCase: true, out BarcodeFormat format))
         {
-            return Task.FromResult(BridgeResult.FailJson("UnknownFormat", $"无法识别的条码格式：{input.Format}"));
+            return Task.FromResult(BridgeResult.FailJson("UnknownFormat", string.Empty, "pages.host.errors.UnknownFormat"));
         }
 
-        if (!TryParseColor(input.Foreground, "前景色", out DrawingColor foreground, out string? colorProblem))
+        if (!TryParseColor(input.Foreground, "Foreground", out DrawingColor foreground, out string? colorProblem))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidColor", colorProblem!));
+            return Task.FromResult(BridgeResult.FailJson("InvalidColor", colorProblem!, "pages.host.detail.failed", new { detail = colorProblem }));
         }
 
-        if (!TryParseColor(input.Background, "背景色", out DrawingColor background, out colorProblem))
+        if (!TryParseColor(input.Background, "Background", out DrawingColor background, out colorProblem))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidColor", colorProblem!));
+            return Task.FromResult(BridgeResult.FailJson("InvalidColor", colorProblem!, "pages.host.detail.failed", new { detail = colorProblem }));
         }
 
         // 只有非空才带上纠错等级 Hint（AZTEC 一旦带上就抛 InvalidCastException）
@@ -146,13 +146,13 @@ public sealed partial class NativeBridge
     {
         if (!TryDeserialize(inputJson, out BarcodeDecodeInput? input) || input is null)
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "参数解析失败"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.errors.InvalidParams"));
         }
 
         bool fromPath = !string.IsNullOrWhiteSpace(input.Path);
         if (!fromPath && string.IsNullOrWhiteSpace(input.Base64))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "必须提供图片路径或 Base64"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.qrCode.err.imageSourceRequired"));
         }
 
         return RunJob(() =>
@@ -162,7 +162,8 @@ public sealed partial class NativeBridge
             {
                 return BridgeResult.FailJson(
                     "ImageLoadFailed",
-                    fromPath && !File.Exists(input.Path) ? $"图片不存在：{input.Path}" : "无法读取该图片（文件可能已损坏或不是图片格式）");
+                    string.Empty,
+                    "pages.host.errors.ImageLoadFailed");
             }
 
             Result? result = BarcodeHelper.ParseBarCode(image);
@@ -192,7 +193,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(imageBase64))
         {
-            return Task.FromResult(BridgeResult.FailJson("EmptyImage", "图片数据不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("EmptyImage", string.Empty, "pages.host.errors.EmptyImage"));
         }
 
         return RunJob(() => BridgeResult.OkJson(new { path = BarcodeImageStore.Save(imageBase64) }));
@@ -208,7 +209,7 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(storedPath))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidParams", "图片路径不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.qrCode.err.imagePathRequired"));
         }
 
         return RunJob(() =>
@@ -244,12 +245,12 @@ public sealed partial class NativeBridge
     {
         if (string.IsNullOrWhiteSpace(imageBase64))
         {
-            return Task.FromResult(BridgeResult.FailJson("EmptyImage", "ImageSource必须是位图源."));
+            return Task.FromResult(BridgeResult.FailJson("EmptyImage", string.Empty, "pages.host.errors.EmptyImage"));
         }
 
         if (string.IsNullOrWhiteSpace(filePath))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidPath", "保存路径不能为空"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidPath", string.Empty, "pages.qrCode.err.savePathRequired"));
         }
 
         return RunJob(() =>
@@ -279,7 +280,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("BarcodeError", ex.Message);
+            return BridgeResult.FailJson("BarcodeError", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     });
 
@@ -302,7 +303,7 @@ public sealed partial class NativeBridge
     /// 解析 <c>#AARRGGBB</c> / <c>#RRGGBB</c> / 色名，并转成 GDI+ 颜色。
     /// </summary>
     /// <param name="text">颜色文本（入库格式就是 WPF <c>Color.ToString()</c> 的 <c>#AARRGGBB</c>）。</param>
-    /// <param name="label">用于错误文案的字段名（前景色 / 背景色）。</param>
+    /// <param name="label">用于错误文案的字段名（Foreground / Background）。</param>
     /// <param name="color">解析结果。</param>
     /// <param name="problem">失败原因。</param>
     /// <remarks>
@@ -315,7 +316,7 @@ public sealed partial class NativeBridge
         color = DrawingColor.Black;
         if (string.IsNullOrWhiteSpace(text))
         {
-            problem = $"{label}不能为空";
+            problem = $"{label} cannot be empty";
             return false;
         }
 
@@ -323,7 +324,7 @@ public sealed partial class NativeBridge
         {
             if (MediaColorConverter.ConvertFromString(text) is not MediaColor parsed)
             {
-                problem = $"无法识别的{label}：{text}";
+                problem = $"Unrecognized {label}: {text}";
                 return false;
             }
 
@@ -333,7 +334,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex) when (ex is FormatException or NotSupportedException)
         {
-            problem = $"无法识别的{label}：{text}";
+            problem = $"Unrecognized {label}: {text}";
             return false;
         }
     }

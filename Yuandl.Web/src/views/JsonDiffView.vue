@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -49,11 +50,11 @@ const diffs = computed<DiffNode[]>(() => {
       const newV = newText.value.trim() ? JSON.parse(newText.value) : undefined
       return diffJson(oldV ?? null, newV ?? null)
     } catch (cause: unknown) {
-      newError.value = cause instanceof Error ? cause.message : String(cause)
+      newError.value = formatHostError(cause)
       return []
     }
   } catch (cause: unknown) {
-    oldError.value = cause instanceof Error ? cause.message : String(cause)
+    oldError.value = formatHostError(cause)
     return []
   }
 })

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -198,7 +199,7 @@ async function onDrop(event: DragEvent): Promise<void> {
  *    其余异常（宿主返回的原始原因）原样透出给用户排查。
  */
 function describe(cause: unknown): string {
-  const message = cause instanceof Error ? cause.message : String(cause)
+  const message = formatHostError(cause)
   return message.startsWith('pages.') ? t(message) : message
 }
 

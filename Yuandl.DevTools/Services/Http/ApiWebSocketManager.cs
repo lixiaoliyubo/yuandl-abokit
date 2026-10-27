@@ -20,8 +20,11 @@ internal sealed class ApiWebSocketState
     /// <summary>是否已连接。</summary>
     public bool Connected { get; init; }
 
-    /// <summary>状态文案（给界面直接显示）。</summary>
-    public string Text { get; init; } = string.Empty;
+    /// <summary>状态文案词条键（🔴 文案归前端，宿主只给 key）。</summary>
+    public string MessageKey { get; init; } = string.Empty;
+
+    /// <summary>词条命名参数（无参数时为 null，序列化时忽略）。</summary>
+    public object? MessageParams { get; init; }
 
     /// <summary>连接中的目标地址。</summary>
     public string Url { get; init; } = string.Empty;
@@ -79,7 +82,7 @@ internal sealed class ApiWebSocketManager
         var session = new Session(sessionId, url, _eventHub);
         _sessions[sessionId] = session;
         _ = session.RunAsync(headers, ignoreSslErrors, proxyUrl);
-        return session.Snapshot("连接中…");
+        return session.Snapshot("pages.apiClient.ws.connecting");
     }
 
     /// <summary>发一条消息。</summary>
@@ -113,8 +116,14 @@ internal sealed class ApiWebSocketManager
     /// <param name="sessionId">会话 Id。</param>
     public ApiWebSocketState State(string sessionId) =>
         _sessions.TryGetValue(sessionId, out Session? session)
-            ? session.Snapshot(session.Connected ? "已连接" : "未连接")
-            : new ApiWebSocketState { SessionId = sessionId, Text = "会话不存在" };
+            ? session.Snapshot(session.Connected
+                ? "pages.apiClient.ws.connected"
+                : "pages.apiClient.ws.disconnected")
+            : new ApiWebSocketState
+            {
+                SessionId = sessionId,
+                MessageKey = "pages.apiClient.ws.sessionNotFound",
+            };
 
     /// <summary>释放全部会话（页面卸载 / 应用退出）。</summary>
     public async Task ResetAsync()
@@ -196,12 +205,12 @@ internal sealed class ApiWebSocketManager
                 await socket.ConnectAsync(new Uri(_url), cts.Token).ConfigureAwait(false);
                 _subProtocol = socket.SubProtocol;
 
-                Publish("open", text: "已连接", extra: null);
+                Publish("open", text: null, extra: null, messageKey: "pages.apiClient.ws.connected");
                 await ReceiveLoopAsync(socket).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
-                Publish("error", text: "连接超时（30 秒）", extra: null);
+                Publish("error", text: null, extra: null, messageKey: "pages.apiClient.ws.connectTimeout");
             }
             catch (Exception ex)
             {
@@ -226,9 +235,16 @@ internal sealed class ApiWebSocketManager
                             .ConfigureAwait(false);
                         if (result.MessageType == WebSocketMessageType.Close)
                         {
-                            Publish("close",
-                                text: $"对端关闭：{(string.IsNullOrEmpty(result.CloseStatusDescription) ? result.CloseStatus?.ToString() : result.CloseStatusDescription)}",
-                                extra: null);
+                            // 关闭原因的原文属数据，交给前端用词条模板套进去
+                            string detail = string.IsNullOrEmpty(result.CloseStatusDescription)
+                                ? result.CloseStatus?.ToString() ?? string.Empty
+                                : result.CloseStatusDescription;
+                            Publish(
+                                "close",
+                                text: null,
+                                extra: null,
+                                messageKey: "pages.apiClient.ws.peerClosed",
+                                messageParams: new { detail });
                             return;
                         }
 
@@ -258,7 +274,13 @@ internal sealed class ApiWebSocketManager
             }
             catch (WebSocketException ex)
             {
-                Publish("close", text: $"连接中断：{ex.Message}", extra: null);
+                // 异常原文属数据，交给前端用词条模板套进去
+                Publish(
+                    "close",
+                    text: null,
+                    extra: null,
+                    messageKey: "pages.apiClient.ws.interrupted",
+                    messageParams: new { detail = ex.Message });
             }
         }
 
@@ -319,27 +341,40 @@ internal sealed class ApiWebSocketManager
                 socket.Abort();
                 socket.Dispose();
                 _socket = null;
-                Publish("close", text: "已断开", extra: null);
+                Publish("close", text: null, extra: null, messageKey: "pages.apiClient.ws.closed");
             }
         }
 
-        internal ApiWebSocketState Snapshot(string text) => new()
+        internal ApiWebSocketState Snapshot(string messageKey) => new()
         {
             SessionId = _id,
             Connected = Connected,
-            Text = text,
+            MessageKey = messageKey,
             Url = _url,
             Sent = Volatile.Read(ref _sent),
             Received = Volatile.Read(ref _received),
             SubProtocol = _subProtocol,
         };
 
-        private void Publish(string kind, string text, object? extra) =>
+        /// <summary>回推一条会话事件。</summary>
+        /// <param name="kind">事件类型（open / message / close / error）。</param>
+        /// <param name="text">数据文本（消息正文 / 异常原文）；界面文案走 messageKey。</param>
+        /// <param name="extra">附加数据。</param>
+        /// <param name="messageKey">界面文案词条键（文案归前端）。</param>
+        /// <param name="messageParams">词条命名参数。</param>
+        private void Publish(
+            string kind,
+            string? text,
+            object? extra,
+            string? messageKey = null,
+            object? messageParams = null) =>
             _hub.Publish(HostMessageNames.ApiClientWs, new
             {
                 sessionId = _id,
                 kind,
                 text,
+                messageKey,
+                messageParams,
                 sent = Volatile.Read(ref _sent),
                 received = Volatile.Read(ref _received),
                 extra,

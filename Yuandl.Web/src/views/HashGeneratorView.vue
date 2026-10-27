@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
@@ -117,7 +118,7 @@ async function pasteTo(field: TargetField): Promise<void> {
     ElMessage.error(
       t('pages.hashGenerator.pasteFailed', {
         field: fieldLabel(field),
-        msg: cause instanceof Error ? cause.message : String(cause),
+        msg: formatHostError(cause),
       }),
     )
   }
@@ -150,7 +151,7 @@ async function openFileTo(field: TargetField): Promise<void> {
   } catch (cause: unknown) {
     ElMessage.error(
       t('pages.hashGenerator.readFailed', {
-        msg: cause instanceof Error ? cause.message : String(cause),
+        msg: formatHostError(cause),
       }),
     )
   }
@@ -170,7 +171,7 @@ async function copy(text: string): Promise<void> {
   } catch (cause: unknown) {
     ElMessage.error(
       t('pages.hashGenerator.copyFailed', {
-        msg: cause instanceof Error ? cause.message : String(cause),
+        msg: formatHostError(cause),
       }),
     )
   }
@@ -229,7 +230,7 @@ watch(
       } catch (cause: unknown) {
         ElMessage.error(
           t('pages.hashGenerator.calcFailed', {
-            msg: cause instanceof Error ? cause.message : String(cause),
+            msg: formatHostError(cause),
           }),
         )
       }
@@ -268,7 +269,7 @@ async function openFileForBytes(): Promise<void> {
   } catch (cause: unknown) {
     ElMessage.error(
       t('pages.hashGenerator.fileHashFailed', {
-        msg: cause instanceof Error ? cause.message : String(cause),
+        msg: formatHostError(cause),
       }),
     )
   }

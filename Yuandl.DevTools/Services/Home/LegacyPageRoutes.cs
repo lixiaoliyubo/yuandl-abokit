@@ -15,10 +15,11 @@ namespace Yuandl.DevTools.Services.Home;
 /// 该跳到哪条路由才能推消息给前端；若映射只在前端，热键就成了「注册了但不知道跳哪」。
 /// </para>
 /// <para>
-/// <b>为什么不用 <see cref="Models.NavItem"/> 加字段</b>：那要同时改 54 条导航项。
-/// 收进一张表 + 一条交叉校验
-/// （e2e 断言本表每条 <c>Route</c> 都真实存在于前端路由表与 <see cref="Models.NavItems"/>），
-/// 比散在 54 行里更不容易漂移。
+/// <b>为什么不用「导航项加字段」的做法</b>：菜单结构已移交前端
+/// （<c>Yuandl.Web/src/navigation/menu.ts</c>），宿主不再持有路由清单；
+/// 而热键注册发生在宿主，必须在这里独立维护一张「页面类名 → 路由」表。
+/// 收进一张表 + 一条交叉校验（<c>Yuandl.Web/tools/check-menu-consistency.cjs</c>
+/// 校验前端路由表与菜单一致），比散在各处更不容易漂移。
 /// </para>
 /// <para>
 /// 🔴 <b>「页面是否有路由映射」决定热键是否注册</b>：表里查不到的类名
@@ -111,6 +112,7 @@ internal static class LegacyPageRoutes
 
         // ---- Node ----
         ["HomePage"] = "/",
+        ["SettingsPage"] = "/settings",
     };
 
     /// <summary>

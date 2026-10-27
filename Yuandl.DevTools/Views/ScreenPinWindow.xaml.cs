@@ -1,8 +1,9 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using Yuandl.DevTools.Interop;
+using Yuandl.DevTools.Services.Shell;
 
 namespace Yuandl.DevTools.Views;
 
@@ -63,6 +64,13 @@ public partial class ScreenPinWindow : Window
         PinImage.Source = image;
         PinImage.Width = image.PixelWidth;
         PinImage.Height = image.PixelHeight;
+
+        // 原生窗口文案一律取前端推来的快照（宿主不维护 i18n 资源）
+        NativeShellText text = NativeShellText.Current;
+        PinTopmostButton.ToolTip = text.PinTopmost;
+        PinMaximizeButton.ToolTip = text.Maximize;
+        PinMinimizeButton.ToolTip = text.Minimize;
+        PinCloseButton.ToolTip = text.Close;
 
         // 钉在截图时的原位（物理坐标；见类注释的 DPI 说明）
         _imageLeftDip = physicalRect.Left;
@@ -202,7 +210,9 @@ public partial class ScreenPinWindow : Window
     {
         Topmost = !Topmost;
         PinTopmostButton.Content = Topmost ? "\uE840" : "\uE718";
-        PinTopmostButton.ToolTip = Topmost ? "取消置顶" : "置顶";
+        PinTopmostButton.ToolTip = Topmost
+            ? NativeShellText.Current.PinUntopmost
+            : NativeShellText.Current.PinTopmost;
     }
 
     private void OnMaximizeClick(object sender, RoutedEventArgs e)
@@ -261,7 +271,7 @@ public partial class ScreenPinWindow : Window
         Left = _imageLeftDip;
 
         PinMaximizeButton.Content = "\uE923";
-        PinMaximizeButton.ToolTip = "还原";
+        PinMaximizeButton.ToolTip = NativeShellText.Current.Restore;
 
         PlaceBar();
     }
@@ -281,7 +291,7 @@ public partial class ScreenPinWindow : Window
         Left = _imageLeftDip;
 
         PinMaximizeButton.Content = "\uE922";
-        PinMaximizeButton.ToolTip = "最大化";
+        PinMaximizeButton.ToolTip = NativeShellText.Current.Maximize;
 
         PlaceBar();
     }

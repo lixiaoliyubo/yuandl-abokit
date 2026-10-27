@@ -81,7 +81,7 @@ internal sealed class TrayIcon : IDisposable
 
         if (_handle == IntPtr.Zero)
         {
-            throw new InvalidOperationException("消息源没有有效的窗口句柄。");
+            throw new InvalidOperationException("The message source has no valid window handle.");
         }
 
         _source.AddHook(WndProc);
@@ -105,6 +105,22 @@ internal sealed class TrayIcon : IDisposable
     /// <summary>左键单击（含双击）。</summary>
     public event EventHandler? Activated;
 
+    /// <summary>
+    /// 右键菜单的三项文案。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 由调用方按当前界面语言设置（文案的唯一来源在前端词条，
+    /// 见 <c>Services/Shell/NativeShellText.cs</c>）；这里的默认值只用于兜底。
+    /// 菜单是**每次右键现建**的，所以改字段后下一次右键即生效。
+    /// </remarks>
+    public string MenuShowText { get; set; } = "Show the main window";
+
+    /// <inheritdoc cref="MenuShowText"/>
+    public string MenuHideText { get; set; } = "Hide to the tray";
+
+    /// <inheritdoc cref="MenuShowText"/>
+    public string MenuExitText { get; set; } = "Exit";
+
     /// <summary>菜单：显示主窗口。</summary>
     public event EventHandler? ShowRequested;
 
@@ -117,6 +133,25 @@ internal sealed class TrayIcon : IDisposable
     /// <summary>托盘图标当前是否显示。</summary>
     public bool IsVisible => _visible;
 
+    /// <summary>
+    /// 鼠标悬停时的提示文本（界面文案由前端词条推送，宿主不维护文案）。
+    /// 图标已显示时立即下发一次 Modify，切换语言即时生效。
+    /// </summary>
+    public string Tooltip
+    {
+        get => _data.szTip;
+        set
+        {
+            _data.szTip = Truncate(value, 127);
+            if (_visible && !_disposed)
+            {
+                _data.uFlags = NIF_TIP;
+                NativeMethods.Shell_NotifyIcon(NIM_MODIFY, ref _data);
+                _data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+            }
+        }
+    }
+
     /// <summary>添加 / 移除托盘图标。</summary>
     /// <returns>操作是否成功；失败时 <paramref name="error"/> 给出 Win32 错误。</returns>
     public bool SetVisible(bool visible, out string? error)
@@ -125,7 +160,7 @@ internal sealed class TrayIcon : IDisposable
 
         if (_disposed)
         {
-            error = "托盘图标已释放";
+            error = "The tray icon has been disposed";
             return false;
         }
 
@@ -140,8 +175,8 @@ internal sealed class TrayIcon : IDisposable
         {
             int code = Marshal.GetLastWin32Error();
             error = visible
-                ? $"添加托盘图标失败（Win32 错误 {code}）"
-                : $"移除托盘图标失败（Win32 错误 {code}）";
+                ? $"Failed to add the tray icon (Win32 error {code})"
+                : $"Failed to remove the tray icon (Win32 error {code})";
             return false;
         }
 
@@ -267,10 +302,10 @@ internal sealed class TrayIcon : IDisposable
 
         try
         {
-            NativeMethods.AppendMenu(menu, MF_STRING, CommandShow, "显示主窗口");
-            NativeMethods.AppendMenu(menu, MF_STRING, CommandHide, "隐藏到托盘");
+            NativeMethods.AppendMenu(menu, MF_STRING, CommandShow, MenuShowText);
+            NativeMethods.AppendMenu(menu, MF_STRING, CommandHide, MenuHideText);
             NativeMethods.AppendMenu(menu, MF_SEPARATOR, IntPtr.Zero, null);
-            NativeMethods.AppendMenu(menu, MF_STRING, CommandExit, "退出");
+            NativeMethods.AppendMenu(menu, MF_STRING, CommandExit, MenuExitText);
 
             if (!NativeMethods.GetCursorPos(out POINT point))
             {

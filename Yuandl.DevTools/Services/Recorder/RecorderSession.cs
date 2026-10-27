@@ -109,13 +109,14 @@ internal sealed class RecorderSession : IDisposable
         {
             if (_phase is RecorderPhase.Recording or RecorderPhase.Paused)
             {
-                throw new InvalidOperationException("已有录制会话在进行中。");
+                // 受控标识符：文案由前端词条渲染
+                throw new InvalidOperationException("sessionBusy");
             }
 
             if (File.Exists(options.SaveFilePath))
             {
-                // 旧 OnStartRecording：File.Exists → Notification.Warning("友情提示","文件已经存在") 并中止
-                throw new IOException("文件已经存在");
+                // 旧 OnStartRecording：File.Exists → 提示文件已存在并中止
+                throw new IOException("fileExists");
             }
 
             _options = options;

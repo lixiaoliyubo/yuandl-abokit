@@ -1,10 +1,9 @@
 <script setup lang="ts">
-
 import { computed, onBeforeUnmount, onMounted, reactive } from "vue";
 import { ElMessage } from "element-plus";
 import { useI18n } from "vue-i18n";
 import { HostCallError, hostApi, isDomainAvailable } from "@/api/host";
-import { onHostEvent } from "@/api/bridge";
+import { onHostEvent, formatHostError } from "@/api/bridge";
 import {
   HostMessageNames,
   type DbSyncCompletedPayload,
@@ -16,6 +15,7 @@ import type {
   DatabaseConnectionConfigDto,
   DatabaseSyncConfigDto,
   DatabaseTypeValue,
+  DifferenceSummaryDto,
   SyncContentValue,
   SyncModeValue,
   SyncStatusValue,
@@ -23,7 +23,7 @@ import type {
 } from "@/types/host";
 defineOptions({ name: "debugging-database-sync" });
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 
 /**
  * 数据库同步
@@ -81,14 +81,13 @@ const STATUS_COMPLETED = 2;
  * 🔴 `|` 是 vue-i18n 的复数分隔符 —— 不能写在词条里（会被截断）。
  *    所以拆成「描述 / 匹配式」四条无竖线词条，这里再 `join('|')` 拼回。
  */
-const RESTORE_FILTER = computed(
-  () =>
-    [
-      t("pages.databaseSync.filterDbBackupDesc"),
-      t("pages.databaseSync.filterDbBackupPattern"),
-      t("pages.databaseSync.filterAllDesc"),
-      t("pages.databaseSync.filterAllPattern"),
-    ].join("|"),
+const RESTORE_FILTER = computed(() =>
+  [
+    t("pages.databaseSync.filterDbBackupDesc"),
+    t("pages.databaseSync.filterDbBackupPattern"),
+    t("pages.databaseSync.filterAllDesc"),
+    t("pages.databaseSync.filterAllPattern"),
+  ].join("|"),
 );
 
 /** 「源 / 目标」两栏（数据驱动） */
@@ -103,9 +102,22 @@ interface CompareState {
   visible: boolean;
   sourceDatabaseInfo: string;
   targetDatabaseInfo: string;
-  differenceSummary: string;
+  /** 差异统计（宿主只回计数，句子由前端按语言拼） */
+  differenceSummary: DifferenceSummaryDto;
   /** el-tree 需要的 `{ label, children }` 形态，另带渲染用的明细字段 */
   tree: unknown[];
+}
+
+/** 空统计（宿主返回缺字段时的兜底，避免模板取到 undefined）。 */
+function emptyDiffSummary(): DifferenceSummaryDto {
+  return {
+    addedTables: 0,
+    removedTables: 0,
+    modifiedTables: 0,
+    addedColumns: 0,
+    removedColumns: 0,
+    modifiedColumns: 0,
+  };
 }
 
 const state = reactive({
@@ -136,7 +148,7 @@ const state = reactive({
     visible: false,
     sourceDatabaseInfo: "",
     targetDatabaseInfo: "",
-    differenceSummary: "",
+    differenceSummary: emptyDiffSummary(),
     tree: [],
   } as CompareState,
 });
@@ -146,12 +158,21 @@ let unsubscribers: Array<() => void> = [];
 const isSyncing = computed(() => state.selectedTask?.status === STATUS_SYNCING);
 /** 状态栏文案（还没写过任何状态时显示「就绪」） */
 const statusText = computed(() =>
-  state.statusTouched ? state.statusMessage : t("pages.databaseSync.statusReady"),
+  state.statusTouched
+    ? state.statusMessage
+    : t("pages.databaseSync.statusReady"),
+);
+/** 差异统计文案：宿主只回计数，句子在这里按当前语言拼 */
+const differenceSummaryText = computed(() =>
+  t("pages.databaseSync.diffSummaryText", {
+    ...state.compare.differenceSummary,
+  }),
 );
 const canDelete = computed(
   () => !!state.selectedTask && state.selectedTask.id > 0,
 );
-const canSave = computed(() => !!(state.selectedTask?.name ?? "").trim());
+/** 有选中任务即可保存（名称允许为空，列表/提示会回退到默认占位文案） */
+const canSave = computed(() => !!state.selectedTask);
 const canTestConnection = computed(
   () => !state.isTestingConnection && !!state.selectedTask,
 );
@@ -208,18 +229,13 @@ function formatNow(): string {
 
 /** 返回错误文本。 */
 function errorText(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause);
+  return formatHostError(cause);
 }
 
 /** 取路径文件名 */
 function fileName(path: string): string {
   const parts = path.split(/[\\/]/);
   return parts[parts.length - 1] || path;
-}
-
-/** 统一把宿主失败展示出来（带的是宿主侧原始异常消息，不含本页话术） */
-function showError(cause: unknown): void {
-  ElMessage.error(errorText(cause));
 }
 
 /** 写状态栏（同时标记「已写过」，未写时状态栏显示「就绪」） */
@@ -274,7 +290,9 @@ async function loadTasks(preferredId?: number): Promise<void> {
     state.selectedTask = next ?? state.tasks[0] ?? null;
   } catch (cause) {
     // 失败时额外弹一次提示（界面不能无反馈）
-    showError(cause);
+    ElMessage.error(
+      t("pages.databaseSync.msgLoadFail", { msg: errorText(cause) }),
+    );
   }
 }
 
@@ -291,7 +309,9 @@ async function addTask(): Promise<void> {
     state.tasks.push(result.task);
     state.selectedTask = result.task;
   } catch (cause) {
-    showError(cause);
+    ElMessage.error(
+      t("pages.databaseSync.msgAddFail", { msg: errorText(cause) }),
+    );
   }
 }
 
@@ -310,7 +330,9 @@ async function deleteTask(): Promise<void> {
     }
     await loadTasks();
   } catch (cause) {
-    showError(cause);
+    ElMessage.error(
+      t("pages.databaseSync.msgDeleteFail", { msg: errorText(cause) }),
+    );
   }
 }
 
@@ -461,9 +483,13 @@ async function backupDatabase(which: "source" | "target"): Promise<void> {
       pickConfig(task, which),
       picked.path,
     );
-    setStatus(t("pages.databaseSync.msgBackupOk", { db, path: result.filePath }));
+    setStatus(
+      t("pages.databaseSync.msgBackupOk", { db, path: result.filePath }),
+    );
   } catch (cause) {
-    setStatus(t("pages.databaseSync.msgBackupFail", { db, msg: errorText(cause) }));
+    setStatus(
+      t("pages.databaseSync.msgBackupFail", { db, msg: errorText(cause) }),
+    );
   }
 }
 
@@ -502,13 +528,53 @@ async function restoreDatabase(which: "source" | "target"): Promise<void> {
     await hostApi.dbSync.restore(pickConfig(task, which), backupFilePath);
     setStatus(t("pages.databaseSync.msgRestoreOk", { db }));
   } catch (cause) {
-    setStatus(t("pages.databaseSync.msgRestoreFail", { db, msg: errorText(cause) }));
+    setStatus(
+      t("pages.databaseSync.msgRestoreFail", { db, msg: errorText(cause) }),
+    );
   }
 }
 
 // ---------------------------------------------------------------------------
 // 差异对比
 // ---------------------------------------------------------------------------
+
+/** 差异状态 → 本地化文案（宿主只回 added / removed / modified / same 标识） */
+function statusLabel(status: string): string {
+  const key = `pages.databaseSync.compareStatus.${status}`;
+  return status && te(key) ? t(key) : status;
+}
+
+/**
+ * 差异明细 → 本地化文案。
+ *
+ * - `targetMissing` / `sourceMissing`：固定句（"目标/源库中不存在"）；
+ * - `changed`：按属性逐条渲染「标签: 源 → 目标」，源/目标值都是数据。
+ */
+function diffText(node: {
+  detailKind?: string;
+  detailFields?: Array<{
+    key: string;
+    source?: string | null;
+    target?: string | null;
+  }>;
+}): string {
+  const kind = node.detailKind ?? "";
+  if (kind === "targetMissing" || kind === "sourceMissing") {
+    const key = `pages.databaseSync.compareDetail.${kind}`;
+    return te(key) ? t(key) : "";
+  }
+  if (kind !== "changed") {
+    return "";
+  }
+  return (node.detailFields ?? [])
+    .map((field) => {
+      const key = `pages.databaseSync.compareField.${field.key}`;
+      return te(key)
+        ? t(key, { source: field.source ?? "", target: field.target ?? "" })
+        : field.key;
+    })
+    .join("; ");
+}
 
 /**
  * 表/列差异 → el-tree 数据。
@@ -519,30 +585,20 @@ function toTreeData(tables: TableDifferenceDto[]): unknown[] {
   return tables.map((table, tableIndex) => ({
     key: `t-${tableIndex}-${table.tableName}`,
     kind: "table",
-    label: t("pages.databaseSync.treeTableLabel", {
-      name: table.tableName,
-      status: table.status,
-      diff: table.differenceDetails,
-    }),
     tableName: table.tableName,
     status: table.status,
-    differenceDetails: table.differenceDetails,
+    detailKind: table.detailKind,
+    detailFields: table.detailFields ?? [],
     children: (table.columnDifferences ?? []).map(
       (column: ColumnDifferenceDto, columnIndex: number) => ({
         key: `c-${tableIndex}-${columnIndex}-${column.columnName}`,
         kind: "column",
-        label: t("pages.databaseSync.treeColumnLabel", {
-          name: column.columnName,
-          status: column.status,
-          source: column.sourceType,
-          target: column.targetType,
-          diff: column.differenceDetails,
-        }),
         columnName: column.columnName,
         status: column.status,
+        detailKind: column.detailKind,
+        detailFields: column.detailFields ?? [],
         sourceType: column.sourceType,
         targetType: column.targetType,
-        differenceDetails: column.differenceDetails,
       }),
     ),
   }));
@@ -552,7 +608,8 @@ function toTreeData(tables: TableDifferenceDto[]): unknown[] {
 function applyComparison(result: ComparisonResultDto): void {
   state.compare.sourceDatabaseInfo = result.sourceDatabaseInfo;
   state.compare.targetDatabaseInfo = result.targetDatabaseInfo;
-  state.compare.differenceSummary = result.differenceSummary;
+  state.compare.differenceSummary =
+    result.differenceSummary ?? emptyDiffSummary();
   state.compare.tree = toTreeData(result.tableDifferences ?? []);
 }
 
@@ -590,7 +647,9 @@ async function compareDatabases(): Promise<void> {
     ) {
       setStatus(t("pages.databaseSync.msgTargetUnreachable"));
     } else {
-      setStatus(t("pages.databaseSync.msgCompareFail", { msg: errorText(cause) }));
+      setStatus(
+        t("pages.databaseSync.msgCompareFail", { msg: errorText(cause) }),
+      );
     }
   }
 }
@@ -629,8 +688,11 @@ async function startSync(): Promise<void> {
   } catch (cause) {
     // 失败时回滚状态并提示
     task.status = STATUS_WAITING;
-    setStatus(t("pages.databaseSync.msgStartFail", { msg: errorText(cause) }));
-    showError(cause);
+    const message = t("pages.databaseSync.msgStartFail", {
+      msg: errorText(cause),
+    });
+    setStatus(message);
+    ElMessage.error(message);
   }
 }
 
@@ -644,7 +706,9 @@ async function stopSync(): Promise<void> {
   try {
     await hostApi.dbSync.stopSync(state.runningTaskId);
   } catch (cause) {
-    showError(cause);
+    ElMessage.error(
+      t("pages.databaseSync.msgStopFail", { msg: errorText(cause) }),
+    );
     return;
   }
 
@@ -674,9 +738,26 @@ function onProgress(payload: DbSyncProgressPayload): void {
   state.totalRows = payload.totalRows;
   state.syncedRows = payload.syncedRows;
   state.currentTableName = payload.currentTableName ?? "";
-  // `Message` 为空时直接落空串到状态栏
-  // 🔴 宿主回推的文案是**宿主侧产生的数据**，不翻译（与 Socket 页一致）
-  setStatus(payload.message ?? "");
+  setStatus(
+    renderHostText(payload.messageKey, payload.messageParams, payload.message),
+  );
+}
+
+/**
+ * 渲染宿主回推的文案。
+ *
+ * 宿主只回 `messageKey + 参数`（文案归前端）；没有 key 时 `message`
+ * 是异常原文（属数据，原样显示不翻译）。
+ */
+function renderHostText(
+  messageKey?: string | null,
+  params?: Record<string, string> | null,
+  message?: string | null,
+): string {
+  if (messageKey && te(messageKey)) {
+    return t(messageKey, params ?? {});
+  }
+  return message ?? "";
 }
 
 /**
@@ -705,11 +786,15 @@ function onCompleted(payload: DbSyncCompletedPayload): void {
     setStatus(
       payload.status === STATUS_COMPLETED
         ? t("pages.databaseSync.msgCompleted", {
-            name: payload.taskName,
+            name: payload.taskName || t("pages.databaseSync.defaultTaskName"),
             time: formatNow(),
           })
         : t("pages.databaseSync.msgFailed", {
-            msg: payload.message,
+            msg: renderHostText(
+              payload.messageKey,
+              payload.messageParams,
+              payload.message,
+            ),
             time: formatNow(),
           }),
     );
@@ -797,8 +882,12 @@ onBeforeUnmount(() => {
             :class="{ 'is-active': task.id === state.selectedTask?.id }"
             @click="selectTask(task)"
           >
-            <div class="task-name">{{ task.name }}</div>
-            <div class="task-desc">{{ task.description }}</div>
+            <div class="task-name">
+              {{ task.name || t("pages.databaseSync.defaultTaskName") }}
+            </div>
+            <div class="task-desc">
+              {{ task.description || t("pages.databaseSync.defaultTaskDesc") }}
+            </div>
             <div class="task-time">
               {{ t("pages.databaseSync.lastSync")
               }}{{ formatDateTime(task.lastSyncTime) }}
@@ -815,28 +904,38 @@ onBeforeUnmount(() => {
         <!-- 基本信息 -->
         <el-card class="block" shadow="never">
           <template #header>
-            <span class="block-title">{{ t("pages.databaseSync.sectionBasic") }}</span>
+            <span class="block-title">{{
+              t("pages.databaseSync.sectionBasic")
+            }}</span>
           </template>
 
           <template v-if="state.selectedTask">
             <div class="form-row">
-              <span class="form-label">{{ t("pages.databaseSync.labelTaskName") }}</span>
+              <span class="form-label">{{
+                t("pages.databaseSync.labelTaskName")
+              }}</span>
               <el-input
                 v-model="state.selectedTask.name"
                 class="form-control-wide"
+                :placeholder="t('pages.databaseSync.defaultTaskName')"
               />
             </div>
 
             <div class="form-row">
-              <span class="form-label">{{ t("pages.databaseSync.labelTaskDesc") }}</span>
+              <span class="form-label">{{
+                t("pages.databaseSync.labelTaskDesc")
+              }}</span>
               <el-input
                 v-model="state.selectedTask.description"
                 class="form-control-wide"
+                :placeholder="t('pages.databaseSync.defaultTaskDesc')"
               />
             </div>
 
             <div class="form-row">
-              <span class="form-label">{{ t("pages.databaseSync.labelSyncMode") }}</span>
+              <span class="form-label">{{
+                t("pages.databaseSync.labelSyncMode")
+              }}</span>
               <div class="form-control">
                 <el-radio-group v-model="state.selectedTask.syncMode">
                   <el-radio
@@ -855,13 +954,17 @@ onBeforeUnmount(() => {
                     :max="1440"
                     controls-position="right"
                   />
-                  <span class="unit">{{ t("pages.databaseSync.unitMinutes") }}</span>
+                  <span class="unit">{{
+                    t("pages.databaseSync.unitMinutes")
+                  }}</span>
                 </template>
               </div>
             </div>
 
             <div class="form-row">
-              <span class="form-label">{{ t("pages.databaseSync.labelSyncContent") }}</span>
+              <span class="form-label">{{
+                t("pages.databaseSync.labelSyncContent")
+              }}</span>
               <div class="form-control">
                 <el-radio-group v-model="state.selectedTask.syncContent">
                   <el-radio
@@ -883,7 +986,9 @@ onBeforeUnmount(() => {
         <!-- 数据库配置：源 | 目标 -->
         <el-card class="block" shadow="never">
           <template #header>
-            <span class="block-title">{{ t("pages.databaseSync.sectionDbConfig") }}</span>
+            <span class="block-title">{{
+              t("pages.databaseSync.sectionDbConfig")
+            }}</span>
           </template>
 
           <div v-if="dbColumns.length" class="db-grid">
@@ -894,7 +999,9 @@ onBeforeUnmount(() => {
                 <div class="db-column-title">{{ column.title }}</div>
 
                 <div class="field-grid">
-                  <span class="field-label">{{ t("pages.databaseSync.labelDbType") }}</span>
+                  <span class="field-label">{{
+                    t("pages.databaseSync.labelDbType")
+                  }}</span>
                   <el-select
                     v-model="column.config.databaseType"
                     class="field-control"
@@ -907,13 +1014,17 @@ onBeforeUnmount(() => {
                     />
                   </el-select>
 
-                  <span class="field-label">{{ t("pages.databaseSync.labelServer") }}</span>
+                  <span class="field-label">{{
+                    t("pages.databaseSync.labelServer")
+                  }}</span>
                   <el-input
                     v-model="column.config.server"
                     class="field-control"
                   />
 
-                  <span class="field-label">{{ t("pages.databaseSync.labelPort") }}</span>
+                  <span class="field-label">{{
+                    t("pages.databaseSync.labelPort")
+                  }}</span>
                   <el-input-number
                     v-model="column.config.port"
                     class="field-control"
@@ -922,19 +1033,25 @@ onBeforeUnmount(() => {
                     controls-position="right"
                   />
 
-                  <span class="field-label">{{ t("pages.databaseSync.labelDatabase") }}</span>
+                  <span class="field-label">{{
+                    t("pages.databaseSync.labelDatabase")
+                  }}</span>
                   <el-input
                     v-model="column.config.database"
                     class="field-control"
                   />
 
-                  <span class="field-label">{{ t("pages.databaseSync.labelUsername") }}</span>
+                  <span class="field-label">{{
+                    t("pages.databaseSync.labelUsername")
+                  }}</span>
                   <el-input
                     v-model="column.config.username"
                     class="field-control"
                   />
 
-                  <span class="field-label">{{ t("pages.databaseSync.labelPassword") }}</span>
+                  <span class="field-label">{{
+                    t("pages.databaseSync.labelPassword")
+                  }}</span>
                   <el-input
                     v-model="column.config.password"
                     class="field-control"
@@ -985,7 +1102,9 @@ onBeforeUnmount(() => {
         <!-- 同步进度 -->
         <el-card class="block" shadow="never">
           <template #header>
-            <span class="block-title">{{ t("pages.databaseSync.sectionProgress") }}</span>
+            <span class="block-title">{{
+              t("pages.databaseSync.sectionProgress")
+            }}</span>
           </template>
 
           <div v-if="state.selectedTask" class="ops-row">
@@ -1027,19 +1146,27 @@ onBeforeUnmount(() => {
 
           <div class="progress-grid">
             <div class="progress-item">
-              <span class="progress-label">{{ t("pages.databaseSync.labelTableProgress") }}</span>
+              <span class="progress-label">{{
+                t("pages.databaseSync.labelTableProgress")
+              }}</span>
               <span>{{ state.completedTables }}/{{ state.totalTables }}</span>
             </div>
             <div class="progress-item">
-              <span class="progress-label">{{ t("pages.databaseSync.labelRowProgress") }}</span>
+              <span class="progress-label">{{
+                t("pages.databaseSync.labelRowProgress")
+              }}</span>
               <span>{{ state.syncedRows }}/{{ state.totalRows }}</span>
             </div>
             <div class="progress-item">
-              <span class="progress-label">{{ t("pages.databaseSync.labelCurrentTable") }}</span>
+              <span class="progress-label">{{
+                t("pages.databaseSync.labelCurrentTable")
+              }}</span>
               <span>{{ state.currentTableName }}</span>
             </div>
             <div class="progress-item">
-              <span class="progress-label">{{ t("pages.databaseSync.labelOverallProgress") }}</span>
+              <span class="progress-label">{{
+                t("pages.databaseSync.labelOverallProgress")
+              }}</span>
               <span>{{ state.overallProgress.toFixed(2) }}%</span>
             </div>
           </div>
@@ -1056,21 +1183,29 @@ onBeforeUnmount(() => {
     >
       <div class="compare-body">
         <div class="compare-row">
-          <span class="compare-label">{{ t("pages.databaseSync.labelSourceDb") }}</span>
+          <span class="compare-label">{{
+            t("pages.databaseSync.labelSourceDb")
+          }}</span>
           <span>{{ state.compare.sourceDatabaseInfo }}</span>
         </div>
         <div class="compare-row">
-          <span class="compare-label">{{ t("pages.databaseSync.labelTargetDb") }}</span>
+          <span class="compare-label">{{
+            t("pages.databaseSync.labelTargetDb")
+          }}</span>
           <span>{{ state.compare.targetDatabaseInfo }}</span>
         </div>
         <div class="compare-row">
-          <span class="compare-label">{{ t("pages.databaseSync.labelDiffSummary") }}</span>
-          <span>{{ state.compare.differenceSummary }}</span>
+          <span class="compare-label">{{
+            t("pages.databaseSync.labelDiffSummary")
+          }}</span>
+          <span>{{ differenceSummaryText }}</span>
         </div>
 
         <el-divider />
 
-        <div class="compare-subtitle">{{ t("pages.databaseSync.compareSubtitle") }}</div>
+        <div class="compare-subtitle">
+          {{ t("pages.databaseSync.compareSubtitle") }}
+        </div>
         <el-tree
           class="compare-tree"
           :data="state.compare.tree"
@@ -1082,15 +1217,21 @@ onBeforeUnmount(() => {
           <template #default="{ data }">
             <span v-if="data.kind === 'table'" class="tree-table-node">
               <span class="tree-strong">{{ data.tableName }}</span>
-              <span>{{ t("pages.databaseSync.treeStatus") }} {{ data.status }}</span>
-              <span>{{ t("pages.databaseSync.treeDiff") }} {{ data.differenceDetails }}</span>
+              <span
+                >{{ t("pages.databaseSync.treeStatus") }}
+                {{ statusLabel(data.status) }}</span
+              >
+              <span v-if="diffText(data)"
+                >{{ t("pages.databaseSync.treeDiff") }}
+                {{ diffText(data) }}</span
+              >
             </span>
             <span v-else class="tree-column-node">
               <span class="tree-branch">└─</span>
               <span>{{ data.columnName }}</span>
-              <span>{{ data.status }}</span>
+              <span>{{ statusLabel(data.status) }}</span>
               <span>{{ data.sourceType }} → {{ data.targetType }}</span>
-              <span>{{ data.differenceDetails }}</span>
+              <span v-if="diffText(data)">{{ diffText(data) }}</span>
             </span>
           </template>
         </el-tree>

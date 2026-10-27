@@ -7,7 +7,7 @@ import { CopyDocument, Delete, Position } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import RowActionMenu from '@/components/RowActionMenu.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
-import { onHostEvent } from '@/api/bridge'
+import { onHostEvent, formatHostError } from '@/api/bridge'
 import { HostMessageNames, type RegistryScanDonePayload, type RegistryScanResultPayload } from '@/api/messages'
 defineOptions({ name: "management-registry-scan" });
 
@@ -89,7 +89,7 @@ function selectedRoots(): string[] {
 
 /** 异常转可读文本（宿主错误常带英文原文，原样透出给用户排查） */
 function errorText(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
+  return formatHostError(cause)
 }
 
 /** 响应扫描事件。 */

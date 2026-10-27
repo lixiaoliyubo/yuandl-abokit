@@ -398,7 +398,7 @@ public class DeviceInfoService : IDeviceInfoService
             await Task.Delay(3000); // 间隔 3 秒轮询
         }
 
-        throw new TimeoutException("未找到匹配的 AVD 设备");
+        throw new TimeoutException("No matching AVD device found");
     }
 
     /// <summary>

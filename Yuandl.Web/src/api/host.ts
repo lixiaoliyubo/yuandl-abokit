@@ -80,7 +80,6 @@ import type {
   KeytoolPathResult,
   MqttClientStateResult,
   MqttServerClientsResult,
-  NavigationResult,
   MqttServerStateResult,
   MouseKeyPlayResult,
   MouseKeyRecordResult,
@@ -91,8 +90,10 @@ import type {
   NetworkMode,
   NewWindowResult,
   OpenExternalResult,
+  CleanJunkResult,
   OptimizeApplyResult,
   OptimizeSettingsResult,
+  OptimizeUndoResult,
   OptimizeSystemTool,
   PingResult,
   PickerOverlayResult,
@@ -158,9 +159,23 @@ import type {
   SshTransferResult,
   SshSessionInfo,
   EnvWriteResult,
-} from '@/types/host'
-import type { AdbApkPayload, AdbDevicePayload, AdbEnvCheckPayload, GifStatePayload, MusicCloudSearchPayload, MusicSongPayload, MusicStatePayload, RecorderDevicesPayload, RecorderStartResult, RecorderStatePayload, TtsStatePayload, TtsVoicePayload } from '@/api/messages'
-import { invokeDomain, isDomainAvailable } from '@/api/bridge'
+} from "@/types/host";
+import type {
+  AdbApkPayload,
+  AdbDevicePayload,
+  AdbEnvCheckPayload,
+  AdbLogEntryPayload,
+  GifStatePayload,
+  MusicCloudSearchPayload,
+  MusicSongPayload,
+  MusicStatePayload,
+  RecorderDevicesPayload,
+  RecorderStartResult,
+  RecorderStatePayload,
+  TtsStatePayload,
+  TtsVoicePayload,
+} from "@/api/messages";
+import { invokeDomain, isDomainAvailable } from "@/api/bridge";
 
 /**
  * 宿主能力客户端（按域分组，与 C# 侧一一对应，方案 §5.1）
@@ -174,23 +189,24 @@ export const hostApi = {
   shell: {
     /** 连通性自检 */
     async ping(message: string): Promise<PingResult> {
-      return invokeDomain<PingResult>('shell', 'Ping', [message])
+      return invokeDomain<PingResult>("shell", "Ping", [message]);
     },
 
     /** 获取宿主与环境信息 */
     async getHostInfo(): Promise<HostInfo> {
-      return invokeDomain<HostInfo>('shell', 'GetHostInfo')
+      return invokeDomain<HostInfo>("shell", "GetHostInfo");
     },
 
     /**
-     * 获取侧边导航树（分组 → 子项）。
+     * 把**原生壳文案**推给宿主（WPF 标题栏 tooltip / 托盘菜单 / 状态栏）。
      *
-     * 菜单的「唯一权威」是宿主侧 `Models/NavItem.cs`（同时被全局热键与
-     * `LegacyPageRoutes` 对账消费），前端只渲染、不维护第二份。
-     * 新增页面因此只需改宿主一处。
+     * 🔴 宿主不维护自己的 i18n 资源：界面语言由前端切换，切完把整包文案推过去，
+     *    宿主只保存快照并套到 WPF 控件上。
      */
-    async getNavigation(): Promise<NavigationResult> {
-      return invokeDomain<NavigationResult>('shell', 'GetNavigation')
+    async setNativeText(
+      text: Record<string, string>,
+    ): Promise<{ applied: boolean }> {
+      return invokeDomain("shell", "SetNativeText", [JSON.stringify(text)]);
     },
   },
 
@@ -198,12 +214,12 @@ export const hostApi = {
   file: {
     /** 返回是否存在。 */
     async exists(path: string): Promise<FileExistsResult> {
-      return invokeDomain<FileExistsResult>('file', 'Exists', [path])
+      return invokeDomain<FileExistsResult>("file", "Exists", [path]);
     },
 
     /** 读取文本。 */
     async readText(path: string): Promise<FileReadResult> {
-      return invokeDomain<FileReadResult>('file', 'ReadText', [path])
+      return invokeDomain<FileReadResult>("file", "ReadText", [path]);
     },
 
     /**
@@ -212,12 +228,15 @@ export const hostApi = {
      * 与 `readText` 的区别：后者按文本解码，二进制内容会被损坏。
      */
     async readBase64(path: string): Promise<FileReadBase64Result> {
-      return invokeDomain<FileReadBase64Result>('file', 'ReadBase64', [path])
+      return invokeDomain<FileReadBase64Result>("file", "ReadBase64", [path]);
     },
 
     /** 写入文本。 */
     async writeText(path: string, content: string): Promise<FileWriteResult> {
-      return invokeDomain<FileWriteResult>('file', 'WriteText', [path, content])
+      return invokeDomain<FileWriteResult>("file", "WriteText", [
+        path,
+        content,
+      ]);
     },
 
     /**
@@ -227,22 +246,27 @@ export const hostApi = {
      * 否则字节会被编码器改写。桥接参数只支持字符串，故二进制一律以 Base64 传递。
      */
     async writeBase64(path: string, base64: string): Promise<FileWriteResult> {
-      return invokeDomain<FileWriteResult>('file', 'WriteBase64', [path, base64])
+      return invokeDomain<FileWriteResult>("file", "WriteBase64", [
+        path,
+        base64,
+      ]);
     },
 
     /** 列出。 */
     async list(path: string): Promise<FileListResult> {
-      return invokeDomain<FileListResult>('file', 'List', [path])
+      return invokeDomain<FileListResult>("file", "List", [path]);
     },
 
     /** 获取信息。 */
     async getInfo(path: string): Promise<FileEntry> {
-      return invokeDomain<FileEntry>('file', 'GetInfo', [path])
+      return invokeDomain<FileEntry>("file", "GetInfo", [path]);
     },
 
     /** 取系统特殊目录绝对路径 */
     async getSpecialFolder(name: string): Promise<SpecialFolderResult> {
-      return invokeDomain<SpecialFolderResult>('file', 'GetSpecialFolder', [name])
+      return invokeDomain<SpecialFolderResult>("file", "GetSpecialFolder", [
+        name,
+      ]);
     },
 
     /**
@@ -252,52 +276,88 @@ export const hostApi = {
      * 因此宿主侧耗时可能远超默认 10s 超时 —— 若用于未来场景，请评估是否放宽超时。
      */
     async pickOpen(options: FileDialogOptions = {}): Promise<FilePickResult> {
-      return invokeDomain<FilePickResult>('file', 'PickOpen', [JSON.stringify(options)])
+      return invokeDomain<FilePickResult>("file", "PickOpen", [
+        JSON.stringify(options),
+      ]);
     },
 
     /** 弹出系统"选择文件夹"对话框 */
-    async pickFolder(options: FileDialogOptions = {}): Promise<SinglePathPickResult> {
-      return invokeDomain<SinglePathPickResult>('file', 'PickFolder', [JSON.stringify(options)])
+    async pickFolder(
+      options: FileDialogOptions = {},
+    ): Promise<SinglePathPickResult> {
+      return invokeDomain<SinglePathPickResult>("file", "PickFolder", [
+        JSON.stringify(options),
+      ]);
     },
 
     /** 弹出系统"另存为"对话框 */
-    async pickSave(options: FileDialogOptions = {}): Promise<SinglePathPickResult> {
-      return invokeDomain<SinglePathPickResult>('file', 'PickSave', [JSON.stringify(options)])
+    async pickSave(
+      options: FileDialogOptions = {},
+    ): Promise<SinglePathPickResult> {
+      return invokeDomain<SinglePathPickResult>("file", "PickSave", [
+        JSON.stringify(options),
+      ]);
     },
 
     /** 枚举目录并批量计算文件哈希（MD5/SHA1/SHA256/SHA512，宿主流式 IO；大目录耗时较长，放宽超时） */
-    async hashDirectory(params: HashDirectoryParams): Promise<HashDirectoryResult> {
-      return invokeDomain<HashDirectoryResult>('file', 'HashDirectory', [JSON.stringify(params)], 600_000)
+    async hashDirectory(
+      params: HashDirectoryParams,
+    ): Promise<HashDirectoryResult> {
+      return invokeDomain<HashDirectoryResult>(
+        "file",
+        "HashDirectory",
+        [JSON.stringify(params)],
+        600_000,
+      );
     },
 
     /** 取系统可用编码列表（供"更改编码"下拉） */
     async getEncodings(): Promise<EncodingInfo[]> {
-      return invokeDomain<EncodingInfo[]>('file', 'GetEncodings')
+      return invokeDomain<EncodingInfo[]>("file", "GetEncodings");
     },
 
     /** 批量文本查找/替换/还原备份（一次调用完成，避免文件 IO 往返；大目录耗时较长，放宽超时） */
     async textReplace(params: TextReplaceParams): Promise<TextReplaceResult> {
-      return invokeDomain<TextReplaceResult>('file', 'TextReplace', [JSON.stringify(params)], 300_000)
+      return invokeDomain<TextReplaceResult>(
+        "file",
+        "TextReplace",
+        [JSON.stringify(params)],
+        300_000,
+      );
     },
 
     /** 启动批量替换（异步，进度/完成经消息通道回推），返回任务 ID */
-    async textReplaceStart(params: TextReplaceParams): Promise<{ taskId: string }> {
-      return invokeDomain<{ taskId: string }>('file', 'TextReplaceStart', [JSON.stringify(params)])
+    async textReplaceStart(
+      params: TextReplaceParams,
+    ): Promise<{ taskId: string }> {
+      return invokeDomain<{ taskId: string }>("file", "TextReplaceStart", [
+        JSON.stringify(params),
+      ]);
     },
 
     /** 取消进行中的批量替换任务 */
     async textReplaceCancel(taskId: string): Promise<{ canceled: boolean }> {
-      return invokeDomain<{ canceled: boolean }>('file', 'TextReplaceCancel', [taskId])
+      return invokeDomain<{ canceled: boolean }>("file", "TextReplaceCancel", [
+        taskId,
+      ]);
     },
 
     /** 解码证书字符串（Base64/PEM/PFX），返回详情 */
-    async decodeCertificate(data: string, password: string): Promise<CertificateResult> {
-      return invokeDomain<CertificateResult>('file', 'DecodeCertificate', [data, password])
+    async decodeCertificate(
+      data: string,
+      password: string,
+    ): Promise<CertificateResult> {
+      return invokeDomain<CertificateResult>("file", "DecodeCertificate", [
+        data,
+        password,
+      ]);
     },
 
     /** 读取证书文件并解码 */
     async parseCertificateFile(path: string): Promise<CertificateResult> {
-      return invokeDomain<CertificateResult>('file', 'ParseCertificateFile', [path])
+      return invokeDomain<CertificateResult>("file", "ParseCertificateFile", [
+        path,
+      ]);
     },
   },
 
@@ -305,22 +365,34 @@ export const hostApi = {
   native: {
     /** 用系统默认浏览器打开外部链接（仅限 http/https） */
     async openExternal(url: string): Promise<OpenExternalResult> {
-      return invokeDomain<OpenExternalResult>('native', 'OpenExternal', [url])
+      return invokeDomain<OpenExternalResult>("native", "OpenExternal", [url]);
     },
 
     /** 用系统默认程序打开本地文件或目录 */
     async openPath(path: string): Promise<{ path: string }> {
-      return invokeDomain<{ path: string }>('native', 'OpenPath', [path])
+      return invokeDomain<{ path: string }>("native", "OpenPath", [path]);
     },
 
     /** 在资源管理器中选中并显示指定文件（打开所在目录并高亮，不打开文件本身） */
     async revealInExplorer(path: string): Promise<{ revealed: boolean }> {
-      return invokeDomain<{ revealed: boolean }>('native', 'RevealInExplorer', [path])
+      return invokeDomain<{ revealed: boolean }>("native", "RevealInExplorer", [
+        path,
+      ]);
     },
 
     /** 执行 ping 测试（输出经消息通道回推），返回 taskId */
-    async ping(host: string, packetSize: number, timeout: number, tryTimes: number): Promise<{ taskId: string }> {
-      return invokeDomain<{ taskId: string }>('native', 'Ping', [host, String(packetSize), String(timeout), String(tryTimes)])
+    async ping(
+      host: string,
+      packetSize: number,
+      timeout: number,
+      tryTimes: number,
+    ): Promise<{ taskId: string }> {
+      return invokeDomain<{ taskId: string }>("native", "Ping", [
+        host,
+        String(packetSize),
+        String(timeout),
+        String(tryTimes),
+      ]);
     },
 
     /**
@@ -338,14 +410,18 @@ export const hostApi = {
       concurrency: number,
       readBanner: boolean,
     ): Promise<{ taskId: string; totalPorts: number }> {
-      return invokeDomain<{ taskId: string; totalPorts: number }>('native', 'PortScanStart', [
-        host,
-        String(startPort),
-        String(endPort),
-        String(timeoutMs),
-        String(concurrency),
-        readBanner ? 'true' : 'false',
-      ])
+      return invokeDomain<{ taskId: string; totalPorts: number }>(
+        "native",
+        "PortScanStart",
+        [
+          host,
+          String(startPort),
+          String(endPort),
+          String(timeoutMs),
+          String(concurrency),
+          readBanner ? "true" : "false",
+        ],
+      );
     },
 
     /**
@@ -355,37 +431,69 @@ export const hostApi = {
      * `openPorts` 是**截至当前的增量全量**（已发现的所有开放端口），直接渲染即可。
      */
     async portScanStatus(taskId: string): Promise<PortScanProgress> {
-      return invokeDomain<PortScanProgress>('native', 'PortScanStatus', [taskId])
+      return invokeDomain<PortScanProgress>("native", "PortScanStatus", [
+        taskId,
+      ]);
     },
 
     /** 取消当前端口扫描（没有任务时静默成功） */
     async portScanStop(): Promise<{ stopped: boolean }> {
-      return invokeDomain<{ stopped: boolean }>('native', 'PortScanStop', [])
+      return invokeDomain<{ stopped: boolean }>("native", "PortScanStop", []);
     },
 
     /** 以 Shell 方式启动外部程序（系统工具快捷启动） */
-    async shellRun(filename: string, args = '', workingDirectory = ''): Promise<{ launched: boolean }> {
-      return invokeDomain<{ launched: boolean }>('native', 'ShellRun', [filename, args, workingDirectory])
+    async shellRun(
+      filename: string,
+      args = "",
+      workingDirectory = "",
+    ): Promise<{ launched: boolean }> {
+      return invokeDomain<{ launched: boolean }>("native", "ShellRun", [
+        filename,
+        args,
+        workingDirectory,
+      ]);
     },
 
     /** 列出启动项 */
     async listStartupItems(): Promise<StartupItem[]> {
-      return invokeDomain<StartupItem[]>('native', 'ListStartupItems')
+      return invokeDomain<StartupItem[]>("native", "ListStartupItems");
     },
 
     /** 添加启动项 */
-    async addStartupItem(name: string, command: string, allUsers: boolean): Promise<{ added: boolean }> {
-      return invokeDomain<{ added: boolean }>('native', 'AddStartupItem', [name, command, String(allUsers)])
+    async addStartupItem(
+      name: string,
+      command: string,
+      allUsers: boolean,
+    ): Promise<{ added: boolean }> {
+      return invokeDomain<{ added: boolean }>("native", "AddStartupItem", [
+        name,
+        command,
+        String(allUsers),
+      ]);
     },
 
     /** 删除启动项 */
-    async deleteStartupItem(name: string, allUsers: boolean): Promise<{ deleted: boolean }> {
-      return invokeDomain<{ deleted: boolean }>('native', 'DeleteStartupItem', [name, String(allUsers)])
+    async deleteStartupItem(
+      name: string,
+      allUsers: boolean,
+    ): Promise<{ deleted: boolean }> {
+      return invokeDomain<{ deleted: boolean }>("native", "DeleteStartupItem", [
+        name,
+        String(allUsers),
+      ]);
     },
 
     /** 启用/禁用启动项 */
-    async setStartupEnabled(name: string, allUsers: boolean, enabled: boolean): Promise<{ updated: boolean }> {
-      return invokeDomain<{ updated: boolean }>('native', 'SetStartupEnabled', [name, String(allUsers), String(enabled)])
+    async setStartupEnabled(
+      name: string,
+      allUsers: boolean,
+      enabled: boolean,
+    ): Promise<{ updated: boolean }> {
+      return invokeDomain<{ updated: boolean }>("native", "SetStartupEnabled", [
+        name,
+        String(allUsers),
+        String(enabled),
+      ]);
     },
 
     /**
@@ -393,25 +501,29 @@ export const hostApi = {
      * 旧值可能位于 Policies\Explorer\Run 或 WOW6432Node 下，故须传出原注册表路径。
      */
     async modifyStartupItem(input: {
-      oldName: string
-      oldAllUsers: boolean
-      oldRegistryPath: string
-      enabled: boolean
-      newName: string
-      newPath: string
-      newArguments: string
-      newAllUsers: boolean
+      oldName: string;
+      oldAllUsers: boolean;
+      oldRegistryPath: string;
+      enabled: boolean;
+      newName: string;
+      newPath: string;
+      newArguments: string;
+      newAllUsers: boolean;
     }): Promise<{ modified: boolean }> {
-      return invokeDomain<{ modified: boolean }>('native', 'ModifyStartupItem', [
-        input.oldName,
-        String(input.oldAllUsers),
-        input.oldRegistryPath,
-        String(input.enabled),
-        input.newName,
-        input.newPath,
-        input.newArguments,
-        String(input.newAllUsers),
-      ])
+      return invokeDomain<{ modified: boolean }>(
+        "native",
+        "ModifyStartupItem",
+        [
+          input.oldName,
+          String(input.oldAllUsers),
+          input.oldRegistryPath,
+          String(input.enabled),
+          input.newName,
+          input.newPath,
+          input.newArguments,
+          String(input.newAllUsers),
+        ],
+      );
     },
 
     /**
@@ -419,52 +531,89 @@ export const hostApi = {
      * @param address 完整地址，如 `HKEY_CURRENT_USER\Software\...\Run`；也接受 HKCU/HKLM 缩写。
      */
     async openRegistryLocation(address: string): Promise<{ opened: boolean }> {
-      return invokeDomain<{ opened: boolean }>('native', 'OpenRegistryLocation', [address])
+      return invokeDomain<{ opened: boolean }>(
+        "native",
+        "OpenRegistryLocation",
+        [address],
+      );
     },
 
     /** 打开文件的系统「属性」对话框（Shell.Application 的 Properties 动词，失败降级 explorer /select） */
-    async showFileProperties(path: string): Promise<{ opened: boolean; fallback?: boolean }> {
-      return invokeDomain<{ opened: boolean; fallback?: boolean }>('native', 'ShowFileProperties', [path])
+    async showFileProperties(
+      path: string,
+    ): Promise<{ opened: boolean; fallback?: boolean }> {
+      return invokeDomain<{ opened: boolean; fallback?: boolean }>(
+        "native",
+        "ShowFileProperties",
+        [path],
+      );
     },
 
     /** 读取文件的详细信息（版本/厂商/时间戳等） */
     async getFileDetails(path: string): Promise<FileDetails> {
-      return invokeDomain<FileDetails>('native', 'GetFileDetails', [path])
+      return invokeDomain<FileDetails>("native", "GetFileDetails", [path]);
     },
 
     /** 异步扫描注册表（结果经消息通道回推），返回 taskId */
-    async scanRegistryStart(keyword: string, roots: string[]): Promise<{ taskId: string }> {
-      return invokeDomain<{ taskId: string }>('native', 'ScanRegistryStart', [keyword, JSON.stringify(roots)])
+    async scanRegistryStart(
+      keyword: string,
+      roots: string[],
+    ): Promise<{ taskId: string }> {
+      return invokeDomain<{ taskId: string }>("native", "ScanRegistryStart", [
+        keyword,
+        JSON.stringify(roots),
+      ]);
     },
 
     /** 删除注册表值 */
-    async deleteRegistryValue(address: string, valueName: string): Promise<{ deleted: boolean }> {
-      return invokeDomain<{ deleted: boolean }>('native', 'DeleteRegistryValue', [address, valueName])
+    async deleteRegistryValue(
+      address: string,
+      valueName: string,
+    ): Promise<{ deleted: boolean }> {
+      return invokeDomain<{ deleted: boolean }>(
+        "native",
+        "DeleteRegistryValue",
+        [address, valueName],
+      );
     },
 
     /** 列出系统进程 */
     async listProcesses(): Promise<ProcessInfo[]> {
-      return invokeDomain<ProcessInfo[]>('native', 'ListProcesses')
+      return invokeDomain<ProcessInfo[]>("native", "ListProcesses");
     },
 
     /** 结束进程 */
     async killProcess(pid: number): Promise<{ killed: boolean }> {
-      return invokeDomain<{ killed: boolean }>('native', 'KillProcess', [String(pid)])
+      return invokeDomain<{ killed: boolean }>("native", "KillProcess", [
+        String(pid),
+      ]);
     },
 
     /** 用 cmdkey 保存凭据 + mstsc 连接远程桌面 */
-    async connectRdp(host: string, username: string, password: string): Promise<{ connected: boolean }> {
-      return invokeDomain<{ connected: boolean }>('native', 'ConnectRdp', [host, username, password])
+    async connectRdp(
+      host: string,
+      username: string,
+      password: string,
+    ): Promise<{ connected: boolean }> {
+      return invokeDomain<{ connected: boolean }>("native", "ConnectRdp", [
+        host,
+        username,
+        password,
+      ]);
     },
 
     /** 列出已安装软件 */
     async listInstalledApps(): Promise<InstalledApp[]> {
-      return invokeDomain<InstalledApp[]>('native', 'ListInstalledApps')
+      return invokeDomain<InstalledApp[]>("native", "ListInstalledApps");
     },
 
     /** 启动卸载程序 */
-    async uninstallApp(uninstallString: string): Promise<{ launched: boolean }> {
-      return invokeDomain<{ launched: boolean }>('native', 'UninstallApp', [uninstallString])
+    async uninstallApp(
+      uninstallString: string,
+    ): Promise<{ launched: boolean }> {
+      return invokeDomain<{ launched: boolean }>("native", "UninstallApp", [
+        uninstallString,
+      ]);
     },
 
     /**
@@ -475,48 +624,68 @@ export const hostApi = {
      * 第二次刷新基本是纯查表 —— 所以调用方不必自己做节流。
      */
     async getFileIcons(paths: string[]): Promise<FileIconItem[]> {
-      return invokeDomain<FileIconItem[]>('native', 'GetFileIcons', [JSON.stringify(paths)])
+      return invokeDomain<FileIconItem[]>("native", "GetFileIcons", [
+        JSON.stringify(paths),
+      ]);
     },
 
     /** 列出系统时区 */
     async listTimeZones(): Promise<TimeZoneListResult> {
-      return invokeDomain<TimeZoneListResult>('native', 'ListTimeZones')
+      return invokeDomain<TimeZoneListResult>("native", "ListTimeZones");
     },
 
     /** 时间戳 ↔ 日期时间转换 */
     async convertTimestamp(input: {
-      timestamp: number
-      timezoneId: string
-      changeField?: string
-      changeValue?: number
+      timestamp: number;
+      timezoneId: string;
+      changeField?: string;
+      changeValue?: number;
     }): Promise<TimestampConvertResult> {
-      return invokeDomain<TimestampConvertResult>('native', 'ConvertTimestamp', [JSON.stringify(input)])
+      return invokeDomain<TimestampConvertResult>(
+        "native",
+        "ConvertTimestamp",
+        [JSON.stringify(input)],
+      );
     },
 
     /** 列出可用驱动器 */
     async listDrives(): Promise<string[]> {
-      return invokeDomain<string[]>('native', 'ListDrives')
+      return invokeDomain<string[]>("native", "ListDrives");
     },
 
     /** 异步递归搜索文件/目录名（结果经消息通道回推），返回 taskId */
-    async searchFilesStart(pattern: string, paths: string[], filterDirs: string[], isExact: boolean): Promise<{ taskId: string }> {
-      return invokeDomain<{ taskId: string }>('native', 'SearchFilesStart', [pattern, JSON.stringify(paths), JSON.stringify(filterDirs), String(isExact)])
+    async searchFilesStart(
+      pattern: string,
+      paths: string[],
+      filterDirs: string[],
+      isExact: boolean,
+    ): Promise<{ taskId: string }> {
+      return invokeDomain<{ taskId: string }>("native", "SearchFilesStart", [
+        pattern,
+        JSON.stringify(paths),
+        JSON.stringify(filterDirs),
+        String(isExact),
+      ]);
     },
 
     /** 取消文件搜索 */
     async searchFilesCancel(taskId: string): Promise<{ canceled: boolean }> {
-      return invokeDomain<{ canceled: boolean }>('native', 'SearchFilesCancel', [taskId])
+      return invokeDomain<{ canceled: boolean }>(
+        "native",
+        "SearchFilesCancel",
+        [taskId],
+      );
     },
 
     /** 写入系统剪贴板 */
     async copyText(text: string): Promise<CopyTextResult> {
-      return invokeDomain<CopyTextResult>('native', 'CopyText', [text])
+      return invokeDomain<CopyTextResult>("native", "CopyText", [text]);
     },
 
     /** 读取系统剪贴板文本 */
     /** 系统已安装字体列表（宿主 InstalledFontCollection，与控制面板一致） */
     async listInstalledFonts(): Promise<InstalledFontsResult> {
-      return invokeDomain<InstalledFontsResult>('native', 'ListInstalledFonts')
+      return invokeDomain<InstalledFontsResult>("native", "ListInstalledFonts");
     },
 
     /**
@@ -524,7 +693,12 @@ export const hostApi = {
      * 页面轮询调用（~100ms 一帧）；浏览器环境无此能力。
      */
     async readScreenZoom(size: number): Promise<ScreenZoomResult> {
-      return invokeDomain<ScreenZoomResult>('native', 'ReadScreenZoom', [String(size)], 5_000)
+      return invokeDomain<ScreenZoomResult>(
+        "native",
+        "ReadScreenZoom",
+        [String(size)],
+        5_000,
+      );
     },
 
     /**
@@ -535,23 +709,28 @@ export const hostApi = {
      * 扫描有上界，超了结果里的 `summary.truncated` 会是 `true`。
      */
     async dirCompare(options: {
-      leftPath: string
-      rightPath: string
-      compareContent: boolean
-      ignoreCase: boolean
-      includeSame: boolean
-      excludeGlobs: string
-      maxEntries: number
+      leftPath: string;
+      rightPath: string;
+      compareContent: boolean;
+      ignoreCase: boolean;
+      includeSame: boolean;
+      excludeGlobs: string;
+      maxEntries: number;
     }): Promise<DirDiffOutcome> {
-      return invokeDomain<DirDiffOutcome>('native', 'DirCompare', [
-        options.leftPath,
-        options.rightPath,
-        String(options.compareContent),
-        String(options.ignoreCase),
-        String(options.includeSame),
-        options.excludeGlobs,
-        String(options.maxEntries),
-      ], 300_000)
+      return invokeDomain<DirDiffOutcome>(
+        "native",
+        "DirCompare",
+        [
+          options.leftPath,
+          options.rightPath,
+          String(options.compareContent),
+          String(options.ignoreCase),
+          String(options.includeSame),
+          options.excludeGlobs,
+          String(options.maxEntries),
+        ],
+        300_000,
+      );
     },
 
     /**
@@ -560,8 +739,16 @@ export const hostApi = {
      * `path` 传空串则返回驱动器清单（虚拟根「此电脑」）。
      * 页面靠反复调用下钻 —— 整棵树序列化进渲染进程会卡死。
      */
-    async diskUsageScan(path: string, maxChildren = 200): Promise<DiskUsageOutcome> {
-      return invokeDomain<DiskUsageOutcome>('native', 'DiskUsageScan', [path, String(maxChildren)], 300_000)
+    async diskUsageScan(
+      path: string,
+      maxChildren = 200,
+    ): Promise<DiskUsageOutcome> {
+      return invokeDomain<DiskUsageOutcome>(
+        "native",
+        "DiskUsageScan",
+        [path, String(maxChildren)],
+        300_000,
+      );
     },
 
     /**
@@ -574,14 +761,20 @@ export const hostApi = {
      * 所以前端可以放心地点，不需要先查询状态。
      */
     async diskUsageCancel(): Promise<boolean> {
-      const result = await invokeDomain<{ cancelled: boolean }>('native', 'DiskUsageCancel')
-      return result.cancelled ?? false
+      const result = await invokeDomain<{ cancelled: boolean }>(
+        "native",
+        "DiskUsageCancel",
+      );
+      return result.cancelled ?? false;
     },
 
     /** 列举驱动器容量（不递归，很快；顶部条形图用） */
     async diskUsageDrives(): Promise<DiskUsageDrive[]> {
-      const result = await invokeDomain<{ drives: DiskUsageDrive[] }>('native', 'DiskUsageDrives')
-      return result.drives ?? []
+      const result = await invokeDomain<{ drives: DiskUsageDrive[] }>(
+        "native",
+        "DiskUsageDrives",
+      );
+      return result.drives ?? [];
     },
 
     /**
@@ -591,109 +784,157 @@ export const hostApi = {
      * 所以给 5 分钟超时兜底，正常不会碰到。
      */
     async duplicateScan(params: {
-      path: string
-      minSize?: number
-      includeEmpty?: boolean
-      skipSystemDirs?: boolean
-      maxGroups?: number
+      path: string;
+      minSize?: number;
+      includeEmpty?: boolean;
+      skipSystemDirs?: boolean;
+      maxGroups?: number;
     }): Promise<DuplicateOutcome> {
       return invokeDomain<DuplicateOutcome>(
-        'native',
-        'DuplicateScan',
+        "native",
+        "DuplicateScan",
         [
           params.path,
           String(params.minSize ?? 1024),
-          params.includeEmpty ? '1' : '0',
-          params.skipSystemDirs === false ? '0' : '1',
+          params.includeEmpty ? "1" : "0",
+          params.skipSystemDirs === false ? "0" : "1",
           String(params.maxGroups ?? 500),
         ],
         300_000,
-      )
+      );
     },
 
     /** 把一批文件移入**回收站**（不是硬删除；SHFileOperation + FOF_ALLOWUNDO） */
     async duplicateRecycle(paths: string[]): Promise<DuplicateRecycleResult> {
-      return invokeDomain<DuplicateRecycleResult>('native', 'DuplicateRecycle', [JSON.stringify(paths)], 120_000)
+      return invokeDomain<DuplicateRecycleResult>(
+        "native",
+        "DuplicateRecycle",
+        [JSON.stringify(paths)],
+        120_000,
+      );
     },
 
     /** 收集进程 / 用户 / 系统三层环境变量，并做 PATH 体检（只读） */
     async envCollect(): Promise<EnvOutcome> {
-      return invokeDomain<EnvOutcome>('native', 'EnvCollect', [], 120_000)
+      return invokeDomain<EnvOutcome>("native", "EnvCollect", [], 120_000);
     },
 
     /** 写入一个用户/系统层环境变量（value 空串 = 删除）；进程层不接受写入 */
-    async envSetValue(scope: 'user' | 'machine', name: string, value: string): Promise<EnvWriteResult> {
-      return invokeDomain<EnvWriteResult>('native', 'EnvSetValue', [scope, name, value])
+    async envSetValue(
+      scope: "user" | "machine",
+      name: string,
+      value: string,
+    ): Promise<EnvWriteResult> {
+      return invokeDomain<EnvWriteResult>("native", "EnvSetValue", [
+        scope,
+        name,
+        value,
+      ]);
     },
 
     /** 删除一个用户/系统层环境变量 */
-    async envDeleteValue(scope: 'user' | 'machine', name: string): Promise<EnvWriteResult> {
-      return invokeDomain<EnvWriteResult>('native', 'EnvDeleteValue', [scope, name])
+    async envDeleteValue(
+      scope: "user" | "machine",
+      name: string,
+    ): Promise<EnvWriteResult> {
+      return invokeDomain<EnvWriteResult>("native", "EnvDeleteValue", [
+        scope,
+        name,
+      ]);
     },
 
     /** 一键清理用户层 PATH（删掉不存在/空/重复条目），返回删除明细 */
     async envCleanPath(): Promise<EnvWriteResult> {
-      return invokeDomain<EnvWriteResult>('native', 'EnvCleanPath', [])
+      return invokeDomain<EnvWriteResult>("native", "EnvCleanPath", []);
     },
 
     /** 读取用户层 PATH 原始值（未展开 %VAR%），供单条目删除 */
     async envGetUserPath(): Promise<string> {
-      return invokeDomain<string>('native', 'EnvGetUserPath', [])
+      return invokeDomain<string>("native", "EnvGetUserPath", []);
     },
 
     /** 整体写回用户层 PATH（REG_EXPAND_SZ，保留 %VAR% 引用） */
     async envSetUserPath(raw: string): Promise<EnvWriteResult> {
-      return invokeDomain<EnvWriteResult>('native', 'EnvSetUserPath', [raw])
+      return invokeDomain<EnvWriteResult>("native", "EnvSetUserPath", [raw]);
     },
 
     /** 读取剪贴板文本。 */
     async readClipboardText(): Promise<ClipboardTextResult> {
-      return invokeDomain<ClipboardTextResult>('native', 'ReadClipboardText')
+      return invokeDomain<ClipboardTextResult>("native", "ReadClipboardText");
     },
 
     /** 读取系统剪贴板图片（Base64 PNG） */
     async readClipboardImage(): Promise<ClipboardImageResult> {
-      return invokeDomain<ClipboardImageResult>('native', 'ReadClipboardImage')
+      return invokeDomain<ClipboardImageResult>("native", "ReadClipboardImage");
     },
 
     /** 发送 Wake-on-LAN 魔术包（UDP 广播，各网卡广播地址连发 3 包；10s 超时） */
-    async wakeOnLan(mac: string, port = '9'): Promise<WakeOnLanResult> {
-      return invokeDomain<WakeOnLanResult>('native', 'WakeOnLan', [mac, port], 10_000)
+    async wakeOnLan(mac: string, port = "9"): Promise<WakeOnLanResult> {
+      return invokeDomain<WakeOnLanResult>(
+        "native",
+        "WakeOnLan",
+        [mac, port],
+        10_000,
+      );
     },
 
     /** 读取 hosts 原文 + 是否管理员 / 可写 */
     async hostsRead(): Promise<HostsReadResult> {
-      return invokeDomain<HostsReadResult>('native', 'HostsRead')
+      return invokeDomain<HostsReadResult>("native", "HostsRead");
     },
 
     /** 保存 hosts（无权限自动走 UAC copy），可选保存后 flushdns */
-    async hostsWrite(content: string, flushDns = true): Promise<HostsWriteResult> {
-      return invokeDomain<HostsWriteResult>('native', 'HostsWrite', [content, String(flushDns)], 60_000)
+    async hostsWrite(
+      content: string,
+      flushDns = true,
+    ): Promise<HostsWriteResult> {
+      return invokeDomain<HostsWriteResult>(
+        "native",
+        "HostsWrite",
+        [content, String(flushDns)],
+        60_000,
+      );
     },
 
     /** 启动 Mock Server（TcpListener 只绑 127.0.0.1，无 HttpListener 授权问题；port 0 = 随机） */
-    async mockServerStart(rulesJson: string, port = '0'): Promise<{ running: boolean; port: number; ruleCount: number }> {
-      return invokeDomain('native', 'MockServerStart2', [rulesJson, port], 30_000)
+    async mockServerStart(
+      rulesJson: string,
+      port = "0",
+    ): Promise<{ running: boolean; port: number; ruleCount: number }> {
+      return invokeDomain(
+        "native",
+        "MockServerStart2",
+        [rulesJson, port],
+        30_000,
+      );
     },
 
     /** 返回模拟数据服务 Stop。 */
     async mockServerStop(): Promise<{ running: boolean; wasRunning: boolean }> {
-      return invokeDomain('native', 'MockServerStop')
+      return invokeDomain("native", "MockServerStop");
     },
 
     /** 返回模拟数据服务状态。 */
-    async mockServerStatus(): Promise<{ running: boolean; port: number; ruleCount: number }> {
-      return invokeDomain('native', 'MockServerStatus')
+    async mockServerStatus(): Promise<{
+      running: boolean;
+      port: number;
+      ruleCount: number;
+    }> {
+      return invokeDomain("native", "MockServerStatus");
     },
 
     /** 拉取 Mock Server 最近 200 条访问日志（前端轮询） */
     async mockServerLogs(): Promise<{ logs: string[] }> {
-      return invokeDomain('native', 'MockServerLogs')
+      return invokeDomain("native", "MockServerLogs");
     },
 
     /** 把 Base64 图片写入系统剪贴板 */
     async writeClipboardImage(base64: string): Promise<{ written: boolean }> {
-      return invokeDomain<{ written: boolean }>('native', 'WriteClipboardImage', [base64])
+      return invokeDomain<{ written: boolean }>(
+        "native",
+        "WriteClipboardImage",
+        [base64],
+      );
     },
 
     /**
@@ -704,12 +945,15 @@ export const hostApi = {
      * 失败（装不上钩子）时宿主回 `ok:false`，调用方提示即可。
      */
     async startColorPicker(): Promise<ColorPickerStateResult> {
-      return invokeDomain<ColorPickerStateResult>('native', 'StartColorPicker')
+      return invokeDomain<ColorPickerStateResult>("native", "StartColorPicker");
     },
 
     /** 取消进行中的取色（离开页面 / 隐藏到托盘）。幂等，无会话时也回 `ok:true` */
     async cancelColorPicker(): Promise<ColorPickerStateResult> {
-      return invokeDomain<ColorPickerStateResult>('native', 'CancelColorPicker')
+      return invokeDomain<ColorPickerStateResult>(
+        "native",
+        "CancelColorPicker",
+      );
     },
 
     /**
@@ -719,23 +963,38 @@ export const hostApi = {
      * 但**文本内容由前端算** —— 格式化与颜色命名是纯逻辑，按搬运判据归前端，
      * 宿主只负责把接到的字符串画出来。
      */
-    async updatePickerOverlay(hex: string, name: string): Promise<PickerOverlayResult> {
-      return invokeDomain<PickerOverlayResult>('native', 'UpdatePickerOverlay', [hex, name])
+    async updatePickerOverlay(
+      hex: string,
+      name: string,
+    ): Promise<PickerOverlayResult> {
+      return invokeDomain<PickerOverlayResult>(
+        "native",
+        "UpdatePickerOverlay",
+        [hex, name],
+      );
     },
 
     /** 查找 keytool.exe 路径 */
     async findKeytoolPath(): Promise<KeytoolPathResult> {
-      return invokeDomain<KeytoolPathResult>('native', 'FindKeytoolPath')
+      return invokeDomain<KeytoolPathResult>("native", "FindKeytoolPath");
     },
 
     /** 用 keytool 生成 Android keystore */
-    async generateKeystore(input: KeystoreGenerateInput): Promise<KeystoreGenerateResult> {
-      return invokeDomain<KeystoreGenerateResult>('native', 'GenerateKeystore', [JSON.stringify(input)])
+    async generateKeystore(
+      input: KeystoreGenerateInput,
+    ): Promise<KeystoreGenerateResult> {
+      return invokeDomain<KeystoreGenerateResult>(
+        "native",
+        "GenerateKeystore",
+        [JSON.stringify(input)],
+      );
     },
 
     /** 控制宿主窗口 */
     async windowAction(action: WindowAction): Promise<WindowActionResult> {
-      return invokeDomain<WindowActionResult>('native', 'WindowAction', [action])
+      return invokeDomain<WindowActionResult>("native", "WindowAction", [
+        action,
+      ]);
     },
 
     /**
@@ -754,11 +1013,11 @@ export const hostApi = {
       recordMouse: boolean,
       hideWindow: boolean,
     ): Promise<MouseKeyRecordResult> {
-      return invokeDomain<MouseKeyRecordResult>('native', 'StartMouseKeyRecord', [
-        String(recordKeyboard),
-        String(recordMouse),
-        String(hideWindow),
-      ])
+      return invokeDomain<MouseKeyRecordResult>(
+        "native",
+        "StartMouseKeyRecord",
+        [String(recordKeyboard), String(recordMouse), String(hideWindow)],
+      );
     },
 
     /**
@@ -766,8 +1025,12 @@ export const hostApi = {
      *
      * @param restoreWindow 是否把窗口从最小化恢复（与开始时的 `hideWindow` 配对）。
      */
-    async stopMouseKeyRecord(restoreWindow = true): Promise<MouseKeyStopResult> {
-      return invokeDomain<MouseKeyStopResult>('native', 'StopMouseKeyRecord', [String(restoreWindow)])
+    async stopMouseKeyRecord(
+      restoreWindow = true,
+    ): Promise<MouseKeyStopResult> {
+      return invokeDomain<MouseKeyStopResult>("native", "StopMouseKeyRecord", [
+        String(restoreWindow),
+      ]);
     },
 
     /**
@@ -780,16 +1043,19 @@ export const hostApi = {
       count: number,
       startSeconds: number,
     ): Promise<MouseKeyPlayResult> {
-      return invokeDomain<MouseKeyPlayResult>('native', 'PlayMouseKeyScript', [
+      return invokeDomain<MouseKeyPlayResult>("native", "PlayMouseKeyScript", [
         script,
         String(count),
         String(startSeconds),
-      ])
+      ]);
     },
 
     /** 取消正在进行的回放。幂等；取消**不会**回 `mousekey.done`。 */
     async cancelMouseKeyPlayback(): Promise<{ canceled: boolean }> {
-      return invokeDomain<{ canceled: boolean }>('native', 'CancelMouseKeyPlayback')
+      return invokeDomain<{ canceled: boolean }>(
+        "native",
+        "CancelMouseKeyPlayback",
+      );
     },
 
     /**
@@ -799,23 +1065,30 @@ export const hostApi = {
      * 界面会显示"空闲"而实际上录制/回放仍在跑。
      */
     async mouseKeyState(): Promise<MouseKeyStateResult> {
-      return invokeDomain<MouseKeyStateResult>('native', 'MouseKeyState')
+      return invokeDomain<MouseKeyStateResult>("native", "MouseKeyState");
     },
 
     /** 返回鼠标键 Reset。 */
     async mouseKeyReset(): Promise<{ recording: boolean }> {
-      return invokeDomain<{ recording: boolean }>('native', 'MouseKeyReset')
+      return invokeDomain<{ recording: boolean }>("native", "MouseKeyReset");
     },
 
     /**
      * 重建「开始/停止录制」的全局热键注册（保存快捷键后调用）。
      *
-     * 宿主重新读 `Keyboard_Info` 表、注销旧组合、注册新组合，返回诊断摘要。
+     * 宿主重新读 `Keyboard_Info` 表、注销旧组合、注册新组合，
+     * 返回提示词条键 + 参数（文案由前端词条渲染）。
      * 录制时窗口会最小化，只有宿主侧的系统级热键（Win32 `RegisterHotKey`）
      * 才能在窗口隐藏后仍触发停止 —— 这是它与页面内 `keydown` 的本质区别。
      */
-    async refreshMouseKeyHotkeys(): Promise<{ summary: string }> {
-      return invokeDomain<{ summary: string }>('native', 'RefreshMouseKeyHotkeys')
+    async refreshMouseKeyHotkeys(): Promise<{
+      summaryKey: string;
+      summaryParams?: Record<string, string> | null;
+    }> {
+      return invokeDomain<{
+        summaryKey: string;
+        summaryParams?: Record<string, string> | null;
+      }>("native", "RefreshMouseKeyHotkeys");
     },
 
     /**
@@ -827,7 +1100,7 @@ export const hostApi = {
      * 口令/密钥，宿主在桥接层就截断了，不可能进渲染进程。
      */
     async getAppSettings(): Promise<AppSettingsResult> {
-      return invokeDomain<AppSettingsResult>('native', 'GetAppSettings')
+      return invokeDomain<AppSettingsResult>("native", "GetAppSettings");
     },
 
     /**
@@ -837,8 +1110,12 @@ export const hostApi = {
      *              表示删除该段；对象段内部按键合并（写一把 Key 不会抹掉其它 Key）。
      *              非白名单键会被宿主忽略。敏感段允许写，但回读永远只有掩码。
      */
-    async saveAppSettings(patch: Record<string, unknown>): Promise<SaveAppSettingsResult> {
-      return invokeDomain<SaveAppSettingsResult>('native', 'SaveAppSettings', [JSON.stringify(patch)])
+    async saveAppSettings(
+      patch: Record<string, unknown>,
+    ): Promise<SaveAppSettingsResult> {
+      return invokeDomain<SaveAppSettingsResult>("native", "SaveAppSettings", [
+        JSON.stringify(patch),
+      ]);
     },
 
     /**
@@ -847,13 +1124,26 @@ export const hostApi = {
      * @param provider 平台名（DeepSeek / GiteeAI / AliyunAI / Siliconflow）
      * @param apiKey   要测试的 Key；传空串则用已保存的 Key
      */
-    async testAiConnect(provider: string, apiKey: string): Promise<AiConnectTestResult> {
-      return invokeDomain<AiConnectTestResult>('native', 'TestAiConnect', [provider, apiKey])
+    async testAiConnect(
+      provider: string,
+      apiKey: string,
+    ): Promise<AiConnectTestResult> {
+      return invokeDomain<AiConnectTestResult>("native", "TestAiConnect", [
+        provider,
+        apiKey,
+      ]);
     },
 
     /** 测试数据库连接。 */
-    async testDatabaseConnection(provider: string, connectionString: string): Promise<DatabaseTestResult> {
-      return invokeDomain<DatabaseTestResult>('native', 'TestDatabaseConnection', [provider, connectionString])
+    async testDatabaseConnection(
+      provider: string,
+      connectionString: string,
+    ): Promise<DatabaseTestResult> {
+      return invokeDomain<DatabaseTestResult>(
+        "native",
+        "TestDatabaseConnection",
+        [provider, connectionString],
+      );
     },
 
     /**
@@ -862,60 +1152,93 @@ export const hostApi = {
      * @param baseUrl 设置页里**尚未保存**的地址；传空串则测已保存的配置。
      *                只写 `127.0.0.1:3000` 也可以 —— 宿主会补 `http://`。
      */
-    async musicCloudTest(baseUrl: string): Promise<{ ok: boolean; message: string; latencyMs: number; songCount: number }> {
-      return invokeDomain<{ ok: boolean; message: string; latencyMs: number; songCount: number }>(
-        'native',
-        'MusicCloudTest',
-        [JSON.stringify({ baseUrl })],
-        30_000,
-      )
+    async musicCloudTest(baseUrl: string): Promise<{
+      ok: boolean;
+      latencyMs: number;
+      songCount: number;
+      /** 失败原因的**词条键**（宿主不再回界面文案）。 */
+      messageKey?: string | null;
+      /** 词条占位符参数。 */
+      messageParams?: Record<string, string> | null;
+    }> {
+      return invokeDomain<{
+        ok: boolean;
+        latencyMs: number;
+        songCount: number;
+        messageKey?: string | null;
+        messageParams?: Record<string, string> | null;
+      }>("native", "MusicCloudTest", [JSON.stringify({ baseUrl })], 30_000);
     },
 
     /** 获取 About 信息。 */
     async getAboutInfo(): Promise<AboutInfo> {
-      return invokeDomain<AboutInfo>('native', 'GetAboutInfo')
+      return invokeDomain<AboutInfo>("native", "GetAboutInfo");
     },
 
     /** 检查工具路径。 */
-    async checkToolPath(kind: string, path: string): Promise<ToolPathCheckResult> {
-      return invokeDomain<ToolPathCheckResult>('native', 'CheckToolPath', [kind, path])
+    async checkToolPath(
+      kind: string,
+      path: string,
+    ): Promise<ToolPathCheckResult> {
+      return invokeDomain<ToolPathCheckResult>("native", "CheckToolPath", [
+        kind,
+        path,
+      ]);
     },
 
     /** 列出 AI 提供方。 */
     async listAiProviders(): Promise<AiProviderListResult> {
-      return invokeDomain<AiProviderListResult>('native', 'ListAiProviders')
+      return invokeDomain<AiProviderListResult>("native", "ListAiProviders");
     },
 
     /** 保存 AI 提供方。 */
-    async saveAiProvider(provider: { name: string; baseUrl: string; model: string }): Promise<SaveAiProviderResult> {
-      return invokeDomain<SaveAiProviderResult>('native', 'SaveAiProvider', [JSON.stringify(provider)])
+    async saveAiProvider(provider: {
+      name: string;
+      baseUrl: string;
+      model: string;
+    }): Promise<SaveAiProviderResult> {
+      return invokeDomain<SaveAiProviderResult>("native", "SaveAiProvider", [
+        JSON.stringify(provider),
+      ]);
     },
 
     /** 删除 AI 提供方。 */
-    async deleteAiProvider(name: string): Promise<{ removed: boolean; applied: string[]; name: string }> {
-      return invokeDomain<{ removed: boolean; applied: string[]; name: string }>('native', 'DeleteAiProvider', [name])
+    async deleteAiProvider(
+      name: string,
+    ): Promise<{ removed: boolean; applied: string[]; name: string }> {
+      return invokeDomain<{
+        removed: boolean;
+        applied: string[];
+        name: string;
+      }>("native", "DeleteAiProvider", [name]);
     },
 
     /** 列出 AI 提供方模板。 */
     async listAiProviderTemplates(): Promise<AiProviderTemplateResult> {
-      return invokeDomain<AiProviderTemplateResult>('native', 'ListAiProviderTemplates')
+      return invokeDomain<AiProviderTemplateResult>(
+        "native",
+        "ListAiProviderTemplates",
+      );
     },
 
     /** 打开应用设置文件。 */
     async openAppSettingsFile(): Promise<{ revealed: boolean }> {
-      return invokeDomain<{ revealed: boolean }>('native', 'OpenAppSettingsFile')
+      return invokeDomain<{ revealed: boolean }>(
+        "native",
+        "OpenAppSettingsFile",
+      );
     },
 
     /** 取已注册的全局热键（只读） */
     async getHotkeys(): Promise<HotkeyListResult> {
-      return invokeDomain<HotkeyListResult>('native', 'GetHotkeys')
+      return invokeDomain<HotkeyListResult>("native", "GetHotkeys");
     },
 
     /** 打开一个新窗口（多窗口），可指定初始路由 */
     async newWindow(route?: string): Promise<NewWindowResult> {
-      return invokeDomain<NewWindowResult>('native', 'NewWindow', [
+      return invokeDomain<NewWindowResult>("native", "NewWindow", [
         JSON.stringify({ route }),
-      ])
+      ]);
     },
   },
 
@@ -929,41 +1252,63 @@ export const hostApi = {
   cleanup: {
     /** 取指定页签的清理类别清单（会重置宿主侧会话，应在页面挂载时调用一次） */
     async listCommands(tab: CleanupTab): Promise<CleanupCommandListResult> {
-      return invokeDomain<CleanupCommandListResult>('native', 'CleanupListCommands', [tab])
+      return invokeDomain<CleanupCommandListResult>(
+        "native",
+        "CleanupListCommands",
+        [tab],
+      );
     },
 
     /** 全选/反选：按"是否已全选"切换，返回切换后的勾选下标 */
-    async toggleSelectAll(tab: CleanupTab, selected: number[]): Promise<CleanupSelectAllResult> {
-      return invokeDomain<CleanupSelectAllResult>('native', 'CleanupToggleSelectAll', [
-        tab,
-        JSON.stringify(selected),
-      ])
+    async toggleSelectAll(
+      tab: CleanupTab,
+      selected: number[],
+    ): Promise<CleanupSelectAllResult> {
+      return invokeDomain<CleanupSelectAllResult>(
+        "native",
+        "CleanupToggleSelectAll",
+        [tab, JSON.stringify(selected)],
+      );
     },
 
     /** 开始扫描（勾选类别下标） */
-    async scanStart(tab: CleanupTab, selected: number[]): Promise<{ taskId: string }> {
-      return invokeDomain<{ taskId: string }>('native', 'CleanupScanStart', [
+    async scanStart(
+      tab: CleanupTab,
+      selected: number[],
+    ): Promise<{ taskId: string }> {
+      return invokeDomain<{ taskId: string }>("native", "CleanupScanStart", [
         tab,
         JSON.stringify(selected),
-      ])
+      ]);
     },
 
     /** 开始清理（各类别及其勾选的明细下标） */
-    async cleanStart(tab: CleanupTab, selections: CleanupSelection[]): Promise<{ taskId: string }> {
-      return invokeDomain<{ taskId: string }>('native', 'CleanupCleanStart', [
+    async cleanStart(
+      tab: CleanupTab,
+      selections: CleanupSelection[],
+    ): Promise<{ taskId: string }> {
+      return invokeDomain<{ taskId: string }>("native", "CleanupCleanStart", [
         tab,
         JSON.stringify(selections),
-      ])
+      ]);
     },
 
     /** 取消当前扫描/清理任务 */
     async cancel(taskId: string): Promise<{ canceled: boolean }> {
-      return invokeDomain<{ canceled: boolean }>('native', 'CleanupCancel', [taskId])
+      return invokeDomain<{ canceled: boolean }>("native", "CleanupCancel", [
+        taskId,
+      ]);
     },
 
     /** 打开扫描项位置 */
-    async openLocation(itemType: string, path: string): Promise<CleanupOpenResult> {
-      return invokeDomain<CleanupOpenResult>('native', 'CleanupOpenLocation', [itemType, path])
+    async openLocation(
+      itemType: string,
+      path: string,
+    ): Promise<CleanupOpenResult> {
+      return invokeDomain<CleanupOpenResult>("native", "CleanupOpenLocation", [
+        itemType,
+        path,
+      ]);
     },
   },
 
@@ -976,90 +1321,122 @@ export const hostApi = {
   optimize: {
     /** 读取全部设置项 + 环境信息（Win11 判定、计算机名） */
     async readSettings(): Promise<OptimizeSettingsResult> {
-      return invokeDomain<OptimizeSettingsResult>('native', 'OptimizeReadSettings')
+      return invokeDomain<OptimizeSettingsResult>(
+        "native",
+        "OptimizeReadSettings",
+      );
     },
 
     /** 写入一个设置项（布尔以 `'true'`/`'false'` 传递，整数以十进制字符串传递） */
-    async applySetting(tag: string, boolValue: boolean, intValue = 0): Promise<OptimizeApplyResult> {
-      return invokeDomain<OptimizeApplyResult>('native', 'OptimizeApplySetting', [
-        tag,
-        boolValue ? 'true' : 'false',
-        String(intValue),
-      ])
+    async applySetting(
+      tag: string,
+      boolValue: boolean,
+      intValue = 0,
+    ): Promise<OptimizeApplyResult> {
+      return invokeDomain<OptimizeApplyResult>(
+        "native",
+        "OptimizeApplySetting",
+        [tag, boolValue ? "true" : "false", String(intValue)],
+      );
     },
 
     /** 撤销上一次优化（用写入前快照还原注册表） */
-    async undoLast(): Promise<{ success: boolean; message: string }> {
-      return invokeDomain<{ success: boolean; message: string }>('native', 'OptimizeUndoLast')
+    async undoLast(): Promise<OptimizeUndoResult> {
+      return invokeDomain<OptimizeUndoResult>("native", "OptimizeUndoLast");
     },
 
     /** 重启 Windows 资源管理器 */
     async restartExplorer(): Promise<{ success: boolean }> {
-      return invokeDomain<{ success: boolean }>('native', 'OptimizeRestartExplorer')
+      return invokeDomain<{ success: boolean }>(
+        "native",
+        "OptimizeRestartExplorer",
+      );
     },
 
     /** 立即重启计算机 */
     async restartComputer(): Promise<{ success: boolean }> {
-      return invokeDomain<{ success: boolean }>('native', 'OptimizeRestartComputer')
+      return invokeDomain<{ success: boolean }>(
+        "native",
+        "OptimizeRestartComputer",
+      );
     },
 
     /** 打开设备管理器 / 服务 / 控制面板 */
-    async openSystemTool(target: OptimizeSystemTool): Promise<{ success: boolean }> {
-      return invokeDomain<{ success: boolean }>('native', 'OptimizeOpenSystemTool', [target])
+    async openSystemTool(
+      target: OptimizeSystemTool,
+    ): Promise<{ success: boolean }> {
+      return invokeDomain<{ success: boolean }>(
+        "native",
+        "OptimizeOpenSystemTool",
+        [target],
+      );
     },
 
-    /** 清理系统垃圾文件；返回逐项结果摘要 */
-    async cleanSystemJunk(): Promise<{ success: boolean; message: string }> {
-      return invokeDomain<{ success: boolean; message: string }>('native', 'OptimizeCleanSystemJunk')
+    /** 清理系统垃圾文件；返回逐项结果（步骤标识 + 退出码） */
+    async cleanSystemJunk(): Promise<CleanJunkResult> {
+      return invokeDomain<CleanJunkResult>("native", "OptimizeCleanSystemJunk");
     },
 
     /** 读取当前计算机名 */
     async getComputerName(): Promise<{ name: string }> {
-      return invokeDomain<{ name: string }>('native', 'OptimizeGetComputerName')
+      return invokeDomain<{ name: string }>(
+        "native",
+        "OptimizeGetComputerName",
+      );
     },
 
     /** 修改计算机名（需重启生效） */
     async setComputerName(name: string): Promise<{ success: boolean }> {
-      return invokeDomain<{ success: boolean }>('native', 'OptimizeSetComputerName', [name])
+      return invokeDomain<{ success: boolean }>(
+        "native",
+        "OptimizeSetComputerName",
+        [name],
+      );
     },
 
     /** 读取系统信息（处理器/内存/显卡/系统/硬盘/网卡） */
     async getSystemInfo(): Promise<SystemInfoResult> {
-      return invokeDomain<SystemInfoResult>('native', 'OptimizeGetSystemInfo')
+      return invokeDomain<SystemInfoResult>("native", "OptimizeGetSystemInfo");
     },
 
     /** 设置文件夹共享（net share） */
     async setFolderSharing(folderPath: string): Promise<ShareResult> {
-      return invokeDomain<ShareResult>('native', 'OptimizeSetFolderSharing', [folderPath])
+      return invokeDomain<ShareResult>("native", "OptimizeSetFolderSharing", [
+        folderPath,
+      ]);
     },
 
     /** 取消文件夹共享 */
     async cancelFolderSharing(folderPath: string): Promise<ShareResult> {
-      return invokeDomain<ShareResult>('native', 'OptimizeCancelFolderSharing', [folderPath])
+      return invokeDomain<ShareResult>(
+        "native",
+        "OptimizeCancelFolderSharing",
+        [folderPath],
+      );
     },
 
     /** 枚举全部网络适配器 */
     async listNetworkAdapters(): Promise<NetworkAdapterListResult> {
-      return invokeDomain<NetworkAdapterListResult>('native', 'OptimizeListNetworkAdapters')
+      return invokeDomain<NetworkAdapterListResult>(
+        "native",
+        "OptimizeListNetworkAdapters",
+      );
     },
 
     /** 应用网络配置（`static` 自定义 IP / `dhcp` 自动获取） */
     async applyNetwork(
       adapterName: string,
       mode: NetworkMode,
-      ip = '',
-      mask = '',
-      gateway = '',
-      dns = '',
+      ip = "",
+      mask = "",
+      gateway = "",
+      dns = "",
     ): Promise<NetworkApplyResult> {
-      return invokeDomain<NetworkApplyResult>('native', 'OptimizeApplyNetwork', [
-        adapterName,
-        mode,
-        ip,
-        mask,
-        gateway,
-        dns,
-      ])
+      return invokeDomain<NetworkApplyResult>(
+        "native",
+        "OptimizeApplyNetwork",
+        [adapterName, mode, ip, mask, gateway, dns],
+      );
     },
   },
 
@@ -1080,31 +1457,42 @@ export const hostApi = {
       port: string,
       compatEchoTerminator = false,
     ): Promise<SocketServerStateResult> {
-      return invokeDomain<SocketServerStateResult>('native', 'SocketServerStart', [
-        ip,
-        port,
-        compatEchoTerminator ? 'false' : 'true',
-      ])
+      return invokeDomain<SocketServerStateResult>(
+        "native",
+        "SocketServerStart",
+        [ip, port, compatEchoTerminator ? "false" : "true"],
+      );
     },
 
     /** 停止监听 */
     async stopServer(): Promise<SocketServerStateResult> {
-      return invokeDomain<SocketServerStateResult>('native', 'SocketServerStop')
+      return invokeDomain<SocketServerStateResult>(
+        "native",
+        "SocketServerStop",
+      );
     },
 
     /** 取监听状态 */
     async serverState(): Promise<SocketServerStateResult> {
-      return invokeDomain<SocketServerStateResult>('native', 'SocketServerState')
+      return invokeDomain<SocketServerStateResult>(
+        "native",
+        "SocketServerState",
+      );
     },
 
     /** 取已连接客户端列表 */
     async serverClients(): Promise<SocketServerClientsResult> {
-      return invokeDomain<SocketServerClientsResult>('native', 'SocketServerClients')
+      return invokeDomain<SocketServerClientsResult>(
+        "native",
+        "SocketServerClients",
+      );
     },
 
     /** 广播文本给全部客户端 */
     async sendServer(message: string): Promise<{ sent: boolean }> {
-      return invokeDomain<{ sent: boolean }>('native', 'SocketServerSend', [message])
+      return invokeDomain<{ sent: boolean }>("native", "SocketServerSend", [
+        message,
+      ]);
     },
 
     /** 客户端开始连接（异步） */
@@ -1114,40 +1502,52 @@ export const hostApi = {
       heartbeat: string,
       compatQuotedSend = false,
     ): Promise<SocketClientStateResult> {
-      return invokeDomain<SocketClientStateResult>('native', 'SocketClientStart', [
-        ip,
-        port,
-        heartbeat,
-        compatQuotedSend ? 'true' : 'false',
-      ])
+      return invokeDomain<SocketClientStateResult>(
+        "native",
+        "SocketClientStart",
+        [ip, port, heartbeat, compatQuotedSend ? "true" : "false"],
+      );
     },
 
     /** 客户端断开 */
     async stopClient(): Promise<SocketClientStateResult> {
-      return invokeDomain<SocketClientStateResult>('native', 'SocketClientStop')
+      return invokeDomain<SocketClientStateResult>(
+        "native",
+        "SocketClientStop",
+      );
     },
 
     /** 取客户端状态 */
     async clientState(): Promise<SocketClientStateResult> {
-      return invokeDomain<SocketClientStateResult>('native', 'SocketClientState')
+      return invokeDomain<SocketClientStateResult>(
+        "native",
+        "SocketClientState",
+      );
     },
 
     /** 客户端发送文本（`compatQuotedSend` 复现加 JSON 引号的兼容行为） */
-    async sendClient(message: string, compatQuotedSend = false): Promise<{ sent: boolean }> {
-      return invokeDomain<{ sent: boolean }>('native', 'SocketClientSend', [
+    async sendClient(
+      message: string,
+      compatQuotedSend = false,
+    ): Promise<{ sent: boolean }> {
+      return invokeDomain<{ sent: boolean }>("native", "SocketClientSend", [
         message,
-        compatQuotedSend ? 'true' : 'false',
-      ])
+        compatQuotedSend ? "true" : "false",
+      ]);
     },
 
     /** 更新心跳内容（不重连） */
     async setHeartbeat(heartbeat: string): Promise<{ updated: boolean }> {
-      return invokeDomain<{ updated: boolean }>('native', 'SocketClientSetHeartbeat', [heartbeat])
+      return invokeDomain<{ updated: boolean }>(
+        "native",
+        "SocketClientSetHeartbeat",
+        [heartbeat],
+      );
     },
 
     /** 释放会话（页面卸载） */
     async reset(): Promise<{ reset: boolean }> {
-      return invokeDomain<{ reset: boolean }>('native', 'SocketReset')
+      return invokeDomain<{ reset: boolean }>("native", "SocketReset");
     },
   },
 
@@ -1165,26 +1565,29 @@ export const hostApi = {
       port: string,
       persistentSessions = true,
     ): Promise<MqttServerStateResult> {
-      return invokeDomain<MqttServerStateResult>('native', 'MqttServerStart', [
+      return invokeDomain<MqttServerStateResult>("native", "MqttServerStart", [
         ip,
         port,
-        persistentSessions ? 'true' : 'false',
-      ])
+        persistentSessions ? "true" : "false",
+      ]);
     },
 
     /** 停止 broker */
     async stopServer(): Promise<MqttServerStateResult> {
-      return invokeDomain<MqttServerStateResult>('native', 'MqttServerStop')
+      return invokeDomain<MqttServerStateResult>("native", "MqttServerStop");
     },
 
     /** 取 broker 状态 */
     async serverState(): Promise<MqttServerStateResult> {
-      return invokeDomain<MqttServerStateResult>('native', 'MqttServerState')
+      return invokeDomain<MqttServerStateResult>("native", "MqttServerState");
     },
 
     /** 取 broker 已连接客户端 */
     async serverClients(): Promise<MqttServerClientsResult> {
-      return invokeDomain<MqttServerClientsResult>('native', 'MqttServerClients')
+      return invokeDomain<MqttServerClientsResult>(
+        "native",
+        "MqttServerClients",
+      );
     },
 
     /** 启动客户端（`validate` 打开时才校验用户名/密码） */
@@ -1195,52 +1598,65 @@ export const hostApi = {
       password: string,
       validate = false,
     ): Promise<MqttClientStateResult> {
-      return invokeDomain<MqttClientStateResult>('native', 'MqttClientStart', [
+      return invokeDomain<MqttClientStateResult>("native", "MqttClientStart", [
         ip,
         port,
         userName,
         password,
-        validate ? 'true' : 'false',
-      ])
+        validate ? "true" : "false",
+      ]);
     },
 
     /** 断开客户端 */
     async stopClient(): Promise<MqttClientStateResult> {
-      return invokeDomain<MqttClientStateResult>('native', 'MqttClientStop')
+      return invokeDomain<MqttClientStateResult>("native", "MqttClientStop");
     },
 
     /** 取客户端状态 */
     async clientState(): Promise<MqttClientStateResult> {
-      return invokeDomain<MqttClientStateResult>('native', 'MqttClientState')
+      return invokeDomain<MqttClientStateResult>("native", "MqttClientState");
     },
 
     /** 重连（成败看日志） */
     async reconnect(): Promise<MqttClientStateResult> {
-      return invokeDomain<MqttClientStateResult>('native', 'MqttClientReconnect')
+      return invokeDomain<MqttClientStateResult>(
+        "native",
+        "MqttClientReconnect",
+      );
     },
 
     /** 订阅主题（成败看日志） */
     async subscribe(topic: string): Promise<{ topic: string }> {
-      return invokeDomain<{ topic: string }>('native', 'MqttClientSubscribe', [topic])
+      return invokeDomain<{ topic: string }>("native", "MqttClientSubscribe", [
+        topic,
+      ]);
     },
 
     /** 退订主题（成败看日志） */
     async unsubscribe(topic: string): Promise<{ topic: string }> {
-      return invokeDomain<{ topic: string }>('native', 'MqttClientUnsubscribe', [topic])
+      return invokeDomain<{ topic: string }>(
+        "native",
+        "MqttClientUnsubscribe",
+        [topic],
+      );
     },
 
     /** 发布消息 */
-    async publish(topic: string, message: string, retained: boolean): Promise<{ published: boolean }> {
-      return invokeDomain<{ published: boolean }>('native', 'MqttClientPublish', [
-        topic,
-        message,
-        retained ? 'true' : 'false',
-      ])
+    async publish(
+      topic: string,
+      message: string,
+      retained: boolean,
+    ): Promise<{ published: boolean }> {
+      return invokeDomain<{ published: boolean }>(
+        "native",
+        "MqttClientPublish",
+        [topic, message, retained ? "true" : "false"],
+      );
     },
 
     /** 释放会话（页面卸载） */
     async reset(): Promise<{ reset: boolean }> {
-      return invokeDomain<{ reset: boolean }>('native', 'MqttReset')
+      return invokeDomain<{ reset: boolean }>("native", "MqttReset");
     },
   },
 
@@ -1253,12 +1669,12 @@ export const hostApi = {
   serial: {
     /** 取当前状态（页面挂载时对齐） */
     async getState(): Promise<SerialStateResult> {
-      return invokeDomain<SerialStateResult>('native', 'SerialGetState')
+      return invokeDomain<SerialStateResult>("native", "SerialGetState");
     },
 
     /** 取下拉候选（宿主给出，保证与解析分支同源） */
     async getOptions(): Promise<SerialOptionsResult> {
-      return invokeDomain<SerialOptionsResult>('native', 'SerialOptions')
+      return invokeDomain<SerialOptionsResult>("native", "SerialOptions");
     },
 
     /** 打开串口 */
@@ -1269,71 +1685,88 @@ export const hostApi = {
       dataBits: string,
       stopBits: string,
     ): Promise<{ ok: boolean }> {
-      return invokeDomain<{ ok: boolean }>('native', 'SerialOpen', [
+      return invokeDomain<{ ok: boolean }>("native", "SerialOpen", [
         portName,
         baudRate,
         parity,
         dataBits,
         stopBits,
-      ])
+      ]);
     },
 
     /** 关闭串口 */
     async close(): Promise<{ ok: boolean }> {
-      return invokeDomain<{ ok: boolean }>('native', 'SerialClose')
+      return invokeDomain<{ ok: boolean }>("native", "SerialClose");
     },
 
     /** 发送发送区内容；`txHex` 为真时按十六进制解析 */
     async send(text: string, txHex: boolean): Promise<{ ok: boolean }> {
-      return invokeDomain<{ ok: boolean }>('native', 'SerialSend', [text, txHex ? 'true' : 'false'])
+      return invokeDomain<{ ok: boolean }>("native", "SerialSend", [
+        text,
+        txHex ? "true" : "false",
+      ]);
     },
 
     /** 发送文件内容 */
     async sendFile(filePath: string): Promise<{ ok: boolean }> {
-      return invokeDomain<{ ok: boolean }>('native', 'SerialSendFile', [filePath])
+      return invokeDomain<{ ok: boolean }>("native", "SerialSendFile", [
+        filePath,
+      ]);
     },
 
     /** 保存接收区内容 */
     async saveRx(filePath: string): Promise<{ ok: boolean }> {
-      return invokeDomain<{ ok: boolean }>('native', 'SerialSaveRx', [filePath])
+      return invokeDomain<{ ok: boolean }>("native", "SerialSaveRx", [
+        filePath,
+      ]);
     },
 
     /** 切换十六进制显示（会对已有显示文本就地重编码） */
     async setRxHex(on: boolean): Promise<{ ok: boolean }> {
-      return invokeDomain<{ ok: boolean }>('native', 'SerialSetRxHex', [on ? 'true' : 'false'])
+      return invokeDomain<{ ok: boolean }>("native", "SerialSetRxHex", [
+        on ? "true" : "false",
+      ]);
     },
 
     /** 切换是否显示接收时间 */
     async setRxShowTime(on: boolean): Promise<{ ok: boolean }> {
-      return invokeDomain<{ ok: boolean }>('native', 'SerialSetRxShowTime', [on ? 'true' : 'false'])
+      return invokeDomain<{ ok: boolean }>("native", "SerialSetRxShowTime", [
+        on ? "true" : "false",
+      ]);
     },
 
     /** 暂停 / 恢复显示 */
     async setPaused(on: boolean): Promise<{ ok: boolean }> {
-      return invokeDomain<{ ok: boolean }>('native', 'SerialSetPaused', [on ? 'true' : 'false'])
+      return invokeDomain<{ ok: boolean }>("native", "SerialSetPaused", [
+        on ? "true" : "false",
+      ]);
     },
 
     /** 文本 ↔ 十六进制互转（发送框切换时使用） */
-    async convertText(text: string, toHex: boolean): Promise<SerialConvertTextResult> {
-      return invokeDomain<SerialConvertTextResult>('native', 'SerialConvertText', [
-        text,
-        toHex ? 'true' : 'false',
-      ])
+    async convertText(
+      text: string,
+      toHex: boolean,
+    ): Promise<SerialConvertTextResult> {
+      return invokeDomain<SerialConvertTextResult>(
+        "native",
+        "SerialConvertText",
+        [text, toHex ? "true" : "false"],
+      );
     },
 
     /** 清空接收区 */
     async clearRx(): Promise<{ ok: boolean }> {
-      return invokeDomain<{ ok: boolean }>('native', 'SerialClearRx')
+      return invokeDomain<{ ok: boolean }>("native", "SerialClearRx");
     },
 
     /** 清空收发计数 */
     async clearCounters(): Promise<{ ok: boolean }> {
-      return invokeDomain<{ ok: boolean }>('native', 'SerialClearCounters')
+      return invokeDomain<{ ok: boolean }>("native", "SerialClearCounters");
     },
 
     /** 释放会话（页面卸载） */
     async reset(): Promise<{ reset: boolean }> {
-      return invokeDomain<{ reset: boolean }>('native', 'SerialReset')
+      return invokeDomain<{ reset: boolean }>("native", "SerialReset");
     },
   },
 
@@ -1349,79 +1782,106 @@ export const hostApi = {
   dbSync: {
     /** 取全部同步任务（按创建时间升序；连接配置已由宿主解密） */
     async listTasks(): Promise<DbSyncTaskListResult> {
-      return invokeDomain<DbSyncTaskListResult>('native', 'DbSyncListTasks')
+      return invokeDomain<DbSyncTaskListResult>("native", "DbSyncListTasks");
     },
 
     /** 新建默认任务并落库 */
     async addTask(): Promise<DbSyncAddTaskResult> {
-      return invokeDomain<DbSyncAddTaskResult>('native', 'DbSyncAddTask')
+      return invokeDomain<DbSyncAddTaskResult>("native", "DbSyncAddTask");
     },
 
     /** 保存任务（有主键则更新，否则插入并回填主键） */
-    async saveTask(config: DatabaseSyncConfigDto): Promise<DbSyncSaveTaskResult> {
-      return invokeDomain<DbSyncSaveTaskResult>('native', 'DbSyncSaveTask', [
+    async saveTask(
+      config: DatabaseSyncConfigDto,
+    ): Promise<DbSyncSaveTaskResult> {
+      return invokeDomain<DbSyncSaveTaskResult>("native", "DbSyncSaveTask", [
         JSON.stringify(config),
-      ])
+      ]);
     },
 
     /** 按主键删除任务 */
     async deleteTask(taskId: number): Promise<DbSyncDeleteTaskResult> {
-      return invokeDomain<DbSyncDeleteTaskResult>('native', 'DbSyncDeleteTask', [String(taskId)])
+      return invokeDomain<DbSyncDeleteTaskResult>(
+        "native",
+        "DbSyncDeleteTask",
+        [String(taskId)],
+      );
     },
 
     /** 测试数据库连接（宿主内部限时，超时不算失败而是回 `timedOut:true`） */
-    async testConnection(config: DatabaseConnectionConfigDto): Promise<DbSyncTestConnectionResult> {
-      return invokeDomain<DbSyncTestConnectionResult>('native', 'DbSyncTestConnection', [
-        JSON.stringify(config),
-      ])
+    async testConnection(
+      config: DatabaseConnectionConfigDto,
+    ): Promise<DbSyncTestConnectionResult> {
+      return invokeDomain<DbSyncTestConnectionResult>(
+        "native",
+        "DbSyncTestConnection",
+        [JSON.stringify(config)],
+      );
     },
 
     /** 解析连接字符串并自动识别数据库类型 */
-    async parseConnectionString(connectionString: string): Promise<DbSyncParseResult> {
-      return invokeDomain<DbSyncParseResult>('native', 'DbSyncParseConnectionString', [
-        connectionString,
-      ])
+    async parseConnectionString(
+      connectionString: string,
+    ): Promise<DbSyncParseResult> {
+      return invokeDomain<DbSyncParseResult>(
+        "native",
+        "DbSyncParseConnectionString",
+        [connectionString],
+      );
     },
 
     /** 备份数据库到指定目录 */
-    async backup(config: DatabaseConnectionConfigDto, targetDirectory: string): Promise<DbSyncBackupResult> {
-      return invokeDomain<DbSyncBackupResult>('native', 'DbSyncBackup', [
+    async backup(
+      config: DatabaseConnectionConfigDto,
+      targetDirectory: string,
+    ): Promise<DbSyncBackupResult> {
+      return invokeDomain<DbSyncBackupResult>("native", "DbSyncBackup", [
         JSON.stringify(config),
         targetDirectory,
-      ])
+      ]);
     },
 
     /** 从备份文件还原数据库 */
-    async restore(config: DatabaseConnectionConfigDto, backupFilePath: string): Promise<DbSyncRestoreResult> {
-      return invokeDomain<DbSyncRestoreResult>('native', 'DbSyncRestore', [
+    async restore(
+      config: DatabaseConnectionConfigDto,
+      backupFilePath: string,
+    ): Promise<DbSyncRestoreResult> {
+      return invokeDomain<DbSyncRestoreResult>("native", "DbSyncRestore", [
         JSON.stringify(config),
         backupFilePath,
-      ])
+      ]);
     },
 
     /** 对比源/目标库差异（含逐表逐列明细） */
-    async compare(source: DatabaseConnectionConfigDto, target: DatabaseConnectionConfigDto): Promise<ComparisonResultDto> {
-      return invokeDomain<ComparisonResultDto>('native', 'DbSyncCompare', [
+    async compare(
+      source: DatabaseConnectionConfigDto,
+      target: DatabaseConnectionConfigDto,
+    ): Promise<ComparisonResultDto> {
+      return invokeDomain<ComparisonResultDto>("native", "DbSyncCompare", [
         JSON.stringify(source),
         JSON.stringify(target),
-      ])
+      ]);
     },
 
     /** 启动同步；返回宿主分配的任务 ID（进度/完成经 `dbsync.*` 回推） */
-    async startSync(config: DatabaseSyncConfigDto): Promise<DbSyncStartSyncResult> {
-      return invokeDomain<DbSyncStartSyncResult>('native', 'DbSyncStartSync', [
+    async startSync(
+      config: DatabaseSyncConfigDto,
+    ): Promise<DbSyncStartSyncResult> {
+      return invokeDomain<DbSyncStartSyncResult>("native", "DbSyncStartSync", [
         JSON.stringify(config),
-      ])
+      ]);
     },
 
     /** 停止定时同步 */
     async stopSync(taskId: number): Promise<DbSyncStopSyncResult> {
-      return invokeDomain<DbSyncStopSyncResult>('native', 'DbSyncStopSync', [String(taskId)])
+      return invokeDomain<DbSyncStopSyncResult>("native", "DbSyncStopSync", [
+        String(taskId),
+      ]);
     },
 
     /** 释放会话（页面卸载） */
     async reset(): Promise<{ reset: boolean }> {
-      return invokeDomain<{ reset: boolean }>('native', 'DbSyncReset')
+      return invokeDomain<{ reset: boolean }>("native", "DbSyncReset");
     },
   },
 
@@ -1435,12 +1895,19 @@ export const hostApi = {
   portManager: {
     /** 枚举全部活动端口（含占用进程画像；`memoryUsageFormatted` 由页面自行格式化） */
     async listPorts(): Promise<PortManagerListResult> {
-      return invokeDomain<PortManagerListResult>('native', 'PortManagerListPorts')
+      return invokeDomain<PortManagerListResult>(
+        "native",
+        "PortManagerListPorts",
+      );
     },
 
     /** 停止指定进程 */
     async stopProcess(pid: number): Promise<PortManagerStopResult> {
-      return invokeDomain<PortManagerStopResult>('native', 'PortManagerStopProcess', [String(pid)])
+      return invokeDomain<PortManagerStopResult>(
+        "native",
+        "PortManagerStopProcess",
+        [String(pid)],
+      );
     },
 
     /** 重启指定进程 */
@@ -1449,21 +1916,29 @@ export const hostApi = {
       commandLine: string,
       workingDirectory: string,
     ): Promise<PortManagerRestartResult> {
-      return invokeDomain<PortManagerRestartResult>('native', 'PortManagerRestartProcess', [
-        String(pid),
-        commandLine,
-        workingDirectory,
-      ])
+      return invokeDomain<PortManagerRestartResult>(
+        "native",
+        "PortManagerRestartProcess",
+        [String(pid), commandLine, workingDirectory],
+      );
     },
 
     /** 强制释放端口 */
     async killPort(port: number): Promise<PortManagerKillResult> {
-      return invokeDomain<PortManagerKillResult>('native', 'PortManagerKillPort', [String(port)])
+      return invokeDomain<PortManagerKillResult>(
+        "native",
+        "PortManagerKillPort",
+        [String(port)],
+      );
     },
 
     /** 在资源管理器中选中并显示指定文件（"查看位置"） */
     async revealInExplorer(path: string): Promise<{ revealed: boolean }> {
-      return invokeDomain<{ revealed: boolean }>('native', 'PortManagerRevealInExplorer', [path])
+      return invokeDomain<{ revealed: boolean }>(
+        "native",
+        "PortManagerRevealInExplorer",
+        [path],
+      );
     },
   },
 
@@ -1477,12 +1952,15 @@ export const hostApi = {
   portProxy: {
     /** 取全部规则（含宿主侧真实运行态 `running`） */
     async list(): Promise<PortProxyListResult> {
-      return invokeDomain<PortProxyListResult>('native', 'PortProxyList')
+      return invokeDomain<PortProxyListResult>("native", "PortProxyList");
     },
 
     /** 取正在转发的规则 ID */
     async runningIds(): Promise<PortProxyRunningIdsResult> {
-      return invokeDomain<PortProxyRunningIdsResult>('native', 'PortProxyRunningIds')
+      return invokeDomain<PortProxyRunningIdsResult>(
+        "native",
+        "PortProxyRunningIds",
+      );
     },
 
     /**
@@ -1498,13 +1976,13 @@ export const hostApi = {
       remark: string,
       isEnabled: boolean,
     ): Promise<PortProxyAddResult> {
-      return invokeDomain<PortProxyAddResult>('native', 'PortProxyAdd', [
+      return invokeDomain<PortProxyAddResult>("native", "PortProxyAdd", [
         localPort,
         remoteHost,
         remotePort,
         remark,
-        isEnabled ? 'true' : 'false',
-      ])
+        isEnabled ? "true" : "false",
+      ]);
     },
 
     /** 保存（更新）规则 */
@@ -1516,34 +1994,40 @@ export const hostApi = {
       remark: string,
       isEnabled: boolean,
     ): Promise<PortProxySaveResult> {
-      return invokeDomain<PortProxySaveResult>('native', 'PortProxySave', [
+      return invokeDomain<PortProxySaveResult>("native", "PortProxySave", [
         String(id),
         localPort,
         remoteHost,
         remotePort,
         remark,
-        isEnabled ? 'true' : 'false',
-      ])
+        isEnabled ? "true" : "false",
+      ]);
     },
 
     /** 删除规则（在跑的先停掉） */
     async remove(id: number): Promise<PortProxyDeleteResult> {
-      return invokeDomain<PortProxyDeleteResult>('native', 'PortProxyDelete', [String(id)])
+      return invokeDomain<PortProxyDeleteResult>("native", "PortProxyDelete", [
+        String(id),
+      ]);
     },
 
     /** 开始转发 */
     async start(id: number): Promise<PortProxyStartResult> {
-      return invokeDomain<PortProxyStartResult>('native', 'PortProxyStart', [String(id)])
+      return invokeDomain<PortProxyStartResult>("native", "PortProxyStart", [
+        String(id),
+      ]);
     },
 
     /** 停止转发 */
     async stop(id: number): Promise<PortProxyStopResult> {
-      return invokeDomain<PortProxyStopResult>('native', 'PortProxyStop', [String(id)])
+      return invokeDomain<PortProxyStopResult>("native", "PortProxyStop", [
+        String(id),
+      ]);
     },
 
     /** 回收规则库句柄（页面卸载；不停转发） */
     async reset(): Promise<{ reset: boolean }> {
-      return invokeDomain<{ reset: boolean }>('native', 'PortProxyReset')
+      return invokeDomain<{ reset: boolean }>("native", "PortProxyReset");
     },
   },
 
@@ -1559,46 +2043,76 @@ export const hostApi = {
   data: {
     /** 取某张表全部行 */
     async list<T>(table: AppTableName | string): Promise<T[]> {
-      const result = await invokeDomain<DataListResult<T>>('native', 'DataList', [table])
-      return result.rows ?? []
+      const result = await invokeDomain<DataListResult<T>>(
+        "native",
+        "DataList",
+        [table],
+      );
+      return result.rows ?? [];
     },
 
     /** 插入一行，返回自增主键 */
-    async insert<T extends object>(table: AppTableName | string, row: T): Promise<number> {
-      const result = await invokeDomain<DataInsertResult>('native', 'DataInsert', [table, JSON.stringify(row)])
-      return result.id
+    async insert<T extends object>(
+      table: AppTableName | string,
+      row: T,
+    ): Promise<number> {
+      const result = await invokeDomain<DataInsertResult>(
+        "native",
+        "DataInsert",
+        [table, JSON.stringify(row)],
+      );
+      return result.id;
     },
 
     /** 批量插入（导入场景），返回受影响行数 */
-    async insertMany<T extends object>(table: AppTableName | string, rows: T[]): Promise<number> {
-      if (rows.length === 0) return 0
-      const result = await invokeDomain<DataInsertManyResult>('native', 'DataInsertMany', [
-        table,
-        JSON.stringify(rows),
-      ])
-      return result.inserted
+    async insertMany<T extends object>(
+      table: AppTableName | string,
+      rows: T[],
+    ): Promise<number> {
+      if (rows.length === 0) return 0;
+      const result = await invokeDomain<DataInsertManyResult>(
+        "native",
+        "DataInsertMany",
+        [table, JSON.stringify(rows)],
+      );
+      return result.inserted;
     },
 
     /** 更新一行（主键取自 `row.id`） */
-    async update<T extends object>(table: AppTableName | string, row: T): Promise<number> {
-      const result = await invokeDomain<DataUpdateResult>('native', 'DataUpdate', [table, JSON.stringify(row)])
-      return result.affected
+    async update<T extends object>(
+      table: AppTableName | string,
+      row: T,
+    ): Promise<number> {
+      const result = await invokeDomain<DataUpdateResult>(
+        "native",
+        "DataUpdate",
+        [table, JSON.stringify(row)],
+      );
+      return result.affected;
     },
 
     /** 按主键删除一行 */
     async remove(table: AppTableName | string, id: number): Promise<number> {
-      const result = await invokeDomain<DataDeleteResult>('native', 'DataDelete', [table, String(id)])
-      return result.removed
+      const result = await invokeDomain<DataDeleteResult>(
+        "native",
+        "DataDelete",
+        [table, String(id)],
+      );
+      return result.removed;
     },
 
     /** 按主键批量删除 */
-    async removeMany(table: AppTableName | string, ids: number[]): Promise<number> {
-      if (ids.length === 0) return 0
-      const result = await invokeDomain<DataDeleteResult>('native', 'DataDeleteMany', [
-        table,
-        ids.join(','),
-      ])
-      return result.removed
+    async removeMany(
+      table: AppTableName | string,
+      ids: number[],
+    ): Promise<number> {
+      if (ids.length === 0) return 0;
+      const result = await invokeDomain<DataDeleteResult>(
+        "native",
+        "DataDeleteMany",
+        [table, ids.join(",")],
+      );
+      return result.removed;
     },
   },
 
@@ -1612,20 +2126,24 @@ export const hostApi = {
   des: {
     /** 返回加密。 */
     async encryptMany(texts: string[]): Promise<string[]> {
-      if (texts.length === 0) return []
-      const result = await invokeDomain<{ values: string[] }>('native', 'DesEncryptMany', [
-        JSON.stringify(texts),
-      ])
-      return result.values ?? []
+      if (texts.length === 0) return [];
+      const result = await invokeDomain<{ values: string[] }>(
+        "native",
+        "DesEncryptMany",
+        [JSON.stringify(texts)],
+      );
+      return result.values ?? [];
     },
 
     /** 返回解密。 */
     async decryptMany(texts: string[]): Promise<string[]> {
-      if (texts.length === 0) return []
-      const result = await invokeDomain<{ values: string[] }>('native', 'DesDecryptMany', [
-        JSON.stringify(texts),
-      ])
-      return result.values ?? []
+      if (texts.length === 0) return [];
+      const result = await invokeDomain<{ values: string[] }>(
+        "native",
+        "DesDecryptMany",
+        [JSON.stringify(texts)],
+      );
+      return result.values ?? [];
     },
   },
 
@@ -1645,12 +2163,16 @@ export const hostApi = {
   apiClient: {
     /** 发起一次请求；立即返回 taskId，结果经 `apiclient.response` 回推 */
     async httpSend(request: ApiSendRequest): Promise<{ taskId: string }> {
-      return invokeDomain<{ taskId: string }>('native', 'ApiHttpSend', [JSON.stringify(request)])
+      return invokeDomain<{ taskId: string }>("native", "ApiHttpSend", [
+        JSON.stringify(request),
+      ]);
     },
 
     /** 取消在飞请求；取消后宿主仍会回推一条 `apiclient.response`（`errorCode: 'Canceled'`） */
     async httpCancel(taskId: string): Promise<{ canceled: boolean }> {
-      return invokeDomain<{ canceled: boolean }>('native', 'ApiHttpCancel', [taskId])
+      return invokeDomain<{ canceled: boolean }>("native", "ApiHttpCancel", [
+        taskId,
+      ]);
     },
 
     /** 打开 WebSocket 会话；`headers` 每项形如 `名:值` */
@@ -1658,33 +2180,41 @@ export const hostApi = {
       url: string,
       headers: string[] = [],
       ignoreSslErrors = false,
-      proxyUrl = '',
+      proxyUrl = "",
     ): Promise<ApiWebSocketState> {
-      return invokeDomain<ApiWebSocketState>('native', 'ApiWsOpen', [
+      return invokeDomain<ApiWebSocketState>("native", "ApiWsOpen", [
         url,
         JSON.stringify(headers),
-        ignoreSslErrors ? 'true' : 'false',
+        ignoreSslErrors ? "true" : "false",
         proxyUrl,
-      ])
+      ]);
     },
 
     /** 发送一条消息；`isBinary` 为真时 `payload` 传 Base64 */
-    async wsSend(sessionId: string, payload: string, isBinary = false): Promise<{ sent: boolean }> {
-      return invokeDomain<{ sent: boolean }>('native', 'ApiWsSend', [
+    async wsSend(
+      sessionId: string,
+      payload: string,
+      isBinary = false,
+    ): Promise<{ sent: boolean }> {
+      return invokeDomain<{ sent: boolean }>("native", "ApiWsSend", [
         sessionId,
         payload,
-        isBinary ? 'true' : 'false',
-      ])
+        isBinary ? "true" : "false",
+      ]);
     },
 
     /** 返回工作区 Close。 */
     async wsClose(sessionId: string): Promise<{ closed: boolean }> {
-      return invokeDomain<{ closed: boolean }>('native', 'ApiWsClose', [sessionId])
+      return invokeDomain<{ closed: boolean }>("native", "ApiWsClose", [
+        sessionId,
+      ]);
     },
 
     /** 取会话快照（页面重挂时对齐界面） */
     async wsState(sessionId: string): Promise<ApiWebSocketState> {
-      return invokeDomain<ApiWebSocketState>('native', 'ApiWsState', [sessionId])
+      return invokeDomain<ApiWebSocketState>("native", "ApiWsState", [
+        sessionId,
+      ]);
     },
 
     /**
@@ -1693,7 +2223,7 @@ export const hostApi = {
      * 🔴 必须调：在飞请求不取消会一直占连接，WebSocket 不关会长连接漏到进程退出。
      */
     async reset(): Promise<{ canceled: number }> {
-      return invokeDomain<{ canceled: number }>('native', 'ApiClientReset')
+      return invokeDomain<{ canceled: number }>("native", "ApiClientReset");
     },
   },
 
@@ -1714,17 +2244,23 @@ export const hostApi = {
   chat: {
     /** 取某平台的可用模型列表；失败回 `ChatModelsFailed`（`message` 即宿主回传的 `ErrorMsg` 原文） */
     async listModels(platform: string): Promise<ChatListModelsResult> {
-      return invokeDomain<ChatListModelsResult>('native', 'ChatListModels', [platform])
+      return invokeDomain<ChatListModelsResult>("native", "ChatListModels", [
+        platform,
+      ]);
     },
 
     /** 发起一次流式对话；立即返回 taskId，增量/结束经 `chat.delta` / `chat.done` 回推 */
     async sendStart(request: ChatSendRequest): Promise<{ taskId: string }> {
-      return invokeDomain<{ taskId: string }>('native', 'ChatSendStart', [JSON.stringify(request)])
+      return invokeDomain<{ taskId: string }>("native", "ChatSendStart", [
+        JSON.stringify(request),
+      ]);
     },
 
     /** 取消在飞对话（「停止」）；取消后宿主**仍会**回推一条 `chat.done`（`canceled: true`） */
     async sendCancel(taskId: string): Promise<{ canceled: boolean }> {
-      return invokeDomain<{ canceled: boolean }>('native', 'ChatSendCancel', [taskId])
+      return invokeDomain<{ canceled: boolean }>("native", "ChatSendCancel", [
+        taskId,
+      ]);
     },
 
     /**
@@ -1733,7 +2269,7 @@ export const hostApi = {
      * 🔴 必须调：不取消的话连接会一直读到结束，`chat.delta` 还会推给一个已不存在的消息泡。
      */
     async reset(): Promise<{ canceled: number }> {
-      return invokeDomain<{ canceled: number }>('native', 'ChatReset')
+      return invokeDomain<{ canceled: number }>("native", "ChatReset");
     },
   },
 
@@ -1752,7 +2288,7 @@ export const hostApi = {
   barcode: {
     /** 取可选格式与纠错级别清单（唯一来源是所引 ZXing 版本，故由宿主给） */
     async formats(): Promise<BarcodeFormatCatalogDto> {
-      return invokeDomain<BarcodeFormatCatalogDto>('native', 'BarcodeFormats')
+      return invokeDomain<BarcodeFormatCatalogDto>("native", "BarcodeFormats");
     },
 
     /**
@@ -1762,10 +2298,12 @@ export const hostApi = {
      * 失败时抛 `HostCallError`，`code` 取 `EmptyContent` / `UnknownFormat` / `InvalidColor`
      * / `BarcodeError`（`message` 为宿主回传的具体原因）。
      */
-    async generate(input: BarcodeGenerateInput): Promise<BarcodeImageResultDto> {
-      return invokeDomain<BarcodeImageResultDto>('native', 'BarcodeGenerate', [
+    async generate(
+      input: BarcodeGenerateInput,
+    ): Promise<BarcodeImageResultDto> {
+      return invokeDomain<BarcodeImageResultDto>("native", "BarcodeGenerate", [
         JSON.stringify(input),
-      ])
+      ]);
     },
 
     /**
@@ -1774,14 +2312,16 @@ export const hostApi = {
      * 🔴 识别不出**不是**异常：返回 `found: false` 且照样带源图的 Base64（页面继续刷新预览）。
      */
     async decode(input: BarcodeDecodeInput): Promise<BarcodeDecodeResultDto> {
-      return invokeDomain<BarcodeDecodeResultDto>('native', 'BarcodeDecode', [
+      return invokeDomain<BarcodeDecodeResultDto>("native", "BarcodeDecode", [
         JSON.stringify(input),
-      ])
+      ]);
     },
 
     /** 把生成/识别出的图存进本地仓库，返回**入库用的相对路径**（形如 `BarCode\ab12….png`） */
     async storeImage(imageBase64: string): Promise<{ path: string }> {
-      return invokeDomain<{ path: string }>('native', 'BarcodeStoreImage', [imageBase64])
+      return invokeDomain<{ path: string }>("native", "BarcodeStoreImage", [
+        imageBase64,
+      ]);
     },
 
     /**
@@ -1790,15 +2330,23 @@ export const hostApi = {
      * `found: false` 不是错误：远程库多机共享，别的机器写的行在本机就没有文件 ——
      * 此时页面回退到"按参数重新生成缩略图"。
      */
-    async readImage(storedPath: string): Promise<{ base64: string; found: boolean }> {
-      return invokeDomain<{ base64: string; found: boolean }>('native', 'BarcodeReadImage', [
-        storedPath,
-      ])
+    async readImage(
+      storedPath: string,
+    ): Promise<{ base64: string; found: boolean }> {
+      return invokeDomain<{ base64: string; found: boolean }>(
+        "native",
+        "BarcodeReadImage",
+        [storedPath],
+      );
     },
 
     /** 删除本地仓库里的图（历史行被删时顺手清理；幂等） */
     async deleteImage(storedPath: string): Promise<{ removed: boolean }> {
-      return invokeDomain<{ removed: boolean }>('native', 'BarcodeDeleteImage', [storedPath])
+      return invokeDomain<{ removed: boolean }>(
+        "native",
+        "BarcodeDeleteImage",
+        [storedPath],
+      );
     },
 
     /**
@@ -1807,8 +2355,14 @@ export const hostApi = {
      * 🔴 编码器行为：只有 `.png` 落成 PNG，**其余扩展名（含对话框默认的 `.bmp`）
      * 全落成 JPEG**（详见 C# `BarcodeImageCodec.SaveImageToFile`）。
      */
-    async saveToFile(imageBase64: string, filePath: string): Promise<{ path: string }> {
-      return invokeDomain<{ path: string }>('native', 'BarcodeSaveToFile', [imageBase64, filePath])
+    async saveToFile(
+      imageBase64: string,
+      filePath: string,
+    ): Promise<{ path: string }> {
+      return invokeDomain<{ path: string }>("native", "BarcodeSaveToFile", [
+        imageBase64,
+        filePath,
+      ]);
     },
   },
 
@@ -1824,7 +2378,7 @@ export const hostApi = {
   camera: {
     /** 枚举可用摄像头（「刷新摄像头」）；没有设备时 `devices` 为空数组 */
     async devices(): Promise<{ devices: string[] }> {
-      return invokeDomain<{ devices: string[] }>('native', 'CameraDevices')
+      return invokeDomain<{ devices: string[] }>("native", "CameraDevices");
     },
 
     /**
@@ -1835,12 +2389,14 @@ export const hostApi = {
      * `code = CameraUnavailable` 表示打不开（`message` 为「摄像头故障」）。
      */
     async start(deviceIndex: number): Promise<{ started: boolean }> {
-      return invokeDomain<{ started: boolean }>('native', 'CameraStart', [String(deviceIndex)])
+      return invokeDomain<{ started: boolean }>("native", "CameraStart", [
+        String(deviceIndex),
+      ]);
     },
 
     /** 停止采集并释放设备；幂等（没在跑时 `stopped: false`，不报错） */
     async stop(): Promise<{ stopped: boolean }> {
-      return invokeDomain<{ stopped: boolean }>('native', 'CameraStop')
+      return invokeDomain<{ stopped: boolean }>("native", "CameraStop");
     },
   },
 
@@ -1866,22 +2422,24 @@ export const hostApi = {
      * 失败时抛 `HostCallError`：`code = Busy` 表示已有会话在跑，`InvalidOptions` 表示参数不合法。
      */
     async begin(options: {
-      includeCursor: boolean
-      fps: number
+      includeCursor: boolean;
+      fps: number;
       /** 输出目录；空串取桌面 */
-      outputDirectory?: string
+      outputDirectory?: string;
     }): Promise<GifBeginResult> {
-      return invokeDomain<GifBeginResult>('native', 'GifBegin', [JSON.stringify(options)])
+      return invokeDomain<GifBeginResult>("native", "GifBegin", [
+        JSON.stringify(options),
+      ]);
     },
 
     /** 结束录制并保存（等同覆盖层上的「完成」按钮）；终态经 `gif.done` 回推 */
     async stop(): Promise<{ stopping: boolean }> {
-      return invokeDomain<{ stopping: boolean }>('native', 'GifStop')
+      return invokeDomain<{ stopping: boolean }>("native", "GifStop");
     },
 
     /** 取消本次录制并删除半成品（等同「取消」按钮 / Esc）；终态同样经 `gif.done` 回推 */
     async cancel(): Promise<{ canceled: boolean }> {
-      return invokeDomain<{ canceled: boolean }>('native', 'GifCancel')
+      return invokeDomain<{ canceled: boolean }>("native", "GifCancel");
     },
 
     /**
@@ -1891,12 +2449,12 @@ export const hostApi = {
      * 挂载前的推送已经丢了）。没有会话时回 `phase: 'Idle'`。
      */
     async state(): Promise<GifStatePayload> {
-      return invokeDomain<GifStatePayload>('native', 'GifState')
+      return invokeDomain<GifStatePayload>("native", "GifState");
     },
 
     /** 页面卸载时释放：只在"正在框选"阶段取消会话，录制中的会话让它跑完 */
     async reset(): Promise<{ canceled: boolean }> {
-      return invokeDomain<{ canceled: boolean }>('native', 'GifReset')
+      return invokeDomain<{ canceled: boolean }>("native", "GifReset");
     },
   },
 
@@ -1920,7 +2478,7 @@ export const hostApi = {
      * 设备枚举在宿主侧做了兜底，取不到（如无声卡）就回空列表。
      */
     async devices(): Promise<RecorderDevicesPayload> {
-      return invokeDomain<RecorderDevicesPayload>('native', 'RecorderState')
+      return invokeDomain<RecorderDevicesPayload>("native", "RecorderState");
     },
 
     /**
@@ -1931,22 +2489,30 @@ export const hostApi = {
      * `InvalidFramerate` / `InvalidBitrate` 参数越界 / `InvalidOptions` JSON 坏。
      */
     async start(options: RecorderStartOptions): Promise<RecorderStartResult> {
-      return invokeDomain<RecorderStartResult>('native', 'RecorderStart', [JSON.stringify(options)])
+      return invokeDomain<RecorderStartResult>("native", "RecorderStart", [
+        JSON.stringify(options),
+      ]);
     },
 
     /** 暂停 / 恢复 / 结束（`action`: `'pause' | 'resume' | 'stop'`）；终态经 `recorder.done` 回推 */
-    async control(action: 'pause' | 'resume' | 'stop'): Promise<{ action: string; ok: boolean }> {
-      return invokeDomain<{ action: string; ok: boolean }>('native', 'RecorderControl', [action])
+    async control(
+      action: "pause" | "resume" | "stop",
+    ): Promise<{ action: string; ok: boolean }> {
+      return invokeDomain<{ action: string; ok: boolean }>(
+        "native",
+        "RecorderControl",
+        [action],
+      );
     },
 
     /** 取消本次录制并删除半成品；终态同样经 `recorder.done` 回推（`canceled: true`） */
     async cancel(): Promise<{ canceled: boolean }> {
-      return invokeDomain<{ canceled: boolean }>('native', 'RecorderCancel')
+      return invokeDomain<{ canceled: boolean }>("native", "RecorderCancel");
     },
 
     /** 取当前会话状态快照（页面挂载时对齐界面用）；无会话时回 `phase: 'idle'` */
     async state(): Promise<RecorderStatePayload> {
-      return invokeDomain<RecorderStatePayload>('native', 'RecorderStatePull')
+      return invokeDomain<RecorderStatePayload>("native", "RecorderStatePull");
     },
   },
 
@@ -1960,129 +2526,173 @@ export const hostApi = {
   music: {
     /** 当前播放快照 */
     async state(): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicState')
+      return invokeDomain<MusicStatePayload>("native", "MusicState");
     },
 
     /** 整库查询 */
     async library(): Promise<{ songs: MusicSongPayload[] }> {
-      return invokeDomain<{ songs: MusicSongPayload[] }>('native', 'MusicLibrary')
+      return invokeDomain<{ songs: MusicSongPayload[] }>(
+        "native",
+        "MusicLibrary",
+      );
     },
 
     /** 双击行 / 行内播放：在播就停，否则开播 */
     async playOrStop(songId: number): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicPlayOrStop', [String(songId)])
+      return invokeDomain<MusicStatePayload>("native", "MusicPlayOrStop", [
+        String(songId),
+      ]);
     },
 
     /** 继续 / 暂停 */
     async togglePlay(): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicTogglePlay')
+      return invokeDomain<MusicStatePayload>("native", "MusicTogglePlay");
     },
 
     /** 返回上一个。 */
     async previous(): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicPrevious')
+      return invokeDomain<MusicStatePayload>("native", "MusicPrevious");
     },
 
     /** 返回下一个。 */
     async next(): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicNext')
+      return invokeDomain<MusicStatePayload>("native", "MusicNext");
     },
 
     /** 跳转进度（秒） */
     async seek(seconds: number): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicSeek', [String(seconds)])
+      return invokeDomain<MusicStatePayload>("native", "MusicSeek", [
+        String(seconds),
+      ]);
     },
 
     /** 设置音量（0~1） */
     async setVolume(volume: number): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicSetVolume', [String(volume)])
+      return invokeDomain<MusicStatePayload>("native", "MusicSetVolume", [
+        String(volume),
+      ]);
     },
 
     /** 静音 / 还原 */
     async toggleMute(): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicToggleMute')
+      return invokeDomain<MusicStatePayload>("native", "MusicToggleMute");
     },
 
     /** 播放模式循环切换：列表循环 → 单曲循环 → 随机 → 顺序 */
     async cycleMode(): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicCycleMode')
+      return invokeDomain<MusicStatePayload>("native", "MusicCycleMode");
     },
 
     /** 播放全部：按 Id 序列重建队列并从第一首开播 */
     async playAll(songIds: number[]): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicPlayAll', [JSON.stringify(songIds)])
+      return invokeDomain<MusicStatePayload>("native", "MusicPlayAll", [
+        JSON.stringify(songIds),
+      ]);
     },
 
     /** 把一首歌加入待播放列表 */
     async enqueue(songId: number): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicEnqueue', [String(songId)])
+      return invokeDomain<MusicStatePayload>("native", "MusicEnqueue", [
+        String(songId),
+      ]);
     },
 
     /** 从待播放列表移除 */
     async removeFromQueue(songId: number): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicRemoveFromQueue', [String(songId)])
+      return invokeDomain<MusicStatePayload>("native", "MusicRemoveFromQueue", [
+        String(songId),
+      ]);
     },
 
     /** 队列内容（"待播放列表"抽屉用） */
     async queue(): Promise<{ songs: MusicSongPayload[] }> {
-      return invokeDomain<{ songs: MusicSongPayload[] }>('native', 'MusicQueue')
+      return invokeDomain<{ songs: MusicSongPayload[] }>(
+        "native",
+        "MusicQueue",
+      );
     },
 
     /** 切换收藏，返回新的 IsLike */
     async toggleLike(songId: number): Promise<{ isLike: boolean }> {
-      return invokeDomain<{ isLike: boolean }>('native', 'MusicToggleLike', [String(songId)])
+      return invokeDomain<{ isLike: boolean }>("native", "MusicToggleLike", [
+        String(songId),
+      ]);
     },
 
     /** 从歌库删除（若删的是当前歌会先停播） */
     async deleteSong(songId: number): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicDeleteSong', [String(songId)])
+      return invokeDomain<MusicStatePayload>("native", "MusicDeleteSong", [
+        String(songId),
+      ]);
     },
 
     /** 导入本地音频文件；逐文件错误回在 errors 里 */
-    async importLocal(paths: string[]): Promise<{ added: MusicSongPayload[]; errors: string[] }> {
-      return invokeDomain<{ added: MusicSongPayload[]; errors: string[] }>('native', 'MusicImportLocal', [
-        JSON.stringify(paths),
-      ])
+    async importLocal(
+      paths: string[],
+    ): Promise<{ added: MusicSongPayload[]; errors: string[] }> {
+      return invokeDomain<{ added: MusicSongPayload[]; errors: string[] }>(
+        "native",
+        "MusicImportLocal",
+        [JSON.stringify(paths)],
+      );
     },
 
-    /** 添加一个音频地址到歌库（宿主下载后入库，歌名/歌手/歌词地址可选；歌词地址失败回 lyricWarning） */
+    /** 添加一个音频地址到歌库（宿主下载后入库，歌名/歌手/歌词地址可选；歌词地址失败回 lyricWarning*） */
     async addByUrl(options: {
-      url: string
-      name?: string
-      author?: string
-      lyricUrl?: string
-    }): Promise<{ song: MusicSongPayload; lyricWarning?: string | null }> {
-      return invokeDomain<{ song: MusicSongPayload; lyricWarning?: string | null }>('native', 'MusicAddByUrl', [JSON.stringify(options)])
+      url: string;
+      name?: string;
+      author?: string;
+      lyricUrl?: string;
+    }): Promise<{
+      song: MusicSongPayload;
+      /** 歌词拉取失败的词条键（界面用它渲染当前语言的提示）。 */
+      lyricWarningKey?: string | null;
+      /** 词条占位符参数。 */
+      lyricWarningParams?: Record<string, string> | null;
+      /** 诊断原文（仅数据，词条缺位时兜底）。 */
+      lyricWarning?: string | null;
+    }> {
+      return invokeDomain<{
+        song: MusicSongPayload;
+        lyricWarningKey?: string | null;
+        lyricWarningParams?: Record<string, string> | null;
+        lyricWarning?: string | null;
+      }>("native", "MusicAddByUrl", [JSON.stringify(options)]);
     },
 
     /** 保存歌词（手动粘贴 LRC；保存当前歌时桌面歌词立即生效） */
-    async setLyric(options: { songId: number; lyric: string }): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicSetLyric', [JSON.stringify(options)])
+    async setLyric(options: {
+      songId: number;
+      lyric: string;
+    }): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>("native", "MusicSetLyric", [
+        JSON.stringify(options),
+      ]);
     },
 
     /** 显示/隐藏小窗口 */
     async toggleMini(): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicToggleMini')
+      return invokeDomain<MusicStatePayload>("native", "MusicToggleMini");
     },
 
     /** 显示/隐藏桌面歌词 */
     async toggleLyric(): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicToggleLyric')
+      return invokeDomain<MusicStatePayload>("native", "MusicToggleLyric");
     },
 
     /** 页面挂载：小窗口收起（旧 MusicPage_Loaded 行为） */
     async pageMounted(): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicPageMounted')
+      return invokeDomain<MusicStatePayload>("native", "MusicPageMounted");
     },
 
     /** 页面卸载：小窗口弹出 + 保存播放状态（旧 MusicPage_Unloaded + Destroy 的合并） */
     async pageUnmounted(): Promise<{ saved: boolean }> {
-      return invokeDomain<{ saved: boolean }>('native', 'MusicPageUnmounted')
+      return invokeDomain<{ saved: boolean }>("native", "MusicPageUnmounted");
     },
 
     /** 显式保存播放状态（切歌/调音量后可节流调用） */
     async saveState(): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>('native', 'MusicSaveState')
+      return invokeDomain<MusicStatePayload>("native", "MusicSaveState");
     },
 
     /**
@@ -2092,7 +2702,10 @@ export const hostApi = {
      * 指向用户自建的搜索服务（如 `http://localhost:5050`）。
      */
     async cloudStatus(): Promise<{ configured: boolean; baseUrl: string }> {
-      return invokeDomain<{ configured: boolean; baseUrl: string }>('native', 'MusicCloudStatus')
+      return invokeDomain<{ configured: boolean; baseUrl: string }>(
+        "native",
+        "MusicCloudStatus",
+      );
     },
 
     /**
@@ -2104,8 +2717,16 @@ export const hostApi = {
      * （见 `MusicView.onCloudSearch`），否则页码会变成 "4 / 1"、翻页器直接废掉。
      * 超时给到 60s：服务端要跨网抓第三方站点的结果，慢关键字会比默认 15s 久。
      */
-    async cloudSearch(options: { keywords: string; page?: number }): Promise<MusicCloudSearchPayload> {
-      return invokeDomain<MusicCloudSearchPayload>('native', 'MusicCloudSearch', [JSON.stringify(options)], 60_000)
+    async cloudSearch(options: {
+      keywords: string;
+      page?: number;
+    }): Promise<MusicCloudSearchPayload> {
+      return invokeDomain<MusicCloudSearchPayload>(
+        "native",
+        "MusicCloudSearch",
+        [JSON.stringify(options)],
+        60_000,
+      );
     },
 
     /**
@@ -2120,27 +2741,27 @@ export const hostApi = {
      * `song.id` 为**负数**表示「仅缓存」的瞬态歌曲（库内主键恒为正），别拿它去本地库里找。
      */
     async cloudPlay(options: {
-      url: string
-      name: string
-      artist?: string
-      lyric?: string
-      enqueue?: boolean
+      url: string;
+      name: string;
+      artist?: string;
+      lyric?: string;
+      enqueue?: boolean;
     }): Promise<{
-      song: MusicSongPayload
-      state: MusicStatePayload
+      song: MusicSongPayload;
+      state: MusicStatePayload;
       /** 本次是否真的下载了缓存文件（false = 命中歌库或已有缓存） */
-      fetched: boolean
+      fetched: boolean;
       /** 这首歌是否已在本地歌库（界面据此把「下载」显示成「已在本地」） */
-      inLibrary: boolean
-      lyricLoaded: boolean
+      inLibrary: boolean;
+      lyricLoaded: boolean;
     }> {
       return invokeDomain<{
-        song: MusicSongPayload
-        state: MusicStatePayload
-        fetched: boolean
-        inLibrary: boolean
-        lyricLoaded: boolean
-      }>('native', 'MusicCloudPlay', [JSON.stringify(options)], 300_000)
+        song: MusicSongPayload;
+        state: MusicStatePayload;
+        fetched: boolean;
+        inLibrary: boolean;
+        lyricLoaded: boolean;
+      }>("native", "MusicCloudPlay", [JSON.stringify(options)], 300_000);
     },
 
     /**
@@ -2151,24 +2772,24 @@ export const hostApi = {
      * 已在歌库的歌幂等返回（`added=false`），库里没歌词会顺手补上。
      */
     async cloudDownload(options: {
-      url: string
-      name: string
-      artist?: string
-      lyric?: string
+      url: string;
+      name: string;
+      artist?: string;
+      lyric?: string;
     }): Promise<{
-      song: MusicSongPayload
+      song: MusicSongPayload;
       /** 本次是否新插了歌库行（false = 之前就已经在本地音乐里） */
-      added: boolean
+      added: boolean;
       /** 本次是否真的下载了文件（false = 复用了缓存/已有文件） */
-      downloaded: boolean
-      lyricLoaded: boolean
+      downloaded: boolean;
+      lyricLoaded: boolean;
     }> {
       return invokeDomain<{
-        song: MusicSongPayload
-        added: boolean
-        downloaded: boolean
-        lyricLoaded: boolean
-      }>('native', 'MusicCloudDownload', [JSON.stringify(options)], 300_000)
+        song: MusicSongPayload;
+        added: boolean;
+        downloaded: boolean;
+        lyricLoaded: boolean;
+      }>("native", "MusicCloudDownload", [JSON.stringify(options)], 300_000);
     },
 
     /**
@@ -2183,21 +2804,21 @@ export const hostApi = {
     async cloudPlayAll(
       songs: { url: string; name: string; artist?: string; lyric?: string }[],
     ): Promise<{
-      songs: MusicSongPayload[]
-      queuedCount: number
+      songs: MusicSongPayload[];
+      queuedCount: number;
       /** 没有可播地址而被跳过的条数 */
-      skipped: number
+      skipped: number;
       /** 下载/探测失败而被跳过的条数 */
-      failed: number
-      state: MusicStatePayload
+      failed: number;
+      state: MusicStatePayload;
     }> {
       return invokeDomain<{
-        songs: MusicSongPayload[]
-        queuedCount: number
-        skipped: number
-        failed: number
-        state: MusicStatePayload
-      }>('native', 'MusicCloudPlayAll', [JSON.stringify(songs)], 300_000)
+        songs: MusicSongPayload[];
+        queuedCount: number;
+        skipped: number;
+        failed: number;
+        state: MusicStatePayload;
+      }>("native", "MusicCloudPlayAll", [JSON.stringify(songs)], 300_000);
     },
   },
 
@@ -2209,36 +2830,62 @@ export const hostApi = {
   tts: {
     /** 音色清单（322 条；前端做 性别→语言→人物 三级联动） */
     async getVoices(): Promise<TtsVoicePayload[]> {
-      const res = await invokeDomain<{ voices: TtsVoicePayload[] }>('native', 'TtsGetVoices')
-      return res.voices
+      const res = await invokeDomain<{ voices: TtsVoicePayload[] }>(
+        "native",
+        "TtsGetVoices",
+      );
+      return res.voices;
     },
 
     /**
      * 合成并播放（音量按旧口径 ×0.1；savePath 非空则同时落盘）。
      * 未选语言/人物时抛可读错误"请先选择语言、人物"。
      */
-    async play(options: { text: string; shortName: string; rate: number; volume: number; savePath?: string }): Promise<TtsStatePayload> {
-      return invokeDomain<TtsStatePayload>('native', 'TtsPlay', [JSON.stringify(options)], 300_000)
+    async play(options: {
+      text: string;
+      shortName: string;
+      rate: number;
+      volume: number;
+      savePath?: string;
+    }): Promise<TtsStatePayload> {
+      return invokeDomain<TtsStatePayload>(
+        "native",
+        "TtsPlay",
+        [JSON.stringify(options)],
+        300_000,
+      );
     },
 
     /** 停止合成/播放/批量（共用令牌，幂等） */
     async stop(): Promise<TtsStatePayload> {
-      return invokeDomain<TtsStatePayload>('native', 'TtsStop')
+      return invokeDomain<TtsStatePayload>("native", "TtsStop");
     },
 
     /** 把上一次合成的音频写到指定路径（没合成过抛"请先试听…"） */
     async downloadAudio(path: string): Promise<{ saved: boolean }> {
-      return invokeDomain<{ saved: boolean }>('native', 'TtsDownloadAudio', [JSON.stringify({ path })])
+      return invokeDomain<{ saved: boolean }>("native", "TtsDownloadAudio", [
+        JSON.stringify({ path }),
+      ]);
     },
 
     /** 批量转换：递归枚举 dir 下 *.txt，输出 {dir}/{文件名}.mp3；进度走 tts.state 推送 */
-    async batchStart(options: { dir: string; shortName: string; rate: number; volume: number }): Promise<TtsStatePayload> {
-      return invokeDomain<TtsStatePayload>('native', 'TtsBatchStart', [JSON.stringify(options)], 600_000)
+    async batchStart(options: {
+      dir: string;
+      shortName: string;
+      rate: number;
+      volume: number;
+    }): Promise<TtsStatePayload> {
+      return invokeDomain<TtsStatePayload>(
+        "native",
+        "TtsBatchStart",
+        [JSON.stringify(options)],
+        600_000,
+      );
     },
 
     /** 停止批量执行 */
     async batchStop(): Promise<TtsStatePayload> {
-      return invokeDomain<TtsStatePayload>('native', 'TtsBatchStop')
+      return invokeDomain<TtsStatePayload>("native", "TtsBatchStop");
     },
   },
 
@@ -2251,131 +2898,247 @@ export const hostApi = {
   adb: {
     /** 页面初始快照（状态 + 设备 + 已装应用 + 输出日志 + logcat） */
     async getSnapshot(): Promise<{
-      adbPath: string
-      isOperationInProgress: boolean
-      isOpenLog: boolean
-      installRunning: boolean
-      connectButtonText: string
-      connectButtonAppearance: string
-      devices: AdbDevicePayload[]
-      installedApps: AdbApkPayload[]
-      outputLog: string
-      logContent: string
+      adbPath: string;
+      isOperationInProgress: boolean;
+      isOpenLog: boolean;
+      installRunning: boolean;
+      connectButtonAppearance: string;
+      devices: AdbDevicePayload[];
+      installedApps: AdbApkPayload[];
+      /** 输出日志（宿主只回词条键/参数或原文，文案由前端渲染） */
+      logEntries: AdbLogEntryPayload[];
+      logContent: string;
     }> {
-      return invokeDomain('native', 'AdbGetSnapshot')
+      return invokeDomain("native", "AdbGetSnapshot");
     },
 
     /** 刷新设备列表（慢：adb devices + 逐设备详情） */
     async refreshDevices(): Promise<{ devices: AdbDevicePayload[] }> {
-      return invokeDomain<{ devices: AdbDevicePayload[] }>('native', 'AdbRefreshDevices', undefined, 180_000)
+      return invokeDomain<{ devices: AdbDevicePayload[] }>(
+        "native",
+        "AdbRefreshDevices",
+        undefined,
+        180_000,
+      );
     },
 
     /** 检查环境（Java/PlatformTools/Emulator/镜像/AVD 目录/模拟器） */
     async checkEnvironment(): Promise<AdbEnvCheckPayload> {
-      return invokeDomain<AdbEnvCheckPayload>('native', 'AdbCheckEnvironment', undefined, 300_000)
+      return invokeDomain<AdbEnvCheckPayload>(
+        "native",
+        "AdbCheckEnvironment",
+        undefined,
+        300_000,
+      );
     },
 
     /** 安装环境开关：首次 installing，再次 canceled；进度走 adb.output */
-    async installEnvironment(): Promise<{ installing?: boolean; canceled?: boolean }> {
-      return invokeDomain('native', 'AdbInstallEnvironment', undefined, 60_000)
+    async installEnvironment(): Promise<{
+      installing?: boolean;
+      canceled?: boolean;
+    }> {
+      return invokeDomain("native", "AdbInstallEnvironment", undefined, 60_000);
     },
 
     /** 启动设备（模拟器）；isTablet=页面级"平板启动"复选框；失败抛"没有启动成功" */
-    async startDevice(deviceId: string, isTablet: boolean): Promise<{ device: AdbDevicePayload }> {
-      return invokeDomain('native', 'AdbStartDevice', [JSON.stringify({ deviceId, isTablet })], 300_000)
+    async startDevice(
+      deviceId: string,
+      isTablet: boolean,
+    ): Promise<{ device: AdbDevicePayload }> {
+      return invokeDomain(
+        "native",
+        "AdbStartDevice",
+        [JSON.stringify({ deviceId, isTablet })],
+        300_000,
+      );
     },
 
     /** 停止设备 */
     async stopDevice(deviceId: string): Promise<void> {
-      await invokeDomain('native', 'AdbStopDevice', [JSON.stringify({ deviceId })], 120_000)
+      await invokeDomain(
+        "native",
+        "AdbStopDevice",
+        [JSON.stringify({ deviceId })],
+        120_000,
+      );
     },
 
     /** 启动 Scrcpy 投屏 */
     async scrcpy(deviceId: string): Promise<void> {
-      await invokeDomain('native', 'AdbScrcpy', [JSON.stringify({ deviceId })], 60_000)
+      await invokeDomain(
+        "native",
+        "AdbScrcpy",
+        [JSON.stringify({ deviceId })],
+        60_000,
+      );
     },
 
     /** 重启设备 */
     async reboot(deviceId: string): Promise<void> {
-      await invokeDomain('native', 'AdbReboot', [JSON.stringify({ deviceId })], 60_000)
+      await invokeDomain(
+        "native",
+        "AdbReboot",
+        [JSON.stringify({ deviceId })],
+        60_000,
+      );
     },
 
     /** 重启到 Recovery 模式 */
     async rebootRecovery(deviceId: string): Promise<void> {
-      await invokeDomain('native', 'AdbRebootRecovery', [JSON.stringify({ deviceId })], 60_000)
+      await invokeDomain(
+        "native",
+        "AdbRebootRecovery",
+        [JSON.stringify({ deviceId })],
+        60_000,
+      );
     },
 
     /** 点亮/熄灭屏幕（on=true KEYCODE_POWER / on=false keyevent 26） */
     async inputKeyguard(deviceId: string, on: boolean): Promise<void> {
-      await invokeDomain('native', 'AdbInputKeyguard', [JSON.stringify({ deviceId, on })], 60_000)
+      await invokeDomain(
+        "native",
+        "AdbInputKeyguard",
+        [JSON.stringify({ deviceId, on })],
+        60_000,
+      );
     },
 
     /** 连接或断开设备（按当前状态翻转；宿主完成后自动刷新设备列表） */
     async connect(deviceId: string): Promise<void> {
-      await invokeDomain('native', 'AdbConnect', [JSON.stringify({ deviceId })], 120_000)
+      await invokeDomain(
+        "native",
+        "AdbConnect",
+        [JSON.stringify({ deviceId })],
+        120_000,
+      );
     },
 
     /** 查看/停止查看日志（开关式；内容走 adb.logcat 推送） */
     async toggleLog(deviceId: string): Promise<void> {
-      await invokeDomain('native', 'AdbToggleLog', [JSON.stringify({ deviceId })])
+      await invokeDomain("native", "AdbToggleLog", [
+        JSON.stringify({ deviceId }),
+      ]);
     },
 
     /** 截取设备屏幕；成功返回 PNG base64 */
     async captureScreen(deviceId: string): Promise<{ base64: string }> {
-      return invokeDomain<{ base64: string }>('native', 'AdbCaptureScreen', [JSON.stringify({ deviceId })], 120_000)
+      return invokeDomain<{ base64: string }>(
+        "native",
+        "AdbCaptureScreen",
+        [JSON.stringify({ deviceId })],
+        120_000,
+      );
     },
 
     /** 执行 Shell 命令（输出进输出日志） */
     async executeShell(deviceId: string, command: string): Promise<void> {
-      await invokeDomain('native', 'AdbExecuteShell', [JSON.stringify({ deviceId, command })], 120_000)
+      await invokeDomain(
+        "native",
+        "AdbExecuteShell",
+        [JSON.stringify({ deviceId, command })],
+        120_000,
+      );
     },
 
     /** 推送文件到设备 */
-    async push(deviceId: string, pcPath: string, phonePath: string): Promise<void> {
-      await invokeDomain('native', 'AdbPush', [JSON.stringify({ deviceId, pcPath, phonePath })], 600_000)
+    async push(
+      deviceId: string,
+      pcPath: string,
+      phonePath: string,
+    ): Promise<void> {
+      await invokeDomain(
+        "native",
+        "AdbPush",
+        [JSON.stringify({ deviceId, pcPath, phonePath })],
+        600_000,
+      );
     },
 
     /** 从设备拉取文件 */
-    async pull(deviceId: string, pcPath: string, phonePath: string): Promise<void> {
-      await invokeDomain('native', 'AdbPull', [JSON.stringify({ deviceId, pcPath, phonePath })], 600_000)
+    async pull(
+      deviceId: string,
+      pcPath: string,
+      phonePath: string,
+    ): Promise<void> {
+      await invokeDomain(
+        "native",
+        "AdbPull",
+        [JSON.stringify({ deviceId, pcPath, phonePath })],
+        600_000,
+      );
     },
 
     /** 刷新应用列表（逐包 aapt 解析，很慢） */
-    async refreshApps(deviceId: string, showSystemApps: boolean): Promise<{ apps: AdbApkPayload[] }> {
-      return invokeDomain<{ apps: AdbApkPayload[] }>('native', 'AdbRefreshApps', [JSON.stringify({ deviceId, showSystemApps })], 600_000)
+    async refreshApps(
+      deviceId: string,
+      showSystemApps: boolean,
+    ): Promise<{ apps: AdbApkPayload[] }> {
+      return invokeDomain<{ apps: AdbApkPayload[] }>(
+        "native",
+        "AdbRefreshApps",
+        [JSON.stringify({ deviceId, showSystemApps })],
+        600_000,
+      );
     },
 
     /** 安装 APK（宿主先 kill-server，旧口径） */
-    async installApk(deviceId: string, apkPath: string, reinstall: boolean): Promise<void> {
-      await invokeDomain('native', 'AdbInstallApk', [JSON.stringify({ deviceId, apkPath, reinstall })], 600_000)
+    async installApk(
+      deviceId: string,
+      apkPath: string,
+      reinstall: boolean,
+    ): Promise<void> {
+      await invokeDomain(
+        "native",
+        "AdbInstallApk",
+        [JSON.stringify({ deviceId, apkPath, reinstall })],
+        600_000,
+      );
     },
 
     /**
      * 卸载应用。apkFileNameForLog：卸载日志打的"选择的 APK 文件名"，
      * 传所选 APK 路径的文件名即可（没有就传空串）。
      */
-    async uninstallApk(deviceId: string, packageName: string, apkFileNameForLog = ''): Promise<void> {
-      await invokeDomain('native', 'AdbUninstallApk', [JSON.stringify({ deviceId, packageName, apkFileNameForLog })], 300_000)
+    async uninstallApk(
+      deviceId: string,
+      packageName: string,
+      apkFileNameForLog = "",
+    ): Promise<void> {
+      await invokeDomain(
+        "native",
+        "AdbUninstallApk",
+        [JSON.stringify({ deviceId, packageName, apkFileNameForLog })],
+        300_000,
+      );
     },
 
     /** 应用操作：start / stop / clear */
-    async appAction(deviceId: string, packageName: string, action: 'start' | 'stop' | 'clear'): Promise<void> {
-      await invokeDomain('native', 'AdbAppAction', [JSON.stringify({ deviceId, packageName, action })], 300_000)
+    async appAction(
+      deviceId: string,
+      packageName: string,
+      action: "start" | "stop" | "clear",
+    ): Promise<void> {
+      await invokeDomain(
+        "native",
+        "AdbAppAction",
+        [JSON.stringify({ deviceId, packageName, action })],
+        300_000,
+      );
     },
 
     /** 获取 ADB 版本信息（结果进输出日志） */
     async getVersion(): Promise<void> {
-      await invokeDomain('native', 'AdbGetVersion', undefined, 60_000)
+      await invokeDomain("native", "AdbGetVersion", undefined, 60_000);
     },
 
     /** 启动 ADB 服务（宿主完成后自动刷新设备列表） */
     async startServer(): Promise<void> {
-      await invokeDomain('native', 'AdbStartServer', undefined, 120_000)
+      await invokeDomain("native", "AdbStartServer", undefined, 120_000);
     },
 
     /** 关闭 ADB 服务 */
     async killServer(): Promise<void> {
-      await invokeDomain('native', 'AdbKillServer', undefined, 60_000)
+      await invokeDomain("native", "AdbKillServer", undefined, 60_000);
     },
   },
 
@@ -2391,7 +3154,7 @@ export const hostApi = {
      * 一次往返给齐前端要画的全部东西（路由、字形码位、快捷键、热键注册状态）。
      */
     async cards(): Promise<HomeCardsResult> {
-      return invokeDomain<HomeCardsResult>('native', 'HomeCards')
+      return invokeDomain<HomeCardsResult>("native", "HomeCards");
     },
 
     /**
@@ -2402,10 +3165,14 @@ export const hostApi = {
      *              `{"Win":false,"Ctrl":true,"Alt":false,"Shift":false,"Code":68,"Key":""}`）。
      *              宿主侧 `HotkeyCode.Parse` 大小写不敏感，两种写法同一条路径。
      */
-    async describeShortcut(input: ShortcutKeyPress | string): Promise<HomeShortcutDescription> {
-      return invokeDomain<HomeShortcutDescription>('native', 'HomeDescribeShortcut', [
-        typeof input === 'string' ? input : JSON.stringify(input),
-      ])
+    async describeShortcut(
+      input: ShortcutKeyPress | string,
+    ): Promise<HomeShortcutDescription> {
+      return invokeDomain<HomeShortcutDescription>(
+        "native",
+        "HomeDescribeShortcut",
+        [typeof input === "string" ? input : JSON.stringify(input)],
+      );
     },
 
     /**
@@ -2413,11 +3180,14 @@ export const hostApi = {
      *
      * 传 `{}` 表示清空该卡片的快捷键。
      */
-    async setShortcut(id: number, press: ShortcutKeyPress | Record<string, never>): Promise<HomeSetShortcutResult> {
-      return invokeDomain<HomeSetShortcutResult>('native', 'HomeSetShortcut', [
+    async setShortcut(
+      id: number,
+      press: ShortcutKeyPress | Record<string, never>,
+    ): Promise<HomeSetShortcutResult> {
+      return invokeDomain<HomeSetShortcutResult>("native", "HomeSetShortcut", [
         String(id),
         JSON.stringify(press),
-      ])
+      ]);
     },
 
     /**
@@ -2431,7 +3201,10 @@ export const hostApi = {
      * 标题取前端传入值。前端只对「常用」子菜单 / 概览 / 404 隐藏星标。
      */
     async pageState(route: string, title = ""): Promise<HomePageStateResult> {
-      return invokeDomain<HomePageStateResult>('native', 'HomePageState', [route, title])
+      return invokeDomain<HomePageStateResult>("native", "HomePageState", [
+        route,
+        title,
+      ]);
     },
 
     /**
@@ -2441,8 +3214,15 @@ export const hostApi = {
      * 已迁移页收藏键 = 旧页面类名；未迁移页收藏键 = 路由路径（标题用 `title`）。
      * 系统页（Node 组）会被宿主以 `SystemPage` 拒绝 —— 前端本就隐藏按钮。
      */
-    async toggleFavorite(route: string, title = ""): Promise<HomeToggleFavoriteResult> {
-      return invokeDomain<HomeToggleFavoriteResult>('native', 'HomeToggleFavorite', [route, title])
+    async toggleFavorite(
+      route: string,
+      title = "",
+    ): Promise<HomeToggleFavoriteResult> {
+      return invokeDomain<HomeToggleFavoriteResult>(
+        "native",
+        "HomeToggleFavorite",
+        [route, title],
+      );
     },
   },
 
@@ -2456,22 +3236,22 @@ export const hostApi = {
   screenCut: {
     /** 开始一次截图会话（最小化宿主窗口 → 弹全屏覆盖层）。**不等待**用户完成 */
     async begin(): Promise<void> {
-      await invokeDomain('native', 'ScreenCutBegin', undefined, 30_000)
+      await invokeDomain("native", "ScreenCutBegin", undefined, 30_000);
     },
 
     /** 取消当前会话（等同覆盖层上的 Esc / 右键 / 「退出」） */
     async cancel(): Promise<void> {
-      await invokeDomain('native', 'ScreenCutCancel', undefined, 15_000)
+      await invokeDomain("native", "ScreenCutCancel", undefined, 15_000);
     },
 
     /** 查询会话是否活着（页面重挂时对齐） */
     async state(): Promise<ScreenCutStateResult> {
-      return invokeDomain<ScreenCutStateResult>('native', 'ScreenCutState')
+      return invokeDomain<ScreenCutStateResult>("native", "ScreenCutState");
     },
 
     /** 页面卸载时放弃会话（截图没有"必须让它跑完"的后台工作，直接收尾） */
     async reset(): Promise<void> {
-      await invokeDomain('native', 'ScreenCutReset', undefined, 15_000)
+      await invokeDomain("native", "ScreenCutReset", undefined, 15_000);
     },
   },
 
@@ -2485,29 +3265,34 @@ export const hostApi = {
   ffConverter: {
     /** 探测 ffmpeg.exe 是否可用（页面挂载时调；不可用则禁用「开始转换」） */
     async probe(): Promise<FFConverterProbeResult> {
-      return invokeDomain<FFConverterProbeResult>('native', 'FFConverterProbe')
+      return invokeDomain<FFConverterProbeResult>("native", "FFConverterProbe");
     },
 
     /** 取支持的目标格式列表（页面下拉用） */
     async formats(): Promise<FFConverterFormatsResult> {
-      return invokeDomain<FFConverterFormatsResult>('native', 'FFConverterFormats')
+      return invokeDomain<FFConverterFormatsResult>(
+        "native",
+        "FFConverterFormats",
+      );
     },
 
     /** 启动一批转换；校验失败会 reject（`HostCallError` 携带宿主 message 原文） */
     async start(input: FFConverterStartInput): Promise<FFConverterStartResult> {
-      return invokeDomain<FFConverterStartResult>('native', 'FFConverterStart', [
-        JSON.stringify(input),
-      ])
+      return invokeDomain<FFConverterStartResult>(
+        "native",
+        "FFConverterStart",
+        [JSON.stringify(input)],
+      );
     },
 
     /** 停止全部在跑的转换（被掐掉的任务会各回推一条 `ffconverter.done`） */
     async cancel(): Promise<void> {
-      await invokeDomain('native', 'FFConverterCancel', undefined, 15_000)
+      await invokeDomain("native", "FFConverterCancel", undefined, 15_000);
     },
 
     /** 页面卸载时掐掉所有进程 */
     async reset(): Promise<void> {
-      await invokeDomain('native', 'FFConverterReset', undefined, 15_000)
+      await invokeDomain("native", "FFConverterReset", undefined, 15_000);
     },
   },
 
@@ -2521,34 +3306,42 @@ export const hostApi = {
   frontEnvDev: {
     /** 取页面初始状态：固定盘、默认根、是否管理员、步骤列表 */
     async state(): Promise<FrontEnvDevStateResult> {
-      return invokeDomain<FrontEnvDevStateResult>('native', 'FrontEnvDevState')
+      return invokeDomain<FrontEnvDevStateResult>("native", "FrontEnvDevState");
     },
 
     /** 探测当前是否管理员 */
     async isAdmin(): Promise<FrontEnvDevIsAdminResult> {
-      return invokeDomain<FrontEnvDevIsAdminResult>('native', 'FrontEnvDevIsAdmin')
+      return invokeDomain<FrontEnvDevIsAdminResult>(
+        "native",
+        "FrontEnvDevIsAdmin",
+      );
     },
 
     /** 启动部署；未勾选任何步骤 / 根目录为空会 reject */
     async start(input: FrontEnvDevStartInput): Promise<void> {
-      await invokeDomain('native', 'FrontEnvDevStart', [JSON.stringify(input)], 20_000)
+      await invokeDomain(
+        "native",
+        "FrontEnvDevStart",
+        [JSON.stringify(input)],
+        20_000,
+      );
     },
 
     /** 取消进行中的部署 */
     async cancel(): Promise<void> {
-      await invokeDomain('native', 'FrontEnvDevCancel', undefined, 15_000)
+      await invokeDomain("native", "FrontEnvDevCancel", undefined, 15_000);
     },
 
     /** 页面卸载时释放（等同取消） */
     async reset(): Promise<void> {
-      await invokeDomain('native', 'FrontEnvDevReset', undefined, 15_000)
+      await invokeDomain("native", "FrontEnvDevReset", undefined, 15_000);
     },
   },
-}
+};
 
 /** 当前环境是否可用宿主桥接（以 shell 域为准） */
 export function isHostAvailable(): boolean {
-  return isDomainAvailable('shell')
+  return isDomainAvailable("shell");
 }
 
 // 便捷转发：调用方从本模块即可拿到通道能力与错误类型，无需再引 `@/api/bridge`
@@ -2560,39 +3353,45 @@ export {
   isDomainAvailable,
   onHostEvent,
   postToHost,
-} from '@/api/bridge'
+} from "@/api/bridge";
 
-export type { HostInfo }
+export type { HostInfo };
 
 /* ============ Windows 服务 / 计划任务（NativeBridge.Services.cs） ============ */
 
 export const winServices = {
   /** 列出全部 Windows 服务 */
   async list(): Promise<{ services: WinServiceItem[] }> {
-    return invokeDomain('native', 'ServiceList', [], 30_000)
+    return invokeDomain("native", "ServiceList", [], 30_000);
   },
 
   /** 服务控制：start / stop / restart */
-  async action(name: string, action: 'start' | 'stop' | 'restart'): Promise<WinActionOkResult> {
-    return invokeDomain('native', 'ServiceAction', [name, action], 60_000)
+  async action(
+    name: string,
+    action: "start" | "stop" | "restart",
+  ): Promise<WinActionOkResult> {
+    return invokeDomain("native", "ServiceAction", [name, action], 60_000);
   },
 
   /** 列出全部计划任务（schtasks CSV） */
   async taskList(): Promise<{ tasks: WinTaskItem[] }> {
-    return invokeDomain('native', 'TaskList', [], 30_000)
+    return invokeDomain("native", "TaskList", [], 30_000);
   },
 
   /** 计划任务控制：run / end / enable / disable / delete */
-  async taskAction(name: string, action: 'run' | 'end' | 'enable' | 'disable' | 'delete'): Promise<WinActionOkResult> {
-    return invokeDomain('native', 'TaskAction', [name, action], 30_000)
+  async taskAction(
+    name: string,
+    action: "run" | "end" | "enable" | "disable" | "delete",
+  ): Promise<WinActionOkResult> {
+    return invokeDomain("native", "TaskAction", [name, action], 30_000);
   },
-}
+};
 
 /* ============ Whois 查询（NativeBridge.Whois.cs） ============ */
 
 /** 查域名/IP 的 Whois 原文（宿主 TCP 43 直连，先问 IANA 拿权威服务器） */
 export async function whoisQuery(query: string): Promise<WhoisResult> {
-  return invokeDomain('native', 'WhoisQuery', [query], 40_000)
+  return invokeDomain("native", "WhoisQuery", [query], 40_000);
 }
 
 /* ============ 大文件切分 / 合并（NativeBridge.FileSplit.cs） ============ */
@@ -2600,7 +3399,7 @@ export async function whoisQuery(query: string): Promise<WhoisResult> {
 export const fileSplit = {
   /** 探测文件大小并给出建议切分方案 */
   async probe(path: string): Promise<FileSplitProbeResult> {
-    return invokeDomain('native', 'FileSplitProbe', [path], 15_000)
+    return invokeDomain("native", "FileSplitProbe", [path], 15_000);
   },
 
   /**
@@ -2613,177 +3412,275 @@ export const fileSplit = {
    */
   async split(
     path: string,
-    mode: 'size' | 'count',
+    mode: "size" | "count",
     value: number,
     outDir: string,
     computeHash: boolean,
   ): Promise<FileSplitResult> {
     // 大文件切分可能跑几十秒到几分钟，超时放宽到 30 分钟
     return invokeDomain(
-      'native',
-      'FileSplitStart',
+      "native",
+      "FileSplitStart",
       [path, mode, String(value), outDir, String(computeHash)],
       1_800_000,
-    )
+    );
   },
 
   /** 合并分片（传任一分片路径即可，按清单或序号自动找齐） */
-  async merge(firstPartPath: string, outputPath: string): Promise<FileSplitMergeResult> {
-    return invokeDomain('native', 'FileSplitMerge', [firstPartPath, outputPath], 1_800_000)
+  async merge(
+    firstPartPath: string,
+    outputPath: string,
+  ): Promise<FileSplitMergeResult> {
+    return invokeDomain(
+      "native",
+      "FileSplitMerge",
+      [firstPartPath, outputPath],
+      1_800_000,
+    );
   },
 
   /** 列出目录内所有带清单的分片组 */
   async list(directory: string): Promise<{ groups: FileSplitGroup[] }> {
-    return invokeDomain('native', 'FileSplitList', [directory], 30_000)
+    return invokeDomain("native", "FileSplitList", [directory], 30_000);
   },
-}
+};
 
 /* ============ 网站压力测试（NativeBridge.Stress.cs） ============ */
 
 export const stressTest = {
   /** 启动一轮压测（立即返回任务 ID） */
   async start(params: {
-    url: string
-    method: string
-    concurrency: number
-    durationSeconds: number
-    timeoutMs: number
-    headers: string
-    body: string
+    url: string;
+    method: string;
+    concurrency: number;
+    durationSeconds: number;
+    timeoutMs: number;
+    headers: string;
+    body: string;
   }): Promise<{ taskId: string }> {
-    return invokeDomain('native', 'StressStart', [
-      params.url,
-      params.method,
-      String(params.concurrency),
-      String(params.durationSeconds),
-      String(params.timeoutMs),
-      params.headers,
-      params.body,
-    ], 30_000)
+    return invokeDomain(
+      "native",
+      "StressStart",
+      [
+        params.url,
+        params.method,
+        String(params.concurrency),
+        String(params.durationSeconds),
+        String(params.timeoutMs),
+        params.headers,
+        params.body,
+      ],
+      30_000,
+    );
   },
 
   /** 查询状态：运行中给快照，结束后给完整报告 */
-  async status(taskId: string): Promise<{ running: boolean; snapshot?: StressSnapshot; report?: StressReport | null }> {
-    return invokeDomain('native', 'StressStatus', [taskId], 15_000)
+  async status(taskId: string): Promise<{
+    running: boolean;
+    snapshot?: StressSnapshot;
+    report?: StressReport | null;
+  }> {
+    return invokeDomain("native", "StressStatus", [taskId], 15_000);
   },
 
   /** 停止当前压测 */
   async stop(taskId: string): Promise<{ stopped: boolean; taskId: string }> {
-    return invokeDomain('native', 'StressStop', [taskId], 15_000)
+    return invokeDomain("native", "StressStop", [taskId], 15_000);
   },
-}
+};
 
 /* ============ SSH / SFTP（NativeBridge.Ssh.cs） ============ */
 
 /** 数据库只读浏览（DatabaseBrowse 页）：宿主 SqlSugar + 只读闸门 */
 export const dbBrowse = {
   /** 连接（自动识别类型并测试连通性） */
-  connect(connectionString: string): Promise<{ sessionId: string; databaseType: string; serverVersion: string; tableCount: number }> {
-    return invokeDomain('native', 'DbBrowseConnect', [connectionString], 30_000)
+  connect(connectionString: string): Promise<{
+    sessionId: string;
+    databaseType: string;
+    serverVersion: string;
+    tableCount: number;
+  }> {
+    return invokeDomain(
+      "native",
+      "DbBrowseConnect",
+      [connectionString],
+      30_000,
+    );
   },
 
   /** 断开连接。 */
   disconnect(sessionId: string): Promise<{ ok: boolean }> {
-    return invokeDomain('native', 'DbBrowseDisconnect', [sessionId])
+    return invokeDomain("native", "DbBrowseDisconnect", [sessionId]);
   },
 
   /** 返回数据表。 */
   tables(sessionId: string): Promise<{ tables: TableBrief[] }> {
-    return invokeDomain('native', 'DbBrowseTables', [sessionId], 60_000)
+    return invokeDomain("native", "DbBrowseTables", [sessionId], 60_000);
   },
 
   /** 返回列。 */
-  columns(sessionId: string, table: string): Promise<{ table: string; columns: ColumnBrief[] }> {
-    return invokeDomain('native', 'DbBrowseColumns', [sessionId, table], 60_000)
+  columns(
+    sessionId: string,
+    table: string,
+  ): Promise<{ table: string; columns: ColumnBrief[] }> {
+    return invokeDomain(
+      "native",
+      "DbBrowseColumns",
+      [sessionId, table],
+      60_000,
+    );
   },
 
   /** 查询。 */
-  query(sessionId: string, sql: string, maxRows: number, allowWrite = false): Promise<DbQueryResult> {
-    return invokeDomain('native', 'DbBrowseQuery', [sessionId, sql, String(maxRows), allowWrite ? '1' : '0'], 120_000)
+  query(
+    sessionId: string,
+    sql: string,
+    maxRows: number,
+    allowWrite = false,
+  ): Promise<DbQueryResult> {
+    return invokeDomain(
+      "native",
+      "DbBrowseQuery",
+      [sessionId, sql, String(maxRows), allowWrite ? "1" : "0"],
+      120_000,
+    );
   },
 
   /** 返回预览图。 */
-  preview(sessionId: string, table: string, skip: number, take: number): Promise<{ sql: string; result: DbQueryResult }> {
-    return invokeDomain('native', 'DbBrowsePreview', [sessionId, table, String(skip), String(take)], 120_000)
+  preview(
+    sessionId: string,
+    table: string,
+    skip: number,
+    take: number,
+  ): Promise<{ sql: string; result: DbQueryResult }> {
+    return invokeDomain(
+      "native",
+      "DbBrowsePreview",
+      [sessionId, table, String(skip), String(take)],
+      120_000,
+    );
   },
-}
+};
 
 export const ssh = {
   /** 建立连接（首次/指纹变化需先由用户确认再 forceTrust 重试） */
   async connect(params: {
-    host: string
-    port: number
-    user: string
-    password: string
-    privateKeyPath: string
-    passphrase: string
-    trustNewHost: boolean
-    forceTrust: boolean
+    host: string;
+    port: number;
+    user: string;
+    password: string;
+    privateKeyPath: string;
+    passphrase: string;
+    trustNewHost: boolean;
+    forceTrust: boolean;
   }): Promise<SshConnectResult> {
-    return invokeDomain('native', 'SshConnect', [
-      params.host,
-      String(params.port),
-      params.user,
-      params.password,
-      params.privateKeyPath,
-      params.passphrase,
-      String(params.trustNewHost),
-      String(params.forceTrust),
-    ], 40_000)
+    return invokeDomain(
+      "native",
+      "SshConnect",
+      [
+        params.host,
+        String(params.port),
+        params.user,
+        params.password,
+        params.privateKeyPath,
+        params.passphrase,
+        String(params.trustNewHost),
+        String(params.forceTrust),
+      ],
+      40_000,
+    );
   },
 
   /** 打开交互终端 */
-  async openShell(sessionId: string, columns: number, rows: number, terminalType = 'xterm-256color'): Promise<{ ok: boolean }> {
-    return invokeDomain('native', 'SshOpenShell', [sessionId, String(columns), String(rows), terminalType], 30_000)
+  async openShell(
+    sessionId: string,
+    columns: number,
+    rows: number,
+    terminalType = "xterm-256color",
+  ): Promise<{ ok: boolean }> {
+    return invokeDomain(
+      "native",
+      "SshOpenShell",
+      [sessionId, String(columns), String(rows), terminalType],
+      30_000,
+    );
   },
 
   /** 读终端新输出（轮询） */
   async readShell(sessionId: string): Promise<{ data: string; seq: number }> {
-    return invokeDomain('native', 'SshReadShell', [sessionId], 15_000)
+    return invokeDomain("native", "SshReadShell", [sessionId], 15_000);
   },
 
   /** 写终端按键 */
   async writeShell(sessionId: string, data: string): Promise<{ ok: boolean }> {
-    return invokeDomain('native', 'SshWriteShell', [sessionId, data], 15_000)
+    return invokeDomain("native", "SshWriteShell", [sessionId, data], 15_000);
   },
 
   /** 列远端目录 */
   async list(sessionId: string, path: string): Promise<SshListResult> {
-    return invokeDomain('native', 'SshList', [sessionId, path], 60_000)
+    return invokeDomain("native", "SshList", [sessionId, path], 60_000);
   },
 
   /** 下载文件 */
-  async download(sessionId: string, remotePath: string, localPath: string): Promise<SshTransferResult> {
-    return invokeDomain('native', 'SshDownload', [sessionId, remotePath, localPath], 1_800_000)
+  async download(
+    sessionId: string,
+    remotePath: string,
+    localPath: string,
+  ): Promise<SshTransferResult> {
+    return invokeDomain(
+      "native",
+      "SshDownload",
+      [sessionId, remotePath, localPath],
+      1_800_000,
+    );
   },
 
   /** 上传文件 */
-  async upload(sessionId: string, localPath: string, remotePath: string): Promise<SshTransferResult> {
-    return invokeDomain('native', 'SshUpload', [sessionId, localPath, remotePath], 1_800_000)
+  async upload(
+    sessionId: string,
+    localPath: string,
+    remotePath: string,
+  ): Promise<SshTransferResult> {
+    return invokeDomain(
+      "native",
+      "SshUpload",
+      [sessionId, localPath, remotePath],
+      1_800_000,
+    );
   },
 
   /** 删除文件或空目录 */
-  async remove(sessionId: string, remotePath: string, isDirectory: boolean): Promise<{ ok: boolean }> {
-    return invokeDomain('native', 'SshDelete', [sessionId, remotePath, String(isDirectory)], 60_000)
+  async remove(
+    sessionId: string,
+    remotePath: string,
+    isDirectory: boolean,
+  ): Promise<{ ok: boolean }> {
+    return invokeDomain(
+      "native",
+      "SshDelete",
+      [sessionId, remotePath, String(isDirectory)],
+      60_000,
+    );
   },
 
   /** 新建目录 */
   async mkdir(sessionId: string, remotePath: string): Promise<{ ok: boolean }> {
-    return invokeDomain('native', 'SshMkdir', [sessionId, remotePath], 60_000)
+    return invokeDomain("native", "SshMkdir", [sessionId, remotePath], 60_000);
   },
 
   /** 断开单个会话 */
   async disconnect(sessionId: string): Promise<{ ok: boolean }> {
-    return invokeDomain('native', 'SshDisconnect', [sessionId], 15_000)
+    return invokeDomain("native", "SshDisconnect", [sessionId], 15_000);
   },
 
   /** 断开全部会话（页面卸载） */
   async disconnectAll(): Promise<{ ok: boolean }> {
-    return invokeDomain('native', 'SshDisconnectAll', [], 30_000)
+    return invokeDomain("native", "SshDisconnectAll", [], 30_000);
   },
 
   /** 活动会话列表 */
   async sessions(): Promise<{ sessions: SshSessionInfo[] }> {
-    return invokeDomain('native', 'SshSessions', [], 15_000)
+    return invokeDomain("native", "SshSessions", [], 15_000);
   },
-}
+};
+

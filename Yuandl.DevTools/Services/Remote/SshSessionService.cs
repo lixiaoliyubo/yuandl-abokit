@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -53,6 +53,17 @@ public sealed class SshSessionService : IDisposable
         string Passphrase,
         bool TrustNewHost);
 
+    /// <summary>
+    /// SSH 操作失败：**稳定标识** + 可选底层原文。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 失败文案 100% 归前端词条（`pages.ssh.errors.*`），宿主只说"发生了什么"；
+    /// <paramref name="Detail"/> 只在底层抛异常时带原文，属数据、原样透出。
+    /// </remarks>
+    /// <param name="Code">稳定标识（桥接层拼成错误码与词条键）。</param>
+    /// <param name="Detail">底层异常原文（可为空）。</param>
+    public sealed record SshIssue(string Code, string Detail = "");
+
     /// <summary>连接结果</summary>
     public sealed record ConnectResult(
         string SessionId,
@@ -62,7 +73,7 @@ public sealed class SshSessionService : IDisposable
         string ServerVersion,
         string Fingerprint,
         bool HostKnown,
-        string Error = "");
+        SshIssue? Issue = null);
 
     /// <summary>一个远端目录项</summary>
     public sealed record RemoteEntry(
@@ -76,7 +87,7 @@ public sealed class SshSessionService : IDisposable
         string Permissions);
 
     /// <summary>目录列表结果</summary>
-    public sealed record ListResult(string Path, List<RemoteEntry> Entries, string Error = "");
+    public sealed record ListResult(string Path, List<RemoteEntry> Entries, SshIssue? Issue = null);
 
     /// <summary>传输结果</summary>
     public sealed record TransferResult(
@@ -85,7 +96,7 @@ public sealed class SshSessionService : IDisposable
         long Bytes,
         bool Upload,
         long ElapsedMs,
-        string Error = "");
+        SshIssue? Issue = null);
 
     /// <summary>单个会话</summary>
     private sealed class Session : IDisposable
@@ -121,11 +132,11 @@ public sealed class SshSessionService : IDisposable
         ConnectResult fail = new("", options.Host, options.Port, options.User, "", "", false);
         if (string.IsNullOrWhiteSpace(options.Host))
         {
-            return fail with { Error = "请填写主机地址" };
+            return fail with { Issue = new SshIssue("HostRequired") };
         }
         if (string.IsNullOrWhiteSpace(options.User))
         {
-            return fail with { Error = "请填写用户名" };
+            return fail with { Issue = new SshIssue("UserRequired") };
         }
 
         List<AuthenticationMethod> methods = new();
@@ -140,7 +151,7 @@ public sealed class SshSessionService : IDisposable
             }
             catch (Exception ex)
             {
-                return fail with { Error = $"读取私钥失败：{ex.Message}" };
+                return fail with { Issue = new SshIssue("KeyReadFailed", ex.Message) };
             }
         }
         if (!string.IsNullOrEmpty(options.Password))
@@ -149,7 +160,7 @@ public sealed class SshSessionService : IDisposable
         }
         if (methods.Count == 0)
         {
-            return fail with { Error = "请填写密码，或选择私钥文件" };
+            return fail with { Issue = new SshIssue("CredentialRequired") };
         }
 
         ConnectionInfo info = new(
@@ -202,7 +213,7 @@ public sealed class SshSessionService : IDisposable
             {
                 Fingerprint = fingerprint,
                 HostKnown = hostKnown,
-                Error = "主机指纹与上次记录不一致，可能是中间人攻击或服务器重装；确认无误后可强制连接",
+                Issue = new SshIssue("HostKeyChanged"),
             };
         }
         catch (SshException) when (verdictAtFailure == HostVerdict.Unknown)
@@ -212,23 +223,23 @@ public sealed class SshSessionService : IDisposable
             {
                 Fingerprint = fingerprint,
                 HostKnown = false,
-                Error = "首次连接该主机，请确认指纹后重新连接以信任",
+                Issue = new SshIssue("HostKeyUnknown"),
             };
         }
         catch (SshAuthenticationException ex)
         {
             client.Dispose();
-            return fail with { Fingerprint = fingerprint, Error = $"认证失败：{ex.Message}" };
+            return fail with { Fingerprint = fingerprint, Issue = new SshIssue("AuthFailed", ex.Message) };
         }
         catch (SshConnectionException ex)
         {
             client.Dispose();
-            return fail with { Error = $"连接失败：{ex.Message}" };
+            return fail with { Issue = new SshIssue("ConnectFailed", ex.Message) };
         }
         catch (Exception ex)
         {
             client.Dispose();
-            return fail with { Error = $"连接失败：{ex.Message}" };
+            return fail with { Issue = new SshIssue("ConnectFailed", ex.Message) };
         }
 
         string sessionId = Guid.NewGuid().ToString("N")[..12];
@@ -254,15 +265,15 @@ public sealed class SshSessionService : IDisposable
     /// <summary>
     /// 打开交互式 shell（PTY）。
     /// </summary>
-    public string OpenShell(string sessionId, int columns, int rows, string terminalType)
+    public SshIssue? OpenShell(string sessionId, int columns, int rows, string terminalType)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
         {
-            return "会话不存在或已断开";
+            return new SshIssue("SessionGone");
         }
         if (session.Shell is not null)
         {
-            return "";
+            return null;
         }
         try
         {
@@ -273,11 +284,11 @@ public sealed class SshSessionService : IDisposable
                 0,
                 0,
                 64 * 1024);
-            return "";
+            return null;
         }
         catch (Exception ex)
         {
-            return $"打开终端失败：{ex.Message}";
+            return new SshIssue("ShellOpenFailed", ex.Message);
         }
     }
 
@@ -320,22 +331,22 @@ public sealed class SshSessionService : IDisposable
     }
 
     /// <summary>向 shell 写入按键数据（原样字节，由前端把 xterm 输入转成字符串）。</summary>
-    public string WriteShell(string sessionId, string data)
+    public SshIssue? WriteShell(string sessionId, string data)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session) || session.Shell is null)
         {
-            return "终端未打开";
+            return new SshIssue("ShellNotOpen");
         }
         try
         {
             byte[] bytes = Encoding.UTF8.GetBytes(data);
             session.Shell.Write(bytes, 0, bytes.Length);
             session.Shell.Flush();
-            return "";
+            return null;
         }
         catch (Exception ex)
         {
-            return $"写入失败：{ex.Message}";
+            return new SshIssue("WriteFailed", ex.Message);
         }
     }
 
@@ -348,20 +359,20 @@ public sealed class SshSessionService : IDisposable
     /// 这里返回提示而不是假装成功 —— 老实用「重开终端」的方式让前端换尺寸重连，
     /// 比默默忽略用户的 resize 更好。
     /// </remarks>
-    public string ResizeShell(string sessionId, int columns, int rows)
+    public SshIssue? ResizeShell(string sessionId, int columns, int rows)
     {
         _ = sessionId;
         _ = columns;
         _ = rows;
-        return "当前 SSH 库不支持会话中调整终端尺寸，请断开后以新尺寸重新连接";
+        return new SshIssue("ResizeUnsupported");
     }
 
     /// <summary>确保 SFTP 通道已打开（懒加载，避免只用终端时多占一条连接）。</summary>
-    private static string EnsureSftp(Session session)
+    private static SshIssue? EnsureSftp(Session session)
     {
         if (session.Sftp is not null)
         {
-            return "";
+            return null;
         }
         try
         {
@@ -369,11 +380,11 @@ public sealed class SshSessionService : IDisposable
             SftpClient sftp = new(info);
             sftp.Connect();
             session.Sftp = sftp;
-            return "";
+            return null;
         }
         catch (Exception ex)
         {
-            return $"SFTP 不可用：{ex.Message}（服务端可能未开启 sftp 子系统）";
+            return new SshIssue("SftpUnavailable", ex.Message);
         }
     }
 
@@ -382,12 +393,12 @@ public sealed class SshSessionService : IDisposable
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
         {
-            return new ListResult(path, new List<RemoteEntry>(), "会话不存在");
+            return new ListResult(path, new List<RemoteEntry>(), new SshIssue("SessionGone"));
         }
-        string error = EnsureSftp(session);
-        if (!string.IsNullOrEmpty(error))
+        SshIssue? issue = EnsureSftp(session);
+        if (issue is not null)
         {
-            return new ListResult(path, new List<RemoteEntry>(), error);
+            return new ListResult(path, new List<RemoteEntry>(), issue);
         }
         try
         {
@@ -423,7 +434,7 @@ public sealed class SshSessionService : IDisposable
         }
         catch (Exception ex)
         {
-            return new ListResult(path, new List<RemoteEntry>(), $"列目录失败：{ex.Message}");
+            return new ListResult(path, new List<RemoteEntry>(), new SshIssue("ListFailed", ex.Message));
         }
     }
 
@@ -432,12 +443,12 @@ public sealed class SshSessionService : IDisposable
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
         {
-            return new TransferResult(localPath, remotePath, 0, false, 0, "会话不存在");
+            return new TransferResult(localPath, remotePath, 0, false, 0, new SshIssue("SessionGone"));
         }
-        string error = EnsureSftp(session);
-        if (!string.IsNullOrEmpty(error))
+        SshIssue? issue = EnsureSftp(session);
+        if (issue is not null)
         {
-            return new TransferResult(localPath, remotePath, 0, false, 0, error);
+            return new TransferResult(localPath, remotePath, 0, false, 0, issue);
         }
         long started = Environment.TickCount64;
         try
@@ -454,7 +465,7 @@ public sealed class SshSessionService : IDisposable
         }
         catch (Exception ex)
         {
-            return new TransferResult(localPath, remotePath, 0, false, Environment.TickCount64 - started, $"下载失败：{ex.Message}");
+            return new TransferResult(localPath, remotePath, 0, false, Environment.TickCount64 - started, new SshIssue("DownloadFailed", ex.Message));
         }
     }
 
@@ -463,12 +474,12 @@ public sealed class SshSessionService : IDisposable
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
         {
-            return new TransferResult(localPath, remotePath, 0, true, 0, "会话不存在");
+            return new TransferResult(localPath, remotePath, 0, true, 0, new SshIssue("SessionGone"));
         }
-        string error = EnsureSftp(session);
-        if (!string.IsNullOrEmpty(error))
+        SshIssue? issue = EnsureSftp(session);
+        if (issue is not null)
         {
-            return new TransferResult(localPath, remotePath, 0, true, 0, error);
+            return new TransferResult(localPath, remotePath, 0, true, 0, issue);
         }
         long started = Environment.TickCount64;
         try
@@ -479,21 +490,21 @@ public sealed class SshSessionService : IDisposable
         }
         catch (Exception ex)
         {
-            return new TransferResult(localPath, remotePath, 0, true, Environment.TickCount64 - started, $"上传失败：{ex.Message}");
+            return new TransferResult(localPath, remotePath, 0, true, Environment.TickCount64 - started, new SshIssue("UploadFailed", ex.Message));
         }
     }
 
     /// <summary>删除远端文件或空目录（拒绝递归删目录，避免误操作）。</summary>
-    public string Delete(string sessionId, string remotePath, bool isDirectory)
+    public SshIssue? Delete(string sessionId, string remotePath, bool isDirectory)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
         {
-            return "会话不存在";
+            return new SshIssue("SessionGone");
         }
-        string error = EnsureSftp(session);
-        if (!string.IsNullOrEmpty(error))
+        SshIssue? issue = EnsureSftp(session);
+        if (issue is not null)
         {
-            return error;
+            return issue;
         }
         try
         {
@@ -502,7 +513,7 @@ public sealed class SshSessionService : IDisposable
                 // 只删空目录：有内容的目录请用户自己到终端里 rm -rf，风险自负
                 if (session.Sftp!.ListDirectory(remotePath).Any(f => f.Name is not ("." or "..")))
                 {
-                    return "目录非空，已拒绝删除（请到终端里自行处理）";
+                    return new SshIssue("DeleteDirNotEmpty");
                 }
                 session.Sftp.DeleteDirectory(remotePath);
             }
@@ -510,25 +521,25 @@ public sealed class SshSessionService : IDisposable
             {
                 session.Sftp!.DeleteFile(remotePath);
             }
-            return "";
+            return null;
         }
         catch (Exception ex)
         {
-            return $"删除失败：{ex.Message}";
+            return new SshIssue("DeleteFailed", ex.Message);
         }
     }
 
     /// <summary>新建远端目录。</summary>
-    public string CreateDirectory(string sessionId, string remotePath)
+    public SshIssue? CreateDirectory(string sessionId, string remotePath)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
         {
-            return "会话不存在";
+            return new SshIssue("SessionGone");
         }
-        string error = EnsureSftp(session);
-        if (!string.IsNullOrEmpty(error))
+        SshIssue? issue = EnsureSftp(session);
+        if (issue is not null)
         {
-            return error;
+            return issue;
         }
         try
         {
@@ -536,11 +547,11 @@ public sealed class SshSessionService : IDisposable
             {
                 session.Sftp.CreateDirectory(remotePath);
             }
-            return "";
+            return null;
         }
         catch (Exception ex)
         {
-            return $"创建目录失败：{ex.Message}";
+            return new SshIssue("MkdirFailed", ex.Message);
         }
     }
 

@@ -1,14 +1,21 @@
 <script setup lang="ts">
-
-import { computed, onMounted, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { useI18n } from 'vue-i18n'
-import { Delete, Edit, FolderOpened, InfoFilled, Position, SetUp } from '@element-plus/icons-vue'
-import FileIcon from '@/components/FileIcon.vue'
-import RowActionMenu from '@/components/RowActionMenu.vue'
-import { preloadFileIcons, retryFileIcons } from '@/composables/useFileIcons'
-import { hostApi, isDomainAvailable } from '@/api/host'
-import type { FileDetails, StartupItem } from '@/types/host'
+import { formatHostError } from "@/api/bridge";
+import { computed, onMounted, ref } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { useI18n } from "vue-i18n";
+import {
+  Delete,
+  Edit,
+  FolderOpened,
+  InfoFilled,
+  Position,
+  SetUp,
+} from "@element-plus/icons-vue";
+import FileIcon from "@/components/FileIcon.vue";
+import RowActionMenu from "@/components/RowActionMenu.vue";
+import { preloadFileIcons, retryFileIcons } from "@/composables/useFileIcons";
+import { hostApi, isDomainAvailable } from "@/api/host";
+import type { FileDetails, StartupItem } from "@/types/host";
 defineOptions({ name: "management-win-startup" });
 
 /**
@@ -26,29 +33,31 @@ defineOptions({ name: "management-win-startup" });
  * 来源为宿主随列表返回的 `path`，走 `native.GetFileIcons` 批量通道（见 `useFileIcons`）。
  */
 
-const nativeBridgeAvailable = isDomainAvailable('native')
-const { t } = useI18n()
+const nativeBridgeAvailable = isDomainAvailable("native");
+const { t, te } = useI18n();
 
-const items = ref<StartupItem[]>([])
-const loading = ref(false)
+const items = ref<StartupItem[]>([]);
+const loading = ref(false);
 
 /** 添加/编辑对话框共用一份表单（编辑时 mode='edit'）。 */
-const dialogVisible = ref(false)
-const dialogMode = ref<'add' | 'edit'>('add')
-const form = ref({ name: '', path: '', arguments: '', allUsers: false })
+const dialogVisible = ref(false);
+const dialogMode = ref<"add" | "edit">("add");
+const form = ref({ name: "", path: "", arguments: "", allUsers: false });
 /** 编辑态的原始条目（用于定位要删除的注册表值）。 */
-const editing = ref<StartupItem | null>(null)
+const editing = ref<StartupItem | null>(null);
 
 /** 文件详细信息对话框 */
-const detailsVisible = ref(false)
-const details = ref<FileDetails | null>(null)
-const detailsLoading = ref(false)
+const detailsVisible = ref(false);
+const details = ref<FileDetails | null>(null);
+const detailsLoading = ref(false);
 /** 详情对话框对应的启动项（用于显示程序图标与名称） */
-const detailsItem = ref<StartupItem | null>(null)
+const detailsItem = ref<StartupItem | null>(null);
 
 const dialogTitle = computed(() =>
-  dialogMode.value === 'add' ? t('pages.winStartup.addStartup') : t('pages.winStartup.dialogTitleEdit'),
-)
+  dialogMode.value === "add"
+    ? t("pages.winStartup.addStartup")
+    : t("pages.winStartup.dialogTitleEdit"),
+);
 
 /**
  * 原生「打开文件」对话框的过滤器。
@@ -58,44 +67,46 @@ const dialogTitle = computed(() =>
  */
 const pickFilter = computed(() =>
   [
-    t('pages.winStartup.pickFilterExe'),
-    t('pages.winStartup.pickFilterExePattern'),
-    t('pages.winStartup.pickFilterDll'),
-    t('pages.winStartup.pickFilterDllPattern'),
-    t('pages.winStartup.pickFilterBatch'),
-    t('pages.winStartup.pickFilterBatchPattern'),
-    t('pages.winStartup.pickFilterLink'),
-    t('pages.winStartup.pickFilterLinkPattern'),
-    t('pages.winStartup.pickFilterAll'),
-    t('pages.winStartup.pickFilterAllPattern'),
-  ].join('|'),
-)
+    t("pages.winStartup.pickFilterExe"),
+    t("pages.winStartup.pickFilterExePattern"),
+    t("pages.winStartup.pickFilterDll"),
+    t("pages.winStartup.pickFilterDllPattern"),
+    t("pages.winStartup.pickFilterBatch"),
+    t("pages.winStartup.pickFilterBatchPattern"),
+    t("pages.winStartup.pickFilterLink"),
+    t("pages.winStartup.pickFilterLinkPattern"),
+    t("pages.winStartup.pickFilterAll"),
+    t("pages.winStartup.pickFilterAllPattern"),
+  ].join("|"),
+);
 
 /** 刷新数据。 */
 async function refresh(): Promise<void> {
-  if (!nativeBridgeAvailable) return
-  loading.value = true
+  if (!nativeBridgeAvailable) return;
+  loading.value = true;
   try {
-    const list = await hostApi.native.listStartupItems()
-    items.value = list
+    const list = await hostApi.native.listStartupItems();
+    items.value = list;
     // 图标是列表的装饰信息：放行上轮失败的路径，并主动批量预取（不等模板逐行入队）
-    retryFileIcons()
-    preloadFileIcons(list.map((item) => item.path))
+    retryFileIcons();
+    preloadFileIcons(list.map((item) => item.path));
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.winStartup.refreshFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(
+      t("pages.winStartup.refreshFailed", { msg: formatHostError(cause) }),
+    );
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
-onMounted(refresh)
+onMounted(refresh);
 
 /** 打开添加。 */
 function openAdd(): void {
-  dialogMode.value = 'add'
-  editing.value = null
-  form.value = { name: '', path: '', arguments: '', allUsers: false }
-  dialogVisible.value = true
+  dialogMode.value = "add";
+  editing.value = null;
+  form.value = { name: "", path: "", arguments: "", allUsers: false };
+  dialogVisible.value = true;
 }
 
 /**
@@ -104,58 +115,68 @@ function openAdd(): void {
  * （不能整条命令行当作参数回填，否则保存后会拼出重复路径）。
  */
 function openEdit(row: StartupItem): void {
-  dialogMode.value = 'edit'
-  editing.value = row
+  dialogMode.value = "edit";
+  editing.value = row;
   form.value = {
     name: row.name,
     path: row.path,
     arguments: extractArguments(row.command, row.path),
     allUsers: row.allUsers,
-  }
-  dialogVisible.value = true
+  };
+  dialogVisible.value = true;
 }
 
 /** 提取 Arguments。 */
 function extractArguments(command: string, path: string): string {
-  const trimmed = command.trim()
+  const trimmed = command.trim();
   if (trimmed.startsWith('"')) {
-    const closing = trimmed.indexOf('"', 1)
-    return closing >= 0 ? trimmed.slice(closing + 1).trim() : ''
+    const closing = trimmed.indexOf('"', 1);
+    return closing >= 0 ? trimmed.slice(closing + 1).trim() : "";
   }
-  return trimmed.toLowerCase().startsWith(path.toLowerCase()) ? trimmed.slice(path.length).trim() : ''
+  return trimmed.toLowerCase().startsWith(path.toLowerCase())
+    ? trimmed.slice(path.length).trim()
+    : "";
 }
 
 /** 响应浏览事件。 */
 async function onBrowse(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
-      title: t('pages.winStartup.pickTitle'),
+      title: t("pages.winStartup.pickTitle"),
       filter: pickFilter.value,
-    })
-    const pickedPath = picked.paths[0]
+    });
+    const pickedPath = picked.paths[0];
     if (!picked.canceled && pickedPath) {
-      form.value.path = pickedPath
-      const fileName = pickedPath.split(/[\\/]/).pop() ?? ''
-      const dot = fileName.lastIndexOf('.')
-      form.value.name = dot > 0 ? fileName.slice(0, dot) : fileName
+      form.value.path = pickedPath;
+      const fileName = pickedPath.split(/[\\/]/).pop() ?? "";
+      const dot = fileName.lastIndexOf(".");
+      form.value.name = dot > 0 ? fileName.slice(0, dot) : fileName;
     }
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.winStartup.pickFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(
+      t("pages.winStartup.pickFailed", { msg: formatHostError(cause) }),
+    );
   }
 }
 
 /** 响应提交事件。 */
 async function onSubmit(): Promise<void> {
   if (!form.value.name || !form.value.path) {
-    ElMessage.warning(t('pages.winStartup.needNameAndPath'))
-    return
+    ElMessage.warning(t("pages.winStartup.needNameAndPath"));
+    return;
   }
   try {
-    if (dialogMode.value === 'add') {
-      await hostApi.native.addStartupItem(form.value.name, buildCommandLine(), form.value.allUsers)
-      ElMessage.success(t('pages.winStartup.addSucceeded', { name: form.value.name }))
+    if (dialogMode.value === "add") {
+      await hostApi.native.addStartupItem(
+        form.value.name,
+        buildCommandLine(),
+        form.value.allUsers,
+      );
+      ElMessage.success(
+        t("pages.winStartup.addSucceeded", { name: form.value.name }),
+      );
     } else if (editing.value) {
-      const row = editing.value
+      const row = editing.value;
       await hostApi.native.modifyStartupItem({
         oldName: row.name,
         oldAllUsers: row.allUsers,
@@ -165,150 +186,187 @@ async function onSubmit(): Promise<void> {
         newPath: form.value.path,
         newArguments: form.value.arguments,
         newAllUsers: form.value.allUsers,
-      })
+      });
       ElMessage.success(
-        t('pages.winStartup.editSucceeded', { oldName: row.name, newName: form.value.name }),
-      )
+        t("pages.winStartup.editSucceeded", {
+          oldName: row.name,
+          newName: form.value.name,
+        }),
+      );
     }
-    dialogVisible.value = false
-    await refresh()
+    dialogVisible.value = false;
+    await refresh();
   } catch (cause: unknown) {
-    const msg = cause instanceof Error ? cause.message : String(cause)
+    const msg = formatHostError(cause);
     ElMessage.error(
-      dialogMode.value === 'add'
-        ? t('pages.winStartup.addFailed', { msg })
-        : t('pages.winStartup.editFailed', { msg }),
-    )
+      dialogMode.value === "add"
+        ? t("pages.winStartup.addFailed", { msg })
+        : t("pages.winStartup.editFailed", { msg }),
+    );
   }
 }
 
 /** 构建命令行。 */
 function buildCommandLine(): string {
-  const quoted = form.value.path.includes(' ') ? `"${form.value.path}"` : form.value.path
-  return form.value.arguments ? `${quoted} ${form.value.arguments}` : quoted
+  const quoted = form.value.path.includes(" ")
+    ? `"${form.value.path}"`
+    : form.value.path;
+  return form.value.arguments ? `${quoted} ${form.value.arguments}` : quoted;
 }
 
 /** 响应删除事件。 */
 async function onDelete(item: StartupItem): Promise<void> {
   try {
     await ElMessageBox.confirm(
-      t('pages.winStartup.deleteConfirm', { name: item.name }),
-      t('pages.winStartup.deleteConfirmTitle'),
-      { type: 'warning' },
-    )
+      t("pages.winStartup.deleteConfirm", { name: item.name }),
+      t("pages.winStartup.deleteConfirmTitle"),
+      { type: "warning" },
+    );
   } catch {
-    return
+    return;
   }
   try {
-    await hostApi.native.deleteStartupItem(item.name, item.allUsers)
-    ElMessage.success(t('pages.winStartup.deleteSucceeded', { name: item.name }))
-    await refresh()
+    await hostApi.native.deleteStartupItem(item.name, item.allUsers);
+    ElMessage.success(
+      t("pages.winStartup.deleteSucceeded", { name: item.name }),
+    );
+    await refresh();
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.winStartup.deleteFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(
+      t("pages.winStartup.deleteFailed", { msg: formatHostError(cause) }),
+    );
   }
 }
 
 /** 响应切换事件。 */
 async function onToggle(item: StartupItem): Promise<void> {
   try {
-    await hostApi.native.setStartupEnabled(item.name, item.allUsers, item.enabled)
+    await hostApi.native.setStartupEnabled(
+      item.name,
+      item.allUsers,
+      item.enabled,
+    );
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.winStartup.toggleFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(
+      t("pages.winStartup.toggleFailed", { msg: formatHostError(cause) }),
+    );
   }
 }
 
 /** 响应打开注册表事件。 */
 async function onOpenRegistry(item: StartupItem): Promise<void> {
-  const hive = item.allUsers ? 'HKEY_LOCAL_MACHINE' : 'HKEY_CURRENT_USER'
+  const hive = item.allUsers ? "HKEY_LOCAL_MACHINE" : "HKEY_CURRENT_USER";
   try {
-    await hostApi.native.openRegistryLocation(`${hive}\\${item.registryPath}`)
-    ElMessage.success(t('pages.winStartup.registryOpened'))
+    await hostApi.native.openRegistryLocation(`${hive}\\${item.registryPath}`);
+    ElMessage.success(t("pages.winStartup.registryOpened"));
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.winStartup.openRegistryFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(
+      t("pages.winStartup.openRegistryFailed", { msg: formatHostError(cause) }),
+    );
   }
 }
 
 /** 响应打开文件位置事件。 */
 async function onOpenFileLocation(item: StartupItem): Promise<void> {
   try {
-    await hostApi.native.revealInExplorer(item.path)
+    await hostApi.native.revealInExplorer(item.path);
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.winStartup.openLocationFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(
+      t("pages.winStartup.openLocationFailed", { msg: formatHostError(cause) }),
+    );
   }
 }
 
 /** 响应打开文件属性事件。 */
 async function onOpenFileProperties(item: StartupItem): Promise<void> {
   try {
-    const r = await hostApi.native.showFileProperties(item.path)
+    const r = await hostApi.native.showFileProperties(item.path);
     if (r.fallback) {
-      ElMessage.warning(t('pages.winStartup.comFallback'))
+      ElMessage.warning(t("pages.winStartup.comFallback"));
     }
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.winStartup.openPropertiesFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(
+      t("pages.winStartup.openPropertiesFailed", {
+        msg: formatHostError(cause),
+      }),
+    );
   }
 }
 
 /** 响应显示详情事件。 */
 async function onShowDetails(item: StartupItem): Promise<void> {
-  detailsVisible.value = true
-  detailsLoading.value = true
-  details.value = null
-  detailsItem.value = item
+  detailsVisible.value = true;
+  detailsLoading.value = true;
+  details.value = null;
+  detailsItem.value = item;
   try {
-    details.value = await hostApi.native.getFileDetails(item.path)
+    details.value = await hostApi.native.getFileDetails(item.path);
   } catch (cause: unknown) {
-    detailsVisible.value = false
-    ElMessage.error(t('pages.winStartup.readDetailsFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    detailsVisible.value = false;
+    ElMessage.error(
+      t("pages.winStartup.readDetailsFailed", { msg: formatHostError(cause) }),
+    );
   } finally {
-    detailsLoading.value = false
+    detailsLoading.value = false;
   }
 }
 
 /** 响应 More 事件。 */
 async function onMore(command: string, row: StartupItem): Promise<void> {
   switch (command) {
-    case 'edit':
-      openEdit(row)
-      break
-    case 'registry':
-      await onOpenRegistry(row)
-      break
-    case 'location':
-      await onOpenFileLocation(row)
-      break
-    case 'properties':
-      await onOpenFileProperties(row)
-      break
-    case 'details':
-      await onShowDetails(row)
-      break
-    case 'delete':
-      await onDelete(row)
-      break
+    case "edit":
+      openEdit(row);
+      break;
+    case "registry":
+      await onOpenRegistry(row);
+      break;
+    case "location":
+      await onOpenFileLocation(row);
+      break;
+    case "properties":
+      await onOpenFileProperties(row);
+      break;
+    case "details":
+      await onShowDetails(row);
+      break;
+    case "delete":
+      await onDelete(row);
+      break;
     default:
-      break
+      break;
   }
+}
+
+/** 文件类型受控标识 → 当前语言文案（已知类型走词条，其余按扩展名套模板）。 */
+function fileTypeText(code: string): string {
+  if (!code) return t("pages.winStartup.fileType.unknown");
+  const key = `pages.winStartup.fileType.${code}`;
+  return te(key)
+    ? t(key)
+    : t("pages.winStartup.fileType.generic", { ext: code.toUpperCase() });
 }
 
 /** 返回详情行。 */
 function detailRows(d: FileDetails): Array<[string, string]> {
   return [
-    [t('pages.winStartup.detailFileType'), d.fileType],
-    [t('pages.winStartup.detailProductName'), d.productName],
-    [t('pages.winStartup.detailCopyright'), d.legalCopyright],
-    [t('pages.winStartup.detailDescription'), d.description],
-    [t('pages.winStartup.detailLanguage'), d.language],
-    [t('pages.winStartup.detailSize'), d.size],
-    [t('pages.winStartup.detailFileVersion'), d.fileVersion],
-    [t('pages.winStartup.detailProductVersion'), d.productVersion],
-    [t('pages.winStartup.detailOriginalFilename'), d.originalFilename],
-    [t('pages.winStartup.detailLocation'), d.location],
-    [t('pages.winStartup.detailCreationTime'), d.creationTime],
-    [t('pages.winStartup.detailLastWriteTime'), d.lastWriteTime],
-    [t('pages.winStartup.detailLastAccessTime'), d.lastAccessTime],
-    [t('pages.winStartup.detailReadOnly'), d.isReadOnly ? t('pages.winStartup.yes') : t('pages.winStartup.no')],
-  ]
+    [t("pages.winStartup.detailFileType"), fileTypeText(d.fileType)],
+    [t("pages.winStartup.detailProductName"), d.productName],
+    [t("pages.winStartup.detailCopyright"), d.legalCopyright],
+    [t("pages.winStartup.detailDescription"), d.description],
+    [t("pages.winStartup.detailLanguage"), d.language],
+    [t("pages.winStartup.detailSize"), d.size],
+    [t("pages.winStartup.detailFileVersion"), d.fileVersion],
+    [t("pages.winStartup.detailProductVersion"), d.productVersion],
+    [t("pages.winStartup.detailOriginalFilename"), d.originalFilename],
+    [t("pages.winStartup.detailLocation"), d.location],
+    [t("pages.winStartup.detailCreationTime"), d.creationTime],
+    [t("pages.winStartup.detailLastWriteTime"), d.lastWriteTime],
+    [t("pages.winStartup.detailLastAccessTime"), d.lastAccessTime],
+    [
+      t("pages.winStartup.detailReadOnly"),
+      d.isReadOnly ? t("pages.winStartup.yes") : t("pages.winStartup.no"),
+    ],
+  ];
 }
 </script>
 
@@ -316,24 +374,46 @@ function detailRows(d: FileDetails): Array<[string, string]> {
   <div class="win-startup">
     <el-card shadow="never">
       <div class="toolbar">
-        <el-button type="primary" @click="openAdd">{{ t('pages.winStartup.addStartup') }}</el-button>
-        <el-button :loading="loading" @click="refresh">{{ t('pages.winStartup.refresh') }}</el-button>
+        <el-button type="primary" @click="openAdd">{{
+          t("pages.winStartup.addStartup")
+        }}</el-button>
+        <el-button :loading="loading" @click="refresh">{{
+          t("pages.winStartup.refresh")
+        }}</el-button>
       </div>
     </el-card>
 
     <el-table :data="items" size="small" border height="100%">
       <!-- 图标列 56px：与进程管理/软件管理同宽（项目内既有先例）。
            图标来源 = 启动程序 exe 的图标（旧的 Image Source="{Binding Icon}"） -->
-      <el-table-column :label="t('pages.winStartup.colIcon')" width="56" align="center">
+      <el-table-column
+        :label="t('pages.winStartup.colIcon')"
+        width="56"
+        align="center"
+      >
         <template #default="{ row }">
           <FileIcon :source="row.path" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('pages.winStartup.colName')" prop="name" min-width="180" show-overflow-tooltip />
-      <el-table-column :label="t('pages.winStartup.colCommand')" prop="command" min-width="280" show-overflow-tooltip />
+      <el-table-column
+        :label="t('pages.winStartup.colName')"
+        prop="name"
+        min-width="180"
+        show-overflow-tooltip
+      />
+      <el-table-column
+        :label="t('pages.winStartup.colCommand')"
+        prop="command"
+        min-width="280"
+        show-overflow-tooltip
+      />
       <el-table-column :label="t('pages.winStartup.colScope')" width="100">
         <template #default="{ row }">
-          {{ row.allUsers ? t('pages.winStartup.scopeAllUsers') : t('pages.winStartup.scopeCurrentUser') }}
+          {{
+            row.allUsers
+              ? t("pages.winStartup.scopeAllUsers")
+              : t("pages.winStartup.scopeCurrentUser")
+          }}
         </template>
       </el-table-column>
       <el-table-column :label="t('pages.winStartup.colEnabled')" width="80">
@@ -341,16 +421,46 @@ function detailRows(d: FileDetails): Array<[string, string]> {
           <el-switch v-model="row.enabled" @change="onToggle(row)" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('pages.winStartup.colActions')" width="110" fixed="right">
+      <el-table-column
+        :label="t('pages.winStartup.colActions')"
+        width="110"
+        fixed="right"
+      >
         <template #default="{ row }">
           <RowActionMenu
             :items="[
-              { command: 'edit', label: t('pages.winStartup.actionEdit'), icon: Edit },
-              { command: 'registry', label: t('pages.winStartup.actionOpenRegistry'), icon: SetUp },
-              { command: 'location', label: t('pages.winStartup.actionOpenFileLocation'), icon: Position },
-              { command: 'properties', label: t('pages.winStartup.actionOpenFileProperties'), icon: FolderOpened },
-              { command: 'details', label: t('pages.winStartup.actionFileDetails'), icon: InfoFilled },
-              { command: 'delete', label: t('pages.winStartup.actionDelete'), icon: Delete, danger: true, divided: true },
+              {
+                command: 'edit',
+                label: t('pages.winStartup.actionEdit'),
+                icon: Edit,
+              },
+              {
+                command: 'registry',
+                label: t('pages.winStartup.actionOpenRegistry'),
+                icon: SetUp,
+              },
+              {
+                command: 'location',
+                label: t('pages.winStartup.actionOpenFileLocation'),
+                icon: Position,
+              },
+              {
+                command: 'properties',
+                label: t('pages.winStartup.actionOpenFileProperties'),
+                icon: FolderOpened,
+              },
+              {
+                command: 'details',
+                label: t('pages.winStartup.actionFileDetails'),
+                icon: InfoFilled,
+              },
+              {
+                command: 'delete',
+                label: t('pages.winStartup.actionDelete'),
+                icon: Delete,
+                danger: true,
+                divided: true,
+              },
             ]"
             @command="(c: string) => onMore(c, row)"
           />
@@ -361,30 +471,53 @@ function detailRows(d: FileDetails): Array<[string, string]> {
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="560px">
       <el-form label-width="90px">
         <el-form-item :label="t('pages.winStartup.colName')">
-          <el-input v-model="form.name" :placeholder="t('pages.winStartup.namePlaceholder')" />
+          <el-input
+            v-model="form.name"
+            :placeholder="t('pages.winStartup.namePlaceholder')"
+          />
         </el-form-item>
         <el-form-item :label="t('pages.winStartup.fieldPath')">
           <div class="path-row">
-            <el-input v-model="form.path" :placeholder="t('pages.winStartup.pathPlaceholder')" />
-            <el-button @click="onBrowse">{{ t('pages.winStartup.browse') }}</el-button>
+            <el-input
+              v-model="form.path"
+              :placeholder="t('pages.winStartup.pathPlaceholder')"
+            />
+            <el-button @click="onBrowse">{{
+              t("pages.winStartup.browse")
+            }}</el-button>
           </div>
         </el-form-item>
         <el-form-item :label="t('pages.winStartup.fieldArguments')">
-          <el-input v-model="form.arguments" :placeholder="t('pages.winStartup.argumentsPlaceholder')" />
+          <el-input
+            v-model="form.arguments"
+            :placeholder="t('pages.winStartup.argumentsPlaceholder')"
+          />
         </el-form-item>
         <el-form-item :label="t('pages.winStartup.colScope')">
-          <el-checkbox v-model="form.allUsers">{{ t('pages.winStartup.scopeHklm') }}</el-checkbox>
+          <el-checkbox v-model="form.allUsers">{{
+            t("pages.winStartup.scopeHklm")
+          }}</el-checkbox>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">{{ t('pages.winStartup.cancel') }}</el-button>
+        <el-button @click="dialogVisible = false">{{
+          t("pages.winStartup.cancel")
+        }}</el-button>
         <el-button type="primary" @click="onSubmit">
-          {{ dialogMode === 'add' ? t('pages.winStartup.confirm') : t('pages.winStartup.save') }}
+          {{
+            dialogMode === "add"
+              ? t("pages.winStartup.confirm")
+              : t("pages.winStartup.save")
+          }}
         </el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="detailsVisible" :title="t('pages.winStartup.detailsTitle')" width="620px">
+    <el-dialog
+      v-model="detailsVisible"
+      :title="t('pages.winStartup.detailsTitle')"
+      width="620px"
+    >
       <!-- 程序图标 + 名称 -->
       <div v-if="detailsItem" class="details-head">
         <FileIcon :source="detailsItem.path" :size="40" />
@@ -395,14 +528,20 @@ function detailRows(d: FileDetails): Array<[string, string]> {
       </div>
       <div v-loading="detailsLoading" class="details">
         <template v-if="details">
-          <div v-for="[label, value] in detailRows(details)" :key="label" class="detail-row">
+          <div
+            v-for="[label, value] in detailRows(details)"
+            :key="label"
+            class="detail-row"
+          >
             <span class="detail-label">{{ label }}</span>
-            <span class="detail-value">{{ value || '—' }}</span>
+            <span class="detail-value">{{ value || "—" }}</span>
           </div>
         </template>
       </div>
       <template #footer>
-        <el-button type="primary" @click="detailsVisible = false">{{ t('pages.winStartup.confirm') }}</el-button>
+        <el-button type="primary" @click="detailsVisible = false">{{
+          t("pages.winStartup.confirm")
+        }}</el-button>
       </template>
     </el-dialog>
   </div>

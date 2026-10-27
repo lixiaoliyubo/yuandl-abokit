@@ -78,7 +78,8 @@ internal sealed class ScreenCutSession
                 Width: 0,
                 Height: 0,
                 ClipboardCopied: false,
-                Notice: $"截图启动失败：{ex.Message}"));
+                NoticeKey: "startFailed",
+                NoticeParams: new { msg = ex.Message }));
         }
     }
 
@@ -181,32 +182,32 @@ internal sealed class ScreenCutSession
         }
         catch (Exception ex)
         {
-            Finish(new ScreenCutResult(false, null, null, 0, 0, false, $"截图失败：{ex.Message}"));
+            Finish(new ScreenCutResult(false, null, null, 0, 0, false, "captureFailed", new { msg = ex.Message }));
             return;
         }
 
         bool copied;
-        string notice;
+        string noticeKey;
         try
         {
             BitmapSource image = ScreenCutCapture.ToBitmapSource(bitmap);
             Clipboard.SetImage(image);
             copied = true;
-            notice = "截图成功并复制到剪贴板";
+            noticeKey = "capturedCopied";
         }
         catch (Exception)
         {
             // 剪贴板异常吞掉，只改提示文案
             copied = false;
-            notice = "截图成功";
+            noticeKey = "captured";
         }
 
-        Finish(new ScreenCutResult(false, null, base64, width, height, copied, notice));
+        Finish(new ScreenCutResult(false, null, base64, width, height, copied, noticeKey));
     }
 
     /// <summary>保存到文件：存完即收尾（不回填图片、不复制剪贴板）。</summary>
     private void OnOverlaySaved(string path) =>
-        Finish(new ScreenCutResult(false, path, null, 0, 0, false, $"截图已保存：{path}"));
+        Finish(new ScreenCutResult(false, path, null, 0, 0, false, "savedTo", new { path }));
 
     /// <summary>
     /// 钉图（微信语义）：把成品做成置顶悬浮窗钉在屏幕原位，然后正常收尾。
@@ -236,18 +237,18 @@ internal sealed class ScreenCutSession
             StartupDiagnostics.Write($"[截图] 钉图失败：{ex.Message}");
         }
 
-        Finish(new ScreenCutResult(false, null, null, width, height, false, "已钉图：双击图片或按 Esc 关闭"));
+        Finish(new ScreenCutResult(false, null, null, width, height, false, "pinned"));
     }
 
     private void OnOverlayCanceled() =>
-        Finish(new ScreenCutResult(true, null, null, 0, 0, false, "截图已取消"));
+        Finish(new ScreenCutResult(true, null, null, 0, 0, false));
 
     /// <summary>用户 Alt+F4 / 窗口被外力关掉 —— 不能把会话留在半途。</summary>
     private void OnOverlayClosed(object? sender, EventArgs e)
     {
         if (!_finished)
         {
-            Finish(new ScreenCutResult(true, null, null, 0, 0, false, "截图已取消"));
+            Finish(new ScreenCutResult(true, null, null, 0, 0, false));
         }
     }
 
@@ -293,7 +294,7 @@ internal sealed class ScreenCutSession
     {
         if (!_finished)
         {
-            Finish(new ScreenCutResult(true, null, null, 0, 0, false, "截图已取消"));
+            Finish(new ScreenCutResult(true, null, null, 0, 0, false));
         }
     }
 }

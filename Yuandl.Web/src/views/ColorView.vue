@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { Document, Tickets } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, nowLocalIso } from '@/api/appData'
-import { HostCallError } from '@/api/bridge'
+import { HostCallError, formatHostError } from '@/api/bridge'
 import type { ColorInfoDto } from '@/types/host'
 import { NAMED_COLORS } from '@/utils/colorData'
 import { colorToModel, type DataColor } from '@/utils/color'
@@ -34,7 +34,7 @@ const { t, locale } = useI18n()
  *    还有别的未迁移页面在用，改它会波及别人；本页改走自己的词条。
  */
 function dataError(cause: unknown, messageKey: string): string {
-  const detail = cause instanceof Error ? cause.message : String(cause)
+  const detail = formatHostError(cause)
   if (cause instanceof HostCallError) {
     if (cause.code === 'DbNotConfigured') {
       return t('pages.color.dbNotConfigured', { msg: detail })
@@ -170,7 +170,7 @@ function copyText(text: string, label = text): void {
     .writeText(text)
     .then(() => ElMessage.success(t('pages.color.copied', { label })))
     .catch((cause: unknown) =>
-      ElMessage.error(t('pages.color.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) })),
+      ElMessage.error(t('pages.color.copyFailed', { msg: formatHostError(cause) })),
     )
 }
 

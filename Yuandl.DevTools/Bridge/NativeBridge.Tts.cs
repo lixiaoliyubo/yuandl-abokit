@@ -1,4 +1,4 @@
-using Yuandl.DevTools.Services.Speech;
+﻿﻿﻿using Yuandl.DevTools.Services.Speech;
 using Yuandl.Entity.ExtModels;
 using Yuandl.Entity.VMModel;
 using Yuandl.Extensions.Speech;
@@ -50,7 +50,7 @@ public sealed partial class NativeBridge
             TtsPlayOptions? options = BridgeJson.Deserialize<TtsPlayOptions>(optionsJson);
             if (options is null || string.IsNullOrWhiteSpace(options.Text) || string.IsNullOrWhiteSpace(options.ShortName))
             {
-                return BridgeResult.FailJson("InvalidOptions", "请填写要转换的文本并选择语言、人物");
+                return BridgeResult.FailJson("InvalidOptions", string.Empty, "pages.textToSpeech.errors.inputRequired");
             }
 
             var session = GetOrCreateTtsSession();
@@ -58,7 +58,7 @@ public sealed partial class NativeBridge
             if (voice is null)
             {
                 // 旧提示逐字："请先选择语言、人物"
-                return BridgeResult.FailJson("VoiceNotFound", "请先选择语言、人物");
+                return BridgeResult.FailJson("VoiceNotFound", string.Empty, "pages.host.errors.VoiceNotFound");
             }
 
             var settings = new SpeechSettings
@@ -78,16 +78,17 @@ public sealed partial class NativeBridge
         }
         catch (OperationCanceledException)
         {
-            return BridgeResult.OkJson(new TtsSnapshot(false, false, string.Empty));
+            return BridgeResult.OkJson(new TtsSnapshot(false, false));
         }
         catch (SpeechSynthesisUnavailableException ex)
         {
             // 服务端拒绝 / 网络不可达 / 未返回音频帧：独立 code，前端据此降级到本机语音兜底（仅试听）
-            return BridgeResult.FailJson("TtsSynthesisUnavailable", ex.Message);
+            return BridgeResult.FailJson(
+                "TtsSynthesisUnavailable", ex.Detail ?? string.Empty, ex.MessageKey, ex.MessageParams);
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("TtsPlayFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("TtsPlayFailed", ex);
         }
     }
 
@@ -100,13 +101,13 @@ public sealed partial class NativeBridge
         string? path = BridgeJson.Deserialize<TtsDownloadOptions>(optionsJson)?.Path;
         if (string.IsNullOrWhiteSpace(path))
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidOptions", "请选择保存位置"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidOptions", string.Empty, "pages.textToSpeech.errors.saveLocationRequired"));
         }
 
         bool saved = GetOrCreateTtsSession().DownloadAudio(path);
         return Task.FromResult(saved
             ? BridgeResult.OkJson(new { saved })
-            : BridgeResult.FailJson("NothingToDownload", "请先试听或者选择保存地址直接播放即可保存"));
+            : BridgeResult.FailJson("NothingToDownload", string.Empty, "pages.host.errors.NothingToDownload"));
     }
 
     /// <summary>
@@ -120,14 +121,14 @@ public sealed partial class NativeBridge
             TtsBatchOptions? options = BridgeJson.Deserialize<TtsBatchOptions>(optionsJson);
             if (options is null || string.IsNullOrWhiteSpace(options.Dir) || string.IsNullOrWhiteSpace(options.ShortName))
             {
-                return BridgeResult.FailJson("InvalidOptions", "请选择批量文件夹并选择语言、人物");
+                return BridgeResult.FailJson("InvalidOptions", string.Empty, "pages.textToSpeech.errors.batchInputRequired");
             }
 
             var session = GetOrCreateTtsSession();
             VoiceInfo? voice = session.FindVoice(options.ShortName);
             if (voice is null)
             {
-                return BridgeResult.FailJson("VoiceNotFound", "请先选择语言、人物");
+                return BridgeResult.FailJson("VoiceNotFound", string.Empty, "pages.host.errors.VoiceNotFound");
             }
 
             var template = new SpeechSettings
@@ -144,11 +145,11 @@ public sealed partial class NativeBridge
         }
         catch (OperationCanceledException)
         {
-            return BridgeResult.OkJson(new TtsSnapshot(false, false, "已取消"));
+            return BridgeResult.OkJson(new TtsSnapshot(false, false, "canceled"));
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("TtsBatchFailed", ex.Message);
+            return BridgeResult.FailJsonFromException("TtsBatchFailed", ex);
         }
     }
 

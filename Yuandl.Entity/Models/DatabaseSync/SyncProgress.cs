@@ -64,9 +64,19 @@ public class SyncTaskProgress
     public int EstimatedRemainingSeconds { get; set; }
 
     /// <summary>
-    /// 错误信息
+    /// 错误信息（仅异常原文；模板化文案走 <see cref="MessageKey"/>）
     /// </summary>
     public string Message { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 界面文案词条 key（宿主只回标识，文案在前端词条里）
+    /// </summary>
+    public string? MessageKey { get; set; }
+
+    /// <summary>
+    /// 词条占位符参数（键名与词条里的 <c>{xxx}</c> 一致）
+    /// </summary>
+    public Dictionary<string, string>? MessageParams { get; set; }
 
     /// <summary>
     /// 总行数

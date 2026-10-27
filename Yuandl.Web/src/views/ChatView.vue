@@ -50,7 +50,7 @@ import {
   type ChatDeltaPayload,
   type ChatDonePayload,
 } from "@/api/messages";
-import { HostCallError, onHostEvent } from "@/api/bridge";
+import { HostCallError, onHostEvent, formatHostError } from "@/api/bridge"
 import { generateUuid } from "@/utils/uuid";
 import {
   CHAT_PLATFORMS,
@@ -78,7 +78,7 @@ const { t } = useI18n();
  *    话术写死在共享层（含中文），本页改走自己的词条。
  */
 function dataError(cause: unknown, messageKey: string): string {
-  const detail = cause instanceof Error ? cause.message : String(cause);
+  const detail = formatHostError(cause);
   if (cause instanceof HostCallError) {
     if (cause.code === "DbNotConfigured") {
       return t("pages.chat.dbNotConfigured", { msg: detail });
@@ -151,7 +151,7 @@ function scrollToEnd(): void {
 
 /** 异常 → 展示文本 */
 function messageOf(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause);
+  return formatHostError(cause);
 }
 
 /** 审计时间列的排序键（解析不出来按 0，不抛） */

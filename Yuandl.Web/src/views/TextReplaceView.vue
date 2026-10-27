@@ -4,7 +4,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
-import { onHostEvent } from '@/api/bridge'
+import { onHostEvent, formatHostError } from '@/api/bridge'
 import { HostMessageNames, type TextReplaceDonePayload, type TextReplaceProgressPayload } from '@/api/messages'
 import type { EncodingInfo, TextReplaceParams } from '@/types/host'
 defineOptions({ name: "string-text-replace" });
@@ -100,7 +100,7 @@ async function onOpenFolder(): Promise<void> {
     }
   } catch (cause: unknown) {
     ElMessage.error(
-      t('pages.textReplace.pickFailed', { msg: cause instanceof Error ? cause.message : String(cause) }),
+      t('pages.textReplace.pickFailed', { msg: formatHostError(cause) }),
     )
   }
 }
@@ -148,7 +148,7 @@ async function onStart(): Promise<void> {
     currentTaskId = result.taskId
   } catch (cause: unknown) {
     isRunning.value = false
-    ElMessage.error(t('pages.textReplace.runFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.textReplace.runFailed', { msg: formatHostError(cause) }))
   }
 }
 
@@ -158,7 +158,7 @@ async function onStop(): Promise<void> {
   try {
     await hostApi.file.textReplaceCancel(currentTaskId)
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.textReplace.stopFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.textReplace.stopFailed', { msg: formatHostError(cause) }))
   }
 }
 
@@ -171,7 +171,7 @@ async function onOpenFile(path: string): Promise<void> {
   try {
     await hostApi.native.openPath(path)
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.textReplace.openFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.textReplace.openFailed', { msg: formatHostError(cause) }))
   }
 }
 </script>

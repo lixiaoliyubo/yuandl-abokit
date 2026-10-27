@@ -181,8 +181,8 @@ internal sealed class GlobalHotkeyService : IDisposable
 
         int code = Marshal.GetLastWin32Error();
         error = code == ErrorHotkeyAlreadyRegistered
-            ? $"热键 {hotkey.DisplayText} 已被其他程序占用"
-            : $"注册热键 {hotkey.DisplayText} 失败（Win32 错误 {code}）";
+            ? $"Hotkey {hotkey.DisplayText} is already occupied by another program"
+            : $"Failed to register hotkey {hotkey.DisplayText} (Win32 error {code})";
         return code;
     }
 

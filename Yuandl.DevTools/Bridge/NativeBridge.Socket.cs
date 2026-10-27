@@ -1,4 +1,4 @@
-using Yuandl.DevTools.Services.Network;
+﻿﻿using Yuandl.DevTools.Services.Network;
 
 namespace Yuandl.DevTools.Bridge;
 
@@ -51,7 +51,7 @@ public sealed partial class NativeBridge
         {
             if (_socketServer?.IsRunning == true)
             {
-                return Task.FromResult(BridgeResult.FailJson("AlreadyRunning", "服务已在监听中"));
+                return Task.FromResult(BridgeResult.FailJson("AlreadyRunning", string.Empty, "pages.host.errors.AlreadyRunning"));
             }
 
             _socketServer?.Dispose();
@@ -67,18 +67,17 @@ public sealed partial class NativeBridge
 
             if (!result.Ok)
             {
-                PublishSocketServerState(running: false, text: "开始监听");
-                return Task.FromResult(BridgeResult.FailJson(result.Code, result.Message));
+                PublishSocketServerState(running: false);
+                return Task.FromResult(BridgeResult.FailJson(result.Code, string.Empty));
             }
 
             string address = _socketServer.Address;
             int actualPort = _socketServer.Port;
-            PublishSocketServerState(running: true, text: "停止监听");
+            PublishSocketServerState(running: true);
 
             return Task.FromResult(BridgeResult.OkJson(new
             {
                 running = true,
-                text = "停止监听",
                 address,
                 port = actualPort,
             }));
@@ -96,16 +95,16 @@ public sealed partial class NativeBridge
 
         if (server is null)
         {
-            PublishSocketServerState(running: false, text: "开始监听");
-            return BridgeResult.OkJson(new { running = false, text = "开始监听" });
+            PublishSocketServerState(running: false);
+            return BridgeResult.OkJson(new { running = false });
         }
 
         TcpOperationResult result = await server.StopAsync().ConfigureAwait(false);
-        PublishSocketServerState(running: false, text: "开始监听");
+        PublishSocketServerState(running: false);
 
         return result.Ok
-            ? BridgeResult.OkJson(new { running = false, text = "开始监听" })
-            : BridgeResult.FailJson(result.Code, result.Message);
+            ? BridgeResult.OkJson(new { running = false })
+            : BridgeResult.FailJson(result.Code, string.Empty);
     }
 
     /// <summary>取当前监听状态（供页面挂载时对齐）。</summary>
@@ -117,7 +116,6 @@ public sealed partial class NativeBridge
             return Task.FromResult(BridgeResult.OkJson(new
             {
                 running,
-                text = running ? "停止监听" : "开始监听",
                 address = _socketServer?.Address ?? string.Empty,
                 port = _socketServer?.Port ?? 0,
             }));
@@ -151,13 +149,13 @@ public sealed partial class NativeBridge
 
         if (server is null || !server.IsRunning)
         {
-            return Task.FromResult(BridgeResult.FailJson("NotRunning", "请先开启监听"));
+            return Task.FromResult(BridgeResult.FailJson("NotRunning", string.Empty, "pages.host.errors.NotRunning"));
         }
 
         TcpOperationResult result = server.Broadcast(message);
         return Task.FromResult(result.Ok
             ? BridgeResult.OkJson(new { sent = true })
-            : BridgeResult.FailJson(result.Code, result.Message));
+            : BridgeResult.FailJson(result.Code, string.Empty));
     }
 
     // ---------------------------------------------------------------------
@@ -188,7 +186,7 @@ public sealed partial class NativeBridge
         {
             if (_socketClient?.IsConnected == true)
             {
-                return BridgeResult.OkJson(new { on = true, text = "断开连接", connected = true });
+                return BridgeResult.OkJson(new { on = true, connected = true });
             }
 
             _socketClient?.Dispose();
@@ -197,7 +195,6 @@ public sealed partial class NativeBridge
                 state => _eventHub.Publish(HostMessageNames.SocketClientState, new
                 {
                     on = state.On,
-                    text = state.Text,
                     connected = state.Connected,
                     connId = state.ConnId,
                 }),
@@ -210,8 +207,8 @@ public sealed partial class NativeBridge
         TcpOperationResult result = await client.StartAsync(ip, LegacyInput.ToInt32(port)).ConfigureAwait(false);
 
         return result.Ok
-            ? BridgeResult.OkJson(new { on = true, text = "断开连接", connected = false })
-            : BridgeResult.FailJson(result.Code, result.Message);
+            ? BridgeResult.OkJson(new { on = true, connected = false })
+            : BridgeResult.FailJson(result.Code, string.Empty);
     }
 
     /// <summary>断开连接（主动断开不自动重连）。</summary>
@@ -228,7 +225,7 @@ public sealed partial class NativeBridge
             await client.StopAsync().ConfigureAwait(false);
         }
 
-        return BridgeResult.OkJson(new { on = false, text = "开始连接", connected = false });
+        return BridgeResult.OkJson(new { on = false, connected = false });
     }
 
     /// <summary>取客户端当前状态（供页面挂载时对齐）。</summary>
@@ -240,7 +237,6 @@ public sealed partial class NativeBridge
             return Task.FromResult(BridgeResult.OkJson(new
             {
                 on = connected,
-                text = connected ? "断开连接" : "开始连接",
                 connected,
             }));
         }
@@ -262,14 +258,14 @@ public sealed partial class NativeBridge
         if (client is null)
         {
             // 未开始连接时按结果模式回报，不抛异常
-            return Task.FromResult(BridgeResult.FailJson("NotStarted", "请先开始连接"));
+            return Task.FromResult(BridgeResult.FailJson("NotStarted", string.Empty, "pages.host.errors.NotStarted"));
         }
 
         bool quoted = bool.TryParse(legacyQuoted, out bool parsed) && parsed;
         TcpOperationResult result = client.Send(message, quoted);
         return Task.FromResult(result.Ok
             ? BridgeResult.OkJson(new { sent = true })
-            : BridgeResult.FailJson(result.Code, result.Message));
+            : BridgeResult.FailJson(result.Code, string.Empty));
     }
 
     /// <summary>更新心跳包内容（对应页面上的心跳输入框）。</summary>
@@ -311,7 +307,7 @@ public sealed partial class NativeBridge
             server.Dispose();
         }
 
-        PublishSocketServerState(running: false, text: "开始监听");
+        PublishSocketServerState(running: false);
         return BridgeResult.OkJson(new { reset = true });
     }
 
@@ -320,8 +316,8 @@ public sealed partial class NativeBridge
     // ---------------------------------------------------------------------
 
     /// <summary>回推服务端开关状态。</summary>
-    private void PublishSocketServerState(bool running, string text) =>
-        _eventHub.Publish(HostMessageNames.SocketServerState, new { running, text });
+    private void PublishSocketServerState(bool running) =>
+        _eventHub.Publish(HostMessageNames.SocketServerState, new { running });
 
     /// <summary>回推一行 Socket 调试日志（<paramref name="source"/> 为 <c>server</c> 或 <c>client</c>）。</summary>
     private void PublishSocketLog(string source, TcpLogEntry entry) =>
@@ -330,6 +326,9 @@ public sealed partial class NativeBridge
             source,
             level = entry.Level == TcpLogLevel.Error ? "error" : "info",
             message = entry.Message,
+            // 有限模板只回词条键 + 参数，界面文案由前端渲染
+            messageKey = entry.MessageKey,
+            messageParams = entry.MessageParams,
             time = entry.Time,
         });
 }

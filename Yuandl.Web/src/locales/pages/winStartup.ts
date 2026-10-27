@@ -8,7 +8,7 @@
  *    （见 `WinStartupView.vue` 的 `pickFilter`）。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
   // ---- 工具栏 ----
@@ -98,7 +98,16 @@ const zh = {
   comFallback: "无法通过 COM 打开属性窗口，已改用资源管理器定位该文件",
   openPropertiesFailed: "打开文件属性失败：{msg}",
   readDetailsFailed: "读取文件详细信息失败：{msg}",
-} as const
+  /** 文件类型（宿主只回受控标识：exe/dll/lnk/bat/扩展名/unknown） */
+  fileType: {
+    exe: "应用程序（.exe）",
+    dll: "动态链接库（.dll）",
+    lnk: "快捷方式（.lnk）",
+    bat: "批处理文件",
+    unknown: "未知文件类型",
+    generic: "{ext} 文件",
+  },
+} as const;
 
 const en: PageMessages<typeof zh> = {
   addStartup: "Add startup item",
@@ -177,9 +186,19 @@ const en: PageMessages<typeof zh> = {
   registryOpened: "The registry was opened and the item was located",
   openRegistryFailed: "Failed to open the registry: {msg}",
   openLocationFailed: "Failed to open the file location: {msg}",
-  comFallback: "The properties window could not be opened through COM — the file was located in Explorer instead",
+  comFallback:
+    "The properties window could not be opened through COM — the file was located in Explorer instead",
   openPropertiesFailed: "Failed to open the file properties: {msg}",
   readDetailsFailed: "Failed to read the file details: {msg}",
-}
+  fileType: {
+    exe: "Application (.exe)",
+    dll: "Dynamic-link library (.dll)",
+    lnk: "Shortcut (.lnk)",
+    bat: "Batch file",
+    unknown: "Unknown file type",
+    generic: "{ext} file",
+  },
+};
 
-export default { zh, en }
+export default { zh, en };
+

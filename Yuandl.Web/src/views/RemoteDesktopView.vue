@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Edit, Position } from '@element-plus/icons-vue'
@@ -271,7 +272,7 @@ async function connect(row: RdpConnectionDto): Promise<void> {
     await hostApi.native.connectRdp(host, row.userName, row.passWord)
     ElMessage.success(t('pages.remoteDesktop.connecting', { p0: host }))
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.remoteDesktop.connectFailed', { p0: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.remoteDesktop.connectFailed', { p0: formatHostError(cause) }))
   }
 }
 
@@ -431,7 +432,7 @@ async function exportConnections(): Promise<void> {
     await hostApi.file.writeText(pick.path, JSON.stringify(payload, null, 2))
     ElMessage.success(t('pages.remoteDesktop.exported', { p0: payload.length }))
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.remoteDesktop.exportFailed', { p0: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.remoteDesktop.exportFailed', { p0: formatHostError(cause) }))
   }
 }
 
@@ -473,7 +474,7 @@ async function importConnections(): Promise<void> {
     await loadData()
     ElMessage.success(t('pages.remoteDesktop.imported', { p0: inserted }))
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.remoteDesktop.importFailed', { p0: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.remoteDesktop.importFailed', { p0: formatHostError(cause) }))
   }
 }
 

@@ -160,19 +160,19 @@ public sealed class StressTestService
         if (!Uri.TryCreate(options.Url, UriKind.Absolute, out Uri? target)
             || (target.Scheme != Uri.UriSchemeHttp && target.Scheme != Uri.UriSchemeHttps))
         {
-            return fail with { Error = "URL 无效（只支持 http/https 绝对地址）" };
+            return fail with { Error = "Invalid URL (only http/https absolute addresses are supported)" };
         }
         if (options.Concurrency < 1 || options.Concurrency > 500)
         {
-            return fail with { Error = "并发数需在 1–500 之间" };
+            return fail with { Error = "Concurrency must be between 1 and 500" };
         }
         if (options.DurationSeconds < 1 || options.DurationSeconds > 600)
         {
-            return fail with { Error = "压测时长需在 1–600 秒之间" };
+            return fail with { Error = "Duration must be between 1 and 600 seconds" };
         }
         if (string.Equals(RunningId, "", StringComparison.Ordinal) == false && !string.Equals(RunningId, taskId, StringComparison.Ordinal))
         {
-            return fail with { Error = "已有一轮压测在运行，请先停止" };
+            return fail with { Error = "A stress test is already running, stop it first" };
         }
 
         CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(outer);
@@ -449,7 +449,7 @@ public sealed class StressTestService
             int colon = trimmed.IndexOf(':');
             if (colon <= 0)
             {
-                error = $"请求头格式错误：{trimmed}（应为 Key: Value）";
+                error = $"Invalid header format: {trimmed} (expected: Key: Value)";
                 return map;
             }
             map[trimmed[..colon].Trim()] = trimmed[(colon + 1)..].Trim();

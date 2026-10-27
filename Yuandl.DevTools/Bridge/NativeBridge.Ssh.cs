@@ -62,25 +62,25 @@ public sealed partial class NativeBridge
                 passphrase ?? "",
                 ParseBool(trustNewHost));
             SshSessionService.ConnectResult result = SshServiceInstance.Connect(options, ParseBool(forceTrust));
-            return string.IsNullOrEmpty(result.Error)
+            return result.Issue is null
                 ? BridgeResult.OkJson(result)
-                : BridgeResult.FailJson("SshConnectFailed", result.Error);
+                : FailSsh(result.Issue, result.Fingerprint);
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("SshConnectFailed", ex.Message);
+            return FailSsh(new SshSessionService.SshIssue("ConnectFailed", ex.Message));
         }
     }
 
-    /// <summary>打开交互式终端（PTY）。空字符串表示成功。</summary>
+    /// <summary>打开交互式终端（PTY）。</summary>
     public string SshOpenShell(string sessionId, string columns, string rows, string terminalType)
     {
         _ = int.TryParse(columns, out int cols);
         _ = int.TryParse(rows, out int rowCount);
-        string error = SshServiceInstance.OpenShell(sessionId ?? "", cols, rowCount, terminalType ?? "");
-        return string.IsNullOrEmpty(error)
-            ? BridgeResult.OkJson(new { ok = true, error = "" })
-            : BridgeResult.FailJson("SshShellFailed", error);
+        SshSessionService.SshIssue? issue = SshServiceInstance.OpenShell(sessionId ?? "", cols, rowCount, terminalType ?? "");
+        return issue is null
+            ? BridgeResult.OkJson(new { ok = true })
+            : FailSsh(issue);
     }
 
     /// <summary>读取终端新输出（前端定时轮询）。</summary>
@@ -93,10 +93,10 @@ public sealed partial class NativeBridge
     /// <summary>向终端写入按键。</summary>
     public string SshWriteShell(string sessionId, string data)
     {
-        string error = SshServiceInstance.WriteShell(sessionId ?? "", data ?? "");
-        return string.IsNullOrEmpty(error)
+        SshSessionService.SshIssue? issue = SshServiceInstance.WriteShell(sessionId ?? "", data ?? "");
+        return issue is null
             ? BridgeResult.OkJson(new { ok = true })
-            : BridgeResult.FailJson("SshWriteFailed", error);
+            : FailSsh(issue);
     }
 
     /// <summary>调整终端尺寸。</summary>
@@ -104,19 +104,19 @@ public sealed partial class NativeBridge
     {
         _ = int.TryParse(columns, out int cols);
         _ = int.TryParse(rows, out int rowsCount);
-        string error = SshServiceInstance.ResizeShell(sessionId ?? "", cols, rowsCount);
-        return string.IsNullOrEmpty(error)
+        SshSessionService.SshIssue? issue = SshServiceInstance.ResizeShell(sessionId ?? "", cols, rowsCount);
+        return issue is null
             ? BridgeResult.OkJson(new { ok = true })
-            : BridgeResult.FailJson("SshResizeFailed", error);
+            : FailSsh(issue);
     }
 
     /// <summary>列远端目录。</summary>
     public string SshList(string sessionId, string path)
     {
         SshSessionService.ListResult result = SshServiceInstance.List(sessionId ?? "", path ?? "");
-        return string.IsNullOrEmpty(result.Error)
+        return result.Issue is null
             ? BridgeResult.OkJson(result)
-            : BridgeResult.FailJson("SshListFailed", result.Error);
+            : FailSsh(result.Issue);
     }
 
     /// <summary>下载远端文件到本地。</summary>
@@ -124,9 +124,9 @@ public sealed partial class NativeBridge
     {
         SshSessionService.TransferResult result =
             SshServiceInstance.Download(sessionId ?? "", remotePath ?? "", localPath ?? "");
-        return string.IsNullOrEmpty(result.Error)
+        return result.Issue is null
             ? BridgeResult.OkJson(result)
-            : BridgeResult.FailJson("SshDownloadFailed", result.Error);
+            : FailSsh(result.Issue);
     }
 
     /// <summary>上传本地文件到远端。</summary>
@@ -134,27 +134,27 @@ public sealed partial class NativeBridge
     {
         SshSessionService.TransferResult result =
             SshServiceInstance.Upload(sessionId ?? "", localPath ?? "", remotePath ?? "");
-        return string.IsNullOrEmpty(result.Error)
+        return result.Issue is null
             ? BridgeResult.OkJson(result)
-            : BridgeResult.FailJson("SshUploadFailed", result.Error);
+            : FailSsh(result.Issue);
     }
 
     /// <summary>删除远端文件 / 空目录。</summary>
     public string SshDelete(string sessionId, string remotePath, string isDirectory)
     {
-        string error = SshServiceInstance.Delete(sessionId ?? "", remotePath ?? "", ParseBool(isDirectory));
-        return string.IsNullOrEmpty(error)
+        SshSessionService.SshIssue? issue = SshServiceInstance.Delete(sessionId ?? "", remotePath ?? "", ParseBool(isDirectory));
+        return issue is null
             ? BridgeResult.OkJson(new { ok = true })
-            : BridgeResult.FailJson("SshDeleteFailed", error);
+            : FailSsh(issue);
     }
 
     /// <summary>新建远端目录。</summary>
     public string SshMkdir(string sessionId, string remotePath)
     {
-        string error = SshServiceInstance.CreateDirectory(sessionId ?? "", remotePath ?? "");
-        return string.IsNullOrEmpty(error)
+        SshSessionService.SshIssue? issue = SshServiceInstance.CreateDirectory(sessionId ?? "", remotePath ?? "");
+        return issue is null
             ? BridgeResult.OkJson(new { ok = true })
-            : BridgeResult.FailJson("SshMkdirFailed", error);
+            : FailSsh(issue);
     }
 
     /// <summary>关闭单个会话。</summary>
@@ -175,5 +175,25 @@ public sealed partial class NativeBridge
     public string SshSessions()
     {
         return BridgeResult.OkJson(new { sessions = SshServiceInstance.Describe() });
+    }
+
+    /// <summary>
+    /// 把服务层失败转成桥接失败信封。
+    /// </summary>
+    /// <remarks>
+    /// 宿主只回**稳定标识**（错误码 `Ssh&lt;Code&gt;` + 词条键 `pages.ssh.errors.&lt;camelCode&gt;`），
+    /// 界面文案 100% 由前端词条渲染；<c>detail</c> 是底层异常原文（属数据，原样作参数透出）。
+    /// 指纹相关失败额外带 <c>fingerprint</c>，供前端弹确认框（不再靠消息里埋标记）。
+    /// </remarks>
+    /// <param name="issue">服务层失败描述。</param>
+    /// <param name="fingerprint">主机指纹（仅连接握手阶段有值）。</param>
+    private static string FailSsh(SshSessionService.SshIssue issue, string fingerprint = "")
+    {
+        string camel = $"{char.ToLowerInvariant(issue.Code[0])}{issue.Code[1..]}";
+        return BridgeResult.FailJson(
+            $"Ssh{issue.Code}",
+            issue.Detail,
+            $"pages.ssh.errors.{camel}",
+            new { msg = issue.Detail, fingerprint });
     }
 }

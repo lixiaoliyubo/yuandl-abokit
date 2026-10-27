@@ -1,75 +1,58 @@
-import { defineStore } from 'pinia'
-import { ref } from 'vue'
-import { hostApi } from '@/api/host'
-import type { NavGroupDto } from '@/types/host'
+import { defineStore } from "pinia";
+import { computed } from "vue";
+import { menuGroups, type MenuGroupDef } from "@/navigation/menu";
 
 /**
  * 侧边导航数据。
  * ----------------------------------------------------------------------------
- * 🔴 **唯一数据源是宿主**（`Models/NavItem.cs`，经 `shell.GetNavigation` 下发）。
- * 前端**刻意不内嵌一份菜单常量** —— 那份常量会与宿主的热键注册逻辑各维护一遍，
- * 漏改的表现是"菜单点得到、热键没有"这类难查的不一致。
+ * 🔴 **唯一数据源是前端常量** [`@/navigation/menu`]。
  *
- * 因此本 store 只做三件事：拉取、缓存、暴露 loading/error。
- * 失败时**不伪造菜单**（宁可显示空态提示），因为一份过期的假菜单比空菜单更危险。
+ * 为什么不再向宿主拉取：菜单属于**界面**，界面语言由前端切换，
+ * 宿主既不该维护一份标题文案，也不该决定菜单里有哪些项。
+ * 交给宿主会出现两个后果：
+ *   ① 宿主下发中文标题 → 英文模式下侧边栏仍是中文；
+ *   ② 宿主 `NavItems` 与前端常量各维护一遍 → "菜单点得到、卡片/热键没有"的双源漂移。
+ *
+ * 因此本 store 只做一件事：把常量暴露成响应式集合。没有 loading / error 态——
+ * 常量不会加载失败。
  */
 
 /**
  * 图标 → Segoe MDL2 Assets 字形字符。
  *
- * 🔴 兼容两种历史形态（实测宿主两处口径不一，必须都认）：
- *   ① **已解码的字形字符** —— `NavItem.Icon` 在 C# 源码里写的是 `"\uE80F"`，
- *      序列化后到达前端的就是那个**私有区（PUA, U+E000–F8FF）字符本身**，
- *      而不是 `"E80F"` 四个 ASCII 字符。对它 parseInt 会得 NaN。
- *   ② **十六进制码位串**（如 `"E80F"`）—— 文档注释（host.d.ts / NavigationTree.cs）
- *      承诺的形态，同样存在。
+ * 🔴 兼容两种形态（历史数据与常量可能同时出现，必须都认）：
+ *   ① **已解码的字形字符** —— 单字符且落在私有区（PUA, U+E000–F8FF）时直接返回；
+ *   ② **十六进制码位串**（如 `"E80F"`）—— 菜单常量采用这种形态。
  *
- * 判据：单字符且落在 PUA 区 → 直接返回；否则按 hex 解析。
  * 解析失败返回空串（调用方渲染空白，比抛错安全）。
  */
 export function glyphFromHex(icon: string): string {
   if (icon.length === 1) {
-    const code = icon.codePointAt(0) ?? 0
+    const code = icon.codePointAt(0) ?? 0;
     if (code >= 0xe000 && code <= 0xf8ff) {
-      return icon
+      return icon;
     }
   }
-  const parsed = Number.parseInt(icon, 16)
-  return Number.isFinite(parsed) ? String.fromCharCode(parsed) : ''
+  const parsed = Number.parseInt(icon, 16);
+  return Number.isFinite(parsed) ? String.fromCharCode(parsed) : "";
 }
 
-export const useNavStore = defineStore('nav', () => {
-  /** 分组 → 子项；未加载完成时为空数组 */
-  const groups = ref<NavGroupDto[]>([])
-  /** 是否正在拉取 */
-  const loading = ref(false)
-  /** 拉取失败的原因；空串表示成功（或尚未尝试） */
-  const error = ref('')
+export const useNavStore = defineStore("nav", () => {
+  /** 分组 → 子项（直接来自前端常量，不含任何文案） */
+  const groups = computed<readonly MenuGroupDef[]>(() => menuGroups);
 
-  /**
-   * 从宿主拉取导航树。
-   *
-   * 幂等：已有数据且未显式要求刷新时直接返回，避免每个窗口挂载都打一次桥接。
-   */
-  async function load(force = false): Promise<void> {
-    if (loading.value) {
-      return
-    }
-    if (!force && groups.value.length > 0) {
-      return
-    }
+  return { groups };
+});
 
-    loading.value = true
-    error.value = ''
-    try {
-      const result = await hostApi.shell.getNavigation()
-      groups.value = result.groups
-    } catch (e) {
-      error.value = e instanceof Error ? e.message : String(e)
-    } finally {
-      loading.value = false
-    }
-  }
+/**
+ * 路由 → 菜单图标码位（十六进制串）。
+ *
+ * 用途：首页卡片墙需要与侧边栏**同功能项图标一致**。菜单里有的路由以菜单为准，
+ * 没有的（无落点页 / 已并入别页的重定向路由）由调用方回落到宿主换算的码位。
+ */
+export const menuGlyphByRoute: ReadonlyMap<string, string> = new Map(
+  menuGroups.flatMap((group) =>
+    group.items.map((item) => [item.route, item.icon] as const),
+  ),
+);
 
-  return { groups, loading, error, load }
-})

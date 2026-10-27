@@ -1,6 +1,7 @@
 using System.Collections;
 using System.IO;
 using Microsoft.Win32;
+using Yuandl.DevTools.Bridge;
 
 namespace Yuandl.DevTools.Services;
 
@@ -70,6 +71,9 @@ public sealed class EnvironmentVariableService
         public List<string> Directories { get; init; } = [];
     }
 
+    /// <summary>扫描 / 清理过程中的提示项（只给词条键 + 参数，文案由前端渲染）。</summary>
+    public sealed record EnvNote(string MessageKey, Dictionary<string, string>? MessageParams = null);
+
     /// <summary>完整结果。</summary>
     public sealed class EnvOutcome
     {
@@ -82,7 +86,7 @@ public sealed class EnvironmentVariableService
         public int MachineCount { get; init; }
         /// <summary>仅在多层出现且值不同的变量名</summary>
         public List<string> Shadowed { get; init; } = [];
-        public List<string> Warnings { get; init; } = [];
+        public List<EnvNote> Warnings { get; init; } = [];
         public long ElapsedMs { get; init; }
     }
 
@@ -98,7 +102,7 @@ public sealed class EnvironmentVariableService
     private static EnvOutcome Collect()
     {
         long startedAt = Environment.TickCount64;
-        var warnings = new List<string>();
+        var warnings = new List<EnvNote>();
 
         var processRaw = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (DictionaryEntry item in Environment.GetEnvironmentVariables())
@@ -107,8 +111,8 @@ public sealed class EnvironmentVariableService
             processRaw[name] = item.Value?.ToString() ?? "";
         }
 
-        var userRaw = ReadRegistryScope(Registry.CurrentUser, UserEnvKey, warnings, "用户");
-        var machineRaw = ReadRegistryScope(Registry.LocalMachine, MachineEnvKey, warnings, "系统");
+        var userRaw = ReadRegistryScope(Registry.CurrentUser, UserEnvKey, warnings, isUser: true);
+        var machineRaw = ReadRegistryScope(Registry.LocalMachine, MachineEnvKey, warnings, isUser: false);
 
         // 合并所有出现过的变量名
         var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -229,7 +233,14 @@ public sealed class EnvironmentVariableService
             if (seen.TryGetValue(expanded, out int firstIndex))
             {
                 issues.Add("duplicate");
-                warnings.Add($"PATH 第 {index} 项与第 {firstIndex} 项重复：{expanded}");
+                warnings.Add(new EnvNote(
+                    "pages.envVars.warnings.pathDuplicated",
+                    new Dictionary<string, string>
+                    {
+                        ["index"] = index.ToString(),
+                        ["firstIndex"] = firstIndex.ToString(),
+                        ["path"] = expanded,
+                    }));
             }
             else
             {
@@ -333,16 +344,23 @@ public sealed class EnvironmentVariableService
     private static Dictionary<string, (string Value, string Kind)> ReadRegistryScope(
         RegistryKey root,
         string subKey,
-        List<string> warnings,
-        string scopeName)
+        List<EnvNote> warnings,
+        bool isUser)
     {
+        // 词条键按层固定写死（不用字符串拼接，便于静态校验）
+        string missingKey = isUser
+            ? "pages.envVars.warnings.userScopeMissing"
+            : "pages.envVars.warnings.machineScopeMissing";
+        string readFailedKey = isUser
+            ? "pages.envVars.warnings.userScopeReadFailed"
+            : "pages.envVars.warnings.machineScopeReadFailed";
         var result = new Dictionary<string, (string Value, string Kind)>(StringComparer.OrdinalIgnoreCase);
         try
         {
             using RegistryKey? key = root.OpenSubKey(subKey, writable: false);
             if (key is null)
             {
-                warnings.Add($"读不到{scopeName}环境变量（注册表键不存在）");
+                warnings.Add(new EnvNote(missingKey));
                 return result;
             }
 
@@ -369,7 +387,9 @@ public sealed class EnvironmentVariableService
         }
         catch (Exception ex)
         {
-            warnings.Add($"读取{scopeName}环境变量失败：{ex.Message}");
+            warnings.Add(new EnvNote(
+                readFailedKey,
+                new Dictionary<string, string> { ["reason"] = ex.Message }));
         }
         return result;
     }
@@ -404,7 +424,7 @@ public sealed class EnvironmentVariableService
         public string Name { get; init; } = "";
         public string Action { get; init; } = "";
         /// <summary>清理动作的附加说明（删除了哪些条目）。</summary>
-        public List<string> Notes { get; init; } = [];
+        public List<EnvNote> Notes { get; init; } = [];
     }
 
     private static EnvironmentVariableTarget TargetOf(string scope)
@@ -417,7 +437,7 @@ public sealed class EnvironmentVariableService
         {
             return EnvironmentVariableTarget.User;
         }
-        throw new ArgumentException("进程层变量是本会话的继承快照，修改没有意义；请改用户层或系统层。");
+        throw new HostMessageException("pages.envVars.errors.processScopeReadOnly");
     }
 
     /// <summary>写入一个用户/系统层变量（value 为空串 = 删除）。</summary>
@@ -427,7 +447,7 @@ public sealed class EnvironmentVariableService
         {
             if (string.IsNullOrWhiteSpace(name))
             {
-                throw new ArgumentException("变量名不能为空");
+                throw new HostMessageException("pages.envVars.errors.nameRequired");
             }
             EnvironmentVariableTarget target = TargetOf(scope);
             try
@@ -436,7 +456,11 @@ public sealed class EnvironmentVariableService
             }
             catch (Exception ex) when (target == EnvironmentVariableTarget.Machine)
             {
-                throw new InvalidOperationException($"写入系统层变量失败（通常需要管理员身份运行本工具）：{ex.Message}", ex);
+                throw new HostMessageException(
+                    "pages.envVars.errors.writeSystemFailed",
+                    new Dictionary<string, string> { ["detail"] = ex.Message },
+                    ex.Message,
+                    ex);
             }
             return new WriteResult
             {
@@ -475,7 +499,11 @@ public sealed class EnvironmentVariableService
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationException($"写回用户 PATH 失败：{ex.Message}", ex);
+                throw new HostMessageException(
+                    "pages.envVars.errors.writeUserPathFailed",
+                    new Dictionary<string, string> { ["detail"] = ex.Message },
+                    ex.Message,
+                    ex);
             }
             return new WriteResult { Scope = "user", Name = "Path", Action = "set", Notes = [] };
         });
@@ -495,7 +523,7 @@ public sealed class EnvironmentVariableService
             var parts = raw.Split(';', StringSplitOptions.None);
 
             var kept = new List<string>();
-            var notes = new List<string>();
+            var notes = new List<EnvNote>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (string part in parts)
@@ -505,7 +533,7 @@ public sealed class EnvironmentVariableService
                 {
                     if (part.Length > 0 || parts.Length > 1)
                     {
-                        notes.Add("删除空条目");
+                        notes.Add(new EnvNote("pages.envVars.notes.emptyEntryRemoved"));
                     }
                     continue;
                 }
@@ -513,12 +541,16 @@ public sealed class EnvironmentVariableService
                 string expanded = SafeExpand(trimmed).Trim('"');
                 if (!Directory.Exists(expanded))
                 {
-                    notes.Add($"删除不存在的目录：{expanded}");
+                    notes.Add(new EnvNote(
+                        "pages.envVars.notes.missingDirRemoved",
+                        new Dictionary<string, string> { ["path"] = expanded }));
                     continue;
                 }
                 if (!seen.Add(expanded))
                 {
-                    notes.Add($"删除重复条目：{expanded}");
+                    notes.Add(new EnvNote(
+                        "pages.envVars.notes.duplicateRemoved",
+                        new Dictionary<string, string> { ["path"] = expanded }));
                     continue;
                 }
 
@@ -535,7 +567,11 @@ public sealed class EnvironmentVariableService
                 }
                 catch (Exception ex)
                 {
-                    throw new InvalidOperationException($"写回用户 PATH 失败：{ex.Message}", ex);
+                    throw new HostMessageException(
+                    "pages.envVars.errors.writeUserPathFailed",
+                    new Dictionary<string, string> { ["detail"] = ex.Message },
+                    ex.Message,
+                    ex);
                 }
             }
 

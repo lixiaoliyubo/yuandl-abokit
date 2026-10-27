@@ -11,10 +11,50 @@ namespace Yuandl.DevTools.Services.Home;
 /// <summary>一条已解析、可被全局热键触发的导航卡片。</summary>
 /// <param name="Id">卡片主键（<c>NavigationCard.Id</c>）。</param>
 /// <param name="LegacyPageName">页面类名（<c>NavigationCard.Name</c>）。</param>
-/// <param name="Title">卡片标题。</param>
+/// <param name="TitleKey">卡片标题的**词条 key**（界面文案归前端渲染）。</param>
 /// <param name="Route">解析出的前端路由；无路由落点时为 <see langword="null"/>。</param>
 /// <param name="DisplayText">组合键文本，如 <c>Ctrl + D</c>。</param>
-internal sealed record NavCardHotkey(int Id, string LegacyPageName, string Title, string? Route, string DisplayText);
+internal sealed record NavCardHotkey(int Id, string LegacyPageName, string TitleKey, string? Route, string DisplayText);
+
+/// <summary>
+/// 卡片热键重建结果的**结构化**摘要 —— 界面文案 100% 归前端词条。
+/// </summary>
+/// <param name="StoreAvailable">卡片库是否可用。不可用时其余计数无意义。</param>
+/// <param name="Registered">注册成功的条数。</param>
+/// <param name="NotSet">未设快捷键（<c>KeyboardValue</c> 为空）的条数。</param>
+/// <param name="NotMigrated">页面无路由落点、因而未注册的条数。</param>
+/// <param name="BadCombo">快捷键组合无法解析的条数。</param>
+/// <param name="Blocked">组合键被其他程序占用的条数。</param>
+/// <param name="StoreError">卡片库不可用的原因（脱敏文本，属数据不翻译）。</param>
+internal sealed record NavCardHotkeyStats(
+    bool StoreAvailable,
+    int Registered,
+    int NotSet,
+    int NotMigrated,
+    int BadCombo,
+    int Blocked,
+    string? StoreError)
+{
+    /// <summary>尚未刷新过（服务刚创建）。</summary>
+    public static NavCardHotkeyStats NotRefreshed { get; } = new(true, 0, 0, 0, 0, 0, null);
+
+    /// <summary>摘要的词条 key（前端 `t(key, params)` 渲染）。</summary>
+    public string MessageKey => StoreAvailable
+        ? "pages.home.hotkeysSummary"
+        : "pages.home.hotkeysUnavailable";
+
+    /// <summary>词条占位符参数；键名与前端词条里的 <c>{xxx}</c> 一一对应。</summary>
+    public object Params => StoreAvailable
+        ? new
+        {
+            registered = Registered,
+            notSet = NotSet,
+            notMigrated = NotMigrated,
+            badCombo = BadCombo,
+            blocked = Blocked,
+        }
+        : new { error = StoreError ?? string.Empty };
+}
 
 /// <summary>
 /// 导航卡片全局热键的注册与命中 —— 「概览」页卡片快捷键的**真正生效点**。
@@ -64,6 +104,9 @@ internal sealed class NavigationCardHotkeys : IDisposable
     /// <summary>最近一次 <see cref="RefreshOnUi"/> 的诊断摘要（脱敏，供 e2e 断言与排障）。</summary>
     public string LastRefreshSummary { get; private set; } = "尚未刷新";
 
+    /// <summary>最近一次 <see cref="RefreshOnUi"/> 的**结构化**摘要（前端按词条渲染）。</summary>
+    public NavCardHotkeyStats LastStats { get; private set; } = NavCardHotkeyStats.NotRefreshed;
+
     /// <summary>当前已注册的卡片热键快照。</summary>
     public IReadOnlyList<NavCardHotkey> Registered
     {
@@ -111,6 +154,7 @@ internal sealed class NavigationCardHotkeys : IDisposable
                 LastRefreshSummary = storeError is null
                     ? "卡片库不可用，卡片热键未注册"
                     : $"卡片库不可用，卡片热键未注册（{storeError}）";
+                LastStats = new NavCardHotkeyStats(false, 0, 0, 0, 0, 0, storeError);
                 _cards = [];
                 return;
             }
@@ -136,7 +180,13 @@ internal sealed class NavigationCardHotkeys : IDisposable
                 string? route = LegacyPageRoutes.TryResolve(card.Name);
                 HotkeyCode shortcut = HotkeyCode.Parse(card.Shortcut);
 
-                cards.Add(new NavCardHotkey(card.Id, card.Name ?? string.Empty, card.Title, route, card.KeyboardValue));
+                // 标题只保留**词条 key**（存量中文行按路由推导），事件与日志都不再携带界面文案
+                string titleKey = !string.IsNullOrEmpty(card.Title)
+                    && card.Title.StartsWith(RouteTitleKey.Prefix, StringComparison.Ordinal)
+                    ? card.Title
+                    : RouteTitleKey.TryFromRoute(route) ?? string.Empty;
+
+                cards.Add(new NavCardHotkey(card.Id, card.Name ?? string.Empty, titleKey, route, card.KeyboardValue));
 
                 if (route is null)
                 {
@@ -172,6 +222,7 @@ internal sealed class NavigationCardHotkeys : IDisposable
             LastRefreshSummary = string.Create(
                 CultureInfo.InvariantCulture,
                 $"卡片热键：注册 {registered}，未设快捷键 {notSet}，页面未迁移 {notMigrated}，组合无效 {badCombo}，被占用 {blocked}");
+            LastStats = new NavCardHotkeyStats(true, registered, notSet, notMigrated, badCombo, blocked, null);
         }
     }
 

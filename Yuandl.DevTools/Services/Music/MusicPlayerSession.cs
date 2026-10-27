@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text;
 using System.Windows.Threading;
+using Yuandl.DevTools.Bridge;
 using Yuandl.DevTools.Services.Data;
 using Yuandl.DevTools.Views;
 using Yuandl.Entity.Enums;
@@ -66,6 +67,17 @@ public sealed record CloudPlayOutcome(
 /// <param name="Artist">歌手。</param>
 /// <param name="Lyric">歌词全文（搜索结果内联的那份）。</param>
 public sealed record CloudSongRequest(string? Url, string Name, string? Artist, string? Lyric);
+
+/// <summary>
+/// 一次「非致命失败」的可本地化警告（如添加歌曲时歌词地址拉取失败）。
+/// </summary>
+/// <param name="MessageKey">前端词条键。</param>
+/// <param name="MessageParams">词条占位符参数。</param>
+/// <param name="Detail">诊断原文（仅作数据，界面不直接展示）。</param>
+public sealed record MusicWarning(
+    string MessageKey,
+    Dictionary<string, string>? MessageParams = null,
+    string? Detail = null);
 
 /// <summary>
 /// <see cref="MusicPlayerSession.PlayCloudAllAsync"/> 的结果。
@@ -187,7 +199,8 @@ public sealed class MusicPlayerSession : IDisposable
             Volume: _engine.Volume,
             Mode: _config.PlayModelStat.ToString(),
             QueueCount: _queue.Count,
-            LyricLine: _hasTimestampedLrc ? LrcParser.CurrentLine(_lrcLines, _engine.PositionSeconds) : "暂无歌词",
+            // 无时间轴歌词时回空串 —— 界面按词条渲染「暂无歌词」
+            LyricLine: _hasTimestampedLrc ? LrcParser.CurrentLine(_lrcLines, _engine.PositionSeconds) : string.Empty,
             HasLyric: _hasTimestampedLrc,
             LyricVisible: _lyricVisible,
             MiniVisible: _miniVisible);
@@ -508,7 +521,7 @@ public sealed class MusicPlayerSession : IDisposable
         Music_Info? song = await FindSongAsync(songId);
         if (song is null)
         {
-            throw new InvalidOperationException("歌库里没有这首歌");
+            throw new HostMessageException("pages.music.errors.songNotFound");
         }
 
         await Db().Updateable<Music_Info>().SetColumns(a => a.Lyric == lyric)
@@ -536,12 +549,12 @@ public sealed class MusicPlayerSession : IDisposable
     /// 🔴 <c>Music_Info.Id</c> 是 <c>IsIdentity</c>（显式主键不入库、远程库自增赋值），插入后按地址回读真实行返回，
     /// 否则返回给前端的 Id 与库里不一致（探针实测：内存 22300281 / 库里 120001）。
     /// </remarks>
-    public async Task<(Music_Info Song, string? LyricWarning)> AddByUrlAsync(
+    public async Task<(Music_Info Song, MusicWarning? LyricWarning)> AddByUrlAsync(
         string url, string? name, string? author, string? lyricUrl = null)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) || uri.Scheme is not ("http" or "https"))
         {
-            throw new InvalidOperationException("请填写有效的 http/https 音频地址");
+            throw new HostMessageException("pages.music.errors.badAudioUrl");
         }
 
         await EnsureConfigLoadedAsync();
@@ -551,7 +564,7 @@ public sealed class MusicPlayerSession : IDisposable
         Music_Info? sameUrl = existing.FirstOrDefault(a => a.SongUrl == url);
         if (sameUrl is not null && File.Exists(sameUrl.LocalSongUrl))
         {
-            string? idempotentWarning = null;
+            MusicWarning? idempotentWarning = null;
             if (!string.IsNullOrWhiteSpace(lyricUrl) && string.IsNullOrEmpty(sameUrl.Lyric))
             {
                 idempotentWarning = await ApplyLyricFromUrlAsync(sameUrl, lyricUrl.Trim());
@@ -566,10 +579,11 @@ public sealed class MusicPlayerSession : IDisposable
         (string local, double seconds) = await DownloadToCacheAsync(url, fileKey);
 
         // 歌名缺省取 URL 文件名（与本地导入同口径：含扩展名）；作者截 50（列宽 varchar(50)）
+        // 连文件名都取不到时用原地址兜底（纯数据，不写界面文案）
         string urlFileName = Path.GetFileName(Uri.UnescapeDataString(uri.AbsolutePath).TrimEnd('/'));
-        string songName = name is { Length: > 0 } ? name.Trim()
-            : string.IsNullOrWhiteSpace(urlFileName) ? "网络歌曲"
-            : urlFileName;
+        string songName = name is { Length: > 0 }
+            ? name.Trim()
+            : string.IsNullOrWhiteSpace(urlFileName) ? url : urlFileName;
 
         var info = new Music_Info
         {
@@ -600,7 +614,7 @@ public sealed class MusicPlayerSession : IDisposable
 
         // 用户 2026-10-11 需求：对话框可显式填「歌词地址」——添加时把歌词文件下载下来存库。
         // 用户显式给的 URL 失败要如实回报（lyricWarning 随结果回显），但不打断"添加歌曲"本身。
-        string? lyricWarning = null;
+        MusicWarning? lyricWarning = null;
         if (!string.IsNullOrWhiteSpace(lyricUrl))
         {
             lyricWarning = await ApplyLyricFromUrlAsync(saved, lyricUrl.Trim());
@@ -642,10 +656,10 @@ public sealed class MusicPlayerSession : IDisposable
     }
 
     /// <summary>
-    /// 从用户填写的歌词地址下载文本并存库（返回 <see langword="null"/> 表示成功，否则为可读 warning）。
+    /// 从用户填写的歌词地址下载文本并存库（返回 <see langword="null"/> 表示成功，否则为可本地化的警告）。
     /// </summary>
     /// <remarks>用户显式给的 URL 失败要如实回报，但不打断添加；成功后清掉 warning。</remarks>
-    private async Task<string?> ApplyLyricFromUrlAsync(Music_Info saved, string lyricUrl)
+    private async Task<MusicWarning?> ApplyLyricFromUrlAsync(Music_Info saved, string lyricUrl)
     {
         try
         {
@@ -656,9 +670,17 @@ public sealed class MusicPlayerSession : IDisposable
             LibraryChanged?.Invoke();
             return null;
         }
+        catch (HostMessageException ex)
+        {
+            return new MusicWarning(ex.MessageKey, ex.MessageParams, ex.Detail);
+        }
         catch (Exception ex)
         {
-            return $"歌词下载失败（{ex.Message}）；歌曲已添加，可稍后在行内「歌词」里手动粘贴";
+            // 系统/第三方异常：原文只作 {detail} 透出
+            return new MusicWarning(
+                "pages.music.lyricErr.unknown",
+                new Dictionary<string, string> { ["detail"] = ex.Message },
+                ex.Message);
         }
     }
 
@@ -704,7 +726,7 @@ public sealed class MusicPlayerSession : IDisposable
     {
         if (string.IsNullOrWhiteSpace(url))
         {
-            throw new InvalidOperationException("缺少播放地址");
+            throw new HostMessageException("pages.music.errors.playUrlRequired");
         }
 
         await EnsureConfigLoadedAsync();
@@ -813,7 +835,7 @@ public sealed class MusicPlayerSession : IDisposable
     {
         if (string.IsNullOrWhiteSpace(url))
         {
-            throw new InvalidOperationException("缺少下载地址");
+            throw new HostMessageException("pages.music.errors.downloadUrlRequired");
         }
 
         await EnsureConfigLoadedAsync();
@@ -995,7 +1017,7 @@ public sealed class MusicPlayerSession : IDisposable
     {
         using var cloud = new MusicCloudService();
         string local = await cloud.DownloadAsync(url, fileKey)
-            ?? throw new InvalidOperationException("音频下载失败（地址无响应或内容为空）");
+            ?? throw new HostMessageException("pages.music.errors.downloadEmpty");
 
         try
         {
@@ -1012,7 +1034,7 @@ public sealed class MusicPlayerSession : IDisposable
                 // 缓存清理失败无所谓，不影响报错
             }
 
-            throw new InvalidOperationException("该地址不是有效的音频文件（或编码不受支持）");
+            throw new HostMessageException("pages.music.errors.notAudio");
         }
     }
 
@@ -1221,7 +1243,9 @@ public sealed class MusicPlayerSession : IDisposable
         if (string.IsNullOrEmpty(music.LocalSongUrl) || !File.Exists(music.LocalSongUrl))
         {
             // 音频在入库前必须已下载到本地
-            throw new InvalidOperationException($"找不到本地音频文件：{music.LocalSongUrl}（可在音乐页用「添加歌曲地址」重新添加）");
+            throw HostMessageException.With(
+                "pages.music.errors.localFileMissing", "path", music.LocalSongUrl,
+                music.LocalSongUrl);
         }
 
         StopTicker();
@@ -1369,7 +1393,7 @@ public sealed class MusicPlayerSession : IDisposable
     {
         if (!AppDatabase.Shared.TryGetClient(out SqlSugar.SqlSugarScope? client, out string? problem) || client is null)
         {
-            throw new InvalidOperationException(problem ?? "数据库未配置");
+            throw new HostMessageException("pages.music.errors.dbNotConfigured", detail: problem);
         }
 
         if (!_tablesEnsured && AppDatabase.Shared.AllowsSchemaInit)

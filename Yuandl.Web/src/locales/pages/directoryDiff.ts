@@ -11,7 +11,7 @@
  * - 文件路径、大小、时间戳、宿主返回的警告正文都是**数据**，不入词条。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
   placeholderLeft: "旧版本目录或文件（可直接粘贴路径）",
@@ -38,7 +38,8 @@ const zh = {
   btnCopyPaths: "复制路径",
   btnCopyReport: "复制报告",
   truncatedTitle: "结果被截断",
-  truncatedDesc: "条目数超过上限，统计与列表都不完整。缩小对比范围，或调高「上限」后重跑。",
+  truncatedDesc:
+    "条目数超过上限，统计与列表都不完整。缩小对比范围，或调高「上限」后重跑。",
   unreadableTitle: "有 {count} 个路径没能读取",
   unreadableMore: "…还有 {count} 条",
   paneTitle: "差异明细",
@@ -54,7 +55,8 @@ const zh = {
   colLeftTime: "左侧时间",
   colRightTime: "右侧时间",
   emptyDescription: "选好左右两侧后点「开始对比」",
-  emptyHint: "典型用法：把两次发布产物（publish-old / publish-new）对一遍，或者比对本地目录与备份目录。双击结果行可在资源管理器里定位。",
+  emptyHint:
+    "典型用法：把两次发布产物（publish-old / publish-new）对一遍，或者比对本地目录与备份目录。双击结果行可在资源管理器里定位。",
   kinds: {
     added: "新增",
     removed: "删除",
@@ -93,23 +95,37 @@ const zh = {
     counts: "新增 {added} / 删除 {removed} / 修改 {modified} / 相同 {same}",
     totals: "左侧合计 {left}，右侧合计 {right}",
   },
-} as const
+  warnings: {
+    readFailed: "无法读取（{reason}）：{path}",
+    contentCompareFailed: "内容比对失败（{reason}），按大小判定：{path}",
+    contentSkippedTooLarge:
+      "超过 512MB，跳过了内容比对（按大小判定相同）：{path}",
+  },
+  errors: {
+    pathsRequired: "请填写左侧和右侧目录路径",
+    leftNotExist: "左侧路径不存在：{path}",
+    rightNotExist: "右侧路径不存在：{path}",
+    typeMismatch: "两侧类型不一致：一侧是目录、另一侧是文件",
+  },
+} as const;
 
 const en: PageMessages<typeof zh> = {
-  placeholderLeft: "Old version directory or file (you can paste the path directly)",
+  placeholderLeft:
+    "Old version directory or file (you can paste the path directly)",
   placeholderRight: "New version directory or file",
   btnFolder: "Folder",
   btnFile: "File",
   optCompareContent: "Compare file contents (SHA-256)",
   optIgnoreCase: "Ignore case in paths",
-  optIncludeSame: "Include \"identical\" entries in the result",
+  optIncludeSame: 'Include "identical" entries in the result',
   labelExclude: "Exclude",
-  placeholderExclude: "node_modules, .git, dist (comma separated, * and ? are supported)",
+  placeholderExclude:
+    "node_modules, .git, dist (comma separated, * and ? are supported)",
   labelMaxEntries: "Limit",
   btnSwap: "Swap",
   btnReset: "Clear result",
   btnCompare: "Start comparing",
-  hint: "\"Compare size only\" is the default: a directory tree easily holds thousands of files, and reading every byte is minute-level IO on a GB-sized tree. Tick \"Compare file contents\" when you need a strict result. Symbolic links and junctions are not followed, which avoids cycles and double counting.",
+  hint: '"Compare size only" is the default: a directory tree easily holds thousands of files, and reading every byte is minute-level IO on a GB-sized tree. Tick "Compare file contents" when you need a strict result. Symbolic links and junctions are not followed, which avoids cycles and double counting.',
   summaryAdded: "Added",
   summaryRemoved: "Removed",
   summaryModified: "Modified",
@@ -120,7 +136,8 @@ const en: PageMessages<typeof zh> = {
   btnCopyPaths: "Copy paths",
   btnCopyReport: "Copy report",
   truncatedTitle: "The result was truncated",
-  truncatedDesc: "The number of entries exceeded the limit, so both the statistics and the list are incomplete. Narrow the comparison scope, or raise the limit and run it again.",
+  truncatedDesc:
+    "The number of entries exceeded the limit, so both the statistics and the list are incomplete. Narrow the comparison scope, or raise the limit and run it again.",
   unreadableTitle: "{count} paths could not be read",
   unreadableMore: "…and {count} more",
   paneTitle: "Differences",
@@ -135,8 +152,9 @@ const en: PageMessages<typeof zh> = {
   colReason: "Reason",
   colLeftTime: "Left time",
   colRightTime: "Right time",
-  emptyDescription: "Pick both sides and click \"Start comparing\"",
-  emptyHint: "Typical use: compare two publish artifacts (publish-old / publish-new), or compare a local directory with its backup. Double-click a result row to locate it in the file explorer.",
+  emptyDescription: 'Pick both sides and click "Start comparing"',
+  emptyHint:
+    "Typical use: compare two publish artifacts (publish-old / publish-new), or compare a local directory with its backup. Double-click a result row to locate it in the file explorer.",
   kinds: {
     added: "Added",
     removed: "Removed",
@@ -148,14 +166,16 @@ const en: PageMessages<typeof zh> = {
     content: "Different content",
     timeOnly: "Different timestamp only",
   },
-  folderDialogUnsupported: "This environment does not support the system folder picker",
+  folderDialogUnsupported:
+    "This environment does not support the system folder picker",
   pickFolderTitleLeft: "Choose the left directory",
   pickFolderTitleRight: "Choose the right directory",
   pickFolderFailed: "Failed to choose a directory: {msg}",
   pickFileTitleLeft: "Choose the left file",
   pickFileTitleRight: "Choose the right file",
   pickFileFailed: "Failed to choose a file: {msg}",
-  hostRequired: "Directory comparison requires the host environment (a browser cannot walk local directories)",
+  hostRequired:
+    "Directory comparison requires the host environment (a browser cannot walk local directories)",
   identical: "Both sides are identical",
   diffFound: "Found {count} differences",
   compareFailed: "Comparison failed: {msg}",
@@ -172,9 +192,25 @@ const en: PageMessages<typeof zh> = {
     modeSize: "Compare size only",
     exclude: "Excluded: {globs}",
     excludeNone: "(none)",
-    counts: "Added {added} / Removed {removed} / Modified {modified} / Identical {same}",
+    counts:
+      "Added {added} / Removed {removed} / Modified {modified} / Identical {same}",
     totals: "Left total {left}, right total {right}",
   },
-}
+  warnings: {
+    readFailed: "Failed to read ({reason}): {path}",
+    contentCompareFailed:
+      "Content comparison failed ({reason}), so it was judged by size: {path}",
+    contentSkippedTooLarge:
+      "Larger than 512MB, so content comparison was skipped (judged identical by size): {path}",
+  },
+  errors: {
+    pathsRequired: "Fill in the left and right directory paths",
+    leftNotExist: "The left path does not exist: {path}",
+    rightNotExist: "The right path does not exist: {path}",
+    typeMismatch:
+      "The two sides differ in type: one is a folder and the other is a file",
+  },
+};
 
-export default { zh, en }
+export default { zh, en };
+

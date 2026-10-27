@@ -70,8 +70,14 @@ internal sealed class MouseKeyHotkeys : IDisposable
         _hotkeys = hotkeys;
     }
 
-    /// <summary>最近一次 <see cref="RefreshOnUi"/> 的诊断摘要（脱敏，供 e2e 断言与排障）。</summary>
+    /// <summary>最近一次 <see cref="RefreshOnUi"/> 的诊断摘要（中文，仅日志/排障用，不上屏）。</summary>
     public string LastRefreshSummary { get; private set; } = "尚未刷新";
+
+    /// <summary>最近一次刷新的提示词条键（界面文案由前端渲染）。</summary>
+    public string LastRefreshKey { get; private set; } = "pages.mouseKey.hotkeys.notRefreshed";
+
+    /// <summary>最近一次刷新提示的词条参数。</summary>
+    public Dictionary<string, string>? LastRefreshParams { get; private set; }
 
     /// <summary>当前已注册的录制快捷键快照。</summary>
     public IReadOnlyList<MouseKeyHotkey> Registered
@@ -110,6 +116,8 @@ internal sealed class MouseKeyHotkeys : IDisposable
             if (!AppDatabase.Shared.TryGetClient(out SqlSugarScope? client, out string? problem) || client is null)
             {
                 LastRefreshSummary = $"数据库未配置，录制快捷键未注册：{problem}";
+                LastRefreshKey = "pages.mouseKey.hotkeys.dbNotConfigured";
+                LastRefreshParams = null;
                 return;
             }
 
@@ -136,6 +144,8 @@ internal sealed class MouseKeyHotkeys : IDisposable
             catch (Exception ex)
             {
                 LastRefreshSummary = $"读取录制快捷键失败：{ex.Message}";
+                LastRefreshKey = "pages.mouseKey.hotkeys.readFailed";
+                LastRefreshParams = new Dictionary<string, string> { ["reason"] = ex.Message };
                 return;
             }
 
@@ -181,6 +191,18 @@ internal sealed class MouseKeyHotkeys : IDisposable
 
             LastRefreshSummary = $"录制快捷键：注册 {registered}，组合无效 {invalid}，被占用 {blocked}" +
                 (blockedTexts.Count > 0 ? $"（{string.Join('、', blockedTexts)}）" : string.Empty);
+
+            // 界面提示只回词条键 + 参数；被占用的组合属于数据，用逗号连接后作为 {names} 透出
+            LastRefreshKey = blocked > 0
+                ? "pages.mouseKey.hotkeys.registeredBlocked"
+                : "pages.mouseKey.hotkeys.registered";
+            LastRefreshParams = new Dictionary<string, string>
+            {
+                ["registered"] = registered.ToString(),
+                ["invalid"] = invalid.ToString(),
+                ["blocked"] = blocked.ToString(),
+                ["names"] = string.Join(", ", blockedTexts),
+            };
         }
     }
 

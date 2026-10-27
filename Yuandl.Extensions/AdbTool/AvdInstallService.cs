@@ -23,7 +23,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     private readonly HttpClient _httpClient;
     private bool _disposed = false;
 
-    public event Action<string> OnLogMessage;
+    public event Action<InstallLogEntry> OnLogMessage;
 
     public AvdInstallService(
         ILogger<AvdInstallService> logger,
@@ -84,10 +84,32 @@ public class AvdInstallService : IAvdInstallService, IDisposable
         }
     }
 
-    private void LogMessage(string message)
+    /// <summary>
+    /// 记录一条原始文本日志（外部工具输出 / 路径明细 / 异常原文，属数据）。
+    /// </summary>
+    private void LogMessage(string detail)
     {
-        OnLogMessage?.Invoke(message);
-        _logger.LogInformation(message);
+        if (string.IsNullOrWhiteSpace(detail)) return;
+        OnLogMessage?.Invoke(new InstallLogEntry(Detail: detail));
+        _logger.LogInformation(detail);
+    }
+
+    /// <summary>
+    /// 记录一条模板日志（宿主只给词条键 + 参数，文案由前端渲染）。
+    /// </summary>
+    /// <param name="messageKey">前端词条键（<c>pages.adb.install.*</c>）。</param>
+    /// <param name="parameters">词条占位符参数（可为空数组）。</param>
+    /// <param name="detail">可选诊断原文（不上屏）。</param>
+    private void LogEvent(string messageKey, (string Key, object? Value)[] parameters, string? detail = null)
+    {
+        var messageParams = new Dictionary<string, string>(parameters.Length);
+        foreach ((string key, object? value) in parameters)
+        {
+            messageParams[key] = value?.ToString() ?? string.Empty;
+        }
+
+        OnLogMessage?.Invoke(new InstallLogEntry(messageKey, messageParams, detail));
+        _logger.LogInformation("{MessageKey} {Detail}", messageKey, detail);
     }
 
     #region 检查环境
@@ -103,29 +125,29 @@ public class AvdInstallService : IAvdInstallService, IDisposable
 
         try
         {
-            LogMessage("开始环境检查...");
+            LogEvent("pages.adb.install.checkStart", []);
 
             // 检查 Java 环境
-            LogMessage("\n检查 Java 环境...");
+            LogEvent("pages.adb.install.checkJava", []);
             _lastCheckResult.HasJava = await CheckJavaEnvironment();
-            LogMessage($"Java 环境: {(_lastCheckResult.HasJava ? "存在" : "未找到")}");
+            LogEvent(_lastCheckResult.HasJava ? "pages.adb.install.javaFound" : "pages.adb.install.javaMissing", []);
             if (!_lastCheckResult.HasJava) needsInstallation = true;
 
             // 检查 ADB
-            LogMessage("\n检查 ADB 工具...");
+            LogEvent("pages.adb.install.checkAdb", []);
             _lastCheckResult.HasPlatformTools = await CheckAdbAvailable();
-            LogMessage($"ADB 工具: {(_lastCheckResult.HasPlatformTools ? "存在" : "未找到")}");
+            LogEvent(_lastCheckResult.HasPlatformTools ? "pages.adb.install.adbFound" : "pages.adb.install.adbMissing", []);
             if (!_lastCheckResult.HasPlatformTools) needsInstallation = true;
 
             // 检查 SDK 目录
-            LogMessage("\n检查 Android SDK 目录...");
+            LogEvent("pages.adb.install.checkSdkDir", []);
             var sdkDirExists = Directory.Exists(Paths.SdkDir);
-            LogMessage($"SDK目录: {(sdkDirExists ? "存在" : "不存在")}");
+            LogEvent(sdkDirExists ? "pages.adb.install.sdkDirFound" : "pages.adb.install.sdkDirMissing", []);
             if (!sdkDirExists) needsInstallation = true;
 
             // 检查 SDK Manager 是否存在
             var hasSdkManager = File.Exists(Paths.SdkManagerPath);
-            LogMessage($"SDK Manager: {(hasSdkManager ? "存在" : "不存在")}");
+            LogEvent(hasSdkManager ? "pages.adb.install.sdkManagerFound" : "pages.adb.install.sdkManagerMissing", []);
 
             // 初始化已安装组件列表
             List<string> installedComponents = new List<string>();
@@ -133,12 +155,12 @@ public class AvdInstallService : IAvdInstallService, IDisposable
             // 如果 SDK Manager 存在，使用 sdkmanager --list_installed 检查已安装组件
             if (hasSdkManager)
             {
-                LogMessage("\n使用 sdkmanager --list_installed 检查已安装组件...");
+                LogEvent("pages.adb.install.componentsListStart", []);
                 var (listSuccess, components) = await _avdCommandService.ExecuteSdkManagerListInstalledCommand();
                 if (listSuccess && components.Count > 0)
                 {
                     installedComponents = components;
-                    LogMessage($"检测到 {installedComponents.Count} 个已安装组件");
+                    LogEvent("pages.adb.install.componentsFound", [("count", installedComponents.Count)]);
                     
                     // 显示部分已安装组件（最多显示10个）
                     foreach (var component in installedComponents)
@@ -148,93 +170,93 @@ public class AvdInstallService : IAvdInstallService, IDisposable
                 }
                 else
                 {
-                    LogMessage("未能获取已安装组件列表，将使用目录检查作为备选方案");
+                    LogEvent("pages.adb.install.componentsListFallback", []);
                 }
             }
 
             // 检查组件是否已安装
-            LogMessage("\n检查所需组件是否已安装...");
+            LogEvent("pages.adb.install.requiredComponentsStart", []);
             
             // 检查 platform-tools
             _lastCheckResult.HasPlatformTools = CheckComponentInstalled(installedComponents, "platform-tools", Paths.PlatformToolsDir);
-            LogMessage($"platform-tools: {(_lastCheckResult.HasPlatformTools ? "已安装" : "未安装")}");
+            LogEvent(_lastCheckResult.HasPlatformTools ? "pages.adb.install.platformToolsInstalled" : "pages.adb.install.platformToolsMissing", []);
             if (!_lastCheckResult.HasPlatformTools) needsInstallation = true;
             
             // 检查 platforms;android-{Versions.AndroidApiLevel}
             var hasPlatform = CheckComponentInstalled(installedComponents, $"platforms;android-", Paths.PlatformDir);
-            LogMessage($"platforms: {(hasPlatform ? "已安装" : "未安装")}");
+            LogEvent(hasPlatform ? "pages.adb.install.platformsInstalled" : "pages.adb.install.platformsMissing", []);
             if (!hasPlatform) needsInstallation = true;
             
             // 检查 build-tools
             _lastCheckResult.HasbuildTools = CheckComponentInstalled(installedComponents, "build-tools", Paths.BuildToolsDir);
-            LogMessage($"build-tools: {(_lastCheckResult.HasbuildTools ? "已安装" : "未安装")}");
+            LogEvent(_lastCheckResult.HasbuildTools ? "pages.adb.install.buildToolsInstalled" : "pages.adb.install.buildToolsMissing", []);
             if (!_lastCheckResult.HasbuildTools) needsInstallation = true;
             
             // 检查 system-images
             _lastCheckResult.HasSystemImages = CheckComponentInstalled(installedComponents, "system-images;android-", Paths.SystemImagesDir);
-            LogMessage($"system-images: {(_lastCheckResult.HasSystemImages ? "已安装" : "未安装")}");
+            LogEvent(_lastCheckResult.HasSystemImages ? "pages.adb.install.systemImagesInstalled" : "pages.adb.install.systemImagesMissing", []);
             if (!_lastCheckResult.HasSystemImages) needsInstallation = true;
             
             // 检查 emulator
             _lastCheckResult.HasEmulator = CheckComponentInstalled(installedComponents, "emulator", Paths.EmulatorDir);
-            LogMessage($"emulator: {(_lastCheckResult.HasEmulator ? "已安装" : "未安装")}");
+            LogEvent(_lastCheckResult.HasEmulator ? "pages.adb.install.emulatorInstalled" : "pages.adb.install.emulatorMissing", []);
             if (!_lastCheckResult.HasEmulator) needsInstallation = true;
 
             // 检查 AVD 目录
-            LogMessage("\n检查 AVD 目录...");
+            LogEvent("pages.adb.install.checkAvdDir", []);
             _lastCheckResult.HasAvdHome = Directory.Exists(Paths.AndroidHome);
-            LogMessage($"AVD主目录: {(_lastCheckResult.HasAvdHome ? "存在" : "不存在")}");
+            LogEvent(_lastCheckResult.HasAvdHome ? "pages.adb.install.avdHomeFound" : "pages.adb.install.avdHomeMissing", []);
             if (!_lastCheckResult.HasAvdHome) needsInstallation = true;
 
             // 检查模拟器
-            LogMessage("\n检查模拟器...");
+            LogEvent("pages.adb.install.checkSimulators", []);
             try
             {
                 _lastCheckResult.Simulators = await _deviceInfo.GetAvailableSimulators();
                 _lastCheckResult.HasSimulator = _lastCheckResult.Simulators.Any();
                 if (!_lastCheckResult.HasSimulator)
                 {
-                    LogMessage("未检测到模拟器，需要安装");
+                    LogEvent("pages.adb.install.noSimulators", []);
                     needsInstallation = true;
                 }
                 else
                 {
-                    LogMessage($"检测到 {_lastCheckResult.Simulators.Count} 个模拟器");
+                    LogEvent("pages.adb.install.simulatorsFound", [("count", _lastCheckResult.Simulators.Count)]);
                     needsInstallation = false;
                 }
             }
             catch (UnauthorizedAccessException ex)
             {
-                LogMessage($"访问模拟器配置失败: {ex.Message}");
+                LogEvent("pages.adb.install.simulatorAccessFailed", [("reason", ex.Message)]);
                 _lastCheckResult.HasSimulator = false;
                 needsInstallation = true;
             }
             catch (IOException ex)
             {
-                LogMessage($"读取模拟器配置失败: {ex.Message}");
+                LogEvent("pages.adb.install.simulatorReadFailed", [("reason", ex.Message)]);
                 _lastCheckResult.HasSimulator = false;
                 needsInstallation = true;
             }
 
-            var result = !needsInstallation ? "通过" : "未通过";
-            LogMessage($"\n环境检查{result}");
+            bool checkPassed = !needsInstallation;
+            LogEvent(checkPassed ? "pages.adb.install.checkPassed" : "pages.adb.install.checkRejected", []);
 
             return _lastCheckResult;
         }
         catch (UnauthorizedAccessException ex)
         {
-            LogMessage($"环境检查失败：权限不足 - {ex.Message}");
-            throw new EnvironmentCheckException("环境检查失败：权限不足", ex);
+            LogEvent("pages.adb.install.checkFailedPermission", [("reason", ex.Message)]);
+            throw new EnvironmentCheckException("Environment check failed: access denied", ex);
         }
         catch (IOException ex)
         {
-            LogMessage($"环境检查失败：IO错误 - {ex.Message}");
-            throw new EnvironmentCheckException("环境检查失败：文件系统错误", ex);
+            LogEvent("pages.adb.install.checkFailedIo", [("reason", ex.Message)]);
+            throw new EnvironmentCheckException("Environment check failed: file system error", ex);
         }
         catch (Exception ex)
         {
-            LogMessage($"环境检查失败：未知错误 - {ex.Message}");
-            throw new EnvironmentCheckException("环境检查失败：未知错误", ex);
+            LogEvent("pages.adb.install.checkFailedUnknown", [("reason", ex.Message)]);
+            throw new EnvironmentCheckException("Environment check failed: unexpected error", ex);
         }
     }
 
@@ -270,7 +292,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
         }
         catch (Exception ex)
         {
-            LogMessage($"目录检查失败: {fallbackDir} - {ex.Message}");
+            LogEvent("pages.adb.install.dirCheckFailed", [("path", fallbackDir), ("reason", ex.Message)]);
             return false;
         }
     }
@@ -286,7 +308,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
             var adbPath = Paths.AdbPath;
             if (!File.Exists(adbPath))
             {
-                LogMessage($"ADB工具不存在: {adbPath}");
+                LogEvent("pages.adb.install.adbToolMissing", [("path", adbPath)]);
                 return false;
             }
             var result = await _avdCommandService.ExecuteAdbCommand("version");
@@ -296,7 +318,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
                 var match = Regex.Match(result, @"Version (\d+\.\d+\.\d+)");
                 if (match.Success)
                 {
-                    LogMessage($"检测到 ADB 版本: {match.Groups[1].Value}");
+                    LogEvent("pages.adb.install.adbVersion", [("version", match.Groups[1].Value)]);
                 }
             }
 
@@ -304,7 +326,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
         }
         catch (Exception ex)
         {
-            LogMessage($"检查 ADB 可用性时出错: {ex.Message}");
+            LogEvent("pages.adb.install.adbCheckError", [("reason", ex.Message)]);
             return false;
         }
     }
@@ -331,7 +353,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
                 if (versionMatch.Success)
                 {
                     var version = versionMatch.Groups[1].Value;
-                    LogMessage($"检测到 Java 版本: {version}");
+                    LogEvent("pages.adb.install.javaVersion", [("version", version)]);
 
                     // 检查版本是否满足要求（>= 17）
                     var majorVersion = int.Parse(version.Split('.')[0]);
@@ -343,7 +365,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
         }
         catch (Exception ex)
         {
-            LogMessage($"检查 Java 环境时出错: {ex.Message}");
+            LogEvent("pages.adb.install.javaCheckError", [("reason", ex.Message)]);
             return false;
         }
     }
@@ -365,20 +387,20 @@ public class AvdInstallService : IAvdInstallService, IDisposable
 
             if (!virtualizationEnabled)
             {
-                LogMessage("警告: CPU虚拟化未启用！");
-                LogMessage("请在BIOS中启用以下任一选项:");
+                LogEvent("pages.adb.install.virtualizationWarning", []);
+                LogEvent("pages.adb.install.virtualizationHint", []);
                 LogMessage("- Intel Virtualization Technology (Intel VT)");
                 LogMessage("- AMD Virtualization (AMD-V)");
                 LogMessage("- Virtual Machine Technology");
                 return false;
             }
 
-            LogMessage("CPU虚拟化已启用");
+            LogEvent("pages.adb.install.virtualizationEnabled", []);
             return true;
         }
         catch (Exception ex)
         {
-            LogMessage($"检查虚拟化支持时出错: {ex.Message}");
+            LogEvent("pages.adb.install.virtualizationCheckError", [("reason", ex.Message)]);
             return false;
         }
     }
@@ -400,20 +422,20 @@ public class AvdInstallService : IAvdInstallService, IDisposable
             if (!Directory.Exists(directoryPath))
             {
                 Directory.CreateDirectory(directoryPath);
-                LogMessage($"创建目录: {directoryPath}");
+                LogEvent("pages.adb.install.dirCreated", [("path", directoryPath)]);
             }
         }
         catch (UnauthorizedAccessException ex)
         {
-            throw new InstallationException($"无法创建目录 {directoryPath}：权限不足", ex);
+            throw new InstallationException($"Failed to create directory {directoryPath}: access denied", ex);
         }
         catch (IOException ex)
         {
-            throw new InstallationException($"无法创建目录 {directoryPath}：文件系统错误", ex);
+            throw new InstallationException($"Failed to create directory {directoryPath}: file system error", ex);
         }
         catch (Exception ex)
         {
-            throw new InstallationException($"无法创建目录 {directoryPath}", ex);
+            throw new InstallationException($"Failed to create directory {directoryPath}", ex);
         }
     }
 
@@ -429,19 +451,19 @@ public class AvdInstallService : IAvdInstallService, IDisposable
             try
             {
                 Directory.Delete(directoryPath, true);
-                LogMessage($"删除目录: {directoryPath}");
+                LogEvent("pages.adb.install.dirDeleted", [("path", directoryPath)]);
             }
             catch (UnauthorizedAccessException ex)
             {
-                throw new InstallationException($"无法删除目录 {directoryPath}：权限不足", ex);
+                throw new InstallationException($"Failed to remove directory {directoryPath}: access denied", ex);
             }
             catch (IOException ex)
             {
-                throw new InstallationException($"无法删除目录 {directoryPath}：文件正在使用或被锁定", ex);
+                throw new InstallationException($"Failed to remove directory {directoryPath}: file is in use or locked", ex);
             }
             catch (Exception ex)
             {
-                throw new InstallationException($"无法删除目录 {directoryPath}", ex);
+                throw new InstallationException($"Failed to remove directory {directoryPath}", ex);
             }
         }
     }
@@ -457,11 +479,11 @@ public class AvdInstallService : IAvdInstallService, IDisposable
             try
             {
                 File.Delete(filePath);
-                LogMessage($"删除文件: {filePath}");
+                LogEvent("pages.adb.install.fileDeleted", [("path", filePath)]);
             }
             catch (Exception ex)
             {
-                LogMessage($"警告：无法删除文件 {filePath} - {ex.Message}");
+                LogEvent("pages.adb.install.fileDeleteFailed", [("path", filePath), ("reason", ex.Message)]);
                 // 不抛出异常，继续执行
             }
         }
@@ -477,7 +499,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     {
         try
         {
-            LogMessage($"开始解压文件: {zipFilePath} 到 {extractPath}");
+            LogEvent("pages.adb.install.extractStart", [("file", zipFilePath), ("target", extractPath)]);
 
             // 确保目标目录存在
             EnsureDirectoryExists(extractPath);
@@ -514,27 +536,27 @@ public class AvdInstallService : IAvdInstallService, IDisposable
                 }
             }
 
-            LogMessage($"解压文件完成: {zipFilePath} 到 {extractPath}");
+            LogEvent("pages.adb.install.extractDone", [("file", zipFilePath), ("target", extractPath)]);
         }
         catch (FileNotFoundException ex) when (ex.FileName == zipFilePath)
         {
-            throw new InstallationException($"解压失败：找不到Zip文件 {zipFilePath}", ex);
+            throw new InstallationException($"Extraction failed: zip file not found {zipFilePath}", ex);
         }
         catch (InvalidDataException ex)
         {
-            throw new InstallationException($"压缩包损坏：{zipFilePath} 解压失败", ex);
+            throw new InstallationException($"Corrupted archive: failed to extract {zipFilePath}", ex);
         }
         catch (UnauthorizedAccessException ex)
         {
-            throw new InstallationException($"无法解压 {zipFilePath}：权限不足", ex);
+            throw new InstallationException($"Failed to extract {zipFilePath}: access denied", ex);
         }
         catch (IOException ex)
         {
-            throw new InstallationException($"无法解压 {zipFilePath}：文件系统错误", ex);
+            throw new InstallationException($"Failed to extract {zipFilePath}: file system error", ex);
         }
         catch (Exception ex)
         {
-            throw new InstallationException($"解压 {zipFilePath} 失败", ex);
+            throw new InstallationException($"Failed to extract {zipFilePath}", ex);
         }
     }
 
@@ -556,15 +578,15 @@ public class AvdInstallService : IAvdInstallService, IDisposable
             }
 
             Directory.Move(sourcePath, destinationPath);
-            LogMessage($"移动目录: {sourcePath} 到 {destinationPath}");
+            LogEvent("pages.adb.install.dirMoved", [("source", sourcePath), ("target", destinationPath)]);
         }
         catch (IOException ex)
         {
-            throw new InstallationException($"无法移动目录 {sourcePath} 到 {destinationPath}：文件正在使用或路径无效", ex);
+            throw new InstallationException($"Failed to move directory {sourcePath} to {destinationPath}: file in use or invalid path", ex);
         }
         catch (Exception ex)
         {
-            throw new InstallationException($"移动目录 {sourcePath} 到 {destinationPath} 失败", ex);
+            throw new InstallationException($"Failed to move directory {sourcePath} to {destinationPath}", ex);
         }
     }
 
@@ -591,17 +613,17 @@ public class AvdInstallService : IAvdInstallService, IDisposable
                 await CheckEnvironment();
                 if (_lastCheckResult == null)
                 {
-                    return (false, "环境检查失败");
+                    return (false, string.Empty);
                 }
             }
 
-            LogMessage("\n开始配置环境...");
+            LogEvent("pages.adb.install.configureStart", []);
             var success = true;
 
             // 根据检查结果安装缺失的组件
             if (!_lastCheckResult.HasJava)
             {
-                LogMessage("\n安装 Java 环境...");
+                LogEvent("pages.adb.install.installJavaStart", []);
                 var (javaSuccess, javaMessage) = await InstallJava(cancellationToken);
                 if (!javaSuccess)
                 {
@@ -611,13 +633,13 @@ public class AvdInstallService : IAvdInstallService, IDisposable
             }
 
             // 设置环境变量
-            LogMessage("\n配置环境变量...");
+            LogEvent("pages.adb.install.configureEnvVarsStart", []);
             SetSystemEnvironmentVariables();
 
             if (!_lastCheckResult.HasPlatformTools || !File.Exists(Paths.SdkManagerPath))
             {
                 // 安装 Android SDK Command-line Tools
-                LogMessage("\n安装 Android SDK 命令行工具...");
+                LogEvent("pages.adb.install.installCmdToolsStart", []);
                 var (cmdSuccess, cmdMessage) = await InstallCommandLineTools(cancellationToken);
                 if (!cmdSuccess)
                 {
@@ -646,26 +668,26 @@ public class AvdInstallService : IAvdInstallService, IDisposable
             // 安装缺失的组件
             foreach (var package in requiredPackages)
             {
-                LogMessage($"\n正在安装 {package}...");
+                LogEvent("pages.adb.install.sdkPackageInstalling", [("package", package)]);
                 var (pkgSuccess, pkgMessage) = await _avdCommandService.ExecuteSdkManagerCommand($"--install \"{package}\"", (string msg) => LogMessage(msg), cancellationToken);
                 if (!pkgSuccess)
                 {
-                    LogMessage($"{package} 安装失败: {pkgMessage}");
+                    LogEvent("pages.adb.install.sdkPackageFailed", [("package", package), ("detail", pkgMessage)]);
                     success = false;
                     continue;
                 }
-                LogMessage($"{package} 安装完成");
+                LogEvent("pages.adb.install.sdkPackageDone", [("package", package)]);
             }
 
             if (!success)
             {
-                return (false, "部分 SDK 组件安装失败");
+                return (false, string.Empty);
             }
 
             // 如果没有 AVD 或模拟器，创建一个
             if (!_lastCheckResult.HasAvdHome || !_lastCheckResult.HasSimulator)
             {
-                LogMessage("\n创建 Android 虚拟设备...");
+                LogEvent("pages.adb.install.createAvdStart", []);
                 var (avdSuccess, avdMessage) = await InstallAvd(cancellationToken);
                 if (!avdSuccess)
                 {
@@ -678,16 +700,16 @@ public class AvdInstallService : IAvdInstallService, IDisposable
             _lastCheckResult = null;
             await CheckEnvironment();
 
-            LogMessage("\n环境配置完成");
-            return (true, "完成");
+            LogEvent("pages.adb.install.configureDone", []);
+            return (true, string.Empty);
         }
         catch (Exception ex)
         {
-            var message = $"环境配置失败: {ex.Message}";
+            var message = ex.Message;
             LogMessage(message);
             if (ex.InnerException != null)
             {
-                LogMessage($"内部错误: {ex.InnerException.Message}");
+                LogEvent("pages.adb.install.innerError", [("reason", ex.InnerException.Message)]);
             }
             return (false, message);
         }
@@ -708,7 +730,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     {
         try
         {
-            LogMessage("开始安装 Java 环境...");
+            LogEvent("pages.adb.install.installJavaBegin", []);
 
             var jdkZip = Path.Combine(Paths.TempDir, "jdk.zip");
             var jdkDir = Path.Combine(Paths.ToolsDir, "jdk");
@@ -718,14 +740,14 @@ public class AvdInstallService : IAvdInstallService, IDisposable
             EnsureDirectoryExists(Paths.ToolsDir);
 
             // 尝试下载 JDK
-            var success = await TryDownloadWithMirrors(Downloads.JavaUrl, jdkZip, "下载 JDK", cancellationToken);
+            var success = await TryDownloadWithMirrors(Downloads.JavaUrl, jdkZip, cancellationToken);
             if (!success)
             {
-                throw new DownloadException("JDK下载失败：所有下载源均不可用");
+                throw new DownloadException("JDK download failed: all download mirrors are unavailable");
             }
 
             // 解压 JDK
-            LogMessage("解压 JDK...");
+            LogEvent("pages.adb.install.extractJdk", []);
             DeleteDirectoryIfExists(jdkDir);
             ExtractZipFile(jdkZip, Paths.ToolsDir);
 
@@ -737,7 +759,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
             }
 
             // 设置环境变量
-            LogMessage("配置环境变量...");
+            LogEvent("pages.adb.install.configureEnvVars", []);
             var javaHome = jdkDir;
             var path = Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine) ?? "";
             var paths = path.Split(Path.PathSeparator).ToList();
@@ -760,7 +782,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
                 }
                 catch (UnauthorizedAccessException ex)
                 {
-                    throw new InstallationException("无法配置环境变量：需要管理员权限", ex);
+                    throw new InstallationException("Failed to configure environment variables: administrator privileges are required", ex);
                 }
             }
 
@@ -773,18 +795,18 @@ public class AvdInstallService : IAvdInstallService, IDisposable
             // 验证安装
             if (await CheckJavaEnvironment())
             {
-                LogMessage("Java 环境安装成功");
-                return (true, "Java 环境安装成功");
+                LogEvent("pages.adb.install.javaInstallDone", []);
+                return (true, string.Empty);
             }
             else
             {
-                throw new Exception("Java 环境安装后验证失败");
+                throw new Exception("Java environment verification failed after installation");
             }
         }
         catch (Exception ex)
         {
-            LogMessage($"Java 环境安装失败: {ex.Message}");
-            return (false, $"Java 环境安装失败: {ex.Message}");
+            LogEvent("pages.adb.install.javaInstallFailed", [("reason", ex.Message)]);
+            return (false, ex.Message);
         }
     }
 
@@ -809,25 +831,25 @@ public class AvdInstallService : IAvdInstallService, IDisposable
 
             // 下载 Command-line Tools
             var cmdlineToolsZip = Path.Combine(Paths.TempDir, "cmdline-tools.zip");
-            var success = await TryDownloadWithMirrors(Downloads.CommandLineToolsUrl, cmdlineToolsZip, "下载Android SDK Cmdline-Tools命令行工具", cancellationToken);
+            var success = await TryDownloadWithMirrors(Downloads.CommandLineToolsUrl, cmdlineToolsZip, cancellationToken);
             if (!success)
             {
-                throw new DownloadException("Cmdline-Tools 命令行工具下载失败：所有下载源均不可用");
+                throw new DownloadException("Cmdline-Tools download failed: all download mirrors are unavailable");
             }
 
             // 解压到临时目录
-            LogMessage("解压命令行工具...");
+            LogEvent("pages.adb.install.extractCmdTools", []);
             var tempExtractDir = Path.Combine(Paths.TempDir, "cmdline-tools");
             DeleteDirectoryIfExists(tempExtractDir);
             EnsureDirectoryExists(tempExtractDir);
             ExtractZipFile(cmdlineToolsZip, tempExtractDir);
 
             // 移动到正确位置
-            LogMessage("安装命令行工具...");
+            LogEvent("pages.adb.install.installCmdTools", []);
             var targetCmdlineToolsDir = Path.GetDirectoryName(Paths.CmdlineToolsDir);
             if (targetCmdlineToolsDir == null)
             {
-                throw new InstallationException("无法获取命令行工具目标目录");
+                throw new InstallationException("Unable to determine the command-line tools target directory");
             }
             EnsureDirectoryExists(targetCmdlineToolsDir);
             DeleteDirectoryIfExists(Paths.CmdlineToolsDir);
@@ -841,34 +863,34 @@ public class AvdInstallService : IAvdInstallService, IDisposable
             // 验证安装
             if (!File.Exists(Paths.SdkManagerPath))
             {
-                throw new InstallationException("命令行工具安装后未找到 sdkmanager");
+                throw new InstallationException("sdkmanager not found after installing the command-line tools");
             }
 
-            LogMessage("SDK命令行工具安装完成");
-            return (true, "SDK命令行工具安装成功");
+            LogEvent("pages.adb.install.cmdToolsDone", []);
+            return (true, string.Empty);
         }
         catch (DownloadException ex)
         {
-            LogMessage($"SDK命令行工具下载失败: {ex.Message}");
-            return (false, $"SDK命令行工具下载失败: {ex.Message}");
+            LogEvent("pages.adb.install.cmdToolsDownloadFailed", [("reason", ex.Message)]);
+            return (false, ex.Message);
         }
         catch (InstallationException ex)
         {
-            LogMessage($"SDK命令行工具安装失败: {ex.Message}");
+            LogEvent("pages.adb.install.cmdToolsInstallFailed", [("reason", ex.Message)]);
             if (ex.InnerException != null)
             {
-                LogMessage($"内部错误: {ex.InnerException.Message}");
+                LogEvent("pages.adb.install.innerError", [("reason", ex.InnerException.Message)]);
             }
-            return (false, $"SDK命令行工具安装失败: {ex.Message}");
+            return (false, ex.Message);
         }
         catch (Exception ex)
         {
-            LogMessage($"SDK命令行工具安装失败: {ex.Message}");
+            LogEvent("pages.adb.install.cmdToolsInstallFailed", [("reason", ex.Message)]);
             if (ex.InnerException != null)
             {
-                LogMessage($"内部错误: {ex.InnerException.Message}");
+                LogEvent("pages.adb.install.innerError", [("reason", ex.InnerException.Message)]);
             }
-            return (false, $"SDK命令行工具安装失败: {ex.Message}");
+            return (false, ex.Message);
         }
     }
 
@@ -887,7 +909,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     {
         try
         {
-            LogMessage("开始安装 ADB 工具...");
+            LogEvent("pages.adb.install.installAdbStart", []);
 
             // 创建必要的目录
             Directory.CreateDirectory(Paths.SdkDir);
@@ -897,14 +919,14 @@ public class AvdInstallService : IAvdInstallService, IDisposable
 
             // 下载 Platform Tools
             var platformToolsZip = Path.Combine(Paths.TempDir, "platform-tools.zip");
-            var success = await TryDownloadWithMirrors(Downloads.PlatformToolsUrl, platformToolsZip, "下载 Platform Tools 命令行工具", cancellationToken);
+            var success = await TryDownloadWithMirrors(Downloads.PlatformToolsUrl, platformToolsZip, cancellationToken);
             if (!success)
             {
-                throw new DownloadException("Platform Tools下载失败：所有下载源均不可用");
+                throw new DownloadException("Platform Tools download failed: all download mirrors are unavailable");
             }
 
             // 解压缩
-            LogMessage("正在解压 Platform Tools...");
+            LogEvent("pages.adb.install.extractPlatformTools", []);
             ExtractZipFile(platformToolsZip, Paths.SdkDir);
 
             // 清理临时文件
@@ -916,7 +938,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
             // 验证 ADB 文件是否存在
             if (!File.Exists(Paths.AdbPath))
             {
-                throw new InstallationException($"找不到 ADB 可执行文件: {Paths.AdbPath}");
+                throw new InstallationException($"ADB executable not found: {Paths.AdbPath}");
             }
 
             // 验证安装
@@ -925,41 +947,41 @@ public class AvdInstallService : IAvdInstallService, IDisposable
             {
                 if (await CheckAdbAvailable())
                 {
-                    LogMessage("ADB 工具安装成功");
-                    return (true, "ADB 工具安装成功");
+                    LogEvent("pages.adb.install.adbInstallDone", []);
+                    return (true, string.Empty);
                 }
                 retries--;
                 if (retries > 0)
                 {
-                    LogMessage($"ADB 验证失败，重试剩余次数: {retries}");
+                    LogEvent("pages.adb.install.adbVerifyRetry", [("count", retries)]);
                     await Task.Delay(1000);
                 }
             }
 
-            throw new InstallationException("ADB 工具安装后验证失败，请检查安装路径和权限");
+            throw new InstallationException("ADB tool verification failed after installation; check the install path and permissions");
         }
         catch (DownloadException ex)
         {
-            LogMessage($"ADB 工具下载失败: {ex.Message}");
-            return (false, $"ADB 工具下载失败: {ex.Message}");
+            LogEvent("pages.adb.install.adbDownloadFailed", [("reason", ex.Message)]);
+            return (false, ex.Message);
         }
         catch (InstallationException ex)
         {
-            LogMessage($"ADB 工具安装失败: {ex.Message}");
+            LogEvent("pages.adb.install.adbInstallFailed", [("reason", ex.Message)]);
             if (ex.InnerException != null)
             {
-                LogMessage($"内部错误: {ex.InnerException.Message}");
+                LogEvent("pages.adb.install.innerError", [("reason", ex.InnerException.Message)]);
             }
-            return (false, $"ADB 工具安装失败: {ex.Message}");
+            return (false, ex.Message);
         }
         catch (Exception ex)
         {
-            LogMessage($"ADB 工具安装失败: {ex.Message}");
+            LogEvent("pages.adb.install.adbInstallFailed", [("reason", ex.Message)]);
             if (ex.InnerException != null)
             {
-                LogMessage($"内部错误: {ex.InnerException.Message}");
+                LogEvent("pages.adb.install.innerError", [("reason", ex.InnerException.Message)]);
             }
-            return (false, $"ADB 工具安装失败: {ex.Message}");
+            return (false, ex.Message);
         }
     }
 
@@ -972,7 +994,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     {
         try
         {
-            LogMessage("\n开始安装 Android 模拟器程序...");
+            LogEvent("pages.adb.install.installEmulatorStart", []);
 
             // 清理可能存在的旧目录
             var emulatorDirs = Directory.GetDirectories(Paths.SdkDir)
@@ -989,14 +1011,14 @@ public class AvdInstallService : IAvdInstallService, IDisposable
 
             // 下载 Emulator 模拟器程序
             var emulatorZip = Path.Combine(Paths.TempDir, "emulator.zip");
-            var success = await TryDownloadWithMirrors(Downloads.EmulatorUrl, emulatorZip, "下载 Emulator 模拟器程序", cancellationToken);
+            var success = await TryDownloadWithMirrors(Downloads.EmulatorUrl, emulatorZip, cancellationToken);
             if (!success)
             {
-                throw new DownloadException("Emulator模拟器下载失败：所有下载源均不可用");
+                throw new DownloadException("Emulator download failed: all download mirrors are unavailable");
             }
 
             // 解压模拟器
-            LogMessage("正在解压模拟器程序...");
+            LogEvent("pages.adb.install.extractEmulator", []);
 
             // 创建临时解压目录
             var tempExtractDir = Path.Combine(Paths.TempDir, "emulator_temp");
@@ -1012,7 +1034,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
 
             if (extractedEmulatorDir == null)
             {
-                throw new InstallationException("解压后未找到模拟器目录");
+                throw new InstallationException("Emulator directory not found after extraction");
             }
 
             // 移动文件而不是整个目录
@@ -1028,11 +1050,11 @@ public class AvdInstallService : IAvdInstallService, IDisposable
                 }
                 catch (UnauthorizedAccessException ex)
                 {
-                    throw new InstallationException($"无法移动模拟器文件 {file}：权限不足", ex);
+                    throw new InstallationException($"Failed to move emulator file {file}: access denied", ex);
                 }
                 catch (IOException ex)
                 {
-                    throw new InstallationException($"无法移动模拟器文件 {file}：文件正在使用或路径无效", ex);
+                    throw new InstallationException($"Failed to move emulator file {file}: file in use or invalid path", ex);
                 }
             }
 
@@ -1046,45 +1068,45 @@ public class AvdInstallService : IAvdInstallService, IDisposable
                 }
                 catch (UnauthorizedAccessException ex)
                 {
-                    LogMessage($"警告：无法删除模拟器临时目录 {tempExtractDir}：权限不足");
+                    LogEvent("pages.adb.install.emulatorTempDenied", [("path", tempExtractDir)]);
                 }
                 catch (IOException ex)
                 {
-                    LogMessage($"警告：无法删除模拟器临时目录 {tempExtractDir}：文件正在使用或被锁定");
+                    LogEvent("pages.adb.install.emulatorTempLocked", [("path", tempExtractDir)]);
                 }
             }
 
             // 验证安装
             if (!File.Exists(Paths.EmulatorPath))
             {
-                throw new InstallationException("模拟器程序安装后未找到可执行文件");
+                throw new InstallationException("Emulator executable not found after installation");
             }
 
-            LogMessage("模拟器程序安装成功");
-            return (true, "模拟器程序安装成功");
+            LogEvent("pages.adb.install.emulatorInstallDone", []);
+            return (true, string.Empty);
         }
         catch (DownloadException ex)
         {
-            LogMessage($"模拟器程序下载失败: {ex.Message}");
-            return (false, $"模拟器程序下载失败: {ex.Message}");
+            LogEvent("pages.adb.install.emulatorDownloadFailed", [("reason", ex.Message)]);
+            return (false, ex.Message);
         }
         catch (InstallationException ex)
         {
-            LogMessage($"模拟器程序安装失败: {ex.Message}");
+            LogEvent("pages.adb.install.emulatorInstallFailed", [("reason", ex.Message)]);
             if (ex.InnerException != null)
             {
-                LogMessage($"内部错误: {ex.InnerException.Message}");
+                LogEvent("pages.adb.install.innerError", [("reason", ex.InnerException.Message)]);
             }
-            return (false, $"模拟器程序安装失败: {ex.Message}");
+            return (false, ex.Message);
         }
         catch (Exception ex)
         {
-            LogMessage($"模拟器程序安装失败: {ex.Message}");
+            LogEvent("pages.adb.install.emulatorInstallFailed", [("reason", ex.Message)]);
             if (ex.InnerException != null)
             {
-                LogMessage($"内部错误: {ex.InnerException.Message}");
+                LogEvent("pages.adb.install.innerError", [("reason", ex.InnerException.Message)]);
             }
-            return (false, $"模拟器程序安装失败: {ex.Message}");
+            return (false, ex.Message);
         }
     }
 
@@ -1096,30 +1118,30 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     {
         try
         {
-            LogMessage("开始创建 Android 虚拟设备...");
+            LogEvent("pages.adb.install.createAvdBegin", []);
 
             // 创建手机模拟器
             var phoneAvdName = SdkConfig.AvdName;
             var phoneArguments = $"--verbose create avd -n {phoneAvdName} -k \"{SdkConfig.SystemImagePath}\" -d \"pixel\" --force";
 
-            LogMessage("正在创建手机模拟器..." + phoneArguments);
+            LogEvent("pages.adb.install.creatingPhoneAvd", [("detail", phoneArguments)]);
             var (phoneSuccess, phoneOutput) = await _avdCommandService.ExecuteAvdManagerCommand(phoneArguments, cancellationToken);
             if (!phoneSuccess)
             {
-                LogMessage($"创建手机模拟器失败: {phoneOutput}");
-                return (false, $"创建手机模拟器失败: {phoneOutput}");
+                LogEvent("pages.adb.install.phoneAvdFailed", [("detail", phoneOutput)]);
+                return (false, phoneOutput);
             }
 
             // 配置手机 AVD
             await ConfigureAvd(phoneAvdName);
-            LogMessage($"手机模拟器 {phoneAvdName} 创建成功");
+            LogEvent("pages.adb.install.phoneAvdDone", [("name", phoneAvdName)]);
 
-            return (true, "Android 虚拟设备安装完成");
+            return (true, string.Empty);
         }
         catch (Exception ex)
         {
-            LogMessage($"创建 Android 虚拟设备失败: {ex.Message}");
-            return (false, $"创建 Android 虚拟设备失败: {ex.Message}");
+            LogEvent("pages.adb.install.createAvdFailed", [("reason", ex.Message)]);
+            return (false, ex.Message);
         }
     }
 
@@ -1131,13 +1153,12 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// </summary>
     /// <param name="url">下载URL</param>
     /// <param name="destinationPath">目标文件路径</param>
-    /// <param name="operationName">操作名称（用于日志）</param>
     /// <param name="cancellationToken">取消令牌</param>
-    private async Task DownloadFileWithProgressAsync(string url, string destinationPath, string operationName, CancellationToken cancellationToken = default)
+    private async Task DownloadFileWithProgressAsync(string url, string destinationPath, CancellationToken cancellationToken = default)
     {
         try
         {
-            LogMessage($"开始{operationName}...");
+            LogEvent("pages.adb.install.downloadStart", [("file", Path.GetFileName(destinationPath))]);
 
             // 确保目标目录存在
             var directory = Path.GetDirectoryName(destinationPath);
@@ -1187,35 +1208,35 @@ public class AvdInstallService : IAvdInstallService, IDisposable
                     // 只在进度变化时记录日志，避免重复报告相同进度
                     if (progress != lastProgressReported && progress % 10 == 0)
                     {
-                        LogMessage($"{operationName}进度: {progress}%");
+                        LogEvent("pages.adb.install.downloadProgress", [("file", Path.GetFileName(destinationPath)), ("percent", progress)]);
                         lastProgressReported = progress;
                     }
                 }
             }
 
-            LogMessage($"{operationName}完成");
+            LogEvent("pages.adb.install.downloadDone", [("file", Path.GetFileName(destinationPath))]);
         }
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.RequestTimeout)
         {
-            LogMessage($"{operationName}超时: {ex.Message}");
+            LogEvent("pages.adb.install.downloadTimeout", [("file", Path.GetFileName(destinationPath)), ("reason", ex.Message)]);
             throw;
         }
         catch (TaskCanceledException ex) when (cancellationToken.IsCancellationRequested)
         {
-            LogMessage($"{operationName}已取消: {ex.Message}");
+            LogEvent("pages.adb.install.downloadCanceled", [("file", Path.GetFileName(destinationPath)), ("reason", ex.Message)]);
             throw;
         }
         catch (TaskCanceledException ex) // 超时导致的取消
         {
-            LogMessage($"{operationName}超时: {ex.Message}");
+            LogEvent("pages.adb.install.downloadTimeout", [("file", Path.GetFileName(destinationPath)), ("reason", ex.Message)]);
             throw;
         }
         catch (Exception ex)
         {
-            LogMessage($"{operationName}失败: {ex.Message}");
+            LogEvent("pages.adb.install.downloadFailed", [("file", Path.GetFileName(destinationPath)), ("reason", ex.Message)]);
             if (ex.InnerException != null)
             {
-                LogMessage($"内部错误: {ex.InnerException.Message}");
+                LogEvent("pages.adb.install.innerError", [("reason", ex.InnerException.Message)]);
             }
             throw;
         }
@@ -1226,19 +1247,18 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// </summary>
     /// <param name="urls">原始URL</param>
     /// <param name="destinationPath">目标文件路径</param>
-    /// <param name="operationName">操作名称（用于日志）</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>下载成功返回true，否则返回false</returns>
-    private async Task<bool> TryDownloadWithMirrors(string[] urls, string destinationPath, string operationName, CancellationToken cancellationToken = default)
+    private async Task<bool> TryDownloadWithMirrors(string[] urls, string destinationPath, CancellationToken cancellationToken = default)
     {
         foreach (var url in urls)
         {
-            var result = await TryDownload(url, destinationPath, operationName, cancellationToken);
+            var result = await TryDownload(url, destinationPath, cancellationToken);
             if (!result)
             {
                 if (url != urls[^1]) // 如果不是最后一个地址
                 {
-                    LogMessage("尝试使用其他镜像源...");
+                    LogEvent("pages.adb.install.downloadMirrorRetry", []);
                 }
             }
             else
@@ -1255,14 +1275,13 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     /// </summary>
     /// <param name="url">下载URL</param>
     /// <param name="destinationPath">目标文件路径</param>
-    /// <param name="operationName">操作名称（用于日志）</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>下载成功返回true，否则返回false</returns>
-    private async Task<bool> TryDownload(string url, string destinationPath, string operationName, CancellationToken cancellationToken = default)
+    private async Task<bool> TryDownload(string url, string destinationPath, CancellationToken cancellationToken = default)
     {
         try
         {
-            await DownloadFileWithProgressAsync(url, destinationPath, operationName, cancellationToken);
+            await DownloadFileWithProgressAsync(url, destinationPath, cancellationToken);
             return true;
         }
         catch (OperationCanceledException)
@@ -1272,7 +1291,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
         }
         catch (Exception ex)
         {
-            LogMessage($"从 {url} 下载失败: {ex.Message}");
+            LogEvent("pages.adb.install.downloadUrlFailed", [("url", url), ("reason", ex.Message)]);
             return false;
         }
     }
@@ -1321,7 +1340,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
                 if (paths.Add(entry))
                 {
                     modified = true;
-                    LogMessage($"添加到PATH: {entry}");
+                    LogEvent("pages.adb.install.pathEntryAdded", [("entry", entry)]);
                 }
             }
 
@@ -1330,11 +1349,11 @@ public class AvdInstallService : IAvdInstallService, IDisposable
                 Environment.SetEnvironmentVariable("Path", string.Join(";", paths), EnvironmentVariableTarget.Machine);
                 Environment.SetEnvironmentVariable("Path", string.Join(";", paths), EnvironmentVariableTarget.Process);
             }
-            LogMessage("已更新系统环境变量");
+            LogEvent("pages.adb.install.envVarsUpdated", []);
         }
         catch (Exception ex)
         {
-            LogMessage($"设置环境变量时出错: {ex.Message}");
+            LogEvent("pages.adb.install.envVarsUpdateFailed", [("reason", ex.Message)]);
         }
     }
 
@@ -1361,8 +1380,8 @@ public class AvdInstallService : IAvdInstallService, IDisposable
         var configPath = Path.Combine(Paths.AvdDir, $"{avdName}.avd", "config.ini");
         if (!File.Exists(configPath))
         {
-            LogMessage($"AVD 配置文件不存在: {configPath}");
-            return (false, "AVD 配置文件不存在");
+            LogEvent("pages.adb.install.avdConfigMissing", [("path", configPath)]);
+            return (false, string.Empty);
         }
 
         var config = InstallConfig.AvdConfig;
@@ -1410,16 +1429,16 @@ public class AvdInstallService : IAvdInstallService, IDisposable
             if (modified)
             {
                 await File.WriteAllLinesAsync(configPath, newLines);
-                LogMessage("已更新 AVD 配置");
+                LogEvent("pages.adb.install.avdConfigUpdated", []);
             }
         }
         catch (Exception ex)
         {
-            LogMessage($"更新 AVD 配置失败: {ex.Message}");
-            return (false, $"更新 AVD 配置失败: {ex.Message}");
+            LogEvent("pages.adb.install.avdConfigUpdateFailed", [("reason", ex.Message)]);
+            return (false, ex.Message);
         }
 
-        return (true, "AVD 配置成功");
+        return (true, string.Empty);
     }
 
     #endregion

@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 
 import { HostCallError, hostApi, isDomainAvailable } from '@/api/host'
 import { HostMessageNames, type ScreenCutDonePayload } from '@/api/messages'
-import { onHostEvent } from '@/api/bridge'
+import { onHostEvent, formatHostError } from '@/api/bridge'
 defineOptions({ name: "mediaing-screencut" });
 
 /**
@@ -49,7 +49,7 @@ const imageStage = ref<HTMLDivElement | null>(null)
 /** 描述错误。 */
 function describeError(cause: unknown): string {
   if (cause instanceof HostCallError) return cause.message
-  return cause instanceof Error ? cause.message : String(cause)
+  return formatHostError(cause)
 }
 
 // ----------------------------------------------------------------------------
@@ -79,18 +79,23 @@ function onScreenCutDone(payload: ScreenCutDonePayload): void {
     setImage(`data:image/png;base64,${payload.base64}`, payload.width, payload.height)
   }
 
+  // 宿主只回 noticeKey + 参数，文案 100% 归前端词条
+  const notice = payload.noticeKey
+    ? t(`pages.screenCut.${payload.noticeKey}`, payload.noticeParams ?? {})
+    : ''
+
   if (payload.canceled) {
-    ElMessage.warning(payload.notice || t('pages.screenCut.canceled'))
+    ElMessage.warning(notice || t('pages.screenCut.canceled'))
     return
   }
 
   if (payload.savedPath) {
-    ElMessage.success(payload.notice || t('pages.screenCut.savedTo', { path: payload.savedPath }))
+    ElMessage.success(notice || t('pages.screenCut.savedTo', { path: payload.savedPath }))
     return
   }
 
-  if (payload.notice) {
-    ElMessage.success(payload.notice)
+  if (notice) {
+    ElMessage.success(notice)
   }
 }
 

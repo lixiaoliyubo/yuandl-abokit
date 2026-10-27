@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -26,7 +27,7 @@ function copyText(text: string): void {
   navigator.clipboard
     .writeText(text)
     .then(() => ElMessage.success(t('pages.mimeType.copied')))
-    .catch((cause: unknown) => ElMessage.error(t('pages.mimeType.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) })))
+    .catch((cause: unknown) => ElMessage.error(t('pages.mimeType.copyFailed', { msg: formatHostError(cause) })))
 }
 
 /** 响应行点击事件。 */

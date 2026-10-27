@@ -36,9 +36,7 @@ public sealed partial class NativeBridge
         string hex = new string((mac ?? "").Where(char.IsAsciiLetterOrDigit).ToArray());
         if (hex.Length != 12 || hex.Any(c => !Uri.IsHexDigit(c)))
         {
-            return Task.FromResult(BridgeResult.FailJson(
-                "InvalidMac",
-                $"MAC 地址不合法：\"{mac}\"（支持 AA-BB-CC-DD-EE-FF / AA:BB:.. / 无分隔共 12 位十六进制）"));
+            return Task.FromResult(BridgeResult.FailJson("InvalidMac", string.Empty, "pages.host.errors.InvalidMac"));
         }
 
         byte[] macBytes = Enumerable.Range(0, 6)
@@ -127,7 +125,7 @@ public sealed partial class NativeBridge
             }
             catch (Exception ex)
             {
-                return BridgeResult.FailJson("WakeFailed", $"发送魔术包失败：{ex.Message}");
+                return BridgeResult.FailJson("WakeFailed", string.Empty, "pages.host.errors.WakeFailed");
             }
         });
     }

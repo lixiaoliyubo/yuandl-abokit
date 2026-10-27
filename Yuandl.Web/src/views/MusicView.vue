@@ -16,7 +16,7 @@
           <div class="now-lyric">
             {{
               state.hasLyric
-                ? state.lyricLine
+                ? state.lyricLine || t("pages.music.nowNoLyric")
                 : state.active
                   ? t("pages.music.nowNoLyric")
                   : t("pages.music.nowPickHint")
@@ -68,7 +68,9 @@
           <div class="list-header">
             <span
               >{{ activeMenuName
-              }}<span class="list-sub">{{ t('pages.music.listCount', { count: items.length }) }}</span></span
+              }}<span class="list-sub">{{
+                t("pages.music.listCount", { count: items.length })
+              }}</span></span
             >
             <el-button
               type="primary"
@@ -76,7 +78,7 @@
               :icon="VideoPlay"
               :disabled="items.length === 0"
               @click="onPlayAll"
-              >{{ t('pages.music.playAll') }}</el-button
+              >{{ t("pages.music.playAll") }}</el-button
             >
           </div>
         </template>
@@ -193,7 +195,7 @@
         <template #header>
           <div class="cloud-header">
             <span>
-              {{ t('pages.music.cloudTitle') }}
+              {{ t("pages.music.cloudTitle") }}
               <span class="list-sub">{{ cloudSubtitle }}</span>
             </span>
             <div class="cloud-header__actions">
@@ -211,14 +213,14 @@
                 :disabled="cloudAllDisabled"
                 @click="onCloudPlayAll"
               >
-                {{ t('pages.music.playAll') }}
+                {{ t("pages.music.playAll") }}
               </el-button>
               <el-button
                 v-if="cloudConfigured"
                 size="small"
                 text
                 @click="goCloudSettings"
-                >{{ t('pages.music.cloudSettings') }}</el-button
+                >{{ t("pages.music.cloudSettings") }}</el-button
               >
             </div>
           </div>
@@ -232,13 +234,13 @@
           :description="t('pages.music.cloudNotConfigured')"
         >
           <div class="cloud-guide-tip">
-            {{ t('pages.music.cloudGuideTip1') }}
-            <code>{{ t('pages.music.cloudGuideTipCode') }}</code>
-            {{ t('pages.music.cloudGuideTip2') }}
+            {{ t("pages.music.cloudGuideTip1") }}
+            <code>{{ t("pages.music.cloudGuideTipCode") }}</code>
+            {{ t("pages.music.cloudGuideTip2") }}
           </div>
-          <el-button type="primary" @click="goCloudSettings"
-            >{{ t('pages.music.cloudGoSettings') }}</el-button
-          >
+          <el-button type="primary" @click="goCloudSettings">{{
+            t("pages.music.cloudGoSettings")
+          }}</el-button>
         </el-empty>
 
         <template v-else>
@@ -257,7 +259,7 @@
                 :icon="Search"
                 :loading="cloudLoading"
                 @click="onCloudSearch(1)"
-                >{{ t('pages.music.cloudSearch') }}</el-button
+                >{{ t("pages.music.cloudSearch") }}</el-button
               >
             </div>
 
@@ -268,7 +270,7 @@
                 :disabled="cloudLoading || cloudPage <= 1"
                 @click="onCloudSearch(cloudPage - 1)"
               >
-                {{ t('pages.music.cloudPrev') }}
+                {{ t("pages.music.cloudPrev") }}
               </el-button>
               <span class="cloud-pager__text"
                 >{{ cloudPage }} / {{ cloudTotalPages }}</span
@@ -278,17 +280,16 @@
                 :disabled="cloudLoading || cloudPage >= cloudTotalPages"
                 @click="onCloudSearch(cloudPage + 1)"
               >
-                {{ t('pages.music.cloudNext') }}
+                {{ t("pages.music.cloudNext") }}
               </el-button>
             </div>
 
             <span class="cloud-spacer" />
             <span v-if="cloudSearchedKeyword" class="cloud-hint">
-              {{ t('pages.music.cloudPageCount', { count: cloudSongs.length }) }}<template
-                v-if="cloudPlayableCount < cloudSongs.length"
-              >
+              {{ t("pages.music.cloudPageCount", { count: cloudSongs.length })
+              }}<template v-if="cloudPlayableCount < cloudSongs.length">
                 {{
-                  t('pages.music.cloudNoDirect', {
+                  t("pages.music.cloudNoDirect", {
                     count: cloudSongs.length - cloudPlayableCount,
                   })
                 }}</template
@@ -304,7 +305,7 @@
             show-icon
           >
             <template #title>{{ cloudSearchError }}</template>
-            <template #default>{{ t('pages.music.cloudErrorHint') }}</template>
+            <template #default>{{ t("pages.music.cloudErrorHint") }}</template>
           </el-alert>
 
           <el-table
@@ -325,7 +326,11 @@
                 <span v-else class="row-index">{{ $index + 1 }}</span>
               </template>
             </el-table-column>
-            <el-table-column :label="t('pages.music.colSong')" min-width="200" show-overflow-tooltip>
+            <el-table-column
+              :label="t('pages.music.colSong')"
+              min-width="200"
+              show-overflow-tooltip
+            >
               <template #default="{ row, $index }">
                 <div class="cloud-song">
                   <el-image
@@ -350,14 +355,14 @@
                     size="small"
                     type="warning"
                     effect="plain"
-                    >{{ t('pages.music.tagNoDirect') }}</el-tag
+                    >{{ t("pages.music.tagNoDirect") }}</el-tag
                   >
                   <el-tag
                     v-if="cloudInLibrary(row)"
                     size="small"
                     type="success"
                     effect="plain"
-                    >{{ t('pages.music.tagDownloaded') }}</el-tag
+                    >{{ t("pages.music.tagDownloaded") }}</el-tag
                   >
                   <!-- 缓存/下载一首要几十秒，期间给出可见的进度（操作列收进下拉后没有按钮 loading 了） -->
                   <el-icon
@@ -373,7 +378,12 @@
               :label="t('pages.music.colAuthor')"
               min-width="120"
               show-overflow-tooltip
-            />
+            >
+              <!-- 云搜索结果缺歌手时宿主回空串，界面用词条补「未知歌手」 -->
+              <template #default="{ row }">{{
+                row.artist || t("pages.music.unknownArtist")
+              }}</template>
+            </el-table-column>
             <el-table-column
               prop="album"
               :label="t('pages.music.colAlbum')"
@@ -467,7 +477,11 @@
     </el-card>
 
     <!-- 待播列表抽屉 -->
-    <el-drawer v-model="queueVisible" :title="t('pages.music.queueTitle')" size="360px">
+    <el-drawer
+      v-model="queueVisible"
+      :title="t('pages.music.queueTitle')"
+      size="360px"
+    >
       <el-empty
         v-if="queue.length === 0"
         :description="t('pages.music.queueEmpty')"
@@ -493,7 +507,11 @@
     </el-drawer>
 
     <!-- 添加歌曲地址（云音乐）对话框 -->
-    <el-dialog v-model="cloudVisible" :title="t('pages.music.dialogAddUrl')" width="520px">
+    <el-dialog
+      v-model="cloudVisible"
+      :title="t('pages.music.dialogAddUrl')"
+      width="520px"
+    >
       <div class="cloud-row">
         <el-input
           v-model="cloudUrl"
@@ -501,7 +519,7 @@
           clearable
           @keyup.enter="onAddByUrl"
         >
-          <template #prepend>{{ t('pages.music.labelUrl') }}</template>
+          <template #prepend>{{ t("pages.music.labelUrl") }}</template>
         </el-input>
       </div>
       <div class="cloud-row">
@@ -534,10 +552,12 @@
         class="cloud-alert"
       />
       <template #footer>
-        <el-button @click="cloudVisible = false">{{ t('pages.music.btnCancel') }}</el-button>
-        <el-button type="primary" :loading="cloudAdding" @click="onAddByUrl"
-          >{{ t('pages.music.btnAdd') }}</el-button
-        >
+        <el-button @click="cloudVisible = false">{{
+          t("pages.music.btnCancel")
+        }}</el-button>
+        <el-button type="primary" :loading="cloudAdding" @click="onAddByUrl">{{
+          t("pages.music.btnAdd")
+        }}</el-button>
       </template>
     </el-dialog>
     <!-- 歌词编辑对话框 -->
@@ -561,17 +581,18 @@
         class="lyric-textarea"
       />
       <template #footer>
-        <el-button @click="lyricVisible = false">{{ t('pages.music.btnCancel') }}</el-button>
-        <el-button type="primary" :loading="lyricSaving" @click="onSaveLyric"
-          >{{ t('pages.music.btnSave') }}</el-button
-        >
+        <el-button @click="lyricVisible = false">{{
+          t("pages.music.btnCancel")
+        }}</el-button>
+        <el-button type="primary" :loading="lyricSaving" @click="onSaveLyric">{{
+          t("pages.music.btnSave")
+        }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-
 /**
  * 音乐播放器。
  *
@@ -614,7 +635,7 @@ import {
   VideoPlay,
 } from "@element-plus/icons-vue";
 import { hostApi } from "@/api/host";
-import { HostCallError, onHostEvent } from "@/api/bridge";
+import { HostCallError, onHostEvent, formatHostError } from "@/api/bridge";
 import {
   HostMessageNames,
   type MusicCloudSongPayload,
@@ -628,7 +649,7 @@ import { useMusicStore } from "@/stores/music";
 defineOptions({ name: "mediaing-music" });
 
 const router = useRouter();
-const { t } = useI18n();
+const { t, te } = useI18n();
 
 /**
  * 跨路由存活的**页面级视图状态**（左侧选中项 + 云搜索面板）。
@@ -671,9 +692,19 @@ const CLOUD_MENU_ID = 5;
 const menus = computed<MusicMenu[]>(() => [
   { id: 1, name: t("pages.music.menuAll"), panel: "All", icon: Headset },
   { id: 2, name: t("pages.music.menuLike"), panel: "Like", icon: Star },
-  { id: 3, name: t("pages.music.menuLocal"), panel: "Local", icon: FolderOpened },
+  {
+    id: 3,
+    name: t("pages.music.menuLocal"),
+    panel: "Local",
+    icon: FolderOpened,
+  },
   { id: 4, name: t("pages.music.menuDown"), panel: "Down", icon: UploadFilled },
-  { id: CLOUD_MENU_ID, name: t("pages.music.cloudTitle"), panel: "Cloud", icon: Cloudy },
+  {
+    id: CLOUD_MENU_ID,
+    name: t("pages.music.cloudTitle"),
+    panel: "Cloud",
+    icon: Cloudy,
+  },
 ]);
 
 /* ---- 状态 ---- */
@@ -976,14 +1007,21 @@ async function onAddByUrl() {
   cloudError.value = "";
   cloudAdding.value = true;
   try {
-    const { song, lyricWarning } = await hostApi.music.addByUrl({
-      url,
-      name: cloudName.value.trim() || undefined,
-      author: cloudAuthor.value.trim() || undefined,
-      lyricUrl: cloudLyricUrl.value.trim() || undefined,
-    });
+    const { song, lyricWarning, lyricWarningKey, lyricWarningParams } =
+      await hostApi.music.addByUrl({
+        url,
+        name: cloudName.value.trim() || undefined,
+        author: cloudAuthor.value.trim() || undefined,
+        lyricUrl: cloudLyricUrl.value.trim() || undefined,
+      });
     ElMessage.success(t("pages.music.msgAdded", { name: song.songName }));
-    if (lyricWarning) {
+    // 歌词拉取失败只是警告：优先用宿主给的词条键渲染当前语言，缺词条时退回原文
+    if (lyricWarningKey && te(lyricWarningKey)) {
+      ElMessage.warning({
+        message: t(lyricWarningKey, lyricWarningParams ?? {}),
+        duration: 6000,
+      });
+    } else if (lyricWarning) {
       ElMessage.warning({ message: lyricWarning, duration: 6000 });
     }
     cloudVisible.value = false;
@@ -1044,7 +1082,8 @@ const cloudAllDisabled = computed(
 );
 
 const cloudSubtitle = computed(() => {
-  if (!cloudConfigured.value) return t("pages.music.cloudSubtitleNotConfigured");
+  if (!cloudConfigured.value)
+    return t("pages.music.cloudSubtitleNotConfigured");
   // 常驻说明"播放只缓存"这条规则：不然用户播完在本地音乐里找不到这首歌会以为坏了
   if (cloudSearchedKeyword.value.length === 0)
     return t("pages.music.cloudSubtitleIdle");
@@ -1057,7 +1096,9 @@ const cloudSubtitle = computed(() => {
 const cloudEmptyText = computed(() => {
   if (cloudLoading.value) return t("pages.music.cloudEmptySearching");
   if (cloudSearchedKeyword.value.length > 0) {
-    return t("pages.music.cloudEmptyNoMatch", { keyword: cloudSearchedKeyword.value });
+    return t("pages.music.cloudEmptyNoMatch", {
+      keyword: cloudSearchedKeyword.value,
+    });
   }
   return t("pages.music.cloudEmptyNoKeyword");
 });
@@ -1164,7 +1205,9 @@ function cloudRowActions(
     },
     {
       command: "download",
-      label: inLibrary ? t("pages.music.menuInLibrary") : t("pages.music.menuDownload"),
+      label: inLibrary
+        ? t("pages.music.menuInLibrary")
+        : t("pages.music.menuDownload"),
       icon: Download,
       disabled: blocked || inLibrary,
       divided: true,
@@ -1286,16 +1329,22 @@ async function onCloudPlay(
     if (queueVisible.value) void refreshQueue();
 
     if (enqueue) {
-      ElMessage.success(t("pages.music.msgEnqueued", { name: result.song.songName }));
+      ElMessage.success(
+        t("pages.music.msgEnqueued", { name: result.song.songName }),
+      );
     } else if (result.inLibrary) {
       // 之前下载过 → 播的是本地那行，不重复提示"仅缓存"
-      ElMessage.success(t("pages.music.msgNowPlaying", { name: result.song.songName }));
+      ElMessage.success(
+        t("pages.music.msgNowPlaying", { name: result.song.songName }),
+      );
     } else {
       // 首次点播会先下到缓存：把"缓存 ≠ 入库"说清楚，否则用户会去本地音乐里找不到
       ElMessage.success({
         message: result.fetched
           ? t("pages.music.msgCachedPlaying", { name: result.song.songName })
-          : t("pages.music.msgPlayingCacheOnly", { name: result.song.songName }),
+          : t("pages.music.msgPlayingCacheOnly", {
+              name: result.song.songName,
+            }),
         duration: 5000,
       });
     }
@@ -1486,7 +1535,7 @@ function formatTime(seconds: number): string {
 
 /** 描述错误。 */
 function describeError(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  return formatHostError(err);
 }
 
 /* ---- 生命周期 ---- */

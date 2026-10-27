@@ -4,10 +4,10 @@ namespace Yuandl.DevTools.Services.Serial;
 /// 串口状态快照（页面挂载/每次开关后对齐用）。
 /// </summary>
 /// <remarks>
-/// 界面控件归 Vue，故状态与文案成对回推。
+/// 🔴 只回状态数据，**按钮文案归前端**（按 <see cref="Open"/> 派生词条），
+/// 避免中文/英文切换时宿主文案不跟随。
 /// </remarks>
 /// <param name="Open">串口是否已打开。</param>
-/// <param name="ButtonText">按钮文案：<c>打开串口</c> / <c>关闭串口</c>。</param>
 /// <param name="PortText">
 /// 串口状态文本，格式
 /// <c>{PortName},{BaudRate},{Parity},{DataBits},{StopBits}</c>；未打开时为空串。
@@ -18,7 +18,6 @@ namespace Yuandl.DevTools.Services.Serial;
 /// <param name="Paused">是否暂停显示。</param>
 public sealed record SerialState(
     bool Open,
-    string ButtonText,
     string PortText,
     IReadOnlyList<string> Ports,
     int RxCount,
@@ -29,24 +28,20 @@ public sealed record SerialState(
 /// 串口操作结果。
 /// </summary>
 /// <remarks>
-/// 比 <c>TcpOperationResult</c> 多一个 <paramref name="Title"/>：
-/// 串口侧的两种失败提示用了**不同标题**（"友情提示" / "错误提示"），
-/// 前端要按原标题还原；
-/// Tcp 那组只有一种提示形态，故未合并（合并会迫使 Tcp 侧多带一个恒定的标题字段）。
+/// 宿主只回**失败码**（界面文案 100% 归前端词条，随语言切换）；
+/// <see cref="Message"/> 仅在底层抛出异常时带原文，属数据、原样透出。
 /// </remarks>
 /// <param name="Ok">业务是否成功。</param>
-/// <param name="Code">失败码（成功时为空串）。</param>
-/// <param name="Title">失败提示标题。</param>
-/// <param name="Message">失败提示正文。</param>
-public sealed record SerialResult(bool Ok, string Code, string Title, string Message)
+/// <param name="Code">失败码（成功时为空串；界面文案由前端按码渲染）。</param>
+/// <param name="Message">底层异常原文（属数据，原样透出；可为空）。</param>
+public sealed record SerialResult(bool Ok, string Code, string Message)
 {
     /// <summary>成功（无附加说明）。</summary>
-    public static readonly SerialResult Success = new(true, string.Empty, string.Empty, string.Empty);
+    public static readonly SerialResult Success = new(true, string.Empty, string.Empty);
 
     /// <summary>构造失败结果。</summary>
     /// <param name="code">失败码。</param>
-    /// <param name="title">提示标题。</param>
-    /// <param name="message">提示正文。</param>
-    public static SerialResult Fail(string code, string title, string message) =>
-        new(false, code, title, message);
+    /// <param name="message">底层异常原文（可为空）。</param>
+    public static SerialResult Fail(string code, string message) =>
+        new(false, code, message);
 }

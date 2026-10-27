@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -62,7 +63,7 @@ async function copyText(text: string, label?: string): Promise<void> {
     }
     ElMessage.success(t('pages.dateCalc.copied', { label: label ?? t('pages.dateCalc.contentLabel') }))
   } catch (cause: unknown) {
-    ElMessage.error(t('pages.dateCalc.copyFailed', { msg: cause instanceof Error ? cause.message : String(cause) }))
+    ElMessage.error(t('pages.dateCalc.copyFailed', { msg: formatHostError(cause) }))
   }
 }
 

@@ -116,7 +116,8 @@ public class DatabaseSyncService : IDatabaseSyncService
                 taskProgress.CurrentTableName = tableRow.Name;
                 taskProgress.CompletedTables = tableIndex - 1;
                 taskProgress.OverallProgress = (double)(tableIndex - 1) / tables.Count * 100;
-                taskProgress.Message = $"正在同步表：{tableRow.Name}";
+                taskProgress.MessageKey = "pages.databaseSync.progress.syncingTable";
+                taskProgress.MessageParams = new Dictionary<string, string> { ["table"] = tableRow.Name };
                 progress?.Report(taskProgress);
 
                 // 同步当前表的结构和数据
@@ -133,19 +134,24 @@ public class DatabaseSyncService : IDatabaseSyncService
 
             taskProgress.Status = SyncStatusEnum.Completed;
             taskProgress.EndTime = DateTime.Now;
-            taskProgress.Message = "同步完成";
+            taskProgress.MessageKey = "pages.databaseSync.progress.completed";
+            taskProgress.MessageParams = null;
             DbSyncLog.Info($"同步完成，共同步 {tables.Count} 个表");
         }
         catch (OperationCanceledException)
         {
             taskProgress.Status = SyncStatusEnum.Cancelled;
-            taskProgress.Message = "用户取消了同步";
+            taskProgress.MessageKey = "pages.databaseSync.progress.cancelled";
+            taskProgress.MessageParams = null;
             DbSyncLog.Warn("同步已取消");
         }
         catch (Exception ex)
         {
             taskProgress.Status = SyncStatusEnum.Failed;
+            // 异常原文属数据，原样透出（不翻译）
             taskProgress.Message = ex.Message;
+            taskProgress.MessageKey = null;
+            taskProgress.MessageParams = null;
             DbSyncLog.Error(ex, "同步失败");
         }
         finally
@@ -173,6 +179,8 @@ public class DatabaseSyncService : IDatabaseSyncService
                 TaskName = config.Name,
                 Status = taskProgress.Status,
                 Message = taskProgress.Message,
+                MessageKey = taskProgress.MessageKey,
+                MessageParams = taskProgress.MessageParams,
             });
 
             if (taskProgress.Status != SyncStatusEnum.Completed && _cancellationTokenSources.TryGetValue(taskProgress.TaskId, out var token))
@@ -261,7 +269,7 @@ public class DatabaseSyncService : IDatabaseSyncService
                 TaskId = config.Id,
                 TaskName = config.Name,
                 Status = SyncStatusEnum.Completed,
-                Message = "任务完成",
+                MessageKey = "pages.databaseSync.progress.taskDone",
             });
         }, cts.Token);
 
@@ -503,8 +511,11 @@ public class DatabaseSyncService : IDatabaseSyncService
             DatabaseTypeEnum.SQLite => $"Data Source={config.Database}",
             // Access 连接字符串
             DatabaseTypeEnum.Access => $"Provider=Microsoft.Jet.OLEDB.4.0;Data Source={config.Database}",
-            // 不支持的数据库类型，抛出异常
-            _ => throw new NotSupportedException($"不支持的数据库类型：{config.DatabaseType}")
+            // 不支持的数据库类型：只回词条键与参数，界面文案由前端渲染
+            _ => throw new DbSyncException(
+                "pages.databaseSync.errors.unsupportedDatabaseType",
+                new Dictionary<string, string> { ["type"] = config.DatabaseType.ToString() },
+                $"Unsupported database type: {config.DatabaseType}")
         };
     }
 
@@ -627,7 +638,13 @@ public class DatabaseSyncService : IDatabaseSyncService
                 taskProgress.SyncedRows = syncedRows;
                 taskProgress.TotalRows = totalRows;
                 taskProgress.OverallProgress = (double)syncedRows / totalRows * 100;
-                taskProgress.Message = $"正在同步表：{dbTableInfo.Name} ({syncedRows}/{totalRows})";
+                taskProgress.MessageKey = "pages.databaseSync.progress.syncingTableWithRows";
+                taskProgress.MessageParams = new Dictionary<string, string>
+                {
+                    ["table"] = dbTableInfo.Name,
+                    ["synced"] = syncedRows.ToString(),
+                    ["total"] = totalRows.ToString(),
+                };
 
                 // 下一页
                 pageNo++;
@@ -1202,15 +1219,23 @@ public class DatabaseSyncService : IDatabaseSyncService
         // 对比表差异（包含字段差异）
         CompareTableDifferences(sourceDb, targetDb, sourceTables, targetTables, result.TableDifferences);
 
-        // 设置差异统计
-        int addedTables = result.TableDifferences.Count(t => t.Status == "新增");
-        int deletedTables = result.TableDifferences.Count(t => t.Status == "删除");
-        int modifiedTables = result.TableDifferences.Count(t => t.Status == "修改");
-        int addedColumns = result.TableDifferences.Sum(t => t.ColumnDifferences.Count(c => c.Status == "新增"));
-        int deletedColumns = result.TableDifferences.Sum(t => t.ColumnDifferences.Count(c => c.Status == "删除"));
-        int modifiedColumns = result.TableDifferences.Sum(t => t.ColumnDifferences.Count(c => c.Status == "修改"));
+        // 设置差异统计（只回计数，句子由前端按语言拼）
+        int addedTables = result.TableDifferences.Count(t => t.Status == DifferenceStatus.Added);
+        int deletedTables = result.TableDifferences.Count(t => t.Status == DifferenceStatus.Removed);
+        int modifiedTables = result.TableDifferences.Count(t => t.Status == DifferenceStatus.Modified);
+        int addedColumns = result.TableDifferences.Sum(t => t.ColumnDifferences.Count(c => c.Status == DifferenceStatus.Added));
+        int deletedColumns = result.TableDifferences.Sum(t => t.ColumnDifferences.Count(c => c.Status == DifferenceStatus.Removed));
+        int modifiedColumns = result.TableDifferences.Sum(t => t.ColumnDifferences.Count(c => c.Status == DifferenceStatus.Modified));
 
-        result.DifferenceSummary = $"新增表：{addedTables}，删除表：{deletedTables}，修改表：{modifiedTables}，新增字段：{addedColumns}，删除字段：{deletedColumns}，修改字段：{modifiedColumns}";
+        result.DifferenceSummary = new DifferenceSummary
+        {
+            AddedTables = addedTables,
+            RemovedTables = deletedTables,
+            ModifiedTables = modifiedTables,
+            AddedColumns = addedColumns,
+            RemovedColumns = deletedColumns,
+            ModifiedColumns = modifiedColumns,
+        };
 
         return result;
     }
@@ -1234,7 +1259,12 @@ public class DatabaseSyncService : IDatabaseSyncService
         {
             if (!targetTableMap.ContainsKey(sourceTable.Name))
             {
-                tableDifferences.Add(new TableDifference { TableName = sourceTable.Name, Status = "删除", DifferenceDetails = "表在目标数据库中不存在" });
+                tableDifferences.Add(new TableDifference
+                {
+                    TableName = sourceTable.Name,
+                    Status = DifferenceStatus.Removed,
+                    DetailKind = DifferenceKind.TargetMissing,
+                });
             }
         }
 
@@ -1243,7 +1273,12 @@ public class DatabaseSyncService : IDatabaseSyncService
         {
             if (!sourceTableNameSet.Contains(targetTable.Name))
             {
-                tableDifferences.Add(new TableDifference { TableName = targetTable.Name, Status = "新增", DifferenceDetails = "表在源数据库中不存在" });
+                tableDifferences.Add(new TableDifference
+                {
+                    TableName = targetTable.Name,
+                    Status = DifferenceStatus.Added,
+                    DetailKind = DifferenceKind.SourceMissing,
+                });
             }
         }
 
@@ -1255,18 +1290,26 @@ public class DatabaseSyncService : IDatabaseSyncService
                 continue;
             }
 
-            // 对比表描述
+            // 对比表描述（差异明细只存标识与源/目标值，句子由前端拼）
             bool hasTableDifference = sourceTable.Description != targetTable.Description;
-            string tableDifferencesStr = hasTableDifference
-                ? $"描述: {sourceTable.Description} → {targetTable.Description}"
-                : string.Empty;
 
             // 创建表差异对象
             var tableDifference = new TableDifference
             {
                 TableName = sourceTable.Name,
-                Status = hasTableDifference ? "修改" : "相同",
-                DifferenceDetails = tableDifferencesStr
+                Status = hasTableDifference ? DifferenceStatus.Modified : DifferenceStatus.Same,
+                DetailKind = hasTableDifference ? DifferenceKind.Changed : string.Empty,
+                DetailFields = hasTableDifference
+                    ?
+                    [
+                        new DifferenceField
+                        {
+                            Key = "description",
+                            Source = sourceTable.Description,
+                            Target = targetTable.Description,
+                        },
+                    ]
+                    : [],
             };
 
             // 对比字段差异
@@ -1278,7 +1321,7 @@ public class DatabaseSyncService : IDatabaseSyncService
                 // 如果表本身没有差异，但字段有差异，将表状态改为修改
                 if (!hasTableDifference && tableDifference.ColumnDifferences.Count > 0)
                 {
-                    tableDifference.Status = "修改";
+                    tableDifference.Status = DifferenceStatus.Modified;
                 }
                 tableDifferences.Add(tableDifference);
             }
@@ -1316,8 +1359,8 @@ public class DatabaseSyncService : IDatabaseSyncService
                     ColumnName = sourceColumn.DbColumnName,
                     SourceType = sourceColumn.DataType,
                     TargetType = "",
-                    Status = "删除",
-                    DifferenceDetails = "字段在目标数据库中不存在"
+                    Status = DifferenceStatus.Removed,
+                    DetailKind = DifferenceKind.TargetMissing,
                 });
             }
         }
@@ -1333,8 +1376,8 @@ public class DatabaseSyncService : IDatabaseSyncService
                     ColumnName = targetColumn.DbColumnName,
                     SourceType = "",
                     TargetType = targetColumn.DataType,
-                    Status = "新增",
-                    DifferenceDetails = "字段在源数据库中不存在"
+                    Status = DifferenceStatus.Added,
+                    DetailKind = DifferenceKind.SourceMissing,
                 });
             }
         }
@@ -1347,39 +1390,39 @@ public class DatabaseSyncService : IDatabaseSyncService
                 continue;
             }
 
-            // 使用 StringBuilder 累积差异描述，避免循环内字符串拼接产生大量中间对象
-            var differences = new StringBuilder();
+            // 累积属性差异（只存标识 + 源/目标值，句子由前端按语言拼）
+            var differences = new List<DifferenceField>();
 
             // 对比字段类型
             if (sourceColumn.DataType != targetColumn.DataType)
-                differences.Append($"类型: {sourceColumn.DataType} → {targetColumn.DataType}; ");
+                differences.Add(NewField("type", sourceColumn.DataType, targetColumn.DataType));
 
             // 对比是否可空
             if (sourceColumn.IsNullable != targetColumn.IsNullable)
-                differences.Append($"可空: {sourceColumn.IsNullable} → {targetColumn.IsNullable}; ");
+                differences.Add(NewField("nullable", sourceColumn.IsNullable, targetColumn.IsNullable));
 
             // 对比是否主键
             if (sourceColumn.IsPrimarykey != targetColumn.IsPrimarykey)
-                differences.Append($"主键: {sourceColumn.IsPrimarykey} → {targetColumn.IsPrimarykey}; ");
+                differences.Add(NewField("primaryKey", sourceColumn.IsPrimarykey, targetColumn.IsPrimarykey));
 
             // 对比长度
             if (sourceColumn.Length != targetColumn.Length && !sourceColumn.IsPrimarykey)
-                differences.Append($"长度: {sourceColumn.Length} → {targetColumn.Length}; ");
+                differences.Add(NewField("length", sourceColumn.Length, targetColumn.Length));
 
             // 对比小数位数
             if (sourceColumn.DecimalDigits != targetColumn.DecimalDigits)
-                differences.Append($"小数位数: {sourceColumn.DecimalDigits} → {targetColumn.DecimalDigits}; ");
+                differences.Add(NewField("scale", sourceColumn.DecimalDigits, targetColumn.DecimalDigits));
 
             // 对比默认值
             if (sourceColumn.DefaultValue != targetColumn.DefaultValue)
-                differences.Append($"默认值: {sourceColumn.DefaultValue} → {targetColumn.DefaultValue}; ");
+                differences.Add(NewField("defaultValue", sourceColumn.DefaultValue, targetColumn.DefaultValue));
 
             // 对比描述
             if (sourceColumn.ColumnDescription != targetColumn.ColumnDescription)
-                differences.Append($"描述: {sourceColumn.ColumnDescription} → {targetColumn.ColumnDescription}; ");
+                differences.Add(NewField("description", sourceColumn.ColumnDescription, targetColumn.ColumnDescription));
 
             // 仅当存在差异时才添加记录
-            if (differences.Length > 0)
+            if (differences.Count > 0)
             {
                 columnDifferences.Add(new ColumnDifference
                 {
@@ -1387,134 +1430,22 @@ public class DatabaseSyncService : IDatabaseSyncService
                     ColumnName = sourceColumn.DbColumnName,
                     SourceType = sourceColumn.DataType,
                     TargetType = targetColumn.DataType,
-                    Status = "修改",
-                    DifferenceDetails = differences.ToString().TrimEnd(';', ' ')
+                    Status = DifferenceStatus.Modified,
+                    DetailKind = DifferenceKind.Changed,
+                    DetailFields = differences,
                 });
             }
         }
     }
 
     /// <summary>
-    /// 生成创建表SQL语句并标记差异颜色
+    /// 构造一条属性差异（把源/目标值转成数据字符串，不做任何文案拼接）。
     /// </summary>
-    /// <param name="sourceDatabase">源数据库配置</param>
-    /// <param name="targetDatabase">目标数据库配置</param>
-    /// <param name="tableName">表名</param>
-    /// <returns>包含RichTextBox Run标记的HTML字符串</returns>
-    public string GenerateCreateTableSqlWithDiffHighlight(DatabaseConnectionConfig sourceDatabase, DatabaseConnectionConfig targetDatabase, string tableName)
-    {
-        // 创建源数据库连接
-        using var sourceDb = CreateSqlSugarClient(sourceDatabase);
-        // 创建目标数据库连接
-        using var targetDb = CreateSqlSugarClient(targetDatabase);
-
-        // 获取源数据库表信息
-        var sourceTable = sourceDb.DbMaintenance.GetTableInfoList(false).FirstOrDefault(t => t.Name == tableName);
-        // 获取目标数据库表信息
-        var targetTable = targetDb.DbMaintenance.GetTableInfoList(false).FirstOrDefault(t => t.Name == tableName);
-
-        if (sourceTable == null && targetTable == null)
+    private static DifferenceField NewField(string key, object? source, object? target) =>
+        new()
         {
-            return "<Run>表不存在于两个数据库中</Run>";
-        }
-
-        // 生成源数据库创建表SQL
-        string sourceCreateSql = string.Empty;
-        if (sourceTable != null)
-        {
-            sourceCreateSql = GenerateCreateTableSql(sourceDb, sourceTable);
-        }
-
-        // 生成目标数据库创建表SQL
-        string targetCreateSql = string.Empty;
-        if (targetTable != null)
-        {
-            targetCreateSql = GenerateCreateTableSql(targetDb, targetTable);
-        }
-
-        // 对比并标记差异
-        return GenerateDiffHtml(sourceCreateSql, targetCreateSql);
-    }
-
-    /// <summary>
-    /// 生成创建表SQL语句
-    /// </summary>
-    /// <param name="db">数据库连接</param>
-    /// <param name="tableInfo">表信息</param>
-    /// <returns>创建表SQL语句</returns>
-    private string GenerateCreateTableSql(ISqlSugarClient db, DbTableInfo tableInfo)
-    {
-        // 获取表的字段信息
-        var columns = db.DbMaintenance.GetColumnInfosByTableName(tableInfo.Name, false);
-
-        // 根据数据库类型生成创建表SQL
-        var dbType = db.CurrentConnectionConfig.DbType;
-        
-        // 根据数据库类型生成创建表SQL（使用工厂静态分发方法，内部按类型委托给对应 provider）
-        string createTableSql = DatabaseBackupFactory.GetCreateTableSqlByDbType(dbType, tableInfo.Name, columns, true, tableInfo.Description);
-
-        var sqlBuilder = new StringBuilder();
-        sqlBuilder.AppendLine(createTableSql);
-
-        return sqlBuilder.ToString();
-    }
-
-
-
-    /// <summary>
-    /// 生成差异对比的HTML
-    /// </summary>
-    /// <param name="sourceSql">源数据库SQL</param>
-    /// <param name="targetSql">目标数据库SQL</param>
-    /// <returns>包含RichTextBox Run标记的HTML字符串</returns>
-    private string GenerateDiffHtml(string sourceSql, string targetSql)
-    {
-        if (string.IsNullOrEmpty(sourceSql) && string.IsNullOrEmpty(targetSql))
-        {
-            return "<Run>无数据</Run>";
-        }
-
-        if (string.IsNullOrEmpty(sourceSql))
-        {
-            return $"<Run Foreground=\"Red\">{targetSql}</Run>";
-        }
-
-        if (string.IsNullOrEmpty(targetSql))
-        {
-            return $"<Run Foreground=\"Red\">{sourceSql}</Run>";
-        }
-
-        // 简单的差异对比，逐行比较
-        var sourceLines = sourceSql.Split('\n');
-        var targetLines = targetSql.Split('\n');
-        var maxLines = Math.Max(sourceLines.Length, targetLines.Length);
-
-        var htmlBuilder = new StringBuilder();
-
-        for (int i = 0; i < maxLines; i++)
-        {
-            var sourceLine = i < sourceLines.Length ? sourceLines[i] : string.Empty;
-            var targetLine = i < targetLines.Length ? targetLines[i] : string.Empty;
-
-            if (sourceLine == targetLine)
-            {
-                // 无差异，使用灰色
-                htmlBuilder.AppendLine($"<Run Foreground=\"Gray\">{sourceLine}</Run>\n");
-            }
-            else
-            {
-                // 有差异，使用红色
-                if (!string.IsNullOrEmpty(sourceLine))
-                {
-                    htmlBuilder.AppendLine($"<Run Foreground=\"Red\">{sourceLine}</Run>\n");
-                }
-                if (!string.IsNullOrEmpty(targetLine))
-                {
-                    htmlBuilder.AppendLine($"<Run Foreground=\"Red\">{targetLine}</Run>\n");
-                }
-            }
-        }
-
-        return htmlBuilder.ToString();
-    }
+            Key = key,
+            Source = source?.ToString(),
+            Target = target?.ToString(),
+        };
 }

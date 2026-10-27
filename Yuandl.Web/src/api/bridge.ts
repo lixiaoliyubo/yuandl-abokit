@@ -1,5 +1,9 @@
-import type { BridgeResult, HostMessageEnvelope, WebView2ChromeWebView } from '@/types/host'
-import { translate } from '@/locales'
+import type {
+  BridgeResult,
+  HostMessageEnvelope,
+  WebView2ChromeWebView,
+} from "@/types/host";
+import { hasMessage, translate } from "@/locales";
 
 /**
  * 桥接底层设施
@@ -9,7 +13,7 @@ import { translate } from '@/locales'
  */
 
 /** 宿主调用默认超时（毫秒） */
-const DEFAULT_TIMEOUT_MS = 10_000
+const DEFAULT_TIMEOUT_MS = 10_000;
 
 /**
  * 🔴 错误消息走共享词条 `pages.common.host.*` —— 本文件被 100+ 个文件消费，
@@ -22,38 +26,80 @@ export class HostUnavailableError extends Error {
   constructor(domain?: string) {
     super(
       domain
-        ? translate('pages.common.host.domainUnavailable', { domain })
-        : translate('pages.common.host.unavailable'),
-    )
-    this.name = 'HostUnavailableError'
+        ? translate("pages.common.host.domainUnavailable", { domain })
+        : translate("pages.common.host.unavailable"),
+    );
+    this.name = "HostUnavailableError";
   }
 }
 
 /** 宿主调用超时 —— 通常意味着宿主侧阻塞（如弹出了模态对话框） */
 export class HostTimeoutError extends Error {
   constructor(method: string, ms: number) {
-    super(translate('pages.common.host.timeout', { method, ms }))
-    this.name = 'HostTimeoutError'
+    super(translate("pages.common.host.timeout", { method, ms }));
+    this.name = "HostTimeoutError";
   }
 }
 
 /** 宿主返回值不符合约定（如不是合法 JSON、方法不存在） */
 export class HostProtocolError extends Error {
   constructor(message: string) {
-    super(message)
-    this.name = 'HostProtocolError'
+    super(message);
+    this.name = "HostProtocolError";
   }
 }
 
 /** 宿主返回了业务失败（`BridgeResult.ok === false`），不是链路故障 */
 export class HostCallError extends Error {
-  readonly code: string
+  readonly code: string;
+  /** 宿主给的消息词条键（新代码优先用，缺失时按 code 兜底） */
+  readonly messageKey?: string;
+  /** 词条的命名参数 */
+  readonly messageParams?: Record<string, unknown>;
 
-  constructor(code: string, message: string) {
-    super(message)
-    this.name = 'HostCallError'
-    this.code = code
+  constructor(
+    code: string,
+    message: string,
+    messageKey?: string,
+    messageParams?: Record<string, unknown>,
+  ) {
+    super(message);
+    this.name = "HostCallError";
+    this.code = code;
+    this.messageKey = messageKey;
+    this.messageParams = messageParams;
   }
+}
+
+/**
+ * 把宿主业务失败翻译成当前语言的话术（**唯一收口点**）。
+ *
+ * 🔴 三级降级，顺序不可换：
+ *   ① 宿主给了 `messageKey` → 按 key + 参数翻译（细分场景）
+ *   ② 没 key，但码有通用词条 → `pages.host.errors.<code>`
+ *   ③ 都没有 → `pages.host.unknown`（带 code，便于定位）
+ *
+ * 🔴 非 `HostCallError` 的异常（超时、桥接不可用、协议错误）本身
+ *    已经是词条渲染结果，原样返回。
+ */
+export function formatHostError(
+  cause: unknown,
+  fallbackKey = "pages.host.unknown",
+): string {
+  if (!(cause instanceof HostCallError)) {
+    return cause instanceof Error ? cause.message : String(cause);
+  }
+
+  if (cause.messageKey) {
+    return translate(cause.messageKey, cause.messageParams ?? {});
+  }
+
+  const genericKey = `pages.host.errors.${cause.code}`;
+  if (hasMessage(genericKey)) {
+    return translate(genericKey);
+  }
+
+  return translate(fallbackKey, { code: cause.code });
 }
 
 // ---------------------------------------------------------------------------
@@ -62,10 +108,10 @@ export class HostCallError extends Error {
 
 /** 取 WebView2 注入对象；浏览器直开时为 `undefined` */
 export function getWebView(): WebView2ChromeWebView | undefined {
-  if (typeof window === 'undefined') {
-    return undefined
+  if (typeof window === "undefined") {
+    return undefined;
   }
-  return window.chrome?.webview
+  return window.chrome?.webview;
 }
 
 /**
@@ -84,30 +130,30 @@ export function getWebView(): WebView2ChromeWebView | undefined {
  */
 export function resolveDomain<T>(name: string): T | undefined {
   try {
-    const fromOfficial = getWebView()?.hostObjects?.[name]
+    const fromOfficial = getWebView()?.hostObjects?.[name];
     if (fromOfficial) {
-      return fromOfficial as T
+      return fromOfficial as T;
     }
   } catch {
     // 代理 getter 同步抛出（宿主对象未注册 / COM 不可用）→ 退到别名路径
   }
 
-  const alias = window.host?.[name as keyof typeof window.host]
-  return alias as T | undefined
+  const alias = window.host?.[name as keyof typeof window.host];
+  return alias as T | undefined;
 }
 
 /** 某域是否可用（不代表调用一定能成功） */
 export function isDomainAvailable(name: string): boolean {
-  return resolveDomain(name) !== undefined
+  return resolveDomain(name) !== undefined;
 }
 
 /** 取域代理，不可用则抛 `HostUnavailableError` */
 export function requireDomain<T>(name: string): T {
-  const domain = resolveDomain<T>(name)
+  const domain = resolveDomain<T>(name);
   if (!domain) {
-    throw new HostUnavailableError(name)
+    throw new HostUnavailableError(name);
   }
-  return domain
+  return domain;
 }
 
 // ---------------------------------------------------------------------------
@@ -126,7 +172,10 @@ export function withTimeout<T>(
   ms = DEFAULT_TIMEOUT_MS,
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new HostTimeoutError(method, ms)), ms)
+    const timer = setTimeout(
+      () => reject(new HostTimeoutError(method, ms)),
+      ms,
+    );
     // 🔴 这里的 `promise` 常常是 **WebView2 host object 代理返回的原生 Promise**。
     //    代理在宿主方法抛错时用一个普通对象（非 Error）拒绝；若直接 `.then(onOk, onErr)`
     //    而不给失败分支兜底，V8 会为这条派生链再报一次 unhandledrejection ——
@@ -136,18 +185,22 @@ export function withTimeout<T>(
     Promise.resolve(promise)
       .then(
         (value) => {
-          clearTimeout(timer)
-          resolve(value)
+          clearTimeout(timer);
+          resolve(value);
         },
         (error: unknown) => {
-          clearTimeout(timer)
-          reject(error instanceof Error ? error : new Error(describeHostError(error)))
+          clearTimeout(timer);
+          reject(
+            error instanceof Error
+              ? error
+              : new Error(describeHostError(error)),
+          );
         },
       )
       .catch(() => {
         /* 已在上面 resolve/reject，这里只为吞掉派生链的多余拒绝 */
-      })
-  })
+      });
+  });
 }
 
 /**
@@ -157,21 +210,24 @@ export function withTimeout<T>(
  * `String(obj)` 只会得到 `[object Object]`，日志里完全看不出原因。
  */
 function describeHostError(error: unknown): string {
-  if (typeof error === 'object' && error !== null) {
-    const record = error as Record<string, unknown>
-    const message = record.message ?? record.Message
-    const code = record.code ?? record.Code
-    if (typeof message === 'string' && message) {
-      return typeof code === 'string' || typeof code === 'number'
-        ? translate('pages.common.host.callFailedWithCode', { code: String(code), message })
-        : translate('pages.common.host.callFailed', { message })
+  if (typeof error === "object" && error !== null) {
+    const record = error as Record<string, unknown>;
+    const message = record.message ?? record.Message;
+    const code = record.code ?? record.Code;
+    if (typeof message === "string" && message) {
+      return typeof code === "string" || typeof code === "number"
+        ? translate("pages.common.host.callFailedWithCode", {
+            code: String(code),
+            message,
+          })
+        : translate("pages.common.host.callFailed", { message });
     }
   }
-  return translate('pages.common.host.callFailed', { message: String(error) })
+  return translate("pages.common.host.callFailed", { message: String(error) });
 }
 
 /** 宿主对象方法在代理上的原始形态 */
-type RawMethod = (...args: string[]) => Promise<unknown>
+type RawMethod = (...args: string[]) => Promise<unknown>;
 
 /**
  * 调用某域的某个方法，返回其**原始字符串**。
@@ -186,22 +242,25 @@ export async function callDomain(
   args: string[] = [],
   timeoutMs: number = DEFAULT_TIMEOUT_MS,
 ): Promise<string> {
-  const domain = requireDomain<Record<string, unknown>>(domainName)
-  const method = domain[methodName]
+  const domain = requireDomain<Record<string, unknown>>(domainName);
+  const method = domain[methodName];
 
-  if (typeof method !== 'function') {
+  if (typeof method !== "function") {
     throw new HostProtocolError(
-      translate('pages.common.host.methodMissing', { domain: domainName, method: methodName }),
-    )
+      translate("pages.common.host.methodMissing", {
+        domain: domainName,
+        method: methodName,
+      }),
+    );
   }
 
   const raw = await withTimeout(
     (method as RawMethod).apply(domain, args),
     `${domainName}.${methodName}`,
     timeoutMs,
-  )
+  );
 
-  return typeof raw === 'string' ? raw : String(raw)
+  return typeof raw === "string" ? raw : String(raw);
 }
 
 /**
@@ -216,82 +275,97 @@ export async function invokeDomain<T>(
   args: string[] = [],
   timeoutMs: number = DEFAULT_TIMEOUT_MS,
 ): Promise<T> {
-  const raw = await callDomain(domainName, methodName, args, timeoutMs)
-  return unwrapResult<T>(raw, `${domainName}.${methodName}`)
+  const raw = await callDomain(domainName, methodName, args, timeoutMs);
+  return unwrapResult<T>(raw, `${domainName}.${methodName}`);
 }
 
 /** 拆解 `BridgeResult` JSON；`ok: false` 时抛 `HostCallError` */
 export function unwrapResult<T>(raw: string, method: string): T {
-  let parsed: BridgeResult<T>
+  let parsed: BridgeResult<T>;
   try {
-    parsed = JSON.parse(raw) as BridgeResult<T>
+    parsed = JSON.parse(raw) as BridgeResult<T>;
   } catch {
     throw new HostProtocolError(
-      translate('pages.common.host.invalidJson', {
+      translate("pages.common.host.invalidJson", {
         method,
         raw: String(raw).slice(0, 120),
       }),
-    )
+    );
   }
 
-  if (!parsed || typeof parsed !== 'object' || typeof parsed.ok !== 'boolean') {
-    throw new HostProtocolError(translate('pages.common.host.badResult', { method }))
+  if (!parsed || typeof parsed !== "object" || typeof parsed.ok !== "boolean") {
+    throw new HostProtocolError(
+      translate("pages.common.host.badResult", { method }),
+    );
   }
 
   if (!parsed.ok) {
     throw new HostCallError(
-      parsed.code ?? 'Unknown',
-      parsed.message ?? translate('pages.common.host.methodCallFailed', { method }),
-    )
+      parsed.code ?? "Unknown",
+      parsed.message ??
+        translate("pages.common.host.methodCallFailed", { method }),
+      parsed.messageKey,
+      parsed.messageParams,
+    );
   }
 
-  return parsed.data as T
+  return parsed.data as T;
 }
 
 // ---------------------------------------------------------------------------
 // 消息通道（事件回推）
 // ---------------------------------------------------------------------------
 
-type HostEventListener = (payload: unknown, message: HostMessageEnvelope) => void
+type HostEventListener = (
+  payload: unknown,
+  message: HostMessageEnvelope,
+) => void;
 
 /** 按消息名分发的订阅表（模块级单例，整个前端共享一条 message 监听） */
-const listeners = new Map<string, Set<HostEventListener>>()
-let listeningInstalled = false
+const listeners = new Map<string, Set<HostEventListener>>();
+let listeningInstalled = false;
 
 /** 确保正在监听已安装。 */
 function ensureListeningInstalled(): void {
   if (listeningInstalled) {
-    return
+    return;
   }
 
-  const webview = getWebView()
+  const webview = getWebView();
   if (!webview) {
     // 不在宿主中（浏览器直开）：不安装监听，也不报错 —— 页面应能优雅降级
-    return
+    return;
   }
 
-  webview.addEventListener('message', (event) => {
-    const envelope = event.data as HostMessageEnvelope | undefined
-    if (!envelope || typeof envelope !== 'object' || typeof envelope.name !== 'string') {
-      return
+  webview.addEventListener("message", (event) => {
+    const envelope = event.data as HostMessageEnvelope | undefined;
+    if (
+      !envelope ||
+      typeof envelope !== "object" ||
+      typeof envelope.name !== "string"
+    ) {
+      return;
     }
 
-    const handlers = listeners.get(envelope.name)
+    const handlers = listeners.get(envelope.name);
     if (!handlers) {
-      return
+      return;
     }
 
     for (const handler of handlers) {
       try {
-        handler(envelope.payload, envelope)
+        handler(envelope.payload, envelope);
       } catch (error: unknown) {
         // 单个订阅者出错不影响其它订阅者
-        console.error(`[Yuandl] 事件 '${envelope.name}' 的订阅者抛出异常：`, error)
+        console.error(
+          `[Yuandl] 事件 '${envelope.name}' 的订阅者抛出异常：`,
+          error,
+        );
       }
     }
-  })
+  });
 
-  listeningInstalled = true
+  listeningInstalled = true;
 }
 
 /**
@@ -304,27 +378,27 @@ export function onHostEvent<P>(
   name: string,
   handler: (payload: P, message: HostMessageEnvelope<P>) => void,
 ): () => void {
-  ensureListeningInstalled()
+  ensureListeningInstalled();
 
-  let handlers = listeners.get(name)
+  let handlers = listeners.get(name);
   if (!handlers) {
-    handlers = new Set()
-    listeners.set(name, handlers)
+    handlers = new Set();
+    listeners.set(name, handlers);
   }
 
-  const listener = handler as HostEventListener
-  handlers.add(listener)
+  const listener = handler as HostEventListener;
+  handlers.add(listener);
 
   return () => {
-    const current = listeners.get(name)
+    const current = listeners.get(name);
     if (!current) {
-      return
+      return;
     }
-    current.delete(listener)
+    current.delete(listener);
     if (current.size === 0) {
-      listeners.delete(name)
+      listeners.delete(name);
     }
-  }
+  };
 }
 
 /**
@@ -333,11 +407,12 @@ export function onHostEvent<P>(
  * @returns 是否成功送出（不在宿主中时为 `false`）
  */
 export function postToHost(name: string, payload?: unknown): boolean {
-  const webview = getWebView()
+  const webview = getWebView();
   if (!webview) {
-    return false
+    return false;
   }
 
-  webview.postMessage({ name, payload, timestamp: Date.now() })
-  return true
+  webview.postMessage({ name, payload, timestamp: Date.now() });
+  return true;
 }
+

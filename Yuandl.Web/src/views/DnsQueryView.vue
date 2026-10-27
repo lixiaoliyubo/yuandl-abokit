@@ -9,6 +9,7 @@
  * 🔴 工具层只给**语言中立**的结构（解析器 id / RCODE 语义 id / 结构化失败清单），
  *    界面文案在 `src/locales/pages/dnsQuery.ts` 里按当前语言翻译。
  */
+import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -98,9 +99,7 @@ async function query(typeOverride?: string): Promise<void> {
         ? t('pages.dnsQuery.allProvidersFailed', {
             details: cause.failures.map(failureText).join('; '),
           })
-        : cause instanceof Error
-          ? cause.message
-          : String(cause)
+        : formatHostError(cause)
     ElMessage.error(t('pages.dnsQuery.queryFailedToast', { msg: lastError.value }))
   } finally {
     loading.value = false

@@ -1,6 +1,59 @@
 namespace Yuandl.Entity.ExtModels;
 
 /// <summary>
+/// 差异状态标识（宿主只回稳定标识，界面文案由前端词条渲染）。
+/// </summary>
+public static class DifferenceStatus
+{
+    /// <summary>新增（目标有、源无）</summary>
+    public const string Added = "added";
+
+    /// <summary>删除（源有、目标无）</summary>
+    public const string Removed = "removed";
+
+    /// <summary>修改</summary>
+    public const string Modified = "modified";
+
+    /// <summary>相同</summary>
+    public const string Same = "same";
+}
+
+/// <summary>
+/// 差异原因标识。
+/// </summary>
+public static class DifferenceKind
+{
+    /// <summary>目标库中不存在</summary>
+    public const string TargetMissing = "targetMissing";
+
+    /// <summary>源库中不存在</summary>
+    public const string SourceMissing = "sourceMissing";
+
+    /// <summary>属性发生变化（明细见 <see cref="DifferenceField"/>）</summary>
+    public const string Changed = "changed";
+}
+
+/// <summary>
+/// 单个属性差异（源值 → 目标值）。
+/// </summary>
+/// <remarks>
+/// <see cref="Key"/> 是稳定标识（<c>type</c> / <c>nullable</c> / <c>primaryKey</c> /
+/// <c>length</c> / <c>scale</c> / <c>defaultValue</c> / <c>description</c>），
+/// 前端按 <c>pages.databaseSync.compareField.&lt;key&gt;</c> 取标签。
+/// </remarks>
+public class DifferenceField
+{
+    /// <summary>属性标识</summary>
+    public string Key { get; set; } = string.Empty;
+
+    /// <summary>源库中的值（数据，不翻译）</summary>
+    public string? Source { get; set; }
+
+    /// <summary>目标库中的值（数据，不翻译）</summary>
+    public string? Target { get; set; }
+}
+
+/// <summary>
 /// 数据库表差异信息
 /// </summary>
 /// <remarks>
@@ -16,14 +69,19 @@ public class TableDifference
     public string TableName { get; set; } = string.Empty;
 
     /// <summary>
-    /// 状态（新增、删除、相同）
+    /// 状态标识（<see cref="DifferenceStatus"/>）
     /// </summary>
     public string Status { get; set; } = string.Empty;
 
     /// <summary>
-    /// 差异详情
+    /// 差异原因标识（<see cref="DifferenceKind"/>）；空串表示无差异说明
     /// </summary>
-    public string DifferenceDetails { get; set; } = string.Empty;
+    public string DetailKind { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 属性差异明细（仅 <see cref="DetailKind"/> 为 <c>changed</c> 时有值）
+    /// </summary>
+    public List<DifferenceField> DetailFields { get; set; }
 
     /// <summary>
     /// 字段差异列表
@@ -35,6 +93,7 @@ public class TableDifference
     /// </summary>
     public TableDifference()
     {
+        DetailFields = new List<DifferenceField>();
         ColumnDifferences = new List<ColumnDifference>();
     }
 }
@@ -65,14 +124,51 @@ public class ColumnDifference
     public string TargetType { get; set; } = string.Empty;
 
     /// <summary>
-    /// 状态（新增、删除、修改、相同）
+    /// 状态标识（<see cref="DifferenceStatus"/>）
     /// </summary>
     public string Status { get; set; } = string.Empty;
 
     /// <summary>
-    /// 差异详情
+    /// 差异原因标识（<see cref="DifferenceKind"/>）；空串表示无差异说明
     /// </summary>
-    public string DifferenceDetails { get; set; } = string.Empty;
+    public string DetailKind { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 属性差异明细（仅 <see cref="DetailKind"/> 为 <c>changed</c> 时有值）
+    /// </summary>
+    public List<DifferenceField> DetailFields { get; set; }
+
+    /// <summary>
+    /// 构造函数
+    /// </summary>
+    public ColumnDifference()
+    {
+        DetailFields = new List<DifferenceField>();
+    }
+}
+
+/// <summary>
+/// 差异统计（宿主只回计数，前端拼句）。
+/// </summary>
+public class DifferenceSummary
+{
+    /// <summary>新增表数</summary>
+    public int AddedTables { get; set; }
+
+    /// <summary>删除表数</summary>
+    public int RemovedTables { get; set; }
+
+    /// <summary>修改表数</summary>
+    public int ModifiedTables { get; set; }
+
+    /// <summary>新增字段数</summary>
+    public int AddedColumns { get; set; }
+
+    /// <summary>删除字段数</summary>
+    public int RemovedColumns { get; set; }
+
+    /// <summary>修改字段数</summary>
+    public int ModifiedColumns { get; set; }
 }
 
 /// <summary>
@@ -91,9 +187,9 @@ public class ComparisonResult
     public string TargetDatabaseInfo { get; set; } = string.Empty;
 
     /// <summary>
-    /// 差异统计摘要
+    /// 差异统计
     /// </summary>
-    public string DifferenceSummary { get; set; } = string.Empty;
+    public DifferenceSummary DifferenceSummary { get; set; }
 
     /// <summary>
     /// 表差异列表
@@ -105,6 +201,7 @@ public class ComparisonResult
     /// </summary>
     public ComparisonResult()
     {
+        DifferenceSummary = new DifferenceSummary();
         TableDifferences = new List<TableDifference>();
     }
 }

@@ -1,5 +1,3 @@
-using Yuandl.DevTools.Models;
-
 namespace Yuandl.DevTools.Services.Home;
 
 /// <summary>
@@ -14,25 +12,16 @@ namespace Yuandl.DevTools.Services.Home;
 /// 直接把名字当字符渲染只会得到豆腐块。
 /// </para>
 /// <para>
-/// <b>三级解析顺序</b>（先准后兜）：
-/// <list type="number">
-/// <item><b>按路由查侧边导航项</b>（<see cref="ResolveForRoute"/>）：侧边栏有导航项时，
-/// **直接用导航项的码位** —— 侧边栏与卡片必须是同一个图标。</item>
-/// <item><b>按 Fluent 名查 <see cref="Map"/></b>：页面没有导航项（无路由落点的页），
-/// 用这里手工登记的码位。</item>
-/// <item><b>兜底</b>：都没命中给 <see cref="FallbackGlyph"/>，并让前端能识别出来。</item>
-/// </list>
+/// 🔴 <b>路由级索引已移除</b>：此前这里先按路由查宿主 <c>NavItems</c> 的码位，
+/// 以保证"侧边栏与卡片同一个图标"。菜单结构移交前端（<c>src/navigation/menu.ts</c>）后，
+/// 宿主不再持有路由 → 码位的清单，该职责改由**前端**承担：
+/// 前端先查菜单常量的码位，未命中再回落到本类给出的 <c>iconGlyph</c>。
+/// 因此本类只保留「Fluent 名 → MDL2」这一级。
 /// </para>
 /// <para>
-/// 🔴 <b>为什么要有第 1 级</b>：只靠第 2 级会漏。存量数据用到了 53 个不同的
-/// Fluent 名，手工表不可能穷尽；一旦漏登记，该卡片就会退化成通用「卡片」字形，
-/// 与侧边栏同功能项**显示成两个图标**（站内不一致）。第 1 级把「有路由页」的图标
-/// 交还给唯一的权威来源 <see cref="NavItems"/>，漏登记风险就只剩无路由页。
-/// </para>
-/// <para>
-/// <b>码位可信度</b>：<see cref="NavItems"/> 的码位经 <c>tools/check-glyphs.py</c>
-/// 读 <c>segmdl2.ttf</c> 的 cmap 确认存在；<see cref="Map"/> 的手工条目同样核过，
-/// 并用 PIL + <c>segmdl2.ttf</c> 实绘目视确认形状（不是凭记忆记码位）。
+/// <b>码位可信度</b>：<see cref="Map"/> 的手工条目经 <c>tools/check-glyphs.py</c>
+/// 读 <c>segmdl2.ttf</c> 的 cmap 确认存在，并用 PIL 实绘目视确认形状
+/// （不是凭记忆记码位）。
 /// </para>
 /// <para>
 /// 🔴 <b>未命中给兜底字形，绝不原样渲染</b>：DB 里若出现表外的新 Fluent 名，
@@ -43,92 +32,6 @@ internal static class NavCardIcons
 {
     /// <summary>未命中时的兜底字形（卡片 <c>E8A9</c>，经 cmap 核实存在）。</summary>
     public const int FallbackGlyph = 0xE8A9;
-
-    /// <summary>
-    /// 路由 → 侧边导航项码位（取自 <see cref="NavItems"/>，启动时建一次索引）。
-    /// </summary>
-    /// <remarks>
-    /// 键做与 <c>LegacyPageRoutes.NormalizeRoute</c> 同口径的归一（去 <c>#</c> 前缀、
-    /// 去查询串、去末尾斜杠），这样传进来带 hash 的 path 也能命中。
-    /// </remarks>
-    private static readonly Dictionary<string, int> RouteGlyphs = BuildRouteGlyphs();
-
-    private static Dictionary<string, int> BuildRouteGlyphs()
-    {
-        var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        foreach (NavGroup group in NavItems.Groups)
-        {
-            foreach (NavItem item in group.Items)
-            {
-                string key = NormalizeRoute(item.Route);
-                // 同路由重复时以先出现的为准（导航树本身不应有重复项）
-                map.TryAdd(key, ParseItemIcon(item.Icon));
-            }
-        }
-
-        return map;
-    }
-
-    /// <summary>
-    /// 把 <c>NavItem.Icon</c> 解析成码位。
-    /// </summary>
-    /// <remarks>
-    /// 🔴 <b><c>NavItem.Icon</c> 存的是字形本身，不是十六进制串</b>：C# 源码里写的是
-    /// <c>"\uE8AB"</c>，运行时就是一个 PUA 单字符（<c>'\uE8AB'</c>）。
-    /// 最初按 <c>NavigationTree</c> 文档里「原样传十六进制串」的说法去
-    /// <c>int.TryParse(HexNumber)</c>，结果**全部解析失败、静默退化成兜底字形**
-    /// （表现为所有卡片图标长得一样）。
-    /// 这里与前端 <c>stores/nav.ts#glyphFromHex</c> 采用**同一判据**：
-    /// 单字符且落在 PUA 区 → 直接取码位；否则按十六进制串解析。
-    /// </remarks>
-    private static int ParseItemIcon(string? value)
-    {
-        if (string.IsNullOrEmpty(value))
-        {
-            return FallbackGlyph;
-        }
-
-        // 正常路径：就是一个字形字符
-        if (value.Length == 1)
-        {
-            return value[0];
-        }
-
-        // 容忍 "E8AB" / "0xE8AB" 这类十六进制串
-        string hex = value.Trim();
-        if (hex.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
-        {
-            hex = hex[2..];
-        }
-
-        return int.TryParse(hex, System.Globalization.NumberStyles.HexNumber,
-            System.Globalization.CultureInfo.InvariantCulture, out int code)
-            ? code
-            : FallbackGlyph;
-    }
-
-    /// <summary>与 <c>LegacyPageRoutes</c> 同口径的路由归一。</summary>
-    private static string NormalizeRoute(string route)
-    {
-        string r = (route ?? string.Empty).Trim();
-        if (r.StartsWith('#'))
-        {
-            r = r[1..];
-        }
-
-        int cut = r.IndexOfAny(['?', '#']);
-        if (cut >= 0)
-        {
-            r = r[..cut];
-        }
-
-        if (r.Length > 1 && r.EndsWith('/'))
-        {
-            r = r.TrimEnd('/');
-        }
-
-        return r.Length == 0 ? "/" : r;
-    }
 
     /// <summary>Fluent 图标名 → Segoe MDL2 Assets 码位。</summary>
     private static readonly Dictionary<string, int> Map = new(StringComparer.OrdinalIgnoreCase)
@@ -155,22 +58,7 @@ internal static class NavCardIcons
     };
 
     /// <summary>
-    /// 优先按**路由**取侧边导航项的码位（有路由页的权威来源）。
-    /// </summary>
-    /// <param name="route">前端路由 path（可带 <c>#</c>/查询串/末尾斜杠）。</param>
-    /// <returns>命中返回该导航项码位；该路由没有导航项时返回 <c>null</c>（交给下一级）。</returns>
-    public static int? ResolveForRoute(string? route)
-    {
-        if (string.IsNullOrWhiteSpace(route))
-        {
-            return null;
-        }
-
-        return RouteGlyphs.TryGetValue(NormalizeRoute(route), out int glyph) ? glyph : null;
-    }
-
-    /// <summary>
-    /// 换算成码位（只按 Fluent 名，不含路由级）。
+    /// 换算成码位（只按 Fluent 名）。
     /// </summary>
     /// <param name="fluentIcon">DB 里的 Fluent 图标名。</param>
     /// <returns>MDL2 码位；未命中返回 <see cref="FallbackGlyph"/>。</returns>
@@ -185,21 +73,26 @@ internal static class NavCardIcons
     }
 
     /// <summary>
-    /// <b>完整三级解析</b>：路由级 → Fluent 名级 → 兜底。调用方首选这个重载。
+    /// 完整解析：Fluent 名级 → 兜底。
     /// </summary>
-    /// <param name="route">该页路由（可为空；为空则跳过路由级）。</param>
+    /// <param name="route">
+    /// 该页路由。**仅为兼容既有调用签名保留** —— 路由级图标已改由前端菜单常量解析
+    /// （见本类 remarks），本方法不再使用它。
+    /// </param>
     /// <param name="fluentIcon">DB 里的 Fluent 图标名。</param>
     /// <returns>MDL2 码位。</returns>
     public static int Resolve(string? route, string? fluentIcon)
-        => ResolveForRoute(route) ?? Resolve(fluentIcon);
+        => Resolve(fluentIcon);
 
     /// <summary>
-    /// 完整三级解析是否走到了兜底（<c>true</c> = 只能是通用「卡片」字形）。
+    /// 是否走到了兜底（<c>true</c> = 只能是通用「卡片」字形）。
     /// </summary>
-    /// <remarks>供诊断与 e2e 断言：<c>false</c> 才说明该卡片有专属图标。</remarks>
+    /// <remarks>
+    /// 供诊断与 e2e 断言：<c>false</c> 才说明该卡片有专属图标。
+    /// <paramref name="route"/> 仅为兼容既有签名保留，路由级图标已归前端。
+    /// </remarks>
     public static bool IsFallback(string? route, string? fluentIcon)
-        => ResolveForRoute(route) is null
-           && (string.IsNullOrWhiteSpace(fluentIcon) || !Map.ContainsKey(fluentIcon.Trim()));
+        => string.IsNullOrWhiteSpace(fluentIcon) || !Map.ContainsKey(fluentIcon.Trim());
 
     /// <summary>该 Fluent 名是否命中了换算表（未命中即走了兜底，供诊断与 e2e 断言）。</summary>
     public static bool IsKnown(string? fluentIcon)

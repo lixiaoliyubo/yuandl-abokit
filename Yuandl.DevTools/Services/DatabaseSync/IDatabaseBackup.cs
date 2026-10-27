@@ -54,12 +54,4 @@ public interface IDatabaseBackup
     /// <param name="config">数据库连接配置</param>
     /// <returns>构建后的连接字符串</returns>
     string Build(DatabaseConnectionConfig config);
-
-    /// <summary>
-    /// 验证连接字符串是否有效
-    /// </summary>
-    /// <param name="connectionString">连接字符串</param>
-    /// <param name="errorMessage">校验失败时的错误信息</param>
-    /// <returns>是否有效</returns>
-    bool Validate(string connectionString, out string? errorMessage);
 }

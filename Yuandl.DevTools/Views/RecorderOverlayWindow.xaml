@@ -83,15 +83,15 @@
             IsHitTestVisible="False">
             <StackPanel>
                 <TextBlock
+                    x:Name="CaptureSelectHintText"
                     FontSize="15"
                     FontWeight="SemiBold"
-                    Foreground="#FFE5EAF3"
-                    Text="拖拽框选要录制的屏幕区域" />
+                    Foreground="#FFE5EAF3" />
                 <TextBlock
+                    x:Name="CaptureDetailHintText"
                     Margin="0,4,0,0"
                     FontSize="12"
-                    Foreground="#FFA3A6AD"
-                    Text="把光标停在某个窗口上可直接框住它　·　双击红框或点「开始」开录　·　Esc / 右键取消" />
+                    Foreground="#FFA3A6AD" />
             </StackPanel>
         </Border>
     </Canvas>

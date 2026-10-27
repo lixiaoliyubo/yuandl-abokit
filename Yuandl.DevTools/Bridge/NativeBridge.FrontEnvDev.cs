@@ -56,7 +56,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("FrontEnvDevStateFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJsonFromException("FrontEnvDevStateFailed", ex));
         }
     }
 
@@ -75,19 +75,19 @@ public sealed partial class NativeBridge
             StartInput? input = BridgeJson.Deserialize<StartInput>(inputJson);
             if (input is null || string.IsNullOrWhiteSpace(input.RootDir))
             {
-                return Task.FromResult(BridgeResult.FailJson("FrontEnvDevInvalid", "根目录不能为空"));
+                return Task.FromResult(BridgeResult.FailJson("FrontEnvDevInvalid", string.Empty, "pages.host.errors.FrontEnvDevInvalid"));
             }
 
             var stepIds = input.Steps ?? new List<string>();
             if (stepIds.Count == 0)
             {
-                return Task.FromResult(BridgeResult.FailJson("FrontEnvDevNoSteps", "请至少勾选一个部署步骤"));
+                return Task.FromResult(BridgeResult.FailJson("FrontEnvDevNoSteps", string.Empty, "pages.host.errors.FrontEnvDevNoSteps"));
             }
 
             FrontEnvDevSession session = GetFrontEnvDevSession();
             if (session.IsRunning)
             {
-                return Task.FromResult(BridgeResult.FailJson("FrontEnvDevBusy", "已有正在进行的部署任务"));
+                return Task.FromResult(BridgeResult.FailJson("FrontEnvDevBusy", string.Empty, "pages.host.errors.FrontEnvDevBusy"));
             }
 
             session.Start(input.RootDir, stepIds);
@@ -95,11 +95,11 @@ public sealed partial class NativeBridge
         }
         catch (InvalidOperationException ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("FrontEnvDevBusy", ex.Message));
+            return Task.FromResult(BridgeResult.FailJsonFromException("FrontEnvDevBusy", ex));
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("FrontEnvDevStartFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJsonFromException("FrontEnvDevStartFailed", ex));
         }
     }
 
@@ -113,7 +113,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("FrontEnvDevCancelFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJsonFromException("FrontEnvDevCancelFailed", ex));
         }
     }
 
@@ -127,7 +127,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("FrontEnvDevResetFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJsonFromException("FrontEnvDevResetFailed", ex));
         }
     }
 

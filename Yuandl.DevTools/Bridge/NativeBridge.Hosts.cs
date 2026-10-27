@@ -47,7 +47,7 @@ public sealed partial class NativeBridge
         }
         catch (Exception ex)
         {
-            return Task.FromResult(BridgeResult.FailJson("HostsReadFailed", ex.Message));
+            return Task.FromResult(BridgeResult.FailJson("HostsReadFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message }));
         }
     }
 
@@ -74,7 +74,7 @@ public sealed partial class NativeBridge
         bool flush = ParseBool(flushDns, true);
         if (content is null)
         {
-            return BridgeResult.FailJson("InvalidParams", "内容不能为空");
+            return BridgeResult.FailJson("InvalidParams", string.Empty, "pages.hostsEditor.errors.contentRequired");
         }
         try
         {
@@ -98,19 +98,19 @@ public sealed partial class NativeBridge
                 using Process? proc = Process.Start(psi);
                 if (proc is null)
                 {
-                    return BridgeResult.FailJson("ElevationFailed", "无法启动提权进程");
+                    return BridgeResult.FailJson("ElevationFailed", string.Empty, "pages.host.errors.ElevationFailed");
                 }
                 await proc.WaitForExitAsync();
                 try { File.Delete(tmp); } catch { /* 清理失败不影响 */ }
                 if (proc.ExitCode != 0)
                 {
-                    return BridgeResult.FailJson("ElevationFailed", $"UAC 复制失败（exit={proc.ExitCode}）；用户可能拒绝了授权");
+                    return BridgeResult.FailJson("ElevationFailed", string.Empty, "pages.host.errors.ElevationFailed");
                 }
             }
         }
         catch (Exception ex)
         {
-            return BridgeResult.FailJson("HostsWriteFailed", ex.Message);
+            return BridgeResult.FailJson("HostsWriteFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
 
         string? flushError = null;

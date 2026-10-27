@@ -5,7 +5,7 @@
  *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
   start: "开始截图",
@@ -24,25 +24,41 @@ const zh = {
   saveTitle: "保存图片",
   filterImages: "图片文件 (*.png;*.jpg;*.jpeg;*.bmp)",
   filterAll: "所有文件 (*.*)",
-} as const
+  /** 宿主截图终态的提示（宿主只回 noticeKey + 参数） */
+  startFailed: "截图启动失败：{msg}",
+  captureFailed: "截图失败：{msg}",
+  capturedCopied: "截图成功并复制到剪贴板",
+  captured: "截图成功",
+  pinned: "已钉图：双击图片或按 Esc 关闭",
+} as const;
 
 const en: PageMessages<typeof zh> = {
   start: "Start screenshot",
   pickFile: "Open file",
   saveFile: "Save file",
   emptyTitle: "No image yet",
-  emptyHint: 'Click "Start screenshot" below to select a screen area, or "Open file" to load an image.',
+  emptyHint:
+    'Click "Start screenshot" below to select a screen area, or "Open file" to load an image.',
   imageAlt: "Screenshot",
-  noHostBridge: "No host bridge in the current environment, screenshots are unavailable",
+  noHostBridge:
+    "No host bridge in the current environment, screenshots are unavailable",
   canceled: "Screenshot canceled",
   savedTo: "Screenshot saved: {path}",
   invalidImage: "Invalid image",
   saved: "Saved",
-  overlayActive: "The screenshot overlay is still on screen, finish selecting an area or press Esc to cancel",
+  overlayActive:
+    "The screenshot overlay is still on screen, finish selecting an area or press Esc to cancel",
   pickTitle: "Select an Image",
   saveTitle: "Save an Image",
   filterImages: "Image files (*.png;*.jpg;*.jpeg;*.bmp)",
   filterAll: "All files (*.*)",
-}
+  /** 宿主截图终态的提示（宿主只回 noticeKey + 参数） */
+  startFailed: "Failed to start the screenshot: {msg}",
+  captureFailed: "Screenshot failed: {msg}",
+  capturedCopied: "Screenshot taken and copied to the clipboard",
+  captured: "Screenshot taken",
+  pinned: "Pinned: double-click the image or press Esc to close it",
+};
 
-export default { zh, en }
+export default { zh, en };
+

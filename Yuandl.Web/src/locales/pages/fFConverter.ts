@@ -11,7 +11,7 @@
  * - 状态文案放在 `status.*` 下，用 `computed` 随语言刷新。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
   labelInputFolder: "媒体文件夹",
@@ -28,7 +28,8 @@ const zh = {
   fileCount: "{count} 个文件",
   probing: "正在检测 ffmpeg 环境…",
   ffmpegMissing: "未检测到 ffmpeg.exe",
-  ffmpegMissingDesc: "请将 ffmpeg.exe 放在程序目录，或在 appsettings.json 中配置 Ffmpeg:Path，或设置环境变量 YUANDL_FFMPEG。",
+  ffmpegMissingDesc:
+    "请将 ffmpeg.exe 放在程序目录，或在 appsettings.json 中配置 Ffmpeg:Path，或设置环境变量 YUANDL_FFMPEG。",
   ffmpegReady: "已就绪：{path}",
   summary: "共 {total} 个 · 成功 {done} · 失败 {failed} · 取消 {canceled}",
   btnOpenOutput: "打开输出目录",
@@ -65,9 +66,24 @@ const zh = {
   confirmStopCancel: "继续转换",
   msgStopRequested: "已请求停止，正在结束进程…",
   msgFinished: "转换结束：{parts}",
-  logFfmpegMissing: "⚠️ 未检测到 ffmpeg.exe，请把它放到程序目录、配置 appsettings.json 的 Ffmpeg:Path，或设置环境变量 YUANDL_FFMPEG。",
+  logFfmpegMissing:
+    "⚠️ 未检测到 ffmpeg.exe，请把它放到程序目录、配置 appsettings.json 的 Ffmpeg:Path，或设置环境变量 YUANDL_FFMPEG。",
   logProbeFailed: "探测 ffmpeg 失败：{msg}",
-} as const
+  log: {
+    batchStart: "🚀 开始转换，共 {count} 个文件，并发度 {parallel}",
+    fileStart: "🔄 开始转换：{file}",
+    fileDone: "✅ 转换完成：{file}",
+    fileFailed: "❌ 转换失败：{file}（退出码 {code}）",
+    fileError: "❌ 转换异常：{file} — {reason}",
+  },
+  /** 宿主入参校验失败（宿主只回 messageKey + 参数） */
+  errors: {
+    invalidParams: "参数解析失败",
+    formatUnsupported: "不支持的输出格式：{format}",
+    outputNotFound: "输出文件夹不存在：{folder}",
+    noMediaFiles: "目录中没有可转换的媒体文件（请检查格式筛选）",
+  },
+} as const;
 
 const en: PageMessages<typeof zh> = {
   labelInputFolder: "Media folder",
@@ -84,9 +100,11 @@ const en: PageMessages<typeof zh> = {
   fileCount: "{count} file(s)",
   probing: "Checking the ffmpeg environment…",
   ffmpegMissing: "ffmpeg.exe was not found",
-  ffmpegMissingDesc: "Place ffmpeg.exe in the program directory, or set Ffmpeg:Path in appsettings.json, or set the YUANDL_FFMPEG environment variable.",
+  ffmpegMissingDesc:
+    "Place ffmpeg.exe in the program directory, or set Ffmpeg:Path in appsettings.json, or set the YUANDL_FFMPEG environment variable.",
   ffmpegReady: "Ready: {path}",
-  summary: "{total} total · {done} succeeded · {failed} failed · {canceled} canceled",
+  summary:
+    "{total} total · {done} succeeded · {failed} failed · {canceled} canceled",
   btnOpenOutput: "Open the output folder",
   colFileName: "File name",
   colFormat: "Target format",
@@ -110,19 +128,38 @@ const en: PageMessages<typeof zh> = {
   partDone: "{done} succeeded",
   partFailed: "{failed} failed",
   partCanceled: "{canceled} canceled",
-  msgBridgeUnavailable: "There is no host bridge in the current environment, so format conversion is unavailable",
+  msgBridgeUnavailable:
+    "There is no host bridge in the current environment, so format conversion is unavailable",
   msgFfmpegMissing: "ffmpeg.exe was not found, so conversion is unavailable",
   errFormatRequired: "The target format cannot be empty.",
   errInputRequired: "The media folder cannot be empty.",
   errOutputRequired: "The output folder cannot be empty.",
   msgStarted: "Started converting {count} file(s) (parallelism {maxParallel})",
-  confirmStopBody: "Do you really want to stop all the running conversion jobs?",
+  confirmStopBody:
+    "Do you really want to stop all the running conversion jobs?",
   confirmStopOk: "Stop",
   confirmStopCancel: "Keep converting",
   msgStopRequested: "Stop requested; the processes are being terminated…",
   msgFinished: "Conversion finished: {parts}",
-  logFfmpegMissing: "⚠️ ffmpeg.exe was not found — put it in the program directory, set Ffmpeg:Path in appsettings.json, or set the YUANDL_FFMPEG environment variable.",
+  logFfmpegMissing:
+    "⚠️ ffmpeg.exe was not found — put it in the program directory, set Ffmpeg:Path in appsettings.json, or set the YUANDL_FFMPEG environment variable.",
   logProbeFailed: "Failed to probe ffmpeg: {msg}",
-}
+  log: {
+    batchStart:
+      "🚀 Starting the conversion: {count} file(s), concurrency {parallel}",
+    fileStart: "🔄 Converting: {file}",
+    fileDone: "✅ Conversion finished: {file}",
+    fileFailed: "❌ Conversion failed: {file} (exit code {code})",
+    fileError: "❌ Conversion error: {file} — {reason}",
+  },
+  errors: {
+    invalidParams: "Could not parse the parameters.",
+    formatUnsupported: "Unsupported output format: {format}",
+    outputNotFound: "The output folder does not exist: {folder}",
+    noMediaFiles:
+      "No convertible media files were found in the folder (check the format filter).",
+  },
+};
 
-export default { zh, en }
+export default { zh, en };
+

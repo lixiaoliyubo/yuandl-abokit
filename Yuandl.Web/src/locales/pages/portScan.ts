@@ -4,7 +4,7 @@
  * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
  */
 
-import type { PageMessages } from '../catalog-types/types'
+import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
   // ---- 扫描配置 ----
@@ -65,14 +65,47 @@ const zh = {
   colElapsed: "耗时",
   colBanner: "Banner",
   unknownService: "未知服务",
+  /** 常见端口服务名（宿主只回端口号，文案由前端渲染） */
+  ports: {
+    ftp: "FTP",
+    ssh: "SSH",
+    telnet: "Telnet",
+    smtp: "SMTP",
+    dns: "DNS",
+    http: "HTTP",
+    pop3: "POP3",
+    rpc: "RPC",
+    netbios: "NetBIOS",
+    imap: "IMAP",
+    https: "HTTPS",
+    smb: "SMB",
+    imaps: "IMAPS",
+    pop3s: "POP3S",
+    sqlServer: "SQL Server",
+    oracle: "Oracle",
+    mysql: "MySQL",
+    rdp: "远程桌面",
+    postgresql: "PostgreSQL",
+    rabbitmq: "RabbitMQ",
+    redis: "Redis",
+    httpAlt: "HTTP 备用",
+    httpsAlt: "HTTPS 备用",
+    phpFpm: "PHP-FPM",
+    elasticsearch: "Elasticsearch",
+    memcached: "Memcached",
+    mongodb: "MongoDB",
+  },
   clickToCopy: "点击复制 {port}",
   portLabel: "端口 {port}",
 
   // ---- 说明 ----
   tipsTitle: "说明",
-  tipTcpConnect: "采用 TCP Connect 探测：连得上即视为开放，无需管理员权限，也不会被误判为 SYN 扫描。",
-  tipClosed: "「关闭/超时」包含被防火墙丢弃的端口 —— 超时和真正关闭在 TCP 层无法区分。",
-  tipAuthorize: "扫描公网主机前请确认你有授权；对内网设备批量扫描注意不要触发安全设备告警。",
+  tipTcpConnect:
+    "采用 TCP Connect 探测：连得上即视为开放，无需管理员权限，也不会被误判为 SYN 扫描。",
+  tipClosed:
+    "「关闭/超时」包含被防火墙丢弃的端口 —— 超时和真正关闭在 TCP 层无法区分。",
+  tipAuthorize:
+    "扫描公网主机前请确认你有授权；对内网设备批量扫描注意不要触发安全设备告警。",
   tipFullScan: "全端口扫描（65535 个）建议并发 512、超时 300ms，约需 40 秒。",
 
   // ---- 提示消息 ----
@@ -90,7 +123,14 @@ const zh = {
   invalidRange: "端口范围必须在 1–65535 之间，且起始不大于结束",
   startFailed: "启动扫描失败：{msg}",
   scanStopped: "已停止扫描",
-} as const
+  errors: {
+    hostRequired: "请输入目标主机",
+    portInteger: "端口必须是整数",
+    portRange: "端口范围必须在 1–65535 之间，且起始不大于结束",
+    resolveFailed: "无法解析主机 {host}：{reason}",
+    noAddress: "主机 {host} 没有可用地址",
+  },
+} as const;
 
 const en: PageMessages<typeof zh> = {
   configTitle: "Scan configuration",
@@ -109,19 +149,22 @@ const en: PageMessages<typeof zh> = {
   presetWeb: "Web services",
   presetWebHint: "Includes 80 / 443 / 3000 / 8080 / 8888 and similar",
   presetDatabase: "Databases",
-  presetDatabaseHint: "Skips the gap before 3389 and covers the mainstream databases",
+  presetDatabaseHint:
+    "Skips the gap before 3389 and covers the mainstream databases",
   presetRemote: "Remote management",
   presetRemoteHint: "3306 MySQL → 3389 RDP",
   presetHigh: "High ports",
   presetHighHint: "The range commonly used by development servers",
   presetAll: "All ports",
-  presetAllHint: "Takes a while — concurrency 512 and a 300ms timeout are recommended",
+  presetAllHint:
+    "Takes a while — concurrency 512 and a 300ms timeout are recommended",
 
   startScan: "Start scan",
   scanning: "Scanning…",
   stop: "Stop",
   clearResult: "Clear results",
-  browserHint: "Requires host support (native sockets) — a browser cannot probe non-HTTP ports",
+  browserHint:
+    "Requires host support (native sockets) — a browser cannot probe non-HTTP ports",
 
   progressRunning: "Scanning…",
   progressStopped: "Stopped",
@@ -139,20 +182,54 @@ const en: PageMessages<typeof zh> = {
   onlyKnown: "Only known service ports",
   scannedSummary: "Scanned {count} ports ({start}–{end})",
   emptyScanning: "No open ports found yet — still scanning…",
-  emptyDone: "No open ports found (the target may be fully blocked by a firewall)",
+  emptyDone:
+    "No open ports found (the target may be fully blocked by a firewall)",
   colPort: "Port",
   colService: "Service",
   colElapsed: "Elapsed",
   colBanner: "Banner",
   unknownService: "Unknown service",
+  ports: {
+    ftp: "FTP",
+    ssh: "SSH",
+    telnet: "Telnet",
+    smtp: "SMTP",
+    dns: "DNS",
+    http: "HTTP",
+    pop3: "POP3",
+    rpc: "RPC",
+    netbios: "NetBIOS",
+    imap: "IMAP",
+    https: "HTTPS",
+    smb: "SMB",
+    imaps: "IMAPS",
+    pop3s: "POP3S",
+    sqlServer: "SQL Server",
+    oracle: "Oracle",
+    mysql: "MySQL",
+    rdp: "Remote Desktop",
+    postgresql: "PostgreSQL",
+    rabbitmq: "RabbitMQ",
+    redis: "Redis",
+    httpAlt: "HTTP (alternate)",
+    httpsAlt: "HTTPS (alternate)",
+    phpFpm: "PHP-FPM",
+    elasticsearch: "Elasticsearch",
+    memcached: "Memcached",
+    mongodb: "MongoDB",
+  },
   clickToCopy: "Click to copy {port}",
   portLabel: "Port {port}",
 
   tipsTitle: "Notes",
-  tipTcpConnect: "Uses TCP Connect probing: a successful connection means the port is open. It needs no administrator rights and is never mistaken for a SYN scan.",
-  tipClosed: "「Closed/timed out」also covers ports dropped by a firewall — a timeout and a real close cannot be told apart at the TCP layer.",
-  tipAuthorize: "Make sure you are authorized before scanning public hosts; bulk scans of internal devices may trigger security alerts.",
-  tipFullScan: "A full-port scan (65535 ports) is best run with concurrency 512 and a 300ms timeout, which takes about 40 seconds.",
+  tipTcpConnect:
+    "Uses TCP Connect probing: a successful connection means the port is open. It needs no administrator rights and is never mistaken for a SYN scan.",
+  tipClosed:
+    "「Closed/timed out」also covers ports dropped by a firewall — a timeout and a real close cannot be told apart at the TCP layer.",
+  tipAuthorize:
+    "Make sure you are authorized before scanning public hosts; bulk scans of internal devices may trigger security alerts.",
+  tipFullScan:
+    "A full-port scan (65535 ports) is best run with concurrency 512 and a 300ms timeout, which takes about 40 seconds.",
 
   contentLabel: "Content",
   copied: "{label} copied",
@@ -163,11 +240,22 @@ const en: PageMessages<typeof zh> = {
   scanDoneNoOpen: "Scan finished, no open ports found",
   scanDoneWithCount: "Scan finished, {count} open ports found",
   readProgressFailed: "Failed to read the scan progress: {msg}",
-  needHost: "Port scanning requires host support (native sockets) — you are not running inside the host",
+  needHost:
+    "Port scanning requires host support (native sockets) — you are not running inside the host",
   needTarget: "Enter a target host",
-  invalidRange: "The port range must be between 1 and 65535, and the start must not exceed the end",
+  invalidRange:
+    "The port range must be between 1 and 65535, and the start must not exceed the end",
   startFailed: "Failed to start the scan: {msg}",
   scanStopped: "The scan was stopped",
-}
+  errors: {
+    hostRequired: "Enter a target host",
+    portInteger: "The port must be an integer",
+    portRange:
+      "The port range must be between 1 and 65535, and the start must not exceed the end",
+    resolveFailed: "Failed to resolve the host {host}: {reason}",
+    noAddress: "The host {host} has no usable address",
+  },
+};
 
-export default { zh, en }
+export default { zh, en };
+
