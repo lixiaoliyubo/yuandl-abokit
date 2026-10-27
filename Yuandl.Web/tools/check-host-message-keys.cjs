@@ -26,6 +26,8 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const CS_DIR = path.join(ROOT, "..", "Yuandl.DevTools");
+// 服务层已分批迁到 Yuandl.Extensions（方案第 19 条），登记项需能在两个工程里查找
+const EXT_DIR = path.join(ROOT, "..", "Yuandl.Extensions");
 const LOCALES_DIR = path.join(ROOT, "src", "locales");
 const BASELINE_FILE = path.join(__dirname, "host-cjk-baseline.json");
 const UPDATE_BASELINE = process.argv.includes("--update-baseline");
@@ -519,7 +521,8 @@ for (const src of KEYED_WARNING_SOURCES) {
 // 新增设置项只加 Toggle/Define 调用即可，漏配词条会被这里拦下。
 const OPTIMIZE_SETTING_SOURCES = [
   {
-    cs: path.join(CS_DIR, "Services", "Optimize", "WinsOptimizerService.cs"),
+    // 该服务已迁到 Yuandl.Extensions（第 19 条批 1），路径随工程调整
+    cs: path.join(EXT_DIR, "Services", "Optimize", "WinsOptimizerService.cs"),
     locale: resolveLocaleFile("winsOptimizer.ts"),
     page: "winsOptimizer",
     section: "setting",
