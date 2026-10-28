@@ -203,10 +203,14 @@ function loadSample() {
 
 <style scoped lang="scss">
 .ts-page {
+  // 页面根容器撑满滚动区：卡片的 min-height: 100% 需要一个确定高度作参照
+  height: 100%;
 }
 .main-card {
-  max-width: 1200px;
-  margin: 0 auto;
+  // 🔴 随窗口自适应：占满页面可用宽高。
+  //    原写法 `max-width + margin: 0 auto` 会把卡片钉成一个固定尺寸的窄条，
+  //    窗口放大后左右留空、下方也留一大片空白，看起来「被固定死了」。
+  min-height: 100%;
 }
 .head {
   display: flex;

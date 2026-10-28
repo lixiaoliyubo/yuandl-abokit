@@ -318,16 +318,18 @@ if (!SKIP_RUNTIME) {
     });
     await page.waitForTimeout(2500);
 
-    // 切到 en-US
+    // 切到 en-US：语言按钮是**直接切换**（点一次在中 / 英之间来回切，没有下拉菜单）
+    const isEnglish = () =>
+      page.evaluate(() =>
+        (document.documentElement.lang || "").toLowerCase().startsWith("en"),
+      );
     await page.click(".shell__lang-btn");
-    await page.waitForTimeout(400);
-    await page
-      .locator(".el-dropdown-menu:visible")
-      .last()
-      .getByText(/^English$/)
-      .first()
-      .click();
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(500);
+    if (!(await isEnglish())) {
+      await page.click(".shell__lang-btn");
+      await page.waitForTimeout(500);
+    }
+    await page.waitForTimeout(1000);
 
     for (const r of routes) {
       await page.evaluate((p) => {

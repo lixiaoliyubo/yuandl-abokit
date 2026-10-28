@@ -40,7 +40,7 @@ internal static class ShellThemePreference
     /// <summary>
     /// 未持久化任何主题时的默认值（与前端 <c>index.html</c> 的 DEFAULT_THEME 一致）。
     /// </summary>
-    public const string DefaultTheme = "dark";
+    public const string DefaultTheme = "light";
 
     /// <summary>
     /// 读取持久化主题；没有记录或值非法时回 <see cref="DefaultTheme"/>。

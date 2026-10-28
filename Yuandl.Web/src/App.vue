@@ -14,7 +14,7 @@ import { useAppStore } from "@/stores/app";
 import { useNavStore, glyphFromHex } from "@/stores/nav";
 import type { MenuGroupDef } from "@/navigation/menu";
 import TitleBar from "@/components/TitleBar.vue";
-import { useThemeStore, type ThemeName } from "@/stores/theme";
+import { useThemeStore } from "@/stores/theme";
 import { useFontStore } from "@/stores/font";
 import { onHostEvent, postToHost } from "@/api/bridge";
 import { HostMessageNames, type HomeHotkeyPayload } from "@/api/messages";
@@ -27,7 +27,6 @@ import { closeContextMenu, requestReload } from "@/composables/desktopShell";
 import { useTabsWheelScroll } from "@/composables/useTabsWheelScroll";
 import type { HomePageStateResult } from "@/types/host";
 import { useI18n } from "vue-i18n";
-import { setLocale, type LocaleName } from "@/locales";
 import zhCn from "element-plus/es/locale/lang/zh-cn";
 import enUs from "element-plus/es/locale/lang/en";
 
@@ -35,17 +34,6 @@ const { t, te, locale } = useI18n();
 
 /** Element Plus 内置文案随语言响应式切换（el-config-provider） */
 const epLocale = computed(() => (locale.value === "en-US" ? enUs : zhCn));
-
-/** 语言下拉项 */
-const LOCALE_OPTIONS: { value: LocaleName; label: string }[] = [
-  { value: "zh-CN", label: "lang.zhCN" },
-  { value: "en-US", label: "lang.enUS" },
-];
-
-/** 响应语言命令事件。 */
-function onLocaleCommand(value: string): void {
-  setLocale(value as LocaleName);
-}
 
 const route = useRoute();
 const router = useRouter();
@@ -540,50 +528,9 @@ watch(
 // ---------------------------------------------------------------------------
 // 主题切换
 // ---------------------------------------------------------------------------
-// 形态与交互规格见 docs/design/02-体验规范.md §4.1：
-//   header 右侧、单个图标按钮 + 下拉菜单（三/四段循环按钮易误触，故不采用）。
-//
-// 图标沿用与宿主同一套 'Segoe MDL2 Assets'，不引入第二套图标字体。
-// 码位已经 tools/check-glyphs.py 核过 cmap + 渲染图肉眼确认：
-const GLYPHS = {
-  light: "\uE706", // Brightness（太阳）
-  dark: "\uE708", // QuietHours（月亮）
-  custom: "\uE790", // Color（调色盘）
-  jinqiu: "\uE735", // FavoriteStarFill（星标 —— 装饰型主题，取"特别的一套皮"之意）
-} as const;
-
-/** 当前生效主题的展示名与字形（label 走 i18n：shell.theme.<key>） */
-const THEME_META: Record<string, { label: string; glyph: string }> = {
-  light: { label: "shell.theme.light", glyph: GLYPHS.light },
-  dark: { label: "shell.theme.dark", glyph: GLYPHS.dark },
-  custom: { label: "shell.theme.custom", glyph: GLYPHS.custom },
-  jinqiu: { label: "shell.theme.jinqiu", glyph: GLYPHS.jinqiu },
-};
-
-const currentThemeMeta = computed(
-  () => THEME_META[theme.resolved] ?? THEME_META.dark,
-);
-
-/** 下拉菜单项（四项：两套明暗基线 + 两套配色变体；hint 同走 i18n） */
-const THEME_OPTIONS: { value: ThemeName; label: string; hint: string }[] = [
-  { value: "light", label: "shell.theme.light", hint: "shell.theme.lightHint" },
-  { value: "dark", label: "shell.theme.dark", hint: "shell.theme.darkHint" },
-  {
-    value: "custom",
-    label: "shell.theme.custom",
-    hint: "shell.theme.customHint",
-  },
-  {
-    value: "jinqiu",
-    label: "shell.theme.jinqiu",
-    hint: "shell.theme.jinqiuHint",
-  },
-];
-
-/** 响应主题命令事件。 */
-function onThemeCommand(value: string): void {
-  theme.setTheme(value as ThemeName);
-}
+// 🔴 主题 / 字号开关已迁到窗口页眉（`components/TitleBar.vue`）——
+//    它们是「全局外观」开关，位置应固定在最外层，不随页面级页头变化。
+//    本组件只保留主题的**宿主同步**职责（挂载后补报一次，见 syncToHost）。
 
 // ---------------------------------------------------------------------------
 // 路由 → 宿主同步
@@ -1130,18 +1077,12 @@ async function onToggleFavorite(): Promise<void> {
           </el-tabs>
 
           <!--
-          页头收藏（「加入收藏」星标按钮，README §6.64）
-          🔴 显示条件由宿主给出：`known`（页面有落点）+ 非系统页（Node 组）。
-          🔴 星标字形 = MDL2 E734（FavoriteStar）/ E735（FavoriteStarFill），
-             用同一码位对实现「空心/实心」。
-        -->
-          <!--
-          页头收藏 + 主题切换（包在同一个容器元素里）
+          页头操作区：收藏 + 重试连接。
           🔴 收藏显示条件由宿主给出：`known`（页面有落点）+ 非系统页（Node 组）。
           🔴 星标字形 = MDL2 E734（FavoriteStar）/ E735（FavoriteStarFill），
              用同一码位对实现「空心/实心」。
-          🔴 主题切换规格见 02-体验规范.md §4.1；切换后经 `theme.changed`
-             上报宿主，使标题栏/骨架屏等原生区域一起换色。
+          🔴 主题 / 字号 / 语言三个全局开关已上移到窗口页眉（TitleBar.vue）：
+             它们属于「全局外观与语言」，不该跟着页面级页头走。
         -->
           <div class="shell__header-actions">
             <el-button
@@ -1171,73 +1112,6 @@ async function onToggleFavorite(): Promise<void> {
             >
               {{ t("shell.retryConnect") }}
             </el-button>
-
-            <el-dropdown trigger="click" @command="onThemeCommand">
-              <el-button
-                text
-                size="small"
-                class="shell__theme-btn"
-                :title="`${t('shell.theme.title')}：${t(currentThemeMeta.label)}`"
-                :aria-label="`${t('shell.theme.title')}：${t(currentThemeMeta.label)}`"
-              >
-                <span class="yd-glyph shell__theme-glyph">{{
-                  currentThemeMeta.glyph
-                }}</span>
-                <span class="shell__theme-label">{{
-                  t(currentThemeMeta.label)
-                }}</span>
-              </el-button>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item
-                    v-for="opt in THEME_OPTIONS"
-                    :key="opt.value"
-                    :command="opt.value"
-                    :class="{ 'is-active-theme': theme.resolved === opt.value }"
-                  >
-                    <span class="yd-glyph theme-opt__glyph">{{
-                      THEME_META[opt.value]?.glyph
-                    }}</span>
-                    <span class="theme-opt__label">{{ t(opt.label) }}</span>
-                    <span class="theme-opt__hint">{{ t(opt.hint) }}</span>
-                  </el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
-
-            <!-- 语言切换 -->
-            <el-dropdown trigger="click" @command="onLocaleCommand">
-              <el-button
-                text
-                size="small"
-                class="shell__lang-btn"
-                :title="t('lang.switch')"
-                :aria-label="t('lang.switch')"
-              >
-                <span class="yd-glyph shell__theme-glyph">&#xE8C1;</span>
-                <span class="shell__theme-label">{{
-                  locale === "en-US" ? "EN" : "中"
-                }}</span>
-              </el-button>
-              <template #dropdown>
-                <!--
-                🔴 `shell__locale-menu` 是给**自动化验证**用的标记：
-                   语言选择器里显示「中文 / English」是**故意**的
-                   （每种语言用母语名自称），不能算"残留中文"。
-                   验证脚本据此排除这一项。
-              -->
-                <el-dropdown-menu class="shell__locale-menu">
-                  <el-dropdown-item
-                    v-for="opt in LOCALE_OPTIONS"
-                    :key="opt.value"
-                    :command="opt.value"
-                    :class="{ 'is-active-theme': locale === opt.value }"
-                  >
-                    <span class="theme-opt__label">{{ t(opt.label) }}</span>
-                  </el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
           </div>
         </el-header>
 
@@ -1324,6 +1198,9 @@ async function onToggleFavorite(): Promise<void> {
   position: relative;
   height: 100vh;
   overflow: hidden;
+  // 外壳本身透明：Mica 底纹来自 body（--yd-mica-background），
+  // 玻璃卡之间露出的就是那层柔光底纹。
+  background: transparent;
 
   // 当前侧栏实际宽度 —— 供折叠按钮的绝对定位消费。
   // 🔴 为什么不在按钮上直接写三元表达式：CSS 里拿不到 Vue 的布尔状态，
@@ -1332,16 +1209,22 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 // 工作区：标题栏之下的「侧栏 + 内容」，吃掉剩余高度
+// 🔴 参考图里侧栏与内容区是**两张各自独立的玻璃卡**，两者之间留一条缝，
+//    缝里透出 Mica 底纹 —— 不做「外层一张大卡把两者包住」的写法。
 .shell__workspace {
+  position: relative;
   display: flex;
   flex: 1;
+  gap: var(--yd-space-2);
   min-height: 0;
-  overflow: hidden;
+  padding-top: var(--yd-space-2);
+  margin: 0 var(--yd-space-3) var(--yd-space-3);
+  background: transparent;
 }
 
 // 折叠时把中间变量换成折叠宽度 —— 按钮与侧栏同步收缩，无需 JS 参与。
-// 🔴 必须挂在 .shell 上（而非按钮自身）：按钮的 left 是相对 .shell 定位的，
-//    变量定义在同一层才生效。
+// 🔴 变量挂在 .shell 上、按钮用绝对定位消费：变量是继承的，两侧单点定义即可；
+//    按钮的定位基准是 .shell__workspace（它的 position: relative 见上）。
 .shell:has(.shell__aside.is-collapsed) {
   --yd-aside-width-current: var(--yd-aside-collapsed-width);
 }
@@ -1355,7 +1238,12 @@ async function onToggleFavorite(): Promise<void> {
   height: 100%;
   overflow: hidden;
   background: var(--yd-aside-bg);
-  border-right: 1px solid var(--el-border-color-lighter);
+  border: 1px solid var(--yd-glass-panel-border);
+  border-radius: 15px;
+  box-shadow: var(--yd-glass-panel-shadow);
+  // 侧栏自身也做一层磨砂，与外层玻璃叠出「玻璃叠玻璃」的层次
+  backdrop-filter: blur(26px) saturate(1.5);
+  -webkit-backdrop-filter: blur(26px) saturate(1.5);
   // 折叠动画：只过渡宽度（避免 transition:all 引起子元素重排抖动）
   transition: width var(--yd-dur-base) var(--yd-ease-standard);
 
@@ -1397,7 +1285,7 @@ async function onToggleFavorite(): Promise<void> {
   align-items: center;
   height: var(--yd-header-height);
   padding: 0 var(--yd-space-3);
-  border-bottom: 1px solid var(--el-border-color-lighter);
+  border-bottom: 1px solid var(--yd-glass-divider);
 }
 
 .shell__search-input {
@@ -1539,7 +1427,7 @@ async function onToggleFavorite(): Promise<void> {
   gap: var(--yd-space-2);
   align-items: center;
   padding: var(--yd-space-3) var(--yd-space-4);
-  border-top: 1px solid var(--el-border-color-lighter);
+  border-top: 1px solid var(--yd-glass-divider);
 }
 
 .shell__status-dot {
@@ -1570,7 +1458,9 @@ async function onToggleFavorite(): Promise<void> {
 .shell__aside-toggle {
   position: absolute;
   top: 50%;
-  left: calc(var(--yd-aside-width-current) - 12px);
+  // 两侧卡片之间是 8px 缝隙，按钮 24px 宽 → left 退 8px 正好骑在缝隙中线上，
+  // 不会一头压进内容卡的圆角里。
+  left: calc(var(--yd-aside-width-current) - var(--yd-space-2));
   z-index: 20;
 
   display: inline-flex;
@@ -1623,10 +1513,16 @@ async function onToggleFavorite(): Promise<void> {
 // ---------------------------------------------------------------------------
 // 主区
 // ---------------------------------------------------------------------------
+// 🔴 Fluent 内容卡：参考图里的「白色亚克力圆角卡片容器」。
+//    与侧栏卡同高同圆角，两者并排浮在 Mica 底纹上，中间留 8px 缝隙。
 .shell__body {
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  background: var(--yd-glass-content-bg);
+  border: 1px solid var(--yd-glass-content-border);
+  border-radius: 15px;
+  box-shadow: var(--yd-glass-content-shadow);
 }
 
 .shell__header {
@@ -1634,8 +1530,8 @@ async function onToggleFavorite(): Promise<void> {
   gap: var(--yd-space-2);
   align-items: center;
   height: var(--yd-header-height);
-  padding: 0 var(--yd-space-5);
-  border-bottom: 1px solid var(--el-border-color);
+  padding: 0 var(--yd-space-4);
+  border-bottom: 1px solid var(--yd-glass-divider);
 }
 
 // 页头多标签：吃掉 header 左侧剩余空间，内部单行滚动
@@ -1671,6 +1567,17 @@ async function onToggleFavorite(): Promise<void> {
     &:hover {
       background: var(--el-fill-color);
     }
+  }
+
+  // 🔴 EP 的页签是按「下划线模式」调的：首项去左内边距、末项去右内边距（为了贴边）。
+  //    胶囊化之后这条规则会让末项（尤其选中态）右侧明显缺一块，
+  //    首项同理不对称 —— 这里把两边补回默认的 20px。
+  :deep(.el-tabs__item.is-top:nth-last-child(2)) {
+    padding-left: 20px;
+  }
+
+  :deep(.el-tabs__item.is-top:last-child) {
+    padding-right: 20px;
   }
 
   // 选中胶囊：圆角药丸形态（margin + 6px 圆角）+ 主色淡底，颜色沿用 primary-light-9
@@ -1724,49 +1631,7 @@ async function onToggleFavorite(): Promise<void> {
   font-size: var(--yd-font-xs);
 }
 
-// 主题切换按钮（header 右侧）
-.shell__theme-btn {
-  color: var(--yd-text-regular);
-
-  &:hover {
-    color: var(--el-color-primary);
-  }
-}
-
-.shell__theme-glyph {
-  font-size: var(--yd-font-md);
-  margin-right: 4px;
-}
-
-.shell__theme-label {
-  font-size: var(--yd-font-xs);
-}
-
-.theme-opt__glyph {
-  font-size: var(--yd-font-base);
-  margin-right: 6px;
-  color: var(--yd-text-secondary);
-}
-
-.theme-opt__label {
-  font-size: var(--yd-font-sm);
-}
-
-.theme-opt__hint {
-  margin-left: 8px;
-  font-size: var(--yd-font-xs);
-  color: var(--yd-text-placeholder);
-}
-
-// 当前生效主题高亮（不唯颜色：同时加粗，WCAG 1.4.1）
-:deep(.el-dropdown-menu__item.is-active-theme) {
-  font-weight: var(--yd-weight-semibold);
-  color: var(--el-color-primary);
-
-  .theme-opt__glyph {
-    color: var(--el-color-primary);
-  }
-}
+// 主题 / 字号 / 语言已全部迁到页眉（TitleBar.vue），页头不再需要按钮样式
 
 // 内容区：单一滚动容器（页面标题与说明已上移到窗口标题栏）
 .shell__main {
@@ -1777,8 +1642,9 @@ async function onToggleFavorite(): Promise<void> {
   //    与内容右边缘留出一道空隙（视觉上像"内容没占满"）。
   padding: 0;
   overflow: hidden;
-  background: var(--el-bg-color-page);
-  background-color: var(--el-bg-color-page);
+  // 内容卡的底色由 .shell__body 提供，主区保持透明 ——
+  // 玻璃卡的通透感就来自「不再叠一层不透明页面底」。
+  background: transparent;
   /* 过渡期避免透出宿主窗口底色（闪屏的另一半原因）；
      contain 减少整页重绘 —— 页面切换时只重绘内容区 */
   contain: layout paint;
@@ -1825,15 +1691,7 @@ async function onToggleFavorite(): Promise<void> {
   }
 
   // 触控目标放大（02-体验规范 §2.5）
-  .shell__theme-btn {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
-  // 窄屏只留主题图标，避免挤压标题
-  .shell__theme-label {
-    display: none;
-  }
+  // 主题 / 字号 / 语言按钮已在页眉内，各自在 TitleBar.vue 里处理
 }
 </style>
 

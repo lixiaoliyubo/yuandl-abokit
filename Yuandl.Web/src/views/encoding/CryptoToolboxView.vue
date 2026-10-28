@@ -1,5 +1,4 @@
 <script setup lang="ts">
-
 /**
  * 加解密工具箱 —— WebCrypto：AES-GCM/CBC（PBKDF2 口令派生）、RSA-OAEP、纯哈希
  * 密钥与明文全部在渲染进程内处理，不出网不落盘
@@ -20,21 +19,24 @@ import {
   type RsaBits,
   type OutFormat,
 } from "@/utils/cryptoBox";
-import { useI18n } from 'vue-i18n'
+import { useI18n } from "vue-i18n";
 
-const { t } = useI18n()
+const { t } = useI18n();
 defineOptions({ name: "utility-crypto-toolbox" });
 
 const activeTab = ref("aes");
 
 /** 复制内容。 */
-async function copy(text: string | undefined, label = t('pages.cryptoToolbox.copied')) {
+async function copy(
+  text: string | undefined,
+  label = t("pages.cryptoToolbox.copied"),
+) {
   if (!text) return;
   try {
     await navigator.clipboard.writeText(text);
     ElMessage.success(label);
   } catch {
-    ElMessage.error(t('pages.cryptoToolbox.copyFailed'));
+    ElMessage.error(t("pages.cryptoToolbox.copyFailed"));
   }
 }
 
@@ -44,7 +46,7 @@ const aesKeyBits = ref<AesKeyBits>(256);
 const aesHash = ref<HashAlg>("SHA-256");
 const aesIterations = ref(100000);
 const aesPassword = ref("");
-const aesPlain = ref(t('pages.cryptoToolbox.sampleHello'));
+const aesPlain = ref(t("pages.cryptoToolbox.sampleHello"));
 const aesCipher = ref("");
 const aesSalt = ref("");
 const aesIv = ref("");
@@ -72,7 +74,7 @@ async function doAesEncrypt() {
     aesCipher.value = r.cipherB64;
     aesSalt.value = r.saltB64;
     aesIv.value = r.ivB64;
-    ElMessage.success(t('pages.cryptoToolbox.encryptOk'));
+    ElMessage.success(t("pages.cryptoToolbox.encryptOk"));
   } catch (e) {
     ElMessage.error((e as Error).message);
   } finally {
@@ -85,11 +87,11 @@ async function doAesDecrypt() {
   aesBusy.value = true;
   try {
     aesDecPlain.value = await aesDecrypt(aesCipher.value, aesParams());
-    ElMessage.success(t('pages.cryptoToolbox.decryptOk'));
+    ElMessage.success(t("pages.cryptoToolbox.decryptOk"));
   } catch (e) {
     aesDecPlain.value = "";
     ElMessage.error(
-      t('pages.cryptoToolbox.decryptFailed', { p0: (e as Error).message }),
+      t("pages.cryptoToolbox.decryptFailed", { p0: (e as Error).message }),
     );
   } finally {
     aesBusy.value = false;
@@ -102,7 +104,7 @@ const rsaHash = ref<HashAlg>("SHA-256");
 const rsaOutFormat = ref<OutFormat>("base64");
 const rsaPub = ref("");
 const rsaPriv = ref("");
-const rsaPlain = ref(t('pages.cryptoToolbox.sampleRsa'));
+const rsaPlain = ref(t("pages.cryptoToolbox.sampleRsa"));
 const rsaCipher = ref("");
 const rsaDecPlain = ref("");
 const rsaBusy = ref(false);
@@ -118,7 +120,9 @@ async function doRsaGen() {
     );
     rsaPub.value = r.publicKeySpki;
     rsaPriv.value = r.privateKeyPkcs8;
-    ElMessage.success(t('pages.cryptoToolbox.keyPairGenerated', { p0: rsaBits.value }));
+    ElMessage.success(
+      t("pages.cryptoToolbox.keyPairGenerated", { p0: rsaBits.value }),
+    );
   } catch (e) {
     ElMessage.error((e as Error).message);
   } finally {
@@ -135,7 +139,7 @@ async function doRsaEncrypt() {
       rsaPlain.value,
       rsaHash.value,
     );
-    ElMessage.success(t('pages.cryptoToolbox.publicKeyEncryptOk'));
+    ElMessage.success(t("pages.cryptoToolbox.publicKeyEncryptOk"));
   } catch (e) {
     ElMessage.error((e as Error).message);
   } finally {
@@ -152,10 +156,12 @@ async function doRsaDecrypt() {
       rsaCipher.value,
       rsaHash.value,
     );
-    ElMessage.success(t('pages.cryptoToolbox.privateKeyDecryptOk'));
+    ElMessage.success(t("pages.cryptoToolbox.privateKeyDecryptOk"));
   } catch (e) {
     rsaDecPlain.value = "";
-    ElMessage.error(t('pages.cryptoToolbox.decryptFailed', { p0: (e as Error).message }));
+    ElMessage.error(
+      t("pages.cryptoToolbox.decryptFailed", { p0: (e as Error).message }),
+    );
   } finally {
     rsaBusy.value = false;
   }
@@ -187,7 +193,9 @@ async function doHash() {
         <div class="grid2">
           <div class="pane">
             <div class="field-row">
-              <span class="fl">{{ t('pages.cryptoToolbox.passphraseLabel') }}</span>
+              <span class="fl">{{
+                t("pages.cryptoToolbox.passphraseLabel")
+              }}</span>
               <el-input
                 v-model="aesPassword"
                 type="password"
@@ -198,21 +206,27 @@ async function doHash() {
               />
             </div>
             <div class="field-row">
-              <span class="fl">{{ t('pages.cryptoToolbox.algorithmLabel') }}</span>
+              <span class="fl">{{
+                t("pages.cryptoToolbox.algorithmLabel")
+              }}</span>
               <el-radio-group v-model="aesMode">
-                <el-radio-button value="AES-GCM"
-                  >{{ t('pages.cryptoToolbox.aesGcmRecommended') }}</el-radio-button
-                >
+                <el-radio-button value="AES-GCM">{{
+                  t("pages.cryptoToolbox.aesGcmRecommended")
+                }}</el-radio-button>
                 <el-radio-button value="AES-CBC">AES-CBC</el-radio-button>
               </el-radio-group>
             </div>
             <div class="field-row">
-              <span class="fl">{{ t('pages.cryptoToolbox.keyLengthLabel') }}</span>
+              <span class="fl">{{
+                t("pages.cryptoToolbox.keyLengthLabel")
+              }}</span>
               <el-radio-group v-model="aesKeyBits">
                 <el-radio-button :value="128">128</el-radio-button>
                 <el-radio-button :value="256">256</el-radio-button>
               </el-radio-group>
-              <span class="fl ml">{{ t('pages.cryptoToolbox.kdfRoundsLabel') }}</span>
+              <span class="fl ml">{{
+                t("pages.cryptoToolbox.kdfRoundsLabel")
+              }}</span>
               <el-input-number
                 v-model="aesIterations"
                 :min="10000"
@@ -233,11 +247,13 @@ async function doHash() {
               :icon="Lock"
               :loading="aesBusy"
               @click="doAesEncrypt"
-              >{{ t('pages.cryptoToolbox.encrypt') }}</el-button
+              >{{ t("pages.cryptoToolbox.encrypt") }}</el-button
             >
             <div v-if="aesCipher" class="out-block">
               <div class="out-line">
-                <span class="fl">{{ t('pages.cryptoToolbox.ciphertextLabel') }}</span>
+                <span class="fl">{{
+                  t("pages.cryptoToolbox.ciphertextLabel")
+                }}</span>
                 <code class="mono">{{ aesCipher }}</code>
                 <el-button
                   :icon="CopyDocument"
@@ -247,7 +263,7 @@ async function doHash() {
                 />
               </div>
               <div class="out-line">
-                <span class="fl">{{ t('pages.cryptoToolbox.saltLabel') }}</span>
+                <span class="fl">{{ t("pages.cryptoToolbox.saltLabel") }}</span>
                 <code class="mono">{{ aesSalt }}</code>
                 <el-button
                   :icon="CopyDocument"
@@ -271,13 +287,16 @@ async function doHash() {
 
           <div class="pane">
             <div class="field-row">
-              <span class="fl">{{ t('pages.cryptoToolbox.decryptParamsLabel') }}</span>
+              <span class="fl">{{
+                t("pages.cryptoToolbox.decryptParamsLabel")
+              }}</span>
               <span class="dim"
-                >{{ t('pages.cryptoToolbox.decryptParamsNote') }}{{ t('pages.cryptoToolbox.bringInNote') }}</span
+                >{{ t("pages.cryptoToolbox.decryptParamsNote")
+                }}{{ t("pages.cryptoToolbox.bringInNote") }}</span
               >
             </div>
             <div class="field-row">
-              <span class="fl">{{ t('pages.cryptoToolbox.saltLabel') }}</span>
+              <span class="fl">{{ t("pages.cryptoToolbox.saltLabel") }}</span>
               <el-input
                 v-model="aesSalt"
                 class="mono"
@@ -306,7 +325,7 @@ async function doHash() {
               :icon="Unlock"
               :loading="aesBusy"
               @click="doAesDecrypt"
-              >{{ t('pages.cryptoToolbox.decrypt') }}</el-button
+              >{{ t("pages.cryptoToolbox.decrypt") }}</el-button
             >
             <el-input
               v-if="aesDecPlain"
@@ -321,14 +340,18 @@ async function doHash() {
 
       <el-tab-pane :label="t('pages.cryptoToolbox.tabRsa')" name="rsa">
         <div class="field-row">
-          <span class="fl">{{ t('pages.cryptoToolbox.keyBitsLabel') }}</span>
+          <span class="fl">{{ t("pages.cryptoToolbox.keyBitsLabel") }}</span>
           <el-radio-group v-model="rsaBits">
-            <el-radio-button :value="1024">{{ t('pages.cryptoToolbox.keySize1024') }}</el-radio-button>
+            <el-radio-button :value="1024">{{
+              t("pages.cryptoToolbox.keySize1024")
+            }}</el-radio-button>
             <el-radio-button :value="2048">2048</el-radio-button>
             <el-radio-button :value="3072">3072</el-radio-button>
             <el-radio-button :value="4096">4096</el-radio-button>
           </el-radio-group>
-          <span class="fl ml">{{ t('pages.cryptoToolbox.paddingHashLabel') }}</span>
+          <span class="fl ml">{{
+            t("pages.cryptoToolbox.paddingHashLabel")
+          }}</span>
           <el-select v-model="rsaHash" size="small" class="alg-select">
             <el-option
               v-for="h in ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512']"
@@ -337,7 +360,7 @@ async function doHash() {
               :value="h"
             />
           </el-select>
-          <span class="fl ml">{{ t('pages.cryptoToolbox.outputLabel') }}</span>
+          <span class="fl ml">{{ t("pages.cryptoToolbox.outputLabel") }}</span>
           <el-radio-group v-model="rsaOutFormat">
             <el-radio-button value="base64">Base64</el-radio-button>
             <el-radio-button value="hex">Hex</el-radio-button>
@@ -347,12 +370,12 @@ async function doHash() {
             size="small"
             :loading="rsaBusy"
             @click="doRsaGen"
-            >{{ t('pages.cryptoToolbox.generateKeypair') }}</el-button
+            >{{ t("pages.cryptoToolbox.generateKeypair") }}</el-button
           >
         </div>
         <div class="grid2">
           <div class="pane">
-            <div class="fl">{{ t('pages.cryptoToolbox.publicKeyLabel') }}</div>
+            <div class="fl">{{ t("pages.cryptoToolbox.publicKeyLabel") }}</div>
             <el-input
               v-model="rsaPub"
               type="textarea"
@@ -373,7 +396,7 @@ async function doHash() {
               :loading="rsaBusy"
               :disabled="!rsaPub"
               @click="doRsaEncrypt"
-              >{{ t('pages.cryptoToolbox.publicKeyEncrypt') }}</el-button
+              >{{ t("pages.cryptoToolbox.publicKeyEncrypt") }}</el-button
             >
             <el-input
               v-if="rsaCipher"
@@ -387,11 +410,11 @@ async function doHash() {
               text
               size="small"
               @click="copy(rsaCipher)"
-              >{{ t('pages.cryptoToolbox.copyCipher') }}</el-button
+              >{{ t("pages.cryptoToolbox.copyCipher") }}</el-button
             >
           </div>
           <div class="pane">
-            <div class="fl">{{ t('pages.cryptoToolbox.privateKeyLabel') }}</div>
+            <div class="fl">{{ t("pages.cryptoToolbox.privateKeyLabel") }}</div>
             <el-input
               v-model="rsaPriv"
               type="textarea"
@@ -412,7 +435,7 @@ async function doHash() {
               :loading="rsaBusy"
               :disabled="!rsaPriv || !rsaCipher"
               @click="doRsaDecrypt"
-              >{{ t('pages.cryptoToolbox.privateKeyDecrypt') }}</el-button
+              >{{ t("pages.cryptoToolbox.privateKeyDecrypt") }}</el-button
             >
             <el-input
               v-if="rsaDecPlain"
@@ -435,7 +458,9 @@ async function doHash() {
             @input="doHash"
             @keyup.enter="doHash"
           />
-          <el-button @click="doHash">{{ t('pages.cryptoToolbox.compute') }}</el-button>
+          <el-button @click="doHash">{{
+            t("pages.cryptoToolbox.compute")
+          }}</el-button>
         </div>
         <div v-if="Object.keys(hashOut).length" class="out-block">
           <div v-for="(v, k) in hashOut" :key="k" class="out-line">
@@ -479,6 +504,7 @@ async function doHash() {
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  padding: 15px;
 }
 
 /* tab 头（标签栏）不参与高度分配 */
@@ -598,4 +624,3 @@ async function doHash() {
   color: var(--el-color-success);
 }
 </style>
-

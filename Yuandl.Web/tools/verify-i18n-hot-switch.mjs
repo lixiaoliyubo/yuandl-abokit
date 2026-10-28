@@ -186,18 +186,21 @@ for (const route of targets) {
   }
 
   // 🔴 运行时切语言（不是重新加载）—— 这是本脚本的核心
-  // 用**真实点击**（Playwright 的 click 会派发完整鼠标事件序列），
-  // `element.click()` 这种合成事件打不开 Element Plus 的 teleport 下拉。
+  // 语言按钮现在是**直接切换**：点一次在中 / 英之间来回切，不再弹出下拉菜单。
+  const isEnglish = async () =>
+    (await page.evaluate(() => document.documentElement.lang || ''))
+      .toLowerCase()
+      .startsWith('en');
+
   await page.locator('.shell__lang-btn').click();
-  await page.waitForTimeout(400);
-  // 点下拉里的「English」（下拉 teleport 到 body，用文本定位）
-  const switched = await page
-    .locator('.el-dropdown-menu__item', { hasText: /^English$/ })
-    .first()
-    .click()
-    .then(() => true)
-    .catch(() => false);
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(500);
+  // 起点可能已是英文 → 再点一次切回英文
+  if (!(await isEnglish())) {
+    await page.locator('.shell__lang-btn').click();
+    await page.waitForTimeout(500);
+  }
+  const switched = await isEnglish();
+  await page.waitForTimeout(500);
 
   if (!switched) {
     console.log(`  ⚠ ${route}  未能切换语言（跳过）`);

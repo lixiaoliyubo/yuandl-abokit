@@ -71,7 +71,17 @@ body {
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
   color: var(--el-text-color-primary);
-  background: var(--el-bg-color-page);
+  // Fluent Mica 底纹：一整条多层渐变（柔光光斑 + 微光粒子点阵 + 基底渐变）。
+  // 🔴 颜色全部由 --yd-mica-background 单点定义（_themes.scss 四套主题各一份），
+  //    这里只消费，不拼色 —— 否则换肤时会漂移。
+  // 🔴 background-attachment: fixed 让底纹不随页面滚动，玻璃卡才有「浮在静态底纹上」的观感。
+  background: var(--yd-mica-background);
+  background-attachment: fixed;
+}
+
+// 根容器透明：让 body 的 Mica 底纹一路透到外壳玻璃卡
+#app {
+  background: transparent;
 }
 
 // 富文本 / 代码类内容使用等宽字体

@@ -367,7 +367,12 @@ function fillSample() {
           />
         </div>
         <div class="mid-col">
-          <el-button type="primary" circle :icon="direction === 'encode' ? '→' : '←'" @click="run" />
+          <!--
+            🔴 方向按钮用**插槽文本**而不是 :icon 属性：
+               :icon 接收的是组件（或已注册的图标名），传 "→" 这种字符串会被当成
+               组件名去解析 → 解析不到就渲染成「一个没有任何图标的蓝色圆钮」。
+          -->
+          <el-button type="primary" circle @click="run">{{ direction === 'encode' ? '→' : '←' }}</el-button>
           <el-button circle @click="swap" :title="t('pages.baseFamily.swapTitle')">⇄</el-button>
         </div>
         <div class="pane">
@@ -395,10 +400,24 @@ function fillSample() {
 
 <style scoped lang="scss">
 .b32-page {
+  // 页面根容器撑满滚动区：卡片的百分比高度需要一个确定高度作参照
+  height: 100%;
 }
 .main-card {
-  max-width: 1100px;
-  margin: 0 auto;
+  // 🔴 随窗口自适应：卡片占满页面可用宽高（原 `max-width + margin:0 auto` 会把它钉死），
+  //    并且整条链路都转成纵向 flex —— 卡片 → 内容区 → 栅格 → 两个 textarea 逐级分高度，
+  //    窗口变高时输入/输出框跟着变高，而不是永远 10 行。
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+
+  :deep(.el-card__body) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    // 🔴 flex 子项默认 min-height:auto，会被内容撑破导致外层出现滚动条
+    min-height: 0;
+  }
 }
 .head {
   display: flex;
@@ -442,12 +461,55 @@ function fillSample() {
   grid-template-columns: 1fr auto 1fr;
   gap: 12px;
   align-items: stretch;
+  // 吃掉卡片里除工具条/说明之外的全部剩余高度
+  flex: 1;
+  min-height: 0;
+}
+// 左右两栏：标题行固定，输入框吃掉剩余高度
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  :deep(.el-textarea) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  // 🔴 EP 会按 `rows` 给 textarea 写死一个内联 min-height，
+  //    这里必须 !important 才能覆盖内联样式，让高度由 flex 决定。
+  :deep(.el-textarea__inner) {
+    flex: 1;
+    min-height: 0 !important;
+    // 高度已由布局自适应，去掉右下角手动拖拽柄（否则会与 flex 高度打架）
+    resize: none;
+  }
 }
 .mid-col {
   display: flex;
   flex-direction: column;
+  // 🔴 必须显式 align-items: center：默认 stretch 会把圆形按钮拉成横条/贴左，
+  //    这就是「按钮没有左右居中」的根因。
+  align-items: center;
   justify-content: center;
   gap: 8px;
+
+  // 两枚圆形按钮统一成等宽等高、内容居中（箭头是文字，需要压平行高）
+  :deep(.el-button.is-circle) {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    font-size: var(--yd-font-md);
+    line-height: 1;
+  }
+
+  // 🔴 EP 有 `.el-button + .el-button { margin-left: 12px }`（横向排列的默认间距），
+  //    这里是纵向堆叠，那条左外边距会把第二枚按钮顶偏 6px —— 必须清零。
+  :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
 }
 .pane-head {
   display: flex;

@@ -206,8 +206,177 @@
 }
 
 // ===========================================================================
-// 卡片：描边再淡一档（8px 圆角已由 --el-card-border-radius token 生效）
+// ⑤ 卡片：白色亚克力面 + 12px 圆角 + 柔和投影
 // ===========================================================================
-:where(.el-card) {
-  border-color: var(--yd-surface-border);
+// 参考图里主内容区是「白色亚克力圆角卡片容器」，页面内的 el-card 沿用同一套
+// 语言：半透明白面（透出下层内容卡的极淡磨砂）、更圆的角、克制的投影。
+// 🔴 这里刻意**不加 backdrop-filter**：卡片本身已叠在不透明的内容卡上，
+//    模糊不会带来额外观感，却会让长列表页面产生大量合成层。
+// 🔴 选择器用 `.el-card`（(0,1,0)）而不是 `:where(.el-card)`：EP 自身也是
+//    `.el-card`，同特异性下靠「本文件后加载」取胜；`:where` 归零特异性会被
+//    EP 的 `border` 简写整条盖掉（实测：圆角 / 底色都不生效）。
+.el-card {
+  background: var(--yd-glass-content-bg);
+  border-color: var(--yd-glass-content-border);
+  border-radius: 12px;
+  box-shadow: var(--yd-shadow-1);
+}
+
+// ===========================================================================
+// ⑥ 页眉工具下拉（主题 / 全局字号）
+// ===========================================================================
+// 🔴 下拉面板由 EP teleport 到 body，标题栏组件的 scoped 样式够不到，
+//    因此这套类名必须写在全局层（本文件）。
+.yd-tool-menu__item {
+  display: flex;
+  gap: var(--yd-space-2);
+  align-items: center;
+}
+
+.yd-tool-menu__label {
+  font-size: var(--yd-font-sm);
+}
+
+.yd-tool-menu__hint {
+  margin-left: var(--yd-space-2);
+  font-size: var(--yd-font-xs);
+  color: var(--yd-text-placeholder);
+}
+
+// 选中项：主色 + 加粗（不唯颜色，WCAG 1.4.1）
+.el-dropdown-menu__item.yd-tool-menu__item.is-active {
+  color: var(--el-color-primary);
+  font-weight: var(--yd-weight-semibold);
+}
+
+// ===========================================================================
+// ⑦ 主题卡片面板（页眉「主题」按钮弹出的 popover）
+// ===========================================================================
+// 🔴 面板由 EP teleport 到 body，组件内 scoped 样式够不到，故写在全局层。
+.yd-theme-panel.el-popover.el-popper {
+  padding: var(--yd-space-3);
+  border-radius: 12px;
+}
+
+.yd-theme-panel__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--yd-space-2);
+}
+
+.yd-theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--yd-space-1);
+  padding: var(--yd-space-1);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition:
+    background-color var(--yd-dur-fast) var(--yd-ease-standard),
+    border-color var(--yd-dur-fast) var(--yd-ease-standard);
+
+  &:hover {
+    background: var(--el-fill-color-light);
+  }
+
+  &.is-active {
+    border-color: var(--el-color-primary);
+  }
+}
+
+// 缩略图：一条页眉 + 一块侧栏 + 一块内容，颜色取自「主题预览」token
+.yd-theme-card__thumb {
+  display: block;
+  height: 46px;
+  overflow: hidden;
+  background: var(--yd-thumb-page);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--el-border-color-lighter);
+}
+
+.yd-theme-card__thumb-bar {
+  display: block;
+  height: 11px;
+  background: var(--yd-thumb-panel);
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+
+.yd-theme-card__thumb-body {
+  display: flex;
+  gap: 4px;
+  height: calc(100% - 12px);
+  padding: 4px;
+}
+
+.yd-theme-card__thumb-aside {
+  width: 16px;
+  background: var(--yd-thumb-panel);
+  border-radius: 4px;
+}
+
+.yd-theme-card__thumb-main {
+  flex: 1;
+  background: var(--yd-thumb-panel);
+  border-top: 3px solid var(--yd-thumb-accent);
+  border-radius: 4px;
+}
+
+.yd-theme-card__name {
+  font-size: var(--yd-font-xs);
+  font-weight: var(--yd-weight-medium);
+  color: var(--yd-text-primary);
+}
+
+.yd-theme-card.is-active .yd-theme-card__name {
+  color: var(--el-color-primary);
+  font-weight: var(--yd-weight-semibold);
+}
+
+// 每张卡片的三色（页底 / 面板 / 主色）
+.yd-theme-card--light {
+  --yd-thumb-page: var(--yd-theme-preview-light-page);
+  --yd-thumb-panel: var(--yd-theme-preview-light-panel);
+  --yd-thumb-accent: var(--yd-theme-preview-light-accent);
+}
+
+.yd-theme-card--dark {
+  --yd-thumb-page: var(--yd-theme-preview-dark-page);
+  --yd-thumb-panel: var(--yd-theme-preview-dark-panel);
+  --yd-thumb-accent: var(--yd-theme-preview-dark-accent);
+}
+
+.yd-theme-card--custom {
+  --yd-thumb-page: var(--yd-theme-preview-custom-page);
+  --yd-thumb-panel: var(--yd-theme-preview-custom-panel);
+  --yd-thumb-accent: var(--yd-theme-preview-custom-accent);
+}
+
+.yd-theme-card--jinqiu {
+  --yd-thumb-page: var(--yd-theme-preview-jinqiu-page);
+  --yd-thumb-panel: var(--yd-theme-preview-jinqiu-panel);
+  --yd-thumb-accent: var(--yd-theme-preview-jinqiu-accent);
+}
+
+// ===========================================================================
+// ⑧ 折叠侧栏弹出的子菜单：高度不超过侧栏本身，超出可滚动但不显示滚动条
+// ===========================================================================
+// 🔴 折叠态子菜单由 EP 渲染成 body 下的 .el-menu--popup（popper），
+//    弹层高度只受「视口」约束，项目多时会一路顶到窗口下边缘、最后几项被裁掉。
+//    这里扣掉「页眉高度 + 上下留白 + 触发项自身高度」给一档更紧的上限，
+//    超出的部分在 <ul> 内部滚动，并且隐藏滚动条。
+.el-menu--popup,
+.el-menu--popup-container .el-menu--popup {
+  max-height: calc(
+    100vh - var(--yd-titlebar-height) - var(--yd-titlebar-sink) - 88px
+  );
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

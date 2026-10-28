@@ -36,7 +36,15 @@ export type ResolvedTheme = 'light' | 'dark' | 'custom' | 'jinqiu'
 export const DARK_FAMILY: readonly ResolvedTheme[] = ['dark', 'custom']
 
 const STORAGE_KEY = 'yd-theme'
-const DEFAULT_THEME: ThemeName = 'dark'
+/**
+ * 默认主题：浅色。
+ *
+ * 🔴 不跟随系统明暗（`auto` 仅作为可选项保留，默认不启用）——
+ *    产品基线与参考稿都是浅色 Mica，首屏直接给浅色才不会出现
+ *    「系统是深色 → 首帧整片深灰」的错位观感。
+ * 🔴 与 `index.html` 内联脚本、宿主 `ShellThemePreference.DefaultTheme` 三处同步。
+ */
+const DEFAULT_THEME: ThemeName = 'light'
 const VALID_THEMES: readonly ThemeName[] = ['light', 'dark', 'custom', 'jinqiu', 'auto']
 
 /**

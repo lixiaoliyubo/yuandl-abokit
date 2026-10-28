@@ -102,16 +102,23 @@ internal static class ShellThemePalette
     /// <summary>
     /// 浅色（与前端 <c>:root</c> 段一致）。
     /// </summary>
+    /// <remarks>
+    /// 🔴 底色要同时贴近前端**页眉**（≈#FAFBFC）与**页面边缘的 Mica 基色**
+    ///    （#ECEEF3 起步的渐变，实际边缘约 #F2F3F6）：
+    /// 内容区四周留了 4px 的窗口缩放热区（WebView2 是子 HWND，边缘拖拽只能靠 WPF
+    /// 这一圈像素应答 WM_NCHITTEST），这圈由本画笔填充 ——
+    /// 取两者的中间值，四边都不会出现「前端没铺满」的色带。
+    /// </remarks>
     private static readonly Palette Light = new(
-        ShellBackground: "#F4F6F8",
-        SidebarBackground: "#FFFFFF",
-        PanelBackground: "#F4F6F8",
+        ShellBackground: "#F6F7FA",
+        SidebarBackground: "#F7FAFF",
+        PanelBackground: "#F6F7FA",
         BorderSoft: "#DDE1E6",
         Accent: "#2E6BE6",
         TextPrimary: "#17191C",
         TextRegular: "#3F444B",
         TextSecondary: "#6B7078",
-        SkeletonBlock: "#EAEDF1",
+        SkeletonBlock: "#E3E6EC",
         CaptionHover: "#E4E8EC",
         CaptionPressed: "#D8DDE3");
 

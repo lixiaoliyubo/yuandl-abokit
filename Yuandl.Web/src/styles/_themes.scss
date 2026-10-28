@@ -38,7 +38,16 @@
   --yd-aside-collapsed-width: 64px;
   --yd-header-height: 52px;
   // 前端自绘标题栏高度（宿主 CaptionHeight=0，窗口按钮由前端绘制）
-  --yd-titlebar-height: 36px;
+  // 🔴 Fluent 化：36px → 46px（原 56px 再压低 10px）。页眉是「全宽浅白亚克力面板」，
+  //    居中标题带一块中央高光，底边中央为下沉凹槽。
+  --yd-titlebar-height: 46px;
+  // 页眉底边中央的下沉凹槽（照搬参考图 / win-titlebar.html 的几何关系）：
+  //   --yd-titlebar-sink         下沉深度（页眉总高 = 主体高度 + 本值）
+  //   --yd-titlebar-notch-width  凹槽宽度（窄屏按比例收缩）
+  //   --yd-titlebar-notch-slope  凹槽左右斜切的水平投影宽度
+  --yd-titlebar-sink: 14px;
+  --yd-titlebar-notch-width: min(320px, 46%);
+  --yd-titlebar-notch-slope: 36px;
   --yd-radius: 8px;
   --yd-gap: 12px;
   --yd-pad: 12px;
@@ -48,12 +57,15 @@
   //    因此需要一个"抬升于页面底、又不同于卡片面"的专用底色。
   //    Light: 纯白（比页面底 #f4f6f8 更亮，形成面板感）；
   //    Dark/Custom: 沿用 overlay 面（与卡片同色，靠右侧描边区分）。
-  --yd-aside-bg: #ffffff;
+  // 🔴 Fluent 亚克力化：改为**半透明**，让外层玻璃卡（--yd-glass-panel-bg）
+  //    的磨砂质感透上来；不透明底色会把玻璃层彻底盖死。
+  --yd-aside-bg: rgb(255 255 255 / 38%);
   // 菜单「主分组标题行」底色 —— 比侧栏底略深一档，用于区分分组与子项两层。
-  // 🔴 必须是**实色**而非半透明叠加：分组标题行有 hover 态，叠加色会与
-  //    hover 的半透明底相乘，出现「一行比一行更脏」的阶梯。
-  //    故这里给出与 --yd-aside-bg 同色系的定值（见各主题段）。
-  --yd-menu-group-bg: #f7f9fb;
+  // 🔴 hover 态（--el-fill-color）是**实色**，分组行底色才可以是半透明：
+  //    半透明叠在实色 hover 之上不会相乘出脏边；反之（实色底 + 半透明 hover）
+  //    会因为 EL 的 hover 色本身带透明度而出现「一行比一行更脏」的阶梯。
+  //    因此改色时务必确认对应主题的 --el-fill-color 是不透明色值。
+  --yd-menu-group-bg: rgb(255 255 255 / 52%);
   // 子菜单（叶子项）底色 —— 与侧栏底同色，形成「分组深 / 子项浅」的两层结构。
   --yd-menu-item-bg: transparent;
   // — 间距阶梯（01-视觉方向 §4.1，4pt 网格）—
@@ -166,7 +178,9 @@
   --el-color-info-dark-2: #565b66;
 
   // 面 / 底
-  --el-bg-color-page: #f4f6f8;
+  // 🔴 Fluent 化：页面底由中性灰 #f4f6f8 改为**灰白**（Mica 基底 #eceef3），
+  //    与 body 的多层柔光渐变同色系，避免玻璃卡边缘露出蓝调断层。
+  --el-bg-color-page: #eceef3;
   --el-bg-color: #ffffff;
   --el-bg-color-overlay: #ffffff;
   --el-fill-color-light: #f4f6f8;
@@ -286,6 +300,66 @@
   --yd-shadow-3: 0 8px 24px rgb(16 24 40 / 12%), 0 2px 8px rgb(16 24 40 / 8%);
 
   // =========================================================================
+  // ② Mica 底纹 + 亚克力玻璃（Fluent Design / WinUI 3 质感）
+  // ---------------------------------------------------------------------------
+  // 🔴 `--yd-mica-background` 是一整条 **background 简写值**（多层渐变），
+  //    直接交给 body，业务样式不得自己拼背景 —— 换肤只改这一处。
+  //    层次自下而上：基底灰白渐变 → 4 层柔光（radial-gradient） →
+  //    1 层微光粒子点阵（1px 白点，26px 网格，低透明度）。
+  // 🔴 浅色基线是**灰白**（基底 #eceef3），不是淡蓝：强蓝调会与内容区的白色卡片
+  //    打架，灰白底更耐看，也让卡片/面板的层次靠明度而不是靠色相区分。
+  // =========================================================================
+  --yd-mica-background:
+    radial-gradient(1100px 620px at 12% -8%, rgb(255 255 255 / 80%) 0%, transparent 62%),
+    radial-gradient(900px 520px at 88% 2%, rgb(238 240 245 / 85%) 0%, transparent 58%),
+    radial-gradient(1000px 680px at 78% 96%, rgb(230 233 240 / 80%) 0%, transparent 64%),
+    radial-gradient(760px 520px at 6% 88%, rgb(246 247 250 / 80%) 0%, transparent 60%),
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 62%) 1px, transparent 1.4px) 0 0 / 26px 26px,
+    linear-gradient(158deg, #f4f5f8 0%, #eceef3 46%, #f1f2f6 100%);
+
+  // 页眉（顶部全宽亚克力面板）
+  // 🔴 灰白底上「中央高光」只靠白色叠加是看不出来的（都接近纯白），
+  //    所以改成三层：两端压一档冷灰（--yd-header-edge）+ 中央纯白柔光 + 底色。
+  --yd-glass-header-bg: rgb(255 255 255 / 88%);
+  --yd-glass-header-line: rgb(224 227 233 / 80%);
+  // 页眉轮廓投影色（供 filter: drop-shadow 使用，只给颜色，不带偏移/模糊）
+  --yd-header-shadow: rgb(31 35 43 / 22%);
+  // 页眉中央高光 + 两端压暗一档的冷灰（两者配合才让「中间亮」成立）
+  --yd-header-glow: rgb(255 255 255 / 100%);
+  --yd-header-edge: rgb(228 232 240 / 60%);
+
+  // 外壳面板（侧栏 + 内容的外层玻璃卡）
+  --yd-glass-panel-bg: rgb(255 255 255 / 52%);
+  --yd-glass-panel-border: rgb(255 255 255 / 76%);
+  --yd-glass-panel-shadow:
+    0 24px 60px rgb(31 35 43 / 14%),
+    0 4px 14px rgb(31 35 43 / 7%);
+
+  // 内容卡（主内容区白色亚克力圆角卡）
+  --yd-glass-content-bg: rgb(255 255 255 / 84%);
+  --yd-glass-content-border: rgb(255 255 255 / 92%);
+  --yd-glass-content-shadow: 0 8px 24px rgb(31 35 43 / 8%);
+
+  // 玻璃层之间的分隔线（比实色边框更轻，避免玻璃上出现硬边）
+  --yd-glass-divider: rgb(23 25 28 / 7%);
+
+  // — 主题选择器卡片的缩略图配色 —
+  // 这三组值描述「每一套主题长什么样」，**不随当前主题变化**，
+  // 因此定义在 :root（各主题段不覆盖它们）。
+  --yd-theme-preview-light-page: #eceef3;
+  --yd-theme-preview-light-panel: #ffffff;
+  --yd-theme-preview-light-accent: #2e6be6;
+  --yd-theme-preview-dark-page: #0a0b0c;
+  --yd-theme-preview-dark-panel: #1d1e1f;
+  --yd-theme-preview-dark-accent: #4c8df7;
+  --yd-theme-preview-custom-page: #12161a;
+  --yd-theme-preview-custom-panel: #1c2329;
+  --yd-theme-preview-custom-accent: #58a0ff;
+  --yd-theme-preview-jinqiu-page: #f5f9ff;
+  --yd-theme-preview-jinqiu-panel: #ffffff;
+  --yd-theme-preview-jinqiu-accent: #3966ac;
+
+  // =========================================================================
   // ② Fluent 弹层（亚克力）：下拉菜单 / 下拉面板 / 气泡确认框 专用
   // ---------------------------------------------------------------------------
   // 三件套：半透明底（配合 _fluent.scss 的 backdrop-filter 模糊）+ 半透明描边
@@ -309,10 +383,11 @@
 // ===========================================================================
 html.dark {
   // 侧边菜单底（暗色下与卡片面同色，靠右侧描边区分；见 :root 段说明）
-  --yd-aside-bg: #1d1e1f;
+  // 半透明：让外层玻璃卡的磨砂质感透上来（同 Light 段说明）。
+  --yd-aside-bg: rgb(29 30 31 / 34%);
   // 分组标题行底色：比侧栏底**更暗**（分组是"容器"，容器通常压暗而非抬亮，
   // 与浅色主题方向相反 —— 浅色主题里容器抬亮为白、子项回落为灰）。
-  --yd-menu-group-bg: #17181a;
+  --yd-menu-group-bg: rgb(0 0 0 / 22%);
   --yd-menu-item-bg: transparent;
 
   // 一级色
@@ -450,6 +525,32 @@ html.dark {
   --yd-shadow-2: 0 0 0 1px rgb(255 255 255 / 6%), 0 2px 8px rgb(0 0 0 / 40%);
   --yd-shadow-3: 0 0 0 1px rgb(255 255 255 / 8%), 0 12px 32px rgb(0 0 0 / 56%);
 
+  // — Mica 底纹 + 亚克力玻璃（同 Light 语义，暗色取向）—
+  --yd-mica-background:
+    radial-gradient(1100px 620px at 12% -8%, rgb(58 105 180 / 30%) 0%, transparent 62%),
+    radial-gradient(900px 520px at 88% 2%, rgb(66 120 190 / 24%) 0%, transparent 58%),
+    radial-gradient(1000px 680px at 78% 96%, rgb(46 92 160 / 22%) 0%, transparent 64%),
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 10%) 1px, transparent 1.4px) 0 0 / 28px 28px,
+    linear-gradient(158deg, #101317 0%, #0a0c0f 48%, #0d1014 100%);
+
+  --yd-glass-header-bg: rgb(26 28 31 / 58%);
+  --yd-glass-header-line: rgb(255 255 255 / 8%);
+  --yd-header-shadow: rgb(0 0 0 / 55%);
+  --yd-header-glow: rgb(255 255 255 / 12%);
+  --yd-header-edge: rgb(0 0 0 / 22%);
+
+  --yd-glass-panel-bg: rgb(29 30 31 / 48%);
+  --yd-glass-panel-border: rgb(255 255 255 / 8%);
+  --yd-glass-panel-shadow:
+    0 24px 60px rgb(0 0 0 / 50%),
+    0 4px 14px rgb(0 0 0 / 36%);
+
+  --yd-glass-content-bg: rgb(20 21 23 / 72%);
+  --yd-glass-content-border: rgb(255 255 255 / 7%);
+  --yd-glass-content-shadow: 0 8px 24px rgb(0 0 0 / 34%);
+
+  --yd-glass-divider: rgb(255 255 255 / 8%);
+
   // Fluent 弹层（Dark）：overlay 实色 #1d1e1f 的 88% 半透明版 + 亮描边 + 深投影
   --yd-flyout-bg: rgb(29 30 31 / 88%);
   --yd-flyout-border: rgb(255 255 255 / 10%);
@@ -479,9 +580,9 @@ html.dark {
 // ===========================================================================
 html[data-yd-theme='custom'] {
   // 侧边菜单底（同 Dark 策略）
-  --yd-aside-bg: #1c2329;
+  --yd-aside-bg: rgb(28 35 41 / 34%);
   // 分组标题行底色：同 Dark 策略但带青灰倾向（色相与 --yd-aside-bg 一致）
-  --yd-menu-group-bg: #161c21;
+  --yd-menu-group-bg: rgb(0 0 0 / 22%);
   --yd-menu-item-bg: transparent;
 
   // 一级色
@@ -618,6 +719,32 @@ html[data-yd-theme='custom'] {
   --yd-shadow-2: 0 2px 8px rgb(0 0 0 / 32%);
   --yd-shadow-3: 0 12px 32px rgb(0 0 0 / 48%);
 
+  // — Mica 底纹 + 亚克力玻璃（青灰夜景取向）—
+  --yd-mica-background:
+    radial-gradient(1100px 620px at 12% -8%, rgb(64 118 170 / 30%) 0%, transparent 62%),
+    radial-gradient(900px 520px at 88% 2%, rgb(72 132 176 / 24%) 0%, transparent 58%),
+    radial-gradient(1000px 680px at 78% 96%, rgb(52 102 140 / 22%) 0%, transparent 64%),
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 1%) 1px, transparent 1.4px) 0 0 / 28px 28px,
+    linear-gradient(158deg, #141a1f 0%, #0d1216 48%, #101720 100%);
+
+  --yd-glass-header-bg: rgb(28 35 41 / 58%);
+  --yd-glass-header-line: rgb(255 255 255 / 8%);
+  --yd-header-shadow: rgb(0 0 0 / 55%);
+  --yd-header-glow: rgb(255 255 255 / 11%);
+  --yd-header-edge: rgb(0 0 0 / 20%);
+
+  --yd-glass-panel-bg: rgb(28 35 41 / 48%);
+  --yd-glass-panel-border: rgb(255 255 255 / 8%);
+  --yd-glass-panel-shadow:
+    0 24px 60px rgb(0 0 0 / 52%),
+    0 4px 14px rgb(0 0 0 / 38%);
+
+  --yd-glass-content-bg: rgb(21 27 32 / 72%);
+  --yd-glass-content-border: rgb(255 255 255 / 7%);
+  --yd-glass-content-shadow: 0 8px 24px rgb(0 0 0 / 36%);
+
+  --yd-glass-divider: rgb(255 255 255 / 8%);
+
   // Fluent 弹层（Custom）：overlay 实色 #1c2329 的 88% 半透明版
   --yd-flyout-bg: rgb(28 35 41 / 88%);
   --yd-flyout-border: rgb(255 255 255 / 10%);
@@ -665,10 +792,11 @@ html[data-yd-theme='custom'] {
 //    均不低于 Light 段的同项（Light warning 3.78 / 3.39），不存在新增回归。
 html[data-yd-theme='jinqiu'] {
   // 侧边菜单底：直接取皮肤的 --cb-sidebar-bg（浅蓝面板，与白色内容区形成主色倾向）
-  --yd-aside-bg: #ecf3ff;
+  // 半透明化：与 Light 段同源策略，让玻璃卡质感透上来。
+  --yd-aside-bg: rgb(236 243 255 / 46%);
   // 分组标题行：在侧栏底上再压深一档，维持"容器深 / 子项浅"的两层结构
   //（皮肤同族档位 #DFEAFD 留给 hover，故此处取 #E1EBFB 与之拉开）
-  --yd-menu-group-bg: #e1ebfb;
+  --yd-menu-group-bg: rgb(225 235 251 / 78%);
   --yd-menu-item-bg: transparent;
 
   // ————————————— 一级色（基色取自皮肤 / 皮肤头部注释）—————————————
@@ -784,6 +912,33 @@ html[data-yd-theme='jinqiu'] {
   --yd-shadow-1: 0 1px 2px rgb(0 31 79 / 6%), 0 1px 3px rgb(0 31 79 / 8%);
   --yd-shadow-2: 0 2px 6px rgb(0 31 79 / 8%), 0 4px 12px rgb(0 31 79 / 8%);
   --yd-shadow-3: 0 8px 24px rgb(0 31 79 / 12%), 0 2px 8px rgb(0 31 79 / 8%);
+
+  // — Mica 底纹 + 亚克力玻璃（沿用皮肤蓝调，浅色取向）—
+  --yd-mica-background:
+    radial-gradient(1100px 620px at 12% -8%, rgb(163 194 240 / 40%) 0%, transparent 62%),
+    radial-gradient(900px 520px at 88% 2%, rgb(186 210 245 / 34%) 0%, transparent 58%),
+    radial-gradient(1000px 680px at 78% 96%, rgb(206 224 250 / 32%) 0%, transparent 64%),
+    radial-gradient(760px 520px at 6% 88%, rgb(178 206 245 / 26%) 0%, transparent 60%),
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 62%) 1px, transparent 1.4px) 0 0 / 26px 26px,
+    linear-gradient(158deg, #f7faff 0%, #eef4ff 46%, #f3f8ff 100%);
+
+  --yd-glass-header-bg: rgb(255 255 255 / 82%);
+  --yd-glass-header-line: rgb(220 232 255 / 80%);
+  --yd-header-shadow: rgb(0 31 79 / 18%);
+  --yd-header-glow: rgb(255 255 255 / 100%);
+  --yd-header-edge: rgb(230 235 244 / 60%);
+
+  --yd-glass-panel-bg: rgb(255 255 255 / 54%);
+  --yd-glass-panel-border: rgb(255 255 255 / 78%);
+  --yd-glass-panel-shadow:
+    0 24px 60px rgb(0 31 79 / 14%),
+    0 4px 14px rgb(0 31 79 / 8%);
+
+  --yd-glass-content-bg: rgb(255 255 255 / 86%);
+  --yd-glass-content-border: rgb(255 255 255 / 92%);
+  --yd-glass-content-shadow: 0 8px 24px rgb(0 31 79 / 8%);
+
+  --yd-glass-divider: rgb(0 31 79 / 7%);
 
   // Fluent 弹层（Jinqiu）：白底 92% + 蓝调墨色描边/投影（与皮肤阴影同源）
   --yd-flyout-bg: rgb(255 255 255 / 92%);

@@ -19,6 +19,9 @@ import { useI18n } from "vue-i18n";
 import { hostApi } from "@/api/host";
 import { onHostEvent } from "@/api/bridge";
 import { HostMessageNames, type WindowStatePayload } from "@/api/messages";
+import { useThemeStore, type ThemeName } from "@/stores/theme";
+import { useFontStore, FONT_SCALES, type FontScale } from "@/stores/font";
+import { setLocale } from "@/locales";
 
 const props = defineProps<{
   /** 居中显示的标题（当前页面标题，由 App.vue 传入） */
@@ -27,7 +30,79 @@ const props = defineProps<{
   description?: string;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+
+const theme = useThemeStore();
+const font = useFontStore();
+
+/**
+ * 主题下拉：文案复用既有词条（shell.theme.*），不新增文案。
+ *
+ * 🔴 主题 / 字号 / 语言是「全局外观与语言」开关，位置固定在窗口页眉，
+ *    不随页面级页头变化。
+ * 🔴 三项图标统一用**自绘线性 SVG**（调色盘 / TT / 文A）：
+ *    Element Plus 图标集没有这三个语义，MDL2 也没有「文A」，
+ *    自绘可以保证三者同一笔画粗细、同一尺寸、跟随 currentColor 换肤。
+ */
+const THEME_OPTIONS: ReadonlyArray<{
+  value: ThemeName;
+  label: string;
+  hint: string;
+}> = [
+  { value: "light", label: "shell.theme.light", hint: "shell.theme.lightHint" },
+  { value: "dark", label: "shell.theme.dark", hint: "shell.theme.darkHint" },
+  {
+    value: "custom",
+    label: "shell.theme.custom",
+    hint: "shell.theme.customHint",
+  },
+  {
+    value: "jinqiu",
+    label: "shell.theme.jinqiu",
+    hint: "shell.theme.jinqiuHint",
+  },
+];
+
+/** 主题按钮的 tooltip：主题 + 当前主题名 */
+const themeTip = computed(() => {
+  const opt = THEME_OPTIONS.find((o) => o.value === theme.resolved);
+  return `${t("shell.theme.title")}：${opt ? t(opt.label) : theme.resolved}`;
+});
+
+/** 字号码位文案（复用设置页词条 pages.settings.appearance.scale.*） */
+function fontScaleLabel(value: FontScale): string {
+  return t(`pages.settings.appearance.scale.${value}`);
+}
+
+/** 字号按钮的 tooltip：全局字号 + 当前档位 */
+const fontTip = computed(
+  () =>
+    `${t("pages.settings.appearance.fontScale")}：${fontScaleLabel(font.scale)}`,
+);
+
+/** 响应主题切换（主题卡片点击） */
+function onThemeCommand(value: string): void {
+  theme.setTheme(value as ThemeName);
+}
+
+/** 响应字号切换 */
+function onFontCommand(value: string): void {
+  font.setScale(value as FontScale);
+}
+
+/** 语言按钮 tooltip：语言 + 当前语言名 */
+const localeTip = computed(
+  () => `${t("lang.switch")}：${locale.value === "en-US" ? "English" : "中文"}`,
+);
+
+/**
+ * 语言直接切换（点一次在中 / 英之间来回切，不再弹下拉）。
+ *
+ * 🔴 按钮上的「文A」即状态标识，tooltip 里带当前语言名，不需要额外菜单。
+ */
+function toggleLocale(): void {
+  setLocale(locale.value === "en-US" ? "zh-CN" : "en-US");
+}
 
 /** 窗口是否已最大化（决定第二个按钮画「最大化」还是「还原」） */
 const isMaximized = ref(false);
@@ -119,72 +194,271 @@ onBeforeUnmount(() => {
   <!--
     🔴 按下空白处 → 宿主原生拖窗（见 onTitlebarMouseDown）；双击 → 最大化/还原。
     🔴 标题用 props.title（不自己解析路由），与页签、页面标题区保持同一来源。
+    🔴 外层 .titlebar-shell 只负责「沿轮廓投影」：clip-path 会把自身投影一起裁掉，
+       所以投影必须由外层用 filter: drop-shadow 生成，凹槽边缘才看得清。
   -->
-  <header class="titlebar" @mousedown="onTitlebarMouseDown">
-    <div class="titlebar__brand">
-      <span class="yd-glyph titlebar__logo">&#xE7B8;</span>
-    </div>
+  <div class="titlebar-shell">
+    <header class="titlebar" @mousedown="onTitlebarMouseDown">
+      <div class="titlebar__brand">
+        <span class="yd-glyph titlebar__logo">&#xE7B8;</span>
+        <!-- 品牌名（参考图左上的产品标识）：复用 shell.native.appTitle 词条，不新增文案 -->
+        <span class="titlebar__brand-name">{{
+          t("shell.native.appTitle")
+        }}</span>
+      </div>
 
-    <!--
-      🔴 页面说明不再单独占一行，改为 hover 标题时的 tooltip：
-         内容区省下整行高度，说明在需要时才出现（见 App.vue 的 pageDescription）。
-    -->
-    <el-tooltip
-      v-if="props.description"
-      :content="props.description"
-      placement="bottom"
-      :show-after="400"
-    >
-      <div class="titlebar__title">{{ props.title }}</div>
-    </el-tooltip>
-    <div v-else class="titlebar__title">{{ props.title }}</div>
+      <!--
+        🔴 页面说明不再单独占一行，改为 hover 标题时的 tooltip：
+           内容区省下整行高度，说明在需要时才出现（见 App.vue 的 pageDescription）。
+        🔴 Fluent 页眉：底边中央向下**凹槽**（照搬参考图 / win-titlebar.html 的
+           clip-path 轮廓）—— 两侧平直、斜切下沉、中间一段下沉到底、再斜切回升。
+           标题就在凹槽正上方的「主体」区域里居中。
+      -->
+      <div class="titlebar__title-wrap">
+        <el-tooltip
+          v-if="props.description"
+          :content="props.description"
+          placement="bottom"
+          :show-after="400"
+        >
+          <div class="titlebar__title">{{ props.title }}</div>
+        </el-tooltip>
+        <div v-else class="titlebar__title">{{ props.title }}</div>
+      </div>
 
-    <div class="titlebar__actions">
-      <button
-        type="button"
-        class="titlebar__btn"
-        :aria-label="t('shell.native.minimize')"
-        :title="t('shell.native.minimize')"
-        @click="runWindowAction('minimize')"
-      >
-        <span class="yd-glyph">&#xE921;</span>
-      </button>
+      <div class="titlebar__actions">
+        <!--
+          全局外观开关（原在内容区页头）：只显示图标，点击开下拉。
+          🔴 按钮沿用 .titlebar__btn，按下事件因此被拖窗逻辑忽略（见 onTitlebarMouseDown）。
+        -->
+        <div class="titlebar__tools">
+          <!--
+            主题：点击弹出**卡片面板**（每张卡片带一块缩略图预览）。
+            🔴 不用 dropdown：主题是「挑一套视觉」，需要看得见效果，纯文字菜单表达不了。
+          -->
+          <el-popover
+            placement="bottom-end"
+            :width="252"
+            trigger="click"
+            popper-class="yd-theme-panel"
+          >
+            <template #reference>
+              <button
+                type="button"
+                class="titlebar__btn titlebar__btn--tool"
+                :title="themeTip"
+                :aria-label="themeTip"
+              >
+                <!-- 主题：调色盘（对应参考图里的「颜色」图标） -->
+                <svg
+                  class="titlebar__icon titlebar__icon--palette"
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M8.1 1.7c-3.6 0-6.5 2.6-6.5 5.9 0 3.3 2.9 5.9 6.5 5.9.8 0 1.3-.5 1.3-1.2 0-.3-.1-.6-.3-.9-.2-.3-.3-.5-.3-.8 0-.6.5-1.1 1.2-1.1h1.4c2 0 3.6-1.6 3.6-3.5 0-2.6-3-4.3-6.9-4.3Z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                    stroke-linejoin="round"
+                  />
+                  <circle cx="5.2" cy="7.4" r=".95" fill="currentColor" />
+                  <circle cx="8" cy="4.9" r=".95" fill="currentColor" />
+                  <circle cx="10.2" cy="7" r=".95" fill="currentColor" />
+                </svg>
+              </button>
+            </template>
 
-      <button
-        type="button"
-        class="titlebar__btn"
-        :aria-label="maximizeLabel"
-        :title="maximizeLabel"
-        @click="runWindowAction('toggleMaximize')"
-      >
-        <span class="yd-glyph">{{ isMaximized ? "\uE923" : "\uE922" }}</span>
-      </button>
+            <div class="yd-theme-panel__grid">
+              <button
+                v-for="opt in THEME_OPTIONS"
+                :key="opt.value"
+                type="button"
+                class="yd-theme-card"
+                :class="[
+                  `yd-theme-card--${opt.value}`,
+                  { 'is-active': theme.resolved === opt.value },
+                ]"
+                :title="t(opt.hint)"
+                @click="onThemeCommand(opt.value)"
+              >
+                <!-- 缩略图：一条页眉 + 一块侧栏 + 一块内容，用该主题的三色画出来 -->
+                <span class="yd-theme-card__thumb" aria-hidden="true">
+                  <span class="yd-theme-card__thumb-bar" />
+                  <span class="yd-theme-card__thumb-body">
+                    <span class="yd-theme-card__thumb-aside" />
+                    <span class="yd-theme-card__thumb-main" />
+                  </span>
+                </span>
+                <span class="yd-theme-card__name">{{ t(opt.label) }}</span>
+              </button>
+            </div>
+          </el-popover>
 
-      <button
-        type="button"
-        class="titlebar__btn titlebar__btn--close"
-        :aria-label="t('shell.native.close')"
-        :title="t('shell.native.close')"
-        @click="runWindowAction('hideToTray')"
-      >
-        <span class="yd-glyph">&#xE8BB;</span>
-      </button>
-    </div>
-  </header>
+          <el-dropdown trigger="click" @command="onFontCommand">
+            <button
+              type="button"
+              class="titlebar__btn titlebar__btn--tool"
+              :title="fontTip"
+              :aria-label="fontTip"
+            >
+              <!-- 字号：大小两个 T（对应参考图里的「字体大小」图标） -->
+              <svg
+                class="titlebar__icon"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <path
+                  d="M1.9 3.5h5.4M4.6 3.5v9.9M9.3 6.6h4.8M11.7 6.6v6.8"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
+            <template #dropdown>
+              <el-dropdown-menu class="yd-tool-menu">
+                <el-dropdown-item
+                  v-for="scale in FONT_SCALES"
+                  :key="scale.value"
+                  :command="scale.value"
+                  class="yd-tool-menu__item"
+                  :class="{ 'is-active': font.scale === scale.value }"
+                >
+                  <span class="yd-tool-menu__label">{{
+                    fontScaleLabel(scale.value)
+                  }}</span>
+                  <span class="yd-tool-menu__hint">{{ scale.base }}px</span>
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+
+          <!-- 语言：点一下直接在中 / 英之间切换（不弹菜单） -->
+          <button
+            type="button"
+            class="titlebar__btn titlebar__btn--tool shell__lang-btn"
+            :title="localeTip"
+            :aria-label="localeTip"
+            @click="toggleLocale"
+          >
+            <!--
+              语言：「文A」字符标记（对应参考图里的「语言」图标）。
+              🔴 Element Plus / MDL2 都没有这枚语义，用 SVG <text> 直接排字：
+                 「文」走中文字体、「A」走拉丁字形，与系统语言图标观感一致。
+            -->
+            <svg
+              class="titlebar__icon titlebar__icon--text"
+              viewBox="0 0 20 16"
+              aria-hidden="true"
+            >
+              <text x="10" y="12.3" text-anchor="middle">文A</text>
+            </svg>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="titlebar__btn"
+          :aria-label="t('shell.native.minimize')"
+          :title="t('shell.native.minimize')"
+          @click="runWindowAction('minimize')"
+        >
+          <span class="yd-glyph">&#xE921;</span>
+        </button>
+
+        <button
+          type="button"
+          class="titlebar__btn"
+          :aria-label="maximizeLabel"
+          :title="maximizeLabel"
+          @click="runWindowAction('toggleMaximize')"
+        >
+          <span class="yd-glyph">{{ isMaximized ? "\uE923" : "\uE922" }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="titlebar__btn titlebar__btn--close"
+          :aria-label="t('shell.native.close')"
+          :title="t('shell.native.close')"
+          @click="runWindowAction('hideToTray')"
+        >
+          <span class="yd-glyph">&#xE8BB;</span>
+        </button>
+      </div>
+    </header>
+  </div>
 </template>
 
 <style scoped lang="scss">
+// 页眉外壳：唯一职责是「沿页眉轮廓投影」。
+// 🔴 clip-path 会把元素自身的 box-shadow 一起裁掉，投影只能由**外层**元素
+//    用 filter: drop-shadow 生成 —— 这样凹槽的下沉轮廓才会出现一道淡阴影，
+//    否则页眉与浅色背景几乎同色，凹槽第一眼看不出来。
+.titlebar-shell {
+  flex: none;
+  filter: drop-shadow(0 1px 3px var(--yd-header-shadow));
+}
+
 .titlebar {
   position: relative;
   display: grid;
   flex: none;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  height: var(--yd-titlebar-height);
-  padding-left: var(--yd-space-3);
+  // 高度 = 标题栏主体 + 底边中央的下沉深度（照搬参考图的几何关系）
+  height: calc(var(--yd-titlebar-height) + var(--yd-titlebar-sink));
+  // padding-bottom 抵消下沉深度：标题、品牌、窗口按钮仍在「主体」区域内垂直居中
+  padding: 0 var(--yd-space-3) var(--yd-titlebar-sink) var(--yd-space-4);
   user-select: none;
-  // 透明：与下方页签行同底色（.shell 的页面底色），避免标题栏自成一条白带
-  background: transparent;
+
+  // —— Fluent 页眉：横跨全宽的浅白亚克力面板 ——
+  // 三层：两端压一档冷灰（让中央的亮成立）→ 中央纯白柔光 → 半透明亚克力底。
+  // 🔴 高光锚点取 42% 高度：页眉内容区（不含凹槽下沉）的视觉中心，
+  //    锚在 0% 会让最亮处压在上边缘，看起来像「顶部一条白边」而不是中间高光。
+  background:
+    linear-gradient(
+      90deg,
+      var(--yd-header-edge) 0%,
+      transparent 18%,
+      transparent 82%,
+      var(--yd-header-edge) 100%
+    ),
+    radial-gradient(
+      ellipse 34% 180% at 50% 42%,
+      var(--yd-header-glow) 0%,
+      transparent 72%
+    ),
+    var(--yd-glass-header-bg);
+  backdrop-filter: blur(30px) saturate(1.6);
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  // 顶端一条极淡亮边（Fluent 的「面板高光」；clip-path 会裁掉外投影，
+  // 内阴影不受影响，所以明暗层次由这条内高光承担）
+  box-shadow: inset 0 1px 0 var(--yd-glass-header-line);
+
+  // 底边轮廓（照搬 win-titlebar.html）：
+  //   两侧平直 → 左斜切下沉 → 中央凹槽（下沉到底） → 右斜切回升 → 两侧平直。
+  // 🔴 用 clip-path 而不是伪元素拼接：一块实体形状即可，缩放不会变形。
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--yd-titlebar-sink)),
+    calc(
+        50% + var(--yd-titlebar-notch-width) / 2 +
+          var(--yd-titlebar-notch-slope)
+      )
+      calc(100% - var(--yd-titlebar-sink)),
+    calc(50% + var(--yd-titlebar-notch-width) / 2) 100%,
+    calc(50% - var(--yd-titlebar-notch-width) / 2) 100%,
+    calc(
+        50% - var(--yd-titlebar-notch-width) /
+          2 - var(--yd-titlebar-notch-slope)
+      )
+      calc(100% - var(--yd-titlebar-sink)),
+    0 calc(100% - var(--yd-titlebar-sink))
+  );
 }
 
 .titlebar__brand {
@@ -193,66 +467,150 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-self: start;
   gap: var(--yd-space-2);
+  // 允许收缩：网格列的 min-width 默认是 min-content，长品牌名会把居中标题挤偏
+  min-width: 0;
 }
 
 .titlebar__logo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
-  font-size: var(--yd-font-xs);
+  width: 24px;
+  height: 24px;
+  font-size: var(--yd-font-sm);
   color: var(--el-text-color-inverted);
   background: var(--el-color-primary);
-  border-radius: var(--yd-radius-sm);
+  border-radius: var(--yd-radius-md);
+  box-shadow: var(--yd-shadow-1);
 }
 
-.titlebar__title {
-  // 🔴 绝对居中，而不是靠网格 1fr|auto|1fr —— 左侧有 12px 内边距、右侧按钮贴边，
-  //    两侧不等宽时网格中心会整体右偏（实测偏 6px）。绝对定位以整条标题栏为基准。
-  position: absolute;
-  left: 50%;
-  max-width: 46vw;
+// 品牌名：参考图左上的「产品名」位；窄窗口隐藏，把宽度让给居中标题
+.titlebar__brand-name {
   overflow: hidden;
   font-size: var(--yd-font-sm);
   font-weight: var(--yd-weight-medium);
   color: var(--yd-text-regular);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .titlebar__brand-name {
+    display: none;
+  }
+}
+
+// 标题容器：居中摆放（左右两列都是 1fr，中间的 auto 列天然居中）
+.titlebar__title-wrap {
+  display: flex;
+  grid-column: 2;
+  // 🔴 显式撑满页眉内容区（height 已扣掉凹槽下沉），再在自身内部垂直居中 ——
+  //    不依赖 grid 的 align-items 推断，标题在任何字号档位下都严格居中。
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  max-width: 52vw;
+  padding: 0 var(--yd-space-2);
+}
+
+.titlebar__title {
+  overflow: hidden;
+  // 标题只比正文大一档（15px @ 标准字号）：页眉是「标签条」，不是内容标题，
+  // 再大就会压过下方的页面标题，与浅蓝底也不协调。
+  font-size: calc(var(--yd-font-base) + 1px);
+  font-weight: var(--yd-weight-semibold);
+  // 字色走语义层主文本色：与全站标题同一调子（不采用原型稿里的深蓝）
+  color: var(--yd-text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   // 🔴 不能给 pointer-events: none —— 说明走 hover tooltip，需要命中标题本身
   cursor: default;
-  transform: translateX(-50%);
+  padding-top: 15px;
 }
 
 .titlebar__actions {
-  // 🔴 必须显式指定列：标题是绝对定位、不占网格单元，若让它自然排布，
-  //    三个窗口按钮会落进中间的 auto 列 —— 实测就是"按钮堆在标题上"。
+  // 🔴 必须显式指定列：标题组在中间列，右侧按钮落在第三列。
   display: flex;
   grid-column: 3;
+  gap: 2px;
+  align-items: center;
   justify-self: end;
-  height: 100%;
+}
+
+// 全局开关（主题 / 字号 / 语言）：三枚图标按钮，与窗口按钮之间留一条细分隔线
+.titlebar__tools {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  padding-right: 6px;
+  margin-right: var(--yd-space-1);
+  // 分隔线用玻璃层的通用分隔色：页眉亮边色太浅，做分组线几乎看不见
+  border-right: 1px solid var(--yd-glass-divider);
+}
+
+// 工具按钮：比窗口按钮窄一档的圆角方钮，图标用 SVG（Element Plus 图标）
+// 🔴 用复合选择器提权：基础 .titlebar__btn 定义在后，单类同权会被它覆盖。
+.titlebar__btn.titlebar__btn--tool {
+  width: 30px;
+  height: 30px;
+  font-size: var(--yd-font-md);
+  color: var(--yd-text-secondary);
+
+  &:hover {
+    color: var(--el-color-primary);
+  }
+}
+
+// 工具按钮的图标：统一 16px 方框、描边跟随 currentColor
+// 🔴 为什么是 16 而不是 15：调色盘内部有 3 个色点，15px 下抗锯齿会把点与描边糊成一块；
+//    16px 是「点之间仍留 ≥1px 空白」的最小尺寸。
+.titlebar__icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// 调色盘：内部有 3 个色点，必须比另两枚放大一档，否则 1x 屏幕下点与描边会糊成一块
+.titlebar__icon--palette {
+  width: 18px;
+  height: 18px;
+}
+
+// 语言按钮是文字图标（文A）：SVG <text> 填充 currentColor，不用描边
+.titlebar__icon--text {
+  width: 20px;
+  height: 16px;
+  font-size: 11.5px;
+  font-weight: var(--yd-weight-semibold);
+  letter-spacing: -0.4px;
+  fill: currentColor;
+  stroke: none;
 }
 
 /**
- * 窗口按钮：与系统窗口按钮同规格（宽 46px、占满标题栏高度）。
+ * 窗口按钮：Fluent 圆角方钮（40×30），与页眉的圆角语言一致。
  * 🔴 必须 no-drag：否则点击被拖拽区吞掉，按钮完全没反应。
  */
 .titlebar__btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 46px;
-  height: 100%;
+  width: 40px;
+  height: 30px;
   padding: 0;
-  // 🔴 与原生标题栏按钮对齐：App.xaml 的 WindowButtonStyle 用 Segoe MDL2 + 10 号
-  //    （见 WindowButtonStyle 的 FontSize=10）。这里是**图标字号**不是正文，
-  //    不受「正文最小 13px」约束 —— 设成 13px 会比系统按钮明显大一圈。
+  // 🔴 这是**图标字号**不是正文，不受「正文最小 13px」约束 ——
+  //    设成 13px 会比系统窗口按钮明显大一圈。
   font-size: 10px;
   line-height: 1;
   color: var(--yd-text-regular);
   cursor: default;
   background: transparent;
   border: 0;
+  border-radius: var(--yd-radius-md);
 
   transition: background-color var(--yd-dur-instant) var(--yd-ease-standard);
 
@@ -280,3 +638,4 @@ onBeforeUnmount(() => {
   background: var(--el-color-danger-dark-2);
 }
 </style>
+
