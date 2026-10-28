@@ -288,6 +288,18 @@ body {
 //    用同特异性的 `.el-table`，靠"本文件在 EP 之后加载"取胜。
 .el-table {
   --el-table-row-hover-bg-color: var(--el-fill-color);
+  // 表头与表体分层：EP 默认表头底色是 fill-color-lighter（与页面底几乎同色），
+  // 表头行看起来"浮"在数据行上方却没有边界。抬到 fill-color-light 后，
+  // 表头成为一条可辨识的带状区域（桌面软件的表头惯例）。
+  --el-table-header-bg-color: var(--el-fill-color-light);
+  --el-table-header-text-color: var(--el-text-color-regular);
+}
+
+// 卡片边界：EP 默认 --el-card-border-color 取 border-color-light（#eaedf1），
+// 与页面底 #f4f6f8 只差一档，浅色下几乎看不见边框 —— 用户感知为"内容没有容器，
+// 糊成一片"。改用 border-color（#dde1e6）：只加深一档，不引入新色值。
+.el-card {
+  --el-card-border-color: var(--el-border-color);
 }
 
 // ===========================================================================
