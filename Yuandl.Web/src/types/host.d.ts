@@ -1400,6 +1400,9 @@ export interface RawNativeApi {
 
   /** 读取宿主窗口当前状态（返回 { isMaximized }） */
   GetWindowState(): Promise<string>;
+
+  /** 以「按住标题栏」的方式拖动窗口（前端标题栏 mousedown 时调用） */
+  StartWindowDrag(): Promise<string>;
   /**
    * 取已注册的全局热键。
    *

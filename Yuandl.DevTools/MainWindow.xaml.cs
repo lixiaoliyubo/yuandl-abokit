@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
@@ -366,6 +367,15 @@ public partial class MainWindow : Window, IShellWindowActions
     {
         const int WmThemeChanged = 0x031A;
         const int WmDwmCompositionChanged = 0x031E;
+        const int WmGetMinMaxInfo = 0x0024;
+
+        // 最小尺寸兜底：窗口客户区已全部交给 WebView2，边缘缩放走
+        // WindowChrome 的自定义命中路径 —— 显式把 MinWidth/MinHeight 写进
+        // WM_GETMINMAXINFO，确保拖小到该值即止（不再依赖 WPF 的隐式处理）。
+        if (msg == WmGetMinMaxInfo)
+        {
+            EnforceMinTrackingSize(lParam);
+        }
 
         if (msg is WmThemeChanged or WmDwmCompositionChanged)
         {
@@ -374,6 +384,61 @@ public partial class MainWindow : Window, IShellWindowActions
         }
 
         return IntPtr.Zero;
+    }
+
+    /// <summary>
+    /// 把 <see cref="FrameworkElement.MinWidth"/> / <see cref="FrameworkElement.MinHeight"/>
+    /// 写进 <c>MINMAXINFO.ptMinTrackSize</c>。
+    /// </summary>
+    /// <param name="lParam">
+    /// <c>WM_GETMINMAXINFO</c> 的 <c>lParam</c>（指向 <see cref="MinMaxInfo"/>）。
+    /// </param>
+    /// <remarks>
+    /// 🔴 <c>ptMinTrackSize</c> 用**物理像素**，而 WPF 的 MinWidth/MinHeight 是 DIP ——
+    /// 高 DPI 下必须按 DPI 缩放换算，否则 150% 缩放下最小尺寸会小一圈。
+    /// </remarks>
+    private void EnforceMinTrackingSize(IntPtr lParam)
+    {
+        try
+        {
+            MinMaxInfo info = Marshal.PtrToStructure<MinMaxInfo>(lParam);
+            double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+            info.ptMinTrackSize.x = (int)Math.Ceiling(MinWidth * scale);
+            info.ptMinTrackSize.y = (int)Math.Ceiling(MinHeight * scale);
+            Marshal.StructureToPtr(info, lParam, true);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"[窗口] 设置最小尺寸失败（已忽略）：{ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// <c>MINMAXINFO</c>（只用到最小跟踪尺寸，其余字段原样保留）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 内部的点必须用 Win32 的 <c>POINT</c>（小写 <c>x</c>/<c>y</c>）自建结构，
+    /// 不能复用 <see cref="System.Windows.Point"/> —— 后者字段是大写 X/Y，
+    /// 与非托管布局对不上。
+    /// </remarks>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MinMaxInfo
+    {
+        public NativePoint ptReserved;
+        public NativePoint ptMaxSize;
+        public NativePoint ptMaxPosition;
+        public NativePoint ptMinTrackSize;
+        public NativePoint ptMaxTrackSize;
+    }
+
+    /// <summary>
+    /// Win32 <c>POINT</c>。
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int x;
+        public int y;
     }
 
     /// <summary>
@@ -454,6 +519,8 @@ public partial class MainWindow : Window, IShellWindowActions
     void IShellWindowActions.Close() => this.Close();
 
     void IShellWindowActions.HideToTray() => HideToTray();
+
+    void IShellWindowActions.StartDrag() => WindowEffects.BeginDrag(this);
 
     void IShellWindowActions.SetMinimized(bool minimized)
     {

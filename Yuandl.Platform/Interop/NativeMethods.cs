@@ -30,6 +30,28 @@ internal static class NativeMethods
     internal const int SmCyScreen = 1;
 
     // ------------------------------------------------------------------
+    // 前台拖窗（前端标题栏的拖拽：WM_NCLBUTTONDOWN + HTCAPTION）
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// <c>WM_NCLBUTTONDOWN</c> —— 在非客户区按下左键（系统据此进入拖窗模态循环）。
+    /// </summary>
+    internal const int WmNcLButtonDown = 0x00A1;
+
+    /// <summary>
+    /// <c>HTCAPTION</c> —— 命中测试结果：标题栏区域。
+    /// </summary>
+    internal const int HtCaption = 2;
+
+    /// <summary>
+    /// 释放鼠标捕获（发 WM_NCLBUTTONDOWN 前必须先释放，否则拖窗不会启动）。
+    /// </summary>
+    /// <returns>释放成功返回 <see langword="true"/>。</returns>
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool ReleaseCapture();
+
+    // ------------------------------------------------------------------
     // 全局热键（GlobalHotkeyService）
     // ------------------------------------------------------------------
 

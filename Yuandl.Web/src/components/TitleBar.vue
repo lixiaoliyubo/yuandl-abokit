@@ -52,6 +52,41 @@ async function runWindowAction(
   }
 }
 
+/**
+ * 双击检测状态。
+ *
+ * 🔴 为什么自己记时间戳而不用 `@dblclick`：拖窗走宿主模态循环，
+ *    鼠标抬起被系统消费，页面大概率收不到 click/dblclick —— 只能按
+ *    「两次 mousedown 间隔 < 400ms」自己判定。
+ */
+let lastMouseDownAt = 0;
+
+/**
+ * 标题栏按下左键 → 请宿主走系统原生拖窗；同一位置快速两次 → 最大化 / 还原。
+ *
+ * 🔴 不用 CSS `app-region: drag`：那样整片区域的鼠标事件不再派发给页面
+ *    （按钮以外的交互全失效），且不同 WebView2 运行时版本行为不一致 ——
+ *    实测在本机表现为"完全拖不动"。改由宿主执行
+ *    ReleaseCapture + WM_NCLBUTTONDOWN(HTCAPTION)，这是系统原生拖窗路径。
+ */
+function onTitlebarMouseDown(event: MouseEvent): void {
+  if (event.button !== 0) return;
+  // 按钮等交互元素自己处理点击，不触发拖窗
+  if ((event.target as HTMLElement).closest(".titlebar__btn")) return;
+
+  const now = Date.now();
+  if (now - lastMouseDownAt < 400) {
+    lastMouseDownAt = 0;
+    void runWindowAction("toggleMaximize");
+    return;
+  }
+  lastMouseDownAt = now;
+
+  void hostApi.native.startWindowDrag().catch((error: unknown) => {
+    console.warn("[TitleBar] 启动拖动失败（已忽略）：", error);
+  });
+}
+
 /** 订阅宿主推送的窗口状态；返回取消函数 */
 let unsubscribe: (() => void) | null = null;
 
@@ -80,10 +115,10 @@ onBeforeUnmount(() => {
 
 <template>
   <!--
-    🔴 整条 drag：空白处按住即可拖动窗口。
+    🔴 按下空白处 → 宿主原生拖窗（见 onTitlebarMouseDown）；双击 → 最大化/还原。
     🔴 标题用 props.title（不自己解析路由），与页签、页面标题区保持同一来源。
   -->
-  <header class="titlebar">
+  <header class="titlebar" @mousedown="onTitlebarMouseDown">
     <div class="titlebar__brand">
       <span class="yd-glyph titlebar__logo">&#xE7B8;</span>
     </div>
@@ -136,15 +171,13 @@ onBeforeUnmount(() => {
   height: var(--yd-titlebar-height);
   padding-left: var(--yd-space-3);
   user-select: none;
-  background: var(--el-bg-color);
-
-  /* 🔴 拖动区：整条可拖，按钮单独撤销 */
-  -webkit-app-region: drag;
-  app-region: drag;
+  // 透明：与下方页签行同底色（.shell 的页面底色），避免标题栏自成一条白带
+  background: transparent;
 }
 
 .titlebar__brand {
   display: flex;
+  grid-column: 1;
   align-items: center;
   justify-self: start;
   gap: var(--yd-space-2);
@@ -179,7 +212,10 @@ onBeforeUnmount(() => {
 }
 
 .titlebar__actions {
+  // 🔴 必须显式指定列：标题是绝对定位、不占网格单元，若让它自然排布，
+  //    三个窗口按钮会落进中间的 auto 列 —— 实测就是"按钮堆在标题上"。
   display: flex;
+  grid-column: 3;
   justify-self: end;
   height: 100%;
 }
@@ -200,9 +236,6 @@ onBeforeUnmount(() => {
   cursor: default;
   background: transparent;
   border: 0;
-
-  -webkit-app-region: no-drag;
-  app-region: no-drag;
 
   transition: background-color var(--yd-dur-instant) var(--yd-ease-standard);
 

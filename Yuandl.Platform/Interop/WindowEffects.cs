@@ -94,6 +94,46 @@ internal static class WindowEffects
     }
 
     /// <summary>
+    /// 以「按住标题栏」的方式拖动窗口。
+    /// </summary>
+    /// <param name="window">
+    /// 目标窗口。
+    /// </param>
+    /// <returns>
+    /// 句柄尚未创建时返回 <see langword="false"/>。
+    /// </returns>
+    /// <remarks>
+    /// <para>
+    /// <b>为什么不用 CSS 的 app-region。</b>WebView2 虽支持 <c>-webkit-app-region: drag</c>，
+    /// 但一旦使用，该区域的鼠标事件就不再派发给页面（前端拿不到 mousedown），
+    /// 而且不同运行时版本的行为并不一致。改为前端在 mousedown 时调一次桥接，
+    /// 由宿主走标准的 <c>ReleaseCapture + WM_NCLBUTTONDOWN(HTCAPTION)</c>：
+    /// 这是系统原生的拖窗路径，贴边分屏、高 DPI、多显示器全部由系统处理。
+    /// </para>
+    /// <para>
+    /// 🔴 <c>SendMessage</c> 会进入系统的<b>模态拖窗循环</b>，直到用户松开鼠标才返回 ——
+    /// 调用方（桥接方法）在整个拖动过程中是阻塞的，这是预期行为。
+    /// </para>
+    /// </remarks>
+    public static bool BeginDrag(Window window)
+    {
+        IntPtr handle = new WindowInteropHelper(window).Handle;
+        if (handle == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        // 先释放捕获：不释放的话系统不会把这次点击当成"开始拖动标题栏"
+        NativeMethods.ReleaseCapture();
+        NativeMethods.SendMessage(
+            handle,
+            NativeMethods.WmNcLButtonDown,
+            (IntPtr)NativeMethods.HtCaption,
+            IntPtr.Zero);
+        return true;
+    }
+
+    /// <summary>
     /// 系统画的边框线 / 圆角随主题明暗 —— 不设的话暗色窗体边缘会有一圈浅色描边。
     /// </summary>
     private static void ApplyDarkMode(IntPtr handle, bool dark)

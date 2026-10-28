@@ -39,6 +39,15 @@ internal interface IShellWindowActions
     void HideToTray();
 
     /// <summary>
+    /// 以「按住标题栏」的方式拖动窗口。
+    /// </summary>
+    /// <remarks>
+    /// 前端标题栏由 WebView2 绘制，无法用 CSS app-region（那样会吞掉页面鼠标事件，
+    /// 且各运行时版本行为不一）—— 改为 mousedown 时请宿主走系统原生拖窗路径。
+    /// </remarks>
+    void StartDrag();
+
+    /// <summary>
     /// 最小化 / 从最小化恢复。
     /// </summary>
     /// <remarks>
@@ -2280,6 +2289,31 @@ public sealed partial class NativeBridge
         }
 
         return BridgeResult.OkJson(new { action = normalized, isMaximized = _window.IsMaximized });
+    }
+
+    /// <summary>
+    /// 以「按住标题栏」的方式拖动窗口（前端标题栏 mousedown 时调用）。
+    /// </summary>
+    /// <returns>统一响应；<c>data</c> 为 <c>{ dragging }</c>。</returns>
+    /// <remarks>
+    /// 🔴 调用会**阻塞到用户松开鼠标**：宿主走的是系统模态拖窗循环
+    /// （ReleaseCapture + WM_NCLBUTTONDOWN/HTCAPTION），这是预期行为，
+    /// 前端不应等它的返回值再做任何事。
+    /// </remarks>
+    public Task<string> StartWindowDrag()
+    {
+        try
+        {
+            _dispatcher.Invoke(() => _window.StartDrag());
+            return Task.FromResult(BridgeResult.OkJson(new { dragging = true }));
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error(ex, "[窗口] 启动拖动失败");
+            return Task.FromResult(
+                BridgeResult.FailJson("DragFailed", ex.Message, "pages.host.detail.writeFailed",
+                    new { detail = ex.Message }));
+        }
     }
 
     /// <summary>

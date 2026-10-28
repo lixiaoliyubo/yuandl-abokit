@@ -1023,6 +1023,20 @@ export const hostApi = {
     },
 
     /**
+     * 以「按住标题栏」的方式拖动窗口。
+     *
+     * 🔴 宿主侧走系统模态拖窗循环，**Promise 会一直挂到用户松开鼠标**才 resolve；
+     * 调用方不要 await 它去做后续逻辑（这里不返回数据，只表示已启动）。
+     */
+    async startWindowDrag(): Promise<{ dragging: boolean }> {
+      return invokeDomain<{ dragging: boolean }>(
+        "native",
+        "StartWindowDrag",
+        [],
+      );
+    },
+
+    /**
      * 开始键鼠录制（MouseKeyPage）。
      *
      * 宿主装上 `WH_MOUSE_LL` / `WH_KEYBOARD_LL` 两个全局低层钩子；用户操作的是
