@@ -1101,7 +1101,14 @@ public async Task<string> ServiceSetStartMode(string name, string mode)
 > 🔴 **「延迟自动」是两个独立配置项**：`ChangeServiceConfig` 改启动类型、`ChangeServiceConfig2` 单独设延迟标志，  
 > 切回手动/禁用时必须**清掉**延迟标志，否则会出现「手动但仍延迟」的错配。  
 > `ChangeServiceConfig2` 的 InfoLevel：`SERVICE_CONFIG_DESCRIPTION(1)` /  
-> `SERVICE_CONFIG_DISPLAY_NAME(2)` / `SERVICE_CONFIG_DELAYED_AUTO_START_INFO(3)`。
+> `SERVICE_CONFIG_DELAYED_AUTO_START_INFO(3)`。
+>
+> 🔴🔴 **`ChangeServiceConfig2` 没有「显示名」这个 InfoLevel**（实测踩坑，2026-10-28）：  
+> `2` 号是 `SERVICE_CONFIG_FAILURE_ACTIONS`，它按 `SERVICE_FAILURE_ACTIONSW` 解析 `lpInfo`。  
+> 曾把它当显示名用（传一个只有单个字符串指针的结构）→ 原生层按大结构体读栈上垃圾 →  
+> **访问违例，进程当场崩溃、无托管异常、无日志**（「一改服务就闪退」的真凶）。  
+> 改显示名只能走 **`ChangeServiceConfigW` 的最后一个参数 `lpDisplayName`**；  
+> 该函数共 **11 个参数**，托管声明漏一个同样会崩（x64 下原生从栈上读垃圾当指针）。
 
 1. `ServiceCreate`：创建服务。
 

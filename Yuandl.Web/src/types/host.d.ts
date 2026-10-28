@@ -2950,9 +2950,18 @@ export interface WinServiceCreateOptions {
 
 /** 计划任务条目（native.TaskList） */
 export interface WinTaskItem {
+  /** 任务名（叶子名，不含文件夹） */
   name: string;
+  /** 任务所在文件夹，根为 `\` */
+  location: string;
+  /** 下次触发时间；从不运行时为空串 */
   nextRun: string;
+  /** 触发器类型稳定标识（逗号分隔，如 `Daily,Logon`）；未知时为空串 */
+  triggers: string;
+  /** 状态稳定标识：Ready / Running / Disabled / Queued / Unknown */
   status: string;
+  /** 任务自带的描述（任务属性里的「描述」栏），可能为空串；悬停提示用 */
+  description: string;
 }
 
 /** native.ServiceAction / TaskAction 的结果 */

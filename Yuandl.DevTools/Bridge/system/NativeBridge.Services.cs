@@ -178,13 +178,17 @@ public sealed partial class NativeBridge
                 return Task.FromResult(MapWin32Error(err, "ServiceSetStartModeFailed", "OpenService"));
             }
 
+            DiagLog($"ServiceSetStartMode 开始：name={name} mode={mode} → startType={startType} delayed={delayed}");
+
             // 先改启动类型，再单独设「延迟自动」标志 —— 二者是两个独立的注册表值。
             bool ok = ServiceInterop.ChangeServiceConfig(
                 svc,
                 ServiceInterop.ServiceNoChange,
                 startType,
                 ServiceInterop.ServiceNoChange,
-                null, null, IntPtr.Zero, null, null, null);
+                null, null, IntPtr.Zero, null, null, null,
+                null); // lpDisplayName —— 不改；🔴 此参数不能漏（见 ServiceInterop 注释）
+            DiagLog($"ServiceSetStartMode ← ChangeServiceConfig(ok={ok})");
 
             if (ok && delayed)
             {
@@ -272,29 +276,40 @@ public sealed partial class NativeBridge
                 return Task.FromResult(MapWin32Error(err, "ServiceUpdateFailed", "OpenService"));
             }
 
-            // 显示名与描述走 ChangeServiceConfig2（与启动类型是两类不同的配置项）
+            DiagLog($"ServiceUpdate 开始：name={serviceName} displayName={Truncate(options.DisplayName, 80)} " +
+                    $"descLen={options.Description?.Length} startMode={options.StartMode}");
+
+            // 显示名走 ChangeServiceConfig 的 lpDisplayName；描述走 ChangeServiceConfig2(DESCRIPTION)
             if (options.DisplayName is not null)
             {
-                TrySetServiceDisplayName(svc, options.DisplayName.Trim());
+                DiagLog("ServiceUpdate → ChangeServiceConfig(lpDisplayName)");
+                bool nameOk = TrySetServiceDisplayName(svc, options.DisplayName.Trim());
+                DiagLog($"ServiceUpdate ← ChangeServiceConfig(lpDisplayName) = {nameOk} (err={Marshal.GetLastWin32Error()})");
             }
 
             if (options.Description is not null)
             {
+                DiagLog("ServiceUpdate → ChangeServiceConfig2(DESCRIPTION)");
                 TrySetServiceDescription(svc, options.Description.Trim());
+                DiagLog("ServiceUpdate ← ChangeServiceConfig2(DESCRIPTION)");
             }
 
             string startType = options.StartMode?.Trim().ToLowerInvariant() ?? string.Empty;
             if (hasStartMode && TryMapStartMode(options.StartMode, out uint startTypeValue, out bool delayed))
             {
+                DiagLog($"ServiceUpdate → ChangeServiceConfig(startType={startTypeValue})");
                 bool ok = ServiceInterop.ChangeServiceConfig(
                     svc,
                     ServiceInterop.ServiceNoChange,
                     startTypeValue,
                     ServiceInterop.ServiceNoChange,
-                    null, null, IntPtr.Zero, null, null, null);
+                    null, null, IntPtr.Zero, null, null, null,
+                    null); // lpDisplayName —— 不改；🔴 此参数不能漏（见 ServiceInterop 注释）
+                DiagLog($"ServiceUpdate ← ChangeServiceConfig(ok={ok})");
 
                 if (ok)
                 {
+                    DiagLog($"ServiceUpdate → ChangeServiceConfig2(DELAYED_AUTO_START={delayed})");
                     SetDelayedAutoStart(svc, delayed);
                 }
                 else
@@ -308,6 +323,7 @@ public sealed partial class NativeBridge
 
             ServiceInterop.CloseServiceHandle(svc);
             ServiceInterop.CloseServiceHandle(scm);
+            DiagLog("ServiceUpdate 完成");
 
             return Task.FromResult(BridgeResult.OkJson(new { ok = true, startType }));
         }
@@ -390,6 +406,7 @@ public sealed partial class NativeBridge
             //    服务能建出来但一启动就失败（Windows 服务的 ImagePath 约定）。
             string imagePath = binPath.Contains(' ') ? $"\"{binPath}\"" : binPath;
 
+            DiagLog($"ServiceCreate → CreateService(name={serviceName} startType={startType} binPath={Truncate(imagePath, 120)})");
             IntPtr svc = ServiceInterop.CreateService(
                 scm,
                 serviceName,
@@ -487,37 +504,575 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 列出全部计划任务（schtasks /query /fo csv，过滤系统文件夹行）。
+    /// 列出全部计划任务。
     /// </summary>
+    /// <remarks>
+    /// 🔴 <b>首选 Task Scheduler COM（<c>Schedule.Service</c>），不再解析 schtasks 文本</b>。
+    ///    <c>schtasks /query /fo csv</c> 的输出**没有稳定契约**：列数、列序、表头语言、
+    ///    编码都随 Windows 版本与系统区域变化。按固定列号取字段已经踩过两次：
+    ///    <list type="bullet">
+    ///      <item>取到主机名当任务名 → 每行同名，界面看起来「大量重复项」；</item>
+    ///      <item>按「第 N 列必须以 \ 开头」过滤 → 结构一变就一行都匹配不上 → 列表空。</item>
+    ///    </list>
+    ///    COM 接口给的是结构化数据（<c>Path</c> / <c>State</c> 枚举 / <c>NextRunTime</c>），
+    ///    与语言、编码、列序完全无关，也不会有重复行。
+    ///    只有在 COM 枚举失败或返回空时才回退到 schtasks 文本解析（兜底，不再是主路径）。
+    /// </remarks>
     /// <returns>
-    /// BridgeResult JSON：<c>{ tasks: [{ name, nextRun, status }] }</c>
+    /// BridgeResult JSON：<c>{ tasks: [{ name, location, nextRun, triggers, status }] }</c>
     /// </returns>
     public async Task<string> TaskList()
     {
         try
         {
-            (int code, string stdout, string err) = await RunSchtasks("/query /fo csv");
-            if (code != 0)
+            List<TaskEntry> tasks;
+            try
             {
-                return BridgeResult.FailJson("TaskListFailed", err!, "pages.host.detail.failed", new { detail = err });
+                // COM 调用放到线程池：Schedule.Service 的枚举可能几百毫秒，
+                // 不能压住 UI 线程（否则切 tab 会明显卡顿）。
+                tasks = await Task.Run(EnumerateTasksViaCom);
+                DiagLog($"TaskList: COM 枚举 {tasks.Count} 条");
+            }
+            catch (Exception comEx)
+            {
+                DiagLog($"TaskList: COM 枚举失败（{comEx.GetType().Name}: {comEx.Message}），回退 schtasks");
+                tasks = await EnumerateTasksViaSchtasks();
             }
 
-            var tasks = ParseCsvLines(stdout)
-                .Where(row => row.Count >= 3 && !string.IsNullOrWhiteSpace(row[2]))
-                .Select(row => new
-                {
-                    name = row[0].TrimStart('\\'),
-                    nextRun = row[1],
-                    status = row[2],
-                })
-                .ToList();
+            if (tasks.Count == 0)
+            {
+                DiagLog("TaskList: COM 结果为空，尝试 schtasks 兜底");
+                tasks = await EnumerateTasksViaSchtasks();
+            }
 
-            return BridgeResult.OkJson(new { tasks });
+            return BridgeResult.OkJson(new
+            {
+                tasks = tasks
+                    .OrderBy(t => t.Location, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
+                    .Select(t => new
+                    {
+                        name = t.Name,
+                        location = t.Location,
+                        nextRun = t.NextRun,
+                        triggers = t.Triggers,
+                        status = t.Status,
+                        description = t.Description,
+                    })
+                    .ToList(),
+            });
         }
         catch (Exception ex)
         {
+            DiagLog($"TaskList: 异常 {ex}");
             return BridgeResult.FailJson("TaskListFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
+    }
+
+    /// <summary>
+    /// 计划任务条目（宿主内部 DTO）。
+    /// </summary>
+    /// <param name="Name">
+    /// 任务名（叶子名，不含文件夹）。
+    /// </param>
+    /// <param name="Location">
+    /// 任务所在文件夹，根为 <c>\</c>。
+    /// </param>
+    /// <param name="NextRun">
+    /// 下次触发时间；从不运行时为空串。
+    /// </param>
+    /// <param name="Triggers">
+    /// 触发器类型稳定标识（逗号分隔），如 <c>Daily,Logon</c>；未知时为空串。
+    /// </param>
+    /// <param name="Status">
+    /// 状态稳定标识（Ready/Running/Disabled/Queued/Unknown）。
+    /// </param>
+    /// <param name="Description">
+    /// 任务描述（任务属性里「描述」栏的原文，可能为空）；界面悬停提示用。
+    /// </param>
+    private sealed record TaskEntry(
+        string Name,
+        string Location,
+        string NextRun,
+        string Triggers,
+        string Status,
+        string Description);
+
+    /// <summary>
+    /// 通过 Task Scheduler COM 递归枚举所有文件夹下的计划任务。
+    /// </summary>
+    /// <returns>
+    /// <see cref="TaskEntry"/> 列表。
+    /// </returns>
+    /// <remarks>
+    /// 用 <see langword="dynamic"/> 直连 COM，避免为 ITaskService 一整套双接口
+    /// （ITaskService / ITaskFolder / IRegisteredTask / 两个集合）写上百行
+    /// <c>ComImport</c> 声明 —— 这里只读几个字段，动态绑定足够且不易写错 vtable 顺序。
+    /// </remarks>
+    private static List<TaskEntry> EnumerateTasksViaCom()
+    {
+        var result = new List<TaskEntry>();
+
+        Type? comType = Type.GetTypeFromProgID("Schedule.Service");
+        if (comType is null)
+        {
+            throw new InvalidOperationException("Schedule.Service 未注册");
+        }
+
+        dynamic service = Activator.CreateInstance(comType)!;
+        service.Connect();
+        CollectTasksFromFolder(service.GetFolder("\\"), result);
+        return result;
+    }
+
+    /// <summary>
+    /// 递归收集一个任务文件夹（及其子文件夹）下的全部任务。
+    /// </summary>
+    /// <param name="folder">
+    /// COM 的 <c>ITaskFolder</c>。
+    /// </param>
+    /// <param name="sink">
+    /// 结果收集器。
+    /// </param>
+    private static void CollectTasksFromFolder(dynamic folder, List<TaskEntry> sink)
+    {
+        // GetTasks(1) —— 1 = TASK_ENUM_HIDDEN，隐藏任务也要（用户点了「显示隐藏」才过滤）
+        dynamic tasks = folder.GetTasks(1);
+        int count = (int)tasks.Count;
+        for (int i = 1; i <= count; i++) // COM 集合是 1-based
+        {
+            dynamic task = tasks.Item(i);
+            // 任务全路径形如 Microsoft\Windows\Foo\Bar（已去首反斜杠）
+            string fullPath = ((string)task.Path).TrimStart('\\');
+            (string location, string name) = SplitTaskPath(fullPath);
+            var next = (DateTime)task.NextRunTime;
+            // 从不运行的任务 NextRunTime 是 1899-12-30，显示成空而不是这个鬼日期
+            string nextText = next.Year < 1980 ? string.Empty : next.ToString("yyyy-MM-dd HH:mm");
+            sink.Add(new TaskEntry(
+                name,
+                location,
+                nextText,
+                DescribeTriggers(task),
+                TaskStateText((int)task.State),
+                DescribeTask(task)));
+        }
+
+        dynamic subFolders = folder.GetFolders(0);
+        int folderCount = (int)subFolders.Count;
+        for (int i = 1; i <= folderCount; i++)
+        {
+            CollectTasksFromFolder(subFolders.Item(i), sink);
+        }
+    }
+
+    /// <summary>
+    /// 把任务全路径拆成「位置（所在文件夹）」与「任务名」。
+    /// </summary>
+    /// <param name="fullPath">
+    /// 去掉首反斜杠的任务全路径，如 <c>Microsoft\Windows\Foo\Bar</c>。
+    /// </param>
+    /// <returns>
+    /// （位置、任务名）；根目录任务的位置为 <c>\</c>。
+    /// </returns>
+    /// <remarks>
+    /// 界面要分两列显示「任务名」和「位置」，所以这里先拆开，
+    /// 免得前端再按反斜杠切一次（同一份逻辑放两端必然漂移）。
+    /// </remarks>
+    private static (string Location, string Name) SplitTaskPath(string fullPath)
+    {
+        int cut = fullPath.LastIndexOf('\\');
+        if (cut < 0)
+        {
+            return ("\\", fullPath);
+        }
+
+        return ("\\" + fullPath[..cut], fullPath[(cut + 1)..]);
+    }
+
+    /// <summary>
+    /// 读取任务自带的描述（任务属性里的「描述」栏）。
+    /// </summary>
+    /// <param name="task">
+    /// COM 的 <c>IRegisteredTask</c>。
+    /// </param>
+    /// <returns>
+    /// 单行化后的描述文本，最长 300 字；没有描述或读取失败时为空串。
+    /// </returns>
+    /// <remarks>
+    /// 界面上「任务名」只显示叶子名（如 <c>DouyinGuard</c>），用户看不出这条任务是干什么的；
+    /// 悬停提示需要任务作者自己写的描述。描述里可能带换行，统一压成空格，
+    /// 免得提示气泡被撑成一大块。读取失败按「没有描述」处理，不影响其它字段。
+    /// </remarks>
+    private static string DescribeTask(dynamic task)
+    {
+        try
+        {
+            string raw = (string)task.Definition.RegistrationInfo.Description ?? string.Empty;
+            string flat = raw.Replace("\r", " ").Replace("\n", " ").Trim();
+            while (flat.Contains("  ", StringComparison.Ordinal))
+            {
+                flat = flat.Replace("  ", " ", StringComparison.Ordinal);
+            }
+
+            return Truncate(flat, 300);
+        }
+        catch (Exception ex)
+        {
+            DiagLog($"TaskList: 读取任务描述失败（{(string)task.Path}）：{ex.GetType().Name}");
+            return string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// 汇总一个任务的触发器类型，供界面「触发器」列显示。
+    /// </summary>
+    /// <param name="task">
+    /// COM 的 <c>IRegisteredTask</c>。
+    /// </param>
+    /// <returns>
+    /// 逗号分隔的稳定标识（如 <c>Daily,Logon</c>）；读不到定义时返回空串。
+    /// </returns>
+    /// <remarks>
+    /// 🔴 <b>只回稳定英文标识，不回本地化文案</b>（与状态列、错误码同一治理方向）：
+    /// 界面用 <c>pages.winServices.taskTrigger.*</c> 词条渲染，宿主不产生中文。
+    /// 读 <c>Definition</c> 对个别受保护/损坏的任务会抛错，异常就地吞掉 ——
+    /// 一个任务读不到触发器不该让整张列表失败。
+    /// </remarks>
+    private static string DescribeTriggers(dynamic task)
+    {
+        try
+        {
+            dynamic triggers = task.Definition.Triggers;
+            int count = (int)triggers.Count;
+            var parts = new List<string>(count);
+            for (int i = 1; i <= count; i++)
+            {
+                string text = TriggerTypeText((int)triggers.Item(i).Type);
+                if (!parts.Contains(text)) parts.Add(text);
+            }
+
+            return string.Join(",", parts);
+        }
+        catch (Exception ex)
+        {
+            DiagLog($"TaskList: 读取触发器失败（{(string)task.Path}）：{ex.GetType().Name}");
+            return string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// 把 COM 的触发器类型枚举值翻成稳定英文标识。
+    /// </summary>
+    /// <param name="type">
+    /// <c>TASK_TRIGGER_TYPE2</c> 值。
+    /// </param>
+    /// <returns>
+    /// <c>Event</c> / <c>Once</c> / <c>Daily</c> / <c>Weekly</c> / <c>Monthly</c> /
+    /// <c>MonthlyDow</c> / <c>Idle</c> / <c>Registration</c> / <c>Boot</c> / <c>Logon</c> /
+    /// <c>SessionStateChange</c> / <c>Custom</c>。
+    /// </returns>
+    private static string TriggerTypeText(int type) => type switch
+    {
+        0 => "Event",
+        1 => "Once",
+        2 => "Daily",
+        3 => "Weekly",
+        4 => "Monthly",
+        5 => "MonthlyDow",
+        6 => "Idle",
+        7 => "Registration",
+        8 => "Boot",
+        9 => "Logon",
+        10 => "SessionStateChange",
+        _ => "Custom",
+    };
+
+    /// <summary>
+    /// 把 COM 的任务状态枚举值翻成稳定英文标识。
+    /// </summary>
+    /// <param name="state">
+    /// <c>TASK_STATE</c> 值：0 未知 / 1 禁用 / 2 排队 / 3 就绪 / 4 运行中。
+    /// </param>
+    /// <returns>
+    /// <c>Disabled</c> / <c>Queued</c> / <c>Ready</c> / <c>Running</c> / <c>Unknown</c>。
+    /// </returns>
+    /// <remarks>
+    /// 🔴 <b>回稳定英文标识而不是本地化文案</b>：界面文案归 i18n 词条渲染，
+    /// 宿主只提供可判定的枚举名（与快捷键、错误码同一治理方向）。
+    /// </remarks>
+    private static string TaskStateText(int state) => state switch
+    {
+        1 => "Disabled",
+        2 => "Queued",
+        3 => "Ready",
+        4 => "Running",
+        _ => "Unknown",
+    };
+
+    /// <summary>
+    /// 回退路径：解析 <c>schtasks /query /fo csv</c> 的文本输出。
+    /// </summary>
+    /// <returns>
+    /// （任务全路径名、下次运行时间、状态）列表。
+    /// </returns>
+    /// <remarks>
+    /// 只在 COM 不可用时使用。按内容定位列（任务名一定以 <c>\</c> 开头），
+    /// 不假设列数；一行都识别不出来时退化为「首列=任务名」，宁可字段错位也不给空列表。
+    /// schtasks 的文本里没有触发器信息，该字段留空（界面显示「—」）。
+    /// </remarks>
+    private static async Task<List<TaskEntry>> EnumerateTasksViaSchtasks()
+    {
+        var tasks = new List<TaskEntry>();
+        (int code, string stdout, string err) = await RunSchtasks("/query /fo csv");
+        if (code != 0)
+        {
+            DiagLog($"TaskList(schtasks): 退出码 {code}，stderr={Truncate(err, 300)}");
+            return tasks;
+        }
+
+        List<List<string>> rows = ParseCsvLines(stdout);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (List<string> row in rows)
+        {
+            (string Name, string NextRun, string Status)? parsed = TryParseTaskRow(row);
+            if (parsed is null) continue;
+            (string location, string name) = SplitTaskPath(parsed.Value.Name);
+            if (seen.Add(parsed.Value.Name))
+            {
+                tasks.Add(new TaskEntry(name, location, parsed.Value.NextRun, string.Empty, parsed.Value.Status, string.Empty));
+            }
+        }
+
+        if (tasks.Count == 0)
+        {
+            foreach (List<string> row in rows.Skip(1))
+            {
+                if (row.Count < 2 || string.IsNullOrWhiteSpace(row[0])) continue;
+                string fullPath = row[0].TrimStart('\\');
+                if (!seen.Add(fullPath)) continue;
+                (string location, string name) = SplitTaskPath(fullPath);
+                tasks.Add(new TaskEntry(name, location, row[1].Trim(), string.Empty, row[row.Count - 1].Trim(), string.Empty));
+            }
+        }
+
+        // 最后一道兜底：结构完全认不出来时，也把「有内容的首列」当任务名交出去 ——
+        // 宁可字段不全，也不给用户一个空白列表（空白列表无法判断是"没有任务"还是"解析失败"）。
+        if (tasks.Count == 0)
+        {
+            foreach (List<string> row in rows.Skip(1))
+            {
+                string first = row.FirstOrDefault(c => !string.IsNullOrWhiteSpace(c))?.Trim() ?? string.Empty;
+                if (first.Length == 0) continue;
+                string fullPath = first.TrimStart('\\');
+                if (!seen.Add(fullPath)) continue;
+                (string location, string name) = SplitTaskPath(fullPath);
+                tasks.Add(new TaskEntry(name, location, string.Empty, string.Empty, "Unknown", string.Empty));
+            }
+        }
+
+        DiagLog(
+            $"TaskList(schtasks): stdout {stdout.Length} 字符 / {rows.Count} 行 → {tasks.Count} 条；" +
+            $"首行=[{Truncate(rows.FirstOrDefault() is { } r0 ? string.Join(" | ", r0) : string.Empty, 240)}]");
+
+        return tasks;
+    }
+
+    /// <summary>
+    /// 从一行 CSV 里解析出（任务名、下次运行时间、状态）；不是任务行时返回 <see langword="null"/>。
+    /// </summary>
+    /// <param name="row">
+    /// 一行 CSV 的字段集合。
+    /// </param>
+    /// <returns>
+    /// 解析结果；表头 / 提示行 / 结构不符时返回 <see langword="null"/>。
+    /// </returns>
+    private static (string Name, string NextRun, string Status)? TryParseTaskRow(List<string> row)
+    {
+        for (int i = 0; i + 2 < row.Count; i++)
+        {
+            string cell = row[i].Trim();
+            // 任务名以单个反斜杠开头且不止一个字符（排除空路径、目录行）
+            if (cell.Length > 1 && cell[0] == '\\')
+            {
+                return (cell.TrimStart('\\'), row[i + 1].Trim(), row[i + 2].Trim());
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 截断过长的诊断文本，避免日志被单行撑爆。
+    /// </summary>
+    /// <param name="text">
+    /// 原始文本。
+    /// </param>
+    /// <param name="max">
+    /// 最大保留字符数。
+    /// </param>
+    /// <returns>
+    /// 截断后的文本。
+    /// </returns>
+    private static string Truncate(string? text, int max)
+    {
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+        return text.Length <= max ? text : text[..max] + "…";
+    }
+
+    /// <summary>
+    /// 同步追加写诊断日志（<c>logs/bridge-diag.log</c>）。
+    /// </summary>
+    /// <param name="message">
+    /// 日志正文。
+    /// </param>
+    /// <remarks>
+    /// 🔴 <b>为什么不用 NLog 写这种日志</b>：<c>nlog.config</c> 的 target 是
+    /// <c>async="true"</c>（异步批量刷盘），进程被原生访问违例直接杀掉时
+    /// <b>缓冲区里的最后几条日志会全部丢失</b> —— 正是「崩溃了却一条日志都没有」的原因。
+    /// 这里用 <see cref="File.AppendAllText(string, string)"/> 同步落盘：
+    /// 崩溃前写下的每一步都留在磁盘上，据此可以定位崩在哪一步 P/Invoke。
+    /// 写日志本身失败不影响业务（安装目录不可写时静默跳过）。
+    /// </remarks>
+    private static void DiagLog(string message)
+    {
+        try
+        {
+            string dir = Path.Combine(AppContext.BaseDirectory, "logs");
+            Directory.CreateDirectory(dir);
+            File.AppendAllText(
+                Path.Combine(dir, "bridge-diag.log"),
+                $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}|{message}{Environment.NewLine}",
+                System.Text.Encoding.UTF8);
+        }
+        catch
+        {
+            // 日志不可写不是业务错误
+        }
+    }
+
+    /// <summary>
+    /// 宿主桥接自检（命令行 <c>--selftest</c> 触发）：不开窗口，直接跑一遍
+    /// 「计划任务枚举」与「服务配置改动」这两条最危险的路径，把结果写进
+    /// <c>logs/selftest.log</c>。
+    /// </summary>
+    /// <returns>
+    /// 自检报告文本。
+    /// </returns>
+    /// <remarks>
+    /// 🔴 <b>为什么需要它</b>：这两条路径的故障形态是「进程被原生访问违例直接杀掉」——
+    ///    没有托管异常、没有 NLog（异步 target 丢缓冲）、Windows 事件日志也常常没有记录。
+    ///    有了这个入口就能在**不开界面**的情况下复现与定位（也能在 CI/命令行里跑）。
+    /// </remarks>
+    internal static string RunSelfTest()
+    {
+        // 逐行同步落盘：任何一步崩溃（原生访问违例直接杀进程）都能留下崩之前走到哪
+        var sb = new System.Text.StringBuilder();
+
+        void Emit(string line)
+        {
+            sb.AppendLine(line);
+            try
+            {
+                string dir = Path.Combine(AppContext.BaseDirectory, "logs");
+                Directory.CreateDirectory(dir);
+                File.AppendAllText(Path.Combine(dir, "selftest.log"), line + Environment.NewLine, System.Text.Encoding.UTF8);
+            }
+            catch
+            {
+                // 写不出来也要把内存里的报告带回去
+            }
+        }
+
+        Emit($"=== Yuandl.DevTools selftest {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===");
+        Emit($"[env] x64={Environment.Is64BitProcess} elevated={ElevationHelper.IsElevated()}");
+
+        // ---- 1) 计划任务：COM 枚举 ----
+        try
+        {
+            List<TaskEntry> tasks = EnumerateTasksViaCom();
+            Emit($"[tasks/COM] 枚举 {tasks.Count} 条");
+            foreach (TaskEntry t in tasks.Take(5))
+            {
+                string desc = t.Description.Length == 0 ? "（空）" : Truncate(t.Description, 40);
+                Emit($"    - {t.Location} | {t.Name} | {t.NextRun} | {t.Triggers} | {t.Status} | 描述={desc}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Emit($"[tasks/COM] 失败：{ex.GetType().Name}: {ex.Message}");
+        }
+
+        // ---- 2) 服务配置：真打 SCM（全部 NoChange / 写回原显示名，不改任何配置）----
+        IntPtr scm = IntPtr.Zero;
+        IntPtr svc = IntPtr.Zero;
+        try
+        {
+            const string probe = "Spooler";
+            Emit("[svc] → OpenSCManager");
+            scm = ServiceInterop.OpenSCManager(null, null, ServiceInterop.ScManagerAllAccess);
+            Emit($"[svc] ← OpenSCManager = 0x{scm.ToInt64():X} (err={Marshal.GetLastWin32Error()})");
+
+            if (scm != IntPtr.Zero)
+            {
+                Emit($"[svc] → OpenService({probe})");
+                svc = ServiceInterop.OpenService(scm, probe, ServiceInterop.ServiceChangeConfig);
+                Emit($"[svc] ← OpenService = 0x{svc.ToInt64():X} (err={Marshal.GetLastWin32Error()})");
+            }
+
+            if (svc != IntPtr.Zero)
+            {
+                Emit("[svc] → ChangeServiceConfig(全部 NoChange)");
+                bool ok = ServiceInterop.ChangeServiceConfig(
+                    svc,
+                    ServiceInterop.ServiceNoChange,
+                    ServiceInterop.ServiceNoChange,
+                    ServiceInterop.ServiceNoChange,
+                    null, null, IntPtr.Zero, null, null, null, null);
+                Emit($"[svc] ← ChangeServiceConfig = {ok} (err={Marshal.GetLastWin32Error()})");
+
+                // 显示名写回原值：验证 lpDisplayName 参数封送，且不产生实际变更
+                string currentDisplayName = new ServiceController(probe).DisplayName;
+                Emit("[svc] → ChangeServiceConfig(lpDisplayName 写回原值)");
+                bool nameOk = TrySetServiceDisplayName(svc, currentDisplayName);
+                Emit($"[svc] ← ChangeServiceConfig(lpDisplayName) = {nameOk} (err={Marshal.GetLastWin32Error()})；displayName={currentDisplayName}");
+
+                // 描述写回原值（原值从注册表 Description 读，写回等于不变）：
+                // 验证 ChangeServiceConfig2 + SERVICE_DESCRIPTIONW 结构体封送
+                string currentDescription =
+                    Registry.GetValue($@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\{probe}", "Description", null) as string
+                    ?? string.Empty;
+                Emit($"[svc] → ChangeServiceConfig2(DESCRIPTION 写回原值, len={currentDescription.Length})");
+                TrySetServiceDescription(svc, currentDescription);
+                Emit("[svc] ← ChangeServiceConfig2(DESCRIPTION) 未崩溃");
+
+                // 刻意**不**在自检里改「延迟自动」标志：那是真实配置变更，
+                // 自检只验证封送不验证语义，不做任何有副作用的写入。
+            }
+        }
+        catch (Exception ex)
+        {
+            Emit($"[svc] 失败：{ex.GetType().Name}: {ex.Message}");
+        }
+        finally
+        {
+            if (svc != IntPtr.Zero) ServiceInterop.CloseServiceHandle(svc);
+            if (scm != IntPtr.Zero) ServiceInterop.CloseServiceHandle(scm);
+        }
+
+        // ---- 3) 服务列表 ----
+        try
+        {
+            int count = ServiceController.GetServices().Length;
+            Emit($"[svc/list] 枚举 {count} 个服务");
+        }
+        catch (Exception ex)
+        {
+            Emit($"[svc/list] 失败：{ex.GetType().Name}: {ex.Message}");
+        }
+
+        Emit("=== selftest 结束（能读到这一行说明全程未崩溃）===");
+        return sb.ToString();
     }
 
     /// <summary>
@@ -770,27 +1325,32 @@ public sealed partial class NativeBridge
     /// <param name="displayName">
     /// 显示名。
     /// </param>
-    private static void TrySetServiceDisplayName(IntPtr service, string displayName)
+    /// <returns>
+    /// 是否成功。
+    /// </returns>
+    /// <remarks>
+    /// 🔴 <b>显示名只能走 <c>ChangeServiceConfig</c> 的 <c>lpDisplayName</c>（最后一个参数）</b>。
+    ///    这里曾错误地用 <c>ChangeServiceConfig2(2, …)</c> —— 2 号其实是
+    ///    <c>SERVICE_CONFIG_FAILURE_ACTIONS</c>，它按 <c>SERVICE_FAILURE_ACTIONSW</c> 解析传入指针，
+    ///    于是把「只有一个字符串指针的结构」当大结构体读 → 原生访问违例 →
+    ///    <b>进程当场崩溃且没有任何托管异常可捕获</b>（这就是「一改服务就闪退、无日志」的真凶）。
+    /// </remarks>
+    private static bool TrySetServiceDisplayName(IntPtr service, string displayName)
     {
-        IntPtr text = IntPtr.Zero;
-        IntPtr buffer = IntPtr.Zero;
         try
         {
-            text = Marshal.StringToHGlobalUni(displayName);
-            var info = new ServiceInterop.ServiceDisplayName { DisplayName = text };
-            int size = Marshal.SizeOf<ServiceInterop.ServiceDisplayName>();
-            buffer = Marshal.AllocHGlobal(size);
-            Marshal.StructureToPtr(info, buffer, false);
-            ServiceInterop.ChangeServiceConfig2(service, ServiceInterop.ServiceConfigDisplayName, buffer);
+            return ServiceInterop.ChangeServiceConfig(
+                service,
+                ServiceInterop.ServiceNoChange,
+                ServiceInterop.ServiceNoChange,
+                ServiceInterop.ServiceNoChange,
+                null, null, IntPtr.Zero, null, null, null,
+                displayName);
         }
         catch
         {
             // 显示名写不进去不影响其余字段生效
-        }
-        finally
-        {
-            if (buffer != IntPtr.Zero) Marshal.FreeHGlobal(buffer);
-            if (text != IntPtr.Zero) Marshal.FreeHGlobal(text);
+            return false;
         }
     }
 

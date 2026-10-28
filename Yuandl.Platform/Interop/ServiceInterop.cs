@@ -120,14 +120,15 @@ internal static class ServiceInterop
     public const int ServiceConfigDescription = 1;
 
     /// <summary>
-    /// <c>SERVICE_CONFIG_DISPLAY_NAME</c> —— 显示名。
-    /// </summary>
-    public const int ServiceConfigDisplayName = 2;
-
-    /// <summary>
     /// <c>SERVICE_CONFIG_DELAYED_AUTO_START_INFO</c> —— 延迟自动启动标志。
     /// </summary>
     public const int ServiceConfigDelayedAutoStartInfo = 3;
+
+    // ⚠️ 这里**没有** SERVICE_CONFIG_DISPLAY_NAME 这种 InfoLevel —— 它不存在。
+    //    ChangeServiceConfig2 的 2 号是 SERVICE_CONFIG_FAILURE_ACTIONS（要 SERVICE_FAILURE_ACTIONSW
+    //    结构体：dwResetPeriod + 两个字符串 + 动作数组）。曾经把它当「显示名」用（塞一个只有
+    //    单个指针的结构）→ 原生层按大结构体解析栈上垃圾 → 访问违例 → 进程直接崩溃、无日志。
+    //    🔴 改显示名必须走 <see cref="ChangeServiceConfig"/> 的最后一个参数 <c>lpDisplayName</c>。
 
     // ------------------------------------------------------------------
     // Win32 错误码（只取本文件会用到的）
@@ -311,9 +312,19 @@ internal static class ServiceInterop
     /// <param name="password">
     /// 密码；<see langword="null"/> 表示不改。
     /// </param>
+    /// <param name="displayName">
+    /// 显示名；<see langword="null"/> 表示不改。
+    /// </param>
     /// <returns>
     /// 是否成功。
     /// </returns>
+    /// <remarks>
+    /// 🔴 <b>签名必须与 Win32 完全一致（共 11 个参数）</b>：原生 <c>ChangeServiceConfigW</c>
+    ///    最后一个参数是 <c>lpDisplayName</c>。若托管声明漏掉它，x64 调用约定下
+    ///    原生函数会从栈上读到垃圾指针当 <c>lpDisplayName</c> 用 → 访问违例 →
+    ///    进程直接崩溃（不抛托管异常、无日志可查）。
+    ///    「修改服务就崩、一点日志没有」即由此而来。
+    /// </remarks>
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "ChangeServiceConfigW")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool ChangeServiceConfig(
@@ -326,7 +337,8 @@ internal static class ServiceInterop
         IntPtr tagId,
         string? dependencies,
         string? serviceStartName,
-        string? password);
+        string? password,
+        string? displayName);
 
     /// <summary>
     /// 修改服务的扩展配置（描述 / 显示名 / 延迟自动启动）。
@@ -376,17 +388,9 @@ internal static class ServiceInterop
         public IntPtr Description;
     }
 
-    /// <summary>
-    /// <c>SERVICE_DISPLAY_NAMEW</c> —— 显示名。
-    /// </summary>
-    [StructLayout(LayoutKind.Sequential)]
-    public struct ServiceDisplayName
-    {
-        /// <summary>
-        /// 显示名指针（<c>LPWSTR</c>）。
-        /// </summary>
-        public IntPtr DisplayName;
-    }
+    // ⚠️ 刻意**不提供**「显示名结构体」：ChangeServiceConfig2 没有显示名这个 InfoLevel，
+    //    显示名走 ChangeServiceConfig 的 lpDisplayName 参数。留一个同名结构体只会诱使
+    //    后来者再踩一次「塞错结构体 → 原生解析栈垃圾 → 进程崩溃」。详见文件顶部常量区的说明。
 
     /// <summary>
     /// <c>SERVICE_DELAYED_AUTO_START_INFO</c> —— 延迟自动启动标志。

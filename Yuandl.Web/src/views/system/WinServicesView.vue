@@ -82,6 +82,8 @@ async function loadServices(): Promise<void> {
   loading.value = true
   try {
     services.value = (await winServices.list()).services
+    // 只有成功才标记「已加载」：失败时保留可重试（再次切回该 tab 会重查）
+    servicesLoaded.value = true
   } catch (e) {
     ElMessage.error(t('pages.winServices.loadServicesFailed', { msg: formatHostError(e) }))
   } finally {
@@ -367,14 +369,47 @@ const tasks = ref<WinTaskItem[]>([])
 const filteredTasks = computed(() => {
   const k = keyword.value.trim().toLowerCase()
   if (!k) return tasks.value
-  return tasks.value.filter((task) => task.name.toLowerCase().includes(k))
+  // 任务名与位置都参与搜索：用户经常按文件夹（如 Microsoft\Windows）筛
+  return tasks.value.filter(
+    (task) => task.name.toLowerCase().includes(k) || task.location.toLowerCase().includes(k),
+  )
 })
+
+/**
+ * 触发器稳定标识 → 界面文案。
+ *
+ * 宿主回的是 `Daily,Logon` 这种逗号分隔的标识串（见 `TriggerTypeText`），
+ * 这里逐项查词条，未知标识原样显示（宿主加了新类型也不至于显示空白）。
+ */
+const triggerText = (raw: string): string => {
+  if (!raw) return '—'
+  return raw
+    .split(',')
+    .filter(Boolean)
+    .map((id) => {
+      const key = `pages.winServices.taskTrigger.${id.charAt(0).toLowerCase()}${id.slice(1)}`
+      const text = t(key)
+      return text === key ? id : text
+    })
+    .join('、')
+}
+
+/**
+ * 任务全路径（位置 + 任务名）。
+ *
+ * 宿主执行 `schtasks /tn` 需要完整路径；根目录任务的 location 是 `\`，
+ * 不能再拼一个反斜杠（否则变成 `\\任务名`）。
+ */
+const taskFullPath = (row: WinTaskItem): string =>
+  row.location === '\\' ? `\\${row.name}` : `${row.location}\\${row.name}`
 
 /** 加载任务。 */
 async function loadTasks(): Promise<void> {
   loading.value = true
   try {
     tasks.value = (await winServices.taskList()).tasks
+    // 只有成功才标记「已加载」：失败时保留可重试（再次切回该 tab 会重查）
+    tasksLoaded.value = true
   } catch (e) {
     ElMessage.error(t('pages.winServices.loadTasksFailed', { msg: formatHostError(e) }))
   } finally {
@@ -386,16 +421,26 @@ async function loadTasks(): Promise<void> {
 /**
  * 计划任务状态 → 标签类型。
  *
- * 🔴 schtasks 的状态列**跟随系统语言**（中文系统输出「就绪」，英文系统输出 "Ready"），
- *    两种都得匹配 —— 所以这里不走上表的 i18n 词条，直接按中英两种字面量识别。
- *    中文用 Unicode 转义写：这是**系统命令输出**的识别，不是界面文案，
- *    不该进词条表；同时也免得被硬编码中文扫描门禁命中。
+ * 🔴 宿主现在走 Task Scheduler COM，状态是**稳定英文标识**
+ *    （Ready / Running / Disabled / Queued / Unknown），不再随系统语言变化。
+ *    旧版 schtasks 文本的中文「就绪/禁用」匹配保留，兼容宿主旧版本。
+ *    这些是**系统状态标识**，不是界面文案，不该进词条表。
  */
 const taskStatusTag = (s: string): 'success' | 'info' | 'danger' => {
-  // 「就绪」= \u5c31\u7eea ；「禁用」= \u7981\u7528
-  if (/\u5c31\u7eea|Ready/i.test(s)) return 'success'
-  if (/\u7981\u7528|Disabled/i.test(s)) return 'danger'
+  if (/^(Ready|Running)$/i.test(s) || /\u5c31\u7eea/.test(s)) return 'success' // 就绪
+  if (/^Disabled$/i.test(s) || /\u7981\u7528/.test(s)) return 'danger' // 禁用
   return 'info'
+}
+
+/** 计划任务状态 → 界面文案（未知/空值回落到「未知」）。 */
+const taskStatusLabel = (s: string): string => {
+  const map: Record<string, string> = {
+    ready: t('pages.winServices.taskStateReady'),
+    running: t('pages.winServices.taskStateRunning'),
+    disabled: t('pages.winServices.taskStateDisabled'),
+    queued: t('pages.winServices.taskStateQueued'),
+  }
+  return map[s.toLowerCase()] ?? t('pages.winServices.taskStateUnknown')
 }
 
 /** 计划任务动作的动词（确认框 / 提示语里用） */
@@ -413,7 +458,7 @@ async function taskAction(row: WinTaskItem, action: keyof typeof TASK_VERBS): Pr
   if (action === 'delete' || action === 'run') {
     try {
       await ElMessageBox.confirm(
-        t('pages.winServices.confirmTask', { name: row.name, verb }),
+        t('pages.winServices.confirmTask', { name: taskFullPath(row), verb }),
         t('pages.winServices.confirmTitle'),
         { type: 'warning' },
       )
@@ -422,7 +467,7 @@ async function taskAction(row: WinTaskItem, action: keyof typeof TASK_VERBS): Pr
     }
   }
   try {
-    await winServices.taskAction(`\\${row.name}`, action)
+    await winServices.taskAction(taskFullPath(row), action)
     ElMessage.success(t('pages.winServices.taskOk', { verb }))
     if (action !== 'run') await loadTasks()
   } catch (e) {
@@ -430,9 +475,23 @@ async function taskAction(row: WinTaskItem, action: keyof typeof TASK_VERBS): Pr
   }
 }
 
-/** 加载内容。 */
-function load(): void {
-  void (tab.value === 'services' ? loadServices() : loadTasks())
+/**
+ * 各 tab 是否已加载过数据。
+ *
+ * 🔴 切 tab 不重新查询 —— `schtasks /query` 要枚举全量任务（含 \Microsoft\Windows
+ *    下几百个），一次好几秒；每次切换都查会让页面在 tab 之间来回卡住。
+ *    已加载过的 tab 切回去直接用缓存，需要新数据点右上角「刷新」。
+ */
+const servicesLoaded = ref(false)
+const tasksLoaded = ref(false)
+
+/** 加载内容；`force` 为 true 时无视缓存强制重新查询（刷新按钮用）。 */
+function load(force = false): void {
+  if (tab.value === 'services') {
+    if (force || !servicesLoaded.value) void loadServices()
+  } else if (force || !tasksLoaded.value) {
+    void loadTasks()
+  }
 }
 
 onMounted(loadServices)
@@ -464,7 +523,7 @@ function switchTab(name: string | number): void {
             >
               {{ t('pages.winServices.actionCreateService') }}
             </el-button>
-            <el-button :icon="Refresh" :loading="loading" @click="load">{{ t('pages.winServices.refresh') }}</el-button>
+            <el-button :icon="Refresh" :loading="loading" @click="load(true)">{{ t('pages.winServices.refresh') }}</el-button>
           </div>
         </div>
       </template>
@@ -503,11 +562,45 @@ function switchTab(name: string | number): void {
       </el-table>
 
       <el-table v-else v-loading="loading" :data="filteredTasks" size="small" height="100%">
-        <el-table-column prop="name" :label="t('pages.winServices.colTaskName')" min-width="300" show-overflow-tooltip />
-        <el-table-column prop="nextRun" :label="t('pages.winServices.colNextRun')" width="180" />
-        <el-table-column :label="t('pages.winServices.colStatus')" width="130">
+        <!-- 🔴 任务名只显示叶子名（如 DouyinGuard），悬停给出完整路径 + 任务自带描述，
+             否则用户看不出这条任务到底是干什么的（用户已就此反馈过一次）。 -->
+        <el-table-column :label="t('pages.winServices.colTaskName')" min-width="240">
           <template #default="{ row }">
-            <el-tag :type="taskStatusTag(row.status)" size="small">{{ row.status }}</el-tag>
+            <el-tooltip placement="top-start" :show-after="250" popper-class="svc-task-tip">
+              <template #content>
+                <div class="svc-task-tip__line">
+                  <span class="svc-task-tip__label">{{ t('pages.winServices.tipFullPath') }}</span>
+                  <span>{{ taskFullPath(row) }}</span>
+                </div>
+                <div class="svc-task-tip__line">
+                  <span class="svc-task-tip__label">{{ t('pages.winServices.tipDescription') }}</span>
+                  <span :class="{ 'svc-task-tip__muted': !row.description }">
+                    {{ row.description || t('pages.winServices.tipNoDescription') }}
+                  </span>
+                </div>
+              </template>
+              <span class="task-name">{{ row.name }}</span>
+            </el-tooltip>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('pages.winServices.colNextRun')" width="160">
+          <template #default="{ row }">
+            <span :class="{ 'cell-empty': !row.nextRun }">{{ row.nextRun || '—' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('pages.winServices.colTriggers')" min-width="160">
+          <template #default="{ row }">
+            <span :class="{ 'cell-empty': !row.triggers }">{{ triggerText(row.triggers) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('pages.winServices.colLocation')" min-width="200" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mono location">{{ row.location }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('pages.winServices.colStatus')" width="100">
+          <template #default="{ row }">
+            <el-tag :type="taskStatusTag(row.status)" size="small">{{ taskStatusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column :label="t('pages.winServices.colActions')" width="110" align="center" fixed="right">
@@ -700,5 +793,56 @@ function switchTab(name: string | number): void {
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
+}
+
+/* 任务名稍微加重，位置用等宽字体（一眼能分出「哪个任务」「在哪个文件夹」） */
+.task-name {
+  display: block;
+  font-weight: 500;
+  cursor: help;
+  /* 超长任务名省略：不加这条会把列撑宽并挤掉后面几列 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.location {
+  font-size: var(--yd-font-xs);
+  color: var(--el-text-color-secondary);
+}
+
+/* 空值占位（从不触发 / 触发器未知）弱化成次要色，避免看起来像加载失败 */
+.cell-empty {
+  color: var(--el-text-color-placeholder);
+}
+</style>
+
+<!-- 任务名悬停气泡：EP 把 popper 挂到 body 上，scoped 样式选不中，只能写全局。
+     只调排版，不改底色 —— EP 默认气泡深浅主题都有对比度。 -->
+<style lang="scss">
+.svc-task-tip.el-popper {
+  max-width: 460px;
+  padding: 8px 10px;
+  font-size: var(--yd-font-sm);
+  line-height: 1.6;
+
+  .svc-task-tip__line + .svc-task-tip__line {
+    margin-top: 2px;
+  }
+
+  .svc-task-tip__line {
+    /* 任务路径可能很长，没有断点时必须能强制折行，否则气泡被撑出屏幕 */
+    overflow-wrap: anywhere;
+  }
+
+  .svc-task-tip__label {
+    margin-right: 4px;
+    /* 气泡底色由 EP 按主题决定，不能用文字色变量（深浅不定），用透明度弱化 */
+    opacity: 0.65;
+  }
+
+  .svc-task-tip__muted {
+    opacity: 0.45;
+  }
 }
 </style>

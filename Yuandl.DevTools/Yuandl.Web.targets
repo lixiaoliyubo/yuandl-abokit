@@ -102,6 +102,47 @@
              Text="[Yuandl.Web] 已复制 @(WebDistFiles->Count()) 个前端文件 → $(WebOutDir)" />
   </Target>
 
+  <!--
+    2b) 把前端产物复制进 publish 输出目录（$(PublishDir)web\）
+    ==============================================================================
+    🔴 **必须显式复制到 $(PublishDir)，不能只依赖 <Copy> 到 $(OutDir)**。
+
+    症状（2026-10-28 实测）：`dotnet publish -o publish\win-x64` 之后
+      · bin\Release\net8.0-windows\win-x64\web\  →  856 个文件齐全 ✅
+      · publish\win-x64\                          →  **没有 web\ 目录** ❌
+    后果：宿主启动时按 `AppContext.BaseDirectory\web` 映射虚拟主机找不到 dist → 白屏。
+
+    原因：$(OutDir)（build 输出）与 $(PublishDir)（发布输出）是**两个不同的目录**。
+    SDK 的 publish 阶段只会把「publish 文件清单」里的内容拷到 $(PublishDir)，
+    而清单在 `GetCopyToPublishDirectoryItems` 阶段就已定稿 —— 挂 `AfterTargets="Build"`
+    的自定义 <Copy> 产生的文件不在清单里 → 永远进不了发布目录。
+    （试过登记成 Content + CopyToPublishDirectory：ItemGroup 是在目标执行期才求值，
+      此时清单已定稿，同样无效。）
+
+    宿主运行时读的是 `AppContext.BaseDirectory\web`（见 Web/SpaAssets.cs 的 DistFolderName），
+    发布形态下 AppContext.BaseDirectory == $(PublishDir)，所以目标目录就是 $(PublishDir)web\。
+  -->
+  <Target Name="WebPublish" AfterTargets="Publish"
+          Condition="'$(WebBuildEnabled)' == 'true' AND Exists('$(WebProjectDir)package.json') AND '$(PublishDir)' != ''">
+    <ItemGroup>
+      <WebPublishFiles Include="$(WebDistDir)**\*" />
+    </ItemGroup>
+
+    <Error Condition="'@(WebPublishFiles)' == ''"
+           Text="[Yuandl.Web] 未找到前端构建产物：$(WebDistDir)。请确认 Yuandl.Web 中 npm run build 成功。" />
+
+    <PropertyGroup>
+      <WebPublishDir>$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))$(WebOutSubDir)\</WebPublishDir>
+    </PropertyGroup>
+
+    <Copy SourceFiles="@(WebPublishFiles)"
+          DestinationFiles="@(WebPublishFiles->'$(WebPublishDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+
+    <Message Importance="high"
+             Text="[Yuandl.Web] 已复制 @(WebPublishFiles->Count()) 个前端文件 → $(WebPublishDir)" />
+  </Target>
+
   <!-- 3) 清理时一并删除前端产物 -->
   <Target Name="WebClean" AfterTargets="Clean">
     <RemoveDir Directories="$(OutDir)$(WebOutSubDir)\" Condition="Exists('$(OutDir)$(WebOutSubDir)\')" />

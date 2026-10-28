@@ -95,6 +95,27 @@ public partial class App : Application
         StartupDiagnostics.Start(
             $"=== Yuandl.DevTools 启动 {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===");
 
+        // 桥接自检：`Yuandl.DevTools.exe --selftest` 不开窗口，跑一遍计划任务枚举与服务配置改动，
+        // 结果写 logs/selftest.log 后退出。用于排查「一改服务就崩、无日志」这类原生崩溃。
+        if (e.Args.Contains("--selftest", StringComparer.OrdinalIgnoreCase))
+        {
+            string report = Yuandl.DevTools.Bridge.NativeBridge.RunSelfTest();
+            try
+            {
+                string dir = System.IO.Path.Combine(AppContext.BaseDirectory, "logs");
+                System.IO.Directory.CreateDirectory(dir);
+                System.IO.File.WriteAllText(
+                    System.IO.Path.Combine(dir, "selftest.log"), report, System.Text.Encoding.UTF8);
+            }
+            catch
+            {
+                // 报告写不出来不影响退出
+            }
+
+            Shutdown(0);
+            return;
+        }
+
         // 配置落点：可写配置 = `Yuandl.DevTools` 项目根目录下的 appsettings.json
         // （从 exe 目录向上找带 Yuandl.DevTools.csproj 的目录；两个输出目录因此统一认一份）。
         // 项目根那份还不存在时（全新克隆），把 exe 目录里随包分发的那份当种子补过去。
