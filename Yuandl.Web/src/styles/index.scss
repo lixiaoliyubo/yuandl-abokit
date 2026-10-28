@@ -20,4 +20,3 @@
 @use './palette';
 @use './themes';
 @use './base';
-@use './fluent'; // Fluent Design 现代化覆盖层（依赖 base 的 token 消费原则）

@@ -1403,29 +1403,12 @@ async function onToggleFavorite(): Promise<void> {
 // 🔴 分组行必须用**实色**（--yd-menu-group-bg）而非半透明叠加：
 //    hover 态本身是半透明底，半透明叠半透明会出现亮度相乘的脏边。
 //    子项保持 transparent —— 让它们直接落在侧栏底上，形成"深浅深浅"的节奏。
-//
-// 🔴 Fluent 化（WinUI NavigationView 观感）：菜单项左右内缩 8px + 6px 圆角，
-//    hover/选中呈现「圆角药丸」而非「贴边色条」；分组行同样收进 pill 内，
-//    层级靠底色差维持，不靠通栏色块。
-:deep(.el-sub-menu__title),
-:deep(.el-menu .el-menu-item) {
-  margin: 1px var(--yd-space-2);
-  border-radius: var(--yd-radius-md);
-  transition: background-color var(--yd-dur-fast) var(--yd-ease-standard);
-}
-
 :deep(.el-sub-menu__title) {
   background: var(--yd-menu-group-bg);
 }
 
 :deep(.el-menu-item) {
   background: var(--yd-menu-item-bg);
-}
-
-// 中性灰 hover（Fluent 菜单悬停从不带主色）
-:deep(.el-sub-menu__title:hover),
-:deep(.el-menu .el-menu-item:hover) {
-  background: var(--el-fill-color);
 }
 
 // 子项整体缩进一档，强化"从属于上方分组"的视觉归属
@@ -1449,21 +1432,14 @@ async function onToggleFavorite(): Promise<void> {
   font-size: var(--yd-font-sm);
 }
 
-// 选中项：圆角药丸形态（margin + 6px 圆角）+ 主色淡底 + 加粗 + 主色字
-// （底色 + 字重 + 颜色三通道，WCAG 1.4.1；颜色沿用 primary-light-9 不做改动）
+// 选中项：加粗 + 主色（不唯颜色，WCAG 1.4.1）
 :deep(.el-menu-item.is-active) {
   font-weight: var(--yd-weight-semibold);
   color: var(--el-color-primary);
-  background: var(--el-color-primary-light-9);
 
   .shell__menu-glyph {
     color: var(--el-color-primary);
   }
-}
-
-// 选中项悬停时保持选中底，不被中性灰 hover 抢走
-:deep(.el-menu .el-menu-item.is-active:hover) {
-  background: var(--el-color-primary-light-9);
 }
 
 .shell__status {
@@ -1569,46 +1545,20 @@ async function onToggleFavorite(): Promise<void> {
   border-bottom: 1px solid var(--el-border-color);
 }
 
-// 页头多标签：吃掉 header 左侧剩余空间，内部单行滚动
-// 🔴 Fluent/SaaS 胶囊化：去掉 el-tabs 的下划线与底部灰线，
-//    页签改为圆角胶囊 —— 选中项「白底 pill + 轻阴影」浮在页面底上，
-//    与侧栏选中药丸同一语言（复用 --yd-menu-active-* token）。
+// 页头多标签：吃掉 header 左侧剩余空间，内部单行滚动；
+// 🔴 el-tabs 自带底部边框与 header 底边框叠加会出现双线，去掉自身 border-bottom
 .shell__page-tabs {
   flex: 1;
   min-width: 0;
 
-  // 去掉下划线模式的底部灰线与高亮条（胶囊化后它们是杂质）
-  :deep(.el-tabs__nav-wrap)::after {
-    display: none;
-  }
-
-  :deep(.el-tabs__active-bar) {
-    display: none;
-  }
-
   :deep(.el-tabs__header) {
-    margin: 0;
-    border-bottom: none;
+  }
+
+  :deep(.el-tabs__nav) {
   }
 
   :deep(.el-tabs__item) {
-    margin: 0 2px;
     font-size: var(--yd-font-sm);
-    border-radius: var(--yd-radius-md);
-    transition:
-      background-color var(--yd-dur-fast) var(--yd-ease-standard),
-      color var(--yd-dur-fast) var(--yd-ease-standard);
-
-    &:hover {
-      background: var(--el-fill-color);
-    }
-  }
-
-  // 选中胶囊：圆角药丸形态（margin + 6px 圆角）+ 主色淡底，颜色沿用 primary-light-9
-  :deep(.el-tabs__item.is-active) {
-    color: var(--el-color-primary);
-    font-weight: var(--yd-weight-semibold);
-    background: var(--el-color-primary-light-9);
   }
 
   :deep(.el-tabs__content) {

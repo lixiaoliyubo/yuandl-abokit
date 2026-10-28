@@ -568,16 +568,9 @@ body {
 }
 
 // 箭头只占 nav-wrap 的内边距区（is-scrollable 时 padding: 0 20px），
-// 🔴 让箭头 height:100% 撑满 nav-wrap，内部用 flex 居中 svg 图标 ——
-//    这是唯一不依赖 header/nav-wrap 具体高度、不依赖 EP 默认 line-height 44px 的方案。
-//    EP 默认 top:0 + line-height:44px（硬编码 header 高 44px），
-//    胶囊化后 header 高 39px、nav-wrap 40px，44px line-height 让箭头溢出。
-//    height:100% 把箭头拉伸到 nav-wrap 高度，align-items:center 让 svg 在里面居中。
+// 这里只保证它垂直居中——EP 默认 line-height 44px 在 40px 高的标签栏里偏下。
 .el-tabs__nav-prev,
 .el-tabs__nav-next {
-  position: absolute;
-  top: 0;
-  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;

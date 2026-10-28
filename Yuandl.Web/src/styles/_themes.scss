@@ -64,13 +64,9 @@
   --yd-space-8: 32px;
 
   // — 圆角阶梯（01-视觉方向 §5.1）—
-  // 🔴 Fluent 化：控件 6px / 卡片与弹层 8px / 对话框 10px。
-  //    4px 的圆角在 SaaS/桌面应用里显得太方正，提升到 6/8/10 后
-  //    视觉柔和且符合 WinUI 3 / Fluent 2 的几何档。
   --yd-radius-xs: 3px;
   --yd-radius-sm: 4px;
   --yd-radius-md: 6px;
-  --yd-radius-lg: 8px;
   --yd-radius-full: 9999px;
 
   // — 描边（01-视觉方向 §5.3）—
@@ -119,8 +115,6 @@
   --yd-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --yd-ease-out: cubic-bezier(0, 0, 0.2, 1);
   --yd-ease-in-out: cubic-bezier(0.4, 0, 1, 1);
-  // Fluent DecelerateMax：弹层/浮面的入场曲线（先快后缓、尾部悠长）
-  --yd-ease-decelerate: cubic-bezier(0.1, 0.9, 0.2, 1);
 
   // =========================================================================
   // ③ 组件桥接层：映射到 --el-*（Light）
@@ -189,10 +183,10 @@
   --el-text-color-disabled: #c7ccd3;
   --el-text-color-inverted: #ffffff;
 
-  // 圆角 / 阴影桥接（Fluent 档：控件 6px、卡片 8px）
-  --el-border-radius-base: 6px;
-  --el-card-border-radius: 8px;
-  --el-tag-border-radius: 4px;
+  // 圆角 / 阴影桥接
+  --el-border-radius-base: 4px;
+  --el-card-border-radius: 4px;
+  --el-tag-border-radius: 3px;
   --el-box-shadow: var(--yd-shadow-2);
   --el-box-shadow-light: var(--yd-shadow-1);
   --el-box-shadow-lighter: var(--yd-shadow-1);
@@ -282,17 +276,6 @@
   --yd-shadow-1: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
   --yd-shadow-2: 0 2px 6px rgb(16 24 40 / 8%), 0 4px 12px rgb(16 24 40 / 8%);
   --yd-shadow-3: 0 8px 24px rgb(16 24 40 / 12%), 0 2px 8px rgb(16 24 40 / 8%);
-
-  // =========================================================================
-  // ② Fluent 弹层（亚克力）：下拉菜单 / 下拉面板 / 气泡确认框 专用
-  // ---------------------------------------------------------------------------
-  // 三件套：半透明底（配合 _fluent.scss 的 backdrop-filter 模糊）+ 半透明描边
-  // + 深度阴影。底色透明度刻意不拉满（88~92%）：太低文字对比度受损，
-  // 太高失去「浮在内容之上」的通透感。暗色主题用 overlay 实色的同值半透明版。
-  // =========================================================================
-  --yd-flyout-bg: rgb(255 255 255 / 90%);
-  --yd-flyout-border: rgb(16 24 40 / 8%);
-  --yd-flyout-shadow: 0 8px 24px rgb(16 24 40 / 12%), 0 2px 6px rgb(16 24 40 / 8%);
 
   // 焦点环（02-体验规范 §3.4）
   --yd-focus-ring: 2px solid var(--el-color-primary);
@@ -447,11 +430,6 @@ html.dark {
   --yd-shadow-1: 0 0 0 1px rgb(255 255 255 / 4%);
   --yd-shadow-2: 0 0 0 1px rgb(255 255 255 / 6%), 0 2px 8px rgb(0 0 0 / 40%);
   --yd-shadow-3: 0 0 0 1px rgb(255 255 255 / 8%), 0 12px 32px rgb(0 0 0 / 56%);
-
-  // Fluent 弹层（Dark）：overlay 实色 #1d1e1f 的 88% 半透明版 + 亮描边 + 深投影
-  --yd-flyout-bg: rgb(29 30 31 / 88%);
-  --yd-flyout-border: rgb(255 255 255 / 10%);
-  --yd-flyout-shadow: 0 12px 32px rgb(0 0 0 / 55%), 0 2px 8px rgb(0 0 0 / 40%);
 
   // 🔴 V2 F1：暗色主题的 light-8/9 是「浅底」，配亮色文字不可读（1.95:1）。
   //    统一改为「主色 12% 半透明叠加」——它叠在深色卡片面上仍得到柔和浅底，
@@ -616,11 +594,6 @@ html[data-yd-theme='custom'] {
   --yd-shadow-2: 0 2px 8px rgb(0 0 0 / 32%);
   --yd-shadow-3: 0 12px 32px rgb(0 0 0 / 48%);
 
-  // Fluent 弹层（Custom）：overlay 实色 #1c2329 的 88% 半透明版
-  --yd-flyout-bg: rgb(28 35 41 / 88%);
-  --yd-flyout-border: rgb(255 255 255 / 10%);
-  --yd-flyout-shadow: 0 12px 32px rgb(0 0 0 / 50%), 0 2px 8px rgb(0 0 0 / 36%);
-
   // V2 F1：Custom 同样把 light-8/9 改半透明叠加（避免亮黄字 + 亮米底）
   --el-color-primary-light-9: rgb(88 160 255 / 12%);
   --el-color-primary-light-8: rgb(88 160 255 / 16%);
@@ -782,11 +755,6 @@ html[data-yd-theme='jinqiu'] {
   --yd-shadow-1: 0 1px 2px rgb(0 31 79 / 6%), 0 1px 3px rgb(0 31 79 / 8%);
   --yd-shadow-2: 0 2px 6px rgb(0 31 79 / 8%), 0 4px 12px rgb(0 31 79 / 8%);
   --yd-shadow-3: 0 8px 24px rgb(0 31 79 / 12%), 0 2px 8px rgb(0 31 79 / 8%);
-
-  // Fluent 弹层（Jinqiu）：白底 92% + 蓝调墨色描边/投影（与皮肤阴影同源）
-  --yd-flyout-bg: rgb(255 255 255 / 92%);
-  --yd-flyout-border: rgb(0 31 79 / 10%);
-  --yd-flyout-shadow: 0 8px 24px rgb(0 31 79 / 12%), 0 2px 6px rgb(0 31 79 / 8%);
 
   --yd-focus-ring: 2px solid var(--el-color-primary);
 }
