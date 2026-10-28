@@ -20,15 +20,21 @@ internal sealed class WindowManager : IDisposable
 {
     private readonly List<MainWindow> _windows = [];
 
-    /// <summary>某窗口首次隐藏到托盘时调用（由 App 弹气泡提示 —— 托盘是应用级资源）。</summary>
+    /// <summary>
+    /// 某窗口首次隐藏到托盘时调用（由 App 弹气泡提示 —— 托盘是应用级资源）。
+    /// </summary>
     private readonly Action _onWindowHiddenToTray;
 
     public WindowManager(Action onWindowHiddenToTray) => _onWindowHiddenToTray = onWindowHiddenToTray;
 
-    /// <summary>当前打开的窗口（含已隐藏到托盘的）。</summary>
+    /// <summary>
+    /// 当前打开的窗口（含已隐藏到托盘的）。
+    /// </summary>
     public IReadOnlyList<MainWindow> Windows => _windows;
 
-    /// <summary>打开一个新窗口，可指定初始路由。</summary>
+    /// <summary>
+    /// 打开一个新窗口，可指定初始路由。
+    /// </summary>
     public MainWindow Open(string? route = null)
     {
         MainWindow window = new(route);
@@ -64,7 +70,9 @@ internal sealed class WindowManager : IDisposable
         return target;
     }
 
-    /// <summary>把所有窗口隐藏到托盘。</summary>
+    /// <summary>
+    /// 把所有窗口隐藏到托盘。
+    /// </summary>
     public void HideAll()
     {
         foreach (MainWindow window in _windows)
@@ -73,7 +81,9 @@ internal sealed class WindowManager : IDisposable
         }
     }
 
-    /// <summary>向所有窗口的前端广播事件（宿主侧事件对所有窗口都有效）。</summary>
+    /// <summary>
+    /// 向所有窗口的前端广播事件（宿主侧事件对所有窗口都有效）。
+    /// </summary>
     public void PublishToAll(string name, object? payload)
     {
         foreach (MainWindow window in _windows)

@@ -17,27 +17,43 @@ namespace Yuandl.Entity.Enums;
 /// </remarks>
 public enum HttpMethodEnum
 {
-    /// <summary>GET。</summary>
+    /// <summary>
+    /// GET。
+    /// </summary>
     GET = 0,
 
-    /// <summary>POST。</summary>
+    /// <summary>
+    /// POST。
+    /// </summary>
     POST = 1,
 
-    /// <summary>PATCH。</summary>
+    /// <summary>
+    /// PATCH。
+    /// </summary>
     PATCH = 2,
 
-    /// <summary>DELETE。</summary>
+    /// <summary>
+    /// DELETE。
+    /// </summary>
     DELETE = 3,
 
-    /// <summary>PUT。</summary>
+    /// <summary>
+    /// PUT。
+    /// </summary>
     PUT = 4,
 
-    /// <summary>OPTIONS。</summary>
+    /// <summary>
+    /// OPTIONS。
+    /// </summary>
     OPTIONS = 5,
 
-    /// <summary>历史拼写遗留，占位用，界面不展示。</summary>
+    /// <summary>
+    /// 历史拼写遗留，占位用，界面不展示。
+    /// </summary>
     HHEAD = 6,
 
-    /// <summary>HEAD。</summary>
+    /// <summary>
+    /// HEAD。
+    /// </summary>
     HEAD = 7,
 }

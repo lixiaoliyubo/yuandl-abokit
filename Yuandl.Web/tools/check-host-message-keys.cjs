@@ -26,6 +26,12 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const CS_DIR = path.join(ROOT, "..", "Yuandl.DevTools");
+// 服务层已按分层拆成三个工程（方案 19.12），登记项需能在各自工程里查找
+const SPLIT_DIRS = [
+  path.join(ROOT, "..", "Yuandl.Platform"),
+  path.join(ROOT, "..", "Yuandl.Services"),
+  path.join(ROOT, "..", "Yuandl.Services.Desktop"),
+];
 const LOCALES_DIR = path.join(ROOT, "src", "locales");
 const BASELINE_FILE = path.join(__dirname, "host-cjk-baseline.json");
 const UPDATE_BASELINE = process.argv.includes("--update-baseline");
@@ -101,14 +107,32 @@ function collectKeyPaths(blockText, basePrefix) {
 }
 
 /** 读所有词条文件，构建「完整路径」集合 */
+/**
+ * 递归列出词条文件（分类子目录只改位置，命名空间仍是文件名）。
+ * @param {string} dir 目录
+ * @param {string[]} out 结果
+ * @returns {string[]} 文件绝对路径
+ */
+function listLocaleFiles(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      listLocaleFiles(full, out);
+    } else if (
+      entry.name.endsWith(".ts") &&
+      entry.name !== "index.ts" &&
+      entry.name !== "routeTitles.ts"
+    ) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
 function loadLocaleKeys() {
   const keys = new Set();
   const pagesDir = path.join(LOCALES_DIR, "pages");
-  const files = [];
-  for (const f of fs.readdirSync(pagesDir)) {
-    if (f.endsWith(".ts") && f !== "index.ts" && f !== "routeTitles.ts")
-      files.push(path.join(pagesDir, f));
-  }
+  const files = listLocaleFiles(pagesDir);
   for (const f of ["common.ts"]) files.push(path.join(LOCALES_DIR, f));
 
   for (const f of files) {
@@ -201,14 +225,23 @@ if (!fs.existsSync(CS_DIR)) {
   process.exit(1);
 }
 const csFiles = [];
-(function walk(dir) {
+/**
+ * 递归收集 .cs 源码（跳过编译产物目录）。
+ * @param {string} dir 起始目录
+ */
+function collectCs(dir) {
+  if (!fs.existsSync(dir)) return;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (e.name === "obj" || e.name === "bin" || e.name === ".vs") continue;
     const full = path.join(dir, e.name);
-    if (e.isDirectory()) walk(full);
+    if (e.isDirectory()) collectCs(full);
     else if (e.name.endsWith(".cs")) csFiles.push(full);
   }
-})(CS_DIR);
+}
+// 服务层已分层（方案 19.12）：四个工程都要扫，
+// 否则「服务迁到另一层」这一步就能把它的文案硬编码悄悄移出校验范围。
+collectCs(CS_DIR);
+for (const dir of SPLIT_DIRS) collectCs(dir);
 
 const allKeys = loadLocaleKeys();
 
@@ -327,12 +360,7 @@ function collectPlaceholders() {
   const set = new Set();
   const pagesDir = path.join(LOCALES_DIR, "pages");
   const files = [
-    ...fs
-      .readdirSync(pagesDir)
-      .filter(
-        (f) => f.endsWith(".ts") && f !== "index.ts" && f !== "routeTitles.ts",
-      )
-      .map((f) => path.join(pagesDir, f)),
+    ...listLocaleFiles(pagesDir),
     path.join(LOCALES_DIR, "common.ts"),
   ];
   for (const f of files) {
@@ -400,11 +428,34 @@ for (const c of f3) {
 //
 // 有些模块不再回文案，而是回 `pages.<domain>.<section>.<id>`，id 来自 C# 常量类
 // （如 `AdbWarnings.DeviceRequired`）。这类拼接无法靠正则静态求值，
+/**
+ * 按文件名查找词条文件（支持分类子目录）。
+ * @param {string} fileName 词条文件名（含 .ts）
+ * @returns {string} 绝对路径；找不到时返回 pages 根目录下的默认路径
+ */
+function resolveLocaleFile(fileName) {
+  const root = path.join(ROOT, "src", "locales", "pages");
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        const hit = walk(full);
+        if (hit) return hit;
+      } else if (entry.name === fileName) {
+        return full;
+      }
+    }
+    return null;
+  };
+  return walk(root) ?? path.join(root, fileName);
+}
+
 // 故按「常量类 ↔ 词条文件 + 段名」显式登记 —— 新增模块只需加一行。
 const KEYED_WARNING_SOURCES = [
   {
-    cs: path.join(CS_DIR, "Services", "Adb", "AdbWarnings.cs"),
-    locale: path.join(ROOT, "src", "locales", "pages", "adb.ts"),
+    // 该常量类已随 ADB 服务迁到 Yuandl.Extensions（第 19 条批 3），路径随工程调整
+    cs: path.join(SPLIT_DIRS[1], "Adb", "AdbWarnings.cs"),
+    locale: resolveLocaleFile("adb.ts"),
     section: "warn",
   },
 ];
@@ -484,8 +535,9 @@ for (const src of KEYED_WARNING_SOURCES) {
 // 新增设置项只加 Toggle/Define 调用即可，漏配词条会被这里拦下。
 const OPTIMIZE_SETTING_SOURCES = [
   {
-    cs: path.join(CS_DIR, "Services", "Optimize", "WinsOptimizerService.cs"),
-    locale: path.join(ROOT, "src", "locales", "pages", "winsOptimizer.ts"),
+    // 该服务已迁到 Yuandl.Extensions（第 19 条批 1），路径随工程调整
+    cs: path.join(SPLIT_DIRS[1], "Optimize", "WinsOptimizerService.cs"),
+    locale: resolveLocaleFile("winsOptimizer.ts"),
     page: "winsOptimizer",
     section: "setting",
   },

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
@@ -13,6 +13,11 @@
       故沿用 Newtonsoft.Json 而非 System.Text.Json。
     -->
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <!--
+      日志门面（AppLog）：宿主与 Extensions 共用同一套 NLog 配置，
+      否则迁到 Extensions 的服务会因找不到日志类型而编译不过（方案 19.2）。
+    -->
+    <PackageReference Include="NLog" Version="5.3.4" />
   </ItemGroup>
 
 </Project>

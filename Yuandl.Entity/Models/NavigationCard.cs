@@ -58,23 +58,33 @@ public class NavigationCard : DateEntityTkey<int>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false)]
     public string Icon { get; set; } = string.Empty;
 
-    /// <summary>卡片标题。</summary>
+    /// <summary>
+    /// 卡片标题。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false)]
     public string Title { get; set; } = string.Empty;
 
-    /// <summary>卡片描述（旧页两行省略显示）。</summary>
+    /// <summary>
+    /// 卡片描述（旧页两行省略显示）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false)]
     public string Description { get; set; } = string.Empty;
 
-    /// <summary>是否启用。只捞 <c>Status = true</c> 的行（实测 16 行全为 1）。</summary>
+    /// <summary>
+    /// 是否启用。只捞 <c>Status = true</c> 的行（实测 16 行全为 1）。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public bool Status { get; set; }
 
-    /// <summary>是否关注/收藏。首页未使用该列。</summary>
+    /// <summary>
+    /// 是否关注/收藏。首页未使用该列。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public bool IsFollow { get; set; }
 
-    /// <summary>所属工具组。</summary>
+    /// <summary>
+    /// 所属工具组。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public PageToolEnum ToolType { get; set; }
 

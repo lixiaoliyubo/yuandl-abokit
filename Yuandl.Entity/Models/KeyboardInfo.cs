@@ -25,35 +25,51 @@ namespace Yuandl.Entity.Models;
 [SugarTable("Keyboard_Info")]
 public class KeyboardInfo : DateEntityTkey<int>
 {
-    /// <summary>当前绑定的快捷键值（<c>HotkeyCode</c> 的 JSON 串）。</summary>
+    /// <summary>
+    /// 当前绑定的快捷键值（<c>HotkeyCode</c> 的 JSON 串）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false, ColumnDescription = "当前快捷键")]
     public string Value { get; set; } = string.Empty;
 
-    /// <summary>出厂默认快捷键值（用于「重置」）。</summary>
+    /// <summary>
+    /// 出厂默认快捷键值（用于「重置」）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false, ColumnDescription = "默认快捷键")]
     public string DefaultValue { get; set; } = string.Empty;
 
-    /// <summary>所属页面标题（诊断用）。</summary>
+    /// <summary>
+    /// 所属页面标题（诊断用）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false, ColumnDescription = "页面标题")]
     public string PageTitle { get; set; } = string.Empty;
 
-    /// <summary>所属页面标识（如 <c>MouseKeyPage</c>）。</summary>
+    /// <summary>
+    /// 所属页面标识（如 <c>MouseKeyPage</c>）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false, ColumnDescription = "页面标识")]
     public string PageType { get; set; } = string.Empty;
 
-    /// <summary>动作标识（如 <c>Start</c> / <c>Stop</c>）。</summary>
+    /// <summary>
+    /// 动作标识（如 <c>Start</c> / <c>Stop</c>）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false, ColumnDescription = "动作标识")]
     public string ActionType { get; set; } = string.Empty;
 
-    /// <summary>是否为系统内置（内置项不允许删除）。</summary>
+    /// <summary>
+    /// 是否为系统内置（内置项不允许删除）。
+    /// </summary>
     [SugarColumn(IsNullable = false, ColumnDescription = "是否系统内置")]
     public bool IsSystem { get; set; }
 
-    /// <summary>启用状态。</summary>
+    /// <summary>
+    /// 启用状态。
+    /// </summary>
     [SugarColumn(IsNullable = false, ColumnDescription = "状态")]
     public bool Status { get; set; } = true;
 
-    /// <summary>快捷键归属类型（<c>0 = Page</c>）。</summary>
+    /// <summary>
+    /// 快捷键归属类型（<c>0 = Page</c>）。
+    /// </summary>
     [SugarColumn(IsNullable = false, ColumnDescription = "键类型")]
     public int KeyType { get; set; }
 }

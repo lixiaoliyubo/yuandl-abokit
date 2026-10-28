@@ -509,7 +509,15 @@ export interface RailroadLayout {
   svg: string
 }
 
-/** 渲染 Railroad。 */
+/**
+ * 渲染 Railroad。
+ *
+ * @param pattern 正则表达式。
+ * @param maxWidth 布局可用宽度。**只用于布局排布，不做任何缩放** ——
+ *   长表达式会把节点排得更宽（配合调用方的自适应宽度 → 容器横向滚动），
+ *   而不是把整张图压缩。压缩会让文字一起变小，长正则的可视化就废了。
+ * @param labels 节点标签文案。
+ */
 export function renderRailroad(
   pattern: string,
   maxWidth = 980,
@@ -519,11 +527,15 @@ export function renderRailroad(
   const box = layoutAlt(alt)
   const pad = 14
   const height = box.height + pad * 2
-
-  // 宽度超限时横向缩放（railroad 图不做换行，缩放保可读）
   const contentWidth = box.width + pad * 2
-  const scale = contentWidth > maxWidth ? maxWidth / contentWidth : 1
 
-  const svg = `<g transform="translate(${pad}, ${pad}) scale(${scale})">${box.svg(0, 0)}</g>`
-  return { width: Math.round(contentWidth * scale), height: Math.round(height), svg }
+  // 🔴 2026-10-27 按 UI/UX 优化方案：删掉原来的
+  //    `const scale = contentWidth > maxWidth ? maxWidth / contentWidth : 1`。
+  //    那段会把整张图（含 12px 文字）等比缩小 —— 长正则下文字变得几乎看不清。
+  //    现在：**永不缩放**，宽度不够就由容器横向滚动承载；
+  //    maxWidth 仅作为布局排布的参考宽度保留。
+  void maxWidth
+
+  const svg = `<g transform="translate(${pad}, ${pad})">${box.svg(0, 0)}</g>`
+  return { width: Math.round(contentWidth), height: Math.round(height), svg }
 }

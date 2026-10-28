@@ -1,4 +1,4 @@
-namespace Yuandl.Entity;
+﻿namespace Yuandl.Entity;
 
 /// <summary>
 /// <c>Yuandl.Entity</c> —— 数据实体与持久化层。
@@ -17,11 +17,13 @@ namespace Yuandl.Entity;
 /// <para>
 /// 需留意：数据库同步的<b>页面级服务实现</b>不在本工程，而与其它页面一致地放在
 /// <c>Yuandl.DevTools/Services/DatabaseSync/</c>（沿用 §6.41 垃圾清理的目录约定
-/// —— 旧 <c>Yuandl.Extensions/Services</c> 的页面专用服务全部下移到宿主工程）。
+/// —— 页面专用服务现分布在 <c>Yuandl.Services</c> / <c>Yuandl.Services.Desktop</c>）。
 /// </para>
 /// </remarks>
 public static class EntityAssembly
 {
-    /// <summary>工程标识，便于运行时确认程序集已正确加载。</summary>
+    /// <summary>
+    /// 工程标识，便于运行时确认程序集已正确加载。
+    /// </summary>
     public const string Name = "Yuandl.Entity";
 }

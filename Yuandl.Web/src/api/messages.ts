@@ -439,6 +439,16 @@ export interface JunkCleanerProgressPayload {
   itemCount?: number;
   /** 当前类别的体积（字节） */
   sizeBytes?: number;
+  /** 本次实际删除成功的明细数量（仅 `clean` 阶段） */
+  deletedCount?: number;
+  /** 本次删除失败的明细数量（失败项仍留在列表里，前端标红） */
+  failedCount?: number;
+  /** 本次实际释放的字节数（只含成功项，仅 `clean` 阶段） */
+  freedBytes?: number;
+  /** 失败明细（路径 + 原因原文），前端在结果表中标红展示 */
+  failures?: Array<{ fullPath: string; detail: string }>;
+  /** 注册表清理的 .reg 备份目录（文件清理为空串） */
+  backupPath?: string;
   currentIndex: number;
   total: number;
   /** 0-100 */

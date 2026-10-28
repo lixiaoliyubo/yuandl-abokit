@@ -73,7 +73,9 @@ public class PortProxyEntity : DateEntityTkey<int>
     /// <summary>
     /// 备注信息，用于描述该代理规则的用途
     /// </summary>
-    /// <remarks>差异：补 <c>IsNullable = true</c>（未标注 → DDL 生成 NOT NULL，无法写入 null）。</remarks>
+    /// <remarks>
+    /// 差异：补 <c>IsNullable = true</c>（未标注 → DDL 生成 NOT NULL，无法写入 null）。
+    /// </remarks>
     [SugarColumn(IsNullable = true)]
     public string? Remark { get; set; }
 }

@@ -1,0 +1,150 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using Yuandl.Platform.Interop;
+
+namespace Yuandl.DevTools.Bridge;
+
+/// <summary>
+/// <c>native</c> 域宿主对象——Hosts 文件编辑器。
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>为什么放宿主</b>：<c>C:\Windows\System32\drivers\etc\hosts</c> 在
+/// <b>System32 下</b>，普通网页的相对路径与虚拟文件系统都摸不到；
+/// 写入通常还要管理员权限（UAC），更是只有原生侧能弹。
+/// </para>
+/// <para>
+/// <b>写入策略</b>：宿主若是管理员（<c>IsElevated</c>）直接写；
+/// 否则先把内容落到用户临时目录（普通权限可写），再弹一次 UAC 用
+/// <c>cmd /c copy /y</c> 覆盖 hosts——UAC 由用户确认，宿主自身不要求提权。
+/// </para>
+/// <para>
+/// <b>编码</b>：hosts 传统上无 BOM；读写统一 <see cref="Encoding.Default"/>
+/// （ANSI/系统 OEM），条目里出现中文注释也不致乱码。
+/// </para>
+/// </remarks>
+public sealed partial class NativeBridge
+{
+    private static string HostsPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "etc", "hosts");
+
+    /// <summary>
+    /// 读取 hosts 原文 + 当前进程是否管理员（决定前端按钮文案）。
+    /// </summary>
+    public Task<string> HostsRead()
+    {
+        try
+        {
+            string content = File.ReadAllText(HostsPath, Encoding.Default);
+            return Task.FromResult(BridgeResult.OkJson(new
+            {
+                content,
+                path = HostsPath,
+                isElevated = ElevationHelper.IsElevated(),
+                writable = IsHostsWritable(),
+            }));
+        }
+        catch (Exception ex)
+        {
+            return Task.FromResult(BridgeResult.FailJson("HostsReadFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message }));
+        }
+    }
+
+    private static bool IsHostsWritable()
+    {
+        try
+        {
+            using FileStream _ = new(HostsPath, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// 保存 hosts 内容；无管理员权限时自动走「临时文件 + UAC copy」路径。
+    /// </summary>
+    /// <param name="content">
+    /// 完整 hosts 文本（前端负责序列化条目）
+    /// </param>
+    /// <param name="flushDns">
+    /// 保存后是否自动执行 ipconfig /flushdns
+    /// </param>
+    public async Task<string> HostsWrite(string content, string flushDns = "true")
+    {
+        bool flush = ParseBool(flushDns, true);
+        if (content is null)
+        {
+            return BridgeResult.FailJson("InvalidParams", string.Empty, "pages.hostsEditor.errors.contentRequired");
+        }
+        try
+        {
+            if (ElevationHelper.IsElevated() || IsHostsWritable())
+            {
+                File.WriteAllText(HostsPath, content, Encoding.Default);
+            }
+            else
+            {
+                // 先落临时文件（普通权限可写），再弹 UAC 用 cmd 覆盖
+                string tmp = Path.Combine(Path.GetTempPath(), $"yuandl_hosts_{DateTime.Now:HHmmss}.tmp");
+                File.WriteAllText(tmp, content, Encoding.Default);
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "cmd.exe",
+                    Arguments = $"/c copy /y \"{tmp}\" \"{HostsPath}\"",
+                    Verb = "runas", // 触发 UAC
+                    CreateNoWindow = true,
+                    UseShellExecute = true,
+                };
+                using Process? proc = Process.Start(psi);
+                if (proc is null)
+                {
+                    return BridgeResult.FailJson("ElevationFailed", string.Empty, "pages.host.errors.ElevationFailed");
+                }
+                await proc.WaitForExitAsync();
+                try { File.Delete(tmp); } catch { /* 清理失败不影响 */ }
+                if (proc.ExitCode != 0)
+                {
+                    return BridgeResult.FailJson("ElevationFailed", string.Empty, "pages.host.errors.ElevationFailed");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJson("HostsWriteFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
+        }
+
+        string? flushError = null;
+        if (flush)
+        {
+            flushError = RunFlushDns();
+        }
+        return BridgeResult.OkJson(new { saved = true, flushed = flush, flushError });
+    }
+
+    private static string? RunFlushDns()
+    {
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = "ipconfig",
+                Arguments = "/flushdns",
+                CreateNoWindow = true,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+            };
+            using Process proc = Process.Start(psi)!;
+            string output = proc.StandardOutput.ReadToEnd();
+            proc.WaitForExit(5000);
+            return output.Contains("successfully") || output.Contains("成功") ? null : output.Trim();
+        }
+        catch (Exception ex)
+        {
+            return ex.Message;
+        }
+    }
+}

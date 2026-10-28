@@ -28,11 +28,15 @@ namespace Yuandl.Entity.Models;
 [SugarTable("ChatMessage_Info")]
 public class ChatMessageInfo : DateEntityTkey<int>
 {
-    /// <summary>所属会话的 <see cref="ChatSessionInfo.SessionId"/>。</summary>
+    /// <summary>
+    /// 所属会话的 <see cref="ChatSessionInfo.SessionId"/>。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 50, IsNullable = false)]
     public string SessionId { get; set; } = string.Empty;
 
-    /// <summary>角色：<c>user</c> / <c>assistant</c> / <c>system</c>。</summary>
+    /// <summary>
+    /// 角色：<c>user</c> / <c>assistant</c> / <c>system</c>。
+    /// </summary>
     /// <remarks>
     /// <c>system</c> 在本页不是「系统提示词」，而是**流式异常的落点**：
     /// 流式过程抛异常时把消息角色改成 <c>system</c>，
@@ -49,11 +53,15 @@ public class ChatMessageInfo : DateEntityTkey<int>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 20, IsNullable = false)]
     public string Role { get; set; } = string.Empty;
 
-    /// <summary>消息正文。</summary>
+    /// <summary>
+    /// 消息正文。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 4000, IsNullable = false)]
     public string Content { get; set; } = string.Empty;
 
-    /// <summary>会话内排序值（见类注释的「一问一答同值」说明）。</summary>
+    /// <summary>
+    /// 会话内排序值（见类注释的「一问一答同值」说明）。
+    /// </summary>
     [SugarColumn(IsNullable = false)]
     public int Sort { get; set; }
 }

@@ -19,15 +19,21 @@ namespace Yuandl.Entity.Models;
 [SugarTable("ClipboardHistory_Info")]
 public class ClipboardHistoryInfo : DateEntityTkey<int>
 {
-    /// <summary>内容类型（<c>Text</c> = 文本，<c>Image</c> = 图片）。</summary>
+    /// <summary>
+    /// 内容类型（<c>Text</c> = 文本，<c>Image</c> = 图片）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 20, IsNullable = false, ColumnDescription = "内容类型")]
     public string ContentType { get; set; } = "Text";
 
-    /// <summary>文本内容（文本类型时使用）。</summary>
+    /// <summary>
+    /// 文本内容（文本类型时使用）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "text", IsNullable = true, ColumnDescription = "文本内容")]
     public string? Content { get; set; }
 
-    /// <summary>图片 Base64 数据（图片类型时使用）。</summary>
+    /// <summary>
+    /// 图片 Base64 数据（图片类型时使用）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "text", IsNullable = true, ColumnDescription = "图片Base64数据")]
     public string? ImageData { get; set; }
 }

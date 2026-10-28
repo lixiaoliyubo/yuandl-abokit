@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
@@ -10,9 +10,9 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using Yuandl.DevTools.Bridge;
-using Yuandl.DevTools.Interop;
-using Yuandl.DevTools.Models;
-using Yuandl.DevTools.Services.Shell;
+using Yuandl.Platform.Interop;
+using Yuandl.Platform.Models;
+using Yuandl.Platform.Shell;
 using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools;
@@ -40,7 +40,9 @@ namespace Yuandl.DevTools;
 /// </remarks>
 public partial class MainWindow : Window, IShellWindowActions
 {
-    /// <summary>宿主对象名与对应实现。JS 侧访问路径：<c>chrome.webview.hostObjects.&lt;name&gt;</c></summary>
+    /// <summary>
+    /// 宿主对象名与对应实现。JS 侧访问路径：<c>chrome.webview.hostObjects.&lt;name&gt;</c>
+    /// </summary>
     private const string ShellHostObjectName = "shell";
     private const string FileHostObjectName = "file";
     private const string NativeHostObjectName = "native";
@@ -83,7 +85,9 @@ public partial class MainWindow : Window, IShellWindowActions
         })();
         """;
 
-    /// <summary>WebView2 控件初始化超时（秒）。避免图形环境异常时出现"无限骨架屏"。</summary>
+    /// <summary>
+    /// WebView2 控件初始化超时（秒）。避免图形环境异常时出现"无限骨架屏"。
+    /// </summary>
     private const int CoreWebView2InitTimeoutSeconds = 20;
 
     private readonly ShellBridge _shellBridge = new();
@@ -92,10 +96,14 @@ public partial class MainWindow : Window, IShellWindowActions
     private FileBridge? _fileBridge;
     private NativeBridge? _nativeBridge;
 
-    /// <summary>用户是否已显式请求退出 —— 用于区分"关闭到托盘"与"真正退出"。</summary>
+    /// <summary>
+    /// 用户是否已显式请求退出 —— 用于区分"关闭到托盘"与"真正退出"。
+    /// </summary>
     private bool _exitRequested;
 
-    /// <summary>宿主对象已注册到的 core 实例（用于幂等，见 <see cref="RegisterBridges"/>）。</summary>
+    /// <summary>
+    /// 宿主对象已注册到的 core 实例（用于幂等，见 <see cref="RegisterBridges"/>）。
+    /// </summary>
     private CoreWebView2? _bridgesRegisteredOn;
 
     /// <summary>
@@ -104,18 +112,24 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <remarks>
     /// 🔴 不能写死一个值：写死暗色时浅色用户启动会先看一块暗板再跳成浅色，写死浅色则暗色用户反之。
     /// <see cref="App.OnStartup"/> 已在窗口创建前从 appsettings 恢复
-    /// <see cref="Services.ShellThemePalette.CurrentTheme"/>，这里直接取它。
+    /// <see cref="Yuandl.Services.Desktop.Shell.ShellThemePalette.CurrentTheme"/>，这里直接取它。
     /// </remarks>
     private static readonly System.Drawing.Color ThemeBackgroundColor =
-        ResolveWebViewBackground(Services.ShellThemePalette.CurrentTheme);
+        ResolveWebViewBackground(Yuandl.Services.Desktop.Shell.ShellThemePalette.CurrentTheme);
 
     private string? _entryUri;
 
-    /// <summary>本窗口的初始路由（<see langword="null"/> 表示用前端的默认路由）。</summary>
+    /// <summary>
+    /// 本窗口的初始路由（<see langword="null"/> 表示用前端的默认路由）。
+    /// </summary>
     private readonly string? _initialRoute;
 
-    /// <summary>构造函数。</summary>
-    /// <param name="route">初始路由（如 <c>/bridge</c>）；<see langword="null"/> 表示默认。</param>
+    /// <summary>
+    /// 构造函数。
+    /// </summary>
+    /// <param name="route">
+    /// 初始路由（如 <c>/bridge</c>）；<see langword="null"/> 表示默认。
+    /// </param>
     public MainWindow(string? route = null)
     {
         _initialRoute = route;
@@ -133,10 +147,14 @@ public partial class MainWindow : Window, IShellWindowActions
         Loaded += OnWindowLoaded;
     }
 
-    /// <summary>最近一次前端 ping 的时间 —— 切换语言后据此重算状态栏文本。</summary>
+    /// <summary>
+    /// 最近一次前端 ping 的时间 —— 切换语言后据此重算状态栏文本。
+    /// </summary>
     private DateTime? _lastPingAt;
 
-    /// <summary>前端推送了新的原生壳文案：切回 UI 线程后应用。</summary>
+    /// <summary>
+    /// 前端推送了新的原生壳文案：切回 UI 线程后应用。
+    /// </summary>
     private void OnNativeShellTextChanged(NativeShellText text)
     {
         if (!Dispatcher.CheckAccess())
@@ -148,7 +166,9 @@ public partial class MainWindow : Window, IShellWindowActions
         ApplyNativeShellText(text);
     }
 
-    /// <summary>把文案应用到标题栏按钮、状态栏、骨架屏与兜底错误面板。</summary>
+    /// <summary>
+    /// 把文案应用到标题栏按钮、状态栏、骨架屏与兜底错误面板。
+    /// </summary>
     private void ApplyNativeShellText(NativeShellText text)
     {
         bool maximized = WindowState == WindowState.Maximized;
@@ -195,7 +215,9 @@ public partial class MainWindow : Window, IShellWindowActions
     /// </remarks>
     private void OnCloseClick(object sender, RoutedEventArgs e) => HideToTray();
 
-    /// <summary>拦住关闭请求（含 Alt+F4）：未显式请求退出时一律转为最小化到托盘。</summary>
+    /// <summary>
+    /// 拦住关闭请求（含 Alt+F4）：未显式请求退出时一律转为最小化到托盘。
+    /// </summary>
     protected override void OnClosing(CancelEventArgs e)
     {
         if (!_exitRequested)
@@ -208,10 +230,14 @@ public partial class MainWindow : Window, IShellWindowActions
         base.OnClosing(e);
     }
 
-    /// <summary>首次隐藏到托盘时触发（由 App 弹气泡提示 —— 托盘在应用级，不归本窗口）。</summary>
+    /// <summary>
+    /// 首次隐藏到托盘时触发（由 App 弹气泡提示 —— 托盘在应用级，不归本窗口）。
+    /// </summary>
     internal event EventHandler? HiddenToTray;
 
-    /// <summary>隐藏到托盘：从任务栏移除，仅保留通知区域图标。</summary>
+    /// <summary>
+    /// 隐藏到托盘：从任务栏移除，仅保留通知区域图标。
+    /// </summary>
     internal void HideToTray()
     {
         // 取色会话是"盖在别的窗口之上"的覆盖层，窗口都收起来了它必须一起收 ——
@@ -255,7 +281,9 @@ public partial class MainWindow : Window, IShellWindowActions
     /// </remarks>
     internal void ShutdownMouseKey() => _nativeBridge?.ShutdownMouseKey();
 
-    /// <summary>从托盘恢复窗口并置前。</summary>
+    /// <summary>
+    /// 从托盘恢复窗口并置前。
+    /// </summary>
     internal void RestoreFromTray()
     {
         Dispatcher.Invoke(() =>
@@ -272,19 +300,25 @@ public partial class MainWindow : Window, IShellWindowActions
         });
     }
 
-    /// <summary>真正关闭本窗口（仅用于应用退出流程；常规关闭会转为最小化到托盘）。</summary>
+    /// <summary>
+    /// 真正关闭本窗口（仅用于应用退出流程；常规关闭会转为最小化到托盘）。
+    /// </summary>
     internal void CloseForExit()
     {
         _exitRequested = true;
         Close();
     }
 
-    /// <summary>主题切换后重新套用窗体外观（DWM 画的 1px 边框线要跟着明暗）。</summary>
+    /// <summary>
+    /// 主题切换后重新套用窗体外观（DWM 画的 1px 边框线要跟着明暗）。
+    /// </summary>
     private void ApplyWindowEffects() =>
         WindowEffects.Apply(this, maximized: WindowState == WindowState.Maximized, dark: _shellThemeIsDark);
 
-    /// <summary>当前壳主题是否暗色系（决定 DWM 边框线明暗）。启动时取恢复出的主题，此后随前端上报对齐。</summary>
-    private bool _shellThemeIsDark = IsDarkShellTheme(Services.ShellThemePalette.CurrentTheme);
+    /// <summary>
+    /// 当前壳主题是否暗色系（决定 DWM 边框线明暗）。启动时取恢复出的主题，此后随前端上报对齐。
+    /// </summary>
+    private bool _shellThemeIsDark = IsDarkShellTheme(Yuandl.Services.Desktop.Shell.ShellThemePalette.CurrentTheme);
 
     /// <summary>
     /// 主题名 → 是否暗色系。
@@ -341,13 +375,19 @@ public partial class MainWindow : Window, IShellWindowActions
         return IntPtr.Zero;
     }
 
-    /// <summary>窗口消息钩子的归属（关闭时解绑）。</summary>
+    /// <summary>
+    /// 窗口消息钩子的归属（关闭时解绑）。
+    /// </summary>
     private HwndSource? _hwndSource;
 
-    /// <summary>向本窗口的前端推送事件。</summary>
+    /// <summary>
+    /// 向本窗口的前端推送事件。
+    /// </summary>
     internal void PublishEvent(string name, object? payload) => _eventHub.Publish(name, payload);
 
-    /// <summary>最大化 / 还原按钮的字形随窗口状态切换（Segoe MDL2：E922 最大化 / E923 还原）。</summary>
+    /// <summary>
+    /// 最大化 / 还原按钮的字形随窗口状态切换（Segoe MDL2：E922 最大化 / E923 还原）。
+    /// </summary>
     private void OnWindowStateChanged(object sender, EventArgs e)
     {
         bool maximized = WindowState == WindowState.Maximized;
@@ -542,7 +582,9 @@ public partial class MainWindow : Window, IShellWindowActions
         }
     }
 
-    /// <summary>判断按键是否命中开发者工具的某一入口，命中则打开并返回 true。</summary>
+    /// <summary>
+    /// 判断按键是否命中开发者工具的某一入口，命中则打开并返回 true。
+    /// </summary>
     private bool TryHandleDevToolsKey(Key key, ModifierKeys modifiers)
     {
         bool hit = key is Key.F11 or Key.F12
@@ -779,7 +821,7 @@ public partial class MainWindow : Window, IShellWindowActions
 
         Dispatcher.Invoke(() =>
         {
-            bool recognized = Services.ShellThemePalette.Apply(theme);
+            bool recognized = Yuandl.Services.Desktop.Shell.ShellThemePalette.Apply(theme);
 
             // WebView2 底色：与前端 --el-bg-color 对齐（浅色系用浅底，暗色系用深底）
             WebView.DefaultBackgroundColor = ResolveWebViewBackground(theme);
@@ -790,7 +832,7 @@ public partial class MainWindow : Window, IShellWindowActions
             // 持久化到 appsettings：下一次启动的骨架屏 / WebView 首帧底色 / DWM 边框
             // 在窗口出现前就能画对（Save 内部有"未变化不落盘"的闸，前端启动连发两次
             // theme.changed 也只写一次盘）
-            Services.ShellThemePreference.Save(theme);
+            Yuandl.Services.Desktop.Shell.ShellThemePreference.Save(theme);
 
             ApplyWindowEffects();
 
@@ -801,7 +843,9 @@ public partial class MainWindow : Window, IShellWindowActions
         });
     }
 
-    /// <summary>把主题名映射为 WebView2 的窗口底色（与前端 <c>--el-bg-color</c> 同值）。</summary>
+    /// <summary>
+    /// 把主题名映射为 WebView2 的窗口底色（与前端 <c>--el-bg-color</c> 同值）。
+    /// </summary>
     /// <remarks>
     /// 刻意不读资源字典：那里面存的是 <c>ShellBackgroundBrush</c>（页面底），
     /// 而 WebView2 首帧要匹配的是**内容区**底色（<c>--el-bg-color</c>），两者在暗色下不同值

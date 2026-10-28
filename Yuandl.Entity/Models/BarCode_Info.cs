@@ -34,48 +34,72 @@ namespace Yuandl.Entity.Models;
 /// </remarks>
 public class BarCode_Info : DateEntityTkey<int>
 {
-    /// <summary>条码内容（二维码里可以是很长的文本/URL，故列类型为 <c>text</c>）。</summary>
+    /// <summary>
+    /// 条码内容（二维码里可以是很长的文本/URL，故列类型为 <c>text</c>）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "text", IsNullable = false)]
     public string Content { get; set; } = string.Empty;
 
-    /// <summary>待识别图片的文件地址（「识别」页签选的原图路径）。</summary>
+    /// <summary>
+    /// 待识别图片的文件地址（「识别」页签选的原图路径）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "text", IsNullable = true)]
     public string? PicUrl { get; set; }
 
-    /// <summary>记录类型：条形码 / 二维码 / 识别结果。</summary>
-    /// <remarks>落库为 <c>int</c>，对应 <see cref="CodeTypeEnum"/> 的序号。</remarks>
+    /// <summary>
+    /// 记录类型：条形码 / 二维码 / 识别结果。
+    /// </summary>
+    /// <remarks>
+    /// 落库为 <c>int</c>，对应 <see cref="CodeTypeEnum"/> 的序号。
+    /// </remarks>
     [SugarColumn(ColumnDataType = "int", IsNullable = false, ColumnDescription = "0=None 1=BarCode 2=QrCode")]
     public CodeTypeEnum CodeType { get; set; } = CodeTypeEnum.None;
 
-    /// <summary>条码宽度（像素）。</summary>
+    /// <summary>
+    /// 条码宽度（像素）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "int", IsNullable = false, ColumnDescription = "条码宽度")]
     public int Width { get; set; } = 300;
 
-    /// <summary>条码高度（像素）。</summary>
+    /// <summary>
+    /// 条码高度（像素）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "int", IsNullable = false, ColumnDescription = "条码高度")]
     public int Height { get; set; } = 100;
 
-    /// <summary>静区边距。</summary>
+    /// <summary>
+    /// 静区边距。
+    /// </summary>
     [SugarColumn(ColumnDataType = "int", IsNullable = false, ColumnDescription = "边距")]
     public int Margin { get; set; } = 2;
 
-    /// <summary>前景色，WPF <c>Color.ToString()</c> 的 <c>#AARRGGBB</c> 形态（如 <c>#FF000000</c>）。</summary>
-    /// <remarks>初值取 <c>BarCodeModel</c> 的默认前景色（<c>Colors.Black</c>），与页面新建时的取值一致。</remarks>
+    /// <summary>
+    /// 前景色，WPF <c>Color.ToString()</c> 的 <c>#AARRGGBB</c> 形态（如 <c>#FF000000</c>）。
+    /// </summary>
+    /// <remarks>
+    /// 初值取 <c>BarCodeModel</c> 的默认前景色（<c>Colors.Black</c>），与页面新建时的取值一致。
+    /// </remarks>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false, ColumnDescription = "前景色")]
     public string Foreground { get; set; } = "#FF000000";
 
-    /// <summary>背景色，<c>#AARRGGBB</c> 形态（如 <c>#FFFFFFFF</c>）。</summary>
+    /// <summary>
+    /// 背景色，<c>#AARRGGBB</c> 形态（如 <c>#FFFFFFFF</c>）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = false, ColumnDescription = "背景色")]
     public string Background { get; set; } = "#FFFFFFFF";
 
-    /// <summary>纠错级别（<c>L</c>/<c>M</c>/<c>Q</c>/<c>H</c>）。</summary>
+    /// <summary>
+    /// 纠错级别（<c>L</c>/<c>M</c>/<c>Q</c>/<c>H</c>）。
+    /// </summary>
     /// <remarks>
     /// 可空：识别得到的记录不设级别。
     /// </remarks>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = true, ColumnDescription = "纠错级别")]
     public string? ErrorLevel { get; set; }
 
-    /// <summary>Logo 图片的本地路径（「上传Logo」选择的原图路径）。</summary>
+    /// <summary>
+    /// Logo 图片的本地路径（「上传Logo」选择的原图路径）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "text", IsNullable = true)]
     public string? LogoSource { get; set; }
 
@@ -90,7 +114,9 @@ public class BarCode_Info : DateEntityTkey<int>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 255, IsNullable = true, ColumnDescription = "本地图片相对路径")]
     public string? ImgSource { get; set; }
 
-    /// <summary>条码格式名（<c>BarcodeFormat</c> 的字符串形态，如 <c>CODE_128</c> / <c>QR_CODE</c>）。</summary>
+    /// <summary>
+    /// 条码格式名（<c>BarcodeFormat</c> 的字符串形态，如 <c>CODE_128</c> / <c>QR_CODE</c>）。
+    /// </summary>
     /// <remarks>
     /// 本成员为属性并已补上对应的库列。
     /// </remarks>

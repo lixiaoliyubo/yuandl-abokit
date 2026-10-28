@@ -1,0 +1,89 @@
+<Window
+    x:Class="Yuandl.Services.Desktop.Views.GifCaptureWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="GIF 录制选区"
+    AllowsTransparency="True"
+    Background="Transparent"
+    ResizeMode="NoResize"
+    ShowActivated="True"
+    ShowInTaskbar="False"
+    SnapsToDevicePixels="True"
+    Topmost="True"
+    UseLayoutRounding="True"
+    WindowStartupLocation="Manual"
+    WindowStyle="None">
+
+    <!--
+        GIF 录制选区覆盖层。
+
+        结构：
+          ① Root        —— 铺满整屏的画布
+          ② Mask        —— 半透明黑遮罩，中间按"整屏 ⊆ 选区"挖空（组合几何 Exclude）
+          ③ SelectionBorder —— 选区红框
+          ④ Handles     —— 8 个缩放手柄（代码按选区位置动态摆放）
+          ⑤ SizeTip     —— 尺寸提示 "{w} × {h}"
+          ⑥ Hint        —— 首屏操作提示
+
+        三处关键实现要点：
+          · 遮罩用 Path + CombinedGeometry 直接绘制，避免 VisualBrush 包一层
+            Canvas 在每个显示器 DPI 不同时的缩放错位；
+          · 覆盖层整体应用 WDA_EXCLUDEFROMCAPTURE，因此红框/手柄/提示**都不会被录进 GIF**，
+            录制中不需要把它们全藏起来；
+          · 录制中覆盖层打开鼠标穿透，用户可以继续操作桌面上的其他窗口。
+    -->
+
+    <Canvas x:Name="Root" ClipToBounds="True">
+        <!-- ② 遮罩（挖空选区） -->
+        <Path x:Name="Mask" Fill="#66000000" IsHitTestVisible="True" />
+
+        <!-- ③ 选区边框（🔴 背景给 α=1/255：分层窗口的全透明像素在 OS 层鼠标穿透，
+             不垫这一层的话"在选区内部按住拖动来移动选区"永远收不到点击） -->
+        <Rectangle
+            x:Name="SelectionBorder"
+            Fill="#01000000"
+            Stroke="#E5484D"
+            StrokeThickness="2"
+            Visibility="Collapsed" />
+
+        <!-- ④ 缩放手柄（子元素由代码生成） -->
+        <Canvas x:Name="Handles" Visibility="Collapsed" />
+
+        <!-- ⑤ 尺寸提示 -->
+        <Border
+            x:Name="SizeTip"
+            Padding="8,3"
+            Background="#CC1D1E1F"
+            CornerRadius="4"
+            IsHitTestVisible="False"
+            Visibility="Collapsed">
+            <TextBlock
+                x:Name="SizeText"
+                FontSize="14"
+                Foreground="#FFFFFFFF" />
+        </Border>
+
+        <!-- ⑥ 首屏提示 -->
+        <Border
+            x:Name="Hint"
+            Padding="16,10"
+            Background="#CC1D1E1F"
+            BorderBrush="#59363637"
+            BorderThickness="1"
+            CornerRadius="8"
+            IsHitTestVisible="False">
+            <StackPanel>
+                <TextBlock
+                    x:Name="CaptureSelectHintText"
+                    FontSize="15"
+                    FontWeight="SemiBold"
+                    Foreground="#FFE5EAF3" />
+                <TextBlock
+                    x:Name="CaptureDetailHintText"
+                    Margin="0,4,0,0"
+                    FontSize="12"
+                    Foreground="#FFA3A6AD" />
+            </StackPanel>
+        </Border>
+    </Canvas>
+</Window>

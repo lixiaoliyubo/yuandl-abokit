@@ -13,6 +13,8 @@ namespace Yuandl.Common;
 /// </remarks>
 public static class CommonAssembly
 {
-    /// <summary>工程标识，便于运行时确认程序集已正确加载。</summary>
+    /// <summary>
+    /// 工程标识，便于运行时确认程序集已正确加载。
+    /// </summary>
     public const string Name = "Yuandl.Common";
 }

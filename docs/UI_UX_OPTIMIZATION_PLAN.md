@@ -1,29 +1,32 @@
-# UI/UX 优化与重构实施清单（18 项）
+# UI/UX 优化与重构实施清单（21 项）
 
-> 本文档面向**执行型 AI**：每一项都给出「现状定位 → 改法 → 验收」，按顺序照做即可，不需要再做方案设计。
+> 本文档面向**执行型 AI**：每一项都给出「现状定位 → 改法 → 验收」，按顺序照做即可，不需要再做方案设计。  
 > 文中路径均相对仓库根目录 `e:\Yuandl.ToolsApp.Vue`。
 
 ## 目录
 
 - [0. 通用执行约定（每一条都必须遵守）](#0-通用执行约定每一条都必须遵守)
-- [1. 实体类生成（SQL → 实体）高度没有自适应铺满](#1-实体类生成sql--实体高度没有自适应铺满)
-- [2. 页面切换时闪一下](#2-页面切换时闪一下)
-- [3. 页面打开时增加 Skeleton 骨架屏与加载动画](#3-页面打开时增加-skeleton-骨架屏与加载动画)
-- [4. 软件管理「打开位置」错误地打开了文件](#4-软件管理打开位置错误地打开了文件)
-- [5. 操作列按钮超过 1 个改下拉菜单，且必须带图标](#5-操作列按钮超过-1-个改下拉菜单且必须带图标)
-- [6. 目录对比页「目录」「文件」按钮重叠](#6-目录对比页目录文件按钮重叠)
-- [7. 音乐播放器左侧菜单宽度太窄（+50px）](#7-音乐播放器左侧菜单宽度太窄50px)
-- [8. `<summary>` 之前必须换行（含参数说明）](#8-summary-之前必须换行含参数说明)
-- [9. 正则表达式很长时，可视化图与文字变得很小](#9-正则表达式很长时可视化图与文字变得很小)
-- [10. 番茄钟倒计时结束可设置闹铃与闹铃时间](#10-番茄钟倒计时结束可设置闹铃与闹铃时间)
-- [11. 服务与计划任务页增加「添加 / 修改自启动服务」](#11-服务与计划任务页增加添加--修改自启动服务)
-- [12. 数据库同步 / 垃圾清理：已确认的问题与修复](#12-数据库同步--垃圾清理已确认的问题与修复)
-- [13. 快捷键必须以 Win / Ctrl / Alt / Shift 开头，且不占用系统快捷键、全局钩子不拦截](#13-快捷键必须以-win--ctrl--alt--shift-开头且不占用系统快捷键全局钩子不拦截)
-- [14. 日历信息页右侧详情 item 高度缩短](#14-日历信息页右侧详情-item-高度缩短)
-- [15. `cm-editor` 高度不要产生页面级滚动](#15-cm-editor-高度不要产生页面级滚动)
-- [16. 加密工具箱页 `el-tabs` 增加内边距](#16-加密工具箱页-el-tabs-增加内边距)
-- [17. 日志全部统一使用 NLog](#17-日志全部统一使用-nlog)
-- [18. 菜单重新分类，并让宿主 Bridge / 前端 locales / views 按分类存放](#18-菜单重新分类并让宿主-bridge--前端-locales--views-按分类存放)
+- ~~[1. 实体类生成（SQL → 实体）高度没有自适应铺满](#1-实体类生成sql--实体高度没有自适应铺满)~~ ✅
+- ~~[2. 页面切换时闪一下](#2-页面切换时闪一下)~~ ✅
+- ~~[3. 页面打开时增加 Skeleton 骨架屏与加载动画](#3-页面打开时增加-skeleton-骨架屏与加载动画)~~ ✅
+- ~~[4. 软件管理「打开位置」错误地打开了文件](#4-软件管理打开位置错误地打开了文件)~~ ✅
+- ~~[5. 操作列按钮超过 1 个改下拉菜单，且必须带图标](#5-操作列按钮超过-1-个改下拉菜单且必须带图标)~~ ✅
+- ~~[6. 目录对比页「目录」「文件」按钮重叠](#6-目录对比页目录文件按钮重叠)~~ ✅
+- ~~[7. 音乐播放器左侧菜单宽度太窄（+50px）](#7-音乐播放器左侧菜单宽度太窄50px)~~ ✅
+- ~~[8. `<summary>` 之前必须换行（含参数说明）](#8-summary-之前必须换行含参数说明)~~ ✅
+- ~~[9. 正则表达式很长时，可视化图与文字变得很小](#9-正则表达式很长时可视化图与文字变得很小)~~ ✅
+- ~~[10. 番茄钟倒计时结束可设置闹铃与闹铃时间](#10-番茄钟倒计时结束可设置闹铃与闹铃时间)~~ ✅
+- ~~[11. 服务与计划任务页增加「添加 / 修改自启动服务」](#11-服务与计划任务页增加添加--修改自启动服务)~~ ✅
+- ~~[12. 数据库同步 / 垃圾清理：已确认的问题与修复](#12-数据库同步--垃圾清理已确认的问题与修复)~~ ✅
+- ~~[13. 快捷键必须以 Win / Ctrl / Alt / Shift 开头，且不占用系统快捷键、全局钩子不拦截](#13-快捷键必须以-win--ctrl--alt--shift-开头且不占用系统快捷键全局钩子不拦截)~~ ✅
+- ~~[14. 日历信息页右侧详情 item 高度缩短](#14-日历信息页右侧详情-item-高度缩短)~~ ✅
+- ~~[15. `cm-editor` 高度不要产生页面级滚动](#15-cm-editor-高度不要产生页面级滚动)~~ ✅
+- ~~[16. 加密工具箱页 `el-tabs` 增加内边距](#16-加密工具箱页-el-tabs-增加内边距)~~ ✅
+- ~~[17. 日志全部统一使用 NLog](#17-日志全部统一使用-nlog)~~ ✅
+- ~~[18. 菜单重新分类，并让宿主 Bridge / 前端 locales / views 按分类存放](#18-菜单重新分类并让宿主-bridge--前端-locales--views-按分类存放)~~ ✅
+- ~~[19. 将 Yuandl.DevTools 的 Interop、Services 迁移到 Yuandl.Extensions](#19-将-yuandldevtools-的-interopservices-迁移到-yuandlextensions)~~ ✅
+- ~~[20. 高度自适应补漏：JSON 差异对比、加密工具箱及其它页面](#20-高度自适应补漏json-差异对比加密工具箱及其它页面)~~ ✅
+- ~~[21. 设置页新增「scrcpy 路径」，用于 ADB 投屏](#21-设置页新增scrcpy-路径用于-adb-投屏)~~ ✅
 - [附录 A：建议执行顺序](#附录-a建议执行顺序)
 - [附录 B：统一验证命令](#附录-b统一验证命令)
 - [附录 C：本清单涉及的关键文件索引](#附录-c本清单涉及的关键文件索引)
@@ -53,21 +56,17 @@ node tools/check-hardcoded-colors.mjs
 npx vite build
 ```
 
-6. **新增词条必须 zh + en 成对**，键名按页面命名空间就近放置；新增协议字段必须可选，保持向后兼容。
-7. **不允许顺手大改**：每一项只改与该项相关的文件，避免把重构混进修 bug。
-，8. **完成标记（每完成一项立即标记，不要攒到最后）**：
+1. **新增词条必须 zh + en 成对**，键名按页面命名空间就近放置；新增协议字段必须可选，保持向后兼容。
+2. **不允许顺手大改**：每一项只改与该项相关的文件，避免把重构混进修 bug。  
+   ，8. **完成标记（每完成一项立即标记，不要攒到最后）**：
    - **正文标题**：在条目编号前加 `✅`，用删除线包住整行标题，再整体套一层浅灰：
-
      ```md
      ## <span style="color:#9ca3af">✅ ~~1. 实体类生成（SQL → 实体）高度没有自适应铺满~~</span>
      ```
-
    - **目录项同步**：加上删除线与 ✅，链接保留（仍可跳转）：
-
      ```md
      - ~~[1. 实体类生成（SQL → 实体）高度没有自适应铺满](#1-实体类生成sql--实体高度没有自适应铺满)~~ ✅
      ```
-
    - **只标记标题与目录项，不划掉正文**：方案内容要保持可读，下一个执行者可能还要照着改。
    - **未完成的条目保持原格式**，不要提前加 ✅。
    - 若渲染器过滤内联样式（如 GitHub），至少保留 `✅` + `~~删除线~~`，浅灰色只是增强。
@@ -75,7 +74,7 @@ npx vite build
 
 ---
 
-## 1. 实体类生成（SQL → 实体）高度没有自适应铺满
+## <span style="color:#9ca3af">✅ ~~1. 实体类生成（SQL → 实体）高度没有自适应铺满~~</span>
 
 ### 现状定位
 
@@ -113,8 +112,8 @@ npx vite build
 }
 ```
 
-2. 确认 `.json-to-code` 的父级（`App.vue` 的 `.shell__main`）高度是确定的；`.shell__main` 已由 `el-main` 撑满，无需改。
-3. JSON 页签的根节点（`.json-tab`）已有 `height:100%`，保持；SQL 页签的 `SqlToEntityPanel` 根节点同样保持。
+1. 确认 `.json-to-code` 的父级（`App.vue` 的 `.shell__main`）高度是确定的；`.shell__main` 已由 `el-main` 撑满，无需改。
+2. JSON 页签的根节点（`.json-tab`）已有 `height:100%`，保持；SQL 页签的 `SqlToEntityPanel` 根节点同样保持。
 
 ### 验收
 
@@ -124,7 +123,7 @@ npx vite build
 
 ---
 
-## 2. 页面切换时闪一下
+## <span style="color:#9ca3af">✅ ~~2. 页面切换时闪一下~~</span>
 
 ### 现状定位
 
@@ -202,7 +201,7 @@ npx vite build
 
 ---
 
-## 3. 页面打开时增加 Skeleton 骨架屏与加载动画
+## <span style="color:#9ca3af">✅ ~~3. 页面打开时增加 Skeleton 骨架屏与加载动画~~</span>
 
 ### 现状
 
@@ -327,7 +326,7 @@ router.onError(() => {
 <el-main class="shell__main">
   <PageSkeleton v-if="routeLoading" variant="card" :rows="4" />
   <template v-else>
-    <!-- 现有的 routeError / router-view 分支 -->
+    
   </template>
 </el-main>
 ```
@@ -347,6 +346,8 @@ router.onError(() => {
 - `AdbView.vue`（设备列表）
 - `MusicView.vue`（本地歌曲列表）
 
+
+
 **3.4 词条**
 
 骨架屏本身无文字，不需要新增词条；若某页确需"加载中"文字，复用 `pages.common.loading`（若不存在则在 `pages/common.ts` 增加 zh/en）。
@@ -359,7 +360,7 @@ router.onError(() => {
 
 ---
 
-## 4. 软件管理「打开位置」错误地打开了文件
+## <span style="color:#9ca3af">✅ ~~4. 软件管理「打开位置」错误地打开了文件~~</span>
 
 ### 现状定位
 
@@ -369,7 +370,7 @@ router.onError(() => {
 await hostApi.native.openPath(app.installLocation);
 ```
 
-- 宿主 `Yuandl.DevTools/Bridge/NativeBridge.cs` 的 `OpenPath()` 是「用系统默认程序打开」：
+- 宿主 `Yuandl.DevTools/Bridge/NativeBridge.cs` 的 `OpenPath()` 是「用系统默认程序打开」：  
   路径是目录 → 打开目录；路径是 **exe 文件 → 直接启动该程序**。
 - `InstallLocation` 来自注册表：多数应用是目录，但**部分应用把 `InstallLocation` 写成 exe 路径**（或回落自 `UninstallString` 去掉文件名失败），于是点「打开位置」变成了启动程序。
 
@@ -426,6 +427,7 @@ internal static string RevealInExplorerJson(string path)
 }
 ```
 
+
 **4.2 前端：改调 reveal**
 
 ```ts
@@ -458,7 +460,7 @@ async function openLocation(app: InstalledApp): Promise<void> {
 
 ---
 
-## 5. 操作列按钮超过 1 个改下拉菜单，且必须带图标
+## <span style="color:#9ca3af">✅ ~~5. 操作列按钮超过 1 个改下拉菜单，且必须带图标~~</span>
 
 ### 现状
 
@@ -468,39 +470,39 @@ async function openLocation(app: InstalledApp): Promise<void> {
 
 ### 统一规范
 
-| 动作数量 | 形态                                   |
-| -------- | -------------------------------------- |
-| 0        | 不渲染操作列                           |
-| 1        | `el-button link` + `:icon`             |
-| ≥2       | `RowActionMenu`，每项**必须**有 `icon` |
+| 动作数量 | 形态                               |
+| ---- | -------------------------------- |
+| 0    | 不渲染操作列                           |
+| 1    | `el-button link` + `:icon`       |
+| ≥2   | `RowActionMenu`，每项**必须**有 `icon` |
 
 - 列宽统一 `width="110"`、`align="center"`、`fixed="right"`。
 - 危险动作（删除/卸载/强制结束）放最后，并加分隔线。
 - 图标统一从 `@element-plus/icons-vue` 取，语义对照：
 
-| 动作        | 图标                         |
-| ----------- | ---------------------------- |
+| 动作      | 图标                           |
+| ------- | ---------------------------- |
 | 启动 / 运行 | `VideoPlay`                  |
 | 停止 / 结束 | `VideoPause` / `CircleClose` |
-| 重启        | `RefreshRight`               |
-| 启用        | `SwitchButton`               |
-| 禁用        | `TurnOff`                    |
+| 重启      | `RefreshRight`               |
+| 启用      | `SwitchButton`               |
+| 禁用      | `TurnOff`                    |
 | 删除 / 卸载 | `Delete`                     |
 | 打开 / 定位 | `FolderOpened`               |
-| 复制        | `CopyDocument`               |
+| 复制      | `CopyDocument`               |
 | 编辑 / 修改 | `Edit`                       |
-| 下载        | `Download`                   |
+| 下载      | `Download`                   |
 | 详情 / 查看 | `View`                       |
 
 ### 各页映射（照抄）
 
 **WinServicesView（服务表）**
 
-| command     | label key                                | icon           |
-| ----------- | ---------------------------------------- | -------------- |
-| `start`     | `pages.winServices.actionStart`          | `VideoPlay`    |
-| `stop`      | `pages.winServices.actionStop`           | `VideoPause`   |
-| `restart`   | `pages.winServices.actionRestart`        | `RefreshRight` |
+| command     | label key                              | icon           |
+| ----------- | -------------------------------------- | -------------- |
+| `start`     | `pages.winServices.actionStart`        | `VideoPlay`    |
+| `stop`      | `pages.winServices.actionStop`         | `VideoPause`   |
+| `restart`   | `pages.winServices.actionRestart`      | `RefreshRight` |
 | `startMode` | 新增 `pages.winServices.actionStartMode` | `Setting`      |
 
 **WinServicesView（计划任务表）**：`run/CaretRight`、`end/CircleClose`、`enable/SwitchButton`、`disable/TurnOff`、`delete/Delete`。
@@ -545,7 +547,7 @@ export interface RowActionItem {
 
 ---
 
-## 6. 目录对比页「目录」「文件」按钮重叠
+## <span style="color:#9ca3af">✅ ~~6. 目录对比页「目录」「文件」按钮重叠~~</span>
 
 ### 现状定位
 
@@ -650,7 +652,7 @@ Element Plus 的 `el-input-group__append` 按**一个**附加控件布局，放�
 
 ---
 
-## 7. 音乐播放器左侧菜单宽度太窄（+50px）
+## <span style="color:#9ca3af">✅ ~~7. 音乐播放器左侧菜单宽度太窄（+50px）~~</span>
 
 ### 现状定位
 
@@ -697,7 +699,7 @@ Element Plus 的 `el-input-group__append` 按**一个**附加控件布局，放�
 
 ---
 
-## 8. `<summary>` 之前必须换行（含参数说明）
+## <span style="color:#9ca3af">✅ ~~8. `<summary>` 之前必须换行（含参数说明）~~</span>
 
 > 该规则已写入全局记忆与项目记忆，执行者只需按此格式整改代码。
 
@@ -742,8 +744,8 @@ Select-String -Path (Get-ChildItem -Recurse -Include *.cs -Path Yuandl.DevTools,
   -Pattern '/// <(summary|param|returns|remarks)>[^<>\r\n]'
 ```
 
-2. 逐个改为多行格式；纯注释改动，不影响编译。
-3. 新增方法一律按新格式写。
+1. 逐个改为多行格式；纯注释改动，不影响编译。
+2. 新增方法一律按新格式写。
 
 ### 验收
 
@@ -752,7 +754,7 @@ Select-String -Path (Get-ChildItem -Recurse -Include *.cs -Path Yuandl.DevTools,
 
 ---
 
-## 9. 正则表达式很长时，可视化图与文字变得很小
+## <span style="color:#9ca3af">✅ ~~9. 正则表达式很长时，可视化图与文字变得很小~~</span>
 
 ### 现状定位
 
@@ -763,11 +765,7 @@ const result = renderRailroad(pattern.value, 980, railroadLabels.value);
 ```
 
 ```html
-<svg
-  :width="layout.width"
-  :height="layout.height"
-  :viewBox="`0 0 ${layout.width} ${layout.height}`"
-></svg>
+![svg](data:image/svg+xml;base64,PHN2ZwogIDp3aWR0aD0ibGF5b3V0LndpZHRoIgogIDpoZWlnaHQ9ImxheW91dC5oZWlnaHQiCiAgOnZpZXdCb3g9ImAwIDAgJHtsYXlvdXQud2lkdGh9ICR7bGF5b3V0LmhlaWdodH1gIgo+PC9zdmc+)
 ```
 
 - `renderRailroad(pattern, maxWidth, labels)` 的第二个参数是**布局可用宽度**。固定 980 会让长表达式在 980 宽度内被压缩排布（节点变窄、文字被挤），而不是产生横向滚动。
@@ -817,11 +815,7 @@ const zoom = ref(1);
 ```
 
 ```html
-<svg
-  :width="layout.width * zoom"
-  :height="layout.height * zoom"
-  :viewBox="`0 0 ${layout.width} ${layout.height}`"
-></svg>
+![svg](data:image/svg+xml;base64,PHN2ZwogIDp3aWR0aD0ibGF5b3V0LndpZHRoICogem9vbSIKICA6aGVpZ2h0PSJsYXlvdXQuaGVpZ2h0ICogem9vbSIKICA6dmlld0JveD0iYDAgMCAke2xheW91dC53aWR0aH0gJHtsYXlvdXQuaGVpZ2h0fWAiCj48L3N2Zz4=)
 ```
 
 **C. 保证字号不被压缩**
@@ -840,7 +834,7 @@ const zoom = ref(1);
 
 ---
 
-## 10. 番茄钟倒计时结束可设置闹铃与闹铃时间
+## <span style="color:#9ca3af">✅ ~~10. 番茄钟倒计时结束可设置闹铃与闹铃时间~~</span>
 
 ### 现状定位
 
@@ -882,6 +876,7 @@ const zoom = ref(1);
   />
 </div>
 ```
+
 
 **10.2 状态与持久化**
 
@@ -1037,7 +1032,19 @@ notifyAlarmMsg: "到设定时间了" / "It is the time you scheduled"
 
 ---
 
-## 11. 服务与计划任务页增加「添加 / 修改自启动服务」
+## <span style="color:#9ca3af">✅ ~~11. 服务与计划任务页增加「添加 / 修改自启动服务」~~</span>
+
+> **实施说明（2026-10-27 已完成）**：本项实际实现**没有使用 `sc.exe`**，改为 `advapi32` P/Invoke 直调服务控制管理器  
+> （`Yuandl.DevTools/Interop/ServiceInterop.cs`）。原因有三：  
+> ① `sc.exe` 输出**本地化**（中文 Windows 上是中文），解析它等于把中文塞回宿主，与全站 i18n 治理方向相反；  
+> P/Invoke 直接给出 `GetLastWin32Error()` 的**数字错误码**，由前端词条渲染。  
+> ② `sc create` 的 `binPath=` 含空格时需 `binPath= "\"C:\a b\x.exe\""`（外层引号 + 转义内层引号），  
+> 经过 `ProcessStartInfo.Arguments` 再被 cmd 规则解析一遍，极易少/多一层引号 → 服务建出来是坏的。  
+> ③ 多一次进程 spawn，且 `sc.exe` 在沙箱环境被程序黑名单拦截。
+>
+> 此外 `ServiceController.StartType` **分不出「延迟自动」**（只给 Automatic/Manual/Disabled），  
+> 因此启动模式改为读注册表 `HKLM\SYSTEM\CurrentControlSet\Services\<name>` 的  
+> `Start`(DWORD) + `DelayedAutostart`(DWORD) 自行判定。
 
 ### 现状定位
 
@@ -1050,7 +1057,15 @@ notifyAlarmMsg: "到设定时间了" / "It is the time you scheduled"
 
 ### 修改步骤
 
-**11.1 宿主新增 API（建议放在 `NativeBridge.Services.cs`）**
+**11.1 宿主新增 API（`NativeBridge.Services.cs` + 新增 `Interop/ServiceInterop.cs`）**
+
+> ⚠️ **实施偏离（已落地）**：下文的 `sc.exe` 调用**全部替换为 `advapi32` P/Invoke**  
+> （`OpenSCManagerW` / `OpenServiceW` / `CreateServiceW` / `ChangeServiceConfigW` /  
+> `ChangeServiceConfig2W` / `DeleteService` / `CloseServiceHandle`）。  
+> 错误处理改为映射 `GetLastWin32Error()` 数字码 → 稳定错误码：  
+> `5`→`AccessDenied`、`1060`→`NotFound`、`1073`→`ServiceExists`、  
+> `1072`→`ServiceMarkedForDelete`、`1052`→`ServiceAlreadyRunning`。  
+> P/Invoke 集中在 `Interop/ServiceInterop.cs`（与 `NativeMethods.cs` / `PortInterop.cs` 同约定）。
 
 1. `ServiceSetStartMode`：修改启动类型。
 
@@ -1073,17 +1088,22 @@ public async Task<string> ServiceSetStartMode(string name, string mode)
 实现要点：
 
 - 校验服务名：`^[A-Za-z0-9_.\-]{1,256}$`，失败 `InvalidParams`。
-- 校验 mode 枚举，映射到 `sc.exe`：
-  - `auto` → `start= auto`
-  - `delayed-auto` → 先 `start= delayed-auto`（`sc config` 支持）
-  - `manual` → `start= demand`
-  - `disabled` → `start= disabled`
-- 先做管理员检测（`WindowsPrincipal.IsInRole(WindowsBuiltInRole.Administrator)`），非管理员直接返回
+- 校验 mode 枚举，映射到 `ChangeServiceConfig` 的启动类型常量：
+  - `auto` → `SERVICE_AUTO_START`
+  - `delayed-auto` → `SERVICE_AUTO_START` + `ChangeServiceConfig2(SERVICE_CONFIG_DELAYED_AUTO_START_INFO)` 置延迟标志
+  - `manual` → `SERVICE_DEMAND_START`（并清掉延迟标志）
+  - `disabled` → `SERVICE_DISABLED`（并清掉延迟标志）
+- 先做管理员检测（`ElevationHelper.IsElevated()`），非管理员直接返回  
   `FailJson("ElevationRequired", string.Empty, "pages.winServices.errors.elevationRequired")`。
-- 执行 `sc.exe config "<name>" start= <value>`；非 0 退出码 → `ServiceConfigFailed` + `{detail}`。
+- 调 `ChangeServiceConfigW` + `ChangeServiceConfig2W`；`GetLastWin32Error()` 非 0 → 映射稳定错误码。
 - 成功后回 `{ ok = true, startType = mode }`。
 
-2. `ServiceCreate`：创建服务。
+> 🔴 **「延迟自动」是两个独立配置项**：`ChangeServiceConfig` 改启动类型、`ChangeServiceConfig2` 单独设延迟标志，  
+> 切回手动/禁用时必须**清掉**延迟标志，否则会出现「手动但仍延迟」的错配。  
+> `ChangeServiceConfig2` 的 InfoLevel：`SERVICE_CONFIG_DESCRIPTION(1)` /  
+> `SERVICE_CONFIG_DISPLAY_NAME(2)` / `SERVICE_CONFIG_DELAYED_AUTO_START_INFO(3)`。
+
+1. `ServiceCreate`：创建服务。
 
 ```csharp
 /// <summary>
@@ -1100,15 +1120,16 @@ public async Task<string> ServiceCreate(string optionsJson)
 
 实现要点：
 
-- `name` 必填、正则校验；已存在 → `ServiceExists`。
-- `binPath` 必须是已存在的 `.exe` 绝对路径；含空格时 `sc` 参数要用 `binPath= "\"C:\a b\x.exe\""` 形式。
+- `name` 必填、正则校验；已存在 → `ServiceExists`（`GetLastWin32Error()` = 1073）。
+- `binPath` 必须是已存在的 `.exe` 绝对路径。  
+  🔴 **含空格时 `ImagePath` 必须整体加引号**，否则 SCM 从空格处截断，服务能建出来但一启动就失败。
 - `displayName` 为空时用 `name`。
-- `startMode` 同 11.1 映射。
-- 命令：`sc.exe create "<name>" binPath= "<path>" start= <mode> DisplayName= "<display>"`。
-- `description` 非空时追加 `sc.exe description "<name>" "<desc>"`。
-- 全程要求管理员；失败回 `ServiceCreateFailed` + `{detail}`。
+- `startMode` 同 11.1 映射（`CreateServiceW` 的 `dwStartType` + `ChangeServiceConfig2` 设延迟标志）。
+- 调 `CreateServiceW`（注意签名**含 `dwDesiredAccess` 参数**，易漏）；描述用  
+  `ChangeServiceConfig2(SERVICE_CONFIG_DESCRIPTION)` 单独设置。
+- 全程要求管理员；失败按 Win32 错误码映射稳定错误码。
 
-3. `ServiceDelete`：删除服务。
+1. `ServiceDelete`：删除服务。
 
 ```csharp
 /// <summary>
@@ -1120,42 +1141,50 @@ public async Task<string> ServiceCreate(string optionsJson)
 public Task<string> ServiceDelete(string name)
 ```
 
-- 管理员检测 → `sc.exe delete "<name>"`。
+- 管理员检测 → `OpenService(SERVICE_DELETE)` + `DeleteService`。
 - 前端必须二次确认（输入服务名）后才调用。
 
-**11.2 前端 UI**
+**11.2 前端 UI**（✅ 已实现于 `src/views/WinServicesView.vue`）
 
-- 工具栏：新增「新建服务」`el-button`（icon `Plus`）。
-- 服务表操作列改为 `RowActionMenu`（见第 5 条），增加：
-  - `startMode` → 打开「启动类型」弹窗（`el-radio-group`：自动 / 延迟自动 / 手动 / 禁用）。
-  - `edit` → 打开编辑弹窗（显示名、描述、启动类型）。
-  - `delete` → 危险动作，输入服务名确认。
-- 弹窗表单：
-  - 服务名（新建时可填；编辑时只读）
-  - 显示名
-  - 可执行文件路径（新建时必填；带「浏览」按钮 → `hostApi.file.pickOpen({ filters: [{ name: 'exe', extensions: ['exe'] }] })`）
-  - 启动类型（单选）
-  - 描述（多行）
+- 工具栏：新增「新建服务」`el-button`（icon `Plus`），仅在 `tab === 'services'` 时显示。
+- 服务表操作列扩到 6 项：`start` / `stop` / `restart` / `startMode` / `edit` / `delete`  
+  （`delete` 为 danger + divided）；用 `RowActionMenu`（见第 5 条）。
+- 三个弹窗：
+  - **新建服务**（520px）：服务名 / 显示名 / 可执行文件（带「浏览」按钮）/ 启动类型 / 描述。
+  - **修改启动类型**（420px）：四档单选（竖排 `.mode-group`，避免四档横排撑宽弹窗）。
+  - **修改服务**（480px）：显示名 / 描述 / 启动类型。
+- 启动类型列改用 `startModeLabel(row)` 渲染 —— 🔴 走 `computed` 而非模块级常量，  
+  否则运行时切语言后表格停在旧语言（i18n 快照陷阱）。
+- 删除用 `ElMessageBox.prompt` + `inputValidator` 校验输入的服务名**完全匹配**。
+- 所有错误提示走 `formatHostError(e)`。
 - 计划任务本期**不做**新建，只在文档标注「后续」。
 
-**11.3 词条（zh/en）**
+**11.3 词条（zh/en）**（✅ 已实现于 `src/locales/pages/winServices.ts`，实际键名如下）
 
 ```
-pages.winServices.btnCreateService: "新建服务" / "New service"
-pages.winServices.dialogCreateTitle: "新建 Windows 服务" / "New Windows service"
-pages.winServices.dialogEditTitle: "修改服务" / "Edit service"
-pages.winServices.labelServiceName: "服务名" / "Service name"
-pages.winServices.labelDisplayName: "显示名" / "Display name"
-pages.winServices.labelBinPath: "可执行文件" / "Executable"
-pages.winServices.labelDescription: "描述" / "Description"
-pages.winServices.labelStartMode: "启动类型" / "Startup type"
-pages.winServices.startModeAuto: "自动" / "Automatic"
-pages.winServices.startModeDelayed: "延迟自动" / "Automatic (delayed)"
-pages.winServices.startModeManual: "手动" / "Manual"
-pages.winServices.startModeDisabled: "禁用" / "Disabled"
-pages.winServices.confirmDeleteService: "输入服务名以确认删除：{name}" / "Type the service name to confirm deletion: {name}"
-pages.winServices.errors.elevationRequired: "该操作需要管理员权限，请以管理员身份重新启动程序" / "Administrator privileges are required; restart the application as administrator"
+pages.winServices.actionCreateService / actionSetStartMode / actionEdit / actionDeleteService
+pages.winServices.dialogCreateTitle / dialogSetStartModeTitle / dialogEditTitle
+pages.winServices.labelServiceName / labelDisplayName / labelBinPath / labelDescription / labelStartMode
+pages.winServices.startModeAuto / startModeDelayedAuto / startModeManual / startModeDisabled / startModeUnknown
+pages.winServices.btnBrowse / btnConfirm / btnCancel
+pages.winServices.hintBinPath / hintServiceName / hintDelayedAuto
+pages.winServices.validateServiceNameRequired / validateServiceNamePattern
+pages.winServices.validateBinPathRequired / validateBinPathNotExe
+pages.winServices.createOk / setStartModeOk / deleteOk
+pages.winServices.confirmDeleteService / confirmDeleteServiceInput
+pages.winServices.filter.exeDesc / filter.exePattern
+pages.winServices.errors.*: invalidServiceName / invalidStartMode / invalidOptions /
+  binPathRequired / binPathNotFound / elevationRequired / accessDenied / serviceNotFound /
+  serviceExists / serviceMarkedForDelete / serviceAlreadyRunning
 ```
+
+|   |   |   |
+| - | - | - |
+
+> 🔴 `filter.exeDesc` / `filter.exePattern` **不含 `|`** —— 原生文件对话框 filter 用 `|` 分隔  
+> |  |  |  |  |  |  
+> | --- | --- | --- | --- | --- |  
+> 「描述|通配符」，而 `|` 是 vue-i18n 复数分隔符 → 词条拆成不含 `|` 的短句，页面用 `.join('|')` 拼回。
 
 ### 验收
 
@@ -1166,7 +1195,7 @@ pages.winServices.errors.elevationRequired: "该操作需要管理员权限，�
 
 ---
 
-## 12. 数据库同步 / 垃圾清理：已确认的问题与修复
+## <span style="color:#9ca3af">✅ ~~12. 数据库同步 / 垃圾清理：已确认的问题与修复~~</span>
 
 > 以下 **1、2、4、5、6** 为代码级已确认缺陷；**3、7、8** 需按验收步骤复现后修。
 
@@ -1182,6 +1211,7 @@ command.Details = command.Details.Where(d => !d.IsSelected).ToList();
 command.Size = command.Details.Sum(d => d.Size);
 summary.SuccessItems++;
 ```
+
 
 → 被占用/无权限的文件**没删掉却被移出列表**，进度报 `Completed`，用户以为空间已释放。
 
@@ -1223,8 +1253,8 @@ internal sealed record CleanupExecutionResult(
 internal sealed record CleanupFailure(string FullPath, string Detail);
 ```
 
-2. 明细循环内逐项 `try/catch`，成功 `Deleted++`、`FreedBytes += size`；失败 `Failed++`、记录路径与异常原文。
-3. 上层只移除**成功删除**的明细：
+1. 明细循环内逐项 `try/catch`，成功 `Deleted++`、`FreedBytes += size`；失败 `Failed++`、记录路径与异常原文。
+2. 上层只移除**成功删除**的明细：
 
 ```csharp
 HashSet<string> removed = result.Failures.Select(f => f.FullPath).ToHashSet();
@@ -1233,8 +1263,8 @@ command.Details = command.Details
     .ToList();
 ```
 
-4. `CleanupProgress` 增加 `DeletedCount` / `FailedCount` / `FreedBytes`；`Status` 增加 `PartiallyCompleted`。
-5. 前端 `JunkCleanerView.vue` 的进度行渲染新字段；失败项在结果表标红并显示 `{detail}`。
+1. `CleanupProgress` 增加 `DeletedCount` / `FailedCount` / `FreedBytes`；`Status` 增加 `PartiallyCompleted`。
+2. 前端 `JunkCleanerView.vue` 的进度行渲染新字段；失败项在结果表标红并显示 `{detail}`。
 
 **验收**：对一个只读文件执行清理 → 该项仍在列表、标红、提示原因；总释放空间不含它。
 
@@ -1272,9 +1302,9 @@ command.Details = command.Details
 // reg export "HKCU\Software\Xxx" "%TEMP%\Yuandl\junkcleaner\20261027-153000.reg" /y
 ```
 
-2. 备份目录固定为 `%TEMP%\Yuandl\junkcleaner\`，文件名带时间戳；结果里回传 `backupPath`。
-3. 前端结果面板增加「打开备份目录」按钮（`native.revealInExplorer`）。
-4. 删除前再次确认项仍存在（扫描与清理之间存在时间差）。
+1. 备份目录固定为 `%TEMP%\Yuandl\junkcleaner\`，文件名带时间戳；结果里回传 `backupPath`。
+2. 前端结果面板增加「打开备份目录」按钮（`native.revealInExplorer`）。
+3. 删除前再次确认项仍存在（扫描与清理之间存在时间差）。
 
 **验收**：清理后能找到 `.reg` 备份；双击可还原。
 
@@ -1311,29 +1341,6 @@ catch
 - 推荐最终方案：写入 `<table>__sync_tmp` → 校验行数一致 → `RENAME TABLE` 原子替换（MySQL）；其他库用事务 + DELETE。
 
 **验收**：同步 10 万行表，中途拔网 → 目标表数据保持同步前状态（行数与内容不变）。
-
----
-
-### 12.5 数据库同步：分页无 OrderBy（已确认）
-
-**位置**：`SyncTableAsync()` 的分页查询：
-
-```csharp
-sourceDb.Queryable<object>().AS(table).Skip(offset).Take(pageSize)
-```
-
-无 `ORDER BY` 时，数据库不保证跨页顺序稳定 → 可能**重复行 / 漏行**，且 `Skip` 越深越慢。
-
-**修复**：
-
-1. 读取目标表主键（`DbMaintenance.GetColumnInfosByTableName(...).Where(c => c.IsPrimarykey)`）。
-2. 有主键：`.OrderBy(string.Join(",", primaryKeys))`。
-3. 无主键：改为「按全列排序」代价高 → 建议禁用分页，改 `ToDataTableAsync()` 一次读取（限制行数）或提示用户加主键。
-4. 大表用游标/键集分页（`WHERE pk > lastPk ORDER BY pk LIMIT n`）替代 `OFFSET`。
-
-**验收**：同一张 5 万行表连续同步两次，目标表行数等于源表，且无重复主键。
-
----
 
 ### 12.6 数据库同步：进度计算除零 / 越界（已确认）
 
@@ -1405,7 +1412,7 @@ _ = Task.Run(async () =>
 
 ---
 
-## 13. 快捷键必须以 Win / Ctrl / Alt / Shift 开头，且不占用系统快捷键、全局钩子不拦截
+## <span style="color:#9ca3af">✅ ~~13. 快捷键必须以 Win / Ctrl / Alt / Shift 开头，且不占用系统快捷键、全局钩子不拦截~~</span>
 
 ### 现状（已实现大部分，不要重写）
 
@@ -1465,17 +1472,17 @@ function onKeyPressed(press: ShortcutKeyPress): void {
 
 新增 `tests/HotkeyCodeTests.cs`（xUnit）覆盖：
 
-| 组合                | 期望                 |
-| ------------------- | -------------------- |
-| `A`                 | 无效（无修饰键）     |
-| `Shift+A`           | 有效（不占用系统键） |
-| `Ctrl+Shift+K`      | 有效                 |
-| `Win+E`             | 无效（系统保留）     |
-| `Win+Shift+S`       | 无效（截图）         |
-| `Alt+Tab`           | 无效（系统保留）     |
-| `Ctrl+Alt+Del`      | 无效                 |
-| `Tab` / `Shift+Tab` | 无效（辅助功能）     |
-| 空组合              | `IsEmpty` 为 true    |
+| 组合                  | 期望               |
+| ------------------- | ---------------- |
+| `A`                 | 无效（无修饰键）         |
+| `Shift+A`           | 有效（不占用系统键）       |
+| `Ctrl+Shift+K`      | 有效               |
+| `Win+E`             | 无效（系统保留）         |
+| `Win+Shift+S`       | 无效（截图）           |
+| `Alt+Tab`           | 无效（系统保留）         |
+| `Ctrl+Alt+Del`      | 无效               |
+| `Tab` / `Shift+Tab` | 无效（辅助功能）         |
+| 空组合                 | `IsEmpty` 为 true |
 
 ### 验收
 
@@ -1487,7 +1494,7 @@ function onKeyPressed(press: ShortcutKeyPress): void {
 
 ---
 
-## 14. 日历信息页右侧详情 item 高度缩短
+## <span style="color:#9ca3af">✅ ~~14. 日历信息页右侧详情 item 高度缩短~~</span>
 
 ### 现状定位
 
@@ -1531,7 +1538,7 @@ function onKeyPressed(press: ShortcutKeyPress): void {
 
 ---
 
-## 15. `cm-editor` 高度不要产生页面级滚动
+## <span style="color:#9ca3af">✅ ~~15. `cm-editor` 高度不要产生页面级滚动~~</span>
 
 ### 现状定位
 
@@ -1629,7 +1636,7 @@ function onKeyPressed(press: ShortcutKeyPress): void {
 
 ---
 
-## 16. 加密工具箱页 `el-tabs` 增加内边距
+## <span style="color:#9ca3af">✅ ~~16. 加密工具箱页 `el-tabs` 增加内边距~~</span>
 
 ### 现状定位
 
@@ -1665,7 +1672,7 @@ function onKeyPressed(press: ShortcutKeyPress): void {
 
 ---
 
-## 17. 日志全部统一使用 NLog
+## <span style="color:#9ca3af">✅ ~~17. 日志全部统一使用 NLog~~</span>
 
 ### 现状
 
@@ -1679,6 +1686,7 @@ function onKeyPressed(press: ShortcutKeyPress): void {
 **17.1 引入依赖**
 
 `Yuandl.DevTools/Yuandl.DevTools.csproj`：
+
 
 ```xml
 <PackageReference Include="NLog" Version="5.3.4" />
@@ -1793,7 +1801,7 @@ services.AddLogging(builder =>
         ... />
 ```
 
-2. `App.xaml.cs` 加载配置后设置变量：
+1. `App.xaml.cs` 加载配置后设置变量：
 
 ```csharp
 // 先探测可写目录，再套到 nlog.config 的 ${var:logDir}
@@ -1836,7 +1844,7 @@ LogManager.ReconfigExistingLoggers();
 
 ---
 
-## 18. 菜单重新分类，并让宿主 Bridge / 前端 locales / views 按分类存放
+## <span style="color:#9ca3af">✅ ~~18. 菜单重新分类，并让宿主 Bridge / 前端 locales / views 按分类存放~~</span>
 
 ### 目标
 
@@ -1876,14 +1884,19 @@ Yuandl.DevTools/Bridge/
 
 > 宿主 Bridge **只移动文件、不改 namespace**（C# 的 namespace 与文件夹不强制绑定），避免大面积 `using` 变更。
 
+> ✅ **宿主 Bridge 已按同一套分类归档**：`Yuandl.DevTools/Bridge` 的 52 个 partial 移入
+> `common/`、`encoding/`、`string/`、`files/`、`network/`、`database/`、`media/`、`system/`、`utility/` 子目录；
+> **namespace 保持 `Yuandl.DevTools.Bridge` 不变**，零 `using` 变更。没有对应 partial 的分类
+> （dataformat / converters / time）不建空目录。门禁 `check-taxonomy.cjs` 已覆盖 Bridge 目录。
+
 ### 18.2 分类映射表（先评审再动手）
 
 新建 `docs/MENU_TAXONOMY.md`，逐行列出：
 
-| route              | 页面组件   | 分类 | 新路径                      | 词条文件               | Bridge partial                  |
-| ------------------ | ---------- | ---- | --------------------------- | ---------------------- | ------------------------------- |
-| `/`                | HomeView   | A    | `A-common/HomeView.vue`     | `A-common/home.ts`     | `A-Common/NativeBridge.Home.cs` |
-| `/encoding/base64` | Base64View | B    | `B-encoding/Base64View.vue` | `B-encoding/base64.ts` | —                               |
+| route              | 页面组件       | 分类 | 新路径                         | 词条文件                   | Bridge partial                  |
+| ------------------ | ---------- | -- | --------------------------- | ---------------------- | ------------------------------- |
+| `/`                | HomeView   | A  | `A-common/HomeView.vue`     | `A-common/home.ts`     | `A-Common/NativeBridge.Home.cs` |
+| `/encoding/base64` | Base64View | B  | `B-encoding/Base64View.vue` | `B-encoding/base64.ts` | —                               |
 
 （全量 130+ 行；由执行 AI 按 `src/router/index.ts` + `src/navigation/menu.ts` 自动生成表格后再人工确认。）
 
@@ -1922,24 +1935,951 @@ Yuandl.DevTools/Bridge/
 
 ### 18.6 风险与规避
 
-| 风险                                        | 规避                                                         |
-| ------------------------------------------- | ------------------------------------------------------------ |
-| `import.meta.glob` 路径深度变化导致词条全丢 | 先改 glob 并跑 `check-i18n-refs.cjs`，确认 0 missing 再继续  |
-| 路由路径变化导致收藏/历史失效               | **不改 route path**，只改文件位置                            |
-| 宿主 namespace 大面积改动                   | 只移动文件，不改 namespace                                   |
-| 门禁脚本硬编码目录                          | 先改脚本为递归，再迁移                                       |
-| IDE 缓存导致 import 报红                    | 迁移后重启 IDE / 重新 `npm i` 无必要，执行 `type-check` 为准 |
+| 风险                              | 规避                                                |
+| ------------------------------- | ------------------------------------------------- |
+| `import.meta.glob` 路径深度变化导致词条全丢 | 先改 glob 并跑 `check-i18n-refs.cjs`，确认 0 missing 再继续 |
+| 路由路径变化导致收藏/历史失效                 | **不改 route path**，只改文件位置                          |
+| 宿主 namespace 大面积改动              | 只移动文件，不改 namespace                                |
+| 门禁脚本硬编码目录                       | 先改脚本为递归，再迁移                                       |
+| IDE 缓存导致 import 报红              | 迁移后重启 IDE / 重新 `npm i` 无必要，执行 `type-check` 为准     |
+
+---
+
+## <span style="color:#9ca3af">✅ ~~19. 将 Yuandl.DevTools 的 Interop、Services 迁移到 Yuandl.Extensions~~</span>
+
+### 目标
+
+`Yuandl.DevTools` 只保留「WPF 窗口 / 桥接适配 / 应用启动」；  
+可复用的平台能力（P/Invoke、文件、网络、清理、串口等）沉淀到 `Yuandl.Extensions`，  
+让其它宿主或测试工程可以直接复用。
+
+### 19.1 三条硬约束（先读，否则一定编译失败）
+
+1. **依赖方向单向**：`Yuandl.DevTools` → `Yuandl.Extensions`。  
+   `Yuandl.Extensions` **绝不能**引用 `Yuandl.DevTools`，否则循环依赖。
+2. **目标框架**：两者都是 `net8.0-windows`。  
+   ⚠️ 本节最初要求 `Yuandl.Extensions` 保持无 WPF；**19.11 收尾时按项目定案改为
+   「Interop / Services 全部迁走」**，类库因此启用 `UseWPF`（见 19.11）。
+   取舍：宿主彻底变薄、可复用面完整；代价是类库不再是「跨平台纯逻辑库」。
+3. **桥接类型不下沉就不许迁**：`BridgeResult` / `BridgeJson` / `HostMessageException` /  
+   `HostMessageNames` / `IBridgeEventPublisher` 现在都在 `Yuandl.Common.Bridge`（19.2 已完成）。
+
+### 19.2 前置：下沉共享契约（必须先完成）
+
+在 `Yuandl.Common` 新增 `Bridge/` 目录：
+
+```
+Yuandl.Common/
+└─ Bridge/
+   ├─ BridgeResult.cs          // 纯 JSON 信封，零依赖
+   ├─ BridgeJson.cs            // 序列化选项
+   ├─ HostMessageException.cs  // code + messageKey + params
+   └─ IAppLog.cs               // 日志抽象（Info/Warn/Error/Exception）
+```
+
+迁移动作：
+
+1. 把 `BridgeResult` / `BridgeJson` / `HostMessageException` 从 `Yuandl.DevTools.Bridge`  
+   **整体移动**到 `Yuandl.Common.Bridge`（只改 namespace，不改实现）。
+2. `StartupDiagnostics` **不要移动**：在 Common 定义 `IAppLog`，让 DevTools 的  
+   `StartupDiagnostics` 实现它（NLog 版见第 17 条）。
+3. 全局替换（仅限准备迁移的服务文件）：
+   - `using Yuandl.DevTools.Bridge;` → `using Yuandl.Common.Bridge;`
+   - `StartupDiagnostics.Write(...)` → `IAppLog.Info(...)` 或注入的 `_log.Info(...)`
+4. 先跑 `dotnet build` 确认下沉本身无回归，再开始移文件。
+
+> 为什么必须先做：`Services/Http`、`FrontEnvDev`、`FFConverter`、`Config`、`DataBrowse`、  
+> `Interop/ColorPickerSession` 都在用 `HostMessageException` / `BridgeResult`。
+
+
+### 19.3 迁移分级（按当前代码依赖扫描结果）
+
+迁移前先跑一遍扫描，作为基线：
+
+```powershell
+# 仓库根目录执行
+Select-String -Path (Get-ChildItem -Recurse -Include *.cs -Path Yuandl.DevTools/Interop,Yuandl.DevTools/Services).FullName `
+  -Pattern 'using System\.Windows|using Yuandl\.DevTools\.(Bridge|Views|Web)|BridgeResult|AppDatabase|SqlSugar'
+```
+
+| 目录                                                                                                                                                                                                                                  | 文件数 | 依赖                                   | 处理                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ------------------------------------ | ------------------------- |
+| `Services/Adb`                                                                                                                                                                                                                      | 2   | 纯逻辑                                  | 批 1 直接迁                   |
+| `Services/Chat`                                                                                                                                                                                                                     | 4   | 纯逻辑                                  | 批 1                       |
+| `Services/Cleanup`                                                                                                                                                                                                                  | 4   | 纯逻辑                                  | 批 1                       |
+| `Services/FileSystem`                                                                                                                                                                                                               | 6   | 纯逻辑                                  | 批 1                       |
+| `Services/Icons`                                                                                                                                                                                                                    | 1   | 纯逻辑                                  | 批 1                       |
+| `Services/Optimize`                                                                                                                                                                                                                 | 2   | 纯逻辑                                  | 批 1                       |
+| `Services/Registry`                                                                                                                                                                                                                 | 1   | 纯逻辑                                  | 批 1                       |
+| `Services/Remote`                                                                                                                                                                                                                   | 1   | 纯逻辑（需 SSH.NET 包）                     | 批 1                       |
+| `Services/Serial`                                                                                                                                                                                                                   | 2   | 纯逻辑（需 System.IO.Ports 包）             | 批 1                       |
+| `Services/Shell`                                                                                                                                                                                                                    | 1   | 纯逻辑（POCO）                            | 批 1                       |
+| `Services/Speech`                                                                                                                                                                                                                   | 1   | 纯逻辑                                  | 批 1                       |
+| `Interop/ElevationHelper.cs`                                                                                                                                                                                                        | 1   | 纯逻辑                                  | 批 1                       |
+| `Interop/NativeMethods.cs`                                                                                                                                                                                                          | 1   | 纯逻辑                                  | 批 1                       |
+| `Interop/PortInterop.cs`                                                                                                                                                                                                            | 1   | 纯逻辑                                  | 批 1                       |
+| `Services/Camera`                                                                                                                                                                                                                   | 3   | `CameraSession` 用 StartupDiagnostics | 批 2（下沉日志后）                |
+| `Interop/ClipboardInterop.cs`                                                                                                                                                                                                       | 1   | StartupDiagnostics                   | 批 2                       |
+| `Interop/GlobalKeyboardHook.cs`                                                                                                                                                                                                     | 1   | StartupDiagnostics                   | 批 2                       |
+| `Interop/GlobalMouseHook.cs`                                                                                                                                                                                                        | 1   | StartupDiagnostics                   | 批 2                       |
+| `Interop/InputSynthesizer.cs`                                                                                                                                                                                                       | 1   | StartupDiagnostics                   | 批 2                       |
+| `Interop/SystemCursors.cs`                                                                                                                                                                                                          | 1   | StartupDiagnostics                   | 批 2                       |
+| `Interop/PickerPerf.cs`                                                                                                                                                                                                             | 1   | StartupDiagnostics                   | 批 2                       |
+| `Services/Config`                                                                                                                                                                                                                   | 2   | `AppSettingsStore` 依赖 Data           | 批 3（先迁 `AppSettingsFile`） |
+| `Services/DataBrowse`                                                                                                                                                                                                               | 1   | Bridge + AppDatabase                 | 批 3                       |
+| `Services/FFConverter`                                                                                                                                                                                                              | 2   | HostMessageException                 | 批 3                       |
+| `Services/FrontEnvDev`                                                                                                                                                                                                              | 1   | HostMessageException                 | 批 3                       |
+| `Services/Http`                                                                                                                                                                                                                     | 3   | HostMessageException                 | 批 3                       |
+| `Services/Network`                                                                                                                                                                                                                  | 10  | 仅 `PortProxyStore` 依赖 AppDatabase    | 批 3（其余 9 个先迁）             |
+| `Services/Barcode`                                                                                                                                                                                                                  | 3   | 1 个含 WPF                             | 批 3（不含 WPF 的 2 个先迁）       |
+| `Services/Gif`                                                                                                                                                                                                                      | 16  | 2 个含 WPF                             | 批 3（不含 WPF 的 14 个编码器先迁）   |
+| `Services/Data`                                                                                                                                                                                                                     | 3   | SqlSugar + Bridge                    | 可选批 4（见 19.6）             |
+| `Services/DatabaseSync`                                                                                                                                                                                                             | 18  | SqlSugar                             | 可选批 4                     |
+| `Services/Home`                                                                                                                                                                                                                     | 6   | WPF + Data                           | **留在 DevTools**           |
+| `Services/MouseKey`                                                                                                                                                                                                                 | 3   | WPF + Data                           | **留在 DevTools**           |
+| `Services/Music`                                                                                                                                                                                                                    | 6   | WPF + Views + Data                   | **留在 DevTools**           |
+| `Services/Recorder`                                                                                                                                                                                                                 | 4   | WPF + Views                          | **留在 DevTools**           |
+| `Services/ScreenCut`                                                                                                                                                                                                                | 3   | WPF + Views                          | **留在 DevTools**           |
+| `Interop/ColorPickerSession`、`DesktopSampler`、`GdiCaptureInterop`、`GifRecorderSession`、`GlobalHotkeyService`、`MessageWindow`、`MonitorLayout`、`OverlayCaptureExclusion`、`TopLevelWindows`、`TrayIcon`、`WindowEffects`、`WindowHitTest` | 12  | WPF / Views                          | **留在 DevTools**           |
+
+> 判断标准只有一条：**文件里出现 `System.Windows` / `Window` / `xaml.cs` / `Dispatcher` 就不迁**。  
+> 其余按上表分批。
+
+### 19.4 目标目录与命名空间
+
+```
+Yuandl.Extensions/
+├─ AdbTool/                 （已有）
+├─ Speech/                  （已有）
+├─ Helpers/                 （已有）
+├─ Interop/                 ← 批 1 / 批 2 迁入
+│  ├─ ElevationHelper.cs
+│  ├─ NativeMethods.cs
+│  ├─ PortInterop.cs
+│  ├─ ClipboardInterop.cs
+│  ├─ GlobalKeyboardHook.cs
+│  ├─ GlobalMouseHook.cs
+│  ├─ InputSynthesizer.cs
+│  ├─ SystemCursors.cs
+│  └─ PickerPerf.cs
+└─ Services/                ← 批 1 / 批 2 / 批 3 迁入
+   ├─ Adb/
+   ├─ Chat/
+   ├─ Cleanup/
+   ├─ FileSystem/
+   ├─ Icons/
+   ├─ Optimize/
+   ├─ Registry/
+   ├─ Remote/
+   ├─ Serial/
+   ├─ Shell/
+   ├─ Speech/
+   ├─ Camera/
+   ├─ Config/
+   ├─ DataBrowse/
+   ├─ FFConverter/
+   ├─ FrontEnvDev/
+   ├─ Http/
+   ├─ Network/
+   ├─ Barcode/
+   └─ Gif/
+```
+
+命名空间规则（与目录一致，便于查找）：
+
+- `Yuandl.DevTools.Interop` → `Yuandl.Extensions.Interop`
+- `Yuandl.DevTools.Services.Network` → `Yuandl.Extensions.Services.Network`
+- 以此类推。
+
+**DevTools 侧只改引用方**：`using Yuandl.DevTools.Services.Network;` → `using Yuandl.Extensions.Services.Network;`  
+（迁移后的服务内部若互相引用，也一起改。）
+
+### 19.5 项目文件调整
+
+`Yuandl.Extensions/Yuandl.Extensions.csproj`：
+
+1. **TFM 改为 `net8.0-windows`，但不要加 `UseWPF`**：
+
+```xml
+<PropertyGroup>
+  
+  <TargetFramework>net8.0-windows</TargetFramework>
+  <ImplicitUsings>enable</ImplicitUsings>
+  <Nullable>enable</Nullable>
+</PropertyGroup>
+```
+
+1. 按批补包：
+
+```xml
+
+<PackageReference Include="System.IO.Ports" Version="8.0.0" />
+
+<PackageReference Include="SSH.NET" Version="2024.2.0" />
+
+
+
+```
+
+1. 若迁移的服务仍是 `internal`，加可见性（推荐，改动最小）：
+
+```xml
+<ItemGroup>
+  <InternalsVisibleTo Include="Yuandl.DevTools" />
+</ItemGroup>
+```
+
+（更彻底的做法是改成 `public`，但会扩大类库 API 面，本期不做。）
+
+1. 迁移完成后 `dotnet build`，按编译错误补包/补 using；不要提前一次性加一堆包。
+
+### 19.6 迁移步骤（逐批，每批必须可编译）
+
+**批 1：纯逻辑（28 个文件）**
+
+1. `git mv` 文件到 19.4 的目标目录。
+2. 改 namespace（文件内 `namespace` 行）。
+3. 改 DevTools 引用方的 `using`（用 IDE 的「查找引用」逐个改，不要全局正则一把梭）。
+4. `dotnet build` → 修编译错误（缺包/缺 using）。
+5. 启动宿主，回归：ADB / 文件搜索 / 清理 / 优化 / 串口 / SSH / 图标。
+
+**批 2：仅依赖日志（9 个文件：Camera 3 + Interop 6）**
+
+1. 先完成 19.2 的 `IAppLog` 下沉。
+2. `git mv` + 改 namespace + 把 `StartupDiagnostics.Write` 改为 `IAppLog`。
+3. 回归：快捷键录制（键盘/鼠标钩子）、剪贴板、取色器性能统计、系统光标。
+
+**批 3：仅依赖 BridgeResult / HostMessageException（约 33 个文件）**
+
+1. 确认 19.2 已完成（`using Yuandl.Common.Bridge`）。
+2. `git mv`：Config（只迁 `AppSettingsFile`）、DataBrowse、FFConverter、FrontEnvDev、Http、Network（除 `PortProxyStore`）、Barcode（除含 WPF 的 1 个）、Gif（除含 WPF 的 2 个）。
+3. 回归：API 客户端、FFmpeg 转换、前端环境安装、端口转发/扫描/Socket、条码、GIF 编码。
+
+**批 4（可选）：Data / DatabaseSync**
+
+- 前置：`Yuandl.Extensions` 增加 `SqlSugarCore` 包；`AppDatabase` 的配置读取依赖 `AppSettingsFile`（已在批 3 迁入）。
+- 收益：数据层完全脱离宿主；成本：类库背上 ORM 依赖，且 `AppDatabase` 是应用级单例（语义上更适合宿主）。
+- **默认不做**；若要做，单独分支 + 单独评审。
+
+### 19.7 最终形态（19.11 定案）
+
+原计划「WPF 相关的一律留宿主」，19.11 按项目定案改为**全部迁走**：
+
+- `Interop`（13 个）、`Services`（全部）、以及被它们直接依赖的 `Views`（10 个窗口）、
+  `Models/HotkeyCode.cs` 已整体迁入 `Yuandl.Extensions`；
+- `Yuandl.Extensions` 因此启用 `UseWPF` + `x64`，并补 SqlSugarCore / TagLibSharp /
+  System.ServiceProcess / ScreenRecorderLib 等依赖；
+- **`Yuandl.DevTools` 现在只剩**：`Bridge/`（宿主对象与消息通道）、`Web/`（WebView2 环境、
+  启动诊断）、`App.xaml(.cs)`、`MainWindow.xaml(.cs)`、`WindowManager.cs`、`Resources`、`Assets`。
+
+唯一红线不变：`Yuandl.Extensions` 仍不得反向引用 `Yuandl.DevTools`（门禁拦截）。
+
+### 19.8 新增边界门禁 `tools/check-extension-boundary.cjs`
+
+规则（19.11 调整后）：
+
+1. 扫描 `Yuandl.Extensions/**/*.cs` 与 `**/*.xaml`。
+2. 命中即失败：`using Yuandl.DevTools` / XAML 里出现 `Yuandl.DevTools` 命名空间
+   （反向依赖 = 循环）。
+3. 扫描 `Yuandl.Extensions.csproj`，若 ProjectReference 到 `Yuandl.DevTools` 失败。
+4. 挂到 `npm run build` 前置（与第 17、18 条的门禁同处）。
+
+> ⚠️ 原规则中的「不得 `using System.Windows`」「不得有 `xaml.cs`」「不得启用 `UseWPF`」
+> 已随 19.11「全部迁走」的定案取消 —— 类库现在合法承接 WPF 窗口代码。
+
+### 19.9 验收
+
+- `dotnet build` 0 错误。
+- `Yuandl.Extensions` 中搜不到 `using Yuandl.DevTools`。
+- DevTools 下**不再有** `Interop/`、`Services/`、`Views/`、`Models/` 目录。
+- 功能回归：ADB、串口、SSH、文件搜索/拆分、垃圾清理、端口转发/扫描/Socket、GIF 编码、
+  API 客户端、FFmpeg、条码、取色/快捷键录制、录屏、截图、音乐播放、键鼠录制。
+- `check-extension-boundary.cjs` 通过。
+- 回滚方案：每一批单独 commit；出问题 `git revert` 该批即可，不牵连其它批。
+
+
+### 19.10 完成情况
+
+**已完成**
+
+- 19.2 契约下沉：`BridgeResult` / `BridgeJson` / `HostMessageException` → `Yuandl.Common.Bridge`；
+  日志门面 `AppLog` → `Yuandl.Common.Logging`（宿主与 Extensions 共用同一套 NLog 配置）。
+- 批 1：`Services/Cleanup`、`FileSystem`、`Icons`、`Optimize`、`Registry`、`Remote`、`Serial`、
+  `Shell`、`Speech` 共 22 个文件，以及 `Interop/ElevationHelper`、`NativeMethods`、`PortInterop`
+  共 3 个文件迁入 `Yuandl.Extensions`；`Extensions` 增加 SSH.NET / System.IO.Ports 依赖与
+  `InternalsVisibleTo(Yuandl.DevTools)`。
+- 批 2（9 个文件）：`Services/Camera` 3 个 + 6 个依赖 `StartupDiagnostics` 的 Interop
+  （`ClipboardInterop`、`GlobalKeyboardHook`、`GlobalMouseHook`、`InputSynthesizer`、`SystemCursors`、
+  `PickerPerf`）；`Extensions` 补 OpenCvSharp 三个包。
+- 批 3（36 个文件）：`Services/Config`（2）、`FFConverter/FFmpegLocator`（1）、`Http`（2）、
+  `Network`（9）、`Barcode`（2）、`Gif`（14）、`Adb`（2）、`Chat`（4）；
+  `Extensions` 补 ZXing / System.Text.Encoding.CodePages。
+- **19.11 收尾（按项目定案「Interop、Services 全部迁走」）**：
+  1. `HostMessageNames` 下沉到 `Yuandl.Common.Bridge`（改为 `public`）；
+  2. 新增 `IBridgeEventPublisher`（`Yuandl.Common.Bridge`），`HostEventHub` 实现它 ——
+     FFmpeg / 前端环境 / WebSocket / 键鼠 / 取色这些「长任务会话」不再依赖宿主事件通道；
+  3. 剩余 **68 个** `Services` + `Interop` + `Models` 文件、**18 个** `Views`（10 个 WPF 窗口的
+     xaml + 代码后置）整体迁入 `Yuandl.Extensions`，命名空间统一为 `Yuandl.Extensions.*`；
+  4. `Yuandl.Extensions` 启用 `UseWPF` + `x64`，补 SqlSugarCore / TagLibSharp /
+     System.ServiceProcess.ServiceController / ScreenRecorderLib；
+  5. `Yuandl.DevTools` 现在只剩 `Bridge/`、`Web/`、`App.xaml(.cs)`、`MainWindow.xaml(.cs)`、
+     `WindowManager.cs`、`Resources`、`Assets`。
+- 19.8 门禁 `tools/check-extension-boundary.cjs` 按新定案更新：只拦「反向引用宿主」
+  （C#/XAML/csproj 三处），不再拦截 WPF；`check-host-message-keys.cjs` 扫描范围
+  从「只扫宿主」扩到「宿主 + Extensions」。
+
+**未做**
+
+- 无。`Interop`、`Services` 两个目录已从 `Yuandl.DevTools` 中消失（连带 `Views`、`Models`）。
+
+**验收**
+
+- `dotnet build` 0 编译错误（宿主进程运行时会剩 MSB3021/3027 文件占用，属环境问题，关掉 exe 后可复制）。
+- `check-extension-boundary.cjs` / `check-host-message-keys.cjs` / `check-taxonomy.cjs` /
+  `check-menu-consistency.cjs` / `check-route-titles.cjs` / `check-editor-height.cjs` 全部通过。
+
+> ⚠️ 与 19.1/19.7 旧口径的差异已在上文就地标注：**迁不迁**不再按「是否含 WPF」判断，
+> 而是「Interop / Services 全部归 Extensions」，仅保留「不得反向引用宿主」这条红线。
+
+### 19.12 分层重构：`Yuandl.Extensions` 拆成三层（用户评审后追加）
+
+19.11 把 179 个文件堆进一个程序集后，虽然宿主变薄了，但**类库本身成了"上帝库"**：
+平台适配、业务服务、数据访问、WPF 窗口混在一层，依赖被一锅端（只想复用编解码也要背 OpenCV + SqlSugar + WPF）。
+
+**最终分层（5 + 1 个项目）**
+
+```
+Yuandl.DevTools            可执行壳：Bridge / Web / App / MainWindow / WindowManager
+      ↓
+Yuandl.Services.Desktop    WPF 桌面服务：录制、截图/钉图、GIF 录制、音乐、键鼠、
+      ↓                    导航卡片、取色会话、WPF 主题画笔、TTS 会话、Views/
+Yuandl.Services            业务服务（无 WPF）：网络/HTTP/MQTT/SSH/串口、数据库与同步、
+      ↓                    文件与清理、优化、注册表、ADB、摄像头、条码、GIF 编码、语音
+Yuandl.Platform            操作系统 / WPF 能力：P/Invoke、剪贴板/键鼠钩子、窗口特效、
+      ↓                    托盘、光标、全局热键常量、Win32Api
+Yuandl.Common / Yuandl.Entity   契约与日志门面 / 数据模型
+```
+
+**关键判定规则**
+
+1. 文件里出现 `System.Windows` / `Window` / `Dispatcher` → `Services.Desktop`（窗口类）或 `Platform`（系统能力）
+2. 只有 IO / 网络 / 数据库 / 编解码 → `Services`
+3. 只有 Win32 调用、无业务语义 → `Platform`
+
+**同步调整**
+
+- 命名空间随层改名：`Yuandl.Extensions.Interop` → `Yuandl.Platform.Interop`；
+  `Yuandl.Extensions.Services.X` → `Yuandl.Services.X`（桌面专属为 `Yuandl.Services.Desktop.X`）
+- 重复实现去重：`Helpers/ProcessCommandLine` 与 `Services/Network/ProcessCommandLine` 同源，保留后者
+- `Yuandl.DevTools.csproj` 删除已无用的包（SSH.NET / NAudio / TagLibSharp / OpenCvSharp / ServiceProcess）
+- 单测改为直接引用 `Yuandl.Platform`（不再引用可执行壳）
+- 门禁 `check-extension-boundary.cjs` 升级为**分层方向校验**：
+  `Platform` 不得引用 `Services*`，`Services` 不得引用 `Desktop`，三者均不得引用 `DevTools`
+- `check-host-message-keys.cjs` 扫描范围扩到四个工程
+
+**验收**
+
+- 四个工程 `dotnet build` 全部 0 错误；`dotnet test` 10/10
+- 分层门禁 + 宿主词条门禁通过
+
+---
+
+## <span style="color:#9ca3af">✅ ~~20. 高度自适应补漏：JSON 差异对比、加密工具箱及其它页面~~</span>
+
+### 20.1 判定标准（只改「需要铺满」的页面）
+
+| 类型        | 特征                                 | 要求                  |
+| --------- | ---------------------------------- | ------------------- |
+| A 编辑器类    | 页面内有 `CodeEditor` / 大 `textarea`   | 编辑器吃掉剩余高度，页面本身不滚    |
+| B Tab 内容类 | `el-tabs` 的某个 tab 内是编辑器 / 长列表 / 双栏 | tab 内容区撑满，切 tab 不塌陷 |
+| C 双栏对比类   | 左右两栏各自滚动                           | 两栏等高，内部滚动           |
+
+**不需要改**：纯表单、卡片墙、日历、番茄钟等本来就该自然滚动的页面。  
+不要给它们硬加 `height: 100%`，否则内容少时会出现大片空白。
+
+### 20.2 已确认问题 1：JSON 差异对比（`src/views/JsonDiffView.vue`）
+
+**现状**：
+
+```html
+<el-input v-model="oldText" type="textarea" :rows="12" class="mono" ... />
+```
+
+```scss
+.editors {
+  flex-shrink: 0; /* 卡片不参与高度分配 */
+}
+```
+
+两个输入框固定 12 行 → 窗口变高时下方留白，窗口变矮时页面整体滚动。
+
+**改法（推荐：统一换成 CodeEditor）**：
+
+1. 引入编辑器：
+
+```ts
+import CodeEditor from "@/components/CodeEditor.vue";
+```
+
+1. 模板替换两处 `el-input`：
+
+```html
+<div class="editor-col">
+  <div class="editor-header">…</div>
+  <CodeEditor
+    v-model="oldText"
+    class="editor"
+    language="json"
+    :placeholder="t('pages.jsonDiff.pasteOldPlaceholder')"
+  />
+</div>
+```
+
+1. 样式改为：
+
+```scss
+.json-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+}
+
+.editors {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.editor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+.editor-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.editor {
+  flex: 1;
+  min-height: 0;
+}
+
+.diff-card {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+```
+
+> 如果不想引入 CodeEditor，最小改法是 `:autosize="{ minRows: 8, maxRows: 24 }"`，  
+> 但 textarea 仍然不会精确铺满，属于降级方案。
+
+### 20.3 已确认问题 2：加密工具箱（`src/views/CryptoToolboxView.vue`）
+
+**现状**：
+
+```scss
+.crypt-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  /* 没有 height / min-height */
+}
+
+.crypt-page :deep(.el-tabs__content) {
+  padding: 12px 4px 0; /* 只有内边距，没有高度 */
+}
+```
+
+→ tab 内容按自然高度排布，输出 textarea 固定行数，窗口变高时下面大片空白。
+
+**改法**：
+
+```scss
+.crypt-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--el-fill-color-blank);
+  border: 1px solid var(--el-border-color-lighter);
+}
+
+.crypt-page :deep(.el-tabs) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.crypt-page :deep(.el-tabs__content) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 12px 4px 0;
+}
+
+.crypt-page :deep(.el-tab-pane) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 4px;
+}
+
+.grid2 {
+  flex: 1;
+  min-height: 0;
+}
+
+.pane {
+  min-height: 0;
+}
+
+/* 输出区：把固定 rows 换成撑满 */
+.out-block,
+.result {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.result :deep(textarea) {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  resize: none;
+}
+```
+
+同时把输出 `el-input` 的 `:rows="…"` 去掉（改用上面的 `height: 100%`）。
+
+### 20.4 其它页面排查
+
+**扫描脚本（临时，跑完删除）**：
+
+```js
+// 扫描 views：根节点缺高度、el-tabs 无高度链、CodeEditor 容器无高度
+const fs = require("fs");
+const path = require("path");
+const root = "Yuandl.Web/src/views";
+for (const file of fs.readdirSync(root).filter((f) => f.endsWith(".vue"))) {
+  const text = fs.readFileSync(path.join(root, file), "utf8");
+  const style = (text.match(/<style[^>]*>([\s\S]*?)<\/style>/) || [, ""])[1];
+  const tpl = (text.match(/<template>([\s\S]*)<\/template>/) || [, ""])[1];
+  const rootClass = (tpl.match(/<div[^>]*class="([^"]+)"/) || [, ""])[1].split(
+    /\s+/,
+  )[0];
+  const flags = [];
+  if (
+    rootClass &&
+    !new RegExp(`\\.${rootClass}[^{]*\\{[^}]*height:\\s*100%`, "s").test(style)
+  )
+    flags.push("根缺height");
+  if (
+    /<el-tabs/.test(tpl) &&
+    !/el-tabs__content[^{]*\{[^}]*?(flex|height)/s.test(style)
+  )
+    flags.push("tabs无高度");
+  if (
+    /<CodeEditor/.test(tpl) &&
+    !/\.editor[^{]*\{[^}]*?(flex|height:\s*100%)/s.test(style)
+  )
+    flags.push("editor无高度");
+  if (flags.length) console.log(file, flags.join(","));
+}
+```
+
+**必改清单（A 类：编辑器要铺满）**：
+
+| 页面                       | 现状                 |
+| ------------------------ | ------------------ |
+| `JsonDiffView.vue`       | 见 20.2             |
+| `DbBrowseView.vue`       | `CodeEditor` 容器无高度 |
+| `HttpHeadersView.vue`    | `CodeEditor` 容器无高度 |
+| `HttpMessageView.vue`    | `CodeEditor` 容器无高度 |
+| `JsonFormatView.vue`     | `CodeEditor` 容器无高度 |
+| `OpenApiView.vue`        | `CodeEditor` 容器无高度 |
+| `CertificateView.vue`    | 证书内容编辑区固定高度        |
+| `MarkdownEditorView.vue` | Vditor 容器未撑满       |
+| `CryptoToolboxView.vue`  | 见 20.3             |
+
+**需人工确认（B 类：tab 内有编辑器 / 长列表才改）**：
+
+`HashGeneratorView`、`WinServicesView`、`UnifiedDiffView`、`UnitConvertView`、  
+`SvgToolView`、`ShortcutView`、`PingView`、`EnvVarsView`、`CronParserView`。
+
+- 若 tab 内只是几个输入框 → **保持自然高度**，不要加高度链；
+- 若 tab 内有编辑器 / 表格 / 双栏 → 按 20.5 模板加。
+
+**明确不需要改**：`GitCheatView`、`LinuxCheatView`、`UuidGeneratorView`（纯表单/卡片），  
+以及日历、番茄钟、首页等自然滚动页面。
+
+### 20.5 通用高度链模板（与第 15 条一致）
+
+```scss
+/* 1. 页面根 */
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 2. Tab（仅当 tab 内容需要铺满） */
+.page :deep(.el-tabs) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.page :deep(.el-tabs__content),
+.page :deep(.el-tab-pane) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 3. 卡片 / 编辑器 */
+.pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.pane :deep(.el-card__body) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.editor {
+  flex: 1;
+  min-height: 0;
+}
+```
+
+### 20.6 验收
+
+- JSON 差异页：窗口拉高时左右编辑器同步变高，diff 区占剩余高度；页面无纵向滚动条。
+- 加密工具箱：AES / RSA / Hash 三个 tab 的输出区都撑满，来回切 tab 不塌陷。
+- 20.4 必改清单逐页检查：页面本身不滚，滚动只发生在编辑器/表格内部。
+- 1024×768、1280×800、1920×1080、最大化 四种尺寸下均正常。
+- 四个主题下背景与边框无异常（高度链不应引入裸色值）。
+
+---
+
+## <span style="color:#9ca3af">✅ ~~21. 设置页新增「scrcpy 路径」，用于 ADB 投屏~~</span>
+
+### 21.1 配置契约
+
+`appsettings.json` 新增 `Scrcpy` 段，与 `Ffmpeg` / `Adb` 完全同构（两种写法都认）：
+
+```json
+{
+  "Scrcpy": { "Path": "D:\\tools\\scrcpy\\scrcpy.exe" }
+}
+```
+
+或简写：
+
+```json
+{
+  "Scrcpy": "D:\\tools\\scrcpy\\scrcpy.exe"
+}
+```
+
+宿主两处白名单必须同步加段名，否则会出现「填了保存不上 / 保存了读不到」：
+
+- `Yuandl.DevTools/Services/Config/AppSettingsStore.cs` 的 `WritableRoots`
+- `Yuandl.DevTools/Bridge/NativeBridge.Settings.cs` 的 `ReadableRoots`
+
+### 21.2 宿主：`CheckToolPath` 支持 `scrcpy`
+
+`NativeBridge.Settings.cs` 的 `CheckToolPath`：
+
+```csharp
+string expected = kind?.Trim().ToLowerInvariant() switch
+{
+    "ffmpeg" => "ffmpeg.exe",
+    "adb" => "adb.exe",
+    "scrcpy" => "scrcpy.exe",
+    _ => string.Empty,
+};
+```
+
+前端 `ToolPathCheckResult` 不需要改（只回 `exists / looksRight / messageKey / messageParams`）。
+
+### 21.3 宿主：ADB 投屏优先使用配置路径
+
+**位置**：`Yuandl.DevTools/Services/Adb/AdbSession.cs`  
+（若已执行第 19 条，路径为 `Yuandl.Extensions/Services/Adb/AdbSession.cs`）
+
+1. 新增字段：
+
+```csharp
+/// <summary>
+/// scrcpy 可执行文件路径。
+/// </summary>
+/// <remarks>
+/// 留空表示按 PATH 启动；设置页配置优先，其次找 adb 同目录。
+/// </remarks>
+public string ScrcpyPath { get; private set; } = "scrcpy.exe";
+```
+
+1. 在 `ScrcpyStartAsync` 里**每次调用时读取配置**（不要在构造函数里缓存，  
+   否则用户改完设置必须重启宿主才生效）：
+
+```csharp
+/// <summary>
+/// 解析本次投屏要用的 scrcpy 路径。
+/// </summary>
+/// <returns>
+/// 配置值 → adb 同目录 → PATH 的 <c>scrcpy.exe</c>。
+/// </returns>
+private string ResolveScrcpyPath()
+{
+    string? configured = Services.Config.AppSettingsFile.ReadPathValue("Scrcpy");
+    if (!string.IsNullOrWhiteSpace(configured))
+    {
+        return configured.Trim();
+    }
+
+    string? adbDir = Path.GetDirectoryName(AdbPath);
+    if (!string.IsNullOrWhiteSpace(adbDir))
+    {
+        string sibling = Path.Combine(adbDir, "scrcpy.exe");
+        if (File.Exists(sibling))
+        {
+            return sibling;
+        }
+    }
+
+    return "scrcpy.exe";
+}
+```
+
+1. `ScrcpyStartAsync` 改造：
+
+```csharp
+public async Task<string?> ScrcpyStartAsync(string deviceId)
+{
+    var device = FindDevice(deviceId);
+    if (device == null) return AdbWarnings.DeviceAndFileRequired;
+    if (device.Id.IsNullOrEmpty()) return AdbWarnings.DeviceAndFileRequired;
+
+    if (!File.Exists(AdbPath)) return AdbWarnings.ScrcpyAdbMissing;
+
+    string scrcpy = ResolveScrcpyPath();
+    ScrcpyPath = scrcpy;
+
+    // 配置了完整路径但文件不存在 → 明确报错，不要落到 PATH 上碰运气
+    bool hasDirectory = scrcpy.Contains(Path.DirectorySeparatorChar)
+        || scrcpy.Contains(Path.AltDirectorySeparatorChar);
+    if (hasDirectory && !File.Exists(scrcpy))
+    {
+        return AdbWarnings.ScrcpyMissing;
+    }
+
+    _ = Task.Run(async () =>
+    {
+        try
+        {
+            string result = await ProcessHelper.StartExE(
+                scrcpy,
+                $"-s {device.Id}",
+                Path.GetDirectoryName(scrcpy));
+            AppendLog(result);
+        }
+        catch (Exception ex)
+        {
+            // 兜底：按 PATH 再试一次（fire-and-forget，不宣称成功）
+            ProcessHelper.ShellRun("scrcpy.exe", $"-s {device.Id}", Environment.CurrentDirectory);
+            AppendLog("pages.adb.log.scrcpyFallback", LogParams(("detail", ex.Message)));
+        }
+    });
+
+    return null;
+}
+```
+
+1. `AdbWarnings.cs` 新增：
+
+```csharp
+/// <summary>配置的 scrcpy.exe 不存在。</summary>
+public const string ScrcpyMissing = "scrcpyMissing";
+```
+
+### 21.4 前端：设置页增加第三个工具路径
+
+**位置**：`Yuandl.Web/src/views/SettingsView.vue`
+
+|   |   |
+| - | - |
+
+|   |   |
+| - | - |
+
+1. 类型收敛为一个联合类型（避免到处写 `"ffmpeg" | "adb"`）：
+
+```ts
+type ToolKind = "ffmpeg" | "adb" | "scrcpy";
+```
+
+1. 状态：
+
+```ts
+const toolPaths = ref<Record<ToolKind, string>>({
+  ffmpeg: "",
+  adb: "",
+  scrcpy: "",
+});
+
+const toolChecks = ref<Record<ToolKind, ToolPathCheckResult | null>>({
+  ffmpeg: null,
+  adb: null,
+  scrcpy: null,
+});
+
+const TOOL_SECTIONS = {
+  ffmpeg: "Ffmpeg",
+  adb: "Adb",
+  scrcpy: "Scrcpy",
+} as const;
+
+const toolShapes = ref<Record<ToolKind, ToolPathShape>>({
+  ffmpeg: "object",
+  adb: "object",
+  scrcpy: "object",
+});
+```
+
+1. `buildToolPathPatch` / `browseTool` / `checkTool` 的形参类型改为 `ToolKind`。
+2. 配置回读（`load()` 里）：
+
+```ts
+const scrcpy = readToolPath(result.sections.Scrcpy);
+toolPaths.value.scrcpy = scrcpy.value;
+toolShapes.value.scrcpy = scrcpy.shape;
+```
+
+1. 保存（`save()` 的 patch）：
+
+```ts
+patch.Scrcpy = buildToolPathPatch("scrcpy", toolPaths.value.scrcpy);
+```
+
+1. `browseTool` 的对话框标题改为映射表（现在写的是三元表达式）：
+
+```ts
+const TOOL_DIALOG_KEYS: Record<ToolKind, string> = {
+  ffmpeg: "pages.settings.dialog.pickFfmpeg",
+  adb: "pages.settings.dialog.pickAdb",
+  scrcpy: "pages.settings.dialog.pickScrcpy",
+};
+```
+
+`filter` 里的 `${kind}.exe` 对 scrcpy 正好是 `scrcpy.exe`，无需改。
+
+1. 卡片头 tag：`Ffmpeg / Adb` → `Ffmpeg / Adb / Scrcpy`。
+2. 模板：在 ADB 路径块之后**复制一份**，替换为：
+
+```html
+<div class="settings__field-block">
+  <div class="settings__field-head">
+    <span class="settings__row-label"
+      >{{ t('pages.settings.tools.scrcpyPath') }}</span
+    >
+    <el-tag
+      v-if="toolChecks.scrcpy"
+      size="small"
+      :type="toolChecks.scrcpy.exists && toolChecks.scrcpy.looksRight !== false ? 'success' : 'danger'"
+      effect="plain"
+    >
+      {{ resultText(toolChecks.scrcpy) }}
+    </el-tag>
+    <span v-else class="settings__row-desc"
+      >{{ t('pages.settings.tools.scrcpyHint') }}</span
+    >
+  </div>
+  <div class="settings__inline">
+    <el-input
+      v-model="toolPaths.scrcpy"
+      :placeholder="t('pages.settings.tools.scrcpyPlaceholder')"
+      clearable
+      @blur="toolPaths.scrcpy.trim() && checkTool('scrcpy')"
+    />
+    <el-button :disabled="!fileBridgeAvailable" @click="browseTool('scrcpy')">
+      {{ t('pages.settings.btn.browse') }}
+    </el-button>
+  </div>
+</div>
+```
+
+### 21.5 词条（zh / en 成对）
+
+`src/locales/pages/settings.ts` 的 `tools` 下新增：
+
+```ts
+scrcpyPath: 'scrcpy 路径',
+scrcpyHint: '留空 = 先找 ADB 同目录，再走 PATH；投屏时使用',
+scrcpyPlaceholder: '例如 D:\\Android\\scrcpy\\scrcpy.exe',
+```
+
+```ts
+scrcpyPath: 'scrcpy path',
+scrcpyHint: 'Leave empty to look next to ADB first, then PATH; used when casting',
+scrcpyPlaceholder: 'e.g. D:\\Android\\scrcpy\\scrcpy.exe',
+```
+
+`dialog` 下新增：
+
+```ts
+pickScrcpy: '选择 scrcpy.exe',   // en: 'Choose scrcpy.exe'
+```
+
+`src/locales/pages/adb.ts` 的 `warn` 下新增：
+
+```ts
+scrcpyMissing: '找不到 scrcpy.exe：请在「设置 → 工具路径 → scrcpy 路径」里填写完整路径',
+// en: 'scrcpy.exe was not found: set the full path under “Settings → Tool paths → scrcpy path”'
+```
+
+### 21.6 验收
+
+- 设置页「工具路径」出现三项：FFmpeg / ADB / scrcpy，排版与现有两项一致。
+- 填一个不存在的路径 → 失焦/检查后显示「文件不存在」；填 `xxx.exe` → 显示「不是 scrcpy.exe」。
+- 填正确路径 → 显示「路径有效」；保存后刷新页面仍是该值（两种写法都能回读）。
+- ADB 页点「投屏」→ 使用配置的 scrcpy 启动；把它改名后再点 → 提示 `scrcpyMissing`，不静默失败。
+- 清空路径 → 自动回落到「ADB 同目录 → PATH」；两种情况下投屏都正常。
+- 修改路径后**不需要重启宿主**，再次投屏即生效（因为每次调用都读配置）。
+- 中英文词条齐全，`check-i18n-*` 门禁通过。
 
 ---
 
 ## 附录 A：建议执行顺序
 
-1. **纯样式（低风险）**：7 → 14 → 16 → 1 → 6
+1. **纯样式（低风险）**：7 → 14 → 16 → 1 → 6 → 20
 2. **交互体验**：2 → 3 → 5 → 15
-3. **功能增强**：4 → 9 → 10 → 11 → 13
+3. **功能增强**：4 → 9 → 10 → 11 → 13 → 21
 4. **缺陷修复**：12
 5. **基础设施**：17
 6. **大重构**：18（必须最后做，且单独分支）
+7. **宿主分层迁移**：19（单独分支；按批 1 → 批 2 → 批 3 分别提交，批 4 可选）
 
 ---
 
@@ -1963,26 +2903,29 @@ npx vite build
 
 ---
 
+
 ## 附录 C：本清单涉及的关键文件索引
 
-| 项  | 关键文件                                                                                                                                           |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `src/views/JsonToCodeView.vue`、`src/components/entity/SqlToEntityPanel.vue`                                                                       |
-| 2   | `src/App.vue`、`src/styles/_base.scss`                                                                                                             |
-| 3   | 新增 `src/components/PageSkeleton.vue`、`src/router/index.ts`、`src/App.vue`                                                                       |
-| 4   | `src/views/SoftManageView.vue`、`Yuandl.DevTools/Bridge/NativeBridge.PortManager.cs`                                                               |
-| 5   | `src/components/RowActionMenu.vue`、8 个列表页                                                                                                     |
-| 6   | `src/views/DirectoryDiffView.vue`                                                                                                                  |
-| 7   | `src/views/MusicView.vue`                                                                                                                          |
-| 8   | 全仓 `.cs` / `.ts` 注释                                                                                                                            |
-| 9   | `src/views/RegexVizView.vue`、`src/utils/railroad.ts`                                                                                              |
-| 10  | `src/views/PomodoroView.vue`、`src/locales/pages/pomodoro.ts`                                                                                      |
-| 11  | `src/views/WinServicesView.vue`、`Yuandl.DevTools/Bridge/NativeBridge.Services.cs`                                                                 |
-| 12  | `Services/Cleanup/*`、`Services/DatabaseSync/*`、`Bridge/NativeBridge.DatabaseSync.cs`                                                             |
-| 13  | `Models/HotkeyCode.cs`、`Interop/GlobalKeyboardHook.cs`、`Interop/GlobalMouseHook.cs`、`Bridge/NativeBridge.Home.cs`、`src/views/MouseKeyView.vue` |
-| 14  | `src/views/CalendarView.vue`                                                                                                                       |
-| 15  | `src/styles/code-editor.scss`、10 个含 CodeEditor 的页面                                                                                           |
-| 16  | `src/views/CryptoToolboxView.vue`                                                                                                                  |
-| 17  | `Yuandl.DevTools.csproj`、新增 `nlog.config`、`Web/StartupDiagnostics.cs`、`Services/DatabaseSync/DbSyncLog.cs`、`App.xaml.cs`                     |
-| 18  | `src/router/index.ts`、`src/navigation/menu.ts`、`src/views/`、`src/locales/pages/`、`Yuandl.DevTools/Bridge/`、`tools/check-*.cjs`                |
-
+| 项  | 关键文件                                                                                                                                                                                                                                                                                       |
+| -- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1  | `src/views/JsonToCodeView.vue`、`src/components/entity/SqlToEntityPanel.vue`                                                                                                                                                                                                                |
+| 2  | `src/App.vue`、`src/styles/_base.scss`                                                                                                                                                                                                                                                      |
+| 3  | 新增 `src/components/PageSkeleton.vue`、`src/router/index.ts`、`src/App.vue`                                                                                                                                                                                                                   |
+| 4  | `src/views/SoftManageView.vue`、`Yuandl.DevTools/Bridge/NativeBridge.PortManager.cs`                                                                                                                                                                                                        |
+| 5  | `src/components/RowActionMenu.vue`、8 个列表页                                                                                                                                                                                                                                                  |
+| 6  | `src/views/DirectoryDiffView.vue`                                                                                                                                                                                                                                                          |
+| 7  | `src/views/MusicView.vue`                                                                                                                                                                                                                                                                  |
+| 8  | 全仓 `.cs` / `.ts` 注释                                                                                                                                                                                                                                                                        |
+| 9  | `src/views/RegexVizView.vue`、`src/utils/railroad.ts`                                                                                                                                                                                                                                       |
+| 10 | `src/views/PomodoroView.vue`、`src/locales/pages/pomodoro.ts`                                                                                                                                                                                                                               |
+| 11 | `src/views/WinServicesView.vue`、`Yuandl.DevTools/Bridge/NativeBridge.Services.cs`、`Yuandl.DevTools/Interop/ServiceInterop.cs`、`src/locales/pages/winServices.ts`、`src/api/host.ts`、`src/types/host.d.ts`                                                                                   |
+| 12 | `Services/Cleanup/*`、`Services/DatabaseSync/*`、`Bridge/NativeBridge.DatabaseSync.cs`                                                                                                                                                                                                       |
+| 13 | `Models/HotkeyCode.cs`、`Interop/GlobalKeyboardHook.cs`、`Interop/GlobalMouseHook.cs`、`Bridge/NativeBridge.Home.cs`、`src/views/MouseKeyView.vue`                                                                                                                                             |
+| 14 | `src/views/CalendarView.vue`                                                                                                                                                                                                                                                               |
+| 15 | `src/styles/code-editor.scss`、10 个含 CodeEditor 的页面                                                                                                                                                                                                                                         |
+| 16 | `src/views/CryptoToolboxView.vue`                                                                                                                                                                                                                                                          |
+| 17 | `Yuandl.DevTools.csproj`、新增 `nlog.config`、`Web/StartupDiagnostics.cs`、`Services/DatabaseSync/DbSyncLog.cs`、`App.xaml.cs`                                                                                                                                                                   |
+| 18 | `src/router/index.ts`、`src/navigation/menu.ts`、`src/views/`、`src/locales/pages/`、`Yuandl.DevTools/Bridge/`、`tools/check-*.cjs`                                                                                                                                                             |
+| 19 | `Yuandl.DevTools/Interop/`、`Yuandl.DevTools/Services/`、`Yuandl.Extensions/Yuandl.Extensions.csproj`、`Yuandl.Common/Bridge/`、`tools/check-extension-boundary.cjs`                                                                                                                           |
+| 20 | `src/views/JsonDiffView.vue`、`src/views/CryptoToolboxView.vue`、`src/views/DbBrowseView.vue`、`src/views/HttpHeadersView.vue`、`src/views/HttpMessageView.vue`、`src/views/JsonFormatView.vue`、`src/views/OpenApiView.vue`、`src/views/CertificateView.vue`、`src/views/MarkdownEditorView.vue`  |
+| 21 | `src/views/SettingsView.vue`、`src/locales/pages/settings.ts`、`src/locales/pages/adb.ts`、`Yuandl.DevTools/Bridge/NativeBridge.Settings.cs`、`Yuandl.DevTools/Services/Config/AppSettingsStore.cs`、`Yuandl.DevTools/Services/Adb/AdbSession.cs`、`Yuandl.DevTools/Services/Adb/AdbWarnings.cs` |

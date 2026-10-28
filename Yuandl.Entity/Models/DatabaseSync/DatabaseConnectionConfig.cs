@@ -101,7 +101,9 @@ public class DatabaseConnectionConfig
     /// <summary>
     /// 测试连接
     /// </summary>
-    /// <returns>连接是否成功</returns>
+    /// <returns>
+    /// 连接是否成功
+    /// </returns>
     public bool TestConnection()
     {
         // 占位方法（永不返回 false，实际连接测试走 IDatabaseSyncService.TestConnection）

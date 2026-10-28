@@ -90,21 +90,27 @@ public class DatabaseSyncInfo : DateEntityTkey<int>
     /// <summary>
     /// 最后同步时间
     /// </summary>
-    /// <remarks>显式标注 <c>IsNullable = true</c>（未标注 → DDL 生成 NOT NULL，无法写入 null）。</remarks>
+    /// <remarks>
+    /// 显式标注 <c>IsNullable = true</c>（未标注 → DDL 生成 NOT NULL，无法写入 null）。
+    /// </remarks>
     [SugarColumn(IsNullable = true)]
     public DateTime? LastSyncTime { get; set; }
 
     /// <summary>
     /// 计划开始时间
     /// </summary>
-    /// <remarks>显式标注 <c>IsNullable = true</c>（同上）。</remarks>
+    /// <remarks>
+    /// 显式标注 <c>IsNullable = true</c>（同上）。
+    /// </remarks>
     [SugarColumn(IsNullable = true)]
     public TimeSpan? StartTime { get; set; }
 
     /// <summary>
     /// 计划结束时间
     /// </summary>
-    /// <remarks>显式标注 <c>IsNullable = true</c>（同上）。</remarks>
+    /// <remarks>
+    /// 显式标注 <c>IsNullable = true</c>（同上）。
+    /// </remarks>
     [SugarColumn(IsNullable = true)]
     public TimeSpan? EndTime { get; set; }
 }

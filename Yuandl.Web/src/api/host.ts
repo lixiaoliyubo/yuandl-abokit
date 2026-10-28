@@ -145,7 +145,9 @@ import type {
   WindowAction,
   WindowActionResult,
   WinActionOkResult,
+  WinServiceCreateOptions,
   WinServiceItem,
+  WinServiceStartMode,
   WinTaskItem,
   WhoisResult,
   FileSplitProbeResult,
@@ -373,11 +375,20 @@ export const hostApi = {
       return invokeDomain<{ path: string }>("native", "OpenPath", [path]);
     },
 
-    /** 在资源管理器中选中并显示指定文件（打开所在目录并高亮，不打开文件本身） */
-    async revealInExplorer(path: string): Promise<{ revealed: boolean }> {
-      return invokeDomain<{ revealed: boolean }>("native", "RevealInExplorer", [
-        path,
-      ]);
+    /**
+     * 在资源管理器中定位指定路径。
+     *
+     * 🔴 文件 → 打开所在目录并选中它；目录 → 直接打开该目录。
+     *    宿主侧不做「用默认程序打开」，所以传 exe 路径**不会启动那个程序**。
+     */
+    async revealInExplorer(
+      path: string
+    ): Promise<{ revealed: boolean; isDirectory: boolean }> {
+      return invokeDomain<{ revealed: boolean; isDirectory: boolean }>(
+        "native",
+        "RevealInExplorer",
+        [path]
+      );
     },
 
     /** 执行 ping 测试（输出经消息通道回推），返回 taskId */
@@ -3371,6 +3382,46 @@ export const winServices = {
     action: "start" | "stop" | "restart",
   ): Promise<WinActionOkResult> {
     return invokeDomain("native", "ServiceAction", [name, action], 60_000);
+  },
+
+  /** 修改服务的启动类型（auto / delayed-auto / manual / disabled） */
+  async setStartMode(
+    name: string,
+    mode: WinServiceStartMode,
+  ): Promise<WinActionOkResult & { startType?: string }> {
+    return invokeDomain("native", "ServiceSetStartMode", [name, mode], 30_000);
+  },
+
+  /** 新建一个 Windows 服务 */
+  async create(
+    options: WinServiceCreateOptions,
+  ): Promise<WinActionOkResult & { name?: string }> {
+    return invokeDomain(
+      "native",
+      "ServiceCreate",
+      [JSON.stringify(options)],
+      30_000,
+    );
+  },
+
+  /** 修改服务的显示名 / 描述 / 启动类型 */
+  async update(options: {
+    name: string;
+    displayName?: string;
+    description?: string;
+    startMode?: WinServiceStartMode;
+  }): Promise<WinActionOkResult & { startType?: string }> {
+    return invokeDomain(
+      "native",
+      "ServiceUpdate",
+      [JSON.stringify(options)],
+      30_000,
+    );
+  },
+
+  /** 删除一个 Windows 服务 */
+  async remove(name: string): Promise<WinActionOkResult> {
+    return invokeDomain("native", "ServiceDelete", [name], 30_000);
   },
 
   /** 列出全部计划任务（schtasks CSV） */

@@ -1,4 +1,5 @@
 using System.IO;
+using Yuandl.Common.Logging;
 
 namespace Yuandl.DevTools.Web;
 
@@ -7,8 +8,12 @@ namespace Yuandl.DevTools.Web;
 /// </summary>
 /// <remarks>
 /// 启动链路涉及"环境预热 → 控件初始化 → 宿主对象注入 → 导航 → 渲染"多个阶段，
-/// 且失败点往往只体现在界面（兜底面板）上，命令行看不到。这里把关键节点落到
-/// <c>startup-status.txt</c>（与可执行文件同目录），便于定位问题。
+/// 且失败点往往只体现在界面（兜底面板）上，命令行看不到。
+/// <para>
+/// <b>双写（方案第 17 条）</b>：既写 NLog（按天滚动的 logs/yyyy-MM-dd.log），
+/// 也继续写 <c>startup-status.txt</c> —— 后者是"本次启动的一段连续记录"，
+/// WebView2 起不来时用户只需打开这一个文件，不必在多天日志里翻。
+/// </para>
 /// <para>
 /// 诊断写入失败一律吞掉，绝不影响应用本身。
 /// </para>
@@ -20,9 +25,16 @@ internal static class StartupDiagnostics
     private static readonly string LogPath =
         Path.Combine(AppContext.BaseDirectory, "startup-status.txt");
 
-    /// <summary>开始新一轮启动记录（覆盖上一次）。</summary>
+    /// <summary>
+    /// 开始新一轮启动记录（覆盖上一次）。
+    /// </summary>
+    /// <param name="header">
+    /// 本轮启动的标题行。
+    /// </param>
     public static void Start(string header)
     {
+        AppLog.Info(header);
+
         try
         {
             File.WriteAllText(LogPath, $"{header}{Environment.NewLine}");
@@ -33,9 +45,16 @@ internal static class StartupDiagnostics
         }
     }
 
-    /// <summary>追加一行记录。</summary>
+    /// <summary>
+    /// 追加一行记录（同时写 NLog 与启动快照文件）。
+    /// </summary>
+    /// <param name="message">
+    /// 诊断正文。
+    /// </param>
     public static void Write(string message)
     {
+        AppLog.Info(message);
+
         try
         {
             lock (Gate)

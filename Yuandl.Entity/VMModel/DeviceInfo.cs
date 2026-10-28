@@ -75,7 +75,9 @@ public class DeviceInfo
     /// <summary>
     /// 设备分辨率
     /// </summary>
-    /// <remarks>格式为"宽x高"，例如"1920x1080"</remarks>
+    /// <remarks>
+    /// 格式为"宽x高"，例如"1920x1080"
+    /// </remarks>
     public string Resolution { get; set; } = string.Empty;
 
     /// <summary>

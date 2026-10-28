@@ -1,0 +1,181 @@
+<Window
+    x:Class="Yuandl.Services.Desktop.Views.MusicMiniWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="音乐小窗口"
+    Width="320"
+    Height="100"
+    MaxWidth="320"
+    MaxHeight="100"
+    AllowsTransparency="True"
+    Background="Transparent"
+    BorderThickness="0"
+    ResizeMode="NoResize"
+    ShowActivated="False"
+    ShowInTaskbar="False"
+    Topmost="True"
+    UseLayoutRounding="True"
+    WindowStartupLocation="Manual"
+    WindowStyle="None">
+    <Window.Resources>
+        <!-- 小窗按钮：透明底 + 白色字形，统一 30×30 圆形 -->
+        <Style x:Key="MiniButton" TargetType="Button">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Background" Value="#16202A" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <!-- CornerRadius 给大值由 Border 自动钳制为半宽 → 任意尺寸都是正圆 -->
+                        <Border
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="999">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#243447" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Segoe MDL2 字形按钮内容 -->
+        <Style x:Key="Glyph" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="10">
+        <!-- 右侧信息/控制面板（圆盘叠在它左缘上，故左缩进 30） -->
+        <Border
+            Margin="30,0,0,0"
+            Background="#2B333E"
+            CornerRadius="6">
+            <Grid Margin="54,0,10,0">
+                <!-- 歌曲信息（默认可见；右缩进避开右上角关闭钮） -->
+                <StackPanel
+                    x:Name="SongInfo"
+                    Margin="0,0,24,0"
+                    VerticalAlignment="Center">
+                    <TextBlock
+                        x:Name="SongNameText"
+                        FontSize="13"
+                        Foreground="White"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        x:Name="AuthorText"
+                        Margin="0,3,0,0"
+                        FontSize="11"
+                        Foreground="#9AA7B4"
+                        TextTrimming="CharacterEllipsis" />
+                    <!-- 当前歌词行（用户 2026-10-11 需求：小窗也显示歌曲信息+歌词；无歌词整行折叠不占位） -->
+                    <TextBlock
+                        x:Name="LyricText"
+                        Margin="0,4,0,0"
+                        FontSize="11"
+                        Foreground="#C8D2DC"
+                        TextTrimming="CharacterEllipsis"
+                        Visibility="Collapsed" />
+                </StackPanel>
+                <!-- 悬浮控制（默认隐藏）：5 个 30×30 圆钮 + 4px 间距 = 166px，面板内容区 216px，不会溢出 -->
+                <StackPanel
+                    x:Name="SongControl"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Visibility="Hidden">
+                    <Button x:Name="ModeButton" Click="ModeButton_Click" Style="{StaticResource MiniButton}">
+                        <TextBlock x:Name="ModeIcon" Style="{StaticResource Glyph}" Text="&#xE8EE;" />
+                        <Button.ToolTip>
+                            <ToolTip x:Name="ModeToolTip" />
+                        </Button.ToolTip>
+                    </Button>
+                    <Button Margin="4,0,0,0" Click="PrevButton_Click" Style="{StaticResource MiniButton}">
+                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE892;" />
+                    </Button>
+                    <Button
+                        x:Name="PlayButton"
+                        Margin="4,0,0,0"
+                        Background="#409EFF"
+                        Click="PlayButton_Click"
+                        Style="{StaticResource MiniButton}">
+                        <TextBlock x:Name="PlayIcon" FontSize="15" Style="{StaticResource Glyph}" Text="&#xE768;" />
+                    </Button>
+                    <Button Margin="4,0,0,0" Click="NextButton_Click" Style="{StaticResource MiniButton}">
+                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE893;" />
+                    </Button>
+                    <!-- 桌面歌词开关（按钮文字由前端词条下发） -->
+                    <Button
+                        x:Name="LyricButton"
+                        Margin="4,0,0,0"
+                        Click="LyricButton_Click"
+                        Style="{StaticResource MiniButton}">
+                        <TextBlock x:Name="LyricToggleText" FontSize="12" Foreground="White" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 左侧圆形进度（76px） -->
+        <Border
+            Width="76"
+            Height="76"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Center"
+            Panel.ZIndex="2"
+            Background="#2B333E"
+            BorderBrush="#3A4654"
+            BorderThickness="1"
+            CornerRadius="38">
+            <Border.Effect>
+                <DropShadowEffect
+                    Direction="320"
+                    Opacity="0.3"
+                    ShadowDepth="5" />
+            </Border.Effect>
+            <Grid>
+                <!-- 背景环 -->
+                <Ellipse Stroke="#3A4654" StrokeThickness="2" />
+                <!-- 进度弧（代码生成 Geometry） -->
+                <Path
+                    x:Name="ArcProgress"
+                    Data=""
+                    Stroke="#409EFF"
+                    StrokeThickness="2"
+                    StrokeStartLineCap="Round"
+                    StrokeEndLineCap="Round" />
+                <!-- 时间 -->
+                <TextBlock
+                    x:Name="TimeText"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    FontSize="10"
+                    Foreground="#9AA7B4"
+                    Text="00:00" />
+            </Grid>
+        </Border>
+
+        <!-- 关闭（缩小到 22×22，贴右上角，不再压住歌名行） -->
+        <Button
+            Width="22"
+            Height="22"
+            Margin="0,6,6,0"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            Panel.ZIndex="3"
+            Background="#16202A"
+            Click="CloseButton_Click"
+            Style="{StaticResource MiniButton}">
+            <TextBlock FontSize="11" Style="{StaticResource Glyph}" Text="&#xE8BB;" />
+        </Button>
+    </Grid>
+</Window>

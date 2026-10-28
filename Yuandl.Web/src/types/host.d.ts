@@ -2919,8 +2919,33 @@ export interface WinServiceItem {
   name: string;
   displayName: string;
   status: string;
+  /** .NET 的 ServiceStartMode 原始枚举名（Automatic / Manual / Disabled…） */
   startType: string;
+  /**
+   * 归一化的启动模式（宿主从注册表读，能区分「延迟自动」）。
+   *
+   * 🔴 不能用 `startType` 代替：.NET 的 `ServiceController.StartType`
+   *    把「延迟自动」也报成 `Automatic` —— 界面上就分不出这两种自启动方式。
+   */
+  startMode: WinServiceStartMode;
   canStop: boolean;
+}
+
+/** 服务的启动模式（新建 / 修改时可选的四档） */
+export type WinServiceStartMode = "auto" | "delayed-auto" | "manual" | "disabled";
+
+/** 新建服务的入参（native.ServiceCreate） */
+export interface WinServiceCreateOptions {
+  /** 服务名（ServiceName，非显示名） */
+  name: string;
+  /** 显示名；为空时用服务名 */
+  displayName?: string;
+  /** 可执行文件的绝对路径（必须是已存在的 .exe） */
+  binPath: string;
+  /** 启动类型；缺省为 manual */
+  startMode?: WinServiceStartMode;
+  /** 服务描述 */
+  description?: string;
 }
 
 /** 计划任务条目（native.TaskList） */

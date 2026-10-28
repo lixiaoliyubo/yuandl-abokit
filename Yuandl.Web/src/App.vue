@@ -19,7 +19,10 @@ import { HostMessageNames, type HomeHotkeyPayload } from "@/api/messages";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { HostCallError } from "@/api/bridge";
 import AppContextMenu from "@/components/AppContextMenu.vue";
+import PageSkeleton from "@/components/PageSkeleton.vue";
+import { routeLoading } from "@/router";
 import { closeContextMenu, requestReload } from "@/composables/desktopShell";
+import { useTabsWheelScroll } from "@/composables/useTabsWheelScroll";
 import type { HomePageStateResult } from "@/types/host";
 import { useI18n } from "vue-i18n";
 import { setLocale, type LocaleName } from "@/locales";
@@ -636,6 +639,10 @@ function onHomeHotkey(payload: HomeHotkeyPayload): void {
 
 let unsubscribeHomeHotkey: (() => void) | null = null;
 
+// 标签栏滚动增强（全应用生效）：竖向滚轮 → 标签栏横向滚动，
+// 与左右箭头一起保证「标签多到放不下」时可以滑动查看而不会被截断。
+useTabsWheelScroll();
+
 onMounted(() => {
   void app.connectHost();
   reportRoute(route.path);
@@ -1207,7 +1214,12 @@ async function onToggleFavorite(): Promise<void> {
         现在：兜底层与路由视图是**同级兄弟**，过渡只包路由视图本身。
       -->
         <el-main class="shell__main">
-          <div v-if="routeError" class="shell__route-error">
+          <!--
+          🔴 骨架屏只在「路由 chunk 正在加载」时出现，替掉空白空窗。
+             骨架屏与路由视图是同级：v-if 互斥，不会同时渲染。
+          -->
+          <PageSkeleton v-if="routeLoading" variant="card" :rows="4" />
+          <div v-else-if="routeError" class="shell__route-error">
             <el-result
               icon="error"
               :title="t('shell.routeError.title')"
@@ -1231,8 +1243,13 @@ async function onToggleFavorite(): Promise<void> {
                它的离场回调绝不能被下游等待。
             🔴 keep-alive include=已打开 tab 的路由名：tab 内切页不重新挂载，
                关闭 tab 缓存自动释放（见 tabCacheNames 注释）。
-          -->
-            <transition name="fade">
+            🔴 2026-10-27 按 UI/UX 优化方案改为「只做入场、不做离场」：
+               原来的 fade 是新旧页面同时存在的默认过渡（0.18s 双向淡入淡出），
+               首帧会露出宿主窗口底色 / 叠影，视觉上就是「闪一下」。
+               现在只保留 80ms 的极轻入场，离场不等待 —— 既没有叠影，
+               又不会触发 Vditor 离场销毁链被下游等待导致的队列卡死。
+            -->
+            <transition name="page-in">
               <keep-alive :include="tabCacheNames">
                 <component :is="Component" :key="route.path" />
               </keep-alive>
@@ -1636,6 +1653,10 @@ async function onToggleFavorite(): Promise<void> {
   padding: var(--yd-space-5);
   overflow-y: auto;
   background: var(--el-bg-color-page);
+  /* 过渡期避免透出宿主窗口底色（闪屏的另一半原因）；
+     contain 减少整页重绘 —— 页面切换时只重绘内容区 */
+  background-color: var(--el-bg-color-page);
+  contain: layout paint;
 }
 
 /* 路由级错误兜底：居中铺满内容区，与页面观感一致（不出现"裸"的白屏） */

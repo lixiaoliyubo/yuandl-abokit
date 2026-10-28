@@ -46,15 +46,14 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
-    <PackageReference Include="SSH.NET" Version="2024.2.0" />
-    <!-- 串口调试（§6.44）：SerialPort 自 .NET Core 起拆为独立包，与旧工程同版本 8.0.0 -->
-    <PackageReference Include="System.IO.Ports" Version="8.0.0" />
-    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
     <!--
-      数据库同步（§6.45）：同步引擎与 6 个备份 Provider 均建立在 SqlSugar 之上
-      （ISqlSugarClient / DbColumnInfo / DbMaintenance / SqlSugarScope）。
-      与旧工程同版本 5.1.4.217，保证 API 名称不漂移、服务层可逐行搬运。
-      该包已内置 SqlServer/MySql/Sqlite/Oracle/PostgreSQL 各 provider。
+      串口调试（§6.44）：SerialPortService 已迁到 Yuandl.Services，
+      宿主只是引用它的类型；包本身由服务层声明并随引用传递。
+    -->
+    <PackageReference Include="System.IO.Ports" Version="8.0.0" />
+    <!--
+      数据库相关（§6.45）：DatabaseSync 引擎已迁到 Yuandl.Services，
+      但宿主 Bridge 仍直接使用 SqlSugar 客户端（数据浏览 / 连接串测试），故保留。
     -->
     <PackageReference Include="SqlSugarCore" Version="5.1.4.217" />
     <!--
@@ -80,22 +79,27 @@
     -->
     <PackageReference Include="System.Drawing.Common" Version="8.0.10" />
     <!--
-      摄像头采集（§6.54）：识别页的实时取景与单帧抓取依赖 OpenCV VideoCapture。
-      runtime.win 携带原生 opencv_world DLL，必须随包复制到输出目录。
-      ⚠️ 只引 Extensions，**不引 OpenCvSharp4.WpfExtensions** —— 后者会把 Mat 转成 WPF BitmapSource，
-      本工程要把帧交给 WebView2（转 PNG Base64），多一层 WPF 类型反而增加耦合。
+      摄像头（OpenCvSharp）与音乐播放（NAudio / TagLibSharp）的依赖已随服务迁到
+      Yuandl.Services / Yuandl.Services.Desktop，宿主不再直接引用。
     -->
-    <PackageReference Include="OpenCvSharp4" Version="4.10.0.20241108" />
-    <PackageReference Include="OpenCvSharp4.Extensions" Version="4.10.0.20241108" />
-    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.10.0.20241108" />
     <!--
-      音乐播放器（§6.56）：解码与输出引擎。旧工程用 NAudio 2.2.1（Yuandl.Extensions），
-      本地文件的 AudioFileReader（mp3/wav/flac/aiff/wma 等）与 WaveOutEvent 输出与旧版同版本，
-      保证时长探测（TotalTime）与解码行为一致。MediaElement（旧版实际播放器）受编解码器
-      与窗口生命周期绑定太深，改用 NAudio 后播放不依赖任何窗口存活。
+      日志（方案第 17 条）：全仓日志统一走 NLog —— 文件按天滚动、异常带堆栈。
+      以前散落的 Debug.WriteLine 只在挂调试器时可见，用户机器上等于没有日志。
+      NLog.Extensions.Logging 提供 AddNLog()，为后续接入 ILogger<T> 留出口。
     -->
-    <PackageReference Include="NAudio" Version="2.2.1" />
-    <PackageReference Include="TagLibSharp" Version="2.3.0" />
+    <PackageReference Include="NLog" Version="5.3.4" />
+    <PackageReference Include="NLog.Extensions.Logging" Version="5.3.4" />
+  </ItemGroup>
+
+  <!--
+    日志门面全局可用（AppLog）：60+ 个调用点，逐个文件加 using 只会制造噪音。
+  -->
+  <ItemGroup>
+    <Using Include="Yuandl.Common.Logging" />
+    <!-- 桥接契约已下沉到 Common（方案 19.2）：全局 using 避免 30+ 个 Bridge partial 逐个加 -->
+    <Using Include="Yuandl.Common.Bridge" />
+    <!-- 批 1 迁走的 P/Invoke 常量类在 Extensions.Interop：全局 using 避免逐个文件补 -->
+    <Using Include="Yuandl.Platform.Interop" />
   </ItemGroup>
 
   <!-- 应用图标：exe 图标 + 供 WPF pack URI 引用（标题栏 / 托盘共用同一份） -->
@@ -109,6 +113,12 @@
   -->
   <ItemGroup>
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 日志配置：必须随 exe 复制到输出目录（App 启动时按 AppContext.BaseDirectory 找它） -->
+    <None Update="nlog.config" CopyToOutputDirectory="PreserveNewest" />
+    <!--
+      日志配置：必须随 exe 复制到输出目录 —— App 启动时按 AppContext.BaseDirectory 找它。
+    -->
+    <None Update="nlog.config" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!--
@@ -131,21 +141,23 @@
   <!--
     屏幕录制（§6.65）：ScreenRecorderLib 是**本地 DLL**（不是 NuGet 包），
     从旧工程 `lib/ScreenRecorderLib.dll` **逐字节复制**（sha256 已核对相等）。
-    托管 x64 程序集（PE32+ / machine 0x8664），P/Invoke 进 Windows Media Foundation
-    （系统自带，无独立原生资产目录）。
-    音频依赖用上层已有的 NAudio 2.2.1 PackageReference（:83），无需再引。
+    19.11 收尾后录制会话（RecorderSession）已迁到 Yuandl.Services.Desktop，
+    该引用随之搬到类库 csproj —— 宿主不再直接引用它。
   -->
-  <ItemGroup>
-    <Reference Include="ScreenRecorderLib">
-      <HintPath>..\lib\ScreenRecorderLib.dll</HintPath>
-      <Private>true</Private>
-    </Reference>
-  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Yuandl.Common\Yuandl.Common.csproj" />
     <ProjectReference Include="..\Yuandl.Entity\Yuandl.Entity.csproj" />
-    <ProjectReference Include="..\Yuandl.Extensions\Yuandl.Extensions.csproj" />
+    <!--
+      分层重构（方案 19.12）：原 Yuandl.Extensions 拆成三个程序集
+        · Yuandl.Platform         —— 操作系统 / WPF 能力（P/Invoke、窗口、热键常量）
+        · Yuandl.Services         —— 业务服务（网络/数据库/文件/设备/编解码，无 WPF）
+        · Yuandl.Services.Desktop —— 需要窗口参与的桌面服务（录制/截图/音乐/键鼠/主题）
+      宿主只做桥接与壳，依赖方向单向向下。
+    -->
+    <ProjectReference Include="..\Yuandl.Platform\Yuandl.Platform.csproj" />
+    <ProjectReference Include="..\Yuandl.Services\Yuandl.Services.csproj" />
+    <ProjectReference Include="..\Yuandl.Services.Desktop\Yuandl.Services.Desktop.csproj" />
   </ItemGroup>
 
   <Import Project="Yuandl.Web.targets" />

@@ -38,13 +38,17 @@ internal static class WebViewEnvironmentProvider
 
     private static readonly Lazy<Task<CoreWebView2Environment>> LazyEnvironment = new(CreateAsync);
 
-    /// <summary>已解析的调试端口；<see langword="null"/> 表示不开启。</summary>
+    /// <summary>
+    /// 已解析的调试端口；<see langword="null"/> 表示不开启。
+    /// </summary>
     private static string? _debugPort;
 
     /// <summary>
     /// 解析可选的调试配置。<b>须在 <see cref="Preheat"/> 之前调用</b>。
     /// </summary>
-    /// <param name="args">命令行参数，支持 <c>--webview2-debug-port=9222</c>；未给出时回退到环境变量。</param>
+    /// <param name="args">
+    /// 命令行参数，支持 <c>--webview2-debug-port=9222</c>；未给出时回退到环境变量。
+    /// </param>
     public static void ConfigureFrom(string[] args)
     {
         const string prefix = "--webview2-debug-port=";
@@ -90,7 +94,9 @@ internal static class WebViewEnvironmentProvider
     /// </summary>
     public static void Preheat() => _ = LazyEnvironment.Value;
 
-    /// <summary>获取（或等待）已预热的环境实例。</summary>
+    /// <summary>
+    /// 获取（或等待）已预热的环境实例。
+    /// </summary>
     public static Task<CoreWebView2Environment> GetAsync() => LazyEnvironment.Value;
 
     private static Task<CoreWebView2Environment> CreateAsync()

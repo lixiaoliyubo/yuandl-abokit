@@ -1,0 +1,53 @@
+<Window
+    x:Class="Yuandl.Services.Desktop.Views.MusicLyricWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="桌面歌词"
+    Width="760"
+    Height="64"
+    AllowsTransparency="True"
+    Background="Transparent"
+    BorderThickness="0"
+    ResizeMode="NoResize"
+    ShowActivated="False"
+    ShowInTaskbar="False"
+    Topmost="True"
+    WindowStartupLocation="Manual"
+    WindowStyle="None">
+    <Grid>
+        <!-- 歌词行：白字黑影保证任意壁纸上可读，取通用桌面歌词形态 -->
+        <TextBlock
+            x:Name="LyricText"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            FontSize="26"
+            FontWeight="Bold"
+            Foreground="White"
+            TextTrimming="CharacterEllipsis">
+            <TextBlock.Effect>
+                <DropShadowEffect
+                    BlurRadius="4"
+                    Direction="315"
+                    Opacity="0.9"
+                    ShadowDepth="1" />
+            </TextBlock.Effect>
+        </TextBlock>
+        <!-- 悬停出现的关闭钮 -->
+        <Button
+            x:Name="CloseButton"
+            Width="24"
+            Height="24"
+            Margin="0,4,4,0"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            Background="#66000000"
+            BorderThickness="0"
+            Click="CloseButton_Click"
+            Content="&#xE8BB;"
+            Cursor="Hand"
+            FontFamily="Segoe MDL2 Assets"
+            FontSize="11"
+            Foreground="White"
+            Visibility="Hidden" />
+    </Grid>
+</Window>

@@ -107,6 +107,19 @@ const ALLOW = new Map([
     'views/PomodoroView.vue',
     '番茄钟圆环的渐变端点与呼吸波纹圈色：画在 SVG 里按阶段固定（黄=专注/绿=短休/蓝=长休），<linearGradient>/<stop> 的 stop-color 与动画关键帧内的 box-shadow 无法可靠使用 var()（渐变属性对 var 的支持在不同渲染路径下不一致，动画关键帧里的自定义属性不会参与插值）；圆环内的白色高光与黑色柔和投影是「物件」的立体感描边，同理固定',
   ],
+  [
+    'components/EnergyRing.vue',
+    '能量环：按阶段固定的渐变端点（蓝=扫描 / 绿=清理）、SVG 描边与发光 drop-shadow。这些值写在 SVG 属性与动画关键帧里，var() 在 <stop>/关键帧内的支持不一致；环体本身是「物件」而非界面底色，故固定色板',
+  ],
+  [
+    'views/JunkCleanerView.vue',
+    '清理运行态的环形动画光效（白色高光/投影/发光）与阶段强调色：与 EnergyRing 同源，写在 SVG 与动画关键帧里，var() 不可靠；页面其余结构样式仍全部使用主题 token',
+  ],
+  ['locales/pages/charCode.ts', '词条里的 HTML 实体示例文本（&#20320; 等，教学字符串，非 CSS 颜色）'],
+  [
+    'locales/pages/cssGradient.ts',
+    '词条里的 CSS 语法示例文本（rgba() 写法说明，教学字符串，非 UI 配色）',
+  ],
 ])
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/g
@@ -134,9 +147,27 @@ function stripComments(line) {
 }
 
 const violations = []
+
+/**
+ * 判断文件是否在白名单里。
+ *
+ * 🔴 白名单键按「分类目录无关」的形式登记（`views/Xxx.vue` / `locales/pages/xxx.ts`），
+ * 因为页面与词条已按 A-I 分类放进子目录（`views/encoding/Xxx.vue`）。
+ * 这里在比较时去掉分类这一层，避免每次移动文件都要改一遍白名单。
+ * @param {string} rel 相对 src 的 posix 路径
+ * @returns {boolean} 是否豁免
+ */
+function isAllowed(rel) {
+  if (ALLOW.has(rel)) return true
+  const normalized = rel
+    .replace(/^views\/(?:common|encoding|string|dataformat|converters|time|files|network|database|media|system|utility)\//, 'views/')
+    .replace(/^locales\/pages\/(?:common|encoding|string|dataformat|converters|time|files|network|database|media|system|utility)\//, 'locales/pages/')
+  return normalized !== rel && ALLOW.has(normalized)
+}
+
 for (const file of walk(SRC)) {
   const rel = relative(SRC, file).replaceAll('\\', '/')
-  if (ALLOW.has(rel)) continue
+  if (isAllowed(rel)) continue
 
   const text = readFileSync(file, 'utf8')
   text.split(/\r?\n/).forEach((line, i) => {

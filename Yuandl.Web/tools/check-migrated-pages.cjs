@@ -35,16 +35,49 @@ function hasEnglish(file) {
   return values.some((v) => v.trim().length > 0);
 }
 
-const all = fs
-  .readdirSync(VIEWS)
-  .filter((f) => f.endsWith('View.vue'))
-  .map((f) => {
+/**
+ * 递归收集页面组件（分类子目录只改文件位置）。
+ * @param {string} dir 目录
+ * @param {string[]} out 结果
+ * @returns {string[]} 文件绝对路径
+ */
+function collectViews(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) collectViews(full, out);
+    else if (entry.name.endsWith('View.vue')) out.push(full);
+  }
+  return out;
+}
+
+/**
+ * 按命名空间查找词条文件（支持分类子目录）。
+ * @param {string} ns 命名空间（词条文件名去扩展名）
+ * @returns {string|null} 绝对路径
+ */
+function findCatalog(ns) {
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        const hit = walk(full);
+        if (hit) return hit;
+      } else if (entry.name.toLowerCase() === `${ns}.ts`.toLowerCase()) {
+        return full;
+      }
+    }
+    return null;
+  };
+  return walk(CATALOGS);
+}
+
+const all = collectViews(VIEWS).map((viewFile) => {
+    const f = path.basename(viewFile);
     const view = f;
     const ns = nsOf(f);
-    const viewFile = path.join(VIEWS, f);
-    const catFile = path.join(CATALOGS, `${ns}.ts`);
+    const catFile = findCatalog(ns);
     const usesI18n = /useI18n/.test(fs.readFileSync(viewFile, 'utf8'));
-    const hasCatalog = fs.existsSync(catFile);
+    const hasCatalog = catFile !== null;
     const hasEn = hasCatalog ? hasEnglish(catFile) : false;
     return { view, ns, usesI18n, hasCatalog, hasEn, done: usesI18n && hasCatalog && hasEn };
   });

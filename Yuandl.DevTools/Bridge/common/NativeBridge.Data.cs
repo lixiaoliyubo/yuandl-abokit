@@ -1,0 +1,260 @@
+using Yuandl.Common.Helper;
+using Yuandl.Services.Data;
+
+namespace Yuandl.DevTools.Bridge;
+
+/// <summary>
+/// <c>native</c> 域宿主对象 —— 页面领域数据的通用 CRUD。
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>背景</b>：按 D2 决策（README §6.47），书签 / 剪贴板历史 / 常用颜色 /
+/// 文件搜索过滤目录 / 远程桌面连接这 5 个页面的数据落在**远程库**。
+/// 它们的取数逻辑是清一色的单表 CRUD，
+/// 差别只在表名与列 —— 因此不写 5 套 Store + 5 套桥接，而是收拢到**泛型实现
+/// （<see cref="AppTable{T}"/>）+ 白名单注册表（<see cref="AppTableRegistry"/>）**，
+/// 桥接层只暴露 5 个按表名分发的方法。
+/// </para>
+/// <para>
+/// <b>为什么在宿主侧</b>：数据库连接是进程级资源，且浏览器沙箱不允许页面直连数据库。
+/// </para>
+/// <para>
+/// 🔴 <b>安全</b>：表名来自前端字符串，必须过 <see cref="AppTableRegistry"/> 白名单，
+/// 未登记的表名回 <c>UnknownTable</c> —— 绝不允许把表名直接拼进 SQL。
+/// </para>
+/// <para>
+/// <b>契约</b>：全部走统一 <c>BridgeResult</c>；实体 JSON 用 camelCase（<c>BridgeJson.Api</c>）。
+/// 数据量都很小（最大的是书签 597 行），故 <see cref="DataList"/> 整表返回，筛选排序由前端做
+/// —— 与改造前的 <c>localStorage</c> 行为一致，避免引入不必要的查询协议。
+/// </para>
+/// </remarks>
+public sealed partial class NativeBridge
+{
+    /// <summary>
+    /// 取某张表的全部行。
+    /// </summary>
+    /// <param name="table">
+    /// 表名（须在白名单内）。
+    /// </param>
+    public Task<string> DataList(string table)
+    {
+        AppTableLookup lookup = AppTableRegistry.Resolve(table);
+        if (!lookup.Ok)
+        {
+            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, string.Empty));
+        }
+
+        return Guard(() => BridgeResult.OkJson(new { rows = lookup.Table!.ListAll() }));
+    }
+
+    /// <summary>
+    /// 向某张表插入一行，返回自增主键。
+    /// </summary>
+    /// <param name="table">
+    /// 表名（须在白名单内）。
+    /// </param>
+    /// <param name="json">
+    /// 实体 JSON。
+    /// </param>
+    public Task<string> DataInsert(string table, string json)
+    {
+        AppTableLookup lookup = AppTableRegistry.Resolve(table);
+        if (!lookup.Ok)
+        {
+            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, string.Empty));
+        }
+
+        return Guard(() =>
+        {
+            int id = lookup.Table!.Insert(json);
+            return id > 0
+                ? BridgeResult.OkJson(new { id })
+                : BridgeResult.FailJson("InsertFailed", string.Empty, "pages.host.errors.InsertFailed");
+        });
+    }
+
+    /// <summary>
+    /// 向某张表批量插入（导入场景），返回受影响行数。
+    /// </summary>
+    /// <param name="table">
+    /// 表名（须在白名单内）。
+    /// </param>
+    /// <param name="jsonArray">
+    /// 实体 JSON 数组。
+    /// </param>
+    public Task<string> DataInsertMany(string table, string jsonArray)
+    {
+        AppTableLookup lookup = AppTableRegistry.Resolve(table);
+        if (!lookup.Ok)
+        {
+            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, string.Empty));
+        }
+
+        return Guard(() => BridgeResult.OkJson(new { inserted = lookup.Table!.InsertMany(jsonArray) }));
+    }
+
+    /// <summary>
+    /// 更新一行（主键取自 JSON 里的 <c>id</c>）。
+    /// </summary>
+    /// <param name="table">
+    /// 表名（须在白名单内）。
+    /// </param>
+    /// <param name="json">
+    /// 实体 JSON。
+    /// </param>
+    public Task<string> DataUpdate(string table, string json)
+    {
+        AppTableLookup lookup = AppTableRegistry.Resolve(table);
+        if (!lookup.Ok)
+        {
+            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, string.Empty));
+        }
+
+        return Guard(() => BridgeResult.OkJson(new { affected = lookup.Table!.Update(json) }));
+    }
+
+    /// <summary>
+    /// 按主键删除一行。
+    /// </summary>
+    /// <param name="table">
+    /// 表名（须在白名单内）。
+    /// </param>
+    /// <param name="id">
+    /// 主键（字符串形态，桥接参数只支持字符串）。
+    /// </param>
+    public Task<string> DataDelete(string table, string id)
+    {
+        AppTableLookup lookup = AppTableRegistry.Resolve(table);
+        if (!lookup.Ok)
+        {
+            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, string.Empty));
+        }
+
+        if (!int.TryParse(id, out int key))
+        {
+            return Task.FromResult(BridgeResult.FailJson("InvalidId", string.Empty, "pages.host.errors.InvalidId"));
+        }
+
+        return Guard(() => BridgeResult.OkJson(new { removed = lookup.Table!.Delete(key) }));
+    }
+
+    /// <summary>
+    /// 按主键批量删除（多选删除场景）。
+    /// </summary>
+    /// <param name="table">
+    /// 表名（须在白名单内）。
+    /// </param>
+    /// <param name="idList">
+    /// 逗号分隔的主键列表。
+    /// </param>
+    public Task<string> DataDeleteMany(string table, string idList)
+    {
+        AppTableLookup lookup = AppTableRegistry.Resolve(table);
+        if (!lookup.Ok)
+        {
+            return Task.FromResult(BridgeResult.FailJson(lookup.Code!, string.Empty));
+        }
+
+        if (!TryParseIdList(idList, out int[] keys))
+        {
+            return Task.FromResult(BridgeResult.FailJson("InvalidId", string.Empty, "pages.host.errors.InvalidId"));
+        }
+
+        return Guard(() => BridgeResult.OkJson(new { removed = lookup.Table!.DeleteMany(keys) }));
+    }
+
+    /// <summary>
+    /// 批量 DES 加密（字符串数组进、字符串数组出；一次往返处理一整列）。
+    /// </summary>
+    /// <param name="jsonArray">
+    /// 明文 JSON 数组，如 <c>["a","b"]</c>。
+    /// </param>
+    /// <remarks>
+    /// 远程桌面连接的 <c>Host</c> / <c>UserName</c> / <c>PassWord</c> 三列在库里是
+    /// <c>EncodeHelper.DESEncrypt</c> 的密文（旧 <c>RemoteDesktopPageViewModel</c> 写入前加密、
+    /// 读取后解密）。前端不该自己实现 DES（密钥在宿主、算法要逐字节一致），故经此桥接。
+    /// 之所以<b>批量</b>：逐字段调用会让 N 条连接产生 3N 次跨进程往返。
+    /// </remarks>
+    public Task<string> DesEncryptMany(string jsonArray) =>
+        Guard(() => TransformCipher(jsonArray, EncodeHelper.DESEncrypt));
+
+    /// <summary>
+    /// 批量 DES 解密（对应 <see cref="DesEncryptMany"/>）。
+    /// </summary>
+    /// <param name="jsonArray">
+    /// 密文 JSON 数组。
+    /// </param>
+    public Task<string> DesDecryptMany(string jsonArray) =>
+        Guard(() => TransformCipher(jsonArray, EncodeHelper.DESDecrypt));
+
+    /// <summary>
+    /// 把批量加/解密映射到统一的桥接返回结构。
+    /// </summary>
+    /// <param name="jsonArray">
+    /// 输入字符串数组的 JSON。
+    /// </param>
+    /// <param name="transform">
+    /// 单值转换（加或解）。
+    /// </param>
+    private static string TransformCipher(string jsonArray, Func<string, string> transform)
+    {
+        List<string>? values = BridgeJson.Deserialize<List<string>>(jsonArray);
+        if (values is null)
+        {
+            return BridgeResult.FailJson("InvalidPayload", string.Empty, "pages.host.errors.InvalidPayload");
+        }
+
+        return BridgeResult.OkJson(new { values = values.Select(v => transform(v ?? string.Empty)).ToList() });
+    }
+
+    /// <summary>
+    /// 把数据访问异常收敛成统一失败结果（与其它桥接方法同一约定）。
+    /// </summary>
+    /// <param name="action">
+    /// 实际动作。
+    /// </param>
+    private static Task<string> Guard(Func<string> action)
+    {
+        try
+        {
+            return Task.FromResult(action());
+        }
+        catch (Exception ex)
+        {
+            // 业务失败不回异常（跨 COM 会被包成 E_INVALIDARG，前端无法辨识）
+            return Task.FromResult(BridgeResult.FailJson("DataError", ex.Message, "pages.host.detail.failed", new { detail = ex.Message }));
+        }
+    }
+
+    /// <summary>
+    /// 解析逗号分隔的主键列表。
+    /// </summary>
+    /// <param name="value">
+    /// 形如 <c>1,2,3</c> 的字符串。
+    /// </param>
+    /// <param name="ids">
+    /// 解析结果。
+    /// </param>
+    private static bool TryParseIdList(string value, out int[] ids)
+    {
+        ids = [];
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        var parsed = new List<int>();
+        foreach (string part in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (!int.TryParse(part, out int id))
+            {
+                return false;
+            }
+
+            parsed.Add(id);
+        }
+
+        ids = [.. parsed];
+        return parsed.Count > 0;
+    }
+}

@@ -1,0 +1,201 @@
+/**
+ * recorder 页的词条（中文 / English 成对）。
+ * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ *
+ *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *
+ * 结构说明：
+ * - 设备名（friendlyName）、文件路径、区域尺寸是**数据**，不翻译；
+ * - 会话阶段（等待框选 / 录制中 …）在 `phase.*` 下，随语言刷新；
+ * - 「（显示器 N）」这类括注按 locale 分支（中文全角 / 英文半角）。
+ */
+
+import type { PageMessages } from "../../catalog-types/types";
+
+const zh = {
+  cardSettings: "录屏设置",
+  labelSaveFile: "保存文件",
+  tempDir: "（临时目录）",
+  btnPick: "选择",
+  fileNameLabel: "文件名：",
+  labelFramerate: "视频帧率（{min}–{max}）",
+  labelBitrate: "视频比特率（kbps）",
+  labelAudioInput: "音频输入设备（麦克风）",
+  labelAudioOutput: "音频输出设备（扬声器）",
+  placeholderNoInput: "不使用输入设备",
+  placeholderNoOutput: "不使用输出设备",
+  dividerAudio: "音频",
+  chkRecordAudio: "录制音频",
+  chkEnableInput: "启用音频输入设备",
+  chkEnableOutput: "启用音频输出设备",
+  labelInputVolume: "输入音量",
+  labelOutputVolume: "输出音量",
+  dividerVideo: "视频",
+  chkFragmentedMp4: "启用分段 MP4 格式",
+  chkFixedFramerate: "使用固定帧率",
+  chk1080P: "设置为 1080P 分辨率",
+  chkCaptureCam: "启用摄像头捕获",
+  chkMouseClicks: "检测鼠标点击",
+  chkLog: "启用日志记录",
+  alertNoCamera: "未检测到摄像头，将忽略此项",
+  camFirst: "将使用第一台摄像头：{name}",
+  labelLeftClickColor: "左键点击颜色",
+  labelRightClickColor: "右键点击颜色",
+  labelAnchorPoint: "锚点设置",
+  btnStart: "开始录制",
+  btnPause: "暂停",
+  btnResume: "继续",
+  btnFinish: "完成",
+  btnCancel: "取消录制",
+  statTimer: "计时",
+  statPhase: "状态",
+  statDisplay: "目标显示器",
+  hintSelectingTitle: "请在屏幕上的覆盖层里框选录制区域",
+  hintSelectingBody:
+    "把光标停在某个窗口上可直接框住它；框好后点控制条上的「开始」。按 Esc 或点右键取消。",
+  hintRecordingTitle: "录制进行中",
+  hintRecordingBody:
+    "控制条上可暂停 / 继续；点「完成」结束并保存 MP4。录制期间你可以正常操作其他窗口，覆盖层与控制条都不会被录进画面。",
+  hintStoppingTitle: "正在保存",
+  hintStoppingBody: "引擎正在把缓冲写入 MP4，稍候片刻。",
+  hintAboutTitle: "关于屏幕录制",
+  hintAboutBody:
+    "开始后宿主会先把本窗口最小化，再在每个显示器上铺一层选区覆盖层。成品是 H264 编码的 MP4，默认落在系统临时目录 %TEMP%\\ScreenRecorder\\（可在上方改目录）。",
+  cardResult: "录制结果",
+  btnPlay: "播放",
+  btnOpenFolder: "所在文件夹",
+  btnCopyPath: "复制路径",
+  emptyResult: "还没有录制成品",
+  emptyResultHint: "左侧选好参数后点「开始录制」，框选一块区域即可。",
+  emptyCanceled: "本次录制已取消",
+  resultFailedTitle: "录制失败",
+  resultSavedTitle: "录制已保存",
+  resultSavedBody:
+    "录屏成品是完整 MP4，体积可能很大，不在页面内联预览（避免把整个文件读进内存）。点上方「播放」用系统播放器打开。",
+  btnOpenWithPlayer: "用系统播放器打开",
+  labelSavedPath: "保存位置",
+  labelResultRegion: "录制区域",
+  regionWithDisplay: "{width} × {height}（显示器 {display}）",
+  displayText: "显示器 {index}",
+  phase: {
+    idle: "空闲",
+    selecting: "等待框选区域",
+    starting: "正在启动",
+    recording: "录制中",
+    paused: "已暂停",
+    stopping: "正在保存",
+    stopped: "已结束",
+  },
+  errRecordFailed: "录制失败：{msg}",
+  infoCanceled: "已取消录制，未生成文件",
+  msgRecordDone: "录制完成：{path}",
+  msgNoBridge: "当前环境没有宿主桥接，录屏不可用",
+  msgNoSavePath: "请先选择保存文件路径",
+  msgFramerateRange: "帧率需在 {min}–{max} 之间",
+  msgBitrateRange: "比特率需在 {min}–{max} kbps 之间",
+  pickDirTitle: "选择录屏保存目录",
+  msgPathCopied: "路径已复制到剪贴板",
+  errReadDevices: "读取录制设备失败：{msg}",
+  /** 宿主回传的受控失败标识符 → 文案。 */
+  errCodes: {
+    fileExists: "保存文件已存在，请换一个文件名或目录",
+    sessionBusy: "已有录制会话在进行中",
+  },
+} as const;
+
+const en: PageMessages<typeof zh> = {
+  cardSettings: "Recording settings",
+  labelSaveFile: "Save file",
+  tempDir: "(temporary directory)",
+  btnPick: "Pick",
+  fileNameLabel: "File name: ",
+  labelFramerate: "Video frame rate ({min}–{max})",
+  labelBitrate: "Video bitrate (kbps)",
+  labelAudioInput: "Audio input device (microphone)",
+  labelAudioOutput: "Audio output device (speaker)",
+  placeholderNoInput: "No input device",
+  placeholderNoOutput: "No output device",
+  dividerAudio: "Audio",
+  chkRecordAudio: "Record the audio",
+  chkEnableInput: "Enable the audio input device",
+  chkEnableOutput: "Enable the audio output device",
+  labelInputVolume: "Input volume",
+  labelOutputVolume: "Output volume",
+  dividerVideo: "Video",
+  chkFragmentedMp4: "Enable the fragmented MP4 format",
+  chkFixedFramerate: "Use a fixed frame rate",
+  chk1080P: "Set the resolution to 1080P",
+  chkCaptureCam: "Enable the camera capture",
+  chkMouseClicks: "Detect the mouse clicks",
+  chkLog: "Enable the logging",
+  alertNoCamera: "No camera was detected, so this option is ignored",
+  camFirst: "The first camera will be used: {name}",
+  labelLeftClickColor: "Left click color",
+  labelRightClickColor: "Right click color",
+  labelAnchorPoint: "Anchor point",
+  btnStart: "Start recording",
+  btnPause: "Pause",
+  btnResume: "Resume",
+  btnFinish: "Finish",
+  btnCancel: "Cancel the recording",
+  statTimer: "Timer",
+  statPhase: "Status",
+  statDisplay: "Target display",
+  hintSelectingTitle: "Pick the recording region in the overlay on the screen",
+  hintSelectingBody:
+    "Hover the cursor over a window to capture it directly; once the region is set, click “Start” on the control bar. Press Esc or right-click to cancel.",
+  hintRecordingTitle: "Recording in progress",
+  hintRecordingBody:
+    "You can pause / resume on the control bar; click “Finish” to end the recording and save the MP4. Other windows stay fully usable while recording — neither the overlay nor the control bar is captured.",
+  hintStoppingTitle: "Saving",
+  hintStoppingBody:
+    "The engine is writing the buffer into the MP4, please wait a moment.",
+  hintAboutTitle: "About screen recording",
+  hintAboutBody:
+    "When you start, the host minimizes this window and then lays a selection overlay on every display. The result is an H264-encoded MP4, saved by default to the system temporary directory %TEMP%\\ScreenRecorder\\ (you can change the folder above).",
+  cardResult: "Recording result",
+  btnPlay: "Play",
+  btnOpenFolder: "Folder",
+  btnCopyPath: "Copy the path",
+  emptyResult: "No recording yet",
+  emptyResultHint:
+    "Set the options on the left and click “Start recording”, then pick a region.",
+  emptyCanceled: "This recording was canceled",
+  resultFailedTitle: "Recording failed",
+  resultSavedTitle: "The recording was saved",
+  resultSavedBody:
+    "The recording is a complete MP4 and can be large, so it is not previewed inline (that would read the whole file into memory). Click “Play” above to open it with the system player.",
+  btnOpenWithPlayer: "Open with the system player",
+  labelSavedPath: "Saved to",
+  labelResultRegion: "Recorded region",
+  regionWithDisplay: "{width} × {height} (display {display})",
+  displayText: "Display {index}",
+  phase: {
+    idle: "Idle",
+    selecting: "Waiting for the region",
+    starting: "Starting",
+    recording: "Recording",
+    paused: "Paused",
+    stopping: "Saving",
+    stopped: "Finished",
+  },
+  errRecordFailed: "Recording failed: {msg}",
+  infoCanceled: "The recording was canceled; no file was produced",
+  msgRecordDone: "Recording finished: {path}",
+  msgNoBridge:
+    "There is no host bridge in the current environment, so screen recording is unavailable",
+  msgNoSavePath: "Pick the save file path first",
+  msgFramerateRange: "The frame rate must be between {min} and {max}",
+  msgBitrateRange: "The bitrate must be between {min} and {max} kbps",
+  pickDirTitle: "Pick the folder to save the recording",
+  msgPathCopied: "The path was copied to the clipboard",
+  errReadDevices: "Failed to read the recording devices: {msg}",
+  /** Controlled failure identifiers returned by the host → display text. */
+  errCodes: {
+    fileExists: "The output file already exists; choose another name or folder",
+    sessionBusy: "A recording session is already in progress",
+  },
+};
+
+export default { zh, en };
+

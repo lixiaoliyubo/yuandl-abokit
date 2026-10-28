@@ -5,16 +5,24 @@ namespace Yuandl.Entity.ExtModels;
 /// </summary>
 public static class DifferenceStatus
 {
-    /// <summary>新增（目标有、源无）</summary>
+    /// <summary>
+    /// 新增（目标有、源无）
+    /// </summary>
     public const string Added = "added";
 
-    /// <summary>删除（源有、目标无）</summary>
+    /// <summary>
+    /// 删除（源有、目标无）
+    /// </summary>
     public const string Removed = "removed";
 
-    /// <summary>修改</summary>
+    /// <summary>
+    /// 修改
+    /// </summary>
     public const string Modified = "modified";
 
-    /// <summary>相同</summary>
+    /// <summary>
+    /// 相同
+    /// </summary>
     public const string Same = "same";
 }
 
@@ -23,13 +31,19 @@ public static class DifferenceStatus
 /// </summary>
 public static class DifferenceKind
 {
-    /// <summary>目标库中不存在</summary>
+    /// <summary>
+    /// 目标库中不存在
+    /// </summary>
     public const string TargetMissing = "targetMissing";
 
-    /// <summary>源库中不存在</summary>
+    /// <summary>
+    /// 源库中不存在
+    /// </summary>
     public const string SourceMissing = "sourceMissing";
 
-    /// <summary>属性发生变化（明细见 <see cref="DifferenceField"/>）</summary>
+    /// <summary>
+    /// 属性发生变化（明细见 <see cref="DifferenceField"/>）
+    /// </summary>
     public const string Changed = "changed";
 }
 
@@ -43,13 +57,19 @@ public static class DifferenceKind
 /// </remarks>
 public class DifferenceField
 {
-    /// <summary>属性标识</summary>
+    /// <summary>
+    /// 属性标识
+    /// </summary>
     public string Key { get; set; } = string.Empty;
 
-    /// <summary>源库中的值（数据，不翻译）</summary>
+    /// <summary>
+    /// 源库中的值（数据，不翻译）
+    /// </summary>
     public string? Source { get; set; }
 
-    /// <summary>目标库中的值（数据，不翻译）</summary>
+    /// <summary>
+    /// 目标库中的值（数据，不翻译）
+    /// </summary>
     public string? Target { get; set; }
 }
 
@@ -152,22 +172,34 @@ public class ColumnDifference
 /// </summary>
 public class DifferenceSummary
 {
-    /// <summary>新增表数</summary>
+    /// <summary>
+    /// 新增表数
+    /// </summary>
     public int AddedTables { get; set; }
 
-    /// <summary>删除表数</summary>
+    /// <summary>
+    /// 删除表数
+    /// </summary>
     public int RemovedTables { get; set; }
 
-    /// <summary>修改表数</summary>
+    /// <summary>
+    /// 修改表数
+    /// </summary>
     public int ModifiedTables { get; set; }
 
-    /// <summary>新增字段数</summary>
+    /// <summary>
+    /// 新增字段数
+    /// </summary>
     public int AddedColumns { get; set; }
 
-    /// <summary>删除字段数</summary>
+    /// <summary>
+    /// 删除字段数
+    /// </summary>
     public int RemovedColumns { get; set; }
 
-    /// <summary>修改字段数</summary>
+    /// <summary>
+    /// 修改字段数
+    /// </summary>
     public int ModifiedColumns { get; set; }
 }
 

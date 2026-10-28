@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      桌面服务层（WPF）：需要窗口参与的业务服务 —— 录制、截图/钉图、GIF 录制条、
+      音乐播放窗、键鼠录制、导航卡片热键、取色窗口、WPF 主题画笔、TTS 会话。
+      依赖方向：Desktop → Services / Platform / Common / Entity（不得反向）。
+    -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- ScreenRecorderLib 是 AMD64 专用托管 DLL -->
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="TagLibSharp" Version="2.3.0" />
+  </ItemGroup>
+
+  <!-- 屏幕录制引擎（本地 DLL，与宿主同一份） -->
+  <ItemGroup>
+    <Reference Include="ScreenRecorderLib">
+      <HintPath>..\lib\ScreenRecorderLib.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Yuandl.DevTools" />
+    <Using Include="Yuandl.Common.Bridge" />
+    <Using Include="Yuandl.Common.Logging" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Yuandl.Common\Yuandl.Common.csproj" />
+    <ProjectReference Include="..\Yuandl.Entity\Yuandl.Entity.csproj" />
+    <ProjectReference Include="..\Yuandl.Platform\Yuandl.Platform.csproj" />
+    <ProjectReference Include="..\Yuandl.Services\Yuandl.Services.csproj" />
+  </ItemGroup>
+
+</Project>

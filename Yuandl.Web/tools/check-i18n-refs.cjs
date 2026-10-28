@@ -29,11 +29,25 @@ const CATALOG_DIR = path.resolve('src/locales/pages');
  *    （宿主桥接错误等跨页面文案），它挂在 `pages.common` 命名空间下，
  *    由 `zh-CN.ts` / `en-US.ts` 显式合并 —— 这里一并登记。
  */
-const catalogs = new Set(
-  readdirSync(CATALOG_DIR)
-    .filter((f) => f.endsWith('.ts') && f !== 'index.ts')
-    .map((f) => f.replace(/\.ts$/, '')),
-);
+/**
+ * 递归收集词条文件名（分类子目录只改变文件位置，命名空间仍是文件名）。
+ * @param {string} dir 词条根目录
+ * @param {Set<string>} out 收集结果
+ * @returns {Set<string>} 命名空间集合
+ */
+function collectCatalogNames(dir, out = new Set()) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      collectCatalogNames(full, out);
+    } else if (entry.name.endsWith('.ts') && entry.name !== 'index.ts') {
+      out.add(entry.name.replace(/\.ts$/, ''));
+    }
+  }
+  return out;
+}
+
+const catalogs = collectCatalogNames(CATALOG_DIR);
 
 // 共享词条文件 → 它贡献的命名空间
 const SHARED_CATALOGS = { 'src/locales/common.ts': 'common' };

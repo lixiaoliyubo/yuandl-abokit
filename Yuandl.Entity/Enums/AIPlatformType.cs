@@ -18,15 +18,23 @@ namespace Yuandl.Entity.Enums;
 /// </remarks>
 public enum AIPlatformType
 {
-    /// <summary>深度求索（未配 Key，请求会 401）。</summary>
+    /// <summary>
+    /// 深度求索（未配 Key，请求会 401）。
+    /// </summary>
     DeepSeek,
 
-    /// <summary>Gitee AI（默认选中的平台）。</summary>
+    /// <summary>
+    /// Gitee AI（默认选中的平台）。
+    /// </summary>
     GiteeAI,
 
-    /// <summary>阿里云百炼 / 通义（DashScope 兼容模式）。</summary>
+    /// <summary>
+    /// 阿里云百炼 / 通义（DashScope 兼容模式）。
+    /// </summary>
     AliyunAI,
 
-    /// <summary>硅基流动。</summary>
+    /// <summary>
+    /// 硅基流动。
+    /// </summary>
     Siliconflow,
 }

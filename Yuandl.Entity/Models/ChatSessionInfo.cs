@@ -31,11 +31,15 @@ namespace Yuandl.Entity.Models;
 [SugarTable("ChatSession_Info")]
 public class ChatSessionInfo : DateEntityTkey<int>
 {
-    /// <summary>会话名称（远程 <c>varchar(50) NOT NULL</c>）。</summary>
+    /// <summary>
+    /// 会话名称（远程 <c>varchar(50) NOT NULL</c>）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 50, IsNullable = false)]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>会话唯一标识（<see cref="Guid"/> 的 32 位无连字符形态），用于关联消息。</summary>
+    /// <summary>
+    /// 会话唯一标识（<see cref="Guid"/> 的 32 位无连字符形态），用于关联消息。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 50, IsNullable = false)]
     public string SessionId { get; set; } = string.Empty;
 
@@ -49,11 +53,15 @@ public class ChatSessionInfo : DateEntityTkey<int>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 250, IsNullable = false)]
     public string Provider { get; set; } = string.Empty;
 
-    /// <summary>AI 模型名（如 <c>deepseek-chat</c>）。</summary>
+    /// <summary>
+    /// AI 模型名（如 <c>deepseek-chat</c>）。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 250, IsNullable = false)]
     public string Model { get; set; } = string.Empty;
 
-    /// <summary>会话内容摘要 —— 页面上就是「最后一条用户输入」，展示为会话列表第二行。</summary>
+    /// <summary>
+    /// 会话内容摘要 —— 页面上就是「最后一条用户输入」，展示为会话列表第二行。
+    /// </summary>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 2000, IsNullable = false)]
     public string Content { get; set; } = string.Empty;
 }
