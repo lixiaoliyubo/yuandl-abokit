@@ -221,7 +221,8 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
     <el-card shadow="never">
       <div class="toolbar">
         <el-button type="primary" @click="doEncode">{{ $t('pages.base64.encode') }}</el-button>
-        <el-button type="success" @click="doDecode">{{ $t('pages.base64.decode') }}</el-button>
+        <!-- 解码是编码的次操作：保留成功色语义，但降为描边，避免与主操作抢视觉 -->
+        <el-button type="success" plain @click="doDecode">{{ $t('pages.base64.decode') }}</el-button>
         <el-button type="primary" plain @click="doBase64ToImage">
           {{ $t('pages.base64.toImage') }}
         </el-button>
