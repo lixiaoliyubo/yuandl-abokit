@@ -244,7 +244,11 @@ onBeforeUnmount(() => {
   width: 46px;
   height: 100%;
   padding: 0;
-  font-size: var(--yd-font-xs);
+  // 🔴 与原生标题栏按钮对齐：App.xaml 的 WindowButtonStyle 用 Segoe MDL2 + 10 号
+  //    （见 WindowButtonStyle 的 FontSize=10）。这里是**图标字号**不是正文，
+  //    不受「正文最小 13px」约束 —— 设成 13px 会比系统按钮明显大一圈。
+  font-size: 10px;
+  line-height: 1;
   color: var(--yd-text-regular);
   cursor: default;
   background: transparent;
