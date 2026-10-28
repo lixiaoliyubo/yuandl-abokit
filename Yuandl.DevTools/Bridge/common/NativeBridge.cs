@@ -2294,17 +2294,20 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 以「按住标题栏」的方式拖动窗口（前端标题栏 mousedown 时调用）。
     /// </summary>
-    /// <returns>统一响应；<c>data</c> 为 <c>{ dragging }</c>。</returns>
+    /// <returns>统一响应；<c>data</c> 为 <c>{ dragging }</c>，表示已排入拖窗请求。</returns>
     /// <remarks>
-    /// 🔴 调用会**阻塞到用户松开鼠标**：宿主走的是系统模态拖窗循环
-    /// （ReleaseCapture + WM_NCLBUTTONDOWN/HTCAPTION），这是预期行为，
-    /// 前端不应等它的返回值再做任何事。
+    /// 🔴 <b>必须异步启动，不能在这里同步 SendMessage。</b>
+    ///    JS→宿主是同步 COM 调用：若在调用栈里直接进入系统的模态拖窗循环，
+    ///    这条调用会一直挂到用户松开鼠标 —— 页面线程在等宿主返回、宿主在等用户，
+    ///    实测表现为「一拖就卡死」。排到消息队列下一轮再启动，桥接立刻返回。
     /// </remarks>
     public Task<string> StartWindowDrag()
     {
         try
         {
-            _dispatcher.Invoke(() => _window.StartDrag());
+            _dispatcher.BeginInvoke(
+                new Action(() => _window.StartDrag()),
+                DispatcherPriority.Input);
             return Task.FromResult(BridgeResult.OkJson(new { dragging = true }));
         }
         catch (Exception ex)

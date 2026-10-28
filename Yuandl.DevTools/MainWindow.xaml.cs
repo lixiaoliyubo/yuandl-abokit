@@ -520,7 +520,31 @@ public partial class MainWindow : Window, IShellWindowActions
 
     void IShellWindowActions.HideToTray() => HideToTray();
 
-    void IShellWindowActions.StartDrag() => WindowEffects.BeginDrag(this);
+    void IShellWindowActions.StartDrag()
+    {
+        // 🔴 重入保护：拖窗是模态循环，循环期间若又收到一次拖窗请求
+        //    （连续 mousedown），会把系统拖拽状态打乱。禁用期间直接忽略。
+        if (_dragging)
+        {
+            return;
+        }
+
+        _dragging = true;
+        try
+        {
+            WindowEffects.BeginDrag(this);
+        }
+        finally
+        {
+            // SendMessage 在用户松开鼠标后才返回 —— 到这里拖拽已结束
+            _dragging = false;
+        }
+    }
+
+    /// <summary>
+    /// 是否正在执行「按住标题栏拖动窗口」。
+    /// </summary>
+    private bool _dragging;
 
     void IShellWindowActions.SetMinimized(bool minimized)
     {
