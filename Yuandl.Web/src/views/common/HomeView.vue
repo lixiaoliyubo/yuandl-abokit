@@ -689,9 +689,9 @@ onBeforeUnmount(() => {
   border-radius: var(--el-border-radius-base);
   box-shadow: var(--yd-shadow-1);
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease,
-    transform 0.15s ease;
+    border-color var(--yd-dur-fast) var(--yd-ease-out),
+    box-shadow var(--yd-dur-fast) var(--yd-ease-out),
+    transform var(--yd-dur-fast) var(--yd-ease-out);
 
   &:hover {
     border-color: var(--el-color-primary);

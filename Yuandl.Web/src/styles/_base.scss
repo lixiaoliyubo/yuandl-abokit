@@ -33,21 +33,19 @@ body,
     border-color var(--yd-dur-fast) var(--yd-ease-standard);
 }
 
-// 尊重系统「减少动态效果」偏好
+// 尊重系统「减少动态效果」偏好（全局兜底）
+// 🔴 原先只逐个列出 el-card / el-table 等少数容器，漏掉的组件（菜单、页签、
+//    骨架屏、弹层）仍会动 —— 对前庭功能敏感的用户来说，漏网的效果比没有更糟。
+//    这里改为全量兜底：所有动画/过渡压到 0.01ms（保留"完成"语义，不破坏
+//    依赖 transitionend 的回调），同时关掉平滑滚动。
 @media (prefers-reduced-motion: reduce) {
-  html,
-  body,
-  .el-card,
-  .el-table,
-  .el-dialog,
-  .el-header,
-  .el-main {
-    transition: none;
-  }
-
-  .page-in-enter-active,
-  .page-in-leave-active {
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -171,7 +169,7 @@ body {
 //    现在只做入场、且压到 80ms：离场不参与、不会被下游等待，
 //    既消除闪屏，也不触碰 Vditor 的离场销毁链（那会让路由队列永久卡死）。
 .page-in-enter-active {
-  transition: opacity 80ms ease-out;
+  transition: opacity var(--yd-dur-instant) var(--yd-ease-out);
 }
 
 .page-in-enter-from {
@@ -514,22 +512,36 @@ body {
 
 // ===========================================================================
 // 滚动条（token 化，02-体验规范 R9）
+// ---------------------------------------------------------------------------
+// 🔴 只样式化**原生滚动条**：el-scrollbar 是自绘的（.el-scrollbar__bar），
+//    不受这里影响；侧栏那处已单独隐藏滑块。
+// 🔴 滑块用 background-clip + 透明边框做"缩进"：轨道保持 10px 命中区，
+//    视觉上只看到 6px 圆角滑块 —— 直接调 width 会把命中区一起缩掉。
+// 🔴 本段是全站唯一滚动条样式来源，禁止在其它文件再定义 ::-webkit-scrollbar
+//    （重复定义会互相覆盖，表现为"改了没生效"）。
 // ===========================================================================
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--yd-scroll-thumb);
-  border-radius: var(--yd-radius-sm);
+  background-color: var(--yd-scroll-thumb);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: var(--yd-radius-full);
 
   &:hover {
-    background: var(--yd-scroll-thumb-hover);
+    background-color: var(--yd-scroll-thumb-hover);
   }
 }
 
 ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+// 横竖滚动条交汇处不画方块
+::-webkit-scrollbar-corner {
   background: transparent;
 }
 

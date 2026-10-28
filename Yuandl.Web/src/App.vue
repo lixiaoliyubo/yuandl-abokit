@@ -1790,6 +1790,8 @@ async function onToggleFavorite(): Promise<void> {
 
 .shell__page-desc {
   margin: 0;
+  // 行长上限：说明文字超过 ~72 字符会横跨整屏，回扫成本陡增
+  max-width: 72ch;
   font-size: var(--yd-font-xs);
   line-height: 1.5;
   color: var(--yd-text-secondary);
