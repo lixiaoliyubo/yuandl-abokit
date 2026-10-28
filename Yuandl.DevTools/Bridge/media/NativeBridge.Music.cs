@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Threading;
-using Yuandl.DevTools.Services.Data;
-using Yuandl.DevTools.Services.Music;
+using Yuandl.Services.Data;
+using Yuandl.Services.Desktop.Music;
 using Yuandl.DevTools.Web;
 using Yuandl.Entity.Models;
 

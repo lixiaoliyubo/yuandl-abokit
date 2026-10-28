@@ -12,6 +12,7 @@ import {
   type SocketServerStatePayload,
 } from "@/api/messages";
 import DebugConsole from "@/components/DebugConsole.vue";
+import { usePageLoading } from '@/composables/usePageLoading'
 defineOptions({ name: "debugging-socket" });
 
 /**
@@ -146,65 +147,70 @@ function appendRemote(
   appendLocal(target, payload.level, formatRemote(payload));
 }
 
+const { pageLoading, markLoaded } = usePageLoading()
 onMounted(async () => {
-  unsubscribers = [
-    onHostEvent<DebugLogPayload>(HostMessageNames.SocketLog, (payload) => {
-      if (!payload) {
-        return;
-      }
-      appendRemote(
-        payload.source === "client" ? clientLines : serverLines,
-        payload,
-      );
-    }),
-    onHostEvent<SocketServerStatePayload>(
-      HostMessageNames.SocketServerState,
-      (payload) => {
-        if (payload) {
-          server.running = payload.running;
-        }
-      },
-    ),
-    onHostEvent<SocketServerClientsPayload>(
-      HostMessageNames.SocketServerClients,
-      (payload) => {
-        server.clients = payload?.clients ?? [];
-      },
-    ),
-    onHostEvent<SocketClientStatePayload>(
-      HostMessageNames.SocketClientState,
-      (payload) => {
-        if (payload) {
-          client.on = payload.on;
-          client.connected = payload.connected;
-          client.connId = payload.connId ?? "";
-        }
-      },
-    ),
-  ];
-
-  if (!nativeBridgeAvailable) {
-    return;
-  }
-
-  // 与宿主对齐（热重载/切页返回时宿主可能仍有监听在跑）
   try {
-    const [serverState, clientState, clients] = await Promise.all([
-      hostApi.socket.serverState(),
-      hostApi.socket.clientState(),
-      hostApi.socket.serverClients(),
-    ]);
-    if (serverState.running) {
-      server.running = true;
+    unsubscribers = [
+      onHostEvent<DebugLogPayload>(HostMessageNames.SocketLog, (payload) => {
+        if (!payload) {
+          return;
+        }
+        appendRemote(
+          payload.source === "client" ? clientLines : serverLines,
+          payload,
+        );
+      }),
+      onHostEvent<SocketServerStatePayload>(
+        HostMessageNames.SocketServerState,
+        (payload) => {
+          if (payload) {
+            server.running = payload.running;
+          }
+        },
+      ),
+      onHostEvent<SocketServerClientsPayload>(
+        HostMessageNames.SocketServerClients,
+        (payload) => {
+          server.clients = payload?.clients ?? [];
+        },
+      ),
+      onHostEvent<SocketClientStatePayload>(
+        HostMessageNames.SocketClientState,
+        (payload) => {
+          if (payload) {
+            client.on = payload.on;
+            client.connected = payload.connected;
+            client.connId = payload.connId ?? "";
+          }
+        },
+      ),
+    ];
+
+    if (!nativeBridgeAvailable) {
+      return;
     }
-    if (clientState.on) {
-      client.on = clientState.on;
-      client.connected = clientState.connected;
-      client.connId = clientState.connId ?? "";
+
+    // 与宿主对齐（热重载/切页返回时宿主可能仍有监听在跑）
+    try {
+      const [serverState, clientState, clients] = await Promise.all([
+        hostApi.socket.serverState(),
+        hostApi.socket.clientState(),
+        hostApi.socket.serverClients(),
+      ]);
+      if (serverState.running) {
+        server.running = true;
+      }
+      if (clientState.on) {
+        client.on = clientState.on;
+        client.connected = clientState.connected;
+        client.connId = clientState.connId ?? "";
+      }
+      server.clients = clients.clients;
+    } catch {
+      // 对齐失败不阻塞页面（宿主不可用时页面仍可浏览）
     }
-    server.clients = clients.clients;
-  } catch {
-    // 对齐失败不阻塞页面（宿主不可用时页面仍可浏览）
+  } finally {
+    markLoaded()
   }
 });
 
@@ -383,7 +389,7 @@ function onClearClientLog(): void {
 </script>
 
 <template>
-  <div class="socket-debug">
+  <div v-loading="pageLoading" class="socket-debug">
     <el-alert
       v-if="!nativeBridgeAvailable"
       type="warning"

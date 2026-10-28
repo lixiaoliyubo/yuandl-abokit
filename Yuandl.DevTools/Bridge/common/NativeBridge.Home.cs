@@ -1,9 +1,8 @@
 using System.Windows.Input;
-using Yuandl.DevTools.Interop;
-using Yuandl.Extensions.Interop;
-using Yuandl.DevTools.Models;
-using Yuandl.DevTools.Services.Data;
-using Yuandl.DevTools.Services.Home;
+using Yuandl.Platform.Interop;
+using Yuandl.Platform.Models;
+using Yuandl.Services.Data;
+using Yuandl.Services.Desktop.Home;
 using Yuandl.DevTools.Web;
 using Yuandl.Entity.Enums;
 using Yuandl.Entity.Models;

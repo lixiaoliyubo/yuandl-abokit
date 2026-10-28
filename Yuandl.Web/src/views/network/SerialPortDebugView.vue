@@ -16,6 +16,7 @@ import {
   type SerialStatePayload,
 } from "@/api/messages";
 import { useI18n } from "vue-i18n";
+import { usePageLoading } from '@/composables/usePageLoading'
 
 const { t } = useI18n();
 defineOptions({ name: "debugging-serial" });
@@ -152,56 +153,61 @@ async function scrollRxToEnd(): Promise<void> {
 // 宿主事件
 // ---------------------------------------------------------------------------
 
+const { pageLoading, markLoaded } = usePageLoading()
 onMounted(async () => {
-  unsubscribers = [
-    onHostEvent<SerialStatePayload>(HostMessageNames.SerialState, (payload) => {
-      if (!payload) {
-        return;
-      }
-      state.open = payload.open;
-      state.portText = payload.portText;
-      state.ports = payload.ports ?? [];
-      state.rxCount = payload.rxCount;
-      state.txCount = payload.txCount;
-      state.paused = payload.paused;
-      // 注意：**不**在这里改写 `form.port` —— 否则每次计数变化都会把用户选的串口号顶掉。
-      // 只在加载与关闭串口时重置选项（见 closePort）。
-    }),
-    onHostEvent<SerialRxPayload>(HostMessageNames.SerialRx, (payload) => {
-      if (!payload) {
-        return;
-      }
-      rxText.value = payload.append
-        ? rxText.value + payload.text
-        : payload.text;
-      void scrollRxToEnd();
-    }),
-  ];
-
-  if (!nativeBridgeAvailable) {
-    return;
-  }
-
   try {
-    const options = await hostApi.serial.getOptions();
-    state.ports = options.ports;
-    state.baudRates = options.baudRates;
-    state.parities = options.parities;
-    state.dataBitsOptions = options.dataBitsOptions;
-    state.stopBitsOptions = options.stopBitsOptions;
+    unsubscribers = [
+      onHostEvent<SerialStatePayload>(HostMessageNames.SerialState, (payload) => {
+        if (!payload) {
+          return;
+        }
+        state.open = payload.open;
+        state.portText = payload.portText;
+        state.ports = payload.ports ?? [];
+        state.rxCount = payload.rxCount;
+        state.txCount = payload.txCount;
+        state.paused = payload.paused;
+        // 注意：**不**在这里改写 `form.port` —— 否则每次计数变化都会把用户选的串口号顶掉。
+        // 只在加载与关闭串口时重置选项（见 closePort）。
+      }),
+      onHostEvent<SerialRxPayload>(HostMessageNames.SerialRx, (payload) => {
+        if (!payload) {
+          return;
+        }
+        rxText.value = payload.append
+          ? rxText.value + payload.text
+          : payload.text;
+        void scrollRxToEnd();
+      }),
+    ];
 
-    const current = await hostApi.serial.getState();
-    state.open = current.open;
-    state.portText = current.portText;
-    state.ports = current.ports ?? [];
-    state.rxCount = current.rxCount;
-    state.txCount = current.txCount;
-    state.paused = current.paused;
+    if (!nativeBridgeAvailable) {
+      return;
+    }
 
-    // 有串口就选第 0 个，否则清空
-    state.form.port = state.ports[0] ?? "";
-  } catch (cause) {
-    showError(cause);
+    try {
+      const options = await hostApi.serial.getOptions();
+      state.ports = options.ports;
+      state.baudRates = options.baudRates;
+      state.parities = options.parities;
+      state.dataBitsOptions = options.dataBitsOptions;
+      state.stopBitsOptions = options.stopBitsOptions;
+
+      const current = await hostApi.serial.getState();
+      state.open = current.open;
+      state.portText = current.portText;
+      state.ports = current.ports ?? [];
+      state.rxCount = current.rxCount;
+      state.txCount = current.txCount;
+      state.paused = current.paused;
+
+      // 有串口就选第 0 个，否则清空
+      state.form.port = state.ports[0] ?? "";
+    } catch (cause) {
+      showError(cause);
+    }
+  } finally {
+    markLoaded()
   }
 });
 
@@ -470,7 +476,7 @@ function onAutoSendChange(checked: boolean): void {
 </script>
 
 <template>
-  <div class="serial-page">
+  <div v-loading="pageLoading" class="serial-page">
     <el-alert
       v-if="!nativeBridgeAvailable"
       class="bridge-warning"

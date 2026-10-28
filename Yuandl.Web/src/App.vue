@@ -22,6 +22,7 @@ import AppContextMenu from "@/components/AppContextMenu.vue";
 import PageSkeleton from "@/components/PageSkeleton.vue";
 import { routeLoading } from "@/router";
 import { closeContextMenu, requestReload } from "@/composables/desktopShell";
+import { useTabsWheelScroll } from "@/composables/useTabsWheelScroll";
 import type { HomePageStateResult } from "@/types/host";
 import { useI18n } from "vue-i18n";
 import { setLocale, type LocaleName } from "@/locales";
@@ -637,6 +638,10 @@ function onHomeHotkey(payload: HomeHotkeyPayload): void {
 }
 
 let unsubscribeHomeHotkey: (() => void) | null = null;
+
+// 标签栏滚动增强（全应用生效）：竖向滚轮 → 标签栏横向滚动，
+// 与左右箭头一起保证「标签多到放不下」时可以滑动查看而不会被截断。
+useTabsWheelScroll();
 
 onMounted(() => {
   void app.connectHost();

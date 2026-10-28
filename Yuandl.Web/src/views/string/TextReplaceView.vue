@@ -7,6 +7,7 @@ import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent, formatHostError } from '@/api/bridge'
 import { HostMessageNames, type TextReplaceDonePayload, type TextReplaceProgressPayload } from '@/api/messages'
 import type { EncodingInfo, TextReplaceParams } from '@/types/host'
+import { usePageLoading } from '@/composables/usePageLoading'
 defineOptions({ name: "string-text-replace" });
 
 /**
@@ -51,36 +52,41 @@ let currentTaskId: string | null = null
 let unsubscribeProgress: (() => void) | null = null
 let unsubscribeDone: (() => void) | null = null
 
+const { pageLoading, markLoaded } = usePageLoading()
 onMounted(async () => {
-  if (!fileBridgeAvailable) return
   try {
-    encodings.value = await hostApi.file.getEncodings()
-  } catch {
-    // 编码列表加载失败不阻塞页面
-  }
+    if (!fileBridgeAvailable) return
+    try {
+      encodings.value = await hostApi.file.getEncodings()
+    } catch {
+      // 编码列表加载失败不阻塞页面
+    }
 
-  // 订阅进度 / 完成回推
-  unsubscribeProgress = onHostEvent<TextReplaceProgressPayload>(HostMessageNames.TextReplaceProgress, (payload) => {
-    if (currentTaskId && payload?.taskId === currentTaskId) {
-      progress.value = payload.progress
-      currentPath.value = payload.currentPath
-    }
+    // 订阅进度 / 完成回推
+    unsubscribeProgress = onHostEvent<TextReplaceProgressPayload>(HostMessageNames.TextReplaceProgress, (payload) => {
+      if (currentTaskId && payload?.taskId === currentTaskId) {
+        progress.value = payload.progress
+        currentPath.value = payload.currentPath
+      }
+    })
+    unsubscribeDone = onHostEvent<TextReplaceDonePayload>(HostMessageNames.TextReplaceDone, (payload) => {
+      if (currentTaskId && payload?.taskId === currentTaskId) {
+        currentTaskId = null
+        isRunning.value = false
+        resultFiles.value = payload.files
+        lastElapsedMs.value = payload.elapsedMs
+        const seconds = (payload.elapsedMs / 1000).toFixed(3)
+        ElMessage.success(
+          payload.canceled
+            ? t('pages.textReplace.canceled', { count: payload.count, seconds })
+            : t('pages.textReplace.done', { count: payload.count, seconds }),
+        )
+      }
+    })
+  } finally {
+    markLoaded()
+  }
   })
-  unsubscribeDone = onHostEvent<TextReplaceDonePayload>(HostMessageNames.TextReplaceDone, (payload) => {
-    if (currentTaskId && payload?.taskId === currentTaskId) {
-      currentTaskId = null
-      isRunning.value = false
-      resultFiles.value = payload.files
-      lastElapsedMs.value = payload.elapsedMs
-      const seconds = (payload.elapsedMs / 1000).toFixed(3)
-      ElMessage.success(
-        payload.canceled
-          ? t('pages.textReplace.canceled', { count: payload.count, seconds })
-          : t('pages.textReplace.done', { count: payload.count, seconds }),
-      )
-    }
-  })
-})
 
 onBeforeUnmount(() => {
   unsubscribeProgress?.()
@@ -177,7 +183,7 @@ async function onOpenFile(path: string): Promise<void> {
 </script>
 
 <template>
-  <div class="text-replace">
+  <div v-loading="pageLoading" class="text-replace">
     <el-card shadow="never" class="params">
       <div class="row">
         <span class="label">{{ t('pages.textReplace.labelFolder') }}</span>
@@ -294,7 +300,10 @@ async function onOpenFile(path: string): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  height: 100%;
+  /* 🔴 min-height 而不是 height：参数卡片 + 两个 8 行文本域 + 结果表格的总高度
+     在常见窗口下就会超过内容区。height:100% 会把页面钉死，中间的 .io 被压成 0 高、
+     文本域与结果卡片互相重叠；min-height:100% 让页面自然增高，由 el-main 整页滚动。 */
+  min-height: 100%;
 }
 
 .params {
@@ -339,8 +348,9 @@ async function onOpenFile(path: string): Promise<void> {
 .io {
   display: flex;
   gap: 10px;
-  flex: 1;
-  min-height: 0;
+  /* 文本域是固定 8 行（高度由内容决定），不参与压缩：
+     一旦写成 flex:1 + min-height:0，窗口变矮时会被压到 0 高并与下方卡片重叠。 */
+  flex: none;
 }
 
 .io > * {

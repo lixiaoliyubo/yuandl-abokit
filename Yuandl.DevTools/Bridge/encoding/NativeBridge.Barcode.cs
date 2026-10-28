@@ -1,8 +1,9 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.IO;
 using System.Text.Json;
 using Yuandl.Common.Helper;
-using Yuandl.DevTools.Services.Barcode;
+using Yuandl.Services.Barcode;
+using Yuandl.Services.Desktop.Barcode;
 using ZXing;
 using ZXing.QrCode.Internal;
 using DrawingColor = System.Drawing.Color;
@@ -259,7 +260,7 @@ public sealed partial class NativeBridge
     /// <remarks>
     /// 🔴 <b>编码器怪癖</b>：只有 <c>.png</c> 落成 PNG，其余扩展名（含对话框默认的
     /// <c>.bmp</c>）都会落成 <b>JPEG</b> 字节。保持既有行为而非修正 —— 详见
-    /// <see cref="BarcodeImageCodec.SaveImageToFile"/> 的备注。
+    /// <see cref="BarcodeWpfCodec.SaveImageToFile"/> 的备注。
     /// </remarks>
     public Task<string> BarcodeSaveToFile(string imageBase64, string filePath)
     {
@@ -275,7 +276,7 @@ public sealed partial class NativeBridge
 
         return RunJob(() =>
         {
-            BarcodeImageCodec.SaveImageToFile(BarcodeImageCodec.Base64ToBitmapSource(imageBase64), filePath);
+            BarcodeWpfCodec.SaveImageToFile(BarcodeWpfCodec.Base64ToBitmapSource(imageBase64), filePath);
             return BridgeResult.OkJson(new { path = Path.GetFullPath(filePath) });
         });
     }

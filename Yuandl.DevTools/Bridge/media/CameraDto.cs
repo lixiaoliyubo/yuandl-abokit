@@ -5,7 +5,7 @@ namespace Yuandl.DevTools.Bridge;
 /// </summary>
 /// <remarks>
 /// Base64 已是 JPEG（不是 PNG）：预览帧只用于显示，用 PNG 会把 5 fps 的消息量顶到约 2.5 MB/s，
-/// 详见 <c>BarcodeImageCodec.ToJpegBase64</c> 的备注。
+/// 详见 <c>Yuandl.Services.Camera.CameraFrameEncoder.ToJpegBase64</c> 的备注。
 /// </remarks>
 internal sealed class CameraFramePayload
 {

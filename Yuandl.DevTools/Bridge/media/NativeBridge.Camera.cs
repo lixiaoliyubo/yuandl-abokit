@@ -1,4 +1,4 @@
-using Yuandl.DevTools.Services.Camera;
+using Yuandl.Services.Camera;
 
 namespace Yuandl.DevTools.Bridge;
 

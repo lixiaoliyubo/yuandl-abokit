@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -9,11 +9,10 @@ using System.Windows;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
-using Yuandl.DevTools.Interop;
-using Yuandl.Extensions.Interop;
-using Yuandl.DevTools.Services.Data;
-using Yuandl.Extensions.Services.Icons;
-using Yuandl.DevTools.Services.Network;
+using Yuandl.Platform.Interop;
+using Yuandl.Services.Data;
+using Yuandl.Services.Icons;
+using Yuandl.Services.Network;
 
 namespace Yuandl.DevTools.Bridge;
 
@@ -83,7 +82,7 @@ public sealed partial class NativeBridge
         Dispatcher dispatcher,
         HostEventHub eventHub,
         GlobalHotkeyService? hotkeys = null,
-        Services.Home.NavigationCardHotkeys? navCardHotkeys = null)
+        Yuandl.Services.Desktop.Home.NavigationCardHotkeys? navCardHotkeys = null)
     {
         _window = window;
         _dispatcher = dispatcher;

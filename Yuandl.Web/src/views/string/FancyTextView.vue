@@ -70,8 +70,10 @@ async function copyText(text: string): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  height: 100%;
-  min-height: 0;
+  /* 🔴 min-height 而不是 height：本页内容（18 行变体）是**固定高度且可能超过视口**的。
+     height:100% 会把页面钉死在视口高度，多出来的行被卡片裁掉且没有任何滚动条；
+     min-height:100% 则「内容少时铺满、内容多时随内容增高」，由 el-main 整页滚动。 */
+  min-height: 100%;
 }
 
 .input-row {
@@ -87,9 +89,8 @@ async function copyText(text: string): Promise<void> {
 }
 
 .rows-card {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+  /* 不参与剩余高度分配：交给 el-main 整页滚动，避免把 18 行压进一屏后裁掉 */
+  flex: none;
 }
 
 .rows {

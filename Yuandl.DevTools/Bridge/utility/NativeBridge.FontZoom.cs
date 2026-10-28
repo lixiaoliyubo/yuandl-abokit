@@ -2,8 +2,7 @@ using System.IO;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
-using Yuandl.DevTools.Interop;
-using Yuandl.Extensions.Interop;
+using Yuandl.Platform.Interop;
 
 namespace Yuandl.DevTools.Bridge;
 

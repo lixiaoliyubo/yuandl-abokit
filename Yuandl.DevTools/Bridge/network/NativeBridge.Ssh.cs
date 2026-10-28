@@ -1,4 +1,4 @@
-using Yuandl.Extensions.Services.Remote;
+using Yuandl.Services.Remote;
 
 namespace Yuandl.DevTools.Bridge;
 

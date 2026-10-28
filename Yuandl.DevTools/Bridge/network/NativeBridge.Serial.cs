@@ -1,4 +1,4 @@
-using Yuandl.Extensions.Services.Serial;
+using Yuandl.Services.Serial;
 
 namespace Yuandl.DevTools.Bridge;
 

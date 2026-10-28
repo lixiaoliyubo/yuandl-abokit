@@ -1,6 +1,5 @@
 using System.Windows.Threading;
-using Yuandl.DevTools.Interop;
-using Yuandl.Extensions.Interop;
+using Yuandl.Platform.Interop;
 
 namespace Yuandl.DevTools.Bridge;
 

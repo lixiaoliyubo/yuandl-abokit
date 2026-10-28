@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Windows.Threading;
-using Yuandl.DevTools.Interop;
-using Yuandl.Extensions.Interop;
-using Yuandl.DevTools.Services.Gif;
+using Yuandl.Platform.Interop;
+using Yuandl.Services.Gif;
+using Yuandl.Services.Gif;
 using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools.Bridge;

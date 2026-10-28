@@ -12,7 +12,7 @@ namespace Yuandl.Common.Helper;
 /// </para>
 /// <list type="bullet">
 ///   <item><see cref="ObjToString"/> / <see cref="IsNullOrEmpty"/> / <see cref="ToInt32"/>
-///         —— <c>Yuandl.Extensions.Helpers.MQTTHelper</c> 及其调用方用到的部分；</item>
+///         —— <c>Yuandl.Services.Helpers.MQTTHelper</c> 及其调用方用到的部分；</item>
 ///   <item><see cref="ToJson(object)"/> / <see cref="ToJson(object, string)"/> /
 ///         <see cref="ToObject{T}"/> —— 数据库同步的连接配置序列化用到的部分。</item>
 /// </list>

@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.IO;
-using Yuandl.DevTools.Services.Network;
+using Yuandl.Services.Network;
 
 namespace Yuandl.DevTools.Bridge;
 

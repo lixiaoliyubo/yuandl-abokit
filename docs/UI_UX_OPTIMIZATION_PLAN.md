@@ -24,7 +24,7 @@
 - ~~[16. 加密工具箱页 `el-tabs` 增加内边距](#16-加密工具箱页-el-tabs-增加内边距)~~ ✅
 - ~~[17. 日志全部统一使用 NLog](#17-日志全部统一使用-nlog)~~ ✅
 - ~~[18. 菜单重新分类，并让宿主 Bridge / 前端 locales / views 按分类存放](#18-菜单重新分类并让宿主-bridge--前端-locales--views-按分类存放)~~ ✅
-- [19. 将 Yuandl.DevTools 的 Interop、Services 迁移到 Yuandl.Extensions](#19-将-yuandldevtools-的-interopservices-迁移到-yuandlextensions)
+- ~~[19. 将 Yuandl.DevTools 的 Interop、Services 迁移到 Yuandl.Extensions](#19-将-yuandldevtools-的-interopservices-迁移到-yuandlextensions)~~ ✅
 - ~~[20. 高度自适应补漏：JSON 差异对比、加密工具箱及其它页面](#20-高度自适应补漏json-差异对比加密工具箱及其它页面)~~ ✅
 - ~~[21. 设置页新增「scrcpy 路径」，用于 ADB 投屏](#21-设置页新增scrcpy-路径用于-adb-投屏)~~ ✅
 - [附录 A：建议执行顺序](#附录-a建议执行顺序)
@@ -1945,7 +1945,7 @@ Yuandl.DevTools/Bridge/
 
 ---
 
-## 19. 将 Yuandl.DevTools 的 Interop、Services 迁移到 Yuandl.Extensions
+## <span style="color:#9ca3af">✅ ~~19. 将 Yuandl.DevTools 的 Interop、Services 迁移到 Yuandl.Extensions~~</span>
 
 ### 目标
 
@@ -1957,11 +1957,12 @@ Yuandl.DevTools/Bridge/
 
 1. **依赖方向单向**：`Yuandl.DevTools` → `Yuandl.Extensions`。  
    `Yuandl.Extensions` **绝不能**引用 `Yuandl.DevTools`，否则循环依赖。
-2. **目标框架不同**：`Yuandl.Extensions` 当前是 `net8.0`；  
-   `Yuandl.DevTools` 是 `net8.0-windows` + `UseWPF`。  
-   任何 `System.Windows` / `Window` / `Dispatcher` / `xaml.cs` 依赖都**不能**进 Extensions。
+2. **目标框架**：两者都是 `net8.0-windows`。  
+   ⚠️ 本节最初要求 `Yuandl.Extensions` 保持无 WPF；**19.11 收尾时按项目定案改为
+   「Interop / Services 全部迁走」**，类库因此启用 `UseWPF`（见 19.11）。
+   取舍：宿主彻底变薄、可复用面完整；代价是类库不再是「跨平台纯逻辑库」。
 3. **桥接类型不下沉就不许迁**：`BridgeResult` / `BridgeJson` / `HostMessageException` /  
-   `StartupDiagnostics` 现在都在 DevTools；直接迁服务会编译不过。必须先做 19.2。
+   `HostMessageNames` / `IBridgeEventPublisher` 现在都在 `Yuandl.Common.Bridge`（19.2 已完成）。
 
 ### 19.2 前置：下沉共享契约（必须先完成）
 
@@ -2160,46 +2161,44 @@ Yuandl.Extensions/
 - 收益：数据层完全脱离宿主；成本：类库背上 ORM 依赖，且 `AppDatabase` 是应用级单例（语义上更适合宿主）。
 - **默认不做**；若要做，单独分支 + 单独评审。
 
-### 19.7 留在 DevTools 的部分怎么处理
+### 19.7 最终形态（19.11 定案）
 
-以下 12 个 Interop + 6 个 Services 目录依赖 WPF/窗口，**不要硬迁**：
+原计划「WPF 相关的一律留宿主」，19.11 按项目定案改为**全部迁走**：
 
-- `Interop`：ColorPickerSession、DesktopSampler、GdiCaptureInterop、GifRecorderSession、  
-  GlobalHotkeyService、MessageWindow、MonitorLayout、OverlayCaptureExclusion、  
-  TopLevelWindows、TrayIcon、WindowEffects、WindowHitTest
-- `Services`：Home、MouseKey、Music、Recorder、ScreenCut
+- `Interop`（13 个）、`Services`（全部）、以及被它们直接依赖的 `Views`（10 个窗口）、
+  `Models/HotkeyCode.cs` 已整体迁入 `Yuandl.Extensions`；
+- `Yuandl.Extensions` 因此启用 `UseWPF` + `x64`，并补 SqlSugarCore / TagLibSharp /
+  System.ServiceProcess / ScreenRecorderLib 等依赖；
+- **`Yuandl.DevTools` 现在只剩**：`Bridge/`（宿主对象与消息通道）、`Web/`（WebView2 环境、
+  启动诊断）、`App.xaml(.cs)`、`MainWindow.xaml(.cs)`、`WindowManager.cs`、`Resources`、`Assets`。
 
-可选架构（推荐长期）：
-
-- 新建 `Yuandl.Platform`（`net8.0-windows` + `UseWPF`）承接这些 WPF 相关能力；
-- `Yuandl.DevTools` 只保留 `Bridge/`、`Views/`、`App.xaml`、`MainWindow.xaml`；
-- `Yuandl.Extensions` 保持纯逻辑（无 WPF）。
-
-这样既满足「宿主变薄」，又不把 WPF 塞进通用类库。
+唯一红线不变：`Yuandl.Extensions` 仍不得反向引用 `Yuandl.DevTools`（门禁拦截）。
 
 ### 19.8 新增边界门禁 `tools/check-extension-boundary.cjs`
 
-规则：
+规则（19.11 调整后）：
 
-1. 扫描 `Yuandl.Extensions/**/*.cs`。
-2. 命中以下任一即失败：
-   - `using System.Windows`（WPF）
-   - `using Yuandl.DevTools`
-   - `xaml.cs` 文件
-3. 扫描 `Yuandl.Extensions/Yuandl.Extensions.csproj`，若出现 `<UseWPF>true</UseWPF>` 失败。
+1. 扫描 `Yuandl.Extensions/**/*.cs` 与 `**/*.xaml`。
+2. 命中即失败：`using Yuandl.DevTools` / XAML 里出现 `Yuandl.DevTools` 命名空间
+   （反向依赖 = 循环）。
+3. 扫描 `Yuandl.Extensions.csproj`，若 ProjectReference 到 `Yuandl.DevTools` 失败。
 4. 挂到 `npm run build` 前置（与第 17、18 条的门禁同处）。
+
+> ⚠️ 原规则中的「不得 `using System.Windows`」「不得有 `xaml.cs`」「不得启用 `UseWPF`」
+> 已随 19.11「全部迁走」的定案取消 —— 类库现在合法承接 WPF 窗口代码。
 
 ### 19.9 验收
 
-- `dotnet build` 0 错误；`Yuandl.Extensions` 仍是 `net8.0-windows` 且**未启用 UseWPF**。
-- `Yuandl.Extensions` 中搜不到 `using System.Windows` / `using Yuandl.DevTools`。
-- DevTools 的 `Interop/`、`Services/` 只剩 19.3 表中「留在 DevTools」的文件。
-- 功能回归：ADB、串口、SSH、文件搜索/拆分、垃圾清理、端口转发/扫描/Socket、GIF 编码、API 客户端、FFmpeg、条码、取色/快捷键录制。
+- `dotnet build` 0 错误。
+- `Yuandl.Extensions` 中搜不到 `using Yuandl.DevTools`。
+- DevTools 下**不再有** `Interop/`、`Services/`、`Views/`、`Models/` 目录。
+- 功能回归：ADB、串口、SSH、文件搜索/拆分、垃圾清理、端口转发/扫描/Socket、GIF 编码、
+  API 客户端、FFmpeg、条码、取色/快捷键录制、录屏、截图、音乐播放、键鼠录制。
 - `check-extension-boundary.cjs` 通过。
 - 回滚方案：每一批单独 commit；出问题 `git revert` 该批即可，不牵连其它批。
 
 
-### 19.10 当前进度（分批执行中）
+### 19.10 完成情况
 
 **已完成**
 
@@ -2209,16 +2208,79 @@ Yuandl.Extensions/
   `Shell`、`Speech` 共 22 个文件，以及 `Interop/ElevationHelper`、`NativeMethods`、`PortInterop`
   共 3 个文件迁入 `Yuandl.Extensions`；`Extensions` 增加 SSH.NET / System.IO.Ports 依赖与
   `InternalsVisibleTo(Yuandl.DevTools)`。
+- 批 2（9 个文件）：`Services/Camera` 3 个 + 6 个依赖 `StartupDiagnostics` 的 Interop
+  （`ClipboardInterop`、`GlobalKeyboardHook`、`GlobalMouseHook`、`InputSynthesizer`、`SystemCursors`、
+  `PickerPerf`）；`Extensions` 补 OpenCvSharp 三个包。
+- 批 3（36 个文件）：`Services/Config`（2）、`FFConverter/FFmpegLocator`（1）、`Http`（2）、
+  `Network`（9）、`Barcode`（2）、`Gif`（14）、`Adb`（2）、`Chat`（4）；
+  `Extensions` 补 ZXing / System.Text.Encoding.CodePages。
+- **19.11 收尾（按项目定案「Interop、Services 全部迁走」）**：
+  1. `HostMessageNames` 下沉到 `Yuandl.Common.Bridge`（改为 `public`）；
+  2. 新增 `IBridgeEventPublisher`（`Yuandl.Common.Bridge`），`HostEventHub` 实现它 ——
+     FFmpeg / 前端环境 / WebSocket / 键鼠 / 取色这些「长任务会话」不再依赖宿主事件通道；
+  3. 剩余 **68 个** `Services` + `Interop` + `Models` 文件、**18 个** `Views`（10 个 WPF 窗口的
+     xaml + 代码后置）整体迁入 `Yuandl.Extensions`，命名空间统一为 `Yuandl.Extensions.*`；
+  4. `Yuandl.Extensions` 启用 `UseWPF` + `x64`，补 SqlSugarCore / TagLibSharp /
+     System.ServiceProcess.ServiceController / ScreenRecorderLib；
+  5. `Yuandl.DevTools` 现在只剩 `Bridge/`、`Web/`、`App.xaml(.cs)`、`MainWindow.xaml(.cs)`、
+     `WindowManager.cs`、`Resources`、`Assets`。
+- 19.8 门禁 `tools/check-extension-boundary.cjs` 按新定案更新：只拦「反向引用宿主」
+  （C#/XAML/csproj 三处），不再拦截 WPF；`check-host-message-keys.cjs` 扫描范围
+  从「只扫宿主」扩到「宿主 + Extensions」。
 
-**未完成（留待批 2 / 批 3）**
+**未做**
 
-- 批 2：`Services/Camera` 与 6 个依赖 `StartupDiagnostics` 的 Interop（`ClipboardInterop`、
-  `GlobalKeyboardHook`、`GlobalMouseHook`、`InputSynthesizer`、`SystemCursors`、`PickerPerf`）。
-- 批 3：`Services/Config`、`DataBrowse`、`FFConverter`、`FrontEnvDev`、`Http`、`Network`、
-  `Barcode`、`Gif`；`Services/Adb` 与 `Services/Chat` 因依赖 `DevTools.Config` 一并留在此批。
-- 批 4（可选）：`Services/Data`、`DatabaseSync`（SqlSugar 依赖）。
+- 无。`Interop`、`Services` 两个目录已从 `Yuandl.DevTools` 中消失（连带 `Views`、`Models`）。
 
-> 判断口径未变：文件里出现 `System.Windows` / `Window` / `Dispatcher` / `xaml.cs` 一律不迁。
+**验收**
+
+- `dotnet build` 0 编译错误（宿主进程运行时会剩 MSB3021/3027 文件占用，属环境问题，关掉 exe 后可复制）。
+- `check-extension-boundary.cjs` / `check-host-message-keys.cjs` / `check-taxonomy.cjs` /
+  `check-menu-consistency.cjs` / `check-route-titles.cjs` / `check-editor-height.cjs` 全部通过。
+
+> ⚠️ 与 19.1/19.7 旧口径的差异已在上文就地标注：**迁不迁**不再按「是否含 WPF」判断，
+> 而是「Interop / Services 全部归 Extensions」，仅保留「不得反向引用宿主」这条红线。
+
+### 19.12 分层重构：`Yuandl.Extensions` 拆成三层（用户评审后追加）
+
+19.11 把 179 个文件堆进一个程序集后，虽然宿主变薄了，但**类库本身成了"上帝库"**：
+平台适配、业务服务、数据访问、WPF 窗口混在一层，依赖被一锅端（只想复用编解码也要背 OpenCV + SqlSugar + WPF）。
+
+**最终分层（5 + 1 个项目）**
+
+```
+Yuandl.DevTools            可执行壳：Bridge / Web / App / MainWindow / WindowManager
+      ↓
+Yuandl.Services.Desktop    WPF 桌面服务：录制、截图/钉图、GIF 录制、音乐、键鼠、
+      ↓                    导航卡片、取色会话、WPF 主题画笔、TTS 会话、Views/
+Yuandl.Services            业务服务（无 WPF）：网络/HTTP/MQTT/SSH/串口、数据库与同步、
+      ↓                    文件与清理、优化、注册表、ADB、摄像头、条码、GIF 编码、语音
+Yuandl.Platform            操作系统 / WPF 能力：P/Invoke、剪贴板/键鼠钩子、窗口特效、
+      ↓                    托盘、光标、全局热键常量、Win32Api
+Yuandl.Common / Yuandl.Entity   契约与日志门面 / 数据模型
+```
+
+**关键判定规则**
+
+1. 文件里出现 `System.Windows` / `Window` / `Dispatcher` → `Services.Desktop`（窗口类）或 `Platform`（系统能力）
+2. 只有 IO / 网络 / 数据库 / 编解码 → `Services`
+3. 只有 Win32 调用、无业务语义 → `Platform`
+
+**同步调整**
+
+- 命名空间随层改名：`Yuandl.Extensions.Interop` → `Yuandl.Platform.Interop`；
+  `Yuandl.Extensions.Services.X` → `Yuandl.Services.X`（桌面专属为 `Yuandl.Services.Desktop.X`）
+- 重复实现去重：`Helpers/ProcessCommandLine` 与 `Services/Network/ProcessCommandLine` 同源，保留后者
+- `Yuandl.DevTools.csproj` 删除已无用的包（SSH.NET / NAudio / TagLibSharp / OpenCvSharp / ServiceProcess）
+- 单测改为直接引用 `Yuandl.Platform`（不再引用可执行壳）
+- 门禁 `check-extension-boundary.cjs` 升级为**分层方向校验**：
+  `Platform` 不得引用 `Services*`，`Services` 不得引用 `Desktop`，三者均不得引用 `DevTools`
+- `check-host-message-keys.cjs` 扫描范围扩到四个工程
+
+**验收**
+
+- 四个工程 `dotnet build` 全部 0 错误；`dotnet test` 10/10
+- 分层门禁 + 宿主词条门禁通过
 
 ---
 

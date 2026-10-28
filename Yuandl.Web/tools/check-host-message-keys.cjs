@@ -26,8 +26,12 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const CS_DIR = path.join(ROOT, "..", "Yuandl.DevTools");
-// 服务层已分批迁到 Yuandl.Extensions（方案第 19 条），登记项需能在两个工程里查找
-const EXT_DIR = path.join(ROOT, "..", "Yuandl.Extensions");
+// 服务层已按分层拆成三个工程（方案 19.12），登记项需能在各自工程里查找
+const SPLIT_DIRS = [
+  path.join(ROOT, "..", "Yuandl.Platform"),
+  path.join(ROOT, "..", "Yuandl.Services"),
+  path.join(ROOT, "..", "Yuandl.Services.Desktop"),
+];
 const LOCALES_DIR = path.join(ROOT, "src", "locales");
 const BASELINE_FILE = path.join(__dirname, "host-cjk-baseline.json");
 const UPDATE_BASELINE = process.argv.includes("--update-baseline");
@@ -221,14 +225,23 @@ if (!fs.existsSync(CS_DIR)) {
   process.exit(1);
 }
 const csFiles = [];
-(function walk(dir) {
+/**
+ * 递归收集 .cs 源码（跳过编译产物目录）。
+ * @param {string} dir 起始目录
+ */
+function collectCs(dir) {
+  if (!fs.existsSync(dir)) return;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (e.name === "obj" || e.name === "bin" || e.name === ".vs") continue;
     const full = path.join(dir, e.name);
-    if (e.isDirectory()) walk(full);
+    if (e.isDirectory()) collectCs(full);
     else if (e.name.endsWith(".cs")) csFiles.push(full);
   }
-})(CS_DIR);
+}
+// 服务层已分层（方案 19.12）：四个工程都要扫，
+// 否则「服务迁到另一层」这一步就能把它的文案硬编码悄悄移出校验范围。
+collectCs(CS_DIR);
+for (const dir of SPLIT_DIRS) collectCs(dir);
 
 const allKeys = loadLocaleKeys();
 
@@ -440,7 +453,8 @@ function resolveLocaleFile(fileName) {
 // 故按「常量类 ↔ 词条文件 + 段名」显式登记 —— 新增模块只需加一行。
 const KEYED_WARNING_SOURCES = [
   {
-    cs: path.join(CS_DIR, "Services", "Adb", "AdbWarnings.cs"),
+    // 该常量类已随 ADB 服务迁到 Yuandl.Extensions（第 19 条批 3），路径随工程调整
+    cs: path.join(SPLIT_DIRS[1], "Adb", "AdbWarnings.cs"),
     locale: resolveLocaleFile("adb.ts"),
     section: "warn",
   },
@@ -522,7 +536,7 @@ for (const src of KEYED_WARNING_SOURCES) {
 const OPTIMIZE_SETTING_SOURCES = [
   {
     // 该服务已迁到 Yuandl.Extensions（第 19 条批 1），路径随工程调整
-    cs: path.join(EXT_DIR, "Services", "Optimize", "WinsOptimizerService.cs"),
+    cs: path.join(SPLIT_DIRS[1], "Optimize", "WinsOptimizerService.cs"),
     locale: resolveLocaleFile("winsOptimizer.ts"),
     page: "winsOptimizer",
     section: "setting",

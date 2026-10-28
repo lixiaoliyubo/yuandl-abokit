@@ -1,4 +1,4 @@
-using Yuandl.DevTools.Services.DatabaseSync;
+using Yuandl.Services.DatabaseSync;
 using Yuandl.Entity.Enums.DatabaseSync;
 using Yuandl.Entity.Models;
 using Yuandl.Entity.Models.DatabaseSync;

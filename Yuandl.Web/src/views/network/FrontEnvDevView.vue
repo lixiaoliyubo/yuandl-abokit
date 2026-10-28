@@ -13,6 +13,7 @@ import {
 import { onHostEvent, formatHostError } from "@/api/bridge";
 import { hasMessage } from "@/locales";
 import type { FrontEnvDevStepDto } from "@/types/host";
+import { usePageLoading } from '@/composables/usePageLoading'
 defineOptions({ name: "debugging-front-env" });
 
 /**
@@ -354,36 +355,41 @@ function onDone(payload: FrontEnvDevDonePayload): void {
 
 const disposers: Array<() => void> = [];
 
+const { pageLoading, markLoaded } = usePageLoading()
 onMounted(async () => {
-  disposers.push(
-    onHostEvent<FrontEnvDevLogPayload>(HostMessageNames.FrontEnvDevLog, onLog),
-  );
-  disposers.push(
-    onHostEvent<FrontEnvDevProgressPayload>(
-      HostMessageNames.FrontEnvDevProgress,
-      onProgress,
-    ),
-  );
-  disposers.push(
-    onHostEvent<FrontEnvDevDonePayload>(
-      HostMessageNames.FrontEnvDevDone,
-      onDone,
-    ),
-  );
-
-  if (!nativeBridgeAvailable) return;
-
   try {
-    const state = await hostApi.frontEnvDev.state();
-    drives.value = state.drives;
-    rootDir.value = state.defaultRootDir || state.fallbackRootDir;
-    isAdmin.value = state.isAdmin;
-    registry.value = state.registry;
-    steps.value = state.steps;
-    // 默认全选
-    selectedStepIds.value = state.steps.map((s) => s.id);
-  } catch (cause) {
-    ElMessage.error(describeError(cause));
+    disposers.push(
+      onHostEvent<FrontEnvDevLogPayload>(HostMessageNames.FrontEnvDevLog, onLog),
+    );
+    disposers.push(
+      onHostEvent<FrontEnvDevProgressPayload>(
+        HostMessageNames.FrontEnvDevProgress,
+        onProgress,
+      ),
+    );
+    disposers.push(
+      onHostEvent<FrontEnvDevDonePayload>(
+        HostMessageNames.FrontEnvDevDone,
+        onDone,
+      ),
+    );
+
+    if (!nativeBridgeAvailable) return;
+
+    try {
+      const state = await hostApi.frontEnvDev.state();
+      drives.value = state.drives;
+      rootDir.value = state.defaultRootDir || state.fallbackRootDir;
+      isAdmin.value = state.isAdmin;
+      registry.value = state.registry;
+      steps.value = state.steps;
+      // 默认全选
+      selectedStepIds.value = state.steps.map((s) => s.id);
+    } catch (cause) {
+      ElMessage.error(describeError(cause));
+    }
+  } finally {
+    markLoaded()
   }
 });
 
@@ -396,7 +402,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="frontenv">
+  <div v-loading="pageLoading" class="frontenv">
     <!-- 顶部：根目录 + 操作 -->
     <section class="toolbar">
       <div class="field">

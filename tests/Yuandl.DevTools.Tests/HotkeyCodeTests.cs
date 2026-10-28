@@ -1,5 +1,5 @@
 using Xunit;
-using Yuandl.DevTools.Models;
+using Yuandl.Platform.Models;
 
 namespace Yuandl.DevTools.Tests;
 

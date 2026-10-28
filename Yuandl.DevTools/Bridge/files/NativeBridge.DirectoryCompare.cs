@@ -1,4 +1,4 @@
-using Yuandl.Extensions.Services.FileSystem;
+using Yuandl.Services.FileSystem;
 
 namespace Yuandl.DevTools.Bridge;
 

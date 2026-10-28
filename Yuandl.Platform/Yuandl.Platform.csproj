@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      平台适配层：只做「操作系统 / WPF 能力」，不含业务逻辑。
+      内容：P/Invoke、剪贴板/键鼠钩子、窗口特效、托盘、光标、取色/录屏的窗口会话、
+            WPF 全局热键常量（HotkeyCode）、原生壳文案契约。
+      依赖方向：Platform → Common / Entity（不得引用 Services*）。
+    -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Win32Api 的结构体用到 System.Drawing.Point（与宿主同版本） -->
+    <PackageReference Include="System.Drawing.Common" Version="8.0.10" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 类库内类型多为 internal，需对上层程序集开放 -->
+    <InternalsVisibleTo Include="Yuandl.Services" />
+    <InternalsVisibleTo Include="Yuandl.Services.Desktop" />
+    <InternalsVisibleTo Include="Yuandl.DevTools" />
+    <Using Include="Yuandl.Common.Bridge" />
+    <Using Include="Yuandl.Common.Logging" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Yuandl.Common\Yuandl.Common.csproj" />
+    <ProjectReference Include="..\Yuandl.Entity\Yuandl.Entity.csproj" />
+  </ItemGroup>
+
+</Project>

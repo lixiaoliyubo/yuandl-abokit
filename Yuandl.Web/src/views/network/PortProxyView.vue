@@ -8,6 +8,7 @@ import { onHostEvent, formatHostError } from "@/api/bridge";
 import { HostMessageNames, type PortProxyLogPayload } from "@/api/messages";
 import type { PortProxyRuleDto, PortProxyValidateCode } from "@/types/host";
 import RowActionMenu from "@/components/RowActionMenu.vue";
+import { usePageLoading } from '@/composables/usePageLoading'
 defineOptions({ name: "debugging-port-proxy" });
 
 /**
@@ -138,16 +139,21 @@ function formatLog(payload: PortProxyLogPayload): string {
   return t(key, params);
 }
 
+const { pageLoading, markLoaded } = usePageLoading()
 onMounted(async () => {
-  unsubscribeLog = onHostEvent<PortProxyLogPayload>(
-    HostMessageNames.PortProxyLog,
-    (payload) => {
-      if (payload) {
-        appendLog(payload.id, formatLog(payload));
-      }
-    },
-  );
-  await reload();
+  try {
+    unsubscribeLog = onHostEvent<PortProxyLogPayload>(
+      HostMessageNames.PortProxyLog,
+      (payload) => {
+        if (payload) {
+          appendLog(payload.id, formatLog(payload));
+        }
+      },
+    );
+    await reload();
+  } finally {
+    markLoaded()
+  }
 });
 
 onBeforeUnmount(() => {
@@ -351,7 +357,7 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
 </script>
 
 <template>
-  <div class="port-proxy-page">
+  <div v-loading="pageLoading" class="port-proxy-page">
     <el-alert
       v-if="!nativeBridgeAvailable"
       class="bridge-warning"

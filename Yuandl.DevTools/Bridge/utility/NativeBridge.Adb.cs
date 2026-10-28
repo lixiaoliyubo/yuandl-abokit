@@ -1,4 +1,4 @@
-using Yuandl.DevTools.Services.Adb;
+using Yuandl.Services.Adb;
 
 namespace Yuandl.DevTools.Bridge;
 

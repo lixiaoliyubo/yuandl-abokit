@@ -22,7 +22,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Yuandl.DevTools\Yuandl.DevTools.csproj" />
+    <!--
+      分层重构（方案 19.12）：单测直接引用**被测类库**，不再引用可执行壳（DevTools）。
+      HotkeyCode 在 Platform 层；后续若测服务逻辑，在这里追加 Yuandl.Services 引用。
+    -->
+    <ProjectReference Include="..\..\Yuandl.Platform\Yuandl.Platform.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,12 +1,12 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Yuandl.DevTools.Bridge;
-using Yuandl.DevTools.Interop;
-using Yuandl.Extensions.Interop;
-using Yuandl.DevTools.Services.Data;
-using Yuandl.DevTools.Services.DatabaseSync;
-using Yuandl.Extensions.Services.Shell;
+using Yuandl.Platform.Interop;
+using Yuandl.Services.Data;
+using Yuandl.Services.DatabaseSync;
+using Yuandl.Services.Config;
+using Yuandl.Platform.Shell;
 using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools;
@@ -38,8 +38,8 @@ public partial class App : Application
 
     private MessageWindow? _messageWindow;
     private GlobalHotkeyService? _hotkeys;
-    private Services.Home.NavigationCardHotkeys? _navCardHotkeys;
-    private Services.MouseKey.MouseKeyHotkeys? _mouseKeyHotkeys;
+    private Yuandl.Services.Desktop.Home.NavigationCardHotkeys? _navCardHotkeys;
+    private Yuandl.Services.Desktop.MouseKey.MouseKeyHotkeys? _mouseKeyHotkeys;
     private TrayIcon? _tray;
     private WindowManager? _windows;
 
@@ -58,7 +58,7 @@ public partial class App : Application
     /// 「概览」页卡片的全局快捷键是**数据驱动**的：库里有哪些
     /// <c>NavigationCard.KeyboardValue</c> 就注册哪些组合键（README §6.60）。
     /// </remarks>
-    internal Services.Home.NavigationCardHotkeys? NavCardHotkeys => _navCardHotkeys;
+    internal Yuandl.Services.Desktop.Home.NavigationCardHotkeys? NavCardHotkeys => _navCardHotkeys;
 
     /// <summary>
     /// 键鼠录制快捷键注册表 —— 供 <c>native</c> 域在保存快捷键后重建注册。
@@ -67,7 +67,7 @@ public partial class App : Application
     /// 与导航卡片热键同理：<c>Keyboard_Info</c> 表里的「开始/停止」快捷键是**数据驱动**的，
     /// 库里有值就注册成系统级全局热键，录制期间窗口隐藏后仍能触发停止。
     /// </remarks>
-    internal Services.MouseKey.MouseKeyHotkeys? MouseKeyHotkeys => _mouseKeyHotkeys;
+    internal Yuandl.Services.Desktop.MouseKey.MouseKeyHotkeys? MouseKeyHotkeys => _mouseKeyHotkeys;
 
     /// <summary>
     /// 应用级窗口管理 —— 供 <c>native</c> 域新建窗口。
@@ -99,14 +99,14 @@ public partial class App : Application
         // （从 exe 目录向上找带 Yuandl.DevTools.csproj 的目录；两个输出目录因此统一认一份）。
         // 项目根那份还不存在时（全新克隆），把 exe 目录里随包分发的那份当种子补过去。
         // 🔴 必须在任何"读配置"之前：数据库连接串、AI 密钥、启动主题都从同一份配置取。
-        if (Services.Config.AppSettingsStore.MigrateSeedIfNeeded())
+        if (AppSettingsStore.MigrateSeedIfNeeded())
         {
-            StartupDiagnostics.Write($"[配置] 已从种子补齐 → {Services.Config.AppSettingsFile.LiveFilePath}");
+            StartupDiagnostics.Write($"[配置] 已从种子补齐 → {AppSettingsFile.LiveFilePath}");
         }
 
         StartupDiagnostics.Write(
-            $"[配置] 生效文件 = {Services.Config.AppSettingsStore.ResolveWritableFilePath()}"
-            + $"（项目根 = {Services.Config.AppSettingsFile.ProjectDirectory ?? "未识别（已发布态）"}）");
+            $"[配置] 生效文件 = {AppSettingsStore.ResolveWritableFilePath()}"
+            + $"（项目根 = {AppSettingsFile.ProjectDirectory ?? "未识别（已发布态）"}）");
 
         // 数据库：把 AOP 处理链挂到共享客户端（须在首次取客户端之前设置）。
         // 对当前实体**没有功能影响**（见 AppDatabase.AopConfigurator 注释），保留只为便于看 SQL。
@@ -132,9 +132,9 @@ public partial class App : Application
         // 主题：必须在**窗口创建之前**恢复 —— 原生骨架屏、WebView2 首帧底色、DWM 边框明暗
         // 都取自这里。放在窗口之后就只能等前端上报（那时骨架屏已经按默认暗色画了约 400ms，
         // 浅色用户每次启动都先看一块暗板再跳成浅色，实测 tools/probe-startup-flash.py）。
-        string startupTheme = Services.ShellThemePreference.Load();
-        Services.ShellThemePalette.Apply(startupTheme);
-        StartupDiagnostics.Write($"[主题] 启动主题 = {Services.ShellThemePalette.CurrentTheme}（来自 appsettings App.Theme）");
+        string startupTheme = Yuandl.Services.Desktop.Shell.ShellThemePreference.Load();
+        Yuandl.Services.Desktop.Shell.ShellThemePalette.Apply(startupTheme);
+        StartupDiagnostics.Write($"[主题] 启动主题 = {Yuandl.Services.Desktop.Shell.ShellThemePalette.CurrentTheme}（来自 appsettings App.Theme）");
 
         // 策略 3：环境预热 —— 提前到窗口创建之前，且**刻意不 await**（不能拖慢首帧渲染）
         WebViewEnvironmentProvider.Preheat();
@@ -184,7 +184,7 @@ public partial class App : Application
             // 🔴 **各自 try/catch，不能共用一个**：整段共用一个 try 时，卡片这一抛就会把
             //    后面的托盘图标、后面的另一组热键全部跳过 —— "任何一项失败都不阻塞启动"
             //    这句话只有各自兜住才成立（2026-10-12 的 provider 配错正是这样连带跳过托盘的）。
-            _navCardHotkeys = new Services.Home.NavigationCardHotkeys(_hotkeys);
+            _navCardHotkeys = new Yuandl.Services.Desktop.Home.NavigationCardHotkeys(_hotkeys);
             try
             {
                 _navCardHotkeys.RefreshOnUi();
@@ -197,7 +197,7 @@ public partial class App : Application
 
             // ---- 键鼠录制「开始/停止」快捷键（数据驱动，读远程库 Keyboard_Info）----
             // 🔴 同样不阻塞启动；保存快捷键时 NativeBridge 会再触发一次重建。
-            _mouseKeyHotkeys = new Services.MouseKey.MouseKeyHotkeys(_hotkeys);
+            _mouseKeyHotkeys = new Yuandl.Services.Desktop.MouseKey.MouseKeyHotkeys(_hotkeys);
             try
             {
                 _mouseKeyHotkeys.RefreshOnUi();
@@ -209,7 +209,7 @@ public partial class App : Application
             }
 
             // ---- 托盘 ----
-            _tray = new TrayIcon(_messageWindow.Source, Yuandl.Extensions.Services.Shell.NativeShellText.Current.AppTitle);
+            _tray = new TrayIcon(_messageWindow.Source, Yuandl.Platform.Shell.NativeShellText.Current.AppTitle);
             _tray.Activated += (_, _) => _windows?.EnsureVisible();
             _tray.ShowRequested += (_, _) => _windows?.EnsureVisible();
             _tray.HideRequested += (_, _) => _windows?.HideAll();
@@ -250,7 +250,7 @@ public partial class App : Application
     {
         _windows?.EnsureVisible();
 
-        Services.Home.NavCardHotkey? card = _navCardHotkeys?.Find(hotkey.Name);
+        Yuandl.Services.Desktop.Home.NavCardHotkey? card = _navCardHotkeys?.Find(hotkey.Name);
         if (card is not null)
         {
             _windows?.PublishToAll(
@@ -375,7 +375,7 @@ public partial class App : Application
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         // 崩溃兜底对话框：文案同样走前端推送的快照（前端未起来时用内置默认值）
-        NativeShellText text = Yuandl.Extensions.Services.Shell.NativeShellText.Current;
+        NativeShellText text = Yuandl.Platform.Shell.NativeShellText.Current;
         MessageBox.Show(
             text.ErrorUnhandled.Replace("{detail}", $"{e.Exception.Message}\n\n{e.Exception}"),
             text.AppTitle,

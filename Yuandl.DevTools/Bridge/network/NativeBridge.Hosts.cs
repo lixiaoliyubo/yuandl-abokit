@@ -1,8 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Text;
-using Yuandl.DevTools.Interop;
-using Yuandl.Extensions.Interop;
+using Yuandl.Platform.Interop;
 
 namespace Yuandl.DevTools.Bridge;
 

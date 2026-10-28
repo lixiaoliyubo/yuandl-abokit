@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Yuandl.Extensions.Services.Icons;
+using Yuandl.Services.Icons;
 
 namespace Yuandl.DevTools.Bridge;
 

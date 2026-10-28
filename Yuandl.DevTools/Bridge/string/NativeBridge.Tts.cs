@@ -1,7 +1,7 @@
-﻿﻿﻿using Yuandl.Extensions.Services.Speech;
+﻿﻿﻿using Yuandl.Services.Desktop.Speech;
 using Yuandl.Entity.ExtModels;
 using Yuandl.Entity.VMModel;
-using Yuandl.Extensions.Speech;
+using Yuandl.Services.Speech;
 
 namespace Yuandl.DevTools.Bridge;
 

@@ -6,8 +6,7 @@ using System.ServiceProcess;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
-using Yuandl.DevTools.Interop;
-using Yuandl.Extensions.Interop;
+using Yuandl.Platform.Interop;
 
 namespace Yuandl.DevTools.Bridge;
 

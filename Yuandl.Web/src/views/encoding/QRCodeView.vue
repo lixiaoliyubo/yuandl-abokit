@@ -46,6 +46,7 @@ import {
   type BarcodeTab,
 } from "@/utils/barcode";
 import type { BarcodeInfoDto } from "@/types/host";
+import { usePageLoading } from '@/composables/usePageLoading'
 defineOptions({ name: "encoding-qrcode" });
 
 /**
@@ -651,21 +652,26 @@ watch(activeTab, async (tab, previous) => {
   await loadRows();
 });
 
+const { pageLoading, markLoaded } = usePageLoading()
 onMounted(async () => {
-  unsubscribeFrame = onHostEvent<BarcodeCameraFramePayload>(
-    HostMessageNames.BarcodeCameraFrame,
-    onCameraFrame,
-  );
-
   try {
-    const catalog = await hostApi.barcode.formats();
-    formats.value = catalog.formats;
-    errorLevels.value = catalog.errorLevels;
-  } catch (cause: unknown) {
-    notify(cause, "pages.qrCode.action.loadFormats");
-  }
+    unsubscribeFrame = onHostEvent<BarcodeCameraFramePayload>(
+      HostMessageNames.BarcodeCameraFrame,
+      onCameraFrame,
+    );
 
-  await loadRows();
+    try {
+      const catalog = await hostApi.barcode.formats();
+      formats.value = catalog.formats;
+      errorLevels.value = catalog.errorLevels;
+    } catch (cause: unknown) {
+      notify(cause, "pages.qrCode.action.loadFormats");
+    }
+
+    await loadRows();
+  } finally {
+    markLoaded()
+  }
 });
 
 onBeforeUnmount(async () => {
@@ -707,6 +713,7 @@ const qrBackground = bindColor(qrModel.value, "background");
 
 <template>
   <div
+    v-loading="pageLoading"
     class="qrcode-page"
     @click="closeContextMenu"
     @contextmenu="closeContextMenu"

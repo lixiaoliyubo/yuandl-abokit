@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
@@ -10,10 +10,9 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using Yuandl.DevTools.Bridge;
-using Yuandl.DevTools.Interop;
-using Yuandl.Extensions.Interop;
-using Yuandl.DevTools.Models;
-using Yuandl.Extensions.Services.Shell;
+using Yuandl.Platform.Interop;
+using Yuandl.Platform.Models;
+using Yuandl.Platform.Shell;
 using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools;
@@ -113,10 +112,10 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <remarks>
     /// 🔴 不能写死一个值：写死暗色时浅色用户启动会先看一块暗板再跳成浅色，写死浅色则暗色用户反之。
     /// <see cref="App.OnStartup"/> 已在窗口创建前从 appsettings 恢复
-    /// <see cref="Services.ShellThemePalette.CurrentTheme"/>，这里直接取它。
+    /// <see cref="Yuandl.Services.Desktop.Shell.ShellThemePalette.CurrentTheme"/>，这里直接取它。
     /// </remarks>
     private static readonly System.Drawing.Color ThemeBackgroundColor =
-        ResolveWebViewBackground(Services.ShellThemePalette.CurrentTheme);
+        ResolveWebViewBackground(Yuandl.Services.Desktop.Shell.ShellThemePalette.CurrentTheme);
 
     private string? _entryUri;
 
@@ -319,7 +318,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <summary>
     /// 当前壳主题是否暗色系（决定 DWM 边框线明暗）。启动时取恢复出的主题，此后随前端上报对齐。
     /// </summary>
-    private bool _shellThemeIsDark = IsDarkShellTheme(Services.ShellThemePalette.CurrentTheme);
+    private bool _shellThemeIsDark = IsDarkShellTheme(Yuandl.Services.Desktop.Shell.ShellThemePalette.CurrentTheme);
 
     /// <summary>
     /// 主题名 → 是否暗色系。
@@ -822,7 +821,7 @@ public partial class MainWindow : Window, IShellWindowActions
 
         Dispatcher.Invoke(() =>
         {
-            bool recognized = Services.ShellThemePalette.Apply(theme);
+            bool recognized = Yuandl.Services.Desktop.Shell.ShellThemePalette.Apply(theme);
 
             // WebView2 底色：与前端 --el-bg-color 对齐（浅色系用浅底，暗色系用深底）
             WebView.DefaultBackgroundColor = ResolveWebViewBackground(theme);
@@ -833,7 +832,7 @@ public partial class MainWindow : Window, IShellWindowActions
             // 持久化到 appsettings：下一次启动的骨架屏 / WebView 首帧底色 / DWM 边框
             // 在窗口出现前就能画对（Save 内部有"未变化不落盘"的闸，前端启动连发两次
             // theme.changed 也只写一次盘）
-            Services.ShellThemePreference.Save(theme);
+            Yuandl.Services.Desktop.Shell.ShellThemePreference.Save(theme);
 
             ApplyWindowEffects();
 

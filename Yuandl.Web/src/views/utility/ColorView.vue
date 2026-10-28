@@ -10,6 +10,7 @@ import { HostCallError, formatHostError } from '@/api/bridge'
 import type { ColorInfoDto } from '@/types/host'
 import { NAMED_COLORS } from '@/utils/colorData'
 import { colorToModel, type DataColor } from '@/utils/color'
+import { usePageLoading } from '@/composables/usePageLoading'
 defineOptions({ name: "debugging-color" });
 
 /**
@@ -53,6 +54,9 @@ const allColors: DataColor[] = NAMED_COLORS.map((c) => colorToModel(c.hex, c.nam
 
 // 收藏（远程库行；`colorCode` 即 hex）
 const favoriteRows = ref<ColorInfoDto[]>([])
+
+/** 首屏加载态（收藏颜色列表拉取期间盖一层 loading 遮罩）。 */
+const { pageLoading, markLoaded } = usePageLoading()
 
 /** 判存在用集合（141 个颜色逐个 `includes` 会是 O(n·m)，改 O(1)） */
 const followedSet = computed(() => new Set(favoriteRows.value.map((r) => r.colorCode)))
@@ -232,12 +236,14 @@ const filtered = computed(() => {
 })
 
 onMounted(() => {
-  void loadFavorites()
+  // 首屏要拉「收藏颜色」列表：加载期间盖一层 loading，
+  // 完成后一定收起（.finally 兜住失败，避免遮罩卡住）
+  void loadFavorites().finally(markLoaded)
 })
 </script>
 
 <template>
-  <div class="color-page">
+  <div v-loading="pageLoading" class="color-page">
     <!-- 当前颜色面板 -->
     <el-card shadow="never" class="cur-panel">
       <div class="cur-grid">

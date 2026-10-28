@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using Yuandl.DevTools.Web;
@@ -18,8 +18,13 @@ namespace Yuandl.DevTools.Bridge;
 /// <b>线程约定</b>：<c>PostWebMessageAsJson</c> 须在创建 WebView2 的 UI 线程调用，
 /// 而业务事件多半在后台线程产生，故 <see cref="Publish(HostMessage)"/> 内部统一做 Dispatcher 切换。
 /// </para>
+/// <para>
+/// 方案 19.11：本类实现 <see cref="IBridgeEventPublisher"/> ——
+/// 迁到 <c>Yuandl.Services</c> / <c>Yuandl.Services.Desktop</c> 的会话（FFmpeg / 前端环境 / WebSocket / 录制…）
+/// 只依赖那个抽象，不再反向依赖宿主。
+/// </para>
 /// </remarks>
-internal sealed class HostEventHub
+internal sealed class HostEventHub : IBridgeEventPublisher
 {
     private readonly Dispatcher _dispatcher;
 

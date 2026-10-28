@@ -1,6 +1,6 @@
 ﻿using MQTTnet.Server;
-using Yuandl.DevTools.Services.Network;
-using Yuandl.Extensions.Helpers;
+using Yuandl.Services.Network;
+using Yuandl.Services.Helpers;
 
 namespace Yuandl.DevTools.Bridge;
 
@@ -12,7 +12,7 @@ namespace Yuandl.DevTools.Bridge;
 /// <b>为什么全在 C# 侧</b>：MQTTnet 的 broker（<c>MqttServer</c>）与客户端
 /// （<c>IMqttClient</c>）都要开监听端口/建裸 TCP 连接；浏览器侧没有 MQTT 能力，
 /// 且 broker 必须在进程内运行（否则"本机自测"闭环不成立）。故整块放在宿主，
-/// 复用 <see cref="MQTTHelper"/>（<c>Yuandl.Extensions/Helpers</c>）。
+/// 复用 <see cref="MQTTHelper"/>（<c>Yuandl.Services/Helpers</c>）。
 /// </para>
 /// <para>
 /// <b>两个独立实例</b>：<see cref="MQTTHelper"/> 的 <c>_Callback</c> 是**单播**字段，

@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Yuandl.DevTools.Services.Chat;
+using Yuandl.Services.Chat;
 using Yuandl.DevTools.Web;
 using Yuandl.Entity.Enums;
 

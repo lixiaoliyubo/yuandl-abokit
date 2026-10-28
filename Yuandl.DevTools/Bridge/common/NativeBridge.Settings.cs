@@ -3,9 +3,9 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using SqlSugar;
-using Yuandl.DevTools.Services.Chat;
-using Yuandl.DevTools.Services.Config;
-using Yuandl.DevTools.Services.Data;
+using Yuandl.Services.Chat;
+using Yuandl.Services.Config;
+using Yuandl.Services.Data;
 using Yuandl.Entity.Enums;
 
 namespace Yuandl.DevTools.Bridge;

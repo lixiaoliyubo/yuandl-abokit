@@ -1,5 +1,5 @@
 using Yuandl.Common.Helper;
-using Yuandl.DevTools.Services.Data;
+using Yuandl.Services.Data;
 
 namespace Yuandl.DevTools.Bridge;
 

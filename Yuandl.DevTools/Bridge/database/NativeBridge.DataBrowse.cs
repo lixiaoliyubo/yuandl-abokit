@@ -1,4 +1,4 @@
-using Yuandl.DevTools.Services.DataBrowse;
+using Yuandl.Services.DataBrowse;
 using Yuandl.Entity.Models.DatabaseSync;
 using SqlSugar;
 

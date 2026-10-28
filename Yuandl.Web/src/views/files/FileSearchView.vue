@@ -10,6 +10,7 @@ import { APP_TABLES, nowLocalIso } from '@/api/appData'
 import type { CheckedItemDto } from '@/types/host'
 import { HostMessageNames, type FileSearchDonePayload, type FileSearchResultPayload } from '@/api/messages'
 import { DEFAULT_FILTER_DIRS } from '@/utils/fileSearchFilterDirs'
+import { usePageLoading } from '@/composables/usePageLoading'
 defineOptions({ name: "management-file-search" });
 
 /**
@@ -266,36 +267,41 @@ function openLocation(entry: SearchEntry): void {
     .catch((cause: unknown) => ElMessage.error(t('pages.fileSearch.openFailed', { msg: formatHostError(cause) })))
 }
 
+const { pageLoading, markLoaded } = usePageLoading()
 onMounted(async () => {
-  void loadFilterDirs()
-  unsubscribeResult = onHostEvent<FileSearchResultPayload>(HostMessageNames.FileSearchResult, (payload) => {
-    if (currentTaskId && payload?.taskId === currentTaskId) {
-      results.value.push({
-        isDirectory: payload.isDirectory,
-        fileName: payload.fileName,
-        filePath: payload.filePath,
-        fileSize: payload.fileSize,
-        lastModified: payload.lastModified,
-      })
-      statusText.value = t('pages.fileSearch.foundCount', { count: results.value.length })
+  try {
+    void loadFilterDirs()
+    unsubscribeResult = onHostEvent<FileSearchResultPayload>(HostMessageNames.FileSearchResult, (payload) => {
+      if (currentTaskId && payload?.taskId === currentTaskId) {
+        results.value.push({
+          isDirectory: payload.isDirectory,
+          fileName: payload.fileName,
+          filePath: payload.filePath,
+          fileSize: payload.fileSize,
+          lastModified: payload.lastModified,
+        })
+        statusText.value = t('pages.fileSearch.foundCount', { count: results.value.length })
+      }
+    })
+    unsubscribeDone = onHostEvent<FileSearchDonePayload>(HostMessageNames.FileSearchDone, (payload) => {
+      if (currentTaskId && payload?.taskId === currentTaskId) {
+        currentTaskId = null
+        isRunning.value = false
+        statusText.value = t('pages.fileSearch.searchDoneCount', { count: payload.count })
+        ElMessage.success(t('pages.fileSearch.searchDone'))
+      }
+    })
+    if (nativeBridgeAvailable) {
+      try {
+        drives.value = await hostApi.native.listDrives()
+      } catch (cause: unknown) {
+        ElMessage.error(t('pages.fileSearch.loadDrivesFailed', { msg: formatHostError(cause) }))
+      }
     }
-  })
-  unsubscribeDone = onHostEvent<FileSearchDonePayload>(HostMessageNames.FileSearchDone, (payload) => {
-    if (currentTaskId && payload?.taskId === currentTaskId) {
-      currentTaskId = null
-      isRunning.value = false
-      statusText.value = t('pages.fileSearch.searchDoneCount', { count: payload.count })
-      ElMessage.success(t('pages.fileSearch.searchDone'))
-    }
-  })
-  if (nativeBridgeAvailable) {
-    try {
-      drives.value = await hostApi.native.listDrives()
-    } catch (cause: unknown) {
-      ElMessage.error(t('pages.fileSearch.loadDrivesFailed', { msg: formatHostError(cause) }))
-    }
+  } finally {
+    markLoaded()
   }
-})
+  })
 
 onBeforeUnmount(() => {
   unsubscribeResult?.()
@@ -304,7 +310,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="file-search">
+  <div v-loading="pageLoading" class="file-search">
     <el-card shadow="never">
       <div class="toolbar">
         <el-input v-model="searchPattern" :placeholder="t('pages.fileSearch.searchPlaceholder')" class="pattern" />

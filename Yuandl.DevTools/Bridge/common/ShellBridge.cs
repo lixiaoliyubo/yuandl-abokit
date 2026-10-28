@@ -1,7 +1,6 @@
 using System.Runtime.InteropServices;
-using Yuandl.DevTools.Interop;
-using Yuandl.Extensions.Interop;
-using Yuandl.Extensions.Services.Shell;
+using Yuandl.Platform.Interop;
+using Yuandl.Platform.Shell;
 using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools.Bridge;

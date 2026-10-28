@@ -10,6 +10,7 @@ import {
 } from "@/api/messages";
 import { HostCallError, onHostEvent, formatHostError } from "@/api/bridge";
 import { useLocalSpeech } from "@/composables/useLocalSpeech";
+import { usePageLoading } from '@/composables/usePageLoading'
 defineOptions({ name: "string-texttospeech" });
 
 /**
@@ -310,19 +311,24 @@ function describeError(err: unknown): string {
 /* ---- 生命周期 ---- */
 const disposers: Array<() => void> = [];
 
+const { pageLoading, markLoaded } = usePageLoading()
 onMounted(async () => {
-  disposers.push(
-    onHostEvent<TtsStatePayload>(
-      HostMessageNames.TtsState,
-      (s) => (state.value = s),
-    ),
-  );
   try {
-    voices.value = await hostApi.tts.getVoices();
-    voiceLocale.value = "zh-CN";
-    onLocaleChange();
-  } catch (err) {
-    ElMessage.error(describeError(err));
+    disposers.push(
+      onHostEvent<TtsStatePayload>(
+        HostMessageNames.TtsState,
+        (s) => (state.value = s),
+      ),
+    );
+    try {
+      voices.value = await hostApi.tts.getVoices();
+      voiceLocale.value = "zh-CN";
+      onLocaleChange();
+    } catch (err) {
+      ElMessage.error(describeError(err));
+    }
+  } finally {
+    markLoaded()
   }
 });
 
@@ -334,7 +340,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="tts-page">
+  <div v-loading="pageLoading" class="tts-page">
     <div class="tts-columns" :style="{ '--tts-label-w': labelWidth }">
       <!-- 左栏：基本设置 + 批量操作 -->
       <div class="tts-left">

@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      业务服务层（**无 WPF**）：网络、数据库、文件、清理、优化、注册表、设备、编解码、语音等。
+      不含任何窗口/Dispatcher 代码，可被 CLI、后台服务或其它桌面宿主直接复用。
+      依赖方向：Services → Common / Entity（不得引用 Services.Desktop / Platform）。
+    -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- MQTT 调试 / 串口 / SSH / 编解码 / 摄像头 / 条码 / 数据库 -->
+    <PackageReference Include="MQTTnet" Version="4.3.7.1207" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.1" />
+    <PackageReference Include="System.Drawing.Common" Version="8.0.10" />
+    <PackageReference Include="SSH.NET" Version="2024.2.0" />
+    <PackageReference Include="System.IO.Ports" Version="8.0.0" />
+    <PackageReference Include="OpenCvSharp4" Version="4.10.0.20241108" />
+    <PackageReference Include="OpenCvSharp4.Extensions" Version="4.10.0.20241108" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.10.0.20241108" />
+    <PackageReference Include="ZXing.Net" Version="0.16.9" />
+    <PackageReference Include="ZXing.Net.Bindings.Windows.Compatibility" Version="0.16.12" />
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" />
+    <PackageReference Include="SqlSugarCore" Version="5.1.4.217" />
+    <PackageReference Include="TagLibSharp" Version="2.3.0" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Yuandl.Services.Desktop" />
+    <InternalsVisibleTo Include="Yuandl.DevTools" />
+    <InternalsVisibleTo Include="Yuandl.DevTools.Tests" />
+    <Using Include="Yuandl.Common.Bridge" />
+    <Using Include="Yuandl.Common.Logging" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 音色清单内嵌资源（EdgeTTSService 按程序集资源名读取） -->
+    <EmbeddedResource Include="Speech\voices_list.json" LogicalName="Yuandl.Services.Speech.voices_list.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Yuandl.Common\Yuandl.Common.csproj" />
+    <ProjectReference Include="..\Yuandl.Entity\Yuandl.Entity.csproj" />
+    <!--
+      Win32Api（窗口枚举等纯 P/Invoke）在 Platform 层，
+      服务层里的进程工具需要它 → Services 单向依赖 Platform（Platform 不反向引用 Services）。
+    -->
+    <ProjectReference Include="..\Yuandl.Platform\Yuandl.Platform.csproj" />
+  </ItemGroup>
+
+</Project>

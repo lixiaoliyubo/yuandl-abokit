@@ -13,6 +13,7 @@ import {
 import { onHostEvent, formatHostError } from "@/api/bridge";
 import { HostCallError } from "@/api/bridge";
 import type { FFmpegJobDto, FFmpegJobStatus } from "@/types/host";
+import { usePageLoading } from '@/composables/usePageLoading'
 defineOptions({ name: "converters-ffmpeg" });
 
 /**
@@ -393,45 +394,50 @@ function onLog(payload: FFConverterLogPayload): void {
 
 const disposers: Array<() => void> = [];
 
+const { pageLoading, markLoaded } = usePageLoading()
 onMounted(async () => {
-  disposers.push(
-    onHostEvent<FFConverterProgressPayload>(
-      HostMessageNames.FFConverterProgress,
-      onProgress,
-    ),
-  );
-  disposers.push(
-    onHostEvent<FFConverterDonePayload>(
-      HostMessageNames.FFConverterDone,
-      onDone,
-    ),
-  );
-  disposers.push(
-    onHostEvent<FFConverterLogPayload>(HostMessageNames.FFConverterLog, onLog),
-  );
-
-  if (!nativeBridgeAvailable) {
-    ffmpegAvailable.value = false;
-    return;
-  }
-
-  probing.value = true;
   try {
-    const probe = await hostApi.ffConverter.probe();
-    ffmpegAvailable.value = probe.available;
-    ffmpegPath.value = probe.ffmpegPath;
-    if (!probe.available) {
-      pushLog(t("pages.fFConverter.logFfmpegMissing"));
+    disposers.push(
+      onHostEvent<FFConverterProgressPayload>(
+        HostMessageNames.FFConverterProgress,
+        onProgress,
+      ),
+    );
+    disposers.push(
+      onHostEvent<FFConverterDonePayload>(
+        HostMessageNames.FFConverterDone,
+        onDone,
+      ),
+    );
+    disposers.push(
+      onHostEvent<FFConverterLogPayload>(HostMessageNames.FFConverterLog, onLog),
+    );
+
+    if (!nativeBridgeAvailable) {
+      ffmpegAvailable.value = false;
+      return;
     }
 
-    const catalog = await hostApi.ffConverter.formats();
-    if (catalog.formats.length > 0) formats.value = catalog.formats;
-  } catch (cause) {
-    pushLog(
-      t("pages.fFConverter.logProbeFailed", { msg: describeError(cause) }),
-    );
+    probing.value = true;
+    try {
+      const probe = await hostApi.ffConverter.probe();
+      ffmpegAvailable.value = probe.available;
+      ffmpegPath.value = probe.ffmpegPath;
+      if (!probe.available) {
+        pushLog(t("pages.fFConverter.logFfmpegMissing"));
+      }
+
+      const catalog = await hostApi.ffConverter.formats();
+      if (catalog.formats.length > 0) formats.value = catalog.formats;
+    } catch (cause) {
+      pushLog(
+        t("pages.fFConverter.logProbeFailed", { msg: describeError(cause) }),
+      );
+    } finally {
+      probing.value = false;
+    }
   } finally {
-    probing.value = false;
+    markLoaded()
   }
 });
 
@@ -444,7 +450,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="ffconverter">
+  <div v-loading="pageLoading" class="ffconverter">
     <!-- 顶部：路径 + 格式 + 操作 -->
     <section class="toolbar">
       <div class="field">

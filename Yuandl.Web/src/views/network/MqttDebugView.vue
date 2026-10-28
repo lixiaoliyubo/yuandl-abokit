@@ -13,6 +13,7 @@ import {
 } from "@/api/messages";
 import DebugConsole from "@/components/DebugConsole.vue";
 import { hasMessage } from "@/locales";
+import { usePageLoading } from '@/composables/usePageLoading'
 defineOptions({ name: "debugging-mqtt" });
 
 /**
@@ -110,58 +111,63 @@ function appendLine(
     next.length > MAX_LINES ? next.slice(next.length - MAX_LINES) : next;
 }
 
+const { pageLoading, markLoaded } = usePageLoading()
 onMounted(async () => {
-  unsubscribers = [
-    onHostEvent<DebugLogPayload>(HostMessageNames.MqttLog, (payload) => {
-      if (!payload) {
-        return;
-      }
-      appendLine(
-        payload.source === "client" ? clientLines : serverLines,
-        payload.level,
-        renderLogLine(payload),
-      );
-    }),
-    onHostEvent<MqttServerStatePayload>(
-      HostMessageNames.MqttServerState,
-      (payload) => {
-        if (payload) {
-          broker.running = payload.running;
-        }
-      },
-    ),
-    onHostEvent<MqttServerClientsPayload>(
-      HostMessageNames.MqttServerClients,
-      (payload) => {
-        broker.clients = payload?.clients ?? [];
-      },
-    ),
-    onHostEvent<MqttClientStatePayload>(
-      HostMessageNames.MqttClientState,
-      (payload) => {
-        if (payload) {
-          client.running = payload.running;
-        }
-      },
-    ),
-  ];
-
-  if (!nativeBridgeAvailable) {
-    return;
-  }
-
   try {
-    const [serverState, clientState] = await Promise.all([
-      hostApi.mqtt.serverState(),
-      hostApi.mqtt.clientState(),
-    ]);
-    // 只在确实处于开启态时改写状态，避免首屏把按钮文案覆写掉
-    if (serverState.running) {
-      broker.running = true;
+    unsubscribers = [
+      onHostEvent<DebugLogPayload>(HostMessageNames.MqttLog, (payload) => {
+        if (!payload) {
+          return;
+        }
+        appendLine(
+          payload.source === "client" ? clientLines : serverLines,
+          payload.level,
+          renderLogLine(payload),
+        );
+      }),
+      onHostEvent<MqttServerStatePayload>(
+        HostMessageNames.MqttServerState,
+        (payload) => {
+          if (payload) {
+            broker.running = payload.running;
+          }
+        },
+      ),
+      onHostEvent<MqttServerClientsPayload>(
+        HostMessageNames.MqttServerClients,
+        (payload) => {
+          broker.clients = payload?.clients ?? [];
+        },
+      ),
+      onHostEvent<MqttClientStatePayload>(
+        HostMessageNames.MqttClientState,
+        (payload) => {
+          if (payload) {
+            client.running = payload.running;
+          }
+        },
+      ),
+    ];
+
+    if (!nativeBridgeAvailable) {
+      return;
     }
-    client.running = clientState.running;
-  } catch {
-    // 对齐失败不阻塞页面
+
+    try {
+      const [serverState, clientState] = await Promise.all([
+        hostApi.mqtt.serverState(),
+        hostApi.mqtt.clientState(),
+      ]);
+      // 只在确实处于开启态时改写状态，避免首屏把按钮文案覆写掉
+      if (serverState.running) {
+        broker.running = true;
+      }
+      client.running = clientState.running;
+    } catch {
+      // 对齐失败不阻塞页面
+    }
+  } finally {
+    markLoaded()
   }
 });
 
@@ -342,7 +348,7 @@ async function onPublish(): Promise<void> {
 </script>
 
 <template>
-  <div class="mqtt-debug">
+  <div v-loading="pageLoading" class="mqtt-debug">
     <el-alert
       v-if="!nativeBridgeAvailable"
       type="warning"

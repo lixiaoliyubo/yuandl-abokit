@@ -1,5 +1,5 @@
 using System.IO;
-using Yuandl.Extensions.Services.Optimize;
+using Yuandl.Services.Optimize;
 
 namespace Yuandl.DevTools.Bridge;
 

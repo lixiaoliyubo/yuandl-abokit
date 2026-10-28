@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Yuandl.Extensions.Services.FileSystem;
+using Yuandl.Services.FileSystem;
 
 namespace Yuandl.DevTools.Bridge;
 

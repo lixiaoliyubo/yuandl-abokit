@@ -1,5 +1,5 @@
 using System.Windows.Threading;
-using Yuandl.DevTools.Services.ScreenCut;
+using Yuandl.Services.Desktop.ScreenCut;
 using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools.Bridge;

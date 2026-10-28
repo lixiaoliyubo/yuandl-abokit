@@ -1,0 +1,107 @@
+﻿<Window
+    x:Class="Yuandl.Services.Desktop.Views.ScreenPinWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="钉图"
+    WindowStyle="None"
+    ResizeMode="NoResize"
+    ShowInTaskbar="False"
+    Topmost="True"
+    AllowsTransparency="True"
+    Background="Transparent"
+    SizeToContent="WidthAndHeight">
+    <Window.Resources>
+        <!-- 钉图控制条按钮：无边框 + 悬停高亮（Segoe MDL2 字形，同截图工具条的取舍） -->
+        <Style x:Key="PinToolButton" TargetType="Button">
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Margin" Value="1,0" />
+            <Setter Property="Foreground" Value="#FFFFFFFF" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border
+                            x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="3">
+                            <ContentPresenter
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#3DFFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#66FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <!-- 🔴 根网格垫 #01000000：分层窗口的全透明区域是点击穿透的（同遮罩挖空的教训），
+         控制条与图片之间那 4px 间隙若不垫底，鼠标划过间隙会触发 MouseLeave → 控制条闪烁 -->
+    <Grid x:Name="PinRoot" Background="#01000000">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <!-- 控制条：默认排在图片下方（行 1 + 上间隙 4）；图片贴近屏幕下缘时由代码翻到上方。
+             Height = 按钮 26 + Padding 3×2 = 32（对应 code-behind 的 BarHeight 常量，两处必须一致） -->
+        <Border
+            x:Name="PinBar"
+            Grid.Row="1"
+            Margin="0,4,0,0"
+            Padding="3"
+            HorizontalAlignment="Right"
+            Background="#E6262626"
+            CornerRadius="4"
+            Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal">
+                <Button
+                    x:Name="PinTopmostButton"
+                    Click="OnTopmostClick"
+                    Content="&#xE718;"
+                    Style="{StaticResource PinToolButton}" />
+                <Button
+                    x:Name="PinMaximizeButton"
+                    Click="OnMaximizeClick"
+                    Content="&#xE922;"
+                    Style="{StaticResource PinToolButton}" />
+                <Button
+                    x:Name="PinMinimizeButton"
+                    Click="OnMinimizeClick"
+                    Content="&#xE921;"
+                    Style="{StaticResource PinToolButton}" />
+                <Button
+                    x:Name="PinCloseButton"
+                    Click="OnCloseClick"
+                    Content="&#xE8BB;"
+                    Style="{StaticResource PinToolButton}" />
+            </StackPanel>
+        </Border>
+        <Border
+            x:Name="PinFrame"
+            Grid.Row="0"
+            Background="#FFFFFFFF"
+            BorderBrush="#59000000"
+            BorderThickness="1"
+            CornerRadius="2">
+            <Border.Effect>
+                <DropShadowEffect
+                    BlurRadius="10"
+                    Opacity="0.4"
+                    ShadowDepth="2" />
+            </Border.Effect>
+            <Image
+                x:Name="PinImage"
+                Stretch="Fill" />
+        </Border>
+    </Grid>
+</Window>

@@ -1,7 +1,7 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Windows;
 using System.Windows.Threading;
-using Yuandl.DevTools.Services.MouseKey;
+using Yuandl.Services.Desktop.MouseKey;
 using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools.Bridge;
@@ -263,7 +263,7 @@ public sealed partial class NativeBridge
     /// <remarks>
     /// <para>
     /// 快捷键注册用宿主应用级的
-    /// <see cref="Services.MouseKey.MouseKeyHotkeys"/>（Win32 <c>RegisterHotKey</c>）。
+    /// <see cref="Yuandl.Services.Desktop.MouseKey.MouseKeyHotkeys"/>（Win32 <c>RegisterHotKey</c>）。
     /// 前端把新组合写进 <c>Keyboard_Info</c> 表后调本方法，宿主重新读表、注销旧组合、
     /// 注册新组合，返回诊断摘要供界面提示。
     /// </para>
@@ -275,7 +275,7 @@ public sealed partial class NativeBridge
     /// </remarks>
     public Task<string> RefreshMouseKeyHotkeys()
     {
-        Services.MouseKey.MouseKeyHotkeys? hotkeys = (Application.Current as App)?.MouseKeyHotkeys;
+        Yuandl.Services.Desktop.MouseKey.MouseKeyHotkeys? hotkeys = (Application.Current as App)?.MouseKeyHotkeys;
         if (hotkeys is null)
         {
             return Task.FromResult(BridgeResult.FailJson("HotkeysUnavailable", string.Empty, "pages.host.errors.HotkeysUnavailable"));
