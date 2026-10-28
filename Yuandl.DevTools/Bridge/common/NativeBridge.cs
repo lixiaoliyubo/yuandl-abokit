@@ -2283,6 +2283,33 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
+    /// 读取宿主窗口当前状态。
+    /// </summary>
+    /// <returns>
+    /// 统一响应；<c>data</c> 为 <c>{ isMaximized }</c>。
+    /// </returns>
+    /// <remarks>
+    /// 🔴 前端标题栏挂载时用它对齐「最大化 / 还原」字形 —— 事件只在变化时推送，
+    /// 首次挂载（如热重载、页面刷新）没有事件可等，必须主动读一次。
+    /// </remarks>
+    public Task<string> GetWindowState()
+    {
+        try
+        {
+            bool maximized = false;
+            _dispatcher.Invoke(() => maximized = _window.IsMaximized);
+            return Task.FromResult(BridgeResult.OkJson(new { isMaximized = maximized }));
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error(ex, "[窗口] 读取窗口状态失败");
+            return Task.FromResult(
+                BridgeResult.FailJson("WindowStateFailed", ex.Message, "pages.host.detail.readFailed",
+                    new { detail = ex.Message }));
+        }
+    }
+
+    /// <summary>
     /// 取已注册的全局热键（供前端展示与排查）。
     /// </summary>
     /// <remarks>

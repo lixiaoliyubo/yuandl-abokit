@@ -37,6 +37,8 @@
   // 二级菜单的缩进线；低于此值子项图标会被压出可视区。
   --yd-aside-collapsed-width: 64px;
   --yd-header-height: 52px;
+  // 前端自绘标题栏高度（宿主 CaptionHeight=0，窗口按钮由前端绘制）
+  --yd-titlebar-height: 36px;
   --yd-radius: 8px;
   --yd-gap: 12px;
   --yd-pad: 12px;

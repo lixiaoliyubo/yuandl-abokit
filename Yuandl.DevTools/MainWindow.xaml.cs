@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Shell;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using Yuandl.DevTools.Bridge;
@@ -398,10 +399,45 @@ public partial class MainWindow : Window, IShellWindowActions
             ? NativeShellText.Current.Restore
             : NativeShellText.Current.Maximize;
 
+        // 通知前端标题栏切换「最大化 / 还原」字形（用户也可能用 Win+↑ 或双击标题栏）
+        PublishWindowState();
+
         // 🔴 最大化必须是直角：Windows 只在"贴屏幕边"时才自动去掉圆角，而本窗
         //    最大化时四周仍留 1px 框架（投影用），系统会照旧画圆角 → 四角露出桌面。
         //    显式下发一次，还原时再切回圆角。
         ApplyWindowEffects();
+    }
+
+    /// <summary>
+    /// 向前端推送窗口状态。
+    /// </summary>
+    private void PublishWindowState() =>
+        _eventHub.Publish(HostMessageNames.WindowState, new
+        {
+            isMaximized = WindowState == WindowState.Maximized,
+            state = WindowState.ToString(),
+        });
+
+    /// <summary>
+    /// 展开 / 收起**原生兜底标题栏**。
+    /// </summary>
+    /// <param name="visible">
+    /// <see langword="true"/> 显示（WebView2 不可用 / 崩溃时），否则隐藏。
+    /// </param>
+    /// <remarks>
+    /// 🔴 前端接管标题栏后正常行高为 0；一旦 WebView2 起不来，窗口就没有任何
+    ///    可点的关闭按钮与拖拽区，用户只能杀进程 —— 所以错误兜底必须把原生条放回来。
+    /// 🔴 同时把 <c>CaptionHeight</c> 在 0 / 44 之间切换：兜底条也要能拖拽、双击最大化。
+    /// </remarks>
+    private void SetNativeTitleBarVisible(bool visible)
+    {
+        NativeTitleBar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        NativeTitleRow.Height = new GridLength(visible ? 44 : 0);
+
+        if (WindowChrome.GetWindowChrome(this) is { } chrome)
+        {
+            chrome.CaptionHeight = visible ? 44 : 0;
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -691,6 +727,13 @@ public partial class MainWindow : Window, IShellWindowActions
             // 因此切换不会有可见跳色。
             WebView.Visibility = Visibility.Visible;
             SkeletonPanel.Visibility = Visibility.Collapsed;
+
+            // 前端已接管标题栏 → 收起原生兜底条
+            SetNativeTitleBarVisible(false);
+
+            // 推送一次当前窗口状态：前端标题栏挂载时也会主动读一次，
+            // 这里补发保证「先导航完成、后挂载」的时序下状态也是对的。
+            PublishWindowState();
         });
     }
 
@@ -987,6 +1030,10 @@ public partial class MainWindow : Window, IShellWindowActions
             ErrorDetail.Text = detail;
             OpenRuntimePageButton.Visibility = showRuntimeButton ? Visibility.Visible : Visibility.Collapsed;
             ErrorPanel.Visibility = Visibility.Visible;
+
+            // 🔴 WebView2 不可用时前端标题栏也不存在 —— 必须把原生兜底条放回来，
+            //    否则用户没有关闭按钮、也没法拖动窗口。
+            SetNativeTitleBarVisible(true);
         });
     }
 

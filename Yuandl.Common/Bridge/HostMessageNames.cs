@@ -30,6 +30,17 @@ public static class HostMessageNames
     /// 宿主回推：全局热键被按下。payload: <c>{ name, display }</c>
     /// </summary>
     public const string HotkeyPressed = "hotkey.pressed";
+
+    /// <summary>
+    /// 宿主回推：窗口状态变化（最大化 / 还原 / 最小化）。
+    /// payload: <c>{ isMaximized, state }</c>。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 标题栏由前端绘制后，最大化状态必须由宿主推送：用户还能通过
+    /// <c>Win+↑</c>、双击标题栏、系统菜单改变窗口状态，前端无从感知。
+    /// </remarks>
+    public const string WindowState = "window.state";
+
     /// <summary>
     /// 前端请求：打开 WebView2 开发者工具（F11/F12/Ctrl+Shift+I）。仅 Debug 构建响应。
     /// </summary>

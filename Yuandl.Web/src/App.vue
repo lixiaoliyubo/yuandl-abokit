@@ -13,6 +13,7 @@ import { ElMessage } from "element-plus";
 import { useAppStore } from "@/stores/app";
 import { useNavStore, glyphFromHex } from "@/stores/nav";
 import type { MenuGroupDef } from "@/navigation/menu";
+import TitleBar from "@/components/TitleBar.vue";
 import { useThemeStore, type ThemeName } from "@/stores/theme";
 import { useFontStore } from "@/stores/font";
 import { onHostEvent, postToHost } from "@/api/bridge";
@@ -954,7 +955,15 @@ async function onToggleFavorite(): Promise<void> {
 
 <template>
   <el-config-provider :locale="epLocale">
-    <el-container class="shell">
+    <el-container class="shell" direction="vertical">
+      <!--
+      前端自绘标题栏（宿主 WindowChrome.CaptionHeight=0，客户区全部归 WebView2）。
+      🔴 标题与页签、页面标题区同源（routeTitle），改语言时三处一起变。
+      -->
+      <TitleBar :title="routeTitle(route.path)" />
+
+      <!-- 工作区：侧栏 + 内容（标题栏之下） -->
+      <el-container class="shell__workspace">
       <!--
       侧边菜单（原为宿主 WPF TreeView，现由前端接管）。
       🔴 宽度消费 --yd-aside-width（220px）—— 该 token 曾长期"无消费方"，
@@ -1305,6 +1314,8 @@ async function onToggleFavorite(): Promise<void> {
         </el-main>
       </el-container>
 
+      </el-container>
+
       <!--
       桌面右键菜单（替掉 WebView2 的浏览器菜单）。
       🔴 全局只挂这一个实例：状态在 `composables/desktopShell.ts`，
@@ -1327,6 +1338,14 @@ async function onToggleFavorite(): Promise<void> {
   --yd-aside-width-current: var(--yd-aside-width);
 }
 
+// 工作区：标题栏之下的「侧栏 + 内容」，吃掉剩余高度
+.shell__workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
 // 折叠时把中间变量换成折叠宽度 —— 按钮与侧栏同步收缩，无需 JS 参与。
 // 🔴 必须挂在 .shell 上（而非按钮自身）：按钮的 left 是相对 .shell 定位的，
 //    变量定义在同一层才生效。
@@ -1340,7 +1359,7 @@ async function onToggleFavorite(): Promise<void> {
 .shell__aside {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100%;
   overflow: hidden;
   background: var(--yd-aside-bg);
   border-right: 1px solid var(--el-border-color-lighter);
@@ -1612,7 +1631,8 @@ async function onToggleFavorite(): Promise<void> {
 // 主区
 // ---------------------------------------------------------------------------
 .shell__body {
-  height: 100vh;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 

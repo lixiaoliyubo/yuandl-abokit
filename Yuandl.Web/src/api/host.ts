@@ -1009,6 +1009,20 @@ export const hostApi = {
     },
 
     /**
+     * 读取宿主窗口当前状态。
+     *
+     * 前端标题栏挂载时用它对齐「最大化 / 还原」字形 —— `window.state` 事件只在
+     * 状态变化时推送，页面刷新后没有事件可等，必须主动读一次。
+     */
+    async getWindowState(): Promise<{ isMaximized: boolean }> {
+      return invokeDomain<{ isMaximized: boolean }>(
+        "native",
+        "GetWindowState",
+        [],
+      );
+    },
+
+    /**
      * 开始键鼠录制（MouseKeyPage）。
      *
      * 宿主装上 `WH_MOUSE_LL` / `WH_KEYBOARD_LL` 两个全局低层钩子；用户操作的是

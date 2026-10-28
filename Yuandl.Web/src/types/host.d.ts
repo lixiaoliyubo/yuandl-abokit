@@ -1397,6 +1397,9 @@ export interface RawNativeApi {
   GenerateKeystore(inputJson: string): Promise<string>;
   /** 控制宿主窗口 */
   WindowAction(action: string): Promise<string>;
+
+  /** 读取宿主窗口当前状态（返回 { isMaximized }） */
+  GetWindowState(): Promise<string>;
   /**
    * 取已注册的全局热键。
    *

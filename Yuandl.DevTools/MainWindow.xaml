@@ -35,7 +35,14 @@
         标题栏内的按钮必须显式声明 WindowChrome.IsHitTestVisibleInChrome="True" 才可点击。
     -->
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="44"
+        <!--
+            🔴 CaptionHeight=0：**不再保留任何原生标题栏区域** —— 窗口客户区整块交给
+               WebView2，标题栏由前端（TitleBar.vue）绘制，拖动靠 CSS `app-region: drag`。
+            🔴 ResizeBorderThickness 仍是 6：真实生效范围是内容 Grid 外的 4px
+               WPF 边（WebView2 是子 HWND，光标在它上面时 WM_NCHITTEST 由它应答，
+               顶层拿不到，边缘就拖不动 —— 见内容区的 Margin 注释）。
+        -->
+        <WindowChrome CaptionHeight="0"
                       ResizeBorderThickness="6"
                       CornerRadius="0"
                       GlassFrameThickness="0"
@@ -44,18 +51,23 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="44" />
+            <!--
+                原生兜底标题栏：正常高度为 0（前端标题栏接管）；
+                仅在 WebView2 不可用 / 崩溃时展开 —— 否则用户没有可点的关闭按钮。
+            -->
+            <RowDefinition x:Name="NativeTitleRow" Height="0" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <!-- ==================================================================
-             自绘标题栏：品牌区（左）+ 桥接状态 + 窗口按钮（右）
+             原生兜底标题栏（默认 Collapsed，只在 WebView2 不可用时显示）
 
-             🔴 阶段 4：侧边菜单移交前端后，标题栏成为**唯一**的常驻原生区域，
-             故把原先挂在侧栏底部的「桥接状态」提到这里 —— 否则那条状态点在
-             前端尚未渲染时无处安放。
+             🔴 WPF 与 WebView2 是"空域"关系，WPF 内容无法盖在 HWND 之上，
+             所以只能与 WebView「二选一」显示，不能叠加。
              ================================================================== -->
-        <Border Grid.Row="0"
+        <Border x:Name="NativeTitleBar"
+                Grid.Row="0"
+                Visibility="Collapsed"
                 Background="{DynamicResource ShellBackgroundBrush}"
                 BorderThickness="0,0,0,1"
                 BorderBrush="{DynamicResource BorderSoftBrush}">
@@ -109,7 +121,16 @@
                ③ 菜单数据与路由表单一源头（原为手工双维护）。
              代价：启动瞬间菜单与内容同生共死，都等 WebView2 —— 由下方骨架屏兜底。
              ================================================================== -->
-        <Grid Grid.Row="1">
+        <!--
+            🔴 Margin=4 + Background：这 4px 是**窗口缩放热区**。
+               WebView2 是子 HWND，光标落在它上面时 WM_NCHITTEST 由子窗口应答，
+               顶层 WindowChrome 的 ResizeBorderThickness 收不到消息 → 边缘拖不动。
+               让 WebView 四周留出 4px 由 WPF 绘制的区域（必须给 Background，
+               无背景的 Grid 不参与命中测试），WindowChrome 才能在这些像素上
+               返回 HTLEFT / HTTOP 等，实现"拖动边缘改变大小"。
+               4px 与窗体底色同色，肉眼不可见。
+        -->
+        <Grid Grid.Row="1" Margin="4" Background="{DynamicResource ShellBackgroundBrush}">
 
             <!--
                 骨架屏（策略 2）：覆盖整个内容区。WebView2 初始化与加载期间，它是唯一可见内容，

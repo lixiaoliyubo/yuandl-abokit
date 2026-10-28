@@ -71,6 +71,8 @@ export const HostMessageNames = {
    * 前端改 `data-yd-theme` 影响不到它们 —— 必须走这条消息请宿主一起换色。
    */
   ThemeChanged: "theme.changed",
+  /** 宿主回推：窗口状态变化（最大化 / 还原 / 最小化）。payload: `{ isMaximized, state }` */
+  WindowState: "window.state",
   /** 宿主回推：批量替换进度。payload: `{ taskId, progress, currentPath }` */
   TextReplaceProgress: "textreplace.progress",
   /** 宿主回推：批量替换完成。payload: `{ taskId, files, count, elapsedMs, canceled }` */
@@ -239,6 +241,14 @@ export interface DropPathsRequestPayload {
 export interface ThemeChangedPayload {
   /** 生效主题名（`auto` 已被解析掉，不会出现在这里） */
   theme: "light" | "dark" | "custom" | "jinqiu";
+}
+
+/** `window.state` 的负载 */
+export interface WindowStatePayload {
+  /** 是否已最大化（决定标题栏画「最大化」还是「还原」字形） */
+  isMaximized: boolean;
+  /** WPF 的 WindowState 枚举名：`Normal` / `Minimized` / `Maximized` */
+  state: string;
 }
 
 /** `drop.paths` 的负载 */

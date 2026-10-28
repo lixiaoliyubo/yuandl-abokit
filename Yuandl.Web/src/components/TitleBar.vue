@@ -1,0 +1,232 @@
+<script setup lang="ts">
+/**
+ * 前端自绘标题栏（窗口客户区最顶部一条）。
+ *
+ * 为什么由前端画：
+ * 原生标题栏是 WPF 最后一块"不跟随前端主题"的区域，且与整体视觉（圆角、
+ * 字重、按钮 hover）割裂。宿主已把 `WindowChrome.CaptionHeight` 置 0，
+ * 窗口客户区全部交给 WebView2，这条即成为唯一的标题栏。
+ *
+ * 🔴 拖动：整条 `-webkit-app-region: drag`（WebView2 原生支持，行为等同
+ *    HTCAPTION：按住拖窗、双击最大化、贴边分屏都由系统完成）。
+ * 🔴 可点击元素必须显式 `no-drag`，否则按下事件被拖拽吞掉 —— 这是自定义
+ *    标题栏最常见的翻车点。
+ * 🔴 窗口按钮走既有 `native.windowAction` 桥接；状态由宿主 `window.state`
+ *    事件推送（用户还能用 Win+↑ / 双击标题栏改变状态，前端无从感知）。
+ */
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { hostApi } from "@/api/host";
+import { onHostEvent } from "@/api/bridge";
+import { HostMessageNames, type WindowStatePayload } from "@/api/messages";
+
+const props = defineProps<{
+  /** 居中显示的标题（当前页面标题，由 App.vue 传入） */
+  title: string;
+}>();
+
+const { t } = useI18n();
+
+/** 窗口是否已最大化（决定第二个按钮画「最大化」还是「还原」） */
+const isMaximized = ref(false);
+
+/** 窗口按钮的语义标签（读屏 + tooltip） */
+const maximizeLabel = computed(() =>
+  isMaximized.value ? t("shell.native.restore") : t("shell.native.maximize"),
+);
+
+/**
+ * 执行窗口动作。
+ *
+ * 宿主可能尚未连接（浏览器预览），此时桥接调用会抛错 —— 标题栏不该因此报错，
+ * 静默忽略并留一条控制台警告即可。
+ */
+async function runWindowAction(
+  action: "minimize" | "toggleMaximize" | "hideToTray",
+): Promise<void> {
+  try {
+    const result = await hostApi.native.windowAction(action);
+    isMaximized.value = result.isMaximized;
+  } catch (error) {
+    console.warn(`[TitleBar] 窗口动作 ${action} 失败（已忽略）：`, error);
+  }
+}
+
+/** 订阅宿主推送的窗口状态；返回取消函数 */
+let unsubscribe: (() => void) | null = null;
+
+onMounted(async () => {
+  // 首次挂载没有事件可等（刷新页面后宿主不会重发），主动读一次
+  try {
+    const state = await hostApi.native.getWindowState();
+    isMaximized.value = state.isMaximized;
+  } catch (error) {
+    console.warn("[TitleBar] 读取窗口状态失败（按未最大化处理）：", error);
+  }
+
+  unsubscribe = onHostEvent<WindowStatePayload>(
+    HostMessageNames.WindowState,
+    (payload) => {
+      isMaximized.value = payload.isMaximized;
+    },
+  );
+});
+
+onBeforeUnmount(() => {
+  unsubscribe?.();
+  unsubscribe = null;
+});
+</script>
+
+<template>
+  <!--
+    🔴 整条 drag：空白处按住即可拖动窗口。
+    🔴 标题用 props.title（不自己解析路由），与页签、页面标题区保持同一来源。
+  -->
+  <header class="titlebar">
+    <div class="titlebar__brand">
+      <span class="yd-glyph titlebar__logo">&#xE7B8;</span>
+    </div>
+
+    <div class="titlebar__title" :title="props.title">
+      {{ props.title }}
+    </div>
+
+    <div class="titlebar__actions">
+      <button
+        type="button"
+        class="titlebar__btn"
+        :aria-label="t('shell.native.minimize')"
+        :title="t('shell.native.minimize')"
+        @click="runWindowAction('minimize')"
+      >
+        <span class="yd-glyph">&#xE921;</span>
+      </button>
+
+      <button
+        type="button"
+        class="titlebar__btn"
+        :aria-label="maximizeLabel"
+        :title="maximizeLabel"
+        @click="runWindowAction('toggleMaximize')"
+      >
+        <span class="yd-glyph">{{ isMaximized ? "\uE923" : "\uE922" }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="titlebar__btn titlebar__btn--close"
+        :aria-label="t('shell.native.close')"
+        :title="t('shell.native.close')"
+        @click="runWindowAction('hideToTray')"
+      >
+        <span class="yd-glyph">&#xE8BB;</span>
+      </button>
+    </div>
+  </header>
+</template>
+
+<style scoped lang="scss">
+.titlebar {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: var(--yd-titlebar-height);
+  padding-left: var(--yd-space-3);
+  user-select: none;
+  background: var(--el-bg-color);
+
+  /* 🔴 拖动区：整条可拖，按钮单独撤销 */
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+.titlebar__brand {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--yd-space-2);
+}
+
+.titlebar__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  font-size: var(--yd-font-xs);
+  color: var(--el-text-color-inverted);
+  background: var(--el-color-primary);
+  border-radius: var(--yd-radius-sm);
+}
+
+.titlebar__title {
+  // 🔴 绝对居中，而不是靠网格 1fr|auto|1fr —— 左侧有 12px 内边距、右侧按钮贴边，
+  //    两侧不等宽时网格中心会整体右偏（实测偏 6px）。绝对定位以整条标题栏为基准。
+  position: absolute;
+  left: 50%;
+  max-width: 46vw;
+  overflow: hidden;
+  font-size: var(--yd-font-sm);
+  font-weight: var(--yd-weight-medium);
+  color: var(--yd-text-regular);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.titlebar__actions {
+  display: flex;
+  justify-self: end;
+  height: 100%;
+}
+
+/**
+ * 窗口按钮：与系统窗口按钮同规格（宽 46px、占满标题栏高度）。
+ * 🔴 必须 no-drag：否则点击被拖拽区吞掉，按钮完全没反应。
+ */
+.titlebar__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 100%;
+  padding: 0;
+  font-size: var(--yd-font-xs);
+  color: var(--yd-text-regular);
+  cursor: default;
+  background: transparent;
+  border: 0;
+
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+
+  transition: background-color var(--yd-dur-instant) var(--yd-ease-standard);
+
+  &:hover {
+    background: var(--el-fill-color);
+  }
+
+  &:active {
+    background: var(--el-fill-color-dark);
+  }
+
+  &:focus-visible {
+    outline: var(--yd-focus-ring);
+    outline-offset: calc(var(--yd-focus-offset) * -1);
+  }
+}
+
+// 关闭按钮：hover 用危险色（与系统窗口按钮一致，且不唯颜色 —— 位置固定在最右）
+.titlebar__btn--close:hover {
+  color: var(--el-text-color-inverted);
+  background: var(--el-color-danger);
+}
+
+.titlebar__btn--close:active {
+  background: var(--el-color-danger-dark-2);
+}
+</style>
