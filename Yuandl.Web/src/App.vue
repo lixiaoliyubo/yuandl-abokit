@@ -1374,6 +1374,15 @@ async function onToggleFavorite(): Promise<void> {
   flex: 1;
   min-height: 0;
   padding: var(--yd-space-2) 0;
+
+  // 侧栏隐藏滚动条但保留滚动能力。
+  // 🔴 隐藏的是 el-scrollbar 自绘的滑块轨道（.el-scrollbar__bar），
+  //    不是浏览器原生滚动条 —— 滚轮滚动与触控板滑动都由 el-scrollbar 的
+  //    wrap 元素负责，去掉滑块不影响滚动，只是不再有可视指示。
+  //    不用 overflow: hidden 之类的做法：那会连滚动一起禁掉。
+  :deep(.el-scrollbar__bar) {
+    display: none;
+  }
 }
 
 .shell__nav-hint {
