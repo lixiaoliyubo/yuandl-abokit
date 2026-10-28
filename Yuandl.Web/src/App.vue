@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   computed,
+  nextTick,
   onBeforeUnmount,
   onErrorCaptured,
   onMounted,
@@ -84,9 +85,38 @@ function tabTitle(path: string): string {
   return routeTitle(path);
 }
 
+/**
+ * 当前页面的说明文案（页面标题区副标题）。
+ *
+ * 🔴 复用首页卡片墙的描述词条 `pages.homeCardDesc.<titleKey>` ——
+ *    它与 `pages.routeTitles.<titleKey>` 键完全同构（同一路由名派生），
+ *    标题、菜单、卡片描述三处指向同一页面时键必须一致，否则必然漂移。
+ * 🔴 只覆盖已登记描述的页面（约 62 个）；其余页面返回空串，标题区只显示标题。
+ *    这里用 `te()` 探测而不是维护白名单：新增描述词条后自动生效。
+ */
+const pageDescription = computed<string>(() => {
+  const meta = router.resolve(route.path).meta as { titleKey?: string } | undefined;
+  const key = meta?.titleKey;
+  if (!key) return "";
+  const fullKey = `pages.homeCardDesc.${key}`;
+  return te(fullKey) ? t(fullKey) : "";
+});
+
+/**
+ * 页面主体的滚动容器。
+ *
+ * 🔴 滚动容器从 el-main 下移到了 `.shell__page`（标题区需要常驻不滚），
+ *    于是「切页回到顶部」不能再依赖浏览器默认行为，必须在这里手动复位。
+ */
+const pageScrollRef = ref<HTMLElement | null>(null);
+
 watch(
   () => route.path,
   (path) => {
+    // 切页回到顶部：等 DOM 更新完再复位，避免新页首帧带着上一页的滚动位置
+    void nextTick(() => {
+      if (pageScrollRef.value) pageScrollRef.value.scrollTop = 0;
+    });
     if (openedTabs.value.some((t) => t.path === path)) {
       // 已存在的 tab 顺带把标题规整（修复早期以路径入栈的「/」标题）
       const tab = openedTabs.value.find((t) => t.path === path)!;
@@ -1215,27 +1245,43 @@ async function onToggleFavorite(): Promise<void> {
       -->
         <el-main class="shell__main">
           <!--
-          🔴 骨架屏只在「路由 chunk 正在加载」时出现，替掉空白空窗。
-             骨架屏与路由视图是同级：v-if 互斥，不会同时渲染。
+          页面标题区（全站统一骨架，阶段一）。
+          🔴 放在 shell 层而不是逐页添加：140 条路由里只有 2 处自带 h1/h2
+             （且都不是页面标题），逐页补标题必然出现漏改与风格漂移。
+          🔴 标题取 `pages.routeTitles.<titleKey>`，副标题取
+             `pages.homeCardDesc.<titleKey>`，与标签页 / 卡片墙同源，缺失则不渲染。
           -->
-          <PageSkeleton v-if="routeLoading" variant="card" :rows="4" />
-          <div v-else-if="routeError" class="shell__route-error">
-            <el-result
-              icon="error"
-              :title="t('shell.routeError.title')"
-              :sub-title="routeError"
-            >
-              <template #extra>
-                <el-button type="primary" @click="recoverRoute">{{
-                  t("shell.routeError.reload")
-                }}</el-button>
-                <el-button @click="goHome">{{
-                  t("shell.routeError.home")
-                }}</el-button>
-              </template>
-            </el-result>
-          </div>
-          <router-view v-else v-slot="{ Component }">
+          <header class="shell__page-head">
+            <h1 class="shell__page-title">{{ routeTitle(route.path) }}</h1>
+            <p v-if="pageDescription" class="shell__page-desc">
+              {{ pageDescription }}
+            </p>
+          </header>
+
+          <!-- 页面主体：独立滚动容器（标题区常驻，只有内容滚动） -->
+          <div ref="pageScrollRef" class="shell__page">
+            <!--
+            🔴 骨架屏只在「路由 chunk 正在加载」时出现，替掉空白空窗。
+               骨架屏与路由视图是同级：v-if 互斥，不会同时渲染。
+            -->
+            <PageSkeleton v-if="routeLoading" variant="card" :rows="4" />
+            <div v-else-if="routeError" class="shell__route-error">
+              <el-result
+                icon="error"
+                :title="t('shell.routeError.title')"
+                :sub-title="routeError"
+              >
+                <template #extra>
+                  <el-button type="primary" @click="recoverRoute">{{
+                    t("shell.routeError.reload")
+                  }}</el-button>
+                  <el-button @click="goHome">{{
+                    t("shell.routeError.home")
+                  }}</el-button>
+                </template>
+              </el-result>
+            </div>
+            <router-view v-else v-slot="{ Component }">
             <!--
             :key="route.path" 显式指定身份 —— 不依赖 vnode type 推断。
             🔴 为什么不加 mode="out-in"：并存的旧页会在新页挂载后再卸载，
@@ -1254,7 +1300,8 @@ async function onToggleFavorite(): Promise<void> {
                 <component :is="Component" :key="route.path" />
               </keep-alive>
             </transition>
-          </router-view>
+            </router-view>
+          </div>
         </el-main>
       </el-container>
 
@@ -1708,14 +1755,52 @@ async function onToggleFavorite(): Promise<void> {
   }
 }
 
+// 内容区：纵向两段 —— 常驻的页面标题区 + 可滚动的页面主体
 .shell__main {
-  padding: var(--yd-space-5);
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  // 🔴 内边距下放给标题区与滚动区：若留在 el-main 上，滚动条会画在内边距里侧，
+  //    与内容右边缘留出一道空隙（视觉上像"内容没占满"）。
+  padding: 0;
+  overflow: hidden;
   background: var(--el-bg-color-page);
+  background-color: var(--el-bg-color-page);
   /* 过渡期避免透出宿主窗口底色（闪屏的另一半原因）；
      contain 减少整页重绘 —— 页面切换时只重绘内容区 */
-  background-color: var(--el-bg-color-page);
   contain: layout paint;
+}
+
+// 页面标题区（全站统一骨架）：标题 16/600、说明 13px 次要色
+.shell__page-head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--yd-space-5) var(--yd-space-5) var(--yd-space-4);
+}
+
+.shell__page-title {
+  margin: 0;
+  font-size: var(--yd-font-md);
+  font-weight: var(--yd-weight-semibold);
+  color: var(--yd-text-primary);
+  letter-spacing: var(--yd-tracking-tight);
+}
+
+.shell__page-desc {
+  margin: 0;
+  font-size: var(--yd-font-xs);
+  line-height: 1.5;
+  color: var(--yd-text-secondary);
+}
+
+// 页面主体：唯一滚动容器
+.shell__page {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--yd-space-5) var(--yd-space-5);
+  overflow-y: auto;
 }
 
 /* 路由级错误兜底：居中铺满内容区，与页面观感一致（不出现"裸"的白屏） */
@@ -1745,8 +1830,13 @@ async function onToggleFavorite(): Promise<void> {
     padding: 0 var(--yd-space-3);
   }
 
-  .shell__main {
-    padding: var(--yd-space-3);
+  // 窄屏把内边距收一档（内边距已下放到标题区与滚动区）
+  .shell__page-head {
+    padding: var(--yd-space-3) var(--yd-space-3) var(--yd-space-2);
+  }
+
+  .shell__page {
+    padding: 0 var(--yd-space-3) var(--yd-space-3);
   }
 
   // 触控目标放大（02-体验规范 §2.5）
