@@ -23,6 +23,8 @@ import { HostMessageNames, type WindowStatePayload } from "@/api/messages";
 const props = defineProps<{
   /** 居中显示的标题（当前页面标题，由 App.vue 传入） */
   title: string;
+  /** 页面说明：鼠标移入标题时以 tooltip 展示；为空则不显示 */
+  description?: string;
 }>();
 
 const { t } = useI18n();
@@ -123,9 +125,19 @@ onBeforeUnmount(() => {
       <span class="yd-glyph titlebar__logo">&#xE7B8;</span>
     </div>
 
-    <div class="titlebar__title" :title="props.title">
-      {{ props.title }}
-    </div>
+    <!--
+      🔴 页面说明不再单独占一行，改为 hover 标题时的 tooltip：
+         内容区省下整行高度，说明在需要时才出现（见 App.vue 的 pageDescription）。
+    -->
+    <el-tooltip
+      v-if="props.description"
+      :content="props.description"
+      placement="bottom"
+      :show-after="400"
+    >
+      <div class="titlebar__title">{{ props.title }}</div>
+    </el-tooltip>
+    <div v-else class="titlebar__title">{{ props.title }}</div>
 
     <div class="titlebar__actions">
       <button
@@ -207,7 +219,8 @@ onBeforeUnmount(() => {
   color: var(--yd-text-regular);
   text-overflow: ellipsis;
   white-space: nowrap;
-  pointer-events: none;
+  // 🔴 不能给 pointer-events: none —— 说明走 hover tooltip，需要命中标题本身
+  cursor: default;
   transform: translateX(-50%);
 }
 

@@ -958,9 +958,12 @@ async function onToggleFavorite(): Promise<void> {
     <el-container class="shell" direction="vertical">
       <!--
       前端自绘标题栏（宿主 WindowChrome.CaptionHeight=0，客户区全部归 WebView2）。
-      🔴 标题与页签、页面标题区同源（routeTitle），改语言时三处一起变。
+      🔴 标题与页签同源（routeTitle）；页面说明作为 hover tooltip 挂在标题上。
       -->
-      <TitleBar :title="routeTitle(route.path)" />
+      <TitleBar
+        :title="routeTitle(route.path)"
+        :description="pageDescription"
+      />
 
       <!-- 工作区：侧栏 + 内容（标题栏之下） -->
       <el-container class="shell__workspace">
@@ -1254,20 +1257,10 @@ async function onToggleFavorite(): Promise<void> {
       -->
         <el-main class="shell__main">
           <!--
-          页面标题区（全站统一骨架，阶段一）。
-          🔴 放在 shell 层而不是逐页添加：140 条路由里只有 2 处自带 h1/h2
-             （且都不是页面标题），逐页补标题必然出现漏改与风格漂移。
-          🔴 标题取 `pages.routeTitles.<titleKey>`，副标题取
-             `pages.homeCardDesc.<titleKey>`，与标签页 / 卡片墙同源，缺失则不渲染。
+            🔴 页面标题与说明已上移到窗口标题栏（TitleBar）：
+               标题居中显示、说明在 hover 标题时以 tooltip 给出。
+               内容区不再有独立标题条，省下一整行高度给正文。
           -->
-          <header class="shell__page-head">
-            <h1 class="shell__page-title">{{ routeTitle(route.path) }}</h1>
-            <p v-if="pageDescription" class="shell__page-desc">
-              {{ pageDescription }}
-            </p>
-          </header>
-
-          <!-- 页面主体：独立滚动容器（标题区常驻，只有内容滚动） -->
           <div ref="pageScrollRef" class="shell__page">
             <!--
             🔴 骨架屏只在「路由 chunk 正在加载」时出现，替掉空白空窗。
@@ -1775,12 +1768,12 @@ async function onToggleFavorite(): Promise<void> {
   }
 }
 
-// 内容区：纵向两段 —— 常驻的页面标题区 + 可滚动的页面主体
+// 内容区：单一滚动容器（页面标题与说明已上移到窗口标题栏）
 .shell__main {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  // 🔴 内边距下放给标题区与滚动区：若留在 el-main 上，滚动条会画在内边距里侧，
+  // 🔴 内边距下放给滚动区：若留在 el-main 上，滚动条会画在内边距里侧，
   //    与内容右边缘留出一道空隙（视觉上像"内容没占满"）。
   padding: 0;
   overflow: hidden;
@@ -1791,37 +1784,11 @@ async function onToggleFavorite(): Promise<void> {
   contain: layout paint;
 }
 
-// 页面标题区（全站统一骨架）：标题 16/600、说明 13px 次要色
-.shell__page-head {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--yd-space-5) var(--yd-space-5) var(--yd-space-4);
-}
-
-.shell__page-title {
-  margin: 0;
-  font-size: var(--yd-font-md);
-  font-weight: var(--yd-weight-semibold);
-  color: var(--yd-text-primary);
-  letter-spacing: var(--yd-tracking-tight);
-}
-
-.shell__page-desc {
-  margin: 0;
-  // 行长上限：说明文字超过 ~72 字符会横跨整屏，回扫成本陡增
-  max-width: 72ch;
-  font-size: var(--yd-font-xs);
-  line-height: 1.5;
-  color: var(--yd-text-secondary);
-}
-
 // 页面主体：唯一滚动容器
 .shell__page {
   flex: 1;
   min-height: 0;
-  padding: 0 var(--yd-space-5) var(--yd-space-5);
+  padding: var(--yd-space-5);
   overflow-y: auto;
 }
 
@@ -1852,13 +1819,9 @@ async function onToggleFavorite(): Promise<void> {
     padding: 0 var(--yd-space-3);
   }
 
-  // 窄屏把内边距收一档（内边距已下放到标题区与滚动区）
-  .shell__page-head {
-    padding: var(--yd-space-3) var(--yd-space-3) var(--yd-space-2);
-  }
-
+  // 窄屏把内边距收一档（内边距已下放到滚动区）
   .shell__page {
-    padding: 0 var(--yd-space-3) var(--yd-space-3);
+    padding: var(--yd-space-3);
   }
 
   // 触控目标放大（02-体验规范 §2.5）
