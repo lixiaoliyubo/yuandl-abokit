@@ -38,8 +38,12 @@ const zh = {
   // ---- 卡片墙 ----
   /** 加载失败时的目标库说明（库名来自宿主） */
   dbTarget: "目标库：{db}",
-  /** 空状态 */
-  emptyCards: "没有启用中的导航卡片",
+  /** 空状态：整个卡片墙为空（说清「为什么空 + 下一步」） */
+  emptyAll: "还没有收藏任何工具。在任意页面点右上角的星标即可加入收藏。",
+  /** 空状态：当前分类筛选下为空 */
+  emptyFiltered: "当前分类下还没有收藏的工具",
+  /** 空状态操作：清空分类筛选 */
+  showAll: "显示全部",
   /** 未迁移卡片的后缀（接在宿主给的描述后面） */
   notMigratedSuffix: "（该页尚未迁移）",
   /** 卡片右下角徽标 */
@@ -99,7 +103,10 @@ const en: PageMessages<typeof zh> = {
   categoryCommon: "Common",
 
   dbTarget: "Target database: {db}",
-  emptyCards: "No navigation cards are enabled",
+  emptyAll:
+    "No tools saved yet. Click the star in the top-right of any page to add one.",
+  emptyFiltered: "No saved tools in this category",
+  showAll: "Show all",
   notMigratedSuffix: " (this page has not been migrated yet)",
   notMigratedBadge: "Not migrated",
 

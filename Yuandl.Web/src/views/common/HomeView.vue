@@ -112,6 +112,20 @@ const filteredCards = computed(() =>
       ),
 );
 
+/**
+ * 卡片墙空态的说明文案。
+ *
+ * 🔴 两种"空"的成因不同，引导也必须不同：
+ *    ① 筛选导致的空 —— 用户被自己的筛选挡住了，给「显示全部」；
+ *    ② 整体为空 —— 还没收藏过任何工具，说明去哪儿收藏（右上角星标）。
+ *    只写「没有数据」会让用户以为功能坏了。
+ */
+const emptyDescription = computed(() =>
+  activeCategory.value === "all"
+    ? t("pages.home.emptyAll")
+    : t("pages.home.emptyFiltered"),
+);
+
 // ---------------------------------------------------------------------------
 // 卡片墙
 // ---------------------------------------------------------------------------
@@ -465,10 +479,25 @@ onBeforeUnmount(() => {
       "
     />
 
+    <!--
+      空态：说明「为什么空」并给出下一步动作（见 emptyDescription 注释）。
+      🔴 筛选造成的空 → 一键显示全部；整体为空 → 重新读库（首次使用还得去星标收藏）。
+    -->
     <el-empty
       v-else-if="!loading && filteredCards.length === 0"
-      :description="t('pages.home.emptyCards')"
-    />
+      class="home__empty-state"
+      :description="emptyDescription"
+    >
+      <el-button
+        v-if="activeCategory !== 'all'"
+        type="primary"
+        @click="activeCategory = 'all'"
+        >{{ t("pages.home.showAll") }}</el-button
+      >
+      <el-button v-else :loading="loading" @click="loadCards">{{
+        t("pages.home.refresh")
+      }}</el-button>
+    </el-empty>
 
     <div v-else v-loading="loading" class="home__wall">
       <div v-for="card in filteredCards" :key="card.id" class="card-slot">
@@ -603,6 +632,15 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+// 空态：在卡片墙本应占据的空间里居中，而不是贴在分类条下方
+.home__empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
 }
 
 .home__bar {
