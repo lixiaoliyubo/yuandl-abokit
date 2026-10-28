@@ -1150,7 +1150,8 @@ const qrBackground = bindColor(qrModel.value, "background");
                 <el-button type="primary" @click="decode">{{
                   t("pages.qrCode.btnDecode")
                 }}</el-button>
-                <el-button type="primary" @click="loadDecodeImage">{{
+                <!-- 载入图片是解析的前置步骤（次操作）：降为描边，避免与「解析」抢视觉 -->
+                <el-button type="primary" plain @click="loadDecodeImage">{{
                   t("pages.qrCode.btnLoadImage")
                 }}</el-button>
               </div>
