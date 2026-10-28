@@ -559,6 +559,25 @@ function switchTab(name: string | number): void {
             />
           </template>
         </el-table-column>
+
+        <!--
+          空表引导：表格按 100% 高度撑满卡片，空数据时下方会留出大片空白。
+          用 #empty 插槽把这片空白变成可操作区（说明 + 下一步），
+          而不是只显示一行"暂无数据"（用户无法判断是没数据还是加载失败）。
+        -->
+        <template #empty>
+          <div class="table-empty">
+            <p class="table-empty__text">{{ t('pages.winServices.emptyServices') }}</p>
+            <div class="table-empty__actions">
+              <el-button v-if="keyword" @click="keyword = ''">{{
+                t('pages.winServices.clearKeyword')
+              }}</el-button>
+              <el-button v-else type="primary" plain :icon="Plus" @click="openCreate">{{
+                t('pages.winServices.actionCreateService')
+              }}</el-button>
+            </div>
+          </div>
+        </template>
       </el-table>
 
       <el-table v-else v-loading="loading" :data="filteredTasks" size="small" height="100%">
@@ -617,6 +636,21 @@ function switchTab(name: string | number): void {
             />
           </template>
         </el-table-column>
+
+        <!-- 空表引导：同服务列表，用说明 + 下一步动作填满空白区 -->
+        <template #empty>
+          <div class="table-empty">
+            <p class="table-empty__text">{{ t('pages.winServices.emptyTasks') }}</p>
+            <div class="table-empty__actions">
+              <el-button v-if="keyword" @click="keyword = ''">{{
+                t('pages.winServices.clearKeyword')
+              }}</el-button>
+              <el-button v-else :icon="Refresh" :loading="loading" @click="load(true)">{{
+                t('pages.winServices.refresh')
+              }}</el-button>
+            </div>
+          </div>
+        </template>
       </el-table>
     </el-card>
 
@@ -745,6 +779,27 @@ function switchTab(name: string | number): void {
       min-height: 0;
     }
   }
+}
+
+/* 空表引导：表格 height=100% 撑满卡片，空数据时下方是大片空白 ——
+   用「说明 + 下一步动作」把它变成可操作区域，而不是只有一行"暂无数据" */
+.table-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--yd-space-3);
+  padding: var(--yd-space-6) 0;
+}
+
+.table-empty__text {
+  margin: 0;
+  font-size: var(--yd-font-sm);
+  color: var(--yd-text-secondary);
+}
+
+.table-empty__actions {
+  display: flex;
+  gap: var(--yd-space-2);
 }
 
 .head {

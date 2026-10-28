@@ -29,6 +29,12 @@ const zh = {
   taskStateDisabled: "已禁用",
   taskStateQueued: "排队中",
   taskStateUnknown: "未知",
+  /** 空表引导：服务列表为空 */
+  emptyServices: "没有匹配的服务",
+  /** 空表引导：计划任务列表为空 */
+  emptyTasks: "没有匹配的计划任务",
+  /** 空表引导：清空搜索关键字 */
+  clearKeyword: "清空搜索",
   taskTrigger: {
     event: "事件触发",
     once: "一次",
@@ -145,6 +151,9 @@ const en: PageMessages<typeof zh> = {
   taskStateDisabled: "Disabled",
   taskStateQueued: "Queued",
   taskStateUnknown: "Unknown",
+  emptyServices: "No matching services",
+  emptyTasks: "No matching scheduled tasks",
+  clearKeyword: "Clear search",
   taskTrigger: {
     event: "On event",
     once: "Once",
