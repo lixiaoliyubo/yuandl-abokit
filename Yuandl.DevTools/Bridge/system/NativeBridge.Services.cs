@@ -1076,8 +1076,95 @@ public sealed partial class NativeBridge
             Emit($"[svc/list] 失败：{ex.GetType().Name}: {ex.Message}");
         }
 
+        // ---- 4) hosts 方案表：只读探测（表在不在 / 能取几行）----
+        // 方案存的是 data 域的 HostsProfile_Info（清单 ⑧.69）：这里**不做写入**，
+        // 自检只确认「表能解析、能取回」——建表语句见 docs/sql/2026-10-29-hosts-profile.sql。
+        try
+        {
+            string listJson = ListProfilesCore().GetAwaiter().GetResult();
+            Emit($"[hosts/profile] list → {Truncate(listJson, 260)}");
+            Emit(
+                $"[hosts/profile] 表可用 = {listJson.Contains("\"ok\":true")}"
+                + $"；未建表回 UnknownTable = {listJson.Contains("UnknownTable")}"
+                + "（表不可用时先执行 docs/sql/2026-10-29-hosts-profile.sql）");
+
+            string invalidJson = ReadProfileCore("0").GetAwaiter().GetResult();
+            Emit($"[hosts/profile] 非法主键被拒 = {invalidJson.Contains("profileIdInvalid")}");
+        }
+        catch (Exception ex)
+        {
+            Emit($"[hosts/profile] 失败：{ex.GetType().Name}: {ex.Message}");
+        }
+
+        // ---- 5) 证书巡检：只读扫「当前用户\个人」存储 ----
+        // 清单 ⑧.71 的两条腿里，远程握手要联网（自检不联网），本机扫描纯本地可验。
+        try
+        {
+            // 故意带一个不在白名单里的范围：跳过计数应为 1（白名单是安全边界，不能透传前端字符串）
+            string scanJson = ScanStoresCore("[\"CurrentUser/My\",\"LocalMachine/My\",\"Evil/Store\"]").GetAwaiter().GetResult();
+            int certificateCount = CountCertificates(scanJson);
+            Emit($"[cert/inspect] 本机证书 = {certificateCount} 条；可用 = {scanJson.Contains("\"ok\":true")}");
+            Emit($"[cert/inspect] 非白名单范围被拒 = {CountSkippedScopes(scanJson) == 1}");
+        }
+        catch (Exception ex)
+        {
+            Emit($"[cert/inspect] 失败：{ex.GetType().Name}: {ex.Message}");
+        }
+
         Emit("=== selftest 结束（能读到这一行说明全程未崩溃）===");
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// 从证书扫描结果里数出条目数（自检只做形状校验，不解析业务字段）。
+    /// </summary>
+    /// <param name="scanJson">
+    /// <c>CertificateScanStores</c> 返回的 JSON。
+    /// </param>
+    private static int CountCertificates(string scanJson)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(scanJson);
+            if (document.RootElement.TryGetProperty("data", out JsonElement data) &&
+                data.TryGetProperty("items", out JsonElement items) &&
+                items.ValueKind == JsonValueKind.Array)
+            {
+                return items.GetArrayLength();
+            }
+        }
+        catch (JsonException)
+        {
+            return -1;
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// 从证书扫描结果里数出「范围字符串不合法、被跳过」的条数。
+    /// </summary>
+    /// <param name="scanJson">
+    /// <c>CertificateScanStores</c> 返回的 JSON。
+    /// </param>
+    private static int CountSkippedScopes(string scanJson)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(scanJson);
+            if (document.RootElement.TryGetProperty("data", out JsonElement data) &&
+                data.TryGetProperty("skippedScopes", out JsonElement skipped) &&
+                skipped.ValueKind == JsonValueKind.Array)
+            {
+                return skipped.GetArrayLength();
+            }
+        }
+        catch (JsonException)
+        {
+            return -1;
+        }
+
+        return -1;
     }
 
     /// <summary>

@@ -1,0 +1,54 @@
+using Yuandl.Common.Bridge;
+using Yuandl.Services.FileSystem;
+
+namespace Yuandl.DevTools.Bridge;
+
+/// <summary>
+/// <c>native</c> 域 —— 敏感信息扫描（#54）。
+/// </summary>
+/// <remarks>
+/// 一个仓库几千个文本文件，正则逐行扫是**秒级**操作（熵检测更慢），
+/// 因此整体放 <see cref="Task.Run(Func{object})"/> 里，不占桥接调用线程。
+/// </remarks>
+public sealed partial class NativeBridge
+{
+    /// <summary>
+    /// 扫描目录或单个文件里的敏感信息。
+    /// </summary>
+    /// <param name="requestJson"><see cref="SecretScanRequest"/> 的 JSON。</param>
+    /// <returns><see cref="SecretScanResult"/> 的 JSON（🔴 只含掩码，不含明文）。</returns>
+    public async Task<string> SecretScanRun(string requestJson)
+    {
+        try
+        {
+            SecretScanRequest? request = BridgeJson.Deserialize<SecretScanRequest>(requestJson ?? string.Empty);
+            if (request is null)
+            {
+                return BridgeResult.FailJson("InvalidParams", "requestJson is required");
+            }
+
+            SecretScanResult result = await Task.Run(() => SecretScanService.Scan(request));
+            return BridgeResult.OkJson(result);
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJsonFromException("SecretScanFailed", ex);
+        }
+    }
+
+    /// <summary>
+    /// 取规则清单（前端展示「扫了哪些规则」）。
+    /// </summary>
+    /// <returns><see cref="SecretRuleMeta"/> 数组的 JSON。</returns>
+    public string SecretScanRules()
+    {
+        try
+        {
+            return BridgeResult.OkJson(SecretScanService.RuleCatalog());
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJsonFromException("SecretScanRulesFailed", ex);
+        }
+    }
+}

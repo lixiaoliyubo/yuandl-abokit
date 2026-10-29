@@ -84,6 +84,12 @@ internal static class AppTableRegistry
         // ⚠️ Mock_Acttion 的拼写（Acttion）是既有错误，刻意保留以兼容既有数据。
         ["Mock_Acttion"] = typeof(MockActtion),
         ["Keyboard_Info"] = typeof(KeyboardInfo),
+        // hosts 方案（§3.11 #69）：一套命名的 hosts 快照。
+        // 🔴 远程库需先执行 docs/sql/2026-10-29-hosts-profile.sql（新工程不对生产库做 DDL）。
+        ["HostsProfile_Info"] = typeof(HostsProfile_Info),
+        // AI 提示词模板（§3.7 #47）：一段可复用的提示词。
+        // 🔴 远程库需先执行 docs/sql/2026-10-29-ai-prompt.sql（新工程不对生产库做 DDL）。
+        ["AiPrompt_Info"] = typeof(AiPrompt_Info),
     };
 
     private static readonly object Gate = new();

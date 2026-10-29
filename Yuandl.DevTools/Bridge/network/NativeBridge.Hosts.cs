@@ -80,6 +80,32 @@ public sealed partial class NativeBridge
         {
             return BridgeResult.FailJson("InvalidParams", string.Empty, "pages.hostsEditor.errors.contentRequired");
         }
+
+        string? writeError = await WriteHostsContentAsync(content);
+        if (writeError is not null)
+        {
+            return writeError;
+        }
+
+        string? flushError = null;
+        if (flush)
+        {
+            flushError = RunFlushDns();
+        }
+        return BridgeResult.OkJson(new { saved = true, flushed = flush, flushError });
+    }
+
+    /// <summary>
+    /// 把文本真正落到 hosts 文件（管理员直写；否则临时文件 + UAC copy）。
+    /// </summary>
+    /// <param name="content">完整 hosts 文本</param>
+    /// <returns>失败时的 <c>BridgeResult</c> JSON；成功为 <c>null</c></returns>
+    /// <remarks>
+    /// 🔴 抽成私有方法是因为「切换方案」也要写同一份文件 —— 复制一遍写入分支，
+    /// 早晚会出现「保存走 UAC 成功、切方案却报没权限」这种不对称。
+    /// </remarks>
+    private static async Task<string?> WriteHostsContentAsync(string content)
+    {
         try
         {
             if (ElevationHelper.IsElevated() || IsHostsWritable())
@@ -111,18 +137,12 @@ public sealed partial class NativeBridge
                     return BridgeResult.FailJson("ElevationFailed", string.Empty, "pages.host.errors.ElevationFailed");
                 }
             }
+            return null;
         }
         catch (Exception ex)
         {
             return BridgeResult.FailJson("HostsWriteFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
-
-        string? flushError = null;
-        if (flush)
-        {
-            flushError = RunFlushDns();
-        }
-        return BridgeResult.OkJson(new { saved = true, flushed = flush, flushError });
     }
 
     private static string? RunFlushDns()

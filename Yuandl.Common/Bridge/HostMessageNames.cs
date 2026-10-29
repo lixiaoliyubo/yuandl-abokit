@@ -419,6 +419,23 @@ public static class HostMessageNames
     public const string FrontEnvDevDone = "frontenvdev.done";
 
     /// <summary>
+    /// 宿主回推：Vite 项目搭建日志一行（ViteScaffold 页）。
+    /// payload: <c>{ taskId, messageKey?, messageParams?, detail?, level }</c>。
+    /// </summary>
+    /// <remarks>
+    /// 两种来源：自家步骤走 <c>messageKey</c>（词条由前端渲染），
+    /// 包管理器 / git 的原始输出走 <c>detail</c>（不翻译）。
+    /// <c>level</c> 取 <c>info</c> / <c>warn</c> / <c>error</c>。
+    /// </remarks>
+    public const string ViteScaffoldLog = "vitescaffold.log";
+
+    /// <summary>
+    /// 宿主回推：Vite 项目搭建终态（ViteScaffold 页）。
+    /// payload: <c>{ taskId, success, canceled, directory, messageKey?, messageParams? }</c>。
+    /// </summary>
+    public const string ViteScaffoldDone = "vitescaffold.done";
+
+    /// <summary>
     /// 宿主回推：录屏会话的状态变化（Recorder 页，§6.65）。
     /// payload: <c>{ active, phase, elapsedSeconds, regionWidth, regionHeight, displayIndex, outputPath }</c>。
     /// </summary>
@@ -493,4 +510,41 @@ public static class HostMessageNames
     /// </para>
     /// </remarks>
     public const string ThemeChanged = "theme.changed";
+
+    /// <summary>
+    /// 宿主回推：AI 工具（代码审查 / 正则 / 诊断 / SQL / 解释）回复的一段增量正文。
+    /// payload: <c>{ taskId, content }</c>。
+    /// </summary>
+    /// <remarks>
+    /// 与 <see cref="ChatDelta"/> 分开而不复用，是因为两者语义不同：
+    /// 聊天页把增量拼进"消息气泡"并落库，AI 工具页把增量拼成一份**待解析的 JSON**，
+    /// 结束时要走完全不同的处理（结构化渲染 vs 直接展示）。
+    /// 共用一个消息名会让两个页面的订阅互相串（同一窗口内切页时尤其明显）。
+    /// </remarks>
+    public const string AiStream = "ai.stream";
+
+    /// <summary>
+    /// 宿主回推：一次 AI 工具调用正常收尾（含用户取消）。
+    /// payload: <c>{ taskId, canceled, content, elapsedMs, truncated, promptChars }</c>。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <c>content</c> 是宿主累积的**完整正文**，页面以它为准（而不是自己拼增量）做解析与渲染。
+    /// </para>
+    /// <para>
+    /// 🔴 取消也走这条（<c>canceled=true</c>），不算失败 —— 与 <c>chat.done</c> 同一约定。
+    /// </para>
+    /// </remarks>
+    public const string AiDone = "ai.done";
+
+    /// <summary>
+    /// 宿主回推：一次 AI 工具调用失败。
+    /// payload: <c>{ taskId, code, messageKey, detail }</c>。
+    /// </summary>
+    /// <remarks>
+    /// <c>code</c> 取 <c>ai.notConfigured</c> / <c>ai.rateLimited</c> / <c>ai.contentTooLong</c> /
+    /// <c>ai.upstreamError</c> / <c>ai.invalidPayload</c>；文案由前端按 <c>messageKey</c> 渲染，
+    /// <c>detail</c> 只作数据展示（上游原文）。
+    /// </remarks>
+    public const string AiFailed = "ai.failed";
 }

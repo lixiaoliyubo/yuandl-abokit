@@ -6,7 +6,7 @@ using Yuandl.Entity.Enums;
 
 namespace Yuandl.Platform.Windows;
 
-public class Win32Api
+public partial class Win32Api
 {
 
     // 表示主显示器的常量
@@ -76,7 +76,12 @@ public class Win32Api
     public enum GetWindowLongValue
     {
         Style = -16,
-        ExStyle = -20
+        ExStyle = -20,
+
+        /// <summary>
+        /// 控件 Id（对话框模板里 <c>IDC_*</c> 那个值，Spy++ 的「Control ID」列）。
+        /// </summary>
+        Id = -12,
     }
     public enum WindowStyles : long
     {

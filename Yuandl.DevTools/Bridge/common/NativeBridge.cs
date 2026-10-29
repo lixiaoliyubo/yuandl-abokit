@@ -1061,7 +1061,17 @@ public sealed partial class NativeBridge
         {
             try
             {
-                var items = Process.GetProcesses()
+                Process[] all = Process.GetProcesses();
+
+                // 先建 id → 名称 字典：父进程已退出时查不到，此时只显示 PID 不显示名称。
+                // 🔴 必须提前建表 —— 逐项去 GetProcessById 会多几百次句柄打开，实测慢一倍。
+                var nameById = new Dictionary<int, string>(all.Length);
+                foreach (Process item in all)
+                {
+                    try { nameById[item.Id] = item.ProcessName; } catch { }
+                }
+
+                var items = all
                     .Select(p =>
                     {
                         long memory = 0;
@@ -1072,6 +1082,12 @@ public sealed partial class NativeBridge
                         // 命令行读不到时返回空串（权限不足的系统/他人进程），不抛异常
                         string commandLine = ProcessCommandLine.Read(p.Id);
 
+                        // 父进程与启动时间同属「权限不足就降级」的信息，失败一律回默认值
+                        int parentId = ProcessParent.Read(p.Id);
+                        string parentName = parentId > 0 && nameById.TryGetValue(parentId, out string pn) ? pn : "";
+                        long startTimeMs = 0;
+                        try { startTimeMs = new DateTimeOffset(p.StartTime).ToUnixTimeMilliseconds(); } catch { }
+
                         return new ProcessInfoDto
                         {
                             Id = p.Id,
@@ -1079,6 +1095,9 @@ public sealed partial class NativeBridge
                             Path = path,
                             Memory = memory,
                             CommandLine = commandLine,
+                            ParentId = parentId,
+                            ParentName = parentName,
+                            StartTimeMs = startTimeMs,
                         };
                     })
                     .OrderByDescending(x => x.Memory)
@@ -2527,6 +2546,22 @@ internal sealed class ProcessInfoDto
     /// 命令行全文；读不到（权限不足）时为空串。
     /// </summary>
     public string CommandLine { get; init; } = "";
+
+    /// <summary>
+    /// 父进程 ID；读不到或没有父进程时为 0。
+    /// </summary>
+    public int ParentId { get; init; }
+
+    /// <summary>
+    /// 父进程名称；父进程已退出或读不到时为空串（前端按 ParentId 显示占位）。
+    /// </summary>
+    public string ParentName { get; init; } = "";
+
+    /// <summary>
+    /// 启动时间（Unix 毫秒）；读不到（权限不足）时为 0。
+    /// 🔴 传毫秒时间戳而不是格式化字符串：格式化归前端，宿主不产出本地化文本。
+    /// </summary>
+    public long StartTimeMs { get; init; }
 }
 
 /// <summary>

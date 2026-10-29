@@ -222,8 +222,19 @@ public sealed partial class NativeBridge
         catch (Exception ex)
         {
             // 业务失败不回异常（跨 COM 会被包成 E_INVALIDARG，前端无法辨识）
-            return Task.FromResult(BridgeResult.FailJson("DataError", ex.Message, "pages.host.detail.failed", new { detail = ex.Message }));
+            return Task.FromResult(DataFail(ex));
         }
+    }
+
+    /// <summary>
+    /// 把数据访问异常收敛成统一失败 JSON（<see cref="Guard"/> 与「表缺失特判」共用一份映射）。
+    /// </summary>
+    /// <param name="ex">
+    /// 捕获到的异常。
+    /// </param>
+    private static string DataFail(Exception ex)
+    {
+        return BridgeResult.FailJson("DataError", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
     }
 
     /// <summary>
