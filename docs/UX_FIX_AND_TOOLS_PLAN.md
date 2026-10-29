@@ -494,22 +494,30 @@ WebView2 里前端直连境外域名：DNS/网络不通或被 CORS 拦，`fetch`
 
 **首帧 2.69s，其中 1.91s 花在两次「数据驱动的全局热键刷新」上** —— 这两个调用在 UI 线程同步查远程 TiDB（`NavigationCardHotkeys.RefreshOnUi()`、`MouseKeyHotkeys.RefreshOnUi()`），网络往返 200~400ms 起，抖动时能到 1.5s+。
 
-#### 方案（按收益排序）
+#### 方案（按收益排序，2026-10-30 结合用户评审意见修订）
 
-1. **热键刷新移出启动关键路径**（收益最大，-1.9s）
-   - `SetupShellCapabilities()` 里对这两个 `RefreshOnUi()` 改成 `Task.Run(...)` + 完成后 `Dispatcher.Invoke` 注册热键；
-   - 先用本地缓存（`%LOCALAPPDATA%\Yuandl.DevTools\hotkeys-cache.json`，上次成功的清单）立即注册，远程结果回来再增量修正；
-   - 远程查询加 1500ms 超时 + 单次重试，超时不写错误日志（避免日志抖动）。
-2. **数据库连接懒加载**（-0~300ms）
+1. **窗口先出现，热键后台刷新**（收益最大，Debug 版实测可省 ~8s，Release ~1.9s）
+   - 把 `SetupShellCapabilities()` 里的两处 `RefreshOnUi()`（`App.xaml.cs:213/226`，当前**同步直连 TiDB** 且在 `_windows.Open()`（175 行）**之前**执行）移到 `_windows.Open()` **之后**，用 `Dispatcher.BeginInvoke(DispatcherPriority.Background, ...)` 异步执行；
+   - 叠加**本地缓存**：上次注册成功的组合先写 `%LOCALAPPDATA%\Yuandl.DevTools\hotkeys-cache.json`，启动时用缓存**立即注册**，查库回来后再校正；
+   - 远程查询加 5000ms 独立超时 + 单次重试，超时静默（下次启动再校正）。
+2. **缩短超时，消除 90s 隐患**（用户评审补充）
+   - 这两处查询使用独立短超时（5s）；连接串 `Connect Timeout=90`（`appsettings.json`）降到 10s；
+   - ⚠️ 该隐患当前真实存在：断网/网络抖动时这两段同步查询最坏可把启动卡死 90 秒以上，窗口都出不来。
+3. **发布优化：R2R**（-100~300ms .NET 冷启动）
+   - `dotnet publish -p:PublishReadyToRun=true`（restore 死路场景沿用合成发布流程时，在 `--no-restore` 命令上同样加该参数）；
+4. **前端瘦身**（只影响首帧与体积，不影响上面主瓶颈）
+   - `vite.config.ts` 生产关闭 `sourcemap: true` —— 立即做：dist 73MB 里约 40MB 是 `.map`，发布目录 385MB 随之明显缩减；
+   - `main.ts` 全量引入 Element Plus + 全部图标（element-plus chunk 1.08MB）改按需引入 —— **有前置约束**：本项目第三方预构建包（vditor/mermaid 等）内的 el-* 组件依赖全局 `app.use(ElementPlus)`，贸然按需会炸预览页；需先盘点哪些第三方包真正用到全局注册，改为「按需 + 少数页面懒加载全量」的组合，单独立项验证。
+5. **数据库连接懒加载**（-0~300ms）
    - `AppDatabase.Shared` 在启动时只做「配置校验」，首次真正查询才建连接；
    - 避免启动期 DNS 解析远程主机。
-3. **WebView2 首屏**（-200~400ms）
+6. **WebView2 首屏**（-200~400ms）
    - `index.html` 内联首屏关键 CSS（当前有骨架屏，可内联其样式，减少一次 CSS 请求）；
    - 首页 chunk 预加载（`<link rel="modulepreload">`）；
    - 检查 `web/` 目录是否被 WebView2 磁盘缓存命中（`app.yuandl` 虚拟主机的缓存策略）。
-4. **热启动**（`--fast-start`）
+7. **热启动**（`--fast-start`）
    - 若上次退出 < 5 分钟，跳过「环境体检」（Node/Git/管理员检测这类）；
-5. **可观测**：`startup-status.txt` 已有打点，补上「从前端视角的首帧时间」（前端 `performance.timing` 回传），后续任何回归都能一眼看出。
+8. **可观测**：`startup-status.txt` 已有打点，补上「从前端视角的首帧时间」（前端 `performance.timing` 回传），后续任何回归都能一眼看出。
 
 #### 目标
 
@@ -521,8 +529,10 @@ WebView2 里前端直连境外域名：DNS/网络不通或被 CORS 拦，`fetch`
 #### 验收
 
 - 连续 5 次冷启动，取中位数 < 1.5s；
-- 断网启动：不因为热键/汇率/更新检查卡住（全部异步 + 超时）；
-- `startup-status.txt` 里最大单段耗时 < 500ms。
+- **断网启动**：窗口 < 2s 出现（`Connect Timeout=90` 隐患消除，热键查询超时静默）；
+- `startup-status.txt` 里最大单段耗时 < 500ms；
+- 生产构建 `dist` 无 `.map` 文件，`publish/win-x64` 体积较当前（385MB）明显下降；
+- R2R 生效：`publish` 输出含 `*.ni.dll`（或 `runtimes/win-x64/native` 就绪映像）。
 
 ---
 
