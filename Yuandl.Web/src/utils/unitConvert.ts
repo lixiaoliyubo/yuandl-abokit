@@ -1,6 +1,9 @@
 /**
  * 单位换算 —— 各域换算系数表（以域基准单位为 1）+ 人民币大写 + 大小写转换
  */
+import { hostApi, isHostAvailable } from '@/api/host'
+import { HostMessageNames, type ApiClientResponsePayload } from '@/api/messages'
+import { onHostEvent } from '@/api/bridge'
 
 /**
  * 🔴 label 用**词条 key** 而非中文原文 —— 这是数据常量，视图层用 `$t()` 取值，
@@ -387,14 +390,96 @@ export interface RateResult { rate: number; date: string }
 /** 宿主未提供该币种时的错误标识（页面据此给出本地化提示） */
 export const ERR_RATE_UNSUPPORTED = 'ERR_RATE_UNSUPPORTED'
 
-/** 拉取 Rate。 */
-export async function fetchRate(from: string, to: string): Promise<RateResult> {
-  const res = await fetch(`https://api.frankfurter.app/latest?from=${from}&to=${to}`)
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const json = (await res.json()) as { rates: Record<string, number>; date: string }
-  const rate = json.rates[to]
-  if (!rate) throw new Error(ERR_RATE_UNSUPPORTED)
-  return { rate, date: json.date }
+/**
+ * 🔴 2026-10-30（UX 方案 #9）：汇率获取**必须经宿主 HTTP 通道**。
+ *    页面源是 `https://app.yuandl/`，前端 `fetch` 任意第三方接口会被
+ *    同源策略（CORS）拦死 —— 这正是「Failed to fetch」的根因
+ *    （见 `NativeBridge.Http` 类注释与 `api/host.ts` 的网络域约定）。
+ *    纯浏览器 `fetch` 仅作为「宿主不可用」时的最后兜底。
+ */
+
+/** 宿主 HTTP GET 一次并取响应正文（httpSend taskId → `apiclient.response` 一次性事件）。 */
+async function hostGetText(url: string): Promise<string> {
+  const { taskId } = await hostApi.apiClient.httpSend({
+    method: 'GET',
+    url,
+    options: { timeoutMs: 8000, followRedirects: true },
+  })
+  return await new Promise<string>((resolve, reject) => {
+    const off = onHostEvent<ApiClientResponsePayload>(HostMessageNames.ApiClientResponse, (payload) => {
+      if (payload.taskId !== taskId) return
+      off()
+      const res = payload.response
+      // 网络层失败（含超时/取消）也是「正常结论」：ok=false + errorCode
+      if (!res.ok) {
+        // 失败原因优先回词条 key（页面负责翻译），否则回宿主兜底原文
+        reject(new Error(res.errorMessageKey || res.errorCode || 'pages.unitConvert.errRateNetwork'))
+        return
+      }
+      resolve(res.bodyText ?? '')
+    })
+  })
 }
+
+/** 解析 frankfurter.app 的 `latest` 响应。 */
+function parseFrankfurter(text: string, to: string): RateResult {
+  const json = JSON.parse(text) as { rates?: Record<string, number>; date?: string }
+  const rate = json.rates?.[to]
+  if (!rate) throw new Error(ERR_RATE_UNSUPPORTED)
+  return { rate, date: json.date ?? '' }
+}
+
+/** 解析 open.er-api.com 的 `latest` 响应（备用源，字段名不同）。 */
+function parseErApi(text: string, to: string): RateResult {
+  const json = JSON.parse(text) as {
+    result?: string
+    rates?: Record<string, number>
+    time_last_update_unix?: number
+  }
+  const rate = json.rates?.[to]
+  if (!rate) throw new Error(ERR_RATE_UNSUPPORTED)
+  // 备用源只给 unix 时间戳，转成与 frankfurter 同构的日期串
+  const date = json.time_last_update_unix
+    ? new Date(json.time_last_update_unix * 1000).toISOString().slice(0, 10)
+    : ''
+  return { rate, date }
+}
+
+/**
+ * 拉取 Rate（多源回退：frankfurter → er-api → 浏览器直连兜底）。
+ *
+ * 🔴 每个源失败都静默换下一个 —— 用户只关心「拿到没有」；
+ *    全部失败才把最后一个错误抛给页面（词条 key 由页面翻译）。
+ */
+export async function fetchRate(from: string, to: string): Promise<RateResult> {
+  let lastError: Error = new Error(ERR_RATE_UNSUPPORTED)
+
+  // 源 1：frankfurter.app（ECB 数据，支持全部内置币种）
+  try {
+    return parseFrankfurter(await hostGetText(`https://api.frankfurter.app/latest?from=${from}&to=${to}`), to)
+  } catch (error) {
+    lastError = error instanceof Error ? error : new Error(ERR_RATE_UNSUPPORTED)
+  }
+
+  // 源 2：open.er-api.com（免费无密钥，币种更全）
+  try {
+    return parseErApi(await hostGetText(`https://open.er-api.com/v6/latest/${from}`), to)
+  } catch (error) {
+    lastError = error instanceof Error ? error : new Error(ERR_RATE_UNSUPPORTED)
+  }
+
+  // 兜底：宿主不在（纯浏览器调试）时直连试一次；宿主在时 CORS 必挂，跳过
+  if (!isHostAvailable()) {
+    try {
+      const res = await fetch(`https://api.frankfurter.app/latest?from=${from}&to=${to}`)
+      if (res.ok) return parseFrankfurter(await res.text(), to)
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(ERR_RATE_UNSUPPORTED)
+    }
+  }
+
+  throw lastError
+}
+
 
 export const CURRENCIES = ['CNY', 'USD', 'EUR', 'JPY', 'GBP', 'HKD', 'KRW', 'SGD', 'AUD', 'CAD', 'CHF', 'THB']

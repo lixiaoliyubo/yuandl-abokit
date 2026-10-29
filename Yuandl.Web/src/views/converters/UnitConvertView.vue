@@ -106,23 +106,67 @@ const rateFromCache = ref(false)
 const rateLoading = ref(false)
 const rateConverted = computed(() => (rate.value === null ? '—' : fmt(Number(rateAmount.value) * rate.value)))
 
+/** 汇率缓存有效期（UX 方案 #9）：汇率日频变化，12 小时内直接用缓存 */
+const RATE_CACHE_TTL_MS = 12 * 60 * 60 * 1000
+
+/** 缓存结构：带抓取时间，判断新鲜度用 */
+interface RateCache {
+  from: string
+  to: string
+  rate: number
+  date: string
+  fetchedAt: number
+}
+
+/** 缓存是否对当前币对新鲜可用。 */
+function freshRateCache(from: string, to: string): RateCache | null {
+  try {
+    const cached = JSON.parse(localStorage.getItem('yd-rate-cache') ?? 'null') as RateCache | null
+    if (
+      cached &&
+      cached.from === from &&
+      cached.to === to &&
+      typeof cached.rate === 'number' &&
+      typeof cached.fetchedAt === 'number' &&
+      Date.now() - cached.fetchedAt < RATE_CACHE_TTL_MS
+    ) {
+      return cached
+    }
+  } catch { /* 忽略坏缓存 */ }
+  return null
+}
+
+/** 把错误转成可展示文案：宿主回的 `pages.*` 词条 key 要翻译，其余原样展示。 */
+function rateErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error)
+  return message.startsWith('pages.') ? t(message) : message
+}
+
 /** 刷新 Rate。 */
 async function refreshRate() {
   rateLoading.value = true
   try {
+    // UX 方案 #9：12h 内同币对直接用缓存，不重复打网络
+    const cached = freshRateCache(rateFrom.value, rateTo.value)
+    if (cached) {
+      rate.value = cached.rate
+      rateDate.value = cached.date
+      rateFromCache.value = true
+      return
+    }
     const r = await fetchRate(rateFrom.value, rateTo.value)
     rate.value = r.rate
     rateDate.value = r.date
     rateFromCache.value = false
-    localStorage.setItem('yd-rate-cache', JSON.stringify({ from: rateFrom.value, to: rateTo.value, rate: r.rate, date: r.date }))
+    localStorage.setItem('yd-rate-cache', JSON.stringify({ from: rateFrom.value, to: rateTo.value, rate: r.rate, date: r.date, fetchedAt: Date.now() }))
   } catch (e) {
-    ElMessage.error(t('pages.unitConvert.rateFailed', { msg: (e as Error).message }))
+    ElMessage.error(t('pages.unitConvert.rateFailed', { msg: rateErrorMessage(e) }))
   } finally {
     rateLoading.value = false
   }
 }
 
-// 离线缓存：进入时恢复上次汇率
+// 离线缓存：进入时恢复上次汇率（无论新旧 —— 展示值先有着落，标注「缓存」）
 try {
   const cached = JSON.parse(localStorage.getItem('yd-rate-cache') ?? 'null')
   if (cached) {

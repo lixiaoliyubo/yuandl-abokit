@@ -64,7 +64,8 @@ const zh = {
   // ---- 面板 ----
   paneSource: "数据源",
   paneResult: "Markdown 结果",
-  previewTitle: "预览（渲染效果）",
+  viewResult: "结果",
+  viewPreview: "预览",
   rowColumnCount: "{rows} 行 × {columns} 列",
   lineCount: "{count} 行",
   maxWidthNote: "最长行显示宽度 {width} 列",
@@ -155,7 +156,8 @@ const en: PageMessages<typeof zh> = {
 
   paneSource: "Source",
   paneResult: "Markdown result",
-  previewTitle: "Preview (rendered)",
+  viewResult: "Result",
+  viewPreview: "Preview",
   rowColumnCount: "{rows} rows × {columns} columns",
   lineCount: "{count} lines",
   maxWidthNote: "Longest row is {width} columns wide",

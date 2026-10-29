@@ -22,7 +22,9 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     target: 'es2022',
-    sourcemap: true,
+    // UX 方案 #11：生产关 sourcemap —— dist 73MB 里约 40MB 是 .map，
+    // 桌面端不需要线上调试符号；排障时本地临时打开即可
+    sourcemap: false,
     // 首屏瘦身（方案 §4.2 策略 6）：把 Element Plus / Vue 运行时拆出独立 chunk
     // 注：Rollup 5（Vite 8）的 manualChunks 只接受函数形式，不再接受映射对象
     rollupOptions: {

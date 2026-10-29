@@ -11,7 +11,13 @@ import {
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { useAppStore } from "@/stores/app";
-import { useNavStore, glyphFromHex } from "@/stores/nav";
+import {
+  useNavStore,
+  glyphFromHex,
+  loadPersistedTabs,
+  persistTabs,
+  PERSISTED_TABS_LIMIT,
+} from "@/stores/nav";
 import type { MenuGroupDef } from "@/navigation/menu";
 import TitleBar from "@/components/TitleBar.vue";
 import { useThemeStore } from "@/stores/theme";
@@ -48,11 +54,33 @@ const font = useFontStore();
 // 🔴 以路由为唯一标识：`name` 直接用 path，激活态由 route.path 驱动，
 //    不单独维护 active 状态 —— 避免「路由已变但标签未跟随」的竞态。
 // 🔴 关闭当前标签后跳相邻标签；全部关完回首页。
+// 🔴 2026-10-30（UX 方案 #3）：标签列表持久化到 localStorage（LRU 10 条），
+//    重启后**恢复记录但停在首页** —— 记录只供用户点回，不自动激活任何旧 tab。
 interface PageTab {
   path: string;
   title: string;
 }
-const openedTabs = ref<PageTab[]>([]);
+const openedTabs = ref<PageTab[]>(
+  loadPersistedTabs()
+    // 持久化里的路径必须是当前路由表能解析的（防止路由改名后残留死 tab）
+    .filter((t) => t.path !== "/" && router.resolve(t.path).matched.length > 0)
+    // 标题按当前语言重新解析（上次会话存的是当时语言的文案）
+    .map((t) => ({ path: t.path, title: tabTitle(t.path) })),
+);
+
+/** 标签数超过上限时从最旧开始裁（首页 tab 与当前激活 tab 永不裁）。 */
+function trimTabs(activePath: string): void {
+  while (openedTabs.value.length > PERSISTED_TABS_LIMIT) {
+    const idx = openedTabs.value.findIndex(
+      (t) => t.path !== "/" && t.path !== activePath,
+    );
+    if (idx === -1) break;
+    openedTabs.value.splice(idx, 1);
+  }
+}
+
+// 任何标签变化（新开/关闭/标题随语言刷新）都立即落盘
+watch(openedTabs, (tabs) => persistTabs(tabs), { deep: true });
 
 /**
  * 路由标题 → 当前语言的文案。
@@ -114,6 +142,7 @@ watch(
       return;
     }
     openedTabs.value.push({ path, title: tabTitle(path) });
+    trimTabs(path);
   },
   { immediate: true },
 );
@@ -569,14 +598,17 @@ const previousLastRoute = (() => {
  *
  * 只在「落在默认首页」时生效：宿主带初始路由启动（托盘菜单/热键直达某页）、
  * 或用户手动输 URL 时 route.path 不是默认值，尊重那个目标不抢跳。
- * 开关读宿主 appsettings 的 App:RestoreLastRoute（默认开）—— 与设置页同一份真相。
+ * 🔴 默认**关**（UX 方案 #3 评审结论 2026-10-30：重启后停在首页，
+ *    tab 只恢复记录不自动激活）；设置页「启动时恢复上次页面」显式打开后
+ *    才恢复旧行为 —— 开关读宿主 appsettings 的 App:RestoreLastRoute，
+ *    宿主不可用（纯浏览器调试）时同样按关处理。
  */
 async function restoreLastRoute(): Promise<void> {
   const HOME_PATH = router.resolve("/").path;
   if (route.path !== HOME_PATH) {
     return;
   }
-  let allow = true;
+  let allow = false;
   try {
     const result = await hostApi.native.getAppSettings();
     const app = (result.sections?.App ?? {}) as Record<string, unknown>;
@@ -584,7 +616,7 @@ async function restoreLastRoute(): Promise<void> {
       allow = app.restoreLastRoute;
     }
   } catch {
-    /* 宿主不可用（纯浏览器调试）时按开处理 */
+    /* 宿主不可用：按默认关处理（评审结论） */
   }
   if (!allow) {
     return;
@@ -1138,27 +1170,13 @@ async function onToggleFavorite(): Promise<void> {
           -->
             <div ref="pageScrollRef" class="shell__page">
               <!--
-            🔴 骨架屏只在「路由 chunk 正在加载」时出现，替掉空白空窗。
-               骨架屏与路由视图是同级：v-if 互斥，不会同时渲染。
+            🔴 2026-10-30（UX 方案 #2）：路由视图**恒在**（只随错误态隐藏）。
+               此前的 v-if 互斥写法会在懒加载期间把 router-view 整棵子树
+               （连同 keep-alive 缓存）卸载，keep-alive 从未真正生效 ——
+               「A→B→回A」时 A 页状态全丢（CDP 实测：输入值清空、DOM 重建）。
+               现在加载期间旧页保持挂载，由 el-main 里的半透明覆盖层盖住。
             -->
-              <PageSkeleton v-if="routeLoading" variant="card" :rows="4" />
-              <div v-else-if="routeError" class="shell__route-error">
-                <el-result
-                  icon="error"
-                  :title="t('shell.routeError.title')"
-                  :sub-title="routeError"
-                >
-                  <template #extra>
-                    <el-button type="primary" @click="recoverRoute">{{
-                      t("shell.routeError.reload")
-                    }}</el-button>
-                    <el-button @click="goHome">{{
-                      t("shell.routeError.home")
-                    }}</el-button>
-                  </template>
-                </el-result>
-              </div>
-              <router-view v-else v-slot="{ Component }">
+              <router-view v-show="!routeError" v-slot="{ Component }">
                 <!--
             :key="route.path" 显式指定身份 —— 不依赖 vnode type 推断。
             🔴 为什么不加 mode="out-in"：并存的旧页会在新页挂载后再卸载，
@@ -1178,6 +1196,33 @@ async function onToggleFavorite(): Promise<void> {
                   </keep-alive>
                 </transition>
               </router-view>
+              <!-- 路由级错误兜底：与路由视图同级，出错时盖住旧页 -->
+              <div v-if="routeError" class="shell__route-error">
+                <el-result
+                  icon="error"
+                  :title="t('shell.routeError.title')"
+                  :sub-title="routeError"
+                >
+                  <template #extra>
+                    <el-button type="primary" @click="recoverRoute">{{
+                      t("shell.routeError.reload")
+                    }}</el-button>
+                    <el-button @click="goHome">{{
+                      t("shell.routeError.home")
+                    }}</el-button>
+                  </template>
+                </el-result>
+              </div>
+            </div>
+            <!--
+          半透明加载覆盖层（UX 方案 #2）。
+          🔴 与滚动容器同级兄弟（el-main 定位），不放 .shell__page 内部 ——
+             放进滚动容器会跟随内容滚动，页面滚下去覆盖层就露馅。
+          🔴 半透明底 + 磨砂：加载期间旧页保持可见（轮廓可辨），PageSkeleton
+             居中提供进度感；chunk 加载完成（routeLoading=false）即消失。
+        -->
+            <div v-if="routeLoading" class="shell__page-loading">
+              <PageSkeleton variant="card" :rows="4" />
             </div>
           </el-main>
         </el-container>
@@ -1640,6 +1685,9 @@ async function onToggleFavorite(): Promise<void> {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  // 🔴 UX 方案 #2：加载覆盖层的定位基准 —— 覆盖层作为 el-main 的直接子级
+  //    absolute inset:0，不随 .shell__page 滚动。
+  position: relative;
   // 🔴 内边距下放给滚动区：若留在 el-main 上，滚动条会画在内边距里侧，
   //    与内容右边缘留出一道空隙（视觉上像"内容没占满"）。
   padding: 0;
@@ -1666,6 +1714,19 @@ async function onToggleFavorite(): Promise<void> {
   align-items: center;
   justify-content: center;
   min-height: 60vh;
+}
+
+/* UX 方案 #2：懒加载期间的半透明覆盖层（盖住旧页，骨架屏居中） */
+.shell__page-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  // 半透明底 + 轻磨砂：旧页轮廓可辨但足够压住正文；跟随深浅主题
+  background: var(--el-mask-color);
+  backdrop-filter: blur(2px);
 }
 
 // ---------------------------------------------------------------------------

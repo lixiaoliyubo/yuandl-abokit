@@ -56,3 +56,65 @@ export const menuGlyphByRoute: ReadonlyMap<string, string> = new Map(
   ),
 );
 
+
+// ---------------------------------------------------------------------------
+// 页头标签持久化（UX 方案 #3，2026-10-30）
+// ---------------------------------------------------------------------------
+// 🔴 只存「路径 + 当时标题」的最小结构：标题在恢复时会按当前语言重新解析，
+//    存储里的文案仅作解析失败时的兜底展示。
+// 🔴 LRU 上限 10 条：超出从最旧裁掉（调用方负责裁剪，这里只兜底截断）。
+// 🔴 评审结论：重启后**恢复记录但停在首页** —— 这里只提供读写，
+//    「不自动激活」由 App.vue 的路由初始状态保证（路由始终从 `/` 起步）。
+
+/** 最近打开标签的持久化上限。 */
+export const PERSISTED_TABS_LIMIT = 10;
+
+/** 持久化的标签结构（与 App.vue 的 PageTab 同构）。 */
+export interface PersistedTab {
+  path: string;
+  title: string;
+}
+
+/** localStorage 键。v1：结构变更时递版本，读旧键自然失效。 */
+const TABS_STORAGE_KEY = "yd.openedTabs.v1";
+
+/**
+ * 读取持久化的最近标签。
+ *
+ * 格式非法 / 存储不可用时返回空数组 —— 持久化失败绝不能影响启动。
+ */
+export function loadPersistedTabs(): PersistedTab[] {
+  try {
+    const raw = localStorage.getItem(TABS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is PersistedTab =>
+          typeof item === "object" &&
+          item !== null &&
+          typeof (item as PersistedTab).path === "string" &&
+          typeof (item as PersistedTab).title === "string",
+      )
+      .slice(-PERSISTED_TABS_LIMIT);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 持久化最近标签（LRU ≤ {@link PERSISTED_TABS_LIMIT}）。
+ *
+ * 写入失败静默忽略：隐私模式 / 配额满时导航行为不受影响。
+ */
+export function persistTabs(tabs: readonly PersistedTab[]): void {
+  try {
+    localStorage.setItem(
+      TABS_STORAGE_KEY,
+      JSON.stringify(tabs.slice(-PERSISTED_TABS_LIMIT)),
+    );
+  } catch {
+    // 存储不可用：跳过
+  }
+}

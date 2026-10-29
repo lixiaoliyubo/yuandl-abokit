@@ -39,6 +39,12 @@ const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
 const { t } = useI18n()
 
 const sourceMode = ref<'delimited' | 'markdown'>('delimited')
+
+/**
+ * 结果栏视图（UX 方案 #6，2026-10-30）：预览并入结果栏后用切换代替并排。
+ * 🔴 默认「结果」—— 与旧行为一致；切「预览」看渲染表格，状态保留在会话内。
+ */
+const resultView = ref<'result' | 'preview'>('result')
 const input = ref('')
 const delimiter = ref('\t')
 const options = ref<MdTableOptions>({ ...DEFAULT_OPTIONS })
@@ -379,61 +385,59 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
           <div class="pane-header">
             <span class="pane-title">{{ t('pages.mdTable.paneResult') }}</span>
             <span class="pane-actions">
-              <el-tag v-if="output" size="small" effect="plain">
+              <span v-if="resultView === 'preview' && output" class="width-note">
+                {{ t('pages.mdTable.maxWidthNote', { width: Math.max(...output.split('\n').map((line) => displayWidth(line))) }) }}
+              </span>
+              <el-tag v-if="output && resultView === 'result'" size="small" effect="plain">
                 {{ t('pages.mdTable.lineCount', { count: output.split('\n').length }) }}
               </el-tag>
-              <el-button size="small" text :disabled="!hasOutput" @click="copyText(output, t('pages.mdTable.tableLabel'))">
+              <!-- UX 方案 #6：结果 / 预览切换（预览从独立卡片并入结果栏） -->
+              <el-radio-group v-model="resultView" size="small">
+                <el-radio-button value="result">{{ t('pages.mdTable.viewResult') }}</el-radio-button>
+                <el-radio-button value="preview" :disabled="!hasOutput">{{ t('pages.mdTable.viewPreview') }}</el-radio-button>
+              </el-radio-group>
+              <el-button size="small" text :disabled="!hasOutput || resultView !== 'result'" @click="copyText(output, t('pages.mdTable.tableLabel'))">
                 {{ t('pages.mdTable.copy') }}
               </el-button>
             </span>
           </div>
         </template>
         <CodeEditor
+          v-if="resultView === 'result'"
           :model-value="output"
           class="editor"
           :language="null"
           :placeholder="t('pages.mdTable.placeholderResult')"
           readonly
         />
+        <div v-else class="preview-scroll">
+          <table class="md-preview">
+            <thead v-if="options.headerRow">
+              <tr>
+                <th
+                  v-for="(cell, index) in table.rows[0]"
+                  :key="index"
+                  :style="{ textAlign: cellAlign(index) }"
+                >
+                  {{ cell }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(row, rowIndex) in options.headerRow ? table.rows.slice(1) : table.rows" :key="rowIndex">
+                <td
+                  v-for="(cell, index) in row"
+                  :key="index"
+                  :style="{ textAlign: cellAlign(index) }"
+                >
+                  {{ cell }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </el-card>
     </div>
-
-    <el-card v-if="hasOutput" shadow="never" class="block">
-      <div class="block-header">
-        <span class="block-title">{{ t('pages.mdTable.previewTitle') }}</span>
-        <span class="block-actions">
-          <span class="width-note">
-            {{ t('pages.mdTable.maxWidthNote', { width: Math.max(...output.split('\n').map((line) => displayWidth(line))) }) }}
-          </span>
-        </span>
-      </div>
-      <div class="preview-scroll">
-        <table class="md-preview">
-          <thead v-if="options.headerRow">
-            <tr>
-              <th
-                v-for="(cell, index) in table.rows[0]"
-                :key="index"
-                :style="{ textAlign: cellAlign(index) }"
-              >
-                {{ cell }}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(row, rowIndex) in options.headerRow ? table.rows.slice(1) : table.rows" :key="rowIndex">
-              <td
-                v-for="(cell, index) in row"
-                :key="index"
-                :style="{ textAlign: cellAlign(index) }"
-              >
-                {{ cell }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </el-card>
   </div>
 </template>
 

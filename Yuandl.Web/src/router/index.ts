@@ -1361,6 +1361,18 @@ const routes: RouteRecordRaw[] = [
   },
 ]
 
+// 🔴 UX 方案 #3 评审结论（2026-10-30）：重启后**停在首页**。
+//    hash 路由会把上次路径留在 URL 里（WebView2 重启 / F5 都会带上），
+//    不清掉的话「恢复 tab 记录但不激活」就落空 —— 启动即回到旧页。
+//    ⚠️ 必须放在 `createRouter` **之前**：CDP 实测工厂调用会立刻把当前
+//    URL 写进 history.state，放在其后只清 URL 时 state 里已快照旧路由，
+//    初始导航仍按 state 跳回旧页 —— 补丁等于白打。
+//    replaceState 不产生历史记录、不触发导航；tab 列表已持久化，
+//    用户点 tab 即回原页，不受影响。
+if (typeof window !== 'undefined' && window.location.hash && window.location.hash !== '#/') {
+  window.history.replaceState(null, '', window.location.pathname + window.location.search)
+}
+
 export const router = createRouter({
   history: createWebHashHistory(),
   routes,
