@@ -32,7 +32,7 @@
 |---|---|---|---|
 | **B1 立即修** ✅（2026-10-30 交付，`ab852ff`） | #2 页面缓存、#3 tabs 持久化、#6 Markdown 预览、#9 汇率（+顺带 #11 关 sourcemap，dist 73MB→24MB） | 已完成 | A/B 切换状态不丢 ✅；重启恢复 10 个 tab 且停首页 ✅；宿主实测汇率 1 CNY=0.15011 USD ✅ |
 | **B2 执行可控** ✅（2026-10-30 交付） | #1 可取消任务（含全站排查）、#4 端口实时、#5 端口操作列 | 4.5 人日 | 长任务均有停止按钮 ✅；扫描中实时出行 ✅；可结束进程 ✅（详见 §7） |
-| **B3 基础设施**（3~4 天） | #11 启动优化、#12 依赖引导、#7 HTML 格式化 | 5 人日 | 冷启动 < 1.5s；缺依赖有引导；HTML 工具可美化/压缩 |
+| **B3 基础设施** ✅（2026-10-30 交付） | #11 启动优化、#12 依赖引导、#7 HTML 格式化 | 5 人日 | 冷启动 0.82s（<1.5s）✅；缓存先行热键恢复 ✅；依赖探测/引导/设置开关 ✅；HTML 工具 17 断言全过 ✅（详见 §8） |
 | **B4 大工程**（4~6 天） | #10 GitDiffReviewer 复刻 | 4~6 人日 | 功能对齐源工具，代码走本项目规范 |
 | **B5 已确认**（2~3 天） | #8 视频直链解析（yt-dlp，仅展示不下载） | 2~3 人日 | 粘贴链接 → 出标题/封面/各清晰度直链，可复制 |
 
@@ -684,3 +684,37 @@ public IReadOnlyList<DependencyStatus> ProbeAll();
 - `PortScanHit` 扩展为 record：`Protocol / State / ProcessId / ProcessName / ProcessPath / CommandLine / WorkingDirectory / StartTime / MemoryUsage / ServiceType / IsSystemProcess`；
 - **进程画像只对本机目标反查**（`IPAddress.IsLoopback`）：收尾后一次 `TcpEndpointTable.QueryAll()` 建「端口 → PID」映射，`Task.Run` 里批量补全（远程目标查不到远端进程，不伪造数据）；`PortScanOutcome.IsLocalTarget` 随快照下发；
 - 前端：结果表新增 状态 / 占用进程 / 操作 列（非本机目标自动隐藏进程列，网格列数随 `isLocalTarget` 切换）；「结束占用进程」二次确认 + 系统关键进程禁用（tooltip 说明原因）；双击行或「详情」打开进程画像弹窗（结构对齐端口管理页）；结束动作复用 `portManager.stopProcess`，「打开所在目录」复用 `portManager.revealInExplorer`。
+
+---
+
+## 8. B3 交付记录（2026-10-30）
+
+### 8.1 #11 启动优化
+
+- **热键移出启动路径**：`App.xaml.cs` 的两处同步 `RefreshOnUi()`（`SetupShellCapabilities` 内、`_windows.Open()` 之前）改为 `_windows.Open()` 之后 `RefreshDataHotkeysInBackground()`；两组热键服务各自拆成「查库解析（后台可跑）→ 注册（UI 线程）」，新增 `RefreshWithCacheInBackground(dispatcher)`：缓存立即恢复注册 → 后台查库（5s `WaitAsync` 超时静默）→ `BeginInvoke(Background)` 校正。
+- **热键缓存**：新增 `Yuandl.Services.Desktop/HotkeyCacheFile.cs`（`%LOCALAPPDATA%\Yuandl.DevTools\hotkeys-cache.json`，版本化结构、临时文件+替换写、进程内锁读改写）；`NavCardHotkey` 补 `Shortcut` 原文、`MouseKeyHotkey` 补 `Value`，注册成功后落盘。实测第二次冷启动：**卡片热键缓存恢复 4、录制快捷键恢复 2**（含被占用/无效组合计数），后台校正接管。
+- **连接串超时**：`Connect Timeout=90 → 10`（appsettings.json 与发布包，不入库）；服务层再叠 5s `WaitAsync` 双保险。
+- **R2R 发布**：`dotnet publish -r win-x64 --self-contained false -p:PublishReadyToRun=true`（framework-dependent 不产 `*.ni.dll`，应用集 crossgen 生效以发布无 NETSDK1094 为准）。
+- **实测时间线**（R2R 发布版冷启动）：配置就绪 → 全局热键注册 7ms → 托盘 → WebView2 环境 → **前端第一帧 0.68s → 导航完成 0.82s**（改造前 2.69s，**-70%**）；启动路径零数据库等待；最大单段耗时（EnsureCoreWebView2Async）< 200ms。
+- 遗留：Element Plus 按需引入（单独立项，见 §2.11 第 4 点）；`--fast-start` 热启动识别与前端首帧打点回传可后续增强。
+
+### 8.2 #12 依赖缺失引导安装
+
+- **统一探测层**：`Yuandl.Services/System/DependencyRegistry.cs` —— 内置 11 项依赖（node/npm/pnpm/yarn/git/jdk/python/dotnet/adb/ffmpeg/yt-dlp）的 `DependencySpec`（候选文件名 × PATH + `%VAR%` 兜底目录、版本命令 8s 超时、winget id、官网）；`ProbeAll/ProbeOne/InstallAsync`（winget `--silent --accept-*`，信号量单飞，20min 超时，装完**重新探测**回传状态；新装工具不在当前进程 PATH，靠兜底目录发现）。
+- **桥接**：`NativeBridge.Dependency.cs` —— `DependencyProbe(idsJson)` / `DependencyInstall(id)`（发起即回 taskId，日志走 `dependency.log`、终态走 `dependency.done` 事件）/ `DependencyInstallCancel` / `DependencyOpenDownload`（默认浏览器开官网）。
+- **前端**：`composables/useDependencyGuard.ts`（模块级单例）+ `components/DependencyGuard.vue`（App.vue 全局挂载一次）；`ensureDependencies([...])` 在页面动作入口调用，缺失即弹窗：一键安装（winget 可用且未开开关时显示）/ 打开官网下载页 / 我稍后自己装（localStorage 30 天静默）。
+- **「只给官网链接」开关**：设置页新增（默认关），与引导组件共享 localStorage 键 `yd.deps.websiteOnly.v1` 单一真相源；开启后弹窗隐藏 winget 按钮并提示。
+- **接入点（第一批）**：Vite 搭建器（node + 所选包管理器）、ADB 页（adb）。
+- 实测：CDP 内 `DependencyProbe(['node','pnpm'])` 返回真实版本（node v22.22.2）。
+
+### 8.3 #7 HTML 格式化工具
+
+- `utils/htmlFormat.ts`：自写 tokenizer（doctype/comment/open/close/text，raw 内容元素 pre/textarea/script/style 内容原样携带）→ 美化（标签栈缩进 + 短文本与标签同行 + void 元素处理 + `=` 两侧空白规整）/ 压缩（去注释、折叠标签间空白）/ 校验（未闭合、孤儿闭合、标签错配、属性引号缺失，带行号，**结构化结果由页面词条渲染**）；> 2MB 拒绝。
+- `views/dataformat/HtmlFormatView.vue` + `/dataformat/html`（词条 `htmlFormat` 命名空间，四件套接线齐全）；缩进 2/4/Tab、保留空行、重排 script/style 缩进（内容不改写，真重排走各自专用工具页）。
+- 验证：纯函数断言 17/17（含**美化→压缩→再美化幂等**、pre 内容逐字节保留、行号定位、void/自闭合、属性规整）；CDP 冒烟 7/7（美化多行缩进、校验面板、压缩单行、依赖探测、Vite 页可达）。
+
+### 8.4 过程发现
+
+- 🔴 **「restore 死路」根因查明**：不是项目问题，是沙箱 shell 缺 `LOCALAPPDATA` / `PROGRAMDATA` / `PROGRAMFILES` 环境变量，NuGet `_GetRestoreSettings` 里 `Path.Combine(null, …)` 报 `path1 null`；`export LOCALAPPDATA='C:/Users/Administrator/AppData/Local' PROGRAMDATA='C:/ProgramData' 'PROGRAMFILES=C:/Program Files'` 后 restore 完全正常。今后需要 restore/R2R 时先补这三个变量。
+- R2R 需在 **restore 阶段**就带 `-p:PublishReadyToRun=true -r win-x64`（否则 assets 无 rid 目标 → NETSDK1047；restore 无 runtime pack → NETSDK1094）。
+- CDP 测试注意：SPA 内 `Page.navigate` 改 hash **不重载**（keep-alive 保留旧 bundle 与组件状态，mode 等选项会残留）；`Page.reload` 会触发「重启停首页」补丁清 hash 落首页 → 必须 reload 后**再 hash 导航**；输出断言用 `.cm-line` 行结构（`.cm-editor` innerText 混入行号栏）。

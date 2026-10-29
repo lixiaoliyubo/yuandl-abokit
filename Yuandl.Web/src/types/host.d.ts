@@ -4169,3 +4169,50 @@ export interface ViteScaffoldDonePayload {
   messageKey?: string | null;
   messageParams?: Record<string, string> | null;
 }
+
+/** 单项依赖探测结果（#12，对应 C# `DependencyStatus`） */
+export interface DependencyStatusDto {
+  /** 稳定标识（node / pnpm / git …） */
+  id: string;
+  /** 展示名（弹窗标题用） */
+  displayName: string;
+  /** 是否找到了可执行文件 */
+  found: boolean;
+  /** 可执行文件完整路径（未找到为空串） */
+  path: string;
+  /** 报告的版本号（首行，可能为空） */
+  version: string;
+  /** 版本是否满足最低要求（未设要求恒 true） */
+  versionOk: boolean;
+  /** 官网下载页 */
+  downloadUrl: string;
+  /** winget 包 id（null = 无 winget 包） */
+  wingetId: string | null;
+}
+
+/** 一次探测的结果（#12） */
+export interface DependencyProbeResultDto {
+  items: DependencyStatusDto[];
+  /** winget 是否可用（决定弹窗里有没有「一键安装」按钮） */
+  wingetAvailable: boolean;
+}
+
+/** 依赖安装启动结果 */
+export interface DependencyStartedDto {
+  taskId: string;
+}
+
+/** 宿主回推：一行依赖安装日志 */
+export interface DependencyLogPayload {
+  taskId: string;
+  line: string;
+  level: "info" | "error" | "done" | string;
+}
+
+/** 宿主回推：依赖安装终态（成功时带重新探测的状态） */
+export interface DependencyDonePayload {
+  taskId: string;
+  ok: boolean;
+  canceled: boolean;
+  status?: DependencyStatusDto | null;
+}

@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using System.Windows.Threading;
 using SqlSugar;
 using Yuandl.Platform.Interop;
 using Yuandl.Platform.Models;
@@ -16,7 +17,10 @@ namespace Yuandl.Services.Desktop.MouseKey;
 /// <param name="DisplayText">
 /// 组合键文本，如 <c>Win + Alt + F2</c>。
 /// </param>
-internal sealed record MouseKeyHotkey(string Action, string DisplayText);
+/// <param name="Value">
+/// 组合键原始 JSON（<c>Keyboard_Info.Value</c>）；落盘热键缓存用，缺省空串。
+/// </param>
+internal sealed record MouseKeyHotkey(string Action, string DisplayText, string Value = "");
 
 /// <summary>
 /// 键鼠录制「开始 / 停止」快捷键的全局注册与命中 —— MouseKeyPage 快捷键的<b>真正生效点</b>。
@@ -60,7 +64,13 @@ internal sealed class MouseKeyHotkeys : IDisposable
 
     private readonly GlobalHotkeyService _hotkeys;
     private readonly object _gate = new();
+    private readonly object _buildGate = new();
     private readonly List<string> _registeredNames = [];
+
+    /// <summary>
+    /// 启动后台查库的独立超时：超时静默、沿用缓存注册，下次启动再校正。
+    /// </summary>
+    public static readonly TimeSpan StoreQueryTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>
     /// 本地 SQLite 覆盖模式下"建表只做一次"的标记。
@@ -111,31 +121,132 @@ internal sealed class MouseKeyHotkeys : IDisposable
     private List<MouseKeyHotkey> _items = [];
 
     /// <summary>
+    /// 一条注册计划：动作标识 + 已解析好的组合键（解析可在后台线程做）。
+    /// </summary>
+    /// <param name="Action">动作标识（<c>start</c> / <c>stop</c>）。</param>
+    /// <param name="Value">组合键原始 JSON（<c>Keyboard_Info.Value</c>，落盘缓存用）。</param>
+    /// <param name="Hotkey">待注册的全局热键。</param>
+    private sealed record MouseKeyPlan(string Action, string Value, GlobalHotkey Hotkey);
+
+    /// <summary>
+    /// 查库解析出的一批注册计划（不含任何 UI 操作）。
+    /// </summary>
+    /// <param name="StoreAvailable">数据库是否可用。</param>
+    /// <param name="StoreError">不可用原因（脱敏，属数据不翻译）。</param>
+    /// <param name="Plans">应注册的计划。</param>
+    /// <param name="Invalid">组合无效条数。</param>
+    private sealed record MouseKeyBuild(bool StoreAvailable, string? StoreError, List<MouseKeyPlan> Plans, int Invalid)
+    {
+        /// <summary>
+        /// 数据库不可用时的空结果（应用它会清空现有注册，与旧行为一致）。
+        /// </summary>
+        public static MouseKeyBuild Unavailable(string? storeError) => new(false, storeError, [], 0);
+    }
+
+    /// <summary>
     /// 重新扫描 <c>Keyboard_Info</c> 并注册热键。**必须在 UI 线程调用**。
     /// </summary>
     /// <remarks>
     /// 先全部注销再注册（幂等）：保存快捷键之后走一遍，简单的「全量重建」比增量比对更不容易漏。
     /// 数据库未配置 / 查不到记录时只清空注册、记诊断，不抛异常 —— 快捷键是增强功能，
     /// 不该因为它挂掉而拖垮启动或页面。
+    /// 查库解析与注册已拆开：<see cref="BuildFromStore"/>（可后台）→
+    /// <see cref="ApplyBuildOnUi"/>（必须 UI）；注册成功后同步更新热键缓存文件。
     /// </remarks>
     public void RefreshOnUi()
     {
-        lock (_gate)
+        ApplyBuildOnUi(BuildFromStore());
+    }
+
+    /// <summary>
+    /// 启动专用入口：**缓存先行注册，后台查库校正**。
+    /// </summary>
+    /// <remarks>
+    /// 机制与 <see cref="Home.NavigationCardHotkeys.RefreshWithCacheInBackground"/> 一致：
+    /// 缓存立即恢复 → 后台查库（<see cref="StoreQueryTimeout"/> 超时静默）→
+    /// BeginInvoke 回 UI 应用并刷新缓存。
+    /// </remarks>
+    /// <param name="dispatcher">用于把「应用」封送回 UI 线程。</param>
+    public void RefreshWithCacheInBackground(Dispatcher dispatcher)
+    {
+        // 1) 缓存先行（纯注册，无网络）
+        TryApplyCacheOnUi();
+
+        // 2) 后台查库校正
+        _ = Task.Run(async () =>
         {
-            foreach (string name in _registeredNames)
+            MouseKeyBuild build;
+            try
             {
-                _hotkeys.TryUnregister(name);
+                build = await Task.Run(BuildFromStore)
+                    .WaitAsync(StoreQueryTimeout)
+                    .ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                AppLog.Info("[键鼠录制] 后台查库超时（5s），沿用缓存注册，下次启动再校正");
+                return;
+            }
+            catch (Exception ex)
+            {
+                AppLog.Info($"[键鼠录制] 后台查库失败，沿用缓存注册：{ex.Message}");
+                return;
             }
 
-            _registeredNames.Clear();
-            _items = [];
+            await dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+            {
+                ApplyBuildOnUi(build);
+            });
+        });
+    }
 
+    /// <summary>
+    /// 用缓存文件里的快照立即恢复注册（无网络操作）。**必须在 UI 线程调用**。
+    /// </summary>
+    /// <returns>是否命中了缓存（<see langword="false"/> = 首次启动或缓存为空）。</returns>
+    public bool TryApplyCacheOnUi()
+    {
+        List<MouseKeyCacheEntry> entries = HotkeyCacheFile.Load().MouseKeys;
+        if (entries.Count == 0)
+        {
+            return false;
+        }
+
+        List<MouseKeyPlan> plans = [];
+        int invalid = 0;
+
+        foreach (MouseKeyCacheEntry entry in entries)
+        {
+            HotkeyCode shortcut = HotkeyCode.Parse(entry.Value);
+            if (shortcut.IsEmpty() || !shortcut.IsValid())
+            {
+                invalid++;
+                continue;
+            }
+
+            plans.Add(new MouseKeyPlan(
+                entry.Action,
+                entry.Value,
+                new GlobalHotkey(
+                    $"{NamePrefix}{entry.Action}",
+                    shortcut.ToModifierKeys(),
+                    KeyInterop.KeyFromVirtualKey(shortcut.Code))));
+        }
+
+        ApplyCore(plans, invalid, storeAvailable: true, storeError: null, fromCache: true);
+        return true;
+    }
+
+    /// <summary>
+    /// 查库并解析注册计划（**不做任何 UI 操作，可在后台线程调用**）。
+    /// </summary>
+    private MouseKeyBuild BuildFromStore()
+    {
+        lock (_buildGate)
+        {
             if (!AppDatabase.Shared.TryGetClient(out SqlSugarScope? client, out string? problem) || client is null)
             {
-                LastRefreshSummary = $"数据库未配置，录制快捷键未注册：{problem}";
-                LastRefreshKey = "pages.mouseKey.hotkeys.dbNotConfigured";
-                LastRefreshParams = null;
-                return;
+                return MouseKeyBuild.Unavailable(problem);
             }
 
             List<KeyboardInfo> rows;
@@ -160,16 +271,12 @@ internal sealed class MouseKeyHotkeys : IDisposable
             }
             catch (Exception ex)
             {
-                LastRefreshSummary = $"读取录制快捷键失败：{ex.Message}";
-                LastRefreshKey = "pages.mouseKey.hotkeys.readFailed";
-                LastRefreshParams = new Dictionary<string, string> { ["reason"] = ex.Message };
-                return;
+                // 查询失败按「库不可用」处理；不抛 —— 后台路径由调用方记日志
+                return MouseKeyBuild.Unavailable(ex.Message);
             }
 
-            int registered = 0;
+            List<MouseKeyPlan> plans = [];
             int invalid = 0;
-            int blocked = 0;
-            List<string> blockedTexts = [];
 
             foreach (KeyboardInfo row in rows)
             {
@@ -179,35 +286,108 @@ internal sealed class MouseKeyHotkeys : IDisposable
                     continue;
                 }
 
-                HotkeyCode shortcut = HotkeyCode.Parse(row.Value);
-
-                if (shortcut.IsEmpty() || !shortcut.IsValid())
+                HotKeyCodeOrInvalid(row.Value, out HotkeyCode shortcut, out bool ok);
+                if (!ok)
                 {
                     invalid++;
                     continue;
                 }
 
-                var hotkey = new GlobalHotkey(
-                    $"{NamePrefix}{action}",
-                    shortcut.ToModifierKeys(),
-                    KeyInterop.KeyFromVirtualKey(shortcut.Code));
+                plans.Add(new MouseKeyPlan(
+                    action,
+                    row.Value ?? string.Empty,
+                    new GlobalHotkey(
+                        $"{NamePrefix}{action}",
+                        shortcut.ToModifierKeys(),
+                        KeyInterop.KeyFromVirtualKey(shortcut.Code))));
+            }
 
-                if (_hotkeys.TryRegister(hotkey, out string? error))
+            return new MouseKeyBuild(true, null, plans, invalid);
+        }
+    }
+
+    /// <summary>
+    /// 解析组合键并给出有效性（<see cref="HotkeyCode.IsEmpty"/> / IsValid 的合流判断）。
+    /// </summary>
+    /// <param name="value">组合键原始 JSON（可空）。</param>
+    /// <param name="shortcut">解析结果（无效时也有对象，调用方须先看 <paramref name="ok"/>）。</param>
+    /// <param name="ok">是否为可注册的有效组合。</param>
+    private static void HotKeyCodeOrInvalid(string? value, out HotkeyCode shortcut, out bool ok)
+    {
+        shortcut = HotkeyCode.Parse(value);
+        ok = !shortcut.IsEmpty() && shortcut.IsValid();
+    }
+
+    /// <summary>
+    /// 应用一批构建结果：先全部注销再按计划注册。**必须在 UI 线程调用**。
+    /// </summary>
+    /// <remarks>
+    /// 库不可用时清空注册并记录原因 —— 与旧行为一致；可用时注册成功后
+    /// 把快照落盘到热键缓存，供下次启动「缓存先行」。
+    /// </remarks>
+    private void ApplyBuildOnUi(MouseKeyBuild build)
+    {
+        ApplyCore(build.Plans, build.Invalid, build.StoreAvailable, build.StoreError, fromCache: false);
+    }
+
+    /// <summary>
+    /// 注册核心（<see cref="_gate"/> 内）：注销全部 → 注册计划 → 更新快照与摘要。
+    /// </summary>
+    /// <param name="plans">应注册的计划。</param>
+    /// <param name="invalid">组合无效条数（构建期已知）。</param>
+    /// <param name="storeAvailable">库是否可用（缓存路径恒 true）。</param>
+    /// <param name="storeError">库不可用原因。</param>
+    /// <param name="fromCache">是否来自缓存（影响摘要文案与是否落盘）。</param>
+    private void ApplyCore(
+        IReadOnlyList<MouseKeyPlan> plans,
+        int invalid,
+        bool storeAvailable,
+        string? storeError,
+        bool fromCache)
+    {
+        lock (_gate)
+        {
+            foreach (string name in _registeredNames)
+            {
+                _hotkeys.TryUnregister(name);
+            }
+
+            _registeredNames.Clear();
+            _items = [];
+
+            if (!storeAvailable)
+            {
+                LastRefreshSummary = $"数据库未配置，录制快捷键未注册：{storeError}";
+                LastRefreshKey = "pages.mouseKey.hotkeys.dbNotConfigured";
+                LastRefreshParams = null;
+                return;
+            }
+
+            int registered = 0;
+            int blocked = 0;
+            List<string> blockedTexts = [];
+
+            foreach (MouseKeyPlan plan in plans)
+            {
+                if (_hotkeys.TryRegister(plan.Hotkey, out string? error))
                 {
-                    _registeredNames.Add(hotkey.Name);
-                    _items.Add(new MouseKeyHotkey(action, hotkey.DisplayText));
+                    _registeredNames.Add(plan.Hotkey.Name);
+                    _items.Add(new MouseKeyHotkey(plan.Action, plan.Hotkey.DisplayText, plan.Value));
                     registered++;
                 }
                 else
                 {
                     blocked++;
-                    blockedTexts.Add(hotkey.DisplayText);
-                    AppLog.Info($"[键鼠录制] 热键被占用：{hotkey.DisplayText} — {error}");
+                    blockedTexts.Add(plan.Hotkey.DisplayText);
+                    AppLog.Info($"[键鼠录制] 热键被占用：{plan.Hotkey.DisplayText} — {error}");
                 }
             }
 
-            LastRefreshSummary = $"录制快捷键：注册 {registered}，组合无效 {invalid}，被占用 {blocked}" +
-                (blockedTexts.Count > 0 ? $"（{string.Join('、', blockedTexts)}）" : string.Empty);
+            LastRefreshSummary = fromCache
+                ? $"录制快捷键：缓存恢复 {registered}，组合无效 {invalid}，被占用 {blocked}" +
+                  (blockedTexts.Count > 0 ? $"（{string.Join('、', blockedTexts)}）（后台查库校正中）" : "（后台查库校正中）")
+                : $"录制快捷键：注册 {registered}，组合无效 {invalid}，被占用 {blocked}" +
+                  (blockedTexts.Count > 0 ? $"（{string.Join('、', blockedTexts)}）" : string.Empty);
 
             // 界面提示只回词条键 + 参数；被占用的组合属于数据，用逗号连接后作为 {names} 透出
             LastRefreshKey = blocked > 0
@@ -220,6 +400,14 @@ internal sealed class MouseKeyHotkeys : IDisposable
                 ["blocked"] = blocked.ToString(),
                 ["names"] = string.Join(", ", blockedTexts),
             };
+
+            // 查库路径注册成功后落盘缓存；缓存恢复路径不要再写回（内容相同，白一次 IO）
+            if (!fromCache)
+            {
+                HotkeyCacheFile.SaveMouseKeys(_items
+                    .Select(static i => new MouseKeyCacheEntry(i.Action, i.Value))
+                    .ToList());
+            }
         }
     }
 

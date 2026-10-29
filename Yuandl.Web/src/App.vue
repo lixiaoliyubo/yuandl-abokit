@@ -27,6 +27,7 @@ import { HostMessageNames, type HomeHotkeyPayload } from "@/api/messages";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { HostCallError } from "@/api/bridge";
 import AppContextMenu from "@/components/AppContextMenu.vue";
+import DependencyGuard from "@/components/DependencyGuard.vue";
 import PageSkeleton from "@/components/PageSkeleton.vue";
 import { routeLoading } from "@/router";
 import { closeContextMenu, requestReload } from "@/composables/desktopShell";
@@ -1233,6 +1234,11 @@ async function onToggleFavorite(): Promise<void> {
       🔴 全局只挂这一个实例：状态在 `composables/desktopShell.ts`，
          事件也在那里装配（main.ts 调用 installDesktopShell）。
     -->
+      <!--
+      缺依赖引导弹窗（B3 #12）：全局单例，任何页面 ensureDependencies 都复用它。
+      状态在 composables/useDependencyGuard.ts（模块级单例），这里只挂组件。
+    -->
+      <DependencyGuard />
       <AppContextMenu />
     </el-container>
   </el-config-provider>

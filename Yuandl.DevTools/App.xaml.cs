@@ -172,6 +172,10 @@ public partial class App : Application
 
         // 首个窗口（原生壳先行）
         _windows.Open();
+
+        // 数据驱动的热键刷新挪到窗口出现之后（B3 #11 启动优化）：
+        // 缓存立即恢复注册 + 后台查库校正，绝不在首帧前同步连远程库。
+        RefreshDataHotkeysInBackground();
     }
 
     /// <summary>
@@ -201,35 +205,15 @@ public partial class App : Application
                 StartupDiagnostics.Write($"【热键未注册】{hotkeyError}");
             }
 
-            // ---- 导航卡片热键（数据驱动，读远程库）----
-            // 🔴 失败同样不阻塞启动：库没配好 / 网络慢都只让"卡片快捷键"暂时不可用，
-            //    保存卡片时 NativeBridge 会再触发一次重建，届时自动补上。
-            // 🔴 **各自 try/catch，不能共用一个**：整段共用一个 try 时，卡片这一抛就会把
-            //    后面的托盘图标、后面的另一组热键全部跳过 —— "任何一项失败都不阻塞启动"
+            // ---- 导航卡片热键 / 键鼠录制快捷键（数据驱动，读远程库）----
+            // 🔴 **这里只做对象创建，不查库**：查库刷新已挪到 RefreshDataHotkeysInBackground
+            //    （窗口出现后缓存先行 + 后台校正）。历史上这两处 RefreshOnUi 在启动路径上
+            //    同步直连 TiDB，实测把首帧拖慢 1.9s（断网时最坏卡 90s+，Connect Timeout=90）。
+            // 🔴 **各自 try/catch，不能共用一个**：整段共用一个 try 时，一处抛就会把
+            //    后面的托盘图标全部跳过 —— "任何一项失败都不阻塞启动"
             //    这句话只有各自兜住才成立（2026-10-12 的 provider 配错正是这样连带跳过托盘的）。
             _navCardHotkeys = new Yuandl.Services.Desktop.Home.NavigationCardHotkeys(_hotkeys);
-            try
-            {
-                _navCardHotkeys.RefreshOnUi();
-                StartupDiagnostics.Write($"[导航卡片] {_navCardHotkeys.LastRefreshSummary}");
-            }
-            catch (Exception ex)
-            {
-                StartupDiagnostics.Write($"【导航卡片热键未注册】{ex.Message}（不影响启动与其他功能）");
-            }
-
-            // ---- 键鼠录制「开始/停止」快捷键（数据驱动，读远程库 Keyboard_Info）----
-            // 🔴 同样不阻塞启动；保存快捷键时 NativeBridge 会再触发一次重建。
             _mouseKeyHotkeys = new Yuandl.Services.Desktop.MouseKey.MouseKeyHotkeys(_hotkeys);
-            try
-            {
-                _mouseKeyHotkeys.RefreshOnUi();
-                StartupDiagnostics.Write($"[键鼠录制] {_mouseKeyHotkeys.LastRefreshSummary}");
-            }
-            catch (Exception ex)
-            {
-                StartupDiagnostics.Write($"【键鼠录制热键未注册】{ex.Message}（不影响启动与其他功能）");
-            }
 
             // ---- 托盘 ----
             _tray = new TrayIcon(_messageWindow.Source, Yuandl.Platform.Shell.NativeShellText.Current.AppTitle);
@@ -254,6 +238,49 @@ public partial class App : Application
         catch (Exception ex)
         {
             StartupDiagnostics.Write($"【壳能力初始化失败】{ex}");
+        }
+    }
+
+    /// <summary>
+    /// 数据驱动热键的后台刷新（B3 #11 启动优化）：窗口出现后调用。
+    /// </summary>
+    /// <remarks>
+    /// 两组热键各自「缓存先行注册 → 后台查库（5s 超时静默）→ BeginInvoke(Background) 校正」，
+    /// 全程不在首帧前碰网络；缓存文件 <c>%LOCALAPPDATA%\Yuandl.DevTools\hotkeys-cache.json</c>。
+    /// 首次启动（无缓存）时热键要等查库回来才可用，属预期行为。
+    /// </remarks>
+    private void RefreshDataHotkeysInBackground()
+    {
+        try
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+            {
+                try
+                {
+                    _navCardHotkeys?.RefreshWithCacheInBackground(Dispatcher);
+                    _mouseKeyHotkeys?.RefreshWithCacheInBackground(Dispatcher);
+                    StartupDiagnostics.Write(
+                        $"[热键] 缓存恢复：{_navCardHotkeys?.LastRefreshSummary} / {_mouseKeyHotkeys?.LastRefreshSummary}");
+                }
+                catch (Exception ex)
+                {
+                    StartupDiagnostics.Write($"【热键缓存恢复失败】{ex}（不影响启动与其他功能）");
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            // BeginInvoke 本身失败（罕见）：退化为完整同步刷新，保住功能可用性
+            StartupDiagnostics.Write($"【热键后台刷新调度失败，退化同步刷新】{ex}");
+            try
+            {
+                _navCardHotkeys?.RefreshOnUi();
+                _mouseKeyHotkeys?.RefreshOnUi();
+            }
+            catch
+            {
+                // 与旧行为一致：热键失败不阻塞启动
+            }
         }
     }
 

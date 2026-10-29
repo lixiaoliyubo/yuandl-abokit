@@ -140,6 +140,7 @@ export const menuGroups: readonly MenuGroupDef[] = [
       // E8FD = List："JSONPath 命中列表"语义
       { route: "/dataformat/json-path", icon: "E8FD" },
       { route: "/dataformat/xml", icon: "E8A5" },
+      { route: "/dataformat/html", icon: "E8A5" },
       // E9D9 = Diagnostic（带脉搏线的文档）：接口文档"体检"语义
       { route: "/dataformat/openapi", icon: "E9D9" },
       { route: "/dataformat/sql", icon: "E7C3" },

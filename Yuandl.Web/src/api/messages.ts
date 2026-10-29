@@ -73,6 +73,10 @@ export const HostMessageNames = {
   ViteScaffoldLog: "vitescaffold.log",
   /** 宿主回推：Vite 项目搭建终态。payload: `ViteScaffoldDonePayload` */
   ViteScaffoldDone: "vitescaffold.done",
+  /** 宿主回推：依赖安装日志一行（#12）。payload: `DependencyLogPayload` */
+  DependencyLog: "dependency.log",
+  /** 宿主回推：依赖安装终态（#12）。payload: `DependencyDonePayload` */
+  DependencyDone: "dependency.done",
   /**
    * 前端上报：主题已切换。payload: `ThemeChangedPayload`
    *

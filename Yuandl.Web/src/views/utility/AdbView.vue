@@ -25,6 +25,7 @@ import {
 } from "@element-plus/icons-vue";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { onHostEvent, formatHostError } from "@/api/bridge";
+import { ensureDependencies } from "@/composables/useDependencyGuard";
 import PageSkeleton from "@/components/PageSkeleton.vue";
 import RowActionMenu, { type RowActionItem } from "@/components/RowActionMenu.vue";
 import { useFirstLoad } from "@/composables/useFirstLoad";
@@ -361,6 +362,10 @@ async function onInstallEnvironment(): Promise<void> {
 
 /** 响应刷新设备事件。 */
 async function onRefreshDevices(): Promise<void> {
+  // 缺依赖引导（B3 #12）：设备列表需要 adb，缺失时先弹引导
+  if (!(await ensureDependencies(["adb"]))) {
+    return;
+  }
   try {
     const res = await hostApi.adb.refreshDevices();
     state.devices = res.devices;

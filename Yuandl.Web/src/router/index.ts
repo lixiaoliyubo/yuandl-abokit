@@ -212,6 +212,13 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'dataformatXml', icon: 'Tickets' },
   },
   {
+    // HTML 格式化（B3 #7）：自写 tokenizer，美化/压缩/校验
+    path: '/dataformat/html',
+    name: 'dataformat-html',
+    component: () => import('@/views/dataformat/HtmlFormatView.vue'),
+    meta: { titleKey: 'dataformatHtml', icon: 'Tickets' },
+  },
+  {
     // OpenAPI / Swagger v2+v3 解析归一：接口列表 + 参数/请求体/响应/cURL + 导出 MD
     path: '/dataformat/openapi',
     name: 'dataformat-openapi',

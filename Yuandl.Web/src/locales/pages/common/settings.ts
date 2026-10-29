@@ -43,6 +43,9 @@ const zh = {
     enableDiagnostics: "记录诊断日志",
     enableDiagnosticsDesc:
       "写入启动状态与桥接消息日志，排障时用；关掉可减少磁盘写入。",
+    dependencyWebsiteOnly: "缺依赖时只给官网链接",
+    dependencyWebsiteOnlyDesc:
+      "开启后，缺依赖引导弹窗不再提供「一键安装（winget）」，只保留官网下载页入口；适合企业/离线环境。",
   },
   appearance: {
     fontSize: "字号 {size}px",
@@ -282,6 +285,9 @@ const en: PageMessages<typeof zh> = {
     enableDiagnostics: "Record diagnostic logs",
     enableDiagnosticsDesc:
       "Writes startup state and bridge message logs — useful when troubleshooting; turning it off reduces disk writes.",
+    dependencyWebsiteOnly: "Official website links only for missing dependencies",
+    dependencyWebsiteOnlyDesc:
+      "When enabled, the missing-dependency dialog hides \"Install via winget\" and keeps only the official download page link; suitable for corporate/offline machines.",
   },
   appearance: {
     fontSize: "Font size {size}px",

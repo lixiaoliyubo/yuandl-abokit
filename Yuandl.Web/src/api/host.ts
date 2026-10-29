@@ -213,6 +213,8 @@ import type {
   ViteScaffoldEnvResult,
   ViteScaffoldRequestDto,
   ViteScaffoldStartedDto,
+  DependencyProbeResultDto,
+  DependencyStartedDto,
 } from "@/types/host";
 import type {
   AdbApkPayload,
@@ -4578,5 +4580,40 @@ export const viteScaffold = {
   /** 取消进行中的搭建（宿主会结束子进程树并回滚目录） */
   async cancel(): Promise<{ ok: boolean }> {
     return invokeDomain("native", "ViteScaffoldCancel", [], 15_000);
+  },
+};
+
+/* ============ 外部依赖统一探测与安装引导（NativeBridge.Dependency.cs，B3 #12） ============ */
+
+export const dependency = {
+  /**
+   * 探测依赖（可传 id 子集；不传 = 全量）。
+   * 每个命中的依赖会起一个短版本命令（单条 8s 上限），子集探测控制在 30s 内。
+   */
+  async probe(ids?: string[]): Promise<DependencyProbeResultDto> {
+    return invokeDomain(
+      "native",
+      "DependencyProbe",
+      [ids && ids.length > 0 ? JSON.stringify(ids) : ""],
+      60_000,
+    );
+  },
+
+  /**
+   * 发起 winget 一键安装：**必须由用户在引导弹窗里明确点击后才调用**。
+   * 成功返回 taskId，日志与终态经消息通道回推（`dependency.log` / `dependency.done`）。
+   */
+  async install(id: string): Promise<DependencyStartedDto> {
+    return invokeDomain("native", "DependencyInstall", [id], 20_000);
+  },
+
+  /** 取消进行中的安装（杀 winget 进程树；taskId 传空串 = 当前任务） */
+  async installCancel(taskId = ""): Promise<{ ok: boolean }> {
+    return invokeDomain("native", "DependencyInstallCancel", [taskId], 15_000);
+  },
+
+  /** 打开某依赖的官网下载页（默认浏览器） */
+  async openDownload(id: string): Promise<{ ok: boolean }> {
+    return invokeDomain("native", "DependencyOpenDownload", [id], 15_000);
   },
 };

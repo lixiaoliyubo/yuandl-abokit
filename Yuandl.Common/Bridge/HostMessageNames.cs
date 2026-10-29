@@ -436,6 +436,18 @@ public static class HostMessageNames
     public const string ViteScaffoldDone = "vitescaffold.done";
 
     /// <summary>
+    /// 宿主回推：依赖安装日志（#12 依赖引导）。
+    /// payload: <c>{ taskId, line, level }</c>，<c>level</c> 取 <c>info</c> / <c>error</c> / <c>done</c>。
+    /// </summary>
+    public const string DependencyLog = "dependency.log";
+
+    /// <summary>
+    /// 宿主回推：依赖安装终态（#12 依赖引导）。
+    /// payload: <c>{ taskId, ok, canceled, status? }</c>（<c>status</c> 为安装后重新探测的结果，成功时带上）。
+    /// </summary>
+    public const string DependencyDone = "dependency.done";
+
+    /// <summary>
     /// 宿主回推：录屏会话的状态变化（Recorder 页，§6.65）。
     /// payload: <c>{ active, phase, elapsedSeconds, regionWidth, regionHeight, displayIndex, outputPath }</c>。
     /// </summary>

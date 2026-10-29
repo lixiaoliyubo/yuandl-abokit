@@ -63,7 +63,7 @@
  * 不给保存时自动探测：连通性由用户点「测试连接」显式触发（探测本身要真实搜一次）。
  */
 
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowRight, Check } from "@element-plus/icons-vue";
 import { useI18n } from "vue-i18n";
@@ -71,6 +71,7 @@ import { useI18n } from "vue-i18n";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { formatHostError } from "@/api/bridge";
 import { useFontStore, FONT_SCALES } from "@/stores/font";
+import { useDependencyGuard } from "@/composables/useDependencyGuard";
 import type {
   AboutInfo,
   AiConnectTestResult,
@@ -282,6 +283,12 @@ const appSettings = ref({
 
 const featureFlags = ref<Array<{ key: string; value: boolean }>>([]);
 const newFeatureKey = ref("");
+
+/* ---- 缺依赖引导「只给官网链接」开关（B3 #12） ----
+   存储在 useDependencyGuard 的 localStorage 键里（单一真相源），这里只是编辑入口。 */
+const { websiteOnly: dependencyWebsiteOnly, setWebsiteOnly } =
+  useDependencyGuard();
+watch(dependencyWebsiteOnly, (value) => setWebsiteOnly(value));
 
 /* ---- 工具路径 ---- */
 
@@ -1161,6 +1168,24 @@ function messageOf(cause: unknown): string {
               }}</span>
             </div>
             <el-switch v-model="appSettings.enableDiagnostics" />
+          </div>
+
+          <!--
+          只给官网链接（B3 #12）：缺依赖引导弹窗隐藏「一键安装（winget）」。
+          🔴 存储与 composables/useDependencyGuard.ts 共用同一份 localStorage 键
+             （yd.deps.websiteOnly.v1，单一真相源）—— 不进 appsettings，
+             弹窗要在任意页面即时生效，走宿主配置往返反而绕。
+        -->
+          <div class="settings__row">
+            <div class="settings__row-main">
+              <span class="settings__row-label">{{
+                t("pages.settings.app.dependencyWebsiteOnly")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.app.dependencyWebsiteOnlyDesc")
+              }}</span>
+            </div>
+            <el-switch v-model="dependencyWebsiteOnly" />
           </div>
         </div>
       </el-card>

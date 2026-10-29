@@ -14,6 +14,7 @@ import { useI18n } from 'vue-i18n'
 import { hostApi, isHostAvailable, onHostEvent, viteScaffold } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import { HostMessageNames } from '@/api/messages'
+import { ensureDependencies } from '@/composables/useDependencyGuard'
 import type {
   ViteScaffoldDonePayload,
   ViteScaffoldEnvResult,
@@ -212,6 +213,13 @@ async function start(): Promise<void> {
     if (!isHostAvailable()) {
       ElMessage.warning(t('pages.viteScaffold.hostUnavailable'))
     }
+    return
+  }
+
+  // 缺依赖引导（B3 #12）：node 必需；包管理器至少要有一个（用户选中的那个优先检查）。
+  const depsReady = await ensureDependencies(['node'])
+    && await ensureDependencies([packageManager.value])
+  if (!depsReady) {
     return
   }
 
