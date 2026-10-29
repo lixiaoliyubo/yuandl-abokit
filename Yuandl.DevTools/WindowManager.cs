@@ -21,6 +21,16 @@ internal sealed class WindowManager : IDisposable
     private readonly List<MainWindow> _windows = [];
 
     /// <summary>
+    /// 最后一个窗口被关闭（不是隐藏到托盘）后触发。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 必须存在：<see cref="App.ShutdownMode"/> 是
+    /// <c>OnExplicitShutdown</c>（常驻型应用），**窗口全关也不会退出进程**。
+    ///    所以「关闭即退出」不能只靠窗口自己关掉，还得有人在这里补一次退出。
+    /// </remarks>
+    public event Action? AllClosed;
+
+    /// <summary>
     /// 某窗口首次隐藏到托盘时调用（由 App 弹气泡提示 —— 托盘是应用级资源）。
     /// </summary>
     private readonly Action _onWindowHiddenToTray;
@@ -114,5 +124,12 @@ internal sealed class WindowManager : IDisposable
         _windows.Remove(window);
 
         StartupDiagnostics.Write($"[窗口] 关闭，剩余 {_windows.Count} 个");
+
+        // 退出流程自己关的窗口也会走到这里（Dispose → CloseForExit），
+        // 是否真的退出由 App 判定（它有 _exiting 守卫）。
+        if (_windows.Count == 0)
+        {
+            AllClosed?.Invoke();
+        }
     }
 }

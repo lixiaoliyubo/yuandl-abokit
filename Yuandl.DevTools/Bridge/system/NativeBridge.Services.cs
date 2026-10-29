@@ -987,6 +987,11 @@ public sealed partial class NativeBridge
         Emit($"=== Yuandl.DevTools selftest {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===");
         Emit($"[env] x64={Environment.Is64BitProcess} elevated={ElevationHelper.IsElevated()}");
 
+        // 关闭行为：点关闭是「最小化到托盘」还是「真正退出」——宿主读到的真实值。
+        // 之前这个开关只有前端在保存、宿主从不读取，于是怎么切都是常驻（进程关不掉）。
+        Emit($"[exit] minimizeToTrayOnClose={Yuandl.DevTools.MainWindow.MinimizeToTrayOnClose()}"
+            + $"（false=点关闭即退出进程，true=最小化到托盘常驻）");
+
         // ---- 1) 计划任务：COM 枚举 ----
         try
         {

@@ -136,4 +136,30 @@ public static class AppLog
             // 日志初始化失败不影响应用启动
         }
     }
+
+    /// <summary>
+    /// 关闭日志：flush 异步 target 并释放文件句柄。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 🔴 进程退出前必须调用 —— NLog 的异步 target 有内存队列，不 flush 的话
+    /// 退出瞬间队列里未落盘的日志直接丢失（而退出期的日志恰恰是排障最需要的）；
+    /// 文件句柄也可能短暂残留，导致下一次启动 / 发布时日志文件被占用。
+    /// </para>
+    /// <para>
+    /// 失败一律吞掉：退出流程不该被日志卡住（日志故障不应升级成进程故障）。
+    /// </para>
+    /// </remarks>
+    public static void Shutdown()
+    {
+        try
+        {
+            // LogManager.Shutdown = flush（默认等 15 秒）+ 关闭所有 target + 释放句柄
+            LogManager.Shutdown();
+        }
+        catch
+        {
+            // 日志关闭失败不影响退出
+        }
+    }
 }

@@ -7,6 +7,7 @@ using Yuandl.Services.Data;
 using Yuandl.Services.DatabaseSync;
 using Yuandl.Services.Config;
 using Yuandl.Platform.Shell;
+using Yuandl.Common.Logging;
 using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools;
@@ -166,6 +167,7 @@ public partial class App : Application
         DispatcherUnhandledException += OnDispatcherUnhandledException;
 
         _windows = new WindowManager(ShowTrayHintOnce);
+        _windows.AllClosed += OnAllWindowsClosed;
         SetupShellCapabilities();
 
         // 首个窗口（原生壳先行）
@@ -390,7 +392,66 @@ public partial class App : Application
         _windows?.Dispose();
         _messageWindow?.Dispose();
 
+        // 🔴 日志必须在「窗口与 WebView2 全部释放之后、Shutdown 之前」关闭：
+        //    flush 掉异步队列里未落盘的日志（退出期的记录是排障关键），并释放文件句柄。
+        AppLog.Shutdown();
+
+        StartupDiagnostics.Write("[退出] 资源已释放，调用 Shutdown");
         Shutdown();
+
+        // 🔴 兜底：Shutdown 只是"请求"——只要还有一个前台线程（或某个非托管组件
+        //    在自己的清理里卡住），进程就会永远挂在任务管理器里，表现为"应用关了但
+        //    进程结束不掉"，下一次发布直接被自己锁住 DLL。这里给一个 5 秒的硬闸：
+        //    正常退出时进程已经没了，这条永远不会执行；真卡住时才兜底强杀。
+        //    用线程池延时（不是 UI 计时器），避免它自己成为"卡住的原因"。
+        //    5 秒（而非 3 秒）：给 WebView2 子进程退出与慢磁盘上的句柄释放留足余量，
+        //    避免把「正常但偏慢的退出」误杀。
+        _ = Task.Delay(TimeSpan.FromSeconds(5))
+            .ContinueWith(
+                _ =>
+                {
+                    StartupDiagnostics.Write("[退出] 兜底强制结束进程（Shutdown 后 5 秒仍未退出）");
+
+                    // 🔴 用 Kill（= TerminateProcess）而不是 Environment.Exit：
+                    //    Exit 还会再跑一遍 finalizer 与**本机 DLL 的 DllMain 卸载**，
+                    //    卡住的往往正是这一步 —— 结果是任务管理器里永远躺着一个
+                    //    56KB、0 线程、谁都结束不掉的"僵尸"（本次现场 PID 24480 就是）。
+                    //    Kill 在内核层立即终止，不跑任何卸载逻辑，不会留下空壳。
+                    System.Diagnostics.Process.GetCurrentProcess().Kill();
+                },
+                TaskScheduler.Default);
+    }
+
+    /// <summary>
+    /// 最后一个窗口被关闭（不是藏到托盘）后调用 —— 「关闭即退出」的落地处。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 🔴 <b>为什么必须有这一层</b>：<see cref="ShutdownMode"/> 是
+    /// <c>OnExplicitShutdown</c>，窗口关到 0 个进程**照样活着**（托盘与热键还要工作）。
+    ///    所以「点关闭就退出」= 窗口真关 + 这里补一次 <see cref="ExitApplication"/>。
+    /// </para>
+    /// <para>
+    /// 两个守卫缺一不可：
+    /// <list type="bullet">
+    /// <item><c>_exiting</c>：退出流程自己会关窗口（<c>WindowManager.Dispose</c>），
+    ///    不守卫就会重入 <see cref="ExitApplication"/>；</item>
+    /// <item><c>MinimizeToTrayOnClose()</c>：开关是「最小化到托盘」时不退出 ——
+    ///    关掉最后一个窗口只是收起来，热键还要能唤出。</item>
+    /// </list>
+    /// </para>
+    /// </remarks>
+    private void OnAllWindowsClosed()
+    {
+        // 🔴 必须写全名：`Application.MainWindow` 是 WPF 自带的 Window 属性，
+        //    在 App 内部裸写 `MainWindow` 会解析成它（编译报"Window 未包含该方法"）。
+        if (_exiting || Yuandl.DevTools.MainWindow.MinimizeToTrayOnClose())
+        {
+            return;
+        }
+
+        StartupDiagnostics.Write("[退出] 最后一个窗口已关闭，配置=关闭即退出");
+        ExitApplication();
     }
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

@@ -215,14 +215,54 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 工具集是常驻型应用（全局热键唤出），真正的退出入口放在托盘菜单 ——
     /// 首次隐藏时弹一次气泡提示，避免用户以为"点了关闭程序却还在跑"而困惑。
     /// </remarks>
-    private void OnCloseClick(object sender, RoutedEventArgs e) => HideToTray();
+    /// <summary>
+    /// 标题栏关闭按钮：走统一关闭流程（<see cref="OnClosing"/>），由配置决定
+    /// 是「最小化到托盘」还是「真正关闭」。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 不要在这里直接 <c>HideToTray()</c>：绕开 <see cref="OnClosing"/> 会让
+    ///    「关闭即退出」这一开关在标题栏按钮上失效（Alt+F4 生效、点 X 不生效），
+    ///    两条路径行为不一致最难排查。
+    /// </remarks>
+    private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
 
     /// <summary>
-    /// 拦住关闭请求（含 Alt+F4）：未显式请求退出时一律转为最小化到托盘。
+    /// 关闭窗口是否转为最小化到托盘（读 <c>appsettings.json</c> 的 <c>App.minimizeToTrayOnClose</c>）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 🔴 **每次关闭都现读**：设置页改完立刻生效，不必重启应用。关闭是低频动作，
+    ///    一次文件读取的开销可以忽略。
+    /// </para>
+    /// <para>
+    /// 该开关此前**只有前端在保存，宿主从未读取** —— 于是无论怎么切都是「点关闭
+    /// 进程常驻」。开发期最难受的正是这一点：以为关掉了，发布时 DLL 却被自己锁住。
+    /// </para>
+    /// <para>
+    /// 读不到 / 值非法时回 <c>true</c>（保持成品的常驻行为，不因为配置损坏就改变退出语义）。
+    /// </para>
+    /// </remarks>
+    internal static bool MinimizeToTrayOnClose()
+    {
+        try
+        {
+            System.Text.Json.Nodes.JsonNode? node =
+                Yuandl.Services.Config.AppSettingsStore.ReadSection("App")?["minimizeToTrayOnClose"];
+            bool? value = node?.GetValue<bool>();
+            return value ?? true;
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// 拦住关闭请求（含 Alt+F4）：按配置决定是最小化到托盘还是真关。
     /// </summary>
     protected override void OnClosing(CancelEventArgs e)
     {
-        if (!_exitRequested)
+        if (!_exitRequested && MinimizeToTrayOnClose())
         {
             e.Cancel = true;
             HideToTray();
@@ -872,17 +912,15 @@ public partial class MainWindow : Window, IShellWindowActions
         //    F12 了 —— 也就是说「关掉浏览器行为」顺手把开发者工具也关掉了。
         //    这里用 AcceleratorKeyPressed 单独把它接回来（F11 / F12 / Ctrl+Shift+I 三个入口），
         //    既保住桌面程序的快捷键约定，又能随时开控制台排查前端问题。
-        //    ⚠️ 只在 Debug 构建生效：Release 包不给终端用户开调试入口。
-#if DEBUG
+        //    ⚠️ 开发期：Release 包同样注册（右键菜单里的「开发者工具」要能用）。
+        //       对外正式发布前，把本段与 `DevToolsRequest` 分支一起包回 `#if DEBUG`。
         core.Settings.AreDevToolsEnabled = true;
         WebView.KeyDown += OnWebViewKeyDown;
         // 预览事件：WebView2 把子窗口的按键吞在自己的 HwndHost 里，
         // 命中窗口级的 PreviewKeyDown 才能拿到（KeyDown 常常收不到）。
         PreviewKeyDown += OnWindowPreviewKeyDown;
-#endif
     }
 
-#if DEBUG
     /// <summary>
     /// 开发期快捷键：F11 / F12 / Ctrl+Shift+I 打开 WebView2 开发者工具。
     /// </summary>
@@ -899,7 +937,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 显式调 API 才不会依赖内置行为。
     /// </para>
     /// <para>
-    /// ⚠️ 只在 Debug 构建生效：Release 包不给终端用户开调试入口。
+    /// ⚠️ 开发期 Release 构建同样生效；对外正式发布前请包回 <c>#if DEBUG</c>。
     /// </para>
     /// </remarks>
     private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
@@ -956,7 +994,6 @@ public partial class MainWindow : Window, IShellWindowActions
             StartupDiagnostics.Write($"打开开发者工具失败：{ex.GetType().Name}: {ex.Message}");
         }
     }
-#endif
 
     /// <summary>
     /// 按域注册宿主对象，并接入消息通道。
@@ -1128,9 +1165,8 @@ public partial class MainWindow : Window, IShellWindowActions
                 break;
 
             case HostMessageNames.DevToolsRequest:
-#if DEBUG
+                // 开发期：不限构建配置（见 ConfigureCoreWebView2 的说明）
                 OpenDevTools();
-#endif
                 break;
 
             case HostMessageNames.ReloadRequest:
@@ -1393,6 +1429,18 @@ public partial class MainWindow : Window, IShellWindowActions
         // 还原 WebView2 子窗口的窗口过程（必须在窗口销毁前解绑）
         _resizeBorder?.Dispose();
         _resizeBorder = null;
+
+        // 🔴 显式释放 WebView2 控件：CoreWebView2Controller 持有浏览器进程句柄与
+        //    用户数据目录锁，WPF 窗口关闭**不会**自动 Dispose 它 —— 全靠 GC 终结的话
+        //    顺序不可控，正是「窗口关了进程还在 / UDF 被锁」的来源之一。
+        try
+        {
+            WebView.Dispose();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"[窗口] 释放 WebView2 失败（已忽略）：{ex.Message}");
+        }
 
         base.OnClosed(e);
     }
