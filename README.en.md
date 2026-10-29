@@ -139,6 +139,18 @@ dotnet publish Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 ^
 
 > Note: releases of a private repository cannot be read via the anonymous API (Gitee returns 404), so in-app update checks require a public repository or manual downloads.
 
+**Workaround: `dotnet restore` fails with `Value cannot be null. (Parameter 'path1')`**
+
+In some environments restore aborts inside the `_GetRestoreSettings` target of `NuGet.targets` (reproduced from both Git Bash and cmd, with SDK 8.0.403 and 10.0.401 alike; overriding `TMP`/`TEMP`/`HOME`/`APPDATA`/`DOTNET_CLI_HOME`/`RestorePackagesPath`/`RestoreRootConfigDirectory` makes no difference), while `--no-restore` builds fine. A `-r win-x64` publish then fails with `NETSDK1047` (the assets file has no win-x64 target). Produce an equivalent package as follows:
+
+1. `dotnet publish Yuandl.DevTools\Yuandl.DevTools.csproj -c Release --no-restore --self-contained false -p:WebBuildEnabled=false -o <temp-dir>` (**without `-r`**)
+2. Use the existing `publish/win-x64` as the base and overwrite its `Yuandl.*.dll` / `.pdb` files (all business code lives there)
+3. Copy any managed DLL present in the temp dir but missing from the base, and inject their `libraries` / `targets` entries from the temp `deps.json` into the base `deps.json`
+4. **Keep the native DLLs** in the base (`WebView2Loader.dll`, `e_sqlite3.dll`, `OpenCvSharpExtern.dll`, `opencv_videoio_ffmpeg4100_64.dll`, `Microsoft.Data.SqlClient.SNI.dll`) and the apphost `exe` — they only ship with RID-specific output
+5. Verify: every file referenced by `deps.json` exists, and `Yuandl.DevTools.exe --selftest` ends with the line stating the run did not crash
+
+> Entries in `deps.json` must match the actual files; otherwise the app fails at runtime with missing assemblies. Always use this flow after adding a NuGet reference.
+
 ## Contributing
 
 1. Fork and create a branch

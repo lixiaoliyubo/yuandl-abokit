@@ -196,6 +196,18 @@ dotnet publish Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 ^
 
 > 说明：私有仓库的 Release 无法通过匿名 API 读取（Gitee 对私有仓库返回 404），客户端内自动更新需依赖公开仓库或用户手动下载 Release 包。
 
+**故障绕行：`dotnet restore` 报 `Value cannot be null. (Parameter 'path1')`**
+
+部分环境下 restore 会在 `NuGet.targets` 的 `_GetRestoreSettings` 目标上直接失败（实测 Git Bash 与 cmd 均复现，8.0.403 与 10.0.401 SDK 同样如此；覆盖 `TMP`/`TEMP`/`HOME`/`APPDATA`/`DOTNET_CLI_HOME`/`RestorePackagesPath`/`RestoreRootConfigDirectory` 均无效），而 `--no-restore` 编译完全正常。此时带 `-r win-x64` 的 publish 会因 `NETSDK1047`（资产文件没有 win-x64 目标）失败。可按下列步骤产出等价发布包：
+
+1. `dotnet publish Yuandl.DevTools\Yuandl.DevTools.csproj -c Release --no-restore --self-contained false -p:WebBuildEnabled=false -o <临时目录>`（**不带 `-r`**）
+2. 以现有 `publish/win-x64` 为基底，覆盖其中的 `Yuandl.*.dll` 与 `.pdb`（业务代码全在这里）
+3. 把临时目录中「基底目录没有的托管 dll」补进基底，并把它们的 `libraries` / `targets` 条目从临时目录的 `deps.json` 注入基底的 `deps.json`
+4. **保留基底的原生 dll**（`WebView2Loader.dll`、`e_sqlite3.dll`、`OpenCvSharpExtern.dll`、`opencv_videoio_ffmpeg4100_64.dll`、`Microsoft.Data.SqlClient.SNI.dll`）与 apphost `exe` —— 它们只出现在带 RID 的产物里
+5. 校验：`deps.json` 引用的文件全部存在，且 `Yuandl.DevTools.exe --selftest` 输出以「能读到这一行说明全程未崩溃」结束
+
+> `deps.json` 里登记的库与实际目录必须一致，否则运行期会出现「找不到程序集」。新增 NuGet 引用后务必走这条流程补齐。
+
 ## 参与贡献
 
 1. Fork 本仓库并新建分支
