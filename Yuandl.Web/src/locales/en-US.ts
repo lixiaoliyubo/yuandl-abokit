@@ -71,6 +71,8 @@ export default {
       selectAll: "Select all",
       reload: "Reload page",
       devtools: "Developer tools",
+      /** Shown when paste is used on a read-only target */
+      notEditable: "This is not an input field, so nothing can be pasted here",
     },
     /**
      * Native shell text (WPF title-bar buttons / tray menu / status bar).

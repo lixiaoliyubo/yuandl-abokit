@@ -25,7 +25,9 @@ import { translate } from "@/locales";
  *
  *   3. **右键菜单**：WebView2 默认弹的是**浏览器菜单**（返回 / 重新加载 / 另存为 /
  *      打印 / 检查）。桌面应用该有的是「剪切 / 复制 / 粘贴 / 全选」。宿主侧关掉默认
- *      菜单后，由 `AppContextMenu.vue` 渲染自己的菜单，能力就这四项。
+ *      菜单后，由 `AppContextMenu.vue` 渲染自己的菜单；另有「刷新页面 / 开发者工具」
+ *      两项页面动作。开发期走「全功能开放」（见 `isContextMenuFullAccess`），
+ *      六项恒显示、恒可点，不按目标裁剪。
  *
  *   4. **Ctrl+A**：只在内容区（输入框 / 代码 / 结果 / 表格单元格）放行，
  *      在侧栏、页头、按钮上按下一律无效（外壳本来就不可选中，选中框不该闪一下）。
@@ -282,6 +284,53 @@ function selectAll(node: HTMLElement): void {
 }
 
 /* -------------------------------------------------------------------------- */
+/* 开发期：全功能开放                                                            */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * 「右键全部功能开放」开关的存储键（localStorage，跨会话记住）。
+ *
+ * 取值同 `CONTEXT_MENU_KEY`：只有显式的 `'off'` 关闭，其余（含未设置）视为开启。
+ * 稳定之后只要把它置为 `'off'`，菜单就回到「按目标裁剪 + 无选区置灰」的成品行为，
+ * 不用改代码。
+ */
+const CONTEXT_MENU_FULL_KEY = "yd-context-menu-full";
+
+/**
+ * 右键菜单是否「全功能开放」（**当前默认开启**：项目处于开发阶段）。
+ *
+ * 开启时菜单恒为六项（剪切 / 复制 / 粘贴 / 全选 / 刷新页面 / 开发者工具），
+ * 且一律可点 —— 不按「是否在内容区」「是否可编辑」「有没有选区」裁剪或置灰。
+ * 开发期要的就是「哪儿都能右键、点了一定有用」：排查一个只读面板里的报错文本时，
+ * 目标既不是 input 也没有选区，按成品规则菜单会只剩两项，最需要的复制反而不在。
+ */
+export function isContextMenuFullAccess(): boolean {
+  try {
+    return window.localStorage.getItem(CONTEXT_MENU_FULL_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * 设置「全功能开放」开关。
+ *
+ * 仅由开发/调试入口调用；发布前调 `setContextMenuFullAccess(false)` 即可恢复成品行为。
+ */
+export function setContextMenuFullAccess(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(CONTEXT_MENU_FULL_KEY, enabled ? "on" : "off");
+  } catch {
+    /* 存储不可用 → 仅当前会话生效 */
+  }
+}
+
+/** 提示「这个位置不能写入」（走词条，跟随当前语言） */
+function notifyNotEditable(): void {
+  ElMessage.info(translate("shell.contextMenu.notEditable"));
+}
+
+/* -------------------------------------------------------------------------- */
 /* 菜单动作                                                                    */
 /* -------------------------------------------------------------------------- */
 
@@ -314,11 +363,21 @@ export async function runContextMenuAction(
     return;
   }
 
+  const full = isContextMenuFullAccess();
+
   switch (action) {
     case "copy": {
       const text = selectionText(node);
       if (text) {
         await writeClipboard(text);
+        return;
+      }
+      // 全开放模式下退化为「复制右键处元素的文本」——没选区时点复制不该毫无反应
+      if (full) {
+        const fallback = node.innerText?.trim();
+        if (fallback) {
+          await writeClipboard(fallback);
+        }
       }
       return;
     }
@@ -330,14 +389,23 @@ export async function runContextMenuAction(
       if (!(await writeClipboard(text))) {
         return;
       }
-      insertText(node, "");
+      // 只读位置删不掉原文：已经复制成功，静默收尾（提示会打断连续的复制动作）
+      if (isEditable(node)) {
+        insertText(node, "");
+      }
       return;
     }
     case "paste": {
       const text = await readClipboard();
-      if (text) {
-        insertText(node, text);
+      if (!text) {
+        return;
       }
+      // insertText 对不可编辑的元素是静默无效的，这里必须显式告诉用户一次
+      if (!isEditable(node)) {
+        notifyNotEditable();
+        return;
+      }
+      insertText(node, text);
       return;
     }
     case "selectAll":
@@ -547,56 +615,60 @@ function onContextMenu(event: MouseEvent): void {
   const node = raw instanceof Element ? (raw as HTMLElement) : null;
   const inContent = node !== null && isContent(node);
   const editable = node !== null && isEditable(node);
+  const full = isContextMenuFullAccess();
 
   const items: ContextMenuItem[] = [];
 
   // 🔴 菜单项文案走词条（`shell.contextMenu.*`）：右键菜单在每次弹出时构造，
   //    用 `translate()` 按**当前**语言取值，切语言后再右键即是新语言。
-  if (inContent) {
+  //
+  // 🔴 全开放模式（开发期，见 `isContextMenuFullAccess`）：四项文本动作**恒全部
+  //    出现、恒可点**，不再看 inContent / editable / hasSelection。
+  //    成品行为仍保留在 else 分支里，开关一关就自动回到裁剪逻辑。
+  if (full || editable) {
+    const hasSelection = node !== null && selectionText(node).length > 0;
+    items.push(
+      {
+        action: "cut",
+        label: translate("shell.contextMenu.cut"),
+        shortcut: "Ctrl+X",
+        disabled: full ? false : !hasSelection,
+      },
+      {
+        action: "copy",
+        label: translate("shell.contextMenu.copy"),
+        shortcut: "Ctrl+C",
+        disabled: full ? false : !hasSelection,
+      },
+      {
+        action: "paste",
+        label: translate("shell.contextMenu.paste"),
+        shortcut: "Ctrl+V",
+        disabled: false,
+      },
+      {
+        action: "selectAll",
+        label: translate("shell.contextMenu.selectAll"),
+        shortcut: "Ctrl+A",
+        disabled: false,
+      },
+    );
+  } else if (inContent) {
     const hasSelection = selectionText(node!).length > 0;
-    if (editable) {
-      items.push(
-        {
-          action: "cut",
-          label: translate("shell.contextMenu.cut"),
-          shortcut: "Ctrl+X",
-          disabled: !hasSelection,
-        },
-        {
-          action: "copy",
-          label: translate("shell.contextMenu.copy"),
-          shortcut: "Ctrl+C",
-          disabled: !hasSelection,
-        },
-        {
-          action: "paste",
-          label: translate("shell.contextMenu.paste"),
-          shortcut: "Ctrl+V",
-          disabled: false,
-        },
-        {
-          action: "selectAll",
-          label: translate("shell.contextMenu.selectAll"),
-          shortcut: "Ctrl+A",
-          disabled: false,
-        },
-      );
-    } else {
-      items.push(
-        {
-          action: "copy",
-          label: translate("shell.contextMenu.copy"),
-          shortcut: "Ctrl+C",
-          disabled: !hasSelection,
-        },
-        {
-          action: "selectAll",
-          label: translate("shell.contextMenu.selectAll"),
-          shortcut: "Ctrl+A",
-          disabled: false,
-        },
-      );
-    }
+    items.push(
+      {
+        action: "copy",
+        label: translate("shell.contextMenu.copy"),
+        shortcut: "Ctrl+C",
+        disabled: !hasSelection,
+      },
+      {
+        action: "selectAll",
+        label: translate("shell.contextMenu.selectAll"),
+        shortcut: "Ctrl+A",
+        disabled: false,
+      },
+    );
   }
 
   // 页面动作恒在末尾：与上面的文本动作之间画一条分隔线
@@ -617,7 +689,9 @@ function onContextMenu(event: MouseEvent): void {
     },
   );
 
-  target = inContent ? node : null;
+  // 全开放模式下任何右键处都作为动作落点（复制该处文本、全选该处内容），
+  // 成品行为只认内容区，避免在侧栏 / 页头上误触发选中。
+  target = full || inContent ? node : null;
   state.items = items;
   state.x = event.clientX;
   state.y = event.clientY;

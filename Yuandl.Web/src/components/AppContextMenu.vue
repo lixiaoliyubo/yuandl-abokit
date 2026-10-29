@@ -17,6 +17,10 @@ import {
  * · **页面动作**：刷新页面（F5）/ 开发者工具（F12）—— 任何位置都出现，
  *   包括侧栏、页头、空白处。排查问题时最需要刷新，兜底菜单就该处处可用。
  *
+ * ⚠️ **开发期「全功能开放」**：`isContextMenuFullAccess()` 返回 true（默认）时，
+ *    上面的裁剪与置灰全部跳过 —— 六项恒显示、恒可点，右键处元素一律当作动作
+ *    落点。项目稳定后把 `yd-context-menu-full` 置为 `'off'` 即回到成品行为。
+ *
  * · 全局只挂一个实例（App.vue），状态在 `composables/desktopShell.ts`。
  */
 const menuRef = ref<HTMLElement | null>(null)

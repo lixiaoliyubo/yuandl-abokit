@@ -84,7 +84,8 @@ function tabTitle(path: string): string {
  *    这里用 `te()` 探测而不是维护白名单：新增描述词条后自动生效。
  */
 const pageDescription = computed<string>(() => {
-  const meta = router.resolve(route.path).meta as { titleKey?: string } | undefined;
+  const meta = router.resolve(route.path).meta as
+    { titleKey?: string } | undefined;
   const key = meta?.titleKey;
   if (!key) return "";
   const fullKey = `pages.homeCardDesc.${key}`;
@@ -914,59 +915,59 @@ async function onToggleFavorite(): Promise<void> {
 
       <!-- 工作区：侧栏 + 内容（标题栏之下） -->
       <el-container class="shell__workspace">
-      <!--
+        <!--
       侧边菜单（原为宿主 WPF TreeView，现由前端接管）。
       🔴 宽度消费 --yd-aside-width（220px）—— 该 token 曾长期"无消费方"，
          正是为这次接管预留的。
     -->
-      <el-aside
-        class="shell__aside"
-        :class="{ 'is-collapsed': asideCollapsed }"
-        :width="
-          asideCollapsed
-            ? 'var(--yd-aside-collapsed-width)'
-            : 'var(--yd-aside-width)'
-        "
-      >
-        <!--
+        <el-aside
+          class="shell__aside"
+          :class="{ 'is-collapsed': asideCollapsed }"
+          :width="
+            asideCollapsed
+              ? 'var(--yd-aside-collapsed-width)'
+              : 'var(--yd-aside-width)'
+          "
+        >
+          <!--
         侧栏顶部：搜索框（取代原「YD / Yuandl 工具箱」品牌区）。
         🔴 品牌字样已移除 —— 窗口标题栏与「关于」页已是更强的品牌落点，
            侧栏顶部是**最高价值的操作位**，用于菜单检索比重复品牌名更有用。
         🔴 折叠态整个搜索区隐藏 —— 64px 放不下输入框，硬塞会变成一条不可用的缝。
       -->
-        <div v-show="!asideCollapsed" class="shell__search">
-          <el-input
-            ref="searchInputRef"
-            v-model="searchKeyword"
-            class="shell__search-input"
-            clearable
-            :placeholder="t('shell.searchPlaceholder')"
-            :aria-label="t('shell.searchAriaLabel')"
-            @keydown.enter.prevent="openFirstHit"
-          >
-            <template #prefix>
-              <span class="yd-glyph shell__search-glyph">&#xE721;</span>
-            </template>
-          </el-input>
-        </div>
-
-        <el-scrollbar class="shell__nav-scroll">
-          <!-- 菜单结构来自前端常量，不会加载失败；只剩「空」与「搜索无结果」两种提示 -->
-          <div v-if="nav.groups.length === 0" class="shell__nav-hint">
-            {{ t("shell.nav.empty") }}
+          <div v-show="!asideCollapsed" class="shell__search">
+            <el-input
+              ref="searchInputRef"
+              v-model="searchKeyword"
+              class="shell__search-input"
+              clearable
+              :placeholder="t('shell.searchPlaceholder')"
+              :aria-label="t('shell.searchAriaLabel')"
+              @keydown.enter.prevent="openFirstHit"
+            >
+              <template #prefix>
+                <span class="yd-glyph shell__search-glyph">&#xE721;</span>
+              </template>
+            </el-input>
           </div>
 
-          <!-- 搜索无结果（区别于「菜单本身为空」） -->
-          <div v-else-if="searchMissed" class="shell__nav-hint">
-            <p class="shell__nav-hint-line">
-              {{ t("shell.searchEmpty", { keyword: searchKeyword.trim() }) }}
-            </p>
-            <el-button text size="small" @click="clearSearch">{{
-              t("shell.nav.clearSearch")
-            }}</el-button>
-          </div>
+          <el-scrollbar class="shell__nav-scroll">
+            <!-- 菜单结构来自前端常量，不会加载失败；只剩「空」与「搜索无结果」两种提示 -->
+            <div v-if="nav.groups.length === 0" class="shell__nav-hint">
+              {{ t("shell.nav.empty") }}
+            </div>
 
-          <!--
+            <!-- 搜索无结果（区别于「菜单本身为空」） -->
+            <div v-else-if="searchMissed" class="shell__nav-hint">
+              <p class="shell__nav-hint-line">
+                {{ t("shell.searchEmpty", { keyword: searchKeyword.trim() }) }}
+              </p>
+              <el-button text size="small" @click="clearSearch">{{
+                t("shell.nav.clearSearch")
+              }}</el-button>
+            </div>
+
+            <!--
           🔴 `unique-opened`（手风琴）：同时至多一个分组展开，点开 A 时 B 自动收起。
              EP 的 `openMenu` 会把不在同一路径上的分组直接过滤掉，无需自己实现互斥。
              搜索态临时关掉互斥（结果横跨多组，互斥会让命中项莫名消失）。
@@ -974,109 +975,109 @@ async function onToggleFavorite(): Promise<void> {
           🔴 `:key` 用 `menuKey` 而不是单纯的折叠态：`default-openeds` 在 EP 里
              没有 watch，只有重建组件才会被重新读取（详见 `menuKey` 的注释）。
         -->
-          <el-menu
-            v-else
-            :key="menuKey"
-            :default-active="route.path"
-            :default-openeds="effectiveOpenedGroups"
-            :unique-opened="uniqueOpened"
-            :collapse="asideCollapsed"
-            class="shell__menu"
-            @select="onMenuSelect"
-            @open="onGroupOpen"
-            @close="onGroupClose"
-          >
-            <el-sub-menu
-              v-for="group in filteredGroups"
-              :key="group.groupKey"
-              :index="group.groupKey"
+            <el-menu
+              v-else
+              :key="menuKey"
+              :default-active="route.path"
+              :default-openeds="effectiveOpenedGroups"
+              :unique-opened="uniqueOpened"
+              :collapse="asideCollapsed"
+              class="shell__menu"
+              @select="onMenuSelect"
+              @open="onGroupOpen"
+              @close="onGroupClose"
             >
-              <template #title>
-                <span class="yd-glyph shell__menu-glyph">{{
-                  glyphByGroup.get(group.groupKey)
-                }}</span>
-                <!-- 分组标题按当前语言解析，切换语言即时生效 -->
-                <span class="shell__menu-group">{{
-                  groupTitle(group.groupKey)
-                }}</span>
-              </template>
-
-              <el-menu-item
-                v-for="item in group.items"
-                :key="item.route"
-                :index="item.route"
-                :class="{
-                  'is-first-hit': isSearching && item.route === firstHitRoute,
-                }"
+              <el-sub-menu
+                v-for="group in filteredGroups"
+                :key="group.groupKey"
+                :index="group.groupKey"
               >
-                <span class="yd-glyph shell__menu-glyph">{{
-                  glyphByRoute.get(item.route)
-                }}</span>
-                <!-- 菜单项标题取路由 meta.titleKey 的词条，与标签页同源 -->
-                <span class="shell__menu-item">{{
-                  routeTitle(item.route)
-                }}</span>
-              </el-menu-item>
-            </el-sub-menu>
-          </el-menu>
-        </el-scrollbar>
-        <!-- 桥接状态（原宿主底部状态点的前端等价物） -->
-        <div class="shell__status">
-          <span
-            class="shell__status-dot"
-            :class="{ 'is-on': app.hostConnected }"
-          />
-          <span class="shell__status-text">
-            {{
-              app.hostConnected
-                ? t("shell.hostConnected")
-                : t("shell.hostDisconnected")
-            }}
-          </span>
-        </div>
-      </el-aside>
-      <!--
+                <template #title>
+                  <span class="yd-glyph shell__menu-glyph">{{
+                    glyphByGroup.get(group.groupKey)
+                  }}</span>
+                  <!-- 分组标题按当前语言解析，切换语言即时生效 -->
+                  <span class="shell__menu-group">{{
+                    groupTitle(group.groupKey)
+                  }}</span>
+                </template>
+
+                <el-menu-item
+                  v-for="item in group.items"
+                  :key="item.route"
+                  :index="item.route"
+                  :class="{
+                    'is-first-hit': isSearching && item.route === firstHitRoute,
+                  }"
+                >
+                  <span class="yd-glyph shell__menu-glyph">{{
+                    glyphByRoute.get(item.route)
+                  }}</span>
+                  <!-- 菜单项标题取路由 meta.titleKey 的词条，与标签页同源 -->
+                  <span class="shell__menu-item">{{
+                    routeTitle(item.route)
+                  }}</span>
+                </el-menu-item>
+              </el-sub-menu>
+            </el-menu>
+          </el-scrollbar>
+          <!-- 桥接状态（原宿主底部状态点的前端等价物） -->
+          <div class="shell__status">
+            <span
+              class="shell__status-dot"
+              :class="{ 'is-on': app.hostConnected }"
+            />
+            <span class="shell__status-text">
+              {{
+                app.hostConnected
+                  ? t("shell.hostConnected")
+                  : t("shell.hostDisconnected")
+              }}
+            </span>
+          </div>
+        </el-aside>
+        <!--
       侧栏折叠/展开悬浮按钮。
       🔴 放在 el-aside **之外**（与内容区同级）—— 这样它不会被侧栏的 overflow:hidden
          裁掉、也不会随侧栏宽度变化而位移。用绝对定位钉在交界线上。
       🔴 触控目标 24×24 视觉 / 32×32 命中区（移动端逻辑同 44px，见媒体查询）。
     -->
-      <button
-        type="button"
-        class="shell__aside-toggle"
-        :style="{ left: `calc(var(--yd-aside-width-current) - 12px)` }"
-        :title="asideToggleLabel"
-        :aria-label="asideToggleLabel"
-        :aria-expanded="!asideCollapsed"
-        @click="toggleAside"
-      >
-        <span class="yd-glyph shell__aside-toggle-glyph">
-          {{ asideCollapsed ? "\uE76C" : "\uE76B" }}
-        </span>
-      </button>
+        <button
+          type="button"
+          class="shell__aside-toggle"
+          :style="{ left: `calc(var(--yd-aside-width-current) - 12px)` }"
+          :title="asideToggleLabel"
+          :aria-label="asideToggleLabel"
+          :aria-expanded="!asideCollapsed"
+          @click="toggleAside"
+        >
+          <span class="yd-glyph shell__aside-toggle-glyph">
+            {{ asideCollapsed ? "\uE76C" : "\uE76B" }}
+          </span>
+        </button>
 
-      <el-container class="shell__body" direction="vertical">
-        <el-header class="shell__header">
-          <!-- 已打开页面的标签页（类浏览器多标签：点击切换、可关闭） -->
-          <el-tabs
-            class="shell__page-tabs"
-            :model-value="route.path"
-            @tab-click="
-              (p: { props: { name: string | number } }) =>
-                onTabClick(p.props.name)
-            "
-            @tab-remove="closeTab"
-          >
-            <el-tab-pane
-              v-for="t in openedTabs"
-              :key="t.path"
-              :name="t.path"
-              :label="t.title"
-              :closable="t.path !== '/'"
-            />
-          </el-tabs>
+        <el-container class="shell__body" direction="vertical">
+          <el-header class="shell__header">
+            <!-- 已打开页面的标签页（类浏览器多标签：点击切换、可关闭） -->
+            <el-tabs
+              class="shell__page-tabs"
+              :model-value="route.path"
+              @tab-click="
+                (p: { props: { name: string | number } }) =>
+                  onTabClick(p.props.name)
+              "
+              @tab-remove="closeTab"
+            >
+              <el-tab-pane
+                v-for="t in openedTabs"
+                :key="t.path"
+                :name="t.path"
+                :label="t.title"
+                :closable="t.path !== '/'"
+              />
+            </el-tabs>
 
-          <!--
+            <!--
           页头操作区：收藏 + 重试连接。
           🔴 收藏显示条件由宿主给出：`known`（页面有落点）+ 非系统页（Node 组）。
           🔴 星标字形 = MDL2 E734（FavoriteStar）/ E735（FavoriteStarFill），
@@ -1084,38 +1085,38 @@ async function onToggleFavorite(): Promise<void> {
           🔴 主题 / 字号 / 语言三个全局开关已上移到窗口页眉（TitleBar.vue）：
              它们属于「全局外观与语言」，不该跟着页面级页头走。
         -->
-          <div class="shell__header-actions">
-            <el-button
-              v-if="showFavorite"
-              text
-              size="small"
-              class="shell__favorite-btn"
-              :class="{ 'is-favorited': isFavorited }"
-              :disabled="favoriteBusy || pageState?.dbAvailable === false"
-              :title="favoriteLabel"
-              :aria-label="favoriteLabel"
-              :aria-pressed="isFavorited"
-              @click="onToggleFavorite"
-            >
-              <span class="yd-glyph shell__favorite-glyph">
-                {{ isFavorited ? "\uE735" : "\uE734" }}
-              </span>
-              <span class="shell__favorite-label">{{ favoriteLabel }}</span>
-            </el-button>
+            <div class="shell__header-actions">
+              <el-button
+                v-if="showFavorite"
+                text
+                size="small"
+                class="shell__favorite-btn"
+                :class="{ 'is-favorited': isFavorited }"
+                :disabled="favoriteBusy || pageState?.dbAvailable === false"
+                :title="favoriteLabel"
+                :aria-label="favoriteLabel"
+                :aria-pressed="isFavorited"
+                @click="onToggleFavorite"
+              >
+                <span class="yd-glyph shell__favorite-glyph">
+                  {{ isFavorited ? "\uE735" : "\uE734" }}
+                </span>
+                <span class="shell__favorite-label">{{ favoriteLabel }}</span>
+              </el-button>
 
-            <el-button
-              v-if="!app.hostConnected"
-              size="small"
-              type="primary"
-              plain
-              @click="app.connectHost()"
-            >
-              {{ t("shell.retryConnect") }}
-            </el-button>
-          </div>
-        </el-header>
+              <el-button
+                v-if="!app.hostConnected"
+                size="small"
+                type="primary"
+                plain
+                @click="app.connectHost()"
+              >
+                {{ t("shell.retryConnect") }}
+              </el-button>
+            </div>
+          </el-header>
 
-        <!--
+          <!--
         内容区。
         🔴 错误兜底层**不能放进 <transition> 里**（曾经的写法）：
            `<transition mode="out-in">` 的插槽里出现两个 v-if/v-else 分支时，
@@ -1129,36 +1130,36 @@ async function onToggleFavorite(): Promise<void> {
             所有页面。此处曾踩坑，示例代码一律改用文字描述。）
         现在：兜底层与路由视图是**同级兄弟**，过渡只包路由视图本身。
       -->
-        <el-main class="shell__main">
-          <!--
+          <el-main class="shell__main">
+            <!--
             🔴 页面标题与说明已上移到窗口标题栏（TitleBar）：
                标题居中显示、说明在 hover 标题时以 tooltip 给出。
                内容区不再有独立标题条，省下一整行高度给正文。
           -->
-          <div ref="pageScrollRef" class="shell__page">
-            <!--
+            <div ref="pageScrollRef" class="shell__page">
+              <!--
             🔴 骨架屏只在「路由 chunk 正在加载」时出现，替掉空白空窗。
                骨架屏与路由视图是同级：v-if 互斥，不会同时渲染。
             -->
-            <PageSkeleton v-if="routeLoading" variant="card" :rows="4" />
-            <div v-else-if="routeError" class="shell__route-error">
-              <el-result
-                icon="error"
-                :title="t('shell.routeError.title')"
-                :sub-title="routeError"
-              >
-                <template #extra>
-                  <el-button type="primary" @click="recoverRoute">{{
-                    t("shell.routeError.reload")
-                  }}</el-button>
-                  <el-button @click="goHome">{{
-                    t("shell.routeError.home")
-                  }}</el-button>
-                </template>
-              </el-result>
-            </div>
-            <router-view v-else v-slot="{ Component }">
-            <!--
+              <PageSkeleton v-if="routeLoading" variant="card" :rows="4" />
+              <div v-else-if="routeError" class="shell__route-error">
+                <el-result
+                  icon="error"
+                  :title="t('shell.routeError.title')"
+                  :sub-title="routeError"
+                >
+                  <template #extra>
+                    <el-button type="primary" @click="recoverRoute">{{
+                      t("shell.routeError.reload")
+                    }}</el-button>
+                    <el-button @click="goHome">{{
+                      t("shell.routeError.home")
+                    }}</el-button>
+                  </template>
+                </el-result>
+              </div>
+              <router-view v-else v-slot="{ Component }">
+                <!--
             :key="route.path" 显式指定身份 —— 不依赖 vnode type 推断。
             🔴 为什么不加 mode="out-in"：并存的旧页会在新页挂载后再卸载，
                避免「等旧页动画」造成的空窗与卡死；Vditor 的销毁链很长，
@@ -1171,16 +1172,15 @@ async function onToggleFavorite(): Promise<void> {
                现在只保留 80ms 的极轻入场，离场不等待 —— 既没有叠影，
                又不会触发 Vditor 离场销毁链被下游等待导致的队列卡死。
             -->
-            <transition name="page-in">
-              <keep-alive :include="tabCacheNames">
-                <component :is="Component" :key="route.path" />
-              </keep-alive>
-            </transition>
-            </router-view>
-          </div>
-        </el-main>
-      </el-container>
-
+                <transition name="page-in">
+                  <keep-alive :include="tabCacheNames">
+                    <component :is="Component" :key="route.path" />
+                  </keep-alive>
+                </transition>
+              </router-view>
+            </div>
+          </el-main>
+        </el-container>
       </el-container>
 
       <!--
@@ -1573,9 +1573,11 @@ async function onToggleFavorite(): Promise<void> {
   //    胶囊化之后这条规则会让末项（尤其选中态）右侧明显缺一块，
   //    首项同理不对称 —— 这里把两边补回默认的 20px。
   :deep(.el-tabs__item.is-top:nth-last-child(2)) {
+    padding-right: 20px;
+  }
+  :deep(.el-tabs__item.el-tabs__item:nth-child(2)) {
     padding-left: 20px;
   }
-
   :deep(.el-tabs__item.is-top:last-child) {
     padding-right: 20px;
   }
@@ -1694,4 +1696,3 @@ async function onToggleFavorite(): Promise<void> {
   // 主题 / 字号 / 语言按钮已在页眉内，各自在 TitleBar.vue 里处理
 }
 </style>
-

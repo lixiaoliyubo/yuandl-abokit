@@ -278,6 +278,25 @@
 
 > 与 #60「Vite 一键搭建器」的分工：搭建器负责**从零建项目**，本批两个工具负责**已有项目的配置补全/规范化**，三者共享同一份模板常量，避免生成结果不一致。
 
+### 3.11 第八批增补（已确认 9 项，现有页能力扩展 —— 不新增路由，全部在已有页面内做）
+
+> 定位：不新建页面，给现有 138 页中「已有骨架但能力缺一块」的页面补齐。路由与菜单总表不变，改的是现有页面的能力。
+> 评估过程中排除的候选（与现有页完全重复，不再立项）：端口占用速查（`PortManager` 已含一键释放）、WebSocket 调试（`WsDebug`）、网络连通性（`Ping`/`PortScan`/`SocketDebug`）、环境变量编辑（`EnvVars` 已带 PATH 体检）、自启动管理（`WinStartup`）、文件编码转换（`EncodingFix`/`EncodingDetect`）、哈希/重复文件（`HashGenerator`/`HashList`/`DuplicateFiles`）、SQL 格式化/方言/连接串（`SqlFormat`/`SqlDialect`/`ConnString`）、JSON→类型（`JsonToCode` 已含 7 语言 + SQL 转 SqlSugar 实体）、图片转 Base64（`Base64Image`）、录屏 GIF（`GifRecorder`）、代码截图（`CodeShot`）、截图钉桌面（`ScreenCut` 已覆盖）、SQLite 文件浏览（数据库管理已覆盖）、Cron 解析（`CronParser`）、Unicode 查找（`CharCode`）、OCR 取字（曾用 PaddleOCRSharp，已明确裁掉不再恢复）。
+
+| # | 扩展点 | 增加什么能力 | 前端文件（改现有） | 宿主文件（改现有/新增） | 复用 | 依赖 | 复杂度 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 63 | **Mock Server 转发改写模式** | 现有规则只支持「本机假接口」；新增「**转发真实后端**」规则类型：命中后转发到真实后端并返回真实响应，可选窥视（记录请求/响应快照）与改写（替换请求头/体、响应头/体）——从造数据升级为联调中间人。🔴 仅绑 127.0.0.1，改写规则默认关闭需显式开启 | `views/network/MockServerView.vue`（规则表单加类型与转发字段、快照查看抽屉）<br>`locales/pages/network/mockServer.ts` | `Bridge/network/NativeBridge.MockServer.cs`；`Yuandl.Services` 内 Mock 服务改为 `HttpClient` 转发 + `IBridgeEventPublisher` 推快照 | 现有规则 CRUD/日志轮询/导入导出、`ApiHttpEngine`（发转发请求） | 无 | L |
+| 64 | **API 客户端 cURL 导入与历史回放** | 粘贴 cURL 一键转成本页请求模型（复用 #15 的 `curlParser.ts`，**不写第二套解析器**）；当前请求可导出为 cURL；请求历史条目一键回放 | `views/network/ApiClientView.vue`（导入对话框 + 历史列表加回放按钮）<br>`utils/curlParser.ts`（#15 前置） | 无（纯前端组装请求模型） | 现有集合/页签/请求模型、#15 解析器 | 无 | S |
+| 65 | **PATH 体检一键修复** | `EnvVars` 体检已能检出重复项与失效路径；补「一键修复」：清理失效项、去重保序，修复前**先备份当前 PATH 到剪贴板/文件**，需提权确认 | `views/system/EnvVarsView.vue`（体检结果加修复按钮 + 二次确认）<br>`locales/pages/system/envVars.ts` | `Bridge/system/NativeBridge.EnvVariable.cs` 加 `RepairPath` 方法 | 现有体检检测逻辑（`pathDuplicated` 等词条） | 注册表（提权走 `ElevationHelper`） | S |
+| 66 | **进程列表补启动时间 / 父进程列** | `ProcessView` 现有命令行（`ProcessCommandLine.Read`）；补**启动时间、父进程 PID/名称**两列——排查「谁拉起了这个进程」「哪个是僵尸壳」必需（上周 DLL 占用/僵尸进程排查实际用到）。列默认隐藏，右键表头勾选开启 | `views/system/ProcessView.vue`（列 + 详情抽屉）<br>`locales/pages/system/process.ts` | `Bridge/common/NativeBridge.cs` 的 `ListProcesses` 补字段 | 现有进程枚举、`ProcessCommandLine` | `Process.GetProcesses()`（框架自带） | S |
+| 67 | **端口管理按进程聚合** | 新增视图维度：按进程分组列出其占用的所有端口（现在是按端口列表）；行内跳转 `ProcessView` 定位进程 | `views/network/PortManagerView.vue`（分组视图切换 + 跳转）<br>`locales/pages/network/portManager.ts` | `Bridge/network/NativeBridge.PortManager.cs` 返回结构补进程侧聚合（前端也可自聚合，优先前端） | 现有 `PortManagerService` 数据、`PortInfoDto` | 无 | S |
+| 68 | **编码修复补换行符统一** | `EncodingFix` 现只管字符编码；补 **CRLF / LF / CR 检测与批量统一**（可选保留原文混排报告），与转码同一流水线一次完成 | `views/encoding/EncodingFixView.vue`（检测结果区加换行符卡片）<br>`locales/pages/encoding/encodingFix.ts` | 宿主批量转码服务同流程补换行处理 | 现有批量转码 + 干跑预览链路 | `System.IO` | S |
+| 69 | **hosts 方案分组切换** | `HostsEditor` 已能编辑；补「方案」概念：dev / prod 多套 hosts 分组保存，一键切换（切换 = 原子重写 hosts 文件 + 刷新 DNS 缓存），需提权 | `views/network/HostsEditorView.vue`（方案下拉 + 保存当前为方案）<br>`locales/pages/network/hostsEditor.ts` | `Bridge/network/NativeBridge.Hosts.cs` 加方案存取与切换方法 | 现有 hosts 读写与提权逻辑、`data` 域存方案 | 无 | S |
+| 70 | **自启动补计划任务登录触发聚合** | `WinStartup` 现覆盖 Run 键/启动文件夹；把 `WinServices` 已落地的计划任务 COM 枚举中**触发器含 Logon 的任务**聚合进来（只读 + 跳转「服务与计划任务」页操作，不重复造启停） | `views/system/WinStartupView.vue`（新增「计划任务」分组，只读列表）<br>`locales/pages/system/winStartup.ts` | 复用 `Bridge/system/NativeBridge.Services.cs` 的 `TaskList`（COM 枚举 + `Triggers` 字段） | 计划任务 COM 枚举、跳转 `WinServicesView` | 无 | S |
+| 71 | **证书到期巡检** | `Certificate` 页加「巡检」标签：① 扫本机证书存储（CurrentUser/LocalMachine）按剩余天数排序；② 输入域名列表远程取证书（`SslStream` 握手）列到期时间；可设告警阈值（默认 30 天） | `views/encoding/CertificateView.vue`（新 Tab）<br>`locales/pages/encoding/certificate.ts` | `Yuandl.Services/Crypto/CertificateInspectService.cs`（新）；`Bridge/encoding/NativeBridge.Certificate.cs` | 现有证书页交互、`X509Store`（框架自带） | 无 | M |
+
+> 第八批排序建议（按近期实际踩坑频率）：**65 PATH 修复 → 66 进程列 → 63 Mock 转发 → 64 cURL 导入 → 69 hosts 方案 → 68 换行符 → 67 端口聚合 → 70 自启动聚合 → 71 证书巡检**。
+
 ---
 
 
@@ -490,6 +509,7 @@ src/
 | **P7** | 第五批增补 5 项：依赖树审计、OpenAPI→TS 客户端、敏感信息扫描、日志时间线、Schema→表单 | 两个纯前端（OpenAPI/Schema）可先做；三个文件扫描类共用一套目录遍历 |
 | **P8** | 第六批增补 4 项：CSS 单位换算、阴影/边框生成器、SVG 精灵图、Vite 一键搭建器 | 前三个纯前端可并批交付；搭建器需先做 Node 检测（#42） |
 | **P9** | 第七批增补 2 项：Vite 配置生成器、环境配置生成器 | 与 #60 共用模板常量，建议同批交付 |
+| **P10** | 第八批增补 9 项（现有页扩展）：PATH 修复、进程列、Mock 转发、cURL 导入、hosts 方案、换行符、端口聚合、自启动聚合、证书巡检 | 不新增路由，回归面 = 被扩展页面本身；65/66/67/69/70 复杂度 S 可先行，63（Mock 转发）单独评审安全边界 |
 
 每批完成即跑：`dotnet build` + `dotnet test` + 6 个前端门禁。
 
@@ -530,3 +550,12 @@ src/
 - 网络类已覆盖 Ping/端口/Socket/MQTT/DNS/WHOIS/IP/压测/API 客户端/Mock Server，故本次只补 **cURL 互转 / Mock 数据 / SSH config / 服务端配置生成**；
 - 系统类已覆盖服务/启动项/注册表/进程/优化，故本次只补 **事件日志 / 计划任务 / 文件占用**；
 - 文件类已覆盖搜索/目录/磁盘/重复/清理/拆分/哈希清单，故本次只补 **批量重命名 / Hex 查看器 / Bundle 分析 / 许可证**。
+
+### A.1 2026-10-29 增补评估结论（第八批的来由）
+
+对全部 138 页逐一核对后的补充去重记录（第八批只保留「现有页扩展」，新页面候选几乎全部撞车）：
+
+- 时间域已有 **Cron 解析**（`CronParser`）、时间戳（`TimestampTool`）、日期计算（`DateCalc`）、世界时钟；字符串域已有正则三件套（`RegexMatch`/`RegexViz`/`RegexCodegen`）、diff（`TextDiff`/`UnifiedDiff`/`DirectoryDiff`/`JsonDiff`）、批量替换（`TextReplace`）。
+- **OCR 已被明确裁掉**（原 PaddleOCRSharp，router 有记录），相关候选不再恢复。
+- 数据库管理已覆盖 **SQLite 文件浏览**；截图页已覆盖**贴图**场景。
+- 由此得出第八批结论：真正缺口集中在「**现有页缺最后一块能力**」（PATH 只检不修、进程缺父进程/启动时间、Mock 只能造假数据不能转发改写等），而非新页面。

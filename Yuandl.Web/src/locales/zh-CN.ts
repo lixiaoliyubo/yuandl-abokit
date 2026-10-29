@@ -71,6 +71,8 @@ export default {
       selectAll: "全选",
       reload: "刷新页面",
       devtools: "开发者工具",
+      /** 在只读位置点了「粘贴」时的提示 */
+      notEditable: "这里不是可输入的位置，无法粘贴",
     },
     /**
      * 原生壳文案（WPF 标题栏按钮 / 托盘菜单 / 状态栏）。

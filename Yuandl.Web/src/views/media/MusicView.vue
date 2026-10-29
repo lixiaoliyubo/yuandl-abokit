@@ -425,19 +425,19 @@
     <el-card shadow="never" class="control-bar">
       <div class="control-row">
         <div class="control-buttons">
-          <el-button circle text @click="hostApi.music.previous()"
+          <el-button circle text @click="onPrevious"
             ><el-icon><ArrowLeft /></el-icon
           ></el-button>
-          <el-button circle type="primary" @click="hostApi.music.togglePlay()">
+          <el-button circle type="primary" @click="onTogglePlay">
             <el-icon
               ><VideoPause v-if="state.playing" /><VideoPlay v-else
             /></el-icon>
           </el-button>
-          <el-button circle text @click="hostApi.music.next()"
+          <el-button circle text @click="onNext"
             ><el-icon><ArrowRight /></el-icon
           ></el-button>
           <el-tooltip :content="modeText">
-            <el-button circle text @click="hostApi.music.cycleMode()"
+            <el-button circle text @click="onCycleMode"
               ><el-icon><component :is="modeIcon" /></el-icon
             ></el-button>
           </el-tooltip>
@@ -465,7 +465,7 @@
             :max="1"
             :step="0.05"
             class="volume-slider"
-            @change="hostApi.music.setVolume($event as number)"
+            @change="onVolumeChange"
           />
           <el-badge
             :value="state.queueCount"
@@ -504,7 +504,7 @@
         <el-button
           link
           type="danger"
-          @click="hostApi.music.removeFromQueue(song.id)"
+          @click="onRemoveFromQueue(song.id)"
           ><el-icon><Close /></el-icon
         ></el-button>
       </div>
@@ -872,8 +872,12 @@ async function onRowDblClick(row: MusicSongPayload) {
 
 /** 响应切换 Like 事件。 */
 async function onToggleLike(row: MusicSongPayload) {
-  const { isLike } = await hostApi.music.toggleLike(row.id);
-  row.isLike = isLike;
+  try {
+    const { isLike } = await hostApi.music.toggleLike(row.id);
+    row.isLike = isLike;
+  } catch (err) {
+    ElMessage.error(t("pages.music.errControl", { msg: describeError(err) }));
+  }
 }
 
 /** 操作列下拉：6 个图标按钮收进「操作」菜单（删除走编程式确认） */
@@ -891,7 +895,7 @@ async function onRowCommand(command: string, row: MusicSongPayload) {
       }
       break;
     case "enqueue":
-      void hostApi.music.enqueue(row.id);
+      void safePlayerCall(() => hostApi.music.enqueue(row.id));
       break;
     case "like":
       await onToggleLike(row);
@@ -916,7 +920,7 @@ async function onRowCommand(command: string, row: MusicSongPayload) {
       } catch {
         return;
       }
-      void hostApi.music.deleteSong(row.id);
+      void safePlayerCall(() => hostApi.music.deleteSong(row.id));
       break;
     }
   }
@@ -924,18 +928,63 @@ async function onRowCommand(command: string, row: MusicSongPayload) {
 
 /** 响应播放全部事件。 */
 async function onPlayAll() {
-  await hostApi.music.playAll(items.value.map((a) => a.id));
+  await safePlayerCall(() => hostApi.music.playAll(items.value.map((a) => a.id)));
+}
+
+/**
+ * 播放控制类调用的统一兜底：失败弹提示，绝不让 Promise 裸奔成未处理拒绝。
+ *
+ * 🔴 之前底栏/队列的按钮是模板内联 `hostApi.music.xxx()`、部分函数没有 catch ——
+ *    宿主一旦返回失败就成一条 unhandledrejection：控制台只有裸错误、界面毫无反馈。
+ *    全部收口到这里（与 `onRowDblClick` 的 catch 同一口径）。
+ */
+async function safePlayerCall(call: () => Promise<unknown>): Promise<void> {
+  try {
+    await call();
+  } catch (err) {
+    ElMessage.error(t("pages.music.errControl", { msg: describeError(err) }));
+  }
+}
+
+/** 响应上一首。 */
+function onPrevious(): void {
+  void safePlayerCall(() => hostApi.music.previous());
+}
+
+/** 响应播放/暂停。 */
+function onTogglePlay(): void {
+  void safePlayerCall(() => hostApi.music.togglePlay());
+}
+
+/** 响应下一首。 */
+function onNext(): void {
+  void safePlayerCall(() => hostApi.music.next());
+}
+
+/** 响应切换播放模式。 */
+function onCycleMode(): void {
+  void safePlayerCall(() => hostApi.music.cycleMode());
+}
+
+/** 响应音量变化。 */
+function onVolumeChange(value: number): void {
+  void safePlayerCall(() => hostApi.music.setVolume(value));
+}
+
+/** 响应从待播列表移除。 */
+function onRemoveFromQueue(songId: number): void {
+  void safePlayerCall(() => hostApi.music.removeFromQueue(songId));
 }
 
 /** 响应定位事件。 */
 function onSeek(value: number) {
   dragging.value = false;
-  void hostApi.music.seek(value);
+  void safePlayerCall(() => hostApi.music.seek(value));
 }
 
 /** 响应切换静音事件。 */
 function onToggleMute() {
-  void hostApi.music.toggleMute();
+  void safePlayerCall(() => hostApi.music.toggleMute());
 }
 
 /** 响应打开队列事件。 */
@@ -946,12 +995,12 @@ function onOpenQueue() {
 
 /** 响应切换小程序事件。 */
 async function onToggleMini() {
-  await hostApi.music.toggleMini();
+  await safePlayerCall(() => hostApi.music.toggleMini());
 }
 
 /** 响应切换 Lyric 事件。 */
 async function onToggleLyric() {
-  await hostApi.music.toggleLyric();
+  await safePlayerCall(() => hostApi.music.toggleLyric());
 }
 
 /** 打开所在文件夹（旧 PlayButtonTypeEnum.OpenFolder：explorer /select 定位文件） */
@@ -1557,7 +1606,12 @@ onMounted(async () => {
   );
   disposers.push(
     onHostEvent<{ changed: boolean }>(HostMessageNames.MusicLibrary, () => {
-      void hostApi.music.library().then((r) => (library.value = r.songs));
+      void hostApi.music
+        .library()
+        .then((r) => (library.value = r.songs))
+        .catch(() => {
+          // 库事件触发的重拉失败：下次事件再试，不打断播放
+        });
     }),
   );
 
