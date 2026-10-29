@@ -1319,6 +1319,13 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'managementGitHealth', icon: 'DataAnalysis' },
   },
   {
+    // Git 代码审查（#10 GitDiffReviewer 复刻）：变更集 + 行内 diff + 就地编辑保存
+    path: '/management/git-review',
+    name: 'management-git-review',
+    component: () => import('@/views/files/GitReviewView.vue'),
+    meta: { titleKey: 'managementGitReview', icon: 'DocumentCopy' },
+  },
+  {
     // 进程句柄查看（#51）：NtQuerySystemInformation + GetFinalPathNameByHandle
     path: '/management/handles',
     name: 'management-handles',

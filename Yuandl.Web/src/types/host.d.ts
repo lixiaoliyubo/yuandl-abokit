@@ -4216,3 +4216,82 @@ export interface DependencyDonePayload {
   canceled: boolean;
   status?: DependencyStatusDto | null;
 }
+
+/* ============================ Git 代码审查（#10 GitDiffReviewer 复刻） ============================ */
+
+/** 变更状态（宿主侧枚举的小写字符串） */
+export type GitReviewChangeStatusDto =
+  | "added"
+  | "modified"
+  | "deleted"
+  | "renamed"
+  | "copied"
+  | "typechanged"
+  | "broken"
+  | "unknown"
+  | string;
+
+/** 单个文件的变更条目 */
+export interface GitReviewChangeEntryDto {
+  path: string;
+  oldPath: string | null;
+  status: GitReviewChangeStatusDto;
+  score: string | null;
+  insertions: number;
+  deletions: number;
+  binary: boolean;
+}
+
+/** 一次「基线 → 目标」的变更集 */
+export interface GitReviewChangeSetDto {
+  repoRoot: string;
+  baseSha: string;
+  targetSha: string;
+  baseShort: string;
+  targetShort: string;
+  nonFastForward: boolean;
+  truncated: boolean;
+  totalInsertions: number;
+  totalDeletions: number;
+  entries: GitReviewChangeEntryDto[];
+}
+
+/** 已登记仓库 */
+export interface GitReviewRepoInfoDto {
+  path: string;
+  name: string;
+  addedAt: string;
+}
+
+/** `native.GitReviewBootstrap` 结果 */
+export interface GitReviewBootstrapDto {
+  repos: GitReviewRepoInfoDto[];
+  activeRepo: string;
+}
+
+/** `native.GitReviewListChanges` 结果 */
+export interface GitReviewListChangesDto {
+  changeSet: GitReviewChangeSetDto;
+  headSha: string;
+}
+
+/** 提交历史条目 */
+export interface GitReviewCommitDto {
+  sha: string;
+  short: string;
+  message: string;
+  author: string;
+  date: string;
+}
+
+/** `native.GitReviewGetFileContent` 结果 */
+export interface GitReviewFileContentDto {
+  oldText: string;
+  newText: string;
+  binary: boolean;
+  truncated: boolean;
+  language: string;
+  encoding: string;
+  size: number;
+  modifiedUtc: string | null;
+}

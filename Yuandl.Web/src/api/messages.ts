@@ -77,6 +77,10 @@ export const HostMessageNames = {
   DependencyLog: "dependency.log",
   /** 宿主回推：依赖安装终态（#12）。payload: `DependencyDonePayload` */
   DependencyDone: "dependency.done",
+  /** 宿主回推：Git 代码审查的工作区变化（#10）。payload: `{ repoRoot, count }` */
+  GitReviewTreeChanged: "gitreview.treeChanged",
+  /** 宿主回推：Git 代码审查的 HEAD 变化（#10）。payload: `{ repoRoot, headSha }` */
+  GitReviewHeadChanged: "gitreview.headChanged",
   /**
    * 前端上报：主题已切换。payload: `ThemeChangedPayload`
    *

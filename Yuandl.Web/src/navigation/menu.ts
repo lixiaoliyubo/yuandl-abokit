@@ -257,6 +257,8 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/management/file-time", icon: "E823" },
       // E9C8 复用（DataAnalysis 图表）：仓库体积与对象构成"体检报告"语义
       { route: "/management/git-health", icon: "E9C8" },
+      // F022 复用（DocumentCopy）：代码审查"逐份文档对照"语义
+      { route: "/management/git-review", icon: "F022" },
     ],
   },
   {

@@ -215,6 +215,11 @@ import type {
   ViteScaffoldStartedDto,
   DependencyProbeResultDto,
   DependencyStartedDto,
+  GitReviewBootstrapDto,
+  GitReviewChangeSetDto,
+  GitReviewCommitDto,
+  GitReviewFileContentDto,
+  GitReviewListChangesDto,
 } from "@/types/host";
 import type {
   AdbApkPayload,
@@ -4615,5 +4620,65 @@ export const dependency = {
   /** 打开某依赖的官网下载页（默认浏览器） */
   async openDownload(id: string): Promise<{ ok: boolean }> {
     return invokeDomain("native", "DependencyOpenDownload", [id], 15_000);
+  },
+};
+
+
+/* ============ Git 代码审查（NativeBridge.GitReview.cs，B4 #10） ============ */
+
+export const gitReview = {
+  /** 引导：已登记仓库 + 活动仓库（活动仓库存在时宿主会初始化会话与 watcher） */
+  async bootstrap(): Promise<GitReviewBootstrapDto> {
+    return invokeDomain("native", "GitReviewBootstrap", [], 30_000);
+  },
+
+  /** 登记并打开仓库（目录须为 git 仓库根或其子目录） */
+  async addRepo(path: string): Promise<{ repoRoot: string; name: string }> {
+    return invokeDomain("native", "GitReviewAddRepo", [path], 30_000);
+  },
+
+  /** 切换活动仓库 */
+  async selectRepo(path: string): Promise<{ repoRoot: string }> {
+    return invokeDomain("native", "GitReviewSelectRepo", [path], 30_000);
+  },
+
+  /** 移除已登记仓库（不删文件） */
+  async removeRepo(path: string): Promise<{ removed: boolean }> {
+    return invokeDomain("native", "GitReviewRemoveRepo", [path], 15_000);
+  },
+
+  /** 列出「HEAD → 工作区」未提交改动，并缓存为当前变更集 */
+  async listChanges(): Promise<GitReviewListChangesDto> {
+    return invokeDomain("native", "GitReviewListChanges", [], 120_000);
+  },
+
+  /** 列出全部已跟踪文件（「显示未改动文件」模式用） */
+  async listAllFiles(): Promise<{ files: string[] }> {
+    return invokeDomain("native", "GitReviewListAllFiles", [], 60_000);
+  },
+
+  /** 最近 50 条提交历史 */
+  async listCommits(): Promise<{ commits: GitReviewCommitDto[] }> {
+    return invokeDomain("native", "GitReviewListCommits", [], 30_000);
+  },
+
+  /** 查看某提交 → 工作区的变更集（提交历史模式） */
+  async getCommitDiff(sha: string): Promise<{ changeSet: GitReviewChangeSetDto }> {
+    return invokeDomain("native", "GitReviewGetCommitDiff", [sha], 120_000);
+  },
+
+  /** 取文件两侧内容（diff 与编辑共用） */
+  async getFileContent(path: string): Promise<GitReviewFileContentDto> {
+    return invokeDomain("native", "GitReviewGetFileContent", [path], 60_000);
+  },
+
+  /** 保存编辑（宿主按探测到的原编码写回，原子替换） */
+  async saveFile(path: string, content: string): Promise<{ saved: boolean; encoding: string }> {
+    return invokeDomain("native", "GitReviewSaveFile", [path, content], 30_000);
+  },
+
+  /** 删除变更条目对应的文件（目录递归；二次确认在前端） */
+  async deleteFile(path: string): Promise<{ deleted: boolean }> {
+    return invokeDomain("native", "GitReviewDeleteFile", [path], 15_000);
   },
 };

@@ -1,0 +1,1492 @@
+<script setup lang="ts">
+/**
+ * Git 代码审查（#10 GitDiffReviewer 复刻，B4）。
+ * ----------------------------------------------------------------------------
+ * 数据全部来自宿主（`gitReview.*` 桥接）：变更集 = git name-status/numstat 的
+ * 结构化解析；diff 行由前端 `utils/gitDiff/diff.ts` 的 LCS 纯函数计算。
+ *
+ * 功能对齐源工具（docs/UX_FIX_AND_TOOLS_PLAN.md §2.10）：
+ * 工作区未提交改动 / 文件树（树形·平铺·搜索·状态筛选）/ 行内 diff + minimap /
+ * 就地编辑保存（宿主保留原编码）/ 提交历史切换 / 右键菜单（打开文件夹·忽略·删除）。
+ */
+import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
+import { gitReview, hostApi } from '@/api/host'
+import { formatHostError, isDomainAvailable, onHostEvent } from '@/api/bridge'
+import { HostMessageNames } from '@/api/messages'
+import type {
+  GitReviewChangeEntryDto,
+  GitReviewChangeSetDto,
+  GitReviewCommitDto,
+  GitReviewFileContentDto,
+  GitReviewRepoInfoDto,
+} from '@/types/host'
+import { computeLineDiff, GIT_DIFF_MAX_LINES, type GitDiffOp } from '@/utils/gitDiff/diff'
+import type { CodeLanguage } from '@/utils/codeLanguages'
+import CodeEditor from '@/components/CodeEditor.vue'
+
+defineOptions({ name: 'files-git-review' })
+
+const { t } = useI18n()
+
+const hostAvailable = computed(() => isDomainAvailable('native'))
+
+// ---- 仓库 ----
+const repos = ref<GitReviewRepoInfoDto[]>([])
+const activeRepo = ref('')
+const booting = ref(false)
+
+// ---- 变更集 ----
+const changeSet = ref<GitReviewChangeSetDto | null>(null)
+const headSha = ref('')
+const loading = ref(false)
+const allFiles = ref<string[]>([])
+const showUnchanged = ref(false)
+const ignoredPaths = ref<Set<string>>(new Set())
+
+// ---- 列表 ----
+const searchQ = ref('')
+const filter = ref('all')
+const viewMode = ref<'tree' | 'flat'>('tree')
+const expandedDirs = ref<Set<string>>(new Set())
+
+// ---- 详情 ----
+const rightTab = ref<'diff' | 'edit'>('diff')
+const currentPath = ref('')
+const currentStatus = ref<GitReviewChangeEntryDto['status'] | 'unchanged'>('modified')
+const currentData = ref<GitReviewFileContentDto | null>(null)
+const editContent = ref('')
+const originalContent = ref('')
+const saving = ref(false)
+const openTabs = ref<{ path: string; status: GitReviewChangeEntryDto['status'] | 'unchanged' }[]>([])
+const isDirty = computed(() => editContent.value !== originalContent.value)
+
+// ---- diff / minimap ----
+const diffHostEl = ref<HTMLElement | null>(null)
+const minimapEl = ref<HTMLElement | null>(null)
+const minimapViewportTop = ref(0)
+
+// ---- 提交历史 ----
+const commitPanelOpen = ref(false)
+const commits = ref<GitReviewCommitDto[]>([])
+const commitMode = ref(false)
+const currentCommit = ref<GitReviewCommitDto | null>(null)
+
+// ---- 事件提示 ----
+const pendingTreeChange = ref(false)
+const pendingHeadChange = ref(false)
+
+// ---- 右键菜单 ----
+const ctxMenu = ref({ visible: false, x: 0, y: 0, path: '', isDir: false })
+let unsubs: (() => void)[] = []
+
+// ============================ 仓库 ============================
+
+async function bootstrap(): Promise<void> {
+  if (!hostAvailable.value || booting.value) return
+  booting.value = true
+  try {
+    const data = await gitReview.bootstrap()
+    repos.value = data.repos ?? []
+    activeRepo.value = data.activeRepo ?? ''
+    if (activeRepo.value) await loadChanges()
+  } catch (e) {
+    ElMessage.error(t('pages.gitReview.repoFailed', { msg: formatHostError(e) }))
+  } finally {
+    booting.value = false
+  }
+}
+
+/** 切换仓库：持久化活动仓库并重拉变更集。 */
+async function onRepoChange(): Promise<void> {
+  if (!activeRepo.value) return
+  try {
+    await gitReview.selectRepo(activeRepo.value)
+  } catch (e) {
+    ElMessage.error(t('pages.gitReview.repoFailed', { msg: formatHostError(e) }))
+    return
+  }
+  resetDetail()
+  commitMode.value = false
+  currentCommit.value = null
+  commits.value = []
+  expandedDirs.value = new Set()
+  await loadChanges()
+}
+
+/** 弹出系统目录选择器，登记并打开新仓库。 */
+async function onAddRepo(): Promise<void> {
+  try {
+    const pick = await hostApi.file.pickFolder({ title: t('pages.gitReview.addRepoTitle') })
+    if (pick.canceled || !pick.path) return
+    await gitReview.addRepo(pick.path)
+    const data = await gitReview.bootstrap()
+    repos.value = data.repos ?? []
+    activeRepo.value = data.activeRepo ?? ''
+    resetDetail()
+    await loadChanges()
+  } catch (e) {
+    ElMessage.error(t('pages.gitReview.repoFailed', { msg: formatHostError(e) }))
+  }
+}
+
+/** 从登记列表移除仓库（宿主不删文件）。 */
+async function onRemoveRepo(repo: GitReviewRepoInfoDto): Promise<void> {
+  try {
+    await ElMessageBox.confirm(
+      t('pages.gitReview.removeRepoConfirm', { name: repo.name }),
+      t('pages.gitReview.removeRepo'),
+      { type: 'warning' },
+    )
+  } catch {
+    return
+  }
+  try {
+    await gitReview.removeRepo(repo.path)
+    repos.value = repos.value.filter((r) => r.path !== repo.path)
+    if (activeRepo.value === repo.path) {
+      activeRepo.value = ''
+      changeSet.value = null
+      resetDetail()
+    }
+  } catch (e) {
+    ElMessage.error(t('pages.gitReview.repoFailed', { msg: formatHostError(e) }))
+  }
+}
+
+// ============================ 变更集 ============================
+
+async function loadChanges(): Promise<void> {
+  if (!activeRepo.value) return
+  loading.value = true
+  try {
+    const data = await gitReview.listChanges()
+    changeSet.value = data.changeSet
+    headSha.value = data.headSha
+    commitMode.value = false
+    currentCommit.value = null
+    pendingTreeChange.value = false
+    // 首次自动展开顶层目录
+    if (expandedDirs.value.size === 0) {
+      const topDirs = new Set<string>()
+      for (const e of data.changeSet.entries) {
+        const i = e.path.indexOf('/')
+        if (i > 0) topDirs.add(e.path.slice(0, i))
+      }
+      if (topDirs.size > 0) expandedDirs.value = topDirs
+    }
+  } catch (e) {
+    ElMessage.error(t('pages.gitReview.loadFailed', { msg: formatHostError(e) }))
+  } finally {
+    loading.value = false
+  }
+}
+
+/** 查看某提交 → 工作区的变更集（提交历史模式）。 */
+async function onCommitClick(c: GitReviewCommitDto): Promise<void> {
+  loading.value = true
+  try {
+    const data = await gitReview.getCommitDiff(c.sha)
+    changeSet.value = data.changeSet
+    commitMode.value = true
+    currentCommit.value = c
+    currentPath.value = ''
+    currentData.value = null
+    editContent.value = ''
+    originalContent.value = ''
+    rightTab.value = 'diff'
+  } catch (e) {
+    ElMessage.error(t('pages.gitReview.loadFailed', { msg: formatHostError(e) }))
+  } finally {
+    loading.value = false
+  }
+}
+
+/** 退出提交历史模式，回到工作区 vs HEAD。 */
+async function backToWorktree(): Promise<void> {
+  await loadChanges()
+  resetDetail()
+}
+
+/** 清空右侧详情与打开的文件 tabs。 */
+function resetDetail(): void {
+  currentPath.value = ''
+  currentData.value = null
+  editContent.value = ''
+  originalContent.value = ''
+  openTabs.value = []
+  rightTab.value = 'diff'
+}
+
+// ============================ 列表 ============================
+
+interface TreeRow {
+  key: string
+  path: string
+  name: string
+  depth: number
+  isDir: boolean
+  status: GitReviewChangeEntryDto['status'] | 'unchanged'
+  insertions: number
+  deletions: number
+  dirCount: number
+  hasModify: boolean
+  hasAdd: boolean
+}
+
+const visibleEntries = computed<GitReviewChangeEntryDto[]>(() => {
+  if (!changeSet.value) return []
+  let entries: (GitReviewChangeEntryDto & { status: GitReviewChangeEntryDto['status'] | 'unchanged' })[] = [
+    ...changeSet.value.entries,
+  ]
+  if (showUnchanged.value && allFiles.value.length > 0) {
+    const changed = new Set(changeSet.value.entries.map((e) => e.path))
+    const unchanged = allFiles.value
+      .filter((p) => !changed.has(p))
+      .map((p) => ({
+        path: p,
+        oldPath: null,
+        status: 'unchanged' as const,
+        score: null,
+        insertions: 0,
+        deletions: 0,
+        binary: false,
+      }))
+    entries = [...entries, ...unchanged]
+  }
+  const q = searchQ.value.toLowerCase()
+  return entries.filter((e) => {
+    if (filter.value !== 'all' && e.status !== filter.value) return false
+    if (q && !e.path.toLowerCase().includes(q)) return false
+    if (ignoredPaths.value.size > 0) {
+      for (const ig of ignoredPaths.value) {
+        if (e.path === ig || e.path.startsWith(ig + '/')) return false
+      }
+    }
+    return true
+  })
+})
+
+const treeRows = computed<TreeRow[]>(() => {
+  const entries = visibleEntries.value
+  if (entries.length === 0) return []
+  if (viewMode.value === 'flat') {
+    return [...entries]
+      .sort((a, b) => a.path.localeCompare(b.path))
+      .map((e) => ({
+        key: e.path,
+        path: e.path,
+        name: e.path.split('/').pop() ?? e.path,
+        depth: 0,
+        isDir: false,
+        status: e.status,
+        insertions: e.insertions,
+        deletions: e.deletions,
+        dirCount: 0,
+        hasModify: false,
+        hasAdd: false,
+      }))
+  }
+  interface Node {
+    name: string
+    path: string
+    children: Map<string, Node>
+    entries: GitReviewChangeEntryDto[]
+  }
+  const root: Node = { name: '', path: '', children: new Map(), entries: [] }
+  for (const e of entries) {
+    const parts = e.path.split('/')
+    let node = root
+    let acc = ''
+    for (let i = 0; i < parts.length - 1; i++) {
+      const seg = parts[i]
+      acc = acc ? acc + '/' + seg : seg
+      if (!node.children.has(seg)) node.children.set(seg, { name: seg, path: acc, children: new Map(), entries: [] })
+      node = node.children.get(seg)!
+    }
+    node.entries.push(e)
+  }
+  const result: TreeRow[] = []
+  /** 递归聚合目录节点的文件数与红/绿标记。 */
+  function aggregate(node: Node): { files: number; hasModify: boolean; hasAdd: boolean } {
+    let files = node.entries.length
+    let hasModify = false
+    let hasAdd = false
+    for (const e of node.entries) {
+      if (e.status === 'modified' || e.status === 'deleted' || e.status === 'renamed') hasModify = true
+      if (e.status === 'added') hasAdd = true
+    }
+    for (const child of node.children.values()) {
+      const a = aggregate(child)
+      files += a.files
+      if (a.hasModify) hasModify = true
+      if (a.hasAdd) hasAdd = true
+    }
+    return { files, hasModify, hasAdd }
+  }
+  /** 按展开状态把目录树拍平成行（含目录聚合信息）。 */
+  function walk(node: Node, depth: number): void {
+    const dirs = [...node.children.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+    for (const [name, child] of dirs) {
+      const agg = aggregate(child)
+      result.push({
+        key: 'dir:' + child.path,
+        path: child.path,
+        name,
+        depth,
+        isDir: true,
+        status: 'modified',
+        insertions: 0,
+        deletions: 0,
+        dirCount: agg.files,
+        hasModify: agg.hasModify,
+        hasAdd: agg.hasAdd,
+      })
+      if (expandedDirs.value.has(child.path)) walk(child, depth + 1)
+    }
+    for (const f of [...node.entries].sort((a, b) => a.path.localeCompare(b.path))) {
+      result.push({
+        key: 'file:' + f.path,
+        path: f.path,
+        name: f.path.split('/').pop() ?? f.path,
+        depth: depth + 1,
+        isDir: false,
+        status: f.status,
+        insertions: f.insertions,
+        deletions: f.deletions,
+        dirCount: 0,
+        hasModify: false,
+        hasAdd: false,
+      })
+    }
+  }
+  walk(root, 0)
+  return result
+})
+
+const statsText = computed(() => {
+  if (!changeSet.value) return ''
+  const adds = showUnchanged.value
+    ? changeSet.value.totalInsertions
+    : visibleEntries.value.reduce((sum, e) => sum + e.insertions, 0)
+  const dels = showUnchanged.value
+    ? changeSet.value.totalDeletions
+    : visibleEntries.value.reduce((sum, e) => sum + e.deletions, 0)
+  return t('pages.gitReview.stats', { count: visibleEntries.value.length, adds, dels })
+})
+
+/** 展开/收起目录节点。 */
+function toggleDir(row: TreeRow): void {
+  const next = new Set(expandedDirs.value)
+  if (next.has(row.path)) next.delete(row.path)
+  else next.add(row.path)
+  expandedDirs.value = next
+}
+
+/** 状态标识 → 词条键（pages.gitReview.statusXxx）。 */
+function statusKey(status: string): string {
+  return `pages.gitReview.status${status.charAt(0).toUpperCase()}${status.slice(1)}`
+}
+
+/** 状态标识 → el-tag 语义色。 */
+function statusTagType(status: string): 'success' | 'warning' | 'danger' | 'info' {
+  if (status === 'added') return 'success'
+  if (status === 'deleted' || status === 'broken') return 'danger'
+  if (status === 'modified' || status === 'renamed' || status === 'copied' || status === 'typechanged') return 'warning'
+  return 'info'
+}
+
+// ============================ 文件详情 ============================
+
+async function openFile(path: string, status: GitReviewChangeEntryDto['status'] | 'unchanged'): Promise<void> {
+  currentPath.value = path
+  currentStatus.value = status
+  rightTab.value = 'diff'
+  if (!openTabs.value.some((tab) => tab.path === path)) {
+    openTabs.value = [...openTabs.value, { path, status }]
+  }
+  try {
+    const data = await gitReview.getFileContent(path)
+    currentData.value = data
+    editContent.value = data.newText ?? ''
+    originalContent.value = editContent.value
+    await nextTick()
+    updateMinimapPosition()
+  } catch (e) {
+    ElMessage.error(formatHostError(e))
+  }
+}
+
+/** 切换到已打开的文件 tab。 */
+function switchTab(tab: { path: string; status: GitReviewChangeEntryDto['status'] | 'unchanged' }): void {
+  if (currentPath.value === tab.path) return
+  void openFile(tab.path, tab.status)
+}
+
+/** 关闭文件 tab；若为当前文件则一并清详情。 */
+function closeTab(tab: { path: string }): void {
+  openTabs.value = openTabs.value.filter((item) => item.path !== tab.path)
+  if (currentPath.value === tab.path) {
+    currentPath.value = ''
+    currentData.value = null
+    editContent.value = ''
+    originalContent.value = ''
+  }
+}
+
+/** 保存编辑内容（宿主保留原编码写回），成功后刷新变更集。 */
+async function saveFile(): Promise<void> {
+  if (!currentPath.value || !isDirty.value || saving.value) return
+  saving.value = true
+  try {
+    const res = await gitReview.saveFile(currentPath.value, editContent.value)
+    originalContent.value = editContent.value
+    ElMessage.success(t('pages.gitReview.saved', { encoding: res.encoding }))
+    void loadChanges()
+  } catch (e) {
+    ElMessage.error(t('pages.gitReview.saveFailed', { msg: formatHostError(e) }))
+  } finally {
+    saving.value = false
+  }
+}
+
+/** 放弃编辑，还原为加载时的内容。 */
+function cancelEdit(): void {
+  editContent.value = originalContent.value
+}
+
+const editorLanguage = computed<CodeLanguage | null>(() => {
+  const lang = currentData.value?.language ?? ''
+  const known = ['javascript', 'typescript', 'css', 'xml', 'sql', 'json', 'yaml', 'csharp', 'java', 'cpp', 'go', 'php']
+  return (known as string[]).includes(lang) ? (lang as CodeLanguage) : null
+})
+
+// ============================ diff / minimap ============================
+
+const diffOps = computed<GitDiffOp[] | null>(() => {
+  const d = currentData.value
+  if (!d || d.binary) return null
+  const oldLines = (d.oldText ?? '').replace(/\r\n/g, '\n').split('\n').length
+  const newLines = (d.newText ?? '').replace(/\r\n/g, '\n').split('\n').length
+  if (oldLines > GIT_DIFF_MAX_LINES || newLines > GIT_DIFF_MAX_LINES) return null
+  return computeLineDiff(d.oldText ?? '', d.newText ?? '')
+})
+
+const diffTooLarge = computed(() => {
+  const d = currentData.value
+  if (!d || d.binary) return false
+  const oldLines = (d.oldText ?? '').replace(/\r\n/g, '\n').split('\n').length
+  const newLines = (d.newText ?? '').replace(/\r\n/g, '\n').split('\n').length
+  return oldLines > GIT_DIFF_MAX_LINES || newLines > GIT_DIFF_MAX_LINES
+})
+
+interface DiffRow {
+  kind: 'ctx' | 'del' | 'add'
+  oldNo: number | null
+  newNo: number | null
+  text: string
+  prefix: string
+}
+
+const diffRows = computed<DiffRow[]>(() => {
+  const ops = diffOps.value
+  if (!ops) return []
+  const rows: DiffRow[] = []
+  let oldNo = 1
+  let newNo = 1
+  for (const op of ops) {
+    if (op.t === 'ctx') {
+      rows.push({ kind: 'ctx', oldNo: oldNo++, newNo: newNo++, text: op.o ?? '', prefix: ' ' })
+    } else if (op.t === 'del') {
+      rows.push({ kind: 'del', oldNo: oldNo++, newNo: null, text: op.o ?? '', prefix: '-' })
+    } else {
+      rows.push({ kind: 'add', oldNo: null, newNo: newNo++, text: op.n ?? '', prefix: '+' })
+    }
+  }
+  return rows
+})
+
+/** 按 diff 区滚动比例同步 minimap 视口位置。 */
+function updateMinimapPosition(): void {
+  const host = diffHostEl.value
+  const mm = minimapEl.value
+  if (!host || !mm) return
+  const max = host.scrollHeight - host.clientHeight
+  const ratio = max > 0 ? host.scrollTop / max : 0
+  const mmH = mm.clientHeight
+  const vh = 30
+  minimapViewportTop.value = Math.max(0, Math.min(mmH - vh, ratio * (mmH - vh)))
+}
+
+/** diff 区滚动事件：联动 minimap。 */
+function onDiffScroll(): void {
+  updateMinimapPosition()
+}
+
+/** 点击 minimap：把点击位置换算为 diff 区滚动位置。 */
+function onMinimapClick(e: MouseEvent): void {
+  const mm = e.currentTarget as HTMLElement
+  const host = diffHostEl.value
+  if (!host) return
+  const rect = mm.getBoundingClientRect()
+  const clickY = e.clientY - rect.top
+  const vh = 30
+  let targetTop = clickY - vh / 2
+  targetTop = Math.max(0, Math.min(rect.height - vh, targetTop))
+  const ratio = rect.height > vh ? targetTop / (rect.height - vh) : 0
+  const max = host.scrollHeight - host.clientHeight
+  host.scrollTop = Math.max(0, Math.min(max, ratio * max))
+}
+
+const formattedSize = computed(() => {
+  const size = currentData.value?.size ?? 0
+  if (size < 1024) return `${size} B`
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
+  return `${(size / 1024 / 1024).toFixed(1)} MB`
+})
+
+const formattedModified = computed(() => {
+  const iso = currentData.value?.modifiedUtc
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+})
+
+// ============================ 右键菜单 ============================
+
+/** 打开文件右键菜单（记录落点与目标路径）。 */
+function openCtxMenu(e: MouseEvent, row: TreeRow): void {
+  ctxMenu.value = { visible: true, x: e.clientX, y: e.clientY, path: row.path, isDir: row.isDir }
+}
+
+/** 关闭右键菜单。 */
+function closeCtxMenu(): void {
+  ctxMenu.value = { ...ctxMenu.value, visible: false }
+}
+
+/** 右键菜单：在资源管理器中定位该文件。 */
+async function ctxReveal(): Promise<void> {
+  closeCtxMenu()
+  try {
+    await hostApi.native.revealInExplorer(ctxMenu.value.path)
+  } catch (e) {
+    ElMessage.error(formatHostError(e))
+  }
+}
+
+/** 右键菜单：忽略/取消忽略该文件（按仓库持久化）。 */
+function ctxToggleIgnore(): void {
+  const path = ctxMenu.value.path
+  const next = new Set(ignoredPaths.value)
+  if (next.has(path)) next.delete(path)
+  else next.add(path)
+  ignoredPaths.value = next
+  persistIgnores()
+  closeCtxMenu()
+}
+
+/** 右键菜单：删除文件（二次确认，宿主递归删除）。 */
+async function ctxDelete(): Promise<void> {
+  const path = ctxMenu.value.path
+  closeCtxMenu()
+  try {
+    await ElMessageBox.confirm(t('pages.gitReview.deleteConfirm', { path }), t('pages.gitReview.ctxDelete'), {
+      type: 'warning',
+      confirmButtonText: t('pages.gitReview.ctxDelete'),
+    })
+  } catch {
+    return
+  }
+  try {
+    await gitReview.deleteFile(path)
+    ElMessage.success(t('pages.gitReview.deleted'))
+    openTabs.value = openTabs.value.filter((tab) => tab.path !== path)
+    if (currentPath.value === path) resetDetail()
+    void loadChanges()
+  } catch (e) {
+    ElMessage.error(t('pages.gitReview.deleteFailed', { msg: formatHostError(e) }))
+  }
+}
+
+// ---- 忽略列表持久化（按仓库隔离） ----
+
+const IGNORE_KEY = 'yd.gitreview.ignored.v1'
+
+/** 从 localStorage 读取当前仓库的忽略清单。 */
+function loadIgnores(): void {
+  try {
+    const raw = localStorage.getItem(IGNORE_KEY)
+    if (!raw) return
+    const map = JSON.parse(raw) as Record<string, string[]>
+    const list = activeRepo.value ? (map[activeRepo.value] ?? []) : []
+    ignoredPaths.value = new Set(list)
+  } catch {
+    ignoredPaths.value = new Set()
+  }
+}
+
+/** 把当前仓库的忽略清单写入 localStorage。 */
+function persistIgnores(): void {
+  try {
+    const raw = localStorage.getItem(IGNORE_KEY)
+    const map = raw ? (JSON.parse(raw) as Record<string, string[]>) : {}
+    if (activeRepo.value) map[activeRepo.value] = [...ignoredPaths.value]
+    localStorage.setItem(IGNORE_KEY, JSON.stringify(map))
+  } catch {
+    // 持久化失败不影响使用
+  }
+}
+
+// ============================ 提交历史 ============================
+
+/** 展开/收起提交历史面板（首次展开时拉取提交列表）。 */
+async function toggleCommitPanel(): Promise<void> {
+  commitPanelOpen.value = !commitPanelOpen.value
+  if (commitPanelOpen.value && commits.value.length === 0) {
+    try {
+      const data = await gitReview.listCommits()
+      commits.value = data.commits ?? []
+    } catch (e) {
+      ElMessage.error(formatHostError(e))
+    }
+  }
+}
+
+/** ISO 日期 → yyyy-MM-dd HH:mm 展示。 */
+function formatDate(iso: string): string {
+  try {
+    const d = new Date(iso)
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  } catch {
+    return iso
+  }
+}
+
+// ============================ 事件 / 快捷键 ============================
+
+/** 宿主回推工作区变化：提示条 + 静默刷新变更集。 */
+async function onTreeChanged(): Promise<void> {
+  pendingTreeChange.value = true
+  // 已有变更集时自动静默刷新（保留选中文件）
+  if (changeSet.value && !loading.value) void loadChanges()
+}
+
+/** 宿主回推 HEAD 变化：显示提示条。 */
+async function onHeadChanged(): Promise<void> {
+  pendingHeadChange.value = true
+}
+
+/** 页面级快捷键：Ctrl+R 刷新、Ctrl+S 保存。 */
+function onKeydown(e: KeyboardEvent): void {
+  const target = e.target as HTMLElement
+  const inInput = target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.closest('.cm-editor')
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r') {
+    e.preventDefault()
+    void loadChanges()
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !inInput) {
+    e.preventDefault()
+    void saveFile()
+  }
+}
+
+onMounted(() => {
+  void bootstrap()
+  loadIgnores()
+  window.addEventListener('keydown', onKeydown)
+  unsubs = [
+    onHostEvent<{ repoRoot: string; count: number }>(HostMessageNames.GitReviewTreeChanged, (payload) => {
+      if (!activeRepo.value || payload.repoRoot === activeRepo.value) void onTreeChanged()
+    }),
+    onHostEvent<{ repoRoot: string; headSha: string }>(HostMessageNames.GitReviewHeadChanged, (payload) => {
+      if (!activeRepo.value || payload.repoRoot === activeRepo.value) void onHeadChanged()
+    }),
+  ]
+})
+
+onActivated(() => {
+  loadIgnores()
+  // keep-alive 恢复时若从未加载过则补一次引导（首帧落在其它页时）
+  if (!changeSet.value && activeRepo.value) void loadChanges()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  for (const unsub of unsubs) unsub()
+  unsubs = []
+})
+
+watch(showUnchanged, async (show) => {
+  if (show && allFiles.value.length === 0) {
+    try {
+      const data = await gitReview.listAllFiles()
+      allFiles.value = data.files ?? []
+    } catch (e) {
+      ElMessage.error(formatHostError(e))
+      showUnchanged.value = false
+    }
+  }
+})
+
+watch(viewMode, () => {
+  // 树形/平铺切换无需额外处理（computed 即可）
+})
+</script>
+
+<template>
+  <div class="git-review" @click="closeCtxMenu">
+    <template v-if="hostAvailable">
+      <!-- 顶栏 -->
+      <div class="toolbar">
+        <span class="toolbar__label">{{ t('pages.gitReview.repoLabel') }}</span>
+        <el-select
+          v-model="activeRepo"
+          class="toolbar__repo"
+          filterable
+          :placeholder="t('pages.gitReview.noRepo')"
+          @change="onRepoChange"
+        >
+          <el-option v-for="r in repos" :key="r.path" :value="r.path" :label="r.name" />
+        </el-select>
+        <el-button @click="onAddRepo">{{ t('pages.gitReview.addRepo') }}</el-button>
+        <el-button
+          v-if="activeRepo"
+          link
+          type="danger"
+          @click="onRemoveRepo(repos.find((r) => r.path === activeRepo)!)"
+        >
+          {{ t('pages.gitReview.removeRepo') }}
+        </el-button>
+        <div class="toolbar__spacer" />
+        <span v-if="statsText" class="toolbar__stats" :class="{ 'is-commit': commitMode }">{{
+          commitMode
+            ? t('pages.gitReview.commitModeHint', { short: currentCommit?.short })
+            : t('pages.gitReview.worktreeModeHint')
+        }}</span>
+        <span v-if="statsText" class="toolbar__stats-num">{{ statsText }}</span>
+        <el-button :loading="loading" @click="loadChanges">{{ t('pages.gitReview.refresh') }}</el-button>
+        <el-button :type="commitPanelOpen ? 'primary' : 'default'" @click="toggleCommitPanel">
+          {{ t('pages.gitReview.commitPanel') }}
+        </el-button>
+      </div>
+
+      <!-- 事件提示条 -->
+      <el-alert
+        v-if="pendingHeadChange"
+        class="hint-bar"
+        type="warning"
+        :title="t('pages.gitReview.headChangedHint')"
+        :closable="true"
+        @close="pendingHeadChange = false"
+      />
+      <el-alert
+        v-else-if="pendingTreeChange"
+        class="hint-bar"
+        type="info"
+        :title="t('pages.gitReview.treeChangedHint')"
+        :closable="true"
+        @close="pendingTreeChange = false"
+      />
+
+      <!-- 提交历史面板 -->
+      <div v-if="commitPanelOpen" class="commit-panel">
+        <template v-if="commits.length > 0">
+          <div
+            v-for="c in commits"
+            :key="c.sha"
+            class="commit-panel__item"
+            :class="{ 'is-active': currentCommit?.sha === c.sha }"
+            @click="onCommitClick(c)"
+          >
+            <span class="commit-panel__short">{{ c.short }}</span>
+            <span class="commit-panel__msg" :title="c.message">{{ c.message }}</span>
+            <span class="commit-panel__meta">{{ c.author }} · {{ formatDate(c.date) }}</span>
+          </div>
+        </template>
+        <div v-else class="commit-panel__empty">{{ t('pages.gitReview.commitPanelEmpty') }}</div>
+      </div>
+
+      <!-- 空态 -->
+      <div v-if="!activeRepo" class="git-review__empty">
+        <el-empty :description="t('pages.gitReview.noRepo')">
+          <el-button type="primary" @click="onAddRepo">{{ t('pages.gitReview.addRepo') }}</el-button>
+        </el-empty>
+      </div>
+
+      <!-- 主体 -->
+      <div v-else class="main">
+        <!-- 左栏：文件树 -->
+        <aside class="side">
+          <el-input
+            v-model="searchQ"
+            class="side__search"
+            clearable
+            :placeholder="t('pages.gitReview.searchPlaceholder')"
+            prefix-icon="Search"
+          />
+          <div class="side__filters">
+            <el-radio-group v-model="filter" size="small">
+              <el-radio-button value="all">{{ t('pages.gitReview.filterAll') }}</el-radio-button>
+              <el-radio-button value="added">{{ t('pages.gitReview.filterAdded') }}</el-radio-button>
+              <el-radio-button value="modified">{{ t('pages.gitReview.filterModified') }}</el-radio-button>
+              <el-radio-button value="deleted">{{ t('pages.gitReview.filterDeleted') }}</el-radio-button>
+              <el-radio-button value="renamed">{{ t('pages.gitReview.filterRenamed') }}</el-radio-button>
+            </el-radio-group>
+            <el-radio-group v-model="viewMode" size="small">
+              <el-radio-button value="tree">{{ t('pages.gitReview.viewTree') }}</el-radio-button>
+              <el-radio-button value="flat">{{ t('pages.gitReview.viewFlat') }}</el-radio-button>
+            </el-radio-group>
+          </div>
+          <div class="side__scope">
+            <el-checkbox v-model="showUnchanged">{{ t('pages.gitReview.showUnchanged') }}</el-checkbox>
+            <el-button v-if="commitMode" size="small" @click="backToWorktree">
+              {{ t('pages.gitReview.backToWorktree') }}
+            </el-button>
+          </div>
+          <div class="side__tree">
+            <div
+              v-for="row in treeRows"
+              :key="row.key"
+              class="tree-row"
+              :class="{ 'is-active': !row.isDir && currentPath === row.path }"
+              :style="{ paddingLeft: row.depth * 14 + 8 + 'px' }"
+              @click="row.isDir ? toggleDir(row) : openFile(row.path, row.status)"
+              @contextmenu.prevent="openCtxMenu($event, row)"
+            >
+              <span v-if="row.isDir" class="tree-row__arrow" :class="{ 'is-open': expandedDirs.has(row.path) }">▸</span>
+              <span v-else class="tree-row__arrow tree-row__arrow--leaf" />
+              <span class="tree-row__name" :class="`tree-row__name--${row.isDir ? (row.hasModify ? 'modify' : row.hasAdd ? 'add' : 'dir') : row.status}`">
+                {{ row.name }}
+              </span>
+              <span v-if="row.isDir" class="tree-row__count">{{ row.dirCount }}</span>
+              <template v-else-if="row.status !== 'unchanged'">
+                <span v-if="row.insertions > 0" class="tree-row__adds">+{{ row.insertions }}</span>
+                <span v-if="row.deletions > 0" class="tree-row__dels">-{{ row.deletions }}</span>
+              </template>
+            </div>
+            <div v-if="treeRows.length === 0" class="side__empty">{{ t('pages.gitReview.emptyDiff') }}</div>
+          </div>
+        </aside>
+
+        <!-- 右栏：diff / 编辑 -->
+        <section class="detail">
+          <template v-if="currentPath && currentData">
+            <div class="detail__head">
+              <span class="detail__path" :title="currentPath">{{ currentPath }}</span>
+              <el-tag size="small" :type="statusTagType(currentStatus)">{{ t(statusKey(currentStatus)) }}</el-tag>
+              <span v-if="currentStatus !== 'unchanged' && currentStatus !== 'added'" class="detail__pm detail__pm--add">
+                +{{ diffRows.filter((r) => r.kind === 'add').length }}
+              </span>
+              <span v-if="currentStatus !== 'unchanged' && currentStatus !== 'deleted'" class="detail__pm detail__pm--del">
+                -{{ diffRows.filter((r) => r.kind === 'del').length }}
+              </span>
+              <div class="toolbar__spacer" />
+              <span class="detail__meta">{{ t('pages.gitReview.encodingLabel') }}: {{ currentData.encoding }}</span>
+              <span class="detail__meta">{{ t('pages.gitReview.sizeLabel') }}: {{ formattedSize }}</span>
+              <span v-if="formattedModified" class="detail__meta">
+                {{ t('pages.gitReview.modifiedLabel') }}: {{ formattedModified }}
+              </span>
+              <el-button size="small" :type="isDirty ? 'primary' : 'info'" :loading="saving" @click="saveFile">
+                {{ t('pages.gitReview.save') }}
+              </el-button>
+              <el-button v-if="isDirty" size="small" @click="cancelEdit">{{ t('pages.gitReview.cancelEdit') }}</el-button>
+            </div>
+
+            <el-tabs v-model="rightTab" class="detail__tabs">
+              <el-tab-pane :label="t('pages.gitReview.tabDiff')" name="diff" />
+              <el-tab-pane :label="t('pages.gitReview.tabEdit')" name="edit" :disabled="currentData.binary" />
+            </el-tabs>
+
+            <!-- diff 视图 -->
+            <div v-show="rightTab === 'diff'" class="diff-area">
+              <div ref="diffHostEl" class="diff-host" @scroll="onDiffScroll">
+                <div v-if="currentData.binary" class="diff-placeholder">{{ t('pages.gitReview.binaryFile') }}</div>
+                <div v-else-if="diffTooLarge" class="diff-placeholder">
+                  {{ t('pages.gitReview.tooLarge', { max: GIT_DIFF_MAX_LINES }) }}
+                </div>
+                <table v-else class="diff-table">
+                  <tbody>
+                    <tr v-for="(row, idx) in diffRows" :key="idx" :class="`diff-table__${row.kind}`">
+                      <td class="diff-table__ln">{{ row.oldNo ?? '' }}</td>
+                      <td class="diff-table__ln">{{ row.newNo ?? '' }}</td>
+                      <td class="diff-table__code"><span class="diff-table__prefix">{{ row.prefix }}</span>{{ row.text || ' ' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div v-if="!currentData.binary && !diffTooLarge" class="minimap">
+                <div ref="minimapEl" class="minimap__inner" @click="onMinimapClick">
+                  <template v-for="(op, idx) in diffOps" :key="idx">
+                    <div
+                      v-if="op.t === 'add' && (op.n ?? '').trim()"
+                      class="minimap__line minimap__line--add"
+                    />
+                    <div
+                      v-else-if="op.t === 'del' && (op.o ?? '').trim()"
+                      class="minimap__line minimap__line--del"
+                    />
+                    <div v-else class="minimap__line minimap__line--ctx" />
+                  </template>
+                </div>
+                <div class="minimap__viewport" :style="{ top: minimapViewportTop + 'px' }" />
+              </div>
+            </div>
+
+            <!-- 编辑视图 -->
+            <div v-show="rightTab === 'edit'" class="edit-area">
+              <div v-if="isDirty" class="edit-area__dirty">{{ t('pages.gitReview.editing') }}</div>
+              <CodeEditor
+                v-model="editContent"
+                class="edit-area__editor"
+                :language="editorLanguage"
+                :placeholder="''"
+              />
+            </div>
+          </template>
+          <div v-else class="detail__placeholder">
+            <el-empty :description="t('pages.gitReview.emptyDiff')" />
+          </div>
+        </section>
+      </div>
+
+      <!-- 打开的文件 tabs（复用 EP tab 样式，置于主体之上） -->
+      <div v-if="openTabs.length > 0 && currentPath" class="file-tabs">
+        <div
+          v-for="tab in openTabs"
+          :key="tab.path"
+          class="file-tabs__item"
+          :class="{ 'is-active': tab.path === currentPath }"
+          @click="switchTab(tab)"
+        >
+          <span class="file-tabs__name">{{ tab.path.split('/').pop() }}</span>
+          <span class="file-tabs__close" @click.stop="closeTab(tab)">×</span>
+        </div>
+      </div>
+
+      <!-- 右键菜单 -->
+      <Teleport to="body">
+        <div
+          v-if="ctxMenu.visible"
+          class="ctx-menu"
+          :style="{ left: ctxMenu.x + 'px', top: ctxMenu.y + 'px' }"
+          @click.stop
+        >
+          <div class="ctx-menu__item" @click="ctxReveal">{{ t('pages.gitReview.ctxOpenFolder') }}</div>
+          <div class="ctx-menu__item" @click="ctxToggleIgnore">
+            {{ ignoredPaths.has(ctxMenu.path) ? t('pages.gitReview.ctxUnignore') : t('pages.gitReview.ctxIgnore') }}
+          </div>
+          <div v-if="!ctxMenu.isDir" class="ctx-menu__item ctx-menu__item--danger" @click="ctxDelete">
+            {{ t('pages.gitReview.ctxDelete') }}
+          </div>
+        </div>
+      </Teleport>
+    </template>
+    <div v-else class="git-review__empty">
+      <el-empty :description="t('pages.gitReview.hostUnavailable')" />
+    </div>
+  </div>
+</template>
+
+<style lang="scss" scoped>
+.git-review {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  gap: 8px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+
+  &__label {
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
+  }
+
+  &__repo {
+    width: 260px;
+  }
+
+  &__spacer {
+    flex: 1;
+  }
+
+  &__stats {
+    font-size: 13px;
+    color: var(--el-text-color-secondary);
+  }
+
+  &__stats-num {
+    font-size: 13px;
+    font-family: var(--el-font-family, monospace);
+    color: var(--el-text-color-regular);
+  }
+}
+
+.hint-bar {
+  flex: none;
+}
+
+.commit-panel {
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  background: var(--el-fill-color-extra-light);
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-size: 13px;
+
+    &:hover {
+      background: var(--el-fill-color-light);
+    }
+
+    &.is-active {
+      background: var(--el-color-primary-light-9);
+    }
+  }
+
+  &__short {
+    font-family: var(--el-font-family, monospace);
+    color: var(--el-color-primary);
+  }
+
+  &__msg {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--el-text-color-primary);
+  }
+
+  &__meta {
+    color: var(--el-text-color-secondary);
+    font-size: 12px;
+  }
+
+  &__empty {
+    padding: 16px;
+    text-align: center;
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
+  }
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: 320px;
+  flex: none;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  padding: 8px;
+  gap: 8px;
+
+  &__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  &__scope {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__tree {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  &__empty {
+    padding: 24px 12px;
+    text-align: center;
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
+  }
+}
+
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding-right: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 4px;
+  user-select: none;
+
+  &:hover {
+    background: var(--el-fill-color-light);
+  }
+
+  &.is-active {
+    background: var(--el-color-primary-light-9);
+  }
+
+  &__arrow {
+    width: 14px;
+    text-align: center;
+    color: var(--el-text-color-secondary);
+    transition: transform 0.15s;
+    flex: none;
+
+    &.is-open {
+      transform: rotate(90deg);
+    }
+
+    &--leaf {
+      flex: none;
+    }
+  }
+
+  &__name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &--dir {
+      color: var(--el-text-color-primary);
+      font-weight: 500;
+    }
+
+    &--add {
+      color: var(--el-color-success);
+    }
+
+    &--deleted {
+      color: var(--el-color-danger);
+      text-decoration: line-through;
+    }
+
+    &--renamed,
+    &--copied,
+    &--typechanged,
+    &--broken {
+      color: var(--el-color-warning);
+    }
+  }
+
+  &__count {
+    color: var(--el-text-color-secondary);
+    font-size: 12px;
+  }
+
+  &__adds {
+    color: var(--el-color-success);
+    font-size: 12px;
+  }
+
+  &__dels {
+    color: var(--el-color-danger);
+    font-size: 12px;
+  }
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  padding: 8px;
+  gap: 4px;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  &__path {
+    font-family: var(--el-font-family, monospace);
+    font-size: 13px;
+    color: var(--el-text-color-primary);
+    max-width: 45%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__pm {
+    font-size: 12px;
+
+    &--add {
+      color: var(--el-color-success);
+    }
+
+    &--del {
+      color: var(--el-color-danger);
+    }
+  }
+
+  &__meta {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+
+  &__tabs {
+    flex: none;
+
+    :deep(.el-tabs__header) {
+      margin-bottom: 0;
+    }
+  }
+
+  &__placeholder {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.diff-area {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 4px;
+}
+
+.diff-host {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 4px;
+  background: var(--el-bg-color);
+}
+
+.diff-placeholder {
+  padding: 32px;
+  text-align: center;
+  color: var(--el-text-color-secondary);
+}
+
+.diff-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: var(--el-font-family, monospace);
+  font-size: 12px;
+  line-height: 20px;
+
+  &__ln {
+    width: 48px;
+    min-width: 48px;
+    padding: 0 6px;
+    text-align: right;
+    color: var(--el-text-color-secondary);
+    background: var(--el-fill-color-extra-light);
+    user-select: none;
+    vertical-align: top;
+  }
+
+  &__code {
+    white-space: pre;
+    padding: 0 8px;
+    color: var(--el-text-color-primary);
+  }
+
+  &__prefix {
+    display: inline-block;
+    width: 14px;
+    user-select: none;
+  }
+
+  &__add &__code {
+    background: var(--el-color-success-light-9);
+  }
+
+  &__add &__ln {
+    background: var(--el-color-success-light-8);
+  }
+
+  &__del &__code {
+    background: var(--el-color-danger-light-9);
+  }
+
+  &__del &__ln {
+    background: var(--el-color-danger-light-8);
+  }
+}
+
+.minimap {
+  position: relative;
+  width: 52px;
+  flex: none;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 4px;
+  background: var(--el-fill-color-extra-light);
+  overflow: hidden;
+
+  &__inner {
+    position: absolute;
+    inset: 0;
+    padding: 4px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    cursor: pointer;
+  }
+
+  &__line {
+    height: 2px;
+    border-radius: 1px;
+    flex: none;
+
+    &--add {
+      background: var(--el-color-success);
+    }
+
+    &--del {
+      background: var(--el-color-danger);
+    }
+
+    &--ctx {
+      background: var(--el-border-color);
+    }
+  }
+
+  &__viewport {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 30px;
+    border: 1px solid var(--el-color-primary);
+    border-left: none;
+    border-right: none;
+    background: var(--el-color-primary-light-9);
+    opacity: 0.6;
+    pointer-events: none;
+  }
+}
+
+.edit-area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+
+  // 🔴 flex 高度链：CodeEditor 容器每层都要 min-height:0
+  &__editor {
+    flex: 1;
+    min-height: 0;
+
+    :deep(.code-editor) {
+      height: 100%;
+    }
+  }
+
+  &__dirty {
+    flex: none;
+    padding: 4px 8px;
+    font-size: 12px;
+    color: var(--el-color-warning);
+    background: var(--el-color-warning-light-9);
+    border-radius: 4px;
+    margin-bottom: 4px;
+  }
+}
+
+.file-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+
+  &__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 4px;
+    cursor: pointer;
+    user-select: none;
+
+    &.is-active {
+      border-color: var(--el-color-primary);
+      color: var(--el-color-primary);
+      background: var(--el-color-primary-light-9);
+    }
+  }
+
+  &__close {
+    color: var(--el-text-color-secondary);
+    border-radius: 3px;
+    padding: 0 3px;
+
+    &:hover {
+      background: var(--el-fill-color);
+      color: var(--el-color-danger);
+    }
+  }
+}
+
+.ctx-menu {
+  position: fixed;
+  z-index: 3000;
+  min-width: 160px;
+  padding: 4px;
+  background: var(--el-bg-color-overlay);
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 6px;
+  box-shadow: var(--el-box-shadow-light);
+
+  &__item {
+    padding: 6px 12px;
+    font-size: 13px;
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--el-fill-color-light);
+    }
+
+    &--danger {
+      color: var(--el-color-danger);
+
+      &:hover {
+        background: var(--el-color-danger-light-9);
+      }
+    }
+  }
+}
+
+.git-review__empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+</style>

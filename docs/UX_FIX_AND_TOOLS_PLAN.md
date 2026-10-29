@@ -33,7 +33,7 @@
 | **B1 立即修** ✅（2026-10-30 交付，`ab852ff`） | #2 页面缓存、#3 tabs 持久化、#6 Markdown 预览、#9 汇率（+顺带 #11 关 sourcemap，dist 73MB→24MB） | 已完成 | A/B 切换状态不丢 ✅；重启恢复 10 个 tab 且停首页 ✅；宿主实测汇率 1 CNY=0.15011 USD ✅ |
 | **B2 执行可控** ✅（2026-10-30 交付） | #1 可取消任务（含全站排查）、#4 端口实时、#5 端口操作列 | 4.5 人日 | 长任务均有停止按钮 ✅；扫描中实时出行 ✅；可结束进程 ✅（详见 §7） |
 | **B3 基础设施** ✅（2026-10-30 交付） | #11 启动优化、#12 依赖引导、#7 HTML 格式化 | 5 人日 | 冷启动 0.82s（<1.5s）✅；缓存先行热键恢复 ✅；依赖探测/引导/设置开关 ✅；HTML 工具 17 断言全过 ✅（详见 §8） |
-| **B4 大工程**（4~6 天） | #10 GitDiffReviewer 复刻 | 4~6 人日 | 功能对齐源工具，代码走本项目规范 |
+| **B4 大工程** ✅（2026-10-30 交付） | #10 GitDiffReviewer 复刻 | 4~6 人日 | 服务层移植 + 桥接重写 + 页面按本项目规范重写；CDP 冒烟 16/16 ✅（详见 §9） |
 | **B5 已确认**（2~3 天） | #8 视频直链解析（yt-dlp，仅展示不下载） | 2~3 人日 | 粘贴链接 → 出标题/封面/各清晰度直链，可复制 |
 
 ---
@@ -718,3 +718,49 @@ public IReadOnlyList<DependencyStatus> ProbeAll();
 - 🔴 **「restore 死路」根因查明**：不是项目问题，是沙箱 shell 缺 `LOCALAPPDATA` / `PROGRAMDATA` / `PROGRAMFILES` 环境变量，NuGet `_GetRestoreSettings` 里 `Path.Combine(null, …)` 报 `path1 null`；`export LOCALAPPDATA='C:/Users/Administrator/AppData/Local' PROGRAMDATA='C:/ProgramData' 'PROGRAMFILES=C:/Program Files'` 后 restore 完全正常。今后需要 restore/R2R 时先补这三个变量。
 - R2R 需在 **restore 阶段**就带 `-p:PublishReadyToRun=true -r win-x64`（否则 assets 无 rid 目标 → NETSDK1047；restore 无 runtime pack → NETSDK1094）。
 - CDP 测试注意：SPA 内 `Page.navigate` 改 hash **不重载**（keep-alive 保留旧 bundle 与组件状态，mode 等选项会残留）；`Page.reload` 会触发「重启停首页」补丁清 hash 落首页 → 必须 reload 后**再 hash 导航**；输出断言用 `.cm-line` 行结构（`.cm-editor` innerText 混入行号栏）。
+
+---
+
+## 9. B4 交付记录（2026-10-30）
+
+### 9.1 #10 GitDiffReviewer 复刻
+
+**服务层移植**（源 `GitDiffReviewer/Services/*` → `Yuandl.Services/FileSystem/GitReview/`，11 个文件）：
+
+| 文件 | 说明 |
+|---|---|
+| `GitReviewException` | 业务异常 + 错误码（NotARepo / GitNotFound / PathEscape …） |
+| `GitReviewEncoding` | 严格 UTF-8 → GB18030 回退解码 + `-z` 字节切分；**增强**：`Detect`（BOM/启发式编码探测）+ `WriteWithEncoding`（保存保留原编码）——源实现保存一律 UTF-8 会改 GBK 文件编码，属缺陷未照搬 |
+| `GitReviewPathGuard` | 相对路径越界校验（前端路径一律不信任） |
+| `GitReviewRunner` | git 进程唯一出口：ArgumentList-only、原始字节、stdout 32MB 上限、超时强杀进程树 |
+| `GitReviewCommands` | 只读命令白名单（rev-parse / diff / show / log / ls-files） |
+| `GitReviewChangeSetService` + `GitReviewChangeSorter` | name-status / numstat `-z` 解析 + 状态优先级排序 |
+| `GitReviewCommitService` | 提交历史（%H/%h/%an/%aI/%s）+「commit → 工作区」变更集 |
+| `GitReviewBaselineService` | 基线状态机：HEAD 变化绝不自动推进 baselineHead |
+| `GitReviewWorkingTreeService` | 工作区 vs HEAD/基线：未跟踪文件当作 Added（行数读盘统计） |
+| `GitReviewWorkingTreeWatcher` / `GitReviewHeadWatcher` | FileSystemWatcher + 800ms 防抖 + 30s 轮询兜底 |
+| `GitReviewSettingsStore` / `GitReviewSession` | `%LOCALAPPDATA%\Yuandl.DevTools\gitreview\settings.json`（原子替换）；按仓库组装会话 |
+
+**桥接**（`NativeBridge.GitReview.cs`）：Bootstrap / AddRepo / SelectRepo / RemoveRepo / ListChanges / ListAllFiles / ListCommits / GetCommitDiff / GetFileContent / SaveFile / DeleteFile；事件 `gitreview.treeChanged` / `gitreview.headChanged`（HostMessageNames 新增两条）。会话内缓存「当前变更集 + 基线 SHA」，`GetFileContent` 先查表再取内容（不信任裸路径）；`SaveFile` 保存前重新探测编码并按原编码原子写回。单活动仓库会话 + 双 watcher，切换仓库时重建。
+
+**前端重写**（源 829 行单文件 Options API → 本项目规范）：
+- `utils/gitDiff/diff.ts`：LCS 行 diff 纯函数；源用 `(n+1)×(m+1)` Int32 矩阵（5000² ≈ 100MB），改为**一维 Uint8 方向位图**（≈25MB）+ 两行滚动，3000×3000 实测 32ms；
+- `views/files/GitReviewView.vue`：仓库管理（下拉/添加/移除）、文件树（树形·平铺·搜索·状态筛选·忽略过滤·未改动文件）、diff 视图（红绿行 + 双行号 + **minimap 视口联动**）、编辑（复用 `CodeEditor`/CodeMirror 6，Ctrl+S 保存 / 还原）、右键菜单（打开所在文件夹·忽略·删除）、提交历史面板、打开文件 tabs、忽略清单按仓库持久化（localStorage）；
+- 语法高亮**只复用 CodeMirror**（编辑/查看），diff 行视图纯红绿不加逐行高亮 —— 不引第二套 highlight.js；
+- 四件套：`locales/pages/files/gitReview.ts` + `/management/git-review` 路由 + menu（F022）+ routeTitles。
+
+### 9.2 验证
+
+- **diff 纯函数断言 16/16**：上下文/插入/删除/修改、两侧按序重构一致、CRLF 归一、末尾换行、中文、3000 行规模 32ms；
+- **CDP 冒烟 16/16**（发布版真实宿主，`gitreview.*` 桥接直连 + UI 断言）：
+  - ListChanges 1132 条 vs `git diff --name-status -z HEAD` 交叉验证（首条路径命中）；
+  - GBK 文件：未跟踪 → Added 出现在变更集；编码探测 `gb18030`；内容不乱码；保存后**落盘字节确为 GBK**（原编码保留）；
+  - ListCommits 50 条；GetCommitDiff(HEAD) 有条目；ListAllFiles > 100；
+  - 页面工具栏/文件树渲染；**watcher 自动刷新**：造未跟踪文件 4s 内页面自动出现新条目（800ms 防抖 + treeChanged 事件链路）。
+- 8 门禁全绿 + `check-fn-comments` 100%（新页面 31 处注释补齐）+ vue-tsc + build 通过；R2R 发布包重 publish + 同步新 web。
+
+### 9.3 过程发现
+
+- 🔴 **源项目带出的 bug**：`git diff <sha> ""` 把空串当 rev → `ambiguous argument` 静默返回空（源 `BuildForBaseAsync` 就这么写，说明该路径从未被真正验证）。修复：`GitReviewCommands` 增加单参数重载（基线 → 工作区不带第二个 rev）。
+- 🔴 **appdata 目录缺段**：桥接的 `GitReviewAppDataDir` 初版直接取 `LocalApplicationData`，settings 写到了 `AppData\Local\gitreview\` —— 与项目约定（`Yuandl.DevTools\` 子目录）不符，补 `Path.Combine` 修复。
+- 测试陷阱：`.workbuddy/` 在 .gitignore 里，其下文件不算 untracked —— GBK 测试文件必须放仓库根。

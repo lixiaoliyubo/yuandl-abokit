@@ -448,6 +448,18 @@ public static class HostMessageNames
     public const string DependencyDone = "dependency.done";
 
     /// <summary>
+    /// 宿主回推：Git 代码审查的工作区变化（#10 GitDiffReviewer 复刻）。
+    /// payload: <c>{ repoRoot, count }</c>（count 为当前未提交改动条目数）。
+    /// </summary>
+    public const string GitReviewTreeChanged = "gitreview.treeChanged";
+
+    /// <summary>
+    /// 宿主回推：Git 代码审查的 HEAD 变化（#10 GitDiffReviewer 复刻）。
+    /// payload: <c>{ repoRoot, headSha }</c>。
+    /// </summary>
+    public const string GitReviewHeadChanged = "gitreview.headChanged";
+
+    /// <summary>
     /// 宿主回推：录屏会话的状态变化（Recorder 页，§6.65）。
     /// payload: <c>{ active, phase, elapsedSeconds, regionWidth, regionHeight, displayIndex, outputPath }</c>。
     /// </summary>
