@@ -123,12 +123,10 @@
              ================================================================== -->
         <!--
             🔴 Margin=0：WebView2 **贴满整个客户区**，前端紧挨宿主边缘，四周没有色带。
-               ⚠️ 代价：原先靠 Margin=4 留出的「窗口缩放热区」随之取消 ——
-               WebView2 是子 HWND，光标落在它上面时 WM_NCHITTEST 由子窗口应答，
-               顶层 WindowChrome 的 ResizeBorderThickness 收不到消息，因此
-               **鼠标拖拽窗口四边改变大小会失效**（最大化按钮 / 双击标题栏 / Win+方向键
-               仍然可用）。若日后要恢复边缘拖拽，需要给 WebView2 的子窗口挂 WM_NCHITTEST
-               子类化，在边缘像素返回 HTTRANSPARENT 让顶层接管，而不是再加回这圈边。
+               窗口边缘缩放不靠「四周留 4px WPF 热区」（那会露出一圈色带），改由
+               ChildResizeBorder 给 WebView2 子窗口挂一层窗口过程：在距客户区边缘
+               6px（DIP，与 WindowChrome.ResizeBorderThickness 一致）以内返回
+               HTTRANSPARENT，命中测试交还顶层 WindowChrome → 拖四边照常改大小。
         -->
         <Grid Grid.Row="1" Background="{DynamicResource ShellBackgroundBrush}">
 

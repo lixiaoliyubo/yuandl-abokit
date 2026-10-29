@@ -494,6 +494,49 @@ public partial class MainWindow : Window, IShellWindowActions
     private HwndSource? _hwndSource;
 
     /// <summary>
+    /// WebView2 子窗口的「边缘缩放」代理（关闭时还原）。
+    /// </summary>
+    private ChildResizeBorder? _resizeBorder;
+
+    /// <summary>
+    /// 给 WebView2 的子窗口安装边缘缩放代理（幂等）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 客户区已整块交给 WebView2，边缘缩放原本会被子窗口的 <c>WM_NCHITTEST</c> 吃掉；
+    /// 代理在边缘像素返回 <c>HTTRANSPARENT</c>，让顶层 WindowChrome 接管缩放。
+    /// 安装失败只影响「拖边改大小」，不影响其余功能，因此失败仅记日志。
+    /// </remarks>
+    private void EnsureResizeBorder()
+    {
+        if (_resizeBorder is not null)
+        {
+            return;
+        }
+
+        try
+        {
+            IntPtr child = NativeMethods.FindWindowEx(
+                new WindowInteropHelper(this).Handle,
+                IntPtr.Zero,
+                null,
+                null);
+
+            if (child == IntPtr.Zero)
+            {
+                AppLog.Warn("[窗口] 未找到 WebView2 子窗口，边缘缩放代理未安装");
+                return;
+            }
+
+            // 6 = WindowChrome.ResizeBorderThickness，单位 DIP，两边必须一致
+            _resizeBorder = ChildResizeBorder.Attach(this, child, 6);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"[窗口] 安装边缘缩放代理失败（已忽略）：{ex.Message}");
+        }
+    }
+
+    /// <summary>
     /// 向本窗口的前端推送事件。
     /// </summary>
     internal void PublishEvent(string name, object? payload) => _eventHub.Publish(name, payload);
@@ -866,6 +909,9 @@ public partial class MainWindow : Window, IShellWindowActions
             WebView.Visibility = Visibility.Visible;
             SkeletonPanel.Visibility = Visibility.Collapsed;
 
+            // 内容已可见：给 WebView2 子窗口装边缘缩放代理（此时 HWND 必然已创建）
+            EnsureResizeBorder();
+
             // 前端已接管标题栏 → 收起原生兜底条
             SetNativeTitleBarVisible(false);
 
@@ -1218,6 +1264,10 @@ public partial class MainWindow : Window, IShellWindowActions
 
         _hwndSource?.RemoveHook(OnWindowMessage);
         _hwndSource = null;
+
+        // 还原 WebView2 子窗口的窗口过程（必须在窗口销毁前解绑）
+        _resizeBorder?.Dispose();
+        _resizeBorder = null;
 
         base.OnClosed(e);
     }

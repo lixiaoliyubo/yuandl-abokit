@@ -395,6 +395,24 @@ internal static class NativeMethods
     public static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
 
     /// <summary>
+    /// 取子窗口句柄（<paramref name="className"/> 为 <see langword="null"/> 表示任意类名）。
+    /// </summary>
+    /// <remarks>
+    /// 用途：主窗口客户区只有 WebView2 一个子 HWND，用它拿句柄后挂窗口过程子类化，
+    /// 把「边缘缩放」的命中测试交还顶层窗口（见 <c>ChildResizeBorder</c>）。
+    /// </remarks>
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern IntPtr FindWindowEx(
+        IntPtr hWndParent, IntPtr hWndChildAfter, string? className, string? windowName);
+
+    /// <summary>
+    /// 把消息转交给原始窗口过程 —— 子类化链必须逐级回传，否则子窗口原有行为全部丢失。
+    /// </summary>
+    [DllImport("user32.dll", EntryPoint = "CallWindowProcW")]
+    public static extern IntPtr CallWindowProc(
+        IntPtr lpPrevWndFunc, IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+    /// <summary>
     /// 按关系取窗口（本工程用 <c>GW_OWNER</c> 过滤掉对话框/属主窗口）。
     /// </summary>
     [DllImport("user32.dll")]
@@ -719,6 +737,11 @@ internal struct KBDLLHOOKSTRUCT
 /// 低层键盘钩子回调。委托实例必须被调用方持有，否则 GC 回收后系统回调即崩溃。
 /// </summary>
 internal delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
+
+/// <summary>
+/// 窗口过程（子类化用）。委托实例必须被调用方持有，否则 GC 回收后系统回调即崩溃。
+/// </summary>
+internal delegate IntPtr WindowProc(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 
 /// <summary>
 /// <c>MONITORINFO</c>（<c>cbSize</c> 必须先赋值）。
