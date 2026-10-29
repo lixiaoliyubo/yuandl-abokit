@@ -122,15 +122,15 @@
              代价：启动瞬间菜单与内容同生共死，都等 WebView2 —— 由下方骨架屏兜底。
              ================================================================== -->
         <!--
-            🔴 Margin=4 + Background：这 4px 是**窗口缩放热区**。
+            🔴 Margin=0：WebView2 **贴满整个客户区**，前端紧挨宿主边缘，四周没有色带。
+               ⚠️ 代价：原先靠 Margin=4 留出的「窗口缩放热区」随之取消 ——
                WebView2 是子 HWND，光标落在它上面时 WM_NCHITTEST 由子窗口应答，
-               顶层 WindowChrome 的 ResizeBorderThickness 收不到消息 → 边缘拖不动。
-               让 WebView 四周留出 4px 由 WPF 绘制的区域（必须给 Background，
-               无背景的 Grid 不参与命中测试），WindowChrome 才能在这些像素上
-               返回 HTLEFT / HTTOP 等，实现"拖动边缘改变大小"。
-               4px 与窗体底色同色，肉眼不可见。
+               顶层 WindowChrome 的 ResizeBorderThickness 收不到消息，因此
+               **鼠标拖拽窗口四边改变大小会失效**（最大化按钮 / 双击标题栏 / Win+方向键
+               仍然可用）。若日后要恢复边缘拖拽，需要给 WebView2 的子窗口挂 WM_NCHITTEST
+               子类化，在边缘像素返回 HTTRANSPARENT 让顶层接管，而不是再加回这圈边。
         -->
-        <Grid Grid.Row="1" Margin="4" Background="{DynamicResource ShellBackgroundBrush}">
+        <Grid Grid.Row="1" Background="{DynamicResource ShellBackgroundBrush}">
 
             <!--
                 骨架屏（策略 2）：覆盖整个内容区。WebView2 初始化与加载期间，它是唯一可见内容，

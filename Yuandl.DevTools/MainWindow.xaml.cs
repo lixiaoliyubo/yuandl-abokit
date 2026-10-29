@@ -375,6 +375,10 @@ public partial class MainWindow : Window, IShellWindowActions
         if (msg == WmGetMinMaxInfo)
         {
             EnforceMinTrackingSize(lParam);
+            // 🔴 同时把「最大化矩形」钳到工作区：本窗 WindowStyle=None +
+            //    WindowChrome(GlassFrameThickness=0)，系统按无框架算最大化矩形，
+            //    会铺满**整屏**把任务栏盖住。
+            ClampMaximizedToWorkArea(lParam);
         }
 
         if (msg is WmThemeChanged or WmDwmCompositionChanged)
@@ -410,6 +414,49 @@ public partial class MainWindow : Window, IShellWindowActions
         catch (Exception ex)
         {
             AppLog.Warn($"[窗口] 设置最小尺寸失败（已忽略）：{ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 把「最大化矩形」钳制到显示器工作区（排除任务栏）。
+    /// </summary>
+    /// <param name="lParam">
+    /// <c>WM_GETMINMAXINFO</c> 的 <c>lParam</c>（指向 <see cref="MinMaxInfo"/>）。
+    /// </param>
+    /// <remarks>
+    /// <para>
+    /// 🔴 本窗是 <c>WindowStyle=None + WindowChrome(GlassFrameThickness=0)</c>：
+    /// 系统按「无框架」计算最大化矩形，直接铺满**整屏**，底部就压住了任务栏。
+    /// 这里显式写回 <c>rcWork</c>（工作区）。
+    /// </para>
+    /// <para>
+    /// 🔴 <c>ptMaxPosition</c> 是**相对显示器左上角**的偏移，<c>ptMaxSize</c> 是
+    /// 最大化的窗口尺寸；两者都是物理像素，与 <see cref="MonitorLayout"/> 的返回值同单位。
+    /// </para>
+    /// </remarks>
+    private void ClampMaximizedToWorkArea(IntPtr lParam)
+    {
+        try
+        {
+            // 用窗口中心的屏幕坐标定位所在显示器（PointToScreen 返回物理像素，
+            // 最小化时 ActualWidth/Height 为 0，退化成窗口左上角，仍在同一块屏上）
+            Point center = PointToScreen(new Point(ActualWidth / 2, ActualHeight / 2));
+            int x = (int)center.X;
+            int y = (int)center.Y;
+
+            ScreenRect monitor = MonitorLayout.FindContaining(x, y);
+            ScreenRect work = MonitorLayout.GetWorkArea(x, y);
+
+            MinMaxInfo info = Marshal.PtrToStructure<MinMaxInfo>(lParam);
+            info.ptMaxPosition.x = work.Left - monitor.Left;
+            info.ptMaxPosition.y = work.Top - monitor.Top;
+            info.ptMaxSize.x = work.Right - work.Left;
+            info.ptMaxSize.y = work.Bottom - work.Top;
+            Marshal.StructureToPtr(info, lParam, true);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"[窗口] 计算最大化区域失败（已忽略）：{ex.Message}");
         }
     }
 
