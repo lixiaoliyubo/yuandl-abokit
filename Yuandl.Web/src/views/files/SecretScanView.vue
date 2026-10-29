@@ -5,7 +5,7 @@
  * 提交前扫一遍工作区：各家云厂商的密钥前缀走「指纹规则」，自研密钥走「熵检测」。
  * 🔴 宿主返回的**只有掩码**（首尾各 4 位），所以这里的结果可以放心复制给别人看。
  */
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
@@ -26,6 +26,8 @@ const extensions = ref('')
 const ignoreDirs = ref('')
 const showAdvanced = ref(false)
 const loading = ref(false)
+/** 停止中：已点停止、宿主还没在下一个文件检查点真正打断 */
+const stopping = ref(false)
 const data = ref<SecretScanResultDto | null>(null)
 
 const severityFilter = ref<'all' | 'high' | 'medium'>('all')
@@ -117,6 +119,7 @@ async function run(): Promise<void> {
   }
 
   loading.value = true
+  stopping.value = false
   data.value = null
   try {
     data.value = await hostApi.native.secretScanRun({
@@ -130,12 +133,47 @@ async function run(): Promise<void> {
       entropyDetect: entropyDetect.value,
       entropyThreshold: 0,
     })
+    if (data.value.canceled) {
+      // 取消不是错误：已扫到的命中保留，明确提示结果不完整
+      ElMessage.info(
+        t('pages.secretScan.scanCancelledPartial', {
+          count: data.value.findings.length,
+        }),
+      )
+    }
   } catch (error) {
     ElMessage.error(t('pages.secretScan.failed', { msg: formatHostError(error) }))
   } finally {
     loading.value = false
+    stopping.value = false
   }
 }
+
+/**
+ * 停止当前扫描（幂等）。
+ *
+ * 服务层按文件检查取消令牌，取消后以 `canceled=true` 返回部分结果，
+ * 已扫到的命中不清空。
+ */
+async function stop(): Promise<void> {
+  if (stopping.value) {
+    return
+  }
+  stopping.value = true
+  try {
+    await hostApi.native.secretScanStop()
+  } catch {
+    // 停止失败不阻断流程：扫描最终仍会自然结束
+    stopping.value = false
+  }
+}
+
+onBeforeUnmount(() => {
+  // 🔴 关闭页面时取消扫描：不留孤儿线程与文件句柄
+  if (loading.value) {
+    void hostApi.native.secretScanStop().catch(() => undefined)
+  }
+})
 
 /** 拼一份可复制的报告（掩码版） */
 function buildReport(): string {
@@ -208,6 +246,9 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
           <el-button size="small" @click="pickFolder">{{ t('pages.secretScan.pick') }}</el-button>
           <el-button size="small" type="primary" :loading="loading" @click="run">
             {{ t('pages.secretScan.scan') }}
+          </el-button>
+          <el-button v-if="loading" size="small" type="danger" plain :loading="stopping" @click="stop">
+            {{ t('pages.secretScan.stop') }}
           </el-button>
         </div>
       </div>

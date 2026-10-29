@@ -797,6 +797,19 @@ export const hostApi = {
     },
 
     /**
+     * 停止当前目录对比（幂等）。
+     *
+     * 取消不是错误：宿主返回 `canceled=true` 的部分结果，已比对出的差异保留。
+     */
+    async dirCompareStop(): Promise<{ cancelled: boolean }> {
+      const result = await invokeDomain<{ cancelled: boolean }>(
+        "native",
+        "DirCompareStop",
+      );
+      return { cancelled: result.cancelled ?? false };
+    },
+
+    /**
      * 扫描一个目录的占用（**只回一层**：该目录的直接子项，按大小降序）。
      *
      * `path` 传空串则返回驱动器清单（虚拟根「此电脑」）。
@@ -865,6 +878,15 @@ export const hostApi = {
         ],
         300_000,
       );
+    },
+
+    /** 停止当前重复文件扫描（幂等；已扫到的分组保留为部分结果） */
+    async duplicateScanStop(): Promise<{ cancelled: boolean }> {
+      const result = await invokeDomain<{ cancelled: boolean }>(
+        "native",
+        "DuplicateScanStop",
+      );
+      return { cancelled: result.cancelled ?? false };
     },
 
     /** 把一批文件移入**回收站**（不是硬删除；SHFileOperation + FOF_ALLOWUNDO） */
@@ -1146,6 +1168,15 @@ export const hostApi = {
         [JSON.stringify({ folder })],
         120_000,
       );
+    },
+
+    /** 停止当前 Bundle 体积扫描（幂等；已收集的清单保留为部分结果） */
+    async bundleStatsStop(): Promise<{ cancelled: boolean }> {
+      const result = await invokeDomain<{ cancelled: boolean }>(
+        "native",
+        "BundleStatsStop",
+      );
+      return { cancelled: result.cancelled ?? false };
     },
 
     /** 依赖许可证扫描：自动识别 node_modules / packages.lock.json（#32） */
@@ -1559,6 +1590,15 @@ export const hostApi = {
         [JSON.stringify(request)],
         300_000,
       );
+    },
+
+    /** 停止当前敏感信息扫描（幂等；已扫到的命中保留为部分结果） */
+    async secretScanStop(): Promise<{ cancelled: boolean }> {
+      const result = await invokeDomain<{ cancelled: boolean }>(
+        "native",
+        "SecretScanStop",
+      );
+      return { cancelled: result.cancelled ?? false };
     },
 
     /** 日志时间线对齐（#55） */

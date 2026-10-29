@@ -118,6 +118,12 @@ public sealed class DirectoryCompareService
         /// 失败信息（词条键 + 参数）；为 null 表示对比成功
         /// </summary>
         public OutcomeFailure? Failure { get; init; }
+
+        /// <summary>
+        /// 是否被用户取消。<c>true</c> 时 <see cref="Items"/> 是**已比对出的部分结果**。
+        /// </summary>
+        public bool Canceled { get; init; }
+
         public DiffSummary Summary { get; init; } = new();
         public List<DiffItem> Items { get; init; } = [];
     }
@@ -146,6 +152,10 @@ public sealed class DirectoryCompareService
     /// <param name="maxEntries">
     /// 最多比对条目数
     /// </param>
+    /// <param name="cancellationToken">
+    /// 取消令牌（页面「停止」按钮）。取消时返回 <see cref="DiffOutcome.Canceled"/>
+    /// 为 <c>true</c> 的部分结果，不抛给前端。
+    /// </param>
     public Task<DiffOutcome> CompareAsync(
         string leftPath,
         string rightPath,
@@ -153,9 +163,10 @@ public sealed class DirectoryCompareService
         bool ignoreCase,
         bool includeSame,
         string excludeGlobs,
-        int maxEntries)
+        int maxEntries,
+        CancellationToken cancellationToken = default)
     {
-        return Task.Run(() => Compare(leftPath, rightPath, compareContent, ignoreCase, includeSame, excludeGlobs, maxEntries));
+        return Task.Run(() => Compare(leftPath, rightPath, compareContent, ignoreCase, includeSame, excludeGlobs, maxEntries, cancellationToken));
     }
 
     private static DiffOutcome Compare(
@@ -165,7 +176,8 @@ public sealed class DirectoryCompareService
         bool ignoreCase,
         bool includeSame,
         string excludeGlobs,
-        int maxEntries)
+        int maxEntries,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(leftPath) || string.IsNullOrWhiteSpace(rightPath))
         {
@@ -207,18 +219,29 @@ public sealed class DirectoryCompareService
         long startedAt = Environment.TickCount64;
         List<OutcomeWarning> warnings = [];
         maxEntries = Math.Clamp(maxEntries <= 0 ? DefaultMaxEntries : maxEntries, 100, 500_000);
+        bool canceled = false;
+
+        // 累积变量在 try 外声明：取消后 catch 里还要用它们拼「部分结果」
+        bool leftTruncated = false;
+        bool rightTruncated = false;
+        bool hitItemCap = false;
+        List<DiffItem> items = [];
+        int added = 0, removed = 0, modified = 0, same = 0;
+        long totalLeft = 0;
+        long totalRight = 0;
+
+        try
+        {
 
         var comparer = ignoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
         string[] patterns = excludeGlobs
             .Split([',', ';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-        bool leftTruncated = false;
-        bool rightTruncated = false;
         Dictionary<string, TreeEntry> left = leftIsDir
-            ? Walk(leftPath, patterns, maxEntries, warnings, out leftTruncated)
+            ? Walk(leftPath, patterns, maxEntries, warnings, cancellationToken, out leftTruncated)
             : SingleFile(leftPath, "左", warnings);
         Dictionary<string, TreeEntry> right = rightIsDir
-            ? Walk(rightPath, patterns, maxEntries, warnings, out rightTruncated)
+            ? Walk(rightPath, patterns, maxEntries, warnings, cancellationToken, out rightTruncated)
             : SingleFile(rightPath, "右", warnings);
 
         // 单文件模式的两侧若文件名不同，也要能对上（否则永远是一 added 一 removed）
@@ -233,11 +256,8 @@ public sealed class DirectoryCompareService
             right.Values.First().Hash = SafeHash(rightPath, warnings);
         }
 
-        List<DiffItem> items = [];
-        int added = 0, removed = 0, modified = 0, same = 0;
-        bool hitItemCap = false;
-        long totalLeft = left.Values.Sum(e => e.Size);
-        long totalRight = right.Values.Sum(e => e.Size);
+        totalLeft = left.Values.Sum(e => e.Size);
+        totalRight = right.Values.Sum(e => e.Size);
 
         // 结果条数上限：几万条差异塞给 WebView 会卡死渲染，超出后只统计不列举
         int itemCap = Math.Clamp(maxEntries, 100, 50_000);
@@ -247,6 +267,9 @@ public sealed class DirectoryCompareService
 
         foreach ((string key, TreeEntry entry) in leftIndex)
         {
+            // 内容比对（SHA-256）可能逐文件读几 GB，每个条目都查一次取消
+            cancellationToken.ThrowIfCancellationRequested();
+
             if (!rightIndex.TryGetValue(key, out TreeEntry? other))
             {
                 removed++;
@@ -340,8 +363,16 @@ public sealed class DirectoryCompareService
         // 差异项按路径排序：同目录的文件聚在一起，比按类型分组更好读
         items.Sort(static (a, b) => string.CompareOrdinal(a.Path, b.Path));
 
+        // ── 取消不是错误：收编为部分结果 ──
+        }
+        catch (OperationCanceledException)
+        {
+            canceled = true;
+        }
+
         return new DiffOutcome
         {
+            Canceled = canceled,
             Summary = new DiffSummary
             {
                 Added = added,
@@ -414,6 +445,7 @@ public sealed class DirectoryCompareService
         string[] excludePatterns,
         int maxEntries,
         List<OutcomeWarning> warnings,
+        CancellationToken cancellationToken,
         out bool truncated)
     {
         var map = new Dictionary<string, TreeEntry>(StringComparer.Ordinal);
@@ -423,6 +455,7 @@ public sealed class DirectoryCompareService
 
         while (stack.Count > 0)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             (string dir, string prefix) = stack.Pop();
             IEnumerable<string> files;
             IEnumerable<string> subDirs;

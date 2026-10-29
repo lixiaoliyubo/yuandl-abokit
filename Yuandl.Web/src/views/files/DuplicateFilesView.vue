@@ -47,6 +47,13 @@ const scanning = ref(false);
 const outcome = ref<DuplicateOutcome | null>(null);
 
 /**
+ * 停止中：已点「停止」、宿主还没真正打断扫描。
+ * 与 DiskUsageView 相同的中间态 —— 递归遍历要在下一个检查点才停下来，
+ * 把「正在停止」显式画出来，避免用户连点。
+ */
+const stopping = ref(false);
+
+/**
  * 扫描进度（宿主每 200 个文件 / 150ms 推一次）。
  *
  * 为什么必须要有：三层过滤在十万文件量级要跑十几秒，之前只有一个 loading 转圈，
@@ -94,7 +101,13 @@ const stopProgressListener = onHostEvent<ScanProgress>(
     progress.value = payload;
   },
 );
-onBeforeUnmount(stopProgressListener);
+onBeforeUnmount(() => {
+  stopProgressListener();
+  // 🔴 关闭页面时取消扫描：不留孤儿线程与文件句柄（幂等，没任务时静默成功）
+  if (scanning.value) {
+    void hostApi.native.duplicateScanStop().catch(() => undefined);
+  }
+});
 
 /** 选中的待删除文件（key = 绝对路径） */
 const selected = ref<Set<string>>(new Set());
@@ -215,6 +228,7 @@ async function startScan(): Promise<void> {
     return;
   }
   scanning.value = true;
+  stopping.value = false;
   selected.value = new Set();
   progress.value = {
     phase: "walk",
@@ -232,7 +246,14 @@ async function startScan(): Promise<void> {
       skipSystemDirs: skipSystemDirs.value,
       maxGroups: 500,
     });
-    if (outcome.value.groups.length === 0) {
+    if (outcome.value.canceled) {
+      // 取消不是错误：已扫到的分组保留，明确提示结果不完整
+      ElMessage.info(
+        t("pages.duplicateFiles.scanCancelledPartial", {
+          count: outcome.value.groups.length,
+        }),
+      );
+    } else if (outcome.value.groups.length === 0) {
       ElMessage.success(
         t("pages.duplicateFiles.scanDoneEmpty", {
           count: outcome.value.scannedFiles,
@@ -252,6 +273,27 @@ async function startScan(): Promise<void> {
     );
   } finally {
     scanning.value = false;
+    stopping.value = false;
+  }
+}
+
+/**
+ * 停止当前扫描。
+ *
+ * 取消是幂等的：宿主没有任务在跑时也返回成功。已扫到的分组以
+ * `canceled=true` 的部分结果返回，不清空 —— 比起「全没了」，
+ * 用户更接受「拿到的都是真实结果」。
+ */
+async function stopScan(): Promise<void> {
+  if (stopping.value) {
+    return;
+  }
+  stopping.value = true;
+  try {
+    await hostApi.native.duplicateScanStop();
+  } catch {
+    // 停止失败不阻断流程：扫描最终仍会自然结束
+    stopping.value = false;
   }
 }
 /** 切换分组。 */
@@ -406,6 +448,14 @@ function copyPaths(): void {
         <el-button type="primary" :loading="scanning" @click="startScan">{{
           t("pages.duplicateFiles.startScan")
         }}</el-button>
+        <el-button
+          v-if="scanning"
+          type="danger"
+          plain
+          :loading="stopping"
+          @click="stopScan"
+          >{{ t("pages.duplicateFiles.stopScan") }}</el-button
+        >
       </div>
       <div class="option-row">
         <span class="field-label">{{

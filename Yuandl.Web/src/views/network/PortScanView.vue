@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from "vue";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import { useI18n } from "vue-i18n";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { formatHostError } from "@/api/bridge";
@@ -339,6 +339,120 @@ function portTone(hit: PortScanHitDto): "success" | "info" | "warning" {
   }
   return "info";
 }
+
+/* -------------------------------------------------------------------------- */
+/* 进程信息与操作（仅本机目标有进程画像；复用端口管理页的桥接能力）             */
+/* -------------------------------------------------------------------------- */
+
+/** 目标是否本机 —— 只有本机目标的命中才带进程画像 */
+const isLocalTarget = computed(() => progress.value?.isLocalTarget === true);
+
+/** 双击行打开的详情抽屉 */
+const detailVisible = ref(false);
+const detailHit = ref<PortScanHitDto | null>(null);
+
+/** 打开详情抽屉（双击行或点「详情」）。 */
+function openDetail(hit: PortScanHitDto): void {
+  detailHit.value = hit;
+  detailVisible.value = true;
+}
+
+/**
+ * 结束占用进程（复用端口管理页的 `portManager.stopProcess`）。
+ *
+ * 🔴 二次确认必须说清后果：终止的是谁、可能影响什么。
+ * 系统关键进程（System/svchost 等）一律禁用 —— Kill 必失败甚至致系统不稳。
+ */
+async function killProcess(hit: PortScanHitDto): Promise<void> {
+  const pid = hit.processId ?? 0;
+  if (pid <= 0) {
+    return;
+  }
+  try {
+    await ElMessageBox.confirm(
+      t("pages.portScan.killConfirmText", {
+        pid,
+        name: hit.processName || `PID ${pid}`,
+        port: hit.port,
+      }),
+      t("pages.portScan.killConfirmTitle"),
+      {
+        type: "warning",
+        confirmButtonText: t("pages.portScan.killConfirmYes"),
+        cancelButtonText: t("pages.portScan.killConfirmNo"),
+        confirmButtonClass: "el-button--danger",
+      },
+    );
+  } catch {
+    return; // 用户取消
+  }
+  try {
+    const result = await hostApi.portManager.stopProcess(pid);
+    if (result.stopped) {
+      ElMessage.success(
+        t("pages.portScan.killDone", { name: hit.processName || `PID ${pid}` }),
+      );
+      // 进程已退出：把该行从当前快照里移除（下次轮询/扫描会以宿主数据为准）
+      if (progress.value?.openPorts) {
+        progress.value.openPorts = progress.value.openPorts.filter(
+          (item) => item.port !== hit.port,
+        );
+      }
+    } else {
+      ElMessage.warning(t("pages.portScan.killFailedDefault"));
+    }
+  } catch (cause: unknown) {
+    ElMessage.error(
+      t("pages.portScan.killFailed", { msg: toMessage(cause) }),
+    );
+  }
+}
+
+/** 结束进程按钮是否禁用（系统进程 / 拿不到 PID / 非本机目标）。 */
+function killDisabled(hit: PortScanHitDto): boolean {
+  return !isLocalTarget.value || !(hit.processId && hit.processId > 0) || hit.isSystemProcess === true;
+}
+
+/** 结束进程按钮禁用原因（tooltip 文案）。 */
+function killDisabledReason(hit: PortScanHitDto): string {
+  if (!isLocalTarget.value) {
+    return t("pages.portScan.killDisabledRemote");
+  }
+  if (!(hit.processId && hit.processId > 0)) {
+    return t("pages.portScan.killDisabledNoProcess");
+  }
+  if (hit.isSystemProcess) {
+    return t("pages.portScan.killDisabledSystem");
+  }
+  return "";
+}
+
+/** 打开可执行文件所在目录（复用端口管理页的定位能力）。 */
+async function openLocation(hit: PortScanHitDto): Promise<void> {
+  if (!hit.processPath) {
+    return;
+  }
+  try {
+    await hostApi.portManager.revealInExplorer(hit.processPath);
+  } catch (cause: unknown) {
+    ElMessage.error(t("pages.portScan.openLocationFailed", { msg: toMessage(cause) }));
+  }
+}
+
+/** 工作集内存转人类可读单位。 */
+function formatMemory(bytes: number | undefined): string {
+  if (!bytes) {
+    return "—";
+  }
+  const units = ["B", "KB", "MB", "GB"];
+  let value = bytes;
+  let index = 0;
+  while (value >= 1024 && index < units.length - 1) {
+    value /= 1024;
+    index += 1;
+  }
+  return `${value.toFixed(value >= 100 || index === 0 ? 0 : 1)} ${units[index]}`;
+}
 </script>
 
 <template>
@@ -579,16 +693,27 @@ function portTone(hit: PortScanHitDto): "success" | "info" | "warning" {
         :image-size="72"
       />
       <div v-else class="ports yd-zebra">
-        <div class="port-row port-row--head">
+        <div
+          class="port-row port-row--head"
+          :class="{ 'port-row--local': isLocalTarget }"
+        >
           <span>{{ t("pages.portScan.colPort") }}</span>
           <span>{{ t("pages.portScan.colService") }}</span>
+          <span>{{ t("pages.portScan.colState") }}</span>
+          <span v-if="isLocalTarget">{{
+            t("pages.portScan.colProcess")
+          }}</span>
           <span>{{ t("pages.portScan.colElapsed") }}</span>
           <span>{{ t("pages.portScan.colBanner") }}</span>
+          <span class="col-actions">{{
+            t("pages.portScan.colActions")
+          }}</span>
         </div>
         <div
           v-for="hit in visiblePorts"
           :key="hit.port"
           class="port-row"
+          :class="{ 'port-row--local': isLocalTarget }"
           :title="t('pages.portScan.clickToCopy', { port: hit.port })"
           @click="
             copyText(
@@ -596,16 +721,136 @@ function portTone(hit: PortScanHitDto): "success" | "info" | "warning" {
               t('pages.portScan.portLabel', { port: hit.port }),
             )
           "
+          @dblclick="openDetail(hit)"
         >
-          <span class="port-num mono">{{ hit.port }}</span>
+          <span class="port-num mono">
+            {{ hit.port }}
+            <el-tag size="small" effect="plain" class="proto-tag">{{
+              hit.protocol || "TCP"
+            }}</el-tag>
+          </span>
           <el-tag size="small" :type="portTone(hit)" effect="plain">
             {{ portService(hit.port) || t("pages.portScan.unknownService") }}
           </el-tag>
+          <el-tag
+            size="small"
+            :type="hit.state === 'LISTEN' ? 'success' : 'info'"
+            effect="plain"
+          >
+            {{ hit.state || "LISTEN" }}
+          </el-tag>
+          <span v-if="isLocalTarget" class="port-process">
+            <template v-if="hit.processName">
+              {{ hit.processName
+              }}<span v-if="hit.processId" class="mono process-pid">
+                ({{ hit.processId }})</span
+              >
+            </template>
+            <template v-else>
+              <span class="need-admin">{{
+                t("pages.portScan.processNeedAdmin")
+              }}</span>
+            </template>
+          </span>
           <span class="port-ms mono">{{ hit.elapsedMs }} ms</span>
           <span class="port-banner mono">{{ hit.banner || "—" }}</span>
+          <span class="col-actions port-actions">
+            <el-tooltip
+              :disabled="!killDisabled(hit)"
+              :content="killDisabledReason(hit)"
+              placement="top"
+            >
+              <span>
+                <el-button
+                  size="small"
+                  type="danger"
+                  link
+                  :disabled="killDisabled(hit)"
+                  @click.stop="killProcess(hit)"
+                >
+                  {{ t("pages.portScan.killProcess") }}
+                </el-button>
+              </span>
+            </el-tooltip>
+            <el-button
+              size="small"
+              link
+              @click.stop="openDetail(hit)"
+            >
+              {{ t("pages.portScan.detail") }}
+            </el-button>
+          </span>
         </div>
       </div>
     </el-card>
+
+    <!-- 双击行 / 点「详情」：进程画像抽屉（结构复用端口管理页详情） -->
+    <el-dialog
+      v-model="detailVisible"
+      :title="t('pages.portScan.detailTitle', { port: detailHit?.port ?? '' })"
+      width="560px"
+    >
+      <el-descriptions v-if="detailHit" :column="1" border size="small">
+        <el-descriptions-item :label="t('pages.portScan.colPort')">
+          {{ detailHit.port }} / {{ detailHit.protocol || "TCP" }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="t('pages.portScan.colState')">
+          {{ detailHit.state || "LISTEN" }}
+        </el-descriptions-item>
+        <el-descriptions-item
+          :label="t('pages.portScan.detailProcessId')"
+        >
+          {{ detailHit.processId || "—" }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="t('pages.portScan.detailProcessName')">
+          {{ detailHit.processName || "—" }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="t('pages.portScan.detailServiceType')">
+          {{ detailHit.serviceType || "—" }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="t('pages.portScan.detailProcessPath')">
+          <span class="wrap-text">{{ detailHit.processPath || "—" }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item :label="t('pages.portScan.detailWorkingDir')">
+          <span class="wrap-text">{{ detailHit.workingDirectory || "—" }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item :label="t('pages.portScan.detailCommandLine')">
+          <span class="wrap-text">{{ detailHit.commandLine || "—" }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item :label="t('pages.portScan.detailStartTime')">
+          {{ detailHit.startTime || "—" }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="t('pages.portScan.detailMemory')">
+          {{ formatMemory(detailHit.memoryUsage) }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="t('pages.portScan.colBanner')">
+          <span class="wrap-text mono">{{ detailHit.banner || "—" }}</span>
+        </el-descriptions-item>
+      </el-descriptions>
+      <template #footer>
+        <el-button
+          :disabled="!detailHit?.processPath"
+          @click="detailHit && openLocation(detailHit)"
+        >
+          {{ t("pages.portScan.openLocation") }}
+        </el-button>
+        <el-tooltip
+          :disabled="!detailHit || !killDisabled(detailHit)"
+          :content="detailHit ? killDisabledReason(detailHit) : ''"
+          placement="top"
+        >
+          <span>
+            <el-button
+              type="danger"
+              :disabled="!detailHit || killDisabled(detailHit)"
+              @click="detailHit && killProcess(detailHit)"
+            >
+              {{ t("pages.portScan.killProcess") }}
+            </el-button>
+          </span>
+        </el-tooltip>
+      </template>
+    </el-dialog>
 
     <el-card shadow="never" class="tips-card">
       <template #header>
@@ -758,12 +1003,60 @@ function portTone(hit: PortScanHitDto): "success" | "info" | "warning" {
 
 .port-row {
   display: grid;
-  grid-template-columns: 76px 140px 80px minmax(0, 1fr);
+  /* 非本机目标：无进程列（6 列），见 .port-row--local */
+  grid-template-columns:
+    110px 110px 76px 72px minmax(0, 1fr)
+    132px;
   gap: 12px;
   align-items: center;
   padding: 6px 12px;
   font-size: var(--yd-font-xs);
   cursor: pointer;
+}
+
+/* 本机目标：多一列「占用进程」（7 列） */
+.port-row--local {
+  grid-template-columns:
+    110px 110px 76px minmax(120px, 0.9fr) 72px minmax(0, 1fr)
+    132px;
+}
+
+.col-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.port-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  justify-content: flex-end;
+}
+
+.proto-tag {
+  margin-left: 4px;
+}
+
+.port-process {
+  color: var(--el-text-color-regular);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.process-pid {
+  color: var(--el-text-color-secondary);
+}
+
+.need-admin {
+  color: var(--el-text-color-secondary);
+  font-style: italic;
+}
+
+.wrap-text {
+  word-break: break-all;
+  white-space: normal;
+  line-height: 1.5;
 }
 
 .port-row--head {

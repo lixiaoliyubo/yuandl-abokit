@@ -63,6 +63,8 @@ public sealed partial class NativeBridge
         }
         _ = int.TryParse(maxEntries, out int max);
 
+        // 同一域同时只允许一个比对；「停止」按钮走 DirCompareStop
+        CancellationToken token = CancelableJobs.Begin("dir-compare");
         try
         {
             DirectoryCompareService.DiffOutcome outcome = await DirectoryCompareServiceInstance
@@ -73,7 +75,8 @@ public sealed partial class NativeBridge
                     ignoreCase != "false",
                     includeSame == "true",
                     excludeGlobs ?? "",
-                    max <= 0 ? DirectoryCompareService.DefaultMaxEntries : max)
+                    max <= 0 ? DirectoryCompareService.DefaultMaxEntries : max,
+                    token)
                 .ConfigureAwait(false);
 
             if (outcome.Failure is not null)
@@ -91,5 +94,22 @@ public sealed partial class NativeBridge
         {
             return BridgeResult.FailJson("CompareFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
+        finally
+        {
+            CancelableJobs.Complete("dir-compare");
+        }
+    }
+
+    /// <summary>
+    /// 停止当前正在进行的目录对比（前端「停止」按钮）。
+    /// </summary>
+    /// <remarks>
+    /// 幂等：没有任务在跑时也返回成功。取消后服务层返回
+    /// <c>canceled=true</c> 的部分结果，已比对出的差异保留。
+    /// </remarks>
+    public string DirCompareStop()
+    {
+        bool cancelled = CancelableJobs.Cancel("dir-compare");
+        return BridgeResult.OkJson(new { cancelled });
     }
 }

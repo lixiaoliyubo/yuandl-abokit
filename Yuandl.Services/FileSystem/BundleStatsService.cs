@@ -32,9 +32,12 @@ public static class BundleStatsService
     /// 扫描目录，返回全部文件的相对路径与字节数。
     /// </summary>
     /// <param name="folder">待扫描目录（须存在）。</param>
+    /// <param name="cancellationToken">
+    /// 取消令牌（页面「停止」按钮）。取消时返回已收集的部分结果（<see cref="BundleScanResult.Canceled"/>）。
+    /// </param>
     /// <returns>统计结果（含截断标记）。</returns>
     /// <exception cref="DirectoryNotFoundException">目录不存在。</exception>
-    public static BundleScanResult Scan(string folder)
+    public static BundleScanResult Scan(string folder, CancellationToken cancellationToken = default)
     {
         if (!Directory.Exists(folder))
         {
@@ -45,11 +48,15 @@ public static class BundleStatsService
         var files = new List<BundleFileDto>(MaxFiles);
         long total = 0;
         bool truncated = false;
+        bool canceled = false;
 
+        try
+        {
         var queue = new Queue<string>();
         queue.Enqueue(root);
         while (queue.Count > 0 && !truncated)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             string current = queue.Dequeue();
             foreach (string sub in Directory.EnumerateDirectories(current))
             {
@@ -63,6 +70,11 @@ public static class BundleStatsService
 
             foreach (string file in Directory.EnumerateFiles(current))
             {
+                // 每 64 个文件查一次取消
+                if ((files.Count & 0x3F) == 0)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
                 long length;
                 try
                 {
@@ -86,6 +98,12 @@ public static class BundleStatsService
                 }
             }
         }
+        }
+        catch (OperationCanceledException)
+        {
+            // 取消不是错误：保留已收集的部分清单
+            canceled = true;
+        }
 
         files.Sort(static (a, b) => string.CompareOrdinal(a.Path, b.Path));
         return new BundleScanResult(
@@ -93,6 +111,7 @@ public static class BundleStatsService
             total,
             files.Count,
             truncated,
+            canceled,
             files);
     }
 }
@@ -111,10 +130,12 @@ public sealed record BundleFileDto(string Path, long Size);
 /// <param name="TotalBytes">文件总字节数。</param>
 /// <param name="FileCount">文件数。</param>
 /// <param name="Truncated">是否因达到 <c>MaxFiles</c> 截断。</param>
+/// <param name="Canceled">是否被用户取消（true 时 Files 是部分结果）。</param>
 /// <param name="Files">文件清单（按路径排序）。</param>
 public sealed record BundleScanResult(
     string Folder,
     long TotalBytes,
     int FileCount,
     bool Truncated,
+    bool Canceled,
     IReadOnlyList<BundleFileDto> Files);

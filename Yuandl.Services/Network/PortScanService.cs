@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
@@ -22,13 +23,29 @@ namespace Yuandl.Services.Network;
 /// <b>结果只回开着的端口</b>：65535 个端口全量返回没有意义（前端渲染不动），
 /// 关的/超时的只在统计里计数。
 /// </para>
+/// <para>
+/// 🔴 <b>命中即入线程安全集合</b>：旧实现把命中攒在 <c>Task.WhenAll</c> 之后一次性填充，
+/// 进度事件里 <c>OpenPorts</c> 恒为空数组 —— 前端进度条在动、结果表始终空，
+/// 直到扫完才一次性出现。现在每个命中的探测完成即写入
+/// <see cref="ConcurrentDictionary{TKey, TValue}"/>，进度回调按
+/// 「每 200ms 或每 16 个端口，先到者」节流推送**有序快照**，扫完再强制推最终快照。
+/// </para>
+/// <para>
+/// <b>进程画像只对本机目标反查</b>：<see cref="TcpEndpointTable"/> 是本机内核表，
+/// 远程主机的监听端口在本机表里查不到占用进程 —— 反查会得到错误归属。
+/// 因此只有解析地址是环回/本机地址时才做进程画像，其余情况进程字段留空。
+/// </para>
 /// </remarks>
 public sealed class PortScanService
 {
     /// <summary>
     /// 单端口探测结果
     /// </summary>
-    public sealed class PortScanHit
+    /// <remarks>
+    /// 用 record：本机目标的进程画像在扫描收尾用 <c>with</c> 派生补全，
+    /// 避免给每个字段开 setter。
+    /// </remarks>
+    public sealed record PortScanHit
     {
         /// <summary>
         /// 端口号
@@ -44,6 +61,61 @@ public sealed class PortScanService
         /// 从 socket 读到的服务 banner（前 120 字节，可能为空）
         /// </summary>
         public string Banner { get; init; } = "";
+
+        /// <summary>
+        /// 协议（TCP Connect 探测，恒为 TCP）
+        /// </summary>
+        public string Protocol { get; init; } = "TCP";
+
+        /// <summary>
+        /// 状态：连接成功即 <c>LISTEN</c>
+        /// </summary>
+        public string State { get; init; } = "LISTEN";
+
+        /// <summary>
+        /// 占用进程 ID（仅本机目标；远程目标或查不到时为 0）
+        /// </summary>
+        public int ProcessId { get; init; }
+
+        /// <summary>
+        /// 占用进程名（权限不足或远程目标时为空）
+        /// </summary>
+        public string ProcessName { get; init; } = "";
+
+        /// <summary>
+        /// 可执行文件完整路径（权限不足时为空）
+        /// </summary>
+        public string ProcessPath { get; init; } = "";
+
+        /// <summary>
+        /// 进程启动命令行（读不到时为空）
+        /// </summary>
+        public string CommandLine { get; init; } = "";
+
+        /// <summary>
+        /// 工作目录（语义：可执行文件所在目录）
+        /// </summary>
+        public string WorkingDirectory { get; init; } = "";
+
+        /// <summary>
+        /// 进程启动时间（<c>yyyy-MM-dd HH:mm:ss</c>，取不到为空）
+        /// </summary>
+        public string StartTime { get; init; } = "";
+
+        /// <summary>
+        /// 工作集内存（字节；取不到为 0）
+        /// </summary>
+        public long MemoryUsage { get; init; }
+
+        /// <summary>
+        /// 服务类型（复用 <see cref="PortManagerService.DetectServiceType"/>）
+        /// </summary>
+        public string ServiceType { get; init; } = "";
+
+        /// <summary>
+        /// 是否系统关键进程（System/svchost 等 —— 前端据此禁用「结束进程」）
+        /// </summary>
+        public bool IsSystemProcess { get; init; }
     }
 
     /// <summary>
@@ -117,12 +189,37 @@ public sealed class PortScanService
         using SemaphoreSlim gate = new(workerLimit, workerLimit);
 
         List<Task<PortScanHit?>> tasks = new(totalPorts);
-        List<PortScanHit> hits = new();
+        // 🔴 命中即入集合（线程安全），进度快照从这里取；结束时的最终结果也以它为准
+        ConcurrentDictionary<int, PortScanHit> found = new();
         // 已完成的端口数（Interlocked 累加，多个探测并发完成时也是准确的）
         int done = 0;
-        // 进度阶段里同步累计的命中数（只用于给用户看"已发现几个开放端口"，
-        // 最终结果仍以 Task.WhenAll 的返回值去重收集为准）
-        int foundSoFar = 0;
+        // 上次推送快照的时刻（TickCount64，毫秒）
+        long lastPushAt = 0;
+
+        void PushSnapshot(bool force)
+        {
+            if (onProgress is null)
+            {
+                return;
+            }
+            long now = Environment.TickCount64;
+            if (!force && now - lastPushAt < 200)
+            {
+                return;
+            }
+            lastPushAt = now;
+            try
+            {
+                // 快照按端口升序，前端按 key 复用行不会跳动
+                outcome.OpenPorts = [.. found.Values.OrderBy(static h => h.Port)];
+                outcome.OpenCount = outcome.OpenPorts.Count;
+                onProgress(outcome, Volatile.Read(ref done));
+            }
+            catch
+            {
+                // 进度回调异常不影响扫描本身
+            }
+        }
 
         for (int port = startPort; port <= endPort; port++)
         {
@@ -141,20 +238,12 @@ public sealed class PortScanService
                 int finished = Interlocked.Increment(ref done);
                 if (hit is not null)
                 {
-                    Interlocked.Increment(ref foundSoFar);
+                    found[p] = hit;
                 }
-                // 节流：每 16 个端口或扫完最后一批才推（65535 个端口逐条推会把消息通道打爆）
-                if (finished % 16 == 0 || finished == totalPorts)
+                // 节流：每 16 个端口、或刚发现新命中（间隔 ≥200ms）、或扫完 —— 先到者推
+                if (finished % 16 == 0 || hit is not null)
                 {
-                    try
-                    {
-                        outcome.OpenCount = Volatile.Read(ref foundSoFar);
-                        onProgress(outcome, finished);
-                    }
-                    catch
-                    {
-                        // 进度回调异常不影响扫描本身
-                    }
+                    PushSnapshot(force: finished == totalPorts);
                 }
                 return hit;
             }
@@ -165,18 +254,146 @@ public sealed class PortScanService
         {
             if (hit is not null)
             {
-                hits.Add(hit);
+                found[hit.Port] = hit;
             }
         }
 
-        hits.Sort((a, b) => a.Port.CompareTo(b.Port));
+        // ── 本机目标：统一做一次进程画像反查（远程目标跳过，内核表查不到远端进程）──
+        bool isLocalTarget = IPAddress.IsLoopback(target);
+        List<PortScanHit> hits = [.. found.Values.OrderBy(static h => h.Port)];
+        if (isLocalTarget && hits.Count > 0)
+        {
+            hits = await Task.Run(() => EnrichLocalProcesses(hits), cancellationToken).ConfigureAwait(false);
+        }
 
+        outcome.IsLocalTarget = isLocalTarget;
         outcome.OpenPorts = hits;
         outcome.TotalPorts = totalPorts;
         outcome.OpenCount = hits.Count;
         outcome.ClosedCount = totalPorts - hits.Count;
         outcome.ElapsedMs = total.ElapsedMilliseconds;
         return outcome;
+    }
+
+    /// <summary>
+    /// 一次 <see cref="TcpEndpointTable.QueryAll"/> 反查全部命中端口的占用进程画像。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 🔴 必须**批量**查而不是每端口查一次：内核表一次调用就全拿到了，
+    /// 按端口逐个查会把 O(1) 变成 O(n) 次系统调用。
+    /// </para>
+    /// <para>
+    /// 放在 <see cref="Task.Run"/> 里：<c>Process.MainModule</c> 等读取会开进程句柄，
+    /// 几十个端口时明显耗时，不能占扫描收尾的调用线程。
+    /// </para>
+    /// </remarks>
+    private static List<PortScanHit> EnrichLocalProcesses(List<PortScanHit> hits)
+    {
+        // 端口 → PID（监听行优先；同一端口多条记录时先到者胜）
+        var portOwners = new Dictionary<int, int>();
+        foreach (TcpEndpoint endpoint in TcpEndpointTable.QueryAll())
+        {
+            if (endpoint.ProcessId <= 0)
+            {
+                continue;
+            }
+            if (!portOwners.TryAdd(endpoint.Port, endpoint.ProcessId) &&
+                endpoint.IsListener)
+            {
+                portOwners[endpoint.Port] = endpoint.ProcessId;
+            }
+        }
+
+        var processCache = new Dictionary<int, Process?>();
+        var enriched = new List<PortScanHit>(hits.Count);
+        foreach (PortScanHit hit in hits)
+        {
+            if (!portOwners.TryGetValue(hit.Port, out int pid))
+            {
+                // 没查到占用者（如已退出）：保留探测结果，进程字段留空
+                enriched.Add(hit);
+                continue;
+            }
+
+            Process? process;
+            if (!processCache.TryGetValue(pid, out process))
+            {
+                try
+                {
+                    process = Process.GetProcessById(pid);
+                }
+                catch
+                {
+                    process = null;
+                }
+                processCache[pid] = process;
+            }
+
+            if (process is null)
+            {
+                enriched.Add(hit);
+                continue;
+            }
+
+            string name = SafeName(process);
+            string path = SafeMainModulePath(process);
+            string serviceType = PortManagerService.DetectServiceType(name, path);
+            enriched.Add(hit with
+            {
+                ProcessId = pid,
+                ProcessName = name,
+                ProcessPath = path,
+                CommandLine = ProcessCommandLine.Read(pid),
+                WorkingDirectory = SafeWorkingDirectory(path),
+                StartTime = SafeStartTime(process),
+                MemoryUsage = SafeMemory(process),
+                ServiceType = serviceType,
+                IsSystemProcess = PortManagerService.IsSystemProcessName(name),
+            });
+        }
+        return enriched;
+    }
+
+    private static string SafeName(Process process)
+    {
+        try { return process.ProcessName; }
+        catch { return ""; }
+    }
+
+    private static string SafeMainModulePath(Process process)
+    {
+        try { return process.MainModule?.FileName ?? ""; }
+        catch { return ""; }
+    }
+
+    private static string SafeWorkingDirectory(string processPath)
+    {
+        if (string.IsNullOrEmpty(processPath))
+        {
+            return "";
+        }
+        try
+        {
+            string? dir = Path.GetDirectoryName(processPath);
+            return !string.IsNullOrEmpty(dir) && Directory.Exists(dir) ? dir : "";
+        }
+        catch
+        {
+            return "";
+        }
+    }
+
+    private static string SafeStartTime(Process process)
+    {
+        try { return process.StartTime.ToString("yyyy-MM-dd HH:mm:ss"); }
+        catch { return ""; }
+    }
+
+    private static long SafeMemory(Process process)
+    {
+        try { return process.WorkingSet64; }
+        catch { return 0; }
     }
 
     private static async Task<IPAddress[]> ResolveAsync(string host, CancellationToken token)
@@ -285,5 +502,11 @@ public sealed class PortScanOutcome
     /// 失败词条的占位符参数
     /// </summary>
     public Dictionary<string, string>? ErrorParams { get; set; }
+
+    /// <summary>
+    /// 目标是否本机（环回地址）。true 时 <see cref="OpenPorts"/> 里带进程画像。
+    /// </summary>
+    public bool IsLocalTarget { get; set; }
+
     public List<PortScanService.PortScanHit> OpenPorts { get; set; } = [];
 }

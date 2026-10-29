@@ -20,13 +20,34 @@ public sealed partial class NativeBridge
             BundleScanOptions options = BridgeJson.Deserialize<BundleScanOptions>(optionsJson ?? string.Empty)
                 ?? throw new ArgumentException("optionsJson is required");
 
-            // 目录枚举可能上万文件，放线程池避免卡 UI
-            BundleScanResult result = await Task.Run(() => BundleStatsService.Scan(options.Folder));
-            return BridgeResult.OkJson(result);
+            // 目录枚举可能上万文件，放线程池避免卡 UI；「停止」按钮走 BundleStatsStop
+            CancellationToken token = CancelableJobs.Begin("bundle-stats");
+            try
+            {
+                BundleScanResult result = await Task.Run(() => BundleStatsService.Scan(options.Folder, token));
+                return BridgeResult.OkJson(result);
+            }
+            finally
+            {
+                CancelableJobs.Complete("bundle-stats");
+            }
         }
         catch (Exception ex)
         {
             return BridgeResult.FailJson("BundleStatsScanFailed", ex.Message);
         }
+    }
+
+    /// <summary>
+    /// 停止当前正在进行的包体积扫描（前端「停止」按钮）。
+    /// </summary>
+    /// <remarks>
+    /// 幂等：没有任务在跑时也返回成功。取消后服务层返回
+    /// <c>canceled=true</c> 的部分结果，已收集的清单保留。
+    /// </remarks>
+    public string BundleStatsStop()
+    {
+        bool cancelled = CancelableJobs.Cancel("bundle-stats");
+        return BridgeResult.OkJson(new { cancelled });
     }
 }

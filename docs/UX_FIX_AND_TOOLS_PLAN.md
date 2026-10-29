@@ -31,7 +31,7 @@
 | 批次 | 内容 | 预估 | 交付判据 |
 |---|---|---|---|
 | **B1 立即修** ✅（2026-10-30 交付，`ab852ff`） | #2 页面缓存、#3 tabs 持久化、#6 Markdown 预览、#9 汇率（+顺带 #11 关 sourcemap，dist 73MB→24MB） | 已完成 | A/B 切换状态不丢 ✅；重启恢复 10 个 tab 且停首页 ✅；宿主实测汇率 1 CNY=0.15011 USD ✅ |
-| **B2 执行可控**（2~3 天） | #1 可取消任务（含全站排查）、#4 端口实时、#5 端口操作列 | 4.5 人日 | 长任务均有停止按钮；扫描中实时出行；可结束进程 |
+| **B2 执行可控** ✅（2026-10-30 交付） | #1 可取消任务（含全站排查）、#4 端口实时、#5 端口操作列 | 4.5 人日 | 长任务均有停止按钮 ✅；扫描中实时出行 ✅；可结束进程 ✅（详见 §7） |
 | **B3 基础设施**（3~4 天） | #11 启动优化、#12 依赖引导、#7 HTML 格式化 | 5 人日 | 冷启动 < 1.5s；缺依赖有引导；HTML 工具可美化/压缩 |
 | **B4 大工程**（4~6 天） | #10 GitDiffReviewer 复刻 | 4~6 人日 | 功能对齐源工具，代码走本项目规范 |
 | **B5 已确认**（2~3 天） | #8 视频直链解析（yt-dlp，仅展示不下载） | 2~3 人日 | 粘贴链接 → 出标题/封面/各清晰度直链，可复制 |
@@ -650,3 +650,37 @@ public IReadOnlyList<DependencyStatus> ProbeAll();
 - 每一批开工前先跑现有门禁（8 项 + `vue-tsc` + `vite build`）记录基线；
 - #2 实施后必须补一个**自动化回归**：CDP 脚本「A→B→A 状态保留」断言（本轮已验证的脚本可直接沉淀进 `Yuandl.Web/tools/`）；
 - #11 改动后补「启动耗时打点」脚本，防止后续回归。
+
+---
+
+## 7. B2 交付记录（2026-10-30）
+
+### 7.1 #1 长任务可停止 —— 统一可取消协议
+
+**宿主侧**（新增 `Yuandl.Services/Common/CancelableJobRegistry.cs`）：
+
+| 域 | 桥接方法（既有） | 新增停止方法 | 服务层改造 |
+|---|---|---|---|
+| `duplicate-scan` | `DuplicateScan` | `DuplicateScanStop` | `ScanAsync` 加 token；walk 每 64 / block 每 16 / full 每 8 项查一次取消；全量哈希改 `ReadAsync(buffer, token)`；取消返回 `Canceled=true` 部分结果 |
+| `secret-scan` | `SecretScanRun` | `SecretScanStop` | `Scan` 加 token（按文件检查）；`SecretScanResult` 增 `Canceled` |
+| `bundle-stats` | `BundleStatsScan` | `BundleStatsStop` | `Scan` 加 token（按目录 + 每 64 文件）；`BundleScanResult` 增 `Canceled` |
+| `dir-compare` | `DirCompare` | `DirCompareStop` | `CompareAsync` 加 token（walk 每目录 + 比对每条目）；`DiffOutcome` 增 `Canceled` |
+| （磁盘占用已有，前端按钮此前已就绪） | `DiskUsageScan` | `DiskUsageCancel`（既有） | 参照实现，未改动 |
+
+**排查清单结论**：FileSearch / JunkCleaner / DepTree / LogTimeline 属「一次性 await 且数据量受上限钳制」，本轮不加（可在后续批次视反馈补）；四个「必须」项已全部接入。
+
+**前端侧**：四个页面（重复文件 / 密钥扫描 / 包体积 / 目录对比）各加「停止」按钮 + `stopping` 中间态 + `canceled` 部分结果提示（`scanCancelledPartial` 词条）；`onBeforeUnmount` 关页自动取消。取消语义统一为「不弹错误、保留已扫到的结果」。
+
+**顺带修复**：`AiToolService.cs` 的相对命名空间引用 `Common.Logging.AppLog` 在新增 `Yuandl.Services.Common` 命名空间后解析冲突（CS0234），改为直呼 `AppLog.Info`（全局 using 已导入 `Yuandl.Common.Logging`）。
+
+### 7.2 #4 端口扫描实时出结果
+
+- `PortScanService.ScanAsync`：命中即写入 `ConcurrentDictionary<int, PortScanHit>`；进度快照按「每 16 个端口或 200ms，先到者 + 扫完强制推」节流推送（旧实现 `OpenPorts` 恒为空数组、`WhenAll` 后才填）；
+- 桥接 `PortScanTask.Hits` 改 `ConcurrentDictionary`，进度回调按端口去重合并；取消时已发现的命中自动保留（`phase=canceled` 的快照里就有）；
+- 1~65535 全端口的消息量由 4096 条降到 ≤ ~330 条（200ms 节流）。
+
+### 7.3 #5 端口操作列与详情
+
+- `PortScanHit` 扩展为 record：`Protocol / State / ProcessId / ProcessName / ProcessPath / CommandLine / WorkingDirectory / StartTime / MemoryUsage / ServiceType / IsSystemProcess`；
+- **进程画像只对本机目标反查**（`IPAddress.IsLoopback`）：收尾后一次 `TcpEndpointTable.QueryAll()` 建「端口 → PID」映射，`Task.Run` 里批量补全（远程目标查不到远端进程，不伪造数据）；`PortScanOutcome.IsLocalTarget` 随快照下发；
+- 前端：结果表新增 状态 / 占用进程 / 操作 列（非本机目标自动隐藏进程列，网格列数随 `isLocalTarget` 切换）；「结束占用进程」二次确认 + 系统关键进程禁用（tooltip 说明原因）；双击行或「详情」打开进程画像弹窗（结构对齐端口管理页）；结束动作复用 `portManager.stopProcess`，「打开所在目录」复用 `portManager.revealInExplorer`。

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatHostError } from "@/api/bridge";
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import { Document, FolderOpened } from "@element-plus/icons-vue";
@@ -38,6 +38,8 @@ const excludeGlobs = ref("node_modules, .git, dist, bin, obj, .vs");
 const maxEntries = ref(60000);
 
 const loading = ref(false);
+/** 停止中：已点停止、宿主还没在下一个检查点真正打断 */
+const stopping = ref(false);
 const outcome = ref<DirDiffOutcome | null>(null);
 const errorText = ref("");
 const elapsedMs = ref(0);
@@ -168,6 +170,7 @@ async function runCompare(): Promise<void> {
     return;
   }
   loading.value = true;
+  stopping.value = false;
   errorText.value = "";
   const startedAt = performance.now();
   try {
@@ -183,6 +186,18 @@ async function runCompare(): Promise<void> {
     elapsedMs.value = Math.round(performance.now() - startedAt);
     filterKind.value = "changed";
     keyword.value = "";
+    if (outcome.value.canceled) {
+      // 取消不是错误：已比对出的差异保留，明确提示结果不完整
+      ElMessage.info(
+        t("pages.directoryDiff.compareCancelledPartial", {
+          count:
+            (outcome.value.summary?.added ?? 0) +
+            (outcome.value.summary?.removed ?? 0) +
+            (outcome.value.summary?.modified ?? 0),
+        }),
+      );
+      return;
+    }
     const total = summary.value
       ? summary.value.added + summary.value.removed + summary.value.modified
       : 0;
@@ -199,8 +214,34 @@ async function runCompare(): Promise<void> {
     );
   } finally {
     loading.value = false;
+    stopping.value = false;
   }
 }
+
+/**
+ * 停止当前对比（幂等）。
+ *
+ * 取消后宿主以 `canceled=true` 返回部分结果，已比对出的差异保留。
+ */
+async function stopCompare(): Promise<void> {
+  if (stopping.value) {
+    return;
+  }
+  stopping.value = true;
+  try {
+    await hostApi.native.dirCompareStop();
+  } catch {
+    // 停止失败不阻断流程：对比最终仍会自然结束
+    stopping.value = false;
+  }
+}
+
+onBeforeUnmount(() => {
+  // 🔴 关闭页面时取消对比：不留孤儿线程与文件句柄
+  if (loading.value) {
+    void hostApi.native.dirCompareStop().catch(() => undefined);
+  }
+});
 
 /** 重置状态。 */
 function reset(): void {
@@ -473,6 +514,14 @@ async function copyReport(): Promise<void> {
           <el-button :disabled="!leftPath || !rightPath" @click="swapSides">{{
             t("pages.directoryDiff.btnSwap")
           }}</el-button>
+          <el-button
+            v-if="loading"
+            type="danger"
+            plain
+            :loading="stopping"
+            @click="stopCompare"
+            >{{ t("pages.directoryDiff.btnStop") }}</el-button
+          >
           <el-button :disabled="!outcome" @click="reset">{{
             t("pages.directoryDiff.btnReset")
           }}</el-button>

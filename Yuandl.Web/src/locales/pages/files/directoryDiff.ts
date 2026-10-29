@@ -27,6 +27,8 @@ const zh = {
   btnSwap: "交换",
   btnReset: "清空结果",
   btnCompare: "开始对比",
+  btnStop: "停止",
+  compareCancelledPartial: '已停止：本次结果为部分结果，保留已比对出的 {count} 条差异',
   hint: "「只比大小」是默认：目录树动辄上千文件，逐个读字节在 GB 级目录上是分钟级 IO。要严格结果就勾上「比对文件内容」。符号链接 / 联接点不会被跟随，避免成环与重复计数。",
   summaryAdded: "新增",
   summaryRemoved: "删除",
@@ -125,6 +127,9 @@ const en: PageMessages<typeof zh> = {
   btnSwap: "Swap",
   btnReset: "Clear result",
   btnCompare: "Start comparing",
+  btnStop: "Stop",
+  compareCancelledPartial:
+    'Stopped: partial results — {count} differences found so far are kept',
   hint: '"Compare size only" is the default: a directory tree easily holds thousands of files, and reading every byte is minute-level IO on a GB-sized tree. Tick "Compare file contents" when you need a strict result. Symbolic links and junctions are not followed, which avoids cycles and double counting.',
   summaryAdded: "Added",
   summaryRemoved: "Removed",

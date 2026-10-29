@@ -381,6 +381,8 @@ export interface BundleScanResultDto {
   fileCount: number;
   /** 文件数达到上限被截断 */
   truncated: boolean;
+  /** 被用户停止（files 是已收集的部分结果） */
+  canceled?: boolean;
   files: BundleFileEntryDto[];
 }
 
@@ -1631,6 +1633,28 @@ export interface PortScanHitDto {
   elapsedMs: number;
   /** 从 socket 读到的 banner，可能为空 */
   banner: string;
+  /** 恒为 TCP（TCP Connect 探测） */
+  protocol?: string;
+  /** 连接成功即 LISTEN */
+  state?: string;
+  /** 占用进程 ID（仅本机目标；远程目标或查不到时为 0） */
+  processId?: number;
+  /** 占用进程名（权限不足或远程目标时为空） */
+  processName?: string;
+  /** 可执行文件完整路径（权限不足时为空） */
+  processPath?: string;
+  /** 进程启动命令行（读不到时为空） */
+  commandLine?: string;
+  /** 工作目录（语义：可执行文件所在目录） */
+  workingDirectory?: string;
+  /** `yyyy-MM-dd HH:mm:ss`；取不到时为空串 */
+  startTime?: string;
+  /** 工作集内存（字节；取不到为 0） */
+  memoryUsage?: number;
+  /** 服务类型（宿主 DetectServiceType 识别结果） */
+  serviceType?: string;
+  /** 系统关键进程（结束进程按钮禁用） */
+  isSystemProcess?: boolean;
 }
 
 /** `native.PortScanStart` 的结果（对应 C# `PortScanOutcome`） */
@@ -1669,6 +1693,8 @@ export interface PortScanProgress {
   /** 完成百分比 0–100 */
   percent?: number;
   elapsedMs?: number;
+  /** 目标是否本机（true 时 openPorts 里带进程画像） */
+  isLocalTarget?: boolean;
   /** 失败时的词条键（宿主只回 key，文案由前端渲染） */
   errorKey?: string;
   errorParams?: Record<string, string> | null;
@@ -3167,6 +3193,8 @@ export interface DirDiffSummary {
 
 /** `native.DirCompare` 的结果 */
 export interface DirDiffOutcome {
+  /** 被用户停止（items 是已比对出的部分结果） */
+  canceled?: boolean;
   summary: DirDiffSummary;
   items: DirDiffItem[];
 }
@@ -3240,6 +3268,8 @@ export interface DuplicateOutcome {
   blockMatched: number;
   /** 是否因条目上限提前收手 */
   truncated: boolean;
+  /** 被用户停止（groups 是已扫到的部分结果） */
+  canceled?: boolean;
   groups: DuplicateGroup[];
   duplicateFileCount: number;
   reclaimableBytes: number;
@@ -4008,6 +4038,8 @@ export interface SecretScanResultDto {
   binaryFiles: number;
   unreadableFiles: number;
   truncated: boolean;
+  /** 被用户停止（findings 是已扫到的部分结果） */
+  canceled?: boolean;
   ruleStats: SecretRuleStatDto[];
   findings: SecretFindingDto[];
   warnings: string[];

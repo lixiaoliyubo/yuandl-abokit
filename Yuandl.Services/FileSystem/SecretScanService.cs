@@ -102,9 +102,13 @@ public static class SecretScanService
     /// 扫描目录（或单个文件）。
     /// </summary>
     /// <param name="request">扫描参数。</param>
+    /// <param name="cancellationToken">
+    /// 取消令牌（页面「停止」按钮）。取消时**不抛给前端**：返回
+    /// <see cref="SecretScanResult.Canceled"/> 为 <c>true</c> 的部分结果。
+    /// </param>
     /// <returns>扫描结果（明文一律掩码）。</returns>
     /// <exception cref="HostMessageException">路径为空或不存在时抛出。</exception>
-    public static SecretScanResult Scan(SecretScanRequest request)
+    public static SecretScanResult Scan(SecretScanRequest request, CancellationToken cancellationToken = default)
     {
         Stopwatch watch = Stopwatch.StartNew();
 
@@ -147,9 +151,14 @@ public static class SecretScanService
         int unreadable = 0;
         bool truncated = false;
         int longLines = 0;
+        bool canceled = false;
 
+        try
+        {
         foreach (string file in EnumerateFiles(root, singleFile, request.Recursive, ignoreDirs))
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             if (scannedFiles >= maxFiles)
             {
                 truncated = true;
@@ -208,6 +217,12 @@ public static class SecretScanService
                 break;
             }
         }
+        }
+        catch (OperationCanceledException)
+        {
+            // 取消不是错误：返回部分结果，前端提示「已停止，结果不完整」
+            canceled = true;
+        }
 
         if (longLines > 0)
         {
@@ -239,6 +254,7 @@ public static class SecretScanService
             binaryFiles,
             unreadable,
             truncated,
+            canceled,
             stats,
             findings.OrderBy(item => item.File, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(item => item.Line)
@@ -813,6 +829,7 @@ public sealed record SecretScanRequest(
 /// <param name="BinaryFiles">跳过的二进制文件数。</param>
 /// <param name="UnreadableFiles">读失败的文件数。</param>
 /// <param name="Truncated">是否因上限提前结束。</param>
+/// <param name="Canceled">是否被用户取消（true 时 Findings 是部分结果）。</param>
 /// <param name="RuleStats">命中规则统计（只含非零项）。</param>
 /// <param name="Findings">命中明细。</param>
 /// <param name="Warnings">警告（<c>label:value</c> 形式）。</param>
@@ -826,6 +843,7 @@ public sealed record SecretScanResult(
     int BinaryFiles,
     int UnreadableFiles,
     bool Truncated,
+    bool Canceled,
     IReadOnlyList<SecretRuleStat> RuleStats,
     IReadOnlyList<SecretFinding> Findings,
     IReadOnlyList<string> Warnings,

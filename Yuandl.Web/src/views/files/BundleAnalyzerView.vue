@@ -9,7 +9,7 @@
  * 聚合/树图/排序全在前端（宿主只出原始清单），维度切换不过桥。
  * 树图复用 `utils/treemap.ts` 的 squarify；填充色全部走 CSS 变量（色值门禁）。
  */
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { squarify } from '@/utils/treemap'
@@ -24,6 +24,10 @@ const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
 
 /* ---- 数据 ---- */
 const analyzing = ref(false)
+/** 停止中：已点停止、宿主还没在下一个检查点真正打断 */
+const stopping = ref(false)
+/** 被用户停止（数据为部分结果，界面给出明确标注） */
+const canceled = ref(false)
 const scannedFolder = ref('')
 const totalBytes = ref(0)
 const truncated = ref(false)
@@ -111,18 +115,55 @@ async function pickFolder(): Promise<void> {
     }
 
     analyzing.value = true
+    stopping.value = false
+    canceled.value = false
     const result = await hostApi.native.bundleStatsScan(picked.path)
     entries.value = result.files
     scannedFolder.value = result.folder
     totalBytes.value = result.totalBytes
     truncated.value = result.truncated
+    canceled.value = result.canceled === true
     sourceLabel.value = result.folder
+    if (result.canceled) {
+      ElMessage.info(
+        t('pages.bundleAnalyzer.scanCancelledPartial', {
+          count: result.files.length,
+        }),
+      )
+    }
   } catch (error) {
     ElMessage.error(t('pages.bundleAnalyzer.scanFailed', { msg: describeError(error) }))
   } finally {
     analyzing.value = false
+    stopping.value = false
   }
 }
+
+/**
+ * 停止当前扫描（幂等）。
+ *
+ * 服务层按目录/文件检查取消令牌，取消后以 `canceled=true` 返回部分清单，
+ * 已收集的条目保留并在界面上标注「已停止」。
+ */
+async function stopScan(): Promise<void> {
+  if (stopping.value) {
+    return
+  }
+  stopping.value = true
+  try {
+    await hostApi.native.bundleStatsStop()
+  } catch {
+    // 停止失败不阻断流程：扫描最终仍会自然结束
+    stopping.value = false
+  }
+}
+
+onBeforeUnmount(() => {
+  // 🔴 关闭页面时取消扫描：不留孤儿线程与文件句柄
+  if (analyzing.value) {
+    void hostApi.native.bundleStatsStop().catch(() => undefined)
+  }
+})
 
 /** 把任意异常统一转成可读文案（捕获到的非 Error 值也不会显示成 `[object Object]`）。 */
 function describeError(error: unknown): string {
@@ -242,6 +283,9 @@ function sharePercent(bytes: number): string {
           <el-button type="primary" size="small" :disabled="!fileBridgeAvailable || analyzing" @click="pickFolder">
             {{ t('pages.bundleAnalyzer.pickFolder') }}
           </el-button>
+          <el-button v-if="analyzing" type="danger" size="small" plain :loading="stopping" @click="stopScan">
+            {{ t('pages.bundleAnalyzer.stopScan') }}
+          </el-button>
           <span v-if="!fileBridgeAvailable" class="warn-text">{{ t('pages.bundleAnalyzer.noNative') }}</span>
           <el-radio-group v-model="groupMode" size="small" class="group-switch">
             <el-radio-button value="dir">{{ t('pages.bundleAnalyzer.byDir') }}</el-radio-button>
@@ -268,6 +312,7 @@ function sharePercent(bytes: number): string {
           <div class="stats-row">
             <span class="folder-label">{{ sourceLabel }}</span>
             <el-tag v-if="truncated" type="warning" size="small">{{ t('pages.bundleAnalyzer.scanTruncated') }}</el-tag>
+            <el-tag v-if="canceled" type="info" size="small">{{ t('pages.bundleAnalyzer.scanCancelled') }}</el-tag>
             <span class="stat">{{ t('pages.bundleAnalyzer.totalLabel') }}: {{ formatBytes(totalBytes) }}</span>
             <span class="stat">{{ t('pages.bundleAnalyzer.filesLabel') }}: {{ entries.length }}</span>
           </div>

@@ -47,6 +47,8 @@ public sealed partial class NativeBridge
     {
         _ = long.TryParse(minSize, out long min);
         _ = int.TryParse(maxGroups, out int groups);
+        // 同一域同时只允许一个扫描：新扫描自动取消旧的（用户快速改参数重扫的场景）
+        CancellationToken token = CancelableJobs.Begin("duplicate-scan");
         try
         {
             DuplicateFileService.DuplicateOutcome outcome = await DuplicateFileServiceInstance
@@ -62,7 +64,7 @@ public sealed partial class NativeBridge
                         percent = progress.Percent,
                         elapsedMs = progress.ElapsedMs,
                     });
-                })
+                }, token)
                 .ConfigureAwait(false);
 
             if (outcome.Failure is not null)
@@ -80,6 +82,23 @@ public sealed partial class NativeBridge
         {
             return BridgeResult.FailJson("ScanFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
+        finally
+        {
+            CancelableJobs.Complete("duplicate-scan");
+        }
+    }
+
+    /// <summary>
+    /// 停止当前正在进行的重复文件扫描（前端「停止」按钮）。
+    /// </summary>
+    /// <remarks>
+    /// 幂等：没有任务在跑时也返回成功。取消后服务层返回
+    /// <c>canceled=true</c> 的部分结果，已扫到的分组保留。
+    /// </remarks>
+    public string DuplicateScanStop()
+    {
+        bool cancelled = CancelableJobs.Cancel("duplicate-scan");
+        return BridgeResult.OkJson(new { cancelled });
     }
 
     /// <summary>

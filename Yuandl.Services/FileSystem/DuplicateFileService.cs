@@ -111,6 +111,12 @@ public sealed class DuplicateFileService
         /// 是否因条目上限提前收手
         /// </summary>
         public bool Truncated { get; init; }
+
+        /// <summary>
+        /// 是否被用户取消。<c>true</c> 时 <see cref="Groups"/> 是**已扫到的部分结果**，
+        /// 前端要明确提示"结果不完整"，而不是当成功渲染。
+        /// </summary>
+        public bool Canceled { get; init; }
         /// <summary>
         /// 重复组（按可回收字节降序）
         /// </summary>
@@ -184,15 +190,20 @@ public sealed class DuplicateFileService
     /// 进度回调（可空）。扫描在后台线程执行，回调也在该线程上触发；
     /// 调用方需自行保证线程安全（桥层只往事件总线投递，天然安全）。
     /// </param>
+    /// <param name="cancellationToken">
+    /// 取消令牌（页面「停止」按钮）。取消时**不抛给前端**：返回
+    /// <see cref="DuplicateOutcome.Canceled"/> 为 <c>true</c> 的部分结果。
+    /// </param>
     public Task<DuplicateOutcome> ScanAsync(
         string path,
         long minSize,
         bool includeEmpty,
         bool skipSystemDirs,
         int maxGroups,
-        Action<DuplicateProgress>? onProgress = null)
+        Action<DuplicateProgress>? onProgress = null,
+        CancellationToken cancellationToken = default)
     {
-        return Task.Run(() => Scan(path, minSize, includeEmpty, skipSystemDirs, maxGroups, onProgress));
+        return Task.Run(() => Scan(path, minSize, includeEmpty, skipSystemDirs, maxGroups, onProgress, cancellationToken));
     }
 
     private static DuplicateOutcome Scan(
@@ -201,7 +212,8 @@ public sealed class DuplicateFileService
         bool includeEmpty,
         bool skipSystemDirs,
         int maxGroups,
-        Action<DuplicateProgress>? onProgress)
+        Action<DuplicateProgress>? onProgress,
+        CancellationToken cancellationToken)
     {
         long startedAt = Environment.TickCount64;
         // 节流：每 200 个文件或每 150ms 推一次，避免每个文件都跨线程投递事件
@@ -264,7 +276,15 @@ public sealed class DuplicateFileService
         var bySize = new Dictionary<long, List<string>>();
         int scanned = 0;
         bool truncated = false;
+        bool canceled = false;
         int budget = MaxWalkEntries;
+        var groups = new List<DuplicateGroup>();
+        int candidates = 0;
+        int blockMatched = 0;
+
+        // ── 扫描主体：取消时抛 OperationCanceledException，统一在 catch 里收编为部分结果 ──
+        try
+        {
 
         // ── 第一层：只走元数据，按大小分组 ──────────────────────────────
         var stack = new Stack<string>();
@@ -282,6 +302,11 @@ public sealed class DuplicateFileService
             {
                 foreach (string file in Directory.EnumerateFiles(current))
                 {
+                    // 每 64 个文件查一次取消（IsCancellationRequested 只是个 bool 读，开销可忽略）
+                    if ((scanned & 0x3F) == 0)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                    }
                     if (budget-- <= 0)
                     {
                         truncated = true;
@@ -321,7 +346,7 @@ public sealed class DuplicateFileService
                     stack.Push(sub);
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 warnings.Add(new OutcomeWarning(
                     "pages.duplicateFiles.warnings.readFailed",
@@ -329,7 +354,6 @@ public sealed class DuplicateFileService
             }
         }
 
-        int candidates = 0;
         foreach (List<string> bucket in bySize.Values)
         {
             if (bucket.Count > 1)
@@ -340,7 +364,6 @@ public sealed class DuplicateFileService
 
         // ── 第二层：首尾块哈希，剔除"大小相同但开头不同" ────────────────
         var byBlock = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        int blockMatched = 0;
         var buffer = new byte[ChunkBytes];
 
         foreach (KeyValuePair<long, List<string>> entry in bySize)
@@ -351,6 +374,11 @@ public sealed class DuplicateFileService
             }
             foreach (string file in entry.Value)
             {
+                // 每 16 个候选查一次取消（块哈希单文件 ≤128KB，16 个的延迟远小于 500ms）
+                if ((blockMatched & 0x0F) == 0)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
                 string? blockKey = TryBlockHash(file, entry.Key, buffer);
                 if (blockKey is null)
                 {
@@ -369,7 +397,6 @@ public sealed class DuplicateFileService
         }
 
         // ── 第三层：只对仍然重名的算全量 SHA-256 ────────────────────────
-        var groups = new List<DuplicateGroup>();
         foreach (List<string> list in byBlock.Values)
         {
             if (list.Count < 2)
@@ -377,9 +404,15 @@ public sealed class DuplicateFileService
                 continue;
             }
             var byFull = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            int hashedInBucket = 0;
             foreach (string file in list)
             {
-                string? full = TryFileHash(file);
+                // 全量哈希是真正读全文件的阶段（大文件可达数秒），每 8 个查一次取消
+                if ((hashedInBucket++ & 0x07) == 0)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+                string? full = TryFileHash(file, cancellationToken);
                 if (full is null)
                 {
                     continue;
@@ -439,6 +472,13 @@ public sealed class DuplicateFileService
             }
         }
 
+        // ── 取消不是错误：收编为「部分结果」，让用户保留已扫到的分组 ──────
+        }
+        catch (OperationCanceledException)
+        {
+            canceled = true;
+        }
+
         groups.Sort(static (a, b) => b.Reclaimable.CompareTo(a.Reclaimable));
         if (groups.Count > maxGroups)
         {
@@ -463,6 +503,7 @@ public sealed class DuplicateFileService
             Candidates = candidates,
             BlockMatched = blockMatched,
             Truncated = truncated,
+            Canceled = canceled,
             Groups = groups,
             DuplicateFileCount = duplicateCount,
             ReclaimableBytes = reclaimable,
@@ -526,15 +567,26 @@ public sealed class DuplicateFileService
     /// <summary>
     /// 全文件 SHA-256，读不到返回 null。
     /// </summary>
-    private static string? TryFileHash(string file)
+    /// <remarks>
+    /// 🔴 读取走 <c>ReadAsync(buffer, token)</c> 而不是 <c>SHA256.ComputeHash(stream)</c>：
+    /// 后者会一次性把几 GB 的文件读完才返回，「停止」按钮对正在哈希的大文件无效。
+    /// 取消以 <see cref="OperationCanceledException"/> 上抛，由 <see cref="Scan"/> 统一收编。
+    /// </remarks>
+    private static string? TryFileHash(string file, CancellationToken cancellationToken)
     {
         try
         {
-            using FileStream stream = new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1 << 16, FileOptions.SequentialScan);
-            using var sha = SHA256.Create();
-            return Convert.ToHexString(sha.ComputeHash(stream));
+            using FileStream stream = new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1 << 16, FileOptions.SequentialScan | FileOptions.Asynchronous);
+            using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            byte[] buffer = new byte[1 << 16];
+            int read;
+            while ((read = stream.ReadAsync(buffer, cancellationToken).GetAwaiter().GetResult()) > 0)
+            {
+                sha.AppendData(buffer, 0, read);
+            }
+            return Convert.ToHexString(sha.GetHashAndReset());
         }
-        catch
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return null;
         }

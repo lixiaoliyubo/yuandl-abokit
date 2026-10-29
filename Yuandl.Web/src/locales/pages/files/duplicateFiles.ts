@@ -12,6 +12,9 @@ const zh = {
   pickFolder: "选择目录",
   pickFolderTitle: "选择要扫描的目录",
   startScan: "开始扫描",
+  stopScan: "停止",
+  scanCancelledPartial:
+    "已停止：本次结果为部分结果，保留已扫到的 {count} 组重复",
   minSizeLabel: "最小文件",
   minSizeHint: "字节，小于它的文件不参与比对",
   includeEmpty: "包含 0 字节文件",
@@ -103,6 +106,9 @@ const en: PageMessages<typeof zh> = {
   pickFolder: "Pick a folder",
   pickFolderTitle: "Pick the folder to scan",
   startScan: "Start scanning",
+  stopScan: "Stop",
+  scanCancelledPartial:
+    "Stopped: partial results — {count} duplicate groups found so far are kept",
   minSizeLabel: "Minimum size",
   minSizeHint: "bytes — files smaller than this are not compared",
   includeEmpty: "Include 0 byte files",

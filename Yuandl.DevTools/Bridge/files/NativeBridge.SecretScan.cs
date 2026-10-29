@@ -27,13 +27,35 @@ public sealed partial class NativeBridge
                 return BridgeResult.FailJson("InvalidParams", "requestJson is required");
             }
 
-            SecretScanResult result = await Task.Run(() => SecretScanService.Scan(request));
-            return BridgeResult.OkJson(result);
+            // 同一域同时只允许一个扫描；「停止」按钮走 SecretScanStop
+            CancellationToken token = CancelableJobs.Begin("secret-scan");
+            try
+            {
+                SecretScanResult result = await Task.Run(() => SecretScanService.Scan(request, token));
+                return BridgeResult.OkJson(result);
+            }
+            finally
+            {
+                CancelableJobs.Complete("secret-scan");
+            }
         }
         catch (Exception ex)
         {
             return BridgeResult.FailJsonFromException("SecretScanFailed", ex);
         }
+    }
+
+    /// <summary>
+    /// 停止当前正在进行的敏感信息扫描（前端「停止」按钮）。
+    /// </summary>
+    /// <remarks>
+    /// 幂等：没有任务在跑时也返回成功。取消后服务层返回
+    /// <c>canceled=true</c> 的部分结果，已扫到的命中保留。
+    /// </remarks>
+    public string SecretScanStop()
+    {
+        bool cancelled = CancelableJobs.Cancel("secret-scan");
+        return BridgeResult.OkJson(new { cancelled });
     }
 
     /// <summary>

@@ -11,6 +11,8 @@ const zh = {
   pick: '选择目录',
   pickTitle: '选择要扫描的目录',
   scan: '扫描',
+  stop: '停止',
+  scanCancelledPartial: '已停止：本次结果为部分结果，保留已扫到的 {count} 条命中',
   recursive: '递归',
   entropy: '熵检测',
   pathRequired: '请先填写扫描路径',
@@ -95,6 +97,9 @@ const en: PageMessages<typeof zh> = {
   pick: 'Choose folder',
   pickTitle: 'Choose a folder to scan',
   scan: 'Scan',
+  stop: 'Stop',
+  scanCancelledPartial:
+    'Stopped: partial results — {count} findings found so far are kept',
   recursive: 'Recursive',
   entropy: 'Entropy',
   pathRequired: 'Enter the scan path first',

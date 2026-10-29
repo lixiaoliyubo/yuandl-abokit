@@ -86,6 +86,16 @@ public sealed partial class NativeBridge
     private readonly GlobalHotkeyService? _hotkeys;
     private readonly HostEventHub _eventHub;
 
+    /// <summary>
+    /// 统一「可取消长任务」注册表（重复文件 / 密钥扫描 / 包体积 / 目录对比等域共用）。
+    /// </summary>
+    /// <remarks>
+    /// 各域约定：桥接方法开头 <c>Begin(domain)</c> 拿 token，服务层轮询 token，
+    /// 结束时 <c>Complete(domain)</c>；页面的「停止」按钮调 <c>Cancel(domain)</c>。
+    /// 同一域同时只有一个任务，新任务自动取消旧任务。
+    /// </remarks>
+    private static readonly Yuandl.Services.Common.CancelableJobRegistry CancelableJobs = new();
+
     internal NativeBridge(
         IShellWindowActions window,
         Dispatcher dispatcher,

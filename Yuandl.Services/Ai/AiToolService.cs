@@ -299,7 +299,10 @@ public sealed class AiToolService
     /// </param>
     public static void LogUsage(AiToolPrepared prepared, TimeSpan elapsed, int outputChars)
     {
-        Common.Logging.AppLog.Info(
+        // 🔴 不写「Common.Logging.AppLog」这种相对命名空间前缀：项目里存在
+        //    Yuandl.Services.Common 命名空间（CancelableJobRegistry）后，相对解析
+        //    会在内层命中它而找不到 Logging。全局 using 已导入 Yuandl.Common.Logging。
+        AppLog.Info(
             $"[Ai] tool={prepared.Kind} model={prepared.Model} in={prepared.PromptChars} " +
             $"out={outputChars} elapsed={elapsed.TotalMilliseconds:F0}ms truncated={prepared.Truncated}");
     }

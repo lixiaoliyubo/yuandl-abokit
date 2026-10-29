@@ -48,9 +48,15 @@ public sealed partial class NativeBridge
         public int Done;
 
         /// <summary>
-        /// 已发现开放端口（增量追加，前端轮询取全量）
+        /// 已发现开放端口（🔴 服务层每次进度推送都带快照，这里按端口去重合并；
+        /// 取消/失败时这里已有的命中就是「部分结果」，前端据此保留）
         /// </summary>
-        public ConcurrentQueue<PortScanService.PortScanHit> Hits { get; } = new();
+        public ConcurrentDictionary<int, PortScanService.PortScanHit> Hits { get; } = new();
+
+        /// <summary>
+        /// 目标是否本机（true 时命中带进程画像）
+        /// </summary>
+        public bool IsLocalTarget;
 
         /// <summary>
         /// running / done / canceled / failed
@@ -173,14 +179,26 @@ public sealed partial class NativeBridge
 
         int total = task.EndPort - task.StartPort + 1;
         int done = Volatile.Read(ref task.Done);
+        // 快照按端口升序（服务层已排序，这里再排一次防止并发合并后乱序）
         List<object> hits = [];
-        foreach (PortScanService.PortScanHit hit in task.Hits)
+        foreach (PortScanService.PortScanHit hit in task.Hits.Values.OrderBy(static h => h.Port))
         {
             hits.Add(new
             {
                 port = hit.Port,
                 elapsedMs = hit.ElapsedMs,
                 banner = hit.Banner,
+                protocol = hit.Protocol,
+                state = hit.State,
+                processId = hit.ProcessId,
+                processName = hit.ProcessName,
+                processPath = hit.ProcessPath,
+                commandLine = hit.CommandLine,
+                workingDirectory = hit.WorkingDirectory,
+                startTime = hit.StartTime,
+                memoryUsage = hit.MemoryUsage,
+                serviceType = hit.ServiceType,
+                isSystemProcess = hit.IsSystemProcess,
             });
         }
 
@@ -199,6 +217,7 @@ public sealed partial class NativeBridge
             openCount = hits.Count,
             percent = total <= 0 ? 0 : done * 100 / total,
             elapsedMs = task.ElapsedMs,
+            isLocalTarget = task.IsLocalTarget,
             errorKey = task.ErrorKey,
             errorParams = task.ErrorParams,
             openPorts = hits,
@@ -235,9 +254,15 @@ public sealed partial class NativeBridge
                 task.Cts.Token,
                 (snapshot, done) =>
                 {
-                    // 进度回调：把"已完成端口数"写进任务（端口命中由 WhenAll 统一收）
+                    // 进度回调：完成数 + 实时快照合并进任务状态（🔴 服务层已命中即收，
+                    // 这里把快照按端口去重合并，取消时已发现的命中自动保留）
                     Volatile.Write(ref task.Done, done);
                     task.ResolvedAddress = snapshot.ResolvedAddress;
+                    task.IsLocalTarget = snapshot.IsLocalTarget;
+                    foreach (PortScanService.PortScanHit hit in snapshot.OpenPorts)
+                    {
+                        task.Hits[hit.Port] = hit;
+                    }
                 }).ConfigureAwait(false);
 
             if (!string.IsNullOrEmpty(outcome.ErrorKey))
@@ -249,12 +274,14 @@ public sealed partial class NativeBridge
             else
             {
                 task.Phase = "done";
+                // 最终快照（含本机目标的进程画像）覆盖合并
                 foreach (PortScanService.PortScanHit hit in outcome.OpenPorts)
                 {
-                    task.Hits.Enqueue(hit);
+                    task.Hits[hit.Port] = hit;
                 }
             }
             task.ResolvedAddress = outcome.ResolvedAddress;
+            task.IsLocalTarget = outcome.IsLocalTarget;
             Volatile.Write(ref task.Done, outcome.TotalPorts);
         }
         catch (OperationCanceledException)
