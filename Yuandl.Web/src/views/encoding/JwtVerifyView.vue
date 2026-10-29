@@ -1,9 +1,10 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
@@ -38,6 +39,7 @@ defineOptions({ name: "encoding-jwt" });
 
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const { t, locale } = useI18n()
+const router = useRouter()
 
 /** 当前 Tab：验签 / 签发 */
 const activeTab = ref<'verify' | 'sign'>('verify')
@@ -57,6 +59,36 @@ interface VerifyOutcome {
 
 const outcome = ref<VerifyOutcome | null>(null)
 const verifying = ref(false)
+
+/**
+ * 接收「JWT 签发器」的交接（token + 对应密钥）。
+ *
+ * 用 sessionStorage 而不是 query：token 可以上千字符，放进 URL 既难看也会进历史记录；
+ * 而 `router.push` 后本页是**同一个文档内**的组件切换，sessionStorage 足够。
+ * 读到即删，避免下次进页面又被旧 token 覆盖。
+ */
+onMounted(() => {
+  const raw = sessionStorage.getItem('yuandl-jwt-issue-handoff')
+  if (!raw) {
+    return
+  }
+
+  sessionStorage.removeItem('yuandl-jwt-issue-handoff')
+  try {
+    const handoff = JSON.parse(raw) as { token?: string; key?: string }
+    if (handoff.token) {
+      token.value = handoff.token
+    }
+
+    if (handoff.key) {
+      keyText.value = handoff.key
+    }
+
+    activeTab.value = 'verify'
+  } catch {
+    // 交接内容损坏就当没传：用户仍可手动粘贴
+  }
+})
 
 /**
  * 解析当前 token。
@@ -312,6 +344,11 @@ async function pasteToken(): Promise<void> {
   }
 }
 
+/** 跳到「JWT 签发器」（需要改 header / 选 RS·ES 算法时用它） */
+function goIssuer(): void {
+  void router.push('/encoding/jwt-issue')
+}
+
 /** 清空全部。 */
 function clearAll(): void {
   token.value = ''
@@ -451,6 +488,7 @@ const headerFacts = computed(() => {
               <div class="action-right">
                 <el-button size="small" text @click="pasteToken">{{ t('pages.jwtVerify.paste') }}</el-button>
                 <el-button size="small" text :loading="demoBusy" @click="buildDemo">{{ t('pages.jwtVerify.buildDemo') }}</el-button>
+                <el-button size="small" text @click="goIssuer">{{ t('pages.jwtVerify.openIssuer') }}</el-button>
                 <el-button size="small" text @click="clearAll">{{ t('pages.jwtVerify.clear') }}</el-button>
                 <el-button type="primary" :loading="verifying" :disabled="!token || !keyText" @click="runVerify">
                   {{ t('pages.jwtVerify.verify') }}

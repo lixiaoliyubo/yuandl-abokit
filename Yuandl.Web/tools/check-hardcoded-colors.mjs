@@ -34,8 +34,13 @@ const ALLOW = new Map([
     '字体预览的浅/深底色样张：**刻意固定的对照底色**（模拟白纸与深色 IDE 两种环境看字体效果），不是主题色，不随主题切换',
   ],
   ['views/ColorView.vue', '色卡文字的可读性兜底阴影（随用户选色变化，非主题色）'],
+  [
+    'views/A11yColorView.vue',
+    '无障碍对比度的默认前景/背景初值：进入用户输入、对比度计算与色觉模拟（用户数据 + 计算结果），不是主题样式色',
+  ],
   // — 标准色名表 / 格式模板（纯数据，非 UI 配色）—
   ['utils/colorData.ts', 'WPF 命名颜色清单（141 条 #AARRGGBB，oracle 基准生成）'],
+  ['utils/tailwindMap.ts', 'Tailwind 官方默认调色板的字典数据（类名 → HEX 映射表，不是界面配色）'],
   ['utils/colorFormats.ts', '格式串模板（rgb(%Re,…) 里的 %Re 是占位符，非色值）'],
   [
     'views/RecorderView.vue',
@@ -43,6 +48,10 @@ const ALLOW = new Map([
   ],
   // — 示例字符串 / 数据契约 —
   ['views/CssFormatView.vue', 'SAMPLE_CSS 示例字符串（格式化样例，非样式）'],
+  [
+    'views/converters/TailwindView.vue',
+    'SAMPLE_CSS 示例字符串：演示 background/border 简写与颜色的反向识别，是待转换的「用户数据」，不是本页样式',
+  ],
   [
     'views/SshView.vue',
     'xterm.js 终端主题：ANSI 16 色与暗底是**终端仿真协议的固定契约**（对应远端程序的配色输出），不是主题色；终端区域刻意保持类 IDE 暗底（与 FontZoomView 同理）',
@@ -116,6 +125,10 @@ const ALLOW = new Map([
     '清理运行态的环形动画光效（白色高光/投影/发光）与阶段强调色：与 EnergyRing 同源，写在 SVG 与动画关键帧里，var() 不可靠；页面其余结构样式仍全部使用主题 token',
   ],
   ['locales/pages/charCode.ts', '词条里的 HTML 实体示例文本（&#20320; 等，教学字符串，非 CSS 颜色）'],
+  [
+    'views/BoxShadowView.vue',
+    '阴影 / 描边的默认颜色：写进用户复制的 CSS 与预览框的内联样式（生成产物 + 用户输入初值），不是本页配色；页面自身样式全部走主题 token',
+  ],
   [
     'locales/pages/cssGradient.ts',
     '词条里的 CSS 语法示例文本（rgba() 写法说明，教学字符串，非 UI 配色）',

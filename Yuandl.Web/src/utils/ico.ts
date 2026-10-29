@@ -75,12 +75,71 @@ export function buildIcoHeader(size: number, pngLength: number): Uint8Array {
   return header
 }
 
-/** 编码 ICO。 */
+/**
+ * 编码 ICO。
+ *
+ * 单图标专用（22 字节头）。要打包多个尺寸请用 {@link encodeIcoMulti}。
+ */
 export function encodeIco(pngBytes: Uint8Array, size: number): Uint8Array {
   const header = buildIcoHeader(size, pngBytes.length)
   const result = new Uint8Array(header.length + pngBytes.length)
   result.set(header, 0)
   result.set(pngBytes, header.length)
+  return result
+}
+
+/**
+ * 编码**多尺寸** ICO（favicon 常用：16 / 32 / 48 打进一个文件）。
+ *
+ * 与单图的区别不只是数量：
+ * - 目录项是 `6 + 16 × count` 字节的头，每项 16 字节；
+ * - 🔴 **图像数据偏移必须回填真实值**（`6 + 16×count + 前面所有 PNG 长度`）。
+ *   单图标时 Windows 会忽略偏移（模板里留 0 也能用），多图标时浏览器按偏移找数据，
+ *   留 0 会让除第一张以外的尺寸全部读成垃圾 —— 这是手写 ICO 最容易踩的坑。
+ * - 256 仍按规范记为 0（单字节字段放不下 256）。
+ *
+ * @param entries 尺寸与对应的 PNG 字节（顺序即目录项顺序）
+ */
+export function encodeIcoMulti(
+  entries: ReadonlyArray<{ size: number; png: Uint8Array }>,
+): Uint8Array<ArrayBuffer> {
+  if (entries.length === 0) {
+    throw new RangeError('pages.favicon.errNoSizes')
+  }
+  for (const entry of entries) {
+    if (!Number.isInteger(entry.size) || entry.size <= 0 || entry.size > ICO_MAX_SIZE) {
+      throw new RangeError('pages.icoConverter.errSizeInvalid')
+    }
+    if (entry.png.length === 0) {
+      throw new RangeError('pages.favicon.errEmptyPng')
+    }
+  }
+
+  const headerLength = 6 + entries.length * 16
+  const totalLength = entries.reduce((sum, entry) => sum + entry.png.length, headerLength)
+  const result = new Uint8Array(totalLength)
+  const view = new DataView(result.buffer)
+
+  view.setUint16(0, 0, true) // 保留字
+  view.setUint16(2, 1, true) // 类型：图标
+  view.setUint16(4, entries.length, true)
+
+  let offset = headerLength
+  entries.forEach((entry, index) => {
+    const base = 6 + index * 16
+    const dimension = entry.size === ICO_MAX_SIZE ? 0 : entry.size
+    view.setUint8(base, dimension)
+    view.setUint8(base + 1, dimension)
+    view.setUint8(base + 2, 0) // 颜色数：真彩
+    view.setUint8(base + 3, 0) // 保留
+    view.setUint16(base + 4, 1, true) // 色彩平面
+    view.setUint16(base + 6, 32, true) // 位深度
+    view.setUint32(base + 8, entry.png.length, true)
+    view.setUint32(base + 12, offset, true)
+    result.set(entry.png, offset)
+    offset += entry.png.length
+  })
+
   return result
 }
 

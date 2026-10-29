@@ -10,6 +10,7 @@
 import { ref, computed, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { Refresh, VideoPlay, VideoPause, SwitchButton, CaretRight, CircleClose, RefreshRight, TurnOff, Delete, Plus, Edit, Setting } from '@element-plus/icons-vue'
 import { winServices, hostApi } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
@@ -24,6 +25,7 @@ const { t } = useI18n()
 /** 首屏加载态：初次进入显示骨架屏，内部刷新保留表格遮罩。 */
 const { firstLoad, markLoaded } = useFirstLoad()
 
+const route = useRoute()
 const tab = ref<'services' | 'tasks'>('services')
 const loading = ref(false)
 const keyword = ref('')
@@ -494,7 +496,14 @@ function load(force = false): void {
   }
 }
 
-onMounted(loadServices)
+onMounted(() => {
+  // 支持 ?tab=tasks 直接落到「计划任务」——自启动页的「去管理」跳转走这里，
+  // 否则用户跳过来还停在服务列表，等于没跳到地方。
+  if (route.query.tab === 'tasks') {
+    tab.value = 'tasks'
+  }
+  load()
+})
 
 /** 切换标签页。 */
 function switchTab(name: string | number): void {

@@ -11,9 +11,12 @@ import {
 } from "@element-plus/icons-vue";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { formatHostError } from "@/api/bridge";
+import { useRouter } from "vue-router";
 import type { PortInfoDto } from "@/types/host";
 import RowActionMenu from "@/components/RowActionMenu.vue";
 defineOptions({ name: "debugging-port-manager" });
+
+const router = useRouter();
 
 /**
  * 端口管理
@@ -83,6 +86,11 @@ const state = reactive({
   /** 详情对话框 */
   detailVisible: false,
   detail: null as PortInfoDto | null,
+  /**
+   * 视图维度：按端口（默认，一行一个监听端口）/ 按进程（一个进程一行，聚合其全部端口）。
+   * 排查「这个进程开了多少端口」用后者，看「某端口被谁占了」用前者。
+   */
+  viewMode: "port" as "port" | "process",
 });
 
 /**
@@ -112,8 +120,93 @@ const filteredPorts = computed(() => {
   return list;
 });
 
+/**
+ * 「按进程」视图的聚合行。
+ */
+interface ProcessGroup {
+  /** 进程 ID（聚合键） */
+  processId: number;
+  processName: string;
+  /** 该进程占用的端口（升序） */
+  ports: number[];
+  /** 涉及的服务类型（去重） */
+  serviceTypes: string[];
+  /** 字节 */
+  memoryUsage: number;
+  workingDirectory: string;
+  processPath: string;
+  commandLine: string;
+  isSystemProcess: boolean;
+  /** 代表行：停止 / 重启 / 释放端口 / 复制命令复用单端口那套实现 */
+  sample: PortInfoDto;
+}
+
+/**
+ * 按进程聚合。
+ *
+ * 🔴 只聚合**过滤后**的列表 —— 否则按服务类型筛了 Node.js，汇总行里还会
+ *    混进同一个进程的数据库端口，看起来像筛选没生效。
+ * 🔴 端口先升序：`1716, 5173, 8080` 比按枚举顺序读起来清楚。
+ */
+const processGroups = computed<ProcessGroup[]>(() => {
+  const map = new Map<number, ProcessGroup>();
+  for (const item of filteredPorts.value) {
+    let group = map.get(item.processId);
+    if (!group) {
+      group = {
+        processId: item.processId,
+        processName: item.processName,
+        ports: [],
+        serviceTypes: [],
+        memoryUsage: item.memoryUsage,
+        workingDirectory: item.workingDirectory,
+        processPath: item.processPath,
+        commandLine: item.commandLine,
+        isSystemProcess: item.isSystemProcess,
+        sample: item,
+      };
+      map.set(item.processId, group);
+    }
+    if (!group.ports.includes(item.port)) {
+      group.ports.push(item.port);
+    }
+    if (item.serviceType && !group.serviceTypes.includes(item.serviceType)) {
+      group.serviceTypes.push(item.serviceType);
+    }
+  }
+
+  return Array.from(map.values())
+    .map((group) => ({ ...group, ports: [...group.ports].sort((a, b) => a - b) }))
+    .sort(
+      (a, b) =>
+        b.ports.length - a.ports.length ||
+        a.processName.localeCompare(b.processName),
+    );
+});
+
+/** 聚合行里最多直接显示的端口数量（其余收进 +N 的提示里） */
+const PORTS_INLINE = 6;
+
+/** 跳到进程管理页并定位该 PID（进程页支持 `?pid=` 高亮 + 滚动） */
+function openInProcessView(group: ProcessGroup): void {
+  void router.push({
+    path: "/management/process",
+    query: { pid: String(group.processId) },
+  });
+}
+
+/** 打开聚合行里某个端口的详情（复用单端口详情对话框） */
+function openGroupDetail(group: ProcessGroup): void {
+  openDetail(group.sample);
+}
+
 /** 状态栏右侧的「总计」（过滤后的条数） */
 const totalPorts = computed(() => filteredPorts.value.length);
+
+/** 状态栏的计数：按当前视图给不同量纲 */
+const totalLabelCount = computed(() =>
+  state.viewMode === "process" ? processGroups.value.length : totalPorts.value,
+);
 
 /** 状态栏文案（走词条，随语言切换） */
 const statusMessage = computed(() => {
@@ -355,6 +448,21 @@ async function onMenu(command: string, row: PortInfoDto): Promise<void> {
   }
 }
 
+/**
+ * 「按进程」视图的行菜单分发：
+ * `locate` 跳进程页，其余动作转给单端口那套实现（传聚合行的代表端口）。
+ */
+async function onGroupMenu(
+  command: string,
+  group: ProcessGroup,
+): Promise<void> {
+  if (command === "locate") {
+    openInProcessView(group);
+    return;
+  }
+  await onMenu(command, group.sample);
+}
+
 /** 确认框 */
 async function confirm(
   title: string,
@@ -407,6 +515,15 @@ function describeCause(cause: unknown): string {
       >
         {{ t("pages.portManager.autoRefresh") }}
       </el-checkbox>
+
+      <el-radio-group v-model="state.viewMode" size="small" class="view-switch">
+        <el-radio-button value="port">{{
+          t("pages.portManager.viewPort")
+        }}</el-radio-button>
+        <el-radio-button value="process">{{
+          t("pages.portManager.viewProcess")
+        }}</el-radio-button>
+      </el-radio-group>
     </div>
 
     <!-- 第 2 行：搜索 + 服务类型筛选 -->
@@ -435,8 +552,9 @@ function describeCause(cause: unknown): string {
       </el-select>
     </div>
 
-    <!-- 第 3 行：端口表格 -->
+    <!-- 第 3 行：端口表格（按端口维度） -->
     <el-table
+      v-if="state.viewMode === 'port'"
       class="port-table"
       :data="filteredPorts"
       size="small"
@@ -525,6 +643,138 @@ function describeCause(cause: unknown): string {
       </el-table-column>
     </el-table>
 
+    <!-- 第 3 行：端口表格（按进程维度，一个 PID 一行） -->
+    <el-table
+      v-else
+      class="port-table"
+      :data="processGroups"
+      size="small"
+      border
+      height="100%"
+      @row-dblclick="openGroupDetail"
+    >
+      <!-- 进程名点一下跳到进程管理页定位该 PID（那边会高亮并滚动到行） -->
+      <el-table-column
+        :label="t('pages.portManager.colProcessName')"
+        prop="processName"
+        min-width="150"
+        show-overflow-tooltip
+      >
+        <template #default="{ row }">
+          <span class="proc-link" @click="openInProcessView(row)">{{
+            row.processName
+          }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column
+        :label="t('pages.portManager.colProcessId')"
+        prop="processId"
+        width="90"
+      />
+      <el-table-column
+        :label="t('pages.portManager.colPorts')"
+        min-width="230"
+      >
+        <template #default="{ row }">
+          <div class="port-tags">
+            <el-tag
+              v-for="p in row.ports.slice(0, PORTS_INLINE)"
+              :key="p"
+              size="small"
+              effect="plain"
+              class="port-tag"
+              >{{ p }}</el-tag
+            >
+            <el-tooltip
+              v-if="row.ports.length > PORTS_INLINE"
+              :content="row.ports.join(', ')"
+              placement="top"
+            >
+              <el-tag size="small" type="info" effect="plain"
+                >+{{ row.ports.length - PORTS_INLINE }}</el-tag
+              >
+            </el-tooltip>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column
+        :label="t('pages.portManager.colPortCount')"
+        width="100"
+        sortable
+        :sort-method="
+          (a: ProcessGroup, b: ProcessGroup) => a.ports.length - b.ports.length
+        "
+      >
+        <template #default="{ row }">{{ row.ports.length }}</template>
+      </el-table-column>
+      <el-table-column
+        :label="t('pages.portManager.colServiceType')"
+        min-width="120"
+        show-overflow-tooltip
+      >
+        <template #default="{ row }">{{
+          row.serviceTypes.join(" / ") || "—"
+        }}</template>
+      </el-table-column>
+      <el-table-column :label="t('pages.portManager.colMemory')" width="100">
+        <template #default="{ row }">{{
+          formatSize(row.memoryUsage)
+        }}</template>
+      </el-table-column>
+      <el-table-column
+        :label="t('pages.portManager.colWorkingDir')"
+        prop="workingDirectory"
+        min-width="180"
+        show-overflow-tooltip
+      />
+      <el-table-column
+        :label="t('pages.portManager.colActions')"
+        width="110"
+        fixed="right"
+      >
+        <template #default="{ row }">
+          <RowActionMenu
+            :label="t('pages.portManager.colActions')"
+            :items="[
+              {
+                command: 'locate',
+                label: t('pages.portManager.menuLocate'),
+                icon: Position,
+              },
+              {
+                command: 'stop',
+                label: t('pages.portManager.menuStop'),
+                icon: VideoPause,
+              },
+              {
+                command: 'restart',
+                label: t('pages.portManager.menuRestart'),
+                icon: RefreshRight,
+              },
+              {
+                command: 'reveal',
+                label: t('pages.portManager.menuReveal'),
+                icon: Position,
+              },
+              {
+                command: 'copy',
+                label: t('pages.portManager.menuCopy'),
+                icon: CopyDocument,
+              },
+              {
+                command: 'kill',
+                label: t('pages.portManager.menuKill'),
+                icon: Delete,
+                danger: true,
+                divided: true,
+              },
+            ]"
+            @command="(c: string) => onGroupMenu(c, row)"
+          />
+        </template>
+      </el-table-column>
+    </el-table>
+
     <!-- 第 4 行：状态栏 -->
     <div class="status-bar">
       <span class="status-message"
@@ -532,7 +782,9 @@ function describeCause(cause: unknown): string {
         <b>{{ statusMessage }}</b></span
       >
       <span class="status-total">{{
-        t("pages.portManager.totalLabel", { count: totalPorts })
+        state.viewMode === "process"
+          ? t("pages.portManager.totalProcessLabel", { count: totalLabelCount })
+          : t("pages.portManager.totalLabel", { count: totalLabelCount })
       }}</span>
     </div>
 
@@ -619,6 +871,32 @@ function describeCause(cause: unknown): string {
 
 .search-input {
   flex: 1;
+}
+
+.view-switch {
+  margin-left: auto;
+}
+
+/* 进程名做成链接样式：点击跳进程页定位，比再塞一个按钮省空间 */
+.proc-link {
+  color: var(--el-color-primary);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* 端口标签：等宽数字 + 小间距，扫一眼能看出这个进程开了几个端口 */
+.port-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+
+  .port-tag {
+    font-family: Consolas, monospace;
+    font-size: var(--yd-font-xs);
+  }
 }
 
 .port-table {

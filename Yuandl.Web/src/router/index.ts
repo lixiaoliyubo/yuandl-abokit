@@ -95,6 +95,13 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'encodingCertificate', icon: 'Postcard' },
   },
   {
+    // RSA / ECDSA 签名验证：密钥对/签名/验签全在宿主（native.Signature*），自动试常见填充
+    path: '/encoding/signature',
+    name: 'encoding-signature',
+    component: () => import('@/views/encoding/SignatureView.vue'),
+    meta: { titleKey: 'encodingSignature', icon: 'Key' },
+  },
+  {
     // 生成/识别/摄像头全在宿主（ZXing + OpenCvSharp），纯逻辑与文案在 utils/barcode.ts
     path: '/encoding/qrcode',
     name: 'encoding-qrcode',
@@ -261,6 +268,20 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'convertersUnitConvert', icon: 'ScaleToOriginal' },
   },
   {
+    // Tailwind ↔ CSS 双向互转：类名 ↔ 声明块，支持任意值与变体前缀（utils/tailwindMap.ts）
+    path: '/converters/tailwind',
+    name: 'converters-tailwind',
+    component: () => import('@/views/converters/TailwindView.vue'),
+    meta: { titleKey: 'convertersTailwind', icon: 'Switch' },
+  },
+  {
+    // CSS 单位换算：px / rem / em / vw / vh / % / pt 整表互转，基准可调（utils/cssUnits.ts）
+    path: '/converters/css-units',
+    name: 'converters-css-units',
+    component: () => import('@/views/converters/CssUnitsView.vue'),
+    meta: { titleKey: 'convertersCssUnits', icon: 'Switch' },
+  },
+  {
     // 两 Tab：JSON 转代码（7 种语言）/ SQL 转实体（四种方言 CREATE TABLE → 五种语言）
     path: '/converters/json-to-code',
     name: 'converters-json-to-code',
@@ -286,6 +307,13 @@ const routes: RouteRecordRaw[] = [
     name: 'converters-yaml-format',
     component: () => import('@/views/dataformat/YamlFormatView.vue'),
     meta: { titleKey: 'convertersYamlFormat', icon: 'Document' },
+  },
+  {
+    // Excel ↔ JSON / CSV：多工作表 + 表头行 + 类型推断，xlsx 动态 import，导出走 file 域
+    path: '/converters/excel',
+    name: 'converters-excel',
+    component: () => import('@/views/converters/ExcelView.vue'),
+    meta: { titleKey: 'convertersExcel', icon: 'Grid' },
   },
   {
     // XML ↔ JSON（fast-xml-parser）：属性前缀 / 文本键 / 类型保持 / 标签名净化
@@ -449,6 +477,13 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'debuggingApiClient', icon: 'Promotion' },
   },
   {
+    // cURL ↔ 多语言代码互转：复用 #64 的 curlParser 解析，再按请求模型生成 7 种语言调用代码（纯前端）
+    path: '/debugging/curl-convert',
+    name: 'debugging-curl-convert',
+    component: () => import('@/views/network/CurlConvertView.vue'),
+    meta: { titleKey: 'debuggingCurlConvert', icon: 'Switch' },
+  },
+  {
     path: '/management/system-tool',
     name: 'management-system-tool',
     component: () => import('@/views/system/SystemToolView.vue'),
@@ -467,6 +502,20 @@ const routes: RouteRecordRaw[] = [
     name: 'management-win-startup',
     component: () => import('@/views/system/WinStartupView.vue'),
     meta: { titleKey: 'managementWinStartup', icon: 'CaretTop' },
+  },
+  {
+    // Windows 事件日志查看器：过滤+分页在宿主（native.EventLogQuery），Security 需提权
+    path: '/management/event-log',
+    name: 'management-event-log',
+    component: () => import('@/views/system/EventLogView.vue'),
+    meta: { titleKey: 'managementEventLog', icon: 'Document' },
+  },
+  {
+    // 计划任务管理：枚举走 Task Scheduler COM（宿主已有），动作 schtasks.exe 子进程
+    path: '/management/task-scheduler',
+    name: 'management-task-scheduler',
+    component: () => import('@/views/system/TaskSchedulerView.vue'),
+    meta: { titleKey: 'managementTaskScheduler', icon: 'Timer' },
   },
   {
     path: '/management/registry-scan',
@@ -513,6 +562,13 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'debuggingColorPicker', icon: 'Eyedropper' },
   },
   {
+    // WCAG 配色检查：对比度计算 + AA/AAA 判定 + 色觉模拟 + 达标建议色，纯前端
+    path: '/debugging/a11y-color',
+    name: 'debugging-a11y-color',
+    component: () => import('@/views/utility/A11yColorView.vue'),
+    meta: { titleKey: 'debuggingA11yColor', icon: 'View' },
+  },
+  {
     path: '/debugging/socket',
     name: 'debugging-socket',
     component: () => import('@/views/network/SocketDebugView.vue'),
@@ -530,6 +586,20 @@ const routes: RouteRecordRaw[] = [
     name: 'mediaing-svg-tool',
     component: () => import('@/views/media/SvgToolView.vue'),
     meta: { titleKey: 'mediaingSvgTool', icon: 'Picture' },
+  },
+  {
+    // SVG 优化压缩：svgo 浏览器构建动态加载，前后字节数与体积占比，纯前端
+    path: '/mediaing/svg-optimize',
+    name: 'mediaing-svg-optimize',
+    component: () => import('@/views/media/SvgOptimizeView.vue'),
+    meta: { titleKey: 'mediaingSvgOptimize', icon: 'Picture' },
+  },
+  {
+    // SVG 精灵图：批量导入 → 去重合并 symbol → HTML 片段 / Vue 组件（utils/svgSprite.ts）
+    path: '/mediaing/svg-sprite',
+    name: 'mediaing-svg-sprite',
+    component: () => import('@/views/media/SvgSpriteView.vue'),
+    meta: { titleKey: 'mediaingSvgSprite', icon: 'Picture' },
   },
   {
     // 证件照制作：Canvas 裁切对齐 + 简易换底 + 规格导出与六寸排版，纯前端
@@ -637,6 +707,20 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'mediaingImageSplice', icon: 'Films' },
   },
   {
+    // 响应式图片 srcset：多档宽度 Canvas 缩放 → srcset / <picture> 片段（纯前端）
+    path: '/mediaing/srcset',
+    name: 'mediaing-srcset',
+    component: () => import('@/views/media/SrcsetView.vue'),
+    meta: { titleKey: 'mediaingSrcset', icon: 'Picture' },
+  },
+  {
+    // favicon / PWA 图标：多尺寸 PNG + 多尺寸 ICO + manifest/HTML 片段（utils/ico.ts 打包，纯前端）
+    path: '/mediaing/favicon',
+    name: 'mediaing-favicon',
+    component: () => import('@/views/media/FaviconView.vue'),
+    meta: { titleKey: 'mediaingFavicon', icon: 'Picture' },
+  },
+  {
     // PDF 工具箱：pdf-lib 纯前端合并/拆分/删页/旋转/重排，全程本地不涉宿主
     path: '/dataformat/pdf-toolbox',
     name: 'dataformat-pdf-toolbox',
@@ -656,6 +740,55 @@ const routes: RouteRecordRaw[] = [
     name: 'dataformat-css-anim',
     component: () => import('@/views/dataformat/CssAnimView.vue'),
     meta: { titleKey: 'dataformatCssAnim', icon: 'VideoPlay' },
+  },
+  {
+    // 贝塞尔缓动编辑器：拖控制点调 cubic-bezier，实时预览并输出 CSS / Tailwind / animation 片段
+    path: '/dataformat/easing',
+    name: 'dataformat-easing',
+    component: () => import('@/views/dataformat/EasingView.vue'),
+    meta: { titleKey: 'dataformatEasing', icon: 'TrendCharts' },
+  },
+  {
+    // Markdown 目录生成器：识别 ATX 标题（跳过围栏代码块），按 GitHub slug 规则生成锚点
+    path: '/dataformat/md-toc',
+    name: 'dataformat-md-toc',
+    component: () => import('@/views/dataformat/MdTocView.vue'),
+    meta: { titleKey: 'dataformatMdToc', icon: 'List' },
+  },
+  {
+    // CSS Grid / Flexbox 可视化生成器：调容器与子项 → 实时预览 → 输出 CSS
+    path: '/dataformat/css-layout',
+    name: 'dataformat-css-layout',
+    component: () => import('@/views/dataformat/CssLayoutView.vue'),
+    meta: { titleKey: 'dataformatCssLayout', icon: 'Grid' },
+  },
+  {
+    // 阴影 / 边框生成器：多层 box-shadow + 八值圆角 + outline，预览与复制同源
+    path: '/dataformat/box-shadow',
+    name: 'dataformat-box-shadow',
+    component: () => import('@/views/dataformat/BoxShadowView.vue'),
+    meta: { titleKey: 'dataformatBoxShadow', icon: 'Grid' },
+  },
+  {
+    // HTML → Markdown：turndown + GFM 动态 import，可交接给 Markdown 编辑器
+    path: '/dataformat/html-to-md',
+    name: 'dataformat-html-to-md',
+    component: () => import('@/views/dataformat/HtmlToMdView.vue'),
+    meta: { titleKey: 'dataformatHtmlToMd', icon: 'Document' },
+  },
+  {
+    // TOML / INI 互转：smol-toml + ini 动态 import，统一中间对象三向转换
+    path: '/dataformat/toml',
+    name: 'dataformat-toml',
+    component: () => import('@/views/dataformat/TomlView.vue'),
+    meta: { titleKey: 'dataformatToml', icon: 'Document' },
+  },
+  {
+    // 媒体查询断点生成器：内置三套方案 + 自定义断点表，出移动优先/桌面优先/区间三种写法
+    path: '/dataformat/media-query',
+    name: 'dataformat-media-query',
+    component: () => import('@/views/dataformat/MediaQueryView.vue'),
+    meta: { titleKey: 'dataformatMediaQuery', icon: 'Monitor' },
   },
   {
     // Wake-on-LAN：宿主 UDP 广播魔术包（native.WakeOnLan），纯前端无法发原始 UDP
@@ -756,6 +889,41 @@ const routes: RouteRecordRaw[] = [
     name: 'management-file-search',
     component: () => import('@/views/files/FileSearchView.vue'),
     meta: { titleKey: 'managementFileSearch', icon: 'Search' },
+  },
+  {
+    // 文件批量重命名：规则链 + 干跑预览 + 两阶段执行 + 撤销（宿主 native.BatchRename*）
+    path: '/management/batch-rename',
+    name: 'management-batch-rename',
+    component: () => import('@/views/files/BatchRenameView.vue'),
+    meta: { titleKey: 'managementBatchRename', icon: 'EditPen' },
+  },
+  {
+    // 十六进制查看器：宿主 1MB 分块 + 前端虚拟滚动，支持 ?? 通配搜索与双文件字节对比
+    path: '/management/hex-viewer',
+    name: 'management-hex-viewer',
+    component: () => import('@/views/files/HexViewerView.vue'),
+    meta: { titleKey: 'managementHexViewer', icon: 'Grid' },
+  },
+  {
+    // Bundle 体积分析：宿主扫平铺清单（native.BundleStatsScan），聚合/树图在前端；也吃 stats.json
+    path: '/management/bundle-analyzer',
+    name: 'management-bundle-analyzer',
+    component: () => import('@/views/files/BundleAnalyzerView.vue'),
+    meta: { titleKey: 'managementBundleAnalyzer', icon: 'DataAnalysis' },
+  },
+  {
+    // 依赖许可证清单：node_modules / packages.lock.json 自动识别（native.LicenseListScan）
+    path: '/management/licenses',
+    name: 'management-licenses',
+    component: () => import('@/views/files/LicenseListView.vue'),
+    meta: { titleKey: 'managementLicenses', icon: 'Document' },
+  },
+  {
+    // 文件占用解锁：Restart Manager 定位占用进程（native.FileLockFind/Kill）
+    path: '/management/file-lock',
+    name: 'management-file-lock',
+    component: () => import('@/views/files/FileLockView.vue'),
+    meta: { titleKey: 'managementFileLock', icon: 'Lock' },
   },
   {
     // 两棵目录树逐文件比对（遍历与 SHA-256 在宿主 native.DirCompare）
@@ -937,11 +1105,253 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'dataformatGraphql', icon: 'Grid' },
   },
   {
+    // Git 命令构建器：按场景填参数拼命令，危险操作显式标红（纯前端）
+    path: '/utility/git-command',
+    name: 'utility-git-command',
+    component: () => import('@/views/utility/GitCommandView.vue'),
+    meta: { titleKey: 'utilityGitCommand', icon: 'Operation' },
+  },
+  {
+    // Prettier / ESLint 配置生成器：按技术栈产出 .prettierrc / eslint.config.js / 安装命令（纯前端）
+    path: '/utility/lint-config',
+    name: 'utility-lint-config',
+    component: () => import('@/views/utility/LintConfigView.vue'),
+    meta: { titleKey: 'utilityLintConfig', icon: 'SetUp' },
+  },
+  {
+    // Vite 项目一键搭建：向导参数 → 骨架文件 → 包管理器安装（宿主 ViteScaffoldService）
+    path: '/utility/vite-scaffold',
+    name: 'utility-vite-scaffold',
+    component: () => import('@/views/utility/ViteScaffoldView.vue'),
+    meta: { titleKey: 'utilityViteScaffold', icon: 'SetUp' },
+  },
+  {
+    // Vite 配置生成器：勾选项 → vite.config.ts（utils/viteConfigTemplate.ts，纯前端）
+    path: '/utility/vite-config',
+    name: 'utility-vite-config',
+    component: () => import('@/views/utility/ViteConfigView.vue'),
+    meta: { titleKey: 'utilityViteConfig', icon: 'SetUp' },
+  },
+  {
+    // 环境配置生成器：主配置 → .env.* / env.d.ts / define 片段（utils/envConfigTemplate.ts，纯前端）
+    path: '/utility/env-config',
+    name: 'utility-env-config',
+    component: () => import('@/views/utility/EnvConfigView.vue'),
+    meta: { titleKey: 'utilityEnvConfig', icon: 'SetUp' },
+  },
+  {
+    // .gitignore / .editorconfig 生成器：技术栈多选合并去重 + editorconfig 表单（utils/devConfigTemplates.ts，纯前端）
+    path: '/utility/dev-config-gen',
+    name: 'utility-dev-config-gen',
+    component: () => import('@/views/utility/DevConfigGenView.vue'),
+    meta: { titleKey: 'utilityDevConfigGen', icon: 'SetUp' },
+  },
+  {
+    // Docker Compose 片段生成：预设服务 + 校验 + 输出 yml（utils/composeTemplates.ts，纯前端）
+    path: '/utility/docker-compose',
+    name: 'utility-docker-compose',
+    component: () => import('@/views/utility/DockerComposeView.vue'),
+    meta: { titleKey: 'utilityDockerCompose', icon: 'SetUp' },
+  },
+  {
+    // 剪贴板智能识别：读一次剪贴板 → 识别链 → 跳对应工具（utils/clipboardDetect.ts，纯前端）
+    path: '/utility/smart-paste',
+    name: 'utility-smart-paste',
+    component: () => import('@/views/utility/SmartPasteView.vue'),
+    meta: { titleKey: 'utilitySmartPaste', icon: 'DocumentCopy' },
+  },
+  {
+    // GitHub Actions 生成器：模板 + 表单 → workflow YAML（utils/ghActionsTemplates.ts）
+    path: '/utility/gh-actions',
+    name: 'utility-gh-actions',
+    component: () => import('@/views/utility/GhActionsView.vue'),
+    meta: { titleKey: 'utilityGhActions', icon: 'SetUp' },
+  },
+  {
+    // Nginx / Caddy 配置生成与校验：表单生成 + 宿主子进程真校验（native.WebServerValidate）
+    path: '/utility/web-server-config',
+    name: 'utility-web-server-config',
+    component: () => import('@/views/utility/WebServerConfigView.vue'),
+    meta: { titleKey: 'utilityWebServerConfig', icon: 'Connection' },
+  },
+  {
+    // Kubernetes YAML 生成器：Deployment / Service / Ingress / ConfigMap + 基础校验
+    path: '/utility/k8s-yaml',
+    name: 'utility-k8s-yaml',
+    component: () => import('@/views/utility/K8sYamlView.vue'),
+    meta: { titleKey: 'utilityK8sYaml', icon: 'SetUp' },
+  },
+  {
+    // SQL IN / 参数化生成器：一列值 → IN 列表 / 命名参数 / MyBatis foreach（纯前端）
+    path: '/debugging/sql-in',
+    name: 'debugging-sql-in',
+    component: () => import('@/views/database/SqlInView.vue'),
+    meta: { titleKey: 'debuggingSqlIn', icon: 'Grid' },
+  },
+  {
+    // SSH config 生成器：主机别名/跳板机/端口转发 → ~/.ssh/config 文本 + 配置校验（纯前端）
+    path: '/debugging/ssh-config',
+    name: 'debugging-ssh-config',
+    component: () => import('@/views/network/SshConfigView.vue'),
+    meta: { titleKey: 'debuggingSshConfig', icon: 'Connection' },
+  },
+  {
     // CSS 变量管理：透视本应用当前主题全部 --el-*/--yd-* 变量，色块预览一键复制
     path: '/utility/css-vars',
     name: 'utility-css-vars',
     component: () => import('@/views/common/CssVarsView.vue'),
     meta: { titleKey: 'utilityCssVars', icon: 'Aim' },
+  },
+  {
+    // AI 工具（方案 §5）：5 个页面共用宿主 AiToolService 与同一条流式通道
+    path: '/ai/code-review',
+    name: 'ai-code-review',
+    component: () => import('@/views/ai/AiCodeReviewView.vue'),
+    meta: { titleKey: 'aiCodeReview', icon: 'View' },
+  },
+  {
+    path: '/ai/regex',
+    name: 'ai-regex',
+    component: () => import('@/views/ai/AiRegexView.vue'),
+    meta: { titleKey: 'aiRegex', icon: 'MagicStick' },
+  },
+  {
+    path: '/ai/diagnose',
+    name: 'ai-diagnose',
+    component: () => import('@/views/ai/AiDiagnoseView.vue'),
+    meta: { titleKey: 'aiDiagnose', icon: 'FirstAidKit' },
+  },
+  {
+    path: '/ai/sql-optimize',
+    name: 'ai-sql-optimize',
+    component: () => import('@/views/ai/AiSqlOptimizeView.vue'),
+    meta: { titleKey: 'aiSqlOptimize', icon: 'DataLine' },
+  },
+  {
+    path: '/ai/explain',
+    name: 'ai-explain',
+    component: () => import('@/views/ai/AiExplainView.vue'),
+    meta: { titleKey: 'aiExplain', icon: 'ChatLineSquare' },
+  },
+  {
+    // JWT 签发器（#40）：header 可改 + RS/PS/ES/HS 四类算法整链路签发；
+    // 非对称签名在宿主（Services/Crypto/JwtSignService），HS 在前端 WebCrypto
+    path: '/encoding/jwt-issue',
+    name: 'encoding-jwt-issue',
+    component: () => import('@/views/encoding/JwtIssueView.vue'),
+    meta: { titleKey: 'encodingJwtIssue', icon: 'DocumentAdd' },
+  },
+  {
+    // SQL → ER 图（#41）：CREATE TABLE 解析在前端，mermaid 懒加载渲染 + 导出 SVG/PNG
+    path: '/debugging/sql-er',
+    name: 'debugging-sql-er',
+    component: () => import('@/views/database/SqlErView.vue'),
+    meta: { titleKey: 'debuggingSqlEr', icon: 'Share' },
+  },
+  {
+    // Redis 调试客户端（#44）：宿主持连接（StackExchange.Redis），前端只发命令
+    path: '/debugging/redis',
+    name: 'debugging-redis',
+    component: () => import('@/views/database/RedisView.vue'),
+    meta: { titleKey: 'debuggingRedis', icon: 'Coin' },
+  },
+  {
+    // 运行时版本管理器（#42）：dotnet --list-sdks / --list-runtimes + node + PATH 冲突
+    path: '/management/runtimes',
+    name: 'management-runtimes',
+    component: () => import('@/views/system/RuntimesView.vue'),
+    meta: { titleKey: 'managementRuntimes', icon: 'DeveloperTools' },
+  },
+  {
+    // GIF 拆帧 / 合成（#43）：拆帧导出 PNG 区间 + 多图合成 GIF（宿主 Services/Media）
+    path: '/mediaing/gif-frames',
+    name: 'mediaing-gif-frames',
+    component: () => import('@/views/media/GifFramesView.vue'),
+    meta: { titleKey: 'mediaingGifFrames', icon: 'Pictures' },
+  },
+  {
+    // Markdown → Word（#45）：纯前端解析 + docx 动态 import，字节走 file 域落盘
+    path: '/dataformat/md-to-docx',
+    name: 'dataformat-md-to-docx',
+    component: () => import('@/views/dataformat/MdToDocxView.vue'),
+    meta: { titleKey: 'dataformatMdToDocx', icon: 'Document' },
+  },
+  {
+    // 文件时间戳批量修改（#46）：干跑预览 + 批量写入，宿主 Services/FileSystem
+    path: '/management/file-time',
+    name: 'management-file-time',
+    component: () => import('@/views/files/FileTimeView.vue'),
+    meta: { titleKey: 'managementFileTime', icon: 'Timer' },
+  },
+  {
+    // AI 提示词模板库（#47）：数据落 AiPrompt_Info，走 data 域通用 CRUD
+    path: '/ai/prompts',
+    name: 'ai-prompts',
+    component: () => import('@/views/ai/AiPromptLibraryView.vue'),
+    meta: { titleKey: 'aiPrompts', icon: 'Collection' },
+  },
+  {
+    // API 密钥保险箱（#48）：DPAPI 整包加密落本机，明文不进前端
+    path: '/utility/vault',
+    name: 'utility-vault',
+    component: () => import('@/views/utility/VaultView.vue'),
+    meta: { titleKey: 'utilityVault', icon: 'Lock' },
+  },
+  {
+    // 窗口探测器（#49）：EnumWindows + GW_CHILD 逐层展开控件树
+    path: '/management/window-spy',
+    name: 'management-window-spy',
+    component: () => import('@/views/system/WindowSpyView.vue'),
+    meta: { titleKey: 'managementWindowSpy', icon: 'Aim' },
+  },
+  {
+    // Git 仓库体检（#50）：只读解析 .git（pack idx + 对象头），不依赖本机 Git
+    path: '/management/git-health',
+    name: 'management-git-health',
+    component: () => import('@/views/files/GitHealthView.vue'),
+    meta: { titleKey: 'managementGitHealth', icon: 'DataAnalysis' },
+  },
+  {
+    // 进程句柄查看（#51）：NtQuerySystemInformation + GetFinalPathNameByHandle
+    path: '/management/handles',
+    name: 'management-handles',
+    component: () => import('@/views/system/HandleViewerView.vue'),
+    meta: { titleKey: 'managementHandles', icon: 'Link' },
+  },
+  {
+    // 依赖树与锁文件审计（#52）：package-lock / pnpm-lock / yarn.lock → 依赖图
+    path: '/management/dep-tree',
+    name: 'management-dep-tree',
+    component: () => import('@/views/files/DepTreeView.vue'),
+    meta: { titleKey: 'managementDepTree', icon: 'Share' },
+  },
+  {
+    // 敏感信息扫描（#54）：指纹规则 + 熵检测，输出只含掩码
+    path: '/management/secret-scan',
+    name: 'management-secret-scan',
+    component: () => import('@/views/files/SecretScanView.vue'),
+    meta: { titleKey: 'managementSecretScan', icon: 'Key' },
+  },
+  {
+    // 日志时间线对齐（#55）：多文件流式读取 + UTC 归并 + 时区偏移识别
+    path: '/management/log-timeline',
+    name: 'management-log-timeline',
+    component: () => import('@/views/files/LogTimelineView.vue'),
+    meta: { titleKey: 'managementLogTimeline', icon: 'Timer' },
+  },
+  {
+    // OpenAPI → TS / axios 客户端（#53）：复用 utils/openapi.ts 的解析结果
+    path: '/converters/openapi-client',
+    name: 'converters-openapi-client',
+    component: () => import('@/views/converters/OpenApiClientView.vue'),
+    meta: { titleKey: 'convertersOpenapiClient', icon: 'Connection' },
+  },
+  {
+    // JSON Schema → Element Plus 表单（#56）：输出可编辑配置 + 实时预览
+    path: '/converters/schema-form',
+    name: 'converters-schema-form',
+    component: () => import('@/views/converters/SchemaFormView.vue'),
+    meta: { titleKey: 'convertersSchemaForm', icon: 'Grid' },
   },
   {
     path: '/:pathMatch(.*)*',

@@ -238,6 +238,444 @@ export interface CertificateResult {
   raw?: string;
 }
 
+/** 本机证书存储里的一条记录（`native.CertificateScanStores` 的元素，清单 ⑧.71） */
+export interface CertificateStoreEntryDto {
+  /** 存储位置稳定标识：`CurrentUser` / `LocalMachine`（文案前端 t()） */
+  location: string;
+  /** 存储名稳定标识：`My`（个人）/ `Root`（受信任的根） */
+  store: string;
+  subject: string;
+  issuer: string;
+  /** 主体简单名（通常 CN），列表主列 */
+  subjectCn: string;
+  thumbprint: string;
+  serialNumber: string;
+  /** 生效时间（ISO 字符串） */
+  notBefore: string;
+  /** 到期时间（ISO 字符串） */
+  notAfter: string;
+  /** 距今天数：> 0 未到期，0 今天到期，< 0 已过期 */
+  daysLeft: number;
+  hasPrivateKey: boolean;
+  /** 备用名称里的 DNS 名（逗号分隔，可能为空串） */
+  san: string;
+}
+
+/** `native.CertificateScanStores` 结果 */
+export interface CertificateScanResult {
+  items: CertificateStoreEntryDto[];
+  /** 不在白名单、被宿主跳过的范围字符串（正常应为空） */
+  skippedScopes: string[];
+  scannedAtMs: number;
+}
+
+/** 批量重命名规则链选项（`native.BatchRenamePreview/Execute` 入参） */
+export interface BatchRenameOptions {
+  folder: string;
+  includeSubfolders: boolean;
+  /** 通配模式，如 `*.jpg`；空串等价 `*` */
+  searchPattern: string;
+  find: string;
+  useRegex: boolean;
+  replace: string;
+  /** 序号规则：`{n}` 占位（无占位符时追加尾部） */
+  numberEnable: boolean;
+  numberStart: number;
+  numberStep: number;
+  numberDigits: number;
+  /** 日期规则：`{date:格式}` 占位 */
+  dateEnable: boolean;
+  datePattern: string;
+  /** 日期优先取 EXIF 拍摄时间（仅 JPEG），退回文件修改时间 */
+  exifEnable: boolean;
+  /** `none` / `upper` / `lower` */
+  caseMode: string;
+  sanitizeIllegal: boolean;
+}
+
+/** 批量重命名单条判定 */
+export interface BatchRenameEntry {
+  original: string;
+  newName: string;
+  /** `ok` / `unchanged` / `error` */
+  status: string;
+  /** 稳定错误码：invalidChars / reservedName / pathTooLong / duplicateTarget / targetExists / regex */
+  error: string;
+}
+
+/** `native.BatchRenamePreview` / `native.BatchRenameExecute` 结果 */
+export interface BatchRenameOutcome {
+  folder: string;
+  total: number;
+  changed: number;
+  entries: BatchRenameEntry[];
+  /** 撤销清单 JSON 路径；没有可执行条目时为空串 */
+  undoFile: string;
+}
+
+/** `native.BatchRenameUndo` 结果 */
+export interface BatchRenameUndoResult {
+  restored: number;
+  /** 恢复失败条目（`新名: 系统消息`） */
+  errors: string[];
+}
+
+/** 事件日志单条条目（`native.EventLogQuery` 的元素） */
+export interface EventLogEntryDto {
+  /** 记录在日志中的原始索引 */
+  index: number;
+  /** 写入时间（ISO 字符串） */
+  time: string;
+  /** `Error` / `Warning` / `Information` / `SuccessAudit` / `FailureAudit` */
+  level: string;
+  source: string;
+  instanceId: number;
+  /** 消息全文（超长被宿主截断，见页面说明） */
+  message: string;
+}
+
+/** `native.EventLogQuery` 结果 */
+export interface EventLogQueryResult {
+  logName: string;
+  totalHits: number;
+  page: number;
+  totalPages: number;
+  items: EventLogEntryDto[];
+}
+
+/** `native.HexFileOpen` 结果 */
+export interface HexFileInfoDto {
+  path: string;
+  size: number;
+}
+
+/** `native.HexFileRead` 结果（字节以 Base64 表示） */
+export interface HexChunkDto {
+  offset: number;
+  base64: string;
+  length: number;
+}
+
+/** `native.HexFileSearch` 结果 */
+export interface HexSearchResultDto {
+  /** 命中偏移（升序，最多 500 条） */
+  offsets: number[];
+  /** true 表示达到上限还有更多（可从末尾续扫） */
+  truncated: boolean;
+  /** 本次扫描覆盖的字节数 */
+  scanned: number;
+}
+
+/** Bundle 分析的单个文件条目（`native.BundleStatsScan` 的元素） */
+export interface BundleFileEntryDto {
+  /** 相对路径（正斜杠分隔） */
+  path: string;
+  /** 字节数 */
+  size: number;
+}
+
+/** `native.BundleStatsScan` 结果 */
+export interface BundleScanResultDto {
+  folder: string;
+  totalBytes: number;
+  fileCount: number;
+  /** 文件数达到上限被截断 */
+  truncated: boolean;
+  files: BundleFileEntryDto[];
+}
+
+/** 许可证清单的单个依赖条目（`native.LicenseListScan` 的元素） */
+export interface LicenseEntryDto {
+  name: string;
+  version: string;
+  /** 许可证表达式 / URL / "LicenseFile" 占位；空 = 未声明 */
+  license: string;
+  /** 取值来源：manifest / licenseFile / nuspec / nuspecUrl / unknown */
+  source: string;
+  path: string;
+}
+
+/** `native.LicenseListScan` 结果 */
+export interface LicenseScanResultDto {
+  folder: string;
+  totalCount: number;
+  items: LicenseEntryDto[];
+}
+
+/** `native.SignatureGenerateKeyPair` 结果 */
+export interface SignatureKeyPairDto {
+  algo: string;
+  privatePem: string;
+  publicPem: string;
+  privateJwk: string;
+  publicJwk: string;
+}
+
+/** `native.RedisConnect` 结果 */
+export interface RedisConnectResultDto {
+  connectionId: string;
+  host: string;
+  port: number;
+  database: number;
+  version: string;
+  latencyMs: number;
+  keyCount: number;
+}
+
+/** `native.RedisScan` 结果 */
+export interface RedisScanResultDto {
+  /** 下一页游标；0 表示已扫完 */
+  nextCursor: number;
+  keys: string[];
+  finished: boolean;
+  count: number;
+}
+
+/** `native.RedisGet` 结果 */
+export interface RedisKeyDetailDto {
+  key: string;
+  /** string / hash / list / set / sortedset … */
+  type: string;
+  /** 剩余秒数；-1 表示永久 */
+  ttlSeconds: number;
+  /** 渲染后的值文本 */
+  text: string;
+  shown: number;
+  truncated: boolean;
+}
+
+/** `native.RedisSet` 结果 */
+export interface RedisSetResultDto {
+  created: boolean;
+  key: string;
+  ttlSeconds: number;
+}
+
+/** `native.RedisDelete` 结果 */
+export interface RedisDeleteResultDto {
+  deleted: number;
+  requested: number;
+}
+
+/** `native.RedisTtl` 结果 */
+export interface RedisTtlResultDto {
+  applied: boolean;
+  key: string;
+  seconds: number;
+}
+
+/** `native.RedisCommand` 结果 */
+export interface RedisCommandResultDto {
+  command: string;
+  text: string;
+  elapsedMs: number;
+  isError: boolean;
+}
+
+/** `native.GifFramesInspect` 结果 */
+export interface GifInfoDto {
+  totalFrames: number;
+  width: number;
+  height: number;
+  /** 总时长（按帧延时累加，毫秒） */
+  durationMs: number;
+  sizeBytes: number;
+}
+
+/** 拆出的一帧 */
+export interface GifFrameDto {
+  /** 帧序号（1 起） */
+  index: number;
+  delayMs: number;
+  path: string;
+  width: number;
+  height: number;
+}
+
+/** `native.GifFramesSplit` 结果 */
+export interface GifSplitResultDto {
+  totalFrames: number;
+  fromFrame: number;
+  toFrame: number;
+  outputDirectory: string;
+  frames: GifFrameDto[];
+}
+
+/** `native.GifFramesCompose` 结果 */
+export interface GifComposeResultDto {
+  frameCount: number;
+  path: string;
+  width: number;
+  height: number;
+  sizeBytes: number;
+}
+
+/** `native.RuntimesCollect` 里的可执行文件信息 */
+export interface RuntimeExecutableDto {
+  found: boolean;
+  path: string;
+  version: string;
+}
+
+/** 已装 .NET SDK */
+export interface RuntimeSdkDto {
+  version: string;
+  basePath: string;
+}
+
+/** 已装 .NET 共享运行时 */
+export interface RuntimeSharedDto {
+  name: string;
+  version: string;
+  basePath: string;
+}
+
+/** PATH 中命中 dotnet.exe / node.exe 的目录 */
+export interface RuntimePathHitDto {
+  kind: string;
+  directory: string;
+  fullPath: string;
+  /** 是否为该工具在 PATH 中的第一个命中项（实际生效） */
+  active: boolean;
+  order: number;
+}
+
+/** PATH 冲突 */
+export interface RuntimeConflictDto {
+  kind: string;
+  reason: string;
+  paths: string[];
+  winner: string;
+}
+
+/** 相关环境变量 */
+export interface RuntimeEnvVarDto {
+  name: string;
+  value: string;
+}
+
+/** `native.RuntimesCollect` 结果 */
+export interface RuntimesCollectResultDto {
+  dotnet: RuntimeExecutableDto;
+  sdks: RuntimeSdkDto[];
+  sharedRuntimes: RuntimeSharedDto[];
+  node: RuntimeExecutableDto;
+  npmVersion: string;
+  pathHits: RuntimePathHitDto[];
+  conflicts: RuntimeConflictDto[];
+  envVars: RuntimeEnvVarDto[];
+  nvmVersions: string[];
+  dotnetInstallRoot: string;
+  nodeInstallRoots: string[];
+}
+
+/** `native.JwtSign` 结果（JWT 非对称签发） */
+export interface JwtSignResultDto {
+  /** Base64URL 签名（JWS 第三段，无填充） */
+  signature: string;
+  /** 实际使用的算法（RS256 / PS384 / ES512 …） */
+  algorithm: string;
+  /** 密钥描述（如 RSA-2048 / ECDSA-P-256） */
+  keyInfo: string;
+}
+
+/** `native.SignatureSign` 结果 */
+export interface SignatureSignResultDto {
+  signatureBase64: string;
+  signatureHex: string;
+  /** 密钥描述（如 RSA-2048） */
+  keyInfo: string;
+  /** 实际使用的填充 / 编码（pss / pkcs1 / asn1） */
+  padding: string;
+  hash: string;
+}
+
+/** `native.SignatureVerify` 结果 */
+export interface SignatureVerifyResultDto {
+  valid: boolean;
+  /** 命中的方案（rsa-pss / rsa-pkcs1 / ecdsa-asn1 / ecdsa-raw） */
+  matched: string;
+  tried: string[];
+}
+
+/** 占用文件的进程（`native.FileLockFind` 的元素，Restart Manager） */
+export interface FileLockProcessDto {
+  pid: number;
+  name: string;
+  /** console / windows / service / explorer / other */
+  type: string;
+  restartable: boolean;
+  appStatus: number;
+}
+
+/** `native.FileLockFind` 结果 */
+export interface FileLockQueryResultDto {
+  filePath: string;
+  lockerCount: number;
+  lockers: FileLockProcessDto[];
+}
+
+/** `native.FileLockKill` 结果 */
+export interface FileLockKillResultDto {
+  killed: number[];
+  errors: string[];
+  /** 结束后仍占用该文件的进程数 */
+  remainingLockers: number;
+}
+
+/** `native.WebServerDetect` 结果 */
+export interface WebServerDetectDto {
+  /** nginx.exe 路径；null = 未安装 */
+  nginxPath: string | null;
+  caddyPath: string | null;
+}
+
+/** `native.WebServerValidate` 结果 */
+export interface WebServerValidateResultDto {
+  engine: string;
+  /** 本机是否装了该引擎（false = 未做真校验，前端应走结构校验） */
+  available: boolean;
+  ok: boolean;
+  /** 校验器输出原文 */
+  output: string;
+  exePath: string | null;
+  exitCode: string | null;
+}
+
+/** 远程域名证书巡检的一条结果（`native.CertificateProbeHosts` 的元素） */
+export interface CertificateProbeEntryDto {
+  host: string;
+  port: number;
+  ok: boolean;
+  /**
+   * 失败原因的稳定码：`timeout` / `connect` / `handshake` / `noCertificate` / `failed`；
+   * 成功时为 null。文案前端按词条渲染。
+   */
+  errorCode?: string | null;
+  /** 失败原因的系统原文（仅作技术细节展示） */
+  errorDetail?: string | null;
+  subject: string;
+  issuer: string;
+  subjectCn: string;
+  thumbprint: string;
+  /** 到期时间（ISO 字符串）；失败时为空串 */
+  notAfter: string;
+  daysLeft: number;
+  /** 协商出的 TLS 协议版本（如 `Tls13`） */
+  protocol: string;
+  san: string;
+  /** 链校验问题：空串 = 通过 */
+  policyErrors: string;
+}
+
+/** `native.CertificateProbeHosts` 结果 */
+export interface CertificateProbeResult {
+  items: CertificateProbeEntryDto[];
+  elapsedMs: number;
+  /** 输入条数超过上限被截断 */
+  truncated: boolean;
+}
+
 /** 启动项信息（`native.ListStartupItems` 返回的元素） */
 export interface StartupItem {
   name: string;
@@ -279,6 +717,12 @@ export interface ProcessInfo {
   memory: number;
   /** 命令行全文；读不到（权限不足的系统 / 他人进程）时为空串 */
   commandLine: string;
+  /** 父进程 ID；读不到时为 0 */
+  parentId: number;
+  /** 父进程名称；父进程已退出或读不到时为空串 */
+  parentName: string;
+  /** 启动时间（Unix 毫秒）；读不到时为 0 */
+  startTimeMs: number;
 }
 
 /** 时区信息（`native.ListTimeZones` 返回的元素） */
@@ -1781,7 +2225,9 @@ export type AppTableName =
   | "ChatMessage_Info"
   | "RequestGroup_info"
   | "Request_info"
-  | "BarCode_Info";
+  | "BarCode_Info"
+  | "HostsProfile_Info"
+  | "AiPrompt_Info";
 
 /** 书签（`Bookmark_Info`） */
 export interface BookmarkDto extends AuditDto {
@@ -2241,6 +2687,37 @@ export interface ChatSendRequest {
 export interface ChatListModelsResult {
   /** 模型 Id 列表（宿主按平台返回顺序原样给出，不排序） */
   models: string[];
+}
+
+/**
+ * 一次 AI 工具调用的请求包（`native.AiStart` 入参，C# `AiToolInput`）。
+ *
+ * 🔴 **不含采样参数**：`max_tokens` / `temperature` / `response_format` 由宿主按写死常量装配，
+ * 与「密钥留在宿主」同属线上协议，前端改不了也不该能改。
+ */
+export interface AiToolRequest {
+  /** 工具名：`codeReview` / `regex` / `diagnose` / `sqlOptimize` / `explain` */
+  tool: string;
+  /** 平台成员名，如 `GiteeAI`（`CHAT_PLATFORMS` 之一） */
+  platform: string;
+  model: string;
+  /** 主输入（代码 / 异常栈 / SQL / 需求描述） */
+  text: string;
+  /** 附加上下文（相关代码、日志、建表语句） */
+  context?: string;
+  /** 代码语言（代码审查 / 代码解释） */
+  language?: string;
+  /** 追问文本（报错诊断的多轮追问） */
+  followUp?: string;
+  /** 追问前的对话历史（宿主只取最近 8 条） */
+  history?: AiHistoryMessage[];
+}
+
+/** AI 工具多轮追问里的一条历史消息（C# `AiHistoryMessage`） */
+export interface AiHistoryMessage {
+  /** `user` / `assistant` */
+  role: string;
+  content: string;
 }
 
 /**
@@ -2908,6 +3385,54 @@ export interface HostsWriteResult {
   flushError?: string | null;
 }
 
+/** hosts「方案」一项（`native.HostsListProfiles`，存 data 域的 `HostsProfile_Info` 表） */
+export interface HostsProfileDto {
+  /** 主键（方案按 Id 定位，不按名字 —— 名字允许改名） */
+  id: number;
+  name: string;
+  description: string;
+  /** 保存时的生效映射条数 */
+  activeCount: number;
+  /** 全文行数（宿主算好下发，列表不取全文） */
+  lines: number;
+  /** 保存时间（Unix 毫秒；格式化归前端，宿主不出本地化文本） */
+  savedAtMs: number;
+}
+
+/** `native.HostsListProfiles` 结果 */
+export interface HostsProfileListResult {
+  items: HostsProfileDto[];
+  /** 方案所在的表名（`HostsProfile_Info`，诊断用） */
+  table: string;
+}
+
+/** `native.HostsSaveProfile` 结果 */
+export interface HostsSaveProfileResult {
+  saved: boolean;
+  id: number;
+  name: string;
+  activeCount: number;
+  /** 同名覆盖时为 true（新插入为 false） */
+  updated: boolean;
+}
+
+/** `native.HostsReadProfile` 结果 */
+export interface HostsProfileContentResult {
+  id: number;
+  name: string;
+  content: string;
+}
+
+/** `native.HostsApplyProfile` 结果 */
+export interface HostsApplyProfileResult {
+  applied: boolean;
+  id: number;
+  name: string;
+  flushed: boolean;
+  flushError?: string | null;
+  activeCount: number;
+}
+
 declare module "vue-router" {
   interface RouteMeta {
     /**
@@ -3174,3 +3699,441 @@ export interface DbQueryResult {
   elapsedMs: number;
 }
 
+
+/* ============================ P6：文件时间戳（#46） ============================ */
+
+/** `native.FileTimeApply` 里单个文件的时间快照（写入前的原值） */
+export interface FileTimeSampleDto {
+  path: string;
+  size: number;
+  createdUtc: string;
+  modifiedUtc: string;
+  accessedUtc: string;
+  error?: string | null;
+}
+
+/** `native.FileTimeApply` 结果 */
+export interface FileTimeResultDto {
+  dryRun: boolean;
+  total: number;
+  changed: number;
+  skipped: number;
+  failed: number;
+  samples: FileTimeSampleDto[];
+  errors: string[];
+}
+
+/* ============================ P6：API 密钥保险箱（#48） ============================ */
+
+/** 保险箱条目（**不含明文**，只有掩码） */
+export interface SecretVaultItemDto {
+  id: string;
+  name: string;
+  kind: string;
+  note: string;
+  tags: string;
+  masked: string;
+  length: number;
+  createdUtc: string;
+  updatedUtc: string;
+}
+
+/** `native.VaultList` 快照 */
+export interface SecretVaultSnapshotDto {
+  path: string;
+  exists: boolean;
+  items: SecretVaultItemDto[];
+}
+
+/* ============================ P6：窗口探测器（#49） ============================ */
+
+/** 窗口节点（列表 / 控件树） */
+export interface WindowNodeDto {
+  /** 窗口句柄（用户态句柄值远小于 2^53，`number` 安全；回传宿主时按字符串拼接） */
+  handle: number;
+  title: string;
+  className: string;
+  processId: number;
+  processName: string;
+  visible: boolean;
+  enabled: boolean;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  depth: number;
+  childCount: number;
+}
+
+/** `native.WindowSpyInspect` 单窗口详情 */
+export interface WindowDetailDto extends WindowNodeDto {
+  threadId: number;
+  owner: number;
+  parent: number;
+  root: number;
+  controlId: number;
+  styleHex: string;
+  exStyleHex: string;
+  styleFlags: string[];
+  maximized: boolean;
+  processPath: string;
+  processStartUtc?: string | null;
+}
+
+/* ============================ P6：Git 仓库体检（#50） ============================ */
+
+/** .git 内的大文件 */
+export interface GitLooseFileDto {
+  path: string;
+  size: number;
+}
+
+/** git 对象（大对象排行项） */
+export interface GitObjectEntryDto {
+  sha: string;
+  size: number;
+  source: string;
+}
+
+/** `native.GitHealthInspect` 结果 */
+export interface GitHealthResultDto {
+  repoRoot: string;
+  gitDir: string;
+  isWorktree: boolean;
+  branch: string;
+  detached: boolean;
+  headSha: string;
+  branches: string[];
+  tags: string[];
+  branchCount: number;
+  tagCount: number;
+  lastCommitUtc?: string | null;
+  remoteUrl: string;
+  totalBytes: number;
+  packBytes: number;
+  looseBytes: number;
+  packedObjectCount: number;
+  looseCount: number;
+  objectCount: number;
+  commitCount: number;
+  treeCount: number;
+  blobCount: number;
+  tagObjectCount: number;
+  uncompressedBytes: number;
+  largeGitFiles: GitLooseFileDto[];
+  topBlobs: GitObjectEntryDto[];
+  warnings: string[];
+}
+
+/* ============================ P6：进程句柄查看（#51） ============================ */
+
+/** 单进程句柄数 */
+export interface HandleProcessStatDto {
+  processId: number;
+  processName: string;
+  handleCount: number;
+}
+
+/** `native.HandlesOverview` 结果 */
+export interface HandleOverviewDto {
+  elevated: boolean;
+  totalHandles: number;
+  processCount: number;
+  accessibleProcesses: number;
+  deniedProcesses: number;
+  topProcesses: HandleProcessStatDto[];
+  warnings: string[];
+}
+
+/** 进程打开的一个文件 */
+export interface HandleFileEntryDto {
+  path: string;
+  handleHex: string;
+  access: string;
+  count: number;
+}
+
+/** `native.HandlesListProcess` 结果 */
+export interface HandleProcessResultDto {
+  processId: number;
+  processName: string;
+  totalHandles: number;
+  scanned: number;
+  fileHandles: number;
+  truncated: boolean;
+  items: HandleFileEntryDto[];
+}
+
+/** 打开某文件的句柄 */
+export interface HandlePathMatchDto {
+  processId: number;
+  processName: string;
+  handleHex: string;
+  access: string;
+  path: string;
+}
+
+/** `native.HandlesFindByPath` 结果 */
+export interface HandlePathSearchResultDto {
+  path: string;
+  scannedHandles: number;
+  scannedProcesses: number;
+  timedOut: boolean;
+  elevated: boolean;
+  matches: HandlePathMatchDto[];
+}
+
+/* ============================ P6：AI 提示词模板（#47，data 域） ============================ */
+
+/** AI 提示词模板（`AiPrompt_Info`） */
+export interface AiPromptDto {
+  id: number;
+  name: string;
+  category: string;
+  content: string;
+  description: string;
+  tags: string;
+  useCount: number;
+  lastUsedTime?: string | null;
+  createBy?: string | null;
+  createTime: string;
+  modifyBy?: string | null;
+  modifyTime?: string | null;
+}
+
+/* ============================ P7：依赖树审计（#52） ============================ */
+
+/** 一条直接依赖 */
+export interface DirectDependencyDto {
+  name: string;
+  range: string;
+  kind: string;
+  resolvedVersion: string;
+  resolvedPath: string;
+  dev: boolean;
+}
+
+/** 某个版本的一次安装 */
+export interface PackageOccurrenceDto {
+  version: string;
+  count: number;
+  path: string;
+  kind: string;
+  requiredByCount: number;
+  requiredBySample: string[];
+}
+
+/** 重复包（同名字多版本） */
+export interface DuplicatePackageDto {
+  name: string;
+  versionCount: number;
+  totalCount: number;
+  versions: PackageOccurrenceDto[];
+}
+
+/** `native.DepTreeInspect` 结果 */
+export interface DependencyTreeResultDto {
+  projectDir: string;
+  projectName: string;
+  projectVersion: string;
+  lockFile: string;
+  lockKind: string;
+  lockVersion: string;
+  nodeCount: number;
+  uniqueNameCount: number;
+  duplicateNameCount: number;
+  directCount: number;
+  devDirectCount: number;
+  missingCount: number;
+  unreachableCount: number;
+  unreachableSample: string[];
+  edgeCount: number;
+  unresolvedCount: number;
+  direct: DirectDependencyDto[];
+  duplicates: DuplicatePackageDto[];
+  warnings: string[];
+  elapsedMs: number;
+}
+
+/** 引入链上的一步 */
+export interface ChainStepDto {
+  name: string;
+  version: string;
+  range: string;
+  path: string;
+}
+
+/** 一条引入链 */
+export interface DependencyChainDto {
+  version: string;
+  path: string;
+  steps: ChainStepDto[];
+}
+
+/** `native.DepTreeExplain` 结果 */
+export interface DependencyExplainResultDto {
+  packageName: string;
+  occurrenceCount: number;
+  chainCount: number;
+  chains: DependencyChainDto[];
+}
+
+/* ============================ P7：敏感信息扫描（#54） ============================ */
+
+/** 一条命中（🔴 只含掩码） */
+export interface SecretFindingDto {
+  file: string;
+  line: number;
+  column: number;
+  ruleId: string;
+  severity: string;
+  masked: string;
+  length: number;
+  preview: string;
+}
+
+/** 规则命中统计 */
+export interface SecretRuleStatDto {
+  ruleId: string;
+  matches: number;
+}
+
+/** `native.SecretScanRun` 结果 */
+export interface SecretScanResultDto {
+  root: string;
+  singleFile: boolean;
+  scannedFiles: number;
+  scannedBytes: number;
+  skippedFiles: number;
+  binaryFiles: number;
+  unreadableFiles: number;
+  truncated: boolean;
+  ruleStats: SecretRuleStatDto[];
+  findings: SecretFindingDto[];
+  warnings: string[];
+  elapsedMs: number;
+}
+
+/* ============================ P7：日志时间线（#55） ============================ */
+
+/** 一份日志来源 */
+export interface LogSourceDto {
+  path: string;
+  label: string;
+}
+
+/** 单份日志统计 */
+export interface LogFileStatDto {
+  path: string;
+  label: string;
+  index: number;
+  ok: boolean;
+  missing: boolean;
+  error?: string | null;
+  lines: number;
+  parsed: number;
+  skipped: number;
+  truncated: boolean;
+  firstTimeUtc?: string | null;
+  lastTimeUtc?: string | null;
+  spanMs: number;
+  firstEpochMs?: number | null;
+  offsetMs: number;
+  timezoneShiftHours?: number | null;
+}
+
+/** 归并后的一条日志 */
+export interface LogEntryDto {
+  fileIndex: number;
+  file: string;
+  line: number;
+  timeUtc: string;
+  epochMs: number;
+  level: string;
+  traceId: string;
+  message: string;
+}
+
+/** traceId 统计 */
+export interface LogTraceStatDto {
+  traceId: string;
+  count: number;
+  firstEpochMs: number;
+}
+
+/** `native.LogTimelineAnalyze` 结果 */
+export interface LogTimelineResultDto {
+  fileCount: number;
+  totalLines: number;
+  parsedLines: number;
+  skippedLines: number;
+  truncated: boolean;
+  firstTimeUtc?: string | null;
+  lastTimeUtc?: string | null;
+  files: LogFileStatDto[];
+  entries: LogEntryDto[];
+  traces: LogTraceStatDto[];
+  warnings: string[];
+  elapsedMs: number;
+}
+
+/* ============ Vite 项目一键搭建（#60 / NativeBridge.ViteScaffold.cs） ============ */
+
+/** 本机 Node 与包管理器探测结果 */
+export interface ViteScaffoldEnvResult {
+  nodeAvailable: boolean;
+  nodePath: string;
+  nodeVersion: string;
+  managers: ViteScaffoldManagerDto[];
+}
+
+/** 单个包管理器 */
+export interface ViteScaffoldManagerDto {
+  id: "npm" | "pnpm" | "yarn" | string;
+  path: string;
+  version: string;
+}
+
+/** 搭建向导参数（`native.ViteScaffoldStart` 的入参） */
+export interface ViteScaffoldRequestDto {
+  parentDirectory: string;
+  projectName: string;
+  template: "vue" | "react";
+  typeScript: boolean;
+  cssLanguage: "css" | "scss" | "less";
+  scriptSetup: boolean;
+  /** element-plus / pinia / router / axios / eslint / vitest */
+  addons: string[];
+  packageManager: "npm" | "pnpm" | "yarn";
+  gitInit: boolean;
+  installDependencies: boolean;
+  generateEnvFiles: boolean;
+  generateGitignore: boolean;
+  generateEditorconfig: boolean;
+}
+
+/** 搭建启动结果 */
+export interface ViteScaffoldStartedDto {
+  taskId: string;
+}
+
+/** 宿主回推：一行搭建日志 */
+export interface ViteScaffoldLogPayload {
+  taskId: string;
+  /** 自家步骤的词条键（与 detail 二选一） */
+  messageKey?: string | null;
+  messageParams?: Record<string, string> | null;
+  /** 包管理器 / git 的原始输出 */
+  detail?: string | null;
+  level: "info" | "warn" | "error" | string;
+}
+
+/** 宿主回推：搭建终态 */
+export interface ViteScaffoldDonePayload {
+  taskId: string;
+  success: boolean;
+  canceled: boolean;
+  directory: string;
+  messageKey?: string | null;
+  messageParams?: Record<string, string> | null;
+}

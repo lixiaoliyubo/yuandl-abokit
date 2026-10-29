@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatHostError } from "@/api/bridge";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
+import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useI18n } from "vue-i18n";
 import {
@@ -14,9 +15,11 @@ import {
 import FileIcon from "@/components/FileIcon.vue";
 import RowActionMenu from "@/components/RowActionMenu.vue";
 import { preloadFileIcons, retryFileIcons } from "@/composables/useFileIcons";
-import { hostApi, isDomainAvailable } from "@/api/host";
-import type { FileDetails, StartupItem } from "@/types/host";
+import { hostApi, isDomainAvailable, winServices } from "@/api/host";
+import type { FileDetails, StartupItem, WinTaskItem } from "@/types/host";
 defineOptions({ name: "management-win-startup" });
+
+const router = useRouter();
 
 /**
  * Windows 启动项管理
@@ -52,6 +55,94 @@ const details = ref<FileDetails | null>(null);
 const detailsLoading = ref(false);
 /** 详情对话框对应的启动项（用于显示程序图标与名称） */
 const detailsItem = ref<StartupItem | null>(null);
+
+/**
+ * 视图分组：注册表启动项 / 登录触发的计划任务。
+ *
+ * 计划任务部分**只读** —— 启停、删除都去「服务与计划任务」页做，
+ * 这里不重复造一套（两处写同一份计划任务，出问题难定位）。
+ */
+const activeTab = ref<"registry" | "tasks">("registry");
+
+/** 触发器含 Logon 的计划任务（开机登录时会拉起） */
+const logonTasks = ref<WinTaskItem[]>([]);
+const tasksLoading = ref(false);
+/** 只成功拉取一次：切 tab 反复重查没有意义，用户可点刷新强制重载 */
+const tasksLoaded = ref(false);
+
+/** 拉取计划任务并筛出登录触发的那些 */
+async function loadLogonTasks(force = false): Promise<void> {
+  if (!nativeBridgeAvailable || tasksLoading.value) return;
+  if (tasksLoaded.value && !force) return;
+  tasksLoading.value = true;
+  try {
+    const result = await winServices.taskList();
+    // 🔴 触发器是宿主给的稳定标识（逗号分隔，如 `Daily,Logon`），
+    //    不解析本地化文本，避免中文系统 / 英文系统两套匹配逻辑。
+    logonTasks.value = (result.tasks ?? []).filter((item) =>
+      /logon/i.test(item.triggers ?? ""),
+    );
+    tasksLoaded.value = true;
+  } catch (cause: unknown) {
+    ElMessage.error(
+      t("pages.winStartup.taskLoadFailed", { msg: formatHostError(cause) }),
+    );
+  } finally {
+    tasksLoading.value = false;
+  }
+}
+
+/** 切到计划任务 tab 时按需加载 */
+watch(activeTab, (value) => {
+  if (value === "tasks") {
+    void loadLogonTasks();
+  }
+});
+
+/**
+ * 计划任务状态 → 词条。
+ * 宿主给的是稳定标识（Ready / Running / Disabled …），未知值原样显示。
+ */
+function taskStatusLabel(status: string): string {
+  if (!status) return "—";
+  const key = `pages.winStartup.taskStatus${status}`;
+  return te(key) ? t(key) : status;
+}
+
+/** 状态对应的标签色 */
+function taskStatusType(status: string): "success" | "warning" | "info" | "danger" {
+  if (status === "Running") return "success";
+  if (status === "Disabled") return "info";
+  if (status === "Queued") return "warning";
+  return "info";
+}
+
+/**
+ * 触发器稳定标识 → 词条。
+ * 🔴 已知标识才翻译（Logon / Boot / Daily…），未知值原样显示 ——
+ *    触发器种类随 Windows 版本增加，穷举不了就别硬翻。
+ */
+function triggerLabel(triggers: string): string {
+  if (!triggers) return "—";
+  return triggers
+    .split(",")
+    .map((item) => {
+      const key = `pages.winStartup.trig${item.trim()}`;
+      return te(key) ? t(key) : item.trim();
+    })
+    .join(", ");
+}
+
+/** 跳到「服务与计划任务」页的任务标签（那边负责启停与删除） */
+function openTaskManager(): void {
+  void router.push({ path: "/management/win-services", query: { tab: "tasks" } });
+}
+
+/** 任务完整路径（文件夹 + 名称），用于提示与复制 */
+function taskFullPath(task: WinTaskItem): string {
+  const folder = task.location && task.location !== "\\" ? task.location : "";
+  return `${folder}\\${task.name}`;
+}
 
 const dialogTitle = computed(() =>
   dialogMode.value === "add"
@@ -374,16 +465,24 @@ function detailRows(d: FileDetails): Array<[string, string]> {
   <div class="win-startup">
     <el-card shadow="never">
       <div class="toolbar">
-        <el-button type="primary" @click="openAdd">{{
-          t("pages.winStartup.addStartup")
-        }}</el-button>
+        <el-button
+          type="primary"
+          :disabled="activeTab === 'tasks'"
+          @click="openAdd"
+          >{{ t("pages.winStartup.addStartup") }}</el-button
+        >
         <el-button :loading="loading" @click="refresh">{{
           t("pages.winStartup.refresh")
         }}</el-button>
       </div>
     </el-card>
 
-    <el-table :data="items" size="small" border height="100%">
+    <!-- 两组启动项：注册表 Run 键 / 登录触发的计划任务。
+         🔴 计划任务只读：启停、删除统一去「服务与计划任务」页，
+            两处都能改会让状态互相打架。 -->
+    <el-tabs v-model="activeTab" class="startup-tabs">
+      <el-tab-pane name="registry" :label="t('pages.winStartup.tabRegistry')">
+        <el-table :data="items" size="small" border height="100%">
       <!-- 图标列 56px：与进程管理/软件管理同宽（项目内既有先例）。
            图标来源 = 启动程序 exe 的图标（旧的 Image Source="{Binding Icon}"） -->
       <el-table-column
@@ -466,7 +565,112 @@ function detailRows(d: FileDetails): Array<[string, string]> {
           />
         </template>
       </el-table-column>
-    </el-table>
+        </el-table>
+      </el-tab-pane>
+
+      <!-- 登录触发的计划任务（只读 + 跳转管理） -->
+      <el-tab-pane name="tasks">
+        <template #label>
+          <span class="tab-label">
+            {{ t("pages.winStartup.tabTasks") }}
+            <span v-if="tasksLoaded" class="tab-count">{{
+              logonTasks.length
+            }}</span>
+          </span>
+        </template>
+
+        <div class="tasks-pane">
+          <div class="tasks-note">
+            <span class="tasks-note-text">{{
+              t("pages.winStartup.tasksNote")
+            }}</span>
+            <el-button
+              link
+              type="primary"
+              size="small"
+              @click="openTaskManager"
+              >{{ t("pages.winStartup.tasksManage") }}</el-button
+            >
+            <el-button
+              link
+              type="primary"
+              size="small"
+              :loading="tasksLoading"
+              @click="loadLogonTasks(true)"
+              >{{ t("pages.winStartup.refresh") }}</el-button
+            >
+          </div>
+
+          <el-table
+            v-loading="tasksLoading"
+            :data="logonTasks"
+            size="small"
+            border
+            height="100%"
+          >
+            <el-table-column
+              :label="t('pages.winStartup.taskColName')"
+              min-width="200"
+              show-overflow-tooltip
+            >
+              <template #default="{ row }">
+                <span class="task-name">{{ row.name }}</span>
+                <span class="task-path">{{ taskFullPath(row) }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              :label="t('pages.winStartup.taskColTriggers')"
+              width="190"
+              show-overflow-tooltip
+            >
+              <template #default="{ row }">{{
+                triggerLabel(row.triggers)
+              }}</template>
+            </el-table-column>
+            <el-table-column
+              :label="t('pages.winStartup.taskColStatus')"
+              width="100"
+            >
+              <template #default="{ row }">
+                <el-tag
+                  size="small"
+                  effect="plain"
+                  :type="taskStatusType(row.status)"
+                  >{{ taskStatusLabel(row.status) }}</el-tag
+                >
+              </template>
+            </el-table-column>
+            <el-table-column
+              :label="t('pages.winStartup.taskColNextRun')"
+              width="170"
+            >
+              <template #default="{ row }">{{ row.nextRun || "—" }}</template>
+            </el-table-column>
+            <el-table-column
+              :label="t('pages.winStartup.taskColDescription')"
+              min-width="220"
+              show-overflow-tooltip
+            >
+              <template #default="{ row }">{{
+                row.description || "—"
+              }}</template>
+            </el-table-column>
+            <el-table-column
+              :label="t('pages.winStartup.colActions')"
+              width="110"
+              align="center"
+              fixed="right"
+            >
+              <template #default>
+                <el-button link type="primary" size="small" @click="openTaskManager">{{
+                  t("pages.winStartup.tasksGo")
+                }}</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </el-tab-pane>
+    </el-tabs>
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="560px">
       <el-form label-width="90px">
@@ -558,6 +762,85 @@ function detailRows(d: FileDetails): Array<[string, string]> {
 .toolbar {
   display: flex;
   gap: 8px;
+}
+
+/* tabs 要撑满剩余高度：三层 flex 缺一层，表格就会塌成几十像素 */
+.startup-tabs {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  :deep(.el-tabs__header) {
+    flex-shrink: 0;
+    margin-bottom: 8px;
+  }
+
+  :deep(.el-tabs__content) {
+    flex: 1;
+    min-height: 0;
+  }
+
+  :deep(.el-tab-pane) {
+    height: 100%;
+  }
+}
+
+.tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tab-count {
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--el-fill-color);
+  font-size: var(--yd-font-xs);
+  color: var(--el-text-color-secondary);
+}
+
+.tasks-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+}
+
+.tasks-note {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+
+  .tasks-note-text {
+    font-size: var(--yd-font-xs);
+    line-height: 1.6;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+.tasks-pane > .el-table {
+  flex: 1;
+  min-height: 0;
+}
+
+/* 任务名与完整路径两行：名称是主体，路径弱化（同名任务在不同文件夹很常见） */
+.task-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-path {
+  display: block;
+  font-size: var(--yd-font-xs);
+  color: var(--el-text-color-placeholder);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .path-row {

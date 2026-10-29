@@ -614,8 +614,9 @@ const initFailed = ref(false)
 /**
  * 创建 Vditor 实例（初始化与模式切换共用，避免两份配置漂移）。
  * @param value 初始内容（模式切换时传入保留的旧值）。
+ * @param disableCache 传入初始内容时禁用草稿缓存（避免旧缓存盖掉交接内容）。
  */
-function createVditor(value = ''): Vditor {
+function createVditor(value = '', disableCache = false): Vditor {
   const instance = new Vditor(editorRef.value!, {
     // 见 VDITOR_CDN 注释：必须是本地资源，否则离线即白屏。
     // 🔴 注意这里传的是「资源根」，Vditor 内部会自己再拼 `/dist/js/…`。
@@ -640,7 +641,7 @@ function createVditor(value = ''): Vditor {
       },
     },
     cache: {
-      enable: true,
+      enable: !disableCache,
       id: 'yuandl-markdown-editor',
     },
     preview: {
@@ -668,8 +669,15 @@ onMounted(() => {
     return
   }
 
+  // HTML → Markdown 页（#23）的跳转交接：一次性读取并清除固定键；
+  // 有交接内容时传入初始值并禁用本次草稿缓存，避免旧缓存盖掉交接内容。
+  const handoff = sessionStorage.getItem('yuandl-html-to-md-handoff') ?? ''
+  if (handoff) {
+    sessionStorage.removeItem('yuandl-html-to-md-handoff')
+  }
+
   try {
-    vditor = createVditor()
+    vditor = createVditor(handoff, handoff !== '')
   } catch (error) {
     // 同步抛出（如 options 非法）：兜底层接管，绝不让异常冒到路由层
     reportInitFailure(error)

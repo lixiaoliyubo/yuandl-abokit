@@ -6,6 +6,7 @@ import {
   Clock,
   Close,
   Coin,
+  Download,
   Finished,
   Plus,
   Promotion,
@@ -33,11 +34,14 @@ import ApiResponsePanel from "@/components/apiclient/ApiResponsePanel.vue";
 import ApiVariablePanel from "@/components/apiclient/ApiVariablePanel.vue";
 import ApiCodegenPanel from "@/components/apiclient/ApiCodegenPanel.vue";
 import ApiHistoryPanel from "@/components/apiclient/ApiHistoryPanel.vue";
+import ApiCurlImportDialog from "@/components/apiclient/ApiCurlImportDialog.vue";
 import {
   NodeTypeCode,
   bodyKindOfCode,
+  codeOfBodyKind,
   createEmptyRequest,
   createNodeDraft,
+  createRow,
   methodColor,
   methodName,
   nodeTypeLabelKey,
@@ -49,6 +53,7 @@ import {
   type ApiNodeModel,
   type ApiRequestModel,
 } from "@/utils/apiClient/model";
+import type { CurlParseResult } from "@/utils/curlParser";
 import {
   ancestorsOf,
   buildTree,
@@ -235,12 +240,19 @@ async function closeTab(id: number): Promise<void> {
   openTabIds.value = openTabIds.value.filter((item) => item !== id);
 }
 
-/** 页签栏的「+」：在当前选中的集合里新建请求并开页签 */
-async function addTabRequest(): Promise<void> {
-  const target =
+/** 新建请求时挂载的目标节点（选中节点 → 任一集合 → 第一个根节点） */
+function targetNodeForCreate(): ApiNodeModel | null {
+  return (
     tree.value.all.find((node) => node.id === selectedNodeId.value) ??
     tree.value.all.find((node) => node.nodeType === NodeTypeCode.Collection) ??
-    tree.value.roots[0];
+    tree.value.roots[0] ??
+    null
+  );
+}
+
+/** 页签栏的「+」：在当前选中的集合里新建请求并开页签 */
+async function addTabRequest(): Promise<void> {
+  const target = targetNodeForCreate();
   if (!target) {
     ElMessage.warning(t("pages.apiClient.warnNoCollection"));
     return;
@@ -569,6 +581,42 @@ async function onAddNode(payload: {
 }
 
 /**
+ * 把一个请求草稿插入库并选中它（新建请求与 cURL 导入共用）。
+ *
+ * 🔴 抽出来是为了让「新建」只有一条落库路径 —— 否则 cURL 导入会再抄一遍
+ *    insert / rebuild / 开页签 / 清脏标记，两处必然慢慢走样。
+ *
+ * @param node 挂载的节点
+ * @param draft 请求草稿
+ */
+async function insertRequest(
+  node: ApiNodeModel,
+  draft: ApiRequestModel,
+): Promise<void> {
+  const dto = requestToDto(draft);
+  const id = await hostApi.data.insert<Partial<RequestInfoDto>>(
+    APP_TABLES.apiRequest,
+    dto,
+  );
+  requests.value.push({ ...(dto as RequestInfoDto), id });
+
+  rebuild();
+  const created = tree.value.all
+    .find((item) => item.id === node.id)
+    ?.requests.find((item) => item.id === id);
+  if (created) {
+    selectedRequest.value = created;
+    selectedNodeId.value = node.id;
+    dirty.value = false;
+    response.value = null;
+    // 新建的请求立即开成页签（`addTabRequest` / 树右键两条路都走这里）
+    if (id > 0 && !openTabIds.value.includes(id)) {
+      openTabIds.value = [...openTabIds.value, id];
+    }
+  }
+}
+
+/**
  * 新建请求。
  *
  * @param node 挂载的节点
@@ -589,27 +637,7 @@ async function onAddRequest(node: ApiNodeModel, sample = false): Promise<void> {
       draft.name = t("pages.apiClient.sampleRequestName");
     }
 
-    const dto = requestToDto(draft);
-    const id = await hostApi.data.insert<Partial<RequestInfoDto>>(
-      APP_TABLES.apiRequest,
-      dto,
-    );
-    requests.value.push({ ...(dto as RequestInfoDto), id });
-
-    rebuild();
-    const created = tree.value.all
-      .find((item) => item.id === node.id)
-      ?.requests.find((item) => item.id === id);
-    if (created) {
-      selectedRequest.value = created;
-      selectedNodeId.value = node.id;
-      dirty.value = false;
-      response.value = null;
-      // 新建的请求立即开成页签（`addTabRequest` / 树右键两条路都走这里）
-      if (id > 0 && !openTabIds.value.includes(id)) {
-        openTabIds.value = [...openTabIds.value, id];
-      }
-    }
+    await insertRequest(node, draft);
   } catch (cause: unknown) {
     ElMessage.error(dataError(cause, "pages.apiClient.errAddRequest"));
   }
@@ -1454,6 +1482,114 @@ async function removeHistory(id: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
+// 导入 cURL（清单 ⑧.64）
+// ---------------------------------------------------------------------------
+/** 导入对话框可见性 */
+const curlVisible = ref(false);
+
+/**
+ * URL → 请求名（取路径末段，退化到主机名）。
+ *
+ * 从 cURL 粘进来的命令通常没有名字，用末段比「新请求」更好认；
+ * 解析不了（未插值的 `{{baseUrl}}`）就退回词条默认名。
+ */
+function nameFromUrl(url: string): string {
+  const fallback = t("pages.apiClientCurl.defaultRequestName");
+  try {
+    const parsed = new URL(url);
+    const segments = parsed.pathname.split("/").filter(Boolean);
+    return segments[segments.length - 1] || parsed.hostname || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * 把 cURL 解析结果写进请求草稿。
+ *
+ * 覆盖模式与新建模式共用：只动「cURL 能表达的那几项」，请求名 / 分组 / 文档 /
+ * 请求级变量原样保留 —— 用户点「导入」是为了换请求内容，不是重置整条请求。
+ *
+ * 🔴 选项采用「只会打开、不会重置」的合并方式：cURL 没写 `--location` 不代表用户
+ *    想关掉之前勾的「跟随重定向」，写 `false` 会把已有配置静默清掉。
+ */
+function applyParsedCurl(
+  request: ApiRequestModel,
+  result: CurlParseResult,
+): void {
+  request.url = result.url;
+
+  const methodCode = METHOD_CODES[result.method.toUpperCase()];
+  if (methodCode !== undefined) request.method = methodCode;
+
+  request.headers = result.headers.map((item) => createRow(item.key, item.value));
+  request.dataFormat = codeOfBodyKind(result.bodyKind);
+  request.raw = result.raw;
+  request.contentType = result.contentType;
+  request.xFormData = result.urlencoded.map((row) =>
+    createRow(row.key, row.value),
+  );
+  request.formData = result.formFields.map((row) =>
+    // valueType 2 = File（与 C# ValueTypeEnum 一致）
+    createRow(row.key, row.value, row.isFile ? 2 : 1),
+  );
+  request.binaryFile = result.binaryFile;
+
+  if (result.basicAuth) {
+    request.auth = {
+      ...request.auth,
+      kind: "basic",
+      username: result.basicAuth.username,
+      password: result.basicAuth.password,
+    };
+  }
+
+  const options = result.options;
+  request.options = {
+    ...request.options,
+    ...(options.followRedirects ? { followRedirects: true } : {}),
+    ...(options.ignoreSslErrors ? { ignoreSslErrors: true } : {}),
+    ...(options.proxyUrl ? { proxyUrl: options.proxyUrl } : {}),
+    ...(options.timeoutMs > 0 ? { timeoutMs: options.timeoutMs } : {}),
+    ...(options.maxRedirects > 0 ? { maxRedirects: options.maxRedirects } : {}),
+  };
+}
+
+/** 导入对话框确认：按用户选的目标覆盖当前请求或新建 */
+async function onCurlImport(payload: {
+  overlay: boolean;
+  result: CurlParseResult;
+}): Promise<void> {
+  if (payload.overlay && selectedRequest.value) {
+    applyParsedCurl(selectedRequest.value, payload.result);
+    dirty.value = true;
+    ElMessage.success(t("pages.apiClientCurl.msgImported"));
+    return;
+  }
+
+  const target = targetNodeForCreate();
+  if (!target) {
+    ElMessage.warning(t("pages.apiClientCurl.errNoTarget"));
+    return;
+  }
+
+  try {
+    const draft = createEmptyRequest(
+      target.id,
+      0,
+      nameFromUrl(payload.result.url),
+    );
+    applyParsedCurl(draft, payload.result);
+    await insertRequest(target, draft);
+    ElMessage.success(
+      t("pages.apiClientCurl.msgImportedNew", { name: draft.name }),
+    );
+  } catch (cause: unknown) {
+    ElMessage.error(dataError(cause, "pages.apiClient.errAddRequest"));
+  }
+}
+
+// ---------------------------------------------------------------------------
 // 生命周期
 // ---------------------------------------------------------------------------
 onMounted(async () => {
@@ -1692,6 +1828,14 @@ async function flushSidePanelSave(): Promise<void> {
 
         <div class="apiclient__tabtools">
           <el-tooltip
+            :content="t('pages.apiClient.tipImportCurl')"
+            placement="bottom"
+          >
+            <el-icon class="apiclient__tool" @click="curlVisible = true">
+              <Download />
+            </el-icon>
+          </el-tooltip>
+          <el-tooltip
             :content="t('pages.apiClient.tipSave')"
             placement="bottom"
           >
@@ -1905,6 +2049,13 @@ async function flushSidePanelSave(): Promise<void> {
         />
       </div>
     </el-drawer>
+
+    <!-- ── 导入 cURL：粘贴 → 解析 → 覆盖当前请求或新建（清单 ⑧.64）── -->
+    <ApiCurlImportDialog
+      v-model="curlVisible"
+      :has-request="selectedRequest !== null"
+      @apply="onCurlImport"
+    />
   </div>
 </template>
 

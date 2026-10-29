@@ -109,6 +109,14 @@ export interface SecurityScheme {
 }
 
 /** 解析结果 */
+/**
+ * 没有 tags 的接口归到的分组名。
+ *
+ * 页面上要把它显示成「未分组」，生成器落盘时要换成中性词 `untagged`，
+ * 所以集中在这里定义，别在两处各写一遍字面量。
+ */
+export const UNTAGGED_TAG = '（未分组）'
+
 export interface OpenApiDocument {
   /** 规范版本（`2.0` / `3.0.3` …） */
   version: string
@@ -453,7 +461,7 @@ export function parseOpenApi(doc: unknown): OpenApiDocument {
 
       const tags = asArray(raw.tags)
         .filter((item): item is string => typeof item === 'string')
-        .concat(asArray(raw.tags).length === 0 ? ['（未分组）'] : [])
+        .concat(asArray(raw.tags).length === 0 ? [UNTAGGED_TAG] : [])
       for (const tag of tags) {
         if (!tagOrder.includes(tag)) {
           tagOrder.push(tag)

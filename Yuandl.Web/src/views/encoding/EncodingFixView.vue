@@ -20,16 +20,24 @@ import {
   ENCODINGS,
   type FixCandidate,
 } from '@/utils/encoding'
+import {
+  countConverted,
+  inspectLineEndings,
+  lineEndingLabelKey,
+  normalizeLineEndings,
+  type LineEndingKind,
+} from '@/utils/lineEnding'
 defineOptions({ name: "encoding-fix" });
 
 /**
  * 编码识别与乱码修复
  * ----------------------------------------------------------------------------
- * 四个能力：
+ * 五个能力：
  *   1. **乱码修复** —— 粘贴乱码，自动给出「按什么编码还原」的候选列表，择优一键应用；
  *   2. **编码互转** —— 指定源编码与目标编码，做一次真正的转码（UTF-8 ↔ GBK ↔ Big5 …）；
  *   3. **BOM 处理** —— 检测 / 添加 / 移除 UTF-8 BOM（Excel 打开 CSV 乱码的高频原因）；
- *   4. **字节透视** —— 把文本转成十六进制字节视图，看编码到底是怎么排的。
+ *   4. **字节透视** —— 把文本转成十六进制字节视图，看编码到底是怎么排的；
+ *   5. **换行符统一** —— 统计 CRLF / LF / CR 混排并统一（清单 ⑧.68，纯前端）。
  *
  * 拖入文件时若宿主在，用宿主的 `file.readText` 读（宿主按 BOM + 编码探测解码，比前端准）。
  */
@@ -37,7 +45,7 @@ const { t } = useI18n()
 
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 
-const activeTab = ref<'repair' | 'convert' | 'bom' | 'hex'>('repair')
+const activeTab = ref<'repair' | 'convert' | 'bom' | 'hex' | 'newline'>('repair')
 const error = ref('')
 
 /**
@@ -205,6 +213,75 @@ const hexDump = computed(() => toHexDump(hexBytes.value, 2048))
 const guess = computed(() => (hexBytes.value.length ? guessEncoding(hexBytes.value) : []))
 
 /* -------------------------------------------------------------------------- */
+/* Tab 5：换行符统一                                                            */
+/* -------------------------------------------------------------------------- */
+
+const leText = ref('')
+const leTarget = ref<LineEndingKind>('crlf')
+const leAddTrailing = ref(false)
+
+const leStats = computed(() => inspectLineEndings(leText.value))
+
+/** 还需转换多少处（0 表示已经是目标形态） */
+const lePending = computed(() => {
+  const stats = leStats.value
+  if (stats.total === 0) return 0
+  // 开了「末尾补换行」但原文没有结尾换行时，这也是一处「待处理」——
+  // 否则统一过一遍之后按钮会变灰，用户就再也没法补这个结尾换行了
+  const needsTrailing = leAddTrailing.value && !stats.trailing ? 1 : 0
+  return countConverted(stats, leTarget.value) + needsTrailing
+})
+
+/** 是否已经统一为目标形态（有换行且不再是混排、主导形态就是目标） */
+const leDone = computed(
+  () =>
+    leStats.value.total > 0 &&
+    !leStats.value.mixed &&
+    leStats.value.dominant === leTarget.value &&
+    lePending.value === 0,
+)
+
+/** 各类换行占比（进度条用，四舍五入到整数） */
+function leRatio(count: number): number {
+  const total = leStats.value.total
+  return total === 0 ? 0 : Math.round((count / total) * 100)
+}
+
+/** 统计行（三种换行各一行，标签是协议名不翻译、序列用等宽字体展示转义形式） */
+const leRows = computed(() => {
+  const stats = leStats.value
+  return [
+    { kind: 'crlf', label: 'CRLF', sequence: '\\r\\n', count: stats.crlf, percent: leRatio(stats.crlf) },
+    { kind: 'lf', label: 'LF', sequence: '\\n', count: stats.lf, percent: leRatio(stats.lf) },
+    { kind: 'cr', label: 'CR', sequence: '\\r', count: stats.cr, percent: leRatio(stats.cr) },
+  ]
+})
+
+/** 统一换行符（就地改写输入框，便于接着复制或再检查一次）。 */
+function applyLineEnding(): void {
+  if (!leText.value) {
+    return
+  }
+  const converted = lePending.value
+  leText.value = normalizeLineEndings(
+    leText.value,
+    leTarget.value,
+    leAddTrailing.value,
+  )
+  ElMessage.success(t('pages.encodingFix.le.applied', { count: converted }))
+}
+
+/** 清空换行符页。 */
+function clearLineEnding(): void {
+  leText.value = ''
+}
+
+/** 填入混排示例（CRLF + LF + CR 三种混在一起，能直接看出检测效果）。 */
+function loadLineEndingDemo(): void {
+  leText.value = 'first\r\nsecond\nthird\r\nfourth\rfifth'
+}
+
+/* -------------------------------------------------------------------------- */
 /* 拖入                                                                        */
 /* -------------------------------------------------------------------------- */
 
@@ -213,6 +290,7 @@ function onDropLoad(content: string): void {
   convertInput.value = content
   bomText.value = content
   hexInput.value = content
+  leText.value = content
   appliedText.value = ''
   activeTab.value = 'repair'
 }
@@ -227,6 +305,7 @@ function onDropLoad(content: string): void {
           <el-radio-button value="convert">{{ t('pages.encodingFix.tabConvert') }}</el-radio-button>
           <el-radio-button value="bom">{{ t('pages.encodingFix.tabBom') }}</el-radio-button>
           <el-radio-button value="hex">{{ t('pages.encodingFix.tabHex') }}</el-radio-button>
+          <el-radio-button value="newline">{{ t('pages.encodingFix.tabNewline') }}</el-radio-button>
         </el-radio-group>
         <el-button v-if="activeTab === 'repair'" size="small" text @click="loadJunkDemo">
           {{ t('pages.encodingFix.fillDemo') }}
@@ -468,6 +547,119 @@ function onDropLoad(content: string): void {
 
         <div class="hint">
           {{ t('pages.encodingFix.bomHint') }}
+        </div>
+      </el-card>
+    </template>
+
+    <!-- ==================== 换行符统一（清单 ⑧.68） ==================== -->
+    <template v-else-if="activeTab === 'newline'">
+      <el-card shadow="never" class="input-card">
+        <template #header>
+          <div class="card-header">
+            <span class="card-title">{{ t('pages.encodingFix.le.inputTitle') }}</span>
+            <span class="card-actions">
+              <el-button size="small" text @click="loadLineEndingDemo">
+                {{ t('pages.encodingFix.le.fillDemo') }}
+              </el-button>
+              <el-button size="small" text :disabled="!leText" @click="clearLineEnding">
+                {{ t('pages.encodingFix.clear') }}
+              </el-button>
+            </span>
+          </div>
+        </template>
+
+        <el-input
+          v-model="leText"
+          type="textarea"
+          class="mono"
+          :rows="6"
+          resize="none"
+          :placeholder="t('pages.encodingFix.le.placeholder')"
+        />
+
+        <div class="le-bar">
+          <span class="le-bar-label">{{ t('pages.encodingFix.le.target') }}</span>
+          <el-radio-group v-model="leTarget" size="small">
+            <el-radio-button value="crlf">CRLF</el-radio-button>
+            <el-radio-button value="lf">LF</el-radio-button>
+            <el-radio-button value="cr">CR</el-radio-button>
+          </el-radio-group>
+          <el-switch v-model="leAddTrailing" :active-text="t('pages.encodingFix.le.addTrailing')" />
+          <span class="le-bar-spacer" />
+          <el-button
+            type="primary"
+            size="small"
+            :disabled="!leText || lePending === 0"
+            @click="applyLineEnding"
+          >
+            {{ t('pages.encodingFix.le.apply') }}
+          </el-button>
+          <el-button
+            size="small"
+            text
+            :disabled="!leText"
+            @click="copyText(leText, t('pages.encodingFix.le.inputTitle'))"
+          >
+            {{ t('pages.encodingFix.copy') }}
+          </el-button>
+        </div>
+      </el-card>
+
+      <el-card shadow="never" class="le-card">
+        <template #header>
+          <div class="card-header">
+            <span class="card-title">{{ t('pages.encodingFix.le.statsTitle') }}</span>
+            <span class="card-actions">
+              <el-tag v-if="leDone" type="success" effect="plain" size="small">
+                {{ t('pages.encodingFix.le.done') }}
+              </el-tag>
+              <el-tag v-else-if="leStats.mixed" type="warning" effect="plain" size="small">
+                {{ t('pages.encodingFix.le.mixed') }}
+              </el-tag>
+              <el-tag v-if="leText" size="small" effect="plain">
+                {{ t('pages.encodingFix.le.lines', { count: leStats.lines }) }}
+              </el-tag>
+            </span>
+          </div>
+        </template>
+
+        <el-empty
+          v-if="!leText"
+          :description="t('pages.encodingFix.le.empty')"
+          :image-size="72"
+        />
+        <div v-else class="le-facts">
+          <div v-for="row in leRows" :key="row.kind" class="le-fact">
+            <span class="le-fact-label">
+              <span class="mono">{{ row.label }}</span>
+              <span class="le-fact-seq mono">{{ row.sequence }}</span>
+            </span>
+            <el-progress
+              :percentage="row.percent"
+              :show-text="false"
+              :stroke-width="6"
+              class="le-progress"
+            />
+            <span class="le-fact-count mono">{{ row.count }}</span>
+            <span class="le-fact-percent">{{ row.percent }}%</span>
+          </div>
+
+          <div class="le-note">
+            <span>
+              {{ t('pages.encodingFix.le.dominant') }}
+              <b>{{ t(lineEndingLabelKey(leStats.dominant)) }}</b>
+            </span>
+            <span>
+              {{
+                leStats.trailing
+                  ? t('pages.encodingFix.le.trailingYes')
+                  : t('pages.encodingFix.le.trailingNo')
+              }}
+            </span>
+            <span v-if="lePending > 0" class="le-pending">
+              {{ t('pages.encodingFix.le.pending', { count: lePending }) }}
+            </span>
+          </div>
         </div>
       </el-card>
     </template>
@@ -778,5 +970,92 @@ function onDropLoad(content: string): void {
     font-size: var(--yd-font-xs);
     line-height: 1.6;
   }
+}
+
+/* ── 换行符统一（清单 ⑧.68）──────────────────────────────────────── */
+.le-card {
+  flex-shrink: 0;
+
+  :deep(.el-card__body) {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+.le-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+
+.le-bar-label {
+  font-size: var(--yd-font-xs);
+  color: var(--el-text-color-secondary);
+}
+
+.le-bar-spacer {
+  flex: 1;
+}
+
+.le-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.le-fact {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 64px 48px;
+  gap: 12px;
+  align-items: center;
+}
+
+.le-fact-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--yd-font-xs);
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.le-fact-seq {
+  font-size: var(--yd-font-xs);
+  font-weight: 400;
+  color: var(--el-text-color-secondary);
+}
+
+.le-progress {
+  min-width: 0;
+}
+
+.le-fact-count,
+.le-fact-percent {
+  font-size: var(--yd-font-xs);
+  text-align: right;
+  color: var(--el-text-color-regular);
+}
+
+.le-fact-percent {
+  color: var(--el-text-color-secondary);
+}
+
+.le-note {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--el-border-color-lighter);
+  font-size: var(--yd-font-xs);
+  color: var(--el-text-color-secondary);
+}
+
+.le-pending {
+  color: var(--el-color-warning);
 }
 </style>

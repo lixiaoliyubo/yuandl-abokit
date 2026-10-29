@@ -1,4 +1,9 @@
 import type {
+  DependencyExplainResultDto,
+  DependencyTreeResultDto,
+  LogSourceDto,
+  LogTimelineResultDto,
+  SecretScanResultDto,
   AppSettingsResult,
   ColumnBrief,
   DbQueryResult,
@@ -10,15 +15,59 @@ import type {
   WakeOnLanResult,
   HostsReadResult,
   HostsWriteResult,
+  HostsApplyProfileResult,
+  HostsProfileContentResult,
+  HostsProfileListResult,
+  HostsSaveProfileResult,
   ApiWebSocketState,
   BarcodeDecodeInput,
   BarcodeDecodeResultDto,
   BarcodeFormatCatalogDto,
   BarcodeGenerateInput,
   BarcodeImageResultDto,
+  BatchRenameOptions,
+  BatchRenameOutcome,
+  BatchRenameUndoResult,
   CertificateResult,
+  CertificateProbeResult,
+  CertificateScanResult,
+  BundleScanResultDto,
+  EventLogQueryResult,
+  FileLockKillResultDto,
+  FileLockQueryResultDto,
+  LicenseScanResultDto,
+  GifComposeResultDto,
+  GifInfoDto,
+  GifSplitResultDto,
+  RedisCommandResultDto,
+  RedisConnectResultDto,
+  RedisDeleteResultDto,
+  RedisKeyDetailDto,
+  RedisScanResultDto,
+  RedisSetResultDto,
+  RedisTtlResultDto,
+  JwtSignResultDto,
+  RuntimesCollectResultDto,
+  FileTimeResultDto,
+  SecretVaultItemDto,
+  SecretVaultSnapshotDto,
+  WindowNodeDto,
+  WindowDetailDto,
+  GitHealthResultDto,
+  HandleOverviewDto,
+  HandleProcessResultDto,
+  HandlePathSearchResultDto,
+  SignatureKeyPairDto,
+  SignatureSignResultDto,
+  SignatureVerifyResultDto,
+  WebServerDetectDto,
+  WebServerValidateResultDto,
+  HexChunkDto,
+  HexFileInfoDto,
+  HexSearchResultDto,
   ChatListModelsResult,
   ChatSendRequest,
+  AiToolRequest,
   CleanupCommandListResult,
   CleanupOpenResult,
   CleanupSelectAllResult,
@@ -161,6 +210,9 @@ import type {
   SshTransferResult,
   SshSessionInfo,
   EnvWriteResult,
+  ViteScaffoldEnvResult,
+  ViteScaffoldRequestDto,
+  ViteScaffoldStartedDto,
 } from "@/types/host";
 import type {
   AdbApkPayload,
@@ -903,6 +955,673 @@ export const hostApi = {
         "native",
         "HostsWrite",
         [content, String(flushDns)],
+        60_000,
+      );
+    },
+
+    /** 列出 hosts 方案（data 域 `HostsProfile_Info` 表，按保存时间倒序） */
+    async hostsListProfiles(): Promise<HostsProfileListResult> {
+      return invokeDomain<HostsProfileListResult>(
+        "native",
+        "HostsListProfiles",
+        [],
+        20_000,
+      );
+    },
+
+    /** 读取方案原文（预览用） */
+    async hostsReadProfile(id: number): Promise<HostsProfileContentResult> {
+      return invokeDomain<HostsProfileContentResult>(
+        "native",
+        "HostsReadProfile",
+        [String(id)],
+        20_000,
+      );
+    },
+
+    /** 把当前 hosts 存成方案（同名覆盖，保留原主键） */
+    async hostsSaveProfile(
+      name: string,
+      description = "",
+    ): Promise<HostsSaveProfileResult> {
+      return invokeDomain<HostsSaveProfileResult>(
+        "native",
+        "HostsSaveProfile",
+        [name, description],
+        30_000,
+      );
+    },
+
+    /** 应用方案：写回 hosts（无权限自动走 UAC copy），可选 flushdns */
+    async hostsApplyProfile(
+      id: number,
+      flushDns = true,
+    ): Promise<HostsApplyProfileResult> {
+      return invokeDomain<HostsApplyProfileResult>(
+        "native",
+        "HostsApplyProfile",
+        [String(id), String(flushDns)],
+        60_000,
+      );
+    },
+
+    /** 删除方案（只删表里这一行） */
+    async hostsDeleteProfile(
+      id: number,
+    ): Promise<{ removed: boolean; id: number; name: string }> {
+      return invokeDomain<{ removed: boolean; id: number; name: string }>(
+        "native",
+        "HostsDeleteProfile",
+        [String(id)],
+        20_000,
+      );
+    },
+
+    /** 批量重命名干跑预览（§2.1）：逐条 `原名 → 新名` 判定，不落盘 */
+    async batchRenamePreview(options: BatchRenameOptions): Promise<BatchRenameOutcome> {
+      return invokeDomain<BatchRenameOutcome>(
+        "native",
+        "BatchRenamePreview",
+        [JSON.stringify(options)],
+        30_000,
+      );
+    },
+
+    /** 批量重命名执行（两阶段改名 + 写撤销清单） */
+    async batchRenameExecute(options: BatchRenameOptions): Promise<BatchRenameOutcome> {
+      return invokeDomain<BatchRenameOutcome>(
+        "native",
+        "BatchRenameExecute",
+        [JSON.stringify(options)],
+        60_000,
+      );
+    },
+
+    /** 撤销上一次批量改名（按撤销清单逆序恢复） */
+    async batchRenameUndo(undoFile: string): Promise<BatchRenameUndoResult> {
+      return invokeDomain<BatchRenameUndoResult>(
+        "native",
+        "BatchRenameUndo",
+        [JSON.stringify({ undoFile })],
+        60_000,
+      );
+    },
+
+    /**
+     * 探测事件日志可读性（§2.2）。Security 非管理员时 `ok:false` + 原因码。
+     *
+     * @param logs 日志名数组；空 = Application/System/Security 三个
+     */
+    async eventLogProbe(
+      logs: string[],
+    ): Promise<{ logs: Array<{ logName: string; ok: boolean; reason: string }> }> {
+      return invokeDomain("native", "EventLogProbe", [JSON.stringify(logs)], 15_000);
+    },
+
+    /**
+     * 事件日志过滤 + 分页查询（时间倒序）。
+     *
+     * @param query 查询参数（logName/levels/source/keywords/since/page/pageSize）
+     */
+    async eventLogQuery(query: {
+      logName: string;
+      levels: string[];
+      source: string;
+      keywords: string;
+      since: string;
+      page: number;
+      pageSize: number;
+    }): Promise<EventLogQueryResult> {
+      return invokeDomain<EventLogQueryResult>(
+        "native",
+        "EventLogQuery",
+        [JSON.stringify(query)],
+        60_000,
+      );
+    },
+
+    /** 十六进制查看：探测文件大小（§2.10） */
+    async hexFileOpen(path: string): Promise<HexFileInfoDto> {
+      return invokeDomain<HexFileInfoDto>("native", "HexFileOpen", [path], 15_000);
+    },
+
+    /** 十六进制查看：按偏移读一段字节（Base64，单次 ≤ 1MB） */
+    async hexFileRead(path: string, offset: number, length: number): Promise<HexChunkDto> {
+      return invokeDomain<HexChunkDto>(
+        "native",
+        "HexFileRead",
+        [path, String(offset), String(length)],
+        30_000,
+      );
+    },
+
+    /** 十六进制查看：搜索字节序列（`??` 通配，单次 ≤ 500 命中） */
+    async hexFileSearch(path: string, patternHex: string, fromOffset: number): Promise<HexSearchResultDto> {
+      return invokeDomain<HexSearchResultDto>(
+        "native",
+        "HexFileSearch",
+        [path, patternHex, String(fromOffset)],
+        60_000,
+      );
+    },
+
+    /**
+     * 扫描本机证书存储（清单 ⑧.71）。
+     *
+     * @param scopes 范围白名单项，形如 `CurrentUser/My`、`LocalMachine/Root`
+     */
+    async certificateScanStores(
+      scopes: string[],
+    ): Promise<CertificateScanResult> {
+      return invokeDomain<CertificateScanResult>(
+        "native",
+        "CertificateScanStores",
+        [JSON.stringify(scopes)],
+        30_000,
+      );
+    },
+
+    /**
+     * 批量对域名做 TLS 握手取站点证书（清单 ⑧.71）。
+     *
+     * 元素可写 `example.com` 或 `example.com:8443`（逐条覆盖端口）。
+     */
+    async certificateProbeHosts(
+      hosts: string[],
+      port = 443,
+    ): Promise<CertificateProbeResult> {
+      return invokeDomain<CertificateProbeResult>(
+        "native",
+        "CertificateProbeHosts",
+        [JSON.stringify(hosts), String(port)],
+        60_000,
+      );
+    },
+
+    /** Bundle 体积分析：扫描目录全部文件（#26） */
+    async bundleStatsScan(folder: string): Promise<BundleScanResultDto> {
+      return invokeDomain<BundleScanResultDto>(
+        "native",
+        "BundleStatsScan",
+        [JSON.stringify({ folder })],
+        120_000,
+      );
+    },
+
+    /** 依赖许可证扫描：自动识别 node_modules / packages.lock.json（#32） */
+    async licenseListScan(folder: string): Promise<LicenseScanResultDto> {
+      return invokeDomain<LicenseScanResultDto>(
+        "native",
+        "LicenseListScan",
+        [JSON.stringify({ folder })],
+        120_000,
+      );
+    },
+
+    /** 签名验签：生成 RSA / ECDSA 密钥对（PEM + JWK）（#36） */
+    async signatureGenerateKeyPair(options: {
+      algo: "rsa" | "ec";
+      rsaKeySize?: number;
+      ecCurve?: string;
+    }): Promise<SignatureKeyPairDto> {
+      return invokeDomain<SignatureKeyPairDto>(
+        "native",
+        "SignatureGenerateKeyPair",
+        [JSON.stringify(options)],
+        30_000,
+      );
+    },
+
+    /** 签名验签：对数据签名（#36） */
+    async signatureSign(request: {
+      privateKey: string;
+      dataBase64: string;
+      padding?: "pss" | "pkcs1";
+    }): Promise<SignatureSignResultDto> {
+      return invokeDomain<SignatureSignResultDto>(
+        "native",
+        "SignatureSign",
+        [JSON.stringify(request)],
+        30_000,
+      );
+    },
+
+    /** 签名验签：验签（RSA 自动试 PSS/PKCS1；ECDSA 自动试 DER/裸 r||s）（#36） */
+    async signatureVerify(request: {
+      publicKey: string;
+      dataBase64: string;
+      signatureBase64: string;
+    }): Promise<SignatureVerifyResultDto> {
+      return invokeDomain<SignatureVerifyResultDto>(
+        "native",
+        "SignatureVerify",
+        [JSON.stringify(request)],
+        30_000,
+      );
+    },
+
+    /** JWT 签发：用私钥对 `header.payload` 签名（RS / PS / ES）（#40） */
+    async jwtSign(request: {
+      signingInput: string;
+      algorithm: string;
+      privateKey: string;
+    }): Promise<JwtSignResultDto> {
+      return invokeDomain<JwtSignResultDto>(
+        "native",
+        "JwtSign",
+        [JSON.stringify(request)],
+        30_000,
+      );
+    },
+
+    /** Redis：建立连接（#44） */
+    async redisConnect(request: {
+      host: string;
+      port: number;
+      password?: string;
+      user?: string;
+      database: number;
+      ssl: boolean;
+    }): Promise<RedisConnectResultDto> {
+      return invokeDomain<RedisConnectResultDto>(
+        "native",
+        "RedisConnect",
+        [JSON.stringify(request)],
+        30_000,
+      );
+    },
+
+    /** Redis：SCAN 一页键（#44） */
+    async redisScan(request: {
+      connectionId: string;
+      pattern: string;
+      cursor: number;
+      count: number;
+    }): Promise<RedisScanResultDto> {
+      return invokeDomain<RedisScanResultDto>(
+        "native",
+        "RedisScan",
+        [JSON.stringify(request)],
+        30_000,
+      );
+    },
+
+    /** Redis：读键详情（#44） */
+    async redisGet(connectionId: string, key: string): Promise<RedisKeyDetailDto> {
+      return invokeDomain<RedisKeyDetailDto>(
+        "native",
+        "RedisGet",
+        [JSON.stringify({ connectionId, key })],
+        30_000,
+      );
+    },
+
+    /** Redis：写字符串键（#44） */
+    async redisSet(request: {
+      connectionId: string;
+      key: string;
+      value: string;
+      ttlSeconds: number;
+    }): Promise<RedisSetResultDto> {
+      return invokeDomain<RedisSetResultDto>(
+        "native",
+        "RedisSet",
+        [JSON.stringify(request)],
+        30_000,
+      );
+    },
+
+    /** Redis：删除键（#44） */
+    async redisDelete(connectionId: string, keys: string[]): Promise<RedisDeleteResultDto> {
+      return invokeDomain<RedisDeleteResultDto>(
+        "native",
+        "RedisDelete",
+        [JSON.stringify({ connectionId, keys })],
+        30_000,
+      );
+    },
+
+    /** Redis：设置 / 移除过期时间（#44） */
+    async redisTtl(request: {
+      connectionId: string;
+      key: string;
+      seconds: number;
+    }): Promise<RedisTtlResultDto> {
+      return invokeDomain<RedisTtlResultDto>(
+        "native",
+        "RedisTtl",
+        [JSON.stringify(request)],
+        30_000,
+      );
+    },
+
+    /** Redis：命令台（#44） */
+    async redisCommand(connectionId: string, command: string): Promise<RedisCommandResultDto> {
+      return invokeDomain<RedisCommandResultDto>(
+        "native",
+        "RedisCommand",
+        [JSON.stringify({ connectionId, command })],
+        60_000,
+      );
+    },
+
+    /** Redis：断开连接（#44） */
+    async redisDisconnect(connectionId: string): Promise<{ closed: boolean; activeCount: number }> {
+      return invokeDomain<{ closed: boolean; activeCount: number }>(
+        "native",
+        "RedisDisconnect",
+        [connectionId],
+        15_000,
+      );
+    },
+
+    /** GIF 拆帧：读基本信息（#43） */
+    async gifFramesInspect(path: string): Promise<GifInfoDto> {
+      return invokeDomain<GifInfoDto>("native", "GifFramesInspect", [path], 30_000);
+    },
+
+    /** GIF 拆帧：导出指定帧区间为 PNG（#43） */
+    async gifFramesSplit(request: {
+      inputPath: string;
+      outputDirectory: string;
+      fromFrame: number;
+      toFrame: number;
+    }): Promise<GifSplitResultDto> {
+      return invokeDomain<GifSplitResultDto>(
+        "native",
+        "GifFramesSplit",
+        [JSON.stringify(request)],
+        300_000,
+      );
+    },
+
+    /** GIF 合成：多张图 → GIF（#43） */
+    async gifFramesCompose(request: {
+      inputPaths: string[];
+      outputPath: string;
+      delayMs: number;
+      loopCount: number;
+      maxWidth: number;
+      quality: string;
+    }): Promise<GifComposeResultDto> {
+      return invokeDomain<GifComposeResultDto>(
+        "native",
+        "GifFramesCompose",
+        [JSON.stringify(request)],
+        600_000,
+      );
+    },
+
+    /** 文件时间戳批量修改：预览（`dryRun=true`）或写入（#46） */
+    async fileTimeApply(request: {
+      paths: string[];
+      recursive: boolean;
+      pattern: string;
+      dryRun: boolean;
+      targets: string[];
+      createdUtc: string | null;
+      modifiedUtc: string | null;
+      accessedUtc: string | null;
+      offsetSeconds: number | null;
+    }): Promise<FileTimeResultDto> {
+      return invokeDomain<FileTimeResultDto>(
+        "native",
+        "FileTimeApply",
+        [JSON.stringify(request)],
+        600_000,
+      );
+    },
+
+    /** Git 仓库体检（只读解析 .git）（#50） */
+    async gitHealthInspect(path: string, topCount = 20): Promise<GitHealthResultDto> {
+      return invokeDomain<GitHealthResultDto>(
+        "native",
+        "GitHealthInspect",
+        [path, String(topCount)],
+        300_000,
+      );
+    },
+
+    /** 句柄概览：总数 / 进程分布 / 权限（#51） */
+    async handlesOverview(top = 20): Promise<HandleOverviewDto> {
+      return invokeDomain<HandleOverviewDto>(
+        "native",
+        "HandlesOverview",
+        [String(top)],
+        120_000,
+      );
+    },
+
+    /** 某进程打开的文件（按路径归并）（#51） */
+    async handlesListProcess(pid: number): Promise<HandleProcessResultDto> {
+      return invokeDomain<HandleProcessResultDto>(
+        "native",
+        "HandlesListProcess",
+        [String(pid)],
+        120_000,
+      );
+    },
+
+    /** 全系统搜索「谁打开了这个文件」（#51） */
+    async handlesFindByPath(
+      path: string,
+      timeoutMs = 20_000,
+    ): Promise<HandlePathSearchResultDto> {
+      return invokeDomain<HandlePathSearchResultDto>(
+        "native",
+        "HandlesFindByPath",
+        [path, String(timeoutMs)],
+        300_000,
+      );
+    },
+
+    /** 窗口探测器：枚举顶层窗口（#49） */
+    async windowSpyList(options: {
+      includeInvisible: boolean;
+      includeNoise: boolean;
+    }): Promise<WindowNodeDto[]> {
+      const result = await invokeDomain<{ items: WindowNodeDto[] }>(
+        "native",
+        "WindowSpyList",
+        [JSON.stringify(options)],
+        60_000,
+      );
+      return result.items ?? [];
+    },
+
+    /** 窗口探测器：单窗口详情（#49） */
+    async windowSpyInspect(handle: number): Promise<WindowDetailDto> {
+      return invokeDomain<WindowDetailDto>(
+        "native",
+        "WindowSpyInspect",
+        [String(handle)],
+        30_000,
+      );
+    },
+
+    /** 窗口探测器：展开后代控件（#49） */
+    async windowSpyChildren(handle: number, maxDepth = 3): Promise<WindowNodeDto[]> {
+      const result = await invokeDomain<{ items: WindowNodeDto[] }>(
+        "native",
+        "WindowSpyChildren",
+        [String(handle), String(maxDepth)],
+        60_000,
+      );
+      return result.items ?? [];
+    },
+
+    /** 窗口探测器：屏幕坐标处的窗口（#49） */
+    async windowSpyFromPoint(x: number, y: number): Promise<WindowNodeDto | null> {
+      const result = await invokeDomain<{ item: WindowNodeDto | null }>(
+        "native",
+        "WindowSpyFromPoint",
+        [String(x), String(y)],
+        30_000,
+      );
+      return result.item ?? null;
+    },
+
+    /** 窗口探测器：当前鼠标位置下的窗口（#49） */
+    async windowSpyFromCursor(): Promise<WindowNodeDto | null> {
+      const result = await invokeDomain<{ item: WindowNodeDto | null }>(
+        "native",
+        "WindowSpyFromCursor",
+        [],
+        30_000,
+      );
+      return result.item ?? null;
+    },
+
+    /** API 密钥保险箱：列条目（不含明文）（#48） */
+    async vaultList(): Promise<SecretVaultSnapshotDto> {
+      return invokeDomain<SecretVaultSnapshotDto>("native", "VaultList", [], 30_000);
+    },
+
+    /** API 密钥保险箱：取单条明文（仅供编辑回填）（#48） */
+    async vaultReveal(id: string): Promise<string> {
+      const result = await invokeDomain<{ value: string }>(
+        "native",
+        "VaultReveal",
+        [id],
+        30_000,
+      );
+      return result.value ?? "";
+    },
+
+    /** API 密钥保险箱：新增 / 更新（#48） */
+    async vaultSave(request: {
+      id?: string | null;
+      name: string;
+      kind: string;
+      value: string;
+      note: string;
+      tags: string;
+    }): Promise<SecretVaultItemDto> {
+      return invokeDomain<SecretVaultItemDto>(
+        "native",
+        "VaultSave",
+        [JSON.stringify(request)],
+        30_000,
+      );
+    },
+
+    /** API 密钥保险箱：删除（#48） */
+    async vaultDelete(ids: string[]): Promise<number> {
+      const result = await invokeDomain<{ removed: number }>(
+        "native",
+        "VaultDelete",
+        [JSON.stringify(ids)],
+        30_000,
+      );
+      return result.removed;
+    },
+
+    /** API 密钥保险箱：把明文直接复制到剪贴板（明文不进前端）（#48） */
+    async vaultCopy(id: string): Promise<void> {
+      await invokeDomain<{ length: number }>("native", "VaultCopy", [id], 30_000);
+    },
+
+    /** 依赖树审计（#52） */
+    async depTreeInspect(path: string, maxDuplicates = 60): Promise<DependencyTreeResultDto> {
+      return invokeDomain<DependencyTreeResultDto>(
+        "native",
+        "DepTreeInspect",
+        [path, String(maxDuplicates)],
+        120_000,
+      );
+    },
+
+    /** 依赖树审计：反查包的全部引入链（#52） */
+    async depTreeExplain(path: string, packageName: string): Promise<DependencyExplainResultDto> {
+      return invokeDomain<DependencyExplainResultDto>(
+        "native",
+        "DepTreeExplain",
+        [path, packageName],
+        120_000,
+      );
+    },
+
+    /** 敏感信息扫描（#54） */
+    async secretScanRun(request: {
+      path: string;
+      recursive: boolean;
+      extensions: string;
+      ignoreDirs: string;
+      maxFileBytes: number;
+      maxFiles: number;
+      maxFindings: number;
+      entropyDetect: boolean;
+      entropyThreshold: number;
+    }): Promise<SecretScanResultDto> {
+      return invokeDomain<SecretScanResultDto>(
+        "native",
+        "SecretScanRun",
+        [JSON.stringify(request)],
+        300_000,
+      );
+    },
+
+    /** 日志时间线对齐（#55） */
+    async logTimelineAnalyze(request: {
+      files: LogSourceDto[];
+      timePattern: string;
+      timeFormat: string;
+      tracePattern: string;
+      maxEntries: number;
+      maxLinesPerFile: number;
+    }): Promise<LogTimelineResultDto> {
+      return invokeDomain<LogTimelineResultDto>(
+        "native",
+        "LogTimelineAnalyze",
+        [JSON.stringify(request)],
+        300_000,
+      );
+    },
+
+    /** .NET / Node 运行时盘点（#42） */
+    async runtimesCollect(): Promise<RuntimesCollectResultDto> {
+      return invokeDomain<RuntimesCollectResultDto>(
+        "native",
+        "RuntimesCollect",
+        [],
+        60_000,
+      );
+    },
+
+    /** 文件占用解锁：查占用进程（Restart Manager）（#38） */
+    async fileLockFind(filePath: string): Promise<FileLockQueryResultDto> {
+      return invokeDomain<FileLockQueryResultDto>(
+        "native",
+        "FileLockFind",
+        [JSON.stringify({ filePath })],
+        30_000,
+      );
+    },
+
+    /** 文件占用解锁：结束占用进程（#38） */
+    async fileLockKill(filePath: string, pids: number[]): Promise<FileLockKillResultDto> {
+      return invokeDomain<FileLockKillResultDto>(
+        "native",
+        "FileLockKill",
+        [JSON.stringify({ filePath, pids })],
+        60_000,
+      );
+    },
+
+    /** Nginx / Caddy：探测本机安装（§2.7） */
+    async webServerDetect(): Promise<WebServerDetectDto> {
+      return invokeDomain<WebServerDetectDto>("native", "WebServerDetect", [], 20_000);
+    },
+
+    /** Nginx / Caddy：真校验配置文本（§2.7） */
+    async webServerValidate(
+      engine: "nginx" | "caddy",
+      configText: string,
+    ): Promise<WebServerValidateResultDto> {
+      return invokeDomain<WebServerValidateResultDto>(
+        "native",
+        "WebServerValidate",
+        [JSON.stringify({ engine, configText })],
         60_000,
       );
     },
@@ -2309,6 +3028,37 @@ export const hostApi = {
      */
     async reset(): Promise<{ canceled: number }> {
       return invokeDomain<{ canceled: number }>("native", "ChatReset");
+    },
+  },
+
+  /**
+   * AI 工具（方案 §5）：代码审查 / 正则生成 / 报错诊断 / SQL 优化 / 代码解释。
+   *
+   * 🔴 整条请求链路都在宿主：密钥不下发渲染进程；页面源是 `app.yuandl`，
+   * 直接 `fetch` 第三方接口会被 CORS 拦死。
+   * 这里只有三个动作：发起、取消、清场 —— 结果一律走 `ai.stream` / `ai.done` / `ai.failed`。
+   */
+  ai: {
+    /**
+     * 发起一次调用；立即返回 `taskId`。
+     *
+     * 只有「请求包读不出来 / 工具名不认识」才会在这里 reject，
+     * 其余失败（未配置 Key、限流、超长、上游错误）都走 `ai.failed`。
+     */
+    async start(request: AiToolRequest): Promise<{ taskId: string }> {
+      return invokeDomain<{ taskId: string }>("native", "AiStart", [
+        JSON.stringify(request),
+      ]);
+    },
+
+    /** 取消在飞调用（「停止」）；取消后宿主**仍会**回推一条 `ai.done`（`canceled: true`） */
+    async cancel(taskId: string): Promise<{ canceled: boolean }> {
+      return invokeDomain<{ canceled: boolean }>("native", "AiCancel", [taskId]);
+    },
+
+    /** 释放本窗口全部在飞调用（页面卸载）；不调的话增量会一直推给已经不存在的结果面板 */
+    async reset(): Promise<{ canceled: number }> {
+      return invokeDomain<{ canceled: number }>("native", "AiReset");
     },
   },
 
@@ -3763,3 +4513,30 @@ export const ssh = {
   },
 };
 
+
+/* ============ Vite 项目一键搭建（NativeBridge.ViteScaffold.cs，P8 #60） ============ */
+
+export const viteScaffold = {
+  /** 探测本机 Node 与可用包管理器（首次调用会起两三个短进程，放宽超时） */
+  async detect(): Promise<ViteScaffoldEnvResult> {
+    return invokeDomain("native", "ViteScaffoldDetect", [], 30_000);
+  },
+
+  /**
+   * 启动搭建：参数校验在同步路径上，非法参数会 reject（带 messageKey）。
+   * 成功返回 taskId，后续日志与终态经消息通道回推。
+   */
+  async start(request: ViteScaffoldRequestDto): Promise<ViteScaffoldStartedDto> {
+    return invokeDomain(
+      "native",
+      "ViteScaffoldStart",
+      [JSON.stringify(request)],
+      20_000,
+    );
+  },
+
+  /** 取消进行中的搭建（宿主会结束子进程树并回滚目录） */
+  async cancel(): Promise<{ ok: boolean }> {
+    return invokeDomain("native", "ViteScaffoldCancel", [], 15_000);
+  },
+};

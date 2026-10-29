@@ -872,3 +872,72 @@ export async function generateRsaKeyPair(alg: AsymmetricAlgorithm = 'RS256'): Pr
   const pkcs8 = await crypto.subtle.exportKey('pkcs8', pair.privateKey)
   return { publicPem: wrap('PUBLIC KEY', spki), privatePem: wrap('PRIVATE KEY', pkcs8) }
 }
+
+/* -------------------------------------------------------------------------- */
+/* 签发器专用：任意 header 的组装与 HS 签名（#40）                              */
+/* -------------------------------------------------------------------------- */
+/*
+ * `createJwt` 是"验签页里的顺手签发"：header 固定、`nbf/exp/iat` 一律覆盖。
+ * 签发器要的是反面 —— header 可改（`kid`、自定义类型）、`exp` 由用户决定加不加，
+ * 所以这里只提供两个**最小原子操作**，组装策略留给页面。
+ */
+
+/**
+ * 把对象编码成 JWS 的一段（UTF-8 → Base64URL，无填充）。
+ *
+ * @param value 任意可序列化对象（header / payload）
+ */
+export function encodeJwtSegment(value: unknown): string {
+  return bytesToBase64Url(textEncoder.encode(JSON.stringify(value)))
+}
+
+/** HMAC 签发结果 */
+export interface JwtHmacSignResult {
+  readonly ok: boolean
+  /** Base64URL 签名（JWS 第三段） */
+  readonly signature: string
+  readonly error: string
+}
+
+/**
+ * 用对称密钥给 `header.payload` 签名。
+ *
+ * 密钥长度按 IdentityModel 的下限校验（HS256≥32B / HS384≥48B / HS512≥64B）：
+ * 不足时**直接报错**而不是照签 —— 签出来的 token 服务端本来就会拒，误导性更强。
+ *
+ * @param signingInput `base64url(header).base64url(payload)`
+ * @param secret       共享密钥（按 ASCII 编码，与 .NET `Encoding.ASCII` 一致）
+ * @param algorithm    HS256 / HS384 / HS512
+ */
+export async function signJwtHmac(
+  signingInput: string,
+  secret: string,
+  algorithm: string,
+): Promise<JwtHmacSignResult> {
+  const hash = HMAC_HASH[algorithm]
+  if (!hash) {
+    return {
+      ok: false,
+      signature: '',
+      error: translate('pages.jwtIssue.errors.unsupportedAlgorithm', { algorithm }),
+    }
+  }
+
+  const needed = requiredKeyLength(algorithm)
+  const keyBytes = asciiBytes(secret)
+  if (keyBytes.length < needed) {
+    return {
+      ok: false,
+      signature: '',
+      error: translate('pages.jwtIssue.errors.hmacKeyTooShort', {
+        algorithm,
+        required: needed,
+        current: keyBytes.length,
+      }),
+    }
+  }
+
+  const key = await crypto.subtle.importKey('raw', keyBytes as BufferSource, { name: 'HMAC', hash }, false, ['sign'])
+  const signature = await crypto.subtle.sign('HMAC', key, textEncoder.encode(signingInput))
+  return { ok: true, signature: bytesToBase64Url(new Uint8Array(signature)), error: '' }
+}

@@ -50,6 +50,25 @@ export const menuGroups: readonly MenuGroupDef[] = [
     ],
   },
   {
+    // E99A = Robot：AI 工具分组
+    groupKey: "ai",
+    icon: "E99A",
+    items: [
+      // E8A5 复用（Page）：代码审查是"逐页读代码"语义
+      { route: "/ai/code-review", icon: "E8A5" },
+      // E943 复用（代码括号）：正则生成"写表达式"语义
+      { route: "/ai/regex", icon: "E943" },
+      // EB51 = Health（心跳/急救）：报错诊断"排查故障"语义
+      { route: "/ai/diagnose", icon: "EB51" },
+      // E9D2 = Diagnostic：SQL 优化的"性能诊断"语义
+      { route: "/ai/sql-optimize", icon: "E9D2" },
+      // E8BD = Message：代码解释"讲清楚"语义
+      { route: "/ai/explain", icon: "E8BD" },
+      // E9F9 复用（清单卡片）：提示词模板"可复用清单"语义
+      { route: "/ai/prompts", icon: "E9F9" },
+    ],
+  },
+  {
     groupKey: "encoding",
     icon: "E943",
     items: [
@@ -62,11 +81,15 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/encoding/html-sanitize", icon: "E8A5" },
       { route: "/encoding/gzip", icon: "E74D" },
       { route: "/encoding/jwt", icon: "E72E" },
+      // E70B = Edit（铅笔）：签发器"写 token"语义
+      { route: "/encoding/jwt-issue", icon: "E70B" },
       { route: "/encoding/char-code", icon: "E943" },
       { route: "/encoding/fix", icon: "E895" },
       // E8F1 = 并排两块（对照）：批量分段探测的"逐段对照"语义
       { route: "/encoding/detect", icon: "E8F1" },
       { route: "/encoding/certificate", icon: "E72E" },
+      // E662 = Key（钥匙）：签名/密钥语义
+      { route: "/encoding/signature", icon: "E662" },
       // ED14 = QRCode 字形
       { route: "/encoding/qrcode", icon: "ED14" },
       { route: "/encoding/qr-batch", icon: "ED14" },
@@ -126,6 +149,22 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/dataformat/css-gradient", icon: "E790" },
       // E916 = Play（播放）：动画预览语义
       { route: "/dataformat/css-anim", icon: "E916" },
+      // E9D2 = AreaChart（折线）：缓动曲线语义
+      { route: "/dataformat/easing", icon: "E9D2" },
+      // E8FD = List：目录即"条目清单"语义
+      { route: "/dataformat/md-toc", icon: "E8FD" },
+      // ECAA = Layout（拼块布局）：断点布局语义
+      { route: "/dataformat/media-query", icon: "ECAA" },
+      // ECAA 复用：可视化布局生成同为"拼块布局"语义
+      { route: "/dataformat/css-layout", icon: "ECAA" },
+      // E9A6 复用（相框取景角）：阴影与圆角都是"边缘效果"语义
+      { route: "/dataformat/box-shadow", icon: "E9A6" },
+      // E8E5 = Page（单页文档）：HTML 文档转 Markdown 语义
+      { route: "/dataformat/html-to-md", icon: "E8E5" },
+      // E8E9 = Document（文档）：Markdown 转 Word 文档语义
+      { route: "/dataformat/md-to-docx", icon: "E8E9" },
+      // E943 复用（Code 尖括号）：TOML/INI 同属"结构化配置源码"语义
+      { route: "/dataformat/toml", icon: "E943" },
       // E943 = Code（尖括号）："源码"语义
       { route: "/dataformat/js", icon: "E943" },
       // E70B = Edit（铅笔）：Markdown 编辑语义
@@ -156,6 +195,16 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/converters/float754", icon: "E8EF" },
       // E8D7 = Calculator：单位换算"按计算器"语义
       { route: "/converters/unit-convert", icon: "E8D7" },
+      // E8AB = 双向箭头：类名与声明"互转"语义
+      { route: "/converters/tailwind", icon: "E8AB" },
+      // E8EF 复用（计算器）：单位换算同为"按计算器算数"语义
+      { route: "/converters/css-units", icon: "E8EF" },
+      // E774 = Globe：接口文档到客户端代码的"跨端"语义
+      { route: "/converters/openapi-client", icon: "E774" },
+      // E80F = GridView：schema 到表单栅格的"结构映射"语义
+      { route: "/converters/schema-form", icon: "E80F" },
+      // E80A 复用（Table 网格）：Excel 表格数据"互转"语义
+      { route: "/converters/excel", icon: "E80A" },
       // E8B9 = Picture（图片）
       { route: "/converters/ico", icon: "E8B9" },
       // EB9F = Photo（相片）：Base64 图片互转语义
@@ -186,6 +235,16 @@ export const menuGroups: readonly MenuGroupDef[] = [
       // E8EF = Switch（双向）：数字 ↔ rwxr-xr-x 双向换算语义
       { route: "/utility/permission-calc", icon: "E8EF" },
       { route: "/management/file-search", icon: "E721" },
+      // E70B = Edit（铅笔）：批量改名语义
+      { route: "/management/batch-rename", icon: "E70B" },
+      // E80A 复用（Table 网格）：十六进制网格视图语义
+      { route: "/management/hex-viewer", icon: "E80A" },
+      // E9C8 复用（DataAnalysis 图表）：产物体积占比语义
+      { route: "/management/bundle-analyzer", icon: "E9C8" },
+      // E8E9 复用（Document 单文档）：许可证清单"逐包文档"语义
+      { route: "/management/licenses", icon: "E8E9" },
+      // E6E0 复用（Lock 锁）：文件占用语义
+      { route: "/management/file-lock", icon: "E6E0" },
       // E8AB = 双向箭头：两棵目录树互比语义
       { route: "/management/directory-diff", icon: "E8AB" },
       // EB05 = 饼图：磁盘占用占比语义
@@ -193,6 +252,10 @@ export const menuGroups: readonly MenuGroupDef[] = [
       // F0E2 = GridTiles（田字格）：同内容"多份副本"语义
       { route: "/management/duplicate-files", icon: "F0E2" },
       { route: "/management/junk-cleaner", icon: "E74D" },
+      // E823 = Timer（时钟）：时间戳批量改写语义
+      { route: "/management/file-time", icon: "E823" },
+      // E9C8 复用（DataAnalysis 图表）：仓库体积与对象构成"体检报告"语义
+      { route: "/management/git-health", icon: "E9C8" },
     ],
   },
   {
@@ -207,6 +270,8 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/debugging/stress-test", icon: "E9D9" },
       // E724 = Send（纸飞机）："发出请求"语义
       { route: "/debugging/api-client", icon: "E724" },
+      // E8AB = Switch（双向箭头）：curl 与代码"来回转换"语义
+      { route: "/debugging/curl-convert", icon: "E8AB" },
       { route: "/debugging/ping", icon: "E968" },
       // E7F4 = NetworkServer（服务器节点）：扫端口语义
       { route: "/debugging/port-scan", icon: "E7F4" },
@@ -237,6 +302,8 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/debugging/mock-server", icon: "E7F4" },
       // E756 = CMD（命令行窗口）：SSH 远程终端语义
       { route: "/debugging/ssh", icon: "E756" },
+      // E704 复用（连接共享）：SSH config 是"连接参数配置文件"
+      { route: "/debugging/ssh-config", icon: "E704" },
       { route: "/management/remote-desktop", icon: "E7F8" },
     ],
   },
@@ -250,6 +317,12 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/debugging/database-sync", icon: "E895" },
       // E968 = Server（服务器机架）：数据库管理语义
       { route: "/debugging/db-browse", icon: "E968" },
+      // E80A = Table（网格表）：IN 列表是"列的取值清单"
+      { route: "/debugging/sql-in", icon: "E80A" },
+      // E8AB = 双向箭头：DDL 与实体关系图"来回映射"语义
+      { route: "/debugging/sql-er", icon: "E8AB" },
+      // E968 复用（服务器机架）：Redis 也是"连一台服务"
+      { route: "/debugging/redis", icon: "E968" },
     ],
   },
   {
@@ -258,6 +331,8 @@ export const menuGroups: readonly MenuGroupDef[] = [
     items: [
       // E786 = Video（带播放键的画面框）："录制的活动画面"语义
       { route: "/mediaing/gif", icon: "E786" },
+      // E80A 复用（Table 网格）：逐帧拉片"一格一帧"语义
+      { route: "/mediaing/gif-frames", icon: "E80A" },
       // E9A6 = PhotoCollection（相框取景角）：压缩/裁剪"框住再收"语义
       { route: "/mediaing/image-compress", icon: "E9A6" },
       // E8D6 = MusicNote（双音符）
@@ -269,6 +344,10 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/mediaing/recorder", icon: "E714" },
       // E8B9 = Picture（相片）：矢量图形语义
       { route: "/mediaing/svg-tool", icon: "E8B9" },
+      // E8B9 复用：SVG 优化同为"矢量图形"语义
+      { route: "/mediaing/svg-optimize", icon: "E8B9" },
+      // E8AB 复用（双向箭头）：多个 SVG 合并为一个精灵图"归一"语义
+      { route: "/mediaing/svg-sprite", icon: "E8AB" },
       // EB9F = Photo：人像照片语义
       { route: "/mediaing/id-photo", icon: "EB9F" },
       // E9A6 复用：打码同属"框选后处理图片"语义
@@ -279,6 +358,10 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/mediaing/exif", icon: "E8B9" },
       // E786 = Photo：图片拼接"多图合成一张"语义
       { route: "/mediaing/image-splice", icon: "E786" },
+      // E8B9 复用（Picture）：按宽度出多档图片"同一张图的多个尺寸"语义
+      { route: "/mediaing/srcset", icon: "E8B9" },
+      // E8B9 复用（Picture）：网站图标同为"位图生成"语义
+      { route: "/mediaing/favicon", icon: "E8B9" },
       // E714 = Video：音视频转码本质是媒体处理，放在本组
       { route: "/converters/ffmpeg", icon: "E714" },
     ],
@@ -291,6 +374,10 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/utility/shortcuts", icon: "E799" },
       { route: "/management/system-tool", icon: "E713" },
       { route: "/management/win-startup", icon: "E8AB" },
+      // E8E5 = Page（单页文档）：事件日志条目语义
+      { route: "/management/event-log", icon: "E8E5" },
+      // E823 复用（Timer 时钟）：计划任务定时触发语义
+      { route: "/management/task-scheduler", icon: "E823" },
       { route: "/management/registry-scan", icon: "E7A7" },
       { route: "/management/process", icon: "E7C8" },
       // E7C9 = TouchPointer（触摸指针）："指针设备"语义
@@ -301,6 +388,18 @@ export const menuGroups: readonly MenuGroupDef[] = [
       // E81E = Layers（三层叠片）：三层环境变量语义
       { route: "/management/env-vars", icon: "E81E" },
       { route: "/management/wins-optimizer", icon: "E945" },
+      // E770 = SetUp（齿轮加号）：SDK / 运行时"安装与切换"语义
+      { route: "/management/runtimes", icon: "E770" },
+      // E8A9 = ViewAll（全部窗口总览）：窗口探测器语义
+      { route: "/management/window-spy", icon: "E8A9" },
+      // E71B = Link（链环）：句柄即"内核对象引用"语义
+      { route: "/management/handles", icon: "E71B" },
+      // E8F1 = Branch（分支）：依赖树的分叉结构语义
+      { route: "/management/dep-tree", icon: "E8F1" },
+      // E72E = Lock：敏感信息"泄露/防护"语义
+      { route: "/management/secret-scan", icon: "E72E" },
+      // E916 = Stopwatch（秒表）：多份日志同轴对齐语义
+      { route: "/management/log-timeline", icon: "E916" },
     ],
   },
   {
@@ -315,6 +414,28 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/utility/scaffold", icon: "E82D" },
       // E943 复用（Code 尖括号）：Git 命令速查同为"敲命令"语义
       { route: "/utility/git-cheat", icon: "E943" },
+      // E943 复用：Git 命令构建器同样输出"敲进终端的命令"
+      { route: "/utility/git-command", icon: "E943" },
+      // E15E = Wrench（扳手）：代码规范"修补格式与质量"语义
+      { route: "/utility/lint-config", icon: "E15E" },
+      // E770 复用（齿轮加号）：从零生成工程骨架"创建"语义
+      { route: "/utility/vite-scaffold", icon: "E770" },
+      // E8AB 复用：Vite 配置生成同为"表单 → 配置文件"语义
+      { route: "/utility/vite-config", icon: "E8AB" },
+      // E15E 复用（扳手）：环境变量"补全配置"语义
+      { route: "/utility/env-config", icon: "E15E" },
+      // E8AB 复用（双向箭头）：.gitignore / .editorconfig 同为"按选项生成配置文件"语义
+      { route: "/utility/dev-config-gen", icon: "E8AB" },
+      // E713 = Settings（齿轮）：多容器编排即"配置一份 compose 文件"语义
+      { route: "/utility/docker-compose", icon: "E713" },
+      // E77F 复用（剪贴板）：智能识别同样以"剪贴板内容"为入口
+      { route: "/utility/smart-paste", icon: "E77F" },
+      // E8AB = 双向箭头：配置生成"表单 ↔ 配置文件"语义
+      { route: "/utility/gh-actions", icon: "E8AB" },
+      // E8AB 复用：K8s 清单生成同为"表单 → 配置"语义
+      { route: "/utility/k8s-yaml", icon: "E8AB" },
+      // EC21 复用（Connection 连线）：反代配置"上游 ↔ 域名"语义
+      { route: "/utility/web-server-config", icon: "EC21" },
       // E756 = CommandPrompt：Linux 命令速查"进终端敲命令"语义
       { route: "/utility/linux-cheat", icon: "E756" },
       // E707 = MapPin（地图定位针）：邮编查询"按地区定位"语义
@@ -328,9 +449,13 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/debugging/color", icon: "E790" },
       // EF3C = Eyedropper（吸管）
       { route: "/debugging/color-picker", icon: "EF3C" },
+      // E790 = Color（调色板）：无障碍对比度配色语义
+      { route: "/debugging/a11y-color", icon: "E790" },
       // E8BD = Message（对话气泡）："消息"语义
       { route: "/management/chat", icon: "E8BD" },
       { route: "/management/bookmark", icon: "E71B" },
+      // E6E0 = Lock（锁）：密钥加密存放语义
+      { route: "/utility/vault", icon: "E6E0" },
     ],
   },
 ];

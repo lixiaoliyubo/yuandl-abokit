@@ -1,0 +1,86 @@
+/**
+ * 十六进制查看器（HexViewerView）词条（中文 / English 成对）。
+ *
+ * 🔴 两种语言在同一文件里对照，`PageMessages<typeof zh>` 编译期保证同构。
+ * 🔴 十六进制偏移 / `??` 通配等是领域标识，不翻译。
+ */
+
+import type { PageMessages } from '../../catalog-types/types'
+
+const zh = {
+  open: '打开文件',
+  pickOpenTitle: '选择要查看的文件',
+  filterAllDesc: '所有文件',
+  filterAllPattern: '*.*',
+  fileSize: '大小',
+  fileName: '文件',
+  compare: '对比第二个文件',
+  comparePickTitle: '选择对比文件',
+  compareOn: '已启用对比',
+  jumpLabel: '跳转偏移',
+  jumpHint: '十六进制，如 0x1A2B 或 1a2b',
+  jump: '跳转',
+  searchLabel: '搜索字节',
+  searchHint: '如 50 4B 03 04，?? 通配单字节',
+  search: '搜索',
+  searching: '搜索中…',
+  searchNext: '下一处',
+  searchResume: '从末尾续扫',
+  searchHits: '{count} 处命中',
+  searchTruncated: '已达上限（还有更多），可续扫',
+  searchNoHit: '没有命中',
+  searchInvalid: '模式串非法：需成对的十六进制或 ??',
+  searchFailed: '搜索失败：{msg}',
+  offsetInvalid: '偏移格式非法',
+  openFailed: '打开失败：{msg}',
+  nativeUnavailable: '当前不在宿主中运行，无法读取本地文件',
+  colOffset: '偏移',
+  colHex: '十六进制',
+  colAscii: 'ASCII',
+  diffLegend: '红色为与对比文件不同的字节',
+  noFile: '先打开一个文件',
+  noteTitle: '说明',
+  noteChunk: '宿主按 1MB 上限分块读取，前端虚拟滚动只渲染可见行 —— GB 级文件也不卡',
+  noteSearch: '搜索按 4MB 缓冲流式扫描，最多报 500 处命中，可从上次末尾续扫',
+  noteCompare: '对比模式逐字节比较两个文件的相同偏移，差异字节标红',
+}
+
+const en: PageMessages<typeof zh> = {
+  open: 'Open File',
+  pickOpenTitle: 'Choose a file to inspect',
+  filterAllDesc: 'All Files',
+  filterAllPattern: '*.*',
+  fileSize: 'Size',
+  fileName: 'File',
+  compare: 'Compare second file',
+  comparePickTitle: 'Choose the comparison file',
+  compareOn: 'Compare on',
+  jumpLabel: 'Go to offset',
+  jumpHint: 'Hex, e.g. 0x1A2B or 1a2b',
+  jump: 'Go',
+  searchLabel: 'Search Bytes',
+  searchHint: 'e.g. 50 4B 03 04; ?? matches one byte',
+  search: 'Search',
+  searching: 'Searching…',
+  searchNext: 'Next hit',
+  searchResume: 'Resume from end',
+  searchHits: '{count} hit(s)',
+  searchTruncated: 'Hit cap reached (more exist); resume to continue',
+  searchNoHit: 'No hits',
+  searchInvalid: 'Invalid pattern: pairs of hex digits or ??',
+  searchFailed: 'Search failed: {msg}',
+  offsetInvalid: 'Invalid offset format',
+  openFailed: 'Open failed: {msg}',
+  nativeUnavailable: 'Not running in the host; cannot read local files',
+  colOffset: 'Offset',
+  colHex: 'Hex',
+  colAscii: 'ASCII',
+  diffLegend: 'Red bytes differ from the comparison file',
+  noFile: 'Open a file first',
+  noteTitle: 'Notes',
+  noteChunk: 'The host reads in ≤1MB chunks and the frontend virtual-scrolls only visible rows — GB files stay smooth',
+  noteSearch: 'Search streams in 4MB buffers, reports up to 500 hits, and can resume from the last position',
+  noteCompare: 'Compare mode checks both files byte-by-byte at the same offsets; differing bytes are highlighted',
+}
+
+export default { zh, en }
