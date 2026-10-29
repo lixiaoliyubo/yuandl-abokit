@@ -186,10 +186,18 @@ function reload(): void {
   height: 100%;
 }
 .main-card {
-  // 🔴 随窗口自适应：占满页面可用宽高。
-  //    原写法 `max-width + margin: 0 auto` 会把卡片钉成一个固定尺寸的窄条，
-  //    窗口放大后左右留空、下方也留一大片空白，看起来「被固定死了」。
-  min-height: 100%;
+  // 🔴 随窗口自适应：占满页面可用宽高，卡片 → 内容区 → 变量列表逐级分高度，
+  //    窗口变高时列表跟着变高，而不是永远 `calc(100vh - 320px)` 的固定高度。
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+
+  :deep(.el-card__body) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
 }
 .head {
   display: flex;
@@ -236,12 +244,23 @@ function reload(): void {
   /* minmax(0, …)：默认 `1fr` 的最小值是 auto，长值（如字体栈）会把列撑爆 */
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
+  // 吃掉工具条之外的剩余高度
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+// 每个变量组：标题固定，列表吃掉剩余高度
+.group {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 .g-head {
   display: flex;
   align-items: baseline;
   gap: 8px;
   margin-bottom: 8px;
+  flex-shrink: 0;
 }
 .g-title {
   font-weight: var(--yd-weight-semibold);
@@ -255,7 +274,10 @@ function reload(): void {
 .v-list {
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 8px;
-  max-height: calc(100vh - 320px);
+  // 🔴 不再用 `max-height: calc(100vh - 320px)`：改为 flex 填满组内剩余高度，
+  //    窗口高矮变化时列表同步伸缩，不会出现「卡片下方大片空白」或「列表被裁」。
+  flex: 1;
+  min-height: 0;
   overflow: auto;
 }
 .v-row {

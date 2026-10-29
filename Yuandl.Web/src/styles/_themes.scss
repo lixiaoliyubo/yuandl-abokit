@@ -730,8 +730,11 @@ html[data-yd-theme='custom'] {
   --yd-glass-header-bg: rgb(28 35 41 / 58%);
   --yd-glass-header-line: rgb(255 255 255 / 8%);
   --yd-header-shadow: rgb(0 0 0 / 55%);
-  --yd-header-glow: rgb(255 255 255 / 11%);
-  --yd-header-edge: rgb(0 0 0 / 20%);
+  // 🔴 青灰夜景的基底比纯暗（dark）略亮一档（偏蓝），高光若沿用 dark 的 12%
+  //    会被偏亮的底吃掉，抬到 14% 让中央柔光仍能读出来；边缘压暗也同步到 22%
+  //    以维持「中间亮、两端暗」的对比梯度。
+  --yd-header-glow: rgb(255 255 255 / 14%);
+  --yd-header-edge: rgb(0 0 0 / 22%);
 
   --yd-glass-panel-bg: rgb(28 35 41 / 48%);
   --yd-glass-panel-border: rgb(255 255 255 / 8%);
@@ -926,7 +929,10 @@ html[data-yd-theme='jinqiu'] {
   --yd-glass-header-line: rgb(220 232 255 / 80%);
   --yd-header-shadow: rgb(0 31 79 / 18%);
   --yd-header-glow: rgb(255 255 255 / 100%);
-  --yd-header-edge: rgb(230 235 244 / 60%);
+  // 🔴 金秋龙狮的页面底是浅蓝 #F5F9FF，若边缘沿用 Light 的冷灰（228,232,240），
+  //    在蓝底上会被同化成「几乎看不出的灰」。改为偏蓝的软阴影色（明度再压一档），
+  //    让「中间白、两端蓝灰」的梯度在浅蓝页面上仍清晰可辨。
+  --yd-header-edge: rgb(206 222 244 / 62%);
 
   --yd-glass-panel-bg: rgb(255 255 255 / 54%);
   --yd-glass-panel-border: rgb(255 255 255 / 78%);

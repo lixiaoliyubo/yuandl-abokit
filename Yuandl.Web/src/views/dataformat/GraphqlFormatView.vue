@@ -443,10 +443,18 @@ query { user { ...F posts { ...F } } }`,
   height: 100%;
 }
 .main-card {
-  // 🔴 随窗口自适应：占满页面可用宽高。
-  //    原写法 `max-width + margin: 0 auto` 会把卡片钉成一个固定尺寸的窄条，
-  //    窗口放大后左右留空、下方也留一大片空白，看起来「被固定死了」。
-  min-height: 100%;
+  // 🔴 随窗口自适应：占满页面可用宽高，卡片 → 内容区 → 栅格 → 两个 textarea
+  //    逐级分高度，窗口变高时输入/输出框跟着变高，而不是永远 16 行。
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+
+  :deep(.el-card__body) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
 }
 .head {
   display: flex;
@@ -482,6 +490,30 @@ query { user { ...F posts { ...F } } }`,
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+  // 吃掉工具条 / 校验提示之外的剩余高度
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+// 左右两栏：标题行固定，输入框吃掉剩余高度
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  :deep(.el-textarea) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  // 🔴 EP 会按 `rows` 给 textarea 写死内联 min-height，必须 !important 覆盖
+  :deep(.el-textarea__inner) {
+    flex: 1;
+    min-height: 0 !important;
+    resize: none;
+  }
 }
 .pane-head {
   display: flex;

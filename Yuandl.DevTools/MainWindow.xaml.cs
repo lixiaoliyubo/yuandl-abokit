@@ -346,6 +346,9 @@ public partial class MainWindow : Window, IShellWindowActions
         base.OnSourceInitialized(e);
         ApplyWindowEffects();
 
+        // 启动时把最小尺寸钳到工作区以内，避免小屏/高 DPI 下窗口超出屏幕
+        ClampMinSizeToWorkArea();
+
         if (PresentationSource.FromVisual(this) is HwndSource source)
         {
             _hwndSource = source;
@@ -461,6 +464,55 @@ public partial class MainWindow : Window, IShellWindowActions
     }
 
     /// <summary>
+    /// 把窗口最小尺寸钳到「当前显示器工作区 - 边距」以内，避免小屏（1366×768 笔记本、
+    /// 1080p@150% 缩放）下窗口比屏幕还大、拖不回来。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 🔴 XAML 里的 <c>MinWidth=1200 / MinHeight=800</c> 是设计期的「理想下限」；
+    /// 运行期若所在显示器工作区比这个还小（高 DPI 缩放下常见），就把 Min 降到
+    /// <c>min(理想值, 工作区 DIP - 边距)</c>，保证窗口至少能完整落在一块屏幕内。
+    /// </para>
+    /// <para>
+    /// 边距取 40 DIP（两侧各留约 20px 的余量），这样窗口不会贴满工作区，
+    /// 用户仍能拖动标题栏把它挪开。
+    /// </para>
+    /// </remarks>
+    private void ClampMinSizeToWorkArea()
+    {
+        try
+        {
+            const double idealMinWidth = 1200;
+            const double idealMinHeight = 800;
+            const double marginDip = 40; // 两侧共留 40 DIP，保证窗口能被拖动
+
+            // 用窗口中心定位所在显示器；未测量（ActualWidth=0）时退化为 (0,0)（主屏）
+            Point center = ActualWidth > 0 && ActualHeight > 0
+                ? PointToScreen(new Point(ActualWidth / 2, ActualHeight / 2))
+                : new Point(0, 0);
+
+            ScreenRect work = MonitorLayout.GetWorkArea((int)center.X, (int)center.Y);
+            double dpi = MonitorLayout.GetDpiScale(this);
+
+            // 工作区是物理像素，换算成 DIP 后再减边距
+            double workWidthDip = work.Width / dpi;
+            double workHeightDip = work.Height / dpi;
+
+            // 下限再兜底：即便屏幕极小也不至于把窗口压到不可用
+            MinWidth = Math.Max(800, Math.Min(idealMinWidth, workWidthDip - marginDip));
+            MinHeight = Math.Max(600, Math.Min(idealMinHeight, workHeightDip - marginDip));
+
+            AppLog.Info(
+                $"[窗口] 最小尺寸钳制：MinWidth={MinWidth:F0}, MinHeight={MinHeight:F0}" +
+                $"（工作区 {work.Width}×{work.Height}px @ {dpi:P0}）");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"[窗口] 最小尺寸钳制失败（已忽略，沿用 XAML 默认值）：{ex.Message}");
+        }
+    }
+
+    /// <summary>
     /// <c>MINMAXINFO</c>（只用到最小跟踪尺寸，其余字段原样保留）。
     /// </summary>
     /// <remarks>
@@ -499,27 +551,46 @@ public partial class MainWindow : Window, IShellWindowActions
     private ChildResizeBorder? _resizeBorder;
 
     /// <summary>
-    /// 给 WebView2 的子窗口安装边缘缩放代理（幂等）。
+    /// 代理所附着的子窗口句柄（用于检测子窗口是否被 WebView2 重建）。
+    /// </summary>
+    private IntPtr _resizeBorderChild;
+
+    /// <summary>
+    /// 定时校验代理是否仍挂在当前 WebView2 子窗口上的计时器。
     /// </summary>
     /// <remarks>
+    /// WebView2 在浏览器进程崩溃恢复或控制器重建时可能换掉子 HWND，
+    /// 旧代理就失效了（拖不动边）。每 5 秒核对一次子窗口句柄，变了就重装。
+    /// </remarks>
+    private DispatcherTimer? _resizeBorderWatchdog;
+
+    /// <summary>
+    /// 给 WebView2 的子窗口安装边缘缩放代理（幂等，且能检测子窗口句柄变化后重装）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
     /// 🔴 客户区已整块交给 WebView2，边缘缩放原本会被子窗口的 <c>WM_NCHITTEST</c> 吃掉；
     /// 代理在边缘像素返回 <c>HTTRANSPARENT</c>，让顶层 WindowChrome 接管缩放。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>重装兜底</b>：若发现当前顶层子窗口句柄与代理附着的句柄不一致
+    /// （WebView2 重建了子 HWND），先 Dispose 旧代理再重新 Attach。
+    /// </para>
+    /// <para>
     /// 安装失败只影响「拖边改大小」，不影响其余功能，因此失败仅记日志。
+    /// </para>
     /// </remarks>
     private void EnsureResizeBorder()
     {
-        if (_resizeBorder is not null)
-        {
-            return;
-        }
-
         try
         {
-            IntPtr child = NativeMethods.FindWindowEx(
-                new WindowInteropHelper(this).Handle,
-                IntPtr.Zero,
-                null,
-                null);
+            IntPtr top = new WindowInteropHelper(this).Handle;
+            if (top == IntPtr.Zero)
+            {
+                return;
+            }
+
+            IntPtr child = NativeMethods.FindWindowEx(top, IntPtr.Zero, null, null);
 
             if (child == IntPtr.Zero)
             {
@@ -527,12 +598,62 @@ public partial class MainWindow : Window, IShellWindowActions
                 return;
             }
 
+            // 句柄未变且代理仍有效 → 幂等跳过
+            if (_resizeBorder is { IsValid: true } && _resizeBorderChild == child)
+            {
+                return;
+            }
+
+            // 句柄变了或代理已失效 → 先卸掉旧的
+            if (_resizeBorder is not null)
+            {
+                _resizeBorder.Dispose();
+                _resizeBorder = null;
+                AppLog.Info("[窗口] 检测到 WebView2 子窗口句柄变化，已卸载旧边缘缩放代理");
+            }
+
             // 6 = WindowChrome.ResizeBorderThickness，单位 DIP，两边必须一致
-            _resizeBorder = ChildResizeBorder.Attach(this, child, 6);
+            ChildResizeBorder? border = ChildResizeBorder.Attach(this, child, 6);
+            if (border is null)
+            {
+                return;
+            }
+
+            _resizeBorder = border;
+            _resizeBorderChild = child;
+            AppLog.Info($"[窗口] 边缘缩放代理已安装（子窗口句柄 0x{child.ToInt64():X}）");
+
+            // 首次安装成功后启动看门狗：定时核对子窗口句柄是否仍一致
+            StartResizeBorderWatchdog();
         }
         catch (Exception ex)
         {
             AppLog.Warn($"[窗口] 安装边缘缩放代理失败（已忽略）：{ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 启动边缘缩放代理的看门狗定时器（每 5 秒核对一次子窗口句柄）。
+    /// </summary>
+    private void StartResizeBorderWatchdog()
+    {
+        try
+        {
+            if (_resizeBorderWatchdog is not null)
+            {
+                return;
+            }
+
+            _resizeBorderWatchdog = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(5),
+            };
+            _resizeBorderWatchdog.Tick += (_, _) => EnsureResizeBorder();
+            _resizeBorderWatchdog.Start();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"[窗口] 启动边缘缩放看门狗失败（已忽略）：{ex.Message}");
         }
     }
 
@@ -1256,6 +1377,10 @@ public partial class MainWindow : Window, IShellWindowActions
 
     protected override void OnClosed(EventArgs e)
     {
+        // 停止看门狗，避免窗口销毁后还在轮询子窗口句柄
+        _resizeBorderWatchdog?.Stop();
+        _resizeBorderWatchdog = null;
+
         // 解绑消息通道，避免窗口关闭后 WebView2 仍在回调
         _eventHub.Detach();
 

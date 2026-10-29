@@ -107,6 +107,32 @@ function toggleLocale(): void {
 /** 窗口是否已最大化（决定第二个按钮画「最大化」还是「还原」） */
 const isMaximized = ref(false);
 
+/**
+ * 字号下拉的可见性（受控）：用于支持 Esc 关闭。
+ *
+ * 🔴 el-dropdown 默认不响应 Esc（只有 popper 获得焦点时才会关），
+ *    用户点开幕后按 Esc 通常没反应。这里用 v-model:visible 接管，
+ *    全局 keydown 监听 Esc → 关掉所有已打开的下拉。
+ */
+const fontDropdownVisible = ref(false);
+
+/** 主题卡片面板的可见性（受控）：同样支持 Esc 关闭 */
+const themePanelVisible = ref(false);
+
+/**
+ * 全局 Esc 监听：关掉所有页眉里打开的下拉 / 面板。
+ *
+ * 🔴 挂在 window 上而不是组件根元素：下拉的 popper 是 teleport 到 body 的，
+ *    组件内的 keydown 收不到它的按键；window 级监听才能覆盖。
+ */
+function onGlobalKeydown(event: KeyboardEvent): void {
+  if (event.key !== "Escape") return;
+  if (!fontDropdownVisible.value && !themePanelVisible.value) return;
+
+  fontDropdownVisible.value = false;
+  themePanelVisible.value = false;
+}
+
 /** 窗口按钮的语义标签（读屏 + tooltip） */
 const maximizeLabel = computed(() =>
   isMaximized.value ? t("shell.native.restore") : t("shell.native.maximize"),
@@ -182,11 +208,16 @@ onMounted(async () => {
       isMaximized.value = payload.isMaximized;
     },
   );
+
+  // Esc 关闭页眉下拉（字号 / 主题面板）
+  window.addEventListener("keydown", onGlobalKeydown);
 });
 
 onBeforeUnmount(() => {
   unsubscribe?.();
   unsubscribe = null;
+
+  window.removeEventListener("keydown", onGlobalKeydown);
 });
 </script>
 
@@ -241,6 +272,7 @@ onBeforeUnmount(() => {
             :width="252"
             trigger="click"
             popper-class="yd-theme-panel"
+            v-model:visible="themePanelVisible"
           >
             <template #reference>
               <button
@@ -295,7 +327,11 @@ onBeforeUnmount(() => {
             </div>
           </el-popover>
 
-          <el-dropdown trigger="click" @command="onFontCommand">
+          <el-dropdown
+            trigger="click"
+            @command="onFontCommand"
+            v-model:visible="fontDropdownVisible"
+          >
             <button
               type="button"
               class="titlebar__btn titlebar__btn--tool"

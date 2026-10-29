@@ -59,6 +59,16 @@ internal sealed class ChildResizeBorder : IDisposable
 
     private bool _disposed;
 
+    /// <summary>
+    /// 代理所附着的子窗口句柄（用于宿主侧检测「子窗口是否被重建」）。
+    /// </summary>
+    public IntPtr ChildHandle => _child;
+
+    /// <summary>
+    /// 代理是否仍有效（未 Dispose 且原始过程已记录）。
+    /// </summary>
+    public bool IsValid => !_disposed && _original != IntPtr.Zero;
+
     private ChildResizeBorder(Window window, IntPtr child, int borderDip)
     {
         _window = window;
