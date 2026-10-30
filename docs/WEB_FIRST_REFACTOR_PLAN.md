@@ -2,7 +2,8 @@
 
 > 状态：**方案已定稿，暂不执行**（先完成 `TOOL_EXPANSION_PLAN.md` 剩余项）。
 > 目标：把「核心逻辑本就在前端、只是 IO 借了宿主」的页面解耦出来，使这些工具能在浏览器独立运行，业务改动不再依赖 exe 重发。
-> 数据来源：`Yuandl.Web/src` 全量扫描（190 个页面 / 394 个宿主方法），2026-10-29。
+> 数据来源：`Yuandl.Web/src` 全量扫描，2026-10-29 首扫（190 页 / 394 个宿主方法）；**2026-10-30 复扫**，覆盖 P0~P11 新增页面（全站约 200 页，A 档 53 → 78，其中 Vault 复扫后移入 C 档）。
+> 复扫口径：候选页逐一统计 `hostApi.*` 调用 + `@/api/host` 具名域导入（GitReview 用独立 `gitReview` 域、VideoLink 用 `video` 域，第一遍只扫 `hostApi.` 前缀会漏，已补）；存疑方法逐一核对宿主实现（SignatureService / WebServerConfigService / GitHealthService / SecretVaultService 等）。
 
 ## 1. 判断口径
 
@@ -16,7 +17,7 @@
 
 **硬前提**：WebView2 需放行一次 File System Access 权限（`PermissionRequested` → `COREWEBVIEW2_PERMISSION_KIND_FILE_READ_WRITE`，约 10 行）。宿主前端本身跑在 `https://app.yuandl` 虚拟主机下，已满足安全上下文，`navigator.clipboard`、`showSaveFilePicker`、`showDirectoryPicker` 均可用。这是宿主配置，不是桥接。
 
-## 2. A 档：可无损纯前端化（53 页）
+## 2. A 档：可无损纯前端化（78 页）
 
 | 组 | 页面 | 现在状态 | 纯前端后状态 |
 | --- | --- | --- | --- |
@@ -27,12 +28,16 @@
 | 表格 / 文档（3） | Excel、IcoConverter、PdfToolbox | 解析在前端，读写走宿主 | SheetJS 与自写解析本就在前端；IO 换浏览器。IcoConverter 的「输出是否已存在」检查改为直接覆盖 |
 | SQL / ER（1） | SqlEr | 只差导出文件 | 同上 |
 | 小工具（6） | NumberBase、HttpHeaders、HttpMessage、CronParser、DateCalc、UrlParser | 只有剪贴板 | `navigator.clipboard`，无差异 |
-| 本地存储（4） | AiPromptLibrary、Bookmark、ColorView | `data.*` 走宿主 SQLite | IndexedDB：省掉跨进程 IPC，读写更快，数据仍在本机 |
+| 本地存储（3） | AiPromptLibrary、Bookmark、ColorView | `data.*` 走宿主 SQLite | IndexedDB：省掉跨进程 IPC，读写更快，数据仍在本机。🔴 原稿此组写 4 个但漏列名字（指 Vault）；复扫确认 Vault 走宿主 DPAPI 加密（`CryptProtectData`），安全边界不可等价 → **移入 C 档** |
 | 验签（1） | JwtVerify | 验签逻辑本就在前端，只用剪贴板 | 仅换剪贴板实现 |
+| **CSS / 前端生成器（15，2026-10-30 复扫新增，零宿主依赖）** | CssUnits、Tailwind、BoxShadow、CssLayout、Easing、HtmlToMd、MdToc、MediaQuery、Toml、CurlConvert、SshConfig、GitCommand、LintConfig、A11yColor、SqlIn | **已经是纯前端**（全文件无 `hostApi` 调用） | 无需改造，仅需纳入能力层切换的回归范围 |
+| **配置 / 文本生成（8，复扫新增，仅文件 IO / 剪贴板）** | DevConfigGen、DockerCompose、EnvConfig、ViteConfig、HtmlFormat、Favicon、Srcset、SmartPaste | 生成 / 解析在前端；只有 `pickSave`+`writeText`、`readBase64`/`writeBase64`、剪贴板 | 同上 IO 等价替换。Favicon 的「打开输出目录」（`native.openPath`）改为逐文件 `<a download>` |
+| **单文件二进制（1，复扫新增）** | HexViewer | 宿主 `FileStream` 分块读 + 分块搜索 | `File.slice()` 逐块读完全等价（同量级 IO），搜索逻辑已在前端 |
+| **签名 / JWT 签发（2，复扫新增）** | Signature、JwtIssue | 宿主 `RSA.Create` / `ECDsa.Create` 生成密钥对与签名（PKCS#8 / SPKI 导出） | WebCrypto `subtle`（RS256/PS256/ES256）完全等价；密钥格式用 `exportKey('pkcs8'/'spki')` 对齐，需一轮格式回归 |
 
 **共同特征**：宿主对它们只提供「文件对话框 + 剪贴板 + 一张表」，没有任何原生算法。
 
-## 3. B 档：能纯前端，但存在轻微退化（7 页）
+## 3. B 档：能纯前端，但存在轻微退化（12 页）
 
 | 页面 | 现在状态 | 纯前端后 | 退化点 |
 | --- | --- | --- | --- |
@@ -43,6 +48,11 @@
 | ClipboardManager（剪贴板历史） | 宿主静默读剪贴板（含图片） | `navigator.clipboard.read()` | 必须用户点击授权，无法后台静默采集 |
 | HashList（目录哈希） | 宿主递归扫目录 | 选目录后前端遍历 | 选不了盘根；大目录遍历更慢 |
 | ViteScaffold（一键搭建） | 宿主写骨架 + 跑 install | 前端写骨架（`showDirectoryPicker`）/ zip 兜底；install 生成 `setup.cmd` | 不能自动装依赖，需双击脚本一次 |
+| **BundleAnalyzer（复扫新增）** | 宿主递归统计 node_modules 体积 | 选目录后前端 `showDirectoryPicker` 递归 `File` 遍历 | 选不了盘根；万级文件遍历明显更慢（主线程需分批） |
+| **DepTree（复扫新增）** | 宿主读 node_modules 构建依赖树 | 同上，读 package.json 递归组装 | 同上 |
+| **LicenseList（复扫新增）** | 宿主递归扫目录读 LICENSE | 同上 | 同上 |
+| **SecretScan（复扫新增）** | 宿主递归扫目录匹配密钥模式 | 同上，流式分块读文本 | 同上；敏感内容不建议过浏览器内存，需评估 |
+| **LogTimeline（复扫新增）** | 解析器（ISO/log4j/CLF/syslog/epoch/IIS 多格式）在宿主 C# | 需把解析器**移植**为前端 utils（纯文本算法，可等价） | 不是「只换 IO」——要重写解析器；数百 MB 日志 JS 解析更慢 |
 
 ## 4. C 档：不建议改
 
@@ -55,10 +65,15 @@
 | 系统 / 网络 / 数据库 | 进程、服务、注册表、句柄、窗口、计划任务、启动项、优化、ADB、SSH、串口、Socket 服务端、MQTT、端口、Redis、DB 直连、Hosts | 无 Win32、无原始 socket、无进程 |
 | 整盘文件操作 | DiskUsage、DuplicateFiles、JunkCleaner、FileLock、FileSearch、FileTime、BatchRename | 只能读用户手选目录，不能写 / 改属性 |
 | 证书解析 | Certificate（PEM / DER） | ASN.1 解析器工作量大，且扫系统证书库不可替代，收益不成比例 |
+| **AI 助手（复扫新增）** | AiCodeReview、AiDiagnose、AiExplain、AiRegex、AiSqlOptimize | LLM 走 `hostApi.ai` 宿主代理（Key 管理 + 本地模型探测）；主流 LLM API 不允许浏览器 CORS 直连，同 ApiClient 理由 |
+| **系统探测（复扫新增）** | EventLog（Win32 事件日志）、Runtimes（运行时/PATH 探测）、WebServerConfig（探测本机 nginx + `nginx -t` 子进程校验） | 无 Win32、无进程/环境探测；WebServerConfig 的配置**生成**部分虽可纯前端，但校验能力是页面核心 |
+| **Git 深度工具（复扫新增）** | GitReview（git 命令 + 仓库就地写）、GitHealth（.git packfile/zlib 自解析，不用 git 命令） | 前端无法跑 git；GitHealth 的 packfile 解析移植成本不成比例 |
+| **密码库（复扫新增）** | Vault | 宿主 DPAPI 加密存储（`CryptProtectData`），换 WebCrypto 后密钥生命周期与保护边界完全不同，非无损 |
+| **媒体（复扫新增）** | GifFrames（OpenCvSharp 原生解码/合成）、VideoLink（yt-dlp 子进程解析直链） | 同 FFConverter / 外部进程理由 |
 
 ## 5. 实施方案
 
-### 第一批：能力层 + 53 页（收益最大）
+### 第一批：能力层 + 78 页（收益最大）
 
 新增 `Yuandl.Web/src/api/web/`：
 
@@ -71,13 +86,13 @@
 页面侧只替换 import 与调用点，算法、模板、UI 一行不动。
 
 **收益**：
-- 53 页（28%）可在浏览器独立运行，可做在线版试用；
-- `file` 域 12 个方法、`data` 域 6 个方法、剪贴板 4 个方法在**页面侧全部退役**；
+- 78 页（约 39%）可在浏览器独立运行，可做在线版试用；
+- `file` 域 12 个方法、`data` 域 6 个方法、剪贴板 4 个方法、`native.signature*`/`jwtSign` 等在**页面侧全部退役**；
 - 业务逻辑改动不再依赖 exe 重发。
 
-**代价**：WebView2 放行一次权限；53 页逐页回归。
+**代价**：WebView2 放行一次权限；78 页逐页回归。
 
-**推进方式**：先落能力层 + 3 个样板页（JsonFormat 文本类 / Excel 二进制类 / Bookmark 存储类），验证通过后批量推剩余 50 页。
+**推进方式**：先落能力层 + 3 个样板页（JsonFormat 文本类 / Excel 二进制类 / Bookmark 存储类），验证通过后批量推剩余 75 页。其中复扫新增的 15 页「天然零依赖」页面只需回归确认，无改造量；Signature/JwtIssue 是唯一换算法实现（WebCrypto）的，单独一批做格式回归。
 
 ### 第二批：Vite 搭建器纯前端化（1 页）
 
@@ -86,7 +101,7 @@
 - 安装：生成 `setup.cmd` / `setup.sh`（`git init && npm install && npm run dev`）；
 - 宿主只保留可选的「执行 install」调用，服务侧代码从约 700 行降到几十行。
 
-**不做**：B 档其余 6 页（批量目录写、剪贴板后台采集、目录递归哈希）保持宿主；C 档全部不动。
+**不做**：B 档其余 11 页（批量目录写、剪贴板后台采集、目录递归哈希/扫描、日志解析器移植）保持宿主；C 档全部不动。
 
 ## 6. 风险与对策
 
@@ -95,7 +110,7 @@
 | `showSaveFilePicker` 在 WebView2 中被权限事件拦住 | 宿主加 `PermissionRequested` 放行；前端能力探测失败即回退宿主 |
 | 纯浏览器环境（非 WebView2）无 File System Access | 降级为 `<a download>`，并在 UI 提示「已下载到默认下载目录」 |
 | IndexedDB 与宿主 SQLite 数据不互通 | 首次读取时若宿主可用则一次性迁移；两套 ID 生成规则保持一致 |
-| 53 页同时改动回归面大 | 分批合并，每批跑门禁 + vue-tsc + 构建 + 抽页 UI 验证 |
+| 78 页同时改动回归面大 | 分批合并，每批跑门禁 + vue-tsc + 构建 + 抽页 UI 验证 |
 | 拖拽路径依赖宿主（`CoreWebView2File.Path`） | 纯前端只取 `File` 对象，不依赖绝对路径 |
 
 ## 7. 验收口径
