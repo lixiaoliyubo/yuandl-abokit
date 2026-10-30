@@ -15,9 +15,9 @@
  * （`ImgSource` 列是 `varchar(255)`，塞不下 PNG 的 Base64）——
  * 本页的所有 `imgSource`（模型里的）都是**内存里的 Base64**，落库用的是 `imgPath`（相对路径）。
  */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { Delete, DocumentChecked, Picture, Refresh, VideoCamera } from "@element-plus/icons-vue";
+import { Delete, DocumentChecked, Picture } from "@element-plus/icons-vue";
 import { ElMessage, ElNotification } from "element-plus";
 import { HostCallError } from "@/api/host";
 import { APP_TABLES, nowLocalIso } from "@/api/appData";
@@ -28,11 +28,7 @@ import {
   barcodeGenerate,
   barcodeReadImage,
   barcodeStoreImage,
-  cameraDevices,
-  cameraStart,
-  cameraStop,
   dataStore,
-  onCameraFrame,
   pickOpen,
   pickSave,
   readBase64,
@@ -60,7 +56,7 @@ import {
   type BarcodeModel,
   type BarcodeTab,
 } from "@/utils/barcode";
-import type { BarcodeCameraFramePayload, BarcodeInfoDto } from "@/types/host";
+import type { BarcodeInfoDto } from "@/types/host";
 import { usePageLoading } from '@/composables/usePageLoading'
 defineOptions({ name: "encoding-qrcode" });
 
@@ -558,108 +554,16 @@ async function decode(): Promise<void> {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 摄像头                                                                      */
-/* -------------------------------------------------------------------------- */
-
-const cameras = ref<string[]>([]);
-const cameraIndex = ref(0);
-const cameraRunning = ref(false);
-const camFrame = ref<string | null>(null);
-
-let unsubscribeFrame: (() => void) | null = null;
-
-/** 「刷新摄像头」（转录旧 `OnReloadCaptureDevice`；宿主侧返回的是 OpenCV 后端名而非设备名） */
-async function reloadCameras(): Promise<void> {
-  try {
-    const result = await cameraDevices();
-    cameras.value = result.devices ?? [];
-    if (cameras.value.length === 0) {
-      ElNotification.warning({
-        title: t(BARCODE_MESSAGE_KEYS.tipTitle),
-        message: t(BARCODE_MESSAGE_KEYS.noCameraFound),
-      });
-    } else if (cameraIndex.value >= cameras.value.length) {
-      cameraIndex.value = 0;
-    }
-  } catch (cause: unknown) {
-    notify(cause, "pages.qrCode.action.reloadCamera");
-  }
-}
-
-/** 开 / 关摄像头（转录旧 `OnToggleCapture`） */
-async function toggleCamera(): Promise<void> {
-  if (cameraRunning.value) {
-    await stopCamera();
-    return;
-  }
-
-  // 下拉框没选时 index 为 -1
-  if (cameraIndex.value < 0) {
-    ElNotification.warning({
-      title: t(BARCODE_MESSAGE_KEYS.errorTitle),
-      message: t(BARCODE_MESSAGE_KEYS.noCameraSelected),
-    });
-    return;
-  }
-
-  try {
-    await cameraStart(cameraIndex.value);
-    cameraRunning.value = true;
-  } catch (cause: unknown) {
-    const code =
-      cause instanceof HostCallError ? cause.code : "";
-    if (code === "CameraUnavailable") {
-      // 浏览器侧的 `getUserMedia` 被拒（权限 / 占用）也归到这里 —— 用户看到的是同一句话
-      ElNotification.error({
-        title: t(BARCODE_MESSAGE_KEYS.cameraOpenFailedTitle),
-        message: t(BARCODE_MESSAGE_KEYS.cameraOpenFailed),
-      });
-      return;
-    }
-
-    notify(cause, "pages.qrCode.action.openCamera");
-  }
-}
-
-/** 停止摄像头。 */
-async function stopCamera(): Promise<void> {
-  try {
-    await cameraStop();
-  } catch {
-    // 关不掉就当关掉了；页面卸载时能力层还会兜底
-  } finally {
-    cameraRunning.value = false;
-    camFrame.value = null;
-  }
-}
-
-/** 响应摄像头帧（宿主推帧与浏览器抽帧走同一个回调）。 */
-function handleCameraFrame(payload: BarcodeCameraFramePayload): void {
-  camFrame.value = `data:image/jpeg;base64,${payload.base64}`;
-}
-
-/* -------------------------------------------------------------------------- */
 /* 生命周期                                                                    */
 /* -------------------------------------------------------------------------- */
 
-watch(activeTab, async (tab, previous) => {
-  // 切到识别页签时先刷新摄像头
-  if (tab === "az" && previous !== "az") {
-    await reloadCameras();
-  }
-  // 🔴 资源收尾：离开识别页签就停采集，
-  // 不然摄像头会一直亮着、帧还在往一个看不见的预览区推
-  if (previous === "az" && tab !== "az" && cameraRunning.value) {
-    await stopCamera();
-  }
+watch(activeTab, async () => {
   await loadRows();
 });
 
 const { pageLoading, markLoaded } = usePageLoading()
 onMounted(async () => {
   try {
-    unsubscribeFrame = onCameraFrame(handleCameraFrame);
-
     try {
       const catalog = await barcodeFormats();
       formats.value = catalog.formats;
@@ -672,12 +576,6 @@ onMounted(async () => {
   } finally {
     markLoaded()
   }
-});
-
-onBeforeUnmount(async () => {
-  unsubscribeFrame?.();
-  unsubscribeFrame = null;
-  if (cameraRunning.value) await stopCamera();
 });
 
 /* 模板用的只读别名 */
@@ -1066,60 +964,6 @@ const qrBackground = bindColor(qrModel.value, "background");
       <!-- ══════════════════════════ 识别(条形码/二维码) ══════════════════════════ -->
       <el-tab-pane :label="t(BARCODE_TAB_LABEL_KEYS[2])" name="az" lazy>
         <div class="decode-grid">
-          <div class="decode-left">
-            <el-card
-              shadow="never"
-              :header="t('pages.qrCode.cameraTitle')"
-              class="camera-card"
-            >
-              <div class="camera-row">
-                <el-select
-                  v-model="cameraIndex"
-                  class="camera-select"
-                  :placeholder="t('pages.qrCode.cameraPlaceholder')"
-                  :disabled="cameras.length === 0"
-                >
-                  <el-option
-                    v-for="(name, index) in cameras"
-                    :key="index"
-                    :value="index"
-                    :label="name"
-                  />
-                </el-select>
-                <el-button :icon="Refresh" @click="reloadCameras">{{
-                  t("pages.qrCode.btnReloadCamera")
-                }}</el-button>
-                <el-button
-                  :type="cameraRunning ? 'danger' : 'success'"
-                  :icon="VideoCamera"
-                  @click="toggleCamera"
-                >
-                  {{
-                    cameraRunning
-                      ? t("pages.qrCode.btnCloseCamera")
-                      : t("pages.qrCode.btnOpenCamera")
-                  }}
-                </el-button>
-              </div>
-            </el-card>
-
-            <el-card
-              shadow="never"
-              :header="t('pages.qrCode.cameraPreviewTitle')"
-              class="camera-preview"
-            >
-              <img
-                v-if="camFrame"
-                :src="camFrame"
-                class="cam-frame"
-                :alt="t('pages.qrCode.altCameraFrame')"
-              />
-              <span v-else class="preview-empty">{{
-                t("pages.qrCode.cameraOff")
-              }}</span>
-            </el-card>
-          </div>
-
           <div class="decode-right">
             <el-card
               shadow="never"
@@ -1422,12 +1266,11 @@ const qrBackground = bindColor(qrModel.value, "background");
 .decode-grid {
   height: 100%;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: minmax(0, 1fr) minmax(140px, 32%);
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr);
   gap: 10px;
 }
 
-.decode-left,
 .decode-right {
   display: flex;
   flex-direction: column;
@@ -1435,7 +1278,6 @@ const qrBackground = bindColor(qrModel.value, "background");
   min-height: 0;
 }
 
-.camera-card :deep(.el-card__body),
 .decode-card :deep(.el-card__body) {
   padding: 12px 16px;
 }
@@ -1445,29 +1287,10 @@ const qrBackground = bindColor(qrModel.value, "background");
   align-items: center;
   gap: 10px;
 
-  .el-input,
-  .camera-select {
+  .el-input {
     flex: 1;
     min-width: 0;
   }
-}
-
-.camera-preview {
-  flex: 1;
-  min-height: 0;
-
-  :deep(.el-card__body) {
-    height: calc(100% - 40px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-}
-
-.cam-frame {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
 }
 
 .decode-image {

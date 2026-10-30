@@ -272,17 +272,6 @@ public static class HostMessageNames
     public const string ChatDone = "chat.done";
 
     /// <summary>
-    /// 宿主回推：摄像头实时预览的一帧画面。
-    /// payload: <c>{ base64, width, height }</c>（<c>base64</c> 是 <b>JPEG</b>，见 <c>CameraFramePayload</c>）。
-    /// </summary>
-    /// <remarks>
-    /// 按约 5 fps（每帧间隔 200 ms）推送，页面直接把它塞进 <c>&lt;img src="data:image/jpeg;base64,…"&gt;</c>。
-    /// 与取色的 <see cref="ColorPickerColor"/> 同类：属于**过程**通知，页面不在前台时丢弃没有任何副作用。
-    /// ⚠️ 摄像头<b>只预览不识别</b>，这条消息只承载画面，不含识别结果。
-    /// </remarks>
-    public const string BarcodeCameraFrame = "barcode.camera.frame";
-
-    /// <summary>
     /// 宿主回推：GIF 录制会话的状态变化。
     /// payload: <c>{ active, phase, frameCount, elapsedSeconds, regionWidth, regionHeight }</c>。
     /// </summary>

@@ -173,11 +173,6 @@ export const HostMessageNames = {
   /** 宿主回推：AI 工具一次调用失败。payload: `AiFailedPayload` */
   AiFailed: "ai.failed",
   /**
-   * 宿主回推：摄像头实时预览的一帧。payload: `BarcodeCameraFramePayload`
-   * （`base64` 是 **JPEG**，不是 PNG —— 预览帧走 JPEG 的理由见 C# `BarcodeImageCodec.ToJpegBase64`）。
-   */
-  BarcodeCameraFrame: "barcode.camera.frame",
-  /**
    * 宿主回推：GIF 录制会话的状态变化。payload: `GifStatePayload`
    * （"框选了多大一块""开始录了""暂停了""录到第几帧"这些**过程**事实）
    */
@@ -817,19 +812,6 @@ export interface AiFailedPayload {
   messageKey: string;
   /** 上游错误原文或本地说明，可能为空 */
   detail: string;
-}
-
-/**
- * `barcode.camera.frame` 的负载（C# `CameraFramePayload`）。
- *
- * 约 5 fps（帧间隔 200 ms）。
- * 页面直接拼成 `data:image/jpeg;base64,…` 塞进 `<img>` 即可。
- */
-export interface BarcodeCameraFramePayload {
-  /** **JPEG** 的 Base64（预览专用；生成/识别/落盘仍是 PNG） */
-  base64: string;
-  width: number;
-  height: number;
 }
 
 /**

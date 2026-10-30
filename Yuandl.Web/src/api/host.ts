@@ -3212,40 +3212,6 @@ export const hostApi = {
   },
 
   /**
-   * 摄像头（QRCodePage「识别」页签）—— 设备枚举与实时预览。
-   *
-   * 采集走 OpenCV 原生 `VideoCapture`，帧经 `barcode.camera.frame` 回推（约 5 fps）。
-   *
-   * ⚠️ 摄像头**只预览、不识别**。
-   * ⚠️ 设备名是 OpenCV 的**后端名**（`MSMF` / `DSHOW`）而非设备友好名；
-   * 页面用**下标**做实际选择。
-   */
-  camera: {
-    /** 枚举可用摄像头（「刷新摄像头」）；没有设备时 `devices` 为空数组 */
-    async devices(): Promise<{ devices: string[] }> {
-      return invokeDomain<{ devices: string[] }>("native", "CameraDevices");
-    },
-
-    /**
-     * 打开指定下标的摄像头并开始推帧。
-     *
-     * 失败时抛 `HostCallError`：`code = NoDeviceSelected` 表示没选设备
-     * （`message` 为「请选选择一个摄像头设备」），
-     * `code = CameraUnavailable` 表示打不开（`message` 为「摄像头故障」）。
-     */
-    async start(deviceIndex: number): Promise<{ started: boolean }> {
-      return invokeDomain<{ started: boolean }>("native", "CameraStart", [
-        String(deviceIndex),
-      ]);
-    },
-
-    /** 停止采集并释放设备；幂等（没在跑时 `stopped: false`，不报错） */
-    async stop(): Promise<{ stopped: boolean }> {
-      return invokeDomain<{ stopped: boolean }>("native", "CameraStop");
-    },
-  },
-
-  /**
    * GIF 录制（GifGather 页）—— 屏幕选区覆盖层 + 逐帧编码。
    *
    * 🔴 **为什么整条链路在宿主**：屏幕捕获（屏幕 DC 上的 `StretchBlt`）、全屏覆盖层、

@@ -474,13 +474,11 @@ public partial class App : Application
 
         // 取色会改注册表里的系统光标，且装了全局鼠标钩子 —— 必须在窗口/进程消失之前收干净，
         // 否则光标会一直停在吸管形态（重启前用户自己都改不回来）
-        // 摄像头采集线程持有原生设备句柄，同理必须显式释放（否则指示灯长亮、别的程序打不开）
         if (_windows is not null)
         {
             foreach (MainWindow window in _windows.Windows)
             {
                 window.ShutdownColorPicker();
-                window.ShutdownCamera();
                 window.ShutdownMouseKey();
             }
         }

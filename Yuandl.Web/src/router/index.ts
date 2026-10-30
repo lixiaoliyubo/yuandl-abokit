@@ -102,7 +102,7 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'encodingSignature', icon: 'Key' },
   },
   {
-    // 生成/识别/摄像头全在宿主（ZXing + OpenCvSharp），纯逻辑与文案在 utils/barcode.ts
+    // 生成/识别全前端（bwip-js + zxing-wasm，见 api/web/barcode.ts）；历史行关联宿主图片仓库
     path: '/encoding/qrcode',
     name: 'encoding-qrcode',
     component: () => import('@/views/encoding/QRCodeView.vue'),

@@ -76,8 +76,8 @@
     -->
     <PackageReference Include="System.Drawing.Common" Version="8.0.10" />
     <!--
-      摄像头（OpenCvSharp）与音乐播放（NAudio / TagLibSharp）的依赖已随服务迁到
-      Yuandl.Services / Yuandl.Services.Desktop，宿主不再直接引用。
+      音乐播放（NAudio / TagLibSharp）的依赖已随服务迁到 Yuandl.Services.Desktop，宿主不再直接引用。
+      🔴 摄像头（OpenCvSharp）已整个删除：仅服务二维码页摄像头预览，功能下线（2026-10-31）。
     -->
     <!--
       日志（方案第 17 条）：全仓日志统一走 NLog —— 文件按天滚动、异常带堆栈。

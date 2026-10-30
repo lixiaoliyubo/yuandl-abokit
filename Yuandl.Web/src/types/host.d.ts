@@ -2602,7 +2602,7 @@ export interface ApiWebSocketState {
 }
 
 // ---------------------------------------------------------------------------
-// 二维码 / 条形码（QRCodeView）—— 与 hostApi.barcode / hostApi.camera 一一对应
+// 二维码 / 条形码（QRCodeView）—— 与 hostApi.barcode 一一对应
 // ---------------------------------------------------------------------------
 
 /**
@@ -2694,13 +2694,6 @@ export interface BarcodeDecodeResultDto {
   /** 未识别出时为空串 */
   text: string;
   /** 源图的 PNG Base64 */
-  base64: string;
-  width: number;
-  height: number;
-}
-
-/** `barcode.camera.frame` 的负载（预览帧，JPEG） */
-export interface BarcodeCameraFramePayload {
   base64: string;
   width: number;
   height: number;

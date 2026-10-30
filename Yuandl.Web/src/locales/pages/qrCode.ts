@@ -55,14 +55,6 @@ const zh = {
   colDecodedType: "识别类型",
   colBackground: "背景色",
   colForeground: "前景色",
-  cameraTitle: "摄像头",
-  cameraPlaceholder: "未找到摄像头",
-  btnReloadCamera: "刷新摄像头",
-  btnOpenCamera: "打开摄像头",
-  btnCloseCamera: "关闭摄像头",
-  cameraPreviewTitle: "图片预览",
-  altCameraFrame: "摄像头预览",
-  cameraOff: "未开启摄像头",
   decodeTitle: "图片识别",
   placeholderNoImage: "尚未选择图片",
   btnDecode: "解析",
@@ -97,10 +89,6 @@ const zh = {
     needSelectRow: "请先选中一条数据.",
     needSelectImage: "请先选择一张图片.",
     decodeNotFound: "未能识别出条码内容，请换一张更清晰或对比度更高的图片。",
-    noCameraFound: "选择的摄像头不存在，请刷新重新获取摄像头！",
-    noCameraSelected: "请选选择一个摄像头设备",
-    cameraOpenFailedTitle: "摄像头打不开",
-    cameraOpenFailed: "摄像头故障",
     badColor: "无法识别的颜色值：{value}",
     badColorEmpty: "无法识别的颜色值：（空）",
     emptyFormat: "记录里的条码格式为空，无法回填。",
@@ -113,8 +101,6 @@ const zh = {
     loadImage: "加载图片",
     uploadLogo: "上传Logo",
     decode: "识别条码",
-    reloadCamera: "刷新摄像头",
-    openCamera: "打开摄像头",
     loadFormats: "加载格式清单",
   },
   err: {
@@ -125,7 +111,6 @@ const zh = {
     imageSourceRequired: "请提供图片路径或 Base64 图片数据",
     imagePathRequired: "图片路径不能为空",
     savePathRequired: "请选择保存路径",
-    cameraFault: "摄像头故障",
   },
 } as const;
 
@@ -137,7 +122,7 @@ const en: PageMessages<typeof zh> = {
   },
   bridgeTitle: "The host bridge is unavailable",
   bridgeDescNative:
-    "Rendering, recognizing and the camera all need the native bridge — please open this page in the desktop app.",
+    "Rendering and recognizing need the native bridge — please open this page in the desktop app.",
   bridgeDescFile:
     "Picking an image and saving need the file bridge — please open this page in the desktop app.",
   paramsTitleBar: "Barcode parameters",
@@ -170,14 +155,6 @@ const en: PageMessages<typeof zh> = {
   colDecodedType: "Recognized type",
   colBackground: "Background",
   colForeground: "Foreground",
-  cameraTitle: "Camera",
-  cameraPlaceholder: "No camera found",
-  btnReloadCamera: "Reload cameras",
-  btnOpenCamera: "Open camera",
-  btnCloseCamera: "Close camera",
-  cameraPreviewTitle: "Image preview",
-  altCameraFrame: "Camera preview",
-  cameraOff: "The camera is not open",
   decodeTitle: "Image recognition",
   placeholderNoImage: "No image selected yet",
   btnDecode: "Decode",
@@ -214,11 +191,6 @@ const en: PageMessages<typeof zh> = {
     needSelectImage: "Please select an image first.",
     decodeNotFound:
       "No barcode content could be recognized — please try a sharper or higher-contrast image.",
-    noCameraFound:
-      "The selected camera does not exist, please reload the camera list!",
-    noCameraSelected: "Please select a camera device",
-    cameraOpenFailedTitle: "The camera cannot be opened",
-    cameraOpenFailed: "Camera failure",
     badColor: "Unrecognized colour value: {value}",
     badColorEmpty: "Unrecognized colour value: (empty)",
     emptyFormat:
@@ -232,8 +204,6 @@ const en: PageMessages<typeof zh> = {
     loadImage: "Loading the image",
     uploadLogo: "Uploading the logo",
     decode: "Recognizing the barcode",
-    reloadCamera: "Reloading the cameras",
-    openCamera: "Opening the camera",
     loadFormats: "Loading the format list",
   },
   err: {
@@ -244,7 +214,6 @@ const en: PageMessages<typeof zh> = {
     imageSourceRequired: "Provide an image path or Base64 image data",
     imagePathRequired: "The image path cannot be empty",
     savePathRequired: "Choose a save path",
-    cameraFault: "Camera failure",
   },
 };
 

@@ -306,15 +306,6 @@ public partial class MainWindow : Window, IShellWindowActions
     internal void ShutdownColorPicker() => _nativeBridge?.ShutdownColorPicker();
 
     /// <summary>
-    /// 收尾本窗口的摄像头采集会话（应用退出路径调用）。
-    /// </summary>
-    /// <remarks>
-    /// 🔴 采集线程持有摄像头原生句柄，不显式释放的话进程退出后指示灯还会亮着、
-    /// 别的程序也打不开摄像头，直到驱动超时回收。
-    /// </remarks>
-    internal void ShutdownCamera() => _nativeBridge?.ShutdownCamera();
-
-    /// <summary>
     /// 收尾本窗口的键鼠录制会话（应用退出路径调用）。
     /// </summary>
     /// <remarks>
