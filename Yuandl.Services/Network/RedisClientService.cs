@@ -101,7 +101,7 @@ public static class RedisClientService
             latencyMs = pong.TotalMilliseconds;
             RedisResult size = await db.ExecuteAsync("DBSIZE").ConfigureAwait(false);
             keyCount = size.IsNull ? 0 : (long)size;
-            version = await ReadServerVersionAsync(multiplexer).ConfigureAwait(false);
+            version = await ReadServerVersionAsync(db).ConfigureAwait(false);
         }
         catch (RedisException ex)
         {
@@ -310,32 +310,35 @@ public static class RedisClientService
     /// <summary>
     /// 读服务端版本（INFO server 里的 redis_version）。
     /// </summary>
-    /// <param name="multiplexer">连接。</param>
+    /// <param name="database">数据库句柄。</param>
     /// <returns>版本号；读不到返回空串。</returns>
-    private static async Task<string> ReadServerVersionAsync(ConnectionMultiplexer multiplexer)
+    /// <remarks>
+    /// INFO 在 StackExchange.Redis 中被列为 admin 命令，<c>IServer.InfoAsync</c> 会在
+    /// <c>AllowAdmin = false</c> 时被客户端直接拦截（"admin mode is enabled: INFO"）。
+    /// 这里改走原始 <c>ExecuteAsync</c>：不经过客户端 admin 检查；若服务端 ACL 真禁了
+    /// INFO，也只返回错误回复而非异常，版本号静默降级为空。
+    /// </remarks>
+    private static async Task<string> ReadServerVersionAsync(IDatabase database)
     {
         try
         {
-            var server = multiplexer.GetServer(multiplexer.GetEndPoints()[0]);
-            if (!server.IsConnected)
+            RedisResult raw = await database.ExecuteAsync("INFO", "server").ConfigureAwait(false);
+            if (raw.IsNull || raw.Type != ResultType.BulkString)
             {
                 return string.Empty;
             }
 
-            foreach (IGrouping<string, string> group in await server.InfoAsync("server").ConfigureAwait(false))
+            foreach (string line in raw.ToString().Split('\n'))
             {
-                foreach (string line in group)
+                if (line.StartsWith("redis_version:", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (line.StartsWith("redis_version:", StringComparison.OrdinalIgnoreCase))
-                    {
-                        return line["redis_version:".Length..].Trim();
-                    }
+                    return line["redis_version:".Length..].Trim();
                 }
             }
         }
-        catch (RedisException)
+        catch (Exception)
         {
-            // ACL 禁止 INFO：不影响基本调试
+            // 版本号只是展示信息，任何失败都不影响连接建立
         }
 
         return string.Empty;
