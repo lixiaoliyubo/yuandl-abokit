@@ -12,6 +12,7 @@ import { hostApi } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import type { AiPromptDto } from '@/types/host'
 import { CopyDocument, Delete, DocumentChecked, EditPen, MagicStick } from '@element-plus/icons-vue'
+import RowActionMenu from '@/components/RowActionMenu.vue'
 
 defineOptions({ name: 'ai-prompt-library' })
 
@@ -202,6 +203,13 @@ function startCopy(row: AiPromptDto): void {
   fillVisible.value = true
 }
 
+/** 操作列下拉分发（复制 / 编辑 / 删除）。 */
+function onRowAction(command: string, row: AiPromptDto): void {
+  if (command === 'copy') startCopy(row)
+  else if (command === 'edit') openEdit(row)
+  else if (command === 'delete') void remove(row)
+}
+
 /** 用填好的值替换占位符并复制 */
 async function confirmFill(): Promise<void> {
   if (!filling.value) {
@@ -349,15 +357,16 @@ onMounted(() => {
             <span class="mono">{{ formatTime(row.lastUsedTime) }}</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('pages.aiPromptLibrary.colActions')" width="160" fixed="right">
+        <el-table-column :label="t('pages.aiPromptLibrary.colActions')" width="110" fixed="right">
           <template #default="{ row }">
-            <el-button link size="small" type="primary" :icon="CopyDocument" @click="startCopy(row)">
-              {{ t('pages.aiPromptLibrary.copy') }}
-            </el-button>
-            <el-button link size="small" :icon="EditPen" @click="openEdit(row)">{{ t('pages.aiPromptLibrary.edit') }}</el-button>
-            <el-button link size="small" type="danger" :icon="Delete" @click="remove(row)">
-              {{ t('pages.aiPromptLibrary.delete') }}
-            </el-button>
+            <RowActionMenu
+              :items="[
+                { command: 'copy', label: t('pages.aiPromptLibrary.copy'), icon: CopyDocument },
+                { command: 'edit', label: t('pages.aiPromptLibrary.edit'), icon: EditPen },
+                { command: 'delete', label: t('pages.aiPromptLibrary.delete'), icon: Delete, danger: true, divided: true },
+              ]"
+              @command="(c: string) => onRowAction(c, row)"
+            />
           </template>
         </el-table-column>
       </el-table>

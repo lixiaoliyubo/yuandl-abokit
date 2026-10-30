@@ -1,38 +1,38 @@
 <script setup lang="ts">
 /**
- * 表格操作列的统一「更多」下拉菜单 —— 行级操作按钮 > 2 个时的收口。
+ * 表格操作列的统一「更多」下拉菜单。
  * ----------------------------------------------------------------------------
- * 约定（用户 UI 规范）：表格操作列的按钮超过 2 个 → 全部收进一个下拉；
- * 恰好 2 个 → 用 `el-button-group`。本组件承担前者。
+ * 约定（用户 UI 规范，2026-10-30 更新）：表格操作列只要超过 1 个动作
+ * → 全部收进本组件（不再有「恰好 2 个用 el-button-group」的档位）。
  *
  * 每个下拉项统一「图标 + 文字」，危险操作可标 `danger` 红字、用 `divided` 分隔。
  * 事件统一走 `command` 字符串回抛，由页面自己分发（与 el-dropdown 原生一致）。
  */
-import { ArrowDown } from '@element-plus/icons-vue'
-import type { Component } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { ArrowDown } from "@element-plus/icons-vue";
+import type { Component } from "vue";
+import { useI18n } from "vue-i18n";
 
-const { t } = useI18n()
+const { t } = useI18n();
 
 /** 一条下拉操作项。 */
 export interface RowActionItem {
   /** 命令标识（回抛给页面的 `@command`）。 */
-  command: string
+  command: string;
   /** 显示文字。 */
-  label: string
+  label: string;
   /** 图标组件（页面传入自己的 `@element-plus/icons-vue` 图标）。 */
-  icon?: Component
+  icon?: Component;
   /** 危险操作（红色）。 */
-  danger?: boolean
+  danger?: boolean;
   /** 项前加分隔线。 */
-  divided?: boolean
+  divided?: boolean;
   /** 禁用。 */
-  disabled?: boolean
+  disabled?: boolean;
 }
 
 const props = defineProps<{
   /** 操作项清单（顺序即显示顺序）。 */
-  items: RowActionItem[]
+  items: RowActionItem[];
   /**
    * 触发按钮的文案。
    *
@@ -41,23 +41,24 @@ const props = defineProps<{
    *    漏传就在英文态留中文（实测多个页面漏传）。
    *    调用方仍可传自己的文案覆盖。
    */
-  label?: string
-}>()
+  label?: string;
+}>();
 
 const emit = defineEmits<{
-  (e: 'command', command: string): void
-}>()
+  (e: "command", command: string): void;
+}>();
 
 /** 响应命令事件。 */
 function onCommand(command: string): void {
-  emit('command', command)
+  emit("command", command);
 }
 </script>
 
 <template>
   <el-dropdown trigger="click" @command="onCommand">
-    <el-button size="small" type="primary" plain>
-      {{ props.label ?? t('pages.common.ui.rowActions') }}<el-icon class="el-icon--right"><ArrowDown /></el-icon>
+    <el-button class="el-dropdown-link" type="primary" link>
+      {{ props.label ?? t("pages.common.ui.rowActions")
+      }}<el-icon class="el-icon--right"><ArrowDown /></el-icon>
     </el-button>
     <template #dropdown>
       <el-dropdown-menu>
@@ -69,7 +70,9 @@ function onCommand(command: string): void {
           :disabled="item.disabled"
         >
           <span class="row-action__item" :class="{ 'is-danger': item.danger }">
-            <el-icon v-if="item.icon" class="row-action__icon"><component :is="item.icon" /></el-icon>
+            <el-icon v-if="item.icon" class="row-action__icon"
+              ><component :is="item.icon"
+            /></el-icon>
             {{ item.label }}
           </span>
         </el-dropdown-item>
@@ -93,3 +96,4 @@ function onCommand(command: string): void {
   color: var(--el-color-danger);
 }
 </style>
+

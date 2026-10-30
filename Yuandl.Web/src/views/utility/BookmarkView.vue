@@ -18,7 +18,8 @@
 import { formatHostError } from '@/api/bridge'
 import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { CopyDocument, Delete, DocumentChecked, Download, Edit, EditPen, FolderOpened, Plus, Refresh, Upload } from '@element-plus/icons-vue'
+import { CopyDocument, Delete, DocumentChecked, Download, Edit, FolderOpened, Plus, Refresh, Upload } from '@element-plus/icons-vue'
+import RowActionMenu from '@/components/RowActionMenu.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
 import type { BookmarkCategoryDto, BookmarkDto } from '@/types/host'
@@ -154,6 +155,12 @@ function openEditBookmark(b: BookmarkItem): void {
   editingBookmarkId.value = b.id
   bookmarkForm.value = { name: b.name, url: b.url, categoryId: b.categoryId, sort: b.sort, remark: b.remark }
   bookmarkDialogVisible.value = true
+}
+
+/** 操作列下拉分发（编辑 / 删除）。 */
+function onRowAction(command: string, b: BookmarkItem): void {
+  if (command === 'edit') openEditBookmark(b)
+  else if (command === 'delete') void deleteBookmark(b)
 }
 
 /** 保存收藏。 */
@@ -635,10 +642,13 @@ onMounted(loadData)
               <el-table-column :label="t('pages.bookmark.colRemark')" prop="remark" width="160" show-overflow-tooltip />
               <el-table-column :label="t('pages.bookmark.colActions')" width="110" align="center" fixed="right">
                 <template #default="{ row }">
-                  <el-button-group :icon="EditPen">
-                    <el-button :icon="Edit" link type="primary" @click="openEditBookmark(row)">{{ t('pages.bookmark.edit') }}</el-button>
-                    <el-button :icon="Delete" link type="danger" @click="deleteBookmark(row)">{{ t('pages.bookmark.delete') }}</el-button>
-                  </el-button-group>
+                  <RowActionMenu
+                    :items="[
+                      { command: 'edit', label: t('pages.bookmark.edit'), icon: Edit },
+                      { command: 'delete', label: t('pages.bookmark.delete'), icon: Delete, danger: true, divided: true },
+                    ]"
+                    @command="(c: string) => onRowAction(c, row)"
+                  />
                 </template>
               </el-table-column>
             </el-table>

@@ -3,10 +3,11 @@
 import { formatHostError } from '@/api/bridge'
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Delete, FolderOpened, Position, Refresh } from '@element-plus/icons-vue'
+import { Delete, FolderOpened, Refresh } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import FileIcon from '@/components/FileIcon.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
+import RowActionMenu from '@/components/RowActionMenu.vue'
 import { useFirstLoad } from '@/composables/useFirstLoad'
 import { preloadFileIcons, retryFileIcons } from '@/composables/useFileIcons'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -152,6 +153,12 @@ function onUninstall(app: InstalledApp): void {
     })
 }
 
+/** 操作列下拉分发（打开位置 / 卸载）。 */
+function onRowAction(command: string, app: InstalledApp): void {
+  if (command === 'openLocation') void openLocation(app)
+  else if (command === 'uninstall') onUninstall(app)
+}
+
 /** 打开位置。 */
 /**
  * 在资源管理器中定位安装位置（文件则选中，目录则打开）。
@@ -241,10 +248,13 @@ async function openLocation(app: InstalledApp): Promise<void> {
       </el-table-column>
       <el-table-column :label="t('pages.softManage.colActions')" width="110" align="center" fixed="right">
         <template #default="{ row }">
-          <el-button-group :icon="Position">
-            <el-button :icon="FolderOpened" link type="primary" @click="openLocation(row)">{{ t('pages.softManage.openLocation') }}</el-button>
-            <el-button :icon="Delete" link type="danger" @click="onUninstall(row)">{{ t('pages.softManage.uninstall') }}</el-button>
-          </el-button-group>
+          <RowActionMenu
+            :items="[
+              { command: 'openLocation', label: t('pages.softManage.openLocation'), icon: FolderOpened },
+              { command: 'uninstall', label: t('pages.softManage.uninstall'), icon: Delete, danger: true, divided: true },
+            ]"
+            @command="(c: string) => onRowAction(c, row)"
+          />
         </template>
       </el-table-column>
     </el-table>

@@ -11,6 +11,7 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { Delete, Download, FolderOpened, Refresh } from '@element-plus/icons-vue'
+import RowActionMenu from '@/components/RowActionMenu.vue'
 import { hostApi, isDomainAvailable, isHostAvailable } from '@/api/host'
 import { processBatch, outputName, formatBytes, type ProcessedImage } from '@/utils/imageCompress'
 defineOptions({ name: "mediaing-image-convert" });
@@ -191,6 +192,12 @@ function removeOne(index: number): void {
   results.value.splice(index, 1)
 }
 
+/** 操作列下拉分发（下载 / 移除）。 */
+function onRowAction(command: string, item: ProcessedImage, index: number): void {
+  if (command === 'download') downloadOne(item)
+  else if (command === 'remove') removeOne(index)
+}
+
 /** 清空全部。 */
 function clearAll(): void {
   for (const r of results.value) {
@@ -335,12 +342,15 @@ const visibleResults = computed(() =>
             <span v-else class="dim">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('pages.imageConvert.colActions')" width="130" align="center">
+        <el-table-column :label="t('pages.imageConvert.colActions')" width="110" align="center">
           <template #default="{ row, $index }">
-            <el-button-group :icon="Download">
-              <el-button :icon="Download" link type="primary" :disabled="!!row.error" @click="downloadOne(row)">{{ t('pages.imageConvert.download') }}</el-button>
-              <el-button :icon="Delete" link type="danger" @click="removeOne($index)">{{ t('pages.imageConvert.remove') }}</el-button>
-            </el-button-group>
+            <RowActionMenu
+              :items="[
+                { command: 'download', label: t('pages.imageConvert.download'), icon: Download, disabled: !!row.error },
+                { command: 'remove', label: t('pages.imageConvert.remove'), icon: Delete, danger: true, divided: true },
+              ]"
+              @command="(c: string) => onRowAction(c, row, $index)"
+            />
           </template>
         </el-table-column>
       </el-table>

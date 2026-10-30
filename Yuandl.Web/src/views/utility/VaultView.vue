@@ -12,6 +12,7 @@ import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { SecretVaultItemDto, SecretVaultSnapshotDto } from '@/types/host'
 import { CopyDocument, Delete, DocumentChecked, EditPen, MagicStick, Position } from '@element-plus/icons-vue'
+import RowActionMenu from '@/components/RowActionMenu.vue'
 
 defineOptions({ name: 'utility-vault' })
 
@@ -170,6 +171,14 @@ function closeReveal(): void {
   revealedName.value = ''
 }
 
+/** 操作列下拉分发（复制 / 查看明文 / 编辑 / 删除）。 */
+function onRowAction(command: string, row: SecretVaultItemDto): void {
+  if (command === 'copy') void copySecret(row)
+  else if (command === 'reveal') void revealSecret(row)
+  else if (command === 'edit') void openEdit(row)
+  else if (command === 'delete') void remove(row)
+}
+
 /** 删除 */
 async function remove(row: SecretVaultItemDto): Promise<void> {
   try {
@@ -283,12 +292,17 @@ onMounted(() => {
             <span class="mono">{{ formatTime(row.updatedUtc) }}</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('pages.vault.colActions')" width="190" fixed="right">
+        <el-table-column :label="t('pages.vault.colActions')" width="110" fixed="right">
           <template #default="{ row }">
-            <el-button link size="small" type="primary" :icon="CopyDocument" @click="copySecret(row)">{{ t('pages.vault.copy') }}</el-button>
-            <el-button link size="small" :icon="Position" @click="revealSecret(row)">{{ t('pages.vault.reveal') }}</el-button>
-            <el-button link size="small" :icon="EditPen" @click="openEdit(row)">{{ t('pages.vault.edit') }}</el-button>
-            <el-button link size="small" type="danger" :icon="Delete" @click="remove(row)">{{ t('pages.vault.delete') }}</el-button>
+            <RowActionMenu
+              :items="[
+                { command: 'copy', label: t('pages.vault.copy'), icon: CopyDocument },
+                { command: 'reveal', label: t('pages.vault.reveal'), icon: Position },
+                { command: 'edit', label: t('pages.vault.edit'), icon: EditPen },
+                { command: 'delete', label: t('pages.vault.delete'), icon: Delete, danger: true, divided: true },
+              ]"
+              @command="(c: string) => onRowAction(c, row)"
+            />
           </template>
         </el-table-column>
       </el-table>
