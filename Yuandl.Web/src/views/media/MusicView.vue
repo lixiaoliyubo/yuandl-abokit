@@ -39,14 +39,12 @@
             ><el-button
               :type="state.miniVisible ? 'primary' : 'default'"
               circle
-              :icon="Upload"
               @click="onToggleMini"
               ><el-icon><Monitor /></el-icon></el-button
           ></el-tooltip>
           <el-tooltip :content="t('pages.music.tipImportLocal')"
             ><el-button circle @click="onImport"
-              
-  :icon="Plus"><el-icon><FolderOpened /></el-icon></el-button
+              ><el-icon><FolderOpened /></el-icon></el-button
           ></el-tooltip>
           <el-tooltip :content="t('pages.music.dialogAddUrl')"
             ><el-button circle @click="cloudVisible = true"
@@ -613,7 +611,7 @@ import { useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useI18n } from "vue-i18n";
-import { ArrowLeft, ArrowRight, ChatLineSquare, Close, Cloudy, Delete, Document, DocumentChecked, Download, Folder, FolderOpened, Headset, Link, List, Loading, Microphone, Monitor, Mute, Plus, Refresh, RefreshRight, Search, Star, Switch, Upload, UploadFilled, VideoPause, VideoPlay } from "@element-plus/icons-vue";
+import { ArrowLeft, ArrowRight, ChatLineSquare, Close, Cloudy, Delete, Document, DocumentChecked, Download, Folder, FolderOpened, Headset, Link, List, Loading, Microphone, Monitor, Mute, Plus, Refresh, RefreshRight, Search, Star, Switch, UploadFilled, VideoPause, VideoPlay } from "@element-plus/icons-vue";
 import { hostApi } from "@/api/host";
 import { HostCallError, onHostEvent, formatHostError } from "@/api/bridge";
 import PageSkeleton from "@/components/PageSkeleton.vue";

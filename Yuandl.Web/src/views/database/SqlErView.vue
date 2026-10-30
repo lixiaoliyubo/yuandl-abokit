@@ -483,6 +483,13 @@ async function copyMermaid(): Promise<void> {
 .pane-head {
   display: flex;
   align-items: center;
+
+  /* 🔴 EP 的 .el-radio-group 默认 flex-wrap:wrap，右栏较窄时「ER 图 / 表清单」
+     会被压成上下两行（用户截图实锤）。分段切换控件禁止换行、不许被 flex 压缩。 */
+  :deep(.el-radio-group) {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+  }
   gap: var(--yd-space-2);
   min-height: 28px;
 }
