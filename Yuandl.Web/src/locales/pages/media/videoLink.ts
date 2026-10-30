@@ -15,9 +15,7 @@ const zh = {
   compliance:
     '本工具只解析并展示原始地址，不内置任何下载能力；请遵守各平台服务条款，勿用于商业分发。',
   expiryWarn: '直链有时效性（数小时到数天不等），失效后请重新解析。',
-  needYtDlp: '未找到 yt-dlp：请通过依赖引导安装，或在下方自填 yt-dlp.exe 完整路径。',
-  customPath: '自定义 yt-dlp 路径（可选）',
-  customPathPlaceholder: '例如 D:\\tools\\yt-dlp.exe，留空则自动探测',
+  needYtDlp: '未找到 yt-dlp：请通过依赖引导安装，或到「设置 → 工具路径」配置 yt-dlp 路径。',
   metaTitle: '标题',
   metaUploader: '上传者',
   metaDuration: '时长',
@@ -59,9 +57,7 @@ const en: PageMessages<typeof zh> = {
     'This tool only resolves and displays original URLs — no download capability is built in. Please follow each platform’s terms of service; do not use for commercial redistribution.',
   expiryWarn: 'Links expire after hours to days. Re-parse if a link no longer works.',
   needYtDlp:
-    'yt-dlp not found: install it via dependency guide, or set the full path to yt-dlp.exe below.',
-  customPath: 'Custom yt-dlp path (optional)',
-  customPathPlaceholder: 'e.g. D:\\tools\\yt-dlp.exe; leave empty to auto-detect',
+    'yt-dlp not found: install it via the dependency guide, or configure the yt-dlp path in Settings → Tool Paths.',
   metaTitle: 'Title',
   metaUploader: 'Uploader',
   metaDuration: 'Duration',

@@ -493,6 +493,7 @@ public sealed partial class NativeBridge
             "ffmpeg" => "ffmpeg.exe",
             "adb" => "adb.exe",
             "scrcpy" => "scrcpy.exe",
+            "ytdlp" => "yt-dlp.exe",
             _ => string.Empty,
         };
 

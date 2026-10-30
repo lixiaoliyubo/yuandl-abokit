@@ -66,6 +66,7 @@ const isDirty = computed(() => editContent.value !== originalContent.value)
 const diffHostEl = ref<HTMLElement | null>(null)
 const minimapEl = ref<HTMLElement | null>(null)
 const minimapViewportTop = ref(0)
+const minimapViewportH = ref(30)
 
 // ---- 提交历史 ----
 const commitPanelOpen = ref(false)
@@ -507,16 +508,18 @@ const diffRows = computed<DiffRow[]>(() => {
   return rows
 })
 
-/** 按 diff 区滚动比例同步 minimap 视口位置。 */
+/** 按 diff 区滚动比例同步 minimap 视口位置（与 onMinimapClick 同一坐标系：行区比例）。 */
 function updateMinimapPosition(): void {
   const host = diffHostEl.value
   const mm = minimapEl.value
   if (!host || !mm) return
   const max = host.scrollHeight - host.clientHeight
   const ratio = max > 0 ? host.scrollTop / max : 0
-  const mmH = mm.clientHeight
-  const vh = 30
-  minimapViewportTop.value = Math.max(0, Math.min(mmH - vh, ratio * (mmH - vh)))
+  const contentH = Math.max(1, mm.clientHeight - 8)
+  // 视口高度 = 可见行数占比 × 行区高；top = 上内边距 4px + 滚动比例 × (行区高 - 视口高)
+  const vh = (host.clientHeight / host.scrollHeight) * contentH
+  minimapViewportTop.value = 4 + Math.max(0, Math.min(contentH - vh, ratio * (contentH - vh)))
+  minimapViewportH.value = Math.max(8, vh)
 }
 
 /** diff 区滚动事件：联动 minimap。 */
@@ -524,20 +527,52 @@ function onDiffScroll(): void {
   updateMinimapPosition()
 }
 
-/** 点击 minimap：把点击位置换算为 diff 区滚动位置。 */
+/** 点击 minimap：把点击位置换算为 diff 区滚动位置（行高恒为 容器高/行数，比例精确）。 */
 function onMinimapClick(e: MouseEvent): void {
-  const mm = e.currentTarget as HTMLElement
+  const mm = minimapEl.value
   const host = diffHostEl.value
-  if (!host) return
+  if (!mm || !host) return
   const rect = mm.getBoundingClientRect()
-  const clickY = e.clientY - rect.top
-  const vh = 30
-  let targetTop = clickY - vh / 2
-  targetTop = Math.max(0, Math.min(rect.height - vh, targetTop))
-  const ratio = rect.height > vh ? targetTop / (rect.height - vh) : 0
+  // inner 有 4px 上下内边距，点击坐标要先扣掉才落到「行区」上
+  const contentH = Math.max(1, rect.height - 8)
+  const clickY = e.clientY - rect.top - 4
+  const ratio = Math.max(0, Math.min(1, clickY / contentH))
   const max = host.scrollHeight - host.clientHeight
-  host.scrollTop = Math.max(0, Math.min(max, ratio * max))
+  host.scrollTop = ratio * max
 }
+
+/**
+ * minimap 的行清单（桶聚合后）。
+ *
+ * 🔴 为什么要聚合：行高恒为「容器高 / 行数」，行数超过像素后浏览器按设备像素
+ * 取整渲染，比例必然失真（点击定位与标注对不上就是这个原因）。
+ * 行数超过可用像素时按 ceil(rows/px) 聚桶 —— 桶数 ≤ 像素数，每行 ≥1px，
+ * 渲染与换算都精确。桶的颜色：含新增用绿、否则含删除用红、其余灰。
+ */
+/** 每行高度的 CSS 值：行高 = 行区高 / 行数（含桶聚合后的行数），渲染与点击同比例。 */
+const minimapLineH = computed(() => `calc(100% / ${Math.max(minimapRows.value.length, 1)})`)
+
+const minimapRows = computed<{ kind: 'ctx' | 'del' | 'add' }[]>(() => {
+  const ops = diffOps.value
+  if (!ops) return []
+  const MM_MAX_ROWS = 700
+  if (ops.length <= MM_MAX_ROWS) {
+    return ops.map((op) => ({
+      kind: op.t === 'add' ? 'add' : op.t === 'del' ? 'del' : 'ctx',
+    }))
+  }
+  const bucketSize = Math.ceil(ops.length / MM_MAX_ROWS)
+  const rows: { kind: 'ctx' | 'del' | 'add' }[] = []
+  for (let i = 0; i < ops.length; i += bucketSize) {
+    let kind: 'ctx' | 'del' | 'add' = 'ctx'
+    for (let j = i; j < Math.min(i + bucketSize, ops.length); j++) {
+      if (ops[j].t === 'add') { kind = 'add'; break }
+      if (ops[j].t === 'del') kind = 'del'
+    }
+    rows.push({ kind })
+  }
+  return rows
+})
 
 const formattedSize = computed(() => {
   const size = currentData.value?.size ?? 0
@@ -920,19 +955,14 @@ watch(viewMode, () => {
               </div>
               <div v-if="!currentData.binary && !diffTooLarge" class="minimap">
                 <div ref="minimapEl" class="minimap__inner" @click="onMinimapClick">
-                  <template v-for="(op, idx) in diffOps" :key="idx">
-                    <div
-                      v-if="op.t === 'add' && (op.n ?? '').trim()"
-                      class="minimap__line minimap__line--add"
-                    />
-                    <div
-                      v-else-if="op.t === 'del' && (op.o ?? '').trim()"
-                      class="minimap__line minimap__line--del"
-                    />
-                    <div v-else class="minimap__line minimap__line--ctx" />
-                  </template>
+                  <div
+                    v-for="(row, idx) in minimapRows"
+                    :key="idx"
+                    class="minimap__line"
+                    :class="`minimap__line--${row.kind}`"
+                  />
                 </div>
-                <div class="minimap__viewport" :style="{ top: minimapViewportTop + 'px' }" />
+                <div class="minimap__viewport" :style="{ top: minimapViewportTop + 'px', height: minimapViewportH + 'px' }" />
               </div>
             </div>
 
@@ -1354,14 +1384,16 @@ watch(viewMode, () => {
     padding: 4px 8px;
     display: flex;
     flex-direction: column;
-    gap: 2px;
     cursor: pointer;
   }
 
+  // 🔴 行高恒为「行区高 / 行数」（100% = inner 内容区高）—— 渲染与点击换算同比例，
+  //    配合 minimapRows 的桶聚合（行数 ≤ 700），定位始终精确。
   &__line {
-    height: 2px;
-    border-radius: 1px;
+    height: v-bind(minimapLineH);
+    min-height: 0.5px;
     flex: none;
+    border-radius: 1px;
 
     &--add {
       background: var(--el-color-success);
@@ -1380,7 +1412,6 @@ watch(viewMode, () => {
     position: absolute;
     left: 0;
     right: 0;
-    height: 30px;
     border: 1px solid var(--el-color-primary);
     border-left: none;
     border-right: none;

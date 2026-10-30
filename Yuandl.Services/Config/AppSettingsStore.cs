@@ -71,6 +71,8 @@ internal static class AppSettingsStore
         "Adb",
         // scrcpy 投屏工具的完整路径（设置页「工具路径」第三项），ADB 页投屏时读取
         "Scrcpy",
+        // yt-dlp 完整路径（设置页「工具路径」第四项），视频直链解析（#8）时读取
+        "YtDlp",
         // 云音乐 API 基地址（设置页「云音乐」卡片写 CloudApiBaseUrl）。非敏感，整段可读可写。
         "Music",
         "Database",

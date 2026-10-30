@@ -48,6 +48,13 @@ export default {
       /** 首页常驻标签页的标题（不随路由 meta 走，固定文案） */
       home: "首页",
       closeTip: "关闭标签页",
+      /** 右键菜单六项 */
+      ctxRefresh: "刷新",
+      ctxClose: "关闭",
+      ctxCloseOthers: "关闭其它",
+      ctxCloseLeft: "关闭左侧",
+      ctxCloseRight: "关闭右侧",
+      ctxCloseAll: "全部关闭（除首页）",
     },
     routeError: {
       title: "页面加载失败",

@@ -21,18 +21,10 @@ const { t } = useI18n()
 /* 输入与状态                                                                  */
 /* -------------------------------------------------------------------------- */
 
-const CUSTOM_PATH_KEY = 'yd.videolink.ytdlpPath.v1'
-
 const url = ref('')
-const customPath = ref(localStorage.getItem(CUSTOM_PATH_KEY) ?? '')
 const parsing = ref(false)
 const info = ref<VideoLinkInfoDto | null>(null)
 const stopRequested = ref(false)
-
-/** 持久化自定义 yt-dlp 路径（空串表示自动探测） */
-function persistCustomPath(): void {
-  localStorage.setItem(CUSTOM_PATH_KEY, customPath.value.trim())
-}
 
 /** 能否发起解析：有链接且不在解析中 */
 const canParse = computed(() => url.value.trim().length > 0 && !parsing.value)
@@ -47,8 +39,8 @@ async function parse(): Promise<void> {
     return
   }
 
-  // 有自填路径就尊重用户（可能 yt-dlp 不在探测路径里）；否则先走 #12 依赖引导
-  if (!customPath.value.trim() && !(await ensureDependencies(['yt-dlp']))) {
+  // yt-dlp 路径在设置页「工具路径」配置；未配置时先走 #12 依赖引导
+  if (!(await ensureDependencies(['yt-dlp']))) {
     return
   }
 
@@ -56,7 +48,7 @@ async function parse(): Promise<void> {
   stopRequested.value = false
   info.value = null
   try {
-    const result = await video.parse(url.value.trim(), customPath.value.trim() || undefined)
+    const result = await video.parse(url.value.trim())
     if ('canceled' in result && result.canceled) {
       ElMessage.info(t('pages.videoLink.msgCanceled'))
       return
@@ -228,18 +220,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         </el-button>
       </div>
 
-      <!-- 自定义 yt-dlp 路径 -->
-      <div class="row custom-row">
-        <span class="label">{{ t('pages.videoLink.customPath') }}</span>
-        <el-input
-          v-model="customPath"
-          :placeholder="t('pages.videoLink.customPathPlaceholder')"
-          clearable
-          class="path-input"
-          @change="persistCustomPath"
-        />
-      </div>
-
       <!-- 结果 -->
       <template v-if="info">
         <el-alert
@@ -366,20 +346,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .url-input {
   flex: 1;
   min-width: 0;
-}
-
-.custom-row {
-  gap: 8px;
-
-  .label {
-    font-size: var(--yd-font-xs);
-    color: var(--el-text-color-secondary);
-    white-space: nowrap;
-  }
-
-  .path-input {
-    max-width: 460px;
-  }
 }
 
 .meta {

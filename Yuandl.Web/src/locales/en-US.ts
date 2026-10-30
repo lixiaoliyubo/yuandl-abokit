@@ -48,6 +48,13 @@ export default {
       /** Home tab title (fixed text, not driven by route meta) */
       home: "Home",
       closeTip: "Close tab",
+      /** Context menu items */
+      ctxRefresh: "Refresh",
+      ctxClose: "Close",
+      ctxCloseOthers: "Close others",
+      ctxCloseLeft: "Close to the left",
+      ctxCloseRight: "Close to the right",
+      ctxCloseAll: "Close all (keep home)",
     },
     routeError: {
       title: "Failed to load page",

@@ -296,17 +296,19 @@ watch(dependencyWebsiteOnly, (value) => setWebsiteOnly(value));
 type ToolPathShape = "object" | "flat";
 
 /** 工具类型 —— 设置页「工具路径」支持的三项（校验接口的 kind 入参）。 */
-type ToolKind = "ffmpeg" | "adb" | "scrcpy";
+type ToolKind = "ffmpeg" | "adb" | "scrcpy" | "ytdlp";
 
 const toolPaths = ref<Record<ToolKind, string>>({
   ffmpeg: "",
   adb: "",
   scrcpy: "",
+  ytdlp: "",
 });
 const toolChecks = ref<Record<ToolKind, ToolPathCheckResult | null>>({
   ffmpeg: null,
   adb: null,
   scrcpy: null,
+  ytdlp: null,
 });
 
 /**
@@ -320,6 +322,7 @@ const TOOL_SECTIONS = {
   ffmpeg: "Ffmpeg",
   adb: "Adb",
   scrcpy: "Scrcpy",
+  ytdlp: "YtDlp",
 } as const;
 
 /** 三个工具段各自在文件里的写法 —— 保存时按它回写，免得把用户的简写改成对象形态。 */
@@ -327,6 +330,7 @@ const toolShapes = ref<Record<ToolKind, ToolPathShape>>({
   ffmpeg: "object",
   adb: "object",
   scrcpy: "object",
+  ytdlp: "object",
 });
 
 /** 浏览对话框标题：按工具类型取词条，避免三元表达式越写越长。 */
@@ -334,6 +338,7 @@ const TOOL_DIALOG_KEYS: Record<ToolKind, string> = {
   ffmpeg: "pages.settings.dialog.pickFfmpeg",
   adb: "pages.settings.dialog.pickAdb",
   scrcpy: "pages.settings.dialog.pickScrcpy",
+  ytdlp: "pages.settings.dialog.pickYtdlp",
 };
 
 /**
@@ -661,6 +666,9 @@ async function loadSettings(): Promise<void> {
     toolShapes.value.ffmpeg = ffmpeg.shape;
     toolShapes.value.adb = adb.shape;
     toolShapes.value.scrcpy = scrcpy.shape;
+    const ytdlp = readToolPath(result.sections.YtDlp);
+    toolPaths.value.ytdlp = ytdlp.value;
+    toolShapes.value.ytdlp = ytdlp.shape;
 
     const music = (result.sections.Music ?? {}) as Record<string, unknown>;
     musicForm.value.baseUrl =
@@ -740,6 +748,7 @@ async function save(): Promise<void> {
     patch.Ffmpeg = buildToolPathPatch("ffmpeg", toolPaths.value.ffmpeg);
     patch.Adb = buildToolPathPatch("adb", toolPaths.value.adb);
     patch.Scrcpy = buildToolPathPatch("scrcpy", toolPaths.value.scrcpy);
+    patch.YtDlp = buildToolPathPatch("ytdlp", toolPaths.value.ytdlp);
 
     // 云音乐：只有一个接口地址，空串写成 null（清空配置）
     patch.Music = {
@@ -1332,7 +1341,7 @@ function messageOf(cause: unknown): string {
               t("pages.settings.card.tools")
             }}</span>
             <el-tag size="small" type="info" effect="plain"
-              >Ffmpeg / Adb</el-tag
+              >Ffmpeg / Adb / yt-dlp</el-tag
             >
           </div>
         </template>
@@ -1445,6 +1454,43 @@ function messageOf(cause: unknown): string {
               <el-button
                 :disabled="!fileBridgeAvailable"
                 @click="browseTool('scrcpy')"
+              >
+                {{ t("pages.settings.btn.browse") }}
+              </el-button>
+            </div>
+          </div>
+
+          <div class="settings__field-block">
+            <div class="settings__field-head">
+              <span class="settings__row-label">{{
+                t("pages.settings.tools.ytdlpPath")
+              }}</span>
+              <el-tag
+                v-if="toolChecks.ytdlp"
+                size="small"
+                :type="
+                  toolChecks.ytdlp.exists && toolChecks.ytdlp.looksRight !== false
+                    ? 'success'
+                    : 'danger'
+                "
+                effect="plain"
+              >
+                {{ resultText(toolChecks.ytdlp) }}
+              </el-tag>
+              <span v-else class="settings__row-desc">{{
+                t("pages.settings.tools.ytdlpHint")
+              }}</span>
+            </div>
+            <div class="settings__inline">
+              <el-input
+                v-model="toolPaths.ytdlp"
+                :placeholder="t('pages.settings.tools.ytdlpPlaceholder')"
+                clearable
+                @blur="toolPaths.ytdlp.trim() && checkTool('ytdlp')"
+              />
+              <el-button
+                :disabled="!fileBridgeAvailable"
+                @click="browseTool('ytdlp')"
               >
                 {{ t("pages.settings.btn.browse") }}
               </el-button>

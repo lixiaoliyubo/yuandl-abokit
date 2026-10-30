@@ -270,13 +270,25 @@ public static class VideoLinkService
     }
 
     /// <summary>
-    /// 解析 yt-dlp 可执行文件路径：用户自填优先（须存在），否则走依赖注册表。
+    /// 解析 yt-dlp 可执行文件路径：配置页「工具路径」（<c>YtDlp</c> 段）优先，
+    /// 其次用户调用方自填（须存在），最后走依赖注册表（PATH + 已知目录）。
     /// </summary>
-    /// <param name="overridePath">用户自填路径。</param>
+    /// <param name="overridePath">调用方自填路径（可空）。</param>
     /// <returns>完整路径。</returns>
-    /// <exception cref="InvalidOperationException">自填路径不存在或依赖未安装。</exception>
+    /// <exception cref="InvalidOperationException">配置 / 自填路径不存在或依赖未安装。</exception>
     private static string ResolveExe(string? overridePath)
     {
+        string? configured = ReadConfiguredPath();
+        if (!string.IsNullOrWhiteSpace(configured))
+        {
+            if (!File.Exists(configured))
+            {
+                throw new InvalidOperationException($"设置页配置的 yt-dlp 路径不存在：{configured}");
+            }
+
+            return configured;
+        }
+
         string trimmed = overridePath?.Trim() ?? string.Empty;
         if (trimmed.Length > 0)
         {
@@ -290,7 +302,19 @@ public static class VideoLinkService
 
         string? resolved = DependencyRegistry.ResolveExecutablePath("yt-dlp");
         return resolved
-            ?? throw new InvalidOperationException("未找到 yt-dlp：请通过依赖引导安装，或在设置中自填 yt-dlp.exe 完整路径");
+            ?? throw new InvalidOperationException("未找到 yt-dlp：请在设置页「工具路径」配置，或通过依赖引导安装");
+    }
+
+    /// <summary>
+    /// 从用户配置读 <c>YtDlp</c> 段的路径（兼容 <c>{ "Path": … }</c> 与裸字符串两种写法）。
+    /// </summary>
+    /// <returns>路径原文；段缺失为 <see langword="null"/>。</returns>
+    private static string? ReadConfiguredPath()
+    {
+        System.Text.Json.Nodes.JsonNode? raw =
+            Yuandl.Services.Config.AppSettingsStore.ReadTree()["YtDlp"];
+        System.Text.Json.Nodes.JsonObject? obj = raw as System.Text.Json.Nodes.JsonObject;
+        return obj?["Path"]?.ToString() ?? (raw as System.Text.Json.Nodes.JsonValue)?.ToString();
     }
 
     /// <summary>

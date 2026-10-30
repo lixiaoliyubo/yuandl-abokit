@@ -11,6 +11,7 @@ import {
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { useAppStore } from "@/stores/app";
+import { Back, CircleClose, Close, Delete, RefreshRight, Right } from "@element-plus/icons-vue";
 import {
   useNavStore,
   glyphFromHex,
@@ -191,8 +192,158 @@ function closeTab(name: string | number): void {
 const tabCacheNames = computed(() =>
   openedTabs.value
     .map((t) => String(router.resolve(t.path).name ?? ""))
-    .filter(Boolean),
+    .filter(Boolean)
+    .filter((name) => !refreshExcluded.value.has(name)),
 );
+
+/**
+ * 刷新 tab 时临时排除的缓存名 —— keep-alive 的 include 里没有它，
+ * 下一次挂载就是全新实例（缓存随之作废），恢复后继续正常缓存。
+ */
+const refreshExcluded = ref(new Set<string>());
+/** 刷新当前页时短暂卸载路由视图（配合排除集 = 彻底重建）。 */
+const refreshing = ref(false);
+
+/**
+ * 刷新某个 tab 对应的页面。
+ *
+ * 🔴 仅 v-if 重挂不够：keep-alive 会把旧实例缓存原样取回，必须先把路由名
+ *    移出 include，重挂完成后（nextTick）再还回去 —— 缓存即被重建。
+ */
+async function refreshTab(path: string): Promise<void> {
+  const name = String(router.resolve(path).name ?? "");
+  if (!name) return;
+  if (path !== route.path) {
+    await router.push(path);
+  }
+
+  const excluded = new Set(refreshExcluded.value);
+  excluded.add(name);
+  refreshExcluded.value = excluded;
+  await nextTick();
+  if (path === route.path) {
+    refreshing.value = true;
+    await nextTick();
+    refreshing.value = false;
+  }
+
+  const restored = new Set(refreshExcluded.value);
+  restored.delete(name);
+  refreshExcluded.value = restored;
+}
+
+// ---------------------------------------------------------------------------
+// 标签页右键菜单（关闭 / 关闭其它 / 关闭左侧 / 关闭右侧 / 全部关闭 / 刷新）
+// ---------------------------------------------------------------------------
+const tabMenu = ref({ visible: false, x: 0, y: 0, path: "" });
+
+/** el-tabs 上原捕获 contextmenu：从事件目标回查所属 tab 的 path。 */
+function onTabsContextmenu(e: MouseEvent): void {
+  const item = (e.target as HTMLElement | null)?.closest(
+    ".shell__page-tabs .el-tabs__item",
+  ) as HTMLElement | null;
+  if (!item) return;
+  // 🔴 EP 给每个 tab 项写入 id="tab-<paneName>"；paneName 就是我们的路由 path
+  const path = item.id.replace(/^tab-/, "");
+  if (!openedTabs.value.some((t) => t.path === path)) return;
+  e.preventDefault();
+  tabMenu.value = {
+    visible: true,
+    x: Math.max(8, Math.min(e.clientX, window.innerWidth - TAB_MENU_W - 8)),
+    y: Math.max(8, Math.min(e.clientY, window.innerHeight - TAB_MENU_H - 8)),
+    path,
+  };
+}
+
+/** 全局按下：点在菜单外就关（菜单内的按下交给动作按钮本身）。 */
+function onTabMenuPointerDown(e: MouseEvent): void {
+  if (!tabMenu.value.visible) return;
+  if ((e.target as HTMLElement | null)?.closest(".tab-ctx-menu")) return;
+  closeTabMenu();
+}
+
+/** Esc 关闭。 */
+function onTabMenuKeydown(e: KeyboardEvent): void {
+  if (e.key === "Escape" && tabMenu.value.visible) closeTabMenu();
+}
+
+onMounted(() => {
+  window.addEventListener("pointerdown", onTabMenuPointerDown, true);
+  window.addEventListener("keydown", onTabMenuKeydown);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("pointerdown", onTabMenuPointerDown, true);
+  window.removeEventListener("keydown", onTabMenuKeydown);
+});
+
+/** 菜单估算尺寸：用于贴边收敛（避免被窗口裁掉）。 */
+const TAB_MENU_W = 190;
+const TAB_MENU_H = 236;
+
+/** 关闭右键菜单（点击别处 / Esc / 执行任一动作）。 */
+function closeTabMenu(): void {
+  tabMenu.value = { ...tabMenu.value, visible: false };
+}
+
+/** 菜单动作共用的收尾：关菜单。 */
+function withMenu(fn: () => void): () => void {
+  return () => {
+    fn();
+    closeTabMenu();
+  };
+}
+
+/** 右键菜单：关闭该 tab（首页不可关，按钮置灰）。 */
+const ctxClose = withMenu(() => closeTab(tabMenu.value.path));
+
+/** 右键菜单：关闭其它（保留首页与右键的这一个）。 */
+const ctxCloseOthers = withMenu(() => {
+  const keep = new Set(["/", tabMenu.value.path]);
+  openedTabs.value = openedTabs.value.filter((t) => keep.has(t.path));
+  if (!keep.has(route.path)) void router.push(tabMenu.value.path);
+});
+
+/** 右键菜单：关闭左侧（首页 index 0 常驻，只清 1..idx-1）。 */
+const ctxCloseLeft = withMenu(() => {
+  const idx = openedTabs.value.findIndex((t) => t.path === tabMenu.value.path);
+  if (idx <= 1) return;
+  openedTabs.value.splice(1, idx - 1);
+  if (!openedTabs.value.some((t) => t.path === route.path)) {
+    void router.push(tabMenu.value.path);
+  }
+});
+
+/** 右键菜单：关闭右侧。 */
+const ctxCloseRight = withMenu(() => {
+  const idx = openedTabs.value.findIndex((t) => t.path === tabMenu.value.path);
+  if (idx === -1) return;
+  openedTabs.value.splice(idx + 1);
+  // 被关的是当前页 → 跳到右键的这个
+  if (!openedTabs.value.some((t) => t.path === route.path)) {
+    void router.push(tabMenu.value.path);
+  }
+});
+
+/** 右键菜单：全部关闭（除首页常驻），回首页。 */
+const ctxCloseAll = withMenu(() => {
+  openedTabs.value = openedTabs.value.filter((t) => t.path === "/");
+  void router.push("/");
+});
+
+/** 右键菜单：刷新该 tab 的页面。 */
+const ctxRefresh = withMenu(() => void refreshTab(tabMenu.value.path));
+
+/** 菜单项的可执行性（首页 / 越界位置灰掉对应项）。 */
+const tabMenuFlags = computed(() => {
+  const path = tabMenu.value.path;
+  const idx = openedTabs.value.findIndex((t) => t.path === path);
+  return {
+    closable: path !== "/" && idx !== -1,
+    hasLeft: idx > 1, // 首页（0）之后、目标之前还有非首页 tab
+    hasRight: idx !== -1 && idx < openedTabs.value.length - 1,
+  };
+});
 
 // ---------------------------------------------------------------------------
 // 路由错误边界
@@ -1094,6 +1245,7 @@ async function onToggleFavorite(): Promise<void> {
             <!-- 已打开页面的标签页（类浏览器多标签：点击切换、可关闭） -->
             <el-tabs
               class="shell__page-tabs"
+              @contextmenu="onTabsContextmenu"
               :model-value="route.path"
               @tab-click="
                 (p: { props: { name: string | number } }) =>
@@ -1109,6 +1261,52 @@ async function onToggleFavorite(): Promise<void> {
                 :closable="t.path !== '/'"
               />
             </el-tabs>
+
+            <!-- 标签页右键菜单（自绘浮层；点击别处 / Esc 关闭） -->
+            <teleport to="body">
+              <div
+                v-if="tabMenu.visible"
+                class="tab-ctx-menu"
+                :style="{ left: tabMenu.x + 'px', top: tabMenu.y + 'px' }"
+                @contextmenu.prevent
+              >
+                <button class="tab-ctx-menu__item" @click="ctxRefresh">
+                  <el-icon><RefreshRight /></el-icon>{{ t("shell.tabs.ctxRefresh") }}
+                </button>
+                <button
+                  class="tab-ctx-menu__item"
+                  :disabled="!tabMenuFlags.closable"
+                  @click="ctxClose"
+                >
+                  <el-icon><Close /></el-icon>{{ t("shell.tabs.ctxClose") }}
+                </button>
+                <button
+                  class="tab-ctx-menu__item"
+                  :disabled="!tabMenuFlags.closable"
+                  @click="ctxCloseOthers"
+                >
+                  <el-icon><CircleClose /></el-icon>{{ t("shell.tabs.ctxCloseOthers") }}
+                </button>
+                <button
+                  class="tab-ctx-menu__item"
+                  :disabled="!tabMenuFlags.hasLeft"
+                  @click="ctxCloseLeft"
+                >
+                  <el-icon><Back /></el-icon>{{ t("shell.tabs.ctxCloseLeft") }}
+                </button>
+                <button
+                  class="tab-ctx-menu__item"
+                  :disabled="!tabMenuFlags.hasRight"
+                  @click="ctxCloseRight"
+                >
+                  <el-icon><Right /></el-icon>{{ t("shell.tabs.ctxCloseRight") }}
+                </button>
+                <div class="tab-ctx-menu__sep" />
+                <button class="tab-ctx-menu__item" @click="ctxCloseAll">
+                  <el-icon><Delete /></el-icon>{{ t("shell.tabs.ctxCloseAll") }}
+                </button>
+              </div>
+            </teleport>
 
             <!--
           页头操作区：收藏 + 重试连接。
@@ -1177,7 +1375,7 @@ async function onToggleFavorite(): Promise<void> {
                「A→B→回A」时 A 页状态全丢（CDP 实测：输入值清空、DOM 重建）。
                现在加载期间旧页保持挂载，由 el-main 里的半透明覆盖层盖住。
             -->
-              <router-view v-show="!routeError" v-slot="{ Component }">
+              <router-view v-show="!routeError && !refreshing" v-slot="{ Component }">
                 <!--
             :key="route.path" 显式指定身份 —— 不依赖 vnode type 推断。
             🔴 为什么不加 mode="out-in"：并存的旧页会在新页挂载后再卸载，
@@ -1761,5 +1959,55 @@ async function onToggleFavorite(): Promise<void> {
 
   // 触控目标放大（02-体验规范 §2.5）
   // 主题 / 字号 / 语言按钮已在页眉内，各自在 TitleBar.vue 里处理
+}
+
+/* 标签页右键菜单（自绘浮层；teleport 到 body，避免被 el-header 的 overflow 裁掉） */
+.tab-ctx-menu {
+  position: fixed;
+  z-index: 3000;
+  min-width: 150px;
+  padding: 4px;
+  background: var(--el-bg-color-overlay);
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 6px;
+  box-shadow: var(--el-box-shadow-light);
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 12px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--el-text-color-primary);
+    font-size: var(--yd-font-sm, 13px);
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--el-fill-color-light);
+    }
+
+    &:disabled {
+      color: var(--el-text-color-disabled);
+      cursor: not-allowed;
+
+      &:hover {
+        background: transparent;
+      }
+    }
+
+    .el-icon {
+      color: var(--el-text-color-secondary);
+    }
+  }
+
+  &__sep {
+    height: 1px;
+    margin: 4px 8px;
+    background: var(--el-border-color-lighter);
+  }
 }
 </style>

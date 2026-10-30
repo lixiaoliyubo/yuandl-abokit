@@ -188,6 +188,15 @@ public sealed class MusicPlayerSession : IDisposable
     private Music_Info? _current;
     private Music_Config _config = new();
     private bool _configLoaded;
+
+    /// <summary>
+    /// 本地曲库（JSON 存储，不入库 —— 本地文件上云没有意义）。
+    /// 在 <see cref="EnsureConfigLoadedAsync"/> 里随配置一起懒加载（含一次性迁移）。
+    /// </summary>
+    private List<LocalSongEntry> _localSongs = [];
+
+    /// <summary>本地曲库是否已加载 / 已迁移。</summary>
+    private bool _localLoaded;
     /// <summary>
     /// 本地 SQLite 覆盖模式（e2e）下是否已确保两张表存在。
     /// </summary>
@@ -287,7 +296,10 @@ public sealed class MusicPlayerSession : IDisposable
     public async Task<List<Music_Info>> LoadLibraryAsync()
     {
         await EnsureConfigLoadedAsync();
-        return await Db().Queryable<Music_Info>().ToListAsync();
+        List<Music_Info> songs = await Db().Queryable<Music_Info>().ToListAsync();
+        // 本地曲库（JSON）与云歌库合并返回；本地歌恒为负 Id，前端按行渲染无感知
+        songs.AddRange(_localSongs.Select(LocalToEntity));
+        return songs;
     }
 
     // ---------------------------------------------------------------------
@@ -306,7 +318,7 @@ public sealed class MusicPlayerSession : IDisposable
 
         Music_Info? song = IsCacheOnlyId(songId)
             ? _cacheOnlySongs.Values.FirstOrDefault(a => a.Id == songId)
-            : await FindSongAsync(songId);
+            : FindSongAny(songId);
 
         return song is null ? Publish() : await PlayEntityAsync(song);
     }
@@ -463,7 +475,7 @@ public sealed class MusicPlayerSession : IDisposable
         _queue.Clear();
         foreach (int id in songIds)
         {
-            Music_Info? song = await FindSongAsync(id);
+            Music_Info? song = FindSongAny(id);
             if (song is not null)
             {
                 _queue.Add(song);
@@ -485,7 +497,7 @@ public sealed class MusicPlayerSession : IDisposable
 
         Music_Info? song = IsCacheOnlyId(songId)
             ? _cacheOnlySongs.Values.FirstOrDefault(a => a.Id == songId)
-            : await FindSongAsync(songId);
+            : FindSongAny(songId);
 
         return song is null ? Publish() : await EnqueueEntityAsync(song);
     }
@@ -527,6 +539,32 @@ public sealed class MusicPlayerSession : IDisposable
     /// </summary>
     public async Task<bool> ToggleLikeAsync(int songId)
     {
+        // 本地歌：收藏只写本地 JSON（上云没有意义）
+        if (IsLocalId(songId))
+        {
+            int idx = _localSongs.FindIndex(a => a.Id == songId);
+            if (idx == -1)
+            {
+                return false;
+            }
+
+            _localSongs[idx] = _localSongs[idx] with { IsLike = !_localSongs[idx].IsLike };
+            LocalLibraryFile.Save(_localSongs);
+            // 内存副本（队列 / 当前歌）同步翻转，界面立即生效
+            foreach (Music_Info queued in _queue.Where(a => a.Id == songId))
+            {
+                queued.IsLike = _localSongs[idx].IsLike;
+            }
+
+            if (_current?.Id == songId)
+            {
+                _current.IsLike = _localSongs[idx].IsLike;
+            }
+
+            LibraryChanged?.Invoke();
+            return _localSongs[idx].IsLike;
+        }
+
         Music_Info? song = await FindSongAsync(songId);
         if (song is null)
         {
@@ -546,7 +584,17 @@ public sealed class MusicPlayerSession : IDisposable
     public async Task<MusicSnapshot> DeleteSongAsync(int songId)
     {
         await EnsureConfigLoadedAsync();
-        await Db().Deleteable<Music_Info>().Where(a => a.Id == songId).ExecuteCommandAsync();
+        if (IsLocalId(songId))
+        {
+            // 本地歌：从 JSON 存储移除（只摘清单，不碰用户的音频文件）
+            _localSongs.RemoveAll(a => a.Id == songId);
+            LocalLibraryFile.Save(_localSongs);
+        }
+        else
+        {
+            await Db().Deleteable<Music_Info>().Where(a => a.Id == songId).ExecuteCommandAsync();
+        }
+
         _queue.RemoveAll(a => a.Id == songId);
         if (_current?.Id == songId)
         {
@@ -566,9 +614,10 @@ public sealed class MusicPlayerSession : IDisposable
     public async Task<(List<Music_Info> Added, List<string> Errors)> ImportLocalAsync(IReadOnlyList<string> paths)
     {
         await EnsureConfigLoadedAsync();
-        List<Music_Info> existing = await Db().Queryable<Music_Info>().ToListAsync();
+        // 本地歌写 JSON 存储（不入库）：音频文件在本地，同步到云端是死数据（#R3）
         List<Music_Info> items = [];
         List<string> errors = [];
+        HashSet<string> knownPaths = _localSongs.Select(a => a.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         foreach (string path in paths)
         {
@@ -577,24 +626,24 @@ public sealed class MusicPlayerSession : IDisposable
                 using var reader = new NAudio.Wave.AudioFileReader(path);
                 string fileName = Path.GetFileName(reader.FileName);
                 var duration = reader.TotalTime;
-                // 对整库查重（更严格、不会插出重复行）
-                if (existing.Any(a => a.SongName == fileName && a.LocalSongUrl == reader.FileName))
+                // 按绝对路径查重（已在本地库就跳过，不会插出重复条目）
+                if (!knownPaths.Add(reader.FileName))
                 {
                     continue;
                 }
 
-                items.Add(new Music_Info
-                {
-                    // 随机 8 位数只作内存占位（🔴 Id 是 IsIdentity，显式主键不入库；插完回读真实行）
-                    Id = Random.Shared.Next(11111111, 55555555),
-                    LocalSongUrl = reader.FileName,
-                    FormatSongTime = duration.ToString(@"mm\:ss"),
-                    PicUrl = reader.FileName,
-                    SongName = fileName,
-                    SongTime = duration.TotalSeconds,
+                var entry = new LocalSongEntry(
+                    LocalLibraryFile.NextId(_localSongs),
+                    reader.FileName,
+                    fileName,
+                    duration.TotalSeconds,
+                    duration.ToString(@"mm\:ss"),
                     // 歌词来源聚合（A 同名 .lrc > C 内嵌标签）；读不到就是 null，不打断导入
-                    Lyric = LyricSource.CollectFor(reader.FileName),
-                });
+                    LyricSource.CollectFor(reader.FileName),
+                    IsLike: false,
+                    DateTimeOffset.Now.ToString("yyyy-MM-dd'T'HH:mm:sszzz"));
+                _localSongs.Add(entry);
+                items.Add(LocalToEntity(entry));
             }
             catch (Exception ex)
             {
@@ -604,14 +653,7 @@ public sealed class MusicPlayerSession : IDisposable
 
         if (items.Count > 0)
         {
-            await Db().Insertable(items).ExecuteCommandAsync();
-            // 🔴 Id 是 IsIdentity：插完按路径回读真实主键行，保证返回给前端的 Id 与库一致
-            List<string> insertedPaths = items
-                .Select(a => a.LocalSongUrl)
-                .Where(p => !string.IsNullOrEmpty(p))
-                .Select(p => p!)
-                .ToList();
-            items = await Db().Queryable<Music_Info>().Where(a => insertedPaths.Contains(a.LocalSongUrl)).ToListAsync();
+            LocalLibraryFile.Save(_localSongs);
             LibraryChanged?.Invoke();
         }
 
@@ -632,6 +674,28 @@ public sealed class MusicPlayerSession : IDisposable
     {
         await EnsureConfigLoadedAsync();
         Music_Info? song = await FindSongAsync(songId);
+        if (IsLocalId(songId))
+        {
+            int idx = _localSongs.FindIndex(a => a.Id == songId);
+            if (idx == -1)
+            {
+                throw new HostMessageException("pages.music.errors.songNotFound");
+            }
+
+            _localSongs[idx] = _localSongs[idx] with { Lyric = lyric };
+            LocalLibraryFile.Save(_localSongs);
+            if (_current?.Id == songId)
+            {
+                _current.Lyric = lyric;
+                (bool stamped, List<LrcLine> lines) = LrcParser.Parse(lyric);
+                _hasTimestampedLrc = stamped;
+                _lrcLines = lines;
+            }
+
+            LibraryChanged?.Invoke();
+            return Publish();
+        }
+
         if (song is null)
         {
             throw new HostMessageException("pages.music.errors.songNotFound");
@@ -1119,7 +1183,12 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 库内主键恒为正；负数 = 「仅缓存」的云歌曲（见 <see cref="_nextTransientId"/>）。
     /// </summary>
-    private static bool IsCacheOnlyId(int songId) => songId < 0;
+    // 🔴 负数 Id 分两段：「仅缓存」云歌曲用 -1 起的递减段；本地曲库恒 ≤ -1e9（LocalIdFloor）。
+    //    两段隔离后，本地歌不会误入云歌曲台账，缓存 Id 分配器也永远不会撞上本地段。
+    private static bool IsCacheOnlyId(int songId) => songId < 0 && songId > LocalLibraryFile.LocalIdFloor;
+
+    /// <summary>判断是否本地曲库合成 Id（≤ -1e9）。</summary>
+    private static bool IsLocalId(int songId) => songId <= LocalLibraryFile.LocalIdFloor;
 
     /// <summary>
     /// 云歌曲的身份键：<c>歌名 + 歌手</c>（与 <see cref="FindPlayableByNameAsync"/> 同一口径）。
@@ -1423,7 +1492,22 @@ public sealed class MusicPlayerSession : IDisposable
         // 库里没歌词 → 播放时兜底找一次同名 .lrc（兼容"先下歌、后放歌词"的习惯），
         // 找到就顺手回写库，下次播放不必再扫文件
         // 🔴 负数合成 Id 的「仅缓存」云歌曲不在库内 —— 写库会 UPDATE 到不存在的行，直接跳过。
-        if (music.Id > 0 && string.IsNullOrWhiteSpace(music.Lyric) && !string.IsNullOrEmpty(music.LocalSongUrl))
+        if (IsLocalId(music.Id) && string.IsNullOrWhiteSpace(music.Lyric) && !string.IsNullOrEmpty(music.LocalSongUrl))
+        {
+            // 本地歌：兜底歌词写回 JSON 存储（不是库）
+            string? sibling = LyricSource.FindSiblingFile(music.LocalSongUrl);
+            if (sibling is not null)
+            {
+                int localIdx = _localSongs.FindIndex(a => a.Id == music.Id);
+                if (localIdx != -1)
+                {
+                    _localSongs[localIdx] = _localSongs[localIdx] with { Lyric = File.ReadAllText(sibling) };
+                    LocalLibraryFile.Save(_localSongs);
+                    music.Lyric = _localSongs[localIdx].Lyric;
+                }
+            }
+        }
+        else if (music.Id > 0 && string.IsNullOrWhiteSpace(music.Lyric) && !string.IsNullOrEmpty(music.LocalSongUrl))
         {
             string? sibling = LyricSource.FindSiblingFile(music.LocalSongUrl);
             if (sibling is not null)
@@ -1494,6 +1578,108 @@ public sealed class MusicPlayerSession : IDisposable
         return await Db().Queryable<Music_Info>().FirstAsync(a => a.Id == songId);
     }
 
+    /// <summary>
+    /// 全域查歌：本地曲库（≤ -1e9）→ 本地存储；其余 → 数据库。
+    /// </summary>
+    /// <param name="songId">歌曲 Id。</param>
+    /// <returns>实体；找不到为 <see langword="null"/>。</returns>
+    private Music_Info? FindSongAny(int songId)
+    {
+        if (IsLocalId(songId))
+        {
+            return LocalEntity(songId);
+        }
+
+        return songId <= 0 ? null : Db().Queryable<Music_Info>().First(a => a.Id == songId);
+    }
+
+    /// <summary>按 Id 取本地实体（存储记录 → <see cref="Music_Info"/> 投影）。</summary>
+    /// <param name="id">本地合成 Id。</param>
+    /// <returns>实体；未找到为 <see langword="null"/>。</returns>
+    private Music_Info? LocalEntity(int id)
+    {
+        LocalSongEntry? entry = _localSongs.FirstOrDefault(a => a.Id == id);
+        return entry is null ? null : LocalToEntity(entry);
+    }
+
+    /// <summary>本地存储记录 → <see cref="Music_Info"/> 投影（不落库，仅供管线消费）。</summary>
+    /// <param name="e">存储记录。</param>
+    /// <returns>实体。</returns>
+    private static Music_Info LocalToEntity(LocalSongEntry e) =>
+        new()
+        {
+            Id = e.Id,
+            LocalSongUrl = e.Path,
+            SongName = e.SongName,
+            SongTime = e.DurationSeconds,
+            FormatSongTime = e.FormatSongTime,
+            PicUrl = e.Path,
+            Lyric = e.Lyric,
+            IsLike = e.IsLike,
+        };
+
+    /// <summary>
+    /// 加载本地曲库并做一次性迁移：把历史上写进 <c>Music_Info</c> 的本地行
+    /// （<c>LocalSongUrl</c> 非空）搬进 JSON 存储后从库里删除。
+    /// </summary>
+    /// <remarks>
+    /// 迁移里顺带回绑持久化队列 / 当前歌里的旧 Id —— 会话恢复先于本方法，
+    /// <c>Music_Config.SongPlayList</c> 里可能还引用着迁移前的库内主键。
+    /// </remarks>
+    private async Task EnsureLocalLibraryAsync()
+    {
+        if (_localLoaded)
+        {
+            return;
+        }
+
+        _localSongs = LocalLibraryFile.Load();
+        List<Music_Info> dbLocal = await Db().Queryable<Music_Info>()
+            .Where(a => a.LocalSongUrl != null && a.LocalSongUrl != "").ToListAsync();
+        if (dbLocal.Count > 0)
+        {
+            HashSet<string> knownPaths = _localSongs.Select(a => a.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Dictionary<int, int> migratedIds = [];
+            List<LocalSongEntry> added = [];
+            foreach (Music_Info song in dbLocal)
+            {
+                if (song.LocalSongUrl is null || !knownPaths.Add(song.LocalSongUrl))
+                {
+                    continue; // 路径已在本地库（或空路径的脏行）：库行下面统一删
+                }
+
+                int id = LocalLibraryFile.NextId(_localSongs);
+                _localSongs.Add(new LocalSongEntry(
+                    id, song.LocalSongUrl, song.SongName, song.SongTime,
+                    song.FormatSongTime ?? string.Empty, song.Lyric, song.IsLike,
+                    DateTimeOffset.Now.ToString("yyyy-MM-dd'T'HH:mm:sszzz")));
+                migratedIds[song.Id] = id;
+            }
+
+            LocalLibraryFile.Save(_localSongs);
+            await Db().Deleteable<Music_Info>()
+                .Where(a => a.LocalSongUrl != null && a.LocalSongUrl != "").ExecuteCommandAsync();
+
+            // 回绑持久化队列 / 当前歌：旧库内主键 → 新本地合成 Id
+            foreach (Music_Info queued in _queue)
+            {
+                if (migratedIds.TryGetValue(queued.Id, out int newId))
+                {
+                    queued.Id = newId;
+                }
+            }
+
+            if (_current is not null && migratedIds.TryGetValue(_current.Id, out int currentNew))
+            {
+                _current.Id = currentNew;
+            }
+
+            LibraryChanged?.Invoke();
+        }
+
+        _localLoaded = true;
+    }
+
     private async Task EnsureConfigLoadedAsync()
     {
         if (_configLoaded)
@@ -1538,6 +1724,7 @@ public sealed class MusicPlayerSession : IDisposable
         }
 
         _configLoaded = true;
+        await EnsureLocalLibraryAsync();
     }
 
     /// <summary>
