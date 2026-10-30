@@ -1,9 +1,38 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import Components from 'unplugin-vue-components/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [
+    vue(),
+    /**
+     * Element Plus 按需引入（JS）：模板里的 el-* 组件由本插件逐个注入 import，
+     * 配合 main.ts 移除 `app.use(ElementPlus)` 全量注册，EP 的 JS 只打包
+     * 实际用到的组件（首屏 chunk 1112KB → 按用量缩减）。
+     *
+     * 🔴 `importStyle: false` 是刻意的：样式仍走 main.ts 的全量
+     *    `element-plus/dist/index.css`（+ 暗色 css-vars）。全量 CSS 只有 ~360KB
+     *    gzip 不到 60KB，换零样式回归（按需样式有「不补 ElMessage 样式 / CSS
+     *    chunk 先后序漂移」两类历史坑，本项目 212 处 ElMessage、深浅双主题，
+     *    不值得冒）。
+     *
+     * 🔴 `dirs: []`：只解析 el-*，**不**自动注册 src/components 下的本地组件
+     *    （它们全部显式 import，保持现状可避免隐式行为变化）。
+     *    `dts: false`：不生成 components.d.ts —— 生成了会让 vue-tsc 对 el-* 严格
+     *    校验，198 个页面一次性暴露海量 props 类型错误，与现状（全局组件不校验）不一致。
+     *
+     * 212 处 `import { ElMessage } from 'element-plus'` 等程序化调用**不需要**
+     * unplugin-auto-import：包入口 sideEffects 干净，命名导入会被 tree-shake
+     * 到只剩用到的组件，全量 CSS 已覆盖其样式。
+     */
+    Components({
+      resolvers: [ElementPlusResolver({ importStyle: false })],
+      dirs: [],
+      dts: false,
+    }),
+  ],
 
   /**
    * 相对路径 base —— 关键配置。

@@ -1,8 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import ElementPlus from 'element-plus'
-import zhCn from 'element-plus/es/locale/lang/zh-cn'
-import enUs from 'element-plus/es/locale/lang/en'
+import { ElLoadingDirective } from 'element-plus'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 
 import 'element-plus/dist/index.css'
@@ -14,7 +12,7 @@ import router from '@/router'
 import { useThemeStore } from '@/stores/theme'
 import { vDropLoad } from '@/directives/dropLoad'
 import { installDesktopShell } from '@/composables/desktopShell'
-import i18n, { getLocale } from '@/locales'
+import i18n from '@/locales'
 
 const app = createApp(App)
 
@@ -34,8 +32,11 @@ for (const [name, component] of Object.entries(ElementPlusIconsVue)) {
 app.use(createPinia())
 app.use(router)
 app.use(i18n)
-// Element Plus 内置文案随语言切换（el-message 等组件的内置词）
-app.use(ElementPlus, { locale: getLocale() === 'en-US' ? enUs : zhCn })
+// Element Plus 组件不再全量注册（unplugin-vue-components 按需注入 import，
+// 见 vite.config.ts）；EP 内置文案由 App.vue 的 el-config-provider 随语言切换。
+// 🔴 指令不会被 unplugin 解析（它只处理模板里的组件标签），v-loading 仍需在此
+//    手工注册 —— 这是全项目唯一保留的 EP 全局装配。
+app.directive('loading', ElLoadingDirective)
 
 // 主题初始化。
 //
