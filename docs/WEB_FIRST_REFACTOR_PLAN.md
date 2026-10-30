@@ -163,6 +163,47 @@ location /tools/ {
 
 **验证**：无宿主全站走查 101/101 页 0 异常；浏览器 / 宿主（`chrome.webview` + `window.host` mock）双形态断言 11/11 通过（窗口按钮数、关于卡行、状态文案、桌面专属分组、置灰项数）；子路径托管 4/4 通过；12 个门禁全绿。
 
+### 第六批：二维码 / 条码纯前端化（2026-10-30 完成）
+
+改造前：出图与识别都要「前端画好 → `saveToFile` 存临时文件 → 宿主 `readImage` 读路径 → 宿主出图/解码 → 前端读回」。两个页面被 `check-menu-hostonly` 判为**依赖宿主**（web 端归「桌面专属」），实际业务逻辑本可以全在前端。
+
+**三条链路分工**（不是一刀切纯前端，按数据归属定）：
+
+| 链路 | 桌面端（有宿主） | 浏览器端 | 理由 |
+| --- | --- | --- | --- |
+| 出图 `barcodeGenerate` | **纯前端**（bwip-js） | 纯前端 | 格式零缩水、尺寸语义可对齐；不再产生临时文件 |
+| 识别 `barcodeDecode` | **纯前端**（zxing-wasm）；仅传 `path` 时回落宿主 | 纯前端 | 识别率实测 20/20，不低于宿主 |
+| 图片仓库 `store/read/deleteImage` | **宿主优先** | IndexedDB（库 `YuandlBarcodeImages`） | 历史行的 `BarCode_Info` 记录关联宿主库文件，切前端会丢关联 |
+| 摄像头 | 宿主优先 | `getUserMedia` 兜底 | 桌面端设备枚举与权限更稳 |
+
+**选型**：
+
+- 出图换 `bwip-js`（+4.11.4，约 500KB）：覆盖 ZXing 全部 **16 种**符号系统映射，仅 `PLESSEY` / `UPC_EAN_EXTENSION` 无对应（回落宿主）。格式清单最终 15 项（排除 `QR_CODE` 走二维码页专属流程）。
+- 识别换 `zxing-wasm`（+3.1.6）：`@zxing/library`（纯 JS）对 `UPC_E` / `ITF` 识别力不足 —— 同一张图 `zxing-cpp` 能读、zxing-js 读不出；换 wasm 构建后识别率 **17/20 → 20/20**。
+- 🔴 **wasm 必须本地加载**：zxing-wasm 默认从 jsDelivr CDN 取 `zxing_reader.wasm`，桌面应用离线场景会整页失效。用 `import zxingWasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url'` + `prepareZXingModule({ overrides: { locateFile } })`，Vite 会把 wasm 复制进 `dist/assets`（构建产物已确认含 `assets/zxing_reader-*.wasm`）。
+- 依赖净变化：`+bwip-js +zxing-wasm`，`-qrcode -jsbarcode -@types/qrcode -@zxing/library`。
+
+**踩坑（都已固化在 `api/web/barcode.ts` 里，后续加格式别踩回去）**：
+
+- 🔴 **bwip-js 8 位十六进制颜色解析有 bug**：传 `backgroundcolor: 'FFFFFFFF'`（不透明白）会整张渲染成**不透明黑**（实测暗像素占比 `1.000`），6 位 `FFFFFF` 才正常。→ 改为「bwip 出**黑前景 + 透明背景**的掩膜，再用 canvas `destination-in` 着色」，顺带把 alpha 支持做全。
+- 🔴 **`CODE_93` 必须显式写校验位**（`includecheck: true`）：bwip 默认不写，出来的图**任何阅读器都读不出**（用 `zxing-cpp` 交叉验证确认）。ZXing 的 `Code93Writer` 默认写 → 向其对齐。
+- 🔴 **`CODABAR` 起止符**：bwip 不自动补 `A/B/C/D`，少一个就抛 `rationalizedCodabarBadStartStop`。`normalizeContent()` 补齐，与 ZXing 行为一致。
+- **格式名映射不可省**：zxing-cpp 回 `QRCode` / `EAN13` / `UPCE`，而 `BarCode_Info.barcodeType` 列与页面下拉用 .NET 的 `QR_CODE` / `EAN_13` / `UPC_E` → 维护 `FORMAT_NAME_BY_ZXING` 映射表。
+- **识别三轮重试**：白底合成 → 白底 + 12% 静区 → 原图；小图（< 800px）再加一轮 2× 最近邻放大。透明背景在灰度化后等价纯黑，宿主那版「全透明二维码识别不出」就是这么来的。
+- **出图尺寸语义对齐宿主**：先按 bwip 模块出图，再 `drawImage` 拉伸到 `width × height`（ZXing `BitmapRenderer` 同口径）；一维码的 `height` 要按 `input.height / scale` 反比给 —— bwip 的 `height` 是 pt，实际像素 = `height × scale`。
+
+**顺带补的目录能力**（`api/web/fs.ts`）：`pickFolder()` / `writeIntoFolder()`，批量导出可直写用户选定目录，无选择器时降级 zip（`QrBatchView` 就是这条路径）。
+
+**收益**：`/encoding/qrcode` 与 `/encoding/qr-batch` 去掉 `hostOnly`，**web 可跑 101 → 103 项、桌面专属 97 → 95 项**；二维码出图/识别不再产生任何临时文件，桌面端与 web 端行为一致。
+
+**验证**：
+
+1. 能力层（无宿主 / headless Chrome）：**20/20** —— 15 个格式往返、纠错级别顺序 `M,L,H,Q`、透明底 QR、图片仓库存取删、`EmptyContent` 与 `UnknownFormat` 拒绝分支；
+2. 页面级（生产构建 `vite preview`）：**7/7、0 异常** —— 三页签渲染、格式下拉取前端清单 **15 项**、生成预览 4790B PNG、识别页签 5 张卡片、批量缩略图；
+3. 宿主实机（`--webview2-debug-port=9355` + 隔离 profile）：**0 失败** —— 桥接存在、格式下拉 **14 项**（宿主 `BarcodeFormat` 枚举去掉 `QR_CODE`）、生成二维码 4950B PNG。
+
+> 注：两端清单不完全重合 —— 宿主 `BarcodeFormat` 里有 `PLESSEY`（bwip 无对应，web 端回落宿主），bwip 侧则把 `EAN5/EAN2` 归到 `UPC_EAN_EXTENSION` 下。因此 `barcodeFormats()` 是「宿主优先、失败回落前端清单」，而不是两边求并集：下拉里出现哪些格式，取决于当前跑在哪个壳里。
+
 ## 7. 风险与对策
 
 | 风险 | 对策 |
