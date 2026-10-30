@@ -23,6 +23,11 @@ export default {
     /** 页面渲染失败时的兜底文案（错误消息为空时） */
     unknownError: "Unknown error",
     searchEmpty: 'No tool matches "{keyword}"',
+    /** Ctrl+F global menu search dialog */
+    searchDialog: {
+      placeholder: "Search menus, Enter to open",
+      hint: "↑↓ to select · Enter to open · Esc to close",
+    },
     hostConnected: "Host connected",
     hostDisconnected: "Host not connected",
     retryConnect: "Retry connection",
@@ -48,6 +53,9 @@ export default {
       /** Home tab title (fixed text, not driven by route meta) */
       home: "Home",
       closeTip: "Close tab",
+      /** Pin tab (tab pin icon + context menu, 2026-10-30) */
+      pin: "Pin tab",
+      unpin: "Unpin tab",
       /** Context menu items */
       ctxRefresh: "Refresh",
       ctxClose: "Close",
@@ -69,6 +77,11 @@ export default {
       /** Sidebar toggle label (tooltip + aria-label) */
       expand: "Expand the sidebar menu",
       collapse: "Collapse the sidebar menu",
+      /** Menu display toggles (2026-10-30): flat list / A-Z sort, state-aware labels */
+      flatOff: "Flat view: list all tools without category groups",
+      flatOn: "Flat view is on — click to restore category groups",
+      sortOff: "Sort tools A-Z (current language)",
+      sortOn: "Sorted by name — click to restore the default order",
     },
     /** Desktop context menu (custom, replaces the WebView2 browser menu) */
     contextMenu: {

@@ -73,6 +73,8 @@ export const PERSISTED_TABS_LIMIT = 10;
 export interface PersistedTab {
   path: string;
   title: string;
+  /** 🔴 钉住的 tab 重启后仍紧贴首页（2026-10-30） */
+  pinned?: boolean;
 }
 
 /** localStorage 键。v1：结构变更时递版本，读旧键自然失效。 */
@@ -96,6 +98,10 @@ export function loadPersistedTabs(): PersistedTab[] {
           item !== null &&
           typeof (item as PersistedTab).path === "string" &&
           typeof (item as PersistedTab).title === "string",
+      )
+      .map((item) =>
+        // pinned 只认布尔：脏数据（旧版本 / 手改）一律按未钉处理
+        typeof item.pinned === "boolean" ? item : { path: item.path, title: item.title },
       )
       .slice(-PERSISTED_TABS_LIMIT);
   } catch {

@@ -79,7 +79,7 @@
             <el-button
               type="primary"
               size="small"
-              :icon="VideoPlay"
+              :icon="CaretRight"
               :disabled="items.length === 0"
               @click="onPlayAll"
               >{{ t("pages.music.playAll") }}</el-button
@@ -96,7 +96,7 @@
           <el-table-column label="#" width="52" align="center">
             <template #default="{ $index }">
               <el-icon v-if="isCurrent(items[$index].id)" class="playing-icon"
-                ><VideoPlay
+                ><CaretRight
               /></el-icon>
               <span v-else class="row-index">{{ $index + 1 }}</span>
             </template>
@@ -144,7 +144,7 @@
                     icon:
                       isCurrent(row.id) && state.playing
                         ? VideoPause
-                        : VideoPlay,
+                        : CaretRight,
                   },
                   {
                     command: 'enqueue',
@@ -212,7 +212,7 @@
                 class="cloud-play-all"
                 type="primary"
                 size="small"
-                :icon="VideoPlay"
+                :icon="CaretRight"
                 :loading="cloudAllBusy"
                 :disabled="cloudAllDisabled"
                 @click="onCloudPlayAll"
@@ -325,7 +325,7 @@
                 <el-icon
                   v-if="isCloudCurrent(cloudSongs[$index])"
                   class="playing-icon"
-                  ><VideoPlay
+                  ><CaretRight
                 /></el-icon>
                 <span v-else class="row-index">{{ $index + 1 }}</span>
               </template>
@@ -430,7 +430,7 @@
           ></el-button>
           <el-button circle type="primary" @click="onTogglePlay">
             <el-icon
-              ><VideoPause v-if="state.playing" /><VideoPlay v-else
+              ><VideoPause v-if="state.playing" /><CaretRight v-else
             /></el-icon>
           </el-button>
           <el-button circle text @click="onNext"
@@ -611,7 +611,7 @@ import { useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useI18n } from "vue-i18n";
-import { ArrowLeft, ArrowRight, ChatLineSquare, Close, Cloudy, Delete, Document, DocumentChecked, Download, Folder, FolderOpened, Headset, Link, List, Loading, Microphone, Monitor, Mute, Plus, Refresh, RefreshRight, Search, Star, Switch, UploadFilled, VideoPause, VideoPlay } from "@element-plus/icons-vue";
+import { ArrowLeft, ArrowRight, ChatLineSquare, Close, Cloudy, Delete, Document, DocumentChecked, Download, Folder, FolderOpened, Headset, Link, List, Loading, Microphone, Monitor, Mute, Plus, Refresh, RefreshRight, Search, Star, Switch, UploadFilled, VideoPause, CaretRight } from "@element-plus/icons-vue";
 import { hostApi } from "@/api/host";
 import { HostCallError, onHostEvent, formatHostError } from "@/api/bridge";
 import PageSkeleton from "@/components/PageSkeleton.vue";
@@ -1226,7 +1226,7 @@ function cloudRowActions(
     {
       command: "play",
       label: playing ? t("pages.music.menuStop") : t("pages.music.menuPlay"),
-      icon: playing ? VideoPause : VideoPlay,
+      icon: playing ? VideoPause : CaretRight,
       disabled: blocked,
     },
     {

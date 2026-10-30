@@ -23,6 +23,11 @@ export default {
     /** 页面渲染失败时的兜底文案（错误消息为空时） */
     unknownError: "未知错误",
     searchEmpty: "没有匹配「{keyword}」的功能",
+    /** Ctrl+F 全局菜单搜索弹窗 */
+    searchDialog: {
+      placeholder: "搜索菜单，Enter 打开",
+      hint: "↑↓ 选择 · Enter 打开 · Esc 关闭",
+    },
     hostConnected: "已连接宿主",
     hostDisconnected: "未连接宿主",
     retryConnect: "重试连接宿主",
@@ -48,6 +53,9 @@ export default {
       /** 首页常驻标签页的标题（不随路由 meta 走，固定文案） */
       home: "首页",
       closeTip: "关闭标签页",
+      /** 钉住标签（tab 图钉 + 右键菜单，2026-10-30） */
+      pin: "钉住标签页",
+      unpin: "取消钉住",
       /** 右键菜单六项 */
       ctxRefresh: "刷新",
       ctxClose: "关闭",
@@ -69,6 +77,11 @@ export default {
       /** 侧栏折叠按钮的语义标签（tooltip + aria-label） */
       expand: "展开侧边菜单",
       collapse: "收起侧边菜单",
+      /** 菜单显示开关（2026-10-30）：平铺 / A-Z 排序，文案区分开关状态 */
+      flatOff: "平铺显示：不按分类，直接列出全部一级工具",
+      flatOn: "已平铺显示，点按恢复分类分组",
+      sortOff: "按名称 A-Z 排序（当前语言）",
+      sortOn: "已按名称排序，点按恢复默认顺序",
     },
     /** 桌面右键菜单（自绘，替掉 WebView2 的浏览器菜单） */
     contextMenu: {

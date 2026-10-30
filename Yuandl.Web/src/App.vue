@@ -19,7 +19,7 @@ import {
   persistTabs,
   PERSISTED_TABS_LIMIT,
 } from "@/stores/nav";
-import type { MenuGroupDef } from "@/navigation/menu";
+import type { MenuGroupDef, MenuItemDef } from "@/navigation/menu";
 import TitleBar from "@/components/TitleBar.vue";
 import { useThemeStore } from "@/stores/theme";
 import { useFontStore } from "@/stores/font";
@@ -28,6 +28,7 @@ import { HostMessageNames, type HomeHotkeyPayload } from "@/api/messages";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { HostCallError } from "@/api/bridge";
 import AppContextMenu from "@/components/AppContextMenu.vue";
+import MenuSearchOverlay from "@/components/MenuSearchOverlay.vue";
 import DependencyGuard from "@/components/DependencyGuard.vue";
 import PageSkeleton from "@/components/PageSkeleton.vue";
 import { routeLoading } from "@/router";
@@ -61,24 +62,29 @@ const font = useFontStore();
 interface PageTab {
   path: string;
   title: string;
+  /** 🔴 钉住的 tab 常驻首页之后，不参与 LRU 裁剪、不可关闭（2026-10-30 用户需求） */
+  pinned?: boolean;
 }
+const restoredTabs = loadPersistedTabs()
+  // 持久化里的路径必须是当前路由表能解析的（防止路由改名后残留死 tab）
+  .filter((t) => t.path !== "/" && router.resolve(t.path).matched.length > 0)
+  // 标题按当前语言重新解析（上次会话存的是当时语言的文案）
+  .map((t) => ({ path: t.path, title: tabTitle(t.path), pinned: t.pinned }));
 const openedTabs = ref<PageTab[]>([
   // 🔴 首页 tab 常驻且必须在最前：持久化恢复的旧 tab 依次排在后面。
   //    曾经只在 route watch（immediate）里 push 当前页 —— 启动时首页被
   //    append 到恢复列表末尾，视觉上「首页跑到选卡最后一个」。
   { path: "/", title: tabTitle("/") },
-  ...loadPersistedTabs()
-    // 持久化里的路径必须是当前路由表能解析的（防止路由改名后残留死 tab）
-    .filter((t) => t.path !== "/" && router.resolve(t.path).matched.length > 0)
-    // 标题按当前语言重新解析（上次会话存的是当时语言的文案）
-    .map((t) => ({ path: t.path, title: tabTitle(t.path) })),
+  // 钉住的 tab 恢复后仍紧贴首页（稳定分区：钉住区保持原相对顺序）
+  ...restoredTabs.filter((t) => t.pinned),
+  ...restoredTabs.filter((t) => !t.pinned),
 ]);
 
-/** 标签数超过上限时从最旧开始裁（首页 tab 与当前激活 tab 永不裁）。 */
+/** 标签数超过上限时从最旧开始裁（首页 tab、钉住 tab 与当前激活 tab 永不裁）。 */
 function trimTabs(activePath: string): void {
   while (openedTabs.value.length > PERSISTED_TABS_LIMIT) {
     const idx = openedTabs.value.findIndex(
-      (t) => t.path !== "/" && t.path !== activePath,
+      (t) => t.path !== "/" && !t.pinned && t.path !== activePath,
     );
     if (idx === -1) break;
     openedTabs.value.splice(idx, 1);
@@ -178,16 +184,47 @@ function onTabClick(name: string | number): void {
   if (path !== route.path) void router.push(path);
 }
 
-/** 关闭标签页。 */
+/** 关闭标签页（钉住的 tab 不可关，与浏览器钉住标签语义一致）。 */
 function closeTab(name: string | number): void {
   const path = String(name);
   if (path === "/") return; // 首页 tab 常驻不可关闭
   const idx = openedTabs.value.findIndex((t) => t.path === path);
-  if (idx === -1) return;
+  if (idx === -1 || openedTabs.value[idx].pinned) return;
   openedTabs.value.splice(idx, 1);
   if (path === route.path) {
     const next = openedTabs.value[idx] ?? openedTabs.value[idx - 1];
     void router.push(next?.path ?? "/");
+  }
+}
+
+/**
+ * 钉住 / 取消钉住标签页（tab 上的图钉图标 + 右键菜单，2026-10-30 用户需求）。
+ *
+ * 排位规则：
+ * - 钉住 → 移到「首页 + 已钉区」之后（即第一个未钉 tab 之前）；
+ * - 取消 → 追加到未钉区末尾。
+ * 🔴 刻意不记录「钉住前的原始下标」再恢复：重启 / 关 tab / LRU 裁剪都会让
+ *    原下标失效，按原下标恢复反而会插出意外的空档；追加到未钉区末尾
+ *    （等同「最新使用」位置）最可预期。
+ */
+function togglePinTab(path: string): void {
+  const idx = openedTabs.value.findIndex((t) => t.path === path);
+  if (idx === -1 || path === "/") return;
+  const tab = openedTabs.value[idx];
+  openedTabs.value.splice(idx, 1);
+  if (tab.pinned) {
+    tab.pinned = false;
+    openedTabs.value.push(tab);
+    return;
+  }
+  tab.pinned = true;
+  const firstUnpinned = openedTabs.value.findIndex(
+    (t, i) => i > 0 && !t.pinned,
+  );
+  if (firstUnpinned === -1) {
+    openedTabs.value.push(tab);
+  } else {
+    openedTabs.value.splice(firstUnpinned, 0, tab);
   }
 }
 
@@ -288,7 +325,7 @@ onBeforeUnmount(() => {
 
 /** 菜单估算尺寸：用于贴边收敛（避免被窗口裁掉）。 */
 const TAB_MENU_W = 190;
-const TAB_MENU_H = 236;
+const TAB_MENU_H = 268;
 
 /** 关闭右键菜单（点击别处 / Esc / 执行任一动作）。 */
 function closeTabMenu(): void {
@@ -302,6 +339,9 @@ function withMenu(fn: () => void): () => void {
     closeTabMenu();
   };
 }
+
+/** 右键菜单：钉住 / 取消钉住该 tab。 */
+const ctxPin = withMenu(() => togglePinTab(tabMenu.value.path));
 
 /** 右键菜单：关闭该 tab（首页不可关，按钮置灰）。 */
 const ctxClose = withMenu(() => closeTab(tabMenu.value.path));
@@ -348,9 +388,10 @@ const tabMenuFlags = computed(() => {
   const path = tabMenu.value.path;
   const idx = openedTabs.value.findIndex((t) => t.path === path);
   return {
-    closable: path !== "/" && idx !== -1,
+    closable: path !== "/" && idx !== -1 && !openedTabs.value[idx]?.pinned,
     hasLeft: idx > 1, // 首页（0）之后、目标之前还有非首页 tab
     hasRight: idx !== -1 && idx < openedTabs.value.length - 1,
+    pinned: openedTabs.value[idx]?.pinned === true,
   };
 });
 
@@ -507,6 +548,61 @@ const asideToggleLabel = computed(() =>
 );
 
 // ---------------------------------------------------------------------------
+// 菜单显示模式：平铺（不分分类） / 按名称 A-Z 排序（2026-10-30 用户需求）
+// ---------------------------------------------------------------------------
+// 两个独立开关，均持久化到 localStorage（与侧栏折叠态同一套读写口径：
+// 初值在 setup 阶段同步读，避免首屏跳动；写失败只影响下次启动的记忆）。
+const MENU_FLAT_KEY = "yd-menu-flat";
+const MENU_SORT_KEY = "yd-menu-sort";
+
+/** 读取菜单显示开关。 */
+function readMenuFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === "1";
+  } catch {
+    // 存储不可用：退回默认值
+    return false;
+  }
+}
+
+/** 写入菜单显示开关。 */
+function writeMenuFlag(key: string, on: boolean): void {
+  try {
+    localStorage.setItem(key, on ? "1" : "0");
+  } catch {
+    // 持久化失败只影响「下次启动的记忆」，当前会话仍生效
+  }
+}
+
+/** 是否平铺显示（隐藏分组标题，所有工具直接列成一级菜单） */
+const menuFlat = ref(readMenuFlag(MENU_FLAT_KEY));
+
+/** 是否按名称 A-Z 排序（按当前语言的标题，中文走拼音序） */
+const menuSorted = ref(readMenuFlag(MENU_SORT_KEY));
+
+/** 切换平铺显示。 */
+function toggleMenuFlat(): void {
+  menuFlat.value = !menuFlat.value;
+  writeMenuFlag(MENU_FLAT_KEY, menuFlat.value);
+}
+
+/** 切换 A-Z 排序。 */
+function toggleMenuSort(): void {
+  menuSorted.value = !menuSorted.value;
+  writeMenuFlag(MENU_SORT_KEY, menuSorted.value);
+}
+
+/** 平铺开关的 tooltip（含状态语义） */
+const flatToggleLabel = computed(() =>
+  menuFlat.value ? t("shell.nav.flatOn") : t("shell.nav.flatOff"),
+);
+
+/** 排序开关的 tooltip（含状态语义） */
+const sortToggleLabel = computed(() =>
+  menuSorted.value ? t("shell.nav.sortOn") : t("shell.nav.sortOff"),
+);
+
+// ---------------------------------------------------------------------------
 // 菜单搜索（侧栏顶部）
 // ---------------------------------------------------------------------------
 // 放在侧栏顶部而非标题栏：菜单有 9 组 57 项，滚动查找成本高；
@@ -560,6 +656,32 @@ const filteredGroups = computed<readonly MenuGroupDef[]>(() => {
   }
   return result;
 });
+
+/**
+ * 按当前语言标题排序（`menuSorted` 开启时启用）。
+ *
+ * 🔴 `localeCompare` 带当前 locale：中文走拼音序、英文走字母序 ——
+ *    「A-Z」在两种语言下都符合直觉。始终返回新数组，不改菜单常量。
+ */
+function sortByTitle(items: readonly MenuItemDef[]): MenuItemDef[] {
+  if (!menuSorted.value) return [...items];
+  return [...items].sort((a, b) =>
+    routeTitle(a.route).localeCompare(routeTitle(b.route), locale.value),
+  );
+}
+
+/** 分组模式的展示树：搜索过滤 → 组内按需排序 */
+const displayGroups = computed<MenuGroupDef[]>(() =>
+  filteredGroups.value.map((group) => ({
+    ...group,
+    items: sortByTitle(group.items),
+  })),
+);
+
+/** 平铺模式的展示列表：跨组全量工具，按需做**全局** A-Z（平铺语义下用户要的是全集排序） */
+const flatItems = computed<MenuItemDef[]>(() =>
+  sortByTitle(filteredGroups.value.flatMap((group) => group.items)),
+);
 
 /** 搜索命中的叶子项总数（用于空态提示与计数） */
 const searchHitCount = computed(() =>
@@ -652,7 +774,10 @@ const menuKey = computed(
   () =>
     `${asideCollapsed.value ? "collapsed" : "expanded"}|` +
     `${isSearching.value ? "search" : "normal"}|` +
-    `${activeGroupKey.value || "-"}`,
+    `${activeGroupKey.value || "-"}|` +
+    // 平铺 / 排序切换会改变 el-menu 的子项结构（分组 ↔ 一级平铺），必须重建
+    `${menuFlat.value ? "flat" : "grouped"}|` +
+    `${menuSorted.value ? "az" : "nat"}`,
 );
 
 /**
@@ -1144,6 +1269,37 @@ async function onToggleFavorite(): Promise<void> {
             </el-input>
           </div>
 
+          <!--
+        菜单显示开关：平铺（不分分类） / 按名称 A-Z 排序（2026-10-30 用户需求）。
+        紧贴搜索框下方 —— 两者都是「改变菜单浏览方式」的操作，与搜索同区。
+      -->
+          <div v-show="!asideCollapsed" class="shell__nav-tools">
+            <el-tooltip :content="flatToggleLabel" placement="bottom">
+              <button
+                type="button"
+                class="shell__tool-btn"
+                :class="{ 'is-on': menuFlat }"
+                :title="flatToggleLabel"
+                :aria-pressed="menuFlat"
+                @click="toggleMenuFlat"
+              >
+                <span class="yd-glyph">&#xE8FD;</span>
+              </button>
+            </el-tooltip>
+            <el-tooltip :content="sortToggleLabel" placement="bottom">
+              <button
+                type="button"
+                class="shell__tool-btn"
+                :class="{ 'is-on': menuSorted }"
+                :title="sortToggleLabel"
+                :aria-pressed="menuSorted"
+                @click="toggleMenuSort"
+              >
+                <span class="yd-glyph">&#xE8CB;</span>
+              </button>
+            </el-tooltip>
+          </div>
+
           <el-scrollbar class="shell__nav-scroll">
             <!-- 菜单结构来自前端常量，不会加载失败；只剩「空」与「搜索无结果」两种提示 -->
             <div v-if="nav.groups.length === 0" class="shell__nav-hint">
@@ -1180,23 +1336,10 @@ async function onToggleFavorite(): Promise<void> {
               @open="onGroupOpen"
               @close="onGroupClose"
             >
-              <el-sub-menu
-                v-for="group in filteredGroups"
-                :key="group.groupKey"
-                :index="group.groupKey"
-              >
-                <template #title>
-                  <span class="yd-glyph shell__menu-glyph">{{
-                    glyphByGroup.get(group.groupKey)
-                  }}</span>
-                  <!-- 分组标题按当前语言解析，切换语言即时生效 -->
-                  <span class="shell__menu-group">{{
-                    groupTitle(group.groupKey)
-                  }}</span>
-                </template>
-
+              <!-- 平铺模式：不分分类，所有工具直接列成一级菜单 -->
+              <template v-if="menuFlat">
                 <el-menu-item
-                  v-for="item in group.items"
+                  v-for="item in flatItems"
                   :key="item.route"
                   :index="item.route"
                   :class="{
@@ -1206,12 +1349,48 @@ async function onToggleFavorite(): Promise<void> {
                   <span class="yd-glyph shell__menu-glyph">{{
                     glyphByRoute.get(item.route)
                   }}</span>
-                  <!-- 菜单项标题取路由 meta.titleKey 的词条，与标签页同源 -->
                   <span class="shell__menu-item">{{
                     routeTitle(item.route)
                   }}</span>
                 </el-menu-item>
-              </el-sub-menu>
+              </template>
+
+              <!-- 分组模式（默认）：手风琴分组 + 组内按需排序 -->
+              <template v-else>
+                <el-sub-menu
+                  v-for="group in displayGroups"
+                  :key="group.groupKey"
+                  :index="group.groupKey"
+                >
+                  <template #title>
+                    <span class="yd-glyph shell__menu-glyph">{{
+                      glyphByGroup.get(group.groupKey)
+                    }}</span>
+                    <!-- 分组标题按当前语言解析，切换语言即时生效 -->
+                    <span class="shell__menu-group">{{
+                      groupTitle(group.groupKey)
+                    }}</span>
+                  </template>
+
+                  <el-menu-item
+                    v-for="item in group.items"
+                    :key="item.route"
+                    :index="item.route"
+                    :class="{
+                      'is-first-hit':
+                        isSearching && item.route === firstHitRoute,
+                    }"
+                  >
+                    <span class="yd-glyph shell__menu-glyph">{{
+                      glyphByRoute.get(item.route)
+                    }}</span>
+                    <!-- 菜单项标题取路由 meta.titleKey 的词条，与标签页同源 -->
+                    <span class="shell__menu-item">{{
+                      routeTitle(item.route)
+                    }}</span>
+                  </el-menu-item>
+                </el-sub-menu>
+              </template>
             </el-menu>
           </el-scrollbar>
           <!-- 桥接状态（原宿主底部状态点的前端等价物） -->
@@ -1263,12 +1442,33 @@ async function onToggleFavorite(): Promise<void> {
               @tab-remove="closeTab"
             >
               <el-tab-pane
-                v-for="t in openedTabs"
-                :key="t.path"
-                :name="t.path"
-                :label="t.title"
-                :closable="t.path !== '/'"
-              />
+                v-for="tab in openedTabs"
+                :key="tab.path"
+                :name="tab.path"
+                :closable="tab.path !== '/' && !tab.pinned"
+              >
+                <!--
+              钉住图标（2026-10-30 用户需求）：非首页 tab 都显示图钉，
+              未钉时悬停才显形（不打扰常态），钉住后常显主色。
+              🔴 @click.stop 阻止冒泡 —— 否则点图钉会同时把 tab 切为激活。
+            -->
+                <template v-if="tab.path !== '/'" #label>
+                  <span class="shell__tab-label">
+                    <span
+                      class="yd-glyph shell__tab-pin"
+                      :class="{ 'is-pinned': tab.pinned }"
+                      :title="
+                        tab.pinned
+                          ? t('shell.tabs.unpin')
+                          : t('shell.tabs.pin')
+                      "
+                      @click.stop="togglePinTab(tab.path)"
+                      >&#xE718;</span
+                    >
+                    <span class="shell__tab-text">{{ tab.title }}</span>
+                  </span>
+                </template>
+              </el-tab-pane>
             </el-tabs>
 
             <!-- 标签页右键菜单（自绘浮层；点击别处 / Esc 关闭） -->
@@ -1281,6 +1481,17 @@ async function onToggleFavorite(): Promise<void> {
               >
                 <button class="tab-ctx-menu__item" @click="ctxRefresh">
                   <el-icon><RefreshRight /></el-icon>{{ t("shell.tabs.ctxRefresh") }}
+                </button>
+                <button
+                  class="tab-ctx-menu__item"
+                  :disabled="tabMenu.path === '/'"
+                  @click="ctxPin"
+                >
+                  <span class="yd-glyph tab-ctx-menu__glyph">&#xE718;</span>{{
+                    tabMenuFlags.pinned
+                      ? t("shell.tabs.unpin")
+                      : t("shell.tabs.pin")
+                  }}
                 </button>
                 <button
                   class="tab-ctx-menu__item"
@@ -1456,6 +1667,8 @@ async function onToggleFavorite(): Promise<void> {
     -->
       <DependencyGuard />
       <AppContextMenu />
+      <!-- 全局菜单搜索（Ctrl+F 唤起的命令面板，见组件注释） -->
+      <MenuSearchOverlay />
     </el-container>
   </el-config-provider>
 </template>
@@ -1578,6 +1791,45 @@ async function onToggleFavorite(): Promise<void> {
 .shell__search-glyph {
   font-size: var(--yd-font-sm);
   color: var(--yd-text-placeholder);
+}
+
+// 菜单显示开关行（平铺 / A-Z 排序）：两个小图标钮，紧贴搜索框下方
+.shell__nav-tools {
+  display: flex;
+  gap: var(--yd-space-1);
+  padding: var(--yd-space-2) var(--yd-space-3) 0;
+}
+
+.shell__tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: var(--el-text-color-secondary);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--yd-radius-sm);
+  transition:
+    color var(--yd-dur-instant) var(--yd-ease-standard),
+    background-color var(--yd-dur-instant) var(--yd-ease-standard);
+
+  .yd-glyph {
+    font-size: var(--yd-font-base);
+  }
+
+  &:hover {
+    color: var(--el-text-color-primary);
+    background: var(--el-fill-color);
+  }
+
+  // 开启态：主色淡底 + 主色字，与「选中」语义一致
+  &.is-on {
+    color: var(--el-color-primary);
+    background: var(--el-color-primary-light-9);
+  }
 }
 
 .shell__nav-hint-line {
@@ -1861,6 +2113,45 @@ async function onToggleFavorite(): Promise<void> {
   }
 }
 
+// tab 标签内容（#label 插槽）：标题 + 图钉
+.shell__tab-label {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.shell__tab-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// 图钉：未钉时悬停 tab 才显形（常态不打扰），钉住后常显主色
+// 🔴 点击即钉/取（模板里 @click.stop），与浏览器钉住标签语义一致
+.shell__tab-pin {
+  font-size: var(--yd-font-xs);
+  color: var(--el-text-color-secondary);
+  opacity: 0;
+  cursor: pointer;
+  transition:
+    opacity var(--yd-dur-instant) var(--yd-ease-standard),
+    color var(--yd-dur-instant) var(--yd-ease-standard);
+
+  &:hover {
+    color: var(--el-color-primary);
+  }
+
+  &.is-pinned {
+    color: var(--el-color-primary);
+    opacity: 1;
+  }
+}
+
+:deep(.el-tabs__item:hover .shell__tab-pin),
+:deep(.el-tabs__item.is-active .shell__tab-pin) {
+  opacity: 1;
+}
+
 // 页头操作区容器：收藏 + 主题（外层统一元素）
 .shell__header-actions {
   display: flex;
@@ -2025,6 +2316,12 @@ async function onToggleFavorite(): Promise<void> {
     .el-icon {
       color: var(--el-text-color-secondary);
     }
+  }
+
+  // 图钉等 yd-glyph 字形图标（el-icon 之外的字形入口，颜色对齐 el-icon）
+  &__glyph {
+    font-size: var(--yd-font-sm, 13px);
+    color: var(--el-text-color-secondary);
   }
 
   &__sep {
