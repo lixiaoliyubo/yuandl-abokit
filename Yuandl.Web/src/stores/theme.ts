@@ -101,6 +101,29 @@ export function applyThemeToDom(resolved: ResolvedTheme): void {
   const root = document.documentElement
   root.dataset.ydTheme = resolved
   root.classList.toggle('dark', DARK_FAMILY.includes(resolved))
+  suppressTransitionsDuringSwitch(root)
+}
+
+/**
+ * 主题切换瞬间全局禁用 CSS transition，一帧后恢复。
+ *
+ * 🔴 背景（2026-10-30 用户截图的像素级分析）：EP 给 `td.el-table__cell` 等组件
+ *    挂了 `transition: background-color .25s`，切主题时大量属性同时在过渡；
+ *    WebView2 合成器偶发不失效图层，个别区域冻结在过渡起点 —— 音乐页出现
+ *    一整行停留在浅色选中底（旧值 #eaf0fd@95%），而 computed style 已是深色值。
+ *    切换瞬间挂 `yd-theme-switching`（全局 `transition: none !important`，
+ *    样式见 `_base.scss`），让变量翻转原子化；双 rAF 后摘除，
+ *    避免与挂载同帧合并导致禁用失效。
+ */
+function suppressTransitionsDuringSwitch(root: HTMLElement): void {
+  root.classList.add('yd-theme-switching')
+  // 强制一次同步样式计算，确保禁用类在本帧先生效
+  void root.offsetWidth
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      root.classList.remove('yd-theme-switching')
+    })
+  })
 }
 
 export const useThemeStore = defineStore('theme', () => {
