@@ -1384,7 +1384,16 @@ async function onToggleFavorite(): Promise<void> {
                「A→B→回A」时 A 页状态全丢（CDP 实测：输入值清空、DOM 重建）。
                现在加载期间旧页保持挂载，由 el-main 里的半透明覆盖层盖住。
             -->
-              <router-view v-show="!routeError && !refreshing" v-slot="{ Component }">
+              <!--
+            🔴 v-show 不能直接挂在 <router-view> 上：RouterView 的渲染根是
+               KeepAlive 组件 vnode（非元素），运行时指令无处落地，控制台每次
+               渲染都报「Runtime directive used on component with non-element
+               root node」。包一层 display:contents 的普通 div 承载指令 ——
+               可见时不生成盒子（布局与原先完全一致），隐藏时内联 display:none
+               照常生效。
+            -->
+              <div v-show="!routeError && !refreshing" class="shell__page-view">
+                <router-view v-slot="{ Component }">
                 <!--
             :key="route.path" 显式指定身份 —— 不依赖 vnode type 推断。
             🔴 为什么不加 mode="out-in"：并存的旧页会在新页挂载后再卸载，
@@ -1402,7 +1411,8 @@ async function onToggleFavorite(): Promise<void> {
                 <keep-alive :include="tabCacheNames">
                   <component :is="Component" :key="route.path" />
                 </keep-alive>
-              </router-view>
+                </router-view>
+              </div>
               <!-- 路由级错误兜底：与路由视图同级，出错时盖住旧页 -->
               <div v-if="routeError" class="shell__route-error">
                 <el-result
@@ -1918,6 +1928,11 @@ async function onToggleFavorite(): Promise<void> {
   min-height: 0;
   padding: var(--yd-space-5);
   overflow-y: auto;
+}
+
+/* v-show 宿主（见模板注释）：可见时不生成盒子，页面布局与直挂 .shell__page 完全一致 */
+.shell__page-view {
+  display: contents;
 }
 
 /* 路由级错误兜底：居中铺满内容区，与页面观感一致（不出现"裸"的白屏） */
