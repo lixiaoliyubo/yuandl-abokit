@@ -7,7 +7,7 @@
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { VideoPlay, RefreshRight } from '@element-plus/icons-vue'
+import { CopyDocument, RefreshRight, VideoPlay } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-css-anim" });
 
 const { t, locale } = useI18n()
@@ -211,11 +211,11 @@ async function copy(text: string): Promise<void> {
     <el-card shadow="never">
       <template #header>{{ t('pages.cssAnim.genCode') }}</template>
       <div class="code-block">
-        <div class="code-head">@keyframes<el-button link type="primary" @click="copy(keyframesCode)">{{ t('pages.cssAnim.copy') }}</el-button></div>
+        <div class="code-head">@keyframes<el-button link type="primary" :icon="CopyDocument" @click="copy(keyframesCode)">{{ t('pages.cssAnim.copy') }}</el-button></div>
         <pre class="selectable">{{ keyframesCode }}</pre>
       </div>
       <div class="code-block">
-        <div class="code-head">{{ t('pages.cssAnim.shorthand') }}<el-button link type="primary" @click="copy(shorthand)">{{ t('pages.cssAnim.copy') }}</el-button></div>
+        <div class="code-head">{{ t('pages.cssAnim.shorthand') }}<el-button link type="primary" :icon="CopyDocument" @click="copy(shorthand)">{{ t('pages.cssAnim.copy') }}</el-button></div>
         <pre class="selectable">{{ shorthand }}</pre>
       </div>
       <div class="tip">

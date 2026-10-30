@@ -12,6 +12,7 @@ import CodeEditor from '@/components/CodeEditor.vue'
 import { cssToTailwind, tailwindToCss } from '@/utils/tailwindMap'
 import type { UnmatchedDeclaration } from '@/utils/tailwindMap'
 import type { CodeLanguage } from '@/utils/codeLanguages'
+import { CopyDocument, Delete, Document } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'converters-tailwind' })
 
@@ -119,8 +120,8 @@ async function copyOutput(): Promise<void> {
         </el-radio-group>
 
         <div class="bar-actions">
-          <el-button @click="loadSample">{{ t('pages.tailwind.sample') }}</el-button>
-          <el-button :disabled="!input" @click="input = ''">{{ t('pages.tailwind.clear') }}</el-button>
+          <el-button :icon="Document" @click="loadSample">{{ t('pages.tailwind.sample') }}</el-button>
+          <el-button :disabled="!input" :icon="Delete" @click="input = ''">{{ t('pages.tailwind.clear') }}</el-button>
         </div>
       </div>
     </el-card>
@@ -150,7 +151,7 @@ async function copyOutput(): Promise<void> {
             <span class="pane-title">
               {{ direction === 'to-css' ? t('pages.tailwind.outputCss') : t('pages.tailwind.outputClasses') }}
             </span>
-            <el-button size="small" text :disabled="!output" @click="copyOutput">
+            <el-button size="small" text :disabled="!output" :icon="CopyDocument" @click="copyOutput">
               {{ t('pages.tailwind.copy') }}
             </el-button>
           </div>

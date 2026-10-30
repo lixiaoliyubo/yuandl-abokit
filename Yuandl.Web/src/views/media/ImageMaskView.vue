@@ -7,7 +7,7 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { Download, CopyDocument, Delete, RefreshLeft } from '@element-plus/icons-vue'
+import { CopyDocument, Delete, Download, FolderOpened, RefreshLeft } from '@element-plus/icons-vue'
 defineOptions({ name: "mediaing-image-mask" });
 
 type Mode = 'mosaic' | 'solid' | 'blur'
@@ -311,7 +311,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', render))
       <template #header><span>{{ t('pages.imageMask.loadTitle') }}</span></template>
       <div class="load-bar" @dragover.prevent @drop="dropLoad">
         <label class="pick-btn">
-          <el-button type="primary">{{ t('pages.imageMask.pickImage') }}</el-button>
+          <el-button type="primary" :icon="FolderOpened">{{ t('pages.imageMask.pickImage') }}</el-button>
           <input type="file" accept="image/*" class="file-input" @change="fileChange" />
         </label>
         <span class="dim">

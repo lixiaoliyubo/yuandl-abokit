@@ -7,6 +7,7 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { diffText, toUnifiedDiff, type DiffLine, type DiffRange } from '@/utils/textDiff'
+import { CopyDocument, Delete, DocumentCopy, FolderOpened } from '@element-plus/icons-vue'
 defineOptions({ name: "string-text-diff" });
 
 /**
@@ -214,10 +215,10 @@ watch([leftText, rightText], () => {
 
         <div class="option-actions">
           <el-button :disabled="!hasAnyInput" @click="swap">{{ t('pages.textDiff.swap') }}</el-button>
-          <el-button :disabled="!diffCount" @click="copyText(unifiedText, 'diff')">
+          <el-button :disabled="!diffCount" :icon="CopyDocument" @click="copyText(unifiedText, 'diff')">
             {{ t('pages.textDiff.copyDiff') }}
           </el-button>
-          <el-button :disabled="!hasAnyInput" @click="clearAll">{{ t('pages.textDiff.clear') }}</el-button>
+          <el-button :disabled="!hasAnyInput" :icon="Delete" @click="clearAll">{{ t('pages.textDiff.clear') }}</el-button>
         </div>
       </div>
 
@@ -241,8 +242,8 @@ watch([leftText, rightText], () => {
           <div class="pane-header">
             <span class="pane-title">{{ t('pages.textDiff.leftPane') }}</span>
             <span class="pane-actions">
-              <el-button size="small" text @click="pasteInto('left')">{{ t('pages.textDiff.paste') }}</el-button>
-              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openInto('left')">
+              <el-button size="small" text :icon="DocumentCopy" @click="pasteInto('left')">{{ t('pages.textDiff.paste') }}</el-button>
+              <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openInto('left')">
                 {{ t('pages.textDiff.openFile') }}
               </el-button>
             </span>
@@ -263,8 +264,8 @@ watch([leftText, rightText], () => {
           <div class="pane-header">
             <span class="pane-title">{{ t('pages.textDiff.rightPane') }}</span>
             <span class="pane-actions">
-              <el-button size="small" text @click="pasteInto('right')">{{ t('pages.textDiff.paste') }}</el-button>
-              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openInto('right')">
+              <el-button size="small" text :icon="DocumentCopy" @click="pasteInto('right')">{{ t('pages.textDiff.paste') }}</el-button>
+              <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openInto('right')">
                 {{ t('pages.textDiff.openFile') }}
               </el-button>
             </span>

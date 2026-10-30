@@ -18,7 +18,7 @@
 import { formatHostError } from '@/api/bridge'
 import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { CopyDocument, Delete, Download, Edit, FolderOpened, Refresh } from '@element-plus/icons-vue'
+import { CopyDocument, Delete, DocumentChecked, Download, Edit, EditPen, FolderOpened, Plus, Refresh, Upload } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
 import type { BookmarkCategoryDto, BookmarkDto } from '@/types/host'
@@ -607,10 +607,10 @@ onMounted(loadData)
               <div class="toolbar">
                 <!-- 头部工具条统一用默认尺寸按钮：与其它页面一致。
                      表格行内的操作按钮才用 size="small"（项目 UI 规范） -->
-                <el-button type="primary" @click="openAddBookmark">{{ t('pages.bookmark.add') }}</el-button>
-                <el-button :loading="loading" @click="loadData">{{ t('pages.bookmark.refresh') }}</el-button>
+                <el-button type="primary" :icon="Plus" @click="openAddBookmark">{{ t('pages.bookmark.add') }}</el-button>
+                <el-button :loading="loading" :icon="Refresh" @click="loadData">{{ t('pages.bookmark.refresh') }}</el-button>
                 <el-button @click="openCategoryDialog">{{ t('pages.bookmark.manageCategories') }}</el-button>
-                <el-button @click="activeTab = 'browser'">{{ t('pages.bookmark.importFromBrowser') }}</el-button>
+                <el-button :icon="Upload" @click="activeTab = 'browser'">{{ t('pages.bookmark.importFromBrowser') }}</el-button>
                 <el-input v-model="searchKeyword" :placeholder="t('pages.bookmark.searchPlaceholder')" clearable class="search" />
               </div>
             </el-card>
@@ -635,7 +635,7 @@ onMounted(loadData)
               <el-table-column :label="t('pages.bookmark.colRemark')" prop="remark" width="160" show-overflow-tooltip />
               <el-table-column :label="t('pages.bookmark.colActions')" width="110" align="center" fixed="right">
                 <template #default="{ row }">
-                  <el-button-group>
+                  <el-button-group :icon="EditPen">
                     <el-button :icon="Edit" link type="primary" @click="openEditBookmark(row)">{{ t('pages.bookmark.edit') }}</el-button>
                     <el-button :icon="Delete" link type="danger" @click="deleteBookmark(row)">{{ t('pages.bookmark.delete') }}</el-button>
                   </el-button-group>
@@ -793,14 +793,14 @@ onMounted(loadData)
       </el-form>
       <template #footer>
         <el-button @click="bookmarkDialogVisible = false">{{ t('pages.bookmark.cancel') }}</el-button>
-        <el-button type="primary" @click="saveBookmark">{{ t('pages.bookmark.save') }}</el-button>
+        <el-button type="primary" :icon="DocumentChecked" @click="saveBookmark">{{ t('pages.bookmark.save') }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 分类管理对话框 -->
     <el-dialog v-model="categoryDialogVisible" :title="t('pages.bookmark.manageCategories')" width="520px">
       <div class="cat-toolbar">
-        <el-button size="small" type="primary" @click="addCategoryRow">{{ t('pages.bookmark.addCategory') }}</el-button>
+        <el-button size="small" type="primary" :icon="Plus" @click="addCategoryRow">{{ t('pages.bookmark.addCategory') }}</el-button>
       </div>
       <el-table :data="editingCategories" size="small" border max-height="360">
         <el-table-column :label="t('pages.bookmark.colName')">
@@ -817,7 +817,7 @@ onMounted(loadData)
       </el-table>
       <template #footer>
         <el-button @click="categoryDialogVisible = false">{{ t('pages.bookmark.cancel') }}</el-button>
-        <el-button type="primary" @click="saveCategories">{{ t('pages.bookmark.save') }}</el-button>
+        <el-button type="primary" :icon="DocumentChecked" @click="saveCategories">{{ t('pages.bookmark.save') }}</el-button>
       </template>
     </el-dialog>
   </div>

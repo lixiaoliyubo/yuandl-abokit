@@ -14,6 +14,7 @@ import { onHostEvent, formatHostError } from "@/api/bridge";
 import { hasMessage } from "@/locales";
 import type { FrontEnvDevStepDto } from "@/types/host";
 import { usePageLoading } from '@/composables/usePageLoading'
+import { VideoPause, VideoPlay } from '@element-plus/icons-vue'
 defineOptions({ name: "debugging-front-env" });
 
 /**
@@ -440,10 +441,10 @@ onUnmounted(() => {
 
         <span class="spacer" />
 
-        <el-button :disabled="!canStart" type="primary" @click="onStart">{{
+        <el-button :disabled="!canStart" type="primary" :icon="VideoPlay" @click="onStart">{{
           t("pages.frontEnvDev.startDeploy")
         }}</el-button>
-        <el-button :disabled="!running" type="danger" plain @click="onCancel">{{
+        <el-button :disabled="!running" type="danger" plain :icon="VideoPause" @click="onCancel">{{
           t("pages.frontEnvDev.adminConfirmCancel")
         }}</el-button>
       </div>

@@ -29,6 +29,7 @@ import type {
   ComposeRestart,
   ComposeService,
 } from '@/utils/composeTemplates'
+import { CopyDocument, Delete, DocumentChecked, RefreshLeft } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'utility-docker-compose' })
 
@@ -234,7 +235,7 @@ async function save(): Promise<void> {
             {{ preset.title }}
           </el-button>
         </div>
-        <el-button text size="small" class="reset" @click="reset">
+        <el-button text size="small" class="reset" :icon="RefreshLeft" @click="reset">
           {{ t('pages.dockerCompose.reset') }}
         </el-button>
       </div>
@@ -275,6 +276,7 @@ async function save(): Promise<void> {
                 type="danger"
                 size="small"
                 class="svc-remove"
+                :icon="Delete"
                 @click.stop="removeService(index)"
               >
                 {{ t('pages.dockerCompose.remove') }}
@@ -404,8 +406,8 @@ async function save(): Promise<void> {
           <span class="out-hint">{{ t('pages.dockerCompose.outputHint') }}</span>
           <span v-if="errorCount > 0" class="out-error">{{ errorCount }}</span>
           <div class="out-actions">
-            <el-button size="small" @click="copy">{{ t('pages.dockerCompose.copy') }}</el-button>
-            <el-button type="primary" size="small" @click="save">
+            <el-button size="small" :icon="CopyDocument" @click="copy">{{ t('pages.dockerCompose.copy') }}</el-button>
+            <el-button type="primary" size="small" :icon="DocumentChecked" @click="save">
               {{ t('pages.dockerCompose.save') }}
             </el-button>
           </div>

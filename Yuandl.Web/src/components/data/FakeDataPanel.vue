@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { FAKE_FIELDS, formatFakeRows, generateFakeRows, type FakeFieldConfig, type FakeOutputFormat } from '@/utils/fakeData'
+import { CopyDocument, MagicStick } from '@element-plus/icons-vue'
 
 /**
  * 测试假数据生成器面板（UUID 生成器页 Tab）
@@ -80,8 +81,8 @@ const FORMAT_OPTIONS: { value: FakeOutputFormat; label: string }[] = [
           <span class="label">{{ t('pages.fakeData.tableLabel') }}</span>
           <el-input v-model="sqlTable" class="w-160" placeholder="test_user" />
         </template>
-        <el-button type="primary" :disabled="!enabledCount" @click="onGenerate">{{ t('pages.fakeData.generate') }}</el-button>
-        <el-button :disabled="!output" @click="onCopy">{{ t('pages.fakeData.copy') }}</el-button>
+        <el-button type="primary" :disabled="!enabledCount" :icon="MagicStick" @click="onGenerate">{{ t('pages.fakeData.generate') }}</el-button>
+        <el-button :disabled="!output" :icon="CopyDocument" @click="onCopy">{{ t('pages.fakeData.copy') }}</el-button>
       </div>
     </el-card>
 

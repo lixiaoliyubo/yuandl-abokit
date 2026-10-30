@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { formatCss, packAdvCss, packCss } from '@/utils/cssFormat'
+import { CopyDocument, Delete, Document, DocumentCopy, FolderOpened, MagicStick, Top } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-css" });
 
 /**
@@ -171,16 +172,16 @@ const dropLoad: DropLoadOptions = { exts: ['.css', '.scss', '.less', '.txt'], on
         <el-divider direction="vertical" />
 
         <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
-        <el-button type="primary" :disabled="!hasInput" @click="run('format')">{{ t('pages.cssFormat.format') }}</el-button>
+        <el-button type="primary" :disabled="!hasInput" :icon="MagicStick" @click="run('format')">{{ t('pages.cssFormat.format') }}</el-button>
         <el-button type="primary" plain :disabled="!hasInput" @click="run('pack')">{{ t('pages.cssFormat.pack') }}</el-button>
         <el-button type="warning" plain :disabled="!hasInput" @click="run('packAdv')">
           {{ t('pages.cssFormat.packAdv') }}
         </el-button>
 
         <div class="option-actions">
-          <el-button text :disabled="!hasOutput" @click="copyOutput">{{ t('pages.cssFormat.copy') }}</el-button>
-          <el-button text :disabled="!hasOutput" @click="useOutputAsInput">{{ t('pages.cssFormat.resultToInput') }}</el-button>
-          <el-button text :disabled="!cssText && !output" @click="clearAll">{{ t('pages.cssFormat.clear') }}</el-button>
+          <el-button text :disabled="!hasOutput" :icon="CopyDocument" @click="copyOutput">{{ t('pages.cssFormat.copy') }}</el-button>
+          <el-button text :disabled="!hasOutput" :icon="Top" @click="useOutputAsInput">{{ t('pages.cssFormat.resultToInput') }}</el-button>
+          <el-button text :disabled="!cssText && !output" :icon="Delete" @click="clearAll">{{ t('pages.cssFormat.clear') }}</el-button>
         </div>
       </div>
     </el-card>
@@ -192,9 +193,9 @@ const dropLoad: DropLoadOptions = { exts: ['.css', '.scss', '.less', '.txt'], on
             <span class="pane-title">{{ t('pages.cssFormat.inputPane') }}</span>
             <span class="pane-actions">
               <el-tag v-if="hasInput" size="small" effect="plain">{{ t('pages.cssFormat.charCount', { count: cssText.length }) }}</el-tag>
-              <el-button size="small" text @click="cssText = SAMPLE_CSS">{{ t('pages.cssFormat.sample') }}</el-button>
-              <el-button size="small" text @click="pasteInput">{{ t('pages.cssFormat.paste') }}</el-button>
-              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
+              <el-button size="small" text :icon="Document" @click="cssText = SAMPLE_CSS">{{ t('pages.cssFormat.sample') }}</el-button>
+              <el-button size="small" text :icon="DocumentCopy" @click="pasteInput">{{ t('pages.cssFormat.paste') }}</el-button>
+              <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">
                 {{ t('pages.cssFormat.openFile') }}
               </el-button>
             </span>

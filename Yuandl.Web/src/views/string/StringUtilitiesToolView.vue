@@ -13,6 +13,7 @@ import {
   type TextStatistics,
   type TransformOp,
 } from '@/utils/stringUtils'
+import { CopyDocument, DocumentCopy } from '@element-plus/icons-vue'
 defineOptions({ name: "string-utilities" });
 
 /**
@@ -168,10 +169,10 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
           <div class="pane-header">
             <span>{{ t('pages.stringUtilitiesTool.stringPane') }}</span>
             <span class="actions">
-              <el-button size="small" @click="pasteText">
+              <el-button size="small" :icon="DocumentCopy" @click="pasteText">
                 {{ t('pages.stringUtilitiesTool.paste') }}
               </el-button>
-              <el-button size="small" @click="copyText">
+              <el-button size="small" :icon="CopyDocument" @click="copyText">
                 {{ t('pages.stringUtilitiesTool.copy') }}
               </el-button>
             </span>

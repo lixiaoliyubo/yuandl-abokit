@@ -13,7 +13,7 @@ import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { CopyDocument } from '@element-plus/icons-vue'
+import { CopyDocument, Delete, Search } from '@element-plus/icons-vue'
 import {
   DOH_PROVIDERS,
   QUERY_TYPES,
@@ -163,10 +163,10 @@ function clearAll(): void {
         <el-select v-model="type" class="type-select">
           <el-option v-for="k in QUERY_TYPES" :key="k" :label="k" :value="k" />
         </el-select>
-        <el-button type="primary" :loading="loading" :disabled="!canQuery" @click="query()">
+        <el-button type="primary" :loading="loading" :disabled="!canQuery" :icon="Search" @click="query()">
           {{ t('pages.dnsQuery.query') }}
         </el-button>
-        <el-button :disabled="loading && !records.length && !lastError" @click="clearAll">
+        <el-button :disabled="loading && !records.length && !lastError" :icon="Delete" @click="clearAll">
           {{ t('pages.dnsQuery.clear') }}
         </el-button>
       </div>

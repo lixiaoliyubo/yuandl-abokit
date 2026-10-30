@@ -12,6 +12,7 @@ import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import { SECRET_RULES, ruleMeta, severityTagType } from '@/utils/secretRules'
 import type { SecretFindingDto, SecretScanResultDto } from '@/types/host'
+import { CopyDocument, FolderOpened, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'files-secret-scan' })
 
@@ -243,11 +244,11 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
           />
           <el-checkbox v-model="recursive" size="small">{{ t('pages.secretScan.recursive') }}</el-checkbox>
           <el-checkbox v-model="entropyDetect" size="small">{{ t('pages.secretScan.entropy') }}</el-checkbox>
-          <el-button size="small" @click="pickFolder">{{ t('pages.secretScan.pick') }}</el-button>
-          <el-button size="small" type="primary" :loading="loading" @click="run">
+          <el-button size="small" :icon="FolderOpened" @click="pickFolder">{{ t('pages.secretScan.pick') }}</el-button>
+          <el-button size="small" type="primary" :loading="loading" :icon="VideoPlay" @click="run">
             {{ t('pages.secretScan.scan') }}
           </el-button>
-          <el-button v-if="loading" size="small" type="danger" plain :loading="stopping" @click="stop">
+          <el-button v-if="loading" size="small" type="danger" plain :loading="stopping" :icon="VideoPause" @click="stop">
             {{ t('pages.secretScan.stop') }}
           </el-button>
         </div>
@@ -350,7 +351,7 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
                 :placeholder="t('pages.secretScan.keywordPlaceholder')"
                 clearable
               />
-              <el-button size="small" class="head-right" :disabled="data.findings.length === 0" @click="copyReport">
+              <el-button size="small" class="head-right" :disabled="data.findings.length === 0" :icon="CopyDocument" @click="copyReport">
                 {{ t('pages.secretScan.copyReport') }}
               </el-button>
             </div>

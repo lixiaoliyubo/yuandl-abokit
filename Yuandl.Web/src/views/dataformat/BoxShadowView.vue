@@ -11,6 +11,7 @@ import { computed, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
+import { CopyDocument, Delete, Plus, RefreshLeft } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'dataformat-box-shadow' })
 
@@ -239,7 +240,7 @@ async function copyCss(): Promise<void> {
 
         <div class="code-header">
           <span class="panel-title">{{ t('pages.boxShadow.codeTitle') }}</span>
-          <el-button size="small" text @click="copyCss">{{ t('pages.boxShadow.copy') }}</el-button>
+          <el-button size="small" text :icon="CopyDocument" @click="copyCss">{{ t('pages.boxShadow.copy') }}</el-button>
         </div>
         <div class="code-body">
           <CodeEditor :model-value="cssBlock" language="css" readonly />
@@ -251,8 +252,8 @@ async function copyCss(): Promise<void> {
           <div class="panel-header">
             <span class="panel-title">{{ t('pages.boxShadow.shadowTitle') }}</span>
             <div class="header-actions">
-              <el-button size="small" @click="reset">{{ t('pages.boxShadow.reset') }}</el-button>
-              <el-button size="small" @click="addLayer">{{ t('pages.boxShadow.addLayer') }}</el-button>
+              <el-button size="small" :icon="RefreshLeft" @click="reset">{{ t('pages.boxShadow.reset') }}</el-button>
+              <el-button size="small" :icon="Plus" @click="addLayer">{{ t('pages.boxShadow.addLayer') }}</el-button>
             </div>
           </div>
         </template>
@@ -262,11 +263,11 @@ async function copyCss(): Promise<void> {
             <div class="section-hint">{{ t('pages.boxShadow.shadowHint') }}</div>
             <div class="preset-row">
               <span class="preset-label">{{ t('pages.boxShadow.presetTitle') }}</span>
-              <el-button size="small" text @click="applyPreset('soft')">{{ t('pages.boxShadow.presetSoft') }}</el-button>
-              <el-button size="small" text @click="applyPreset('card')">{{ t('pages.boxShadow.presetCard') }}</el-button>
-              <el-button size="small" text @click="applyPreset('float')">{{ t('pages.boxShadow.presetFloat') }}</el-button>
-              <el-button size="small" text @click="applyPreset('inset')">{{ t('pages.boxShadow.presetInset') }}</el-button>
-              <el-button size="small" text @click="applyPreset('ring')">{{ t('pages.boxShadow.presetRing') }}</el-button>
+              <el-button size="small" text :icon="RefreshLeft" @click="applyPreset('soft')">{{ t('pages.boxShadow.presetSoft') }}</el-button>
+              <el-button size="small" text :icon="RefreshLeft" @click="applyPreset('card')">{{ t('pages.boxShadow.presetCard') }}</el-button>
+              <el-button size="small" text :icon="RefreshLeft" @click="applyPreset('float')">{{ t('pages.boxShadow.presetFloat') }}</el-button>
+              <el-button size="small" text :icon="RefreshLeft" @click="applyPreset('inset')">{{ t('pages.boxShadow.presetInset') }}</el-button>
+              <el-button size="small" text :icon="RefreshLeft" @click="applyPreset('ring')">{{ t('pages.boxShadow.presetRing') }}</el-button>
             </div>
 
             <el-empty
@@ -285,6 +286,7 @@ async function copyCss(): Promise<void> {
                   size="small"
                   text
                   type="danger"
+                  :icon="Delete"
                   @click="removeLayer(layer.id)"
                 >
                   {{ t('pages.boxShadow.removeLayer') }}

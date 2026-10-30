@@ -14,6 +14,7 @@ import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type * as XlsxNamespace from 'xlsx'
+import { CopyDocument, Download, FolderOpened } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'converters-excel' })
 
@@ -218,7 +219,7 @@ function onSheetChange(): void {
             <span class="panel-title">{{ t('pages.excel.open') }}</span>
           </template>
           <div class="open-bar">
-            <el-button type="primary" size="small" @click="openFile">{{ t('pages.excel.open') }}</el-button>
+            <el-button type="primary" size="small" :icon="FolderOpened" @click="openFile">{{ t('pages.excel.open') }}</el-button>
           </div>
           <div v-if="workbook" class="rows">
             <div class="row">
@@ -274,14 +275,14 @@ function onSheetChange(): void {
             <div class="panel-header">
               <span class="panel-title">{{ t('pages.excel.output') }}</span>
               <span v-if="hasResult" class="panel-actions">
-                <el-button size="small" text @click="copyOutput">{{ t('pages.excel.copy') }}</el-button>
-                <el-button size="small" text :disabled="!fileBridgeAvailable" @click="exportText('json')">
+                <el-button size="small" text :icon="CopyDocument" @click="copyOutput">{{ t('pages.excel.copy') }}</el-button>
+                <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="Download" @click="exportText('json')">
                   {{ t('pages.excel.exportJson') }}
                 </el-button>
-                <el-button size="small" text :disabled="!fileBridgeAvailable" @click="exportText('csv')">
+                <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="Download" @click="exportText('csv')">
                   {{ t('pages.excel.exportCsv') }}
                 </el-button>
-                <el-button size="small" text :disabled="!fileBridgeAvailable" @click="exportXlsx">
+                <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="Download" @click="exportXlsx">
                   {{ t('pages.excel.exportXlsx') }}
                 </el-button>
               </span>

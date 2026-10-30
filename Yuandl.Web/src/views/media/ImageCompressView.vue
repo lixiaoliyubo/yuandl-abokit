@@ -18,6 +18,7 @@ import {
 } from '@/utils/imageCompress'
 import { createZip } from '@/utils/zip'
 import { useI18n } from 'vue-i18n'
+import { Delete, DocumentChecked, Download, FolderOpened, RefreshLeft } from '@element-plus/icons-vue'
 
 const { t } = useI18n()
 defineOptions({ name: "mediaing-image-compress" });
@@ -428,13 +429,13 @@ const supportsWebp = (() => {
         <el-color-picker v-model="options.background" size="small" :disabled="!options.flattenAlpha && options.format !== 'jpeg'" />
         <el-divider direction="vertical" />
         <span class="preset-label">{{ t('pages.imageCompress.presets') }}</span>
-        <el-button size="small" text @click="applyPreset('web')">{{ t('pages.imageCompress.presetWeb') }}</el-button>
-        <el-button size="small" text @click="applyPreset('thumb')">{{ t('pages.imageCompress.presetThumb') }}</el-button>
-        <el-button size="small" text @click="applyPreset('chat')">{{ t('pages.imageCompress.presetChat') }}</el-button>
+        <el-button size="small" text :icon="RefreshLeft" @click="applyPreset('web')">{{ t('pages.imageCompress.presetWeb') }}</el-button>
+        <el-button size="small" text :icon="RefreshLeft" @click="applyPreset('thumb')">{{ t('pages.imageCompress.presetThumb') }}</el-button>
+        <el-button size="small" text :icon="RefreshLeft" @click="applyPreset('chat')">{{ t('pages.imageCompress.presetChat') }}</el-button>
 
         <div class="option-actions">
-          <el-button size="small" text @click="resetOptions">{{ t('pages.imageCompress.resetDefaults') }}</el-button>
-          <el-button size="small" text :disabled="results.length === 0" @click="clearAll">{{ t('pages.imageCompress.clear') }}</el-button>
+          <el-button size="small" text :icon="RefreshLeft" @click="resetOptions">{{ t('pages.imageCompress.resetDefaults') }}</el-button>
+          <el-button size="small" text :disabled="results.length === 0" :icon="Delete" @click="clearAll">{{ t('pages.imageCompress.clear') }}</el-button>
           <el-button size="small" type="primary" :loading="busy" :disabled="files.length === 0" @click="run">{{ t('pages.imageCompress.reprocess') }}</el-button>
         </div>
       </div>
@@ -449,7 +450,7 @@ const supportsWebp = (() => {
           <label class="pick-button">{{ t('pages.imageCompress.selectImages') }}      
             <input type="file" accept="image/*" multiple hidden @change="onPick" />
           </label>
-          <el-button :disabled="!fileBridgeAvailable" @click="pickFromSystem">{{ t('pages.imageCompress.pickFromSystem') }}</el-button>
+          <el-button :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="pickFromSystem">{{ t('pages.imageCompress.pickFromSystem') }}</el-button>
         </div>
         <div class="drop-hint">{{ t('pages.imageCompress.dropHint') }}</div>
       </el-empty>
@@ -478,8 +479,8 @@ const supportsWebp = (() => {
           <el-tag v-if="busy" size="small" effect="plain">{{ t('pages.imageCompress.processing') }} {{ progress.done }} / {{ progress.total }}</el-tag>
 
           <div class="summary-actions">
-            <el-button size="small" text :disabled="!active || !!active.error" @click="saveActive">{{ t('pages.imageCompress.saveCurrent') }}</el-button>
-            <el-button size="small" type="primary" :disabled="summary.count === 0" @click="saveAll">{{ t('pages.imageCompress.downloadAll') }}</el-button>
+            <el-button size="small" text :disabled="!active || !!active.error" :icon="DocumentChecked" @click="saveActive">{{ t('pages.imageCompress.saveCurrent') }}</el-button>
+            <el-button size="small" type="primary" :disabled="summary.count === 0" :icon="Download" @click="saveAll">{{ t('pages.imageCompress.downloadAll') }}</el-button>
           </div>
         </div>
       </el-card>
@@ -527,7 +528,7 @@ const supportsWebp = (() => {
           <div v-if="active && !active.error" class="preview-actions">
             <span class="preview-name">{{ outputName(active.file.name, active.extension) }}</span>
             <el-button size="small" text @click="rerunActive">{{ t('pages.imageCompress.rerunActive') }}</el-button>
-            <el-button size="small" @click="saveActive">{{ t('pages.imageCompress.save') }}</el-button>
+            <el-button size="small" :icon="DocumentChecked" @click="saveActive">{{ t('pages.imageCompress.save') }}</el-button>
           </div>
         </el-card>
       </div>

@@ -3,7 +3,7 @@
 import { formatHostError } from '@/api/bridge'
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Delete, FolderOpened } from '@element-plus/icons-vue'
+import { Delete, FolderOpened, Position, Refresh } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import FileIcon from '@/components/FileIcon.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
@@ -177,7 +177,7 @@ async function openLocation(app: InstalledApp): Promise<void> {
   <div class="soft-manage">
     <el-card shadow="never">
       <div class="toolbar">
-        <el-button type="primary" :loading="loading" @click="refresh">{{ t('pages.softManage.refresh') }}</el-button>
+        <el-button type="primary" :loading="loading" :icon="Refresh" @click="refresh">{{ t('pages.softManage.refresh') }}</el-button>
         <el-input v-model="searchText" :placeholder="t('pages.softManage.searchPlaceholder')" clearable class="search" />
         <el-select v-model="sortBy" class="sort" style="width: 120px">
           <el-option :label="t('pages.softManage.sortByName')" value="name" />
@@ -241,7 +241,7 @@ async function openLocation(app: InstalledApp): Promise<void> {
       </el-table-column>
       <el-table-column :label="t('pages.softManage.colActions')" width="110" align="center" fixed="right">
         <template #default="{ row }">
-          <el-button-group>
+          <el-button-group :icon="Position">
             <el-button :icon="FolderOpened" link type="primary" @click="openLocation(row)">{{ t('pages.softManage.openLocation') }}</el-button>
             <el-button :icon="Delete" link type="danger" @click="onUninstall(row)">{{ t('pages.softManage.uninstall') }}</el-button>
           </el-button-group>

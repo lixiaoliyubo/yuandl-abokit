@@ -10,7 +10,7 @@
 import { ref, computed, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { RefreshRight, VideoPlay } from '@element-plus/icons-vue'
+import { CopyDocument, RefreshRight, VideoPlay } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'dataformat-easing' })
 
@@ -301,28 +301,28 @@ onBeforeUnmount(() => {
         <div class="code-block">
           <div class="code-head">
             {{ t('pages.easing.valueTitle') }}
-            <el-button link type="primary" @click="copy(easeValue)">{{ t('pages.easing.copy') }}</el-button>
+            <el-button link type="primary" :icon="CopyDocument" @click="copy(easeValue)">{{ t('pages.easing.copy') }}</el-button>
           </div>
           <pre class="selectable">{{ easeValue }}</pre>
         </div>
         <div class="code-block">
           <div class="code-head">
             {{ t('pages.easing.cssTitle') }}
-            <el-button link type="primary" @click="copy(cssCode)">{{ t('pages.easing.copy') }}</el-button>
+            <el-button link type="primary" :icon="CopyDocument" @click="copy(cssCode)">{{ t('pages.easing.copy') }}</el-button>
           </div>
           <pre class="selectable">{{ cssCode }}</pre>
         </div>
         <div class="code-block">
           <div class="code-head">
             {{ t('pages.easing.tailwindTitle') }}
-            <el-button link type="primary" @click="copy(tailwindCode)">{{ t('pages.easing.copy') }}</el-button>
+            <el-button link type="primary" :icon="CopyDocument" @click="copy(tailwindCode)">{{ t('pages.easing.copy') }}</el-button>
           </div>
           <pre class="selectable">{{ tailwindCode }}</pre>
         </div>
         <div class="code-block">
           <div class="code-head">
             {{ t('pages.easing.keyframesTitle') }}
-            <el-button link type="primary" @click="copy(keyframesCode)">{{ t('pages.easing.copy') }}</el-button>
+            <el-button link type="primary" :icon="CopyDocument" @click="copy(keyframesCode)">{{ t('pages.easing.copy') }}</el-button>
           </div>
           <pre class="selectable">{{ keyframesCode }}</pre>
         </div>

@@ -11,7 +11,7 @@
  */
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { Loading } from "@element-plus/icons-vue";
+import { Download, Loading, VideoPause } from "@element-plus/icons-vue";
 import { useDependencyGuard } from "@/composables/useDependencyGuard";
 
 defineOptions({ name: "dependency-guard" });
@@ -92,7 +92,7 @@ function onClosed(): void {
               })
             }}
           </span>
-          <el-button size="small" text type="danger" @click="guard.cancelInstall()">
+          <el-button size="small" text type="danger" :icon="VideoPause" @click="guard.cancelInstall()">
             {{ t("pages.dependencyGuard.cancelInstall") }}
           </el-button>
         </div>
@@ -134,6 +134,7 @@ function onClosed(): void {
         >{{ t("pages.dependencyGuard.installWinget") }}</el-button>
         <el-button
           :disabled="guard.installState.value === 'installing'"
+          :icon="Download"
           @click="guard.openDownloadPages()"
         >{{ t("pages.dependencyGuard.openDownload") }}</el-button>
         <el-button

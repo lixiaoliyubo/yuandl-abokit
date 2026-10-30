@@ -18,6 +18,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
+import { CopyDocument, Refresh } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-css-vars" });
 
 const { t } = useI18n()
@@ -128,14 +129,14 @@ function reload(): void {
           <span class="hint">{{ t('pages.cssVars.hint') }}</span>
           <span class="grow" />
           <el-tag size="small" effect="plain" class="mono">{{ source }}</el-tag>
-          <el-button size="small" @click="reload">{{ t('pages.cssVars.reload') }}</el-button>
+          <el-button size="small" :icon="Refresh" @click="reload">{{ t('pages.cssVars.reload') }}</el-button>
         </div>
       </template>
 
       <div class="bar">
         <el-input v-model="keyword" class="kw" :placeholder="t('pages.cssVars.filterPlaceholder')" clearable />
-        <el-button size="small" @click="copyGroup(filteredEl, 'copiedGroupEl')">{{ t('pages.cssVars.copyElGroup') }}</el-button>
-        <el-button size="small" @click="copyGroup(filteredYd, 'copiedGroupYd')">{{ t('pages.cssVars.copyYdGroup') }}</el-button>
+        <el-button size="small" :icon="CopyDocument" @click="copyGroup(filteredEl, 'copiedGroupEl')">{{ t('pages.cssVars.copyElGroup') }}</el-button>
+        <el-button size="small" :icon="CopyDocument" @click="copyGroup(filteredYd, 'copiedGroupYd')">{{ t('pages.cssVars.copyYdGroup') }}</el-button>
         <span class="count">{{ t('pages.cssVars.totalCount', { count: allVars.length, el: elVars.length, yd: ydVars.length }) }}</span>
       </div>
 

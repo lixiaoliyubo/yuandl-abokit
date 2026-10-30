@@ -18,6 +18,7 @@ import {
   type ConvertDirection,
   type IndentSize,
 } from '@/utils/jsonYaml'
+import { CopyDocument, Delete, Document, DocumentCopy, FolderOpened, Top } from '@element-plus/icons-vue'
 defineOptions({ name: "converters-json-yaml" });
 
 /**
@@ -241,8 +242,8 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.yaml', '.yml', '.txt'], on
 
         <div class="option-actions">
           <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
-          <el-button :disabled="!hasOutput" @click="useOutputAsInput">{{ t('pages.jsonYaml.resultToInput') }}</el-button>
-          <el-button :disabled="!input && !output" @click="clearAll">{{ t('pages.jsonYaml.clear') }}</el-button>
+          <el-button :disabled="!hasOutput" :icon="Top" @click="useOutputAsInput">{{ t('pages.jsonYaml.resultToInput') }}</el-button>
+          <el-button :disabled="!input && !output" :icon="Delete" @click="clearAll">{{ t('pages.jsonYaml.clear') }}</el-button>
         </div>
       </div>
     </el-card>
@@ -264,9 +265,9 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.yaml', '.yml', '.txt'], on
             <span class="pane-title">{{ inputTitle }}</span>
             <span class="pane-actions">
               <el-tag v-if="hasInput" size="small" effect="plain">{{ t('pages.jsonYaml.charCount', { count: input.length }) }}</el-tag>
-              <el-button size="small" text @click="input = SAMPLE_JSON">{{ t('pages.jsonYaml.sample') }}</el-button>
-              <el-button size="small" text @click="pasteInput">{{ t('pages.jsonYaml.paste') }}</el-button>
-              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
+              <el-button size="small" text :icon="Document" @click="input = SAMPLE_JSON">{{ t('pages.jsonYaml.sample') }}</el-button>
+              <el-button size="small" text :icon="DocumentCopy" @click="pasteInput">{{ t('pages.jsonYaml.paste') }}</el-button>
+              <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">
                 {{ t('pages.jsonYaml.openFile') }}
               </el-button>
             </span>
@@ -286,7 +287,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.yaml', '.yml', '.txt'], on
             <span class="pane-title">{{ outputTitle }}</span>
             <span class="pane-actions">
               <el-tag v-if="hasOutput" size="small" effect="plain">{{ t('pages.jsonYaml.charCount', { count: output.length }) }}</el-tag>
-              <el-button size="small" text :disabled="!hasOutput" @click="copyOutput">{{ t('pages.jsonYaml.copy') }}</el-button>
+              <el-button size="small" text :disabled="!hasOutput" :icon="CopyDocument" @click="copyOutput">{{ t('pages.jsonYaml.copy') }}</el-button>
             </span>
           </div>
         </template>

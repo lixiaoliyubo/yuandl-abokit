@@ -29,6 +29,7 @@ import {
   weekStart,
   type PlainDate,
 } from '@/utils/dateRange'
+import { CopyDocument, VideoPlay } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-date-calc" });
 
 /**
@@ -264,10 +265,10 @@ const summary = computed(() => {
       <div class="block-header">
         <span class="block-title">{{ t('pages.dateCalc.rangeTitle') }}</span>
         <span class="block-actions">
-          <el-button size="small" text @click="setStartToday">{{ t('pages.dateCalc.startIsToday') }}</el-button>
+          <el-button size="small" text :icon="VideoPlay" @click="setStartToday">{{ t('pages.dateCalc.startIsToday') }}</el-button>
           <el-button size="small" text @click="setEndToday">{{ t('pages.dateCalc.endIsToday') }}</el-button>
           <el-button size="small" text @click="swap">{{ t('pages.dateCalc.swap') }}</el-button>
-          <el-button size="small" text :disabled="!summary" @click="copyText(summary, t('pages.dateCalc.rangeResultLabel'))">
+          <el-button size="small" text :disabled="!summary" :icon="CopyDocument" @click="copyText(summary, t('pages.dateCalc.rangeResultLabel'))">
             {{ t('pages.dateCalc.copyResult') }}
           </el-button>
         </span>
@@ -385,6 +386,7 @@ const summary = computed(() => {
             size="small"
             text
             :disabled="!shiftNormalized"
+            :icon="CopyDocument"
             @click="
               shiftNormalized &&
               copyText(formatDate(shiftNormalized.target), t('pages.dateCalc.targetDateLabel'))

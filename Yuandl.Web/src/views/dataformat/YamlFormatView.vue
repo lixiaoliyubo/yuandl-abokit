@@ -17,6 +17,7 @@ import {
   type YamlFormatOptions,
   type YamlNote,
 } from '@/utils/jsonYaml'
+import { Check, CopyDocument, Delete, Document, DocumentChecked, DocumentCopy, FolderOpened, Switch } from '@element-plus/icons-vue'
 defineOptions({ name: "converters-yaml-format" });
 
 /**
@@ -286,10 +287,10 @@ function copyIssueLine(): void {
         </template>
 
         <div class="bar-actions">
-          <el-button size="small" @click="loadDemo('ok')">{{ t('pages.yamlFormat.btnSample') }}</el-button>
-          <el-button size="small" @click="loadDemo('broken')">{{ t('pages.yamlFormat.btnBrokenSample') }}</el-button>
-          <el-button size="small" :disabled="!input" @click="applyOutput">{{ t('pages.yamlFormat.btnApply') }}</el-button>
-          <el-button size="small" :disabled="!input" @click="input = ''">{{ t('pages.yamlFormat.btnClear') }}</el-button>
+          <el-button size="small" :icon="Document" @click="loadDemo('ok')">{{ t('pages.yamlFormat.btnSample') }}</el-button>
+          <el-button size="small" :icon="Document" @click="loadDemo('broken')">{{ t('pages.yamlFormat.btnBrokenSample') }}</el-button>
+          <el-button size="small" :disabled="!input" :icon="Check" @click="applyOutput">{{ t('pages.yamlFormat.btnApply') }}</el-button>
+          <el-button size="small" :disabled="!input" :icon="Delete" @click="input = ''">{{ t('pages.yamlFormat.btnClear') }}</el-button>
         </div>
       </div>
 
@@ -309,7 +310,7 @@ function copyIssueLine(): void {
       <div class="issue-body">
         <div v-if="issue.snippet" class="issue-snippet">
           <code>{{ issue.snippet }}</code>
-          <el-button size="small" text @click="copyIssueLine">{{ t('pages.yamlFormat.btnCopyLine') }}</el-button>
+          <el-button size="small" text :icon="CopyDocument" @click="copyIssueLine">{{ t('pages.yamlFormat.btnCopyLine') }}</el-button>
         </div>
         <div v-if="issue.adviceKey" class="issue-advice">{{ t('pages.yamlFormat.adviceLabel') }}{{ t(`pages.yamlFormat.advice.${issue.adviceKey}`) }}</div>
       </div>
@@ -333,8 +334,8 @@ function copyIssueLine(): void {
             <span class="pane-actions">
               <el-tag v-if="check?.ok" size="small" type="success" effect="plain">{{ t('pages.yamlFormat.tagValid') }}</el-tag>
               <el-tag v-if="rootKind" size="small" effect="plain">{{ rootKind }}</el-tag>
-              <el-button size="small" text @click="pasteInput">{{ t('pages.yamlFormat.btnPaste') }}</el-button>
-              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">{{ t('pages.yamlFormat.btnOpenFile') }}</el-button>
+              <el-button size="small" text :icon="DocumentCopy" @click="pasteInput">{{ t('pages.yamlFormat.btnPaste') }}</el-button>
+              <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">{{ t('pages.yamlFormat.btnOpenFile') }}</el-button>
             </span>
           </div>
         </template>
@@ -351,9 +352,9 @@ function copyIssueLine(): void {
           <div class="pane-header">
             <span class="pane-title">{{ t('pages.yamlFormat.placeholderOutput') }}</span>
             <span class="pane-actions">
-              <el-button size="small" text @click="runFormat">{{ t('pages.yamlFormat.btnReformat') }}</el-button>
-              <el-button size="small" text :disabled="!output" @click="saveOutput">{{ t('pages.yamlFormat.btnSave') }}</el-button>
-              <el-button size="small" text :disabled="!output" @click="copyText(output, t('pages.yamlFormat.resultLabel'))">{{ t('pages.yamlFormat.btnCopy') }}</el-button>
+              <el-button size="small" text :icon="Switch" @click="runFormat">{{ t('pages.yamlFormat.btnReformat') }}</el-button>
+              <el-button size="small" text :disabled="!output" :icon="DocumentChecked" @click="saveOutput">{{ t('pages.yamlFormat.btnSave') }}</el-button>
+              <el-button size="small" text :disabled="!output" :icon="CopyDocument" @click="copyText(output, t('pages.yamlFormat.resultLabel'))">{{ t('pages.yamlFormat.btnCopy') }}</el-button>
             </span>
           </div>
         </template>

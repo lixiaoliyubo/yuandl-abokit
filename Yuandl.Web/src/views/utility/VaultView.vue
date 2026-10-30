@@ -11,6 +11,7 @@ import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { SecretVaultItemDto, SecretVaultSnapshotDto } from '@/types/host'
+import { CopyDocument, Delete, DocumentChecked, EditPen, MagicStick, Position } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'utility-vault' })
 
@@ -239,7 +240,7 @@ onMounted(() => {
           <el-select v-model="activeKind" size="small" class="kind-filter" :placeholder="t('pages.vault.allKinds')" clearable>
             <el-option v-for="kind in kinds" :key="kind" :label="kind" :value="kind" />
           </el-select>
-          <el-button size="small" type="primary" @click="openCreate">{{ t('pages.vault.create') }}</el-button>
+          <el-button size="small" type="primary" :icon="MagicStick" @click="openCreate">{{ t('pages.vault.create') }}</el-button>
         </div>
       </div>
     </el-card>
@@ -285,10 +286,10 @@ onMounted(() => {
         </el-table-column>
         <el-table-column :label="t('pages.vault.colActions')" width="190" fixed="right">
           <template #default="{ row }">
-            <el-button link size="small" type="primary" @click="copySecret(row)">{{ t('pages.vault.copy') }}</el-button>
-            <el-button link size="small" @click="revealSecret(row)">{{ t('pages.vault.reveal') }}</el-button>
-            <el-button link size="small" @click="openEdit(row)">{{ t('pages.vault.edit') }}</el-button>
-            <el-button link size="small" type="danger" @click="remove(row)">{{ t('pages.vault.delete') }}</el-button>
+            <el-button link size="small" type="primary" :icon="CopyDocument" @click="copySecret(row)">{{ t('pages.vault.copy') }}</el-button>
+            <el-button link size="small" :icon="Position" @click="revealSecret(row)">{{ t('pages.vault.reveal') }}</el-button>
+            <el-button link size="small" :icon="EditPen" @click="openEdit(row)">{{ t('pages.vault.edit') }}</el-button>
+            <el-button link size="small" type="danger" :icon="Delete" @click="remove(row)">{{ t('pages.vault.delete') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -338,7 +339,7 @@ onMounted(() => {
       <div class="dialog-hint">{{ t('pages.vault.dialogHint') }}</div>
       <template #footer>
         <el-button size="small" @click="editorVisible = false">{{ t('pages.vault.cancel') }}</el-button>
-        <el-button size="small" type="primary" :loading="saving" @click="save">{{ t('pages.vault.save') }}</el-button>
+        <el-button size="small" type="primary" :loading="saving" :icon="DocumentChecked" @click="save">{{ t('pages.vault.save') }}</el-button>
       </template>
     </el-dialog>
 

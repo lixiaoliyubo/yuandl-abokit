@@ -22,6 +22,7 @@ import {
   validateEnvVariables,
 } from '@/utils/envConfigTemplate'
 import type { EnvInjectMode, EnvName, EnvVariable } from '@/utils/envConfigTemplate'
+import { CopyDocument, Delete, DocumentChecked, Plus, RefreshLeft } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'utility-env-config' })
 
@@ -168,10 +169,10 @@ async function saveCurrent(): Promise<void> {
   <div class="env-page">
     <el-card shadow="never" class="panel">
       <div class="toolbar">
-        <el-button size="small" type="primary" plain @click="addVar">
+        <el-button size="small" type="primary" plain :icon="Plus" @click="addVar">
           {{ t('pages.envConfig.addVar') }}
         </el-button>
-        <el-button size="small" text @click="reset">{{ t('pages.envConfig.reset') }}</el-button>
+        <el-button size="small" text :icon="RefreshLeft" @click="reset">{{ t('pages.envConfig.reset') }}</el-button>
         <span class="count">{{ variables.length }}</span>
       </div>
 
@@ -246,7 +247,7 @@ async function saveCurrent(): Promise<void> {
 
         <el-table-column :label="t('pages.envConfig.colActions')" width="80" align="right">
           <template #default="{ $index }">
-            <el-button link type="danger" size="small" @click="removeVar($index)">
+            <el-button link type="danger" size="small" :icon="Delete" @click="removeVar($index)">
               {{ t('pages.envConfig.removeVar') }}
             </el-button>
           </template>
@@ -264,8 +265,8 @@ async function saveCurrent(): Promise<void> {
           <div class="code-head">
             <span class="note">{{ t(`pages.envConfig.${tab.hintKey}`) }}</span>
             <div class="code-actions">
-              <el-button size="small" @click="copyCurrent">{{ t('pages.envConfig.copy') }}</el-button>
-              <el-button size="small" type="primary" @click="saveCurrent">
+              <el-button size="small" :icon="CopyDocument" @click="copyCurrent">{{ t('pages.envConfig.copy') }}</el-button>
+              <el-button size="small" type="primary" :icon="DocumentChecked" @click="saveCurrent">
                 {{ t('pages.envConfig.save') }}
               </el-button>
             </div>

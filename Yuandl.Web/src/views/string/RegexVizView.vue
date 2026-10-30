@@ -6,6 +6,7 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { renderRailroad, RailroadParseError, type RailroadLabels } from '@/utils/railroad'
 import { COMMON_PATTERNS } from '@/utils/regexMatch'
+import { CopyDocument } from '@element-plus/icons-vue'
 defineOptions({ name: "string-regex-viz" });
 
 /**
@@ -134,7 +135,7 @@ async function copyPattern(): Promise<void> {
           spellcheck="false"
           clearable
         />
-        <el-button :disabled="!hasPattern" @click="copyPattern">{{ t('pages.regexViz.copy') }}</el-button>
+        <el-button :disabled="!hasPattern" :icon="CopyDocument" @click="copyPattern">{{ t('pages.regexViz.copy') }}</el-button>
       </div>
       <div class="presets">
         <span class="presets-label">{{ t('pages.regexViz.presetsLabel') }}</span>

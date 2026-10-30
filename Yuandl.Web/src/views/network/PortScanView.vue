@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { formatHostError } from "@/api/bridge";
 import type { PortScanHitDto, PortScanProgress } from "@/types/host";
+import { CopyDocument, Delete, Expand, Position, VideoPause } from '@element-plus/icons-vue';
 defineOptions({ name: "debugging-port-scan" });
 
 /**
@@ -475,7 +476,7 @@ function formatMemory(bytes: number | undefined): string {
                 t("pages.portScan.estimatedTime", { seconds: estimatedSeconds })
               }}
             </el-tag>
-            <el-button link type="primary" size="small" @click="configExpanded = !configExpanded">
+            <el-button link type="primary" size="small" :icon="Expand" @click="configExpanded = !configExpanded">
               {{ configExpanded ? t("pages.portScan.configCollapse") : t("pages.portScan.configExpand") }}
             </el-button>
           </span>
@@ -554,6 +555,7 @@ function formatMemory(bytes: number | undefined): string {
         <el-button
           :type="scanning ? 'danger' : 'primary'"
           :disabled="!nativeBridgeAvailable"
+          :icon="VideoPause"
           @click="scanning ? stopScan() : runScan()"
         >
           {{
@@ -562,7 +564,7 @@ function formatMemory(bytes: number | undefined): string {
               : t("pages.portScan.startScan")
           }}
         </el-button>
-        <el-button :disabled="scanning" @click="clearResult">{{
+        <el-button :disabled="scanning" :icon="Delete" @click="clearResult">{{
           t("pages.portScan.clearResult")
         }}</el-button>
         <span v-if="!nativeBridgeAvailable" class="hint">{{
@@ -666,6 +668,7 @@ function formatMemory(bytes: number | undefined): string {
               size="small"
               text
               :disabled="!visiblePorts.length"
+              :icon="CopyDocument"
               @click="copyText(portsText, t('pages.portScan.portListLabel'))"
             >
               {{ t("pages.portScan.copyList") }}
@@ -836,6 +839,7 @@ function formatMemory(bytes: number | undefined): string {
       <template #footer>
         <el-button
           :disabled="!detailHit?.processPath"
+          :icon="Position"
           @click="detailHit && openLocation(detailHit)"
         >
           {{ t("pages.portScan.openLocation") }}

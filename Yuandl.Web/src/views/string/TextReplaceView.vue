@@ -8,6 +8,7 @@ import { onHostEvent, formatHostError } from '@/api/bridge'
 import { HostMessageNames, type TextReplaceDonePayload, type TextReplaceProgressPayload } from '@/api/messages'
 import type { EncodingInfo, TextReplaceParams } from '@/types/host'
 import { usePageLoading } from '@/composables/usePageLoading'
+import { FolderOpened, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 defineOptions({ name: "string-text-replace" });
 
 /**
@@ -193,11 +194,11 @@ async function onOpenFile(path: string): Promise<void> {
           :placeholder="t('pages.textReplace.pickTitle')"
           class="path-input"
         />
-        <el-button @click="onOpenFolder">{{ t('pages.textReplace.pickButton') }}</el-button>
-        <el-button v-if="!isRunning" type="primary" @click="onStart">
+        <el-button :icon="FolderOpened" @click="onOpenFolder">{{ t('pages.textReplace.pickButton') }}</el-button>
+        <el-button v-if="!isRunning" type="primary" :icon="VideoPlay" @click="onStart">
           {{ t('pages.textReplace.start') }}
         </el-button>
-        <el-button v-else type="danger" @click="onStop">{{ t('pages.textReplace.stop') }}</el-button>
+        <el-button v-else type="danger" :icon="VideoPause" @click="onStop">{{ t('pages.textReplace.stop') }}</el-button>
       </div>
 
       <div class="row">

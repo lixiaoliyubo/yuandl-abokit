@@ -7,7 +7,7 @@
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { Plus, Delete, RefreshRight } from '@element-plus/icons-vue'
+import { CopyDocument, Delete, Plus, RefreshRight } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-css-gradient" });
 
 /**
@@ -196,21 +196,21 @@ async function copy(text: string): Promise<void> {
         <div class="code-block">
           <div class="code-head">
             CSS
-            <el-button link type="primary" @click="copy(cssCode)">{{ t('pages.cssGradient.copy') }}</el-button>
+            <el-button link type="primary" :icon="CopyDocument" @click="copy(cssCode)">{{ t('pages.cssGradient.copy') }}</el-button>
           </div>
           <pre class="selectable">{{ cssCode }}</pre>
         </div>
         <div class="code-block">
           <div class="code-head">
             {{ t('pages.cssGradient.tailwindTitle') }}
-            <el-button link type="primary" @click="copy(tailwind)">{{ t('pages.cssGradient.copy') }}</el-button>
+            <el-button link type="primary" :icon="CopyDocument" @click="copy(tailwind)">{{ t('pages.cssGradient.copy') }}</el-button>
           </div>
           <pre class="selectable">{{ tailwind }}</pre>
         </div>
         <div class="code-block">
           <div class="code-head">
             {{ t('pages.cssGradient.gradientValue') }}
-            <el-button link type="primary" @click="copy(cssValue)">{{ t('pages.cssGradient.copy') }}</el-button>
+            <el-button link type="primary" :icon="CopyDocument" @click="copy(cssValue)">{{ t('pages.cssGradient.copy') }}</el-button>
           </div>
           <pre class="selectable">{{ cssValue }}</pre>
         </div>

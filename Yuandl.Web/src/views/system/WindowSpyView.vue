@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { WindowDetailDto, WindowNodeDto } from '@/types/host'
+import { CopyDocument, FolderOpened, Refresh } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'system-window-spy' })
 
@@ -196,10 +197,10 @@ onMounted(() => {
           <el-checkbox v-model="includeNoise" size="small" @change="refresh">
             {{ t('pages.windowSpy.includeNoise') }}
           </el-checkbox>
-          <el-button size="small" :loading="picking" @click="pickWindow">
+          <el-button size="small" :loading="picking" :icon="FolderOpened" @click="pickWindow">
             {{ picking ? t('pages.windowSpy.picking', { seconds: countdown }) : t('pages.windowSpy.pick') }}
           </el-button>
-          <el-button size="small" type="primary" :loading="loadingList" @click="refresh">
+          <el-button size="small" type="primary" :loading="loadingList" :icon="Refresh" @click="refresh">
             {{ t('pages.windowSpy.refresh') }}
           </el-button>
         </div>
@@ -258,7 +259,7 @@ onMounted(() => {
           <template #header>
             <div class="card-head">
               <span class="card-title">{{ t('pages.windowSpy.detailCard') }}</span>
-              <el-button v-if="detail" size="small" text class="head-right" @click="copy(hex(detail.handle))">
+              <el-button v-if="detail" size="small" text class="head-right" :icon="CopyDocument" @click="copy(hex(detail.handle))">
                 {{ t('pages.windowSpy.copyHandle') }}
               </el-button>
             </div>

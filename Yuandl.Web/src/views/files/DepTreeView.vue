@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { DependencyExplainResultDto, DependencyTreeResultDto } from '@/types/host'
+import { CopyDocument, FolderOpened, Search } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'files-dep-tree' })
 
@@ -153,7 +154,7 @@ async function copy(text: string): Promise<void> {
             <el-option :label="t('pages.depTree.dup40')" :value="40" />
             <el-option :label="t('pages.depTree.dup100')" :value="100" />
           </el-select>
-          <el-button size="small" @click="pickProject">{{ t('pages.depTree.pick') }}</el-button>
+          <el-button size="small" :icon="FolderOpened" @click="pickProject">{{ t('pages.depTree.pick') }}</el-button>
           <el-button size="small" type="primary" :loading="loading" @click="inspect">
             {{ t('pages.depTree.inspect') }}
           </el-button>
@@ -335,7 +336,7 @@ async function copy(text: string): Promise<void> {
               clearable
               @keyup.enter="explain(explainName)"
             />
-            <el-button size="small" type="primary" @click="explain(explainName)">
+            <el-button size="small" type="primary" :icon="Search" @click="explain(explainName)">
               {{ t('pages.depTree.chainQuery') }}
             </el-button>
           </div>
@@ -349,7 +350,7 @@ async function copy(text: string): Promise<void> {
               <div class="chain-head">
                 <el-tag size="small" disable-transitions class="occ-version">{{ chain.version }}</el-tag>
                 <span class="mono ellipsis chain-path">{{ chain.path }}</span>
-                <el-button link size="small" class="chain-copy" @click="copy(chain.path)">
+                <el-button link size="small" class="chain-copy" :icon="CopyDocument" @click="copy(chain.path)">
                   {{ t('pages.depTree.copyPath') }}
                 </el-button>
               </div>

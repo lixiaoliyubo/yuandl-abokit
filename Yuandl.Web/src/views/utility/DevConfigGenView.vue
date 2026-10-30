@@ -31,6 +31,7 @@ import type {
   EditorEndOfLine,
   GitignoreStack,
 } from '@/utils/devConfigTemplates'
+import { CopyDocument, DocumentChecked } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'utility-dev-config-gen' })
 
@@ -253,13 +254,14 @@ async function save(): Promise<void> {
           </el-radio-group>
           <span class="out-hint">{{ t('pages.devConfigGen.outputHint') }}</span>
           <div class="out-actions">
-            <el-button size="small" :disabled="output.length === 0" @click="copy">
+            <el-button size="small" :disabled="output.length === 0" :icon="CopyDocument" @click="copy">
               {{ t('pages.devConfigGen.copy') }}
             </el-button>
             <el-button
               type="primary"
               size="small"
               :disabled="output.length === 0"
+              :icon="DocumentChecked"
               @click="save"
             >
               {{ t('pages.devConfigGen.save') }}

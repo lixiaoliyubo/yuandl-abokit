@@ -12,6 +12,7 @@ import {
 import { onHostEvent, formatHostError } from "@/api/bridge";
 import { hasMessage } from "@/locales";
 import type { GifRecorderPhaseName } from "@/types/host";
+import { DocumentChecked, FolderOpened, RefreshLeft, VideoPlay, View } from '@element-plus/icons-vue';
 defineOptions({ name: "mediaing-gif" });
 
 /**
@@ -446,6 +447,7 @@ onUnmounted(() => {
           link
           type="primary"
           :disabled="sessionActive"
+          :icon="RefreshLeft"
           @click="onResetDirectory"
         >
           {{ t("pages.gifRecorder.btnResetDirectory") }}
@@ -457,6 +459,7 @@ onUnmounted(() => {
           type="primary"
           :loading="beginPending"
           :disabled="sessionActive"
+          :icon="VideoPlay"
           @click="onBegin"
         >
           {{ t("pages.gifRecorder.btnStart") }}
@@ -518,13 +521,13 @@ onUnmounted(() => {
             v-if="result && !result.canceled && result.filePath"
             class="header-actions"
           >
-            <el-button link type="primary" @click="onOpenFile">{{
+            <el-button link type="primary" :icon="FolderOpened" @click="onOpenFile">{{
               t("pages.gifRecorder.btnOpen")
             }}</el-button>
-            <el-button link type="primary" @click="onOpenLocation">{{
+            <el-button link type="primary" :icon="FolderOpened" @click="onOpenLocation">{{
               t("pages.gifRecorder.btnOpenFolder")
             }}</el-button>
-            <el-button link type="primary" @click="onSaveAs">{{
+            <el-button link type="primary" :icon="DocumentChecked" @click="onSaveAs">{{
               t("pages.gifRecorder.btnSaveAs")
             }}</el-button>
           </div>
@@ -562,13 +565,13 @@ onUnmounted(() => {
                 })
               }}
             </p>
-            <el-button :loading="previewLoading" @click="loadPreview">{{
+            <el-button :loading="previewLoading" :icon="View" @click="loadPreview">{{
               t("pages.gifRecorder.btnLoadPreviewAnyway")
             }}</el-button>
           </div>
 
           <div v-else class="preview-stage skipped">
-            <el-button :loading="previewLoading" @click="loadPreview">{{
+            <el-button :loading="previewLoading" :icon="View" @click="loadPreview">{{
               t("pages.gifRecorder.btnLoadPreview")
             }}</el-button>
           </div>

@@ -10,7 +10,7 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { FolderOpened, Download, Delete, Refresh } from '@element-plus/icons-vue'
+import { Delete, Download, FolderOpened, Refresh } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable, isHostAvailable } from '@/api/host'
 import { processBatch, outputName, formatBytes, type ProcessedImage } from '@/utils/imageCompress'
 defineOptions({ name: "mediaing-image-convert" });
@@ -337,7 +337,7 @@ const visibleResults = computed(() =>
         </el-table-column>
         <el-table-column :label="t('pages.imageConvert.colActions')" width="130" align="center">
           <template #default="{ row, $index }">
-            <el-button-group>
+            <el-button-group :icon="Download">
               <el-button :icon="Download" link type="primary" :disabled="!!row.error" @click="downloadOne(row)">{{ t('pages.imageConvert.download') }}</el-button>
               <el-button :icon="Delete" link type="danger" @click="removeOne($index)">{{ t('pages.imageConvert.remove') }}</el-button>
             </el-button-group>

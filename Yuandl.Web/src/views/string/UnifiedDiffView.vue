@@ -15,6 +15,7 @@ import {
   type ApplyResult,
   type PatchProblem,
 } from '@/utils/patch'
+import { CopyDocument, Delete, Document, DocumentChecked, FolderOpened } from '@element-plus/icons-vue'
 defineOptions({ name: "string-patch" });
 
 /**
@@ -362,8 +363,8 @@ function offsetText(offset: number): string {
         <el-tab-pane :label="t('pages.unifiedDiff.labelReverse')" name="reverse" />
       </el-tabs>
       <div class="toolbar-actions">
-        <el-button text size="small" @click="activeTab === 'create' ? loadDemoCreate() : activeTab === 'apply' ? loadDemoApply() : activeTab === 'inspect' ? loadDemoInspect() : loadDemoReverse()">{{ t('pages.unifiedDiff.loadDemo') }}</el-button>
-        <el-button text size="small" @click="clearTab">{{ t('pages.unifiedDiff.clear') }}</el-button>
+        <el-button text size="small" :icon="Document" @click="activeTab === 'create' ? loadDemoCreate() : activeTab === 'apply' ? loadDemoApply() : activeTab === 'inspect' ? loadDemoInspect() : loadDemoReverse()">{{ t('pages.unifiedDiff.loadDemo') }}</el-button>
+        <el-button text size="small" :icon="Delete" @click="clearTab">{{ t('pages.unifiedDiff.clear') }}</el-button>
       </div>
     </el-card>
 
@@ -387,7 +388,7 @@ function offsetText(offset: number): string {
             <div class="pane-head">
               <span>{{ t('pages.unifiedDiff.originalPane') }}</span>
               <div class="pane-actions">
-                <el-button text size="small" @click="openInto('left')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
+                <el-button text size="small" :icon="FolderOpened" @click="openInto('left')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
               </div>
             </div>
           </template>
@@ -399,7 +400,7 @@ function offsetText(offset: number): string {
             <div class="pane-head">
               <span>{{ t('pages.unifiedDiff.revisedPane') }}</span>
               <div class="pane-actions">
-                <el-button text size="small" @click="openInto('right')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
+                <el-button text size="small" :icon="FolderOpened" @click="openInto('right')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
               </div>
             </div>
           </template>
@@ -415,8 +416,8 @@ function offsetText(offset: number): string {
               <span v-if="generatedSummary" class="stat-text">
                 {{ t('pages.unifiedDiff.statsSections', { count: generatedSummary.hunks }) }} · <span class="c-add">+{{ generatedSummary.additions }}</span> / <span class="c-del">-{{ generatedSummary.deletions }}</span>
               </span>
-              <el-button text size="small" :disabled="!generatedPatch" @click="copyText(generatedPatch, 'pages.unifiedDiff.labelPatch')">{{ t('pages.unifiedDiff.copy') }}</el-button>
-              <el-button text size="small" :disabled="!generatedPatch" @click="saveText(generatedPatch, 'change.patch')">{{ t('pages.unifiedDiff.save') }}</el-button>
+              <el-button text size="small" :disabled="!generatedPatch" :icon="CopyDocument" @click="copyText(generatedPatch, 'pages.unifiedDiff.labelPatch')">{{ t('pages.unifiedDiff.copy') }}</el-button>
+              <el-button text size="small" :disabled="!generatedPatch" :icon="DocumentChecked" @click="saveText(generatedPatch, 'change.patch')">{{ t('pages.unifiedDiff.save') }}</el-button>
             </div>
           </div>
         </template>
@@ -441,7 +442,7 @@ function offsetText(offset: number): string {
           <template #header>
             <div class="pane-head">
               <span>{{ t('pages.unifiedDiff.applySourcePane') }}</span>
-              <el-button text size="small" @click="openInto('source')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
+              <el-button text size="small" :icon="FolderOpened" @click="openInto('source')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
             </div>
           </template>
           <el-input v-model="applySource" type="textarea" :rows="14" resize="none" :placeholder="t('pages.unifiedDiff.applyPlaceholder')" class="mono" />
@@ -451,7 +452,7 @@ function offsetText(offset: number): string {
           <template #header>
             <div class="pane-head">
               <span>{{ t('pages.unifiedDiff.patchPane') }}</span>
-              <el-button text size="small" @click="openInto('patch')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
+              <el-button text size="small" :icon="FolderOpened" @click="openInto('patch')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
             </div>
           </template>
           <el-input v-model="applyPatchText" type="textarea" :rows="14" resize="none" :placeholder="t('pages.unifiedDiff.patchPlaceholder')" class="mono" />
@@ -468,8 +469,8 @@ function offsetText(offset: number): string {
             </div>
             <div class="pane-actions">
               <el-button v-if="applyResult.ok" text size="small" @click="useApplyResult">{{ t('pages.unifiedDiff.useResult') }}</el-button>
-              <el-button v-if="applyResult.ok" text size="small" @click="copyText(applyResult.output, 'pages.unifiedDiff.labelResult')">{{ t('pages.unifiedDiff.copyResult') }}</el-button>
-              <el-button v-if="applyResult.ok" text size="small" @click="saveText(applyResult.output, 'applied.txt')">{{ t('pages.unifiedDiff.saveResult') }}</el-button>
+              <el-button v-if="applyResult.ok" text size="small" :icon="CopyDocument" @click="copyText(applyResult.output, 'pages.unifiedDiff.labelResult')">{{ t('pages.unifiedDiff.copyResult') }}</el-button>
+              <el-button v-if="applyResult.ok" text size="small" :icon="DocumentChecked" @click="saveText(applyResult.output, 'applied.txt')">{{ t('pages.unifiedDiff.saveResult') }}</el-button>
             </div>
           </div>
         </template>
@@ -500,7 +501,7 @@ function offsetText(offset: number): string {
         <template #header>
           <div class="pane-head">
             <span>{{ t('pages.unifiedDiff.inspectPane') }}</span>
-            <el-button text size="small" @click="openInto('inspect')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
+            <el-button text size="small" :icon="FolderOpened" @click="openInto('inspect')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
           </div>
         </template>
         <el-input v-model="inspectText" type="textarea" :rows="10" resize="none" :placeholder="t('pages.unifiedDiff.inspectPlaceholder')" class="mono" />
@@ -513,7 +514,7 @@ function offsetText(offset: number): string {
               {{ t('pages.unifiedDiff.statsFiles', { count: parsedPatch.stats.files }) }} · {{ t('pages.unifiedDiff.statsHunks', { count: parsedPatch.stats.hunks }) }} ·
               <span class="c-add">+{{ parsedPatch.stats.additions }}</span> / <span class="c-del">-{{ parsedPatch.stats.deletions }}</span>
             </span>
-            <el-button text size="small" @click="copyText(JSON.stringify(parsedPatch.files, null, 2), 'pages.unifiedDiff.labelStructure')">{{ t('pages.unifiedDiff.copyStructure') }}</el-button>
+            <el-button text size="small" :icon="CopyDocument" @click="copyText(JSON.stringify(parsedPatch.files, null, 2), 'pages.unifiedDiff.labelStructure')">{{ t('pages.unifiedDiff.copyStructure') }}</el-button>
           </div>
         </template>
 
@@ -563,7 +564,7 @@ function offsetText(offset: number): string {
         <template #header>
           <div class="pane-head">
             <span>{{ t('pages.unifiedDiff.reversePane') }}</span>
-            <el-button text size="small" @click="openInto('reverse')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
+            <el-button text size="small" :icon="FolderOpened" @click="openInto('reverse')">{{ t('pages.unifiedDiff.openFile') }}</el-button>
           </div>
         </template>
         <el-input v-model="reverseSource" type="textarea" :rows="10" resize="none" :placeholder="t('pages.unifiedDiff.reversePlaceholder')" class="mono" />
@@ -574,8 +575,8 @@ function offsetText(offset: number): string {
           <div class="pane-head">
             <span>{{ t('pages.unifiedDiff.reverseTitle') }}</span>
             <div class="pane-actions">
-              <el-button text size="small" :disabled="!reversedPatch" @click="copyText(reversedPatch, 'pages.unifiedDiff.labelReverse')">{{ t('pages.unifiedDiff.copy') }}</el-button>
-              <el-button text size="small" :disabled="!reversedPatch" @click="saveText(reversedPatch, 'revert.patch')">{{ t('pages.unifiedDiff.save') }}</el-button>
+              <el-button text size="small" :disabled="!reversedPatch" :icon="CopyDocument" @click="copyText(reversedPatch, 'pages.unifiedDiff.labelReverse')">{{ t('pages.unifiedDiff.copy') }}</el-button>
+              <el-button text size="small" :disabled="!reversedPatch" :icon="DocumentChecked" @click="saveText(reversedPatch, 'revert.patch')">{{ t('pages.unifiedDiff.save') }}</el-button>
             </div>
           </div>
         </template>

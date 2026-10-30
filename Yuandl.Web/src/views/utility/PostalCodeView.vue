@@ -5,7 +5,7 @@
  */
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Search, CopyDocument, Delete } from '@element-plus/icons-vue'
+import { CopyDocument, Delete, Search } from '@element-plus/icons-vue'
 import {
   POSTAL_DATA,
   PROVINCE_BY_PREFIX,
@@ -132,7 +132,7 @@ async function copy(text: string): Promise<void> {
         <el-table-column prop="district" :label="t('pages.postalCode.district')" width="140" />
         <el-table-column width="80" align="right">
           <template #default="{ row }">
-            <el-button size="small" text @click="copy(row.code)">{{ t('pages.postalCode.copy') }}</el-button>
+            <el-button size="small" text :icon="CopyDocument" @click="copy(row.code)">{{ t('pages.postalCode.copy') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -150,7 +150,7 @@ async function copy(text: string): Promise<void> {
         <el-table-column prop="district" :label="t('pages.postalCode.district')" width="140" />
         <el-table-column width="80" align="right">
           <template #default="{ row }">
-            <el-button size="small" text @click="copy(row.code)">{{ t('pages.postalCode.copy') }}</el-button>
+            <el-button size="small" text :icon="CopyDocument" @click="copy(row.code)">{{ t('pages.postalCode.copy') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -172,7 +172,7 @@ async function copy(text: string): Promise<void> {
         <el-table-column prop="district" :label="t('pages.postalCode.district')" width="160" />
         <el-table-column width="80" align="right">
           <template #default="{ row }">
-            <el-button size="small" text @click="copy(row.code)">{{ t('pages.postalCode.copy') }}</el-button>
+            <el-button size="small" text :icon="CopyDocument" @click="copy(row.code)">{{ t('pages.postalCode.copy') }}</el-button>
           </template>
         </el-table-column>
       </el-table>

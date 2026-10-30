@@ -7,6 +7,7 @@ import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { calcSubnet, splitSubnets, ipToInt, intToIp, ipToHex, maskToCidr, type SubnetInfo, type SubnetError } from '@/utils/ipCalc'
+import { Check, Document } from '@element-plus/icons-vue'
 defineOptions({ name: "debugging-ip-calc" });
 
 /**
@@ -103,7 +104,7 @@ const summaryRows = computed(() => {
         <el-input v-model="input" :placeholder="t('pages.ipCalc.inputPlaceholder')" clearable class="cidr-input" @keyup.enter="">
           <template #prepend>{{ t('pages.ipCalc.prepend') }}</template>
         </el-input>
-        <el-button @click="input = '192.168.1.0/24'">{{ t('pages.ipCalc.example') }}</el-button>
+        <el-button :icon="Document" @click="input = '192.168.1.0/24'">{{ t('pages.ipCalc.example') }}</el-button>
       </div>
       <el-alert v-if="errMsg" :title="errMsg" type="error" :closable="false" class="err-tip" />
     </el-card>
@@ -158,7 +159,7 @@ const summaryRows = computed(() => {
           </el-radio-group>
           <el-input v-model="convA" :placeholder="convMode === 'int2ip' ? t('pages.ipCalc.convPlaceholderInt') : t('pages.ipCalc.convPlaceholderIp')" class="conv-input" clearable />
           <el-tag class="conv-out mono" effect="plain">{{ convResult }}</el-tag>
-          <el-button size="small" @click="applyConv">{{ t('pages.ipCalc.applyToTop') }}</el-button>
+          <el-button size="small" :icon="Check" @click="applyConv">{{ t('pages.ipCalc.applyToTop') }}</el-button>
         </div>
       </el-card>
     </template>

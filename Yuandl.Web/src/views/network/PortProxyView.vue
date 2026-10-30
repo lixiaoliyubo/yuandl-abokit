@@ -2,7 +2,7 @@
 import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useI18n } from "vue-i18n";
-import { Delete, Edit, VideoPause, VideoPlay } from "@element-plus/icons-vue";
+import { Delete, DocumentChecked, Edit, Plus, Refresh, VideoPause, VideoPlay } from "@element-plus/icons-vue";
 import { HostCallError, hostApi, isDomainAvailable } from "@/api/host";
 import { onHostEvent, formatHostError } from "@/api/bridge";
 import { HostMessageNames, type PortProxyLogPayload } from "@/api/messages";
@@ -368,10 +368,10 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
 
     <!-- 第 1 行：工具栏 -->
     <div class="toolbar">
-      <el-button type="primary" @click="openAdd">{{
+      <el-button type="primary" :icon="Plus" @click="openAdd">{{
         t("pages.portProxy.add")
       }}</el-button>
-      <el-button type="warning" @click="reload">{{
+      <el-button type="warning" :icon="Refresh" @click="reload">{{
         t("pages.portProxy.refresh")
       }}</el-button>
     </div>
@@ -447,7 +447,7 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
       <template #header>
         <div class="log-header">
           <span>{{ t("pages.portProxy.logTitle") }}</span>
-          <el-button type="warning" size="small" @click="clearLogs">{{
+          <el-button type="warning" size="small" :icon="Delete" @click="clearLogs">{{
             t("pages.portProxy.clearLog")
           }}</el-button>
         </div>
@@ -500,7 +500,7 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
         <el-button @click="state.dialogVisible = false">{{
           t("pages.portProxy.cancel")
         }}</el-button>
-        <el-button type="primary" @click="submitDialog">{{
+        <el-button type="primary" :icon="DocumentChecked" @click="submitDialog">{{
           t("pages.portProxy.save")
         }}</el-button>
       </template>

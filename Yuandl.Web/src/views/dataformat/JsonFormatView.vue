@@ -21,6 +21,7 @@ import {
   type JsonErrorText,
   type JsonTreeRow,
 } from '@/utils/format'
+import { CopyDocument, Delete, Document, Download, Expand, MagicStick } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-json" });
 
 const { t, locale } = useI18n()
@@ -662,10 +663,10 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
             <input v-model="keepEscape" type="checkbox" />
             {{ t('pages.jsonFormat.keepEscape') }}
           </label>
-          <el-button size="small" text :title="t('pages.jsonFormat.exampleTitle')" @click="doExample">
+          <el-button size="small" text :title="t('pages.jsonFormat.exampleTitle')" :icon="Document" @click="doExample">
             <JsonIcon name="bulb" />{{ t('pages.jsonFormat.example') }}
           </el-button>
-          <el-button size="small" text :title="t('pages.jsonFormat.clearTitle')" :disabled="!input" @click="doClear">
+          <el-button size="small" text :title="t('pages.jsonFormat.clearTitle')" :disabled="!input" :icon="Delete" @click="doClear">
             <JsonIcon name="trash" />{{ t('pages.jsonFormat.clear') }}
           </el-button>
         </div>
@@ -699,6 +700,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
             type="primary"
             :disabled="!hasValue"
             :title="compact ? t('pages.jsonFormat.formatTitle') : t('pages.jsonFormat.minifyTitle')"
+            :icon="MagicStick"
             @click="toggleFormat"
           >
             <JsonIcon :name="compact ? 'format' : 'minify'" />{{ compact ? t('pages.jsonFormat.format') : t('pages.jsonFormat.minify') }}
@@ -711,6 +713,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
             text
             :disabled="!hasValue"
             :title="allCollapsed ? t('pages.jsonFormat.expandAllTitle') : t('pages.jsonFormat.foldAllTitle')"
+            :icon="Expand"
             @click="toggleFoldAll"
           >
             <JsonIcon :name="allCollapsed ? 'expand' : 'fold'" />{{ allCollapsed ? t('pages.jsonFormat.expandAll') : t('pages.jsonFormat.foldAll') }}
@@ -728,10 +731,10 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
           >
             <JsonIcon name="lines" />{{ t('pages.jsonFormat.lines') }}
           </el-button>
-          <el-button size="small" text :title="t('pages.jsonFormat.copyTitle')" :disabled="!outputText" @click="doCopy">
+          <el-button size="small" text :title="t('pages.jsonFormat.copyTitle')" :disabled="!outputText" :icon="CopyDocument" @click="doCopy">
             <JsonIcon name="copy" />{{ t('pages.jsonFormat.copy') }}
           </el-button>
-          <el-button size="small" text :title="t('pages.jsonFormat.downloadTitle')" :disabled="!outputText" @click="doSave">
+          <el-button size="small" text :title="t('pages.jsonFormat.downloadTitle')" :disabled="!outputText" :icon="Download" @click="doSave">
             <JsonIcon name="save" />{{ t('pages.jsonFormat.download') }}
           </el-button>
         </div>

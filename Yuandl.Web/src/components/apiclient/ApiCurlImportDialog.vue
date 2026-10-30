@@ -10,6 +10,7 @@ import {
   type CurlWarning,
 } from "@/utils/curlParser";
 import { HttpMethodCode, methodColor } from "@/utils/apiClient/model";
+import { Delete, Document, DocumentCopy, Upload } from '@element-plus/icons-vue';
 
 /**
  * 导入 cURL 对话框（清单 ⑧.64）
@@ -191,16 +192,17 @@ function confirm(): void {
     <p class="curl-import__subtitle">{{ t("pages.apiClientCurl.subtitle") }}</p>
 
     <div class="curl-import__bar">
-      <el-button link size="small" @click="pasteFromClipboard">
+      <el-button link size="small" :icon="DocumentCopy" @click="pasteFromClipboard">
         {{ t("pages.apiClientCurl.paste") }}
       </el-button>
-      <el-button link size="small" @click="fillSample">
+      <el-button link size="small" :icon="Document" @click="fillSample">
         {{ t("pages.apiClientCurl.sample") }}
       </el-button>
       <el-button
         link
         size="small"
         :disabled="!hasText"
+        :icon="Delete"
         @click="clearText"
       >
         {{ t("pages.apiClientCurl.clear") }}
@@ -319,6 +321,7 @@ function confirm(): void {
         type="primary"
         size="small"
         :disabled="!parsed.ok"
+        :icon="Upload"
         @click="confirm"
       >
         {{ t("pages.apiClientCurl.btnImport") }}

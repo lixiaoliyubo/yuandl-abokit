@@ -3,7 +3,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { TableInstance } from 'element-plus'
-import { CopyDocument, Delete, Position } from '@element-plus/icons-vue'
+import { CopyDocument, Delete, FolderOpened, Position, VideoPlay } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import RowActionMenu from '@/components/RowActionMenu.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -235,7 +235,7 @@ async function onMore(command: string, row: ScanEntry): Promise<void> {
         <el-checkbox v-model="isHklm">HKLM</el-checkbox>
         <el-checkbox v-model="isHkcr">HKCR</el-checkbox>
         <el-checkbox v-model="isHku">HKU</el-checkbox>
-        <el-button type="primary" :loading="isRunning" @click="onScan">
+        <el-button type="primary" :loading="isRunning" :icon="VideoPlay" @click="onScan">
           {{ isRunning ? $t('pages.registryScan.scanning') : $t('pages.registryScan.startScan') }}
         </el-button>
       </div>
@@ -243,14 +243,14 @@ async function onMore(command: string, row: ScanEntry): Promise<void> {
 
     <el-card shadow="never">
       <div class="toolbar">
-        <el-button :disabled="selectedCount === 0" :loading="deleting" type="danger" @click="onDeleteSelected">
+        <el-button :disabled="selectedCount === 0" :loading="deleting" type="danger" :icon="Delete" @click="onDeleteSelected">
           {{
             selectedCount > 0
               ? $t('pages.registryScan.deleteSelectedCount', { count: selectedCount })
               : $t('pages.registryScan.deleteSelected')
           }}
         </el-button>
-        <el-button :disabled="results.length === 0" @click="toggleSelectAll">
+        <el-button :disabled="results.length === 0" :icon="FolderOpened" @click="toggleSelectAll">
           {{ $t('pages.registryScan.toggleSelectAll') }}
         </el-button>
         <span class="hint">{{ $t('pages.registryScan.totalCount', { count: results.length }) }}</span>

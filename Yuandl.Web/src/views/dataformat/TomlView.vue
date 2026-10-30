@@ -12,6 +12,7 @@ import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
+import { CopyDocument, Switch } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'dataformat-toml' })
 
@@ -140,6 +141,7 @@ function outputTitle(format: SourceFormat): string {
                   v-if="sourceFormat !== 'json'"
                   size="small"
                   text
+                  :icon="Switch"
                   @click="formatSource"
                 >
                   {{ sourceFormat === 'toml' ? t('pages.toml.formatToml') : t('pages.toml.formatIni') }}
@@ -161,7 +163,7 @@ function outputTitle(format: SourceFormat): string {
             />
           </div>
           <div class="convert-bar">
-            <el-button type="primary" size="small" :loading="converting" @click="convert">
+            <el-button type="primary" size="small" :loading="converting" :icon="Switch" @click="convert">
               {{ converting ? t('pages.toml.converting') : t('pages.toml.convert') }}
             </el-button>
           </div>
@@ -175,7 +177,7 @@ function outputTitle(format: SourceFormat): string {
             <div class="panel-header">
               <span class="panel-title">{{ outputTitle(format) }}</span>
               <span class="panel-actions">
-                <el-button size="small" text @click="copyOutput(format)">{{ t('pages.toml.copy') }}</el-button>
+                <el-button size="small" text :icon="CopyDocument" @click="copyOutput(format)">{{ t('pages.toml.copy') }}</el-button>
               </span>
             </div>
           </template>

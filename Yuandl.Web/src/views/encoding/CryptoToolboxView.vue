@@ -5,7 +5,7 @@
  */
 import { ref } from "vue";
 import { ElMessage } from "element-plus";
-import { CopyDocument, Lock, Unlock } from "@element-plus/icons-vue";
+import { CopyDocument, Lock, MagicStick, Unlock } from "@element-plus/icons-vue";
 import {
   aesEncrypt,
   aesDecrypt,
@@ -369,6 +369,7 @@ async function doHash() {
             type="primary"
             size="small"
             :loading="rsaBusy"
+            :icon="MagicStick"
             @click="doRsaGen"
             >{{ t("pages.cryptoToolbox.generateKeypair") }}</el-button
           >

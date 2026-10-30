@@ -11,6 +11,7 @@ import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { GitHealthResultDto } from '@/types/host'
+import { FolderOpened } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'files-git-health' })
 
@@ -173,7 +174,7 @@ function formatTime(iso: string | null | undefined): string {
             <el-option :label="t('pages.gitHealth.top20')" :value="20" />
             <el-option :label="t('pages.gitHealth.top50')" :value="50" />
           </el-select>
-          <el-button size="small" @click="pickRepo">{{ t('pages.gitHealth.pick') }}</el-button>
+          <el-button size="small" :icon="FolderOpened" @click="pickRepo">{{ t('pages.gitHealth.pick') }}</el-button>
           <el-button size="small" type="primary" :loading="loading" @click="inspect">
             {{ t('pages.gitHealth.inspect') }}
           </el-button>

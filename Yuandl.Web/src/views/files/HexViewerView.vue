@@ -13,6 +13,7 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { HexFileInfoDto } from '@/types/host'
+import { FolderOpened, Search } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'management-hex-viewer' })
 
@@ -336,7 +337,7 @@ function formatSize(size: number): string {
             <span class="file-size">{{ t('pages.hexViewer.fileSize') }}: {{ formatSize(fileA.size) }}</span>
           </template>
           <span v-else class="hint">{{ t('pages.hexViewer.noFile') }}</span>
-          <el-button size="small" type="primary" :disabled="!nativeAvailable" @click="pickFile('a')">
+          <el-button size="small" type="primary" :disabled="!nativeAvailable" :icon="FolderOpened" @click="pickFile('a')">
             {{ t('pages.hexViewer.open') }}
           </el-button>
         </div>
@@ -367,15 +368,15 @@ function formatSize(size: number): string {
             :disabled="!fileA"
             @keyup.enter="runSearch"
           />
-          <el-button size="small" :loading="searching" :disabled="!fileA" @click="runSearch">
+          <el-button size="small" :loading="searching" :disabled="!fileA" :icon="Search" @click="runSearch">
             {{ searching ? t('pages.hexViewer.searching') : t('pages.hexViewer.search') }}
           </el-button>
           <template v-if="searchHits.length > 0">
-            <el-button size="small" @click="nextHit">{{ t('pages.hexViewer.searchNext') }}</el-button>
+            <el-button size="small" :icon="Search" @click="nextHit">{{ t('pages.hexViewer.searchNext') }}</el-button>
             <span class="hint">
               {{ t('pages.hexViewer.searchHits', { count: searchHits.length }) }}
             </span>
-            <el-button v-if="searchTruncated" size="small" text @click="resumeSearch">
+            <el-button v-if="searchTruncated" size="small" text :icon="Search" @click="resumeSearch">
               {{ t('pages.hexViewer.searchResume') }}
             </el-button>
           </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
-import { CircleClose, Setting } from '@element-plus/icons-vue'
+import { CircleClose, Delete, Refresh, Setting } from '@element-plus/icons-vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { useFirstLoad } from '@/composables/useFirstLoad'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
@@ -242,7 +242,7 @@ async function onKill(process: ProcessInfo): Promise<void> {
   <div class="process-page">
     <el-card shadow="never">
       <div class="toolbar">
-        <el-button type="primary" :loading="loading" @click="refresh">{{ t('pages.process.refresh') }}</el-button>
+        <el-button type="primary" :loading="loading" :icon="Refresh" @click="refresh">{{ t('pages.process.refresh') }}</el-button>
         <span class="count">{{ t('pages.process.processCount', { count: processes.length }) }}</span>
 
         <div class="spacer" />
@@ -268,11 +268,11 @@ async function onKill(process: ProcessInfo): Promise<void> {
       <div v-if="childOf || focusPid" class="banner">
         <span v-if="childOf" class="banner-item">
           {{ t('pages.process.filterChildOf', { name: childOfName }) }}
-          <el-button link type="primary" size="small" @click="clearChildFilter">{{ t('pages.process.clear') }}</el-button>
+          <el-button link type="primary" size="small" :icon="Delete" @click="clearChildFilter">{{ t('pages.process.clear') }}</el-button>
         </span>
         <span v-if="focusPid" class="banner-item">
           {{ t('pages.process.focusedPid', { pid: focusPid }) }}
-          <el-button link type="primary" size="small" @click="clearFocus">{{ t('pages.process.clear') }}</el-button>
+          <el-button link type="primary" size="small" :icon="Delete" @click="clearFocus">{{ t('pages.process.clear') }}</el-button>
         </span>
       </div>
     </el-card>

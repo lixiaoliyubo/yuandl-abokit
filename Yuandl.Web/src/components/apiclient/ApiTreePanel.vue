@@ -12,6 +12,7 @@ import {
   type ApiRequestModel,
 } from '@/utils/apiClient/model'
 import type { TreeModel } from '@/utils/apiClient/mapper'
+import { Check, Delete, FolderOpened, MagicStick, Plus, Refresh } from '@element-plus/icons-vue'
 
 /**
  * 资源树面板（清单 ②）
@@ -444,13 +445,13 @@ function onDrop(
       />
       <div class="tree-actions">
         <!-- 空库时右键菜单无对象可点，必须有一个显式入口，否则新建不出第一个工作区 -->
-        <el-button size="small" type="primary" plain @click="toolbarAddWorkspace">{{
+        <el-button size="small" type="primary" plain :icon="MagicStick" @click="toolbarAddWorkspace">{{
           t('pages.apiClientTree.btnCreate')
         }}</el-button>
-        <el-button size="small" @click="emit('refresh')">{{
+        <el-button size="small" :icon="Refresh" @click="emit('refresh')">{{
           t('pages.apiClientTree.btnRefresh')
         }}</el-button>
-        <el-button size="small" :type="multiSelect ? 'primary' : 'default'" @click="toggleMultiSelect">
+        <el-button size="small" :type="multiSelect ? 'primary' : 'default'" :icon="FolderOpened" @click="toggleMultiSelect">
           {{ t('pages.apiClientTree.btnMultiSelect') }}
         </el-button>
       </div>
@@ -463,7 +464,7 @@ function onDrop(
           requests: checkedSummary.requests,
         })
       }}</span>
-      <el-button size="small" type="danger" plain @click="batchDelete">{{
+      <el-button size="small" type="danger" plain :icon="Delete" @click="batchDelete">{{
         t('pages.apiClientTree.btnDeleteSelected')
       }}</el-button>
     </div>
@@ -547,6 +548,7 @@ function onDrop(
         <el-button
           type="primary"
           size="small"
+          :icon="Plus"
           @click="
             emit('add-node', {
               nodeType: NodeTypeCode.Workspace,
@@ -619,7 +621,7 @@ function onDrop(
         <el-button @click="renameVisible = false">{{
           t('pages.apiClientTree.btnCancel')
         }}</el-button>
-        <el-button type="primary" @click="confirmRename">{{
+        <el-button type="primary" :icon="Check" @click="confirmRename">{{
           t('pages.apiClientTree.btnOk')
         }}</el-button>
       </template>

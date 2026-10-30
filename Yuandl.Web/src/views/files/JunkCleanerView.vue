@@ -9,22 +9,7 @@ import {
 } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useI18n } from "vue-i18n";
-import {
-  Box,
-  ChatDotRound,
-  CircleCheckFilled,
-  Compass,
-  Document,
-  Files,
-  FolderOpened,
-  Monitor,
-  RefreshRight,
-  Back,
-  Search,
-  Suitcase,
-  VideoPlay,
-  WarningFilled,
-} from "@element-plus/icons-vue";
+import { Back, Box, ChatDotRound, CircleCheckFilled, Compass, Delete, Document, Download, Files, FolderOpened, Monitor, RefreshRight, Search, Suitcase, VideoPlay, WarningFilled } from "@element-plus/icons-vue";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { formatHostError, onHostEvent } from "@/api/bridge";
 import PageSkeleton from "@/components/PageSkeleton.vue";
@@ -1247,7 +1232,7 @@ onBeforeUnmount(() => {
             <el-button v-if="results.length > 0" @click="phase = 'scanned'">{{
               t("pages.junkCleaner.btnViewKept", { count: results.length })
             }}</el-button>
-            <el-button text @click="exportReport">{{
+            <el-button text :icon="Download" @click="exportReport">{{
               t("pages.junkCleaner.btnExportReport")
             }}</el-button>
           </div>
@@ -1300,6 +1285,7 @@ onBeforeUnmount(() => {
               size="large"
               class="shimmer-btn"
               :disabled="tab === 'file' && checkedIndexes.length === 0"
+              :icon="VideoPlay"
               @click="onScan"
             >
               {{ t("pages.junkCleaner.btnScanJunk") }}
@@ -1322,6 +1308,7 @@ onBeforeUnmount(() => {
               size="large"
               class="shimmer-btn shimmer-fast"
               :disabled="selectedDetailCount === 0"
+              :icon="Delete"
               @click="onClean"
             >
               {{
@@ -1336,10 +1323,10 @@ onBeforeUnmount(() => {
             <el-button :icon="Back" @click="phase = 'idle'">{{
               t("pages.junkCleaner.btnBack")
             }}</el-button>
-            <el-button @click="onScan">{{
+            <el-button :icon="VideoPlay" @click="onScan">{{
               t("pages.junkCleaner.btnScanAgain")
             }}</el-button>
-            <el-button text @click="exportReport">{{
+            <el-button text :icon="Download" @click="exportReport">{{
               t("pages.junkCleaner.btnExportReport")
             }}</el-button>
           </template>

@@ -12,6 +12,7 @@ import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
+import { CopyDocument, RefreshLeft } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'dataformat-css-layout' })
 
@@ -250,7 +251,7 @@ async function copyCss(): Promise<void> {
         </el-radio-group>
 
         <div class="bar-actions">
-          <el-button @click="reset">{{ t('pages.cssLayout.reset') }}</el-button>
+          <el-button :icon="RefreshLeft" @click="reset">{{ t('pages.cssLayout.reset') }}</el-button>
         </div>
       </div>
     </el-card>
@@ -458,7 +459,7 @@ async function copyCss(): Promise<void> {
           <template #header>
             <div class="panel-header">
               <span class="panel-title">{{ t('pages.cssLayout.output') }}</span>
-              <el-button size="small" text @click="copyCss">{{ t('pages.cssLayout.copy') }}</el-button>
+              <el-button size="small" text :icon="CopyDocument" @click="copyCss">{{ t('pages.cssLayout.copy') }}</el-button>
             </div>
           </template>
           <div class="code-wrap">

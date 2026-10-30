@@ -6,6 +6,7 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { generateUuid, UUID_VERSIONS, type UuidVersion } from '@/utils/uuid'
 import FakeDataPanel from '@/components/data/FakeDataPanel.vue'
+import { CopyDocument, MagicStick } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-uuid" });
 
 const { t } = useI18n()
@@ -61,8 +62,8 @@ async function onCopy(): Promise<void> {
               <el-checkbox v-model="includeHyphens">{{ $t('pages.uuidGenerator.hyphens') }}</el-checkbox>
               <span class="label">{{ $t('pages.uuidGenerator.countLabel') }}</span>
               <el-input-number v-model="count" :min="1" :max="1000" />
-              <el-button type="primary" @click="onGenerate">{{ $t('pages.uuidGenerator.generate') }}</el-button>
-              <el-button @click="onCopy">{{ $t('pages.uuidGenerator.copy') }}</el-button>
+              <el-button type="primary" :icon="MagicStick" @click="onGenerate">{{ $t('pages.uuidGenerator.generate') }}</el-button>
+              <el-button :icon="CopyDocument" @click="onCopy">{{ $t('pages.uuidGenerator.copy') }}</el-button>
             </div>
           </el-card>
 

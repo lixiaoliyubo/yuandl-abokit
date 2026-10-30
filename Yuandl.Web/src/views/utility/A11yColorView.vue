@@ -9,7 +9,7 @@
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { Sort } from '@element-plus/icons-vue'
+import { Check, Sort } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'debugging-a11y-color' })
 
@@ -349,7 +349,7 @@ async function copySummary(): Promise<void> {
             <div class="suggest-row">
               <span class="chip" :style="{ background: suggestion.hex }" />
               <span class="mono">{{ suggestion.hex }}</span>
-              <el-button link type="primary" size="small" @click="applySuggestion">
+              <el-button link type="primary" size="small" :icon="Check" @click="applySuggestion">
                 {{ t('pages.a11yColor.apply') }}
               </el-button>
             </div>

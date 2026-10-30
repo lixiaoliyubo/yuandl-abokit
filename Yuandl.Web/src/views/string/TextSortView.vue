@@ -23,6 +23,7 @@ import {
   type RegexGroupResult,
   type SortMode,
 } from '@/utils/textSort'
+import { CopyDocument, Delete, Document, DocumentChecked, DocumentCopy, FolderOpened, RefreshLeft } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-text-sort" });
 
 /**
@@ -406,15 +407,15 @@ const previewNote = computed(() => {
         />
 
         <span class="preset-group">
-          <el-button size="small" text @click="presetSqlIn">{{ t('pages.textSort.presetSqlIn') }}</el-button>
-          <el-button size="small" text @click="presetJsonArray">{{ t('pages.textSort.presetJsonArray') }}</el-button>
-          <el-button size="small" text @click="presetSortUnique">{{ t('pages.textSort.presetSortUnique') }}</el-button>
+          <el-button size="small" text :icon="RefreshLeft" @click="presetSqlIn">{{ t('pages.textSort.presetSqlIn') }}</el-button>
+          <el-button size="small" text :icon="RefreshLeft" @click="presetJsonArray">{{ t('pages.textSort.presetJsonArray') }}</el-button>
+          <el-button size="small" text :icon="RefreshLeft" @click="presetSortUnique">{{ t('pages.textSort.presetSortUnique') }}</el-button>
         </span>
 
         <div class="option-actions">
-          <el-button :disabled="optionsDirty === false" @click="resetOptions">{{ t('pages.textSort.btnResetOptions') }}</el-button>
-          <el-button @click="loadDemo">{{ t('pages.textSort.btnDemo') }}</el-button>
-          <el-button :disabled="!hasInput" @click="clearAll">{{ t('pages.textSort.btnClear') }}</el-button>
+          <el-button :disabled="optionsDirty === false" :icon="RefreshLeft" @click="resetOptions">{{ t('pages.textSort.btnResetOptions') }}</el-button>
+          <el-button :icon="Document" @click="loadDemo">{{ t('pages.textSort.btnDemo') }}</el-button>
+          <el-button :disabled="!hasInput" :icon="Delete" @click="clearAll">{{ t('pages.textSort.btnClear') }}</el-button>
         </div>
       </div>
 
@@ -430,8 +431,8 @@ const previewNote = computed(() => {
             <span class="pane-title">{{ t('pages.textSort.paneInput') }}</span>
             <span class="pane-actions">
               <el-tag v-if="hasInput" size="small" effect="plain">{{ t('pages.textSort.inputStats', { lines: stats.lines, chars: stats.chars }) }}</el-tag>
-              <el-button size="small" text @click="pasteInput">{{ t('pages.textSort.btnPaste') }}</el-button>
-              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">{{ t('pages.textSort.btnOpenFile') }}</el-button>
+              <el-button size="small" text :icon="DocumentCopy" @click="pasteInput">{{ t('pages.textSort.btnPaste') }}</el-button>
+              <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">{{ t('pages.textSort.btnOpenFile') }}</el-button>
             </span>
           </div>
         </template>
@@ -445,8 +446,8 @@ const previewNote = computed(() => {
             <span class="pane-actions">
               <el-tag v-if="removedLines > 0" size="small" type="success" effect="plain">{{ t('pages.textSort.removedLines', { count: removedLines }) }}</el-tag>
               <el-tag v-if="output" size="small" effect="plain">{{ t('pages.textSort.outputStats', { lines: outputStats.lines, size: describeVolume(outputStats.bytes) }) }}</el-tag>
-              <el-button size="small" text :disabled="!output" @click="saveOutput">{{ t('pages.textSort.btnSave') }}</el-button>
-              <el-button size="small" text :disabled="!output" @click="copyText(output, t('pages.textSort.copyLabelResult'))">{{ t('pages.textSort.btnCopy') }}</el-button>
+              <el-button size="small" text :disabled="!output" :icon="DocumentChecked" @click="saveOutput">{{ t('pages.textSort.btnSave') }}</el-button>
+              <el-button size="small" text :disabled="!output" :icon="CopyDocument" @click="copyText(output, t('pages.textSort.copyLabelResult'))">{{ t('pages.textSort.btnCopy') }}</el-button>
             </span>
           </div>
         </template>
@@ -510,7 +511,7 @@ const previewNote = computed(() => {
             </template>
             <span class="tool-total">{{ t('pages.textSort.freqTotal', { kinds: freqRows.length, total: freqTotal }) }}</span>
             <el-button size="small" text :disabled="freqRows.length === 0" @click="keepTopFreq(50)">{{ t('pages.textSort.btnKeepTop50') }}</el-button>
-            <el-button size="small" text :disabled="freqRows.length === 0" @click="copyFreqTable">{{ t('pages.textSort.btnCopyCsv') }}</el-button>
+            <el-button size="small" text :disabled="freqRows.length === 0" :icon="CopyDocument" @click="copyFreqTable">{{ t('pages.textSort.btnCopyCsv') }}</el-button>
           </div>
 
           <el-empty v-if="freqRows.length === 0" :description="t('pages.textSort.freqEmpty')" :image-size="80" />
@@ -528,7 +529,7 @@ const previewNote = computed(() => {
             </el-table-column>
             <el-table-column width="70" align="right">
               <template #default="{ row }">
-                <el-button size="small" text @click="copyText(row.value, t('pages.textSort.copyLabelRow'))">{{ t('pages.textSort.btnCopy') }}</el-button>
+                <el-button size="small" text :icon="CopyDocument" @click="copyText(row.value, t('pages.textSort.copyLabelRow'))">{{ t('pages.textSort.btnCopy') }}</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -546,7 +547,7 @@ const previewNote = computed(() => {
               <el-option v-for="preset in REGEX_PRESETS" :key="preset.labelKey" :label="t(preset.labelKey)" :value="preset.pattern" />
             </el-select>
             <el-tag v-if="regexResult.ok" size="small" effect="plain">{{ t('pages.textSort.regexHits', { matches: regexResult.matches, lines: regexResult.hitLines }) }}</el-tag>
-            <el-button size="small" text :disabled="regexResult.groups.length === 0" @click="copyRegexTable">{{ t('pages.textSort.btnCopyCsv') }}</el-button>
+            <el-button size="small" text :disabled="regexResult.groups.length === 0" :icon="CopyDocument" @click="copyRegexTable">{{ t('pages.textSort.btnCopyCsv') }}</el-button>
           </div>
 
           <el-alert v-if="regexResult.error" type="error" :closable="false" show-icon :title="t('pages.textSort.regexErrorTitle')" :description="regexResult.error" />

@@ -9,6 +9,7 @@
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
+import { CopyDocument } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-permission-calc" });
 
 const { t } = useI18n()
@@ -158,17 +159,17 @@ const COMMON = [
         <div class="result-item">
           <span class="result-label">{{ t('pages.permissionCalc.labelNumeric') }}</span>
           <code class="mono big">{{ octal }}</code>
-          <el-button size="small" text type="primary" @click="copy(octal)">{{ t('pages.permissionCalc.copy') }}</el-button>
+          <el-button size="small" text type="primary" :icon="CopyDocument" @click="copy(octal)">{{ t('pages.permissionCalc.copy') }}</el-button>
         </div>
         <div class="result-item">
           <span class="result-label">{{ t('pages.permissionCalc.labelSymbolic') }}</span>
           <code class="mono big">{{ symbolicFull }}</code>
-          <el-button size="small" text type="primary" @click="copy(symbolicFull)">{{ t('pages.permissionCalc.copy') }}</el-button>
+          <el-button size="small" text type="primary" :icon="CopyDocument" @click="copy(symbolicFull)">{{ t('pages.permissionCalc.copy') }}</el-button>
         </div>
         <div class="result-item">
           <span class="result-label">{{ t('pages.permissionCalc.labelCommand') }}</span>
           <code class="mono">{{ chmodCmd }}</code>
-          <el-button size="small" text type="primary" @click="copy(chmodCmd)">{{ t('pages.permissionCalc.copy') }}</el-button>
+          <el-button size="small" text type="primary" :icon="CopyDocument" @click="copy(chmodCmd)">{{ t('pages.permissionCalc.copy') }}</el-button>
           <code class="mono dim">{{ chmodSymCmd }}</code>
         </div>
       </div>

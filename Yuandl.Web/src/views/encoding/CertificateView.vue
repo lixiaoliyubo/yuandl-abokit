@@ -14,6 +14,7 @@ import type {
   CertificateProbeEntryDto,
   CertificateStoreEntryDto,
 } from "@/types/host";
+import { CopyDocument, DocumentCopy, FolderOpened, VideoPlay } from '@element-plus/icons-vue';
 defineOptions({ name: "encoding-certificate" });
 
 /**
@@ -402,7 +403,7 @@ async function probeDomains(): Promise<void> {
               @dragleave="onDragLeave"
               @drop.prevent="onDrop"
             >
-              <el-button class="drop-button" @click="onOpenFile">{{
+              <el-button class="drop-button" :icon="FolderOpened" @click="onOpenFile">{{
                 $t("pages.certificate.pickFile")
               }}</el-button>
               <span class="drop-hint">
@@ -432,10 +433,10 @@ async function probeDomains(): Promise<void> {
               />
             </div>
             <div class="actions">
-              <el-button size="small" @click="paste">{{
+              <el-button size="small" :icon="DocumentCopy" @click="paste">{{
                 $t("pages.certificate.paste")
               }}</el-button>
-              <el-button size="small" @click="copy(inputValue)">{{
+              <el-button size="small" :icon="CopyDocument" @click="copy(inputValue)">{{
                 $t("pages.certificate.copyInput")
               }}</el-button>
             </div>
@@ -445,7 +446,7 @@ async function probeDomains(): Promise<void> {
             <template #header>
               <div class="output-header">
                 <span>{{ $t("pages.certificate.detailTitle") }}</span>
-                <el-button size="small" @click="copy(outputValue)">{{
+                <el-button size="small" :icon="CopyDocument" @click="copy(outputValue)">{{
                   $t("pages.certificate.copy")
                 }}</el-button>
               </div>
@@ -527,6 +528,7 @@ async function probeDomains(): Promise<void> {
                 size="small"
                 :loading="scanning"
                 class="bar-action"
+                :icon="VideoPlay"
                 @click="scanStores"
               >
                 {{

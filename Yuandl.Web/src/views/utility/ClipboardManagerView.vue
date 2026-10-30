@@ -7,6 +7,7 @@ import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, nowLocalIso } from '@/api/appData'
 import { HostCallError, formatHostError } from '@/api/bridge'
 import type { ClipboardHistoryDto } from '@/types/host'
+import { Camera, Delete, DocumentChecked, Refresh } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-clipboard" });
 
 /**
@@ -358,9 +359,9 @@ onBeforeUnmount(() => {
         <el-switch v-model="isListening" :active-text="$t('pages.clipboardManager.listenClipboard')" />
         <el-switch v-model="isImgListening" :active-text="$t('pages.clipboardManager.autoCaptureImage')" />
         <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
-        <el-button @click="captureImage">{{ $t('pages.clipboardManager.captureNow') }}</el-button>
-        <el-button type="danger" @click="clearAll">{{ $t('pages.clipboardManager.clearHistory') }}</el-button>
-        <el-button :loading="loading" @click="loadHistory">{{ $t('pages.clipboardManager.refresh') }}</el-button>
+        <el-button :icon="Camera" @click="captureImage">{{ $t('pages.clipboardManager.captureNow') }}</el-button>
+        <el-button type="danger" :icon="Delete" @click="clearAll">{{ $t('pages.clipboardManager.clearHistory') }}</el-button>
+        <el-button :loading="loading" :icon="Refresh" @click="loadHistory">{{ $t('pages.clipboardManager.refresh') }}</el-button>
         <el-input
           v-model="searchKeyword"
           :placeholder="$t('pages.clipboardManager.searchPlaceholder')"
@@ -385,10 +386,10 @@ onBeforeUnmount(() => {
           <span class="text">{{ h.content }}</span>
         </template>
         <span class="time">{{ h.createTime }}</span>
-        <el-button v-if="h.contentType === 'Image'" size="small" text @click.stop="saveImage(h)">
+        <el-button v-if="h.contentType === 'Image'" size="small" text :icon="DocumentChecked" @click.stop="saveImage(h)">
           {{ $t('pages.clipboardManager.saveAs') }}
         </el-button>
-        <el-button size="small" text type="danger" @click.stop="deleteSelected(h)">
+        <el-button size="small" text type="danger" :icon="Delete" @click.stop="deleteSelected(h)">
           {{ $t('pages.clipboardManager.delete') }}
         </el-button>
       </div>

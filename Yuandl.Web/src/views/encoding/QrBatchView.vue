@@ -5,7 +5,7 @@
  */
 import { ref, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { Delete, Plus, FolderOpened, Picture } from "@element-plus/icons-vue";
+import { Delete, FolderOpened, Picture, Plus, Upload } from "@element-plus/icons-vue";
 import { useI18n } from "vue-i18n";
 import { hostApi } from "@/api/host";
 import { formatHostError } from "@/api/bridge";
@@ -205,7 +205,7 @@ async function exportAll(): Promise<void> {
         <el-button :icon="Plus" @click="addRow">{{
           $t("pages.qrBatch.addRow")
         }}</el-button>
-        <el-button @click="pasteLines">{{
+        <el-button :icon="Upload" @click="pasteLines">{{
           $t("pages.qrBatch.importFromClipboard")
         }}</el-button>
       </div>

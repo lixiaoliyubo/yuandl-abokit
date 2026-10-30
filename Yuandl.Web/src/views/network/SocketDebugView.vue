@@ -13,6 +13,7 @@ import {
 } from "@/api/messages";
 import DebugConsole from "@/components/DebugConsole.vue";
 import { usePageLoading } from '@/composables/usePageLoading'
+import { Delete, Promotion, VideoPlay } from '@element-plus/icons-vue'
 defineOptions({ name: "debugging-socket" });
 
 /**
@@ -421,7 +422,7 @@ function onClearClientLog(): void {
               <el-button type="primary" @click="onToggleServer">
                 {{ serverButtonText }}
               </el-button>
-              <el-button @click="onOpenClient">{{
+              <el-button :icon="VideoPlay" @click="onOpenClient">{{
                 t("pages.socketDebug.btnStartClient")
               }}</el-button>
               <span class="state">
@@ -455,10 +456,10 @@ function onClearClientLog(): void {
                 class="msg"
                 placeholder="The server sends a message"
               />
-              <el-button type="primary" @click="onServerSend">{{
+              <el-button type="primary" :icon="Promotion" @click="onServerSend">{{
                 t("pages.socketDebug.send")
               }}</el-button>
-              <el-button @click="onClearServerLog">{{
+              <el-button :icon="Delete" @click="onClearServerLog">{{
                 t("pages.socketDebug.clearLog")
               }}</el-button>
             </div>
@@ -553,10 +554,10 @@ function onClearClientLog(): void {
                 class="msg"
                 placeholder="client sends message"
               />
-              <el-button type="primary" @click="onClientSend">{{
+              <el-button type="primary" :icon="Promotion" @click="onClientSend">{{
                 t("pages.socketDebug.send")
               }}</el-button>
-              <el-button @click="onClearClientLog">{{
+              <el-button :icon="Delete" @click="onClearClientLog">{{
                 t("pages.socketDebug.clearLog")
               }}</el-button>
             </div>

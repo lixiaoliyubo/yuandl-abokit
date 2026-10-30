@@ -13,7 +13,7 @@
  */
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Refresh } from '@element-plus/icons-vue'
+import { Refresh, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { useAiModel } from '@/composables/useAiTask'
 import { CHAT_PLATFORMS } from '@/utils/chat'
 
@@ -123,10 +123,10 @@ onMounted(() => {
           :title="t('pages.aiPanel.refreshModels')"
           @click="loadModels"
         />
-        <el-button v-if="!running" type="primary" size="small" :disabled="!canRun" @click="emit('run')">
+        <el-button v-if="!running" type="primary" size="small" :disabled="!canRun" :icon="VideoPlay" @click="emit('run')">
           {{ t('pages.aiPanel.run') }}
         </el-button>
-        <el-button v-else size="small" @click="emit('stop')">
+        <el-button v-else size="small" :icon="VideoPause" @click="emit('stop')">
           {{ t('pages.aiPanel.stop') }}
         </el-button>
       </div>

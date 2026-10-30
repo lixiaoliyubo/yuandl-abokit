@@ -13,6 +13,7 @@ import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import { buildDocx, parseMarkdown, statsOf, type MdBlock } from '@/utils/mdToDocx'
+import { Delete, Document, Download, FolderOpened } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'dataformat-md-to-docx' })
 
@@ -179,10 +180,10 @@ function toBase64(bytes: Uint8Array): string {
         <span class="panel-title">{{ t('pages.mdToDocx.title') }}</span>
         <span class="subtitle">{{ t('pages.mdToDocx.subtitle') }}</span>
         <div class="toolbar-actions">
-          <el-button size="small" text @click="loadSample">{{ t('pages.mdToDocx.sample') }}</el-button>
-          <el-button size="small" text @click="openFile">{{ t('pages.mdToDocx.open') }}</el-button>
-          <el-button size="small" text :disabled="!source" @click="clearAll">{{ t('pages.mdToDocx.clear') }}</el-button>
-          <el-button size="small" type="primary" :loading="exporting" @click="exportDocx">
+          <el-button size="small" text :icon="Document" @click="loadSample">{{ t('pages.mdToDocx.sample') }}</el-button>
+          <el-button size="small" text :icon="FolderOpened" @click="openFile">{{ t('pages.mdToDocx.open') }}</el-button>
+          <el-button size="small" text :disabled="!source" :icon="Delete" @click="clearAll">{{ t('pages.mdToDocx.clear') }}</el-button>
+          <el-button size="small" type="primary" :loading="exporting" :icon="Download" @click="exportDocx">
             {{ t('pages.mdToDocx.export') }}
           </el-button>
         </div>

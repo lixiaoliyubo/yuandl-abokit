@@ -34,6 +34,7 @@ import {
   hueSpectrum,
   type Rgb,
 } from '@/utils/colorFormats'
+import { Select } from '@element-plus/icons-vue'
 
 /**
  * 🔴 本组件只被 `ColorPickerView` 使用，文案走同一份词条
@@ -410,7 +411,7 @@ function cssRgb(c: Rgb): string {
           />
         </div>
 
-        <el-button type="primary" class="ok-button" @click="confirmDetails">{{ t('pages.colorPicker.select') }}</el-button>
+        <el-button type="primary" class="ok-button" :icon="Select" @click="confirmDetails">{{ t('pages.colorPicker.select') }}</el-button>
       </div>
     </el-popover>
     <button

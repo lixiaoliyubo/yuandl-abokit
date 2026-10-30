@@ -13,6 +13,7 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
+import { CopyDocument, DocumentChecked } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'utility-k8s-yaml' })
 
@@ -330,8 +331,8 @@ async function saveYaml(): Promise<void> {
             <div class="panel-header">
               <span class="panel-title">{{ t('pages.k8sYaml.output') }}</span>
               <span class="panel-actions">
-                <el-button size="small" text @click="copyYaml">{{ t('pages.k8sYaml.copy') }}</el-button>
-                <el-button size="small" text :disabled="!fileBridgeAvailable" @click="saveYaml">
+                <el-button size="small" text :icon="CopyDocument" @click="copyYaml">{{ t('pages.k8sYaml.copy') }}</el-button>
+                <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="DocumentChecked" @click="saveYaml">
                   {{ t('pages.k8sYaml.save') }}
                 </el-button>
               </span>

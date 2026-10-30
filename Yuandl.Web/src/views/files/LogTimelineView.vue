@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { LogEntryDto, LogSourceDto, LogTimelineResultDto } from '@/types/host'
+import { FolderOpened } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'files-log-timeline' })
 
@@ -301,7 +302,7 @@ function clearTrace(): void {
             <el-option :label="t('pages.logTimeline.entry3000')" :value="3000" />
             <el-option :label="t('pages.logTimeline.entry10000')" :value="10000" />
           </el-select>
-          <el-button size="small" @click="addFiles">{{ t('pages.logTimeline.addFiles') }}</el-button>
+          <el-button size="small" :icon="FolderOpened" @click="addFiles">{{ t('pages.logTimeline.addFiles') }}</el-button>
           <el-button size="small" type="primary" :loading="loading" @click="run">
             {{ t('pages.logTimeline.analyze') }}
           </el-button>

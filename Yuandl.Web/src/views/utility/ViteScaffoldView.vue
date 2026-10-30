@@ -20,6 +20,7 @@ import type {
   ViteScaffoldEnvResult,
   ViteScaffoldLogPayload,
 } from '@/types/host'
+import { CopyDocument, Delete, FolderOpened, Refresh, VideoPlay } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'utility-vite-scaffold' })
 
@@ -364,7 +365,7 @@ onUnmounted(() => {
                 {{ managers.map((item) => `${item.id} ${item.version}`).join(' · ') || '—' }}
               </span>
             </span>
-            <el-button size="small" text :loading="envLoading" @click="detectEnv">
+            <el-button size="small" text :loading="envLoading" :icon="Refresh" @click="detectEnv">
               {{ t('pages.viteScaffold.envRefresh') }}
             </el-button>
           </div>
@@ -381,7 +382,7 @@ onUnmounted(() => {
               >
                 <template #prepend>{{ t('pages.viteScaffold.parentDir') }}</template>
               </el-input>
-              <el-button @click="pickFolder">{{ t('pages.viteScaffold.pickFolder') }}</el-button>
+              <el-button :icon="FolderOpened" @click="pickFolder">{{ t('pages.viteScaffold.pickFolder') }}</el-button>
             </div>
             <div class="field-row">
               <el-input v-model="projectName" class="name-input" :placeholder="t('pages.viteScaffold.projectNamePlaceholder')">
@@ -509,16 +510,16 @@ onUnmounted(() => {
           <div class="panel-header">
             <span class="panel-title">{{ t('pages.viteScaffold.logTitle') }}</span>
             <div class="log-actions">
-              <el-button size="small" text :disabled="logs.length === 0" @click="copyLog">
+              <el-button size="small" text :disabled="logs.length === 0" :icon="CopyDocument" @click="copyLog">
                 {{ t('pages.viteScaffold.copyLog') }}
               </el-button>
-              <el-button size="small" text :disabled="logs.length === 0" @click="logs = []">
+              <el-button size="small" text :disabled="logs.length === 0" :icon="Delete" @click="logs = []">
                 {{ t('pages.viteScaffold.clearLog') }}
               </el-button>
               <el-button v-if="running" size="small" type="warning" plain @click="cancel">
                 {{ t('pages.viteScaffold.cancel') }}
               </el-button>
-              <el-button v-else size="small" type="primary" :disabled="!canStart" @click="start">
+              <el-button v-else size="small" type="primary" :disabled="!canStart" :icon="VideoPlay" @click="start">
                 {{ t('pages.viteScaffold.start') }}
               </el-button>
             </div>

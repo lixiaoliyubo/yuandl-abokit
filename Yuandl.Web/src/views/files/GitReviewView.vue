@@ -11,7 +11,7 @@
  */
 import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowDown, Refresh } from '@element-plus/icons-vue'
+import { ArrowDown, DocumentChecked, Plus, Refresh, VideoPause } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { gitReview, hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable, onHostEvent } from '@/api/bridge'
@@ -843,7 +843,7 @@ watch(viewMode, () => {
       <!-- 空态 -->
       <div v-if="!activeRepo" class="git-review__empty">
         <el-empty :description="t('pages.gitReview.noRepo')">
-          <el-button type="primary" @click="onAddRepo">{{ t('pages.gitReview.addRepo') }}</el-button>
+          <el-button type="primary" :icon="Plus" @click="onAddRepo">{{ t('pages.gitReview.addRepo') }}</el-button>
         </el-empty>
       </div>
 
@@ -978,10 +978,10 @@ watch(viewMode, () => {
                   {{ t('pages.gitReview.tabEdit') }}
                 </button>
               </div>
-              <el-button size="small" type="primary" :disabled="!isDirty" :loading="saving" @click="saveFile">
+              <el-button size="small" type="primary" :disabled="!isDirty" :loading="saving" :icon="DocumentChecked" @click="saveFile">
                 {{ t('pages.gitReview.save') }}
               </el-button>
-              <el-button v-if="isDirty" size="small" @click="cancelEdit">{{ t('pages.gitReview.cancelEdit') }}</el-button>
+              <el-button v-if="isDirty" size="small" :icon="VideoPause" @click="cancelEdit">{{ t('pages.gitReview.cancelEdit') }}</el-button>
             </div>
             <div class="detail__sub">
               <span>{{ t('pages.gitReview.encodingLabel') }}: {{ currentData.encoding }}</span>

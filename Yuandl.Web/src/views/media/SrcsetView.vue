@@ -20,6 +20,7 @@ import { hostApi, isHostAvailable } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import { bytesToBase64 } from '@/utils/ico'
 import { formatBytes } from '@/utils/imageCompress'
+import { CopyDocument, Download, MagicStick } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'mediaing-srcset' })
 
@@ -506,6 +507,7 @@ onBeforeUnmount(() => {
               size="small"
               :loading="busy"
               :disabled="!source"
+              :icon="MagicStick"
               @click="run"
             >
               {{ busy ? t('pages.srcset.regenerating') : t('pages.srcset.generate') }}
@@ -591,7 +593,7 @@ onBeforeUnmount(() => {
         </el-table-column>
         <el-table-column width="90" align="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="saveOne(row)">
+            <el-button link type="primary" size="small" :icon="Download" @click="saveOne(row)">
               {{ t('pages.srcset.download') }}
             </el-button>
           </template>
@@ -612,6 +614,7 @@ onBeforeUnmount(() => {
             size="small"
             class="head-action"
             :disabled="codeText.length === 0"
+            :icon="CopyDocument"
             @click="copy"
           >
             {{ t('pages.srcset.copy') }}

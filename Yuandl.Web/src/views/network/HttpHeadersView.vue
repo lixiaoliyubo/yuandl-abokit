@@ -14,6 +14,7 @@ import {
   type Diagnosis,
   type Severity,
 } from '@/utils/httpHeaders'
+import { CopyDocument, Delete, Document, DocumentCopy } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-http-headers" });
 
 /**
@@ -185,10 +186,10 @@ const headerCount = computed(() => result.value.parsed.entries.length)
             :placeholder="t('pages.httpHeaders.ui.placeholder')"
           />
           <div class="input-actions">
-            <el-button size="small" text @click="pasteFromClipboard">{{ t('pages.httpHeaders.ui.btnPaste') }}</el-button>
-            <el-button size="small" text @click="input = DEMO_HEADERS_CORS_FAIL">{{ t('pages.httpHeaders.ui.demoCorsFail') }}</el-button>
-            <el-button size="small" text @click="input = DEMO_HEADERS_GOOD">{{ t('pages.httpHeaders.ui.demoGood') }}</el-button>
-            <el-button size="small" text @click="input = ''">{{ t('pages.httpHeaders.ui.btnClear') }}</el-button>
+            <el-button size="small" text :icon="DocumentCopy" @click="pasteFromClipboard">{{ t('pages.httpHeaders.ui.btnPaste') }}</el-button>
+            <el-button size="small" text :icon="Document" @click="input = DEMO_HEADERS_CORS_FAIL">{{ t('pages.httpHeaders.ui.demoCorsFail') }}</el-button>
+            <el-button size="small" text :icon="Document" @click="input = DEMO_HEADERS_GOOD">{{ t('pages.httpHeaders.ui.demoGood') }}</el-button>
+            <el-button size="small" text :icon="Delete" @click="input = ''">{{ t('pages.httpHeaders.ui.btnClear') }}</el-button>
           </div>
         </div>
       </div>
@@ -225,7 +226,7 @@ const headerCount = computed(() => result.value.parsed.entries.length)
           <span class="summary-value c-ok">{{ result.counts.ok }}</span>
         </div>
         <div class="summary-actions">
-          <el-button size="small" text @click="copyReport">{{ t('pages.httpHeaders.ui.btnCopyReport') }}</el-button>
+          <el-button size="small" text :icon="CopyDocument" @click="copyReport">{{ t('pages.httpHeaders.ui.btnCopyReport') }}</el-button>
         </div>
       </div>
 
@@ -281,7 +282,7 @@ const headerCount = computed(() => result.value.parsed.entries.length)
           <el-table-column prop="value" :label="t('pages.httpHeaders.ui.colValue')" min-width="360" show-overflow-tooltip />
           <el-table-column label="" width="70" align="center">
             <template #default="{ row }">
-              <el-button size="small" text @click="copyText(`${row.name}: ${row.value}`, t('pages.httpHeaders.ui.rowLabel'))">{{ t('pages.httpHeaders.ui.btnCopyRow') }}</el-button>
+              <el-button size="small" text :icon="CopyDocument" @click="copyText(`${row.name}: ${row.value}`, t('pages.httpHeaders.ui.rowLabel'))">{{ t('pages.httpHeaders.ui.btnCopyRow') }}</el-button>
             </template>
           </el-table-column>
         </el-table>

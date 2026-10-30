@@ -14,6 +14,7 @@ import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isHostAvailable } from '@/api/host'
 import { buildSprite } from '@/utils/svgSprite'
 import type { SvgIconError, SvgIconInput } from '@/utils/svgSprite'
+import { CopyDocument, Delete, DocumentChecked, FolderOpened } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'mediaing-svg-sprite' })
 
@@ -269,8 +270,8 @@ async function saveOutput(): Promise<void> {
         </div>
 
         <div class="bar-actions">
-          <el-button :loading="importing" @click="chooseFiles">{{ t('pages.svgSprite.addFiles') }}</el-button>
-          <el-button :disabled="inputs.length === 0" @click="clearAll">{{ t('pages.svgSprite.clearAll') }}</el-button>
+          <el-button :loading="importing" :icon="FolderOpened" @click="chooseFiles">{{ t('pages.svgSprite.addFiles') }}</el-button>
+          <el-button :disabled="inputs.length === 0" :icon="Delete" @click="clearAll">{{ t('pages.svgSprite.clearAll') }}</el-button>
         </div>
       </div>
       <div class="option-hint">
@@ -296,7 +297,7 @@ async function saveOutput(): Promise<void> {
         >
           <span class="dropzone-icon">+</span>
           <span class="dropzone-text">{{ t('pages.svgSprite.dropHint') }}</span>
-          <el-button size="small" text type="primary" @click="chooseFiles">
+          <el-button size="small" text type="primary" :icon="FolderOpened" @click="chooseFiles">
             {{ t('pages.svgSprite.addFiles') }}
           </el-button>
         </div>
@@ -331,10 +332,10 @@ async function saveOutput(): Promise<void> {
                 <el-radio-button value="html">{{ t('pages.svgSprite.formatHtml') }}</el-radio-button>
                 <el-radio-button value="vue">{{ t('pages.svgSprite.formatVue') }}</el-radio-button>
               </el-radio-group>
-              <el-button size="small" text :disabled="result.icons.length === 0" @click="copyOutput">
+              <el-button size="small" text :disabled="result.icons.length === 0" :icon="CopyDocument" @click="copyOutput">
                 {{ t('pages.svgSprite.copy') }}
               </el-button>
-              <el-button size="small" text :disabled="result.icons.length === 0" @click="saveOutput">
+              <el-button size="small" text :disabled="result.icons.length === 0" :icon="DocumentChecked" @click="saveOutput">
                 {{ t('pages.svgSprite.save') }}
               </el-button>
             </div>

@@ -17,6 +17,7 @@ import type {
   HandlePathSearchResultDto,
   HandleProcessResultDto,
 } from '@/types/host'
+import { FolderOpened, Refresh, Search } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'system-handle-viewer' })
 
@@ -185,7 +186,7 @@ onMounted(() => {
           <el-tag v-if="overview" size="small" :type="overview.elevated ? 'success' : 'info'" disable-transitions>
             {{ overview.elevated ? t('pages.handles.elevated') : t('pages.handles.notElevated') }}
           </el-tag>
-          <el-button size="small" :loading="loadingOverview" @click="refreshOverview">
+          <el-button size="small" :loading="loadingOverview" :icon="Refresh" @click="refreshOverview">
             {{ t('pages.handles.refresh') }}
           </el-button>
           <el-button size="small" text @click="gotoFileLock">{{ t('pages.handles.gotoFileLock') }}</el-button>
@@ -236,7 +237,7 @@ onMounted(() => {
                     :placeholder="t('pages.handles.pidPlaceholder')"
                     @keyup.enter="loadFromInput"
                   />
-                  <el-button size="small" @click="loadFromInput">{{ t('pages.handles.query') }}</el-button>
+                  <el-button size="small" :icon="Search" @click="loadFromInput">{{ t('pages.handles.query') }}</el-button>
                 </div>
               </div>
             </template>
@@ -331,8 +332,8 @@ onMounted(() => {
                 clearable
                 @keyup.enter="searchByPath"
               />
-              <el-button size="small" @click="pickFile">{{ t('pages.handles.pick') }}</el-button>
-              <el-button size="small" type="primary" :loading="scanning" @click="searchByPath">
+              <el-button size="small" :icon="FolderOpened" @click="pickFile">{{ t('pages.handles.pick') }}</el-button>
+              <el-button size="small" type="primary" :loading="scanning" :icon="Search" @click="searchByPath">
                 {{ t('pages.handles.search') }}
               </el-button>
               <span class="hint">{{ t('pages.handles.searchHint') }}</span>

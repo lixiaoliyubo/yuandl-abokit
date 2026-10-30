@@ -13,6 +13,7 @@ import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useDebounceFn } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
+import { CopyDocument, Delete, Document } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-graphql" });
 
 /**
@@ -306,8 +307,8 @@ fragment UserFields on User { avatar bio }`
           <span class="title">{{ t('pages.graphqlFormat.title') }}</span>
           <span class="hint">{{ t('pages.graphqlFormat.hint') }}</span>
           <span class="grow" />
-          <el-button size="small" @click="input = SAMPLE">{{ t('pages.graphqlFormat.sample') }}</el-button>
-          <el-button size="small" @click="clearAll">{{ t('pages.graphqlFormat.clear') }}</el-button>
+          <el-button size="small" :icon="Document" @click="input = SAMPLE">{{ t('pages.graphqlFormat.sample') }}</el-button>
+          <el-button size="small" :icon="Delete" @click="clearAll">{{ t('pages.graphqlFormat.clear') }}</el-button>
         </div>
       </template>
 
@@ -336,7 +337,7 @@ fragment UserFields on User { avatar bio }`
         <div class="pane">
           <div class="pane-head">
             <span>{{ t('pages.graphqlFormat.outputPane') }}</span>
-            <el-button size="small" link type="primary" @click="copyOut">{{ t('pages.graphqlFormat.copy') }}</el-button>
+            <el-button size="small" link type="primary" :icon="CopyDocument" @click="copyOut">{{ t('pages.graphqlFormat.copy') }}</el-button>
           </div>
           <el-input :model-value="output" type="textarea" :rows="16" class="mono" readonly
             :placeholder="t('pages.graphqlFormat.outputPlaceholder')" />

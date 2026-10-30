@@ -14,6 +14,7 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { BatchRenameEntry, BatchRenameOptions } from '@/types/host'
+import { FolderOpened, View } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'management-batch-rename' })
 
@@ -169,7 +170,7 @@ async function runUndo(): Promise<void> {
             <div class="row">
               <span class="lb">{{ t('pages.batchRename.folder') }}</span>
               <el-input v-model="folder" size="small" readonly :placeholder="t('pages.batchRename.pickFolder')" class="grow" />
-              <el-button size="small" @click="pickFolder">{{ t('pages.batchRename.pickFolder') }}</el-button>
+              <el-button size="small" :icon="FolderOpened" @click="pickFolder">{{ t('pages.batchRename.pickFolder') }}</el-button>
             </div>
             <div class="row">
               <el-checkbox v-model="includeSubfolders" size="small">{{ t('pages.batchRename.includeSubfolders') }}</el-checkbox>
@@ -251,7 +252,7 @@ async function runUndo(): Promise<void> {
           </div>
 
           <div class="action-bar">
-            <el-button size="small" :loading="busy" :disabled="!nativeAvailable" @click="runPreview">
+            <el-button size="small" :loading="busy" :disabled="!nativeAvailable" :icon="View" @click="runPreview">
               {{ busy ? t('pages.batchRename.previewing') : t('pages.batchRename.preview') }}
             </el-button>
             <el-button size="small" :loading="busy" :disabled="!hasResult || hasErrors" @click="runExecute">

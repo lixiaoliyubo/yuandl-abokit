@@ -15,6 +15,7 @@ import {
   statusLineKind,
   type BodyLanguage,
 } from "@/utils/apiClient/response";
+import { CopyDocument } from '@element-plus/icons-vue';
 
 /**
  * 响应面板
@@ -436,6 +437,7 @@ const timelineText = computed(() => {
         link
         size="small"
         :disabled="!currentText()"
+        :icon="CopyDocument"
         @click="copy(currentText(), 'pages.apiClientResponse.targetView')"
       >
         {{ t("pages.apiClientResponse.btnCopy") }}
@@ -601,6 +603,7 @@ const timelineText = computed(() => {
             <el-button
               link
               size="small"
+              :icon="CopyDocument"
               @click="copy(headerText, 'pages.apiClientResponse.targetHeaders')"
             >
               {{ t("pages.apiClientResponse.btnCopyHeaders") }}
@@ -608,6 +611,7 @@ const timelineText = computed(() => {
             <el-button
               link
               size="small"
+              :icon="CopyDocument"
               @click="
                 copy(
                   requestHeaderText,
@@ -771,6 +775,7 @@ const timelineText = computed(() => {
             <el-button
               link
               size="small"
+              :icon="CopyDocument"
               @click="
                 copy(
                   setCookieRaw.join('\n'),

@@ -26,6 +26,7 @@ import { autocompletion } from "@codemirror/autocomplete";
 import type { Extension } from "@codemirror/state";
 import type { KeyBinding } from "@codemirror/view";
 import { useI18n } from 'vue-i18n'
+import { Connection, Expand, Refresh } from '@element-plus/icons-vue'
 
 const { t } = useI18n()
 defineOptions({ name: "debugging-db-browse" });
@@ -690,12 +691,14 @@ function exportQueryResult(f: ExportFormat) {
           type="primary"
           :loading="connecting"
           :disabled="!nativeAvailable"
+          :icon="Connection"
           @click="doConnect"
           >{{ t('pages.dbBrowse.connect') }}</el-button
         >
         <el-button
           :loading="connecting"
           :disabled="!nativeAvailable"
+          :icon="Connection"
           @click="doConnect"
           >{{ t('pages.dbBrowse.quickConnectLocalMysql') }}</el-button
         >
@@ -728,10 +731,10 @@ function exportQueryResult(f: ExportFormat) {
           />
         </div>
         <div class="right">
-          <el-button size="small" @click="sideCollapsed = !sideCollapsed">{{
+          <el-button size="small" :icon="Expand" @click="sideCollapsed = !sideCollapsed">{{
             sideCollapsed ? t('pages.dbBrowse.expandTableList') : t('pages.dbBrowse.collapseTableList')
           }}</el-button>
-          <el-button size="small" @click="loadTables">{{ t('pages.dbBrowse.refreshTables') }}</el-button>
+          <el-button size="small" :icon="Refresh" @click="loadTables">{{ t('pages.dbBrowse.refreshTables') }}</el-button>
           <el-button size="small" type="danger" plain @click="doDisconnect"
             >{{ t('pages.dbBrowse.disconnect') }}</el-button
           >

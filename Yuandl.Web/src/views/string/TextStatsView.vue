@@ -14,6 +14,7 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
+import { CopyDocument, Delete, Document } from '@element-plus/icons-vue'
 defineOptions({ name: "string-text-stats" });
 
 const { t, locale } = useI18n()
@@ -138,8 +139,8 @@ function loadSample() {
           <span class="title">{{ t('pages.textStats.title') }}</span>
           <span class="hint">{{ t('pages.textStats.hint') }}</span>
           <span class="grow" />
-          <el-button size="small" @click="loadSample">{{ t('pages.textStats.sample') }}</el-button>
-          <el-button size="small" @click="text = ''">{{ t('pages.textStats.clear') }}</el-button>
+          <el-button size="small" :icon="Document" @click="loadSample">{{ t('pages.textStats.sample') }}</el-button>
+          <el-button size="small" :icon="Delete" @click="text = ''">{{ t('pages.textStats.clear') }}</el-button>
         </div>
       </template>
 
@@ -191,7 +192,7 @@ function loadSample() {
             <el-radio-group v-model="exportFormat" size="small">
               <el-radio-button v-for="f in FORMATS" :key="f.key" :value="f.key">{{ t(f.labelKey) }}</el-radio-button>
             </el-radio-group>
-            <el-button size="small" type="primary" plain @click="copyReport">{{ t('pages.textStats.copyReport') }}</el-button>
+            <el-button size="small" type="primary" plain :icon="CopyDocument" @click="copyReport">{{ t('pages.textStats.copyReport') }}</el-button>
           </div>
         </div>
 

@@ -19,6 +19,7 @@ import { useAppStore } from "@/stores/app";
 import { formatHostError } from "@/api/bridge";
 import { formatTimeOnly, formatDateTimeFull } from "@/utils/dateTime";
 import type { FileEntry, GlobalHotkeyInfo } from "@/types/host";
+import { CircleCheck, DocumentChecked, FolderOpened, Plus, Promotion, Refresh } from '@element-plus/icons-vue';
 defineOptions({ name: "bridge" });
 
 const app = useAppStore();
@@ -471,6 +472,7 @@ onUnmounted(() => {
           type="primary"
           :loading="pinging"
           :disabled="!hostAvailable"
+          :icon="Promotion"
           @click="runPing"
         >
           {{ t("pages.hostBridge.pingSend") }}
@@ -506,6 +508,7 @@ onUnmounted(() => {
           <el-button
             size="small"
             :disabled="!hostAvailable"
+            :icon="Refresh"
             @click="refreshHostInfo"
           >
             {{ t("pages.hostBridge.refresh") }}
@@ -593,7 +596,7 @@ onUnmounted(() => {
       }}</el-divider>
       <div class="row">
         <el-input v-model="externalUrl" placeholder="https://…" />
-        <el-button :disabled="!hostAvailable" @click="openExternal">{{
+        <el-button :disabled="!hostAvailable" :icon="FolderOpened" @click="openExternal">{{
           t("pages.hostBridge.browserOpen")
         }}</el-button>
       </div>
@@ -611,7 +614,7 @@ onUnmounted(() => {
         <el-button :disabled="!hostAvailable" @click="hideToTray">{{
           t("pages.hostBridge.windowHideToTray")
         }}</el-button>
-        <el-button :disabled="!hostAvailable" @click="newWindowSameRoute">{{
+        <el-button :disabled="!hostAvailable" :icon="Plus" @click="newWindowSameRoute">{{
           t("pages.hostBridge.windowNewWindow")
         }}</el-button>
       </div>
@@ -701,16 +704,17 @@ onUnmounted(() => {
         >
           {{ t(folder.labelKey) }}
         </el-button>
-        <el-button size="small" :disabled="!hostAvailable" @click="pickOpen">{{
+        <el-button size="small" :disabled="!hostAvailable" :icon="FolderOpened" @click="pickOpen">{{
           t("pages.hostBridge.pickOpen")
         }}</el-button>
         <el-button
           size="small"
           :disabled="!hostAvailable"
+          :icon="FolderOpened"
           @click="pickFolder"
           >{{ t("pages.hostBridge.pickFolder") }}</el-button
         >
-        <el-button size="small" :disabled="!hostAvailable" @click="pickSave">{{
+        <el-button size="small" :disabled="!hostAvailable" :icon="DocumentChecked" @click="pickSave">{{
           t("pages.hostBridge.pickSave")
         }}</el-button>
       </div>
@@ -719,6 +723,7 @@ onUnmounted(() => {
         <el-button
           size="small"
           :disabled="!hostAvailable"
+          :icon="CircleCheck"
           @click="checkExists"
           >{{ t("pages.hostBridge.checkExists") }}</el-button
         >

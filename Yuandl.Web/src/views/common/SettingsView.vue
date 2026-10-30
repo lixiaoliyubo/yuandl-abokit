@@ -65,7 +65,7 @@
 
 import { computed, onMounted, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { ArrowRight, Check } from "@element-plus/icons-vue";
+import { ArrowRight, Check, Connection, CopyDocument, Delete, DocumentChecked, Expand, Fold, FolderOpened, Plus, Refresh, RefreshLeft } from "@element-plus/icons-vue";
 import { useI18n } from "vue-i18n";
 
 import { hostApi, isDomainAvailable } from "@/api/host";
@@ -1106,19 +1106,19 @@ function messageOf(cause: unknown): string {
         </span>
         <span class="settings__spacer" />
         <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
-        <el-button text @click="toggleAll(true)">{{
+        <el-button text :icon="Expand" @click="toggleAll(true)">{{
           t("pages.settings.btn.expandAll")
         }}</el-button>
-        <el-button text @click="toggleAll(false)">{{
+        <el-button text :icon="Fold" @click="toggleAll(false)">{{
           t("pages.settings.btn.collapseAll")
         }}</el-button>
-        <el-button :disabled="!configPath" @click="copyPath">{{
+        <el-button :disabled="!configPath" :icon="CopyDocument" @click="copyPath">{{
           t("pages.settings.btn.copyPath")
         }}</el-button>
-        <el-button @click="openConfigFile">{{
+        <el-button :icon="FolderOpened" @click="openConfigFile">{{
           t("pages.settings.btn.openFolder")
         }}</el-button>
-        <el-button :loading="loading" @click="loadSettings">{{
+        <el-button :loading="loading" :icon="Refresh" @click="loadSettings">{{
           t("pages.settings.btn.refresh")
         }}</el-button>
       </div>
@@ -1306,6 +1306,7 @@ function messageOf(cause: unknown): string {
               size="small"
               text
               type="danger"
+              :icon="Delete"
               @click="removeFeatureFlag(flag.key)"
             >
               {{ t("pages.settings.btn.remove") }}
@@ -1320,7 +1321,7 @@ function messageOf(cause: unknown): string {
               class="settings__add-input"
               @keyup.enter="addFeatureFlag"
             />
-            <el-button size="small" @click="addFeatureFlag">{{
+            <el-button size="small" :icon="Plus" @click="addFeatureFlag">{{
               t("pages.settings.btn.add")
             }}</el-button>
           </div>
@@ -1378,6 +1379,7 @@ function messageOf(cause: unknown): string {
               />
               <el-button
                 :disabled="!fileBridgeAvailable"
+                :icon="FolderOpened"
                 @click="browseTool('ffmpeg')"
               >
                 {{ t("pages.settings.btn.browse") }}
@@ -1415,6 +1417,7 @@ function messageOf(cause: unknown): string {
               />
               <el-button
                 :disabled="!fileBridgeAvailable"
+                :icon="FolderOpened"
                 @click="browseTool('adb')"
               >
                 {{ t("pages.settings.btn.browse") }}
@@ -1453,6 +1456,7 @@ function messageOf(cause: unknown): string {
               />
               <el-button
                 :disabled="!fileBridgeAvailable"
+                :icon="FolderOpened"
                 @click="browseTool('scrcpy')"
               >
                 {{ t("pages.settings.btn.browse") }}
@@ -1490,6 +1494,7 @@ function messageOf(cause: unknown): string {
               />
               <el-button
                 :disabled="!fileBridgeAvailable"
+                :icon="FolderOpened"
                 @click="browseTool('ytdlp')"
               >
                 {{ t("pages.settings.btn.browse") }}
@@ -1527,6 +1532,7 @@ function messageOf(cause: unknown): string {
               size="small"
               type="primary"
               text
+              :icon="Plus"
               @click.stop="openProviderDialog()"
             >
               {{ t("pages.settings.ai.addProvider") }}
@@ -1584,6 +1590,7 @@ function messageOf(cause: unknown): string {
               />
               <el-button
                 :loading="providerForms[provider.name]!.testing"
+                :icon="Connection"
                 @click="testProvider(provider.name)"
               >
                 {{ t("pages.settings.btn.testConnect") }}
@@ -1666,6 +1673,7 @@ function messageOf(cause: unknown): string {
                 size="small"
                 text
                 type="danger"
+                :icon="Delete"
                 @click="removeProvider(item)"
               >
                 {{ t("pages.settings.btn.delete") }}
@@ -1684,6 +1692,7 @@ function messageOf(cause: unknown): string {
               />
               <el-button
                 :loading="providerForms[item.name]!.testing"
+                :icon="Connection"
                 @click="testProvider(item.name)"
               >
                 {{ t("pages.settings.btn.testConnect") }}
@@ -1807,6 +1816,7 @@ function messageOf(cause: unknown): string {
               <el-button
                 :loading="musicForm.testing"
                 :disabled="musicForm.baseUrl.trim().length === 0"
+                :icon="Connection"
                 @click="testCloudApi"
               >
                 {{ t("pages.settings.btn.testConnect") }}
@@ -1906,6 +1916,7 @@ function messageOf(cause: unknown): string {
             <el-button
               :loading="dbForm.testing"
               :disabled="dbForm.connectionString.trim().length === 0"
+              :icon="Connection"
               @click="testDatabase"
             >
               {{ t("pages.settings.btn.testConnect") }}
@@ -2025,10 +2036,10 @@ function messageOf(cause: unknown): string {
         }}
       </span>
       <span class="settings__spacer" />
-      <el-button :disabled="saving" @click="loadSettings">{{
+      <el-button :icon="RefreshLeft" :disabled="saving" @click="loadSettings">{{
         t("pages.settings.btn.discard")
       }}</el-button>
-      <el-button type="primary" :loading="saving" @click="save">{{
+      <el-button type="primary" :loading="saving" :icon="DocumentChecked" @click="save">{{
         t("pages.settings.btn.save")
       }}</el-button>
     </div>
@@ -2119,6 +2130,7 @@ function messageOf(cause: unknown): string {
         <el-button
           type="primary"
           :loading="providerSaving"
+          :icon="DocumentChecked"
           @click="saveNewProvider"
         >
           {{ t("pages.settings.btn.save") }}

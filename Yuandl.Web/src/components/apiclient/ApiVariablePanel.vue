@@ -9,6 +9,7 @@ import type {
   ApiVariableModel,
 } from '@/utils/apiClient/model'
 import { describeVariables, resolveEnvironment, type VarScope } from '@/utils/apiClient/variables'
+import { Check, Download, Plus, Upload } from '@element-plus/icons-vue'
 
 /**
  * 变量 / 环境 / Cookie 管理面板（清单 ③）
@@ -360,7 +361,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
               <span class="varpanel__title">{{ t('pages.apiClientVariable.titleGlobalVars') }}</span>
               <span class="varpanel__sub">{{ t('pages.apiClientVariable.subGlobalVars') }}</span>
             </div>
-            <el-button size="small" :disabled="!globalNode" @click="addVar(globalVars)">{{
+            <el-button size="small" :disabled="!globalNode" :icon="Plus" @click="addVar(globalVars)">{{
               t('pages.apiClientVariable.btnAdd')
             }}</el-button>
           </div>
@@ -428,7 +429,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
               </span>
               <span class="varpanel__sub">{{ t('pages.apiClientVariable.subNodeVars') }}</span>
             </div>
-            <el-button size="small" :disabled="!ownerNode" @click="addVar(nodeVars)">{{
+            <el-button size="small" :disabled="!ownerNode" :icon="Plus" @click="addVar(nodeVars)">{{
               t('pages.apiClientVariable.btnAdd')
             }}</el-button>
           </div>
@@ -539,13 +540,13 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
                 <span class="varpanel__sub">{{ t('pages.apiClientVariable.subEnvs') }}</span>
               </div>
               <div class="varpanel__actions">
-                <el-button size="small" @click="openImport">{{
+                <el-button size="small" :icon="Upload" @click="openImport">{{
                   t('pages.apiClientVariable.btnImport')
                 }}</el-button>
-                <el-button size="small" @click="openExport">{{
+                <el-button size="small" :icon="Download" @click="openExport">{{
                   t('pages.apiClientVariable.btnExport')
                 }}</el-button>
-                <el-button size="small" type="primary" @click="addEnvironment">{{
+                <el-button size="small" type="primary" :icon="Plus" @click="addEnvironment">{{
                   t('pages.apiClientVariable.btnNewEnv')
                 }}</el-button>
               </div>
@@ -604,7 +605,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
 
                 <div class="varpanel__head">
                   <span class="varpanel__title">{{ t('pages.apiClientVariable.colVariable') }}</span>
-                  <el-button size="small" @click="addVar(editingEnvironment.vars)">{{
+                  <el-button size="small" :icon="Plus" @click="addVar(editingEnvironment.vars)">{{
                     t('pages.apiClientVariable.btnAdd')
                   }}</el-button>
                 </div>
@@ -719,7 +720,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
               <span class="varpanel__title">{{ t('pages.apiClientVariable.titleGlobalCookies') }}</span>
               <span class="varpanel__sub">{{ t('pages.apiClientVariable.subGlobalCookies') }}</span>
             </div>
-            <el-button size="small" :disabled="!globalNode" @click="addCookie(globalCookies)">
+            <el-button size="small" :disabled="!globalNode" :icon="Plus" @click="addCookie(globalCookies)">
               {{ t('pages.apiClientVariable.btnAdd') }}
             </el-button>
           </div>
@@ -790,7 +791,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
                 {{ t('pages.apiClientVariable.subCollectionCookies') }}
               </span>
             </div>
-            <el-button size="small" :disabled="!ownerNode" @click="addCookie(cookies)">{{
+            <el-button size="small" :disabled="!ownerNode" :icon="Plus" @click="addCookie(cookies)">{{
               t('pages.apiClientVariable.btnAdd')
             }}</el-button>
           </div>
@@ -880,7 +881,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
         <el-button @click="ioVisible = false">{{
           t('pages.apiClientVariable.btnCancel')
         }}</el-button>
-        <el-button type="primary" @click="confirmIo">{{
+        <el-button type="primary" :icon="Check" @click="confirmIo">{{
           t('pages.apiClientVariable.btnOk')
         }}</el-button>
       </template>

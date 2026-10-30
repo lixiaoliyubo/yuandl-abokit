@@ -18,6 +18,7 @@ import {
   type JsFormatOptions,
   type JsParser,
 } from '@/utils/jsFormat'
+import { CopyDocument, Delete, Document, DocumentCopy, FolderOpened, MagicStick, Top } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-js" });
 
 /**
@@ -295,14 +296,14 @@ const dropLoad: DropLoadOptions = {
              单独放的话主按钮会被甩到下一行的**最左边**，和右对齐的动作组脱节。
         -->
         <div class="option-actions">
-          <el-button type="primary" :disabled="!hasInput" :loading="formatting" @click="run">
+          <el-button type="primary" :disabled="!hasInput" :loading="formatting" :icon="MagicStick" @click="run">
             {{ t('pages.jsFormat.format') }}
           </el-button>
-          <el-button text :disabled="!hasOutput" @click="copyOutput">{{ t('pages.jsFormat.copy') }}</el-button>
-          <el-button text :disabled="!hasOutput" @click="useOutputAsInput">
+          <el-button text :disabled="!hasOutput" :icon="CopyDocument" @click="copyOutput">{{ t('pages.jsFormat.copy') }}</el-button>
+          <el-button text :disabled="!hasOutput" :icon="Top" @click="useOutputAsInput">
             {{ t('pages.jsFormat.resultToInput') }}
           </el-button>
-          <el-button text :disabled="!input && !output" @click="clearAll">
+          <el-button text :disabled="!input && !output" :icon="Delete" @click="clearAll">
             {{ t('pages.jsFormat.clear') }}
           </el-button>
         </div>
@@ -318,9 +319,9 @@ const dropLoad: DropLoadOptions = {
               <el-tag v-if="hasInput" size="small" effect="plain">
                 {{ t('pages.jsFormat.charCount', { count: input.length }) }}
               </el-tag>
-              <el-button size="small" text @click="useSample">{{ t('pages.jsFormat.sample') }}</el-button>
-              <el-button size="small" text @click="pasteInput">{{ t('pages.jsFormat.paste') }}</el-button>
-              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
+              <el-button size="small" text :icon="Document" @click="useSample">{{ t('pages.jsFormat.sample') }}</el-button>
+              <el-button size="small" text :icon="DocumentCopy" @click="pasteInput">{{ t('pages.jsFormat.paste') }}</el-button>
+              <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">
                 {{ t('pages.jsFormat.openFile') }}
               </el-button>
             </span>

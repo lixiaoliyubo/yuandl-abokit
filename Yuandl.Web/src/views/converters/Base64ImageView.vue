@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
+import { CopyDocument, Delete, DocumentChecked, FolderOpened } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-base64-image" });
 
 /**
@@ -358,11 +359,11 @@ async function pasteImageFromClipboard(): Promise<void> {
           <div class="card-header">
             <span class="card-title">{{ t('pages.base64Image.cardImage') }}</span>
             <span class="card-actions">
-              <el-button size="small" :disabled="!fileBridgeAvailable" @click="pickImage">
+              <el-button size="small" :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="pickImage">
                 {{ t('pages.base64Image.pickFile') }}
               </el-button>
               <el-button size="small" text @click="pasteImageFromClipboard">{{ t('pages.base64Image.readClipboard') }}</el-button>
-              <el-button size="small" text :disabled="!imageInfo" @click="clearImage">{{ t('pages.base64Image.clear') }}</el-button>
+              <el-button size="small" text :disabled="!imageInfo" :icon="Delete" @click="clearImage">{{ t('pages.base64Image.clear') }}</el-button>
             </span>
           </div>
         </template>
@@ -412,7 +413,7 @@ async function pasteImageFromClipboard(): Promise<void> {
             <span class="card-actions">
               <el-checkbox v-model="wrapDataUrl">{{ t('pages.base64Image.withDataUrl') }}</el-checkbox>
               <el-checkbox v-model="asCss">{{ t('pages.base64Image.cssShorthand') }}</el-checkbox>
-              <el-button size="small" @click="copyText(outputText, 'Base64')">{{ t('pages.base64Image.copy') }}</el-button>
+              <el-button size="small" :icon="CopyDocument" @click="copyText(outputText, 'Base64')">{{ t('pages.base64Image.copy') }}</el-button>
             </span>
           </div>
         </template>
@@ -437,7 +438,7 @@ async function pasteImageFromClipboard(): Promise<void> {
           <div class="card-header">
             <span class="card-title">{{ t('pages.base64Image.cardBase64Input') }}</span>
             <span class="card-actions">
-              <el-button size="small" text @click="base64Input = ''; decoded = null">{{ t('pages.base64Image.clear') }}</el-button>
+              <el-button size="small" text :icon="Delete" @click="base64Input = ''; decoded = null">{{ t('pages.base64Image.clear') }}</el-button>
             </span>
           </div>
         </template>
@@ -469,7 +470,7 @@ async function pasteImageFromClipboard(): Promise<void> {
                 {{ decoded.width }} × {{ decoded.height }}
               </el-tag>
               <el-tag size="small" effect="plain mono">{{ formatSize(decoded.size) }}</el-tag>
-              <el-button size="small" @click="saveDecoded">{{ t('pages.base64Image.saveAsImage') }}</el-button>
+              <el-button size="small" :icon="DocumentChecked" @click="saveDecoded">{{ t('pages.base64Image.saveAsImage') }}</el-button>
             </span>
           </div>
         </template>

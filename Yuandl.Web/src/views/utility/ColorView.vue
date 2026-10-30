@@ -3,7 +3,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { Document, Tickets } from '@element-plus/icons-vue'
+import { Delete, Document, Download, Tickets } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, nowLocalIso } from '@/api/appData'
 import { HostCallError, formatHostError } from '@/api/bridge'
@@ -251,7 +251,7 @@ onMounted(() => {
           <div class="cur-inputs">
             <el-input v-model="hexInput" placeholder="#RRGGBB" class="hex-input" @keyup.enter="applyHexInput" @blur="applyHexInput" />
             <input type="color" class="native-picker" :value="curColor.colorValue.slice(0, 7)" @input="onNativePick" />
-            <el-button type="primary" @click="toggleFollow(curColor.colorValue)">
+            <el-button type="primary" :icon="Delete" @click="toggleFollow(curColor.colorValue)">
               {{ isFollowed(curColor.colorValue) ? t('pages.color.removeFavorite') : t('pages.color.addFavorite') }}
             </el-button>
           </div>
@@ -260,7 +260,7 @@ onMounted(() => {
             <div class="fav-header">
               <span class="fav-title">{{ t('pages.color.favoritesTitle') }}</span>
               <el-dropdown v-if="favoriteModels.length" trigger="click" @command="exportFavorites">
-                <el-button size="small" text>{{ t('pages.color.exportMenu') }}</el-button>
+                <el-button size="small" text :icon="Download">{{ t('pages.color.exportMenu') }}</el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item command="txt"><el-icon><Document /></el-icon>{{ t('pages.color.exportTxt') }}</el-dropdown-item>

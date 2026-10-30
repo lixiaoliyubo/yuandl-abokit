@@ -48,6 +48,7 @@ import {
   previewScript,
 } from "@/utils/mouseKey";
 import { useI18n } from "vue-i18n";
+import { Delete, DocumentChecked, Plus, Refresh, RefreshLeft, VideoPause } from '@element-plus/icons-vue';
 
 const { t, te } = useI18n();
 defineOptions({ name: "management-mouse-key" });
@@ -902,7 +903,7 @@ function messageOf(cause: unknown): string {
         </span>
         <span class="mousekey__spacer" />
         <!-- 页面级状态条统一用默认尺寸：与其它页头部按钮一致 -->
-        <el-button :loading="loading" @click="loadItems">{{
+        <el-button :loading="loading" :icon="Refresh" @click="loadItems">{{
           t("pages.mouseKey.refresh")
         }}</el-button>
       </div>
@@ -931,6 +932,7 @@ function messageOf(cause: unknown): string {
             <el-button
               type="primary"
               :loading="isStart && false"
+              :icon="VideoPause"
               @click="onToggleRecord"
             >
               {{
@@ -971,6 +973,7 @@ function messageOf(cause: unknown): string {
               text
               type="primary"
               class="mousekey__card-action"
+              :icon="Plus"
               @click="onCreateNew"
               >{{ t("pages.mouseKey.newScript") }}
             </el-button>
@@ -1075,20 +1078,20 @@ function messageOf(cause: unknown): string {
           </div>
 
           <div class="mousekey__actions">
-            <el-button :disabled="isRun" @click="onReset">{{
+            <el-button :disabled="isRun" :icon="RefreshLeft" @click="onReset">{{
               t("pages.mouseKey.reset")
             }}</el-button>
-            <el-button type="danger" :disabled="isRun" @click="onDelete">{{
+            <el-button type="danger" :disabled="isRun" :icon="Delete" @click="onDelete">{{
               t("pages.mouseKey.delete")
             }}</el-button>
-            <el-button type="success" :disabled="isRun" @click="onSave">{{
+            <el-button type="success" :disabled="isRun" :icon="DocumentChecked" @click="onSave">{{
               t("pages.mouseKey.save")
             }}</el-button>
             <el-tooltip
               :content="t('pages.mouseKey.execScriptTip')"
               placement="top"
             >
-              <el-button type="primary" @click="onToggleRun">
+              <el-button type="primary" :icon="VideoPause" @click="onToggleRun">
                 {{
                   isRun ? t("pages.mouseKey.stop") : t("pages.mouseKey.exec")
                 }}
@@ -1206,7 +1209,7 @@ function messageOf(cause: unknown): string {
       </div>
 
       <template #footer>
-        <el-button :disabled="shortcutSaving" @click="resetShortcutDialog">{{
+        <el-button :disabled="shortcutSaving" :icon="RefreshLeft" @click="resetShortcutDialog">{{
           t("pages.mouseKey.reset")
         }}</el-button>
         <el-button :disabled="shortcutSaving" @click="closeShortcutDialog">{{
@@ -1216,6 +1219,7 @@ function messageOf(cause: unknown): string {
           type="primary"
           :loading="shortcutSaving"
           :disabled="!shortcutDescription?.savable || !shortcutPress"
+          :icon="DocumentChecked"
           @click="saveShortcut"
           >{{ t("pages.mouseKey.save") }}
         </el-button>

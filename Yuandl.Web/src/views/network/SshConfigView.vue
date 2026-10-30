@@ -9,7 +9,7 @@
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { Plus, Delete, CopyDocument, DocumentCopy } from '@element-plus/icons-vue'
+import { CopyDocument, Delete, DocumentCopy, Plus } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'debugging-ssh-config' })
 
@@ -313,7 +313,7 @@ async function copyConnect(): Promise<void> {
         <template #header>
           <div class="head">
             <span>{{ t('pages.sshConfig.detailTitle') }}</span>
-            <el-button link type="primary" size="small" @click="copyConnect">
+            <el-button link type="primary" size="small" :icon="CopyDocument" @click="copyConnect">
               {{ t('pages.sshConfig.copyConnect') }}
             </el-button>
           </div>

@@ -21,6 +21,7 @@ import {
   type ErWarning,
   type SqlErParseResult,
 } from '@/utils/sqlToEr'
+import { CopyDocument, Delete, Document, Download, MagicStick } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'database-sql-er' })
 
@@ -315,11 +316,11 @@ async function copyMermaid(): Promise<void> {
           <span class="panel-title">{{ t('pages.sqlEr.title') }}</span>
           <span class="subtitle">{{ t('pages.sqlEr.subtitle') }}</span>
           <div class="toolbar-actions">
-            <el-button type="primary" size="small" :loading="parsing" @click="parseSql">
+            <el-button type="primary" size="small" :loading="parsing" :icon="MagicStick" @click="parseSql">
               {{ parsing ? t('pages.sqlEr.parsing') : t('pages.sqlEr.parse') }}
             </el-button>
-            <el-button size="small" @click="loadSample">{{ t('pages.sqlEr.loadSample') }}</el-button>
-            <el-button size="small" @click="clearAll">{{ t('pages.sqlEr.clear') }}</el-button>
+            <el-button size="small" :icon="Document" @click="loadSample">{{ t('pages.sqlEr.loadSample') }}</el-button>
+            <el-button size="small" :icon="Delete" @click="clearAll">{{ t('pages.sqlEr.clear') }}</el-button>
           </div>
         </div>
       </template>
@@ -345,13 +346,13 @@ async function copyMermaid(): Promise<void> {
               <el-radio-button value="tables">{{ t('pages.sqlEr.tabTables') }}</el-radio-button>
             </el-radio-group>
             <div class="pane-actions">
-              <el-button size="small" :disabled="!mermaidCode" @click="copyMermaid">
+              <el-button size="small" :disabled="!mermaidCode" :icon="CopyDocument" @click="copyMermaid">
                 {{ t('pages.sqlEr.copyMermaid') }}
               </el-button>
-              <el-button size="small" :disabled="!hasDiagram || exportBusy" @click="exportSvg">
+              <el-button size="small" :disabled="!hasDiagram || exportBusy" :icon="Download" @click="exportSvg">
                 {{ t('pages.sqlEr.exportSvg') }}
               </el-button>
-              <el-button size="small" :disabled="!hasDiagram || exportBusy" @click="exportPng">
+              <el-button size="small" :disabled="!hasDiagram || exportBusy" :icon="Download" @click="exportPng">
                 {{ t('pages.sqlEr.exportPng') }}
               </el-button>
             </div>
@@ -362,7 +363,7 @@ async function copyMermaid(): Promise<void> {
             <div v-else-if="hasDiagram" class="diagram" v-html="svgHtml" />
             <div v-else class="empty">
               <el-empty :description="t('pages.sqlEr.emptyDiagram')" :image-size="88">
-                <el-button type="primary" size="small" @click="loadSample">
+                <el-button type="primary" size="small" :icon="Document" @click="loadSample">
                   {{ t('pages.sqlEr.loadSample') }}
                 </el-button>
               </el-empty>

@@ -17,6 +17,7 @@ import type {
   RuntimeSharedDto,
   RuntimesCollectResultDto,
 } from '@/types/host'
+import { CopyDocument, MagicStick, Refresh } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'system-runtimes' })
 
@@ -154,7 +155,7 @@ onMounted(() => {
         <span class="panel-title">{{ t('pages.runtimes.title') }}</span>
         <span class="subtitle">{{ t('pages.runtimes.subtitle') }}</span>
         <div class="toolbar-actions">
-          <el-button type="primary" size="small" :loading="loading" @click="refresh">
+          <el-button type="primary" size="small" :loading="loading" :icon="Refresh" @click="refresh">
             {{ loading ? t('pages.runtimes.refreshing') : t('pages.runtimes.refresh') }}
           </el-button>
         </div>
@@ -319,10 +320,10 @@ onMounted(() => {
             <el-select v-model="rollForward" size="small" class="gen-select">
               <el-option v-for="option in ROLL_FORWARD_OPTIONS" :key="option" :label="option" :value="option" />
             </el-select>
-            <el-button size="small" :disabled="!globalJsonContent" @click="saveText(globalJsonContent, 'global.json', t('pages.runtimes.saveGlobalJsonTitle'), 'JSON (*.json)|*.json|所有文件 (*.*)|*.*')">
+            <el-button size="small" :disabled="!globalJsonContent" :icon="MagicStick" @click="saveText(globalJsonContent, 'global.json', t('pages.runtimes.saveGlobalJsonTitle'), 'JSON (*.json)|*.json|所有文件 (*.*)|*.*')">
               {{ t('pages.runtimes.generateGlobalJson') }}
             </el-button>
-            <el-button size="small" text :disabled="!globalJsonContent" @click="copyContent(globalJsonContent)">
+            <el-button size="small" text :disabled="!globalJsonContent" :icon="CopyDocument" @click="copyContent(globalJsonContent)">
               {{ t('pages.runtimes.copyContent') }}
             </el-button>
           </div>
@@ -330,10 +331,10 @@ onMounted(() => {
           <div class="gen-row">
             <span class="k">{{ t('pages.runtimes.nvmrcVersion') }}</span>
             <el-input v-model="nvmrcVersion" size="small" class="gen-select" placeholder="20.11.1" />
-            <el-button size="small" :disabled="!nvmrcContent" @click="saveText(nvmrcContent, '.nvmrc', t('pages.runtimes.saveNvmrcTitle'), '所有文件 (*.*)|*.*')">
+            <el-button size="small" :disabled="!nvmrcContent" :icon="MagicStick" @click="saveText(nvmrcContent, '.nvmrc', t('pages.runtimes.saveNvmrcTitle'), '所有文件 (*.*)|*.*')">
               {{ t('pages.runtimes.generateNvmrc') }}
             </el-button>
-            <el-button size="small" text :disabled="!nvmrcContent" @click="copyContent(nvmrcContent)">
+            <el-button size="small" text :disabled="!nvmrcContent" :icon="CopyDocument" @click="copyContent(nvmrcContent)">
               {{ t('pages.runtimes.copyContent') }}
             </el-button>
           </div>

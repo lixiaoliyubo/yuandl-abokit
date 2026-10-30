@@ -5,6 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { useI18n } from 'vue-i18n'
+import { CopyDocument, FolderOpened, Refresh, RefreshLeft } from '@element-plus/icons-vue'
 
 const { t, locale } = useI18n()
 defineOptions({ name: "utility-font-zoom" });
@@ -277,15 +278,15 @@ onBeforeUnmount(() => {
           <el-tag size="small" effect="plain">
             {{ fontsLoading ? t('pages.fontZoom.loading') : t('pages.fontZoom.fontCount', { p0: filteredFonts.length }) }}
           </el-tag>
-          <el-button size="small" text @click="loadFonts">{{ t('pages.fontZoom.refresh') }}</el-button>
-          <el-button size="small" text @click="copyText(filteredFonts.map(fontNameOf).join('\n'), t('pages.fontZoom.fontListLabel'))">{{ t('pages.fontZoom.copyList') }}</el-button>
+          <el-button size="small" text :icon="Refresh" @click="loadFonts">{{ t('pages.fontZoom.refresh') }}</el-button>
+          <el-button size="small" text :icon="CopyDocument" @click="copyText(filteredFonts.map(fontNameOf).join('\n'), t('pages.fontZoom.fontListLabel'))">{{ t('pages.fontZoom.copyList') }}</el-button>
         </span>
       </div>
 
       <div class="row">
         <span class="row-label">{{ t('pages.fontZoom.sample') }}</span>
         <el-input v-model="sample" class="flex-1" :placeholder="t('pages.fontZoom.previewTextPlaceholder')" clearable />
-        <el-button size="small" @click="resetSample">{{ t('pages.fontZoom.reset') }}</el-button>
+        <el-button size="small" :icon="RefreshLeft" @click="resetSample">{{ t('pages.fontZoom.reset') }}</el-button>
       </div>
 
       <div class="row">
@@ -332,7 +333,7 @@ onBeforeUnmount(() => {
         <span class="block-actions">
           <el-switch v-model="zoomEnabled" :active-text="t('pages.fontZoom.switchOn')" :inactive-text="t('pages.fontZoom.switchOff')" @change="toggleZoom" />
           <el-tag v-if="zoomInfo" size="small" effect="plain">{{ t('pages.fontZoom.cursorAt') }}{{ zoomInfo.x }}, {{ zoomInfo.y }})</el-tag>
-          <el-button size="small" text :disabled="!pickedColor" @click="copyText(pickedColor, t('pages.fontZoom.colorValue'))">
+          <el-button size="small" text :disabled="!pickedColor" :icon="FolderOpened" @click="copyText(pickedColor, t('pages.fontZoom.colorValue'))">
             {{ pickedColor || t('pages.fontZoom.noColorPicked') }}
           </el-button>
         </span>

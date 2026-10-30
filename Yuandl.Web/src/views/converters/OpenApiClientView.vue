@@ -15,6 +15,7 @@ import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import { DEMO_OPENAPI_YAML, parseOpenApi } from '@/utils/openapi'
 import type { OpenApiDocument } from '@/utils/openapi'
 import { DEFAULT_CLIENT_OPTIONS, generateClient } from '@/utils/openApiClient'
+import { CopyDocument, Document, DocumentChecked, MagicStick } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'converters-openapi-client' })
 
@@ -142,8 +143,8 @@ watch(source, () => {
         <span class="panel-title">{{ t('pages.openApiClient.title') }}</span>
         <span class="subtitle">{{ t('pages.openApiClient.subtitle') }}</span>
         <div class="toolbar-actions">
-          <el-button size="small" @click="loadDemo">{{ t('pages.openApiClient.demo') }}</el-button>
-          <el-button size="small" type="primary" @click="parseSpec">
+          <el-button size="small" :icon="Document" @click="loadDemo">{{ t('pages.openApiClient.demo') }}</el-button>
+          <el-button size="small" type="primary" :icon="MagicStick" @click="parseSpec">
             {{ t('pages.openApiClient.generate') }}
           </el-button>
         </div>
@@ -226,10 +227,10 @@ watch(source, () => {
           </span>
 
           <div class="head-actions">
-            <el-button size="small" :disabled="!currentCode" @click="copyCurrent">
+            <el-button size="small" :disabled="!currentCode" :icon="CopyDocument" @click="copyCurrent">
               {{ t('pages.openApiClient.copy') }}
             </el-button>
-            <el-button size="small" type="primary" :disabled="!currentCode" @click="saveCurrent">
+            <el-button size="small" type="primary" :disabled="!currentCode" :icon="DocumentChecked" @click="saveCurrent">
               {{ t('pages.openApiClient.save') }}
             </el-button>
           </div>

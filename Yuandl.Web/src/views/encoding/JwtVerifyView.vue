@@ -20,6 +20,7 @@ import {
   type AsymmetricVerifyResult,
   type ClaimCheck,
 } from '@/utils/jwt'
+import { CircleCheck, CopyDocument, Delete, DocumentCopy, FolderOpened, MagicStick } from '@element-plus/icons-vue'
 defineOptions({ name: "encoding-jwt" });
 
 /**
@@ -486,11 +487,11 @@ const headerFacts = computed(() => {
               <span class="field-hint">{{ t('pages.jwtVerify.secondsUnit') }}</span>
 
               <div class="action-right">
-                <el-button size="small" text @click="pasteToken">{{ t('pages.jwtVerify.paste') }}</el-button>
-                <el-button size="small" text :loading="demoBusy" @click="buildDemo">{{ t('pages.jwtVerify.buildDemo') }}</el-button>
-                <el-button size="small" text @click="goIssuer">{{ t('pages.jwtVerify.openIssuer') }}</el-button>
-                <el-button size="small" text @click="clearAll">{{ t('pages.jwtVerify.clear') }}</el-button>
-                <el-button type="primary" :loading="verifying" :disabled="!token || !keyText" @click="runVerify">
+                <el-button size="small" text :icon="DocumentCopy" @click="pasteToken">{{ t('pages.jwtVerify.paste') }}</el-button>
+                <el-button size="small" text :loading="demoBusy" :icon="MagicStick" @click="buildDemo">{{ t('pages.jwtVerify.buildDemo') }}</el-button>
+                <el-button size="small" text :icon="FolderOpened" @click="goIssuer">{{ t('pages.jwtVerify.openIssuer') }}</el-button>
+                <el-button size="small" text :icon="Delete" @click="clearAll">{{ t('pages.jwtVerify.clear') }}</el-button>
+                <el-button type="primary" :loading="verifying" :disabled="!token || !keyText" :icon="CircleCheck" @click="runVerify">
                   {{ t('pages.jwtVerify.verify') }}
                 </el-button>
               </div>
@@ -519,6 +520,7 @@ const headerFacts = computed(() => {
                 text
                 class="verdict-copy"
                 :disabled="!parsed?.payload"
+                :icon="CopyDocument"
                 @click="copyText(parsed?.payload ?? '', t('pages.jwtVerify.payloadLabel'))"
               >
                 {{ t('pages.jwtVerify.copyPayload') }}
@@ -616,6 +618,7 @@ const headerFacts = computed(() => {
                   type="success"
                   :loading="signBusy"
                   :disabled="!payloadDraft.trim() || !keyText"
+                  :icon="MagicStick"
                   @click="runSign"
                 >
                   {{ t('pages.jwtVerify.createToken') }}
@@ -648,7 +651,7 @@ const headerFacts = computed(() => {
             <template #header>
               <div class="pane-header">
                 <span class="pane-title">{{ t('pages.jwtVerify.resultTitle') }}</span>
-                <el-button size="small" text :disabled="!token" @click="copyText(token, t('pages.jwtVerify.tokenLabelForCopy'))">{{ t('pages.jwtVerify.copyToken') }}</el-button>
+                <el-button size="small" text :disabled="!token" :icon="CopyDocument" @click="copyText(token, t('pages.jwtVerify.tokenLabelForCopy'))">{{ t('pages.jwtVerify.copyToken') }}</el-button>
               </div>
             </template>
             <div v-if="token" class="segments segments--flat">

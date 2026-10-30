@@ -5,6 +5,7 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { CodecMode } from '@/utils/codec'
+import { CopyDocument, Delete, DocumentCopy, FolderOpened, Top } from '@element-plus/icons-vue'
 
 /**
  * 编解码工作台（通用组件）
@@ -151,13 +152,13 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
         <div class="actions">
           <!-- 页面级动作条统一用默认尺寸（与其它页头部一致）；
                子面板头部（.pane-actions）的次级按钮才用 size="small" -->
-          <el-button :disabled="!hasOutput" @click="copyOutput">
+          <el-button :disabled="!hasOutput" :icon="CopyDocument" @click="copyOutput">
             {{ $t('pages.codecWorkbench.copyResult') }}
           </el-button>
-          <el-button :disabled="!hasOutput" @click="useOutputAsInput">
+          <el-button :disabled="!hasOutput" :icon="Top" @click="useOutputAsInput">
             {{ $t('pages.codecWorkbench.resultToInput') }}
           </el-button>
-          <el-button :disabled="!input && !output" @click="clearAll">
+          <el-button :disabled="!input && !output" :icon="Delete" @click="clearAll">
             {{ $t('pages.codecWorkbench.clear') }}
           </el-button>
         </div>
@@ -168,13 +169,14 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
           <div class="pane-header">
             <span class="pane-title">{{ $t('pages.codecWorkbench.input') }}</span>
             <span class="pane-actions">
-              <el-button size="small" text @click="pasteInput">
+              <el-button size="small" text :icon="DocumentCopy" @click="pasteInput">
                 {{ $t('pages.codecWorkbench.paste') }}
               </el-button>
               <el-button
                 size="small"
                 text
                 :disabled="!fileBridgeAvailable"
+                :icon="FolderOpened"
                 @click="openFile"
               >
                 {{ $t('pages.codecWorkbench.openFile') }}

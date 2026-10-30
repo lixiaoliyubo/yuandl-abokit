@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { parseCron, type CronLocale } from '@/utils/cronExpression'
 import { cronErrorMessage } from '@/components/cron/cronMessages'
+import { CopyDocument } from '@element-plus/icons-vue'
 
 /**
  * Cron 构建器面板（Cron 表达式解析页 Tab 2）
@@ -240,7 +241,7 @@ function displayValue(def: (typeof FIELD_DEFS)[number], v: number): string {
       <template #header>
         <div class="field-header">
           <span class="field-title">{{ t('pages.cronParser.resultTitle') }}</span>
-          <el-button size="small" text @click="copyExpression">{{ t('pages.cronParser.copy') }}</el-button>
+          <el-button size="small" text :icon="CopyDocument" @click="copyExpression">{{ t('pages.cronParser.copy') }}</el-button>
         </div>
       </template>
       <el-alert

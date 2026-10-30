@@ -38,6 +38,7 @@ import { useThemeStore } from '@/stores/theme'
 import { decorateCodeBlocks, ensureHljsLoaded, highlightPreviewCodes, installCodeBlockCopy } from '@/utils/codeBlockCard'
 import { VDITOR_CDN } from '@/utils/vditorAssets'
 import '@/styles/code-block-card.scss'
+import { CopyDocument, Download, RefreshRight } from '@element-plus/icons-vue'
 
 const fileBridgeAvailable = isDomainAvailable('file')
 
@@ -831,10 +832,10 @@ watch(locale, () => {
 
       <div class="markdown-editor__bar-right">
         <span class="markdown-editor__count">{{ t('pages.markdownEditor.wordCount', { count: wordCount }) }}</span>
-        <el-button text @click="copyMarkdown">{{ t('pages.markdownEditor.btnCopy') }}</el-button>
-        <el-button text @click="exportMarkdown">{{ t('pages.markdownEditor.btnExportMd') }}</el-button>
-        <el-button text :loading="exportingImage" @click="exportImage">{{ t('pages.markdownEditor.btnExportImage') }}</el-button>
-        <el-button text @click="exportHtml">{{ t('pages.markdownEditor.btnExportHtml') }}</el-button>
+        <el-button text :icon="CopyDocument" @click="copyMarkdown">{{ t('pages.markdownEditor.btnCopy') }}</el-button>
+        <el-button text :icon="Download" @click="exportMarkdown">{{ t('pages.markdownEditor.btnExportMd') }}</el-button>
+        <el-button text :loading="exportingImage" :icon="Download" @click="exportImage">{{ t('pages.markdownEditor.btnExportImage') }}</el-button>
+        <el-button text :icon="Download" @click="exportHtml">{{ t('pages.markdownEditor.btnExportHtml') }}</el-button>
       </div>
     </div>
 
@@ -852,7 +853,7 @@ watch(locale, () => {
           <code>{{ t('pages.markdownEditor.initFailedDescCmd') }}</code>
           {{ t('pages.markdownEditor.initFailedDesc2') }}
         </p>
-        <el-button type="primary" plain @click="retryInit">{{ t('pages.markdownEditor.btnRetry') }}</el-button>
+        <el-button type="primary" plain :icon="RefreshRight" @click="retryInit">{{ t('pages.markdownEditor.btnRetry') }}</el-button>
       </div>
     </div>
   </div>

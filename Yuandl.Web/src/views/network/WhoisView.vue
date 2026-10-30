@@ -7,7 +7,7 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { Search, CopyDocument, Refresh } from '@element-plus/icons-vue'
+import { CopyDocument, Refresh, Search } from '@element-plus/icons-vue'
 import { whoisQuery } from '@/api/host'
 defineOptions({ name: "debugging-whois" });
 
@@ -110,7 +110,7 @@ const expiryText = computed(() => {
         <el-input v-model="query" :placeholder="t('pages.whois.placeholder')" clearable style="max-width: 380px" @keyup.enter="run">
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
-        <el-button type="primary" :loading="loading" @click="run">{{ t('pages.whois.query') }}</el-button>
+        <el-button type="primary" :loading="loading" :icon="Search" @click="run">{{ t('pages.whois.query') }}</el-button>
         <el-radio-group v-model="viewMode" size="small">
           <el-radio-button value="parsed">{{ t('pages.whois.viewParsed') }}</el-radio-button>
           <el-radio-button value="raw">{{ t('pages.whois.viewRaw') }}</el-radio-button>

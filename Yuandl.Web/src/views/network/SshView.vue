@@ -15,7 +15,7 @@ import {
   watch,
 } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { Delete, Download, FolderOpened } from "@element-plus/icons-vue";
+import { Connection, Delete, Download, FolderOpened, Refresh, Upload } from "@element-plus/icons-vue";
 import { useI18n } from "vue-i18n";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
@@ -595,7 +595,7 @@ onBeforeUnmount(async () => {
                 v-model="form.privateKeyPath"
                 :placeholder="t('pages.ssh.placeholderPrivateKey')"
               />
-              <el-button @click="pickPrivateKey">{{
+              <el-button :icon="FolderOpened" @click="pickPrivateKey">{{
                 t("pages.ssh.btnBrowse")
               }}</el-button>
             </div>
@@ -618,6 +618,7 @@ onBeforeUnmount(async () => {
           <el-button
             type="primary"
             :loading="connecting"
+            :icon="Connection"
             @click="doConnect(false)"
             >{{ t("pages.ssh.btnConnect") }}</el-button
           >
@@ -665,10 +666,10 @@ onBeforeUnmount(async () => {
           >
         </div>
         <div class="actions">
-          <el-button size="small" @click="clearTerm">{{
+          <el-button size="small" :icon="Delete" @click="clearTerm">{{
             t("pages.ssh.btnClear")
           }}</el-button>
-          <el-button size="small" type="danger" plain @click="disconnect">{{
+          <el-button size="small" type="danger" plain :icon="Connection" @click="disconnect">{{
             t("pages.ssh.btnDisconnect")
           }}</el-button>
         </div>
@@ -688,13 +689,14 @@ onBeforeUnmount(async () => {
                 @click="goUp"
                 >{{ t("pages.ssh.btnUp") }}</el-button
               >
-              <el-button size="small" @click="loadDir(remotePath)">{{
+              <el-button size="small" :icon="Refresh" @click="loadDir(remotePath)">{{
                 t("pages.ssh.btnRefresh")
               }}</el-button>
               <el-button
                 size="small"
                 type="primary"
                 plain
+                :icon="Upload"
                 @click="uploadFile"
                 >{{ t("pages.ssh.btnUpload") }}</el-button
               >

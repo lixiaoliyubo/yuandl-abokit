@@ -20,6 +20,7 @@ import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { parseCurl, type CurlHeader, type CurlParseResult } from '@/utils/curlParser'
 import type { CodeLanguage } from '@/utils/codeLanguages'
+import { CopyDocument, Delete, Document, DocumentCopy, Plus } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'debugging-curl-convert' })
 
@@ -622,13 +623,13 @@ async function copyCode(): Promise<void> {
             <div class="pane-header">
               <span class="pane-title">{{ t('pages.curlConvert.inputTitle') }}</span>
               <div class="pane-actions">
-                <el-button size="small" text @click="pasteFromClipboard">
+                <el-button size="small" text :icon="DocumentCopy" @click="pasteFromClipboard">
                   {{ t('pages.curlConvert.paste') }}
                 </el-button>
-                <el-button size="small" text @click="fillSample">
+                <el-button size="small" text :icon="Document" @click="fillSample">
                   {{ t('pages.curlConvert.sample') }}
                 </el-button>
-                <el-button size="small" text :disabled="!input" @click="clearAll">
+                <el-button size="small" text :disabled="!input" :icon="Delete" @click="clearAll">
                   {{ t('pages.curlConvert.clear') }}
                 </el-button>
               </div>
@@ -670,7 +671,7 @@ async function copyCode(): Promise<void> {
 
             <div class="section-head">
               <span class="section-title">{{ t('pages.curlConvert.labelHeaders') }}</span>
-              <el-button size="small" text @click="addHeader">
+              <el-button size="small" text :icon="Plus" @click="addHeader">
                 {{ t('pages.curlConvert.addHeader') }}
               </el-button>
             </div>
@@ -678,7 +679,7 @@ async function copyCode(): Promise<void> {
               <div v-for="(row, index) in draft.headers" :key="index" class="header-row">
                 <el-input v-model="row.key" size="small" :placeholder="t('pages.curlConvert.keyPlaceholder')" />
                 <el-input v-model="row.value" size="small" :placeholder="t('pages.curlConvert.valuePlaceholder')" />
-                <el-button size="small" text type="danger" @click="removeHeader(index)">
+                <el-button size="small" text type="danger" :icon="Delete" @click="removeHeader(index)">
                   {{ t('pages.curlConvert.removeRow') }}
                 </el-button>
               </div>
@@ -725,7 +726,7 @@ async function copyCode(): Promise<void> {
         <template #header>
           <div class="pane-header">
             <span class="pane-title">{{ t('pages.curlConvert.outputTitle') }}</span>
-            <el-button size="small" text :disabled="!code" @click="copyCode">
+            <el-button size="small" text :disabled="!code" :icon="CopyDocument" @click="copyCode">
               {{ t('pages.curlConvert.copy') }}
             </el-button>
           </div>

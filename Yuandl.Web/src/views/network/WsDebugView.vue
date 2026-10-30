@@ -7,7 +7,7 @@
 import { ref, onBeforeUnmount, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { Delete, Position } from '@element-plus/icons-vue'
+import { Connection, Delete, Position, Promotion } from '@element-plus/icons-vue'
 defineOptions({ name: "debugging-ws-debug" });
 
 interface WsMessage {
@@ -192,8 +192,8 @@ onBeforeUnmount(() => {
         <el-input v-model="url" placeholder="wss://example.com/path" clearable class="url-input" :disabled="connected" @keyup.enter="connect">
           <template #prepend>{{ t('pages.wsDebug.urlLabel') }}</template>
         </el-input>
-        <el-button v-if="!connected" type="primary" :loading="connecting" @click="connect">{{ t('pages.wsDebug.connect') }}</el-button>
-        <el-button v-else type="danger" @click="disconnect">{{ t('pages.wsDebug.disconnect') }}</el-button>
+        <el-button v-if="!connected" type="primary" :loading="connecting" :icon="Connection" @click="connect">{{ t('pages.wsDebug.connect') }}</el-button>
+        <el-button v-else type="danger" :icon="Connection" @click="disconnect">{{ t('pages.wsDebug.disconnect') }}</el-button>
         <el-tag :type="connected ? 'success' : connecting ? 'warning' : 'info'" size="small" class="state-tag">
           {{ connected ? t('pages.wsDebug.stateConnected') : connecting ? t('pages.wsDebug.stateConnecting') : t('pages.wsDebug.stateDisconnected') }}
         </el-tag>
@@ -245,7 +245,7 @@ onBeforeUnmount(() => {
         <el-button type="primary" :icon="Position" :disabled="!connected" @click="send">{{ t('pages.wsDebug.send') }}</el-button>
         <el-button :disabled="!connected" @click="prettySend">{{ t('pages.wsDebug.prettyJson') }}</el-button>
         <el-upload :show-file-list="false" :auto-upload="false" accept=".txt,.json" @change="sendFileAsText">
-          <el-button :disabled="!connected">{{ t('pages.wsDebug.sendFile') }}</el-button>
+          <el-button :disabled="!connected" :icon="Promotion">{{ t('pages.wsDebug.sendFile') }}</el-button>
         </el-upload>
         <span class="tip mono">{{ t('pages.wsDebug.ctrlEnterTip') }}</span>
       </div>

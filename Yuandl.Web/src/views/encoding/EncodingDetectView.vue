@@ -14,6 +14,7 @@ import {
   summarizeBatch,
   type DetectResult,
 } from '@/utils/encodingDetect'
+import { CopyDocument, Delete, Document, DocumentCopy, FolderOpened } from '@element-plus/icons-vue'
 defineOptions({ name: "encoding-detect" });
 
 /**
@@ -205,19 +206,20 @@ const compareText = computed(() =>
         <el-checkbox v-model="onlySuspicious" size="small">{{ t('pages.encodingDetect.onlySuspicious') }}</el-checkbox>
 
         <div class="bar-actions">
-          <el-button size="small" @click="loadDemo">{{ t('pages.encodingDetect.demo') }}</el-button>
-          <el-button size="small" text @click="pasteInput">{{ t('pages.encodingDetect.paste') }}</el-button>
-          <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">{{
+          <el-button size="small" :icon="Document" @click="loadDemo">{{ t('pages.encodingDetect.demo') }}</el-button>
+          <el-button size="small" text :icon="DocumentCopy" @click="pasteInput">{{ t('pages.encodingDetect.paste') }}</el-button>
+          <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">{{
             t('pages.encodingDetect.openFile')
           }}</el-button>
           <el-button
             size="small"
             :disabled="results.length === 0"
+            :icon="CopyDocument"
             @click="copyText(restoredAll(), t('pages.encodingDetect.restoredAllLabel'))"
           >
             {{ t('pages.encodingDetect.copyAllRestored') }}
           </el-button>
-          <el-button size="small" :disabled="!input" @click="input = ''">{{ t('pages.encodingDetect.clear') }}</el-button>
+          <el-button size="small" :disabled="!input" :icon="Delete" @click="input = ''">{{ t('pages.encodingDetect.clear') }}</el-button>
         </div>
       </div>
 
@@ -312,6 +314,7 @@ const compareText = computed(() =>
                 <el-button
                   size="small"
                   text
+                  :icon="CopyDocument"
                   @click="copyText(item.chain.fixed, t('pages.encodingDetect.restoredLabel'))"
                 >
                   {{ t('pages.encodingDetect.copy') }}
@@ -364,7 +367,7 @@ const compareText = computed(() =>
           }}
         </span>
         <span class="block-actions">
-          <el-button size="small" text @click="copyText(compareText, t('pages.encodingDetect.decodedLabel'))">{{
+          <el-button size="small" text :icon="CopyDocument" @click="copyText(compareText, t('pages.encodingDetect.decodedLabel'))">{{
             t('pages.encodingDetect.copy')
           }}</el-button>
         </span>

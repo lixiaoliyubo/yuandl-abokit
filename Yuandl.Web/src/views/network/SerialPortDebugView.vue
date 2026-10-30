@@ -17,6 +17,7 @@ import {
 } from "@/api/messages";
 import { useI18n } from "vue-i18n";
 import { usePageLoading } from '@/composables/usePageLoading'
+import { Delete, DocumentChecked, FolderOpened, Promotion } from '@element-plus/icons-vue'
 
 const { t } = useI18n();
 defineOptions({ name: "debugging-serial" });
@@ -620,10 +621,10 @@ function onAutoSendChange(checked: boolean): void {
             </el-checkbox>
           </div>
           <div class="row">
-            <el-button size="small" @click="saveRx">{{
+            <el-button size="small" :icon="DocumentChecked" @click="saveRx">{{
               t("pages.serialPortDebug.saveData")
             }}</el-button>
-            <el-button size="small" @click="clearRx">{{
+            <el-button size="small" :icon="Delete" @click="clearRx">{{
               t("pages.serialPortDebug.clearData")
             }}</el-button>
           </div>
@@ -690,17 +691,17 @@ function onAutoSendChange(checked: boolean): void {
           />
 
           <div class="tx-actions">
-            <el-button type="primary" :disabled="txLocked" @click="doSend">{{
+            <el-button type="primary" :disabled="txLocked" :icon="Promotion" @click="doSend">{{
               t("pages.serialPortDebug.manualSend")
             }}</el-button>
-            <el-button type="danger" @click="txText = ''">{{
+            <el-button type="danger" :icon="Delete" @click="txText = ''">{{
               t("pages.serialPortDebug.clearSend")
             }}</el-button>
           </div>
         </div>
 
         <div class="file-row">
-          <el-button size="small" @click="pickFile">{{
+          <el-button size="small" :icon="FolderOpened" @click="pickFile">{{
             t("pages.serialPortDebug.selectFile")
           }}</el-button>
           <el-input
@@ -709,7 +710,7 @@ function onAutoSendChange(checked: boolean): void {
             size="small"
             :placeholder="t('pages.serialPortDebug.filePathPlaceholder')"
           />
-          <el-button type="primary" size="small" @click="sendFile">{{
+          <el-button type="primary" size="small" :icon="Promotion" @click="sendFile">{{
             t("pages.serialPortDebug.sendFile")
           }}</el-button>
         </div>
@@ -729,7 +730,7 @@ function onAutoSendChange(checked: boolean): void {
             size="small"
             readonly
           />
-          <el-button type="danger" size="small" @click="clearCounters">{{
+          <el-button type="danger" size="small" :icon="Delete" @click="clearCounters">{{
             t("pages.serialPortDebug.clearCounter")
           }}</el-button>
         </div>

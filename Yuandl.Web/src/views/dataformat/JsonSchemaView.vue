@@ -15,6 +15,7 @@ import {
   type JsonSchema,
 } from '@/utils/jsonSchema'
 import { useI18n } from 'vue-i18n'
+import { CircleCheck, CopyDocument, Document, DocumentCopy, MagicStick } from '@element-plus/icons-vue'
 
 const { t } = useI18n()
 defineOptions({ name: "converters-json-schema" });
@@ -260,8 +261,8 @@ const sortedErrors = computed(() => {
         </template>
 
         <div class="bar-actions">
-          <el-button size="small" @click="loadDemo">{{ t('pages.jsonSchema.example') }}</el-button>
-          <el-button v-if="mode === 'generate'" size="small" type="primary" :disabled="!parsedData.ok" @click="generateThenValidate">{{ t('pages.jsonSchema.genAndValidate') }}
+          <el-button size="small" :icon="Document" @click="loadDemo">{{ t('pages.jsonSchema.example') }}</el-button>
+          <el-button v-if="mode === 'generate'" size="small" type="primary" :disabled="!parsedData.ok" :icon="CircleCheck" @click="generateThenValidate">{{ t('pages.jsonSchema.genAndValidate') }}
           </el-button>
         </div>
       </div>
@@ -284,9 +285,9 @@ const sortedErrors = computed(() => {
             <span class="pane-title">{{ t('pages.jsonSchema.jsonData') }}</span>
             <span class="pane-actions">
               <el-tag v-if="dataText" size="small" effect="plain">{{ dataText.length }}{{ t('pages.jsonSchema.chars') }}</el-tag>
-              <el-button size="small" text @click="pasteInto('data')">{{ t('pages.jsonSchema.paste') }}</el-button>
-              <el-button size="small" text @click="formatJson('data')">{{ t('pages.jsonSchema.format') }}</el-button>
-              <el-button size="small" text :disabled="!parsedData.ok" @click="runGenerate">{{ t('pages.jsonSchema.generate') }}</el-button>
+              <el-button size="small" text :icon="DocumentCopy" @click="pasteInto('data')">{{ t('pages.jsonSchema.paste') }}</el-button>
+              <el-button size="small" text :icon="MagicStick" @click="formatJson('data')">{{ t('pages.jsonSchema.format') }}</el-button>
+              <el-button size="small" text :disabled="!parsedData.ok" :icon="MagicStick" @click="runGenerate">{{ t('pages.jsonSchema.generate') }}</el-button>
             </span>
           </div>
         </template>
@@ -299,7 +300,7 @@ const sortedErrors = computed(() => {
           <div class="pane-header">
             <span class="pane-title">{{ t('pages.jsonSchema.generatedSchema') }}</span>
             <span class="pane-actions">
-              <el-button size="small" text :disabled="!schemaText" @click="copyText(schemaText, 'schema')">{{ t('pages.jsonSchema.copy') }}</el-button>
+              <el-button size="small" text :disabled="!schemaText" :icon="CopyDocument" @click="copyText(schemaText, 'schema')">{{ t('pages.jsonSchema.copy') }}</el-button>
             </span>
           </div>
         </template>
@@ -315,8 +316,8 @@ const sortedErrors = computed(() => {
             <div class="pane-header">
               <span class="pane-title">Schema</span>
               <span class="pane-actions">
-                <el-button size="small" text @click="copyText(validateSchemaText, 'schema')">{{ t('pages.jsonSchema.copy') }}</el-button>
-                <el-button size="small" text @click="formatJson('validateSchema')">{{ t('pages.jsonSchema.format') }}</el-button>
+                <el-button size="small" text :icon="CopyDocument" @click="copyText(validateSchemaText, 'schema')">{{ t('pages.jsonSchema.copy') }}</el-button>
+                <el-button size="small" text :icon="MagicStick" @click="formatJson('validateSchema')">{{ t('pages.jsonSchema.format') }}</el-button>
               </span>
             </div>
           </template>
@@ -328,8 +329,8 @@ const sortedErrors = computed(() => {
             <div class="pane-header">
               <span class="pane-title">{{ t('pages.jsonSchema.dataToValidate') }}</span>
               <span class="pane-actions">
-                <el-button size="small" text @click="pasteInto('validateData')">{{ t('pages.jsonSchema.paste') }}</el-button>
-                <el-button size="small" text @click="formatJson('validateData')">{{ t('pages.jsonSchema.format') }}</el-button>
+                <el-button size="small" text :icon="DocumentCopy" @click="pasteInto('validateData')">{{ t('pages.jsonSchema.paste') }}</el-button>
+                <el-button size="small" text :icon="MagicStick" @click="formatJson('validateData')">{{ t('pages.jsonSchema.format') }}</el-button>
               </span>
             </div>
           </template>

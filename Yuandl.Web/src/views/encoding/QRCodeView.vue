@@ -15,7 +15,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { Delete, Picture, Refresh, VideoCamera } from "@element-plus/icons-vue";
+import { Delete, DocumentChecked, Picture, Refresh, VideoCamera } from "@element-plus/icons-vue";
 import { ElMessage, ElNotification } from "element-plus";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { APP_TABLES, nowLocalIso } from "@/api/appData";
@@ -821,7 +821,7 @@ const qrBackground = bindColor(qrModel.value, "background");
               <el-button type="primary" @click="encode('bar')">{{
                 t("pages.qrCode.btnEncodeBar")
               }}</el-button>
-              <el-button type="success" @click="saveImage('bar')">{{
+              <el-button type="success" :icon="DocumentChecked" @click="saveImage('bar')">{{
                 t("pages.qrCode.btnSave")
               }}</el-button>
             </div>
@@ -1006,7 +1006,7 @@ const qrBackground = bindColor(qrModel.value, "background");
               <el-button type="primary" @click="encode('qr')">{{
                 t("pages.qrCode.btnEncodeQr")
               }}</el-button>
-              <el-button type="success" @click="saveImage('qr')">{{
+              <el-button type="success" :icon="DocumentChecked" @click="saveImage('qr')">{{
                 t("pages.qrCode.btnSave")
               }}</el-button>
             </div>

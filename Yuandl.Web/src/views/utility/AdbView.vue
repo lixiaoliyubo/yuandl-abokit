@@ -9,20 +9,7 @@ import {
 } from "vue";
 import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
-import {
-  Delete,
-  Document,
-  Link,
-  List,
-  Monitor,
-  Moon,
-  Picture,
-  Refresh,
-  RefreshRight,
-  Sunny,
-  VideoPause,
-  VideoPlay,
-} from "@element-plus/icons-vue";
+import { CircleCheck, Delete, Document, FolderOpened, Link, List, Monitor, Moon, Picture, Refresh, RefreshRight, Sunny, VideoPause, VideoPlay } from "@element-plus/icons-vue";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { onHostEvent, formatHostError } from "@/api/bridge";
 import { ensureDependencies } from "@/composables/useDependencyGuard";
@@ -834,11 +821,12 @@ async function onAppAction(
     <template v-else>
     <!-- 顶部工具栏 -->
     <div class="toolbar">
-      <el-button type="success" :loading="false" @click="onCheckEnvironment">{{
+      <el-button type="success" :loading="false" :icon="CircleCheck" @click="onCheckEnvironment">{{
         t("pages.adb.btnCheckEnvironment")
       }}</el-button>
       <el-button
         :type="state.installRunning ? 'danger' : 'primary'"
+        :icon="VideoPause"
         @click="onInstallEnvironment"
       >
         {{
@@ -850,6 +838,7 @@ async function onAppAction(
       <el-button
         type="warning"
         :loading="state.isOperationInProgress"
+        :icon="Refresh"
         @click="onRefreshDevices"
         >{{ t("pages.adb.btnRefreshDevices") }}</el-button
       >
@@ -873,7 +862,7 @@ async function onAppAction(
               :placeholder="t('pages.adb.placeholderAdbPath')"
               size="small"
             />
-            <el-button size="small" @click="onSelectAdbPath">{{
+            <el-button size="small" :icon="FolderOpened" @click="onSelectAdbPath">{{
               t("pages.adb.btnSelectAdb")
             }}</el-button>
           </div>
@@ -883,7 +872,7 @@ async function onAppAction(
               :placeholder="t('pages.adb.placeholderApkPath')"
               size="small"
             />
-            <el-button size="small" @click="onSelectApkFile">{{
+            <el-button size="small" :icon="FolderOpened" @click="onSelectApkFile">{{
               t("pages.adb.btnSelectApk")
             }}</el-button>
           </div>
@@ -924,7 +913,7 @@ async function onAppAction(
             <el-button size="small" @click="onGetAdbVersion">{{
               t("pages.adb.btnGetVersion")
             }}</el-button>
-            <el-button size="small" @click="onStartServer">{{
+            <el-button size="small" :icon="VideoPlay" @click="onStartServer">{{
               t("pages.adb.btnStartServer")
             }}</el-button>
             <el-button size="small" @click="onKillServer">{{

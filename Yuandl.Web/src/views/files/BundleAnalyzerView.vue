@@ -15,6 +15,7 @@ import { useI18n } from 'vue-i18n'
 import { squarify } from '@/utils/treemap'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { BundleFileEntryDto } from '@/types/host'
+import { FolderOpened, VideoPause } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'files-bundle-analyzer' })
 
@@ -280,10 +281,10 @@ function sharePercent(bytes: number): string {
       <template #header>
         <div class="toolbar">
           <span class="panel-title">{{ t('pages.bundleAnalyzer.title') }}</span>
-          <el-button type="primary" size="small" :disabled="!fileBridgeAvailable || analyzing" @click="pickFolder">
+          <el-button type="primary" size="small" :disabled="!fileBridgeAvailable || analyzing" :icon="FolderOpened" @click="pickFolder">
             {{ t('pages.bundleAnalyzer.pickFolder') }}
           </el-button>
-          <el-button v-if="analyzing" type="danger" size="small" plain :loading="stopping" @click="stopScan">
+          <el-button v-if="analyzing" type="danger" size="small" plain :loading="stopping" :icon="VideoPause" @click="stopScan">
             {{ t('pages.bundleAnalyzer.stopScan') }}
           </el-button>
           <span v-if="!fileBridgeAvailable" class="warn-text">{{ t('pages.bundleAnalyzer.noNative') }}</span>

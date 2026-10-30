@@ -13,7 +13,7 @@ import { formatHostError } from '@/api/bridge'
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { CopyDocument, Refresh } from '@element-plus/icons-vue'
+import { CopyDocument, Refresh, Search } from '@element-plus/icons-vue'
 import {
   IP_SOURCE_LABELS,
   IpLookupError,
@@ -201,7 +201,7 @@ onMounted(loadSelf)
           class="ip-input mono"
           @keyup.enter="search"
         />
-        <el-button type="primary" :loading="queryLoading" @click="search">
+        <el-button type="primary" :loading="queryLoading" :icon="Search" @click="search">
           {{ t('pages.ipLookup.search') }}
         </el-button>
       </div>

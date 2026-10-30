@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { SpeedTester, formatMbps, latencyGrade, type SpeedPhase, type SpeedTestResult } from '@/utils/speedTest'
 import { formatDateTimeFull } from '@/utils/dateTime'
+import { Delete } from '@element-plus/icons-vue'
 
 /**
  * 网速测试面板（Ping 页 Tab 3）
@@ -339,7 +340,7 @@ const METRIC_CARDS = computed(() => [
       <template #header>
         <div class="history-header">
           <span class="history-title">{{ t('pages.speedTest.historyTitle', { max: HISTORY_MAX }) }}</span>
-          <el-button size="small" text :disabled="!history.length" @click="clearHistory">{{ t('pages.speedTest.clear') }}</el-button>
+          <el-button size="small" text :disabled="!history.length" :icon="Delete" @click="clearHistory">{{ t('pages.speedTest.clear') }}</el-button>
         </div>
       </template>
       <el-empty v-if="!history.length" :description="t('pages.speedTest.empty')" :image-size="64" />

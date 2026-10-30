@@ -18,6 +18,7 @@ import { useAiModel, useAiTask } from '@/composables/useAiTask'
 import { normalizeDiagnose, severityTagType } from '@/utils/aiFormatters'
 import type { AiDonePayload } from '@/api/messages'
 import type { AiHistoryMessage } from '@/types/host'
+import { CopyDocument, Delete } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'ai-diagnose' })
 
@@ -155,7 +156,7 @@ function probabilityLabel(level: string): string {
         <template #header>
           <div class="bar">
             <span class="panel-title">{{ t('pages.aiDiagnose.errorLabel') }}</span>
-            <el-button size="small" text @click="clear">{{ t('pages.aiPanel.clear') }}</el-button>
+            <el-button size="small" text :icon="Delete" @click="clear">{{ t('pages.aiPanel.clear') }}</el-button>
           </div>
         </template>
 
@@ -219,7 +220,7 @@ function probabilityLabel(level: string): string {
           <div v-if="parsed?.value.patch" class="patch-block">
             <div class="patch-head">
               <span>{{ t('pages.aiDiagnose.patchLabel') }}</span>
-              <el-button size="small" text type="primary" @click="copy(parsed.value.patch)">
+              <el-button size="small" text type="primary" :icon="CopyDocument" @click="copy(parsed.value.patch)">
                 {{ t('pages.aiDiagnose.copyPatch') }}
               </el-button>
             </div>

@@ -11,6 +11,7 @@ import {
 import { HostCallError, onHostEvent, formatHostError } from "@/api/bridge";
 import { useLocalSpeech } from "@/composables/useLocalSpeech";
 import { usePageLoading } from '@/composables/usePageLoading'
+import { DocumentCopy, Download, FolderOpened, Select, VideoPause } from '@element-plus/icons-vue'
 defineOptions({ name: "string-texttospeech" });
 
 /**
@@ -426,7 +427,7 @@ onUnmounted(() => {
                 clearable
                 :placeholder="t('pages.textToSpeech.saveLocationPlaceholder')"
               />
-              <el-button @click="onSelectDir('save')">{{
+              <el-button :icon="Select" @click="onSelectDir('save')">{{
                 t("pages.textToSpeech.select")
               }}</el-button>
             </div>
@@ -439,7 +440,7 @@ onUnmounted(() => {
             <span class="form-label">{{ t("pages.textToSpeech.folder") }}</span>
             <div class="path-row">
               <el-input v-model="batchDirPath" clearable />
-              <el-button type="warning" plain @click="onSelectDir('batch')">{{
+              <el-button type="warning" plain :icon="Select" @click="onSelectDir('batch')">{{
                 t("pages.textToSpeech.select")
               }}</el-button>
             </div>
@@ -447,6 +448,7 @@ onUnmounted(() => {
           <el-button
             class="batch-run"
             :type="state.batchRunning ? 'danger' : 'primary'"
+            :icon="VideoPause"
             @click="onBatch"
           >
             {{
@@ -472,20 +474,20 @@ onUnmounted(() => {
         <div class="input-header">
           <span class="input-title">{{ t("pages.textToSpeech.input") }}</span>
           <span class="input-actions">
-            <el-button :type="playing ? 'danger' : 'primary'" @click="onPlay">
+            <el-button :type="playing ? 'danger' : 'primary'" :icon="VideoPause" @click="onPlay">
               {{
                 playing
                   ? t("pages.textToSpeech.stop")
                   : t("pages.textToSpeech.play")
               }}
             </el-button>
-            <el-button @click="onPaste">{{
+            <el-button :icon="DocumentCopy" @click="onPaste">{{
               t("pages.textToSpeech.paste")
             }}</el-button>
-            <el-button @click="onOpenFile">{{
+            <el-button :icon="FolderOpened" @click="onOpenFile">{{
               t("pages.textToSpeech.openFile")
             }}</el-button>
-            <el-button @click="onDownload">{{
+            <el-button :icon="Download" @click="onDownload">{{
               t("pages.textToSpeech.download")
             }}</el-button>
           </span>

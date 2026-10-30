@@ -11,6 +11,7 @@ import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi } from '@/api/host'
 import type { SignatureKeyPairDto } from '@/types/host'
+import { CircleCheck, Delete, MagicStick } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'encoding-signature' })
 
@@ -170,7 +171,7 @@ function clearAll(): void {
             <el-option value="P-384" label="P-384" />
             <el-option value="P-521" label="P-521" />
           </el-select>
-          <el-button type="primary" size="small" :loading="generating" @click="generate">
+          <el-button type="primary" size="small" :loading="generating" :icon="MagicStick" @click="generate">
             {{ generating ? t('pages.signature.generating') : t('pages.signature.generate') }}
           </el-button>
         </div>
@@ -235,7 +236,7 @@ function clearAll(): void {
           <el-button type="primary" size="small" :loading="signing" :disabled="!privateKeyInput || !dataText" @click="sign">
             {{ t('pages.signature.sign') }}
           </el-button>
-          <el-button size="small" text @click="clearAll">{{ t('pages.signature.clear') }}</el-button>
+          <el-button size="small" text :icon="Delete" @click="clearAll">{{ t('pages.signature.clear') }}</el-button>
         </div>
         <template v-if="signResult">
           <div class="result-title">{{ t('pages.signature.signatureResult') }}</div>
@@ -261,6 +262,7 @@ function clearAll(): void {
             size="small"
             :loading="verifying"
             :disabled="!publicKeyInput || !dataText || !signatureInput"
+            :icon="CircleCheck"
             @click="verify"
           >
             {{ t('pages.signature.verify') }}

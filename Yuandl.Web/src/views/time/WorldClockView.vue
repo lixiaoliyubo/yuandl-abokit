@@ -6,7 +6,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { Delete, Plus } from '@element-plus/icons-vue'
+import { Delete, Plus, RefreshLeft } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-world-clock" });
 
 /**
@@ -203,7 +203,7 @@ const convResult = computed(() => {
               </template>
             </el-select>
             <el-button :icon="Plus" @click="newZone && addZone(newZone)">{{ t('pages.worldClock.add') }}</el-button>
-            <el-button text @click="resetDefault">{{ t('pages.worldClock.resetDefault') }}</el-button>
+            <el-button text :icon="RefreshLeft" @click="resetDefault">{{ t('pages.worldClock.resetDefault') }}</el-button>
           </div>
         </div>
       </template>

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent } from '@/api/bridge'
 import { HostMessageNames, type PingDonePayload, type PingOutputPayload } from '@/api/messages'
+import { Download, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 
 /**
  * 持续网络监控面板（Ping 页 Tab 2）
@@ -225,9 +226,9 @@ onBeforeUnmount(() => {
         <el-input v-model="host" class="host" placeholder="www.baidu.com" :disabled="isRunning" />
         <span class="label">{{ t('pages.pingMonitor.intervalLabel') }}</span>
         <el-input-number v-model="intervalSec" :min="0.2" :max="30" :step="0.5" :disabled="isRunning" />
-        <el-button v-if="!isRunning" type="primary" @click="startMonitor">{{ t('pages.pingMonitor.start') }}</el-button>
-        <el-button v-else type="danger" @click="stopMonitor">{{ t('pages.pingMonitor.stop') }}</el-button>
-        <el-button :disabled="!samples.length" @click="exportCsv">{{ t('pages.pingMonitor.exportCsv') }}</el-button>
+        <el-button v-if="!isRunning" type="primary" :icon="VideoPlay" @click="startMonitor">{{ t('pages.pingMonitor.start') }}</el-button>
+        <el-button v-else type="danger" :icon="VideoPause" @click="stopMonitor">{{ t('pages.pingMonitor.stop') }}</el-button>
+        <el-button :disabled="!samples.length" :icon="Download" @click="exportCsv">{{ t('pages.pingMonitor.exportCsv') }}</el-button>
       </div>
     </el-card>
 

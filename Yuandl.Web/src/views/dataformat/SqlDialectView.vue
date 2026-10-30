@@ -17,6 +17,7 @@ import {
   type SqlDialect,
 } from '@/utils/sqlDialect'
 import { useI18n } from 'vue-i18n'
+import { CopyDocument, Delete, Document, FolderOpened, RefreshLeft } from '@element-plus/icons-vue'
 
 const { t } = useI18n()
 defineOptions({ name: "dataformat-sql-dialect" });
@@ -144,9 +145,9 @@ function applyResult(): void {
         </template>
 
         <div class="toolbar-right">
-          <el-button size="small" text @click="sql = DEMO_SQL; whereSql = DEMO_WHERE">{{ t('pages.sqlDialect.demo') }}</el-button>
-          <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openSqlFile">{{ t('pages.sqlDialect.openFile') }}</el-button>
-          <el-button size="small" text @click="resetOptions">{{ t('pages.sqlDialect.resetDefaults') }}</el-button>
+          <el-button size="small" text :icon="Document" @click="sql = DEMO_SQL; whereSql = DEMO_WHERE">{{ t('pages.sqlDialect.demo') }}</el-button>
+          <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openSqlFile">{{ t('pages.sqlDialect.openFile') }}</el-button>
+          <el-button size="small" text :icon="RefreshLeft" @click="resetOptions">{{ t('pages.sqlDialect.resetDefaults') }}</el-button>
         </div>
       </div>
 
@@ -176,7 +177,7 @@ function applyResult(): void {
         <template #header>
           <div class="pane-header">
             <span class="pane-title">{{ t('pages.sqlDialect.inputPane') }}{{ DIALECT_LABELS[from] }}）</span>
-            <el-button size="small" text @click="sql = ''">{{ t('pages.sqlDialect.clear') }}</el-button>
+            <el-button size="small" text :icon="Delete" @click="sql = ''">{{ t('pages.sqlDialect.clear') }}</el-button>
           </div>
         </template>
         <CodeEditor v-model="sql" v-drop-load="dropsql" class="editor" :language="'sql'" :placeholder="t('pages.sqlDialect.sqlPlaceholder')" />
@@ -188,7 +189,7 @@ function applyResult(): void {
             <span class="pane-title">{{ t('pages.sqlDialect.outputPane') }}{{ DIALECT_LABELS[options.target] }}）</span>
             <span class="pane-actions">
               <el-button size="small" text :disabled="!result.output" @click="applyResult">{{ t('pages.sqlDialect.useAsInput') }}</el-button>
-              <el-button size="small" text :disabled="!result.output" @click="copyText(result.output, t('pages.sqlDialect.resultLabel'))">{{ t('pages.sqlDialect.copy') }}</el-button>
+              <el-button size="small" text :disabled="!result.output" :icon="CopyDocument" @click="copyText(result.output, t('pages.sqlDialect.resultLabel'))">{{ t('pages.sqlDialect.copy') }}</el-button>
             </span>
           </div>
         </template>
@@ -216,7 +217,7 @@ function applyResult(): void {
         <template #header>
           <div class="pane-header">
             <span class="pane-title">{{ t('pages.sqlDialect.sqlWithWhere') }}</span>
-            <el-button size="small" text @click="whereSql = DEMO_WHERE">{{ t('pages.sqlDialect.demo') }}</el-button>
+            <el-button size="small" text :icon="Document" @click="whereSql = DEMO_WHERE">{{ t('pages.sqlDialect.demo') }}</el-button>
           </div>
         </template>
         <CodeEditor v-model="whereSql" class="editor" :language="'sql'" :placeholder="t('pages.sqlDialect.wherePlaceholder')" />
@@ -229,7 +230,7 @@ function applyResult(): void {
         <template #header>
           <div class="pane-header">
             <span class="pane-title">{{ t('pages.sqlDialect.mongoQuery') }}</span>
-            <el-button size="small" text :disabled="!mongo.output" @click="copyText(mongo.output, t('pages.sqlDialect.mongoQuery'))">{{ t('pages.sqlDialect.copy') }}</el-button>
+            <el-button size="small" text :disabled="!mongo.output" :icon="CopyDocument" @click="copyText(mongo.output, t('pages.sqlDialect.mongoQuery'))">{{ t('pages.sqlDialect.copy') }}</el-button>
           </div>
         </template>
         <CodeEditor class="editor" :model-value="mongo.output" :language="'json'" readonly />

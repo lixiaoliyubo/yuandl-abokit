@@ -2,15 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ElMessage, ElMessageBox } from "element-plus";
-import {
-  Clock,
-  Close,
-  Coin,
-  Download,
-  Finished,
-  Plus,
-  Promotion,
-} from "@element-plus/icons-vue";
+import { Clock, Close, Coin, Delete, Download, Finished, MagicStick, Plus, Promotion } from "@element-plus/icons-vue";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { onHostEvent, HostCallError, formatHostError } from "@/api/bridge";
 import { APP_TABLES, nowLocalIso } from "@/api/appData";
@@ -1891,7 +1883,7 @@ async function flushSidePanelSave(): Promise<void> {
           v-else
           :description="t('pages.apiClient.emptySelectOrCreate')"
         >
-          <el-button type="primary" @click="createFirstRequest">{{
+          <el-button type="primary" :icon="MagicStick" @click="createFirstRequest">{{
             t("pages.apiClient.btnCreateRequest")
           }}</el-button>
         </el-empty>
@@ -1927,7 +1919,7 @@ async function flushSidePanelSave(): Promise<void> {
                 {{ wsMessages.filter((m) => m.direction === "in").length }}
               </span>
               <span class="apiclient__spacer" />
-              <el-button link size="small" @click="wsMessages = []">{{
+              <el-button link size="small" :icon="Delete" @click="wsMessages = []">{{
                 t("pages.apiClient.wsClear")
               }}</el-button>
             </div>
@@ -1969,6 +1961,7 @@ async function flushSidePanelSave(): Promise<void> {
               <el-button
                 type="primary"
                 :disabled="!wsConnected || !wsInput"
+                :icon="Promotion"
                 @click="sendWsMessage"
               >
                 {{ t("pages.apiClient.wsSend") }}

@@ -14,6 +14,7 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import type { LicenseEntryDto } from '@/types/host'
+import { Download, FolderOpened } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'files-license-list' })
 
@@ -162,10 +163,10 @@ async function exportCsv(): Promise<void> {
       <template #header>
         <div class="toolbar">
           <span class="panel-title">{{ t('pages.licenseList.title') }}</span>
-          <el-button type="primary" size="small" @click="pickFolder">
+          <el-button type="primary" size="small" :icon="FolderOpened" @click="pickFolder">
             {{ t('pages.licenseList.pickFolder') }}
           </el-button>
-          <el-button size="small" :disabled="items.length === 0" @click="exportCsv">
+          <el-button size="small" :disabled="items.length === 0" :icon="Download" @click="exportCsv">
             {{ t('pages.licenseList.exportCsv') }}
           </el-button>
           <span class="stat">{{ t('pages.licenseList.totalLabel') }}: {{ totalCount }}</span>

@@ -18,6 +18,7 @@ import {
   type OpenApiDocument,
 } from '@/utils/openapi'
 import { useI18n } from 'vue-i18n'
+import { CopyDocument, Delete, Document, Download, FolderOpened, MagicStick } from '@element-plus/icons-vue'
 
 const { t } = useI18n()
 defineOptions({ name: "dataformat-openapi" });
@@ -315,12 +316,12 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
         <div class="pane-header">
           <span class="pane-title">{{ t('pages.openApi.docTitle') }}</span>
           <span class="pane-actions">
-            <el-button size="small" text @click="loadDemo('v3')">{{ t('pages.openApi.demoV3') }}</el-button>
-            <el-button size="small" text @click="loadDemo('v2')">{{ t('pages.openApi.demoV2') }}</el-button>
-            <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">{{ t('pages.openApi.openFile') }}</el-button>
-            <el-button size="small" text :disabled="!doc" @click="exportMarkdown">{{ t('pages.openApi.exportMarkdown') }}</el-button>
-            <el-button size="small" text @click="clearAll">{{ t('pages.openApi.clear') }}</el-button>
-            <el-button size="small" type="primary" @click="runParse()">{{ t('pages.openApi.parse') }}</el-button>
+            <el-button size="small" text :icon="Document" @click="loadDemo('v3')">{{ t('pages.openApi.demoV3') }}</el-button>
+            <el-button size="small" text :icon="Document" @click="loadDemo('v2')">{{ t('pages.openApi.demoV2') }}</el-button>
+            <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">{{ t('pages.openApi.openFile') }}</el-button>
+            <el-button size="small" text :disabled="!doc" :icon="Download" @click="exportMarkdown">{{ t('pages.openApi.exportMarkdown') }}</el-button>
+            <el-button size="small" text :icon="Delete" @click="clearAll">{{ t('pages.openApi.clear') }}</el-button>
+            <el-button size="small" type="primary" :icon="MagicStick" @click="runParse()">{{ t('pages.openApi.parse') }}</el-button>
           </span>
         </div>
       </template>
@@ -403,7 +404,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
               <span class="detail-method" :style="{ color: methodColor(selected.method) }">{{ selected.method }}</span>
               <span class="detail-path">{{ selected.path }}</span>
               <el-tag v-if="selected.deprecated" size="small" type="warning" effect="plain">{{ t('pages.openApi.deprecatedTag') }}</el-tag>
-              <el-button size="small" text class="detail-copy" @click="copyText(curlText, 'cURL')">{{ t('pages.openApi.copyCurl') }}</el-button>
+              <el-button size="small" text class="detail-copy" :icon="CopyDocument" @click="copyText(curlText, 'cURL')">{{ t('pages.openApi.copyCurl') }}</el-button>
             </div>
             <span v-else class="detail-placeholder">{{ t('pages.openApi.detailPlaceholder') }}</span>
           </template>

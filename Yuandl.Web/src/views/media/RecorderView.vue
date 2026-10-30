@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import { ElMessage } from "element-plus";
-import { VideoCamera } from "@element-plus/icons-vue";
+import { CopyDocument, FolderOpened, VideoCamera, VideoPlay } from "@element-plus/icons-vue";
 import { useI18n } from "vue-i18n";
 
 import { hostApi, isDomainAvailable } from "@/api/host";
@@ -493,7 +493,7 @@ onUnmounted(() => {
             readonly
           >
             <template #append>
-              <el-button :disabled="sessionActive" @click="onPickDirectory">{{
+              <el-button :disabled="sessionActive" :icon="FolderOpened" @click="onPickDirectory">{{
                 t("pages.recorder.btnPick")
               }}</el-button>
             </template>
@@ -742,6 +742,7 @@ onUnmounted(() => {
             type="primary"
             :loading="startPending"
             :disabled="sessionActive || !nativeBridgeAvailable"
+            :icon="VideoPlay"
             @click="onStart"
           >
             {{ t("pages.recorder.btnStart") }}
@@ -837,10 +838,10 @@ onUnmounted(() => {
             <el-button link type="primary" @click="onOpenFile">{{
               t("pages.recorder.btnPlay")
             }}</el-button>
-            <el-button link type="primary" @click="onOpenLocation">{{
+            <el-button link type="primary" :icon="FolderOpened" @click="onOpenLocation">{{
               t("pages.recorder.btnOpenFolder")
             }}</el-button>
-            <el-button link type="primary" @click="onCopyPath">{{
+            <el-button link type="primary" :icon="CopyDocument" @click="onCopyPath">{{
               t("pages.recorder.btnCopyPath")
             }}</el-button>
           </div>
@@ -876,7 +877,7 @@ onUnmounted(() => {
             <p class="muted">
               {{ t("pages.recorder.resultSavedBody") }}
             </p>
-            <el-button type="primary" @click="onOpenFile">{{
+            <el-button type="primary" :icon="FolderOpened" @click="onOpenFile">{{
               t("pages.recorder.btnOpenWithPlayer")
             }}</el-button>
           </div>

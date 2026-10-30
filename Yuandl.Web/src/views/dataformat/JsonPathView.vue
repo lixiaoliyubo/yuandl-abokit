@@ -15,6 +15,7 @@ import {
   valueKind,
   type JsonPathHit,
 } from '@/utils/jsonPath'
+import { CopyDocument, Delete, Document, DocumentCopy, FolderOpened } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-json-path" });
 
 /**
@@ -204,14 +205,15 @@ const dropLoad: DropLoadOptions = {
         </el-tag>
 
         <div class="option-actions">
-          <el-button :disabled="!hasInput" @click="loadDemo">{{ t('pages.jsonPath.sample') }}</el-button>
+          <el-button :disabled="!hasInput" :icon="Document" @click="loadDemo">{{ t('pages.jsonPath.sample') }}</el-button>
           <el-button
             :disabled="!hits.length"
+            :icon="CopyDocument"
             @click="copyText(resultJson(), t('pages.jsonPath.labels.result'))"
           >
             {{ t('pages.jsonPath.copyResult') }}
           </el-button>
-          <el-button :disabled="!input" @click="clearAll">{{ t('pages.jsonPath.clear') }}</el-button>
+          <el-button :disabled="!input" :icon="Delete" @click="clearAll">{{ t('pages.jsonPath.clear') }}</el-button>
         </div>
       </div>
 
@@ -249,8 +251,8 @@ const dropLoad: DropLoadOptions = {
               <el-tag v-if="hasInput" size="small" effect="plain">
                 {{ t('pages.jsonPath.charCount', { count: input.length }) }}
               </el-tag>
-              <el-button size="small" text @click="pasteJson">{{ t('pages.jsonPath.paste') }}</el-button>
-              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
+              <el-button size="small" text :icon="DocumentCopy" @click="pasteJson">{{ t('pages.jsonPath.paste') }}</el-button>
+              <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">
                 {{ t('pages.jsonPath.openFile') }}
               </el-button>
             </span>
@@ -306,6 +308,7 @@ const dropLoad: DropLoadOptions = {
                   size="small"
                   text
                   :disabled="!selectedHit"
+                  :icon="CopyDocument"
                   @click="copyText(selectedHit?.path ?? '', t('pages.jsonPath.labels.path'))"
                 >
                   {{ t('pages.jsonPath.copyPath') }}
@@ -314,6 +317,7 @@ const dropLoad: DropLoadOptions = {
                   size="small"
                   text
                   :disabled="!selectedText"
+                  :icon="CopyDocument"
                   @click="copyText(selectedText, t('pages.jsonPath.labels.value'))"
                 >
                   {{ t('pages.jsonPath.copyValue') }}

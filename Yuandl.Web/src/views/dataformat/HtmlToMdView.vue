@@ -13,6 +13,7 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import CodeEditor from '@/components/CodeEditor.vue'
+import { CopyDocument, FolderOpened, Switch } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'dataformat-html-to-md' })
 
@@ -168,7 +169,7 @@ function openInEditor(): void {
             </div>
           </div>
           <div class="convert-bar">
-            <el-button type="primary" size="small" :loading="converting" @click="convert">
+            <el-button type="primary" size="small" :loading="converting" :icon="Switch" @click="convert">
               {{ converting ? t('pages.htmlToMd.converting') : t('pages.htmlToMd.convert') }}
             </el-button>
           </div>
@@ -182,8 +183,8 @@ function openInEditor(): void {
             <div class="panel-header">
               <span class="panel-title">{{ t('pages.htmlToMd.output') }}</span>
               <span v-if="hasResult" class="panel-actions">
-                <el-button size="small" text @click="copyOutput">{{ t('pages.htmlToMd.copy') }}</el-button>
-                <el-button size="small" text @click="openInEditor">{{ t('pages.htmlToMd.openEditor') }}</el-button>
+                <el-button size="small" text :icon="CopyDocument" @click="copyOutput">{{ t('pages.htmlToMd.copy') }}</el-button>
+                <el-button size="small" text :icon="FolderOpened" @click="openInEditor">{{ t('pages.htmlToMd.openEditor') }}</el-button>
               </span>
             </div>
           </template>

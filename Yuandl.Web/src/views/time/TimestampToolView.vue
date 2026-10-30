@@ -5,6 +5,7 @@ import { ElMessage } from "element-plus";
 import { useI18n } from "vue-i18n";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import type { TimeZoneItem, TimestampConvertResult } from "@/types/host";
+import { CopyDocument, DocumentCopy } from '@element-plus/icons-vue';
 defineOptions({ name: "utility-timestamp" });
 
 const { t, te } = useI18n();
@@ -281,10 +282,10 @@ onMounted(async () => {
           <el-button size="small" @click="onNow">{{
             $t("pages.timestampTool.now")
           }}</el-button>
-          <el-button size="small" @click="onPaste">{{
+          <el-button size="small" :icon="DocumentCopy" @click="onPaste">{{
             $t("pages.timestampTool.paste")
           }}</el-button>
-          <el-button size="small" @click="onCopy">{{
+          <el-button size="small" :icon="CopyDocument" @click="onCopy">{{
             $t("pages.timestampTool.copy")
           }}</el-button>
         </div>

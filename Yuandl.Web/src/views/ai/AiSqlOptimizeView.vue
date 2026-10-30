@@ -15,6 +15,7 @@ import CodeEditor from '@/components/CodeEditor.vue'
 import AiPanel from '@/components/ai/AiPanel.vue'
 import { useAiModel, useAiTask } from '@/composables/useAiTask'
 import { normalizeSql, severityTagType } from '@/utils/aiFormatters'
+import { CopyDocument, Delete } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'ai-sql-optimize' })
 
@@ -105,7 +106,7 @@ function severityLabel(severity: string): string {
         <template #header>
           <div class="bar">
             <span class="panel-title">{{ t('pages.aiSqlOptimize.sqlLabel') }}</span>
-            <el-button size="small" text @click="clear">{{ t('pages.aiPanel.clear') }}</el-button>
+            <el-button size="small" text :icon="Delete" @click="clear">{{ t('pages.aiPanel.clear') }}</el-button>
           </div>
         </template>
 
@@ -148,7 +149,7 @@ function severityLabel(severity: string): string {
             <div v-if="!parsed?.value.rewrittenSql" class="muted">{{ t('pages.aiSqlOptimize.noRewrite') }}</div>
             <div v-else class="sql-block">
               <div class="sql-head">
-                <el-button size="small" text type="primary" @click="copy(parsed.value.rewrittenSql)">
+                <el-button size="small" text type="primary" :icon="CopyDocument" @click="copy(parsed.value.rewrittenSql)">
                   {{ t('pages.aiSqlOptimize.copySql') }}
                 </el-button>
               </div>

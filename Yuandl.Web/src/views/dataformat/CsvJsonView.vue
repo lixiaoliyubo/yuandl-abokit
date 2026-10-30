@@ -18,6 +18,7 @@ import {
   jsonToCsv,
   type CsvWarning,
 } from '@/utils/csvJson'
+import { CopyDocument, Delete, Document, DocumentChecked, DocumentCopy, FolderOpened } from '@element-plus/icons-vue'
 defineOptions({ name: "converters-csv-json" });
 
 /**
@@ -321,10 +322,10 @@ const dropLoad: DropLoadOptions = {
         </template>
 
         <div class="option-actions">
-          <el-button :disabled="!hasInput" @click="loadDemo">{{ t('pages.csvJson.btnDemo') }}</el-button>
-          <el-button :disabled="!hasOutput" @click="saveOutput">{{ t('pages.csvJson.btnSave') }}</el-button>
-          <el-button :disabled="!hasOutput" @click="copyOutput">{{ t('pages.csvJson.btnCopy') }}</el-button>
-          <el-button :disabled="!input && !output" @click="clearAll">{{ t('pages.csvJson.btnClear') }}</el-button>
+          <el-button :disabled="!hasInput" :icon="Document" @click="loadDemo">{{ t('pages.csvJson.btnDemo') }}</el-button>
+          <el-button :disabled="!hasOutput" :icon="DocumentChecked" @click="saveOutput">{{ t('pages.csvJson.btnSave') }}</el-button>
+          <el-button :disabled="!hasOutput" :icon="CopyDocument" @click="copyOutput">{{ t('pages.csvJson.btnCopy') }}</el-button>
+          <el-button :disabled="!input && !output" :icon="Delete" @click="clearAll">{{ t('pages.csvJson.btnClear') }}</el-button>
         </div>
       </div>
 
@@ -365,8 +366,8 @@ const dropLoad: DropLoadOptions = {
             <span class="pane-title">{{ inputTitle }}</span>
             <span class="pane-actions">
               <el-tag v-if="hasInput" size="small" effect="plain">{{ t('pages.csvJson.charCount', { count: input.length }) }}</el-tag>
-              <el-button size="small" text @click="pasteInput">{{ t('pages.csvJson.btnPaste') }}</el-button>
-              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
+              <el-button size="small" text :icon="DocumentCopy" @click="pasteInput">{{ t('pages.csvJson.btnPaste') }}</el-button>
+              <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">
                 {{ t('pages.csvJson.btnOpenFile') }}
               </el-button>
             </span>

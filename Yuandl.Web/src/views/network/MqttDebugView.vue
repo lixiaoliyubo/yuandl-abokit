@@ -14,6 +14,7 @@ import {
 import DebugConsole from "@/components/DebugConsole.vue";
 import { hasMessage } from "@/locales";
 import { usePageLoading } from '@/composables/usePageLoading'
+import { Connection, Refresh, VideoPlay } from '@element-plus/icons-vue'
 defineOptions({ name: "debugging-mqtt" });
 
 /**
@@ -383,7 +384,7 @@ async function onPublish(): Promise<void> {
               <el-button type="primary" @click="onToggleBroker">{{
                 brokerButtonText
               }}</el-button>
-              <el-button @click="activeTab = 'client'">{{
+              <el-button :icon="VideoPlay" @click="activeTab = 'client'">{{
                 t("pages.mqttDebug.btnStartClient")
               }}</el-button>
               <span class="state">
@@ -404,7 +405,7 @@ async function onPublish(): Promise<void> {
               >
                 {{ t("pages.mqttDebug.keepSession") }}
               </el-checkbox>
-              <el-button link type="primary" @click="onRefreshClients">{{
+              <el-button link type="primary" :icon="Refresh" @click="onRefreshClients">{{
                 t("pages.mqttDebug.btnRefreshClients")
               }}</el-button>
               <span class="tip">{{ t("pages.mqttDebug.tipSession") }}</span>
@@ -512,7 +513,7 @@ async function onPublish(): Promise<void> {
                 <el-button type="primary" @click="onToggleClient">{{
                   clientButtonText
                 }}</el-button>
-                <el-button :disabled="!client.running" @click="onReconnect">{{
+                <el-button :disabled="!client.running" :icon="Connection" @click="onReconnect">{{
                   t("pages.mqttDebug.btnReconnect")
                 }}</el-button>
               </div>

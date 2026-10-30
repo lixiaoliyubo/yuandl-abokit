@@ -15,6 +15,7 @@ import CodeEditor from '@/components/CodeEditor.vue'
 import AiPanel from '@/components/ai/AiPanel.vue'
 import { useAiModel, useAiTask } from '@/composables/useAiTask'
 import { REVIEW_SEVERITIES, normalizeReview, severityTagType } from '@/utils/aiFormatters'
+import { CopyDocument, Delete } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'ai-code-review' })
 
@@ -136,7 +137,7 @@ function severityLabel(severity: string): string {
                 <el-option :value="''" :label="t('pages.aiCodeReview.languageAuto')" />
                 <el-option v-for="item in LANGUAGE_OPTIONS" :key="item" :value="item" :label="item" />
               </el-select>
-              <el-button size="small" text @click="clear">{{ t('pages.aiPanel.clear') }}</el-button>
+              <el-button size="small" text :icon="Delete" @click="clear">{{ t('pages.aiPanel.clear') }}</el-button>
             </div>
           </div>
         </template>
@@ -195,7 +196,7 @@ function severityLabel(severity: string): string {
               <div v-if="issue.patch" class="patch-block">
                 <div class="patch-head">
                   <span>{{ t('pages.aiCodeReview.patchLabel') }}</span>
-                  <el-button size="small" text type="primary" @click="copy(issue.patch)">
+                  <el-button size="small" text type="primary" :icon="CopyDocument" @click="copy(issue.patch)">
                     {{ t('pages.aiCodeReview.copyPatch') }}
                   </el-button>
                 </div>

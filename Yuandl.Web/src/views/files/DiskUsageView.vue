@@ -9,6 +9,7 @@ import { HostCallError, onHostEvent, formatHostError } from '@/api/bridge'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import type { DiskUsageDrive, DiskUsageNode, DiskUsageOutcome } from '@/types/host'
 import { rectCanLabel, squarify, type TreemapRect } from '@/utils/treemap'
+import { FolderOpened, Position } from '@element-plus/icons-vue'
 defineOptions({ name: "management-disk-usage" });
 
 /**
@@ -378,7 +379,7 @@ onBeforeUnmount(() => {
     <el-card shadow="never" class="toolbar">
       <div class="toolbar-row">
         <el-button @click="goUp" :disabled="!outcome && !currentPath">{{ t('pages.diskUsage.up') }}</el-button>
-        <el-button :disabled="!fileBridgeAvailable" @click="pickFolder">{{ t('pages.diskUsage.pickDir') }}</el-button>
+        <el-button :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="pickFolder">{{ t('pages.diskUsage.pickDir') }}</el-button>
         <!-- 🔴 扫描/停止二选一：同一按钮二态 —— 空闲主色「刷新」，扫描中红色「停止」。
              大目录（几十万文件）要扫几十秒，没有停止键用户只能干等或切页（切页也不会真停）。 -->
         <el-button
@@ -507,7 +508,7 @@ onBeforeUnmount(() => {
         <template #header>
           <div class="detail-header">
             <span class="detail-title">{{ hoverNode ? hoverNode.name : t('pages.diskUsage.childRanking') }}</span>
-            <el-button v-if="hoverNode" size="small" text @click="openNode(hoverNode)">{{ t('pages.diskUsage.locate') }}</el-button>
+            <el-button v-if="hoverNode" size="small" text :icon="Position" @click="openNode(hoverNode)">{{ t('pages.diskUsage.locate') }}</el-button>
           </div>
         </template>
 

@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { MIME_TYPES } from '@/utils/mimeType'
+import { Delete } from '@element-plus/icons-vue'
 
 const { t } = useI18n()
 
@@ -53,7 +54,7 @@ function onClear(): void {
         :placeholder="$t('pages.mimeType.searchPlaceholder')"
         @clear="onClear"
       />
-      <el-button :disabled="!searchText" @click="onClear">{{ $t('pages.mimeType.clear') }}</el-button>
+      <el-button :disabled="!searchText" :icon="Delete" @click="onClear">{{ $t('pages.mimeType.clear') }}</el-button>
     </div>
 
     <div class="table-wrap">

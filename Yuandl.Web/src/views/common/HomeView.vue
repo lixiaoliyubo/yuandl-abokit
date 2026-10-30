@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
-import { EditPen, Refresh } from "@element-plus/icons-vue";
+import { DocumentChecked, EditPen, Refresh, RefreshLeft, View } from "@element-plus/icons-vue";
 import ShortcutKeys from "@/components/ShortcutKeys.vue";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { HostCallError, formatHostError } from "@/api/bridge";
@@ -491,10 +491,11 @@ onBeforeUnmount(() => {
       <el-button
         v-if="activeCategory !== 'all'"
         type="primary"
+        :icon="View"
         @click="activeCategory = 'all'"
         >{{ t("pages.home.showAll") }}</el-button
       >
-      <el-button v-else :loading="loading" @click="loadCards">{{
+      <el-button v-else :loading="loading" :icon="Refresh" @click="loadCards">{{
         t("pages.home.refresh")
       }}</el-button>
     </el-empty>
@@ -608,7 +609,7 @@ onBeforeUnmount(() => {
       </div>
 
       <template #footer>
-        <el-button :disabled="saving" @click="resetDialog">{{
+        <el-button :disabled="saving" :icon="RefreshLeft" @click="resetDialog">{{
           t("pages.home.reset")
         }}</el-button>
         <el-button :disabled="saving" @click="closeDialog">{{
@@ -618,6 +619,7 @@ onBeforeUnmount(() => {
           type="primary"
           :loading="saving"
           :disabled="!description?.savable || !lastPress"
+          :icon="DocumentChecked"
           @click="saveDialog"
         >
           {{ t("pages.home.save") }}

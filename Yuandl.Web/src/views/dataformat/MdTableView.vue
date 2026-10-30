@@ -20,6 +20,7 @@ import {
   type MdTableNote,
   type MdTableOptions,
 } from '@/utils/mdTable'
+import { CopyDocument, Delete, Document, DocumentChecked, DocumentCopy, FolderOpened } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-md-table" });
 
 /**
@@ -296,14 +297,14 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
         <el-checkbox v-model="options.leadingPipe" size="small">{{ t('pages.mdTable.leadingPipe') }}</el-checkbox>
 
         <div class="bar-actions">
-          <el-button size="small" @click="loadDemo('simple')">{{ t('pages.mdTable.demo') }}</el-button>
-          <el-button size="small" @click="loadDemo('wide')">{{ t('pages.mdTable.demoWide') }}</el-button>
-          <el-button size="small" text @click="pasteInput">{{ t('pages.mdTable.paste') }}</el-button>
-          <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
+          <el-button size="small" :icon="Document" @click="loadDemo('simple')">{{ t('pages.mdTable.demo') }}</el-button>
+          <el-button size="small" :icon="Document" @click="loadDemo('wide')">{{ t('pages.mdTable.demoWide') }}</el-button>
+          <el-button size="small" text :icon="DocumentCopy" @click="pasteInput">{{ t('pages.mdTable.paste') }}</el-button>
+          <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">
             {{ t('pages.mdTable.openFile') }}
           </el-button>
-          <el-button size="small" :disabled="!hasOutput" @click="saveOutput">{{ t('pages.mdTable.save') }}</el-button>
-          <el-button size="small" :disabled="!hasOutput" @click="copyText(output, t('pages.mdTable.tableLabel'))">
+          <el-button size="small" :disabled="!hasOutput" :icon="DocumentChecked" @click="saveOutput">{{ t('pages.mdTable.save') }}</el-button>
+          <el-button size="small" :disabled="!hasOutput" :icon="CopyDocument" @click="copyText(output, t('pages.mdTable.tableLabel'))">
             {{ t('pages.mdTable.copy') }}
           </el-button>
         </div>
@@ -357,7 +358,7 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
               <el-tag v-if="table.rows.length" size="small" effect="plain">
                 {{ t('pages.mdTable.rowColumnCount', { rows: table.rows.length, columns: table.columns }) }}
               </el-tag>
-              <el-button size="small" text :disabled="!input" @click="input = ''">
+              <el-button size="small" text :disabled="!input" :icon="Delete" @click="input = ''">
                 {{ t('pages.mdTable.clear') }}
               </el-button>
             </span>
@@ -396,7 +397,7 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
                 <el-radio-button value="result">{{ t('pages.mdTable.viewResult') }}</el-radio-button>
                 <el-radio-button value="preview" :disabled="!hasOutput">{{ t('pages.mdTable.viewPreview') }}</el-radio-button>
               </el-radio-group>
-              <el-button size="small" text :disabled="!hasOutput || resultView !== 'result'" @click="copyText(output, t('pages.mdTable.tableLabel'))">
+              <el-button size="small" text :disabled="!hasOutput || resultView !== 'result'" :icon="CopyDocument" @click="copyText(output, t('pages.mdTable.tableLabel'))">
                 {{ t('pages.mdTable.copy') }}
               </el-button>
             </span>

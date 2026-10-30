@@ -11,6 +11,7 @@ import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
+import { CopyDocument, Delete } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'dataformat-md-toc' })
 
@@ -182,7 +183,7 @@ function clearInput(): void {
         <template #header>
           <div class="pane-header">
             <span class="pane-title">{{ t('pages.mdToc.inputTitle') }}</span>
-            <el-button size="small" text :disabled="!input" @click="clearInput">
+            <el-button size="small" text :disabled="!input" :icon="Delete" @click="clearInput">
               {{ t('pages.mdToc.clear') }}
             </el-button>
           </div>
@@ -199,7 +200,7 @@ function clearInput(): void {
         <template #header>
           <div class="pane-header">
             <span class="pane-title">{{ t('pages.mdToc.outputTitle') }}</span>
-            <el-button size="small" type="primary" :disabled="!output" @click="copy">
+            <el-button size="small" type="primary" :disabled="!output" :icon="CopyDocument" @click="copy">
               {{ t('pages.mdToc.copy') }}
             </el-button>
           </div>

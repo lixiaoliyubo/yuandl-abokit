@@ -20,6 +20,7 @@ import {
   viteConfigDependencies,
 } from '@/utils/viteConfigTemplate'
 import type { ViteChunkKey, ViteConfigOptions } from '@/utils/viteConfigTemplate'
+import { CopyDocument, Delete, DocumentChecked, Plus, RefreshLeft } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'utility-vite-config' })
 
@@ -162,7 +163,7 @@ async function save(): Promise<void> {
       <div class="section">
         <div class="section-title">
           {{ t('pages.viteConfig.sectionProxy') }}
-          <el-button link type="primary" size="small" @click="addRule">
+          <el-button link type="primary" size="small" :icon="Plus" @click="addRule">
             {{ t('pages.viteConfig.proxyAdd') }}
           </el-button>
         </div>
@@ -195,7 +196,7 @@ async function save(): Promise<void> {
           </el-table-column>
           <el-table-column width="80" align="right">
             <template #default="{ $index }">
-              <el-button link type="danger" size="small" @click="removeRule($index)">
+              <el-button link type="danger" size="small" :icon="Delete" @click="removeRule($index)">
                 {{ t('pages.viteConfig.proxyRemove') }}
               </el-button>
             </template>
@@ -268,9 +269,9 @@ async function save(): Promise<void> {
           <span class="out-title">{{ t('pages.viteConfig.outputTitle') }}</span>
           <span class="out-hint">{{ t('pages.viteConfig.outputHint') }}</span>
           <div class="out-actions">
-            <el-button text size="small" @click="reset">{{ t('pages.viteConfig.reset') }}</el-button>
-            <el-button size="small" @click="copy">{{ t('pages.viteConfig.copy') }}</el-button>
-            <el-button type="primary" size="small" @click="save">{{ t('pages.viteConfig.save') }}</el-button>
+            <el-button text size="small" :icon="RefreshLeft" @click="reset">{{ t('pages.viteConfig.reset') }}</el-button>
+            <el-button size="small" :icon="CopyDocument" @click="copy">{{ t('pages.viteConfig.copy') }}</el-button>
+            <el-button type="primary" size="small" :icon="DocumentChecked" @click="save">{{ t('pages.viteConfig.save') }}</el-button>
           </div>
         </div>
       </template>

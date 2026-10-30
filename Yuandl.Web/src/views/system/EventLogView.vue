@@ -14,6 +14,7 @@ import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import type { EventLogEntryDto } from '@/types/host'
+import { Download, Search } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'management-event-log' })
 
@@ -228,7 +229,7 @@ onMounted(() => {
           />
           <el-checkbox v-model="sinceEnabled" size="small">{{ t('pages.eventLog.since') }}</el-checkbox>
           <span class="grow"></span>
-          <el-button size="small" type="primary" :loading="busy" :disabled="!nativeAvailable" @click="runQuery(1)">
+          <el-button size="small" type="primary" :loading="busy" :disabled="!nativeAvailable" :icon="Search" @click="runQuery(1)">
             {{ busy ? t('pages.eventLog.querying') : t('pages.eventLog.query') }}
           </el-button>
         </div>
@@ -244,8 +245,8 @@ onMounted(() => {
           <span v-if="hasResult" class="panel-actions">
             <el-button size="small" text :disabled="page <= 1" @click="gotoPage(-1)">{{ t('pages.eventLog.prevPage') }}</el-button>
             <el-button size="small" text :disabled="page >= totalPages" @click="gotoPage(1)">{{ t('pages.eventLog.nextPage') }}</el-button>
-            <el-button size="small" text @click="exportAs('csv')">{{ t('pages.eventLog.exportCsv') }}</el-button>
-            <el-button size="small" text @click="exportAs('json')">{{ t('pages.eventLog.exportJson') }}</el-button>
+            <el-button size="small" text :icon="Download" @click="exportAs('csv')">{{ t('pages.eventLog.exportCsv') }}</el-button>
+            <el-button size="small" text :icon="Download" @click="exportAs('json')">{{ t('pages.eventLog.exportJson') }}</el-button>
           </span>
         </div>
       </template>

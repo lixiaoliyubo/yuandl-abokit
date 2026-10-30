@@ -8,6 +8,7 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { pinyin } from 'pinyin-pro'
 import * as OpenCC from 'opencc-js'
+import { CopyDocument } from '@element-plus/icons-vue'
 defineOptions({ name: "string-pinyin" });
 
 const { t } = useI18n()
@@ -103,8 +104,8 @@ async function copyText(value: string): Promise<void> {
            DATA_SELECTORS）：这里显示的是**转换结果本身**，属被展示的数据，不翻译。 -->
       <div class="out mono selectable row-value">{{ pinyinOut }}</div>
       <div class="btn-row">
-        <el-button size="small" @click="copyText(pinyinOut)">{{ t('pages.pinyinConvert.copyPinyin') }}</el-button>
-        <el-button size="small" @click="copyText(convOut)">{{ t('pages.pinyinConvert.copyConverted') }}</el-button>
+        <el-button size="small" :icon="CopyDocument" @click="copyText(pinyinOut)">{{ t('pages.pinyinConvert.copyPinyin') }}</el-button>
+        <el-button size="small" :icon="CopyDocument" @click="copyText(convOut)">{{ t('pages.pinyinConvert.copyConverted') }}</el-button>
       </div>
       <el-divider />
       <div class="segmented selectable mono">

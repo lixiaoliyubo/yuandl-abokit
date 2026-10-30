@@ -5,6 +5,7 @@ import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
+import { MagicStick, Select } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-android-keytool" });
 
 /**
@@ -154,13 +155,13 @@ onMounted(async () => {
             <el-form-item :label="t('pages.androidKeytool.fields.outputPath')">
               <div class="path-row">
                 <el-input v-model="form.outputPath" />
-                <el-button @click="selectOutputPath">{{ t('pages.androidKeytool.actions.select') }}</el-button>
+                <el-button :icon="Select" @click="selectOutputPath">{{ t('pages.androidKeytool.actions.select') }}</el-button>
               </div>
             </el-form-item>
             <el-form-item :label="t('pages.androidKeytool.fields.keytoolPath')">
               <div class="path-row">
                 <el-input v-model="form.keytoolPath" :placeholder="t('pages.androidKeytool.keytoolPlaceholder')" />
-                <el-button @click="selectKeytoolPath">{{ t('pages.androidKeytool.actions.select') }}</el-button>
+                <el-button :icon="Select" @click="selectKeytoolPath">{{ t('pages.androidKeytool.actions.select') }}</el-button>
               </div>
             </el-form-item>
           </el-col>
@@ -168,7 +169,7 @@ onMounted(async () => {
 
         <div class="actions">
           <el-button @click="generateRandomPassword">{{ t('pages.androidKeytool.actions.randomPassword') }}</el-button>
-          <el-button type="primary" :loading="generating" @click="onGenerate">{{ t('pages.androidKeytool.actions.generate') }}</el-button>
+          <el-button type="primary" :loading="generating" :icon="MagicStick" @click="onGenerate">{{ t('pages.androidKeytool.actions.generate') }}</el-button>
         </div>
       </el-form>
     </el-card>

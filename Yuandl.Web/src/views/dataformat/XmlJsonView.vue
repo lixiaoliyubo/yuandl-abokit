@@ -15,6 +15,7 @@ import {
   xmlToJson,
 } from '@/utils/xmlJson'
 import { useI18n } from 'vue-i18n'
+import { CopyDocument, Delete, Document, DocumentCopy, FolderOpened } from '@element-plus/icons-vue'
 
 const { t } = useI18n()
 defineOptions({ name: "converters-xml-json" });
@@ -254,9 +255,9 @@ const dropLoad: DropLoadOptions = {
         </template>
 
         <div class="option-actions">
-          <el-button :disabled="!hasInput" @click="loadDemo">{{ t('pages.xmlJson.demo') }}</el-button>
-          <el-button :disabled="!hasOutput" @click="copyOutput">{{ t('pages.xmlJson.copy') }}</el-button>
-          <el-button :disabled="!input && !output" @click="clearAll">{{ t('pages.xmlJson.clear') }}</el-button>
+          <el-button :disabled="!hasInput" :icon="Document" @click="loadDemo">{{ t('pages.xmlJson.demo') }}</el-button>
+          <el-button :disabled="!hasOutput" :icon="CopyDocument" @click="copyOutput">{{ t('pages.xmlJson.copy') }}</el-button>
+          <el-button :disabled="!input && !output" :icon="Delete" @click="clearAll">{{ t('pages.xmlJson.clear') }}</el-button>
         </div>
       </div>
 
@@ -295,8 +296,8 @@ const dropLoad: DropLoadOptions = {
             <span class="pane-title">{{ inputTitle }}</span>
             <span class="pane-actions">
               <el-tag v-if="hasInput" size="small" effect="plain">{{ input.length }}{{ t('pages.xmlJson.charCount') }}{{ t('pages.xmlJson.chars') }}</el-tag>
-              <el-button size="small" text @click="pasteInput">{{ t('pages.xmlJson.paste') }}</el-button>
-              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">{{ t('pages.xmlJson.openFile') }}          
+              <el-button size="small" text :icon="DocumentCopy" @click="pasteInput">{{ t('pages.xmlJson.paste') }}</el-button>
+              <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">{{ t('pages.xmlJson.openFile') }}          
               </el-button>
             </span>
           </div>

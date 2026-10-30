@@ -26,6 +26,7 @@ import {
   signJwtHmac,
   type JwtParseResult,
 } from '@/utils/jwt'
+import { CopyDocument, FolderOpened, MagicStick, RefreshLeft } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'encoding-jwt-issue' })
 
@@ -375,7 +376,7 @@ watch(algorithm, (next) => {
         <div class="section">
           <div class="section-head">
             <span class="section-title">{{ t('pages.jwtIssue.headerLabel') }}</span>
-            <el-button link size="small" @click="resetHeader">{{ t('pages.jwtIssue.headerReset') }}</el-button>
+            <el-button link size="small" :icon="RefreshLeft" @click="resetHeader">{{ t('pages.jwtIssue.headerReset') }}</el-button>
           </div>
           <div class="code-wrap code-wrap-header">
             <CodeEditor v-model="headerText" language="json" />
@@ -433,10 +434,10 @@ watch(algorithm, (next) => {
             <span class="section-title">
               {{ isHmac ? t('pages.jwtIssue.secretLabel') : t('pages.jwtIssue.privateKeyLabel') }}
             </span>
-            <el-button v-if="isHmac" link size="small" @click="generateSecret">
+            <el-button v-if="isHmac" link size="small" :icon="MagicStick" @click="generateSecret">
               {{ t('pages.jwtIssue.secretGenerate') }}
             </el-button>
-            <el-button v-else link size="small" :loading="generatingKeyPair" @click="generateKeyPair">
+            <el-button v-else link size="small" :loading="generatingKeyPair" :icon="MagicStick" @click="generateKeyPair">
               {{ t('pages.jwtIssue.keyPairGenerate') }}
             </el-button>
           </div>
@@ -459,7 +460,7 @@ watch(algorithm, (next) => {
             />
             <div class="section-head public-head">
               <span class="section-title">{{ t('pages.jwtIssue.publicKeyLabel') }}</span>
-              <el-button link size="small" :disabled="!publicKey" @click="copyText(publicKey, t('pages.jwtIssue.publicKeyLabel'))">
+              <el-button link size="small" :disabled="!publicKey" :icon="CopyDocument" @click="copyText(publicKey, t('pages.jwtIssue.publicKeyLabel'))">
                 {{ t('pages.jwtIssue.publicKeyCopy') }}
               </el-button>
             </div>
@@ -479,10 +480,10 @@ watch(algorithm, (next) => {
               <el-button type="primary" size="small" :loading="signing" @click="sign">
                 {{ signing ? t('pages.jwtIssue.signing') : t('pages.jwtIssue.sign') }}
               </el-button>
-              <el-button size="small" :disabled="!token" @click="copyText(token, t('pages.jwtIssue.outputLabel'))">
+              <el-button size="small" :disabled="!token" :icon="CopyDocument" @click="copyText(token, t('pages.jwtIssue.outputLabel'))">
                 {{ t('pages.jwtIssue.copyToken') }}
               </el-button>
-              <el-button size="small" :disabled="!token" @click="openVerify">
+              <el-button size="small" :disabled="!token" :icon="FolderOpened" @click="openVerify">
                 {{ t('pages.jwtIssue.openVerify') }}
               </el-button>
             </div>

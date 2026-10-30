@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { formatXml, type XmlIndentMode } from '@/utils/format'
+import { CopyDocument, Delete, DocumentCopy, FolderOpened, Top } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-xml" });
 
 /**
@@ -159,11 +160,11 @@ function clearAll(): void {
 
         <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
         <div class="group">
-          <el-button text @click="pasteInput">{{ t('pages.xmlFormat.paste') }}</el-button>
-          <el-button text :disabled="!fileBridgeAvailable" @click="openFile">{{ t('pages.xmlFormat.openFile') }}</el-button>
-          <el-button text :disabled="!output" @click="copyOutput">{{ t('pages.xmlFormat.copyResult') }}</el-button>
-          <el-button text :disabled="!output" @click="useOutputAsInput">{{ t('pages.xmlFormat.resultToInput') }}</el-button>
-          <el-button text :disabled="!input && !output" @click="clearAll">{{ t('pages.xmlFormat.clear') }}</el-button>
+          <el-button text :icon="DocumentCopy" @click="pasteInput">{{ t('pages.xmlFormat.paste') }}</el-button>
+          <el-button text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">{{ t('pages.xmlFormat.openFile') }}</el-button>
+          <el-button text :disabled="!output" :icon="CopyDocument" @click="copyOutput">{{ t('pages.xmlFormat.copyResult') }}</el-button>
+          <el-button text :disabled="!output" :icon="Top" @click="useOutputAsInput">{{ t('pages.xmlFormat.resultToInput') }}</el-button>
+          <el-button text :disabled="!input && !output" :icon="Delete" @click="clearAll">{{ t('pages.xmlFormat.clear') }}</el-button>
         </div>
       </div>
     </el-card>

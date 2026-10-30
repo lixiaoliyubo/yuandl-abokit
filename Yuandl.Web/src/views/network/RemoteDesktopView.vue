@@ -3,7 +3,7 @@
 import { formatHostError } from '@/api/bridge'
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Delete, Edit, Position } from '@element-plus/icons-vue'
+import { Delete, DocumentChecked, Download, Edit, Plus, Position, Upload } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
 import type { RdpConnectionDto, RdpConnectionGroupDto } from '@/types/host'
@@ -487,16 +487,17 @@ onMounted(() => {
   <div class="remote-desktop">
     <el-card shadow="never">
       <div class="toolbar">
-        <el-button type="primary" @click="openAdd">{{ t('pages.remoteDesktop.addConnection') }}</el-button>
-        <el-button @click="openAddGroup">{{ t('pages.remoteDesktop.addGroup') }}</el-button>
+        <el-button type="primary" :icon="Plus" @click="openAdd">{{ t('pages.remoteDesktop.addConnection') }}</el-button>
+        <el-button :icon="Plus" @click="openAddGroup">{{ t('pages.remoteDesktop.addGroup') }}</el-button>
         <el-button
           type="danger"
           :disabled="selectedConnections.length === 0"
+          :icon="Delete"
           @click="deleteSelected"
         >{{ t('pages.remoteDesktop.batchDelete') }}{{ selectedConnections.length > 0 ? `（${selectedConnections.length}）` : '' }}
         </el-button>
-        <el-button @click="exportConnections">{{ t('pages.remoteDesktop.export') }}</el-button>
-        <el-button @click="importConnections">{{ t('pages.remoteDesktop.import') }}</el-button>
+        <el-button :icon="Download" @click="exportConnections">{{ t('pages.remoteDesktop.export') }}</el-button>
+        <el-button :icon="Upload" @click="importConnections">{{ t('pages.remoteDesktop.import') }}</el-button>
         <el-input v-model="keyword" :placeholder="t('pages.remoteDesktop.searchPlaceholder')" clearable class="search" />
       </div>
     </el-card>
@@ -532,7 +533,7 @@ onMounted(() => {
               ↓
             </el-button>
             <el-button size="small" text @click.stop="openRenameGroup(g)">{{ t('pages.remoteDesktop.rename') }}</el-button>
-            <el-button size="small" text type="danger" @click.stop="deleteGroup(g)">{{ t('pages.remoteDesktop.delete') }}</el-button>
+            <el-button size="small" text type="danger" :icon="Delete" @click.stop="deleteGroup(g)">{{ t('pages.remoteDesktop.delete') }}</el-button>
           </span>
         </div>
         <el-empty v-if="groups.length === 0" :image-size="40" :description="t('pages.remoteDesktop.noGroups')" />
@@ -605,7 +606,7 @@ onMounted(() => {
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">{{ t('pages.remoteDesktop.cancel') }}</el-button>
-        <el-button type="primary" @click="saveConnection">{{ t('pages.remoteDesktop.save') }}</el-button>
+        <el-button type="primary" :icon="DocumentChecked" @click="saveConnection">{{ t('pages.remoteDesktop.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -617,7 +618,7 @@ onMounted(() => {
       </el-form>
       <template #footer>
         <el-button @click="groupDialogVisible = false">{{ t('pages.remoteDesktop.cancel') }}</el-button>
-        <el-button type="primary" @click="saveGroup">{{ t('pages.remoteDesktop.save') }}</el-button>
+        <el-button type="primary" :icon="DocumentChecked" @click="saveGroup">{{ t('pages.remoteDesktop.save') }}</el-button>
       </template>
     </el-dialog>
   </div>

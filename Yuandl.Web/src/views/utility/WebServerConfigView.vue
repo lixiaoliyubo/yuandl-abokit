@@ -13,6 +13,7 @@ import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi } from '@/api/host'
 import type { WebServerDetectDto, WebServerValidateResultDto } from '@/types/host'
+import { CircleCheck, DocumentChecked } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'utility-web-server-config' })
 
@@ -300,10 +301,10 @@ async function saveConfig(): Promise<void> {
         <template #header>
           <div class="toolbar">
             <span class="panel-title">{{ t('pages.webServerConfig.outputTitle') }}</span>
-            <el-button size="small" type="primary" :loading="validating" @click="validate">
+            <el-button size="small" type="primary" :loading="validating" :icon="CircleCheck" @click="validate">
               {{ validating ? t('pages.webServerConfig.validating') : t('pages.webServerConfig.validate') }}
             </el-button>
-            <el-button size="small" @click="saveConfig">{{ t('pages.webServerConfig.save') }}</el-button>
+            <el-button size="small" :icon="DocumentChecked" @click="saveConfig">{{ t('pages.webServerConfig.save') }}</el-button>
           </div>
         </template>
 

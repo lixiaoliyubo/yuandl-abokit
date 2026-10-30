@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { ElMessage, ElInput } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { parseRegexPattern, generateCode, findAllMatches, buildRegexFlags, COMMON_PATTERNS, type RegexTreeNode } from '@/utils/regexMatch'
+import { MagicStick, RefreshLeft } from '@element-plus/icons-vue'
 defineOptions({ name: "string-regex" });
 
 /**
@@ -262,9 +263,9 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = con
         <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
         <el-button @click="doMatch">{{ t('pages.regexMatch.match') }}</el-button>
         <el-button @click="doReplace">{{ t('pages.regexMatch.matchAll') }}</el-button>
-        <el-button @click="doReset">{{ t('pages.regexMatch.reset') }}</el-button>
+        <el-button :icon="RefreshLeft" @click="doReset">{{ t('pages.regexMatch.reset') }}</el-button>
         <el-dropdown @command="onGenerateCode">
-          <el-button>{{ t('pages.regexMatch.generateCode') }}<el-icon class="el-icon--right"><arrow-down /></el-icon></el-button>
+          <el-button :icon="MagicStick">{{ t('pages.regexMatch.generateCode') }}<el-icon class="el-icon--right"><arrow-down /></el-icon></el-button>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item command="js">js</el-dropdown-item>

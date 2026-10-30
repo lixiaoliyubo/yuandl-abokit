@@ -14,6 +14,7 @@ import { onHostEvent, formatHostError } from "@/api/bridge";
 import { HostCallError } from "@/api/bridge";
 import type { FFmpegJobDto, FFmpegJobStatus } from "@/types/host";
 import { usePageLoading } from '@/composables/usePageLoading'
+import { FolderOpened, VideoPause } from '@element-plus/icons-vue'
 defineOptions({ name: "converters-ffmpeg" });
 
 /**
@@ -469,7 +470,7 @@ onUnmounted(() => {
           class="path-input"
           aria-labelledby="yd-input-folder-label"
         />
-        <el-button @click="onPickInputFolder">{{
+        <el-button :icon="FolderOpened" @click="onPickInputFolder">{{
           t("pages.fFConverter.btnPickFolder")
         }}</el-button>
       </div>
@@ -489,7 +490,7 @@ onUnmounted(() => {
           class="path-input"
           aria-labelledby="yd-output-folder-label"
         />
-        <el-button @click="onPickOutputFolder">{{
+        <el-button :icon="FolderOpened" @click="onPickOutputFolder">{{
           t("pages.fFConverter.btnPickFolder")
         }}</el-button>
       </div>
@@ -531,6 +532,7 @@ onUnmounted(() => {
           :plain="running"
           :disabled="!running && startDisabled"
           class="start-button"
+          :icon="VideoPause"
           @click="onStartOrStop"
         >
           {{
@@ -581,7 +583,7 @@ onUnmounted(() => {
             })
           }}
         </span>
-        <el-button link :disabled="!outputFolder" @click="onOpenOutputFolder">{{
+        <el-button link :disabled="!outputFolder" :icon="FolderOpened" @click="onOpenOutputFolder">{{
           t("pages.fFConverter.btnOpenOutput")
         }}</el-button>
       </div>

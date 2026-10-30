@@ -19,6 +19,7 @@ import {
   type InputMode,
   type UrlEncodeStyle,
 } from '@/utils/charCode'
+import { CopyDocument, Delete, Document, Promotion } from '@element-plus/icons-vue'
 defineOptions({ name: "encoding-char-code" });
 
 /**
@@ -252,7 +253,7 @@ function onDropLoad(content: string): void {
             </el-option>
           </el-select>
           <el-checkbox v-model="onlyNonAscii">{{ t('pages.charCode.onlyNonAscii') }}</el-checkbox>
-          <el-button size="small" text @click="loadDemo">{{ t('pages.charCode.sample') }}</el-button>
+          <el-button size="small" text :icon="Document" @click="loadDemo">{{ t('pages.charCode.sample') }}</el-button>
         </template>
       </div>
     </el-card>
@@ -350,6 +351,7 @@ function onDropLoad(content: string): void {
               <el-button
                 size="small"
                 text
+                :icon="CopyDocument"
                 @click.stop="copyText(rowDump(entry), t('pages.charCode.labels.row'))"
               >
                 {{ t('pages.charCode.copyRow') }}
@@ -397,7 +399,7 @@ function onDropLoad(content: string): void {
               <span class="col-label">
                 {{ inputMode === 'text' ? t('pages.charCode.labelRawText') : t('pages.charCode.labelEscapeString') }}
               </span>
-              <el-button size="small" text @click="escapeInput = ''">{{ t('pages.charCode.clear') }}</el-button>
+              <el-button size="small" text :icon="Delete" @click="escapeInput = ''">{{ t('pages.charCode.clear') }}</el-button>
             </div>
             <el-input
               v-model="escapeInput"
@@ -426,6 +428,7 @@ function onDropLoad(content: string): void {
                   size="small"
                   text
                   :disabled="!escapeOutput"
+                  :icon="CopyDocument"
                   @click="copyText(escapeOutput, t('pages.charCode.labels.result'))"
                 >
                   {{ t('pages.charCode.copy') }}
@@ -435,6 +438,7 @@ function onDropLoad(content: string): void {
                   size="small"
                   text
                   :disabled="!escapeOutput"
+                  :icon="Promotion"
                   @click="useResultAsInput"
                 >
                   {{ t('pages.charCode.sendToRestore') }}
@@ -459,7 +463,7 @@ function onDropLoad(content: string): void {
           <div class="card-header">
             <span class="card-title">{{ t('pages.charCode.codePointTitle') }}</span>
             <span class="card-actions">
-              <el-button size="small" text @click="codePointInput = ''">{{ t('pages.charCode.clear') }}</el-button>
+              <el-button size="small" text :icon="Delete" @click="codePointInput = ''">{{ t('pages.charCode.clear') }}</el-button>
             </span>
           </div>
         </template>
@@ -477,6 +481,7 @@ function onDropLoad(content: string): void {
               size="small"
               text
               :disabled="!codePointResult"
+              :icon="CopyDocument"
               @click="copyText(codePointResult, t('pages.charCode.labels.text'))"
             >
               {{ t('pages.charCode.copy') }}

@@ -13,6 +13,7 @@ import {
   type HtmlIssue,
   type HtmlIssueKind,
 } from '@/utils/htmlFormat'
+import { CopyDocument, Delete, DocumentCopy, FolderOpened, Top } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-html" });
 
 /**
@@ -208,11 +209,11 @@ function clearAll(): void {
         </div>
 
         <div class="group">
-          <el-button text @click="pasteInput">{{ t('pages.htmlFormat.paste') }}</el-button>
-          <el-button text :disabled="!fileBridgeAvailable" @click="openFile">{{ t('pages.htmlFormat.openFile') }}</el-button>
-          <el-button text :disabled="!output" @click="copyOutput">{{ t('pages.htmlFormat.copyResult') }}</el-button>
-          <el-button text :disabled="!output" @click="useOutputAsInput">{{ t('pages.htmlFormat.resultToInput') }}</el-button>
-          <el-button text :disabled="!input && !output" @click="clearAll">{{ t('pages.htmlFormat.clear') }}</el-button>
+          <el-button text :icon="DocumentCopy" @click="pasteInput">{{ t('pages.htmlFormat.paste') }}</el-button>
+          <el-button text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">{{ t('pages.htmlFormat.openFile') }}</el-button>
+          <el-button text :disabled="!output" :icon="CopyDocument" @click="copyOutput">{{ t('pages.htmlFormat.copyResult') }}</el-button>
+          <el-button text :disabled="!output" :icon="Top" @click="useOutputAsInput">{{ t('pages.htmlFormat.resultToInput') }}</el-button>
+          <el-button text :disabled="!input && !output" :icon="Delete" @click="clearAll">{{ t('pages.htmlFormat.clear') }}</el-button>
         </div>
       </div>
     </el-card>

@@ -16,6 +16,7 @@ import type { JsonSchema } from '@/utils/jsonSchema'
 import { DEMO_SCHEMA } from '@/utils/jsonSchema'
 import { buildModel, schemaToForm } from '@/utils/schemaToForm'
 import type { FormConfig, FormFieldConfig, FormMessages } from '@/utils/schemaToForm'
+import { CircleCheck, CopyDocument, Document, MagicStick, RefreshLeft } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'converters-schema-form' })
 
@@ -201,8 +202,8 @@ function dateFormat(field: FormFieldConfig): string {
             <el-option :label="t('pages.schemaForm.col2')" :value="2" />
             <el-option :label="t('pages.schemaForm.col3')" :value="3" />
           </el-select>
-          <el-button size="small" @click="loadDemo">{{ t('pages.schemaForm.demo') }}</el-button>
-          <el-button size="small" type="primary" @click="generate">
+          <el-button size="small" :icon="Document" @click="loadDemo">{{ t('pages.schemaForm.demo') }}</el-button>
+          <el-button size="small" type="primary" :icon="MagicStick" @click="generate">
             {{ t('pages.schemaForm.generate') }}
           </el-button>
         </div>
@@ -236,13 +237,13 @@ function dateFormat(field: FormFieldConfig): string {
           </span>
 
           <div class="head-actions">
-            <el-button size="small" :disabled="!config" @click="resetPreview">
+            <el-button size="small" :disabled="!config" :icon="RefreshLeft" @click="resetPreview">
               {{ t('pages.schemaForm.reset') }}
             </el-button>
-            <el-button size="small" :disabled="!config" @click="validatePreview">
+            <el-button size="small" :disabled="!config" :icon="CircleCheck" @click="validatePreview">
               {{ t('pages.schemaForm.validate') }}
             </el-button>
-            <el-button size="small" type="primary" :disabled="!configText" @click="copyConfig">
+            <el-button size="small" type="primary" :disabled="!configText" :icon="CopyDocument" @click="copyConfig">
               {{ t('pages.schemaForm.copy') }}
             </el-button>
           </div>

@@ -18,6 +18,7 @@ import {
   type BuildOptions,
   type QueryPair,
 } from '@/utils/urlParser'
+import { CopyDocument, Delete, DocumentCopy, FolderOpened, Plus, Sort } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-url-parser" });
 
 /**
@@ -275,11 +276,11 @@ function setHost(value: string): void {
       <div class="block-header">
         <span class="block-title">{{ t('pages.urlParser.rawUrl') }}</span>
         <span class="block-actions">
-          <el-button size="small" text @click="pasteInput">{{ t('pages.urlParser.paste') }}</el-button>
-          <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">{{
+          <el-button size="small" text :icon="DocumentCopy" @click="pasteInput">{{ t('pages.urlParser.paste') }}</el-button>
+          <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">{{
             t('pages.urlParser.openFile')
           }}</el-button>
-          <el-button size="small" text :disabled="!hasInput" @click="clearAll">{{ t('pages.urlParser.clear') }}</el-button>
+          <el-button size="small" text :disabled="!hasInput" :icon="Delete" @click="clearAll">{{ t('pages.urlParser.clear') }}</el-button>
         </span>
       </div>
 
@@ -400,11 +401,11 @@ function setHost(value: string): void {
               })
             }}</span>
             <span class="pane-actions">
-              <el-button size="small" text @click="addPair">{{ t('pages.urlParser.add') }}</el-button>
-              <el-button size="small" text :disabled="pairs.length === 0" @click="sortPairs">{{
+              <el-button size="small" text :icon="Plus" @click="addPair">{{ t('pages.urlParser.add') }}</el-button>
+              <el-button size="small" text :disabled="pairs.length === 0" :icon="Sort" @click="sortPairs">{{
                 t('pages.urlParser.sortByName')
               }}</el-button>
-              <el-button size="small" text :disabled="pairs.length === 0" @click="clearPairs">{{
+              <el-button size="small" text :disabled="pairs.length === 0" :icon="Delete" @click="clearPairs">{{
                 t('pages.urlParser.clear')
               }}</el-button>
             </span>
@@ -441,10 +442,10 @@ function setHost(value: string): void {
               class="pair-value"
               :placeholder="t('pages.urlParser.valuePlaceholder')"
             />
-            <el-button size="small" text @click="copyText(pair.value, t('pages.urlParser.valuePlaceholder'))">{{
+            <el-button size="small" text :icon="CopyDocument" @click="copyText(pair.value, t('pages.urlParser.valuePlaceholder'))">{{
               t('pages.urlParser.copyValue')
             }}</el-button>
-            <el-button size="small" text type="danger" @click="removePair(index)">{{
+            <el-button size="small" text type="danger" :icon="Delete" @click="removePair(index)">{{
               t('pages.urlParser.remove')
             }}</el-button>
           </div>
@@ -462,7 +463,7 @@ function setHost(value: string): void {
         <span class="block-title">{{ t('pages.urlParser.rebuildTitle') }}</span>
         <span class="block-actions">
           <el-checkbox v-model="options.encodePath" size="small">{{ t('pages.urlParser.encodePath') }}</el-checkbox>
-          <el-button size="small" text :disabled="!built" @click="copyText(built, 'URL')">{{
+          <el-button size="small" text :disabled="!built" :icon="CopyDocument" @click="copyText(built, 'URL')">{{
             t('pages.urlParser.copyUrl')
           }}</el-button>
         </span>

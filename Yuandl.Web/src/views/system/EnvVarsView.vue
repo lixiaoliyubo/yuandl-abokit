@@ -10,6 +10,7 @@ import type {
   HostWarning,
 } from "@/types/host";
 import { useI18n } from "vue-i18n";
+import { CopyDocument, Refresh } from '@element-plus/icons-vue';
 
 const { t, te } = useI18n();
 
@@ -610,10 +611,10 @@ async function cleanPath(): Promise<void> {
           @click="cleanPath"
           >{{ t("pages.envVars.fixAll") }}{{ cleanableCount }}）</el-button
         >
-        <el-button text size="small" :loading="loading" @click="load">{{
+        <el-button text size="small" :loading="loading" :icon="Refresh" @click="load">{{
           t("pages.envVars.reload")
         }}</el-button>
-        <el-button text size="small" @click="copyReport">{{
+        <el-button text size="small" :icon="CopyDocument" @click="copyReport">{{
           t("pages.envVars.copyReport")
         }}</el-button>
       </div>

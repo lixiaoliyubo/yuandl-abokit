@@ -27,6 +27,7 @@ import {
   normalizeLineEndings,
   type LineEndingKind,
 } from '@/utils/lineEnding'
+import { Check, CopyDocument, Delete, Document, Plus } from '@element-plus/icons-vue'
 defineOptions({ name: "encoding-fix" });
 
 /**
@@ -307,7 +308,7 @@ function onDropLoad(content: string): void {
           <el-radio-button value="hex">{{ t('pages.encodingFix.tabHex') }}</el-radio-button>
           <el-radio-button value="newline">{{ t('pages.encodingFix.tabNewline') }}</el-radio-button>
         </el-radio-group>
-        <el-button v-if="activeTab === 'repair'" size="small" text @click="loadJunkDemo">
+        <el-button v-if="activeTab === 'repair'" size="small" text :icon="Document" @click="loadJunkDemo">
           {{ t('pages.encodingFix.fillDemo') }}
         </el-button>
       </div>
@@ -335,7 +336,7 @@ function onDropLoad(content: string): void {
               <el-tag v-else-if="source" type="success" effect="plain" size="small">
                 {{ t('pages.encodingFix.mojibakeNotDetected') }}
               </el-tag>
-              <el-button size="small" text @click="clearRepair">{{ t('pages.encodingFix.clear') }}</el-button>
+              <el-button size="small" text :icon="Delete" @click="clearRepair">{{ t('pages.encodingFix.clear') }}</el-button>
             </span>
           </div>
         </template>
@@ -379,7 +380,7 @@ function onDropLoad(content: string): void {
                 <span class="cand-route mono">
                   {{ item.fromEncoding }} → {{ item.toEncoding }}
                 </span>
-                <el-button size="small" text>{{ t('pages.encodingFix.apply') }}</el-button>
+                <el-button size="small" text :icon="Check">{{ t('pages.encodingFix.apply') }}</el-button>
               </div>
               <div class="cand-preview">{{ item.text }}</div>
               <div class="cand-reason">{{ reasonText(item) }}</div>
@@ -396,6 +397,7 @@ function onDropLoad(content: string): void {
                   size="small"
                   text
                   :disabled="!appliedText"
+                  :icon="CopyDocument"
                   @click="copyText(appliedText, t('pages.encodingFix.resultTitle'))"
                 >
                   {{ t('pages.encodingFix.copy') }}
@@ -430,7 +432,7 @@ function onDropLoad(content: string): void {
           <div class="convert-col">
             <div class="col-head">
               <span class="col-label">{{ t('pages.encodingFix.convertInputLabel') }}</span>
-              <el-button size="small" text @click="convertInput = ''">{{ t('pages.encodingFix.clear') }}</el-button>
+              <el-button size="small" text :icon="Delete" @click="convertInput = ''">{{ t('pages.encodingFix.clear') }}</el-button>
             </div>
             <el-input
               v-model="convertInput"
@@ -481,6 +483,7 @@ function onDropLoad(content: string): void {
             size="small"
             text
             :disabled="!convertResult.hex"
+            :icon="CopyDocument"
             @click="copyText(convertResult.hex, t('pages.encodingFix.byteView'))"
           >
             {{ t('pages.encodingFix.copy') }}
@@ -501,8 +504,8 @@ function onDropLoad(content: string): void {
                 {{ t('pages.encodingFix.hasBom', { name: bomInfo.name }) }}
               </el-tag>
               <el-tag v-else type="success" effect="plain" size="small">{{ t('pages.encodingFix.noBom') }}</el-tag>
-              <el-button size="small" text @click="insertBom">{{ t('pages.encodingFix.addBom') }}</el-button>
-              <el-button size="small" text :disabled="!bomInfo" @click="removeBom">
+              <el-button size="small" text :icon="Plus" @click="insertBom">{{ t('pages.encodingFix.addBom') }}</el-button>
+              <el-button size="small" text :disabled="!bomInfo" :icon="Delete" @click="removeBom">
                 {{ t('pages.encodingFix.removeBom') }}
               </el-button>
             </span>
@@ -558,10 +561,10 @@ function onDropLoad(content: string): void {
           <div class="card-header">
             <span class="card-title">{{ t('pages.encodingFix.le.inputTitle') }}</span>
             <span class="card-actions">
-              <el-button size="small" text @click="loadLineEndingDemo">
+              <el-button size="small" text :icon="Document" @click="loadLineEndingDemo">
                 {{ t('pages.encodingFix.le.fillDemo') }}
               </el-button>
-              <el-button size="small" text :disabled="!leText" @click="clearLineEnding">
+              <el-button size="small" text :disabled="!leText" :icon="Delete" @click="clearLineEnding">
                 {{ t('pages.encodingFix.clear') }}
               </el-button>
             </span>
@@ -590,6 +593,7 @@ function onDropLoad(content: string): void {
             type="primary"
             size="small"
             :disabled="!leText || lePending === 0"
+            :icon="Check"
             @click="applyLineEnding"
           >
             {{ t('pages.encodingFix.le.apply') }}
@@ -598,6 +602,7 @@ function onDropLoad(content: string): void {
             size="small"
             text
             :disabled="!leText"
+            :icon="CopyDocument"
             @click="copyText(leText, t('pages.encodingFix.le.inputTitle'))"
           >
             {{ t('pages.encodingFix.copy') }}
@@ -684,6 +689,7 @@ function onDropLoad(content: string): void {
                 size="small"
                 text
                 :disabled="!hexDump"
+                :icon="CopyDocument"
                 @click="copyText(hexDump, t('pages.encodingFix.hexTitle'))"
               >
                 {{ t('pages.encodingFix.copy') }}

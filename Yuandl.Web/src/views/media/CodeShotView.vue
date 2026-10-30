@@ -7,6 +7,7 @@ import html2canvas from 'html2canvas'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { CodeLanguage } from '@/utils/codeLanguages'
+import { CopyDocument, Download } from '@element-plus/icons-vue'
 defineOptions({ name: "mediaing-code-shot" });
 
 /**
@@ -156,8 +157,8 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
           <el-option :value="3" label="3x" />
         </el-select>
         <div class="actions">
-          <el-button type="primary" :loading="exporting" @click="exportImage('download')">{{ t('pages.codeShot.exportPng') }}</el-button>
-          <el-button :loading="exporting" @click="exportImage('clipboard')">{{ t('pages.codeShot.copyToClipboard') }}</el-button>
+          <el-button type="primary" :loading="exporting" :icon="Download" @click="exportImage('download')">{{ t('pages.codeShot.exportPng') }}</el-button>
+          <el-button :loading="exporting" :icon="CopyDocument" @click="exportImage('clipboard')">{{ t('pages.codeShot.copyToClipboard') }}</el-button>
         </div>
       </div>
     </el-card>

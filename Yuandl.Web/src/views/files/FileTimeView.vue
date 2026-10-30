@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { FileTimeResultDto, FileTimeSampleDto } from '@/types/host'
+import { Check, Delete, Download, FolderOpened, View } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'files-file-time' })
 
@@ -273,8 +274,8 @@ function formatSize(bytes: number): string {
         <span class="panel-title">{{ t('pages.fileTime.title') }}</span>
         <span class="subtitle">{{ t('pages.fileTime.subtitle') }}</span>
         <div class="toolbar-actions">
-          <el-button size="small" :disabled="running" @click="preview">{{ t('pages.fileTime.preview') }}</el-button>
-          <el-button size="small" type="primary" :disabled="running || stage !== 'preview'" @click="apply">
+          <el-button size="small" :disabled="running" :icon="View" @click="preview">{{ t('pages.fileTime.preview') }}</el-button>
+          <el-button size="small" type="primary" :disabled="running || stage !== 'preview'" :icon="Check" @click="apply">
             {{ t('pages.fileTime.apply') }}
           </el-button>
         </div>
@@ -289,9 +290,9 @@ function formatSize(bytes: number): string {
             <div class="card-head">
               <span class="card-title">{{ t('pages.fileTime.pathCard') }}</span>
               <div class="head-actions">
-                <el-button size="small" text @click="pickFiles">{{ t('pages.fileTime.pickFiles') }}</el-button>
-                <el-button size="small" text @click="pickFolders">{{ t('pages.fileTime.pickFolders') }}</el-button>
-                <el-button size="small" text :disabled="paths.length === 0" @click="clearPaths">
+                <el-button size="small" text :icon="FolderOpened" @click="pickFiles">{{ t('pages.fileTime.pickFiles') }}</el-button>
+                <el-button size="small" text :icon="FolderOpened" @click="pickFolders">{{ t('pages.fileTime.pickFolders') }}</el-button>
+                <el-button size="small" text :disabled="paths.length === 0" :icon="Delete" @click="clearPaths">
                   {{ t('pages.fileTime.clear') }}
                 </el-button>
               </div>
@@ -302,7 +303,7 @@ function formatSize(bytes: number): string {
           <div v-else class="path-list">
             <div v-for="path in paths" :key="path" class="path-item">
               <span class="path-text mono" :title="path">{{ path }}</span>
-              <el-button link size="small" @click="removePath(path)">{{ t('pages.fileTime.remove') }}</el-button>
+              <el-button link size="small" :icon="Delete" @click="removePath(path)">{{ t('pages.fileTime.remove') }}</el-button>
             </div>
           </div>
 
@@ -376,7 +377,7 @@ function formatSize(bytes: number): string {
                 {{ result.dryRun ? t('pages.fileTime.tagPreview') : t('pages.fileTime.tagApplied') }}
               </el-tag>
               <div class="head-actions">
-                <el-button size="small" text :disabled="!result || result.samples.length === 0" @click="exportUndo">
+                <el-button size="small" text :disabled="!result || result.samples.length === 0" :icon="Download" @click="exportUndo">
                   {{ t('pages.fileTime.exportUndo') }}
                 </el-button>
               </div>

@@ -15,6 +15,7 @@ import { useI18n } from 'vue-i18n'
 import AiPanel from '@/components/ai/AiPanel.vue'
 import { useAiModel, useAiTask } from '@/composables/useAiTask'
 import { normalizeRegex } from '@/utils/aiFormatters'
+import { CopyDocument, Delete, FolderOpened } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'ai-regex' })
 
@@ -132,7 +133,7 @@ function openTester(): void {
         <template #header>
           <div class="bar">
             <span class="panel-title">{{ t('pages.aiRegex.requirementLabel') }}</span>
-            <el-button size="small" text @click="clear">{{ t('pages.aiPanel.clear') }}</el-button>
+            <el-button size="small" text :icon="Delete" @click="clear">{{ t('pages.aiPanel.clear') }}</el-button>
           </div>
         </template>
 
@@ -167,10 +168,10 @@ function openTester(): void {
                     {{ parsed.value.flavor }}
                   </el-tag>
                   <el-tag v-if="flags" size="small" effect="plain">{{ t('pages.aiRegex.flagsLabel') }}: {{ flags }}</el-tag>
-                  <el-button size="small" text type="primary" @click="copyPattern(`/${pattern}/${flags}`)">
+                  <el-button size="small" text type="primary" :icon="CopyDocument" @click="copyPattern(`/${pattern}/${flags}`)">
                     {{ t('pages.aiRegex.copyPattern') }}
                   </el-button>
-                  <el-button size="small" text @click="openTester">{{ t('pages.aiRegex.openTester') }}</el-button>
+                  <el-button size="small" text :icon="FolderOpened" @click="openTester">{{ t('pages.aiRegex.openTester') }}</el-button>
                 </div>
               </div>
               <pre class="pattern">/{{ pattern }}/{{ flags }}</pre>

@@ -19,6 +19,7 @@ import { hostApi, isHostAvailable } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import { detectClipboard } from '@/utils/clipboardDetect'
 import type { ClipboardHit } from '@/utils/clipboardDetect'
+import { CopyDocument, Delete, FolderOpened } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'utility-smart-paste' })
 
@@ -112,7 +113,7 @@ function clear(): void {
         <el-button type="primary" size="small" :loading="busy" @click="readClipboard">
           {{ busy ? t('pages.smartPaste.reading') : t('pages.smartPaste.readClipboard') }}
         </el-button>
-        <el-button size="small" text :disabled="text.length === 0" @click="clear">
+        <el-button size="small" text :disabled="text.length === 0" :icon="Delete" @click="clear">
           {{ t('pages.smartPaste.clear') }}
         </el-button>
         <span class="count">{{ t('pages.smartPaste.chars', { count: charCount }) }}</span>
@@ -149,7 +150,7 @@ function clear(): void {
           <div class="hit-head">
             <span class="hit-kind">{{ t(`pages.smartPaste.kind.${hit.kind}`) }}</span>
             <div class="hit-actions">
-              <el-button size="small" text @click="copy(hit)">
+              <el-button size="small" text :icon="CopyDocument" @click="copy(hit)">
                 {{ t('pages.smartPaste.copy') }}
               </el-button>
               <el-button
@@ -157,6 +158,7 @@ function clear(): void {
                 type="primary"
                 plain
                 :disabled="!hit.route"
+                :icon="FolderOpened"
                 @click="openTool(hit)"
               >
                 {{ hit.route ? t('pages.smartPaste.openTool') : t('pages.smartPaste.noTool') }}

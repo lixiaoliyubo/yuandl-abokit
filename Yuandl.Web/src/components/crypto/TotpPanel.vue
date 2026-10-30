@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { generateTotp, parseSecretInput, type TotpAccount } from '@/utils/totp'
+import { Delete, Plus } from '@element-plus/icons-vue'
 
 /**
  * TOTP 动态验证码面板（哈希生成器页 Tab）
@@ -158,7 +159,7 @@ const hasAccounts = computed(() => accounts.value.length > 0)
       <div class="add-row">
         <el-input v-model="newLabel" class="w-160" :placeholder="t('pages.hashGenerator.totp.labelPlaceholder')" />
         <el-input v-model="newSecret" class="secret-input" :placeholder="t('pages.hashGenerator.totp.secretPlaceholder')" />
-        <el-button type="primary" @click="onAdd">{{ t('pages.hashGenerator.totp.add') }}</el-button>
+        <el-button type="primary" :icon="Plus" @click="onAdd">{{ t('pages.hashGenerator.totp.add') }}</el-button>
       </div>
     </el-card>
 
@@ -192,7 +193,7 @@ const hasAccounts = computed(() => accounts.value.length > 0)
           {{ row.error ? '— —' : row.code.slice(0, 3) + ' ' + row.code.slice(3) }}
         </button>
 
-        <el-button size="small" text type="danger" @click="onRemove(row.id)">{{ t('pages.hashGenerator.totp.remove') }}</el-button>
+        <el-button size="small" text type="danger" :icon="Delete" @click="onRemove(row.id)">{{ t('pages.hashGenerator.totp.remove') }}</el-button>
       </div>
     </div>
   </div>

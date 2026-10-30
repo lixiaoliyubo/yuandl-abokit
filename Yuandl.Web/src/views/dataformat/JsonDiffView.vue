@@ -6,6 +6,7 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { diffJson, countDiffs, type DiffKind, type DiffNode } from '@/utils/jsonDiff'
 import CodeEditor from '@/components/CodeEditor.vue'
+import { Delete, Document } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-json-diff" });
 
 /**
@@ -139,8 +140,8 @@ function clearAll(): void {
         </div>
       </div>
       <div class="toolbar">
-        <el-button size="small" text @click="loadDemo">{{ t('pages.jsonDiff.sample') }}</el-button>
-        <el-button size="small" text :disabled="!oldText && !newText" @click="clearAll">
+        <el-button size="small" text :icon="Document" @click="loadDemo">{{ t('pages.jsonDiff.sample') }}</el-button>
+        <el-button size="small" text :disabled="!oldText && !newText" :icon="Delete" @click="clearAll">
           {{ t('pages.jsonDiff.clear') }}
         </el-button>
       </div>

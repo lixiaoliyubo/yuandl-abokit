@@ -17,6 +17,7 @@ import {
   type CodegenLanguage,
   type CodegenOptions,
 } from '@/utils/regexCodegen'
+import { CopyDocument, Document } from '@element-plus/icons-vue'
 defineOptions({ name: "string-regex-codegen" });
 
 /**
@@ -159,8 +160,8 @@ function copyAll(): void {
         </el-tag>
 
         <div class="bar-actions">
-          <el-button size="small" @click="loadDemo">{{ t('pages.regexCodegen.demo') }}</el-button>
-          <el-button size="small" :disabled="!pattern" @click="copyAll">{{ t('pages.regexCodegen.copyAll') }}</el-button>
+          <el-button size="small" :icon="Document" @click="loadDemo">{{ t('pages.regexCodegen.demo') }}</el-button>
+          <el-button size="small" :disabled="!pattern" :icon="CopyDocument" @click="copyAll">{{ t('pages.regexCodegen.copyAll') }}</el-button>
         </div>
       </div>
 
@@ -229,7 +230,7 @@ function copyAll(): void {
           <div class="pane-header">
             <span class="pane-title">{{ active?.label }}</span>
             <span class="pane-actions">
-              <el-button size="small" text :disabled="!active?.code" @click="copyText(active?.code ?? '')">
+              <el-button size="small" text :disabled="!active?.code" :icon="CopyDocument" @click="copyText(active?.code ?? '')">
                 {{ t('pages.regexCodegen.copy') }}
               </el-button>
             </span>

@@ -11,6 +11,7 @@ import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { GifFrameDto, GifInfoDto, GifComposeResultDto } from '@/types/host'
+import { Delete, FolderOpened, Plus, Position } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'media-gif-frames' })
 
@@ -268,7 +269,7 @@ async function reveal(path: string): Promise<void> {
       <!-- 拆帧 -->
       <div v-if="activeTab === 'split'" v-loading="inspecting || splitting" class="body">
         <div class="row">
-          <el-button size="small" type="primary" @click="pickGif">{{ t('pages.gifFrames.pickGif') }}</el-button>
+          <el-button size="small" type="primary" :icon="FolderOpened" @click="pickGif">{{ t('pages.gifFrames.pickGif') }}</el-button>
           <span class="path mono">{{ gifPath || t('pages.gifFrames.noFile') }}</span>
         </div>
 
@@ -312,7 +313,7 @@ async function reveal(path: string): Promise<void> {
         <div class="row">
           <span class="label">{{ t('pages.gifFrames.outputDir') }}</span>
           <el-input v-model="outputDirectory" size="small" class="grow" :placeholder="t('pages.gifFrames.outputDirHint')" />
-          <el-button size="small" @click="pickOutputDirectory">{{ t('pages.gifFrames.pickOutputDir') }}</el-button>
+          <el-button size="small" :icon="FolderOpened" @click="pickOutputDirectory">{{ t('pages.gifFrames.pickOutputDir') }}</el-button>
           <el-button size="small" type="primary" :disabled="!gifPath" @click="split">
             {{ splitting ? t('pages.gifFrames.splitting') : t('pages.gifFrames.split') }}
           </el-button>
@@ -320,7 +321,7 @@ async function reveal(path: string): Promise<void> {
 
         <div class="result-head">
           <span class="section-title">{{ t('pages.gifFrames.splitResult') }}</span>
-          <el-button v-if="splitDirectory" size="small" text @click="reveal(splitDirectory)">
+          <el-button v-if="splitDirectory" size="small" text :icon="FolderOpened" @click="reveal(splitDirectory)">
             {{ t('pages.gifFrames.openFolder') }}
           </el-button>
           <span v-if="splitDirectory" class="path mono">{{ splitDirectory }}</span>
@@ -339,7 +340,7 @@ async function reveal(path: string): Promise<void> {
           </el-table-column>
           <el-table-column width="90">
             <template #default="{ row }">
-              <el-button link size="small" @click="reveal(row.path)">{{ t('pages.gifFrames.reveal') }}</el-button>
+              <el-button link size="small" :icon="Position" @click="reveal(row.path)">{{ t('pages.gifFrames.reveal') }}</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -348,8 +349,8 @@ async function reveal(path: string): Promise<void> {
       <!-- 合成 -->
       <div v-else v-loading="composing" class="body">
         <div class="row">
-          <el-button size="small" type="primary" @click="addImages">{{ t('pages.gifFrames.addImages') }}</el-button>
-          <el-button size="small" :disabled="images.length === 0" @click="images = []">
+          <el-button size="small" type="primary" :icon="Plus" @click="addImages">{{ t('pages.gifFrames.addImages') }}</el-button>
+          <el-button size="small" :disabled="images.length === 0" :icon="Delete" @click="images = []">
             {{ t('pages.gifFrames.clearList') }}
           </el-button>
           <span class="hint">{{ images.length }}</span>
@@ -366,7 +367,7 @@ async function reveal(path: string): Promise<void> {
             <el-button link size="small" :disabled="index === images.length - 1" @click="move(index, 1)">
               {{ t('pages.gifFrames.moveDown') }}
             </el-button>
-            <el-button link size="small" type="danger" @click="removeAt(index)">
+            <el-button link size="small" type="danger" :icon="Delete" @click="removeAt(index)">
               {{ t('pages.gifFrames.remove') }}
             </el-button>
           </div>
@@ -375,7 +376,7 @@ async function reveal(path: string): Promise<void> {
         <div class="row">
           <span class="label">{{ t('pages.gifFrames.outputPath') }}</span>
           <el-input v-model="outputPath" size="small" class="grow" readonly />
-          <el-button size="small" @click="pickOutputPath">{{ t('pages.gifFrames.pickOutputPath') }}</el-button>
+          <el-button size="small" :icon="FolderOpened" @click="pickOutputPath">{{ t('pages.gifFrames.pickOutputPath') }}</el-button>
         </div>
 
         <div class="row">
@@ -408,7 +409,7 @@ async function reveal(path: string): Promise<void> {
             </el-tag>
             <el-tag size="small" type="info" disable-transitions>{{ formatBytes(composeResult.sizeBytes) }}</el-tag>
             <span class="path mono">{{ composeResult.path }}</span>
-            <el-button size="small" text @click="reveal(composeResult.path)">{{ t('pages.gifFrames.reveal') }}</el-button>
+            <el-button size="small" text :icon="Position" @click="reveal(composeResult.path)">{{ t('pages.gifFrames.reveal') }}</el-button>
           </div>
         </div>
       </div>

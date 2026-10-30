@@ -10,6 +10,7 @@ import type {
   OptimizeSetting,
   SystemInfo,
 } from "@/types/host";
+import { CopyDocument, Delete, DocumentChecked, FolderOpened, Refresh, Share, VideoPause, VideoPlay } from '@element-plus/icons-vue';
 defineOptions({ name: "management-wins-optimizer" });
 
 /**
@@ -689,7 +690,7 @@ onMounted(async () => {
             class="field-input"
             :placeholder="t('pages.winsOptimizer.placeholderComputerName')"
           />
-          <el-button type="primary" @click="saveComputerName">{{
+          <el-button type="primary" :icon="DocumentChecked" @click="saveComputerName">{{
             t("pages.winsOptimizer.btnSaveComputerName")
           }}</el-button>
           <span class="hint">{{
@@ -884,7 +885,7 @@ onMounted(async () => {
             </el-select>
           </div>
           <div class="actions">
-            <el-button type="primary" @click="applyNetwork('static')">{{
+            <el-button type="primary" :icon="DocumentChecked" @click="applyNetwork('static')">{{
               t("pages.winsOptimizer.btnSave")
             }}</el-button>
             <el-button @click="applyNetwork('dhcp')">{{
@@ -908,38 +909,41 @@ onMounted(async () => {
               class="share-input"
               :placeholder="t('pages.winsOptimizer.placeholderSharingFolder')"
             />
-            <el-button type="success" plain @click="pickSharingFolder">{{
+            <el-button type="success" plain :icon="FolderOpened" @click="pickSharingFolder">{{
               t("pages.winsOptimizer.btnPickFolder")
             }}</el-button>
-            <el-button type="primary" plain @click="setFolderSharing">{{
+            <el-button type="primary" plain :icon="Share" @click="setFolderSharing">{{
               t("pages.winsOptimizer.btnSetSharing")
             }}</el-button>
-            <el-button type="warning" plain @click="cancelFolderSharing">{{
+            <el-button type="warning" plain :icon="VideoPause" @click="cancelFolderSharing">{{
               t("pages.winsOptimizer.btnCancelSharing")
             }}</el-button>
           </div>
           <div class="inline-row">
-            <el-button @click="restartExplorer">{{
+            <el-button :icon="VideoPlay" @click="restartExplorer">{{
               t("pages.winsOptimizer.btnRestartExplorer")
             }}</el-button>
-            <el-button type="danger" plain @click="restartComputer">{{
+            <el-button type="danger" plain :icon="VideoPlay" @click="restartComputer">{{
               t("pages.winsOptimizer.btnRestartComputer")
             }}</el-button>
             <el-button
               type="primary"
               plain
+              :icon="FolderOpened"
               @click="openSystemTool('devmgmt')"
               >{{ t("pages.winsOptimizer.btnOpenDeviceManager") }}</el-button
             >
             <el-button
               type="primary"
               plain
+              :icon="FolderOpened"
               @click="openSystemTool('services')"
               >{{ t("pages.winsOptimizer.btnOpenServices") }}</el-button
             >
             <el-button
               type="primary"
               plain
+              :icon="FolderOpened"
               @click="openSystemTool('control')"
               >{{ t("pages.winsOptimizer.btnOpenControlPanel") }}</el-button
             >
@@ -947,6 +951,7 @@ onMounted(async () => {
               type="danger"
               plain
               :loading="isBusy"
+              :icon="Delete"
               @click="cleanSystemJunk"
               >{{ t("pages.winsOptimizer.btnCleanJunk") }}</el-button
             >
@@ -962,6 +967,7 @@ onMounted(async () => {
               type="warning"
               plain
               :loading="isLoading"
+              :icon="Refresh"
               @click="reloadAll"
               >{{ t("pages.winsOptimizer.btnReload") }}</el-button
             >
@@ -1010,6 +1016,7 @@ onMounted(async () => {
                 size="small"
                 text
                 :disabled="!systemInfo"
+                :icon="CopyDocument"
                 @click="copySystemInfo"
               >
                 {{ t("pages.winsOptimizer.btnCopyInfo") }}

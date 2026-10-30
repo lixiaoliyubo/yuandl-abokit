@@ -13,6 +13,7 @@ import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { buildWorkflow } from '@/utils/ghActionsTemplates'
 import type { PackageManager, WorkflowOptions, WorkflowTemplate } from '@/utils/ghActionsTemplates'
+import { CopyDocument, DocumentChecked } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'utility-gh-actions' })
 
@@ -207,8 +208,8 @@ async function saveYaml(): Promise<void> {
           <div class="panel-header">
             <span class="panel-title">{{ t('pages.ghActions.output') }}</span>
             <span class="panel-actions">
-              <el-button size="small" text @click="copyYaml">{{ t('pages.ghActions.copy') }}</el-button>
-              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="saveYaml">
+              <el-button size="small" text :icon="CopyDocument" @click="copyYaml">{{ t('pages.ghActions.copy') }}</el-button>
+              <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="DocumentChecked" @click="saveYaml">
                 {{ t('pages.ghActions.save') }}
               </el-button>
             </span>

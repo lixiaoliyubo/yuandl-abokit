@@ -18,6 +18,7 @@ import {
   rasterizeToPng,
   replaceExtension,
 } from '@/utils/ico'
+import { DocumentChecked, FolderOpened, Switch } from '@element-plus/icons-vue'
 defineOptions({ name: "converters-ico" });
 
 /**
@@ -333,12 +334,12 @@ onBeforeUnmount(() => {
           clearable
           @change="onPathCommit"
         />
-        <el-button type="warning" @click="onSelectImage">{{ $t('pages.icoConverter.pickImage') }}</el-button>
+        <el-button type="warning" :icon="FolderOpened" @click="onSelectImage">{{ $t('pages.icoConverter.pickImage') }}</el-button>
         <el-select v-model="selectedSize" class="ico__size" :placeholder="$t('pages.icoConverter.sizeSelect')">
           <el-option v-for="size in ICO_SIZES" :key="size" :label="`${size}x${size}`" :value="size" />
         </el-select>
-        <el-button type="primary" :loading="busy" @click="onConvert">{{ $t('pages.icoConverter.convert') }}</el-button>
-        <el-button :disabled="busy" @click="onSaveAs">{{ $t('pages.icoConverter.saveAs') }}</el-button>
+        <el-button type="primary" :loading="busy" :icon="Switch" @click="onConvert">{{ $t('pages.icoConverter.convert') }}</el-button>
+        <el-button :disabled="busy" :icon="DocumentChecked" @click="onSaveAs">{{ $t('pages.icoConverter.saveAs') }}</el-button>
       </div>
     </el-card>
 

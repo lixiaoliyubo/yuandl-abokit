@@ -21,6 +21,7 @@ import {
   stringToBase,
   type NumberBaseFormat,
 } from '@/utils/numberBase'
+import { CopyDocument, Delete, DocumentCopy } from '@element-plus/icons-vue'
 defineOptions({ name: "converters-number-base" });
 
 /**
@@ -330,7 +331,7 @@ function clearAdvanced(): void {
             <el-tag size="small" effect="plain">
               {{ t('pages.numberBase.inputBase', { name: activeBaseName }) }}
             </el-tag>
-            <el-button size="small" text @click="clearBasic">{{ t('pages.numberBase.clear') }}</el-button>
+            <el-button size="small" text :icon="Delete" @click="clearBasic">{{ t('pages.numberBase.clear') }}</el-button>
           </span>
         </div>
       </template>
@@ -339,7 +340,7 @@ function clearAdvanced(): void {
         <div v-for="field in BASIC_FIELDS" :key="field.key" class="field">
           <div class="field-head">
             <span class="field-label">{{ t(field.format.labelKey) }}</span>
-            <el-button size="small" text @click="pasteInto(field.key)">{{ t('pages.numberBase.paste') }}</el-button>
+            <el-button size="small" text :icon="DocumentCopy" @click="pasteInto(field.key)">{{ t('pages.numberBase.paste') }}</el-button>
           </div>
           <el-input
             v-model="values[field.key]"
@@ -361,7 +362,7 @@ function clearAdvanced(): void {
         <div class="panel-header">
           <span class="panel-title">{{ t('pages.numberBase.advancedTitle') }}</span>
           <span class="panel-actions">
-            <el-button size="small" text @click="clearAdvanced">{{ t('pages.numberBase.clear') }}</el-button>
+            <el-button size="small" text :icon="Delete" @click="clearAdvanced">{{ t('pages.numberBase.clear') }}</el-button>
           </span>
         </div>
       </template>
@@ -397,7 +398,7 @@ function clearAdvanced(): void {
         <div class="field">
           <div class="field-head">
             <span class="field-label">{{ t('pages.numberBase.inputLabel') }}</span>
-            <el-button size="small" text @click="pasteInto('input')">{{ t('pages.numberBase.paste') }}</el-button>
+            <el-button size="small" text :icon="DocumentCopy" @click="pasteInto('input')">{{ t('pages.numberBase.paste') }}</el-button>
           </div>
           <el-input
             v-model="advancedInput"
@@ -447,6 +448,7 @@ function clearAdvanced(): void {
                 size="small"
                 text
                 :disabled="!advancedOutput"
+                :icon="CopyDocument"
                 @click="copyText(advancedOutput)"
               >
                 {{ t('pages.numberBase.copy') }}

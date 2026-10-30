@@ -7,6 +7,7 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { gzipCompress, gzipDecompress, compressionPercentage, INVALID_GZIP } from '@/utils/gzipCodec'
+import { CopyDocument, Delete, DocumentCopy, FolderOpened, Top } from '@element-plus/icons-vue'
 defineOptions({ name: "encoding-gzip" });
 
 /**
@@ -161,8 +162,8 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
 
         <div class="option-actions">
           <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
-          <el-button text :disabled="!hasOutput" @click="useOutputAsInput">{{ t('pages.gzipCodec.resultToInput') }}</el-button>
-          <el-button text :disabled="!input && !output" @click="clearAll">{{ t('pages.gzipCodec.clear') }}</el-button>
+          <el-button text :disabled="!hasOutput" :icon="Top" @click="useOutputAsInput">{{ t('pages.gzipCodec.resultToInput') }}</el-button>
+          <el-button text :disabled="!input && !output" :icon="Delete" @click="clearAll">{{ t('pages.gzipCodec.clear') }}</el-button>
         </div>
       </div>
     </el-card>
@@ -174,8 +175,8 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
             <span class="pane-title">{{ isCompressMode ? t('pages.gzipCodec.plainText') : t('pages.gzipCodec.base64Data') }}</span>
             <span class="pane-actions">
               <el-tag v-if="hasInput" size="small" effect="plain">{{ t('pages.gzipCodec.charCount', { count: input.length }) }}</el-tag>
-              <el-button size="small" text @click="pasteInput">{{ t('pages.gzipCodec.paste') }}</el-button>
-              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
+              <el-button size="small" text :icon="DocumentCopy" @click="pasteInput">{{ t('pages.gzipCodec.paste') }}</el-button>
+              <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">
                 {{ t('pages.gzipCodec.openFile') }}
               </el-button>
             </span>
@@ -203,7 +204,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
               >
                 {{ isCompressMode ? t('pages.gzipCodec.ratioCompress') : t('pages.gzipCodec.ratioDecompress') }} {{ ratio.toFixed(2) }}%
               </el-tag>
-              <el-button size="small" text :disabled="!hasOutput" @click="copyOutput">{{ t('pages.gzipCodec.copy') }}</el-button>
+              <el-button size="small" text :disabled="!hasOutput" :icon="CopyDocument" @click="copyOutput">{{ t('pages.gzipCodec.copy') }}</el-button>
             </span>
           </div>
         </template>

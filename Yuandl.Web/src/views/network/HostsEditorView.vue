@@ -7,7 +7,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { Delete, Plus, RefreshRight } from '@element-plus/icons-vue'
+import { Check, Delete, DocumentChecked, MagicStick, Plus, RefreshRight, View } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { HostCallError } from '@/api/bridge'
 import type { HostsProfileDto, HostsReadResult } from '@/types/host'
@@ -354,7 +354,7 @@ onMounted(() => {
         </el-tag>
         <span class="dim">{{ raw?.path }}</span>
         <span class="count">{{ t('pages.hostsEditor.activeCount', { active: activeCount, total: entries.length }) }}</span>
-        <el-button type="warning" class="save-btn" @click="save">{{ t('pages.hostsEditor.saveAndFlush') }}</el-button>
+        <el-button type="warning" class="save-btn" :icon="DocumentChecked" @click="save">{{ t('pages.hostsEditor.saveAndFlush') }}</el-button>
       </div>
     </el-card>
 
@@ -398,7 +398,7 @@ onMounted(() => {
             </div>
           </el-option>
         </el-select>
-        <el-button size="default" :loading="profileBusy" @click="saveProfile">
+        <el-button size="default" :loading="profileBusy" :icon="DocumentChecked" @click="saveProfile">
           {{ t('pages.hostsEditor.profileSave') }}
         </el-button>
         <el-button
@@ -406,6 +406,7 @@ onMounted(() => {
           plain
           :disabled="!profileId"
           :loading="profileBusy"
+          :icon="Check"
           @click="applyProfile"
         >
           {{ t('pages.hostsEditor.profileApply') }}
@@ -413,6 +414,7 @@ onMounted(() => {
         <el-button
           :disabled="!profileId"
           :loading="previewBusy"
+          :icon="View"
           @click="previewProfile"
         >
           {{ t('pages.hostsEditor.profilePreview') }}
@@ -501,13 +503,13 @@ onMounted(() => {
       <template #header>
         <div class="head">
           <span>{{ t('pages.hostsEditor.rawHeader') }}</span>
-          <el-button size="small" @click="load(); parseHosts(raw?.content ?? '')">{{ t('pages.hostsEditor.rebuildFromRaw') }}</el-button>
+          <el-button size="small" :icon="MagicStick" @click="load(); parseHosts(raw?.content ?? '')">{{ t('pages.hostsEditor.rebuildFromRaw') }}</el-button>
         </div>
       </template>
       <el-input v-if="raw" v-model="raw.content" type="textarea" :rows="14" class="mono" spellcheck="false" />
       <el-skeleton v-else :rows="6" animated />
       <div v-if="raw" class="save-raw">
-        <el-button type="warning" size="small" @click="save">{{ t('pages.hostsEditor.saveRaw') }}</el-button>
+        <el-button type="warning" size="small" :icon="DocumentChecked" @click="save">{{ t('pages.hostsEditor.saveRaw') }}</el-button>
         <span class="dim">{{ t('pages.hostsEditor.rawHint') }}</span>
       </div>
     </el-card>

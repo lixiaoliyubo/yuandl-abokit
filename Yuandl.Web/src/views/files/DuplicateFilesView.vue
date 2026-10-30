@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { HostMessageNames } from "@/api/messages";
 import { onHostEvent, formatHostError } from "@/api/bridge";
-import { FolderOpened } from "@element-plus/icons-vue";
+import { Check, CopyDocument, Delete, Expand, FolderOpened, VideoPause } from "@element-plus/icons-vue";
 import type {
   DuplicateGroup,
   DuplicateOutcome,
@@ -442,13 +442,14 @@ function copyPaths(): void {
             ><el-icon><span>📁</span></el-icon></template
           >
         </el-input>
-        <el-button @click="pickFolder">{{
+        <el-button :icon="FolderOpened" @click="pickFolder">{{
           t("pages.duplicateFiles.pickFolder")
         }}</el-button>
         <!-- 🔴 开始/停止二选一：同一按钮二态 —— 空闲主色「开始扫描」，运行中红色「停止」 -->
         <el-button
           :type="scanning ? 'danger' : 'primary'"
           :loading="stopping"
+          :icon="VideoPause"
           @click="scanning ? stopScan() : startScan()"
           >{{
             scanning
@@ -629,13 +630,14 @@ function copyPaths(): void {
         </el-select>
         <span class="selection-hint">{{ selectionHint }}</span>
         <div class="toolbar-actions">
-          <el-button text size="small" @click="selectAllButKeep">{{
+          <el-button text size="small" :icon="FolderOpened" @click="selectAllButKeep">{{
             t("pages.duplicateFiles.selectAllButKeep")
           }}</el-button>
           <el-button
             text
             size="small"
             :disabled="selected.size === 0"
+            :icon="Delete"
             @click="clearSelection"
             >{{ t("pages.duplicateFiles.clearSelection") }}</el-button
           >
@@ -643,6 +645,7 @@ function copyPaths(): void {
             text
             size="small"
             :disabled="selected.size === 0"
+            :icon="CopyDocument"
             @click="copyPaths"
             >{{ t("pages.duplicateFiles.copyPaths") }}</el-button
           >
@@ -650,6 +653,7 @@ function copyPaths(): void {
             type="danger"
             size="small"
             :disabled="selected.size === 0"
+            :icon="Check"
             @click="removeSelected"
           >
             {{
@@ -688,7 +692,7 @@ function copyPaths(): void {
               })
             }}</span>
             <span class="group-modified">{{ group.modified }}</span>
-            <el-button text size="small" @click="toggleExpand(group.hash)">
+            <el-button text size="small" :icon="Expand" @click="toggleExpand(group.hash)">
               {{
                 expanded.has(group.hash)
                   ? t("pages.duplicateFiles.collapse")

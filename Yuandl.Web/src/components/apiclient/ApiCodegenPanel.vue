@@ -9,6 +9,7 @@ import {
   type CodeLanguage,
   type EffectiveRequest,
 } from '@/utils/apiClient/codegen'
+import { CopyDocument } from '@element-plus/icons-vue'
 
 /**
  * 代码片段面板（清单 ①.10）
@@ -83,7 +84,7 @@ async function copy(): Promise<void> {
         </el-radio-button>
       </el-radio-group>
 
-      <el-button link size="small" :disabled="!code" @click="copy">{{
+      <el-button link size="small" :disabled="!code" :icon="CopyDocument" @click="copy">{{
         t('pages.apiClientCodegen.btnCopy')
       }}</el-button>
     </div>

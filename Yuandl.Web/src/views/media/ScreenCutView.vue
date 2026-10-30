@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { HostCallError, hostApi, isDomainAvailable } from '@/api/host'
 import { HostMessageNames, type ScreenCutDonePayload } from '@/api/messages'
 import { onHostEvent, formatHostError } from '@/api/bridge'
+import { DocumentChecked, FolderOpened, VideoPlay } from '@element-plus/icons-vue'
 defineOptions({ name: "mediaing-screencut" });
 
 /**
@@ -255,9 +256,9 @@ onUnmounted(() => {
     <!-- 底部按钮（旧 80px 行）：OCR 识别按钮已随 PaddleOCRSharp 裁掉；
          右侧文本区已按用户授权整段移除（只做截图） -->
     <div class="screencut-actions">
-      <el-button type="warning" :loading="imageLoading" @click="onSelectImage">{{ t('pages.screenCut.pickFile') }}</el-button>
-      <el-button type="danger" @click="onSaveImage">{{ t('pages.screenCut.saveFile') }}</el-button>
-      <el-button type="primary" :loading="beginPending" @click="onStartScreenCut">{{ t('pages.screenCut.start') }}</el-button>
+      <el-button type="warning" :loading="imageLoading" :icon="FolderOpened" @click="onSelectImage">{{ t('pages.screenCut.pickFile') }}</el-button>
+      <el-button type="danger" :icon="DocumentChecked" @click="onSaveImage">{{ t('pages.screenCut.saveFile') }}</el-button>
+      <el-button type="primary" :loading="beginPending" :icon="VideoPlay" @click="onStartScreenCut">{{ t('pages.screenCut.start') }}</el-button>
     </div>
   </div>
 </template>

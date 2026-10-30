@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { WarningFilled } from '@element-plus/icons-vue'
+import { Check, Connection, Delete, FolderOpened, Plus, Promotion, VideoPause, WarningFilled } from '@element-plus/icons-vue'
 import { hostApi } from '@/api/host'
 import { extractDropFiles, hasDropFiles, resolveDroppedFilePaths } from '@/api/drop'
 import { mimeForExtension } from '@/utils/mimeType'
@@ -514,14 +514,14 @@ function pickClientCertFile(): void {
         <el-icon class="url-warn"><WarningFilled /></el-icon>
       </el-tooltip>
 
-      <el-button v-if="!isWebSocket" class="send-btn" type="primary" :loading="sending" @click="emit('send')">
+      <el-button v-if="!isWebSocket" class="send-btn" type="primary" :loading="sending" :icon="Promotion" @click="emit('send')">
         {{ sending ? t('pages.apiClientRequest.btnSending') : t('pages.apiClientRequest.btnSend') }}
       </el-button>
-      <el-button v-else :type="wsConnected ? 'danger' : 'primary'" @click="emit('ws-toggle')">
+      <el-button v-else :type="wsConnected ? 'danger' : 'primary'" :icon="Connection" @click="emit('ws-toggle')">
         {{ wsConnected ? t('pages.apiClientRequest.btnDisconnect') : t('pages.apiClientRequest.btnConnect') }}
       </el-button>
 
-      <el-button v-if="sending" @click="emit('cancel')">{{ t('pages.apiClientRequest.btnStop') }}</el-button>
+      <el-button v-if="sending" :icon="VideoPause" @click="emit('cancel')">{{ t('pages.apiClientRequest.btnStop') }}</el-button>
     </div>
 
     <div class="url-meta">
@@ -559,7 +559,7 @@ function pickClientCertFile(): void {
               >
                 {{ t('pages.apiClientRequest.selectAll') }}
               </el-checkbox>
-              <el-button size="small" link type="primary" @click="addRow('params')">{{
+              <el-button size="small" link type="primary" :icon="Plus" @click="addRow('params')">{{
                 t('pages.apiClientRequest.btnAddRow')
               }}</el-button>
             </div>
@@ -584,7 +584,7 @@ function pickClientCertFile(): void {
                   :placeholder="t('pages.apiClientRequest.placeholderDescription')"
                   @input="emit('dirty')"
                 />
-                <el-button link type="danger" @click="removeRow('params', index)">{{
+                <el-button link type="danger" :icon="Delete" @click="removeRow('params', index)">{{
                   t('pages.apiClientRequest.btnDelete')
                 }}</el-button>
               </div>
@@ -603,7 +603,7 @@ function pickClientCertFile(): void {
               }}<code>{{ t('pages.apiClientRequest.bulkEditFormat') }}</code
               >{{ t('pages.apiClientRequest.bulkEditTitleEnd') }}
             </span>
-            <el-button link size="small" type="primary" @click="applyBulkEdit">{{
+            <el-button link size="small" type="primary" :icon="Check" @click="applyBulkEdit">{{
               t('pages.apiClientRequest.btnApply')
             }}</el-button>
             <el-button link size="small" @click="bulkEdit = false">{{
@@ -647,7 +647,7 @@ function pickClientCertFile(): void {
           <div class="grid-head">
             <el-input v-model="request.contentType" size="small" class="content-type" placeholder="Content-Type" @input="emit('dirty')" />
             <el-dropdown v-if="variables.length > 0" trigger="click" @command="(name: string) => insertVariable(name, 'raw')">
-              <el-button link type="primary" size="small">{{
+              <el-button link type="primary" size="small" :icon="Plus">{{
                 t('pages.apiClientRequest.btnInsertVariable')
               }}</el-button>
               <template #dropdown>
@@ -680,7 +680,7 @@ function pickClientCertFile(): void {
             >
               {{ t('pages.apiClientRequest.selectAll') }}
             </el-checkbox>
-            <el-button size="small" link type="primary" @click="addRow('formData')">{{
+            <el-button size="small" link type="primary" :icon="Plus" @click="addRow('formData')">{{
               t('pages.apiClientRequest.btnAddRow')
             }}</el-button>
           </div>
@@ -708,7 +708,7 @@ function pickClientCertFile(): void {
                 "
                 @input="emit('dirty')"
               />
-              <el-button v-if="row.valueType === 2" size="small" @click="pickFormDataFile(index)">{{
+              <el-button v-if="row.valueType === 2" size="small" :icon="FolderOpened" @click="pickFormDataFile(index)">{{
                 t('pages.apiClientRequest.btnPick')
               }}</el-button>
               <el-input
@@ -717,7 +717,7 @@ function pickClientCertFile(): void {
                 :placeholder="t('pages.apiClientRequest.placeholderDescription')"
                 @input="emit('dirty')"
               />
-              <el-button link type="danger" @click="removeRow('formData', index)">{{
+              <el-button link type="danger" :icon="Delete" @click="removeRow('formData', index)">{{
                 t('pages.apiClientRequest.btnDelete')
               }}</el-button>
             </div>
@@ -739,7 +739,7 @@ function pickClientCertFile(): void {
             >
               {{ t('pages.apiClientRequest.selectAll') }}
             </el-checkbox>
-            <el-button size="small" link type="primary" @click="addRow('xFormData')">{{
+            <el-button size="small" link type="primary" :icon="Plus" @click="addRow('xFormData')">{{
               t('pages.apiClientRequest.btnAddRow')
             }}</el-button>
           </div>
@@ -764,7 +764,7 @@ function pickClientCertFile(): void {
                 :placeholder="t('pages.apiClientRequest.placeholderDescription')"
                 @input="emit('dirty')"
               />
-              <el-button link type="danger" @click="removeRow('xFormData', index)">{{
+              <el-button link type="danger" :icon="Delete" @click="removeRow('xFormData', index)">{{
                 t('pages.apiClientRequest.btnDelete')
               }}</el-button>
             </div>
@@ -788,7 +788,7 @@ function pickClientCertFile(): void {
           >
             <div v-if="!request.binaryFile" class="dropzone__empty">
               <p>{{ t('pages.apiClientRequest.dropzoneHint') }}</p>
-              <el-button size="small" @click="pickFileInto({ get value() { return request!.binaryFile }, set value(v: string) { request!.binaryFile = v; emit('dirty') } })">
+              <el-button size="small" :icon="FolderOpened" @click="pickFileInto({ get value() { return request!.binaryFile }, set value(v: string) { request!.binaryFile = v; emit('dirty') } })">
                 {{ t('pages.apiClientRequest.dropzonePick') }}
               </el-button>
               <p class="dropzone__hint">{{ t('pages.apiClientRequest.dropzoneLimit') }}</p>
@@ -797,7 +797,7 @@ function pickClientCertFile(): void {
               <el-icon><Document /></el-icon>
               <span class="mono file-path">{{ request.binaryFile }}</span>
               <el-tag size="small" type="info">{{ binaryContentType }}</el-tag>
-              <el-button size="small" link type="danger" @click="clearBinary">{{
+              <el-button size="small" link type="danger" :icon="Delete" @click="clearBinary">{{
                 t('pages.apiClientRequest.btnClear')
               }}</el-button>
             </div>
@@ -817,12 +817,13 @@ function pickClientCertFile(): void {
             >
               {{ t('pages.apiClientRequest.selectAll') }}
             </el-checkbox>
-            <el-button size="small" link type="primary" @click="addRow('headers')">{{
+            <el-button size="small" link type="primary" :icon="Plus" @click="addRow('headers')">{{
               t('pages.apiClientRequest.btnAddRow')
             }}</el-button>
             <el-button
               size="small"
               link
+              :icon="Delete"
               @click="request.headers = []; emit('dirty')"
             >
               {{ t('pages.apiClientRequest.btnClearAll') }}
@@ -849,7 +850,7 @@ function pickClientCertFile(): void {
                 :placeholder="t('pages.apiClientRequest.placeholderDescription')"
                 @input="emit('dirty')"
               />
-              <el-button link type="danger" @click="removeRow('headers', index)">{{
+              <el-button link type="danger" :icon="Delete" @click="removeRow('headers', index)">{{
                 t('pages.apiClientRequest.btnDelete')
               }}</el-button>
             </div>
@@ -944,6 +945,7 @@ function pickClientCertFile(): void {
               size="small"
               link
               type="primary"
+              :icon="Plus"
               @click="request.vars.push({ name: '', value: '', type: 'string', enabled: true }); emit('dirty')"
             >
               {{ t('pages.apiClientRequest.btnAdd') }}
@@ -970,7 +972,7 @@ function pickClientCertFile(): void {
                 :placeholder="t('pages.apiClientRequest.placeholderValue')"
                 @input="emit('dirty')"
               />
-              <el-button link type="danger" @click="request.vars.splice(index, 1); emit('dirty')">{{
+              <el-button link type="danger" :icon="Delete" @click="request.vars.splice(index, 1); emit('dirty')">{{
                 t('pages.apiClientRequest.btnDelete')
               }}</el-button>
             </div>
@@ -1041,7 +1043,7 @@ function pickClientCertFile(): void {
             <span>{{ t('pages.apiClientRequest.optCaCert') }}</span>
             <div class="field-row">
               <el-input v-model="request.options.caCertificatePath" size="small" readonly />
-              <el-button size="small" @click="pickCaFile">{{
+              <el-button size="small" :icon="FolderOpened" @click="pickCaFile">{{
                 t('pages.apiClientRequest.btnPick')
               }}</el-button>
             </div>
@@ -1050,7 +1052,7 @@ function pickClientCertFile(): void {
             <span>{{ t('pages.apiClientRequest.optClientCert') }}</span>
             <div class="field-row">
               <el-input v-model="request.options.clientCertificatePath" size="small" readonly />
-              <el-button size="small" @click="pickClientCertFile">{{
+              <el-button size="small" :icon="FolderOpened" @click="pickClientCertFile">{{
                 t('pages.apiClientRequest.btnPick')
               }}</el-button>
             </div>

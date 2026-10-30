@@ -22,6 +22,7 @@ import { hostApi, isHostAvailable } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import { bytesToBase64, encodeIcoMulti } from '@/utils/ico'
 import { formatBytes } from '@/utils/imageCompress'
+import { CopyDocument, Download, FolderOpened, MagicStick } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'mediaing-favicon' })
 
@@ -82,6 +83,14 @@ const busy = ref(false)
 
 /** 保存中 */
 const saving = ref(false)
+
+/**
+ * 最近一次保存到的目录。
+ *
+ * 🔴 生成结果只存在内存（Blob），不落盘 —— 用户看到表格却不知道文件在哪，
+ *    所以保存成功时记下目录，结果卡片里给一个「打开文件夹」按钮直达。
+ */
+const lastSavedDir = ref('')
 
 /** 拖拽悬停 */
 const dragging = ref(false)
@@ -284,6 +293,10 @@ async function run(): Promise<void> {
     ElMessage.error(t('pages.favicon.readFailed', { msg: errorText(error) }))
   } finally {
     busy.value = false
+    // 生成结果只在内存里 —— 明说数量与「下一步要保存」，否则用户不知道文件去哪了
+    if (results.value.length > 0) {
+      ElMessage.success(t('pages.favicon.generatedTip', { count: results.value.length }))
+    }
   }
 }
 
@@ -390,6 +403,7 @@ async function saveOne(item: IconItem): Promise<void> {
       return
     }
     await hostApi.file.writeBase64(picked.path, await blobToBase64(item.blob))
+    lastSavedDir.value = picked.path.replace(/[\\/][^\\/]+$/, '')
     ElMessage.success(t('pages.favicon.savedOne', { path: picked.path }))
   } catch (error: unknown) {
     ElMessage.error(t('pages.favicon.saveFailed', { msg: errorText(error) }))
@@ -425,6 +439,7 @@ async function saveAll(): Promise<void> {
       `${folder.path}/${t('pages.favicon.manifestFileName')}`,
       `${manifestText.value}\n`,
     )
+    lastSavedDir.value = folder.path
     ElMessage.success(
       t('pages.favicon.savedAll', { count: results.value.length + 1, path: folder.path }),
     )
@@ -435,9 +450,24 @@ async function saveAll(): Promise<void> {
   }
 }
 
-/** 复制代码片段 */
-async function copy(): Promise<void> {
+/** 在资源管理器中打开最近一次保存的目录 */
+async function openLastDir(): Promise<void> {
+  if (!lastSavedDir.value) {
+    return
+  }
+  if (!isHostAvailable()) {
+    ElMessage.warning(t('pages.favicon.openFolderNoHost'))
+    return
+  }
   try {
+    await hostApi.native.openPath(lastSavedDir.value)
+  } catch (error: unknown) {
+    ElMessage.error(formatHostError(error))
+  }
+}
+
+/** 复制代码片段 */
+async function copy(): Promise<void> {  try {
     await navigator.clipboard.writeText(codeText.value)
     ElMessage.success(t('pages.favicon.copied'))
   } catch (error: unknown) {
@@ -482,7 +512,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="meta-actions">
-            <el-button size="small" @click="pickFromSystem">
+            <el-button size="small" :icon="FolderOpened" @click="pickFromSystem">
               {{ source ? t('pages.favicon.changeImage') : t('pages.favicon.pickImage') }}
             </el-button>
             <el-button
@@ -490,6 +520,7 @@ onBeforeUnmount(() => {
               size="small"
               :loading="busy"
               :disabled="!source"
+              :icon="MagicStick"
               @click="run"
             >
               {{ busy ? t('pages.favicon.regenerating') : t('pages.favicon.generate') }}
@@ -556,8 +587,21 @@ onBeforeUnmount(() => {
           <div class="card-head">
             <span class="card-title">{{ t('pages.favicon.results') }}</span>
             <span class="card-count">{{ results.length }}</span>
+            <span v-if="lastSavedDir" class="card-saved" :title="lastSavedDir">
+              {{ t('pages.favicon.savedTo', { path: lastSavedDir }) }}
+            </span>
+            <el-button
+              v-if="lastSavedDir"
+              size="small"
+              :icon="FolderOpened"
+              class="head-action"
+              @click="openLastDir"
+            >
+              {{ t('pages.favicon.openFolder') }}
+            </el-button>
             <el-button
               size="small"
+              :icon="Download"
               class="head-action"
               :loading="saving"
               :disabled="results.length === 0"
@@ -595,7 +639,7 @@ onBeforeUnmount(() => {
           </el-table-column>
           <el-table-column width="80" align="right">
             <template #default="{ row }">
-              <el-button link type="primary" size="small" @click="saveOne(row)">
+              <el-button link type="primary" size="small" :icon="Download" @click="saveOne(row)">
                 {{ t('pages.favicon.download') }}
               </el-button>
             </template>
@@ -615,6 +659,7 @@ onBeforeUnmount(() => {
               size="small"
               class="head-action"
               :disabled="codeText.length === 0"
+              :icon="CopyDocument"
               @click="copy"
             >
               {{ t('pages.favicon.copy') }}
@@ -814,6 +859,18 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+/* 已保存目录：单行省略，完整路径走 title 提示，不挤压右侧按钮 */
+.card-saved {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  font-size: var(--yd-font-xs);
+  color: var(--el-text-color-secondary);
 }
 
 .card-title {

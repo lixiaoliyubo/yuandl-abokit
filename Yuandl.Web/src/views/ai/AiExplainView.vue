@@ -15,6 +15,7 @@ import CodeEditor from '@/components/CodeEditor.vue'
 import AiPanel from '@/components/ai/AiPanel.vue'
 import { useAiModel, useAiTask } from '@/composables/useAiTask'
 import { normalizeExplain } from '@/utils/aiFormatters'
+import { CopyDocument, Delete } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'ai-explain' })
 
@@ -108,7 +109,7 @@ function clear(): void {
                 <el-option :value="''" :label="t('pages.aiExplain.languageAuto')" />
                 <el-option v-for="item in LANGUAGE_OPTIONS" :key="item" :value="item" :label="item" />
               </el-select>
-              <el-button size="small" text @click="clear">{{ t('pages.aiPanel.clear') }}</el-button>
+              <el-button size="small" text :icon="Delete" @click="clear">{{ t('pages.aiPanel.clear') }}</el-button>
             </div>
           </div>
         </template>
@@ -173,7 +174,7 @@ function clear(): void {
             <div v-if="!parsed?.value.commentedCode" class="muted">{{ t('pages.aiExplain.noComments') }}</div>
             <div v-else class="code-block">
               <div class="code-head">
-                <el-button size="small" text type="primary" @click="copy(parsed.value.commentedCode)">
+                <el-button size="small" text type="primary" :icon="CopyDocument" @click="copy(parsed.value.commentedCode)">
                   {{ t('pages.aiExplain.copyCode') }}
                 </el-button>
               </div>

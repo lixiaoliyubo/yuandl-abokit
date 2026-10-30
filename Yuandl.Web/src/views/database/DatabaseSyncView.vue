@@ -23,6 +23,7 @@ import type {
   SyncStatusValue,
   TableDifferenceDto,
 } from "@/types/host";
+import { CircleCheck, Delete, DocumentChecked, DocumentCopy, Plus, Refresh, VideoPause } from '@element-plus/icons-vue';
 defineOptions({ name: "debugging-database-sync" });
 
 const { t, te } = useI18n();
@@ -873,18 +874,19 @@ onBeforeUnmount(() => {
       <!-- 左列：任务列表 -->
       <aside class="task-pane">
         <div class="toolbar">
-          <el-button type="success" size="small" @click="addTask">
+          <el-button type="success" size="small" :icon="Plus" @click="addTask">
             {{ t("pages.databaseSync.btnAddTask") }}
           </el-button>
           <el-button
             type="danger"
             size="small"
             :disabled="!canDelete"
+            :icon="Delete"
             @click="deleteTask"
           >
             {{ t("pages.databaseSync.btnDelete") }}
           </el-button>
-          <el-button type="warning" size="small" @click="loadTasks()">
+          <el-button type="warning" size="small" :icon="Refresh" @click="loadTasks()">
             {{ t("pages.databaseSync.btnRefresh") }}
           </el-button>
         </div>
@@ -1079,6 +1081,7 @@ onBeforeUnmount(() => {
                   <el-button
                     type="warning"
                     size="small"
+                    :icon="DocumentCopy"
                     @click="pasteSql(column.key)"
                   >
                     {{ t("pages.databaseSync.btnPasteSql") }}
@@ -1087,6 +1090,7 @@ onBeforeUnmount(() => {
                     type="success"
                     size="small"
                     :disabled="!canTestConnection"
+                    :icon="CircleCheck"
                     @click="testConnection(column.key)"
                   >
                     {{ t("pages.databaseSync.btnTestConnection") }}
@@ -1134,6 +1138,7 @@ onBeforeUnmount(() => {
 
             <el-button
               :type="isSyncing ? 'danger' : 'primary'"
+              :icon="VideoPause"
               @click="onSyncButton"
             >
               {{
@@ -1145,7 +1150,7 @@ onBeforeUnmount(() => {
             <el-button type="info" @click="compareDatabases">
               {{ t("pages.databaseSync.btnCompare") }}
             </el-button>
-            <el-button type="success" :disabled="!canSave" @click="saveTask">
+            <el-button type="success" :disabled="!canSave" :icon="DocumentChecked" @click="saveTask">
               {{ t("pages.databaseSync.btnSave") }}
             </el-button>
           </div>

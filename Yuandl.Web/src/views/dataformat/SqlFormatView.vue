@@ -16,6 +16,7 @@ import {
   type SqlDialectInfo,
   type SqlIndentMode,
 } from '@/utils/sqlFormat'
+import { CopyDocument, Delete, Document, DocumentCopy, FolderOpened, MagicStick, Top } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-sql" });
 
 /**
@@ -184,9 +185,9 @@ const dropLoad: DropLoadOptions = { exts: ['.sql', '.txt'], onLoad: (content) =>
 
         <div class="option-actions">
           <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
-          <el-button type="primary" :disabled="!hasInput" @click="runFormat">{{ t('pages.sqlFormat.format') }}</el-button>
-          <el-button text :disabled="!hasOutput" @click="useOutputAsInput">{{ t('pages.sqlFormat.resultToInput') }}</el-button>
-          <el-button text :disabled="!input && !output" @click="clearAll">{{ t('pages.sqlFormat.clear') }}</el-button>
+          <el-button type="primary" :disabled="!hasInput" :icon="MagicStick" @click="runFormat">{{ t('pages.sqlFormat.format') }}</el-button>
+          <el-button text :disabled="!hasOutput" :icon="Top" @click="useOutputAsInput">{{ t('pages.sqlFormat.resultToInput') }}</el-button>
+          <el-button text :disabled="!input && !output" :icon="Delete" @click="clearAll">{{ t('pages.sqlFormat.clear') }}</el-button>
         </div>
       </div>
     </el-card>
@@ -208,9 +209,9 @@ const dropLoad: DropLoadOptions = { exts: ['.sql', '.txt'], onLoad: (content) =>
             <span class="pane-title">{{ t('pages.sqlFormat.inputPane') }}</span>
             <span class="pane-actions">
               <el-tag v-if="hasInput" size="small" effect="plain">{{ t('pages.sqlFormat.charCount', { count: input.length }) }}</el-tag>
-              <el-button size="small" text @click="input = SQL_SAMPLE">{{ t('pages.sqlFormat.sample') }}</el-button>
-              <el-button size="small" text @click="pasteInput">{{ t('pages.sqlFormat.paste') }}</el-button>
-              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
+              <el-button size="small" text :icon="Document" @click="input = SQL_SAMPLE">{{ t('pages.sqlFormat.sample') }}</el-button>
+              <el-button size="small" text :icon="DocumentCopy" @click="pasteInput">{{ t('pages.sqlFormat.paste') }}</el-button>
+              <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">
                 {{ t('pages.sqlFormat.openFile') }}
               </el-button>
             </span>
@@ -230,7 +231,7 @@ const dropLoad: DropLoadOptions = { exts: ['.sql', '.txt'], onLoad: (content) =>
             <span class="pane-title">{{ t('pages.sqlFormat.outputPane') }}</span>
             <span class="pane-actions">
               <el-tag v-if="hasOutput" size="small" effect="plain">{{ t('pages.sqlFormat.charCount', { count: output.length }) }}</el-tag>
-              <el-button size="small" text :disabled="!hasOutput" @click="copyOutput">{{ t('pages.sqlFormat.copy') }}</el-button>
+              <el-button size="small" text :disabled="!hasOutput" :icon="CopyDocument" @click="copyOutput">{{ t('pages.sqlFormat.copy') }}</el-button>
             </span>
           </div>
         </template>

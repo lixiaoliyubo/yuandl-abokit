@@ -17,6 +17,7 @@ import {
   unitSuffix,
 } from '@/utils/cssUnits'
 import type { CssUnit, CssUnitContext, CssUnitRow } from '@/utils/cssUnits'
+import { CopyDocument, RefreshLeft } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'converters-css-units' })
 
@@ -144,8 +145,8 @@ async function copyTable(): Promise<void> {
         </el-select>
 
         <div class="value-actions">
-          <el-button text @click="reset">{{ t('pages.cssUnits.reset') }}</el-button>
-          <el-button :disabled="!valid" @click="copyTable">{{ t('pages.cssUnits.copyTable') }}</el-button>
+          <el-button text :icon="RefreshLeft" @click="reset">{{ t('pages.cssUnits.reset') }}</el-button>
+          <el-button :disabled="!valid" :icon="CopyDocument" @click="copyTable">{{ t('pages.cssUnits.copyTable') }}</el-button>
         </div>
       </div>
 

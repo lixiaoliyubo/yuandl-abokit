@@ -4,14 +4,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useI18n } from "vue-i18n";
-import {
-  Delete,
-  Edit,
-  FolderOpened,
-  InfoFilled,
-  Position,
-  SetUp,
-} from "@element-plus/icons-vue";
+import { Check, Delete, Edit, FolderOpened, InfoFilled, Position, Refresh, SetUp, VideoPlay } from "@element-plus/icons-vue";
 import FileIcon from "@/components/FileIcon.vue";
 import RowActionMenu from "@/components/RowActionMenu.vue";
 import { preloadFileIcons, retryFileIcons } from "@/composables/useFileIcons";
@@ -468,10 +461,11 @@ function detailRows(d: FileDetails): Array<[string, string]> {
         <el-button
           type="primary"
           :disabled="activeTab === 'tasks'"
+          :icon="VideoPlay"
           @click="openAdd"
           >{{ t("pages.winStartup.addStartup") }}</el-button
         >
-        <el-button :loading="loading" @click="refresh">{{
+        <el-button :loading="loading" :icon="Refresh" @click="refresh">{{
           t("pages.winStartup.refresh")
         }}</el-button>
       </div>
@@ -596,6 +590,7 @@ function detailRows(d: FileDetails): Array<[string, string]> {
               type="primary"
               size="small"
               :loading="tasksLoading"
+              :icon="Refresh"
               @click="loadLogonTasks(true)"
               >{{ t("pages.winStartup.refresh") }}</el-button
             >
@@ -686,7 +681,7 @@ function detailRows(d: FileDetails): Array<[string, string]> {
               v-model="form.path"
               :placeholder="t('pages.winStartup.pathPlaceholder')"
             />
-            <el-button @click="onBrowse">{{
+            <el-button :icon="FolderOpened" @click="onBrowse">{{
               t("pages.winStartup.browse")
             }}</el-button>
           </div>
@@ -707,7 +702,7 @@ function detailRows(d: FileDetails): Array<[string, string]> {
         <el-button @click="dialogVisible = false">{{
           t("pages.winStartup.cancel")
         }}</el-button>
-        <el-button type="primary" @click="onSubmit">
+        <el-button type="primary" :icon="Check" @click="onSubmit">
           {{
             dialogMode === "add"
               ? t("pages.winStartup.confirm")
@@ -743,7 +738,7 @@ function detailRows(d: FileDetails): Array<[string, string]> {
         </template>
       </div>
       <template #footer>
-        <el-button type="primary" @click="detailsVisible = false">{{
+        <el-button type="primary" :icon="Check" @click="detailsVisible = false">{{
           t("pages.winStartup.confirm")
         }}</el-button>
       </template>

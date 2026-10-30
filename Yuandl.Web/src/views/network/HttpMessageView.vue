@@ -15,6 +15,7 @@ import {
   statusTone,
   toCurl,
 } from '@/utils/httpMessage'
+import { CopyDocument, Delete, Document, DocumentCopy } from '@element-plus/icons-vue'
 defineOptions({ name: "debugging-http-message" });
 
 /**
@@ -149,10 +150,10 @@ watch(rawInput, () => {
   >
     <el-card shadow="never" class="toolbar">
       <div class="toolbar-row">
-        <el-button size="small" text @click="loadRequestDemo">{{ t('pages.httpMessage.requestDemo') }}</el-button>
-        <el-button size="small" text @click="loadResponseDemo">{{ t('pages.httpMessage.responseDemo') }}</el-button>
-        <el-button size="small" text @click="pasteRaw">{{ t('pages.httpMessage.paste') }}</el-button>
-        <el-button size="small" text @click="clearAll">{{ t('pages.httpMessage.clear') }}</el-button>
+        <el-button size="small" text :icon="Document" @click="loadRequestDemo">{{ t('pages.httpMessage.requestDemo') }}</el-button>
+        <el-button size="small" text :icon="Document" @click="loadResponseDemo">{{ t('pages.httpMessage.responseDemo') }}</el-button>
+        <el-button size="small" text :icon="DocumentCopy" @click="pasteRaw">{{ t('pages.httpMessage.paste') }}</el-button>
+        <el-button size="small" text :icon="Delete" @click="clearAll">{{ t('pages.httpMessage.clear') }}</el-button>
         <template v-if="hasResult">
           <el-divider direction="vertical" />
           <el-tag size="small" :type="parsed.kind === 'request' ? 'primary' : 'success'" effect="plain">
@@ -210,7 +211,7 @@ watch(rawInput, () => {
               {{ parsed.kind === 'request' ? t('pages.httpMessage.startLineRequest') : t('pages.httpMessage.startLineResponse') }}
             </span>
             <span class="card-actions">
-              <el-button size="small" text @click="copyText(parsed.startLine, t('pages.httpMessage.startLineRequest'))">{{ t('pages.httpMessage.copy') }}</el-button>
+              <el-button size="small" text :icon="CopyDocument" @click="copyText(parsed.startLine, t('pages.httpMessage.startLineRequest'))">{{ t('pages.httpMessage.copy') }}</el-button>
             </span>
           </div>
         </template>
@@ -255,7 +256,7 @@ watch(rawInput, () => {
                 :placeholder="t('pages.httpMessage.filterPlaceholder')"
                 clearable
               />
-              <el-button size="small" text @click="copyText(allHeadersText, t('pages.httpMessage.headersTitle', { count: parsed.headers.length }))">
+              <el-button size="small" text :icon="CopyDocument" @click="copyText(allHeadersText, t('pages.httpMessage.headersTitle', { count: parsed.headers.length }))">
                 {{ t('pages.httpMessage.copyAll') }}
               </el-button>
             </span>
@@ -287,8 +288,8 @@ watch(rawInput, () => {
               <el-tag v-if="parsed.dechunked" size="small" type="warning" effect="plain">
                 {{ t('pages.httpMessage.dechunked') }}
               </el-tag>
-              <el-button size="small" text @click="copyText(parsed.body, t('pages.httpMessage.body'))">{{ t('pages.httpMessage.copyRaw') }}</el-button>
-              <el-button size="small" text @click="copyText(prettyBody, t('pages.httpMessage.body'))">
+              <el-button size="small" text :icon="CopyDocument" @click="copyText(parsed.body, t('pages.httpMessage.body'))">{{ t('pages.httpMessage.copyRaw') }}</el-button>
+              <el-button size="small" text :icon="CopyDocument" @click="copyText(prettyBody, t('pages.httpMessage.body'))">
                 {{ t('pages.httpMessage.copyPretty') }}
               </el-button>
             </span>
@@ -308,7 +309,7 @@ watch(rawInput, () => {
           <div class="card-header">
             <span class="card-title">{{ t('pages.httpMessage.curlTitle') }}</span>
             <span class="card-actions">
-              <el-button size="small" text @click="copyText(curl, t('pages.httpMessage.curlTitle'))">{{ t('pages.httpMessage.copy') }}</el-button>
+              <el-button size="small" text :icon="CopyDocument" @click="copyText(curl, t('pages.httpMessage.curlTitle'))">{{ t('pages.httpMessage.copy') }}</el-button>
             </span>
           </div>
         </template>

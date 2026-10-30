@@ -13,6 +13,7 @@ import {
   buildGitignore,
   countRules,
 } from '@/utils/scaffold'
+import { CopyDocument, Delete, DocumentChecked, Select } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-scaffold" });
 
 /**
@@ -192,8 +193,8 @@ function toggleEnvGroup(id: string): void {
           <div class="card-header">
             <span class="card-title">{{ t('pages.scaffold.pickStack') }}</span>
             <span class="card-actions">
-              <el-button size="small" text @click="selectAllIgnore">{{ t('pages.scaffold.selectAll') }}</el-button>
-              <el-button size="small" text @click="clearAllIgnore">{{ t('pages.scaffold.clearAll') }}</el-button>
+              <el-button size="small" text :icon="Select" @click="selectAllIgnore">{{ t('pages.scaffold.selectAll') }}</el-button>
+              <el-button size="small" text :icon="Delete" @click="clearAllIgnore">{{ t('pages.scaffold.clearAll') }}</el-button>
             </span>
           </div>
         </template>
@@ -226,10 +227,10 @@ function toggleEnvGroup(id: string): void {
         <el-checkbox v-model="trailingNewline" class="nl-switch">{{ t('pages.scaffold.trailingNewline') }}</el-checkbox>
 
         <div class="picker-actions">
-          <el-button type="primary" size="small" @click="copyText(gitignoreText, '.gitignore')">
+          <el-button type="primary" size="small" :icon="CopyDocument" @click="copyText(gitignoreText, '.gitignore')">
             {{ t('pages.scaffold.copy') }}
           </el-button>
-          <el-button size="small" @click="saveText(gitignoreText, '.gitignore')">{{ t('pages.scaffold.saveAsFile') }}</el-button>
+          <el-button size="small" :icon="DocumentChecked" @click="saveText(gitignoreText, '.gitignore')">{{ t('pages.scaffold.saveAsFile') }}</el-button>
         </div>
       </el-card>
 
@@ -282,8 +283,8 @@ function toggleEnvGroup(id: string): void {
         </el-checkbox>
 
         <div class="picker-actions">
-          <el-button type="primary" size="small" @click="copyText(envText, '.env')">{{ t('pages.scaffold.copy') }}</el-button>
-          <el-button size="small" @click="saveText(envText, blankValues ? '.env.example' : '.env')">
+          <el-button type="primary" size="small" :icon="CopyDocument" @click="copyText(envText, '.env')">{{ t('pages.scaffold.copy') }}</el-button>
+          <el-button size="small" :icon="DocumentChecked" @click="saveText(envText, blankValues ? '.env.example' : '.env')">
             {{ t('pages.scaffold.saveAsFile') }}
           </el-button>
         </div>

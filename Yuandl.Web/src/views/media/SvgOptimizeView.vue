@@ -15,6 +15,7 @@ import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { squarify } from '@/utils/treemap'
 import { hostApi, isDomainAvailable } from '@/api/host'
+import { CopyDocument, DocumentChecked } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'mediaing-svg-optimize' })
 
@@ -229,8 +230,8 @@ async function saveOutput(): Promise<void> {
             <div class="panel-header">
               <span class="panel-title">{{ t('pages.svgOptimize.output') }}</span>
               <span v-if="hasResult" class="panel-actions">
-                <el-button size="small" text @click="copyOutput">{{ t('pages.svgOptimize.copy') }}</el-button>
-                <el-button size="small" text :disabled="!fileBridgeAvailable" @click="saveOutput">
+                <el-button size="small" text :icon="CopyDocument" @click="copyOutput">{{ t('pages.svgOptimize.copy') }}</el-button>
+                <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="DocumentChecked" @click="saveOutput">
                   {{ t('pages.svgOptimize.save') }}
                 </el-button>
               </span>

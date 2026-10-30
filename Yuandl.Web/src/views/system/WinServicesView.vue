@@ -11,7 +11,7 @@ import { ref, computed, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { Refresh, VideoPlay, VideoPause, SwitchButton, CaretRight, CircleClose, RefreshRight, TurnOff, Delete, Plus, Edit, Setting } from '@element-plus/icons-vue'
+import { CaretRight, Check, CircleClose, Delete, Edit, Plus, Refresh, RefreshRight, Setting, SwitchButton, TurnOff, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { winServices, hostApi } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import PageSkeleton from '@/components/PageSkeleton.vue'
@@ -578,7 +578,7 @@ function switchTab(name: string | number): void {
           <div class="table-empty">
             <p class="table-empty__text">{{ t('pages.winServices.emptyServices') }}</p>
             <div class="table-empty__actions">
-              <el-button v-if="keyword" @click="keyword = ''">{{
+              <el-button v-if="keyword" :icon="Delete" @click="keyword = ''">{{
                 t('pages.winServices.clearKeyword')
               }}</el-button>
               <el-button v-else type="primary" plain :icon="Plus" @click="openCreate">{{
@@ -651,7 +651,7 @@ function switchTab(name: string | number): void {
           <div class="table-empty">
             <p class="table-empty__text">{{ t('pages.winServices.emptyTasks') }}</p>
             <div class="table-empty__actions">
-              <el-button v-if="keyword" @click="keyword = ''">{{
+              <el-button v-if="keyword" :icon="Delete" @click="keyword = ''">{{
                 t('pages.winServices.clearKeyword')
               }}</el-button>
               <el-button v-else :icon="Refresh" :loading="loading" @click="load(true)">{{
@@ -702,7 +702,7 @@ function switchTab(name: string | number): void {
       </el-form>
       <template #footer>
         <el-button @click="createVisible = false">{{ t('pages.winServices.btnCancel') }}</el-button>
-        <el-button type="primary" :loading="submitting" @click="submitCreate">
+        <el-button type="primary" :loading="submitting" :icon="Check" @click="submitCreate">
           {{ t('pages.winServices.btnConfirm') }}
         </el-button>
       </template>
@@ -725,7 +725,7 @@ function switchTab(name: string | number): void {
       </div>
       <template #footer>
         <el-button @click="startModeVisible = false">{{ t('pages.winServices.btnCancel') }}</el-button>
-        <el-button type="primary" :loading="submitting" @click="submitStartMode">
+        <el-button type="primary" :loading="submitting" :icon="Check" @click="submitStartMode">
           {{ t('pages.winServices.btnConfirm') }}
         </el-button>
       </template>
@@ -761,7 +761,7 @@ function switchTab(name: string | number): void {
       </el-form>
       <template #footer>
         <el-button @click="editVisible = false">{{ t('pages.winServices.btnCancel') }}</el-button>
-        <el-button type="primary" :loading="submitting" @click="submitEdit">
+        <el-button type="primary" :loading="submitting" :icon="Check" @click="submitEdit">
           {{ t('pages.winServices.btnConfirm') }}
         </el-button>
       </template>

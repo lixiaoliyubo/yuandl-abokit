@@ -20,6 +20,7 @@ import type {
   RedisConnectResultDto,
   RedisKeyDetailDto,
 } from '@/types/host'
+import { Connection, CopyDocument, Delete, DocumentChecked, Refresh, VideoPlay } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'database-redis' })
 
@@ -381,10 +382,10 @@ function ttlLabel(seconds: number): string {
         />
         <el-checkbox v-model="ssl" :disabled="!!connection">{{ t('pages.redis.ssl') }}</el-checkbox>
 
-        <el-button v-if="!connection" type="primary" size="small" :loading="connecting" @click="connect">
+        <el-button v-if="!connection" type="primary" size="small" :loading="connecting" :icon="Connection" @click="connect">
           {{ connecting ? t('pages.redis.connecting') : t('pages.redis.connect') }}
         </el-button>
-        <el-button v-else size="small" @click="disconnect">{{ t('pages.redis.disconnect') }}</el-button>
+        <el-button v-else size="small" :icon="Connection" @click="disconnect">{{ t('pages.redis.disconnect') }}</el-button>
       </div>
 
       <div v-if="connection" class="conn-meta">
@@ -416,7 +417,7 @@ function ttlLabel(seconds: number): string {
             :disabled="!connection"
             @keyup.enter="scan(true)"
           />
-          <el-button size="small" :loading="scanning" :disabled="!connection" @click="scan(true)">
+          <el-button size="small" :loading="scanning" :disabled="!connection" :icon="VideoPlay" @click="scan(true)">
             {{ scanning ? t('pages.redis.scanning') : t('pages.redis.scan') }}
           </el-button>
         </div>
@@ -431,7 +432,7 @@ function ttlLabel(seconds: number): string {
             @click="selectKey(key)"
           >
             <span class="key-name mono" :title="key">{{ key }}</span>
-            <el-button link size="small" type="danger" @click.stop="removeKey(key)">
+            <el-button link size="small" type="danger" :icon="Delete" @click.stop="removeKey(key)">
               {{ t('pages.redis.delete') }}
             </el-button>
           </div>
@@ -451,10 +452,10 @@ function ttlLabel(seconds: number): string {
             <span class="pane-title">{{ selectedKey || t('pages.redis.noneSelected') }}</span>
             <span v-if="detail" class="meta mono">{{ detail.type }} · {{ t('pages.redis.ttl') }}: {{ ttlLabel(detail.ttlSeconds) }}</span>
             <div class="pane-actions">
-              <el-button v-if="detail" size="small" text @click="copyText(detail.text)">
+              <el-button v-if="detail" size="small" text :icon="CopyDocument" @click="copyText(detail.text)">
                 {{ t('pages.redis.copy') }}
               </el-button>
-              <el-button v-if="detail" size="small" text @click="selectKey(selectedKey)">
+              <el-button v-if="detail" size="small" text :icon="Refresh" @click="selectKey(selectedKey)">
                 {{ t('pages.redis.refresh') }}
               </el-button>
             </div>
@@ -491,7 +492,7 @@ function ttlLabel(seconds: number): string {
                 <CodeEditor v-model="valueDraft" :language="null" :placeholder="t('pages.redis.newValue')" />
               </div>
               <div class="form-actions">
-                <el-button type="primary" size="small" :loading="saving" :disabled="!connection" @click="save">
+                <el-button type="primary" size="small" :loading="saving" :disabled="!connection" :icon="DocumentChecked" @click="save">
                   {{ t('pages.redis.save') }}
                 </el-button>
               </div>
@@ -511,7 +512,7 @@ function ttlLabel(seconds: number): string {
                 <el-button type="primary" size="small" :loading="running" :disabled="!connection" @click="runCommand">
                   {{ running ? t('pages.redis.running') : t('pages.redis.run') }}
                 </el-button>
-                <el-button size="small" :disabled="consoleHistory.length === 0" @click="consoleHistory = []">
+                <el-button size="small" :disabled="consoleHistory.length === 0" :icon="Delete" @click="consoleHistory = []">
                   {{ t('pages.redis.clearHistory') }}
                 </el-button>
               </div>

@@ -6,7 +6,7 @@
  */
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Download, CopyDocument } from '@element-plus/icons-vue'
+import { CopyDocument, Download, FolderOpened, RefreshLeft } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -482,7 +482,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
       <template #header><span>{{ t('pages.idPhoto.step1') }}</span></template>
       <div class="load-bar" @dragover.prevent @drop="dropLoad">
         <label class="pick-btn">
-          <el-button type="primary">{{ t('pages.idPhoto.selectPhoto') }}</el-button>
+          <el-button type="primary" :icon="FolderOpened">{{ t('pages.idPhoto.selectPhoto') }}</el-button>
           <input type="file" accept="image/*" class="file-input" @change="fileChange" />
         </label>
         <span class="dim">{{ t('pages.idPhoto.dragHint') }}</span>
@@ -508,7 +508,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
             </div>
           </div>
           <div class="stage-ops">
-            <el-button size="small" @click="resetPos">{{ t('pages.idPhoto.resetPos') }}</el-button>
+            <el-button size="small" :icon="RefreshLeft" @click="resetPos">{{ t('pages.idPhoto.resetPos') }}</el-button>
             <span class="mono dim">{{ t('pages.idPhoto.scrollDragHint') }}</span>
           </div>
         </div>

@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { generatePasswords } from '@/utils/password'
+import { CopyDocument, MagicStick } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-password" });
 
 const { t } = useI18n()
@@ -70,8 +71,8 @@ async function onCopy(): Promise<void> {
         <el-input-number v-model="length" :min="1" :max="256" />
         <span class="label">{{ $t('pages.passwordGenerator.countLabel') }}</span>
         <el-input-number v-model="count" :min="1" :max="1000" />
-        <el-button type="primary" @click="onGenerate">{{ $t('pages.passwordGenerator.generate') }}</el-button>
-        <el-button @click="onCopy">{{ $t('pages.passwordGenerator.copy') }}</el-button>
+        <el-button type="primary" :icon="MagicStick" @click="onGenerate">{{ $t('pages.passwordGenerator.generate') }}</el-button>
+        <el-button :icon="CopyDocument" @click="onCopy">{{ $t('pages.passwordGenerator.copy') }}</el-button>
       </div>
       <el-alert v-if="errorMsg" :title="errorMsg" type="warning" :closable="false" class="error" />
     </el-card>

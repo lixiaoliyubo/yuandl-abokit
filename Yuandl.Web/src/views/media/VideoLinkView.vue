@@ -12,6 +12,7 @@ import { video, hostApi } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import { ensureDependencies } from '@/composables/useDependencyGuard'
 import type { VideoLinkFormatDto, VideoLinkInfoDto } from '@/types/host'
+import { CopyDocument, MagicStick, VideoPause } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'media-video-link' })
 
@@ -212,10 +213,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           :disabled="parsing"
           @keyup.enter="parse"
         />
-        <el-button type="primary" :disabled="!canParse" :loading="parsing" @click="parse">
+        <el-button type="primary" :disabled="!canParse" :loading="parsing" :icon="MagicStick" @click="parse">
           {{ parsing ? t('pages.videoLink.parsing') : t('pages.videoLink.parse') }}
         </el-button>
-        <el-button v-if="parsing" type="warning" plain @click="stop">
+        <el-button v-if="parsing" type="warning" plain :icon="VideoPause" @click="stop">
           {{ t('pages.videoLink.stop') }}
         </el-button>
       </div>
@@ -249,7 +250,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               <el-tag size="small" type="info" disable-transitions>
                 {{ t('pages.videoLink.metaElapsed') }}: {{ (info.elapsedMs / 1000).toFixed(1) }}s
               </el-tag>
-              <el-button link size="small" @click="copyWebpage">
+              <el-button link size="small" :icon="CopyDocument" @click="copyWebpage">
                 {{ t('pages.videoLink.copyLink') }}
               </el-button>
             </div>
@@ -276,7 +277,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           </el-table-column>
           <el-table-column :label="t('pages.videoLink.colActions')" width="110" fixed="right">
             <template #default="{ row }">
-              <el-button link type="primary" size="small" @click="copyLink(row)">
+              <el-button link type="primary" size="small" :icon="CopyDocument" @click="copyLink(row)">
                 {{ t('pages.videoLink.copyLink') }}
               </el-button>
             </template>

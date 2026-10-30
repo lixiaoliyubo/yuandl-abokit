@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { ElMessageBox } from 'element-plus'
 import { HTTP_METHODS, methodColor, type ApiHistoryEntry } from '@/utils/apiClient/model'
 import { formatBytes, formatDuration } from '@/utils/apiClient/response'
+import { Delete } from '@element-plus/icons-vue'
 
 /**
  * 请求历史面板（清单 ①.9：单集合独立请求历史）
@@ -131,7 +132,7 @@ function methodTint(entry: ApiHistoryEntry): string {
           t('pages.apiClientHistory.statsLimit', { limit })
         }}</span>
       </span>
-      <el-button link size="small" :disabled="!history.length" @click="confirmClear">{{
+      <el-button link size="small" :disabled="!history.length" :icon="Delete" @click="confirmClear">{{
         t('pages.apiClientHistory.btnClear')
       }}</el-button>
     </div>
@@ -168,6 +169,7 @@ function methodTint(entry: ApiHistoryEntry): string {
           size="small"
           class="history__del"
           :title="t('pages.apiClientHistory.titleRemoveOne')"
+          :icon="Delete"
           @click.stop="emit('remove', entry.id)"
         >
           {{ t('pages.apiClientHistory.btnRemove') }}

@@ -11,6 +11,7 @@ import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import type { AiPromptDto } from '@/types/host'
+import { CopyDocument, Delete, DocumentChecked, EditPen, MagicStick } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'ai-prompt-library' })
 
@@ -293,7 +294,7 @@ onMounted(() => {
           >
             <el-option v-for="category in categories" :key="category" :label="category" :value="category" />
           </el-select>
-          <el-button size="small" type="primary" @click="openCreate">
+          <el-button size="small" type="primary" :icon="MagicStick" @click="openCreate">
             {{ t('pages.aiPromptLibrary.create') }}
           </el-button>
         </div>
@@ -352,11 +353,11 @@ onMounted(() => {
         </el-table-column>
         <el-table-column :label="t('pages.aiPromptLibrary.colActions')" width="160" fixed="right">
           <template #default="{ row }">
-            <el-button link size="small" type="primary" @click="startCopy(row)">
+            <el-button link size="small" type="primary" :icon="CopyDocument" @click="startCopy(row)">
               {{ t('pages.aiPromptLibrary.copy') }}
             </el-button>
-            <el-button link size="small" @click="openEdit(row)">{{ t('pages.aiPromptLibrary.edit') }}</el-button>
-            <el-button link size="small" type="danger" @click="remove(row)">
+            <el-button link size="small" :icon="EditPen" @click="openEdit(row)">{{ t('pages.aiPromptLibrary.edit') }}</el-button>
+            <el-button link size="small" type="danger" :icon="Delete" @click="remove(row)">
               {{ t('pages.aiPromptLibrary.delete') }}
             </el-button>
           </template>
@@ -419,7 +420,7 @@ onMounted(() => {
       </el-form>
       <template #footer>
         <el-button size="small" @click="editorVisible = false">{{ t('pages.aiPromptLibrary.cancel') }}</el-button>
-        <el-button size="small" type="primary" :loading="saving" @click="save">
+        <el-button size="small" type="primary" :loading="saving" :icon="DocumentChecked" @click="save">
           {{ t('pages.aiPromptLibrary.save') }}
         </el-button>
       </template>
@@ -435,7 +436,7 @@ onMounted(() => {
       </el-form>
       <template #footer>
         <el-button size="small" @click="fillVisible = false">{{ t('pages.aiPromptLibrary.cancel') }}</el-button>
-        <el-button size="small" type="primary" @click="confirmFill">
+        <el-button size="small" type="primary" :icon="CopyDocument" @click="confirmFill">
           {{ t('pages.aiPromptLibrary.fillAndCopy') }}
         </el-button>
       </template>

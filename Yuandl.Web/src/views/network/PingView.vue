@@ -8,6 +8,7 @@ import { onHostEvent, formatHostError } from '@/api/bridge'
 import { HostMessageNames, type PingDonePayload, type PingOutputPayload } from '@/api/messages'
 import PingMonitorPanel from '@/components/net/PingMonitorPanel.vue'
 import SpeedTestPanel from '@/components/net/SpeedTestPanel.vue'
+import { VideoPlay } from '@element-plus/icons-vue'
 defineOptions({ name: "debugging-ping" });
 
 const { t } = useI18n()
@@ -103,7 +104,7 @@ async function onStart(): Promise<void> {
             <el-select v-model="tryTimes" class="opt">
               <el-option v-for="n in TRY_TIMES_OPTIONS" :key="n" :label="String(n)" :value="n" />
             </el-select>
-            <el-button type="primary" :loading="isRunning" @click="onStart">
+            <el-button type="primary" :loading="isRunning" :icon="VideoPlay" @click="onStart">
               {{ $t('pages.ping.start') }}
             </el-button>
           </div>

@@ -49,6 +49,7 @@ import {
   type GroupExportedColorsBy,
 } from "@/utils/colorHistory";
 import type { Rgb } from "@/utils/colorFormats";
+import { FolderOpened } from '@element-plus/icons-vue';
 defineOptions({ name: "debugging-color-picker" });
 
 /**
@@ -432,6 +433,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
           type="primary"
           :disabled="!pickButtonEnabled"
           class="pick-button"
+          :icon="FolderOpened"
           @click="startPick"
         >
           <span class="pick-icon">◉</span>

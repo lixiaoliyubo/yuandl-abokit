@@ -9,7 +9,7 @@
 import { ref, computed } from "vue";
 import { ElMessage } from "element-plus";
 import { useI18n } from "vue-i18n";
-import { FolderOpened, Download, CopyDocument } from "@element-plus/icons-vue";
+import { CopyDocument, Download, FolderOpened, VideoPlay } from "@element-plus/icons-vue";
 import { hostApi } from "@/api/host";
 import { formatHostError } from "@/api/bridge";
 import { hasMessage } from "@/locales";
@@ -231,7 +231,7 @@ async function copyBulk(alg: string) {
           size="small"
         />
         <span class="dim">MB</span>
-        <el-button :loading="loading" @click="scan">{{
+        <el-button :loading="loading" :icon="VideoPlay" @click="scan">{{
           t("pages.hashList.start")
         }}</el-button>
       </div>

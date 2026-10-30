@@ -12,6 +12,7 @@ import {
   type EntityLanguage,
   type SqlDialect,
 } from '@/utils/sqlToEntity'
+import { CopyDocument, Document, Switch } from '@element-plus/icons-vue'
 
 /**
  * SQL 表结构 → 实体类面板（实体类生成页 Tab 2）
@@ -126,11 +127,11 @@ function onInputChange(): void {
           {{ t('pages.jsonToCode.sql.detectedDialect', { dialect: detectedDialect }) }}
         </el-tag>
         <div class="option-actions">
-          <el-button type="primary" :disabled="!input.trim()" @click="doConvert">
+          <el-button type="primary" :disabled="!input.trim()" :icon="Switch" @click="doConvert">
             {{ t('pages.jsonToCode.sql.convert') }}
           </el-button>
-          <el-button @click="loadDemo">{{ t('pages.jsonToCode.sql.sample') }}</el-button>
-          <el-button :disabled="!output" @click="copyOutput">{{ t('pages.jsonToCode.sql.copy') }}</el-button>
+          <el-button :icon="Document" @click="loadDemo">{{ t('pages.jsonToCode.sql.sample') }}</el-button>
+          <el-button :disabled="!output" :icon="CopyDocument" @click="copyOutput">{{ t('pages.jsonToCode.sql.copy') }}</el-button>
         </div>
       </div>
     </el-card>

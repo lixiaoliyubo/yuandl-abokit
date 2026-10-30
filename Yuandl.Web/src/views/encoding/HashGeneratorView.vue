@@ -15,6 +15,7 @@ import {
   type HashCheckRow,
   type HashResult,
 } from '@/utils/hash'
+import { CopyDocument, Delete, DocumentCopy, FolderOpened } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-hash" });
 
 /**
@@ -318,12 +319,13 @@ function formatSize(bytes: number): string {
           <div class="field-header">
             <span class="field-title">{{ t('pages.hashGenerator.fieldInput') }}</span>
             <span class="field-actions">
-              <el-button size="small" text @click="pasteTo('input')">{{ t('pages.hashGenerator.paste') }}</el-button>
+              <el-button size="small" text :icon="DocumentCopy" @click="pasteTo('input')">{{ t('pages.hashGenerator.paste') }}</el-button>
               <el-button
                 v-if="compareMode"
                 size="small"
                 text
                 :disabled="!fileBridgeAvailable"
+                :icon="FolderOpened"
                 @click="openFileForBytes"
               >
                 {{ t('pages.hashGenerator.openFileBytes') }}
@@ -333,6 +335,7 @@ function formatSize(bytes: number): string {
                 size="small"
                 text
                 :disabled="!fileBridgeAvailable"
+                :icon="FolderOpened"
                 @click="openFileTo('input')"
               >
                 {{ t('pages.hashGenerator.openFile') }}
@@ -354,8 +357,8 @@ function formatSize(bytes: number): string {
           <div class="field-header">
             <span class="field-title">{{ t('pages.hashGenerator.hmacSecretKey') }}</span>
             <span class="field-actions">
-              <el-button size="small" text @click="pasteTo('secretKey')">{{ t('pages.hashGenerator.paste') }}</el-button>
-              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFileTo('secretKey')">
+              <el-button size="small" text :icon="DocumentCopy" @click="pasteTo('secretKey')">{{ t('pages.hashGenerator.paste') }}</el-button>
+              <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFileTo('secretKey')">
                 {{ t('pages.hashGenerator.openFile') }}
               </el-button>
             </span>
@@ -370,7 +373,7 @@ function formatSize(bytes: number): string {
       <div v-for="alg in ALGORITHMS" :key="alg.key" class="result-row">
         <span class="alg-label">{{ alg.label }}</span>
         <el-input :model-value="result[alg.key]" readonly class="alg-value" />
-        <el-button size="small" @click="copy(result[alg.key])">{{ t('pages.hashGenerator.copy') }}</el-button>
+        <el-button size="small" :icon="CopyDocument" @click="copy(result[alg.key])">{{ t('pages.hashGenerator.copy') }}</el-button>
       </div>
     </el-card>
 
@@ -422,7 +425,7 @@ function formatSize(bytes: number): string {
               >
                 {{ t('pages.hashGenerator.mismatchCount', { count: checkRows.filter((r) => !r.matched).length }) }}
               </el-tag>
-              <el-button size="small" text @click="expectedHashes = ''">{{ t('pages.hashGenerator.clear') }}</el-button>
+              <el-button size="small" text :icon="Delete" @click="expectedHashes = ''">{{ t('pages.hashGenerator.clear') }}</el-button>
             </span>
           </div>
         </template>

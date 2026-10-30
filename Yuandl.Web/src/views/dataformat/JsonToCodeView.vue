@@ -17,6 +17,7 @@ import {
   type TargetLanguage,
 } from '@/utils/jsonToCode'
 import SqlToEntityPanel from '@/components/entity/SqlToEntityPanel.vue'
+import { CopyDocument, Delete, Document, DocumentChecked, DocumentCopy, FolderOpened, Switch } from '@element-plus/icons-vue'
 defineOptions({ name: "converters-json-to-code" });
 
 /**
@@ -230,13 +231,13 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
         <el-input v-model="className" class="w-180" placeholder="RootObject" />
 
         <div class="option-actions">
-          <el-button type="primary" :disabled="!hasInput" @click="doConvert">
+          <el-button type="primary" :disabled="!hasInput" :icon="Switch" @click="doConvert">
             {{ t('pages.jsonToCode.convert') }}
           </el-button>
-          <el-button type="danger" plain :disabled="!input && !output" @click="clearAll">
+          <el-button type="danger" plain :disabled="!input && !output" :icon="Delete" @click="clearAll">
             {{ t('pages.jsonToCode.clear') }}
           </el-button>
-          <el-button type="warning" plain :disabled="!hasOutput" @click="saveOutput">
+          <el-button type="warning" plain :disabled="!hasOutput" :icon="DocumentChecked" @click="saveOutput">
             {{ t('pages.jsonToCode.save') }}
           </el-button>
         </div>
@@ -262,9 +263,9 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
               <el-tag v-if="hasInput" size="small" effect="plain">
                 {{ t('pages.jsonToCode.charCount', { count: input.length }) }}
               </el-tag>
-              <el-button size="small" text @click="loadDemo">{{ t('pages.jsonToCode.sample') }}</el-button>
-              <el-button size="small" text @click="pasteInput">{{ t('pages.jsonToCode.paste') }}</el-button>
-              <el-button size="small" text :disabled="!fileBridgeAvailable" @click="openFile">
+              <el-button size="small" text :icon="Document" @click="loadDemo">{{ t('pages.jsonToCode.sample') }}</el-button>
+              <el-button size="small" text :icon="DocumentCopy" @click="pasteInput">{{ t('pages.jsonToCode.paste') }}</el-button>
+              <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">
                 {{ t('pages.jsonToCode.openFile') }}
               </el-button>
             </span>
@@ -288,7 +289,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
               <el-tag v-if="hasOutput" size="small" effect="plain">
                 {{ t('pages.jsonToCode.charCount', { count: output.length }) }}
               </el-tag>
-              <el-button size="small" text :disabled="!hasOutput" @click="copyText(output, t('pages.jsonToCode.labels.code'))">
+              <el-button size="small" text :disabled="!hasOutput" :icon="CopyDocument" @click="copyText(output, t('pages.jsonToCode.labels.code'))">
                 {{ t('pages.jsonToCode.copy') }}
               </el-button>
             </span>

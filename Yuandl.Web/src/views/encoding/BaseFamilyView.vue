@@ -17,6 +17,7 @@ import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { useDebounceFn } from '@vueuse/core'
+import { CopyDocument, Delete, Document } from '@element-plus/icons-vue'
 defineOptions({ name: "encoding-base-family" });
 
 const { t } = useI18n()
@@ -345,7 +346,7 @@ function fillSample() {
           <el-radio-button value="encode">{{ t('pages.baseFamily.dirEncode') }}</el-radio-button>
           <el-radio-button value="decode">{{ t('pages.baseFamily.dirDecode') }}</el-radio-button>
         </el-radio-group>
-        <el-button size="small" @click="fillSample">{{ t('pages.baseFamily.sample') }}</el-button>
+        <el-button size="small" :icon="Document" @click="fillSample">{{ t('pages.baseFamily.sample') }}</el-button>
         <span class="grow" />
         <span class="alphabet mono">{{ t(FAMILIES.find((f) => f.value === family)!.alphabetKey) }}</span>
       </div>
@@ -355,7 +356,7 @@ function fillSample() {
         <div class="pane">
           <div class="pane-head">
             <span>{{ direction === 'encode' ? t('pages.baseFamily.panePlain') : t('pages.baseFamily.paneCipher') }}</span>
-            <el-button size="small" link @click="input = ''; output = ''">{{ t('pages.baseFamily.clear') }}</el-button>
+            <el-button size="small" link :icon="Delete" @click="input = ''; output = ''">{{ t('pages.baseFamily.clear') }}</el-button>
           </div>
           <el-input
             v-model="input"
@@ -378,7 +379,7 @@ function fillSample() {
         <div class="pane">
           <div class="pane-head">
             <span>{{ direction === 'encode' ? t('pages.baseFamily.paneCipher') : t('pages.baseFamily.panePlain') }}</span>
-            <el-button size="small" link type="primary" @click="copyOut">{{ t('pages.baseFamily.copy') }}</el-button>
+            <el-button size="small" link type="primary" :icon="CopyDocument" @click="copyOut">{{ t('pages.baseFamily.copy') }}</el-button>
           </div>
           <el-input
             v-model="output"

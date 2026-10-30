@@ -9,7 +9,7 @@
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { Search } from '@element-plus/icons-vue'
+import { CopyDocument, RefreshLeft, Search } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'utility-git-command' })
 
@@ -547,14 +547,14 @@ watch(activeKey, resetForm, { immediate: true })
               class="mono"
             />
           </div>
-          <el-button v-if="active.params.length" link type="primary" size="small" @click="restoreDefaults">
+          <el-button v-if="active.params.length" link type="primary" size="small" :icon="RefreshLeft" @click="restoreDefaults">
             {{ t('pages.gitCommand.reset') }}
           </el-button>
         </div>
 
         <div class="out-head">
           <span class="lb">{{ t('pages.gitCommand.outputTitle') }}</span>
-          <el-button link type="primary" size="small" @click="copyCommand">
+          <el-button link type="primary" size="small" :icon="CopyDocument" @click="copyCommand">
             {{ t('pages.gitCommand.copyAll') }}
           </el-button>
         </div>
@@ -564,7 +564,7 @@ watch(activeKey, resetForm, { immediate: true })
             <div v-if="line.noteKey" class="note"># {{ t(line.noteKey) }}</div>
             <div class="cmd-row">
               <code>{{ line.cmd }}</code>
-              <el-button link size="small" @click="copyLine(line.cmd)">
+              <el-button link size="small" :icon="CopyDocument" @click="copyLine(line.cmd)">
                 {{ t('pages.gitCommand.copy') }}
               </el-button>
             </div>

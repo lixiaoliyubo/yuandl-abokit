@@ -3,7 +3,7 @@ import { formatHostError } from "@/api/bridge";
 import { computed, onBeforeUnmount, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
-import { Document, FolderOpened } from "@element-plus/icons-vue";
+import { CopyDocument, Document, FolderOpened, RefreshLeft, VideoPause } from "@element-plus/icons-vue";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import type { DirDiffItem, DirDiffOutcome, HostWarning } from "@/types/host";
 defineOptions({ name: "management-directory-diff" });
@@ -519,10 +519,11 @@ async function copyReport(): Promise<void> {
             type="danger"
             plain
             :loading="stopping"
+            :icon="VideoPause"
             @click="stopCompare"
             >{{ t("pages.directoryDiff.btnStop") }}</el-button
           >
-          <el-button :disabled="!outcome" @click="reset">{{
+          <el-button :disabled="!outcome" :icon="RefreshLeft" @click="reset">{{
             t("pages.directoryDiff.btnReset")
           }}</el-button>
           <el-button
@@ -596,10 +597,11 @@ async function copyReport(): Promise<void> {
               size="small"
               text
               :disabled="filtered.length === 0"
+              :icon="CopyDocument"
               @click="copyPaths"
               >{{ t("pages.directoryDiff.btnCopyPaths") }}</el-button
             >
-            <el-button size="small" text @click="copyReport">{{
+            <el-button size="small" text :icon="CopyDocument" @click="copyReport">{{
               t("pages.directoryDiff.btnCopyReport")
             }}</el-button>
           </span>

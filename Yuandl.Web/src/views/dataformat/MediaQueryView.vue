@@ -9,7 +9,7 @@
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { Plus, Delete } from '@element-plus/icons-vue'
+import { CopyDocument, Delete, Plus } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'dataformat-media-query' })
 
@@ -295,14 +295,14 @@ async function copy(text: string): Promise<void> {
         <div class="code-block">
           <div class="code-head">
             {{ t('pages.mediaQuery.cssTitle') }}
-            <el-button link type="primary" @click="copy(cssCode)">{{ t('pages.mediaQuery.copy') }}</el-button>
+            <el-button link type="primary" :icon="CopyDocument" @click="copy(cssCode)">{{ t('pages.mediaQuery.copy') }}</el-button>
           </div>
           <pre class="selectable">{{ cssCode }}</pre>
         </div>
         <div class="code-block">
           <div class="code-head">
             {{ t('pages.mediaQuery.scssTitle') }}
-            <el-button link type="primary" @click="copy(scssCode)">{{ t('pages.mediaQuery.copy') }}</el-button>
+            <el-button link type="primary" :icon="CopyDocument" @click="copy(scssCode)">{{ t('pages.mediaQuery.copy') }}</el-button>
           </div>
           <pre class="selectable">{{ scssCode }}</pre>
         </div>

@@ -2,7 +2,7 @@
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { FolderOpened } from '@element-plus/icons-vue'
+import { Delete, Filter, FolderOpened, Plus, RefreshLeft, VideoPause } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { HostCallError, onHostEvent, formatHostError } from '@/api/bridge'
@@ -319,7 +319,7 @@ onBeforeUnmount(() => {
           <el-radio-button :value="false">{{ t('pages.fileSearch.fuzzy') }}</el-radio-button>
         </el-radio-group>
         <!-- 🔴 开始/停止二选一：同一按钮二态 —— 空闲主色「开始」，运行中红色「停止」 -->
-        <el-button :type="isRunning ? 'danger' : 'primary'" @click="onSearch">
+        <el-button :type="isRunning ? 'danger' : 'primary'" :icon="VideoPause" @click="onSearch">
           {{ isRunning ? t('pages.fileSearch.stopSearch') : t('pages.fileSearch.startSearch') }}
         </el-button>
       </div>
@@ -338,12 +338,12 @@ onBeforeUnmount(() => {
         </el-checkbox-group>
         <div class="custom-path">
           <el-input v-model="customPath" :placeholder="t('pages.fileSearch.customPathPlaceholder')" class="path-input" />
-          <el-button size="small" @click="browseFolder">{{ t('pages.fileSearch.browse') }}</el-button>
+          <el-button size="small" :icon="FolderOpened" @click="browseFolder">{{ t('pages.fileSearch.browse') }}</el-button>
         </div>
       </div>
 
       <div class="filters">
-        <el-button size="small" text type="primary" @click="showFilters = !showFilters">
+        <el-button size="small" text type="primary" :icon="Filter" @click="showFilters = !showFilters">
           {{ showFilters ? t('pages.fileSearch.collapseFilters') : t('pages.fileSearch.expandFilters')
           }}{{ t('pages.fileSearch.filterDirsSummary', { enabled: filterDirs.length, total: filterRows.length }) }}
         </el-button>
@@ -358,8 +358,8 @@ onBeforeUnmount(() => {
             :placeholder="t('pages.fileSearch.addFilterPlaceholder')"
             @keyup.enter="addFilterDir"
           />
-          <el-button size="small" @click="addFilterDir">{{ t('pages.fileSearch.add') }}</el-button>
-          <el-button size="small" @click="resetFilterDirs">{{ t('pages.fileSearch.resetDefaults') }}</el-button>
+          <el-button size="small" :icon="Plus" @click="addFilterDir">{{ t('pages.fileSearch.add') }}</el-button>
+          <el-button size="small" :icon="RefreshLeft" @click="resetFilterDirs">{{ t('pages.fileSearch.resetDefaults') }}</el-button>
         </div>
         <div class="filter-list">
           <div v-for="row in filterRows" :key="row.id" class="filter-row">
@@ -368,7 +368,7 @@ onBeforeUnmount(() => {
               @update:model-value="(v: string | number | boolean) => toggleFilterDir(row, Boolean(v))"
             />
             <span class="filter-value">{{ row.value }}</span>
-            <el-button size="small" text type="danger" @click="removeFilterDir(row)">
+            <el-button size="small" text type="danger" :icon="Delete" @click="removeFilterDir(row)">
               {{ t('pages.fileSearch.remove') }}
             </el-button>
           </div>

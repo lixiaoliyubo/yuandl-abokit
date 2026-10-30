@@ -11,6 +11,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { FileLockProcessDto } from '@/types/host'
+import { FolderOpened, Search } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'files-file-lock' })
 
@@ -118,7 +119,7 @@ async function kill(pids: number[]): Promise<void> {
       </template>
 
       <div class="query-row">
-        <el-button size="small" @click="pickFile">{{ t('pages.fileLock.pickFile') }}</el-button>
+        <el-button size="small" :icon="FolderOpened" @click="pickFile">{{ t('pages.fileLock.pickFile') }}</el-button>
         <el-input
           v-model="filePath"
           size="small"
@@ -132,6 +133,7 @@ async function kill(pids: number[]): Promise<void> {
           size="small"
           :loading="querying"
           :disabled="!nativeAvailable || !filePath.trim()"
+          :icon="Search"
           @click="query"
         >
           {{ querying ? t('pages.fileLock.querying') : t('pages.fileLock.query') }}
@@ -148,6 +150,7 @@ async function kill(pids: number[]): Promise<void> {
               type="danger"
               size="small"
               :disabled="selectedPids.length === 0 || killing"
+              :icon="FolderOpened"
               @click="kill(selectedPids)"
             >
               {{ t('pages.fileLock.killSelected') }}

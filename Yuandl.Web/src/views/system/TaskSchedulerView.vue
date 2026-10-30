@@ -12,6 +12,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { winServices } from '@/api/host'
 import type { WinTaskItem } from '@/types/host'
+import { Refresh } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'management-task-scheduler' })
 
@@ -143,7 +144,7 @@ onMounted(() => {
       <template #header>
         <div class="toolbar">
           <span class="panel-title">{{ t('pages.taskScheduler.title') }}</span>
-          <el-button type="primary" size="small" :loading="loading" @click="refresh">
+          <el-button type="primary" size="small" :loading="loading" :icon="Refresh" @click="refresh">
             {{ loading ? t('pages.taskScheduler.refreshing') : t('pages.taskScheduler.refresh') }}
           </el-button>
           <el-input

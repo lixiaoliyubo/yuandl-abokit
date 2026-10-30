@@ -8,6 +8,7 @@ import { hostApi, isDomainAvailable } from '@/api/host'
 import { parseCron, type CronErrorCode, type CronLocale } from '@/utils/cronExpression'
 import { cronErrorMessage } from '@/components/cron/cronMessages'
 import CronBuilderPanel from '@/components/cron/CronBuilderPanel.vue'
+import { CopyDocument, Delete, DocumentCopy } from '@element-plus/icons-vue'
 defineOptions({ name: "encoding-cron" });
 
 /**
@@ -216,8 +217,8 @@ function applyPreset(preset: CronPreset): void {
         <div class="block-header">
           <span class="block-title">{{ t('pages.cronParser.expressionTitle') }}</span>
           <span class="block-actions">
-            <el-button size="small" text @click="pasteExpression">{{ t('pages.cronParser.paste') }}</el-button>
-            <el-button size="small" text :disabled="!cronExpression" @click="clearExpression">
+            <el-button size="small" text :icon="DocumentCopy" @click="pasteExpression">{{ t('pages.cronParser.paste') }}</el-button>
+            <el-button size="small" text :disabled="!cronExpression" :icon="Delete" @click="clearExpression">
               {{ t('pages.cronParser.clear') }}
             </el-button>
           </span>
@@ -248,7 +249,7 @@ function applyPreset(preset: CronPreset): void {
       <template #header>
         <div class="block-header">
           <span class="block-title">{{ t('pages.cronParser.descriptionTitle') }}</span>
-          <el-button size="small" text :disabled="!hasDescription" @click="copyText(description)">
+          <el-button size="small" text :disabled="!hasDescription" :icon="CopyDocument" @click="copyText(description)">
             {{ t('pages.cronParser.copy') }}
           </el-button>
         </div>
@@ -272,7 +273,7 @@ function applyPreset(preset: CronPreset): void {
             <el-tag v-if="hasOutput" size="small" effect="plain">
               {{ t('pages.cronParser.countUnit', { count: output.split('\r\n').length }) }}
             </el-tag>
-            <el-button size="small" text :disabled="!hasOutput" @click="copyText(output)">
+            <el-button size="small" text :disabled="!hasOutput" :icon="CopyDocument" @click="copyText(output)">
               {{ t('pages.cronParser.copy') }}
             </el-button>
           </span>

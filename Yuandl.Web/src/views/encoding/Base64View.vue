@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
+import { CopyDocument, Delete } from '@element-plus/icons-vue'
 defineOptions({ name: "encoding-base64" });
 
 /**
@@ -234,8 +235,8 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
         >
           {{ $t('pages.base64.toBase64') }}
         </el-button>
-        <el-button @click="doCopy">{{ $t('pages.base64.copy') }}</el-button>
-        <el-button text @click="clearAll">{{ $t('pages.base64.clear') }}</el-button>
+        <el-button :icon="CopyDocument" @click="doCopy">{{ $t('pages.base64.copy') }}</el-button>
+        <el-button text :icon="Delete" @click="clearAll">{{ $t('pages.base64.clear') }}</el-button>
       </div>
     </el-card>
 
