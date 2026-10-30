@@ -123,7 +123,11 @@ location /tools/ {
 
 后续页面迁移规则：统一从 `@/api/web` 出口引（`clipboard.ts` / `fs.ts` / `dataStore`），页面侧只替换 import 与调用点，算法、模板、UI 一行不动；剩余 75 页按组批量推，其中复扫新增的 15 页「天然零依赖」页面只需回归确认，无改造量；Signature/JwtIssue 是唯一换算法实现（WebCrypto）的，单独一批做格式回归。
 
-### 第二批：Vite 搭建器纯前端化（1 页）
+### 第二批：Vite 搭建器纯前端化（⛔ 不做 —— 2026-10-30 定案「桌面优先」，web 化不为浏览器追加投入）
+
+> 结论：**不实施**。这条的唯一收益是「浏览器直开也能搭工程」，桌面里宿主写骨架本来更快更稳；把 700 行模板搬到前端反而多一份要同步的副本。`utils/viteScaffoldTemplates.ts` 不存在是**有意为之**，不是漏做。
+
+原始方案（留档，若要重启再看）：
 
 - 模板从 `Yuandl.Services/System/ViteScaffoldTemplates.cs` 搬到 `utils/viteScaffoldTemplates.ts`，作为**单一事实源**；
 - 落盘：`showDirectoryPicker` 逐文件写；不可用时打 zip 下载（自写 store 模式 zip，零依赖）；
