@@ -1914,6 +1914,12 @@ onUnmounted(async () => {
     align-items: center;
     gap: 4px;
     flex-shrink: 0;
+
+    /* 🔴 主播放键的三角要明显大于其余控制图标（用户 2026-10-30：
+       CaretRight 本身字形偏小，默认 14px 的 el-icon 在 32px 圆钮里空旷） */
+    .el-button--primary .el-icon {
+      font-size: 22px;
+    }
   }
 
   .control-progress {

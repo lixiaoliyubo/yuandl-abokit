@@ -331,12 +331,7 @@ function fillSample() {
 <template>
   <div class="b32-page">
     <el-card shadow="never" class="main-card">
-      <template #header>
-        <div class="head">
-          <span class="title">{{ t('pages.baseFamily.title') }}</span>
-          <span class="hint">{{ t('pages.baseFamily.hint') }}</span>
-        </div>
-      </template>
+      
 
       <div class="toolbar">
         <el-radio-group v-model="family">

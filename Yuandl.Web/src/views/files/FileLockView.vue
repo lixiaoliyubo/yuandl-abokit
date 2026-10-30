@@ -114,9 +114,7 @@ async function kill(pids: number[]): Promise<void> {
 <template>
   <div v-loading="killing" class="page">
     <el-card shadow="never" class="panel">
-      <template #header>
-        <span class="panel-title">{{ t('pages.fileLock.title') }}</span>
-      </template>
+      
 
       <div class="query-row">
         <el-button size="small" :icon="FolderOpened" @click="pickFile">{{ t('pages.fileLock.pickFile') }}</el-button>

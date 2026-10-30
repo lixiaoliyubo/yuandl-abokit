@@ -337,12 +337,7 @@ onUnmounted(() => {
   <div class="scaffold-page">
     <div class="split">
       <el-card shadow="never" class="panel form-panel">
-        <template #header>
-          <div class="panel-header">
-            <span class="panel-title">{{ t('pages.viteScaffold.title') }}</span>
-            <span class="panel-subtitle">{{ t('pages.viteScaffold.subtitle') }}</span>
-          </div>
-        </template>
+        
 
         <div class="form-body">
           <el-alert

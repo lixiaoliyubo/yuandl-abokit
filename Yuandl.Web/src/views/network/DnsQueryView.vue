@@ -143,7 +143,7 @@ function clearAll(): void {
     <el-card shadow="never">
       <template #header>
         <div class="card-head">
-          <span>{{ t('pages.dnsQuery.title') }}</span>
+          
           <span class="providers">
             {{ t('pages.dnsQuery.autoFallback', { providers: providerChain }) }}
           </span>

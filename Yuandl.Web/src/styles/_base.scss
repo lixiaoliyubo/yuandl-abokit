@@ -330,11 +330,9 @@ body {
 .shell__page .el-button--small:not(.el-table *) {
   height: 32px;
   padding: 0 15px;
-  /* 🔴 光抬高度不抬字号会出现"同高不同字"：small 按钮 13px、default 14px，
-     同一工具条上执行按钮一大一小（用户 2026-10-30 截图反馈）。
-     页面级动作按钮既然统一成 32px 档，字号与圆角也一并对齐 default 档。 */
-  font-size: var(--el-font-size-base);
-  border-radius: var(--el-border-radius-base);
+  /* 🔴 字号刻意不在这里覆盖（用户 2026-10-30 反馈"按钮变大、字更大"）：
+     small 按钮字号由下方"字号下限 13px"规则接管（--yd-font-xs），
+     跟随设置里的全局字体档位缩放 —— 不要硬抬到 14px 的 default 档。 */
 }
 
 // ===========================================================================

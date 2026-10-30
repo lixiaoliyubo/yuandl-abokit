@@ -382,67 +382,71 @@
 }
 
 // ===========================================================================
-// ⑦ 下拉菜单纯深色（el-dropdown 弹层，不随主题切换）
+// ⑦ 下拉菜单深色磨砂（el-dropdown 弹层，**仅深色主题生效**）
 // ===========================================================================
-// 🔴 需求（用户 2026-10-30）：「下拉菜单做纯深色的，不使用边框+浅色」。
-//    面板固定深灰磨砂、无描边，文字白 —— 浅色主题下也是深色面板（与
-//    VS Code 命令面板 / Win11 上下文菜单同款语言）。token 见 _themes.scss
-//    的 `--yd-menu-dark-*`（:root 定义，四套主题共用）。
+// 🔴 演进（用户 2026-10-30 两轮反馈）：
+//    上午要求「纯深色、无边框」→ 做成全主题固定深色；实测后用户反馈
+//    「音乐播放器操作菜单背景跟主题不匹配」—— 浅色主题里突兀。
+//    现改为：**深色主题下**深灰磨砂面板（html.dark / custom 都挂 dark 类），
+//    浅色主题回落 EP 默认浅色弹层 —— 面板永远跟随主题。
+//    token 见 _themes.scss 的 `--yd-menu-dark-*`。
 //
-// 🔴 刻意只覆盖 el-dropdown（RowActionMenu / 更多操作菜单），不动 el-select /
-//    el-cascader 的浅色弹层 —— 表单控件的下拉与「菜单」语义不同，全改会让
-//    表单区域出现突兀的深色块。
+// 🔴 仍只覆盖 el-dropdown（RowActionMenu / 更多操作菜单），不动 el-select /
+//    el-cascader 的弹层 —— 表单控件的下拉与「菜单」语义不同。
 //
 // 🔴 为什么选择器要写两遍、且带上 `.is-light`：EP 的
 //    `.el-dropdown__popper.el-popper` 是 (0,2,0)，与这里裸写同特异性；
 //    而 Vite 把 EP 的 CSS 抽成独立 chunk（element-plus-*.css），在 HTML 里
 //    **排在应用样式之后**加载 —— 同特异性下后加载者胜，裸规则会被反杀
-//    （实测 border 仍是 1px）。带上 `.is-light` 抬到 (0,3,0) 稳定取胜。
-.el-dropdown__popper.el-popper,
-.el-dropdown__popper.el-popper.is-light {
-  background: transparent;
-  border: none; // 纯深色 + 阴影定边界，不要 1px 浅色描边
-  border-radius: var(--yd-radius);
-  backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: var(--yd-shadow-3);
+//    （实测 border 仍是 1px）。带上 `.is-light` 抬到 (0,3,0)，再加 html.dark
+//    前缀后更稳。
+html.dark {
+  .el-dropdown__popper.el-popper,
+  .el-dropdown__popper.el-popper.is-light {
+    background: transparent;
+    border: none; // 深色 + 阴影定边界，不要 1px 浅色描边
+    border-radius: var(--yd-radius);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: var(--yd-shadow-3);
 
-  // 主面板：EP 的底色画在 .el-popper 根上，这里交给内层 ul（箭头要同步配色）
-  .el-dropdown-menu {
-    background: var(--yd-menu-dark-bg);
+    // 主面板：EP 的底色画在 .el-popper 根上，这里交给内层 ul（箭头要同步配色）
+    .el-dropdown-menu {
+      background: var(--yd-menu-dark-bg);
+    }
+
+    // 箭头：同底色、去描边（EP 的箭头是 ::before 旋转的方块）
+    .el-popper__arrow::before {
+      background: var(--yd-menu-dark-bg);
+      border: none;
+    }
+
+    .el-dropdown-menu__item {
+      color: var(--yd-menu-dark-text);
+    }
+
+    // hover/focus：白 10% 叠加（覆盖 _fluent 上文的中性灰浅底规则，本块在后取胜）
+    .el-dropdown-menu__item:not(.is-disabled):hover,
+    .el-dropdown-menu__item:not(.is-disabled):focus {
+      color: var(--yd-menu-dark-text);
+      background: var(--yd-menu-dark-hover);
+    }
+
+    .el-dropdown-menu__item.is-disabled {
+      color: var(--yd-menu-dark-text-dim);
+    }
+
+    // 分隔线：白 8%（EP 默认 --el-border-color-extra-light 在深底上看不见）
+    .el-dropdown-menu__item--divided {
+      border-top-color: var(--yd-menu-dark-divider);
+    }
+
+    // 危险项保持红字（RowActionMenu 的 is-danger 挂在内层 span 上，天然继承）
   }
 
-  // 箭头：同底色、去描边（EP 的箭头是 ::before 旋转的方块）
-  .el-popper__arrow::before {
+  // 箭头描边单独压一层（EP 的箭头规则是 (0,3,1)，这里更高稳赢）
+  .el-dropdown__popper.el-popper.is-light .el-popper__arrow::before {
     background: var(--yd-menu-dark-bg);
     border: none;
   }
-
-  .el-dropdown-menu__item {
-    color: var(--yd-menu-dark-text);
-  }
-
-  // hover/focus：白 10% 叠加（覆盖 _fluent 上文的中性灰浅底规则，本块在后取胜）
-  .el-dropdown-menu__item:not(.is-disabled):hover,
-  .el-dropdown-menu__item:not(.is-disabled):focus {
-    color: var(--yd-menu-dark-text);
-    background: var(--yd-menu-dark-hover);
-  }
-
-  .el-dropdown-menu__item.is-disabled {
-    color: var(--yd-menu-dark-text-dim);
-  }
-
-  // 分隔线：白 8%（EP 默认 --el-border-color-extra-light 在深底上看不见）
-  .el-dropdown-menu__item--divided {
-    border-top-color: var(--yd-menu-dark-divider);
-  }
-
-  // 危险项保持红字（RowActionMenu 的 is-danger 挂在内层 span 上，天然继承）
-}
-
-// 箭头描边单独压一层（EP 的箭头规则是 (0,3,1)，这里 (0,4,1) 稳赢）
-.el-dropdown__popper.el-popper.is-light .el-popper__arrow::before {
-  background: var(--yd-menu-dark-bg);
-  border: none;
 }

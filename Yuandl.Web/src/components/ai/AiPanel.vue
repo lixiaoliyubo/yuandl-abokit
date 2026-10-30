@@ -93,13 +93,13 @@ onMounted(() => {
 
 <template>
   <div class="ai-shell">
-    <!-- 工具条：标题 + 平台/模型 + 动作 -->
+    <!--
+      工具条：平台/模型 + 动作。
+      🔴 页面标题/副标题不再渲染（用户 2026-10-30，全站约定：页面里不得出现
+         菜单标题与描述 —— 见 .workbuddy/memory/MEMORY.md）。title/subtitle
+         props 保留仅为调用方兼容，侧栏菜单 hover 的 Tooltip 会显示描述。
+    -->
     <div class="ai-shell__bar">
-      <div class="ai-shell__heading">
-        <div class="ai-shell__name">{{ title }}</div>
-        <div v-if="subtitle" class="ai-shell__subtitle">{{ subtitle }}</div>
-      </div>
-
       <div class="ai-shell__controls">
         <el-select v-model="platform" size="small" class="ai-shell__platform">
           <el-option v-for="item in CHAT_PLATFORMS" :key="item" :label="item" :value="item" />
@@ -187,25 +187,6 @@ onMounted(() => {
   flex-wrap: wrap;
   padding-bottom: var(--yd-space-2);
   border-bottom: 1px solid var(--el-border-color-lighter);
-}
-
-.ai-shell__heading {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.ai-shell__name {
-  font-size: var(--yd-font-lg);
-  font-weight: 600;
-  color: var(--el-text-color-primary);
-}
-
-.ai-shell__subtitle {
-  font-size: var(--yd-font-xs);
-  color: var(--el-text-color-secondary);
-  line-height: 1.5;
 }
 
 .ai-shell__controls {

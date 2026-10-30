@@ -249,7 +249,7 @@ async function saveConfig(): Promise<void> {
       <el-card shadow="never" class="panel col">
         <template #header>
           <div class="toolbar">
-            <span class="panel-title">{{ t('pages.webServerConfig.title') }}</span>
+            
             <el-radio-group v-model="engine" size="small">
               <el-radio-button value="nginx">Nginx</el-radio-button>
               <el-radio-button value="caddy">Caddy</el-radio-button>

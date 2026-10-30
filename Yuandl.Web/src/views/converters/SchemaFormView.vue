@@ -194,8 +194,8 @@ function dateFormat(field: FormFieldConfig): string {
   <div class="page">
     <el-card shadow="never" class="header-card">
       <div class="toolbar">
-        <span class="panel-title">{{ t('pages.schemaForm.title') }}</span>
-        <span class="subtitle">{{ t('pages.schemaForm.subtitle') }}</span>
+        
+        
         <div class="toolbar-actions">
           <el-select v-model="columns" size="small" class="col-select" @change="generate">
             <el-option :label="t('pages.schemaForm.col1')" :value="1" />

@@ -125,8 +125,8 @@ function reload(): void {
     <el-card shadow="never" class="main-card">
       <template #header>
         <div class="head">
-          <span class="title">{{ t('pages.cssVars.title') }}</span>
-          <span class="hint">{{ t('pages.cssVars.hint') }}</span>
+          
+          
           <span class="grow" />
           <el-tag size="small" effect="plain" class="mono">{{ source }}</el-tag>
           <el-button size="small" :icon="Refresh" @click="reload">{{ t('pages.cssVars.reload') }}</el-button>

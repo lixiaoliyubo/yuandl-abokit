@@ -819,7 +819,7 @@ watch(locale, () => {
     <!-- 顶栏 -->
     <div class="markdown-editor__bar">
       <div class="markdown-editor__bar-left">
-        <span class="markdown-editor__title">{{ t('pages.markdownEditor.title') }}</span>
+        
         <!-- 不用 v-model：v-model 会先改 mode 再触发 change，导致 switchMode 的
              "同模式"守卫永远命中而直接返回（选项形同虚设）。改为受控绑定，
              mode 只在 switchMode 内部更新。 -->

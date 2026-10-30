@@ -271,8 +271,8 @@ function formatSize(bytes: number): string {
   <div v-loading="running" class="page">
     <el-card shadow="never" class="header-card">
       <div class="toolbar">
-        <span class="panel-title">{{ t('pages.fileTime.title') }}</span>
-        <span class="subtitle">{{ t('pages.fileTime.subtitle') }}</span>
+        
+        
         <div class="toolbar-actions">
           <el-button size="small" :disabled="running" :icon="View" @click="preview">{{ t('pages.fileTime.preview') }}</el-button>
           <el-button size="small" type="primary" :disabled="running || stage !== 'preview'" :icon="Check" @click="apply">

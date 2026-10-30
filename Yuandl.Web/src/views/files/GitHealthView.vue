@@ -158,8 +158,8 @@ function formatTime(iso: string | null | undefined): string {
   <div class="page">
     <el-card shadow="never" class="header-card">
       <div class="toolbar">
-        <span class="panel-title">{{ t('pages.gitHealth.title') }}</span>
-        <span class="subtitle">{{ t('pages.gitHealth.subtitle') }}</span>
+        
+        
         <div class="toolbar-actions">
           <el-input
             v-model="repoPath"

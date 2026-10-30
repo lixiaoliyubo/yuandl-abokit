@@ -133,6 +133,19 @@ const pageDescription = computed<string>(() => {
 });
 
 /**
+ * 侧栏菜单项 hover 的 Tooltip 文案（用户 2026-10-30 全站约定）：
+ * 页面里不再渲染「菜单标题 + 描述」，描述只出现在这里。
+ * 与 pageDescription 同源（pages.homeCardDesc.<titleKey>），未登记的页面返回空串
+ * —— 模板据此决定是否包 el-tooltip。
+ */
+function menuDescription(path: string): string {
+  const key = router.resolve(path).meta?.titleKey;
+  if (!key) return "";
+  const fullKey = `pages.homeCardDesc.${key}`;
+  return te(fullKey) ? t(fullKey) : "";
+}
+
+/**
  * 页面主体的滚动容器。
  *
  * 🔴 滚动容器从 el-main 下移到了 `.shell__page`（标题区需要常驻不滚），
@@ -155,7 +168,10 @@ watch(
     }
     // 🔴 404 / 无法解析的路由不进 tab：否则「页面不存在」会被持久化，
     //    重启后残留死选卡（用户实测启动时 tabs 里挂着历史 404 页）。
-    if (router.resolve(path).matched.length === 0) {
+    //    🔴 catch-all（name === 'not-found'）**有** matched 记录，
+    //       matched.length 判断拦不住它，必须按名字过滤。
+    const resolved = router.resolve(path);
+    if (resolved.matched.length === 0 || resolved.name === "not-found") {
       return;
     }
     openedTabs.value.push({ path, title: tabTitle(path) });
@@ -1229,6 +1245,11 @@ async function onToggleFavorite(): Promise<void> {
       <TitleBar
         :title="routeTitle(route.path)"
         :description="pageDescription"
+        :favorite-visible="showFavorite"
+        :favorited="isFavorited"
+        :favorite-label="favoriteLabel"
+        :favorite-disabled="favoriteBusy || pageState?.dbAvailable === false"
+        @toggle-favorite="onToggleFavorite"
       />
 
       <!-- 工作区：侧栏 + 内容（标题栏之下） -->
@@ -1267,37 +1288,6 @@ async function onToggleFavorite(): Promise<void> {
                 <span class="yd-glyph shell__search-glyph">&#xE721;</span>
               </template>
             </el-input>
-          </div>
-
-          <!--
-        菜单显示开关：平铺（不分分类） / 按名称 A-Z 排序（2026-10-30 用户需求）。
-        紧贴搜索框下方 —— 两者都是「改变菜单浏览方式」的操作，与搜索同区。
-      -->
-          <div v-show="!asideCollapsed" class="shell__nav-tools">
-            <el-tooltip :content="flatToggleLabel" placement="bottom">
-              <button
-                type="button"
-                class="shell__tool-btn"
-                :class="{ 'is-on': menuFlat }"
-                :title="flatToggleLabel"
-                :aria-pressed="menuFlat"
-                @click="toggleMenuFlat"
-              >
-                <span class="yd-glyph">&#xE8FD;</span>
-              </button>
-            </el-tooltip>
-            <el-tooltip :content="sortToggleLabel" placement="bottom">
-              <button
-                type="button"
-                class="shell__tool-btn"
-                :class="{ 'is-on': menuSorted }"
-                :title="sortToggleLabel"
-                :aria-pressed="menuSorted"
-                @click="toggleMenuSort"
-              >
-                <span class="yd-glyph">&#xE8CB;</span>
-              </button>
-            </el-tooltip>
           </div>
 
           <el-scrollbar class="shell__nav-scroll">
@@ -1349,7 +1339,21 @@ async function onToggleFavorite(): Promise<void> {
                   <span class="yd-glyph shell__menu-glyph">{{
                     glyphByRoute.get(item.route)
                   }}</span>
-                  <span class="shell__menu-item">{{
+                  <!--
+                🔴 描述 Tooltip（2026-10-30 全站约定）：页面里不渲染标题/描述，
+                   移入菜单项时才显示。未登记描述的页面不包 tooltip。
+              -->
+                  <el-tooltip
+                    v-if="menuDescription(item.route)"
+                    :content="menuDescription(item.route)"
+                    placement="right"
+                    :show-after="500"
+                  >
+                    <span class="shell__menu-item">{{
+                      routeTitle(item.route)
+                    }}</span>
+                  </el-tooltip>
+                  <span v-else class="shell__menu-item">{{
                     routeTitle(item.route)
                   }}</span>
                 </el-menu-item>
@@ -1385,7 +1389,18 @@ async function onToggleFavorite(): Promise<void> {
                       glyphByRoute.get(item.route)
                     }}</span>
                     <!-- 菜单项标题取路由 meta.titleKey 的词条，与标签页同源 -->
-                    <span class="shell__menu-item">{{
+                    <!-- 描述 Tooltip 与平铺模式同款（页面里不渲染标题/描述） -->
+                    <el-tooltip
+                      v-if="menuDescription(item.route)"
+                      :content="menuDescription(item.route)"
+                      placement="right"
+                      :show-after="500"
+                    >
+                      <span class="shell__menu-item">{{
+                        routeTitle(item.route)
+                      }}</span>
+                    </el-tooltip>
+                    <span v-else class="shell__menu-item">{{
                       routeTitle(item.route)
                     }}</span>
                   </el-menu-item>
@@ -1405,6 +1420,37 @@ async function onToggleFavorite(): Promise<void> {
                   ? t("shell.hostConnected")
                   : t("shell.hostDisconnected")
               }}
+            </span>
+            <!--
+          菜单显示开关：平铺（不分分类） / 按名称 A-Z 排序。
+          🔴 放在底部状态栏（用户 2026-10-30：原位置在搜索框下方太显眼），
+             右对齐收在「已连接宿主」旁 —— 低频设置不与导航争注意力。
+        -->
+            <span class="shell__nav-tools">
+              <el-tooltip :content="flatToggleLabel" placement="top">
+                <button
+                  type="button"
+                  class="shell__tool-btn"
+                  :class="{ 'is-on': menuFlat }"
+                  :title="flatToggleLabel"
+                  :aria-pressed="menuFlat"
+                  @click="toggleMenuFlat"
+                >
+                  <span class="yd-glyph">&#xE8FD;</span>
+                </button>
+              </el-tooltip>
+              <el-tooltip :content="sortToggleLabel" placement="top">
+                <button
+                  type="button"
+                  class="shell__tool-btn"
+                  :class="{ 'is-on': menuSorted }"
+                  :title="sortToggleLabel"
+                  :aria-pressed="menuSorted"
+                  @click="toggleMenuSort"
+                >
+                  <span class="yd-glyph">&#xE8CB;</span>
+                </button>
+              </el-tooltip>
             </span>
           </div>
         </el-aside>
@@ -1445,16 +1491,25 @@ async function onToggleFavorite(): Promise<void> {
                 v-for="tab in openedTabs"
                 :key="tab.path"
                 :name="tab.path"
+                :label="tab.title"
                 :closable="tab.path !== '/' && !tab.pinned"
               >
                 <!--
               钉住图标（2026-10-30 用户需求）：非首页 tab 都显示图钉，
               未钉时悬停才显形（不打扰常态），钉住后常显主色。
               🔴 @click.stop 阻止冒泡 —— 否则点图钉会同时把 tab 切为激活。
+              🔴 首页 tab 走同一个 #label（Home 图标 + 文字）；不能给空
+                 label 或漏 label —— 否则文字图标都消失（用户 2026-10-30 反馈）。
             -->
-                <template v-if="tab.path !== '/'" #label>
+                <template #label>
                   <span class="shell__tab-label">
                     <span
+                      v-if="tab.path === '/'"
+                      class="yd-glyph shell__tab-home"
+                      >&#xE80F;</span
+                    >
+                    <span
+                      v-else
                       class="yd-glyph shell__tab-pin"
                       :class="{ 'is-pinned': tab.pinned }"
                       :title="
@@ -1529,32 +1584,11 @@ async function onToggleFavorite(): Promise<void> {
             </teleport>
 
             <!--
-          页头操作区：收藏 + 重试连接。
-          🔴 收藏显示条件由宿主给出：`known`（页面有落点）+ 非系统页（Node 组）。
-          🔴 星标字形 = MDL2 E734（FavoriteStar）/ E735（FavoriteStarFill），
-             用同一码位对实现「空心/实心」。
-          🔴 主题 / 字号 / 语言三个全局开关已上移到窗口页眉（TitleBar.vue）：
-             它们属于「全局外观与语言」，不该跟着页面级页头走。
+          页头操作区：重试连接。
+          🔴 收藏按钮已上移到窗口页眉（TitleBar.vue）操作区第一位
+             （用户 2026-10-30），与主题/字号/语言开关同区。
         -->
             <div class="shell__header-actions">
-              <el-button
-                v-if="showFavorite"
-                text
-                size="small"
-                class="shell__favorite-btn"
-                :class="{ 'is-favorited': isFavorited }"
-                :disabled="favoriteBusy || pageState?.dbAvailable === false"
-                :title="favoriteLabel"
-                :aria-label="favoriteLabel"
-                :aria-pressed="isFavorited"
-                @click="onToggleFavorite"
-              >
-                <span class="yd-glyph shell__favorite-glyph">
-                  {{ isFavorited ? "\uE735" : "\uE734" }}
-                </span>
-                <span class="shell__favorite-label">{{ favoriteLabel }}</span>
-              </el-button>
-
               <el-button
                 v-if="!app.hostConnected"
                 size="small"
@@ -1797,7 +1831,10 @@ async function onToggleFavorite(): Promise<void> {
 .shell__nav-tools {
   display: flex;
   gap: var(--yd-space-1);
-  padding: var(--yd-space-2) var(--yd-space-3) 0;
+  /* 🔴 底部状态栏版式（2026-10-30 从搜索框下移到这里）：右对齐，
+     与状态文字之间留白；去掉原来的顶部 padding（那是旧位置的）。 */
+  margin-left: auto;
+  align-items: center;
 }
 
 .shell__tool-btn {
@@ -2113,7 +2150,7 @@ async function onToggleFavorite(): Promise<void> {
   }
 }
 
-// tab 标签内容（#label 插槽）：标题 + 图钉
+// tab 标签内容（#label 插槽）：标题 + 图钉（首页为 Home 图标）
 .shell__tab-label {
   display: inline-flex;
   gap: 4px;
@@ -2124,6 +2161,16 @@ async function onToggleFavorite(): Promise<void> {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+// 首页 tab 的 Home 图标（与标题文字同行，常态可见）
+.shell__tab-home {
+  font-size: var(--yd-font-sm);
+  color: var(--el-text-color-secondary);
+
+  .el-tabs__item.is-active & {
+    color: var(--el-color-primary);
+  }
 }
 
 // 图钉：未钉时悬停 tab 才显形（常态不打扰），钉住后常显主色
@@ -2159,37 +2206,7 @@ async function onToggleFavorite(): Promise<void> {
   gap: var(--yd-space-1);
 }
 
-// 页头收藏按钮
-// 🔴 点亮色用 --el-color-warning（三套主题各自定义），不写死颜色 ——
-//    本项目禁硬编码颜色
-//    （tools/check-hardcoded-colors.mjs 会拦）。
-.shell__favorite-btn {
-  color: var(--yd-text-regular);
-
-  &:hover {
-    color: var(--el-color-warning);
-  }
-
-  &.is-favorited {
-    color: var(--el-color-warning);
-  }
-
-  // 已收藏时字形用实心星（E735），未收藏用空心（E734）——
-  // 不唯颜色区分状态（WCAG 1.4.1），颜色 + 形状双通道。
-  &.is-favorited .shell__favorite-glyph {
-    transform: scale(1.05);
-  }
-}
-
-.shell__favorite-glyph {
-  font-size: var(--yd-font-md);
-  margin-right: 4px;
-  transition: transform var(--yd-duration-fast, 0.15s) ease;
-}
-
-.shell__favorite-label {
-  font-size: var(--yd-font-xs);
-}
+// 收藏按钮已上移到窗口页眉（TitleBar.vue 的 .titlebar__btn--favorite），样式随之迁移
 
 // 主题 / 字号 / 语言已全部迁到页眉（TitleBar.vue），页头不再需要按钮样式
 

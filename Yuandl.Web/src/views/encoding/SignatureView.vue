@@ -156,7 +156,7 @@ function clearAll(): void {
     <el-card shadow="never" class="panel">
       <template #header>
         <div class="toolbar">
-          <span class="panel-title">{{ t('pages.signature.title') }}</span>
+          
           <el-radio-group v-model="algo" size="small">
             <el-radio-button value="rsa">{{ t('pages.signature.algoRsa') }}</el-radio-button>
             <el-radio-button value="ec">{{ t('pages.signature.algoEc') }}</el-radio-button>
@@ -214,7 +214,7 @@ function clearAll(): void {
           </el-button>
         </div>
       </template>
-      <div v-else class="empty-line">{{ t('pages.signature.subtitle') }}</div>
+      
     </el-card>
 
     <!-- 签名/验签区 -->

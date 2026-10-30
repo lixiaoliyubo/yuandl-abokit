@@ -189,12 +189,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 <template>
   <div class="page">
     <el-card shadow="never" class="panel">
-      <template #header>
-        <div class="toolbar">
-          <span class="panel-title">{{ t('pages.videoLink.title') }}</span>
-          <span class="subtitle">{{ t('pages.videoLink.subtitle') }}</span>
-        </div>
-      </template>
+      
 
       <el-alert
         :title="t('pages.videoLink.compliance')"

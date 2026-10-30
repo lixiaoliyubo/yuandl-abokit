@@ -138,8 +138,8 @@ async function copy(text: string): Promise<void> {
   <div class="page">
     <el-card shadow="never" class="header-card">
       <div class="toolbar">
-        <span class="panel-title">{{ t('pages.depTree.title') }}</span>
-        <span class="subtitle">{{ t('pages.depTree.subtitle') }}</span>
+        
+        
         <div class="toolbar-actions">
           <el-input
             v-model="projectPath"

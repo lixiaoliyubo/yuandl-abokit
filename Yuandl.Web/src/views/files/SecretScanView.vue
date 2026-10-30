@@ -231,8 +231,8 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
   <div class="page">
     <el-card shadow="never" class="header-card">
       <div class="toolbar">
-        <span class="panel-title">{{ t('pages.secretScan.title') }}</span>
-        <span class="subtitle">{{ t('pages.secretScan.subtitle') }}</span>
+        
+        
         <div class="toolbar-actions">
           <el-input
             v-model="scanPath"

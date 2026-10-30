@@ -180,8 +180,8 @@ onMounted(() => {
   <div class="page">
     <el-card shadow="never" class="header-card">
       <div class="toolbar">
-        <span class="panel-title">{{ t('pages.handles.title') }}</span>
-        <span class="subtitle">{{ t('pages.handles.subtitle') }}</span>
+        
+        
         <div class="toolbar-actions">
           <el-tag v-if="overview" size="small" :type="overview.elevated ? 'success' : 'info'" disable-transitions>
             {{ overview.elevated ? t('pages.handles.elevated') : t('pages.handles.notElevated') }}

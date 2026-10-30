@@ -136,8 +136,8 @@ function loadSample() {
     <el-card shadow="never" class="main-card">
       <template #header>
         <div class="head">
-          <span class="title">{{ t('pages.textStats.title') }}</span>
-          <span class="hint">{{ t('pages.textStats.hint') }}</span>
+          
+          
           <span class="grow" />
           <el-button size="small" :icon="Document" @click="loadSample">{{ t('pages.textStats.sample') }}</el-button>
           <el-button size="small" :icon="Delete" @click="text = ''">{{ t('pages.textStats.clear') }}</el-button>

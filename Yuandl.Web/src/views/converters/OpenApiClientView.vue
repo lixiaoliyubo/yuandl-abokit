@@ -140,8 +140,8 @@ watch(source, () => {
   <div class="page">
     <el-card shadow="never" class="header-card">
       <div class="toolbar">
-        <span class="panel-title">{{ t('pages.openApiClient.title') }}</span>
-        <span class="subtitle">{{ t('pages.openApiClient.subtitle') }}</span>
+        
+        
         <div class="toolbar-actions">
           <el-button size="small" :icon="Document" @click="loadDemo">{{ t('pages.openApiClient.demo') }}</el-button>
           <el-button size="small" type="primary" :icon="MagicStick" @click="parseSpec">

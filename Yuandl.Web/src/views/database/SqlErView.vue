@@ -313,8 +313,8 @@ async function copyMermaid(): Promise<void> {
     <el-card shadow="never" class="panel">
       <template #header>
         <div class="toolbar">
-          <span class="panel-title">{{ t('pages.sqlEr.title') }}</span>
-          <span class="subtitle">{{ t('pages.sqlEr.subtitle') }}</span>
+          
+          
           <div class="toolbar-actions">
             <el-button type="primary" size="small" :loading="parsing" :icon="MagicStick" @click="parseSql">
               {{ parsing ? t('pages.sqlEr.parsing') : t('pages.sqlEr.parse') }}

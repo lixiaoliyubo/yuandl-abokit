@@ -184,7 +184,7 @@ const convResult = computed(() => {
     <el-card shadow="never">
       <template #header>
         <div class="head">
-          <span>{{ t('pages.worldClock.title') }}</span>
+          
           <div class="ops">
             <el-select
               v-model="newZone"

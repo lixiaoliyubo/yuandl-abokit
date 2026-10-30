@@ -162,7 +162,7 @@ async function exportCsv(): Promise<void> {
     <el-card shadow="never" class="panel">
       <template #header>
         <div class="toolbar">
-          <span class="panel-title">{{ t('pages.licenseList.title') }}</span>
+          
           <el-button type="primary" size="small" :icon="FolderOpened" @click="pickFolder">
             {{ t('pages.licenseList.pickFolder') }}
           </el-button>

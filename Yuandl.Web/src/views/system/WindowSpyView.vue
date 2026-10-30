@@ -187,8 +187,8 @@ onMounted(() => {
   <div class="page">
     <el-card shadow="never" class="header-card">
       <div class="toolbar">
-        <span class="panel-title">{{ t('pages.windowSpy.title') }}</span>
-        <span class="subtitle">{{ t('pages.windowSpy.subtitle') }}</span>
+        
+        
         <div class="toolbar-actions">
           <el-input v-model="keyword" size="small" class="search" :placeholder="t('pages.windowSpy.search')" clearable />
           <el-checkbox v-model="includeInvisible" size="small" @change="refresh">

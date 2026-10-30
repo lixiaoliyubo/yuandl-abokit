@@ -152,8 +152,8 @@ onMounted(() => {
   <div v-loading="loading" class="page">
     <el-card shadow="never" class="header-card">
       <div class="toolbar">
-        <span class="panel-title">{{ t('pages.runtimes.title') }}</span>
-        <span class="subtitle">{{ t('pages.runtimes.subtitle') }}</span>
+        
+        
         <div class="toolbar-actions">
           <el-button type="primary" size="small" :loading="loading" :icon="Refresh" @click="refresh">
             {{ loading ? t('pages.runtimes.refreshing') : t('pages.runtimes.refresh') }}

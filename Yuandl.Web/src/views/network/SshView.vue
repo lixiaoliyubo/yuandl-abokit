@@ -532,7 +532,7 @@ onBeforeUnmount(async () => {
     <el-card v-if="!session" shadow="never" class="conn-card">
       <template #header>
         <div class="card-head">
-          <span class="title">{{ t("pages.ssh.title") }}</span>
+          
           <span class="hint">{{ t("pages.ssh.titleHint") }}</span>
         </div>
       </template>
@@ -677,7 +677,7 @@ onBeforeUnmount(async () => {
 
       <el-tabs v-model="activeTab" class="ws-tabs">
         <el-tab-pane :label="t('pages.ssh.tabTerm')" name="term">
-          <div ref="termHost" class="term-host"></div>
+          
         </el-tab-pane>
 
         <el-tab-pane :label="t('pages.ssh.tabSftp')" name="sftp">

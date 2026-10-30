@@ -304,8 +304,8 @@ fragment UserFields on User { avatar bio }`
     <el-card shadow="never" class="main-card">
       <template #header>
         <div class="head">
-          <span class="title">{{ t('pages.graphqlFormat.title') }}</span>
-          <span class="hint">{{ t('pages.graphqlFormat.hint') }}</span>
+          
+          
           <span class="grow" />
           <el-button size="small" :icon="Document" @click="input = SAMPLE">{{ t('pages.graphqlFormat.sample') }}</el-button>
           <el-button size="small" :icon="Delete" @click="clearAll">{{ t('pages.graphqlFormat.clear') }}</el-button>

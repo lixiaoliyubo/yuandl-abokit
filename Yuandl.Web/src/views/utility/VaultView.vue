@@ -227,8 +227,8 @@ onMounted(() => {
   <div v-loading="loading" class="page">
     <el-card shadow="never" class="header-card">
       <div class="toolbar">
-        <span class="panel-title">{{ t('pages.vault.title') }}</span>
-        <span class="subtitle">{{ t('pages.vault.subtitle') }}</span>
+        
+        
         <div class="toolbar-actions">
           <el-input
             v-model="keyword"

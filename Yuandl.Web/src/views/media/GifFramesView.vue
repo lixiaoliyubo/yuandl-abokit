@@ -257,8 +257,8 @@ async function reveal(path: string): Promise<void> {
     <el-card shadow="never" class="panel">
       <template #header>
         <div class="toolbar">
-          <span class="panel-title">{{ t('pages.gifFrames.title') }}</span>
-          <span class="subtitle">{{ t('pages.gifFrames.subtitle') }}</span>
+          
+          
           <el-radio-group v-model="activeTab" size="small" class="tabs">
             <el-radio-button value="split">{{ t('pages.gifFrames.tabSplit') }}</el-radio-button>
             <el-radio-button value="compose">{{ t('pages.gifFrames.tabCompose') }}</el-radio-button>

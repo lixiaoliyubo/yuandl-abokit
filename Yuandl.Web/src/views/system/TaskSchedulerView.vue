@@ -143,7 +143,7 @@ onMounted(() => {
     <el-card shadow="never" class="panel">
       <template #header>
         <div class="toolbar">
-          <span class="panel-title">{{ t('pages.taskScheduler.title') }}</span>
+          
           <el-button type="primary" size="small" :loading="loading" :icon="Refresh" @click="refresh">
             {{ loading ? t('pages.taskScheduler.refreshing') : t('pages.taskScheduler.refresh') }}
           </el-button>

@@ -294,8 +294,8 @@ function clearTrace(): void {
   <div class="page">
     <el-card shadow="never" class="header-card">
       <div class="toolbar">
-        <span class="panel-title">{{ t('pages.logTimeline.title') }}</span>
-        <span class="subtitle">{{ t('pages.logTimeline.subtitle') }}</span>
+        
+        
         <div class="toolbar-actions">
           <el-select v-model="maxEntries" size="small" class="top-select">
             <el-option :label="t('pages.logTimeline.entry1000')" :value="1000" />

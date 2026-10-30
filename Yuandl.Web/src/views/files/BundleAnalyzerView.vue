@@ -280,7 +280,7 @@ function sharePercent(bytes: number): string {
     <el-card shadow="never" class="panel">
       <template #header>
         <div class="toolbar">
-          <span class="panel-title">{{ t('pages.bundleAnalyzer.title') }}</span>
+          
           <el-button type="primary" size="small" :disabled="!fileBridgeAvailable || analyzing" :icon="FolderOpened" @click="pickFolder">
             {{ t('pages.bundleAnalyzer.pickFolder') }}
           </el-button>

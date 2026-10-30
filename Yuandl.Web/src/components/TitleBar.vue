@@ -28,7 +28,17 @@ const props = defineProps<{
   title: string;
   /** 页面说明：鼠标移入标题时以 tooltip 展示；为空则不显示 */
   description?: string;
+  /** 收藏按钮是否显示（宿主给出：页面有落点 + 非系统页） */
+  favoriteVisible?: boolean;
+  /** 当前页是否已收藏（决定星标空心/实心） */
+  favorited?: boolean;
+  /** 收藏按钮的 title / aria-label（加入收藏 / 取消收藏 / 不可用提示） */
+  favoriteLabel?: string;
+  /** 收藏按钮禁用态（数据库未配置 / 提交中） */
+  favoriteDisabled?: boolean;
 }>();
+
+const emit = defineEmits<{ (e: "toggle-favorite"): void }>();
 
 const { t, locale } = useI18n();
 
@@ -258,6 +268,29 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="titlebar__actions">
+        <!--
+          收藏（2026-10-30 用户需求：移到页眉操作区第一位）。
+          🔴 星标字形 = MDL2 E734（FavoriteStar）/ E735（FavoriteStarFill），
+             同一对码位实现「空心/实心」；状态与提交逻辑都在 App.vue。
+          🔴 class 沿用 .titlebar__btn —— 鼠标按下被拖窗逻辑忽略（见
+             onTitlebarMouseDown），点击不会触发拖窗。
+        -->
+        <button
+          v-if="props.favoriteVisible"
+          type="button"
+          class="titlebar__btn titlebar__btn--favorite"
+          :class="{ 'is-favorited': props.favorited }"
+          :title="props.favoriteLabel"
+          :aria-label="props.favoriteLabel"
+          :aria-pressed="props.favorited"
+          :disabled="props.favoriteDisabled"
+          @click="emit('toggle-favorite')"
+        >
+          <span class="yd-glyph titlebar__favorite-glyph">
+            {{ props.favorited ? "\uE735" : "\uE734" }}
+          </span>
+        </button>
+
         <!--
           全局外观开关（原在内容区页头）：只显示图标，点击开下拉。
           🔴 按钮沿用 .titlebar__btn，按下事件因此被拖窗逻辑忽略（见 onTitlebarMouseDown）。
@@ -661,6 +694,28 @@ onBeforeUnmount(() => {
   &:focus-visible {
     outline: var(--yd-focus-ring);
     outline-offset: calc(var(--yd-focus-offset) * -1);
+  }
+}
+
+// 收藏星标（页眉操作区第一位）：图标字号大一号才像「可点的主操作」；
+// 已收藏常显主色，未收藏跟随常规文字色，hover 主色引导
+.titlebar__btn--favorite {
+  .titlebar__favorite-glyph {
+    font-size: 14px;
+    color: var(--yd-text-regular);
+    transition: color var(--yd-dur-instant) var(--yd-ease-standard);
+  }
+
+  &:hover .titlebar__favorite-glyph {
+    color: var(--el-color-primary);
+  }
+
+  &.is-favorited .titlebar__favorite-glyph {
+    color: var(--el-color-primary);
+  }
+
+  &:disabled .titlebar__favorite-glyph {
+    color: var(--yd-text-disabled);
   }
 }
 

@@ -351,12 +351,7 @@ watch(algorithm, (next) => {
     <div class="layout">
       <!-- 左：配置 -->
       <el-card shadow="never" class="panel">
-        <template #header>
-          <div class="toolbar">
-            <span class="panel-title">{{ t('pages.jwtIssue.title') }}</span>
-            <span class="subtitle">{{ t('pages.jwtIssue.subtitle') }}</span>
-          </div>
-        </template>
+        
 
         <div class="section">
           <div class="section-head">

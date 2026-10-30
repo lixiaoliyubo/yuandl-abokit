@@ -1097,7 +1097,7 @@ function messageOf(cause: unknown): string {
   <div class="settings">
     <el-card shadow="never" class="settings__bar">
       <div class="settings__bar-inner">
-        <span class="settings__title">{{ t("pages.settings.title") }}</span>
+        
         <span class="settings__hint">
           {{ t("pages.settings.bar.configFile")
           }}<code class="mono">{{

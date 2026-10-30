@@ -177,8 +177,8 @@ function toBase64(bytes: Uint8Array): string {
   <div class="page">
     <el-card shadow="never" class="header-card">
       <div class="toolbar">
-        <span class="panel-title">{{ t('pages.mdToDocx.title') }}</span>
-        <span class="subtitle">{{ t('pages.mdToDocx.subtitle') }}</span>
+        
+        
         <div class="toolbar-actions">
           <el-button size="small" text :icon="Document" @click="loadSample">{{ t('pages.mdToDocx.sample') }}</el-button>
           <el-button size="small" text :icon="FolderOpened" @click="openFile">{{ t('pages.mdToDocx.open') }}</el-button>
