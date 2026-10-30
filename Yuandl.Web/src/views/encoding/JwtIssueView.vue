@@ -10,15 +10,16 @@
  *
  * 签名路径：
  * - HS256/384/512 → 浏览器 `crypto.subtle`（`utils/jwt.ts` 的 `signJwtHmac`）；
- * - RS / PS / ES → 宿主 `native.JwtSign`（私钥只过桥、不进浏览器 JS 变量之外的地方）。
+ * - RS / PS / ES → 能力层 `@/api/web` 的 `jwtSign`：宿主内走 System.Security.Cryptography，
+ *   浏览器内走 WebCrypto（行为对齐，RS* PKCS#1 / PS* PSS / ES* 裸 r||s）。
  */
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi } from '@/api/host'
-import { formatHostError, isDomainAvailable } from '@/api/bridge'
+import { copyText as copyToClipboard, jwtSign, signatureGenerateKeyPair } from '@/api/web'
+import { formatHostError } from '@/api/bridge'
 import {
   encodeJwtSegment,
   formatNewtonsoftJson,
@@ -35,8 +36,6 @@ const router = useRouter()
 
 /** 验签页读取的一次性交接键（与 `JwtVerifyView` 保持一致） */
 const HANDOFF_KEY = 'yuandl-jwt-issue-handoff'
-
-const hostAvailable = computed(() => isDomainAvailable('native'))
 
 /* -------------------------------------------------------------------------- */
 /* 算法                                                                        */
@@ -113,21 +112,16 @@ function generateSecret(): void {
 }
 
 /**
- * 生成非对称密钥对（复用签名验签页的宿主实现）。
+ * 生成非对称密钥对（复用签名验签页的能力层实现）。
  *
  * ES* 算法按对应曲线生成（ES256→P-256 …），生成后私钥/公钥都填回本页，
  * 公钥同时带到验签页，用户不用再去别处复制。
  */
 async function generateKeyPair(): Promise<void> {
-  if (!hostAvailable.value) {
-    ElMessage.warning(t('pages.jwtIssue.hostUnavailable'))
-    return
-  }
-
   generatingKeyPair.value = true
   try {
     const curve = algorithm.value === 'ES384' ? 'P-384' : algorithm.value === 'ES512' ? 'P-521' : 'P-256'
-    const pair = await hostApi.native.signatureGenerateKeyPair(
+    const pair = await signatureGenerateKeyPair(
       algorithm.value.startsWith('ES') ? { algo: 'ec', ecCurve: curve } : { algo: 'rsa', rsaKeySize: 2048 },
     )
     privateKey.value = pair.privatePem
@@ -218,16 +212,9 @@ async function sign(): Promise<void> {
     return
   }
 
-  if (!isHmac.value) {
-    if (!hostAvailable.value) {
-      ElMessage.warning(t('pages.jwtIssue.hostUnavailable'))
-      return
-    }
-
-    if (!privateKey.value.trim()) {
-      ElMessage.warning(t('pages.jwtIssue.privateKeyRequired'))
-      return
-    }
+  if (!isHmac.value && !privateKey.value.trim()) {
+    ElMessage.warning(t('pages.jwtIssue.privateKeyRequired'))
+    return
   }
 
   // header.alg 永远以选择框为准：手改 header 后忘了改 alg 是最常见的坑
@@ -246,7 +233,7 @@ async function sign(): Promise<void> {
       token.value = `${signingInput}.${result.signature}`
       signedMeta.value = { algorithm: algorithm.value, keyInfo: t('pages.jwtIssue.algorithmHmac') }
     } else {
-      const result = await hostApi.native.jwtSign({
+      const result = await jwtSign({
         signingInput,
         algorithm: algorithm.value,
         privateKey: privateKey.value,
@@ -291,19 +278,14 @@ function toMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** 复制文本（宿主可用时走宿主剪贴板，避免 WebView2 权限差异） */
+/** 复制文本（能力层统一处理宿主/浏览器路径） */
 async function copyText(text: string, label: string): Promise<void> {
   if (!text) {
     return
   }
 
   try {
-    if (hostAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
-
+    await copyToClipboard(text)
     ElMessage.success(t('pages.jwtIssue.copied', { label }))
   } catch (error) {
     ElMessage.error(toMessage(error))

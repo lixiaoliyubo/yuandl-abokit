@@ -6,4 +6,5 @@
  */
 export * from '@/api/web/fs'
 export * from '@/api/web/clipboard'
+export * from '@/api/web/crypto'
 export { dataStore } from '@/api/web/store'

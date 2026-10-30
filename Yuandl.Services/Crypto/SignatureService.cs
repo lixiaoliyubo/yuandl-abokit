@@ -1,4 +1,3 @@
-using System.Formats.Asn1;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -91,7 +90,9 @@ public static class SignatureService
             }
             case ECDsa ec:
             {
-                byte[] sig = ec.SignData(data, HashAlgorithmName.SHA256);
+                // 🔴 byte[] 重载默认格式是 IEEE P1363（裸 r||s），不是 DER —— 必须
+                //    显式 Rfc3279DerSequence 才是真 DER，与 padding 标签 "asn1" 一致
+                byte[] sig = ec.SignData(data, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
                 return new SignatureSignResult(
                     Convert.ToBase64String(sig),
                     Convert.ToHexString(sig).ToLowerInvariant(),
@@ -135,8 +136,9 @@ public static class SignatureService
             }
             case ECDsa ec:
             {
+                // 🔴 byte[] 重载默认 P1363，DER / 裸 r||s 两种格式必须显式指定，不能用默认重载
                 tried.Add("ecdsa-asn1");
-                if (ec.VerifyData(data, signature, HashAlgorithmName.SHA256))
+                if (ec.VerifyData(data, signature, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence))
                 {
                     return new SignatureVerifyResult(true, "ecdsa-asn1", tried);
                 }
@@ -145,18 +147,10 @@ public static class SignatureService
                 int coordLen = ec.KeySize / 8;
                 if (signature.Length == coordLen * 2)
                 {
-                    try
+                    tried.Add("ecdsa-raw");
+                    if (ec.VerifyData(data, signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation))
                     {
-                        byte[] der = DerFromRaw(signature, coordLen);
-                        tried.Add("ecdsa-raw");
-                        if (ec.VerifyData(data, der, HashAlgorithmName.SHA256))
-                        {
-                            return new SignatureVerifyResult(true, "ecdsa-raw", tried);
-                        }
-                    }
-                    catch (ArgumentException)
-                    {
-                        // 构造 DER 失败即按失败处理
+                        return new SignatureVerifyResult(true, "ecdsa-raw", tried);
                     }
                 }
 
@@ -312,35 +306,6 @@ public static class SignatureService
     {
         string s = el.GetString() ?? string.Empty;
         return Convert.FromBase64String(s.Replace('-', '+').Replace('_', '/').PadRight(s.Length + ((4 - (s.Length % 4)) % 4), '='));
-    }
-
-    /// <summary>裸 r||s → ASN.1/DER ECDSA-Sig-Value。</summary>
-    private static byte[] DerFromRaw(ReadOnlySpan<byte> raw, int coordLen)
-    {
-        Span<byte> r = stackalloc byte[coordLen];
-        Span<byte> s = stackalloc byte[coordLen];
-        raw[..coordLen].CopyTo(r);
-        raw[coordLen..].CopyTo(s);
-        var writer = new AsnWriter(AsnEncodingRules.DER);
-        using (writer.PushSequence())
-        {
-            writer.WriteIntegerUnsigned(TrimLeadingZero(r));
-            writer.WriteIntegerUnsigned(TrimLeadingZero(s));
-        }
-
-        return writer.Encode();
-    }
-
-    /// <summary>去掉前导 0（保留最后一个字节防全零）。</summary>
-    private static byte[] TrimLeadingZero(ReadOnlySpan<byte> value)
-    {
-        int first = 0;
-        while (first < value.Length - 1 && value[first] == 0)
-        {
-            first += 1;
-        }
-
-        return value[first..].ToArray();
     }
 
     /// <summary>统一组装密钥对结果（PEM + JWK）。</summary>

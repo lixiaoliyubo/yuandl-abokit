@@ -2,14 +2,15 @@
 /**
  * RSA / ECDSA 签名验证（#36）。
  *
- * 全部加密操作在宿主（native.Signature*，System.Security.Cryptography）；
- * 数据文本 → UTF-8 → Base64 过桥。验签自动试 RSA PSS/PKCS1 与 ECDSA DER/裸 r||s。
+ * 加密操作走能力层 `@/api/web`：宿主内用 System.Security.Cryptography，浏览器内用
+ * WebCrypto（行为对齐：RSA SHA-256 / PSS salt=摘要长；ECDSA 输出 DER；验签自动试
+ * RSA PSS/PKCS1 与 ECDSA DER/裸 r||s）。数据文本 → UTF-8 → Base64。
  */
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi } from '@/api/host'
+import { copyText as copyToClipboard, signatureGenerateKeyPair, signatureSign, signatureVerify } from '@/api/web'
 import type { SignatureKeyPairDto } from '@/types/host'
 import { CircleCheck, Delete, MagicStick } from '@element-plus/icons-vue'
 
@@ -28,7 +29,7 @@ const keyPair = ref<SignatureKeyPairDto | null>(null)
 async function generate(): Promise<void> {
   generating.value = true
   try {
-    keyPair.value = await hostApi.native.signatureGenerateKeyPair({
+    keyPair.value = await signatureGenerateKeyPair({
       algo: algo.value,
       rsaKeySize: rsaKeySize.value,
       ecCurve: ecCurve.value,
@@ -97,7 +98,7 @@ async function sign(): Promise<void> {
   verifyResult.value = null
   signing.value = true
   try {
-    const result = await hostApi.native.signatureSign({
+    const result = await signatureSign({
       privateKey: privateKeyInput.value,
       dataBase64: dataToBase64(),
       padding: padding.value,
@@ -116,7 +117,7 @@ async function verify(): Promise<void> {
   signResult.value = null
   verifying.value = true
   try {
-    verifyResult.value = await hostApi.native.signatureVerify({
+    verifyResult.value = await signatureVerify({
       publicKey: publicKeyInput.value,
       dataBase64: dataToBase64(),
       signatureBase64: normalizeSignature(),
@@ -135,7 +136,7 @@ function describeError(error: unknown): string {
 
 /** 复制文本到剪贴板并提示（密钥/签名都比较长，手选容易漏字符）。 */
 async function copyText(text: string): Promise<void> {
-  await navigator.clipboard.writeText(text)
+  await copyToClipboard(text)
   ElMessage.success(t('pages.signature.copyDone'))
 }
 
