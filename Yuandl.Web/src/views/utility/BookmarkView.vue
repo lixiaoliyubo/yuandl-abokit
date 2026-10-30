@@ -20,7 +20,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { CopyDocument, Delete, DocumentChecked, Download, Edit, FolderOpened, Plus, Refresh, Upload } from '@element-plus/icons-vue'
 import RowActionMenu from '@/components/RowActionMenu.vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
+import { dataStore } from '@/api/web'
+import { isDomainAvailable, hostApi } from '@/api/host'
 import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
 import type { BookmarkCategoryDto, BookmarkDto } from '@/types/host'
 import {
@@ -96,8 +97,8 @@ async function loadData(): Promise<void> {
   loading.value = true
   try {
     const [catRows, bmRows] = await Promise.all([
-      hostApi.data.list<BookmarkCategoryDto>(APP_TABLES.bookmarkCategory),
-      hostApi.data.list<BookmarkDto>(APP_TABLES.bookmark),
+      dataStore.list<BookmarkCategoryDto>(APP_TABLES.bookmarkCategory),
+      dataStore.list<BookmarkDto>(APP_TABLES.bookmark),
     ])
     categories.value = catRows.map(toCategory).sort((a, b) => a.parentId - b.parentId || a.sort - b.sort)
     bookmarks.value = bmRows.map(toBookmark)
@@ -180,10 +181,10 @@ async function saveBookmark(): Promise<void> {
 
   try {
     if (editingBookmarkId.value == null) {
-      await hostApi.data.insert(APP_TABLES.bookmark, { ...payload, createTime: nowLocalIso() })
+      await dataStore.insert(APP_TABLES.bookmark, { ...payload, createTime: nowLocalIso() })
       ElMessage.success(t('pages.bookmark.addOk'))
     } else {
-      await hostApi.data.update(APP_TABLES.bookmark, { id: editingBookmarkId.value, ...payload })
+      await dataStore.update(APP_TABLES.bookmark, { id: editingBookmarkId.value, ...payload })
       ElMessage.success(t('pages.bookmark.editOk'))
     }
     await loadData()
@@ -206,7 +207,7 @@ async function deleteBookmark(b: BookmarkItem): Promise<void> {
   }
 
   try {
-    await hostApi.data.remove(APP_TABLES.bookmark, b.id)
+    await dataStore.remove(APP_TABLES.bookmark, b.id)
     await loadData()
     ElMessage.success(t('pages.bookmark.deleteOk'))
   } catch (cause: unknown) {
@@ -216,7 +217,11 @@ async function deleteBookmark(b: BookmarkItem): Promise<void> {
 
 /** 打开收藏。 */
 function openBookmark(b: BookmarkItem): void {
-  if (!nativeBridgeAvailable) return
+  if (!nativeBridgeAvailable) {
+    // 浏览器环境：直接开新标签页（能力等价，无宿主窗口概念）
+    window.open(b.url, '_blank', 'noopener')
+    return
+  }
   hostApi.native
     .openExternal(b.url)
     .catch((cause: unknown) => ElMessage.error(t('pages.bookmark.openFailed', { p0: formatHostError(cause) })))
@@ -284,12 +289,12 @@ async function saveCategories(): Promise<void> {
 
   try {
     if (removedIds.size > 0) {
-      await hostApi.data.removeMany(APP_TABLES.bookmarkCategory, [...removedIds])
+      await dataStore.removeMany(APP_TABLES.bookmarkCategory, [...removedIds])
     }
 
     for (const c of valid) {
       if (c.id === 0) {
-        await hostApi.data.insert(APP_TABLES.bookmarkCategory, {
+        await dataStore.insert(APP_TABLES.bookmarkCategory, {
           name: c.name.trim(),
           sort: c.sort,
           parentId: c.parentId,
@@ -300,7 +305,7 @@ async function saveCategories(): Promise<void> {
 
       const origin = categories.value.find((x) => x.id === c.id)
       if (origin && (origin.name !== c.name || origin.sort !== c.sort)) {
-        await hostApi.data.update(APP_TABLES.bookmarkCategory, {
+        await dataStore.update(APP_TABLES.bookmarkCategory, {
           id: c.id,
           name: c.name.trim(),
           sort: c.sort,
@@ -538,7 +543,7 @@ async function importToLibrary(): Promise<void> {
     const keyToId = new Map<number, number>()
     for (const c of plan.categories) {
       const parentId = c.parentRef > 0 ? c.parentRef : c.parentRef < 0 ? (keyToId.get(c.parentRef) ?? 0) : 0
-      const id = await hostApi.data.insert(APP_TABLES.bookmarkCategory, {
+      const id = await dataStore.insert(APP_TABLES.bookmarkCategory, {
         name: c.name,
         sort: c.sort,
         parentId,
@@ -556,7 +561,7 @@ async function importToLibrary(): Promise<void> {
       createTime: nowLocalIso(),
     }))
     if (rows.length > 0) {
-      await hostApi.data.insertMany(APP_TABLES.bookmark, rows)
+      await dataStore.insertMany(APP_TABLES.bookmark, rows)
     }
 
     await loadData()

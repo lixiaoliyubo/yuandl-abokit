@@ -81,7 +81,6 @@ const zh = {
   nothingToSave: "没有可保存的内容",
   saved: "已保存 {path}",
   saveFailed: "保存失败：{msg}",
-  downloaded: "已下载 {file}",
 
   // ---- 保存对话框 ----
   saveTitle: "保存结果",
@@ -185,7 +184,6 @@ const en: PageMessages<typeof zh> = {
   nothingToSave: "There is nothing to save",
   saved: "Saved {path}",
   saveFailed: "Save failed: {msg}",
-  downloaded: "Downloaded {file}",
 
   saveTitle: "Save the result",
   saveFilterXml: "XML files (*.xml)",

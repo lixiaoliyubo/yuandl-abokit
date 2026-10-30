@@ -6,7 +6,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
+import { copyText, pickSave, writeText } from '@/api/web'
 import {
   buildJsonTreeRows,
   countJsonNodes,
@@ -128,9 +128,6 @@ const allCollapsed = computed(() => {
 })
 
 const leftPercent = ref(38)
-
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 
 const hasValue = computed(() => parsedValue.value !== undefined)
 const inputChars = computed(() => input.value.length)
@@ -443,13 +440,7 @@ async function doCopy(): Promise<void> {
   }
 
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text)
-    } else {
-      fallbackCopy(text)
-    }
+    await copyText(text)
     flash({ key: 'pages.jsonFormat.copied' })
   } catch {
     fallbackCopy(text)
@@ -484,14 +475,8 @@ async function doSave(): Promise<void> {
   const isPlain = resultMode.value === 'plain'
   const fileName = isPlain ? 'json-data.xml' : 'json-data.json'
 
-  // 网页环境：直接触发浏览器下载
-  if (!fileBridgeAvailable.value) {
-    downloadInBrowser(text, fileName, isPlain)
-    return
-  }
-
   try {
-    const picked = await hostApi.file.pickSave({
+    const target = await pickSave({
       title: t('pages.jsonFormat.saveTitle'),
       // 🔴 原生对话框的过滤器用 `|` 分隔，而 `|` 在 vue-i18n 里是复数分隔符
       //    —— 词条里不能带竖线，页面拼回去。
@@ -500,25 +485,14 @@ async function doSave(): Promise<void> {
         : [t('pages.jsonFormat.saveFilterJson'), '*.json', t('pages.jsonFormat.saveFilterAll'), '*.*'].join('|'),
       fileName,
     })
-    if (picked.canceled || !picked.path) {
+    if (target.canceled || !target.item) {
       return
     }
-    const written = await hostApi.file.writeText(picked.path, text)
+    const written = await writeText(target.item, text)
     flash({ key: 'pages.jsonFormat.saved', params: { path: written.path } })
   } catch (cause: unknown) {
     ElMessage.error(t('pages.jsonFormat.saveFailed', { msg: formatHostError(cause) }))
   }
-}
-
-/** 下载 In 浏览器。 */
-function downloadInBrowser(text: string, fileName: string, isXml: boolean): void {
-  const blob = new Blob([text], { type: isXml ? 'application/xml;charset=utf-8' : 'application/json;charset=utf-8' })
-  const anchor = document.createElement('a')
-  anchor.href = URL.createObjectURL(blob)
-  anchor.download = fileName
-  anchor.click()
-  URL.revokeObjectURL(anchor.href)
-  flash({ key: 'pages.jsonFormat.downloaded', params: { file: fileName } })
 }
 
 /** 切换行。 */

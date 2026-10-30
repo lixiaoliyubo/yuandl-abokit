@@ -1,6 +1,6 @@
 # 纯前端化改造方案（Web-First）
 
-> 状态：**方案定稿，第一批待启动**。2026-10-30 确认目标形态：后续发布 **web 端工具站**，本方案即核心路径（A 档迁完 + 菜单能力分级 + 静态托管上线）。
+> 状态：**第一批已完成（2026-10-30）**，A 档存量按组推进中。目标形态：后续发布 **web 端工具站**，本方案即核心路径（A 档迁完 + 菜单能力分级 + 静态托管上线）。
 > 目标：把「核心逻辑本就在前端、只是 IO 借了宿主」的页面解耦出来，使这些工具能在浏览器独立运行，业务改动不再依赖 exe 重发；最终形成可独立部署的 web 版工具集。
 > 数据来源：`Yuandl.Web/src` 全量扫描，2026-10-29 首扫（190 页 / 394 个宿主方法）；**2026-10-30 复扫**，覆盖 P0~P11 新增页面（全站约 200 页，A 档 53 → 78，其中 Vault 复扫后移入 C 档）。
 > 复扫口径：候选页逐一统计 `hostApi.*` 调用 + `@/api/host` 具名域导入（GitReview 用独立 `gitReview` 域、VideoLink 用 `video` 域，第一遍只扫 `hostApi.` 前缀会漏，已补）；存疑方法逐一核对宿主实现（SignatureService / WebServerConfigService / GitHealthService / SecretVaultService 等）。
@@ -94,26 +94,18 @@
 
 ## 6. 实施方案
 
-### 第一批：能力层 + 78 页（收益最大）
+### 第一批：能力层 + 78 页（✅ 能力层与 3 样板页已完成，2026-10-30）
 
-新增 `Yuandl.Web/src/api/web/`：
+**已落地**：
 
-| 文件 | 职责 | 规则 |
-| --- | --- | --- |
-| `clipboard.ts` | `copyText` / `readText` / `readImage` / `writeImage` | 优先 `navigator.clipboard`；失败回退宿主 |
-| `fs.ts` | `pickOpen` / `pickSave` / `pickFolder` / `readText` / `writeText` / `readBinary` / `writeBinary` | `isHostAvailable() && 需要深路径（UNC、整盘、递归）` → 宿主，否则浏览器 |
-| `store.ts` | `list` / `insert` / `update` / `remove` / `removeMany` | 宿主可用 → `data` 域；否则 IndexedDB（库名、表名与 `AppTableRegistry` 对齐） |
+- `Yuandl.Web/src/api/web/fs.ts`：`pickOpen / readText / readBase64 / readBinary / pickSave / writeText / writeBase64 / downloadBlob` + `parseWin32Filter`（Win32 过滤器串 → FSA types）。采用 **token 形态**：`pickSave` 返回 `FsFileRef`（宿主=路径 / 浏览器=句柄 / 无 FSA=仅文件名），write* 收同一引用 —— 页面调用点只换 import，两步式形态不变；`path` 字段宿主给绝对路径、浏览器给文件名，页面里取文件名的代码不用改。
+- `Yuandl.Web/src/api/web/clipboard.ts`：`copyText / readClipboardText / readClipboardImage / writeClipboardImage`。🔴 **宿主优先**（原稿写"浏览器优先、宿主兜底"）：`navigator.clipboard.readText` 在 WebView2 里可能弹权限提示，桌面应用不允许出现。
+- `Yuandl.Web/src/api/web/store.ts`：`dataStore.list / insert / insertMany / update / remove / removeMany`，签名与 `hostApi.data` 逐一相同；浏览器侧 IndexedDB（库 `YuandlWebTools`，store 名 = 表名，主键 `id` 自增，缺表时升版本补建）。
+- 宿主 `MainWindow.ConfigureCoreWebView2`：`PermissionRequested` 只对 `https://app.yuandl` 与本地回环放行 `FileReadWrite`，其余维持默认拒绝。
+- 样板页迁移：JsonFormat（文本）/ Excel（二进制）/ Bookmark（存储，`openBookmark` 补 `window.open` 兜底）。
+- 验证：vue-tsc 0 错；门禁全绿；CDP 真机 13/13（宿主模式：`store.insert` 落宿主库自增主键、597 行与 `hostApi.data` 双向一致；浏览器模式：IndexedDB 往返 + FSA 探测 + 过滤器解析全过；剪贴板一项 headless 无焦点无法测，属环境限制）。
 
-页面侧只替换 import 与调用点，算法、模板、UI 一行不动。
-
-**收益**：
-- 78 页（约 39%）可在浏览器独立运行，可做在线版试用；
-- `file` 域 12 个方法、`data` 域 6 个方法、剪贴板 4 个方法、`native.signature*`/`jwtSign` 等在**页面侧全部退役**；
-- 业务逻辑改动不再依赖 exe 重发。
-
-**代价**：WebView2 放行一次权限；78 页逐页回归。
-
-**推进方式**：先落能力层 + 3 个样板页（JsonFormat 文本类 / Excel 二进制类 / Bookmark 存储类），验证通过后批量推剩余 75 页。其中复扫新增的 15 页「天然零依赖」页面只需回归确认，无改造量；Signature/JwtIssue 是唯一换算法实现（WebCrypto）的，单独一批做格式回归。
+后续页面迁移规则：统一从 `@/api/web` 出口引（`clipboard.ts` / `fs.ts` / `dataStore`），页面侧只替换 import 与调用点，算法、模板、UI 一行不动；剩余 75 页按组批量推，其中复扫新增的 15 页「天然零依赖」页面只需回归确认，无改造量；Signature/JwtIssue 是唯一换算法实现（WebCrypto）的，单独一批做格式回归。
 
 ### 第二批：Vite 搭建器纯前端化（1 页）
 

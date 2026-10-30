@@ -12,7 +12,7 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
+import { pickOpen, pickSave, readBase64, supportsFileSystemAccess, writeBase64, writeText } from '@/api/web'
 import type * as XlsxNamespace from 'xlsx'
 import { CopyDocument, Download, FolderOpened } from '@element-plus/icons-vue'
 
@@ -20,7 +20,8 @@ defineOptions({ name: 'converters-excel' })
 
 const { t } = useI18n()
 
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+/** 文件 IO 是否可用：宿主、File System Access（WebView2 / Chromium）任一即可 */
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
 /* ---- 已加载的工作簿 ---- */
 const fileName = ref('')
@@ -58,7 +59,7 @@ function base64ToBytes(base64: string): Uint8Array {
 /** 打开 Excel / CSV 文件 */
 async function openFile(): Promise<void> {
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.excel.pickTitle'),
       filter: [
         t('pages.excel.filterExcelDesc'),
@@ -67,9 +68,9 @@ async function openFile(): Promise<void> {
         t('pages.excel.filterAllPattern'),
       ].join('|'),
     })
-    if (picked.canceled || picked.paths.length === 0) return
-    const path = picked.paths[0]!
-    const content = await hostApi.file.readBase64(path)
+    if (picked.canceled || picked.items.length === 0) return
+    const item = picked.items[0]!
+    const content = await readBase64(item)
 
     const XLSX = await loadXlsx()
     const wb = XLSX.read(base64ToBytes(content.base64), { type: 'array' })
@@ -78,7 +79,7 @@ async function openFile(): Promise<void> {
     }
 
     workbook.value = wb
-    fileName.value = path.split(/[\\/]/).pop() ?? path
+    fileName.value = item.name
     sheetNames.value = [...wb.SheetNames]
     activeSheet.value = wb.SheetNames[0]!
     loadedSheets.value = wb.SheetNames.length
@@ -164,13 +165,13 @@ async function exportText(kind: 'json' | 'csv'): Promise<void> {
     return
   }
   try {
-    const picked = await hostApi.file.pickSave({
+    const target = await pickSave({
       title: t('pages.excel.exportPickTitle', { fmt: kind.toUpperCase() }),
       filter: [`${kind.toUpperCase()}|*.${kind}`].join('|'),
       fileName: `${activeSheet.value || 'sheet'}.${kind}`,
     })
-    if (picked.canceled || !picked.path) return
-    const written = await hostApi.file.writeText(picked.path, output.value)
+    if (target.canceled || !target.item) return
+    const written = await writeText(target.item, output.value)
     ElMessage.success(t('pages.excel.exportSaved', { path: written.path }))
   } catch (error) {
     ElMessage.error(t('pages.excel.exportFailed', { msg: error instanceof Error ? error.message : String(error) }))
@@ -188,13 +189,13 @@ async function exportXlsx(): Promise<void> {
     const sheet = workbook.value?.Sheets[activeSheet.value]
     if (!sheet) return
     const base64 = XLSX.write(workbook.value!, { bookType: 'xlsx', type: 'base64' })
-    const picked = await hostApi.file.pickSave({
+    const target = await pickSave({
       title: t('pages.excel.exportPickTitle', { fmt: 'xlsx' }),
       filter: ['XLSX|*.xlsx'].join('|'),
       fileName: `${activeSheet.value || 'sheet'}.xlsx`,
     })
-    if (picked.canceled || !picked.path) return
-    const written = await hostApi.file.writeBase64(picked.path, base64)
+    if (target.canceled || !target.item) return
+    const written = await writeBase64(target.item, base64)
     ElMessage.success(t('pages.excel.exportSaved', { path: written.path }))
   } catch (error) {
     ElMessage.error(t('pages.excel.exportFailed', { msg: error instanceof Error ? error.message : String(error) }))

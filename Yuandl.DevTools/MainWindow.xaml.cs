@@ -919,6 +919,40 @@ public partial class MainWindow : Window, IShellWindowActions
         // 预览事件：WebView2 把子窗口的按键吞在自己的 HwndHost 里，
         // 命中窗口级的 PreviewKeyDown 才能拿到（KeyDown 常常收不到）。
         PreviewKeyDown += OnWindowPreviewKeyDown;
+
+        // Web-First 方案 §6：放行 File System Access（showSaveFilePicker /
+        // showDirectoryPicker 的底层权限）。默认会被 WebView2 静默拒绝，
+        // 前端能力层探测失败就回退宿主，浏览器路径永远走不通。
+        core.PermissionRequested += OnPermissionRequested;
+    }
+
+    /// <summary>
+    /// 放行前端页面对本地文件的读写权限（File System Access API）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 前端 `api/web/fs.ts` 在宿主不可用时用 <c>showOpenFilePicker</c> /
+    /// <c>showSaveFilePicker</c> 完成与宿主对话框等价的文件 IO；这两个入口在
+    /// WebView2 里受权限系统管控，默认拒绝且**不弹提示** —— 不放行的话
+    /// 纯前端文件链路永远走不通（Web-First 方案 §1 的「硬前提」）。
+    /// </para>
+    /// <para>
+    /// 只放行读写文件一类（<see cref="CoreWebView2PermissionKind.FileReadWrite"/>），
+    /// 其余（地理位置 / 媒体 / 通知等）维持默认拒绝；来源限定 <c>https://app.yuandl</c>
+    /// 虚拟主机与本地开发服务器，防其它页面蹭权限。
+    /// </para>
+    /// </remarks>
+    private void OnPermissionRequested(object? sender, CoreWebView2PermissionRequestedEventArgs e)
+    {
+        string host = e.Uri.StartsWith("https://app.yuandl", StringComparison.OrdinalIgnoreCase)
+            ? "app.yuandl"
+            : new Uri(e.Uri).IsLoopback ? "localhost" : string.Empty;
+
+        if (host.Length > 0 && e.PermissionKind == CoreWebView2PermissionKind.FileReadWrite)
+        {
+            e.Handled = true;
+            e.State = CoreWebView2PermissionState.Allow;
+        }
     }
 
     /// <summary>
