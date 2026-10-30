@@ -36,7 +36,7 @@
 // 用法：node tools/sync-vditor-assets.mjs
 //       已接进 package.json 的 dev / build 前置步骤，无需手动执行。
 // ---------------------------------------------------------------------------
-import { cpSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -111,6 +111,36 @@ function measure(path) {
 
 // readdirSync 已在顶部统一 import
 
+// ---------------------------------------------------------------------------
+// 🔴 字体去重（唯一一处删除例外）：KaTeX 的字体带 ttf / woff / woff2 三份同源
+//    格式，桌面端 WebView2 是现代 Chromium，@font-face 的 src 列表 woff2 必中，
+//    ttf / woff 永远不会被下载 —— 纯死重（约 0.8MB）。只清 katex/fonts，
+//    其余目录仍维持「只覆盖不删除」的策略不变。
+// ---------------------------------------------------------------------------
+const katexFontsDir = join(targetRoot, 'js', 'katex', 'fonts')
+let prunedBytes = 0
+let prunedCount = 0
+
+function pruneFonts(path) {
+  for (const entry of readdirSync(path, { withFileTypes: true })) {
+    const full = join(path, entry.name)
+    if (entry.isDirectory()) {
+      pruneFonts(full)
+    } else if (/\.(ttf|woff)$/i.test(entry.name)) {
+      prunedBytes += statSync(full).size
+      rmSync(full)
+      prunedCount += 1
+    }
+  }
+}
+
+if (existsSync(katexFontsDir)) {
+  pruneFonts(katexFontsDir)
+}
+
 console.log(
-  `[vditor] 已同步 ${count} 项到 public/vditor（${(bytes / 1024 / 1024).toFixed(1)} MB）`,
+  `[vditor] 已同步 ${count} 项到 public/vditor（${(bytes / 1024 / 1024).toFixed(1)} MB）` +
+    (prunedCount > 0
+      ? `，裁掉 ${prunedCount} 个冗余字体（ttf/woff，-${(prunedBytes / 1024 / 1024).toFixed(1)} MB）`
+      : ''),
 )
