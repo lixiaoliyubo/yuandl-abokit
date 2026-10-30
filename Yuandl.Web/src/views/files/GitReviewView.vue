@@ -11,6 +11,7 @@
  */
 import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { ArrowDown, Refresh } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { gitReview, hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable, onHostEvent } from '@/api/bridge'
@@ -68,8 +69,8 @@ const minimapEl = ref<HTMLElement | null>(null)
 const minimapViewportTop = ref(0)
 const minimapViewportH = ref(30)
 
-// ---- 提交历史 ----
-const commitPanelOpen = ref(false)
+// ---- 提交历史（左栏「变更 / 历史」分段切换） ----
+const leftTab = ref<'changes' | 'history'>('changes')
 const commits = ref<GitReviewCommitDto[]>([])
 const commitMode = ref(false)
 const currentCommit = ref<GitReviewCommitDto | null>(null)
@@ -113,6 +114,7 @@ async function onRepoChange(): Promise<void> {
   currentCommit.value = null
   commits.value = []
   expandedDirs.value = new Set()
+  leftTab.value = 'changes'
   await loadChanges()
 }
 
@@ -133,7 +135,8 @@ async function onAddRepo(): Promise<void> {
 }
 
 /** 从登记列表移除仓库（宿主不删文件）。 */
-async function onRemoveRepo(repo: GitReviewRepoInfoDto): Promise<void> {
+async function onRemoveRepo(repo: GitReviewRepoInfoDto | undefined): Promise<void> {
+  if (!repo) return
   try {
     await ElMessageBox.confirm(
       t('pages.gitReview.removeRepoConfirm', { name: repo.name }),
@@ -154,6 +157,12 @@ async function onRemoveRepo(repo: GitReviewRepoInfoDto): Promise<void> {
   } catch (e) {
     ElMessage.error(t('pages.gitReview.repoFailed', { msg: formatHostError(e) }))
   }
+}
+
+/** 顶栏「管理」下拉命令分发：添加 / 移除当前仓库。 */
+function onRepoCommand(cmd: string): void {
+  if (cmd === 'add') void onAddRepo()
+  else if (cmd === 'remove') void onRemoveRepo(repos.value.find((r) => r.path === activeRepo.value))
 }
 
 // ============================ 变更集 ============================
@@ -197,6 +206,7 @@ async function onCommitClick(c: GitReviewCommitDto): Promise<void> {
     editContent.value = ''
     originalContent.value = ''
     rightTab.value = 'diff'
+    leftTab.value = 'changes'
   } catch (e) {
     ElMessage.error(t('pages.gitReview.loadFailed', { msg: formatHostError(e) }))
   } finally {
@@ -677,18 +687,20 @@ function persistIgnores(): void {
 
 // ============================ 提交历史 ============================
 
-/** 展开/收起提交历史面板（首次展开时拉取提交列表）。 */
-async function toggleCommitPanel(): Promise<void> {
-  commitPanelOpen.value = !commitPanelOpen.value
-  if (commitPanelOpen.value && commits.value.length === 0) {
-    try {
-      const data = await gitReview.listCommits()
-      commits.value = data.commits ?? []
-    } catch (e) {
-      ElMessage.error(formatHostError(e))
-    }
+/** 首次切到「历史」段时拉取提交列表（懒加载一次）。 */
+async function ensureCommits(): Promise<void> {
+  if (commits.value.length > 0) return
+  try {
+    const data = await gitReview.listCommits()
+    commits.value = data.commits ?? []
+  } catch (e) {
+    ElMessage.error(formatHostError(e))
   }
 }
+
+watch(leftTab, (tab) => {
+  if (tab === 'history') void ensureCommits()
+})
 
 /** ISO 日期 → yyyy-MM-dd HH:mm 展示。 */
 function formatDate(iso: string): string {
@@ -775,74 +787,57 @@ watch(viewMode, () => {
 <template>
   <div class="git-review" @click="closeCtxMenu">
     <template v-if="hostAvailable">
-      <!-- 顶栏 -->
-      <div class="toolbar">
-        <span class="toolbar__label">{{ t('pages.gitReview.repoLabel') }}</span>
-        <el-select
-          v-model="activeRepo"
-          class="toolbar__repo"
-          filterable
-          :placeholder="t('pages.gitReview.noRepo')"
-          @change="onRepoChange"
-        >
-          <el-option v-for="r in repos" :key="r.path" :value="r.path" :label="r.name" />
-        </el-select>
-        <el-button @click="onAddRepo">{{ t('pages.gitReview.addRepo') }}</el-button>
-        <el-button
-          v-if="activeRepo"
-          link
-          type="danger"
-          @click="onRemoveRepo(repos.find((r) => r.path === activeRepo)!)"
-        >
-          {{ t('pages.gitReview.removeRepo') }}
-        </el-button>
-        <div class="toolbar__spacer" />
-        <span v-if="statsText" class="toolbar__stats" :class="{ 'is-commit': commitMode }">{{
-          commitMode
-            ? t('pages.gitReview.commitModeHint', { short: currentCommit?.short })
-            : t('pages.gitReview.worktreeModeHint')
-        }}</span>
-        <span v-if="statsText" class="toolbar__stats-num">{{ statsText }}</span>
-        <el-button :loading="loading" @click="loadChanges">{{ t('pages.gitReview.refresh') }}</el-button>
-        <el-button :type="commitPanelOpen ? 'primary' : 'default'" @click="toggleCommitPanel">
-          {{ t('pages.gitReview.commitPanel') }}
-        </el-button>
-      </div>
-
-      <!-- 事件提示条 -->
-      <el-alert
-        v-if="pendingHeadChange"
-        class="hint-bar"
-        type="warning"
-        :title="t('pages.gitReview.headChangedHint')"
-        :closable="true"
-        @close="pendingHeadChange = false"
-      />
-      <el-alert
-        v-else-if="pendingTreeChange"
-        class="hint-bar"
-        type="info"
-        :title="t('pages.gitReview.treeChangedHint')"
-        :closable="true"
-        @close="pendingTreeChange = false"
-      />
-
-      <!-- 提交历史面板 -->
-      <div v-if="commitPanelOpen" class="commit-panel">
-        <template v-if="commits.length > 0">
-          <div
-            v-for="c in commits"
-            :key="c.sha"
-            class="commit-panel__item"
-            :class="{ 'is-active': currentCommit?.sha === c.sha }"
-            @click="onCommitClick(c)"
+      <!-- 顶栏：左 = 仓库簇（选择 + 管理），右 = 模式徽标 + 统计 + 刷新 -->
+      <header class="topbar">
+        <div class="topbar__cluster">
+          <el-select
+            v-model="activeRepo"
+            class="topbar__repo"
+            filterable
+            :placeholder="t('pages.gitReview.noRepo')"
+            @change="onRepoChange"
           >
-            <span class="commit-panel__short">{{ c.short }}</span>
-            <span class="commit-panel__msg" :title="c.message">{{ c.message }}</span>
-            <span class="commit-panel__meta">{{ c.author }} · {{ formatDate(c.date) }}</span>
-          </div>
-        </template>
-        <div v-else class="commit-panel__empty">{{ t('pages.gitReview.commitPanelEmpty') }}</div>
+            <el-option v-for="r in repos" :key="r.path" :value="r.path" :label="r.name" />
+          </el-select>
+          <el-dropdown trigger="click" @command="onRepoCommand">
+            <el-button>
+              {{ t('pages.gitReview.repoManage') }}
+              <el-icon class="topbar__caret"><arrow-down /></el-icon>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="add">{{ t('pages.gitReview.addRepo') }}</el-dropdown-item>
+                <el-dropdown-item command="remove" divided :disabled="!activeRepo">
+                  {{ t('pages.gitReview.removeRepo') }}
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
+        <div class="topbar__spacer" />
+        <div v-if="statsText" class="topbar__mode">
+          <span class="topbar__dot" :class="commitMode ? 'is-commit' : 'is-worktree'" />
+          <span class="topbar__mode-text" :title="commitMode ? t('pages.gitReview.commitModeHint', { short: currentCommit?.short }) : t('pages.gitReview.worktreeModeHint')">
+            {{ commitMode ? t('pages.gitReview.commitModeHint', { short: currentCommit?.short }) : t('pages.gitReview.worktreeModeHint') }}
+          </span>
+          <el-divider direction="vertical" />
+          <span class="topbar__stats">{{ statsText }}</span>
+        </div>
+        <el-tooltip :content="t('pages.gitReview.refresh')" placement="bottom">
+          <el-button class="topbar__refresh" circle :loading="loading" @click="loadChanges">
+            <el-icon><refresh /></el-icon>
+          </el-button>
+        </el-tooltip>
+      </header>
+
+      <!-- 事件提示条（轻量，桌面软件风格） -->
+      <div v-if="pendingHeadChange" class="hintbar hintbar--warn">
+        <span class="hintbar__text">{{ t('pages.gitReview.headChangedHint') }}</span>
+        <span class="hintbar__close" @click="pendingHeadChange = false">×</span>
+      </div>
+      <div v-else-if="pendingTreeChange" class="hintbar hintbar--info">
+        <span class="hintbar__text">{{ t('pages.gitReview.treeChangedHint') }}</span>
+        <span class="hintbar__close" @click="pendingTreeChange = false">×</span>
       </div>
 
       <!-- 空态 -->
@@ -854,61 +849,116 @@ watch(viewMode, () => {
 
       <!-- 主体 -->
       <div v-else class="main">
-        <!-- 左栏：文件树 -->
+        <!-- 左栏：变更 / 历史（分段切换，类似 Git 桌面客户端的 SCM 侧栏） -->
         <aside class="side">
-          <el-input
-            v-model="searchQ"
-            class="side__search"
-            clearable
-            :placeholder="t('pages.gitReview.searchPlaceholder')"
-            prefix-icon="Search"
-          />
-          <div class="side__filters">
-            <el-radio-group v-model="filter" size="small">
-              <el-radio-button value="all">{{ t('pages.gitReview.filterAll') }}</el-radio-button>
-              <el-radio-button value="added">{{ t('pages.gitReview.filterAdded') }}</el-radio-button>
-              <el-radio-button value="modified">{{ t('pages.gitReview.filterModified') }}</el-radio-button>
-              <el-radio-button value="deleted">{{ t('pages.gitReview.filterDeleted') }}</el-radio-button>
-              <el-radio-button value="renamed">{{ t('pages.gitReview.filterRenamed') }}</el-radio-button>
-            </el-radio-group>
-            <el-radio-group v-model="viewMode" size="small">
-              <el-radio-button value="tree">{{ t('pages.gitReview.viewTree') }}</el-radio-button>
-              <el-radio-button value="flat">{{ t('pages.gitReview.viewFlat') }}</el-radio-button>
-            </el-radio-group>
+          <div class="seg side__seg">
+            <button class="seg__btn" :class="{ 'is-active': leftTab === 'changes' }" @click="leftTab = 'changes'">
+              {{ t('pages.gitReview.sectionChanges') }}
+            </button>
+            <button class="seg__btn" :class="{ 'is-active': leftTab === 'history' }" @click="leftTab = 'history'">
+              {{ t('pages.gitReview.sectionHistory') }}
+            </button>
           </div>
-          <div class="side__scope">
-            <el-checkbox v-model="showUnchanged">{{ t('pages.gitReview.showUnchanged') }}</el-checkbox>
-            <el-button v-if="commitMode" size="small" @click="backToWorktree">
+
+          <!-- 提交模式条：正在查看某提交，可返回工作区 -->
+          <div v-if="commitMode" class="side__modebar">
+            <span class="side__modebar-text" :title="t('pages.gitReview.commitModeHint', { short: currentCommit?.short })">
+              {{ t('pages.gitReview.commitModeHint', { short: currentCommit?.short }) }}
+            </span>
+            <el-button link type="primary" size="small" @click="backToWorktree">
               {{ t('pages.gitReview.backToWorktree') }}
             </el-button>
           </div>
-          <div class="side__tree">
-            <div
-              v-for="row in treeRows"
-              :key="row.key"
-              class="tree-row"
-              :class="{ 'is-active': !row.isDir && currentPath === row.path }"
-              :style="{ paddingLeft: row.depth * 14 + 8 + 'px' }"
-              @click="row.isDir ? toggleDir(row) : openFile(row.path, row.status)"
-              @contextmenu.prevent="openCtxMenu($event, row)"
-            >
-              <span v-if="row.isDir" class="tree-row__arrow" :class="{ 'is-open': expandedDirs.has(row.path) }">▸</span>
-              <span v-else class="tree-row__arrow tree-row__arrow--leaf" />
-              <span class="tree-row__name" :class="`tree-row__name--${row.isDir ? (row.hasModify ? 'modify' : row.hasAdd ? 'add' : 'dir') : row.status}`">
-                {{ row.name }}
-              </span>
-              <span v-if="row.isDir" class="tree-row__count">{{ row.dirCount }}</span>
-              <template v-else-if="row.status !== 'unchanged'">
-                <span v-if="row.insertions > 0" class="tree-row__adds">+{{ row.insertions }}</span>
-                <span v-if="row.deletions > 0" class="tree-row__dels">-{{ row.deletions }}</span>
-              </template>
+
+          <template v-if="leftTab === 'changes'">
+            <el-input
+              v-model="searchQ"
+              class="side__search"
+              clearable
+              :placeholder="t('pages.gitReview.searchPlaceholder')"
+              prefix-icon="Search"
+            />
+            <div class="side__filters">
+              <el-radio-group v-model="filter" size="small">
+                <el-radio-button value="all">{{ t('pages.gitReview.filterAll') }}</el-radio-button>
+                <el-radio-button value="added">{{ t('pages.gitReview.filterAdded') }}</el-radio-button>
+                <el-radio-button value="modified">{{ t('pages.gitReview.filterModified') }}</el-radio-button>
+                <el-radio-button value="deleted">{{ t('pages.gitReview.filterDeleted') }}</el-radio-button>
+                <el-radio-button value="renamed">{{ t('pages.gitReview.filterRenamed') }}</el-radio-button>
+              </el-radio-group>
             </div>
-            <div v-if="treeRows.length === 0" class="side__empty">{{ t('pages.gitReview.emptyDiff') }}</div>
-          </div>
+            <div class="side__tools-row">
+              <el-radio-group v-model="viewMode" size="small">
+                <el-radio-button value="tree">{{ t('pages.gitReview.viewTree') }}</el-radio-button>
+                <el-radio-button value="flat">{{ t('pages.gitReview.viewFlat') }}</el-radio-button>
+              </el-radio-group>
+              <el-checkbox v-model="showUnchanged" size="small">{{ t('pages.gitReview.showUnchanged') }}</el-checkbox>
+            </div>
+            <div class="side__tree">
+              <div
+                v-for="row in treeRows"
+                :key="row.key"
+                class="tree-row"
+                :class="{ 'is-active': !row.isDir && currentPath === row.path }"
+                :style="{ paddingLeft: row.depth * 14 + 8 + 'px' }"
+                @click="row.isDir ? toggleDir(row) : openFile(row.path, row.status)"
+                @contextmenu.prevent="openCtxMenu($event, row)"
+              >
+                <span v-if="row.isDir" class="tree-row__arrow" :class="{ 'is-open': expandedDirs.has(row.path) }">▸</span>
+                <span v-else class="tree-row__arrow tree-row__arrow--leaf" />
+                <span class="tree-row__name" :class="`tree-row__name--${row.isDir ? (row.hasModify ? 'modify' : row.hasAdd ? 'add' : 'dir') : row.status}`">
+                  {{ row.name }}
+                </span>
+                <span v-if="row.isDir" class="tree-row__count">{{ row.dirCount }}</span>
+                <template v-else-if="row.status !== 'unchanged'">
+                  <span v-if="row.insertions > 0" class="tree-row__adds">+{{ row.insertions }}</span>
+                  <span v-if="row.deletions > 0" class="tree-row__dels">-{{ row.deletions }}</span>
+                </template>
+              </div>
+              <div v-if="treeRows.length === 0" class="side__empty">{{ t('pages.gitReview.emptyDiff') }}</div>
+            </div>
+          </template>
+
+          <template v-else>
+            <div class="side__timeline">
+              <div
+                v-for="c in commits"
+                :key="c.sha"
+                class="commit"
+                :class="{ 'is-active': currentCommit?.sha === c.sha }"
+                @click="onCommitClick(c)"
+              >
+                <span class="commit__dot" />
+                <div class="commit__body">
+                  <div class="commit__line1">
+                    <span class="commit__sha">{{ c.short }}</span>
+                    <span class="commit__date">{{ formatDate(c.dateIso) }}</span>
+                  </div>
+                  <div class="commit__msg" :title="c.message">{{ c.message }}</div>
+                  <div class="commit__author">{{ c.author }}</div>
+                </div>
+              </div>
+              <div v-if="commits.length === 0" class="side__empty">{{ t('pages.gitReview.commitPanelEmpty') }}</div>
+            </div>
+          </template>
         </aside>
 
-        <!-- 右栏：diff / 编辑 -->
+        <!-- 右栏：文件 tabs（编辑器位）→ 文件头 → diff / 编辑 -->
         <section class="detail">
+          <div v-if="openTabs.length > 0 && currentPath" class="filetabs">
+            <div
+              v-for="tab in openTabs"
+              :key="tab.path"
+              class="filetabs__item"
+              :class="{ 'is-active': tab.path === currentPath }"
+              :title="tab.path"
+              @click="switchTab(tab)"
+            >
+              <span class="filetabs__name">{{ tab.path.split('/').pop() }}</span>
+              <span class="filetabs__close" @click.stop="closeTab(tab)">×</span>
+            </div>
+          </div>
+
           <template v-if="currentPath && currentData">
             <div class="detail__head">
               <span class="detail__path" :title="currentPath">{{ currentPath }}</span>
@@ -919,22 +969,25 @@ watch(viewMode, () => {
               <span v-if="currentStatus !== 'unchanged' && currentStatus !== 'deleted'" class="detail__pm detail__pm--del">
                 -{{ diffRows.filter((r) => r.kind === 'del').length }}
               </span>
-              <div class="toolbar__spacer" />
-              <span class="detail__meta">{{ t('pages.gitReview.encodingLabel') }}: {{ currentData.encoding }}</span>
-              <span class="detail__meta">{{ t('pages.gitReview.sizeLabel') }}: {{ formattedSize }}</span>
-              <span v-if="formattedModified" class="detail__meta">
-                {{ t('pages.gitReview.modifiedLabel') }}: {{ formattedModified }}
-              </span>
-              <el-button size="small" :type="isDirty ? 'primary' : 'info'" :loading="saving" @click="saveFile">
+              <div class="detail__spacer" />
+              <div class="seg">
+                <button class="seg__btn" :class="{ 'is-active': rightTab === 'diff' }" @click="rightTab = 'diff'">
+                  {{ t('pages.gitReview.tabDiff') }}
+                </button>
+                <button class="seg__btn" :class="{ 'is-active': rightTab === 'edit' }" :disabled="currentData.binary" @click="rightTab = 'edit'">
+                  {{ t('pages.gitReview.tabEdit') }}
+                </button>
+              </div>
+              <el-button size="small" type="primary" :disabled="!isDirty" :loading="saving" @click="saveFile">
                 {{ t('pages.gitReview.save') }}
               </el-button>
               <el-button v-if="isDirty" size="small" @click="cancelEdit">{{ t('pages.gitReview.cancelEdit') }}</el-button>
             </div>
-
-            <el-tabs v-model="rightTab" class="detail__tabs">
-              <el-tab-pane :label="t('pages.gitReview.tabDiff')" name="diff" />
-              <el-tab-pane :label="t('pages.gitReview.tabEdit')" name="edit" :disabled="currentData.binary" />
-            </el-tabs>
+            <div class="detail__sub">
+              <span>{{ t('pages.gitReview.encodingLabel') }}: {{ currentData.encoding }}</span>
+              <span>{{ t('pages.gitReview.sizeLabel') }}: {{ formattedSize }}</span>
+              <span v-if="formattedModified">{{ t('pages.gitReview.modifiedLabel') }}: {{ formattedModified }}</span>
+            </div>
 
             <!-- diff 视图 -->
             <div v-show="rightTab === 'diff'" class="diff-area">
@@ -983,20 +1036,6 @@ watch(viewMode, () => {
         </section>
       </div>
 
-      <!-- 打开的文件 tabs（复用 EP tab 样式，置于主体之上） -->
-      <div v-if="openTabs.length > 0 && currentPath" class="file-tabs">
-        <div
-          v-for="tab in openTabs"
-          :key="tab.path"
-          class="file-tabs__item"
-          :class="{ 'is-active': tab.path === currentPath }"
-          @click="switchTab(tab)"
-        >
-          <span class="file-tabs__name">{{ tab.path.split('/').pop() }}</span>
-          <span class="file-tabs__close" @click.stop="closeTab(tab)">×</span>
-        </div>
-      </div>
-
       <!-- 右键菜单 -->
       <Teleport to="body">
         <div
@@ -1030,88 +1069,147 @@ watch(viewMode, () => {
   gap: 8px;
 }
 
-.toolbar {
+// ---- 顶栏：仓库簇（左） / 模式徽标 + 统计 + 刷新（右） ----
+.topbar {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex: none;
 
-  &__label {
-    color: var(--el-text-color-secondary);
-    font-size: 13px;
+  &__cluster {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
 
   &__repo {
-    width: 260px;
+    width: 240px;
+  }
+
+  &__caret {
+    margin-left: 4px;
   }
 
   &__spacer {
     flex: 1;
   }
 
-  &__stats {
-    font-size: 13px;
-    color: var(--el-text-color-secondary);
-  }
-
-  &__stats-num {
-    font-size: 13px;
-    font-family: var(--el-font-family, monospace);
-    color: var(--el-text-color-regular);
-  }
-}
-
-.hint-bar {
-  flex: none;
-}
-
-.commit-panel {
-  max-height: 220px;
-  overflow: auto;
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 6px;
-  background: var(--el-fill-color-extra-light);
-
-  &__item {
+  &__mode {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 6px 12px;
-    cursor: pointer;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  &__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex: none;
+
+    &.is-worktree {
+      background: var(--el-color-success);
+    }
+
+    &.is-commit {
+      background: var(--el-color-primary);
+    }
+  }
+
+  &__mode-text {
     font-size: 13px;
-
-    &:hover {
-      background: var(--el-fill-color-light);
-    }
-
-    &.is-active {
-      background: var(--el-color-primary-light-9);
-    }
-  }
-
-  &__short {
-    font-family: var(--el-font-family, monospace);
-    color: var(--el-color-primary);
-  }
-
-  &__msg {
-    flex: 1;
+    color: var(--el-text-color-secondary);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--el-text-color-primary);
   }
 
-  &__meta {
-    color: var(--el-text-color-secondary);
+  &__stats {
     font-size: 12px;
+    font-family: var(--el-font-family, monospace);
+    color: var(--el-text-color-regular);
+    white-space: nowrap;
   }
 
-  &__empty {
-    padding: 16px;
-    text-align: center;
-    color: var(--el-text-color-secondary);
-    font-size: 13px;
+  &__refresh {
+    flex: none;
+  }
+}
+
+// ---- 事件提示条（轻量单行，替代 el-alert） ----
+.hintbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  border: 1px solid transparent;
+
+  &--warn {
+    color: var(--el-color-warning);
+    background: var(--el-color-warning-light-9);
+    border-color: var(--el-color-warning-light-8);
+  }
+
+  &--info {
+    color: var(--el-color-info);
+    background: var(--el-fill-color-light);
+    border-color: var(--el-border-color-lighter);
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__close {
+    cursor: pointer;
+    padding: 0 4px;
+    border-radius: 3px;
+    line-height: 1.4;
+
+    &:hover {
+      background: var(--el-fill-color);
+    }
+  }
+}
+
+// ---- 分段切换（左栏「变更/历史」、右栏「对比/编辑」共用） ----
+.seg {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 2px;
+  gap: 2px;
+  background: var(--el-fill-color);
+  border-radius: 6px;
+
+  &__btn {
+    border: none;
+    background: transparent;
+    padding: 4px 14px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: inherit;
+    color: var(--el-text-color-regular);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+
+    &:hover:not(.is-active):not(:disabled) {
+      color: var(--el-text-color-primary);
+    }
+
+    &.is-active {
+      background: var(--el-bg-color);
+      color: var(--el-color-primary);
+      font-weight: 600;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      color: var(--el-text-color-placeholder);
+    }
   }
 }
 
@@ -1130,19 +1228,52 @@ watch(viewMode, () => {
   flex: none;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
+  background: var(--el-fill-color-extra-light);
   padding: 8px;
   gap: 8px;
 
+  // 分段切换撑满左栏宽度
+  &__seg {
+    align-self: stretch;
+
+    .seg__btn {
+      flex: 1;
+      padding: 5px 14px;
+    }
+  }
+
+  // 提交模式条（正在查看某提交）
+  &__modebar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 4px;
+    background: var(--el-color-primary-light-9);
+    border: 1px solid var(--el-color-primary-light-8);
+  }
+
+  &__modebar-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--el-color-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   &__filters {
     display: flex;
-    flex-wrap: wrap;
     gap: 6px;
   }
 
-  &__scope {
+  &__tools-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
   }
 
   &__tree {
@@ -1156,6 +1287,115 @@ watch(viewMode, () => {
     text-align: center;
     color: var(--el-text-color-secondary);
     font-size: 13px;
+  }
+}
+
+// ---- 提交历史时间线（左栏「历史」段） ----
+.side__timeline {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.commit {
+  position: relative;
+  display: flex;
+  padding: 7px 6px 7px 22px;
+  cursor: pointer;
+  border-radius: 4px;
+  user-select: none;
+
+  // 时间线竖线段
+  &::before {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--el-border-color-lighter);
+  }
+
+  &:first-child::before {
+    top: 13px;
+  }
+
+  &:last-child::before {
+    top: 13px;
+    height: 13px;
+  }
+
+  &:hover {
+    background: var(--el-fill-color-light);
+  }
+
+  &.is-active {
+    background: var(--el-color-primary-light-9);
+
+    .commit__dot {
+      border-color: var(--el-color-primary-light-9);
+      background: var(--el-color-primary);
+    }
+
+    .commit__sha {
+      color: var(--el-color-primary);
+    }
+  }
+
+  &__dot {
+    position: absolute;
+    left: 4px;
+    top: 10px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--el-text-color-placeholder);
+    border: 2px solid var(--el-fill-color-extra-light);
+    box-sizing: border-box;
+    z-index: 1;
+  }
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  &__line1 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  &__sha {
+    font-family: var(--el-font-family, monospace);
+    font-size: 12px;
+    color: var(--el-color-primary);
+    flex: none;
+  }
+
+  &__date {
+    font-size: 11px;
+    color: var(--el-text-color-secondary);
+    white-space: nowrap;
+  }
+
+  &__msg {
+    font-size: 12px;
+    color: var(--el-text-color-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  &__author {
+    font-size: 11px;
+    color: var(--el-text-color-secondary);
   }
 }
 
@@ -1246,7 +1486,8 @@ watch(viewMode, () => {
   min-height: 0;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
-  padding: 8px;
+  background: var(--el-bg-color);
+  overflow: hidden;
   gap: 4px;
 
   &__head {
@@ -1254,6 +1495,7 @@ watch(viewMode, () => {
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
+    padding: 8px 10px 0;
   }
 
   &__path {
@@ -1278,17 +1520,18 @@ watch(viewMode, () => {
     }
   }
 
-  &__meta {
-    font-size: 12px;
-    color: var(--el-text-color-secondary);
+  &__spacer {
+    flex: 1;
   }
 
-  &__tabs {
-    flex: none;
-
-    :deep(.el-tabs__header) {
-      margin-bottom: 0;
-    }
+  &__sub {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 2px 10px 6px;
+    border-bottom: 1px solid var(--el-border-color-extra-light);
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
   }
 
   &__placeholder {
@@ -1299,11 +1542,64 @@ watch(viewMode, () => {
   }
 }
 
+// ---- 文件 tabs（编辑器位：右栏顶部，下划线式） ----
+.filetabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  overflow-x: auto;
+
+  &__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    color: var(--el-text-color-regular);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    max-width: 200px;
+    user-select: none;
+    flex: none;
+
+    &:hover {
+      background: var(--el-fill-color-light);
+    }
+
+    &.is-active {
+      color: var(--el-color-primary);
+      border-bottom-color: var(--el-color-primary);
+    }
+  }
+
+  &__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__close {
+    color: var(--el-text-color-secondary);
+    border-radius: 3px;
+    padding: 0 3px;
+    line-height: 1.2;
+
+    &:hover {
+      background: var(--el-fill-color);
+      color: var(--el-color-danger);
+    }
+  }
+}
+
 .diff-area {
   display: flex;
   flex: 1;
   min-height: 0;
   gap: 4px;
+  padding: 6px 10px 10px;
 }
 
 .diff-host {
@@ -1427,6 +1723,7 @@ watch(viewMode, () => {
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  padding: 6px 10px 10px;
 
   // 🔴 flex 高度链：CodeEditor 容器每层都要 min-height:0
   &__editor {
@@ -1446,41 +1743,6 @@ watch(viewMode, () => {
     background: var(--el-color-warning-light-9);
     border-radius: 4px;
     margin-bottom: 4px;
-  }
-}
-
-.file-tabs {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-
-  &__item {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 8px;
-    font-size: 12px;
-    border: 1px solid var(--el-border-color-lighter);
-    border-radius: 4px;
-    cursor: pointer;
-    user-select: none;
-
-    &.is-active {
-      border-color: var(--el-color-primary);
-      color: var(--el-color-primary);
-      background: var(--el-color-primary-light-9);
-    }
-  }
-
-  &__close {
-    color: var(--el-text-color-secondary);
-    border-radius: 3px;
-    padding: 0 3px;
-
-    &:hover {
-      background: var(--el-fill-color);
-      color: var(--el-color-danger);
-    }
   }
 }
 

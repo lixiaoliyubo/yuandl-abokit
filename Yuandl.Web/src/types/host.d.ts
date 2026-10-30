@@ -4281,7 +4281,8 @@ export interface GitReviewCommitDto {
   short: string;
   message: string;
   author: string;
-  date: string;
+  /** ISO 8601（宿主 git %aI，字段名 dateIso） */
+  dateIso: string;
 }
 
 /** `native.GitReviewGetFileContent` 结果 */

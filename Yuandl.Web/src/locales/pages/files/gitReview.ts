@@ -10,6 +10,7 @@ const zh = {
   hostUnavailable: '宿主不可用：请在桌面应用内打开本页',
 
   repoLabel: '仓库',
+  repoManage: '管理',
   addRepo: '添加仓库',
   addRepoTitle: '选择 Git 仓库目录',
   removeRepo: '移除仓库',
@@ -65,10 +66,9 @@ const zh = {
   deleted: '已删除',
   deleteFailed: '删除失败：{msg}',
 
-  commitPanel: '提交历史',
+  sectionChanges: '变更',
+  sectionHistory: '历史',
   commitPanelEmpty: '暂无提交',
-  commitAuthor: '作者',
-  commitDate: '日期',
   backToWorktree: '返回工作区',
   commitModeHint: '正在查看提交 {short} → 工作区 的差异',
   worktreeModeHint: '工作区 vs HEAD',
@@ -86,6 +86,7 @@ const en: PageMessages<typeof zh> = {
   hostUnavailable: 'Host unavailable: open this page inside the desktop app',
 
   repoLabel: 'Repository',
+  repoManage: 'Manage',
   addRepo: 'Add repo',
   addRepoTitle: 'Choose a Git repository folder',
   removeRepo: 'Remove repo',
@@ -141,10 +142,9 @@ const en: PageMessages<typeof zh> = {
   deleted: 'Deleted',
   deleteFailed: 'Delete failed: {msg}',
 
-  commitPanel: 'Commit history',
+  sectionChanges: 'Changes',
+  sectionHistory: 'History',
   commitPanelEmpty: 'No commits',
-  commitAuthor: 'Author',
-  commitDate: 'Date',
   backToWorktree: 'Back to working tree',
   commitModeHint: 'Viewing diff: commit {short} → working tree',
   worktreeModeHint: 'Working tree vs HEAD',
