@@ -60,6 +60,10 @@ stages:
           - mkdir -p "$HOME/node20" && tar -xzf /tmp/node.tar.gz -C "$HOME/node20" --strip-components=1
           - export PATH="$HOME/node20/bin:$PATH"
           - node -v && npm -v
+          # 🔴 构建容器仅 2GiB，Node 默认堆 ~1GB 会被前端打包（4468 模块）OOM 击穿
+          #    （实测 heap 1040MB 时 FATAL：Reached heap limit）。
+          #    NODE_OPTIONS 会沿 shell → dotnet → MSBuild → npm → node 传导到 vite。
+          - export NODE_OPTIONS="--max-old-space-size=1536"
 
           # 1) 还原 + 编译整个解决方案：编译不过直接终止，不产生版本
           #    🔴 Linux 编 Windows 目标必须 EnableWindowsTargeting（NETSDK1100）
