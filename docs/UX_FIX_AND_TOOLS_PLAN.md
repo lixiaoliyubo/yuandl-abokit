@@ -1,26 +1,26 @@
 # 体验问题与新工具方案（2026-10-30）
 
-> 状态：**待评审**（未执行）。本文件只描述「现状证据 → 方案 → 验收」，审核通过后按批次实施。
+> 状态：**待评审**（未执行）。本文件只描述「现状证据 → 方案 → 验收」，审核通过后按批次实施。  
 > 约定：每条都先给**可复现的现状证据**（文件:行号 / 实测数据），再给方案；没有证据的猜测一律标注「待确认」。
 
 ---
 
 ## 0. 结论速览
 
-| # | 问题 | 根因（一句话） | 方案 | 工作量 | 批次 |
-|---|---|---|---|---|---|
-| 1 | 重复文件扫描无法停止 | 服务层没有 `CancellationToken`，前端也没有停止入口 | 统一「可取消任务」协议，逐个补齐长任务 | 2 人日 | B2 |
-| 2 | A → B → 回 A 页面被刷新 | **骨架屏的 `v-if` 把 `router-view` 整棵子树卸载**，`keep-alive` 缓存随之销毁 | 骨架屏改覆盖层 + `router-view` 用 `v-show` | 0.5 人日 | B1 |
-| 3 | 选项卡需要持久化（最近 10 条） | `openedTabs` 只是 `ref([])`，没落盘 | 抽 `nav` store + localStorage（LRU 10） | 0.5 人日 | B1 |
-| 4 | 端口扫描结果要实时出现 | 服务端每 16 个端口只推**计数**，`openPorts` 列表在 `Task.WhenAll` 之后才填充 | 命中即入线程安全集合，按批推快照 | 1 人日 | B2 |
-| 5 | 端口扫描要操作列 / 进程信息 / 详情 | 当前只有 4 列纯文本，无宿主查询进程归属 | 结果行合并 owning process，新增协议/状态/进程/操作列 + 双击详情抽屉 | 1.5 人日 | B2 |
-| 6 | Markdown 表格：预览并入结果栏 | 预览是独立卡片，位于结果下方 | 结果卡片内加「结果 / 预览」切换 | 0.3 人日 | B1 |
-| 7 | 缺 HTML 格式化工具 | 只有 CSS/JS/XML/SQL/YAML/GraphQL/Json 格式化 | 新增 `/dataformat/html-format`（自写解析器，不引重依赖） | 1 人日 | B3 |
-| 8 | 全平台视频地址解析 | 无此工具；参考仓库是**逆向私有加密接口**，不宜直搬 | ✅ 已确认走 **方案 C：yt-dlp `--dump-json` 只解析直链展示，不做下载** | 2~3 人日 | B5（已确认） |
-| 9 | 汇率「Failed to fetch」 | 前端直连境外 `api.frankfurter.app` | 改宿主 HTTP 代理 + 多源回退 + 12h 缓存 | 0.5 人日 | B1 |
-| 10 | 复刻 GitDiffReviewer | 源项目同为 .NET 8 + WebView2 + Vue3，可平移 | 服务层移植 + 桥接 + 按本项目规范重写页面 | 4~6 人日 | B4 |
-| 11 | 启动特别慢 | 启动主线程同步等**两次远程数据库查询**（热键刷新）1.9s | 热键刷新移出 UI 线程 + 缓存优先 + 超时 | 1.5 人日 | B3 |
-| 12 | 缺依赖要弹窗引导安装 | 探测能力零散（只有 dotnet/node/npm/pnpm/yarn） | 统一 `DependencyRegistry` + 引导弹窗 + 一键安装 | 2~3 人日 | B3 |
+| #  | 问题                   | 根因（一句话）                                                    | 方案                                                | 工作量    | 批次      |
+| -- | -------------------- | ---------------------------------------------------------- | ------------------------------------------------- | ------ | ------- |
+| 1  | 重复文件扫描无法停止           | 服务层没有 `CancellationToken`，前端也没有停止入口                        | 统一「可取消任务」协议，逐个补齐长任务                               | 2 人日   | B2      |
+| 2  | A → B → 回 A 页面被刷新    | **骨架屏的 `v-if` 把 `router-view` 整棵子树卸载**，`keep-alive` 缓存随之销毁 | 骨架屏改覆盖层 + `router-view` 用 `v-show`                | 0.5 人日 | B1      |
+| 3  | 选项卡需要持久化（最近 10 条）    | `openedTabs` 只是 `ref([])`，没落盘                              | 抽 `nav` store + localStorage（LRU 10）              | 0.5 人日 | B1      |
+| 4  | 端口扫描结果要实时出现          | 服务端每 16 个端口只推**计数**，`openPorts` 列表在 `Task.WhenAll` 之后才填充   | 命中即入线程安全集合，按批推快照                                  | 1 人日   | B2      |
+| 5  | 端口扫描要操作列 / 进程信息 / 详情 | 当前只有 4 列纯文本，无宿主查询进程归属                                      | 结果行合并 owning process，新增协议/状态/进程/操作列 + 双击详情抽屉      | 1.5 人日 | B2      |
+| 6  | Markdown 表格：预览并入结果栏  | 预览是独立卡片，位于结果下方                                             | 结果卡片内加「结果 / 预览」切换                                 | 0.3 人日 | B1      |
+| 7  | 缺 HTML 格式化工具         | 只有 CSS/JS/XML/SQL/YAML/GraphQL/Json 格式化                    | 新增 `/dataformat/html-format`（自写解析器，不引重依赖）         | 1 人日   | B3      |
+| 8  | 全平台视频地址解析            | 无此工具；参考仓库是**逆向私有加密接口**，不宜直搬                                | ✅ 已确认走 **方案 C：yt-dlp `--dump-json` 只解析直链展示，不做下载** | 2~3 人日 | B5（已确认） |
+| 9  | 汇率「Failed to fetch」  | 前端直连境外 `api.frankfurter.app`                               | 改宿主 HTTP 代理 + 多源回退 + 12h 缓存                       | 0.5 人日 | B1      |
+| 10 | 复刻 GitDiffReviewer   | 源项目同为 .NET 8 + WebView2 + Vue3，可平移                         | 服务层移植 + 桥接 + 按本项目规范重写页面                           | 4~6 人日 | B4      |
+| 11 | 启动特别慢                | 启动主线程同步等**两次远程数据库查询**（热键刷新）1.9s                            | 热键刷新移出 UI 线程 + 缓存优先 + 超时                          | 1.5 人日 | B3      |
+| 12 | 缺依赖要弹窗引导安装           | 探测能力零散（只有 dotnet/node/npm/pnpm/yarn）                       | 统一 `DependencyRegistry` + 引导弹窗 + 一键安装             | 2~3 人日 | B3      |
 
 合计 **14~19 人日**（不含 #8 的合规确认与 #10 的 UI 返工）。
 
@@ -28,13 +28,15 @@
 
 ## 1. 批次划分
 
-| 批次 | 内容 | 预估 | 交付判据 |
-|---|---|---|---|
-| **B1 立即修** ✅（2026-10-30 交付，`ab852ff`） | #2 页面缓存、#3 tabs 持久化、#6 Markdown 预览、#9 汇率（+顺带 #11 关 sourcemap，dist 73MB→24MB） | 已完成 | A/B 切换状态不丢 ✅；重启恢复 10 个 tab 且停首页 ✅；宿主实测汇率 1 CNY=0.15011 USD ✅ |
-| **B2 执行可控** ✅（2026-10-30 交付） | #1 可取消任务（含全站排查）、#4 端口实时、#5 端口操作列 | 4.5 人日 | 长任务均有停止按钮 ✅；扫描中实时出行 ✅；可结束进程 ✅（详见 §7） |
-| **B3 基础设施** ✅（2026-10-30 交付） | #11 启动优化、#12 依赖引导、#7 HTML 格式化 | 5 人日 | 冷启动 0.82s（<1.5s）✅；缓存先行热键恢复 ✅；依赖探测/引导/设置开关 ✅；HTML 工具 17 断言全过 ✅（详见 §8） |
-| **B4 大工程** ✅（2026-10-30 交付） | #10 GitDiffReviewer 复刻 | 4~6 人日 | 服务层移植 + 桥接重写 + 页面按本项目规范重写；CDP 冒烟 16/16 ✅（详见 §9） |
-| **B5 已确认** ✅（2026-10-30 交付） | #8 视频直链解析（yt-dlp，仅展示不下载） | 2~3 人日 | 粘贴链接 → 出标题/封面/各清晰度直链，可复制；CDP 冒烟 15/15 ✅（详见 §10） |
+| 批次                                    | 内容                                                                           | 预估     | 交付判据                                                                 |
+| ------------------------------------- | ---------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------- |
+| **B1 立即修** ✅（2026-10-30 交付，`ab852ff`） | #2 页面缓存、#3 tabs 持久化、#6 Markdown 预览、#9 汇率（+顺带 #11 关 sourcemap，dist 73MB→24MB） | 已完成    | A/B 切换状态不丢 ✅；重启恢复 10 个 tab 且停首页 ✅；宿主实测汇率 1 CNY=0.15011 USD ✅         |
+| **B2 执行可控** ✅（2026-10-30 交付）          | #1 可取消任务（含全站排查）、#4 端口实时、#5 端口操作列                                             | 4.5 人日 | 长任务均有停止按钮 ✅；扫描中实时出行 ✅；可结束进程 ✅（详见 §7）                                 |
+| **B3 基础设施** ✅（2026-10-30 交付）          | #11 启动优化、#12 依赖引导、#7 HTML 格式化                                                | 5 人日   | 冷启动 0.82s（<1.5s）✅；缓存先行热键恢复 ✅；依赖探测/引导/设置开关 ✅；HTML 工具 17 断言全过 ✅（详见 §8） |
+| **B4 大工程** ✅（2026-10-30 交付）           | #10 GitDiffReviewer 复刻                                                       | 4~6 人日 | 服务层移植 + 桥接重写 + 页面按本项目规范重写；CDP 冒烟 16/16 ✅（详见 §9）                      |
+| **B5 已确认** ✅（2026-10-30 交付）           | #8 视频直链解析（yt-dlp，仅展示不下载）                                                     | 2~3 人日 | 粘贴链接 → 出标题/封面/各清晰度直链，可复制；CDP 冒烟 15/15 ✅（详见 §10）                      |
+
+
 
 ---
 
@@ -44,14 +46,14 @@
 
 #### 现状证据
 
-| 位置 | 现状 |
-|---|---|
-| `Yuandl.Services/FileSystem/DuplicateFileService.cs:187` | `ScanAsync(...)` 签名里**没有** `CancellationToken`；内部 `Parallel`/递归只检查自定义标记 |
-| `Yuandl.Web/src/views/files/DuplicateFilesView.vue` | 只有「开始扫描」，无「停止」；`scanning` 为真时按钮只是 loading |
-| `Yuandl.Services/FileSystem/SecretScanService.cs:107` | `Scan` 是**同步静态方法**，大仓库会阻塞宿主线程 |
-| `Yuandl.Services/FileSystem/BundleStatsService.cs:37` | `Scan` 同步，无取消 |
-| `Yuandl.Services/FileSystem/DirectoryCompareService.cs:149` | `CompareAsync` 无 token |
-| `Yuandl.Services/FileSystem/DiskUsageService.cs:164` | **已有** `CancellationToken`（可作为参照实现） |
+| 位置                                                          | 现状                                                                      |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `Yuandl.Services/FileSystem/DuplicateFileService.cs:187`    | `ScanAsync(...)` 签名里**没有** `CancellationToken`；内部 `Parallel`/递归只检查自定义标记 |
+| `Yuandl.Web/src/views/files/DuplicateFilesView.vue`         | 只有「开始扫描」，无「停止」；`scanning` 为真时按钮只是 loading                               |
+| `Yuandl.Services/FileSystem/SecretScanService.cs:107`       | `Scan` 是**同步静态方法**，大仓库会阻塞宿主线程                                           |
+| `Yuandl.Services/FileSystem/BundleStatsService.cs:37`       | `Scan` 同步，无取消                                                           |
+| `Yuandl.Services/FileSystem/DirectoryCompareService.cs:149` | `CompareAsync` 无 token                                                  |
+| `Yuandl.Services/FileSystem/DiskUsageService.cs:164`        | **已有** `CancellationToken`（可作为参照实现）                                     |
 
 同类「一次性 `await`、过程无进度/无取消」的页面还包括：密钥扫描、包体积分析、目录对比、日志时间线、文件搜索（部分）、垃圾清理（扫描阶段）。**需要在实施时逐页确认**（见下方清单表）。
 
@@ -88,16 +90,16 @@ const { running, progress, start, cancel } = useCancelableJob('duplicate-files')
 
 **C. 排查清单（实施时逐项打勾）**
 
-| 页面 | 服务 | 是否需要加取消 |
-|---|---|---|
-| 重复文件扫描 | `DuplicateFileService` | 必须（本需求） |
-| 密钥扫描 | `SecretScanService` | 必须（同步阻塞） |
-| 包体积分析 | `BundleStatsService` | 必须 |
-| 目录对比 | `DirectoryCompareService` | 必须 |
-| 文件搜索 | `FileSearchService` | 视实现（若已分批则可只加停止） |
-| 垃圾清理（扫描阶段） | `JunkCleanerService` | 是 |
-| 磁盘占用 | `DiskUsageService` | 已有，前端补停止按钮 |
-| 依赖树 / 日志时间线 | `DependencyTreeService` / `LogTimelineService` | 大数据量时需要 |
+| 页面          | 服务                                             | 是否需要加取消         |
+| ----------- | ---------------------------------------------- | --------------- |
+| 重复文件扫描      | `DuplicateFileService`                         | 必须（本需求）         |
+| 密钥扫描        | `SecretScanService`                            | 必须（同步阻塞）        |
+| 包体积分析       | `BundleStatsService`                           | 必须              |
+| 目录对比        | `DirectoryCompareService`                      | 必须              |
+| 文件搜索        | `FileSearchService`                            | 视实现（若已分批则可只加停止） |
+| 垃圾清理（扫描阶段）  | `JunkCleanerService`                           | 是               |
+| 磁盘占用        | `DiskUsageService`                             | 已有，前端补停止按钮      |
+| 依赖树 / 日志时间线 | `DependencyTreeService` / `LogTimelineService` | 大数据量时需要         |
 
 #### 验收
 
@@ -121,11 +123,11 @@ const { running, progress, start, cancel } = useCancelableJob('duplicate-files')
 代码位置：`Yuandl.Web/src/App.vue`
 
 ```html
-<PageSkeleton v-if="routeLoading" ... />        <!-- 1143 行 -->
+<PageSkeleton v-if="routeLoading" ... />        
 <div v-else-if="routeError">…</div>
-<router-view v-else v-slot="{ Component }">     <!-- 1149 行 -->
+<router-view v-else v-slot="{ Component }">     
   <transition name="page-in">
-    <keep-alive :include="tabCacheNames">        <!-- 1176 行 -->
+    <keep-alive :include="tabCacheNames">        
       <component :is="Component" :key="route.path" />
 ```
 
@@ -133,10 +135,10 @@ const { running, progress, start, cancel } = useCancelableJob('duplicate-files')
 
 实测对照（headless Chrome + CDP，两版构建）：
 
-| 版本 | 操作 | 结果 |
-|---|---|---|
-| 现行代码 | 剪贴板识别页输入 `KEEP-STATE-789` → 切 Docker Compose → 切回 | 输入框变空、DOM 元素被替换（`__probe` 丢失）→ **页面重建** |
-| 实验版（`router-view` 改 `v-show`） | 同上 | 值 `KEEP-STATE-789` 保留、`__probe` 仍在、DOM 中同时存在 3 个 textarea（旧页被挂起）→ **缓存生效** |
+| 版本                            | 操作                                                | 结果                                                                         |
+| ----------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------- |
+| 现行代码                          | 剪贴板识别页输入 `KEEP-STATE-789` → 切 Docker Compose → 切回 | 输入框变空、DOM 元素被替换（`__probe` 丢失）→ **页面重建**                                    |
+| 实验版（`router-view` 改 `v-show`） | 同上                                                | 值 `KEEP-STATE-789` 保留、`__probe` 仍在、DOM 中同时存在 3 个 textarea（旧页被挂起）→ **缓存生效** |
 
 > 补充实测：把 `keep-alive` 换成 `:max="12"`（去掉 include）仍然失效 → 说明问题不在 `include` 匹配，而在 `v-if` 卸载。这个结论很重要，避免实施时改错地方。
 
@@ -261,17 +263,18 @@ public sealed class PortScanHit {
 
 **前端**：
 
-| 列 | 内容 | 说明 |
-|---|---|---|
-| 端口 | `22` + 协议 tag | 点击复制保留 |
-| 服务 | 常见端口名（现有 `PORT_SERVICES`） | |
-| 状态 | `LISTEN`（绿色）/ `UNKNOWN` | TCP 探测成功 = 监听中 |
-| 占用进程 | `nginx.exe (1234)` | 无权限显示「（需管理员）」 |
-| 操作 | `结束进程` / `关闭端口` / `详情` | 危险项红色，二次确认 |
+| 列    | 内容                        | 说明             |
+| ---- | ------------------------- | -------------- |
+| 端口   | `22` + 协议 tag             | 点击复制保留         |
+| 服务   | 常见端口名（现有 `PORT_SERVICES`） |                |
+| 状态   | `LISTEN`（绿色）/ `UNKNOWN`   | TCP 探测成功 = 监听中 |
+| 占用进程 | `nginx.exe (1234)`        | 无权限显示「（需管理员）」  |
+| 操作   | `结束进程` / `关闭端口` / `详情`    | 危险项红色，二次确认     |
 
 - 双击行 → 右侧抽屉（复用 `PortManagerView` 的详情结构：命令行、工作目录、启动时间、内存、服务类型、打开所在目录）；
 - 危险操作确认文案要说清「会终止 PID 1234（nginx.exe），可能影响正在运行的服务」；
 - 系统进程（`IsSystemProcess`）禁用「结束进程」，只允许查看。
+
 
 #### 验收
 
@@ -296,6 +299,8 @@ public sealed class PortScanHit {
 
 #### 方案
 
+|  |  |
+| --- | --- |
 1. 结果卡片 header 右侧加 `el-segmented`（EP 2.14 支持）：`结果 | 预览`；
 2. 两个视图共用同一卡片主体，`v-show` 切换（保留滚动位置）；
 3. 「复制」「行数」「最大宽度」在两种模式下都保留；
@@ -587,6 +592,7 @@ public IReadOnlyList<DependencyStatus> ProbeAll();
 - **不做静默全自动**：任何安装动作都要用户点确认（写注册表/改 PATH 属于系统级操作）。
 
 **C. 接入点（第一批）**
+
 
 | 工具 | 依赖 |
 |---|---|
