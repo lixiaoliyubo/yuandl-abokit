@@ -34,7 +34,7 @@
 | **B2 执行可控** ✅（2026-10-30 交付） | #1 可取消任务（含全站排查）、#4 端口实时、#5 端口操作列 | 4.5 人日 | 长任务均有停止按钮 ✅；扫描中实时出行 ✅；可结束进程 ✅（详见 §7） |
 | **B3 基础设施** ✅（2026-10-30 交付） | #11 启动优化、#12 依赖引导、#7 HTML 格式化 | 5 人日 | 冷启动 0.82s（<1.5s）✅；缓存先行热键恢复 ✅；依赖探测/引导/设置开关 ✅；HTML 工具 17 断言全过 ✅（详见 §8） |
 | **B4 大工程** ✅（2026-10-30 交付） | #10 GitDiffReviewer 复刻 | 4~6 人日 | 服务层移植 + 桥接重写 + 页面按本项目规范重写；CDP 冒烟 16/16 ✅（详见 §9） |
-| **B5 已确认**（2~3 天） | #8 视频直链解析（yt-dlp，仅展示不下载） | 2~3 人日 | 粘贴链接 → 出标题/封面/各清晰度直链，可复制 |
+| **B5 已确认** ✅（2026-10-30 交付） | #8 视频直链解析（yt-dlp，仅展示不下载） | 2~3 人日 | 粘贴链接 → 出标题/封面/各清晰度直链，可复制；CDP 冒烟 15/15 ✅（详见 §10） |
 
 ---
 
@@ -764,3 +764,30 @@ public IReadOnlyList<DependencyStatus> ProbeAll();
 - 🔴 **源项目带出的 bug**：`git diff <sha> ""` 把空串当 rev → `ambiguous argument` 静默返回空（源 `BuildForBaseAsync` 就这么写，说明该路径从未被真正验证）。修复：`GitReviewCommands` 增加单参数重载（基线 → 工作区不带第二个 rev）。
 - 🔴 **appdata 目录缺段**：桥接的 `GitReviewAppDataDir` 初版直接取 `LocalApplicationData`，settings 写到了 `AppData\Local\gitreview\` —— 与项目约定（`Yuandl.DevTools\` 子目录）不符，补 `Path.Combine` 修复。
 - 测试陷阱：`.workbuddy/` 在 .gitignore 里，其下文件不算 untracked —— GBK 测试文件必须放仓库根。
+
+---
+
+## 10. B5 交付记录（2026-10-30）
+
+### 10.1 #8 视频直链解析（方案 C，只解析不下载）
+
+**宿主**：
+- `Yuandl.Services/Media/VideoLinkService.cs`：yt-dlp `--dump-json --no-playlist --no-warnings --no-progress`，ArgumentList 逐项传参（URL 里的 `& ?` 无需转义）；stdout/stderr **并行读**（不并行会因管道写满互相卡死）；32MB 输出上限；150s 硬超时 + `Kill(entireProcessTree: true)`（yt-dlp 可能 spawn ffmpeg）；取消走 `CancelableJobRegistry` 域 `video-link`。
+- `DependencyRegistry.ResolveExecutablePath(id)` 新增公开方法：只解析路径不跑版本命令，供服务直接调外部程序；yt-dlp 探测目录含 `%LOCALAPPDATA%\Yuandl.DevTools\bin`（用户手动放置即被发现）。
+- `NativeBridge.Video.cs`：`VideoParse({url, ytDlpPath?})` + `VideoParseStop()`（幂等）；取消统一返回 `{canceled:true}`；自填路径优先（须存在），否则依赖注册表解析。
+- formats[] 投影：formatId/ext/url/width/height/fps/vcodec/acodec/filesize/tbr/formatNote/protocol；无 `formats[]` 的单直链站点用顶层 `url` 兜底成一条；上限 300 条，按高度降序（无高度按码率）。
+
+**前端**（`views/media/VideoLinkView.vue` + `/mediaing/video-link` + menu E768 + 词条 videoLink 四件套）：
+- 解析前 `ensureDependencies(['yt-dlp'])`（自填路径时跳过引导）；自定义 yt-dlp 路径持久化（`yd.videolink.ytdlpPath.v1`）；Ctrl+Enter 解析；停止按钮。
+- 结果：封面 + 标题/上传者/时长/来源/耗时 tags；直链表格（清晰度/分辨率/帧率/容器/协议/大小/编码/复制）；纯音频行自动标注；**固定合规标注与时效提示**；无下载能力。
+
+### 10.2 验证
+
+- 真实宿主 CDP 冒烟 **15/15**：bilibili 真实解析（Never Gonna Give You Up，BiliBili 引擎，15 条直链均含 url、清晰度降序、含大小/封面/时长，耗时 2.9s）；DependencyProbe 命中 `%LOCALAPPDATA%\Yuandl.DevTools\bin\yt-dlp.exe`；非法链接 / 自填路径不存在均正确报错；VideoParseStop 幂等；页面输入 → 点击解析 → 表格 + 时效提示渲染。
+- 8 门禁 + vue-tsc + build 全绿；R2R 发布 + web 同步。
+
+### 10.3 过程发现
+
+- 🔴 **GitHub 直连不可达**：沙箱 `curl github.com` 000；`gh-proxy.com` 镜像首包可能损坏（PyInstaller PKG 报错）——下载后必须校验 `MZ` 头再交付，重下后正常（23.5MB，2026.10.26 版）。
+- `StreamReader.ReadToEndAsync(CancellationToken)` 在 .NET 8 可用；`OperationCanceledException` 需区分「超时（linked CTS）」与「用户取消（外部 token）」——`when (!token.IsCancellationRequested)` 过滤。
+- 至此 **B1~B5 全部交付，UX_FIX_AND_TOOLS_PLAN 主线收尾**。

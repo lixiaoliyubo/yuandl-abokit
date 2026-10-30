@@ -1028,6 +1028,13 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'mediaingGif', icon: 'VideoPlay' },
   },
   {
+    // 视频直链解析（#8 方案 C）：yt-dlp --dump-json 只解析直链展示，不下载
+    path: '/mediaing/video-link',
+    name: 'mediaing-video-link',
+    component: () => import('@/views/media/VideoLinkView.vue'),
+    meta: { titleKey: 'mediaingVideoLink', icon: 'VideoPlay' },
+  },
+  {
     // 图片压缩/格式转换/水印（Canvas 全本机，不上传），多张打包为 zip
     path: '/mediaing/image-compress',
     name: 'mediaing-image-compress',

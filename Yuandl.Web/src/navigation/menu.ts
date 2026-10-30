@@ -345,6 +345,8 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/mediaing/code-shot", icon: "E722" },
       // E714 = Video（摄像机）：与 GIF 录制的 E786 区分，本项是视频录制
       { route: "/mediaing/recorder", icon: "E714" },
+      // E768 复用（Play 播放键）：视频直链解析"取源地址"语义
+      { route: "/mediaing/video-link", icon: "E768" },
       // E8B9 = Picture（相片）：矢量图形语义
       { route: "/mediaing/svg-tool", icon: "E8B9" },
       // E8B9 复用：SVG 优化同为"矢量图形"语义

@@ -160,6 +160,17 @@ public static class DependencyRegistry
     public static bool IsWingetAvailable() => ResolveWinget() is not null;
 
     /// <summary>
+    /// 只解析依赖的可执行文件完整路径（不跑版本命令，供工具服务直接调用外部程序）。
+    /// </summary>
+    /// <param name="id">依赖标识（如 <c>yt-dlp</c>）。</param>
+    /// <returns>完整路径；依赖不存在或未找到为 <see langword="null"/>。</returns>
+    public static string? ResolveExecutablePath(string id)
+    {
+        DependencySpec? spec = Specs.FirstOrDefault(item => item.Id == id);
+        return spec is null ? null : ResolveExecutable(spec);
+    }
+
+    /// <summary>
     /// 探测单个依赖（PATH → 兜底目录，命中即跑版本命令）。
     /// </summary>
     /// <param name="spec">依赖规格。</param>

@@ -4295,3 +4295,41 @@ export interface GitReviewFileContentDto {
   size: number;
   modifiedUtc: string | null;
 }
+
+/* ============================ 视频直链解析（#8 方案 C，B5） ============================ */
+
+/** 一条可用直链（yt-dlp formats[] 条目投影） */
+export interface VideoLinkFormatDto {
+  formatId: string;
+  ext: string;
+  url: string;
+  width: number | null;
+  height: number | null;
+  fps: number | null;
+  vcodec: string;
+  acodec: string;
+  filesize: number | null;
+  filesizeApprox: number | null;
+  tbr: number | null;
+  formatNote: string;
+  protocol: string;
+}
+
+/** `native.VideoParse` 结果 */
+export interface VideoLinkInfoDto {
+  requestedUrl: string;
+  webpageUrl: string;
+  title: string;
+  uploader: string;
+  durationSeconds: number | null;
+  thumbnail: string;
+  extractor: string;
+  isLive: boolean;
+  formats: VideoLinkFormatDto[];
+  elapsedMs: number;
+}
+
+/** `native.VideoParse` 被取消时的部分结果 */
+export interface VideoParseCanceledDto {
+  canceled: true;
+}

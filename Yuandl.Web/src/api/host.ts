@@ -220,6 +220,8 @@ import type {
   GitReviewCommitDto,
   GitReviewFileContentDto,
   GitReviewListChangesDto,
+  VideoLinkInfoDto,
+  VideoParseCanceledDto,
 } from "@/types/host";
 import type {
   AdbApkPayload,
@@ -4680,5 +4682,25 @@ export const gitReview = {
   /** 删除变更条目对应的文件（目录递归；二次确认在前端） */
   async deleteFile(path: string): Promise<{ deleted: boolean }> {
     return invokeDomain("native", "GitReviewDeleteFile", [path], 15_000);
+  },
+};
+
+
+/* ============ 视频直链解析（NativeBridge.Video.cs，B5 #8 方案 C） ============ */
+
+export const video = {
+  /** 解析视频链接全部可用直链（yt-dlp --dump-json，只读元数据不下载）；被取消返回 {canceled:true} */
+  async parse(url: string, ytDlpPath?: string): Promise<VideoLinkInfoDto | VideoParseCanceledDto> {
+    return invokeDomain<VideoLinkInfoDto | VideoParseCanceledDto>(
+      "native",
+      "VideoParse",
+      [JSON.stringify({ url, ytDlpPath: ytDlpPath || null })],
+      180_000,
+    );
+  },
+
+  /** 停止当前解析（杀 yt-dlp 进程树） */
+  async stop(): Promise<{ cancelled: boolean }> {
+    return invokeDomain("native", "VideoParseStop", [], 10_000);
   },
 };
