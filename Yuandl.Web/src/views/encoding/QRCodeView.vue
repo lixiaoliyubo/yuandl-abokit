@@ -3,11 +3,13 @@
  * 二维码 / 条形码
  * ----------------------------------------------------------------------------
  *
- * 链路分工：
- * - **宿主**：生成 / 识别 / 图片落盘 / 摄像头（ZXing + OpenCvSharp + 文件系统 + 远程库）；
- * - **前端**：模型与默认值、格式与纠错级别、颜色串规范化、两个转换器的往返、
- *   输入校验与提示文案（`utils/barcode.ts`，以 `tools/oracle-qrcode` 为基准逐条对齐）、
- *   预览图拖拽缩放（`composables/useElementDragZoom.ts`）。
+ * 链路分工（第四批解耦后）：
+ * - **前端**：出图（`bwip-js`，覆盖 ZXing 全部符号系统）、识别（`zxing-wasm`）、
+ *   图片仓库（宿主可用落本地文件，否则 IndexedDB）、摄像头（宿主优先，否则 `getUserMedia`）、
+ *   模型与默认值、格式与纠错级别、颜色串规范化、两个转换器的往返、输入校验与提示文案
+ *   （`utils/barcode.ts`，以 `tools/oracle-qrcode` 为基准逐条对齐）、预览图拖拽缩放。
+ * - **宿主**：只剩领域数据库（`dataStore` → SQLite）与文件对话框 ——
+ *   即"要不要跨机器共享数据"这件事，仍然只有宿主能答。
  *
  * 🔴 图片落 `%LOCALAPPDATA%\Yuandl.DevTools\BarCode\`、库里只存相对路径
  * （`ImgSource` 列是 `varchar(255)`，塞不下 PNG 的 Base64）——
@@ -17,14 +19,27 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { Delete, DocumentChecked, Picture, Refresh, VideoCamera } from "@element-plus/icons-vue";
 import { ElMessage, ElNotification } from "element-plus";
-import { hostApi, isDomainAvailable } from "@/api/host";
-import { APP_TABLES, nowLocalIso } from "@/api/appData";
 import { HostCallError } from "@/api/host";
+import { APP_TABLES, nowLocalIso } from "@/api/appData";
 import {
-  HostMessageNames,
-  type BarcodeCameraFramePayload,
-} from "@/api/messages";
-import { formatHostError, onHostEvent } from "@/api/bridge";
+  barcodeDecode,
+  barcodeDeleteImage,
+  barcodeFormats,
+  barcodeGenerate,
+  barcodeReadImage,
+  barcodeStoreImage,
+  cameraDevices,
+  cameraStart,
+  cameraStop,
+  dataStore,
+  onCameraFrame,
+  pickOpen,
+  pickSave,
+  readBase64,
+  writeBase64,
+} from "@/api/web";
+import { formatHostError } from "@/api/bridge";
+import type { FsFileRef } from "@/api/web";
 import { useElementDragZoom } from "@/composables/useElementDragZoom";
 import { isNullOrEmptyLegacy } from "@/utils/chat";
 import {
@@ -45,19 +60,9 @@ import {
   type BarcodeModel,
   type BarcodeTab,
 } from "@/utils/barcode";
-import type { BarcodeInfoDto } from "@/types/host";
+import type { BarcodeCameraFramePayload, BarcodeInfoDto } from "@/types/host";
 import { usePageLoading } from '@/composables/usePageLoading'
 defineOptions({ name: "encoding-qrcode" });
-
-/**
- * 桥接可用性（与其它页面同名约定）。
- *
- * 本页对宿主的依赖是硬依赖，没有纯前端兜底：出图 / 识别（`ZXing`）、图片仓库、
- * 摄像头（`OpenCvSharp`）都在 `native` 域；选图 / 另存为在 `file` 域。
- * 缺任一个时只给提示，不做降级（强依赖）。
- */
-const nativeBridgeAvailable = isDomainAvailable("native");
-const fileBridgeAvailable = isDomainAvailable("file");
 
 const { t } = useI18n();
 
@@ -109,6 +114,14 @@ const selectedId = ref<number | null>(null);
 /** 输入框的非法标记（旧 `NumberValidationRule` 的红色错误态） */
 const contentInvalid = ref(false);
 
+/**
+ * 「上传Logo」的缩略图（`data:` URL）。
+ *
+ * 🔴 它同时是**出图的 Logo 素材**：出图已在前端，`logoSource` 里那个路径在浏览器环境读不到，
+ * 真正被合成进二维码的是这里的 Base64。
+ */
+const logoPreview = ref<string | null>(null);
+
 /* -------------------------------------------------------------------------- */
 /* 旧工具函数的对齐                                                            */
 /* -------------------------------------------------------------------------- */
@@ -134,13 +147,6 @@ function notify(cause: unknown, actionKey: string): void {
   ElMessage.error(
     t("pages.qrCode.err.actionFailed", { action: t(actionKey), msg: detail }),
   );
-}
-
-/** 缺哪个域就提示哪个（沿用其它页面的文案口径） */
-function requireBridge(domain: "native" | "file"): boolean {
-  const ok = domain === "native" ? nativeBridgeAvailable : fileBridgeAvailable;
-  if (!ok) ElMessage.warning(t("pages.qrCode.bridgeTitle"));
-  return ok;
 }
 
 /** 旧 `IsNullOrEmpty()` 扩展的等价判断（含 "undefined"/"null"/"{}"/纯空白） */
@@ -172,7 +178,7 @@ function imageDataUrl(base64: string, mime = "image/png"): string {
 /**
  * 解析某个模型的预览图。
  *
- * 优先按 `imgPath` 去本地仓库取（历史行回填的情况）；
+ * 优先按 `imgPath` 去图片仓库取（历史行回填的情况）；
  * 取不到（别的机器写的行）且有内容时，按参数**实时重生成**一张 —— 作为兜底口径（经用户确认）。
  */
 async function resolvePreview(
@@ -181,7 +187,7 @@ async function resolvePreview(
 ): Promise<void> {
   if (model.imgPath) {
     try {
-      const found = await hostApi.barcode.readImage(model.imgPath);
+      const found = await barcodeReadImage(model.imgPath);
       if (found.found) {
         model.imgSource = found.base64;
         return;
@@ -193,7 +199,7 @@ async function resolvePreview(
 
   if (tab !== "az" && !empty(model.content)) {
     try {
-      const generated = await hostApi.barcode.generate(
+      const generated = await barcodeGenerate(
         toGenerateInput(model, tab),
       );
       if (generated.base64) model.imgSource = generated.base64;
@@ -217,7 +223,7 @@ function codeTypeOfTab(tab: BarcodeTab): number {
 /** 加载行。 */
 async function loadRows(): Promise<void> {
   try {
-    const all = await hostApi.data.list<BarcodeInfoDto>(APP_TABLES.barCode);
+    const all = await dataStore.list<BarcodeInfoDto>(APP_TABLES.barCode);
     const codeType = codeTypeOfTab(activeTab.value);
     rows.value = all.filter((row) => row.codeType === codeType);
     // 旧 InitData 末尾 `SelectedItem = null`（setter 里 value == null 时**不**回填）
@@ -229,7 +235,7 @@ async function loadRows(): Promise<void> {
   }
 }
 
-/** 逐行解析缩略图：先取本地仓库，取不到再按参数重生成（识别页签不重生成） */
+/** 逐行解析缩略图：先取图片仓库，取不到再按参数重生成（识别页签不重生成） */
 async function loadThumbs(): Promise<void> {
   const current = rows.value;
   for (const row of current) {
@@ -237,7 +243,7 @@ async function loadThumbs(): Promise<void> {
 
     if (row.imgSource) {
       try {
-        const found = await hostApi.barcode.readImage(row.imgSource);
+        const found = await barcodeReadImage(row.imgSource);
         if (found.found) {
           thumbs.value = {
             ...thumbs.value,
@@ -252,7 +258,7 @@ async function loadThumbs(): Promise<void> {
 
     if (row.codeType !== BARCODE_CODE_TYPES.None && row.content) {
       try {
-        const generated = await hostApi.barcode.generate({
+        const generated = await barcodeGenerate({
           content: row.content,
           format: row.barcodeType,
           foreground: row.foreground,
@@ -346,9 +352,9 @@ async function deleteSelected(): Promise<void> {
   }
 
   try {
-    await hostApi.data.remove(APP_TABLES.barCode, row.id);
+    await dataStore.remove(APP_TABLES.barCode, row.id);
     if (row.imgSource) {
-      void hostApi.barcode.deleteImage(row.imgSource).catch(() => undefined);
+      void barcodeDeleteImage(row.imgSource).catch(() => undefined);
     }
     await loadRows();
   } catch (cause: unknown) {
@@ -371,8 +377,6 @@ function modelOf(tab: BarcodeTab): BarcodeModel {
 
 /** 生成条码 / 生成二维码（转录旧 `OnEncodeQRCode`） */
 async function encode(tab: BarcodeTab): Promise<void> {
-  if (!requireBridge("native")) return;
-
   const model = modelOf(tab);
   const tabIndex = tab === "bar" ? 0 : 1;
 
@@ -395,7 +399,12 @@ async function encode(tab: BarcodeTab): Promise<void> {
   if (tab === "qr" && empty(model.content)) return;
 
   try {
-    const result = await hostApi.barcode.generate(toGenerateInput(model, tab));
+    const result = await barcodeGenerate({
+      ...toGenerateInput(model, tab),
+      // 🔴 Logo 必须给 Base64：出图已在前端，宿主的 `logoPath` 在浏览器环境读不了；
+      //    二维码页签的 `logoPreview` 本来就是这个文件的 Base64 预览。
+      logoBase64: tab === "qr" ? logoPreview.value : null,
+    });
     if (!result.base64) return;
     model.imgSource = result.base64;
   } catch (cause: unknown) {
@@ -425,36 +434,37 @@ async function saveImage(tab: "bar" | "qr"): Promise<void> {
     });
     return;
   }
-  if (!requireBridge("file") || !requireBridge("native")) return;
 
-  let target: string;
+  let target: FsFileRef;
   try {
-    const picked = await hostApi.file.pickSave({
+    const picked = await pickSave({
       title: t(BARCODE_SAVE_TITLE_KEY),
       filter: imageFilter.value,
     });
-    if (picked.canceled || !picked.path) return;
-    target = picked.path;
+    if (picked.canceled || !picked.item) return;
+    target = picked.item;
   } catch (cause: unknown) {
     notify(cause, "pages.qrCode.action.openSaveDialog");
     return;
   }
 
   try {
-    await hostApi.barcode.saveToFile(source, target);
+    // 🔴 写出去的是 PNG 字节（与扩展名无关）：宿主那版对非 `.png` 扩展名会转存 JPEG，
+    //    这里改成"内容就是所见即所得的 PNG"，比"存成 JPEG 但叫 .bmp"更可预期。
+    const written = await writeBase64(target, source);
 
-    // 图落本地仓库、库里只存相对路径
-    const stored = await hostApi.barcode.storeImage(source);
+    // 图落图片仓库、库里只存相对路径
+    const stored = await barcodeStoreImage(source);
     model.imgPath = stored.path;
 
-    await hostApi.data.insert(APP_TABLES.barCode, {
+    await dataStore.insert(APP_TABLES.barCode, {
       ...toBarcodeInsertPayload(model),
       createTime: nowLocalIso(),
     });
 
     ElNotification.success({
       title: t(BARCODE_MESSAGE_KEYS.tipTitle),
-      message: t("pages.qrCode.msg.saveSuccess", { path: target }),
+      message: t("pages.qrCode.msg.saveSuccess", { path: written.path }),
     });
     await loadRows();
   } catch (cause: unknown) {
@@ -466,39 +476,38 @@ async function saveImage(tab: "bar" | "qr"): Promise<void> {
 /* 识别                                                                        */
 /* -------------------------------------------------------------------------- */
 
-/** 「加载图片」：选原图 → 记下路径 + 预览（转录旧 `OnSelectImage` 的非 logo 分支） */
+/** 「加载图片」：选原图 → 记下文件名 + 预览（转录旧 `OnSelectImage` 的非 logo 分支） */
 async function loadDecodeImage(): Promise<void> {
-  if (!requireBridge("file")) return;
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t(BARCODE_OPEN_TITLE_KEY),
       filter: imageFilter.value,
     });
-    const path = picked.paths[0];
-    if (picked.canceled || !path) return;
+    const item = picked.items[0];
+    if (picked.canceled || !item) return;
 
-    azModel.value.picUrl = path;
-    // 前端没有 GDI+，用 `file.readBase64` 取原图字节（PNG/JPG/BMP/GIF 浏览器都能显示）
-    const file = await hostApi.file.readBase64(path);
+    // `path` 在宿主侧是绝对路径、浏览器侧是文件名 —— 展示口径一致，页面代码不用分支
+    azModel.value.picUrl = item.path;
+    // 取原图字节交给预览与识别（PNG/JPG/BMP/GIF 浏览器都能显示）
+    const file = await readBase64(item);
     azModel.value.imgSource = file.base64;
   } catch (cause: unknown) {
     notify(cause, "pages.qrCode.action.loadImage");
   }
 }
 
-/** 「上传Logo」：只记路径（按钮旁的缩略图用它预览） */
+/** 「上传Logo」：记下列名（宿主路径用）+ Base64（前端合图用） */
 async function uploadLogo(): Promise<void> {
-  if (!requireBridge("file")) return;
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t(BARCODE_OPEN_TITLE_KEY),
       filter: imageFilter.value,
     });
-    const path = picked.paths[0];
-    if (picked.canceled || !path) return;
+    const item = picked.items[0];
+    if (picked.canceled || !item) return;
 
-    qrModel.value.logoSource = path;
-    const file = await hostApi.file.readBase64(path);
+    qrModel.value.logoSource = item.path;
+    const file = await readBase64(item);
     logoPreview.value = file.mimeType.startsWith("image/")
       ? imageDataUrl(file.base64, file.mimeType)
       : imageDataUrl(file.base64);
@@ -506,8 +515,6 @@ async function uploadLogo(): Promise<void> {
     notify(cause, "pages.qrCode.action.uploadLogo");
   }
 }
-
-const logoPreview = ref<string | null>(null);
 
 /** 「解析」（转录旧 `OnDecodeQRCode`） */
 async function decode(): Promise<void> {
@@ -520,10 +527,10 @@ async function decode(): Promise<void> {
     return;
   }
 
-  if (!requireBridge("native")) return;
-
   try {
-    const result = await hostApi.barcode.decode({ path: model.picUrl });
+    // 🔴 传 Base64 而不是路径：识别已经在前端跑，浏览器环境拿不到宿主路径的内容；
+    //    `imgSource` 在「加载图片」时就已经读好了，两个环境都能用。
+    const result = await barcodeDecode({ base64: model.imgSource });
 
     // 识别之前就更新预览 —— 识别失败时预览也已经在页面上
     model.imgSource = result.base64;
@@ -540,7 +547,7 @@ async function decode(): Promise<void> {
     model.barcodeType = result.format;
     model.content = result.text;
 
-    await hostApi.data.insert(APP_TABLES.barCode, {
+    await dataStore.insert(APP_TABLES.barCode, {
       ...toBarcodeInsertPayload(model),
       createTime: nowLocalIso(),
     });
@@ -561,11 +568,10 @@ const camFrame = ref<string | null>(null);
 
 let unsubscribeFrame: (() => void) | null = null;
 
-/** 「刷新摄像头」（转录旧 `OnReloadCaptureDevice`；返回的是 OpenCV 后端名而非设备名） */
+/** 「刷新摄像头」（转录旧 `OnReloadCaptureDevice`；宿主侧返回的是 OpenCV 后端名而非设备名） */
 async function reloadCameras(): Promise<void> {
-  if (!requireBridge("native")) return;
   try {
-    const result = await hostApi.camera.devices();
+    const result = await cameraDevices();
     cameras.value = result.devices ?? [];
     if (cameras.value.length === 0) {
       ElNotification.warning({
@@ -596,17 +602,14 @@ async function toggleCamera(): Promise<void> {
     return;
   }
 
-  if (!requireBridge("native")) return;
-
   try {
-    await hostApi.camera.start(cameraIndex.value);
+    await cameraStart(cameraIndex.value);
     cameraRunning.value = true;
   } catch (cause: unknown) {
     const code =
-      cause instanceof Error && "code" in cause
-        ? String((cause as { code?: string }).code)
-        : "";
+      cause instanceof HostCallError ? cause.code : "";
     if (code === "CameraUnavailable") {
+      // 浏览器侧的 `getUserMedia` 被拒（权限 / 占用）也归到这里 —— 用户看到的是同一句话
       ElNotification.error({
         title: t(BARCODE_MESSAGE_KEYS.cameraOpenFailedTitle),
         message: t(BARCODE_MESSAGE_KEYS.cameraOpenFailed),
@@ -621,17 +624,17 @@ async function toggleCamera(): Promise<void> {
 /** 停止摄像头。 */
 async function stopCamera(): Promise<void> {
   try {
-    await hostApi.camera.stop();
+    await cameraStop();
   } catch {
-    // 关不掉就当关掉了；页面卸载时宿主侧还会兜底
+    // 关不掉就当关掉了；页面卸载时能力层还会兜底
   } finally {
     cameraRunning.value = false;
     camFrame.value = null;
   }
 }
 
-/** 响应摄像头帧事件。 */
-function onCameraFrame(payload: BarcodeCameraFramePayload): void {
+/** 响应摄像头帧（宿主推帧与浏览器抽帧走同一个回调）。 */
+function handleCameraFrame(payload: BarcodeCameraFramePayload): void {
   camFrame.value = `data:image/jpeg;base64,${payload.base64}`;
 }
 
@@ -655,13 +658,10 @@ watch(activeTab, async (tab, previous) => {
 const { pageLoading, markLoaded } = usePageLoading()
 onMounted(async () => {
   try {
-    unsubscribeFrame = onHostEvent<BarcodeCameraFramePayload>(
-      HostMessageNames.BarcodeCameraFrame,
-      onCameraFrame,
-    );
+    unsubscribeFrame = onCameraFrame(handleCameraFrame);
 
     try {
-      const catalog = await hostApi.barcode.formats();
+      const catalog = await barcodeFormats();
       formats.value = catalog.formats;
       errorLevels.value = catalog.errorLevels;
     } catch (cause: unknown) {
@@ -718,21 +718,6 @@ const qrBackground = bindColor(qrModel.value, "background");
     @click="closeContextMenu"
     @contextmenu="closeContextMenu"
   >
-    <!-- 浏览器里单跑 dev server 时的提示（本页没有纯前端兜底） -->
-    <el-alert
-      v-if="!nativeBridgeAvailable || !fileBridgeAvailable"
-      class="bridge-alert"
-      type="warning"
-      show-icon
-      :closable="false"
-      :title="t('pages.qrCode.bridgeTitle')"
-      :description="
-        !nativeBridgeAvailable
-          ? t('pages.qrCode.bridgeDescNative')
-          : t('pages.qrCode.bridgeDescFile')
-      "
-    />
-
     <el-tabs v-model="activeTab" class="qrcode-tabs" type="border-card">
       <!-- ══════════════════════════ 生成(条形码) ══════════════════════════ -->
       <el-tab-pane :label="t(BARCODE_TAB_LABEL_KEYS[0])" name="bar" lazy>
@@ -1258,11 +1243,6 @@ const qrBackground = bindColor(qrModel.value, "background");
   min-height: 0;
   display: flex;
   flex-direction: column;
-}
-
-.bridge-alert {
-  flex-shrink: 0;
-  margin-bottom: 8px;
 }
 
 .qrcode-tabs {

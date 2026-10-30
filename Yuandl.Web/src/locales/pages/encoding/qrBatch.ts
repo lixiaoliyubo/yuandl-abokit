@@ -31,6 +31,7 @@ const zh = {
   pickExportDir: "选择导出目录",
   exportDoneTitle: "导出完成",
   exported: "已导出 {count} 张到 {path}",
+  exportedZip: "已打包 {count} 张二维码并开始下载（浏览器环境无目录选择器时退化为 zip）",
   exportFailed: "导出失败：{msg}",
 } as const
 
@@ -58,6 +59,7 @@ const en: PageMessages<typeof zh> = {
   pickExportDir: "Select an export folder",
   exportDoneTitle: "Export complete",
   exported: "Exported {count} image(s) to {path}",
+  exportedZip: "Packed {count} QR image(s) into a zip download (no directory picker in this environment)",
   exportFailed: "Export failed: {msg}",
 }
 

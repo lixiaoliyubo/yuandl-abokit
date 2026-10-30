@@ -42,6 +42,9 @@ __pycache__/
 Thumbs.db
 desktop.ini
 
+# WorkBuddy「发布为应用」的本地注册指针（appId/localDir 都是本机绝对路径）
+.wbapp_*.genie
+
 # ---- 敏感/私有文件（开源红线） ----
 # 真实配置含数据库口令与 AI Key，只提供 appsettings.example.json
 appsettings.json

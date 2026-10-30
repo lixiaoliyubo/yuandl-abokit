@@ -117,8 +117,8 @@ export const menuGroups: readonly MenuGroupDef[] = [
       // E662 = Key（钥匙）：签名/密钥语义
       { route: "/encoding/signature", icon: "E662" },
       // ED14 = QRCode 字形
-      { route: "/encoding/qrcode", icon: "ED14", hostOnly: true },
-      { route: "/encoding/qr-batch", icon: "ED14", hostOnly: true },
+      { route: "/encoding/qrcode", icon: "ED14" },
+      { route: "/encoding/qr-batch", icon: "ED14" },
       { route: "/utility/uuid", icon: "E8C8" },
       { route: "/utility/password", icon: "E72E" },
       // E72E = Lock 复用：加解密同属"锁住数据"语义

@@ -59,6 +59,10 @@ const ALLOW = new Map([
   ['views/JsonFormatView.vue', 'SAMPLE 示例 JSON 数据里的 colors 数组（演示数据字符串，非样式）'],
   ['views/CharCodeView.vue', 'placeholder 里的 HTML 实体示例文本（&#20320; 等，是教学字符串，非 CSS 颜色）'],
   ['utils/barcode.ts', 'ARGB 数据契约字段（foreground/background），非 CSS'],
+  [
+    'api/web/barcode.ts',
+    '出图能力层：`#AARRGGBB` 是 Barcode_Info 表的数据契约（与 utils/barcode.ts 同一套值），`rgba(...)` 是把用户选的颜色喂进 canvas 的运行时算色；都不参与界面主题',
+  ],
   // — 运行时算色 —
   [
     'utils/imageCompress.ts',

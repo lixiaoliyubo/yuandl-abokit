@@ -35,6 +35,22 @@ const WEB_TOLERANT = new Map([
 /** import 到就视为依赖宿主 */
 const HOST_MODULES = [/^@\/api\/host$/, /^@\/api\/drop$/, /^@\/api\/appData$/];
 
+/**
+ * 「从宿主模块里只引了这些符号」时**不算**依赖宿主。
+ *
+ * 这两个模块里混着两类东西：一类真的会打桥接（`hostApi` / `hostApi.data`），
+ * 另一类是纯常量与纯类 —— 引它们不会让页面在浏览器里失效：
+ * - `@/api/host` 的 `HostCallError`：只是 `Error` 的子类，能力层自己也抛它；
+ * - `@/api/appData` 的 `APP_TABLES`（表名字符串常量）与 `nowLocalIso()`（纯函数）。
+ *
+ * 不加这条白名单会出现**错标**：页面已经改走 `@/api/web` 能力层，
+ * 只因顺手引了个错误类或表名，就被藏进「桌面专属」。
+ */
+const PURE_HOST_IMPORTS = new Map([
+  [/^@\/api\/host$/, new Set(["HostCallError"])],
+  [/^@\/api\/appData$/, new Set(["APP_TABLES", "nowLocalIso", "AuditDto"])],
+]);
+
 /** 正文级指标 */
 const HOST_CALLS = [
   /\bhostApi\b/,
@@ -80,6 +96,55 @@ function resolveSpec(fromFile, spec) {
 
 const SPEC_RE = /(?:\bfrom|\bimport)\s*['"]([^'"]+)['"]/g;
 
+function escapeRe(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * 取某个模块被 import 进来的符号名（`*` 表示命名空间、`default` 表示默认导入）。
+ *
+ * 🔴 clause 用 `[^;]*?` 截断：ES 的 import 语句之间用 `;` 分隔（本项目统一带分号），
+ *    用 `[\s\S]*?` 会让 clause 吃进前面若干条 import，把别的模块的符号误当成这里的。
+ *
+ * @returns 符号名数组；没有该模块的 import 语句时为空数组。
+ */
+function importedNames(text, spec) {
+  const names = [];
+  const re = new RegExp(
+    `import\\s+(?:type\\s+)?([^;]*?)\\s+from\\s+['"]${escapeRe(spec)}['"]`,
+    "g",
+  );
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const clause = m[1].trim();
+    const braced = /\{([^}]*)\}/.exec(clause);
+    if (braced) {
+      braced[1]
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .forEach((s) => names.push(s.split(/\s+as\s+/)[0].replace(/^type\s+/, "").trim()));
+    }
+    if (/^\*/.test(clause)) names.push("*");
+    else if (!clause.startsWith("{") && /^[A-Za-z_$][\w$]*/.test(clause)) names.push("default");
+  }
+  return names;
+}
+
+/**
+ * 这个 spec 的 import 是否"纯"（只引了白名单里的符号）。
+ *
+ * 纯导入不算依赖宿主；出现 `*` / `default` / 其它符号都按依赖处理（保守）。
+ */
+function isPureHostImport(text, spec) {
+  const rule = PURE_HOST_IMPORTS.get(
+    [...PURE_HOST_IMPORTS.keys()].find((re) => re.test(spec)) ?? "",
+  );
+  if (!rule) return false;
+  const names = importedNames(text, spec);
+  return names.length > 0 && names.every((name) => rule.has(name));
+}
+
 /** 返回宿主依赖命中点（空数组 = 浏览器可跑） */
 function findHostDep(entryAbs) {
   const seen = new Set([entryAbs]);
@@ -98,7 +163,8 @@ function findHostDep(entryAbs) {
       SPEC_RE.lastIndex = 0;
       while ((im = SPEC_RE.exec(text)) !== null) specs.add(im[1]);
       for (const spec of specs) {
-        if (HOST_MODULES.some((re) => re.test(spec))) hit = true;
+        if (!HOST_MODULES.some((re) => re.test(spec))) continue;
+        if (!isPureHostImport(text, spec)) hit = true;
       }
       if (!hit && HOST_CALLS.some((re) => re.test(text))) hit = true;
       if (hit) culprits.push(rel);

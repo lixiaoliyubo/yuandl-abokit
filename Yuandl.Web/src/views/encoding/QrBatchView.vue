@@ -1,13 +1,20 @@
 <script setup lang="ts">
 /**
- * 二维码批量生成 —— 多条内容循环走宿主 ZXing（native.BarcodeGenerate）出图，
- * 预览网格 + 一键导出到所选目录（file.WriteBase64 逐张落 PNG）
+ * 二维码批量生成 —— 多条内容循环出图（`bwip-js`，纯前端），
+ * 预览网格 + 一键导出：有目录选择器就逐张落盘，没有就打包成一个 zip 下载。
  */
 import { ref, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Delete, FolderOpened, Picture, Plus, Upload } from "@element-plus/icons-vue";
 import { useI18n } from "vue-i18n";
-import { hostApi } from "@/api/host";
+import JSZip from "jszip";
+import {
+  barcodeGenerate,
+  downloadBlob,
+  pickFolder,
+  readClipboardText,
+  writeIntoFolder,
+} from "@/api/web";
 import { formatHostError } from "@/api/bridge";
 import type { BarcodeGenerateInput } from "@/types/host";
 defineOptions({ name: "encoding-qr-batch" });
@@ -61,9 +68,8 @@ function removeRow(key: number): void {
 
 /** 粘贴行。 */
 function pasteLines(): void {
-  // 从剪贴板读多行文本，每行一条批量建行
-  navigator.clipboard
-    .readText()
+  // 从剪贴板读多行文本，每行一条批量建行（能力层：宿主可用走宿主，不触发浏览器授权弹框）
+  readClipboardText()
     .then((text) => {
       const lines = text
         .split(/\r?\n/)
@@ -109,7 +115,7 @@ async function generateAll(): Promise<void> {
   >();
   try {
     for (const row of validRows.value) {
-      const r = await hostApi.barcode.generate(buildInput(row));
+      const r = await barcodeGenerate(buildInput(row));
       if (r.base64) map.set(row.key, r);
     }
     results.value = map;
@@ -123,36 +129,61 @@ async function generateAll(): Promise<void> {
   }
 }
 
-/** 导出全部。 */
+/** 把行内容收敛成安全的文件名（与导出逻辑共用，宿主与浏览器两侧同一套）。 */
+function safeFileName(row: Row): string {
+  return (row.fileName.trim() || `qr-${row.key}`).replace(/[\\/:*?"<>|]/g, "_");
+}
+
+/**
+ * 导出全部。
+ *
+ * 两条路：
+ * - 有目录选择器（桌面端必定有）→ 逐张写进所选目录，与改造前一致；
+ * - 没有（非 Chromium / 被禁用）→ 打包成一个 zip 走下载，
+ *   比"连续触发 N 次单文件下载"少打扰用户，也不会出现 N 个「另存为」对话框。
+ */
 async function exportAll(): Promise<void> {
   if (results.value.size === 0) {
     ElMessage.warning(t("pages.qrBatch.generateFirst"));
     return;
   }
-  const pick = await hostApi.file.pickFolder({
+  const picked = await pickFolder({
     title: t("pages.qrBatch.pickExportDir"),
   });
-  if (!pick.path) return;
+  if (picked.canceled) return;
   exporting.value = true;
   let ok = 0;
   try {
-    for (const row of validRows.value) {
-      const r = results.value.get(row.key);
-      if (!r) continue;
-      const name = (row.fileName.trim() || `qr-${row.key}`).replace(
-        /[\\/:*?"<>|]/g,
-        "_",
+    if (picked.dir) {
+      for (const row of validRows.value) {
+        const r = results.value.get(row.key);
+        if (!r) continue;
+        await writeIntoFolder(picked.dir, `${safeFileName(row)}.png`, r.base64);
+        ok++;
+      }
+      ElMessageBox.alert(
+        t("pages.qrBatch.exported", { count: ok, path: picked.dir.path }),
+        t("pages.qrBatch.exportDoneTitle"),
+        {
+          type: "success",
+        },
       );
-      await hostApi.file.writeBase64(`${pick.path}\\${name}.png`, r.base64);
-      ok++;
+    } else {
+      const zip = new JSZip();
+      for (const row of validRows.value) {
+        const r = results.value.get(row.key);
+        if (!r) continue;
+        zip.file(`${safeFileName(row)}.png`, r.base64, { base64: true });
+        ok++;
+      }
+      const blob = await zip.generateAsync({ type: "blob" });
+      downloadBlob(blob, `qrcodes-${Date.now()}.zip`);
+      ElMessageBox.alert(
+        t("pages.qrBatch.exportedZip", { count: ok }),
+        t("pages.qrBatch.exportDoneTitle"),
+        { type: "success" },
+      );
     }
-    ElMessageBox.alert(
-      t("pages.qrBatch.exported", { count: ok, path: pick.path }),
-      t("pages.qrBatch.exportDoneTitle"),
-      {
-        type: "success",
-      },
-    );
   } catch (e) {
     ElMessage.error(
       t("pages.qrBatch.exportFailed", { msg: formatHostError(e) }),

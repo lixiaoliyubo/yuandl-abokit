@@ -7,4 +7,6 @@
 export * from '@/api/web/fs'
 export * from '@/api/web/clipboard'
 export * from '@/api/web/crypto'
+export * from '@/api/web/barcode'
+export * from '@/api/web/camera'
 export { dataStore } from '@/api/web/store'

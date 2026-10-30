@@ -26,6 +26,13 @@ declare global {
     showOpenFilePicker?(options?: YdFilePickerOptions): Promise<FileSystemFileHandle[]>;
     /** 打开另存为选择器（Chromium 86+；Firefox / Safari 无此入口） */
     showSaveFilePicker?(options?: YdFilePickerOptions): Promise<FileSystemFileHandle>;
+    /** 打开目录选择器（批量导出用；需 `mode: 'readwrite'` 才能写入） */
+    showDirectoryPicker?(options?: { mode?: 'read' | 'readwrite' }): Promise<FileSystemDirectoryHandle>;
+  }
+
+  interface FileSystemDirectoryHandle {
+    /** 取（或创建）目录下的子项句柄（仅 `readwrite` 模式下可创建） */
+    getFileHandle(name: string, options?: { create?: boolean }): Promise<FileSystemFileHandle>;
   }
 }
 

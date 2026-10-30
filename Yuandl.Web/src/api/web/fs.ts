@@ -388,6 +388,91 @@ async function writableOf(item: FsFileRef): Promise<FileSystemWritableFileStream
   return web.kind === 'web' && web.handle ? web.handle.createWritable() : null
 }
 
+// ---------------------------------------------------------------------------
+// 目录：批量导出（QrBatchView 等「一次写一整个文件夹」的场景）
+// ---------------------------------------------------------------------------
+
+/** 已选目录引用：宿主绝对路径或浏览器目录句柄 */
+export interface FsDirRef {
+  /** 来源端：`host` = 宿主路径，`web` = 浏览器目录句柄 */
+  readonly kind: 'host' | 'web';
+  /** 宿主：绝对路径；浏览器：目录名（展示口径） */
+  readonly path: string;
+  /** 浏览器侧的目录句柄（宿主为空） */
+  readonly handle?: FileSystemDirectoryHandle;
+}
+
+/** `pickFolder` 的结果 */
+export interface WebFolderPickResult {
+  canceled: boolean;
+  /**
+   * 选中的目录。
+   *
+   * 🔴 为 `null` 表示**当前环境没有目录选择器**（非 Chromium，或 `showDirectoryPicker` 被禁用），
+   *    不是"用户取消" —— 调用方应改为打包下载（`canceled` 仍为 `false`）。
+   */
+  dir: FsDirRef | null;
+}
+
+/**
+ * 弹「选择文件夹」（批量导出用）。
+ *
+ * 宿主侧走原生文件夹对话框（与 `hostApi.file.pickFolder` 一致）；
+ * 浏览器侧走 `showDirectoryPicker`，不支持时返回 `dir: null` 让调用方降级。
+ */
+export async function pickFolder(options: FileDialogOptions = {}): Promise<WebFolderPickResult> {
+  if (isHostAvailable()) {
+    const picked = await hostApi.file.pickFolder(options)
+    return {
+      canceled: !picked.path,
+      dir: picked.path ? { kind: 'host', path: picked.path } : null,
+    }
+  }
+
+  if (!window.showDirectoryPicker) {
+    return { canceled: false, dir: null }
+  }
+
+  try {
+    const handle = await window.showDirectoryPicker({ mode: 'readwrite' })
+    return { canceled: false, dir: { kind: 'web', path: handle.name, handle } }
+  } catch (cause: unknown) {
+    if (isAbortError(cause)) {
+      return { canceled: true, dir: null }
+    }
+    throw cause
+  }
+}
+
+/**
+ * 往已选目录里写一个文件。
+ *
+ * @param dir {@link pickFolder} 的返回值（不能是 `null`）。
+ * @param fileName 文件名（调用方保证已非法字符已替换）。
+ * @param base64 文件内容的 Base64。
+ * @returns 写入结果（`path` 是全路径或"目录名/文件名"）。
+ */
+export async function writeIntoFolder(
+  dir: FsDirRef,
+  fileName: string,
+  base64: string,
+): Promise<WebFileWritten> {
+  if (dir.kind === 'host') {
+    return hostApi.file.writeBase64(`${dir.path}\\${fileName}`, base64)
+  }
+
+  const bytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0))
+  const handle = await dir.handle?.getFileHandle(fileName, { create: true })
+  if (!handle) {
+    throw new Error(`目录句柄已失效: ${dir.path}`)
+  }
+
+  const writable = await handle.createWritable()
+  await writable.write(bytes)
+  await writable.close()
+  return { path: `${dir.path}/${fileName}`, length: bytes.length }
+}
+
 /** 写文本。 */
 export async function writeText(item: FsFileRef, content: string): Promise<WebFileWritten> {
   if (item.kind === 'host') {
