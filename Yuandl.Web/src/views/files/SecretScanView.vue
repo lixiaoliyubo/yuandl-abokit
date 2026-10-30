@@ -13,6 +13,7 @@ import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import { SECRET_RULES, ruleMeta, severityTagType } from '@/utils/secretRules'
 import type { SecretFindingDto, SecretScanResultDto } from '@/types/host'
 import { CopyDocument, FolderOpened, VideoPause, VideoPlay } from '@element-plus/icons-vue'
+import { copyText } from '@/api/web'
 
 defineOptions({ name: 'files-secret-scan' })
 
@@ -204,7 +205,7 @@ async function copyReport(): Promise<void> {
   }
 
   try {
-    await hostApi.native.copyText(report)
+    await copyText(report)
     ElMessage.success(t('pages.secretScan.copied'))
   } catch (error) {
     ElMessage.error(formatHostError(error))
@@ -219,7 +220,7 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
 
   const full = `${data.value.root.replace(/[\\/]+$/, '')}/${item.file}`
   try {
-    await hostApi.native.copyText(full)
+    await copyText(full)
     ElMessage.success(t('pages.secretScan.pathCopied', { path: full }))
   } catch (error) {
     ElMessage.error(formatHostError(error))

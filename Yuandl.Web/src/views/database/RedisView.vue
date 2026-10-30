@@ -21,6 +21,7 @@ import type {
   RedisKeyDetailDto,
 } from '@/types/host'
 import { Connection, CopyDocument, Delete, DocumentChecked, Refresh, VideoPlay } from '@element-plus/icons-vue'
+import { copyText } from '@/api/web'
 
 defineOptions({ name: 'database-redis' })
 
@@ -318,17 +319,13 @@ async function runCommand(): Promise<void> {
 /* -------------------------------------------------------------------------- */
 
 /** 复制文本 */
-async function copyText(text: string): Promise<void> {
+async function copyWithToast(text: string): Promise<void> {
   if (!text) {
     return
   }
 
   try {
-    if (hostAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyText(text)
 
     ElMessage.success(t('pages.redis.copied'))
   } catch (error) {
@@ -448,7 +445,7 @@ function ttlLabel(seconds: number): string {
             <span class="pane-title">{{ selectedKey || t('pages.redis.noneSelected') }}</span>
             <span v-if="detail" class="meta mono">{{ detail.type }} · {{ t('pages.redis.ttl') }}: {{ ttlLabel(detail.ttlSeconds) }}</span>
             <div class="pane-actions">
-              <el-button v-if="detail" size="small" text :icon="CopyDocument" @click="copyText(detail.text)">
+              <el-button v-if="detail" size="small" text :icon="CopyDocument" @click="copyWithToast(detail.text)">
                 {{ t('pages.redis.copy') }}
               </el-button>
               <el-button v-if="detail" size="small" text :icon="Refresh" @click="selectKey(selectedKey)">

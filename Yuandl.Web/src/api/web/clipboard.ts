@@ -4,11 +4,20 @@ import { isHostAvailable } from '@/api/web/fs'
 /**
  * 剪贴板能力层（Web-First 方案 §6 第一批）
  * ----------------------------------------------------------------------------
- * 宿主可用走宿主（桌面内行为与今天完全一致、无权限弹窗），否则
- * `navigator.clipboard`（安全上下文；读取类操作浏览器会请求权限）。
+ * 🔴 **在 WebView2 里一律宿主优先**，这是两次实测的结论，不要再"优化"成前端优先：
  *
- * 🔴 顺序是「宿主优先、浏览器兜底」而不是反过来：`navigator.clipboard.readText`
- *    在 WebView2 里可能弹权限提示，桌面应用没有任何一处希望看到它。
+ * | 操作 | 实测现象 |
+ * | --- | --- |
+ * | `navigator.clipboard.writeText` | 全新用户数据目录下调用会拉起 `edge://permission-request-dialog` 权限对话框（且 CDP 的 `Runtime.evaluate` 会挂起，等用户应答）；文档失焦时直接 `NotAllowedError` |
+ * | `navigator.clipboard.readText` | 同上，权限种类为 `clipboard-read`，必然弹窗 |
+ *
+ * 桌面应用里"点一次复制弹一个系统权限框"是不可接受的，而宿主
+ * `native.copyText` 用 Win32 剪贴板写入，零弹窗、失焦也可靠（内部还带占用重试）。
+ * 所以此处的降级方向是「宿主优先、浏览器兜底」—— 浏览器兜底只服务于"没有宿主"的场景，
+ * 桌面里永远走不到。
+ *
+ * 其它能力层模块（`fs` / `store`）同为此序，理由一致：WebView2 对
+ * File System Access、持久化等同样会走权限策略。
  */
 
 /** 写文本。 */

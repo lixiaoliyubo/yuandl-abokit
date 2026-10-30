@@ -15,6 +15,7 @@ import type {
   CertificateStoreEntryDto,
 } from "@/types/host";
 import { CopyDocument, DocumentCopy, FolderOpened, VideoPlay } from '@element-plus/icons-vue';
+import { copyText } from '@/api/web'
 defineOptions({ name: "encoding-certificate" });
 
 /**
@@ -199,7 +200,7 @@ async function onDrop(event: DragEvent): Promise<void> {
 async function copy(text: string): Promise<void> {
   if (!text) return;
   try {
-    await hostApi.native.copyText(text);
+    await copyText(text);
     ElMessage.success(t("pages.certificate.copyOk"));
   } catch (cause: unknown) {
     ElMessage.error(

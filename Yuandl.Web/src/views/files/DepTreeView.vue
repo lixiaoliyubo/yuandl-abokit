@@ -13,6 +13,7 @@ import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { DependencyExplainResultDto, DependencyTreeResultDto } from '@/types/host'
 import { CopyDocument, FolderOpened, Search } from '@element-plus/icons-vue'
+import { copyText } from '@/api/web'
 
 defineOptions({ name: 'files-dep-tree' })
 
@@ -126,7 +127,7 @@ async function copy(text: string): Promise<void> {
   }
 
   try {
-    await hostApi.native.copyText(text)
+    await copyText(text)
     ElMessage.success(t('pages.depTree.copied'))
   } catch (error) {
     ElMessage.error(formatHostError(error))

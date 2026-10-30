@@ -11,6 +11,7 @@ import type {
   SystemInfo,
 } from "@/types/host";
 import { CopyDocument, Delete, DocumentChecked, FolderOpened, Refresh, Share, VideoPause, VideoPlay } from '@element-plus/icons-vue';
+import { copyText } from '@/api/web'
 defineOptions({ name: "management-wins-optimizer" });
 
 /**
@@ -554,7 +555,7 @@ const systemInfoText = computed(() => {
 /** 复制系统信息。 */
 async function copySystemInfo(): Promise<void> {
   try {
-    await hostApi.native.copyText(systemInfoText.value);
+    await copyText(systemInfoText.value);
     ElMessage.success(t("pages.winsOptimizer.msgCopyOk"));
   } catch (cause: unknown) {
     ElMessage.error(

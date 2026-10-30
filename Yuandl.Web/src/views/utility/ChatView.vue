@@ -63,6 +63,7 @@ import {
   type ChatPlatform,
 } from "@/utils/chat";
 import type { ChatMessageDto, ChatSessionDto } from "@/types/host";
+import { copyText } from '@/api/web'
 defineOptions({ name: "management-chat" });
 
 /**
@@ -532,7 +533,7 @@ async function copyMessage(message: ChatMessageDto): Promise<void> {
   closeContextMenu();
   if (isNullOrEmptyLegacy(message.content)) return;
   try {
-    await hostApi.native.copyText(genSnakeString(message.content));
+    await copyText(genSnakeString(message.content));
     ElMessage.success(t("pages.chat.copied"));
   } catch (cause: unknown) {
     ElMessage.error(t("pages.chat.copyFailed", { msg: messageOf(cause) }));

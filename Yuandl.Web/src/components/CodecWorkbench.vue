@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { CodecMode } from '@/utils/codec'
 import { CopyDocument, Delete, DocumentCopy, FolderOpened, Top } from '@element-plus/icons-vue'
+import { copyText } from '@/api/web'
 
 /**
  * 编解码工作台（通用组件）
@@ -75,7 +76,7 @@ async function copyOutput(): Promise<void> {
 
   try {
     if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(output.value)
+      await copyText(output.value)
     } else {
       await navigator.clipboard.writeText(output.value)
     }

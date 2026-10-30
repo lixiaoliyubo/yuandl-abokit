@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
-import { hostApi, isDomainAvailable } from "@/api/host";
+import { isDomainAvailable } from "@/api/host";
 import type { ApiHttpResponse, ApiHeaderPair } from "@/types/host";
 import { statusTone } from "@/utils/apiClient/model";
 import {
@@ -16,6 +16,7 @@ import {
   type BodyLanguage,
 } from "@/utils/apiClient/response";
 import { CopyDocument } from '@element-plus/icons-vue';
+import { copyText } from '@/api/web'
 
 /**
  * 响应面板
@@ -318,7 +319,7 @@ async function copy(text: string, whatKey: string): Promise<void> {
 
   try {
     if (clipboardAvailable) {
-      await hostApi.native.copyText(text);
+      await copyText(text);
     } else {
       await navigator.clipboard.writeText(text);
     }

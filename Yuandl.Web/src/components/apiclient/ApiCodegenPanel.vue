@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { hostApi, isDomainAvailable } from '@/api/host'
+import { isDomainAvailable } from '@/api/host'
 import {
   CODE_LANGUAGE_LABELS,
   generateCode,
@@ -10,6 +10,7 @@ import {
   type EffectiveRequest,
 } from '@/utils/apiClient/codegen'
 import { CopyDocument } from '@element-plus/icons-vue'
+import { copyText } from '@/api/web'
 
 /**
  * 代码片段面板（清单 ①.10）
@@ -54,7 +55,7 @@ async function copy(): Promise<void> {
   if (!code.value) return
   try {
     if (clipboardAvailable) {
-      await hostApi.native.copyText(code.value)
+      await copyText(code.value)
     } else {
       await navigator.clipboard.writeText(code.value)
     }

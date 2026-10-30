@@ -5,6 +5,7 @@ import { postToHost } from "@/api/bridge";
 import { HostMessageNames } from "@/api/messages";
 import { findCodeEditorView } from "@/utils/cmRegistry";
 import { translate } from "@/locales";
+import { copyText } from '@/api/web'
 
 /**
  * 桌面化行为（WebView2 宿主内，不要网页那套交互）
@@ -184,7 +185,7 @@ function selectionText(node: HTMLElement | null): string {
 async function writeClipboard(text: string): Promise<boolean> {
   try {
     if (isDomainAvailable("native")) {
-      await hostApi.native.copyText(text);
+      await copyText(text);
       return true;
     }
     await navigator.clipboard.writeText(text);

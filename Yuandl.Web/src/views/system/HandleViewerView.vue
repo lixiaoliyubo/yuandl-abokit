@@ -18,6 +18,7 @@ import type {
   HandleProcessResultDto,
 } from '@/types/host'
 import { FolderOpened, Refresh, Search } from '@element-plus/icons-vue'
+import { copyText } from '@/api/web'
 
 defineOptions({ name: 'system-handle-viewer' })
 
@@ -159,7 +160,7 @@ async function copy(text: string): Promise<void> {
   }
 
   try {
-    await hostApi.native.copyText(text)
+    await copyText(text)
     ElMessage.success(t('pages.handles.copied'))
   } catch (error) {
     ElMessage.error(formatHostError(error))

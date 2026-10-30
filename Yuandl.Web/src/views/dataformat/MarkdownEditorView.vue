@@ -39,6 +39,7 @@ import { decorateCodeBlocks, ensureHljsLoaded, highlightPreviewCodes, installCod
 import { VDITOR_CDN } from '@/utils/vditorAssets'
 import '@/styles/code-block-card.scss'
 import { CopyDocument, Download, RefreshRight } from '@element-plus/icons-vue'
+import { copyText } from '@/api/web'
 
 const fileBridgeAvailable = isDomainAvailable('file')
 
@@ -346,7 +347,7 @@ async function copyMarkdown(): Promise<void> {
   }
 
   try {
-    await hostApi.native.copyText(md)
+    await copyText(md)
     ElMessage.success(t('pages.markdownEditor.msgCopied'))
   } catch {
     try {

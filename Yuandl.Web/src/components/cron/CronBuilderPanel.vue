@@ -2,10 +2,11 @@
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi, isDomainAvailable } from '@/api/host'
+import { isDomainAvailable } from '@/api/host'
 import { parseCron, type CronLocale } from '@/utils/cronExpression'
 import { cronErrorMessage } from '@/components/cron/cronMessages'
 import { CopyDocument } from '@element-plus/icons-vue'
+import { copyText } from '@/api/web'
 
 /**
  * Cron 构建器面板（Cron 表达式解析页 Tab 2）
@@ -145,7 +146,7 @@ async function copyExpression(): Promise<void> {
   try {
     const text = expression.value
     if (nativeBridgeAvailable) {
-      await hostApi.native.copyText(text)
+      await copyText(text)
     } else {
       await navigator.clipboard.writeText(text)
     }

@@ -18,6 +18,7 @@ import type {
   RuntimesCollectResultDto,
 } from '@/types/host'
 import { CopyDocument, MagicStick, Refresh } from '@element-plus/icons-vue'
+import { copyText } from '@/api/web'
 
 defineOptions({ name: 'system-runtimes' })
 
@@ -132,7 +133,7 @@ async function copyContent(content: string): Promise<void> {
 
   try {
     if (hostAvailable.value) {
-      await hostApi.native.copyText(content)
+      await copyText(content)
     } else {
       await navigator.clipboard.writeText(content)
     }

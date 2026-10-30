@@ -50,6 +50,7 @@ import {
 } from "@/utils/colorHistory";
 import type { Rgb } from "@/utils/colorFormats";
 import { FolderOpened } from '@element-plus/icons-vue';
+import { copyText } from '@/api/web'
 defineOptions({ name: "debugging-color-picker" });
 
 /**
@@ -303,7 +304,7 @@ async function exportSelected(method: GroupExportedColorsBy): Promise<void> {
 
 async function copyFormatText(text: string): Promise<void> {
   try {
-    await hostApi.native.copyText(text);
+    await copyText(text);
     ElMessage.success(t("pages.colorPicker.copied"));
   } catch (cause) {
     ElMessage.error(
@@ -366,7 +367,7 @@ function onPickDone(payload: ColorPickerColorPayload): void {
   selectedColor.value = color;
 
   // 🔴 剪贴板写 `System.Drawing.Color.Name` = ARGB 十六进制小写串
-  void hostApi.native.copyText(drawingColorName(color)).catch(() => {});
+  void copyText(drawingColorName(color)).catch(() => {});
 
   // 历史色**追加**到末尾（不是置顶！置顶走确认命令）
   history.value.push(color);

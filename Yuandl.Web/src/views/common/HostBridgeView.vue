@@ -20,6 +20,7 @@ import { formatHostError } from "@/api/bridge";
 import { formatTimeOnly, formatDateTimeFull } from "@/utils/dateTime";
 import type { FileEntry, GlobalHotkeyInfo } from "@/types/host";
 import { CircleCheck, DocumentChecked, FolderOpened, Plus, Promotion, Refresh } from '@element-plus/icons-vue';
+import { copyText } from '@/api/web'
 defineOptions({ name: "bridge" });
 
 const app = useAppStore();
@@ -116,7 +117,7 @@ async function openExternal(): Promise<void> {
 /** 写入剪贴板。 */
 async function writeClipboard(): Promise<void> {
   await run(t("pages.hostBridge.actions.writeClipboard"), () =>
-    hostApi.native.copyText(clipTextToWrite.value),
+    copyText(clipTextToWrite.value),
   );
 }
 

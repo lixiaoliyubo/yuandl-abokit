@@ -13,6 +13,7 @@ import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { WindowDetailDto, WindowNodeDto } from '@/types/host'
 import { CopyDocument, FolderOpened, Refresh } from '@element-plus/icons-vue'
+import { copyText } from '@/api/web'
 
 defineOptions({ name: 'system-window-spy' })
 
@@ -166,7 +167,7 @@ async function copy(text: string): Promise<void> {
   }
 
   try {
-    await hostApi.native.copyText(text)
+    await copyText(text)
     ElMessage.success(t('pages.windowSpy.copied'))
   } catch (error) {
     ElMessage.error(formatHostError(error))

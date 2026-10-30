@@ -6,6 +6,7 @@ import { hostApi, isDomainAvailable } from "@/api/host";
 import { formatHostError } from "@/api/bridge";
 import type { PortScanHitDto, PortScanProgress } from "@/types/host";
 import { CopyDocument, Delete, Expand, Position, VideoPause } from '@element-plus/icons-vue';
+import { copyText } from '@/api/web'
 defineOptions({ name: "debugging-port-scan" });
 
 /**
@@ -27,16 +28,12 @@ function toMessage(cause: unknown): string {
 }
 
 /** 复制文本。 */
-async function copyText(text: string, label?: string): Promise<void> {
+async function copyWithToast(text: string, label?: string): Promise<void> {
   if (!text) {
     return;
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text);
-    } else {
-      await navigator.clipboard.writeText(text);
-    }
+    await copyText(text)
     ElMessage.success(
       t("pages.portScan.copied", {
         label: label ?? t("pages.portScan.contentLabel"),
@@ -669,7 +666,7 @@ function formatMemory(bytes: number | undefined): string {
               text
               :disabled="!visiblePorts.length"
               :icon="CopyDocument"
-              @click="copyText(portsText, t('pages.portScan.portListLabel'))"
+              @click="copyWithToast(portsText, t('pages.portScan.portListLabel'))"
             >
               {{ t("pages.portScan.copyList") }}
             </el-button>
@@ -725,7 +722,7 @@ function formatMemory(bytes: number | undefined): string {
           :class="{ 'port-row--local': isLocalTarget }"
           :title="t('pages.portScan.rowHint', { port: hit.port })"
           @click="
-            copyText(
+            copyWithToast(
               String(hit.port),
               t('pages.portScan.portLabel', { port: hit.port }),
             )

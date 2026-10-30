@@ -6,6 +6,7 @@ import { ElMessage } from 'element-plus'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { useI18n } from 'vue-i18n'
 import { CopyDocument, FolderOpened, Refresh, RefreshLeft } from '@element-plus/icons-vue'
+import { copyText } from '@/api/web'
 
 const { t, locale } = useI18n()
 defineOptions({ name: "utility-font-zoom" });
@@ -35,16 +36,12 @@ function toMessage(cause: unknown): string {
 }
 
 /** 复制文本。 */
-async function copyText(text: string, label = t('pages.fontZoom.content')): Promise<void> {
+async function copyWithToast(text: string, label = t('pages.fontZoom.content')): Promise<void> {
   if (!text) {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyText(text)
     ElMessage.success(t('pages.fontZoom.copiedSuffix', { p0: label }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.fontZoom.copyFailed', { p0: toMessage(cause) }))
@@ -254,7 +251,7 @@ function toggleZoom(): void {
 /** 选取颜色。 */
 function pickColor(hex: string): void {
   pickedColor.value = hex
-  void copyText(hex, t('pages.fontZoom.colorValue'))
+  void copyWithToast(hex, t('pages.fontZoom.colorValue'))
 }
 
 onMounted(() => {
@@ -279,7 +276,7 @@ onBeforeUnmount(() => {
             {{ fontsLoading ? t('pages.fontZoom.loading') : t('pages.fontZoom.fontCount', { p0: filteredFonts.length }) }}
           </el-tag>
           <el-button size="small" text :icon="Refresh" @click="loadFonts">{{ t('pages.fontZoom.refresh') }}</el-button>
-          <el-button size="small" text :icon="CopyDocument" @click="copyText(filteredFonts.map(fontNameOf).join('\n'), t('pages.fontZoom.fontListLabel'))">{{ t('pages.fontZoom.copyList') }}</el-button>
+          <el-button size="small" text :icon="CopyDocument" @click="copyWithToast(filteredFonts.map(fontNameOf).join('\n'), t('pages.fontZoom.fontListLabel'))">{{ t('pages.fontZoom.copyList') }}</el-button>
         </span>
       </div>
 
@@ -312,7 +309,7 @@ onBeforeUnmount(() => {
           :key="fontNameOf(entry)"
           class="font-row"
           :class="[`is-${previewBg}`]"
-          @click="copyText(fontNameOf(entry), t('pages.fontZoom.fontNameLabel'))"
+          @click="copyWithToast(fontNameOf(entry), t('pages.fontZoom.fontNameLabel'))"
         >
           <span class="font-name">{{ fontNameOf(entry) }}</span>
           <span class="font-sample" :style="{ fontFamily: fontStack(fontFamilyOf(entry)), fontSize: `${fontSize}px`, fontWeight }">
@@ -333,7 +330,7 @@ onBeforeUnmount(() => {
         <span class="block-actions">
           <el-switch v-model="zoomEnabled" :active-text="t('pages.fontZoom.switchOn')" :inactive-text="t('pages.fontZoom.switchOff')" @change="toggleZoom" />
           <el-tag v-if="zoomInfo" size="small" effect="plain">{{ t('pages.fontZoom.cursorAt') }}{{ zoomInfo.x }}, {{ zoomInfo.y }})</el-tag>
-          <el-button size="small" text :disabled="!pickedColor" :icon="FolderOpened" @click="copyText(pickedColor, t('pages.fontZoom.colorValue'))">
+          <el-button size="small" text :disabled="!pickedColor" :icon="FolderOpened" @click="copyWithToast(pickedColor, t('pages.fontZoom.colorValue'))">
             {{ pickedColor || t('pages.fontZoom.noColorPicked') }}
           </el-button>
         </span>

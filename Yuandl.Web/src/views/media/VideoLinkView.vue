@@ -8,11 +8,12 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { video, hostApi } from '@/api/host'
+import { video } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import { ensureDependencies } from '@/composables/useDependencyGuard'
 import type { VideoLinkFormatDto, VideoLinkInfoDto } from '@/types/host'
 import { CopyDocument, MagicStick, VideoPause } from '@element-plus/icons-vue'
+import { copyText } from '@/api/web'
 
 defineOptions({ name: 'media-video-link' })
 
@@ -150,7 +151,7 @@ function resolution(row: VideoLinkFormatDto): string {
 /** 复制一条直链 */
 async function copyLink(row: VideoLinkFormatDto): Promise<void> {
   try {
-    await hostApi.native.copyText(row.url)
+    await copyText(row.url)
     ElMessage.success(t('pages.videoLink.copied'))
   } catch {
     ElMessage.warning(t('pages.videoLink.copyFailed'))
@@ -164,7 +165,7 @@ async function copyWebpage(): Promise<void> {
   }
 
   try {
-    await hostApi.native.copyText(info.value.webpageUrl)
+    await copyText(info.value.webpageUrl)
     ElMessage.success(t('pages.videoLink.copied'))
   } catch {
     ElMessage.warning(t('pages.videoLink.copyFailed'))

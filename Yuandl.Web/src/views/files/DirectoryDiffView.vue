@@ -6,6 +6,7 @@ import { ElMessage } from "element-plus";
 import { CopyDocument, Document, FolderOpened, RefreshLeft, VideoPause } from "@element-plus/icons-vue";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import type { DirDiffItem, DirDiffOutcome, HostWarning } from "@/types/host";
+import { copyText } from '@/api/web'
 defineOptions({ name: "management-directory-diff" });
 
 /**
@@ -354,7 +355,7 @@ async function copyPaths(): Promise<void> {
   const text = filtered.value.map((row) => row.path).join("\n");
   try {
     if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text);
+      await copyText(text);
     } else {
       await navigator.clipboard.writeText(text);
     }
@@ -407,7 +408,7 @@ async function copyReport(): Promise<void> {
   ];
   try {
     if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(lines.join("\n"));
+      await copyText(lines.join("\n"));
     } else {
       await navigator.clipboard.writeText(lines.join("\n"));
     }

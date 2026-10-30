@@ -16,6 +16,7 @@ import {
 } from "@/api/messages";
 import { onHostEvent, formatHostError } from "@/api/bridge";
 import type { RecorderPhaseName } from "@/types/host";
+import { copyText } from '@/api/web'
 defineOptions({ name: "mediaing-recorder" });
 
 /**
@@ -422,7 +423,7 @@ async function onOpenLocation(): Promise<void> {
 async function onCopyPath(): Promise<void> {
   if (!result.value?.savedPath) return;
   try {
-    await hostApi.native.copyText(result.value.savedPath);
+    await copyText(result.value.savedPath);
     ElMessage.success(t("pages.recorder.msgPathCopied"));
   } catch (cause) {
     ElMessage.error(formatHostError(cause));

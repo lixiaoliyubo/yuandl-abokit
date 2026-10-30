@@ -9,6 +9,7 @@ import RowActionMenu from '@/components/RowActionMenu.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent, formatHostError } from '@/api/bridge'
 import { HostMessageNames, type RegistryScanDonePayload, type RegistryScanResultPayload } from '@/api/messages'
+import { copyText } from '@/api/web'
 defineOptions({ name: "management-registry-scan" });
 
 /**
@@ -201,7 +202,7 @@ async function onLocate(entry: ScanEntry): Promise<void> {
 /** 响应复制 Address 事件。 */
 async function onCopyAddress(entry: ScanEntry): Promise<void> {
   try {
-    await hostApi.native.copyText(entry.address)
+    await copyText(entry.address)
     ElMessage.success(t('pages.registryScan.copyOk'))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.registryScan.copyFailed', { msg: errorText(cause) }))

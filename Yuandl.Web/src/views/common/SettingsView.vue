@@ -72,6 +72,7 @@ import { hostApi, isDomainAvailable } from "@/api/host";
 import { formatHostError } from "@/api/bridge";
 import { useFontStore, FONT_SCALES } from "@/stores/font";
 import { useDependencyGuard } from "@/composables/useDependencyGuard";
+import { copyText } from '@/api/web'
 import type {
   AboutInfo,
   AiConnectTestResult,
@@ -1103,7 +1104,7 @@ async function openConfigFile(): Promise<void> {
 async function copyPath(): Promise<void> {
   if (configPath.value.length === 0) return;
   try {
-    await hostApi.native.copyText(configPath.value);
+    await copyText(configPath.value);
     ElMessage.success(t("pages.settings.msg.pathCopied"));
   } catch {
     ElMessage.warning(t("pages.settings.msg.copyFailed"));

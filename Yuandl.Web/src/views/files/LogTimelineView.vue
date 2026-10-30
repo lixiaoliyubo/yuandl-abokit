@@ -13,6 +13,7 @@ import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { LogEntryDto, LogSourceDto, LogTimelineResultDto } from '@/types/host'
 import { FolderOpened } from '@element-plus/icons-vue'
+import { copyText } from '@/api/web'
 
 defineOptions({ name: 'files-log-timeline' })
 
@@ -276,7 +277,7 @@ function levelType(level: string): 'danger' | 'warning' | 'info' | 'success' {
 async function copyEntry(entry: LogEntryDto): Promise<void> {
   const text = `${entry.timeUtc} [${entry.file}] ${entry.level} ${entry.traceId} ${entry.message}`.trim()
   try {
-    await hostApi.native.copyText(text)
+    await copyText(text)
     ElMessage.success(t('pages.logTimeline.copied'))
   } catch (error) {
     ElMessage.error(formatHostError(error))
