@@ -113,9 +113,11 @@ stages:
             path:
               - publish/yuandl-devtools-win-x64
               - yuandl-devtools-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip
-        caches:
-          # 缓存 NuGet 包，二次构建显著提速
-          - ~/.nuget/packages
+        # 🔴 不配 caches（2026-10-31 实测教训）：EnableWindowsTargeting 会把
+        #    WindowsDesktop/App.Ref + Windows SDK.Ref 等目标包拉进 ~/.nuget/packages，
+        #    缓存目录上 GB —— runner 把它回传 Gitee 缓存服务时极易挂死
+        #    （构建成功却停在「缓存上传」永不结束，流水线整体卡死）。
+        #    每次全新 restore 只多花 1-2 分钟，比挂死可控得多。
         notify: []
         strategy:
           retry: '0'
