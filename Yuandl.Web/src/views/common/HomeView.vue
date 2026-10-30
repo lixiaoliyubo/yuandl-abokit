@@ -20,7 +20,8 @@ defineOptions({ name: "home" });
 /**
  * 概览（首页）—— 导航卡片墙
  * ----------------------------------------------------------------------------
- * `NavigationCard` 表的「启用中」行渲染成 310×130 的卡片墙，
+ * `NavigationCard` 表的「启用中」行渲染成自适应网格卡片墙
+ * （`repeat(auto-fill, minmax(300px, 1fr))`，等高于所在行、随窗口填满宽度），
  * 点卡片跳页、点右上角编辑图标改全局快捷键：
  * 卡片墙（本文）、卡片快捷键（设置对话框 + 宿主注册全局热键）、点击跳页。
  *
@@ -501,43 +502,43 @@ onBeforeUnmount(() => {
     </el-empty>
 
     <div v-else v-loading="loading" class="home__wall">
-      <div v-for="card in filteredCards" :key="card.id" class="card-slot">
-        <div
-          class="card"
-          :class="{ 'card--unmigrated': !card.migrated }"
-          :title="cardTitle(card)"
-          tabindex="0"
-          @click="openCard(card)"
-          @keydown.enter="openCard(card)"
-        >
-          <div class="card__top">
-            <span
-              class="yd-glyph card__icon"
-              :class="{ 'is-fallback': !card.iconKnown }"
-              :title="card.iconFluent"
-            >
-              {{ glyphOf(card) }}
-            </span>
-            <span class="card__title">{{ titleOf(card) }}</span>
-            <el-button
-              class="card__edit"
-              text
-              :icon="EditPen"
-              :title="t('pages.home.activateShortcut')"
-              @click.stop="openDialog(card)"
-            />
-          </div>
+      <div
+        v-for="card in filteredCards"
+        :key="card.id"
+        class="card"
+        :class="{ 'card--unmigrated': !card.migrated }"
+        :title="cardTitle(card)"
+        tabindex="0"
+        @click="openCard(card)"
+        @keydown.enter="openCard(card)"
+      >
+        <div class="card__top">
+          <span
+            class="yd-glyph card__icon"
+            :class="{ 'is-fallback': !card.iconKnown }"
+            :title="card.iconFluent"
+          >
+            {{ glyphOf(card) }}
+          </span>
+          <span class="card__title">{{ titleOf(card) }}</span>
+          <el-button
+            class="card__edit"
+            text
+            :icon="EditPen"
+            :title="t('pages.home.activateShortcut')"
+            @click.stop="openDialog(card)"
+          />
+        </div>
 
-          <div v-if="descOf(card)" class="card__desc">{{ descOf(card) }}</div>
+        <div v-if="descOf(card)" class="card__desc">{{ descOf(card) }}</div>
 
-          <div class="card__bottom">
-            <span v-if="card.keys.length > 0" class="card__keys">
-              <ShortcutKeys :keys="card.keys" size="small" />
-            </span>
-            <span v-if="!card.migrated" class="card__badge">{{
-              t("pages.home.notMigratedBadge")
-            }}</span>
-          </div>
+        <div class="card__bottom">
+          <span v-if="card.keys.length > 0" class="card__keys">
+            <ShortcutKeys :keys="card.keys" size="small" />
+          </span>
+          <span v-if="!card.migrated" class="card__badge">{{
+            t("pages.home.notMigratedBadge")
+          }}</span>
         </div>
       </div>
     </div>
@@ -664,31 +665,27 @@ onBeforeUnmount(() => {
   align-items: center;
 }
 
-// 卡片墙：等价的 WPF `WrapPanel ItemWidth=310 ItemHeight=130`
+// 卡片墙：自适应网格 —— 列宽 ≥300px 随窗口自动增减，卡片拉伸填满整行，
+// 不再留"右侧一条放不下下一张卡的空白带"（310px 定宽 wrap 的老毛病）。
 .home__wall {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  align-content: flex-start;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  align-content: start;
   min-height: 200px;
-}
-
-.card-slot {
-  width: 310px;
-  height: 130px;
-  padding: 5px;
 }
 
 .card {
   display: flex;
   flex-direction: column;
-  width: 100%;
-  height: 100%;
-  padding: 8px 12px;
+  min-width: 0;
+  // 高度由内容决定（同行等高由 grid 拉伸保证），只给下限防止"标题+键位"太空
+  min-height: 112px;
+  padding: 12px 14px;
   cursor: pointer;
   background: var(--el-bg-color-overlay);
-  border: 1px solid var(--el-border-color);
-  border-radius: var(--el-border-radius-base);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--yd-radius, 8px);
   box-shadow: var(--yd-shadow-1);
   transition:
     border-color var(--yd-dur-fast) var(--yd-ease-out),
@@ -729,19 +726,19 @@ onBeforeUnmount(() => {
 
   &__top {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     align-items: center;
     flex: 0 0 auto;
   }
 
   &__icon {
     flex: 0 0 auto;
-    padding: 4px;
+    padding: 6px;
     font-size: var(--yd-font-xl);
     line-height: 1;
     color: var(--el-text-color-primary);
     background: var(--el-fill-color);
-    border-radius: var(--el-border-radius-base);
+    border-radius: var(--yd-radius, 8px);
     transition:
       color 0.15s ease,
       background-color 0.15s ease;
@@ -780,14 +777,14 @@ onBeforeUnmount(() => {
 
   &__desc {
     display: -webkit-box;
-    flex: 1 1 auto;
-    margin: 6px 0 4px;
+    margin-top: 8px;
     overflow: hidden;
     font-size: var(--yd-font-xs);
-    line-height: 1.5;
+    line-height: 1.55;
     color: var(--el-text-color-secondary);
     -webkit-box-orient: vertical;
-    /* 图标加了底座后卡片纵向空间变紧，3 行会裁出半行 —— 收成 2 行更干净 */
+    // 🔴 截断必须同时满足三件套：-webkit-box + box-orient + line-clamp，
+    //    缺一就退化成"按卡片固定高度裁出半行字"（用户截图实锤的排版问题）。
     -webkit-line-clamp: 2;
   }
 
@@ -795,7 +792,9 @@ onBeforeUnmount(() => {
     display: flex;
     gap: 8px;
     align-items: center;
-    flex: 0 0 auto;
+    // 底行永远钉在卡片底部：没描述的卡（如未迁移页）也不会悬在半空
+    margin-top: auto;
+    padding-top: 10px;
     min-height: 22px;
   }
 
