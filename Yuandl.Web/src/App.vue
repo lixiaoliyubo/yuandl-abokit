@@ -1542,7 +1542,11 @@ async function onToggleFavorite(): Promise<void> {
                   :disabled="tabMenu.path === '/'"
                   @click="ctxPin"
                 >
-                  <span class="yd-glyph tab-ctx-menu__glyph">&#xE718;</span>{{
+                  <span
+                    class="yd-glyph tab-ctx-menu__glyph"
+                    :class="{ 'is-pinned': tabMenuFlags.pinned }"
+                    >&#xE718;</span
+                  >{{
                     tabMenuFlags.pinned
                       ? t("shell.tabs.unpin")
                       : t("shell.tabs.pin")
@@ -2174,6 +2178,8 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 // 图钉：未钉时悬停 tab 才显形（常态不打扰），钉住后常显主色
+// 🔴 E718 字形默认是横向图钉（针尖朝左）——正好当「未钉住」形态；
+//    钉住后旋转 90° 变竖直（针尖朝下 = 钉在页签上），两态方向可辨。
 // 🔴 点击即钉/取（模板里 @click.stop），与浏览器钉住标签语义一致
 .shell__tab-pin {
   font-size: var(--yd-font-xs);
@@ -2182,13 +2188,15 @@ async function onToggleFavorite(): Promise<void> {
   cursor: pointer;
   transition:
     opacity var(--yd-dur-instant) var(--yd-ease-standard),
-    color var(--yd-dur-instant) var(--yd-ease-standard);
+    color var(--yd-dur-instant) var(--yd-ease-standard),
+    transform var(--yd-dur-instant) var(--yd-ease-standard);
 
   &:hover {
     color: var(--el-color-primary);
   }
 
   &.is-pinned {
+    transform: rotate(90deg);
     color: var(--el-color-primary);
     opacity: 1;
   }
@@ -2339,6 +2347,10 @@ async function onToggleFavorite(): Promise<void> {
   &__glyph {
     font-size: var(--yd-font-sm, 13px);
     color: var(--el-text-color-secondary);
+    // 与 tab 上的图钉同构：未钉横向（字形原样）、钉住竖直
+    &.is-pinned {
+      transform: rotate(90deg);
+    }
   }
 
   &__sep {
