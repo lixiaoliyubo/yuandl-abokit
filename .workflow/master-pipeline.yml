@@ -77,7 +77,11 @@ stages:
           #    CI 每次全新工作区无 node_modules，必须先 npm install（#7 实测教训）；
           #    🔴 Gitee runner 单行失败不中止脚本，必须 && 串联，否则 publish 会在
           #    错误目录里跑（#7 实测 MSB1009 Switch: Yuandl.DevTools/...csproj）。
-          - cd Yuandl.Web && npm install --no-audit --no-fund && npm run build && cd ..
+          #    🔴 跑 build:ci 而非 build（#17 实测教训）：auto-import 预设接入后
+          #    vue-tsc 峰值堆 >1.5GB（本地实测 1536MB FATAL / 3072MB 通过），
+          #    2GiB 容器物理放不下 —— 类型检查由本地 `npm run build` 把关，
+          #    CI 只跑 8 道门禁 + vite 构建（build:ci）。
+          - cd Yuandl.Web && npm install --no-audit --no-fund && npm run build:ci && cd ..
 
           # 3) 发布 win-x64 框架依赖包：WebBuildEnabled=false（前端已构建），
           #    版本号直接用系统参数拼接。
