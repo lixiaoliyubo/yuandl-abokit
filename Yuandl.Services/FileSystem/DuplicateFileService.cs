@@ -535,6 +535,12 @@ public sealed class DuplicateFileService
     /// <summary>
     /// 首尾块哈希（大小 + 前 64K + 后 64K），读不到返回 null。
     /// </summary>
+    /// <remarks>
+    /// 🔴 不能开 <c>FileOptions.Asynchronous</c>：本方法全部用同步 Read，
+    ///     但开了异步句柄后 .NET 8 的 IO 完成端口轮询器可能在 Overlapped
+    ///     失效后触发回调，直接把整个进程打崩（实测 coreclr.dll c0000005，
+    ///     "Handle is not initialized"）。这里只做元数据级小读，同步句柄足够。
+    /// </remarks>
     private static string? TryBlockHash(string file, long length, byte[] buffer)
     {
         try
@@ -568,20 +574,31 @@ public sealed class DuplicateFileService
     /// 全文件 SHA-256，读不到返回 null。
     /// </summary>
     /// <remarks>
-    /// 🔴 读取走 <c>ReadAsync(buffer, token)</c> 而不是 <c>SHA256.ComputeHash(stream)</c>：
-    /// 后者会一次性把几 GB 的文件读完才返回，「停止」按钮对正在哈希的大文件无效。
-    /// 取消以 <see cref="OperationCanceledException"/> 上抛，由 <see cref="Scan"/> 统一收编。
+    /// <para>
+    /// 🔴 <b>为什么不用 <c>FileOptions.Asynchronous + ReadAsync(token)</c></b>：
+    /// 真异步句柄的 IO 完成回调与取消注册存在竞态（.NET 8 IOCompletionPoller
+    /// 在 Overlapped 失效后触发回调），直接 <b>coreclr.dll c0000005 崩进程</b>
+    /// （实测复现：扫描中约 27 秒宿主消失，.NET Runtime 事件日志
+    /// "Handle is not initialized"）。改用同步读循环。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>为什么不用 <c>SHA256.ComputeHash(stream)</c></b>：后者一次性读完
+    /// 整个文件（几 GB 的 ISO 要读几秒）才返回，「停止」按钮对正在哈希的
+    /// 大文件无效。同步循环每 64 KB 查一次取消令牌，取消延迟是单个 chunk
+    /// 的读取时间（本地盘微秒级），响应性几乎无损。
+    /// </para>
     /// </remarks>
     private static string? TryFileHash(string file, CancellationToken cancellationToken)
     {
         try
         {
-            using FileStream stream = new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1 << 16, FileOptions.SequentialScan | FileOptions.Asynchronous);
+            using FileStream stream = new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1 << 16, FileOptions.SequentialScan);
             using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             byte[] buffer = new byte[1 << 16];
             int read;
-            while ((read = stream.ReadAsync(buffer, cancellationToken).GetAwaiter().GetResult()) > 0)
+            while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 sha.AppendData(buffer, 0, read);
             }
             return Convert.ToHexString(sha.GetHashAndReset());

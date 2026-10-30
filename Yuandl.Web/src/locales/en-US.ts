@@ -77,7 +77,8 @@ export default {
       paste: "Paste",
       selectAll: "Select all",
       reload: "Reload page",
-      devtools: "Developer tools",
+      /** Same wording as the native browser context menu (Chrome "Inspect") */
+      devtools: "Inspect",
       /** Shown when paste is used on a read-only target */
       notEditable: "This is not an input field, so nothing can be pasted here",
     },

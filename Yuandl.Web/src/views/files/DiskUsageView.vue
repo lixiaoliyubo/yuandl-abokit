@@ -379,19 +379,15 @@ onBeforeUnmount(() => {
       <div class="toolbar-row">
         <el-button @click="goUp" :disabled="!outcome && !currentPath">{{ t('pages.diskUsage.up') }}</el-button>
         <el-button :disabled="!fileBridgeAvailable" @click="pickFolder">{{ t('pages.diskUsage.pickDir') }}</el-button>
-        <el-button :loading="loading" :disabled="loading" @click="scan(currentPath)">{{ t('pages.diskUsage.refresh') }}</el-button>
-        <!-- 🔴 停止按钮：只在扫描中出现。大目录（几十万文件）要扫几十秒，
-             没有停止键用户只能干等或切页（切页也不会真停）。 -->
+        <!-- 🔴 扫描/停止二选一：同一按钮二态 —— 空闲主色「刷新」，扫描中红色「停止」。
+             大目录（几十万文件）要扫几十秒，没有停止键用户只能干等或切页（切页也不会真停）。 -->
         <el-button
-          v-if="loading"
-          class="stop-btn"
-          type="danger"
-          plain
+          :type="loading ? 'danger' : 'primary'"
           :loading="stopping"
-          :disabled="stopping"
-          @click="stopScan"
+          :disabled="!fileBridgeAvailable && !loading"
+          @click="loading ? stopScan() : scan(currentPath)"
         >
-          {{ stopping ? t('pages.diskUsage.stopping') : t('pages.diskUsage.stop') }}
+          {{ loading ? (stopping ? t('pages.diskUsage.stopping') : t('pages.diskUsage.stop')) : t('pages.diskUsage.refresh') }}
         </el-button>
 
         <el-divider direction="vertical" />

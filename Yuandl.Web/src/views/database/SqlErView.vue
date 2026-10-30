@@ -116,12 +116,32 @@ async function renderDiagram(): Promise<void> {
   try {
     const mermaid = (await import('mermaid')).default
     const dark = document.documentElement.classList.contains('dark')
+    // 配色全部运行时读 EP 设计 token（缺省回 mermaid 默认），不写死色值；
+    // 实体框/表头用主色淡底，关系线用边框色，比 default 主题的素灰更贴近全站风格
+    const css = getComputedStyle(document.documentElement)
+    const token = (name: string): string | undefined => css.getPropertyValue(name).trim() || undefined
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'loose',
-      theme: dark ? 'dark' : 'default',
+      theme: dark ? 'dark' : 'base',
       fontFamily: 'var(--el-font-family, sans-serif)',
-      er: { useMaxWidth: false, diagramPadding: 12 },
+      themeVariables: {
+        fontSize: '13px',
+        primaryColor: token('--el-color-primary-light-9'),
+        primaryTextColor: token('--el-text-color-primary'),
+        primaryBorderColor: token('--el-color-primary-light-5'),
+        lineColor: token('--el-border-color'),
+        textColor: token('--el-text-color-regular'),
+        attributeBackgroundColorOdd: token('--el-fill-color-lighter'),
+        attributeBackgroundColorEven: token('--el-bg-color'),
+      },
+      er: {
+        useMaxWidth: false,
+        diagramPadding: 16,
+        entityPadding: 14,
+        minEntityWidth: 150,
+        minEntityHeight: 70,
+      },
     })
     const { svg } = await mermaid.render(`sql-er-${Date.now()}`, mermaidCode.value)
     svgHtml.value = svg
@@ -340,7 +360,13 @@ async function copyMermaid(): Promise<void> {
           <div v-if="activeTab === 'diagram'" class="diagram-wrap">
             <div v-if="renderError" class="error-line">{{ renderError }}</div>
             <div v-else-if="hasDiagram" class="diagram" v-html="svgHtml" />
-            <div v-else class="empty">{{ t('pages.sqlEr.emptyDiagram') }}</div>
+            <div v-else class="empty">
+              <el-empty :description="t('pages.sqlEr.emptyDiagram')" :image-size="88">
+                <el-button type="primary" size="small" @click="loadSample">
+                  {{ t('pages.sqlEr.loadSample') }}
+                </el-button>
+              </el-empty>
+            </div>
           </div>
 
           <div v-else class="table-wrap">
@@ -493,17 +519,24 @@ async function copyMermaid(): Promise<void> {
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
   overflow: auto;
+  // 画布用极浅底色与代码区（纯白/纯黑）区分，实体框由 themeVariables 上主色淡底
   background: var(--el-bg-color);
+  background-image: radial-gradient(var(--el-fill-color-lighter) 1px, transparent 1px);
+  background-size: 16px 16px;
 }
 
 .diagram {
   margin: auto;
-  padding: var(--yd-space-3);
+  padding: var(--yd-space-4);
   display: flex;
   align-items: center;
   justify-content: center;
 
   :deep(svg) {
+    // 图形本体铺一层不透明底，避免网点透到实体框里
+    background: var(--el-bg-color);
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 6px;
     max-width: 100%;
     height: auto;
   }

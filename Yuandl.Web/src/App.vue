@@ -62,13 +62,17 @@ interface PageTab {
   path: string;
   title: string;
 }
-const openedTabs = ref<PageTab[]>(
-  loadPersistedTabs()
+const openedTabs = ref<PageTab[]>([
+  // 🔴 首页 tab 常驻且必须在最前：持久化恢复的旧 tab 依次排在后面。
+  //    曾经只在 route watch（immediate）里 push 当前页 —— 启动时首页被
+  //    append 到恢复列表末尾，视觉上「首页跑到选卡最后一个」。
+  { path: "/", title: tabTitle("/") },
+  ...loadPersistedTabs()
     // 持久化里的路径必须是当前路由表能解析的（防止路由改名后残留死 tab）
     .filter((t) => t.path !== "/" && router.resolve(t.path).matched.length > 0)
     // 标题按当前语言重新解析（上次会话存的是当时语言的文案）
     .map((t) => ({ path: t.path, title: tabTitle(t.path) })),
-);
+]);
 
 /** 标签数超过上限时从最旧开始裁（首页 tab 与当前激活 tab 永不裁）。 */
 function trimTabs(activePath: string): void {
@@ -141,6 +145,11 @@ watch(
       // 已存在的 tab 顺带把标题规整（修复早期以路径入栈的「/」标题）
       const tab = openedTabs.value.find((t) => t.path === path)!;
       if (tab.title !== tabTitle(path)) tab.title = tabTitle(path);
+      return;
+    }
+    // 🔴 404 / 无法解析的路由不进 tab：否则「页面不存在」会被持久化，
+    //    重启后残留死选卡（用户实测启动时 tabs 里挂着历史 404 页）。
+    if (router.resolve(path).matched.length === 0) {
       return;
     }
     openedTabs.value.push({ path, title: tabTitle(path) });

@@ -124,6 +124,9 @@ const zh = {
     mongodb: "MongoDB",
   },
   clickToCopy: "点击复制 {port}",
+  rowHint: "双击查看 {port} 端口详情，单击复制端口号",
+  configExpand: "展开配置",
+  configCollapse: "收起配置",
   portLabel: "端口 {port}",
 
   // ---- 说明 ----
@@ -278,6 +281,9 @@ const en: PageMessages<typeof zh> = {
     mongodb: "MongoDB",
   },
   clickToCopy: "Click to copy {port}",
+  rowHint: "Double-click for port {port} details; single-click copies the port",
+  configExpand: "More settings",
+  configCollapse: "Fewer settings",
   portLabel: "Port {port}",
 
   tipsTitle: "Notes",

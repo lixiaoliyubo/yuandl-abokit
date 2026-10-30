@@ -445,16 +445,16 @@ function copyPaths(): void {
         <el-button @click="pickFolder">{{
           t("pages.duplicateFiles.pickFolder")
         }}</el-button>
-        <el-button type="primary" :loading="scanning" @click="startScan">{{
-          t("pages.duplicateFiles.startScan")
-        }}</el-button>
+        <!-- 🔴 开始/停止二选一：同一按钮二态 —— 空闲主色「开始扫描」，运行中红色「停止」 -->
         <el-button
-          v-if="scanning"
-          type="danger"
-          plain
+          :type="scanning ? 'danger' : 'primary'"
           :loading="stopping"
-          @click="stopScan"
-          >{{ t("pages.duplicateFiles.stopScan") }}</el-button
+          @click="scanning ? stopScan() : startScan()"
+          >{{
+            scanning
+              ? t("pages.duplicateFiles.stopScan")
+              : t("pages.duplicateFiles.startScan")
+          }}</el-button
         >
       </div>
       <div class="option-row">

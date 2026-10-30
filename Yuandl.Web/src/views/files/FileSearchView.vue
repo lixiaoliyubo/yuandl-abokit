@@ -318,7 +318,8 @@ onBeforeUnmount(() => {
           <el-radio-button :value="true">{{ t('pages.fileSearch.exact') }}</el-radio-button>
           <el-radio-button :value="false">{{ t('pages.fileSearch.fuzzy') }}</el-radio-button>
         </el-radio-group>
-        <el-button type="primary" @click="onSearch">
+        <!-- 🔴 开始/停止二选一：同一按钮二态 —— 空闲主色「开始」，运行中红色「停止」 -->
+        <el-button :type="isRunning ? 'danger' : 'primary'" @click="onSearch">
           {{ isRunning ? t('pages.fileSearch.stopSearch') : t('pages.fileSearch.startSearch') }}
         </el-button>
       </div>

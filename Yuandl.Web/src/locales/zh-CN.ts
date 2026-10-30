@@ -77,7 +77,8 @@ export default {
       paste: "粘贴",
       selectAll: "全选",
       reload: "刷新页面",
-      devtools: "开发者工具",
+      /** 与浏览器原生右键同措辞（Chrome 的「检查」），动作 = 打开 DevTools */
+      devtools: "检查",
       /** 在只读位置点了「粘贴」时的提示 */
       notEditable: "这里不是可输入的位置，无法粘贴",
     },

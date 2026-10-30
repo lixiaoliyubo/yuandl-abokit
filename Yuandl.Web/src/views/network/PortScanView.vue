@@ -349,6 +349,9 @@ const isLocalTarget = computed(() => progress.value?.isLocalTarget === true);
 
 /** 双击行打开的详情抽屉 */
 const detailVisible = ref(false);
+
+/** 扫描配置展开/收起：收起时只露目标地址与开始扫描（UX 反馈 #4）。 */
+const configExpanded = ref(false);
 const detailHit = ref<PortScanHitDto | null>(null);
 
 /** 打开详情抽屉（双击行或点「详情」）。 */
@@ -472,6 +475,9 @@ function formatMemory(bytes: number | undefined): string {
                 t("pages.portScan.estimatedTime", { seconds: estimatedSeconds })
               }}
             </el-tag>
+            <el-button link type="primary" size="small" @click="configExpanded = !configExpanded">
+              {{ configExpanded ? t("pages.portScan.configCollapse") : t("pages.portScan.configExpand") }}
+            </el-button>
           </span>
         </div>
       </template>
@@ -486,6 +492,8 @@ function formatMemory(bytes: number | undefined): string {
         />
       </div>
 
+      <!-- 详细参数：默认收起，点「展开配置」出现 -->
+      <template v-if="configExpanded">
       <div class="config-row">
         <span class="field-label">{{ t("pages.portScan.portRange") }}</span>
         <el-input-number
@@ -539,23 +547,21 @@ function formatMemory(bytes: number | undefined): string {
           t("pages.portScan.readBanner")
         }}</el-checkbox>
       </div>
+      </template>
 
       <div class="config-row actions-row">
+        <!-- 🔴 开始/停止二选一：同一按钮二态 —— 空闲主色「开始扫描」，扫描中红色「停止」 -->
         <el-button
-          type="primary"
-          :loading="scanning"
+          :type="scanning ? 'danger' : 'primary'"
           :disabled="!nativeBridgeAvailable"
-          @click="runScan"
+          @click="scanning ? stopScan() : runScan()"
         >
           {{
             scanning
-              ? t("pages.portScan.scanning")
+              ? t("pages.portScan.stop")
               : t("pages.portScan.startScan")
           }}
         </el-button>
-        <el-button v-if="scanning" type="danger" plain @click="stopScan">{{
-          t("pages.portScan.stop")
-        }}</el-button>
         <el-button :disabled="scanning" @click="clearResult">{{
           t("pages.portScan.clearResult")
         }}</el-button>
@@ -714,7 +720,7 @@ function formatMemory(bytes: number | undefined): string {
           :key="hit.port"
           class="port-row"
           :class="{ 'port-row--local': isLocalTarget }"
-          :title="t('pages.portScan.clickToCopy', { port: hit.port })"
+          :title="t('pages.portScan.rowHint', { port: hit.port })"
           @click="
             copyText(
               String(hit.port),
@@ -790,7 +796,7 @@ function formatMemory(bytes: number | undefined): string {
       :title="t('pages.portScan.detailTitle', { port: detailHit?.port ?? '' })"
       width="560px"
     >
-      <el-descriptions v-if="detailHit" :column="1" border size="small">
+      <el-descriptions v-if="detailHit" :column="1" border size="small" class="detail-desc">
         <el-descriptions-item :label="t('pages.portScan.colPort')">
           {{ detailHit.port }} / {{ detailHit.protocol || "TCP" }}
         </el-descriptions-item>
@@ -999,6 +1005,9 @@ function formatMemory(bytes: number | undefined): string {
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 4px;
   overflow: hidden;
+  /* 🔴 结果列表限高自适应：全端口 65535 个命中时不能把页面无限撑大 */
+  max-height: 46vh;
+  overflow-y: auto;
 }
 
 .port-row {
@@ -1065,6 +1074,22 @@ function formatMemory(bytes: number | undefined): string {
   color: var(--el-text-color-secondary);
   background-color: var(--el-fill-color-light);
   cursor: default;
+  /* 列表限高滚动时表头吸顶 */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+/* 详情弹窗：左侧 label 固定宽，右侧内容再长也不把 label 挤变形 */
+.detail-desc {
+  :deep(.el-descriptions__label) {
+    width: 110px;
+    min-width: 110px;
+  }
+
+  :deep(.el-descriptions__content) {
+    word-break: break-all;
+  }
 }
 
 .port-num {
