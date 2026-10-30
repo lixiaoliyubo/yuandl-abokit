@@ -1,9 +1,7 @@
 <script setup lang="ts">
 
 import type { DropLoadOptions } from '@/directives/dropLoad'
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { CopyDocument, Delete } from '@element-plus/icons-vue'
 import { supportsFileSystemAccess, pickOpen, readBase64, copyText } from '@/api/web'
 defineOptions({ name: "encoding-base64" });

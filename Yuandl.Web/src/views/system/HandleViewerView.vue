@@ -7,9 +7,7 @@
  * - 按文件：这个文件被哪些进程打开（比 #38 的 Restart Manager 更全 —— 共享打开也能看到）。
  * 工具**只读**，不提供关闭别人句柄的入口。
  */
-import { computed, onMounted, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type {

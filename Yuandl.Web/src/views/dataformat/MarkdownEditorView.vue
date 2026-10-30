@@ -24,12 +24,10 @@
  * （时间戳命名），返回本地绝对路径给 Vditor 插入 `![](path)`。
  * 浏览器/网页降级环境（无 file 桥）时退回 base64 内嵌，保证可用。
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import html2canvas from 'html2canvas'
 import Vditor from 'vditor'
 import 'vditor/dist/index.css'
-import { useI18n } from 'vue-i18n'
 
 import { extractDropFiles, hasDropFiles, resolveDroppedFilePaths } from '@/api/drop'
 import { hostApi, isDomainAvailable } from '@/api/host'

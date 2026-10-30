@@ -14,8 +14,6 @@
  * 🔴 `reactive(new Map())`：Map 的 get / set / delete 都在追踪范围内，
  *    将来要在标签页上渲染「有任务在跑」的小圆点，不需要改这里的数据结构。
  */
-import { defineStore } from "pinia";
-import { reactive } from "vue";
 
 /** 一个可被壳层停止的页面级任务。 */
 export interface PageTask {

@@ -8,10 +8,7 @@
  * 🔴 「在 Markdown 编辑器中打开」走一次性交接：写入 sessionStorage 固定键后
  *    路由跳转，Markdown 编辑器页在初始化时读取并清除（见 MarkdownEditorView）。
  */
-import { ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { CopyDocument, FolderOpened, Switch } from '@element-plus/icons-vue'
 

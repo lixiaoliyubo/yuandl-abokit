@@ -8,9 +8,7 @@
  *    若等 invoke 返回才允许接收，开头几行会丢；
  * 2. 日志按 taskId 过滤：上一轮任务迟到的消息不能落到新一轮的日志里。
  */
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi, isHostAvailable, onHostEvent, viteScaffold } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import { HostMessageNames } from '@/api/messages'

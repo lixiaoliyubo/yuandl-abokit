@@ -4,8 +4,6 @@
  * 图片打码 / 局部遮挡 —— 框选区域应用马赛克 / 纯色 / 模糊，导出 PNG
  * 全程 Canvas 本机处理
  */
-import { ref, onMounted, onBeforeUnmount } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { CopyDocument, Delete, Download, FolderOpened, RefreshLeft } from '@element-plus/icons-vue'
 defineOptions({ name: "mediaing-image-mask" });

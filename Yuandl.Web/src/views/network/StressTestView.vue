@@ -5,10 +5,8 @@
  * ----------------------------------------------------------------------------
  * 流程：填目标 → 勾选"仅压测自有服务"确认 → 启动 → 每 500ms 轮询快照 → 出最终报告。
  */
-import { ref, computed, onBeforeUnmount } from 'vue'
 
 import { VideoPlay, VideoPause, Delete } from '@element-plus/icons-vue'
-import { useI18n } from 'vue-i18n'
 import { stressTest, isDomainAvailable } from '@/api/host'
 import { usePageTask } from '@/composables/usePageTask'
 import type { StressReport, StressSnapshot } from '@/types/host'

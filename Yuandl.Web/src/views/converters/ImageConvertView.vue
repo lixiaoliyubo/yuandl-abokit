@@ -7,8 +7,6 @@
  * 但把"缩放 / 水印 / 降质"全部关掉，定位与「图片压缩」页互补：
  * 这页只回答"换成另一种格式"，不回答"换小一点"。
  */
-import { ref, computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { Delete, Download, FolderOpened, Refresh } from '@element-plus/icons-vue'
 import RowActionMenu from '@/components/RowActionMenu.vue'

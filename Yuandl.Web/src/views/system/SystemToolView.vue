@@ -2,7 +2,6 @@
 
 import { formatHostError } from '@/api/bridge'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { SYSTEM_TOOLS, type SystemTool } from '@/utils/systemTools'
 defineOptions({ name: "management-system-tool" });

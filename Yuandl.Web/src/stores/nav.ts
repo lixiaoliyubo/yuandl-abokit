@@ -1,5 +1,3 @@
-import { defineStore } from "pinia";
-import { computed } from "vue";
 import { menuGroups, type MenuGroupDef } from "@/navigation/menu";
 
 /**

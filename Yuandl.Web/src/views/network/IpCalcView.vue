@@ -3,9 +3,7 @@
 /**
  * IP / CIDR 子网计算器 —— 纯前端
  */
-import { ref, computed } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { calcSubnet, splitSubnets, ipToInt, intToIp, ipToHex, maskToCidr, type SubnetInfo, type SubnetError } from '@/utils/ipCalc'
 import { Check, Document } from '@element-plus/icons-vue'
 defineOptions({ name: "debugging-ip-calc" });

@@ -1,9 +1,7 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { convertAll } from '@/utils/fancyText'
 import { copyText as copyToClipboard } from '@/api/web'
 defineOptions({ name: "string-fancy-text" });

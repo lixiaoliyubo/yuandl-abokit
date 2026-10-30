@@ -1,10 +1,8 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import html2canvas from 'html2canvas'
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { CodeLanguage } from '@/utils/codeLanguages'
 import { CopyDocument, Download } from '@element-plus/icons-vue'

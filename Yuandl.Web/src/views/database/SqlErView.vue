@@ -8,9 +8,7 @@
  * 为什么渲染放前端：mermaid 是纯 JS，走宿主只会多一次序列化；
  * 而"导出"必须落盘，才需要宿主。
  */
-import { computed, nextTick, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi } from '@/api/host'
 import { formatHostError } from '@/api/bridge'

@@ -7,9 +7,7 @@
  * 页面只维护「一份参数 + 一份生成结果」，预览用的内联样式与复制出来的 CSS
  * 由同一组 computed 派生 —— 预览与复制结果不可能不一致。
  */
-import { computed, reactive, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { CopyDocument, Delete, Plus, RefreshLeft } from '@element-plus/icons-vue'
 

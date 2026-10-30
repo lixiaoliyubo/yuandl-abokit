@@ -1,7 +1,6 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
@@ -17,7 +16,6 @@ import {
   type ProcessedImage,
 } from '@/utils/imageCompress'
 import { createZip } from '@/utils/zip'
-import { useI18n } from 'vue-i18n'
 import { Delete, DocumentChecked, Download, FolderOpened, RefreshLeft } from '@element-plus/icons-vue'
 
 const { t } = useI18n()

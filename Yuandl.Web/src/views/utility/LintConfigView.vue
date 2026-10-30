@@ -8,9 +8,7 @@
  *    parserOptions.parser 上，React 需要 hooks / refresh 两个插件 —— 这是
  *    官方文档里的标准写法，不能靠一条通用模板糊过去。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { CopyDocument } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'utility-lint-config' })

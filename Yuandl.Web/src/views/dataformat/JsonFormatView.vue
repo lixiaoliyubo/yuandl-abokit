@@ -2,9 +2,7 @@
 
 import { formatHostError } from '@/api/bridge'
 import type { DropLoadOptions } from '@/directives/dropLoad'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { copyText, pickSave, writeText } from '@/api/web'
 import {
@@ -755,7 +753,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
 </template>
 
 <script lang="ts">
-import { defineComponent, h, nextTick, ref as vRef, type PropType } from 'vue'
+import { ref as vRef, type PropType } from 'vue'
 // 🔴 渲染函数组件里要用词条，只能自己 `useI18n()` ——
 //    `<script setup>` 的 `t` 在这个块的作用域里拿不到。
 //    这里用**别名**导入，避免与 `<script setup>` 的同名导入冲突。

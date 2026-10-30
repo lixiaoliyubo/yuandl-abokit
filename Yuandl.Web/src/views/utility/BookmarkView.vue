@@ -16,7 +16,6 @@
  */
 
 import { formatHostError } from '@/api/bridge'
-import { computed, onMounted, ref, watch } from 'vue'
 
 import { CopyDocument, Delete, DocumentChecked, Download, Edit, FolderOpened, Plus, Refresh, Upload } from '@element-plus/icons-vue'
 import RowActionMenu from '@/components/RowActionMenu.vue'
@@ -40,7 +39,6 @@ import {
   type BrowserTree,
   type FlatBookmark,
 } from '@/utils/browserBookmarks'
-import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 defineOptions({ name: "management-bookmark" });

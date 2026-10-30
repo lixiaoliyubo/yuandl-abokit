@@ -9,9 +9,7 @@
  *    一 trim 一过滤，用户敲完逗号就没了，第二个值永远输不进去。
  *    空项在生成与校验时都会被跳过，所以不影响结果。
  */
-import { computed, reactive, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { formatHostError } from '@/api/bridge'
 import {

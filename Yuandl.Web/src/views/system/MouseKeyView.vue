@@ -28,7 +28,6 @@
  * 低层钩子仍在偷偷记录他的一切键盘输入。
  */
 
-import { computed, onMounted, onUnmounted, ref } from "vue";
 
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { onHostEvent, formatHostError } from "@/api/bridge";
@@ -46,7 +45,6 @@ import {
   formatRemainingSeconds,
   previewScript,
 } from "@/utils/mouseKey";
-import { useI18n } from "vue-i18n";
 import { Delete, DocumentChecked, Plus, Refresh, RefreshLeft, VideoPause } from '@element-plus/icons-vue';
 
 const { t, te } = useI18n();

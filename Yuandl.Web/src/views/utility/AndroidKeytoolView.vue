@@ -1,9 +1,7 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
-import { computed, onMounted, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { MagicStick, Select } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-android-keytool" });

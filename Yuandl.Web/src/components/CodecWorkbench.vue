@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { DropLoadOptions } from '@/directives/dropLoad'
-import { computed, ref, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { CodecMode } from '@/utils/codec'
 import { CopyDocument, Delete, DocumentCopy, FolderOpened, Top } from '@element-plus/icons-vue'

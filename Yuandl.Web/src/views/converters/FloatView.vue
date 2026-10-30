@@ -4,9 +4,7 @@
  * IEEE754 浮点数查看器 —— 纯前端：十进制 ↔ float32/float64 位模式互拆
  * （符号 / 指数 / 尾数、十六进制位串、特殊值判定），DataView 做位转换保证与 .NET/硬件一致
  */
-import { ref, computed, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 defineOptions({ name: "converters-float754" });
 
 const { t } = useI18n()

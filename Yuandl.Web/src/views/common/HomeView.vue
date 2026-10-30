@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from "vue";
-import { useRouter } from "vue-router";
-import { useI18n } from "vue-i18n";
 
 import { DocumentChecked, EditPen, Refresh, RefreshLeft, View } from "@element-plus/icons-vue";
 import ShortcutKeys from "@/components/ShortcutKeys.vue";

@@ -2,7 +2,6 @@
 
 import { formatHostError } from '@/api/bridge'
 import type { DropLoadOptions } from '@/directives/dropLoad'
-import { computed, ref, watch } from 'vue'
 
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { CodeLanguage } from '@/utils/codeLanguages'
@@ -13,7 +12,6 @@ import {
   jsonToXml,
   xmlToJson,
 } from '@/utils/xmlJson'
-import { useI18n } from 'vue-i18n'
 import { CopyDocument, Delete, Document, DocumentCopy, FolderOpened } from '@element-plus/icons-vue'
 import { supportsFileSystemAccess, pickOpen, readText, copyText, readClipboardText } from '@/api/web'
 

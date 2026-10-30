@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { Check, Connection, Delete, FolderOpened, Plus, Promotion, VideoPause, WarningFilled } from '@element-plus/icons-vue'
 import { hostApi } from '@/api/host'

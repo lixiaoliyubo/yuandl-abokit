@@ -21,7 +21,6 @@
  * · **配色全走 CSS**（`styles/code-editor.scss`）：容器与 token 都用变量，`html.dark`
  *   下切一套 One Dark 色板，四个主题自动跟随。
  */
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Compartment, EditorState, type Extension } from '@codemirror/state'
 import {
   EditorView,

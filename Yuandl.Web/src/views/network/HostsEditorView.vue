@@ -4,9 +4,7 @@
  * Hosts 文件编辑器 —— 解析条目表格编辑（行级生效开关）+ 原文视图 + 保存 + flushdns
  * 保存由宿主完成：管理员直写；否则落临时文件 + UAC copy（用户确认授权）
  */
-import { ref, computed, onMounted } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { Check, Delete, DocumentChecked, MagicStick, Plus, RefreshRight, View } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { HostCallError } from '@/api/bridge'

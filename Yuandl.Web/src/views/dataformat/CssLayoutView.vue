@@ -8,9 +8,7 @@
  * 🔴 多行对齐（align-content）只在允许换行时有意义，Flex 不换行时该参数隐藏，
  *    避免输出一条永不生效的声明。
  */
-import { computed, ref, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { CopyDocument, RefreshLeft } from '@element-plus/icons-vue'
 

@@ -4,11 +4,9 @@
  * Wake-on-LAN 网络唤醒 —— 输入 MAC 发魔术包（宿主 UDP 广播），常用机器列表本地保存
  * 唤醒成功与否无法从网络感知，成功指魔术包已发出；请以目标机是否开机为准
  */
-import { ref, onMounted } from 'vue'
 
 import { Delete, Plus, VideoPlay } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
-import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 defineOptions({ name: "debugging-wake-on-lan" });

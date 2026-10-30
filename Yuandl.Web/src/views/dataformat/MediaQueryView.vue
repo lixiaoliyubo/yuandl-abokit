@@ -6,9 +6,7 @@
  * 断点是**数据**（名称 + 最小宽度），只按数值排序后参与计算；
  * 界面上的方案名/模式名才是文案，走词条。
  */
-import { ref, computed, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { CopyDocument, Delete, Plus } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'dataformat-media-query' })

@@ -9,9 +9,7 @@
  * 聚合/树图/排序全在前端（宿主只出原始清单），维度切换不过桥。
  * 树图复用 `utils/treemap.ts` 的 squarify；填充色全部走 CSS 变量（色值门禁）。
  */
-import { computed, onBeforeUnmount, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { squarify } from '@/utils/treemap'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { BundleFileEntryDto } from '@/types/host'

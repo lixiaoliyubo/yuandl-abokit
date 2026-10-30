@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from "vue";
 
-import { useI18n } from "vue-i18n";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { HostMessageNames } from "@/api/messages";
 import { onHostEvent, formatHostError } from "@/api/bridge";

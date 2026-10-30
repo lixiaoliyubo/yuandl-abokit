@@ -12,7 +12,7 @@
  * 容器越小可放大的余地越小（容器约 300 px 宽、图最大也是 300 px，实际几乎放不大）。
  */
 
-import { computed, ref, type CSSProperties, type ComputedRef, type Ref } from 'vue'
+import { type CSSProperties, type ComputedRef, type Ref } from 'vue'
 
 /** 最小缩放 */
 const MIN_SCALE = 0.5

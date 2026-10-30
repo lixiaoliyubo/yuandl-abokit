@@ -9,8 +9,6 @@
  * - 「打开官网下载页」恒在（winget 不可用 / 企业离线环境的兜底）；
  * - 「我稍后自己装」恒在（写 30 天静默）。
  */
-import { computed } from "vue";
-import { useI18n } from "vue-i18n";
 import { Download, Loading, VideoPause } from "@element-plus/icons-vue";
 import { useDependencyGuard } from "@/composables/useDependencyGuard";
 

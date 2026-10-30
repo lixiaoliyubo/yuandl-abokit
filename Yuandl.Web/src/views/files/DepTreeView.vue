@@ -6,9 +6,7 @@
  * 以及**某个包是谁引入的**（从 package.json 到它的最短链）。
  * 全部由宿主只读解析锁文件，不需要本机装 npm / pnpm / yarn。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { DependencyExplainResultDto, DependencyTreeResultDto } from '@/types/host'

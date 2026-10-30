@@ -9,10 +9,8 @@
  * 工作区未提交改动 / 文件树（树形·平铺·搜索·状态筛选）/ 行内 diff + minimap /
  * 就地编辑保存（宿主保留原编码）/ 提交历史切换 / 右键菜单（打开文件夹·忽略·删除）。
  */
-import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { ArrowDown, DocumentChecked, Plus, Refresh, VideoPause } from '@element-plus/icons-vue'
-import { useI18n } from 'vue-i18n'
 import { gitReview, hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable, onHostEvent } from '@/api/bridge'
 import { HostMessageNames } from '@/api/messages'

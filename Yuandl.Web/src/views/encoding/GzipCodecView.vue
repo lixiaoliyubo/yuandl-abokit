@@ -2,9 +2,7 @@
 
 import { formatHostError } from '@/api/bridge'
 import type { DropLoadOptions } from '@/directives/dropLoad'
-import { computed, ref, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { gzipCompress, gzipDecompress, compressionPercentage, INVALID_GZIP } from '@/utils/gzipCodec'
 import { CopyDocument, Delete, DocumentCopy, FolderOpened, Top } from '@element-plus/icons-vue'
 import { supportsFileSystemAccess, pickOpen, readText, copyText, readClipboardText } from '@/api/web'

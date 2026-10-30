@@ -1,10 +1,7 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
-import { computed, ref } from 'vue'
-import { useRoute } from 'vue-router'
 
-import { useI18n } from 'vue-i18n'
 import {
   CONTENT_TYPES,
   STATUS_CODE_GROUPS,

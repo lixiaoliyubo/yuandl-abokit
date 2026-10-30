@@ -3,7 +3,6 @@
 /**
  * 邮编查询 —— 6 位码反查行政区 / 地区名正查邮编（内嵌地级市中心局码表）
  */
-import { ref, computed } from 'vue'
 
 import { CopyDocument, Delete, Search } from '@element-plus/icons-vue'
 import {
@@ -13,7 +12,6 @@ import {
   searchArea,
   type PostalEntry,
 } from '@/utils/postal'
-import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 defineOptions({ name: "utility-postal-code" });

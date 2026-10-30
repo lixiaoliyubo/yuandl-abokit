@@ -7,9 +7,7 @@
  * 所以所有换算都在 `yPix()` / `fromPixY()` 里做一次反向映射，
  * 其余地方一律用缓动坐标（0–1）思考，避免正负号散落在模板里。
  */
-import { ref, computed, onBeforeUnmount } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { CopyDocument, RefreshRight, VideoPlay } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'dataformat-easing' })

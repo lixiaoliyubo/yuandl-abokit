@@ -1,9 +1,7 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
-import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { extractDropFiles, hasDropFiles, resolveDroppedFilePaths } from '@/api/drop'
 import {

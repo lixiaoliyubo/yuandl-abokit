@@ -1,9 +1,7 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
-import { computed, ref, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import {
   ASCII_TABLE,
   DEMO_TEXT,

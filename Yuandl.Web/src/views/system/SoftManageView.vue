@@ -1,10 +1,8 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
-import { computed, onMounted, ref } from 'vue'
 
 import { Delete, FolderOpened, Refresh } from '@element-plus/icons-vue'
-import { useI18n } from 'vue-i18n'
 import FileIcon from '@/components/FileIcon.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import RowActionMenu from '@/components/RowActionMenu.vue'

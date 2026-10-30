@@ -8,9 +8,7 @@
  * 🔴 模态文件对话框可能超过默认 10s 超时，pick 调用沿用其余页面的写法
  *    （超时由桥接层统一兜底），不在页面里重复造超时。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { pickOpen, pickSave, readBase64, supportsFileSystemAccess, writeBase64, writeText } from '@/api/web'
 import type * as XlsxNamespace from 'xlsx'

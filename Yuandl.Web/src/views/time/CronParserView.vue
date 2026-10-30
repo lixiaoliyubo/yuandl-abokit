@@ -1,9 +1,7 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
-import { computed, ref, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { parseCron, type CronErrorCode, type CronLocale } from '@/utils/cronExpression'
 import { cronErrorMessage } from '@/components/cron/cronMessages'
 import CronBuilderPanel from '@/components/cron/CronBuilderPanel.vue'

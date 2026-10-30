@@ -8,9 +8,7 @@
  *    任一侧未加载完成时不标（避免"假差异"）。
  * 🔴 搜索在宿主流式完成（500 命中上限）；truncated 时给「续扫」按钮。
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { HexFileInfoDto } from '@/types/host'
 import { FolderOpened, Search } from '@element-plus/icons-vue'

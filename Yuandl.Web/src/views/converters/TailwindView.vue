@@ -5,9 +5,7 @@
  * 页面只负责：方向切换、输入输出展示、以及把「没转成功的东西」原样摊给用户看
  * —— 未识别类名 / 未转换声明都属于需要用户自己决定的场景，不能悄悄丢掉。
  */
-import { computed, ref, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { cssToTailwind, tailwindToCss } from '@/utils/tailwindMap'
 import type { UnmatchedDeclaration } from '@/utils/tailwindMap'

@@ -14,9 +14,7 @@
  *   3. **生成的代码不臆造能力** —— multipart 文件字段、代理、跳过证书校验这些
  *      各语言支持程度差异很大，能表达就表达，不能表达就在代码里留一行注释说明。
  */
-import { computed, ref, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { parseCurl, type CurlHeader, type CurlParseResult } from '@/utils/curlParser'
 import type { CodeLanguage } from '@/utils/codeLanguages'

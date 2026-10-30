@@ -3,10 +3,8 @@
  * 二维码批量生成 —— 多条内容循环出图（`bwip-js`，纯前端），
  * 预览网格 + 一键导出：有目录选择器就逐张落盘，没有就打包成一个 zip 下载。
  */
-import { ref, computed } from "vue";
 
 import { Delete, FolderOpened, Picture, Plus, Upload } from "@element-plus/icons-vue";
-import { useI18n } from "vue-i18n";
 import JSZip from "jszip";
 import {
   barcodeGenerate,

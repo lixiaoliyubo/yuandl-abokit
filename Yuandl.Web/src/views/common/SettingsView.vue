@@ -63,10 +63,8 @@
  * 不给保存时自动探测：连通性由用户点「测试连接」显式触发（探测本身要真实搜一次）。
  */
 
-import { computed, onMounted, ref, watch } from "vue";
 
 import { ArrowRight, Check, Connection, CopyDocument, Delete, DocumentChecked, Expand, Fold, FolderOpened, Plus, Refresh, RefreshLeft } from "@element-plus/icons-vue";
-import { useI18n } from "vue-i18n";
 
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { formatHostError } from "@/api/bridge";

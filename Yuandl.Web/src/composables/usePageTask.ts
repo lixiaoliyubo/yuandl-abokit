@@ -16,8 +16,7 @@
  * · `stop` 必须是**幂等且静默**的：关闭确认里点「停止并关闭」不该再弹成功提示，
  *   用户已经知道自己在关页面了。
  */
-import { onScopeDispose, watch, type WatchSource } from "vue";
-import { useRoute } from "vue-router";
+import { type WatchSource } from 'vue'
 import { usePageTasksStore, type PageTask } from "@/stores/pageTasks";
 
 /** `usePageTask` 的入参。 */

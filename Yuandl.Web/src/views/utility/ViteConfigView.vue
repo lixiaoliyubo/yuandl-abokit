@@ -6,9 +6,7 @@
  * 🔴 参数一改就重新生成并覆盖输出：手工改过的内容会丢，所以输出区上方常驻一句提示。
  *    反过来「参数变了但输出还是旧的」更糟 —— 用户会保存一份与参数不符的配置。
  */
-import { computed, reactive, ref, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { formatHostError } from '@/api/bridge'
 import {

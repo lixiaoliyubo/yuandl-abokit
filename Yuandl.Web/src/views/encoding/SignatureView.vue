@@ -6,9 +6,7 @@
  * WebCrypto（行为对齐：RSA SHA-256 / PSS salt=摘要长；ECDSA 输出 DER；验签自动试
  * RSA PSS/PKCS1 与 ECDSA DER/裸 r||s）。数据文本 → UTF-8 → Base64。
  */
-import { ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { copyText as copyToClipboard, signatureGenerateKeyPair, signatureSign, signatureVerify } from '@/api/web'
 import type { SignatureKeyPairDto } from '@/types/host'

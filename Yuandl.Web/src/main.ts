@@ -1,5 +1,3 @@
-import { createApp } from 'vue'
-import { createPinia } from 'pinia'
 import { ElLoadingDirective } from 'element-plus'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 

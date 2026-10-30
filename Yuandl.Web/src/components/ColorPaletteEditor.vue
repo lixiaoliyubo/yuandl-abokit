@@ -18,8 +18,6 @@
  *    放不下向上弹的 340px 浮层，属容器适配。
  */
 
-import { computed, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import {
   HEX_INPUT_PATTERN,

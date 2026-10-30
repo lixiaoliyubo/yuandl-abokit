@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { formatHostError } from "@/api/bridge";
-import { computed, onMounted, ref } from "vue";
 
-import { useI18n } from "vue-i18n";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import type { TimeZoneItem, TimestampConvertResult } from "@/types/host";
 import { CopyDocument, DocumentCopy } from '@element-plus/icons-vue';

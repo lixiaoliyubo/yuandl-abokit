@@ -1,5 +1,3 @@
-import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
 import { postToHost } from '@/api/bridge'
 import { HostMessageNames } from '@/api/messages'
 

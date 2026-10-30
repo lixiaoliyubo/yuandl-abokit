@@ -6,9 +6,7 @@
  *    否则运行时切语言会留下旧语言的快照。
  * 🔴 命令里的分支名/哈希是用户数据，不加引号；提交说明含空格时才加双引号。
  */
-import { computed, ref, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { CopyDocument, RefreshLeft, Search } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'utility-git-command' })

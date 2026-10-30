@@ -12,9 +12,6 @@
  *    与应用风格割裂）；应用内的等价物就是本弹窗。CodeMirror / xterm 内部
  *    有自己的查找键位，命中时直接放行（见 `onGlobalKeydown`）。
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { useI18n } from "vue-i18n";
 import { useNavStore, glyphFromHex, menuGlyphByRoute } from "@/stores/nav";
 
 const { t } = useI18n();

@@ -1,4 +1,3 @@
-import { ref } from "vue";
 
 /**
  * 首屏加载态（配合 `PageSkeleton` 使用）。

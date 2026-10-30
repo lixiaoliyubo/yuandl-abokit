@@ -3,9 +3,7 @@
 /**
  * 数据库连接串解析器 —— 粘贴即解析，密码自动打码，支持反向拼装
  */
-import { ref, computed } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { View, CopyDocument } from '@element-plus/icons-vue'
 import { parseConnString, buildConnString } from '@/utils/connString'
 defineOptions({ name: "utility-conn-string" });

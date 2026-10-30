@@ -6,9 +6,7 @@
  * 🔴 生成逻辑全在 `utils/ghActionsTemplates.ts`（零依赖、可单测）；本页只做表单
  *    与展示，不拼 YAML。
  */
-import { computed, ref, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { buildWorkflow } from '@/utils/ghActionsTemplates'
 import type { PackageManager, WorkflowOptions, WorkflowTemplate } from '@/utils/ghActionsTemplates'

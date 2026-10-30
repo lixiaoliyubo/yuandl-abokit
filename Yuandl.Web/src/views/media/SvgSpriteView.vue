@@ -7,9 +7,7 @@
  * 2. 拖放走浏览器 `DataTransfer`，WebView2 支持，但个别环境会因权限被拦，
  *    因此只作为补充通道，失败时给出提示而不是静默无反应。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { buildSprite } from '@/utils/svgSprite'
 import type { SvgIconError, SvgIconInput } from '@/utils/svgSprite'

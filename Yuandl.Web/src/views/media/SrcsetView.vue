@@ -12,9 +12,7 @@
  * 3. **文件名带宽度**：`photo-768.webp` 这种命名让 CDN 缓存与人工排查都省事；
  *    srcset 里的 URL 必须与保存下来的文件名一致，否则上线就是 404。
  */
-import { computed, onBeforeUnmount, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isHostAvailable } from '@/api/host'
 import { formatHostError } from '@/api/bridge'

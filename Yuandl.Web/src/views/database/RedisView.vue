@@ -9,9 +9,7 @@
  *
  * 连接是宿主侧会话资源，页面卸载时主动断开，避免多开页面堆连接池。
  */
-import { computed, onBeforeUnmount, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'

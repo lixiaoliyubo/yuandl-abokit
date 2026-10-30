@@ -15,8 +15,6 @@
  * （`ImgSource` 列是 `varchar(255)`，塞不下 PNG 的 Base64）——
  * 本页的所有 `imgSource`（模型里的）都是**内存里的 Base64**，落库用的是 `imgPath`（相对路径）。
  */
-import { computed, onMounted, ref, watch } from "vue";
-import { useI18n } from "vue-i18n";
 import { Delete, DocumentChecked, Picture } from "@element-plus/icons-vue";
 
 import { HostCallError } from "@/api/host";

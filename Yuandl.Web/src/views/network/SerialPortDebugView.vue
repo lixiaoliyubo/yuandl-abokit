@@ -15,7 +15,6 @@ import {
   type SerialRxPayload,
   type SerialStatePayload,
 } from "@/api/messages";
-import { useI18n } from "vue-i18n";
 import { usePageLoading } from '@/composables/usePageLoading'
 import { usePageTask } from '@/composables/usePageTask'
 import { Delete, DocumentChecked, FolderOpened, Promotion } from '@element-plus/icons-vue'

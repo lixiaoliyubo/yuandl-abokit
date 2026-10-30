@@ -4,8 +4,6 @@
  * 番茄计时器 —— 工作/短休/长休循环，WebAudio 提示音 + 页面标题倒计时 + 每日统计
  * 纯前端计时；WebView2 无系统通知 API，用提示音 + 弹层提醒
  */
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { VideoPlay, VideoPause, RefreshRight, Trophy } from '@element-plus/icons-vue'
 import { usePageTask } from '@/composables/usePageTask'

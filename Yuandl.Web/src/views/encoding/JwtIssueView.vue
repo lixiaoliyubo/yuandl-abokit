@@ -13,10 +13,7 @@
  * - RS / PS / ES → 能力层 `@/api/web` 的 `jwtSign`：宿主内走 System.Security.Cryptography，
  *   浏览器内走 WebCrypto（行为对齐，RS* PKCS#1 / PS* PSS / ES* 裸 r||s）。
  */
-import { computed, ref, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { copyText as copyToClipboard, jwtSign, signatureGenerateKeyPair } from '@/api/web'
 import { formatHostError } from '@/api/bridge'

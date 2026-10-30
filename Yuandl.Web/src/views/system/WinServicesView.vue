@@ -7,10 +7,7 @@
  * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/winServices.ts`
  *    的 `winServices` 命名空间下。
  */
-import { ref, computed, onMounted, reactive } from 'vue'
 
-import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
 import { CaretRight, Check, CircleClose, Delete, Edit, Plus, Refresh, RefreshRight, Setting, SwitchButton, TurnOff, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { winServices, hostApi } from '@/api/host'
 import { formatHostError } from '@/api/bridge'

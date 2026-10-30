@@ -12,7 +12,6 @@
  *
  * 颜色全部走 element-plus 色板 / 内置 tone，明暗主题均可读。
  */
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 const props = withDefaults(
   defineProps<{

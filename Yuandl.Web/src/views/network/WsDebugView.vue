@@ -4,8 +4,6 @@
  * WebSocket 调试客户端 —— 浏览器原生 WebSocket，无需宿主
  * 收发文本 / JSON、消息时间轴、心跳定时器、断线原因展示
  */
-import { computed, ref, onBeforeUnmount, nextTick } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { Connection, Delete, Position, Promotion } from '@element-plus/icons-vue'
 import { usePageTask } from '@/composables/usePageTask'

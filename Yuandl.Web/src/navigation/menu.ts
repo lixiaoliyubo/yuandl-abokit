@@ -471,7 +471,7 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/utility/linux-cheat", icon: "E756" },
       // E707 = MapPin（地图定位针）：邮编查询"按地区定位"语义
       { route: "/utility/postal-code", icon: "E707" },
-      { route: "/utility/clipboard", icon: "E77F", hostOnly: true },
+      { route: "/utility/clipboard", icon: "E77F" },
       { route: "/utility/android-keytool", icon: "E72E", hostOnly: true },
       // E8EA = CellPhone（手机）：Android 设备语义
       { route: "/utility/adb", icon: "E8EA", hostOnly: true },

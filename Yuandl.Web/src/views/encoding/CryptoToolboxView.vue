@@ -3,7 +3,6 @@
  * 加解密工具箱 —— WebCrypto：AES-GCM/CBC（PBKDF2 口令派生）、RSA-OAEP、纯哈希
  * 密钥与明文全部在渲染进程内处理，不出网不落盘
  */
-import { ref } from "vue";
 
 import { CopyDocument, Lock, MagicStick, Unlock } from "@element-plus/icons-vue";
 import {
@@ -19,7 +18,6 @@ import {
   type RsaBits,
   type OutFormat,
 } from "@/utils/cryptoBox";
-import { useI18n } from "vue-i18n";
 
 const { t } = useI18n();
 defineOptions({ name: "utility-crypto-toolbox" });

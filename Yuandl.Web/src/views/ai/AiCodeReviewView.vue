@@ -8,9 +8,7 @@
  * 🔴 **只读**：本页不写文件、不应用补丁 —— 审查结果由人决定怎么用。
  * 解析走 `normalizeReview`，模型没按结构返回时降级为原始文本（外壳负责展示）。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import AiPanel from '@/components/ai/AiPanel.vue'
 import { useAiModel, useAiTask } from '@/composables/useAiTask'

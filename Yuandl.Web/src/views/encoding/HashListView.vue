@@ -6,9 +6,7 @@
  * 🔴 界面文案全部走 vue-i18n（词条在 `src/locales/pages/hashList.ts`）；
  *    哈希值 / 文件路径 / 算法名是数据，不翻译。
  */
-import { ref, computed } from "vue";
 
-import { useI18n } from "vue-i18n";
 import { CopyDocument, Download, FolderOpened, VideoPlay } from "@element-plus/icons-vue";
 import { hostApi } from "@/api/host";
 import { formatHostError } from "@/api/bridge";

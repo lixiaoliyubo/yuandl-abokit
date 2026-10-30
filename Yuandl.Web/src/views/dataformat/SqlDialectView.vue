@@ -1,7 +1,6 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
-import { computed, ref } from 'vue'
 
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { DropLoadOptions } from '@/directives/dropLoad'
@@ -15,7 +14,6 @@ import {
   type ConvertOptions,
   type SqlDialect,
 } from '@/utils/sqlDialect'
-import { useI18n } from 'vue-i18n'
 import { CopyDocument, Delete, Document, FolderOpened, RefreshLeft } from '@element-plus/icons-vue'
 import { supportsFileSystemAccess, pickOpen, readText, copyText as copyToClipboard } from '@/api/web'
 

@@ -6,9 +6,7 @@
  * 句柄按字符串发回宿主（`String(handle)`），因为 x64 句柄是 64 位值，
  * 直接当数字往返会在 JS 侧被截断。
  */
-import { computed, onMounted, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { WindowDetailDto, WindowNodeDto } from '@/types/host'

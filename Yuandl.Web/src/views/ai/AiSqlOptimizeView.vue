@@ -8,9 +8,7 @@
  * 🔴 **不执行任何 SQL**：本页只做文本分析，连数据库都不连 —— 重写建议要不要上线由人决定。
  * 结果里的 `rewrittenSql` 为空是**正常情况**：模型判断无法等价重写时会给空串并在 risks 说明原因。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import AiPanel from '@/components/ai/AiPanel.vue'
 import { useAiModel, useAiTask } from '@/composables/useAiTask'

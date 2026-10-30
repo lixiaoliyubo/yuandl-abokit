@@ -7,9 +7,7 @@
  * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/pdfToolbox.ts`
  *    的 `pdfToolbox` 命名空间下。
  */
-import { ref, computed } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { Plus, Delete, RefreshRight, Download, FolderOpened, DArrowRight } from '@element-plus/icons-vue'
 import { PDFDocument, degrees } from 'pdf-lib'
 import { hostApi } from '@/api/host'

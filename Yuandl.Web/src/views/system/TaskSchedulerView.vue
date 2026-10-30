@@ -7,9 +7,7 @@
  * 子进程（run/end/enable/disable/delete，注意 SysWOW64 重定向已在宿主处理）。
  * 本页只做列表 + 过滤 + 动作下发；权限不足时把宿主错误原样透出并提示提权。
  */
-import { computed, onMounted, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { winServices } from '@/api/host'
 import type { WinTaskItem } from '@/types/host'
 import { Refresh } from '@element-plus/icons-vue'

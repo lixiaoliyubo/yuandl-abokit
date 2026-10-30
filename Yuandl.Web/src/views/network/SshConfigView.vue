@@ -6,9 +6,7 @@
  * 🔴 生成的是**文本**，写盘交给用户自己（宿主的 file 域写盘另有桥接口径）：
  *    直接改用户的 ~/.ssh/config 风险太高——路径、权限、已有条目都可能被覆盖。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { CopyDocument, Delete, DocumentCopy, Plus } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'debugging-ssh-config' })

@@ -1,9 +1,7 @@
 <script setup lang="ts">
 
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { Delete, Filter, FolderOpened, Plus, RefreshLeft, VideoPause } from '@element-plus/icons-vue'
-import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { HostCallError, onHostEvent, formatHostError } from '@/api/bridge'
 import { APP_TABLES, nowLocalIso } from '@/api/appData'

@@ -2,7 +2,6 @@
 
 import { formatHostError } from '@/api/bridge'
 import type { DropLoadOptions } from '@/directives/dropLoad'
-import { computed, ref } from 'vue'
 
 import CodeEditor from '@/components/CodeEditor.vue'
 import {
@@ -13,7 +12,6 @@ import {
   type GenerateOptions,
   type JsonSchema,
 } from '@/utils/jsonSchema'
-import { useI18n } from 'vue-i18n'
 import { CircleCheck, CopyDocument, Document, DocumentCopy, MagicStick } from '@element-plus/icons-vue'
 import { copyText as copyToClipboard, readClipboardText } from '@/api/web'
 

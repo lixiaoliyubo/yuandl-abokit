@@ -6,9 +6,7 @@
  * 系统级正解，比句柄枚举可靠。结束进程是**破坏性操作**：逐个确认、批量走确认框，
  * 结束后宿主自动重查并回报 remainingLockers。
  */
-import { ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { FileLockProcessDto } from '@/types/host'
 import { FolderOpened, Search } from '@element-plus/icons-vue'

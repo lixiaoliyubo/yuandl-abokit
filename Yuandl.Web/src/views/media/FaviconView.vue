@@ -14,9 +14,7 @@
  * 留白就是在画布四周留出空边，让内容缩进安全区 —— 所以留白对普通图标也会生效，
  * 这是有意的：一套图只做一次，不要在两种留白间来回切。
  */
-import { computed, onBeforeUnmount, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isHostAvailable } from '@/api/host'
 import { formatHostError } from '@/api/bridge'

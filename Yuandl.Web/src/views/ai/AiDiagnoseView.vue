@@ -9,9 +9,7 @@
  * （宿主只取最近 8 条），模型才知道"别的办法"是在问什么。
  * 追问记录单独列出来，避免只看到最新一条回答时前后文丢失。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import AiPanel from '@/components/ai/AiPanel.vue'
 import { useAiModel, useAiTask } from '@/composables/useAiTask'

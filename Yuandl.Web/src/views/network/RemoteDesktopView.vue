@@ -1,14 +1,12 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
-import { computed, onMounted, ref } from 'vue'
 
 import { Delete, DocumentChecked, Download, Edit, Plus, Position, Upload } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, describeDataError, nowLocalIso } from '@/api/appData'
 import type { RdpConnectionDto, RdpConnectionGroupDto } from '@/types/host'
 import RowActionMenu from '@/components/RowActionMenu.vue'
-import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 defineOptions({ name: "management-remote-desktop" });

@@ -5,9 +5,7 @@
  * 后端给一份 schema，左边贴进去，右边直接得到「字段配置 JSON + 可交互预览」。
  * 配置是扁平的点路径数组（`address.city`），能直接喂给 `el-form` 的 `prop` 与校验。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import type { FormInstance } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { formatHostError } from '@/api/bridge'

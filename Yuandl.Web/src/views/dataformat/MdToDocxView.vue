@@ -6,9 +6,7 @@
  * 右侧不是「所见即所得预览」，而是**结构清单**：Word 里的标题层级、表格列数、
  * 代码块数量才是导出后真正要核对的东西，HTML 预览反而会让人误判。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { formatHostError } from '@/api/bridge'
 import { buildDocx, parseMarkdown, statsOf, type MdBlock } from '@/utils/mdToDocx'

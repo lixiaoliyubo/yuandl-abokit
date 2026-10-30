@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { generateTotp, parseSecretInput, type TotpAccount } from '@/utils/totp'
 import { Delete, Plus } from '@element-plus/icons-vue'

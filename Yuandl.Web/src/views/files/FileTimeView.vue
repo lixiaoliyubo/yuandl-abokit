@@ -6,9 +6,7 @@
  * 原因是时间戳改写**不可撤销**（系统不保留历史），而本页刻意不提供撤销功能 ——
  * 取而代之的是「导出撤销清单」：把原值导成 JSON，需要时可再导入回来改回去。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { FileTimeResultDto, FileTimeSampleDto } from '@/types/host'

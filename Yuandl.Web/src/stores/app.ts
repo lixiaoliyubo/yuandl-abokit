@@ -1,5 +1,3 @@
-import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
 import { hostApi, isHostAvailable } from '@/api/host'
 import type { HostInfo } from '@/types/host'
 

@@ -13,7 +13,6 @@
  *   · **卸载自动取消**：不取消的话宿主会一直读到流结束，增量全推给一个已销毁的面板；
  *   · **错误只留码 + 原文**，文案交给页面按词条渲染（与 `BridgeResult` 同一约定）。
  */
-import { computed, onScopeDispose, ref, watch } from 'vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   HostMessageNames,

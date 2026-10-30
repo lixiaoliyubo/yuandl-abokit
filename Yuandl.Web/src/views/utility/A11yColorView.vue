@@ -6,9 +6,7 @@
  * 算法口径：WCAG 2.1 相对亮度（sRGB 先线性化，再按 0.2126/0.7152/0.0722 加权），
  * 对比度 = (L1 + 0.05) / (L2 + 0.05)，L1 为较亮的一方。
  */
-import { ref, computed, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { Check, Sort } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'debugging-a11y-color' })

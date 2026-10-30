@@ -9,9 +9,7 @@
  * 🔴 体积占比用 `utils/treemap.ts` 的 squarify 布局画两块矩形（原始/优化后），
  *    面积即字节数占比；填充色全部走 CSS 变量（色值门禁）。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { squarify } from '@/utils/treemap'
 import { CopyDocument, DocumentChecked } from '@element-plus/icons-vue'

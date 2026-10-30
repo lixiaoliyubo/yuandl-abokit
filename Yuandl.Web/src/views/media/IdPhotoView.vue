@@ -4,10 +4,8 @@
  * 证件照制作 —— 拖入照片 → 拖拽/滚轮对齐 → 简易底色替换（容差） → 规格预设导出单张与六寸排版
  * 全程 Canvas，纯前端，无 AI 抠图
  */
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 
 import { CopyDocument, Download, FolderOpened, RefreshLeft } from '@element-plus/icons-vue'
-import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 defineOptions({ name: "mediaing-id-photo" });

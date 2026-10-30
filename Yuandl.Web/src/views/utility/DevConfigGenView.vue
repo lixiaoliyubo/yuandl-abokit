@@ -10,9 +10,7 @@
  *    「改了参数 → 输出被覆盖」和「改了输出 → 与参数不符」两种反向问题。
  *    要微调请复制出去改（提示语已写在输出区标题旁）。
  */
-import { computed, reactive, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { formatHostError } from '@/api/bridge'
 import {

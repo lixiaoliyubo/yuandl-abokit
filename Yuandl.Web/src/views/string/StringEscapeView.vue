@@ -1,6 +1,5 @@
 <script setup lang="ts">
 
-import { useI18n } from 'vue-i18n'
 import CodecWorkbench from '@/components/CodecWorkbench.vue'
 import { escapeString, unescapeString, type CodecMode } from '@/utils/codec'
 defineOptions({ name: "string-escape" });

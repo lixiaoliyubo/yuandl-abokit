@@ -9,9 +9,7 @@
  * 🔴 撤销走「最近一次执行」返回的 undoFile；页面不记忆历史清单，
  *    历史清单文件在 %LOCALAPPDATA%\Yuandl\rename-undo 可人工处理。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { BatchRenameEntry, BatchRenameOptions } from '@/types/host'
 import { FolderOpened, View } from '@element-plus/icons-vue'

@@ -6,7 +6,6 @@
  * 🔴 fallback: zh-CN —— 词条缺键时回落中文，避免裸键名上屏。
  */
 import { createI18n } from "vue-i18n";
-import { watch } from "vue";
 import zhCN from "./zh-CN";
 import enUS from "./en-US";
 

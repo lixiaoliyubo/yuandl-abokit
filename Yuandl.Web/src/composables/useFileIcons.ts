@@ -1,4 +1,3 @@
-import { ref } from 'vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 
 /**

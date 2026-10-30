@@ -6,9 +6,7 @@
  * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/permissionCalc.ts`
  *    的 `permissionCalc` 命名空间下。
  */
-import { ref, computed, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { CopyDocument } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-permission-calc" });
 

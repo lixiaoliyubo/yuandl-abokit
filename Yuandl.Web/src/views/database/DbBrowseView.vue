@@ -17,7 +17,6 @@
  *   原生支持 schema 补全，不需要自己写建议弹层；关键字/表名/字段名一并提示。
  *   schema 用 computed 算出、整体 reconfigure，元数据刷新后补全立刻跟上。
  */
-import { ref, reactive, computed, onBeforeUnmount, nextTick } from "vue";
 
 import { dbBrowse } from "@/api/host";
 import type { TableBrief, ColumnBrief } from "@/types/host";
@@ -25,7 +24,6 @@ import CodeEditor from "@/components/CodeEditor.vue";
 import { autocompletion } from "@codemirror/autocomplete";
 import type { Extension } from "@codemirror/state";
 import type { KeyBinding } from "@codemirror/view";
-import { useI18n } from 'vue-i18n'
 import { Connection, Expand, Refresh } from '@element-plus/icons-vue'
 
 const { t } = useI18n()

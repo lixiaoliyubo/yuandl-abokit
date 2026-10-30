@@ -4,8 +4,6 @@
  * 日历信息 —— 纯前端（lunar-typescript）：月历视图 + 选中日详情
  * （农历/干支/节气/节日/宜忌/生肖星座/节假日调休），月历含法定节假日标记
  */
-import { ref, computed, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { Solar, Lunar, SolarWeek, HolidayUtil, type Holiday } from 'lunar-typescript'
 defineOptions({ name: "utility-calendar" });
 

@@ -36,8 +36,15 @@ export default defineConfig({
      * 🔴 只覆盖这四个命令式 API —— EP 组件走下面的 Components 插件；
      *    `FormInstance` 等**类型**仍需显式 `import type`（resolver 不补类型）。
      *    `importStyle: false` 与 Components 侧同理：全量 CSS 在 main.ts。
+     *
+     * 🔴 `imports: ['vue','vue-router','vue-i18n','pinia']`：unimport 内置预设，
+     *    覆盖 Composition API（ref/computed/watch/onMounted/nextTick/h/markRaw…）、
+     *    路由 composables（useRouter/useRoute/onBeforeRouteLeave…）、useI18n、
+     *    defineStore/storeToRefs —— 源码不再手写这些导入（2026-10-31 批量移除）。
+     *    `import type`（Ref/PropType 等）与 `as` 别名导入不归预设管，仍显式书写。
      */
     AutoImport({
+      imports: ['vue', 'vue-router', 'vue-i18n', 'pinia'],
       resolvers: [ElementPlusResolver({ importStyle: false })],
       dts: 'src/types/auto-imports.d.ts',
     }),

@@ -1,4 +1,3 @@
-import { reactive, readonly } from "vue";
 
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { postToHost } from "@/api/bridge";

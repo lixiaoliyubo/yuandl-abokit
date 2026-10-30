@@ -8,8 +8,6 @@
  *    页面骨架秒开，字典在首次转换时才拉取（之后走模块缓存，无重复成本）。
  *    输入是同步响应式 —— 字典未就绪前输出区为空，就绪后随输入实时更新。
  */
-import { ref, computed, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { CopyDocument } from '@element-plus/icons-vue'
 defineOptions({ name: "string-pinyin" });
 

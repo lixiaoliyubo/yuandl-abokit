@@ -4,9 +4,7 @@
  * 九宫格切图 —— 纯前端 Canvas：拖入/选择图片，四边切割线（像素），3×3 网格预览，
  * 导出 9 张 PNG（zip 打包下载 或 导出到宿主所选目录）
  */
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { Download, FolderOpened, UploadFilled } from '@element-plus/icons-vue'
 import JSZip from 'jszip'
 import { hostApi } from '@/api/host'

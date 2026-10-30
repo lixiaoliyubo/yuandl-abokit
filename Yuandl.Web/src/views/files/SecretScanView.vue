@@ -5,9 +5,7 @@
  * 提交前扫一遍工作区：各家云厂商的密钥前缀走「指纹规则」，自研密钥走「熵检测」。
  * 🔴 宿主返回的**只有掩码**（首尾各 4 位），所以这里的结果可以放心复制给别人看。
  */
-import { computed, onBeforeUnmount, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import { SECRET_RULES, ruleMeta, severityTagType } from '@/utils/secretRules'

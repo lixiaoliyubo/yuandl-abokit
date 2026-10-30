@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 
-import { useI18n } from "vue-i18n";
 import { Delete, DocumentChecked, Edit, Plus, Refresh, VideoPause, VideoPlay } from "@element-plus/icons-vue";
 import { HostCallError, hostApi, isDomainAvailable } from "@/api/host";
 import { onHostEvent, formatHostError } from "@/api/bridge";

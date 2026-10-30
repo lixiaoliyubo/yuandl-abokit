@@ -11,8 +11,6 @@
  * 🔴 平台 / 模型选择走 `useAiModel()`（模块级单例）：在审查页选好的模型，
  *    切到 SQL 页仍是它，不必每页重选。
  */
-import { computed, onMounted } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { Refresh, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { useAiModel } from '@/composables/useAiTask'
 import { CHAT_PLATFORMS } from '@/utils/chat'

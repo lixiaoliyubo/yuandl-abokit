@@ -1,4 +1,3 @@
-import { ref } from "vue";
 
 /**
  * 页面级「首次数据加载」态（配合 `v-loading` 使用）。

@@ -1,9 +1,7 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { renderRailroad, RailroadParseError, type RailroadLabels } from '@/utils/railroad'
 import { COMMON_PATTERNS } from '@/utils/regexMatch'
 import { CopyDocument } from '@element-plus/icons-vue'

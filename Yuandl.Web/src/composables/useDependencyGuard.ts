@@ -8,7 +8,6 @@
  * 🔴 「只给官网链接」也记 localStorage（默认关）：设置页的开关与本文件共享同一份
  *    存储 —— 单一真相源，不引入第三份配置。
  */
-import { ref } from "vue";
 import { dependency, isDomainAvailable } from "@/api/host";
 import { HostMessageNames } from "@/api/messages";
 import { onHostEvent } from "@/api/bridge";

@@ -10,9 +10,7 @@
  *    界面文案在 `src/locales/pages/dnsQuery.ts` 里按当前语言翻译。
  */
 import { formatHostError } from '@/api/bridge'
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { CopyDocument, Delete, Search } from '@element-plus/icons-vue'
 import {
   DOH_PROVIDERS,

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
-import { computed, ref } from 'vue'
 
 import yaml from 'js-yaml'
 import CodeEditor from '@/components/CodeEditor.vue'
@@ -16,7 +15,6 @@ import {
   type ApiOperation,
   type OpenApiDocument,
 } from '@/utils/openapi'
-import { useI18n } from 'vue-i18n'
 import { CopyDocument, Delete, Document, Download, FolderOpened, MagicStick } from '@element-plus/icons-vue'
 import { supportsFileSystemAccess, pickOpen, readText, copyText as copyToClipboard } from '@/api/web'
 

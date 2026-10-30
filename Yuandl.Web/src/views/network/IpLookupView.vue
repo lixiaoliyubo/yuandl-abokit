@@ -10,9 +10,7 @@
  *    的 `ipLookup` 命名空间下。
  */
 import { formatHostError } from '@/api/bridge'
-import { computed, onMounted, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { CopyDocument, Refresh, Search } from '@element-plus/icons-vue'
 import {
   IP_SOURCE_LABELS,

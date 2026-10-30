@@ -7,9 +7,7 @@
  * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/imageSplice.ts`
  *    的 `imageSplice` 命名空间下。
  */
-import { ref, computed, onBeforeUnmount, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { Plus, Delete, Download, FolderOpened, Top, Bottom } from '@element-plus/icons-vue'
 import { hostApi } from '@/api/host'
 defineOptions({ name: "mediaing-image-splice" });

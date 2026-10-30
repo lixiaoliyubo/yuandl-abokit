@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { formatHostError } from "@/api/bridge";
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
 import { hostApi, isDomainAvailable } from "@/api/host";
 import type {
@@ -9,7 +8,6 @@ import type {
   EnvVariableEntry,
   HostWarning,
 } from "@/types/host";
-import { useI18n } from "vue-i18n";
 import { CopyDocument, Refresh } from '@element-plus/icons-vue';
 
 const { t, te } = useI18n();

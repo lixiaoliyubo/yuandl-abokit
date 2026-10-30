@@ -16,7 +16,6 @@ import {
 } from "vue";
 
 import { Connection, Delete, Download, FolderOpened, Refresh, Upload } from "@element-plus/icons-vue";
-import { useI18n } from "vue-i18n";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";

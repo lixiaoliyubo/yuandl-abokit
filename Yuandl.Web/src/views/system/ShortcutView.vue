@@ -6,9 +6,7 @@
  * 覆盖：Windows 系统 / 通用编辑 / VS Code / Visual Studio（含 2026）/ WPF DataGrid /
  * 浏览器 / 终端 / Office。可搜索、可切换分组 Tab，单击行复制「按键 — 功能」。
  */
-import { ref, computed } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 defineOptions({ name: "utility-shortcuts" });
 
 const { t, locale } = useI18n()

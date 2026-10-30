@@ -5,9 +5,7 @@
  * 两个方向都只是"文件进、文件出"，全部逻辑在宿主（`GifFramesService`）：
  * 前端负责选文件、设参数、展示结果与打开目录。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { GifFrameDto, GifInfoDto, GifComposeResultDto } from '@/types/host'

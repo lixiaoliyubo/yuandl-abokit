@@ -5,9 +5,7 @@
  * 全部数据来自宿主对 `.git` 的只读解析（不依赖本机装没装 Git）。
  * 大对象排行里的 sha 可直接拿去 `git rev-list --objects --all` 里定位路径。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { GitHealthResultDto } from '@/types/host'

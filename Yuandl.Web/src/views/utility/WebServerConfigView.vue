@@ -7,9 +7,7 @@
  * 1. 宿主真校验（native.WebServerValidate，nginx -t / caddy validate 子进程）—— 装了引擎才可用；
  * 2. 前端结构校验（括号配对 + 指令白名单）—— 兜底，纯函数。
  */
-import { computed, onMounted, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi } from '@/api/host'
 import type { WebServerDetectDto, WebServerValidateResultDto } from '@/types/host'

@@ -8,9 +8,7 @@
  *    不静默降级。
  * 🔴 导出只包含当前已加载页（说明区明示）—— 不在 UI 层假装"导出全部"。
  */
-import { computed, onMounted, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import type { EventLogEntryDto } from '@/types/host'

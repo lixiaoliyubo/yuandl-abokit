@@ -6,9 +6,7 @@
  * 画成「按文件分道」的时间轴，并算出每份文件相对最早文件的偏移 ——
  * 偏移恰好是整小时，基本就是时区没统一，而不是机器时钟真的差了那么多。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { LogEntryDto, LogSourceDto, LogTimelineResultDto } from '@/types/host'

@@ -1,4 +1,3 @@
-import { onBeforeUnmount, onMounted } from "vue";
 
 /**
  * el-tabs 标签栏的「竖向滚轮 → 横向滚动」增强。

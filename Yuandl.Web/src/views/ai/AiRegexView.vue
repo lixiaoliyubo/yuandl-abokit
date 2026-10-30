@@ -8,10 +8,7 @@
  * 🔴 **本页直接验用例**：把模型给的 cases 用 `new RegExp` 跑一遍，与 `shouldMatch` 对比，
  * 不一致就标红 —— 模型自述"能匹配"不算数，得真跑一遍。编译失败时不臆造结论，只提示去测试页手工调。
  */
-import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
 
-import { useI18n } from 'vue-i18n'
 import AiPanel from '@/components/ai/AiPanel.vue'
 import { useAiModel, useAiTask } from '@/composables/useAiTask'
 import { normalizeRegex } from '@/utils/aiFormatters'

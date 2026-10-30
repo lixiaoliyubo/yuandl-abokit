@@ -6,9 +6,7 @@
  * 处理口径：先按分隔符切分 → 去首尾空白 → 丢空行 → 按需去重（保持原始顺序），
  * 再做类型判断（auto 模式逐项判断，纯数字不加引号），最后按所选格式拼装。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { CopyDocument, Delete } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'debugging-sql-in' })

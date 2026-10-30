@@ -1,10 +1,8 @@
 <script setup lang="ts">
 
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import type { TableInstance } from 'element-plus'
 import { CopyDocument, Delete, FolderOpened, Position, VideoPause, VideoPlay } from '@element-plus/icons-vue'
-import { useI18n } from 'vue-i18n'
 import RowActionMenu from '@/components/RowActionMenu.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent, formatHostError } from '@/api/bridge'

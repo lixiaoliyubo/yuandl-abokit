@@ -20,10 +20,8 @@
  * 🔴 安全：代码 Tab 的预览走 blob URL（隔离上下文）+ sanitize 去掉 script/on*，
  *   内联渲染也只喂净化后的字符串。
  */
-import { ref, computed, watch, onBeforeUnmount, nextTick } from 'vue'
 
 import { CopyDocument, Delete, Download } from '@element-plus/icons-vue'
-import { useI18n } from 'vue-i18n'
 
 const { t: i18nT, locale } = useI18n()
 defineOptions({ name: "mediaing-svg-tool" });

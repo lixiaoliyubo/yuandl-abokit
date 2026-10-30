@@ -7,7 +7,6 @@ import {
   reactive,
   ref,
 } from "vue";
-import { useI18n } from "vue-i18n";
 
 import { CircleCheck, Delete, Document, FolderOpened, Link, List, Monitor, Moon, Picture, Refresh, RefreshRight, Sunny, VideoPause, VideoPlay } from "@element-plus/icons-vue";
 import { hostApi, isDomainAvailable } from "@/api/host";

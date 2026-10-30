@@ -6,9 +6,7 @@
  * 与 `client.ts`（每个接口一个函数）。解析复用「OpenAPI 查看器」的 `parseOpenApi`，
  * 不写第二套 spec 解析器。
  */
-import { computed, ref, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { formatHostError } from '@/api/bridge'
 import { DEMO_OPENAPI_YAML, parseOpenApi } from '@/utils/openapi'

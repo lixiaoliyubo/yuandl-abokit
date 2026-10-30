@@ -9,7 +9,6 @@ import {
   ref,
   watch,
 } from "vue";
-import { useRoute, useRouter } from "vue-router";
 import { ElButton } from 'element-plus'
 import { useAppStore } from "@/stores/app";
 import { Back, CircleClose, Close, Delete, RefreshRight, Right } from "@element-plus/icons-vue";
@@ -39,7 +38,6 @@ import { closeContextMenu, requestReload } from "@/composables/desktopShell";
 import { useTabsWheelScroll } from "@/composables/useTabsWheelScroll";
 import { usePageTasksStore } from "@/stores/pageTasks";
 import type { HomePageStateResult } from "@/types/host";
-import { useI18n } from "vue-i18n";
 import zhCn from "element-plus/es/locale/lang/zh-cn";
 import enUs from "element-plus/es/locale/lang/en";
 

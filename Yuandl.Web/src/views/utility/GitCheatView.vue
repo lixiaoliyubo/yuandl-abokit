@@ -4,9 +4,7 @@
  * Git 命令速查 —— 纯前端静态数据：按场景分组的常用命令，
  * 支持搜索（命令/说明）、危险命令标红提示、单击复制
  */
-import { ref, computed } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 defineOptions({ name: "utility-git-cheat" });
 
 const { t } = useI18n()

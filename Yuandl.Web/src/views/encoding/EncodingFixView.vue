@@ -1,8 +1,6 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
-import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import {
   addBom,

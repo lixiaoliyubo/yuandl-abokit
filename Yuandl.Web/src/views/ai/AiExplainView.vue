@@ -8,9 +8,7 @@
  * 🔴 **注释版代码要能直接替换**：提示词里已要求"只补注释、不改逻辑"，
  * 本页只负责原样展示 + 复制，不做任何格式化（改了就未必还能编译）。
  */
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import AiPanel from '@/components/ai/AiPanel.vue'
 import { useAiModel, useAiTask } from '@/composables/useAiTask'

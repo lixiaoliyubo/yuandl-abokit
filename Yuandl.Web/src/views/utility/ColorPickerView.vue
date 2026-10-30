@@ -24,9 +24,7 @@
  * - 初始化灌两条示例色（`A|R|G|B` 顺序），故空占位正常情况下不可见，删空才出现。
  */
 
-import { computed, onMounted, onUnmounted, ref } from "vue";
 
-import { useI18n } from "vue-i18n";
 
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { HostMessageNames, type ColorPickerColorPayload } from "@/api/messages";

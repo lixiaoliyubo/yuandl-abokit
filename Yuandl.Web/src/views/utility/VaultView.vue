@@ -5,9 +5,7 @@
  * 明文只在两种时刻离开宿主：编辑回填（本页拿一次，关掉对话框即丢）与复制
  * （宿主直接写剪贴板，前端全程不知道内容）。列表永远只有掩码。
  */
-import { computed, onMounted, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import type { SecretVaultItemDto, SecretVaultSnapshotDto } from '@/types/host'

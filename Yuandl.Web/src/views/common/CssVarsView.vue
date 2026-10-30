@@ -15,9 +15,7 @@
  * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/cssVars.ts` 的 `cssVars` 命名空间下。
  *    变量名与变量值是**被展示的数据**，不翻译。
  */
-import { ref, computed, onMounted } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { CopyDocument, Refresh } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-css-vars" });
 

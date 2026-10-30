@@ -11,8 +11,6 @@
  *  - 中英文字符占比、空格/标点/数字分布
  * 全部正则实时计算，零依赖。
  */
-import { ref, computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { CopyDocument, Delete, Document } from '@element-plus/icons-vue'
 defineOptions({ name: "string-text-stats" });

@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import { formatHostError } from "@/api/bridge";
-import { computed, onMounted, ref, watch } from "vue";
-import { useRouter } from "vue-router";
 
-import { useI18n } from "vue-i18n";
 import { Check, Delete, Edit, FolderOpened, InfoFilled, Position, Refresh, SetUp, VideoPlay } from "@element-plus/icons-vue";
 import FileIcon from "@/components/FileIcon.vue";
 import RowActionMenu from "@/components/RowActionMenu.vue";

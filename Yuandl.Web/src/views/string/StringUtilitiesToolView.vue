@@ -2,9 +2,7 @@
 
 import { formatHostError } from '@/api/bridge'
 import type { DropLoadOptions } from '@/directives/dropLoad'
-import { computed, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import {
   applyTransform,
   computeStatisticsFromLf,

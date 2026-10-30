@@ -14,8 +14,6 @@
  * 🔴 窗口按钮走既有 `native.windowAction` 桥接；状态由宿主 `window.state`
  *    事件推送（用户还能用 Win+↑ / 双击标题栏改变状态，前端无从感知）。
  */
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { useI18n } from "vue-i18n";
 import { hostApi } from "@/api/host";
 import { isHostAvailable } from "@/api/web";
 import { onHostEvent } from "@/api/bridge";

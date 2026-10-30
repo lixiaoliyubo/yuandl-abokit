@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive } from "vue";
-import { useI18n } from "vue-i18n";
 
 import {
   CopyDocument,
@@ -11,7 +9,6 @@ import {
 } from "@element-plus/icons-vue";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { formatHostError } from "@/api/bridge";
-import { useRouter } from "vue-router";
 import type { PortInfoDto } from "@/types/host";
 import RowActionMenu from "@/components/RowActionMenu.vue";
 defineOptions({ name: "debugging-port-manager" });

@@ -8,7 +8,6 @@
  * 未就绪 / 提取失败时渲染一个浅色占位块：图标是定宽方格，空着会让整行文字
  * 在图标到达的瞬间左移一下 —— 用占位块把行内布局先撑住。
  */
-import { computed } from 'vue'
 import { fileIcon } from '@/composables/useFileIcons'
 
 const props = withDefaults(

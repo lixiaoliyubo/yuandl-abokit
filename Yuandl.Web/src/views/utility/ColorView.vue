@@ -1,8 +1,6 @@
 <script setup lang="ts">
 
-import { computed, onMounted, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { Delete, Document, Download, Tickets } from '@element-plus/icons-vue'
 import { APP_TABLES, nowLocalIso } from '@/api/appData'
 import { dataStore } from '@/api/web'

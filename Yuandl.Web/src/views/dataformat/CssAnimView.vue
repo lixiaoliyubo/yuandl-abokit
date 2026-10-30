@@ -4,9 +4,7 @@
  * CSS 动画生成器 —— 纯前端：预设动效（淡入/滑入/缩放/旋转/弹跳/抖动/闪烁/翻转）
  * 参数可视化调整（时长/延迟/曲线/重复/方向/填充），实时预览 + 输出 @keyframes 与 animation 简写
  */
-import { ref, computed, watch } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import { CopyDocument, RefreshRight, VideoPlay } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-css-anim" });
 

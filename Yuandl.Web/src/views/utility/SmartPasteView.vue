@@ -11,10 +11,7 @@
  * 🔴 剪贴板只在这一页「点按钮」时读一次：不做 `window.focus` 轮询、不监听粘贴事件，
  *    否则用户切窗口时剪贴板里的密码也会被读进页面（并留在 DOM 里）。
  */
-import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
 
-import { useI18n } from 'vue-i18n'
 import { formatHostError } from '@/api/bridge'
 import { detectClipboard } from '@/utils/clipboardDetect'
 import type { ClipboardHit } from '@/utils/clipboardDetect'

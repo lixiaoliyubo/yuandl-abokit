@@ -6,9 +6,7 @@
  * 展示整表、并把「每个值是怎么来的」一并摊开 —— 换算工具最容易让人不信任的
  * 就是只给结果不给依据，所以表里固定带一列「依据」。
  */
-import { computed, reactive, ref } from 'vue'
 
-import { useI18n } from 'vue-i18n'
 import {
   DEFAULT_CSS_UNIT_CONTEXT,
   convertAllUnits,

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { HTTP_METHODS, methodColor, type ApiHistoryEntry } from '@/utils/apiClient/model'
 import { formatBytes, formatDuration } from '@/utils/apiClient/response'
