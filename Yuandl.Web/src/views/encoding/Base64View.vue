@@ -4,8 +4,8 @@ import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import { CopyDocument, Delete } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, readBase64, copyText } from '@/api/web'
 defineOptions({ name: "encoding-base64" });
 
 /**
@@ -30,7 +30,7 @@ const input = ref('')
 const imageBase64 = ref('')
 const imageMime = ref('image/png')
 
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
 /** 输入规模（字符数 / 估算字节数），给用户一个体量感知 */
 const inputChars = computed(() => input.value.length)
@@ -167,16 +167,16 @@ async function doImageToBase64(): Promise<void> {
   }
 
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.base64.pickImage'),
       filter: t('pages.base64.pickFilter'),
     })
 
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
 
-    const file = await hostApi.file.readBase64(picked.paths[0])
+    const file = await readBase64(picked.items[0])
     input.value = file.base64
     imageMime.value = file.mimeType
     imageBase64.value = file.base64
@@ -196,11 +196,7 @@ async function doCopy(): Promise<void> {
 
   try {
     // 优先走原生剪贴板（不受页面可见性/焦点限制）；不在宿主中则回退浏览器 API
-    if (isDomainAvailable('native')) {
-      await hostApi.native.copyText(input.value)
-    } else {
-      await navigator.clipboard.writeText(input.value)
-    }
+    await copyText(input.value)
     ElMessage.success(t('pages.base64.copied'))
   } catch (error: unknown) {
     ElMessage.error(t('pages.base64.copyFailed', { msg: errorText(error) }))

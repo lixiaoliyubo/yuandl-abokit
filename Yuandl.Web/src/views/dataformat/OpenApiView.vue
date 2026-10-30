@@ -6,7 +6,6 @@ import { ElMessage } from 'element-plus'
 import yaml from 'js-yaml'
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { DropLoadOptions } from '@/directives/dropLoad'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   DEMO_OPENAPI_YAML,
   DEMO_SWAGGER_V2_JSON,
@@ -19,6 +18,7 @@ import {
 } from '@/utils/openapi'
 import { useI18n } from 'vue-i18n'
 import { CopyDocument, Delete, Document, Download, FolderOpened, MagicStick } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, readText, copyText as copyToClipboard } from '@/api/web'
 
 const { t } = useI18n()
 defineOptions({ name: "dataformat-openapi" });
@@ -36,8 +36,7 @@ defineOptions({ name: "dataformat-openapi" });
  * definitions → components、平铺 type → schema），本页只消费归一结果。
  */
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
 const source = ref(DEMO_OPENAPI_YAML)
 const doc = ref<OpenApiDocument | null>(null)
@@ -182,11 +181,7 @@ async function copyText(text: string, label: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.openApi.copiedSuffix', { p0: label }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.openApi.copyFailed', { p0: toMessage(cause) }))
@@ -211,14 +206,14 @@ function clearAll(): void {
 /** 打开文件。 */
 async function openFile(): Promise<void> {
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.openApi.selectDoc'),
       filter: t('pages.openApi.docFilter'),
     })
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
-    const read = await hostApi.file.readText(picked.paths[0])
+    const read = await readText(picked.items[0])
     source.value = read.text
     runParse()
   } catch (cause: unknown) {

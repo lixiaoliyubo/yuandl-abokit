@@ -5,7 +5,6 @@ import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   DEFAULT_PORTS_UI,
   DEMO_URLS,
@@ -19,6 +18,7 @@ import {
   type QueryPair,
 } from '@/utils/urlParser'
 import { CopyDocument, Delete, DocumentCopy, FolderOpened, Plus, Sort } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, readText, copyText as copyToClipboard, readClipboardText } from '@/api/web'
 defineOptions({ name: "utility-url-parser" });
 
 /**
@@ -35,8 +35,7 @@ defineOptions({ name: "utility-url-parser" });
  * 同时用原生 `URL` 复核并给出提示（notes），两类信息都在页面里可见。
  */
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 const { t, locale } = useI18n()
 
 const input = ref('')
@@ -128,11 +127,7 @@ async function copyText(text: string, label?: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.urlParser.copied', { label: label ?? t('pages.urlParser.contentLabel') }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.urlParser.copyFailed', { msg: toMessage(cause) }))
@@ -152,12 +147,7 @@ function loadDemo(value: string): void {
 async function pasteInput(): Promise<void> {
   try {
     let text = ''
-    if (nativeBridgeAvailable.value) {
-      const clip = await hostApi.native.readClipboardText()
-      text = clip.text ?? ''
-    } else {
-      text = await navigator.clipboard.readText()
-    }
+    text = await readClipboardText()
     if (!text.trim()) {
       ElMessage.info(t('pages.urlParser.clipboardEmpty'))
       return
@@ -171,14 +161,14 @@ async function pasteInput(): Promise<void> {
 /** 打开文件。 */
 async function openFile(): Promise<void> {
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.urlParser.pickTitle'),
       filter: pickFilter.value,
     })
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
-    const read = await hostApi.file.readText(picked.paths[0])
+    const read = await readText(picked.items[0])
     // 文件里通常一行一个 URL，取第一行有效内容
     const first = read.text
       .split(/\r?\n/)

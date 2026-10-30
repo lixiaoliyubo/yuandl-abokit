@@ -10,7 +10,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi, isHostAvailable } from '@/api/host'
+import { isHostAvailable } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import {
   DEFAULT_VITE_CONFIG,
@@ -21,6 +21,7 @@ import {
 } from '@/utils/viteConfigTemplate'
 import type { ViteChunkKey, ViteConfigOptions } from '@/utils/viteConfigTemplate'
 import { CopyDocument, Delete, DocumentChecked, Plus, RefreshLeft } from '@element-plus/icons-vue'
+import { pickSave, writeText, copyText } from '@/api/web'
 
 defineOptions({ name: 'utility-vite-config' })
 
@@ -95,7 +96,7 @@ function reset(): void {
 /** 复制生成结果 */
 async function copy(): Promise<void> {
   try {
-    await navigator.clipboard.writeText(code.value)
+    await copyText(code.value)
     ElMessage.success(t('pages.viteConfig.copied'))
   } catch (error) {
     ElMessage.error(
@@ -114,17 +115,17 @@ async function save(): Promise<void> {
   }
 
   try {
-    const picked = await hostApi.file.pickSave({
+    const picked = await pickSave({
       title: t('pages.viteConfig.saveTitle'),
       fileName: 'vite.config.ts',
       filter: t('pages.viteConfig.filterTs'),
     })
-    if (!picked?.path) {
+    if (!picked?.item) {
       return
     }
 
-    await hostApi.file.writeText(picked.path, code.value)
-    ElMessage.success(t('pages.viteConfig.saved', { path: picked.path }))
+    await writeText(picked.item, code.value)
+    ElMessage.success(t('pages.viteConfig.saved', { path: picked.item.path }))
   } catch (error) {
     ElMessage.error(
       t('pages.viteConfig.saveFailed', { msg: formatHostError(error) }),

@@ -3,8 +3,9 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, nowLocalIso } from '@/api/appData'
+import { copyText, dataStore, pickSave, readClipboardImage, readClipboardText, writeBase64, writeClipboardImage } from '@/api/web'
+import { isHostAvailable } from '@/api/web/fs'
 import { HostCallError, formatHostError } from '@/api/bridge'
 import type { ClipboardHistoryDto } from '@/types/host'
 import { Camera, Delete, DocumentChecked, Refresh } from '@element-plus/icons-vue'
@@ -42,13 +43,13 @@ function dataError(cause: unknown, messageKey: string): string {
  * 简化：文本自动轮询（500ms）；图片用「手动捕获」按钮（避免高频轮询截图的代价）。
  *
  * 🔴 持久化：落**远程库** `ClipboardHistory_Info`
- * （探测时库内有 140 行真实历史）。经宿主通用表桥接 `hostApi.data.*` 读写，
+ * （探测时库内有 140 行真实历史）。经宿主通用表桥接 `dataStore.*` 读写，
  * 不再使用浏览器 `localStorage`（远程库是唯一权威数据源）。
  * 历史上限 200 条沿用原语义：**保留最新 200 条，多出的最旧行同时从库里删掉**
  * （原实现是 `localStorage` 里 `slice(0, 200)`，库模式下必须显式删除才不会「删了又回来」）。
  */
 
-const nativeBridgeAvailable = isDomainAvailable('native')
+const nativeBridgeAvailable = isHostAvailable()
 
 /** 历史上限（沿用原实现） */
 const MAX_HISTORY = 200
@@ -147,7 +148,7 @@ watch(isImgListening, (value) => {
 async function loadHistory(): Promise<void> {
   loading.value = true
   try {
-    const rows = await hostApi.data.list<ClipboardHistoryDto>(APP_TABLES.clipboardHistory)
+    const rows = await dataStore.list<ClipboardHistoryDto>(APP_TABLES.clipboardHistory)
     histories.value = [...rows].sort((a, b) => b.id - a.id)
   } catch (cause: unknown) {
     histories.value = []
@@ -163,7 +164,7 @@ async function trimOverflow(): Promise<void> {
   const overflow = histories.value.slice(MAX_HISTORY)
   histories.value = histories.value.slice(0, MAX_HISTORY)
   try {
-    await hostApi.data.removeMany(
+    await dataStore.removeMany(
       APP_TABLES.clipboardHistory,
       overflow.map((h) => h.id),
     )
@@ -176,7 +177,7 @@ async function trimOverflow(): Promise<void> {
 async function addHistory(contentType: 'Text' | 'Image', content: string, imageData: string): Promise<void> {
   const createTime = nowLocalIso()
   try {
-    const id = await hostApi.data.insert(APP_TABLES.clipboardHistory, {
+    const id = await dataStore.insert(APP_TABLES.clipboardHistory, {
       contentType,
       content,
       imageData,
@@ -194,8 +195,7 @@ async function pollClipboard(): Promise<void> {
   if (!nativeBridgeAvailable || !isListening.value || polling) return
   polling = true
   try {
-    const r = await hostApi.native.readClipboardText()
-    const text = r.text ?? ''
+    const text = await readClipboardText()
     if (text && text !== lastText) {
       lastText = text
       lastImageBase64 = ''
@@ -213,8 +213,8 @@ async function pollImage(): Promise<void> {
   if (!nativeBridgeAvailable || !isImgListening.value || imgPolling) return
   imgPolling = true
   try {
-    const r = await hostApi.native.readClipboardImage()
-    const base64 = r.base64 ?? ''
+    const image = await readClipboardImage()
+    const base64 = image?.base64 ?? ''
     if (base64 && base64 !== lastImageBase64) {
       lastImageBase64 = base64
       lastText = ''
@@ -234,8 +234,8 @@ async function captureImage(): Promise<void> {
     return
   }
   try {
-    const r = await hostApi.native.readClipboardImage()
-    const base64 = r.base64 ?? ''
+    const image = await readClipboardImage()
+    const base64 = image?.base64 ?? ''
     if (!base64) {
       ElMessage.warning(t('pages.clipboardManager.noImage'))
       return
@@ -265,9 +265,9 @@ const filtered = computed(() => {
 async function copySelected(h: ClipboardHistoryDto): Promise<void> {
   try {
     if (h.contentType === 'Image' && h.imageData) {
-      await hostApi.native.writeClipboardImage(h.imageData)
+      await writeClipboardImage(h.imageData)
     } else {
-      await hostApi.native.copyText(h.content ?? '')
+      await copyText(h.content ?? '')
     }
     ElMessage.success(t('pages.clipboardManager.copied'))
   } catch (cause: unknown) {
@@ -278,7 +278,7 @@ async function copySelected(h: ClipboardHistoryDto): Promise<void> {
 /** 删除选中的。 */
 async function deleteSelected(h: ClipboardHistoryDto): Promise<void> {
   try {
-    await hostApi.data.remove(APP_TABLES.clipboardHistory, h.id)
+    await dataStore.remove(APP_TABLES.clipboardHistory, h.id)
     histories.value = histories.value.filter((x) => x.id !== h.id)
   } catch (cause: unknown) {
     ElMessage.error(dataError(cause, 'deleteFailed'))
@@ -307,7 +307,7 @@ async function clearAll(): Promise<void> {
 
   const ids = histories.value.map((h) => h.id)
   try {
-    await hostApi.data.removeMany(APP_TABLES.clipboardHistory, ids)
+    await dataStore.removeMany(APP_TABLES.clipboardHistory, ids)
     histories.value = []
     ElMessage.success(t('pages.clipboardManager.cleared'))
   } catch (cause: unknown) {
@@ -319,14 +319,14 @@ async function clearAll(): Promise<void> {
 async function saveImage(h: ClipboardHistoryDto): Promise<void> {
   if (!h.imageData) return
   try {
-    const pick = await hostApi.file.pickSave({
+    const pick = await pickSave({
       title: t('pages.clipboardManager.saveTitle'),
       fileName: t('pages.clipboardManager.saveFileName', { stamp: Date.now() }),
       filter: t('pages.clipboardManager.saveFilter'),
     })
-    if (pick.canceled || !pick.path) return
-    await hostApi.file.writeBase64(pick.path, h.imageData)
-    ElMessage.success(t('pages.clipboardManager.saved', { path: pick.path }))
+    if (pick.canceled || !pick.item) return
+    await writeBase64(pick.item, h.imageData)
+    ElMessage.success(t('pages.clipboardManager.saved', { path: pick.item.path }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.clipboardManager.saveFailed', { msg: errorText(cause) }))
   }

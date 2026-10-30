@@ -5,7 +5,6 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { DropLoadOptions } from '@/directives/dropLoad'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   DEFAULT_OPTIONS,
   DEMO_SQL,
@@ -18,6 +17,7 @@ import {
 } from '@/utils/sqlDialect'
 import { useI18n } from 'vue-i18n'
 import { CopyDocument, Delete, Document, FolderOpened, RefreshLeft } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, readText, copyText as copyToClipboard } from '@/api/web'
 
 const { t } = useI18n()
 defineOptions({ name: "dataformat-sql-dialect" });
@@ -33,8 +33,7 @@ defineOptions({ name: "dataformat-sql-dialect" });
  * 比给一个"看起来转换成功"的结果更负责。
  */
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
 const mode = ref<'dialect' | 'mongo'>('dialect')
 
@@ -72,11 +71,7 @@ async function copyText(text: string, label: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.sqlDialect.copiedSuffix', { p0: label }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.sqlDialect.copyFailed', { p0: toMessage(cause) }))
@@ -95,16 +90,16 @@ const dropsql: DropLoadOptions = {
 /** 打开 Sql 文件。 */
 async function openSqlFile(): Promise<void> {
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.sqlDialect.selectSqlFile'),
       filter: t('pages.sqlDialect.sqlFileFilter'),
     })
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
-    const read = await hostApi.file.readText(picked.paths[0])
+    const read = await readText(picked.items[0])
     sql.value = read.text
-    ElMessage.success(t('pages.sqlDialect.loaded', { p0: picked.paths[0] }))
+    ElMessage.success(t('pages.sqlDialect.loaded', { p0: picked.items[0] }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.sqlDialect.openFailed', { p0: toMessage(cause) }))
   }

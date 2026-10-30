@@ -13,7 +13,7 @@ import { computed, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi, isHostAvailable } from '@/api/host'
+import { isHostAvailable } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import {
   COMPOSE_PRESETS,
@@ -30,6 +30,7 @@ import type {
   ComposeService,
 } from '@/utils/composeTemplates'
 import { CopyDocument, Delete, DocumentChecked, RefreshLeft } from '@element-plus/icons-vue'
+import { pickSave, writeText, copyText } from '@/api/web'
 
 defineOptions({ name: 'utility-docker-compose' })
 
@@ -179,7 +180,7 @@ function reset(): void {
 /** 复制生成结果 */
 async function copy(): Promise<void> {
   try {
-    await navigator.clipboard.writeText(code.value)
+    await copyText(code.value)
     ElMessage.success(t('pages.dockerCompose.copied'))
   } catch (error: unknown) {
     ElMessage.error(
@@ -198,17 +199,17 @@ async function save(): Promise<void> {
   }
 
   try {
-    const picked = await hostApi.file.pickSave({
+    const picked = await pickSave({
       title: t('pages.dockerCompose.saveTitle'),
       fileName: 'docker-compose.yml',
       filter: t('pages.dockerCompose.filterYaml'),
     })
-    if (!picked?.path) {
+    if (!picked?.item) {
       return
     }
 
-    await hostApi.file.writeText(picked.path, code.value)
-    ElMessage.success(t('pages.dockerCompose.saved', { path: picked.path }))
+    await writeText(picked.item, code.value)
+    ElMessage.success(t('pages.dockerCompose.saved', { path: picked.item.path }))
   } catch (error: unknown) {
     ElMessage.error(
       t('pages.dockerCompose.saveFailed', { msg: formatHostError(error) }),

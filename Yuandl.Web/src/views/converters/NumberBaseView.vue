@@ -4,7 +4,6 @@ import { formatHostError } from '@/api/bridge'
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   ADVANCED_FORMATS,
   BINARY,
@@ -22,6 +21,7 @@ import {
   type NumberBaseFormat,
 } from '@/utils/numberBase'
 import { CopyDocument, Delete, DocumentCopy } from '@element-plus/icons-vue'
+import { copyText as copyToClipboard, readClipboardText } from '@/api/web'
 defineOptions({ name: "converters-number-base" });
 
 /**
@@ -59,7 +59,6 @@ const isFormatted = ref(true)
 const advancedMode = ref(false)
 const error = ref('')
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const { t } = useI18n()
 
 /** 转换为消息。 */
@@ -240,11 +239,7 @@ async function copyText(text: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.numberBase.copySucceeded'))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.numberBase.copyFailed', { msg: toMessage(cause) }))
@@ -254,9 +249,7 @@ async function copyText(text: string): Promise<void> {
 /** 粘贴到目标位置。 */
 async function pasteInto(key: BasicKey | 'input'): Promise<void> {
   try {
-    const text = nativeBridgeAvailable.value
-      ? (await hostApi.native.readClipboardText()).text
-      : await navigator.clipboard.readText()
+    const text = await readClipboardText()
 
     if (key === 'input') {
       advancedInput.value = text

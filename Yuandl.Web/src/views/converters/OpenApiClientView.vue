@@ -10,12 +10,12 @@ import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
 import { DEMO_OPENAPI_YAML, parseOpenApi } from '@/utils/openapi'
 import type { OpenApiDocument } from '@/utils/openapi'
 import { DEFAULT_CLIENT_OPTIONS, generateClient } from '@/utils/openApiClient'
 import { CopyDocument, Document, DocumentChecked, MagicStick } from '@element-plus/icons-vue'
+import { pickSave, writeText, copyText } from '@/api/web'
 
 defineOptions({ name: 'converters-openapi-client' })
 
@@ -89,7 +89,7 @@ async function copyCurrent(): Promise<void> {
   }
 
   try {
-    await hostApi.native.copyText(currentCode.value)
+    await copyText(currentCode.value)
     ElMessage.success(t('pages.openApiClient.copied'))
   } catch (error) {
     ElMessage.error(formatHostError(error))
@@ -109,17 +109,17 @@ async function saveCurrent(): Promise<void> {
 
   const suggested = activeTab.value === 'types' ? 'types.ts' : 'client.ts'
   try {
-    const picked = await hostApi.file.pickSave({
+    const picked = await pickSave({
       title: t('pages.openApiClient.saveTitle'),
       fileName: suggested,
       filter: t('pages.openApiClient.filterTs'),
     })
-    if (!picked?.path) {
+    if (!picked?.item) {
       return
     }
 
-    await hostApi.file.writeText(picked.path, currentCode.value)
-    ElMessage.success(t('pages.openApiClient.saved', { path: picked.path }))
+    await writeText(picked.item, currentCode.value)
+    ElMessage.success(t('pages.openApiClient.saved', { path: picked.item.path }))
   } catch (error) {
     ElMessage.error(formatHostError(error))
   }

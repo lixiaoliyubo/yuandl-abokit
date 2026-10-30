@@ -10,16 +10,16 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi } from '@/api/host'
-import { formatHostError, isDomainAvailable } from '@/api/bridge'
+import { formatHostError } from '@/api/bridge'
 import { buildDocx, parseMarkdown, statsOf, type MdBlock } from '@/utils/mdToDocx'
 import { Delete, Document, Download, FolderOpened } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, pickSave, readText, writeBase64 } from '@/api/web'
 
 defineOptions({ name: 'dataformat-md-to-docx' })
 
 const { t } = useI18n()
 
-const hostAvailable = computed(() => isDomainAvailable('file'))
+const hostAvailable = computed(() => supportsFileSystemAccess())
 const source = ref('')
 const exporting = ref(false)
 const font = ref('微软雅黑')
@@ -105,16 +105,16 @@ function clearAll(): void {
 /** 打开 Markdown 文件 */
 async function openFile(): Promise<void> {
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.mdToDocx.openTitle'),
       filter: t('pages.mdToDocx.filterMd'),
     })
-    const path = picked?.paths?.[0]
+    const path = picked?.items?.[0]
     if (!path) {
       return
     }
 
-    const result = await hostApi.file.readText(path)
+    const result = await readText(path)
     source.value = result.text ?? ''
   } catch (error) {
     ElMessage.error(formatHostError(error))
@@ -141,19 +141,19 @@ async function exportDocx(): Promise<void> {
       titleFromHeading: titleFromHeading.value,
     })
 
-    const picked = await hostApi.file.pickSave({
+    const picked = await pickSave({
       title: t('pages.mdToDocx.saveTitle'),
       fileName: 'document.docx',
       filter: t('pages.mdToDocx.filterDocx'),
     })
-    if (!picked?.path) {
+    if (!picked?.item) {
       return
     }
 
     // 大文件分块拼接会撑爆调用栈，这里一次性转 base64（docx 通常几十 KB）
     const base64 = toBase64(bytes)
-    await hostApi.file.writeBase64(picked.path, base64)
-    ElMessage.success(t('pages.mdToDocx.exported', { path: picked.path }))
+    await writeBase64(picked.item, base64)
+    ElMessage.success(t('pages.mdToDocx.exported', { path: picked.item.path }))
   } catch (error) {
     ElMessage.error(t('pages.mdToDocx.failed', { msg: formatHostError(error) }))
   } finally {

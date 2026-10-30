@@ -6,7 +6,6 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   ASYMMETRIC_ALGORITHMS,
   JWT_ALGORITHMS,
@@ -21,6 +20,7 @@ import {
   type ClaimCheck,
 } from '@/utils/jwt'
 import { CircleCheck, CopyDocument, Delete, DocumentCopy, FolderOpened, MagicStick } from '@element-plus/icons-vue'
+import { copyText as copyToClipboard, readClipboardText } from '@/api/web'
 defineOptions({ name: "encoding-jwt" });
 
 /**
@@ -38,7 +38,6 @@ defineOptions({ name: "encoding-jwt" });
  * 用来对照服务端会不会认）；RS/PS/ES 走 WebCrypto 原生实现（PEM 公钥或 JWK/JWKS）。
  */
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const { t, locale } = useI18n()
 const router = useRouter()
 
@@ -318,11 +317,7 @@ async function copyText(text: string, label: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.jwtVerify.copied', { label }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.jwtVerify.copyFailed', { msg: toMessage(cause) }))
@@ -333,12 +328,7 @@ async function copyText(text: string, label: string): Promise<void> {
 async function pasteToken(): Promise<void> {
   try {
     let text = ''
-    if (nativeBridgeAvailable.value) {
-      const clip = await hostApi.native.readClipboardText()
-      text = clip.text ?? ''
-    } else {
-      text = await navigator.clipboard.readText()
-    }
+    text = await readClipboardText()
     token.value = text.trim()
   } catch (cause: unknown) {
     ElMessage.error(t('pages.jwtVerify.readClipboardFailed', { msg: toMessage(cause) }))

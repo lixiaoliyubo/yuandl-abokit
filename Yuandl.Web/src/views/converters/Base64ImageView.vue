@@ -4,8 +4,8 @@ import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import { CopyDocument, Delete, DocumentChecked, FolderOpened } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, pickSave, readBase64, writeBase64, copyText as copyToClipboard, readClipboardImage } from '@/api/web'
 defineOptions({ name: "utility-base64-image" });
 
 /**
@@ -26,8 +26,7 @@ const { t } = useI18n()
  *   图片场景需要**图片尺寸、原始体积、压缩后体积、MIME 嗅探、DataURL 包裹**
  *   这些额外信息，混在文本编解码页里会把那个页面拖成四不像。
  */
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
 /** 当前方向：图片转 Base64 / Base64 转图片 */
 const direction = ref<'encode' | 'decode'>('encode')
@@ -43,11 +42,7 @@ async function copyText(text: string, label = 'Base64'): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.base64Image.copied', { label }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.base64Image.copyFailed', { msg: toMessage(cause) }))
@@ -160,23 +155,23 @@ async function pickImage(): Promise<void> {
     return
   }
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.base64Image.pickImageTitle'),
       filter: t('pages.base64Image.pickImageFilter'),
     })
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
-    const path = picked.paths[0]
-    const base64Result = await hostApi.file.readBase64(path)
+    const item = picked.items[0]
+    const base64Result = await readBase64(item)
     const binary = atob(base64Result.base64)
     const bytes = new Uint8Array(binary.length)
     for (let i = 0; i < binary.length; i++) {
       bytes[i] = binary.charCodeAt(i)
     }
-    const ext = path.split('.').pop()?.toLowerCase() ?? 'png'
+    const ext = item.path.split('.').pop()?.toLowerCase() ?? 'png'
     const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : `image/${ext === 'svg' ? 'svg+xml' : ext}`
-    await loadBlob(new Blob([bytes], { type: mime }), path.split(/[\\/]/).pop() ?? path)
+    await loadBlob(new Blob([bytes], { type: mime }), item.path.split(/[\\/]/).pop() ?? item.path)
   } catch (cause: unknown) {
     ElMessage.error(t('pages.base64Image.readFailed', { msg: toMessage(cause) }))
   }
@@ -300,41 +295,37 @@ async function saveDecoded(): Promise<void> {
   }
 
   try {
-    const picked = await hostApi.file.pickSave({
+    const picked = await pickSave({
       title: t('pages.base64Image.saveTitle'),
       filter: t('pages.base64Image.saveFilter'),
       fileName,
     })
-    if (picked.canceled || !picked.path) {
+    if (picked.canceled || !picked.item) {
       return
     }
     // writeBase64 只接受裸 Base64
     const pureBase64 = target.dataUrl.split(',')[1] ?? ''
-    await hostApi.file.writeBase64(picked.path, pureBase64)
-    ElMessage.success(t('pages.base64Image.saved', { path: picked.path }))
+    await writeBase64(picked.item, pureBase64)
+    ElMessage.success(t('pages.base64Image.saved', { path: picked.item.path }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.base64Image.saveFailed', { msg: toMessage(cause) }))
   }
 }
 
-/** 从剪贴板读图（宿主内走 native.readClipboardImage 才有；否则提示） */
+/** 从剪贴板读图（能力层：宿主 native / 浏览器 navigator.clipboard 统一入口） */
 async function pasteImageFromClipboard(): Promise<void> {
   try {
-    if (!navigator.clipboard?.read) {
-      ElMessage.warning(t('pages.base64Image.clipboardUnsupported'))
+    const image = await readClipboardImage()
+    if (!image) {
+      ElMessage.warning(t('pages.base64Image.clipboardEmpty'))
       return
     }
-    const items = await navigator.clipboard.read()
-    for (const item of items) {
-      // 🔴 用 `mime` 而不是 `t` 作变量名 —— `t` 已被 useI18n() 占用（遮蔽会导致翻译失效）
-      const mime = item.types.find((x) => x.startsWith('image/'))
-      if (mime) {
-        const blob = await item.getType(mime)
-        await loadBlob(blob, 'clipboard')
-        return
-      }
+    const binary = atob(image.base64)
+    const bytes = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i)
     }
-    ElMessage.warning(t('pages.base64Image.clipboardEmpty'))
+    await loadBlob(new Blob([bytes], { type: image.mimeType }), 'clipboard')
   } catch (cause: unknown) {
     ElMessage.warning(t('pages.base64Image.clipboardFailed', { msg: toMessage(cause) }))
   }

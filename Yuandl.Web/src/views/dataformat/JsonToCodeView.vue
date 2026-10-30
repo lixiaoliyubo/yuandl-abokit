@@ -5,7 +5,6 @@ import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { CodeLanguage } from '@/utils/codeLanguages'
 import {
@@ -18,6 +17,7 @@ import {
 } from '@/utils/jsonToCode'
 import SqlToEntityPanel from '@/components/entity/SqlToEntityPanel.vue'
 import { CopyDocument, Delete, Document, DocumentChecked, DocumentCopy, FolderOpened, Switch } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, pickSave, readText, writeText, copyText as copyToClipboard, readClipboardText } from '@/api/web'
 defineOptions({ name: "converters-json-to-code" });
 
 /**
@@ -49,8 +49,7 @@ const input = ref('')
 const output = ref('')
 const error = ref('')
 
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 const hasInput = computed(() => input.value.trim().length > 0)
 const hasOutput = computed(() => output.value.length > 0)
 
@@ -115,11 +114,7 @@ async function copyText(text: string, label: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.jsonToCode.copyDone', { label }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.jsonToCode.copyFailed', { msg: toMessage(cause) }))
@@ -129,9 +124,7 @@ async function copyText(text: string, label: string): Promise<void> {
 /** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
-    input.value = nativeBridgeAvailable.value
-      ? (await hostApi.native.readClipboardText()).text
-      : await navigator.clipboard.readText()
+    input.value = await readClipboardText()
   } catch (cause: unknown) {
     ElMessage.error(t('pages.jsonToCode.pasteFailed', { msg: toMessage(cause) }))
   }
@@ -145,7 +138,7 @@ async function openFile(): Promise<void> {
   }
 
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.jsonToCode.pickFileTitle'),
       // 原生过滤器格式是「显示名|模式|显示名|模式」—— 竖线由视图拼，
       // 词条本身绝不能带竖线（vue-i18n 拿它当复数分隔符）。
@@ -154,11 +147,11 @@ async function openFile(): Promise<void> {
         `${t('pages.jsonToCode.pickFilterAll')}|*.*`,
       ].join('|'),
     })
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
 
-    const file = await hostApi.file.readText(picked.paths[0])
+    const file = await readText(picked.items[0])
     input.value = file.text
     ElMessage.success(t('pages.jsonToCode.readOk', { path: file.path }))
   } catch (cause: unknown) {
@@ -179,7 +172,7 @@ async function saveOutput(): Promise<void> {
 
   try {
     const info = currentLanguage.value
-    const picked = await hostApi.file.pickSave({
+    const picked = await pickSave({
       title: t('pages.jsonToCode.saveTitle'),
       // 同上：过滤器显示名走词条，竖线由视图拼
       filter: [
@@ -188,11 +181,11 @@ async function saveOutput(): Promise<void> {
       ].join('|'),
       fileName: `${className.value}${info.extension}`,
     })
-    if (picked.canceled || !picked.path) {
+    if (picked.canceled || !picked.item) {
       return
     }
 
-    const written = await hostApi.file.writeText(picked.path, output.value)
+    const written = await writeText(picked.item, output.value)
     ElMessage.success(t('pages.jsonToCode.savedOk', { path: written.path }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.jsonToCode.saveFailed', { msg: toMessage(cause) }))

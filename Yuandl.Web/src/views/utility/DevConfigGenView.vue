@@ -14,7 +14,7 @@ import { computed, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi, isHostAvailable } from '@/api/host'
+import { isHostAvailable } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import {
   DEFAULT_EDITOR_CONFIG,
@@ -32,6 +32,7 @@ import type {
   GitignoreStack,
 } from '@/utils/devConfigTemplates'
 import { CopyDocument, DocumentChecked } from '@element-plus/icons-vue'
+import { pickSave, writeText, copyText } from '@/api/web'
 
 defineOptions({ name: 'utility-dev-config-gen' })
 
@@ -90,7 +91,7 @@ function issueText(issue: DevConfigIssue): string {
 /** 复制生成结果 */
 async function copy(): Promise<void> {
   try {
-    await navigator.clipboard.writeText(output.value)
+    await copyText(output.value)
     ElMessage.success(t('pages.devConfigGen.copied'))
   } catch (error: unknown) {
     ElMessage.error(
@@ -111,7 +112,7 @@ async function save(): Promise<void> {
   const isGitignore = active.value === 'gitignore'
 
   try {
-    const picked = await hostApi.file.pickSave({
+    const picked = await pickSave({
       title: t(
         isGitignore
           ? 'pages.devConfigGen.saveTitleGitignore'
@@ -120,12 +121,12 @@ async function save(): Promise<void> {
       fileName: isGitignore ? '.gitignore' : '.editorconfig',
       filter: t('pages.devConfigGen.filterAll'),
     })
-    if (!picked?.path) {
+    if (!picked?.item) {
       return
     }
 
-    await hostApi.file.writeText(picked.path, output.value)
-    ElMessage.success(t('pages.devConfigGen.saved', { path: picked.path }))
+    await writeText(picked.item, output.value)
+    ElMessage.success(t('pages.devConfigGen.saved', { path: picked.item.path }))
   } catch (error: unknown) {
     ElMessage.error(
       t('pages.devConfigGen.saveFailed', { msg: formatHostError(error) }),

@@ -6,7 +6,6 @@ import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { CodeLanguage } from '@/utils/codeLanguages'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   DEFAULT_JSON_TO_XML,
   DEFAULT_XML_TO_JSON,
@@ -16,6 +15,7 @@ import {
 } from '@/utils/xmlJson'
 import { useI18n } from 'vue-i18n'
 import { CopyDocument, Delete, Document, DocumentCopy, FolderOpened } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, readText, copyText, readClipboardText } from '@/api/web'
 
 const { t } = useI18n()
 defineOptions({ name: "converters-xml-json" });
@@ -64,8 +64,7 @@ const outputTitle = computed(() => (direction.value === 'xml-to-json' ? t('pages
 const hasInput = computed(() => input.value.trim().length > 0)
 const hasOutput = computed(() => output.value.length > 0)
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
 /** 转换为消息。 */
 function toMessage(cause: unknown): string {
@@ -141,11 +140,7 @@ async function copyOutput(): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(output.value)
-    } else {
-      await navigator.clipboard.writeText(output.value)
-    }
+    await copyText(output.value)
     ElMessage.success(t('pages.xmlJson.copied'))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.xmlJson.copyFailed', { p0: toMessage(cause) }))
@@ -155,9 +150,7 @@ async function copyOutput(): Promise<void> {
 /** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
-    input.value = nativeBridgeAvailable.value
-      ? (await hostApi.native.readClipboardText()).text
-      : await navigator.clipboard.readText()
+    input.value = await readClipboardText()
   } catch (cause: unknown) {
     ElMessage.error(t('pages.xmlJson.pasteFailed', { p0: toMessage(cause) }))
   }
@@ -170,14 +163,14 @@ async function openFile(): Promise<void> {
     return
   }
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.xmlJson.selectFile'),
       filter: t('pages.xmlJson.fileFilter'),
     })
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
-    const file = await hostApi.file.readText(picked.paths[0])
+    const file = await readText(picked.items[0])
     input.value = file.text
     ElMessage.success(t('pages.xmlJson.readDone', { p0: file.path }))
   } catch (cause: unknown) {

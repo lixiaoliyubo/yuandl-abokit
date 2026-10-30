@@ -7,7 +7,6 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { CodeLanguage } from '@/utils/codeLanguages'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   CSV_DEMO,
   DEFAULT_CSV_BUILD,
@@ -19,6 +18,7 @@ import {
   type CsvWarning,
 } from '@/utils/csvJson'
 import { CopyDocument, Delete, Document, DocumentChecked, DocumentCopy, FolderOpened } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, pickSave, readText, writeText, copyText, readClipboardText } from '@/api/web'
 defineOptions({ name: "converters-csv-json" });
 
 /**
@@ -68,8 +68,7 @@ const hasInput = computed(() => input.value.trim().length > 0)
 const hasOutput = computed(() => output.value.length > 0)
 const stats = ref<{ rows: number; columns: number }>({ rows: 0, columns: 0 })
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
 /** 转换为消息。 */
 function toMessage(cause: unknown): string {
@@ -163,11 +162,7 @@ async function copyOutput(): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(output.value)
-    } else {
-      await navigator.clipboard.writeText(output.value)
-    }
+    await copyText(output.value)
     ElMessage.success(t('pages.csvJson.copied'))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.csvJson.copyFailed', { msg: toMessage(cause) }))
@@ -177,9 +172,7 @@ async function copyOutput(): Promise<void> {
 /** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
-    input.value = nativeBridgeAvailable.value
-      ? (await hostApi.native.readClipboardText()).text
-      : await navigator.clipboard.readText()
+    input.value = await readClipboardText()
   } catch (cause: unknown) {
     ElMessage.error(t('pages.csvJson.pasteFailed', { msg: toMessage(cause) }))
   }
@@ -192,7 +185,7 @@ async function openFile(): Promise<void> {
     return
   }
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.csvJson.pickOpenTitle'),
       filter: [
         t('pages.csvJson.filterCsvJsonDesc'),
@@ -201,10 +194,10 @@ async function openFile(): Promise<void> {
         t('pages.csvJson.filterAllPattern'),
       ].join('|'),
     })
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
-    const file = await hostApi.file.readText(picked.paths[0])
+    const file = await readText(picked.items[0])
     input.value = file.text
     ElMessage.success(t('pages.csvJson.readOk', { path: file.path }))
   } catch (cause: unknown) {
@@ -223,7 +216,7 @@ async function saveOutput(): Promise<void> {
   }
   const isCsv = direction.value === 'json-to-csv'
   try {
-    const picked = await hostApi.file.pickSave({
+    const picked = await pickSave({
       title: t('pages.csvJson.pickSaveTitle'),
       filter: isCsv
         ? [
@@ -240,10 +233,10 @@ async function saveOutput(): Promise<void> {
         ].join('|'),
       fileName: isCsv ? 'data.csv' : 'data.json',
     })
-    if (picked.canceled || !picked.path) {
+    if (picked.canceled || !picked.item) {
       return
     }
-    const written = await hostApi.file.writeText(picked.path, output.value)
+    const written = await writeText(picked.item, output.value)
     ElMessage.success(t('pages.csvJson.saved', { path: written.path }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.csvJson.saveFailed', { msg: toMessage(cause) }))

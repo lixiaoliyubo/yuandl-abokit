@@ -5,7 +5,6 @@ import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import { ENCODINGS } from '@/utils/encoding'
 import {
   DEMO_BATCH,
@@ -15,6 +14,7 @@ import {
   type DetectResult,
 } from '@/utils/encodingDetect'
 import { CopyDocument, Delete, Document, DocumentCopy, FolderOpened } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, readText, copyText as copyToClipboard, readClipboardText } from '@/api/web'
 defineOptions({ name: "encoding-detect" });
 
 /**
@@ -29,8 +29,7 @@ defineOptions({ name: "encoding-detect" });
  * 判定逻辑全在 `utils/encodingDetect.ts`，页面只负责收集、展示、应用还原。
  */
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 const { t } = useI18n()
 
 const input = ref('')
@@ -49,11 +48,7 @@ async function copyText(text: string, label?: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.encodingDetect.copied', { label: label ?? t('pages.encodingDetect.contentLabel') }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.encodingDetect.copyFailed', { msg: toMessage(cause) }))
@@ -116,12 +111,7 @@ function loadDemo(): void {
 async function pasteInput(): Promise<void> {
   try {
     let text = ''
-    if (nativeBridgeAvailable.value) {
-      const clip = await hostApi.native.readClipboardText()
-      text = clip.text ?? ''
-    } else {
-      text = await navigator.clipboard.readText()
-    }
+    text = await readClipboardText()
     if (!text.trim()) {
       ElMessage.info(t('pages.encodingDetect.clipboardEmpty'))
       return
@@ -135,17 +125,17 @@ async function pasteInput(): Promise<void> {
 /** 打开文件。 */
 async function openFile(): Promise<void> {
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.encodingDetect.pickTitle'),
       filter: pickFilter.value,
     })
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
-    const read = await hostApi.file.readText(picked.paths[0])
+    const read = await readText(picked.items[0])
     input.value = read.text
     ElMessage.success(
-      t('pages.encodingDetect.loadedFile', { path: picked.paths[0], encoding: read.encoding }),
+      t('pages.encodingDetect.loadedFile', { path: picked.items[0], encoding: read.encoding }),
     )
   } catch (cause: unknown) {
     ElMessage.error(t('pages.encodingDetect.openFailed', { msg: toMessage(cause) }))

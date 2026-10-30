@@ -5,9 +5,9 @@ import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import { formatXml, type XmlIndentMode } from '@/utils/format'
 import { CopyDocument, Delete, DocumentCopy, FolderOpened, Top } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, readText, copyText, readClipboardText } from '@/api/web'
 defineOptions({ name: "dataformat-xml" });
 
 /**
@@ -41,7 +41,7 @@ const error = ref('')
 const indent = ref<XmlIndentMode>('two')
 const newLineOnAttributes = ref(false)
 
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
 // 输入或选项变化即重新格式化
 watch([input, indent, newLineOnAttributes], runFormat)
@@ -73,11 +73,7 @@ async function copyOutput(): Promise<void> {
   }
 
   try {
-    if (isDomainAvailable('native')) {
-      await hostApi.native.copyText(output.value)
-    } else {
-      await navigator.clipboard.writeText(output.value)
-    }
+    await copyText(output.value)
     ElMessage.success(t('pages.xmlFormat.copied'))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.xmlFormat.copyFailed', { msg: formatHostError(cause) }))
@@ -87,12 +83,7 @@ async function copyOutput(): Promise<void> {
 /** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
-    if (isDomainAvailable('native')) {
-      const result = await hostApi.native.readClipboardText()
-      input.value = result.text
-    } else {
-      input.value = await navigator.clipboard.readText()
-    }
+    input.value = await readClipboardText()
   } catch (cause: unknown) {
     ElMessage.error(t('pages.xmlFormat.pasteFailed', { msg: formatHostError(cause) }))
   }
@@ -106,7 +97,7 @@ async function openFile(): Promise<void> {
   }
 
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.xmlFormat.pickTitle'),
       // 🔴 filter 串里的 `|` 必须在这里拼 —— 词条值里直接写 `|` 会被
       //    vue-i18n 当成复数分隔符，整条消息被截断成第一段。
@@ -118,11 +109,11 @@ async function openFile(): Promise<void> {
       ].join('|'),
     })
 
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
 
-    const file = await hostApi.file.readText(picked.paths[0])
+    const file = await readText(picked.items[0])
     input.value = file.text
     ElMessage.success(t('pages.xmlFormat.readOk', { path: file.path }))
   } catch (cause: unknown) {

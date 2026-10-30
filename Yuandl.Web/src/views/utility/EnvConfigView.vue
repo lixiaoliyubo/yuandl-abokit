@@ -10,7 +10,7 @@
 import { computed, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi, isHostAvailable } from '@/api/host'
+import { isHostAvailable } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import {
   ENV_NAMES,
@@ -23,6 +23,7 @@ import {
 } from '@/utils/envConfigTemplate'
 import type { EnvInjectMode, EnvName, EnvVariable } from '@/utils/envConfigTemplate'
 import { CopyDocument, Delete, DocumentChecked, Plus, RefreshLeft } from '@element-plus/icons-vue'
+import { pickSave, writeText, copyText } from '@/api/web'
 
 defineOptions({ name: 'utility-env-config' })
 
@@ -129,7 +130,7 @@ function issueText(code: string, index: number): string {
 /** 复制当前页签 */
 async function copyCurrent(): Promise<void> {
   try {
-    await navigator.clipboard.writeText(currentTab.value.code)
+    await copyText(currentTab.value.code)
     ElMessage.success(t('pages.envConfig.copied'))
   } catch (error) {
     ElMessage.error(
@@ -148,17 +149,17 @@ async function saveCurrent(): Promise<void> {
   }
 
   try {
-    const picked = await hostApi.file.pickSave({
+    const picked = await pickSave({
       title: t('pages.envConfig.saveTitle'),
       fileName: currentTab.value.file,
       filter: t('pages.envConfig.filterAny'),
     })
-    if (!picked?.path) {
+    if (!picked?.item) {
       return
     }
 
-    await hostApi.file.writeText(picked.path, currentTab.value.code)
-    ElMessage.success(t('pages.envConfig.saved', { path: picked.path }))
+    await writeText(picked.item, currentTab.value.code)
+    ElMessage.success(t('pages.envConfig.saved', { path: picked.item.path }))
   } catch (error) {
     ElMessage.error(t('pages.envConfig.saveFailed', { msg: formatHostError(error) }))
   }

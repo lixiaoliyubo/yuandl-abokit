@@ -4,7 +4,6 @@ import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   analyzeHtml,
   formatHtml,
@@ -14,6 +13,7 @@ import {
   type HtmlIssueKind,
 } from '@/utils/htmlFormat'
 import { CopyDocument, Delete, DocumentCopy, FolderOpened, Top } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, readText, copyText, readClipboardText } from '@/api/web'
 defineOptions({ name: "dataformat-html" });
 
 /**
@@ -46,7 +46,7 @@ const reindentEmbedded = ref(true)
 /** 校验问题（输入变化即重算；只读展示，不阻断格式化）。 */
 const issues = ref<HtmlIssue[]>([])
 
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
 /** 一条问题 → 一行可读文案（词条渲染；标签名属于数据，直接拼接）。 */
 const issueText = (issue: HtmlIssue): string => {
@@ -112,11 +112,7 @@ async function copyOutput(): Promise<void> {
   }
 
   try {
-    if (isDomainAvailable('native')) {
-      await hostApi.native.copyText(output.value)
-    } else {
-      await navigator.clipboard.writeText(output.value)
-    }
+    await copyText(output.value)
     ElMessage.success(t('pages.htmlFormat.copied'))
   } catch {
     ElMessage.error(t('pages.htmlFormat.copyFailed'))
@@ -126,12 +122,7 @@ async function copyOutput(): Promise<void> {
 /** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
-    if (isDomainAvailable('native')) {
-      const result = await hostApi.native.readClipboardText()
-      input.value = result.text
-    } else {
-      input.value = await navigator.clipboard.readText()
-    }
+    input.value = await readClipboardText()
   } catch {
     ElMessage.error(t('pages.htmlFormat.pasteFailed'))
   }
@@ -145,7 +136,7 @@ async function openFile(): Promise<void> {
   }
 
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.htmlFormat.pickTitle'),
       // 🔴 `|` 必须在这里拼 —— 词条值里直接写 `|` 会被 vue-i18n 当成复数分隔符
       filter: [
@@ -156,11 +147,11 @@ async function openFile(): Promise<void> {
       ].join('|'),
     })
 
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
 
-    const file = await hostApi.file.readText(picked.paths[0])
+    const file = await readText(picked.items[0])
     input.value = file.text
     ElMessage.success(t('pages.htmlFormat.readOk', { path: file.path }))
   } catch {

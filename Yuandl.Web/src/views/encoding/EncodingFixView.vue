@@ -4,7 +4,6 @@ import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   addBom,
   decodeBytes,
@@ -28,6 +27,7 @@ import {
   type LineEndingKind,
 } from '@/utils/lineEnding'
 import { Check, CopyDocument, Delete, Document, Plus } from '@element-plus/icons-vue'
+import { copyText as copyToClipboard } from '@/api/web'
 defineOptions({ name: "encoding-fix" });
 
 /**
@@ -44,7 +44,6 @@ defineOptions({ name: "encoding-fix" });
  */
 const { t } = useI18n()
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 
 const activeTab = ref<'repair' | 'convert' | 'bom' | 'hex' | 'newline'>('repair')
 const error = ref('')
@@ -93,11 +92,7 @@ async function copyText(text: string, label: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.encodingFix.copied', { label }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.encodingFix.copyFailed', { msg: toMessage(cause) }))

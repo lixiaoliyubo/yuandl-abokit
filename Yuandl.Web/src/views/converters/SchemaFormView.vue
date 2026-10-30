@@ -10,13 +10,13 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import type { FormInstance } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import type { JsonSchema } from '@/utils/jsonSchema'
 import { DEMO_SCHEMA } from '@/utils/jsonSchema'
 import { buildModel, schemaToForm } from '@/utils/schemaToForm'
 import type { FormConfig, FormFieldConfig, FormMessages } from '@/utils/schemaToForm'
 import { CircleCheck, CopyDocument, Document, MagicStick, RefreshLeft } from '@element-plus/icons-vue'
+import { copyText } from '@/api/web'
 
 defineOptions({ name: 'converters-schema-form' })
 
@@ -122,7 +122,7 @@ async function copyConfig(): Promise<void> {
   }
 
   try {
-    await hostApi.native.copyText(configText.value)
+    await copyText(configText.value)
     ElMessage.success(t('pages.schemaForm.copied'))
   } catch (error) {
     ElMessage.error(formatHostError(error))

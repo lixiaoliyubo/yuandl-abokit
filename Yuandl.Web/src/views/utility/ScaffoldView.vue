@@ -4,7 +4,6 @@ import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   ENV_GROUPS,
   IGNORE_GROUPS,
@@ -14,6 +13,7 @@ import {
   countRules,
 } from '@/utils/scaffold'
 import { CopyDocument, Delete, DocumentChecked, Select } from '@element-plus/icons-vue'
+import { pickSave, writeText, copyText as copyToClipboard } from '@/api/web'
 defineOptions({ name: "utility-scaffold" });
 
 /**
@@ -24,7 +24,6 @@ defineOptions({ name: "utility-scaffold" });
  *
  * 保存走宿主 `file.saveText`（有"另存为"对话框），浏览器降级为下载 Blob。
  */
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const { t } = useI18n()
 
 const activeTab = ref<'gitignore' | 'env'>('gitignore')
@@ -51,11 +50,7 @@ async function copyText(text: string, label?: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(
       t('pages.scaffold.copied', { label: label ?? t('pages.scaffold.contentLabel') }),
     )
@@ -64,37 +59,25 @@ async function copyText(text: string, label?: string): Promise<void> {
   }
 }
 
-/** 保存文本文件：宿主有保存对话框就走宿主，否则下载 */
+/** 保存文本文件：宿主/浏览器统一走能力层（无 FSA 浏览器自动降级为下载）。 */
 async function saveText(content: string, fileName: string): Promise<void> {
   if (!content) {
     return
   }
-  if (nativeBridgeAvailable.value) {
-    try {
-      const picked = await hostApi.file.pickSave({
-        title: t('pages.scaffold.saveTitle'),
-        filter: pickFilter.value,
-        fileName,
-      })
-      if (picked.canceled || !picked.path) {
-        return
-      }
-      const written = await hostApi.file.writeText(picked.path, content)
-      ElMessage.success(t('pages.scaffold.saved', { path: written.path }))
-      return
-    } catch (cause: unknown) {
-      ElMessage.error(t('pages.scaffold.saveFailed', { msg: toMessage(cause) }))
+  try {
+    const picked = await pickSave({
+      title: t('pages.scaffold.saveTitle'),
+      filter: pickFilter.value,
+      fileName,
+    })
+    if (picked.canceled || !picked.item) {
       return
     }
+    await writeText(picked.item, content)
+    ElMessage.success(t('pages.scaffold.saved', { path: picked.item.path }))
+  } catch (cause: unknown) {
+    ElMessage.error(t('pages.scaffold.saveFailed', { msg: toMessage(cause) }))
   }
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  link.click()
-  URL.revokeObjectURL(url)
-  ElMessage.success(t('pages.scaffold.downloaded', { fileName }))
 }
 
 /* -------------------------------------------------------------------------- */

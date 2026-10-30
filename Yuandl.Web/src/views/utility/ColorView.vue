@@ -4,8 +4,8 @@ import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { Delete, Document, Download, Tickets } from '@element-plus/icons-vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import { APP_TABLES, nowLocalIso } from '@/api/appData'
+import { dataStore } from '@/api/web'
 import { HostCallError, formatHostError } from '@/api/bridge'
 import type { ColorInfoDto } from '@/types/host'
 import { NAMED_COLORS } from '@/utils/colorData'
@@ -47,7 +47,6 @@ function dataError(cause: unknown, messageKey: string): string {
   return t(`pages.color.${messageKey}`, { msg: detail })
 }
 
-const nativeBridgeAvailable = isDomainAvailable('native')
 
 // 141 个命名颜色 → DataColor（运行时由 colorToModel 计算）
 const allColors: DataColor[] = NAMED_COLORS.map((c) => colorToModel(c.hex, c.name, false)!).filter(Boolean)
@@ -111,9 +110,8 @@ const nameRow = computed(() => {
 
 /** 从远程库加载收藏（旧 `ReloadFollow`） */
 async function loadFavorites(): Promise<void> {
-  if (!nativeBridgeAvailable) return
   try {
-    const rows = await hostApi.data.list<ColorInfoDto>(APP_TABLES.color)
+    const rows = await dataStore.list<ColorInfoDto>(APP_TABLES.color)
     favoriteRows.value = [...rows].sort((a, b) => a.id - b.id)
   } catch (cause: unknown) {
     favoriteRows.value = []
@@ -123,19 +121,14 @@ async function loadFavorites(): Promise<void> {
 
 /** 收藏/取消收藏（已存在则删、否则插入） */
 async function toggleFollow(hex: string): Promise<void> {
-  if (!nativeBridgeAvailable) {
-    ElMessage.warning(t('pages.color.bridgeUnavailable'))
-    return
-  }
-
   const row = favoriteRows.value.find((r) => r.colorCode === hex)
   try {
     if (row) {
-      await hostApi.data.remove(APP_TABLES.color, row.id)
+      await dataStore.remove(APP_TABLES.color, row.id)
       favoriteRows.value = favoriteRows.value.filter((r) => r.id !== row.id)
     } else {
       const createTime = nowLocalIso()
-      const id = await hostApi.data.insert(APP_TABLES.color, { colorCode: hex, createTime })
+      const id = await dataStore.insert(APP_TABLES.color, { colorCode: hex, createTime })
       favoriteRows.value = [...favoriteRows.value, { id, colorCode: hex, createTime }]
     }
   } catch (cause: unknown) {

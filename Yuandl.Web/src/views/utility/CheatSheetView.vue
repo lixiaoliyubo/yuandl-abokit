@@ -5,7 +5,6 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   CONTENT_TYPES,
   STATUS_CODE_GROUPS,
@@ -13,6 +12,7 @@ import {
   matchesKeyword,
 } from '@/utils/cheatSheet'
 import { MIME_TYPES } from '@/utils/mimeType'
+import { copyText as copyToClipboard } from '@/api/web'
 defineOptions({ name: "utility-cheat-sheet" });
 
 /**
@@ -42,7 +42,6 @@ if (route.query.tab === 'mime') {
   activeTab.value = 'mime'
 }
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 
 /** 英文态（英文文案普遍比中文长，行内栅格要另给一套列宽） */
 const isEn = computed(() => locale.value === 'en-US')
@@ -116,11 +115,7 @@ async function copyText(text: string, label: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.cheatSheet.copied', { label }))
   } catch (cause: unknown) {
     ElMessage.error(

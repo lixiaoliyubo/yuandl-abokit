@@ -8,8 +8,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
+import { copyText as copyToClipboard, dataStore } from '@/api/web'
 import type { AiPromptDto } from '@/types/host'
 import { CopyDocument, Delete, DocumentChecked, EditPen, MagicStick } from '@element-plus/icons-vue'
 import RowActionMenu from '@/components/RowActionMenu.vue'
@@ -90,7 +90,7 @@ function extractPlaceholders(content: string): string[] {
 async function load(): Promise<void> {
   loading.value = true
   try {
-    rows.value = await hostApi.data.list<AiPromptDto>(TABLE)
+    rows.value = await dataStore.list<AiPromptDto>(TABLE)
   } catch (error) {
     ElMessage.error(t('pages.aiPromptLibrary.loadFailed', { msg: formatHostError(error) }))
   } finally {
@@ -150,9 +150,9 @@ async function save(): Promise<void> {
     }
 
     if (editingId.value) {
-      await hostApi.data.update(TABLE, { id: editingId.value, ...payload })
+      await dataStore.update(TABLE, { id: editingId.value, ...payload })
     } else {
-      await hostApi.data.insert(TABLE, { ...payload, useCount: 0, lastUsedTime: null })
+      await dataStore.insert(TABLE, { ...payload, useCount: 0, lastUsedTime: null })
     }
 
     editorVisible.value = false
@@ -182,7 +182,7 @@ async function remove(row: AiPromptDto): Promise<void> {
   }
 
   try {
-    await hostApi.data.remove(TABLE, row.id)
+    await dataStore.remove(TABLE, row.id)
     ElMessage.success(t('pages.aiPromptLibrary.deleted'))
     await load()
   } catch (error) {
@@ -232,9 +232,9 @@ async function confirmFill(): Promise<void> {
 /** 复制并累计使用次数 */
 async function copyText(row: AiPromptDto, text: string): Promise<void> {
   try {
-    await hostApi.native.copyText(text)
+    await copyToClipboard(text)
     const nextCount = row.useCount + 1
-    await hostApi.data.update(TABLE, {
+    await dataStore.update(TABLE, {
       id: row.id,
       useCount: nextCount,
       lastUsedTime: new Date().toISOString(),

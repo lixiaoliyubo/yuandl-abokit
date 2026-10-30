@@ -5,7 +5,6 @@ import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   DEMO_DATA,
   DEMO_SCHEMA,
@@ -16,6 +15,7 @@ import {
 } from '@/utils/jsonSchema'
 import { useI18n } from 'vue-i18n'
 import { CircleCheck, CopyDocument, Document, DocumentCopy, MagicStick } from '@element-plus/icons-vue'
+import { copyText as copyToClipboard, readClipboardText } from '@/api/web'
 
 const { t } = useI18n()
 defineOptions({ name: "converters-json-schema" });
@@ -34,7 +34,6 @@ defineOptions({ name: "converters-json-schema" });
  *   · enum 推断只在「同类标量且重复出现」时启用，避免把唯一值烘成枚举。
  */
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 
 const mode = ref<'generate' | 'validate'>('generate')
 
@@ -133,11 +132,7 @@ async function copyText(text: string, label = t('pages.jsonSchema.content')): Pr
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.jsonSchema.copiedSuffix', { p0: label }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.jsonSchema.copyFailed', { p0: toMessage(cause) }))
@@ -165,12 +160,7 @@ function formatJson(target: 'data' | 'schema' | 'validateSchema' | 'validateData
 async function pasteInto(target: 'data' | 'validateData'): Promise<void> {
   try {
     let text = ''
-    if (nativeBridgeAvailable.value) {
-      const clip = await hostApi.native.readClipboardText()
-      text = clip.text ?? ''
-    } else {
-      text = await navigator.clipboard.readText()
-    }
+    text = await readClipboardText()
     if (!text.trim()) {
       ElMessage.info(t('pages.jsonSchema.clipboardEmpty'))
       return

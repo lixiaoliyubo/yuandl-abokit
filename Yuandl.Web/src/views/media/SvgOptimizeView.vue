@@ -14,14 +14,14 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { squarify } from '@/utils/treemap'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import { CopyDocument, DocumentChecked } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickSave, writeText, copyText } from '@/api/web'
 
 defineOptions({ name: 'mediaing-svg-optimize' })
 
 const { t } = useI18n()
 
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
 /* ---- 输入 ---- */
 const source = ref('')
@@ -138,7 +138,7 @@ async function onDrop(event: DragEvent): Promise<void> {
 /** 复制结果 */
 async function copyOutput(): Promise<void> {
   try {
-    await navigator.clipboard.writeText(output.value)
+    await copyText(output.value)
     ElMessage.success(t('pages.svgOptimize.copied'))
   } catch (error) {
     ElMessage.error(t('pages.svgOptimize.copyFailed', { msg: error instanceof Error ? error.message : String(error) }))
@@ -152,7 +152,7 @@ async function saveOutput(): Promise<void> {
     return
   }
   try {
-    const picked = await hostApi.file.pickSave({
+    const picked = await pickSave({
       title: t('pages.svgOptimize.pickSaveTitle'),
       filter: [
         t('pages.svgOptimize.filterSvgDesc'),
@@ -162,8 +162,8 @@ async function saveOutput(): Promise<void> {
       ].join('|'),
       fileName: 'optimized.svg',
     })
-    if (picked.canceled || !picked.path) return
-    const written = await hostApi.file.writeText(picked.path, output.value)
+    if (picked.canceled || !picked.item) return
+    const written = await writeText(picked.item, output.value)
     ElMessage.success(t('pages.svgOptimize.savedFile', { path: written.path }))
   } catch (error) {
     ElMessage.error(t('pages.svgOptimize.saveFailed', { msg: error instanceof Error ? error.message : String(error) }))

@@ -4,7 +4,6 @@ import { formatHostError } from '@/api/bridge'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import TotpPanel from '@/components/crypto/TotpPanel.vue'
 import {
   checkHashes,
@@ -16,6 +15,7 @@ import {
   type HashResult,
 } from '@/utils/hash'
 import { CopyDocument, Delete, DocumentCopy, FolderOpened } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, readText, readBase64, copyText, readClipboardText } from '@/api/web'
 defineOptions({ name: "utility-hash" });
 
 /**
@@ -29,8 +29,7 @@ const { t } = useI18n()
 
 const activeTab = ref('hash')
 
-const nativeBridgeAvailable = isDomainAvailable('native')
-const fileBridgeAvailable = isDomainAvailable('file')
+const fileBridgeAvailable = supportsFileSystemAccess()
 
 /** 可写入的两个目标字段。 */
 type TargetField = 'input' | 'secretKey'
@@ -109,12 +108,7 @@ function fieldLabel(field: TargetField): string {
 /** 粘贴到目标位置。 */
 async function pasteTo(field: TargetField): Promise<void> {
   try {
-    if (nativeBridgeAvailable) {
-      const r = await hostApi.native.readClipboardText()
-      setField(field, r.text)
-    } else {
-      setField(field, await navigator.clipboard.readText())
-    }
+    setField(field, await readClipboardText())
   } catch (cause: unknown) {
     ElMessage.error(
       t('pages.hashGenerator.pasteFailed', {
@@ -136,15 +130,15 @@ async function openFileTo(field: TargetField): Promise<void> {
   }
 
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.hashGenerator.pickFileTitle'),
       filter: fileFilter.value,
     })
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
 
-    const file = await hostApi.file.readText(picked.paths[0])
+    const file = await readText(picked.items[0])
     setField(field, file.text)
     ElMessage.success(
       t('pages.hashGenerator.readDone', { field: fieldLabel(field), path: file.path }),
@@ -163,11 +157,7 @@ async function copy(text: string): Promise<void> {
   if (!text) return
   try {
     // 与全工程一致走宿主桥接（`navigator.clipboard` 在宿主里还受文档焦点限制）
-    if (nativeBridgeAvailable) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyText(text)
     ElMessage.success(t('pages.hashGenerator.copied'))
   } catch (cause: unknown) {
     ElMessage.error(
@@ -247,14 +237,14 @@ async function openFileForBytes(): Promise<void> {
     return
   }
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.hashGenerator.pickFileBytesTitle'),
       filter: allFilesFilter.value,
     })
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
-    const base64 = await hostApi.file.readBase64(picked.paths[0])
+    const base64 = await readBase64(picked.items[0])
     const binary = atob(base64.base64)
     const bytes = new Uint8Array(binary.length)
     for (let i = 0; i < binary.length; i++) {
@@ -262,11 +252,11 @@ async function openFileForBytes(): Promise<void> {
     }
     byteResult.value = await computeByteHashes(bytes)
     hashSource.value = t('pages.hashGenerator.sourceFile', {
-      path: picked.paths[0],
+      path: picked.items[0],
       size: formatSize(bytes.length),
       bytes: bytes.length,
     })
-    ElMessage.success(t('pages.hashGenerator.byteCalcDone', { path: picked.paths[0] }))
+    ElMessage.success(t('pages.hashGenerator.byteCalcDone', { path: picked.items[0] }))
   } catch (cause: unknown) {
     ElMessage.error(
       t('pages.hashGenerator.fileHashFailed', {

@@ -5,9 +5,9 @@ import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import { diffText, toUnifiedDiff, type DiffLine, type DiffRange } from '@/utils/textDiff'
 import { CopyDocument, Delete, DocumentCopy, FolderOpened } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, readText, copyText as copyToClipboard, readClipboardText } from '@/api/web'
 defineOptions({ name: "string-text-diff" });
 
 /**
@@ -76,8 +76,7 @@ function segments(text: string, ranges: DiffRange[]): { text: string; hit: boole
   return out
 }
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
 /**
  * 原生文件对话框的 filter。
@@ -95,11 +94,7 @@ async function copyText(text: string, label: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.textDiff.copied', { label }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.textDiff.copyFailed', { msg: formatHostError(cause) }))
@@ -109,9 +104,7 @@ async function copyText(text: string, label: string): Promise<void> {
 /** 粘贴到目标位置。 */
 async function pasteInto(side: 'left' | 'right'): Promise<void> {
   try {
-    const text = nativeBridgeAvailable.value
-      ? (await hostApi.native.readClipboardText()).text
-      : await navigator.clipboard.readText()
+    const text = await readClipboardText()
     if (side === 'left') {
       leftText.value = text
     } else {
@@ -129,14 +122,14 @@ async function openInto(side: 'left' | 'right'): Promise<void> {
     return
   }
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.textDiff.pickTitle'),
       filter: pickFilter.value,
     })
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
-    const file = await hostApi.file.readText(picked.paths[0])
+    const file = await readText(picked.items[0])
     if (side === 'left') {
       leftText.value = file.text
     } else {

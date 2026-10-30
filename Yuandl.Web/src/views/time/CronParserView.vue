@@ -4,11 +4,11 @@ import { formatHostError } from '@/api/bridge'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import { parseCron, type CronErrorCode, type CronLocale } from '@/utils/cronExpression'
 import { cronErrorMessage } from '@/components/cron/cronMessages'
 import CronBuilderPanel from '@/components/cron/CronBuilderPanel.vue'
 import { CopyDocument, Delete, DocumentCopy } from '@element-plus/icons-vue'
+import { copyText as copyToClipboard, readClipboardText } from '@/api/web'
 defineOptions({ name: "encoding-cron" });
 
 /**
@@ -70,7 +70,6 @@ const error = ref('')
 /** 失败分类（决定标题用哪句词条）；成功时为 null */
 const errorCode = ref<CronErrorCode | null>(null)
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const hasExpression = computed(() => cronExpression.value.length > 0)
 const hasDescription = computed(() => description.value.length > 0)
 const hasOutput = computed(() => output.value.length > 0)
@@ -122,11 +121,7 @@ async function copyText(text: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.cronParser.copied'))
   } catch (cause: unknown) {
     ElMessage.error(
@@ -140,9 +135,7 @@ async function copyText(text: string): Promise<void> {
 /** 粘贴表达式。 */
 async function pasteExpression(): Promise<void> {
   try {
-    cronExpression.value = nativeBridgeAvailable.value
-      ? (await hostApi.native.readClipboardText()).text
-      : await navigator.clipboard.readText()
+    cronExpression.value = await readClipboardText()
   } catch (cause: unknown) {
     ElMessage.error(
       t('pages.cronParser.pasteFailed', {

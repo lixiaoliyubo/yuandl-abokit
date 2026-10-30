@@ -6,7 +6,6 @@ import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   JSONPATH_DEMO_JSON,
   JSONPATH_SAMPLES,
@@ -16,6 +15,7 @@ import {
   type JsonPathHit,
 } from '@/utils/jsonPath'
 import { CopyDocument, Delete, Document, DocumentCopy, FolderOpened } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, readText, copyText as copyToClipboard, readClipboardText } from '@/api/web'
 defineOptions({ name: "dataformat-json-path" });
 
 /**
@@ -47,8 +47,7 @@ const hits = ref<JsonPathHit[]>([])
 const error = ref('')
 const selectedIndex = ref(-1)
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 const hasInput = computed(() => input.value.trim().length > 0)
 
 /** 输入框占位符：提示文案走词条，示例 JSON 是数据（作为具名参数插值） */
@@ -111,11 +110,7 @@ async function copyText(text: string, label: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.jsonPath.copyDone', { label }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.jsonPath.copyFailed', {
@@ -127,9 +122,7 @@ async function copyText(text: string, label: string): Promise<void> {
 /** 粘贴 JSON。 */
 async function pasteJson(): Promise<void> {
   try {
-    input.value = nativeBridgeAvailable.value
-      ? (await hostApi.native.readClipboardText()).text
-      : await navigator.clipboard.readText()
+    input.value = await readClipboardText()
   } catch (cause: unknown) {
     ElMessage.error(t('pages.jsonPath.pasteFailed', {
       msg: formatHostError(cause),
@@ -144,7 +137,7 @@ async function openFile(): Promise<void> {
     return
   }
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.jsonPath.pickFileTitle'),
       // 原生过滤器格式是「显示名|模式|显示名|模式」—— 竖线由视图拼，
       // 词条本身绝不能带竖线（vue-i18n 拿它当复数分隔符）。
@@ -153,10 +146,10 @@ async function openFile(): Promise<void> {
         `${t('pages.jsonPath.pickFilterAll')}|*.*`,
       ].join('|'),
     })
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
-    const file = await hostApi.file.readText(picked.paths[0])
+    const file = await readText(picked.items[0])
     input.value = file.text
     ElMessage.success(t('pages.jsonPath.readOk', { path: file.path }))
   } catch (cause: unknown) {

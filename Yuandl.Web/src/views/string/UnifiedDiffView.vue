@@ -3,7 +3,6 @@
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   applyPatch,
   createPatch,
@@ -16,6 +15,7 @@ import {
   type PatchProblem,
 } from '@/utils/patch'
 import { CopyDocument, Delete, Document, DocumentChecked, FolderOpened } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, pickSave, readText, writeText, copyText as copyToClipboard } from '@/api/web'
 defineOptions({ name: "string-patch" });
 
 /**
@@ -38,7 +38,7 @@ type TabKey = 'create' | 'apply' | 'inspect' | 'reverse'
 const { t } = useI18n()
 
 const activeTab = ref<TabKey>('create')
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
 /* -------------------------------------------------------------------------- */
 /* Tab 1：生成                                                                 */
@@ -74,7 +74,7 @@ async function copyText(text: string, labelKey: string): Promise<void> {
     return
   }
   try {
-    await navigator.clipboard.writeText(text)
+    await copyToClipboard(text)
     ElMessage.success(t('pages.unifiedDiff.copied', { label: t(labelKey) }))
   } catch {
     ElMessage.error(t('pages.unifiedDiff.copyFailed'))
@@ -215,12 +215,12 @@ async function openInto(target: 'left' | 'right' | 'source' | 'patch' | 'inspect
   }
   loading.value = true
   try {
-    const picked = await hostApi.file.pickOpen({ title: t('pages.unifiedDiff.pickTitle'), filter: openFilter.value })
-    const path = picked.canceled ? null : picked.paths[0]
-    if (!path) {
+    const picked = await pickOpen({ title: t('pages.unifiedDiff.pickTitle'), filter: openFilter.value })
+    const item = picked.canceled ? null : picked.items[0]
+    if (!item) {
       return
     }
-    const content = await hostApi.file.readText(path)
+    const content = await readText(item)
     if (typeof content.text !== 'string') {
       ElMessage.error(t('pages.unifiedDiff.readFailed'))
       return
@@ -232,7 +232,7 @@ async function openInto(target: 'left' | 'right' | 'source' | 'patch' | 'inspect
     else if (target === 'inspect') inspectText.value = content.text
     else reverseSource.value = content.text
     ElMessage.success(t('pages.unifiedDiff.loaded', {
-      file: path.split(/[\\/]/).pop() ?? '',
+      file: item.path.split(/[\\/]/).pop() ?? '',
       encoding: content.encoding,
     }))
   } catch (error) {
@@ -253,15 +253,15 @@ async function saveText(text: string, defaultName: string): Promise<void> {
     return
   }
   try {
-    const target = await hostApi.file.pickSave({
+    const target = await pickSave({
       title: t('pages.unifiedDiff.saveTitle'),
       filter: saveFilter.value,
       fileName: defaultName,
     })
-    if (target.canceled || !target.path) {
+    if (target.canceled || !target.item) {
       return
     }
-    const result = await hostApi.file.writeText(target.path, text)
+    const result = await writeText(target.item, text)
     ElMessage.success(t('pages.unifiedDiff.saved', { size: result.length }))
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : t('pages.unifiedDiff.saveFailed'))

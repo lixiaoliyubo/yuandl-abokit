@@ -4,7 +4,6 @@ import { formatHostError } from '@/api/bridge'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import CodeEditor from '@/components/CodeEditor.vue'
 import {
   REQUEST_DEMO,
@@ -16,6 +15,7 @@ import {
   toCurl,
 } from '@/utils/httpMessage'
 import { CopyDocument, Delete, Document, DocumentCopy } from '@element-plus/icons-vue'
+import { copyText as copyToClipboard, readClipboardText } from '@/api/web'
 defineOptions({ name: "debugging-http-message" });
 
 /**
@@ -31,7 +31,6 @@ defineOptions({ name: "debugging-http-message" });
  */
 const { t } = useI18n()
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 
 /** 转换为消息。 */
 function toMessage(cause: unknown): string {
@@ -44,11 +43,7 @@ async function copyText(text: string, label: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.httpMessage.copied', { label }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.httpMessage.copyFailed', { msg: toMessage(cause) }))
@@ -113,9 +108,7 @@ function clearAll(): void {
 /** 从剪贴板粘贴 */
 async function pasteRaw(): Promise<void> {
   try {
-    const text = nativeBridgeAvailable.value
-      ? (await hostApi.native.readClipboardText()).text
-      : await navigator.clipboard.readText()
+    const text = await readClipboardText()
     rawInput.value = text
   } catch (cause: unknown) {
     ElMessage.error(t('pages.httpMessage.pasteFailed', { msg: toMessage(cause) }))

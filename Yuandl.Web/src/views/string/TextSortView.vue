@@ -6,7 +6,6 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   DEFAULT_OPTIONS,
   DEMO_TEXT,
@@ -24,6 +23,7 @@ import {
   type SortMode,
 } from '@/utils/textSort'
 import { CopyDocument, Delete, Document, DocumentChecked, DocumentCopy, FolderOpened, RefreshLeft } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, pickSave, readText, writeText, copyText as copyToClipboard, readClipboardText } from '@/api/web'
 defineOptions({ name: "utility-text-sort" });
 
 /**
@@ -41,8 +41,7 @@ defineOptions({ name: "utility-text-sort" });
  * 这类操作都是纯计算，光标动一下就出结果的交互比点按钮更顺手。
  */
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
 const { t } = useI18n()
 
@@ -65,11 +64,7 @@ async function copyText(text: string, label: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.textSort.copied', { label }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.textSort.copyFailed', { msg: toMessage(cause) }))
@@ -148,12 +143,7 @@ function clearAll(): void {
 async function pasteInput(): Promise<void> {
   try {
     let text = ''
-    if (nativeBridgeAvailable.value) {
-      const clip = await hostApi.native.readClipboardText()
-      text = clip.text ?? ''
-    } else {
-      text = await navigator.clipboard.readText()
-    }
+    text = await readClipboardText()
     if (!text) {
       ElMessage.info(t('pages.textSort.clipboardEmpty'))
       return
@@ -168,7 +158,7 @@ async function pasteInput(): Promise<void> {
 /** 打开文件。 */
 async function openFile(): Promise<void> {
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.textSort.pickOpenTitle'),
       // 🔴 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
       //    → 词条里拆成不含 `|` 的短句，这里再拼回去。
@@ -179,12 +169,12 @@ async function openFile(): Promise<void> {
         t('pages.textSort.filterAllPattern'),
       ].join('|'),
     })
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
-    const read = await hostApi.file.readText(picked.paths[0])
+    const read = await readText(picked.items[0])
     input.value = read.text
-    ElMessage.success(t('pages.textSort.fileLoaded', { path: picked.paths[0] }))
+    ElMessage.success(t('pages.textSort.fileLoaded', { path: picked.items[0] }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.textSort.openFileFailed', { msg: toMessage(cause) }))
   }
@@ -193,7 +183,7 @@ async function openFile(): Promise<void> {
 /** 保存输出。 */
 async function saveOutput(): Promise<void> {
   try {
-    const target = await hostApi.file.pickSave({
+    const target = await pickSave({
       title: t('pages.textSort.pickSaveTitle'),
       filter: [
         t('pages.textSort.filterPlainTextDesc'),
@@ -201,11 +191,11 @@ async function saveOutput(): Promise<void> {
       ].join('|'),
       fileName: 'result.txt',
     })
-    if (target.canceled || !target.path) {
+    if (target.canceled || !target.item) {
       return
     }
-    await hostApi.file.writeText(target.path, output.value)
-    ElMessage.success(t('pages.textSort.savedTo', { path: target.path }))
+    await writeText(target.item, output.value)
+    ElMessage.success(t('pages.textSort.savedTo', { path: target.item.path }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.textSort.saveFailed', { msg: toMessage(cause) }))
   }

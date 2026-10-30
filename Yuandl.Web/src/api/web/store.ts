@@ -14,24 +14,23 @@ import type { AppTableName } from '@/types/host'
  */
 
 const DB_NAME = 'YuandlWebTools'
-const DB_VERSION = 1
 
-/** 打开（或按需建 store）。store 在 onupgradeneeded 里创建，缺表时升版本补建。 */
+/**
+ * 打开（或按需建 store）。
+ *
+ * 🔴 打开**不带版本号**：硬编码版本会在「第一张表建库后、后续表升版本」的
+ *    第二次起全部撞 `VersionError`（现存版本 > 请求版本）。缺表统一走
+ *    {@link openDbWithCreate} 升版本补建，且补建必须**串行** —— 并发升版本
+ *    时后到的请求拿到的是旧版本号，同样炸 `VersionError`。
+ */
 function openDb(table: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION)
-
-    request.onupgradeneeded = () => {
-      const db = request.result
-      if (!db.objectStoreNames.contains(table)) {
-        db.createObjectStore(table, { keyPath: 'id', autoIncrement: true })
-      }
-    }
+    const request = indexedDB.open(DB_NAME)
 
     request.onsuccess = () => {
       const db = request.result
       if (!db.objectStoreNames.contains(table)) {
-        // 建库之后才第一次见到这张表：关掉、升版本重建
+        // 建库之后才第一次见到这张表：关掉、升版本补建
         db.close()
         void openDbWithCreate(table).then(resolve, reject)
         return
@@ -43,24 +42,29 @@ function openDb(table: string): Promise<IDBDatabase> {
   })
 }
 
-/** 升版本补建缺失的 store。 */
+/** 升版本补建缺失的 store（串行队列：并发缺表时按序升版本）。 */
+let upgradeChain: Promise<unknown> = Promise.resolve()
 function openDbWithCreate(table: string): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const probe = indexedDB.open(DB_NAME)
-    probe.onsuccess = () => {
-      const next = probe.result.version + 1
-      probe.result.close()
-      const request = indexedDB.open(DB_NAME, next)
-      request.onupgradeneeded = () => {
-        if (!request.result.objectStoreNames.contains(table)) {
-          request.result.createObjectStore(table, { keyPath: 'id', autoIncrement: true })
+  const run = (): Promise<IDBDatabase> =>
+    new Promise((resolve, reject) => {
+      const probe = indexedDB.open(DB_NAME)
+      probe.onsuccess = () => {
+        const next = probe.result.version + 1
+        probe.result.close()
+        const request = indexedDB.open(DB_NAME, next)
+        request.onupgradeneeded = () => {
+          if (!request.result.objectStoreNames.contains(table)) {
+            request.result.createObjectStore(table, { keyPath: 'id', autoIncrement: true })
+          }
         }
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error ?? new Error(`IndexedDB 升级失败: ${table}`))
       }
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error ?? new Error(`IndexedDB 升级失败: ${table}`))
-    }
-    probe.onerror = () => reject(probe.error ?? new Error('IndexedDB 探测失败'))
-  })
+      probe.onerror = () => reject(probe.error ?? new Error('IndexedDB 探测失败'))
+    })
+  const result = upgradeChain.then(run, run)
+  upgradeChain = result.catch(() => undefined)
+  return result
 }
 
 /** 在单个 store 上跑一段事务。 */

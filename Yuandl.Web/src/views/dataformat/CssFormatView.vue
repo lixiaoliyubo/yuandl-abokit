@@ -6,9 +6,9 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import { formatCss, packAdvCss, packCss } from '@/utils/cssFormat'
 import { CopyDocument, Delete, Document, DocumentCopy, FolderOpened, MagicStick, Top } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, readText, copyText, readClipboardText } from '@/api/web'
 defineOptions({ name: "dataformat-css" });
 
 /**
@@ -34,8 +34,7 @@ const removeComments = ref(false)
 const toLowerCase = ref(true)
 const horizontal = ref(false)
 
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 const hasInput = computed(() => cssText.value.trim().length > 0)
 const hasOutput = computed(() => output.value.length > 0)
 
@@ -99,11 +98,7 @@ async function copyOutput(): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(output.value)
-    } else {
-      await navigator.clipboard.writeText(output.value)
-    }
+    await copyText(output.value)
     ElMessage.success(t('pages.cssFormat.copied'))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.cssFormat.copyFailed', { msg: toMessage(cause) }))
@@ -113,9 +108,7 @@ async function copyOutput(): Promise<void> {
 /** 粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
-    cssText.value = nativeBridgeAvailable.value
-      ? (await hostApi.native.readClipboardText()).text
-      : await navigator.clipboard.readText()
+    cssText.value = await readClipboardText()
   } catch (cause: unknown) {
     ElMessage.error(t('pages.cssFormat.pasteFailed', { msg: toMessage(cause) }))
   }
@@ -129,14 +122,14 @@ async function openFile(): Promise<void> {
   }
 
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.cssFormat.pickTitle'),
       filter: pickFilter.value,
     })
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
-    const file = await hostApi.file.readText(picked.paths[0])
+    const file = await readText(picked.items[0])
     cssText.value = file.text
     ElMessage.success(t('pages.cssFormat.readOk', { path: file.path }))
   } catch (cause: unknown) {

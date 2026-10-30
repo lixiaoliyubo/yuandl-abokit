@@ -10,16 +10,16 @@ import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import { buildWorkflow } from '@/utils/ghActionsTemplates'
 import type { PackageManager, WorkflowOptions, WorkflowTemplate } from '@/utils/ghActionsTemplates'
 import { CopyDocument, DocumentChecked } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickSave, writeText, copyText } from '@/api/web'
 
 defineOptions({ name: 'utility-gh-actions' })
 
 const { t } = useI18n()
 
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
 /** 各模板的默认运行时版本（切换模板时自动带出，避免出现空版本号） */
 const DEFAULT_VERSIONS: Record<WorkflowTemplate, string> = {
@@ -81,7 +81,7 @@ watch(template, (value) => {
 /** 复制 YAML */
 async function copyYaml(): Promise<void> {
   try {
-    await navigator.clipboard.writeText(yaml.value)
+    await copyText(yaml.value)
     ElMessage.success(t('pages.ghActions.copied'))
   } catch (error) {
     ElMessage.error(t('pages.ghActions.copyFailed', { msg: error instanceof Error ? error.message : String(error) }))
@@ -95,7 +95,7 @@ async function saveYaml(): Promise<void> {
     return
   }
   try {
-    const picked = await hostApi.file.pickSave({
+    const picked = await pickSave({
       title: t('pages.ghActions.pickSaveTitle'),
       filter: [
         t('pages.ghActions.filterYamlDesc'),
@@ -105,8 +105,8 @@ async function saveYaml(): Promise<void> {
       ].join('|'),
       fileName: fileName.value,
     })
-    if (picked.canceled || !picked.path) return
-    const written = await hostApi.file.writeText(picked.path, yaml.value)
+    if (picked.canceled || !picked.item) return
+    const written = await writeText(picked.item, yaml.value)
     ElMessage.success(t('pages.ghActions.saved', { path: written.path }))
   } catch (error) {
     ElMessage.error(t('pages.ghActions.saveFailed', { msg: error instanceof Error ? error.message : String(error) }))

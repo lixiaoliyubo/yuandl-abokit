@@ -46,7 +46,6 @@ const zh = {
   saveFilter: "所有文件 (*.*)\\|*.*",
   saved: "已保存 {path}",
   saveFailed: "保存失败：{msg}",
-  clipboardUnsupported: "当前环境不支持读取剪贴板图片，请直接 Ctrl+V 粘贴",
   clipboardEmpty: "剪贴板里没有图片",
   clipboardFailed: "读取剪贴板失败，请直接 Ctrl+V 粘贴：{msg}",
 } as const
@@ -89,7 +88,6 @@ const en: PageMessages<typeof zh> = {
   saveFilter: "All files (*.*)\\|*.*",
   saved: "Saved {path}",
   saveFailed: "Save failed: {msg}",
-  clipboardUnsupported: "This environment cannot read images from the clipboard; press Ctrl+V to paste instead",
   clipboardEmpty: "There is no image in the clipboard",
   clipboardFailed: "Failed to read the clipboard; press Ctrl+V to paste instead: {msg}",
 }

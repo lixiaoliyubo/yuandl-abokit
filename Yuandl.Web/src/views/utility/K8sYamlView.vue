@@ -12,14 +12,14 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import { CopyDocument, DocumentChecked } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickSave, writeText, copyText } from '@/api/web'
 
 defineOptions({ name: 'utility-k8s-yaml' })
 
 const { t } = useI18n()
 
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
 /** 可生成的资源类型 */
 const KINDS = ['Deployment', 'Service', 'Ingress', 'ConfigMap'] as const
@@ -186,7 +186,7 @@ const issues = computed<Issue[]>(() => {
 /** 复制 YAML */
 async function copyYaml(): Promise<void> {
   try {
-    await navigator.clipboard.writeText(yaml.value)
+    await copyText(yaml.value)
     ElMessage.success(t('pages.k8sYaml.copied'))
   } catch (error) {
     ElMessage.error(t('pages.k8sYaml.copyFailed', { msg: error instanceof Error ? error.message : String(error) }))
@@ -200,7 +200,7 @@ async function saveYaml(): Promise<void> {
     return
   }
   try {
-    const picked = await hostApi.file.pickSave({
+    const picked = await pickSave({
       title: t('pages.k8sYaml.pickSaveTitle'),
       filter: [
         t('pages.k8sYaml.filterYamlDesc'),
@@ -210,8 +210,8 @@ async function saveYaml(): Promise<void> {
       ].join('|'),
       fileName: `${name.value.trim() || 'app'}.yml`,
     })
-    if (picked.canceled || !picked.path) return
-    const written = await hostApi.file.writeText(picked.path, yaml.value)
+    if (picked.canceled || !picked.item) return
+    const written = await writeText(picked.item, yaml.value)
     ElMessage.success(t('pages.k8sYaml.saved', { path: written.path }))
   } catch (error) {
     ElMessage.error(t('pages.k8sYaml.saveFailed', { msg: error instanceof Error ? error.message : String(error) }))

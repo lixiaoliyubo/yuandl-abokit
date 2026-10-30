@@ -11,10 +11,11 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi, isHostAvailable } from '@/api/host'
+import { isHostAvailable } from '@/api/host'
 import { buildSprite } from '@/utils/svgSprite'
 import type { SvgIconError, SvgIconInput } from '@/utils/svgSprite'
 import { CopyDocument, Delete, DocumentChecked, FolderOpened } from '@element-plus/icons-vue'
+import { pickOpen, pickSave, readText, writeText, copyText } from '@/api/web'
 
 defineOptions({ name: 'mediaing-svg-sprite' })
 
@@ -163,18 +164,18 @@ async function chooseFiles(): Promise<void> {
 
   importing.value = true
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.svgSprite.addFiles'),
       filter: t('pages.svgSprite.filterSvg'),
       multiselect: true,
     })
 
     const items: SvgIconInput[] = []
-    for (const path of picked?.paths ?? []) {
-      const name = path.split(/[\\/]/).pop() ?? path
+    for (const item of picked?.items ?? []) {
+      const name = item.path.split(/[\\/]/).pop() ?? item.path
       try {
-        const file = await hostApi.file.readText(path)
-        items.push({ name, source: file.text ?? '' })
+        const file = await readText(item)
+        items.push({ name, source: file.text })
       } catch (error) {
         ElMessage.error(`${name}: ${error instanceof Error ? error.message : String(error)}`)
       }
@@ -219,7 +220,7 @@ async function copyOutput(): Promise<void> {
     return
   }
   try {
-    await navigator.clipboard.writeText(output.value)
+    await copyText(output.value)
     ElMessage.success(t('pages.svgSprite.copied'))
   } catch (error) {
     ElMessage.error(
@@ -239,17 +240,17 @@ async function saveOutput(): Promise<void> {
 
   const isVue = format.value === 'vue'
   try {
-    const picked = await hostApi.file.pickSave({
+    const picked = await pickSave({
       title: t('pages.svgSprite.saveTitle'),
       fileName: isVue ? 'SpriteIcon.vue' : 'sprite.html',
       filter: isVue ? t('pages.svgSprite.filterVue') : t('pages.svgSprite.filterHtml'),
     })
-    if (!picked?.path) {
+    if (!picked?.item) {
       return
     }
 
-    await hostApi.file.writeText(picked.path, output.value)
-    ElMessage.success(t('pages.svgSprite.saved', { path: picked.path }))
+    await writeText(picked.item, output.value)
+    ElMessage.success(t('pages.svgSprite.saved', { path: picked.item.path }))
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : String(error))
   }

@@ -6,7 +6,6 @@ import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   DEFAULT_OPTIONS,
   DEMO_CSV,
@@ -21,6 +20,7 @@ import {
   type MdTableOptions,
 } from '@/utils/mdTable'
 import { CopyDocument, Delete, Document, DocumentChecked, DocumentCopy, FolderOpened } from '@element-plus/icons-vue'
+import { supportsFileSystemAccess, pickOpen, pickSave, readText, writeText, copyText as copyToClipboard, readClipboardText } from '@/api/web'
 defineOptions({ name: "dataformat-md-table" });
 
 /**
@@ -35,8 +35,7 @@ defineOptions({ name: "dataformat-md-table" });
  * 十几列时手数几乎不可能，而用 `String.length` 数又会在中文上算错 —— 这是本页的核心价值。
  */
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
-const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
+const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 const { t } = useI18n()
 
 const sourceMode = ref<'delimited' | 'markdown'>('delimited')
@@ -63,11 +62,7 @@ async function copyText(text: string, label?: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.mdTable.copied', { label: label ?? t('pages.mdTable.contentLabel') }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.mdTable.copyFailed', { msg: toMessage(cause) }))
@@ -151,12 +146,7 @@ function loadDemo(kind: 'simple' | 'wide'): void {
 async function pasteInput(): Promise<void> {
   try {
     let text = ''
-    if (nativeBridgeAvailable.value) {
-      const clip = await hostApi.native.readClipboardText()
-      text = clip.text ?? ''
-    } else {
-      text = await navigator.clipboard.readText()
-    }
+    text = await readClipboardText()
     if (!text.trim()) {
       ElMessage.info(t('pages.mdTable.clipboardEmpty'))
       return
@@ -199,22 +189,22 @@ const saveFilter = computed(() =>
 /** 打开文件。 */
 async function openFile(): Promise<void> {
   try {
-    const picked = await hostApi.file.pickOpen({
+    const picked = await pickOpen({
       title: t('pages.mdTable.pickTitle'),
       filter: pickFilter.value,
     })
-    if (picked.canceled || picked.paths.length === 0) {
+    if (picked.canceled || picked.items.length === 0) {
       return
     }
-    const read = await hostApi.file.readText(picked.paths[0])
+    const read = await readText(picked.items[0])
     input.value = read.text
-    if (picked.paths[0].toLowerCase().endsWith('.md')) {
+    if (picked.items[0].path.toLowerCase().endsWith('.md')) {
       sourceMode.value = 'markdown'
     } else {
       sourceMode.value = 'delimited'
-      delimiter.value = picked.paths[0].toLowerCase().endsWith('.tsv') ? '\t' : guessDelimiter(read.text)
+      delimiter.value = picked.items[0].path.toLowerCase().endsWith('.tsv') ? '\t' : guessDelimiter(read.text)
     }
-    ElMessage.success(t('pages.mdTable.loaded', { path: picked.paths[0] }))
+    ElMessage.success(t('pages.mdTable.loaded', { path: picked.items[0].path }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.mdTable.openFailed', { msg: toMessage(cause) }))
   }
@@ -223,16 +213,16 @@ async function openFile(): Promise<void> {
 /** 保存输出。 */
 async function saveOutput(): Promise<void> {
   try {
-    const target = await hostApi.file.pickSave({
+    const target = await pickSave({
       title: t('pages.mdTable.saveTitle'),
       filter: saveFilter.value,
       fileName: 'table.md',
     })
-    if (target.canceled || !target.path) {
+    if (target.canceled || !target.item) {
       return
     }
-    await hostApi.file.writeText(target.path, output.value)
-    ElMessage.success(t('pages.mdTable.saved', { path: target.path }))
+    await writeText(target.item, output.value)
+    ElMessage.success(t('pages.mdTable.saved', { path: target.item.path }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.mdTable.saveFailed', { msg: toMessage(cause) }))
   }

@@ -46,7 +46,6 @@ const zh = {
   copyFailed: "复制失败：{msg}",
   saved: "已保存 {path}",
   saveFailed: "保存失败：{msg}",
-  downloaded: "已下载 {fileName}",
 
   // ---- 原生「另存为」对话框 ----
   saveTitle: "保存文件",
@@ -112,7 +111,6 @@ const en: PageMessages<typeof zh> = {
   copyFailed: "Copy failed: {msg}",
   saved: "Saved {path}",
   saveFailed: "Save failed: {msg}",
-  downloaded: "Downloaded {fileName}",
 
   saveTitle: "Save file",
   pickFilterAll: "All files (*.*)",

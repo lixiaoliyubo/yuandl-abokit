@@ -5,7 +5,6 @@ import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   applyTransform,
   computeStatisticsFromLf,
@@ -14,6 +13,7 @@ import {
   type TransformOp,
 } from '@/utils/stringUtils'
 import { CopyDocument, DocumentCopy } from '@element-plus/icons-vue'
+import { copyText as copyToClipboard, readClipboardText } from '@/api/web'
 defineOptions({ name: "string-utilities" });
 
 /**
@@ -69,7 +69,6 @@ const inputValue = ref('')
 const backup = ref('')
 const selectionStart = ref(0)
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 
 const statistics = computed<TextStatistics>(() => computeStatisticsFromLf(inputValue.value))
 const selection = computed(() => computeSelectionFromLf(inputValue.value, selectionStart.value))
@@ -104,11 +103,7 @@ async function copyText(): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(inputValue.value)
-    } else {
-      await navigator.clipboard.writeText(inputValue.value)
-    }
+    await copyToClipboard(inputValue.value)
     ElMessage.success(t('pages.stringUtilitiesTool.copied'))
   } catch (cause: unknown) {
     ElMessage.error(
@@ -122,9 +117,7 @@ async function copyText(): Promise<void> {
 /** 粘贴文本。 */
 async function pasteText(): Promise<void> {
   try {
-    const text = nativeBridgeAvailable.value
-      ? (await hostApi.native.readClipboardText()).text
-      : await navigator.clipboard.readText()
+    const text = await readClipboardText()
     inputValue.value = text
     backup.value = text
   } catch (cause: unknown) {

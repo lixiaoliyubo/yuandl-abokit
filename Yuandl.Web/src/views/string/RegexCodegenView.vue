@@ -5,7 +5,6 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import type { CodeLanguage } from '@/utils/codeLanguages'
 import {
   DEFAULT_OPTIONS,
@@ -18,6 +17,7 @@ import {
   type CodegenOptions,
 } from '@/utils/regexCodegen'
 import { CopyDocument, Document } from '@element-plus/icons-vue'
+import { copyText as copyToClipboard } from '@/api/web'
 defineOptions({ name: "string-regex-codegen" });
 
 /**
@@ -35,7 +35,6 @@ defineOptions({ name: "string-regex-codegen" });
 
 const { t } = useI18n()
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 
 const pattern = ref(DEMO_PATTERN)
 const flags = ref(DEMO_FLAGS)
@@ -98,11 +97,7 @@ async function copyText(text: string, labelKey = 'pages.regexCodegen.codeLabel')
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.regexCodegen.copied', { label: t(labelKey) }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.regexCodegen.copyFailed', { msg: toMessage(cause) }))

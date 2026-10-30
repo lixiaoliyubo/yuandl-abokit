@@ -15,11 +15,11 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi, isHostAvailable } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import { detectClipboard } from '@/utils/clipboardDetect'
 import type { ClipboardHit } from '@/utils/clipboardDetect'
 import { CopyDocument, Delete, FolderOpened } from '@element-plus/icons-vue'
+import { copyText, readClipboardText } from '@/api/web'
 
 defineOptions({ name: 'utility-smart-paste' })
 
@@ -50,12 +50,7 @@ async function readClipboard(): Promise<void> {
   }
   busy.value = true
   try {
-    if (isHostAvailable()) {
-      const result = await hostApi.native.readClipboardText()
-      text.value = result.text ?? ''
-    } else {
-      text.value = await navigator.clipboard.readText()
-    }
+    text.value = await readClipboardText()
     if (text.value.trim().length === 0) {
       ElMessage.info(t('pages.smartPaste.clipboardEmpty'))
     }
@@ -75,7 +70,7 @@ async function readClipboard(): Promise<void> {
 /** 复制某条命中的载荷 */
 async function copy(hit: ClipboardHit): Promise<void> {
   try {
-    await navigator.clipboard.writeText(hit.payload)
+    await copyText(hit.payload)
     ElMessage.success(t('pages.smartPaste.copied'))
   } catch (error: unknown) {
     ElMessage.error(
@@ -92,7 +87,7 @@ async function openTool(hit: ClipboardHit): Promise<void> {
     return
   }
   try {
-    await navigator.clipboard.writeText(hit.payload)
+    await copyText(hit.payload)
     ElMessage.success(t('pages.smartPaste.openedHint'))
   } catch {
     // 复制失败不拦住跳转：用户仍可以自己选中复制

@@ -6,7 +6,6 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { DropLoadOptions } from '@/directives/dropLoad'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   DEMO_HEADERS_CORS_FAIL,
   DEMO_HEADERS_GOOD,
@@ -15,6 +14,7 @@ import {
   type Severity,
 } from '@/utils/httpHeaders'
 import { CopyDocument, Delete, Document, DocumentCopy } from '@element-plus/icons-vue'
+import { copyText as copyToClipboard, readClipboardText } from '@/api/web'
 defineOptions({ name: "dataformat-http-headers" });
 
 /**
@@ -31,7 +31,6 @@ defineOptions({ name: "dataformat-http-headers" });
 
 const { t } = useI18n()
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 
 const input = ref(DEMO_HEADERS_CORS_FAIL)
 const requestOrigin = ref('https://app.example.com')
@@ -93,11 +92,7 @@ async function copyText(text: string, label: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.httpHeaders.ui.copied', { label }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.httpHeaders.ui.copyFailed', { msg: toMessage(cause) }))
@@ -108,12 +103,7 @@ async function copyText(text: string, label: string): Promise<void> {
 async function pasteFromClipboard(): Promise<void> {
   try {
     let text = ''
-    if (nativeBridgeAvailable.value) {
-      const clip = await hostApi.native.readClipboardText()
-      text = clip.text ?? ''
-    } else {
-      text = await navigator.clipboard.readText()
-    }
+    text = await readClipboardText()
     if (!text.trim()) {
       ElMessage.info(t('pages.httpHeaders.ui.clipboardEmpty'))
       return

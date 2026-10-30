@@ -4,7 +4,6 @@ import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   WEEKDAY_LABEL_KEYS,
   addDays,
@@ -30,6 +29,7 @@ import {
   type PlainDate,
 } from '@/utils/dateRange'
 import { CopyDocument, VideoPlay } from '@element-plus/icons-vue'
+import { copyText as copyToClipboard } from '@/api/web'
 defineOptions({ name: "utility-date-calc" });
 
 /**
@@ -45,7 +45,6 @@ defineOptions({ name: "utility-date-calc" });
  * 需要时用「额外排除日期」手工补，比内置一份会过期的表可靠。
  */
 
-const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const { t, locale } = useI18n()
 
 /** 列表分隔符：中文「、」/ 英文「, 」 */
@@ -57,11 +56,7 @@ async function copyText(text: string, label?: string): Promise<void> {
     return
   }
   try {
-    if (nativeBridgeAvailable.value) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.dateCalc.copied', { label: label ?? t('pages.dateCalc.contentLabel') }))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.dateCalc.copyFailed', { msg: formatHostError(cause) }))

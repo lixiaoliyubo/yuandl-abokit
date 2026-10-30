@@ -4,8 +4,8 @@ import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { hostApi, isDomainAvailable } from '@/api/host'
 import { convertAll } from '@/utils/fancyText'
+import { copyText as copyToClipboard } from '@/api/web'
 defineOptions({ name: "string-fancy-text" });
 
 /**
@@ -25,17 +25,12 @@ const input = ref(t('pages.fancyText.sampleText'))
 
 const rows = computed(() => convertAll(input.value))
 
-const nativeBridgeAvailable = isDomainAvailable('native')
 
 /** 复制文本。 */
 async function copyText(text: string): Promise<void> {
   if (!text) return
   try {
-    if (nativeBridgeAvailable) {
-      await hostApi.native.copyText(text)
-    } else {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text)
     ElMessage.success(t('pages.fancyText.copied'))
   } catch (cause: unknown) {
     ElMessage.error(t('pages.fancyText.copyFailed', { msg: formatHostError(cause) }))
