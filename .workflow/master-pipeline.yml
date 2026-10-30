@@ -67,6 +67,11 @@ stages:
           #    chunks 阶段 RSS 顶破 2GiB 被内核 SIGKILL（transform 后 5 秒静默死）；
           #    本地实测 1280 可过（旧下限 1040 是 build:ci 瘦身前的数据）。
           - export NODE_OPTIONS="--max-old-space-size=1280"
+          # 🔴 rolldown 渲染/压缩是 Rust 原生代码（rayon 并行），内存不受
+          #    NODE_OPTIONS 管 —— #19 实测调低 JS 堆后仍死在同一阶段。
+          #    RAYON_NUM_THREADS=1 把原生侧并行度压到单线程，显著降 render 峰值
+          #    （构建机 2 vCPU，慢一点无妨，稳比快重要）。
+          - export RAYON_NUM_THREADS=1
 
           # 1) 还原 + 编译整个解决方案：编译不过直接终止，不产生版本
           #    🔴 Linux 编 Windows 目标必须 EnableWindowsTargeting（NETSDK1100）
