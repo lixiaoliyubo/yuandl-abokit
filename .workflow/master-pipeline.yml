@@ -74,8 +74,10 @@ stages:
           # 2) 🔴 前端构建独立执行（不进 dotnet publish）：
           #    容器仅 2GiB —— WebBuildEnabled=true 时 MSBuild 与 Node 同时驻留会被
           #    内核 OOM 杀掉（实测：无任何错误输出即中止、缓存上传随之失败）。
-          #    先单独跑 npm run build（含全部门禁 + vue-tsc + vite），跑完即释放内存。
-          - cd Yuandl.Web && npm run build && cd ..
+          #    CI 每次全新工作区无 node_modules，必须先 npm install（#7 实测教训）；
+          #    🔴 Gitee runner 单行失败不中止脚本，必须 && 串联，否则 publish 会在
+          #    错误目录里跑（#7 实测 MSB1009 Switch: Yuandl.DevTools/...csproj）。
+          - cd Yuandl.Web && npm install --no-audit --no-fund && npm run build && cd ..
 
           # 3) 发布 win-x64 框架依赖包：WebBuildEnabled=false（前端已构建），
           #    版本号直接用系统参数拼接。
