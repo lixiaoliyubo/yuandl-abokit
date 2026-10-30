@@ -53,7 +53,10 @@ stages:
           - "echo \"===== 本次发版版本：v0.1.${GITEE_PIPELINE_BUILD_NUMBER}（提交 ${GITEE_COMMIT}） =====\""
 
           # 0) 安装 Node 20.19（官方 Linux 镜像不带 npm；20.19 满足 Rolldown 要求）
-          - curl -fsSL https://nodejs.org/dist/v20.19.0/node-v20.19.0-linux-x64.tar.gz -o /tmp/node.tar.gz
+          #    🔴 构建机在国内，nodejs.org 官方源拉不动（实测挂死 6 分钟+）：
+          #    优先 npmmirror CDN，失败回退华为云镜像；--max-time 防无限挂起
+          - export NODE_VER=v20.19.0
+          - "curl -fSsL --connect-timeout 10 --max-time 180 https://cdn.npmmirror.com/binaries/node/${NODE_VER}/node-${NODE_VER}-linux-x64.tar.gz -o /tmp/node.tar.gz || curl -fSsL --connect-timeout 10 --max-time 180 https://mirrors.huaweicloud.com/nodejs/${NODE_VER}/node-${NODE_VER}-linux-x64.tar.gz -o /tmp/node.tar.gz"
           - mkdir -p "$HOME/node20" && tar -xzf /tmp/node.tar.gz -C "$HOME/node20" --strip-components=1
           - export PATH="$HOME/node20/bin:$PATH"
           - node -v && npm -v
