@@ -51,6 +51,8 @@ const zh = {
   sysCreateFailed: "创建连接失败：{msg}",
   sysError: "发生错误（详见断线原因）",
   sysDisconnected: "已断开（code={code}{reason}{manual}）",
+  /** 任务注册名：关闭标签页前的确认框里展示 */
+  taskConnected: "WebSocket 连接",
   sysDisconnectReason: "，原因：{reason}",
   sysManualClose: "（手动关闭）",
 
@@ -94,6 +96,8 @@ const en: PageMessages<typeof zh> = {
   sysCreateFailed: "Failed to create the connection: {msg}",
   sysError: "An error occurred (see the disconnect reason below)",
   sysDisconnected: "Disconnected (code={code}{reason}{manual})",
+  /** Task label shown in the close-confirmation dialog */
+  taskConnected: "WebSocket connection",
   sysDisconnectReason: ", reason: {reason}",
   sysManualClose: ", closed manually",
 

@@ -22,6 +22,8 @@ const zh = {
   stopping: "正在停止…",
   scanCancelled: "扫描已停止",
   stopFailed: "停止请求失败：{msg}",
+  /** 任务注册名：关闭标签页前的确认框里展示 */
+  taskScanning: "磁盘占用扫描进行中",
   scanned: "已扫 {bytes} · {files} 个文件 · {dirs} 个子目录 · {elapsed}s",
   totalFiles: "{count} 个文件",
   totalDirs: "{count} 个子目录",
@@ -65,6 +67,8 @@ const en: PageMessages<typeof zh> = {
   stopping: "Stopping…",
   scanCancelled: "Scan stopped",
   stopFailed: "Failed to request stop: {msg}",
+  /** Task label shown in the close-confirmation dialog */
+  taskScanning: "Disk usage scan in progress",
   scanned:
     "Scanned {bytes} · {files} files · {dirs} subdirectories · {elapsed}s",
   totalFiles: "{count} files",

@@ -43,6 +43,7 @@ public partial class App : Application
     private Yuandl.Services.Desktop.MouseKey.MouseKeyHotkeys? _mouseKeyHotkeys;
     private TrayIcon? _tray;
     private WindowManager? _windows;
+    private readonly SingleInstance _singleInstance = new();
 
     private bool _trayHintShown;
     private bool _exiting;
@@ -95,6 +96,16 @@ public partial class App : Application
 
         StartupDiagnostics.Start(
             $"=== Yuandl.DevTools 启动 {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===");
+
+        // 单实例守卫：已有实例在跑 → 通知它唤出窗口，本进程立即退出。
+        // 🔴 必须放在一切重活（配置迁移 / 数据库 / WebView2 预热）之前：
+        //    第二实例只应写一行日志就退出，绝不能和第一实例抢 SQLite / 端口 / 热键。
+        if (!SingleInstance.IsBypassRequested(e.Args) && !_singleInstance.TryAcquire(ActivateExistingWindow))
+        {
+            StartupDiagnostics.Write("[单实例] 已有实例在运行，通知其唤出窗口后本进程退出");
+            Shutdown(0);
+            return;
+        }
 
         // 桥接自检：`Yuandl.DevTools.exe --selftest` 不开窗口，跑一遍计划任务枚举与服务配置改动，
         // 结果写 logs/selftest.log 后退出。用于排查「一改服务就崩、无日志」这类原生崩溃。
@@ -176,6 +187,62 @@ public partial class App : Application
         // 数据驱动的热键刷新挪到窗口出现之后（B3 #11 启动优化）：
         // 缓存立即恢复注册 + 后台查库校正，绝不在首帧前同步连远程库。
         RefreshDataHotkeysInBackground();
+
+        // 自动检查更新（24h 节流，后台线程，绝不阻塞首帧）—— 见 UpdateChecker
+        ScheduleUpdateCheck();
+    }
+
+    /// <summary>
+    /// 后台自动检查更新：发现新版本就向所有窗口回推 <see cref="HostMessageNames.UpdateAvailable"/>。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 延迟 8 秒再查：启动期是数据库 / 热键 / WebView2 的争用窗口，
+    ///    更新检查是纯附加功能，不掺和；离线失败静默（outcome.Error 只进诊断日志）。
+    /// </remarks>
+    private void ScheduleUpdateCheck()
+    {
+        // 节流判断在 UI 线程做（读一个小 JSON，微秒级），命中节流就完全不碰网络
+        if (!UpdateChecker.ShouldAutoCheck())
+        {
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(8));
+
+                UpdateChecker.CheckOutcome outcome =
+                    await UpdateChecker.CheckAsync(CancellationToken.None);
+                UpdateChecker.MarkChecked();
+
+                if (outcome.Error is not null)
+                {
+                    StartupDiagnostics.Write($"[更新检查] 失败（不影响使用）：{outcome.Error}");
+                    return;
+                }
+
+                if (outcome.Info is { } info)
+                {
+                    StartupDiagnostics.Write($"[更新检查] 发现新版本 {info.LatestVersion}");
+                    _ = Dispatcher.BeginInvoke(() => _windows?.PublishToAll(
+                        HostMessageNames.UpdateAvailable,
+                        new
+                        {
+                            version = info.LatestVersion,
+                            url = info.ReleaseUrl,
+                            notes = info.Notes,
+                            downloadUrl = info.DownloadUrl ?? string.Empty,
+                        }));
+                }
+            }
+            catch (Exception ex)
+            {
+                // 附加功能，任何异常都不允许影响主流程
+                StartupDiagnostics.Write($"[更新检查] 异常（不影响使用）：{ex.Message}");
+            }
+        });
     }
 
     /// <summary>
@@ -282,6 +349,14 @@ public partial class App : Application
                 // 与旧行为一致：热键失败不阻塞启动
             }
         }
+    }
+
+    /// <summary>
+    /// 另一实例请求激活：回 UI 线程把已有窗口唤到前台。
+    /// </summary>
+    private void ActivateExistingWindow()
+    {
+        _ = Dispatcher.BeginInvoke(() => _windows?.EnsureVisible());
     }
 
     /// <summary>
@@ -418,6 +493,9 @@ public partial class App : Application
 
         _windows?.Dispose();
         _messageWindow?.Dispose();
+
+        // 释放单实例互斥体：让下一个实例能立即启动（而不是等进程句柄回收）
+        _singleInstance.Dispose();
 
         // 🔴 日志必须在「窗口与 WebView2 全部释放之后、Shutdown 之前」关闭：
         //    flush 掉异步队列里未落盘的日志（退出期的记录是排障关键），并释放文件句柄。

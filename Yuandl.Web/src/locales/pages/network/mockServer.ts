@@ -33,6 +33,8 @@ const zh = {
   startFailed: "启动失败：{msg}",
   stopped: "已停止",
   stopFailed: "停止失败：{msg}",
+  /** 任务注册名：关闭标签页前的确认框里展示 */
+  taskRunning: "Mock 服务监听",
   baseUrlCopied: "已复制 BaseURL",
   copyFailed: "复制失败",
   imported: "已导入 {count} 条规则",
@@ -65,6 +67,8 @@ const en: PageMessages<typeof zh> = {
   startFailed: "Failed to start: {msg}",
   stopped: "Stopped",
   stopFailed: "Failed to stop: {msg}",
+  /** Task label shown in the close-confirmation dialog */
+  taskRunning: "Mock server listener",
   baseUrlCopied: "BaseURL copied",
   copyFailed: "Copy failed",
   imported: "Imported {count} rules",

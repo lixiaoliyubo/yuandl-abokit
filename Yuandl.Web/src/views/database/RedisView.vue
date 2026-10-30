@@ -22,6 +22,7 @@ import type {
 } from '@/types/host'
 import { Connection, CopyDocument, Delete, DocumentChecked, Refresh, VideoPlay } from '@element-plus/icons-vue'
 import { copyText } from '@/api/web'
+import { usePageTask } from '@/composables/usePageTask'
 
 defineOptions({ name: 'database-redis' })
 
@@ -94,6 +95,20 @@ async function disconnect(): Promise<void> {
 
 onBeforeUnmount(() => {
   void disconnect()
+})
+
+/**
+ * 连接已建立 → 登记为页面任务。
+ *
+ * 🔴 连接是宿主侧会话资源，页面被 keep-alive 缓存时切走不会断开（这是期望行为：
+ *    回到页面还能接着用）；但关闭标签页必须有确认 + 显式断开，否则连接池里
+ *    会一直挂着一条没人用的连接。
+ */
+usePageTask({
+  id: 'redis-conn',
+  label: 'pages.redis.taskConnected',
+  active: computed(() => connection.value !== null),
+  stop: disconnect,
 })
 
 /* -------------------------------------------------------------------------- */

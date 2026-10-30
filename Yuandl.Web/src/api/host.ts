@@ -139,6 +139,7 @@ import type {
   NetworkMode,
   NewWindowResult,
   OpenExternalResult,
+  UpdateCheckResult,
   CleanJunkResult,
   OptimizeApplyResult,
   OptimizeSettingsResult,
@@ -447,6 +448,11 @@ export const hostApi = {
       return invokeDomain<{ path: string }>("native", "OpenPath", [path]);
     },
 
+    /** 手动检查更新（设置页「检查更新」按钮）：现查 Gitee 最新 Release，不走过期缓存 */
+    async updateCheckNow(): Promise<UpdateCheckResult> {
+      return invokeDomain<UpdateCheckResult>("native", "UpdateCheckNow", []);
+    },
+
     /**
      * 在资源管理器中定位指定路径。
      *
@@ -476,6 +482,16 @@ export const hostApi = {
         String(timeout),
         String(tryTimes),
       ]);
+    },
+
+    /**
+     * 立即中断一次正在跑的 ping（宿主杀掉 ping.exe，不必等它自己超时退出）。
+     *
+     * 幂等：任务已结束 / taskId 不存在时返回 `cancelled: false` 而不是报错 ——
+     * 关闭页面时静默调用它，弹错只会制造噪音。
+     */
+    async pingCancel(taskId: string): Promise<{ cancelled: boolean }> {
+      return invokeDomain<{ cancelled: boolean }>("native", "PingCancel", [taskId]);
     },
 
     /**
@@ -646,6 +662,16 @@ export const hostApi = {
         keyword,
         JSON.stringify(roots),
       ]);
+    },
+
+    /**
+     * 取消正在进行的注册表扫描（宿主真正中断遍历，CPU 不再继续烧）。
+     *
+     * 幂等：没有任务在跑时返回 `cancelled: false`。取消后宿主仍会回推一次
+     * `registryscan.done`（`cancelled: true` + 已扫到的部分结果）。
+     */
+    async scanRegistryCancel(): Promise<{ cancelled: boolean }> {
+      return invokeDomain<{ cancelled: boolean }>("native", "ScanRegistryCancel", []);
     },
 
     /** 删除注册表值 */

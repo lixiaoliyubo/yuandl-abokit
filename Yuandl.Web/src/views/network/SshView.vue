@@ -23,6 +23,7 @@ import "@xterm/xterm/css/xterm.css";
 import { ssh, hostApi } from "@/api/host";
 import { HostCallError, formatHostError } from "@/api/bridge";
 import RowActionMenu from "@/components/RowActionMenu.vue";
+import { usePageTask } from "@/composables/usePageTask";
 import type { SshConnectResult, SshRemoteEntry } from "@/types/host";
 defineOptions({ name: "debugging-ssh" });
 
@@ -223,8 +224,11 @@ async function confirmTrust() {
   await doConnect(true);
 }
 
-/** 断开连接。 */
-async function disconnect() {
+/**
+ * 断开连接。
+ * @param silent 关闭标签页时的静默断开（不再提示「已断开」）
+ */
+async function disconnect(silent = false) {
   const s = session.value;
   if (!s) return;
   stopPolling();
@@ -238,7 +242,7 @@ async function disconnect() {
   entries.value = [];
   remotePath.value = "";
   term?.reset();
-  ElMessage.info(t("pages.ssh.msg.disconnected"));
+  if (!silent) ElMessage.info(t("pages.ssh.msg.disconnected"));
 }
 
 /* ------------------------------ SFTP ------------------------------ */
@@ -523,6 +527,17 @@ onBeforeUnmount(async () => {
   } catch {
     /* ignore */
   }
+});
+
+/**
+ * 会话已建立 → 登记为页面任务：关闭标签页前确认，并立即断开 SSH 通道
+ * （宿主侧持有一条长连接 + 轮询定时器，不释放会一直占着远端会话）。
+ */
+usePageTask({
+  id: "ssh-session",
+  label: "pages.ssh.taskConnected",
+  active: computed(() => session.value !== null),
+  stop: () => disconnect(true),
 });
 </script>
 

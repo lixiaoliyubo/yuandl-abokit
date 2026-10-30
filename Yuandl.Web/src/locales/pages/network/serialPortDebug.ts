@@ -49,6 +49,8 @@ const zh = {
   errPortClosed: "错误提示：端口未打开",
   errBadPeriod: "错误提示：发送周期必须大于 0",
   opened: "已打开 {p0}",
+  /** 任务注册名：关闭标签页前的确认框里展示 */
+  taskOpen: "串口已打开",
   savedTo: "已保存到 {p0}",
   /** 宿主串口失败码对应的提示（宿主只回 messageKey + 参数） */
   errors: {
@@ -104,6 +106,8 @@ const en: PageMessages<typeof zh> = {
   errPortClosed: "Error hint: the port is not open",
   errBadPeriod: "Error hint: the send period must be greater than 0",
   opened: "{p0} opened",
+  /** Task label shown in the close-confirmation dialog */
+  taskOpen: "Serial port open",
   savedTo: "Saved to {p0}",
   /** 宿主串口失败码对应的提示（宿主只回 messageKey + 参数） */
   errors: {

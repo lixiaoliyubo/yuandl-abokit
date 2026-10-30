@@ -16,6 +16,8 @@ import type { PageMessages } from "../../catalog-types/types";
 const zh = {
   title: "SSH 连接",
   titleHint: "支持密码或私钥登录；主机指纹首次需信任，变化默认拒绝",
+  /** 任务注册名：关闭标签页前的确认框里展示 */
+  taskConnected: "SSH 会话",
   labelHost: "主机",
   placeholderHost: "192.168.1.10 或 example.com",
   labelPort: "端口",
@@ -123,6 +125,8 @@ const en: PageMessages<typeof zh> = {
   title: "SSH connection",
   titleHint:
     "Password or private key login; an unknown host fingerprint has to be trusted once, and a changed one is rejected by default",
+  /** Task label shown in the close-confirmation dialog */
+  taskConnected: "SSH session",
   labelHost: "Host",
   placeholderHost: "192.168.1.10 or example.com",
   labelPort: "Port",

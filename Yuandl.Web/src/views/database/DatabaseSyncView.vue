@@ -6,6 +6,7 @@ import { HostCallError, hostApi, isDomainAvailable } from "@/api/host";
 import { onHostEvent, formatHostError } from "@/api/bridge";
 import PageSkeleton from "@/components/PageSkeleton.vue";
 import { useFirstLoad } from "@/composables/useFirstLoad";
+import { usePageTask } from "@/composables/usePageTask";
 import {
   HostMessageNames,
   type DbSyncCompletedPayload,
@@ -853,6 +854,18 @@ onBeforeUnmount(() => {
     // 不释放的话，每次进页面都会累积一个 SQLite 连接池与定时同步循环
     void hostApi.dbSync.reset().catch(() => undefined);
   }
+});
+
+/**
+ * 同步在跑 → 登记为页面任务：关闭标签页前确认，并先停掉同步再释放连接池。
+ *
+ * 🔴 顺序不能反：先 reset 再停任务，宿主侧可能已经在拆连接池，停止指令会落空。
+ */
+usePageTask({
+  id: "db-sync",
+  label: "pages.databaseSync.taskRunning",
+  active: computed(() => state.runningTaskId !== null),
+  stop: stopSync,
 });
 </script>
 

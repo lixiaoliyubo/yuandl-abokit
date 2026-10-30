@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { usePageTask } from "@/composables/usePageTask";
 import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import { hostApi, isDomainAvailable } from "@/api/host";
@@ -225,6 +226,36 @@ onBeforeUnmount(() => {
   if (nativeBridgeAvailable) {
     void hostApi.socket.reset().catch(() => undefined);
   }
+});
+
+/**
+ * 释放本页的 socket 资源（服务端监听 + 所有客户端连接），幂等且静默。
+ */
+async function releaseSocket(): Promise<void> {
+  server.running = false;
+  client.on = false;
+  client.connected = false;
+  client.connId = "";
+  server.clients = [];
+  if (!nativeBridgeAvailable) return;
+  try {
+    await hostApi.socket.reset();
+  } catch {
+    /* 重置失败不影响关闭流程：宿主侧连接会随进程退出回收 */
+  }
+}
+
+/**
+ * 有服务端在监听或客户端已连接 → 登记为页面任务。
+ *
+ * 🔴 宿主持有真实 socket（监听端口 / 长连接），关闭标签页必须有确认 + 显式 reset，
+ *    否则端口一直被占用、下次开启会撞「端口占用」。
+ */
+usePageTask({
+  id: "socket-debug",
+  label: "pages.socketDebug.taskRunning",
+  active: computed(() => server.running || client.on),
+  stop: releaseSocket,
 });
 
 /** 服务端：开启 / 停止监听（不论开停都先清空控制台） */

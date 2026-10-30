@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   computed,
+  h,
   nextTick,
   onBeforeUnmount,
   onErrorCaptured,
@@ -9,7 +10,7 @@ import {
   watch,
 } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ElMessage } from "element-plus";
+import { ElButton, ElMessage, ElMessageBox, ElNotification } from "element-plus";
 import { useAppStore } from "@/stores/app";
 import { Back, CircleClose, Close, Delete, RefreshRight, Right } from "@element-plus/icons-vue";
 import {
@@ -25,7 +26,7 @@ import TitleBar from "@/components/TitleBar.vue";
 import { useThemeStore } from "@/stores/theme";
 import { useFontStore } from "@/stores/font";
 import { getWebView, onHostEvent, postToHost } from "@/api/bridge";
-import { HostMessageNames, type HomeHotkeyPayload } from "@/api/messages";
+import { HostMessageNames, type HomeHotkeyPayload, type UpdateAvailablePayload } from "@/api/messages";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { isHostAvailable } from "@/api/web";
 import { HostCallError } from "@/api/bridge";
@@ -36,6 +37,7 @@ import PageSkeleton from "@/components/PageSkeleton.vue";
 import { routeLoading } from "@/router";
 import { closeContextMenu, requestReload } from "@/composables/desktopShell";
 import { useTabsWheelScroll } from "@/composables/useTabsWheelScroll";
+import { usePageTasksStore } from "@/stores/pageTasks";
 import type { HomePageStateResult } from "@/types/host";
 import { useI18n } from "vue-i18n";
 import zhCn from "element-plus/es/locale/lang/zh-cn";
@@ -68,6 +70,8 @@ const hostStatusText = computed(() => {
 const nav = useNavStore();
 const theme = useThemeStore();
 const font = useFontStore();
+/** 页面任务注册表：关闭 / 刷新标签页前查询、停止页面上正在跑的任务 */
+const pageTasks = usePageTasksStore();
 
 // ---------------------------------------------------------------------------
 // 页头多标签页（已打开页面，类浏览器标签）
@@ -98,14 +102,25 @@ const openedTabs = ref<PageTab[]>([
   ...restoredTabs.filter((t) => !t.pinned),
 ]);
 
-/** 标签数超过上限时从最旧开始裁（首页 tab、钉住 tab 与当前激活 tab 永不裁）。 */
+/**
+ * 标签数超过上限时从最旧开始裁（首页 tab、钉住 tab 与当前激活 tab 永不裁）。
+ *
+ * 🔴 有任务在跑的 tab 也不裁：LRU 裁剪是**无提示**的自动行为，静默掐掉一个
+ *    正在扫描 / 正在监听的页面会让人以为工具坏了。宁可暂时超出上限。
+ * 🔴 仍然显式停一次任务：万一后续改成强制裁剪，也不会留下宿主侧连接。
+ */
 function trimTabs(activePath: string): void {
   while (openedTabs.value.length > PERSISTED_TABS_LIMIT) {
     const idx = openedTabs.value.findIndex(
-      (t) => t.path !== "/" && !t.pinned && t.path !== activePath,
+      (t) =>
+        t.path !== "/" &&
+        !t.pinned &&
+        t.path !== activePath &&
+        !pageTasks.hasActive(t.path),
     );
     if (idx === -1) break;
-    openedTabs.value.splice(idx, 1);
+    const [dropped] = openedTabs.value.splice(idx, 1);
+    void pageTasks.stopAll(dropped.path);
   }
 }
 
@@ -218,12 +233,77 @@ function onTabClick(name: string | number): void {
   if (path !== route.path) void router.push(path);
 }
 
+/**
+ * 关闭 / 刷新前确认：把待关闭标签页里的活跃任务逐条列出。
+ *
+ * 🔴 只在**确实有任务在跑**时弹窗 —— 平常关 tab 不应该多一次点击。
+ * 🔴 用 VNode 而不是拼 HTML 字符串：任务名来自词条，走 text 节点更安全，
+ *    也不需要 `dangerouslyUseHTMLString`。
+ * @param paths 本次要关闭 / 刷新的页面路由
+ * @returns 用户是否确认继续（无任务时恒为 true）
+ */
+async function confirmStopTasks(paths: readonly string[]): Promise<boolean> {
+  const entries = paths
+    .map((path) => ({ path, tasks: pageTasks.activeTasks(path) }))
+    .filter((entry) => entry.tasks.length > 0);
+  if (entries.length === 0) return true;
+
+  // 🔴 样式走内联：ElMessageBox 的内容挂在 body 上，App.vue 的 scoped 样式够不到
+  const content = h("div", { style: "max-width: 420px;" }, [
+    h("p", { style: "margin: 0 0 6px;" }, t("shell.tabs.busyLead")),
+    h(
+      "ul",
+      { style: "margin: 0 0 8px; padding-left: 18px; max-height: 220px; overflow: auto;" },
+      entries.map((entry) =>
+        h(
+          "li",
+          { key: entry.path },
+          `${tabTitle(entry.path)}：${entry.tasks
+            .map((task) => t(task.label))
+            .join("、")}`,
+        ),
+      ),
+    ),
+    h("p", { style: "margin: 0;" }, t("shell.tabs.busyTail")),
+  ]);
+
+  try {
+    await ElMessageBox.confirm(content, t("shell.tabs.busyTitle"), {
+      type: "warning",
+      confirmButtonText: t("shell.tabs.busyConfirm"),
+      cancelButtonText: t("shell.tabs.busyCancel"),
+      // 误点遮罩就取消掉一个正在跑的扫描，代价太大
+      closeOnClickModal: false,
+    });
+    return true;
+  } catch {
+    // 取消 / 关闭弹窗：放弃本次操作
+    return false;
+  }
+}
+
+/**
+ * 停止这些页面上的全部任务。
+ * @param paths 页面路由
+ */
+async function stopTasksOf(paths: readonly string[]): Promise<void> {
+  await Promise.all(paths.map((path) => pageTasks.stopAll(path)));
+}
+
 /** 关闭标签页（钉住的 tab 不可关，与浏览器钉住标签语义一致）。 */
-function closeTab(name: string | number): void {
+async function closeTab(name: string | number): Promise<void> {
   const path = String(name);
   if (path === "/") return; // 首页 tab 常驻不可关闭
+  const before = openedTabs.value.findIndex((t) => t.path === path);
+  if (before === -1 || openedTabs.value[before].pinned) return;
+
+  // 有任务在跑 → 先确认，再显式停止（不依赖页面自己的 onBeforeUnmount）
+  if (!(await confirmStopTasks([path]))) return;
+  await stopTasksOf([path]);
+
+  // 确认期间用户可能已经切页 / 关掉别的 tab，索引必须重新定位
   const idx = openedTabs.value.findIndex((t) => t.path === path);
-  if (idx === -1 || openedTabs.value[idx].pinned) return;
+  if (idx === -1) return;
   openedTabs.value.splice(idx, 1);
   if (path === route.path) {
     const next = openedTabs.value[idx] ?? openedTabs.value[idx - 1];
@@ -289,10 +369,13 @@ const refreshing = ref(false);
  *
  * 🔴 仅 v-if 重挂不够：keep-alive 会把旧实例缓存原样取回，必须先把路由名
  *    移出 include，重挂完成后（nextTick）再还回去 —— 缓存即被重建。
+ * 🔴 刷新 = 销毁重建，正在跑的任务会随实例一起消失，因此走和关闭相同的确认链路。
  */
 async function refreshTab(path: string): Promise<void> {
   const name = String(router.resolve(path).name ?? "");
   if (!name) return;
+  if (!(await confirmStopTasks([path]))) return;
+  await stopTasksOf([path]);
   if (path !== route.path) {
     await router.push(path);
   }
@@ -366,12 +449,26 @@ function closeTabMenu(): void {
   tabMenu.value = { ...tabMenu.value, visible: false };
 }
 
-/** 菜单动作共用的收尾：关菜单。 */
-function withMenu(fn: () => void): () => void {
+/** 菜单动作共用的收尾：关菜单（动作本身可能是异步的，不等它结束）。 */
+function withMenu(fn: () => void | Promise<void>): () => void {
   return () => {
-    fn();
+    void fn();
     closeTabMenu();
   };
+}
+
+/**
+ * 批量关闭的统一前置：确认 + 停止任务。
+ *
+ * 🔴 多个页面各有任务时**合并成一次确认**，逐页弹窗会点到手软。
+ * @param paths 本次要关闭的页面路由
+ * @returns 是否继续执行关闭
+ */
+async function prepareBatchClose(paths: readonly string[]): Promise<boolean> {
+  if (paths.length === 0) return false;
+  if (!(await confirmStopTasks(paths))) return false;
+  await stopTasksOf(paths);
+  return true;
 }
 
 /** 右键菜单：钉住 / 取消钉住该 tab。 */
@@ -381,27 +478,35 @@ const ctxPin = withMenu(() => togglePinTab(tabMenu.value.path));
 const ctxClose = withMenu(() => closeTab(tabMenu.value.path));
 
 /** 右键菜单：关闭其它（保留首页与右键的这一个）。 */
-const ctxCloseOthers = withMenu(() => {
+const ctxCloseOthers = withMenu(async () => {
   const keep = new Set(["/", tabMenu.value.path]);
+  const paths = openedTabs.value.map((t) => t.path).filter((p) => !keep.has(p));
+  if (!(await prepareBatchClose(paths))) return;
   openedTabs.value = openedTabs.value.filter((t) => keep.has(t.path));
   if (!keep.has(route.path)) void router.push(tabMenu.value.path);
 });
 
 /** 右键菜单：关闭左侧（首页 index 0 常驻，只清 1..idx-1）。 */
-const ctxCloseLeft = withMenu(() => {
+const ctxCloseLeft = withMenu(async () => {
   const idx = openedTabs.value.findIndex((t) => t.path === tabMenu.value.path);
   if (idx <= 1) return;
-  openedTabs.value.splice(1, idx - 1);
+  const paths = openedTabs.value.slice(1, idx).map((t) => t.path);
+  if (!(await prepareBatchClose(paths))) return;
+  const drop = new Set(paths);
+  openedTabs.value = openedTabs.value.filter((t) => !drop.has(t.path));
   if (!openedTabs.value.some((t) => t.path === route.path)) {
     void router.push(tabMenu.value.path);
   }
 });
 
 /** 右键菜单：关闭右侧。 */
-const ctxCloseRight = withMenu(() => {
+const ctxCloseRight = withMenu(async () => {
   const idx = openedTabs.value.findIndex((t) => t.path === tabMenu.value.path);
   if (idx === -1) return;
-  openedTabs.value.splice(idx + 1);
+  const paths = openedTabs.value.slice(idx + 1).map((t) => t.path);
+  if (!(await prepareBatchClose(paths))) return;
+  const drop = new Set(paths);
+  openedTabs.value = openedTabs.value.filter((t) => !drop.has(t.path));
   // 被关的是当前页 → 跳到右键的这个
   if (!openedTabs.value.some((t) => t.path === route.path)) {
     void router.push(tabMenu.value.path);
@@ -409,7 +514,9 @@ const ctxCloseRight = withMenu(() => {
 });
 
 /** 右键菜单：全部关闭（除首页常驻），回首页。 */
-const ctxCloseAll = withMenu(() => {
+const ctxCloseAll = withMenu(async () => {
+  const paths = openedTabs.value.map((t) => t.path).filter((p) => p !== "/");
+  if (!(await prepareBatchClose(paths))) return;
   openedTabs.value = openedTabs.value.filter((t) => t.path === "/");
   void router.push("/");
 });
@@ -1027,6 +1134,48 @@ function onHomeHotkey(payload: HomeHotkeyPayload): void {
 }
 
 let unsubscribeHomeHotkey: (() => void) | null = null;
+let unsubscribeUpdateAvailable: (() => void) | null = null;
+
+/**
+ * 宿主自动检查更新命中（update.available，24h 节流）：弹通知，点按钮跳 Release 页。
+ *
+ * 🔴 挂在 App.vue 而不是设置页：更新提醒是**应用级**的，用户停在哪个页面都要能看到。
+ */
+function onUpdateAvailable(payload: UpdateAvailablePayload): void {
+  const button = h(
+    ElButton,
+    {
+      size: "small",
+      type: "primary",
+      onClick: () => {
+        document.querySelector(".el-notification")?.remove();
+        // 有附件直链（绿色 zip 包）就直接下包，否则跳 Release 页
+        void hostApi.native.openExternal(payload.downloadUrl || payload.url);
+      },
+    },
+    () => t("shell.update.action"),
+  );
+  // 🔴 样式走内联：ElNotification 挂在 body 上，App.vue 的 scoped 样式够不到
+  const body = h("div", { style: "max-width: 320px;" }, [
+    payload.notes
+      ? h(
+          "p",
+          {
+            style:
+              "margin: 0 0 10px; font-size: 12px; line-height: 1.6; color: var(--yd-text-secondary, var(--el-text-color-regular));",
+          },
+          payload.notes,
+        )
+      : null,
+    button,
+  ]);
+  ElNotification({
+    title: t("shell.update.title", { version: payload.version }),
+    message: body,
+    type: "info",
+    duration: 0, // 用户不处理就不消失 —— 错过一次更新提醒的代价太高
+  });
+}
 
 // 标签栏滚动增强（全应用生效）：竖向滚轮 → 标签栏横向滚动，
 // 与左右箭头一起保证「标签多到放不下」时可以滑动查看而不会被截断。
@@ -1047,12 +1196,18 @@ onMounted(() => {
     HostMessageNames.HomeHotkey,
     onHomeHotkey,
   );
+  unsubscribeUpdateAvailable = onHostEvent<UpdateAvailablePayload>(
+    HostMessageNames.UpdateAvailable,
+    onUpdateAvailable,
+  );
   void restoreLastRoute();
 });
 
 onBeforeUnmount(() => {
   unsubscribeHomeHotkey?.();
   unsubscribeHomeHotkey = null;
+  unsubscribeUpdateAvailable?.();
+  unsubscribeUpdateAvailable = null;
 });
 
 /**

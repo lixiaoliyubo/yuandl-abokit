@@ -12,6 +12,8 @@ const zh = {
   pickTitle: '选择要扫描的目录',
   scan: '扫描',
   stop: '停止',
+  /** 任务注册名：关闭标签页前的确认框里展示 */
+  taskScanning: '敏感信息扫描进行中',
   scanCancelledPartial: '已停止：本次结果为部分结果，保留已扫到的 {count} 条命中',
   recursive: '递归',
   entropy: '熵检测',
@@ -98,6 +100,8 @@ const en: PageMessages<typeof zh> = {
   pickTitle: 'Choose a folder to scan',
   scan: 'Scan',
   stop: 'Stop',
+  /** Task label shown in the close-confirmation dialog */
+  taskScanning: 'Secret scan in progress',
   scanCancelledPartial:
     'Stopped: partial results — {count} findings found so far are kept',
   recursive: 'Recursive',

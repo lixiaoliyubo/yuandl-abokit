@@ -12,6 +12,13 @@
     <ApplicationIcon>Resources\app.ico</ApplicationIcon>
 
     <!--
+      🔴 本地开发构建的版本基线（流水线经 -p:Version 覆盖为 0.1.<构建号>）。
+      必须 **低于** 流水线版本：UpdateChecker 用「远端 > 当前」判更新，
+      本地默认 1.0.0 会让 0.1.N 的 Release 永远判不出「有更新」。
+    -->
+    <VersionPrefix>0.1.0</VersionPrefix>
+
+    <!--
       🔴 **必须锁 x64**（§6.65 屏幕录制引入 ScreenRecorderLib 后）。
       该 DLL 是 **AMD64 专用**（PE32+ / machine 0x8664），不声明平台时
       SDK 认为项目是 MSIL，编译期报 MSB3270「处理器架构不匹配」；

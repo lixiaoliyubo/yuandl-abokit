@@ -128,6 +128,8 @@ const zh = {
   msgStartFail: "启动同步失败：{msg}",
   msgScheduledStopped: "定时同步已停止",
   msgSyncStopped: "同步已停止",
+  /** 任务注册名：关闭标签页前的确认框里展示 */
+  taskRunning: "数据库同步进行中",
   msgCompleted: "同步完成：{name},时间：{time}",
   msgFailed: "同步失败：{msg},时间：{time}",
   /** 宿主进度回推的模板文案（宿主只回 messageKey + 参数） */
@@ -279,6 +281,8 @@ const en: PageMessages<typeof zh> = {
   msgStartFail: "Failed to start the sync: {msg}",
   msgScheduledStopped: "Scheduled sync stopped",
   msgSyncStopped: "Sync stopped",
+  /** Task label shown in the close-confirmation dialog */
+  taskRunning: "Database sync in progress",
   msgCompleted: "Sync completed: {name}, time: {time}",
   msgFailed: "Sync failed: {msg}, time: {time}",
   /** 宿主进度回推的模板文案（宿主只回 messageKey + 参数） */

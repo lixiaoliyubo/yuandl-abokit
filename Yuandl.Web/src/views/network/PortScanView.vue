@@ -7,6 +7,7 @@ import { formatHostError } from "@/api/bridge";
 import type { PortScanHitDto, PortScanProgress } from "@/types/host";
 import { CopyDocument, Delete, Expand, Position, VideoPause } from '@element-plus/icons-vue';
 import { copyText } from '@/api/web'
+import { usePageTask } from '@/composables/usePageTask'
 defineOptions({ name: "debugging-port-scan" });
 
 /**
@@ -234,8 +235,11 @@ async function runScan(): Promise<void> {
   }
 }
 
-/** 停止扫描。 */
-async function stopScan(): Promise<void> {
+/**
+ * 停止扫描。
+ * @param silent 关闭标签页时的静默停止（不再弹「已停止扫描」）
+ */
+async function stopScan(silent = false): Promise<void> {
   try {
     await hostApi.native.portScanStop();
   } catch {
@@ -251,7 +255,7 @@ async function stopScan(): Promise<void> {
     }
   }
   scanning.value = false;
-  ElMessage.info(t("pages.portScan.scanStopped"));
+  if (!silent) ElMessage.info(t("pages.portScan.scanStopped"));
 }
 
 /** 清空结果。 */
@@ -267,6 +271,16 @@ onBeforeUnmount(() => {
   if (scanning.value) {
     void hostApi.native.portScanStop().catch(() => undefined);
   }
+});
+
+/**
+ * 扫描在跑 → 登记为页面任务：关闭标签页前会确认并立即停掉宿主侧 socket。
+ */
+usePageTask({
+  id: "port-scan",
+  label: "pages.portScan.taskScanning",
+  active: computed(() => scanning.value),
+  stop: () => stopScan(true),
 });
 
 /* -------------------------------------------------------------------------- */

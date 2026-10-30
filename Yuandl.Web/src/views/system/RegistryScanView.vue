@@ -3,13 +3,14 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { TableInstance } from 'element-plus'
-import { CopyDocument, Delete, FolderOpened, Position, VideoPlay } from '@element-plus/icons-vue'
+import { CopyDocument, Delete, FolderOpened, Position, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import RowActionMenu from '@/components/RowActionMenu.vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent, formatHostError } from '@/api/bridge'
 import { HostMessageNames, type RegistryScanDonePayload, type RegistryScanResultPayload } from '@/api/messages'
 import { copyText } from '@/api/web'
+import { usePageTask } from '@/composables/usePageTask'
 defineOptions({ name: "management-registry-scan" });
 
 /**
@@ -68,14 +69,61 @@ onMounted(() => {
     if (currentTaskId && payload?.taskId === currentTaskId) {
       currentTaskId = null
       isRunning.value = false
-      ElMessage.success(t('pages.registryScan.scanDone', { count: payload.count }))
+      // 被「停止」中断时不报「扫描完成」：用户自己点的停止，已扫到的部分结果照样保留
+      if (payload.cancelled) {
+        ElMessage.info(t('pages.registryScan.scanStopped', { count: payload.count }))
+      } else {
+        ElMessage.success(t('pages.registryScan.scanDone', { count: payload.count }))
+      }
     }
   })
 })
 
 onBeforeUnmount(() => {
+  // 关页面 = 停扫描：宿主侧线程不中断会一直吃 CPU 遍历全表
+  void hostApi.native.scanRegistryCancel().catch(() => undefined)
   unsubscribeResult?.()
   unsubscribeDone?.()
+})
+
+/**
+ * 停止扫描（宿主侧真正中断，不是只断开前端接收）。
+ *
+ * 幂等、静默：关闭标签页时也会走这里，不该再弹「已停止」。
+ * 需要提示的交互（点按钮）走 {@link onStopClick}。
+ */
+async function stopScan(): Promise<void> {
+  isRunning.value = false
+  currentTaskId = null
+  try {
+    await hostApi.native.scanRegistryCancel()
+  } catch {
+    /* 已结束 */
+  }
+}
+
+/**
+ * 工具栏「停止扫描」按钮：停完给一句反馈。
+ *
+ * 🔴 不能指望 done 事件来提示 —— stopScan 已把 taskId 清空，宿主回推的 done
+ *    匹配不上（那是刻意的：关闭页面时不该弹提示）。所以按钮自己报一声。
+ */
+async function onStopClick(): Promise<void> {
+  await stopScan()
+  ElMessage.info(t('pages.registryScan.scanStopped', { count: results.value.length }))
+}
+
+/**
+ * 扫描在跑 → 登记为页面任务：关闭标签页前必须确认。
+ *
+ * 🔴 确认后走 {@link stopScan}，宿主 CTS 会让递归遍历立刻退出 ——
+ *    否则用户切到别的 tab 再关掉这一页时，后台还会继续扫完整棵注册表树。
+ */
+usePageTask({
+  id: 'registry-scan',
+  label: 'pages.registryScan.taskScanning',
+  active: computed(() => isRunning.value),
+  stop: stopScan,
 })
 
 /** 返回选中的 Roots。 */
@@ -238,6 +286,9 @@ async function onMore(command: string, row: ScanEntry): Promise<void> {
         <el-checkbox v-model="isHku">HKU</el-checkbox>
         <el-button type="primary" :loading="isRunning" :icon="VideoPlay" @click="onScan">
           {{ isRunning ? $t('pages.registryScan.scanning') : $t('pages.registryScan.startScan') }}
+        </el-button>
+        <el-button v-if="isRunning" plain type="danger" :icon="VideoPause" @click="onStopClick">
+          {{ $t('pages.registryScan.stopScan') }}
         </el-button>
       </div>
     </el-card>

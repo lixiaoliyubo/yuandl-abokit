@@ -14,6 +14,7 @@ import { SECRET_RULES, ruleMeta, severityTagType } from '@/utils/secretRules'
 import type { SecretFindingDto, SecretScanResultDto } from '@/types/host'
 import { CopyDocument, FolderOpened, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { copyText } from '@/api/web'
+import { usePageTask } from '@/composables/usePageTask'
 
 defineOptions({ name: 'files-secret-scan' })
 
@@ -175,6 +176,17 @@ onBeforeUnmount(() => {
   if (loading.value) {
     void hostApi.native.secretScanStop().catch(() => undefined)
   }
+})
+
+/**
+ * 扫描在跑 → 登记为页面任务：关闭标签页前确认，并立即让宿主取消扫描
+ * （已扫到的命中会以「结果不完整」的方式保留）。
+ */
+usePageTask({
+  id: 'secret-scan',
+  label: 'pages.secretScan.taskScanning',
+  active: computed(() => loading.value),
+  stop: stop,
 })
 
 /** 拼一份可复制的报告（掩码版） */

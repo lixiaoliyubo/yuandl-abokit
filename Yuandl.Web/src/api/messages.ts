@@ -50,6 +50,8 @@ export const HostMessageNames = {
   HomeHotkey: "home.hotkey",
   /** 宿主回推：截图会话终态（ScreenCut 页，§6.61）。payload: `ScreenCutDonePayload` */
   ScreenCutDone: "screencut.done",
+  /** 宿主回推：发现新版本（启动自动检查命中，24h 节流）。payload: `UpdateAvailablePayload` */
+  UpdateAvailable: "update.available",
   /** 宿主回推：FFConverter 日志一行。payload: `FFConverterLogPayload` */
   FFConverterLog: "ffconverter.log",
   /** 宿主回推：FFConverter 单任务进度快照。payload: `FFConverterProgressPayload` */
@@ -295,6 +297,18 @@ export interface HotkeyPressedPayload {
   display: string;
 }
 
+/** `update.available` 的负载 —— 宿主发现新版本 */
+export interface UpdateAvailablePayload {
+  /** 最新版本号（不带 v 前缀，如 `0.1.37`） */
+  version: string;
+  /** Gitee Release 页地址 */
+  url: string;
+  /** Release 描述节选（已截断的纯文本，可直接展示） */
+  notes: string;
+  /** 附件（zip 绿色包）直链；没有附件时为空串 */
+  downloadUrl: string;
+}
+
 /** `home.hotkey` 的负载 —— 导航卡片热键被按下 */
 export interface HomeHotkeyPayload {
   /** 卡片主键（`NavigationCard.Id`） */
@@ -421,6 +435,8 @@ export interface PingOutputPayload {
 export interface PingDonePayload {
   taskId: string;
   exitCode: number;
+  /** 是否被「停止」中断（true = 被提前杀掉，不是自然跑完） */
+  cancelled?: boolean;
 }
 
 /** `registryscan.result` 的负载 */
@@ -435,6 +451,8 @@ export interface RegistryScanResultPayload {
 export interface RegistryScanDonePayload {
   taskId: string;
   count: number;
+  /** 是否被「停止」中断（true = 提前结束，count 为已扫到的部分结果） */
+  cancelled?: boolean;
 }
 
 /** `filesearch.result` 的负载 */

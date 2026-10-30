@@ -40,6 +40,8 @@ const zh = {
   csvCopied: 'CSV 已复制到剪贴板（粘贴到文件另存即可）',
   /** CSV 导出失败 */
   csvFailed: '导出失败：{msg}',
+  /** 任务注册名：关闭标签页前的确认框里展示 */
+  taskMonitoring: '持续监控运行中',
 } as const
 
 const en: PageMessages<typeof zh> = {
@@ -58,6 +60,8 @@ const en: PageMessages<typeof zh> = {
   csvLoss: 'loss',
   csvCopied: 'The CSV has been copied to the clipboard (paste it into a file and save it)',
   csvFailed: 'Export failed: {msg}',
+  /** Task label shown in the close-confirmation dialog */
+  taskMonitoring: 'Continuous monitoring is running',
 }
 
 export default { zh, en }

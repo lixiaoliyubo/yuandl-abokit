@@ -65,6 +65,18 @@ export default {
       ctxCloseLeft: "Close to the left",
       ctxCloseRight: "Close to the right",
       ctxCloseAll: "Close all (keep home)",
+      /** Confirm before close / refresh: the tab still has a running task (2026-10-30) */
+      busyTitle: "Tasks are still running",
+      busyLead: "These tabs still have running tasks:",
+      busyTail: "Continuing stops those tasks and releases their resources immediately.",
+      busyConfirm: "Stop and continue",
+      busyCancel: "Cancel",
+    },
+    update: {
+      /** Update notification (host auto-check hits and pushes update.available) */
+      title: "New version v{version} available",
+      action: "Open download page",
+      ignore: "Later",
     },
     routeError: {
       title: "Failed to load page",

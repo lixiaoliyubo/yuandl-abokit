@@ -17,6 +17,7 @@ import {
 } from "@/api/messages";
 import { useI18n } from "vue-i18n";
 import { usePageLoading } from '@/composables/usePageLoading'
+import { usePageTask } from '@/composables/usePageTask'
 import { Delete, DocumentChecked, FolderOpened, Promotion } from '@element-plus/icons-vue'
 
 const { t } = useI18n();
@@ -223,6 +224,16 @@ onBeforeUnmount(() => {
   }
 });
 
+/**
+ * 串口已打开 → 登记为页面任务：关闭标签页前确认，并立即关闭串口归还句柄。
+ */
+usePageTask({
+  id: "serial-port",
+  label: "pages.serialPortDebug.taskOpen",
+  active: computed(() => state.open),
+  stop: closePort,
+});
+
 // ---------------------------------------------------------------------------
 // 开关串口
 // ---------------------------------------------------------------------------
@@ -246,15 +257,30 @@ async function togglePort(): Promise<void> {
         t("pages.serialPortDebug.opened", { p0: state.form.port }),
       );
     } else {
-      await hostApi.serial.close();
-      stopAutoSend();
-      state.form.autoSending = false;
-      // 关闭后刷新串口列表并把选择重置为第 0 项（没有则清空）
-      state.form.port = state.ports[0] ?? "";
+      await closePort();
     }
   } catch (cause) {
     showError(cause);
   }
+}
+
+/**
+ * 关闭串口（幂等、静默）。
+ *
+ * 🔴 串口是独占资源：不关就关页面，宿主侧句柄会一直占着，
+ *    下次打开同一串口会报「拒绝访问」。
+ */
+async function closePort(): Promise<void> {
+  if (!state.open) return;
+  try {
+    await hostApi.serial.close();
+  } catch {
+    /* 已关闭 / 宿主不可用：都不阻断关闭流程 */
+  }
+  stopAutoSend();
+  state.form.autoSending = false;
+  // 关闭后刷新串口列表并把选择重置为第 0 项（没有则清空）
+  state.form.port = state.ports[0] ?? "";
 }
 
 // ---------------------------------------------------------------------------

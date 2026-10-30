@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -8,6 +8,7 @@ import { onHostEvent, formatHostError } from '@/api/bridge'
 import { HostMessageNames, type PingDonePayload, type PingOutputPayload } from '@/api/messages'
 import PingMonitorPanel from '@/components/net/PingMonitorPanel.vue'
 import SpeedTestPanel from '@/components/net/SpeedTestPanel.vue'
+import { usePageTask } from '@/composables/usePageTask'
 import { VideoPlay } from '@element-plus/icons-vue'
 defineOptions({ name: "debugging-ping" });
 
@@ -57,8 +58,31 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  // 关页面 = 停 ping：ping.exe 不杀掉会一直挂到自己的超时结束
+  void stopSingle()
   unsubscribeOutput?.()
   unsubscribeDone?.()
+})
+
+/** 立即停止当前单次 ping（宿主杀掉 ping.exe），幂等、静默。 */
+async function stopSingle(): Promise<void> {
+  const taskId = currentTaskId
+  currentTaskId = null
+  isRunning.value = false
+  if (!taskId) return
+  try {
+    await hostApi.native.pingCancel(taskId)
+  } catch {
+    /* 已结束 */
+  }
+}
+
+/** 单次 ping 在跑 → 登记为页面任务：关闭标签页前确认，确认后直接杀掉进程。 */
+usePageTask({
+  id: 'ping-single',
+  label: 'pages.ping.taskRunning',
+  active: computed(() => isRunning.value),
+  stop: stopSingle,
 })
 
 /** 响应启动事件。 */

@@ -14,6 +14,7 @@ import { hostApi, isDomainAvailable } from "@/api/host";
 import { formatHostError, onHostEvent } from "@/api/bridge";
 import PageSkeleton from "@/components/PageSkeleton.vue";
 import { useFirstLoad } from "@/composables/useFirstLoad";
+import { usePageTask } from "@/composables/usePageTask";
 import EnergyRing from "@/components/EnergyRing.vue";
 import { hasMessage } from "@/locales";
 import { formatDateTimeFull } from "@/utils/dateTime";
@@ -779,6 +780,16 @@ onBeforeUnmount(() => {
   unsubscribeProgress?.();
   unsubscribeItem?.();
   unsubscribeDone?.();
+});
+
+/**
+ * 扫描 / 清理进行中 → 登记为页面任务：关闭标签页前确认，并让宿主取消任务。
+ */
+usePageTask({
+  id: "junk-cleanup",
+  label: "pages.junkCleaner.taskRunning",
+  active: isProcessing,
+  stop: onStop,
 });
 </script>
 

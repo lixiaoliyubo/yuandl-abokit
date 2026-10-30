@@ -541,6 +541,53 @@ function detectBrowser(): string {
 /** 关于卡里的「运行环境」值（跟随语言，`t` 是响应式的） */
 const browserLabel = computed(detectBrowser);
 
+/* ---- 手动检查更新（桌面版专属；浏览器直开没有可比对的本体版本） ---- */
+
+const updateChecking = ref(false);
+const updateStatus = ref<null | { kind: "ok" | "update" | "error"; text: string; url?: string }>(
+  null,
+);
+
+/**
+ * 现查 Gitee 最新 Release 并与当前版本比较（不走过期缓存）。
+ *
+ * 结果显示在关于卡的一行内：已是最新 / 有新版本（带「前往下载」）/ 失败原因。
+ */
+async function checkForUpdate(): Promise<void> {
+  if (updateChecking.value) return;
+  updateChecking.value = true;
+  updateStatus.value = null;
+  try {
+    const result = await hostApi.native.updateCheckNow();
+    if (result.hasUpdate) {
+      updateStatus.value = {
+        kind: "update",
+        text: t("pages.settings.about.checkUpdateFound", {
+          version: result.latestVersion,
+          current: result.currentVersion,
+        }),
+        url: result.releaseUrl,
+      };
+    } else {
+      updateStatus.value = {
+        kind: "ok",
+        text: t("pages.settings.about.checkUpdateNoUpdate", {
+          version: result.currentVersion,
+        }),
+      };
+    }
+  } catch (cause) {
+    updateStatus.value = {
+      kind: "error",
+      text: t("pages.settings.about.checkUpdateFailed", {
+        msg: (cause as Error).message,
+      }),
+    };
+  } finally {
+    updateChecking.value = false;
+  }
+}
+
 /* -------------------------------------------------------------------------- */
 /* 派生                                                                         */
 /* -------------------------------------------------------------------------- */
@@ -2020,6 +2067,43 @@ function messageOf(cause: unknown): string {
               }}</span>
               <span class="settings__row-value">{{ about?.os || "—" }}</span>
             </div>
+            <!-- 手动检查更新：现查 Gitee Release，结果就地显示在本行 -->
+            <div class="settings__row">
+              <span class="settings__row-label">{{
+                t("pages.settings.about.checkUpdate")
+              }}</span>
+              <span class="settings__row-value settings__update">
+                <el-button
+                  size="small"
+                  :loading="updateChecking"
+                  @click="checkForUpdate"
+                >
+                  {{
+                    updateChecking
+                      ? t("pages.settings.about.checkUpdateChecking")
+                      : t("pages.settings.about.checkUpdate")
+                  }}
+                </el-button>
+                <template v-if="updateStatus">
+                  <span
+                    class="settings__update-status"
+                    :class="`is-${updateStatus.kind}`"
+                    >{{ updateStatus.text }}</span
+                  >
+                  <el-button
+                    v-if="updateStatus.kind === 'update' && updateStatus.url"
+                    size="small"
+                    type="primary"
+                    link
+                    @click="
+                      hostApi.native.openExternal(updateStatus!.url ?? '')
+                    "
+                  >
+                    {{ t("pages.settings.about.checkUpdateGo") }}
+                  </el-button>
+                </template>
+              </span>
+            </div>
           </template>
 
           <!--
@@ -2343,6 +2427,32 @@ function messageOf(cause: unknown): string {
 
   &:hover {
     text-decoration: underline;
+  }
+}
+
+/* 手动检查更新：按钮 + 结果文本同排 */
+.settings__update {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings__update-status {
+  font-size: 12px;
+
+  /* 已是最新 */
+  &.is-ok {
+    color: var(--el-color-success);
+  }
+
+  /* 发现新版本 */
+  &.is-update {
+    color: var(--el-color-warning);
+  }
+
+  /* 检查失败 */
+  &.is-error {
+    color: var(--el-color-danger);
   }
 }
 

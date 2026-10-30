@@ -20,6 +20,8 @@ const zh = {
   tabClient: "客户端",
   tcpAddress: "Tcp地址：",
   btnStartListening: "开启监听",
+  /** 任务注册名：关闭标签页前的确认框里展示 */
+  taskRunning: "Socket 监听 / 连接",
   btnStopListening: "停止监听",
   btnStartClient: "启动客户端",
   btnStartClientConnect: "开启连接",
@@ -94,6 +96,8 @@ const en: PageMessages<typeof zh> = {
   tabClient: "Client",
   tcpAddress: "TCP address:",
   btnStartListening: "Start listening",
+  /** Task label shown in the close-confirmation dialog */
+  taskRunning: "Socket listener / connection",
   btnStopListening: "Stop listening",
   btnStartClient: "Start the client",
   btnStartClientConnect: "Connect",

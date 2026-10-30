@@ -156,6 +156,41 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
+    /// 手动检查更新（设置页「检查更新」按钮）：现查 Gitee 最新 Release，不走过期缓存。
+    /// </summary>
+    /// <remarks>
+    /// 与启动时的自动检查（见 <c>App.ScheduleUpdateCheck</c>）共用 <c>UpdateChecker</c>，
+    /// 但**不做 24 小时节流** —— 用户点了就必须给一个明确结果（含"已是最新"）。
+    /// </remarks>
+    public async Task<string> UpdateCheckNow()
+    {
+        UpdateChecker.CheckOutcome outcome;
+        try
+        {
+            outcome = await UpdateChecker.CheckAsync(CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJson("UpdateCheckFailed", ex.Message);
+        }
+
+        if (outcome.Error is not null)
+        {
+            return BridgeResult.FailJson("UpdateCheckFailed", outcome.Error);
+        }
+
+        return BridgeResult.OkJson(new
+        {
+            hasUpdate = outcome.HasUpdate,
+            currentVersion = UpdateChecker.CurrentVersionText,
+            latestVersion = outcome.Info?.LatestVersion ?? string.Empty,
+            releaseUrl = outcome.Info?.ReleaseUrl ?? string.Empty,
+            notes = outcome.Info?.Notes ?? string.Empty,
+            downloadUrl = outcome.Info?.DownloadUrl ?? string.Empty,
+        });
+    }
+
+    /// <summary>
     /// 用系统默认程序打开本地文件或目录（如文本替换结果的"打开文件"）。
     /// </summary>
     public Task<string> OpenPath(string path)
@@ -204,6 +239,16 @@ public sealed partial class NativeBridge
     public Task<string> RevealInExplorer(string path) => Task.FromResult(RevealInExplorerJson(path));
 
     /// <summary>
+    /// 按 taskId 索引的在跑 ping 任务，用于 <see cref="PingCancel"/> 杀掉对应的 ping.exe。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 不用 <see cref="CancelableJobs"/>（域内单例）：持续监控页会「一次一 ping」循环调用，
+    /// 若按域互斥，新一轮会取消上一轮（虽然上一轮已结束，但单次 Ping 与监控同时跑时会互相误杀）。
+    /// 按 taskId 索引才是精确语义 —— 前端手里本来就攥着 taskId。
+    /// </remarks>
+    private readonly ConcurrentDictionary<string, CancellationTokenSource> _pingTasks = new(StringComparer.Ordinal);
+
+    /// <summary>
     /// 执行 ping 测试（进程调用系统 ping，输出经消息通道 <c>ping.output</c> / <c>ping.done</c> 回推）。
     /// </summary>
     public Task<string> Ping(string host, string packetSize, string timeout, string tryTimes)
@@ -218,12 +263,49 @@ public sealed partial class NativeBridge
         }
 
         string taskId = Guid.NewGuid().ToString("N");
-        _ = Task.Run(() => RunPing(taskId, host, size, to, times));
+        var cts = new CancellationTokenSource();
+        _pingTasks[taskId] = cts;
+        _ = Task.Run(() => RunPing(taskId, host, size, to, times, cts));
 
         return Task.FromResult(BridgeResult.OkJson(new { taskId }));
     }
 
-    private void RunPing(string taskId, string host, int packetSize, int timeout, int tryTimes)
+    /// <summary>
+    /// 立即中断一次正在跑的 ping（杀掉 ping.exe，不必等它自己超时退出）。
+    /// </summary>
+    /// <param name="taskId"><see cref="Ping"/> 返回的任务标识。</param>
+    /// <remarks>
+    /// 幂等：任务已结束 / taskId 不存在都返回 <c>cancelled=false</c> 而不是错误 ——
+    /// 关闭页面时会静默调用它，报错只会制造无意义的告警。
+    /// </remarks>
+    public Task<string> PingCancel(string taskId)
+    {
+        if (!string.IsNullOrWhiteSpace(taskId) &&
+            _pingTasks.TryGetValue(taskId, out CancellationTokenSource? cts))
+        {
+            try
+            {
+                cts.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // 任务刚好收尾释放了 CTS，等同已结束
+            }
+            return Task.FromResult(BridgeResult.OkJson(new { cancelled = true }));
+        }
+        return Task.FromResult(BridgeResult.OkJson(new { cancelled = false }));
+    }
+
+    /// <summary>
+    /// 跑一次 ping.exe 并把输出逐行回推；<paramref name="cts"/> 被取消时杀进程。
+    /// </summary>
+    /// <param name="taskId">任务标识（回推事件时带上，前端据此过滤）。</param>
+    /// <param name="host">目标主机。</param>
+    /// <param name="packetSize">包大小（字节）。</param>
+    /// <param name="timeout">单次超时（毫秒）。</param>
+    /// <param name="tryTimes">次数。</param>
+    /// <param name="cts">取消源：取消等价于「立刻杀掉 ping.exe」。</param>
+    private void RunPing(string taskId, string host, int packetSize, int timeout, int tryTimes, CancellationTokenSource cts)
     {
         using Process proc = new();
         proc.StartInfo.FileName = "ping.exe";
@@ -251,16 +333,55 @@ public sealed partial class NativeBridge
         try
         {
             proc.Start();
-            proc.BeginOutputReadLine();
-            proc.BeginErrorReadLine();
-            proc.WaitForExit();
+            // 🔴 必须在 Start 之后注册：进程还没起来时 Kill 拿不到句柄（会抛 InvalidOperationException）。
+            //    回调里 Kill 让上面阻塞的 WaitForExit 立即返回；整棵进程树一并结束，避免残留子进程。
+            using (cts.Token.Register(() => KillQuietly(proc)))
+            {
+                proc.BeginOutputReadLine();
+                proc.BeginErrorReadLine();
+                proc.WaitForExit();
+                // 第二次（无参）WaitForExit 才是「等异步输出读完」，MSDN 明确要求配对调用
+                proc.WaitForExit();
+            }
         }
         catch (Exception ex)
         {
             _eventHub.Publish(HostMessageNames.PingOutput, new { taskId, line = $"Error: {ex.Message}" });
         }
+        finally
+        {
+            _pingTasks.TryRemove(taskId, out _);
+        }
 
-        _eventHub.Publish(HostMessageNames.PingDone, new { taskId, exitCode = SafeExitCode(proc) });
+        // 🔴 先读再释放：CTS 释放后读状态是未定义行为，读出来的 cancelled 才是本次真实结果
+        bool cancelled = cts.IsCancellationRequested;
+        cts.Dispose();
+
+        _eventHub.Publish(HostMessageNames.PingDone, new
+        {
+            taskId,
+            exitCode = SafeExitCode(proc),
+            cancelled,
+        });
+    }
+
+    /// <summary>
+    /// 尽力结束一个进程（已退出 / 无权访问时静默忽略）。
+    /// </summary>
+    /// <param name="proc">目标进程。</param>
+    private static void KillQuietly(Process proc)
+    {
+        try
+        {
+            if (!proc.HasExited)
+            {
+                proc.Kill(entireProcessTree: true);
+            }
+        }
+        catch (Exception)
+        {
+            // 进程已退出或被系统回收：无需上报
+        }
     }
 
     private static int SafeExitCode(Process proc)
@@ -909,6 +1030,23 @@ public sealed partial class NativeBridge
     // ---------------------------------------------------------------------
 
     /// <summary>
+    /// 当前正在进行的注册表扫描的取消源（「停止」按钮 / 关闭页面时用）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 🔴 为什么不用 <see cref="CancelableJobs"/>：它的 <c>Complete(域)</c> 只按域清标志，
+    /// 而本域是「立即返回 taskId、后台线程跑」——「开始新一轮」与「上一轮退出」天然跨线程并发，
+    /// 上一轮的 finally 会把新一轮的「运行中」误清成 false，导致停止按钮失灵。
+    /// 用 CTS 引用本身做身份判定（<see cref="Interlocked.CompareExchange{T}(ref T, T, T)"/>）才能精确到这一轮。
+    /// </para>
+    /// <para>
+    /// 🔴 <see cref="Interlocked.Exchange{T}(ref T, T)"/>：换入新 CTS 与取走旧 CTS 之间没有窗口，
+    /// 用户连点「开始 / 停止」不会漏掉一个扫描线程。
+    /// </para>
+    /// </remarks>
+    private static CancellationTokenSource? _registryScanCts;
+
+    /// <summary>
     /// 异步扫描注册表，按关键字匹配值名/值数据。结果经 <c>registryscan.result</c> / <c>registryscan.done</c> 回推。
     /// rootsJson 形如 <c>["HKCU","HKLM","HKCR","HKU"]</c>。
     /// </summary>
@@ -949,36 +1087,123 @@ public sealed partial class NativeBridge
         }
 
         string taskId = Guid.NewGuid().ToString("N");
-        _ = Task.Run(() => ScanRegistryCore(taskId, keyword, roots));
+        var cts = new CancellationTokenSource();
+        // 🔴 换入新 CTS 并取消上一轮（重复点「开始」不该留下两个线程同时扫全表，那是分钟级 CPU 占用）
+        CancellationTokenSource? previous = Interlocked.Exchange(ref _registryScanCts, cts);
+        if (previous is not null)
+        {
+            try
+            {
+                previous.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // 上一轮刚好收尾释放了，等同已结束
+            }
+            // 不在这里 Dispose：上一轮线程还要读自己的 token 判断是否被取消，由它的 finally 释放
+        }
+
+        _ = Task.Run(() => ScanRegistryCore(taskId, keyword, roots, cts));
 
         return Task.FromResult(BridgeResult.OkJson(new { taskId }));
     }
 
-    private void ScanRegistryCore(string taskId, string keyword, RegistryKey[] roots)
+    /// <summary>
+    /// 取消正在进行的注册表扫描（前端「停止」/ 关闭页面时调用）。
+    /// </summary>
+    /// <remarks>
+    /// 幂等：没有任务在跑时返回 <c>cancelled=false</c>，调用方无需报错。
+    /// 取消后宿主仍会回推一次 <c>registryscan.done</c>（带 <c>cancelled=true</c>），
+    /// 前端据此收尾，页面不会停在「扫描中」。
+    /// </remarks>
+    public Task<string> ScanRegistryCancel()
     {
-        int count = 0;
-        foreach (RegistryKey root in roots)
+        CancellationTokenSource? cts = Interlocked.Exchange(ref _registryScanCts, null);
+        if (cts is null)
         {
-            try
-            {
-                using (root)
-                {
-                    ScanRegistryKey(root, root.Name, keyword, taskId, ref count);
-                }
-            }
-            catch (Exception)
-            {
-            }
+            return Task.FromResult(BridgeResult.OkJson(new { cancelled = false }));
         }
-        _eventHub.Publish(HostMessageNames.RegistryScanDone, new { taskId, count });
+
+        bool cancelled = false;
+        try
+        {
+            cts.Cancel();
+            cancelled = true;
+        }
+        catch (ObjectDisposedException)
+        {
+            // 扫描刚好自然结束并释放了 CTS
+        }
+        return Task.FromResult(BridgeResult.OkJson(new { cancelled }));
     }
 
-    private void ScanRegistryKey(RegistryKey key, string address, string keyword, string taskId, ref int count)
+    /// <summary>
+    /// 逐个根键遍历注册表，结束（完成 / 取消 / 异常）时统一回推 done 事件。
+    /// </summary>
+    /// <param name="taskId">任务标识。</param>
+    /// <param name="keyword">匹配关键字。</param>
+    /// <param name="roots">待扫描的根键。</param>
+    /// <param name="cts">本轮的取消源（既是身份标识，也是取消通道）。</param>
+    private void ScanRegistryCore(string taskId, string keyword, RegistryKey[] roots, CancellationTokenSource cts)
     {
+        int count = 0;
+        bool cancelled;
+        try
+        {
+            CancellationToken token = cts.Token;
+            foreach (RegistryKey root in roots)
+            {
+                if (token.IsCancellationRequested)
+                {
+                    break;
+                }
+                try
+                {
+                    using (root)
+                    {
+                        ScanRegistryKey(root, root.Name, keyword, taskId, token, ref count);
+                    }
+                }
+                catch (Exception)
+                {
+                }
+            }
+        }
+        finally
+        {
+            // 🔴 只有「自己仍是当前扫描」才清空：否则会把后来那一轮的取消源抹掉，停止按钮从此失灵
+            Interlocked.CompareExchange(ref _registryScanCts, null, cts);
+            cancelled = cts.IsCancellationRequested;
+            cts.Dispose();
+
+            _eventHub.Publish(HostMessageNames.RegistryScanDone, new { taskId, count, cancelled });
+        }
+    }
+
+    /// <summary>
+    /// 递归扫描一个注册表键（值名 / 值数据匹配 <paramref name="keyword"/>）。
+    /// </summary>
+    /// <param name="key">当前键。</param>
+    /// <param name="address">当前键的完整路径（回推结果时展示）。</param>
+    /// <param name="keyword">匹配关键字。</param>
+    /// <param name="taskId">任务标识。</param>
+    /// <param name="token">取消令牌。</param>
+    /// <param name="count">命中计数器（引用传递，递归共用）。</param>
+    private void ScanRegistryKey(RegistryKey key, string address, string keyword, string taskId, CancellationToken token, ref int count)
+    {
+        // 每层入口检查：注册表树深、节点极多，只在根键层检查会让「停止」迟钝十几秒
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
         try
         {
             foreach (string valueName in key.GetValueNames())
             {
+                if (token.IsCancellationRequested)
+                {
+                    return;
+                }
                 string valueData = key.GetValue(valueName, string.Empty)?.ToString() ?? string.Empty;
                 if (valueName.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
                     valueData.Contains(keyword, StringComparison.OrdinalIgnoreCase))
@@ -996,10 +1221,14 @@ public sealed partial class NativeBridge
 
             foreach (string subKeyName in key.GetSubKeyNames())
             {
+                if (token.IsCancellationRequested)
+                {
+                    return;
+                }
                 using RegistryKey? subKey = key.OpenSubKey(subKeyName);
                 if (subKey is not null)
                 {
-                    ScanRegistryKey(subKey, $"{address}\\{subKeyName}", keyword, taskId, ref count);
+                    ScanRegistryKey(subKey, $"{address}\\{subKeyName}", keyword, taskId, token, ref count);
                 }
             }
         }

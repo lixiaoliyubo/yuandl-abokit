@@ -176,6 +176,13 @@ const zh = {
     dataScopeWeb: "仅本机浏览器，不跨设备同步",
     /** UA 认不出浏览器时显示 */
     browserUnknown: "其他浏览器",
+    /** 手动检查更新 */
+    checkUpdate: "检查更新",
+    checkUpdateChecking: "正在检查…",
+    checkUpdateFailed: "检查失败：{msg}",
+    checkUpdateNoUpdate: "已是最新版本（v{version}）",
+    checkUpdateFound: "发现新版本 v{version}（当前 v{current}）",
+    checkUpdateGo: "前往下载",
   },
   footer: {
     mergeHint: "保存会按键合并写入现有文件",
@@ -433,6 +440,13 @@ const en: PageMessages<typeof zh> = {
     dataScopeWeb: "This browser only — no cross-device sync",
     /** Shown when the UA cannot be recognised */
     browserUnknown: "Other browser",
+    /** Manual update check */
+    checkUpdate: "Check for updates",
+    checkUpdateChecking: "Checking…",
+    checkUpdateFailed: "Check failed: {msg}",
+    checkUpdateNoUpdate: "You are up to date (v{version})",
+    checkUpdateFound: "New version v{version} available (current v{current})",
+    checkUpdateGo: "Open release page",
   },
   footer: {
     mergeHint: "Saving merges the changed keys into the existing file",

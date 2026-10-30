@@ -14,6 +14,7 @@ import {
 import DebugConsole from "@/components/DebugConsole.vue";
 import { hasMessage } from "@/locales";
 import { usePageLoading } from '@/composables/usePageLoading'
+import { usePageTask } from "@/composables/usePageTask";
 import { Connection, Refresh, VideoPlay } from '@element-plus/icons-vue'
 defineOptions({ name: "debugging-mqtt" });
 
@@ -182,6 +183,31 @@ onBeforeUnmount(() => {
   if (nativeBridgeAvailable) {
     void hostApi.mqtt.reset().catch(() => undefined);
   }
+});
+
+/**
+ * 释放本页的 MQTT 资源（broker 监听 + 客户端连接），幂等且静默。
+ */
+async function releaseMqtt(): Promise<void> {
+  broker.running = false;
+  broker.clients = [];
+  client.running = false;
+  if (!nativeBridgeAvailable) return;
+  try {
+    await hostApi.mqtt.reset();
+  } catch {
+    /* 重置失败不影响关闭流程：宿主侧连接会随进程退出回收 */
+  }
+}
+
+/**
+ * broker 在监听或客户端已连接 → 登记为页面任务（端口 / 长连接由宿主持有）。
+ */
+usePageTask({
+  id: "mqtt-debug",
+  label: "pages.mqttDebug.taskRunning",
+  active: computed(() => broker.running || client.running),
+  stop: releaseMqtt,
 });
 
 /**

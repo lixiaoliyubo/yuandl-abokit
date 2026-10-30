@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent } from '@/api/bridge'
 import { HostMessageNames, type PingDonePayload, type PingOutputPayload } from '@/api/messages'
+import { usePageTask } from '@/composables/usePageTask'
 import { Download, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 
 /**
@@ -169,6 +170,8 @@ async function startMonitor(): Promise<void> {
         ElMessage.error(`Ping 失败：${cause instanceof Error ? cause.message : String(cause)}`)
         break
       }
+      // 被「停止」中断的那一次不计入统计：否则会凭空多出一条丢包，污染丢包率
+      if (stopFlag) break
       index++
       samples.value = [
         ...samples.value,
@@ -182,10 +185,34 @@ async function startMonitor(): Promise<void> {
   }
 }
 
-/** 停止监控。 */
-function stopMonitor(): void {
+/**
+ * 停止监控。
+ *
+ * 🔴 不能只置 `stopFlag`：此时可能有一次 ping.exe 正在跑（超时最长 2 秒 ×上限），
+ *    要立刻杀掉它，否则「停止」点下去画面还会僵住一两秒。杀了之后手动 resolve
+ *    在等的那次 ping —— done 事件因为 taskId 已清空不会再匹配。
+ */
+async function stopMonitor(): Promise<void> {
   stopFlag = true
+  const taskId = currentTaskId
+  currentTaskId = null
+  pendingResolve?.()
+  pendingResolve = null
+  if (!taskId) return
+  try {
+    await hostApi.native.pingCancel(taskId)
+  } catch {
+    /* 已结束 */
+  }
 }
+
+/** 监控在跑 → 登记为页面任务：关闭标签页前确认，确认后杀掉在飞的 ping。 */
+usePageTask({
+  id: 'ping-monitor',
+  label: 'pages.pingMonitor.taskMonitoring',
+  active: computed(() => isRunning.value),
+  stop: stopMonitor,
+})
 
 /* ------------------------- 导出 CSV ------------------------- */
 
@@ -213,7 +240,8 @@ async function exportCsv(): Promise<void> {
 }
 
 onBeforeUnmount(() => {
-  stopFlag = true
+  // 卸载即停：宿主 ping.exe 不杀会挂到自己的超时结束
+  void stopMonitor()
   uninstallListeners()
 })
 </script>

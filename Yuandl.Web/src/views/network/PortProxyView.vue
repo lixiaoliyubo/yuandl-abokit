@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useI18n } from "vue-i18n";
 import { Delete, DocumentChecked, Edit, Plus, Refresh, VideoPause, VideoPlay } from "@element-plus/icons-vue";
@@ -9,6 +9,7 @@ import { HostMessageNames, type PortProxyLogPayload } from "@/api/messages";
 import type { PortProxyRuleDto, PortProxyValidateCode } from "@/types/host";
 import RowActionMenu from "@/components/RowActionMenu.vue";
 import { usePageLoading } from '@/composables/usePageLoading'
+import { usePageTask } from '@/composables/usePageTask'
 defineOptions({ name: "debugging-port-proxy" });
 
 /**
@@ -154,6 +155,32 @@ onMounted(async () => {
   } finally {
     markLoaded()
   }
+});
+
+/**
+ * 停止所有正在运行的转发规则（关闭标签页前调用）。
+ *
+ * 🔴 逐条停、单条失败继续：一条规则的目标主机不可达不应该让其余规则继续占着本地端口。
+ */
+async function stopAllRunning(): Promise<void> {
+  for (const row of state.rules.filter((item) => item.running)) {
+    try {
+      await hostApi.portProxy.stop(row.id);
+      row.running = false;
+    } catch {
+      /* 单条停止失败：宿主侧会随进程退出回收，这里不阻断其余 */
+    }
+  }
+}
+
+/**
+ * 有规则在转发 → 登记为页面任务：关闭标签页前确认，并立即释放本地监听端口。
+ */
+usePageTask({
+  id: "port-proxy",
+  label: "pages.portProxy.taskRunning",
+  active: computed(() => state.rules.some((row) => row.running)),
+  stop: stopAllRunning,
 });
 
 onBeforeUnmount(() => {

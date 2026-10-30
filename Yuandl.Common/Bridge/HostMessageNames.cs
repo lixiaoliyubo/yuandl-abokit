@@ -536,6 +536,16 @@ public static class HostMessageNames
     public const string ThemeChanged = "theme.changed";
 
     /// <summary>
+    /// 宿主回推：发现新版本（自动检查命中，24h 节流）。
+    /// payload: <c>{ version, url, notes, downloadUrl }</c>。
+    /// </summary>
+    /// <remarks>
+    /// 数据源是流水线自动发布的 Gitee Release（见 <c>UpdateChecker</c>）。
+    /// 页面未挂载时丢弃无害 —— 下次启动会再查；手动检查走 <c>UpdateCheckNow</c> 桥接方法。
+    /// </remarks>
+    public const string UpdateAvailable = "update.available";
+
+    /// <summary>
     /// 宿主回推：AI 工具（代码审查 / 正则 / 诊断 / SQL / 解释）回复的一段增量正文。
     /// payload: <c>{ taskId, content }</c>。
     /// </summary>

@@ -10,6 +10,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { VideoPlay, VideoPause, Delete } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { stressTest, isDomainAvailable } from '@/api/host'
+import { usePageTask } from '@/composables/usePageTask'
 import type { StressReport, StressSnapshot } from '@/types/host'
 defineOptions({ name: "debugging-stress-test" });
 
@@ -168,14 +169,17 @@ async function poll(): Promise<void> {
   }
 }
 
-/** 停止任务。 */
-async function stop(): Promise<void> {
+/**
+ * 停止任务。
+ * @param silent 关闭标签页时的静默停止（不再提示「正在停止」）
+ */
+async function stop(silent = false): Promise<void> {
   if (!taskId.value) return
   try {
     await stressTest.stop(taskId.value)
-    ElMessage.info(t('pages.stressTest.msgStopping'))
+    if (!silent) ElMessage.info(t('pages.stressTest.msgStopping'))
   } catch (e) {
-    ElMessage.error((e as Error).message)
+    if (!silent) ElMessage.error((e as Error).message)
   }
 }
 
@@ -213,6 +217,16 @@ onBeforeUnmount(() => {
   stopTimer()
   // 页面卸载时若还在跑，顺手停掉，避免宿主后台一直打请求
   if (running.value && taskId.value) void stressTest.stop(taskId.value)
+})
+
+/**
+ * 压测在跑 → 登记为页面任务：关闭标签页前确认，并立即让宿主停止并发请求。
+ */
+usePageTask({
+  id: 'stress-test',
+  label: 'pages.stressTest.taskRunning',
+  active: computed(() => running.value),
+  stop: () => stop(true),
 })
 </script>
 

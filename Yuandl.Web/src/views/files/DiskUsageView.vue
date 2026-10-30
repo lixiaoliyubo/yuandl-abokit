@@ -7,6 +7,7 @@ import { hostApi, isDomainAvailable } from '@/api/host'
 import { HostMessageNames } from '@/api/messages'
 import { HostCallError, onHostEvent, formatHostError } from '@/api/bridge'
 import PageSkeleton from '@/components/PageSkeleton.vue'
+import { usePageTask } from '@/composables/usePageTask'
 import type { DiskUsageDrive, DiskUsageNode, DiskUsageOutcome } from '@/types/host'
 import { rectCanLabel, squarify, type TreemapRect } from '@/utils/treemap'
 import { FolderOpened, Position } from '@element-plus/icons-vue'
@@ -187,6 +188,16 @@ onMounted(() => {
 onBeforeUnmount(() => {
   offProgress?.()
   offProgress = null
+})
+
+/**
+ * 扫描在跑 → 登记为页面任务：关闭标签页前确认，并立即让宿主取消遍历。
+ */
+usePageTask({
+  id: 'disk-usage-scan',
+  label: 'pages.diskUsage.taskScanning',
+  active: computed(() => loading.value),
+  stop: stopScan,
 })
 
 /** 下钻到目标位置。 */

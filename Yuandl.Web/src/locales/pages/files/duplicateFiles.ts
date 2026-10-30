@@ -12,6 +12,8 @@ const zh = {
   pickFolder: "选择目录",
   pickFolderTitle: "选择要扫描的目录",
   startScan: "开始扫描",
+  /** 任务注册名：关闭标签页前的确认框里展示 */
+  taskScanning: "重复文件扫描进行中",
   stopScan: "停止",
   scanCancelledPartial:
     "已停止：本次结果为部分结果，保留已扫到的 {count} 组重复",
@@ -106,6 +108,8 @@ const en: PageMessages<typeof zh> = {
   pickFolder: "Pick a folder",
   pickFolderTitle: "Pick the folder to scan",
   startScan: "Start scanning",
+  /** Task label shown in the close-confirmation dialog */
+  taskScanning: "Duplicate file scan in progress",
   stopScan: "Stop",
   scanCancelledPartial:
     "Stopped: partial results — {count} duplicate groups found so far are kept",

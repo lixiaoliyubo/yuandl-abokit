@@ -52,6 +52,8 @@ const zh = {
   foundCount: "已找到 {count} 项",
   searchDoneCount: "搜索完成，共找到 {count} 个文件",
   searchDone: "搜索完成",
+  /** 任务注册名：关闭标签页前的确认框里展示 */
+  taskSearching: "文件搜索进行中",
   loadDrivesFailed: "加载驱动器失败：{msg}",
 
   // ---- 远程库错误（不用共享层 describeDataError，它写死了中文）----
@@ -104,6 +106,8 @@ const en: PageMessages<typeof zh> = {
   foundCount: "{count} items found so far",
   searchDoneCount: "Search finished, {count} files found",
   searchDone: "Search finished",
+  /** Task label shown in the close-confirmation dialog */
+  taskSearching: "File search in progress",
   loadDrivesFailed: "Failed to load drives: {msg}",
 
   dbNotConfigured: "The database is not configured — {msg}",

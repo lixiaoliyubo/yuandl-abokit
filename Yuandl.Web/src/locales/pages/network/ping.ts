@@ -18,6 +18,8 @@ const zh = {
       bridgeUnavailable: "宿主桥接不可用",
       needHost: "请输入主机地址",
       pingFailed: "Ping 失败：{msg}",
+      /** 任务注册名：关闭标签页前的确认框里展示 */
+      taskRunning: "Ping 进行中",
     } as const
 
 const en: PageMessages<typeof zh> = {
@@ -33,6 +35,8 @@ const en: PageMessages<typeof zh> = {
       bridgeUnavailable: "The host bridge is unavailable",
       needHost: "Please enter a host address",
       pingFailed: "Ping failed: {msg}",
+      /** Task label shown in the close-confirmation dialog */
+      taskRunning: "Ping in progress",
     }
 
 export default { zh, en }

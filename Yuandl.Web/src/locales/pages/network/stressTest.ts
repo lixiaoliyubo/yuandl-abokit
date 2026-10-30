@@ -69,6 +69,8 @@ const zh = {
   msgStopped: "压测已停止",
   msgCompleted: "压测完成：{total} 请求 · {qps} QPS",
   msgStopping: "正在停止…",
+  /** 任务注册名：关闭标签页前的确认框里展示 */
+  taskRunning: "压测进行中",
 } as const
 
 const en: PageMessages<typeof zh> = {
@@ -128,6 +130,8 @@ const en: PageMessages<typeof zh> = {
   msgStopped: "The stress test was stopped",
   msgCompleted: "Stress test finished: {total} requests · {qps} QPS",
   msgStopping: "Stopping…",
+  /** Task label shown in the close-confirmation dialog */
+  taskRunning: "Stress test in progress",
 }
 
 export default { zh, en }

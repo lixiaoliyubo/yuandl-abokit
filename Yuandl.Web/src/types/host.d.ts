@@ -828,6 +828,22 @@ export interface OpenExternalResult {
   url: string;
 }
 
+/** `native.UpdateCheckNow` 的结果 */
+export interface UpdateCheckResult {
+  /** 是否有新版本 */
+  hasUpdate: boolean;
+  /** 当前程序集版本（三段） */
+  currentVersion: string;
+  /** 最新版本号（无更新时为空串） */
+  latestVersion: string;
+  /** Gitee Release 页地址（无更新时为空串） */
+  releaseUrl: string;
+  /** Release 描述节选（无更新时为空串） */
+  notes: string;
+  /** 附件 zip 直链（没有附件或无更新时为空串） */
+  downloadUrl: string;
+}
+
 /** `native.CopyText` 的结果 */
 export interface CopyTextResult {
   length: number;

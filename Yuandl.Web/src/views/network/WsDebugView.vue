@@ -4,10 +4,11 @@
  * WebSocket 调试客户端 —— 浏览器原生 WebSocket，无需宿主
  * 收发文本 / JSON、消息时间轴、心跳定时器、断线原因展示
  */
-import { ref, onBeforeUnmount, nextTick } from 'vue'
+import { computed, ref, onBeforeUnmount, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { Connection, Delete, Position, Promotion } from '@element-plus/icons-vue'
+import { usePageTask } from '@/composables/usePageTask'
 defineOptions({ name: "debugging-ws-debug" });
 
 interface WsMessage {
@@ -182,6 +183,19 @@ onBeforeUnmount(() => {
   manualClose = true
   stopHeartbeat()
   ws?.close()
+})
+
+/**
+ * 已连接 → 登记为页面任务：关闭标签页前确认，并立即关闭长连接（含心跳定时器）。
+ */
+usePageTask({
+  id: 'ws-connection',
+  label: 'pages.wsDebug.taskConnected',
+  active: computed(() => connected.value),
+  stop: () => {
+    stopHeartbeat()
+    disconnect()
+  },
 })
 </script>
 

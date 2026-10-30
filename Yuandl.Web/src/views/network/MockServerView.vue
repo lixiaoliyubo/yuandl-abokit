@@ -4,11 +4,12 @@
  * HTTP Mock Server —— 本机回环假接口：规则 CRUD + 启停 + 访问日志轮询 + 规则导入/导出
  * 宿主 TcpListener 只绑 127.0.0.1（无 HttpListener 授权问题），前缀匹配最长优先，未命中 404
  */
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { Delete, Plus, CopyDocument, VideoPlay, VideoPause, Upload, Download } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
+import { usePageTask } from '@/composables/usePageTask'
 defineOptions({ name: "debugging-mock-server" });
 
 const { t } = useI18n()
@@ -105,16 +106,19 @@ async function start(): Promise<void> {
   }
 }
 
-/** 停止任务。 */
-async function stop(): Promise<void> {
+/**
+ * 停止任务。
+ * @param silent 关闭标签页时的静默停止：用户已经知道自己在关页面，不必再弹「已停止」
+ */
+async function stop(silent = false): Promise<void> {
   try {
     await hostApi.native.mockServerStop()
     running.value = false
     actualPort.value = 0
     stopLogPolling()
-    ElMessage.success(t('pages.mockServer.stopped'))
+    if (!silent) ElMessage.success(t('pages.mockServer.stopped'))
   } catch (e) {
-    ElMessage.error(t('pages.mockServer.stopFailed', { msg: (e as Error).message }))
+    if (!silent) ElMessage.error(t('pages.mockServer.stopFailed', { msg: (e as Error).message }))
   }
 }
 
@@ -191,6 +195,19 @@ function importRules(ev: Event): void {
   reader.readAsText(f)
   ;(ev.target as HTMLInputElement).value = ''
 }
+
+/**
+ * 服务在跑 → 登记为页面任务。
+ *
+ * 🔴 Mock 服务是宿主侧的常驻监听：页面卸载不会自己停，必须由关闭链路显式释放，
+ *    否则端口一直被占用、下次启动撞「端口占用」。
+ */
+usePageTask({
+  id: 'mock-server',
+  label: 'pages.mockServer.taskRunning',
+  active: computed(() => running.value),
+  stop: () => stop(true),
+})
 
 onMounted(() => {
   loadRules()

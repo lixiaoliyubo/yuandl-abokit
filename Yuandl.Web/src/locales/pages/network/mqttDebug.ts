@@ -21,6 +21,8 @@ const zh = {
     "宿主桥接不可用：当前不在 WebView2 宿主中，MQTT 能力不可用",
   bridgeUnavailable: "宿主桥接不可用",
   btnStartListening: "开启监听",
+  /** 任务注册名：关闭标签页前的确认框里展示 */
+  taskRunning: "MQTT Broker / 客户端",
   btnStopListening: "停止监听",
   btnStartStop: "启动/停止",
   btnStartClient: "启动客户端",
@@ -116,6 +118,8 @@ const en: PageMessages<typeof zh> = {
     "The host bridge is unavailable: MQTT is unavailable because the app is not running inside the WebView2 host",
   bridgeUnavailable: "The host bridge is unavailable",
   btnStartListening: "Start listening",
+  /** Task label shown in the close-confirmation dialog */
+  taskRunning: "MQTT broker / client",
   btnStopListening: "Stop listening",
   btnStartStop: "Start/Stop",
   btnStartClient: "Start the client",

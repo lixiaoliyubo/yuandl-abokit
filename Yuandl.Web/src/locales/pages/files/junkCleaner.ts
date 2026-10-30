@@ -243,6 +243,8 @@ const zh = {
   },
 
   categoriesTitle: "清理类别（{selected}/{total}）",
+  /** 任务注册名：关闭标签页前的确认框里展示 */
+  taskRunning: "垃圾扫描 / 清理进行中",
   toggleAll: "全选/反选",
   searchPlaceholder: "搜索清理类别…",
   btnOneClickScan: "一键扫描",
@@ -645,6 +647,8 @@ const en: PageMessages<typeof zh> = {
   },
 
   categoriesTitle: "Cleanup categories ({selected}/{total})",
+  /** Task label shown in the close-confirmation dialog */
+  taskRunning: "Junk scan / cleanup in progress",
   toggleAll: "Select all / invert",
   searchPlaceholder: "Search cleanup categories…",
   btnOneClickScan: "One-click scan",

@@ -154,6 +154,8 @@ const zh = {
   invalidRange: "端口范围必须在 1–65535 之间，且起始不大于结束",
   startFailed: "启动扫描失败：{msg}",
   scanStopped: "已停止扫描",
+  /** 任务注册名：关闭标签页前的确认框里展示 */
+  taskScanning: "端口扫描进行中",
   errors: {
     hostRequired: "请输入目标主机",
     portInteger: "端口必须是整数",
@@ -312,6 +314,8 @@ const en: PageMessages<typeof zh> = {
     "The port range must be between 1 and 65535, and the start must not exceed the end",
   startFailed: "Failed to start the scan: {msg}",
   scanStopped: "The scan was stopped",
+  /** Task label shown in the close-confirmation dialog */
+  taskScanning: "Port scan in progress",
   errors: {
     hostRequired: "Enter a target host",
     portInteger: "The port must be an integer",

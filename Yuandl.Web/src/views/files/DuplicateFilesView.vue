@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { HostMessageNames } from "@/api/messages";
 import { onHostEvent, formatHostError } from "@/api/bridge";
+import { usePageTask } from "@/composables/usePageTask";
 import { Check, CopyDocument, Delete, Expand, FolderOpened, VideoPause } from "@element-plus/icons-vue";
 import type {
   DuplicateGroup,
@@ -107,6 +108,16 @@ onBeforeUnmount(() => {
   if (scanning.value) {
     void hostApi.native.duplicateScanStop().catch(() => undefined);
   }
+});
+
+/**
+ * 扫描在跑 → 登记为页面任务：关闭标签页前确认，并立即让宿主停止遍历。
+ */
+usePageTask({
+  id: "duplicate-scan",
+  label: "pages.duplicateFiles.taskScanning",
+  active: computed(() => scanning.value),
+  stop: stopScan,
 });
 
 /** 选中的待删除文件（key = 绝对路径） */

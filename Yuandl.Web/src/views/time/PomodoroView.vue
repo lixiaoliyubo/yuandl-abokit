@@ -8,6 +8,7 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElNotification } from 'element-plus'
 import { VideoPlay, VideoPause, RefreshRight, Trophy } from '@element-plus/icons-vue'
+import { usePageTask } from '@/composables/usePageTask'
 defineOptions({ name: "utility-pomodoro" });
 
 const { t } = useI18n()
@@ -292,6 +293,21 @@ onBeforeUnmount(() => {
   if (timer) clearInterval(timer)
   if (alarmTimer) clearInterval(alarmTimer)
   document.title = baseTitle
+})
+
+/**
+ * 计时进行中 → 登记为页面任务：关闭标签页前提醒（关闭会一并停掉这一轮倒计时）。
+ *
+ * 🔴 纯前端状态，页面一销毁倒计时就没了 —— 确认框存在的意义是让用户知道
+ *    「这一轮还没结束」，而不是真的能保住进度。
+ */
+usePageTask({
+  id: 'pomodoro-timer',
+  label: 'pages.pomodoro.taskTimer',
+  active: computed(() => running.value),
+  stop: () => {
+    running.value = false
+  },
 })
 
 /**

@@ -46,6 +46,8 @@ const zh = {
   notifyFocusStartMsg: "{minutes} 分钟专注开始",
   notifyAlarm: "定时提醒",
   notifyAlarmMsg: "到设定时间了",
+  /** 任务注册名：关闭标签页前的确认框里展示 */
+  taskTimer: "番茄计时进行中",
   documentTitle: "({time}) {phase} · 番茄计时器",
 } as const
 
@@ -83,6 +85,8 @@ const en: PageMessages<typeof zh> = {
   notifyFocusStartMsg: "A {minutes}-minute focus session starts",
   notifyAlarm: "Scheduled reminder",
   notifyAlarmMsg: "It is the time you scheduled",
+  /** Task label shown in the close-confirmation dialog */
+  taskTimer: "Pomodoro timer running",
   documentTitle: "({time}) {phase} · Pomodoro",
 }
 

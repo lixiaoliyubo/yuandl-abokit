@@ -11,6 +11,7 @@ import type { CheckedItemDto } from '@/types/host'
 import { HostMessageNames, type FileSearchDonePayload, type FileSearchResultPayload } from '@/api/messages'
 import { DEFAULT_FILTER_DIRS } from '@/utils/fileSearchFilterDirs'
 import { usePageLoading } from '@/composables/usePageLoading'
+import { usePageTask } from '@/composables/usePageTask'
 defineOptions({ name: "management-file-search" });
 
 /**
@@ -306,6 +307,18 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   unsubscribeResult?.()
   unsubscribeDone?.()
+  // 搜索是宿主侧递归遍历：页面没了还继续扫盘，必须取消
+  if (isRunning.value) void onStop()
+})
+
+/**
+ * 搜索在跑 → 登记为页面任务：关闭标签页前确认，并取消宿主侧遍历。
+ */
+usePageTask({
+  id: 'file-search',
+  label: 'pages.fileSearch.taskSearching',
+  active: computed(() => isRunning.value),
+  stop: onStop,
 })
 </script>
 

@@ -65,6 +65,18 @@ export default {
       ctxCloseLeft: "关闭左侧",
       ctxCloseRight: "关闭右侧",
       ctxCloseAll: "全部关闭（除首页）",
+      /** 关闭 / 刷新前确认：该页还有任务在跑（2026-10-30） */
+      busyTitle: "有任务正在运行",
+      busyLead: "以下页面还有正在运行的任务：",
+      busyTail: "继续将立即停止这些任务并释放资源。",
+      busyConfirm: "停止并继续",
+      busyCancel: "取消",
+    },
+    update: {
+      /** 更新通知（宿主自动检查命中后回推 update.available） */
+      title: "发现新版本 v{version}",
+      action: "前往下载",
+      ignore: "下次再说",
     },
     routeError: {
       title: "页面加载失败",

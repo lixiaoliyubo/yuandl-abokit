@@ -24,6 +24,12 @@ const zh = {
   keywordRequired: "请输入要搜索的关键字",
   rootRequired: "至少选中一个根键",
   scanDone: "扫描完成：共找到 {count} 项",
+  /** 停止按钮 */
+  stopScan: "停止扫描",
+  /** 手动停止后的提示（{count} = 停止前已扫到的命中数） */
+  scanStopped: "扫描已停止，已找到 {count} 项",
+  /** 任务注册名：关闭标签页前的确认框里展示 */
+  taskScanning: "注册表扫描进行中",
   scanFailed: "扫描失败：{msg}",
   deleteOk: "删除成功",
   deleteFailed: "删除失败：{msg}",
@@ -59,6 +65,12 @@ const en: PageMessages<typeof zh> = {
   keywordRequired: "Enter a keyword to search for",
   rootRequired: "Select at least one root key",
   scanDone: "Scan complete: {count} item(s) found",
+  /** Stop button */
+  stopScan: "Stop scanning",
+  /** Shown after a manual stop ({count} = matches found before stopping) */
+  scanStopped: "Scan stopped, {count} item(s) found so far",
+  /** Task label shown in the close-confirmation dialog */
+  taskScanning: "Registry scan in progress",
   scanFailed: "Scan failed: {msg}",
   deleteOk: "Deleted",
   deleteFailed: "Delete failed: {msg}",
