@@ -1383,17 +1383,16 @@ async function onToggleFavorite(): Promise<void> {
                它的离场回调绝不能被下游等待。
             🔴 keep-alive include=已打开 tab 的路由名：tab 内切页不重新挂载，
                关闭 tab 缓存自动释放（见 tabCacheNames 注释）。
-            🔴 2026-10-27 按 UI/UX 优化方案改为「只做入场、不做离场」：
-               原来的 fade 是新旧页面同时存在的默认过渡（0.18s 双向淡入淡出），
-               首帧会露出宿主窗口底色 / 叠影，视觉上就是「闪一下」。
-               现在只保留 80ms 的极轻入场，离场不等待 —— 既没有叠影，
-               又不会触发 Vditor 离场销毁链被下游等待导致的队列卡死。
+            🔴 2026-10-27 曾改为「只做入场、不做离场」的 80ms 淡入；
+               2026-10-30 用户反馈切 tab 仍「闪一下」——入场 opacity 0.85→1
+               在新旧页同帧交换时依然露宿主底色，桌面软件的正确做法是
+               **硬切**（VS Code / Chrome 的 tab 均无过渡），故彻底去掉
+               <transition>，keep-alive 直接包路由组件。离场链本就不存在，
+               不触碰 Vditor 的离场销毁问题。
             -->
-                <transition name="page-in">
-                  <keep-alive :include="tabCacheNames">
-                    <component :is="Component" :key="route.path" />
-                  </keep-alive>
-                </transition>
+                <keep-alive :include="tabCacheNames">
+                  <component :is="Component" :key="route.path" />
+                </keep-alive>
               </router-view>
               <!-- 路由级错误兜底：与路由视图同级，出错时盖住旧页 -->
               <div v-if="routeError" class="shell__route-error">

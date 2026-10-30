@@ -1,5 +1,6 @@
 ﻿﻿using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -482,7 +483,7 @@ public sealed class FileBridge
             FullPath = info.FullName,
             IsDirectory = isDirectory,
             Size = size,
-            LastWriteTime = info.LastWriteTime.ToString("O"),
+            LastWriteTime = info.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
             Extension = isDirectory ? string.Empty : info.Extension,
         };
     }

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { SpeedTester, formatMbps, latencyGrade, type SpeedPhase, type SpeedTestResult } from '@/utils/speedTest'
+import { formatDateTimeFull } from '@/utils/dateTime'
 
 /**
  * 网速测试面板（Ping 页 Tab 3）
@@ -12,7 +13,7 @@ import { SpeedTester, formatMbps, latencyGrade, type SpeedPhase, type SpeedTestR
  * 点击圆盘开始/停止。历史记录 localStorage 持久化（最多 20 条）。
  */
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
 const HISTORY_KEY = 'yd-speedtest-history'
 /** 历史记录最多保留多少条（写入 / 读取 / 标题三处共用同一个值） */
@@ -194,8 +195,8 @@ async function onToggle(): Promise<void> {
     instantMbps.value = r.downloadMbps
     history.value = [
       {
-        // 🔴 跟随界面语言 —— 写死 'zh-CN' 的话，切到英文后时间还是中文格式
-        time: new Date(r.finishedAt).toLocaleString(locale.value, { hour12: false }),
+        // 🔴 统一 yyyy-MM-dd HH:mm:ss（手写补零，不依赖 locale）
+        time: formatDateTimeFull(new Date(r.finishedAt)),
         latency: r.latencyMs,
         download: r.downloadMbps,
         upload: r.uploadMbps,

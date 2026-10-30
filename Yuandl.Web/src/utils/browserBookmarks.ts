@@ -15,6 +15,7 @@
  */
 
 import { hostApi } from '@/api/host'
+import { formatDateTimeFull } from '@/utils/dateTime'
 
 /** 一种浏览器 */
 export interface BrowserProfile {
@@ -123,8 +124,8 @@ export function chromeTimeToLocal(value?: string): string {
     return ''
   }
   const ms = n / 1000 - 11_644_473_600_000
-  const d = new Date(ms)
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('zh-CN', { hour12: false })
+  // 🔴 toLocaleString('zh-CN') 出斜杠格式（2026/10/30…），与全站 yyyy-MM-dd HH:mm:ss 不一致
+  return formatDateTimeFull(new Date(ms))
 }
 
 /** 递归展开一棵树，同时产出树节点与扁平列表 */

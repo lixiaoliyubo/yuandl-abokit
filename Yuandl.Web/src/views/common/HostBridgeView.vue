@@ -17,6 +17,7 @@ import {
 } from "@/api/messages";
 import { useAppStore } from "@/stores/app";
 import { formatHostError } from "@/api/bridge";
+import { formatTimeOnly, formatDateTimeFull } from "@/utils/dateTime";
 import type { FileEntry, GlobalHotkeyInfo } from "@/types/host";
 defineOptions({ name: "bridge" });
 
@@ -382,7 +383,7 @@ onMounted(() => {
     (payload) => {
       subscriberACount.value++;
       lastEventPayload.value = JSON.stringify(payload);
-      lastEventAt.value = new Date().toLocaleTimeString();
+      lastEventAt.value = formatTimeOnly(new Date());
     },
   );
 
@@ -403,7 +404,7 @@ onMounted(() => {
     (payload) => {
       hotkeyHitCount.value++;
       lastHotkey.value = payload;
-      lastHotkeyAt.value = new Date().toLocaleTimeString();
+      lastHotkeyAt.value = formatTimeOnly(new Date());
     },
   );
 });
@@ -547,7 +548,7 @@ onUnmounted(() => {
           :label="t('pages.hostBridge.labelStartedAt')"
           :span="2"
         >
-          {{ app.hostInfo.startedAt }}
+          {{ formatDateTimeFull(app.hostInfo.startedAt) || app.hostInfo.startedAt }}
         </el-descriptions-item>
       </el-descriptions>
 

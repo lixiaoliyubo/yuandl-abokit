@@ -140,7 +140,9 @@ public sealed class EventLogService
 
         return new EventLogEntryDto(
             index,
-            entry.TimeWritten.ToString("o", CultureInfo.InvariantCulture),
+            // 🔴 展示用格式统一 yyyy-MM-dd HH:mm:ss（与 NativeBridge/DiskUsage 一致）；
+            //    "o"（ISO 8601）会带 T 与小数秒，直接上表格非常难读。
+            entry.TimeWritten.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
             entry.EntryType.ToString(),
             entry.Source ?? string.Empty,
             entry.InstanceId,

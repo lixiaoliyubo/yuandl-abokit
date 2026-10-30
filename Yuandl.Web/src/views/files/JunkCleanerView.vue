@@ -31,6 +31,7 @@ import PageSkeleton from "@/components/PageSkeleton.vue";
 import { useFirstLoad } from "@/composables/useFirstLoad";
 import EnergyRing from "@/components/EnergyRing.vue";
 import { hasMessage } from "@/locales";
+import { formatDateTimeFull } from "@/utils/dateTime";
 import {
   HostMessageNames,
   type JunkCleanerDonePayload,
@@ -635,7 +636,7 @@ function exportReport(): void {
   if (!report.value) return;
   const r = report.value;
   const lines = [
-    t("pages.junkCleaner.report.title", { date: new Date().toLocaleString() }),
+    t("pages.junkCleaner.report.title", { date: formatDateTimeFull(new Date()) }),
     t("pages.junkCleaner.report.tab", {
       tab:
         tab.value === "file"

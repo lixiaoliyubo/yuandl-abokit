@@ -1411,15 +1411,30 @@ export const router = createRouter({
  */
 export const routeLoading = ref(false)
 
-/** 骨架屏最小展示时长：太短的切换会闪一下骨架屏，反而更晃。 */
+/** 骨架屏最小展示时长：一旦显示就至少留这么久，避免闪现。 */
 const ROUTE_LOADING_MIN_MS = 120
+
+/**
+ * 骨架屏显示延迟：beforeEach 先挂延迟定时器，若导航在延迟内完成
+ * （keep-alive 缓存页切换是毫秒级、无 chunk 下载），afterEach 直接取消 ——
+ * 🔴 缓存页切换完全不显示骨架层（曾经的写法每次导航必置 routeLoading=true
+ *    且「最短展示 120ms」反而保证必闪 120ms —— 用户反馈的「切 tab 闪一下」
+ *    就是它）。首次打开页 chunk 下载超过延迟才真正出现。
+ */
+const ROUTE_LOADING_SHOW_DELAY_MS = 60
 
 /** 记录进入时刻，用于保证最短展示时长。 */
 let routeLoadingStartedAt = 0
 
+/** beforeEach 挂起的显示定时器（afterEach/onError 取消）。 */
+let routeLoadingShowTimer = 0
+
 router.beforeEach(() => {
-  routeLoading.value = true
   routeLoadingStartedAt = Date.now()
+  window.clearTimeout(routeLoadingShowTimer)
+  routeLoadingShowTimer = window.setTimeout(() => {
+    routeLoading.value = true
+  }, ROUTE_LOADING_SHOW_DELAY_MS)
 })
 
 /**
@@ -1461,6 +1476,7 @@ router.onError((error, to) => {
 
 // 🔴 模块加载失败时必须关掉骨架屏 —— 否则整页永远停在骨架状态
 router.onError(() => {
+  window.clearTimeout(routeLoadingShowTimer)
   routeLoading.value = false
 })
 
@@ -1468,7 +1484,11 @@ router.onError(() => {
 router.afterEach(() => {
   sessionStorage.removeItem(CHUNK_RELOAD_KEY)
 
-  // 骨架屏最短展示时长：120ms 内的快速切换直接跳过，不闪骨架屏
+  // 取消还没到延迟的显示定时器：缓存页切换在这里就结束了，骨架层不出现
+  window.clearTimeout(routeLoadingShowTimer)
+  if (!routeLoading.value) return
+
+  // 已显示的骨架保证最短展示时长，避免闪现
   const elapsed = Date.now() - routeLoadingStartedAt
   const remain = Math.max(0, ROUTE_LOADING_MIN_MS - elapsed)
   window.setTimeout(() => {
