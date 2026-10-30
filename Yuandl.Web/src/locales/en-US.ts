@@ -30,6 +30,8 @@ export default {
     },
     hostConnected: "Host connected",
     hostDisconnected: "Host not connected",
+    /** Opened directly in a browser: no desktop shell, not an error */
+    browserMode: "Browser build",
     retryConnect: "Retry connection",
     favorite: {
       add: "Add to favorites",
@@ -98,6 +100,17 @@ export default {
       devtools: "Inspect",
       /** Shown when paste is used on a read-only target */
       notEditable: "This is not an input field, so nothing can be pasted here",
+    },
+    /**
+     * Capability-degradation notices for the browser build (no host).
+     *
+     * 🔴 Says "how it differs from the desktop app", never "it failed" —
+     *    degrading is the intended design (plan §7).
+     */
+    web: {
+      /** Saving falls back to a download without File System Access; {name} = file name */
+      downloaded:
+        "This browser cannot pick a save location, so the file went to your Downloads folder: {name}",
     },
     /**
      * Native shell text (WPF title-bar buttons / tray menu / status bar).

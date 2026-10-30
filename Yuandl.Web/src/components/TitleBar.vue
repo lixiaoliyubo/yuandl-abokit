@@ -17,6 +17,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { hostApi } from "@/api/host";
+import { isHostAvailable } from "@/api/web";
 import { onHostEvent } from "@/api/bridge";
 import { HostMessageNames, type WindowStatePayload } from "@/api/messages";
 import { useThemeStore, type ThemeName } from "@/stores/theme";
@@ -114,6 +115,14 @@ function toggleLocale(): void {
   setLocale(locale.value === "en-US" ? "zh-CN" : "en-US");
 }
 
+/**
+ * 是否运行在桌面宿主内（浏览器直开为 false）。
+ *
+ * 🔴 最小化 / 最大化 / 关闭 与原生拖窗都是宿主能力：浏览器里渲染出来也点不动，
+ *    比「有按钮但没反应」更糟。这里直接不渲染（方案 §7 的降级要有说明）。
+ */
+const nativeShell = isHostAvailable();
+
 /** 窗口是否已最大化（决定第二个按钮画「最大化」还是「还原」） */
 const isMaximized = ref(false);
 
@@ -187,6 +196,9 @@ function onTitlebarMouseDown(event: MouseEvent): void {
   // 按钮等交互元素自己处理点击，不触发拖窗
   if ((event.target as HTMLElement).closest(".titlebar__btn")) return;
 
+  // 浏览器直开：没有原生窗口可拖，双击也不该「最大化」网页
+  if (!nativeShell) return;
+
   const now = Date.now();
   if (now - lastMouseDownAt < 400) {
     lastMouseDownAt = 0;
@@ -204,20 +216,23 @@ function onTitlebarMouseDown(event: MouseEvent): void {
 let unsubscribe: (() => void) | null = null;
 
 onMounted(async () => {
-  // 首次挂载没有事件可等（刷新页面后宿主不会重发），主动读一次
-  try {
-    const state = await hostApi.native.getWindowState();
-    isMaximized.value = state.isMaximized;
-  } catch (error) {
-    console.warn("[TitleBar] 读取窗口状态失败（按未最大化处理）：", error);
-  }
+  // 窗口状态只对宿主有意义（浏览器没有窗口按钮），连桥接调用都省掉
+  if (nativeShell) {
+    // 首次挂载没有事件可等（刷新页面后宿主不会重发），主动读一次
+    try {
+      const state = await hostApi.native.getWindowState();
+      isMaximized.value = state.isMaximized;
+    } catch (error) {
+      console.warn("[TitleBar] 读取窗口状态失败（按未最大化处理）：", error);
+    }
 
-  unsubscribe = onHostEvent<WindowStatePayload>(
-    HostMessageNames.WindowState,
-    (payload) => {
-      isMaximized.value = payload.isMaximized;
-    },
-  );
+    unsubscribe = onHostEvent<WindowStatePayload>(
+      HostMessageNames.WindowState,
+      (payload) => {
+        isMaximized.value = payload.isMaximized;
+      },
+    );
+  }
 
   // Esc 关闭页眉下拉（字号 / 主题面板）
   window.addEventListener("keydown", onGlobalKeydown);
@@ -427,35 +442,41 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <button
-          type="button"
-          class="titlebar__btn"
-          :aria-label="t('shell.native.minimize')"
-          :title="t('shell.native.minimize')"
-          @click="runWindowAction('minimize')"
-        >
-          <span class="yd-glyph">&#xE921;</span>
-        </button>
+        <!--
+          窗口按钮（最小化 / 最大化 / 关闭）是宿主能力：浏览器直开不渲染，
+          否则会出现「有按钮但点了没反应」的假控件。
+        -->
+        <template v-if="nativeShell">
+          <button
+            type="button"
+            class="titlebar__btn"
+            :aria-label="t('shell.native.minimize')"
+            :title="t('shell.native.minimize')"
+            @click="runWindowAction('minimize')"
+          >
+            <span class="yd-glyph">&#xE921;</span>
+          </button>
 
-        <button
-          type="button"
-          class="titlebar__btn"
-          :aria-label="maximizeLabel"
-          :title="maximizeLabel"
-          @click="runWindowAction('toggleMaximize')"
-        >
-          <span class="yd-glyph">{{ isMaximized ? "\uE923" : "\uE922" }}</span>
-        </button>
+          <button
+            type="button"
+            class="titlebar__btn"
+            :aria-label="maximizeLabel"
+            :title="maximizeLabel"
+            @click="runWindowAction('toggleMaximize')"
+          >
+            <span class="yd-glyph">{{ isMaximized ? "\uE923" : "\uE922" }}</span>
+          </button>
 
-        <button
-          type="button"
-          class="titlebar__btn titlebar__btn--close"
-          :aria-label="t('shell.native.close')"
-          :title="t('shell.native.close')"
-          @click="runWindowAction('hideToTray')"
-        >
-          <span class="yd-glyph">&#xE8BB;</span>
-        </button>
+          <button
+            type="button"
+            class="titlebar__btn titlebar__btn--close"
+            :aria-label="t('shell.native.close')"
+            :title="t('shell.native.close')"
+            @click="runWindowAction('hideToTray')"
+          >
+            <span class="yd-glyph">&#xE8BB;</span>
+          </button>
+        </template>
       </div>
     </header>
   </div>

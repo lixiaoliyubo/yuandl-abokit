@@ -169,6 +169,13 @@ const zh = {
     sponsorAlipayAlt: "支付宝赞助",
     /** WebView2 运行时版本取不到时显示 */
     unknown: "未知",
+    /** 浏览器直开时的版本行（无桌面版本号可显示） */
+    webBuild: "在线版（浏览器）",
+    /** 数据边界：浏览器端只有本机 IndexedDB，不跨设备漫游 */
+    dataScope: "数据范围",
+    dataScopeWeb: "仅本机浏览器，不跨设备同步",
+    /** UA 认不出浏览器时显示 */
+    browserUnknown: "其他浏览器",
   },
   footer: {
     mergeHint: "保存会按键合并写入现有文件",
@@ -419,6 +426,13 @@ const en: PageMessages<typeof zh> = {
     sponsorWechatAlt: "Sponsor via WeChat",
     sponsorAlipayAlt: "Sponsor via Alipay",
     unknown: "Unknown",
+    /** Version row when opened directly in a browser (no desktop version to show) */
+    webBuild: "Online build (browser)",
+    /** Data boundary: the browser build only has local IndexedDB */
+    dataScope: "Data scope",
+    dataScopeWeb: "This browser only — no cross-device sync",
+    /** Shown when the UA cannot be recognised */
+    browserUnknown: "Other browser",
   },
   footer: {
     mergeHint: "Saving merges the changed keys into the existing file",

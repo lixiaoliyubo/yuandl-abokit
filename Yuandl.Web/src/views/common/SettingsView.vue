@@ -517,6 +517,29 @@ const webview2Text = computed(() => {
   return info.webview2 || "—";
 });
 
+/**
+ * 浏览器直开时的运行环境标识（关于卡用）。
+ *
+ * 🔴 只认主流内核对外的名字：UA 里 Chromium 系都含 `Chrome/`、Edge 还额外带
+ *    `Edg/`，所以 Edge 必须先判，否则一律显示成 Chrome；Safari 的 `Safari/605`
+ *    是 WebKit 版本不是浏览器版本，得取 `Version/`。
+ */
+function detectBrowser(): string {
+  const ua = navigator.userAgent;
+  const edge = /Edg\/(\d+)/.exec(ua);
+  if (edge) return `Edge ${edge[1]}`;
+  const firefox = /Firefox\/(\d+)/.exec(ua);
+  if (firefox) return `Firefox ${firefox[1]}`;
+  const chrome = /Chrome\/(\d+)/.exec(ua);
+  if (chrome) return `Chrome ${chrome[1]}`;
+  const safari = /Version\/(\d+)[\d.]* Safari/.exec(ua);
+  if (safari) return `Safari ${safari[1]}`;
+  return t("pages.settings.about.browserUnknown");
+}
+
+/** 关于卡里的「运行环境」值（跟随语言，`t` 是响应式的） */
+const browserLabel = computed(detectBrowser);
+
 /* -------------------------------------------------------------------------- */
 /* 派生                                                                         */
 /* -------------------------------------------------------------------------- */
@@ -1968,32 +1991,65 @@ function messageOf(cause: unknown): string {
         </template>
 
         <div v-show="!collapsed.about" class="settings__rows">
-          <div class="settings__row">
-            <span class="settings__row-label">{{
-              t("pages.settings.about.version")
-            }}</span>
-            <span class="settings__row-value mono"
-              >v{{ about?.version || "—" }}</span
-            >
-          </div>
-          <div class="settings__row">
-            <span class="settings__row-label">{{
-              t("pages.settings.about.runtime")
-            }}</span>
-            <span class="settings__row-value mono"
-              >.NET {{ about?.dotnet || "—" }}</span
-            >
-          </div>
-          <div class="settings__row">
-            <span class="settings__row-label">WebView2</span>
-            <span class="settings__row-value mono">{{ webview2Text }}</span>
-          </div>
-          <div class="settings__row">
-            <span class="settings__row-label">{{
-              t("pages.settings.about.os")
-            }}</span>
-            <span class="settings__row-value">{{ about?.os || "—" }}</span>
-          </div>
+          <!-- 桌面版：版本 / .NET / WebView2 / 操作系统 -->
+          <template v-if="nativeBridgeAvailable">
+            <div class="settings__row">
+              <span class="settings__row-label">{{
+                t("pages.settings.about.version")
+              }}</span>
+              <span class="settings__row-value mono"
+                >v{{ about?.version || "—" }}</span
+              >
+            </div>
+            <div class="settings__row">
+              <span class="settings__row-label">{{
+                t("pages.settings.about.runtime")
+              }}</span>
+              <span class="settings__row-value mono"
+                >.NET {{ about?.dotnet || "—" }}</span
+              >
+            </div>
+            <div class="settings__row">
+              <span class="settings__row-label">WebView2</span>
+              <span class="settings__row-value mono">{{ webview2Text }}</span>
+            </div>
+            <div class="settings__row">
+              <span class="settings__row-label">{{
+                t("pages.settings.about.os")
+              }}</span>
+              <span class="settings__row-value">{{ about?.os || "—" }}</span>
+            </div>
+          </template>
+
+          <!--
+            浏览器直开：.NET / WebView2 / 操作系统 都是宿主指标，浏览器里只能显示「—」，
+            换成真正有意义的三行 —— 在线版、浏览器、数据边界（方案 §5.3）。
+          -->
+          <template v-else>
+            <div class="settings__row">
+              <span class="settings__row-label">{{
+                t("pages.settings.about.version")
+              }}</span>
+              <span class="settings__row-value">{{
+                t("pages.settings.about.webBuild")
+              }}</span>
+            </div>
+            <div class="settings__row">
+              <span class="settings__row-label">{{
+                t("pages.settings.about.runtime")
+              }}</span>
+              <span class="settings__row-value mono">{{ browserLabel }}</span>
+            </div>
+            <div class="settings__row">
+              <span class="settings__row-label">{{
+                t("pages.settings.about.dataScope")
+              }}</span>
+              <span class="settings__row-value">{{
+                t("pages.settings.about.dataScopeWeb")
+              }}</span>
+            </div>
+          </template>
+
           <div class="settings__row">
             <span class="settings__row-label">{{
               t("pages.settings.about.site")

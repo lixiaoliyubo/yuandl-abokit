@@ -1,6 +1,8 @@
+import { ElMessage } from 'element-plus'
 import { isDomainAvailable } from '@/api/bridge'
 import { extractDropFiles, hasDropFiles, resolveDroppedFilePaths } from '@/api/drop'
 import { hostApi } from '@/api/host'
+import { translate } from '@/locales'
 import type { FileDialogOptions } from '@/types/host'
 import type { YdFilePickerAcceptType } from '@/types/fs-access'
 
@@ -426,6 +428,21 @@ export async function writeBinary(item: FsFileRef, bytes: Uint8Array): Promise<W
   return writeBase64(item, bytesToBase64(bytes))
 }
 
+/**
+ * 本次会话是否已经提示过「保存退化为下载」。
+ *
+ * 🔴 只提示一次：批量导出（如九宫格一次写 9 张）会连续走 10 次兜底，
+ *    每次都弹就会把界面刷满；文件去向讲清楚一遍即可。
+ */
+let downloadHintShown = false
+
+/** 兜底下载的非阻塞提示：说明文件去了哪，避免用户以为「保存失败」。 */
+function hintDownloadFallback(fileName: string): void {
+  if (downloadHintShown) return
+  downloadHintShown = true
+  ElMessage.info(translate('shell.web.downloaded', { name: fileName }))
+}
+
 /** `<a download>` 触发浏览器下载（无 FSA 环境的最终兜底）。 */
 export function downloadBlob(blob: Blob, fileName: string): void {
   const anchor = document.createElement('a')
@@ -433,6 +450,7 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   anchor.download = fileName
   anchor.click()
   window.setTimeout(() => URL.revokeObjectURL(anchor.href), 10_000)
+  hintDownloadFallback(fileName)
 }
 
 /** FSA 的用户取消以 `AbortError`（name === 'AbortError'）表达，不是失败。 */

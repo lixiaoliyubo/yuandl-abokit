@@ -24,7 +24,7 @@ import type { MenuGroupDef, MenuItemDef } from "@/navigation/menu";
 import TitleBar from "@/components/TitleBar.vue";
 import { useThemeStore } from "@/stores/theme";
 import { useFontStore } from "@/stores/font";
-import { onHostEvent, postToHost } from "@/api/bridge";
+import { getWebView, onHostEvent, postToHost } from "@/api/bridge";
 import { HostMessageNames, type HomeHotkeyPayload } from "@/api/messages";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { isHostAvailable } from "@/api/web";
@@ -49,6 +49,22 @@ const epLocale = computed(() => (locale.value === "en-US" ? enUs : zhCn));
 const route = useRoute();
 const router = useRouter();
 const app = useAppStore();
+
+/**
+ * 是否跑在 WebView2 壳里（浏览器直开为 false）。
+ *
+ * 🔴 与 `isHostAvailable()` 不是一回事：后者问「桥接通不通」，这里问「有没有壳」。
+ *    浏览器里桥接当然不通，但那不是故障 —— 「未连接宿主 / 重试连接」这类提示
+ *    对浏览器用户毫无意义，只会让人以为坏了。
+ */
+const inWebView2 = !!getWebView();
+
+/** 侧栏底部状态文案：连上了 / 壳在但桥接断了 / 纯浏览器 */
+const hostStatusText = computed(() => {
+  if (app.hostConnected) return t("shell.hostConnected");
+  return inWebView2 ? t("shell.hostDisconnected") : t("shell.browserMode");
+});
+
 const nav = useNavStore();
 const theme = useThemeStore();
 const font = useFontStore();
@@ -1481,11 +1497,7 @@ async function onToggleFavorite(): Promise<void> {
               :class="{ 'is-on': app.hostConnected }"
             />
             <span class="shell__status-text">
-              {{
-                app.hostConnected
-                  ? t("shell.hostConnected")
-                  : t("shell.hostDisconnected")
-              }}
+              {{ hostStatusText }}
             </span>
             <!--
           菜单显示开关：平铺（不分分类） / 按名称 A-Z 排序。
@@ -1659,8 +1671,12 @@ async function onToggleFavorite(): Promise<void> {
              （用户 2026-10-30），与主题/字号/语言开关同区。
         -->
             <div class="shell__header-actions">
+              <!--
+                「重试连接」只在 WebView2 壳里才有意义：纯浏览器永远连不上，
+                渲染出来只会让用户以为坏了（状态文案同理，见 hostStatusText）。
+              -->
               <el-button
-                v-if="!app.hostConnected"
+                v-if="!app.hostConnected && inWebView2"
                 size="small"
                 type="primary"
                 plain

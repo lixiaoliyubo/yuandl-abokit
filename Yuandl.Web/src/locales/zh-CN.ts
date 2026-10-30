@@ -30,6 +30,8 @@ export default {
     },
     hostConnected: "已连接宿主",
     hostDisconnected: "未连接宿主",
+    /** 浏览器直开：不是故障，只是没有桌面壳 */
+    browserMode: "浏览器版",
     retryConnect: "重试连接宿主",
     favorite: {
       add: "加入收藏",
@@ -98,6 +100,15 @@ export default {
       devtools: "检查",
       /** 在只读位置点了「粘贴」时的提示 */
       notEditable: "这里不是可输入的位置，无法粘贴",
+    },
+    /**
+     * 浏览器直开（无宿主）时的能力降级提示。
+     *
+     * 🔴 只说明「和桌面版有什么不同」，不说「失败」——降级是既定设计（方案 §7）。
+     */
+    web: {
+      /** 无 File System Access 时保存退化为下载；{name} = 文件名 */
+      downloaded: "当前浏览器不支持选择保存位置，文件已存到默认下载目录：{name}",
     },
     /**
      * 原生壳文案（WPF 标题栏按钮 / 托盘菜单 / 状态栏）。
