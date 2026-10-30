@@ -24,8 +24,7 @@
     <PackageReference Include="OpenCvSharp4" Version="4.10.0.20241108" />
     <PackageReference Include="OpenCvSharp4.Extensions" Version="4.10.0.20241108" />
     <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.10.0.20241108" />
-    <PackageReference Include="ZXing.Net" Version="0.16.9" />
-    <PackageReference Include="ZXing.Net.Bindings.Windows.Compatibility" Version="0.16.12" />
+    <!-- 🔴 ZXing.Net 两包已随 BarcodeHelper 移除：条码生成/识别全前端化（bwip-js + zxing-wasm） -->
     <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" />
     <!-- Windows 事件日志查看器（§2.2）：.NET 8 已移出核心框架，需显式引用 -->
     <PackageReference Include="System.Diagnostics.EventLog" Version="8.0.1" />

@@ -60,3 +60,4 @@ cert.b64
 # 本地临时编译输出（验证用）
 .tmp-build/
 .tmp-build2/
+.tmp-build3/

@@ -64,14 +64,11 @@
     -->
     <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" />
     <!--
-      二维码 / 条形码（§6.54）：生成与识别全部落在宿主侧（ZXing 是托管库、无外部二进制，
-      放前端要额外引一份 wasm 且拿不到 Bitmap 级像素控制，宽度/边距/Logo 合成无法逐像素对齐旧实现）。
-      0.16.9 / 0.16.12 与旧工程、与 tools/oracle-qrcode 预言机三者同版本 —— 版本一旦漂移，
-      出图字节就会变，预言机比对立刻失效，因此**这三个包必须锁版本**。
-      第二个包提供 Bitmap 系的 LuminanceSource/Renderer（旧 BarcodeHelper 依赖它们的平台绑定）。
+      🔴 二维码 / 条形码（§6.54）：生成与识别已全前端化（bwip-js 出图 + zxing-wasm 识别，
+      见前端 api/web/barcode.ts），原 ZXing.Net / ZXing.Net.Bindings.Windows.Compatibility
+      两个包已随 BarcodeHelper / native.BarcodeGenerate|Decode|Formats 一起移除。
+      宿主只保留图片仓库（BarcodeImageStore）与另存（BarcodeWpfCodec）的文件 IO。
     -->
-    <PackageReference Include="ZXing.Net" Version="0.16.9" />
-    <PackageReference Include="ZXing.Net.Bindings.Windows.Compatibility" Version="0.16.12" />
     <!--
       GDI+ 位图（§6.54）：旧 BarcodeHelper/ImageHelper 的编码、裁剪、灰度全走 System.Drawing.Bitmap。
       net8.0 起 System.Drawing.Common 只支持 Windows（本工程本就是 net8.0-windows，无影响）。

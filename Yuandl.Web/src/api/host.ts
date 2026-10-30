@@ -20,11 +20,6 @@ import type {
   HostsProfileListResult,
   HostsSaveProfileResult,
   ApiWebSocketState,
-  BarcodeDecodeInput,
-  BarcodeDecodeResultDto,
-  BarcodeFormatCatalogDto,
-  BarcodeGenerateInput,
-  BarcodeImageResultDto,
   BatchRenameOptions,
   BatchRenameOutcome,
   BatchRenameUndoResult,
@@ -3164,36 +3159,8 @@ export const hostApi = {
    * 库里只存相对路径（见 `storeImage` / `readImage`）。
    */
   barcode: {
-    /** 取可选格式与纠错级别清单（唯一来源是所引 ZXing 版本，故由宿主给） */
-    async formats(): Promise<BarcodeFormatCatalogDto> {
-      return invokeDomain<BarcodeFormatCatalogDto>("native", "BarcodeFormats");
-    },
-
-    /**
-     * 生成二维码 / 条形码。
-     *
-     * 返回**实际**像素尺寸：ZXing 某些格式（如 `PLESSEY`）会无视请求宽度自行加宽。
-     * 失败时抛 `HostCallError`，`code` 取 `EmptyContent` / `UnknownFormat` / `InvalidColor`
-     * / `BarcodeError`（`message` 为宿主回传的具体原因）。
-     */
-    async generate(
-      input: BarcodeGenerateInput,
-    ): Promise<BarcodeImageResultDto> {
-      return invokeDomain<BarcodeImageResultDto>("native", "BarcodeGenerate", [
-        JSON.stringify(input),
-      ]);
-    },
-
-    /**
-     * 识别图片中的二维码 / 条形码。
-     *
-     * 🔴 识别不出**不是**异常：返回 `found: false` 且照样带源图的 Base64（页面继续刷新预览）。
-     */
-    async decode(input: BarcodeDecodeInput): Promise<BarcodeDecodeResultDto> {
-      return invokeDomain<BarcodeDecodeResultDto>("native", "BarcodeDecode", [
-        JSON.stringify(input),
-      ]);
-    },
+    // 🔴 生成 / 识别 / 格式清单已全前端化（bwip-js + zxing-wasm，见 api/web/barcode.ts），
+    //    宿主侧 ZXing 链路已删除；本域只剩图片仓库与另存（宿主文件 IO）。
 
     /** 把生成/识别出的图存进本地仓库，返回**入库用的相对路径**（形如 `BarCode\ab12….png`） */
     async storeImage(imageBase64: string): Promise<{ path: string }> {

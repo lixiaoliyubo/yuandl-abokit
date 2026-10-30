@@ -3,7 +3,7 @@ import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader'
 import zxingWasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url'
 import { HostCallError } from '@/api/bridge'
 import { hostApi } from '@/api/host'
-import { isHostAvailable } from '@/api/web/fs'
+import { isHostAvailable, readBase64 } from '@/api/web/fs'
 import { parseHexColor } from '@/utils/color'
 import type {
   BarcodeDecodeInput,
@@ -14,19 +14,17 @@ import type {
 } from '@/types/host'
 
 /**
- * 二维码 / 条形码能力层（Web-First 方案 §6 第四批 · 二维码解耦）
+ * 二维码 / 条形码能力层（Web-First 方案 §6 第四批 · 二维码解耦；后切换为**全前端**）
  * ----------------------------------------------------------------------------
- * 目标：把「出图 / 识别」从宿主 ZXing + GDI+ 搬到前端 canvas，**删掉宿主的图片仓库链路**
- * （`barcode.storeImage` / `readImage` / `deleteImage` / `saveToFile`）。
- *
- * 三条链路的分工：
- * - **生成**：`bwip-js`（纯 JS 的 PostScript 引擎移植）覆盖 ZXing `MultiFormatWriter`
- *   的全部符号系统 —— QR / CODE_128 / CODE_39 / CODE_93 / CODABAR / EAN_8 / EAN_13 /
- *   UPC_A / UPC_E / ITF / PDF_417 / DATA_MATRIX / AZTEC / MAXICODE / RSS_14 / RSS_EXPANDED，
- *   故**格式清单零缩水**，桌面端不再为出图调宿主。
- * - **识别**：`zxing-wasm`（zxing-cpp 的 wasm 构建，与 zxing-cpp 同源）读 canvas 像素，
+ * - **生成**：`bwip-js`（纯 JS 的 PostScript 引擎移植）覆盖原宿主 ZXing
+ *   `MultiFormatWriter` 的全部符号系统 —— QR / CODE_128 / CODE_39 / CODE_93 / CODABAR /
+ *   EAN_8 / EAN_13 / UPC_A / UPC_E / ITF / PDF_417 / DATA_MATRIX / AZTEC / MAXICODE /
+ *   RSS_14 / RSS_EXPANDED（ZXing 独有的 `PLESSEY` 老码制无对应符号系统，现实中无使用者）。
+ *   桌面与浏览器**同一套实现**，宿主的 ZXing 生成/识别链路已删除。
+ * - **识别**：`zxing-wasm`（zxing-cpp 的 wasm 构建，与宿主旧 .NET ZXing 同源）读 canvas 像素，
  *   开了 `tryHarder / tryRotate / tryDownscale`（宿主的 `BarcodeReader` 一个都没开），
- *   另有三轮「白底合成 / 补静区 / 放大」重试。
+ *   另有三轮「白底合成 / 补静区 / 放大」重试。按路径识别时经能力层
+ *   `readBase64` 读出文件字节（宿主文件 IO），识别本身仍在前端。
  * - **图片仓库**：宿主可用时照旧落 `%LOCALAPPDATA%\Yuandl.DevTools\BarCode\`
  *   （**已有的库行与文件不能失去关联**）；无宿主时落 IndexedDB，
  *   入库值仍是 `BarCode\<hash>.png` 形状，两条链路对上层同形。
@@ -36,7 +34,7 @@ import type {
  *    文件已经在用户机器上；把这批行改去 IndexedDB 会让历史记录里的老图全部读不出来。
  *    所以能力层的判据是「宿主在不在」，而不是「谁更快」。
  *
- * 🔴 **渲染尺寸语义**：宿主是「先按 ZXing 的 margin（模块数）出图，再缩放到 width×height」，
+ * 🔴 **渲染尺寸语义**：原宿主是「先按 ZXing 的 margin（模块数）出图，再缩放到 width×height」，
  *    本层完全照此实现（最后一律 `drawImage` 拉伸到目标尺寸），
  *    这样同一组参数在桌面端与浏览器端得到**尺寸一致**的图。
  */
@@ -143,8 +141,8 @@ export interface WebBarcodeGenerateInput extends BarcodeGenerateInput {
   /**
    * Logo 的 Base64（可带 `data:` 前缀）。
    *
-   * 宿主的 `logoPath` 是**绝对路径**，纯前端拿不到文件句柄；页面已有 Logo 的 Base64 预览，
-   * 顺手传给本层即可。宿主可用时忽略此字段（走 `logoPath`，行为与今天一致）。
+   * 出图已全前端化，Logo 合成也只认 Base64 —— 页面「上传Logo」时已顺手读好。
+   * 原宿主的 `logoPath` 字段仅为历史行兼容保留，本层不使用。
    */
   logoBase64?: string | null
 }
@@ -352,7 +350,7 @@ function pickScale(
  * @param input 生成请求。
  * @returns 恰好 `width × height`、背景铺满、已合成 Logo 的 canvas。
  * @throws {HostCallError} `EmptyContent` —— 内容为空；
- * @throws {HostCallError} `UnknownFormat` —— 该格式前端不支持且宿主不可用；
+ * @throws {HostCallError} `UnknownFormat` —— 该格式不在 {@link BCID_BY_FORMAT} 里；
  * @throws {HostCallError} `BarcodeError` —— bwip-js 拒绝生成（内容超出容量、字符不合法等）。
  */
 async function renderBarcode(input: WebBarcodeGenerateInput): Promise<HTMLCanvasElement> {
@@ -441,18 +439,10 @@ async function drawLogo(target: HTMLCanvasElement, logoBase64: string): Promise<
 /**
  * 取可选格式与纠错级别清单。
  *
- * 宿主可用时用宿主清单（唯一来源是所引 ZXing 版本，不能在前端写死）；
- * 无宿主时用 {@link WEB_BARCODE_FORMATS}（bwip-js 的覆盖面，与 ZXing 基本等价）。
+ * 生成/识别已全前端化，清单的唯一来源就是 {@link BCID_BY_FORMAT}（bwip-js 的覆盖面），
+ * 与原宿主 ZXing 基本等价 —— 桌面与浏览器拿到同一份，不会再有"两边清单漂移"的问题。
  */
 export async function barcodeFormats(): Promise<BarcodeFormatCatalogDto> {
-  if (isHostAvailable()) {
-    try {
-      return await hostApi.barcode.formats()
-    } catch {
-      // 宿主没起来（selftest / 桥接半通）时不要卡住页面初始化，退回前端清单
-    }
-  }
-
   return { formats: [...WEB_BARCODE_FORMATS], errorLevels: [...WEB_ERROR_LEVELS] }
 }
 
@@ -462,18 +452,13 @@ export async function barcodeFormats(): Promise<BarcodeFormatCatalogDto> {
  * @param input 生成请求（可带 `logoBase64`）。
  * @returns PNG 的**裸 Base64** 与实际像素尺寸（本层恒等于请求的 `width × height`）。
  *
- * 🔴 纯前端优先：格式在 {@link BCID_BY_FORMAT} 里就直接用 canvas 出图，
- *    只有 `PLESSEY` 这类前端没有对应符号系统的格式才回落宿主（且宿主可用才行）。
+ * @throws {HostCallError} `UnknownFormat` —— 该格式不在 {@link BCID_BY_FORMAT} 里；
+ * @throws {HostCallError} `BarcodeError` —— bwip-js 拒绝生成（内容超出容量、字符不合法等）。
  */
 export async function barcodeGenerate(
   input: WebBarcodeGenerateInput,
 ): Promise<BarcodeImageResultDto> {
-  const supported = Boolean(BCID_BY_FORMAT[input.format.toUpperCase()])
-
-  if (!supported) {
-    if (isHostAvailable()) {
-      return hostApi.barcode.generate(input)
-    }
+  if (!BCID_BY_FORMAT[input.format.toUpperCase()]) {
     throw new HostCallError('UnknownFormat', input.format, 'pages.host.errors.UnknownFormat')
   }
 
@@ -657,7 +642,8 @@ async function decodeOnce(
 /**
  * 识别图片中的二维码 / 条形码。
  *
- * @param input `base64` 优先（纯前端路径）；只给 `path` 时必须有宿主（前端拿不到路径内容）。
+ * @param input `base64` 优先；只给 `path` 时经能力层 `readBase64` 读出文件字节
+ *   （宿主路径走宿主文件 IO，浏览器路径走 File 句柄），识别本身仍在前端 wasm。
  * @returns 识别结果。🔴 识别不出**不是**异常：`found: false` 且照样回传源图 Base64。
  * @throws {HostCallError} `InvalidParams` —— 两个入参都为空；
  * @throws {HostCallError} `ImageLoadFailed` —— 数据不是可解码的图片。
@@ -665,13 +651,15 @@ async function decodeOnce(
 export async function barcodeDecode(
   input: BarcodeDecodeInput,
 ): Promise<BarcodeDecodeResultDto> {
-  const base64 = input.base64 ? stripDataUrl(input.base64) : ''
+  let base64 = input.base64 ? stripDataUrl(input.base64) : ''
+
+  if (!base64 && input.path) {
+    // 只有路径：先拿到文件字节（宿主 IO / 浏览器句柄都由能力层处理），识别在前端跑
+    const read = await readBase64({ kind: 'host', path: input.path, name: '' })
+    base64 = stripDataUrl(read.base64)
+  }
 
   if (!base64) {
-    // 只有路径：前端读不了宿主路径，只能交给宿主
-    if (input.path && isHostAvailable()) {
-      return hostApi.barcode.decode({ path: input.path })
-    }
     throw new HostCallError('InvalidParams', '', 'pages.qrCode.err.imageSourceRequired')
   }
 
