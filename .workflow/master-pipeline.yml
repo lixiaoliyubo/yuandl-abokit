@@ -4,27 +4,21 @@
 # 放置位置：仓库根目录 .workflow/master-pipeline.yml
 # 触发方式：push 到 master（含 PR 合并进 master）
 #
-# 🔴 格式说明：Gitee Go **新版流水线**解析器要求
-#   · stages 直接平铺 `- name:`（不再接受旧版 `- stage:` 嵌套），否则报
-#     「stages[N] 的 steps 配置缺失或格式错误」
-#   · triggers 顶层加 `trigger: auto`，push 用 branches.precise
+# 🔴 环境说明（2026-10-30 实测）：
+#   Gitee Go 官方构建环境是 **Linux**（plugin-24 镜像），因此：
+#   · 编 net8.0-windows（WPF）必须全程加 -p:EnableWindowsTargeting=true，
+#     否则报 NETSDK1100；
+#   · 镜像不带 npm（build@nodejs 插件实测 npm: command not found），
+#     Node 自行下载安装，且必须 >= 20.19（Vite 8/Rolldown 要求 ^20.19||>=22.12）；
+#   · stages 用新版平铺格式 `- name:`（旧版 `- stage:` 嵌套会报
+#     「stages[N] 的 steps 配置缺失或格式错误」）。
 #
 # 版本规则：
 #   Tag / Release 名 = v0.1.<GITEE_PIPELINE_BUILD_NUMBER>   例：v0.1.37
 #   Release 附件     = yuandl-devtools-v0.1.<构建号>-win-x64.zip（绿色包，解压即用）
 #   Release 描述     = 自动生成的 CHANGELOG.md（每次发版重写为本次提交记录）
 #
-# ⚠️ 前置条件（缺一不可，详见 README「自动发版」章节）：
-#   1. 仓库已开通 Gitee Go：仓库页 →「流水线」→ 开通（账号需绑定手机号）
-#   2. 已纳管一台 **Windows** 构建机到主机组，且该机安装 .NET 8 SDK 与 Node.js 20+
-#      （原因：本项目宿主是 WPF / net8.0-windows，Gitee Go 官方构建环境只有
-#       Linux，官方 dotnet 构建插件跑不了 Windows 桌面工程）
-#   3. 在 Gitee Go 流水线编辑页，为「构建与校验」阶段添加**代码源**并选择 master 分支
-#      （YAML 里的 dotnet 命令默认在代码根目录执行）
-#
-# 降级说明：若纳管不到 Windows 构建机（团队只有 Linux 机器），
-#   本项目无法在流水线内编译（WPF 是 Windows 专有目标框架），
-#   需改用「本地/自有 Windows 机器推送后跑发版脚本」的方式，见 README「自动发版」。
+# 前置条件：仓库已开通 Gitee Go（仓库页 →「流水线」→ 开通，账号需绑定手机号）。
 # ============================================================================
 
 version: '1.0'
@@ -52,36 +46,40 @@ stages:
       - step: build@dotnet
         name: build_dotnet
         displayName: '.NET 构建与产物打包'
-        # 8.0 与项目 TargetFramework（net8.0-windows）对齐
         dotnetVersion: '8.0'
         commands:
           # 出错即退出，避免「编译失败但仍发布 Release」的假绿
           - set -e
           - "echo \"===== 本次发版版本：v0.1.${GITEE_PIPELINE_BUILD_NUMBER}（提交 ${GITEE_COMMIT}） =====\""
 
+          # 0) 安装 Node 20.19（官方 Linux 镜像不带 npm；20.19 满足 Rolldown 要求）
+          - curl -fsSL https://nodejs.org/dist/v20.19.0/node-v20.19.0-linux-x64.tar.gz -o /tmp/node.tar.gz
+          - mkdir -p "$HOME/node20" && tar -xzf /tmp/node.tar.gz -C "$HOME/node20" --strip-components=1
+          - export PATH="$HOME/node20/bin:$PATH"
+          - node -v && npm -v
+
           # 1) 还原 + 编译整个解决方案：编译不过直接终止，不产生版本
-          - dotnet restore Yuandl.DevTools.sln
-          - dotnet build Yuandl.DevTools.sln -c Release --no-restore
+          #    🔴 Linux 编 Windows 目标必须 EnableWindowsTargeting（NETSDK1100）
+          - dotnet restore Yuandl.DevTools.sln -p:EnableWindowsTargeting=true
+          - dotnet build Yuandl.DevTools.sln -c Release --no-restore -p:EnableWindowsTargeting=true
 
-          # 2) 构建前端并产出可分发目录：-p:WebBuildEnabled=true 强制把 Vue 产物
-          #    打进 输出目录/web\，同时断开 Debug 的 Vite dev server 直连。
-          #    版本号直接用系统参数拼接（流水线变量不支持嵌套插值）。
-          - dotnet publish Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=false -p:WebBuildEnabled=true -p:Version=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -p:InformationalVersion=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -o publish/yuandl-devtools-win-x64
+          # 2) 前端依赖预装（targets 里的 WebNpmInstall 有 stamp 兜底，双保险）
+          - cd Yuandl.Web && npm install --no-audit --no-fund && cd ..
 
-          # 2b) 补前端产物：WebBuild 目标写的是 $(OutDir)，而 publish 的 $(OutDir)
-          #     指向中间目录，因此 web\ 不会自动落到 -o 指定的发布目录。
-          #     这里显式拷贝，保证「绿色包」开箱即用、不依赖 Vite dev server。
-          - cp -r $(ls -d Yuandl.DevTools/bin/Release/net8.0-windows/win-x64/web | head -1) publish/yuandl-devtools-win-x64/web
+          # 3) 发布 win-x64 框架依赖包：
+          #    · WebBuildEnabled=true → targets 会跑 npm run build
+          #      （build 脚本内含硬编码色门禁 + vue-tsc 类型检查，任一不过即终止发版）
+          #    · WebPublish 目标自动把 dist 复制到 $(PublishDir)web\，无需手工 cp
+          - dotnet publish Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=false -p:WebBuildEnabled=true -p:EnableWindowsTargeting=true -p:Version=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -p:InformationalVersion=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -o publish/yuandl-devtools-win-x64
 
-          # 2c) 🔴 安全红线：剔除真实配置，换成示例。
-          #     Yuandl.DevTools.csproj 用 CopyToOutputDirectory=PreserveNewest 把项目根的
-          #     appsettings.json（含数据库连接串、AI 密钥）拷进了发布目录，而 Release 附件
-          #     是对外可下载的 —— 必须删除，只分发不含密钥的 appsettings.example.json。
-          #     应用侧行为：找不到种子文件不会崩溃，设置页保存时会自行新建。
+          # 4) 🔴 安全红线：剔除真实配置，换成示例。
+          #    项目根的 appsettings.json（含数据库连接串、AI 密钥）会被拷进发布目录，
+          #    而 Release 附件是对外可下载的 —— 必须删除，只分发不含密钥的示例。
+          #    应用侧行为：找不到种子文件不会崩溃，设置页保存时会自行新建。
           - rm -f publish/yuandl-devtools-win-x64/appsettings.json
           - cp Yuandl.DevTools/appsettings.example.json publish/yuandl-devtools-win-x64/appsettings.json
 
-          # 3) 产物自检：关键文件缺失就报错退出，杜绝发空包
+          # 5) 产物自检：关键文件缺失就报错退出，杜绝发空包
           - test -f publish/yuandl-devtools-win-x64/Yuandl.DevTools.exe
           - test -f publish/yuandl-devtools-win-x64/web/index.html
           # 安全断言：仅针对配置文件 —— 发布包里的 appsettings.json 不得含口令。
@@ -89,7 +87,7 @@ stages:
           - "! grep -q -i 'Uid=' publish/yuandl-devtools-win-x64/appsettings.json"
           - ls -lh publish/yuandl-devtools-win-x64 | head -40
 
-          # 4) 打 zip：Release 附件体积更小、下载更快
+          # 6) 打 zip：Release 附件体积更小、下载更快
           #    （zip 不存在时先装，兼容 Debian 系与 RHEL 系镜像）
           - command -v zip >/dev/null 2>&1 || (apt-get install -y zip 2>/dev/null || yum install -y zip 2>/dev/null || true)
           - zip -rq yuandl-devtools-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip publish/yuandl-devtools-win-x64
@@ -104,21 +102,6 @@ stages:
         caches:
           # 缓存 NuGet 包，二次构建显著提速
           - ~/.nuget/packages
-        notify: []
-        strategy:
-          retry: '0'
-
-      - step: build@nodejs
-        name: check_web
-        displayName: '前端类型与色彩规范校验'
-        nodeVersion: '20'
-        commands:
-          # 与 Yuandl.Web/package.json 的 build 脚本同口径：
-          # 硬编码颜色守卫 + vue-tsc 类型检查，任一不过则终止发版
-          - cd Yuandl.Web
-          - npm install --no-audit --no-fund
-          - npm run lint:colors
-          - npm run type-check
         notify: []
         strategy:
           retry: '0'
