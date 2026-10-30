@@ -8,7 +8,7 @@ import ShortcutKeys from "@/components/ShortcutKeys.vue";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { HostCallError, formatHostError } from "@/api/bridge";
 import { glyphFromHex, menuGlyphByRoute } from "@/stores/nav";
-import { legacyPageTitleKeys } from "@/navigation/menu";
+import { legacyPageTitleKeys, menuGroups } from "@/navigation/menu";
 import type {
   HomeShortcutDescription,
   NavCardDto,
@@ -131,10 +131,55 @@ const emptyDescription = computed(() =>
 // 卡片墙
 // ---------------------------------------------------------------------------
 
+/**
+ * 浏览器直开（无宿主）时的卡片墙。
+ *
+ * 🔴 卡片**不再依赖宿主的 NavigationCard 表**：直接按前端菜单常量生成，
+ *    与侧边栏同源（图标、标题 key 完全一致），web 端首页因此不会出现
+ *    「连不上数据库」的空态 —— 首页本来就是给用户挑工具的地方。
+ *    桌面专属项（`hostOnly`）不上墙：点了也打不开，留给侧栏「桌面专属」分组说明。
+ */
+function buildWebCards(): NavCardDto[] {
+  const list: NavCardDto[] = [];
+  for (const group of menuGroups) {
+    for (const item of group.items) {
+      if (item.hostOnly) {
+        continue;
+      }
+      const resolved = router.resolve(item.route);
+      const titleKey =
+        typeof resolved.meta?.titleKey === "string"
+          ? `pages.routeTitles.${resolved.meta.titleKey}`
+          : null;
+      list.push({
+        id: list.length + 1,
+        name: typeof resolved.name === "string" ? resolved.name : item.route,
+        titleKey,
+        iconFluent: "",
+        iconGlyph: Number.parseInt(item.icon, 16) || 0,
+        iconKnown: true,
+        route: item.route,
+        migrated: true,
+        keys: [],
+        keysText: "",
+        keyboardValue: null,
+        shortcutJson: "",
+        hotkeyRegistered: false,
+      });
+    }
+  }
+  return list;
+}
+
+/** 载入卡片墙：宿主内取 NavigationCard 表，浏览器直开走本地菜单常量（见 buildWebCards） */
 async function loadCards(): Promise<void> {
   if (!nativeBridgeAvailable) {
-    loadErrorKey.value = "pages.home.loadErrorHost";
+    // 浏览器直开：卡片墙按前端菜单常量生成（口径见 buildWebCards）
+    cards.value = buildWebCards();
+    loadErrorKey.value = null;
     loadErrorText.value = null;
+    hotkeySummaryKey.value = "";
+    hotkeySummaryParams.value = {};
     return;
   }
 
@@ -543,7 +588,9 @@ onBeforeUnmount(() => {
             {{ glyphOf(card) }}
           </span>
           <span class="card__title">{{ titleOf(card) }}</span>
+          <!-- 全局快捷键是桌面能力：浏览器直开不渲染编辑入口 -->
           <el-button
+            v-if="nativeBridgeAvailable"
             class="card__edit"
             text
             :icon="EditPen"

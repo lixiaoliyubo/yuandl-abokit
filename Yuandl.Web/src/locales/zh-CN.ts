@@ -82,6 +82,10 @@ export default {
       flatOn: "已平铺显示，点按恢复分类分组",
       sortOff: "按名称 A-Z 排序（当前语言）",
       sortOn: "已按名称排序，点按恢复默认顺序",
+      /** 浏览器直开时，桌面专属工具折叠成的分组名 */
+      desktopOnly: "桌面专属",
+      /** 点击桌面专属项时的提示（{title} = 工具名） */
+      desktopOnlyTip: "「{title}」需要桌面版才能运行，浏览器里点不开",
     },
     /** 桌面右键菜单（自绘，替掉 WebView2 的浏览器菜单） */
     contextMenu: {

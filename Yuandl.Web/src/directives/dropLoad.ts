@@ -1,7 +1,6 @@
 import type { Directive, DirectiveBinding } from 'vue'
 import { ElMessage } from 'element-plus'
-import { extractDropFiles, hasDropFiles, resolveDroppedFilePaths } from '@/api/drop'
-import { hostApi } from '@/api/host'
+import { extractDropFiles, hasDropFiles, readDroppedText } from '@/api/web'
 import { getLocale, onLocaleChange, translate } from '@/locales'
 import './dropLoad.scss'
 
@@ -72,14 +71,10 @@ interface DropLoadState {
 /** 每个绑定元素一份状态（WeakMap，元素卸载自动回收） */
 const states = new WeakMap<HTMLElement, DropLoadState>()
 
-/** 读取拖入文件的文本：宿主路径优先（编码处理在 C# 侧），浏览器降级 File.text() */
+/** 读取拖入文件的文本：能力层统一分派（宿主路径优先、浏览器 `File.text()` 降级） */
 async function readDroppedTextFile(file: File): Promise<string> {
-  const paths = await resolveDroppedFilePaths([file])
-  if (paths.length > 0) {
-    const result = await hostApi.file.readText(paths[0])
-    return result.text
-  }
-  return file.text()
+  const result = await readDroppedText(file)
+  return result.text
 }
 
 /** 隐藏叠加层。 */

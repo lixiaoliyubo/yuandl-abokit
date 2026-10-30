@@ -1126,7 +1126,7 @@ function messageOf(cause: unknown): string {
 
     <div class="settings__body">
       <!-- ============ 通用 ============ -->
-      <el-card shadow="never" class="settings__card">
+      <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable">
         <template #header>
           <div class="settings__head" @click="toggleCard('app')">
             <el-icon
@@ -1260,7 +1260,7 @@ function messageOf(cause: unknown): string {
       </el-card>
 
       <!-- ============ 功能开关 ============ -->
-      <el-card shadow="never" class="settings__card">
+      <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable">
         <template #header>
           <div class="settings__head" @click="toggleCard('features')">
             <el-icon
@@ -1328,7 +1328,7 @@ function messageOf(cause: unknown): string {
       </el-card>
 
       <!-- ============ 工具路径 ============ -->
-      <el-card shadow="never" class="settings__card">
+      <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable">
         <template #header>
           <div class="settings__head" @click="toggleCard('tools')">
             <el-icon
@@ -1504,7 +1504,7 @@ function messageOf(cause: unknown): string {
       </el-card>
 
       <!-- ============ AI 模型配置 ============ -->
-      <el-card shadow="never" class="settings__card">
+      <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable">
         <template #header>
           <div class="settings__head" @click="toggleCard('ai')">
             <el-icon
@@ -1758,7 +1758,7 @@ function messageOf(cause: unknown): string {
       </el-card>
 
       <!-- ============ 云音乐 ============ -->
-      <el-card shadow="never" class="settings__card">
+      <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable">
         <template #header>
           <div class="settings__head" @click="toggleCard('cloud')">
             <el-icon
@@ -1843,7 +1843,7 @@ function messageOf(cause: unknown): string {
       </el-card>
 
       <!-- ============ 数据库配置 ============ -->
-      <el-card shadow="never" class="settings__card">
+      <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable">
         <template #header>
           <div class="settings__head" @click="toggleCard('database')">
             <el-icon

@@ -1,4 +1,5 @@
 import { isDomainAvailable } from '@/api/bridge'
+import { extractDropFiles, hasDropFiles, resolveDroppedFilePaths } from '@/api/drop'
 import { hostApi } from '@/api/host'
 import type { FileDialogOptions } from '@/types/host'
 import type { YdFilePickerAcceptType } from '@/types/fs-access'
@@ -114,6 +115,7 @@ const MIME_BY_EXT: Record<string, string> = {
   zip: 'application/zip',
 }
 
+/** 扩展名 → MIME；表外一律按二进制流处理 */
 function mimeOf(ext: string): string {
   return MIME_BY_EXT[ext.toLowerCase()] ?? 'application/octet-stream'
 }
@@ -283,6 +285,59 @@ export async function readBinary(item: FsFileRef): Promise<Uint8Array> {
   }
   return new Uint8Array(await (await fileOf(item)).arrayBuffer())
 }
+
+// ---------------------------------------------------------------------------
+// 拖拽投放：File 对象 → 可读引用
+// ---------------------------------------------------------------------------
+
+/**
+ * 拖入的 `File` → 可读引用。
+ *
+ * 🔴 为什么不暴露 `File` 给页面：宿主与浏览器的读取口径要一致。
+ *    宿主内 `File` 只是「路径的载体」—— 真正的读取走消息侧信道拿绝对路径，
+ *    交给 C#（编码探测、大文件流式读、二进制 Base64 都在那边）；
+ *    浏览器直开拿不到路径，就直接把 `File` 本身当数据源（`text()` / `arrayBuffer()`）。
+ *    页面只拿到 {@link FsFileRef}，两种环境调用点完全相同。
+ *
+ * 拿不到路径（非宿主 / 运行时过旧 / 宿主应答超时）时**整体退回 `File` 来源**，
+ * 不让「部分宿主 + 部分 File」的混合列表漏到调用方。
+ */
+export async function refsFromDrop(files: File[]): Promise<FsFileRef[]> {
+  const list = files.filter((file): file is File => !!file)
+  if (list.length === 0) {
+    return []
+  }
+
+  if (isHostAvailable()) {
+    const paths = await resolveDroppedFilePaths(list)
+    if (paths.length === list.length) {
+      return paths.map((path) => hostRef(path))
+    }
+  }
+
+  return list.map((file) => webRef(file))
+}
+
+/** 读拖入文件为文本（宿主优先，浏览器 `File.text()` 降级）。 */
+export async function readDroppedText(file: File): Promise<WebFileText> {
+  const [ref] = await refsFromDrop([file])
+  if (!ref) {
+    throw new Error('没有可读取的文件')
+  }
+  return readText(ref)
+}
+
+/** 读拖入文件为 Base64（图片 / 二进制拖入场景）。 */
+export async function readDroppedBase64(file: File): Promise<WebFileBase64> {
+  const [ref] = await refsFromDrop([file])
+  if (!ref) {
+    throw new Error('没有可读取的文件')
+  }
+  return readBase64(ref)
+}
+
+/** 拖拽内容里是否含文件（透传，页面不必再从 `@/api/drop` 引）。 */
+export { hasDropFiles, extractDropFiles }
 
 // ---------------------------------------------------------------------------
 // 写：pickSave + write*

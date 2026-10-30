@@ -1,6 +1,6 @@
 # 纯前端化改造方案（Web-First）
 
-> 状态：**第一批已完成（2026-10-30）**，A 档存量按组推进中。目标形态：后续发布 **web 端工具站**，本方案即核心路径（A 档迁完 + 菜单能力分级 + 静态托管上线）。
+> 状态：**第一～三批已完成、第四批（菜单能力分级）已完成（2026-10-30）**，仅剩 B 档降级提示与静态托管上线。目标形态：发布 **web 端工具站**，本方案即核心路径。
 > 目标：把「核心逻辑本就在前端、只是 IO 借了宿主」的页面解耦出来，使这些工具能在浏览器独立运行，业务改动不再依赖 exe 重发；最终形成可独立部署的 web 版工具集。
 > 数据来源：`Yuandl.Web/src` 全量扫描，2026-10-29 首扫（190 页 / 394 个宿主方法）；**2026-10-30 复扫**，覆盖 P0~P11 新增页面（全站约 200 页，A 档 53 → 78，其中 Vault 复扫后移入 C 档）。
 > 复扫口径：候选页逐一统计 `hostApi.*` 调用 + `@/api/host` 具名域导入（GitReview 用独立 `gitReview` 域、VideoLink 用 `video` 域，第一遍只扫 `hostApi.` 前缀会漏，已补）；存疑方法逐一核对宿主实现（SignatureService / WebServerConfigService / GitHealthService / SecretVaultService 等）。
@@ -118,8 +118,20 @@
 
 ### 第三批（上线前）：Web 端收口
 
-- 菜单能力分级落地（`menu.ts` hostOnly 登记 + 门禁 `check-menu-hostonly` + 「桌面专属」分组）；
-- 无宿主全站走查：`vite preview` 直开，A 档每页跑「打开 → 处理 → 保存 / 复制」闭环，B/C 档确认全部收进「桌面专属」；
+**已完成（2026-10-30，第四批）**：
+
+- **能力分级改为「实测定级」而非人工清单**：`tools/check-menu-hostonly.cjs` 按路由解析组件、3 层 BFS 追 import，命中 `@/api/host` / `@/api/drop` / `@/api/appData` 或 `hostApi` / `window.host` / `getWebView(` 即判为依赖宿主；`@/api/web/**` 是降级边界，引它不算依赖。结论：**198 个菜单项 → 101 项浏览器可跑、97 项桌面专属**。
+- `menu.ts` 逐项登记 `hostOnly: true`（97 条），门禁接入 `npm run build`（`gate:hostonly` 可单跑），双向校验：漏标 / 错标都拦下（已做阳性对照）。
+- `App.vue`：无宿主时把 `hostOnly` 项从原分组摘出，收进末尾「桌面专属」分组（`DESKTOP_ONLY_GROUP`，默认收起、项置灰、点击弹「需要桌面版」提示）。🔴 提示必须挂 `@click.capture`：`el-menu-item` 声明了 `click` emit，普通 `@click` 会被当成组件事件，而 disabled 时不 emit，提示永远出不来。
+- 首页卡片墙 web 端改为**按前端菜单常量生成**（`buildWebCards`），不再依赖宿主 `NavigationCard` 表 —— 原来浏览器直开会掉进「连不上数据库」空态。
+- 设置页 web 端隐藏 6 张桌面能力卡片（启动/功能/外部工具/AI/云/数据库），保留外观与关于。
+- 清理 7 个页面的**陈旧宿主门**（DevConfigGen / DockerCompose / EnvConfig / ViteConfig / SvgSprite / MdToDocx / OpenApiClient）：这些页早已改走能力层，却还按 `isHostAvailable()` 拦「宿主不可用」，浏览器里点保存直接弹错。
+- `api/web` 补 `refsFromDrop` / `readDroppedText` / `readDroppedBase64`，`v-drop-load` 指令与拖拽页只引能力层（宿主取路径、浏览器直接用 `File`）。
+
+**验证**：`vite preview` 无宿主全站走查 **101 页 0 异常**（无「宿主不可用」文案、无路由错误页、无未捕获异常）；宿主模式用 `window.host` mock 回归，菜单 198 项、无「桌面专属」分组、无置灰项；宿主 `--selftest` 全程未崩溃。
+
+**待办（上线前剩余）**：
+
 - B 档页面补降级 UI 提示（能力探测失败时说明当前受限原因）；
 - 静态托管上线（`dist` 直发）。
 

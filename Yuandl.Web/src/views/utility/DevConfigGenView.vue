@@ -14,7 +14,6 @@ import { computed, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { isHostAvailable } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import {
   DEFAULT_EDITOR_CONFIG,
@@ -104,11 +103,6 @@ async function copy(): Promise<void> {
 
 /** 保存到磁盘（桌面端走宿主另存对话框） */
 async function save(): Promise<void> {
-  if (!isHostAvailable()) {
-    ElMessage.warning(t('pages.devConfigGen.hostUnavailable'))
-    return
-  }
-
   const isGitignore = active.value === 'gitignore'
 
   try {

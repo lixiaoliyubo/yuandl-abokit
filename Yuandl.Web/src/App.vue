@@ -19,6 +19,7 @@ import {
   persistTabs,
   PERSISTED_TABS_LIMIT,
 } from "@/stores/nav";
+import { DESKTOP_ONLY_GROUP } from "@/navigation/menu";
 import type { MenuGroupDef, MenuItemDef } from "@/navigation/menu";
 import TitleBar from "@/components/TitleBar.vue";
 import { useThemeStore } from "@/stores/theme";
@@ -26,6 +27,7 @@ import { useFontStore } from "@/stores/font";
 import { onHostEvent, postToHost } from "@/api/bridge";
 import { HostMessageNames, type HomeHotkeyPayload } from "@/api/messages";
 import { hostApi, isDomainAvailable } from "@/api/host";
+import { isHostAvailable } from "@/api/web";
 import { HostCallError } from "@/api/bridge";
 import AppContextMenu from "@/components/AppContextMenu.vue";
 import MenuSearchOverlay from "@/components/MenuSearchOverlay.vue";
@@ -686,9 +688,48 @@ function sortByTitle(items: readonly MenuItemDef[]): MenuItemDef[] {
   );
 }
 
+/**
+ * 是否浏览器直开（无宿主）。
+ *
+ * 🔴 只影响**菜单结构**，不碰业务：宿主可用时菜单与改造前逐字一致。
+ */
+const webMode = computed(() => !isHostAvailable());
+
+/** 该项在当前环境是否不可用（桌面专属 + 无宿主） */
+function isDesktopOnly(item: MenuItemDef): boolean {
+  return webMode.value && item.hostOnly === true;
+}
+
+/**
+ * 菜单树（已按运行环境分叉）。
+ *
+ * 浏览器直开时把 `hostOnly` 项从各自分组摘出来，统一收进末尾的「桌面专属」分组：
+ * 原分组照常只显示能跑的项，桌面专属分组默认收起、项置灰（点一次给提示）。
+ * **不直接隐藏** —— 用户要能看到桌面版还有哪些工具，这也是唯一的引导位。
+ */
+const webGroups = computed<readonly MenuGroupDef[]>(() => {
+  if (!webMode.value) {
+    return filteredGroups.value;
+  }
+
+  const groups: MenuGroupDef[] = [];
+  const desktopItems: MenuItemDef[] = [];
+  for (const group of filteredGroups.value) {
+    const runnable = group.items.filter((item) => item.hostOnly !== true);
+    desktopItems.push(...group.items.filter((item) => item.hostOnly === true));
+    if (runnable.length > 0) {
+      groups.push({ ...group, items: runnable });
+    }
+  }
+  if (desktopItems.length > 0) {
+    groups.push({ ...DESKTOP_ONLY_GROUP, items: desktopItems });
+  }
+  return groups;
+});
+
 /** 分组模式的展示树：搜索过滤 → 组内按需排序 */
 const displayGroups = computed<MenuGroupDef[]>(() =>
-  filteredGroups.value.map((group) => ({
+  webGroups.value.map((group) => ({
     ...group,
     items: sortByTitle(group.items),
   })),
@@ -696,12 +737,12 @@ const displayGroups = computed<MenuGroupDef[]>(() =>
 
 /** 平铺模式的展示列表：跨组全量工具，按需做**全局** A-Z（平铺语义下用户要的是全集排序） */
 const flatItems = computed<MenuItemDef[]>(() =>
-  sortByTitle(filteredGroups.value.flatMap((group) => group.items)),
+  sortByTitle(webGroups.value.flatMap((group) => group.items)),
 );
 
 /** 搜索命中的叶子项总数（用于空态提示与计数） */
 const searchHitCount = computed(() =>
-  filteredGroups.value.reduce((sum, group) => sum + group.items.length, 0),
+  webGroups.value.reduce((sum, group) => sum + group.items.length, 0),
 );
 
 /** 是否处于「搜索无结果」状态（区别于「菜单本身为空」） */
@@ -807,6 +848,8 @@ const glyphByGroup = computed(() => {
   for (const group of nav.groups) {
     map.set(group.groupKey, glyphFromHex(group.icon));
   }
+  // 「桌面专属」是运行期合成的分组，不在菜单常量里
+  map.set(DESKTOP_ONLY_GROUP.groupKey, glyphFromHex(DESKTOP_ONLY_GROUP.icon));
   return map;
 });
 
@@ -820,6 +863,23 @@ const glyphByRoute = computed(() => {
   }
   return map;
 });
+
+/**
+ * 菜单项点击（挂在原生 span 上）。
+ *
+ * 桌面专属项只提示、不导航：`disabled` 已经拦掉了 `el-menu` 的 `select`，
+ * 这里负责把「为什么点不开」讲清楚；可用项直接放行，交给 `el-menu` 的 select。
+ */
+function onMenuHit(item: MenuItemDef, event: Event): void {
+  if (!isDesktopOnly(item)) {
+    return;
+  }
+  // 阻止选中态变化与窄屏抽屉关闭（用户并没有离开当前页）
+  event.stopPropagation();
+  ElMessage.warning(
+    t("shell.nav.desktopOnlyTip", { title: routeTitle(item.route) }),
+  );
+}
 
 /** 单击叶子项：跳路由并关掉窄屏抽屉 */
 function onMenuSelect(path: string): void {
@@ -1332,9 +1392,12 @@ async function onToggleFavorite(): Promise<void> {
                   v-for="item in flatItems"
                   :key="item.route"
                   :index="item.route"
+                  :disabled="isDesktopOnly(item)"
                   :class="{
                     'is-first-hit': isSearching && item.route === firstHitRoute,
+                    'is-desktop-only': isDesktopOnly(item),
                   }"
+                  @click.capture="onMenuHit(item, $event)"
                 >
                   <span class="yd-glyph shell__menu-glyph">{{
                     glyphByRoute.get(item.route)
@@ -1380,10 +1443,13 @@ async function onToggleFavorite(): Promise<void> {
                     v-for="item in group.items"
                     :key="item.route"
                     :index="item.route"
+                    :disabled="isDesktopOnly(item)"
                     :class="{
                       'is-first-hit':
                         isSearching && item.route === firstHitRoute,
+                      'is-desktop-only': isDesktopOnly(item),
                     }"
+                    @click.capture="onMenuHit(item, $event)"
                   >
                     <span class="yd-glyph shell__menu-glyph">{{
                       glyphByRoute.get(item.route)
@@ -1965,6 +2031,14 @@ async function onToggleFavorite(): Promise<void> {
   font-size: var(--yd-font-sm);
 }
 
+// 图标 + 标题的点击命中层：撑满整行，桌面专属项靠它接住点击（见 onMenuHit）
+.shell__menu-hit {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+
 // 选中项：圆角药丸形态（margin + 6px 圆角）+ 主色淡底 + 加粗 + 主色字
 // （底色 + 字重 + 颜色三通道，WCAG 1.4.1；颜色沿用 primary-light-9 不做改动）
 :deep(.el-menu-item.is-active) {
@@ -1980,6 +2054,16 @@ async function onToggleFavorite(): Promise<void> {
 // 选中项悬停时保持选中底，不被中性灰 hover 抢走
 :deep(.el-menu .el-menu-item.is-active:hover) {
   background: var(--el-color-primary-light-9);
+}
+
+// 桌面专属项（只在浏览器直开时出现）：EP 的 disabled 已置灰，
+// 这里让图标跟着降饱和（否则灰字配亮图标，看着仍像可点），鼠标也不改手势。
+:deep(.el-menu .el-menu-item.is-desktop-only) {
+  cursor: default;
+
+  .shell__menu-glyph {
+    color: var(--yd-text-placeholder);
+  }
 }
 
 .shell__status {

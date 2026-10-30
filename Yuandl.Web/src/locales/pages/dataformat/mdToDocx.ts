@@ -43,7 +43,6 @@ const zh = {
   exported: '已导出到 {path}',
   failed: '导出失败：{msg}',
   emptySource: '请先输入 Markdown 内容',
-  hostUnavailable: '宿主不可用：请在桌面应用中使用本页',
 }
 
 const en: PageMessages<typeof zh> = {
@@ -85,7 +84,6 @@ const en: PageMessages<typeof zh> = {
   exported: 'Exported to {path}',
   failed: 'Export failed: {msg}',
   emptySource: 'Enter some Markdown first',
-  hostUnavailable: 'Host unavailable: open this page inside the desktop app',
 }
 
 export default { zh, en }

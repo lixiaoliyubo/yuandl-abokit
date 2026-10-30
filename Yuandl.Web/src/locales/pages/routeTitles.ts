@@ -36,6 +36,8 @@ const zh = {
     media: "多媒体",
     system: "系统管理",
     utility: "其他工具",
+    /** 浏览器直开时收纳 hostOnly 项的分组（menu.ts DESKTOP_ONLY_GROUP） */
+    desktopOnly: "桌面专属",
   },
   home: "概览",
   aiCodeReview: "AI 代码审查",
@@ -258,6 +260,8 @@ const en: PageMessages<typeof zh> = {
     media: "Media",
     system: "System",
     utility: "Utilities",
+    /** Group that collects hostOnly items when opened in a browser */
+    desktopOnly: "Desktop only",
   },
   home: "Overview",
   aiCodeReview: "AI Code Review",

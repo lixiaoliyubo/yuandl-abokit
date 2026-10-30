@@ -28,7 +28,6 @@ const zh = {
   saveTitle: '保存生成结果',
   filterTs: 'TypeScript (*.ts)\\|*.ts\\|所有文件 (*.*)\\|*.*',
   saved: '已保存到 {path}',
-  hostUnavailable: '宿主不可用，无法保存文件',
   notesTitle: '生成提示：',
 }
 
@@ -56,7 +55,6 @@ const en: PageMessages<typeof zh> = {
   saveTitle: 'Save generated code',
   filterTs: 'TypeScript (*.ts)\\|*.ts\\|All files (*.*)\\|*.*',
   saved: 'Saved to {path}',
-  hostUnavailable: 'Host unavailable, cannot save files',
   notesTitle: 'Notes:',
 }
 

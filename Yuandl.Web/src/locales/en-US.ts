@@ -82,6 +82,10 @@ export default {
       flatOn: "Flat view is on — click to restore category groups",
       sortOff: "Sort tools A-Z (current language)",
       sortOn: "Sorted by name — click to restore the default order",
+      /** Group name that collects desktop-only tools when opened in a browser */
+      desktopOnly: "Desktop only",
+      /** Shown when a desktop-only item is clicked ({title} = tool name) */
+      desktopOnlyTip: "{title} requires the desktop app — it cannot run in a browser",
     },
     /** Desktop context menu (custom, replaces the WebView2 browser menu) */
     contextMenu: {

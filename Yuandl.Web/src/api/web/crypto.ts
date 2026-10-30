@@ -161,6 +161,7 @@ function ecSec1ToPkcs8(sec1: Uint8Array): Uint8Array {
 /** 裸 r||s → ASN.1/DER ECDSA-Sig-Value（签名工具页输出格式，与宿主一致） */
 function derFromRaw(raw: Uint8Array): Uint8Array {
   const half = raw.length / 2
+  /** 单分量 → DER INTEGER 内容字节（去前导 0，最高位为 1 时补 0x00） */
   const toInteger = (part: Uint8Array): number[] => {
     let start = 0
     while (start < part.length - 1 && part[start] === 0) {
@@ -183,6 +184,7 @@ function rawFromDer(der: Uint8Array, coordLen: number): Uint8Array {
   const outer = readTlv(der, 0)
   const first = readTlv(outer.content, 0)
   const second = readTlv(outer.content, first.next)
+  /** 左侧补 0 到曲线坐标长度（DER 的 INTEGER 不保留定长） */
   const pad = (value: Uint8Array): Uint8Array => {
     const out = new Uint8Array(coordLen)
     out.set(value.slice(-coordLen), coordLen - Math.min(value.length, coordLen))
@@ -695,6 +697,7 @@ function base64ToBytes(base64: string): Uint8Array {
   return bytes
 }
 
+/** 字节 → Base64（小数据量场景，逐字节拼接即可） */
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = ''
   for (const byte of bytes) {
@@ -704,10 +707,12 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary)
 }
 
+/** 字节 → 小写十六进制串（指纹展示用） */
 function bytesToHex(bytes: Uint8Array): string {
   return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
+/** 字节 → Base64URL（JWT 的 header / payload 编码用，去 padding） */
 function base64Url(bytes: Uint8Array): string {
   return bytesToBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }

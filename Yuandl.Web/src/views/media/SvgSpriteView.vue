@@ -11,7 +11,6 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { isHostAvailable } from '@/api/host'
 import { buildSprite } from '@/utils/svgSprite'
 import type { SvgIconError, SvgIconInput } from '@/utils/svgSprite'
 import { CopyDocument, Delete, DocumentChecked, FolderOpened } from '@element-plus/icons-vue'
@@ -157,11 +156,6 @@ function appendInputs(items: SvgIconInput[]): void {
 
 /** 通过宿主对话框选文件（WebView2 里最可靠的多选通道） */
 async function chooseFiles(): Promise<void> {
-  if (!isHostAvailable()) {
-    ElMessage.warning(t('pages.svgSprite.hostUnavailable'))
-    return
-  }
-
   importing.value = true
   try {
     const picked = await pickOpen({
@@ -233,11 +227,6 @@ async function copyOutput(): Promise<void> {
 
 /** 保存输出到文件 */
 async function saveOutput(): Promise<void> {
-  if (!isHostAvailable()) {
-    ElMessage.warning(t('pages.svgSprite.hostUnavailable'))
-    return
-  }
-
   const isVue = format.value === 'vue'
   try {
     const picked = await pickSave({

@@ -10,7 +10,7 @@ import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
-import { formatHostError, isDomainAvailable } from '@/api/bridge'
+import { formatHostError } from '@/api/bridge'
 import { DEMO_OPENAPI_YAML, parseOpenApi } from '@/utils/openapi'
 import type { OpenApiDocument } from '@/utils/openapi'
 import { DEFAULT_CLIENT_OPTIONS, generateClient } from '@/utils/openApiClient'
@@ -20,8 +20,6 @@ import { pickSave, writeText, copyText } from '@/api/web'
 defineOptions({ name: 'converters-openapi-client' })
 
 const { t } = useI18n()
-
-const hostAvailable = computed(() => isDomainAvailable('native'))
 
 const source = ref('')
 const doc = ref<OpenApiDocument | null>(null)
@@ -99,11 +97,6 @@ async function copyCurrent(): Promise<void> {
 /** 保存当前 tab 到文件 */
 async function saveCurrent(): Promise<void> {
   if (!currentCode.value) {
-    return
-  }
-
-  if (!hostAvailable.value) {
-    ElMessage.warning(t('pages.openApiClient.hostUnavailable'))
     return
   }
 

@@ -44,6 +44,8 @@ function openDb(table: string): Promise<IDBDatabase> {
 
 /** 升版本补建缺失的 store（串行队列：并发缺表时按序升版本）。 */
 let upgradeChain: Promise<unknown> = Promise.resolve()
+
+/** 打开数据库并在缺表时升版本补建（经 {@link upgradeChain} 串行，避免并发升版本打架） */
 function openDbWithCreate(table: string): Promise<IDBDatabase> {
   const run = (): Promise<IDBDatabase> =>
     new Promise((resolve, reject) => {

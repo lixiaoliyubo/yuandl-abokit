@@ -13,13 +13,12 @@ import CodeEditor from '@/components/CodeEditor.vue'
 import { formatHostError } from '@/api/bridge'
 import { buildDocx, parseMarkdown, statsOf, type MdBlock } from '@/utils/mdToDocx'
 import { Delete, Document, Download, FolderOpened } from '@element-plus/icons-vue'
-import { supportsFileSystemAccess, pickOpen, pickSave, readText, writeBase64 } from '@/api/web'
+import { pickOpen, pickSave, readText, writeBase64 } from '@/api/web'
 
 defineOptions({ name: 'dataformat-md-to-docx' })
 
 const { t } = useI18n()
 
-const hostAvailable = computed(() => supportsFileSystemAccess())
 const source = ref('')
 const exporting = ref(false)
 const font = ref('微软雅黑')
@@ -123,11 +122,6 @@ async function openFile(): Promise<void> {
 
 /** 导出 docx */
 async function exportDocx(): Promise<void> {
-  if (!hostAvailable.value) {
-    ElMessage.warning(t('pages.mdToDocx.hostUnavailable'))
-    return
-  }
-
   if (source.value.trim().length === 0) {
     ElMessage.warning(t('pages.mdToDocx.emptySource'))
     return

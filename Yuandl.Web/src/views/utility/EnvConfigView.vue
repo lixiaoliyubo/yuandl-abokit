@@ -10,7 +10,6 @@
 import { computed, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { isHostAvailable } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
 import {
   ENV_NAMES,
@@ -143,11 +142,6 @@ async function copyCurrent(): Promise<void> {
 
 /** 保存当前页签 */
 async function saveCurrent(): Promise<void> {
-  if (!isHostAvailable()) {
-    ElMessage.warning(t('pages.envConfig.hostUnavailable'))
-    return
-  }
-
   try {
     const picked = await pickSave({
       title: t('pages.envConfig.saveTitle'),
