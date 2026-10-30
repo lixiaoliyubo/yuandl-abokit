@@ -1,7 +1,11 @@
 # 纯前端化改造方案（Web-First）
 
-> 状态：**第一～五批全部完成（2026-10-30）**。web 端工具站已可独立部署：101 页浏览器可跑、97 页桌面专属收进折叠分组、降级提示齐备、产物在子路径下验证通过。目标形态：发布 **web 端工具站**，本方案即核心路径。
-> 目标：把「核心逻辑本就在前端、只是 IO 借了宿主」的页面解耦出来，使这些工具能在浏览器独立运行，业务改动不再依赖 exe 重发；最终形成可独立部署的 web 版工具集。
+> 状态：**能力层已落地，web 化暂停（2026-10-30 口径修正）**。
+>
+> 🔴 **本项目当前形态是桌面应用（WPF + WebView2），不追求浏览器兼容**。已做的改造（能力层 `@/api/web`、菜单 `hostOnly` 分级、降级提示）保留，因为桌面里它们**宿主优先、行为与改造前一致**（`api/web/fs.ts` 每个入口首行 `if (isHostAvailable())` 即走 `hostApi.file.*`）；但**不再为「浏览器能跑」追加投入**——A 档剩余 10 页（Exif / ImageSplice / IcoConverter / PdfToolbox / SqlEr / Favicon / Srcset / HexViewer / CronParser / Bookmark）**明确不迁**：桌面里它们本来就是宿主 IO、工作正常，迁了也只是把同一件事换个入口，收益为零。等将来真的转「全部 web 服务」时再启动。
+>
+> 结论口径：**78 页里 66 页已走能力层、12 页保持宿主直连**（其中 ColorView / CurlConvert 是门禁误判，实际已可用）；`hostOnly` 标记在桌面环境不生效（`getWebView()` 非空时不折叠），用户无感。
+> 目标（修订）：把「核心逻辑本就在前端、只是 IO 借了宿主」的页面收敛到统一 IO 抽象，**为将来的 web 服务预留通道**；当下不改变桌面应用的运行方式与体验。原目标「最终形成可独立部署的 web 版工具集」降级为远期可选。
 > 数据来源：`Yuandl.Web/src` 全量扫描，2026-10-29 首扫（190 页 / 394 个宿主方法）；**2026-10-30 复扫**，覆盖 P0~P11 新增页面（全站约 200 页，A 档 53 → 78，其中 Vault 复扫后移入 C 档）。
 > 复扫口径：候选页逐一统计 `hostApi.*` 调用 + `@/api/host` 具名域导入（GitReview 用独立 `gitReview` 域、VideoLink 用 `video` 域，第一遍只扫 `hostApi.` 前缀会漏，已补）；存疑方法逐一核对宿主实现（SignatureService / WebServerConfigService / GitHealthService / SecretVaultService 等）。
 
