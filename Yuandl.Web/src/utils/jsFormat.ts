@@ -11,13 +11,12 @@
  *   提供，无需再拉 ~3MB 的 typescript 插件）。
  *
  * ## 体积
- * standalone 84KB + babel 312KB + estree 208KB（未压缩），且随页面按需加载，
- * 不影响首屏。
+ * standalone 84KB + babel 312KB + estree 208KB（未压缩）。
+ * 🔴 全部**动态 import**（`formatJs` 首次调用时加载，之后走模块缓存）——
+ *    静态引的话这 ~600KB 会打进 JsFormatView 页面 chunk，页面打开就要等它；
+ *    动态引后页面骨架秒开，解析器只在真正点「格式化」时拉取。
  */
 import type { Options } from 'prettier'
-import { format } from 'prettier/standalone'
-import * as babelPlugin from 'prettier/plugins/babel'
-import * as estreePlugin from 'prettier/plugins/estree'
 
 /** 支持的语法解析器。 */
 export type JsParser = 'babel' | 'babel-ts' | 'json'
@@ -153,6 +152,12 @@ export async function formatJs(code: string, options: JsFormatOptions): Promise<
       message: `内容超过 ${Math.round(MAX_CHARS / 10_000)} 万字符，为避免页面卡死已停止格式化，请分段处理`,
     })
   }
+
+  const [{ format }, babelPlugin, estreePlugin] = await Promise.all([
+    import('prettier/standalone'),
+    import('prettier/plugins/babel'),
+    import('prettier/plugins/estree'),
+  ])
 
   const prettierOptions: Options = {
     parser: options.parser,

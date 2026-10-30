@@ -3,11 +3,13 @@
 /**
  * 拼音 / 简繁转换 —— 纯前端：pinyin-pro（拼音）+ opencc-js（简繁），
  * 拼音支持多音字 / 声调样式 / 分隔符 / 只取首字母；简繁支持大陆↔台湾↔香港（含词汇转换）
+ *
+ * 🔴 两个库都带**大字典数据**（合计 ~1.4MB），全部**动态 import**：
+ *    页面骨架秒开，字典在首次转换时才拉取（之后走模块缓存，无重复成本）。
+ *    输入是同步响应式 —— 字典未就绪前输出区为空，就绪后随输入实时更新。
  */
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { pinyin } from 'pinyin-pro'
-import * as OpenCC from 'opencc-js'
 import { CopyDocument } from '@element-plus/icons-vue'
 defineOptions({ name: "string-pinyin" });
 
@@ -21,19 +23,27 @@ const v = ref(true)
 const sep = ref(' ')
 const firstLetter = ref(false)
 
-const pinyinOut = computed(() => {
+const pinyinOut = ref('')
+
+/** 请求序号：异步加载 / 计算期间输入又变了时，只有最后一次的结果允许落盘（防乱序覆盖）。 */
+let pinyinSeq = 0
+
+watch([text, toneType, v, sep, firstLetter], async () => {
+  const seq = ++pinyinSeq
   try {
-    return pinyin(text.value, {
+    const { pinyin } = await import('pinyin-pro')
+    const out = pinyin(text.value, {
       toneType: toneType.value,
       v: v.value,
       separator: firstLetter.value ? '' : sep.value,
       pattern: firstLetter.value ? 'first' : 'pinyin',
       nonZh: 'consecutive',
     })
+    if (seq === pinyinSeq) pinyinOut.value = out
   } catch {
-    return ''
+    if (seq === pinyinSeq) pinyinOut.value = ''
   }
-})
+}, { immediate: true })
 
 const perLine = computed(() =>
   pinyinOut.value
@@ -48,23 +58,30 @@ const convKey = ref('s2t')
  * 转换方向。
  *
  * 🔴 存的是**词条 key** 而不是现成的文案 —— 显示时由视图 `t(labelKey)` 翻译，
- *    这样切换语言不用重算这张表。
+ *    这样切换语言不用重算这张表。`make` 收动态加载到的 opencc-js 模块。
  */
-const CONVS: Record<string, { labelKey: string; make: () => (value: string) => string }> = {
-  s2t: { labelKey: 'pages.pinyinConvert.convS2t', make: () => OpenCC.Converter({ from: 'cn', to: 'tw' }) },
-  t2s: { labelKey: 'pages.pinyinConvert.convT2s', make: () => OpenCC.Converter({ from: 't', to: 'cn' }) },
-  s2hk: { labelKey: 'pages.pinyinConvert.convS2hk', make: () => OpenCC.Converter({ from: 'cn', to: 'hk' }) },
-  tw2s: { labelKey: 'pages.pinyinConvert.convTw2s', make: () => OpenCC.Converter({ from: 'tw', to: 'cn' }) },
-  hk2s: { labelKey: 'pages.pinyinConvert.convHk2s', make: () => OpenCC.Converter({ from: 'hk', to: 'cn' }) },
+const CONVS: Record<string, { labelKey: string; make: (cc: typeof import('opencc-js')) => (value: string) => string }> = {
+  s2t: { labelKey: 'pages.pinyinConvert.convS2t', make: (cc) => cc.Converter({ from: 'cn', to: 'tw' }) },
+  t2s: { labelKey: 'pages.pinyinConvert.convT2s', make: (cc) => cc.Converter({ from: 't', to: 'cn' }) },
+  s2hk: { labelKey: 'pages.pinyinConvert.convS2hk', make: (cc) => cc.Converter({ from: 'cn', to: 'hk' }) },
+  tw2s: { labelKey: 'pages.pinyinConvert.convTw2s', make: (cc) => cc.Converter({ from: 'tw', to: 'cn' }) },
+  hk2s: { labelKey: 'pages.pinyinConvert.convHk2s', make: (cc) => cc.Converter({ from: 'hk', to: 'cn' }) },
 }
 
-const convOut = computed(() => {
+const convOut = ref('')
+
+let convSeq = 0
+
+watch([text, convKey], async () => {
+  const seq = ++convSeq
   try {
-    return CONVS[convKey.value].make()(text.value)
+    const cc = await import('opencc-js')
+    const out = CONVS[convKey.value].make(cc)(text.value)
+    if (seq === convSeq) convOut.value = out
   } catch {
-    return ''
+    if (seq === convSeq) convOut.value = ''
   }
-})
+}, { immediate: true })
 
 /** 复制文本。 */
 async function copyText(value: string): Promise<void> {
