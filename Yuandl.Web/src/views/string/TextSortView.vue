@@ -507,7 +507,7 @@ const previewNote = computed(() => {
             <el-checkbox v-if="freqUnit !== 'char'" v-model="freqIgnoreCase" size="small">{{ t('pages.textSort.freqIgnoreCase') }}</el-checkbox>
             <template v-if="freqUnit === 'word'">
               <span class="tool-label">{{ t('pages.textSort.freqLabelSeparator') }}</span>
-              <el-input v-model="freqSplitChars" size="small" class="w-160" :placeholder="t('pages.textSort.freqPlaceholderSeparator')" />
+              <el-input v-model="freqSplitChars" class="w-160" :placeholder="t('pages.textSort.freqPlaceholderSeparator')" />
             </template>
             <span class="tool-total">{{ t('pages.textSort.freqTotal', { kinds: freqRows.length, total: freqTotal }) }}</span>
             <el-button size="small" text :disabled="freqRows.length === 0" @click="keepTopFreq(50)">{{ t('pages.textSort.btnKeepTop50') }}</el-button>
@@ -538,12 +538,12 @@ const previewNote = computed(() => {
         <div v-else class="scroll-body">
           <div class="tool-row">
             <span class="tool-label">{{ t('pages.textSort.regexLabel') }}</span>
-            <el-input v-model="regexPattern" size="small" class="w-260" :placeholder="t('pages.textSort.regexPlaceholder')">
+            <el-input v-model="regexPattern" class="w-260" :placeholder="t('pages.textSort.regexPlaceholder')">
               <template #prepend>/</template>
               <template #append>/{{ regexFlags }}</template>
             </el-input>
-            <el-input v-model="regexFlags" size="small" class="w-80" placeholder="gim" />
-            <el-select size="small" class="w-150" :placeholder="t('pages.textSort.regexPresetCommon')" :model-value="''" @change="usePreset">
+            <el-input v-model="regexFlags" class="w-80" placeholder="gim" />
+            <el-select class="w-150" :placeholder="t('pages.textSort.regexPresetCommon')" :model-value="''" @change="usePreset">
               <el-option v-for="preset in REGEX_PRESETS" :key="preset.labelKey" :label="t(preset.labelKey)" :value="preset.pattern" />
             </el-select>
             <el-tag v-if="regexResult.ok" size="small" effect="plain">{{ t('pages.textSort.regexHits', { matches: regexResult.matches, lines: regexResult.hitLines }) }}</el-tag>

@@ -222,7 +222,6 @@ onMounted(() => {
           <el-date-picker
             v-model="sinceValue"
             type="datetime"
-            size="small"
             :disabled="!sinceEnabled"
             :placeholder="sinceText"
             class="date"

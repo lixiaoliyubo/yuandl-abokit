@@ -252,7 +252,6 @@ watch(rawInput, () => {
               <el-input
                 v-model="headerKeyword"
                 class="search"
-                size="small"
                 :placeholder="t('pages.httpMessage.filterPlaceholder')"
                 clearable
               />

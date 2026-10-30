@@ -232,7 +232,6 @@ onMounted(() => {
                 <div class="head-right">
                   <el-input
                     v-model="pidInput"
-                    size="small"
                     class="pid-input"
                     :placeholder="t('pages.handles.pidPlaceholder')"
                     @keyup.enter="loadFromInput"
@@ -326,7 +325,6 @@ onMounted(() => {
             <div class="search-row">
               <el-input
                 v-model="filePath"
-                size="small"
                 class="path-input"
                 :placeholder="t('pages.handles.pathPlaceholder')"
                 clearable

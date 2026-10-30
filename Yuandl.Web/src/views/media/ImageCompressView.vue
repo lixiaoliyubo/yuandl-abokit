@@ -426,7 +426,7 @@ const supportsWebp = (() => {
 
       <div class="option-row">
         <el-checkbox v-model="options.flattenAlpha">{{ t('pages.imageCompress.flattenAlpha') }}</el-checkbox>
-        <el-color-picker v-model="options.background" size="small" :disabled="!options.flattenAlpha && options.format !== 'jpeg'" />
+        <el-color-picker v-model="options.background" :disabled="!options.flattenAlpha && options.format !== 'jpeg'" />
         <el-divider direction="vertical" />
         <span class="preset-label">{{ t('pages.imageCompress.presets') }}</span>
         <el-button size="small" text :icon="RefreshLeft" @click="applyPreset('web')">{{ t('pages.imageCompress.presetWeb') }}</el-button>

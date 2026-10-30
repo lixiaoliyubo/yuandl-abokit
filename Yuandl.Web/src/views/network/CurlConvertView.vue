@@ -677,8 +677,8 @@ async function copyCode(): Promise<void> {
             </div>
             <div class="header-rows">
               <div v-for="(row, index) in draft.headers" :key="index" class="header-row">
-                <el-input v-model="row.key" size="small" :placeholder="t('pages.curlConvert.keyPlaceholder')" />
-                <el-input v-model="row.value" size="small" :placeholder="t('pages.curlConvert.valuePlaceholder')" />
+                <el-input v-model="row.key" :placeholder="t('pages.curlConvert.keyPlaceholder')" />
+                <el-input v-model="row.value" :placeholder="t('pages.curlConvert.valuePlaceholder')" />
                 <el-button size="small" text type="danger" :icon="Delete" @click="removeHeader(index)">
                   {{ t('pages.curlConvert.removeRow') }}
                 </el-button>

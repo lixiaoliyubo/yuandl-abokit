@@ -540,7 +540,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
           <template v-if="replaceEnabled">
             <div class="ctrl-item">
               <span class="ctrl-label">{{ t('pages.idPhoto.targetBgColor') }}</span>
-              <el-color-picker v-model="keyColor" size="small" />
+              <el-color-picker v-model="keyColor" />
               <el-button size="small" text @click="keyColor = '#FFFFFF'">{{ t('pages.idPhoto.setWhite') }}</el-button>
             </div>
             <div class="ctrl-item">

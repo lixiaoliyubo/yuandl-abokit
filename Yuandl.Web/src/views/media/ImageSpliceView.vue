@@ -290,19 +290,19 @@ async function exportToHost(): Promise<void> {
           <el-radio-button value="grid">{{ t('pages.imageSplice.layoutGrid') }}</el-radio-button>
         </el-radio-group>
         <span class="lb">{{ layout === 'horizontal' ? t('pages.imageSplice.unifiedHeight') : t('pages.imageSplice.targetWidth') }}</span>
-        <el-input-number v-model="targetWidth" :min="100" :max="4000" :step="50" size="small" style="width: 110px" />
+        <el-input-number v-model="targetWidth" :min="100" :max="4000" :step="50" style="width: 110px" />
         <span class="lb">{{ t('pages.imageSplice.gap') }}</span>
-        <el-input-number v-model="gap" :min="0" :max="80" size="small" style="width: 90px" />
+        <el-input-number v-model="gap" :min="0" :max="80" style="width: 90px" />
         <span class="lb">{{ t('pages.imageSplice.padding') }}</span>
-        <el-input-number v-model="padding" :min="0" :max="200" size="small" style="width: 90px" />
+        <el-input-number v-model="padding" :min="0" :max="200" style="width: 90px" />
         <span class="lb">{{ t('pages.imageSplice.radius') }}</span>
-        <el-input-number v-model="radius" :min="0" :max="80" size="small" style="width: 90px" />
+        <el-input-number v-model="radius" :min="0" :max="80" style="width: 90px" />
         <template v-if="layout === 'grid'">
           <span class="lb">{{ t('pages.imageSplice.columns') }}</span>
-          <el-input-number v-model="gridCols" :min="2" :max="6" size="small" style="width: 80px" />
+          <el-input-number v-model="gridCols" :min="2" :max="6" style="width: 80px" />
         </template>
         <span class="lb">{{ t('pages.imageSplice.background') }}</span>
-        <el-color-picker v-model="bgColor" size="small" />
+        <el-color-picker v-model="bgColor" />
         <el-button type="primary" :icon="Download" :loading="exporting" :disabled="!previewUrl" @click="exportPng">{{ t('pages.imageSplice.exportPng') }}</el-button>
         <el-button :icon="FolderOpened" :disabled="!previewUrl" @click="exportToHost">{{ t('pages.imageSplice.saveAs') }}</el-button>
         <span class="dim">{{ canvasSize.w }}×{{ canvasSize.h }}</span>

@@ -143,13 +143,12 @@ async function copy(text: string): Promise<void> {
         <div class="toolbar-actions">
           <el-input
             v-model="projectPath"
-            size="small"
             class="path-input"
             :placeholder="t('pages.depTree.pathPlaceholder')"
             clearable
             @keyup.enter="inspect"
           />
-          <el-select v-model="maxDuplicates" size="small" class="top-select">
+          <el-select v-model="maxDuplicates" class="top-select">
             <el-option :label="t('pages.depTree.dup20')" :value="20" />
             <el-option :label="t('pages.depTree.dup40')" :value="40" />
             <el-option :label="t('pages.depTree.dup100')" :value="100" />
@@ -331,7 +330,6 @@ async function copy(text: string): Promise<void> {
           <div class="chain-input">
             <el-input
               v-model="explainName"
-              size="small"
               :placeholder="t('pages.depTree.chainPlaceholder')"
               clearable
               @keyup.enter="explain(explainName)"

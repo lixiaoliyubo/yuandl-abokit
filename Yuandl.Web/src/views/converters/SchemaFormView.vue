@@ -197,7 +197,7 @@ function dateFormat(field: FormFieldConfig): string {
         
         
         <div class="toolbar-actions">
-          <el-select v-model="columns" size="small" class="col-select" @change="generate">
+          <el-select v-model="columns" class="col-select" @change="generate">
             <el-option :label="t('pages.schemaForm.col1')" :value="1" />
             <el-option :label="t('pages.schemaForm.col2')" :value="2" />
             <el-option :label="t('pages.schemaForm.col3')" :value="3" />

@@ -133,7 +133,7 @@ function severityLabel(severity: string): string {
           <div class="bar">
             <span class="panel-title">{{ t('pages.aiCodeReview.codeLabel') }}</span>
             <div class="bar-right">
-              <el-select v-model="language" size="small" class="lang-select">
+              <el-select v-model="language" class="lang-select">
                 <el-option :value="''" :label="t('pages.aiCodeReview.languageAuto')" />
                 <el-option v-for="item in LANGUAGE_OPTIONS" :key="item" :value="item" :label="item" />
               </el-select>

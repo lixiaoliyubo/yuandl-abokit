@@ -462,7 +462,6 @@ function pickClientCertFile(): void {
       <el-select
         v-model="request.protocol"
         class="protocol-select"
-        size="small"
         @change="onProtocolChange"
       >
         <el-option v-for="item in PROTOCOLS" :key="item.value" :label="item.label" :value="item.code">
@@ -475,7 +474,6 @@ function pickClientCertFile(): void {
         v-model="request.method"
         class="method-select"
         :class="`method-select--${methodName(request.method).toLowerCase()}`"
-        size="small"
         :disabled="!methodEditable"
         @change="onMethodChange"
       >
@@ -487,7 +485,6 @@ function pickClientCertFile(): void {
       <el-input
         v-model="request.url"
         class="url-input"
-        size="small"
         :placeholder="isWebSocket ? 'ws://127.0.0.1:8080/ws' : 'https://api.example.com/{{version}}/users'"
         @input="emit('dirty')"
       >
@@ -568,19 +565,16 @@ function pickClientCertFile(): void {
                 <el-checkbox v-model="row.isCheck" @change="emit('dirty')" />
                 <el-input
                   v-model="row.key"
-                  size="small"
                   :placeholder="t('pages.apiClientRequest.placeholderName')"
                   @input="emit('dirty')"
                 />
                 <el-input
                   v-model="row.value"
-                  size="small"
                   :placeholder="t('pages.apiClientRequest.placeholderValue')"
                   @input="emit('dirty')"
                 />
                 <el-input
                   v-model="row.description"
-                  size="small"
                   :placeholder="t('pages.apiClientRequest.placeholderDescription')"
                   @input="emit('dirty')"
                 />
@@ -689,17 +683,15 @@ function pickClientCertFile(): void {
               <el-checkbox v-model="row.isCheck" @change="emit('dirty')" />
               <el-input
                 v-model="row.key"
-                size="small"
                 :placeholder="t('pages.apiClientRequest.placeholderName')"
                 @input="emit('dirty')"
               />
-              <el-select v-model="row.valueType" size="small" class="type-select" @change="emit('dirty')">
+              <el-select v-model="row.valueType" class="type-select" @change="emit('dirty')">
                 <el-option :label="t('pages.apiClientRequest.valueTypeText')" :value="1" />
                 <el-option :label="t('pages.apiClientRequest.valueTypeFile')" :value="2" />
               </el-select>
               <el-input
                 v-model="row.value"
-                size="small"
                 :readonly="row.valueType === 2"
                 :placeholder="
                   row.valueType === 2
@@ -713,7 +705,6 @@ function pickClientCertFile(): void {
               }}</el-button>
               <el-input
                 v-model="row.description"
-                size="small"
                 :placeholder="t('pages.apiClientRequest.placeholderDescription')"
                 @input="emit('dirty')"
               />
@@ -748,19 +739,16 @@ function pickClientCertFile(): void {
               <el-checkbox v-model="row.isCheck" @change="emit('dirty')" />
               <el-input
                 v-model="row.key"
-                size="small"
                 :placeholder="t('pages.apiClientRequest.placeholderName')"
                 @input="emit('dirty')"
               />
               <el-input
                 v-model="row.value"
-                size="small"
                 :placeholder="t('pages.apiClientRequest.placeholderValue')"
                 @input="emit('dirty')"
               />
               <el-input
                 v-model="row.description"
-                size="small"
                 :placeholder="t('pages.apiClientRequest.placeholderDescription')"
                 @input="emit('dirty')"
               />
@@ -834,19 +822,16 @@ function pickClientCertFile(): void {
               <el-checkbox v-model="row.isCheck" @change="emit('dirty')" />
               <el-input
                 v-model="row.key"
-                size="small"
                 :placeholder="t('pages.apiClientRequest.placeholderName')"
                 @input="emit('dirty')"
               />
               <el-input
                 v-model="row.value"
-                size="small"
                 :placeholder="t('pages.apiClientRequest.placeholderValue')"
                 @input="emit('dirty')"
               />
               <el-input
                 v-model="row.description"
-                size="small"
                 :placeholder="t('pages.apiClientRequest.placeholderDescription')"
                 @input="emit('dirty')"
               />
@@ -956,11 +941,10 @@ function pickClientCertFile(): void {
               <el-checkbox v-model="item.enabled" @change="emit('dirty')" />
               <el-input
                 v-model="item.name"
-                size="small"
                 :placeholder="t('pages.apiClientRequest.placeholderVarName')"
                 @input="emit('dirty')"
               />
-              <el-select v-model="item.type" size="small" class="type-select" @change="emit('dirty')">
+              <el-select v-model="item.type" class="type-select" @change="emit('dirty')">
                 <el-option :label="t('pages.apiClientVariable.varTypeString')" value="string" />
                 <el-option :label="t('pages.apiClientVariable.varTypeNumber')" value="number" />
                 <el-option :label="t('pages.apiClientVariable.varTypeBoolean')" value="boolean" />
@@ -968,7 +952,6 @@ function pickClientCertFile(): void {
               </el-select>
               <el-input
                 v-model="item.value"
-                size="small"
                 :placeholder="t('pages.apiClientRequest.placeholderValue')"
                 @input="emit('dirty')"
               />
@@ -1042,7 +1025,7 @@ function pickClientCertFile(): void {
           <label class="field field--wide">
             <span>{{ t('pages.apiClientRequest.optCaCert') }}</span>
             <div class="field-row">
-              <el-input v-model="request.options.caCertificatePath" size="small" readonly />
+              <el-input v-model="request.options.caCertificatePath" readonly />
               <el-button size="small" :icon="FolderOpened" @click="pickCaFile">{{
                 t('pages.apiClientRequest.btnPick')
               }}</el-button>
@@ -1051,7 +1034,7 @@ function pickClientCertFile(): void {
           <label class="field field--wide">
             <span>{{ t('pages.apiClientRequest.optClientCert') }}</span>
             <div class="field-row">
-              <el-input v-model="request.options.clientCertificatePath" size="small" readonly />
+              <el-input v-model="request.options.clientCertificatePath" readonly />
               <el-button size="small" :icon="FolderOpened" @click="pickClientCertFile">{{
                 t('pages.apiClientRequest.btnPick')
               }}</el-button>

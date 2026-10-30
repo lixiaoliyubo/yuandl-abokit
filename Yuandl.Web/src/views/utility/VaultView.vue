@@ -232,12 +232,11 @@ onMounted(() => {
         <div class="toolbar-actions">
           <el-input
             v-model="keyword"
-            size="small"
             class="search-input"
             :placeholder="t('pages.vault.searchPlaceholder')"
             clearable
           />
-          <el-select v-model="activeKind" size="small" class="kind-filter" :placeholder="t('pages.vault.allKinds')" clearable>
+          <el-select v-model="activeKind" class="kind-filter" :placeholder="t('pages.vault.allKinds')" clearable>
             <el-option v-for="kind in kinds" :key="kind" :label="kind" :value="kind" />
           </el-select>
           <el-button size="small" type="primary" :icon="MagicStick" @click="openCreate">{{ t('pages.vault.create') }}</el-button>

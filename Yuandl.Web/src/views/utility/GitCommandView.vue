@@ -533,7 +533,6 @@ watch(activeKey, resetForm, { immediate: true })
             <el-input
               v-if="p.kind === 'number'"
               v-model="form[p.key]"
-              size="small"
               type="number"
               :min="0"
               :style="{ width: `${p.width ?? 8}ch` }"
@@ -542,7 +541,6 @@ watch(activeKey, resetForm, { immediate: true })
             <el-input
               v-else
               v-model="form[p.key]"
-              size="small"
               :style="{ width: `${p.width ?? 20}ch` }"
               class="mono"
             />

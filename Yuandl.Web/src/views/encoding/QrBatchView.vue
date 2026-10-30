@@ -173,12 +173,11 @@ async function exportAll(): Promise<void> {
           :min="100"
           :max="1000"
           :step="50"
-          size="small"
         />
         <span>{{ $t("pages.qrBatch.marginLabel") }}</span>
-        <el-input-number v-model="margin" :min="0" :max="10" size="small" />
+        <el-input-number v-model="margin" :min="0" :max="10" />
         <span>{{ $t("pages.qrBatch.errorLevelLabel") }}</span>
-        <el-select v-model="errorLevel" size="small" style="width: 70px">
+        <el-select v-model="errorLevel" style="width: 70px">
           <el-option
             v-for="lv in ['L', 'M', 'Q', 'H']"
             :key="lv"

@@ -105,7 +105,7 @@ function clear(): void {
           <div class="bar">
             <span class="panel-title">{{ t('pages.aiExplain.codeLabel') }}</span>
             <div class="bar-right">
-              <el-select v-model="language" size="small" class="lang-select">
+              <el-select v-model="language" class="lang-select">
                 <el-option :value="''" :label="t('pages.aiExplain.languageAuto')" />
                 <el-option v-for="item in LANGUAGE_OPTIONS" :key="item" :value="item" :label="item" />
               </el-select>

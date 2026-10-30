@@ -706,7 +706,6 @@ onBeforeUnmount(async () => {
               <el-input
                 v-model="pathInput"
                 class="path-input mono"
-                size="small"
                 placeholder="/path/to/dir"
                 @keyup.enter="jumpTo(pathInput)"
               />

@@ -163,13 +163,12 @@ function formatTime(iso: string | null | undefined): string {
         <div class="toolbar-actions">
           <el-input
             v-model="repoPath"
-            size="small"
             class="path-input"
             :placeholder="t('pages.gitHealth.pathPlaceholder')"
             clearable
             @keyup.enter="inspect"
           />
-          <el-select v-model="topCount" size="small" class="top-select">
+          <el-select v-model="topCount" class="top-select">
             <el-option :label="t('pages.gitHealth.top10')" :value="10" />
             <el-option :label="t('pages.gitHealth.top20')" :value="20" />
             <el-option :label="t('pages.gitHealth.top50')" :value="50" />

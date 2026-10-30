@@ -198,10 +198,10 @@ async function exportFolder(): Promise<void> {
     <template v-else>
       <el-card shadow="never">
         <div class="cfg">
-          <span>{{ $t('pages.nineSlice.top') }}</span><el-input-number v-model="cutTop" :min="0" size="small" />
-          <span>{{ $t('pages.nineSlice.bottom') }}</span><el-input-number v-model="cutBottom" :min="0" size="small" />
-          <span>{{ $t('pages.nineSlice.left') }}</span><el-input-number v-model="cutLeft" :min="0" size="small" />
-          <span>{{ $t('pages.nineSlice.right') }}</span><el-input-number v-model="cutRight" :min="0" size="small" />
+          <span>{{ $t('pages.nineSlice.top') }}</span><el-input-number v-model="cutTop" :min="0" />
+          <span>{{ $t('pages.nineSlice.bottom') }}</span><el-input-number v-model="cutBottom" :min="0" />
+          <span>{{ $t('pages.nineSlice.left') }}</span><el-input-number v-model="cutLeft" :min="0" />
+          <span>{{ $t('pages.nineSlice.right') }}</span><el-input-number v-model="cutRight" :min="0" />
           <span class="dim">{{ $t('pages.nineSlice.originalSize', { w: natural.w, h: natural.h }) }}</span>
           <el-button v-for="p in PRESETS" :key="p.labelKey" size="small" @click="applyPreset(p)">
             {{ $t(p.labelKey) }}

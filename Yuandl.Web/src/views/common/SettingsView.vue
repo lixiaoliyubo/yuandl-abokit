@@ -1316,7 +1316,6 @@ function messageOf(cause: unknown): string {
           <div class="settings__add">
             <el-input
               v-model="newFeatureKey"
-              size="small"
               :placeholder="t('pages.settings.features.placeholder')"
               class="settings__add-input"
               @keyup.enter="addFeatureFlag"

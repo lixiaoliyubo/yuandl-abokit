@@ -312,7 +312,7 @@ async function reveal(path: string): Promise<void> {
 
         <div class="row">
           <span class="label">{{ t('pages.gifFrames.outputDir') }}</span>
-          <el-input v-model="outputDirectory" size="small" class="grow" :placeholder="t('pages.gifFrames.outputDirHint')" />
+          <el-input v-model="outputDirectory" class="grow" :placeholder="t('pages.gifFrames.outputDirHint')" />
           <el-button size="small" :icon="FolderOpened" @click="pickOutputDirectory">{{ t('pages.gifFrames.pickOutputDir') }}</el-button>
           <el-button size="small" type="primary" :disabled="!gifPath" @click="split">
             {{ splitting ? t('pages.gifFrames.splitting') : t('pages.gifFrames.split') }}
@@ -375,21 +375,21 @@ async function reveal(path: string): Promise<void> {
 
         <div class="row">
           <span class="label">{{ t('pages.gifFrames.outputPath') }}</span>
-          <el-input v-model="outputPath" size="small" class="grow" readonly />
+          <el-input v-model="outputPath" class="grow" readonly />
           <el-button size="small" :icon="FolderOpened" @click="pickOutputPath">{{ t('pages.gifFrames.pickOutputPath') }}</el-button>
         </div>
 
         <div class="row">
           <span class="label">{{ t('pages.gifFrames.delay') }}</span>
-          <el-input-number v-model="delayMs" size="small" :min="10" :max="10000" :step="10" controls-position="right" class="num" />
+          <el-input-number v-model="delayMs" :min="10" :max="10000" :step="10" controls-position="right" class="num" />
           <span class="label">{{ t('pages.gifFrames.loop') }}</span>
-          <el-input-number v-model="loopCount" size="small" :min="0" :max="65535" controls-position="right" class="num" />
+          <el-input-number v-model="loopCount" :min="0" :max="65535" controls-position="right" class="num" />
           <span class="hint">{{ t('pages.gifFrames.loopHint') }}</span>
           <span class="label">{{ t('pages.gifFrames.maxWidth') }}</span>
-          <el-input-number v-model="maxWidth" size="small" :min="0" :max="4096" :step="64" controls-position="right" class="num" />
+          <el-input-number v-model="maxWidth" :min="0" :max="4096" :step="64" controls-position="right" class="num" />
           <span class="hint">{{ t('pages.gifFrames.maxWidthHint') }}</span>
           <span class="label">{{ t('pages.gifFrames.quality') }}</span>
-          <el-select v-model="quality" size="small" class="quality">
+          <el-select v-model="quality" class="quality">
             <el-option value="bit8" :label="t('pages.gifFrames.qualityBit8')" />
             <el-option value="bit4" :label="t('pages.gifFrames.qualityBit4')" />
             <el-option value="grayscale" :label="t('pages.gifFrames.qualityGray')" />

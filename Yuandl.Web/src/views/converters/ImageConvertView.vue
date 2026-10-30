@@ -272,7 +272,7 @@ const visibleResults = computed(() =>
 
         <template v-if="alphaWarning">
           <span class="label">{{ t('pages.imageConvert.alphaBackground') }}</span>
-          <el-color-picker v-model="background" size="small" />
+          <el-color-picker v-model="background" />
         </template>
 
         <el-button type="primary" :icon="FolderOpened" :loading="busy" @click="pickFiles">{{ t('pages.imageConvert.pickImages') }}</el-button>

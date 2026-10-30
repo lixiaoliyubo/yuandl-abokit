@@ -564,7 +564,6 @@ async function probeDomains(): Promise<void> {
                   :min="1"
                   :max="65535"
                   :step="1"
-                  size="small"
                   controls-position="right"
                   class="port-input"
                 />

@@ -101,12 +101,11 @@ onMounted(() => {
     -->
     <div class="ai-shell__bar">
       <div class="ai-shell__controls">
-        <el-select v-model="platform" size="small" class="ai-shell__platform">
+        <el-select v-model="platform" class="ai-shell__platform">
           <el-option v-for="item in CHAT_PLATFORMS" :key="item" :label="item" :value="item" />
         </el-select>
         <el-select
           v-model="model"
-          size="small"
           filterable
           allow-create
           default-first-option

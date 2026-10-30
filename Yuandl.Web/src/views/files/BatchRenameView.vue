@@ -169,7 +169,7 @@ async function runUndo(): Promise<void> {
           <div class="rows">
             <div class="row">
               <span class="lb">{{ t('pages.batchRename.folder') }}</span>
-              <el-input v-model="folder" size="small" readonly :placeholder="t('pages.batchRename.pickFolder')" class="grow" />
+              <el-input v-model="folder" readonly :placeholder="t('pages.batchRename.pickFolder')" class="grow" />
               <el-button size="small" :icon="FolderOpened" @click="pickFolder">{{ t('pages.batchRename.pickFolder') }}</el-button>
             </div>
             <div class="row">

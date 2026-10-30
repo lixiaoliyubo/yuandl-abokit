@@ -126,24 +126,24 @@ async function copy(text: string): Promise<void> {
 
         <template v-if="kind === 'linear'">
           <span class="lb">{{ t('pages.cssGradient.angle') }}</span>
-          <el-slider v-model="angle" :min="0" :max="360" :step="1" style="width: 180px" show-input size="small" />
+          <el-slider v-model="angle" :min="0" :max="360" :step="1" style="width: 180px" show-input />
         </template>
         <template v-else-if="kind === 'radial'">
           <span class="lb">{{ t('pages.cssGradient.shape') }}</span>
-          <el-select v-model="radialShape" size="small" style="width: 100px">
+          <el-select v-model="radialShape" style="width: 100px">
             <el-option label="circle" value="circle" />
             <el-option label="ellipse" value="ellipse" />
           </el-select>
           <span class="lb">{{ t('pages.cssGradient.center') }}</span>
-          <el-select v-model="radialPos" size="small" style="width: 130px">
+          <el-select v-model="radialPos" style="width: 130px">
             <el-option v-for="p in POSITIONS" :key="p" :label="p" :value="p" />
           </el-select>
         </template>
         <template v-else>
           <span class="lb">{{ t('pages.cssGradient.startAngle') }}</span>
-          <el-slider v-model="conicFrom" :min="0" :max="360" style="width: 160px" show-input size="small" />
+          <el-slider v-model="conicFrom" :min="0" :max="360" style="width: 160px" show-input />
           <span class="lb">{{ t('pages.cssGradient.center') }}</span>
-          <el-select v-model="conicPos" size="small" style="width: 130px">
+          <el-select v-model="conicPos" style="width: 130px">
             <el-option v-for="p in POSITIONS" :key="p" :label="p" :value="p" />
           </el-select>
         </template>
@@ -180,11 +180,11 @@ async function copy(text: string): Promise<void> {
 
         <div class="stops">
           <div v-for="s in sorted" :key="s.key" class="stop-row">
-            <el-color-picker v-model="s.color" size="small" />
+            <el-color-picker v-model="s.color" />
             <span class="mono">{{ s.color.toUpperCase() }}</span>
-            <el-slider v-model="s.pos" :min="0" :max="100" size="small" style="flex: 1" />
+            <el-slider v-model="s.pos" :min="0" :max="100" style="flex: 1" />
             <span class="mono pos">{{ s.pos }}%</span>
-            <el-slider v-model="s.opacity" :min="0" :max="1" :step="0.05" size="small" style="width: 90px" />
+            <el-slider v-model="s.opacity" :min="0" :max="1" :step="0.05" style="width: 90px" />
             <el-button :icon="Delete" link type="danger" @click="removeStop(s.key)" />
           </div>
           <el-button :icon="Plus" size="small" @click="addStop">{{ t('pages.cssGradient.addStop') }}</el-button>

@@ -707,7 +707,6 @@ function onAutoSendChange(checked: boolean): void {
           <el-input
             v-model="filePath"
             class="file-path"
-            size="small"
             :placeholder="t('pages.serialPortDebug.filePathPlaceholder')"
           />
           <el-button type="primary" size="small" :icon="Promotion" @click="sendFile">{{
@@ -720,14 +719,12 @@ function onAutoSendChange(checked: boolean): void {
           <el-input
             :model-value="String(state.rxCount)"
             class="counter"
-            size="small"
             readonly
           />
           <span class="label">{{ t("pages.serialPortDebug.txLabel") }}</span>
           <el-input
             :model-value="String(state.txCount)"
             class="counter"
-            size="small"
             readonly
           />
           <el-button type="danger" size="small" :icon="Delete" @click="clearCounters">{{

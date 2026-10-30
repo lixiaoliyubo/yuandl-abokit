@@ -318,7 +318,7 @@ function setHost(value: string): void {
         <el-descriptions :column="1" border size="small" class="struct">
           <el-descriptions-item :label="t('pages.urlParser.scheme')">
             <div class="field-row">
-              <el-input v-model="scheme" size="small" class="w-120" placeholder="https" />
+              <el-input v-model="scheme" class="w-120" placeholder="https" />
               <el-button size="small" text @click="switchScheme('http')">http</el-button>
               <el-button size="small" text @click="switchScheme('https')">https</el-button>
               <el-button size="small" text @click="switchScheme('ws')">ws</el-button>
@@ -346,7 +346,7 @@ function setHost(value: string): void {
 
           <el-descriptions-item :label="t('pages.urlParser.host')">
             <div class="field-row">
-              <el-input v-model="host" size="small" class="flex-1" placeholder="example.com" />
+              <el-input v-model="host" class="flex-1" placeholder="example.com" />
               <el-button v-for="item in quickHosts" :key="item" size="small" text @click="setHost(item)">
                 {{ item }}
               </el-button>
@@ -434,11 +434,10 @@ function setHost(value: string): void {
         <div v-else class="pair-list">
           <div v-for="(pair, index) in pairs" :key="index" class="pair-row">
             <el-checkbox v-model="pair.enabled" class="pair-enabled" />
-            <el-input v-model="pair.key" size="small" class="pair-key" :placeholder="t('pages.urlParser.keyPlaceholder')" />
+            <el-input v-model="pair.key" class="pair-key" :placeholder="t('pages.urlParser.keyPlaceholder')" />
             <span class="pair-eq">=</span>
             <el-input
               v-model="pair.value"
-              size="small"
               class="pair-value"
               :placeholder="t('pages.urlParser.valuePlaceholder')"
             />

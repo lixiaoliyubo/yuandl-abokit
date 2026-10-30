@@ -990,7 +990,6 @@ function exportQueryResult(f: ExportFormat) {
                     :min="10"
                     :max="5000"
                     :step="100"
-                    size="small"
                     controls-position="right"
                     style="width: 110px"
                   />

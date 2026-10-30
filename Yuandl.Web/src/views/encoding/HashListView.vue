@@ -228,7 +228,6 @@ async function copyBulk(alg: string) {
           v-model="maxBytesMb"
           :min="1"
           :max="4096"
-          size="small"
         />
         <span class="dim">MB</span>
         <el-button :loading="loading" :icon="VideoPlay" @click="scan">{{

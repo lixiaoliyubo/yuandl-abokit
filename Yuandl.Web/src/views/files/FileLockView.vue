@@ -120,7 +120,6 @@ async function kill(pids: number[]): Promise<void> {
         <el-button size="small" :icon="FolderOpened" @click="pickFile">{{ t('pages.fileLock.pickFile') }}</el-button>
         <el-input
           v-model="filePath"
-          size="small"
           clearable
           class="path-input"
           :placeholder="t('pages.fileLock.inputPlaceholder')"

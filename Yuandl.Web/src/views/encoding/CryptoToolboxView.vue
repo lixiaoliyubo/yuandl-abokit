@@ -232,7 +232,6 @@ async function doHash() {
                 :min="10000"
                 :max="2000000"
                 :step="10000"
-                size="small"
               />
             </div>
             <el-input
@@ -352,7 +351,7 @@ async function doHash() {
           <span class="fl ml">{{
             t("pages.cryptoToolbox.paddingHashLabel")
           }}</span>
-          <el-select v-model="rsaHash" size="small" class="alg-select">
+          <el-select v-model="rsaHash" class="alg-select">
             <el-option
               v-for="h in ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512']"
               :key="h"

@@ -352,7 +352,6 @@ function formatSize(size: number): string {
           <span class="lb">{{ t('pages.hexViewer.jumpLabel') }}</span>
           <el-input
             v-model="jumpText"
-            size="small"
             class="jump-input"
             :placeholder="t('pages.hexViewer.jumpHint')"
             :disabled="!fileA"
@@ -362,7 +361,6 @@ function formatSize(size: number): string {
           <span class="lb lb-search">{{ t('pages.hexViewer.searchLabel') }}</span>
           <el-input
             v-model="searchPattern"
-            size="small"
             class="search-input"
             :placeholder="t('pages.hexViewer.searchHint')"
             :disabled="!fileA"

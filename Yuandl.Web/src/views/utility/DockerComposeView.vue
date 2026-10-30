@@ -222,7 +222,7 @@ async function save(): Promise<void> {
     <el-card shadow="never" class="panel">
       <div class="toolbar">
         <span class="label">{{ t('pages.dockerCompose.projectName') }}</span>
-        <el-input v-model="project.name" size="small" class="proj-input" clearable />
+        <el-input v-model="project.name" class="proj-input" clearable />
         <span class="label preset-label">{{ t('pages.dockerCompose.presetLabel') }}</span>
         <div class="presets">
           <el-button

@@ -113,7 +113,6 @@ function methodTint(entry: ApiHistoryEntry): string {
     <div class="history__bar">
       <el-input
         v-model="keyword"
-        size="small"
         :placeholder="t('pages.apiClientHistory.placeholderFilter')"
         clearable
         class="history__search"

@@ -280,14 +280,12 @@ onMounted(() => {
         <div class="toolbar-actions">
           <el-input
             v-model="keyword"
-            size="small"
             class="search"
             :placeholder="t('pages.aiPromptLibrary.searchPlaceholder')"
             clearable
           />
           <el-select
             v-model="activeCategory"
-            size="small"
             class="category-filter"
             :placeholder="t('pages.aiPromptLibrary.allCategories')"
             clearable

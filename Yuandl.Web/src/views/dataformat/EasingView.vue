@@ -215,7 +215,6 @@ onBeforeUnmount(() => {
           :min="100"
           :max="2000"
           :step="50"
-          size="small"
           style="width: 200px"
           show-input
         />

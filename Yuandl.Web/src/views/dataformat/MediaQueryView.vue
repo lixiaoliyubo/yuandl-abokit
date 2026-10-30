@@ -210,7 +210,7 @@ async function copy(text: string): Promise<void> {
     <el-card shadow="never" class="bar">
       <div class="bar-row">
         <span class="lb">{{ t('pages.mediaQuery.scheme') }}</span>
-        <el-select v-model="scheme" size="small" style="width: 150px">
+        <el-select v-model="scheme" style="width: 150px">
           <el-option :label="t('pages.mediaQuery.schemeTailwind')" value="tailwind" />
           <el-option :label="t('pages.mediaQuery.schemeBootstrap')" value="bootstrap" />
           <el-option :label="t('pages.mediaQuery.schemeElement')" value="element" />

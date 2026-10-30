@@ -149,7 +149,6 @@ onMounted(() => {
           </el-button>
           <el-input
             v-model="filterText"
-            size="small"
             clearable
             class="filter-input"
             :placeholder="t('pages.taskScheduler.filterPlaceholder')"

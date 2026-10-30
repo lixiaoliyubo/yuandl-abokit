@@ -161,12 +161,12 @@ function clearAll(): void {
             <el-radio-button value="rsa">{{ t('pages.signature.algoRsa') }}</el-radio-button>
             <el-radio-button value="ec">{{ t('pages.signature.algoEc') }}</el-radio-button>
           </el-radio-group>
-          <el-select v-if="algo === 'rsa'" v-model="rsaKeySize" size="small" class="small-select">
+          <el-select v-if="algo === 'rsa'" v-model="rsaKeySize" class="small-select">
             <el-option :value="2048" label="RSA-2048" />
             <el-option :value="3072" label="RSA-3072" />
             <el-option :value="4096" label="RSA-4096" />
           </el-select>
-          <el-select v-else v-model="ecCurve" size="small" class="small-select">
+          <el-select v-else v-model="ecCurve" class="small-select">
             <el-option value="P-256" label="P-256" />
             <el-option value="P-384" label="P-384" />
             <el-option value="P-521" label="P-521" />
@@ -229,7 +229,7 @@ function clearAll(): void {
           <CodeEditor v-model="privateKeyInput" :language="null" :placeholder="t('pages.signature.inputKey')" />
         </div>
         <div class="op-row">
-          <el-select v-model="padding" size="small" class="small-select">
+          <el-select v-model="padding" class="small-select">
             <el-option value="pss" label="PSS" />
             <el-option value="pkcs1" label="PKCS#1" />
           </el-select>

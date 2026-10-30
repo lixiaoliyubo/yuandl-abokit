@@ -314,10 +314,10 @@ onMounted(() => {
 
           <div class="gen-row">
             <span class="k">{{ t('pages.runtimes.globalJsonSdk') }}</span>
-            <el-select v-model="sdkVersion" size="small" class="gen-select" :placeholder="t('pages.runtimes.noSdk')">
+            <el-select v-model="sdkVersion" class="gen-select" :placeholder="t('pages.runtimes.noSdk')">
               <el-option v-for="sdk in data?.sdks ?? []" :key="sdk.version" :label="sdk.version" :value="sdk.version" />
             </el-select>
-            <el-select v-model="rollForward" size="small" class="gen-select">
+            <el-select v-model="rollForward" class="gen-select">
               <el-option v-for="option in ROLL_FORWARD_OPTIONS" :key="option" :label="option" :value="option" />
             </el-select>
             <el-button size="small" :disabled="!globalJsonContent" :icon="MagicStick" @click="saveText(globalJsonContent, 'global.json', t('pages.runtimes.saveGlobalJsonTitle'), 'JSON (*.json)|*.json|所有文件 (*.*)|*.*')">
@@ -330,7 +330,7 @@ onMounted(() => {
 
           <div class="gen-row">
             <span class="k">{{ t('pages.runtimes.nvmrcVersion') }}</span>
-            <el-input v-model="nvmrcVersion" size="small" class="gen-select" placeholder="20.11.1" />
+            <el-input v-model="nvmrcVersion" class="gen-select" placeholder="20.11.1" />
             <el-button size="small" :disabled="!nvmrcContent" :icon="MagicStick" @click="saveText(nvmrcContent, '.nvmrc', t('pages.runtimes.saveNvmrcTitle'), '所有文件 (*.*)|*.*')">
               {{ t('pages.runtimes.generateNvmrc') }}
             </el-button>

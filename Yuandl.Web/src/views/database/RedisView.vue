@@ -348,11 +348,10 @@ function ttlLabel(seconds: number): string {
     <el-card shadow="never" class="conn-card">
       <div class="conn-row">
         <span class="label">{{ t('pages.redis.host') }}</span>
-        <el-input v-model="host" size="small" class="w-160" :disabled="!!connection" />
+        <el-input v-model="host" class="w-160" :disabled="!!connection" />
         <span class="label">{{ t('pages.redis.port') }}</span>
         <el-input-number
           v-model="port"
-          size="small"
           :min="1"
           :max="65535"
           controls-position="right"
@@ -364,16 +363,14 @@ function ttlLabel(seconds: number): string {
           v-model="password"
           type="password"
           show-password
-          size="small"
           class="w-160"
           :disabled="!!connection"
         />
         <span class="label">{{ t('pages.redis.user') }}</span>
-        <el-input v-model="user" size="small" class="w-120" :disabled="!!connection" />
+        <el-input v-model="user" class="w-120" :disabled="!!connection" />
         <span class="label">{{ t('pages.redis.database') }}</span>
         <el-input-number
           v-model="database"
-          size="small"
           :min="0"
           :max="15"
           controls-position="right"
@@ -412,7 +409,6 @@ function ttlLabel(seconds: number): string {
         <div class="scan-row">
           <el-input
             v-model="pattern"
-            size="small"
             :placeholder="t('pages.redis.patternPlaceholder')"
             :disabled="!connection"
             @keyup.enter="scan(true)"
@@ -504,7 +500,6 @@ function ttlLabel(seconds: number): string {
               <div class="console-input">
                 <el-input
                   v-model="consoleCommand"
-                  size="small"
                   :placeholder="t('pages.redis.consoleInput')"
                   :disabled="!connection"
                   @keyup.enter="runCommand"

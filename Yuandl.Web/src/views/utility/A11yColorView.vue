@@ -266,16 +266,16 @@ async function copySummary(): Promise<void> {
       <div class="pickers">
         <div class="pick">
           <span class="lb">{{ t('pages.a11yColor.foreground') }}</span>
-          <el-color-picker v-model="fg" size="small" />
-          <el-input v-model="fgText" size="small" class="hex" @change="commitFgText" />
+          <el-color-picker v-model="fg" />
+          <el-input v-model="fgText" class="hex" @change="commitFgText" />
         </div>
 
         <el-button :icon="Sort" circle size="small" @click="swap" />
 
         <div class="pick">
           <span class="lb">{{ t('pages.a11yColor.background') }}</span>
-          <el-color-picker v-model="bg" size="small" />
-          <el-input v-model="bgText" size="small" class="hex" @change="commitBgText" />
+          <el-color-picker v-model="bg" />
+          <el-input v-model="bgText" class="hex" @change="commitBgText" />
         </div>
 
         <div class="ratio" @click="copySummary">

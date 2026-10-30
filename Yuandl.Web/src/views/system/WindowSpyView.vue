@@ -190,7 +190,7 @@ onMounted(() => {
         
         
         <div class="toolbar-actions">
-          <el-input v-model="keyword" size="small" class="search" :placeholder="t('pages.windowSpy.search')" clearable />
+          <el-input v-model="keyword" class="search" :placeholder="t('pages.windowSpy.search')" clearable />
           <el-checkbox v-model="includeInvisible" size="small" @change="refresh">
             {{ t('pages.windowSpy.includeInvisible') }}
           </el-checkbox>

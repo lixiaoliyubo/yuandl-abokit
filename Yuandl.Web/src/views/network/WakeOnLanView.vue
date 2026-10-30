@@ -146,7 +146,7 @@ onMounted(loadMachines)
         <div class="head">
           <span>{{ t('pages.wakeOnLan.frequentMachines') }}</span>
           <div class="ops">
-            <el-input v-model="newName" :placeholder="t('pages.wakeOnLan.machineNamePlaceholder')" clearable size="small" class="name-input" @keyup.enter="addMachine" />
+            <el-input v-model="newName" :placeholder="t('pages.wakeOnLan.machineNamePlaceholder')" clearable class="name-input" @keyup.enter="addMachine" />
             <el-button size="small" :icon="Plus" @click="addMachine">{{ t('pages.wakeOnLan.saveCurrentMac') }}</el-button>
           </div>
         </div>

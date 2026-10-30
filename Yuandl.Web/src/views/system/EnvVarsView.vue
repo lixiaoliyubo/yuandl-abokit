@@ -597,7 +597,6 @@ async function cleanPath(): Promise<void> {
       <div class="toolbar-actions">
         <el-input
           v-model="keyword"
-          size="small"
           :placeholder="t('pages.envVars.filter')"
           clearable
           class="w-180"

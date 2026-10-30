@@ -860,7 +860,6 @@ async function onAppAction(
             <el-input
               v-model="state.adbPath"
               :placeholder="t('pages.adb.placeholderAdbPath')"
-              size="small"
             />
             <el-button size="small" :icon="FolderOpened" @click="onSelectAdbPath">{{
               t("pages.adb.btnSelectAdb")
@@ -870,7 +869,6 @@ async function onAppAction(
             <el-input
               v-model="form.selectApkFile"
               :placeholder="t('pages.adb.placeholderApkPath')"
-              size="small"
             />
             <el-button size="small" :icon="FolderOpened" @click="onSelectApkFile">{{
               t("pages.adb.btnSelectApk")
@@ -890,7 +888,7 @@ async function onAppAction(
           <div class="panel-title">{{ t("pages.adb.panelTransfer") }}</div>
           <div class="field-label">{{ t("pages.adb.labelPcFilePath") }}</div>
           <div class="row">
-            <el-input v-model="form.pcFilePath" size="small" />
+            <el-input v-model="form.pcFilePath" />
             <el-button size="small" @click="onSelectPcFile">{{
               t("pages.adb.btnChoose")
             }}</el-button>

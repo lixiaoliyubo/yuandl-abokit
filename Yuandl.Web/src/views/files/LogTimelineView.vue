@@ -297,7 +297,7 @@ function clearTrace(): void {
         
         
         <div class="toolbar-actions">
-          <el-select v-model="maxEntries" size="small" class="top-select">
+          <el-select v-model="maxEntries" class="top-select">
             <el-option :label="t('pages.logTimeline.entry1000')" :value="1000" />
             <el-option :label="t('pages.logTimeline.entry3000')" :value="3000" />
             <el-option :label="t('pages.logTimeline.entry10000')" :value="10000" />
@@ -315,7 +315,6 @@ function clearTrace(): void {
           <span class="chip-dot" :style="{ background: LANE_COLORS[sources.indexOf(item) % LANE_COLORS.length] }" />
           <el-input
             :model-value="item.label"
-            size="small"
             class="chip-input"
             @update:model-value="(value: string) => renameSource(item, value)"
           />

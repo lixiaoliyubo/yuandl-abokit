@@ -236,7 +236,6 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
         <div class="toolbar-actions">
           <el-input
             v-model="scanPath"
-            size="small"
             class="path-input"
             :placeholder="t('pages.secretScan.pathPlaceholder')"
             clearable
@@ -262,14 +261,12 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
           <span class="adv-label">{{ t('pages.secretScan.advExtensions') }}</span>
           <el-input
             v-model="extensions"
-            size="small"
             class="adv-input"
             :placeholder="t('pages.secretScan.advExtensionsHint')"
           />
           <span class="adv-label">{{ t('pages.secretScan.advIgnore') }}</span>
           <el-input
             v-model="ignoreDirs"
-            size="small"
             class="adv-input"
             :placeholder="t('pages.secretScan.advIgnoreHint')"
           />
@@ -346,7 +343,6 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
               </el-radio-group>
               <el-input
                 v-model="keyword"
-                size="small"
                 class="key-input"
                 :placeholder="t('pages.secretScan.keywordPlaceholder')"
                 clearable
