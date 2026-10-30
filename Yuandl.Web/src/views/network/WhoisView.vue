@@ -6,7 +6,7 @@
  */
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
+
 import { CopyDocument, Refresh, Search } from '@element-plus/icons-vue'
 import { whoisQuery } from '@/api/host'
 defineOptions({ name: "debugging-whois" });

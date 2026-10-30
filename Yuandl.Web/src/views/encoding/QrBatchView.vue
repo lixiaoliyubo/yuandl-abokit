@@ -4,7 +4,7 @@
  * 预览网格 + 一键导出：有目录选择器就逐张落盘，没有就打包成一个 zip 下载。
  */
 import { ref, computed } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+
 import { Delete, FolderOpened, Picture, Plus, Upload } from "@element-plus/icons-vue";
 import { useI18n } from "vue-i18n";
 import JSZip from "jszip";

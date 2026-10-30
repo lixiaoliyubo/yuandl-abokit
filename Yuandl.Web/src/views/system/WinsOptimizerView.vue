@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+
 import { useI18n } from "vue-i18n";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { HostCallError, formatHostError } from "@/api/bridge";

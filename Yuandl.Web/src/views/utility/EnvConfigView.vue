@@ -8,7 +8,7 @@
  * 🔴 校验不阻断预览：用户边填边看结果更顺手，只有保存前才按「无 error」判断。
  */
 import { computed, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { formatHostError } from '@/api/bridge'
 import {

@@ -7,7 +7,7 @@
  * 不写第二套 spec 解析器。
  */
 import { computed, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { formatHostError } from '@/api/bridge'

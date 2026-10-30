@@ -13,7 +13,7 @@
  *    srcset 里的 URL 必须与保存下来的文件名一致，否则上线就是 404。
  */
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isHostAvailable } from '@/api/host'

@@ -8,7 +8,7 @@
  *    的 `imageSplice` 命名空间下。
  */
 import { ref, computed, onBeforeUnmount, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { Plus, Delete, Download, FolderOpened, Top, Bottom } from '@element-plus/icons-vue'
 import { hostApi } from '@/api/host'

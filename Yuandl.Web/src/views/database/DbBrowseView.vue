@@ -18,7 +18,7 @@
  *   schema 用 computed 算出、整体 reconfigure，元数据刷新后补全立刻跟上。
  */
 import { ref, reactive, computed, onBeforeUnmount, nextTick } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+
 import { dbBrowse } from "@/api/host";
 import type { TableBrief, ColumnBrief } from "@/types/host";
 import CodeEditor from "@/components/CodeEditor.vue";

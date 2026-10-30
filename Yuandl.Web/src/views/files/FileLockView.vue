@@ -7,7 +7,7 @@
  * 结束后宿主自动重查并回报 remainingLockers。
  */
 import { ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { FileLockProcessDto } from '@/types/host'

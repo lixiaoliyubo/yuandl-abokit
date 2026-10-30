@@ -2,7 +2,7 @@
 
 import { formatHostError } from '@/api/bridge'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { hostApi, isDomainAvailable } from '@/api/host'
 import {
   DEFAULT_OPTIONS,

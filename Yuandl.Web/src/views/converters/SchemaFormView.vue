@@ -6,7 +6,7 @@
  * 配置是扁平的点路径数组（`address.city`），能直接喂给 `el-form` 的 `prop` 与校验。
  */
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import type { FormInstance } from 'element-plus'
 import CodeEditor from '@/components/CodeEditor.vue'

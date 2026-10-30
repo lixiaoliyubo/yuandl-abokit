@@ -29,7 +29,6 @@
  */
 
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { ElMessage } from "element-plus";
 
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { onHostEvent, formatHostError } from "@/api/bridge";

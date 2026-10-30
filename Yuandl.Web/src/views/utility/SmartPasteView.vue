@@ -13,7 +13,7 @@
  */
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { formatHostError } from '@/api/bridge'
 import { detectClipboard } from '@/utils/clipboardDetect'

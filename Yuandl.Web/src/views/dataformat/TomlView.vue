@@ -9,7 +9,7 @@
  * 🔴 TOML 顶层不支持裸数组、数组元素类型必须一致（规范限制），stringify 抛错原样展示。
  */
 import { ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { CopyDocument, Switch } from '@element-plus/icons-vue'

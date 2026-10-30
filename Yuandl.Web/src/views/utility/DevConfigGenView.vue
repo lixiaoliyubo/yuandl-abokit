@@ -11,7 +11,7 @@
  *    要微调请复制出去改（提示语已写在输出区标题旁）。
  */
 import { computed, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { formatHostError } from '@/api/bridge'

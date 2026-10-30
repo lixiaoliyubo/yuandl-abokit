@@ -25,7 +25,7 @@
  */
 
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { ElMessage } from "element-plus";
+
 import { useI18n } from "vue-i18n";
 
 import { hostApi, isDomainAvailable } from "@/api/host";

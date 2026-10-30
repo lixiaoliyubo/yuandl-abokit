@@ -1,7 +1,7 @@
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { SYSTEM_TOOLS, type SystemTool } from '@/utils/systemTools'

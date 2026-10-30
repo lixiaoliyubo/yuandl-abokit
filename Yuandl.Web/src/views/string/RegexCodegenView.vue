@@ -2,7 +2,7 @@
 
 import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { CodeLanguage } from '@/utils/codeLanguages'
@@ -34,7 +34,6 @@ defineOptions({ name: "string-regex-codegen" });
  */
 
 const { t } = useI18n()
-
 
 const pattern = ref(DEMO_PATTERN)
 const flags = ref(DEMO_FLAGS)

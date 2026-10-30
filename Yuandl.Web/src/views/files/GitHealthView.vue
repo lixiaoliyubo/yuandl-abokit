@@ -6,7 +6,7 @@
  * 大对象排行里的 sha 可直接拿去 `git rev-list --objects --all` 里定位路径。
  */
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'

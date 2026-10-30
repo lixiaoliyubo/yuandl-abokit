@@ -3,7 +3,7 @@
 import { formatHostError } from '@/api/bridge'
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { CodeLanguage } from '@/utils/codeLanguages'
 import {

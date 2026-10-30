@@ -5,7 +5,7 @@
  * 导出 9 张 PNG（zip 打包下载 或 导出到宿主所选目录）
  */
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { Download, FolderOpened, UploadFilled } from '@element-plus/icons-vue'
 import JSZip from 'jszip'

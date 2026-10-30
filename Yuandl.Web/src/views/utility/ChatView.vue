@@ -40,7 +40,7 @@ import {
   ref,
   watch,
 } from "vue";
-import { ElMessage, ElNotification } from "element-plus";
+
 import { Loading, Plus, Promotion } from "@element-plus/icons-vue";
 import { useI18n } from "vue-i18n";
 import { hostApi, isDomainAvailable } from "@/api/host";

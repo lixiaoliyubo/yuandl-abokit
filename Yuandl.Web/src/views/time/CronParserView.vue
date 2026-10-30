@@ -2,7 +2,7 @@
 
 import { formatHostError } from '@/api/bridge'
 import { computed, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { parseCron, type CronErrorCode, type CronLocale } from '@/utils/cronExpression'
 import { cronErrorMessage } from '@/components/cron/cronMessages'

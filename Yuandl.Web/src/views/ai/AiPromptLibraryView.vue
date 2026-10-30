@@ -6,7 +6,7 @@
  * 正文里的占位符统一用 `{{name}}` 形式，复制时可逐个填值再生成最终文本。
  */
 import { computed, onMounted, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { formatHostError } from '@/api/bridge'
 import { copyText as copyToClipboard, dataStore } from '@/api/web'

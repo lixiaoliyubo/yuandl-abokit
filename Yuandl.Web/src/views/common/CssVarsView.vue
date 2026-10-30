@@ -16,7 +16,7 @@
  *    变量名与变量值是**被展示的数据**，不翻译。
  */
 import { ref, computed, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { CopyDocument, Refresh } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-css-vars" });

@@ -2,7 +2,7 @@
 
 import { formatHostError } from '@/api/bridge'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { useI18n } from 'vue-i18n'
 import { CopyDocument, FolderOpened, Refresh, RefreshLeft } from '@element-plus/icons-vue'

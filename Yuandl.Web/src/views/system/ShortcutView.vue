@@ -7,7 +7,7 @@
  * 浏览器 / 终端 / Office。可搜索、可切换分组 Tab，单击行复制「按键 — 功能」。
  */
 import { ref, computed } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 defineOptions({ name: "utility-shortcuts" });
 

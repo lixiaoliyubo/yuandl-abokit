@@ -25,7 +25,7 @@
  * 浏览器/网页降级环境（无 file 桥）时退回 base64 内嵌，保证可用。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+
 import html2canvas from 'html2canvas'
 import Vditor from 'vditor'
 import 'vditor/dist/index.css'

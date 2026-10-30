@@ -8,7 +8,7 @@ import {
   ref,
 } from "vue";
 import { useI18n } from "vue-i18n";
-import { ElMessage } from "element-plus";
+
 import { CircleCheck, Delete, Document, FolderOpened, Link, List, Monitor, Moon, Picture, Refresh, RefreshRight, Sunny, VideoPause, VideoPlay } from "@element-plus/icons-vue";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { onHostEvent, formatHostError } from "@/api/bridge";

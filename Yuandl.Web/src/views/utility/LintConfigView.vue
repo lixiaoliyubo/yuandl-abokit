@@ -9,7 +9,7 @@
  *    官方文档里的标准写法，不能靠一条通用模板糊过去。
  */
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { CopyDocument } from '@element-plus/icons-vue'
 

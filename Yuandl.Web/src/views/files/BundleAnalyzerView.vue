@@ -10,7 +10,7 @@
  * 树图复用 `utils/treemap.ts` 的 squarify；填充色全部走 CSS 变量（色值门禁）。
  */
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { squarify } from '@/utils/treemap'
 import { hostApi, isDomainAvailable } from '@/api/host'

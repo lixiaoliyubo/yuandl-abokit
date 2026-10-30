@@ -3,7 +3,7 @@
 import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
+
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import {
@@ -30,7 +30,6 @@ defineOptions({ name: "dataformat-http-headers" });
  */
 
 const { t } = useI18n()
-
 
 const input = ref(DEMO_HEADERS_CORS_FAIL)
 const requestOrigin = ref('https://app.example.com')

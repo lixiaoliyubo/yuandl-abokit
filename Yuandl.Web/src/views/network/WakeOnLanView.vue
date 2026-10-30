@@ -5,7 +5,7 @@
  * 唤醒成功与否无法从网络感知，成功指魔术包已发出；请以目标机是否开机为准
  */
 import { ref, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { Delete, Plus, VideoPlay } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { useI18n } from 'vue-i18n'

@@ -9,7 +9,7 @@
  */
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
+
 import { Delete, Download, FolderOpened, Refresh } from '@element-plus/icons-vue'
 import RowActionMenu from '@/components/RowActionMenu.vue'
 import { hostApi, isDomainAvailable, isHostAvailable } from '@/api/host'

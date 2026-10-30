@@ -21,7 +21,7 @@
  *   内联渲染也只喂净化后的字符串。
  */
 import { ref, computed, watch, onBeforeUnmount, nextTick } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { CopyDocument, Delete, Download } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 

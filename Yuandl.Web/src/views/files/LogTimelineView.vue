@@ -7,7 +7,7 @@
  * 偏移恰好是整小时，基本就是时区没统一，而不是机器时钟真的差了那么多。
  */
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'

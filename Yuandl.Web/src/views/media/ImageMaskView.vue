@@ -6,7 +6,7 @@
  */
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
+
 import { CopyDocument, Delete, Download, FolderOpened, RefreshLeft } from '@element-plus/icons-vue'
 defineOptions({ name: "mediaing-image-mask" });
 

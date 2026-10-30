@@ -2,7 +2,7 @@
 
 import { formatHostError } from '@/api/bridge'
 import { ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { generateUuid, UUID_VERSIONS, type UuidVersion } from '@/utils/uuid'
 import FakeDataPanel from '@/components/data/FakeDataPanel.vue'

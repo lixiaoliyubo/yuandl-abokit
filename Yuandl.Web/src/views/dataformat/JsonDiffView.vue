@@ -2,7 +2,7 @@
 
 import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { diffJson, countDiffs, type DiffKind, type DiffNode } from '@/utils/jsonDiff'
 import CodeEditor from '@/components/CodeEditor.vue'

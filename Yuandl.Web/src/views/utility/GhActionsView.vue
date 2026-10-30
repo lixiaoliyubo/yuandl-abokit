@@ -7,7 +7,7 @@
  *    与展示，不拼 YAML。
  */
 import { computed, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { buildWorkflow } from '@/utils/ghActionsTemplates'

@@ -5,7 +5,7 @@
  * 支持跨组搜索（命令/说明）、危险命令标红提示、单击复制
  */
 import { ref, computed } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 defineOptions({ name: "utility-linux-cheat" });
 

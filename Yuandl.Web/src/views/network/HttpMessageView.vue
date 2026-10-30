@@ -3,7 +3,7 @@
 import { formatHostError } from '@/api/bridge'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
+
 import CodeEditor from '@/components/CodeEditor.vue'
 import {
   REQUEST_DEMO,
@@ -30,7 +30,6 @@ defineOptions({ name: "debugging-http-message" });
  * 典型来源：DevTools 的 "Copy as fetch/curl"、`curl -v` 输出、抓包工具导出。
  */
 const { t } = useI18n()
-
 
 /** 转换为消息。 */
 function toMessage(cause: unknown): string {

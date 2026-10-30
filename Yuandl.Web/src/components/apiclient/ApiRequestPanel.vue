@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
+
 import { Check, Connection, Delete, FolderOpened, Plus, Promotion, VideoPause, WarningFilled } from '@element-plus/icons-vue'
 import { hostApi } from '@/api/host'
 import { extractDropFiles, hasDropFiles, resolveDroppedFilePaths } from '@/api/drop'
@@ -917,8 +917,6 @@ function pickClientCertFile(): void {
           <p v-else class="auth-hint">{{ t('pages.apiClientRequest.authNoneHint') }}</p>
         </div>
       </el-tab-pane>
-
-
 
       <!-- 请求级变量 -->
       <el-tab-pane name="vars">

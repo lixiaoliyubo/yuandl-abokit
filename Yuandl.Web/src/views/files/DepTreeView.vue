@@ -7,7 +7,7 @@
  * 全部由宿主只读解析锁文件，不需要本机装 npm / pnpm / yarn。
  */
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'

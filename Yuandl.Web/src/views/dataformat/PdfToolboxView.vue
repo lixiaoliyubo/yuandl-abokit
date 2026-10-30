@@ -8,7 +8,7 @@
  *    的 `pdfToolbox` 命名空间下。
  */
 import { ref, computed } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { Plus, Delete, RefreshRight, Download, FolderOpened, DArrowRight } from '@element-plus/icons-vue'
 import { PDFDocument, degrees } from 'pdf-lib'

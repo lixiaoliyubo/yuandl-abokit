@@ -10,7 +10,7 @@
  * 未声明 → 需人工确认；其余 → 宽松。绝不做「白名单放行」——法律判断留给用户。
  */
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import type { LicenseEntryDto } from '@/types/host'

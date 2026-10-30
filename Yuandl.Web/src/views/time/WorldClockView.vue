@@ -4,7 +4,7 @@
  * 世界时钟 —— 多时区实时卡片 + 任意 IANA 时区添加 + 时差换算
  */
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { Delete, Plus, RefreshLeft } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-world-clock" });

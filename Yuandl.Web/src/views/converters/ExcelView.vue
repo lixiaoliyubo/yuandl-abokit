@@ -9,7 +9,7 @@
  *    （超时由桥接层统一兜底），不在页面里重复造超时。
  */
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { pickOpen, pickSave, readBase64, supportsFileSystemAccess, writeBase64, writeText } from '@/api/web'

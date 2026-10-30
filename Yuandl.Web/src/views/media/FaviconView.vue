@@ -15,7 +15,7 @@
  * 这是有意的：一套图只做一次，不要在两种留白间来回切。
  */
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi, isHostAvailable } from '@/api/host'

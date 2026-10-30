@@ -2,7 +2,7 @@
 
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
-import { ElMessage, ElInput } from 'element-plus'
+import { ElInput } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { parseRegexPattern, generateCode, findAllMatches, buildRegexFlags, COMMON_PATTERNS, type RegexTreeNode } from '@/utils/regexMatch'
 import { MagicStick, RefreshLeft } from '@element-plus/icons-vue'

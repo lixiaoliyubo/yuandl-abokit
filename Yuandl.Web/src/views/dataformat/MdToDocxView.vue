@@ -7,7 +7,7 @@
  * 代码块数量才是导出后真正要核对的东西，HTML 预览反而会让人误判。
  */
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { formatHostError } from '@/api/bridge'

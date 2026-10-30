@@ -5,7 +5,7 @@
  * 色标可增删拖动、角度/位置可调，实时输出 CSS 与 Tailwind 任意值写法，预设一键套用
  */
 import { ref, computed } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { CopyDocument, Delete, Plus, RefreshRight } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-css-gradient" });

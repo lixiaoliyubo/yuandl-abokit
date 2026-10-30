@@ -9,7 +9,7 @@
  * 结果里的 `rewrittenSql` 为空是**正常情况**：模型判断无法等价重写时会给空串并在 risks 说明原因。
  */
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import AiPanel from '@/components/ai/AiPanel.vue'

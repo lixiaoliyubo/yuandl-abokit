@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { ElMessage } from "element-plus";
+
 import { isDomainAvailable } from "@/api/host";
 import type { ApiHttpResponse, ApiHeaderPair } from "@/types/host";
 import { statusTone } from "@/utils/apiClient/model";

@@ -10,7 +10,7 @@
  */
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import AiPanel from '@/components/ai/AiPanel.vue'
 import { useAiModel, useAiTask } from '@/composables/useAiTask'

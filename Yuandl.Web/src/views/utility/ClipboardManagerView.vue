@@ -1,7 +1,7 @@
 <script setup lang="ts">
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { APP_TABLES, nowLocalIso } from '@/api/appData'
 import { copyText, dataStore, pickSave, readClipboardImage, readClipboardText, writeBase64, writeClipboardImage } from '@/api/web'

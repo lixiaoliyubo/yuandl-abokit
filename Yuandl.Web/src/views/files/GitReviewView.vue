@@ -10,7 +10,7 @@
  * 就地编辑保存（宿主保留原编码）/ 提交历史切换 / 右键菜单（打开文件夹·忽略·删除）。
  */
 import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+
 import { ArrowDown, DocumentChecked, Plus, Refresh, VideoPause } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { gitReview, hostApi } from '@/api/host'

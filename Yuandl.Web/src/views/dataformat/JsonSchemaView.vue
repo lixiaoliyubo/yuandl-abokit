@@ -3,7 +3,7 @@
 import { formatHostError } from '@/api/bridge'
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import CodeEditor from '@/components/CodeEditor.vue'
 import {
   DEMO_DATA,
@@ -33,7 +33,6 @@ defineOptions({ name: "converters-json-schema" });
  *     —— format 在多数实现里默认不校验，写进去是给人看的注释；
  *   · enum 推断只在「同类标量且重复出现」时启用，避免把唯一值烘成枚举。
  */
-
 
 const mode = ref<'generate' | 'validate'>('generate')
 

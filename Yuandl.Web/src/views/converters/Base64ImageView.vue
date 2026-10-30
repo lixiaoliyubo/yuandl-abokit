@@ -2,7 +2,7 @@
 
 import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { CopyDocument, Delete, DocumentChecked, FolderOpened } from '@element-plus/icons-vue'
 import { supportsFileSystemAccess, pickOpen, pickSave, readBase64, writeBase64, copyText as copyToClipboard, readClipboardImage } from '@/api/web'

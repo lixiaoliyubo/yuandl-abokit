@@ -6,7 +6,7 @@
  * 前端负责输入链接、依赖引导（#12）、表格展示与复制。
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { video } from '@/api/host'
 import { formatHostError } from '@/api/bridge'

@@ -4,7 +4,7 @@
  * 密钥与明文全部在渲染进程内处理，不出网不落盘
  */
 import { ref } from "vue";
-import { ElMessage } from "element-plus";
+
 import { CopyDocument, Lock, MagicStick, Unlock } from "@element-plus/icons-vue";
 import {
   aesEncrypt,

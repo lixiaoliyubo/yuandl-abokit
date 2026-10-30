@@ -7,7 +7,7 @@
  * 🔴 命令里的分支名/哈希是用户数据，不加引号；提交说明含空格时才加双引号。
  */
 import { computed, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { CopyDocument, RefreshLeft, Search } from '@element-plus/icons-vue'
 

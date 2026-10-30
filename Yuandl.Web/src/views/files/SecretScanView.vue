@@ -6,7 +6,7 @@
  * 🔴 宿主返回的**只有掩码**（首尾各 4 位），所以这里的结果可以放心复制给别人看。
  */
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'

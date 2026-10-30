@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
+import AutoImport from 'unplugin-auto-import/vite'
 import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
@@ -27,6 +28,19 @@ export default defineConfig({
      * unplugin-auto-import：包入口 sideEffects 干净，命名导入会被 tree-shake
      * 到只剩用到的组件，全量 CSS 已覆盖其样式。
      */
+    /**
+     * Element Plus 反馈类 API（ElMessage / ElMessageBox / ElNotification / ElLoading）
+     * 自动导入：源码里**不再手写** `import { ElMessage } from 'element-plus'`，
+     * 用到的标识符由本插件注入（212 处旧显式导入已全部移除，见 2026-10-31 改造）。
+     *
+     * 🔴 只覆盖这四个命令式 API —— EP 组件走下面的 Components 插件；
+     *    `FormInstance` 等**类型**仍需显式 `import type`（resolver 不补类型）。
+     *    `importStyle: false` 与 Components 侧同理：全量 CSS 在 main.ts。
+     */
+    AutoImport({
+      resolvers: [ElementPlusResolver({ importStyle: false })],
+      dts: 'src/types/auto-imports.d.ts',
+    }),
     Components({
       resolvers: [ElementPlusResolver({ importStyle: false })],
       dirs: [],

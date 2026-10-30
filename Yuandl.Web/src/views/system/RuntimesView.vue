@@ -9,7 +9,7 @@
  * 生成 `global.json` / `.nvmrc` 只是拼文本 + 走 `file` 域落盘，不做任何环境改动。
  */
 import { computed, onMounted, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'

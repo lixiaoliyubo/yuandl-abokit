@@ -6,7 +6,7 @@ import PageSkeleton from '@/components/PageSkeleton.vue'
 import { useFirstLoad } from '@/composables/useFirstLoad'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
+
 import { useRoute } from 'vue-router'
 import FileIcon from '@/components/FileIcon.vue'
 import { preloadFileIcons, retryFileIcons } from '@/composables/useFileIcons'

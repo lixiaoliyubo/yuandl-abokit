@@ -14,7 +14,7 @@ import {
   nextTick,
   watch,
 } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+
 import { Connection, Delete, Download, FolderOpened, Refresh, Upload } from "@element-plus/icons-vue";
 import { useI18n } from "vue-i18n";
 import { Terminal } from "@xterm/xterm";

@@ -5,7 +5,7 @@
  * 全程 Canvas，纯前端，无 AI 抠图
  */
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { CopyDocument, Download, FolderOpened, RefreshLeft } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 

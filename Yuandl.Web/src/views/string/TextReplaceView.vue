@@ -1,7 +1,7 @@
 <script setup lang="ts">
 
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent, formatHostError } from '@/api/bridge'

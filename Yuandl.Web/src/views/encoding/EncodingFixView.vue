@@ -3,7 +3,7 @@
 import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
+
 import {
   addBom,
   decodeBytes,
@@ -43,7 +43,6 @@ defineOptions({ name: "encoding-fix" });
  * 拖入文件时若宿主在，用宿主的 `file.readText` 读（宿主按 BOM + 编码探测解码，比前端准）。
  */
 const { t } = useI18n()
-
 
 const activeTab = ref<'repair' | 'convert' | 'bom' | 'hex' | 'newline'>('repair')
 const error = ref('')

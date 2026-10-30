@@ -3,7 +3,7 @@
 import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
+
 import {
   ENV_GROUPS,
   IGNORE_GROUPS,

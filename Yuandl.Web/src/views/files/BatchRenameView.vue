@@ -10,7 +10,7 @@
  *    历史清单文件在 %LOCALAPPDATA%\Yuandl\rename-undo 可人工处理。
  */
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { BatchRenameEntry, BatchRenameOptions } from '@/types/host'

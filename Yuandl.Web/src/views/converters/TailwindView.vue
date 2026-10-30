@@ -6,7 +6,7 @@
  * —— 未识别类名 / 未转换声明都属于需要用户自己决定的场景，不能悄悄丢掉。
  */
 import { computed, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { cssToTailwind, tailwindToCss } from '@/utils/tailwindMap'

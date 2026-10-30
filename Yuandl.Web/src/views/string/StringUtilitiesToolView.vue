@@ -3,7 +3,7 @@
 import { formatHostError } from '@/api/bridge'
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import {
   applyTransform,
@@ -68,7 +68,6 @@ const SORT_BUTTONS: { labelKey: string; op: TransformOp }[] = [
 const inputValue = ref('')
 const backup = ref('')
 const selectionStart = ref(0)
-
 
 const statistics = computed<TextStatistics>(() => computeStatisticsFromLf(inputValue.value))
 const selection = computed(() => computeSelectionFromLf(inputValue.value, selectionStart.value))

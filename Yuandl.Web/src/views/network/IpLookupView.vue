@@ -11,7 +11,7 @@
  */
 import { formatHostError } from '@/api/bridge'
 import { computed, onMounted, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { CopyDocument, Refresh, Search } from '@element-plus/icons-vue'
 import {

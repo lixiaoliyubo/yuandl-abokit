@@ -7,7 +7,7 @@
  * RSA PSS/PKCS1 与 ECDSA DER/裸 r||s）。数据文本 → UTF-8 → Base64。
  */
 import { ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { copyText as copyToClipboard, signatureGenerateKeyPair, signatureSign, signatureVerify } from '@/api/web'

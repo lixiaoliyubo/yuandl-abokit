@@ -7,7 +7,7 @@
  * 就是只给结果不给依据，所以表里固定带一列「依据」。
  */
 import { computed, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import {
   DEFAULT_CSS_UNIT_CONTEXT,

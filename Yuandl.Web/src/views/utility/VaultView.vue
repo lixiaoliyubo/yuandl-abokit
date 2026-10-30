@@ -6,7 +6,7 @@
  * （宿主直接写剪贴板，前端全程不知道内容）。列表永远只有掩码。
  */
 import { computed, onMounted, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'

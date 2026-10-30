@@ -10,7 +10,7 @@
  *    空项在生成与校验时都会被跳过，所以不影响结果。
  */
 import { computed, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { formatHostError } from '@/api/bridge'

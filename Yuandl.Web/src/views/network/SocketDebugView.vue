@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { usePageTask } from "@/composables/usePageTask";
 import { useI18n } from "vue-i18n";
-import { ElMessage } from "element-plus";
+
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { onHostEvent, formatHostError } from "@/api/bridge";
 import {

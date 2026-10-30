@@ -9,7 +9,7 @@
  * 2. 日志按 taskId 过滤：上一轮任务迟到的消息不能落到新一轮的日志里。
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { hostApi, isHostAvailable, onHostEvent, viteScaffold } from '@/api/host'
 import { formatHostError } from '@/api/bridge'

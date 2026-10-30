@@ -8,7 +8,7 @@
  *    因此只作为补充通道，失败时给出提示而不是静默无反应。
  */
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { buildSprite } from '@/utils/svgSprite'

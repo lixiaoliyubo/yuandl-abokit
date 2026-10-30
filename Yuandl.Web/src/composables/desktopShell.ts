@@ -1,5 +1,5 @@
 import { reactive, readonly } from "vue";
-import { ElMessage } from "element-plus";
+
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { postToHost } from "@/api/bridge";
 import { HostMessageNames } from "@/api/messages";

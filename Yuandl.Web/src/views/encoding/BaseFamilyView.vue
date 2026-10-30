@@ -14,7 +14,7 @@
  *    解码走 TextDecoder 严格模式回原文，直接换挡不会出现半个汉字。
  */
 import { ref, computed, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { useDebounceFn } from '@vueuse/core'
 import { CopyDocument, Delete, Document } from '@element-plus/icons-vue'

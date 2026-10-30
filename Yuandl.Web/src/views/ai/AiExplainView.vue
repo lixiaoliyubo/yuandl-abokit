@@ -9,7 +9,7 @@
  * 本页只负责原样展示 + 复制，不做任何格式化（改了就未必还能编译）。
  */
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import AiPanel from '@/components/ai/AiPanel.vue'

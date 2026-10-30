@@ -7,7 +7,7 @@
  *    反过来「参数变了但输出还是旧的」更糟 —— 用户会保存一份与参数不符的配置。
  */
 import { computed, reactive, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { formatHostError } from '@/api/bridge'

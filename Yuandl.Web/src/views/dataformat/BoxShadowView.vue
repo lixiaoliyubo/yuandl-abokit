@@ -8,7 +8,7 @@
  * 由同一组 computed 派生 —— 预览与复制结果不可能不一致。
  */
 import { computed, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { CopyDocument, Delete, Plus, RefreshLeft } from '@element-plus/icons-vue'

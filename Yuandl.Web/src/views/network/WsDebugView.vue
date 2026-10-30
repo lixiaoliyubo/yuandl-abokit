@@ -6,7 +6,7 @@
  */
 import { computed, ref, onBeforeUnmount, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
+
 import { Connection, Delete, Position, Promotion } from '@element-plus/icons-vue'
 import { usePageTask } from '@/composables/usePageTask'
 defineOptions({ name: "debugging-ws-debug" });

@@ -9,7 +9,7 @@
  * 🔴 搜索在宿主流式完成（500 命中上限）；truncated 时给「续扫」按钮。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import type { HexFileInfoDto } from '@/types/host'
@@ -292,7 +292,6 @@ const HEX_DIGITS = '0123456789ABCDEF'
 function toHex(byte: number): string {
   return HEX_DIGITS[(byte >> 4) & 0xf] + HEX_DIGITS[byte & 0xf]
 }
-
 
 /** 行号 → 8 位大写十六进制偏移地址（左侧地址列显示用）。 */
 function toOffsetHex(row: number): string {

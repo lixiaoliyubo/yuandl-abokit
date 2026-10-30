@@ -8,7 +8,7 @@
  * 2. 前端结构校验（括号配对 + 指令白名单）—— 兜底，纯函数。
  */
 import { computed, onMounted, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi } from '@/api/host'

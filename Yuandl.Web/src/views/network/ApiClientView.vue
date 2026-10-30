@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { ElMessage, ElMessageBox } from "element-plus";
+
 import { Clock, Close, Coin, Delete, Download, Finished, MagicStick, Plus, Promotion } from "@element-plus/icons-vue";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { onHostEvent, HostCallError, formatHostError } from "@/api/bridge";

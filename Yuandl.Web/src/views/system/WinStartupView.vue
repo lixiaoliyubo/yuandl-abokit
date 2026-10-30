@@ -2,7 +2,7 @@
 import { formatHostError } from "@/api/bridge";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { ElMessage, ElMessageBox } from "element-plus";
+
 import { useI18n } from "vue-i18n";
 import { Check, Delete, Edit, FolderOpened, InfoFilled, Position, Refresh, SetUp, VideoPlay } from "@element-plus/icons-vue";
 import FileIcon from "@/components/FileIcon.vue";

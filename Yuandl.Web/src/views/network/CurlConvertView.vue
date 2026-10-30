@@ -15,7 +15,7 @@
  *      各语言支持程度差异很大，能表达就表达，不能表达就在代码里留一行注释说明。
  */
 import { computed, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { parseCurl, type CurlHeader, type CurlParseResult } from '@/utils/curlParser'

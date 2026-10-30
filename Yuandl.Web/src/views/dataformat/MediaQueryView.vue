@@ -7,7 +7,7 @@
  * 界面上的方案名/模式名才是文案，走词条。
  */
 import { ref, computed, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { CopyDocument, Delete, Plus } from '@element-plus/icons-vue'
 

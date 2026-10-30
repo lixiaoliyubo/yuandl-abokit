@@ -1,7 +1,7 @@
 <script setup lang="ts">
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { Delete, Filter, FolderOpened, Plus, RefreshLeft, VideoPause } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { hostApi, isDomainAvailable } from '@/api/host'

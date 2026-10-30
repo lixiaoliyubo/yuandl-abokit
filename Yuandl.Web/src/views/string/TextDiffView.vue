@@ -3,7 +3,7 @@
 import { formatHostError } from '@/api/bridge'
 import type { DropLoadOptions } from '@/directives/dropLoad'
 import { computed, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { diffText, toUnifiedDiff, type DiffLine, type DiffRange } from '@/utils/textDiff'
 import { CopyDocument, Delete, DocumentCopy, FolderOpened } from '@element-plus/icons-vue'

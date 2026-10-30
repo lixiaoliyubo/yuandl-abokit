@@ -9,7 +9,7 @@
  * 解析走 `normalizeReview`，模型没按结构返回时降级为原始文本（外壳负责展示）。
  */
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import AiPanel from '@/components/ai/AiPanel.vue'

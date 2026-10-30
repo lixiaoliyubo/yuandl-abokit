@@ -9,7 +9,7 @@
  *    路由跳转，Markdown 编辑器页在初始化时读取并清除（见 MarkdownEditorView）。
  */
 import { ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import CodeEditor from '@/components/CodeEditor.vue'

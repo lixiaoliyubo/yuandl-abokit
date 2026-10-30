@@ -8,7 +8,7 @@
  *      空格转连字符、重名加 -1/-2），否则生成的链接点了没反应。
  */
 import { ref, computed } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { CopyDocument, Delete } from '@element-plus/icons-vue'

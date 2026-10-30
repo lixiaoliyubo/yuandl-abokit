@@ -6,7 +6,7 @@
  */
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
+
 import { UploadFilled, Delete, Brush, Download } from '@element-plus/icons-vue'
 import { hostApi } from '@/api/host'
 import { parseExif, parsePngMeta, stripSensitiveSegments, stripPngMeta, gpsToDecimal, type ExifItem } from '@/utils/exif'

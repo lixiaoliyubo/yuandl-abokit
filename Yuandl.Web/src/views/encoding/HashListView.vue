@@ -7,7 +7,7 @@
  *    哈希值 / 文件路径 / 算法名是数据，不翻译。
  */
 import { ref, computed } from "vue";
-import { ElMessage } from "element-plus";
+
 import { useI18n } from "vue-i18n";
 import { CopyDocument, Download, FolderOpened, VideoPlay } from "@element-plus/icons-vue";
 import { hostApi } from "@/api/host";

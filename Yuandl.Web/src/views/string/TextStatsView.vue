@@ -13,7 +13,7 @@
  */
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
+
 import { CopyDocument, Delete, Document } from '@element-plus/icons-vue'
 defineOptions({ name: "string-text-stats" });
 

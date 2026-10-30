@@ -2,7 +2,7 @@
 
 import { formatHostError } from '@/api/bridge'
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import yaml from 'js-yaml'
 import CodeEditor from '@/components/CodeEditor.vue'
 import type { DropLoadOptions } from '@/directives/dropLoad'

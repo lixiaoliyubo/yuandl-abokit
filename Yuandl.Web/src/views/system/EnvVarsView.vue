@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatHostError } from "@/api/bridge";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+
 import { hostApi, isDomainAvailable } from "@/api/host";
 import type {
   EnvOutcome,

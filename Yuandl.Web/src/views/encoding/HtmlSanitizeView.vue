@@ -5,7 +5,7 @@
  * 移除 script/style/事件属性/危险 URL 协议，可选保留标签集，输出安全 HTML / 纯文本 / Markdown 近似
  */
 import { ref, computed } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { CopyDocument, Delete } from '@element-plus/icons-vue'
 defineOptions({ name: "encoding-html-sanitize" });

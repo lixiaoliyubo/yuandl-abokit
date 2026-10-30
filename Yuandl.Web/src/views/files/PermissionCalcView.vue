@@ -7,7 +7,7 @@
  *    的 `permissionCalc` 命名空间下。
  */
 import { ref, computed, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { CopyDocument } from '@element-plus/icons-vue'
 defineOptions({ name: "utility-permission-calc" });

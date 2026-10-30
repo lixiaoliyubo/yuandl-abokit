@@ -10,7 +10,7 @@
  *  - 速查表：操作类型 / 变量 / 别名 / 指令 / 内省 五组常用语法
  */
 import { ref, computed } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useDebounceFn } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { CopyDocument, Delete, Document } from '@element-plus/icons-vue'

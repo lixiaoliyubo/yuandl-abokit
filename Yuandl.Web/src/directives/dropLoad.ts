@@ -1,5 +1,5 @@
 import type { Directive, DirectiveBinding } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { extractDropFiles, hasDropFiles, readDroppedText } from '@/api/web'
 import { getLocale, onLocaleChange, translate } from '@/locales'
 import './dropLoad.scss'

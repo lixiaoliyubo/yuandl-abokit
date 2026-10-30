@@ -7,7 +7,7 @@
  * 取而代之的是「导出撤销清单」：把原值导成 JSON，需要时可再导入回来改回去。
  */
 import { computed, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'
