@@ -67,17 +67,22 @@ stages:
 
           # 1) 还原 + 编译整个解决方案：编译不过直接终止，不产生版本
           #    🔴 Linux 编 Windows 目标必须 EnableWindowsTargeting（NETSDK1100）
+          #    🔴 WebBuildEnabled=false：前端另跑（见步骤 2），避免 MSBuild+Node 同驻 OOM
           - dotnet restore Yuandl.DevTools.sln -p:EnableWindowsTargeting=true
-          - dotnet build Yuandl.DevTools.sln -c Release --no-restore -p:EnableWindowsTargeting=true
+          - dotnet build Yuandl.DevTools.sln -c Release --no-restore -p:EnableWindowsTargeting=true -p:WebBuildEnabled=false
 
-          # 2) 前端依赖预装（targets 里的 WebNpmInstall 有 stamp 兜底，双保险）
-          - cd Yuandl.Web && npm install --no-audit --no-fund && cd ..
+          # 2) 🔴 前端构建独立执行（不进 dotnet publish）：
+          #    容器仅 2GiB —— WebBuildEnabled=true 时 MSBuild 与 Node 同时驻留会被
+          #    内核 OOM 杀掉（实测：无任何错误输出即中止、缓存上传随之失败）。
+          #    先单独跑 npm run build（含全部门禁 + vue-tsc + vite），跑完即释放内存。
+          - cd Yuandl.Web && npm run build && cd ..
 
-          # 3) 发布 win-x64 框架依赖包：
-          #    · WebBuildEnabled=true → targets 会跑 npm run build
-          #      （build 脚本内含硬编码色门禁 + vue-tsc 类型检查，任一不过即终止发版）
-          #    · WebPublish 目标自动把 dist 复制到 $(PublishDir)web\，无需手工 cp
-          - dotnet publish Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=false -p:WebBuildEnabled=true -p:EnableWindowsTargeting=true -p:Version=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -p:InformationalVersion=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -o publish/yuandl-devtools-win-x64
+          # 3) 发布 win-x64 框架依赖包：WebBuildEnabled=false（前端已构建），
+          #    版本号直接用系统参数拼接。
+          - dotnet publish Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=false -p:WebBuildEnabled=false -p:EnableWindowsTargeting=true -p:Version=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -p:InformationalVersion=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -o publish/yuandl-devtools-win-x64
+
+          # 3b) 前端产物拷入发布目录（WebPublish 目标在 WebBuildEnabled=false 下不生效）
+          - mkdir -p publish/yuandl-devtools-win-x64/web && cp -r Yuandl.Web/dist/. publish/yuandl-devtools-win-x64/web/
 
           # 4) 🔴 安全红线：剔除真实配置，换成示例。
           #    项目根的 appsettings.json（含数据库连接串、AI 密钥）会被拷进发布目录，
