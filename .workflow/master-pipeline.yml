@@ -60,10 +60,13 @@ stages:
           - mkdir -p "$HOME/node20" && tar -xzf /tmp/node.tar.gz -C "$HOME/node20" --strip-components=1
           - export PATH="$HOME/node20/bin:$PATH"
           - node -v && npm -v
-          # 🔴 构建容器仅 2GiB，Node 默认堆 ~1GB 会被前端打包（4468 模块）OOM 击穿
+          # 🔴 构建容器仅 2GiB，Node 默认堆 ~1GB 会被前端打包（4467 模块）OOM 击穿
           #    （实测 heap 1040MB 时 FATAL：Reached heap limit）。
           #    NODE_OPTIONS 会沿 shell → dotnet → MSBuild → npm → node 传导到 vite。
-          - export NODE_OPTIONS="--max-old-space-size=1536"
+          #    🔴 上限 1280 而非 1536（#18 实测教训）：1536 时 vite 在 rendering
+          #    chunks 阶段 RSS 顶破 2GiB 被内核 SIGKILL（transform 后 5 秒静默死）；
+          #    本地实测 1280 可过（旧下限 1040 是 build:ci 瘦身前的数据）。
+          - export NODE_OPTIONS="--max-old-space-size=1280"
 
           # 1) 还原 + 编译整个解决方案：编译不过直接终止，不产生版本
           #    🔴 Linux 编 Windows 目标必须 EnableWindowsTargeting（NETSDK1100）
@@ -124,7 +127,8 @@ stages:
         #    每次全新 restore 只多花 1-2 分钟，比挂死可控得多。
         notify: []
         strategy:
-          retry: '0'
+          # 2GiB 容器内存贴边运行，偶发 OOM 时自动重跑一次
+          retry: '1'
 
       # 收集本次提交记录作为 Release 描述（CHANGELOG.md 落在代码根目录，
       # 供下游 release@gitee 的 description 读取）

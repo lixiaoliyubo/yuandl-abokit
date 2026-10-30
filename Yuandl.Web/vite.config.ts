@@ -100,6 +100,10 @@ export default defineConfig({
     },
     // 单 chunk 警告阈值上调（Element Plus 体积本就较大）
     chunkSizeWarningLimit: 1200,
+    // 🔴 关闭构建结束的 gzip 体积统计：对每个 chunk 跑一遍 gzip 是 render 阶段
+    //    的内存大头，CI 2GiB 容器里正是被 OOM 击穿的最后一根稻草（#18 实测：
+    //    transform 完成后 5 秒静默死亡）。体积报告本地看即可，CI 不需要。
+    reportCompressedSize: false,
   },
 
   server: {
