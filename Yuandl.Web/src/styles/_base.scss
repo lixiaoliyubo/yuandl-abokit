@@ -198,6 +198,18 @@ body {
   max-width: 100%;
 }
 
+// 卡片头 padding：EP 默认 `calc(--el-card-padding - 2px) --el-card-padding`
+// = 18px 20px —— 头比卡片体（16px）还厚，卡片里"标题栏吃掉半屏"的观感就是它。
+// 统一压到 **10px 垂直**（上限，用户口径）+ 与卡片体同档的 16px 水平。
+// 🔴 必须用 `.el-card__header`(0,1,0) 而不是 `:where(...)`：EP 自带同名选择器，
+//    归零特异性会被它反杀（同 _fluent 里 .el-card 的注释）。页面侧若要更紧，
+//    写 `:deep(.el-card__header)` 是 (0,2,0)，仍能覆盖本规则。
+// 🔴 别再退回 12px 以上：卡片头里的内容通常就是一行标题 + 一行按钮，
+//    18px 上下留白会把它做成一条空荡的横幅。
+.el-card__header {
+  padding: 10px var(--yd-space-4);
+}
+
 // 🔴 全局禁止 el-card 参与 flex 压缩。EP 的 .el-card 自带 overflow:hidden（裁圆角用），
 //    当卡片是 flex 容器的子项、兄弟内容（如表格加载数据后）要撑开时，默认
 //    flex-shrink:1 会把卡片压扁——表现为"工具栏只剩一条线/直接消失"

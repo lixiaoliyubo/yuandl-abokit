@@ -238,7 +238,7 @@ import type {
   TtsStatePayload,
   TtsVoicePayload,
 } from "@/api/messages";
-import { invokeDomain, isDomainAvailable } from "@/api/bridge";
+import { invokeDomain, isDomainAvailable, NO_TIMEOUT } from "@/api/bridge";
 
 /**
  * 宿主能力客户端（按域分组，与 C# 侧一一对应，方案 §5.1）
@@ -335,31 +335,42 @@ export const hostApi = {
     /**
      * 弹出系统"打开文件"对话框。
      *
-     * 注意：这是**模态**对话框，调用会阻塞到用户选择完毕，
-     * 因此宿主侧耗时可能远超默认 10s 超时 —— 若用于未来场景，请评估是否放宽超时。
+     * 🔴 这是**模态**对话框，调用会阻塞到用户选择完毕，时长完全由人决定，
+     *    所以传 `0` 关掉默认 10s 超时 —— 给固定超时会导致「用户在对话框里
+     *    停留超过 10 秒 → Promise 已 reject → 选完的文件被静默丢弃」，
+     *    表现为「第一次选没反应，第二次才行」（用户实测，2026-10-30）。
      */
     async pickOpen(options: FileDialogOptions = {}): Promise<FilePickResult> {
-      return invokeDomain<FilePickResult>("file", "PickOpen", [
-        JSON.stringify(options),
-      ]);
+      return invokeDomain<FilePickResult>(
+        "file",
+        "PickOpen",
+        [JSON.stringify(options)],
+        NO_TIMEOUT,
+      );
     },
 
-    /** 弹出系统"选择文件夹"对话框 */
+    /** 弹出系统"选择文件夹"对话框（模态，不设超时，理由同 {@link pickOpen}） */
     async pickFolder(
       options: FileDialogOptions = {},
     ): Promise<SinglePathPickResult> {
-      return invokeDomain<SinglePathPickResult>("file", "PickFolder", [
-        JSON.stringify(options),
-      ]);
+      return invokeDomain<SinglePathPickResult>(
+        "file",
+        "PickFolder",
+        [JSON.stringify(options)],
+        NO_TIMEOUT,
+      );
     },
 
-    /** 弹出系统"另存为"对话框 */
+    /** 弹出系统"另存为"对话框（模态，不设超时，理由同 {@link pickOpen}） */
     async pickSave(
       options: FileDialogOptions = {},
     ): Promise<SinglePathPickResult> {
-      return invokeDomain<SinglePathPickResult>("file", "PickSave", [
-        JSON.stringify(options),
-      ]);
+      return invokeDomain<SinglePathPickResult>(
+        "file",
+        "PickSave",
+        [JSON.stringify(options)],
+        NO_TIMEOUT,
+      );
     },
 
     /** 枚举目录并批量计算文件哈希（MD5/SHA1/SHA256/SHA512，宿主流式 IO；大目录耗时较长，放宽超时） */
@@ -1795,12 +1806,15 @@ export const hostApi = {
      *
      * 🔴 宿主侧走系统模态拖窗循环，**Promise 会一直挂到用户松开鼠标**才 resolve；
      * 调用方不要 await 它去做后续逻辑（这里不返回数据，只表示已启动）。
+     * 时长由用户决定，故同样关掉默认 10s 超时 —— 否则拖超过 10 秒会收到
+     * 一个假的「宿主调用超时」拒绝。
      */
     async startWindowDrag(): Promise<{ dragging: boolean }> {
       return invokeDomain<{ dragging: boolean }>(
         "native",
         "StartWindowDrag",
         [],
+        NO_TIMEOUT,
       );
     },
 

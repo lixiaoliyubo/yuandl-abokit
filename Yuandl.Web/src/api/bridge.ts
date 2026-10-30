@@ -16,6 +16,15 @@ import { hasMessage, translate } from "@/locales";
 const DEFAULT_TIMEOUT_MS = 10_000;
 
 /**
+ * 传给 `invokeDomain` / `withTimeout` 的超时参数：**不设超时**。
+ *
+ * 只给「时长由人决定」的调用用 —— 系统模态文件对话框（`file.Pick*`）、
+ * 拖窗循环（`native.StartWindowDrag`）。其它调用一律保留默认 10s：
+ * 那是「宿主卡死」的保护网，去掉就变成无限等待。
+ */
+export const NO_TIMEOUT = 0;
+
+/**
  * 🔴 错误消息走共享词条 `pages.common.host.*` —— 本文件被 100+ 个文件消费，
  *    消息会直接显示在页面上，不能硬编码中文。
  *    这里不是组件，用 `translate()`（非组件翻译入口）一次性求值。
@@ -165,6 +174,11 @@ export function requireDomain<T>(name: string): T {
  *
  * 入参用 `Promise.resolve(...)` 归一化：宿主代理在不同 WebView2 版本下
  * 既可能直接返回 Promise，也可能返回已解析值，这样两种情形都能兜住。
+ *
+ * 🔴 `ms <= 0` 表示**不设超时**：只用于「时长由人决定」的调用（系统模态
+ *    文件对话框、拖窗循环）。这类调用给固定超时是错的 —— 用户在对话框里
+ *    挑目录超过 N 秒，Promise 提前 reject，等他选完结果就被丢掉了
+ *    （2026-10-30 用户实测「第一次选文件/文件夹没反应，第二次才行」即此）。
  */
 export function withTimeout<T>(
   promise: Promise<T>,
@@ -172,10 +186,10 @@ export function withTimeout<T>(
   ms = DEFAULT_TIMEOUT_MS,
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new HostTimeoutError(method, ms)),
-      ms,
-    );
+    const timer =
+      ms > 0
+        ? setTimeout(() => reject(new HostTimeoutError(method, ms)), ms)
+        : undefined;
     // 🔴 这里的 `promise` 常常是 **WebView2 host object 代理返回的原生 Promise**。
     //    代理在宿主方法抛错时用一个普通对象（非 Error）拒绝；若直接 `.then(onOk, onErr)`
     //    而不给失败分支兜底，V8 会为这条派生链再报一次 unhandledrejection ——
