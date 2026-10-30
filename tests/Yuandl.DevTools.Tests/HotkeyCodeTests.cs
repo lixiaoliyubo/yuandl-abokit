@@ -48,14 +48,19 @@ public class HotkeyCodeTests
     }
 
     /// <summary>
-    /// Shift+A 是有效组合，且不占用系统保留键。
+    /// 🔴 两个键的组合（Shift+A）键数不足下限，直接判无效。
     /// </summary>
+    /// <remarks>
+    /// 需求（用户明确要求，2026-10-30）：「两个键的组合（如 Ctrl+F）直接拦截，
+    /// 会跟系统冲突」。键数不足 ≠ 被系统占用，两者提示口径不同。
+    /// </remarks>
     [Fact]
-    public void ShiftPlusA_IsValidAndNotReserved()
+    public void TwoKeyCombo_IsInvalid_TooFewKeys()
     {
         var hotkey = new HotkeyCode { Shift = true, Code = VkA };
 
-        Assert.True(hotkey.IsValid());
+        Assert.True(hotkey.HasTooFewKeys());
+        Assert.False(hotkey.IsValid());
         Assert.False(hotkey.IsSystemReservedShortcut());
     }
 

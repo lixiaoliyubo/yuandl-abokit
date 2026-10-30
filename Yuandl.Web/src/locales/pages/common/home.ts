@@ -54,8 +54,12 @@ const zh = {
   dialogHint: "按组合键可更改此快捷方式",
   waitingKeys: "等待按键…",
   invalidShortcut: "无效快捷键",
+  /** 🔴 键数不足下限（两个键的组合，如 Ctrl+F）—— 用户明确要求拦截 */
+  tooFewKeys:
+    "至少需要三个键（如 Ctrl+Shift+F）：两个键的组合（如 Ctrl+F）几乎必然与系统或软件的快捷键冲突",
   altGrWarning: "Alt Gr 可能干扰快捷键",
-  dialogTip: "只有以 Windows 键、Ctrl、Alt 或 Shift 开头的快捷键才有效。",
+  dialogTip:
+    "快捷键需以 Windows 键、Ctrl、Alt 或 Shift 开头，且至少三个键（如 Ctrl+Shift+F）。",
   /** 目标卡片（卡片名来自宿主） */
   dialogTarget: "目标：{title}",
   /** 目标卡片下的快捷键原文（内容来自宿主；括号按各自语言的习惯） */
@@ -114,9 +118,11 @@ const en: PageMessages<typeof zh> = {
   dialogHint: "Press a key combination to change this shortcut",
   waitingKeys: "Waiting for a key…",
   invalidShortcut: "Invalid shortcut",
+  tooFewKeys:
+    "Use at least three keys (e.g. Ctrl+Shift+F) — two-key combos like Ctrl+F almost always clash with system or app shortcuts",
   altGrWarning: "Alt Gr may interfere with shortcuts",
   dialogTip:
-    "Only shortcuts starting with the Windows key, Ctrl, Alt or Shift are valid.",
+    "Shortcuts must start with the Windows key, Ctrl, Alt or Shift, and use at least three keys (e.g. Ctrl+Shift+F).",
   dialogTarget: "Target: {title}",
   dialogTargetDetail: "({text})",
   reset: "Reset",

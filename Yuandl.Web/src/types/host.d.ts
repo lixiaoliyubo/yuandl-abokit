@@ -2929,6 +2929,13 @@ export interface HomeShortcutDescription {
   /** 是否按下了主键（只有「有主键」才改保存按钮与错误态） */
   hasMainKey: boolean;
   /**
+   * 按键总数是否少于全局热键下限（3 个：两个修饰键 + 主键）。
+   *
+   * 🔴 需求（用户明确要求，2026-10-30）：「两个键的组合（如 Ctrl+F）直接拦截，
+   * 会跟系统冲突」—— 前端据此显示「请至少用三个键」而非笼统的「快捷键无效」。
+   */
+  tooFewKeys: boolean;
+  /**
    * 是否是 **Windows / 系统级保留组合**（如 Ctrl+Shift+Esc、Alt+Tab、Win+E）。
    *
    * 🔴 需求：快捷键不能占用电脑自己的快捷键 —— 这类组合一律判为无效、禁止保存。

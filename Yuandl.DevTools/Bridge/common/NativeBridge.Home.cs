@@ -117,6 +117,7 @@ public sealed partial class NativeBridge
                 altGr = false,
                 accessible = false,
                 hasMainKey = false,
+                tooFewKeys = false,
                 systemReserved = false,
                 reservedKey = (string?)null,
                 ignored = true,
@@ -143,6 +144,9 @@ public sealed partial class NativeBridge
             accessible = shortcut.IsAccessibleShortcut(),
             // 是否按下了主键 —— 有主键时才动保存按钮与错误态
             hasMainKey = shortcut.Code > 0,
+            // 🔴 键数不足下限（两个键的组合，如 Ctrl+F）：
+            //    前端据此显示「请至少用三个键」而不是笼统的「快捷键无效」。
+            tooFewKeys = shortcut.HasTooFewKeys(),
             // 🔴 系统级保留组合（如 Ctrl+Shift+Esc / Alt+Tab / Win+E）：
             //    前端据此显示「该组合被系统占用」并禁用保存。
             //    回传的是**稳定标识**而不是成品文案 —— 界面文案走 i18n 词条。
@@ -199,6 +203,14 @@ public sealed partial class NativeBridge
             if (!shortcut.IsEmpty() && shortcut.GetSystemReservedReason() is not null)
             {
                 return Task.FromResult(BridgeResult.FailJson("SystemReservedShortcut", string.Empty, "pages.host.errors.SystemReservedShortcut"));
+            }
+
+            // 🔴 键数不足（两个键的组合，如 Ctrl+F）：
+            //    单独给一个错误码，前端据此显示「请至少用三个键」而不是笼统的「无效快捷键」。
+            //    需求（用户明确要求，2026-10-30）：「两个组合直接拦截，会跟系统冲突」。
+            if (!shortcut.IsEmpty() && shortcut.HasTooFewKeys())
+            {
+                return Task.FromResult(BridgeResult.FailJson("HotkeyTooFewKeys", string.Empty, "pages.host.errors.HotkeyTooFewKeys"));
             }
 
             // 与旧 ComboIsValid 同一条规则：有效组合，或干脆清空

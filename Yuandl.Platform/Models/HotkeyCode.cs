@@ -123,6 +123,20 @@ public sealed class HotkeyCode
     /// </summary>
     public const int WinKeyPlaceholder = 92;
 
+    /// <summary>
+    /// 全局热键要求的**最少按键数**（修饰键 + 主键合计）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 需求（用户明确要求，2026-10-30）：「快捷键只有两个组合就直接拦截，
+    /// 不能这样设置，因为会跟系统冲突，比如 Ctrl+F」。
+    /// 两个键的组合（1 修饰键 + 1 主键）几乎必然与某个应用/系统快捷键撞车
+    /// （Ctrl+F 查找、Ctrl+W 关标签、Alt+F4 关窗…），而
+    /// <see cref="GetSystemReservedReason"/> 的静态名单只覆盖 Windows 自身的
+    /// 保留组合，覆盖不了浩如烟海的应用快捷键 —— 干脆把下限抬到 3 个键
+    /// （如 Ctrl+Shift+F / Ctrl+Alt+F）。
+    /// </remarks>
+    public const int MinHotkeyKeyCount = 3;
+
     private static readonly JsonSerializerOptions WriteOptions = new()
     {
         // 不设命名策略 → 用属性名原样（PascalCase）
@@ -298,11 +312,16 @@ public sealed class HotkeyCode
     }
 
     /// <summary>
-    /// 组合是否有效：含至少一个修饰键、有主键、不是辅助功能键、且不占用系统保留快捷键。
+    /// 组合是否有效：含至少一个修饰键、有主键、不是辅助功能键、不占用系统保留快捷键、
+    /// 且按键总数不少于 <see cref="MinHotkeyKeyCount"/>。
     /// </summary>
     /// <remarks>
     /// 🔴 需求（用户明确要求）：「快捷键必须以 Windows 键、Ctrl、Alt 或 Shift 开头才有效，
     ///    而且不能占用电脑快捷键」——系统保留组合由 <see cref="IsSystemReservedShortcut"/> 判定。
+    /// 🔴 需求（用户明确要求，2026-10-30）：「两个键的组合（如 Ctrl+F）直接拦截」
+    ///    —— 见 <see cref="HasTooFewKeys"/>。收进 <see cref="IsValid"/> 是刻意的：
+    ///    描述（对话框实时校验）、保存、热键重建三条路径都只认这一个判定，
+    ///    不会出现「对话框说无效、重建却注册上了」的漂移。
     /// </remarks>
     public bool IsValid()
     {
@@ -316,8 +335,29 @@ public sealed class HotkeyCode
             return false;
         }
 
+        if (HasTooFewKeys())
+        {
+            return false;
+        }
+
         return (Alt || Ctrl || Win || Shift) && Code != 0;
     }
+
+    /// <summary>
+    /// 按键总数（修饰键 + 主键）是否少于 <see cref="MinHotkeyKeyCount"/>。
+    /// </summary>
+    /// <remarks>
+    /// 只有「有主键」的组合才谈得上键数（纯修饰键本来就过不了
+    /// <see cref="IsValid"/> 的主键门槛）；这里仍按完整定义实现，
+    /// 让该方法**单独成立**，描述接口可以区分「键数不足」与笼统的「无效」。
+    /// </remarks>
+    public bool HasTooFewKeys() =>
+        (Alt ? 1 : 0)
+            + (Ctrl ? 1 : 0)
+            + (Win ? 1 : 0)
+            + (Shift ? 1 : 0)
+            + (Code > 0 ? 1 : 0)
+        < MinHotkeyKeyCount;
 
     /// <summary>
     /// 是否为空组合（无修饰键、无主键）。

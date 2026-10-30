@@ -142,8 +142,12 @@ const zh = {
     GlobalHookActive: "键鼠录制进行中，全局钩子捕获的按键不参与快捷键设置",
     /** 快捷键被系统保留占用 */
     SystemReservedShortcut: "该快捷键被系统占用",
+    /** 🔴 键数不足下限（两个键的组合，如 Ctrl+F）—— 用户明确要求拦截 */
+    HotkeyTooFewKeys:
+      "全局快捷键至少需要三个键（如 Ctrl+Shift+F）：两个键的组合容易与系统或软件快捷键冲突",
     /** 快捷键组合无效 */
-    InvalidShortcut: "快捷键无效，请使用 Ctrl / Alt / Shift / Win 之一加主键",
+    InvalidShortcut:
+      "快捷键无效，请使用 Ctrl / Alt / Shift / Win 中的至少两个修饰键加主键",
     /** 快捷键与已有设置重复 */
     HotkeyDuplicate: "快捷键设置重复",
     /** 快捷键已被其他程序占用 */
@@ -348,8 +352,10 @@ const en: PageMessages<typeof zh> = {
     GlobalHookActive:
       "Mouse/key recording is in progress; keys captured by the global hook are not used for shortcut settings",
     SystemReservedShortcut: "The shortcut is reserved by the system",
+    HotkeyTooFewKeys:
+      "Global shortcuts need at least three keys (e.g. Ctrl+Shift+F) — two-key combos easily clash with system or app shortcuts",
     InvalidShortcut:
-      "Invalid shortcut. Use Ctrl / Alt / Shift / Win with a main key",
+      "Invalid shortcut. Use at least two modifiers (Ctrl / Alt / Shift / Win) with a main key",
     HotkeyDuplicate: "The shortcut is already in use",
     HotkeyOccupied: "The hotkey is already occupied by another program",
     SystemPage: "System pages cannot be favorited",

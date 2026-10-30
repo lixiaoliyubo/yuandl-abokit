@@ -199,10 +199,26 @@ const showInvalid = computed(() => {
     return false;
   }
 
+  // 🔴 键数不足（两个键的组合，如 Ctrl+F）也单独提示，见 tooFewKeys
+  if (desc.tooFewKeys) {
+    return false;
+  }
+
   // 有主键、不是辅助功能键（Tab / Shift+Tab）、且组合无效 —— 才报错。
   // 只按修饰键（无主键）不算「无效」，仅禁用保存。
   return desc.hasMainKey && !desc.accessible && !desc.valid;
 });
+
+/**
+ * 🔴 键数不足下限（两个键的组合，如 Ctrl+F）。
+ *
+ * 需求（用户明确要求，2026-10-30）：「两个组合直接拦截，会跟系统冲突」——
+ * 两个键的组合几乎必然与某个应用/系统的 Ctrl+F、Ctrl+W 撞车，禁止保存。
+ * 只在有主键时提示（纯修饰键走「等待按键」的静默态）。
+ */
+const showTooFewKeys = computed(
+  () => description.value?.tooFewKeys === true && description.value.hasMainKey,
+);
 
 /**
  * 系统占用原因文案。
@@ -327,6 +343,12 @@ async function saveDialog(): Promise<void> {
     // 宿主把「快捷键设置重复」回成 `ok:false / code:HotkeyDuplicate`（旧 Notification.Error 文案）
     if (cause instanceof HostCallError && cause.code === "HotkeyDuplicate") {
       ElMessage.error(t("pages.home.shortcutDuplicate"));
+    } else if (
+      cause instanceof HostCallError &&
+      cause.code === "HotkeyTooFewKeys"
+    ) {
+      // 🔴 键数不足（两个键的组合）—— 保存闸门在宿主，这里翻译同一份文案
+      ElMessage.error(formatHostError(cause));
     } else if (
       cause instanceof HostCallError &&
       cause.code === "SystemReservedShortcut"
@@ -566,6 +588,13 @@ onBeforeUnmount(() => {
           }}</span>
         </div>
 
+        <el-alert
+          v-if="showTooFewKeys"
+          type="warning"
+          :closable="false"
+          show-icon
+          :title="t('pages.home.tooFewKeys')"
+        />
         <el-alert
           v-if="showInvalid"
           type="error"
