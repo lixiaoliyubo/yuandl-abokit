@@ -2,7 +2,12 @@
 
   <!-- 全解决方案共享的编译约定（对齐原项目 .cursorrules） -->
   <PropertyGroup>
-    <LangVersion>latest</LangVersion>
+    <!--
+      🔴 钉死 C# 12：CI 的 build@dotnet 插件只有 .NET 8 SDK（C# 12），
+      本地是 .NET 10 SDK —— 用 latest 会在本地用上 C# 13/14 语法而 CI 编不过
+      （实例：cache?[pid]=name 空条件赋值，CS0131）。
+    -->
+    <LangVersion>12</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <NeutralLanguage>zh-CN</NeutralLanguage>

@@ -296,7 +296,12 @@ public static class WindowInspectService
             name = string.Empty;
         }
 
-        cache?[pid] = name;
+        // 🔴 不用 C# 14 的 cache?[pid] = name（空条件赋值）：
+        // CI 的 build@dotnet 插件是 .NET 8 SDK（C# 12），不认识该语法（CS0131）
+        if (cache is not null)
+        {
+            cache[pid] = name;
+        }
         return name;
     }
 
