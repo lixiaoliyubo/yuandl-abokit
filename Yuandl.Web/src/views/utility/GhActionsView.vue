@@ -1,18 +1,23 @@
 <script setup lang="ts">
 /**
- * 流水线配置生成器 —— 纯前端：选平台（GitHub Actions / Gitee Go）+ 模板 + 填表单，
- * 右侧实时生成 YAML，可复制或存成 `.yml`。
+ * 流水线配置生成器 —— 通用版：平台（GitHub / Gitee / GitLab）× 技术栈 × 任务组合。
  *
- * 🔴 生成逻辑全在 `utils/ghActionsTemplates.ts`（GitHub）与 `utils/giteePipeline.ts`
- *    （Gitee Go，以本仓库实战跑通的 master-pipeline.yml 为黄金样本，内置 OOM 防坑
- *    参数）；本页只做表单与展示，不拼 YAML。
+ * 🔴 本页不含任何平台语法：表单只产出 `PipelineOptions`（见 `utils/pipeline/types.ts`），
+ *    三个平台各自的 YAML 由 `utils/pipeline/{github,gitee,gitlab}.ts` 渲染。
+ *    要改生成结果去改 emitter，要加技术栈去改 `presets.ts` —— 都不用动这里。
  */
 
 import CodeEditor from '@/components/CodeEditor.vue'
-import { buildWorkflow } from '@/utils/ghActionsTemplates'
-import type { PackageManager, WorkflowOptions, WorkflowTemplate } from '@/utils/ghActionsTemplates'
-import { buildGiteePipeline } from '@/utils/giteePipeline'
-import type { GiteePipelineOptions } from '@/utils/giteePipeline'
+import {
+  buildPipeline,
+  configFileName,
+  configLocation,
+  defaultOptions,
+  PLATFORMS,
+  stackPreset,
+  STACK_PRESETS,
+} from '@/utils/pipeline'
+import type { PipelineOptions, StackId, TaskId } from '@/utils/pipeline'
 import { CopyDocument, DocumentChecked } from '@element-plus/icons-vue'
 import { supportsFileSystemAccess, pickSave, writeText, copyText } from '@/api/web'
 
@@ -20,126 +25,70 @@ defineOptions({ name: 'utility-gh-actions' })
 
 const { t } = useI18n()
 
+/** 表单模型（整体 reactive，避免十几个 ref 互相 watch） */
+const options = reactive<PipelineOptions>(defaultOptions('github'))
+
+/** 生成结果 */
+const yaml = computed(() => buildPipeline(options))
+
 const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
-/** 目标平台 */
-type PipelinePlatform = 'github' | 'gitee'
-const platform = ref<PipelinePlatform>('github')
-const isGitee = computed(() => platform.value === 'gitee')
+/** 任务顺序（与生成器一致，勾选顺序不影响输出） */
+const TASKS: readonly TaskId[] = ['install', 'lint', 'build', 'test', 'package', 'docker', 'deploy', 'release']
 
-/** 各模板的默认运行时版本（切换模板/平台时自动带出，避免出现空版本号） */
-const DEFAULT_VERSIONS: Record<WorkflowTemplate, string> = {
-  node: '20',
-  dotnet: '8.0.x',
-  docker: '',
-  deploy: '',
-}
-/** Gitee 侧的版本默认值：node 模板填 Node 版本，dotnet 模板填 SDK 版本 */
-const GITEE_VERSIONS: Record<'node' | 'dotnet', string> = {
-  node: '20.19.0',
-  dotnet: '8.0',
+/** 任务 → 词条 key */
+const TASK_LABELS: Record<TaskId, string> = {
+  install: 'taskInstall',
+  lint: 'taskLint',
+  build: 'taskBuild',
+  test: 'taskTest',
+  package: 'taskPackage',
+  docker: 'taskDocker',
+  deploy: 'taskDeploy',
+  release: 'taskRelease',
 }
 
-const template = ref<WorkflowTemplate>('node')
-const workflowName = ref('CI')
-const branches = ref('main')
-const onPullRequest = ref(true)
-const onDispatch = ref(true)
-const runsOn = ref('ubuntu-latest')
-const versions = ref(DEFAULT_VERSIONS.node)
-const packageManager = ref<PackageManager>('npm')
-const cache = ref(true)
-const workingDirectory = ref('')
-const deployPort = ref('22')
-const deployPath = ref('/var/www/app')
-const deployCommand = ref('git pull\ndocker compose up -d --build')
+/** 当前技术栈预设（决定缓存目录等能力的显隐） */
+const preset = computed(() => stackPreset(options.stack))
 
-// ---- Gitee Go 专用字段 ----
-const solution = ref('MyApp.sln')
-const project = ref('src/MyApp/MyApp.csproj')
-const rid = ref('win-x64')
-const selfContained = ref(false)
-const enableWindowsTargeting = ref(true)
-const buildFrontend = ref(true)
-const buildScript = ref('npm run build')
-const useMirror = ref(true)
-const heapMb = ref(1280)
-const rayonSingle = ref(true)
-const useCache = ref(false)
-const versionPrefix = ref('0.1')
-const createRelease = ref(true)
+/** 任务是否勾选 */
+function has(task: TaskId): boolean {
+  return options.tasks.includes(task)
+}
 
-/** 切平台：带出对应平台的默认版本；Gitee 没有 docker/deploy 模板，回落 node */
-watch(platform, (value) => {
-  if (value === 'gitee') {
-    if (template.value === 'docker' || template.value === 'deploy') template.value = 'node'
-    versions.value = GITEE_VERSIONS[template.value as 'node' | 'dotnet']
-    if (branches.value === 'main') branches.value = 'master'
-  } else {
-    versions.value = DEFAULT_VERSIONS[template.value]
-  }
-})
+/** 切换平台：只重置与平台绑定的默认值，不覆盖用户已经改过的字段 */
+watch(
+  () => options.platform,
+  (value, old) => {
+    const prev = defaultOptions(old)
+    const next = defaultOptions(value)
+    if (options.branches === prev.branches) options.branches = next.branches
+    if (options.imageName === prev.imageName) options.imageName = next.imageName
+    if (options.registry === prev.registry) options.registry = next.registry
+    // Gitee 的构建容器只有 2GiB，防坑参数跟着平台走
+    options.useMirror = next.useMirror
+    options.heapMb = next.heapMb
+    options.rayonSingle = next.rayonSingle
+  },
+)
 
-/** 切模板：带出该平台默认版本号 */
-watch(template, (value) => {
-  versions.value = isGitee.value ? GITEE_VERSIONS[value as 'node' | 'dotnet'] : DEFAULT_VERSIONS[value]
-})
+/** 切换技术栈：整组带入该栈的默认命令与默认任务 */
+watch(
+  () => options.stack,
+  (value) => {
+    const next = stackPreset(value as StackId)
+    options.runtimeVersions = next.runtime
+    options.installCommand = next.install
+    options.lintCommand = next.lint
+    options.buildCommand = next.build
+    options.testCommand = next.test
+    options.artifactPaths = next.artifact
+    options.tasks = [...next.tasks]
+  },
+)
 
-/** 表单 → GitHub 生成器参数 */
-const options = computed<WorkflowOptions>(() => ({
-  template: template.value,
-  name: workflowName.value,
-  branches: branches.value,
-  onPullRequest: onPullRequest.value,
-  onDispatch: onDispatch.value,
-  runsOn: runsOn.value,
-  versions: versions.value,
-  packageManager: packageManager.value,
-  cache: cache.value,
-  workingDirectory: workingDirectory.value,
-  deployPort: deployPort.value,
-  deployPath: deployPath.value,
-  deployCommand: deployCommand.value,
-}))
-
-/** 表单 → Gitee 生成器参数 */
-const giteeOptions = computed<GiteePipelineOptions>(() => ({
-  template: template.value as 'node' | 'dotnet',
-  name: workflowName.value,
-  branches: branches.value,
-  versions: versions.value,
-  workingDirectory: workingDirectory.value,
-  buildScript: buildScript.value,
-  solution: solution.value,
-  project: project.value,
-  rid: rid.value,
-  selfContained: selfContained.value,
-  enableWindowsTargeting: enableWindowsTargeting.value,
-  buildFrontend: buildFrontend.value,
-  useMirror: useMirror.value,
-  heapMb: heapMb.value,
-  rayonSingle: rayonSingle.value,
-  useCache: useCache.value,
-  versionPrefix: versionPrefix.value,
-  createRelease: createRelease.value,
-}))
-
-/** 生成的 YAML */
-const yaml = computed(() => (isGitee.value ? buildGiteePipeline(giteeOptions.value) : buildWorkflow(options.value)))
-
-/** 保存时用的文件名：GitHub 按 workflow 名派生；Gitee 按「分支-pipeline.yml」 */
-const fileName = computed(() => {
-  if (isGitee.value) {
-    const branch = branches.value.split(',')[0]?.trim() || 'master'
-    return `${branch}-pipeline.yml`
-  }
-  const slug = workflowName.value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-  return `${slug || 'ci'}.yml`
-})
+/** 落盘位置（顶部提示 + 另存为默认值） */
+const location = computed(() => configLocation(options))
 
 /** 复制 YAML */
 async function copyYaml(): Promise<void> {
@@ -151,7 +100,7 @@ async function copyYaml(): Promise<void> {
   }
 }
 
-/** 另存为 .yml */
+/** 另存为 YAML 文件 */
 async function saveYaml(): Promise<void> {
   if (!fileBridgeAvailable.value) {
     ElMessage.warning(t('pages.ghActions.saveUnavailable'))
@@ -166,7 +115,7 @@ async function saveYaml(): Promise<void> {
         t('pages.ghActions.filterAllDesc'),
         t('pages.ghActions.filterAllPattern'),
       ].join('|'),
-      fileName: fileName.value,
+      fileName: configFileName(options),
     })
     if (picked.canceled || !picked.item) return
     const written = await writeText(picked.item, yaml.value)
@@ -183,171 +132,207 @@ async function saveYaml(): Promise<void> {
       <!-- 左：表单 -->
       <el-card shadow="never" class="panel form-panel">
         <template #header>
-          <span class="panel-title">{{ t('pages.ghActions.template') }}</span>
+          <span class="panel-title">{{ t('pages.ghActions.basic') }}</span>
         </template>
 
         <div class="rows">
           <div class="row">
             <span class="lb">{{ t('pages.ghActions.platform') }}</span>
-            <el-radio-group v-model="platform" size="small">
-              <el-radio-button value="github">GitHub Actions</el-radio-button>
-              <el-radio-button value="gitee">Gitee Go</el-radio-button>
+            <el-radio-group v-model="options.platform" size="small" class="grow">
+              <el-radio-button v-for="item in PLATFORMS" :key="item.id" :value="item.id">{{ item.label }}</el-radio-button>
             </el-radio-group>
           </div>
 
-          <el-radio-group v-model="template" size="small" class="template-group">
-            <el-radio-button value="node">{{ t('pages.ghActions.templateNode') }}</el-radio-button>
-            <el-radio-button value="dotnet">{{ t('pages.ghActions.templateDotnet') }}</el-radio-button>
-            <el-radio-button v-if="!isGitee" value="docker">{{ t('pages.ghActions.templateDocker') }}</el-radio-button>
-            <el-radio-button v-if="!isGitee" value="deploy">{{ t('pages.ghActions.templateDeploy') }}</el-radio-button>
-          </el-radio-group>
+          <div class="row">
+            <span class="lb">{{ t('pages.ghActions.stack') }}</span>
+            <el-select v-model="options.stack" size="small" class="sel">
+              <el-option v-for="item in STACK_PRESETS" :key="item.id" :label="item.label" :value="item.id" />
+            </el-select>
+          </div>
 
           <div class="row">
-            <span class="lb">{{ t('pages.ghActions.workflowName') }}</span>
-            <el-input v-model="workflowName" size="small" :placeholder="t('pages.ghActions.namePlaceholder')" />
+            <span class="lb">{{ t('pages.ghActions.pipelineName') }}</span>
+            <el-input v-model="options.name" size="small" :placeholder="t('pages.ghActions.namePlaceholder')" />
           </div>
 
           <div class="row">
             <span class="lb">{{ t('pages.ghActions.branches') }}</span>
-            <el-input v-model="branches" size="small" :placeholder="t('pages.ghActions.branchesHint')" />
+            <el-input v-model="options.branches" size="small" :placeholder="t('pages.ghActions.branchesHint')" />
           </div>
 
-          <div v-if="!isGitee" class="row">
-            <span class="lb">{{ t('pages.ghActions.runsOn') }}</span>
-            <el-select v-model="runsOn" size="small" class="sel">
-              <el-option label="ubuntu-latest" value="ubuntu-latest" />
-              <el-option label="windows-latest" value="windows-latest" />
-              <el-option label="macos-latest" value="macos-latest" />
-            </el-select>
+          <div class="row">
+            <span class="lb">{{ t('pages.ghActions.env') }}</span>
+            <el-checkbox v-model="options.onPullRequest" size="small">{{ t('pages.ghActions.onPullRequest') }}</el-checkbox>
+            <el-checkbox v-model="options.onManual" size="small">{{ t('pages.ghActions.onManual') }}</el-checkbox>
           </div>
 
-          <div v-if="template === 'node' || template === 'dotnet'" class="row">
-            <span class="lb">{{ t('pages.ghActions.versions') }}</span>
-            <el-input v-model="versions" size="small" :placeholder="isGitee ? t('pages.ghActions.versionsHintGitee') : t('pages.ghActions.versionsHint')" />
+          <!-- 运行环境 -->
+          <div class="group-title">{{ t('pages.ghActions.env') }}</div>
+
+          <div v-if="preset.runtime !== ''" class="row">
+            <span class="lb">{{ t('pages.ghActions.runtimeVersions') }}</span>
+            <el-input
+              v-model="options.runtimeVersions"
+              size="small"
+              :placeholder="options.platform === 'gitee' ? t('pages.ghActions.versionsHintGitee') : t('pages.ghActions.runtimeVersionsHint')"
+            />
           </div>
 
-          <!-- Gitee 专用：前端构建与防坑参数 -->
-          <template v-if="isGitee">
-            <div v-if="template === 'node' || (template === 'dotnet' && buildFrontend)" class="row">
-              <span class="lb">{{ t('pages.ghActions.workingDirectory') }}</span>
-              <el-input v-model="workingDirectory" size="small" :placeholder="t('pages.ghActions.workingDirectoryHint')" />
+          <div class="row">
+            <span class="lb">{{ t('pages.ghActions.workingDirectory') }}</span>
+            <el-input v-model="options.workingDirectory" size="small" :placeholder="t('pages.ghActions.workingDirectoryHint')" />
+          </div>
+
+          <div v-if="preset.cachePath !== ''" class="row">
+            <span class="lb">{{ t('pages.ghActions.cache') }}</span>
+            <el-switch v-model="options.cache" size="small" />
+          </div>
+
+          <!-- 任务 -->
+          <div class="group-title">{{ t('pages.ghActions.tasks') }}</div>
+
+          <el-checkbox-group v-model="options.tasks" size="small" class="task-group">
+            <el-checkbox v-for="task in TASKS" :key="task" :value="task">{{ t(`pages.ghActions.${TASK_LABELS[task]}`) }}</el-checkbox>
+          </el-checkbox-group>
+
+          <template v-if="has('install')">
+            <div class="row">
+              <span class="lb">{{ t('pages.ghActions.installCommand') }}</span>
+              <el-input v-model="options.installCommand" size="small" :placeholder="t('pages.ghActions.commandPlaceholder')" />
             </div>
-            <div v-if="template === 'node' || (template === 'dotnet' && buildFrontend)" class="row">
-              <span class="lb">{{ t('pages.ghActions.buildScript') }}</span>
-              <el-input v-model="buildScript" size="small" />
+          </template>
+          <template v-if="has('lint')">
+            <div class="row">
+              <span class="lb">{{ t('pages.ghActions.lintCommand') }}</span>
+              <el-input v-model="options.lintCommand" size="small" :placeholder="t('pages.ghActions.commandPlaceholder')" />
             </div>
+          </template>
+          <template v-if="has('build')">
+            <div class="row">
+              <span class="lb">{{ t('pages.ghActions.buildCommand') }}</span>
+              <el-input v-model="options.buildCommand" size="small" :placeholder="t('pages.ghActions.commandPlaceholder')" />
+            </div>
+          </template>
+          <template v-if="has('test')">
+            <div class="row">
+              <span class="lb">{{ t('pages.ghActions.testCommand') }}</span>
+              <el-input v-model="options.testCommand" size="small" :placeholder="t('pages.ghActions.commandPlaceholder')" />
+            </div>
+          </template>
 
-            <template v-if="template === 'dotnet'">
-              <div class="row">
-                <span class="lb">{{ t('pages.ghActions.solution') }}</span>
-                <el-input v-model="solution" size="small" />
-              </div>
-              <div class="row">
-                <span class="lb">{{ t('pages.ghActions.project') }}</span>
-                <el-input v-model="project" size="small" />
-              </div>
-              <div class="row">
-                <span class="lb">{{ t('pages.ghActions.rid') }}</span>
-                <el-select v-model="rid" size="small" class="sel" filterable allow-create>
-                  <el-option label="win-x64" value="win-x64" />
-                  <el-option label="win-x86" value="win-x86" />
-                  <el-option label="linux-x64" value="linux-x64" />
-                  <el-option label="osx-x64" value="osx-x64" />
-                </el-select>
-              </div>
-              <div class="row">
-                <span class="lb">{{ t('pages.ghActions.selfContained') }}</span>
-                <el-switch v-model="selfContained" size="small" />
-              </div>
-              <div class="row">
-                <span class="lb">{{ t('pages.ghActions.enableWindowsTargeting') }}</span>
-                <el-switch v-model="enableWindowsTargeting" size="small" />
-              </div>
-              <div class="row">
-                <span class="lb">{{ t('pages.ghActions.buildFrontend') }}</span>
-                <el-switch v-model="buildFrontend" size="small" />
-              </div>
-            </template>
+          <!-- 产物 -->
+          <template v-if="has('package')">
+            <div class="group-title">{{ t('pages.ghActions.artifact') }}</div>
+            <div class="row">
+              <span class="lb">{{ t('pages.ghActions.artifactPaths') }}</span>
+              <el-input v-model="options.artifactPaths" size="small" :placeholder="t('pages.ghActions.artifactPathsHint')" />
+            </div>
+            <div class="row">
+              <span class="lb">{{ t('pages.ghActions.packageFormat') }}</span>
+              <el-select v-model="options.packageFormat" size="small" class="sel">
+                <el-option :label="t('pages.ghActions.packageNone')" value="none" />
+                <el-option label="zip" value="zip" />
+                <el-option label="tar.gz" value="tar" />
+              </el-select>
+            </div>
+            <div v-if="options.stack === 'dotnet'" class="row">
+              <span class="lb">{{ t('pages.ghActions.project') }}</span>
+              <el-input v-model="options.project" size="small" placeholder="src/App/App.csproj" />
+            </div>
+            <div v-if="options.stack === 'dotnet'" class="row">
+              <span class="lb">{{ t('pages.ghActions.rid') }}</span>
+              <el-select v-model="options.rid" size="small" class="sel" filterable allow-create>
+                <el-option label="win-x64" value="win-x64" />
+                <el-option label="linux-x64" value="linux-x64" />
+                <el-option label="linux-arm64" value="linux-arm64" />
+                <el-option label="osx-x64" value="osx-x64" />
+                <el-option label="osx-arm64" value="osx-arm64" />
+              </el-select>
+            </div>
+            <div v-if="options.stack === 'dotnet'" class="row">
+              <span class="lb">{{ t('pages.ghActions.selfContained') }}</span>
+              <el-switch v-model="options.selfContained" size="small" />
+            </div>
+          </template>
 
+          <!-- Docker -->
+          <template v-if="has('docker')">
+            <div class="group-title">{{ t('pages.ghActions.dockerTitle') }}</div>
+            <div class="row">
+              <span class="lb">{{ t('pages.ghActions.imageName') }}</span>
+              <el-input v-model="options.imageName" size="small" :placeholder="t('pages.ghActions.imageNameHint')" />
+            </div>
+            <div class="row">
+              <span class="lb">{{ t('pages.ghActions.registry') }}</span>
+              <el-input v-model="options.registry" size="small" placeholder="ghcr.io / docker.io" />
+            </div>
+            <div class="row">
+              <span class="lb">{{ t('pages.ghActions.dockerfile') }}</span>
+              <el-input v-model="options.dockerfile" size="small" placeholder="Dockerfile" />
+            </div>
+          </template>
+
+          <!-- 部署 -->
+          <template v-if="has('deploy')">
+            <div class="group-title">{{ t('pages.ghActions.deployTitle') }}</div>
+            <div class="row">
+              <span class="lb">{{ t('pages.ghActions.deployPort') }}</span>
+              <el-input v-model="options.deployPort" size="small" />
+            </div>
+            <div class="row">
+              <span class="lb">{{ t('pages.ghActions.deployPath') }}</span>
+              <el-input v-model="options.deployPath" size="small" />
+            </div>
+            <div class="row row-top">
+              <span class="lb">{{ t('pages.ghActions.deployCommand') }}</span>
+              <el-input v-model="options.deployCommand" type="textarea" :rows="3" size="small" />
+            </div>
+            <p class="hint">{{ t('pages.ghActions.deployCommandHint') }}</p>
+          </template>
+
+          <!-- 发布 -->
+          <template v-if="has('release')">
+            <div class="group-title">{{ t('pages.ghActions.releaseTitle') }}</div>
+            <div class="row">
+              <span class="lb">{{ t('pages.ghActions.versionPrefix') }}</span>
+              <el-input v-model="options.versionPrefix" size="small" class="sel" />
+            </div>
+            <div class="row">
+              <span class="lb">{{ t('pages.ghActions.createRelease') }}</span>
+              <el-switch v-model="options.createRelease" size="small" />
+            </div>
+            <p class="hint">{{ t('pages.ghActions.versionHint') }}</p>
+          </template>
+
+          <!-- Gitee 防坑 -->
+          <template v-if="options.platform === 'gitee'">
+            <div class="group-title">{{ t('pages.ghActions.giteeTitle') }}</div>
             <div class="row">
               <span class="lb">{{ t('pages.ghActions.useMirror') }}</span>
-              <el-switch v-model="useMirror" size="small" />
+              <el-switch v-model="options.useMirror" size="small" />
             </div>
             <div class="row">
               <span class="lb">{{ t('pages.ghActions.heapMb') }}</span>
-              <el-select v-model="heapMb" size="small" class="sel">
+              <el-select v-model="options.heapMb" size="small" class="sel">
                 <el-option :label="t('pages.ghActions.heapMbOff')" :value="0" />
                 <el-option label="1024 MB" :value="1024" />
-                <el-option label="1280 MB（推荐）" :value="1280" />
+                <el-option label="1280 MB" :value="1280" />
                 <el-option label="1536 MB" :value="1536" />
               </el-select>
             </div>
             <div class="row">
               <span class="lb">{{ t('pages.ghActions.rayonSingle') }}</span>
-              <el-switch v-model="rayonSingle" size="small" />
+              <el-switch v-model="options.rayonSingle" size="small" />
             </div>
-            <div class="row">
-              <span class="lb">{{ t('pages.ghActions.useCache') }}</span>
-              <el-switch v-model="useCache" size="small" />
+            <div v-if="options.stack === 'dotnet'" class="row">
+              <span class="lb">{{ t('pages.ghActions.enableWindowsTargeting') }}</span>
+              <el-switch v-model="options.enableWindowsTargeting" size="small" />
+            </div>
+            <div v-if="options.stack === 'dotnet'" class="row">
+              <span class="lb">{{ t('pages.ghActions.solution') }}</span>
+              <el-input v-model="options.solution" size="small" placeholder="App.sln" />
             </div>
             <p class="hint">{{ t('pages.ghActions.giteeGuardHint') }}</p>
-
-            <div class="row">
-              <span class="lb">{{ t('pages.ghActions.versionPrefix') }}</span>
-              <el-input v-model="versionPrefix" size="small" class="sel" />
-            </div>
-            <div class="row">
-              <span class="lb">{{ t('pages.ghActions.createRelease') }}</span>
-              <el-switch v-model="createRelease" size="small" />
-            </div>
-          </template>
-
-          <!-- GitHub 专用 -->
-          <template v-if="!isGitee">
-            <div v-if="template === 'node'" class="row">
-              <span class="lb">{{ t('pages.ghActions.packageManager') }}</span>
-              <el-select v-model="packageManager" size="small" class="sel">
-                <el-option label="npm" value="npm" />
-                <el-option label="pnpm" value="pnpm" />
-                <el-option label="yarn" value="yarn" />
-              </el-select>
-            </div>
-
-            <div v-if="template === 'node'" class="row">
-              <span class="lb">{{ t('pages.ghActions.workingDirectory') }}</span>
-              <el-input v-model="workingDirectory" size="small" :placeholder="t('pages.ghActions.workingDirectoryHint')" />
-            </div>
-
-            <div v-if="template === 'node' || template === 'dotnet'" class="row">
-              <span class="lb">{{ t('pages.ghActions.cache') }}</span>
-              <el-switch v-model="cache" size="small" />
-            </div>
-
-            <template v-if="template === 'deploy'">
-              <div class="row">
-                <span class="lb">{{ t('pages.ghActions.deployPort') }}</span>
-                <el-input v-model="deployPort" size="small" />
-              </div>
-              <div class="row">
-                <span class="lb">{{ t('pages.ghActions.deployPath') }}</span>
-                <el-input v-model="deployPath" size="small" />
-              </div>
-              <div class="row row-top">
-                <span class="lb">{{ t('pages.ghActions.deployCommand') }}</span>
-                <el-input v-model="deployCommand" type="textarea" :rows="3" size="small" />
-              </div>
-              <p class="hint">{{ t('pages.ghActions.deployCommandHint') }}</p>
-            </template>
-
-            <div class="row">
-              <span class="lb">{{ t('pages.ghActions.onPullRequest') }}</span>
-              <el-checkbox v-model="onPullRequest" size="small" />
-            </div>
-
-            <div class="row">
-              <span class="lb">{{ t('pages.ghActions.onDispatch') }}</span>
-              <el-checkbox v-model="onDispatch" size="small" />
-            </div>
           </template>
         </div>
       </el-card>
@@ -356,7 +341,10 @@ async function saveYaml(): Promise<void> {
       <el-card shadow="never" class="panel output-panel">
         <template #header>
           <div class="panel-header">
-            <span class="panel-title">{{ t('pages.ghActions.output') }}</span>
+            <span class="panel-title">
+              {{ t('pages.ghActions.output') }}
+              <span class="path">{{ location }}</span>
+            </span>
             <span class="panel-actions">
               <el-button size="small" text :icon="CopyDocument" @click="copyYaml">{{ t('pages.ghActions.copy') }}</el-button>
               <el-button size="small" text :disabled="!fileBridgeAvailable" :icon="DocumentChecked" @click="saveYaml">
@@ -373,18 +361,19 @@ async function saveYaml(): Promise<void> {
 
     <div class="note">
       <span class="note-title">{{ t('pages.ghActions.noteTitle') }}</span>
-      <ul v-if="!isGitee" class="note-list">
-        <li>{{ t('pages.ghActions.noteMatrix') }}</li>
-        <li>{{ t('pages.ghActions.noteCache') }}</li>
+      <ul class="note-list">
+        <li>{{ t('pages.ghActions.noteCommands') }}</li>
         <li>{{ t('pages.ghActions.noteSecrets') }}</li>
-        <li>{{ t('pages.ghActions.notePath') }}</li>
-      </ul>
-      <ul v-else class="note-list">
-        <li>{{ t('pages.ghActions.noteGiteePath') }}</li>
-        <li>{{ t('pages.ghActions.noteGiteeChain') }}</li>
-        <li>{{ t('pages.ghActions.noteGiteeOom') }}</li>
-        <li>{{ t('pages.ghActions.noteGiteeCache') }}</li>
-        <li>{{ t('pages.ghActions.noteGiteeRelease') }}</li>
+        <li>{{ t('pages.ghActions.noteMatrix') }}</li>
+        <li v-if="options.platform === 'github'">{{ t('pages.ghActions.notePathGithub') }}</li>
+        <li v-else-if="options.platform === 'gitee'">{{ t('pages.ghActions.notePathGitee') }}</li>
+        <li v-else>{{ t('pages.ghActions.notePathGitlab') }}</li>
+        <template v-if="options.platform === 'gitee'">
+          <li>{{ t('pages.ghActions.noteGiteeChain') }}</li>
+          <li>{{ t('pages.ghActions.noteGiteeOom') }}</li>
+          <li>{{ t('pages.ghActions.noteGiteeRelease') }}</li>
+        </template>
+        <li v-if="options.platform === 'gitlab' && has('docker')">{{ t('pages.ghActions.noteGitlabDocker') }}</li>
       </ul>
     </div>
   </div>
@@ -394,24 +383,36 @@ async function saveYaml(): Promise<void> {
 .gha-page {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   height: 100%;
   min-height: 0;
-  overflow: auto;
 }
 
 .columns-wrap {
+  flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+  grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
   gap: 12px;
-  align-items: stretch;
 }
 
 .panel {
   min-width: 0;
+  min-height: 0;
 
   :deep(.el-card__body) {
     padding: 12px 16px;
+  }
+}
+
+.form-panel {
+  display: flex;
+  flex-direction: column;
+
+  :deep(.el-card__body) {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
   }
 }
 
@@ -424,17 +425,28 @@ async function saveYaml(): Promise<void> {
 
 .panel-actions {
   display: flex;
+  flex-shrink: 0;
   gap: 4px;
 }
 
 .panel-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
   font-size: var(--yd-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
-.template-group {
-  flex-wrap: wrap;
+.path {
+  overflow: hidden;
+  font-family: var(--yd-font-mono, monospace);
+  font-size: var(--yd-font-xs);
+  font-weight: 400;
+  color: var(--el-text-color-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .rows {
@@ -443,10 +455,19 @@ async function saveYaml(): Promise<void> {
   gap: 10px;
 }
 
+.group-title {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--el-border-color-lighter);
+  font-size: var(--yd-font-xs);
+  font-weight: 600;
+  color: var(--el-text-color-regular);
+}
+
 .row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-height: 30px;
 }
 
@@ -455,7 +476,7 @@ async function saveYaml(): Promise<void> {
 }
 
 .lb {
-  flex: 0 0 96px;
+  flex: 0 0 92px;
   font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
@@ -464,6 +485,18 @@ async function saveYaml(): Promise<void> {
 .sel {
   flex: 1;
   min-width: 0;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.task-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
 }
 
 .hint {
@@ -488,7 +521,7 @@ async function saveYaml(): Promise<void> {
 
 .code-wrap {
   flex: 1;
-  min-height: 420px;
+  min-height: 0;
 }
 
 .note {

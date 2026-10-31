@@ -1174,7 +1174,7 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'utilitySmartPaste', icon: 'DocumentCopy' },
   },
   {
-    // 流水线配置生成器：GitHub Actions + Gitee Go，模板 + 表单 → YAML（ghActionsTemplates / giteePipeline）
+    // 流水线配置生成器：GitHub Actions / Gitee Go / GitLab CI × 多技术栈，表单 → YAML（utils/pipeline）
     path: '/utility/gh-actions',
     name: 'utility-gh-actions',
     component: () => import('@/views/utility/GhActionsView.vue'),
