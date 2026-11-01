@@ -18,6 +18,13 @@
     <!-- 4 空格缩进 / Allman 由 .editorconfig 约束 -->
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!--
+      🔴 发布产物里不留 XML 文档文件：`GenerateDocumentationFile=false` 只保证「我们自己」
+      不生成 Yuandl.*.xml，但 NuGet 引用自带的 `*.xml`（如 Microsoft.Web.WebView2.*.xml）
+      仍会作为「引用关联文件」被复制到输出目录 —— 那些文件的内容全是注释。
+      置空该属性即不再复制任何引用的 .xml / .pdb 关联文件。
+    -->
+    <AllowedReferenceRelatedFileExtensions></AllowedReferenceRelatedFileExtensions>
   </PropertyGroup>
 
 </Project>

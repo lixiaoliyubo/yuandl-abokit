@@ -1,0 +1,17 @@
+<Project>
+
+  <!--
+    🔴 输出目录不留 XML 文档文件。
+    `GenerateDocumentationFile=false` 只保证「我们自己」不生成 Yuandl.*.xml；
+    NuGet 包里自带的 `lib/**/*.xml`（如 Microsoft.Web.WebView2.*.xml）走的是
+    ReferenceCopyLocalPaths 这条复制通道，`AllowedReferenceRelatedFileExtensions`
+    管不到，只能在解析完引用后把它从复制清单里摘掉。
+    这些文件的内容全是 API 注释，对运行毫无用处，发布包里也不需要。
+  -->
+  <Target Name="ExcludeXmlDocFromOutput" AfterTargets="ResolveReferences">
+    <ItemGroup>
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Extension)' == '.xml'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

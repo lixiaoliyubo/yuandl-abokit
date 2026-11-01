@@ -1,13 +1,126 @@
 import { defineConfig } from 'vite'
+import type { Plugin } from 'vite'
+import { transform as esbuildTransform } from 'esbuild'
 import vue from '@vitejs/plugin-vue'
 import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import AutoImport from 'unplugin-auto-import/vite'
 import { fileURLToPath, URL } from 'node:url'
+import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+
+/**
+ * 构建期剥离 index.html 的注释。
+ *
+ * 为什么需要：Vite 只对 JS/CSS 做压缩，`index.html` 是原样拷贝的 ——
+ * 里面的 HTML 注释、以及 `<head>` 里那段同步主题脚本中的 `//` 注释，都会
+ * 一字不差地出现在 dist/index.html 里（打包产物不应包含注释）。
+ * 源码里的说明保留（开发要看），只在构建产物中删掉：
+ * 1. 删 HTML 注释，但保留 `<!--[if ...]>` 条件注释；
+ * 2. 内联 `<script>`（无 src 属性的）用 esbuild 压一遍，注释与空白一起去掉。
+ * @returns Vite 插件对象。
+ */
+function stripHtmlComments(): Plugin {
+  /**
+   * 用 esbuild 压缩单个内联脚本。
+   * @param html 原始 HTML。
+   * @returns 注释已剥离的 HTML。
+   */
+  async function minifyInlineScripts(html: string): Promise<string> {
+    const pattern = /<script(?![^>]*\ssrc=)([^>]*)>([\s\S]*?)<\/script>/gi
+    let result = ''
+    let cursor = 0
+    let matched: RegExpExecArray | null = pattern.exec(html)
+    while (matched !== null) {
+      result += html.slice(cursor, matched.index)
+      const code = matched[2]
+      let minified = code
+      if (code.trim().length > 0) {
+        const output = await esbuildTransform(code, { loader: 'js', minify: true, target: 'es2022' })
+        minified = output.code.trim()
+      }
+      result += `<script${matched[1]}>${minified}</script>`
+      cursor = matched.index + matched[0].length
+      matched = pattern.exec(html)
+    }
+    return result + html.slice(cursor)
+  }
+
+  return {
+    name: 'ydl-strip-html-comments',
+    apply: 'build',
+    enforce: 'post',
+    async transformIndexHtml(html: string) {
+      const withoutComments = html.replace(/<!--(?!\[if)[\s\S]*?-->/g, '')
+      return minifyInlineScripts(withoutComments)
+    },
+  }
+}
+
+/**
+ * 构建期剥离第三方静态资源（public/vditor/**）里的注释。
+ *
+ * 为什么需要：`public/` 下的文件是原样拷进 dist 的，Vditor 的运行时资源里带了一批
+ * 版权横幅与说明注释（`highlight.min.js` 193 处、`index.css` 5 处、各主题样式各 1 处），
+ * 打包后仍会出现在产物里。这里用 esbuild 就地重新压缩（只删注释与空白，不改语义），
+ * 源文件 `public/vditor/**` 保持原样，只有产物被压。
+ * @returns Vite 插件对象。
+ */
+function stripVendorComments(): Plugin {
+  /**
+   * 递归收集目录下的脚本与样式文件。
+   * @param dir 起始目录。
+   * @returns 文件绝对路径列表。
+   */
+  async function collect(dir: string): Promise<string[]> {
+    const result: string[] = []
+    const entries = await readdir(dir, { withFileTypes: true })
+    for (const entry of entries) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        result.push(...(await collect(full)))
+      } else if (/\.(js|mjs|css)$/i.test(entry.name)) {
+        result.push(full)
+      }
+    }
+    return result
+  }
+
+  return {
+    name: 'ydl-strip-vendor-comments',
+    apply: 'build',
+    enforce: 'post',
+    async writeBundle(options) {
+      const outDir = options.dir
+      if (!outDir) return
+      const vendorDir = join(outDir, 'vditor')
+      let files: string[]
+      try {
+        files = await collect(vendorDir)
+      } catch {
+        return
+      }
+      for (const file of files) {
+        const code = await readFile(file, 'utf8')
+        if (!code.includes('/*') && !/^\s*\/\//m.test(code)) continue
+        const loader = file.toLowerCase().endsWith('.css') ? 'css' : 'js'
+        const output = await esbuildTransform(code, { loader, minify: true, target: 'es2022', legalComments: 'none' })
+        await writeFile(file, output.code, 'utf8')
+      }
+    },
+  }
+}
 
 export default defineConfig({
+  // 🔴 产物里不留任何注释：esbuild 默认会把 `/*! ... */` 这类 legal comment 留在文件头，
+  //    依赖库（Element Plus / xterm 等）的版权横幅就是这么来的。'none' 让它们也一并删掉。
+  //    注意：源码里以字符串形式存在的 `/* ... */`（如 CSS 片段的代码示例）不受影响，
+  //    那是页面要展示给用户的文本内容，不是注释。
+  esbuild: { legalComments: 'none' },
   plugins: [
     vue(),
+    stripHtmlComments(),
+    stripVendorComments(),
     /**
      * Element Plus 按需引入（JS）：模板里的 el-* 组件由本插件逐个注入 import，
      * 配合 main.ts 移除 `app.use(ElementPlus)` 全量注册，EP 的 JS 只打包
