@@ -29,13 +29,12 @@ import { HostMessageNames, type HomeHotkeyPayload, type UpdateAvailablePayload }
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { isHostAvailable } from "@/api/web";
 import { HostCallError } from "@/api/bridge";
-import AppContextMenu from "@/components/AppContextMenu.vue";
 import MenuSearchOverlay from "@/components/MenuSearchOverlay.vue";
 import DependencyGuard from "@/components/DependencyGuard.vue";
 import PageSkeleton from "@/components/PageSkeleton.vue";
 import { routeLoading } from "@/router";
 import { skeletonVariant } from "@/router/skeletons";
-import { closeContextMenu, requestReload } from "@/composables/desktopShell";
+import { requestReload } from "@/composables/desktopShell";
 import { useTabsWheelScroll } from "@/composables/useTabsWheelScroll";
 import { usePageTasksStore } from "@/stores/pageTasks";
 import type { HomePageStateResult } from "@/types/host";
@@ -1437,8 +1436,6 @@ watch(locale, () => {
 watch(
   () => route.path,
   (path) => {
-    // hash 路由切换不会整页刷新，右键菜单的状态挂在全局 —— 不关就会残留到新页面
-    closeContextMenu();
     reportRoute(path);
     void refreshPageState(path);
   },
@@ -2076,16 +2073,10 @@ async function onToggleFavorite(): Promise<void> {
       </el-container>
 
       <!--
-      桌面右键菜单（替掉 WebView2 的浏览器菜单）。
-      🔴 全局只挂这一个实例：状态在 `composables/desktopShell.ts`，
-         事件也在那里装配（main.ts 调用 installDesktopShell）。
-    -->
-      <!--
       缺依赖引导弹窗（B3 #12）：全局单例，任何页面 ensureDependencies 都复用它。
       状态在 composables/useDependencyGuard.ts（模块级单例），这里只挂组件。
     -->
       <DependencyGuard />
-      <AppContextMenu />
       <!-- 全局菜单搜索（Ctrl+F 唤起的命令面板，见组件注释） -->
       <MenuSearchOverlay />
     </el-container>

@@ -101,18 +101,6 @@ export default {
       /** Shown when a desktop-only item is clicked ({title} = tool name) */
       desktopOnlyTip: "{title} requires the desktop app — it cannot run in a browser",
     },
-    /** Desktop context menu (custom, replaces the WebView2 browser menu) */
-    contextMenu: {
-      cut: "Cut",
-      copy: "Copy",
-      paste: "Paste",
-      selectAll: "Select all",
-      reload: "Reload page",
-      /** Same wording as the native browser context menu (Chrome "Inspect") */
-      devtools: "Inspect",
-      /** Shown when paste is used on a read-only target */
-      notEditable: "This is not an input field, so nothing can be pasted here",
-    },
     /**
      * Capability-degradation notices for the browser build (no host).
      *

@@ -101,18 +101,6 @@ export default {
       /** 点击桌面专属项时的提示（{title} = 工具名） */
       desktopOnlyTip: "「{title}」需要桌面版才能运行，浏览器里点不开",
     },
-    /** 桌面右键菜单（自绘，替掉 WebView2 的浏览器菜单） */
-    contextMenu: {
-      cut: "剪切",
-      copy: "复制",
-      paste: "粘贴",
-      selectAll: "全选",
-      reload: "刷新页面",
-      /** 与浏览器原生右键同措辞（Chrome 的「检查」），动作 = 打开 DevTools */
-      devtools: "检查",
-      /** 在只读位置点了「粘贴」时的提示 */
-      notEditable: "这里不是可输入的位置，无法粘贴",
-    },
     /**
      * 浏览器直开（无宿主）时的能力降级提示。
      *
